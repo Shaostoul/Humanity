@@ -558,6 +558,6 @@ impl MovingWater {
 
 #[cfg(test)]
 mod apart_tests;
-#[cfg(test)]
+#[cfg(all(test, feature = "native"))]
 #[path = "tests.rs"]
 mod tests;

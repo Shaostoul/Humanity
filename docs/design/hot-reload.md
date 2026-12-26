@@ -387,7 +387,10 @@ containers, quests, the ship's stores and the rest, section 3's registry row).
    follow an edit gets a re-read in a later rung, as it is found.
 8. **By hand.** "Reload data files now" on Settings > Data, for a folder whose watcher sees nothing
    (the rigs' data folder is an NTFS junction, through which `notify` delivers no events; the shader
-   poll's comment in `src/renderer/mod.rs`). The dev verb `{"reload_data":"1"}` (both transports,
+   poll's comment in `src/renderer/mod.rs`). It looks through the whole folder for files saved since the
+   start or the last look (`HotReloadCoordinator::look`), so the files of the gates in
+   `engine/hot_reload_gates.rs` are read again as well as the registries, and the answer names them (until
+   2026-12-26 it said that nothing had changed). The dev verb `{"reload_data":"1"}` (both transports,
    `engine/verbs.rs`) runs it at once and answers what changed or why not, and the MCP tool
    `game_reload_data` returns that answer, so an agent edits a data file and confirms it took in the
    running game without a restart or a reboot.

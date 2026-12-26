@@ -96,6 +96,31 @@ fn it_comes_off_all_of_the_skin() {
     }
 }
 
+/// THE SMOKE OFF ONE'S OWN BODY NEVER TAKES ONE'S OWN VIEW: however thick it lies before their eyes, most of what is behind it shows,
+/// its thin wisps are as they were, and everybody else sees it whole. (In the game an arm held out turned half the view black.)
+///
+/// Seen red (2026-12-26) with the shader's limit taken out: "of 0.6 their own smoke hides 0.6".
+#[test]
+fn ones_own_smoke_never_takes_the_view() {
+    use crate::renderer::shader_loader::wgsl_eval::{Evaluator, Value};
+    let module = Evaluator::parse(include_str!(concat!(env!("HUMANITY_REPO_ROOT"), "/assets/shaders/smoke.wgsl"))).expect("it parses");
+    let shader = Evaluator::new(&module);
+    let hides = |hidden: f32, eye: Vec3| {
+        let told = vec![Value::F32(hidden), Value::F32(is_ones_own(eye)), Value::F32(SmokeLook::default().own_hides)];
+        shader.call("hides_from", told).expect("it runs").floats().unwrap()[0]
+    };
+    let mut before = 0.0;
+    for hidden in [0.02, 0.1, 0.3, 0.6, 0.9, 1.0_f32] {
+        for own in [Vec3::ZERO, EYES] {
+            let now = hides(hidden, own);
+            assert!(now < 0.45 && now >= before && now <= hidden, "of {hidden} their own smoke hides {now}");
+        }
+        before = hides(hidden, EYES);
+        assert_eq!(hides(hidden, Vec3::new(-2.0, 0.6, 0.4)), hidden, "from behind it is whole");
+    }
+    assert!(hides(0.05, Vec3::ZERO) > 0.045, "a thin wisp stays: {}", hides(0.05, Vec3::ZERO));
+}
+
 /// THE WAVE is 1 at its edge, falls off ahead over one width and behind over another, has softer ripples after it, and shoves the smoke outward.
 /// Seen red (2026-12-26), with a push of nothing: "pushed it is 0.75310636 m out, and else 0.75310636".
 #[test]

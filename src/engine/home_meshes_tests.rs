@@ -204,6 +204,39 @@ fn the_shell_is_drawn_in_its_pieces() {
     }
 }
 
+/// EVERY STREET IS DRAWN AS A STREET'S GROUND: only the pieces that say they are `paved` go through the pipeline with the streets' stones and
+/// drawings, so whatever is wide and level at the height one walks on says so, and nothing upright does.
+///
+/// Seen red (2026-12-26) with no floor `paved`: "yours: 617224.6 m2 to walk on in the look ([0.55, 0.57, 0.62, 1.0], 0.0, 0.8, 1.0, 0.0)
+/// are no ground"; and with every floor `paved`, whatever its height: "yours: of 5719.8335 m2 in the look ([0.6, 0.62, 0.68, 1.0], 0.0,
+/// 0.8, 2.0, 0.0) only 0 are level ground", which are roofs.
+#[test]
+fn whatever_streets_lie_on_says_so() {
+    let data = std::path::Path::new(env!("HUMANITY_REPO_ROOT")).join("data");
+    let ship = ShipStructure::ship_for_relay(&data).expect("the shipped ship");
+    let m = ship.meshes_in_two(None);
+    // What looks up at the height of the floor (the underside of a wall looks down), and all of a piece, m2.
+    let areas = |p: &ShellPart| {
+        p.indices.chunks_exact(3).fold((0.0_f32, 0.0_f32), |(level, all), t| {
+            let [a, b, c] = [t[0], t[1], t[2]].map(|i| Vec3::from(p.verts[i as usize].position));
+            let n = (b - a).cross(c - a) * 0.5;
+            let on_foot = t.iter().all(|&i| p.verts[i as usize].direction().y > 0.95) && a.y.abs() < STREET_WITHIN_M;
+            (level + if on_foot { n.length() } else { 0.0 }, all + n.length())
+        })
+    };
+    for (set, parts) in [("yours", shell_parts(&m.own, ship.any_glass_roof())), ("near", shell_parts(m.near.meshes(), true))] {
+        let mut paved = 0.0;
+        for p in &parts {
+            let (level, all) = areas(p);
+            // Doorsteps and sills are up to some sixty square metres of a wall's look, all homes together.
+            assert!(p.paved || level < 100.0, "{set}: {level} m2 to walk on in the look {:?} are no ground", p.look);
+            assert!(!p.paved || level > 0.25 * all, "{set}: of {all} m2 in the look {:?} only {level} are level ground", p.look);
+            paved += if p.paved { level } else { 0.0 };
+        }
+        assert!(paved > 200.0, "{set}: only {paved} m2 can carry a street");
+    }
+}
+
 /// THE CUT-AWAY SHOWN AND HIDDEN AGAIN AND AGAIN KEEPS THE SHELL'S SLOTS (ship homes increment 7
 /// review, 2026-10-21). The renderer only appends meshes and materials, so the home's rebuild
 /// must reuse its slots. On the two-storey homestead, the ground storey's cut-away needs fewer floor

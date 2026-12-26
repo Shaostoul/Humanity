@@ -148,6 +148,7 @@ impl Renderer {
             emissive,
             material_type,
             params2: [0.0; 4], finish: Default::default(), relief,
+            paved: false,
             buffer,
             bind_group,
             albedo_bind_group: None,

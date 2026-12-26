@@ -26,6 +26,8 @@ fn whole(name: &str, text: &str, surface: &str) -> Option<String> {
     Some(match name {
         // The glare's shape stands in the present pass and the eye's; the rooms' blocks in the light probes' shader.
         "sun_glare.wgsl" | "room_blocks.wgsl" => return None,
+        // Pieces of the flood hall's water, which renderer/moving_water/tests.rs reads put together.
+        "50-room.wgsl" | "54-room-look.wgsl" => return None,
         "present.wgsl" | "exposure_meter.wgsl" => tone_curve::with_curve(&sun_glare::with_glare(text)),
         "upscale.wgsl" => tone_curve::with_curve(include_str!(concat!(env!("HUMANITY_REPO_ROOT"), "/assets/shaders/taa.wgsl"))) + text,
         // Behind the whole surface shader.

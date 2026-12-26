@@ -105,6 +105,10 @@ override HAS_ROOM_SPECULAR: bool = true;
 // they are worked out, and most of the scene drops none. Neither a branch nor a feature: every other pipeline keeps it on.
 override HAS_HOLES: bool = true;
 
+// HAS_PAVING (2026-12-26): the streets' stones, lines, paint and drawings (87-path-stones.wgsl, 87-art.wgsl). On in one pipeline alone
+// (`pipeline::PAVED`), which draws the grounds a street can lie on; no wall, thing or plant carries them. Like HAS_HOLES it is no class's.
+override HAS_PAVING: bool = true;
+
 // HAS_FINISHES (2026-12-23, 88-surface-finishes.wgsl): skin, cloth, clear coats, eyes and hair. Guards in frag_tail, each
 // also behind the material's own word that it has one. Live in the people PSOs only (fs_people):
 // in every wall's shader it cost 2.4 ms with nobody in sight.

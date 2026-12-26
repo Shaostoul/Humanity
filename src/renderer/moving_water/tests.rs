@@ -40,6 +40,8 @@ fn the_shaders_validate_as_the_game_puts_them_together() {
         ("its skin", [WATER, SKIN].concat()),
         ("the look", look_source(crate::renderer::shader_loader::assembled_pbr_source(), None)),
         ("the look in the test's place", look_source(&surface(), Some(PLAIN_PLACE))),
+        ("a room's steps", format!("{}\n{}", room::ROOM, room::STEPS)),
+        ("a room's skin", format!("{WATER}\n{}\n{SKIN}\n{}", room::ROOM, room::SEEN)),
         ("a room's look", draw::room_look_source(&look_source(crate::renderer::shader_loader::assembled_pbr_source(), None))),
     ] {
         let module = wgpu::naga::front::wgsl::parse_str(&src).unwrap_or_else(|e| panic!("{name}: {}", e.emit_to_string(&src)));

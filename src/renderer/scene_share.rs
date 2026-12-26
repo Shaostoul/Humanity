@@ -101,8 +101,8 @@ const KINDS: [&str; 7] = ["gpu.kind_ship", "gpu.kind_models", "gpu.kind_plain", 
 pub(super) struct Thing<'a> {
     /// Its place in the list, which is its place in the object buffer.
     slot: u32,
-    /// Its class, and whether the solid pipeline lights it.
-    kind: (ShaderClass, bool),
+    /// Its class, whether the solid pipeline lights it, and whether it is a street's ground, which has one of its own.
+    kind: (ShaderClass, bool, bool),
     pipeline: &'a wgpu::RenderPipeline,
     material: usize,
     /// Its material's own numbers (group 2) and pictures (group 3).
@@ -279,6 +279,8 @@ impl Renderer {
     pub(super) fn things_in_order(&self, objects: &[RenderObject], draws: impl Fn(usize) -> bool, site: &str) -> Vec<Thing<'_>> {
         // (A thing wholly dissolved, `RenderObject::fade` at -1, has not a pixel to show; it casts its shadow still.)
         let mut by_class: [Vec<Thing<'_>>; ShaderClass::ALL.len()] = std::array::from_fn(|_| Vec::new());
+        // The streets' grounds go last of all surfaces: they are the dearest and lie behind whatever stands on them.
+        let mut grounds: Vec<Thing<'_>> = Vec::new();
         let (first, cut_outs_too) = (FIRST.load(Ordering::Relaxed), CUT_OUTS_TOO.load(Ordering::Relaxed));
         for (slot, o) in objects.iter().enumerate().take(MAX_OBJECTS).filter(|(i, o)| draws(*i) && o.fade > -1.0) {
             let (Some(shape), Some(material)) = (self.meshes.get(o.mesh), self.materials.get(o.material)) else { continue };
@@ -291,10 +293,13 @@ impl Renderer {
             // Whether no dot of it is ever left out: not while it comes or goes, nor by what it shows.
             let whole = cut_outs_too || (o.fade == 0.0 && !material.casts_cutout_shadow());
             let solid = first != NONE_FIRST && whole && if cut_outs_too { matches!(class, ShaderClass::Surface | ShaderClass::Vegetation) } else { pipeline::is_solid(material.material_type) };
-            by_class[class as usize].push(Thing {
+            let paved = material.paved && class == ShaderClass::Surface;
+            let row = if paved { &mut grounds } else { &mut by_class[class as usize] };
+            row.push(Thing {
                 slot: slot as u32,
-                kind: (class, solid),
+                kind: (class, solid, paved),
                 pipeline: match (solid, class) {
+                    _ if paved => &self.pipeline.paved_render_pipeline,
                     (false, _) => self.pipeline.opaque_for(class),
                     (true, ShaderClass::Vegetation) => &self.pipeline.solid_plants_pipeline,
                     (true, _) => &self.pipeline.solid_render_pipeline,
@@ -313,6 +318,9 @@ impl Renderer {
         let mut row = Vec::with_capacity(by_class.iter().map(Vec::len).sum());
         for class in pipeline::OPAQUE_CLASS_ORDER.into_iter().chain(stray) {
             row.append(&mut by_class[class as usize]);
+            if class == ShaderClass::Surface {
+                row.append(&mut grounds);
+            }
         }
         row
     }
@@ -327,7 +335,7 @@ impl Renderer {
             let near = super::in_view::nearest_m(t.shape.bounds, &objects[t.slot as usize], eye);
             // Half as far again from band to band.
             let band = if how == 2 { ((near.max(0.5) * 2.0).ln() / 1.5_f32.ln()) as u32 } else { (near * 1000.0).min(4.0e9) as u32 };
-            (pipeline::OPAQUE_CLASS_ORDER.iter().position(|c| *c == t.kind.0).unwrap_or(99), !t.kind.1, band, if how == 2 { t.material } else { 0 })
+            (pipeline::OPAQUE_CLASS_ORDER.iter().position(|c| *c == t.kind.0).unwrap_or(99), (t.kind.2, !t.kind.1), band, if how == 2 { t.material } else { 0 })
         });
     }
 

@@ -68,6 +68,8 @@ pub struct SmokeLook {
     pub star_m: f32,
     /// How far round the eye it stays clear, for whoever is inside it.
     pub clear_m: f32,
+    /// How much of what lies behind it the smoke off somebody's own body may hide from their own eyes, at most.
+    pub own_hides: f32,
 }
 
 impl Default for SmokeLook {
@@ -95,6 +97,7 @@ impl Default for SmokeLook {
             star_light: 9.0,
             star_m: 0.006,
             clear_m: 0.45,
+            own_hides: 0.4,
         }
     }
 }
@@ -140,7 +143,8 @@ impl SmokeLook {
         ok("stars", self.stars as f32, (0.0, 20_000.0))?;
         ok("star_light", self.star_light, (0.0, 200.0))?;
         ok("star_m", self.star_m, (0.0005, 0.1))?;
-        ok("clear_m", self.clear_m, (0.0, 3.0))
+        ok("clear_m", self.clear_m, (0.0, 3.0))?;
+        ok("own_hides", self.own_hides, (0.0, 1.0))
     }
 }
 
@@ -198,6 +202,13 @@ pub struct Skin {
 /// hands and forearms. Those give off the wisps, and the rest of the body the smoke, but not right at the eyes: it would hide everything.
 pub fn from_own_eyes(at: Vec3, there: f32) -> [f32; 2] {
     if there > 0.0 { [0.0, there] } else { [f32::from(u8::from(at.length() > 0.6)), 0.0] }
+}
+
+/// How surely it is somebody's own smoke to an eye that far, in the smoke's metres, from the point that leaves it: theirs in their own
+/// head, everybody's from a step away.
+fn is_ones_own(eye: Vec3) -> f32 {
+    let s = ((eye.length() - 0.35) / 0.55).clamp(0.0, 1.0);
+    1.0 - s * s * (3.0 - 2.0 * s)
 }
 
 /// How high the chest of the plain body is over its soles, metres.
@@ -836,9 +847,9 @@ impl SmokePass {
                 c(look.edge_color, look.edge_light, look.stars as f32 * (1.0 - 0.5 * trail.lies)),
                 c(look.star_color, look.star_light, look.star_m),
                 seen.key_way.normalize_or(Vec3::Y).extend(0.45).to_array(),
-                seen.key.extend(0.0).to_array(),
+                seen.key.extend(is_ones_own(seen.eye)).to_array(),
                 seen.lamp_at.extend(0.12).to_array(),
-                seen.lamp.extend(0.0).to_array(),
+                seen.lamp.extend(look.own_hides).to_array(),
                 seen.around.extend(look.clear_m).to_array(),
                 w.from.extend(w.edge_m).to_array(),
                 [w.ahead_m, w.behind_m, w.strong, w.ripples as f32],

@@ -166,7 +166,8 @@ and lies round their feet when they stand. Its look is our own.
   thousand points of its skin and clothes are each frame, which way is out there and how that limb moves
   (`src/engine/ghost_skin.rs`), and every puff leaves one of them, any of them as often as another. Thinner wisps do the same. From the
   ghost's own eyes only its hands and forearms are there: they give off the wisps, which stream past the edges of the view, and
-  the thick smoke comes off the rest of the body behind. Who has no such points smokes as a plain body does (`plain_body`).
+  the thick smoke comes off the rest of the body behind. However thick it gets there, to their own eyes it hides at most `own_hides`
+  of the view (0.4), so that nobody is blinded by their own arm. Who has no such points smokes as a plain body does (`plain_body`).
 - **How it moves.** While the ghost flies the smoke streams back along it; where it stands, the smoke runs down its body in
   thin veils and lies round its feet as a low cloud up to the knees, which goes round once in twelve seconds, its billows with it. A puff keeps a part of the speed and comes to rest
   in its own air. It is told the way the body flies and a pace from 0 to 1, never the true speed: at thousands of kilometres an hour

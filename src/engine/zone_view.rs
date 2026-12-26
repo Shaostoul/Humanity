@@ -955,7 +955,13 @@ fn set_look(renderer: &mut crate::renderer::Renderer, m: usize, world: &World, m
         (params2[1], params2[2]) = (strip.gain, strip.cos_beam);
     }
     renderer.update_material_params2(m, params2);
+    renderer.set_paved(m, is_ground(look.pattern));
     renderer.set_relief(m, look.shader_relief());
+}
+
+/// Whether a street can lie on what looks so: the rings' floor, soil and lawns, and no plate, pane or water.
+fn is_ground(pattern: Pattern) -> bool {
+    matches!(pattern, Pattern::Homes | Pattern::Mottle | Pattern::Lawn)
 }
 
 /// A zone kind's colour as linear light (a kind the file does not know is grey).
@@ -1193,6 +1199,19 @@ pub(crate) fn push(state: &mut EngineState, objects: &mut Vec<RenderObject>, tra
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    /// THE RINGS' FLOOR IS A GROUND THE STREETS LIE ON, and the hull is none: only a ground's pipeline has the streets' stones in it.
+    ///
+    /// Seen red (2026-12-26) with the homes' own floor left out: 'assertion failed: ["homes_from_above", "mown_lawn", "meadow"]
+    /// .into_iter().all(ground)'.
+    #[test]
+    fn the_rings_floor_is_ground() {
+        let data = std::path::Path::new(env!("HUMANITY_REPO_ROOT")).join("data");
+        let looks = ShipLooks::load(&data).expect("data/ship/looks.ron");
+        let ground = |id: &str| is_ground(looks.of(id).pattern);
+        assert!(["homes_from_above", "mown_lawn", "meadow"].into_iter().all(ground));
+        assert!(!["steel_panel", "glass_laminated"].into_iter().any(ground), "a plate or a pane is no ground");
+    }
 
     /// A ring of the steel ship's size, its fore end at `x0`.
     fn ring_at(x0: f64) -> RingSpace {

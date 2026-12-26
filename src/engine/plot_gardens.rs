@@ -800,7 +800,7 @@ fn prepare_placed_soil(state: &mut EngineState) {
     if PLANTED.with(|p| p.borrow().soil.is_none()) {
         match ShipLooks::load(&humanity_core::storage::data_dir()) {
             Ok(looks) => {
-                let m = in_look(renderer, None, looks.of(BED_SOIL));
+                let m = in_look(renderer, None, looks.of(BED_SOIL), false);
                 PLANTED.with(|p| p.borrow_mut().soil = Some(m));
             }
             Err(e) => log::warn!("plot gardens: the soil in the home's beds is not drawn: {e}"),
@@ -817,7 +817,7 @@ pub(crate) fn boards_material(renderer: &mut crate::renderer::Renderer) -> Optio
     }
     match ShipLooks::load(&humanity_core::storage::data_dir()) {
         Ok(looks) => {
-            let m = in_look(renderer, None, looks.of(BED_BOARDS));
+            let m = in_look(renderer, None, looks.of(BED_BOARDS), false);
             PLANTED.with(|p| p.borrow_mut().boards = Some(m));
             Some(m)
         }
@@ -1233,7 +1233,7 @@ pub(crate) fn plant(state: &mut EngineState, made: WorkedOut, again: bool) {
         g.drawn.clear();
         for (name, mesh, parts) in ground {
             let have = g.slots.get(&name).copied();
-            let material = in_look(renderer, have.map(|(_, ma)| ma), looks.of(&name));
+            let material = in_look(renderer, have.map(|(_, ma)| ma), looks.of(&name), true);
             let mesh = match have {
                 Some((mi, _)) => {
                     renderer.replace_mesh(mi, mesh);
@@ -1245,15 +1245,16 @@ pub(crate) fn plant(state: &mut EngineState, made: WorkedOut, again: bool) {
             state.plate_parts.put(renderer, mesh, parts);
             g.drawn.push((mesh, material));
         }
-        g.soil = Some(in_look(renderer, g.soil, looks.of(BED_SOIL)));
-        g.boards = Some(in_look(renderer, g.boards, looks.of(BED_BOARDS)));
+        g.soil = Some(in_look(renderer, g.soil, looks.of(BED_SOIL), false));
+        g.boards = Some(in_look(renderer, g.boards, looks.of(BED_BOARDS), false));
         g.built_from = Some(built_from);
     });
 }
 
-/// `material`, or a new one, set to draw `look` on a surface whose uv is its metres. Set again each
-/// build, so an edit to looks.ron shows with the next one.
-pub(crate) fn in_look(renderer: &mut crate::renderer::Renderer, material: Option<usize>, look: &humanity_ship::ship_looks::Look) -> usize {
+/// `material`, or a new one, set to draw `look` on a surface whose uv is its metres; `paved` where it is ground that a
+/// street's stones and drawings can lie on (renderer/pipeline.rs `PAVED`): the ways between the homes are, a planter's soil is
+/// not. Set again each build, so an edit to looks.ron shows with the next one.
+pub(crate) fn in_look(renderer: &mut crate::renderer::Renderer, material: Option<usize>, look: &humanity_ship::ship_looks::Look, paved: bool) -> usize {
     use crate::engine::zone_view::MATERIAL_TYPE_SHIP_LOOK;
     let m = material.unwrap_or_else(|| renderer.add_material_full([1.0; 4], 0.0, 1.0, MATERIAL_TYPE_SHIP_LOOK, 0.0));
     let srgb = humanity_core::run_materials::srgb_to_linear;
@@ -1261,6 +1262,7 @@ pub(crate) fn in_look(renderer: &mut crate::renderer::Renderer, material: Option
     renderer.update_material_full(m, [srgb(r), srgb(g), srgb(b), 1.0], look.metallic, look.roughness, MATERIAL_TYPE_SHIP_LOOK, 0.0);
     renderer.update_material_params2(m, look.shader_params2());
     renderer.set_relief(m, look.shader_relief());
+    renderer.set_paved(m, paved);
     m
 }
 
