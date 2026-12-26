@@ -30,7 +30,7 @@ edit here re-checks all of the code: keep it small, stable and free of anything 
 - **Size:** 32,884 lines in 96 files, 1,959 of them in 9 test files.
 - **Gates inside its files** (`#[cfg]` attributes in non-test code, by the feature they name): `native` 79, `test-support` 19, `wasm` 4.
 - **May use** (the plan): nothing; it is the bottom of the stack. **Uses today** (references in non-test code): nothing.
-- **May be used by** (the plan): protocol, ship, terrain, systems, music, animation, first, relay, net, renderer, gui, engine, base, app, big-part. **Used today by:** gui 2,038, engine 1,165, systems 648, renderer 173, ship 161, net 125, relay 103, animation 33, base 19, terrain 19, first 7.
+- **May be used by** (the plan): protocol, ship, terrain, systems, music, animation, first, relay, net, renderer, gui, engine, base, app, big-part. **Used today by:** gui 2,038, engine 1,166, systems 648, renderer 173, ship 160, net 125, relay 103, animation 33, base 19, terrain 19, first 7.
 - **Wrong-way references:** 0 in code; 0 in test code. `node scripts/check-crate-layers.js` fails on any that appears.
 - **Its lib tests:** 390 tests, and this runs exactly them, checked against every test's name:
 

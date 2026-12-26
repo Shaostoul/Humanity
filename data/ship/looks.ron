@@ -171,6 +171,20 @@
         (material: "meadow", pattern: Lawn, colour: (78, 112, 44), second: Some((142, 144, 76)), roughness: 0.9, size_m: (10.0, 0.0), variation: 0.5, grain_mm: 12),
         // A flower bed's dark earth, leaf and soil in patches of half a metre.
         (material: "flower_bed", pattern: Mottle, colour: (66, 92, 40), second: Some((74, 56, 40)), roughness: 0.95, size_m: (0.5, 0.0), variation: 0.6, grain_mm: 5),
+        // Ground cover on the metre between a street and the homes along it (2026-12-25).
+        (material: "home_verge", pattern: Mottle, colour: (72, 100, 50), second: Some((96, 116, 66)), roughness: 0.95, size_m: (2.0, 0.0), variation: 0.4, grain_mm: 6),
+        // The borders' ground under their plants: chipped bark, which keeps the wet in and the weeds down; and under a tree, leaf mould
+        // gone green with moss (2026-12-25).
+        (material: "garden_border", pattern: Mottle, colour: (84, 62, 46), second: Some((62, 46, 34)), roughness: 0.95, size_m: (0.5, 0.0), variation: 0.4, edge_mm: 20.0,
+            detail: Some((high_mm: 14, widest_mm: 60, falls: 0.55, worn: 0.35, colour: 0.45, gloss: 0))),
+        (material: "under_a_tree", pattern: Mottle, colour: (64, 56, 38), second: Some((62, 78, 42)), roughness: 0.95, size_m: (0.5, 0.0), variation: 0.4, edge_mm: 20.0,
+            detail: Some((high_mm: 12, widest_mm: 70, falls: 0.55, worn: 0.35, colour: 0.4, gloss: 0))),
+        // A garden's walk: bricks 24 by 12 cm in sand, rounded by feet, and the darker ones set in a row along it, which hold the
+        // lawn's edge (2026-12-25).
+        (material: "garden_path", pattern: Plates, colour: (164, 104, 80), second: Some((112, 98, 78)), roughness: 0.88, size_m: (0.24, 0.12), line_mm: (7, 7), variation: 0.55, joint_mm: 5, round_mm: 5, uneven_mm: 1.5, grain_mm: 0.4, edge_mm: 5.0,
+            lived: Some((moss: 0.35, splash: 0.2, worn: 0.4, dust: 0.3))),
+        (material: "path_edge", pattern: Plates, colour: (120, 76, 62), second: Some((92, 80, 64)), roughness: 0.9, size_m: (0.12, 0.12), line_mm: (7, 7), variation: 0.5, joint_mm: 5, round_mm: 6, uneven_mm: 2, grain_mm: 0.4, edge_mm: 5.0,
+            lived: Some((moss: 0.45, splash: 0.3, worn: 0.4, dust: 0.3))),
         // The planted roof's field of herbs and flowers (data/homes/gardens/town_roof.ron, 2026-12-25), and past its blades this.
         (material: "roof_garden", pattern: Mottle, colour: (78, 108, 54), second: Some((108, 112, 66)), roughness: 0.95, size_m: (3.0, 0.0), variation: 0.5, grain_mm: 8),
         // The hens' run (data/homes/gardens/, 2026-12-22): straw strewn over earth the hens have

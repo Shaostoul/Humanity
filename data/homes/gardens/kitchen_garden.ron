@@ -21,7 +21,7 @@
 //   dense citrus row stands 1.5 to 2.1 m apart (UF/IFAS HS1308); 4 m leaves room to walk round
 //   each tree and pick it from every side. The bananas stand together, as a banana mat is
 //   planted, so they shelter each other's big leaves.
-// - Raspberries along the street, a row 18 m long on posts and wires of its own, so nothing has to
+// - Raspberries along the street, a row 12 m long on posts and wires of its own, so nothing has to
 //   stand on the plot's line to hold it. A plant every 1.5 m makes one hedge of them: the drawn bush
 //   is 1.7 m across.
 // - The kitchen beds: grow beds 2 x 1 m (data/machines/catalog.ron `grow_bed`), reachable from
@@ -29,6 +29,10 @@
 //   Each column of beds holds one crop, as a gardener rotates a crop round the beds year by year.
 // - The grass is mown between the beds, along the walk and up to the house, and left to grow tall and flower along
 //   the edges: under the first trees, along the street round the raspberries, and at the fence behind.
+// - A brick walk from the gate to the door, between two borders planted as a gardener plants them: low in front, flowers in
+//   the middle, tall at the back against the wall; one more along the street, and an apple tree over a bed of ferns and hostas
+//   (2026-12-25; the operator: "Everything would technically be well maintained"). What stands in a border is
+//   data/ship/lawns.ron's, by its look; which side is its back is said here.
 // - The rest is open ground for now: the next plans (home-grid.md 13.1: meadow and pond, lawn and
 //   beds, market garden, wild) fill it differently.
 (
@@ -42,8 +46,25 @@
     ground: [
         // The far side, under the first trees; the street side; the fence behind.
         (look: "meadow", from: (0.0, 0.0), to: (34.0, 4.6)),
-        (look: "meadow", from: (0.0, 4.6), to: (2.4, 28.4)),
+        (look: "meadow", from: (0.0, 4.6), to: (2.4, 22.8)),
         (look: "meadow", from: (32.4, 4.6), to: (34.0, 28.4)),
+        // Under the kerb along the street, where no blade stands.
+        (look: "path_edge", from: (0.0, 22.8), to: (0.24, 30.12)),
+        (look: "path_edge", from: (0.0, 31.88), to: (0.24, 34.0)),
+        // The walk from the gate, and round to the door.
+        (look: "path_edge", from: (0.0, 30.12), to: (30.72, 30.24)),
+        (look: "garden_path", from: (0.0, 30.24), to: (30.72, 31.76)),
+        (look: "path_edge", from: (0.0, 31.76), to: (30.6, 31.88)),
+        (look: "garden_path", from: (30.72, 30.24), to: (32.28, 34.0)),
+        (look: "path_edge", from: (30.72, 30.12), to: (32.4, 30.24)),
+        (look: "path_edge", from: (30.6, 31.76), to: (30.72, 34.0)),
+        (look: "path_edge", from: (32.28, 30.24), to: (32.4, 34.0)),
+        // The borders inside the gate: along the wall, on the walk's other side, and along the street.
+        (look: "garden_border", from: (0.24, 31.88), to: (10.0, 34.0), back: HighZ),
+        (look: "garden_border", from: (2.4, 28.5), to: (10.0, 30.12), back: LowZ),
+        (look: "garden_border", from: (0.24, 22.8), to: (2.4, 30.12), back: HighX),
+        // Under the apple tree.
+        (look: "under_a_tree", from: (3.5, 25.5), to: (5.5, 27.5)),
     ],
     beds: [
         // The main block: eight columns, five rows, a crop a column.
@@ -71,16 +92,18 @@
         (plant: "orange", at: (21.0, 7.0), growth: Some(0.9)),
         (plant: "fig", at: (25.0, 7.0), growth: Some(0.85)),
         (plant: "fig", at: (29.0, 7.0), growth: Some(0.9)),
+        // Inside the gate.
+        (plant: "apple", at: (4.5, 26.5), growth: Some(0.95)),
     ],
     // Cane fruit on posts and wires: the two end posts, and how far apart the plants stand. A row may
     // also set posts_every, post_height, wire_height and arm (the crosspiece), metres.
     rows: [
         // Raspberries along the street.
-        (plant: "raspberry", from: (1.2, 9.5), to: (1.2, 27.5), every: 1.5, growth: Some(0.9)),
+        (plant: "raspberry", from: (1.2, 9.5), to: (1.2, 21.5), every: 1.5, growth: Some(0.9)),
     ],
-    // Along the walk from the gate to the door, on both sides: lavender, with a rose at every third place.
+    // Farther along the walk, on both sides: lavender, with a rose at every third place.
     borders: [
-        (plants: ["rose", "lavender", "lavender"], from: (1.2, 29.7), to: (15.6, 31.05), every: 1.8, growth: Some(0.95)),
-        (plants: ["rose", "lavender", "lavender"], from: (1.2, 32.5), to: (10.2, 33.4), every: 1.8, growth: Some(0.95)),
+        (plants: ["rose", "lavender", "lavender"], from: (11.4, 29.4), to: (22.2, 29.4), every: 1.8, growth: Some(0.95)),
+        (plants: ["rose", "lavender", "lavender"], from: (11.4, 32.8), to: (22.2, 32.8), every: 1.8, growth: Some(0.95)),
     ],
 )

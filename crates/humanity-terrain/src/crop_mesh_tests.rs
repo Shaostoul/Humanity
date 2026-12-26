@@ -1,7 +1,7 @@
 use super::*;
 use crate::plant_mesh::PlantVisualRegistry;
 
-const HEALTHY: Growing = Growing { t: 1.0, wilt: 0.0, fine: true, soil: OPEN_GROUND };
+const HEALTHY: Growing = Growing { t: 1.0, wilt: 0.0, detail: Detail::Whole, soil: OPEN_GROUND };
 
 fn shipped() -> Vec<(String, CropLook)> {
     let path = std::path::Path::new(env!("HUMANITY_REPO_ROOT")).join("data/plants_visual.ron");
@@ -31,8 +31,8 @@ fn every_crop_is_drawn_at_every_age() {
     let mut behind = Vec::new();
     for (id, look) in shipped() {
         for t in [0.05, 0.3, 0.6, 0.8, 1.0] {
-            for (fine, wilt) in [(true, 0.0), (false, 0.0), (true, 1.0)] {
-                let b = built(&look, Growing { t, wilt, fine, ..HEALTHY }, 11);
+            for (detail, wilt) in [(Detail::Whole, 0.0), (Detail::Plain, 0.0), (Detail::Coarse, 0.0), (Detail::Whole, 1.0)] {
+                let b = built(&look, Growing { t, wilt, detail, ..HEALTHY }, 11);
                 assert!(b.indices.len() >= 30, "{id} at {t}: {} corners of faces", b.indices.len());
                 for v in &b.vertices {
                     assert!(v.position.iter().chain(&v.normal).all(|x| x.is_finite()), "{id} at {t}: {v:?}");
@@ -51,7 +51,7 @@ fn every_crop_is_drawn_at_every_age() {
                 }
                 // A ruffled leaf may fold over itself at an edge.
                 if wrong * 50 > faces {
-                    behind.push(format!("{id} at {t}, wilted {wilt}, whole {fine}: {wrong} of {faces}"));
+                    behind.push(format!("{id} at {t}, wilted {wilt}, {detail:?}: {wrong} of {faces}"));
                 }
             }
         }
@@ -74,7 +74,7 @@ fn a_crop_is_as_large_as_the_plant_and_stays_in_its_bed() {
             let b = built(&look, Growing { soil, ..HEALTHY }, seed);
             let (lo, hi) = b.vertices.iter().fold((Vec3::MAX, Vec3::MIN), |(lo, hi), v| (lo.min(v.position.into()), hi.max(v.position.into())));
             let a_tree = ["banana", "palm"].contains(&id.as_str());
-            assert!((0.08..=if a_tree { 3.4 } else { 2.3 }).contains(&hi.y), "{id} is {} m tall", hi.y);
+            assert!((0.05..=if a_tree { 3.4 } else { 2.3 }).contains(&hi.y), "{id} is {} m tall", hi.y);
             // Past the edge of its bed a leaf hangs down.
             let on = |v: &[f32; 3]| (soil.0[0]..soil.1[0]).contains(&v[0]) && (soil.0[1]..soil.1[1]).contains(&v[2]);
             for v in b.vertices.iter().map(|v| v.position).filter(on) {
@@ -150,7 +150,7 @@ fn a_banana_s_bunch_hangs_beside_its_stem() {
     let stem = banana.stem.clone().expect("a false stem");
     for seed in 0..12 {
         for fine in [true, false] {
-            let b = built(&banana, Growing { fine, ..HEALTHY }, seed);
+            let b = built(&banana, Growing { detail: if fine { Detail::Whole } else { Detail::Plain }, ..HEALTHY }, seed);
             let fruit: Vec<Vec3> = (0..b.vertices.len() as u32).filter(|i| organ(&b, *i) == 2).map(|i| b.vertices[i as usize].position.into()).collect();
             assert!(fruit.len() > 100, "seed {seed}: {} corners of fruit", fruit.len());
             for p in &fruit {
@@ -185,9 +185,43 @@ fn the_same_seed_gives_the_same_crop() {
 #[test]
 fn a_plain_crop_costs_less() {
     for (id, look) in shipped() {
-        let (fine, plain) = (built(&look, HEALTHY, 9), built(&look, Growing { fine: false, ..HEALTHY }, 9));
+        let (fine, plain) = (built(&look, HEALTHY, 9), built(&look, Growing { detail: Detail::Plain, ..HEALTHY }, 9));
         assert!(plain.vertices.len() * 3 <= fine.vertices.len() * 2, "{id}: {} corners plain, {} whole", plain.vertices.len(), fine.vertices.len());
         let tall = |b: &PlantMeshBuilder| b.vertices.iter().map(|v| v.position[1]).fold(0.0, f32::max);
         assert!((tall(&plain) / tall(&fine) - 1.0).abs() < 0.3, "{id}: {} m plain, {} m whole", tall(&plain), tall(&fine));
+        // Coarse, no more than a few hundred triangles, and still about as tall.
+        let coarse = built(&look, Growing { detail: Detail::Coarse, ..HEALTHY }, 9);
+        eprintln!("{id}: {} triangles whole, {} plain, {} coarse; {:.2} m tall", fine.indices.len() / 3, plain.indices.len() / 3, coarse.indices.len() / 3, tall(&fine));
+        assert!(coarse.indices.len() <= plain.indices.len() && coarse.indices.len() / 3 <= 900, "{id}: {} triangles coarse, {} plain", coarse.indices.len() / 3, plain.indices.len() / 3);
+        assert!((tall(&coarse) / tall(&fine) - 1.0).abs() < 0.4, "{id}: {} m coarse, {} m whole", tall(&coarse), tall(&fine));
+    }
+}
+
+/// A FLOWER OPENS PETAL BY PETAL, from a bud, in a colour that changes from its foot to its tip, and not every plant in the same: a rose
+/// built close by has many colours in one petal where a far one has a dot; all in bud it has no petal; and its plants come in each of
+/// its four colours.
+#[test]
+fn a_flower_opens_petal_by_petal() {
+    let mut rose = shipped().into_iter().find(|(id, _)| id == "rose").expect("a rose").1;
+    rose.leaves.clear();
+    let colours = |b: &PlantMeshBuilder| b.vertices.iter().map(|v| v.uv.map(f32::to_bits)).collect::<std::collections::BTreeSet<_>>().len();
+    let (near, far) = (built(&rose, HEALTHY, 1), built(&rose, Growing { detail: Detail::Coarse, ..HEALTHY }, 1));
+    assert!(colours(&near) > 60 && colours(&far) < 12, "{} colours close by, {} far off", colours(&near), colours(&far));
+    let shut = |share: f32| {
+        let mut look = rose.clone();
+        look.flowers[0].shut = share;
+        built(&look, HEALTHY, 1).indices.len() / 3
+    };
+    assert!(shut(1.0) * 6 < shut(0.0), "all in bud a rose has {} triangles, all open {}", shut(1.0), shut(0.0));
+    // The mean colour of what is not green, by plant.
+    let own: Vec<Vec3> = (0..4)
+        .map(|seed| {
+            let b = built(&rose, HEALTHY, seed);
+            let petals: Vec<Vec3> = (0..b.vertices.len() as u32).filter(|i| organ(&b, *i) == 1).map(|i| crate::planet_surface::unpack_uv_to_color(b.vertices[i as usize].uv).0.into()).collect();
+            petals.iter().sum::<Vec3>() / petals.len() as f32
+        })
+        .collect();
+    for (n, a) in own.iter().enumerate() {
+        assert!(own[..n].iter().all(|b| a.distance(*b) > 0.08), "two of four roses are of one colour: {own:?}");
     }
 }

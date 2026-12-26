@@ -51,7 +51,7 @@ fn every_green_ground_has_its_grass() {
 }
 
 /// THE EARTH HAS GRASS (the operator), AND SO HAS A HOME: in every garden a homestead may have, tall along the far edge and the
-/// street's, and mown round the front door and along the walk to it; and so on the open grass by its fence and in its middle.
+/// street's, and mown before the front door and along the walk to it; and so on the open grass by its fence and in its middle.
 #[test]
 fn a_homes_grass_is_mown_near_the_house_and_tall_at_the_edge() {
     let design = crate::ship_structure::HomeDesign::built_in("homestead").expect("the shipped homestead");
@@ -59,7 +59,7 @@ fn a_homes_grass_is_mown_near_the_house_and_tall_at_the_edge() {
     let mut gardens = 0;
     for (id, plan) in &plans {
         let (tall, mown): (&[(f32, f32)], &[(f32, f32)]) = match plan.zone.as_str() {
-            "room-garden" if plan.place.is_none() => (&[(9.0, 0.4), (25.0, 0.4), (0.4, 12.0), (0.4, 22.0)], &[(31.5, 33.5), (24.0, 33.0), (10.0, 31.8)]),
+            "room-garden" if plan.place.is_none() => (&[(9.0, 0.4), (25.0, 0.4), (0.4, 12.0), (0.4, 18.0)], &[(29.0, 29.0), (24.0, 33.0), (14.0, 32.4)]),
             "room-grass" => (&[(0.4, 36.0), (0.4, 45.0)], &[(6.5, 40.0), (12.5, 54.0)]),
             _ => continue,
         };
@@ -88,7 +88,7 @@ const AS_IT_SAYS: Making = Making { blades: 1.0, wide: 1.0, bent: true };
 /// from the side its normal is on; and the feet spread evenly, about a quarter of them in a quarter of the patch.
 #[test]
 fn a_patch_is_blades_that_stand() {
-    for lawn in &lawns().lawns {
+    for lawn in lawns().lawns.iter().filter(|l| !l.blades.is_empty()) {
         for (row, of) in lawn.blades.iter().enumerate() {
             let quad = if of.between.is_some() { 2 } else { 0 };
             let (each, corners) = match (of.bent, lawn.cut) {
@@ -96,13 +96,14 @@ fn a_patch_is_blades_that_stand() {
                 (true, false) => (3, 5),
                 (false, _) => (1, 3),
             };
-            for (full, variant) in lawn.fulls(row).flat_map(|f| (0..VARIANTS).map(move |v| (f, v))) {
+            for (full, variant) in lawn.fulls(row).flat_map(|f| (0..=AT_THE_EDGE).map(move |v| (f, v))) {
                 let (vs, is) = lawn.patch(row, full, variant, &AS_IT_SAYS);
                 let turf = if full == 0 { 3.0 } else { 1.0 };
                 let blades = (of.per_m2 as f32 * of.patch_m().powi(2) * FULL[full] * turf).round() as usize;
-                assert_eq!(is.len() / 3, blades * each + quad, "{} row {row}", lawn.look);
+                // An ear of grass is five triangles, after the blades.
+                assert_eq!(is.len() / 3, blades * each + quad + 5 * lawn.ears(row, full, &AS_IT_SAYS), "{} row {row}", lawn.look);
                 faces_as_it_is_lit(&vs, &is, lawn.tall_m());
-                let feet: Vec<&Vertex> = vs.iter().skip(quad * 2).step_by(corners).collect();
+                let feet: Vec<&Vertex> = vs.iter().skip(quad * 2).step_by(corners).take(blades).collect();
                 assert_eq!(feet.len(), blades);
                 let inside = of.patch_m() * 0.5 + of.wide_mm * 0.001;
                 assert!(feet.iter().all(|v| v.position[1] == 0.0 && v.position[0].abs() <= inside && v.position[2].abs() <= inside), "a foot outside its patch");
@@ -110,7 +111,9 @@ fn a_patch_is_blades_that_stand() {
                 let quarter = feet.iter().filter(|v| v.position[0] > 0.0 && v.position[2] > 0.0).count() as f32 / blades as f32;
                 assert!((0.1..0.4).contains(&quarter), "{} row {row}: {quarter} of the blades stand in a quarter of the patch", lawn.look);
             }
-            let (few, is) = lawn.patch(row, EVEN, 0, &Making { blades: 0.25, wide: 4.0, bent: true });
+            let quarter = Making { blades: 0.25, wide: 4.0, bent: true };
+            let ears = 5 * lawn.ears(row, EVEN, &quarter);
+            let (few, is) = lawn.patch(row, EVEN, 0, &quarter);
             let (all, _) = lawn.patch(row, EVEN, 0, &AS_IT_SAYS);
             // The first blade, where it is widest: a corner and the next, at one height.
             let wide = |vs: &[Vertex]| {
@@ -118,9 +121,9 @@ fn a_patch_is_blades_that_stand() {
                 at.windows(2).filter(|p| p[0].y == p[1].y).map(|p| (p[0] - p[1]).length()).fold(0.0, f32::max)
             };
             let blades = (of.per_m2 as f32 * of.patch_m().powi(2) * 0.25).round() as usize;
-            assert!(is.len() / 3 == blades * each + quad && (wide(&few) / wide(&all) - 4.0).abs() < 0.01, "a quarter of the blades are four times as wide");
-            let (straight, is) = lawn.patch(row, EVEN, 0, &Making { blades: 0.25, wide: 4.0, bent: false });
-            assert!(is.len() / 3 == blades + quad && wide(&straight) >= wide(&few), "made straight, a blade is one triangle and no narrower");
+            assert!(is.len() / 3 == blades * each + quad + ears && (wide(&few) / wide(&all) - 4.0).abs() < 0.01, "a quarter of the blades are four times as wide");
+            let (straight, is) = lawn.patch(row, EVEN, 0, &Making { bent: false, ..quarter });
+            assert!(is.len() / 3 == blades + quad + ears && wide(&straight) >= wide(&few), "made straight, a blade is one triangle and no narrower");
         }
         let blades = |variant: u32| lawn.patch(0, EVEN, variant, &AS_IT_SAYS).0.iter().map(|v| v.position).collect::<Vec<_>>();
         assert_ne!(blades(0), blades(1), "every patch is the same one");
@@ -159,32 +162,50 @@ fn faces_as_it_is_lit(vs: &[Vertex], is: &[u32], tall_m: f32) {
     }
 }
 
-/// A FLOWER STANDS AS TALL AS IT IS SAID, both ways it is drawn: its head at the top and about as wide as its row says,
-/// every triangle seen from the side it is lit on, and the far one no more than 4 triangles.
+/// NO BLADE COMES THROUGH A FENCE. The patch for a ground's edge has every blade and ear on its own side of two of its sides, low x and
+/// low z, from its foot to its tip, where any other patch has some that lean out over them.
 #[test]
-fn a_flower_has_its_head_on_top() {
-    for f in &lawns().flowers {
-        for row in 0..2 {
-            let (vs, is) = f.mesh(row);
-            let tall = (f.tall_cm.0 + f.tall_cm.1) * 0.005;
-            let of = |k: usize| vs.iter().map(move |v| v.position[k]);
-            let (top, wide) = (of(1).fold(0.0, f32::max), of(0).fold(0.0, |a: f32, x| a.max(x.abs())));
-            assert!((0.85..=1.0).contains(&top) && of(1).all(|y| y >= 0.0), "{} row {row} reaches from the ground to {top}", f.id);
-            let r = f.head_mm * 0.0005;
-            assert!(wide <= r * 1.001 && wide > r * 0.6, "{}'s head is {} mm wide, not {}", f.id, wide * 2000.0, f.head_mm);
-            faces_as_it_is_lit(&vs, &is, tall);
-            assert!(row == 0 || is.len() / 3 <= 4, "{} far off is {} triangles", f.id, is.len() / 3);
+fn no_blade_leans_out_over_the_edge() {
+    for lawn in lawns().lawns.iter().filter(|l| !l.blades.is_empty()) {
+        for (row, of) in lawn.blades.iter().enumerate() {
+            let out = |variant: u32| {
+                let half = of.patch_m() * 0.5 + 0.002;
+                lawn.patch(row, EVEN, variant, &AS_IT_SAYS).0.iter().filter(|v| v.position[0] < -half || v.position[2] < -half).count()
+            };
+            // One that leans straight along the edge is as wide as it is to both sides of its middle.
+            let blades = lawn.count(row, EVEN, &AS_IT_SAYS);
+            assert!(out(AT_THE_EDGE) * 20 <= blades, "{} row {row}: {} corners of {blades} blades are over the edge", lawn.look, out(AT_THE_EDGE));
+            assert!(row > 0 || out(0) * 10 > blades, "{}: only {} corners of {blades} blades lean out of any other patch", lawn.look, out(0));
         }
     }
 }
 
-/// A SLIP IN THE FILE IS SAID, not drawn: a flower that is no row, blades from far to near, a tint that would turn
-/// one black, more blades than a card can draw, a lawn or a flower twice.
+/// A BORDER IS LOW IN FRONT AND TALL AT THE BACK, as its file says it: there is something for every depth of it; each kind comes up in
+/// its turn, as often as its share; and none stands where it may not.
+#[test]
+fn a_border_has_a_plant_for_every_depth() {
+    let lawns = lawns();
+    let border = lawns.lawns[lawns.on("garden_border").expect("the border")].planted.as_ref().expect("it is planted");
+    let mut seen = std::collections::BTreeMap::new();
+    for depth in (0..=40).map(|n| n as f32 / 40.0) {
+        for dealt in (0..=100).map(|n| n as f32 / 100.0) {
+            let kind = border.kind(depth, dealt).unwrap_or_else(|| panic!("nothing stands {depth} deep"));
+            assert!((kind.depth.0..=kind.depth.1).contains(&depth), "{} stands {depth} deep", kind.plant);
+            *seen.entry(kind.plant.as_str()).or_insert(0) += 1;
+        }
+    }
+    assert_eq!(seen.len(), border.kinds.len(), "a kind that never comes up: {seen:?}");
+    let two = Planted { kinds: vec![Kind { share: 3.0, depth: (0.0, 1.0), ..border.kinds[0].clone() }, Kind { share: 1.0, depth: (0.0, 1.0), ..border.kinds[1].clone() }], ..border.clone() };
+    let first = (0..1000).filter(|n| two.kind(0.5, *n as f32 / 1000.0).is_some_and(|k| k.plant == border.kinds[0].plant)).count();
+    assert!((740..=760).contains(&first), "a share of three to one comes up {first} times of 1000");
+}
+
+/// A SLIP IN THE FILE IS SAID, not drawn: blades from far to near, a tint that would turn one black, more
+/// blades than a card can draw, a lawn twice, a border with a bare place in it.
 #[test]
 fn a_slip_in_the_file_is_said() {
     let text = std::fs::read_to_string(data().join(LAWNS_FILE)).expect("the file");
     let slips = [
-        ("flower: \"clover\"", "flower: \"clove\"", "clove"),
         ("to_m: 9,", "to_m: 3,", "nearest to the farthest"),
         ("(0.86, 0.96, 0.84)", "(0.0, 0.96, 0.84)", "a tint"),
         ("per_m2: 3800", "per_m2: 380000", "per_m2"),
@@ -192,12 +213,17 @@ fn a_slip_in_the_file_is_said() {
         ("clumps: 1,", "clumps: 4,", "clumps"),
         ("look: \"meadow\"", "look: \"mown_lawn\"", "two lawns"),
         ("tall_cm: (4.5, 8)", "tall_cm: (8, 4.5)", "less to more"),
-        ("flowers_to_m: (9, 34)", "flowers_to_m: (9, 340)", "flowers_to_m"),
-        ("(id: \"poppy\",", "(id: \"poppy\", tall_cm: (1, 2), head_mm: 9, petals: 0, colour: (1, 1, 1), middle: (1, 1, 1)), (id: \"poppy\",", "two flowers are named poppy"),
+        ("flowers_to_m: (5, 14, 34)", "flowers_to_m: (5, 14, 340)", "flowers_to_m"),
+        ("wide_m: 1.0", "wide_m: 100", "stripes"),
+        ("(plant: \"hollyhock\", depth: (0.7, 1.0)", "(plant: \"hollyhock\", depth: (1.0, 0.7)", "less to more"),
     ];
     for (was, now, says) in slips {
         assert!(text.contains(was), "the file has no {was}");
         let wrong = Lawns::parse(&text.replacen(was, now, 1)).expect_err(now);
         assert!(wrong.contains(says), "{now}: {wrong}");
     }
+    let mut lawns = lawns();
+    let border = lawns.on("garden_border").expect("the border");
+    lawns.lawns[border].planted.as_mut().expect("it is planted").kinds.truncate(1);
+    assert_eq!(lawns.lawns[border].wrong().as_deref(), Some("nothing is planted 0.25 deep in it"));
 }
