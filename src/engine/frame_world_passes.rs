@@ -573,7 +573,16 @@ pub(crate) fn run(state: &mut EngineState, f: &mut FrameVars) -> Result<(wgpu::S
                 // frame's jitter, last frame's matrices in this frame's render space, and
                 // whether the history survives. The scene list is the home's contents put
                 // where the home is drawn (Pass 0.84), so that transform is the scene's frame.
+                // The sky goes round whoever rides a turning ring: anti-aliasing is told how far (renderer/taa.rs).
+                if state.station_ride {
+                    let sky = humanity_ship::station::hull_frame_rot(true, state.station_world_rot);
+                    gpu!(state).renderer.taa_note_body(glam::DVec3::ZERO, sky);
+                }
                 gpu!(state).renderer.taa_begin_frame(&state.camera, home.ship());
+                // Pass 0.88: how the ship's leaves, hull and armor stand (engine/big_leaves.rs), for the shade they throw and then
+                // for the picture (passes 2.02 and 2.03).
+                let rooms = crate::engine::closed_rooms::around_the_eye(state);
+                crate::engine::big_leaves::before_shadows(state, rooms.is_some());
                 // Pass 0.9: THE SHADOW ATLAS (2026-11-10, renderer/local_shadows.rs): the room
                 // lights' shadows and the near sun view, drawn from the scene's casters (the home's
                 // list rides the station) and the celestial build pieces, BEFORE the celestial pass,
@@ -652,7 +661,6 @@ pub(crate) fn run(state: &mut EngineState, f: &mut FrameVars) -> Result<(wgpu::S
                 state.camera.sky_up = crate::engine::frame_sky_light::sky_up_beside_the_eye(state);
                 crate::engine::furniture_detail::before_scene(state); // a changed Furniture detail or model pack rebuilds the bodies
                 crate::engine::clear_vessels::before_scene(state); // and so does the switch for clear tanks
-                let rooms = crate::engine::closed_rooms::around_the_eye(state);
                 // The homes standing on the ship's far plots, and the ship under them drawn last; in a closed
                 // room none of them.
                 state.zone_view.far.copies.ship_drawn &= rooms.is_none();
@@ -664,6 +672,10 @@ pub(crate) fn run(state: &mut EngineState, f: &mut FrameVars) -> Result<(wgpu::S
                     (take(&mut f.all_objects), take(&mut f.transparent_objects))
                 };
                 gpu!(state).renderer.render_scene_onto(&state.camera, &f.all_objects, &view, main_view);
+                // Pass 2.02: THE SHIP'S BIG LEAVES (renderer/big_leaves.rs), as solid as the ship.
+                gpu!(state).renderer.render_big_leaves_onto(&view);
+                // Pass 2.03: THE REST OF ITS OUTSIDE (renderer/ship_outside.rs): still rings, painted hulls, armor, lamps.
+                gpu!(state).renderer.render_ship_outside_onto(&view);
                 // Pass 2.05: THE FAR GARDENS' PICTURES (renderer/plant_impostors.rs): every lone
                 // plant past the far mesh level, one draw, into the scene's colour, motion and depth
                 // before the glass is blended over them (engine/plot_gardens.rs `draw_impostors`).

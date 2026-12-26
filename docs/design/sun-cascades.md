@@ -261,8 +261,16 @@ Sun is wide: about 90 m, 10 km behind what shades, and 10 m at 1 km (a pixel is 
 it, both leaves' behind two, none before them, and a face leaning 60 degrees finds no shade of its own.
 
 **Budget:** at most 0.4 ms of graphics time from outside, 0.2 from inside a ring (`gpu.shadow_ship`), nothing with no ship near; no video memory but its
-tile. Showcase `{"ship_shade":"0"}` leaves it out. **Not seen in the game yet:** the engine tells it where the ship is (`ShipShadeAsk`) once the leaves
-and the hull that draw themselves are in.
+tile, and 12 MB for the nearest leaves (`gpu.shadow_ship_leaves`). Showcase `{"ship_shade":"0"}` leaves it out. **Not seen in the game yet.**
+
+**How the leaves and the hull draw into it** (`renderer/big_leaves.rs`, `renderer/ship_outside.rs`): the very shader of the picture, with three lines said
+otherwise (`from_the_star`), so that a corner goes through the star's view and not the eye's. What a leaf lets through is what its paint says there: its
+fields of colored glass, nothing through the stripes on its edge. Half of it goes straight on and lays the leaf's colors on what is behind it, as a church
+window does (`straight_on` in `data/ship/outside_look.ron`); the other half goes to all sides and is part of the light on the hull already. A leaf close
+behind another gets both halves. A third keeps the star's own color (`keeps_white`), or a violet leaf behind a gold one would be nearly black. Not yet: where the edges of
+two leaves cross above a third, a thin dotted line of light falls through, since only the nearest leaf is kept; a second layer would close it. The engine works
+out how the ship stands before the shadows are drawn (`engine/big_leaves.rs` `before_shadows`) and says there where it is (`ShipShadeAsk`). The dark side's
+glow comes on wherever the star does not reach, in a shadow too.
 
 **What would prove the first increment wrong:** a shelf-to-floor ratio above 0.9 after
 increment 1 (casters not staged, or `station_off` or culling wrong); the open

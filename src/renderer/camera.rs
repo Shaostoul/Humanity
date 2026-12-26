@@ -189,7 +189,7 @@ pub struct CameraUniforms {
     /// THE ROOF'S FRAME FROM AFAR (ship generator rung 3h, 2026-12-22): what the glass needs to paint the
     /// world ship's bars where they are too far off to be drawn: engine/zone_view.rs `ship_lines` says
     /// what each row holds. The camera fills zeros; `Renderer::lit_uniform` stamps `Renderer::ship_lines`.
-    pub ship_lines: [[f32; 4]; 4],
+    pub ship_lines: [[f32; 4]; 5],
     /// THE EXPOSURE (2026-12-22, renderer/exposure.rs), from `Camera::exposure`: x = what this frame's
     /// light is multiplied by before it is written, y = one over it (a colour chosen for the screen
     /// times this lands as it was chosen), z = the light a glowing material of strength 1 gives, w = the
@@ -844,7 +844,7 @@ impl Camera {
             lamp_reach: [[0.0; 4]; 2],
             ring_shade: [[0.0; 4]; 3],
             street_lamps: [[0.0; 4]; 8],
-            ship_lines: [[0.0; 4]; 4],
+            ship_lines: [[0.0; 4]; 5],
             exposure: exposure_row(self.exposure, self.sunlit),
             cover: self.cover,
             relief: self.relief,
@@ -2101,11 +2101,11 @@ mod uniform_layout_tests {
         // + the TAA tail (2026-11-13): the previous view-projection (64), the jitter row (16) and
         // the hashed-alpha row (16, rung 1b); + the sunline's two rows (32, 2026-12-19); + the
         // lamps' reach (32, 2026-12-22); + the ring's shade (48, 2026-12-22); + the streets' lamps
-        // (128, 2026-12-23, their last two rows 2026-12-24); + the roof's far bars (64, 2026-12-23); + the exposure (16, 2026-12-22); + the wet ground
+        // (128, 2026-12-23, their last two rows 2026-12-24); + the roof's far bars (64, 2026-12-23) and how far each ring has turned (16, 2026-12-26); + the exposure (16, 2026-12-22); + the wet ground
         // and the snow (48, 2026-12-22); + the raised surfaces (48, 2026-12-23); + the sea (32, 2026-12-23) and its waves
         // (128, 2026-12-23); + whose light a place has (32, 2026-12-23); + leaves
         // and grass (32, 2026-12-25).
-        assert_eq!(std::mem::size_of::<CameraUniforms>(), 672 + 14 * 16 + 64 + 16 + 16 + 32 + 32 + 48 + 128 + 64 + 16 + 48 + 48 + 32 + 128 + 32 + 32);
+        assert_eq!(std::mem::size_of::<CameraUniforms>(), 672 + 14 * 16 + 64 + 16 + 16 + 32 + 32 + 48 + 128 + 80 + 16 + 48 + 48 + 32 + 128 + 32 + 32);
     }
 }
 

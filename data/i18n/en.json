@@ -4735,7 +4735,7 @@
       "withdrawn": "Taken back: the server no longer keeps any piece of your recovery phrase."
     },
     "reduce_motion": "Reduce motion",
-    "reduce_motion_hint": "Keeps your first-person view steady at your standing eye height instead of moving with your body's head as you walk, sit or climb. A list you flick also stops where your finger lifts, instead of gliding on. Helps if moving views make you feel unwell.",
+    "reduce_motion_hint": "Keeps your first-person view steady at your standing eye height instead of moving with your body's head as you walk, sit or climb. A list you flick also stops where your finger lifts, instead of gliding on, and the ship's rings stand still, and with them the stars you see from one. Helps if moving views make you feel unwell.",
     "reduce_motion_note": "With it off, your view rides your body's head, smoothed so a step does not shake it. With it on, sitting and lying still lower your view, gently.",
     "link_device_how": "Show a code another device of yours can scan to become this same account: on a new phone, the HumanityOS app's first screen has Scan the code from my other device; in a browser, the website chat's Link this device to me scans it. The code carries your account (its recovery phrase can be worked out from it), so unlocking is required.",
     "media": {
@@ -11551,6 +11551,18 @@
     },
     "feet_on_world": "Feet on the world",
     "feet_on_world_hint": "Puts every person's feet on the floor, stair or slope under them (the animation mode in Settings says how). Turn it off to see bodies as their animations alone draw them, feet sinking or floating, to compare. With Show skeletons on, each planted foot's spot on the ground is marked too.",
+    "flights": "Films of the ship",
+    "flights_desc": "A camera flies round your ship while you stay where you are. Each flight is a file in data/cinema you can change with a text editor.",
+    "flights_failed": "The film did not work: {{why}}",
+    "flights_film": "Film it",
+    "flights_film_hint": "Makes a video in your pictures folder, 60 pictures a second. It takes longer than the flight itself, and it needs the free program ffmpeg on your computer.",
+    "flights_filming": "A film is being made already. Wait until it is done.",
+    "flights_no_such": "There is no flight called {{id}} in data/cinema.",
+    "flights_not_aboard": "This works aboard your ship, on your own two feet: close the build editor or the camera and get out of any vehicle first.",
+    "flights_play": "Play",
+    "flights_play_hint": "Fly along now. Walk or open a page to be back in your own eyes.",
+    "flights_row": "{{name}}, {{s}} seconds",
+    "flights_saved": "Your film is ready: {{file}}",
     "image": "Image",
     "taa_view_hint": "Shows what temporal anti-aliasing sees instead of the picture.",
     "sim": {
@@ -22900,6 +22912,16 @@
     "why_unknown_item": "the fleet does not know what it is",
     "you_are_at": "You are at {{store}} ({{distance}} m away)."
   },
+  "flight": {
+    "arrival": "The way to the ship (a draft)",
+    "arrival_about": "From very far off, once close round the ship, and in at its open bow to your home.",
+    "flower": "The flower opens",
+    "flower_about": "Once round the ship while its big leaves open, then back to see them all.",
+    "golden_turn": "One golden turn round the ship",
+    "golden_turn_about": "From 55 km off down to 7, nearer and nearer, once all the way round.",
+    "way_home": "Down to your home",
+    "way_home_about": "From high under the ring's roof down to your own garden."
+  },
   "flood": {
     "allowances_intro": "How many sign-ins a minute and messages a minute each tier may use once signed in. 0 means no limit. The owner's allowance is always no limit. A stranger flooding sign-ins cannot use up anyone else's allowance.",
     "allowances_title": "Allowances by role, counted by each person's key",
@@ -24448,6 +24470,7 @@
       "tree_cards": "the far tree cards (their share of the ground pieces, and the cull's lists)",
       "zone_view": "the zone view's choosing and building of the ships' pieces",
       "zone_view_memory": "the zone view's pieces of the ships",
+      "big_leaves": "the ship's big leaves",
       "bloom": "the glow pass",
       "bloom_memory": "the glow's pictures",
       "camera_blur": "the blur's pictures",
@@ -24455,7 +24478,9 @@
       "celestial": "the world surface pass (ground, planets, sky and water)",
       "celestial_t": "the water pass",
       "shadow_ship": "the shadow pass for the outside of the ship",
+      "shadow_ship_leaves": "the shadow pass for one big leaf on the next",
       "shadow_wide": "the shadow pass over the ship's open deck",
+      "ship_outside": "the ship's painted hull, still rings, armor and lamps",
       "sky_cube": "the sky that glossy surfaces reflect",
       "sky_view": "the sky's lookup table",
       "scene_copy": "a copy of the picture for the water",

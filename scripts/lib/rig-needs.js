@@ -115,6 +115,10 @@ const RIGS = Object.freeze({
     kind: "picture",
     why: "clips for social media, at the operator's own graphics",
   },
+  films: {
+    kind: "picture",
+    why: "the ship's flights filmed, at the operator's own graphics",
+  },
   "boot-timing": {
     kind: "timing",
     why: "how long the game takes to boot",

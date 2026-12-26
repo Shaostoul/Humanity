@@ -48,6 +48,7 @@ pub(crate) fn run(state: &mut EngineState) {
     crate::engine::talk::frame(state); // the talk card: its dev IPC, its AI box (engine/talk.rs)
     crate::engine::movie::poll_request(state);
     crate::engine::movie::steer(state);
+    crate::engine::flights::run(state); // a camera flight round the ship, played or filmed
     // In-world screen dev IPC (debug/screen_request.json): parsed
     // here in the update phase; the event is queued after the
     // look ray runs and completed after the surface draws, both

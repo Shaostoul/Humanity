@@ -1,0 +1,271 @@
+//! The ship's outside (renderer/ship_outside.rs, engine/ship_outside_fill.rs): the shader reads and agrees with them, and pictures of it.
+
+use super::*;
+use crate::renderer::ship_outside::{source, BODY, PETAL_ACROSS, ROUND, SIDES, TOLD};
+use crate::renderer::{scene_target::SCENE_FORMAT, taa};
+use humanity_ship::leaves_and_armor::Kind;
+use std::path::Path;
+
+fn parts() -> LeavesAndArmor {
+    let (it, wrong) = LeavesAndArmor::load(Path::new(concat!(env!("HUMANITY_REPO_ROOT"), "/data")));
+    assert!(wrong.is_empty(), "{wrong:?}");
+    it
+}
+
+/// The ship as the plan has it: two drums, 80 m between them, and the disc.
+fn ship() -> ShipEdges {
+    ShipEdges { blocks: 64, floor_r: 2322.389, hull_r: 2342.389, drums: vec![(0.0, 2670.0), (2750.0, 5420.0)], spine: None, disc: Some((5500.0, 5560.0, 2377.4)) }
+}
+
+const NAME: &str = "UHS Kintsugi";
+
+#[test]
+fn ship_outside_the_shader_reads_and_counts_as_this_file_does() {
+    let module = wgpu::naga::front::wgsl::parse_str(&source()).unwrap_or_else(|e| panic!("{}", e.emit_to_string(&source())));
+    let mut v = wgpu::naga::valid::Validator::new(wgpu::naga::valid::ValidationFlags::all(), wgpu::naga::valid::Capabilities::all());
+    v.validate(&module).unwrap_or_else(|e| panic!("{}", e.emit_to_string(&source())));
+    for line in [
+        format!("const PARTS: u32 = {PARTS}u;"),
+        format!("const DRUMS: u32 = {DRUMS}u;"),
+        format!("const ROUND: u32 = {ROUND}u;"),
+        format!("const SIDES: u32 = {SIDES}u;"),
+        format!("const PETAL_LINES: u32 = {PETAL_LINES}u;"),
+        format!("const PETAL_ACROSS: u32 = {PETAL_ACROSS}u;"),
+        format!("now: array<mat4x4<f32>, {PARTS}>"),
+        format!("drums: array<vec4<f32>, {DRUMS}>"),
+        format!("letters: array<vec4<f32>, {LETTERS}>"),
+        format!("strokes: array<vec4<f32>, {STROKES}>"),
+        format!("petals: array<PetalLine, {}>", PETAL_ROWS * PETAL_LINES),
+        "pow(max(abs(across), 1.0e-6), 1.7)".into(),
+    ] {
+        assert!(BODY.contains(&line), "the shader has no {line:?}");
+    }
+    for (kind, name) in [
+        (Kind::Hull, "HULL"),
+        (Kind::DrumEnd, "DRUM_END"),
+        (Kind::RingOut, "RING_OUT"),
+        (Kind::RingRim, "RING_RIM"),
+        (Kind::RingSide, "RING_SIDE"),
+        (Kind::RingSlot, "RING_SLOT"),
+        (Kind::RingIn, "RING_IN"),
+        (Kind::Leg, "LEG"),
+        (Kind::Axle, "AXLE"),
+    ] {
+        let line = format!("const KIND_{name}: u32 = {}u;", kind as u32);
+        assert!(BODY.contains(&line), "the shader has no {line:?}");
+    }
+    // What the shader takes for `Outside` is what is written into it.
+    let told = module.types.iter().find(|(_, t)| t.name.as_deref() == Some("Outside")).expect("its uniform").1;
+    let wgpu::naga::TypeInner::Struct { span, .. } = told.inner else { panic!("not a struct") };
+    assert_eq!(span as usize, TOLD);
+}
+
+fn camera_at(eye: Vec3, at: Vec3, lens: f32, aspect: f32) -> Camera {
+    let mut camera = Camera::new();
+    let look = (at - eye).normalize();
+    (camera.position, camera.yaw, camera.pitch) = (eye, look.x.atan2(-look.z), look.y.asin());
+    (camera.fov_degrees, camera.aspect, camera.near, camera.far) = (lens, aspect, 0.5, 200_000.0);
+    camera
+}
+
+#[test]
+fn ship_outside_is_made_once_for_a_ship_that_stands_still() {
+    let (parts, ship) = (parts(), ship());
+    let camera = camera_at(Vec3::new(2700.0, 0.0, 20_000.0), Vec3::new(2700.0, 0.0, 0.0), 50.0, 1.8);
+    let crowns = parts.flower.opened(1.0, 2.0);
+    let poses = [Pose::NONE; 3];
+    let mut stand = Stand { parts: &parts, ship: &ship, to_render: &poses, leaves: &crowns, shut: 0.0, lit: 1.0, star: Vec3::X, clock_s: 1.8e9, name: NAME };
+    let (mut o, mut made) = (ShipOutside::default(), None);
+    fill(&mut o, &mut made, &camera, 0.5 / 1400.0, &stand);
+    assert!(std::mem::take(&mut o.changed) && made.is_some());
+    let ([hoops, bars, petals, lamps], _) = o.drawn();
+    // Three still rings of 8 faces and a slot of 4 toward each drum beside them, and two drums of 11; under each of 39 leaves an axle, four
+    // legs and one bar across, and under each of the 13 petals that stand off the ring an axle, six legs and two bars, the other 26 an
+    // axle alone.
+    assert_eq!((hoops, petals), (3 * 8 + 4 * 4 + 2 * 11, 39), "{bars} bars, {lamps} lamps");
+    assert_eq!(bars, 39 * 6 + 13 * 9 + 26);
+    assert!((3500..5500).contains(&lamps), "{lamps} lamps");
+    let told = o.told.expect("something to draw");
+    assert!(bytemuck::cast_slice::<_, f32>(&[told]).iter().chain(bytemuck::cast_slice(&o.lines)).chain(bytemuck::cast_slice(&o.pieces)).all(|v| v.is_finite()));
+    // The name fits, and no letter of it is missing.
+    let (strokes, letters) = parts.letters.line(NAME);
+    assert!(strokes.len() <= STROKES && letters.len() <= LETTERS, "{} strokes", strokes.len());
+    assert!(NAME.chars().zip(&letters).all(|(c, l)| c == ' ' || l.1 > 0));
+    // By day the dark side of the hull stands in the leaves' light: something, and never more than the star's own.
+    for k in 0..3 {
+        let green = told.leaf_light[k * 3 + 1][3];
+        assert!((0.0..0.8).contains(&green), "at {k}: {green}");
+    }
+    assert!(told.leaf_light[7][3] > 0.02, "{:?}", told.leaf_light);
+
+    fill(&mut o, &mut made, &camera, 0.5 / 1400.0, &stand);
+    assert!(!o.changed, "nothing moved, nothing is made again");
+    stand.shut = 0.5;
+    fill(&mut o, &mut made, &camera, 0.5 / 1400.0, &stand);
+    assert!(o.changed, "a petal moved, and its lamp with it");
+    // Ships the shader has no room for are not drawn, and one without drums neither.
+    let long = ShipEdges { drums: vec![(0.0, 1.0); DRUMS + 1], ..ship.clone() };
+    fill(&mut o, &mut made, &camera, 0.5 / 1400.0, &Stand { ship: &long, ..stand });
+    assert!(o.told.is_none());
+}
+
+#[test]
+fn ship_outside_petals_stand_where_the_armors_file_says() {
+    let (parts, ship) = (parts(), ship());
+    let camera = camera_at(Vec3::Z * 20_000.0, Vec3::ZERO, 50.0, 1.8);
+    let crowns = parts.flower.opened(1.0, 2.0);
+    for shut in [0.0, 0.4, 1.0] {
+        let mut o = ShipOutside::default();
+        let stand = Stand { parts: &parts, ship: &ship, to_render: &[Pose::NONE; 3], leaves: &crowns, shut, lit: 1.0, star: Vec3::X, clock_s: 0.0, name: NAME };
+        fill(&mut o, &mut None, &camera, 0.5 / 1400.0, &stand);
+        for (row, petal, i, across) in [(0usize, 0usize, 4usize, 0.0f32), (1, 5, 16, 1.0), (2, 12, 30, -0.7)] {
+            // As the shader's `petal_place` works it out.
+            let (l, place) = (o.lines[row * PETAL_LINES + i], o.petals[row * 13 + petal]);
+            let (side, a) = (l.shape[0] * across, across.abs().max(1.0e-6));
+            let lift = l.shape[1] * a.powf(1.7);
+            let (x, r) = (l.now[0] - l.now[3] * lift, l.now[1] - l.now[2] * lift);
+            let open = Vec3::new(x, r * place[1] - side * place[0], r * place[0] + side * place[1]);
+            let over = l.shape[2] * across;
+            let (x, r) = (l.now[0] - l.now[3] * over, l.now[1] - l.now[2] * over);
+            let (s, c) = (place[0].atan2(place[1]) + side / r.max(30.0)).sin_cos();
+            let at = open.lerp(Vec3::new(x, r * c, r * s), l.shape[3]);
+            let along = 0.995 * powf(i as f64 / 32.0, 0.92);
+            let right = parts.armor.point(row, petal, along, f64::from(across), shut, 0.0) - DVec3::X * 40.0;
+            assert!(at.distance(right.as_vec3()) < 0.05, "row {row}, shut {shut}: {at} for {right}");
+        }
+    }
+}
+
+/// PICTURES OF THE SHIP'S OUTSIDE WITHOUT THE GAME: the still rings, the hulls, the armor, the lamps and the leaves in the light of space, as
+/// the game's own passes draw them; no gardens inside, no disc, no stars. In reading order: from ahead and beside, the star behind the
+/// ship; the same in a planet's shadow; the flower's flight at its seconds 3 and 8; the hull from the side, the star beside it; its dark
+/// side by day; the middle ring from near; the leaves' ring with its sleeves and posts; the open armor from ahead; half shut; shut; the ship's name; a panel's corner from 60 metres;
+/// from ahead and far away, as an arriving ship sees it.
+///
+///     gh workflow run pictures.yml --ref <branch> -f names="ship_outside"      tests/snapshots/ship_outside.png
+#[test]
+#[ignore]
+fn snapshot_ship_outside() {
+    use crate::engine::big_leaves_fill::{self, tests::z_up};
+    use crate::renderer::big_leaves::BigLeaves;
+    use crate::renderer::ship_shade::{pictures::Shades, ShipShadeAsk};
+    use crate::renderer::particle_pool::tests::on_the_card::{half, read};
+    use crate::renderer::test_gpu::{open, Ask};
+    const WIDE: u32 = 960;
+    const TALL: u32 = 540;
+    let Some(gpu) = open(Ask::new("ship outside")) else { return };
+    let (device, queue) = (&gpu.device, &gpu.queue);
+    let (parts, ship) = (parts(), ship());
+    let shades = Shades::new(device);
+    let aspect = WIDE as f32 / TALL as f32;
+    let middle = Vec3::new(2700.0, 0.0, 0.0);
+    // The star behind the ship and a little beside it, as it always is; and one abeam, for the paint.
+    let (behind, abeam) = (Vec3::new(1.0, 0.25, 0.35).normalize(), Vec3::new(0.45, 0.5, 0.75).normalize());
+    // Near the hull at the ship's side toward +z.
+    let hull = |x: f32, out: f32, up: f32| Vec3::new(x, up, 2345.0 + out);
+    // As data/cinema/flower.ron has the camera: so far round, so far off.
+    let flying = |round_deg: f32, far: f32| {
+        let (s, c) = round_deg.to_radians().sin_cos();
+        middle + Vec3::new(-c, -0.407 * s, 0.914 * s) * far
+    };
+    let five = Vec3::new(0.966, 0.15, 0.21).normalize();
+    // The eye, what it looks at, the lens, the way to the star, how much of it there is, how far the leaves are open and the armor is
+    // shut, what light is multiplied by.
+    let views = [
+        (Vec3::new(-7000.0, 2600.0, 8500.0), Vec3::new(1500.0, 0.0, 0.0), 55.0, behind, 1.0, (1.0, 0.0), 1.0),
+        (Vec3::new(-7000.0, 2600.0, 8500.0), Vec3::new(1500.0, 0.0, 0.0), 55.0, behind, 0.0, (1.0, 0.0), 2500.0),
+        (flying(46.0, 43_000.0), middle, 25.6, five, 1.0, (0.09, 0.0), 1.0),
+        (flying(123.0, 28_600.0), middle, 51.5, five, 1.0, (0.26, 0.0), 1.0),
+        (Vec3::new(2700.0, 900.0, 9500.0), middle, 50.0, abeam, 1.0, (0.4, 0.0), 1.0),
+        (Vec3::new(2700.0, -900.0, -9500.0), middle, 50.0, abeam, 1.0, (0.4, 0.0), 1.0),
+        (hull(2560.0, 260.0, 160.0), hull(2730.0, 0.0, 0.0), 60.0, abeam, 1.0, (1.0, 0.0), 1.0),
+        (Vec3::new(4300.0, 1500.0, 4300.0), Vec3::new(5650.0, 600.0, 2400.0), 55.0, abeam, 1.0, (0.4, 0.0), 1.0),
+        (Vec3::new(-9000.0, 1800.0, 3500.0), Vec3::new(-700.0, 0.0, 0.0), 60.0, Vec3::new(-0.7, 0.5, 0.5).normalize(), 1.0, (1.0, 0.0), 1.0),
+        (Vec3::new(-8000.0, 1800.0, 4500.0), Vec3::new(-700.0, 0.0, 0.0), 60.0, behind, 0.0, (1.0, 0.55), 2500.0),
+        (Vec3::new(-7000.0, 1800.0, 5500.0), Vec3::new(-300.0, 0.0, 0.0), 55.0, Vec3::new(-0.7, 0.5, 0.5).normalize(), 1.0, (1.0, 1.0), 1.0),
+        (Vec3::new(1335.0, 2600.0, 4300.0), Vec3::new(1335.0, 1658.0, 1658.0), 60.0, abeam, 1.0, (1.0, 0.0), 1.0),
+        (hull(940.0, 60.0, 40.0), hull(990.0, 0.0, 0.0), 60.0, abeam, 1.0, (1.0, 0.0), 1.0),
+        (Vec3::new(-52_000.0, 9000.0, 16_000.0), middle, 40.0, behind, 1.0, (1.0, 0.0), 1.0),
+    ];
+    let size = wgpu::Extent3d { width: WIDE, height: TALL, depth_or_array_layers: 1 };
+    let target = |format| {
+        device.create_texture(&wgpu::TextureDescriptor {
+            label: Some("ship outside"),
+            size,
+            mip_level_count: 1,
+            sample_count: 1,
+            dimension: wgpu::TextureDimension::D2,
+            format,
+            usage: wgpu::TextureUsages::RENDER_ATTACHMENT | wgpu::TextureUsages::COPY_SRC,
+            view_formats: &[],
+        })
+    };
+    let targets = [SCENE_FORMAT, taa::MOTION_FORMAT, crate::renderer::near_shade::SHARE_FORMAT, crate::renderer::reflect::SURF_FORMAT, wgpu::TextureFormat::Depth32Float].map(target);
+    let seen = targets.each_ref().map(|t| t.create_view(&Default::default()));
+    let mut out = image::RgbImage::new(WIDE * 2, TALL * views.len().div_ceil(2) as u32);
+    for (n, (eye, at, lens, star, lit, (open_so_far, shut), exposure)) in views.into_iter().enumerate() {
+        let mut camera = camera_at(eye, at, lens, aspect);
+        camera.exposure = exposure;
+        let mut told = camera.uniforms();
+        told.sun_direction = [star.x, star.y, star.z, 133_000.0 / LUX_PER_UNIT];
+        told.true_sun = [star.x, star.y, star.z, 0.0];
+        told.sun_color = [1.0, 0.97, 0.93, 0.0];
+        let held = device.create_buffer(&wgpu::BufferDescriptor {
+            label: Some("camera"),
+            size: std::mem::size_of_val(&told) as u64,
+            usage: wgpu::BufferUsages::UNIFORM | wgpu::BufferUsages::COPY_DST,
+            mapped_at_creation: false,
+        });
+        queue.write_buffer(&held, 0, bytemuck::bytes_of(&told));
+        let group = shades.group(device, &held);
+        let (mut b, mut o) = (BigLeaves::default(), ShipOutside::default());
+        let half_pixel = f64::from((lens.to_radians() / 2.0).tan()) / f64::from(TALL);
+        let crowns = parts.flower.opened(open_so_far, 2.0);
+        let ring_x = ship.still_rings(parts.ring.gap_m)[2];
+        big_leaves_fill::fill(&mut b, &camera, half_pixel, &big_leaves_fill::Stand { parts: &parts, ring_x, to_render: z_up(), crowns: &crowns, lit, clock_s: 5.0 });
+        fill(&mut o, &mut None, &camera, half_pixel, &Stand { parts: &parts, ship: &ship, to_render: &[z_up(); 3], leaves: &crowns, shut, lit, star, clock_s: 5.0, name: NAME });
+        b.send(device, queue, &shades.layout);
+        o.send(device, queue, &shades.layout);
+        if lit > 0.0 {
+            let (middle, half_m) = crate::engine::big_leaves::all_of_it(&ship, &parts, ring_x, &crowns);
+            let ask = ShipShadeAsk { middle: z_up().point(DVec3::X * middle).as_vec3(), toward_star: star, half_m: half_m as f32 };
+            shades.draw(device, queue, &ask, &b, &o);
+        }
+        let mut enc = device.create_command_encoder(&Default::default());
+        {
+            let clear = |view| Some(wgpu::RenderPassColorAttachment { view, depth_slice: None, resolve_target: None, ops: wgpu::Operations { load: wgpu::LoadOp::Clear(wgpu::Color::BLACK), store: wgpu::StoreOp::Store } });
+            let mut pass = enc.begin_render_pass(&wgpu::RenderPassDescriptor {
+                color_attachments: &[clear(&seen[0]), clear(&seen[1]), clear(&seen[2]), clear(&seen[3])],
+                depth_stencil_attachment: Some(wgpu::RenderPassDepthStencilAttachment {
+                    view: &seen[4],
+                    depth_ops: Some(wgpu::Operations { load: wgpu::LoadOp::Clear(0.0), store: wgpu::StoreOp::Store }),
+                    stencil_ops: None,
+                }),
+                ..Default::default()
+            });
+            b.paint(&mut pass, &group);
+            o.paint(&mut pass, &group);
+        }
+        let rows = wgpu::TexelCopyBufferLayout { offset: 0, bytes_per_row: Some(WIDE * 8), rows_per_image: Some(TALL) };
+        let back = device.create_buffer(&wgpu::BufferDescriptor {
+            label: Some("picture"),
+            size: u64::from(WIDE * TALL * 8),
+            usage: wgpu::BufferUsages::COPY_DST | wgpu::BufferUsages::COPY_SRC,
+            mapped_at_creation: false,
+        });
+        enc.copy_texture_to_buffer(targets[0].as_image_copy(), wgpu::TexelCopyBufferInfo { buffer: &back, layout: rows }, size);
+        queue.submit([enc.finish()]);
+        let (x0, y0) = (n as u32 % 2 * WIDE, n as u32 / 2 * TALL);
+        for (k, d) in read(&gpu, &back).chunks_exact(8).enumerate() {
+            let dot = std::array::from_fn(|c| {
+                let v = crate::renderer::tone_curve::tone_curve(half(u16::from_le_bytes([d[c * 2], d[c * 2 + 1]])));
+                let v = if v <= 0.003_130_8 { v * 12.92 } else { 1.055 * v.powf(1.0 / 2.4) - 0.055 };
+                (v * 255.0).round() as u8
+            });
+            out.put_pixel(x0 + k as u32 % WIDE, y0 + k as u32 / WIDE, image::Rgb(dot));
+        }
+        println!("ship outside, picture {}: {:?}, drawn by {}", n + 1, o.drawn(), gpu.describe());
+    }
+    std::fs::create_dir_all("tests/snapshots").unwrap();
+    out.save("tests/snapshots/ship_outside.png").unwrap();
+}

@@ -20,8 +20,11 @@
 //! them. `anim_speed` scales that clock alone, for a time-lapse of moving
 //! clouds; the game clock's own speed (sun, day) is the showcase `time_scale`.
 //!
-//! THE CAMERA. Three motions. Pan and descend combine with each other; a path
-//! owns the whole camera, so it replaces both:
+//! THE CAMERA. Four motions. Pan and descend combine with each other; a flight or
+//! a path owns the whole camera, so it replaces both:
+//!   - `flight`: one of the camera flights of data/cinema/ by its file's name
+//!     (engine/flights.rs). It says how long the clip is, and your body stays
+//!     where it stands.
 //!   - `path`: keyframes `[t, x, y, z, yaw, pitch]` in the home frame (the
 //!     numbers scripts/home-vantages.json uses), joined by a Catmull-Rom curve:
 //!     a dolly through the home. Re-applied every frame against the station's
@@ -48,7 +51,7 @@
 //!   `{"fps":30, "seconds":8, "warmup_s":2, "out":"debug/clip.mp4",
 //!     "hide_hud":true, "anim_speed":1, "pan_yaw_deg":0, "pan_pitch_deg":0,
 //!     "path":[[0, x,y,z,yaw,pitch], ...], "descend_half_life_s":0,
-//!     "descend_floor_m":50, "ffmpeg":""}`
+//!     "descend_floor_m":50, "flight":"", "ffmpeg":""}`
 //! Warmup frames run the clock and the camera but are not written, so streamed
 //! terrain and the clouds' temporal history settle first. When the last frame
 //! is in, `debug/record_done.json` says `{"ok":true,"path",...}` or
@@ -117,7 +120,15 @@ pub(crate) struct RecordSpec {
     pub path: Vec<Key>,
     pub descend_half_life_s: f32,
     pub descend_floor_m: f32,
+    /// A camera flight's id, or nothing.
+    pub flight: String,
     pub ffmpeg: String,
+}
+
+impl Default for RecordSpec {
+    fn default() -> Self {
+        Self::parse("{}").expect("every field has a default")
+    }
 }
 
 impl RecordSpec {
@@ -155,6 +166,7 @@ impl RecordSpec {
             path,
             descend_half_life_s: num("descend_half_life_s", 0.0).max(0.0),
             descend_floor_m: num("descend_floor_m", 50.0).max(0.0),
+            flight: text_of("flight", ""),
             ffmpeg: text_of("ffmpeg", ""),
         })
     }
@@ -167,19 +179,26 @@ impl RecordSpec {
         ((self.seconds * self.fps as f32).round() as u32).max(1)
     }
 
-    /// Whether this recording drives the descent. Never with a path: the path
-    /// owns the camera (see THE CAMERA above).
-    pub(crate) fn descends(&self) -> bool {
-        self.descend_half_life_s > 0.0 && self.path.is_empty()
+    /// Whether a flight or a path has the camera (see THE CAMERA above).
+    fn flown(&self) -> bool {
+        !self.flight.is_empty() || !self.path.is_empty()
     }
 
-    /// The motions asked for that a path overrides, so the requester is told
+    /// Whether this recording drives the descent. Never with a flight or a path.
+    pub(crate) fn descends(&self) -> bool {
+        self.descend_half_life_s > 0.0 && !self.flown()
+    }
+
+    /// The motions asked for that a flight or a path overrides, so the requester is told
     /// instead of getting a clip without them and no word why.
     pub(crate) fn ignored(&self) -> Vec<&'static str> {
-        if self.path.is_empty() {
+        if !self.flown() {
             return Vec::new();
         }
         let mut out = Vec::new();
+        if !self.flight.is_empty() && !self.path.is_empty() {
+            out.push("path");
+        }
         if self.pan_yaw_deg != 0.0 {
             out.push("pan_yaw_deg");
         }
@@ -350,6 +369,11 @@ impl Recorder {
     fn clip_time(&self) -> f32 {
         self.frame.saturating_sub(self.spec.warmup_frames()) as f32 / self.spec.fps as f32
     }
+
+    /// The second of the flight this recording films; None when it films none.
+    pub(crate) fn flight_s(&self) -> Option<f64> {
+        (!self.spec.flight.is_empty()).then(|| f64::from(self.frame.saturating_sub(self.spec.warmup_frames())) / f64::from(self.spec.fps))
+    }
 }
 
 fn write_json(path: &Path, v: serde_json::Value) {
@@ -433,13 +457,24 @@ pub(crate) fn poll_request(state: &mut EngineState) {
         }
         Incoming::Start(spec) => spec,
     };
+    if let Err(e) = begin(state, spec) {
+        log::warn!("[Movie] not begun: {e}");
+        write_done(serde_json::json!({"ok": false, "error": e, "frames": 0}));
+    }
+}
+
+/// Begin a recording; its flight takes off with it. Not while another one runs.
+pub(crate) fn begin(state: &mut EngineState, mut spec: RecordSpec) -> Result<(), String> {
+    if !spec.flight.is_empty() {
+        spec.seconds = crate::engine::flights::start(state, &spec.flight)? as f32;
+    }
     log::info!(
         "[Movie] recording {} s at {} fps (+{} s warmup) to {}",
         spec.seconds, spec.fps, spec.warmup_s, spec.out
     );
     let ignored = spec.ignored();
     if !ignored.is_empty() {
-        log::warn!("[Movie] a path owns the camera, so these are ignored: {}", ignored.join(", "));
+        log::warn!("[Movie] a flight or a path owns the camera, so these are ignored: {}", ignored.join(", "));
     }
     let hud_was = state.gui_state.world.show_hud;
     if spec.hide_hud {
@@ -454,6 +489,7 @@ pub(crate) fn poll_request(state: &mut EngineState) {
         started: Instant::now(),
         hud_was,
     });
+    Ok(())
 }
 
 /// The frame's time step while recording: exactly 1/fps, and the animation
@@ -470,7 +506,7 @@ pub(crate) fn frame_step(state: &mut EngineState, now: Instant) -> Option<f32> {
 
 /// Move the camera for the frame being drawn (see THE CAMERA above).
 pub(crate) fn steer(state: &mut EngineState) {
-    let Some(rec) = state.movie.as_ref() else { return };
+    let Some(rec) = state.movie.as_ref().filter(|m| m.spec.flight.is_empty()) else { return };
     let t = rec.clip_time();
     let u = t / rec.spec.seconds;
     let pose = pose_at(&rec.spec.path, t);
@@ -617,7 +653,12 @@ fn finish(state: &mut EngineState, mut rec: Recorder, result: Result<(), String>
     let partial = started_encoder && encoded.is_ok();
     let wall_s = rec.started.elapsed().as_secs_f64();
     let ignored = rec.spec.ignored();
-    let done = match outcome(result, encoded) {
+    let result = outcome(result, encoded);
+    if !rec.spec.flight.is_empty() {
+        crate::engine::flights::land(state);
+        crate::engine::flights::filmed(state, &rec.spec.out, result.as_ref().map(|_| ()).map_err(String::as_str));
+    }
+    let done = match result {
         Ok(()) => {
             log::info!("[Movie] wrote {} ({frames} frames, {:.0} s to record)", rec.spec.out, wall_s);
             let mut v = serde_json::json!({"ok": true, "path": rec.spec.out, "frames": frames, "fps": rec.spec.fps,
