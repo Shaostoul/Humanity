@@ -493,6 +493,7 @@ impl EngineState {
             own_eye: None,
             attack_said: Default::default(),
             carried_light: Default::default(),
+            tried_lamps: Vec::new(),
             marks: Default::default(),
             air: Default::default(),
             lightning: Default::default(),

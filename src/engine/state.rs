@@ -731,6 +731,8 @@ pub(crate) struct EngineState {
     pub(crate) attack_said: crate::engine::attack_events::Said,
     /// The light in your hand (engine/held_light.rs).
     pub(crate) carried_light: crate::engine::held_light::Carried,
+    /// Lamps the rigs try out, in the ship's metres (engine/tried_lamps.rs).
+    pub(crate) tried_lamps: Vec<crate::renderer::light::RoomLight>,
     /// The prints people leave and the marks places have (engine/marks.rs).
     pub(crate) marks: crate::engine::marks::Marks,
     /// What is in the air (engine/air.rs).

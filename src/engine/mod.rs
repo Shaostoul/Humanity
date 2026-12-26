@@ -109,6 +109,7 @@ pub mod editor;
 pub mod frame_lock;
 pub mod geom;
 pub mod held_light;
+pub(crate) mod tried_lamps;
 pub mod marks;
 pub(crate) mod tread;
 pub mod air;
