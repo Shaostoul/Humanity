@@ -132,8 +132,8 @@ These hold whatever the job, and they are not negotiable.
    ambulance on 120, and call 119 for a fire or a rescue.
    [First Aid
    Until Help Arrives](first_aid_until_help_arrives.md) has the emergency
-   numbers for Hong Kong, Macao, mainland China, Singapore and Taiwan. The
-   detail is in [Electricity and How It
+   numbers for Hong Kong, Macao, mainland China, Singapore, Taiwan and most
+   Spanish-speaking countries. The detail is in [Electricity and How It
    Flows](electricity_and_how_it_flows.md) and [Treating
    Burns](treating_burns.md).
 

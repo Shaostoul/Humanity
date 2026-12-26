@@ -139,7 +139,7 @@ clock per batch stepped with the crafts, still never networked.
 - New items: `dried_apples_0`, `dried_carrots_0`, `applesauce_jar_0`, `canned_carrots_0`,
   `canned_potatoes_0` (each with a USDA profile and portion), `water_bath_canner_0` and
   `pressure_canner_0` (tools at the stove kept at home, data/crafting/tools.ron `at_home`; in the
-  homestead's Barn and at the trading post). New recipes: Dry Apples, Dry Carrots (oven), Can Applesauce, Can Carrots, Can
+  homestead's Barn and in the ship's stores). New recipes: Dry Apples, Dry Carrots (oven), Can Applesauce, Can Carrots, Can
   Potatoes (stove). `cook_dried_fruit` became Dry Apples (the no-legacy-names rule) and
   `cook_canned_food` (potatoes and carrots at a bare stove) became the two pressure-canned recipes.
 - The Workshop page's preserving card (`src/gui/pages/preserving_panel.rs`); the website's recipe book
@@ -147,6 +147,6 @@ clock per batch stepped with the crafts, still never networked.
 - The `Preserve` objective (`quests/objectives.rs`): a preserved food that came out safe reports
   `preserved_<item>`.
 - Dry It and Can It after Keep It. Salt It and Ferment It wait for rung 2 (P7); Dry It's jerky step
-  waits for raw mutton to be obtainable (no trading post sells it).
+  waits for raw mutton to be obtainable (the ship's stores do not keep it).
 
 The sources and the refutation pass: `docs/reference/findings/2026-11-21-preserving-safety-facts.md`.

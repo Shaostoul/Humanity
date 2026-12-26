@@ -29,7 +29,9 @@ here.
 - **The website**: 49 standalone pages under `web/pages/`, each mirroring a page of the desktop app
   or saying why it does not ([design/web-native-parity.md](design/web-native-parity.md)).
 - **Platforms**: the desktop app on Windows, Linux and macOS, and an Android app (its APK built by
-  `.github/workflows/build-android.yml`); the website as an installable web app. Not built: iOS and
+  `.github/workflows/build-android.yml`); the website as an installable web app. The app updates itself, and on
+  Windows a small program starts first, which can go back to the version before (2026-12-23,
+  [design/updater.md](design/updater.md)). Not built: iOS and
   any store listing ([design/platforms.md](design/platforms.md)).
 
 ## Your real life: the app's pages
@@ -46,7 +48,7 @@ here.
 | Tasks | Rung 1, Mine, in both apps (2026-11-02) | Later rungs | [tasks.md](design/tasks.md) |
 | Stuff | Rung 1 (2026-12-10): your things, kept encrypted on the device | Later rungs | [stuff.md](design/stuff.md) |
 | Market | Real listings, in the Directory and the Classifieds; nothing in the game is bought or sold (2026-12-24) | The federated directory of providers | [market-directory.md](design/market-directory.md) |
-| Wallet | A wallet key under its own label from the same seed, never the identity's root (since 2026-11-19) | The phases its design lists | [wallet.md](design/wallet.md) |
+| Wallet | A wallet key under its own label from the same seed, never the identity's root (since 2026-11-19); Check a coin, what the Solana blockchain says about any coin, in both apps (2026-12-23) | The phases its design lists | [wallet.md](design/wallet.md) |
 | Organisations | Rung 1 (members, roles, invitations, the directory, the audit log) and rung 2, both apps | Organisation votes (rung 6), not built | [organisations.md](design/organisations.md) |
 | Laws | The page, the data model and nested jurisdictions (v0.496); the web mirror (2026-07-01) | More content, location auto-detect | [laws.md](design/laws.md) |
 | Files | Built on both apps: one page for this computer, a server and in between (since 2026-10-19), with homes as a fifth kind of item (2026-12-25) | Tiles and Content views; sealed private files on a server | [files-page.md](design/files-page.md) |
@@ -65,7 +67,7 @@ here.
 
 | Area | Works today | Next | Design |
 |---|---|---|---|
-| Game modes | Powers and difficulty shipped (18 settings, server presets); offline worlds shipped | A shared world live-tested; a named solo preset | [game-modes.md](design/game-modes.md) |
+| Game modes | Powers and difficulty shipped (23 settings, server presets); offline worlds shipped; Peaceful or Combat, for your own world and for a server, and nobody steals; putting a thing down, picking it up, holding it out to somebody, and borrowing what a downed player held (2026-12-23) | A shared world live-tested; a named solo preset; handing a thing over in VR | [game-modes.md](design/game-modes.md) |
 | Multiplayer | Wired, never live-tested as a whole | The first-playable gap list | [first-playable.md](design/first-playable.md) |
 | Ship homes | Increments 1 to 7 built (stacked homes and decks, v0.1537.0); a map of the ship's homes to pick yours on, moving house, and a bunk or a place on a list when the ship is full, in the app and on the website (2026-12-23 and 24). A server gives out homes only once its owner opens them | Increments 8 onward; the map on the town square's floor | [ship-homes-and-logistics.md](design/ship-homes-and-logistics.md) |
 | The ship generator | Rungs 0 and 1 built 2026-12-17/18: every colony ship size from one order file, its figures tested against the master plan, side by side on Maps > Compare ships and at full size in the world's zone view (Z, F9 to fly round); goal 2 built 2026-12-18: the ships in their materials (X), from data/ship/looks.ron; goal 3 built 2026-12-18: the hand-built seed ship deleted, twelve plots and the shared places made from the plan (ring_plots.rs); 2026-12-19 and 20: the steel ship is your ship (two bare steel rings, 16,577 homes a ring since the herds' pasture took one row pair, the 34 x 55 m plot, the hangars underneath, one dry disc at the stern), the colony orders removed; 2026-12-20 and 21: the gardens beside the homes planted, three kinds dealt plot by plot (five by now), and four parks across Main Street; 2026-12-23: the floor curves up and right round the ring and can be walked, homes on both sides of every street (112 open), the spine and the bow mast; 2026-12-24: lamps along the streets | Walking the underside, the home's water, air and nutrient machines in its pod, furnishing | [ship-generator.md](design/ship-generator.md) |

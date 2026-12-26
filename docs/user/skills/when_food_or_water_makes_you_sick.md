@@ -137,7 +137,7 @@ a fever and feel more tired and achy than usual."
   reading).
   [First Aid Until Help Arrives](first_aid_until_help_arrives.md) covers
   what to do while you wait, and has the numbers for Hong Kong, Macao,
-  mainland China, Singapore and Taiwan.
+  mainland China, Singapore, Taiwan and most Spanish-speaking countries.
 
 ## What these illnesses are
 
@@ -391,7 +391,8 @@ mouthful swallowed, call for help at once, and do not make them vomit
 1-800-222-1222, or 911 if the person is unconscious, struggling to breathe
 or having a seizure; in mainland China it is 120 for any poisoning. [First
 Aid Until Help Arrives](first_aid_until_help_arrives.md) has the numbers
-of Hong Kong, Macao, Singapore and Taiwan too.
+of Hong Kong, Macao, Singapore, Taiwan and most Spanish-speaking countries
+too.
 
 **Laundry.** The CDC: take off and wash soiled clothes and bedding at
 once, wearing gloves; handle them without shaking them; wash with

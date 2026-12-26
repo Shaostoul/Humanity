@@ -7,13 +7,17 @@ questions, who, what, when, where, why, and how, so you can start with confidenc
 Settings > Account's Recovery through trusted people, Settings > Privacy's Pictures on mobile data,
 Settings > Notifications' Stay connected while HumanityOS is closed) are where it says.*
 
-(Finding your way around and the icon beside the clock checked against the code on 2026-12-16, and
+(Finding your way around and the icon beside the clock checked against the code on 2026-12-16, Play's
+pages on 2026-12-26, and
 the four corners again on 2026-12-23: the page each corner opens, the icons in a column down the
 side from it, the tabs of the pages that share a button, the language button and the bell beside the
 WIP badge, and System's **More** with each page's help and the choice of top bar in it (`data/gui/navigation.json`, `src/gui/pages/menu/`,
 `web/shared/shell.js`). The words come from the app's own word list, `data/i18n/en.json`. Your character and your home in the game,
 with how a home's address works, checked on 2026-12-26: `src/gui/pages/showroom.rs`, `src/gui/pages/home_map.rs`
 and `crates/humanity-ship/src/home_cells.rs`.)
+
+(The lines at the top of a room, Peaceful or Combat, giving a thing, the line for the shared world and the home of
+somebody who stays away checked against the code on 2026-12-26.)
 
 ---
 
@@ -106,7 +110,9 @@ rows for the Steam Deck, Chromebooks and consoles, with its sources:
 3. **Back up your 24 words.** You will be shown a 24-word recovery phrase. Write it down
    on paper and keep it safe. This is the one thing only you hold: it can restore your
    identity on any device. Do not share it with anyone.
-4. **Say hello.** Join a channel and send your first message. Try a direct message, it
+4. **Say hello.** Join a channel and send your first message. The lines at the top of each
+   room say what it is for: press them to fold them to one line, and again to open them. #help
+   is the room for questions. Try a direct message, it
    is end-to-end encrypted, so only you and the person you are talking to can read it.
 5. **Explore at your pace.** Set a profile, follow a few people, open the Library to
    read about the mission, or step into the simulation and plant your first garden.
@@ -126,9 +132,9 @@ Everything in HumanityOS sits in one of four groups:
 - **Society**: you and other people. Chat, groups and organisations, rules and votes, and
   HumanityOS itself.
 - **Play**: the game, in four pages. **Avatar** is you: your character, the way into the world, what
-  you wear and carry, your skills, quests and crafting. **Your home** is your home there, with its
-  storage, garden, mining and vehicles. **Colony** is the place your home stands in, and **Market** is
-  where players trade game items.
+  you wear and carry, your skills and your quests. **Your home** is your home there, with its
+  storage, garden, mining and vehicles. **Workshop** is where you make things. **Colony** is the place
+  your home stands in.
 - **System**: how the app itself works. Its settings, the servers you run, and the developer's
   tools.
 
@@ -299,6 +305,23 @@ Then please tell us which version it was, on the Bugs page, so that it can be he
   while HumanityOS is closed" in Settings > Notifications (off by default, because Android
   then shows a notice in the bar for as long as it runs). A notice says who a message is
   from, never what it says unless you choose that.
+- **A fight can hurt you only where Combat is chosen.** The first row of Settings > Gameplay is
+  **Peaceful or Combat**, and you start in Peaceful: whoever takes too many blows rests for half a
+  minute, and nobody is hurt or dies. (Hunger, cold, falls and wild animals can still hurt you, as
+  their own rows there say.) On a server its owner chooses for everybody. The
+  server's card, under **Choose who and where** on the Avatar page, says which it is before you go in,
+  and in a Combat world the word COMBAT stays on the screen. There, other people can hurt you too, but
+  never at a home.
+- **Nobody can take your things from you.** You can give them: hold T to put down what is in your
+  hand, and press E to pick up what lies there, or press E at a person to hold something out to
+  them. The how-to "Give somebody a thing in the game" goes through it.
+- **The shared world can be full.** Then you stand in a line: the screen says your place and about how
+  long it takes, you play in your own world meanwhile, and at your turn you press **Go in**. The chat
+  never has a line.
+- **If you have a home on a server and stay away for more than a month,** it can go to somebody else,
+  but only when every home there is taken. What you built is kept for you, and you get it back with
+  your next home. Signing in to that server counts as being there, in the chat too. The time is the
+  server owner's to choose.
 - **If you are hit in the game while a page is open,** the app shows it for 3 seconds: the
   screen's edges glow and every outline turns the alert's colour (red pulsing by default). Pick
   another style in Theme > Movement: Pulse yellow, Flash white, **Solid (no motion)**, a steady

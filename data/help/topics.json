@@ -19,15 +19,18 @@
         "People shows who is on this server: how many are in its member directory, connected now and in the world, who runs it, and which admins and moderators chose to be listed.",
         "The member directory lists only members who chose to be listed. To put yourself in it or take yourself out, use Settings > Privacy, \"List me in the public member directory\". In the desktop app a name opens that person's card, where you can add them, follow them or send them a message; on the website, Look up beside a name shows what this server knows of them.",
         "Look someone up asks this server what it knows of a DID: its key, its trust score, the credentials others gave it, and whether it says it is a person or an AI. Your own DID is shown there too, ready to copy.",
-        "Who builds HumanityOS lists the things people gave to HumanityOS, each with the name they chose, and opens the full Credits and Thanks in the Library."
+        "Who builds HumanityOS lists the things people gave to HumanityOS, each with the name they chose, and opens the full Credits and Thanks in the Library.",
+        "<strong>Friends:</strong> two people who follow each other are friends at once, with nothing to accept. A request from somebody you do not follow waits under Requests in Settings > Safety (on the website, the Safety button under your name in the chat), where you press Accept or Ignore.",
+        "<strong>Block</strong>, in a message's menu, on a person's profile or in your conversation with them, hides everything from somebody. They are not told. Every device you use with the same recovery phrase blocks them too, also one you set up later. Settings > Safety lists the people you blocked, by the name they had then, with Unblock beside each. Anyone you blocked before the end of December 2026 has to be blocked once more."
       ]
     },
     "wallet": {
       "title": "The wallet",
       "body": [
         "Your Solana wallet is made from your recovery phrase, under a label of its own, so you do not set one up separately and exporting the wallet's key never hands over your identity.",
-        "On the website, the Wallet page shows your address, your SOL and token balances and your history, and can send SOL and tokens, swap tokens and stake. In the desktop app, the Wallet page shows the same wallet's address and its QR code; it cannot send yet, and says so, pointing to the website's Wallet page, which sends from the same wallet.",
+        "On the website, the Wallet page shows your address, your SOL and USDC balances and your newest payments. It sends SOL and USDC where the server's owner has turned payments on; elsewhere its Send tab says so. It does not trade one coin for another, and you cannot stake there: the Swap and Stake tabs say so. In the desktop app, the Wallet page shows the same wallet's address and its QR code; it cannot send yet, and says so, pointing to the website's Wallet page, which sends from the same wallet.",
         "To be paid, copy your wallet address and give it to the person paying you.",
+        "<strong>Check a coin</strong> stands beside Wallet in the desktop app, and is the last tab on the website. Paste any coin's address and press <strong>Check</strong> to read what the Solana blockchain says about it: whether somebody can make more of it, freeze it, rename it, take it back, or charge a fee on transfers or stop them, who gets the creator fee, and what it is trading for, with how much money is really behind that price. It needs no wallet and shows nothing of yours. These are facts, not advice: there is no score, and any coin can lose all its value. It opens on an example, the coin HOS, and says there what the maker of HumanityOS earns from it.",
         "You are responsible for your keys. Back up your recovery phrase. Money sent to an address whose key you have lost cannot be recovered."
       ]
     },
@@ -58,7 +61,10 @@
         "<strong>Commands</strong> start with a slash: type /help in a room for the list. A command is never posted for others to read, and one that does not exist is not sent. In a direct message, a group or an organisation's chat, a room command is stopped instead of being sent to the people there.",
         "<strong>\"Too many requests came from your address at once\"</strong> means the server asked this device to wait a moment. Everything that uses your home's internet connection counts together, so the app, a second browser and a phone can reach the limit between them. Nothing is lost: the room loads by itself when the wait is over. If a room could not be read for any other reason, the top says so: press <strong>Try again</strong>.",
         "<strong>Shared rooms (the Commons):</strong> in the desktop app, a room that two or more of your servers carry is listed once, under Commons. It shows the posts of the server you are on, newest at the bottom, with the other servers' posts mixed in by time. A room you have just opened says it is loading until the server you are on answers. Scrolling up reads older posts through the server you are on, and the other servers' older posts come in at their time as you go.",
-        "Reading a room without joining (the website's read view), press <strong>Show older messages</strong> instead."
+        "Reading a room without joining (the website's read view), the newest message is at the top, under the lines that say what the room is for. Press <strong>Show older messages</strong>, under the list, for the ones before it.",
+        "<strong>The lines at the top of a room</strong> say what it is for and how to use it. Press them to fold them to one line, and again to open them. A long text scrolls. The newest message is at the bottom, beside the box you type in.",
+        "<strong>How long a room keeps its messages</strong> stands in the line above that box, after who can read the room. Older messages are deleted by themselves and leave everybody's screen; pinned ones stay. The people who run the server choose the time for each room, from a minute to forever.",
+        "<strong>Where to write:</strong> #help is for questions, #showcase for something you made, #feedback for what works and what does not. Under the heading The ship are rooms for the ship, for its rings and for its first town. A server can have other rooms, or fewer."
       ]
     },
     "chat-context-menu": {
@@ -335,7 +341,11 @@
         "Below, in columns: <strong>You</strong> (how you are, what you wear and what you carry, and how much it weighs), <strong>Quests and the fleet</strong> (your quests step by step, then what the fleet has and what you used of it and gave it) and <strong>Skills</strong> (each one's stage in words, what it lets you do and what the next stage asks, and the abilities they unlock). Making things is on the Workshop page. Pick an item to see its details and what you can do with it. Your home's storage, garden, mining and vehicles are on the Your home page, under Your things.",
         "Arrange moves a section to another column or hides it; the same choice is written in data/gui/avatar.ron, which Notepad can change. Collapse all, Expand all and Start collapsed open and close every section at once. A narrower window shows as many columns as fit, the rest under the first ones; a phone held upright shows one at a time, with a button per column.",
         "This is the game. The things you own in real life go on the Stuff page. The game runs in the desktop app only; on the website this page is an example of it, a new character's Avatar page filled in from the game's own files.",
-        "<strong>How you look</strong>: press Choose who and where, then <strong>Edit look</strong>. Start from somebody shows made-up people from all over the world: click one to start from them, or up to four to mix them like a family. Then change your colours, height, build, hair and how old your skin looks. Face and body details has a slider for every part of the face and body, each muscle too. The mirror over the basin in your home opens the same page, and your clothes are in the wardrobe there."
+        "<strong>How you look</strong>: press Choose who and where, then <strong>Edit look</strong>. Start from somebody shows made-up people from all over the world: click one to start from them, or up to four to mix them like a family. Then change your colours, height, build, hair and how old your skin looks. Face and body details has a slider for every part of the face and body, each muscle too. The mirror over the basin in your home opens the same page, and your clothes are in the wardrobe there.",
+        "<strong>To put a thing down</strong> in the world, hold T: what is in your hand lies in front of you. Drop, at a stack in your backpack here, puts down all of it. Tap T within a minute to take it back. Press the Use key (E) at a thing that lies there to pick it up. On a server anybody can pick it up. What nobody has picked up after ten minutes is in your home storage again.",
+        "<strong>To give a thing to one person</strong> on a server, face them, press E, and choose <strong>Give</strong> on the card that opens. They take it with E, or tap T for no thanks; after a minute it is back in your backpack. Only your friends can hold something out to you, unless you choose otherwise in Settings > Safety, in the row Gifts. The how-to Give somebody a thing in the game goes through it step by step.",
+        "<strong>In a server's Combat world</strong>, press E at what somebody had in their hands when they went down, and you can use it until the attack is over, or for ten minutes when there is none. Then it goes back to them by itself. Hold T to let go of it sooner.",
+        "<strong>When a server's shared world is full</strong>, you stand in a line for it. This page and the screen say your place and about how long it takes, and you play in your own world meanwhile. Press <strong>Go in</strong> when it is your turn: the place is held for about two minutes. Where the server allows it, a friend who is in there can bring you ahead, with <strong>Bring into the shared world</strong> on your card in the chat. The chat never has a line."
       ]
     },
     "your-home": {
@@ -351,7 +361,8 @@
         "<strong>A teleporter</strong> with a pair shows the place it leads to in its frame, behind a shimmer. Walk in and you are there: there is nothing to press. To come back, step out of the frame you arrived in, wait a second or two, and walk in again. You can put a pair in your home with the build editor (B): place two teleporters from its Structure tab, select the first and choose the second as its pair, then select the second and choose the first. One without a pair is an empty frame and takes you nowhere.",
         "Only the nearest teleporter or mirror in view shows its picture; any other teleporter shows only the shimmer, and still takes you. How sharp the picture is, and whether there is one at all, is <strong>Mirrors and portals</strong> in Settings > Graphics.",
         "<strong>Which home is yours</strong>: the map at the top shows every home on the ship. Pale ones are free, amber ones are taken and yours is pink. Pick a free one on the map, or under Find a home by its street and house number or from the list, and press <strong>Live here</strong>. Everything in your home comes along. On a server this works once its owner has opened the homes, and you can move once a minute. When every home there is taken, the page offers a bunk in the barracks or a place on the list for the next ship. The map never says who lives in a home.",
-        "<strong>Show your home</strong> (in the desktop app, under the map) lets you walk through a copy of your home, or of the example home. You are alone in it, nothing you do there is kept, and H takes you back. From inside the copy, <strong>Put it in #showcase</strong> takes a picture and opens the form that puts the copy on the Files page, with a card in the #showcase room where others press Walk through. The copy never holds your name, your address on the ship, what you keep or anything you typed. Under Rooms visitors find closed you choose which rooms stay shut in it: the bathroom and any bedroom, until you untick them. Homes you posted takes you to the ones you put there, to remove them."
+        "<strong>Show your home</strong> (in the desktop app, under the map) lets you walk through a copy of your home, or of the example home. You are alone in it, nothing you do there is kept, and H takes you back. From inside the copy, <strong>Put it in #showcase</strong> takes a picture and opens the form that puts the copy on the Files page, with a card in the #showcase room where others press Walk through. The copy never holds your name, your address on the ship, what you keep or anything you typed. Under Rooms visitors find closed you choose which rooms stay shut in it: the bathroom and any bedroom, until you untick them. Homes you posted takes you to the ones you put there, to remove them.",
+        "<strong>A home on a server</strong> is yours while you stay away too, as long as any other home there is free. Once every home is taken, the home of somebody who has not signed in to that server for more than 30 days can go to a person who asks for one. The server's owner can choose another time. Signing in counts in the game, in the chat and on the website. What you built is kept for you, and stands on your next home there."
       ]
     },
     "bugs": {
@@ -383,7 +394,9 @@
         "<strong>Look</strong>, below Effects, shows the whole world another way: Big pixels, Black and white, Blueprint, Cartoon, Comic book, Heat view, Night glasses, Old film, Old screen, Painted or Pencil sketch. The line beside each one says what it does, and <strong>As it is</strong> goes back to the usual picture. The menus stay as they are, nothing in the game changes, and nobody else sees it.",
         "<strong>Outline what you can use</strong>, below Look, draws a line round the thing in front of you when a key press would use it: a machine, a person, an animal or a car. Hold Tab to see a line round everything near you that you can use. It is on unless you turn it off.",
         "In the desktop app, <strong>Reduce motion</strong> (in Basics) calms the effects too: nothing bends the picture, as hot air and blasts do, nothing is drawn out in streaks, as when a teleporter takes you, and a portal does not swirl.",
-        "In the desktop app, Graphics also has <strong>Townspeople</strong>: how many people go about their day on the ship's town square, from Nobody to Busy (how the app starts). <strong>How far ship detail is drawn</strong> says how far from you the ship's homes and their trees are still built in 3D: lower is faster, and past that distance a home is a flat picture on the ground."
+        "In the desktop app, Graphics also has <strong>Townspeople</strong>: how many people go about their day on the ship's town square, from Nobody to Busy (how the app starts). <strong>How far ship detail is drawn</strong> says how far from you the ship's homes and their trees are still built in 3D: lower is faster, and past that distance a home is a flat picture on the ground.",
+        "<strong>Peaceful or Combat</strong>, the first row of Gameplay in the desktop app, says whether a fight can hurt you. In Peaceful, how a new game starts, no blow takes your health and nobody dies in a fight: whoever has taken too many rests for half a minute. In Combat a fight can wound you and kill you, and a blow or a shot hurts whoever it hits, friends too, but never at a home. Nobody can take your things in either.",
+        "On a server its owner chooses Peaceful or Combat, and how often attacks come, for everybody there. The server's card, under Choose who and where on the Avatar page, says which it is before you go in, and in a Combat world the word COMBAT stays on the screen. An attack or a drill there is the same one for everybody aboard, so you can brace the door, treat the hurt or fight it together."
       ]
     },
     "theme": {
@@ -497,6 +510,15 @@
         "The same program is a server: run it with --headless to host chat, the market or the game for others. Every release also has the server alone, a much smaller file, for a small computer that is always on, such as a Raspberry Pi; the guide the page links to says how to set it up. The code is free and open source, and the page links to it."
       ]
     },
+    "updates": {
+      "title": "Updates, and going back",
+      "body": [
+        "The app on a computer updates itself. Settings > Updates says how often it looks for a new version, and whether it installs one by itself or asks you first.",
+        "On Windows an update is about 45 MB to download. HumanityOS unpacks itself the first time a new version starts, which takes a few seconds, and it keeps the version before each update. So the program takes about 230 MB on the disk and about 400 later, besides the game's own files.",
+        "<strong>If HumanityOS asks whether to go back to the version before</strong>, the new version has stopped several times in a row, or its file is missing or damaged. Going back first makes a copy of your files, saves and messages, then opens the version you had before. Keeping the new one changes nothing, and if it still does not work, HumanityOS asks again next time.",
+        "If nothing opens at all, Getting Started in the Library says how to put the version before back by hand."
+      ]
+    },
     "colony": {
       "title": "Colony",
       "body": [
@@ -551,7 +573,8 @@
       "donate"
     ],
     "/download": [
-      "download"
+      "download",
+      "updates"
     ],
     "/files": [
       "files"
@@ -630,6 +653,7 @@
     ],
     "/settings": [
       "settings",
+      "updates",
       "identity",
       "notifications"
     ],

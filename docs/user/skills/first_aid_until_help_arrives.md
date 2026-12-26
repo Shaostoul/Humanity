@@ -905,8 +905,9 @@ who is hurt and needs you.
   bone, so a break heals by itself. There are no concussions or severe
   bleeding: the Concussion condition in `data/status_effects.csv` is
   applied by nothing.
-- **The crew who are hurt in an attack.** In a world of your own (not on a
-  server), and unless you turn attacks off (Settings > Gameplay > Attacks),
+- **The crew who are hurt in an attack.** Unless attacks are off (Settings >
+  Gameplay > Attacks; on a server its owner chooses, and whoever gets to
+  somebody first treats them),
   something sometimes breaks a door of the ship, and up to three of the crew
   are hurt. They sit at a table in the food hall, each
   with a ring that says what is wrong: bleeding, a bite, or an arm that may be
@@ -915,11 +916,11 @@ who is hurt and needs you.
   At Forgiving, the default, it is one go of first aid. At Realistic it is the
   steps, each with its reason: press on the wound, bandage over the pad
   and keep them warm; wash the bite and cover it; or keep the arm still,
-  splint it where it lies and check the fingers. It pays 5 CR a person and
+  splint it where it lies and check the fingers. The ship thanks you, and it
   trains the First Aid skill. The ship's medics see to everyone within the
   hour if you do not, and nobody dies of it. "Hold a drill now", under the
-  same Attacks row, lets you practise on crew who only play the hurt, for no
-  pay (`data/attacks/jobs.ron`, `data/attacks/schedule.ron`,
+  same Attacks row, lets you practise on crew who only play the hurt
+  (`data/attacks/jobs.ron`, `data/attacks/schedule.ron`,
   `crates/humanity-systems/src/attack_jobs.rs`).
 - **Medical items put health back, treat wounds, or say why not.** The
   item list includes a Bandage, a Medkit, a Splint, Antiseptic,
