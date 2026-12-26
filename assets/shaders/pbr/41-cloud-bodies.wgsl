@@ -82,7 +82,7 @@ const CLOUD_V2_ROW_WANDER: f32 = 0.28;
 // here makes the whole sky too full or too empty. Measured on the bodies: LOCKSTEP with renderer/cloud_bodies.rs, whose test says
 // what to write.
 fn cv2_fill_frac(idx: i32) -> f32 {
-    var t = array<f32, 4>(0.622, 0.703, 0.712, 0.789);
+    var t = array<f32, 4>(0.622, 0.703, 0.698, 0.789);
     return t[clamp(idx, 0, 3)];
 }
 
