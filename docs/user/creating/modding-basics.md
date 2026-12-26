@@ -6,7 +6,8 @@ lists are now read again when you save one, or refused with the reason on screen
 2026-12-19: `gui/your_home.ron`'s graph spans (`src/gui/pages/your_home/layout.rs`) and the
 generated ship's files, which the world draws again when saved (`src/engine/zone_view.rs`); again
 2026-12-21: the files of Play's pages, Avatar, Your home, Colony and Market; again 2026-12-23: what
-the screen says when a file does not read.** Start here:
+the screen says when a file does not read; again 2026-12-26: the files of the picture's light, weather, water and
+marks (`src/engine/hot_reload_gates.rs`).** Start here:
 every other guide in this folder assumes what this page explains.
 
 HumanityOS keeps almost everything that makes up its world in plain text files: the items, the
@@ -242,12 +243,14 @@ changed since it last read them. With nothing changed, it reads nothing.
 | `ship/gen_rules.ron`, `ship/drums.ron`, `ship/looks.ron` and the orders in `ship/orders/` | the generated ship's shape and look, drawn again about a second after you save (where the plots and homes stand waits for the next time the world is built) | [ship-and-home.md](ship-and-home.md) |
 | `social/sites.json` | the websites your Profile's links recognise | |
 | `effects/<name>.ron`, `particles.ron`, `effects_when.ron`, `looks.ron`, the pictures in `effects/pictures/` and `gui/effect_levels.json` | how fire, welding, spells and every other effect look, what starts each, and the looks for the whole picture | [effects.md](effects.md) |
-| anything under `characters/` | bodies, the way they walk, their colours | [characters.md](characters.md) |
+| the files in `lighting/`, `water/`, `marks/`, `air/` and `materials/` | how light, water, stains, dust and surfaces look | [tuning-numbers.md](tuning-numbers.md), "How the picture looks", with the few that need a restart |
+| `weather/lightning.ron`, `weather/ground_cover.ron` | lightning and thunder, and what rain and snow leave on the ground | [weather-and-climate.md](weather-and-climate.md) |
+| anything under `characters/` | bodies, the way they walk, their colours, the poses of photo mode | [characters.md](characters.md) |
 | pictures in `assets/emoji/` and `assets/icons/brands/` (beside the data folder) | the emoji and the website logos | |
 
-If you save one of these with a mistake in it, the key files say so on screen (section 4); the
-others say so only in the log. The top menu and the key files keep what they had until the file
-reads again.
+If you save one of these with a mistake in it, the key files say so on screen (section 4), and keep what they had until
+the file reads again. The files of light, weather, water, marks, air and materials say so on screen too, and the game uses
+its own copy of the file until then. The others say so only in the log; the top menu keeps what it had.
 
 **For programmers:** the parts of the main 3D shader in `assets/shaders/pbr/` also reload live,
 checked once a second. Every start uses the shader built into the program, though, so a shader edit

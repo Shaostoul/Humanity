@@ -6,7 +6,8 @@ parts of `food_system.ron` are now read again a moment after you save them; agai
 0.1593.0): `gui/your_home.ron` added; again 2026-12-19: its graph spans
 (`src/gui/pages/your_home/layout.rs`); again 2026-12-22: the ship's air, the yard, mining, the
 printers, the recycler and what is put together from printed parts; again 2026-12-23: where a
-`game.csv` that does not read is said.** Read
+`game.csv` that does not read is said; again 2026-12-26: the files of the picture's light, water and marks
+(`src/engine/hot_reload_gates.rs` and the file that reads each).** Read
 [modding-basics.md](modding-basics.md) first: it says where the data folder is and how to edit a file
 safely.
 
@@ -136,6 +137,43 @@ reads again about a third of a second after you save one, with a message at the 
 ("Data files read again:" and the file names). A save it cannot read is refused, and the game keeps
 what it had (modding-basics.md, section 3).
 
+### How the picture looks: light, water and marks
+
+These change what you see, not what happens in the game (only the waves also carry whoever swims in them). Each explains
+its numbers in notes, and a change shows a moment after you save unless the table says otherwise. If the game cannot read
+what you saved, it uses its own copy of that file until you fix it, and a message at the corner of the screen names the
+file and what is wrong. The controls named here are in Settings > Graphics.
+
+| File | What its numbers change |
+|---|---|
+| `gui/graphics_presets.json` | the **Presets**: each is a list of settings by their names in `config.json`. Copy one and give it an `id`, a `name` and a `note` of its own, and it is one more button: a faster one, say, or yours. In the one marked `"kept"`, **Everything at its best**, `"highest"` in place of a value means the highest level there is of that setting. Read when you press a preset; the kept one also at each start |
+| `gui/new_packs.ron` | **Download new packs as they come**: how much room stays free on the disk, how soon it looks and tries again (restart) |
+| `gui/photo_mode.ron` | photo mode: how far and how fast the camera goes, its lenses, how many people a picture holds. Read each time photo mode opens |
+| `lighting/bloom.ron` | the glow round bright lights: how much, how far, and the brightest one point may be |
+| `lighting/camera_blur.ron` | **Depth of field** and **Motion blur**: the lens while you play, the widest blur, how long the shutter stays open |
+| `lighting/exposure.ron` | how eyes get used to the light: how bright starlight, a lit room, noon and snow are each shown, and how fast the eye follows |
+| `lighting/hdr_display.ron` | what the **HDR display** sliders go between, and what is used when Windows does not say how bright the display is |
+| `lighting/held_lights.ron` | the lights you can carry: how much light each gives, in `lumens` (the number on a lamp's box), its colour, its beam and how far it reaches |
+| `lighting/near_shade.ron` | **Near shade**: how far a thing shades what is beside it, and how finely each level works that out |
+| `lighting/picture_looks.ron` | the looks of **Colour look**. Copy a line, give it an `id` and a `name: "..."` of its own, and it is in the list |
+| `lighting/render_scale.ron` | **Render scale**: how much of the window's width and height each level draws |
+| `lighting/room_things.ron` | how furniture and people darken and colour the light a room throws back |
+| `lighting/screen_light.ron` | **Screens light the room**: how many screens, how near and how far |
+| `marks/kinds.ron`, `marks/placed.ron`, `marks/feet.ron` | **Surface marks**: the kinds of stain, print and scorch mark, those that belong to a place, and what feet leave behind, in grass too |
+| `marks/levels.ron` | how many marks each level of **Surface marks** draws, and how far off (restart) |
+| `air/kinds.ron` | **Light in the air**: how thick the dust of a room is, and how dust, fog and smoke take the light |
+| `air/levels.ron` | how finely each level of **Light in the air** works it out, and how far off (restart) |
+| `materials/surface_finishes.ron` | **Skin, cloth and paint**: how skin, each cloth, polished leather, a car's paint and an eye take the light, and which of them people's clothes are made of |
+| `materials/surface_relief.ron` | **Surface relief**: how far stones, bark, bricks and boards stand out, and how near you must be to see it |
+| `water/clear_water.ron` | **Water surface**: what each level draws |
+| `water/lakes.ron` | how far you can see into lakes and rivers, and their colour. A lake that somebody measured has a line of its own, by its name on the map |
+| `water/sea_waves.ron` | **Real waves**: how far the wind has blown over the sea before it reaches you, and the swell from storms far away |
+
+Lightning, and what rain and snow leave on the ground, are in [weather-and-climate.md](weather-and-climate.md). Fire,
+smoke and every other effect are in [effects.md](effects.md).
+
+### Used only in part
+
 In `manufacturing.ron`, one thing is used today: `quality_levels`, of which each grade uses only the fields named above: the other lists in the file (`production_stages`, `assembly_configs`, `waste_products`,
 `pipelines`) and the grades' `description`, `appearance_modifier` and `recyclable` are read by
 nothing yet.
@@ -146,6 +184,10 @@ nothing yet.
   `data/calendar.toml`. They are carried with the game, but no code reads them (searched
   2026-12-11). The real settings are in **Settings**, saved in your `config.json`.
 - The fourteen `game.csv` rows above.
+- `materials/procedural_materials.ron` (searched 2026-12-26).
+- `lighting/light_types.ron`, the kinds of lamp the construction page offers, is built into the program: changing it in
+  your data folder does nothing. To make one lamp of a home brighter, give that lamp its own `lumens` in the home's
+  design, such as `lumens: Some(3000.0)` ([ship-and-home.md](ship-and-home.md)).
 
 ## Troubleshooting
 

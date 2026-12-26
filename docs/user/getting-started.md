@@ -11,7 +11,9 @@ Settings > Notifications' Stay connected while HumanityOS is closed) are where i
 the four corners again on 2026-12-23: the page each corner opens, the icons in a column down the
 side from it, the tabs of the pages that share a button, the language button and the bell beside the
 WIP badge, and System's **More** with each page's help and the choice of top bar in it (`data/gui/navigation.json`, `src/gui/pages/menu/`,
-`web/shared/shell.js`). The words come from the app's own word list, `data/i18n/en.json`.)
+`web/shared/shell.js`). The words come from the app's own word list, `data/i18n/en.json`. Checked again on
+2026-12-26: the picture settings, the keys and what is said of flashing, in Settings > Graphics' and Audio's own words,
+`data/keybinds.toml` and `src/renderer/flash_guard.rs`.)
 
 ---
 
@@ -196,6 +198,36 @@ background, since nothing would show that it does, so it ends with the game.
 
 The whole story, line by line: [The icon beside the clock](the-icon-beside-the-clock.md).
 
+## If the game runs slowly, or you want a better picture (computers)
+
+Everything about the picture is in **Settings > Graphics**. The line under each control says what you will see
+differently, and what it costs on this computer: go into the world once first, so that it can be measured.
+
+**To make the game faster**, change one thing at a time, from the top of this list:
+
+1. **Render scale**, under **Image**. Quality, Balanced and Performance draw the world smaller than your window and
+   build it up to its size, which costs a little sharpness; the menus and the text stay sharp. It shows only while
+   **Anti-aliasing** is on Temporal, as it is unless you changed it.
+2. **Room light shadows**, **Near shade**, **Surface relief**, **Water surface** and **Light in the air**, under
+   **Light and sky**: choose Simplified, or Off.
+3. **Effects** (Light, if the game slows down near smoke, rain or fires) and **Townspeople** (fewer people on the town
+   square), in the same part.
+4. On a planet: **Cloud quality** in the same part, and under **Detail distances by item type** how far off trees are
+   drawn as 3D models, and how many at once.
+
+If the game keeps stopping, right-click its icon beside the clock and choose **Start with the simplest settings**: that
+changes one run of the game, and your own settings are kept.
+
+**For the best picture**, press one of the **Presets** at the top. **Everything at its best** stays chosen: each
+setting is at the highest level this computer can hold, also after an update brings a higher one. What you change
+yourself stays as you set it, and is listed under the buttons. Press it again, and your own settings are back.
+
+**Under Image** you also choose how bright the picture is, whether it takes your eyes a moment to get used to the light,
+**Colour look** (Warm, Cool, Soft, Vivid or Old photograph) and **HDR display**, for a display with HDR turned on in
+Windows' display settings; the line under it says why when it is not in use. **Depth of field** and **Motion blur** are
+off until you turn them on; motion blur can make people feel ill. Under **Light and sky**, **The ship's roof by day**
+makes the glass over the ship's streets clear, a pale blue sky or milk glass.
+
 ## If HumanityOS will not open after an update (computers)
 
 HumanityOS updates itself, and it keeps the version you had before. If the new one does not open, or closes
@@ -258,6 +290,15 @@ Then please tell us which version it was, on the Bugs page, so that it can be he
   colour for anyone bothered by flashing, or None (sound only). Two sliders set the glow's strength
   and depth, and **Test attack pulse for 3s** shows it. Turning Animations enabled off holds every
   moving colour still.
+- **The keys of the game:** hold **F1** to see the keys that work where you are. Three that are easy to miss: **L**
+  turns on a light you carry (a small flashlight if you have no other), **F12** saves a picture of the screen, on any
+  page too, and **P** opens a camera to photograph the world with. Your pictures go to a HumanityOS folder in your
+  Pictures. Change any key in Settings > Controls.
+- **If moving or flashing pictures trouble you,** turn on **Reduce motion** in Settings > Basics: your view stays
+  steady as you walk, hot air and blasts no longer bend the picture, and lightning is a slow glow. With it on or off,
+  the game's own effects never flash more than three times in a second, and a film that flashes quickly gets darker
+  for a moment; on the website, up to three flashes can come through first. Stripes and patterns in a film can cause
+  seizures too, and the app does not stop those.
 - **Stuck or curious about a word?** The app has a built-in glossary and plain-language
   hints. You are not expected to already know any of this.
 

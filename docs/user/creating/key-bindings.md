@@ -1,6 +1,7 @@
 # Changing keys
 
-**Checked against the code 2026-12-11 (version 0.1589.7).** Read [modding-basics.md](modding-basics.md)
+**Checked against the code 2026-12-11 (version 0.1589.7); again 2026-12-26: the light, photo mode, picture and debug
+console keys (`data/keybinds.toml`).** Read [modding-basics.md](modding-basics.md)
 first if you have not edited a game file before.
 
 Every key the HumanityOS desktop app reads (walking, jumping, opening the inventory, the developer
@@ -15,6 +16,16 @@ A few words first:
 - A **binding** is the list of keys that do one action. `sprint` has two: either Shift key works.
 - A **combination** (the files call it a chord) is a key pressed while Ctrl, Shift or Alt is held,
   like Ctrl+Z.
+
+To see the keys, hold **F1** on any screen: it lists the ones that work there, as you have set them. These came in
+December 2026, so an older list may lack them or have them wrong:
+
+| Key | What it does | Its name in the files |
+|---|---|---|
+| L | turns on the best light you carry (a headlamp, a flashlight, a lantern), or a small flashlight if you have none | `held_light` |
+| P | photo mode: a camera of its own beside you | `photo_mode` |
+| F12 | saves a picture of the screen, on every page and in the game | `screenshot` |
+| F7 | the debug console, which was on F12 before | `debug_console` |
 
 ## Way 1: Settings > Controls
 

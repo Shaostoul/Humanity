@@ -1,7 +1,8 @@
 # Changing Characters in HumanityOS
 
 > **Checked against the code 2026-12-16:** the file list of `data/characters/`, the cosmetics
-> header, the walking-pace rows of `game.csv`, the log line and the code locations named at the end.
+> header, the walking-pace rows of `game.csv`, the log line and the code locations named at the end. Again 2026-12-26:
+> `poses.ron` (`crates/humanity-animation/src/poses.rs`) and what clothes are made of.
 
 This guide shows what you can change about the people in the game, from your own character's look
 to new clothes in the wardrobe and how fast everyone walks. You do not need any programming
@@ -193,10 +194,23 @@ lives") and the "Built" sections after it:
   the ways to stand (arms folded, a hand on the hip, talking with small gestures, and more). Try it: change `often` of
   `arms_folded` from 1.5 to 100, save, and nearly everybody folds their arms. A new way is a copied row with an `id` of its
   own. The notes at its top explain every number.
+- `poses.ron`: how the people you add in photo mode stand (P in the world, then **Add a person**). A pose starts from a
+  movement held still, or from standing straight, and says how the back bends, which way each arm and leg points and what
+  the hands do. Every direction is the person's own: (to their left, up, ahead), so (0, 1, 0) is straight up. The notes at
+  its top explain every line.
+  Try it: open photo mode and add somebody who waves. In the `wave` row, change `"rightLowerArm": (-0.25, 1.0, 0.2)` to
+  `(-0.8, 1.0, 0.2)` and save: their forearm leans farther out at once. A pose of your own is a copied row with an
+  `id` of its own, and it is in photo mode's list by that name, `walk_on_the_moon` as "walk on the moon". If a row has a
+  mistake in it, photo mode says that nobody can be added, and the game's log names the row.
 - `locomotion.ron`, `interactions.ron`, `grips.ron`: how walking blends
   between them, how hands meet the things you use and hold.
 - `role_maps/`, `skeletons/`, `joint_maps/`: how an animation made for one skeleton plays on
   another.
+
+How skin, cloth, leather and eyes take the light is in another folder, `materials/surface_finishes.ron`. Try it: in the
+`"cotton"` line change `shine: 0.04` to `shine: 0.3`, save, and everybody's cotton clothes shine along their edges. Its
+line `garments` says what each kind of clothing is made of (`"Clothes": "cotton"`, `"Hat": "felt"`); a change to that one
+is sure to show after a restart.
 
 **Do not edit `garments.ron`, `details.ron`, `skins.ron`, `suit.ron` or `garment_packs.ron`.** All are written by
 converters (`scripts/gen-makehuman-look.js`, `scripts/gen-makehuman-skins.js`, and `scripts/gen-suit.js` for the space suit
