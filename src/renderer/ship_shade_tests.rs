@@ -67,7 +67,8 @@ fn a_leaf_and_a_place_measure_alike() {
 }
 
 /// What the star sees is drawn by the same text as the picture, with three lines said otherwise: each stands there once, and both
-/// shaders are right after it.
+/// shaders are right after it. (The server's build has no shader checker.)
+#[cfg(feature = "native")]
 #[test]
 fn the_star_stands_in_the_eyes_place() {
     use crate::renderer::{big_leaves, ship_outside, shader_loader::check_any};
