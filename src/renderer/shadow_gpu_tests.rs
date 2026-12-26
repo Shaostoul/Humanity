@@ -209,6 +209,26 @@ fn a_full_arena_lets_go_of_what_casts_nothing() {
     assert!(IDLE_FRAMES > round, "a round of the kept maps takes {round} frames");
 }
 
+/// YOU COME FROM FAR AWAY AT ONCE (BUG-NEW-46): what stood round you there makes room in the very same frame, and what this frame has
+/// asked for stays. A place that needs more than there is does not do that every frame.
+#[test]
+fn a_large_arena_lets_go_of_the_place_you_left() {
+    let mut book = ArenaBook::new(1000, 3000);
+    book.begin_frame(true);
+    assert!((0..10).all(|id| matches!(book.place(id, 1, 100, 300), Place::New(_))), "ten fill it");
+    book.begin_frame(true);
+    let Place::Kept(kept) = book.place(0, 1, 100, 300) else { panic!() };
+    assert_eq!((book.place(20, 1, 500, 1500), book.let_idle_go()), (Place::Full, 0), "nine stand idle for a frame only");
+    assert_eq!((book.let_all_else_go(), book.len()), (9, 1));
+    assert!(matches!(book.place(20, 1, 500, 1500), Place::New(_)), "there is room for it now");
+    assert_eq!(book.place(0, 1, 100, 300), Place::Kept(kept), "what this frame draws stays where it is");
+    for after in 1..=IDLE_FRAMES + 1 {
+        book.begin_frame(true);
+        book.place(0, 1, 100, 300);
+        assert_eq!(book.let_all_else_go(), usize::from(after > IDLE_FRAMES), "{after} frames later");
+    }
+}
+
 /// A COPY OF A MESH THAT IS ANOTHER NOW GOES AT ONCE, though nothing asks for that mesh again: an emptied one casts nothing.
 #[test]
 fn an_emptied_meshs_copy_goes() {

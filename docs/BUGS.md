@@ -12639,6 +12639,25 @@ twelve times. And the Sun's glare counted in the pixel but not in what is round 
 **Fix:** the brightest of the twelve looks does not count, and the glare counts in both. Test (graphics card): `the_sun_has_no_dark_copies_round_it`.
 Read from the shader and the film's picture; not run and not seen in the game yet.
 
+## BUG-NEW-46: after a jump from far off the ship back to a garden, two pictures a second (FIXED 2026-12-26, found 2026-12-26)
+
+**Seen** in the pictures of the night of 26 December: the camera had stood 60 km off the ship and came back to home 1's gate. The five
+passes that draw shadows then took about 430 ms a picture instead of 12, there and in the town square alike, and it stayed so until the
+game was started again. Taking away people, lawns, hedges and stones changed nothing.
+
+**Why.** The same buffer as in BUG-NEW-40, and its guess is measured now: with 11.3 GB of the card's 12 reserved, the shadows' copies of
+all meshes grew from 729 to 985 and then to 1,076 MB; the system put them in the computer's own memory (1,855 MB of the game's graphics
+memory lay there), and the card read every corner over the bus while it drew 63 W. What stood round the camera a moment before had
+cast a shadow in the picture before, so nothing had been idle for 300 frames and nothing went.
+
+**Now** a buffer that would grow past 768 MB first lets go of everything the picture being drawn has not asked for yet; what still comes
+is copied in again. A place that truly needs more would do that every picture, so it does it once in 300.
+
+**Still so:** the game reserves 10.7 GB in the town square, 1.3 GB more than the daylight build of 25 December did (9.4 GB); 0.9 GB of
+that is `vram.zone_view`. Whatever is made while the card is that full can end up in the computer's memory.
+
+**Test:** `a_large_arena_lets_go_of_the_place_you_left` (`src/renderer/shadow_gpu_tests.rs`). The fix has not been seen in the game yet.
+
 ## BUG-NEW-45: the Sun's reflection on the sea was a hard white disc from the ship (FIXED 2026-12-26, found 2026-12-26)
 
 **Symptom:** from the ship's height a white disc a fifth of the Earth wide stood on the sea.

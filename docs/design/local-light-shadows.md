@@ -167,7 +167,8 @@ caster's mesh copied into shared buffers, tagged by the serial the renderer give
 `add_mesh` and `replace_mesh`, so a replaced mesh is copied again. With the switch off the arena
 forgets every range at the start of each frame and every mesh drawn is copied in again
 (`ArenaBook::begin_frame`; listed in `humanity_core::reuse`). A mesh that was emptied or replaced leaves it at once
-(`forget_replaced`), and one that has cast nothing for 300 frames when the arena is full (`let_idle_go`). The casters, the views and every
+(`forget_replaced`), and one that has cast nothing for 300 frames when the arena is full (`let_idle_go`); before the arena grows past
+768 MB, all goes that this frame has not asked for yet (`let_all_else_go`, once in 300 frames). The casters, the views and every
 draw are worked out again every frame.
 
 Rung 1b (2026-11-12) adds no reuse. A kept recording of each view's unchanged draws (a render
