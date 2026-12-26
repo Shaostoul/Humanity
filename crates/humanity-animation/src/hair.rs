@@ -42,6 +42,8 @@ pub struct Hair {
     pub triangles: Vec<[u32; 3]>,
     /// The strips it is made of, the short coat close to the scalp behind all the others.
     pub strips: Vec<HairStrip>,
+    /// For each ring of two points, the middle of its strip as it runs without its curl, and how far along that it is.
+    pub lines: Vec<(Vec3, f32)>,
 }
 
 /// One strip: `pieces` + 1 rings of two points, its left and its right side, from point `first` on, root to tip.
@@ -56,6 +58,8 @@ pub struct HairStrip {
     pub springs: u32,
     /// It ends as wide as it was: hair cut straight across, and tight coils.
     pub blunt: bool,
+    /// How much it stands by itself, 0 falls to 1.
+    pub stands: f32,
 }
 
 /// Whose head it grows on.
@@ -284,6 +288,7 @@ struct Strip {
     springs: u32,
     /// How much hair the picture's whole height shows, metres; 0: the whole strip, however long.
     tall: f32,
+    stands: f32,
 }
 
 /// Grow a style on a head.
@@ -431,7 +436,7 @@ pub fn grow(r: &HairRecipe, style: &HairStyle, v: &HairValues, who: &Wearer) -> 
         // A strip wider than it is long shows as a block at the hairline: short hair is narrow too. (Not springs: how wide
         // those wind goes by their strip.)
         let widest = if springs > 0 { f32::MAX } else { line[line.len() - 1].2 * if coat { NARROW.1 } else { NARROW.0 } };
-        strips.push(Strip { line, column, coil, turns, start, waves, turn: k.turn, lean, width: (width * size).min(widest), root: if coat { COAT_ROOT } else { ROOT }, tip, pieces, coat, springs, tall });
+        strips.push(Strip { line, column, coil, turns, start, waves, turn: k.turn, lean, width: (width * size).min(widest), root: if coat { COAT_ROOT } else { ROOT }, tip, pieces, coat, springs, tall, stands: k.stand });
     }
 
     // The coat behind the rest: it is a mesh of its own, there however near one stands (`strands`).
@@ -483,6 +488,7 @@ fn draw(s: &Strip, pieces: usize, columns: u32, middle: Vec3, hair: &mut Hair) {
         (b.0 - a.0) / (b.2 - a.2).max(1.0e-6)
     };
     // Each ring: its middle, which way is out there, and across.
+    let mut lines = Vec::with_capacity(pieces + 1);
     let rings: Vec<(Vec3, Vec3, Vec3, f32, f32)> = (0..=pieces)
         .map(|i| {
             // Hair that winds is cut into even pieces; other hair where its line bends, which is most on the head.
@@ -501,6 +507,7 @@ fn draw(s: &Strip, pieces: usize, columns: u32, middle: Vec3, hair: &mut Hair) {
             let ((a, ao, a_s), (b, bo, b_s)) = (s.line[j], s.line[j + 1]);
             let t = ((want - a_s) / (b_s - a_s).max(1.0e-6)).clamp(0.0, 1.0);
             let (at, along) = between(a, b, goes(j) * (b_s - a_s), goes(j + 1) * (b_s - a_s), t);
+            lines.push((at, want));
             let along = along.normalize_or_zero();
             let o = ao.lerp(bo, t);
             let o = (o - along * o.dot(along)).normalize_or_zero();
@@ -513,7 +520,8 @@ fn draw(s: &Strip, pieces: usize, columns: u32, middle: Vec3, hair: &mut Hair) {
         })
         .collect();
     let first = hair.points.len() as u32;
-    hair.strips.push(HairStrip { first, pieces: pieces as u32, column: s.column, coat: s.coat, springs: s.springs, blunt: s.tip < TIP * 0.5 });
+    hair.lines.extend(lines);
+    hair.strips.push(HairStrip { stands: s.stands, first, pieces: pieces as u32, column: s.column, coat: s.coat, springs: s.springs, blunt: s.tip < TIP * 0.5 });
     let u = [s.column as f32 + 0.02, s.column as f32 + 0.98].map(|u| u / columns as f32);
     for (i, &(mid, o, across, turn, f)) in rings.iter().enumerate() {
         let along = (rings[(i + 1).min(rings.len() - 1)].0 - rings[i.saturating_sub(1)].0).normalize_or_zero();

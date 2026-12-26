@@ -330,6 +330,8 @@ struct Figure {
     /// same (a value keyed by its own inputs, so it cannot be stale) and made again every frame
     /// with the reuse switch off.
     shape: Option<(usize, Vec<(usize, f32)>, humanity_animation::Skeleton, Option<humanity_animation::FootRig>)>,
+    /// Their hair from frame to frame, where it moves by itself (humanity_animation::hair_moves; state, like a position).
+    hair: humanity_animation::hair_moves::HairState,
     /// Their feet from frame to frame: the pelvis offset and each foot's lock (rung 2a; state,
     /// like a position).
     feet: humanity_animation::FootPlacer,
@@ -2666,6 +2668,7 @@ pub(crate) fn draw_people(
             motion: MotionTracker::default(),
             seen: 0,
             shape: None,
+            hair: Default::default(),
             feet: humanity_animation::FootPlacer::default(),
             air_s: 0.0,
             own: None,
@@ -2680,7 +2683,7 @@ pub(crate) fn draw_people(
             struck: None,
         });
         fig.seen = rt.frame;
-        let Figure { animator, motion, shape, feet, air_s, own, away_s, building, pending, too_big, track, look, seat_drop, struck, .. } = &mut fig;
+        let Figure { animator, motion, shape, hair, feet, air_s, own, away_s, building, pending, too_big, track, look, seat_drop, struck, .. } = &mut fig;
         // THE LOOK (2026-11-09; humanity_animation::look): a near person, the player and the
         // showroom's figure are drawn with their OWN mesh, built once when their look changes (a
         // version made from everything it is built from), on a worker thread off the frame (at most
@@ -3172,6 +3175,21 @@ pub(crate) fn draw_people(
                 f.rows(&(model[f.head()] * skel.inverse_bind[f.head()]), &face_now, &lib.characters.face, rows);
             }
         };
+        // And their hair's after those, moved on by this frame.
+        let hair_rig = mine.and_then(|o| o.mesh.hair.as_ref().map(|rig| (rig, o.mesh.key)));
+        let hair_frame = hair_rig.map(|(rig, key)| {
+            let frame = humanity_animation::hair_moves::HairFrame { key, world, by: rig.joints.map(|j| rt.model[j] * skel.inverse_bind[j]), wind: Vec3::ZERO, dt };
+            if let Some(look) = lib.look.as_ref() {
+                hair.step(rig, &look.hair.moves, &frame);
+            }
+            frame
+        });
+        let hair_state = &*hair;
+        let with_hair = |rows: &mut Vec<[f32; 4]>| {
+            if let (Some((rig, _)), Some(frame)) = (hair_rig, &hair_frame) {
+                hair_state.rows(rig, frame, rows);
+            }
+        };
         if let (Some(h), true) = (hand_rig, posed.is_some()) {
             posing.hold(p.key, humanity_animation::poses::palms(h, skel, &rt.model).map(|at| world.transform_point3(at)), rotation);
         }
@@ -3202,6 +3220,7 @@ pub(crate) fn draw_people(
                             let mut whole = Vec::new();
                             pose::palette_rows(skel, &rt.model, &mut whole);
                             with_face(&rt.model, &mut whole);
+                            with_hair(&mut whole);
                             shadow_rows = Some(whole);
                         }
                         humanity_animation::interact::collapse_subtree(skel, &mut rt.model, neck);
@@ -3212,6 +3231,11 @@ pub(crate) fn draw_people(
         rt.rows.clear();
         pose::palette_rows(skel, &rt.model, &mut rt.rows);
         with_face(&rt.model, &mut rt.rows);
+        match hair_rig {
+            // (Folded away with the head for the eye that looks out of it.)
+            Some((rig, _)) if p.first_person && fp_head_hidden => rig.still(rig.joints.map(|j| rt.model[j] * skel.inverse_bind[j]), &mut rt.rows),
+            _ => with_hair(&mut rt.rows),
+        }
         let morph = pose::morph_rows(gpu_weights, crate::renderer::skinning::morph_targets(&body.model) as u32);
         // The person's key lets the renderer find their rows on the last frame, for the motion target
         // of temporal anti-aliasing (renderer/taa.rs; the previous palette, renderer/skinning.rs).

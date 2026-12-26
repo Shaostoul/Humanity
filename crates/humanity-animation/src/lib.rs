@@ -53,6 +53,7 @@ pub mod interact;
 pub mod joint_map;
 pub mod hair;
 pub mod hair_light;
+pub mod hair_moves;
 pub mod layers;
 pub mod lashes;
 pub mod library;

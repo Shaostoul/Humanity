@@ -21,6 +21,7 @@ pub struct HairRecipe {
     pub head: Head,
     pub single: Single,
     pub lashes: Lashes,
+    pub moves: HairMoves,
     pub sliders: Reach,
     pub curls: Vec<Curl>,
     pub styles: Vec<HairStyle>,
@@ -66,6 +67,21 @@ pub struct Strand {
     pub loose: (f32, f32),
     pub ends: f32,
     pub point: f32,
+}
+
+/// Hair that moves (docs/design/bodies-from-bones.md, "Hair that moves"): the file says what each number does.
+#[derive(Debug, Clone, PartialEq, Deserialize)]
+pub struct HairMoves {
+    pub on: bool,
+    pub from_cm: f32,
+    pub guides: u32,
+    pub piece_mm: f32,
+    pub most: u32,
+    pub held: f32,
+    pub stiff: f32,
+    pub rub: f32,
+    pub air: f32,
+    pub stir: f32,
 }
 
 /// Lashes grown out of the lids' edges.
@@ -353,6 +369,19 @@ impl HairRecipe {
             ] {
                 within(&format!("lashes: {lid}: {what}"), v, lo, hi)?;
             }
+        }
+        for (what, v, lo, hi) in [
+            ("from_cm", r.moves.from_cm, 1.0, 100.0),
+            ("guides", r.moves.guides as f32, 0.0, 400.0),
+            ("piece_mm", r.moves.piece_mm, 5.0, 200.0),
+            ("most", r.moves.most as f32, 2.0, 30.0),
+            ("held", r.moves.held, 1.0, 200.0),
+            ("stiff", r.moves.stiff, 0.0, 100.0),
+            ("rub", r.moves.rub, 0.0, 3.0),
+            ("air", r.moves.air, 0.0, 20.0),
+            ("stir", r.moves.stir, 0.0, 5.0),
+        ] {
+            within(&format!("moves: {what}"), v, lo, hi)?;
         }
         if r.lashes.long_mm.is_empty() || 2 * (r.lashes.upper.strips + r.lashes.lower.strips) > Lashes::MOST_STRIPS {
             return Err(format!("lashes: long_mm names a kind, and the lids of both eyes have no more than {} strips together", Lashes::MOST_STRIPS));

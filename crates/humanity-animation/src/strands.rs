@@ -96,11 +96,12 @@ mod tests {
     /// drawn twice costs its hairs twice.
     #[test]
     fn runs_cover_every_strip_once() {
-        let strip = |first, pieces, coat| HairStrip { first, pieces, column: 5, coat, springs: 0, blunt: false };
+        let strip = |first, pieces, coat| HairStrip { first, pieces, column: 5, coat, springs: 0, blunt: false, stands: 0.0 };
         let hair = Hair {
             points: (0..80).map(|i| HairPoint { at: Vec3::new((i % 2) as f32 * 0.02, 0.0, i as f32 * 0.01), out: Vec3::Y, uv: [0.0; 2] }).collect(),
             triangles: Vec::new(),
             strips: vec![strip(0, 4, false), strip(10, 5, false), strip(22, 11, false), strip(46, 3, true)],
+            lines: Vec::new(),
         };
         let look = look();
         assert_eq!(look.full[5], 0.5, "the loose waves are half full");
@@ -127,7 +128,8 @@ mod tests {
             let hair = Hair {
                 points: (0..2 * (pieces + 1)).map(|i| HairPoint { at: Vec3::new((i % 2) as f32 * 0.026, 0.0, down(i / 2) * tall * 0.001), out: Vec3::Y, uv: [0.0, down(i / 2)] }).collect(),
                 triangles: Vec::new(),
-                strips: vec![HairStrip { first: 0, pieces, column: look.springs.from, coat: false, springs: 5, blunt: true }],
+                strips: vec![HairStrip { first: 0, pieces, column: look.springs.from, coat: false, springs: 5, blunt: true, stands: 1.0 }],
+                lines: Vec::new(),
             };
             let s = strands(&hair, &look, 0, 0);
             assert!(s.springs && s.runs.iter().all(|r| r[3] >> SPRINGS_AT & 15 == 5 && r[3] & BLUNT != 0));

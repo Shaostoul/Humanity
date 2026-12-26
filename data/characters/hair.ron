@@ -53,6 +53,18 @@
         levels: [(id: "off", most: 0, thousand: 0), (id: "some", most: 24, thousand: 900), (id: "full", most: 64, thousand: 3000)],
     ),
 
+    // HAIR THAT MOVES. A hundred or so strips of a head are guides that swing, fall and trail by themselves; every other strip
+    // goes with the two nearest.
+    //   on             true or false: hair stands still on the head
+    //   from_cm        strips shorter than this do not move by themselves
+    //   guides         how many a head has; piece_mm: how far apart the points of one are, and it has no more than `most`
+    //   held           how fast hair that lies on the head goes back to where it was combed, times a second
+    //   stiff          how much stiffer hair is that stands by itself (an afro) than hair that hangs
+    //   rub            how soon it stops swinging: 0 never, 1 at once
+    //   air            how much the air holds it back when it moves, times a second
+    //   stir           how much the air stirs it when all is still, metres per second each second
+    moves: (on: true, from_cm: 7, guides: 120, piece_mm: 32, most: 14, held: 28, stiff: 14, rub: 0.28, air: 0.8, stir: 0.12),
+
     // LASHES as single hairs: they grow in a row out of each lid's edge, for whoever stands as close as above; from
     // further off a card with a picture of them does (garments.ron).
     //   long_mm        for each kind of lashes, how long the longest upper and the longest lower ones are, millimetres
