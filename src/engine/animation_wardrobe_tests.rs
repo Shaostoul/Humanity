@@ -179,10 +179,15 @@ fn the_shared_shoes_stand_their_wearer_as_high_as_their_own() {
         let rig = b.feet.clone().unwrap().in_shoes(made.heel, made.ball);
         let theirs = mesh.feet.as_ref().unwrap();
         for (what, a, z) in [("lift", made.lift, mesh.lift), ("heel", rig.heel_h[0], theirs.heel_h[0]), ("ball", rig.ball_h[1], theirs.ball_h[1])] {
-            let said = format!("{} on {}: {what} {a:.4} m, the near person's {z:.4}", look.garments[worn[1]].def.id, b.choice);
+            let said = format!("{} under {} on {}: {what} {a:.4} m, the near person's {z:.4}", look.garments[worn[1]].def.id, look.garments[worn[0]].def.id, b.choice);
             println!("{said}");
             if (a - z).abs() >= 0.003 {
-                wrong.push(said);
+                // (What of the near person stands lowest behind the middle of the left foot, and where.)
+                let leg = &theirs.legs[0];
+                let mid = 0.5 * (mesh.skeleton.rest_position(leg.foot).z + mesh.skeleton.rest_position(leg.toes).z);
+                let at = |&(p, k): &(usize, usize)| (mesh.model.primitives[p].vertices[k].position, mesh.parts[p]);
+                let low = mesh.foot_vertices[0].iter().map(at).filter(|(v, _)| v[2] <= mid).min_by(|a, b| a.0[1].total_cmp(&b.0[1]));
+                wrong.push(format!("{said}; the middle of the foot is at {mid:.4}, the lowest behind it {low:?}"));
             }
         }
     }
