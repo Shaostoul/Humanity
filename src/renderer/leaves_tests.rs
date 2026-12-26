@@ -31,6 +31,54 @@ fn the_shipped_file_reads_and_a_broken_one_says_why() {
     assert!(with("cell_m: 0.06", "cell_m: 0.0").contains("cell_m"));
 }
 
+/// WOOD IS AS LIGHT FROM AFAR AS CLOSE BY. The bark of a garden's tree (81-leaves.wgsl `bark_high`, the same sums here on a hundred
+/// thousand places of a trunk) is on the whole as high as the shader's own mean says, which is what a trunk has where a pixel is wider than its
+/// furrows; so close by it sends back what it does from afar. And its furrows are a trunk's: across it one meets one every
+/// one to three centimetres, along it far fewer.
+#[test]
+fn bark_is_as_light_close_by_as_from_afar() {
+    use crate::renderer::lattice_noise::value_noise;
+    let step = |to: f32, v: f32| {
+        let t = (v / to).clamp(0.0, 1.0);
+        t * t * (3.0 - 2.0 * t)
+    };
+    let field = |x: f32, y: f32| value_noise(x, y) * 0.5 + value_noise(x * 2.3 + 9.0, y * 2.1 + 4.0) * 0.31 + value_noise(x * 5.1 + 2.0, y * 4.3 + 8.0) * 0.19;
+    let parts = |u: f32, y: f32| {
+        let off = (value_noise(u * 16.0 + 3.0, y * 6.0) - 0.5) * 1.6;
+        (step(0.24, (field(u * 70.0 + off, y * 11.0) * 2.0 - 1.0).abs()), step(0.31, (field(u * 147.0 + 40.0, y * 28.6 + off) * 2.0 - 1.0).abs()))
+    };
+    // The same sums are the shader's.
+    for line in [
+        "value_noise(p) * 0.5 + value_noise(p * vec2<f32>(2.3, 2.1) + vec2<f32>(9.0, 4.0)) * 0.31",
+        "value_noise(p * vec2<f32>(5.1, 4.3) + vec2<f32>(2.0, 8.0)) * 0.19",
+        "(value_noise(vec2<f32>(at.x * 16.0 + 3.0, at.y * 6.0)) - 0.5) * 1.6",
+        "smoothstep(0.0, 0.24, abs(bark_field(vec2<f32>(at.x * 70.0 + off, at.y * 11.0)) * 2.0 - 1.0))",
+        "smoothstep(0.0, 0.31, abs(bark_field(vec2<f32>(at.x * 147.0 + 40.0, at.y * 28.6 + off)) * 2.0 - 1.0))",
+        "mix(BARK_WIDE, wide, keeps.x) * (0.55 + 0.45 * mix(BARK_FINE, fine, keeps.y))",
+    ] {
+        assert!(LEAVES_WGSL.contains(line), "81-leaves.wgsl has another bark than this test: {line}");
+    }
+    let says = |name: &str| -> f32 {
+        let from = LEAVES_WGSL.split_once(&format!("const {name}: f32 = ")).expect(name).1;
+        from.split_once(';').expect("its end").0.parse().expect("a number")
+    };
+    let many = 320;
+    let all: Vec<(f32, f32)> = (0..many * many).map(|k| parts((k % many) as f32 * 0.00811, (k / many) as f32 * 0.02997)).collect();
+    let mean = |of: &dyn Fn(&(f32, f32)) -> f32| all.iter().map(of).sum::<f32>() / all.len() as f32;
+    for (name, is) in [("BARK_WIDE", mean(&|p| p.0)), ("BARK_FINE", mean(&|p| p.1)), ("BARK_HIGH", mean(&|p| p.0 * (0.55 + 0.45 * p.1)))] {
+        assert!((is - says(name)).abs() < 0.012, "{name} is {is} on the whole, the shader says {}", says(name));
+    }
+    // How often a line of two metres crosses the side of a wide furrow, over two.
+    let furrows = |at: &dyn Fn(f32) -> (f32, f32)| {
+        let high: Vec<bool> = (0..4000).map(|k| parts(at(k as f32 * 0.0005).0, at(k as f32 * 0.0005).1).0 > 0.3).collect();
+        high.windows(2).filter(|w| w[0] != w[1]).count() as f32 / 2.0 / 2.0
+    };
+    let lines = 24;
+    let across = (0..lines).map(|k| furrows(&|t| (t, 0.37 * k as f32))).sum::<f32>() / lines as f32;
+    let along = (0..lines).map(|k| furrows(&|t| (0.053 * k as f32, t))).sum::<f32>() / lines as f32;
+    assert!((33.0..100.0).contains(&across) && along < across * 0.5, "{across} furrows a metre across a trunk, {along} along it");
+}
+
 /// Each part has its bit in the shader, a pin asks for the level or the parts it names, and Settings has the say without one.
 #[test]
 fn a_pin_asks_for_each_part_alone() {

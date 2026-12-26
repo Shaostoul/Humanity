@@ -2954,50 +2954,15 @@ fn fs_vegetation(in: VertexOutput) -> FragOut {
                 normal = normalize(normal + (t1 * mx + t2 * my) * 0.25 * micro);
             }
             roughness = mix(0.9, 0.8, detail);
-        } else if (!is_leaf && !is_fruit && detail > 0.001) {
-            // ── BARK (v0.1067) ──
-            // Stems previously got NO treatment: one flat colour per face, on a
-            // 4-to-8-sided cylinder. Even with smooth normals that reads as
-            // plastic tubing. Bark is the other half of making a tree look like
-            // a tree, and it is the cheapest half, because bark is essentially
-            // vertical fissures at two scales.
-            //
-            // Coordinates are deliberately ANISOTROPIC: bark runs ALONG the
-            // trunk, so the pattern is stretched ~6x vertically. Using the
-            // world Y directly (rather than a triplanar pair) is what keeps the
-            // fissures vertical no matter which way a branch leans.
-            // 2.4:1, not 6:1. A very high ratio drew unbroken floor-to-crown
-            // streaks that read as sawn plywood; real bark fissures are
-            // elongated but they branch, merge and terminate.
-            let bp = vec2<f32>(
-                (obj_p.x + obj_p.z) * 2.4,
-                obj_p.y * 1.0,
-            );
-            // Deep fissures: voronoi_edge borders again, stretched into long
-            // vertical cracks by the coordinate scaling above.
-            let crack = 1.0 - smoothstep(0.0, 0.22, voronoi_edge(bp * 1.6));
-            // Fine grain riding on top so the flat areas are not flat.
-            let grain = fbm(bp * 7.0);
-
-            // Crevices are darker and rougher; ridges catch a little more light.
-            albedo = albedo * (0.72 + 0.42 * grain) * detail + albedo * (1.0 - detail);
-            albedo = mix(albedo, albedo * 0.42, crack * 0.75 * detail);
-            roughness = mix(0.9, mix(0.78, 0.96, crack), detail);
-
-            // Relief. Bark is genuinely rough, so this pushes harder than the
-            // leaf pucker does, and the cracks read as grooves rather than
-            // painted lines.
-            if (micro > 0.001) {
-                let ref_a = select(
-                    vec3<f32>(0.0, 1.0, 0.0),
-                    vec3<f32>(1.0, 0.0, 0.0),
-                    abs(normal.y) > 0.9,
-                );
-                let t1 = normalize(cross(normal, ref_a));
-                let t2 = cross(normal, t1);
-                let gx = fbm(bp * 9.0) - 0.5;
-                let gy = fbm(bp * 9.0 + vec2<f32>(23.0, 5.0)) - 0.5;
-                normal = normalize(normal + (t1 * gx + t2 * gy) * 0.55 * micro);
+        } else if (!is_leaf && !is_fruit && !is_plain) {
+            // Wood has its bark (81-leaves.wgsl `bark_at`); a green stem has none.
+            let wood = 1.0 - leaf_green(albedo);
+            if (wood > 0.0) {
+                let bark = bark_at(obj_p, obj_n, max(length(wp_dx), length(wp_dy)));
+                albedo = albedo * mix(1.0, bark.shade, wood);
+                roughness = mix(0.9, mix(0.96, 0.78, bark.high), wood);
+                let steep = (obj_normal_matrix() * vec4<f32>(bark.slope * wood, 0.0)).xyz;
+                normal = normalize(normal - (steep - normal * dot(steep, normal)));
             }
         } else if (is_fruit && detail > 0.001) {
             // Fruit skin is a taut, waxy surface, not paper: far smoother than

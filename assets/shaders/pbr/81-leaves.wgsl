@@ -39,6 +39,63 @@ var<private> g_blade: f32 = 0.0;
 // Whether this is a plant of a bed or a flower among the blades, which the grass's own entry draws too (type 23).
 var<private> g_planted: bool = false;
 
+// THE BARK OF WOOD THAT HAS NO PICTURE OF ITS OWN: a garden's trees and bushes (type 20; a forest tree's is type 22). Furrows a
+// centimetre and a half apart that branch and join at every size, about six times as long as wide, and finer ones on the ridges between
+// them. What is finer than a pixel is its own mean, so a trunk is as light from afar as close by, and that is the
+// colour it was given. The means are of the functions below (leaves_tests.rs works them out).
+const BARK_WIDE: f32 = 0.673;
+const BARK_FINE: f32 = 0.59;
+const BARK_HIGH: f32 = 0.549;
+struct Bark {
+    // How high it stands, 0 in a furrow and 1 on a ridge; what of its colour it has there; how steep it is, each way of the plant's own.
+    high: f32,
+    shade: f32,
+    slope: vec3<f32>,
+};
+fn bark_field(p: vec2<f32>) -> f32 {
+    return value_noise(p) * 0.5 + value_noise(p * vec2<f32>(2.3, 2.1) + vec2<f32>(9.0, 4.0)) * 0.31
+        + value_noise(p * vec2<f32>(5.1, 4.3) + vec2<f32>(2.0, 8.0)) * 0.19;
+}
+// At metres round the stem and along it. `keeps`: how much of the wide furrows and of the fine ones is as wide as a pixel.
+fn bark_high(at: vec2<f32>, keeps: vec2<f32>) -> f32 {
+    let off = (value_noise(vec2<f32>(at.x * 16.0 + 3.0, at.y * 6.0)) - 0.5) * 1.6;
+    let wide = smoothstep(0.0, 0.24, abs(bark_field(vec2<f32>(at.x * 70.0 + off, at.y * 11.0)) * 2.0 - 1.0));
+    let fine = smoothstep(0.0, 0.31, abs(bark_field(vec2<f32>(at.x * 147.0 + 40.0, at.y * 28.6 + off)) * 2.0 - 1.0));
+    return mix(BARK_WIDE, wide, keeps.x) * (0.55 + 0.45 * mix(BARK_FINE, fine, keeps.y));
+}
+// `p` and `n` in the plant's own measures, its trunk along y; `pixel` is how wide a pixel is there, metres. Seen from the side it looks to,
+// and near a corner between two sides both.
+fn bark_at(p: vec3<f32>, n: vec3<f32>, pixel: f32) -> Bark {
+    let keeps = 1.0 - smoothstep(vec2<f32>(0.002, 0.001), vec2<f32>(0.007, 0.0035), vec2<f32>(pixel));
+    if (keeps.x <= 0.0) {
+        return Bark(BARK_HIGH, 1.0, vec3<f32>(0.0));
+    }
+    let faces_x = smoothstep(0.42, 0.58, abs(n.x) / max(abs(n.x) + abs(n.z), 1.0e-4));
+    let apart = max(pixel, 0.0012);
+    var bark = Bark(0.0, 0.0, vec3<f32>(0.0));
+    for (var side = 0; side < 2; side = side + 1) {
+        let along_z = side == 0;
+        let share = select(1.0 - faces_x, faces_x, along_z);
+        if (share <= 0.0) {
+            continue;
+        }
+        let at = vec2<f32>(select(p.x, p.z + 7.0, along_z), p.y);
+        let high = bark_high(at, keeps);
+        bark.high = bark.high + share * high;
+        if (keeps.y > 0.0) {
+            // A furrow is three or four millimetres deep.
+            let deep = share * keeps.y * 0.0035 / apart;
+            let over = (bark_high(at + vec2<f32>(apart, 0.0), keeps) - high) * deep;
+            let up = (bark_high(at + vec2<f32>(0.0, apart), keeps) - high) * deep;
+            bark.slope = bark.slope + vec3<f32>(select(over, 0.0, along_z), up, select(0.0, over, along_z));
+            let grain = fbm(vec2<f32>(at.x * 220.0, at.y * 90.0));
+            bark.shade = bark.shade + share * (grain - 0.469) * 0.42 * keeps.y;
+        }
+    }
+    bark.shade = (0.45 + 0.75 * bark.high) / (0.45 + 0.75 * BARK_HIGH) * (1.0 + bark.shade);
+    return bark;
+}
+
 // How green a leaf of this colour is: 1 a leaf, 0 a petal or a leaf of another colour.
 fn leaf_green(albedo: vec3<f32>) -> f32 {
     return clamp((albedo.g / max(max(albedo.r, albedo.b), 1.0e-4) - 1.0) * 5.0, 0.0, 1.0);

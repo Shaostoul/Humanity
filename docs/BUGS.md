@@ -12630,3 +12630,16 @@ their own, and GitHub starts the program on Linux only.
 
 Fixed: build.rs asks for 8 MB, as the other two have, and `the_first_thread_has_room_for_the_app` keeps it at sixteen times the state's
 size. The same program, with only that number changed in its header, started and reached the world.
+
+## BUG-NEW: a tree's trunk stood black in bright light, its bark like a snake's skin (FIXED 2026-12-25, found 2026-12-25)
+
+**Seen:** the trunk of a cherry on Main Street at noon, a metre away: nearly black, in cells as large as a hand, with the paving beside it
+bright. From across the street every cherry's trunk was a black line.
+
+**Cause, two things.** The colour: `data/vegetation/trees.ron` gave a cherry's bark 0.047 of green light, and every kind but the birch 0.05 to 0.1.
+Ten kinds measured in the wild (Juola, Hovi and Rautiainen 2022) send back 0.111 to 0.23. And the pattern: the shader's cells were
+26 cm wide and 62 cm tall, made for a forest's giants, so a trunk 15 cm thick stood inside one.
+
+**Fix:** the measured colours, each the mean of its bark, in the forest's bark pictures too; and furrows a centimetre and a half
+apart for wood without a picture (`81-leaves.wgsl` `bark_at`). Tests: `a_trunk_is_as_light_as_trunks_are`,
+`bark_is_as_light_close_by_as_from_afar`. Not seen in the game yet.

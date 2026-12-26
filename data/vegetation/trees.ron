@@ -21,6 +21,23 @@
 // Colours are linear RGB 0..1 and feed the packed-per-face colour that
 // material type 20 decodes.
 //
+// ── HOW LIGHT A TRUNK IS (2026-12-25) ────────────────────────────────────
+// `trunk_color` is what the bark sends back on the whole, furrows and ridges
+// together, of the red, green and blue light that falls on it. Read off figure
+// 3a of Juola, Hovi and Rautiainen, "A spectral analysis of stem bark for boreal
+// and temperate tree species" (Ecology and Evolution 12, 2022,
+// doi 10.1002/ece3.8718) at 610, 550 and 450 nm:
+//   English oak 0.180 0.160 0.112     Norway maple 0.146 0.130 0.084
+//   silver birch 0.212 0.195 0.143    European aspen 0.124 0.111 0.075, the darkest
+//   ash 0.259 0.230 0.162, the lightest;  the mean of the kinds that could be read 0.198 0.170 0.127
+//   (pine about 0.140 0.122 0.090 and spruce about 0.150 0.133 0.080, by eye: other curves lie over theirs)
+// Our fir has the spruce's, pine, oak and maple (momiji) their own, the palm that
+// mean. Nobody measured a cherry or an acacia there: theirs are judgement, as light as
+// the darker half of the ten, a cherry's redder. A birch's is judgement too: the
+// measured ones are old trunks' feet, half of them black; ours are the white above.
+// Until this day all but the birch's were a third to a half of these, so that every trunk
+// stood black in the brightest light.
+//
 // ── LEAF SILHOUETTE (v0.1100) ────────────────────────────────────────────
 // The `leaf_*` fields on a species row describe the OUTLINE OF ONE LEAF, in
 // the botanical terms a field guide uses. They are read at BAKE TIME by
@@ -191,7 +208,7 @@
             elev_min_m: 6.0, elev_max_m: 3000.0,
             region_lat_deg: 0.0, region_lon_deg: 0.0, region_radius_km: 0.0,
             form: "conifer",
-            trunk_color: (0.075, 0.055, 0.038),
+            trunk_color: (0.150, 0.133, 0.080),
             leaf_color: (0.10, 0.26, 0.12),
             blossom_color: (0.0, 0.0, 0.0),
             blossom_frac: 0.0,
@@ -421,7 +438,7 @@
             elev_min_m: 6.0, elev_max_m: 3200.0,
             region_lat_deg: 0.0, region_lon_deg: 0.0, region_radius_km: 0.0,
             form: "conifer",
-            trunk_color: (0.085, 0.062, 0.042),
+            trunk_color: (0.140, 0.122, 0.090),
             leaf_color: (0.12, 0.28, 0.13),
             blossom_color: (0.0, 0.0, 0.0),
             blossom_frac: 0.0,
@@ -612,7 +629,7 @@
             elev_min_m: 6.0, elev_max_m: 1400.0,
             region_lat_deg: 35.36, region_lon_deg: 138.73, region_radius_km: 280.0,
             form: "broadleaf",
-            trunk_color: (0.062, 0.047, 0.046),
+            trunk_color: (0.155, 0.122, 0.098),
             leaf_color: (0.22, 0.40, 0.18),
             blossom_color: (0.97, 0.72, 0.80),
             blossom_frac: 0.82,
@@ -734,7 +751,7 @@
             elev_min_m: 6.0, elev_max_m: 1600.0,
             region_lat_deg: 35.36, region_lon_deg: 138.73, region_radius_km: 320.0,
             form: "broadleaf",
-            trunk_color: (0.070, 0.052, 0.040),
+            trunk_color: (0.146, 0.130, 0.084),
             leaf_color: (0.30, 0.34, 0.12),
             blossom_color: (0.0, 0.0, 0.0),
             blossom_frac: 0.0,
@@ -845,7 +862,7 @@
             elev_min_m: 6.0, elev_max_m: 1500.0,
             region_lat_deg: 0.0, region_lon_deg: 0.0, region_radius_km: 0.0,
             form: "broadleaf",
-            trunk_color: (0.080, 0.058, 0.038),
+            trunk_color: (0.180, 0.160, 0.112),
             leaf_color: (0.16, 0.34, 0.13),
             blossom_color: (0.0, 0.0, 0.0),
             blossom_frac: 0.0,
@@ -976,7 +993,7 @@
             region_lat_deg: 0.0, region_lon_deg: 0.0, region_radius_km: 0.0,
             form: "broadleaf",
             // Birch bark is the one trunk anybody can name on sight.
-            trunk_color: (0.52, 0.50, 0.46),
+            trunk_color: (0.44, 0.42, 0.37),
             leaf_color: (0.26, 0.45, 0.16),
             blossom_color: (0.0, 0.0, 0.0),
             blossom_frac: 0.0,
@@ -1080,7 +1097,7 @@
             elev_min_m: 6.0, elev_max_m: 2000.0,
             region_lat_deg: 0.0, region_lon_deg: 0.0, region_radius_km: 0.0,
             form: "umbrella",
-            trunk_color: (0.10, 0.078, 0.050),
+            trunk_color: (0.150, 0.126, 0.085),
             leaf_color: (0.20, 0.32, 0.12),
             blossom_color: (0.0, 0.0, 0.0),
             blossom_frac: 0.0,
@@ -1222,7 +1239,7 @@
             elev_min_m: 6.0, elev_max_m: 700.0,
             region_lat_deg: 0.0, region_lon_deg: 0.0, region_radius_km: 0.0,
             form: "palm",
-            trunk_color: (0.13, 0.10, 0.068),
+            trunk_color: (0.198, 0.170, 0.127),
             leaf_color: (0.16, 0.36, 0.14),
             blossom_color: (0.0, 0.0, 0.0),
             blossom_frac: 0.0,
