@@ -300,11 +300,13 @@ impl Shape {
         self.corners.extend(other.corners.iter().map(|i| first + i));
     }
 
+    #[cfg(test)]
     pub fn triangles(&self) -> usize {
         self.corners.len() / 3
     }
 
     /// How far it reaches from its middle, each way.
+    #[cfg(test)]
     pub fn reach(&self) -> (Vec3, Vec3) {
         let of = |f: fn(Vec3, Vec3) -> Vec3, from: f32| self.points.iter().fold(Vec3::splat(from), |m, p| f(m, Vec3::from(p.position)));
         (of(Vec3::min, f32::MAX), of(Vec3::max, f32::MIN))
