@@ -66,13 +66,20 @@
     // What of: rows of `hull_materials` in gen_rules.ron. Steel for now; another joins by a line here.
     materials: [(share: 1.0, id: "steel_s690ql")],
 
-    // THE SAIL: a flower of coloured film behind the stern, as planned for ours (28 km across, six rings wide). Only a
-    // ship with a disc has a place for one. `share` is how many of those have it out; `rings_wide` how wide it is, in
-    // widths of its widest ring (from, to). The colours are the film's, red, green, blue, 0 to 1.
+    // THE SAIL: a flower of leaves of coloured film, as ours has it (their shape is in flower.ron), as large as the ship's widest
+    // ring asks for. Only a ship with a disc has a place for one, on the still ring before it. `share` is how many of those have
+    // it out. The colours are the film's, red, green, blue, 0 to 1, for each of the three crowns of leaves from the outermost in;
+    // up to 16 rows. The first row is ours.
     sail: (
         share: 0.75,
-        rings_wide: (3.0, 6.0),
-        colors: [(0.95, 0.72, 0.25), (0.55, 0.35, 0.90), (0.95, 0.45, 0.55), (0.30, 0.75, 0.80), (0.90, 0.90, 0.85), (0.85, 0.30, 0.20)],
+        colors: [
+            ((0.95, 0.72, 0.25), (0.55, 0.35, 0.90), (0.95, 0.45, 0.55)),
+            ((0.30, 0.75, 0.80), (0.25, 0.45, 0.90), (0.90, 0.90, 0.85)),
+            ((0.85, 0.30, 0.20), (0.95, 0.60, 0.20), (0.95, 0.85, 0.45)),
+            ((0.92, 0.92, 0.88), (0.55, 0.80, 0.90), (0.35, 0.55, 0.90)),
+            ((0.45, 0.80, 0.40), (0.90, 0.85, 0.35), (0.30, 0.70, 0.65)),
+            ((0.60, 0.35, 0.85), (0.95, 0.50, 0.75), (0.95, 0.80, 0.60)),
+        ],
     ),
 
     // THE PAINT ON THE HULLS: how much of the light each sends back, red, green, blue, 0 to 1.
@@ -101,7 +108,7 @@
     // red, green, blue, 0 to 1. By day aboard it shines like a lit window.
     inside: (0.17, 0.19, 0.12),
 
-    // THE FILM of a sail sends on this share of the light on it, evenly to both sides, the gaps between its leaves counted.
+    // THE FILM of a leaf sends on this share of the light on it, evenly to both sides.
     film: 0.12,
 
     // SMALL CRAFT flying round every ship that is close by, half of them to another ship and back in at its hull, half out to

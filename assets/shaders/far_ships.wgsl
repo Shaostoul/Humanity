@@ -11,8 +11,12 @@
 // ship is, and its light is the spot's light, so nothing shows where one turns into the other.
 //
 // The few ships near enough to look at are the generator's own plan, a mesh each (`vs_near`, `fs_near`), in the same
-// colours and turning the same way. A mesh comes in under the shape, and the shape then goes; the sail, which no plan has,
-// stays as it was, drawn alone where it stands. Round the ships close by small craft fly, a spot each.
+// colours and turning the same way. A mesh comes in under the shape, and the shape then goes. Round the ships close by
+// small craft fly, a spot each.
+//
+// THE LEAVES of a ship that has its flower out (src/renderer/far_cup.rs makes all three from the flower's own data) are sums in a
+// spot's light, a picture for each way to look on a ship of a few pixels (`leaves_at`), and from LEAVES_PX on the leaves
+// themselves, one mesh for all ships (`vs_leaf`, `fs_leaf`).
 //
 // LENGTHS ARE FROM THE EYE, in the frame that travels with our ship (x away from the planet, y ahead along the path, z
 // square to both), so a ship's error is a ten-millionth of its distance and never shows.
@@ -33,10 +37,11 @@ struct Frame {
     eye: vec4<f32>,
     // How many ships; how many pixels wide a ship starts and ends to turn from a spot into a shape; how far it may lean, radians.
     rules: vec4<f32>,
-    // Our own ship's hour, 0 to 1 of a day; how far a clock of TURNS_S seconds has gone, 0 to 1; the narrowest and widest sail, in rings.
+    // Our own ship's hour, 0 to 1 of a day; how far a clock of TURNS_S seconds has gone, 0 to 1; how far a flower's leaves reach round
+    // their middle, and how far that is ahead of the ring they stand on, both in radii of the ship's widest ring.
     more: vec4<f32>,
     // What each square metre of a ship's floor sends out by night, all round, light units; w = how much of the
-    // light on it a sail sends on, the gaps between its leaves counted.
+    // light on it a leaf's film sends on.
     lamps: vec4<f32>,
     // What the ground inside sends back of the light on it, seen from outside; w = our own circle's radius, metres.
     inside: vec4<f32>,
@@ -91,19 +96,24 @@ const SPINE: u32 = 1u;
 const MAST: u32 = 2u;
 const HAS_SAIL: u32 = 4u;
 const OURS: u32 = 3u;
-// Where in `tables` things stand: the light aboard through a day (w = how far the lamps are up), the sails' colours, the
+// Where in `tables` things stand: the light aboard through a day (w = how far the lamps are up), the leaves' colours (a row
+// for each of the CROWNS crowns), the
 // tiers of ring (x = the floor's radius, then one ring's length at each step, metres), the hulls' paint.
 const HOURS: u32 = 64u;
 const SAILS_AT: u32 = 64u;
-const TIERS_AT: u32 = 80u;
-const PAINTS_AT: u32 = 84u;
+const CROWNS: u32 = 3u;
+const TIERS_AT: u32 = 112u;
+// The leaves' sums (src/renderer/far_cup.rs): three rows for each of WAYS ways to look, and one for the light on the ship.
+const CUP_AT: u32 = 116u;
+const WAYS: u32 = 24u;
+const PAINTS_AT: u32 = 189u;
 const TIERS: u32 = 4u;
 // The clock the rings turn by starts over after this many seconds.
 const TURNS_S: f32 = 4096.0;
-// A sail's three crowns of leaves: how far out a leaf of the first reaches and half its width at the widest, in the sail's radius,
-// and what both change by for each crown after it; and how much film they are together, as a share of the whole round.
-const LEAF: vec4<f32> = vec4<f32>(1.0, 0.0964, -0.143, -0.023);
-const LEAF_SHARE: f32 = 0.96;
+// What a leaf leaves of the light behind it, and from how many pixels wide to how many a ship's leaves take over from their
+// picture.
+const THROUGH: f32 = 0.3;
+const LEAVES_PX: vec2<f32> = vec2<f32>(16.0, 24.0);
 // From how many pixels wide to how many an eye gets used to a ship, and how bright its brightest part is then (rests_on).
 const SEEN: vec3<f32> = vec3<f32>(8.0, 40.0, 1.6);
 
@@ -112,21 +122,28 @@ const SEEN: vec3<f32> = vec3<f32>(8.0, 40.0, 1.6);
 // Six numbers a ship: where it was when its slice was worked out, and what that changes by for each radian since.
 @group(0) @binding(2) var<storage, read> places: array<f32>;
 @group(0) @binding(3) var<storage, read> tables: array<vec4<f32>>;
+// The leaves' pictures, one behind another from straight ahead to straight behind: the near side's leaves in the left half,
+// the far side's in the right. rgb = the three crowns' light, a = how much they hide.
+@group(0) @binding(4) var leaves_seen: texture_3d<f32>;
+@group(0) @binding(5) var smooth_way: sampler;
 
 // Three indirect draws of four numbers (corners, how many, first corner, first of them): the points, the shapes, and the
-// craft that are drawn after those.
-@group(1) @binding(0) var<storage, read_write> draws: array<atomic<u32>, 12>;
+// craft that are drawn after those. Then two of five (corners, how many, first corner, what to add, first of them): the
+// leaves seen from inside their flower and from outside.
+@group(1) @binding(0) var<storage, read_write> draws: array<atomic<u32>, 22>;
 const POINTS: u32 = 1u;
 const SHAPES: u32 = 5u;
 const CRAFT: u32 = 9u;
+const INSIDE: u32 = 13u;
+const OUTSIDE: u32 = 18u;
 // Five numbers a point: where in the picture, how deep, its light as half floats.
 @group(1) @binding(1) var<storage, read_write> points: array<u32>;
-// Two numbers a shape: which ship, and how much of it is there yet, 0 to 1. With SAIL_ALONE it is the ship's sail and
-// nothing else, and the second number is how much of the whole shape stands over it.
+// Two numbers a shape: which ship, and how much of it is there yet, 0 to 1.
 @group(1) @binding(2) var<storage, read_write> shapes: array<vec2<u32>>;
 // Craft, as the points.
 @group(1) @binding(3) var<storage, read_write> crafts: array<u32>;
-const SAIL_ALONE: u32 = 0x80000000u;
+// The ships whose leaves are drawn, as the shapes.
+@group(1) @binding(4) var<storage, read_write> flowers: array<vec2<u32>>;
 
 fn ship_of(i: u32) -> Ship {
     let l = looks[i];
@@ -218,22 +235,44 @@ struct Shape {
     half: f32,
     // Where its stern is: the disc's back, or the end of its rings.
     stern: f32,
-    // The disc's radius, the sail's, the spine's and how far the mast reaches, each 0 where the ship has none.
+    // The disc's radius, how far the leaves reach round their middle, the spine's radius and how far the mast reaches, each 0
+    // where the ship has none.
     disc: f32,
     sail: f32,
     spine: f32,
     mast: f32,
     // Toward the star in the ship's own axes; w = its light there over PI.
     sun: vec4<f32>,
-    // What the hull sends back of the star's light. A sail between the two lets through only what its film scatters.
+    // What the hull sends back of the light on it.
     hull: vec3<f32>,
     // The brightness of the ground inside, of what else the day aboard shines on (the disc's face inside, the spine, the
-    // hulls of the rings inside other rings), of the film, and of the hull by its lamps.
+    // hulls of the rings inside other rings), and of the hull by its lamps.
     ground: vec3<f32>,
     inner: vec3<f32>,
-    film: vec3<f32>,
+    // How bright white film would be, the star square on it; where in `tables` its colours are; and how much of the leaves'
+    // picture there is to see.
+    film: f32,
+    colors: u32,
+    pictured: f32,
+    // The light the leaves throw on the rings inside them, as a white hull sends it back; w = how much of the star's own light
+    // comes to the rings, which is all without leaves and none with.
+    glow: vec4<f32>,
     lamps: vec3<f32>,
 };
+
+// The light of film that is lit so much of each crown.
+fn film_light(o: Shape, crowns: vec3<f32>) -> vec3<f32> {
+    return (tables[o.colors].rgb * crowns.x + tables[o.colors + 1u].rgb * crowns.y + tables[o.colors + 2u].rgb * crowns.z) * o.film;
+}
+
+// Where along the ship the ring is that the leaves stand on, between its last ring and the disc, and where their middle is.
+fn leaves_ring(o: Shape) -> f32 {
+    return o.stern + frame.train.w + 0.5 * frame.train.z;
+}
+
+fn leaves_middle(o: Shape) -> f32 {
+    return leaves_ring(o) + frame.more.w * o.sail / frame.more.z;
+}
 
 fn shape_of(s: Ship, sun: vec3<f32>, lit: f32) -> Shape {
     var o: Shape;
@@ -253,23 +292,27 @@ fn shape_of(s: Ship, sun: vec3<f32>, lit: f32) -> Shape {
         o.disc = tables[TIERS_AT + s.disc - 1u].x + frame.core.z;
         o.stern = select(-o.half - frame.train.z - frame.train.w, -0.5 * frame.train.w, s.pairs == 0u);
     }
-    let wide = mix(frame.more.z, frame.more.w, f32(s.sail >> 4u) / 15.0);
-    o.sail = select(0.0, radius * wide, (s.parts & HAS_SAIL) != 0u);
+    let has_leaves = (s.parts & HAS_SAIL) != 0u;
+    o.sail = select(0.0, radius * frame.more.z, has_leaves);
     o.spine = select(0.0, frame.core.x, (s.parts & SPINE) != 0u);
     o.mast = select(0.0, frame.core.y, (s.parts & MAST) != 0u);
     let star = frame.sun.w * lit / PI;
     o.sun = vec4<f32>(sun, star);
-    let film = tables[SAILS_AT + (s.sail & 15u)].rgb * frame.lamps.w;
-    let on_hull = select(vec3<f32>(1.0), film, o.sail > 0.0);
     let hull = tables[PAINTS_AT + s.paint].rgb;
-    o.hull = hull * on_hull;
-    o.film = film * (star * abs(sun.x));
+    o.hull = hull;
+    o.film = frame.lamps.w * star * abs(sun.x);
+    o.colors = SAILS_AT + s.sail * CROWNS;
+    o.pictured = 1.0;
+    o.glow = vec4<f32>(0.0, 0.0, 0.0, 1.0);
+    if (has_leaves) {
+        o.glow = vec4<f32>(film_light(o, tables[CUP_AT + 3u * WAYS].rgb), 0.0);
+    }
     let day = aboard(s);
     o.lamps = frame.lamps.rgb * (day.w / PI);
     // What of the star falls in at an open end spreads over all there is inside.
     let falls_in = max(sun.x, 0.0) + select(0.0, max(-sun.x, 0.0), o.disc == 0.0);
     let spread = falls_in * o.hole / max(4.0 * o.half + o.hole, 1.0);
-    o.ground = frame.inside.rgb * (day.rgb / PI + on_hull * (star * spread)) + o.lamps;
+    o.ground = frame.inside.rgb * (day.rgb / PI + star * spread) + o.lamps;
     o.inner = hull * 0.8 * o.ground;
     return o;
 }
@@ -365,7 +408,7 @@ fn light_of(o: Shape, eye: vec3<f32>) -> vec3<f32> {
     let long = select(0.0, max(2.0 * o.half - frame.train.y - hidden, 0.0), has_rings);
 
     // The star's light on the hull and the lamps on it, then the end that is turned this way.
-    var all = o.hull * (side * o.outer * long) + o.lamps * (2.0 * o.outer * long * vs);
+    var all = o.hull * (side * o.glow.w * o.outer * long) + (o.lamps + o.hull * o.glow.rgb) * (2.0 * o.outer * long * vs);
     let face = max(sa * sign(va), 0.0) * o.sun.w;
     if (has_disc) {
         all += o.hull * (side * o.disc * frame.train.w);
@@ -374,21 +417,23 @@ fn light_of(o: Shape, eye: vec3<f32>) -> vec3<f32> {
         all += o.hull * (PI * max(o.disc * o.disc - hides, 0.0) * abs(va) * face);
     }
     if (has_rings && !(by_stern && has_disc)) {
-        let end = o.hull * face + o.lamps;
+        let end = o.hull * (face * o.glow.w + o.glow.rgb) + o.lamps;
         let far = select(vec3<f32>(0.0), o.inner, has_disc);
         let way_in = o.hole - select(0.0, frame.core.w, by_stern);
         let hole = way_in * way_in;
         all += (end * (o.outer * o.outer - hole) + open_end(o, vs / max(abs(va), 1e-4), by_stern, end, far) * hole) * (PI * abs(va));
     }
     if (o.sail > 0.0) {
-        // From the bow the ship stands before its sail: its end, and as much of its length as lies across it. From the stern
-        // the film stands before the ship.
-        let wide = max(o.outer, select(o.disc, 0.0, has_rings));
-        let across = min(2.0 * o.half * vs, o.sail * abs(va));
-        let before = select(wide * (PI * wide * va + 2.0 * across), 0.0, by_stern);
-        let shows = select(0.4, 1.0 - 0.6 * across / max(2.0 * o.half * vs, 1.0), has_rings);
-        all *= select(1.0, shows, by_stern);
-        all += o.film * (PI * o.sail * o.sail * abs(va) - before);
+        // The ship shows through the leaves on this side of it, and stands before those on the other.
+        let at = acos(clamp(va, -1.0, 1.0)) / PI * f32(WAYS - 1u);
+        let way = min(u32(at), WAYS - 2u);
+        let a = CUP_AT + 3u * way;
+        let near = mix(tables[a], tables[a + 3u], at - f32(way));
+        let past = mix(tables[a + 1u], tables[a + 4u], at - f32(way));
+        let behind = mix(tables[a + 2u], tables[a + 5u], at - f32(way));
+        let wide = max(o.outer, o.disc);
+        let hides = wide * (PI * wide * abs(va) + 2.0 * select(0.0, 2.0 * o.half, has_rings) * vs);
+        all = all * near.w + max(film_light(o, near.rgb + past.rgb) * (o.sail * o.sail) - film_light(o, behind.rgb) * hides, vec3<f32>(0.0));
     }
     return all;
 }
@@ -431,30 +476,26 @@ fn blocks(ring: vec4<f32>, at: vec2<f32>, yz: vec2<f32>, round_blocks: f32, shar
     return 1.0 + (2.0 * mixed(floor(around * round_blocks), floor(at.y * along), at.x) - 1.0) * sharp;
 }
 
-// The film of a sail at `yz` across it: rgb, and how much of what is behind it is hidden. A flower of three crowns of
-// thirteen leaves (docs/design/open-flower-spec-sheet.md), or, too small for leaves to show, one even round.
-fn sail_at(o: Shape, yz: vec2<f32>, sharp: f32) -> vec4<f32> {
-    let r = length(yz) / o.sail;
-    if (r > 1.0) {
-        return vec4<f32>(0.0);
+// The leaves in a ship's picture, at `off` from their middle across the line of sight `d`: those on the near side of the ship
+// and those on the far side, their light and how much they hide.
+fn leaves_at(o: Shape, off: vec3<f32>, d: vec3<f32>) -> array<vec4<f32>, 2> {
+    // Across the picture is the way the bow points as seen from here.
+    let bow = vec3<f32>(1.0, 0.0, 0.0) - d * d.x;
+    let across = select(vec3<f32>(0.0, 1.0, 0.0), bow / max(length(bow), 1e-6), length(bow) > 1e-3);
+    let at = vec2<f32>(dot(off, across), dot(off, cross(across, d))) / o.sail;
+    if (any(abs(at) >= vec2<f32>(1.0))) {
+        return array<vec4<f32>, 2>(vec4<f32>(0.0), vec4<f32>(0.0));
     }
-    let around = atan2(yz.y, yz.x) * (13.0 / (2.0 * PI));
-    var layers = 0.0;
-    var clear = 1.0;
-    for (var c = 0u; c < 3u; c++) {
-        let leaf = LEAF.xy + LEAF.zw * f32(c);
-        let t = (r - 0.1) / (leaf.x - 0.1);
-        let off = fract(around + f32(c) / 3.0 + 0.5) - 0.5;
-        if (t > 0.0 && t < 1.0 && r * abs(sin(off * (2.0 * PI / 13.0))) < leaf.y * 4.0 * t * (1.0 - t)) {
-            layers += 1.0 / LEAF_SHARE;
-            clear *= 0.3;
-        }
-    }
-    return vec4<f32>(o.film * mix(1.0, layers, sharp), mix(0.6, 1.0 - clear, sharp));
+    let way = (acos(clamp(-d.x, -1.0, 1.0)) / PI * f32(WAYS - 1u) + 0.5) / f32(WAYS);
+    let in_it = vec3<f32>(at.x * 0.25 + 0.25, at.y * 0.5 + 0.5, way);
+    let near = textureSampleLevel(leaves_seen, smooth_way, in_it, 0.0);
+    let past = textureSampleLevel(leaves_seen, smooth_way, in_it + vec3<f32>(0.5, 0.0, 0.0), 0.0);
+    return array<vec4<f32>, 2>(vec4<f32>(film_light(o, near.rgb), near.a) * o.pictured, vec4<f32>(film_light(o, past.rgb), past.a) * o.pictured);
 }
 
 // What is seen of a ship along the line `p` + t `d` (in its own axes): its light, and how much of the sky behind is hidden.
-// `sharp` is 0 for a ship a few pixels wide, whose blocks and leaves would only flicker, and 1 for a large one.
+// `p` is on the quad, square to the line of sight through the middle of the ship. `sharp` is 0 for a ship a few pixels wide,
+// whose blocks would only flicker, and 1 for a large one.
 fn trace(o: Shape, p: vec3<f32>, d: vec3<f32>, sharp: f32) -> vec4<f32> {
     let dx = select(d.x, 1e-6, abs(d.x) < 1e-6);
     let star = o.sun.w;
@@ -488,7 +529,7 @@ fn trace(o: Shape, p: vec3<f32>, d: vec3<f32>, sharp: f32) -> vec4<f32> {
                 let at = ring_at(ring, x);
                 let q = p.yz + d.yz * hull.x;
                 // The star reaches only the widest; the ones inside have the day of the homes they hang over.
-                let lit = select(o.inner, o.hull * (star * max(dot(q, o.sun.yz) / ring.x, 0.0)), widest);
+                let lit = select(o.inner, o.hull * (star * o.glow.w * max(dot(q, o.sun.yz) / ring.x, 0.0) + o.glow.rgb), widest);
                 if (at.y < 0.0) {
                     seen = vec4<f32>(lit * 0.15, 1.0);
                 } else {
@@ -498,7 +539,7 @@ fn trace(o: Shape, p: vec3<f32>, d: vec3<f32>, sharp: f32) -> vec4<f32> {
         } else if (te > hull.x && te < hull.y && length(p.yz + d.yz * te) > ring.y - select(0.0, frame.core.w, end < 0.0)) {
             if (te < first) {
                 first = te;
-                seen = vec4<f32>(o.hull * (star * max(o.sun.x * end, 0.0)) + o.lamps, 1.0);
+                seen = vec4<f32>(o.hull * (star * o.glow.w * max(o.sun.x * end, 0.0) + o.glow.rgb) + o.lamps, 1.0);
             }
         } else if (hole.x < hole.y && abs(gx) <= ring.z && hole.y < first) {
             first = hole.y;
@@ -558,14 +599,8 @@ fn trace(o: Shape, p: vec3<f32>, d: vec3<f32>, sharp: f32) -> vec4<f32> {
         seen = mix(vec4<f32>(o.inner, 1.0), seen, clear);
     }
     if (o.sail > 0.0) {
-        let q = p + d * ((o.stern - p.x) / dx);
-        let film = sail_at(o, q.yz, sharp);
-        // Seen from the stern it is before the ship, from the bow behind it.
-        if (dx > 0.0) {
-            seen = film + seen * (1.0 - film.a);
-        } else {
-            seen += film * (1.0 - seen.a);
-        }
+        let leaves = leaves_at(o, p - vec3<f32>(leaves_middle(o), 0.0, 0.0), d);
+        seen = leaves[0] + (seen + leaves[1] * (1.0 - seen.a)) * (1.0 - leaves[0].a);
     }
     return seen;
 }
@@ -583,7 +618,8 @@ fn bounds(o: Shape) -> vec2<f32> {
     let bow = select(o.stern + frame.train.w, o.half + o.mast, o.outer > 0.0);
     let tall = max(o.outer, o.disc);
     if (o.sail > 0.0) {
-        return vec2<f32>(o.stern, max(o.sail, length(vec2<f32>(bow - o.stern, tall))));
+        let middle = leaves_middle(o);
+        return vec2<f32>(middle, max(o.sail, length(vec2<f32>(max(bow - middle, middle - o.stern), tall))));
     }
     return vec2<f32>(0.5 * (bow + o.stern), length(vec2<f32>(0.5 * (bow - o.stern), tall)));
 }
@@ -599,9 +635,16 @@ fn as_shape(wide: f32) -> f32 {
 // is drawn darker the wider it is from SEEN.x to SEEN.y pixels, every part of it by as much, until its brightest part is no
 // brighter than SEEN.z, which is a little over white paper in the noon Sun. It never gets brighter by it.
 fn rests_on(o: Shape, wide: f32) -> f32 {
-    let brightest = max(max(o.film / LEAF_SHARE, o.hull * o.sun.w), o.ground);
+    // With its leaves out it is they that one looks at.
+    let film = max(max(tables[o.colors].rgb, tables[o.colors + 1u].rgb), tables[o.colors + 2u].rgb) * o.film;
+    let brightest = select(max(o.hull * o.sun.w, o.ground), film, o.glow.w == 0.0);
     let shows = max(max(brightest.r, brightest.g), brightest.b) * frame.eye.w;
     return pow(SEEN.z / max(shows, SEEN.z), smoothstep(SEEN.x, SEEN.y, wide));
+}
+
+// How much of a ship's leaves are the leaves themselves, 0 to 1, when it is `wide` pixels wide; the rest is their picture.
+fn as_leaves(wide: f32) -> f32 {
+    return smoothstep(LEAVES_PX.x, LEAVES_PX.y, wide);
 }
 
 // How much of ship `i`'s own plan is there, 0 to 1.
@@ -723,13 +766,15 @@ fn choose(@builtin(global_invocation_id) id: vec3<u32>) {
         let ahead = max(clip.w, 0.05 * far);
         let reach = 1.5 * wide * far / ahead;
         if (clip.w > -large && all(abs(clip.xy) <= (vec2<f32>(1.0) + 2.0 * reach / frame.eye.xy) * ahead)) {
-            // Once its own plan stands under it, it goes; its sail, drawn first, takes over what the shape had of it.
+            // Once its own plan stands under it, it goes.
             let left = there * (1.0 - smoothstep(0.5, 1.0, own));
-            if (left < there && shape.sail > 0.0) {
-                shapes[atomicAdd(&draws[SHAPES], 1u)] = vec2<u32>(i | SAIL_ALONE, bitcast<u32>(left));
-            }
             if (left > 0.0) {
                 shapes[atomicAdd(&draws[SHAPES], 1u)] = vec2<u32>(i, bitcast<u32>(left));
+            }
+            let open = as_leaves(wide);
+            if (open > 0.0 && shape.sail > 0.0) {
+                flowers[atomicAdd(&draws[INSIDE], 1u)] = vec2<u32>(i, bitcast<u32>(open));
+                atomicAdd(&draws[OUTSIDE], 1u);
             }
         }
     }
@@ -779,7 +824,7 @@ struct Seen {
     @location(1) @interpolate(flat) from_eye: vec4<f32>,
     // How wide its widest rings are, the hole down them, how far they reach, where its stern is.
     @location(2) @interpolate(flat) size: vec4<f32>,
-    // The disc, the sail, the spine, the mast.
+    // The disc, the leaves, the spine, the mast.
     @location(3) @interpolate(flat) more: vec4<f32>,
     @location(4) @interpolate(flat) sun: vec4<f32>,
     // w: how much of the ship is there yet.
@@ -787,24 +832,31 @@ struct Seen {
     @location(6) @interpolate(flat) ground: vec3<f32>,
     // w: how many looks a pixel takes each way.
     @location(7) @interpolate(flat) inner: vec4<f32>,
-    // w: 1 when it is the sail alone.
-    @location(8) @interpolate(flat) film: vec4<f32>,
+    // Of the leaves: the film's light, its colours, how much of their picture there is.
+    @location(8) @interpolate(flat) film: vec3<f32>,
     @location(9) @interpolate(flat) lamps: vec3<f32>,
     // Which pairs of rings, and how long.
     @location(10) @interpolate(flat) rings: vec2<u32>,
     // How far the eye is open for it.
     @location(11) @interpolate(flat) open: f32,
+    @location(12) @interpolate(flat) glow: vec4<f32>,
 };
 
 @vertex
 fn vs_shape(@builtin(vertex_index) corner: u32, @location(0) which: vec2<u32>) -> Seen {
-    let i = which.x & ~SAIL_ALONE;
-    let alone = i != which.x;
+    let i = which.x;
     let s = ship_of(i);
     let at = place_of(i);
     let far = length(at);
     let axes = axes_of(s);
-    let o = shape_of(s, frame.sun.xyz * axes, sunlit(at));
+    var o = shape_of(s, frame.sun.xyz * axes, sunlit(at));
+    let wide = 2.0 * bounds(o).y / (far * frame.eye.z);
+    let open = frame.eye.w * rests_on(o, wide);
+    // Once the leaves themselves are there the quad is only for what they stand round.
+    o.pictured = 1.0 - as_leaves(wide);
+    if (o.pictured <= 0.0) {
+        o.sail = 0.0;
+    }
     let round = bounds(o);
     let middle = at + axes[0] * round.x;
     // A square that faces the eye, a pixel and a half larger than the ship all round.
@@ -812,20 +864,12 @@ fn vs_shape(@builtin(vertex_index) corner: u32, @location(0) which: vec2<u32>) -
     let right = normalize(cross(ahead, select(vec3<f32>(0.0, 0.0, 1.0), vec3<f32>(1.0, 0.0, 0.0), abs(ahead.z) > 0.7)));
     let way = vec2<f32>(f32(corner & 1u), f32(corner >> 1u)) * 2.0 - 1.0;
     let out_to = round.y + 1.5 * frame.eye.z * far;
-    var from_ship = axes[0] * round.x + (right * way.x + cross(right, ahead) * way.y) * out_to;
-    let wide = 2.0 * round.y / (far * frame.eye.z);
-    if (alone) {
-        // In the sail's own plane, a little behind the disc: as deep as it is.
-        let film_at = o.stern - 20.0;
-        from_ship = axes * vec3<f32>(film_at, way * (o.sail + 1.5 * frame.eye.z * far));
-    }
+    let from_ship = axes[0] * round.x + (right * way.x + cross(right, ahead) * way.y) * out_to;
 
     var out: Seen;
     out.at = frame.to_clip * vec4<f32>(at + from_ship, 1.0);
-    if (!alone) {
-        // As deep as the near side of the ship, so it is not lost behind its own plan.
-        out.at.z *= far / max(far - round.y, 0.1 * far);
-    }
+    // As deep as the near side of the ship, so it is not lost behind its own plan or the leaves past it.
+    out.at.z *= far / max(far - round.y, 0.1 * far);
     out.p = from_ship * axes;
     out.from_eye = vec4<f32>(at * axes, smoothstep(10.0, 30.0, wide));
     out.size = vec4<f32>(o.outer, o.hole, o.half, o.stern);
@@ -834,10 +878,11 @@ fn vs_shape(@builtin(vertex_index) corner: u32, @location(0) which: vec2<u32>) -
     out.hull = vec4<f32>(o.hull, bitcast<f32>(which.y));
     out.ground = o.ground;
     out.inner = vec4<f32>(o.inner, select(2.0, 4.0, wide < 40.0));
-    out.film = vec4<f32>(o.film, select(0.0, 1.0, alone));
+    out.film = vec3<f32>(o.film, f32(o.colors), o.pictured);
+    out.glow = o.glow;
     out.lamps = o.lamps;
     out.rings = vec2<u32>(o.pairs, o.length);
-    out.open = frame.eye.w * rests_on(o, wide);
+    out.open = open;
     return out;
 }
 
@@ -858,7 +903,10 @@ fn fs_shape(in: Seen) -> @location(0) vec4<f32> {
     o.hull = in.hull.rgb;
     o.ground = in.ground;
     o.inner = in.inner.rgb;
-    o.film = in.film.rgb;
+    o.film = in.film.x;
+    o.colors = u32(in.film.y);
+    o.pictured = in.film.z;
+    o.glow = in.glow;
     o.lamps = in.lamps;
     let across = dpdx(in.p);
     let down = dpdy(in.p);
@@ -869,18 +917,8 @@ fn fs_shape(in: Seen) -> @location(0) vec4<f32> {
     for (var j = 0.0; j < n; j += 1.0) {
         for (var i = 0.0; i < n; i += 1.0) {
             let p = in.p + across * ((i + 0.5) / n - 0.5) + down * ((j + 0.5) / n - 0.5);
-            if (in.film.w > 0.0) {
-                sum += sail_at(o, p.yz, in.from_eye.w);
-            } else {
-                sum += trace(o, p, d, in.from_eye.w);
-            }
+            sum += trace(o, p, d, in.from_eye.w);
         }
-    }
-    if (in.film.w > 0.0) {
-        // As much as makes it whole together with the shape that is still over it.
-        sum /= n * n;
-        sum *= (1.0 - in.hull.w) / max(1.0 - in.hull.w * sum.a, 1e-3);
-        return vec4<f32>(light_out(sum.rgb * in.open), sum.a);
     }
     sum *= in.hull.w / (n * n);
     return vec4<f32>(light_out(sum.rgb * in.open), sum.a);
@@ -934,6 +972,8 @@ fn fs_near(in: Near) -> @location(0) vec4<f32> {
     let within = in.what.z > 0u && (o.pairs >> in.what.w) > 1u;
     let out = normalize(in.out);
     let star = o.sun.w * max(dot(out, sun), 0.0);
+    // What falls on the hull: of the star, and of the leaves round it, which leave the rings nothing of the star itself.
+    let on = select(vec3<f32>(star), vec3<f32>(star * o.glow.w) + o.glow.rgb, in.what.z > 0u);
     var light = vec3<f32>(0.0);
     switch (in.what.x) {
         case 0u: {
@@ -945,7 +985,7 @@ fn fs_near(in: Near) -> @location(0) vec4<f32> {
                 let window = blocks(ring, on_ring, in.p.yz, 768.0, 1.0);
                 lamps = blocks(ring, on_ring, in.p.yz, 96.0, 1.0) * mix(1.0, select(0.2, 4.2, window > 1.6), fine);
             }
-            light = select(o.hull * star, o.inner, within && abs(out.x) < 0.5) * paint + o.lamps * lamps * f32(in.what.z > 0u);
+            light = select(o.hull * on, o.inner, within && abs(out.x) < 0.5) * paint + o.lamps * lamps * f32(in.what.z > 0u);
         }
         case 2u: {
             light = o.ground * mix(1.0, blocks(ring, on_ring, in.p.yz, 48.0, 1.0), 0.5) * mix(1.0, blocks(ring, on_ring, in.p.yz, 384.0, 1.0), 0.4 * fine);
@@ -954,17 +994,54 @@ fn fs_near(in: Near) -> @location(0) vec4<f32> {
             light = o.inner;
         }
         case 4u: {
-            light = o.hull * (star * 1.6);
+            light = o.hull * (on * 1.6);
         }
         case 5u: {
-            light = o.hull * (star * 0.35);
+            light = o.hull * (on * 0.35);
         }
         default: {
-            light = o.hull * (star * 0.75);
+            light = o.hull * (on * 0.75);
         }
     }
     // It comes in under the shape, and what stands out from under that with it.
     let there = smoothstep(0.0, 0.5, planned(in.what.y));
     let open = frame.eye.w * rests_on(o, 2.0 * bounds(o).y / (length(at) * frame.eye.z));
     return vec4<f32>(light_out(light * (open * there)), there);
+}
+
+// ─────────────────────────────── The leaves ─────────────────────────────
+
+struct LeafSeen {
+    @builtin(position) at: vec4<f32>,
+    // The way out of the film in the ship's own axes; w = how much of the star's light the leaves before it leave it.
+    @location(0) out: vec4<f32>,
+    // Its colour in the star, square on.
+    @location(1) @interpolate(flat) film: vec3<f32>,
+    // Toward the star; w = how much of the leaves is there yet.
+    @location(2) @interpolate(flat) sun: vec4<f32>,
+};
+
+// One flower for all ships, as large as the ship's widest ring asks for.
+@vertex
+fn vs_leaf(@location(0) corner: vec3<f32>, @location(1) out: vec4<f32>, @location(2) what: vec4<u32>, @location(3) which: vec2<u32>) -> LeafSeen {
+    let s = ship_of(which.x);
+    let at = place_of(which.x);
+    let axes = axes_of(s);
+    let sun = frame.sun.xyz * axes;
+    let o = shape_of(s, sun, sunlit(at));
+    let p = vec3<f32>(leaves_ring(o), 0.0, 0.0) + corner * (o.sail / frame.more.z);
+    let open = frame.eye.w * rests_on(o, 2.0 * bounds(o).y / (length(at) * frame.eye.z));
+    var to: LeafSeen;
+    to.at = frame.to_clip * vec4<f32>(at + axes * p, 1.0);
+    to.at = vec4<f32>(to.at.xy + frame.aside.xy * to.at.w, to.at.zw);
+    to.out = vec4<f32>(out.xyz, f32(what.y) / 255.0);
+    to.film = tables[o.colors + what.x].rgb * (frame.lamps.w * o.sun.w * open);
+    to.sun = vec4<f32>(sun, bitcast<f32>(which.y));
+    return to;
+}
+
+@fragment
+fn fs_leaf(in: LeafSeen) -> @location(0) vec4<f32> {
+    let light = in.film * (abs(dot(normalize(in.out.xyz), in.sun.xyz)) * in.out.w);
+    return vec4<f32>(light_out(light * in.sun.w), (1.0 - THROUGH) * in.sun.w);
 }

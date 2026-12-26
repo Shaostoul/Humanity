@@ -11,6 +11,7 @@ use std::time::Instant;
 
 use glam::{DMat3, DVec3, Mat3, Mat4, Vec3};
 use humanity_ship::fleet::{cloud, state as whose, Fleet, Kind, ShipRecord, TestFleet, OUR_NUMBER};
+use humanity_ship::leaves_and_armor::LeavesAndArmor;
 use humanity_ship::ship_gen::outside::Outside;
 use humanity_ship::ship_gen::{generate, GenData, Order};
 use humanity_ship::station::orbit;
@@ -19,6 +20,7 @@ use rayon::prelude::*;
 
 use crate::engine::state::EngineState;
 use crate::gui::areas::world::FarShipLabel;
+use crate::renderer::far_cup::{Cup, Leaf};
 use crate::renderer::far_ships::sums::{self, LightRound};
 use crate::renderer::far_ships::{self as card, Corner, FarFrame, Look, Place, HOURS, NEAR, SLICES, TURNS_S};
 use crate::renderer::light::{units, LUX_PER_UNIT};
@@ -79,8 +81,10 @@ struct NearShip {
 struct FarFleet {
     files: Arc<Files>,
     ships: Fleet,
-    /// What does not change: the light aboard through a day, the sails' colours, the sizes of ring, the hulls' paint.
+    /// What does not change: the light aboard through a day, the leaves' colours and sums, the sizes of ring, the hulls' paint.
     tables: Vec<[f32; 4]>,
+    /// The leaves of every ship that has them out.
+    cup: Cup,
     /// What a square metre of floor sends out by night, light units a colour.
     lamps: [f32; 3],
     /// What a shape is built with besides its record, metres: [`FarFrame`]'s `train` and `core`.
@@ -140,6 +144,29 @@ impl Now {
     }
 }
 
+/// The leaves of the ships out there: our own ship's, from the same data (`data/ship/flower.ron`), as they stand every day,
+/// each in the axes a ship out there has (x to the bow). Coarse: a ship is a few hundred pixels wide at most.
+fn cup_of(data_dir: &std::path::Path, file: &TestFleet) -> Cup {
+    const ALONG: usize = 12;
+    const ACROSS: usize = 6;
+    let (all, wrong) = LeavesAndArmor::load(data_dir);
+    for w in wrong {
+        log::warn!("[FarShips] {w}");
+    }
+    let flower = &all.flower;
+    let turn = flower.turn_deg(flower.position(&flower.every_day).unwrap_or(0.0));
+    let ours = |p: &DVec3| Vec3::new(-p.x as f32, p.y as f32, -p.z as f32);
+    let leaves: Vec<Leaf> = (0..flower.crowns.len())
+        .flat_map(|crown| (0..flower.leaves as usize).map(move |leaf| (crown, leaf)))
+        .map(|(crown, leaf)| {
+            let skin = flower.skin(crown, leaf, turn, ALONG, ACROSS);
+            Leaf { crown: crown as u8, across: ACROSS, at: skin.at.iter().map(ours).collect(), out: skin.out.iter().map(ours).collect() }
+        })
+        .collect();
+    let size = &file.tiers[0];
+    Cup::of(&leaves, (size.radius_m / f64::from(size.blocks) * f64::from(flower.for_blocks)) as f32)
+}
+
 impl FarFleet {
     /// Read the file and make the first `count` ships of its list. A second or so for all of them: on a thread of its own.
     fn make(data_dir: &std::path::Path, count: u32) -> Result<FarFleet, String> {
@@ -156,7 +183,8 @@ impl FarFleet {
             [lux(0), lux(1), lux(2), sunline.lamps_at(hour)]
         });
         let rgb = |c: &(f32, f32, f32)| [c.0, c.1, c.2];
-        let sails: Vec<[f32; 3]> = file.sail.colors.iter().map(rgb).collect();
+        let sails: Vec<[[f32; 3]; 3]> = file.sail.colors.iter().map(|crowns| crowns.each_ref().map(rgb)).collect();
+        let cup = cup_of(data_dir, file);
         let paints: Vec<[f32; 3]> = file.paints.iter().map(|p| rgb(&p.color)).collect();
         let tiers: Vec<[f32; 4]> = (0..file.tiers.len())
             .map(|tier| {
@@ -176,7 +204,8 @@ impl FarFleet {
         let spokes = (s.spoke_width_m / s.spoke_every_m + s.spoke_lift_width_m / s.spoke_lift_every_m) as f32;
         let n = ships.ships.len();
         Ok(FarFleet {
-            tables: card::tables(&hours, &sails, &tiers, &paints),
+            tables: card::tables(&hours, &sails, &tiers, &cup, &paints),
+            cup,
             lamps: color.map(|c| c * level),
             train: [rules.stack.total_m(), 2.0 * rules.bearing_gap_m + rules.hub_for(radius).length_m, rules.discs.gap_m, rules.discs.deep_m].map(|m| m as f32),
             core: [rules.spine.radius_m, rules.mast.tip_m, rules.discs.past_floor_m, wall].map(|m| m as f32),
@@ -258,12 +287,13 @@ impl FarFleet {
         Vec3::new(p[0], p[1], p[2]) + (s.from - now.eye).as_vec3() + Vec3::new(p[3], p[4], p[5]) * t
     }
 
-    /// How wide a ship is, sail and mast and all, metres: the shader's `bounds`, near enough to choose by.
+    /// How wide a ship is, leaves and mast and all, metres: the shader's `bounds`, near enough to choose by.
     fn width_m(&self, ship: &ShipRecord) -> f32 {
-        self.hull_m(ship).max(self.files.fleet.sail_wide_m(ship).unwrap_or(0.0) as f32)
+        let leaves = if ship.has(humanity_ship::fleet::parts::SAIL) { 2.0 * self.cup.reach * self.files.fleet.radius_m(ship.kind()) as f32 } else { 0.0 };
+        self.hull_m(ship).max(leaves)
     }
 
-    /// The same without its sail.
+    /// The same without its leaves.
     fn hull_m(&self, ship: &ShipRecord) -> f32 {
         let (file, kind) = (&self.files.fleet, ship.kind());
         let long = file.rings_of(kind).next().map_or(0.0, |(_, r)| 2.0 * r.long_m);
@@ -388,7 +418,6 @@ impl FarFleet {
         let by_a_star = !crate::engine::zone_view::at_a_stop(state);
         let planet = (DVec3::new(-now.a_m, 0.0, 0.0) - now.eye).as_vec3();
         let file = &self.files.fleet;
-        let (from, to) = file.sail.rings_wide;
         // A craft is a round one as wide as the file says: in full light its middle is as bright as its paint, and all round
         // it goes down to nothing at the dark side. Its drive shines the same every way.
         let craft = &file.craft;
@@ -404,7 +433,7 @@ impl FarFleet {
             planet: [planet.x, planet.y, planet.z, if by_a_star { PLANET_M as f32 } else { 0.0 }],
             eye: [0.0; 4],
             rules: [self.ships.ships.len() as f32, SHAPE_PX.0, SHAPE_PX.1, (file.facing.lean_deg as f32).to_radians()],
-            more: [humanity_systems::time::ship_hour(&state.data_store) / 24.0, turned, from as f32, to as f32],
+            more: [humanity_systems::time::ship_hour(&state.data_store) / 24.0, turned, self.cup.reach, self.cup.ahead],
             lamps: [self.lamps[0], self.lamps[1], self.lamps[2], file.film],
             inside: [file.inside.0, file.inside.1, file.inside.2, now.a_m as f32],
             train: self.train,
@@ -451,7 +480,7 @@ pub(crate) fn step(state: &mut EngineState) {
         state.gui_state.world.far_ship = None;
         state.gui_state.world.test_fleet_there = 0;
         state.gui_state.world.test_fleet_word = None;
-        gpu!(state).renderer.set_far_ships(&[], &[], 0);
+        gpu!(state).renderer.far_ships.clear();
         gpu!(state).renderer.fleet_light = Default::default();
         if asked > 0 {
             let (tx, rx) = std::sync::mpsc::channel();
@@ -471,7 +500,7 @@ pub(crate) fn step(state: &mut EngineState) {
             log::info!("[FarShips] {} made-up ships", fleet.ships.ships.len());
             state.gui_state.world.test_fleet_there = fleet.ships.ships.len() as u32;
             let looks = fleet.looks();
-            gpu!(state).renderer.set_far_ships(&looks, &fleet.tables, fleet.files.fleet.craft.a_ship);
+            gpu!(state).renderer.set_far_ships(&looks, &fleet.tables, &fleet.cup, fleet.files.fleet.craft.a_ship);
             state.far_sky.fleet = Some(Box::new(fleet));
             state.far_sky.coming = None;
         }

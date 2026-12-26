@@ -57,7 +57,7 @@ pub struct ShipRecord {
     pub clock: u8,
     /// Its paint, a row of the file's `paints`.
     pub paint: u8,
-    /// Its sail: the colour's row in the low four bits, how wide in the high four (0 the narrowest).
+    /// The colours of its leaves, a row of the file's `sail.colors`.
     pub sail: u8,
     pub state: u8,
     /// Where its path comes from: [`path`].
@@ -273,8 +273,8 @@ struct WorkedOut {
 #[serde(deny_unknown_fields)]
 pub struct Sail {
     pub share: f64,
-    pub rings_wide: (f64, f64),
-    pub colors: Vec<(f32, f32, f32)>,
+    /// Of the three crowns, from the outermost in.
+    pub colors: Vec<[(f32, f32, f32); 3]>,
 }
 
 #[derive(Debug, Clone, PartialEq, Deserialize)]
@@ -333,7 +333,6 @@ enum Draw {
     Material = 6,
     Sail = 7,
     SailColor = 8,
-    SailWidth = 9,
     Paint = 10,
     Facing = 11,
     Lean = 12,
@@ -427,7 +426,6 @@ impl TestFleet {
         within("people_a_home", (self.people_a_home, self.people_a_home), 0.1, 100.0)?;
         within("discs.alone", (self.discs.alone, self.discs.alone), 0.0, 1.0)?;
         within("discs.docked", (self.discs.docked, self.discs.docked), 0.0, 1.0)?;
-        within("sail.rings_wide", self.sail.rings_wide, 1.0, 100.0)?;
         within("sail.share", (self.sail.share, self.sail.share), 0.0, 1.0)?;
         within("facing.lean_deg", (self.facing.lean_deg, self.facing.lean_deg), 0.0, 45.0)?;
         within("film", (f64::from(self.film), f64::from(self.film)), 0.0, 1.0)?;
@@ -532,7 +530,7 @@ impl TestFleet {
             facing: facing as u8 | ((at(Draw::Lean) * 64.0) as u8) << 2,
             clock: if n == OUR_NUMBER { 0 } else { (at(Draw::Clock) * 256.0) as u8 },
             paint: share_at(self.paints.iter().map(|p| p.share), at(Draw::Paint)) as u8,
-            sail: (at(Draw::SailColor) * self.sail.colors.len() as f64) as u8 | ((at(Draw::SailWidth) * 16.0) as u8) << 4,
+            sail: (at(Draw::SailColor) * self.sail.colors.len() as f64) as u8,
             state: if n == OUR_NUMBER { state::OURS } else { state::MADE_UP },
             path: path::CLOUD,
         }
@@ -592,12 +590,6 @@ impl TestFleet {
             }
         }
         all
-    }
-
-    /// Its sail's width, metres; None without one.
-    pub fn sail_wide_m(&self, ship: &ShipRecord) -> Option<f64> {
-        let (from, to) = self.sail.rings_wide;
-        ship.has(parts::SAIL).then(|| 2.0 * self.radius_m(ship.kind()) * (from + (to - from) * f64::from(ship.sail >> 4) / 15.0))
     }
 
     /// What a ship is called: `before` and one word of each list.

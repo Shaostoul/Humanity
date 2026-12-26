@@ -266,13 +266,14 @@ fn a_ship_flies_the_orbit_its_place_says() {
     assert!(cloud::moving(DVec3::ZERO, a, 1.0, f64::sin_cos(1.0)).at.length() < 1e-6);
 }
 
-/// A sail is as wide as the file says and only on a ship with a disc, which then has its stern to the star; names are words.
+/// Leaves stand only on a ship with a disc, which then has its stern to the star, in every colour of the file; names are words.
 #[test]
 fn sails_stand_behind_discs_and_names_are_words() {
     let (file, _) = shipped();
     let fleet = Fleet::made_up(&file, 4000);
-    let sails: Vec<f64> = fleet.ships.iter().filter_map(|s| file.sail_wide_m(s).map(|w| w / 2.0 / file.radius_m(s.kind()))).collect();
-    assert!(sails.iter().all(|w| (3.0..=6.0).contains(w)) && sails.len() > 1500, "{} sails", sails.len());
+    let sails: Vec<usize> = fleet.ships.iter().filter(|s| s.has(parts::SAIL)).map(|s| usize::from(s.sail)).collect();
+    assert!((0..file.sail.colors.len()).all(|row| sails.contains(&row)) && sails.len() > 1500, "{} sails", sails.len());
+    assert!(sails.iter().all(|row| *row < file.sail.colors.len()));
     assert!(fleet.ships.iter().filter(|s| s.has(parts::SAIL)).all(|s| s.disc > 0 && s.facing & 3 == Facing::Star as u8));
     let mut names: Vec<String> = fleet.ships.iter().map(|s| file.name(s.seed)).collect();
     for (ship, name) in fleet.ships.iter().zip(&names) {

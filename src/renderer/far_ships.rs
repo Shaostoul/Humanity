@@ -29,6 +29,7 @@
 
 use bytemuck::{Pod, Zeroable};
 
+use super::far_cup::{self, Cup, CROWNS};
 use super::Renderer;
 
 pub const FAR_SHIPS_WGSL: &str = include_str!(concat!(env!("HUMANITY_REPO_ROOT"), "/assets/shaders/far_ships.wgsl"));
@@ -37,13 +38,14 @@ pub const FAR_SHIPS_WGSL: &str = include_str!(concat!(env!("HUMANITY_REPO_ROOT")
 pub const SLICES: usize = 128;
 /// How many moments of a day the light aboard is given for.
 pub const HOURS: usize = 64;
-/// How many colours of sail there is room for.
+/// How many flowers there is room for, by the colours of their crowns.
 pub const SAILS: usize = 16;
 /// How many sizes of ring there are (`humanity_ship::fleet::MOST_TIERS`).
 pub const TIERS: usize = 4;
-/// Where the tiers and the paints start in the tables.
-pub const TIERS_AT: usize = HOURS + SAILS;
-pub const PAINTS_AT: usize = TIERS_AT + TIERS;
+/// Where the tiers, the leaves' sums and the paints start in the tables.
+pub const TIERS_AT: usize = HOURS + SAILS * CROWNS;
+pub const CUP_AT: usize = TIERS_AT + TIERS;
+pub const PAINTS_AT: usize = CUP_AT + far_cup::ROWS;
 
 /// How many ships at most are drawn from their own plan.
 pub const NEAR: usize = 6;
@@ -90,14 +92,15 @@ pub struct FarFrame {
     pub slices: [[f32; 4]; SLICES],
 }
 
-/// What does not change from frame to frame: the light aboard through a day (w = how far the lamps are up), the sails'
-/// colours, the tiers of ring (the floor's radius, then one ring's length at each step, metres) and the hulls' paint, in the
-/// order the shader reads them.
-pub fn tables(hours: &[[f32; 4]; HOURS], sails: &[[f32; 3]], tiers: &[[f32; 4]], paints: &[[f32; 3]]) -> Vec<[f32; 4]> {
+/// What does not change from frame to frame: the light aboard through a day (w = how far the lamps are up), the
+/// colours of the leaves' crowns, the tiers of ring (the floor's radius, then one ring's length at each step, metres), the
+/// leaves' sums and the hulls' paint, in the order the shader reads them.
+pub fn tables(hours: &[[f32; 4]; HOURS], sails: &[[[f32; 3]; CROWNS]], tiers: &[[f32; 4]], cup: &Cup, paints: &[[f32; 3]]) -> Vec<[f32; 4]> {
     let color = |c: &[f32; 3]| [c[0], c[1], c[2], 0.0];
     let mut all = hours.to_vec();
-    all.extend((0..SAILS).map(|i| sails.get(i).map_or([0.0; 4], color)));
+    all.extend((0..SAILS).flat_map(|i| sails.get(i).map_or([[0.0; 4]; CROWNS], |crowns| crowns.each_ref().map(color))));
     all.extend((0..TIERS).map(|i| tiers.get(i).copied().unwrap_or([0.0; 4])));
+    all.extend(&cup.rows);
     all.extend(paints.iter().map(color));
     all
 }
@@ -107,8 +110,14 @@ pub fn slice_len(ships: usize) -> usize {
     ships.div_ceil(SLICES).max(1)
 }
 
-/// The three lists' indirect draws to start with (points, shapes, craft): four corners each, none of them yet.
-const NONE_YET: [u32; 12] = [4, 0, 0, 0, 4, 0, 0, 0, 4, 0, 0, 0];
+/// The lists' indirect draws to start with, none of anything yet: the points, the shapes and the craft, four corners each,
+/// and the leaves' `corners`, the first half of them for looking into a flower and the second for looking at it from outside.
+fn none_yet(corners: u32) -> [u32; 22] {
+    let half = corners / 2;
+    [4, 0, 0, 0, 4, 0, 0, 0, 4, 0, 0, 0, half, 0, 0, 0, 0, half, 0, half, 0, 0]
+}
+/// Where the leaves' two start, bytes.
+const LEAVES_DRAWS: [u64; 2] = [48, 68];
 const POINT_BYTES: u64 = 20;
 const SHAPE_BYTES: u64 = 8;
 
@@ -120,6 +129,11 @@ struct Buffers {
     points: wgpu::Buffer,
     shapes: wgpu::Buffer,
     crafts: wgpu::Buffer,
+    flowers: wgpu::Buffer,
+    /// One flower's leaves, for all ships.
+    leaf_corners: wgpu::Buffer,
+    leaf_indices: wgpu::Buffer,
+    leaf_count: u32,
     /// What the shader reads, and what `choose` writes.
     read: wgpu::BindGroup,
     lists: wgpu::BindGroup,
@@ -151,6 +165,8 @@ struct Kit {
     behind_air: [wgpu::RenderPipeline; 2],
     /// The nearest ships' own plans: how deep they are, then their light where they are the first thing there.
     near: [wgpu::RenderPipeline; 2],
+    /// The leaves on the far side of their ship, seen from inside their flower, and those on this side.
+    leaves: [wgpu::RenderPipeline; 2],
 }
 
 impl Kit {
@@ -171,12 +187,28 @@ impl Kit {
                 entry(1, At::COMPUTE | At::VERTEX_FRAGMENT, read),
                 entry(2, At::COMPUTE | At::VERTEX_FRAGMENT, read),
                 entry(3, At::COMPUTE | At::VERTEX_FRAGMENT, read),
+                wgpu::BindGroupLayoutEntry {
+                    binding: 4,
+                    visibility: At::FRAGMENT,
+                    ty: wgpu::BindingType::Texture {
+                        sample_type: wgpu::TextureSampleType::Float { filterable: true },
+                        view_dimension: wgpu::TextureViewDimension::D3,
+                        multisampled: false,
+                    },
+                    count: None,
+                },
+                wgpu::BindGroupLayoutEntry {
+                    binding: 5,
+                    visibility: At::FRAGMENT,
+                    ty: wgpu::BindingType::Sampler(wgpu::SamplerBindingType::Filtering),
+                    count: None,
+                },
             ],
         });
         let write = B::Storage { read_only: false };
         let lists_layout = device.create_bind_group_layout(&wgpu::BindGroupLayoutDescriptor {
             label: Some("far_ships_lists"),
-            entries: &[entry(0, At::COMPUTE, write), entry(1, At::COMPUTE, write), entry(2, At::COMPUTE, write), entry(3, At::COMPUTE, write)],
+            entries: &[entry(0, At::COMPUTE, write), entry(1, At::COMPUTE, write), entry(2, At::COMPUTE, write), entry(3, At::COMPUTE, write), entry(4, At::COMPUTE, write)],
         });
         let shader = device.create_shader_module(wgpu::ShaderModuleDescriptor {
             label: Some("far_ships"),
@@ -266,16 +298,49 @@ impl Kit {
                 cache: None,
             })
         });
-        Kit { read_layout, lists_layout, choose, by_depth, behind_air, near }
+        // Film hides only part of what is behind it, so it is drawn from the far side to the near: first the leaves one sees from
+        // inside, which also hide the ships past them; the ship itself; then those one sees from outside.
+        let which = wgpu::vertex_attr_array![3 => Uint32x2];
+        let leaves = [("far_ships_leaves_inside", wgpu::Face::Front, true), ("far_ships_leaves_outside", wgpu::Face::Back, false)].map(|(label, unseen, hides)| {
+            device.create_render_pipeline(&wgpu::RenderPipelineDescriptor {
+                label: Some(label),
+                layout: Some(&draw_layout),
+                vertex: wgpu::VertexState {
+                    module: &shader,
+                    entry_point: Some("vs_leaf"),
+                    buffers: &[
+                        Some(wgpu::VertexBufferLayout {
+                            array_stride: std::mem::size_of::<Corner>() as u64,
+                            step_mode: wgpu::VertexStepMode::Vertex,
+                            attributes: &corner,
+                        }),
+                        Some(wgpu::VertexBufferLayout { array_stride: SHAPE_BYTES, step_mode: wgpu::VertexStepMode::Instance, attributes: &which }),
+                    ],
+                    compilation_options: Default::default(),
+                },
+                fragment: Some(wgpu::FragmentState {
+                    module: &shader,
+                    entry_point: Some("fs_leaf"),
+                    targets: &[target(wgpu::BlendFactor::OneMinusSrcAlpha)],
+                    compilation_options: Default::default(),
+                }),
+                primitive: wgpu::PrimitiveState { topology: wgpu::PrimitiveTopology::TriangleList, cull_mode: Some(unseen), ..Default::default() },
+                depth_stencil: Some(wgpu::DepthStencilState { depth_write_enabled: Some(hides), ..depth.clone() }),
+                multisample: Default::default(),
+                multiview_mask: None,
+                cache: None,
+            })
+        });
+        Kit { read_layout, lists_layout, choose, by_depth, behind_air, near, leaves }
     }
 }
 
 impl FarShips {
-    /// These ships from now on, wherever they were before, each of the nearest with up to `crafts` craft about; none takes
-    /// everything away.
-    pub fn set(&mut self, device: &wgpu::Device, queue: &wgpu::Queue, scene_format: wgpu::TextureFormat, looks: &[Look], tables: &[[f32; 4]], crafts: u32) {
-        self.ships = None;
-        self.near = Default::default();
+    /// These ships from now on, wherever they were before, their leaves as in `cup`, each of the nearest with up to `crafts`
+    /// craft about.
+    #[allow(clippy::too_many_arguments)]
+    pub fn set(&mut self, device: &wgpu::Device, queue: &wgpu::Queue, scene_format: wgpu::TextureFormat, looks: &[Look], tables: &[[f32; 4]], cup: &Cup, crafts: u32) {
+        self.clear();
         if looks.is_empty() {
             return;
         }
@@ -291,13 +356,42 @@ impl FarShips {
         let look = buffer("far_ships_looks", n * 16, U::STORAGE | U::COPY_DST);
         let places = buffer("far_ships_places", n * 24, U::STORAGE | U::COPY_DST);
         let table = buffer("far_ships_tables", std::mem::size_of_val(tables) as u64, U::STORAGE | U::COPY_DST);
-        // Room for all there can ever be: a spot a ship and one a craft on either side of its ship, a shape a ship and a sail
-        // more for each that has its own plan.
+        // Room for all there can ever be: a spot a ship and one a craft on either side of its ship, a shape a ship and its leaves.
         let all_craft = n.min(CRAFT_SHIPS as u64) * u64::from(crafts);
-        let draws = buffer("far_ships_draws", std::mem::size_of_val(&NONE_YET) as u64, U::STORAGE | U::INDIRECT | U::COPY_DST | U::COPY_SRC);
+        let draws = buffer("far_ships_draws", std::mem::size_of_val(&none_yet(0)) as u64, U::STORAGE | U::INDIRECT | U::COPY_DST | U::COPY_SRC);
         let points = buffer("far_ships_points", (n + all_craft) * POINT_BYTES, U::STORAGE | U::VERTEX | U::COPY_SRC);
-        let shapes = buffer("far_ships_shapes", (n + NEAR as u64) * SHAPE_BYTES, U::STORAGE | U::VERTEX | U::COPY_SRC);
+        let shapes = buffer("far_ships_shapes", n * SHAPE_BYTES, U::STORAGE | U::VERTEX | U::COPY_SRC);
         let crafts = buffer("far_ships_crafts", all_craft.max(1) * POINT_BYTES, U::STORAGE | U::VERTEX | U::COPY_SRC);
+        let flowers = buffer("far_ships_flowers", n * SHAPE_BYTES, U::STORAGE | U::VERTEX);
+        let leaf_corners = buffer("far_ships_leaf_corners", std::mem::size_of_val(cup.corners.as_slice()) as u64, U::VERTEX | U::COPY_DST);
+        let leaf_indices = buffer("far_ships_leaf_indices", std::mem::size_of_val(cup.indices.as_slice()) as u64, U::INDEX | U::COPY_DST);
+        queue.write_buffer(&leaf_corners, 0, bytemuck::cast_slice(&cup.corners));
+        queue.write_buffer(&leaf_indices, 0, bytemuck::cast_slice(&cup.indices));
+        let (side, ways) = (far_cup::SIDE as u32, far_cup::WAYS as u32);
+        let size = wgpu::Extent3d { width: 2 * side, height: side, depth_or_array_layers: ways };
+        let pictures = device.create_texture(&wgpu::TextureDescriptor {
+            label: Some("far_ships_leaves_seen"),
+            size,
+            mip_level_count: 1,
+            sample_count: 1,
+            dimension: wgpu::TextureDimension::D3,
+            format: wgpu::TextureFormat::Rgba8Unorm,
+            usage: wgpu::TextureUsages::TEXTURE_BINDING | wgpu::TextureUsages::COPY_DST,
+            view_formats: &[],
+        });
+        queue.write_texture(
+            pictures.as_image_copy(),
+            bytemuck::cast_slice(&cup.pictures),
+            wgpu::TexelCopyBufferLayout { offset: 0, bytes_per_row: Some(2 * side * 4), rows_per_image: Some(side) },
+            size,
+        );
+        bytes += std::mem::size_of_val(cup.pictures.as_slice()) as u64;
+        let smooth_way = device.create_sampler(&wgpu::SamplerDescriptor {
+            label: Some("far_ships_leaves_seen"),
+            mag_filter: wgpu::FilterMode::Linear,
+            min_filter: wgpu::FilterMode::Linear,
+            ..Default::default()
+        });
         queue.write_buffer(&look, 0, bytemuck::cast_slice(looks));
         queue.write_buffer(&table, 0, bytemuck::cast_slice(tables));
         let read = device.create_bind_group(&wgpu::BindGroupDescriptor {
@@ -308,6 +402,8 @@ impl FarShips {
                 wgpu::BindGroupEntry { binding: 1, resource: look.as_entire_binding() },
                 wgpu::BindGroupEntry { binding: 2, resource: places.as_entire_binding() },
                 wgpu::BindGroupEntry { binding: 3, resource: table.as_entire_binding() },
+                wgpu::BindGroupEntry { binding: 4, resource: wgpu::BindingResource::TextureView(&pictures.create_view(&Default::default())) },
+                wgpu::BindGroupEntry { binding: 5, resource: wgpu::BindingResource::Sampler(&smooth_way) },
             ],
         });
         let lists = device.create_bind_group(&wgpu::BindGroupDescriptor {
@@ -318,9 +414,10 @@ impl FarShips {
                 wgpu::BindGroupEntry { binding: 1, resource: points.as_entire_binding() },
                 wgpu::BindGroupEntry { binding: 2, resource: shapes.as_entire_binding() },
                 wgpu::BindGroupEntry { binding: 3, resource: crafts.as_entire_binding() },
+                wgpu::BindGroupEntry { binding: 4, resource: flowers.as_entire_binding() },
             ],
         });
-        self.ships = Some(Buffers { ships: looks.len() as u32, frame, places, draws, points, shapes, crafts, read, lists, bytes });
+        self.ships = Some(Buffers { ships: looks.len() as u32, frame, places, draws, points, shapes, crafts, flowers, leaf_corners, leaf_indices, leaf_count: cup.indices.len() as u32, read, lists, bytes });
     }
 
     /// Ship `ship`'s own plan in place `slot` of the nearest, or nothing there any more. It is drawn as far as the frame's
@@ -356,7 +453,7 @@ impl FarShips {
     fn choose<'t>(&self, queue: &wgpu::Queue, encoder: &mut wgpu::CommandEncoder, frame: &FarFrame, timer: Option<wgpu::ComputePassTimestampWrites<'t>>) {
         let (Some(kit), Some(b)) = (&self.kit, &self.ships) else { return };
         queue.write_buffer(&b.frame, 0, bytemuck::bytes_of(frame));
-        queue.write_buffer(&b.draws, 0, bytemuck::cast_slice(&NONE_YET));
+        queue.write_buffer(&b.draws, 0, bytemuck::cast_slice(&none_yet(b.leaf_count)));
         let mut pass = encoder.begin_compute_pass(&wgpu::ComputePassDescriptor { label: Some("Far Ships Choose"), timestamp_writes: timer });
         pass.set_pipeline(&kit.choose);
         pass.set_bind_group(0, &b.read, &[]);
@@ -364,12 +461,28 @@ impl FarShips {
         pass.dispatch_workgroups(b.ships.div_ceil(64), 1, 1);
     }
 
-    /// First the nearest ships' own plans, whose depth then hides what is behind them; the spots; the shapes over those; and
-    /// the craft that fly before a ship. From under a planet's air no ship is near.
+    /// First the spots; the leaves on the far side of their ships; the nearest ships' own plans, whose depth hides what is
+    /// behind them; the shapes over those; the leaves on this side; and the craft that fly before a ship. From under a planet's
+    /// air no ship is near.
     fn draw(&self, pass: &mut wgpu::RenderPass<'_>, frame: &FarFrame, behind_air: bool) {
         let (Some(kit), Some(b)) = (&self.kit, &self.ships) else { return };
         pass.set_bind_group(0, &b.read, &[]);
+        let [spots, shapes] = if behind_air { &kit.behind_air } else { &kit.by_depth };
+        let listed = |pass: &mut wgpu::RenderPass<'_>, pipeline: &wgpu::RenderPipeline, list: &wgpu::Buffer, draw: u64| {
+            pass.set_pipeline(pipeline);
+            pass.set_vertex_buffer(0, list.slice(..));
+            pass.draw_indirect(&b.draws, draw);
+        };
+        let leaves = |pass: &mut wgpu::RenderPass<'_>, side: usize| {
+            pass.set_pipeline(&kit.leaves[side]);
+            pass.set_vertex_buffer(0, b.leaf_corners.slice(..));
+            pass.set_vertex_buffer(1, b.flowers.slice(..));
+            pass.set_index_buffer(b.leaf_indices.slice(..), wgpu::IndexFormat::Uint32);
+            pass.draw_indexed_indirect(&b.draws, LEAVES_DRAWS[side]);
+        };
+        listed(pass, spots, &b.points, 0);
         if !behind_air {
+            leaves(pass, 0);
             for pipeline in &kit.near {
                 pass.set_pipeline(pipeline);
                 for (mesh, there) in self.near.iter().zip(&frame.near) {
@@ -380,20 +493,25 @@ impl FarShips {
                 }
             }
         }
-        let [spots, shapes] = if behind_air { &kit.behind_air } else { &kit.by_depth };
-        for (pipeline, list, draw) in [(spots, &b.points, 0), (shapes, &b.shapes, 16), (spots, &b.crafts, 32)] {
-            pass.set_pipeline(pipeline);
-            pass.set_vertex_buffer(0, list.slice(..));
-            pass.draw_indirect(&b.draws, draw);
+        listed(pass, shapes, &b.shapes, 16);
+        if !behind_air {
+            leaves(pass, 1);
         }
+        listed(pass, spots, &b.crafts, 32);
+    }
+
+    /// No ships out there any more.
+    pub fn clear(&mut self) {
+        self.ships = None;
+        self.near = Default::default();
     }
 }
 
 impl Renderer {
     /// The ships out there from now on ([`FarShips::set`]).
-    pub fn set_far_ships(&mut self, looks: &[Look], tables: &[[f32; 4]], crafts: u32) {
+    pub fn set_far_ships(&mut self, looks: &[Look], tables: &[[f32; 4]], cup: &Cup, crafts: u32) {
         let format = self.scene_format();
-        self.far_ships.set(&self.device, &self.queue, format, looks, tables, crafts);
+        self.far_ships.set(&self.device, &self.queue, format, looks, tables, cup, crafts);
     }
 
     /// One of the nearest from its own plan ([`FarShips::set_near`]).

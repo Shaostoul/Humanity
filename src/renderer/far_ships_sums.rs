@@ -4,7 +4,8 @@
 
 use glam::{Mat3, Mat4, Vec3, Vec4};
 
-use super::{FarFrame, Look, HOURS, PAINTS_AT, TIERS, TIERS_AT};
+use super::{FarFrame, Look, CUP_AT, HOURS, PAINTS_AT, TIERS, TIERS_AT};
+use crate::renderer::far_cup::{CROWNS, WAYS};
 
 /// The bits of a ship's parts, and the state of our own (`humanity_ship::fleet`).
 pub const SPINE: u32 = 1;
@@ -131,8 +132,29 @@ pub struct Shape {
     pub hull: Vec3,
     pub ground: Vec3,
     pub inner: Vec3,
-    pub film: Vec3,
+    pub film: f32,
+    /// The three crowns' colours.
+    pub colors: [Vec3; CROWNS],
+    /// How much of the leaves' picture there is to see.
+    pub pictured: f32,
+    pub glow: Vec4,
     pub lamps: Vec3,
+}
+
+impl Shape {
+    /// The light of film that is lit so much of each crown.
+    pub fn film_light(&self, crowns: [f32; 4]) -> Vec3 {
+        (0..CROWNS).map(|c| self.colors[c] * crowns[c]).sum::<Vec3>() * self.film
+    }
+
+    /// Where along the ship the ring is that the leaves stand on, and where their middle is.
+    pub fn leaves_ring(&self, f: &FarFrame) -> f32 {
+        self.stern + f.train[3] + 0.5 * f.train[2]
+    }
+
+    pub fn leaves_middle(&self, f: &FarFrame) -> f32 {
+        self.leaves_ring(f) + f.more[3] * self.sail / f.more[2]
+    }
 }
 
 /// `sun` in the ship's own axes.
@@ -149,17 +171,15 @@ pub fn shape_of(f: &FarFrame, tables: &[[f32; 4]], s: &Ship, sun: Vec3, lit: f32
         (true, false) => -half - f.train[2] - f.train[3],
         _ => -half,
     };
-    let sail = has(SAIL, radius * (f.more[2] + (f.more[3] - f.more[2]) * (s.sail >> 4) as f32 / 15.0));
+    let sail = has(SAIL, radius * f.more[2]);
     let star = f.sun[3] * lit / PI;
-    let film = xyz(tables[HOURS + (s.sail & 15) as usize]) * f.lamps[3];
-    let on_hull = if sail > 0.0 { film } else { Vec3::ONE };
     let hull = xyz(tables[PAINTS_AT + s.paint as usize]);
     let day = aboard(f, tables, s);
     let lamps = xyz(f.lamps) * (day[3] / PI);
     let falls_in = sun.x.max(0.0) + if disc == 0.0 { (-sun.x).max(0.0) } else { 0.0 };
     let spread = falls_in * hole / (4.0 * half + hole).max(1.0);
-    let ground = xyz(f.inside) * (xyz(day) / PI + on_hull * (star * spread)) + lamps;
-    Shape {
+    let ground = xyz(f.inside) * (xyz(day) / PI + Vec3::splat(star * spread)) + lamps;
+    let mut shape = Shape {
         rings,
         outer,
         hole,
@@ -170,12 +190,19 @@ pub fn shape_of(f: &FarFrame, tables: &[[f32; 4]], s: &Ship, sun: Vec3, lit: f32
         spine: has(SPINE, f.core[0]),
         mast: has(MAST, f.core[1]),
         sun: sun.extend(star),
-        hull: hull * on_hull,
+        hull,
         ground,
         inner: hull * 0.8 * ground,
-        film: film * (star * sun.x.abs()),
+        film: f.lamps[3] * star * sun.x.abs(),
+        colors: std::array::from_fn(|c| xyz(tables[HOURS + s.sail as usize * CROWNS + c])),
+        pictured: 1.0,
+        glow: Vec4::W,
         lamps,
+    };
+    if sail > 0.0 {
+        shape.glow = shape.film_light(tables[CUP_AT + 3 * WAYS]).extend(0.0);
     }
+    shape
 }
 
 /// What share of a round opening of radius 1 a round thing of radius `r` covers whose middle is `off` to one side.
@@ -235,7 +262,7 @@ fn open_end(f: &FarFrame, o: &Shape, slope: f32, by_stern: bool, end: Vec3, far:
 }
 
 /// All the light a ship sends toward the eye (`eye`: which way that is, in the ship's own axes).
-pub fn light_of(f: &FarFrame, o: &Shape, eye: Vec3) -> Vec3 {
+pub fn light_of(f: &FarFrame, tables: &[[f32; 4]], o: &Shape, eye: Vec3) -> Vec3 {
     let (sa, va) = (o.sun.x, eye.x);
     let (ls, vs) = ((1.0 - sa * sa).max(0.0).sqrt(), (1.0 - va * va).max(0.0).sqrt());
     let c = ((o.sun.truncate().dot(eye) - sa * va) / (ls * vs).max(1e-4)).clamp(-1.0, 1.0);
@@ -243,26 +270,27 @@ pub fn light_of(f: &FarFrame, o: &Shape, eye: Vec3) -> Vec3 {
     let (by_stern, has_disc, has_rings) = (va < 0.0, o.disc > 0.0, o.outer > 0.0);
     let hidden = if by_stern && has_disc { (o.disc - o.outer) * va.abs() / vs.max(1e-4) } else { 0.0 };
     let long = if has_rings { (2.0 * o.half - f.train[1] - hidden).max(0.0) } else { 0.0 };
-    let mut all = o.hull * (side * o.outer * long) + o.lamps * (2.0 * o.outer * long * vs);
+    let glow = o.glow.truncate();
+    let mut all = o.hull * (side * o.glow.w * o.outer * long) + (o.lamps + o.hull * glow) * (2.0 * o.outer * long * vs);
     let face = (sa * va.signum()).max(0.0) * o.sun.w;
     if has_disc {
         let hides = if by_stern { 0.0 } else { o.outer * o.outer };
         all += o.hull * (side * o.disc * f.train[3]) + o.hull * (PI * (o.disc * o.disc - hides).max(0.0) * va.abs() * face);
     }
     if has_rings && !(by_stern && has_disc) {
-        let end = o.hull * face + o.lamps;
+        let end = o.hull * (Vec3::splat(face * o.glow.w) + glow) + o.lamps;
         let far = if has_disc { o.inner } else { Vec3::ZERO };
         let hole = (o.hole - if by_stern { f.core[3] } else { 0.0 }).powi(2);
         all += (end * (o.outer * o.outer - hole) + open_end(f, o, vs / va.abs().max(1e-4), by_stern, end, far) * hole) * (PI * va.abs());
     }
     if o.sail > 0.0 {
-        let wide = if has_rings { o.outer } else { o.disc };
-        let across = (2.0 * o.half * vs).min(o.sail * va.abs());
-        let before = if by_stern { 0.0 } else { wide * (PI * wide * va + 2.0 * across) };
-        if by_stern {
-            all *= if has_rings { 1.0 - 0.6 * across / (2.0 * o.half * vs).max(1.0) } else { 0.4 };
-        }
-        all += o.film * (PI * o.sail * o.sail * va.abs() - before);
+        let at = va.clamp(-1.0, 1.0).acos() / PI * (WAYS - 1) as f32;
+        let way = (at as usize).min(WAYS - 2);
+        let row = |k: usize| -> [f32; 4] { std::array::from_fn(|c| tables[CUP_AT + 3 * way + k][c].lerp(tables[CUP_AT + 3 * way + 3 + k][c], at - way as f32)) };
+        let wide = o.outer.max(o.disc);
+        let hides = wide * (PI * wide * va.abs() + 2.0 * (if has_rings { 2.0 * o.half } else { 0.0 }) * vs);
+        let leaves = (o.film_light(row(0)) + o.film_light(row(1))) * (o.sail * o.sail) - o.film_light(row(2)) * hides;
+        all = all * row(0)[3] + leaves.max(Vec3::ZERO);
     }
     all
 }
@@ -272,7 +300,7 @@ pub fn sends(f: &FarFrame, tables: &[[f32; 4]], look: Look, at: Vec3) -> Vec3 {
     let (ship, far) = (Ship::of(look), at.length_squared().max(1.0));
     let axes = axes_of(f, &ship).transpose();
     let shape = shape_of(f, tables, &ship, axes * xyz(f.sun), sunlit(f, at));
-    light_of(f, &shape, axes * (-at / far.sqrt())) / far
+    light_of(f, tables, &shape, axes * (-at / far.sqrt())) / far
 }
 
 /// THE LIGHT OF ALL SHIPS TOGETHER, as it falls on what is near ours: for each colour the matrix M with which a surface that

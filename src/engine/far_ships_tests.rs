@@ -22,12 +22,13 @@ fn a_records_parts_are_the_shaders() {
 
 /// Ships of the made-up fleet as the graphics card has them, each with its own plan: the first with one pair of rings, with
 /// several, and with none, each without a disc, with one, and with a sail.
-fn planned_ships() -> (Vec<[f32; 4]>, Vec<(Look, Plan)>) {
+fn planned_ships() -> (FarFleet, Vec<(Look, Plan)>) {
     let fleet = FarFleet::make(std::path::Path::new(concat!(env!("HUMANITY_REPO_ROOT"), "/data")), 1000).unwrap();
     let mut kinds = std::collections::HashSet::new();
     let ships = fleet.ships.ships.iter().zip(fleet.looks()).filter(|(s, _)| is_there(s));
     let first = ships.filter(|(s, _)| kinds.insert((s.pairs.count_ones().min(2), s.disc > 0, s.parts)));
-    (fleet.tables.clone(), first.map(|(s, look)| (look, plan_of(&fleet.files, s))).collect())
+    let plans = first.map(|(s, look)| (look, plan_of(&fleet.files, s))).collect();
+    (fleet, plans)
 }
 
 /// THE LIGHT ON OUR SHIP IS WHAT THE SKY SENDS: the whole list added up slice by slice, as the game does, is on every way a
@@ -35,7 +36,8 @@ fn planned_ships() -> (Vec<[f32; 4]>, Vec<(Look, Plan)>) {
 #[test]
 fn the_light_on_our_ship_is_what_all_the_ships_send() {
     let mut fleet = FarFleet::make(std::path::Path::new(concat!(env!("HUMANITY_REPO_ROOT"), "/data")), crate::gui::areas::world::ALL_SHIPS).unwrap();
-    let f = frame(Vec3::new(0.8, 0.5, 0.3), fleet.ships.ships.len());
+    let mut f = frame(Vec3::new(0.8, 0.5, 0.3), fleet.ships.ships.len());
+    (f.more[2], f.more[3]) = (fleet.cup.reach, fleet.cup.ahead);
     let now = Now { a_m: f64::from(f.inside[3]), turn: 1.0, axes: DMat3::IDENTITY, eye: DVec3::ZERO };
     let slices = fleet.work_out(&now);
     assert_eq!(slices.len(), SLICES, "none was worked out before");
@@ -76,12 +78,13 @@ fn a_ships_own_plan_covers_what_its_shape_does() {
     /// Square metres.
     const ONLY_ON_A_PLAN: f32 = 0.8e6;
     let f = frame(Vec3::X, 1);
-    let (t, ships) = planned_ships();
+    let (fleet, ships) = planned_ships();
+    let t = &fleet.tables;
     assert!(ships.len() >= 5, "{} kinds of ship", ships.len());
     for (look, (corners, indices)) in &ships {
         let ship = Ship::of(*look);
-        let mut o = shape_of(&f, &t, &ship, Vec3::Y, 1.0);
-        // No plan has a sail: the shape's stays, alone.
+        let mut o = shape_of(&f, t, &ship, Vec3::Y, 1.0);
+        // No plan has leaves: they are drawn by themselves.
         o.sail = 0.0;
         let [middle, wide] = bounds(&f, &o);
         for eye in [[1.0, 0.3, 0.1], [0.1, 1.0, 0.2], [-0.8, 0.5, 0.4]] {
@@ -109,7 +112,7 @@ fn a_ships_own_plan_covers_what_its_shape_does() {
             let (mut both, mut only_shape, mut more) = (0, 0, 0.0);
             for (i, plan) in covered.iter().enumerate() {
                 let step = |k: usize| ((k as f32 + 0.5) / N as f32 * 2.0 - 1.0) * wide;
-                let shape = trace(&f, &o, Vec3::X * middle + u * step(i % N) + v * step(i / N), -eye, 0.0).w;
+                let shape = trace(&f, &fleet.cup, &o, Vec3::X * middle + u * step(i % N) + v * step(i / N), -eye, 0.0).w;
                 let solid = shape > 0.99;
                 both += usize::from(*plan && solid);
                 only_shape += usize::from(!*plan && solid);
@@ -128,19 +131,21 @@ fn a_ships_own_plan_covers_what_its_shape_does() {
 #[test]
 fn the_card_draws_a_ships_own_plan_as_bright_as_its_shape() {
     let Some(gpu) = test_gpu::open(Ask::new("far ships")) else { return };
-    let (t, ships) = planned_ships();
+    let (fleet, ships) = planned_ships();
+    let t = &fleet.tables;
     for (look, (corners, indices)) in &ships {
         let ship = Ship::of(*look);
         for sun in [Vec3::new(0.6, -0.7, 0.4), Vec3::new(-0.5, -0.3, 0.8)] {
             let mut f = frame(sun, 1);
             f.slices = [[0.0; 4]; SLICES];
+            (f.more[2], f.more[3]) = (fleet.cup.reach, fleet.cup.ahead);
             let axes = axes_of(&f, &ship).transpose();
-            let shape = shape_of(&f, &t, &ship, axes * xyz(f.sun), 1.0);
+            let shape = shape_of(&f, t, &ship, axes * xyz(f.sun), 1.0);
             let far = 2.0 * bounds(&f, &shape)[1] / (150.0 * f.eye[2]);
             let mut light = |there: f32, craft: f32| {
                 f.near[0] = [1.0, there, 0.0, 0.0];
                 f.craft[0] = craft;
-                let got = drawn_by_the_card(&gpu, &f, &t, &[*look], &[[0.0, far, 0.0, 0.0, 0.0, 0.0]], Some((corners.as_slice(), indices.as_slice())));
+                let got = drawn_by_the_card(&gpu, &f, t, &fleet.cup, &[*look], &[[0.0, far, 0.0, 0.0, 0.0, 0.0]], Some((corners.as_slice(), indices.as_slice())));
                 (got.pixels.iter().copied().sum::<Vec3>().x, got.craft)
             };
             let [before, halfway, after] = [0.0, 0.75, 1.0].map(|there| light(there, 0.0).0);

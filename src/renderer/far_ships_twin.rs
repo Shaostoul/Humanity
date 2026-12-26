@@ -6,10 +6,8 @@ use glam::{Vec2, Vec3, Vec3Swizzles, Vec4};
 
 pub use super::sums::*;
 use super::{FarFrame, TURNS_S};
+use crate::renderer::far_cup::{Cup, SIDE, WAYS};
 
-/// A sail's leaves, as the shader's `LEAF` and `LEAF_SHARE`.
-pub const LEAF: [f32; 4] = [1.0, 0.0964, -0.143, -0.023];
-pub const LEAF_SHARE: f32 = 0.96;
 /// From how many pixels wide to how many an eye gets used to a ship, and how bright its brightest part is then.
 pub const SEEN: [f32; 3] = [8.0, 40.0, 1.6];
 
@@ -75,33 +73,45 @@ fn blocks(f: &FarFrame, ring: &Pair, at: [f32; 2], yz: Vec2, round_blocks: f32, 
     1.0 + (2.0 * mixed((around * round_blocks).floor(), (at[1] * along).floor(), at[0]) - 1.0) * sharp
 }
 
-fn sail_at(o: &Shape, yz: Vec2, sharp: f32) -> Vec4 {
-    let r = yz.length() / o.sail;
-    if r > 1.0 {
-        return Vec4::ZERO;
+/// The leaves in a ship's picture, as the graphics card reads them: the near side's and the far side's.
+fn leaves_at(cup: &Cup, o: &Shape, off: Vec3, d: Vec3) -> [Vec4; 2] {
+    let bow = Vec3::X - d * d.x;
+    let across = if bow.length() > 1e-3 { bow.normalize() } else { Vec3::Y };
+    let at = Vec2::new(off.dot(across), off.dot(across.cross(d))) / o.sail;
+    if at.abs().max_element() >= 1.0 {
+        return [Vec4::ZERO; 2];
     }
-    let around = yz.y.atan2(yz.x) * (13.0 / (2.0 * PI));
-    let (mut layers, mut clear) = (0.0, 1.0);
-    for c in 0..3 {
-        let leaf = [LEAF[0] + LEAF[2] * c as f32, LEAF[1] + LEAF[3] * c as f32];
-        let t = (r - 0.1) / (leaf[0] - 0.1);
-        let off = fract(around + c as f32 / 3.0 + 0.5) - 0.5;
-        if t > 0.0 && t < 1.0 && r * (off * (2.0 * PI / 13.0)).sin().abs() < leaf[1] * 4.0 * t * (1.0 - t) {
-            layers += 1.0 / LEAF_SHARE;
-            clear *= 0.3;
+    // Between the eight points round it: two ways, two lines, two in a line.
+    let part = |x: f32, n: usize| {
+        let x = x.clamp(0.0, (n - 1) as f32);
+        let low = (x as usize).min(n - 2);
+        [(low, low as f32 + 1.0 - x), (low + 1, x - low as f32)]
+    };
+    let ways = part((-d.x).clamp(-1.0, 1.0).acos() / PI * (WAYS - 1) as f32, WAYS);
+    let [across, up] = [at.x, at.y].map(|v| part((v * 0.5 + 0.5) * SIDE as f32 - 0.5, SIDE));
+    [0, SIDE].map(|side| {
+        let mut sum = Vec4::ZERO;
+        for (way, a) in ways {
+            for (y, b) in up {
+                for (x, c) in across {
+                    sum += Vec4::from(cup.pictures[(way * SIDE + y) * 2 * SIDE + side + x].map(|v| f32::from(v) / 255.0)) * (a * b * c);
+                }
+            }
         }
-    }
-    (o.film * (1.0 + (layers - 1.0) * sharp)).extend(0.6 + (1.0 - clear - 0.6) * sharp)
+        o.film_light(sum.to_array()).extend(sum.w) * o.pictured
+    })
 }
 
 /// What is seen of a ship along the line `p` + t `d`, in its own axes.
-pub fn trace(f: &FarFrame, o: &Shape, p: Vec3, d: Vec3, sharp: f32) -> Vec4 {
+pub fn trace(f: &FarFrame, cup: &Cup, o: &Shape, p: Vec3, d: Vec3, sharp: f32) -> Vec4 {
     let dx = if d.x.abs() < 1e-6 { 1e-6 } else { d.x };
     let star = o.sun.w;
     let sun = o.sun.truncate().yz();
     let end = -dx.signum();
     let across = |t: f32| (p + d * t).yz();
+    let glow = o.glow.truncate();
     let by_side = |t: f32, r: f32| o.hull * (star * (across(t) / r).dot(sun).max(0.0));
+    let ring_side = |t: f32, r: f32| by_side(t, r) * o.glow.w + o.hull * glow;
     let (mut first, mut seen) = (1e30, Vec4::ZERO);
 
     let waist = -p.x / dx;
@@ -116,13 +126,13 @@ pub fn trace(f: &FarFrame, o: &Shape, p: Vec3, d: Vec3, sharp: f32) -> Vec4 {
             if hull[0] < first {
                 first = hull[0];
                 let (at, q) = (ring_at(ring, x), across(hull[0]));
-                let lit = if widest { by_side(hull[0], ring.outer) } else { o.inner };
+                let lit = if widest { ring_side(hull[0], ring.outer) } else { o.inner };
                 seen = if at[1] < 0.0 { lit * 0.15 } else { lit * (1.0 + (blocks(f, ring, at, q, 24.0, sharp) - 1.0) * 0.15) + o.lamps * blocks(f, ring, at, q, 96.0, sharp) }.extend(1.0);
             }
         } else if te > hull[0] && te < hull[1] && across(te).length() > ring.hole - if end < 0.0 { f.core[3] } else { 0.0 } {
             if te < first {
                 first = te;
-                seen = (o.hull * (star * (o.sun.x * end).max(0.0)) + o.lamps).extend(1.0);
+                seen = (o.hull * (Vec3::splat(star * o.glow.w * (o.sun.x * end).max(0.0)) + glow) + o.lamps).extend(1.0);
             }
         } else if hole[0] < hole[1] && gx.abs() <= ring.half && hole[1] < first {
             first = hole[1];
@@ -175,15 +185,16 @@ pub fn trace(f: &FarFrame, o: &Shape, p: Vec3, d: Vec3, sharp: f32) -> Vec4 {
         seen = o.inner.extend(1.0).lerp(seen, clear);
     }
     if o.sail > 0.0 {
-        let film = sail_at(o, across((o.stern - p.x) / dx), sharp);
-        seen = if dx > 0.0 { film + seen * (1.0 - film.w) } else { seen + film * (1.0 - seen.w) };
+        let [near, past] = leaves_at(cup, o, p - Vec3::X * o.leaves_middle(f), d);
+        seen = near + (seen + past * (1.0 - seen.w)) * (1.0 - near.w);
     }
     seen
 }
 
 /// How much of its light a ship `wide` pixels wide is drawn with.
 pub fn rests_on(f: &FarFrame, o: &Shape, wide: f32) -> f32 {
-    let shows = (o.film / LEAF_SHARE).max(o.hull * o.sun.w).max(o.ground).max_element() * f.eye[3];
+    let film = o.colors[0].max(o.colors[1]).max(o.colors[2]) * o.film;
+    let shows = if o.glow.w == 0.0 { film } else { (o.hull * o.sun.w).max(o.ground) }.max_element() * f.eye[3];
     (SEEN[2] / shows.max(SEEN[2])).powf(smoothstep(SEEN[0], SEEN[1], wide))
 }
 
@@ -192,7 +203,8 @@ pub fn bounds(f: &FarFrame, o: &Shape) -> [f32; 2] {
     let bow = if o.outer > 0.0 { o.half + o.mast } else { o.stern + f.train[3] };
     let tall = o.outer.max(o.disc);
     if o.sail > 0.0 {
-        return [o.stern, o.sail.max((bow - o.stern).hypot(tall))];
+        let middle = o.leaves_middle(f);
+        return [middle, o.sail.max((bow - middle).max(middle - o.stern).hypot(tall))];
     }
     [0.5 * (bow + o.stern), (0.5 * (bow - o.stern)).hypot(tall)]
 }
