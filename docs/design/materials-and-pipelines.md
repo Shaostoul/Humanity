@@ -42,7 +42,8 @@ WGSL has no `#include`, so the module is the parts concatenated in name order:
 | `08-sky-light.wgsl` | 234 | what the clouds leave of the Sun and the sky over a place |
 | `10-lighting-patterns.wgsl` | 424 | lighting constants, hashes and lattice noise, procedural patterns |
 | `20-surface-detail.wgsl` | 1,529 | planet surface detail: ocean waves and land texture, ground material weights |
-| `30-atmosphere.wgsl` | 1,119 | scattering, the sky-view hybrid, aerial perspective, `aurora_emission` |
+| `30-atmosphere.wgsl` | 451 | scattering, the sky-view hybrid, aerial perspective |
+| `31-aurora.wgsl` | 375 | the aurora's curtains, `aurora_emission` |
 | `40-clouds.wgsl` | 6,469 | the volumetric cloud march |
 | `41-cloud-bodies.wgsl` | 1,373 | cloud primitives and their per-invocation tables |
 | `45-cloud-temporal.wgsl` | 1,218 | the cloud fullscreen entries (`fs_cloud_screen` and five bake entries) |

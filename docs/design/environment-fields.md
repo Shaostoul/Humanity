@@ -10,7 +10,7 @@ Still open: increment 2, disasters into the buffer. Today the only producers are
 region and the auroral ovals (`src/engine/frame_shells.rs`, `src/renderer/emission_pass.rs`); the
 `wildfire` and `sandstorm` kinds in the data file have nothing that pushes them yet.
 
-**Checked against the code 2026-12-11:** status line rewritten from "building from increment 1".
+**Checked against the code 2026-12-26** (the aurora only) and 2026-12-11.
 
 The operator, after BUG-080: "Can we modularize/layer the params thing so we
 don't max it out? What else should have latitude, longitude, and size? Not just
@@ -239,7 +239,8 @@ conversion in the comment beside it, as the aurora row now does.
 
 **Superseded 2026-09-27, kept for the reasoning:** the aurora no longer draws
 on the shell mesh (see "The aurora gets its own pass" below), so the mesh no
-longer caps it. What follows describes the old constraint.
+longer caps it, and since 2026-12-26 it reaches 325 km ("Curtains" below). What
+follows describes the old constraint.
 
 The top cannot go past 191 km today. The aurora integrates along the atmosphere
 chord, and that chord ends at the shell; the shell mesh is drawn at
@@ -371,7 +372,7 @@ colour blend One/One, alpha untouched. It reads the camera uniform and this
 buffer through the SHARED camera bind group (group 0), so neither is copied,
 and the scene depth plus a 96-byte uniform through its own group 1 (a new
 layout, not a new binding in a shared one, so no existing bind group changed
-shape). It calls the ONE `aurora_emission` in `30-atmosphere.wgsl`; a test pins
+shape). It calls the ONE `aurora_emission` (`31-aurora.wgsl` since 2026-12-26); a test pins
 one definition and one call site. Each ray is clipped at the planet sphere
 (analytic) and at the scene depth (terrain above the sphere, a moon, anything
 opaque), with the reverse-Z linearisation the cloud composite uses, now shared
@@ -445,6 +446,46 @@ from the sun by the triangle inequality and skips segments no sample could
 survive (exact; cut the daylit cost about 23 percent). With the oval in view
 the cost is the curtain shading itself; a half-resolution pass is the next
 lever if it matters.
+
+## Curtains (2026-12-26)
+
+**What was drawn until then** was a band whose brightness was the average of the curtains in
+each of seven steps along the ray: soft, and with no curtain anybody could follow. Now each
+curtain is a thin sheet that hangs along the lines of the magnetic field, and a ray looks for
+the places where it crosses one (`assets/shaders/pbr/31-aurora.wgsl`, our own method).
+
+- **Which sheet a place is on.** Follow its field line down to the lower edge (it leans a fifth
+  of its height), bend the ground there three times by slow two-number noise (over 310, 90 and
+  25 km), and take the distance from the ring in steps of 52 km: every whole number is a curtain.
+  Because the number is the same all along a field line, a curtain hangs straight however it
+  folds. The first try bent the place itself and leaned it afterwards, and the folds came out as
+  torn petals.
+- **The crossing is searched for, not stepped over.** A ray looks 128 times at most, farther apart
+  the farther the nearest curtain is, and takes about half of them. Where the number passes a
+  whole one, three closer looks find the place and the light is added once, times
+  1 / (how steeply it crosses), at most 4.5: faint face on, bright along a fold. Where the last
+  three looks turned round close to a whole number, the turning point is looked at too, and there a
+  curtain is taken as 350 m thick, or two thirds of a pixel: how near the ray comes and how sharply
+  it bends back say how much of it the ray passes through. Without that, every fold had teeth.
+- **The light.** Green from 100 km up with a sharp lower edge, fading over 10 to 60 km as the rays
+  are long; red above 150 km; a violet hem in a storm. Rays run along the curtain only (2.6, 9 and
+  46 km wide, melted into their average where a pixel is wider). A faint even glow lies round them.
+- **From afar** (a pixel over 6 to 20 km wide) the curtains give way to the ring's average, which a
+  test holds to what they send one by one.
+- **How strong it is** goes by the clock on the wall (`src/renderer/aurora.rs`): calm, and every so
+  often a storm that comes and goes over minutes, with one to three curtains side by side. Everybody
+  sees the same, and nothing is sent. Two sets of numbers, `show` and `real`, are `aurora` in
+  `data/environment/region_kinds.ron`. It never flashes: a test counts.
+- **What lies under it is lit green**, clouds, snow and sea alike, as from a glowing band 110 km up. The
+  pass cannot know which of them a ray ends on, so all of them throw back 35 %.
+- **Not in it.** From the ground, the undersides of clouds are not lit. Its cost has not been measured since the change
+  (`gpu.aurora`; before, 0.3 to 0.4 ms over a daylit planet). If it matters, half the resolution
+  is the next lever.
+- **Read first:** the shader O. S. Lawlor published after his and J. Genetti's paper "Interactive volume
+  rendering aurora on the GPU" (2011): github.com/olawlor/AuroraRendererUnity, Unlicense. The paper
+  itself could not be opened on 2026-12-26. It steps through a baked map of the curtains by a baked map
+  of the distance to them; here both are worked out, so nothing is baked and the curtains move. No code
+  of it was used.
 
 ## Layer 1 as built (2026-09-27, PRIORITIES item 1 step 3)
 

@@ -435,6 +435,7 @@ if let Some(cov) = d.cloud_coverage.filter(|c| *c > 0.0 && clouds_on) {
         // This body's regions are the ones the emission pass evaluates.
         aurora_here = crate::renderer::emission_pass::emitting_layer_fractions(&regions).is_some();
         state.renderer.set_env_regions(&regions);
+        state.renderer.emission.aurora = state.data_store.get::<RegionKinds>("region_kinds").map(|k| k.aurora);
     }
     // params2 FIRST so the full-uniform
     // write below carries the fresh slab
