@@ -1,6 +1,6 @@
 // ── LIGHT ABOVE THE CLOUD DECK: THE FULLSCREEN EMISSION PASS (2026-09-27) ──
 //
-// PRIORITIES 1b. The aurora emits between 99 and 190 km and the cloud deck
+// PRIORITIES 1b. The aurora shines between 95 and 325 km and the cloud deck
 // sits near 12 km, so from above the deck is BEHIND the aurora and cannot
 // occlude it. It did: the fullscreen cloud composite runs after the celestial
 // transparent list (atmo_over is always false, correctly, for scattered air;
@@ -36,18 +36,19 @@
 //      The split is exact, not a heuristic: altitude along a straight ray has
 //      one minimum, so a ray from a camera below the floor that reaches the
 //      layer has already crossed every cloud it will ever meet, and a ray
-//      from a camera above the floor meets the layer (its near crossing,
-//      which is all aurora_emission integrates) before any cloud.
+//      from a camera above the floor meets the layer before any cloud. Where
+//      it comes out of the layer again on the far side, behind the air at the
+//      planet's edge, aurora_emission dims that second crossing itself.
 //   3. It rasterised the shell MESH, so the emitting layer could never extend
 //      past the shell's 191 km top. The rays here are analytic, clipped to the
-//      layer the regions describe, so the red cap's real 300 to 400 km is now
-//      only a data change (region_kinds.ron), not a scattering-model change.
+//      layer the regions describe (region_kinds.ron), so the red above the
+//      green reaches 325 km (2026-12-26).
 //
 // Occlusion is per pixel: the ray stops at the planet sphere (analytic) and at
 // the scene depth (terrain above the sphere, the Moon, anything opaque in the
 // celestial pass), with the same reverse-Z linearisation the cloud composite
 // uses. `aurora_emission` itself is NOT copied here: it lives once, in
-// 30-atmosphere.wgsl, and this entry is the only caller. This file is also
+// 31-aurora.wgsl, and this entry is the only caller. This file is also
 // where any other light that lives above the deck belongs (airglow, lightning
 // seen from orbit), because it has exactly the same ordering problem.
 
@@ -66,8 +67,10 @@ struct EmissionPassUniforms {
     center: vec4<f32>,
     // x = planet radius in shell units (rp), y = the top of the highest
     // emitting layer in shell units (the cheap rejection radius), z = the light of an aurora shown at
-    // strength 1, at this frame's exposure (data/lighting/exposure.ron `aurora`), w unused.
+    // strength 1, at this frame's exposure (data/lighting/exposure.ron `aurora`), w = the seconds it moves by.
     layer: vec4<f32>,
+    // How strong the aurora is now, how folded, how rayed, and its light (renderer/aurora.rs).
+    how: vec4<f32>,
 }
 
 // Group 1 of the EMISSION PASS layout only (camera group 0 + this). The class
@@ -134,7 +137,7 @@ fn fs_emission_pass(in: CloudScreenVsOut) -> @location(0) vec4<f32> {
         discard;
     }
 
-    let au_raw = aurora_emission(ro, rd, t0, t1, rp, pix_ang);
+    let au_raw = aurora_emission(ro, rd, t0, t1, rp, pix_ang, emission_u.how, emission_u.layer.w);
     if (max(au_raw.r, max(au_raw.g, au_raw.b)) <= 5.0e-4) {
         discard; // no aurora on this ray: the target is left exactly as it was
     }
