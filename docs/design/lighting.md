@@ -165,6 +165,25 @@ are drawn again too.
 Left out: a screen lights with one colour, so a picture red on the left and blue on the right throws their
 mix; and the light of a screen on another plot's home.
 
+### 2.4d The streets' lamps on the ship (2026-12-25)
+
+A ring's streets have about 55,000 lamps (`data/ship/street_lamps.ron`), and they stand in no list: the shader works out from
+the spot itself which stand near it (`pbr/87-street-lamps.wgsl`, called at the end of `frag_tail`; `renderer/street_light.rs` is its
+copy on the processor, for the eye). A plain surface takes each as a point (`evaluate_light`), and one with a finish as it takes a
+room's lamps (`finish_light`): skin with its soft edge, cloth with its fibres, an eye with the lamp itself in it, as large as its shade shows.
+
+**What the lit ground sends back up.** Under a lamp the paving is the brightest thing about, and at night nearly all that lights a
+chin, the underside of a table, or the side of a face turned from the lamp. One lamp's pool, sent back as chalk sends light and added
+up over the ground, is the lamp's own light on the floor from a little higher: 0.6 of the height of what is lit, times 1.15. That is on average
+within 5% of the most there is at that height, and 16% off at worst (`the_light_a_lit_street_sends_back_is_its_pool_added_up`). It is
+weighed as the day's light from the ground is (`ring_env`): by how far the surface faces down, how much of the ground it sees, and the
+ground's own colour there (`ring_visibility`). One bounce, and none of it reaches the walls across the street by way of another wall.
+By day none of this runs. Worked out for every dot of a 2560 x 1440 picture on an RTX 4070, in a small program of its own, all the lamps' light takes
+0.12 ms on plain things and on cloth and 0.16 ms on skin (0.10 ms before skin, cloth and the ground's light had their share). What it adds
+to the game's own picture has not been measured yet.
+
+Not yet: the street lamps cast no shadows, so a person under one has no shadow of their own on the paving.
+
 ### 2.5 Bounced light indoors (room GI)
 
 Ship and home interiors get per-room irradiance probes in the rooms nearest you; rooms farther away

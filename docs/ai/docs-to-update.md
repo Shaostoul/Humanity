@@ -51,6 +51,14 @@ use daily joined the catalog by name (Steam, Discord, Firefox and others).
   the catalog's new entries.
 - Out of date: any guide that says "the six parts" of the Apps page or starts at its Grid. No how-to yet for finding out whether a computer can run a program.
 
+### 2026-12-25, people under the ship's street lamps (lighting.md 2.4d, surface-finishes.md)
+
+What a person sees: at night on the ship's streets a face has a soft edge to its shade and a glint in its eyes, and the lit paving
+throws some light back up, so chins, benches and the undersides of things are no longer black. No new setting.
+
+- Done in the same change: lighting.md, surface-finishes.md, FEATURES.md, BUGS.md.
+- Out of date: pictures of people on the ship's streets at night.
+
 ### 2026-12-25, daylight on the ship, and paints that keep their colour at night (lighting.md 2.8b and 2.9, ship-generator.md section 9)
 
 What a person sees: the ship's streets, front walks and town squares are paved in warm slabs with joints, and by day they are no longer
@@ -199,6 +207,7 @@ time deletes at once, and the room says its time. A room made again by hand come
   the server admin's guide does not say how to write a room's text, give it a heading or a time, or how to make #ama; it calls one year
   the time messages are kept, which is now a setting; the privacy guide should say that a shorter time deletes at once and what
   backups and linked servers still hold.
+
 ### 2026-12-24, people have photographed skin, a slider for each muscle and a space suit under their clothes (bodies-from-bones.md)
 
 In the look editor, Skin's age gives a face the lines, freckles, stubble and lips of a photograph in the skin colour
