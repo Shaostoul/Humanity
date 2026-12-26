@@ -167,6 +167,8 @@ struct Left {
     lasts: f32,
     wide: f32,
     seed: f32,
+    /// How much of a wave has shoved it, 0 to 1.
+    thrown: f32,
 }
 
 /// How the point that leaves the smoke moves, this frame.
@@ -399,11 +401,16 @@ impl Trail {
             let runs = over_the_knees(height);
             let sinks = flight.up * -((1.6 + 1.2 * runs) * (height - 0.06 - 0.28 * p.seed)).clamp(-0.3, 0.9 + 0.9 * runs);
             let gathers = out * (0.15 + 0.75 * (p.seed * 7.3).fract().sqrt() * (1.0 - runs) - away).clamp(-0.8, 0.4) * 0.6;
-            let wants = (round + sinks + gathers) * still;
+            // What a wave has thrown does not come together again: the cloud stays torn open.
+            let wants = ((round + gathers) * (1.0 - p.thrown) + sinks * (1.0 - 0.7 * p.thrown)) * still;
             p.speed += (wants - p.speed) * (dt / look.slows_s).min(1.0);
             if let Some(w) = wave {
                 // It is shoved, hesitates, and is drawn back a little behind the edge.
+                // On the floor it is swept along it, not into it.
                 let out = (p.at - w.from).normalize_or(flight.up);
+                let down = out.dot(flight.up).min(0.0) * self.lies * (1.0 - height / 0.5).clamp(0.0, 1.0);
+                let out = (out - flight.up * down).normalize_or(out);
+                p.thrown = p.thrown.max((w.at(p.at) * w.strong).min(1.0));
                 let past = w.edge_m - p.at.distance(w.from);
                 let back = if past > 0.35 * w.behind_m { -0.25 } else { 1.0 };
                 p.speed += out * (w.at(p.at) * w.strong * 14.0 * back * dt);
@@ -435,7 +442,7 @@ impl Trail {
             let (off, wide, lasts) = if self.wisps { (0.01, 0.6 + 0.8 * die(n, 3), 0.5 + 0.5 * die(n, 2)) } else { (0.05, 0.65 + 0.7 * die(n, 3), 0.75 + 0.25 * die(n, 2)) };
             let at = spot.at + spot.out * off;
             let speed = goes * look.carried + spot.out * (0.25 - 0.15 * still) + spot.moves * 0.5 + ball(n ^ 0x5555) * (0.10 + 0.35 * pace) * if self.wisps { 0.35 } else { 1.0 };
-            self.left.push(Left { at, speed, old: 0.0, lasts: look.lasts_s * lasts, wide, seed: die(n, 4) });
+            self.left.push(Left { at, speed, old: 0.0, lasts: look.lasts_s * lasts, wide, seed: die(n, 4), thrown: 0.0 });
             if self.left.len() > PUFFS {
                 self.left.remove(0);
             }

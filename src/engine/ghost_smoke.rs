@@ -5,7 +5,8 @@
 //! It hangs on the ghost's eyes, in the scene's own metres, and is told the ghost's own way and pace, never how fast it truly goes.
 //! When the ghost has gone no more comes off, and what hangs in the air lives its life: the wave of waking finds it there.
 
-use crate::engine::ghost::{SkinPoint, IN_ITS_HEAD_M};
+use crate::engine::ghost::IN_ITS_HEAD_M;
+use crate::engine::ghost_skin::SkinPoint;
 use crate::engine::state::EngineState;
 use crate::renderer::effect_player::Place;
 use crate::renderer::smoke::{from_own_eyes, Flight, Skin};
