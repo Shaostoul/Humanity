@@ -11,7 +11,7 @@
 //
 // Or of a strip of glowing grass, which is drawn as real tufts near the eye (src/engine/street_grass.rs) and past them
 // shines from the ground as much as they do:
-//   1  (0); how far off tufts are drawn; (0); how thick (1 is all)      2  what its tips send; (0)
+//   1  (0); how far off tufts are drawn; (0); how thick (1 is all)      2  how many rows back the plants are; (0); (0); (0)
 //   3  (0); how many rows on the places start where it is paved (0: nowhere; three rows, two places in each, from and to along
 //      the street); (0); how much glowing leaf stands on a square metre
 
@@ -57,7 +57,8 @@ fn road_paint(row: u32, at: vec2<f32>, long: f32, wide: vec2<f32>, seed: f32, aw
             let paved = path_row(row + u32(how.y) + k);
             grows = grows - road_box(at.y, paved.x, paved.y, wide.y) - road_box(at.y, paved.z, paved.w, wide.y);
         }
-        out.sends = out.sends + color.rgb * (part * max(grows, 0.0) * (1.0 - there) * (1.0 - exp(-how.w / max(steep, 0.05))) * grass_patches(at, seed, max(wide.x, wide.y)) * grass_tufts(at, seed, max(wide.x, wide.y)));
+        let plant = grass_plants(row - u32(color.x), at, seed, max(wide.x, wide.y));
+        out.sends = out.sends + plant.rgb * (part * max(grows, 0.0) * (1.0 - there) * (1.0 - exp(-how.w * plant.w / max(steep, 0.05))) * grass_patches(at, seed, max(wide.x, wide.y)) * grass_tufts(at, seed, max(wide.x, wide.y)));
         return out;
     }
     let patches = mix(value_noise(vec2<f32>(at.x * 6.0 + 531.0 * seed, at.y * 1.7)), 0.5, smoothstep(0.08, 0.5, max(wide.x, wide.y)));
@@ -68,6 +69,32 @@ fn road_paint(row: u32, at: vec2<f32>, long: f32, wide: vec2<f32>, seed: f32, aw
     out.on.f0 = mix(laid.on.f0, vec3<f32>(0.04), hides);
     out.gives_back = out.gives_back + how.z * part;
     return out;
+}
+
+// Which plant grows at `at` (across the street and along it, from its start): what its edges send, and how much more leaf it has than
+// the file's numbers say. They stand in patches of some 2.4 m, one kind in each. `head`: the row that says how many there are; theirs
+// come after it. The tufts ask `Grass::plant` in src/engine/path_stones.rs, which a test compares.
+fn grass_plants(head: u32, at: vec2<f32>, seed: f32, wide: f32) -> vec4<f32> {
+    let many = u32(path_row(head).y);
+    let on = at.y / 2.4 + 0.9 * (value_noise(vec2<f32>(at.y * 0.9 + 211.0 * seed, at.x * 1.6 + 3.0)) - 0.5);
+    let pick = min(u32(lattice_hash(vec2<i32>(i32(floor(on)), i32(seed * 4096.0) + 77)) * f32(many)), many - 1u);
+    let own = path_row(head + 1u + pick);
+    let alike = smoothstep(0.8, 2.4, wide);
+    if (alike <= 0.0) {
+        return own;
+    }
+    var total = vec4<f32>(0.0);
+    for (var i = 0u; i < many; i = i + 1u) {
+        total = total + path_row(head + 1u + i) / f32(many);
+    }
+    return mix(own, total, alike);
+}
+
+// The color a tuft glows in, as `GrassInstance::glowing` packs it: four bits each of the root of its red, green and blue.
+fn grass_tint(code: f32) -> vec3<f32> {
+    let c = u32(code);
+    let root = vec3<f32>(f32(c >> 8u), f32((c >> 4u) & 15u), f32(c & 15u)) / 15.0;
+    return root * root;
 }
 
 // How brightly the grass beside a street shines at `at` (across the street and along it, from its start), 0 to 1: in some patches

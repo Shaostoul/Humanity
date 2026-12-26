@@ -154,7 +154,7 @@ impl Among {
     }
 
     /// The first rows, for `layers`, with `left` of the night's glow; `tables_at`: the row where [`Self::tables`] lie.
-    pub fn head(&self, layers: &[Layer], left: f32, tables_at: usize) -> [[f32; 4]; ROWS] {
+    pub fn head(&self, layers: &[Layer], tables_at: usize) -> [[f32; 4]; ROWS] {
         let mut out = [[0.0; 4]; ROWS];
         let has = |l: Layer| layers.contains(&l);
         let (gold, t) = (&self.gold, &self.tiles);
@@ -166,7 +166,7 @@ impl Among {
             if has(Layer::Gold) { gold.wide_m } else { 0.0 },
         ];
         out[1] = with(gold.by_day, 0.0);
-        let sends = light::units(gold.nits, gold.glow) * left;
+        let sends = light::units(gold.nits, gold.glow);
         out[2] = with(gold.glow.map(|c| c * sends), f32::from(has(Layer::Detail)));
         // The joints between them are a third as light, and take a good fifth of the ground.
         let mean = |k: usize| t.colors.iter().map(|c| c.by_day[k] * c.share).sum::<f32>() * (1.0 - t.gold) + gold.by_day[k] * t.gold;

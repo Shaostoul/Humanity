@@ -252,27 +252,42 @@ struct PathPiece {
 
 // The pieces of a pattern from so far that `melts` of them is only their average: how much of the ground all of them cover, by the
 // town's four colors, is the row after the five patterns' own.
-fn path_pieces_far(row: u32, kind: u32, melts: f32) -> PathPiece {
+fn path_pieces_far(row: u32, m: PathMix, melts: f32) -> PathPiece {
     let each = path_row(row + 5u);
     let total = max(each.x + each.y + each.z + each.w, 1.0e-5);
-    let sends = path_row(kind + 4u).rgb * each.x + path_row(kind + 5u).rgb * each.y + path_row(kind + 6u).rgb * each.z + path_row(kind + 7u).rgb * each.w;
-    let day = path_row(kind + 8u).rgb * each.x + path_row(kind + 9u).rgb * each.y + path_row(kind + 10u).rgb * each.z + path_row(kind + 11u).rgb * each.w;
+    var sends = vec3<f32>(0.0);
+    var day = vec3<f32>(0.0);
+    for (var i = 0u; i < 4u; i = i + 1u) {
+        let dye = path_dye(m, piece_pick(i));
+        let part = select(select(each.z, each.w, i == 3u), select(each.x, each.y, i == 1u), i < 2u);
+        sends = sends + dye.sends * part;
+        day = day + dye.day * part;
+    }
     return PathPiece(total * melts, 1.0 - total * melts, StoneLook(sends * (0.7 / total), day / total, 0.0, 0.2, vec2<f32>(0.0)));
 }
 
+// A piece's color by its number: 0 the street's own there, 1 a third on round the palette, 2 and 3 the two of its loose stones.
+fn piece_pick(color: u32) -> vec2<f32> {
+    return select(vec2<f32>(f32(color) - 1.0, 0.5), vec2<f32>(0.0, 0.3333 * f32(color)), color < 2u);
+}
+
 // The piece at `q` (halves of the bed's width, `half` metres each) of the pattern in row `row` of the tables from `top` on, for a
-// pixel `px` metres wide. `kind`: the row of the town's stones, whose colors they have; `fine`: whether they have drawings of
+// pixel `px` metres wide. `ground`: what the stones there are, whose colors they have; `fine`: whether they have drawings of
 // their own.
-fn path_piece(top: u32, row: u32, q: vec2<f32>, half: f32, px: f32, kind: u32, fine: bool) -> PathPiece {
+fn path_piece(top: u32, row: u32, q: vec2<f32>, half: f32, px: f32, ground: PathMix, fine: bool) -> PathPiece {
     var out = PathPiece(0.0, 1.0, StoneLook(vec3<f32>(0.0), vec3<f32>(0.0), 0.0, 0.1, vec2<f32>(0.0)));
     let table = path_row(row);
     if (table.y <= 0.0) {
         return out;
     }
+    // The palette runs along the bed for them, so that one lies in one color from end to end.
+    var m = ground;
+    let rounds = half * path_row(ground.palette).y;
+    m.at = q.y * rounds;
     // Too small to see one by one, they are their average.
     let melts = smoothstep(0.03, 0.09, px / half);
     if (melts > 0.0) {
-        out = path_pieces_far(row, kind, melts);
+        out = path_pieces_far(row, m, melts);
     }
     if (px > 0.12 * half) {
         return out;
@@ -296,9 +311,10 @@ fn path_piece(top: u32, row: u32, q: vec2<f32>, half: f32, px: f32, kind: u32, f
         let cs = cos(a);
         let sn = sin(a);
         let shape = art_shape(u32(piece.w) / 8u, vec2<f32>(cs * d.x - sn * d.y, sn * d.x + cs * d.y) / piece.z);
-        let m = shape.x * piece.z * half;
-        if (m < best) {
-            best = m;
+        let off = shape.x * piece.z * half;
+        if (off < best) {
+            best = off;
+            m.at = (table.w + turn * table.z + piece.y) * rounds;
             is = shape;
             what = piece.w;
             number = i;
@@ -315,9 +331,11 @@ fn path_piece(top: u32, row: u32, q: vec2<f32>, half: f32, px: f32, kind: u32, f
     }
     let far = out;
     let color = u32(what) & 3u;
-    let sends = path_row(kind + 4u + color).rgb;
-    let day = path_row(kind + 8u + color).rgb;
-    let pale = path_row(kind + 7u).rgb;
+    let dye = path_dye(m, piece_pick(color));
+    let sends = dye.sends;
+    let day = dye.day;
+    let light = path_dye(m, piece_pick(3u));
+    let pale = light.sends;
     let t = select(0.0, 1.0 - smoothstep(0.004, 0.012, px), fine);
     let own = vec3<f32>(lattice_hash(vec2<i32>(i32(number), i32(turn))), lattice_hash(vec2<i32>(i32(number) + 91, i32(turn))), lattice_hash(vec2<i32>(i32(turn), i32(number) - 57)));
     let v = is.yz;
@@ -335,7 +353,7 @@ fn path_piece(top: u32, row: u32, q: vec2<f32>, half: f32, px: f32, kind: u32, f
         let lines = 0.5 + 0.5 * cos(v.x * 9.0);
         let deep = 0.55 * t * (0.5 - 0.5 * v.y);
         out.is.sends = mix(sends, pale, deep) * (0.3 * rim + mix(0.8, (0.45 + 0.75 * (0.5 + 0.5 * v.y)) * (0.8 + 0.35 * lines), t));
-        out.is.day = mix(day, path_row(kind + 11u).rgb, 0.9 * deep) * (0.85 + 0.25 * lines * t);
+        out.is.day = mix(day, light.day, 0.9 * deep) * (0.85 + 0.25 * lines * t);
         out.is.lean = vec2<f32>(v.x * 0.4, 0.0);
     } else if (part == 4u) {
         // Scales in rows, each moved by half a scale, a dark eye, and lines on the tail.
@@ -346,7 +364,7 @@ fn path_piece(top: u32, row: u32, q: vec2<f32>, half: f32, px: f32, kind: u32, f
         let drawn = mix(edge, 0.5 + 0.5 * cos(v.x * 21.0), tail);
         let eye = art_near(length(vec2<f32>(abs(v.x) * 0.34 - 0.13, v.y - 0.66)), 0.035, 0.06);
         out.is.sends = mix(sends, pale, 0.5 * t * art_near(abs(v.x), 0.0, 0.6)) * (0.35 * rim + mix(0.85, 0.5 + 0.8 * drawn, t)) * (1.0 - 0.95 * eye * t);
-        out.is.day = mix(day, path_row(kind + 11u).rgb, 0.45 * drawn * t) * (1.0 - 0.95 * eye * t);
+        out.is.day = mix(day, light.day, 0.45 * drawn * t) * (1.0 - 0.95 * eye * t);
         out.is.lean = vec2<f32>(v.x * 0.55, 0.0) + scale * (0.2 * t);
     } else if (part == 5u) {
         // Wings: veins from the body out, and a pale spot near each tip.
@@ -354,12 +372,12 @@ fn path_piece(top: u32, row: u32, q: vec2<f32>, half: f32, px: f32, kind: u32, f
         let spot = length(v - vec2<f32>(0.42, 0.0));
         let ring = art_near(spot, 0.16, 0.24);
         out.is.sends = mix(sends, pale, ring * t) * (0.45 * rim + mix(0.8, 0.6 + 0.6 * veins, t));
-        out.is.day = mix(day * (1.0 - 0.4 * veins * t), path_row(kind + 11u).rgb, ring * t);
+        out.is.day = mix(day * (1.0 - 0.4 * veins * t), light.day, ring * t);
         out.is.lean = v * 0.15;
     } else {
         // Round ones and hearts are gems, and some of the round ones are agate.
         let made = select(3u, 2u, part == 0u && own.x > 0.55);
-        out.is = stone_look(made, v, min(length(v), 1.0), own, select(sends, pale, part == 3u), select(day, path_row(kind + 11u).rgb, part == 3u), vec3<f32>(0.8, 0.72, 0.58), pale, t);
+        out.is = stone_look(made, v, min(length(v), 1.0), own, select(sends, pale, part == 3u), select(day, light.day, part == 3u), vec3<f32>(0.8, 0.72, 0.58), pale, t);
     }
     out.is.sends = out.is.sends * 0.7;
     // Its lean back into the bed's own way, turned as the piece is, and as its half of the pattern.

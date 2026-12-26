@@ -18,11 +18,9 @@ use std::cmp::Reverse;
 use std::collections::{BinaryHeap, HashMap};
 
 use humanity_ship::ship_gen::{RingGrid, WaysRound};
-use humanity_ship::sunline::Sunline;
 use serde::Deserialize;
 
 use crate::renderer::light;
-use crate::engine::path_stones::glow_left;
 
 /// Where a line leads.
 #[derive(Debug, Clone, PartialEq, Eq, Deserialize)]
@@ -70,8 +68,6 @@ pub struct Ways {
     pub avenue_m: Vec<f32>,
     pub round_m: Vec<f32>,
     pub nits: f32,
-    pub halves_h: f32,
-    pub held: f32,
     /// How long until the next swell of light comes by.
     pub swell_s: f32,
     /// How far apart the names stand along a line, and the languages each is written in, one after the other.
@@ -115,13 +111,13 @@ impl Ways {
         if n == 0 || n > MOST || lanes.iter().any(|l| l.len() != n) {
             return Err(format!("1 to {MOST} lines, and main_m, avenue_m and round_m have a place for each"));
         }
-        let shares = self.lines.iter().flat_map(|l| l.glow.iter().chain(&l.by_day)).chain([&self.held]);
+        let shares = self.lines.iter().flat_map(|l| l.glow.iter().chain(&l.by_day));
         if shares.into_iter().any(|v| !(0.0..=1.0).contains(v)) || lanes.into_iter().flatten().any(|m| !(0.0..=20.0).contains(m)) {
-            return Err("glow, by_day and held go from 0 to 1, main_m, avenue_m and round_m from 0 to 20".into());
+            return Err("glow and by_day go from 0 to 1, main_m, avenue_m and round_m from 0 to 20".into());
         }
         // At most one soft swell in 3 s, where three flashes a second are the limit.
-        if !(0.0..=200.0).contains(&self.nits) || !(self.halves_h > 0.0 && self.halves_h.is_finite()) || !(3.0..=600.0).contains(&self.swell_s) || self.lines.iter().any(|l| !(0.0..=3.0).contains(&l.swell)) {
-            return Err("nits goes from 0 to 200, halves_h is more than 0, swell_s goes from 3 to 600 and swell from 0 to 3".into());
+        if !(0.0..=200.0).contains(&self.nits) || !(3.0..=600.0).contains(&self.swell_s) || self.lines.iter().any(|l| !(0.0..=3.0).contains(&l.swell)) {
+            return Err("nits goes from 0 to 200, swell_s goes from 3 to 600 and swell from 0 to 3".into());
         }
         if !(2.0..=100.0).contains(&self.names_m) || self.languages.len() > 4 {
             return Err("names_m goes from 2 to 100, and there are up to 4 languages".into());
@@ -129,20 +125,20 @@ impl Ways {
         Ok(())
     }
 
-    /// Its rows for the shader (87-way-lines.wgsl says what each holds) at `hour` of the ship's day, `now_s` seconds into
+    /// Its rows for the shader (87-way-lines.wgsl says what each holds), `now_s` seconds into
     /// the program's run (None: no swell runs, for whoever asked for less motion).
-    pub(super) fn rows(&self, day: &Sunline, hour: f32, now_s: Option<f64>, names: &[Option<Name>]) -> Vec<[f32; 4]> {
-        self.rows_with(glow_left(day, hour, self.halves_h, self.held), now_s.map(|t| (t / f64::from(self.swell_s)).rem_euclid(1.0) as f32), names)
+    pub(super) fn rows(&self, now_s: Option<f64>, names: &[Option<Name>]) -> Vec<[f32; 4]> {
+        self.rows_with(now_s.map(|t| (t / f64::from(self.swell_s)).rem_euclid(1.0) as f32), names)
     }
 
-    /// The same with `left` of its glow, and the swell so far on its way, 0 to 1.
-    fn rows_with(&self, left: f32, swell: Option<f32>, names: &[Option<Name>]) -> Vec<[f32; 4]> {
+    /// The same with the swell so far on its way, 0 to 1.
+    pub(super) fn rows_with(&self, swell: Option<f32>, names: &[Option<Name>]) -> Vec<[f32; 4]> {
         let mut out = vec![[self.lines.len() as f32, swell.unwrap_or(0.0), self.names_m, 0.0]];
         let mut name_at = 1 + LINE_ROWS * self.lines.len();
         let mut drawn = Vec::new();
         for (n, l) in self.lines.iter().enumerate() {
             let name = names.get(n).and_then(Option::as_ref);
-            let sends = l.glow.map(|c| c * light::units(self.nits, l.glow) * left);
+            let sends = l.glow.map(|c| c * light::units(self.nits, l.glow));
             out.push([sends[0], sends[1], sends[2], l.look as u32 as f32]);
             out.push([l.by_day[0], l.by_day[1], l.by_day[2], if swell.is_some() { l.swell } else { 0.0 }]);
             out.push([name_at as f32, name.map_or(0.0, |n| n.wide as f32), 0.0, 0.0]);

@@ -121,7 +121,7 @@ pub struct GrassInstance {
     pub pos_fade: [f32; 4],
     /// xyz = render-space local radial UP (unit), w = drawn height in metres.
     pub up_scale: [f32; 4],
-    /// x = yaw about up (radians) and 8 for each 255th of its tips' glow, y = wind phase, z = packed rgb, w = the lean along
+    /// x = yaw about up (radians) and 8 for each 255th of its tips' glow, y = wind phase and 8 times the color of that, z = packed rgb, w = the lean along
     /// the second axis.
     pub grass: [f32; 4],
 }
@@ -145,8 +145,11 @@ impl GrassInstance {
 
     /// Light its tips: `glow` of what the grass's material sends (0 to 1). The number goes with the yaw, which stays
     /// under 8.
-    pub fn glowing(mut self, glow: f32) -> Self {
+    pub fn glowing(mut self, glow: f32, color: [f32; 3]) -> Self {
         self.grass[0] = self.grass[0].rem_euclid(std::f32::consts::TAU) + 8.0 * (glow.clamp(0.0, 1.0) * 255.0).round();
+        // Four bits each, of the root: `grass_tint` in 87-road-paint.wgsl.
+        let code = color.iter().fold(0.0, |n, c| n * 16.0 + (c.clamp(0.0, 1.0).sqrt() * 15.0).round());
+        self.grass[1] = self.grass[1].rem_euclid(std::f32::consts::TAU) + 8.0 * code;
         self
     }
 
@@ -1118,12 +1121,12 @@ mod tests {
             "min(6.0e-3 * v2, 0.85)",
             // fragment: the type-23 branch
             "material_type >= 22.5 && material_type < 23.5",
-            // vertex: the glow comes off the yaw as `glowing` puts it there, and where on the blade a spot is off the mesh
+            // vertex: the glow and its color come off the yaw and the phase as `glowing` puts them there, and where on the blade a spot is off the mesh
             "let yaw = vertex.inst_grass.x - 8.0 * floor(vertex.inst_grass.x / 8.0);",
-            "out.pack.y = floor(vertex.inst_grass.x / 8.0) / 255.0;",
+            "out.pack.y = floor(vertex.inst_grass.x / 8.0) / 255.0 + 2.0 * floor(vertex.inst_grass.y / 8.0);",
             "out.uv = vec2<f32>(vertex.uv.y, vertex.position.y);",
             // fragment: and lights its edges and its rib
-            "material.base_color.rgb * grass_glow(is_lawn(), in.pack.y, in.uv, abs(s.uv_dx.x) + abs(s.uv_dy.x))",
+            "material.base_color.rgb * grass_tint(told) * grass_glow(is_lawn(), in.pack.y - 2.0 * told, in.uv, abs(s.uv_dx.x) + abs(s.uv_dy.x))",
         ] {
             assert!(
                 wgsl.contains(want),

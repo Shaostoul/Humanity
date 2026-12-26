@@ -33,7 +33,8 @@ struct Tuft {
     yaw: f32,
     phase: f32,
     color: f32,
-    /// How bright its tips are beside the brightest.
+    /// The color it glows in, and how bright that is beside the brightest.
+    glow: [f32; 3],
     bright: f32,
 }
 
@@ -148,16 +149,19 @@ fn gather((grass, shines, open): (&Grass, &Shines, &[(f32, f32)]), rings: &[(&Ri
                         }
                         let (h, tone) = (d(3), 0.75 + 0.5 * d(4));
                         let dry = 0.25 * d(5);
-                        let g = grass.color;
+                        let on = (across, (y as f64 + f64::from(d(1))) * side);
+                        let plant = grass.plant(on, (street.row, street.block));
+                        let g = plant.leaf;
                         out.push(Tuft {
                             foot,
                             up: street.ways(turned).0,
                             thr: 0.02 + 0.98 * d(6),
-                            height_m: grass.height_m.0 + (grass.height_m.1 - grass.height_m.0) * h * h,
+                            height_m: plant.tall * (grass.height_m.0 + (grass.height_m.1 - grass.height_m.0) * h * h),
+                            glow: plant.sends,
                             yaw: d(7) * 6.283,
                             phase: d(8) * std::f32::consts::TAU,
                             color: GrassInstance::pack_color([(g[0] + dry * g[1]) * tone, g[1] * tone, g[2] * tone]),
-                            bright: (Grass::DIMMEST + (1.0 - Grass::DIMMEST) * d(9)) * lively(y) * Grass::patches((across, (y as f64 + f64::from(d(1))) * side), (street.row, street.block)),
+                            bright: (Grass::DIMMEST + (1.0 - Grass::DIMMEST) * d(9)) * lively(y) * Grass::patches(on, (street.row, street.block)),
                         });
                         if out.len() >= MOST {
                             return out;
@@ -199,7 +203,7 @@ impl StreetGrass {
                 up_scale: up.extend(t.height_m * stands).to_array(),
                 grass: [t.yaw, t.phase, t.color, 0.0],
             };
-            out.push(blade.leaning(lean).glowing(Grass::glows(times, t.bright, step)));
+            out.push(blade.leaning(lean).glowing(Grass::glows(times, t.bright, step), t.glow));
         }
         out
     }
@@ -265,22 +269,32 @@ mod tests {
             let ground = floor.standing(t.foot.x, round / grid.radius_m).0;
             assert!(ground.distance(t.foot) < 1.0e-6, "it stands on the ground");
             assert!((t.up.length() - 1.0).abs() < 1.0e-9 && t.up.dot(t.foot * DVec3::new(0.0, 1.0, 1.0)) < 0.0, "and grows toward the axis");
-            assert!((grass.height_m.0..=grass.height_m.1).contains(&t.height_m));
+            let plant = grass.plants.iter().find(|p| p.sends == t.glow).expect("it is one of the file's plants");
+            assert!((plant.tall * grass.height_m.0..=plant.tall * grass.height_m.1).contains(&t.height_m));
         }
         assert!(in_strip.iter().all(|n| *n > 0), "{in_strip:?}");
     }
 
-    /// ITS TIPS GLOW, AND MORE WHERE A FOOT CAME DOWN: how bright each tuft is comes back out of the number the shader is
-    /// given, with the way it faces.
+    /// IT GLOWS IN ITS OWN COLOR, AND MORE WHERE A FOOT CAME DOWN: how bright each tuft is comes back out of the number the shader is
+    /// given, with the way it faces, and its color with how it sways.
+    /// Seen red (2026-12-26), with red and blue the wrong way round: "[1.0, 0.2, 0.008] comes back as [0.004444445, 0.21777777, 1.0]".
     /// Seen red (2026-12-25), when the glow was packed out of 250: "1 comes back as 0.98039216".
     #[test]
     fn a_tufts_glow_rides_with_its_yaw() {
         let blade = |yaw: f32| GrassInstance { pos_fade: [0.0; 4], up_scale: [0.0, 1.0, 0.0, 0.2], grass: [yaw, 0.0, 0.0, 0.0] };
         for (yaw, glow) in [(0.0, 0.0), (3.1, 1.0), (6.28, 0.5), (6.2832, 0.2)] {
-            let told = blade(yaw).glowing(glow).grass[0];
+            let told = blade(yaw).glowing(glow, [1.0, 0.2, 0.0]).grass[0];
             let k = (told / 8.0).floor();
             assert!((k / 255.0 - glow).abs() < 0.003, "{glow} comes back as {}", k / 255.0);
             assert!(((told - 8.0 * k) - yaw.rem_euclid(std::f32::consts::TAU)).abs() < 2.0e-4, "{yaw} comes back as {}", told - 8.0 * k);
+        }
+        for (phase, color) in [(0.0, [1.0, 0.2, 0.008]), (6.28, [0.0, 0.78, 0.55]), (3.0, [1.0; 3]), (1.0, [0.0; 3])] {
+            let told = GrassInstance { pos_fade: [0.0; 4], up_scale: [0.0, 1.0, 0.0, 0.2], grass: [0.0, phase, 0.0, 0.0] }.glowing(1.0, color).grass[1];
+            let code = (told / 8.0).floor();
+            let c = code as u32;
+            let back = [c >> 8, (c >> 4) & 15, c & 15].map(|v| (v as f32 / 15.0).powi(2));
+            assert!((0..3).all(|k| (back[k] - color[k]).abs() < 0.07), "{color:?} comes back as {back:?}");
+            assert!((told - 8.0 * code - phase).abs() < 0.004, "{phase} comes back as {}", told - 8.0 * code);
         }
         assert_eq!((Grass::glows(5.0, 1.0, 0.0), Grass::glows(5.0, 1.0, 1.0)), (0.2, 1.0));
     }

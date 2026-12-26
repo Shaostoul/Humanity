@@ -18,7 +18,7 @@ use crate::engine::street_art::StreetArt;
 use crate::engine::street_grass::StreetGrass;
 use crate::engine::street_ways::WayNets;
 use crate::engine::tread::{GrassUnderfoot, Tread, Underfoot};
-use crate::engine::path_stones::{Art, GrassNow, Here, Paths};
+use crate::engine::path_stones::{Art, Grass, GrassNow, Here, Paths};
 use crate::renderer::surface_marks::{level, Mark, MarkKind, Shape};
 use humanity_core::embedded_data::load_data_or_embedded;
 use humanity_systems::time::GameTime;
@@ -407,7 +407,7 @@ pub(crate) fn run(state: &mut EngineState) {
         out.truncate(most);
     }
     let s = &state.gui_state.prefs.settings;
-    let grass = here.as_ref().map(|h| GrassNow::at(files.glow.as_ref(), h.day, h.hour, s.plant_glow, (s.grass_density, s.grass_detail)));
+    let grass = here.as_ref().map(|_| GrassNow::at(files.glow.as_ref(), files.paths.grass.as_ref().map_or([1.0; 3], Grass::mean), s.plant_glow, (s.grass_density, s.grass_detail)));
     let paths = here.map_or_else(Vec::new, |h| {
         let h = Here { layers: &l.art, ..h };
         ways.lay(&*state, &h, files.paths.ways.as_ref(), files.paths.towns);
@@ -431,7 +431,7 @@ pub(crate) fn run(state: &mut EngineState) {
 /// The drawings on the streets within `reach` of the eye, in the render frame. One drawn with a kind the file does not have is left out.
 fn drawn(state: &EngineState, drawings: &StreetArt, (art, kinds): (&Art, &[MarkKind]), ship: &Pose, here: &Here, reach: f32) -> Vec<Mark> {
     let days = state.data_store.get::<std::sync::Mutex<GameTime>>("game_time").and_then(|m| m.lock().ok()).map_or(0.0, |t| t.elapsed_seconds / t.seconds_per_day());
-    let with: Vec<(Option<usize>, f32)> = art.with.iter().map(|w| (kinds.iter().position(|k| k.id == w.kind && k.shape == Shape::Art), w.sends(here.day, here.hour))).collect();
+    let with: Vec<(Option<usize>, f32)> = art.with.iter().map(|w| (kinds.iter().position(|k| k.id == w.kind && k.shape == Shape::Art), w.sends())).collect();
     let to_render = |d: DVec3| (ship.turn * d).as_vec3();
     let laid = drawings.near(art, &state.zone_view.streets(), ship.back().point(here.eye.as_dvec3()), f64::from(reach), days);
     laid.into_iter()
@@ -463,12 +463,12 @@ fn beside_the_streets(state: &mut EngineState, ship: &Pose, now: &GrassNow, now_
     let up = (ship.turn * DVec3::new(0.0, -plan.y, -plan.z).normalize_or(DVec3::Y)).as_vec3();
     let v = state.camera.view_matrix();
     let ahead = -Vec3::new(v.x_axis.z, v.y_axis.z, v.z_axis.z);
-    let glow = files.glow.as_ref().filter(|_| now.sends != [0.0; 3]);
+    let glow = files.glow.as_ref().filter(|_| now.sends > 0.0);
     let feet = files.feet.as_ref().and_then(|f| m.tread.underfoot(&f.grass, glow, ABOARD, now_s, (eye, up), |p| ship.point(p).as_vec3(), |d| (ship.turn * d).as_vec3()));
     let times = files.glow.map_or(1.0, |g| g.step);
     let tufts = m.street_grass.place((grass, &files.paths.shines, open), &rings, plan, ship, (eye, ahead), (now.cover, times), feet.as_ref());
     if let Some(g) = state.gpu.as_mut().filter(|g| g.renderer.world_built()) {
-        g.renderer.set_grass_aboard(&tufts, now.sends.map(|c| c * times));
+        g.renderer.set_grass_aboard(&tufts, [now.sends * times; 3]);
     }
 }
 

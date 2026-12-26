@@ -148,6 +148,14 @@ fn way_name(name: u32, long: i32, x: f32, up: f32, px: f32) -> f32 {
     return clamp(0.5 + (v - 0.5) * max(WAY_DOT / px, 1.0), 0.0, 1.0);
 }
 
+// How far beyond its outline a line keeps the ground clear of its own color, and from where on it does not: metres.
+const WAY_CLEAR: vec2<f32> = vec2<f32>(0.035, 0.06);
+
+// Whether two colors look alike, however bright each is.
+fn way_alike(a: vec3<f32>, b: vec3<f32>) -> f32 {
+    return smoothstep(0.93, 0.975, dot(a, b) / max(length(a) * length(b), 1.0e-9));
+}
+
 // `laid` with line `n` on it; `wide`: how much a pixel takes in, across the line and along it. `off`: how far the spot is from
 // its door, where that is near. `up`: how far to the left of whoever walks along the line, where its names have their tops; they
 // stand up to `until` metres along.
@@ -160,6 +168,8 @@ fn way_draw(ways: u32, n: u32, u: f32, s: f32, long: f32, wide: vec2<f32>, off: 
     let bold = smoothstep(WAY_FROM.x, WAY_FROM.y, px);
     var cover = 0.0;
     var dark = 0.0;
+    // How near the line's outline a spot is, beyond it.
+    var beside = 0.0;
     if (bold > 0.0) {
         // Still further off even that is a band as wide as it is on average, and its outline.
         let plain = smoothstep(0.03, 0.09, px);
@@ -168,14 +178,17 @@ fn way_draw(ways: u32, n: u32, u: f32, s: f32, long: f32, wide: vec2<f32>, off: 
             let shape = min(way_shape(look, u / WAY_BOLD.x, s / WAY_BOLD.x, long / WAY_BOLD.x) * WAY_BOLD.x - WAY_BOLD.y, off - WAY_END);
             cover = clamp(0.5 - shape / px, 0.0, 1.0);
             dark = clamp(0.5 - (shape - WAY_RIM) / px, 0.0, 1.0);
+            beside = 1.0 - smoothstep(WAY_CLEAR.x, WAY_CLEAR.y, shape - WAY_RIM);
         }
         cover = mix(cover, road_box(u, -half, half, wide.x), plain);
         dark = mix(dark, road_box(u, -half - 1.6 * WAY_RIM, half + 1.6 * WAY_RIM, wide.x), plain);
     }
     if (bold < 1.0) {
+        var close = 0.0;
         let shape = min(way_shape(look, u / WAY_SCALE, s / WAY_SCALE, long / WAY_SCALE) * WAY_SCALE, off - WAY_END);
         var drawn = clamp(0.5 - shape / px, 0.0, 1.0);
         var round_it = clamp(0.5 - (shape - WAY_RIM) / px, 0.0, 1.0);
+        close = 1.0 - smoothstep(WAY_CLEAR.x, WAY_CLEAR.y, shape - WAY_RIM);
         let name = path_row(ways + 3u + 4u * n);
         if (until > 0.0 && name.y > 0.0) {
             // Each line's stand a little further on than its neighbor's.
@@ -188,22 +201,27 @@ fn way_draw(ways: u32, n: u32, u: f32, s: f32, long: f32, wide: vec2<f32>, off: 
                 // On a plate with round ends.
                 let past = vec2<f32>(max(abs(x - 0.5 * name_long) - 0.5 * name_long, 0.0), u);
                 round_it = clamp(0.5 - (length(past) - WAY_REACH + 0.5 * px) / px, 0.0, 1.0);
+                close = 1.0 - smoothstep(WAY_CLEAR.x, WAY_CLEAR.y, length(past) - WAY_REACH);
             }
         }
         cover = mix(drawn, cover, bold);
         dark = mix(round_it, dark, bold);
+        beside = mix(close, beside, bold);
     }
     let gone = part * (1.0 - smoothstep(0.12, 0.5, max(wide.x, 0.3 * wide.y)));
     let rim = dark * 0.9 * gone;
     cover = cover * gone;
     // The swell: it comes and goes within a fifth of its time.
     let beat = pow(0.5 + 0.5 * cos((s / way_apart(long, 12.0) - path_row(ways).y) * 6.2831853), 12.0);
-    out.on.albedo = mix(mix(laid.on.albedo, vec3<f32>(0.022, 0.024, 0.028), rim), day.rgb, cover);
+    // No stone in the line's own color lies right beside it: where the ground looks like it there is only sand.
+    let quiet = beside * gone * max(way_alike(laid.sends, night.rgb), way_alike(laid.on.albedo, day.rgb));
+    let ground = mix(laid.on.albedo, vec3<f32>(0.24, 0.20, 0.145), 0.85 * quiet);
+    out.on.albedo = mix(mix(ground, vec3<f32>(0.022, 0.024, 0.028), rim), day.rgb, cover);
     out.on.metallic = laid.on.metallic * (1.0 - rim);
     out.on.roughness = mix(laid.on.roughness, 0.62, rim);
     out.on.f0 = mix(laid.on.f0, vec3<f32>(0.04), rim);
     out.lean = laid.lean * (1.0 - rim);
-    out.sends = laid.sends * (1.0 - rim) + night.rgb * (cover * (1.0 + day.w * beat));
+    out.sends = laid.sends * ((1.0 - rim) * (1.0 - 0.94 * quiet)) + night.rgb * (cover * (1.0 + day.w * beat));
     return out;
 }
 

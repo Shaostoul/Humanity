@@ -31,11 +31,11 @@ make sure you inform the duet to update docs as you develop them."
 
 - Player guides that describe walking on the ship at night, and any page that lists what "Surface marks" in Settings >
   Graphics turns off: the sidewalks are a mosaic of colored glass by day and
-  glow after dark, brightest round the eight town centres, each town in a pattern and tint of its own that runs into the
-  next town's, and Off takes them away.
-- The modder guides (docs/user/creating/): `data/marks/paths.ron` is a new file to change in Notepad (kinds of stones,
+  glow after dark, brightest round the eight town centres, each town in a pattern of its own and each street in a palette of its own
+  (Main Street the rainbow), and Off takes them away. They always glow, and need no charging: paint that runs on a little electricity.
+- The modder guides (docs/user/creating/): `data/marks/paths.ron` is a new file to change in Notepad (the colors by name, the palettes and what they glow: `Same`, `Inverse` or `Named`,
   which side of which street, what a town may be dealt; how brightly which streets shine, `shines`; the roads' lines, crossings and reflectors; where the grass
-  stands; `border`, the row of plain stones round every bed). It reloads live. `data/plants_visual.ron` has a new part, `glows`: how a plant glows after dark.
+  stands and its up to five plants; `border`, the row of plain stones round every bed). It reloads live. `data/plants_visual.ron` has a new part, `glows`: how strongly a plant glows.
 - The guide to the graphics settings, where there is one: a new slider, Glowing plants. Surface marks has a new level, Detailed, between
   Simplified and Full, and the levels now also say how many layers of art the ship's streets have (3, 6 and 8).
 - The modder guides, again: `among` in `data/marks/paths.ron` (what stones are made of, gold lines, small tiles, and the leaves, flowers

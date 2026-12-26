@@ -589,8 +589,7 @@ pub(crate) fn sidewalks_here(state: &EngineState) -> Option<crate::engine::path_
         down: (stands.turn * down).as_vec3(),
         out_m,
         rings: rings.map(|r| crate::engine::path_stones::RingHere { from_m: r.x0 - eye.x, round_m: r.grid.radius_m * down.z.atan2(-down.y), grid: &r.grid, doors: &r.doors }).collect(),
-        day,
-        hour: humanity_systems::time::ship_hour(&state.data_store),
+        lux: day.light_at(humanity_systems::time::ship_hour(&state.data_store)).lux,
         layers: &[],
         open: &world.open_strips,
         // The computer's own clock: the game's can run a thousand times as fast.

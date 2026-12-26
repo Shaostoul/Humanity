@@ -1987,10 +1987,10 @@ fn vs_main(vertex: VertexInput) -> VertexOutput {
         wind_class = clamp(material.params.w, 0.0, 2.0); // type 19: opt-in
     }
     if (wind_class >= 0.5) {
-        let wind_pos = blown(vertex.position, vertex.uv.x, vertex.inst_grass.y, is_grass, wind_class, camera.sun_color.w);
+        let wind_pos = blown(vertex.position, vertex.uv.x, vertex.inst_grass.y - 8.0 * floor(vertex.inst_grass.y / 8.0), is_grass, wind_class, camera.sun_color.w);
         // TAA: the same sway at last frame's clock, for the motion target (renderer/taa.rs).
         if (camera.taa.z > 0.5) {
-            prev_local = blown(vertex.position, vertex.uv.x, vertex.inst_grass.y, is_grass, wind_class, camera.taa.w);
+            prev_local = blown(vertex.position, vertex.uv.x, vertex.inst_grass.y - 8.0 * floor(vertex.inst_grass.y / 8.0), is_grass, wind_class, camera.taa.w);
         } else {
             prev_local = wind_pos;
         }
@@ -2134,8 +2134,8 @@ fn vs_main(vertex: VertexInput) -> VertexOutput {
     if (is_grass) {
         // How far from the blade's rib this is toward its edges (-1 and 1), and how high up the tuft (1 is its full height).
         out.uv = vec2<f32>(vertex.uv.y, vertex.position.y);
-        // And how brightly the tuft glows. (Not in inst_data.w, which is a fade: obj_lod_fade.)
-        out.pack.y = floor(vertex.inst_grass.x / 8.0) / 255.0;
+        // And how brightly the tuft glows, and twice the number of its color. (Not in inst_data.w, which is a fade: obj_lod_fade.)
+        out.pack.y = floor(vertex.inst_grass.x / 8.0) / 255.0 + 2.0 * floor(vertex.inst_grass.y / 8.0);
         let cpk = u32(round(max(vertex.inst_grass.z, 0.0)));
         out.inst_data = vec4<f32>(
             f32((cpk >> 16u) & 255u) / 255.0,

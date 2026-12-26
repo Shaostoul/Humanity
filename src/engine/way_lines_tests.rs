@@ -220,7 +220,7 @@ fn every_look_is_its_own_and_keeps_its_light() {
 /// 0.00000016421635".
 #[test]
 fn a_line_is_still_a_shape_from_thirty_metres() {
-    let rows = shipped().rows_with(1.0, None, &[]);
+    let rows = shipped().rows_with(None, &[]);
     let module = Evaluator::parse(&shader(Some(&rows))).expect("the part parses");
     let ev = Evaluator::new(&module);
     let zero = || Value::vec(&[0.0; 3]);
@@ -263,7 +263,7 @@ fn the_shader_reads_a_name() {
     let mut names = vec![None; ways.lines.len()];
     names[1] = Some(Name { wide: 3, dots: vec![15; 3 * NAME_DOTS as usize] });
     names[3] = Some(name.clone());
-    let rows = ways.rows_with(1.0, Some(0.5), &names);
+    let rows = ways.rows_with(Some(0.5), &names);
     let row = rows[LINE_ROWS * 3 + 3];
     assert_eq!((row[1], rows[3][1]), (7.0, 0.0), "how long the fourth line's name is, and the first has none");
     // As much as the interpreter carries: the name alone.

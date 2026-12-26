@@ -50,8 +50,9 @@ spare. Only the strands near the eye are tufts (22 m); the grass past them is pa
 
 ## Glowing stones
 
-Pebbles of glass and glaze set close together in warm sand, a mosaic in full color by day, which drinks the day's light and
-glows after dark: on every street of every ring of the ship.
+Pebbles of glass and glaze set close together in warm sand, a mosaic in full color by day, which glows by itself all the time and
+which the dark makes visible: on every street of every ring of the ship, each street in colors of its own. The glow is paint that
+runs on a little electricity (electroluminescent paint, which exists for cars).
 The operator, 2026-12-24, on a photo of such a path: "like this is an option for a simple sparkle effect." And the same
 night: "For the sake of visual beauty let's just do the whole ship, not just the town. That way when we fly around
 everything looks stunning."
@@ -64,17 +65,16 @@ everything looks stunning."
   sand left (each keeps the part nearer to it by its size, a "power diagram"). Most take after their neighbors, so that loose
   ones lie in twos, threes and fours. The sand between the pattern's stones takes some of their color, so the drawing holds
   together from further off than its stones can be told apart.
-- **Two colors draw the pattern, two are strewn over it.** The second of the pattern is a sunflower's heart and a mandala's
-  star; the few strewn ones lie everywhere.
+- **A palette draws the pattern, two colors are strewn over it.** See "A palette for each street" below.
 - **The pattern and the stones are two things.** The pattern says how thick they lie at a spot (`Drifts`, `Swirls`,
-  `Waves`, `Sunflowers`, `Mandalas`), the kind what they are. Kinds, sidewalks (which side of which street, how wide)
+  `Waves`, `Sunflowers`, `Mandalas`), and the palette what color they are. Palettes, sidewalks (which side of which street, how wide)
   and what a town may be dealt are rows of `data/marks/paths.ron`; only a new pattern is code (`path_pattern`).
 - **Three widths of street**, as the ship lays them ([home-grid.md](home-grid.md), 12.2): a town's own Main Street with a
   sidewalk of 2 m on both sides (`Main`), the other 56 streets along the ring with 1.5 m (`Avenue`), and the streets round
   the ring, one lane that walkers and carts share, with stones along both its edges (`Round`). A test reads the ship's own
   `data/ship/streets.ron` and refuses a stone, a line or a drawing that lies on anything it is not meant for.
-- **Towns differ, and run into each other.** Each ring has eight towns, and each is dealt a pattern and a tint by its number,
-  never its neighbor's. Toward the next town more and more stones have that one's colors, half of them where the two meet.
+- **Towns differ, and run into each other.** Each ring has eight towns, and each is dealt a pattern by its number,
+  never its neighbor's. The colors belong to the streets.
 - **The town centres shine** (`shines`): from high up the streets glow unevenly, as a city does. All of the light is round the
   eight centres and along their own Main Streets, less than a third far from them, and there it differs from one stretch between
   two crossings to the next. The grass beside them does as the stones do.
@@ -83,9 +83,10 @@ everything looks stunning."
   dimmer, less of it the more stones it holds, and none past about 100 m. Far, where a sidewalk is thinner than a pixel, the
   pixel takes as much of it as it covers, fading to its sides. So a path glimmers as you walk, the land overhead is a fine
   net, and neither flickers. Tests run the shader and add the light up at each distance.
-- **The glow** is full by day, brightest to the eye at dusk, falls to about a third (`held`), half of the way every two
-  hours (`halves_h`), and stays there until morning. It is far brighter than real glow stones are: a street lamp would
-  drown those. The light they would throw on people and walls is left out, for it is weak beside the lamps.
+- **The glow is always the same** (the operator, 2026-12-26: "We can just say it permanently glows, no recharge needed."). Nothing
+  charges, fades or waits for an hour. In the daylight it is too faint to see, and after dark it is what the street is drawn with.
+  It is far brighter than such paint is: a street lamp would drown that. The light they would throw on people and walls is left
+  out, for it is weak beside the lamps.
 - **By day** they are what the street is bright with (the operator, 2026-12-24: "I don't want daylight to be boring"): each
   color has one for the day and one for the night, and one stone in twenty is polished and glints as you pass. The sand has
   grains and is darker right beside a stone, so that the stones sit in it.
@@ -101,6 +102,25 @@ everything looks stunning."
   screen (about 30% at the worst, which is both sidewalks from 9 m up); over a whole street they would not. A test looks, and nothing
   flashes or moves. From high up the streets are thin lines far apart, a fiftieth of the ground, and uneven.
 - **Kept off the road.** Roads get lines and reflectors, and chalk only where it wears off again.
+
+### A palette for each street
+
+The operator, 2026-12-26: "We have the full rainbow available to us. We don't just have to do blue."
+
+- **Every stone glows in one strong color.** `colors` in `data/marks/paths.ron` names each once: what the glaze is by day and what it
+  is as a light. All palettes together are made as bright as each other (`nits`), so no street outshines the next.
+- **A street has a palette** (`palettes`): one to eight of those colors, which run one into the next along the pattern, round after
+  round (`runs_m`, 9 to 14 m). Between two colors a stone has the one or the other, more and more of the next, so none is a muddy
+  mix. The two ribbons of a pattern are a part of the round apart, and a flower's heart is the color across from its petals.
+  Main Street has the rainbow; the other streets are dealt the rest one after the other, so that no two side by side are alike.
+- **What the stones glow beside what they are by day** is `glow`: `Same`, their own color; `Inverse`, the opposite one (orange stones
+  glow blue and green ones pink); or `Named([...])`, a color for each. The opposite is half way round the color wheel as the eye has
+  it (Oklab, Björn Ottosson, 2020, in the public domain), as strong as a screen can show and as bright as the color itself where
+  the screen can. (`src/engine/path_colors.rs`)
+- **No gray at dusk.** Paint and a light of the opposite color add up to gray. So a glow of another color than the paint comes up
+  while the daylight goes from 60 to 15 lux, stone by stone and not all together: hardly any stone is ever both.
+- **The lines and their names keep their color** day and night, whatever the palette's glow: "follow the green vine" is true at any
+  hour. No stone in a line's own color shines right beside it: within a few centimetres of the line there is only sand where one would be.
 
 ### Layers of the mosaic
 
@@ -160,16 +180,17 @@ itself is the ship's.
 ## Glowing grass
 
 Real blades stand on the planted strips of every street of the ship: between sidewalk and curb, which leaves them out where
-people cross to a door, and on both sides of the lanes round the ring. After dark their edges and ribs glow, and where a foot comes
+people cross to a door, and on both sides of the lanes round the ring. Their edges and ribs glow, and where a foot comes
 down they swell brighter and fade again over a few seconds.
 
-- **Where they stand**: `grass` in `data/marks/paths.ron` (which strips, how many tufts, how tall, what color). Each tuft's
+- **Where they stand**: `grass` in `data/marks/paths.ron` (which strips, how many tufts, how tall, which plants). Each tuft's
   place comes from its own square of ground, so everybody sees the same ones and nothing is sent
   (`src/engine/street_grass.rs`). The blades are the planet's (one shared tuft drawn many times,
   `src/renderer/grass_draw.rs`) and follow the same settings for grass: cover, detail and distance.
-- **How they glow**: a row of `glows` in `data/plants_visual.ron`: color, brightness, how long after dusk they are awake,
-  how much brighter a step makes them, how far from the sole, how fast it rises and fades. The dawn puts them out.
-  Garden plants that glow get a row of their own there later.
+- **Up to five plants** (`plants`, 2026-12-26), each with a leaf, a height and a glow of its own by the name of a color: green,
+  violet, turquoise, orange and pink. They grow in patches a few steps long, the same for everybody, and never change color.
+- **How they glow**: a row of `glows` in `data/plants_visual.ron`: brightness, how much brighter a step makes them, how far from the
+  sole, how fast it rises and fades. Garden plants that glow get a row of their own there later.
 - **Only along the lines of a blade**: its two edges, soft toward the inside, and a thin line along its rib, stronger the higher up the
   tuft. Between them it stays dark. And not everywhere alike: some patches a step or two across shine strongly and others hardly at all
   (`grass_patches` in `87-road-paint.wgsl`, `Grass::patches` for the tufts). The ground sends the same light, patch for

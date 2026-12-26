@@ -57,12 +57,12 @@ fn every_level_adds_layers() {
 /// Seen red (2026-12-26), when the tiles asked no level: "with every layer off something of them is still there".
 #[test]
 fn a_layer_left_out_is_not_there() {
-    let (plan, day, p) = (the_plan(), the_day(), shipped());
+    let (plan, p) = (the_plan(), shipped());
     let w = walk(&p, Street::Main);
     let (start, edge) = Street::Main.starts(&plan.rings[0].grid, 5, 0).expect("it is there");
-    let here = seen_from(&plan, &day, 1.7, start + 20.0, edge);
+    let here = seen_from(&plan, 1.7, start + 20.0, edge);
     let seen = |p: &Paths, layers: &[Layer]| {
-        let here = Here { layers, ..seen_from(&plan, &day, 1.7, start + 20.0, edge) };
+        let here = Here { layers, ..seen_from(&plan, 1.7, start + 20.0, edge) };
         let rows = p.rows(&here, None, &[], &[]);
         let module = Evaluator::parse(&shader(Some(&rows))).expect("the part parses");
         let ev = Evaluator::new(&module);
@@ -130,13 +130,13 @@ fn every_kind_of_stone_is_its_own_and_keeps_the_light() {
 #[test]
 fn a_piece_lies_where_the_file_says() {
     let p = shipped();
-    let (kind, half) = (p.stones[0].rows(1.0), 0.75f32);
-    let tables_at = KIND_ROWS + path_art::ROWS;
-    let rows: Vec<_> = kind.iter().copied().chain(among(&p).head(&Layer::ALL, 1.0, tables_at)).chain(among(&p).tables(&Layer::ALL, tables_at)).collect();
+    let (kind, half) = (two(&p, "rainbow"), 0.75f32);
+    let tables_at = kind.len() + path_art::ROWS;
+    let rows: Vec<_> = kind.iter().copied().chain(among(&p).head(&Layer::ALL, tables_at)).chain(among(&p).tables(&Layer::ALL, tables_at)).collect();
     let module = Evaluator::parse(&shader(Some(&rows))).expect("the part parses");
     let ev = Evaluator::new(&module);
     let at = |pattern: Pattern, q: [f32; 2], px: f32| {
-        let args = vec![Value::U32(0), Value::U32((tables_at + pattern as usize) as u32), v2(q[0], q[1]), Value::F32(half), Value::F32(px), Value::U32(0), Value::Bool(false)];
+        let args = vec![Value::U32(0), Value::U32((tables_at + pattern as usize) as u32), v2(q[0], q[1]), Value::F32(half), Value::F32(px), mixed(0.4, 0.0, 0.0, 1.0), Value::Bool(false)];
         let Value::Composite(piece) = ev.call("path_piece", args).expect("path_piece runs") else { panic!("a struct") };
         let Value::Composite(is) = &piece[2] else { panic!("a struct") };
         (piece[0].floats().unwrap()[0], piece[1].floats().unwrap()[0], three(&is[0]))
@@ -147,10 +147,15 @@ fn a_piece_lies_where_the_file_says() {
             for (round, side) in [(0.0, 1.0), (1.0, -1.0), (2.0, 1.0)] {
                 let (cover, leaves, sends) = at(i.pattern, [x * side, i.starts + y + round * i.every], 0.001);
                 assert!(cover > 0.95 && leaves < 0.05, "{:?}'s piece {n}, a {shape:?}, covers {cover} of its middle in round {round}", i.pattern);
-                // A heart has the town's palest color.
-                let own = [usize::from(color), 3].map(|c| kind[4 + c]);
-                let like = |c: [f32; 4]| {
-                    let (a, b) = (light::luminance([c[0], c[1], c[2]]), light::luminance(sends));
+                // The palette's own there, or one of the two of its loose stones. A heart has the second of those.
+                let own = [color, 3].map(|c| {
+                    let pick = if c < 2 { v2(0.0, f32::from(c) * 0.3333) } else { v2(f32::from(c) - 1.0, 0.5) };
+                    let there = (i.starts + y + round * i.every) * half * kind[STONE_ROWS][1];
+                    let Value::Composite(dye) = ev.call("path_dye", vec![mixed(there, 0.0, 0.0, 1.0), pick]).expect("path_dye runs") else { panic!("a struct") };
+                    three(&dye[0])
+                });
+                let like = |c: [f32; 3]| {
+                    let (a, b) = (light::luminance(c), light::luminance(sends));
                     (0..3).all(|k| (c[k] / a - sends[k] / b).abs() < 0.05)
                 };
                 assert!(own.into_iter().any(like), "{:?}'s piece {n}, a {shape:?}, sends {sends:?}, which is not color {color}", i.pattern);
@@ -160,9 +165,9 @@ fn a_piece_lies_where_the_file_says() {
             let others = i.pieces.iter().any(|o| (o.1 .0 - out[0]).hypot(o.1 .1 - out[1]) < o.3 + 0.04);
             assert!(others || at(i.pattern, [out[0], i.starts + out[1]], 0.001).0 == 0.0, "{:?}'s piece {n} is larger than it says", i.pattern);
         }
-        // From far off all of them are one even color, before they could flicker.
+        // From far off they lie evenly everywhere, before they could flicker.
         let far: Vec<_> = (0..50).map(|n| at(i.pattern, [dice(n, 1) * 2.0 - 1.0, dice(n, 2) * 9.0], 0.1)).collect();
-        assert!(far[0].0 > 0.01 && far.iter().all(|f| *f == far[0]), "{:?}", i.pattern);
+        assert!(far[0].0 > 0.01 && far.iter().all(|f| (f.0, f.1) == (far[0].0, far[0].1)), "{:?}", i.pattern);
         // As much as there is of them near by.
         let near = (0..6000).map(|n| at(i.pattern, [dice(n, 1) * 2.0 - 1.0, dice(n, 2) * i.every * 2.0], 0.001).0).sum::<f32>() / 6000.0;
         assert!((near / far[0].0 - 1.0).abs() < 0.15, "{:?}: they cover {near} of the ground, and {} from far", i.pattern, far[0].0);
@@ -198,17 +203,17 @@ fn the_pieces_make_no_rows() {
 /// sends from far".
 #[test]
 fn the_layers_keep_the_light_of_the_street() {
-    let (plan, day, p) = (the_plan(), the_day(), shipped());
+    let (plan, p) = (the_plan(), shipped());
     let w = walk(&p, Street::Main);
     let (start, edge) = Street::Main.starts(&plan.rings[0].grid, 5, 0).expect("it is there");
     let level = |deal: Deal, layers: &[Layer], wide: f32| {
         let p = Paths { deals: vec![deal], ..p.clone() };
-        let here = Here { layers, ..seen_from(&plan, &day, 1.7, start + 20.0, edge) };
+        let here = Here { layers, ..seen_from(&plan, 1.7, start + 20.0, edge) };
         let module = Evaluator::parse(&shader(Some(&p.rows(&here, None, &[], &[])))).expect("the part parses");
         let ev = Evaluator::new(&module);
         (0..5000).map(|i| {
             let across = (dice(i, 1) - 0.5) * (w.wide_m - 0.24) + w.middle_m;
-            light::luminance(floor_at(&ev, &here, f64::from(dice(i, 2)) * 11.0, f64::from(across), wide).0)
+            light::luminance(floor_at(&ev, &here, f64::from(dice(i, 2)) * 14.0, f64::from(across), wide).0)
         }).sum::<f32>()
     };
     std::thread::scope(|s| {
@@ -221,7 +226,8 @@ fn the_layers_keep_the_light_of_the_street() {
         for (pattern, near, plain, far) in runs {
             let (near, plain, far) = (near.join().expect("it runs"), plain.join().expect("it runs"), far.join().expect("it runs"));
             assert!((near / far - 1.0).abs() < 0.25, "{pattern:?}: from near {} of what it sends from far", near / far);
-            assert!((0.8..1.6).contains(&(near / plain)), "{pattern:?}: with all the layers {} of what it sends without", near / plain);
+            // What was empty has leaves and flowers now, and shines as well: up to twice as bright.
+            assert!((0.8..2.0).contains(&(near / plain)), "{pattern:?}: with all the layers {} of what it sends without", near / plain);
         }
     });
 }
@@ -230,10 +236,10 @@ fn the_layers_keep_the_light_of_the_street() {
 /// Seen red (2026-12-26), when gold was not metal: "0 of 4000 spots are gold".
 #[test]
 fn the_strips_are_metal() {
-    let (plan, day, p) = (the_plan(), the_day(), shipped());
+    let (plan, p) = (the_plan(), shipped());
     let w = walk(&p, Street::Main);
     let (start, edge) = Street::Main.starts(&plan.rings[0].grid, 5, 0).expect("it is there");
-    let here = Here { layers: &[Layer::Gold], ..seen_from(&plan, &day, 1.7, start + 20.0, edge) };
+    let here = Here { layers: &[Layer::Gold], ..seen_from(&plan, 1.7, start + 20.0, edge) };
     let module = Evaluator::parse(&shader(Some(&p.rows(&here, None, &[], &[])))).expect("the part parses");
     let ev = Evaluator::new(&module);
     let mut found = 0;

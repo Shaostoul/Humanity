@@ -15,11 +15,12 @@
 use glam::Vec3;
 use humanity_ship::home_variety::seed_of;
 use humanity_ship::ship_gen::RingGrid;
-use humanity_ship::sunline::Sunline;
 use humanity_terrain::planet_chunks::{grass_far_m, grass_layer_on};
 use serde::Deserialize;
+use std::collections::BTreeMap;
 
 use crate::engine::path_art::{self, Among};
+use crate::engine::path_colors::{self, Dye, Glow, Palette};
 use crate::renderer::surface_marks::Layer;
 use crate::renderer::lattice_noise::{lattice_hash, value_noise};
 use crate::renderer::light;
@@ -35,19 +36,13 @@ pub enum Pattern {
     Mandalas,
 }
 
-/// One kind of stones, a row of the file's `stones`.
-#[derive(Debug, Clone, PartialEq, Deserialize)]
+/// The stones themselves, the file's `stones`: whatever street they lie in, whose palette (engine/path_colors.rs) colors them.
+#[derive(Debug, Clone, Default, PartialEq, Deserialize)]
 #[serde(deny_unknown_fields)]
 pub struct Stones {
-    pub id: String,
     pub cell_m: f32,
     pub stone_m: (f32, f32),
-    /// Those the pattern is drawn with, and those strewn over all of it.
-    pub pattern: Vec<Color>,
-    pub strewn: Vec<Color>,
     pub nits: f32,
-    pub halves_h: f32,
-    pub held: f32,
     pub bed: [f32; 3],
     pub bed_hides: f32,
     /// How much of the pattern's color the bed between its stones takes.
@@ -56,15 +51,6 @@ pub struct Stones {
     /// Of an average square that holds a stone (`add_up`), worked out once when the file is read.
     #[serde(skip)]
     pub sums: [f32; 4],
-}
-
-/// One color of a kind of stones: what it glows, what it is by day, and how many of its like have it.
-#[derive(Debug, Clone, Copy, PartialEq, Deserialize)]
-#[serde(deny_unknown_fields)]
-pub struct Color {
-    pub glow: [f32; 3],
-    pub by_day: [f32; 3],
-    pub share: f32,
 }
 
 /// How brightly the streets glow, the file's `shines`: all of it round a town's centre, and `quiet` of it far from one; `reach_m`
@@ -143,7 +129,7 @@ pub struct Border {
 
 /// One sidewalk of every street of its kind, a row of the file's `sidewalks`: how far across the street its middle
 /// is, as a lamp's row is (data/ship/street_lamps.ron), and its own pattern, or its town's.
-#[derive(Debug, Clone, Copy, PartialEq, Deserialize)]
+#[derive(Debug, Clone, PartialEq, Deserialize)]
 #[serde(deny_unknown_fields)]
 pub struct Sidewalk {
     pub street: Street,
@@ -151,6 +137,9 @@ pub struct Sidewalk {
     pub wide_m: f32,
     #[serde(default)]
     pub pattern: Option<Pattern>,
+    /// Its palette, by its id. Without one each of its streets is dealt one.
+    #[serde(default)]
+    pub palette: Option<String>,
 }
 
 /// Something painted on every street of its kind, a row of the file's `roads`: from and to across the street and along
@@ -197,16 +186,30 @@ pub struct Grass {
     pub strips: Vec<Strip>,
     pub per_m2: f32,
     pub height_m: (f32, f32),
-    pub color: [f32; 3],
+    /// They stand in patches, one kind in each.
+    pub plants: Vec<Plant>,
     /// Its row of `glows` in data/plants_visual.ron.
     pub glow: String,
 }
 
-/// How the grass is this frame: the light its tips send with nobody near (scene units), and how thick (1 is all of it)
-/// and how far off tufts are drawn.
+/// One kind of plant in the strips: its leaf by day, how tall it is beside the others, and the name of the color its edges and rib
+/// glow in.
+#[derive(Debug, Clone, PartialEq, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct Plant {
+    pub leaf: [f32; 3],
+    pub tall: f32,
+    pub glow: String,
+    /// That color, looked up when the file is read.
+    #[serde(skip)]
+    pub sends: [f32; 3],
+}
+
+/// How the grass is this frame: how strongly the brightest blades' own color shines with nobody near (scene units), and how thick (1
+/// is all of it) and how far off tufts are drawn.
 #[derive(Debug, Clone, Copy, PartialEq)]
 pub struct GrassNow {
-    pub sends: [f32; 3],
+    pub sends: f32,
     pub cover: f32,
     pub far_m: f32,
 }
@@ -231,8 +234,6 @@ pub struct ArtWith {
     pub wears_to: f32,
     pub glows: f32,
     pub nits: f32,
-    pub halves_h: f32,
-    pub held: f32,
 }
 
 /// The drawings on the streets, the file's `art` (engine/street_art.rs lays them).
@@ -259,11 +260,11 @@ impl Art {
             if w.share.len() != self.strips.len() {
                 return wrong("share has one number for each strip");
             }
-            if [w.wears_to, w.glows, w.held].iter().chain(&w.share).any(|v| !(0.0..=1.0).contains(v)) {
+            if [w.wears_to, w.glows].iter().chain(&w.share).any(|v| !(0.0..=1.0).contains(v)) {
                 return wrong("share, wears_to, glows and held go from 0 to 1");
             }
-            if !(0.1..=1000.0).contains(&w.days) || !(0.0..=200.0).contains(&w.nits) || !(w.halves_h > 0.0 && w.halves_h.is_finite()) {
-                return wrong("days goes from 0.1 to 1000, nits from 0 to 200, and halves_h is more than 0");
+            if !(0.1..=1000.0).contains(&w.days) || !(0.0..=200.0).contains(&w.nits) {
+                return wrong("days goes from 0.1 to 1000, and nits from 0 to 200");
             }
         }
         Ok(())
@@ -271,9 +272,9 @@ impl Art {
 }
 
 impl ArtWith {
-    /// What a white line of the drawings that glow sends out at `hour`, in the light's units.
-    pub fn sends(&self, day: &Sunline, hour: f32) -> f32 {
-        light::units(self.nits, [1.0; 3]) * glow_left(day, hour, self.halves_h, self.held)
+    /// What a white line of the drawings that glow sends out, in the light's units.
+    pub fn sends(&self) -> f32 {
+        light::units(self.nits, [1.0; 3])
     }
 }
 
@@ -281,7 +282,6 @@ impl ArtWith {
 #[derive(Debug, Clone, PartialEq, Deserialize)]
 #[serde(deny_unknown_fields)]
 pub struct Deal {
-    pub stones: String,
     pub pattern: Pattern,
     pub thick: (f32, f32),
 }
@@ -290,7 +290,13 @@ pub struct Deal {
 #[derive(Debug, Clone, Default, PartialEq, Deserialize)]
 #[serde(deny_unknown_fields)]
 pub struct Paths {
-    pub stones: Vec<Stones>,
+    pub stones: Stones,
+    /// The colors by their names, what the stones glow, and the streets' palettes of them. Those that no sidewalk asks for are dealt
+    /// to the streets that ask for none, one after the other.
+    pub colors: BTreeMap<String, Dye>,
+    #[serde(default)]
+    pub glow: Glow,
+    pub palettes: Vec<Palette>,
     pub sidewalks: Vec<Sidewalk>,
     /// The row of plain stones set round every bed. Without it the pattern goes to the edge.
     #[serde(default)]
@@ -323,7 +329,7 @@ pub struct RingHere<'a> {
 }
 
 /// Where the eye is among the rings of the ship: itself, the way along the ship and straight down from the axis, in the
-/// render frame; how far it is from the axis; and the ship's day with its hour.
+/// render frame; how far it is from the axis; and how light its day is.
 #[derive(Debug, Clone)]
 pub struct Here<'a> {
     pub eye: Vec3,
@@ -331,8 +337,8 @@ pub struct Here<'a> {
     pub down: Vec3,
     pub out_m: f64,
     pub rings: Vec<RingHere<'a>>,
-    pub day: &'a Sunline,
-    pub hour: f32,
+    /// How much daylight falls on the streets.
+    pub lux: f32,
     /// Which layers of the mosaic the person's graphics settings draw.
     pub layers: &'a [Layer],
     /// Where along the avenues the planted strips are paved instead (`openings_m` in data/ship/streets.ron): metres from the fore
@@ -353,14 +359,15 @@ const MOST_PAINTS: usize = 32;
 /// The rows a paint takes, and the places where the planted strips are paved, two to a row.
 const PAINT_ROWS: usize = 4;
 const OPEN_ROWS: usize = humanity_ship::streets::MOST_OPENINGS.div_ceil(2);
-/// How many colors the pattern can have, and what is strewn over it; and how many rows of the buffer a kind takes.
-const COLORS: usize = 2;
-const KIND_ROWS: usize = 4 + 4 * COLORS;
+/// Where in the head the stones stand and, after them, how far the dusk is and the plants of the strips; and how many rows those take.
+const STONE_ROWS: usize = 4;
+const MOST_PLANTS: usize = 5;
+const STONES_AT: usize = 4 + path_art::ROWS;
+const PLANTS_AT: usize = STONES_AT + STONE_ROWS;
+const HEAD_ROWS: usize = PLANTS_AT + 1 + MOST_PLANTS;
 /// What the edges and ribs of a tuft a metre tall send, as square metres of one side of its blades that shone all over, each spot as
 /// bright as `grass_glow` of the shader makes it: a test adds it up from the tuft that is drawn.
 const GLOW_AREA: f32 = 0.0436;
-/// The rows for the shader before the rings': the eye, the ways along and down, the beds' border, and what else lies in them.
-const HEAD_ROWS: usize = 4 + path_art::ROWS;
 /// The shader's PATH_HALO, PATH_HALO_WIDE, PATH_BED (which only tests ask), PATH_DIM, PATH_GAPS and PATH_LOOSE: a test compares
 /// the light the shader makes with what these add up to.
 const HALO: f32 = 0.3;
@@ -371,45 +378,19 @@ const DIM: f32 = 0.14;
 const GAPS: f32 = 0.032;
 const LOOSE: f32 = 0.38;
 
-/// How much is left at `hour` (a 24-hour dial) of a glow that the day fills, 0 to 1: all while the day's light falls on it, then
-/// down to `held` of it, half of the way every `halves_h`, and there until the next day fills it.
-pub(super) fn glow_left(day: &Sunline, hour: f32, halves_h: f32, held: f32) -> f32 {
-    let lit = day.light_at(hour).lux / day.day.lux.max(1.0e-3);
-    let dark_h = (hour - (day.dusk_h - day.ramp_h * 0.5)).rem_euclid(24.0);
-    lit.max(held + (1.0 - held) * 0.5f32.powf(dark_h / halves_h)).min(1.0)
-}
-
 impl Stones {
     fn check(&self) -> Result<(), String> {
-        let colors = [&self.pattern, &self.strewn];
-        let shares = colors.into_iter().flatten().flat_map(|c| c.glow.iter().chain(&c.by_day).chain([&c.share])).chain(&self.bed);
-        if shares.chain([&self.bed_hides, &self.bed_takes, &self.proud, &self.held]).any(|v| !(0.0..=1.0).contains(v)) {
-            return Err("glow, by_day, share, held, bed, bed_hides, bed_takes and proud go from 0 to 1".into());
+        if self.bed.iter().chain([&self.bed_hides, &self.bed_takes, &self.proud]).any(|v| !(0.0..=1.0).contains(v)) {
+            return Err("bed, bed_hides, bed_takes and proud go from 0 to 1".into());
         }
         let (least, most) = self.stone_m;
         if !(0.01..=0.5).contains(&self.cell_m) || !(least > 0.0 && least <= most && most <= self.cell_m * 1.2 + 1.0e-6) {
             return Err("cell_m goes from 0.01 to 0.5, and stone_m from something up to 1.2 times cell_m".into());
         }
-        for of in colors {
-            let all: f32 = of.iter().map(|c| c.share).sum();
-            if !(1..=COLORS).contains(&of.len()) || (all - 1.0).abs() > 0.01 {
-                return Err(format!("pattern and strewn each hold 1 to {COLORS} colors whose shares make 1, not {all}"));
-            }
-        }
-        if !(0.0..=200.0).contains(&self.nits) || !(self.halves_h > 0.0 && self.halves_h.is_finite()) {
-            return Err("nits goes from 0 to 200, and halves_h is more than 0".into());
+        if !(0.0..=200.0).contains(&self.nits) {
+            return Err("nits goes from 0 to 200".into());
         }
         Ok(())
-    }
-
-    /// How much of its glow is left at `hour`.
-    pub fn glow_left(&self, day: &Sunline, hour: f32) -> f32 {
-        glow_left(day, hour, self.halves_h, self.held)
-    }
-
-    /// The average glow color of the pattern's own.
-    fn color(&self) -> [f32; 3] {
-        std::array::from_fn(|i| self.pattern.iter().map(|c| c.glow[i] * c.share).sum())
     }
 
     /// Of an average square that holds a stone: the share it covers with none beside it, and among others; how bright it is
@@ -490,21 +471,16 @@ impl Stones {
         [covers[0] / each, covers[1] / each, 0.5 * (sends[0] / covers[0] + sends[1] / covers[1]), square / (sends[1] / squares).powi(2)]
     }
 
-    /// Its rows for the shader, with this much of its glow left.
-    fn rows(&self, left: f32) -> [[f32; 4]; KIND_ROWS] {
-        let with = |c: [f32; 3], w: f32| [c[0], c[1], c[2], w];
-        let second = |of: &[Color]| of.get(1).map_or(0.0, |c| c.share);
-        let brightest = light::units(self.nits, self.color()) * left;
-        let mut out = [[0.0; 4]; KIND_ROWS];
-        out[0] = [self.cell_m, self.stone_m.0, self.stone_m.1, 0.0];
-        out[1] = with(self.bed, self.bed_hides);
-        out[2] = [self.bed_takes, self.proud, second(&self.pattern), second(&self.strewn)];
-        out[3] = self.sums;
-        for (k, of) in [&self.pattern, &self.strewn].into_iter().flat_map(|of| [&of[0], of.last().unwrap_or(&of[0])]).enumerate() {
-            out[4 + k] = with(of.glow.map(|c| c * brightest), 0.0);
-            out[4 + 2 * COLORS + k] = with(of.by_day, 0.0);
-        }
-        out
+    /// Their rows for the shader: `made` rows on from here is what they are made of, and `palettes` where the colors are, so many of
+    /// them dealt.
+    fn rows(&self, made: usize, palettes: usize, dealt: usize) -> [[f32; 4]; STONE_ROWS] {
+        let b = self.bed;
+        [
+            [self.cell_m, self.stone_m.0, self.stone_m.1, made as f32],
+            [b[0], b[1], b[2], self.bed_hides],
+            [self.bed_takes, self.proud, palettes as f32, dealt as f32],
+            self.sums,
+        ]
     }
 }
 
@@ -512,15 +488,20 @@ impl Paths {
     /// What the file holds, or what is wrong with it.
     pub fn parse(text: &str) -> Result<Self, String> {
         let mut p: Self = ron::from_str(text).map_err(|e| e.to_string())?;
-        for i in 0..p.stones.len() {
-            let s = &p.stones[i];
-            s.check().map_err(|e| format!("{}: {e}", s.id))?;
-            if p.stones[..i].iter().any(|o| o.id == s.id) {
-                return Err(format!("{} is there twice", s.id));
+        p.stones.check().map_err(|e| format!("stones: {e}"))?;
+        p.stones.sums = p.stones.add_up();
+        path_colors::check(&p.colors)?;
+        for i in 0..p.palettes.len() {
+            if p.palettes[..i].iter().any(|o| o.id == p.palettes[i].id) {
+                return Err(format!("palettes: {} is there twice", p.palettes[i].id));
             }
-            // Most kinds are as large as one before them.
-            let same = p.stones[..i].iter().find(|o| (o.cell_m, o.stone_m) == (s.cell_m, s.stone_m)).map(|o| o.sums);
-            p.stones[i].sums = same.unwrap_or_else(|| p.stones[i].add_up());
+            p.palettes[i].rows = p.palettes[i].made(&p.colors, &p.glow, p.stones.nits).map_err(|e| format!("palettes: {}: {e}", p.palettes[i].id))?;
+        }
+        if let Some(id) = p.sidewalks.iter().filter_map(|s| s.palette.as_ref()).find(|id| p.palettes.iter().all(|q| q.id != **id)) {
+            return Err(format!("sidewalks: no palette is called {id}"));
+        }
+        if p.sidewalks.iter().any(|s| s.palette.is_none()) && p.laid().1 == 0 {
+            return Err("palettes: there is none left to deal to the sidewalks that ask for none".into());
         }
         p.shines.check().map_err(|e| format!("shines: {e}"))?;
         if p.sidewalks.len() > MOST_SIDEWALKS {
@@ -541,7 +522,10 @@ impl Paths {
         if p.roads.len() > MOST_PAINTS {
             return Err(format!("{} rows of roads: there can be {MOST_PAINTS}", p.roads.len()));
         }
-        if let Some(g) = &p.grass {
+        if let Some(g) = &mut p.grass {
+            for plant in &mut g.plants {
+                plant.sends = path_colors::named(&p.colors, &plant.glow).map_err(|e| format!("grass: {e}"))?.glow;
+            }
             g.check().map_err(|e| format!("grass: {e}"))?;
         }
         if let Some(w) = &p.ways {
@@ -561,19 +545,19 @@ impl Paths {
         }
         for d in &p.deals {
             let (least, most) = d.thick;
-            if p.kind(d).is_none() {
-                return Err(format!("no stones are called {}", d.stones));
-            }
             if !(0.0 <= least && least <= most && most <= 0.95) {
-                return Err(format!("{}'s thick goes from 0 up to 0.95", d.stones));
+                return Err(format!("deals: {:?}: thick goes from 0 up to 0.95", d.pattern));
             }
         }
         Ok(p)
     }
 
-    /// Which kind of stones a deal is of.
-    fn kind(&self, d: &Deal) -> Option<usize> {
-        self.stones.iter().position(|s| s.id == d.stones)
+    /// The palettes in the order the shader has them, those that are dealt first, and how many those are.
+    fn laid(&self) -> (Vec<&Palette>, usize) {
+        let (mut all, asked): (Vec<_>, Vec<_>) = self.palettes.iter().partition(|p| self.sidewalks.iter().all(|s| s.palette.as_ref() != Some(&p.id)));
+        let dealt = all.len();
+        all.extend(asked);
+        (all, dealt)
     }
 
     /// Which deal each town of ring `ring` has, from the lowest point of its floor on round: by its number alone, so it
@@ -603,14 +587,15 @@ impl Paths {
         let walks_at = streets_at + STREET_ROWS * STREETS.len() * rings;
         let paints_at = walks_at + self.sidewalks.len();
         // What the strips of grass shine lies with the paints.
-        let shines: Vec<(Street, [[f32; 4]; PAINT_ROWS])> = self.grass.iter().zip(grass).filter(|(_, now)| now.sends != [0.0; 3]).flat_map(|(g, now)| g.strips.iter().map(move |s| (s.street, g.shines(s, now)))).collect();
+        let shines: Vec<(Street, [[f32; 4]; PAINT_ROWS])> = self.grass.iter().zip(grass).filter(|(_, now)| now.sends > 0.0).flat_map(|(g, now)| g.strips.iter().map(move |s| (s.street, g.shines(s, now)))).collect();
         let towns_at = paints_at + PAINT_ROWS * (self.roads.len() + shines.len());
-        let kinds_at = towns_at + self.towns as usize * rings;
-        let ways_at = kinds_at + KIND_ROWS * self.stones.len();
+        let palettes_at = towns_at + self.towns as usize * rings;
+        let (palettes, dealt) = self.laid();
+        let ways_at = palettes_at + path_colors::ROWS * palettes.len();
         // Lines are seen from near only, so the nearest ring's are enough.
         let off = |r: &RingHere| r.from_m.max(-(r.from_m + r.grid.length_m)).max(0.0);
         let nearest = (0..rings).min_by(|a, b| off(&here.rings[*a]).total_cmp(&off(&here.rings[*b])));
-        let ways = self.ways.as_ref().and_then(|w| nearest.and_then(|i| Some((i, w.rows(here.day, here.hour, here.now_s, names), nets.get(i)?.rows()))));
+        let ways = self.ways.as_ref().and_then(|w| nearest.and_then(|i| Some((i, w.rows(here.now_s, names), nets.get(i)?.rows()))));
         let table_at = ways.as_ref().map_or(0, |(_, w, _)| ways_at + w.len());
         let open_at = ways.as_ref().map_or(ways_at, |(_, _, table)| table_at + table.len());
         // What the stones are made of, and the pieces among them.
@@ -622,8 +607,13 @@ impl Paths {
         out.push(here.along.extend(rings as f32).to_array());
         out.push(here.down.extend(if ways.is_some() { ways_at as f32 } else { 0.0 }).to_array());
         out.push(self.border.map_or([0.0; 4], |b| [b.by_day[0], b.by_day[1], b.by_day[2], b.wide_m]));
-        let left = self.stones.first().map_or(0.0, |s| s.glow_left(here.day, here.hour));
-        out.extend(self.among.as_ref().map_or([[0.0; 4]; path_art::ROWS], |a| a.head(here.layers, left, tables_at)));
+        out.extend(self.among.as_ref().map_or([[0.0; 4]; path_art::ROWS], |a| a.head(here.layers, tables_at)));
+        out.extend(self.stones.rows(if made.is_empty() { 0 } else { made_at - STONES_AT }, palettes_at, dealt));
+        // How far the glows that wait for the dark have come, and what grows in the strips.
+        let plants = self.grass.as_ref().map_or(&[][..], |g| &g.plants);
+        let sends = grass.map_or(0.0, |g| g.sends);
+        out.push([path_colors::woken(here.lux), plants.len() as f32, 0.0, 0.0]);
+        out.extend((0..MOST_PLANTS).map(|i| plants.get(i).map_or([0.0; 4], |p| [p.sends[0] * sends, p.sends[1] * sends, p.sends[2] * sends, p.tall * p.tall])));
         for (i, r) in here.rings.iter().enumerate() {
             let g = r.grid;
             let ends = [r.from_m + g.margin_m, r.from_m + g.length_m - g.margin_m].map(|m| m as f32);
@@ -643,11 +633,13 @@ impl Paths {
             }));
         }
         let all = STREETS.iter().flat_map(|k| of(*k));
-        out.extend(all.map(|s| [s.middle_m, s.wide_m * 0.5, s.pattern.map_or(-1.0, |p| p as u32 as f32), 0.0]));
+        out.extend(all.map(|s| [s.middle_m, s.wide_m * 0.5, s.pattern.map_or(-1.0, |p| p as u32 as f32), s.palette.as_ref().and_then(|id| palettes.iter().position(|p| p.id == *id)).map_or(-1.0, |i| i as f32)]));
         for mut paint in STREETS.iter().flat_map(|k| on(*k)) {
             // A strip of grass along an avenue says how far on from it stands where it is paved. What is painted has its
             // roughness there.
             if paint[3][3] > 0.0 {
+                // And how far back the plants are.
+                paint[2][0] = (out.len() - PLANTS_AT) as f32;
                 paint[3][1] *= (open_at - out.len()) as f32;
             }
             out.extend(paint);
@@ -655,16 +647,10 @@ impl Paths {
         for i in 0..rings {
             out.extend(self.dealt(i).into_iter().map(|d| {
                 let d = &self.deals[d];
-                let kind = kinds_at + KIND_ROWS * self.kind(d).unwrap_or(0);
-                [kind as f32, d.pattern as u32 as f32, d.thick.0, d.thick.1]
+                [0.0, d.pattern as u32 as f32, d.thick.0, d.thick.1]
             }));
         }
-        out.extend(self.stones.iter().enumerate().flat_map(|(i, s)| {
-            let mut rows = s.rows(s.glow_left(here.day, here.hour));
-            // How far on from here the table is.
-            rows[0][3] = if made.is_empty() { 0.0 } else { (made_at - kinds_at - KIND_ROWS * i) as f32 };
-            rows
-        }));
+        out.extend(palettes.iter().flat_map(|p| &p.rows));
         out.extend(ways.into_iter().flat_map(|(_, w, table)| w.into_iter().chain(table)));
         // From where a stretch of street starts, past the crossing.
         let past = here.rings[0].grid.round_path_m as f32;
@@ -716,8 +702,8 @@ impl Grass {
         if !(1.0..=400.0).contains(&self.per_m2) || !(least >= 0.02 && least <= most && most <= 1.5) {
             return Err("per_m2 goes from 1 to 400, and height_m from 0.02 up to 1.5".into());
         }
-        if self.color.iter().any(|v| !(0.0..=1.0).contains(v)) {
-            return Err("color goes from 0 to 1".into());
+        if !(1..=MOST_PLANTS).contains(&self.plants.len()) || self.plants.iter().any(|p| p.leaf.iter().any(|v| !(0.0..=1.0).contains(v)) || !(0.3..=1.5).contains(&p.tall)) {
+            return Err(format!("1 to {MOST_PLANTS} plants, whose leaf goes from 0 to 1 and tall from 0.3 to 1.5"));
         }
         Ok(())
     }
@@ -741,6 +727,20 @@ impl Grass {
         0.08 + 0.92 * t * t * (3.0 - 2.0 * t)
     }
 
+    /// Which of its plants grows at a spot (across and along its street, metres from its start): one kind in each patch of some 2.4 m,
+    /// whose ends are ragged. `grass_plants` of the shader is the same.
+    pub fn plant(&self, (across, along): (f64, f64), (row, path): (i64, i64)) -> &Plant {
+        let (seed, across, along) = (lattice_hash(row as i32, path as i32), across as f32, along as f32);
+        let on = along / 2.4 + 0.9 * (value_noise(along * 0.9 + 211.0 * seed, across * 1.6 + 3.0) - 0.5);
+        let pick = lattice_hash(on.floor() as i32, (seed * 4096.0) as i32 + 77);
+        &self.plants[((pick * self.plants.len() as f32) as usize).min(self.plants.len() - 1)]
+    }
+
+    /// The average color they glow in.
+    pub fn mean(&self) -> [f32; 3] {
+        std::array::from_fn(|k| self.plants.iter().map(|p| p.sends[k]).sum::<f32>() / self.plants.len().max(1) as f32)
+    }
+
     /// The glowing leaf over a square metre of ground, half of it facing any one way, as bright as the brightest.
     fn leaf(&self) -> f32 {
         let (a, b) = self.height_m;
@@ -751,19 +751,15 @@ impl Grass {
 
     /// A strip's rows for the shader: as a paint's, with what the ground sends in for the tufts that are not drawn.
     fn shines(&self, s: &Strip, now: &GrassNow) -> [[f32; 4]; PAINT_ROWS] {
-        let [r, g, b] = now.sends;
-        [[s.across.0, s.across.1, 0.0, 0.0], [0.0, now.far_m, 0.0, now.cover.min(1.0)], [r, g, b, 0.0], [0.0, f32::from(s.street.runs_along()), 0.0, self.leaf()]]
+        [[s.across.0, s.across.1, 0.0, 0.0], [0.0, now.far_m, 0.0, now.cover.min(1.0)], [0.0; 4], [0.0, f32::from(s.street.runs_along()), 0.0, self.leaf()]]
     }
 }
 
 impl GrassNow {
-    /// Its light by the ship's hour, `strength` (Settings) of it, and as much of it as the person's grass settings draw.
-    pub fn at(glow: Option<&humanity_terrain::plant_mesh::PlantGlow>, day: &Sunline, hour: f32, strength: f32, (cover, detail): (f32, f32)) -> Self {
-        let sends = glow.map_or([0.0; 3], |g| {
-            let lit = day.light_at(hour).lux / day.day.lux.max(1.0e-3);
-            let awake = g.awake(lit, (hour - (day.dusk_h - day.ramp_h * 0.5)).rem_euclid(24.0));
-            g.color.map(|c| c * light::units(g.nits, g.color) * awake * strength)
-        });
+    /// Its light, `strength` (Settings) of it, where its plants' average color is `mean`; and as much of it as the person's grass
+    /// settings draw.
+    pub fn at(glow: Option<&humanity_terrain::plant_mesh::PlantGlow>, mean: [f32; 3], strength: f32, (cover, detail): (f32, f32)) -> Self {
+        let sends = glow.map_or(0.0, |g| light::units(g.nits, mean) * strength);
         Self { sends, cover: if grass_layer_on(cover, detail) { cover } else { 0.0 }, far_m: grass_far_m() }
     }
 }

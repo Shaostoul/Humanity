@@ -24559,7 +24559,7 @@ window.HOS_I18N_EN = {
       "exclusive_fullscreen": "Exclusive fullscreen"
     },
     "plant_glow": "Glowing plants",
-    "plant_glow_hint": "How strongly plants glow after dark: the grass beside the ship's streets, whose tips light up at dusk and swell brighter where a foot comes down. 1 is as they were bred, 0 turns the glow off and leaves the grass.",
+    "plant_glow_hint": "How strongly plants glow: the grass beside the ship's streets, whose edges shine green, violet, turquoise, orange or pink, easiest to see after dark, and swell brighter where a foot comes down. 1 is as they were bred, 0 turns the glow off and leaves the grass.",
     "presets": "Presets",
     "presets_hint": "Sets every control below at once. Ultra (reference) is what every measured number in the project assumes; Extreme puts every slider at its limit (the full-resolution cloud march, about four times the reference's cost). Everything at its best is different: it stays chosen, so a higher level that an update brings is used by itself. Each control then says what it costs on this computer.",
     "vsync": "VSync",
