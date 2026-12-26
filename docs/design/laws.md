@@ -62,6 +62,8 @@ code. Anyone can add a jurisdiction or a rule and the app picks it up
   place. `about` is one sentence at the top of a place's rules, and `folders` (`{ id, name, about }`) are
   folders of its own.
 - `rules[]`: `{ id, jurisdiction, folder?, kind, category, title, summary, source, tags, verified }`.
+  - `category`: one of `categories[]`. In another language it takes that list's translated word, so a rule
+    nobody has translated yet still stands under its button.
   - `folder`: one of its place's own folders. Without it a rule stands in the folder of its category.
   - `verified`: `{ on, by, human_reviewed }`, the day its source was read. A rule without it says that
     nobody ever checked it.

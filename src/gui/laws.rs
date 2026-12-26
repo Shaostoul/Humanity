@@ -129,6 +129,25 @@ struct LawsFile {
     rules: Vec<Rule>,
 }
 
+impl LawsFile {
+    /// The file as it is `shown`, the `english` with the person's own language laid over it. A rule takes
+    /// its category's word from the translated list, so that word is translated once and a law nobody has
+    /// translated yet still stands under its button.
+    fn read(english: &str, shown: &str) -> serde_json::Result<LawsFile> {
+        let mut file: LawsFile = serde_json::from_str(shown)?;
+        if shown != english {
+            let was: LawsFile = serde_json::from_str(english)?;
+            for (rule, e) in file.rules.iter_mut().zip(&was.rules) {
+                let at = was.categories.iter().position(|c| *c == e.category);
+                if let Some(word) = at.and_then(|i| file.categories.get(i)) {
+                    rule.category = word.clone();
+                }
+            }
+        }
+        Ok(file)
+    }
+}
+
 static LAWS: PerLanguage<Laws> = PerLanguage::new();
 
 pub struct Laws {
@@ -288,13 +307,14 @@ pub fn install() -> &'static Laws {
     LAWS.get(|| {
         let path = humanity_core::storage::data_dir().join("laws").join("laws.json");
         let text = match std::fs::read_to_string(&path) {
-            Ok(t) => humanity_core::data_words::text("laws/laws.json", t),
+            Ok(t) => t,
             Err(e) => {
                 log::warn!("Laws not loaded ({}): {}", path.display(), e);
                 return Laws { disclaimer: String::new(), jurisdictions: Vec::new(), categories: Vec::new(), rules: Vec::new() };
             }
         };
-        let parsed: LawsFile = match serde_json::from_str(&text) {
+        let shown = humanity_core::data_words::text("laws/laws.json", text.as_str());
+        let parsed = match LawsFile::read(&text, &shown) {
             Ok(p) => p,
             Err(e) => {
                 log::warn!("Laws parse failed: {e}");
@@ -421,6 +441,19 @@ mod tests {
 
     /// Folders in folders: Earth, the countries in it A to Z, down to a town, each saying how many laws it
     /// holds with everything inside it. Our own base set is no law, so it is in none of them.
+    /// Twelve new rules stood under no button of the Chinese page (2026-12-25): their category was still in
+    /// English, and the list was not.
+    #[test]
+    fn a_rule_nobody_has_translated_stands_under_its_translated_category() {
+        let english = r#"{"categories":["Rights","Privacy"],"rules":[
+            {"id":"a","jurisdiction":"earth","kind":"real","category":"Privacy","title":"A","summary":"s"},
+            {"id":"b","jurisdiction":"earth","kind":"real","category":"Not listed","title":"B","summary":"s"}]}"#;
+        let shown = english.replacen("Rights", "Derechos", 1).replacen("Privacy", "Privacidad", 1);
+        let of = |file: LawsFile| file.rules.into_iter().map(|r| r.category).collect::<Vec<_>>();
+        assert_eq!(of(LawsFile::read(english, &shown).unwrap()), ["Privacidad", "Not listed"]);
+        assert_eq!(of(LawsFile::read(english, english).unwrap()), ["Privacy", "Not listed"]);
+    }
+
     #[test]
     fn real_laws_nest_from_earth_down() {
         let l = fixture();

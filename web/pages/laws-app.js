@@ -197,7 +197,7 @@
       // ── Load the shared data file (same JSON the native app reads) ──
       fetch('/data/laws/laws.json', { cache: 'no-cache' })
         .then(function (r) { return r.ok ? r.json() : Promise.reject('HTTP ' + r.status); })
-        .then(function (data) { return i18n.texts('laws/laws.json', data); })
+        .then(function (data) { return logic.inLanguage(data, function (d) { return i18n.texts('laws/laws.json', d); }); })
         .then(function (data) {
           lawsData = data || {};
           if (data.disclaimer) {

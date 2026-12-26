@@ -163,7 +163,20 @@
     return (data.rules || []).filter(function (r) { return isBase(r) && matchesFilters(r, opts); });
   }
 
+  /** The file in the reader's language, as a promise (`lay` puts the translated words over it). A rule
+      takes its category's word from the translated list, so that word is translated once and a law nobody
+      has translated yet still stands under its button. */
+  function inLanguage(data, lay) {
+    var english = data.categories || [];
+    var at = (data.rules || []).map(function (r) { return english.indexOf(r.category); });
+    return Promise.resolve(lay(data)).then(function (shown) {
+      (shown.rules || []).forEach(function (r, i) { if (at[i] >= 0) r.category = shown.categories[at[i]]; });
+      return shown;
+    });
+  }
+
   return {
+    inLanguage: inLanguage,
     pathToRoot: pathToRoot,
     findJurisdiction: findJurisdiction,
     jurisdictionName: jurisdictionName,

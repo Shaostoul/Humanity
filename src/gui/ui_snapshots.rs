@@ -3068,12 +3068,13 @@ fn snapshot_how_to() {
 }
 
 /// The stop box of a guide that says to call an office (2026-12-25): `how_to_office` as a person who chose
-/// no place sees it, how to find their own, and `how_to_office_chosen` with Silverdale chosen.
+/// no place sees it, how to find their own, on a large screen as it comes and with everything twice the
+/// size, and `how_to_office_chosen` with Silverdale chosen.
 #[test]
 #[ignore = "GPU snapshot; run via `just snapshots`"]
 fn snapshot_how_to_office() {
-    for (name, place) in [("how_to_office", ""), ("how_to_office_chosen", "silverdale")] {
-        render_page_png(name, 1600, 900, |ctx, theme, state| {
+    for (name, percent, place) in [("how_to_office_100", 100.0, ""), ("how_to_office_200", 200.0, ""), ("how_to_office_chosen", 100.0, "silverdale")] {
+        render_page_png_at(name, 2560, 1440, percent, |ctx, theme, state| {
             if state.tools.how_to.lib.is_none() {
                 state.tools.how_to.store = crate::how_to::runs::RunStore::new(std::path::Path::new("target").join("no_such_how_to_runs"));
                 state.tools.how_to.load_now(std::path::Path::new("data"));
