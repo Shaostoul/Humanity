@@ -216,6 +216,7 @@ Budget: the interior frame is about 14 ms and stays at or below 15.5 ms.
 
 | Step | Half its width | Texel on Full | Where |
 | --- | --- | --- | --- |
+| A head near you (2026-12-26) | 40 cm | 1.6 mm | the three nearest within 5 m, on Full |
 | Near | 16 m | 1.6 cm | everywhere |
 | Middle | 64 m | 12.5 cm | everywhere |
 | Far | 240 m | 47 cm | on a planet |
@@ -228,6 +229,11 @@ the atlas, and a 2,048 tile would have taken the lamps' room, so it has 1,024. S
 
 - **One hands on to the next.** Each view fades out over the last eighth of its width, and a place takes from the next step
   what the last has faded by there (`near_sun_visibility`, `AtlasView::beyond`), so no edge shows between two.
+- **A head near you** (`renderer/head_shade.rs`). A nose shades 2 cm of a cheek, one texel of the near view, so that shade had steps. A head's
+  own small view holds the head, its hair and what is on it, from 40 cm over it to 50 cm under it. What stands higher is still the near view's to say: a place in
+  the small view asks the near view from the small one's top, so no two views shade it with the same thing. Only surfaces with a finish ask (skin, cloth,
+  eyes); hair does not, for its strands lie nearer each other than a texel. The contact shade leaves the Sun out there (`near_shade.wgsl`).
+  The light that comes through an ear is measured in it too. Showcase `{"face_shade":"0"}` leaves these views out. Its cost: `FACE_SHADE_MEASURED`.
 - **What is drawn in a step** is at least four of its texels across: half a metre in the middle one, 1.9 m in the far one, where
   a person's room to move counts, so people are in both. Glass casts nothing past the near view.
 - **Cost:** in `gpu.shadow_near`, with the near view. On the RTX 4070 at 2560 x 1440 too little to measure on the front promenade,

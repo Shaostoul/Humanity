@@ -244,6 +244,10 @@ fn built_in_level() -> ShadowLevel {
         kept_least_lux: 0.1,
         sun_tile: 2048,
         sun_extent_m: 16.0,
+        heads: 3,
+        head_within_m: 5.0,
+        head_tile: 512,
+        head_extent_m: 0.4,
         mid_tile: 1024,
         mid_extent_m: 64.0,
         far_tile: 1024,
@@ -290,6 +294,8 @@ pub fn parse_levels(text: Option<&str>) -> Vec<ShadowLevel> {
         l.sun_tile = pow2_within(l.sun_tile, TILE_UNIT, half);
         l.wide_tile = pow2_within(l.wide_tile, TILE_UNIT, half);
         l.mid_tile = pow2_within(l.mid_tile, TILE_UNIT, half);
+        (l.head_tile, l.heads) = (pow2_within(l.head_tile, TILE_UNIT, half), l.heads.min(8));
+        l.head_extent_m = if l.head_extent_m.is_finite() { l.head_extent_m.clamp(0.0, 4.0) } else { 0.0 };
         l.far_tile = pow2_within(l.far_tile, TILE_UNIT, half);
         l.sky_tile = pow2_within(l.sky_tile, TILE_UNIT, half);
         l.sky_views = l.sky_views.min(32);

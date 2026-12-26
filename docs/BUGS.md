@@ -12607,6 +12607,27 @@ lamps' light on the paving was never sent back.
 ground sends one bounce back up, in the ground's own colour (87-street-lamps.wgsl, docs/design/lighting.md 2.4d). Tests:
 `the_light_a_lit_street_sends_back_is_its_pool_added_up`, `a_colour_in_one_number_comes_back`. Not seen in the game yet.
 
+## BUG-NEW-41: hair and dark skin turned from the square's lamps were flat black at night (FIXED 2026-12-26, found 2026-12-25)
+
+**Symptom:** at 20:00 on the town square the side of somebody's head away from the lamps read 2 of 255, with the lit paving three metres before it.
+
+**Cause:** two. Only the street lamps' pools sent light back off the ground (BUG-NEW-31); the square's nine lamps are lamps like a room's, and
+theirs sent nothing. And what a mirror sees of the ring's deck was the light of the strip under the roof alone, all but out at night: black
+hair sends back more by its shine than by its colour, and it mirrored a black deck.
+
+**Fix:** each lamp that hangs in no closed room adds its pool to what the ground sends back, and what shines mirrors that ground (docs/design/lighting.md
+2.4d). Tests: `the_light_a_lit_street_sends_back_is_its_pool_added_up` for lamps of three heights and reaches, `a_home_with_no_floor_slabs_is_lit_exactly_as_before`.
+Not seen in the game yet.
+
+## BUG-NEW-42: the shade of a nose lay on the cheek in steps (FIXED 2026-12-26, found 2026-12-25)
+
+**Symptom:** at noon, close to a face, single lit triangles in the shade beside the nose and a ragged edge across the cheek.
+
+**Cause:** the Sun's near shadow view has 1.6 cm a texel, and a place is looked up 2 to 5 cm off it, so as not to shade itself. A nose is no larger.
+
+**Fix:** the three heads nearest you within 5 m have a view of their own, 1.6 mm a texel (`renderer/head_shade.rs`, docs/design/sun-cascades.md section 5).
+Tests: `the_nearest_heads_in_sight_have_a_view_each`, `a_face_has_its_brim_from_its_own_view_and_the_awning_from_the_near_one`. Not seen in the game yet.
+
 ## BUG-NEW: the Commons' walks and market were bare steel, which the noon light turned white (FIXED 2026-12-25, found 2026-12-24)
 
 **Symptom:** at noon the ground between the Commons' lawns, before the mess hall and round the market, was one even white with

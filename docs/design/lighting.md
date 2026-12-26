@@ -182,6 +182,10 @@ up over the ground, is the lamp's own light on the floor from a little higher: 0
 within 5% of the most there is at that height, and 16% off at worst (`the_light_a_lit_street_sends_back_is_its_pool_added_up`). It is
 weighed as the day's light from the ground is (`ring_env`): by how far the surface faces down, how much of the ground it sees, and the
 ground's own colour there (`ring_visibility`). One bounce, and none of it reaches the walls across the street by way of another wall.
+**The lamps that are no street's** (2026-12-26). A square's own lamps and a garden's are lamps like a room's, one by one in the light loop, and
+their pools sent nothing back. Each that hangs in no closed room (`light::in_the_open`) now adds its pool by the same sum (`lamp_back`), wherever
+no room's own light has it already. And what shines mirrors that ground: `ring_env`, which a mirror asks for the deck, knew only the strip's
+light, so black hair turned from the lamps mirrored a black deck (`street_seen`).
 By day none of this runs. Worked out for every dot of a 2560 x 1440 picture on an RTX 4070, in a small program of its own, all the lamps' light takes
 0.12 ms on plain things and on cloth and 0.16 ms on skin (0.10 ms before skin, cloth and the ground's light had their share). What it adds
 to the game's own picture has not been measured yet.
