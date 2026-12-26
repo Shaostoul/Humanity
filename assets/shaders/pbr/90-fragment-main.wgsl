@@ -2034,6 +2034,13 @@ fn fs_people(in: VertexOutput) -> FragOut {
             if (material.finish[3].w > 0.5 && material.finish[0].x != FINISH_SKIN && material.finish[0].x != FINISH_EYE) {
                 albedo = dyed(ch_col.rgb);
             }
+            if (material.params2.w > 0.0 && in.edges.x > 0.25) {
+                // THE SCALP under grown hair (engine/animation.rs `scalp_material`): how far inside the hairline, metres. Hair
+                // thins out toward its edge, so the skin there darkens over a centimetre and not along a line.
+                let deep = (in.edges.x - 2.0) * 0.1;
+                let grain = fract(sin(dot(floor(in.uv * 1400.0), vec2<f32>(12.9898, 78.233))) * 43758.5453);
+                albedo = albedo * mix(1.0, material.params2.w, smoothstep(0.0, 0.013, deep + 0.003 * (grain - 0.5) * smoothstep(0.0, 0.003, deep)));
+            }
             metallic = 0.0;
         } else if (in.pack.x > 7.5) {
             // Type 26, A SINGLE HAIR of somebody close (assets/shaders/strands_vs.wgsl): no picture. It runs its own way

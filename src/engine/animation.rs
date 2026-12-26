@@ -1229,9 +1229,12 @@ fn tinted_material(materials: &mut HashMap<PlainKey, usize>, renderer: &mut crat
 /// The scalp between grown hairs, which shows along a parting: the skin's own colour, most of the way as dark as the
 /// hair, and never lighter than the skin (under white hair a white scalp read as a bald patch, 2026-12-25).
 fn scalp_colour(hair: [f32; 3], skin: [f32; 3]) -> [f32; 3] {
+    skin.map(|c| c * scalp_shade(hair, skin))
+}
+
+fn scalp_shade(hair: [f32; 3], skin: [f32; 3]) -> f32 {
     let light = |c: [f32; 3]| (0.2126 * c[0] + 0.7152 * c[1] + 0.0722 * c[2]).max(1.0e-4);
-    let shade = (light(hair) / light(skin)).powf(0.7).min(1.0);
-    skin.map(|c| c * shade)
+    (light(hair) / light(skin)).powf(0.7).min(1.0)
 }
 
 /// Whether a region painted as clothes is skin on this person: `under` a garment that is worn, or bare
@@ -1256,11 +1259,28 @@ fn skin_material(shared: &mut HashMap<(usize, [u8; 3], u8), usize>, renderer: &m
     })
 }
 
+/// The scalp between grown hairs: the person's skin, and toward the hair's colour with every millimetre inside the hairline
+/// (90-fragment-main.wgsl; `person_mesh` tells it how far). `shade` is how dark it gets, 1 for no darker.
+fn scalp_material(shared: &mut HashMap<(usize, [u8; 3], u8), usize>, renderer: &mut crate::renderer::Renderer, def: &humanity_animation::look::GarmentDef, (g, template): (usize, usize), c: [f32; 3], shade: f32) -> usize {
+    let step = (shade.clamp(0.0, 1.0) * 63.0).round();
+    *shared.entry((g, colour_key(c), SCALP_PASS + step as u8)).or_insert_with(|| {
+        let finish = renderer.surface_finishes.number("skin");
+        let c = renderer.surface_finishes.drawn(finish, c, def.roughness);
+        let base = [c[0] / def.colour.0, c[1] / def.colour.1, c[2] / def.colour.2, 1.0];
+        let kind = crate::renderer::materials::MATERIAL_TYPE_CHARACTER;
+        let made = renderer.add_material_like(template, base, def.roughness, kind, [1.0, def.right_half(), 0.0, (step / 63.0).max(0.01)]).unwrap_or(template);
+        renderer.set_finish(made, finish, c);
+        made
+    })
+}
+
 /// The skin's place in the garment materials' key, beside the hair's two passes (0 and 1), and the space suit's.
 const SKIN_PASS: u8 = 2;
 const SUIT_PASS: u8 = 3;
 /// And a dyed garment's, whose three numbers are the dye's place in the file.
 const DYE_PASS: u8 = 4;
+/// And the scalp's, by its 64 steps of shade.
+const SCALP_PASS: u8 = 16;
 
 /// The colour of a person's space suit, above the waist or below it (docs/design/bodies-from-bones.md, the suit):
 /// the colour of their top, and of their trousers where they have chosen some.
@@ -1655,6 +1675,13 @@ fn person_mesh(
         for (v, t) in mesh.model.primitives[k].vertices.iter_mut().zip(told) {
             let n = Vec3::from(v.normal).try_normalize().unwrap_or(Vec3::Y);
             v.normal = [pack_normal(n), pack_two(t[0] + 2.0, t[1] + 2.0), pack_two(t[2] + 2.0, t[3] + 2.0)];
+        }
+    }
+    // The scalp's points are told how far inside the hairline they lie, in tenths of a metre, in the first of the four.
+    if let Some((k, deep)) = &mesh.hairline {
+        for (v, d) in mesh.model.primitives[*k].vertices.iter_mut().zip(deep) {
+            let n = Vec3::from(v.normal).try_normalize().unwrap_or(Vec3::Y);
+            v.normal = [pack_normal(n), pack_two(2.0 + (d * 10.0).clamp(0.0, 1.5), 2.0), pack_two(2.0, 2.0)];
         }
     }
     mesh
@@ -3293,8 +3320,10 @@ pub(crate) fn draw_people(
                             let c = if under { region_colour(lib, &Tint::Skin, p) } else { region_colour(lib, &region.tint, p) };
                             let painted = matches!(&region.tint, Tint::Slot(s) if s == "head") && c == region_colour(lib, &Tint::Hair, p);
                             let scalp = shaved && painted;
+                            let hair = c;
                             let c = if grown && painted { scalp_colour(c, own) } else { c };
                             match photo {
+                                Some(at) if grown && painted && o.mesh.hairline.is_some() => scalp_material(&mut rt.garment_materials, renderer, &look.garments[at.0].def, at, own, scalp_shade(hair, own)),
                                 Some(at) if region.finish == "skin" || scalp || bare(lib, region, p, under, c) => skin_material(&mut rt.garment_materials, renderer, &look.garments[at.0].def, at, own),
                                 _ => {
                                     let finish = region_finish(renderer, lib, region, p, under, c);

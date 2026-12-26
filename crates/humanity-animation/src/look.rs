@@ -1094,6 +1094,9 @@ pub struct PersonMesh {
     pub face: Option<crate::face::FaceRig>,
     /// Their hair and their lashes as single hairs, for whoever stands close (`strands`).
     pub strands: Vec<crate::strands::Strands>,
+    /// The skin inside the hairline of grown hair: its primitive, and how far inside each of its points lies, metres. The scalp
+    /// takes the hair's colour by it, a little more with every millimetre.
+    pub hairline: Option<(usize, Vec<f32>)>,
     /// The version it was built for (`look_key`).
     pub key: u64,
 }
@@ -1488,7 +1491,8 @@ pub fn build_person(body: &LoadedBody, base: &BodyBase, look: &LookLibrary, huma
     let line = inputs.garments.iter().any(|&g| look.garments.get(g).is_some_and(|x| x.grown.is_some())).then(|| hair_recipe::HairValues::of(inputs.detail));
     let line = line.and_then(|v| Some((v, region_of("skin")?, region_of("hair")?)));
     let of_head: Vec<u8> = ["scalp", "head", "neck"].iter().filter_map(|r| look.shared.region(r)).collect();
-    let mut moved: Vec<(usize, Vec<SkinnedVertex>, Vec<u32>)> = Vec::new();
+    let mut moved: Vec<(usize, Vec<SkinnedVertex>, Vec<u32>, Vec<f32>)> = Vec::new();
+    let mut hairline: Option<(usize, Vec<f32>)> = None;
     g0 = 0;
     for (region, mut verts, mut indices) in prims {
         for (i, v) in verts.iter_mut().enumerate() {
@@ -1508,25 +1512,40 @@ pub fn build_person(body: &LoadedBody, base: &BodyBase, look: &LookLibrary, huma
             // (Below the neck, and what follows no one point of the base, stays as it is.)
             let on_head = |vi: &u32| painted || look.shared.regions.get(*vi as usize).is_some_and(|r| of_head.contains(r));
             let stays = if painted { 1.0 } else { -1.0 };
-            let deep: Vec<f32> = (0..verts.len()).map(|k| base.sole(first + k).filter(on_head).map_or(stays, |vi| crate::hair::inside(&look.hair, Vec3::from(look.shared.raw[vi as usize]), v) - HAIRED_M)).collect();
+            let mut deep: Vec<f32> = (0..verts.len()).map(|k| base.sole(first + k).filter(on_head).map_or(stays, |vi| crate::hair::inside(&look.hair, Vec3::from(look.shared.raw[vi as usize]), v) - HAIRED_M)).collect();
             let (inside, outside) = cut_along(&mut verts, &indices, &deep);
+            // (Where the cut runs, its new points lie on the line.)
+            deep.resize(verts.len(), 0.0);
             let (kept, goes, to) = if painted { (inside, outside, *skin) } else { (outside, inside, *haired) };
             if !goes.is_empty() {
                 let (v, i) = only_used(&verts, &goes);
-                moved.push((to, v, i));
+                // The same points by the same rule, each with its depth in its place.
+                let told: Vec<SkinnedVertex> = verts.iter().zip(&deep).map(|(v, d)| SkinnedVertex { position: [*d, 0.0, 0.0], ..*v }).collect();
+                let deep = only_used(&told, &goes).0.iter().map(|v| v.position[0]).collect();
+                moved.push((to, v, i, deep));
                 indices = kept;
+            }
+            if painted {
+                hairline = Some((model.primitives.len(), deep));
             }
         }
         model.primitives.push(SkinnedPrimitiveData { material, vertices: verts, indices, morphs: Vec::new() });
         parts.push(Part::Region(region));
     }
-    for (region, vertices, indices) in moved {
+    for (region, vertices, indices, deep) in moved {
+        let inside = line.as_ref().is_some_and(|(_, _, haired)| region == *haired);
         if let Some(at) = parts.iter().position(|p| *p == Part::Region(region)) {
             let p = &mut model.primitives[at];
             let first = p.vertices.len() as u32;
             p.vertices.extend(vertices);
             p.indices.extend(indices.iter().map(|k| k + first));
+            if let Some((_, all)) = hairline.as_mut().filter(|_| inside) {
+                all.extend(deep);
+            }
         } else {
+            if inside {
+                hairline = Some((model.primitives.len(), deep));
+            }
             model.primitives.push(SkinnedPrimitiveData { material: body.def.regions[region].material.clone(), vertices, indices, morphs: Vec::new() });
             parts.push(Part::Region(region));
         }
@@ -1658,7 +1677,7 @@ pub fn build_person(body: &LoadedBody, base: &BodyBase, look: &LookLibrary, huma
             }
         }
     }
-    PersonMesh { model, parts, skeleton, feet, lift, foot_vertices, seat_vertices, hand_vertices, face, strands, key }
+    PersonMesh { model, parts, skeleton, feet, lift, foot_vertices, seat_vertices, hand_vertices, face, strands, hairline, key }
 }
 
 /// The skin's triangles, by base vertex.

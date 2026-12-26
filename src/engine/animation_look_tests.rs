@@ -1801,6 +1801,7 @@ fn pores_and_creases_lie_where_the_face_has_them() {
 /// head, and brows, lashes, skin and clothes are told nothing.
 #[test]
 fn hair_is_told_how_much_light_reaches_it() {
+    use super::tests::half_to_f32;
     use crate::renderer::soft_edges::direction;
     let lib = read_library(&repo_data()).unwrap();
     let look = lib.look.as_ref().unwrap();
@@ -1813,9 +1814,27 @@ fn hair_is_told_how_much_light_reaches_it() {
         let plain = humanity_animation::look::build_person(b, base, look, &lib.humanoid, &inputs, 1);
         let told = super::person_mesh(b, base, look, &lib.humanoid, &inputs, 1);
         let (mut top, mut points) = ((f32::MIN, [0.0; 4]), 0);
+        // THE SCALP IS TOLD HOW FAR INSIDE THE HAIRLINE IT LIES: nothing at the line, centimetres at the crown.
+        let hairline = told.hairline.as_ref().filter(|_| look.garments[worn[1]].grown.is_some());
+        if let Some((k, deep)) = hairline {
+            let scalp = &told.model.primitives[*k];
+            assert_eq!(deep.len(), scalp.vertices.len(), "{hair}: a depth for each point");
+            let of = |i: &u32| (deep[*i as usize], half_to_f32((scalp.vertices[*i as usize].normal[1].to_bits() & 0xffff) as u16));
+            let (mut least, mut most) = (f32::MAX, f32::MIN);
+            for (d, n) in scalp.indices.iter().map(of) {
+                assert!((n - 2.0 - d.max(0.0) * 10.0).abs() < 0.01, "{d} m is told as {n}");
+                (least, most) = (least.min(d), most.max(d));
+            }
+            assert!((-1.0e-4..1.0e-4).contains(&least) && most > 0.05, "{hair}: from {least} to {most} m inside the line");
+        } else {
+            assert!(look.garments[worn[1]].grown.is_none(), "{hair} grows, and its scalp is told nothing");
+        }
         for (k, part) in told.parts.iter().enumerate() {
             let is_hair = matches!(part, Part::Garment(g) if look.garments[*g].def.kind == GarmentKind::Hair);
             for (v, was) in told.model.primitives[k].vertices.iter().zip(&plain.model.primitives[k].vertices) {
+                if hairline.is_some_and(|(scalp, _)| *scalp == k) {
+                    continue;
+                }
                 if !is_hair {
                     assert_eq!(v.normal, was.normal, "{part:?} is told nothing");
                     continue;
@@ -1823,7 +1842,7 @@ fn hair_is_told_how_much_light_reaches_it() {
                 points += 1;
                 let as_drawn = humanity_core::vertex::Vertex { position: v.position, normal: v.normal, uv: v.uv };
                 assert!(direction(&as_drawn).dot(Vec3::from(was.normal).normalize()) > 0.9999);
-                let light: Vec<f32> = v.normal[1..].iter().flat_map(|w| [w.to_bits() & 0xffff, w.to_bits() >> 16]).map(|h| super::tests::half_to_f32(h as u16) - 2.0).collect();
+                let light: Vec<f32> = v.normal[1..].iter().flat_map(|w| [w.to_bits() & 0xffff, w.to_bits() >> 16]).map(|h| half_to_f32(h as u16) - 2.0).collect();
                 assert!((-0.01..=1.01).contains(&light[0]) && light[1..].iter().all(|x| x.abs() < 1.5), "{light:?}");
                 if v.position[1] > top.0 {
                     top = (v.position[1], [light[0], light[1], light[2], light[3]]);

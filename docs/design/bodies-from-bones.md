@@ -238,6 +238,9 @@ numbers, so any style can be longer, curlier, fuller or parted elsewhere, and a 
   scalp covers (it ends in blocks, two centimetres over the ears). Short hair is trimmed at the line, round the ears and at
   the nape (`past_mm`). Between the hairs it is the
   skin's colour in the hair's shade, and beside a parting the hair lies close at first, so a parting is a fine line.
+- **The scalp darkens gradually** (2026-12-25): from the hairline inward the skin takes the hair's shade over 13 mm, with a
+  little grain, because hair is thin at its edge. Painted in one shade it ended in a hard line at sideburn and nape
+  (`PersonMesh::hairline`, `scalp_material`).
 - **The hairline goes round the ear** (2026-12-25): 8 mm over its top, a sideburn before it, and bare skin no further than
   15 mm behind it. Until then it passed 48 mm over the ear, over the widest place of the skull, which left short hair with a
   bald arch (BUG-NEW-32). The test takes the ear from the head itself: the points the ear's own slider moves.
