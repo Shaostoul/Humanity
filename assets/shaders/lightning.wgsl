@@ -62,6 +62,24 @@ fn cloud_away(uv: vec2<f32>) -> f32 {
     return select(0.0, 1000.0 * sum / max(much, 1.0e-9), much > 0.0);
 }
 
+// What a place of the cloud's side gets from the channel.
+fn from_channel(p: vec3<f32>) -> f32 {
+    var light = 0.0;
+    for (var i = 0; i < 8; i++) {
+        let r = max(distance(p, mix(flash.one_end.xyz, flash.other_end.xyz, (f32(i) + 0.5) / 8.0)), 60.0);
+        light += exp(-r * flash.other_end.w) / r;
+    }
+    return light * 0.125;
+}
+
+// A WISP IN FRONT IS NOT THE CLOUD (2026-12-26). The picture has where a cloud begins, and it begins at the first trace of one: a shred that hangs far
+// before the lit cloud was as dark as if nothing were behind it, and stood round a near bolt like the shadow of a hand. So the
+// cloud's side is looked for all round the pixel too, as wide as light spreads on its way out (WIDE of how far it reaches), and
+// the brighter places count the most.
+const LOOKS: i32 = 13;
+const WIDE: f32 = 0.2;
+const WIDEST: f32 = 0.15;
+
 // Light that wanders through a cloud from a line in it: it falls off as one over the way from it, and faster past the
 // cloud's own depth (diffusion; van de Hulst 1980).
 @fragment
@@ -78,13 +96,22 @@ fn fs_glow(in: Screen) -> @location(0) vec4<f32> {
     if (land_away(in.pos.xy) * length(ray) < away) {
         discard;
     }
-    let p = way * away;
-    var light = 0.0;
-    for (var i = 0; i < 8; i++) {
-        let r = max(distance(p, mix(flash.one_end.xyz, flash.other_end.xyz, (f32(i) + 0.5) / 8.0)), 60.0);
-        light += exp(-r * flash.other_end.w) / r;
+    let far = max(length(flash.one_end.xyz + flash.other_end.xyz) * 0.5, 1.0);
+    let wide = min(WIDE / (max(flash.other_end.w, 1.0e-6) * far), WIDEST) * vec2<f32>(0.5 / flash.right.w, 0.5 / flash.up.w);
+    var sum = 0.0;
+    var much = 0.0;
+    for (var i = 0; i < LOOKS; i++) {
+        let turn = f32(i) * 2.3999632;
+        let there = uv + vec2<f32>(cos(turn), sin(turn)) * sqrt(f32(i) / f32(LOOKS - 1)) * wide;
+        let off = cloud_away(clamp(there, vec2<f32>(0.0), vec2<f32>(1.0)));
+        let share = select(0.0, textureSampleLevel(clouds, smooth_samp, there, 0.0).a, off > 0.0);
+        // (In thousands, so that the fourth power stays well inside what a number holds.)
+        let lit = 1000.0 * from_channel(way * off);
+        sum += share * lit * lit * lit * lit;
+        much += share;
     }
-    return vec4<f32>(flash.color.rgb * min(light * 0.125 * flash.one_end.w * clamp(hides, 0.0, 1.0), LIGHT_MOST), 0.0);
+    let light = 0.001 * sqrt(sqrt(sum / max(much, 1.0e-6)));
+    return vec4<f32>(flash.color.rgb * min(light * flash.one_end.w * clamp(hides, 0.0, 1.0), LIGHT_MOST), 0.0);
 }
 
 struct Bolt {

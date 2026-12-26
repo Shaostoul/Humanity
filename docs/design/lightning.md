@@ -24,7 +24,9 @@ Then the thunder comes, three seconds later for every kilometre: a crack from ne
    many. Each has a crooked channel through the cloud, two to five kilometres long, and a bolt under it or none.
 2. **The cloud.** Its light wanders through the cloud as heat goes through a wall (diffusion), so the near side of a
    cloud is as bright as its way from the channel says: the fluence `3 P / (4 pi l r)`, less by the cloud's depth. The
-   way comes from the clouds' own picture, which knows how far off each begins. Land in front of the cloud hides it.
+   way comes from the clouds' own picture, which knows how far off each begins. It begins at the first trace of one, so a
+   shred of cloud in front stood dark round a near bolt, like the shadow of a hand: the cloud's side is looked for round
+   the pixel too, a fifth as wide as the light reaches (2026-12-26). Land in front of the cloud hides it.
 3. **The bolt** is a strip that is never thinner than a pixel; a far one is fainter instead. Hills in front hide it.
 4. **The land** takes its light where it takes the sky's: half straight from the flash and half from the lit clouds all
    over. So a roof, a tree and a wall keep it out as they do daylight, and it falls in through a window.
