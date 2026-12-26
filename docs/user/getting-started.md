@@ -11,7 +11,9 @@ Settings > Notifications' Stay connected while HumanityOS is closed) are where i
 the four corners again on 2026-12-23: the page each corner opens, the icons in a column down the
 side from it, the tabs of the pages that share a button, the language button and the bell beside the
 WIP badge, and System's **More** with each page's help and the choice of top bar in it (`data/gui/navigation.json`, `src/gui/pages/menu/`,
-`web/shared/shell.js`). The words come from the app's own word list, `data/i18n/en.json`.)
+`web/shared/shell.js`). The words come from the app's own word list, `data/i18n/en.json`. Your character and your home in the game,
+with how a home's address works, checked on 2026-12-26: `src/gui/pages/showroom.rs`, `src/gui/pages/home_map.rs`
+and `crates/humanity-ship/src/home_cells.rs`.)
 
 ---
 
@@ -167,6 +169,51 @@ corners it is on the dark yellow beside the WIP band, top right; with the two ro
 of the bar; on a phone, or with Menu and path, it is at the top right of the Menu page. Its list
 gives every language by its own name, and the words change as soon as you choose one. The same choice
 is in Settings > Basics > Language (on the website, Settings > App).
+
+## Your character and your home in the game
+
+The game itself runs in the desktop app on a computer. Two things are yours to choose before anything else.
+
+**How you look.** Press **Play** (with the four corners it is at the bottom left) to open the Avatar page, press **Choose
+who and where**, then **Edit look**. In your home, the mirror over the basin opens the same page: stand in that room and press E.
+
+- **Start from somebody** shows made-up people from all over the world. Click one to start from them, or up to four to mix
+  them like a family. You can take only their face, skin, hair or body.
+- Below that you choose your skin, hair and eye colours, a female or male body, your height and build, your hairstyle, and
+  how old your skin looks (**Skin's age**).
+- **Face and body details** has sliders for every part of the face and body, down to each muscle.
+- Your clothes are in the wardrobe in your home: stand near it and press E. It also has armor plates for the thin space
+  suit that everybody wears under their clothes. They change how you look, not how well you are protected.
+
+**Which home is yours.** The Your home page starts with a map of the homes on the ship. Free homes are pale, taken ones
+amber, yours is pink. Click a free one, or find it without the map under **Find a home**, by its street and house number or
+from the list. Then press **Live here**. Everything in your home comes along.
+
+- In a world of your own you can do this at once. On a server, its owner opens the homes first. Until then nobody can pick
+  one there, and you walk round the ship as a guest. After that you can move once a minute.
+- When every home on a server is taken, the page offers you a bunk in the barracks, if the ship has one free, or a place on
+  the list for the next ship.
+- The same map is on the website, on [its Your home page](https://united-humanity.us/your-home). You need no app for it, only
+  the key that Chat makes in your browser.
+- The map never says who lives in a home.
+- **Show your home**, under the map, puts a copy of your home where others can walk through it. The How-to page has the steps:
+  "Show your home to others".
+
+### Finding a home by its address
+
+An address such as **3 Street 16** is a house number and a street.
+
+- **The streets** run round the ship's ring and are numbered from its glass front: Street 1 is the first behind the glass. **Main
+  Street** crosses all of them.
+- **The house numbers** start at Main Street and go up as you walk away from it, whichever way you walk. On one side of Main
+  Street they are 1, 2, 5, 6, 9, 10 and so on; on the other side 3, 4, 7, 8, 11, 12 and so on.
+- **Odd and even** face each other across the street: even numbers are on the side nearer the glass front, odd numbers on the
+  other side. A number is missing where a park or a public place stands.
+
+So to find 3 Street 16 on foot, walk along Main Street until you come to Street 16. The name of the street you stand in is at the
+bottom left of your screen. Number 3 is the first house on one side of Main Street, across from number 4; numbers 1 and 2 are on
+Main Street's other side. The houses carry no numbers yet, so the easy way is to let the app lead you: on the Maps page, type
+"Home 3, Street 16" in **Find aboard**, choose it, and press **Guide me**.
 
 ## The icon beside the clock (computers)
 

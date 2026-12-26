@@ -245,6 +245,12 @@ posture, keep joints stable, and make heat: nearly 85 percent of the heat
 the body produces comes from muscle contraction, which is why shivering
 warms you.
 
+To see where the large muscles lie, open the look editor in the game (on
+the Avatar page, **Choose who and where**, then **Edit look**) and unfold
+**Muscles** under Face and body details. It has a slider for each of
+thirteen muscles. Rest the pointer on one to read what that muscle does,
+and move it to see the muscle grow or shrink.
+
 **How it fails:** injuries are covered in their own guides. Sudden weakness
 or numbness, especially on one side of the body, is not a muscle problem;
 it is a warning sign of stroke.

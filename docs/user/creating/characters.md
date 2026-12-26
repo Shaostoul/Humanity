@@ -2,6 +2,7 @@
 
 > **Checked against the code 2026-12-16:** the file list of `data/characters/`, the cosmetics
 > header, the walking-pace rows of `game.csv`, the log line and the code locations named at the end.
+> **2026-12-26:** how the look editor and the wardrobe open, and `poses.ron`.
 
 This guide shows what you can change about the people in the game, from your own character's look
 to new clothes in the wardrobe and how fast everyone walks. You do not need any programming
@@ -25,12 +26,13 @@ clothes and sliders). How your characters relate to your saves and to servers is
 
 Your character's look is part of the character, saved with it, and changed inside the game:
 
-- **Edit look.** Press **Play**; the character list has an **Edit look** button. Choose the body,
-  the skin, hair and eye colours, the height, the build and proportions, the face details, a
+- **Edit look.** On the Avatar page (Play opens it) press **Choose who and where**; the list of characters has an
+  **Edit look** button. **Start from somebody** shows made-up people to start from, one or up to four mixed like a
+  family. Then choose the body, the skin, hair and eye colours, the height, the build and proportions, the face details, a
   slider for each muscle, how tight the space suit sits, the hairstyle (eight of them with their own sliders for length, curl, fullness, frizz, parting and hairline), brows and lashes, and how old the skin looks.
-- **The standing mirror.** In your home's bedroom, walk up to the standing mirror and press E: the
-  same look editor opens.
-- **The wardrobe.** In the Dressing Room, press E: the wardrobe lists every piece of clothing for
+- **The mirror.** In your home, walk up to the mirror over the basin and press E: the same look editor opens. (In a home
+  with a bedroom, the standing mirror there does the same.)
+- **The wardrobe.** Walk up to the wardrobe in your home and press E: it lists every piece of clothing for
   each body slot (head, chest, legs, feet, hands, back), and armor for the space suit's mounts. Pick
   one to wear it, or **None** to go back to your default clothes.
 
@@ -137,7 +139,8 @@ There are three kinds of wearer:
   does not choose one (a new character, or **None** in the wardrobe).
 - `"crew"`: the ship's crew members. The server runs them, so you meet them while connected to
   one.
-- `"other"`: anyone else; today that is the crowd and line-ups the developers test with.
+- `"other"`: anyone else: the people on the town square (when they come and what for is `crowd/town_day.ron`, see
+  [Tuning numbers](tuning-numbers.md)) and the crowd and line-ups the developers test with.
 
 Each entry has:
 
@@ -193,6 +196,10 @@ lives") and the "Built" sections after it:
   the ways to stand (arms folded, a hand on the hip, talking with small gestures, and more). Try it: change `often` of
   `arms_folded` from 1.5 to 100, save, and nearly everybody folds their arms. A new way is a copied row with an `id` of its
   own. The notes at its top explain every number.
+- `poses.ron`: the poses for the people you add to a picture in photo mode, such as waving, sitting on a step or doing a
+  handstand. The notes at its top explain every number: how the back bends, which way each part of an arm or a leg points
+  and what the hands do. Change one while photo mode is open, save, and the people in your picture move at once. A new pose is
+  a copied row with an `id` of its own, and its name as `photo.pose.<id>` in `i18n/en.json`.
 - `locomotion.ron`, `interactions.ron`, `grips.ron`: how walking blends
   between them, how hands meet the things you use and hold.
 - `role_maps/`, `skeletons/`, `joint_maps/`: how an animation made for one skeleton plays on

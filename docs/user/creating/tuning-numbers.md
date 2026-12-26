@@ -6,7 +6,7 @@ parts of `food_system.ron` are now read again a moment after you save them; agai
 0.1593.0): `gui/your_home.ron` added; again 2026-12-19: its graph spans
 (`src/gui/pages/your_home/layout.rs`); again 2026-12-22: the ship's air, the yard, mining, the
 printers, the recycler and what is put together from printed parts; again 2026-12-23: where a
-`game.csv` that does not read is said.** Read
+`game.csv` that does not read is said; again 2026-12-26: the street lamps and the people on the town square.** Read
 [modding-basics.md](modding-basics.md) first: it says where the data folder is and how to edit a file
 safely.
 
@@ -120,6 +120,8 @@ Each of these explains its own numbers in notes at its top. Open it and read tho
 | `livestock/sharing.ron` | which farm animals may live together, a row a pair: in one pen (`building`), on one field (`together`), one after the other (`in_turn`), and the reason the game gives. A pair with no row is kept apart, so give an animal you add its rows | the next time you enter your world |
 | `ship/animal_sections.ron` | the ring's own sheep, goats and cows: how many, how long they stand on each piece of ground, how fast the grass grows, and how many rows of plots at the ring's end are grass and not homes (`row_pairs`; that one, read when the game starts, also moves how many homes, reactors and plants a ring has). The animals are counts so far, and nobody can see them. A file with a herd that breaks the rules above, or that comes back before the ground has rested, is refused: the game says why and keeps the herds it had | a moment after you save |
 | `ship/gene_vault.ron` | the gene vault: how each plant and animal is kept asleep, and what it needs to live again. A plant or animal you add has a place there by itself; add its id under a way to say more. No page shows it yet | a moment after you save |
+| `ship/street_lamps.ron` | the lamp posts along the ship's streets: `lumens` is how much light each gives (raise it for brighter streets), `reach_m` how far it reaches, and the rows how many there are and where they stand | about a second after you save ([ship-and-home.md](ship-and-home.md), Part 4) |
+| `crowd/town_day.ron` | the people on the town square: what brings them there (`errands`), how many of each are there at every hour of the day (`here`, 24 numbers from midnight on), how long they stay (`takes_min`) and how many of them each level of Settings > Graphics > Townspeople shows (`levels`). Nothing about them is sent, so on a server everybody needs the same file to see the same people. Their names are the lists in `crowd/townspeople.ron` | a few seconds after you save |
 | `ship_power.ron` | the ship's reactors, on Colony's card "The colony's power": how many homes share one (`homes_a_reactor`), so how many the ship has, and how much power each gives | restart |
 | `ship/yard.ron` | the yard that builds the ship's next ring, on Colony's card "The yard": how heavy the ring is, how many ships bring rock and what each carries, and what a home can give | restart |
 | `mining/drones.ron` | the craft that mine for a home (the drone and the mining tug): what each brings back, the power a trip takes, how many trips before a service | restart |
