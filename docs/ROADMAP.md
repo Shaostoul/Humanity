@@ -28,6 +28,12 @@ Every item carries a status tag:
 | `[planned]` | Designed and committed, not started yet. |
 | `[future]` | On the long horizon. Real, but not scheduled. |
 
+On the Roadmap page, in the app and on the website, each item is a world on a path through space: press one
+to read it, or press **As a list** for the same as plain text.
+
+**Editing this file:** every item has an id and an icon after its status, and a short name and one plain line
+in `data/i18n/en.json`. How to add one: [roadmap-flight.md](design/roadmap-flight.md), section 6.
+
 Versions in parentheses (like `v0.342`) mark when something shipped. The full
 release history lives in `git log` and `docs/history/`.
 

@@ -202,8 +202,9 @@ and dated session notes and superseded plans in `docs/history/`.
   model.
 - **A page** is listed in `docs/PAGES.md`, the page registry, in the same change that adds, removes or
   renames it; `tests/page_registry_lint.rs` holds the registry to the code, page counts included.
-- **Strategic scope** lives in `docs/ROADMAP.md`; after editing it, regenerate the website's copy with
-  `node scripts/roadmap-to-json.js`.
+- **Strategic scope** lives in `docs/ROADMAP.md`; after editing it, regenerate the copy both apps show with
+  `node scripts/roadmap-to-json.js`. A new item also needs an id, an icon, and its name and plain line in
+  `data/i18n/en.json`: [roadmap-flight.md](../design/roadmap-flight.md), section 6.
 
 ### Changing an existing document
 
