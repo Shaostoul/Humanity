@@ -39,7 +39,7 @@ pub(crate) fn frame(state: &mut EngineState) {
     let world = crate::engine::music::world_heard(state);
     let settings = &state.gui_state.prefs.settings;
     let bus = settings.master_volume.clamp(0.0, 1.0) * settings.music.ambience_volume.clamp(0.0, 1.0) * world;
-    let (eye, right) = (state.camera.position, state.camera.right());
+    let (eye, right) = (state.camera.seen_from(), state.camera.view_matrix().row(0).truncate());
     let w = &mut state.water_sound;
     let Some((sound, (loud, side))) = state.gpu.as_ref().filter(|_| bus > 0.0).map(|g| {
         let water = &g.renderer.moving_water;

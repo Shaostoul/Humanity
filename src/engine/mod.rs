@@ -270,6 +270,8 @@ pub mod movie;
 pub(crate) mod moving_house;
 pub(crate) mod shared_room;
 pub(crate) mod photo_mode;
+/// Out of one's body as a ghost (2026-12-26, docs/design/astral-projection.md): the flight, what pulls it back, and its body.
+pub(crate) mod astral;
 /// Moving house: the home goes to another address on the ship (2026-12-23).
 pub(crate) mod home_address;
 pub(crate) mod photo_people;

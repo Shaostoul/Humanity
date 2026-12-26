@@ -345,6 +345,8 @@ pub const AIR_KINDS_RON: &str = include_str!(concat!(env!("HUMANITY_REPO_ROOT"),
 pub const AIR_LEVELS_RON: &str = include_str!(concat!(env!("HUMANITY_REPO_ROOT"), "/data/air/levels.ron"));
 /// Photo mode's leash, lenses and folder (engine/photo_mode.rs, 2026-12-23).
 pub const GUI_PHOTO_MODE_RON: &str = include_str!(concat!(env!("HUMANITY_REPO_ROOT"), "/data/gui/photo_mode.ron"));
+/// How a ghost flies out of its body and home again (engine/astral.rs, 2026-12-26).
+pub const GUI_ASTRAL_PROJECTION_RON: &str = include_str!(concat!(env!("HUMANITY_REPO_ROOT"), "/data/gui/astral_projection.ron"));
 /// The looks of the picture (renderer/picture_look.rs, 2026-12-23).
 pub const LIGHTING_PICTURE_LOOKS_RON: &str = include_str!(concat!(env!("HUMANITY_REPO_ROOT"), "/data/lighting/picture_looks.ron"));
 /// What stands in the rooms, in their bounced light (renderer/room_blocks.rs, 2026-12-23).
@@ -832,6 +834,7 @@ pub fn get_embedded(path: &str) -> Option<&'static str> {
         "lighting/render_scale.ron" => Some(LIGHTING_RENDER_SCALE_RON),
         "lighting/camera_blur.ron" => Some(LIGHTING_CAMERA_BLUR_RON),
         "lighting/picture_looks.ron" => Some(LIGHTING_PICTURE_LOOKS_RON),
+        "gui/astral_projection.ron" => Some(GUI_ASTRAL_PROJECTION_RON),
         "gui/photo_mode.ron" => Some(GUI_PHOTO_MODE_RON),
         "marks/kinds.ron" => Some(MARKS_KINDS_RON),
         "marks/feet.ron" => Some(MARKS_FEET_RON),

@@ -5515,6 +5515,12 @@ Press F12 anywhere in the game and what is on the screen is saved as a picture n
 - Data: `data/keybinds.toml` (`screenshot`)
 - Design: docs/design/camera-blur.md section 5
 
+### Astral Projection: Out of Your Body as a Ghost (2026-12-26)
+Press F9 in a world of your own: your body stays where it is, eyes shut, and you rise out of it as a see-through ghost and fly, through walls too, up to 10 km away. F9 again asks whether to be pulled back, gliding, to be back at once, or, with the cheats on, to bring your body to where you are. Hurt, short of air or moved, your body pulls you back by itself and a message says why. Not in the shared world yet, where nobody could see you.
+- Native: `src/engine/astral.rs`, `src/gui/pages/astral.rs`, `src/engine/ghost.rs`. Native only: the website has no 3D world to fly in.
+- Data: `data/gui/astral_projection.ron`, `data/keybinds.toml` (`leave_body`)
+- Design: docs/design/astral-projection.md
+
 ### Photo Mode, and a Camera's Blur (2026-12-23)
 Press P in the world and a camera of its own opens beside you: fly it a few steps, choose the lens (14 to 200 mm), click on what should be sharp, make it brighter or darker, tilt it, leave yourself out, hold the world still, and save a picture without the interface on it. Your body stays where it was. Add made-up people to the picture and pose them: waving, dancing, carrying a crate, asleep on a bench, in a handstand, two in a high five (2026-12-24); they are gone when you close it, and new poses are written in Notepad. Settings > Graphics > Image has two blurs, both off until you turn them on: Depth of field (Off, Only in photographs, Always) and Motion blur (Off, Moving things, Everything, with a strength).
 - Native: `src/engine/photo_mode.rs`, `src/engine/photo_people.rs`, `src/gui/pages/photo.rs`, `src/renderer/camera_blur.rs`, `crates/humanity-animation/src/poses.rs`. Native only: it photographs the 3D world, which the website does not have.

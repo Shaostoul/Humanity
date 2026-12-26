@@ -179,7 +179,7 @@ pub(crate) fn eye_home(state: &EngineState) -> Vec3 {
 /// that eye would be there. What there is only near you, the effects and their lamps, is near when it is near to either.
 /// A mirror shows what is round you anyway.
 pub(crate) fn eyes(state: &EngineState) -> Vec<Vec3> {
-    let eye = state.camera.position;
+    let eye = state.camera.seen_from();
     let beyond = match state.mirrors.active {
         Some(Active { pane: Pane::Door(d), .. }) => {
             let home = state.home_frame();

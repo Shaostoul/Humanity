@@ -75,7 +75,7 @@ fn outlined(state: &EngineState) -> Vec<Outlined> {
 /// What is warm near the player, the nearest first.
 fn warm(state: &EngineState, frames: &Frames) -> Vec<Warm> {
     let world = &state.game_world.world;
-    let eye = state.camera.position;
+    let eye = state.camera.seen_from();
     let home = state.home_frame();
     let mut all: Vec<Warm> = crate::engine::effects::fires(state, frames).into_iter().map(|(foot, up)| standing(foot, up, 1.0, 0.55, 1.0)).collect();
     let mut add = |foot: Vec3, tall: f32, reach_m: f32, warmth: f32| all.push(standing(home.to_render(foot), home.turn_at(foot.z) * Vec3::Y, tall, reach_m, warmth));

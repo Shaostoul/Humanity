@@ -37,7 +37,7 @@ pub(crate) fn button(state: &mut EngineState, button: winit::event::MouseButton,
     if state.gui_state.in_world_modal_open() && pressed {
         return;
     }
-    if crate::engine::photo_mode::button(state, button, pressed, egui_consumed) {
+    if crate::engine::astral::button(state) || crate::engine::photo_mode::button(state, button, pressed, egui_consumed) {
         return;
     }
     if left {

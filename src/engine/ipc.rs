@@ -2536,6 +2536,10 @@ pub(crate) fn poll_showcase_request(state: &mut EngineState) {
         state.ghost.try_marks(&t);
         log::info!("Showcase: ghost -> {t}");
     }
+    // {"astral":"leave"}: out of your body as its key does; "pulled", "back" and "bring" answer its question (engine/astral.rs).
+    if let Some(t) = grab("astral") {
+        log::info!("Showcase: astral -> {t}: {}", crate::engine::astral::told(state, &t));
+    }
     if let Some(m) = grab("ghost_away").and_then(|t| t.trim().parse().ok()) {
         state.ghost.try_away(m);
     }
