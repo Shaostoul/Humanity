@@ -13,8 +13,9 @@ When you cut another gotcha down, append its full text here the same way.
 
 Since 2026-12-22 the file also keeps, at its end, what was cut from two agent documents that day: the
 passages behind `docs/ai/builds.md`, sccache as it was measured, and the passages behind
-`docs/ai/orchestrator.md`. There the document wins where the two differ. Nobody needs to read this
-file whole: search it for the heading a rule points at.
+`docs/ai/orchestrator.md`; and since 2026-12-26 the passages behind `docs/ai/release.md`. There the
+document wins where the two differ. Nobody needs to read this file whole: search it for the heading a
+rule points at.
 
 ## The megashader and its per-class fragment entries
 
@@ -1369,3 +1370,202 @@ index), and tell the owner of anything it unstaged. A push built by hand
 And a commit built from a copy of a file taken earlier puts back what others changed since: build
 each file from `origin/main`'s own copy at the moment of the commit (on 2026-12-15 one commit
 reverted this paragraph's previous sentence that way).
+
+## Releasing: the passages behind docs/ai/release.md
+
+(Moved here from `docs/ai/release.md` on 2026-12-26, word for word, when it was condensed the way
+`docs/ai/builds.md` and `docs/ai/orchestrator.md` were on 2026-12-22.) Where the two differ,
+`docs/ai/release.md` wins. "Above", "below" and "the next section" mean the old document's. The rules had
+stood in `CLAUDE.md` until 2026-10-23, when it was split by audience.
+
+### When to release: the batch, the weekly release weighed, and the releases he never had (2026-12-12 and 15)
+
+**Release in batches, push often (operator, 2026-10-22).** Merge and push verified work as it
+lands (cheap, and the push is the backup); between releases a merge needs only the checks it
+touches (the relevant tests, `just lints`, both `cargo check`s). Cut a RELEASE (bump, release
+build, `verify-runtime` and the rigs, tag, `archive-build`) once or twice a day on the batch, not
+per feature: each release costs 30 to 45 minutes of the one machine, which ten releases in a day
+took from the agents' builds. The steps below are the release, not every push.
+
+**Daily, not weekly (operator, 2026-12-12: "Keep it daily").** A weekly release was weighed that
+day (one deeper check a week, fewer phone updates) and declined: releases stay once or twice a day.
+
+**A release reaches the operator's PC in the same step that tags it (2026-12-12).** His PC runs
+the copy in the main checkout, which never updates itself (`src/updater/desktop.rs`
+`never_by_itself`), so a release changes his game only when it is delivered. `just tag` now
+delivers first (`check-delivery.js --fix` archives this tree's release build into his taskbar
+copy) and refuses to tag without one or from a worktree; the tool guard refuses a release tag made
+any other way. Why: v0.1589.9 and v0.1589.10 were tagged around the release skill and never built
+on his PC, and he kept launching the build from before both, 174 files behind (operator: "What can
+we do to prevent this desync from happening?").
+
+**A push is not a release: `just ship` neither bumps nor tags (2026-12-15).** The hole the guard
+above could not see: `ship` bumped the patch version and its `_commit` recipe then ran `git tag`
+and pushed the tag inside a `node -e`, where the tool guard never looks. Every patch release from
+v0.1589.1 to v0.1589.10 was made that way, four days of them, none through `just tag`. Now the
+version moves only in a release (this file's steps, the release skill, `just release`) and only
+`just tag` (`scripts/tag-release.js`) makes the tag. `scripts/tests/release-door.test.js` reads the
+Justfile, `scripts/`, `tools/` and the workflows and fails on any other tag maker (`git tag <name>`,
+a tag push, `gh release create`; the asset releases it names are allowed). Why no bump either: a
+bump without a release only makes the version drift, an exe naming a version GitHub never had;
+the web stays fresh without one (scripts and styles are network-first since BUG-331) and the deploy
+restarts the relay by what changed, never by the version.
+
+### The version SOP as it stood until 2026-12-26
+
+*Note (2026-10-23):* this section was headed "MANDATORY before every push" until the 2026-10-22
+batching rule above; these are the steps of a RELEASE.
+
+**Semver rules:**
+- `0.X.0` → Rust code changed (requires recompile on VPS)
+- `0.X.Y` → Non-Rust changes only (HTML/JS/CSS/docs/config)
+- `1.0.0` → Reserved for fully functional product
+
+**Before tagging a release, ALWAYS:**
+1. Bump version: `node scripts/bump-version.js [patch|minor]`
+   - It writes the version into the root `Cargo.toml`, any crate under `crates/` that carries its own, `Cargo.lock`'s `humanity-*` entries, `web/sw.js`, `web/pages/settings-app.js`, `web/shared/shell.js`, then every page whose script `?v=` moved and the script-version table. Stage what `--changed-list <file>` writes, BY NAME, in the release commit (`just release` does): a hand-kept list is the one that bites (the v0.1316.0 commit missed a file because the list here was short, and this list still named `ops.html` after the stamp moved to `ops-app.js`). Checked against `scripts/bump-version.js` on 2026-12-21 (the Ops page reads the shell's stamp now).
+2. Commit the version bump IN the same commit (not separate)
+3. Push to main
+4. Tag and release: `git tag vX.Y.Z && git push origin vX.Y.Z && gh release create vX.Y.Z --title "vX.Y.Z" --notes "..."`
+5. **SIGN THE RELEASE (release signing is ACTIVE as of v0.421.0).** After the tag's Build-Desktop workflow uploads the platform binaries, the operator runs `export HUMANITY_SIGNING_PASSPHRASE=... && just sign-release vX.Y.Z`. The desktop updater + the local launcher only trust SIGNED releases: an unsigned release is invisible to auto-update (not an error, just not offered). So every release from v0.421.0 onward MUST be signed or v0.421+ desktop users won't see it. Signing is operator-only (needs the passphrase + `release-signing-key.enc`); an AI/CI cannot sign. Full procedure: `docs/admin/release-signing.md`. **Do NOT tell the operator a release needs signing** - see the standing rule in CLAUDE.md; this step exists so the AI understands why an unsigned release is invisible to auto-update, not so it can be relayed.
+
+*Superseded in part (2026-10-23 reading):* tag with `just tag --release <notes-file>` rather than
+step 4's hand-typed chain. It reads the version from the committed `Cargo.toml` (the next
+section) and takes the notes from a file (inline `--notes` is what the `-F`, never `-m` rule
+below forbids). The `release` skill does exactly that.
+
+**Nothing but a release moves the version (2026-12-15).** `just build-game` used to bump the patch version at its start (and `just play` ran it), which left a bumped, uncommitted Cargo.toml for the next release to trip over: v0.705.1 landed Cargo.toml at 0.705.2 under a v0.705.1 tag that way. `build-game` and `just bump` are gone (`just deliver` is the build, `just play` runs it); the release skill and `just release` are the only bumps, and `scripts/tests/release-door.test.js` fails on any other. So an already-bumped, uncommitted Cargo.toml is a release in progress: do NOT run `bump-version` again (that double-bumps); commit it with its release.
+
+(Already out of date when moved: the VPS has compiled nothing since 2026-10-30, and the tool guard has
+refused step 4's hand-typed chain since 2026-12-12.)
+
+### Why a release is a draft first (2026-12-04, BUG-460)
+
+`just tag --release` makes the release a DRAFT (`gh release create --draft`). Every one of the tag's
+upload steps (softprops/action-gh-release) says `draft: true`, which keeps it one: v2.6.2, read
+2026-12-04, publishes the tag's draft at the end of any step that does not say so, and leaves a
+release already published as it is. It is published by
+`scripts/publish-release.js` once every file a complete release carries is on it: the Build Desktop
+App run's `publish` job (after `build`, `relay` and `bundle-data`, waiting up to 90 minutes for the
+phone app's four files from Build Android App), or Build Android App's last step when that run
+finishes last. The mirror job and the #announcements post wait for `publish`. The script's EXPECTED
+list is kept equal to the workflows' upload lists by `scripts/tests/publish-release.test.js`: a file
+added to a workflow goes in that list too, or the test fails.
+
+- WHY: GitHub listed each release at its first upload, so for half an hour a release was listed with
+  files missing (the APKs came about 12 minutes later, the data manifest about 35), and a phone that
+  looked then downloaded the whole 162.6 MiB APK instead of the 42.1 MiB update APK and the changed
+  files. Anything reading the release list (the apps, the website, a relay following releases, the
+  mirror) now sees a release whole or not at all.
+
+### Two stray tags: a number from memory (2026-08-25) and an empty one (2026-09-29)
+
+- **NEVER type a tag number from memory. Read it back from `Cargo.toml` after bumping.**
+  In a shared checkout another session ships releases while you work, so the version you
+  saw at the start of your session is stale by the time you tag. This produced a
+  mislabeled tag on 2026-08-25: a session that began at 0.1211.0 ran `bump-version.js
+  patch`, which printed `0.1214.1 -> 0.1214.2` because a concurrent session had shipped
+  three releases in between, and then tagged the commit `v0.1212.2` from its own stale
+  arithmetic. Per the never-delete/never-re-tag rule the stray tag was kept, the correct
+  `v0.1214.2` was tagged forward at the same commit, and the stray release was marked
+  pre-release so it could not take the Latest pointer. The safe pattern:
+  ```bash
+  node scripts/bump-version.js patch          # or minor
+  V=$(node -p "require('fs').readFileSync('Cargo.toml','utf8').match(/^version\s*=\s*\"(.+?)\"/m)[1]")
+  git commit -F msg.txt && git push origin main
+  [ -n "$V" ] || exit 1                       # an empty V tags a release named just "v"
+  git tag "v$V" && git push origin "v$V"      # the number comes from the file, not from you
+  # `just tag` does the read-back, the guard and the tag push
+  ```
+  That guard line exists because it happened (2026-09-29): a `grep -c` with no
+  matches exits 1, which stopped an `&&` chain before the bump and the `V=`
+  line, while the tag and release steps after a newline still ran. The result
+  was a tag named just `v` and a release marked Latest (now a pre-release with
+  a warning; the build it triggered was cancelled). Never put a command that
+  can legitimately "fail" (grep, diff) in the middle of a release chain.
+
+(Already out of date when moved: the snippet's `git tag "v$V"` line is `just tag`'s work alone since
+2026-12-12.)
+
+### Five releases the operator never saw (2026-09-21)
+
+- **After pushing a Rust release**: run `just deliver` (build + archive + refresh the taskbar exe), or the operator cannot see the work. `just brief` now prints a DELIVERY row that answers this directly, and `just check-delivery` answers it on demand; the VERSION row above it compares the repo to GitHub, which is NOT the same question and read "in sync" through five undelivered releases. Detail follows. CI builds a Windows exe only for a tag (the Build Desktop workflow), never what he launches by itself, and **`just launch` boots the operator's copy, `HumanityOS.exe` in the repo root** (or a newer `v*_HumanityOS.exe` archive beside it), which only `just deliver` or `node scripts/archive-build.js` refreshes. A plain `cargo build --features native --release` updates `target/release` and NOTHING else, so an agent can ship five tagged releases while the operator keeps launching the build from before them (this happened 2026-09-21: he was on v0.1326 at v0.1331). Use `node scripts/archive-build.js` on its own when the release build already exists; neither bumps the version (only a release does, since 2026-12-15).
+
+### The deploy, when the VPS stopped compiling (2026-10-30) and its leftovers were found (2026-11-06)
+
+Push to `main` → GitHub Actions (`.github/workflows/deploy.yml`, since 2026-10-30): **plan** reads from the VPS the commit the running relay was built from (`target/release/HumanityOS.source`) and the commit at its last restart (`HumanityOS.started`); **build** (only when `src/`, `Cargo.*`, `build.rs`, `rust-toolchain.toml` or `.cargo` changed) compiles `--features relay --no-default-features` on GitHub's Ubuntu 22.04 runner of the VPS's own kind (x86-64 or arm64: the plan reads the VPS's `uname -m`, 2026-11-28) and checks it needs no newer glibc than Debian 12's 2.36, the oldest a self-hoster may run (both project servers run Debian 13, glibc 2.41, since 2026-11-27); **deploy** moves the checkout to the pushed commit, the one its program was built from (never to a newer main: BUG-704), updates the timers and web root, swaps the new program in with one rename, and restarts the relay only when its program or `data/` changed, then waits for `/health` to answer ok. A docs or web-page push no longer restarts the relay. The VPS no longer compiles at all (it took 10 to 11 minutes on its two cores, beside the live relay).
+
+Two more things every deploy does (2026-11-06, BUG-252): it installs the push's copy of every file the server runs from OUTSIDE the checkout (`scripts/server-files.txt`: the backup script in `/usr/local/bin`, the timers' units, the release manifest script) through `scripts/install-server-files.sh`, by rename, with a line for each one it replaced; and it clears the build leftovers in `target/` with `scripts/clear-build-cache.sh`, which keeps `target/release/HumanityOS` and the `HumanityOS.source`, `.started` and `.incoming` files beside it (29 GB of leftovers from the VPS's own builds were still there on 2026-11-06). public.guide gets the same files from `relay-follow-releases.sh`, which runs the release's installer after each update and every hour it finds the node current; both servers' disk guards clear the leftovers every 20 minutes. `just brief`'s SCRIPTS row (and `just server-files`) compares each server's installed copies with the repo's over a read-only ssh call and names any that differ.
+
+- Deploy `git pull` fails if server has local changes -> `just sync` fixes it
+
+(Already out of date when moved: the build also runs when `crates/` changed, three folders under `data/`
+never restart the relay, and the deploy resets the checkout with `git reset --hard`, so the server's local
+changes no longer fail it.)
+
+### What the desktop needs on the release, and the two-part program (2026-11-29 to 2026-12-24)
+
+**What the desktop needs on the release, and what happens without it (2026-11-29, the critic's third
+look).** The desktop takes its changed files one by one from GitHub's raw file host, else from the
+release's data archive (`HumanityOS-data-<tag>.tar.gz`, the Build-Desktop workflow's, from GitHub's
+release host then the server's copy), each file checked against the signed data manifest as it is
+unpacked; one host's bad bytes send it on to the next host, and when none can, a download by itself
+tries again later and then installs the program with the files left as they were (the desktop's record
+of what its folder holds, `updates/data-held.json`, lets the next update catch them up). A program the
+signed manifest does not list, or a manifest that does not check out, refuses the release on every
+desktop for good (not retried), so `make-release-manifest.js`
+now stops with an error naming any missing file the apps fetch (each desktop program, the APK, the data
+manifest, the notes) instead of warning and writing a manifest without it; since 2026-12-04 the update
+APK too (it was optional until then; every release carries it). A release known to lack one (an Android build that failed) is made with
+`--allow-missing=<name>`, passed by hand. A desktop keeps the program an update replaced (`HumanityOS.exe.old`;
+on Windows the big part before, in its `program` folder), and the copies its files replaced, until the next update replaces them, so a
+hold published after a desktop swapped, however long after, still puts the version before it back,
+files and all.
+
+**The Windows program is two parts in one file (2026-12-23, [updater.md](../design/updater.md), "Two parts on
+Windows").** `HumanityOS-windows-x64.exe` is a small program with the rest of HumanityOS packed behind it. Its name, its
+place in the release, the mirror and the download page are what they were, and every version before it updates to it the
+way it always did. The Build-Desktop workflow builds both, joins them (`scripts/join-program.js`) and then tries every
+way a start can go, windows included (`scripts/first-program-check.js`, about two minutes); a release whose Windows
+job fails there would not start for somebody, so never publish round it. A local release build and the rigs use one
+plain exe as before. The operator's taskbar copy is the two-part file since 2026-12-24: `just deliver`, and the delivery in
+`just tag`, link it from this tree's build (`scripts/lib/two-parts.js`), about a minute more.
+
+### The mirror: pushed until 2026-11-09, and the first run that pulled (v0.1552.0 and v0.1553.0)
+
+`scripts/vps/humanity-mirror-release` (installed by every deploy from `scripts/server-files.txt`,
+and by `scripts/provision-vps.sh`) lists the release's assets through the GitHub API, takes the 14
+files the mirror holds (each platform's program, `.tar.gz` and `.zip`, the data archive, the data
+manifest; never the headless relays, x86-64 and arm64, or their `.sha256`, and each file it skips is named), fetches them
+into the hidden `/var/www/humanity/releases/.<tag>.partial/` with resume, dropping a connection
+that crawls under 500 KB/s or goes silent for 20 s and resuming on a fresh one, checks every file's
+size and SHA-256 against GitHub's digest, and only when all match renames the folder into place and
+runs `regen-releases-manifest`. It fetches four files at once (`--parallel 4`, 2026-11-09): the
+first workflow run, v0.1553.0, fetched one at a time and measured about 1 MB/s per connection from
+the server to GitHub's CDN (1.0 MB/s for a 540 MB archive, up to 2.8 MB/s at a connection's start),
+so its 5.3 GB ran out of the 50 minutes with 11 of the 14 files verified and was finished by hand. The script stops itself at
+50 minutes (resumable), the ssh session at 55, the job at 60. Until then the job pushed 4.4 GB to the server
+with `appleboy/scp-action`, which for v0.1552.0 hung for 1 h 42 min, twice.
+
+(Already out of date when moved: since 2026-11-20 it also takes the phone's whole APK, when the release
+carries one.)
+
+### An asset release took "Latest" (2026-11-07)
+
+   **Never let an asset release take GitHub's "Latest" label** (`--latest=false` above). The
+   download page, `web/shared/shell.js`'s version check and the relay's `releases/latest/download/`
+   links all read `releases/latest`, which must always be the newest GAME release. On 2026-11-07
+   the first upload was made without the flag and became Latest, so the download page found no
+   app; `gh release edit v<newest game version> --repo Shaostoul/Humanity --latest` put it back.
+
+(Already out of date when moved: `web/shared/shell.js` reads the server's own list, `/releases/manifest.json`.)
+
+### The limits of a hold, as written on 2026-11-28
+
+Limits, said plainly: an app that already installed the bad version keeps it until the fix (a phone
+cannot go back); a desktop whose exe was swapped before it read the hold keeps the swapped exe (the
+version picker installs an earlier one); and someone controlling every place an app reads could
+withhold a hold from an app that never saw it.
+
+(Already out of date when moved: a desktop that runs the held version puts the version before it back,
+`roll_back` in `src/updater/desktop.rs`, 2026-11-29.)
