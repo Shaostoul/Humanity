@@ -22,6 +22,7 @@ everything other than code."
     `node scripts/gen-i18n.js` and commit `web/shared/i18n-en.js` with it), and the data files the
     game and the relay read (CSV, RON, JSON, TOML). Run `just validate-data` after a data edit, or
     say in the pull request that it could not run.
+  - Every translation (since 2026-12-25): read [translating.md](translating.md) first.
   - The tracking files: `docs/PRIORITIES.md`, `docs/STATUS.md`, `docs/FEATURES.md`,
     `docs/BUGS.md`, and the journal in `data/coordination/`. The local sessions write these all
     day, so start from the newest `main`, keep each change small, and never renumber.
