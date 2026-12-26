@@ -26,6 +26,10 @@
 //! before skinning it. So one body on the GPU draws every person's shape, and a person's shape costs
 //! the palette six rows, not a mesh of their own.
 //!
+//! CLOTHES THE SAME WAY (2026-12-25, `renderer::skin_wardrobe`): a garment sewn for a shared body is
+//! more vertices behind the body's own in the same buffers, with the same shape targets, so everybody
+//! past the near tier wears real clothes and shoes at the price of a few index ranges.
+//!
 //! NOTHING HERE IS REUSED ACROSS FRAMES as worked-out data: the palette and every near body's
 //! skinned vertices are written afresh each frame. What persists is GPU allocation (a body's source
 //! vertices, a near place's output buffer, the PSOs), which is a resource, not a result that can go
@@ -47,7 +51,8 @@
 use super::*;
 use super::deferred_build::{Deferred, Polled};
 use super::mesh_pool::{MeshClass, MeshPool, Refusal, Side, Step};
-use humanity_core::skin_data::SkinnedModelData;
+use super::skin_wardrobe::{Room, WARDROBE_REGION};
+use humanity_core::skin_data::{MorphDeltas, SkinnedModelData};
 use humanity_core::vertex::SkinnedVertex;
 use wgpu::util::DeviceExt;
 
@@ -83,19 +88,22 @@ const SKINNED_ATTRS: [wgpu::VertexAttribute; 5] = wgpu::vertex_attr_array![
 /// (2026-11-10) is a range of the pool's buffers: `base_vertex` is where its vertices start, and
 /// its regions are ranges of the pool's one index buffer.
 pub struct SkinnedBody {
-    vertices: wgpu::Buffer,
+    pub(super) vertices: wgpu::Buffer,
     /// Where this body's vertices start in `vertices` and in its near place's output: 0 for a body
     /// with buffers of its own, the person's range in the own-mesh pool.
     base_vertex: u32,
-    vertex_count: u32,
+    pub(super) vertex_count: u32,
     joint_count: u32,
     /// (index buffer, first index, index count) per region, in the model's primitive order.
-    regions: Vec<(wgpu::Buffer, u32, u32)>,
-    /// Every morph target's deltas: for target k and vertex i, two `vec4` at (k * vertex_count + i)
-    /// * 2: the position delta then the normal delta (w unused). One zero `vec4` pair for a body
+    pub(super) regions: Vec<(wgpu::Buffer, u32, u32)>,
+    /// Every morph target's deltas: for vertex i and target k, three words at (i * targets + k) * 3:
+    /// the position delta then the normal delta, six half floats (`morph_deltas`). A few zeros for a body
     /// without targets (a storage binding may not be empty). Which targets a body draws with, and
     /// how much, rides in the palette's morph block (`humanity_animation::pose::MORPH_SLOTS`).
-    morphs: wgpu::Buffer,
+    pub(super) morphs: wgpu::Buffer,
+    /// The room behind the body's own vertices and indices for the clothes sewn for it
+    /// (`renderer::skin_wardrobe`); None for a person's own mesh.
+    pub(super) room: Option<Room>,
     /// The VS path's group 1 for this body: the identity object uniform, the palette, its morphs.
     vs_bind: wgpu::BindGroup,
     /// The body in the blocks the bounced light walks through, each spot on its joint (renderer/room_blocks.rs).
@@ -131,13 +139,38 @@ pub(super) struct SkinShadowDraw {
     /// Its bounding sphere in render space (`shadow_sphere`).
     pub centre: Vec3,
     pub radius: f32,
-    /// The body's index buffer and this region's range of it.
+    /// The body's index buffer and this region's range of it, and what a draw adds to each index.
     pub indices: wgpu::Buffer,
     pub first_index: u32,
     pub index_count: u32,
-    /// The body's vertices and where they start in its source buffer.
+    pub base_vertex: u32,
+    /// The vertices it is drawn from (the body's, or a garment's) and where they start in the source buffer.
     pub vertex_count: u32,
     pub vertex_base: u32,
+}
+
+/// One region of a body as it is drawn: its range of the index buffer, what a draw adds to each index, and the
+/// vertices it is over.
+pub(super) struct Drawn<'a> {
+    pub indices: &'a wgpu::Buffer,
+    pub first: u32,
+    pub count: u32,
+    pub base_vertex: u32,
+    pub vertex_base: u32,
+    pub vertex_count: u32,
+}
+
+impl SkinnedBody {
+    /// Its region `region`: one of its own, or one of its wardrobe's (from `WARDROBE_REGION` on).
+    fn drawn(&self, region: usize) -> Option<Drawn<'_>> {
+        match region.checked_sub(WARDROBE_REGION) {
+            None => self.regions.get(region).map(|(indices, first, count)| Drawn { indices, first: *first, count: *count, base_vertex: self.base_vertex, vertex_base: self.base_vertex, vertex_count: self.vertex_count }),
+            Some(k) => {
+                let part = self.room.as_ref()?.parts.get(k)?;
+                Some(Drawn { indices: &self.regions.first()?.0, first: part.first, count: part.count, base_vertex: 0, vertex_base: part.vertex_base, vertex_count: part.vertex_count })
+            }
+        }
+    }
 }
 
 /// A middle body's region to draw this frame.
@@ -174,7 +207,7 @@ const BODY_BOUNDS: [f32; 4] = [
 
 /// Everything the skinned path keeps on the renderer.
 pub struct Skinning {
-    bodies: Vec<SkinnedBody>,
+    pub(super) bodies: Vec<SkinnedBody>,
     compute: wgpu::ComputePipeline,
     compute_layout: wgpu::BindGroupLayout,
     palette: wgpu::Buffer,
@@ -308,8 +341,9 @@ impl Renderer {
     /// first call builds the compute pipeline and starts the VS PSO's background build. A person's
     /// own mesh goes to the own-mesh pool instead (`skin_own_place`). The pool's handles come after
     /// the shared bodies, so registering one lets the pool go (the engine plans it again on the
-    /// next frame that draws bodies; a body is registered only when the library is read).
-    pub fn skin_register_body(&mut self, model: &SkinnedModelData) -> usize {
+    /// next frame that draws bodies; a body is registered only when the library is read). `room` is how
+    /// many vertices and indices of clothes it has room for (`renderer::skin_wardrobe`).
+    pub fn skin_register_body(&mut self, model: &SkinnedModelData, room: (usize, usize)) -> usize {
         if self.skinning.is_none() {
             self.skinning = Some(Box::new(Skinning::new(self)));
         }
@@ -317,7 +351,7 @@ impl Renderer {
             log::info!("Characters: a body registered after the own-mesh pool; the pool is let go and planned again");
             self.skin_drop_own_pool();
         }
-        let body = self.make_skinned_body(model);
+        let body = self.make_skinned_body(model, room);
         let sk = self.skinning.as_mut().expect("made above");
         sk.bodies.push(body);
         sk.slots.push(Vec::new());
@@ -391,7 +425,7 @@ impl Renderer {
                 mapped_at_creation: false,
             });
             let bind = Skinning::compute_bind_group(&self.device, &sk.compute_layout, (&sk.palette, &sk.prev_palette), &sources, (&outputs, &prev_outputs), &params, &zero_morphs);
-            sk.bodies.push(SkinnedBody { vertices: sources.clone(), base_vertex: 0, vertex_count: 0, joint_count: 0, regions: Vec::new(), morphs: zero_morphs.clone(), vs_bind, spots: Vec::new() });
+            sk.bodies.push(SkinnedBody { vertices: sources.clone(), base_vertex: 0, vertex_count: 0, joint_count: 0, regions: Vec::new(), morphs: zero_morphs.clone(), room: None, vs_bind, spots: Vec::new() });
             sk.slots.push(vec![NearSlot { params, bind, out: outputs.clone(), prev: prev_outputs.clone(), meshes: Vec::new(), regions: 0 }]);
         }
         // The shared bodies' near places for a full near tier.
@@ -571,8 +605,8 @@ impl Renderer {
         out
     }
 
-    /// A body's GPU buffers from its mesh.
-    fn make_skinned_body(&mut self, model: &SkinnedModelData) -> SkinnedBody {
+    /// A body's GPU buffers from its mesh, with room behind it for `room` more vertices and indices.
+    fn make_skinned_body(&mut self, model: &SkinnedModelData, room: (usize, usize)) -> SkinnedBody {
         let mut vertices: Vec<SkinnedVertex> = Vec::with_capacity(model.vertex_count());
         // Every region's indices in ONE buffer, each region a range of it (2026-11-14, rung 4 of the
         // room light shadows): a body is then one vertex source for the shadow atlas's GPU-driven
@@ -591,30 +625,26 @@ impl Renderer {
         if indices.is_empty() {
             indices.push(0);
         }
-        let ib = self.device.create_buffer_init(&wgpu::util::BufferInitDescriptor {
-            label: Some("Skinned Body Indices"),
-            contents: bytemuck::cast_slice(&indices),
-            usage: wgpu::BufferUsages::INDEX,
-        });
+        // What the body has goes in first; the wardrobe's room is written as clothes are sewn.
+        let filled = |label: &str, contents: &[u8], more: usize, usage: wgpu::BufferUsages| {
+            let size = (contents.len() + more) as u64;
+            let made = self.device.create_buffer(&wgpu::BufferDescriptor { label: Some(label), size, usage: usage | wgpu::BufferUsages::COPY_DST, mapped_at_creation: false });
+            self.queue.write_buffer(&made, 0, contents);
+            made
+        };
+        let ib = filled("Skinned Body Indices", bytemuck::cast_slice(&indices), room.1 * 4, wgpu::BufferUsages::INDEX);
         let regions: Vec<(wgpu::Buffer, u32, u32)> = ranges.into_iter().map(|(first, count)| (ib.clone(), first, count)).collect();
         // A storage binding may not be empty.
         if vertices.is_empty() {
             vertices.push(bytemuck::Zeroable::zeroed());
         }
-        let vb = self.device.create_buffer_init(&wgpu::util::BufferInitDescriptor {
-            label: Some("Skinned Body Vertices"),
-            contents: bytemuck::cast_slice(&vertices),
-            usage: wgpu::BufferUsages::VERTEX | wgpu::BufferUsages::STORAGE,
-        });
-        let deltas = morph_deltas(model);
-        let morphs = self.device.create_buffer_init(&wgpu::util::BufferInitDescriptor {
-            label: Some("Skinned Body Morph Targets"),
-            contents: bytemuck::cast_slice(&deltas),
-            usage: wgpu::BufferUsages::STORAGE,
-        });
+        let vb = filled("Skinned Body Vertices", bytemuck::cast_slice(&vertices), room.0 * SkinnedVertex::BYTES, wgpu::BufferUsages::VERTEX | wgpu::BufferUsages::STORAGE);
+        let (deltas, targets) = (morph_deltas(model), morph_targets(model));
+        let morphs = filled("Skinned Body Morph Targets", bytemuck::cast_slice(&deltas), room.0 * targets * MORPH_DELTA_BYTES, wgpu::BufferUsages::STORAGE);
         let sk = self.skinning.as_ref().expect("made by the caller");
         let vs_bind = Skinning::vs_bind_group(&self.device, &sk.vs_layout, &sk.vs_object, &sk.palette, &sk.prev_palette, &morphs);
-        SkinnedBody { vertices: vb, base_vertex: 0, vertex_count: vertices.len() as u32, joint_count: model.joints.len() as u32, regions, morphs, vs_bind, spots: super::room_blocks::person_shape(model) }
+        let room = Room::new((vertices.len(), room.0), (indices.len(), room.1), targets);
+        SkinnedBody { vertices: vb, base_vertex: 0, vertex_count: vertices.len() as u32, joint_count: model.joints.len() as u32, regions, morphs, room: Some(room), vs_bind, spots: super::room_blocks::person_shape(model) }
     }
 
     /// Forget every body, near place and the own-mesh pool (a reload of the character data). The
@@ -753,7 +783,7 @@ impl Renderer {
         matches!(sk.vs_pso.ready(), Some(p) if p.format == format)
     }
 
-    /// Queue one region of a middle body (call `skin_middle_ready` first).
+    /// Queue one region of a middle body, its own or its wardrobe's (call `skin_middle_ready` first).
     pub fn skin_middle(&mut self, body: usize, region: usize, material: usize, model_index: u32) {
         if let Some(sk) = self.skinning.as_mut() {
             sk.middle.push(MiddleDraw { body, region, material, model_index });
@@ -875,7 +905,7 @@ impl Renderer {
         let mut bound_body = usize::MAX;
         for d in sk.middle.iter().chain(twins.iter()) {
             let Some(body) = sk.bodies.get(d.body) else { continue };
-            let Some((ib, first, count)) = body.regions.get(d.region) else { continue };
+            let Some(r) = body.drawn(d.region) else { continue };
             let Some(material) = self.materials.get(d.material) else { continue };
             if bound_material != d.material {
                 bound_material = d.material;
@@ -887,11 +917,12 @@ impl Renderer {
                 pass.set_bind_group(1, &body.vs_bind, &[]);
                 pass.set_vertex_buffer(0, body.vertices.slice(..));
             }
-            pass.set_index_buffer(ib.slice(..), wgpu::IndexFormat::Uint32);
+            pass.set_index_buffer(r.indices.slice(..), wgpu::IndexFormat::Uint32);
             // A pooled body's vertices start at `base_vertex` (its range of the own-mesh pool). The
             // VS path reads its shape targets by vertex index, which `base_vertex` shifts; a pooled
-            // body has none on (an own mesh's shape is in its vertices: its morph block is empty).
-            pass.draw_indexed(*first..*first + *count, body.base_vertex as i32, d.model_index..d.model_index + 1);
+            // body has none on (an own mesh's shape is in its vertices: its morph block is empty), and
+            // the clothes' indices count from the start of the buffer.
+            pass.draw_indexed(r.first..r.first + r.count, r.base_vertex as i32, d.model_index..d.model_index + 1);
         }
     }
 
@@ -921,7 +952,7 @@ impl Renderer {
                     continue;
                 }
                 let Some(body) = sk.bodies.get(d.body) else { continue };
-                let Some((ib, first, count)) = body.regions.get(d.region) else { continue };
+                let Some(r) = body.drawn(d.region) else { continue };
                 let Some((centre, radius)) = shadow_sphere(&sk.staging, d.model_index) else { continue };
                 if !keep(centre, radius) {
                     continue;
@@ -940,8 +971,8 @@ impl Renderer {
                     pass.set_bind_group(1, &body.vs_bind, &[]);
                     pass.set_vertex_buffer(0, body.vertices.slice(..));
                 }
-                pass.set_index_buffer(ib.slice(..), wgpu::IndexFormat::Uint32);
-                pass.draw_indexed(*first..*first + *count, body.base_vertex as i32, d.model_index..d.model_index + 1);
+                pass.set_index_buffer(r.indices.slice(..), wgpu::IndexFormat::Uint32);
+                pass.draw_indexed(r.first..r.first + r.count, r.base_vertex as i32, d.model_index..d.model_index + 1);
                 draws += 1;
             }
         }
@@ -970,11 +1001,11 @@ impl Renderer {
             .enumerate()
             .filter_map(|(draw, d)| {
                 let body = sk.bodies.get(d.body)?;
-                let (indices, first_index, index_count) = body.regions.get(d.region)?;
+                let of = body.drawn(d.region)?;
                 let (centre, radius) = shadow_sphere(&sk.staging, d.model_index)?;
                 let r = d.model_index as usize * 3;
                 let model = rows_to_model(sk.staging.get(r..r + 3)?);
-                Some(SkinShadowDraw { draw, body: d.body, material: d.material, model_index: d.model_index, model, centre, radius, indices: indices.clone(), first_index: *first_index, index_count: *index_count, vertex_count: body.vertex_count, vertex_base: body.base_vertex })
+                Some(SkinShadowDraw { draw, body: d.body, material: d.material, model_index: d.model_index, model, centre, radius, indices: of.indices.clone(), first_index: of.first, index_count: of.count, base_vertex: of.base_vertex, vertex_count: of.vertex_count, vertex_base: of.vertex_base })
             })
             .collect()
     }
@@ -1107,28 +1138,36 @@ fn carry_model_rows(m: Mat4, rows: [[f32; 4]; 3]) -> [[f32; 4]; 3] {
     [t[0], t[1], t[2]]
 }
 
-/// A body's morph targets as the shaders read them: for target k and vertex i (the primitives'
-/// vertices one after another, as the vertex buffer holds them), the position delta and the normal
-/// delta as two `vec4` at (k * vertices + i) * 2. One zero pair for a body without targets.
-pub fn morph_deltas(model: &SkinnedModelData) -> Vec<[f32; 4]> {
-    let targets = model.primitives.first().map_or(0, |p| p.morphs.len());
-    let n = model.vertex_count();
-    if targets == 0 || n == 0 {
-        return vec![[0.0; 4]; 2];
+/// Bytes of one shape target's movement of one vertex as the shaders read it.
+pub const MORPH_DELTA_BYTES: usize = 12;
+
+/// How many shape targets a body has.
+pub fn morph_targets(model: &SkinnedModelData) -> usize {
+    model.primitives.first().map_or(0, |p| p.morphs.len())
+}
+
+/// A body's morph targets as the shaders read them: for vertex i (the primitives' vertices one after
+/// another, as the vertex buffer holds them) and target k, three words at (i * targets + k) * 3. A few
+/// zeros for a body without targets.
+pub fn morph_deltas(model: &SkinnedModelData) -> Vec<[u32; 3]> {
+    let targets = morph_targets(model);
+    if targets == 0 || model.vertex_count() == 0 {
+        return vec![[0; 3]; 2];
     }
-    let mut out = Vec::with_capacity(targets * n * 2);
-    for k in 0..targets {
-        for prim in &model.primitives {
-            match prim.morphs.get(k) {
-                Some(m) => {
-                    for i in 0..prim.vertices.len() {
-                        let (p, q) = (m.positions[i], m.normals[i]);
-                        out.push([p[0], p[1], p[2], 0.0]);
-                        out.push([q[0], q[1], q[2], 0.0]);
-                    }
-                }
-                None => out.extend(std::iter::repeat([0.0; 4]).take(prim.vertices.len() * 2)),
-            }
+    model.primitives.iter().flat_map(|prim| packed_deltas(&prim.morphs, targets, prim.vertices.len())).collect()
+}
+
+/// `morphs` over `vertices` vertices, vertex by vertex, each target's position and normal delta as six half
+/// floats (a tenth of a millimetre at the most a target moves anything, 25 cm; until 2026-12-25 two `vec4`, 32
+/// bytes, target by target). A target that is missing moves nothing.
+pub fn packed_deltas(morphs: &[MorphDeltas], targets: usize, vertices: usize) -> Vec<[u32; 3]> {
+    let h = |x: f32| super::atmo_luts::f32_to_f16_bits(x) as u32;
+    let mut out = Vec::with_capacity(targets * vertices);
+    for i in 0..vertices {
+        for k in 0..targets {
+            let of = |v: Option<&Vec<[f32; 3]>>| v.and_then(|v| v.get(i)).copied().unwrap_or_default();
+            let (p, q) = (of(morphs.get(k).map(|m| &m.positions)), of(morphs.get(k).map(|m| &m.normals)));
+            out.push([h(p[0]) | h(p[1]) << 16, h(p[2]) | h(q[0]) << 16, h(q[1]) | h(q[2]) << 16]);
         }
     }
     out

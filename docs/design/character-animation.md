@@ -406,8 +406,9 @@ that obeys the switch, 8.7).
 
 **Who wears what they really wear**: the near tier draws each person's own built mesh (their shape
 and face and body detail in its vertices, their garments and hair fitted to it); the middle tier
-keeps the shared body with its macro shape on the GPU and the clothes as tinted regions in the
-garments' mean colours. Decided by measurement (2026-11-09); MakeHuman's proxy meshes are not used.
+keeps the shared body with its macro shape on the GPU, dressed in the same garments, each sewn once
+for that body with the body's own shape targets (2026-12-25, section 16, "The shared wardrobe"; until
+then the clothes were tinted regions). MakeHuman's proxy meshes are not used.
 
 ### 8.5 What crosses the network
 
@@ -630,7 +631,8 @@ landed. The questions as asked, with the recommendation each carried, are sectio
   showroom figure (the look and outfit live) and the dev crowd.
 - **Cosmetics as tinted regions**: each body material takes the person's skin, hair or a cosmetic
   slot's colour, else the wearer kind's default (players a teal top that says "a player", crew an amber
-  one). The middle tier still wears its clothes this way.
+  one). A cosmetic without a garment is still worn this way, and any clothes until the shared wardrobe
+  has them.
 - **Rung 0's baseline**: the same scenes with the old box figures, a same-boot pair (showcase
   `figures`, the vantages' `-boxes` twins).
 
@@ -652,7 +654,7 @@ landed. The questions as asked, with the recommendation each carried, are sectio
   not siblings of the driver as `apply_twists` expects, so the converter merges them for now).
 - **Dressed as regions**: the dominant bone of each face picks skin, a long-sleeved shirt, trousers,
   shoes or hands; the scalp is hair-coloured with a thin shell; the eyes and brows are generated. This is
-  what a middle body shows, and a near one where nothing is worn.
+  what a middle body shows outside its clothes, and a near one where nothing is worn.
 - **Shape targets on the GPU**: 15 per body as glTF morph targets (height, proportions, the
   muscle-and-weight grid's edges and corners, the three ancestries), each with its joints' movement as
   an accessor `joint_deltas:<target>`. The look's height drives the height targets and the rest as a
@@ -900,6 +902,36 @@ written whole, and both are planned again whenever the library is read again.
   `pack_step`). A mesh bigger than the plan is refused, logged, and drawn with the shared body. One upload a
   frame at most.
 
+### The shared wardrobe: everybody past the near tier (2026-12-25)
+
+An own mesh is about 6 MB of video memory a person, so only the nearest sixteen have one. Everybody else had
+their clothes painted on the shared body, and a shoe past fifteen metres was a bare foot with its toes, in the
+colour of the shoe. A garment need not be made for each person, though: the shared body carries its shape as
+targets the GPU adds, and so can a garment on it.
+
+- **Each garment is sewn ONCE for a body** (`look::wardrobe::shared_garment`): on the body as made, and how each
+  of its 15 shape targets moves every point. The same code that dresses a near person places it (`Sewn`, with
+  the skirt's hang), so somebody walking up keeps their clothes. Everybody who wears it draws the same points,
+  shaped and moved by their own rows of the palette.
+- **What shows is worked out once for an outfit** (`look::wardrobe::outfit`): the body's triangles left out under
+  its garments by the near person's rules, the shoes' under the trousers, and how much the shoes raise the
+  wearer (`FootRig::in_shoes`). Skin under cloth is not drawn at all.
+- **On the GPU a garment is more vertices behind the body's own** in the same three buffers
+  (`renderer/skin_wardrobe.rs`), and an outfit a few ranges of the index buffer: nothing new to bind, no
+  skinning of its own. The room is allocated with the body, for every garment of the library once and the
+  outfits' lists. The shape targets are therefore laid out vertex by vertex, as six half floats (12 bytes a
+  target, not 32). Memory: about 15 MB a body (59,638 points for every outfit, shoe and hat, and the lists), of which the
+  packing gives back 6.
+- **What it draws**: the ship's outfits are up to 48,056 triangles a person on the man's body and 36,908 on the woman's,
+  where the painted body was 27,860. For the shadows up to 27,005 points a person are skinned, before 19,158.
+- **Sewn off the frame** the first time anybody wears an outfit (`engine/shared_clothes.rs`), at most two at once,
+  one onto the GPU a frame. Until then its wearers are painted, as before. The library read again (every few
+  seconds with the reuse switch off) empties the wardrobe.
+- **Pictures**: the garment texture pools' own, when the pools planned for the near tier hold every garment's
+  picture at once (they do at every level offered today); else each garment in its mean colour, so nobody far
+  off takes a picture from somebody near.
+- **Somebody near whose own mesh is still being built** is drawn this way too.
+
 ### Garment texture levels
 
 - **The levels are data** (`data/gui/garment_textures.json`: 512, 1K, 2K, 4K; 1K the default), and **a garment
@@ -918,7 +950,8 @@ written whole, and both are planned again whenever the library is read again.
 
 ### Known limits
 
-- Middle bodies wear tinted regions, not garments, so a person changes look at 15 m.
+- Past the near tier hair is painted on the head, the suit on the body, and the detail sliders do not show, so a
+  person still changes a little at 15 m. Plates are not drawn there.
 - With anti-aliasing Off, the player's own hair fringe is not blended on a planet (their body stands in render
   space there, which has no transparent list; the solid core is drawn).
 - Hair has no strand-depth occlusion or deep shadow map (next rungs: Yuksel and Keyser 2008, then strands).

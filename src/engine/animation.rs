@@ -274,6 +274,8 @@ pub(crate) struct Report {
     pub people: usize,
     pub near: usize,
     pub middle: usize,
+    /// Of those, the ones in clothes of the shared wardrobe (engine::shared_clothes); the others are painted.
+    pub middle_dressed: usize,
     /// Middle bodies compute-skinned because the vertex-shader PSO was not ready.
     pub fallback: usize,
     /// The bodies read, by id, comma-separated.
@@ -653,6 +655,10 @@ pub(crate) struct AnimationRuntime {
     /// Materials over the garments' textures, by (garment, colour, pass: 0 cloth or hair core, 1
     /// hair fringe): a GPU allocation keyed by its own value, made once each, like `materials`.
     garment_materials: HashMap<(usize, [u8; 3], u8), usize>,
+    /// The clothes of everybody past the near tier (engine::shared_clothes).
+    wardrobe: crate::engine::shared_clothes::Wardrobe,
+    /// Those clothes' A/B (showcase `shared_clothes` 0): painted on the shared body, as they were until 2026-12-25.
+    pub(crate) clothes_on: bool,
     /// The garment texture pools, one per slot shape (renderer::texture_pool), each allocated on
     /// the GPU once, on the first frame that draws bodies at the level drawn (`allocate_pools`).
     pools: Vec<crate::renderer::texture_pool::SlotPool>,
@@ -704,6 +710,8 @@ impl Default for AnimationRuntime {
             textures_on: true,
             garment_tex: HashMap::new(),
             garment_materials: HashMap::new(),
+            wardrobe: Default::default(),
+            clothes_on: true,
             pools: Vec::new(),
             garment_arts: Vec::new(),
             tex_size: None,
@@ -786,11 +794,18 @@ pub(crate) fn ensure_loaded(state: &mut EngineState) {
     rt.read_at = Some(std::time::Instant::now());
     match read_library(&state.data_dir) {
         Ok(lib) => {
+            use crate::engine::shared_clothes::room;
             let same_models = rt.gpu_bodies.len() == lib.bodies.len()
-                && rt.lib.as_ref().is_some_and(|old| old.bodies.len() == lib.bodies.len() && old.bodies.iter().zip(&lib.bodies).all(|(a, b)| a.model == b.model));
-            if !same_models {
+                && rt.lib.as_ref().is_some_and(|old| old.bodies.len() == lib.bodies.len() && (0..lib.bodies.len()).all(|b| old.bodies[b].model == lib.bodies[b].model && room(old, b) == room(&lib, b)));
+            // The clothes past the near tier are this library's too: sewn again as people wear them.
+            rt.wardrobe.forget();
+            if same_models {
+                for &b in &rt.gpu_bodies {
+                    gpu!(state).renderer.skin_wardrobe_clear(b);
+                }
+            } else {
                 gpu!(state).renderer.skin_clear_bodies();
-                rt.gpu_bodies = lib.bodies.iter().map(|b| gpu!(state).renderer.skin_register_body(&b.model)).collect();
+                rt.gpu_bodies = lib.bodies.iter().enumerate().map(|(i, b)| gpu!(state).renderer.skin_register_body(&b.model, room(&lib, i))).collect();
                 for (b, &gpu) in lib.bodies.iter().zip(&rt.gpu_bodies) {
                     log::info!(
                         "Characters: body {} as {} ({} joints, {} vertices, {} regions, {} shape targets, {:.2} MB on the GPU), {} clips, graph {}",
@@ -1510,6 +1525,12 @@ pub(crate) fn frame_tex_size(arts: &[crate::gui::garment_textures::GarmentArt], 
 /// which never happens: the plan and the reads share `SlotClass::for_half`).
 fn planned_capacity(arts: &[crate::gui::garment_textures::GarmentArt], near_cap: usize, size: TexSize, class: crate::renderer::texture_pool::SlotClass) -> u32 {
     crate::gui::garment_textures::pool_shapes(arts, near_cap, size.level_px, size.compressed).into_iter().find(|(c, _)| *c == class).map_or(1, |(_, n)| n)
+}
+
+/// Do the pools planned for the people near hold every garment's picture at once?
+fn every_picture_fits(arts: &[crate::gui::garment_textures::GarmentArt], near_cap: usize, size: TexSize) -> bool {
+    let of = |people: usize| crate::gui::garment_textures::pool_shapes(arts, people, size.level_px, size.compressed);
+    of(near_cap) == of(arts.len())
 }
 
 /// The own-mesh pool's plan (2026-11-10, renderer::mesh_pool): sized for the largest dressed person
@@ -2495,6 +2516,10 @@ pub(crate) fn draw_people(
     let mut report = Report { people: people.len(), body: rt.report.body.clone(), ..Default::default() };
     // Near places are numbered per body, so a place keeps the body it was made for.
     let mut slots = vec![0usize; lib.bodies.len()];
+    rt.wardrobe.take_in(lib, renderer, &rt.gpu_bodies);
+    // The clothes past the near tier are drawn with their pictures when every garment's fits at once: the pool is
+    // planned for the people near, and nobody far off takes a picture from them.
+    let pictures_fit = rt.textures_on && every_picture_fits(&rt.garment_arts, near_cap, tex_size);
     let mut fallback_used = 0usize;
     let reuse = humanity_core::reuse::enabled();
     // Own meshes building on workers now (at most `look_threads`).
@@ -2782,18 +2807,34 @@ pub(crate) fn draw_people(
                 (bi, weights.clone(), s, rig)
             });
         }
+        // THE CLOTHES OF EVERYBODY ELSE (2026-12-25, engine::shared_clothes): the same garments, one copy for all who
+        // wear them, on the shared body; and on somebody near whose own mesh is still being built.
+        let worn: Vec<usize> = match lib.look.as_ref() {
+            Some(_) if mine.is_none() && !rt.fallback_only => lib.dress_for(bi, p.wearer, figure_seed(p.key), &p.dress, &model_of),
+            _ => Vec::new(),
+        };
+        // (Not the player or the showroom's figure, nor one posed off the ship: those are drawn from the scene lists alone.)
+        let listed = matches!(p.key, FigureKey::Me | FigureKey::Showroom) || (me_in_render_space && matches!(p.key, FigureKey::Posed(_)));
+        let shares = vs_ready && rt.look_on && rt.clothes_on && body.base.is_some() && !p.mirror_only && !listed;
+        let dressed = if shares { rt.wardrobe.dressed(lib, bi, &crate::engine::shared_clothes::Wardrobe::shared(lib, &worn)) } else { None };
         // The person's own skeleton and legs: from their own mesh, else reshaped for their shape,
-        // else the body's as made.
+        // else the body's as made. In shoes from the wardrobe their legs end in those shoes' soles.
+        let shod = |r: &humanity_animation::FootRig| dressed.as_ref().map(|d| r.clone().in_shoes(d.heel, d.ball));
+        let in_shoes = match (mine, shape.as_ref()) {
+            (Some(_), _) => None,
+            (None, Some((_, _, _, r))) => r.as_ref().and_then(shod),
+            (None, None) => body.feet.as_ref().and_then(shod),
+        };
         let (skel, rig) = match (mine, shape.as_ref()) {
             (Some(o), _) => (&o.mesh.skeleton, o.mesh.feet.as_ref()),
-            (None, Some((_, _, s, r))) => (s, r.as_ref()),
-            (None, None) => (&body.skeleton, body.feet.as_ref()),
+            (None, Some((_, _, s, r))) => (s, in_shoes.as_ref().or(r.as_ref())),
+            (None, None) => (&body.skeleton, in_shoes.as_ref().or(body.feet.as_ref())),
         };
         if mine.is_some() || shape.is_some() {
             report.shaped += 1;
         }
-        // A shoe's sole stands the person this much higher (their own mesh's lift, model metres).
-        let lift = mine.map_or(0.0, |o| o.mesh.lift);
+        // A shoe's sole stands the person this much higher (their own mesh's lift, or the shared shoes', model metres).
+        let lift = mine.map_or(dressed.as_ref().map_or(0.0, |d| d.lift), |o| o.mesh.lift);
         // The shape targets the GPU adds: none for an own mesh (its shape is in its vertices).
         let gpu_weights: &[(usize, f32)] = if mine.is_some() { &[] } else { &weights };
         *air_s = if p.airborne { *air_s + dt } else { 0.0 };
@@ -3074,7 +3115,7 @@ pub(crate) fn draw_people(
         rt.rows.clear();
         pose::palette_rows(skel, &rt.model, &mut rt.rows);
         with_face(&rt.model, &mut rt.rows);
-        let morph = pose::morph_rows(gpu_weights, body.model.vertex_count() as u32);
+        let morph = pose::morph_rows(gpu_weights, crate::renderer::skinning::morph_targets(&body.model) as u32);
         // The person's key lets the renderer find their rows on the last frame, for the motion target
         // of temporal anti-aliasing (renderer/taa.rs; the previous palette, renderer/skinning.rs).
         let motion_key = figure_motion_key(p.key);
@@ -3244,12 +3285,14 @@ pub(crate) fn draw_people(
             }
             // The shared body (middle bodies, and anyone waiting for their own mesh): a region painted
             // as a slot's clothes takes the colour of the garment that fills that slot (its
-            // texture's mean colour), so a person keeps their colours across the near line.
+            // texture's mean colour), so a person keeps their colours across the near line. In clothes from
+            // the wardrobe only what they are not dressed in is painted: the space suit under them.
             _ => {
-                let worn: Vec<&humanity_animation::look::GarmentDef> = match lib.look.as_ref() {
-                    Some(look) if !rt.fallback_only => lib.dress_for(bi, p.wearer, figure_seed(p.key), &p.dress, &model_of).into_iter().filter_map(|g| look.garments.get(g).map(|x| &x.def)).collect(),
-                    _ => Vec::new(),
-                };
+                let worn: Vec<&humanity_animation::look::GarmentDef> = worn
+                    .iter()
+                    .filter_map(|&g| lib.look.as_ref()?.garments.get(g).map(|x| &x.def))
+                    .filter(|d| dressed.is_none() || !humanity_animation::look::wardrobe::is_shared(d.kind))
+                    .collect();
                 body.primitive_regions
                     .iter()
                     .map(|&r| {
@@ -3278,7 +3321,34 @@ pub(crate) fn draw_people(
                     .collect()
             }
         };
-        let near = tier[i] == DrawTier::Near || (!vs_ready && fallback_used < COMPUTE_FALLBACK_CAP);
+        // What a dressed person is drawn as: each region of the shared body or its wardrobe, and its material.
+        let pieces: Option<Vec<(usize, usize)>> = dressed.as_ref().zip(lib.look.as_ref()).map(|(d, look)| {
+            d.pieces
+                .iter()
+                .map(|&(piece, region)| {
+                    let material = match piece {
+                        crate::engine::shared_clothes::Piece::Body(k) => materials[k],
+                        crate::engine::shared_clothes::Piece::Garment(g) => {
+                            let def = &look.garments[g].def;
+                            let picture = if pictures_fit && !def.alpha {
+                                garment_texture(&mut rt.garment_tex, &rt.garment_materials, &mut rt.pools, renderer, &data_dir, look, &rt.garment_arts, near_cap, g, tex_size, rt.clock, &mut texture_uploads)
+                            } else {
+                                None
+                            };
+                            match picture {
+                                Some((template, _, _)) => template,
+                                None => {
+                                    let finish = garment_finish(renderer, def);
+                                    tinted_material(&mut rt.materials, renderer, garment_colour(lib, def, p), def.roughness, (finish, [1.0; 3]))
+                                }
+                            }
+                        }
+                    };
+                    (region, material)
+                })
+                .collect()
+        });
+        let near = pieces.is_none() && (tier[i] == DrawTier::Near || (!vs_ready && fallback_used < COMPUTE_FALLBACK_CAP));
         // The primitives that are their hair's strips and their lashes, and how much of each single hairs draw instead.
         let by_hair = |in_mirror: bool, model_index: u32, renderer: &mut crate::renderer::Renderer| -> Vec<(usize, f32)> {
             use crate::renderer::skinning::strands::{HairDraw, Hairs};
@@ -3343,7 +3413,8 @@ pub(crate) fn draw_people(
             }
         } else if vs_ready {
             report.middle += 1;
-            for (region, material) in materials.iter().copied().enumerate() {
+            report.middle_dressed += usize::from(pieces.is_some());
+            for (region, material) in pieces.unwrap_or_else(|| materials.iter().copied().enumerate().collect()) {
                 renderer.skin_middle(gpu_body, region, material, index);
             }
         }
@@ -3484,6 +3555,10 @@ mod look_tests;
 #[cfg(test)]
 #[path = "animation_interact_tests.rs"]
 mod interact_tests;
+
+#[cfg(test)]
+#[path = "animation_wardrobe_tests.rs"]
+mod wardrobe_tests;
 
 #[cfg(test)]
 #[path = "animation_standing_tests.rs"]

@@ -194,6 +194,7 @@ pub mod talk;
 /// The garments' textures read off the frame and packed for the character materials (the look,
 /// 2026-11-09).
 pub mod look_textures;
+pub mod shared_clothes;
 /// The game's one-shot sounds on the volume slider each belongs to, and the volumes' push (BUG-265).
 pub mod sfx;
 pub mod home_spawn;

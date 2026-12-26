@@ -159,6 +159,8 @@ pub mod bounced_light_detail;
 /// The near-world draw loops: opaque, transparent, overlay, god rays, and the whole-frame
 /// wrappers around them. Extracted from mod.rs in v0.1319 - see the file's header for why this cluster.
 pub mod scene_draw;
+/// The clothes of everybody past the near tier, each once behind the shared body (2026-12-25).
+pub mod skin_wardrobe;
 /// Skinned bodies (character animation rung 1, 2026-11-08): compute skinning for near bodies,
 /// vertex-shader skinning for middle ones, and the pose palette both read.
 pub mod skinning;
