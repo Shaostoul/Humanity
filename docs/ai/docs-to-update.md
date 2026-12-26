@@ -27,21 +27,6 @@ make sure you inform the duet to update docs as you develop them."
 
 ## To update
 
-### 2026-12-24, there is no money in the game (docs/design/ship-stores.md)
-
-The player has no credits any more, nothing in the game has a price, and the trade window is gone, in the app, on the
-website and on the server. The trading post is the **ship's stores**: take what you need, give back anything, and
-the ship thanks you. Vehicles are built (the Workshop's laboratory), not handed out. What each player uses and gives is
-still counted, by weight and in kilowatt-hours, in the red or the black. Life's Market (real things, real money),
-donations, tips and the server's books are unchanged. Play has no Market page either: `/game-market` has no redirect.
-
-- Done in the same change: the design docs, the modder guides (`docs/user/creating/`), every skill guide that named the
-  trading post, `docs/FEATURES.md`, `docs/STATUS.md`, `docs/PAGES.md`. The how-to about trading with another player is deleted.
-- Worth a read: `docs/user/skills/trading_fairly.md` and `docs/user/skills/making_an_agreement_that_holds.md` say how the
-  game handles giving; `docs/OVERVIEW.md` and the outreach notes, for "credits", "buy" and "sell" about the game.
-- `data/i18n/zh/`: the ship's stores (`ship_stores.*`), "who may hold something out to me" (it was "who may trade with
-  me"), the fleet ledger's words, the engagement mode "Stores", the guides above.
-
 ### 2026-12-22, a server's books: what it costs and what comes in, at /money
 
 Left, and only this: `docs/outreach/for_funders_and_sponsors.md` ("The books, itemized") points at `/money` once
@@ -71,18 +56,20 @@ plan's own lines on 2026-12-26:
 
 ### 2026-12-21, "Simplified Chinese": what is left of the English the translators questioned
 
-Everything else in this entry was checked and put right by 2026-12-23. Left:
-- Two how-tos, each with a review hash, so a change needs its second reader again: `change_furnace_filter`'s two
-  "Stop and call" lines say only "call 911" (the line under them, `who`, says 911 is the United States);
-  `boil_water_safe` gives the CDC's 6,500 feet with no metric beside it (about 2,000 m).
+Everything else in this entry was checked and put right by 2026-12-26. Left:
+- Two how-tos, each with a review hash that binds the review to the exact words, so a change needs its second reader again
+  (then `hash`, `checked` and `by` are written anew): `change_furnace_filter`'s two "Stop and call" lines say only "call 911"
+  (better: "call the emergency number where you are (911 in the United States)"; the line under them, `who`, says so
+  already); `boil_water_safe` gives the CDC's 6,500 feet with no metric beside it (add "(about 2,000 metres)").
 - The Accord's closing line (docs/accord/humanity_accord.md, second to last) begins with a stray comma, ", Michael
   Boisson (Shaostoul)": the sweep of em dashes on 2026-06-12 (62a1a843c) turned the dash before the name into it.
   It is the Accord's own text, so the operator says how it should read; then its Library copy and its Chinese.
-- Comments in code, with the next change to each file: `src/engine/file_transfer.rs` line 9 ("straight to R's
-  device") and `web/chat/chat-file-transfer.js` line 11 (quotes the old "instead of through the server" line). A big
-  file passes through the server's call relay by default, which keeps nothing. `src/net/outside_help.rs` lines 9 and 10
-  and `web/shared/report.js` line 330 name one finding behind `data/safety/outside_help.json`, which has two since
-  2026-12-23, and `src/net/outside_help_tests.rs` says no row there has a null `child_report`; five have.
+- Comments in code, with the next change to each file: `src/engine/file_transfer.rs` line 9 ("straight to R's device") and
+  `web/chat/chat-file-transfer.js` lines 11 and 12 (they quote the old "instead of through the server" line). A big file
+  passes through the server's call relay by default, which keeps nothing. `src/net/outside_help.rs` lines 9 and 10 and
+  `web/shared/report.js` lines 329 and 330 name one finding behind `data/safety/outside_help.json`, which has three
+  since 2026-12-25, and `src/net/outside_help_tests.rs` (lines 3, 81 and 100) says no row there has a null
+  `child_report`; 19 of the 37 have.
 
 ### 2026-12-18, the home and ship design docs: fold the overlaps (the operator's ask)
 
