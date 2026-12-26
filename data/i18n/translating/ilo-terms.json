@@ -129,7 +129,7 @@
     "encrypt, encrypted": {"ilo": ["naenkripto", "enkripto"]},
     "end-to-end encryption, end-to-end encrypted": {"ilo": ["naenkripto manipud iti nangipatulod agingga iti makaawat"], "note": "in a mark or a short label: naenkripto (end-to-end)"},
     "signature, signed, sign": {"ilo": ["pirma", "napirmaan", "pirmaan"], "note": "also a signature made with a key"},
-    "server": {"ilo": "server"},
+    "server": {"ilo": "server", "note": "chat.from_server_sender, diagnostics.server and diagnostics.system stand where a person's name stands, so each must be a word nobody may take: Server, Sistema (RESERVED in crates/humanity-protocol/src/names.rs and web/shared/names.js)"},
     "relay": {"ilo": "relay"},
     "node": {"ilo": "node"},
     "self-hosting": {"ilo": "bukod a server"},
