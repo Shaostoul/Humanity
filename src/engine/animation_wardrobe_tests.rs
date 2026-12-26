@@ -94,7 +94,10 @@ fn nobody_in_shoes_is_barefoot_however_far_off() {
 /// Seen red with the movements laid out target by target: 79 to 1,124 mm for clothes, 15 to 180 mm for shoes.
 #[test]
 fn the_shared_clothes_stand_where_a_near_persons_do() {
-    let lib = library();
+    let mut lib = library();
+    // (Cloth that swings hangs on joints of its own, for near people only.)
+    lib.look.as_mut().unwrap().cloth.on = false;
+    let lib = lib;
     let look = lib.look.as_ref().unwrap();
     let (mut done, mut wrong) = (BTreeSet::new(), Vec::new());
     for (bi, worn) in outfits(&lib) {

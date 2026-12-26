@@ -292,7 +292,10 @@ impl HairState {
         let dt = f.dt.min(STEP_S * MOST_STEPS as f32);
         let steps = (dt / STEP_S).ceil().max(1.0) as u32;
         let h = dt / steps as f32;
-        // The way down, and how a hair that hung down when it was combed is turned from it now: the difference pulls.
+        // Everything is pulled down. What the hair was combed into it holds by itself, as a wire does, and that turns with the
+        // head: all of the pull that does not run along the hair toward its end (where the hair is a rope and holds by its
+        // length). So combed hair at rest stays, and hair that swung out comes down again. (Until 2026-12-26 it held the whole
+        // pull, and after a turn of the head long hair floated.)
         let down = -f.world.transform_vector3(Vec3::Y).normalize_or(Vec3::Y);
         let hung = by.map(|m| -m.transform_vector3(Vec3::Y).normalize_or(Vec3::Y));
         let back = by.map(|m| m.inverse());
@@ -318,7 +321,9 @@ impl HairState {
                     // The hair round it takes its speed toward their common one, and the air toward its own.
                     v += (moves - v) * rubs[i];
                     v += (f.wind - v) * drag;
-                    v += ((down - hung[0].lerp(hung[1], r.chest)) * PULL + stir) * h;
+                    let hung = hung[0].lerp(hung[1], r.chest);
+                    let runs = by[0].transform_vector3(r.along).lerp(by[1].transform_vector3(r.along), r.chest).normalize_or_zero();
+                    v += ((down - hung + runs * runs.dot(hung).max(0.0)) * PULL + stir) * h;
                     // Held to where it was combed, worked out so that no stiffness can shake it apart.
                     let old = self.at[i];
                     self.speed[i] = (v + (goal - old) * (r.held * h)) / (1.0 + r.held * h * h);
@@ -326,13 +331,14 @@ impl HairState {
                 }
                 // Hair does not stretch, and it goes round the head and the shoulders.
                 let before: [Vec3; 32] = std::array::from_fn(|i| if i < g.points { self.at[k + i] } else { Vec3::ZERO });
-                for _ in 0..3 {
+                for turn in 0..4 {
                     for i in k + 1..k + g.points {
                         let (a, b, long) = (self.at[i - 1], self.at[i], rig.rest[i].long * size);
                         let d = b - a;
                         let far = d.length().max(1.0e-6);
                         let too = d * ((far - long) / far);
-                        let share = if i == k + 1 { 0.0 } else { 0.4 };
+                        // The last time each follows the one before it, so none is longer than it is.
+                        let share = if i == k + 1 || turn == 3 { 0.0 } else { 0.4 };
                         self.at[i - 1] += too * share;
                         self.at[i] -= too * (1.0 - share);
                     }
@@ -481,6 +487,29 @@ mod tests {
             }
         }
         assert!(late > 0.03, "the ends were only {late} m behind");
+    }
+
+    /// HAIR THAT SWUNG OUT FALLS: half a second after a wind that threw the ends out they hang again, as a rope this long
+    /// does (a quarter of its swing is 0.3 s). Without its weight it floated there for seconds.
+    #[test]
+    fn hair_thrown_out_falls_again() {
+        let (rig, _, _) = rig();
+        let mut s = HairState::default();
+        let f = frame(Quat::IDENTITY, Vec3::ZERO, 1.0 / 60.0);
+        s.step(&rig, &def(), &f);
+        // Every strand is lifted straight out from its head by the wind, and then the wind stops.
+        for _ in 0..60 {
+            s.step(&rig, &def(), &HairFrame { wind: Vec3::Z * 40.0, ..frame(Quat::IDENTITY, Vec3::ZERO, 1.0 / 60.0) });
+        }
+        let height = |s: &HairState| tips(&rig, s).iter().map(|p| p.y).sum::<f32>() / rig.guides.len() as f32;
+        let rest = rig.guides.iter().map(|g| rig.rest[g.first + g.points - 1].at.y).sum::<f32>() / rig.guides.len() as f32;
+        let thrown = height(&s) - rest;
+        assert!(thrown > 0.05, "the wind lifted it only {thrown} m");
+        for _ in 0..30 {
+            s.step(&rig, &def(), &f);
+        }
+        let left = height(&s) - rest;
+        assert!(left < 0.35 * thrown, "half a second later {left} m of {thrown} m are left");
     }
 
     /// HAIR HANGS DOWN AND NOT ALONG THE HEAD: of a head bowed forward the ends swing out from its back.

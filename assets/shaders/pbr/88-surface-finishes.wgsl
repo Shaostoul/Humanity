@@ -120,6 +120,9 @@ var<private> g_through_out: f32 = 0.0;
 // What one hair takes of the light in the hair those numbers were kept for. LOCKSTEP with hair_light.rs TAKES.
 const HAIR_TAKES: f32 = 0.4;
 
+// How much more of the light the hair one sees gets than the mean of its cell.
+const HAIR_SEEN: f32 = 1.7;
+
 fn hair_told(told: vec4<f32>) {
     g_through = told;
     g_through_out = 0.3;
@@ -132,15 +135,18 @@ fn hair_reached(l: vec3<f32>) -> f32 {
 }
 
 // How much of a light gets here, by colour: the lighter the hair, the more each strand passes on, and the more of its colour
-// the light has. (A strand of a mass that looks `tint` passes about the fourth root of it.)
+// the light has. (`tint` is what a whole head of it looks like, after many strands: one alone passes about its eighth root.
+// The fourth made dark blond hair copper, seen 2026-12-26.)
 fn hair_lets(open: f32, tint: vec3<f32>) -> vec3<f32> {
-    let times = -log(0.95 * pow(clamp(tint, vec3<f32>(1.0e-4), vec3<f32>(1.0)), vec3<f32>(0.25))) / HAIR_TAKES;
+    let times = -log(0.95 * pow(clamp(tint, vec3<f32>(1.0e-4), vec3<f32>(1.0)), vec3<f32>(0.125))) / HAIR_TAKES;
     return pow(vec3<f32>(max(open, 1.0e-4)), times) * smoothstep(0.0, 0.2, open);
 }
 
-// The same for the light from all round. (The outermost strands see half of it: the head has the other.)
-fn hair_open(tint: vec3<f32>) -> f32 {
-    return dot(hair_lets(clamp(2.0 * g_through.x + length(g_through.yzw), 0.0, 1.0), max(tint, vec3<f32>(1.0e-4))), vec3<f32>(0.3333));
+// The same for the light from all round. (The outermost strands see half of it: the head has the other.) Whatever the
+// hair's colour: black hair is seen by what its strands mirror, and that comes straight, not through its fellows. (It was dimmed
+// as if it came through them, and an afro at 20:00 was a hole in the picture, seen 2026-12-26.)
+fn hair_open() -> f32 {
+    return hair_lets(clamp(HAIR_SEEN * (2.0 * g_through.x + length(g_through.yzw)), 0.0, 1.0), vec3<f32>(0.4)).x;
 }
 
 // `outside` is how much of the light comes straight, for what the strands mirror; `through` what has come by other strands,
@@ -175,12 +181,15 @@ fn hair_light(l: vec3<f32>, color: vec3<f32>, strength: f32, n: vec3<f32>, v: ve
     let round = sqrt(max(1.0 - si * si, 0.0));
     let tint = max(albedo, vec3<f32>(1.0e-4));
     if (g_through.x >= 0.0) {
-        let open = hair_reached(l);
+        // The numbers are the mean of all the hair in 6 mm, and what one sees of it is its outside. (Taken as they are, every
+        // coil of an afro lay in the shade of the ones behind it, and by lamplight it was a black shape, seen 2026-12-26.)
+        let open = min(HAIR_SEEN * hair_reached(l), 1.0);
         let lets = hair_lets(open, tint);
         // Among strands light turns a little at each, so what they throw on wraps half way round.
         let soft = max(nl + 0.5, 0.0) / 2.25;
-        let shine = strand_lobes(l, v, tint, vec3<f32>(open * open), lets) * round;
-        return (albedo / PI * (soft * lets) + shine) * (color * strength);
+        let shine = strand_lobes(l, v, tint, vec3<f32>(open), lets) * round;
+        // The colour they chose is the whole head's, after all its strands: tinted here once more, blond came out copper.
+        return (albedo / PI * (soft * dot(lets, vec3<f32>(0.3333))) + shine) * (color * strength);
     }
     let soft = max(nl + 0.25, 0.0) / 1.5625;
     let known = vec3<f32>(smoothstep(-0.7, -0.1, nl));
@@ -275,7 +284,9 @@ fn finish_ambient(chalk: vec3<f32>, p: vec3<f32>, flat_n: vec3<f32>, n: vec3<f32
         let r = hair_rough();
         let e = env_brdf(r, nv);
         out = out * (1.0 - f0.x * e.x - e.y);
-        out = out + finish_mirror(p, flat_n, n, v, r, f0, ao, indirect, under_sky, room, deck, follows);
+        // What is mirrored is dimmed as much as the rest and no more: a flat floor in a corner mirrors the corner (shiny_open),
+        // a strand among others the open side.
+        out = out + ao * finish_mirror(p, flat_n, n, v, r, f0, 1.0, indirect, under_sky, room, deck, follows);
     }
     if (g_coat.x > 0.0) {
         let e = env_brdf(g_coat.y, clamp(dot(g_coat_n, v), 0.001, 1.0));

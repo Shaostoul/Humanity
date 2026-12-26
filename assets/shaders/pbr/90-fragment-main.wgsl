@@ -2052,7 +2052,7 @@ fn fs_people(in: VertexOutput) -> FragOut {
             out_alpha = 1.0;
             if (in.edges.x > 0.25) {
                 hair_told(in.edges - 2.0);
-                ao = ao * hair_open(albedo) * (0.85 + 0.15 * in.pack.y);
+                ao = ao * hair_open() * (0.85 + 0.15 * in.pack.y);
             } else if (in.pack.x > 15.5) {
                 ao = ao * (0.65 + 0.35 * in.pack.y) * (1.0 - 0.8 * (1.0 - smoothstep(0.0, 0.9, in.uv.y)));
             } else {
@@ -2122,7 +2122,7 @@ fn fs_people(in: VertexOutput) -> FragOut {
                 if (in.edges.x > 0.25) {
                     let on = obj_model();
                     hair_told(vec4<f32>(in.edges.x - 2.0, (on * vec4<f32>(in.edges.yzw - 2.0, 0.0)).xyz / length(on[0].xyz)));
-                    ao = ao * hair_open(albedo);
+                    ao = ao * hair_open();
                 }
             }
         }

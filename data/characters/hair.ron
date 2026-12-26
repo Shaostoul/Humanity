@@ -63,7 +63,7 @@
     //   rub            how soon it stops swinging: 0 never, 1 at once
     //   air            how much the air holds it back when it moves, times a second
     //   stir           how much the air stirs it when all is still, metres per second each second
-    moves: (on: true, from_cm: 7, guides: 120, piece_mm: 32, most: 14, held: 28, stiff: 14, rub: 0.28, air: 0.8, stir: 0.12),
+    moves: (on: true, from_cm: 7, guides: 120, piece_mm: 32, most: 14, held: 28, stiff: 14, rub: 0.45, air: 2.5, stir: 0.08),
 
     // LASHES as single hairs: they grow in a row out of each lid's edge, for whoever stands as close as above; from
     // further off a card with a picture of them does (garments.ron).
