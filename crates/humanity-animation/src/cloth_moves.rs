@@ -161,6 +161,11 @@ impl ClothRig {
         self.points.iter().map(|p| p.at)
     }
 
+    /// Which of the body's joints point `k` rides on, and by what share of each.
+    pub fn rides(&self, k: usize) -> Vec<(usize, f32)> {
+        self.points[k].joints.iter().zip(&self.points[k].shares).filter(|(_, w)| **w > 0.0).map(|(j, w)| (*j as usize, *w)).collect()
+    }
+
     /// How the body moves each point: its own joints', by their shares. `skins` holds how each joint moved from where it rests.
     fn by(&self, k: usize, skins: &[Mat4]) -> Mat4 {
         let p = &self.points[k];

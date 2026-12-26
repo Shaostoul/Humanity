@@ -78,11 +78,7 @@ pub(crate) fn skinned_feet(model: &SkinnedModelData, feet: &[Vec<(usize, usize)>
                 if w <= 0.0 {
                     continue;
                 }
-                let j = v.joints[k] as usize;
-                if j * 3 + 2 >= rows.len() {
-                    continue;
-                }
-                skinned += humanity_animation::pose::apply_rows(&[rows[j * 3], rows[j * 3 + 1], rows[j * 3 + 2]], pos) * w;
+                skinned += super::anchor_probe::moved_by(model, v.joints[k] as usize, rows, pos).unwrap_or(pos) * w;
             }
             out[side].push(world.transform_point3(skinned));
         }

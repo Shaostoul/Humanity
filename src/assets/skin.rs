@@ -75,7 +75,7 @@ pub fn read_skinned_gltf(path: &Path) -> Result<SkinnedModelData, String> {
                 }
                 _ => None,
             };
-            SkinJointData { name: node_name(node), parent, translation: t, rotation: r, scale: s, inverse_bind: ibms[ji], outer }
+            SkinJointData { name: node_name(node), parent, translation: t, rotation: r, scale: s, inverse_bind: ibms[ji], outer, rides: Vec::new() }
         })
         .collect();
 

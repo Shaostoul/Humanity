@@ -275,8 +275,9 @@ pub struct Locks {
     pub gather: f32,
     /// How much shorter than the longest the shortest is, as a share.
     pub uneven: f32,
-    /// How far in front of the shoulder's middle one may grow and still fall behind it, and the other way round.
-    pub mixed_cm: f32,
+    /// How many of the locks that grow in the front half fall behind the shoulder, and of those behind it before it: shares.
+    pub behind: f32,
+    pub before: f32,
 }
 
 /// A style.
@@ -463,7 +464,8 @@ impl HairRecipe {
                 ("locks: wide_cm", h.locks.map_or(1.0, |l| l.wide_cm), 0.5, 10.0),
                 ("locks: gather", h.locks.map_or(0.0, |l| l.gather), 0.0, 1.0),
                 ("locks: uneven", h.locks.map_or(0.0, |l| l.uneven), 0.0, 0.9),
-                ("locks: mixed_cm", h.locks.map_or(0.0, |l| l.mixed_cm), 0.0, 20.0),
+                ("locks: behind", h.locks.map_or(0.0, |l| l.behind), 0.0, 1.0),
+                ("locks: before", h.locks.map_or(0.0, |l| l.before), 0.0, 1.0),
                 ("strips", h.strips as f32, 1.0, 1000.0),
                 ("coat", h.coat as f32, 0.0, 600.0),
             ] {

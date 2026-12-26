@@ -385,8 +385,12 @@ pub fn grow(r: &HairRecipe, style: &HairStyle, v: &HairValues, who: &Wearer) -> 
         let lock = style.locks.filter(|_| root.kind == Kind::Hair && brow == 0.0).map(|l| (l, lock_of(root.raw, l.wide_cm * 0.01)));
         let u = dice.next();
         length *= cm * long * lock.map_or(1.0 - 0.12 * u, |(l, (_, own))| 1.0 - l.uneven * (0.65 * own[0] + 0.35 * u));
-        // (Metres on the base body: how far forward this lock counts as rooted, when it comes to a shoulder.)
-        let before = lock.map_or(0.0, |(l, (_, own))| (own[1] - 0.5) * 2.0 * l.mixed_cm * cm);
+        // Whether this lock goes behind the shoulder (-1) or comes before it (1), wherever it would have fallen by itself.
+        let goes_to = lock.and_then(|(l, (_, own))| match z {
+            z if z > 0.45 => (own[1] < l.behind).then_some(-1.0_f32),
+            z if z > 0.2 => (own[1] < l.before).then_some(1.0),
+            _ => None,
+        });
         let (coil, pitch) = (if coat { 0.0 } else { k.coil * 0.001 }, k.pitch * 0.001);
         // (Hair wound up reaches less far than it is long.)
         let wound = (1.0 + (std::f32::consts::TAU * coil / pitch).powi(2)).sqrt() * if coat { 1.0 } else { k.wound };
@@ -434,6 +438,11 @@ pub fn grow(r: &HairRecipe, style: &HairStyle, v: &HairValues, who: &Wearer) -> 
             let from = p;
             let mut to = p + d * step;
             s += step;
+            // (Between the jaw and the shoulder, whose ridge is a little behind the head's joint.)
+            if let Some(way) = goes_to.filter(|_| from.y < who.head.y + 0.05 * size) {
+                let there = who.head.z + if way < 0.0 { -0.045 } else { 0.035 } * size;
+                to.z += way * ((there - to.z) * way).clamp(0.0, step * 0.8);
+            }
             let mut out = line[line.len() - 1].1;
             if let Some((high, faces)) = who.under.below(to) {
                 let want = (over * (s / (0.025 + 0.055 * near)).min(1.0)).max(over.min(0.003 * near));
@@ -443,7 +452,7 @@ pub fn grow(r: &HairRecipe, style: &HairStyle, v: &HairValues, who: &Wearer) -> 
                 out = out.lerp(faces, 0.6).normalize_or_zero();
                 // On a shoulder it slides to the front or to the back.
                 if high < want * 1.5 && to.y < who.head.y - 0.03 * size && faces.y > 0.25 {
-                    let to_front = if faces.z + (root.at.z - middle.z + before) * 3.0 < 0.0 { -1.0 } else { 1.0 };
+                    let to_front = goes_to.unwrap_or(if faces.z + (root.at.z - middle.z) * 3.0 < 0.0 { -1.0 } else { 1.0 });
                     to += Vec3::new(-(to.x - middle.x).signum() * step * 0.35, 0.0, to_front * step * 0.7) * faces.y;
                 }
                 if high < 0.05 && stand < 0.5 {
@@ -699,10 +708,11 @@ mod tests {
                     ends.push((root, tip));
                 }
             }
-            let mut low: Vec<f32> = ends.iter().map(|e| e.1.y).collect();
+            let front: Vec<_> = ends.iter().filter(|e| (0.065..0.11).contains(&e.0.z)).collect();
+            // (Of the front alone: over the whole head the tips are at many heights by where they grow.)
+            let mut low: Vec<f32> = front.iter().map(|e| e.1.y).collect();
             low.sort_by(f32::total_cmp);
             let spread = low[low.len() * 9 / 10] - low[low.len() / 10];
-            let front: Vec<_> = ends.iter().filter(|e| (0.065..0.11).contains(&e.0.z)).collect();
             let behind = front.iter().filter(|e| e.1.z < 0.045).count() as f32 / front.len() as f32;
             let (mut apart, mut pairs) = (0.0, 0.0);
             for (i, a) in ends.iter().enumerate() {
@@ -717,8 +727,8 @@ mod tests {
         let (with, without) = (look(style), look(&HairStyle { locks: None, ..style.clone() }));
         let said = format!("with locks the tips are {:.3} m apart in height, {:.2} of the front falls behind, neighbours end {:.4} m apart; without {:.3}, {:.2}, {:.4}", with.0, with.1, with.2, without.0, without.1, without.2);
         eprintln!("{said}");
-        assert!(with.0 > without.0 + 0.03 && with.0 > 0.10, "{said}");
-        assert!((0.08..0.6).contains(&with.1) && with.1 > without.1 + 0.05, "{said}");
+        assert!(with.0 > without.0 + 0.03, "{said}");
+        assert!((0.2..0.6).contains(&with.1) && with.1 > without.1 + 0.15, "{said}");
         assert!(with.2 < without.2 * 0.8, "{said}");
     }
 

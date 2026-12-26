@@ -147,16 +147,20 @@ fn the_shared_clothes_stand_where_a_near_persons_do() {
                         **places[&v.uv.map(f32::to_bits)].iter().min_by(|a, b| far(a).total_cmp(&far(b))).expect("one at least")
                     })
                     .collect();
-                let (mut worst, mut turned) = (0.0_f32, 0);
+                let (mut worst, mut turned, mut turned_y) = (0.0_f32, 0, Vec::new());
                 for ((v, near), (p, n)) in made.vertices.iter().zip(&theirs).zip(&shaped) {
                     worst = worst.max(p.distance(Vec3::from(near.position)));
-                    turned += usize::from(n.normalize_or_zero().dot(Vec3::from(near.normal)) < 0.9);
+                    if n.normalize_or_zero().dot(Vec3::from(near.normal)) < 0.9 {
+                        turned += 1;
+                        turned_y.push((p.y * 100.0) as i32);
+                    }
                     assert_eq!((v.joints, v.weights, v.uv), (near.joints, near.weights, near.uv));
                 }
                 let said = format!("{} on {} {shape:?}: {:.1} mm, {turned} of {} normals over 26 degrees away", look.garments[g].def.id, b.choice, worst * 1000.0, theirs.len());
                 println!("{said}");
                 if worst >= 0.004 || turned * 50 > theirs.len() {
-                    wrong.push(said);
+                    turned_y.sort_unstable();
+                    wrong.push(format!("{said}, at these heights in cm: {turned_y:?}"));
                 }
             }
         }

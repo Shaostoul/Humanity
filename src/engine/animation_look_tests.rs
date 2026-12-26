@@ -65,8 +65,8 @@ fn skin_all(model: &SkinnedModelData, rows: &[[f32; 4]], world: &Mat4) -> Vec<Ve
                     let mut s = Vec3::ZERO;
                     for k in 0..4 {
                         let w = v.weights[k] as f32 / 65535.0;
-                        if let (true, Some(j)) = (w > 0.0, crate::engine::anchor_probe::in_rows(model, v.joints[k] as usize, rows)) {
-                            s += pose::apply_rows(&[rows[j * 3], rows[j * 3 + 1], rows[j * 3 + 2]], pos) * w;
+                        if w > 0.0 {
+                            s += crate::engine::anchor_probe::moved_by(model, v.joints[k] as usize, rows, pos).expect("a joint that something carries") * w;
                         }
                     }
                     world.transform_point3(s)
@@ -74,6 +74,34 @@ fn skin_all(model: &SkinnedModelData, rows: &[[f32; 4]], world: &Mat4) -> Vec<Ve
                 .collect()
         })
         .collect()
+}
+
+/// EVERY POINT OF A PERSON GOES WHERE THE BODY'S BONES TAKE IT, by the body's rows alone (2026-12-26): what stands on
+/// their face, their hair and their loose cloth hangs on joints of its own, which only the running game fills. Standing as
+/// made, every point is where it was made. Whoever measures a pose (how low somebody sits, what the ghost's sparks
+/// leave) has only the body's rows, and a skirt and the hems of trousers fell to the floor between the feet there.
+#[test]
+fn every_point_goes_with_the_bodys_bones() {
+    let lib = read_library(&repo_data()).unwrap();
+    for (choice, top, hair) in [("female", "female_elegantsuit01", "hair_long_straight"), ("male", "male_worksuit01", "hair_afro")] {
+        let bi = body_index(&lib, choice);
+        let m = build(&lib, bi, &Default::default(), &garments(&lib, &["skinsuit", top, hair]), true, true);
+        assert!(m.cloth.is_some() && m.hair.is_some(), "{choice}: nothing moves on them");
+        let (mut pose, mut model, mut rows) = (Pose::default(), Vec::new(), Vec::new());
+        pose.joints.extend_from_slice(&m.skeleton.rest);
+        pose::model_matrices(&m.skeleton, &pose, &mut model);
+        pose::palette_rows(&m.skeleton, &model, &mut rows);
+        let mut worst = (0.0_f32, String::new());
+        for ((p, part), drawn) in m.model.primitives.iter().zip(&m.parts).zip(skin_all(&m.model, &rows, &Mat4::IDENTITY)) {
+            for (v, at) in p.vertices.iter().zip(drawn) {
+                let off = Vec3::from(v.position).distance(at);
+                if off > worst.0 {
+                    worst = (off, format!("{choice} in {top}: {part:?} at {:?} is drawn at {at}", v.position));
+                }
+            }
+        }
+        assert!(worst.0 < 0.001, "{} ({:.3} m off)", worst.1, worst.0);
+    }
 }
 
 /// A PERSON'S OWN MESH IS THEIR LOOK: with the sliders that rest off their middle taken back it is the body as made

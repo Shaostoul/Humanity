@@ -19,7 +19,7 @@ use crate::feet::set_model_rotation;
 use crate::interact::{apply_grip, frame_turn, GripDef, FINGERS};
 use crate::pose::{model_matrices, Pose};
 use crate::poses::{pos, rot, Figure, PoseDef, Side, Three};
-use crate::{ClipSet, Grips, HandRig, HumanoidDef, Skeleton};
+use crate::{ClipSet, Grips, HandRig, HumanoidDef};
 
 /// Its file under the data folder.
 pub const FILE: &str = "characters/ghost.ron";

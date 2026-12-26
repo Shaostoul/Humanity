@@ -265,6 +265,7 @@ impl FaceRig {
                 scale: [1.0; 3],
                 inverse_bind: Mat4::from_translation(-at).to_cols_array_2d(),
                 outer: None,
+                rides: Vec::new(),
             });
         }
         for (pi, prim) in model.primitives.iter_mut().enumerate() {

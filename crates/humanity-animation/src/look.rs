@@ -1736,6 +1736,7 @@ pub fn build_person(body: &LoadedBody, base: &BodyBase, look: &LookLibrary, huma
             scale: [1.0; 3],
             inverse_bind: Mat4::from_translation(-at).to_cols_array_2d(),
             outer: None,
+            rides: Vec::new(),
         }));
     }
     // 10. And the clothes', where they stand off the skin.
@@ -1761,6 +1762,7 @@ pub fn build_person(body: &LoadedBody, base: &BodyBase, look: &LookLibrary, huma
                     scale: [1.0; 3],
                     inverse_bind: Mat4::from_translation(-at).to_cols_array_2d(),
                     outer: None,
+                    rides: rig.rides(k),
                 }));
             }
         }

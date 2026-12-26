@@ -123,6 +123,8 @@ pub struct Ghosts {
     sparks: Vec<Flying>,
     mist: Vec<Flying>,
     owed: [f32; 2],
+    /// How much of the way to the sleeper the sparks have been brought, as it sinks.
+    home: f32,
     drifted: f32,
     dice: u32,
     tried: Option<Tried>,
@@ -332,12 +334,15 @@ fn step(g: &mut Ghosts, def: &GhostDef, dt: f32) {
         }
     }
     let glass = told.glass_m;
+    // As it sinks, they run together into the sleeper, and are all there when it has gone (but not in one point).
+    let home = 0.9 * going;
+    let nearer = ((home - g.home) / (1.0 - g.home)).clamp(0.0, 1.0);
+    g.home = home;
     let step = |f: &mut Flying, runs_home: bool| {
         f.age += dt;
         if runs_home && going > 0.0 {
-            // As it sinks, they run together into the sleeper.
-            let home = (sleeper - f.at) / (f.lives - f.age).clamp(0.12, 0.6);
-            f.v = f.v.lerp(home, (dt * 7.0 * going).min(1.0));
+            f.at = f.at.lerp(sleeper, nearer);
+            f.v *= 1.0 - (dt * 7.0 * going).min(1.0);
         }
         f.at += f.v * dt;
         if let Some(glass) = glass {

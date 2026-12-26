@@ -113,12 +113,13 @@
     //   level_m      cut straight across at this height on the base body
     //   past_mm      trimmed as a barber does, this far past the hairline: round the ears and at the nape (left out: not)
     //   locks        long hair falls in locks so wide where they grow; they gather toward the tips (0 to 1), the shortest is so much
-    //                shorter than the longest, and so far to either side of the shoulder's middle some fall before it, some behind
+    //                shorter than the longest; behind: the share of the front ones that fall behind the shoulder; before: of the
+    //                back ones that come to lie in front of it
     //   strips, coat how many strips of hair, and of the short coat close to the scalp
     styles: [
-        (id: "hair_long_straight", top_cm: 52, sides_cm: 46, nape_cm: 40, part_cm: Some(0), curl: 0.0, locks: Some((wide_cm: 3.0, gather: 0.55, uneven: 0.3, mixed_cm: 7)), strips: 330),
-        (id: "hair_wavy", top_cm: 44, sides_cm: 40, nape_cm: 34, part_cm: Some(2.5), curl: 0.35, locks: Some((wide_cm: 2.8, gather: 0.4, uneven: 0.25, mixed_cm: 7)), strips: 330),
-        (id: "hair_ringlets", top_cm: 34, sides_cm: 30, nape_cm: 26, part_cm: Some(-2.0), curl: 0.68, locks: Some((wide_cm: 2.4, gather: 0.3, uneven: 0.25, mixed_cm: 6)), strips: 360),
+        (id: "hair_long_straight", top_cm: 52, sides_cm: 46, nape_cm: 40, part_cm: Some(0), curl: 0.0, locks: Some((wide_cm: 3.0, gather: 0.55, uneven: 0.3, behind: 0.4, before: 0.3)), strips: 330),
+        (id: "hair_wavy", top_cm: 44, sides_cm: 40, nape_cm: 34, part_cm: Some(2.5), curl: 0.35, locks: Some((wide_cm: 2.8, gather: 0.4, uneven: 0.25, behind: 0.4, before: 0.3)), strips: 330),
+        (id: "hair_ringlets", top_cm: 34, sides_cm: 30, nape_cm: 26, part_cm: Some(-2.0), curl: 0.68, locks: Some((wide_cm: 2.4, gather: 0.3, uneven: 0.25, behind: 0.4, before: 0.3)), strips: 360),
         (id: "hair_afro", top_cm: 32, sides_cm: 30, nape_cm: 26, curl: 1.0, round_cm: Some((17.5, 1.5, -1.0)), strips: 1000),
         (id: "hair_short_coils", top_cm: 6.0, sides_cm: 2.6, nape_cm: 1.7, curl: 1.0, strips: 700, coat: 260),
         (id: "hair_side_part", top_cm: 8.0, sides_cm: 4.4, nape_cm: 1.0, part_cm: Some(3.6), curl: 0.0, flat: 0.92, past_mm: Some(4), strips: 420, coat: 260),
