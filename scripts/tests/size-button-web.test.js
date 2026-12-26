@@ -65,6 +65,8 @@ async function open(where, width, height, { kept = {}, phone = false } = {}) {
   return { run, goTo, press, key, cdp };
 }
 
+// Seen red 2026-12-25 with a choice kept under another name, with the largest at 300%, and with the language's name hidden in the
+// two rows, as it was in the first picture of them.
 test('it shows the size and changes the one setting at once, wherever it stands', { skip }, async () => {
   for (const [bar, where, width, phone] of [['corners', '/theme', 1600, false], ['rows', '/theme', 1600, false], ['menu', '/menu', 390, true]]) {
     const { run, goTo } = await open(where, width, 900, { kept: phone ? {} : { nav_top_bar: bar }, phone });
@@ -101,6 +103,8 @@ test('it shows the size and changes the one setting at once, wherever it stands'
   }
 });
 
+// Seen red 2026-12-25 with the panel's letters a share of the page's (1rem for 15px): "every part of it where it was"; and with the
+// chosen size's border thicker than the others', which moved its neighbours by two pixels.
 test('nothing in the panel moves under the pointer while everything changes its size', { skip }, async () => {
   for (const bar of ['corners', 'rows']) {
     const { run } = await open('/notes', 1600, 900, { kept: { nav_top_bar: bar } });
@@ -117,6 +121,8 @@ test('nothing in the panel moves under the pointer while everything changes its 
   }
 });
 
+// Seen red 2026-12-25 with the panel as large as everything whatever the window: "a small phone: 100% can be pressed, its words
+// whole", cut; and with the button on the header's second row, under the warning on a small phone.
 test('at the largest size the way back is whole on every window, a finger wide on a phone', { skip }, async () => {
   for (const [name, width, height, bar] of [['a television', 2560, 1440, 'corners'], ['a laptop', 1366, 768, 'corners'], ['a narrow window', 820, 600, 'corners'], ['a low window', 1200, 380, 'rows'], ['a phone', 390, 844, ''], ['a small phone', 320, 568, ''], ['a phone on its side', 740, 340, '']]) {
     const phone = !bar;
@@ -139,6 +145,7 @@ test('at the largest size the way back is whole on every window, a finger wide o
   }
 });
 
+// Seen red 2026-12-25 with the panel shut and the keyboard left nowhere: "past the last it is on the button again".
 test('the keyboard opens it, goes through it and back; Escape and a press outside shut it', { skip }, async () => {
   const { run, key, press } = await open('/notes', 1600, 900, { kept: { nav_top_bar: 'corners' } });
   const on = () => run(() => { const e = document.activeElement; return [e === P.shown() ? 'the button' : e.getAttribute('aria-label') || e.tagName, !!P.pop()]; });
@@ -161,6 +168,7 @@ test('the keyboard opens it, goes through it and back; Escape and a press outsid
   assert.equal(await run(() => !!P.pop()), false, 'a press outside shuts it');
 });
 
+// Seen red 2026-12-25 with the website's largest at 300%.
 test('the sizes offered are in what the website offers, the least and the largest the app\'s', () => {
   const app = fs.readFileSync(path.join(ROOT, 'src', 'gui', 'font_size.rs'), 'utf8'), shell = fs.readFileSync(path.join(ROOT, 'web', 'shared', 'shell.js'), 'utf8');
   const [, least, most, step] = /NAV_SIZE_LEAST = (\d+), NAV_SIZE_MOST = (\d+), NAV_SIZE_STEP = (\d+)/.exec(shell).map(Number);

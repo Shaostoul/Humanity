@@ -32,7 +32,7 @@
 //!   column's width for them, so the page stands between the two and nothing covers it ([`side_bars`]).
 //!   The bars hold only each corner and what follows it: Life the clock, then Back and Forward and the
 //!   tabs of the pages folded together with the one on screen (13.28, parts_strip.rs); System the WIP
-//!   badge, the language button and the bell; Play the door; Society the chat button.
+//!   badge, the size, the language and the bell; Play the door; Society the chat button.
 //! - **Each corner holds its part of a bar, its section** ([`section`], 13.11, the operator's words of
 //!   2026-12-14: "What if we got rid of the full line and instead added slanted end caps to the
 //!   life/play/etc. sections"): its triangle and its word, edged in its realm's colour along the bar's
@@ -41,8 +41,8 @@
 //!   the page's own colour, with no line across them.
 //! - **A band on each corner's slanted end** ([`sliver`]): the unfinished-software warning as a
 //!   yellow WIP band on the top-right one (wip_badge.rs) instead of the strip along the bottom, and past
-//!   it the language button on a darker yellow and the bell on a darker one still, black with no new
-//!   notice ([`TopRightBands`], 13.28); the
+//!   it the size, the language and the bell, each on a darker yellow, the bell black with no new notice
+//!   ([`TopRightBands`], 13.28 and 13.32); the
 //!   chat button on a light cyan band on the bottom-right one ([`chat_band`], 13.12: "the bell could
 //!   be in a slanted sliver like the WIP badge"; the bell's band holds the chat button since 13.17); the date and time on a light pink band on the
 //!   top-left one, just after its word (clock.rs, 13.14: "Let's do the clock on life"); and a

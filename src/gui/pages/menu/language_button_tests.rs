@@ -162,6 +162,9 @@ fn with_the_corners_it_shows_its_language_on_a_darker_yellow() {
 fn shows_its_language(code: &str, short: &str, called: &str) {
     let mut b = Bench::new(GuiPage::Notes, TopBar::Corners, false);
     i18n::set_language(code);
+    // The bar measured anew: System's own word is as wide as its language makes it.
+    b.frame(Vec::new());
+    b.frame(Vec::new());
     assert_eq!(name(), called, "what a screen reader says");
     let menu = crate::gui::navigation::menu();
     let input = egui::RawInput { screen_rect: Some(Rect::from_min_size(Pos2::ZERO, b.size)), ..Default::default() };

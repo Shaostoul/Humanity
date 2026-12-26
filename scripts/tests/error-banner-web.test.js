@@ -166,6 +166,7 @@ test('the first failure stays on the note', () => {
   assert.equal(all(p.body).filter((e) => e.id === 'hos-error-banner').length, 1, 'one note');
 });
 
+// Seen red 2026-12-25 without shell.js's line for it: a note where there is none to show.
 test('the browser measuring on in its next frame is no failure', () => {
   const p = page({ expert: true });
   for (const said of ['ResizeObserver loop completed with undelivered notifications.', 'ResizeObserver loop limit exceeded']) {

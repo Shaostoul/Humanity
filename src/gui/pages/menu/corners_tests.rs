@@ -1591,7 +1591,7 @@ fn frame_at(ctx: &egui::Context, theme: &mut Theme, state: &mut GuiState, size: 
 
 /// Every control of the corners by name, with the id it takes clicks and the keyboard by, in the order
 /// they read: each corner and its column from it; after Life's the clock, Back and Forward, the tabs of
-/// the pages folded together ("tab <page>"), the bell, the language button and the WIP badge; the door
+/// the pages folded together ("tab <page>"), the bell, the language, the size and the WIP badge; the door
 /// after Play's. The chat button is beside these ([`bar_rects`]).
 fn bar_controls(ctx: &egui::Context, theme: &Theme) -> Vec<(String, Id)> {
     use super::super::realm_buttons as rb;

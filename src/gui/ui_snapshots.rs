@@ -9538,7 +9538,7 @@ fn corners_frame_on(ctx: &egui::Context, theme: &mut Theme, state: &mut GuiState
 /// The four corners on the TV over Notes, every page of each realm an icon in a column from its corner
 /// (navigation-redesign.md 13.25, 2026-12-22): Life lit top left, Planner marked, with the clock on its
 /// end, then Back and Forward and Planner's three tabs; System top right, More last, with the WIP badge, the
-/// language button and the bell; Play bottom left with the door; Society bottom right with the chat button.
+/// size, the language and the bell; Play bottom left with the door; Society bottom right with the chat button.
 #[test]
 #[ignore = "GPU snapshot; run via `just snapshots`"]
 fn snapshot_corners() {
@@ -9800,7 +9800,7 @@ fn snapshot_corners_tabs() {
 #[ignore = "GPU snapshot; run via `just snapshots`"]
 fn snapshot_corners_tab_hint() {
     render_page_png_pointer("corners_tab_hint", 2560, 1440, egui::pos2(682.0, 24.0), |ctx, theme, state| corners_frame_on(ctx, theme, state, crate::gui::GuiPage::Profile, None));
-    render_page_png_pointer("corners_bell_hint", 2560, 1440, egui::pos2(2350.0, 24.0), |ctx, theme, state| corners_frame_on(ctx, theme, state, crate::gui::GuiPage::Profile, None));
+    render_page_png_pointer("corners_bell_hint", 2560, 1440, egui::pos2(2272.0, 24.0), |ctx, theme, state| corners_frame_on(ctx, theme, state, crate::gui::GuiPage::Profile, None));
 }
 
 /// `people` notices from people and `game` from the game not opened yet, for the bell.

@@ -24,7 +24,7 @@
 //!   folded together with the one on screen (parts_strip.rs), each a step darker than the one before it
 //!   (13.29, the operator, 2026-12-23: "We should have this fade with red like the yellow of the top right
 //!   corner"), and
-//!   before System's the bell, the language button and the WIP badge ([`corners_bar`], 13.28, the operator,
+//!   before System's the bell, the language, the size and the WIP badge ([`corners_bar`], 13.28 and 13.32, the operator,
 //!   2026-12-23: "Then that top bar can be for sub pages of pages"): no Menu button and no path
 //!   (13.19, the operator, 2026-12-18: "the life menu is still showing redundant buttons"; his screen
 //!   showed Life's house and word, the Menu button and the path's H and Menu, each saying a thing
@@ -34,7 +34,7 @@
 //!
 //! Tab order: Back, Forward, Menu, the breadcrumb's buttons, the chat button (a11y_tests.rs walks it);
 //! with the corners Life's corner and its column, the clock, Back, Forward, the folded pages' tabs, the
-//! bell, the language button, the WIP badge (corners_tests.rs `tab_reads_each_corner_then_its_pages`).
+//! bell, the language, the size, the WIP badge (corners_tests.rs `tab_reads_each_corner_then_its_pages`).
 //! Sizes are theme tokens: the row is `nav_primary_height`, a finger (the theme's `touch_target`)
 //! on a phone, and every button in it at least a finger wide there. COST: one row of at most six
 //! pieces laid out on frames the app draws anyway; the menu file is read once (navigation.rs).

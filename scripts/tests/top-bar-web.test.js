@@ -131,6 +131,8 @@ test('narrower, they are icons, then the strip under the bar, and the clock is n
   assert.deepEqual(how, ['names', 'icons', 'strip', 'strip']);
 });
 
+// Seen red 2026-12-25 five ways: the size left out, the bell level ("everything along the slant"), its numbers against the
+// band's end, a zero drawn, the size as light as WIP.
 test('the bell, the language, the size and WIP, each a darker yellow than the next, the bell black with nothing new', { skip }, async () => {
   const { run } = await open('/notes', 1600);
   const d = await run(async () => {

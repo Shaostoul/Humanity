@@ -143,6 +143,7 @@ test('4. with the four corners the button stands on its band, outside Society\'s
   const bell = made(shell, 'hos-band-bell')[0];
   const says = (e) => e.attrs['aria-label'];
   // Its two numbers (13.32, 2026-12-25): from people above it, from the game below it; none for nothing, and 9+.
+  // Seen red 2026-12-25 with a zero drawn and with the two the other way round.
   let before = 0;
   const numbers = () => made(shell, 'hos-bell-n').slice(before).map((e) => [e.attrs['data-place'], e.textContent, e.style.color, e.attrs['aria-hidden']]);
   const waits = (people, game) => { before = made(shell, 'hos-bell-n').length; shell.fire('hos-chat-counts', { type: 'hos-chat-counts', detail: { unseen: people + game, groups: [people, game], chats: 0 } }); };

@@ -153,6 +153,7 @@ test('the fade along the top bar is the same in the app, theme-values.js and she
 });
 
 // The app's realm_shades.rs `warning_steps` and `number_on` and their test, the_darker_yellows_step_down_from_the_badges.
+// Seen red 2026-12-25 with the corners' own colors for the numbers (2.5 to 1 for Life's) and with the size as light as WIP.
 test('the darker yellows step down from the badge\'s, each with an ink that reads, and the bell\'s numbers read on both its grounds', () => {
   const T = require(path.join(WEB, 'shared', 'theme-values.js'));
   const { STEP, contrast, luminance } = T.shades;

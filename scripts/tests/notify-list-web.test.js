@@ -25,6 +25,8 @@
 //     row stands just under the scratch pad's with the count; opening it shows the list where a
 //     conversation would be and marks them seen; opening a room closes it; an entry opens its
 //     conversation.
+// 12. What comes from people and what comes from the game are counted apart, for the bell's two numbers, and
+//     stand under a heading each (2026-12-25, navigation-redesign.md 13.32).
 //
 // Red first, 2026-10-31, each by breaking the code and watching the named assertion fail:
 //  1: listAdd without the fold ("a burst is one entry"); the text kept for 'name' ("who, never
@@ -482,4 +484,34 @@ test('11. a word from the page around the chat box that comes once the box is cl
     say('hos-chat-box-shown');
     assert.strictEqual(N.unseen(), 0, 'open again, it is seen');
   }
+});
+
+test('12. what comes from people and what comes from the game are counted apart and stand under a heading each', () => {
+  // Seen red 2026-12-25 with groupOf answering 0 for every kind: "game_event: where its row says".
+  const dom = stubDom();
+  const told = [];
+  const { ctx } = chatPage({}, (c) => {
+    c.document.getElementById = dom.byId;
+    c.document.createElement = dom.el;
+    c.document.body = dom.body;
+    const area = dom.el('div');
+    area.id = 'chat-area';
+    dom.body.appendChild(area);
+    c.CustomEvent = function (type, init) { this.type = type; this.detail = init.detail; };
+    c.dispatchEvent = (e) => told.push(plain(e));
+  });
+  const N = ctx.HosChatNotify, R = ctx.HosNotifyRules;
+  assert.deepStrictEqual(plain(R.groups()).map((g) => g.id), ['people', 'game'], 'the file\'s two, people first');
+  for (const k of notificationsFile.kinds) assert.strictEqual(R.groupOf(k.id), k.group === 'game' ? 1 : 0, k.id + ': where its row says');
+  assert.strictEqual(R.groupOf('a kind of tomorrow'), 0, 'one the file does not have is counted with people');
+  N.prefsData(PREFS);
+  assert.strictEqual(N.decide(dm('k1', 'hi'), AWAY).list, true);
+  assert.strictEqual(N.decide(Object.assign(dm('', 'the drill is over'), { kind: 'game_event', event: notificationsFile.game_events.find((e) => e.on).id, conversation: 'home', sender: '' }), AWAY).list, true);
+  const last = told.filter((e) => e.type === 'hos-chat-counts').pop().detail;
+  assert.deepStrictEqual([last.unseen, last.groups], [2, [1, 1]], 'one from people, one from the game');
+  N.openNotices();
+  const view = dom.byId('notices-view');
+  assert.deepStrictEqual(view.children.map((c) => c.className).filter((c) => /^notice-(group|entry)$/.test(c)), ['notice-group', 'notice-entry', 'notice-group', 'notice-entry'], 'each under its heading');
+  assert.deepStrictEqual(view.children.filter((c) => c.className === 'notice-group').map((c) => c.textContent), ['notifications.group_people', 'notifications.group_game']);
+  assert.deepStrictEqual(told.filter((e) => e.type === 'hos-chat-counts').pop().detail.groups, [0, 0], 'seen, both are at none');
 });

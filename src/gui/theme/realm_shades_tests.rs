@@ -217,10 +217,12 @@ fn the_darker_yellows_step_down_from_the_badges() {
     }
     for (whose, theme) in &themes {
         let y = theme.warning_steps();
-        let half = RealmShades::STEP.sqrt() - 0.02;
+        // Darkened a twentieth at a time, the first half step may go a little past its half and leave less for
+        // the second: over every colour a badge could have, never less than this.
+        let half = RealmShades::STEP.sqrt();
         for (a, b, least, what) in [
             (theme.warning(), y.gold, half, "the badge's over the size's"),
-            (y.gold, y.dark, half, "the size's over the language's"),
+            (y.gold, y.dark, 1.2, "the size's over the language's"),
             (theme.warning(), y.dark, RealmShades::STEP, "the badge's over the language's"),
             (y.dark, y.deep, RealmShades::STEP, "the language's over the line round the bell"),
             (y.deep, y.low, 1.05, "that line over the bell's ground"),

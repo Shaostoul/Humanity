@@ -2242,8 +2242,8 @@
   // contents (/menu#life). Each corner holds its part of a bar, its section, edged in its colour and
   // ended at 45 degrees: Life's holds Back and Forward (navBarFill; the Menu button and the path are
   // not drawn with the corners, 13.19), and ends just after Forward. On the slanted ends: the clock on Life's (opens the Calendar), the WIP
-  // badge on System's (in place of the warning strip; opens the warning), then the language button and
-  // the bell (13.28; opens the chat at the Notices), the door on Play's (the world is in the desktop
+  // badge on System's (in place of the warning strip; opens the warning), then the size, the language and
+  // the bell (13.28, 13.32; it opens the chat at the Notices), the door on Play's (the world is in the desktop
   // app: it opens /download), the chat button on Society's. The
   // window takes the colour of the realm you are in at its edges (the tint), and that realm's corner
   // is lit, its word underlined and cycling through the menu's colours (still under reduced motion).
