@@ -591,3 +591,19 @@ Read the same way on 2026-12-23 and 24:
 - S43: how far a jet spreads: 3 degrees, ESA's test engine with four grids, 2006: [Wikipedia](https://en.wikipedia.org/wiki/Gridded_ion_thruster); 95% within 70 degrees, a Hall thruster, 1998: [Duke University](https://scholars.duke.edu/publication/1585175).
 - S44: a torn solar array mended by hand in 2007: [ESA](https://www.esa.int/Our_Activities/Human_Spaceflight/Esperia/Fourth_spacewalk_to_repair_solar_array), [the US Army](https://www.army.mil/article/5932/astronauts_repair_panels_during_spacewalk), [STS-120](https://en.wikipedia.org/wiki/STS-120).
 - S45: booms of thin carbon that roll up, 7 m long: [NASA, ACS3](https://www.nasa.gov/smallspacecraft/what-is-acs3/); the longest stiff mast flown, 60 m, on a shuttle in 2000: [SRTM](https://www.eoportal.org/satellite-missions/srtm); arrays that shook a telescope when the sun came and went: [NASA, Hubble](https://ntrs.nasa.gov/citations/19950021793).
+
+## A new look, 2026-12-26: leaves on hinges, a lotus of armour at the bow, one still ring at every joint
+
+`node cup.js` works it out, `cup-draw.js` draws it (`node view.js cup-main 1920 out.png`; also `cup-out`, `cup-deep`, `cup-side`, `cup-harbor`, `cup-shut`, `cup-yard`, `three-back`, `three-out`, `three-cup`, `parts`), `node still-ring.js` has the joint and the list a ship is made of. **An idea, not decided. Until it is, everything above this section stays as it was chosen.**
+
+The operator: "I feel like the smaller lotus panels in the back could be moved to the front where the armor plates are." "I guess technically they cold pivot to cover the drum or cover the disc." "I imagine cupped around the drum will be the standard when the game launches with players stuck inside the dyson sphere. First crash landing it's straight out for ease of docking and supplemental power." "I figure we can have those static rings between drums. They're like docking clamps for the drum and discs."
+
+- **No stem.** The 39 leaves keep their shape and turn at their feet, on a still ring between the last drum and the disc: back, straight out, or cupped forward. Turned by the same angle all together, none touches another at any moment. From straight out to the cup takes 1.8 hours: the keels bear no more.
+- **The cup is 31 km wide and reaches 4.8 km ahead of its feet;** a deeper one 8.2. Power stays the same: cells as far as 6.4 km along the leaves give 18 GW in both positions. The leaves' warmth takes at most 88 of the 361 W a square metre that the hulls shed.
+- **The homes' craft** stop inside it after 2.4 km, from 67 of the 72 rows of doors, and leave through its mouth or between two leaves. The last five rows stay shut meanwhile. A craft that cannot steer goes through the film almost unslowed; only a keel would wreck it, and a lock that waits for a path clear of the keels waits 0.7 s at most.
+- **It is a curtain, not armour.** The film stops no shot. Coloured glass does not hide; the cells' thin metal throws radar back, the plain film lets it through.
+- **The bow:** three rows of 13 cupped petals, 2.5 cm of steel, 21.1 million t (the 12 spikes: 19.6), shut in 45 minutes. Two layers stop about what the old plate of 10 cm did. 95% of the opening has two or more, 5% only one. The daylight then has to come in from 36 degrees ahead of square, to a mirror 400 m ahead of the bow.
+- **The rim's lotus goes.** With the armour and a true still ring at the stern the ship is 32.9 million t lighter.
+- **One still ring for every joint,** with the section of the hoop between our two drums. A drum's side floats on magnets, a still neighbour's side is clamped. Four sizes: 16, 32, 48 and 64 blocks. A smaller pair stands inside a larger one, never behind it.
+
+**Judged, not proved:** the hinge and its drive, the petals' shape and frames, how much radar the cells throw back, that a jet keeps clear of the film.
