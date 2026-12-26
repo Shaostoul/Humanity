@@ -320,15 +320,21 @@ fn shade_on_leaf(p: vec3<f32>, out: vec3<f32>) -> vec3<f32> {
     // Nine pixels, each on its own, by a curve without a corner (a quadratic B-spline), so that an edge shows no steps.
     var shares = array<vec2<f32>, 3>(0.5 * (1.0 - f) * (1.0 - f), 0.75 - (f - 0.5) * (f - 0.5), 0.5 * f * f);
     let along = told.w - dot(p, star);
-    // The more the leaf slants, the farther along the light its own next pixel is.
-    let straight = max(abs(faces), 0.08);
-    let same = told.z + 2.0 * shadow_table[row + 6u].w / f32(size.x) * sqrt(1.0 - straight * straight) / straight;
+    // How much farther along the light the leaf itself is, one pixel of that view to the side and one down: compared without it, a
+    // slanted leaf's shade has teeth.
+    let straight = select(-1.0, 1.0, faces > 0.0) * max(abs(faces), 0.06);
+    let deep = shadow_table[row + 6u].w;
+    let slant = 0.5 * deep / straight * deep / f32(size.x) * vec2<f32>(
+        dot(out, vec3<f32>(shadow_table[row].x, shadow_table[row + 1u].x, shadow_table[row + 2u].x)),
+        -dot(out, vec3<f32>(shadow_table[row].y, shadow_table[row + 1u].y, shadow_table[row + 2u].y)));
+    let same = told.z + 0.25 * (abs(slant.x) + abs(slant.y));
     var film = vec3<f32>(0.0);
     for (var k = 0; k < 9; k = k + 1) {
         let o = vec2<i32>(k % 3, k / 3);
         let there = textureLoad(nearest_leaf, clamp(middle + o - vec2<i32>(1), vec2<i32>(0), size - vec2<i32>(1)), 0);
         let share = shares[o.x].x * shares[o.y].y;
-        film = film + share * select(vec3<f32>(1.0), there.rgb, along > there.a + same);
+        let behind = along + dot(slant, vec2<f32>(o) - vec2<f32>(0.5) - f) - there.a;
+        film = film + share * mix(vec3<f32>(1.0), there.rgb, smoothstep(same, 2.0 * same, behind));
     }
     return film * solid;
 }

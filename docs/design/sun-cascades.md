@@ -266,7 +266,8 @@ tile, and 12 MB for the nearest leaves (`gpu.shadow_ship_leaves`). Showcase `{"s
 **How the leaves and the hull draw into it** (`renderer/big_leaves.rs`, `renderer/ship_outside.rs`): the very shader of the picture, with three lines said
 otherwise (`from_the_star`), so that a corner goes through the star's view and not the eye's. What a leaf lets through is what its paint says there: its
 fields of colored glass, nothing through the stripes on its edge. Half of it goes straight on and lays the leaf's colors on what is behind it, as a church
-window does (`straight_on` in `data/ship/outside_look.ron`); the other half goes to all sides and is part of the light on the hull already. The engine works
+window does (`straight_on` in `data/ship/outside_look.ron`); the other half goes to all sides and is part of the light on the hull already. A leaf close
+behind another gets both halves. A third keeps the star's own color (`keeps_white`), or a violet leaf behind a gold one would be nearly black. The engine works
 out how the ship stands before the shadows are drawn (`engine/big_leaves.rs` `before_shadows`) and says there where it is (`ShipShadeAsk`). The dark side's
 glow comes on wherever the star does not reach, in a shadow too.
 
