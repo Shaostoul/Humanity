@@ -47,7 +47,9 @@ Since then the cost file also says what a picture usually costs, over the last 1
 The next largest parts of the processor's work on the balcony, by the clock: far trees 4.9, the ship with its far homes and lamp posts 3.8
 (`cpu.zone_view`, which was two things: choosing the ship's own patches, and placing what stands on its floors), people's movements 3.8,
 screens 3.4, lamp shadows 3.1. Since the same day what stands on the floors has times of its own, one after another: `cpu.standing.lawns` (walls'
-stones, pipes, lawns), `.homes`, `.posts` (lamp posts, fences, house numbers) and `.order`. Not measured yet.
+stones, pipes, lawns), `.homes`, `.posts` (lamp posts, fences, house numbers) and `.order`. On 2026-12-26 at 20:00, in home 1's garden and on the
+square: lawns 8.8 and 5.4 ms, homes 0.7 and 0.6, order 0.5 and 0.4, posts 0.1. The lawns' patches (`src/engine/lawns.rs` `groups`) are the next to
+be worked out on several cores, each area by itself.
 
 **Read these without adding them twice.** `cpu.zone_view` is inside `cpu.span.lists_home`, `cpu.standing.*` inside `cpu.span.world_passes`;
 `cpu.shadow_local` and `cpu.shadow_near` are inside `cpu.span.shadow_atlas`, which is a span of its own and

@@ -12610,7 +12610,7 @@ lamps' light on the paving was never sent back.
 
 **Fix:** a surface with a finish takes the street lamps through `finish_light`, as it takes a room's; and each lamp's pool of light on the
 ground sends one bounce back up, in the ground's own colour (87-street-lamps.wgsl, docs/design/lighting.md 2.4d). Tests:
-`the_light_a_lit_street_sends_back_is_its_pool_added_up`, `a_colour_in_one_number_comes_back`. Not seen in the game yet.
+`the_light_a_lit_street_sends_back_is_its_pool_added_up`, `a_colour_in_one_number_comes_back`. Seen in the game 2026-12-26 on the square and Main Street at 20:00: faces are round and lit from below too.
 
 ## BUG-NEW-41: hair and dark skin turned from the square's lamps were flat black at night (FIXED 2026-12-26, found 2026-12-25)
 
@@ -12622,7 +12622,7 @@ hair sends back more by its shine than by its colour, and it mirrored a black de
 
 **Fix:** each lamp that hangs in no closed room adds its pool to what the ground sends back, and what shines mirrors that ground (docs/design/lighting.md
 2.4d). Tests: `the_light_a_lit_street_sends_back_is_its_pool_added_up` for lamps of three heights and reaches, `a_home_with_no_floor_slabs_is_lit_exactly_as_before`.
-Not seen in the game yet.
+Seen in the game 2026-12-26 on the square at 20:00: hair has its curls and dark skin its shape; the darkest skin is still rather dark there.
 
 ## BUG-NEW-42: the shade of a nose lay on the cheek in steps (FIXED 2026-12-26, found 2026-12-25)
 
@@ -12631,7 +12631,7 @@ Not seen in the game yet.
 **Cause:** the Sun's near shadow view has 1.6 cm a texel, and a place is looked up 2 to 5 cm off it, so as not to shade itself. A nose is no larger.
 
 **Fix:** the three heads nearest you within 5 m have a view of their own, 1.6 mm a texel (`renderer/head_shade.rs`, docs/design/sun-cascades.md section 5).
-Tests: `the_nearest_heads_in_sight_have_a_view_each`, `a_face_has_its_brim_from_its_own_view_and_the_awning_from_the_near_one`. Not seen in the game yet.
+Tests: `the_nearest_heads_in_sight_have_a_view_each`, `a_face_has_its_brim_from_its_own_view_and_the_awning_from_the_near_one`. Seen in the game 2026-12-26, a head at arm's length at noon and at 20:00: no steps.
 
 ## BUG-NEW-44: a dozen dark copies of the Sun round the Sun (FIXED 2026-12-26, found 2026-12-26)
 
@@ -12645,7 +12645,7 @@ twelve times. And the Sun's glare counted in the pixel but not in what is round 
 Seen in the game on 2026-12-26 from 42,000 km over Earth: no copies. The test has not run on a card yet.
 
 **Beside it:** the glow round the Sun then lay there as a flat disc with an edge, where the eye's rule sets in with a kink. For the
-glare alone it is rounded off over two doublings of light. Not seen in the game yet.
+glare alone it is rounded off over two doublings of light. Seen in the game 2026-12-26 from beside the ship: one Sun.
 
 ## BUG-NEW-47: Earth had no clouds from 12,000 km up, only their shadows (FIXED 2026-12-26, found 2026-12-26)
 
@@ -12656,7 +12656,7 @@ pass: Agartha, nine pixels wide in that part of the sky, came after Earth and se
 the pass keeps from one frame to the next.
 
 **Fix:** `clouds::cloud_pass_for`: the first planet large enough takes the pass, and only its planet writes to what the pass keeps. Test:
-`a_dot_of_a_planet_leaves_the_near_ones_clouds_alone`. Not seen in the game yet.
+`a_dot_of_a_planet_leaves_the_near_ones_clouds_alone`. Seen in the game 2026-12-26 from 700 to 42,000 km.
 
 ## BUG-NEW-48: a sharp circle inside Earth's edge, and an evening side too bright (FIXED 2026-12-26, found 2026-12-26)
 
@@ -12773,7 +12773,7 @@ that is `vram.zone_view`. Whatever is made while the card is that full can end u
 **Cause:** the reflection is worked out from the waves' slopes (Cox and Munk) and was then multiplied by 5.5, a gain from when the Sun's strength was
 chosen by eye. In real light units that is brighter than any cloud.
 
-**Fix:** no gain, and where a pixel is kilometers of sea its waves are those of the oceans' mean wind, 7 m/s. Not seen in the game yet.
+**Fix:** no gain, and where a pixel is kilometers of sea its waves are those of the oceans' mean wind, 7 m/s. Seen in the game 2026-12-26 from 6 to 700 km: a streaked glitter on deep blue.
 
 ## BUG-NEW-43: dark specks on the Milky Way and in the Sun's glow, and stars as red as signal lamps (FIXED 2026-12-26, found 2026-12-26)
 
