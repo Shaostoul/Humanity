@@ -49,7 +49,7 @@ square, no other game or build open): pictures of 110 to 210 ms among the usual 
 one of the measuring session's own small commands (a search, a text edit, a script started from the shell), though those moments were a third of the
 time; in the other two thirds, some three and a half minutes, there was one. Each such start has every core busy for about a tenth of a second, and a
 game booted by a script stands below normal priority, so it waits. So with nothing else on the PC the game does not freeze, and what
-someone sees freeze beside working sessions is their commands. Half-size pictures, one core and still pictures made no difference to it. Not measured:
+someone sees freeze beside working sessions is their commands. Not measured:
 a game at normal priority, as the operator starts it, beside the same commands.
 
 **Measured 2026-12-26** (i7-8700K and RTX 4070, 2560x1387, everything at its best, five runs each, no other game or build open), one core and all of

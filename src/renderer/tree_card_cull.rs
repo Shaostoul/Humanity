@@ -369,8 +369,9 @@ struct Frame {
     sun_args: Option<wgpu::Buffer>,
     sun_idx: Option<wgpu::Buffer>,
     group: Option<wgpu::BindGroup>,
-    /// What the bind group was made for: the records' generation and the reserved region.
-    group_key: (u64, u32, u32),
+    /// What the bind group was made for: the records' generation, the reserved region, and the arena's buffer by its size, which
+    /// another has only when the arena grew (patch_arena.rs `take`).
+    group_key: (u64, u32, u32, u64),
     n_jobs: u32,
     n_main: u32,
     ground: Vec<u32>,
@@ -448,7 +449,7 @@ impl CardCull {
         }
         use wgpu::BufferUsages as U;
         let args = std::mem::size_of::<IndirectArgs>() as u64;
-        let key = (self.records.generation, inputs.region.0, inputs.region.1);
+        let key = (self.records.generation, inputs.region.0, inputs.region.1, inputs.index.size());
         let mut remade = f.group_key != key;
         remade |= ensure(device, &mut f.jobs, (p.jobs.len() * std::mem::size_of::<CullJob>()) as u64, "Tree Card Cull Jobs", U::STORAGE | U::COPY_DST);
         remade |= ensure(device, &mut f.main_args, p.main_args.len() as u64 * args, "Tree Card Main Draws", U::STORAGE | U::INDIRECT | U::COPY_DST | U::COPY_SRC);

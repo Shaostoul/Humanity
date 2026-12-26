@@ -111,6 +111,17 @@ impl RangeAlloc {
         self.free(old, cap - old);
     }
 
+    /// How large to make it so that `need` more fit in one run: as it is when they do already, else larger by half (by `step` at the
+    /// most) or by what is needed, whichever is more; None past `most`. The room past the old end is one free run, so they fit there
+    /// however the rest is broken up.
+    pub fn cap_for(&self, need: u32, most: u32, step: u32) -> Option<u32> {
+        if self.largest_free() >= need {
+            return Some(self.cap);
+        }
+        let least = self.cap.checked_add(need).filter(|&c| c <= most)?;
+        Some(least.max(self.cap.saturating_add((self.cap / 2).min(step))).min(most))
+    }
+
     /// The longest free run (what the largest single allocation can be now).
     pub fn largest_free(&self) -> u32 {
         self.free.iter().map(|(_, l)| *l).max().unwrap_or(0)
@@ -183,6 +194,14 @@ pub struct IndirectArgs {
     pub first_instance: u32,
 }
 
+/// The most an arena's buffer grows by at once, bytes: while it grows, the old buffer and the new one both take the card's memory.
+pub(super) const MOST_GROWN: u64 = 256 << 20;
+
+/// What the two buffers begin with, bytes. All that is seen of Earth and the Moon from the ship fits in it, or nearly (158 to 393 MB on
+/// 2026-12-26); near a planet they grow as the patches come (`take`). Until that day they were made as large as they may ever be, which
+/// kept more than a gigabyte of the card's memory for nothing aboard.
+const START_BYTES: (u64, u64) = (256 << 20, 128 << 20);
+
 /// Max batched patch draws per frame (instance buffer capacity). Matches
 /// the renderer's MAX_OBJECTS scale; patches beyond it draw classically.
 pub const MAX_PATCH_DRAWS: usize = 16384;
@@ -198,6 +217,8 @@ pub struct PatchArena {
     pub bind_group: wgpu::BindGroup,
     pub valloc: RangeAlloc,
     pub ialloc: RangeAlloc,
+    /// The most elements either may grow to (`capacities`).
+    most: (u32, u32),
     /// One-shot log flag: the first alloc failure after a success logs
     /// (no silent caps), then stays quiet until pressure clears.
     overflow_logged: bool,
@@ -206,8 +227,27 @@ pub struct PatchArena {
     pub cards: super::tree_card_cull::CardCull,
 }
 
+/// A range of `len` elements in one of the two buffers. Where it has none so long the buffer is made larger (`RangeAlloc::cap_for`), up
+/// to `most` elements, and the card copies over what it held, every range staying where it was; what was written to the old one is in it
+/// by then, a queue's writes going before its next work.
+fn take(device: &wgpu::Device, queue: &wgpu::Queue, half: &mut RangeAlloc, buf: &mut wgpu::Buffer, what: &'static str, most: u32, len: u32) -> Option<u32> {
+    if let Some(at) = half.alloc(len) {
+        return Some(at);
+    }
+    let each = buf.size() / half.cap() as u64;
+    let cap = half.cap_for(len, most, (MOST_GROWN / each) as u32).filter(|&c| c > half.cap())?;
+    let larger = device.create_buffer(&wgpu::BufferDescriptor { label: Some(what), size: cap as u64 * each, usage: buf.usage(), mapped_at_creation: false });
+    let mut encoder = device.create_command_encoder(&wgpu::CommandEncoderDescriptor { label: Some("Patch Arena Grows") });
+    encoder.copy_buffer_to_buffer(buf, 0, &larger, 0, buf.size());
+    queue.submit([encoder.finish()]);
+    log::info!("[PatchArena] {what}: grew from {} to {} MB", buf.size() >> 20, larger.size() >> 20);
+    half.grow_to(cap);
+    *buf = larger;
+    half.alloc(len)
+}
+
 impl PatchArena {
-    /// Element capacities honoring the device's real buffer-size limit.
+    /// The most elements either buffer may grow to, honoring the device's real buffer-size limit.
     ///
     /// SPLIT REBALANCED v0.1062. The old split was 1280 MB of vertices to
     /// 192 MB of indices, chosen to sit in the same ballpark as the patch
@@ -253,8 +293,9 @@ impl PatchArena {
         (vcap, icap)
     }
 
-    pub fn new(device: &wgpu::Device, layout: &wgpu::BindGroupLayout) -> Self {
-        let (vcap, icap) = Self::capacities(device);
+    pub fn new(device: &wgpu::Device, queue: &wgpu::Queue, layout: &wgpu::BindGroupLayout) -> Self {
+        let most = Self::capacities(device);
+        let (vcap, icap) = (((START_BYTES.0 / std::mem::size_of::<Vertex>() as u64) as u32).min(most.0), ((START_BYTES.1 / 4) as u32).min(most.1));
         log::info!(
             "[PatchArena] created: {} MB vertices ({}M) + {} MB indices ({}M), instance cap {}",
             vcap as u64 * std::mem::size_of::<Vertex>() as u64 / (1024 * 1024),
@@ -266,7 +307,8 @@ impl PatchArena {
         let vertex_buf = device.create_buffer(&wgpu::BufferDescriptor {
             label: Some("Patch Arena Vertices"),
             size: vcap as u64 * std::mem::size_of::<Vertex>() as u64,
-            usage: wgpu::BufferUsages::VERTEX | wgpu::BufferUsages::COPY_DST,
+            // COPY_SRC: what it holds goes along when it grows.
+            usage: wgpu::BufferUsages::VERTEX | wgpu::BufferUsages::COPY_DST | wgpu::BufferUsages::COPY_SRC,
             mapped_at_creation: false,
         });
         let index_buf = device.create_buffer(&wgpu::BufferDescriptor {
@@ -274,7 +316,7 @@ impl PatchArena {
             size: icap as u64 * 4,
             // STORAGE: the tree card cull writes the main view's kept card indices into a range
             // reserved here (renderer/tree_card_cull.rs), so they draw in the patches' own list.
-            usage: wgpu::BufferUsages::INDEX | wgpu::BufferUsages::COPY_DST | wgpu::BufferUsages::STORAGE,
+            usage: wgpu::BufferUsages::INDEX | wgpu::BufferUsages::COPY_DST | wgpu::BufferUsages::COPY_SRC | wgpu::BufferUsages::STORAGE,
             mapped_at_creation: false,
         });
         // Instance data is a VERTEX buffer (slot 1, step_mode Instance) --
@@ -319,23 +361,24 @@ impl PatchArena {
             bind_group,
             valloc: RangeAlloc::new(vcap),
             ialloc: RangeAlloc::new(icap),
+            most,
             overflow_logged: false,
             cards: super::tree_card_cull::CardCull::new(device),
         };
-        arena.reserve_card_region(device, super::tree_card_cull::REGION_START);
+        arena.reserve_card_region(device, queue, super::tree_card_cull::REGION_START);
         arena
     }
 
     /// Reserve (or grow to) `want` indices of the index buffer for the tree card cull's main view,
     /// at a 256-byte-aligned start (a storage binding's offset rule), within the device's binding
     /// size. Keeps the old range when no free run fits.
-    fn reserve_card_region(&mut self, device: &wgpu::Device, want: u32) {
+    fn reserve_card_region(&mut self, device: &wgpu::Device, queue: &wgpu::Queue, want: u32) {
         let want = want.min(super::tree_card_cull::CardCull::max_region(device)) & !63;
         let (old_start, old_cap) = self.cards.region;
         if want <= old_cap {
             return;
         }
-        let Some(raw) = self.ialloc.alloc(want + 64) else {
+        let Some(raw) = take(device, queue, &mut self.ialloc, &mut self.index_buf, "Patch Arena Indices", self.most.1, want + 64) else {
             log::warn!("[TreeCards] no room for {want} card indices in the patch arena: the cull keeps {old_cap}");
             return;
         };
@@ -362,14 +405,14 @@ impl PatchArena {
         if vertices.is_empty() || indices.is_empty() {
             return None;
         }
-        let vstart = match self.valloc.alloc(vertices.len() as u32) {
+        let vstart = match take(device, queue, &mut self.valloc, &mut self.vertex_buf, "Patch Arena Vertices", self.most.0, vertices.len() as u32) {
             Some(s) => s,
             None => {
                 self.log_overflow("vertex");
                 return None;
             }
         };
-        let istart = match self.ialloc.alloc(indices.len() as u32) {
+        let istart = match take(device, queue, &mut self.ialloc, &mut self.index_buf, "Patch Arena Indices", self.most.1, indices.len() as u32) {
             Some(s) => s,
             None => {
                 // Roll back the vertex claim so the arenas never skew.
@@ -388,7 +431,7 @@ impl PatchArena {
         self.cards.records.add(device, queue, vstart, vertices, indices);
         let wanted = self.cards.wanted.get();
         if wanted > self.cards.region.1 {
-            self.reserve_card_region(device, wanted.saturating_add(wanted / 2));
+            self.reserve_card_region(device, queue, wanted.saturating_add(wanted / 2));
         }
         Some(PatchSlot {
             vstart,
@@ -422,6 +465,42 @@ impl PatchArena {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    /// It grows by half, by no more than the step at once, by enough for what is asked, and never past the most it may have.
+    #[test]
+    fn a_full_arena_grows_no_more_than_it_must() {
+        let mut a = RangeAlloc::new(1000);
+        assert_eq!(a.cap_for(1000, 5000, 800), Some(1000), "there is room");
+        a.alloc(990).expect("room");
+        assert_eq!([a.cap_for(100, 5000, 800), a.cap_for(100, 5000, 300), a.cap_for(2000, 5000, 300), a.cap_for(100, 1200, 800), a.cap_for(100, 1050, 800)], [Some(1500), Some(1300), Some(3000), Some(1200), None]);
+    }
+
+    /// On a graphics card: when a buffer grows, what stood in it stands where it stood, and what was only just written too.
+    #[cfg(feature = "native")]
+    #[test]
+    fn what_the_arena_held_stays_where_it_was() {
+        use wgpu::BufferUsages as U;
+        let Some(gpu) = crate::renderer::test_gpu::open(crate::renderer::test_gpu::Ask::new("patch arena")) else { return };
+        let (device, queue) = (&gpu.device, &gpu.queue);
+        let mut half = RangeAlloc::new(8);
+        let mut buf = device.create_buffer(&wgpu::BufferDescriptor { label: None, size: 32, usage: U::COPY_DST | U::COPY_SRC | U::INDEX, mapped_at_creation: false });
+        let mut want = Vec::new();
+        for k in 0..6u32 {
+            let words = [k * 10 + 1, k * 10 + 2, k * 10 + 3];
+            let at = take(device, queue, &mut half, &mut buf, "test", 18, 3).expect("room for six of three");
+            assert_eq!(at as usize, want.len(), "each after the one before, however often it grew");
+            queue.write_buffer(&buf, at as u64 * 4, bytemuck::cast_slice(&words));
+            want.extend(words);
+        }
+        assert_eq!((buf.size(), take(device, queue, &mut half, &mut buf, "test", 18, 3)), (72, None), "no larger than it may be");
+        let back = device.create_buffer(&wgpu::BufferDescriptor { label: None, size: 72, usage: U::COPY_DST | U::MAP_READ, mapped_at_creation: false });
+        let mut encoder = device.create_command_encoder(&Default::default());
+        encoder.copy_buffer_to_buffer(&buf, 0, &back, 0, 72);
+        queue.submit([encoder.finish()]);
+        back.slice(..).map_async(wgpu::MapMode::Read, |r| r.expect("mapped"));
+        let _ = device.poll(wgpu::PollType::wait_indefinitely());
+        assert_eq!(bytemuck::cast_slice::<u8, u32>(&back.slice(..).get_mapped_range().expect("the readback buffer is mapped")), want);
+    }
 
     #[test]
     fn alloc_free_roundtrip_and_merge() {
