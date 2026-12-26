@@ -15,13 +15,13 @@ static check cannot see.
 <!-- generated: crate-cards.js; `just code-map` and `just brief` rewrite this block from scripts/crate-layers.json and the code, so never edit it by hand -->
 - **Owns** (from `scripts/crate-layers.json`; paths under `src/`), by the gate each compiles under:
   - no gate (every build): `renderer/`, `assets/`
-- **Size:** 108,956 lines in 178 files, 13,625 of them in 50 test files.
+- **Size:** 109,295 lines in 179 files, 14,038 of them in 51 test files.
 - **Line budgets** (`tests/file_size_ratchet.rs`, in `just lints`; lines now of the budget, closest first): `renderer/tree_cards.rs` 450 of 450, `renderer/tree_species.rs` 748 of 750, `renderer/capture.rs` 299 of 300, `renderer/materials.rs` 498 of 500, `renderer/celestial.rs` 1,918 of 1,950, `renderer/tree_allometry.rs` 540 of 560, `renderer/mod.rs` 2,661 of 2,800, `renderer/tree_mesh.rs` 5,974 of 6,400, `renderer/scene_draw.rs` 664 of 750, `renderer/surface.rs` 371 of 500, `renderer/material_bind_groups.rs` 251 of 350, `renderer/view_depth.rs` 155 of 250, `renderer/overlay_draw.rs` 242 of 550, `renderer/shadow_cutout.rs` 102 of 250.
 - **Gates inside its files** (`#[cfg]` attributes in non-test code, by the feature they name): `native` 92, `wasm` 10.
 - **May use** (the plan): core, terrain. **Uses today** (references in non-test code): core 174, terrain 44.
 - **May be used by** (the plan): gui, engine, base, app, big-part. **Used today by:** engine 595, gui 149, base 2.
-- **Wrong-way references:** 0 in code; 0 in test code. `node scripts/check-crate-layers.js` fails on any that appears.
-- **Its lib tests:** 906 tests, and this runs exactly them, checked against every test's name (a libtest filter matches anywhere in a test's name, so each `--skip` drops another crate's module whose name holds a filter):
+- **Wrong-way references:** 0 in code; 1 in test code, to ship 1. Each is held to its file's budget in scripts/crate-layers.json and must go before this crate is cut (docs/design/crate-split.md, rung 0, "Not counted"); `node scripts/check-crate-layers.js` fails on any other.
+- **Its lib tests:** 908 tests, and this runs exactly them, checked against every test's name (a libtest filter matches anywhere in a test's name, so each `--skip` drops another crate's module whose name holds a filter):
 
 ```
 just test-lib --crate humanity-engine renderer:: assets:: --skip gui::crossing_tests::assets:: --skip relay::storage::assets::

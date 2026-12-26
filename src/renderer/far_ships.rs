@@ -10,8 +10,14 @@
 //! hull and roof cover them. A spot is four by four pixels whose shares of the light always add up to one (a cubic
 //! B-spline), so it glides instead of twinkling, with or without anti-aliasing over time.
 //!
+//! A SHIP OF A FEW PIXELS AND MORE goes on a second list and is drawn as its shape: one quad, the same for all, on which
+//! each pixel looks along its line of sight for the ship's drums, disc, spine, mast and sail, built from the record's
+//! numbers. Such ray-cast quads are the published way to draw round things small and many (Sigg and others, "GPU-Based
+//! Ray-Casting of Quadratic Surfaces", 2006). Triangles of a ship four pixels wide would flicker; this does not.
+//!
 //! THE LIGHT is in real units: the star's light on the ship's hull, ends and sail, dimmed by the planet's shadow, its own
-//! day seen in at an open end, and its lamps by night, all worked out in closed form ([`light_of`]).
+//! day seen in at an open end, and its lamps by night. A spot's is the shape's, added up in closed form, so a ship changes
+//! from one to the other with nothing to see (`light_of` and `trace` in the shader).
 //!
 //! WHERE IN THE FRAME. Out in space: after the planets, against their depth, so a planet hides what is behind it and a ship
 //! before it shows. Under a planet's air: with the stars, before the planet's pass, so the air and the clouds lie over it.
@@ -36,10 +42,8 @@ pub type Look = [u32; 4];
 /// Where a ship was when it was last worked out, and what that changes by for each radian our own ship goes round: metres.
 pub type Place = [f32; 6];
 
-/// The bits of a ship's parts that change its light (the shader's, and `humanity_ship::fleet::parts`).
-const DISC: u32 = 1;
-const SAIL: u32 = 8;
-const BAND: u32 = 16;
+/// The rings turn by a clock that starts over after this many seconds, in which each turns a whole number of times.
+pub const TURNS_S: f64 = 4096.0;
 
 /// What the shader's `Frame` holds; its comments say what each is.
 #[repr(C)]
@@ -53,6 +57,8 @@ pub struct FarFrame {
     pub more: [f32; 4],
     pub lamps: [f32; 4],
     pub inside: [f32; 4],
+    pub train: [f32; 4],
+    pub core: [f32; 4],
     pub slices: [[f32; 4]; SLICES],
 }
 
@@ -71,9 +77,10 @@ pub fn slice_len(ships: usize) -> usize {
     ships.div_ceil(SLICES).max(1)
 }
 
-/// The points' indirect draw: four corners, no ship yet.
-const NO_POINTS: [u32; 4] = [4, 0, 0, 0];
+/// A list's indirect draw to start with: four corners, no ship yet.
+const NONE_YET: [u32; 4] = [4, 0, 0, 0];
 const POINT_BYTES: u64 = 20;
+const SHAPE_BYTES: u64 = 8;
 
 struct Buffers {
     ships: u32,
@@ -81,6 +88,8 @@ struct Buffers {
     places: wgpu::Buffer,
     point_draw: wgpu::Buffer,
     points: wgpu::Buffer,
+    shape_draw: wgpu::Buffer,
+    shapes: wgpu::Buffer,
     /// What the shader reads, and what `choose` writes.
     read: wgpu::BindGroup,
     lists: wgpu::BindGroup,
@@ -98,9 +107,9 @@ struct Kit {
     read_layout: wgpu::BindGroupLayout,
     lists_layout: wgpu::BindGroupLayout,
     choose: wgpu::ComputePipeline,
-    /// The points against the planets' depth, and with none.
-    points: wgpu::RenderPipeline,
-    points_behind_air: wgpu::RenderPipeline,
+    /// The points and the shapes against the planets' depth, and with none.
+    by_depth: [wgpu::RenderPipeline; 2],
+    behind_air: [wgpu::RenderPipeline; 2],
 }
 
 impl Kit {
@@ -125,7 +134,7 @@ impl Kit {
             ],
         );
         let write = B::Storage { read_only: false };
-        let lists_layout = layout("far_ships_lists", &[entry(0, At::COMPUTE, write), entry(1, At::COMPUTE, write)]);
+        let lists_layout = layout("far_ships_lists", &[entry(0, At::COMPUTE, write), entry(1, At::COMPUTE, write), entry(2, At::COMPUTE, write), entry(3, At::COMPUTE, write)]);
         let shader = device.create_shader_module(wgpu::ShaderModuleDescriptor {
             label: Some("far_ships"),
             source: wgpu::ShaderSource::Wgsl(super::tone_curve::with_curve(FAR_SHIPS_WGSL).into()),
@@ -140,33 +149,42 @@ impl Kit {
             cache: None,
         });
         let draw_layout = over("far_ships_draw_layout", &[Some(&read_layout)]);
-        // Light on light, and the alpha left alone: it says how much of a pixel is something other than sky
-        // (exposure_meter.wgsl), and a spot of light is sky.
-        let one = wgpu::BlendComponent { src_factor: wgpu::BlendFactor::One, dst_factor: wgpu::BlendFactor::One, operation: wgpu::BlendOperation::Add };
-        let target = Some(wgpu::ColorTargetState { format: scene_format, blend: Some(wgpu::BlendState { color: one, alpha: one }), write_mask: wgpu::ColorWrites::COLOR });
-        let points = |label, depth_stencil| {
-            device.create_render_pipeline(&wgpu::RenderPipelineDescriptor {
-                label: Some(label),
+        // A spot is light on light, and a shape also hides what is behind it. The alpha is left alone: it says how much of a
+        // pixel is something other than sky (exposure_meter.wgsl), and the ships out there are sky.
+        let target = |dst_factor| {
+            let over = wgpu::BlendComponent { src_factor: wgpu::BlendFactor::One, dst_factor, operation: wgpu::BlendOperation::Add };
+            Some(wgpu::ColorTargetState { format: scene_format, blend: Some(wgpu::BlendState { color: over, alpha: over }), write_mask: wgpu::ColorWrites::COLOR })
+        };
+        let point_numbers = wgpu::vertex_attr_array![0 => Float32x3, 1 => Uint32x2];
+        let shape_numbers = wgpu::vertex_attr_array![0 => Uint32x2];
+        let lists = [
+            (["far_ships_points", "vs_point", "fs_point"], POINT_BYTES, &point_numbers[..], target(wgpu::BlendFactor::One)),
+            (["far_ships_shapes", "vs_shape", "fs_shape"], SHAPE_BYTES, &shape_numbers[..], target(wgpu::BlendFactor::OneMinusSrcAlpha)),
+        ];
+        let pipelines = |depth_stencil: Option<wgpu::DepthStencilState>| {
+            lists.each_ref().map(|([label, vs, fs], bytes, attributes, target)| device.create_render_pipeline(&wgpu::RenderPipelineDescriptor {
+                label: Some(*label),
                 layout: Some(&draw_layout),
                 vertex: wgpu::VertexState {
                     module: &shader,
-                    entry_point: Some("vs_point"),
+                    entry_point: Some(*vs),
                     buffers: &[Some(wgpu::VertexBufferLayout {
-                        array_stride: POINT_BYTES,
+                        array_stride: *bytes,
                         step_mode: wgpu::VertexStepMode::Instance,
-                        attributes: &wgpu::vertex_attr_array![0 => Float32x3, 1 => Uint32x2],
+                        attributes: *attributes,
                     })],
                     compilation_options: Default::default(),
                 },
-                fragment: Some(wgpu::FragmentState { module: &shader, entry_point: Some("fs_point"), targets: std::slice::from_ref(&target), compilation_options: Default::default() }),
+                fragment: Some(wgpu::FragmentState { module: &shader, entry_point: Some(*fs), targets: std::slice::from_ref(target), compilation_options: Default::default() }),
                 primitive: wgpu::PrimitiveState { topology: wgpu::PrimitiveTopology::TriangleStrip, cull_mode: None, ..Default::default() },
-                depth_stencil,
+                depth_stencil: depth_stencil.clone(),
                 multisample: Default::default(),
                 multiview_mask: None,
                 cache: None,
-            })
+            }))
         };
-        // Reverse-Z, as everything in the scene: a nearer thing is deeper. A spot hides nothing.
+        // Reverse-Z, as everything in the scene: a nearer thing is deeper. Neither hides what is drawn
+        // after it by depth: the scene that follows clears that.
         let depth = wgpu::DepthStencilState {
             format: wgpu::TextureFormat::Depth32Float,
             depth_write_enabled: Some(false),
@@ -174,8 +192,8 @@ impl Kit {
             stencil: Default::default(),
             bias: Default::default(),
         };
-        let (points, points_behind_air) = (points("far_ships_points", Some(depth)), points("far_ships_points_behind_air", None));
-        Kit { read_layout, lists_layout, choose, points, points_behind_air }
+        let (by_depth, behind_air) = (pipelines(Some(depth)), pipelines(None));
+        Kit { read_layout, lists_layout, choose, by_depth, behind_air }
     }
 }
 
@@ -200,6 +218,8 @@ impl FarShips {
         let table = buffer("far_ships_tables", std::mem::size_of_val(tables) as u64, U::STORAGE | U::COPY_DST);
         let point_draw = buffer("far_ships_point_draw", 16, U::STORAGE | U::INDIRECT | U::COPY_DST | U::COPY_SRC);
         let points = buffer("far_ships_points", n * POINT_BYTES, U::STORAGE | U::VERTEX | U::COPY_SRC);
+        let shape_draw = buffer("far_ships_shape_draw", 16, U::STORAGE | U::INDIRECT | U::COPY_DST | U::COPY_SRC);
+        let shapes = buffer("far_ships_shapes", n * SHAPE_BYTES, U::STORAGE | U::VERTEX | U::COPY_SRC);
         queue.write_buffer(&look, 0, bytemuck::cast_slice(looks));
         queue.write_buffer(&table, 0, bytemuck::cast_slice(tables));
         let group = |label, layout, all: &[&wgpu::Buffer]| {
@@ -207,8 +227,8 @@ impl FarShips {
             device.create_bind_group(&wgpu::BindGroupDescriptor { label: Some(label), layout, entries: &entries })
         };
         let read = group("far_ships_read", &kit.read_layout, &[&frame, &look, &places, &table]);
-        let lists = group("far_ships_lists", &kit.lists_layout, &[&point_draw, &points]);
-        self.ships = Some(Buffers { ships: looks.len() as u32, frame, places, point_draw, points, read, lists, bytes });
+        let lists = group("far_ships_lists", &kit.lists_layout, &[&point_draw, &points, &shape_draw, &shapes]);
+        self.ships = Some(Buffers { ships: looks.len() as u32, frame, places, point_draw, points, shape_draw, shapes, read, lists, bytes });
     }
 
     /// Ship `first` and those after it as the processor just worked them out.
@@ -226,7 +246,9 @@ impl FarShips {
     fn choose<'t>(&self, queue: &wgpu::Queue, encoder: &mut wgpu::CommandEncoder, frame: &FarFrame, timer: Option<wgpu::ComputePassTimestampWrites<'t>>) {
         let (Some(kit), Some(b)) = (&self.kit, &self.ships) else { return };
         queue.write_buffer(&b.frame, 0, bytemuck::bytes_of(frame));
-        queue.write_buffer(&b.point_draw, 0, bytemuck::cast_slice(&NO_POINTS));
+        for draw in [&b.point_draw, &b.shape_draw] {
+            queue.write_buffer(draw, 0, bytemuck::cast_slice(&NONE_YET));
+        }
         let mut pass = encoder.begin_compute_pass(&wgpu::ComputePassDescriptor { label: Some("Far Ships Choose"), timestamp_writes: timer });
         pass.set_pipeline(&kit.choose);
         pass.set_bind_group(0, &b.read, &[]);
@@ -236,10 +258,13 @@ impl FarShips {
 
     fn draw(&self, pass: &mut wgpu::RenderPass<'_>, behind_air: bool) {
         let (Some(kit), Some(b)) = (&self.kit, &self.ships) else { return };
-        pass.set_pipeline(if behind_air { &kit.points_behind_air } else { &kit.points });
+        let pipelines = if behind_air { &kit.behind_air } else { &kit.by_depth };
         pass.set_bind_group(0, &b.read, &[]);
-        pass.set_vertex_buffer(0, b.points.slice(..));
-        pass.draw_indirect(&b.point_draw, 0);
+        for (pipeline, (list, draw)) in pipelines.iter().zip([(&b.points, &b.point_draw), (&b.shapes, &b.shape_draw)]) {
+            pass.set_pipeline(pipeline);
+            pass.set_vertex_buffer(0, list.slice(..));
+            pass.draw_indirect(draw, 0);
+        }
     }
 }
 
@@ -288,108 +313,9 @@ impl Renderer {
     }
 }
 
-// ─────────────────────────────── The shader's sums, for the processor ───────────────────────────────
-
+#[cfg(test)]
+#[path = "far_ships_twin.rs"]
+mod twin;
 #[cfg(test)]
 #[path = "far_ships_tests.rs"]
 mod tests;
-
-/// A ship's look taken apart, as `ship_of` in the shader does.
-#[derive(Debug, Clone, Copy, PartialEq)]
-pub struct Ship {
-    pub radius: f32,
-    pub ring: f32,
-    pub rings: f32,
-    pub parts: u32,
-    pub facing: u32,
-    pub clock: u32,
-    pub hull: u32,
-    pub sail: u32,
-    pub state: u32,
-    pub lived: f32,
-}
-
-impl Ship {
-    pub fn of([size, has, paint, _]: Look) -> Self {
-        Ship {
-            radius: (size & 0xffff) as f32 * 0.25,
-            ring: (size >> 16) as f32 * 0.25,
-            rings: (has & 0xff) as f32,
-            parts: (has >> 8) & 0xff,
-            facing: (has >> 16) & 0xff,
-            clock: has >> 24,
-            hull: paint & 0xff,
-            sail: (paint >> 8) & 0xff,
-            state: (paint >> 16) & 0xff,
-            lived: (paint >> 24) as f32 / 255.0,
-        }
-    }
-}
-
-fn xyz(v: [f32; 4]) -> Vec3 {
-    Vec3::new(v[0], v[1], v[2])
-}
-
-/// Which way a ship's bow points. Twin of the shader's.
-pub fn axis_of(f: &FarFrame, s: &Ship) -> Vec3 {
-    let a = match s.facing & 3 {
-        0 => -xyz(f.sun),
-        2 => Vec3::Z,
-        _ => Vec3::Y,
-    };
-    let k = (s.facing >> 2) as f32 + 0.5;
-    let lean = f.rules[3] * (k / 64.0).sqrt();
-    let round = k * 2.399_963_2;
-    let up = if a.z.abs() > 0.7 { Vec3::X } else { Vec3::Z };
-    let u = up.cross(a).normalize();
-    let w = a.cross(u);
-    (a * lean.cos() + (u * round.cos() + w * round.sin()) * lean.sin()).normalize()
-}
-
-/// How much of the star a ship at `at` sees past the planet. Twin of the shader's.
-pub fn sunlit(f: &FarFrame, at: Vec3) -> f32 {
-    let (from_planet, sun) = (at - xyz(f.planet), xyz(f.sun));
-    let ahead = from_planet.dot(sun);
-    if ahead >= 0.0 {
-        return 1.0;
-    }
-    let off = (from_planet - sun * ahead).length();
-    let edge = -ahead * 0.00465;
-    let t = ((off - (f.planet[3] - edge)) / (2.0 * edge)).clamp(0.0, 1.0);
-    t * t * (3.0 - 2.0 * t)
-}
-
-/// The light aboard at a ship's hour, and how far its lamps are up. Twin of the shader's.
-pub fn aboard(f: &FarFrame, tables: &[[f32; 4]], s: &Ship) -> [f32; 4] {
-    let t = (f.more[0] + s.clock as f32 / 256.0).fract() * HOURS as f32;
-    let i = t as usize;
-    let (a, b, k) = (tables[i % HOURS], tables[(i + 1) % HOURS], t - i as f32);
-    std::array::from_fn(|c| a[c] + (b[c] - a[c]) * k)
-}
-
-/// All the light a ship sends toward the eye. Twin of the shader's, whose words say what the parts are.
-pub fn light_of(f: &FarFrame, tables: &[[f32; 4]], s: &Ship, to_eye: Vec3, lit: f32) -> Vec3 {
-    use std::f32::consts::PI;
-    let (axis, sun) = (axis_of(f, s), xyz(f.sun));
-    let (sa, va) = (axis.dot(sun), axis.dot(to_eye));
-    let (ls, vs) = ((1.0 - sa * sa).max(0.0).sqrt(), (1.0 - va * va).max(0.0).sqrt());
-    let c = ((sun.dot(to_eye) - sa * va) / (ls * vs).max(1e-4)).clamp(-1.0, 1.0);
-    let side = ls * vs * 0.5 * ((PI - c.acos()) * c + (1.0 - c * c).max(0.0).sqrt());
-    let long = s.rings * s.ring;
-    let end = PI * s.radius * s.radius;
-    let open_bow = s.parts & BAND != 0;
-    let open_stern = open_bow && s.parts & DISC == 0;
-    let (hull, inside) = (xyz(tables[HOURS + SAILS + s.hull as usize]), xyz(f.inside));
-    let bow = sa.max(0.0) * va.max(0.0);
-    let stern = (-sa).max(0.0) * (-va).max(0.0);
-    let mut by_the_star = hull * side * s.radius * long;
-    by_the_star += (if open_bow { inside } else { hull }) * end * bow;
-    by_the_star += (if open_stern { inside } else { hull }) * end * stern;
-    if s.parts & SAIL != 0 {
-        let wide = s.radius * (f.more[2] + (f.more[3] - f.more[2]) * (s.sail >> 4) as f32 / 15.0);
-        by_the_star += xyz(tables[HOURS + (s.sail & 15) as usize]) * (f.lamps[3] * PI * wide * wide * sa.abs() * va.abs());
-    }
-    let day = aboard(f, tables, s);
-    let seen = if open_bow { va.max(0.0) } else { 0.0 } + if open_stern { (-va).max(0.0) } else { 0.0 };
-    by_the_star * (f.sun[3] * lit / PI) + inside * xyz(day) * (end * seen / PI) + xyz(f.lamps) * (day[3] * s.lived * s.radius * long * 0.5)
-}

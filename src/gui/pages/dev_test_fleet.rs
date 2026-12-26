@@ -16,7 +16,7 @@ pub(crate) fn draw_card(ui: &mut egui::Ui, theme: &Theme, state: &mut GuiState) 
         ui.label(RichText::new(t("dev.test_fleet")).size(theme.font_size_body).strong().color(theme.text_primary()));
         ui.label(RichText::new(t("dev.test_fleet_desc")).size(theme.font_size_small).color(theme.text_muted()));
         let failed = |ui: &mut egui::Ui, why: &str| {
-            ui.label(RichText::new(tf("dev.test_fleet_failed", &[("why", why)])).size(theme.font_size_small).color(theme.danger()));
+            ui.label(RichText::new(tf("dev.test_fleet_failed", &[("why", &why)])).size(theme.font_size_small).color(theme.danger()));
         };
         let counts = match counts {
             Ok(counts) => counts,

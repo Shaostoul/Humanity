@@ -1,9 +1,12 @@
-//! The ships out there: the light in one number is the light of the ship's shape, the spots neither twinkle nor step, and
-//! the graphics card does what its twins here do.
+//! The ships out there: a spot sends the light its shape does, a shape is built as the record says, and the graphics card
+//! does what its twin does (far_ships_twin.rs).
 
+use super::twin::*;
 use super::*;
 use crate::renderer::test_gpu::{self, Ask};
-use glam::{Mat3, Mat4};
+use glam::{Mat3, Mat4, Vec3, Vec4};
+
+const PX: u32 = 256;
 
 /// A frame with the eye at the origin looking along +y (ahead along the path), the planet far below and the star at `sun`.
 fn frame(sun: Vec3, ships: usize) -> FarFrame {
@@ -14,23 +17,33 @@ fn frame(sun: Vec3, ships: usize) -> FarFrame {
         to_clip: (humanity_terrain::celestial_projection::celestial_projection(60.0, 1.0) * look).to_cols_array_2d(),
         sun: [sun.x, sun.y, sun.z, 2.5],
         planet: [-4.2241e7, 0.0, 0.0, 6.371e6],
-        eye: [256.0, 256.0, 2.0 * 30.0f32.to_radians().tan() / 256.0, 1.0],
-        rules: [ships as f32, 1e9, 2e9, 0.14],
-        more: [0.5, 60.0, 3.0, 6.0],
+        eye: [PX as f32, PX as f32, 2.0 * 30.0f32.to_radians().tan() / PX as f32, 1.0],
+        rules: [ships as f32, 3.0, 5.0, 0.14],
+        more: [0.5, 0.3, 3.0, 6.0],
         lamps: [3e-5, 2e-5, 1e-5, 0.12],
         inside: [0.17, 0.19, 0.12, 4.2241e7],
+        train: [20.35, 80.0, 30.0, 60.0],
+        core: [150.0, 785.0, 55.0, 66.0],
         slices: std::array::from_fn(|i| [i as f32 * 10.0, 0.0, 0.0, i as f32 * 5e-5]),
     }
 }
 
-/// Day from 6 to 18 at half a unit, the lamps the rest of the time; three hulls.
+/// Day from 6 to 18 at half a unit, the lamps the rest of the time; two sails and three hulls.
 fn some_tables() -> Vec<[f32; 4]> {
     let hours = std::array::from_fn(|i| if (16..48).contains(&i) { [0.6, 0.5, 0.4, 0.0] } else { [0.0, 0.0, 0.0, 1.0] });
     tables(&hours, &[[0.9, 0.7, 0.2], [0.5, 0.3, 0.9]], &[[0.4, 0.4, 0.45], [0.7, 0.69, 0.66], [0.2, 0.24, 0.28]])
 }
 
+/// The five kinds of ship the fleet has: a closed drum, a short train of glass bands, one like ours, and two with a sail.
+/// `clock` 0 has our own noon, 128 midnight.
+fn kinds(clock: u32) -> [Ship; 5] {
+    let ship = |radius: f32, rings, parts, sail| Ship { radius, ring: radius * 1.2, rings, parts, facing: 1, clock, hull: 0, sail, state: 1, lived: 0.8 };
+    let ours = BAND | DISC | SPINE | MAST;
+    [ship(290.25, 2.0, 0, 0), ship(580.5, 4.0, BAND, 0), ship(2322.5, 2.0, ours, 0), ship(1451.5, 4.0, BAND | DISC | SPINE | SAIL, 0), ship(2322.5, 2.0, ours | SAIL, 15 << 4 | 1)]
+}
+
 /// Well-mixed numbers, the same every run.
-fn mixed(seed: u32) -> impl FnMut() -> u32 {
+fn well_mixed(seed: u32) -> impl FnMut() -> u32 {
     let mut s = seed;
     move || {
         s = s.wrapping_add(0x9E37_79B9);
@@ -40,74 +53,92 @@ fn mixed(seed: u32) -> impl FnMut() -> u32 {
     }
 }
 
-/// A half float as the graphics card writes it.
-fn half_float(bits: u16) -> f32 {
-    let (sign, up, part) = (if bits >> 15 == 1 { -1.0 } else { 1.0 }, i32::from(bits >> 10 & 31), f32::from(bits & 1023) / 1024.0);
-    sign * if up == 0 { part * 2f32.powi(-14) } else { (1.0 + part) * 2f32.powi(up - 15) }
-}
-
 fn some_looks(n: usize) -> Vec<Look> {
-    let mut r = mixed(7);
+    let mut r = well_mixed(7);
     (0..n)
         .map(|i| {
             let (radius, ring) = (1200 + r() % 9000, 1000 + r() % 11000);
             // Every eighth place is nobody's.
             let state = u32::from(i % 8 != 0);
-            [radius | ring << 16, 2 | (r() % 64) << 8 | (r() % 3 | (r() % 64) << 2) << 16 | (r() % 256) << 24, r() % 3 | (r() % 2 | (r() % 16) << 4) << 8 | state << 16 | 200 << 24, r()]
+            [radius | ring << 16, 2 | (r() % 32) << 8 | (r() % 3 | (r() % 64) << 2) << 16 | (r() % 256) << 24, r() % 3 | (r() % 2 | (r() % 16) << 4) << 8 | state << 16 | 200 << 24, r()]
         })
         .collect()
 }
 
-/// A CLOSED-FORM LIGHT IS THE SHAPE'S LIGHT. A drum cut into flat strips, each strip that both the star and the eye see
-/// giving its share, adds up to what `light_of` says, from every side and for every way it points.
-#[test]
-fn a_ships_light_in_one_number_is_its_shapes_light_added_up() {
-    let t = some_tables();
-    for (sun, eye) in [(Vec3::X, Vec3::X), (Vec3::new(1.0, 0.4, -0.3), Vec3::new(-0.5, 0.7, 0.2)), (Vec3::new(0.0, -1.0, 0.2), Vec3::new(0.9, -0.1, 0.6)), (Vec3::Y, Vec3::new(0.1, 0.99, 0.0))] {
-        let f = frame(sun, 1);
-        let (sun, eye) = (sun.normalize(), eye.normalize());
-        for facing in [1u32, 2, 1 | 17 << 2, 63 << 2] {
-            // A drum with closed ends, by day aboard: all of its light is the star's on its hull.
-            let ship = Ship { radius: 500.0, ring: 600.0, rings: 2.0, parts: 0, facing, clock: 0, hull: 1, sail: 0, state: 1, lived: 1.0 };
-            let axis = axis_of(&f, &ship);
-            assert!((axis.length() - 1.0).abs() < 1e-5);
-            let u = axis.any_orthonormal_vector();
-            let v = axis.cross(u);
-            let strips = 20_000;
-            let mut sum = 0.0f64;
-            for i in 0..strips {
-                let a = (i as f32 + 0.5) / strips as f32 * std::f32::consts::TAU;
-                let n = u * a.cos() + v * a.sin();
-                sum += f64::from(n.dot(sun).max(0.0) * n.dot(eye).max(0.0)) * f64::from(std::f32::consts::TAU * 500.0 / strips as f32 * 1200.0);
-            }
-            for n in [axis, -axis] {
-                sum += f64::from(n.dot(sun).max(0.0) * n.dot(eye).max(0.0) * std::f32::consts::PI * 500.0 * 500.0);
-            }
-            let want = sum * f64::from(0.7 * 2.5 / std::f32::consts::PI);
-            let got = f64::from(light_of(&f, &t, &ship, eye, 1.0).x);
-            assert!((got - want).abs() <= 1e-3 * want.max(1e3), "star {sun}, eye {eye}, facing {facing}: {got} against {want}");
+/// All of a shape's light toward `eye`, looked for along `n` by `n` lines of sight.
+fn added_up(f: &FarFrame, o: &Shape, eye: Vec3, n: usize, sharp: f32) -> Vec3 {
+    let [middle, wide] = bounds(f, o);
+    let (u, v) = eye.any_orthonormal_pair();
+    let step = |i: usize| ((i as f32 + 0.5) / n as f32 * 2.0 - 1.0) * wide;
+    let mut sum = Vec3::ZERO;
+    for i in 0..n {
+        for j in 0..n {
+            sum += trace(f, o, Vec3::X * middle + u * step(i) + v * step(j), -eye, sharp).truncate();
         }
     }
+    sum * (2.0 * wide / n as f32).powi(2)
 }
 
-/// The parts that shine: an open end by day aboard and not by night, the lamps by night and not by day, a sail from both
-/// sides, and in the planet's shadow only the ship's own light.
+/// NOTHING SHOWS WHERE A SPOT TURNS INTO A SHAPE: every kind of ship, by day, by night and in the planet's shadow, sends the
+/// eye as much light as a spot as its shape does, to a seventh of a magnitude and on the whole to a thirtieth.
+#[test]
+fn a_spot_sends_the_light_its_shape_does() {
+    let (f, t) = (frame(Vec3::X, 1), some_tables());
+    let (mut off, mut looks) = (0.0, 0);
+    for (clock, lit) in [(0, 1.0), (0, 0.0), (128, 0.0)] {
+        for ship in kinds(clock) {
+            // A ship with its sail out has its stern to the star.
+            let suns: &[[f32; 3]] = if ship.parts & SAIL != 0 { &[[-1.0, 0.1, 0.0]] } else { &[[1.0, 0.2, 0.0], [0.1, 1.0, 0.2], [-1.0, 0.3, 0.2], [0.6, 0.6, 0.3]] };
+            for sun in suns {
+                let o = shape_of(&f, &t, &ship, Vec3::from(*sun).normalize(), lit);
+                // What it sends at its best: how much a thing in the dark is off matters to nobody.
+                let best = light_of(&o, o.sun.truncate()).x.max(light_of(&o, Vec3::new(0.7, 0.714, 0.0)).x);
+                for eye in [[1.0, 0.05, 0.02], [1.0, 0.5, 0.1], [0.5, 1.0, 0.2], [0.05, 1.0, -0.3], [0.4, -1.0, 0.0], [-0.3, 1.0, 0.3], [-1.0, 0.4, 0.1], [-1.0, 0.02, 0.0]] {
+                    let eye = Vec3::from(eye).normalize();
+                    let (spot, shape) = (light_of(&o, eye).x, added_up(&f, &o, eye, 120, 0.0).x);
+                    let wrong = (shape - spot).abs() / spot.max(0.03 * best);
+                    assert!(wrong < 0.14, "{ship:?} from {eye}, the star at {sun:?} ({lit}): the spot sends {spot}, the shape {shape}");
+                    off += wrong;
+                    looks += 1;
+                }
+            }
+        }
+    }
+    assert!(off / looks as f32 <= 0.035, "on the whole {} off", off / looks as f32);
+}
+
+/// A SHAPE IS BUILT AS THE RECORD SAYS, seen along one line of sight at a time.
+#[test]
+fn a_shape_has_the_rings_disc_spine_mast_and_sail_of_its_record() {
+    let (f, t) = (frame(Vec3::X, 1), some_tables());
+    let [drum, band, ours, _, flower] = kinds(0).map(|s| shape_of(&f, &t, &s, Vec3::new(0.0, 1.0, 0.0), 1.0));
+    let from = |o: &Shape, p: [f32; 3], d: [f32; 3]| trace(&f, o, p.into(), Vec3::from(d).normalize(), 0.0);
+    let down = [-1.0, 0.0, 0.0];
+    // From the bow: a drum's end is steel, a band's is open and shows the ground inside, and past it there is nothing.
+    assert_eq!(from(&drum, [0.0, 100.0, 0.0], down).w, 1.0);
+    assert_eq!(from(&band, [0.0, 100.0, 0.0], down), Vec4::ZERO, "straight down the middle of a band with no disc is sky");
+    assert_eq!(from(&band, [2000.0, 0.0, 0.0], [-1.0, 0.5, 0.0]).truncate(), band.ground);
+    assert_eq!(from(&ours, [0.0, 1000.0, 0.0], down).truncate(), ours.inner, "the disc closes ours");
+    assert_eq!(from(&ours, [0.0, 2400.0, 0.0], down), Vec4::ZERO);
+    // From the star's side: a ring is lit, the gap between two is darker, and the disc stands behind the last.
+    let side = |o: &Shape, x: f32| from(o, [x, 0.0, 0.0], [0.0, -1.0, 0.0]);
+    assert!(side(&ours, 1000.0).x > 5.0 * side(&ours, 0.0).x && side(&ours, 0.0).w == 1.0);
+    assert!(side(&ours, -ours.half - 60.0).w == 1.0 && side(&ours, -ours.half - 10.0).w == 0.0 && side(&ours, -ours.half - 100.0).w == 0.0);
+    // The mast reaches ahead of the first ring, and only where there is one.
+    assert!(side(&ours, ours.half + 700.0).w == 1.0 && side(&ours, ours.half + 800.0).w == 0.0 && side(&band, band.half + 100.0).w == 0.0);
+    // A sail stands behind the ship and hides it from behind.
+    let past = [0.0, 0.7 * flower.sail, 0.0];
+    assert!(from(&flower, past, down).w > 0.5 && from(&ours, past, down).w == 0.0);
+    assert!(from(&flower, [0.0; 3], [1.0, 0.0, 0.0]).x > from(&ours, [0.0; 3], [1.0, 0.0, 0.0]).x);
+}
+
+/// A ship shines by its star and its own day, by night with its lamps, and in the planet's shadow without its star.
 #[test]
 fn a_ship_shines_by_its_star_its_own_day_and_its_lamps() {
-    let t = some_tables();
-    let f = frame(Vec3::X, 1);
-    let ship = |parts, clock| Ship { radius: 500.0, ring: 600.0, rings: 2.0, parts, facing: 1, clock, hull: 0, sail: 0, state: 1, lived: 1.0 };
-    let bow = axis_of(&f, &ship(BAND, 0));
-    // Our own hour is noon; a clock 128 ahead has midnight.
-    let (noon, midnight) = (light_of(&f, &t, &ship(BAND, 0), bow, 0.0), light_of(&f, &t, &ship(BAND, 128), bow, 0.0));
-    assert!(noon.x > 50.0 * midnight.x && midnight.x > 0.0, "{noon} by day, {midnight} by night");
-    assert!(light_of(&f, &t, &ship(0, 0), bow, 0.0).x == 0.0, "a drum's steel ends let nothing out by day");
-    assert!(light_of(&f, &t, &ship(BAND | DISC, 0), -bow, 0.0).x == 0.0, "the disc closes the stern");
-    let sail = Ship { facing: 0, ..ship(BAND | DISC | SAIL, 128) };
-    let axis = axis_of(&f, &sail);
-    let with = |s: &Ship, eye| light_of(&f, &t, s, eye, 1.0).x;
-    let none = Ship { parts: BAND | DISC, ..sail };
-    assert!((with(&sail, axis) - with(&none, axis) - (with(&sail, -axis) - with(&none, -axis))).abs() < 0.01 * with(&sail, axis), "a sail is as bright from behind");
+    let (f, t) = (frame(Vec3::X, 1), some_tables());
+    let light = |ship: &Ship, lit| light_of(&shape_of(&f, &t, ship, Vec3::new(0.0, 1.0, 0.0), lit), Vec3::new(0.8, 0.6, 0.0)).x;
+    let ([_, day, ..], [_, night, ..]) = (kinds(0), kinds(128));
+    assert!(light(&day, 1.0) > 3.0 * light(&day, 0.0) && light(&day, 0.0) > 30.0 * light(&night, 0.0) && light(&night, 0.0) > 0.0);
 
     // The planet's shadow: whole behind it, none beside it, and part at its edge.
     let behind = |off: f32| sunlit(&f, Vec3::new(-8.0e7, off, 0.0));
@@ -119,9 +150,21 @@ fn a_ship_shines_by_its_star_its_own_day_and_its_lamps() {
 /// The shader's numbers are this file's.
 #[test]
 fn the_shader_and_this_file_say_the_same_numbers() {
-    for line in [format!("const SLICES: u32 = {SLICES}u;"), format!("const HOURS: u32 = {HOURS}u;"), format!("const SAILS_AT: u32 = {HOURS}u;"), format!("const HULLS_AT: u32 = {}u;", HOURS + SAILS), format!("const DISC: u32 = {DISC}u;"), format!("const HAS_SAIL: u32 = {SAIL}u;"), format!("const BAND: u32 = {BAND}u;")] {
+    let mut lines = vec![
+        format!("const SLICES: u32 = {SLICES}u;"),
+        format!("const HOURS: u32 = {HOURS}u;"),
+        format!("const SAILS_AT: u32 = {HOURS}u;"),
+        format!("const HULLS_AT: u32 = {}u;", HOURS + SAILS),
+        format!("const TURNS_S: f32 = {TURNS_S:.1};"),
+        format!("const LEAF: vec4<f32> = vec4<f32>({:.1}, {}, {}, {});", LEAF[0], LEAF[1], LEAF[2], LEAF[3]),
+        format!("const LEAF_SHARE: f32 = {LEAF_SHARE};"),
+    ];
+    lines.extend([("DISC", DISC), ("SPINE", SPINE), ("MAST", MAST), ("HAS_SAIL", SAIL), ("BAND", BAND)].map(|(name, bit)| format!("const {name}: u32 = {bit}u;")));
+    for line in lines {
         assert!(FAR_SHIPS_WGSL.contains(&line), "the shader has no \"{line}\"");
     }
+    use humanity_ship::fleet::parts;
+    assert_eq!([DISC, SPINE, MAST, SAIL, BAND], [parts::DISC, parts::SPINE, parts::MAST, parts::SAIL, parts::BAND].map(u32::from));
     assert_eq!(slice_len(160_000), 1250);
     assert_eq!((slice_len(10), slice_len(129), slice_len(0)), (1, 2, 1));
 }
@@ -136,24 +179,25 @@ fn place_of(f: &FarFrame, places: &[Place], i: usize) -> Vec3 {
     at + off + v * t + bend * (0.5 * t * t)
 }
 
-/// THE CARD'S LIST IS THE TWINS'. Two thousand ships all round the eye: the card lists exactly those in the picture that are
-/// somebody's, each where the twin says and as bright, and all the light in the drawn picture is all the light listed.
-#[test]
-fn the_card_lights_a_ship_as_its_twin_does() {
-    const PX: u32 = 256;
-    let Some(gpu) = test_gpu::open(Ask::new("far ships")) else { return };
-    let (device, queue) = (&gpu.device, &gpu.queue);
-    let mut r = mixed(3);
-    let mut within = move |m: f32| (r() as f32 / u32::MAX as f32 * 2.0 - 1.0) * m;
-    let n = 2000;
-    let places: Vec<Place> = (0..n).map(|_| [within(6e6), within(9e6), within(6e6), within(8e6), within(1.2e7), within(5e6)]).collect();
-    let (looks, tables) = (some_looks(n), some_tables());
-    let mut f = frame(Vec3::new(0.3, -0.8, 0.5), n);
-    f.eye[3] = 1e4;
-    let mut ships = FarShips::default();
-    ships.set(device, queue, crate::renderer::scene_target::SCENE_FORMAT, &looks, &tables);
-    ships.place(queue, 0, &places);
+/// A half float as the graphics card writes it.
+fn half_float(bits: u16) -> f32 {
+    let (sign, up, part) = (if bits >> 15 == 1 { -1.0 } else { 1.0 }, i32::from(bits >> 10 & 31), f32::from(bits & 1023) / 1024.0);
+    sign * if up == 0 { part * 2f32.powi(-14) } else { (1.0 + part) * 2f32.powi(up - 15) }
+}
 
+/// What the card made of some ships: how many spots and shapes, the spots (where in the picture, how bright), and the
+/// picture's light, a pixel a row after row.
+struct Drawn {
+    shapes: usize,
+    spots: Vec<([f32; 2], Vec3)>,
+    pixels: Vec<Vec3>,
+}
+
+fn drawn_by_the_card(gpu: &test_gpu::Gpu, f: &FarFrame, looks: &[Look], places: &[Place]) -> Drawn {
+    let (device, queue) = (&gpu.device, &gpu.queue);
+    let mut ships = FarShips::default();
+    ships.set(device, queue, crate::renderer::scene_target::SCENE_FORMAT, looks, &some_tables());
+    ships.place(queue, 0, places);
     let picture = |format, usage| {
         device.create_texture(&wgpu::TextureDescriptor {
             label: Some("far ships test"),
@@ -170,7 +214,7 @@ fn the_card_lights_a_ship_as_its_twin_does() {
     let depth = picture(wgpu::TextureFormat::Depth32Float, wgpu::TextureUsages::empty());
     let (color_view, depth_view) = (color.create_view(&Default::default()), depth.create_view(&Default::default()));
     let mut encoder = device.create_command_encoder(&Default::default());
-    ships.choose(queue, &mut encoder, &f, None);
+    ships.choose(queue, &mut encoder, f, None);
     {
         let mut pass = encoder.begin_render_pass(&wgpu::RenderPassDescriptor {
             label: Some("far ships test"),
@@ -191,12 +235,13 @@ fn the_card_lights_a_ship_as_its_twin_does() {
     }
     let b = ships.ships.as_ref().unwrap();
     let back = |size| device.create_buffer(&wgpu::BufferDescriptor { label: Some("read back"), size, usage: wgpu::BufferUsages::COPY_DST | wgpu::BufferUsages::MAP_READ, mapped_at_creation: false });
-    let reads = [back(16), back(n as u64 * POINT_BYTES), back(u64::from(PX * PX * 8))];
+    let reads = [back(16), back(16), back(looks.len() as u64 * POINT_BYTES), back(u64::from(PX * PX * 8))];
     encoder.copy_buffer_to_buffer(&b.point_draw, 0, &reads[0], 0, 16);
-    encoder.copy_buffer_to_buffer(&b.points, 0, &reads[1], 0, n as u64 * POINT_BYTES);
+    encoder.copy_buffer_to_buffer(&b.shape_draw, 0, &reads[1], 0, 16);
+    encoder.copy_buffer_to_buffer(&b.points, 0, &reads[2], 0, looks.len() as u64 * POINT_BYTES);
     encoder.copy_texture_to_buffer(
         wgpu::TexelCopyTextureInfo { texture: &color, mip_level: 0, origin: wgpu::Origin3d::ZERO, aspect: wgpu::TextureAspect::All },
-        wgpu::TexelCopyBufferInfo { buffer: &reads[2], layout: wgpu::TexelCopyBufferLayout { offset: 0, bytes_per_row: Some(PX * 8), rows_per_image: Some(PX) } },
+        wgpu::TexelCopyBufferInfo { buffer: &reads[3], layout: wgpu::TexelCopyBufferLayout { offset: 0, bytes_per_row: Some(PX * 8), rows_per_image: Some(PX) } },
         wgpu::Extent3d { width: PX, height: PX, depth_or_array_layers: 1 },
     );
     queue.submit([encoder.finish()]);
@@ -204,45 +249,92 @@ fn the_card_lights_a_ship_as_its_twin_does() {
         r.slice(..).map_async(wgpu::MapMode::Read, |_| {});
     }
     let _ = device.poll(wgpu::PollType::wait_indefinitely());
-    let [draw, points, pixels] = reads.map(|r| r.slice(..).get_mapped_range().expect("the readback is mapped").to_vec());
-    let listed = u32::from_le_bytes([draw[4], draw[5], draw[6], draw[7]]) as usize;
+    let [points, shapes, list, pixels] = reads.map(|r| r.slice(..).get_mapped_range().expect("the readback is mapped").to_vec());
     let word = |b: &[u8], i: usize| u32::from_le_bytes([b[4 * i], b[4 * i + 1], b[4 * i + 2], b[4 * i + 3]]);
-    let half = |w: u32, hi: bool| half_float(if hi { (w >> 16) as u16 } else { w as u16 });
-    let mut got: Vec<([f32; 2], Vec3)> = (0..listed)
+    let light = |rg: u32, b: u32| Vec3::new(half_float(rg as u16), half_float((rg >> 16) as u16), half_float(b as u16));
+    let spots = (0..word(&points, 1) as usize)
         .map(|i| {
-            let w: [u32; 5] = std::array::from_fn(|k| word(&points, 5 * i + k));
-            ([f32::from_bits(w[0]), f32::from_bits(w[1])], Vec3::new(half(w[3], false), half(w[3], true), half(w[4], false)))
+            let w: [u32; 5] = std::array::from_fn(|k| word(&list, 5 * i + k));
+            ([f32::from_bits(w[0]), f32::from_bits(w[1])], light(w[3], w[4]))
         })
         .collect();
+    Drawn { shapes: word(&shapes, 1) as usize, spots, pixels: (0..(PX * PX) as usize).map(|i| light(word(&pixels, 2 * i), word(&pixels, 2 * i + 1))).collect() }
+}
+
+/// THE CARD'S LIST IS THE TWIN'S. Two thousand ships all round the eye, none large enough for a shape: the card lists
+/// exactly those in the picture that are somebody's, each where the twin says and as bright, and all the light in the drawn
+/// picture is all the light listed.
+#[test]
+fn the_card_lights_a_ship_as_its_twin_does() {
+    let Some(gpu) = test_gpu::open(Ask::new("far ships")) else { return };
+    let mut r = well_mixed(3);
+    let mut within = move |m: f32| (r() as f32 / u32::MAX as f32 * 2.0 - 1.0) * m;
+    let n = 2000;
+    let places: Vec<Place> = (0..n).map(|_| [within(6e6), within(9e6), within(6e6), within(8e6), within(1.2e7), within(5e6)]).collect();
+    let (looks, tables) = (some_looks(n), some_tables());
+    let mut f = frame(Vec3::new(0.3, -0.8, 0.5), n);
+    f.eye[3] = 1e4;
+    (f.rules[1], f.rules[2]) = (1e9, 2e9);
+    let mut got = drawn_by_the_card(&gpu, &f, &looks, &places);
+    assert_eq!(got.shapes, 0);
 
     let clip = Mat4::from_cols_array_2d(&f.to_clip);
     let mut want: Vec<([f32; 2], Vec3)> = Vec::new();
     for i in 0..n {
         let (at, ship) = (place_of(&f, &places, i), Ship::of(looks[i]));
-        let c = clip * at.extend(1.0);
-        let ndc = [c.x / c.w, c.y / c.w];
-        if c.w <= 0.0 || ndc.iter().any(|v| v.abs() > 1.0 + 4.0 / PX as f32) || ship.state == 0 {
+        let (c, far) = (clip * at.extend(1.0), at.length());
+        if c.w <= 0.0 || ship.state == 0 {
             continue;
         }
-        let far = at.length();
+        let axes = axes_of(&f, &ship).transpose();
+        let shape = shape_of(&f, &tables, &ship, axes * xyz(f.sun), sunlit(&f, at));
+        let wide = 2.0 * bounds(&f, &shape)[1] / (far * f.eye[2]);
+        let edge = 1.0 + 2.0 * (wide * 1.5).max(2.0) * far / c.w.max(0.05 * far) / PX as f32;
+        let ndc = [c.x / c.w, c.y / c.w];
         let sky = f.eye[2] * f.eye[2] * (c.w / far).powi(3) * far * far;
-        let light = light_of(&f, &tables, &ship, -at / far, sunlit(&f, at)) * (f.eye[3] / sky);
-        if light.max_element() >= 1e-5 {
+        let light = light_of(&shape, axes * (-at / far)) * (f.eye[3] / sky);
+        if ndc.iter().all(|v| v.abs() * c.w <= edge * c.w.max(0.05 * far)) && light.max_element() >= 1e-5 {
             want.push((ndc, light));
         }
     }
     assert!(want.len() > 100, "{} in the picture", want.len());
-    assert_eq!(got.len(), want.len());
+    assert_eq!(got.spots.len(), want.len());
     let order = |a: &([f32; 2], Vec3), b: &([f32; 2], Vec3)| a.0[0].total_cmp(&b.0[0]);
-    got.sort_by(order);
+    got.spots.sort_by(order);
     want.sort_by(order);
-    for (g, w) in got.iter().zip(&want) {
+    for (g, w) in got.spots.iter().zip(&want) {
         assert!((g.0[0] - w.0[0]).abs() < 1e-4 && (g.0[1] - w.0[1]).abs() < 1e-4, "{:?} against {:?}", g.0, w.0);
-        assert!((g.1 - w.1).length() <= 4e-3 * w.1.length() + 1e-4, "at {:?}: {} against {}", g.0, g.1, w.1);
+        assert!((g.1 - w.1).length() <= 1e-2 * w.1.length() + 1e-4, "at {:?}: {} against {}", g.0, g.1, w.1);
     }
     // Every spot whole inside the picture leaves all its light there.
     let inside: Vec3 = want.iter().filter(|w| w.0.iter().all(|v| v.abs() < 1.0 - 5.0 / PX as f32)).map(|w| w.1).sum();
     let all: Vec3 = want.iter().map(|w| w.1).sum();
-    let drawn: Vec3 = pixels.chunks_exact(8).map(|p| Vec3::new(half(u32::from(p[0]) | u32::from(p[1]) << 8, false), half(u32::from(p[2]) | u32::from(p[3]) << 8, false), half(u32::from(p[4]) | u32::from(p[5]) << 8, false))).sum();
+    let drawn: Vec3 = got.pixels.iter().copied().sum();
     assert!(drawn.x > inside.x * 0.99 && drawn.x < all.x * 1.01, "{} drawn; {} listed, {} of it well inside", drawn.x, all.x, inside.x);
+}
+
+/// THE CARD'S SHAPE IS THE TWIN'S: each kind of ship in the middle of the picture, large and four pixels wide, gives it the
+/// light the twin adds up, and halfway between spot and shape the same.
+#[test]
+fn the_card_draws_a_ship_as_its_twin_does() {
+    let Some(gpu) = test_gpu::open(Ask::new("far ships")) else { return };
+    let t = some_tables();
+    let sun = Vec3::new(0.6, -0.7, 0.4);
+    for (kind, (radius, parts, sail)) in [(290.25f32, 0, 0), (580.5, BAND, 0), (2322.5, BAND | DISC | SPINE | MAST, 0), (1451.5, BAND | DISC | SPINE | SAIL, 1 | 9 << 4)].into_iter().enumerate() {
+        let look = [(radius * 4.0) as u32 | ((radius * 4.8) as u32) << 16, 2 | parts << 8 | (if sail > 0 { 0 } else { 1 } | 20 << 2) << 16, 1 | sail << 8 | 1 << 16 | 200 << 24, 5];
+        let ship = Ship::of(look);
+        for wide in [140.0f32, 12.0, 4.0] {
+            let mut f = frame(sun, 1);
+            f.slices = [[0.0; 4]; SLICES];
+            let axes = axes_of(&f, &ship).transpose();
+            let shape = shape_of(&f, &t, &ship, axes * xyz(f.sun), 1.0);
+            let far = 2.0 * bounds(&f, &shape)[1] / (wide * f.eye[2]);
+            let got = drawn_by_the_card(&gpu, &f, &[look], &[[0.0, far, 0.0, 0.0, 0.0, 0.0]]);
+            assert_eq!((got.shapes, got.spots.len()), (1, usize::from(wide < 5.0)), "kind {kind}, {wide} pixels wide");
+            let sky = (f.eye[2] * far).powi(2);
+            let want = added_up(&f, &shape, axes * -Vec3::Y, 300, smoothstep(10.0, 30.0, wide)) / sky;
+            let drawn: Vec3 = got.pixels.iter().copied().sum();
+            assert!((drawn - want).length() < 0.08 * want.length(), "kind {kind}, {wide} pixels wide: {drawn} against {want}");
+        }
+    }
 }

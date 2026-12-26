@@ -15,7 +15,7 @@ use rayon::prelude::*;
 
 use crate::engine::state::EngineState;
 use crate::gui::areas::world::FarShipLabel;
-use crate::renderer::far_ships::{self as card, FarFrame, Look, Place, HOURS, SLICES};
+use crate::renderer::far_ships::{self as card, FarFrame, Look, Place, HOURS, SLICES, TURNS_S};
 use crate::renderer::light::{units, LUX_PER_UNIT};
 
 /// The planet's radius, metres.
@@ -25,6 +25,9 @@ const AIR_M: f64 = 100e3;
 /// A slice is worked out anew when our ship has gone this far round since, radians: about two minutes. Between two
 /// workings-out the graphics card carries a ship on to within 4 m (`FarFleet::work_out`).
 const STALE_RAD: f64 = 0.009;
+/// A ship starts to turn from a spot of light into its shape when it is this many pixels wide, sail and all, and is all
+/// shape from the second on.
+const SHAPE_PX: (f32, f32) = (3.0, 5.0);
 /// How far from the middle of the view a ship may be to be named, and where being off starts to count, radians.
 const NAMED_WITHIN: f32 = 0.02;
 const NAMED_NEAR: f32 = 0.004;
@@ -55,7 +58,9 @@ struct FarFleet {
     tables: Vec<[f32; 4]>,
     /// What a square metre of floor sends out by night, light units a colour.
     lamps: [f32; 3],
-    gap_m: f64,
+    /// What a shape is built with besides its record, metres: [`FarFrame`]'s `train` and `core`.
+    train: [f32; 4],
+    core: [f32; 4],
     /// reuse: site: where each ship was and how it moved when its slice was last worked out, one slice a frame; with
     /// reuse off every slice, every frame.
     at: Vec<Place>,
@@ -120,11 +125,14 @@ impl FarFleet {
         let floor_a_home = std::f64::consts::TAU * radius * length / sizing::RingGrid::new(&rules, radius, length).homes.max(1) as f64;
         let color = rgb(&file.lamps.color);
         let level = units((file.lamps.lumens_a_home / floor_a_home) as f32, color);
+        // How high a band's roof stands over the floor.
+        let roof = file.designs.iter().find_map(|d| d.shape.vaults()).map_or(0.0, |v| v.spring_m + v.rise_m);
         let n = ships.ships.len();
         Ok(FarFleet {
             tables: card::tables(&hours, &sails, &hulls),
             lamps: color.map(|c| c * level),
-            gap_m: 2.0 * rules.bearing_gap_m + rules.hub_for(radius).length_m,
+            train: [rules.stack.total_m(), 2.0 * rules.bearing_gap_m + rules.hub_for(radius).length_m, rules.discs.gap_m, rules.discs.deep_m].map(|m| m as f32),
+            core: [rules.spine.radius_m, rules.mast.tip_m, rules.discs.past_floor_m, roof].map(|m| m as f32),
             at: vec![[0.0; 6]; n],
             slices: [Slice::default(); SLICES],
             next: 0,
@@ -223,17 +231,21 @@ impl FarFleet {
         let planet = (DVec3::new(-now.a_m, 0.0, 0.0) - now.eye).as_vec3();
         let pixel = 2.0 * (camera.fov_degrees.to_radians() * 0.5).tan() / h.max(1) as f32;
         let (from, to) = self.file.sail.rings_wide;
+        // The rings turn by the clock the clouds drift by, so a rig that holds that one holds them too.
+        let seconds = state.anim_clock_pin.unwrap_or_else(|| state.start_time.elapsed().as_secs_f32());
+        let turned = (f64::from(seconds) / TURNS_S).fract() as f32;
         let slice = |s: &Slice| { let d = (s.from - now.eye).as_vec3(); [d.x, d.y, d.z, (now.turn - s.turn) as f32] };
         FarFrame {
             to_clip: to_clip.to_cols_array_2d(),
             sun: [sun.x, sun.y, sun.z, if by_a_star { crate::renderer::atmo_luts::SUN_UNITS } else { 0.0 }],
             planet: [planet.x, planet.y, planet.z, if by_a_star { PLANET_M as f32 } else { 0.0 }],
             eye: [w as f32, h as f32, pixel, camera.exposure],
-            // Every ship is a point until the shapes are there.
-            rules: [self.ships.ships.len() as f32, 1e9, 2e9, (self.file.facing.lean_deg as f32).to_radians()],
-            more: [humanity_systems::time::ship_hour(&state.data_store) / 24.0, self.gap_m as f32, from as f32, to as f32],
+            rules: [self.ships.ships.len() as f32, SHAPE_PX.0, SHAPE_PX.1, (self.file.facing.lean_deg as f32).to_radians()],
+            more: [humanity_systems::time::ship_hour(&state.data_store) / 24.0, turned, from as f32, to as f32],
             lamps: [self.lamps[0], self.lamps[1], self.lamps[2], self.file.film],
             inside: [self.file.inside.0, self.file.inside.1, self.file.inside.2, now.a_m as f32],
+            train: self.train,
+            core: self.core,
             slices: self.slices.each_ref().map(slice),
         }
     }
