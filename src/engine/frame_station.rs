@@ -264,12 +264,6 @@ pub(crate) fn run(state: &mut EngineState) {
         crate::engine::map_feed::publish(state, vel); // Maps: where you are, this frame's pose (engine/map_feed.rs)
     }
 
-    // The sky goes round whoever rides a turning ring, so anti-aliasing is told how far (renderer/taa.rs).
-    let (riding, rot) = (state.station_ride, state.station_world_rot);
-    if let Some(gpu) = state.gpu.as_mut().filter(|_| riding) {
-        gpu.renderer.taa_note_body(glam::DVec3::ZERO, humanity_ship::station::hull_frame_rot(true, rot));
-    }
-
     // A station camera park reports only now, after the block above
     // has ridden the camera through the clock change it asked for
     // (BUG-132): its camera_done is a reading, not an echo.

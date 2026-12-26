@@ -69,7 +69,7 @@ impl RingTurns {
 
     /// The ring a place of the plan's metres is in; None for what stands still, and for all that is outside.
     pub fn part_at(&self, p: DVec3) -> Option<usize> {
-        let out = p.y.hypot(p.z);
+        let out = crate::det_math::hypot(p.y, p.z);
         self.rings.iter().position(|r| p.x >= r.x[0] && p.x <= r.x[1] && out < r.hull_m)
     }
 

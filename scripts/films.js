@@ -122,7 +122,7 @@ async function film(f, tryOut) {
     fs.rmSync(out, { recursive: true, force: true });
     fs.mkdirSync(out, { recursive: true });
     ff(["-i", src, "-vf", `select='not(mod(n,4))',${shape},scale=960:540:flags=lanczos`, "-fps_mode", "vfr", "-q:v", "3", path.join(out, "%02d.jpg")]);
-    ff(["-i", src, "-vf", `select='not(mod(n,4))',${shape},scale=480:270:flags=lanczos,tile=4x6`, "-frames:v", "1", "-q:v", "3", path.join(OUT, `${f.id}-try.jpg`)]);
+    ff(["-i", src, "-vf", `select='not(mod(n,4))',${shape},scale=480:270:flags=lanczos,tile=4x8`, "-frames:v", "1", "-q:v", "3", path.join(OUT, `${f.id}-try.jpg`)]);
   } else {
     const tags = MC.BT709_TAGS, stamp = "setparams=color_primaries=bt709:color_trc=bt709:colorspace=bt709:range=tv";
     ff(["-i", src, "-vf", `${shape},scale=1920:1080:flags=lanczos:in_color_matrix=bt709:out_color_matrix=bt709,format=yuv420p,${stamp}`, "-c:v", "libx264", "-preset", "slow", "-crf", "17", ...tags, "-movflags", "+faststart", "-an", path.join(OUT, `${f.id}.mp4`)]);

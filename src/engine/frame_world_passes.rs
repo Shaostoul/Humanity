@@ -565,6 +565,11 @@ pub(crate) fn run(state: &mut EngineState, f: &mut FrameVars) -> Result<(wgpu::S
                 // frame's jitter, last frame's matrices in this frame's render space, and
                 // whether the history survives. The scene list is the home's contents put
                 // where the home is drawn (Pass 0.84), so that transform is the scene's frame.
+                // The sky goes round whoever rides a turning ring: anti-aliasing is told how far (renderer/taa.rs).
+                if state.station_ride {
+                    let sky = humanity_ship::station::hull_frame_rot(true, state.station_world_rot);
+                    gpu!(state).renderer.taa_note_body(glam::DVec3::ZERO, sky);
+                }
                 gpu!(state).renderer.taa_begin_frame(&state.camera, home.ship());
                 // Pass 0.9: THE SHADOW ATLAS (2026-11-10, renderer/local_shadows.rs): the room
                 // lights' shadows and the near sun view, drawn from the scene's casters (the home's
