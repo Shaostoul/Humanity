@@ -23,6 +23,8 @@
     // The drawing tiers (plan 8.4): the nearest bodies, up to near_cap and within near_m, are
     // skinned once a frame by a compute pass; the rest skin in the vertex shader out to middle_m
     // and, until rung 4's baked far tier, beyond it. 40 m is where the crew nameplate retires too.
+    // More near_cap means finer clothes and faces farther into a crowd, 4 MB of video memory each. More than your graphics
+    // card can hold in one piece (40 on many) are not drawn as near ones, and the game's log says so.
     tiers: (near_m: 15.0, middle_m: 40.0, near_cap: 16),
     // A FACE THAT LIVES (crates/humanity-animation/src/face.rs): what the faces of people near you do of their own.
     // Worked out on each computer for itself; nothing of it is sent.

@@ -137,7 +137,7 @@ There are three kinds of wearer:
   does not choose one (a new character, or **None** in the wardrobe).
 - `"crew"`: the ship's crew members. The server runs them, so you meet them while connected to
   one.
-- `"other"`: anyone else; today that is the crowd and line-ups the developers test with.
+- `"other"`: anyone else: the people of the town square who are not at work, and the crowds the developers test with.
 
 Each entry has:
 
@@ -154,6 +154,10 @@ Each entry has:
 Beside `wearers` stands `face`: how often people near you blink, how far their eyes wander, how often
 they meet yours and how much they then smile. `meets: 0.0` and nobody ever looks at you;
 `blink_every_s: 1.0` and everybody is nervous.
+
+`tiers` says how finely people are drawn by how far off they are. `near_cap` is how many of those nearest to you are drawn one
+by one, with their own folds, single hairs and eyes. More of them reach farther into a crowd, and each takes about 4 MB of video
+memory. If you ask for more than your graphics card can draw, the game draws what it can and says so in `game.log`.
 
 Save, and the game reads every file in `characters/` again at once. So a change shows while you
 watch, which makes this a good file to experiment with.

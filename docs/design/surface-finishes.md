@@ -64,8 +64,9 @@ says so beside each.
 ## How it works
 
 `Renderer::set_finish` puts the row's numbers, worked out once for that person's colour, into the material's own
-block. The surface shader asks `material.finish[0].x` and nothing else when there is none, and the whole part is
-behind the switch `HAS_FINISHES`, so ground, water, plants and clouds are compiled without it. No pictures, no
+block. People have a shader of their own for it since 2026-12-25 (`fs_people`, types 25 and 26), the only one that keeps
+the switch `HAS_FINISHES`: walls, ground, water, plants and clouds are compiled without it. While walls carried it,
+an empty town square took 2.4 ms longer. No pictures, no
 extra pass, no video memory past 128 bytes a material. Eyes near you have materials nobody shares, handed on when their
 person has gone.
 
