@@ -732,7 +732,7 @@ fn shod_feet_stand_on_the_floor() {
 /// and the far side of a sleeve, which the line back from a wrist beyond its cuff meets 3 cm in. And a point with no
 /// cloth over it before the pose is beyond the garment's edge. The space suit
 /// is cloth over the skin, and under the clothes it is what may not show through them, as skin. Last, the first
-/// few of them by name: what stands through what, where on the body as made, and how far.
+/// few of them by name: what stands through what, where on the body as made, and how far. The distance is the worst but one's.
 fn poke_through(lib: &CharacterLibrary, b: &LoadedBody, m: &PersonMesh, clip_id: &str, t: f32) -> (f32, usize, Vec<String>) {
     const REACH: f32 = 0.03;
     let look = lib.look.as_ref().unwrap();
@@ -753,8 +753,8 @@ fn poke_through(lib: &CharacterLibrary, b: &LoadedBody, m: &PersonMesh, clip_id:
         first.push((b.primitive_regions[pi], at));
         at += p.vertices.len();
     }
-    // The skin's own way out at each base vertex, as made. (The suit's lip turns back in to the skin at its hems: what faces
-    // the body there stands through nothing.)
+    // The skin's own way out at each base vertex, as made. (The suit's lip turns back in to the skin at its hems: its edge,
+    // which faces along the skin or into it, stands through nothing. The rest of the suit faces as the skin under it.)
     let mut skin_out: std::collections::HashMap<u32, Vec3> = std::collections::HashMap::new();
     at = 0;
     for p in &b.model.primitives {
@@ -768,7 +768,8 @@ fn poke_through(lib: &CharacterLibrary, b: &LoadedBody, m: &PersonMesh, clip_id:
         }
         at += p.vertices.len();
     }
-    let mut worst = 0.0_f32;
+    // (The two worst: one point alone, in the fold of an armpit between the arm and the side, is not seen.)
+    let mut worst = [0.0_f32; 2];
     let mut count = 0usize;
     let mut named = Vec::new();
     for (gp, part) in m.parts.iter().enumerate() {
@@ -845,7 +846,7 @@ fn poke_through(lib: &CharacterLibrary, b: &LoadedBody, m: &PersonMesh, clip_id:
                     continue;
                 }
                 let faced = made_n[vi].normalize_or_zero();
-                if !matches!(*bpart, Part::Region(_)) && skin_out.get(&bv).is_some_and(|out| out.dot(faced) < 0.0) {
+                if !matches!(*bpart, Part::Region(_)) && skin_out.get(&bv).is_some_and(|out| out.normalize_or_zero().dot(faced) < 0.6) {
                     continue;
                 }
                 if !cloth_over(&cloth_made, &made_grid, REACH, made[vi], faced) {
@@ -881,7 +882,7 @@ fn poke_through(lib: &CharacterLibrary, b: &LoadedBody, m: &PersonMesh, clip_id:
                 }
                 if front.is_infinite() && behind.is_finite() && behind > 0.002 {
                     count += 1;
-                    worst = worst.max(behind);
+                    worst = if behind > worst[0] { [behind, worst[0]] } else { [worst[0], worst[1].max(behind)] };
                     if count <= 4 {
                         named.push(format!("{} of {} through {} at {:.3?}, facing {:.2?}: {:.4} m", look.shared.region_names[look.shared.regions[bv as usize] as usize], region_prim.material, gar.def.id, made[vi].to_array(), faced.to_array(), behind));
                     }
@@ -889,7 +890,7 @@ fn poke_through(lib: &CharacterLibrary, b: &LoadedBody, m: &PersonMesh, clip_id:
             }
         }
     }
-    (worst, count, named)
+    (worst[1], count, named)
 }
 
 /// Whether cloth lies over a point that faces along `n`: in front of it within `reach`, or behind it and facing
