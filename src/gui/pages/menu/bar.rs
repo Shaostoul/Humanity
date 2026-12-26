@@ -132,7 +132,8 @@ fn arrow_band(ui: &mut egui::Ui, theme: &Theme, state: &mut GuiState, band: &[Po
 /// The bar with the four corners (the module's notes): the page's own colour but for the top two
 /// corners' sections (13.11), with no line across it.
 fn corners_bar(ctx: &egui::Context, theme: &Theme, state: &mut GuiState) {
-    use super::{bell, clock, corners, language_button, parts_strip, wip_badge};
+    use super::{bell, clock, corners, language_button, parts_strip, size_button, wip_badge};
+    use super::word_button::At;
     use crate::gui::navigation::Corner;
     let menu = crate::gui::navigation::menu();
     let h = corners::row_height(ctx, theme);
@@ -160,7 +161,9 @@ fn corners_bar(ctx: &egui::Context, theme: &Theme, state: &mut GuiState) {
             if let Some(s) = at(Corner::TopRight) {
                 let bands = corners::TopRightBands::of(ctx, theme, s);
                 bell::draw(ui, theme, state, &bands.bell);
-                language_button::draw(ui, theme, state, corners::band_rect(&bands.language), language_button::At::Band(bands.language));
+                let yellow = theme.warning_steps();
+                language_button::draw(ui, theme, state, corners::band_rect(&bands.language), At::Band(bands.language, yellow.dark));
+                size_button::draw(ui, theme, state, corners::band_rect(&bands.size), At::Band(bands.size, yellow.gold));
                 if let Some(wip) = &bands.wip {
                     wip_badge::draw(ui, theme, state, wip);
                 }

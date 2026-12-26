@@ -1,9 +1,9 @@
-//! THE LANGUAGE BUTTON (docs/design/navigation-redesign.md 13.24, 2026-12-22): where it stands in
-//! every bar, what its list holds, and that a choice keeps you on your page. Its hint and its place
+//! THE LANGUAGE BUTTON (docs/design/navigation-redesign.md 13.24, 2026-12-22; its word and its band
+//! 13.32, 2026-12-25): where it stands in every bar, what it shows, what its list holds, and that a choice keeps you on your page. Its hint and its place
 //! in the keyboard's walk are in corners_tests.rs, with every other control of the bars.
 
 use super::*;
-use crate::gui::pages::menu::prefs::TopBar;
+use crate::gui::pages::menu::{corners, prefs::TopBar};
 use crate::gui::{GuiPage, How};
 use egui::{Event, Key, Pos2};
 
@@ -114,6 +114,8 @@ fn every_bar_changes_the_language_and_keeps_your_page() {
             assert!(window.contains_rect(*r) && r.top() >= button.bottom() - 1.0, "{what}: on the window, under the button: {r:?} / {button:?}");
             assert!(r.height() >= em::primary_button_height(&b.ctx, &b.theme) - 0.5, "{what}: tall enough to press: {r:?}");
         }
+        // The picture for translation at the list's top, where the button had it until 13.32.
+        assert!(rows[0].top() - button.bottom() >= b.theme.nav_icon_size, "{what}: the picture's room above the first language: {:?} / {button:?}", rows[0]);
         b.click(b.at(row_id("es")).expect("Spanish").center());
         assert_eq!((i18n::language(), b.state.prefs.settings.language.as_str()), ("es", "es"), "{what}: the words and the setting are Spanish");
         assert!(b.state.prefs.settings_dirty, "{what}: the choice is kept for next time");
@@ -146,13 +148,21 @@ fn the_keyboard_opens_it_chooses_and_comes_back() {
     assert_eq!((i18n::language(), b.open(), b.ctx.memory(|m| m.focused())), (codes[1], false, Some(button)), "chosen, shut, and back on the button");
 }
 
-/// ON A BAND OF ITS OWN LEFT OF THE WIP BADGE, DARKER THAN THE BADGE'S (13.28, the operator, 2026-12-23: "We
-/// need to add the language selector to the left of the WIP button with a darker yellow background."): the
-/// band lies on the badge's slanted end, filled in the first of the two steps down from the theme's
-/// warning, and its picture in the ink that reads on it.
+/// ON A BAND OF ITS OWN, DARKER THAN THE BADGE'S (13.28, the operator, 2026-12-23: "We need to add the
+/// language selector to the left of the WIP button with a darker yellow background."), left of the size since
+/// 13.32, and SHOWING THE LANGUAGE IN USE ("Let's go with the code like en"): its band lies on the size's
+/// slanted end, filled a whole step down from the theme's warning, the language's short name along it.
 #[test]
-fn with_the_corners_it_stands_left_of_wip_on_a_darker_yellow() {
+fn with_the_corners_it_shows_its_language_on_a_darker_yellow() {
+    for (code, short, name) in [("en", "EN", "Language: English"), ("zh", "中文", "语言：简体中文"), ("es", "ES", "Idioma: Español")] {
+        shows_its_language(code, short, name);
+    }
+}
+
+fn shows_its_language(code: &str, short: &str, called: &str) {
     let mut b = Bench::new(GuiPage::Notes, TopBar::Corners, false);
+    i18n::set_language(code);
+    assert_eq!(name(), called, "what a screen reader says");
     let menu = crate::gui::navigation::menu();
     let input = egui::RawInput { screen_rect: Some(Rect::from_min_size(Pos2::ZERO, b.size)), ..Default::default() };
     let Bench { ctx, theme, state, .. } = &mut b;
@@ -165,11 +175,11 @@ fn with_the_corners_it_stands_left_of_wip_on_a_darker_yellow() {
     let bands = bands.expect("System's section");
     let button = ctx.read_response(Id::unique(BUTTON_ID)).expect("it is drawn").rect;
     assert!(corners::band_rect(&bands.language).contains(button.center()), "it takes clicks on its band: {button:?}");
-    if let Some(wip) = &bands.wip {
-        assert_eq!((bands.language[0], bands.language[3]), (wip[1], wip[2]), "its band lies on the badge's slanted end");
-    }
-    let [dark, _] = theme.warning_steps();
+    assert_eq!((bands.language[0], bands.language[3]), (bands.size[1], bands.size[2]), "its band lies on the size's slanted end");
+    let dark = theme.warning_steps().dark;
     let filled = |s: &egui::Shape| matches!(s, egui::Shape::Path(p) if p.points == bands.language.to_vec() && p.fill == dark);
     assert!(out.shapes.iter().any(|s| filled(&s.shape)), "on the darker yellow {dark:?}");
     assert!(Theme::luminance(dark) < Theme::luminance(theme.warning()), "darker than the badge's");
+    let along = |s: &egui::Shape| matches!(s, egui::Shape::Text(t) if t.galley.text() == short && t.angle != 0.0 && button.contains(t.visual_bounding_rect().center()));
+    assert!(out.shapes.iter().any(|s| along(&s.shape)), "{short} along its slant");
 }

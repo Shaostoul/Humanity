@@ -9788,7 +9788,7 @@ fn snapshot_corners_tabs() {
     for (name, w, h, dev) in [("corners_tabs", 2560, 1440, false), ("corners_tabs_dev", 2560, 1440, true), ("corners_tabs_1280", 1280, 720, true), ("corners_tabs_720", 720, 720, true)] {
         render_page_png(name, w, h, |ctx, theme, state| {
             if state.shell.history.is_empty() {
-                notices_waiting(state, 2);
+                notices_waiting(state, 3, 2);
             }
             corners_frame_on(ctx, theme, state, if dev { crate::gui::GuiPage::Testing } else { crate::gui::GuiPage::Profile }, None);
         });
@@ -9800,14 +9800,49 @@ fn snapshot_corners_tabs() {
 #[ignore = "GPU snapshot; run via `just snapshots`"]
 fn snapshot_corners_tab_hint() {
     render_page_png_pointer("corners_tab_hint", 2560, 1440, egui::pos2(682.0, 24.0), |ctx, theme, state| corners_frame_on(ctx, theme, state, crate::gui::GuiPage::Profile, None));
-    render_page_png_pointer("corners_bell_hint", 2560, 1440, egui::pos2(2289.0, 24.0), |ctx, theme, state| corners_frame_on(ctx, theme, state, crate::gui::GuiPage::Profile, None));
+    render_page_png_pointer("corners_bell_hint", 2560, 1440, egui::pos2(2350.0, 24.0), |ctx, theme, state| corners_frame_on(ctx, theme, state, crate::gui::GuiPage::Profile, None));
 }
 
-/// `n` notices not opened yet, for the bell.
-fn notices_waiting(state: &mut GuiState, n: usize) {
-    for i in 0..n {
-        let c = crate::notifications::Candidate { kind: "mention".into(), sender: "Ada".into(), conversation: format!("garden {i}"), ..Default::default() };
+/// `people` notices from people and `game` from the game not opened yet, for the bell.
+fn notices_waiting(state: &mut GuiState, people: usize, game: usize) {
+    for (i, kind) in std::iter::repeat_n("mention", people).chain(std::iter::repeat_n("game_event", game)).enumerate() {
+        let c = crate::notifications::Candidate { kind: kind.into(), sender: "Ada".into(), conversation: format!("garden {i}"), ..Default::default() };
         state.updates.notify.list.add(&c, crate::notifications::Show::Name, 1_797_343_000 + i as i64);
+    }
+}
+
+/// The size button's panel open (13.32) under its band with the corners, at 100% and at 200%, and in the two
+/// rows; the bell with its two numbers beside it.
+#[test]
+#[ignore = "GPU snapshot; run via `just snapshots`"]
+fn snapshot_corners_size() {
+    use crate::gui::pages::menu::{prefs::TopBar, size_button::PANEL_ID};
+    for (name, percent, bar) in [("corners_size", 100.0, TopBar::Corners), ("corners_size_200", 200.0, TopBar::Corners), ("corners_size_rows", 100.0, TopBar::Rows)] {
+        render_page_png_at(name, 2560, 1440, percent, |ctx, theme, state| {
+            egui::Popup::open_id(ctx, egui::Id::unique(PANEL_ID));
+            state.prefs.settings.font_size = percent;
+            if state.shell.history.is_empty() {
+                notices_waiting(state, 3, 2);
+            } else {
+                state.shell.nav.top_bar = Some(bar);
+            }
+            corners_frame_on(ctx, theme, state, crate::gui::GuiPage::Profile, None);
+        });
+    }
+}
+
+/// The same panel on a phone, in the Menu page's header, at 100% and at 200%.
+#[test]
+#[ignore = "GPU snapshot; run via `just snapshots` (single-threaded)"]
+fn snapshot_corners_size_phone() {
+    humanity_core::platform::device::set_phone_preview(true);
+    let _off = NavPhonePreviewOff;
+    for (name, percent) in [("corners_size_phone", 100.0), ("corners_size_phone_200", 200.0)] {
+        render_page_png_at(name, 412, 892, percent, |ctx, theme, state| {
+            egui::Popup::open_id(ctx, egui::Id::unique(crate::gui::pages::menu::size_button::PANEL_ID));
+            state.prefs.settings.font_size = percent;
+            phone_realms_frame(ctx, theme, state, true);
+        });
     }
 }
 

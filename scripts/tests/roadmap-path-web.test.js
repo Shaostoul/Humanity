@@ -73,7 +73,7 @@ async function open({ width, height, text = 16, still = false, list = false }) {
   const { sessionId } = await browser.cdp('Target.attachToTarget', { targetId, flatten: true });
   const cdp = (m, a = {}) => browser.cdp(m, a, sessionId);
   await cdp('Page.enable');
-  await cdp('Page.addScriptToEvaluateOnNewDocument', { source: `localStorage.setItem('humanity_settings', JSON.stringify({ fontSizePx: ${text} }));
+  await cdp('Page.addScriptToEvaluateOnNewDocument', { source: `localStorage.setItem('humanity_settings', JSON.stringify({ sizePercent: ${text / 16 * 100} }));
     ${still ? "localStorage.setItem('a11y_reduced_motion', 'true');" : "localStorage.setItem('a11y_reduced_motion', 'false');"} ${list ? "localStorage.setItem('hos_roadmap_list', '1');" : "localStorage.removeItem('hos_roadmap_list');"}` });
   await cdp('Emulation.setDeviceMetricsOverride', { width, height, deviceScaleFactor: 1, mobile: width < 768 });
   await cdp('Page.navigate', { url: `http://127.0.0.1:${server.address().port}/roadmap` });

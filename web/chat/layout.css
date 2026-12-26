@@ -399,6 +399,8 @@ body.notices-open .unified-scratch-row.active { background: none; color: var(--t
   border-radius: var(--radius-sm);
   cursor: pointer;
 }
+/* From people, from the game: the two groups the bell counts apart. */
+.notice-group { margin: var(--space-md) 0 var(--space-xs); font-size: var(--text-sm); font-weight: 600; color: var(--text-strong); }
 .notice-entry {
   display: flex;
   flex-direction: column;

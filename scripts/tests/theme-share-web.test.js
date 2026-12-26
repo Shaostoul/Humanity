@@ -95,7 +95,7 @@ async function open(stored = {}, { light = false } = {}) {
 }
 
 test('each ready-made theme goes on in one press, reads, and leaves what a person set for themselves alone', { skip }, async () => {
-  const mine = { fontSizePx: 20, text_letters: 0.12, text_lines: 0.4, text_font: 'Georgia', 'no-rgb': true, contentWidth: 900, soundEnabled: false };
+  const mine = { sizePercent: 120, text_letters: 0.12, text_lines: 0.4, text_font: 'Georgia', 'no-rgb': true, contentWidth: 900, soundEnabled: false };
   const run = await open(mine);
   const names = JSON.parse(fs.readFileSync(path.join(ROOT, 'data', 'i18n', 'en.json'), 'utf8')).theme_page.themes.names;
   for (const theme of THEMES) {

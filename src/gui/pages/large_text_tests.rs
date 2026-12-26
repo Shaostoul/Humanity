@@ -146,7 +146,9 @@ fn seen(name: &str, size: egui::Vec2) -> Vec<Word> {
     }
     fn walk(shape: &egui::Shape, clip: Rect, found: &mut Vec<Word>) {
         match shape {
-            egui::Shape::Text(t) if !t.galley.text().trim().is_empty() => {
+            // Words along a band's slant (the top bar's, navigation-redesign.md 13.32) reach past each other's
+            // upright boxes without touching; size_button_tests.rs holds each inside its own band.
+            egui::Shape::Text(t) if t.angle == 0.0 && !t.galley.text().trim().is_empty() => {
                 let mut all = t.visual_bounding_rect();
                 let seen = all.intersect(clip);
                 // Cut short with "...": how wide it would be is not known.

@@ -13,6 +13,8 @@
 //  3. On a developer's own computer (localhost and the like), it does that without the setting.
 //  4. A promise nobody caught names its reason the same way.
 //  5. The first failure stays on the note; a later one does not replace it.
+//  6. The browser's own note that it measures the rest in its next frame is no failure: no note (2026-12-25;
+//     every page at 200% on a phone said "Something went wrong").
 // Seen red: see the record at the end of this file.
 
 'use strict';
@@ -162,6 +164,16 @@ test('the first failure stays on the note', () => {
   const { lines } = read(p.note());
   assert.ok(lines[1].includes('IndexSizeError'), 'the first error is still the one named');
   assert.equal(all(p.body).filter((e) => e.id === 'hos-error-banner').length, 1, 'one note');
+});
+
+test('the browser measuring on in its next frame is no failure', () => {
+  const p = page({ expert: true });
+  for (const said of ['ResizeObserver loop completed with undelivered notifications.', 'ResizeObserver loop limit exceeded']) {
+    assert.equal(p.sandbox.window.onerror(said, 'https://united-humanity.us/tasks', 0, 0, undefined), true);
+    assert.equal(p.note(), null, said);
+  }
+  p.sandbox.window.onerror('ResizeObserver loop', 'https://united-humanity.us/shared/shell.js', 5, 1, new Error('ResizeObserver loop of our own'));
+  assert.ok(p.note(), 'one that was thrown is still told');
 });
 
 // SEEN RED 2026-12-20, against web/shared/shell.js as it was, with the two marker lines added

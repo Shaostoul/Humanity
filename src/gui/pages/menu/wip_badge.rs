@@ -27,15 +27,12 @@
 //! COST: one filled band, one word (turned) whose layout egui keeps between frames and one click area, on
 //! frames the app draws anyway; the open warning is one small Area while it is open.
 
-use std::sync::Arc;
-
-use egui::{Align2, Color32, FontId, Id, Pos2, Rect, RichText, Sense, Shape, Stroke};
+use egui::{Align2, Id, Pos2, Rect, RichText, Sense, Stroke};
 use humanity_core::i18n::{t, tf};
 
 use super::corners;
 use crate::gui::bottom_strip;
 use crate::gui::layers::{self, Layer};
-use crate::gui::navigation::Corner;
 use crate::gui::pages::escape_menu as em;
 use crate::gui::theme::Theme;
 use crate::gui::widgets::{self, hint::Hint};
@@ -47,8 +44,6 @@ const BADGE_ID: &str = "nav_wip_badge";
 const POPUP_ID: &str = "nav_wip_popup";
 /// Whether the warning is open, kept in the context's memory between frames.
 const OPEN_ID: &str = "nav_wip_open";
-/// Beside the letters, inside the band.
-const PAD: f32 = 4.0;
 /// The open warning's width in points, never more than the window's less [`EDGE`] each side.
 const POPUP_WIDTH: f32 = 420.0;
 /// Between the open warning and the window's edges, and the bar under it.
@@ -58,37 +53,6 @@ const EDGE: f32 = 4.0;
 /// on is the caller's to know: only their top bar draws it (bar.rs).
 pub fn shown() -> bool {
     bottom_strip::wip_shown(VERSION)
-}
-
-/// The letters, laid out in the bar's words' font (painted in the ink [`paint`] picks), smaller where
-/// their length and height together are more than `room` (a longer word in another language, along a
-/// slant only the bar's height tall).
-fn letters(ctx: &egui::Context, theme: &Theme, room: f32) -> Arc<egui::Galley> {
-    let lay = |size: f32| ctx.fonts_mut(|f| f.layout_no_wrap(t("wip.badge").to_string(), FontId::proportional(size), Color32::PLACEHOLDER));
-    let g = lay(theme.font_size_body);
-    let long = g.size().x + g.size().y;
-    if long > room && room > 0.0 { lay(theme.font_size_body * room / long) } else { g }
-}
-
-/// The band's width along the bar's edges (13.13: its letters lie along the slant): across the band,
-/// square to the slant, the letters' height and [`PAD`] each side, which along the bar is that times
-/// the square root of two.
-pub fn width(ctx: &egui::Context, theme: &Theme) -> f32 {
-    std::f32::consts::SQRT_2 * (letters(ctx, theme, f32::INFINITY).size().y + 2.0 * PAD)
-}
-
-/// The angle of the band's slant, read left to right (13.13: its letters lie along it): down to the
-/// right, 45 degrees, on the top-right corner's band.
-pub fn slant(band: &[Pos2; 4]) -> f32 {
-    let v = band[3] - band[0];
-    let v = if v.x < 0.0 { -v } else { v };
-    v.y.atan2(v.x)
-}
-
-/// The badge's band: [`width`] wide along the outside of the top-right corner's `section` (bar.rs
-/// gets it from corners.rs `paint_sections`).
-pub fn band(ctx: &egui::Context, theme: &Theme, section: &[Pos2; 4]) -> [Pos2; 4] {
-    corners::sliver(section, Corner::TopRight, width(ctx, theme))
 }
 
 /// Whether the warning is open under the badge.
@@ -102,7 +66,7 @@ pub(crate) fn open_for_snapshot(ctx: &egui::Context) {
     ctx.data_mut(|d| d.insert_temp(Id::unique(OPEN_ID), true));
 }
 
-/// Draw the badge on `band` (corners.rs `sliver`, on the top-right corner's section) in the top
+/// Draw the badge on `band` (corners.rs `TopRightBands`, on the top-right corner's section) in the top
 /// bar's `ui`, and the warning under it while it is open.
 pub fn draw(ui: &mut egui::Ui, theme: &Theme, state: &mut GuiState, band: &[Pos2; 4]) {
     let ctx = ui.ctx().clone();
@@ -114,7 +78,10 @@ pub fn draw(ui: &mut egui::Ui, theme: &Theme, state: &mut GuiState, band: &[Pos2
     // only say it again over it.
     let (at, pivot) = corners::hint_spot(&ctx, theme, rect);
     let resp = if was_open { resp } else { resp.called(t("wip.label")).hint_at(at, pivot, "wip.badge_hint") };
-    paint(ui.painter(), theme, band, rect, resp.hovered() || was_open, resp.has_focus());
+    // Yellow, its letters in the ink that stands out on it (dark: white cannot be read on yellow).
+    let fill = theme.warning();
+    let ink = corners::ink_on(fill, theme.text_strong(), theme.text_on_accent());
+    corners::paint_word_band(ui.painter(), theme, band, fill, ink, t("wip.badge"), resp.hovered() || was_open, resp.has_focus());
     let mut open = was_open;
     if resp.clicked() {
         open = !open;
@@ -124,23 +91,6 @@ pub fn draw(ui: &mut egui::Ui, theme: &Theme, state: &mut GuiState, band: &[Pos2
         open = false;
     }
     ctx.data_mut(|d| d.insert_temp(Id::unique(OPEN_ID), open));
-}
-
-/// The band: yellow, edged yellow (white under the pointer and while the warning is open), its
-/// letters in the ink that stands out on it (dark: white cannot be read on yellow), and the
-/// keyboard's ring while it holds the keyboard.
-fn paint(p: &egui::Painter, theme: &Theme, band: &[Pos2; 4], rect: Rect, strong: bool, focused: bool) {
-    let fill = theme.warning();
-    p.add(corners::band_shape(theme, band, fill, strong));
-    if focused {
-        p.add(Shape::closed_line(band.to_vec(), theme.focus_stroke_on(fill)));
-    }
-    let ink = corners::ink_on(fill, theme.text_strong(), theme.text_on_accent());
-    // Along the slant, in its middle: a word L long and H tall turned 45 degrees stands (L + H) / sqrt 2
-    // tall, which the bar's height, less PAD above and below, holds.
-    let g = letters(p.ctx(), theme, std::f32::consts::SQRT_2 * (rect.height() - 2.0 * PAD));
-    let text = egui::epaint::TextShape::new(rect.center() - g.size() * 0.5, g, ink).with_angle_and_anchor(slant(band), Align2::CENTER_CENTER);
-    p.add(text);
 }
 
 /// The warning, open under the badge `anchor`. False when it should close: Escape, a click outside

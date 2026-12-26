@@ -57,7 +57,7 @@ async function faults(cdp, sessionId, origin, page, view, language) {
   for (let i = 0; i < 100 && !(await run(() => location.pathname === '/robots.txt' && document.readyState === 'complete').catch(() => false)); i++) await new Promise((r) => setTimeout(r, 50));
   // A first-run page after the first needs the name its first step kept.
   await run(PW.SETUP, page.setup || (page.then ? 'named' : ''));
-  await run((s) => { localStorage.setItem('humanity_language', s.language); if (s.px !== 16) localStorage.setItem('humanity_settings', JSON.stringify({ fontSizePx: s.px })); }, { language, px: view.px });
+  await run((s) => { localStorage.setItem('humanity_language', s.language); if (s.px !== 16) localStorage.setItem('humanity_settings', JSON.stringify({ sizePercent: s.px / 16 * 100 })); }, { language, px: view.px });
   await cdp('Page.navigate', { url: 'about:blank' }, sessionId);
   await cdp('Page.navigate', { url: origin + page.url }, sessionId);
   await PW.settled(cdp, sessionId);

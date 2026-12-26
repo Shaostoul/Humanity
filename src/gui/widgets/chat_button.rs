@@ -124,9 +124,8 @@ fn paint_dot(ui: &Ui, theme: &Theme, button: Rect, size: f32) {
     ui.painter().circle(at, r, theme.accent(), Stroke::new(1.5, theme.bg_primary()));
 }
 
-/// The count's pill over the top-right corner of `button`, in the unread colour: this button's, and the
-/// bell's with the four corners (pages/menu/bell.rs).
-pub fn paint_count(p: &Painter, theme: &Theme, button: Rect, text: &str) {
+/// The count's pill over the top-right corner of `button`, in the unread colour.
+fn paint_count(p: &Painter, theme: &Theme, button: Rect, text: &str) {
     let (w, h) = pill_size(p, theme, text);
     pill(p, theme, Rect::from_center_size(egui::pos2(button.right() - w * 0.25, button.top() + h * 0.25), Vec2::new(w, h)), text);
 }
@@ -168,6 +167,17 @@ pub fn label_for(name: &str, unseen: usize) -> String {
 /// The words for the notices and how many wait (the tray's line, notifications/tray.rs).
 pub fn notices_label(unseen: usize) -> String {
     label_for(humanity_core::i18n::t("notifications.channel"), unseen)
+}
+
+/// The words for the notices and how many wait in each group: "Notices: 3 from people, 2 from the game"
+/// (the bell's name, pages/menu/bell.rs; the Notices' row, pages/chat/notices.rs). A group with none is
+/// not named; with nothing waiting, the notices' name alone.
+pub fn notices_by_group(name: &str, unseen: [usize; crate::notifications::data::GROUPS]) -> String {
+    use humanity_core::i18n::{clauses, fill, labelled, t_dyn};
+    let groups = &crate::notifications::data::get().groups;
+    let said: Vec<String> = groups.iter().zip(unseen).filter(|(_, n)| *n > 0).map(|(g, n)| fill(t_dyn(&g.count), &[("count", &n)])).collect();
+    let said: Vec<&str> = said.iter().map(String::as_str).collect();
+    if said.is_empty() { name.to_string() } else { labelled(name, clauses(&said)) }
 }
 
 /// The words a screen reader gets for the button: its name, the notices waiting and, with

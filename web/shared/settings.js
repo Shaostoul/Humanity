@@ -217,11 +217,16 @@
     if (typeof window.hosApplyTheme === 'function') window.hosApplyTheme(settings.theme);
     applyValues(doc, settings);
 
-    // Text size: the browser's own unless the person chose theirs, everything else measured from it.
-    const fs = settings.fontSizePx;
+    // The size of everything: a share of the browser's own text size, everything else measured from it. Another
+    // one is told to whatever says it: the top bar's button (shell.js), Settings and the Theme page.
+    const size = settings.sizePercent;
     doc.style.setProperty('--font-size-base', '1rem');
-    if (fs && fs !== DEFAULTS.fontSizePx) doc.style.setProperty('font-size', fs + 'px');
+    if (size && size !== DEFAULTS.sizePercent) doc.style.setProperty('font-size', size + '%');
     else doc.style.removeProperty('font-size');
+    if (size !== applySettings.size) {
+      applySettings.size = size;
+      window.dispatchEvent(new CustomEvent('hos-size', { detail: { percent: size } }));
+    }
 
     // How the icons are drawn (shared/icons.js), and how large the top menu's are
     if (window.hosIconLook) window.hosIconLook(settings);

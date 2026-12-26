@@ -144,6 +144,15 @@ pub fn paint(painter: &egui::Painter, rect: Rect, color: Color32, name: &str) ->
 
 /// [`paint`], as the icon of what is `chosen` when it is: the page that is open, the one picked of many.
 pub fn paint_as(painter: &egui::Painter, rect: Rect, color: Color32, name: &str, chosen: bool) -> bool {
+    paint_at(painter, rect, color, name, chosen, 0.0)
+}
+
+/// [`paint`], turned by `angle` (radians, clockwise) round the middle of `rect`.
+pub fn paint_turned(painter: &egui::Painter, rect: Rect, color: Color32, name: &str, angle: f32) -> bool {
+    paint_at(painter, rect, color, name, false, angle)
+}
+
+fn paint_at(painter: &egui::Painter, rect: Rect, color: Color32, name: &str, chosen: bool, angle: f32) -> bool {
     #[cfg(test)]
     if NO_FILES.with(|n| n.get()) {
         return false;
@@ -163,10 +172,20 @@ pub fn paint_as(painter: &egui::Painter, rect: Rect, color: Color32, name: &str,
     let at = Rect::from_min_size(Pos2::new(on_pixel(rect.center().x), on_pixel(rect.center().y)), Vec2::splat(size));
     let whole = Rect::from_min_max(Pos2::ZERO, Pos2::new(1.0, 1.0));
     let as_solid = Color32::from_white_alpha(color.a());
+    let image = |texture: &TextureHandle, at: Rect, tint: Color32| {
+        if angle == 0.0 {
+            painter.image(texture.id(), at, whole, tint);
+            return;
+        }
+        let mut mesh = egui::Mesh::with_texture(texture.id());
+        mesh.add_rect_with_uv(at, whole, tint);
+        mesh.rotate(egui::emath::Rot2::from_angle(angle), at.center());
+        painter.add(egui::Shape::mesh(mesh));
+    };
     if let Some((under, past)) = &picture.under {
-        painter.image(under.id(), at.expand(*past as f32 / scale), whole, as_solid);
+        image(under, at.expand(*past as f32 / scale), as_solid);
     }
-    painter.image(picture.texture.id(), at, whole, if picture.own_colours { as_solid } else { look::ink(how, color, state) });
+    image(&picture.texture, at, if picture.own_colours { as_solid } else { look::ink(how, color, state) });
     true
 }
 

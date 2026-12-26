@@ -157,6 +157,14 @@ impl Default for Timings {
     }
 }
 
+/// The sizes of everything the top bar's panel offers to press (pages/menu/size_button.rs, 13.32), in
+/// percent, the smallest first.
+#[derive(Debug, Clone, Default, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct Sizes {
+    pub offered: Vec<f32>,
+}
+
 /// The one-row top bar's breadcrumb (docs/design/navigation-redesign.md section 2, rung 1): which
 /// category's page the H opens, and the characters offered between the levels.
 #[derive(Debug, Clone, Default, Deserialize)]
@@ -401,6 +409,7 @@ pub struct File {
     #[serde(default)]
     pub outside: Vec<Outside>,
     pub timings: Timings,
+    pub sizes: Sizes,
     #[serde(default)]
     pub breadcrumb: Breadcrumb,
     #[serde(default)]
@@ -849,6 +858,11 @@ fn desktop_realms(file: &File) -> Result<Vec<NavRealm>, String> {
 /// the default is one of them; each chapter after the categories has an id no category has and
 /// words that are keys.
 fn check_breadcrumb_and_chapters(file: &File) -> Result<(), String> {
+    let (least, most) = (crate::gui::font_size::MIN_PERCENT, crate::gui::font_size::MAX_PERCENT);
+    let offered = &file.sizes.offered;
+    if offered.is_empty() || offered.len() > 6 || !offered.windows(2).all(|w| w[0] < w[1]) || offered.iter().any(|s| !(least..=most).contains(s)) {
+        return Err(format!("sizes: one to six, the smallest first, each from {least} to {most}: {offered:?}"));
+    }
     let b = &file.breadcrumb;
     if !file.categories.iter().any(|c| c.id == b.home) {
         return Err(format!("breadcrumb: its home `{}` is not a category", b.home));

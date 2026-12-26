@@ -202,9 +202,16 @@
   const tab = (k, n) => FORWARD + Math.min(FORWARD - BACK, (LAST - FORWARD) / Math.max(n, 1)) * (k + 1);
   const shades = { STEP, READS, COLUMN, BACK, FORWARD, LAST, contrast, luminance, inOrder, inkOn, quietOn, under, faded, tab };
 
+  /** A small number in a corner's colour on `ground` (realm_shades.rs `number_on`): the colour at its
+   *  brightest and a quarter of the way to white, then as much lighter as it takes to be read there. */
+  function numberOn(c, ground) {
+    const most = Math.max(...c, 1), lit = mix(c.map((v) => Math.round(v * 255 / most)), WHITE, QUIET);
+    return toward(lit, contrast(WHITE, ground) >= contrast(BLACK, ground) ? WHITE : BLACK, (d) => contrast(d, ground) >= READS);
+  }
+
   /** Everything theme.css says of one corner: its colour, its brighter and deeper shades, the deep one under
-   *  the pointer, and the ink on each. */
-  function cornerCss(r, chosen, ink) {
+   *  the pointer, and the ink on each; `low` is the bell's ground, for the corner's number on it. */
+  function cornerCss(r, chosen, ink, low) {
     const s = inOrder(chosen), lit = under(s), out = {};
     const is = (part, c) => { out[`--realm-${r}${part}`] = hexOf(c); };
     is('', s.middle); is('-bright', s.bright); is('-deep', s.deep); is('-under', lit);
@@ -212,18 +219,26 @@
     // The column of icons under the word, and its icons at rest.
     const column = faded(s.deep, COLUMN);
     is('-column', column); is('-quiet-column', quietOn(column, ink));
+    // The number of its notices on the bell, on the bell's ground while some wait (13.32).
+    if (low) is('-number', numberOn(s.middle, low));
     // Back and Forward, and the ink of every tab after them: the one that reads on Forward's, the lightest.
     const back = faded(s.middle, BACK), forward = faded(s.middle, FORWARD);
     is('-back', back); is('-on-back', inkOn(back, ink)); is('-forward', forward); is('-on-forward', inkOn(forward, ink)); is('-quiet-forward', quietOn(forward, ink));
     return out;
   }
 
-  /** The two darker yellows beside the WIP badge (13.28; realm_shades.rs `warning_steps`): the warning colour
-   *  taken down one step for the language button, then another for the bell, and black or white on each. */
+  /** The darker yellows beside the WIP badge (13.28, 13.32; realm_shades.rs `warning_steps`): the warning colour
+   *  taken down half a step for the size, one for the language, another for the line round the bell and another
+   *  for the bell's ground while something waits. */
+  function warningSteps(warning) {
+    const below = (c, by) => toward(c, BLACK, (d) => contrast(c, d) >= by), badge = warning.slice(0, 3).map(Math.round);
+    const dark = below(badge, STEP), deep = below(dark, STEP);
+    return { gold: below(badge, Math.sqrt(STEP)), dark, deep, low: below(deep, STEP) };
+  }
+  /** Those, and black or white on each. */
   function warningCss(warning) {
-    const below = (c) => toward(c, BLACK, (d) => contrast(c, d) >= STEP), out = {};
-    const dark = below(warning.slice(0, 3).map(Math.round));
-    for (const [part, c] of [['dark', dark], ['deep', below(dark)]]) {
+    const out = {};
+    for (const [part, c] of Object.entries(warningSteps(warning))) {
       out['--warning-' + part] = hexOf(c);
       out[`--warning-${part}-on`] = hexOf(contrast(WHITE, c) >= contrast(BLACK, c) ? WHITE : BLACK);
     }
@@ -288,14 +303,15 @@
       const c = names.length ? parts(value) : null;
       if (!c) continue;
       if (/^realm_/.test(name)) { (name === 'realm_ink' ? REALMS : [name.split('_')[1]]).forEach((r) => corners.add(r)); if (name !== 'realm_ink') continue; }
-      if (name === 'warning') Object.assign(out, warningCss(c));
+      // Another yellow is another ground for the corners' numbers on the bell.
+      if (name === 'warning') { Object.assign(out, warningCss(c)); if (has('realm_life')) REALMS.forEach((r) => corners.add(r)); }
       names.forEach((v) => {
         out['--' + v] = v.endsWith('-rgb') ? c.slice(0, 3).map(Math.round).join(', ') : v === 'accent-dim' ? seenThrough(c, 0.15) : LAID_OVER.includes(name) ? overlay(c) : seenThrough(c, c[3]);
       });
     }
     corners.forEach((r) => {
       const color = (name) => parts(values[name] || has(name)).slice(0, 3).map(Math.round);
-      Object.assign(out, cornerCss(r, { bright: color(`realm_${r}_bright`), middle: color(`realm_${r}`), deep: color(`realm_${r}_deep`) }, color('realm_ink')));
+      Object.assign(out, cornerCss(r, { bright: color(`realm_${r}_bright`), middle: color(`realm_${r}`), deep: color(`realm_${r}_deep`) }, color('realm_ink'), warningSteps(color('warning')).low));
     });
     return out;
   }

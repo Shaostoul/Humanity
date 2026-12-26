@@ -66,6 +66,8 @@ struct Lang {
     code: String,
     /// Its own name for itself ("Español"): `meta.language`.
     name: String,
+    /// The same in two or three letters, as its readers know it ("ES", "中文"): `meta.short`.
+    short: Option<String>,
     /// Who made its words: `meta.made_by` ("ai"), when the file says.
     made_by: Option<String>,
     /// Where its words are, each laid over the ones before.
@@ -99,6 +101,7 @@ struct Head {
 struct Meta {
     language: Option<String>,
     code: Option<String>,
+    short: Option<String>,
     made_by: Option<String>,
 }
 
@@ -183,7 +186,7 @@ pub fn fingerprint(english: &str) -> String {
 
 impl Lang {
     fn new(code: &str) -> Self {
-        Lang { code: code.to_string(), name: code.to_string(), made_by: None, sources: Vec::new(), words: OnceLock::new() }
+        Lang { code: code.to_string(), name: code.to_string(), short: None, made_by: None, sources: Vec::new(), words: OnceLock::new() }
     }
 
     /// Add one copy of the file, laid over the ones before; false (and no change) when its text
@@ -195,6 +198,9 @@ impl Lang {
         }
         if let Some(code) = head.meta.code.filter(|c| !c.is_empty()) {
             self.code = code;
+        }
+        if head.meta.short.is_some() {
+            self.short = head.meta.short;
         }
         if head.meta.made_by.is_some() {
             self.made_by = head.meta.made_by;
@@ -475,6 +481,13 @@ pub fn set_language(code: &str) -> bool {
 pub fn language() -> &'static str {
     let langs = catalog();
     langs.get(current()).or_else(|| langs.first()).map(|l| l.code.as_str()).unwrap_or("en")
+}
+
+/// The language in use by its own short name ("EN", "ES", "中文"), what the top bar's language button
+/// shows; its code where its file has none.
+pub fn short() -> &'static str {
+    let langs = catalog();
+    langs.get(current()).or_else(|| langs.first()).map_or("EN", |l| l.short.as_deref().unwrap_or(l.code.as_str()))
 }
 
 /// Every language this run can show, as (code, its own name), English first:

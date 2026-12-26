@@ -233,6 +233,8 @@ Promise.all(['ranges', 'charts'].map(function (file) {
   CONTROLS.forEach(function (el) {
     el.addEventListener(el.type === 'range' || el.type === 'color' ? 'input' : 'change', function () { choose(el.getAttribute('data-look'), read(el)); });
   });
+  // The size chosen on the top bar's button (shell.js).
+  window.addEventListener('hos-size', function () { show(); });
   // The ready-made accents (data/gui/looks/accents.json), the app's too.
   fetch('/data/gui/looks/accents.json').then(function (r) { return r.json(); }).then(function (file) {
     file.accents.forEach(function (a) {

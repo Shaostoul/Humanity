@@ -340,7 +340,7 @@ test('9. the chat button counts unread rooms and direct messages, as the desktop
   const N = ctx.HosChatNotify;
   const last = () => plain(told[told.length - 1]);
   N.refreshCounts();
-  assert.deepStrictEqual(last(), { type: 'hos-chat-counts', detail: { unseen: 0, chats: 0, notices: false } }, 'nothing unread');
+  assert.deepStrictEqual(last(), { type: 'hos-chat-counts', detail: { unseen: 0, groups: [0, 0], chats: 0, notices: false } }, 'nothing unread');
   // chat-dms.js keeps its list as a top-level let, which the page's other scripts read by name.
   vm.runInContext('let dmConversations = [{ partner_key: "k1", unread_count: 0 }];', ctx);
   N.refreshCounts();

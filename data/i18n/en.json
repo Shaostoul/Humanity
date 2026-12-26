@@ -25,6 +25,7 @@
   },
   "meta": {
     "language": "English",
+    "short": "EN",
     "code": "en",
     "direction": "ltr"
   },
@@ -12730,6 +12731,8 @@
   "notifications": {
     "device_heading": "On this computer",
     "device_note": "These choices stay on this device.",
+    "count_game": "{{count}} from the game",
+    "count_people": "{{count}} from people",
     "desktop": "Desktop notifications",
     "desktop_hint": "Shows a notice in the corner of your screen when a message arrives while HumanityOS is in the background.",
     "show": "A notice shows",
@@ -12772,6 +12775,8 @@
     "kind_contact_request_hint": "Notifies you when someone asks to reach you.",
     "kind_task": "Task updates",
     "kind_task_hint": "Notifies you when a task is given to you, or a task of yours changes.",
+    "group_game": "The game",
+    "group_people": "People and real life",
     "ios_home_dismiss": "Got it",
     "ios_home_dismiss_hint": "Hide this card. It will not show again in this browser.",
     "ios_home_step1": "In Safari, tap the Share button (the square with an arrow pointing up).",
@@ -12829,7 +12834,7 @@
     "web_ios_note": "On an iPhone or iPad, notices arrive only for a site added to the home screen: that is Apple's rule.",
     "dm_title": "Message from {{name}}",
     "dm_title_hidden": "New message",
-    "bell_hint": "Opens your notices in the chat: messages to you, mentions and replies. Yellow with a number while some are waiting, black when there are none.",
+    "bell_hint": "Opens your notices in the chat. The number above the bell is what came from people and your real life: messages, mentions, replies, calls, tasks and reminders. The number below it is what came from the game. Yellow while something waits, black when nothing does.",
     "body_hidden": "Open HumanityOS to read it.",
     "lock_screen_line": "Show a line on the locked screen",
     "lock_screen_line_hint": "On unless you turn it off. On: on a phone with a screen lock (a PIN, pattern or password), the locked screen shows only that something new arrived in HumanityOS, not who it is from or the message, if your phone hides sensitive content on the lock screen (\"Hide sensitive content\", or on newer Android \"Show sensitive content when locked\" turned off). If your phone shows sensitive content there, the locked screen shows the whole notice, as much as \"A notice shows\" above lets it. Off: the locked screen shows nothing of a message notice, and you see it when you unlock. A phone locked only by a swipe is not locked as far as Android is concerned, so its locked screen shows the whole notice whatever you choose here.",
@@ -20403,6 +20408,16 @@
     "try_again": "Try again",
     "try_again_hint": "Signs this page in to the server again."
   },
+  "size_button": {
+    "at_once": "Changes at once, on every page.",
+    "hint": "Makes everything larger or smaller: the words, the buttons and the pictures. The number is the size now, the same one as in Settings.",
+    "larger": "Larger",
+    "larger_hint": "Makes everything a step larger, so it is easier to read.",
+    "sample": "Aa",
+    "size_hint": "Makes everything this size, on every page.",
+    "smaller": "Smaller",
+    "smaller_hint": "Makes everything a step smaller, so more fits on the screen."
+  },
   "skill_families": {
     "arts": {
       "desc": "Music, dance, pictures, film and writing",
@@ -27524,7 +27539,7 @@
       "font_hint": "Type the name of any font installed on this device, or pick one from the list. Empty uses the website's own.",
       "font_not_here": "This device has no font called {{font}}, so the words are in the website's own font.",
       "font_own": "The website's own",
-      "font_size_hint": "How large everything on the website is: words, buttons and the space between them. The number is the height of the words, from 10 to 55 pixels.",
+      "font_size_hint": "How large everything on the website is: words, buttons and the space between them. 100% is the size it comes in.",
       "icon_file": "Its file is {{file}} in the desktop app's folder. Change it there with a drawing program or a text editor, and the app shows it at once.",
       "icon_size": "Size in the top menu",
       "icon_size_hint": "How large the top menu's icons are, in pixels",

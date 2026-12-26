@@ -52,7 +52,9 @@ pub mod prefs;
 pub mod parts_strip;
 // A corner's pages as buttons (13.22, 2026-12-21).
 pub mod realm_buttons;
+pub mod size_button;
 pub mod wip_badge;
+mod word_button;
 
 use egui::{CornerRadius, FontId, Frame, Id, Rect, RichText, Sense, Stroke, Vec2};
 use humanity_core::i18n::{t, t_dyn, tf};
@@ -199,7 +201,18 @@ fn header(ctx: &egui::Context, theme: &Theme, state: &mut GuiState) {
             let words = t("nav.back");
             let tw = ui.painter().layout_no_wrap(words.to_string(), FontId::proportional(size), theme.text_primary()).size().x;
             let icon = theme.nav_icon_size;
-            let r = Rect::from_min_size(egui::pos2(full.left(), full.center().y - bh / 2.0), Vec2::new((8.0 + icon + 6.0 + tw + 10.0).max(em::least_width(ctx)), bh));
+            // At its end the language and the size of everything, left of the chat button (which the top menu
+            // draws over this row): a phone's place for both (language_button.rs, size_button.rs).
+            let before = |end: f32, w: f32| Rect::from_min_size(egui::pos2(end - em::CORNER_GAP - w, full.center().y - bh / 2.0), Vec2::new(w, bh));
+            let scale = before(em::chat_button_rect(ctx, theme, state).left(), size_button::width(ctx, theme));
+            let lang = before(scale.left(), language_button::width(ctx, theme));
+            let room = lang.left() - em::CORNER_GAP;
+            // Everything drawn large on a small phone: Back's arrow alone, and no title, before anything runs
+            // over the two, which are the way back to a smaller size.
+            let whole = (8.0 + icon + 6.0 + tw + 10.0).max(em::least_width(ctx));
+            let spelled = full.left() + whole <= room;
+            let w = if spelled { whole } else { (icon + 12.0).max(em::least_width(ctx) / ctx.zoom_factor()) };
+            let r = Rect::from_min_size(egui::pos2(full.left(), full.center().y - bh / 2.0), Vec2::new(w, bh));
             let resp = em::named(ui.interact(r, Id::unique("menu_page_back"), Sense::click()), true, None, words);
             let fill = if resp.hovered() { theme.hover_over(theme.bg_secondary()) } else { theme.bg_secondary() };
             let p = ui.painter();
@@ -208,8 +221,10 @@ fn header(ctx: &egui::Context, theme: &Theme, state: &mut GuiState) {
                 p.rect_stroke(r, CornerRadius::same(6), theme.hover_stroke(), egui::StrokeKind::Inside);
             }
             crate::gui::widgets::icons::paint_arrow_left(p, Rect::from_min_size(egui::pos2(r.left() + 6.0, r.center().y - icon / 2.0), Vec2::splat(icon)), theme.text_primary());
-            p.text(egui::pos2(r.left() + 8.0 + icon + 6.0, r.center().y), egui::Align2::LEFT_CENTER, words, FontId::proportional(size), theme.text_primary());
-            if resp.hint("menu.back_hint").clicked() && !state.back() {
+            if spelled {
+                p.text(egui::pos2(r.left() + 8.0 + icon + 6.0, r.center().y), egui::Align2::LEFT_CENTER, words, FontId::proportional(size), theme.text_primary());
+            }
+            if resp.called(words).hint("menu.back_hint").clicked() && !state.back() {
                 // Nothing under the Menu (it was the first step): Home, the breadcrumb's home
                 // category (the first category is Life since the order of 2026-12-11).
                 let menu = crate::gui::navigation::menu();
@@ -218,13 +233,12 @@ fn header(ctx: &egui::Context, theme: &Theme, state: &mut GuiState) {
                     choose(state, &b);
                 }
             }
-            p.text(egui::pos2(r.right() + 14.0, full.center().y), egui::Align2::LEFT_CENTER, t("menu.title"), FontId::proportional(theme.font_size_heading), theme.text_strong());
-            // The language button at its end, left of the chat button (which the top menu draws over
-            // this row): a phone's place for it (language_button.rs).
-            let w = language_button::width(theme).max(em::least_width(ctx));
-            let end = em::chat_button_rect(ctx, theme, state).left() - em::CORNER_GAP;
-            let at = Rect::from_min_size(egui::pos2(end - w, full.center().y - bh / 2.0), Vec2::new(w, bh));
-            language_button::draw(ui, theme, state, at, language_button::At::Bar(full.bottom()));
+            let title = p.layout_no_wrap(t("menu.title").to_string(), FontId::proportional(theme.font_size_heading), theme.text_strong());
+            if r.right() + 14.0 + title.size().x <= room {
+                p.galley(egui::pos2(r.right() + 14.0, full.center().y - title.size().y * 0.5), title, theme.text_strong());
+            }
+            language_button::draw(ui, theme, state, lang, language_button::At::Bar(full.bottom()));
+            size_button::draw(ui, theme, state, scale, language_button::At::Bar(full.bottom()));
         }));
     // On a phone showing the realms, in the colour of the realm listed (13.21).
     em::separator(ctx, theme, "menu_page_header_sep", state.acting.attack_pulse_active, corners::line(theme, state));

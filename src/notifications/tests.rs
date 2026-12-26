@@ -187,6 +187,35 @@ fn the_in_app_list_folds_bursts_counts_unseen_and_keeps_text_only_by_choice() {
     assert!(l.is_empty() && l.unseen() == 0);
 }
 
+/// THE TWO GROUPS THE BELL COUNTS APART (2026-12-25): the file has two, every kind says which it is in, the
+/// game's notices alone are the game's; the list counts each, together with what it dropped, folded and saw.
+#[test]
+fn people_and_the_game_are_counted_apart() {
+    use super::list::{List, KEPT};
+    let file = shipped();
+    let ids: Vec<&str> = file.groups.iter().map(|g| g.id.as_str()).collect();
+    assert_eq!(ids, ["people", "game"], "above the bell, then below it");
+    for k in &file.kinds {
+        assert!(ids.contains(&k.group.as_str()), "{}: its group {:?} is one of the file's", k.id, k.group);
+        assert_eq!(k.group == "game", k.scope == super::data::Scope::Game, "{}: only the game's own are the game's", k.id);
+        assert_eq!(ids[file.group_of(&k.id)], k.group);
+    }
+    assert_eq!(file.group_of("a kind of a later version"), 0, "counted, not lost");
+    let game = |i: usize| Candidate { kind: "game_event".into(), conversation: format!("game:{i}"), ..Default::default() };
+    let mut l = List::default();
+    l.add(&dm("hi"), Show::Name, 100);
+    l.add(&game(0), Show::Name, 101);
+    l.add(&game(0), Show::Name, 102);
+    l.add(&game(1), Show::Name, 103);
+    assert_eq!((l.unseen_by_group(), l.unseen()), ([1, 2], 3), "one from people, two of the game's (a burst is one)");
+    for i in 2..KEPT + 1 {
+        l.add(&game(i), Show::Name, 200 + i as i64);
+    }
+    assert_eq!((l.unseen_by_group(), l.len()), ([0, KEPT], KEPT), "the message was the oldest and went: its count with it");
+    l.mark_seen();
+    assert_eq!(l.unseen_by_group(), [0, 0]);
+}
+
 /// A conversation's mute is that person's, on every server, and leaves rooms alone; a room's level
 /// is kept only when it is not the default. Seen red 2026-10-31 with `prune` leaving ended
 /// conversation mutes ("ended").
