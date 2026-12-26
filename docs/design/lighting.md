@@ -258,8 +258,8 @@ video memory (`max_probes x 3,392 B + 712,800 B`) are `data/gui/bounced_light_de
   Setting: "Room light shadows" (Off, Simplified, Full). Plans: [local-light-shadows.md](local-light-shadows.md)
   and [sun-cascades.md](sun-cascades.md).
 - **Clouds** dim the leading light over everything under them, and grey the sky's (2026-12-22,
-  `cloud_shade.rs`): each frame a 256 x 256 map of the land to 48 km round the camera is worked out from the
-  clouds' own atlas ([cloud-sun-shadow-cache.md](cloud-sun-shadow-cache.md)), and every surface, the haze and
+  `cloud_shade.rs`): each frame a 256 x 256 map of the land to 48 km round the camera is worked out along the
+  Sun's rays, the light from overhead from the clouds' own atlas ([cloud-sun-shadow-cache.md](cloud-sun-shadow-cache.md)), and every surface, the haze and
   the light shafts read it (`cloud_shade`, `08-sky-light.wgsl`): how much of the Sun gets through toward this
   place, how much of the sky is cloud, and how much daylight the clouds pass on. Until then only textured
   ground darkened, by up to 35%. Not yet shaded: the rooms' bounced light.

@@ -1421,8 +1421,8 @@ mod tests {
         }
     }
 
-    /// From 700 km and more most clouds are smaller than a pixel or two: the march is not asked there, or its largest cells are seen, white balls 45 km
-    /// wide. Shadows on far ground read the same cover, or they lie where no cloud is.
+    /// From far away (`CLOUD_FAR_ALONE_KM`) most clouds are smaller than a pixel or two: the march is not asked there, or its largest cells are seen, white
+    /// balls 45 km wide. Shadows on far ground read the same cover, or they lie where no cloud is.
     ///
     /// Seen red 2026-12-26 with the march added to the far view: "the far view alone".
     #[test]
@@ -1434,7 +1434,11 @@ mod tests {
         assert!(far < near, "the far view is asked first and spares the march");
         let ground = part("90-fragment-main.wgsl");
         assert!(ground.contains("cloud_far_shade(") && !ground.contains("cloud_weather("), "far ground is shaded by the cover that is seen");
-        assert!(part("42-cloud-far.wgsl").contains("cloud_weather_wound("), "both read one weather");
+        let view = part("42-cloud-far.wgsl");
+        assert!(view.contains("cloud_weather_wound("), "both read one weather");
+        // Where the march and the far view are both drawn the picture costs both, and evenly spread balls are seen.
+        let km = |name: &str| view.split_once(&format!("const {name}: f32 = ")).expect(name).1.split_once(';').expect("its end").0.parse::<f32>().expect("a number");
+        assert!(km("CLOUD_FAR_FROM_KM") >= 30.0 && km("CLOUD_FAR_ALONE_KM") <= 200.0, "where the far view takes over");
     }
 
     #[test]

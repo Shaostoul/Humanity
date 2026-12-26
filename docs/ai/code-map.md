@@ -6,7 +6,7 @@
 > `grep -i <word> docs/ai/code-map.md` before searching the source. Features (what a person can do)
 > are in `docs/FEATURES.md`; pages in `docs/PAGES.md`.
 
-2787 Rust files (1,219,736 lines) under `src/` and `crates/*/src/`; 259 JavaScript files (151,644 lines) under `web/`.
+2787 Rust files (1,219,805 lines) under `src/` and `crates/*/src/`; 259 JavaScript files (151,644 lines) under `web/`.
 
 ## Folders
 
@@ -222,7 +222,7 @@
 - `dev_travel.rs` (368): Dev travel math (v0.791.x, Dev > Dev > Travel) - pure helpers for the teleport tool that lets the operator inspect any solar body up close. Main items: teleport_viewpoint, look_angles, look_dir, planet_spin_from_time, frame_lock_capture, frame_lock_ship_pos, format_multiplier, VIEW_DISTANCE_RADII.
 - `embedded_data.rs` (1892): Compile-time embedded data files for offline operation. Main items: UnusedFile, LoadReport, shipped_home_design, own_home_text, get_embedded, read_data_or_embedded, load_data_or_embedded, load_file_or_embedded (+301 more).
 - `faces.rs` (416): THE WALL OF FACES (docs/design/bodies-from-bones.md, "A wall of faces"): `data/characters/faces.ron`, the made-up people the Avatar page offers to start from, one or a few mixed like a family. Main items: Faces, Face, Take.
-- `frame_costs.rs` (1520): Live per-system resource measurement (resource budgets, increment 1 - MEASURE; see `docs/design/resource-budgets.md`). Main items: GpuTiming, Entry, Snapshot, Spike, StageTimer, gpu_id_has_cpu_twin, spikes, thread_times (+39 more).
+- `frame_costs.rs` (1531): Live per-system resource measurement (resource budgets, increment 1 - MEASURE; see `docs/design/resource-budgets.md`). Main items: GpuTiming, Entry, Snapshot, Spike, StageTimer, gpu_id_has_cpu_twin, spikes, thread_times (+39 more).
 - `hair_recipe.rs` (549): Hair as a recipe (docs/design/bodies-from-bones.md, "Hair"): `data/characters/hair.ron`, whose head explains every number for whoever edits it. Main items: HairRecipe, Sheet, Single, Strand, HairMoves, Lashes, LidLashes, SingleLevel (+9 more).
 - `i18n_texts.rs` (416): The longer texts in the person's language (2026-12-21, docs/design/words-i18n.md section 10): the dictionary, the help topics, the how-tos, the Library's documents, and any other words that live in... Main items: data, json, said, markdown.
 - `i18n.rs` (849): Every word a person reads in the app, by key, from `data/i18n/<language>.json` (the ELI5 mandate, docs/PRIORITIES.md TIER 3). Main items: fingerprint, t, t_dyn, t_marked, t_marked_dyn, has, fill, tf (+10 more).
@@ -2469,14 +2469,14 @@
 - `celestial.rs` (1915): The CELESTIAL pass: the far world at planet scale.
 - `clear_vessels.rs` (272): CLEAR TANKS AND PIPES (docs/design/clear-pipes-and-tanks.md): the liquid that stands in a clear tank or goes through a clear pipe, at its true level and speed. Main items: Tube, ClearVessels.
 - `clear_water.rs` (347): CLEAR WATER (2026-12-23, docs/design/water-rendering.md section 2.7): the sea near you bends what lies under it, mirrors what stands over it, and people, posts and boats stand in it. Main items: Level, Water, SeaHere, ClearWater, levels, FILE, DEFAULT_LEVEL, HIGHEST_M.
-- `cloud_bodies.rs` (248): The bodies of the clouds, made ahead by the physics of moist air (2026-12-25; docs/design/clouds.md, "A cloud's body is made ahead"). Main items: CloudKind, CloudKinds, Body, read, load, CELLS, ROOM, UNDER.
+- `cloud_bodies.rs` (294): The bodies of the clouds, made ahead by the physics of moist air (2026-12-25; docs/design/clouds.md, "A cloud's body is made ahead"). Main items: CloudKind, CloudKinds, Body, read, load, CELLS, ROOM, UNDER.
 - `cloud_composite.rs` (307): Fullscreen depth-aware cloud composite (Wave D slice 1b, increment 12). Main items: CloudCompositeFrame, CloudCompositePass.
 - `cloud_noise.rs` (1629): Precomputed tiling 3D noise for the volumetric cloud system (clouds increment 3, the "photo-real puffy clouds" upgrade). Main items: worley3, perlin3, perlin_fbm3, remap, ridged3, filament_fbm3, shape_voxel, detail_voxel (+13 more).
 - `cloud_reference.rs` (2016): The converged CPU reference march - the LIGHTING ARBITER (environment program increment 8, G4). Main items: RefVolume, CloudRefCtx, weather_pinned_field, phase_anchor.
 - `cloud_resolve.rs` (326): Cloud temporal RESOLVE pass (12e, the march/resolve split). Main items: CloudResolveFrame, CloudResolveMotion, CloudResolvePass, drops_history.
-- `cloud_shade.rs` (143): The clouds' shade on everything under them (2026-12-22, renderer-roadmap.md 0a, O1): a map of the land round the camera that says how much of the Sun the clouds stop there, how much of the sky they... Main items: rows, target, MAP.
+- `cloud_shade.rs` (144): The clouds' shade on everything under them (2026-12-22, renderer-roadmap.md 0a, O1): a map of the land round the camera that says how much of the Sun the clouds stop there, how much of the sky they... Main items: rows, target, MAP.
 - `cloud_temporal.rs` (3052): Temporal cloud accumulation (clouds phase 4). Main items: CloudTemporal, CloudScreen, CloudLightFrame, CloudLightPlan, CloudLightState, CloudLightCache, CloudProfileFrame, CloudProfileLevel (+85 more).
-- `clouds.rs` (2408): Procedural cloud layer: the Rust mirror of the WGSL math (increment 1). Main items: CloudRegime, cloud_sky_hue, cloud_place_ang, cloud_seed, quality_param, advance_cloud_advect, cloud_rot_y, cloud_rot_x (+91 more).
+- `clouds.rs` (2412): Procedural cloud layer: the Rust mirror of the WGSL math (increment 1). Main items: CloudRegime, cloud_sky_hue, cloud_place_ang, cloud_seed, quality_param, advance_cloud_advect, cloud_rot_y, cloud_rot_x (+91 more).
 - `copies.rs` (242): ONE MESH DRAWN MANY TIMES (2026-12-22, the ship generator's rung 3c, docs/design/ship-generator.md section 9): the homes that stand on the ship's far plots, a few thousand of a handful of designs. Main items: CopyInstance, CopyDraw, Copies.
 - `deferred_build.rs` (211): A thing the renderer builds on a background thread and installs when it is ready (startup speed, 2026-10-18). Main items: Deferred, Polled.
 - `edges_only.rs` (175): EDGES ONLY (2026-12-23, rung 1c of docs/design/renderer-roadmap.md, section 3.5): the simpler anti-aliasing. Main items: EdgesOnly, MODE.
@@ -2507,7 +2507,7 @@
 - `hologram.rs` (552): Solar system hologram, miniature display for room-scale rendering. Main items: BodyType, HologramBody, SolarSystemHologram, generate_hologram_from_cosmos, sphere_mesh, pin_marker_mesh, pin_marker_data, orbit_ring_mesh (+3 more).
 - `in_view.rs` (160): ONLY WHAT IS IN VIEW IS DRAWN (2026-12-25, docs/design/concurrency-roadmap.md). Main items: draws_unseen, set_draws_unseen, hold.
 - `kept_lamps.rs` (390): A SMALL SHADOW MAP KEPT FOR EVERY NEAR LAMP (2026-12-23, docs/design/local-light-shadows.md rung 2): a lamp's light stops at walls, shut doors and furniture, however many lamps there are. Main items: Fresh, Thing, Round, KeptLamps, slots_in, rounds, KIND_KEPT, FACE (+1 more).
-- `key_lights.rs` (939): The engine's KEY lights, as testable math (extracted from `lib.rs`'s frame loop in v0.1104 alongside the indirect-light work; it is the same subject and it was the only untested part of it). Main items: LeadingMoon, Standing, BodyDraw, CameraAir, DiscCandidate, moon_phase_light, leading_moon, sky_body_sun (+22 more).
+- `key_lights.rs` (944): The engine's KEY lights, as testable math (extracted from `lib.rs`'s frame loop in v0.1104 alongside the indirect-light work; it is the same subject and it was the only untested part of it). Main items: LeadingMoon, Standing, BodyDraw, CameraAir, DiscCandidate, moon_phase_light, leading_moon, sky_body_sun (+22 more).
 - `lamp_slabs.rs` (157): WHICH LAMPS CAN REACH A PLACE (2026-12-22): the box round every lamp's reach (`light::reach_rows`) cut into `SLABS` slices along each of its three sides, and for each slice one bit a lamp, set when... Main items: keep_nearest, bits, SLABS, WORDS, MOST.
 - `lattice_noise.rs` (667): CPU twin of the megashader's shared 2D lattice value noise (`lattice_hash` / `value_noise` in `assets/shaders/pbr/10-lighting-patterns.wgsl`), plus the old float `hash21` that the per-pixel jitters... Main items: lattice_hash, value_noise_corners, value_noise, hash21, LATTICE_HASH_KX, LATTICE_HASH_KY, LATTICE_HASH_M1, LATTICE_HASH_M2.
 - `leaf_depth.rs` (193): HOW OPEN A LEAF STANDS (2026-12-25, docs/design/lighting.md section 2.4e): a leaf on the outside of a plant sees the whole sky, one deep in it next to none. Main items: openness, tell, tell_blades.
@@ -2562,7 +2562,7 @@
 - `shadow_transmit.rs` (342): THE PARTIAL CASTERS: glass and frosted film in the shadows (2026-11-13; docs/design/ local-light-shadows.md section 10, "Built: partial casters", and sun-cascades.md increment 4). Main items: Partial, TransmitPass, partial_of, transmittance, receiver_transmit, transmit_side, transmit_bytes, transmit_tile (+11 more).
 - `ship_outside.rs` (369): THE SHIP'S OUTSIDE (master plan 1.31 and 1.33 rung 5): the still rings, the plates over the drums' hulls, the posts, the lotus of armor, and the lamps (assets/shaders/ship_outside.wgsl). Main items: Told, PetalLine, Piece, Petal, Lamp, ShipOutside, source, shade_source (+11 more).
 - `ship_shade_pictures.rs` (132): The ship's shade in a picture without the game: the camera's group with the shadow atlas in it, and one frame's view from the star (ship_shade.rs), for the snapshot tests of the leaves and the outs... Main items: Shades.
-- `ship_shade.rs` (146): THE SHADE OF THE SHIP'S OUTSIDE (2026-12-26, docs/design/sun-cascades.md section 6). Main items: ShipShadeAsk, Told, ShipShade, view_layout, view, row, told, SEEN_WITHIN (+1 more).
+- `ship_shade.rs` (147): THE SHADE OF THE SHIP'S OUTSIDE (2026-12-26, docs/design/sun-cascades.md section 6). Main items: ShipShadeAsk, Told, ShipShade, view_layout, view, row, told, SEEN_WITHIN (+1 more).
 - `side_view.rs` (70): A SIDE VIEW: the near scene drawn once more from somewhere else in the same frame, into textures of its own: a mirror's reflection ([`super::mirror`]) or a room's picture for the glossy things in i...
 - `skin_wardrobe.rs` (127): THE SHARED WARDROBE ON THE GPU (2026-12-25; `humanity_animation::look::wardrobe`; docs/design/character-animation.md section 16). Main items: WARDROBE_REGION.
 - `skinning.rs` (1521): SKINNED BODIES ON THE GPU (character animation rung 1, 2026-11-08; docs/design/character-animation.md section 2.2). Main items: SkinnedBody, Skinning, OwnPoolStats, morph_targets, morph_deltas, packed_deltas, MORPH_SLOTS, MORPH_DELTA_BYTES.

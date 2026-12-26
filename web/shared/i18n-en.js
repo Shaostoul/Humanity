@@ -24858,7 +24858,7 @@ window.HOS_I18N_EN = {
       "high": "High",
       "ultra": "Ultra"
     },
-    "cloud_quality_hint": "Low: a flat painted cloud deck, for weak graphics cards. Medium: a lighter layered march through the clouds. High: 3D cloud shapes marched with sunlight scattering through them ([[raymarching]]). Ultra: heaped clouds whose shapes were worked out ahead by the physics of rising damp air, with billows that get finer as you come near; in development. Each step up costs more of the cloud passes' time.",
+    "cloud_quality_hint": "Low: a flat painted cloud deck, for weak graphics cards. Medium: a lighter layered march through the clouds. High: heaped clouds whose shapes were worked out ahead by the physics of rising damp air, with billows that get finer as you come near; you can fly up to them and through them ([[raymarching]]). Ultra: the same clouds looked at twice as finely, for about twice the time. Each step up costs more of the cloud passes' time.",
     "planet_surface_detail": "Surface detail",
     "planet_surface_detail_hint": "Up close, oceans get moving waves and sun sparkle, and land keeps showing finer texture as you descend. The view from orbit looks the same either way.",
     "water_clarity": "Underwater clarity",

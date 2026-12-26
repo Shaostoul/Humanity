@@ -55,7 +55,7 @@ pub struct ShipShade {
     pub ask: Option<ShipShadeAsk>,
     /// Showcase pin `ship_shade` "0": the outside has no shade, as before 2026-12-26 (the red twin).
     pub off: bool,
-    layout: wgpu::BindGroupLayout,
+    ship_view_layout: wgpu::BindGroupLayout,
     told: wgpu::Buffer,
 }
 
@@ -120,7 +120,8 @@ impl ShipShade {
             usage: wgpu::BufferUsages::UNIFORM | wgpu::BufferUsages::COPY_DST,
             mapped_at_creation: false,
         });
-        Self { ask: None, off: false, layout: view_layout(device), told }
+        let ship_view_layout = view_layout(device);
+        Self { ask: None, off: false, ship_view_layout, told }
     }
 
     /// The frame's two groups: for what is solid (`empty` stands in for the depth it draws into), and for the leaves, which read that depth.
@@ -129,7 +130,7 @@ impl ShipShade {
         [empty, solid].map(|depth| {
             device.create_bind_group(&wgpu::BindGroupDescriptor {
                 label: Some("ship_view"),
-                layout: &self.layout,
+                layout: &self.ship_view_layout,
                 entries: &[wgpu::BindGroupEntry { binding: 0, resource: self.told.as_entire_binding() }, wgpu::BindGroupEntry { binding: 1, resource: wgpu::BindingResource::TextureView(depth) }],
             })
         })

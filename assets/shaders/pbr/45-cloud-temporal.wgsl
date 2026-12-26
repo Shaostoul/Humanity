@@ -555,6 +555,47 @@ fn shade_tau(m: vec2<f32>, to_local: mat4x4<f32>) -> f32 {
     let known = light_cache_tau(p);
     return known.x * (1.0 - known.y);
 }
+// How much cloud the Sun's light goes through on its way to the map's place `m`: its ray through the layer in even steps, `phase` of a
+// step in, and the clouds as the eye sees them. What the lattice knows at its lowest slice is no shadow: it goes up in steps that
+// double, through clouds made simpler, so one 600 m wide was a speck of black or nothing.
+const SHADE_STEPS: i32 = 8;
+// A Sun lower than this shines along under the layer.
+const SHADE_LOWEST_SUN: f32 = 0.06;
+// How finely it looks at them: at places 2^this kilometres wide.
+const SHADE_LOOK: f32 = -5.0;
+// A place of the map is 150 m wide and more: this many rays, spread over it, so that a shadow's edge has no steps.
+const SHADE_RAYS: i32 = 4;
+fn shade_ray(m: vec2<f32>, to_local: mat4x4<f32>, phase: f32) -> f32 {
+    let t = camera.sun_color.w;
+    let seed = material.params.x;
+    let sun = normalize((to_local * vec4<f32>(normalize(camera.sun_direction.xyz), 0.0)).xyz);
+    let here = normalize((to_local * vec4<f32>(shade_up(m), 0.0)).xyz);
+    let rise = dot(here, sun);
+    if (rise < SHADE_LOWEST_SUN) {
+        return shade_tau(m, to_local);
+    }
+    // The kind of cloud and the weather halfway along the ray's way through the layer that kind fills.
+    let first = cloud_regime(cloud_type_coord(here, t, seed));
+    let per_h = (g_cloud_rt - g_cloud_rb) / rise;
+    let over = normalize(here * g_cloud_rb + sun * (0.5 * (first.h_lo + first.h_hi) * per_h));
+    let reg = cloud_regime(cloud_type_coord(over, t, seed));
+    let weather = clamp(cloud_weather_alpha(over, t, seed, cloud_place_ang(t), 0.0, material.base_color.a) + reg.cover_bias, 0.0, 1.0);
+    if (weather <= 0.0) {
+        return 0.0;
+    }
+    let step = (reg.h_hi - reg.h_lo) * per_h / f32(SHADE_STEPS);
+    let sigma = reg.ext_km / g_cloud_upkm;
+    var tau = 0.0;
+    for (var k = 0; k < SHADE_STEPS; k = k + 1) {
+        let p = here * g_cloud_rb + sun * (reg.h_lo * per_h + step * (f32(k) + phase));
+        // A cloud's fringe can come out a little below nothing, which would be light out of nowhere.
+        tau = tau + sigma * step * max(cloud_density_hi(p, t, seed, weather, reg, 1.0, 1.0, 1.0, SHADE_LOOK).x, 0.0);
+        if (tau > 12.0) {
+            break;
+        }
+    }
+    return tau;
+}
 // Straight up at the map's place `m`.
 fn shade_up(m: vec2<f32>) -> vec3<f32> {
     let up = shadow_u.clouds[0].xyz;
@@ -568,7 +609,14 @@ fn fs_cloud_shade(in: CloudScreenVsOut) -> @location(0) vec4<f32> {
     let to_local = transpose(obj_normal_matrix());
     let up = shade_up(m);
     let mu = dot(up, normalize(camera.sun_direction.xyz));
-    let stopped = 1.0 - exp(-shade_tau(m, to_local));
+    g_v2_allowed = true;
+    g_v2_pix_m = CLOUD_V2_PIX_WORLD_M;
+    var stopped = 0.0;
+    for (var k = 0; k < SHADE_RAYS; k = k + 1) {
+        let off = vec2<f32>(f32(k % 2), f32(k / 2)) * 0.5 - 0.25;
+        let tau = shade_ray(cloud_map_metres((in.pos.xy + off) / CLOUD_MAP * 2.0 - 1.0), to_local, (f32(k) + 0.5) / f32(SHADE_RAYS));
+        stopped = stopped + (1.0 - exp(-tau)) / f32(SHADE_RAYS);
+    }
     // Overhead: the depth toward the Sun, brought upright, at spots spread evenly over the disc.
     var share = 0.0;
     var glow = 0.0;
@@ -863,7 +911,7 @@ fn fs_cloud_profile_bake(in: CloudScreenVsOut) -> @location(0) vec4<f32> {
         // the built part is zero, and Rust orders a FILL of every level plus
         // a fast global pass once the calibration lands.
         let arch_i = cv2_arch_index(tc_c);
-        if (material.params.y >= 2.5 && arch_i >= 0 && cloud_profile_flag(8)) {
+        if (cloud_are_made() && arch_i >= 0 && cloud_profile_flag(8)) {
             // The cv2 grid this family places on (41-cloud-bodies.wgsl: cells
             // of g km, longitude cells scaled by 1 / cos(lat)), and this
             // profile cell's extent in cv2 grid coordinates at the centre
@@ -975,7 +1023,7 @@ fn fs_cloud_profile_bake(in: CloudScreenVsOut) -> @location(0) vec4<f32> {
                     if (wa_i <= 0.02) {
                         continue;
                     }
-                    let pl = cv2_place(ci, cj, arch_i, wa_i, g_km);
+                    let pl = cv2_place(ci, cj, arch_i, wa_i, g_km, 1.0);
                     if (!pl.present) {
                         continue;
                     }

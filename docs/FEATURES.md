@@ -4648,11 +4648,18 @@ than High; its celestial pass dropped 21.5 to 7.0 ms). Orbit and
 unarmed cases keep their existing paths.
 - Native: src/renderer/cloud_temporal.rs (size), src/lib.rs (Medium gate), assets/shaders/pbr/40-clouds.wgsl (dispatch + map texel angle), 45-cloud-temporal.wgsl (jitter stratum), src/renderer/clouds.rs (size-angle lock)
 
+### Clouds You Can Fly Up To (2026-12-26)
+At High and Ultra, heaped clouds are bodies made ahead by our own simulation of rising damp air, with billows that get finer as you come
+near, gray bases, bright rims against the Sun and soft shadows on the land and the sea. They stand in clumps with open sky between, small ones at the
+rim, and close into rolling stratocumulus under a gray sky. (Until then High's were carved from noise and turned into white balls near by.)
+After sunset they stand dark in the sky's own colour.
+- Native: assets/shaders/pbr/41-cloud-bodies.wgsl (cloud_made_march, cv2_gather), src/renderer/cloud_bodies.rs, data/clouds/, tools/cloud-bodies; how it works: docs/design/clouds.md, 2.1
+
 ### Clouds Move Like Weather, and Flow Together From Far Away (2026-12-26)
 Storms, a jet stream and a flow of four curls wind the clouds into bands and swirls. All of it drifts as
-one, 8 m/s at the equator, and the clouds' shadows drift with them; until then each family had a wind of
-its own, and hours of play tore them apart. From 700 km and more the cover is drawn as the thin sheet it
-is, with veils, thin edges and grain down to a pixel; from 700 to 250 km it gives way to the clouds you
+one, 8 m/s at the equator, and the clouds' shadows drift with them (each now whole and soft-edged under its cloud); until then each family had a wind of
+its own, and hours of play tore them apart. From 170 km and more the cover is drawn as the thin sheet it
+is, with veils, thin edges and grain down to a pixel; from 170 to 50 km it gives way to the clouds you
 can fly into. Every quality level shows the same far view.
 - Native: assets/shaders/pbr/42-cloud-far.wgsl, 40-clouds.wgsl (cloud_flow, cloud_place_ang), src/renderer/clouds.rs (the same on the processor, and the tests)
 
