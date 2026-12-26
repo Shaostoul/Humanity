@@ -221,7 +221,8 @@ pub struct CameraUniforms {
     /// ships. The camera fills zeros; `Renderer::lit_uniform` stamps it.
     pub fleet_light: [[[f32; 4]; 4]; 3],
     /// THE PANES OF THE RINGS darken at night (2026-12-26, `far_ships::FarShips::panes`): x = how much of the light of the ships
-    /// out there they let through, 0 to 1. The camera fills zeros; `Renderer::lit_uniform` stamps it.
+    /// out there they let through, 0 to 1; y = the most of the star's light our own outside is seen in from behind them, in
+    /// the scene's units (`zone_view::outside_now`). The camera fills zeros; `Renderer::lit_uniform` stamps it.
     pub panes: [f32; 4],
 }
 

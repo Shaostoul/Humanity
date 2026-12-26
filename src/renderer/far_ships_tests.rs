@@ -278,6 +278,8 @@ pub(crate) struct Drawn {
     pub craft: usize,
     pub spots: Vec<([f32; 2], Vec3)>,
     pub pixels: Vec<Vec3>,
+    /// How much of each pixel is something other than sky.
+    pub there: Vec<f32>,
 }
 
 pub(crate) fn drawn_by_the_card(gpu: &test_gpu::Gpu, f: &FarFrame, tables: &[[f32; 4]], cup: &Cup, looks: &[Look], places: &[Place], plan: Option<(&[Corner], &[u32])>) -> Drawn {
@@ -340,6 +342,7 @@ pub(crate) fn drawn_by_the_card(gpu: &test_gpu::Gpu, f: &FarFrame, tables: &[[f3
     let _ = device.poll(wgpu::PollType::wait_indefinitely());
     let [draws, list, pixels] = reads.map(|r| r.slice(..).get_mapped_range().expect("the readback is mapped").to_vec());
     let word = |b: &[u8], i: usize| u32::from_le_bytes([b[4 * i], b[4 * i + 1], b[4 * i + 2], b[4 * i + 3]]);
+    let there = (0..(PX * PX) as usize).map(|i| half_float((word(&pixels, 2 * i + 1) >> 16) as u16)).collect();
     let light = |rg: u32, b: u32| Vec3::new(half_float(rg as u16), half_float((rg >> 16) as u16), half_float(b as u16));
     // Craft behind their ships are on the points' list too: only as many as there are ships are read.
     let spots = (0..(word(&draws, 1) as usize).min(looks.len()))
@@ -348,7 +351,7 @@ pub(crate) fn drawn_by_the_card(gpu: &test_gpu::Gpu, f: &FarFrame, tables: &[[f3
             ([f32::from_bits(w[0]), f32::from_bits(w[1])], light(w[3], w[4]))
         })
         .collect();
-    Drawn { shapes: word(&draws, 5) as usize, craft: word(&draws, 9) as usize, spots, pixels: (0..(PX * PX) as usize).map(|i| light(word(&pixels, 2 * i), word(&pixels, 2 * i + 1))).collect() }
+    Drawn { shapes: word(&draws, 5) as usize, craft: word(&draws, 9) as usize, spots, pixels: (0..(PX * PX) as usize).map(|i| light(word(&pixels, 2 * i), word(&pixels, 2 * i + 1))).collect(), there }
 }
 
 /// THE CARD'S LIST IS THE TWIN'S. Two thousand ships all round the eye, none large enough for a shape: the card lists
@@ -401,6 +404,24 @@ fn the_card_lights_a_ship_as_its_twin_does() {
     let all: Vec3 = want.iter().map(|w| w.1).sum();
     let drawn: Vec3 = got.pixels.iter().copied().sum();
     assert!(drawn.x > inside.x * 0.99 && drawn.x < all.x * 1.01, "{} drawn; {} listed, {} of it well inside", drawn.x, all.x, inside.x);
+}
+
+/// AN EYE COUNTS A SHIP IT CAN SEE. The meter counts a pixel by its alpha, and until the second look (2026-12-26) no ship wrote
+/// any: with nothing else in view the eye stayed open for starlight, and a lilac ship in full sun was grey. A shape writes how
+/// much of the pixel it fills, over what is there; a spot is sky as a star is, and its shader says 0.
+#[test]
+fn an_eye_counts_a_ship_it_can_see_and_no_spot() {
+    let format = crate::renderer::scene_target::SCENE_FORMAT;
+    for (dst, there, before, want) in [(wgpu::BlendFactor::OneMinusSrcAlpha, 0.75, 0.5, 0.875), (wgpu::BlendFactor::One, 0.0, 0.5, 0.5)] {
+        let state = over_the_sky(format, dst);
+        assert!(state.write_mask.contains(wgpu::ColorWrites::ALL), "the meter sees nothing of it");
+        let alpha = state.blend.expect("over what is there").alpha;
+        assert_eq!((alpha.src_factor, alpha.operation), (wgpu::BlendFactor::One, wgpu::BlendOperation::Add));
+        let keeps = if alpha.dst_factor == wgpu::BlendFactor::One { 1.0 } else { 1.0 - there };
+        assert_eq!(there + before * keeps, want);
+    }
+    let spot = FAR_SHIPS_WGSL.split("fn fs_point(").nth(1).and_then(|s| s.split("return ").nth(1)).and_then(|s| s.split(';').next()).expect("the spots' shader");
+    assert!(spot.ends_with(", 0.0)"), "a spot counts as something: {spot}");
 }
 
 /// AN EYE GETS USED TO A SHIP IT CAN SEE. In the first look (2026-12-26) every ship near by was a white patch: its sail was
@@ -456,6 +477,9 @@ fn the_card_draws_a_ship_as_its_twin_does() {
             let want = added_up(&f, &shape, axes * -Vec3::Y, 300, smoothstep(10.0, 30.0, wide)) * (open * rests_on(&f, &shape, wide) / sky);
             let drawn: Vec3 = got.pixels.iter().copied().sum();
             assert!((drawn - want).length() < 0.08 * want.length(), "kind {kind}, {wide} pixels wide: {drawn} against {want}");
+            // And the eye's meter sees that there is something.
+            let most = got.there.iter().copied().fold(0.0, f32::max);
+            assert!(if wide > 10.0 { most > 0.3 } else { most <= 1.0 } && got.there.iter().all(|a| (0.0..=1.001).contains(a)), "kind {kind}, {wide} pixels wide: {most} there");
         }
     }
 }

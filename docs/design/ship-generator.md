@@ -1417,7 +1417,9 @@ mesh: `crates/humanity-ship/src/ship_gen/outside.rs`. (Checked against the code 
 - **An eye gets used to a ship it can see.** A sail in the star is a hundred times brighter than white paper by a street
   lamp, so in the first look (2026-12-26) every near ship was a white patch with stepped edges. From 8 to 40 pixels wide a
   ship is drawn darker, all its parts by as much, until its brightest part is a little over white paper at noon; a point
-  keeps all its light and dazzles (`rests_on` in the shader).
+  keeps all its light and dazzles (`rests_on` in the shader). A ship wide enough for a shape also counts for the eye's meter,
+  as the Earth does (`over_the_sky` in `renderer/far_ships.rs`): once a six-hundredth of the view is ships the eye goes by
+  them, and they keep the colors of day.
 - **What makes near ships beautiful is not built here.** Their sails, colors and lamps take what the flower's own rung
   brings (docs/design/mothership-master-plan.md 1.33).
 - **Small craft** (`craft` in the file) fly round every ship over 8 pixels wide, twelve each, a spot of light each: half
@@ -1522,9 +1524,13 @@ ship filling the view; the processor 0.7 to 0.8, still twice what 12.7 allows. M
 with all ships as with none. What that look left to do:
 
 - **Ships pale where nothing bright is in view.** The eye's meter counts only what writes the picture's alpha, and the ships
-  write none, so it stays open for the dark and takes their colors for night colors (`by_night` in `present.wgsl`). Beside
-  our own sunlit leaves the same ship keeps its colors. To try: let shapes, leaves and near ships write alpha, and look at
-  what that does to the points round them and to the view from a street.
-- **Our own leaves, seen through the bow at night,** are as bright as by day: the panes hold back the light of the other
-  ships only, and neither our own leaves nor the Earth.
+  wrote none, so it stayed open for the dark and took their colors for night colors (`by_night` in `present.wgsl`). Beside
+  our own sunlit leaves the same ship kept its colors. Written since, not looked at: shapes, leaves and near ships write it.
+- **Our own leaves, seen through the bow at night,** were as bright as by day: the panes held back the light of the other
+  ships only. Written since, not looked at: from the streets our outside is seen in at most 60 times the ship's own light at
+  that hour, 15 lux at night (`outside` in `data/ship/sunline.ron`). Its lamps and glowing veins are not held back, nor is
+  the Earth.
+- **The processor:** most of its share was a slow look through 15,000 ships a frame for the one looked at. Written since, not
+  measured: a quick no for nearly all of them (`may_count`). The other half, 0.4 ms, is a pass and a submission of its own,
+  which costs about as much as any other in the frame does.
 - **The cloud from the Earth** keeps the outline of a lens in a wide view, though its edge thins out.

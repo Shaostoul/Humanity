@@ -273,12 +273,13 @@ fn number_on(p: vec2<f32>, n: u32, tall: f32, foot: f32) -> f32 {
     return covers(d * tall, 0.075 * tall, foot);
 }
 
-// The star outside every ring: which way, and its light. While the eye is in a ring its leading light is the ring's own.
+// The star outside every ring: which way, and its light. While the eye is in a ring its leading light is the ring's own, and
+// it looks out through panes that darken at night (data/ship/sunline.ron `outside`).
 // `seen`: how much of it is seen from the ship, 0 to 1.
 fn star_light(seen: f32) -> vec3<f32> {
     let inside = camera.ring_light[0].w > 0.5;
     let light = select(vec4<f32>(camera.sun_color.rgb, camera.sun_direction.w), camera.ring_key[0], inside);
-    return light.rgb * sun_shown(light.w) * seen;
+    return light.rgb * sun_shown(select(light.w, min(light.w, camera.panes.y), inside)) * seen;
 }
 
 fn drawn(light: vec3<f32>, s: Seen) -> FragOut {

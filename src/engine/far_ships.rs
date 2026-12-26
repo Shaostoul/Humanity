@@ -60,6 +60,13 @@ struct Slice {
     turn: f64,
 }
 
+impl Slice {
+    /// What its ships' places are out by since: how far the eye has gone, metres, and how far round our ship has, radians.
+    fn since(&self, now: &Now) -> (Vec3, f32) {
+        ((self.from - now.eye).as_vec3(), (now.turn - self.turn) as f32)
+    }
+}
+
 /// The files a fleet is made from.
 struct Files {
     fleet: TestFleet,
@@ -87,9 +94,10 @@ struct FarFleet {
     cup: Cup,
     /// How much of their light comes to the eye: what the panes let through when it is behind them.
     seen_through: f32,
-    /// Of each ship, metres: the radius of its widest ring, and how wide it is without its leaves.
-    radius_m: Vec<f32>,
+    /// Of each ship, metres: how wide it is without its leaves, and leaves and mast and all (the shader's `bounds`, near enough
+    /// to choose by).
     hull_m: Vec<f32>,
+    wide_m: Vec<f32>,
     /// What a square metre of floor sends out by night, light units a colour.
     lamps: [f32; 3],
     /// What a shape is built with besides its record, metres: [`FarFrame`]'s `train` and `core`.
@@ -212,11 +220,13 @@ impl FarFleet {
         let n = ships.ships.len();
         let radius_m: Vec<f32> = ships.ships.iter().map(|s| file.radius_m(s.kind()) as f32).collect();
         let long = |s: &ShipRecord| file.rings_of(s.kind()).next().map_or(0.0, |(_, r)| 2.0 * r.long_m as f32);
-        let hull_m = ships.ships.iter().zip(&radius_m).map(|(s, r)| long(s).hypot(2.0 * r)).collect();
+        let hull_m: Vec<f32> = ships.ships.iter().zip(&radius_m).map(|(s, r)| long(s).hypot(2.0 * r)).collect();
+        let leaves = |s: &ShipRecord, r: &f32| if s.has(humanity_ship::fleet::parts::SAIL) { 2.0 * cup.reach * r } else { 0.0 };
+        let wide_m = ships.ships.iter().zip(&radius_m).zip(&hull_m).map(|((s, r), hull)| hull.max(leaves(s, r))).collect();
         Ok(FarFleet {
             seen_through: 1.0,
-            radius_m,
             hull_m,
+            wide_m,
             tables: card::tables(&hours, &sails, &tiers, &cup, &paints),
             cup,
             lamps: color.map(|c| c * level),
@@ -295,15 +305,8 @@ impl FarFleet {
 
     /// Where ship `i` is from the eye, near enough to point at it.
     fn at(&self, i: usize, now: &Now) -> Vec3 {
-        let s = &self.slices[i / card::slice_len(self.at.len())];
-        let (p, t) = (&self.at[i], (now.turn - s.turn) as f32);
-        Vec3::new(p[0], p[1], p[2]) + (s.from - now.eye).as_vec3() + Vec3::new(p[3], p[4], p[5]) * t
-    }
-
-    /// How wide a ship is, leaves and mast and all, metres: the shader's `bounds`, near enough to choose by.
-    fn width_m(&self, i: usize) -> f32 {
-        let leaves = if self.ships.ships[i].has(humanity_ship::fleet::parts::SAIL) { 2.0 * self.cup.reach * self.radius_m[i] } else { 0.0 };
-        self.hull_m[i].max(leaves)
+        let (shift, t) = self.slices[i / card::slice_len(self.at.len())].since(now);
+        carried(&self.at[i], shift, t)
     }
 
     /// The ship most looked at: the largest there is near the middle of the view, a part of them a frame. None until all
@@ -330,14 +333,23 @@ impl FarFleet {
         };
         let mut best = if self.look == 0 { (0.0, None) } else { self.best };
         let from = (self.look * part).min(n);
-        for i in from..(from + part).min(n) {
-            let at = self.at(i, now);
+        let (len, to) = (card::slice_len(n), (from + part).min(n));
+        let mut since = (Vec3::ZERO, 0.0);
+        for i in from..to {
+            if i == from || i % len == 0 {
+                since = self.slices[i / len].since(now);
+            }
+            let at = carried(&self.at[i], since.0, since.1);
+            // Fifteen thousand a frame, of which a few dozen are worth a square root.
+            if !may_count(at, ahead, self.wide_m[i], pixel) {
+                continue;
+            }
             if let Some(s) = score(i, at).filter(|s| *s > best.0) {
                 best = (s, Some(i));
             }
             let ship = &self.ships.ships[i];
             let far = at.length().max(1.0);
-            let wide = self.width_m(i) / (far * pixel);
+            let wide = self.wide_m[i] / (far * pixel);
             if wide > PLAN_PX && is_there(ship) {
                 // One in view goes before one behind you, the one looked at before all, and one that has its plan keeps it
                 // over one hardly larger.
@@ -450,6 +462,21 @@ impl FarFleet {
             slices: self.slices.each_ref().map(slice),
         }
     }
+}
+
+/// A ship where it is now: as it was when its slice was worked out, and how it has moved since ([`Slice::since`]).
+fn carried(p: &Place, shift: Vec3, t: f32) -> Vec3 {
+    Vec3::new(p[0], p[1], p[2]) + shift + Vec3::new(p[3], p[4], p[5]) * t
+}
+
+/// Whether a ship there, `wide` metres across, may be the one looked at or large enough for a plan of its own: a quick no for
+/// nearly all of them, a little wider than the rules in `looked_at`.
+fn may_count(at: Vec3, ahead: Vec3, wide: f32, pixel: f32) -> bool {
+    // Off the middle by o, the cosine is 1 - o * o / 2, and its square 1 - o * o.
+    const NEARLY: f32 = 1.0 - 1.1 * NAMED_WITHIN * NAMED_WITHIN;
+    let (far2, on) = (at.length_squared().max(1.0), at.dot(ahead));
+    let least = 0.99 * PLAN_PX * pixel;
+    (on > 0.0 && on * on > NEARLY * far2) || wide * wide > least * least * far2
 }
 
 /// How much of the ships' light the panes of our own rings let through at the ship's hour (`Sunline::panes_at`), by what falls
@@ -590,7 +617,7 @@ fn label(state: &EngineState, fleet: &mut FarFleet, now: &Now) -> Option<FarShip
         hour: ship.hour(f64::from(humanity_systems::time::ship_hour(&state.data_store))) as f32,
         km: at.length() / 1e3,
         place: [seen.x / seen.w * 0.5 + 0.5, 0.5 - seen.y / seen.w * 0.5],
-        reach: fleet.width_m(i) * 0.5 / at.length().max(1.0) / (pixel * gpu_ref!(state).renderer.world_size().1.max(1) as f32),
+        reach: fleet.wide_m[i] * 0.5 / at.length().max(1.0) / (pixel * gpu_ref!(state).renderer.world_size().1.max(1) as f32),
     })
 }
 
@@ -599,7 +626,7 @@ fn label(state: &EngineState, fleet: &mut FarFleet, now: &Now) -> Option<FarShip
 pub(crate) fn face(state: &mut EngineState, number: Option<usize>) -> Option<(usize, f32)> {
     let now = Now::of(state);
     let fleet = state.far_sky.fleet.as_ref()?;
-    let large = |i: &usize| fleet.width_m(*i) / fleet.at(*i, &now).length().max(1.0);
+    let large = |i: &usize| fleet.wide_m[*i] / fleet.at(*i, &now).length().max(1.0);
     let i = match number {
         Some(n) => n.checked_sub(1).filter(|i| fleet.ships.ships.get(*i).is_some_and(is_there))?,
         None => (0..fleet.at.len()).filter(|i| is_there(&fleet.ships.ships[*i])).max_by(|a, b| large(a).total_cmp(&large(b)))?,

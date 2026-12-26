@@ -54,6 +54,8 @@ fn ship_outside_the_shader_reads_and_counts_as_this_file_does() {
         let line = format!("const KIND_{name}: u32 = {}u;", kind as u32);
         assert!(BODY.contains(&line), "the shader has no {line:?}");
     }
+    // From behind the panes of a ring it is seen in no more light than they let through (`zone_view::outside_now`).
+    assert!(source().contains("sun_shown(select(light.w, min(light.w, camera.panes.y), inside))"), "bright petals in the bow all night");
     // What the shader takes for `Outside` is what is written into it.
     let told = module.types.iter().find(|(_, t)| t.name.as_deref() == Some("Outside")).expect("its uniform").1;
     let wgpu::naga::TypeInner::Struct { span, .. } = told.inner else { panic!("not a struct") };

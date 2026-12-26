@@ -169,6 +169,15 @@ struct Kit {
     leaves: [wgpu::RenderPipeline; 2],
 }
 
+/// A spot is light on light (`One`), and a shape also hides what is behind it (`OneMinusSrcAlpha`). The picture's alpha says how
+/// much of a pixel is something other than sky, which is what an eye gets used to (exposure_meter.wgsl): a ship wide enough
+/// for a shape is something, as the Earth is, and a spot is sky, as a star is, so its shader's alpha is 0. Until the second
+/// look (2026-12-26) no ship was, and the eye stayed open for the dark round them and saw them in night colours.
+fn over_the_sky(format: wgpu::TextureFormat, dst_factor: wgpu::BlendFactor) -> wgpu::ColorTargetState {
+    let over = wgpu::BlendComponent { src_factor: wgpu::BlendFactor::One, dst_factor, operation: wgpu::BlendOperation::Add };
+    wgpu::ColorTargetState { format, blend: Some(wgpu::BlendState { color: over, alpha: over }), write_mask: wgpu::ColorWrites::ALL }
+}
+
 impl Kit {
     fn new(device: &wgpu::Device, scene_format: wgpu::TextureFormat) -> Self {
         use wgpu::BufferBindingType as B;
@@ -224,12 +233,7 @@ impl Kit {
             cache: None,
         });
         let draw_layout = over("far_ships_draw_layout", &[Some(&read_layout)]);
-        // A spot is light on light, and a shape also hides what is behind it. The alpha is left alone: it says how much of a
-        // pixel is something other than sky (exposure_meter.wgsl), and the ships out there are sky.
-        let target = |dst_factor| {
-            let over = wgpu::BlendComponent { src_factor: wgpu::BlendFactor::One, dst_factor, operation: wgpu::BlendOperation::Add };
-            Some(wgpu::ColorTargetState { format: scene_format, blend: Some(wgpu::BlendState { color: over, alpha: over }), write_mask: wgpu::ColorWrites::COLOR })
-        };
+        let target = |dst_factor| Some(over_the_sky(scene_format, dst_factor));
         let point_numbers = wgpu::vertex_attr_array![0 => Float32x3, 1 => Uint32x2];
         let shape_numbers = wgpu::vertex_attr_array![0 => Uint32x2];
         let lists = [

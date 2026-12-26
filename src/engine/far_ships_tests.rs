@@ -31,6 +31,47 @@ fn planned_ships() -> (FarFleet, Vec<(Look, Plan)>) {
     (fleet, plans)
 }
 
+/// THE QUICK LOOK LEAVES OUT NO SHIP THAT COUNTS: with the whole list, whichever way one looks, the ship it names is the one a
+/// slow look through all of them finds, the plans go to the same six, and all but a few hundred ships are let go at once.
+#[test]
+fn a_quick_look_finds_the_ships_a_slow_one_does() {
+    let mut fleet = FarFleet::make(std::path::Path::new(concat!(env!("HUMANITY_REPO_ROOT"), "/data")), crate::gui::areas::world::ALL_SHIPS).unwrap();
+    let a_m = f64::from(frame(Vec3::X, 1).inside[3]);
+    fleet.work_out(&Now { a_m, turn: 1.0, axes: DMat3::IDENTITY, eye: DVec3::ZERO });
+    // Our own ship has gone on a little since, and the eye is somewhere aboard.
+    let now = Now { a_m, turn: 1.0 + 0.3 * STALE_RAD, axes: DMat3::IDENTITY, eye: DVec3::new(900.0, -2000.0, 300.0) };
+    let there: Vec<(usize, Vec3)> = (0..fleet.at.len()).filter(|i| is_there(&fleet.ships.ships[*i])).map(|i| (i, fleet.at(i, &now))).collect();
+    let mut named = 0;
+    for (k, pixel) in (0..12).map(|k| (k, if k % 2 == 0 { 7e-4f32 } else { 1.2e-4 })) {
+        // Toward a ship, and past it by up to a hundredth.
+        let ahead = (there[k * 9001].1.normalize() + Vec3::new(0.0, 8e-4, -6e-4) * k as f32).normalize();
+        fleet.named = None;
+        fleet.look = 0;
+        let quick = (0..LOOKS).filter_map(|_| fleet.looked_at(&now, ahead, pixel)).last();
+        let mut best = (0.0f32, None);
+        let mut large = Vec::new();
+        for &(i, at) in &there {
+            let far = at.length();
+            let off = (at / far - ahead).length();
+            let score = fleet.hull_m[i] / far / (1.0 + (off / NAMED_NEAR).powi(2));
+            if off < NAMED_WITHIN && score > best.0 {
+                best = (score, Some(i));
+            }
+            let wide = fleet.wide_m[i] / (far * pixel);
+            if wide > PLAN_PX {
+                large.push((wide * if at.dot(ahead) > 0.5 * far { 1.0 } else { 0.2 }, i));
+            }
+        }
+        large.sort_by(|a, b| b.0.total_cmp(&a.0));
+        assert_eq!(quick, best.1, "look {k}");
+        assert_eq!(fleet.wanted, large.iter().take(NEAR).map(|l| l.1).collect::<Vec<_>>(), "look {k}");
+        named += usize::from(quick.is_some());
+        let kept = there.iter().filter(|(i, at)| may_count(*at, ahead, fleet.wide_m[*i], pixel)).count();
+        assert!(kept < 600 + 2 * large.len(), "look {k}: {kept} ships looked at twice for {} large ones", large.len());
+    }
+    assert!(named > 6, "{named} of 12 looks found a ship");
+}
+
 /// THE LIGHT ON OUR SHIP IS WHAT THE SKY SENDS: the whole list added up slice by slice, as the game does, is on every way a
 /// surface can face what the ships send there one by one. It says how much that is.
 #[test]

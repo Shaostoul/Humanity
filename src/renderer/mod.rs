@@ -484,6 +484,8 @@ pub struct Renderer {
     pub fleet_light: [[[f32; 4]; 4]; 3],
     /// How much of it the panes of our ship's rings let through at this hour, 0 to 1 (`CameraUniforms::panes`).
     pub panes: f32,
+    /// The most light our own ship's outside is seen in from behind them, in the scene's units.
+    pub outside_seen: f32,
     /// This frame's meshes drawn many times (renderer/copies.rs).
     pub copies: copies::Copies,
     tile_counts_buffer: wgpu::Buffer,
@@ -1979,6 +1981,7 @@ impl Renderer {
             far_ships: Default::default(),
             fleet_light: Default::default(),
             panes: 1.0,
+            outside_seen: f32::MAX,
             local_shadows, film_blur, copies: Default::default(), big_leaves: Default::default(), ship_outside: Default::default(), surface_marks, surface_finishes: Default::default(), surface_relief: Default::default(), clear_water: Default::default(), clear_vessels: Default::default(), camera_blur: Default::default(), picture_look: Default::default(), see_through_listed: false, lit_air: Default::default(), near_shade: Default::default(), screen_light: Default::default(), view_distance: Default::default(), mirror: Default::default(), plant_impostors,
             tile_counts_buffer,
             tile_indices_buffer,
@@ -2579,7 +2582,7 @@ impl Renderer {
         }
         u.ship_lines = self.ship_lines;
         u.fleet_light = self.fleet_light;
-        u.panes = [self.panes, 0.0, 0.0, 0.0];
+        u.panes = [self.panes, self.outside_seen, 0.0, 0.0];
         u
     }
 

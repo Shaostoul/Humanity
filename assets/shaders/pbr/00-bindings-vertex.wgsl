@@ -143,7 +143,7 @@ struct CameraUniforms {
     // without ships. 80-fragment-shared.wgsl `fleet_light`.
     fleet_light: array<mat4x4<f32>, 3>,
     // THE PANES OF THE RINGS darken at night (renderer/far_ships.rs): x = how much of the light of the ships out there they let
-    // through, 0 to 1.
+    // through, 0 to 1; y = the most of the star's light our own outside is seen in from behind them (big_leaves.wgsl).
     panes: vec4<f32>,
 };
 

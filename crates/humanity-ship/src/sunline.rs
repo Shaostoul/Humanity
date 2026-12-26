@@ -72,6 +72,8 @@ pub struct Sunline {
     /// THE PANES DARKEN AT NIGHT, as a welder's glass does (master plan 1.19): the most light from outside they let in, in
     /// shares of the ship's own light on its floors at that hour.
     pub panes: f32,
+    /// How bright our own outside looks through them: at most as if so many times that light fell on it.
+    pub outside: f32,
     pub day: Level,
     pub evening: Level,
     pub night: Level,
@@ -156,8 +158,8 @@ impl Sunline {
                 return Err(format!("{SUNLINE_FILE}: the {name}'s lux must be 0 or more and its colour 0 to 1"));
             }
         }
-        if !(self.panes > 0.0) {
-            return Err(format!("{SUNLINE_FILE}: panes {} must be above 0", self.panes));
+        if !(self.panes > 0.0 && self.outside > 0.0) {
+            return Err(format!("{SUNLINE_FILE}: panes {} and outside {} must be above 0", self.panes, self.outside));
         }
         for r in &self.roofs {
             let c = [r.colour.0, r.colour.1, r.colour.2];
@@ -185,6 +187,11 @@ impl Sunline {
     /// How much the panes let through at `hour` when `lux` falls on them from outside, 0 to 1: all of it by day.
     pub fn panes_at(&self, hour: f32, lux: f32) -> f32 {
         (self.panes * self.light_at(hour).lux / lux.max(1e-6)).min(1.0)
+    }
+
+    /// The most light our own petals and hull are seen in from the streets at `hour`, lux: more than the star's by day.
+    pub fn outside_at(&self, hour: f32) -> f32 {
+        self.outside * self.light_at(hour).lux
     }
 
     /// The light at `hour` (a 24-hour dial) under a clear roof: each level, eased into the next over `ramp_h` centred
@@ -331,6 +338,10 @@ mod tests {
             assert!((0.3..=1.0).contains(&night), "{night} lux at one in the morning");
         }
         assert_eq!(s.panes_at(1.0, 0.0), 1.0, "nothing outside to hold back");
+        // Our own petals stand in the star's 130,000 lux all night, and were as bright in the bow as at noon (seen 2026-12-26).
+        assert!((5.0..=30.0).contains(&s.outside_at(1.0)), "at one in the morning our petals look lit by {} lux", s.outside_at(1.0));
+        assert!(s.outside_at(12.0) > 140_000.0, "and by day by {}", s.outside_at(12.0));
+        assert!((0..24 * 60).all(|m| s.outside_at(m as f32 / 60.0) >= s.outside_at(1.0) * 0.999), "never darker than by night");
         let good = std::fs::read_to_string(data_dir().join(SUNLINE_FILE)).unwrap();
         assert!(Sunline::from_ron(&good.replace("panes: 1.0,", "panes: 0.0,")).unwrap_err().contains("above 0"));
     }

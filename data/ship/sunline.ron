@@ -41,6 +41,8 @@
 //   panes         the most light from outside the panes let in, in shares of the ship's own light on its floors at that
 //                 hour. 1.0 lets in a quarter lux at night, a full Moon's, 10 in the evening, and by day all there is.
 //                 0.1 makes a dark night, 100 lets the ships light the streets.
+//   outside       how bright our own petals and hull look through the panes: at most as if so many times that same light fell on
+//                 them. 60.0 is 15 lux at night, as under a street's lamps; by day it is more than the star's, so all of it.
 //
 // EACH LEVEL:
 //   colour    linear RGB, the brightest channel 1; each is a black body on the Planckian locus at
@@ -76,6 +78,7 @@
         (id: "milk_glass", share: 0.1, colour: (1.0, 0.95, 0.88)),
     ],
     panes: 1.0,
+    outside: 60.0,
     day: (colour: (1.0, 0.894, 0.746), lux: 32000.0),
     evening: (colour: (1.0, 0.415, 0.099), lux: 10.0),
     night: (colour: (1.0, 0.312, 0.033), lux: 0.25),

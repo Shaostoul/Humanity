@@ -39,6 +39,7 @@ pub(crate) fn run(state: &mut EngineState, f: &mut FrameVars) -> Result<(wgpu::S
                 }
                 gpu!(state).renderer.start_world_size();
                 let view = gpu!(state).renderer.scene_view();
+                gpu!(state).renderer.outside_seen = crate::engine::zone_view::outside_now(state);
                 // The ships out there (engine/far_ships.rs): where they are now, and this eye's picture of them.
                 crate::engine::far_ships::step(state);
                 let far_ships = crate::engine::far_ships::view(state, &state.camera, gpu_ref!(state).renderer.world_size());
