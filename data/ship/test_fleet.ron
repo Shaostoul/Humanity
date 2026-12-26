@@ -89,7 +89,7 @@
     // in. A ship with its sail out always turns its stern to the star. Each is off by up to `lean_deg`.
     facing: (star: 3.0, path: 5.0, pole: 2.0, lean_deg: 8.0),
 
-    // WHO IS ABOARD: people in each home. Ours has 126,000 when every plot grows food (docs/design/mothership-spec-sheet.md).
+    // WHO IS ABOARD: people in each home, as many as its plot feeds (docs/design/mothership-spec-sheet.md): 120,700 on ours.
     people_a_home: 3.77,
 
     // THE LAMPS seen from outside by night aboard: what gets out for each home, lumens, and their color.
