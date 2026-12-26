@@ -50,7 +50,7 @@
     sway: (m: 0.012, every_s: 3.3, fingers_deg: 3.0, fingers_every_s: 4.8),
 
     // The forearm fades from this far behind the wrist to this far.
-    forearm_m: (0.1, 0.24),
+    forearm_m: (0.03, 0.27),
 
     // THE PLACES A HAND CAN BE, counted from the middle between the eyes: `aside` is away from the middle, for either hand.
     //   wrist         where it is: (aside, up, ahead)

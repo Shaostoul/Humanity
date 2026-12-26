@@ -15,9 +15,10 @@ pub const MOST: (usize, usize) = (27_000, 25_000);
 
 /// The widest a strip is for its length, and one of the short coat.
 const NARROW: (f32, f32) = (0.6, 0.7);
-/// One a barber's trimming has shortened: a few hairs, no more. (As wide as the others they were loose dabs below the
-/// hairline at the nape, seen 2026-12-26.)
-const TRIMMED: f32 = 0.16;
+/// A stub at the hairline, one a barber's trimming has shortened or a fine hair shorter than `STUB_M`: a few hairs, no
+/// more. (As wide as the others they were loose dabs at the nape, seen 2026-12-26.)
+const STUB: f32 = 0.16;
+const STUB_M: f32 = 0.016;
 /// Short strips along the hairline, so that it does not start all at once.
 const FINE: u32 = 110;
 /// How many more stand where a parting meets the forehead. (Taken out of those, they left gaps at the nape, 2026-12-26.)
@@ -515,7 +516,9 @@ pub fn grow(r: &HairRecipe, style: &HairStyle, v: &HairValues, who: &Wearer) -> 
         // A strip wider than it is long shows as a block at the hairline: short hair is narrow too. (Not springs: how wide
         // those wind goes by their strip.)
         locks.push(lock.map(|x| x.1 .0));
-        let widest = if springs > 0 { f32::MAX } else { line[line.len() - 1].2 * if coat { NARROW.1 } else if trimmed { TRIMMED } else { NARROW.0 } };
+        let long = line[line.len() - 1].2;
+        let stub = trimmed || (fine && long < STUB_M);
+        let widest = if springs > 0 { f32::MAX } else { long * if coat { NARROW.1 } else if stub { STUB } else { NARROW.0 } };
         strips.push(Strip { line, column, coil, turns, start, waves, turn: k.turn, lean, width: (width * size).min(widest), root: if coat { COAT_ROOT } else { ROOT }, tip, pieces, coat, springs, tall, stands: k.stand });
     }
 
