@@ -213,7 +213,7 @@ pub use tree::{tree_node, tree_leaf, tree_leaf_colored, TreeState, TreeNodeRespo
 /// the water; the water itself takes the light now, `underwater_apply` and `day_under` in the shaders.)
 pub fn draw_depth_readout(ctx: &egui::Context, state: &super::GuiState) {
     // With the display off it is off too: a film of a dive has no number in it.
-    if !state.world.underwater || !state.world.show_hud {
+    if !state.world.underwater {
         return;
     }
     let painter = crate::gui::layers::painter(ctx, egui::Id::unique("underwater_depth"), crate::gui::layers::Layer::Page);

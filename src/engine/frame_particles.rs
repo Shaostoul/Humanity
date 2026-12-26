@@ -44,7 +44,7 @@ const SAND_UP_TO_M: f32 = 300.0;
 fn sand_blows(w: &Weather, up: Vec3) -> Option<(Vec3, f32)> {
     let way = Vec3::new(w.wind_direction.x, w.wind_direction.y, w.wind_direction.z);
     let level = (way - up * way.dot(up)).normalize_or(up.any_orthonormal_vector());
-    (w.condition == humanity_systems::weather::WeatherCondition::Sandstorm).then_some((level, 0.3 + 0.7 * w.intensity))
+    (w.condition == humanity_systems::weather::WeatherCondition::Storm).then_some((level, 0.3 + 0.7 * w.intensity))
 }
 
 /// Runs this frame's ambient particles.

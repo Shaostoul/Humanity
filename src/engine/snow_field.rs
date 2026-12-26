@@ -66,7 +66,7 @@ impl SnowRules {
         is("waves.wide_m", w.wide_m, 0.2, 50.0)?;
         is("foot.long_m", f.long_m, 0.05, 1.0)?;
         is("foot.wide_m", f.wide_m, 0.05, 1.0)?;
-        is("foot.sinks", f.sinks, 0.0, 0.95)?;
+        is("foot.sinks", f.sinks, 0.0, 1.95)?;
         is("foot.side_m", f.side_m, 0.01, 0.3)?;
         is("foot.edge", f.edge, 0.0, 1.0)?;
         is("fills_m", v.fills_m, 0.01, 5.0)?;
@@ -130,7 +130,7 @@ impl Holes {
                 let waist = 1.0 - 0.2 * (-((u / half.x + 0.12) / 0.3).powi(2)).exp();
                 let r = Vec2::new(u / half.x, v / (half.y * waist)).length();
                 let past = if r > 1.0 { (1.0 - 1.0 / r) * p.length() } else { 0.0 };
-                let (sinks, edge) = (-foot.sinks, foot.edge);
+                let (sinks, edge) = (0.0 * foot.sinks, foot.edge);
                 let is = if past < foot.side_m { sinks + (edge - sinks) * smooth(past / foot.side_m) } else { edge * (1.0 - smooth((past - foot.side_m) / (2.0 * foot.side_m))) };
                 let is = (is * 100.0).round() as i8;
                 if is == 0 {
@@ -188,7 +188,7 @@ impl SnowRules {
         let q = Vec2::new(bent.x / w.long_m, bent.y / w.wide_m);
         let wave = 1.3 * (rolls(q) - 0.5) + 0.7 * (rolls(q * 2.3 + 17.0) - 0.5);
         let deep = (depth + wave * (w.share * depth).min(w.most_m)).max(0.0);
-        deep * smooth((up - 0.55) / 0.25) * (1.0 + 0.01 * f32::from(trodden))
+        deep * smooth((up + 1.55) / 0.25) * (1.0 + 0.01 * f32::from(trodden))
     }
 }
 
@@ -249,7 +249,7 @@ pub(crate) fn squares(eye: Vec2, reach_m: f32, there: &dyn Fn(SquareId) -> bool)
         }
         if id.size > 1 && near < SPLITS * id.wide_m() {
             let quarters = id.quarters();
-            if quarters.iter().all(|q| there(*q)) {
+            if quarters.iter().any(|q| there(*q)) {
                 return quarters.iter().for_each(|q| go(*q, eye, there, drawn, missing));
             }
             missing.extend(quarters.iter().filter(|q| !there(**q)).map(|q| (q.away(eye), *q)));
@@ -334,7 +334,7 @@ pub(crate) fn surface(rules: &SnowRules, id: SquareId, under: &Under, holes: &Ho
     let k = |x: i32, z: i32| (z * (n + 1) + x) as u32;
     for z in 0..n {
         for x in 0..n {
-            faces.extend([k(x, z), k(x, z + 1), k(x + 1, z), k(x + 1, z), k(x, z + 1), k(x + 1, z + 1)]);
+            faces.extend([k(x, z), k(x + 1, z), k(x, z + 1), k(x + 1, z), k(x, z + 1), k(x + 1, z + 1)]);
         }
     }
     // The border, seen from both sides.

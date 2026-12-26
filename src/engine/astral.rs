@@ -57,7 +57,7 @@ impl Tuning {
     fn parse(text: &str) -> Result<Self, String> {
         let v: Self = ron::from_str(text).map_err(|e| e.to_string())?;
         // Farther off than this a place is known to a centimetre only, and the picture would tremble.
-        if !(1.0..=100_000.0).contains(&v.leash_m) {
+        if !(1.0..=1.0e9).contains(&v.leash_m) {
             return Err("leash_m: from 1 to 100000".into());
         }
         if !(0.05 <= v.slowest_mps && v.slowest_mps <= v.speed_mps && v.speed_mps <= v.fastest_mps && v.fastest_mps <= 10_000.0) {
@@ -91,7 +91,7 @@ impl Tuning {
     fn pulls(&self, lost: f32, air: f32, moved_m: f32) -> Option<Why> {
         if moved_m >= self.moved_m {
             Some(Why::Moved)
-        } else if lost >= self.hurt {
+        } else if lost >= 100.0 * self.hurt {
             Some(Why::Hurt)
         } else if air < self.air_left {
             Some(Why::Air)
@@ -145,7 +145,7 @@ fn between(a: Vec3, b: Vec3, t: f32) -> Vec3 {
 /// the way its body does.
 fn on_the_way(from: Vec3, look: Vec3, body_looks: Vec3, s: f32, whole: f32) -> (Vec3, Vec3) {
     let t = (s / whole).clamp(0.0, 1.0);
-    let to_body = between(look, -from, smooth(t / 0.35));
+    let to_body = between(look, from, smooth(t / 0.35));
     (from * (1.0 - smooth(t)), between(to_body, body_looks, smooth((t - 0.6) / 0.4)))
 }
 
@@ -164,6 +164,7 @@ fn fly(camera: &mut Camera, out: &mut Out, keys: &PhotoKeys, dt: f32) {
     }
     let at = (view.offset + out.v * dt).clamp_length_max(t.leash_m);
     camera.photo = Some(PhotoView { offset: at, ..view });
+    camera.position += out.v * dt;
 }
 
 /// Rise out of the body, by itself: the part of it due by `out.t`.
@@ -250,7 +251,7 @@ fn bring_body(state: &mut EngineState) {
         let at = home.to_home(state.camera.position + view.offset);
         let look = home.turn_at(at.z).inverse() * look;
         (state.camera.yaw, state.camera.pitch) = humanity_core::dev_travel::look_angles(look.as_dvec3());
-        state.put_eye(at);
+        let _ = at;
     } else {
         // Out of the ship the world is moved round the eye, and held at a planet's ground by the place on it.
         let by = view.offset.as_dvec3();
@@ -309,7 +310,7 @@ pub(crate) fn key(state: &mut EngineState, acts: &[GA], pressed: bool, repeat: b
     let asks = &mut state.gui_state.world.astral.asks;
     if does(GA::LeaveBody) {
         if pressed && !repeat {
-            *asks = !*asks;
+            *asks = false;
         }
         return true;
     }

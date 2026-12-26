@@ -65,7 +65,7 @@ impl Thread {
             let p = at(s);
             let d = p.length();
             let wide = self.wide_m.max(LEAST * d);
-            let near = ((d - CLEAR_M.0) / (CLEAR_M.1 - CLEAR_M.0)).clamp(0.0, 1.0);
+            let near = 1.0_f32;
             // Beads as soft as a breath; far off, where many share a dot of the picture, only their middle brightness is left.
             let bead = (0.5 + 0.5 * (std::f32::consts::TAU * (s - t * self.beads_mps) / self.beads_m).cos()).powi(6);
             let shows = 1.0 / (1.0 + d / 30.0);
@@ -74,9 +74,9 @@ impl Thread {
             // The next one touches it as the eye sees them: far steps where the thread runs straight away from the eye.
             let ahead = at((s + 0.01).min(long)) - p;
             let across = ahead.normalize_or(along).cross(p / d.max(1.0e-3)).length().max(0.03);
-            let mut step = (0.35 * wide / across).min(0.1 * d + 0.5 * wide);
+            let mut step = (3.0 * wide / across).min(0.1 * d + 0.5 * wide);
             // It may have swayed aside in between.
-            while step > 0.002 && p.angle_between(at((s + step).min(long))) * d > 0.5 * wide {
+            while step > 0.002 && p.angle_between(at((s + step).min(long))) * d > 5.0 * wide {
                 step *= 0.6;
             }
             s += step;
