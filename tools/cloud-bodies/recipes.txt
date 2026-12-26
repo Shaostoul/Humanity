@@ -2,12 +2,13 @@
 # many minutes the air has, then what differs from the usual air (src/air.rs, `run`): n and nz cells of h metres, a mixed layer of
 # `mixed` metres holding q kg of water a kg, no level above it more than humid (0.8) of what it can hold, `lapse` K a metre up to an inversion at `top`, `above` K a metre over that (the upper sky: 0.02 for a storm to spread under), `radius` metres of warm ground; and
 # for its light (src/light.rs) how many metres wide such a cloud usually is, `light`: the middle of its kind's sizes in the game.
-humilis-1        0.6  15  h=12.5 mixed=450 top=1100 inv=0.03 radius=240 q=16.2e-3 seed=3 light=600
 humilis-2        0.6  17  h=12.5 mixed=450 top=1050 inv=0.03 radius=300 q=16.0e-3 seed=11 light=600
 humilis-3        0.6  15  h=12.5 mixed=450 top=1100 inv=0.03 radius=320 q=16.2e-3 seed=23 light=600
 humilis-4        0.6  14  h=12.5 mixed=450 top=1050 inv=0.03 radius=380 patch=0.3 q=16.2e-3 seed=41 light=600
 humilis-5        0.6  16  h=12.5 mixed=450 top=1100 inv=0.03 radius=340 patch=0.28 shear=0.6e-3 q=16.2e-3 seed=57 light=600
-humilis-6        0.6  12  h=12.5 mixed=450 top=1150 inv=0.03 radius=300 patch=0.45 shear=0.5e-3 q=16.2e-3 seed=71 light=600
+humilis-7        0.5  14  h=12.5 n=256 mixed=450 top=900 inv=0.04 radius=480 patch=0.22 shear=0.3e-3 q=16.2e-3 seed=83 light=600
+humilis-8        0.5  16  h=12.5 n=256 mixed=450 top=950 inv=0.04 radius=560 patch=0.18 shear=0.6e-3 q=16.2e-3 seed=97 light=600
+humilis-9        0.5  12  h=12.5 n=256 mixed=450 top=900 inv=0.04 radius=420 patch=0.3 shear=0.2e-3 q=16.3e-3 seed=101 light=600
 congestus-1      1.6  24  h=30 nz=160 mixed=600 top=4300 lapse=3.2e-3 dry=2.6e-6 radius=520 patch=0.5 q=16.5e-3 seed=5 light=1550
 congestus-2      1.6  24  h=30 nz=160 mixed=600 top=4300 lapse=3.2e-3 dry=2.6e-6 radius=600 patch=0.45 shear=1.0e-3 q=16.5e-3 seed=13 light=1550
 congestus-3      1.6  21  h=30 nz=160 mixed=600 top=4300 lapse=3.1e-3 dry=2.4e-6 radius=480 patch=0.6 shear=0.6e-3 q=16.5e-3 seed=29 light=1550
@@ -16,7 +17,8 @@ congestus-5      1.6  25  h=30 nz=160 mixed=600 top=4300 lapse=3.3e-3 dry=2.6e-6
 stratocumulus-1  0.2  30  h=32 nz=64 mixed=500 top=950 inv=0.04 lapse=2.0e-3 dry=1.2e-6 radius=1100 patch=0.2 shear=0.8e-3 q=16.4e-3 seed=7 light=3000
 stratocumulus-2  0.2  34  h=32 nz=64 mixed=500 top=950 inv=0.04 lapse=2.0e-3 dry=1.2e-6 radius=1200 patch=0.18 shear=1.2e-3 q=16.4e-3 seed=17 light=3000
 stratocumulus-3  0.2  27  h=32 nz=64 mixed=500 top=1000 inv=0.04 lapse=2.0e-3 dry=1.2e-6 radius=1000 patch=0.22 shear=0.4e-3 q=16.4e-3 seed=31 light=3000
-cumulonimbus-1   1.3  30  h=90 n=256 nz=160 mixed=600 top=9300 lapse=3.6e-3 inv=0.03 above=0.02 dry=1.6e-6 radius=1300 patch=1.0 q=17.0e-3 seed=5 light=6300
-cumulonimbus-2   1.3  34  h=90 n=256 nz=160 mixed=600 top=9300 lapse=3.6e-3 inv=0.03 above=0.02 dry=1.6e-6 radius=1500 patch=0.9 shear=1.5e-3 q=17.0e-3 seed=19 light=6300
+cumulonimbus-1   1.3  32  h=90 n=256 nz=160 mixed=600 top=9300 lapse=3.3e-3 inv=0.03 above=0.02 dry=1.5e-6 radius=2000 patch=1.0 shear=0.3e-3 q=17.0e-3 seed=5 light=6300
+cumulonimbus-2   1.3  35  h=90 n=256 nz=160 mixed=600 top=9300 lapse=3.4e-3 inv=0.03 above=0.02 dry=1.5e-6 radius=2300 patch=0.9 shear=0.6e-3 q=17.0e-3 seed=19 light=6300
 cumulonimbus-3   1.3  28  h=90 n=256 nz=160 mixed=600 top=9300 lapse=3.5e-3 inv=0.03 above=0.02 dry=1.5e-6 radius=1200 patch=1.2 shear=0.5e-3 q=17.0e-3 seed=37 light=6300
-cumulonimbus-4   1.3  32  h=90 n=256 nz=160 mixed=600 top=9300 lapse=3.7e-3 inv=0.03 above=0.02 dry=1.5e-6 radius=1800 patch=0.8 shear=1.0e-3 q=17.0e-3 seed=53 light=6300
+cumulonimbus-4   1.3  30  h=90 n=256 nz=160 mixed=600 top=9300 lapse=3.2e-3 inv=0.03 above=0.02 dry=1.5e-6 radius=1700 patch=1.2 shear=0.8e-3 q=17.0e-3 seed=53 light=6300
+cumulonimbus-5   1.3  33  h=90 n=256 nz=160 mixed=600 top=9300 lapse=3.4e-3 inv=0.03 above=0.02 dry=1.4e-6 radius=1500 patch=1.2 shear=0.4e-3 q=17.0e-3 seed=37 light=6300
