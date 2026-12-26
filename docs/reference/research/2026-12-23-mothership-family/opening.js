@@ -32,7 +32,9 @@ function FLIGHT(name = 'flower') { const text = require('fs').readFileSync(requi
 // How near the camera comes to a leaf on a flight: [m, second, crown, leaf]; and the most the look turns, degrees a second
 function passes(name) { const f = FLIGHT(name); let best = [1e12], turn = 0, jump = 0, last = null; for (let t = 0; t < f.seconds; t += 0.1) { const eye = f.cam(t).p, ps = pose(f.open(t), 'cup'); for (let i = 0; i < 3; i++) for (let k = 0; k < 13; k++) for (let a = 0; a <= 40; a++) { const s = ps[i].out * (a / 40) ** 0.95, m = on(i, k, s, 0, ps[i]); if (Math.hypot(...m.map((v, j) => v - eye[j])) - 2000 > best[0]) continue; for (let c = -12; c <= 12; c++) { const d = Math.hypot(...on(i, k, s, c / 12, ps[i]).map((v, j) => v - eye[j])); if (d < best[0]) best = [d, t, i, k]; } } }
   const look = (t) => { const c = f.cam(t), d = c.to.map((v, i) => v - c.p[i]), l = Math.hypot(...d); return d.map((v) => v / l); }; for (let t = 0; t < f.seconds - 0.05; t += 1 / 60) { const a = look(t), b = look(t + 1 / 60), w = [a[1] * b[2] - a[2] * b[1], a[2] * b[0] - a[0] * b[2], a[0] * b[1] - a[1] * b[0]].map((v) => v * 60 / rad); turn = Math.max(turn, Math.hypot(...w)); if (last) jump = Math.max(jump, Math.hypot(...w.map((v, i) => v - last[i]))); last = w; } return { best, turn, jump }; }
-module.exports = { OPEN, pose, on, half, deep, meets, FLIGHT, passes };
+// How long, hours: sliding out, fanning round, and one gold leaf's own swing over all 90 degrees. The keel's tubes bear what they bear, and a swing twice as far in one go takes 1.4 times as long (cup.js THE SWING)
+const HOURS = (() => { const one = U.FOUND.swing * Math.sqrt(OPEN.foot / 32); return { slide: C.away, fan: one / (1 - 2 * OPEN.later), one }; })();
+module.exports = { HOURS, OPEN, pose, on, half, deep, meets, FLIGHT, passes };
 if (require.main !== module) return;
 
 // node opening.js board <folder> <out.svg>: the flight as eight stills, each with a small map of where the camera is. The folder holds
@@ -53,6 +55,5 @@ say('THE WAY TO THE DOCKS'); { let inner = 1e9, mouth = 1e9; const p = pose(OPEN
 
 say('DOES ONE PASS THROUGH ANOTHER?'); for (const to of ['cup', 'out', 'back']) { const all = meets(OPEN, to), hit = all.filter((q) => q[1]); say(`  on the way to ${to}, looked at in ${all.length} places: ${hit.length ? hit.map((q) => `${f(q[0], 2)}: ${q[1]}`).join(', ') : 'nowhere'}`); must(!hit.length, `leaves meet on the way to ${to}`); }
 
-// How long: the keel's tubes bear what they bear, and a swing twice as far in one go takes 1.4 times as long (cup.js THE SWING)
-{ const deg = 54 - OPEN.foot - 54, one = U.FOUND.swing * Math.sqrt(OPEN.foot / 32), all = one / (1 - 2 * OPEN.later); say(`HOW LONG: ${f(C.away, 1)} hours to slide out at 1.6 m/s, then ${f(all, 1)} to fan out, ${f(one, 1)} of them for each gold leaf over ${OPEN.foot} degrees: ${f(C.away + all, 1)} in all`); }
+say(`HOW LONG: ${f(HOURS.slide, 1)} hours to slide out at 1.6 m/s, then ${f(HOURS.fan, 1)} to fan out, ${f(HOURS.one, 1)} of them for each gold leaf over ${OPEN.foot} degrees: ${f(HOURS.slide + HOURS.fan, 1)} in all`);
 say(bad.length ? 'NOT TRUE: ' + bad.join('; ') : 'all checks hold');

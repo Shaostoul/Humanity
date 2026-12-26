@@ -15,7 +15,7 @@ A home that travels between the stars: two rings that turn, one still spine thro
 |  | In the game | Planned, with eight towns a ring |
 |---|---|---|
 | Length, tip to tip | 6.3 km, without the docks | 6.8 km |
-| Across | 4.7 km | 5.1 km, and 31.3 km with its leaves cupped |
+| Across | 4.7 km | 5.1 km, and 31.4 km with its leaves cupped |
 | Homes | 33,154, of which 112 can be lived in | 33,498 |
 | People, if every plot grows food | about 125,000 | about 126,000 |
 | Weight | 0.91 billion tonnes | 0.99 billion tonnes, its tanks full |
@@ -105,7 +105,7 @@ The look, chosen on 2026-12-26. Nothing of it is in the game yet. All of it is o
 |  | What it is |
 |---|---|
 | The lotus of armor | 39 petals of steel round the open bow, open in peace, that shut in 45 minutes |
-| The big leaves | 39 leaves of colored solar film before the disc. Every day they stand cupped round the rings, hide 74% of them from the side and give 18 GW near a star like the Sun |
+| The big leaves | 39 leaves of colored solar film before the disc. Every day they stand cupped round the rings, hide 73% of them from the side and give 18 GW near a star like the Sun |
 | The still rings | three of the same kind: at the bow, between the two rings, and before the disc. They hold what turns with magnets, without spokes or cables |
 | The dark side | glows along its edges and veins, with stripes and large numbers |
 
