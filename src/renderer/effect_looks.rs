@@ -12,6 +12,7 @@
 //! THE LINE: the chosen things are drawn into a mask where they are seen, and the dots beside the mask
 //! are drawn on the screen. Its colour is the theme's own accent.
 
+use super::hand_in::TakesWork;
 use std::collections::BTreeMap;
 use std::sync::{Arc, RwLock};
 
@@ -361,7 +362,7 @@ impl LookPass {
 
     /// Draw `picture` in its look onto `screen`; `clock` is what moves in it goes by.
     #[allow(clippy::too_many_arguments)]
-    pub fn draw(&self, device: &wgpu::Device, queue: &wgpu::Queue, encoder: &mut wgpu::CommandEncoder, (view_proj, projection): (Mat4, Mat4), look: Numbers, clock: f32, warm: &[Warm], depth: &wgpu::TextureView, screen: &wgpu::TextureView, timing: Option<wgpu::RenderPassTimestampWrites<'_>>) {
+    pub fn draw(&self, device: &wgpu::Device, queue: &impl TakesWork, encoder: &mut wgpu::CommandEncoder, (view_proj, projection): (Mat4, Mat4), look: Numbers, clock: f32, warm: &[Warm], depth: &wgpu::TextureView, screen: &wgpu::TextureView, timing: Option<wgpu::RenderPassTimestampWrites<'_>>) {
         let Some(p) = &self.picture else { return };
         let warm = &warm[..warm.len().min(MOST_WARM)];
         let told = Told {
@@ -393,7 +394,7 @@ impl LookPass {
 
     /// Draw the line round `things` onto `screen`. `color` is as the theme writes it (0 to 1 a part).
     #[allow(clippy::too_many_arguments)]
-    pub fn outline(&mut self, device: &wgpu::Device, queue: &wgpu::Queue, encoder: &mut wgpu::CommandEncoder, view_proj: Mat4, things: &[(&super::mesh::Mesh, Mat4)], style: Outline, color: [f32; 3], size: (u32, u32), depth: &wgpu::TextureView, (screen, found): (&wgpu::TextureView, wgpu::LoadOp<wgpu::Color>), timing: [Option<wgpu::RenderPassTimestampWrites<'_>>; 2]) {
+    pub fn outline(&mut self, device: &wgpu::Device, queue: &impl TakesWork, encoder: &mut wgpu::CommandEncoder, view_proj: Mat4, things: &[(&super::mesh::Mesh, Mat4)], style: Outline, color: [f32; 3], size: (u32, u32), depth: &wgpu::TextureView, (screen, found): (&wgpu::TextureView, wgpu::LoadOp<wgpu::Color>), timing: [Option<wgpu::RenderPassTimestampWrites<'_>>; 2]) {
         if things.is_empty() {
             return;
         }
@@ -528,7 +529,7 @@ impl Renderer {
                 pass.outline(&self.device, &self.queue, &mut encoder, view_proj, &things, style, finish.outline, size, &self.depth_view, (&over, found), [self.pass_timer("gpu.outline"), self.pass_timer("gpu.outline")]);
             }
         }
-        self.queue.submit(std::iter::once(encoder.finish()));
+        self.queue.hand_in(encoder);
         self.look_pass = Some(pass);
     }
 }

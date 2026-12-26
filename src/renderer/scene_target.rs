@@ -32,6 +32,7 @@
 #[path = "hdr_display.rs"]
 pub mod hdr_display;
 
+use super::hand_in::TakesWork;
 use super::exposure::Seen;
 use super::picture_look::Rows;
 use super::Renderer;
@@ -357,31 +358,31 @@ impl PresentPass {
     }
 
     /// Turn the dither on or off (the showcase key `present_dither`).
-    pub fn set_dither(&mut self, queue: &wgpu::Queue, on: bool) {
+    pub fn set_dither(&mut self, queue: &impl TakesWork, on: bool) {
         self.dither = on;
         self.send_params(queue);
     }
 
     /// The look of the next picture shown (renderer/picture_look.rs `show_look`).
-    pub(super) fn set_look(&self, queue: &wgpu::Queue, rows: &Rows) {
+    pub(super) fn set_look(&self, queue: &impl TakesWork, rows: &Rows) {
         queue.write_buffer(&self.look, 0, bytemuck::bytes_of(rows));
     }
 
     /// The share of each pixel's light the glow spreads (renderer/bloom.rs).
-    pub(super) fn set_bloom_share(&mut self, queue: &wgpu::Queue, share: f32) {
+    pub(super) fn set_bloom_share(&mut self, queue: &impl TakesWork, share: f32) {
         self.bloom_share = share;
         self.send_params(queue);
     }
 
     /// Show the next picture to an eye that sees like this (`exposure::Eyes::sees`).
-    pub(super) fn set_seen(&mut self, queue: &wgpu::Queue, seen: Seen) {
+    pub(super) fn set_seen(&mut self, queue: &impl TakesWork, seen: Seen) {
         if self.seen != seen {
             self.seen = seen;
             self.send_params(queue);
         }
     }
 
-    fn send_params(&self, queue: &wgpu::Queue) {
+    fn send_params(&self, queue: &impl TakesWork) {
         queue.write_buffer(&self.params, 0, bytemuck::bytes_of(&present_flags(self.output_format, self.dither, self.bloom_share, &self.seen)));
     }
 
@@ -489,7 +490,7 @@ impl Renderer {
         self.show_look(true);
         self.present.encode(&mut encoder, &self.scene, display, self.pass_timer(gpu_id));
         self.encode_hdr_world(&mut encoder);
-        self.queue.submit(std::iter::once(encoder.finish()));
+        self.queue.hand_in(encoder);
         self.end_sun_glare();
     }
 
@@ -539,10 +540,10 @@ impl Renderer {
                 // A screenshot has the look the window has; a screen inside the world is seen through it already.
                 self.show_look(!retain);
                 self.present.encode(&mut encoder, scratch, display, self.pass_timer(gpu_id));
-                self.queue.submit(std::iter::once(encoder.finish()));
                 if let Some(eye) = own_eye {
-                    eye.sent();
+                    eye.ask(&encoder);
                 }
+                self.queue.hand_in(encoder);
             }
         }
         self.end_sun_glare();

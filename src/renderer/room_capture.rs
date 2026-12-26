@@ -493,7 +493,7 @@ impl Renderer {
         }
         let mut encoder = self.device.create_command_encoder(&wgpu::CommandEncoderDescriptor { label: Some("Room Picture Encoder") });
         self.reflect.rooms.finish(&self.device, &self.queue, &mut encoder, slot as u32, self.compute_pass_timer("gpu.room_pictures_filter"));
-        self.queue.submit(std::iter::once(encoder.finish()));
+        self.queue.hand_in(encoder);
         self.reflect.rooms.work = None;
         if let Some(s) = self.reflect.rooms.slots[slot].as_mut() {
             s.ready = true;

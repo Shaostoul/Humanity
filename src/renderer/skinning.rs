@@ -683,6 +683,7 @@ impl Renderer {
 
     /// Start a frame's skinning: nothing queued, the palette empty.
     pub fn skin_begin_frame(&mut self) {
+        self.local_shadows.heads.near.clear();
         if let Some(sk) = self.skinning.as_mut() {
             sk.staging.clear();
             sk.keys.clear();
@@ -881,6 +882,11 @@ impl Renderer {
             pass.set_bind_group(0, &s.bind, &[]);
             pass.dispatch_workgroups(count.div_ceil(WORKGROUP), 1, 1);
         }
+    }
+
+    /// Whether `draw_skinned_middle` has any body to draw now.
+    pub(super) fn has_skinned_middle(&self) -> bool {
+        !self.reflect.rooms.drawing && self.skinning.as_ref().is_some_and(|sk| !sk.middle.is_empty() || (self.mirror_view_active() && !sk.mirror_twins.is_empty()))
     }
 
     /// The meshes the near bodies are drawn with (the scene list holds them as ordinary objects).

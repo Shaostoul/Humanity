@@ -182,6 +182,10 @@ impl Storage {
             )?;
             // Their door stays open to whom it was (home_guests.rs).
             tx.execute("UPDATE game_home_guests SET plot_id = ?3 WHERE world_id = ?1 AND owner_did = ?2", params![world, owner, to])?;
+            // And the copy visitors are shown goes along, unless it is sealed: that one is of the home on the old plot, and nobody could
+            // open it as this one's. Their app sends another.
+            let sealed = humanity_protocol::home_seal::MAGIC.as_slice();
+            tx.execute("DELETE FROM game_home_copies WHERE world_id = ?1 AND owner_did = ?2 AND substr(copy, 1, ?3) = ?4", params![world, owner, sealed.len() as i64, sealed])?;
             // What is packed there for somebody who lived on it before (homes_away.rs) is theirs, and stays.
             let pieces: Vec<StoredPiece> = read_pieces(&tx, "world_id = ?1 AND frame = ?2 AND packed_for IS NULL", params![world, frame_of(&from)])?.iter().map(&stands).collect();
             stand_at(&tx, &pieces)?;

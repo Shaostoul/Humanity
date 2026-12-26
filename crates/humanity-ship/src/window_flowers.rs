@@ -1,5 +1,6 @@
 //! FLOWERS AT THE HOUSE (2026-12-25; docs/design/home-grid.md section 13.7): a box of them under every window that
-//! looks out, a tub on each side of every outside door, and a ring of them round every lamp post.
+//! looks out, a tub on each side of every outside door, a ring of them round every lamp post, and what hangs over the
+//! edge of a planted roof (section 11.11).
 //!
 //! WHY. The operator, 2026-12-24: "We're living our entire lives on here so we want it to be fun lively beautiful
 //! and morale boosting. Hence all the plants and art and animals."
@@ -12,7 +13,9 @@
 //! boxes too: under a window, on the side that is outdoors; beside a door, where there is room for a tub and it stands
 //! in nobody's way. A home's never hang over the line into the next plot; a shared hall's may stand on the street it
 //! is built along. A lamp post is a wall 10 cm long with a lamp at its head, and wears its ring over people's heads,
-//! right under the lamp, so that its shadow at night lies round the post's foot. They are only seen: nobody bumps into them, and nothing in them grows, drinks or is picked.
+//! right under the lamp, so that its shadow at night lies round the post's foot. A planted roof's edge is a low outside
+//! wall that stands on it (`HomeStructure::hanging`): the roof's own plants grow over that and down the wall outside, a few metres of
+//! them and a gap in turn, and end over the windows' tops. They are only seen: nobody bumps into them, and nothing in them grows, drinks or is picked.
 //!
 //! WHAT THEY ARE MADE OF: a box, painted with the house's frames (`ShellPart::Trim`), and in it a mound of leaves with
 //! the flowers on it, in colours of their own (`ShellPart::Flowers`), a mesh a colour. The mound's inside is a low dark
@@ -22,7 +25,8 @@
 //!
 //! WHAT IT COSTS: about 1,700 triangles a metre of box near by and 600 on a copy, and 1,800 to 2,800 a lamp post's ring. A home has 3 to 5 m of them, so 5,000
 //! to 8,000 near; the town hall, the mall and the commons 40 to 70 m each, 0.6 ms for all of them in view at the
-//! 2.3 ns a triangle measured on the operator's card. Worked out, not measured yet.
+//! 2.3 ns a triangle measured on the operator's card. What hangs over a roof's edge is over people's heads, so it is made as
+//! a copy's is, near by too: about 600 a metre, 60,000 round the whole of the town hall. Worked out, not measured yet.
 
 use glam::Vec3;
 use humanity_core::vertex::Vertex;
@@ -105,6 +109,12 @@ const BESIDE_M: f32 = 0.08;
 const RING_M: (f32, f32, f32) = (0.3, 0.24, 2.5);
 /// How much farther down it hangs from a ring than before a box, metres: people look up at it.
 const TRAIL_M: f32 = 0.13;
+/// How far down a planted roof's own plants hang over its edge, metres; a row's own `hang_cm` comes on top.
+const OVER_M: f32 = 0.65;
+/// The tallest wall at a roof's edge that they grow over, metres.
+const EDGE_M: f32 = 0.6;
+/// How long a stretch of them is, and the gap to the next, at least and at most, metres.
+const STRETCH_M: ((f32, f32), (f32, f32)) = ((1.2, 3.4), (0.3, 1.4));
 /// The longest wall that is a post, metres.
 const POST_M: f32 = 0.3;
 /// How far within the box's edge the mound of leaves begins, metres.
@@ -113,6 +123,11 @@ const BOARD_M: f32 = 0.018;
 const LEAVES_PER_M2: f32 = 850.0;
 /// Of how many leaves one is drawn on a copy, twice as long and wide.
 const ONE_IN: f32 = 4.0;
+/// And of how many on what hangs from a roof near you: it is over your head, and there are a hundred metres of it on the town hall. At this
+/// about 900 triangles a metre, 0.1 ms for the half of it that can be in view.
+const ONE_IN_ABOVE: f32 = 3.0;
+/// Times as many flowers to a metre there as in a box: more of it shows.
+const MORE_ABOVE: f32 = 1.8;
 /// How far apart the mound's sections are, near by and on a copy, metres.
 const SECTION_M: (f32, f32) = (0.11, 0.3);
 /// How much of the leaves' light the mound's inside, between them, throws back.
@@ -220,6 +235,40 @@ impl HomeStructure {
         out
     }
 
+    /// Where the plants of a planted roof hang over its edge: along each low outside wall that stands on a roof
+    /// (`ShellPart::Walls`, its foot at the top of a slab with `roof_eaves`), a stretch of them and a gap in turn, and none
+    /// over the next plot. Each is as deep as the wall is thick, its rim at the wall's top, and has no box of its own.
+    pub fn hanging(&self) -> Vec<Planter> {
+        let mut out = Vec::new();
+        for (n, wall) in self.walls.iter().enumerate().filter(|(_, w)| w.part == ShellPart::Walls && w.openings.is_empty() && w.height <= EDGE_M) {
+            let (a, along, len, _) = line(wall);
+            let half = wall.resolved_thickness() * 0.5;
+            let side = Vec3::new(-along.z, 0.0, along.x);
+            let on_the_roof = |p: Vec3| self.floors.iter().any(|s| s.roof_eaves.is_some() && (s.top - wall.base).abs() < 0.01 && s.contains(p.x, p.z));
+            // The roof on one side of it, and nothing on the other.
+            let middle = a + along * (len * 0.5);
+            let way = match [side, -side].map(|w| on_the_roof(middle + w * (half + 0.1))) {
+                [false, true] => side,
+                [true, false] => -side,
+                _ => continue,
+            };
+            let outside = middle + way * (half + 0.1);
+            if outside.z > self.depth {
+                continue;
+            }
+            let mut chance = Chance((n as u32 + 1).wrapping_mul(0x51d7_348d));
+            let mut from = chance.within(STRETCH_M.1 .0, STRETCH_M.1 .1);
+            let to = len - STRETCH_M.1 .0;
+            while from + STRETCH_M.0 .0 < to {
+                let long = chance.within(STRETCH_M.0 .0, STRETCH_M.0 .1).min(to - from);
+                let at = a + along * (from + long * 0.5) - way * half + Vec3::Y * wall.height;
+                out.push(Planter { at, along, out: way, size: Vec3::new(long, wall.height, 2.0 * half), round: false });
+                from += long + chance.within(STRETCH_M.1 .0, STRETCH_M.1 .1);
+            }
+        }
+        out
+    }
+
     /// The boxes and tubs of this body with `row`'s flowers in them, in the body's own metres: the boards, painted with the
     /// frames, then what is in them, a mesh a colour. `near`: as you see them close by, else as a copy has them.
     pub fn bake_flowers(&self, row: &FlowerRow, near: bool) -> Vec<ShellGroup> {
@@ -239,10 +288,20 @@ impl HomeStructure {
             }
             let mound = Mound::of(p, row.hang_cm / 100.0, near, &mut chance);
             mound.inside(&mut inside);
-            leaves_on(&mut green, &mound, near, &mut chance);
+            leaves_on(&mut green, &mound, if near { 1.0 } else { ONE_IN }, &mut chance);
             heads_on(&mut heads, &mut middles, &mound, p, row, near, &mut chance);
         }
-        let plain = |part: ShellPart, (vertices, indices): Mesh, colour: [f32; 3]| ShellGroup { part, vertices, indices, colour };
+        for (n, p) in self.hanging().iter().enumerate() {
+            let mut chance = Chance((n as u32 + 1).wrapping_mul(0x6b43_a9b5));
+            let hang = OVER_M + row.hang_cm / 100.0;
+            let mut mound = Mound::of(p, hang, near, &mut chance);
+            // As many leaves on what hangs as its share of the whole: most of it.
+            mound.hangs = 2.0 * (p.size.x * 0.5 - BOARD_M) * 0.7 * hang / mound.area;
+            mound.inside(&mut inside);
+            leaves_on(&mut green, &mound, if near { ONE_IN_ABOVE } else { ONE_IN }, &mut chance);
+            heads_on(&mut heads, &mut middles, &mound, p, row, false, &mut chance);
+        }
+        let plain = |part: ShellPart, (vertices, indices): Mesh, colour: [f32; 3]| ShellGroup { part, vertices, indices, colour, floor: None };
         let linear = |c: (u8, u8, u8)| [c.0, c.1, c.2].map(humanity_core::run_materials::srgb_to_linear);
         let mut out = vec![
             plain(ShellPart::Trim, boxes, [wood[0], wood[1], wood[2]]),
@@ -281,6 +340,8 @@ struct Mound {
     /// How many steps each section has: 4, and one more where the leaves hang down.
     steps: usize,
     area: f32,
+    /// How many of the leaves and flowers are on the step that hangs, 0 to 1; 0: each step has as many.
+    hangs: f32,
 }
 
 impl Mound {
@@ -301,7 +362,7 @@ impl Mound {
                 [(0.0, 0.0), (0.92 * h, 0.25 * deep), (h, 0.6 * deep), (0.62 * h, 0.98 * deep), (0.0, deep + 0.035), (-down, deep + 0.03)].map(|(up, out)| p.point(across * half, up, out))
             })
             .collect();
-        Self { sections, steps: if hang > 0.0 { 5 } else { 4 }, area: 2.0 * half * (0.95 * deep + 1.4 * high + 0.7 * hang) }
+        Self { sections, steps: if hang > 0.0 { 5 } else { 4 }, area: 2.0 * half * (0.95 * deep + 1.4 * high + 0.7 * hang), hangs: 0.0 }
     }
 
     /// The mound in the ring `p`.
@@ -320,7 +381,7 @@ impl Mound {
             .collect();
         sections.push(sections[0]);
         let area = std::f32::consts::PI * (1.3 * rim * rim + 1.4 * (rim + 0.035) * hang);
-        Self { sections, steps: 5, area }
+        Self { sections, steps: 5, area, hangs: 0.0 }
     }
 
     /// The four corners of the piece between sections `i` and `i + 1` at step `j`, and the way it faces, out of the mound.
@@ -351,16 +412,22 @@ impl Mound {
         };
         let n = self.sections.len() - 1;
         let (i, u) = within(chance.next() * n as f32, n);
-        let (j, v) = within(chance.within(from, self.steps as f32), self.steps);
+        let last = self.steps as f32 - 1.0;
+        let step = match self.hangs {
+            h if h <= 0.0 => chance.within(from, last + 1.0),
+            h if chance.next() < h => chance.within(last, last + 1.0),
+            _ => chance.within(from, last),
+        };
+        let (j, v) = within(step, self.steps);
         let ([a, b, c, d], normal) = self.piece(i, j);
         (a.lerp(b, u).lerp(d.lerp(c, u), v), normal)
     }
 }
 
-/// The leaves on `mound`, their tips hanging.
-fn leaves_on(green: &mut Mesh, mound: &Mound, near: bool, chance: &mut Chance) {
-    let (share, large) = if near { (1.0, 1.0) } else { (1.0 / ONE_IN, 2.0) };
-    for _ in 0..(mound.area * LEAVES_PER_M2 * share).round() as usize {
+/// The leaves on `mound`, their tips hanging: one of every `one_in`, as much larger.
+fn leaves_on(green: &mut Mesh, mound: &Mound, one_in: f32, chance: &mut Chance) {
+    let large = one_in.sqrt();
+    for _ in 0..(mound.area * LEAVES_PER_M2 / one_in).round() as usize {
         // Hardly any right by the wall, where nobody sees it.
         let (at, out) = mound.spot(0.35, chance);
         let normal = (out + Vec3::Y * 0.25 + chance.way() * 0.55).normalize_or(out);
@@ -378,8 +445,9 @@ fn leaves_on(green: &mut Mesh, mound: &Mound, near: bool, chance: &mut Chance) {
 fn heads_on(heads: &mut [Mesh], middles: &mut Mesh, mound: &Mound, p: &Planter, row: &FlowerRow, near: bool, chance: &mut Chance) {
     let all: u32 = row.colours.iter().map(|c| c.1).sum();
     let r = row.head_cm / 200.0;
+    let (many, petals) = if mound.hangs > 0.0 { (MORE_ABOVE, 6) } else { (1.0, 4) };
     // As many a metre as the row says in a box, and in a tub as many to its depth.
-    for _ in 0..((p.size.x - 2.0 * BOARD_M) * row.per_m * p.size.z / BOX_M.1).round() as usize {
+    for _ in 0..((p.size.x - 2.0 * BOARD_M) * row.per_m * many * p.size.z / BOX_M.1).round() as usize {
         // In a ring over your head, on what you see of it from below.
         let (at, out) = mound.spot(if p.round { 2.0 } else { 0.35 }, chance);
         let at = at + out * chance.within(0.02, 0.05);
@@ -392,7 +460,7 @@ fn heads_on(heads: &mut [Mesh], middles: &mut Mesh, mound: &Mound, p: &Planter, 
         let Some(mesh) = colour.and_then(|c| heads.get_mut(c)) else { continue };
         let up = (out + Vec3::Y * 0.35 + chance.way() * 0.35).normalize_or(out);
         if !near {
-            flower(mesh, at, up, r, 4, 0.5, chance.next());
+            flower(mesh, at, up, r, petals, 0.5, chance.next());
         } else if !row.ball {
             flower(mesh, at, up, r, if row.head_cm < 3.0 { 4 } else { 6 }, 0.3, chance.next());
             if row.middle.is_some() {

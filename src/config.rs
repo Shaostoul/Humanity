@@ -683,6 +683,9 @@ pub struct AppConfig {
     /// cross on the brightest stars, drawn additively over the star points.
     #[serde(default = "default_true")]
     pub sky_star_halos: bool,
+    /// How much of the stars is left in space beside something sunlit, 0 (what an eye sees) to 1 (a film's sky): renderer/sky_frame.rs.
+    #[serde(default = "default_sky_stars_in_light")]
+    pub sky_stars_in_light: f32,
     /// Star-catalog load CEILING (2026-07-12 dev tooling). "auto" (default,
     /// biggest installed wins -- players unchanged), "standard"/"minimal"
     /// (force the shipped 120k stars.bin for a fast boot), "extended" (cap at
@@ -941,6 +944,10 @@ pub struct AppConfig {
     pub picture_folder: String,
     #[serde(default)]
     pub picture_without_interface: bool,
+    /// Leaves and grass in the light (2026-12-25, Settings > Graphics > Light and sky, renderer/leaves.rs): a level id of
+    /// data/lighting/leaves.ron.
+    #[serde(default = "default_leaf_light")]
+    pub leaf_light: String,
     /// The sea near the eye (2026-12-23, Settings > Graphics > Light and sky, renderer/clear_water.rs): a level id
     /// of data/water/clear_water.ron.
     #[serde(default = "default_clear_water")]
@@ -1455,6 +1462,7 @@ fn default_sfx_volume() -> f32 { 0.7 }
 fn default_ui_volume() -> f32 { 1.0 }
 fn default_sky_orbit_mode() -> String { "planets".to_string() }
 fn default_sky_milkyway_intensity() -> f32 { 1.0 }
+fn default_sky_stars_in_light() -> f32 { 0.25 }
 fn default_sky_glow_tier() -> String { "standard".to_string() }
 fn default_star_catalog_tier() -> String { "auto".to_string() }
 fn default_world_prep() -> String { "on_play".to_string() }
@@ -1592,6 +1600,7 @@ fn default_picture_look() -> String { crate::renderer::picture_look::NATURAL.to_
 fn default_picture_look_strength() -> f32 { crate::renderer::picture_look::DEFAULT_STRENGTH }
 fn default_camera_blur() -> String { crate::renderer::camera_blur::DEFAULT_CHOICE.to_string() }
 fn default_motion_blur_strength() -> f32 { crate::renderer::camera_blur::DEFAULT_STRENGTH }
+fn default_leaf_light() -> String { crate::renderer::leaves::DEFAULT_LEVEL.to_string() }
 fn default_clear_water() -> String { crate::renderer::clear_water::DEFAULT_LEVEL.to_string() }
 fn default_terrain_builds_per_frame() -> f32 { 64.0 }
 fn default_panel_width() -> f32 { 220.0 }
@@ -1981,6 +1990,7 @@ impl AppConfig {
             sky_milkyway_intensity: state.prefs.settings.sky_milkyway_intensity,
             sky_glow_tier: state.prefs.settings.sky_glow_tier.clone(),
             sky_star_halos: state.prefs.settings.sky_star_halos,
+            sky_stars_in_light: state.prefs.settings.sky_stars_in_light,
             star_catalog_tier: state.prefs.settings.star_catalog_tier.clone(),
             world_prep: state.prefs.settings.world_prep.clone(),
             planet_lod_px: state.prefs.settings.planet_lod_px,
@@ -2029,6 +2039,7 @@ impl AppConfig {
             aerial_strength: state.prefs.settings.aerial_strength,
             near_shade: state.prefs.settings.near_shade.clone(),
             surface_relief: state.prefs.settings.surface_relief.clone(),
+            leaf_light: state.prefs.settings.leaf_light.clone(),
             clear_water: state.prefs.settings.clear_water.clone(),
             screens_light: state.prefs.settings.screens_light,
             hdr_display: state.prefs.settings.hdr_display,
@@ -2342,6 +2353,7 @@ impl AppConfig {
             "standard".to_string()
         };
         state.prefs.settings.sky_star_halos = self.sky_star_halos;
+        state.prefs.settings.sky_stars_in_light = self.sky_stars_in_light.clamp(0.0, 1.0);
         // Sanitize the star-catalog tier ceiling: known values pass through,
         // anything else (hand-edited/empty/old config) means "auto" so a player
         // who downloaded a bigger catalog is never silently downgraded.
@@ -2453,6 +2465,7 @@ impl AppConfig {
         state.prefs.settings.aerial_strength = self.aerial_strength.clamp(0.0, 2.0);
         state.prefs.settings.near_shade = self.near_shade.clone();
         state.prefs.settings.surface_relief = self.surface_relief.clone();
+        state.prefs.settings.leaf_light = self.leaf_light.clone();
         state.prefs.settings.clear_water = self.clear_water.clone();
         let nits = crate::renderer::scene_target::hdr_display::limits();
         state.prefs.settings.screens_light = self.screens_light;

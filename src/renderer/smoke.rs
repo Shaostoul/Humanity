@@ -805,7 +805,7 @@ impl SmokePass {
     /// Draw the `k`th smoke of this picture over `color`, the farthest first, before what stands nearer in `depth` (reversed, endless:
     /// how near the picture begins by how far it is). A smoke of nothing is not drawn. `timers`: of its cells, and of its picture.
     #[allow(clippy::too_many_arguments)]
-    pub fn one(&self, device: &wgpu::Device, queue: &wgpu::Queue, enc: &mut wgpu::CommandEncoder, color: &wgpu::TextureView, depth: &wgpu::TextureView, smoke: &Smoke, seen: &Seen, k: usize, mut timers: (Option<wgpu::ComputePassTimestampWrites>, Option<wgpu::RenderPassTimestampWrites>)) {
+    pub fn one(&self, device: &wgpu::Device, queue: &impl super::hand_in::TakesWork, enc: &mut wgpu::CommandEncoder, color: &wgpu::TextureView, depth: &wgpu::TextureView, smoke: &Smoke, seen: &Seen, k: usize, mut timers: (Option<wgpu::ComputePassTimestampWrites>, Option<wgpu::RenderPassTimestampWrites>)) {
         let (Smoke { trail, look, flight, wave, .. }, room) = (smoke, &self.rooms[k]);
         let puffs = trail.puffs(look);
         if puffs.is_empty() || look.thick <= 0.0 {

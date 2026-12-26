@@ -18,6 +18,7 @@
 //! BUDGET (stated before it was built): at most 0.3 ms of graphics time with prints all round the view,
 //! 0.05 ms where there are none, 0.05 ms of processor time; 60 KB.
 
+use super::hand_in::TakesWork;
 use glam::{Quat, Vec3};
 use serde::Deserialize;
 
@@ -281,7 +282,7 @@ impl SurfaceMarks {
 
     /// This frame's marks, oldest first (a later one lies over an earlier), and its sidewalks' stones. Should they
     /// need more room than there is, the oldest marks are left out.
-    pub fn set(&mut self, queue: &wgpu::Queue, marks: &[Mark], kinds: &[MarkKind], paths: &[[f32; 4]]) {
+    pub fn set(&mut self, queue: &impl TakesWork, marks: &[Mark], kinds: &[MarkKind], paths: &[[f32; 4]]) {
         self.count = marks.len();
         if marks.is_empty() && paths.is_empty() && !self.any {
             return;

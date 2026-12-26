@@ -8,6 +8,7 @@ use glam::{Quat, Vec3};
 use crate::engine::color::hsv_to_rgb;
 use crate::engine::frame_floor::PlateParts;
 use crate::engine::home_spawn::spawn_home_machine_entity;
+use crate::engine::plot_gardens;
 use crate::engine::state::{EngineState, GrowSpot};
 use crate::renderer::mesh::Mesh;
 use crate::renderer::model_materials::Levels;
@@ -387,13 +388,13 @@ fn stand_in_mesh(device: &wgpu::Device) -> Mesh {
 }
 
 /// A new mesh and material slot from the renderer, holding a stand-in until it is filled.
-fn new_slot(r: &mut crate::renderer::Renderer) -> Slot {
+pub(crate) fn new_slot(r: &mut crate::renderer::Renderer) -> Slot {
     let mesh = stand_in_mesh(&r.device);
     (r.add_mesh(mesh), r.add_material_full([1.0; 4], 0.0, 1.0, 0.0, 0.0))
 }
 
 /// Put a slot nothing uses to rest: its mesh becomes a stand-in (the buffers it held are freed).
-fn park_slot(r: &mut crate::renderer::Renderer, parts: &mut PlateParts, (mi, _): Slot) {
+pub(crate) fn park_slot(r: &mut crate::renderer::Renderer, parts: &mut PlateParts, (mi, _): Slot) {
     parts.let_go(r, mi);
     let mesh = stand_in_mesh(&r.device);
     r.replace_mesh(mi, mesh);
@@ -613,7 +614,8 @@ pub(crate) fn auto_room_lights(
 /// - The walking colliders (`wall_collision::ship_wall_segments`): an open plot's corridor and
 ///   home walls stop this player, and its street or Commons wall lets them through.
 /// - The door placements (`door_panels::ship_panel_placements`): an open plot's corridor doors
-///   open for this player. The list keeps its length and order whatever is open, so each door is
+///   open for this player. The list keeps its length and order whatever is open, but for the doors
+///   inside a home shown, which are its last (engine/shown_home.rs), so each door is
 ///   swapped in place and keeps its open fraction, its manual-open flag and its live lock states.
 ///   (`rebuild_door_panels` resets the last two, which is right after a structure edit and wrong
 ///   here: this runs while walking, as the player steps onto or off a plot.)
@@ -625,7 +627,7 @@ pub(crate) fn auto_room_lights(
 /// eye meets there, is the same open or not, and the neighbours' view is not made again
 /// (`neighbours::neighbour_view_at` finds it by the homes that stand; when a plot opens that stood as a copy,
 /// `surroundings::draw_changed` draws them first). Call it once after setting
-/// `ship.open`, only when it changed.
+/// `ship.open` or `ship.shown`, only when it changed.
 pub(crate) fn open_plots_changed(state: &mut EngineState) {
     let Some(ship) = state.gui_state.build.ship_structure.as_ref() else {
         return;
@@ -634,28 +636,45 @@ pub(crate) fn open_plots_changed(state: &mut EngineState) {
     let placements = humanity_ship::door_panels::ship_panel_placements(ship);
     let auto = || auto_room_lights(Some(ship), state.gui_state.world.room_bounds.iter().map(|r| ((r.min + r.max) * 0.5, r.max - r.min)));
     state.room_lights = home_lights(Some(ship), auto, state.gui_state.world_dev.gi_enabled);
+    let inside = ship.shown.as_ref().map_or(0, |s| s.panels(ship).len());
     set_walls(state, walls);
-    if !swap_door_placements(&mut state.door_panels, placements) {
-        // A different door count means the structure changed under us: the full rebuild.
+    crate::engine::room_gi::other_home_entered(state);
+    let locks: Vec<Vec<humanity_ship::lock_types::LockState>> = placements.iter().map(|p| p.locks.iter().map(|l| l.state).collect()).collect();
+    let Some(kept) = swap_door_placements(&mut state.door_panels, placements, inside) else {
+        // Other doors than there were means the structure changed under us: the full rebuild.
         rebuild_door_panels(state);
-    } else {
-        note_landing_doors(state);
-    }
+        return;
+    };
+    // The doors inside a home shown (engine/shown_home.rs) come and go at the end of the list: shut, and their locks as they were set.
+    let doors = state.door_panels.len();
+    state.door_manual_open.truncate(kept);
+    state.door_manual_open.resize(doors, false);
+    state.door_locks.truncate(kept);
+    state.door_locks.extend(locks.into_iter().skip(kept));
+    state.door_swing.truncate(kept);
+    state.door_swing.resize(doors, Default::default());
+    note_landing_doors(state);
 }
 
-/// Put `placements` in place of the doors' placements, each door keeping its open fraction, when
-/// the count is the same (true); else change nothing (false). `open_plots_changed`.
+/// Put `placements` in place of the doors' placements, each door that stands where it stood keeping its open fraction, and how many
+/// of them do. The last `inside` of the placements are the doors inside a home shown, which may be others or none; when any
+/// before those is another door, None, and nothing changes. `open_plots_changed`.
 fn swap_door_placements(
-    doors: &mut [(humanity_ship::door_panels::PanelPlacement, f32)],
+    doors: &mut Vec<(humanity_ship::door_panels::PanelPlacement, f32)>,
     placements: Vec<humanity_ship::door_panels::PanelPlacement>,
-) -> bool {
-    if placements.len() != doors.len() {
-        return false;
+    inside: usize,
+) -> Option<usize> {
+    let kept = doors.iter().zip(&placements).take_while(|(d, p)| d.0.center == p.center).count();
+    if kept < placements.len() - inside {
+        return None;
     }
-    for (d, p) in doors.iter_mut().zip(placements) {
+    doors.truncate(kept);
+    let mut placements = placements.into_iter();
+    for (d, p) in doors.iter_mut().zip(placements.by_ref()) {
         d.0 = p;
     }
-    true
+    doors.extend(placements.map(|p| (p, 0.0)));
+    Some(kept)
 }
 
 /// Build a machine's primitive mesh from its shape + size. Shared by load_world (initial spawn)
@@ -677,7 +696,8 @@ pub(crate) fn machine_mesh(device: &wgpu::Device, shape: &str, size: (f32, f32, 
 /// inside a solid box; otherwise [`machine_mesh`]. `machine_type` is the
 /// catalog key (`mushroom_rack`). Both machine paths draw through this: the
 /// world load and the editor's rebuild. A grow `tower` is its column, reservoir and cups
-/// (`engine::grow_tower`, 2026-12-22).
+/// (`engine::grow_tower`, 2026-12-22). A bed, a tray or a field of soil is the boards round it, as in the gardens
+/// (`plot_gardens::bed_frame`, 2026-12-25), and wants their material (`boards_material`).
 pub(crate) fn machine_body_mesh(
     device: &wgpu::Device,
     grow_media: &[humanity_systems::grow_machines::GrowMedium],
@@ -691,12 +711,16 @@ pub(crate) fn machine_body_mesh(
         return Mesh::soft_edged(device, &v, &ix);
     }
     // The first medium that matches, the one the farm divides it by.
-    match grow_media.iter().find(|m| m.matches(machine_type)).filter(|m| m.stacked) {
-        Some(m) => {
+    match grow_media.iter().find(|m| m.matches(machine_type)) {
+        Some(m) if m.stacked => {
             let (v, ix) = crate::engine::plant_layout::shelf_rack_geometry(size, m.plots.max(1));
             Mesh::soft_edged(device, &v, &ix)
         }
-        None => machine_mesh(device, shape, size),
+        Some(m) if m.soil => {
+            let (v, ix) = plot_gardens::boards_mesh(&plot_gardens::bed_frame(Vec3::ZERO, 0.0, size));
+            Mesh::soft_edged(device, &v, &ix)
+        }
+        _ => machine_mesh(device, shape, size),
     }
 }
 
@@ -1117,22 +1141,10 @@ pub(crate) fn build_machine_bodies(state: &mut EngineState, placements: &[humani
         .filter(|m| state.machine_model_materials.get(*m).is_some_and(|k| crate::engine::home_reuse::model_material_kept(k.drawn_at, divisor, reuse)))
         .collect();
     let read = crate::engine::machine_models::read_models(&state.asset_manager, &wanted, &kept, divisor);
-    // Each model's shared material, made once: instances of the same model share it, so the
-    // slot-reuse path never repaints it. The one time its pictures change is a change of Furniture
-    // detail level, and then they are REPLACED in place (`Renderer::set_model_material`): the old
-    // size's textures are freed with their bind group, so Simple really gives the memory back, and
-    // every sibling, rebuilt in this same pass (`furniture_detail::before_scene` forces the full
+    // Each model's shared material, so the slot-reuse path never repaints it. After a change of Furniture detail
+    // level every sibling, rebuilt in this same pass (`furniture_detail::before_scene` forces the full
     // rebuild), draws the new size.
-    for (path, model) in &read {
-        for (i, part) in model.iter().flat_map(|m| m.parts.iter().enumerate()) {
-            let Some(look) = &part.look else { continue };
-            let key = part_key(path, i);
-            let had = state.machine_model_materials.get(&key).map(|k| k.slot);
-            let slot = gpu!(state).renderer.set_model_material(had, look);
-            let made = crate::engine::machine_models::ModelMaterial { slot, drawn_at: divisor, bytes: look.bytes() };
-            state.machine_model_materials.insert(key, made);
-        }
-    }
+    crate::engine::machine_models::keep_materials(state, &read, divisor);
     let texture_bytes: u64 = read
         .iter()
         .flat_map(|(path, model)| (0..model.as_ref().map_or(0, |m| m.parts.len())).map(move |i| part_key(path, i)))
@@ -1201,9 +1213,13 @@ pub(crate) fn build_machine_bodies(state: &mut EngineState, placements: &[humani
                 let tower = crate::engine::grow_tower::Helix::of_machine(&tower_designs, ty);
                 bodies.of_shape(ty, &p.shape, p.size, || machine_body_mesh(&gpu_ref!(state).renderer.device, &state.gui_state.homes.grow_media, tower, ty, &p.shape, p.size))
             });
-        // The model's shared material, made above; none for a file with no picture, which draws in its
+        // The model's shared material, made above, or that of a bed's boards; none for a file with no picture, which draws in its
         // row's flat colour.
-        let textured_mat: Option<usize> = model_path.and_then(|m| state.machine_model_materials.get(m)).map(|k| k.slot);
+        let textured_mat: Option<usize> = match model_path {
+            Some(m) => state.machine_model_materials.get(m).map(|k| k.slot),
+            None if plot_gardens::is_boards(&state.gui_state.homes.grow_media, type_by_id.get(&p.id).map_or("", String::as_str)) => plot_gardens::boards_material(&mut gpu!(state).renderer),
+            None => None,
+        };
         // A model with a `physics.ron` beside it from NVIDIA SimReady (assets/model_physics.rs) says
         // on its walk-up card whose model it is: CC BY 4.0 asks for the credit "in any reasonable
         // manner", and the card is where the object is met. Its mass is NOT shown: NVIDIA's authored
@@ -1301,19 +1317,27 @@ pub(crate) fn build_machine_bodies(state: &mut EngineState, placements: &[humani
     // (grid across the footprint at top_y). Type looked up by instance id
     // (placements carry no catalog key).
     state.grow_positions.clear();
-    for p in placements {
-        if let Some(ty) = type_by_id.get(&p.id) {
-            state.grow_positions.push(GrowSpot {
-                ty: ty.clone(),
-                id: p.id.clone(),
-                pos: Vec3::new(p.pos.0, p.pos.1, p.pos.2),
-                yaw: p.rotation,
-                top_y: p.top_y,
-                size: p.size,
-                helix: crate::engine::grow_tower::Helix::of_machine(&tower_designs, ty),
-            });
-        }
+    let typed = placements.iter().filter_map(|p| Some((p, type_by_id.get(&p.id)?)));
+    state.grow_positions.extend(typed.map(|(p, ty)| grow_spot(p, ty, &p.id, &tower_designs)));
+}
+
+/// Where the plants of machine `p`, a `ty` of the catalog, stand; known as `id`.
+pub(crate) fn grow_spot(p: &humanity_ship::machines::PlacedMachine, ty: &str, id: &str, towers: &[crate::gui::TowerConfig]) -> GrowSpot {
+    GrowSpot {
+        ty: ty.to_string(),
+        id: id.to_string(),
+        pos: p.pos.into(),
+        yaw: p.rotation,
+        top_y: p.top_y,
+        size: p.size,
+        helix: crate::engine::grow_tower::Helix::of_machine(towers, ty),
     }
+}
+
+/// The floor one plot of a grow machine of `size` has, m2: a share of its own, or all of it where its plots stand on shelves.
+pub(crate) fn plot_m2(size: (f32, f32, f32), medium: &humanity_systems::grow_machines::GrowMedium) -> f32 {
+    let footprint = (size.0 * size.2).max(0.0);
+    if medium.stacked { footprint } else { footprint / medium.plots.max(1) as f32 }
 }
 
 /// Publish the home's grow machines for the farming system (2026-09-26),
@@ -1360,9 +1384,8 @@ pub(crate) fn publish_grow_plots(state: &mut EngineState) {
             enclosure: medium.enclosure.clone(),
         });
         if tower_cfg.is_none() {
-            let n = medium.plots.max(1);
-            let per_plot = if medium.stacked { footprint } else { footprint / n as f32 };
-            instances.entry(g.ty.clone()).or_default().push((g.id.clone(), n));
+            let per_plot = plot_m2(g.size, medium);
+            instances.entry(g.ty.clone()).or_default().push((g.id.clone(), medium.plots.max(1)));
             plot_area.insert(g.id.clone(), per_plot);
             plot_area.entry(g.ty.clone()).or_insert(per_plot);
         }
@@ -1473,12 +1496,14 @@ pub(crate) fn rebuild_plant_meshes(state: &mut EngineState) {
         ((c.health / 10.0) as u32).hash(&mut h);
     }
     state.grow_positions.len().hash(&mut h);
+    crate::engine::shown_home::number(state).hash(&mut h);
     // The plots' planned gardens are planned with the rest: a ship loaded after the first plan, a
     // bed placed in the own garden, a plot dealt another garden, and the showcase switch that turns
     // them off, plan again (`plot_gardens::jobs`). `prepare` works out each plot's garden first.
     crate::engine::plot_gardens::prepare(state);
     crate::engine::stones::prepare(state);
     crate::engine::lawns::prepare(state);
+    crate::engine::leaf_kinds::prepare(state);
     crate::engine::hedges::prepare(state);
     crate::engine::plot_gardens::planted_gardens_now(state).hash(&mut h);
     crate::engine::plot_gardens::far_gardens(state).hash(&mut h);
@@ -1608,6 +1633,8 @@ fn plan_plant_groups(state: &mut EngineState, pass: &mut PlantPass, forced: bool
     // plot of it holds, counted exactly as the farm counts them (the plot
     // areas `publish_grow_plots` put in the DataStore).
     let t0 = std::time::Instant::now();
+    // And what grows in the open home near you, as its owner's app sent it.
+    let theirs = crate::engine::shown_home::grown(state);
     let (stage_map, plot_plant_count) = {
         let plant_reg = state
             .data_store
@@ -1615,6 +1642,12 @@ fn plan_plant_groups(state: &mut EngineState, pass: &mut PlantPass, forced: bool
         let plot_areas = state.data_store.get::<HashMap<String, f32>>(units::PLOT_AREA_KEY);
         let mut stages: HashMap<String, Vec<String>> = HashMap::new();
         let mut counts: HashMap<(String, String), u32> = HashMap::new();
+        let names = |def: Option<&humanity_systems::farming::PlantDef>| -> Vec<String> {
+            match def {
+                Some(d) => d.stages().iter().map(|s| s.to_string()).collect(),
+                None => humanity_core::ecs::components::DEFAULT_GROWTH_STAGES.iter().map(|s| s.to_string()).collect(),
+            }
+        };
         for c in state
             .game_world
             .world
@@ -1623,21 +1656,18 @@ fn plan_plant_groups(state: &mut EngineState, pass: &mut PlantPass, forced: bool
         {
             let def = plant_reg.and_then(|r| r.get(&c.crop_def_id));
             if !stages.contains_key(&c.crop_def_id) {
-                let names: Vec<String> = def
-                    .map(|d| d.stages().iter().map(|s| s.to_string()).collect())
-                    .unwrap_or_else(|| {
-                        humanity_core::ecs::components::DEFAULT_GROWTH_STAGES
-                            .iter()
-                            .map(|s| s.to_string())
-                            .collect()
-                    });
-                stages.insert(c.crop_def_id.clone(), names);
+                stages.insert(c.crop_def_id.clone(), names(def));
             }
             if let Some(tid) = &c.tower_id {
                 counts.entry((c.crop_def_id.clone(), tid.clone())).or_insert_with(|| {
                     def.map_or(1, |d| units::plants_in_plot(d, units::plot_area(plot_areas, Some(tid))))
                 });
             }
+        }
+        for (g, c) in theirs.iter().flat_map(|g| g.crops.iter().map(move |c| (g, c))) {
+            let def = plant_reg.and_then(|r| r.get(&c.crop));
+            stages.entry(c.crop.clone()).or_insert_with(|| names(def));
+            counts.entry((c.crop.clone(), g.spot.id.clone())).or_insert_with(|| def.map_or(1, |d| units::plants_in_plot(d, g.plot_m2)));
         }
         (stages, counts)
     };
@@ -1662,6 +1692,10 @@ fn plan_plant_groups(state: &mut EngineState, pass: &mut PlantPass, forced: bool
     {
         let (Some(tid), Some(slot)) = (c.tower_id.clone(), c.tower_slot) else { continue };
         by_tower.entry(tid).or_default().push((c.crop_def_id.clone(), c.growth_stage.clone(), slot, c.health));
+    }
+    for g in theirs.iter() {
+        // Watered and healthy, as a copy of a home is shown.
+        by_tower.insert(g.spot.id.clone(), g.crops.iter().map(|c| (c.crop.clone(), c.stage.clone(), c.slot, 100.0)).collect());
     }
     for crops in by_tower.values_mut() {
         crops.sort_by(|x, y| x.2.cmp(&y.2).then_with(|| x.0.cmp(&y.0)));
@@ -1707,7 +1741,7 @@ fn plan_plant_groups(state: &mut EngineState, pass: &mut PlantPass, forced: bool
                 Some(g) => (Some(cfg), g.pos, None),
                 None => continue,
             }
-        } else if let Some(g) = state.grow_positions.iter().find(|g| g.id == *cfg_id).cloned() {
+        } else if let Some(g) = state.grow_positions.iter().chain(theirs.iter().map(|g| &g.spot)).find(|g| g.id == *cfg_id).cloned() {
             if let Some(cfg_key) = g.ty.strip_prefix("aeroponic_tower_") {
                 match tower_cfgs.iter().find(|t| t.id == cfg_key) {
                     Some(cfg) => (Some(cfg), g.pos, None),
@@ -2314,6 +2348,11 @@ impl PlantPass {
         let looks: TreeLooks = (bark, sprites.iter().map(|s| (s.layer, r.cluster_sprite_material(s))).collect());
         self.tree_looks.insert(species.id.clone(), looks.clone());
         looks
+    }
+
+    /// The materials that draw plants built from their parts, those there are so far.
+    pub(crate) fn materials(&self) -> impl Iterator<Item = usize> {
+        [self.material, self.rigid_material].into_iter().flatten()
     }
 
     /// A stage model loaded so far ("fig_4"), with its material.

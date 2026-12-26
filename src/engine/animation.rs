@@ -1703,19 +1703,20 @@ fn person_mesh(
     inputs: &humanity_animation::PersonInputs,
     key: u64,
 ) -> humanity_animation::PersonMesh {
-    use crate::renderer::soft_edges::{pack_normal, pack_two};
+    use crate::renderer::soft_edges::pack_two;
+    use humanity_core::vertex::pack_direction;
     let mut mesh = humanity_animation::look::build_person(body, base, look, humanoid, inputs, key);
     for (k, told) in humanity_animation::hair_light::of(&mesh, look) {
         for (v, t) in mesh.model.primitives[k].vertices.iter_mut().zip(told) {
             let n = Vec3::from(v.normal).try_normalize().unwrap_or(Vec3::Y);
-            v.normal = [pack_normal(n), pack_two(t[0] + 2.0, t[1] + 2.0), pack_two(t[2] + 2.0, t[3] + 2.0)];
+            v.normal = [pack_direction(n), pack_two(t[0] + 2.0, t[1] + 2.0), pack_two(t[2] + 2.0, t[3] + 2.0)];
         }
     }
     // The scalp's points are told how far inside the hairline they lie, in tenths of a metre, in the first of the four.
     if let Some((k, deep)) = &mesh.hairline {
         for (v, d) in mesh.model.primitives[*k].vertices.iter_mut().zip(deep) {
             let n = Vec3::from(v.normal).try_normalize().unwrap_or(Vec3::Y);
-            v.normal = [pack_normal(n), pack_two(2.0 + (d * 10.0).clamp(0.0, 1.5), 2.0), pack_two(2.0, 2.0)];
+            v.normal = [pack_direction(n), pack_two(2.0 + (d * 10.0).clamp(0.0, 1.5), 2.0), pack_two(2.0, 2.0)];
         }
     }
     mesh
@@ -1951,7 +1952,9 @@ fn gather(state: &EngineState, showroom: bool) -> Vec<Person> {
         let ahead = Vec3::new(p.facing.sin(), 0.0, p.facing.cos());
         let look = (to_me.length() < CREW_LOOK_M && to_me.normalize_or_zero().dot(ahead) > 0.2).then_some(my_head);
         let wearer = if p.at_work { "crew" } else { "other" };
-        out.push(Person { key, feet: p.feet, facing: p.facing, height: 1.0, shape: no_look(key), wearer, body: None, skin: None, hair: None, eyes: None, iris: None, outfit: None, up: Vec3::Y, crouch: false, airborne: false, detail: Default::default(), dress: Default::default(), act: None, look, first_person: false, mirror_only: false, held: [None, None], second_hand: None });
+        let doing = lib.as_deref().and_then(|l| state.town_life.act_in(l, p, l.body_for(None, wearer, stagger(key))));
+        let (act, feet, facing) = doing.map_or((None, p.feet, p.facing), |(a, feet, facing)| (Some(a), feet, facing));
+        out.push(Person { key, feet, facing, height: 1.0, shape: no_look(key), wearer, body: None, skin: None, hair: None, eyes: None, iris: None, outfit: None, up: Vec3::Y, crouch: false, airborne: false, detail: Default::default(), dress: Default::default(), act, look, first_person: false, mirror_only: false, held: [None, None], second_hand: None });
     }
     // Crew playing the attackers in a drill, in bright tops (`raider` in characters.ron).
     for (e, t, _) in world.query::<(hecs::Entity, &humanity_core::ecs::components::Transform, &humanity_systems::ai::Raider)>().iter() {
@@ -3255,6 +3258,9 @@ pub(crate) fn draw_people(
         }
         // Where their head is, and its hair where it is drawn hair by hair.
         let head_at = hand_rig.and_then(|h| h.head).map(|j| world.transform_point3(rt.model[j].w_axis.truncate()));
+        if let Some((far, at)) = head_at.and_then(|at| Some((hair_eye.how_far(at, p.first_person)?, at))) {
+            renderer.local_shadows.heads.near.push((far, at));
+        }
         let strands = mine.map_or(&[][..], |o| &o.mesh.strands[..]);
         let hair_seen = |s: &humanity_animation::strands::Strands, in_mirror: bool| single.zip(head_at).and_then(|(def, at)| hair_eye.sees(def, at, s.wide_m, in_mirror));
         // TRUE FIRST PERSON (rung 2b): the eye rides the drawn head (its eyes' midpoint), low-passed, and

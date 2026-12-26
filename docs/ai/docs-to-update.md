@@ -91,6 +91,22 @@ throws some light back up, so chins, benches and the undersides of things are no
 - Done in the same change: lighting.md, surface-finishes.md, FEATURES.md, BUGS.md.
 - Out of date: pictures of people on the ship's streets at night.
 
+### 2026-12-25, the picture is got ready on several cores (concurrency-roadmap.md)
+
+The game shares the work of getting a picture ready between up to five processor cores, always leaves one free, and sends the
+graphics card only what can be in view. Two new switches on the Performance page for chasing bugs: "Use one core only" and "Draw what
+is out of view too", with a line that says how many solid things were sent. Out of date after it:
+- `docs/dev/performance-profiling.md`: the two switches, the `counts` in the costs file, `just same-picture`;
+- any guide that says what the game needs of a processor, or that a faster single core is all that helps;
+- `docs/STATUS.md`: the row on multithreading, if it has one.
+
+### 2026-12-25, leaves and grass in the light (lighting.md 2.4e)
+
+Light comes through leaves from behind, leaves deep in a plant are darker, and leaves and lawns shine; a new choice in Settings >
+Graphics, "Leaves and grass in the light": Full or Simplified. A leaf's veins hold light back. For modders: `data/lighting/leaves.ron`. Updated in the commit: FEATURES.md,
+lighting.md, ship-generator.md, plant-impostors.md. Still to update: `docs/user/` where it lists the graphics settings, and
+`docs/user/creating/` where it lists the files under `data/lighting/`.
+
 ### 2026-12-25, daylight on the ship, and paints that keep their colour at night (lighting.md 2.8b and 2.9, ship-generator.md section 9)
 
 What a person sees: the ship's streets, front walks and town squares are paved in warm slabs with joints, and by day they are no longer
@@ -239,6 +255,7 @@ time deletes at once, and the room says its time. A room made again by hand come
   the server admin's guide does not say how to write a room's text, give it a heading or a time, or how to make #ama; it calls one year
   the time messages are kept, which is now a setting; the privacy guide should say that a shorter time deletes at once and what
   backups and linked servers still hold.
+
 ### 2026-12-24, people have photographed skin, a slider for each muscle and a space suit under their clothes (bodies-from-bones.md)
 
 In the look editor, Skin's age gives a face the lines, freckles, stubble and lips of a photograph in the skin colour

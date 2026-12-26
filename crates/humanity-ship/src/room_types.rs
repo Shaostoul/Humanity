@@ -470,18 +470,19 @@ mod tests {
         // "Medical Bay" and "Crew Quarters" (seen red 2026-11-21 before the keys and `room_words`:
         // `left: "Medical Bay"`, `right: "ship_rooms.general_services_1.gs_medbay"`).
         let place = ship.zones.iter().find(|z| z.id == "town-centre").expect("the town centre");
-        let at = |x: f32, z: f32| {
+        let on = |x: f32, y: f32, z: f32| {
             let (x, z) = (place.origin.0 + x, place.origin.2 + z);
             let size = |r: &RoomBounds| (r.max - r.min).element_product();
             rooms
                 .iter()
-                .filter(|r| r.id.starts_with("town-centre") && x >= r.min.x && x <= r.max.x && z >= r.min.z && z <= r.max.z && r.min.y < place.origin.1 + 1.0)
+                .filter(|r| r.id.starts_with("town-centre") && x >= r.min.x && x <= r.max.x && z >= r.min.z && z <= r.max.z && (r.min.y - place.origin.1 - y).abs() < 1.0)
                 .min_by(|a, b| size(a).total_cmp(&size(b)))
-                .unwrap_or_else(|| panic!("a room of the town centre at ({x}, {z})"))
+                .unwrap_or_else(|| panic!("a room of the town centre at ({x}, {z}), {y} m up"))
         };
+        let at = |x: f32, z: f32| on(x, 0.0, z);
         for r in &place.body.zones {
             let (x, z) = (r.origin.0 + r.size.0 * 0.5, r.origin.2 + r.size.2 * 0.5);
-            assert_eq!(at(x, z).display_name, humanity_core::i18n::t_dyn(&room_key("town-centre", &r.id)), "{}, by key", r.id);
+            assert_eq!(on(x, r.origin.1, z).display_name, humanity_core::i18n::t_dyn(&room_key("town-centre", &r.id)), "{}, by key", r.id);
         }
         assert_eq!(at(9.0, 41.0).display_name, "General Services", "the hall with the public respawner");
         assert_eq!(at(9.0, 9.0).display_name, "Medbay");

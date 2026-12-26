@@ -79,7 +79,7 @@ pub mod capture;
 #[cfg(feature = "native")]
 pub mod stream_capture;
 pub mod cloud_noise;
-pub mod cloud_primitives;
+pub mod cloud_bodies;
 pub mod cloud_composite;
 pub mod cloud_resolve;
 pub mod cloud_reference;
@@ -108,6 +108,9 @@ pub mod clear_vessels;
 mod scene_copy;
 pub mod surface_relief;
 pub mod soft_edges;
+pub mod leaf_depth;
+pub mod leaf_pictures;
+pub mod leaves;
 pub mod open_sky;
 /// The light in the shade on a ring's open deck (ship generator rung 3f).
 pub mod ring_shade;
@@ -193,6 +196,14 @@ pub mod mirror;
 pub mod plant_impostors;
 /// One mesh drawn at many places: the homes standing on the ship's far plots (ship generator rung 3c).
 pub mod copies;
+/// Which things each view draws: only what is in it (2026-12-25, docs/design/concurrency-roadmap.md).
+pub mod in_view;
+/// The frame's writes and passes, kept in order, finished on other cores and sent together (2026-12-25).
+pub mod hand_in;
+/// A buffer of the card's written by several cores at once (2026-12-25).
+pub mod rows;
+/// The scene's solid things, handed to the graphics card from as many cores as there are (2026-12-25).
+pub(crate) mod scene_share;
 /// Where the stars are (the catalogue's sky turned into the world by the date) and how much of them twilight leaves (2026-10-04, BUG-139).
 pub mod sky_frame;
 pub mod stars;
@@ -397,7 +408,8 @@ pub const WEATHER_MAP_MIPS: u32 = 10;
 
 pub struct Renderer {
     pub device: wgpu::Device,
-    pub queue: wgpu::Queue,
+    /// The one queue, in the frame's own order (hand_in.rs): what is handed in goes to the card together.
+    pub queue: hand_in::FrameQueue,
     surface: Option<wgpu::Surface<'static>>, // None while a phone app is away (surface.rs)
     config: wgpu::SurfaceConfiguration,
     /// A present-mode change waiting for the start of the next frame (see
@@ -473,6 +485,8 @@ pub struct Renderer {
     pub surface_finishes: surface_finishes::FinishTable,
     /// How raised the ground, bark, bricks and boards are (renderer/surface_relief.rs), and the level that shows.
     pub surface_relief: surface_relief::SurfaceRelief,
+    /// How leaves and grass take the light (renderer/leaves.rs).
+    pub leaf_light: leaves::LeafLight,
     /// The sea near the eye, drawn over a picture of what it bends and mirrors (renderer/clear_water.rs).
     pub clear_water: clear_water::ClearWater,
     /// The liquids in clear tanks and pipes (renderer/clear_vessels.rs).
@@ -607,6 +621,7 @@ pub struct Renderer {
     /// can include them in every bind group it makes.
     cloud_shape_view: wgpu::TextureView,
     cloud_detail_view: wgpu::TextureView,
+    cloud_bodies_view: wgpu::TextureView,
     cloud_tile_sampler: wgpu::Sampler,
     /// Live weather map (v0.874): RG8 equirect, R = NASA cloud fraction,
     /// G = validity. Zero = procedural sky; update_weather_map overwrites.
@@ -760,14 +775,6 @@ pub struct Renderer {
     /// is the "solid pixels" look and the binary opaque/clear edges.
     /// 2 = half, 1 = full. The accumulation pair follows at half this.
     pub cloud_res_div: u32,
-    /// F10 A/B: disable the per-cloud shape frame (squash + wind stretch),
-    /// rendering the old isotropic ball cluster. Pad light7_color.w bit 1.
-    pub cloud_shape_off: bool,
-    /// Restore the pre-v0.1268 detail scale: freeze the body scale once per
-    /// ray from the slab CHORD (a function of viewing angle) instead of
-    /// tracking each sample own footprint. Comparison switch only - it turns
-    /// the sun-channel rosette back on, which is the point of having it.
-    pub cloud_chord_foot: bool,
     /// Evaluate the SHAPE-defining cloud fields (domain warp, displacement
     /// octaves) at a fixed WORLD level of detail instead of one chosen from
     /// camera distance. The invariant is already written above
@@ -795,8 +802,6 @@ pub struct Renderer {
     pub cloud_wide_edge: bool,
     /// Runtime edge-width multiplier on the carve hinge (0 = shader constant).
     pub cloud_edge_mul: f32,
-    /// Runtime wide rind in metres for the constructed bodies (0 = constant).
-    pub cloud_rind_wide_m: f32,
     /// Fixed march step in metres for the estimator test (0 = off).
     pub cloud_step_m: f32,
     /// Uniform eastward lean, metres per metre of height above the deck
@@ -808,8 +813,6 @@ pub struct Renderer {
     pub cloud_sigma_mul: f32,
     /// Dev pad bit 7: the sample-anchored march (v0.1272).
     pub cloud_est: bool,
-    /// Dev pad bit 8: warp band-limited to its own tile + rind/4 refine.
-    pub cloud_warp_bl: bool,
     /// Dev pad bit 10: carve normaliser floor (design item 2A, v0.1273).
     pub cloud_norm_floor: bool,
     /// Dev pad bit 9: isotropic near step + bounded far angle term (v0.1274).
@@ -838,9 +841,6 @@ pub struct Renderer {
     /// Dev pad bit 23 (the last exact f32 bit): increment B 2.1, the
     /// three-octave domain warp on the noise path.
     pub cloud_field: bool,
-    /// reuse: kept within one ray: Dev pad bit 17 (perf increment 3, v0.1287), the per-ray
-    /// body cluster cache in cloud_v2_body (cell weather + built lobes kept per ray).
-    pub cloud_body_cache: bool,
     /// Perf increment 2 (v0.1288): step-economy strength 0..1 in
     /// light7_color.y (footprint step floors + deep relaxation).
     pub cloud_step_eco: f32,
@@ -1445,7 +1445,7 @@ impl Renderer {
                 street_lamps: [[0.0; 4]; 8],
                 ship_lines: [[0.0; 4]; 4],
                 exposure: camera::exposure_row(1.0, 0.0),
-                cover: [[0.0; 4]; 3], relief: [[0.0; 4]; 3], sea: [[0.0; 4]; 2], waves: [[0.0; 4]; 8], ring_key: [[0.0; 4]; 2],
+                cover: [[0.0; 4]; 3], relief: [[0.0; 4]; 3], leaves: [[0.0; 4]; 2], sea: [[0.0; 4]; 2], waves: [[0.0; 4]; 8], ring_key: [[0.0; 4]; 2],
             }),
             usage: wgpu::BufferUsages::UNIFORM | wgpu::BufferUsages::COPY_DST | wgpu::BufferUsages::COPY_SRC,
         });
@@ -1690,6 +1690,7 @@ impl Renderer {
             make_volume("Cloud Shape Noise", cloud_noise::SHAPE_SIZE, shape_chain);
         let cloud_detail_view =
             make_volume("Cloud Detail Noise", cloud_noise::DETAIL_SIZE, detail_chain);
+        let cloud_bodies_view = cloud_bodies::load(&device, &queue);
         let cloud_tile_sampler = device.create_sampler(&wgpu::SamplerDescriptor {
             label: Some("Cloud Noise Tile Sampler"),
             address_mode_u: wgpu::AddressMode::Repeat,
@@ -1877,6 +1878,10 @@ impl Renderer {
                     resource: wgpu::BindingResource::TextureView(&ground_textures.view),
                 },
                 wgpu::BindGroupEntry {
+                    binding: 12,
+                    resource: wgpu::BindingResource::TextureView(&cloud_bodies_view),
+                },
+                wgpu::BindGroupEntry {
                     binding: 13,
                     resource: wgpu::BindingResource::TextureView(&sky_view_pass.target_view),
                 },
@@ -1944,6 +1949,10 @@ impl Renderer {
                     resource: wgpu::BindingResource::TextureView(&ground_textures.view),
                 },
                 wgpu::BindGroupEntry {
+                    binding: 12,
+                    resource: wgpu::BindingResource::TextureView(&cloud_bodies_view),
+                },
+                wgpu::BindGroupEntry {
                     binding: 13,
                     resource: wgpu::BindingResource::TextureView(&sky_view_pass.target_view),
                 },
@@ -1963,8 +1972,8 @@ impl Renderer {
 
         let eyes = exposure::Eyes::new(&device, meter_pass);
         Self {
+            queue: hand_in::FrameQueue::new(&device, queue),
             device,
-            queue,
             surface,
             config,
             depth_texture,
@@ -1994,7 +2003,7 @@ impl Renderer {
             emission,
             room_gi,
             sun_cascades: Default::default(),
-            local_shadows, film_blur, copies: Default::default(), surface_marks, surface_finishes: Default::default(), surface_relief: Default::default(), clear_water: Default::default(), clear_vessels: Default::default(), camera_blur: Default::default(), picture_look: Default::default(), see_through_listed: false, lit_air: Default::default(), smoke: Default::default(), near_shade: Default::default(), screen_light: Default::default(), view_distance: Default::default(), mirror: Default::default(), plant_impostors,
+            local_shadows, film_blur, copies: Default::default(), surface_marks, surface_finishes: Default::default(), surface_relief: Default::default(), leaf_light: Default::default(), clear_water: Default::default(), clear_vessels: Default::default(), camera_blur: Default::default(), picture_look: Default::default(), see_through_listed: false, lit_air: Default::default(), smoke: Default::default(), near_shade: Default::default(), screen_light: Default::default(), view_distance: Default::default(), mirror: Default::default(), plant_impostors,
             tile_counts_buffer,
             tile_indices_buffer,
             tile_px: (0.0, 0.0),
@@ -2050,20 +2059,16 @@ impl Renderer {
             cloud_temporal_off: false,
             cloud_dither_off: false,
             cloud_res_div: 4,
-            cloud_shape_off: false,
-            cloud_chord_foot: false,
             cloud_world_shape_lod: false,
             cloud_ring_cure_off: true,
             cloud_uniform_step: false,
             cloud_wide_edge: false,
             cloud_edge_mul: 0.0,
-            cloud_rind_wide_m: 0.0,
             cloud_step_m: 0.0,
             cloud_shear: 0.0,
             cloud_hv_km: 0.0,
             cloud_sigma_mul: 0.0,
             cloud_est: true,
-            cloud_warp_bl: true,
             cloud_norm_floor: false,
             cloud_iso_step: false,
             cloud_thin_deck: false,
@@ -2079,7 +2084,6 @@ impl Renderer {
             cloud_checker: false,
             cloud_ms: true,
             cloud_field: false,
-            cloud_body_cache: true,
             cloud_step_eco: 1.0,
             cloud_light: true,
             cloud_shade: true,
@@ -2171,6 +2175,7 @@ impl Renderer {
             default_texture_bind_group,
             cloud_shape_view,
             cloud_detail_view,
+            cloud_bodies_view,
             cloud_tile_sampler,
             weather_map_tex,
             weather_map_view,

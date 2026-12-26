@@ -275,6 +275,23 @@ fn draw_who(ui: &mut egui::Ui, theme: &Theme, state: &mut GuiState) {
         }
     });
     say(ui, theme, who_words(guests).1, theme.text_secondary());
+    let to_all = opening || guests == HomeGuests::Everybody;
+    let shown = state.chat.protected.setup.home_copy_allowed();
+    if shown && !opening && told.is_none() && state.chat.dm_store.is_some() && !eh::i_chose(state, guests) {
+        // Chosen on another computer or on the website, or said by the server alone: nothing goes from here until it is chosen here.
+        say(ui, theme, t("household.who_not_here"), theme.text_primary());
+        if Button::secondary(t("household.who_show_from_here")).hint("household.who_show_from_here_hint").show(ui, theme) {
+            if let Some(store) = state.chat.dm_store.as_mut() {
+                store.open_home_to(guests);
+            }
+        }
+    } else if shown && (to_all || eh::somebody_may_come_in(state)) {
+        say(ui, theme, t(if to_all { "household.who_copy" } else { "household.who_copy_sealed" }), theme.text_secondary());
+        match state.build.ship_structure.as_ref().filter(|_| state.homes.my_home_stands().is_some()).and_then(|s| s.home_design()) {
+            Some(home) => crate::gui::home_look::draw_closed(ui, theme, &home, &state.homes.private_kinds, &mut state.homes.closed_to_visitors),
+            None => say(ui, theme, t("household.who_rooms_later"), theme.text_muted()),
+        }
+    }
     if opening {
         say(ui, theme, t("household.who_question"), theme.text_primary());
         ui.horizontal_wrapped(|ui| {

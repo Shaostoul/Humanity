@@ -217,6 +217,10 @@ pub struct CameraUniforms {
     /// near), from where to where along the axis its own light is, the hull's radius. The camera fills zeros;
     /// `Renderer::lit_uniform` stamps it.
     pub ring_key: [[f32; 4]; 2],
+    /// LEAVES AND GRASS (2026-12-25, renderer/leaves.rs `LeafLight::camera_rows`), from `Camera::leaves`: what a green leaf
+    /// passes on of the light behind it, by colour, w = which of the three parts of their light are on; then the roughness of
+    /// a leaf's skin and of a blade's, and what a petal passes on. Appended; read only by 81-leaves.wgsl.
+    pub leaves: [[f32; 4]; 2],
 }
 
 /// `CameraUniforms::exposure` for an exposure of `x`, with a white surface in full sun held to `sunlit`.
@@ -395,6 +399,8 @@ pub struct Camera {
     pub relief: [[f32; 4]; 3],
     /// The sea the eye is at (`CameraUniforms::sea`); None away from one.
     pub sea: Option<super::clear_water::SeaHere>,
+    /// How leaves and grass take the light (`CameraUniforms::leaves`); zeros: as before.
+    pub leaves: [[f32; 4]; 2],
     /// The waves that are drawn (`CameraUniforms::waves`); zeros: the simple ones, or none.
     pub waves: [[f32; 4]; 8],
     /// How far under `position` the first-person eye is drawn from, metres (character animation
@@ -483,7 +489,7 @@ impl Camera {
             lens_shift_x: 0.0,
             exposure: 1.0,
             sunlit: 0.0,
-            cover: [[0.0; 4]; 3], relief: [[0.0; 4]; 3], sea: None, waves: [[0.0; 4]; 8],
+            cover: [[0.0; 4]; 3], relief: [[0.0; 4]; 3], leaves: [[0.0; 4]; 2], sea: None, waves: [[0.0; 4]; 8],
             sky_up: Vec3::ZERO,
             view_drop: 0.0,
             view_offset: Vec3::ZERO,
@@ -845,6 +851,7 @@ impl Camera {
             sea: self.sea.map(|s| s.rows(self.drawn_from().as_dvec3())).unwrap_or_default(),
             waves: self.waves,
             ring_key: [[0.0; 4]; 2],
+            leaves: self.leaves,
         }
     }
 
@@ -2096,8 +2103,9 @@ mod uniform_layout_tests {
         // lamps' reach (32, 2026-12-22); + the ring's shade (48, 2026-12-22); + the streets' lamps
         // (128, 2026-12-23, their last two rows 2026-12-24); + the roof's far bars (64, 2026-12-23); + the exposure (16, 2026-12-22); + the wet ground
         // and the snow (48, 2026-12-22); + the raised surfaces (48, 2026-12-23); + the sea (32, 2026-12-23) and its waves
-        // (128, 2026-12-23); + whose light a place has (32, 2026-12-23).
-        assert_eq!(std::mem::size_of::<CameraUniforms>(), 672 + 14 * 16 + 64 + 16 + 16 + 32 + 32 + 48 + 128 + 64 + 16 + 48 + 48 + 32 + 128 + 32);
+        // (128, 2026-12-23); + whose light a place has (32, 2026-12-23); + leaves
+        // and grass (32, 2026-12-25).
+        assert_eq!(std::mem::size_of::<CameraUniforms>(), 672 + 14 * 16 + 64 + 16 + 16 + 32 + 32 + 48 + 128 + 64 + 16 + 48 + 48 + 32 + 128 + 32 + 32);
     }
 }
 

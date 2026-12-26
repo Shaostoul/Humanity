@@ -337,7 +337,7 @@ impl Renderer {
                 }
             }
         }
-        self.queue.submit([encoder.finish()]);
+        self.queue.hand_in(encoder);
     }
 }
 

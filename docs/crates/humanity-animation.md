@@ -45,7 +45,7 @@ because animation never reaches the server: the relay build never compiles it (t
 - **Size:** 14,721 lines in 38 files, 982 of them in 5 test files.
 - **Gates inside its files** (`#[cfg]` attributes in non-test code, by the feature they name): none.
 - **May use** (the plan): core. **Uses today** (references in non-test code): core 42.
-- **May be used by** (the plan): engine, app, big-part. **Used today by:** engine 205.
+- **May be used by** (the plan): engine, app, big-part. **Used today by:** engine 211.
 - **Wrong-way references:** 0 in code; 0 in test code. `node scripts/check-crate-layers.js` fails on any that appears.
 - **Its lib tests:** 76 tests, and this runs exactly them, checked against every test's name:
 
@@ -57,14 +57,14 @@ just test-lib --crate humanity-animation
 
 | Item | References | From |
 |---|---:|---|
-| `Phase` | 15 | engine 15 |
+| `Phase` | 16 | engine 16 |
 | `AnchorKind` | 13 | engine 13 |
 | `GarmentKind` | 13 | engine 13 |
 | `look::GarmentDef` | 10 | engine 10 |
+| `interact::phase_len` | 9 | engine 9 |
 | `Part` | 8 | engine 8 |
-| `interact::phase_len` | 8 | engine 8 |
 | `DressChoice` | 7 | engine 7 |
-| `CharacterLibrary` | 5 | engine 5 |
+| `CharacterLibrary` | 6 | engine 6 |
 | `FootRig` | 5 | engine 5 |
 | `LoadedBody` | 5 | engine 5 |
 | `PersonMesh` | 5 | engine 5 |
@@ -73,7 +73,7 @@ just test-lib --crate humanity-animation
 | `Skeleton` | 4 | engine 4 |
 | `interact::ContactPart` | 4 | engine 4 |
 
-And 71 more items, 95 references (`node scripts/crate-cards.js --interface humanity-animation` lists them all).
+And 72 more items, 98 references (`node scripts/crate-cards.js --interface humanity-animation` lists them all).
 <!-- end generated -->
 
 ## Rules

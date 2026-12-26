@@ -36,10 +36,15 @@ impl Eye {
         Eye { at, half: (state.camera.fov_degrees.to_radians() * 0.5).tan().max(0.01), behind_glass: glass.map(|(o, n)| mirrored(at, o, n)) }
     }
 
+    /// How far off this eye sees a head at `head`, metres; nothing where it does not. `in_mirror`: their own eye is this one.
+    pub(crate) fn how_far(&self, head: Vec3, in_mirror: bool) -> Option<f32> {
+        Some(head.distance(if in_mirror { self.behind_glass? } else { self.at }))
+    }
+
     /// Somebody's hair as this eye sees it, their head at `head`: nothing past where strips do for all of it. `in_mirror`:
     /// their own eye is this one, which sees them in the glass alone. Whose body, material and place it is, the caller says.
     pub(crate) fn sees(&self, def: &Single, head: Vec3, wide_m: f32, in_mirror: bool) -> Option<HairDraw> {
-        let m = head.distance(if in_mirror { self.behind_glass? } else { self.at });
+        let m = self.how_far(head, in_mirror)?;
         let share = def.share(m * self.half / PLAIN_HALF);
         (share > 0.0).then_some(HairDraw { hairs: Hairs::Head, body: 0, material: 0, model_index: 0, share, springs: false, wide_m, at: head, tall_m: 2.0 * self.half * m, in_mirror })
     }

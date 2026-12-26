@@ -138,19 +138,16 @@ pub fn cloud_dev_flag(gui: &GuiState, name: &str) -> Option<serde_json::Value> {
         "cloud_dev_temporal_off" => json!(gui.world_dev.cloud_dev_temporal_off),
         "cloud_dev_map_diag" => json!(gui.world_dev.cloud_dev_map_diag),
         "cloud_dev_clock_pin" => json!(gui.world_dev.cloud_dev_clock_pin),
-        "cloud_dev_chord_foot" => json!(gui.world_dev.cloud_dev_chord_foot),
         "cloud_dev_world_shape_lod" => json!(gui.world_dev.cloud_dev_world_shape_lod),
         "cloud_dev_ring_cure_off" => json!(gui.world_dev.cloud_dev_ring_cure_off),
         "cloud_dev_uniform_step" => json!(gui.world_dev.cloud_dev_uniform_step),
         "cloud_dev_wide_edge" => json!(gui.world_dev.cloud_dev_wide_edge),
         "cloud_dev_edge_mul" => json!(gui.world_dev.cloud_dev_edge_mul),
-        "cloud_dev_rind_wide_m" => json!(gui.world_dev.cloud_dev_rind_wide_m),
         "cloud_dev_step_m" => json!(gui.world_dev.cloud_dev_step_m),
         "cloud_dev_shear" => json!(gui.world_dev.cloud_dev_shear),
         "cloud_dev_hv_km" => json!(gui.world_dev.cloud_dev_hv_km),
         "cloud_dev_sigma_mul" => json!(gui.world_dev.cloud_dev_sigma_mul),
         "cloud_dev_est" => json!(gui.world_dev.cloud_dev_est),
-        "cloud_dev_warp_bl" => json!(gui.world_dev.cloud_dev_warp_bl),
         "cloud_dev_norm_floor" => json!(gui.world_dev.cloud_dev_norm_floor),
         "cloud_dev_iso_step" => json!(gui.world_dev.cloud_dev_iso_step),
         "cloud_dev_thin_deck" => json!(gui.world_dev.cloud_dev_thin_deck),
@@ -166,7 +163,6 @@ pub fn cloud_dev_flag(gui: &GuiState, name: &str) -> Option<serde_json::Value> {
         "cloud_dev_checker" => json!(gui.world_dev.cloud_dev_checker),
         "cloud_dev_ms" => json!(gui.world_dev.cloud_dev_ms),
         "cloud_dev_field" => json!(gui.world_dev.cloud_dev_field),
-        "cloud_dev_body_cache" => json!(gui.world_dev.cloud_dev_body_cache),
         "cloud_dev_step_eco" => json!(gui.world_dev.cloud_dev_step_eco),
         "cloud_dev_light" => json!(gui.world_dev.cloud_dev_light),
         "cloud_dev_profile_knob" => json!(gui.world_dev.cloud_dev_profile_knob),
@@ -174,7 +170,6 @@ pub fn cloud_dev_flag(gui: &GuiState, name: &str) -> Option<serde_json::Value> {
         "cloud_dev_ms_gain" => json!(gui.world_dev.cloud_dev_ms_gain),
         "cloud_dev_int_sat" => json!(gui.world_dev.cloud_dev_int_sat),
         "cloud_dev_res_div" => json!(gui.world_dev.cloud_dev_res_div),
-        "cloud_dev_shape_off" => json!(gui.world_dev.cloud_dev_shape_off),
         "cloud_dev_discard_diag" => json!(gui.world_dev.cloud_dev_discard_diag),
         _ => return None,
     })
@@ -281,7 +276,7 @@ mod tests {
                 }
             }
         }
-        assert!(names.len() > 40, "the scan found only {} cloud_dev fields; are they still in src/gui/areas/world_dev.rs?", names.len());
+        assert!(names.len() > 30, "the scan found only {} cloud_dev fields; are they still in src/gui/areas/world_dev.rs?", names.len());
         let missing: Vec<&str> = names.iter().copied().filter(|n| cloud_dev_flag(&gui, n).is_none()).collect();
         assert!(missing.is_empty(), "cloud_dev_flag has no row for: {missing:?}");
         assert!(cloud_dev_flag(&gui, "not_a_flag").is_none());

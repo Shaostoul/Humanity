@@ -819,14 +819,16 @@ pub fn bake_bark_rgba(def: &TreeDef) -> Vec<u8> {
     let cells_v = 1 + (k(8) * 1.0).round() as i32;
     let crack_w = 0.15 + k(16) * 0.14;
     let grain_amp = 0.24 + k(24) * 0.14;
-    // Smooth/papery axis from trunk_color luminance (Rec.709).
+    // Smooth/papery axis from trunk_color luminance (Rec.709). An old trunk's furrowed bark sends back up to a quarter of the light
+    // (data/vegetation/trees.ron says who measured it); only a birch's white skin is lighter.
     let luma = 0.2126 * def.trunk_color[0] + 0.7152 * def.trunk_color[1] + 0.0722 * def.trunk_color[2];
-    let papery = bark_smoothstep(0.10, 0.34, luma);
+    let papery = bark_smoothstep(0.25, 0.42, luma);
     let base = def.trunk_color;
-    let rows: Vec<Vec<u8>> = (0..n)
+    // Each dot's share of the bark's colour, and how high it stands.
+    let rows: Vec<Vec<[f32; 2]>> = (0..n)
         .into_par_iter()
         .map(|y| {
-            let mut row = vec![0u8; (n * 4) as usize];
+            let mut row = vec![[0.0; 2]; n as usize];
             let v = (y as f32 + 0.5) / n as f32;
             for x in 0..n {
                 let u = (x as f32 + 0.5) / n as f32;
@@ -879,18 +881,16 @@ pub fn bake_bark_rgba(def: &TreeDef) -> Vec<u8> {
                 // where a photographed bark's albedo histogram actually sits.
                 let shade = (0.68 + grain_amp * grain) * (1.0 - 0.62 * fissure)
                     - lent * 0.24 * (1.0 - papery * 0.4);
-                let shade = shade.max(0.12);
-                let i = (x * 4) as usize;
-                row[i] = linear_to_srgb_u8(base[0] * shade);
-                row[i + 1] = linear_to_srgb_u8(base[1] * shade);
-                row[i + 2] = linear_to_srgb_u8(base[2] * shade);
-                // Alpha is LINEAR in an sRGB texture: store height directly.
-                row[i + 3] = (h * 255.0 + 0.5) as u8;
+                row[x as usize] = [shade.max(0.12), h];
             }
             row
         })
         .collect();
-    rows.concat()
+    let dots = rows.concat();
+    // As light on the whole as `trunk_color`, which is what was measured: furrows, ridges and all.
+    let mean = dots.iter().map(|d| d[0]).sum::<f32>() / dots.len() as f32;
+    // Alpha is LINEAR in an sRGB texture: store height directly.
+    dots.iter().flat_map(|&[shade, h]| [linear_to_srgb_u8(base[0] * shade / mean), linear_to_srgb_u8(base[1] * shade / mean), linear_to_srgb_u8(base[2] * shade / mean), (h * 255.0 + 0.5) as u8]).collect()
 }
 
 /// Everything one tree build hands back.
@@ -2021,8 +2021,8 @@ fn foliage_of(def: &TreeDef, h: f32, density: f32) -> Foliage {
         },
         _ => Foliage {
             clump: h * 0.092,
-            leaf: def.leaf.map_or((h * 0.011).clamp(0.09, 0.22), |(long_m, _)| long_m),
-            wid: def.leaf.map_or(0.70, |(_, wide)| wide),
+            leaf: (h * 0.011).clamp(0.09, 0.22),
+            wid: 0.70,
             per_sprig: 3,
             density,
             var,
@@ -2890,6 +2890,9 @@ mod tree_species;
 /// with leaves, flowers and fruit. A CHILD module for the same reason.
 #[path = "tree_garden.rs"]
 mod tree_garden;
+/// The wood of a garden's tree as bark you can stand in front of. A child for the same reason.
+#[path = "tree_limbs.rs"]
+mod tree_limbs;
 pub use tree_garden::{grown_tree, planet_species, planet_tree_to_picture, stage as garden_tree_stage, stands_as_a_tree, Detail, GrownTree, PlanetTree};
 
 /// The foliage-card arrangement (v0.1110). A CHILD module for the same
@@ -4887,6 +4890,27 @@ mod tests {
                 "channel {c}: v wrap step {wrap_y:.0} vs interior {inner_y:.0} - the bake does \
                  not tile along the limb"
             );
+        }
+    }
+
+    /// A TRUNK IS AS LIGHT AS TRUNKS ARE. The ten kinds that were measured (Juola, Hovi and Rautiainen 2022, the file says more)
+    /// send back between 0.111 and 0.23 of green light; no kind of ours less, only the white birch more, and its picture on the whole just
+    /// that. (Until 2026-12-25 a cherry's was 0.047, all but black.)
+    #[test]
+    fn a_trunk_is_as_light_as_trunks_are() {
+        let linear = |c: u8| {
+            let c = f32::from(c) / 255.0;
+            if c <= 0.040_45 { c / 12.92 } else { ((c + 0.055) / 1.055).powf(2.4) }
+        };
+        for t in registry().trees.iter() {
+            let green = t.trunk_color[1];
+            assert!(green >= 0.111 && (green <= 0.23 || t.id == "birch"), "{}: its trunk sends back {green}", t.id);
+            assert!(t.trunk_color[0] >= green && green >= t.trunk_color[2], "{}: bark is never bluer than it is red", t.id);
+            let img = bake_bark_rgba(t);
+            for (c, says) in t.trunk_color.iter().enumerate() {
+                let mean = img.chunks_exact(4).map(|p| linear(p[c])).sum::<f32>() / (img.len() / 4) as f32;
+                assert!((mean / says - 1.0).abs() < 0.03, "{}: colour {c} of its bark is {mean} on the whole, not {says}", t.id);
+            }
         }
     }
 

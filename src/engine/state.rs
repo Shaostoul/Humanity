@@ -731,6 +731,8 @@ pub(crate) struct EngineState {
     pub(crate) attack_said: crate::engine::attack_events::Said,
     /// The light in your hand (engine/held_light.rs).
     pub(crate) carried_light: crate::engine::held_light::Carried,
+    /// Lamps the rigs try out, in the ship's metres (engine/tried_lamps.rs).
+    pub(crate) tried_lamps: Vec<crate::renderer::light::RoomLight>,
     /// The prints people leave and the marks places have (engine/marks.rs).
     pub(crate) marks: crate::engine::marks::Marks,
     /// What is in the air (engine/air.rs).
@@ -992,6 +994,8 @@ pub(crate) struct EngineState {
     pub(crate) giving: crate::engine::giving::Giving,
     /// The boards at the gates of the open houses near you (engine/home_sign.rs, 2026-12-25).
     pub(crate) home_signs: crate::engine::home_sign::HomeSigns,
+    /// The real rooms of the open home near you, on their way or standing (engine/shown_home.rs).
+    pub(crate) shown_homes: crate::engine::shown_home::ShownHomes,
     /// Live screenshot command counter (v0.639): monotonic per session, names
     /// `debug/screenshot_N.png` so repeated requests never collide.
     pub(crate) screenshot_counter: u32,

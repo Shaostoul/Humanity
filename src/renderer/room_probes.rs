@@ -3434,6 +3434,10 @@ mod tests {
         assert_eq!((run[13] as u32, run[14] as u32), (5, 7), "the run rides in cone_inner.yz");
         assert_eq!(run[15], 2.875, "and its one layer's plane in cone_inner.w");
         assert_eq!(run[12], lamp.cos_inner);
+        // In the open the run stays what it was, and a lamp with none still has none (the shader asks for over a half).
+        let open = super::super::light::in_the_open(run);
+        assert_eq!((open[13], open[14] as u32, open[14].fract()), (run[13], 7, 0.25));
+        assert!(super::super::light::in_the_open(super::super::light::gpu_packed(&lamp))[14] < 0.5);
     }
 
     /// WHICH SLABS A LIGHT'S RUN HOLDS: every slab its range reaches, nearest

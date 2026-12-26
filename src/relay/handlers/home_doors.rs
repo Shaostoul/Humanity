@@ -312,6 +312,18 @@ impl GameWorld {
         (!theirs && (self.shown_out(e, &home.id, now_s) || !self.home_doors.open_to(player, &home.id, inside, now_s))).then(|| home.id.clone())
     }
 
+    /// Whether the person `key` may be shown the real rooms of the home on `plot` (home_copies.rs): a pass or a permit opens its gate to
+    /// them now, read anew as before a step there. Not while they are outside the shared world, nor after a knock: whoever was only let in
+    /// so is not told that there is something to show.
+    pub fn may_see_rooms(&mut self, key: &str, plot: &str, db: &Storage) -> bool {
+        let Some((player, home)) = self.find_player_entity(key).zip(self.ship_plots.plot(plot)) else { return false };
+        let middle = Vec3::from(home.origin) + Vec3::from(home.size) * 0.5;
+        self.reread_let_in(player, middle.to_array(), db);
+        let known = |l: &LetIn| l.plot == plot && l.ended_s.is_none() && !matches!(l.by, By::Knock { .. });
+        let known = self.home_doors.let_in.get(&player).is_some_and(|list| list.iter().any(known));
+        known && self.shut_home(player, middle, false, relay_now_s()).is_none()
+    }
+
     /// Whether both places are at one home: `from` anywhere over or under it.
     pub(super) fn at_home_of(&self, from: Vec3, to: Vec3) -> bool {
         self.home_at(to, false).is_some_and(|h| self.home_at(from, true).is_some_and(|f| f.id == h.id))
@@ -338,9 +350,9 @@ impl GameWorld {
     }
 
     /// Before a step of `player` to `to` is judged: when that is at a home they were let into, whether the permit or
-    /// the pass still does, read again every [`REREAD_S`]: the list of those taken back, and a permit's end date and who
-    /// holds the home now, or whether the pass's giver still lets friends in there. Its signature does not change. Whoever
-    /// was let in after a knock has their time, as long as the one who opened lives there.
+    /// the pass still does, each of them that they hold for it, read again every [`REREAD_S`]: the list of those taken back, and a
+    /// permit's end date and who holds the home now, or whether the pass's giver still lets friends in there. Its signature does not
+    /// change. Whoever was let in after a knock has their time, as long as the one who opened lives there.
     pub fn reread_let_in(&mut self, player: u64, to: [f32; 3], db: &Storage) {
         if !self.home_doors.let_in.contains_key(&player) {
             return;
@@ -348,22 +360,24 @@ impl GameWorld {
         let Some(plot) = self.home_at(Vec3::from(to), false).map(|h| h.id.clone()) else { return };
         let now_s = relay_now_s();
         let due = |l: &&mut LetIn| l.plot == plot && l.ended_s.is_none() && now_s - l.read_s >= REREAD_S;
-        let Some(l) = self.home_doors.let_in.get_mut(&player).and_then(|list| list.iter_mut().find(due)) else { return };
-        l.read_s = now_s;
-        let (ship, giver) = (&self.ship_plots.ship_id, plot_owner_id(&l.issuer));
-        // A home that cannot be read just now says nothing: it is read again.
-        let gone = || db.plot_holder(ship, &plot).is_ok_and(|h| h.as_deref() != Some(giver.as_str()));
-        let taken_back = || db.friend_cert_withdrawn(&l.issuer, &l.serial);
-        let over = match l.by {
-            By::Permit { expiry } => {
-                let out = std::time::SystemTime::now().duration_since(std::time::UNIX_EPOCH).is_ok_and(|t| t.as_secs() >= expiry);
-                out || gone() || taken_back()
+        let ship = &self.ship_plots.ship_id;
+        for l in self.home_doors.let_in.get_mut(&player).into_iter().flatten().filter(due) {
+            l.read_s = now_s;
+            let giver = plot_owner_id(&l.issuer);
+            // A home that cannot be read just now says nothing: it is read again.
+            let gone = || db.plot_holder(ship, &plot).is_ok_and(|h| h.as_deref() != Some(giver.as_str()));
+            let taken_back = || db.friend_cert_withdrawn(&l.issuer, &l.serial);
+            let over = match l.by {
+                By::Permit { expiry } => {
+                    let out = std::time::SystemTime::now().duration_since(std::time::UNIX_EPOCH).is_ok_and(|t| t.as_secs() >= expiry);
+                    out || gone() || taken_back()
+                }
+                By::Pass => db.open_home_of(ship, &giver).is_ok_and(|home| home.is_none_or(|(at, _)| at != plot)) || taken_back(),
+                By::Knock { until_s } => now_s >= until_s || gone(),
+            };
+            if over {
+                l.ended_s = Some(now_s);
             }
-            By::Pass => db.open_home_of(ship, &giver).is_ok_and(|home| home.is_none_or(|(at, _)| at != plot)) || taken_back(),
-            By::Knock { until_s } => now_s >= until_s || gone(),
-        };
-        if over {
-            l.ended_s = Some(now_s);
         }
     }
 }

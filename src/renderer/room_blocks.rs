@@ -14,6 +14,7 @@
 //! BUDGET (stated before it was built): 0.2 to 0.4 ms on an RTX 4070 with the grid filled, 15 MB of video memory. The
 //! levels of Bounced light detail say whether it runs (`DetailLevel::things`). Nothing is saved or sent.
 
+use super::hand_in::TakesWork;
 use std::collections::HashMap;
 
 use glam::{Mat4, Vec3};
@@ -382,7 +383,7 @@ impl RoomBlocks {
 
     /// This frame's things to the graphics card. True when the buffers were made just now: whoever reads the blocks
     /// binds them again.
-    pub fn upload(&mut self, device: &wgpu::Device, queue: &wgpu::Queue, params: &wgpu::Buffer) -> bool {
+    pub fn upload(&mut self, device: &wgpu::Device, queue: &impl TakesWork, params: &wgpu::Buffer) -> bool {
         if !self.live() {
             return false;
         }

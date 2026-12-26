@@ -374,7 +374,7 @@ impl Renderer {
             pass.set_bind_group(1, &group, &[]);
             pass.draw(0..3, 0..1);
         }
-        self.queue.submit(std::iter::once(encoder.finish()));
+        self.queue.hand_in(encoder);
     }
 }
 

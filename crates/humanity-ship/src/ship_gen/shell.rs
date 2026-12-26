@@ -2140,9 +2140,11 @@ impl PatchSurface for Shell {
 
     /// A run of members splits by its error alone: drawn exactly once fine and not at all before,
     /// its patches gain nothing from splitting for their curve, and the culling of a fine one is
-    /// not worth the draws that splitting it on would add.
+    /// not worth the draws that splitting it on would add. Flat faces drawn whole as one patch never
+    /// split at all: a quarter of them would be all of them again (BUG-NEW-28).
     fn splits_by_angle(&self, key: &PatchKey) -> bool {
-        self.patch_rect(key).map(|(s, ..)| !matches!(self.surfaces[s].shape, SurfaceShape::Members { .. })).unwrap_or(true)
+        let one_way = |s: usize| matches!(self.surfaces[s].shape, SurfaceShape::Members { .. } | SurfaceShape::Walls { .. });
+        self.patch_rect(key).map(|(s, ..)| !one_way(s)).unwrap_or(true)
     }
 
     /// A coarse patch of members draws nothing, so the leaf budget does not count it.
@@ -2352,6 +2354,27 @@ mod tests {
             }
         }
         area
+    }
+
+    /// WHAT IS DRAWN WHOLE IS DRAWN ONCE (BUG-NEW-28). Three dishes stand far apart on the disc's rim as one surface of flat
+    /// faces, and its patch is all of them, however deep in the tree. From Main Street it filled more of the view than one
+    /// patch may, so it split, and 973 patches each drew all three. From the middle of each such surface and from
+    /// three places in the first ring and out past the disc, each is drawn by one patch.
+    #[test]
+    fn ship_shell_faces_drawn_whole_are_drawn_once() {
+        let (plan, shell) = shell_of("steel_ship", Cutaway::Whole);
+        let p = SelectParams { split_px: 1.5, keep_split: 0.7, px_per_rad: 1100.0, max_angle_rad: 40f64.to_radians(), max_depth: 22, max_leaves: 2000, max_requests: 48 };
+        let whole: Vec<usize> = (0..shell.surfaces.len()).filter(|&s| matches!(shell.surfaces[s].shape, SurfaceShape::Walls { .. })).collect();
+        assert!(whole.iter().any(|&s| plan.parts[shell.surfaces[s].part].role == "disc_dish"), "the ship has its dishes");
+        let mut eyes: Vec<DVec3> = (0..shell.roots.len()).filter(|&n| whole.contains(&(shell.roots[n].0 as usize))).map(|n| shell.bound(&PatchKey::root(n as u32)).0).collect();
+        eyes.extend([DVec3::new(0.0, -2300.0, 0.0), DVec3::new(1500.0, -2300.0, 100.0), DVec3::new(9000.0, 0.0, 0.0)]);
+        for eye in eyes {
+            let sel = select(&shell, eye, &|_, _| true, &std::collections::HashSet::new(), &|_| true, &p);
+            for &s in &whole {
+                let drawn = sel.draws.iter().filter(|k| shell.patch_rect(k).is_some_and(|(of, ..)| of == s)).count();
+                assert_eq!(drawn, 1, "{} drawn {drawn} times from {eye}", plan.parts[shell.surfaces[s].part].role);
+            }
+        }
     }
 
     /// THE LIFT OPENINGS ARE HOLES, EXACTLY (ship-geometry.md rung 1: "spoke-lift openings per cap

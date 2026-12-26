@@ -50,7 +50,7 @@
     "display/Ship zone view": "飞船区域视图",
     "note/Choosing and building the generated ship's shell patches while the zone view is on (the Z key). Off, it takes nothing.": "区域视图打开时（Z 键），选取并构建自动生成的飞船的外壳分块。关闭时不占用任何时间。",
     "display/Homes round you": "你周围的住家",
-    "note/Putting the homes nearest you in place as you walk along the ring: a moment every few dozen metres, and nothing in between.": "你沿着环舱走动时，把离你最近的住家摆放到位：每走几十米花一小会儿，其余时候不花时间。",
+    "note/Putting the homes nearest you in place as you walk along the ring: a moment every few dozen metres, and nothing in between. At an open home, also what its owner built inside.": "你沿着环舱走动时，把离你最近的住家摆放到位：每走几十米花一小会儿，其余时候不花时间。走近一户开放的住家时，还包括主人在里面布置的一切。",
     "display/Trees, grass + garden plants": "树木、草和菜园植物",
     "note/Choosing which trees and grass tillers stand near you this frame, and rebuilding the garden plant meshes on a frame where a crop changed stage.": "选出这一帧你附近有哪些树和草丛；如果有作物进入了新的生长阶段，就在那一帧重建菜园植物的网格。",
     "display/Game systems": "游戏系统",
