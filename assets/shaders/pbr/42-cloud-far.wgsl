@@ -95,7 +95,8 @@ fn cloud_far_look(dir: vec3<f32>, mu: f32, t: f32, seed: f32, coverage: f32, foo
     let level = 0.5 * (up + 0.02 + sqrt((up + 0.02) * (up + 0.02) + 0.0016));
     let faces = clamp(level + lean, 0.35 * level, 1.5 * level);
     let air = exp(-CLOUD_FAR_AIR / (max(up, 0.0) + 0.03));
-    let light = layer_sun_energy() * air * (0.3183 * faces) + vec3<f32>(CLOUD_NIGHT_FLOOR * camera.exposure.y);
+    let sun_energy = layer_sun_energy();
+    let light = sun_energy * air * (0.3183 * faces) + vec3<f32>(CLOUD_NIGHT_FLOOR * camera.exposure.y);
     return vec4<f32>(material.base_color.rgb * light, a);
 }
 
