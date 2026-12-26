@@ -926,6 +926,29 @@ the frame; 16, tried first, cost a room with eight lamps 5 ms and looked the sam
 round lamp a place there really sees, for a bulb and a panel; floors that lean up to 56 degrees and stay lit; and
 the shader's numbers against the Rust ones.
 
+### Built: a plainer shape where a map is coarse (2026-12-26, rung 2c)
+
+**What was wrong.** In the back garden at 20:00 the lamps' maps took 6.9 ms of the card, and their size had nothing to do with it:
+eight lamps, 36 faces of 128 to 512 points. It was triangles. A garden near you is one mesh of up to 600,000 corners and a tree
+right before your eyes has 90,000 triangles of leaves, and each face drew all of them, though its points lie 0.4 to 1.6 cm apart for
+every metre from the lamp.
+
+**What is built** (`src/renderer/plainer_shapes.rs`). Every plant and garden already has a plainer shape, the one it is drawn with from
+afar. Where a map's points are at least `coarse_from_m` apart (data/gui/shadow_levels.json, 2 cm) at the nearer half of the thing, it
+casts with that one: as much of a thing as the map can show, the rule virtual shadow maps are drawn by (Karis, Stubbe and Wihlidal,
+"A Deep Dive into Nanite Virtualized Geometry", SIGGRAPH 2021, choose their triangles by the map's own points). Close to a lamp and
+in the Sun's near view (1.6 cm) a plant casts as fine as it is; the Sun's farther views take the plain shape always. Both shapes ask
+the same question of the same sphere, so one of them casts into each view and never both, on the processor (`Shape::casts`) and on
+the card (`right_shape` in `shadow_cull.wgsl`) alike. A shape no view of this frame wants is not copied into the arena.
+
+- **Told every frame** (`tell_plainer_shapes`, `engine/home_meshes.rs`): `:near` casts as `:far`, `:close` and `:full` as `:plain`. A
+  garden of which no plain mesh is made yet casts as it is drawn.
+- **The red twin**: showcase `plainer_shapes` "0" (metres in place of the level's; "auto" the level's).
+- **Not measured yet**, nor seen in the game.
+
+**Tests**: `a_thing_casts_with_one_of_its_two_shapes`, `what_has_no_plainer_shape_casts_as_it_is` (plainer_shapes.rs),
+`the_card_casts_with_the_shape_the_processor_names` (shadow_gpu_tests.rs), `each_garden_mesh_knows_its_plainer_one` (plot_gardens.rs).
+
 ## 11. Questions only the operator can answer
 
 1. **How many lamps should Full shadow?** Rung 1 shadows the 8 that matter most where you look

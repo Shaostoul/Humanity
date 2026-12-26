@@ -255,6 +255,7 @@ pub(crate) fn run(state: &mut EngineState, f: &mut FrameVars) {
         // editor's cut-away leaves out are not drawn
         // (home_meshes `push_home_plants`).
         crate::engine::home_meshes::push_home_plants(state, &mut f.all_objects);
+        crate::engine::home_meshes::tell_plainer_shapes(state);
         // Grow enclosures (2026-09-27): each mushroom rack's
         // fruiting tent (its fitted cover since 2026-11-13: film and seams in the
         // transparent pass, its zips and ties with the opaque objects).

@@ -95,6 +95,38 @@ fn the_gpu_test_keeps_exactly_the_casters_the_processor_rule_keeps() {
     assert!(kept > 100 && out > 100 && culled > 0, "the scene must exercise every branch: kept {kept}, out {out}, culled by the shadow-caster cull {culled}");
 }
 
+/// ONE OF ITS TWO SHAPES, ON THE CARD AS HERE (2026-12-26, renderer/plainer_shapes.rs): what the shader is told of a thing's shape
+/// says of every view what `Shape::casts` says, and of the two exactly one goes into each view the thing is in at all.
+#[test]
+fn the_card_casts_with_the_shape_the_processor_names() {
+    use crate::renderer::plainer_shapes::Shape;
+    let (light, reach) = (Vec3::new(0.5, 2.6, -0.4), 12.0);
+    let p = CullParams { cull_off: 1, margin: 3.0, ..Default::default() };
+    let (mut fine, mut plain) = (0, 0);
+    for res in [128, 512] {
+        let texel_m = 2.0 / res as f32;
+        let planes = frustum_planes(&cube_face_view(light, 0, reach, res, 3.0));
+        let seen = view_from_above(light, Vec3::Y, 6.0, res, SUN_REACH_M, 9.0);
+        let views = [(CullView::face(&planes, light, reach, texel_m, 0), Some(light), texel_m), (CullView::sun(&frustum_planes(&seen), light, 12.0 / res as f32, 1), None, 12.0 / res as f32)];
+        for (v, lamp, apart) in &views {
+            for &(c, r, _) in &scene(500) {
+                let of = |plain| Shape { middle: c + Vec3::X * 0.3, reach: 0.8, from_m: 0.03, plain };
+                let whole = CullCaster::new([0.0; 16], c, r, 0, false);
+                let goes = |s: Shape| gpu_keeps(&whole.with_shape(Some(s)), v, &p);
+                if !gpu_keeps(&whole, v, &p) {
+                    assert!(!goes(of(false)) && !goes(of(true)), "outside the view as either");
+                    continue;
+                }
+                assert_eq!((goes(of(false)), goes(of(true))), (of(false).casts(*lamp, *apart), of(true).casts(*lamp, *apart)), "{c:?}, {res} points");
+                assert!(goes(of(false)) != goes(of(true)), "one of the two at {c:?}");
+                fine += u32::from(goes(of(false)));
+                plain += u32::from(goes(of(true)));
+            }
+        }
+    }
+    assert!(fine > 50 && plain > 50, "both shapes come up: {fine} fine, {plain} plain");
+}
+
 /// THE FALLBACK RUNS WHEN A FEATURE IS MISSING: without any one of the three (indirect execution,
 /// a downlevel flag since wgpu 27, and two features) the path is the per-draw loop, and the notice
 /// names what is missing; with all three the GPU draws, unless the showcase pin asks for the old
@@ -268,7 +300,7 @@ fn the_cull_shader_validates() {
     }
     assert_eq!(std::mem::size_of::<CullParams>(), 128);
     assert_eq!(std::mem::size_of::<CullView>(), 144);
-    assert_eq!(std::mem::size_of::<CullCaster>(), 112);
+    assert_eq!(std::mem::size_of::<CullCaster>(), 128);
     assert_eq!(std::mem::size_of::<CullBatch>(), 32);
     assert_eq!(std::mem::size_of::<DrawArgs>() as u64, DRAW_ARGS_BYTES);
     // One instance is the transmittance pass's (the sheets read the cull's instances directly).
