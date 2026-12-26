@@ -4650,7 +4650,7 @@ unarmed cases keep their existing paths.
 
 ### Clouds Move Like Weather, and Flow Together From Far Away (2026-12-26)
 Storms, a jet stream and a flow of four curls wind the clouds into bands and swirls. All of it drifts as
-one, 8 m/s at the equator, and the clouds' shadows drift with them; until then each family had a wind of
+one, 8 m/s at the equator, and the clouds' shadows drift with them (each now whole and soft-edged under its cloud); until then each family had a wind of
 its own, and hours of play tore them apart. From 700 km and more the cover is drawn as the thin sheet it
 is, with veils, thin edges and grain down to a pixel; from 700 to 250 km it gives way to the clouds you
 can fly into. Every quality level shows the same far view.

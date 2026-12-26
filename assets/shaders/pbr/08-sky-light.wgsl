@@ -184,7 +184,8 @@ fn between_clouds(clear: vec3<f32>, up: vec3<f32>, shade: vec4<f32>) -> vec3<f32
         return clear;
     }
     let mu = max(dot(up, normalize(camera.sun_direction.xyz)), 0.0);
-    let over_them = camera.sun_color.rgb * (camera.sun_direction.w * mu / PI) + sky_level();
+    // Held back as the sunlight beside them is (`sun_shown`): without it the sea under a cloud shone cyan to an eye that had opened up.
+    let over_them = camera.sun_color.rgb * (sun_shown(camera.sun_direction.w) * mu / PI) + sky_level();
     return clear * (1.0 - shade.y) + over_them * shade.z;
 }
 
@@ -233,7 +234,7 @@ const CLOUDY_GROUND: f32 = 0.22;
 // The same on level ground with the Sun's own light on it, where straight up is `up`.
 fn open_air(up: vec3<f32>, shade: vec4<f32>) -> vec3<f32> {
     let ndl = max(dot(up, normalize(camera.sun_direction.xyz)), 0.0);
-    return camera.sun_color.rgb * (camera.sun_direction.w * ndl / PI * shade.x) + under_clouds(sky_level(), up, shade);
+    return camera.sun_color.rgb * (sun_shown(camera.sun_direction.w) * ndl / PI * shade.x) + under_clouds(sky_level(), up, shade);
 }
 fn open_air_level(up: vec3<f32>) -> vec3<f32> {
     return open_air(up, g_shade);

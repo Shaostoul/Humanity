@@ -242,6 +242,6 @@ fn light_in_the_open(n: vec3<f32>, up_in: vec3<f32>, seen: vec3<f32>, material_t
     let up = normalize(up_in);
     let below = CLOUDY_GROUND * (0.5 - 0.5 * dot(n, up));
     let sky_below = under_clouds(sky_level(), up, g_shade) * below;
-    let sun_below = camera.sun_color.rgb * (camera.sun_direction.w * max(dot(up, normalize(camera.sun_direction.xyz)), 0.0) / PI * g_shade.x * below);
+    let sun_below = camera.sun_color.rgb * (sun_shown(camera.sun_direction.w) * max(dot(up, normalize(camera.sun_direction.xyz)), 0.0) / PI * g_shade.x * below);
     return max(whole - sky_below, vec3<f32>(0.0)) * seen.x + sky_below * seen.y + sun_below * seen.z;
 }

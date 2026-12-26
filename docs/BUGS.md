@@ -12670,6 +12670,22 @@ spot. Black space counted as such a thing, so where the first of the twelve fell
 `the_sea_has_no_circle_inside_earths_edge`. Neither run nor seen in the game yet. What lies in the shade itself is lifted as before, so
 Earth's evening side is still a little brighter than a camera would show it.
 
+## BUG-NEW-52: clouds' shadows on the ground were small black squares (FIXED 2026-12-26, found 2026-12-26)
+
+**Found** by session "Light and surfaces" over the Sahara: clouds a kilometre wide with a few black squares of 150 m between them.
+**Cause:** the map of their shade asked the clouds' stored light at its lowest slice. That one goes up toward the Sun in steps that
+double, through clouds made simpler, each blurred by 260 m: a cloud 600 m wide was a speck or nothing.
+**Mended:** the map follows the Sun's rays itself, eight even steps through the layer that kind of cloud fills, through the clouds as
+the eye sees them, four rays a place (`shade_ray`, 45-cloud-temporal.wgsl). Seen in the game from 40 and 150 km, from above and from
+the ground: each cloud has its shadow beside it, with a soft edge. Cost near Earth 1.0 ms at Ultra, 1.6 at High (0.02 before).
+
+## BUG-NEW-53: the sea shone cyan under and round the clouds (FIXED 2026-12-26, found 2026-12-26)
+
+**Found** by session "Light and surfaces" from 40 and 150 km up. An eye that has opened up sees sunlit things held back
+(`sun_shown`), but the daylight the clouds pass on was not: up to several times brighter than the sunlit sea beside it.
+**Mended:** it is held back the same way (08-sky-light.wgsl, 83-open-sky.wgsl). Seen in the game from the same two heights.
+Test: the Moon's in key_lights.rs, which reads both files.
+
 ## BUG-NEW-51: From far away Earth's clouds are white cotton balls, all one size
 
 **Found 2026-12-26** (session "Light and surfaces"), in the picture of Earth from 6,000 km.
