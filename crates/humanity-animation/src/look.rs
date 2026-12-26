@@ -1496,6 +1496,11 @@ pub fn build_person(body: &LoadedBody, base: &BodyBase, look: &LookLibrary, huma
     // the skin inside it takes the hair's colour (the painted scalp ends in steps, two centimetres over the ears).
     let region_of = |material: &str| body.def.regions.iter().position(|r| r.material == material);
     let line = inputs.garments.iter().any(|&g| look.garments.get(g).is_some_and(|x| x.grown.is_some())).then(|| hair_recipe::HairValues::of(inputs.detail));
+    // Where the hair they wear is parted, metres from the middle.
+    let parting = line.as_ref().and_then(|v| {
+        let style = inputs.garments.iter().find_map(|&g| look.garments.get(g)?.grown)?;
+        look.hair.styles.get(style)?.part_cm.map(|p| (p + v.part * look.hair.sliders.part_cm) * 0.01)
+    });
     let line = line.and_then(|v| Some((v, region_of("skin")?, region_of("hair")?)));
     let of_head: Vec<u8> = ["scalp", "head", "neck"].iter().filter_map(|r| look.shared.region(r)).collect();
     let mut moved: Vec<(usize, Vec<SkinnedVertex>, Vec<u32>, Vec<f32>)> = Vec::new();
@@ -1523,6 +1528,16 @@ pub fn build_person(body: &LoadedBody, base: &BodyBase, look: &LookLibrary, huma
             let (inside, outside) = cut_along(&mut verts, &indices, &deep);
             // (Where the cut runs, its new points lie on the line.)
             deep.resize(verts.len(), 0.0);
+            // Along the parting the scalp is under hair from the first millimetres on: beyond the hairline it took a centimetre
+            // to turn from the forehead's colour to the scalp's, a pink line with no hair in it. (After the cut: the hairline stays.)
+            if let Some(part) = parting {
+                for (k, d) in deep.iter_mut().enumerate().take(g0 - first) {
+                    let beside = base.sole(first + k).map_or(1.0, |vi| (look.shared.raw[vi as usize][0] - part).abs());
+                    if *d > 0.0 {
+                        *d *= 1.0 + 3.0 * (1.0 - (beside - 0.012) / 0.013).clamp(0.0, 1.0);
+                    }
+                }
+            }
             let (kept, goes, to) = if painted { (inside, outside, *skin) } else { (outside, inside, *haired) };
             if !goes.is_empty() {
                 let (v, i) = only_used(&verts, &goes);

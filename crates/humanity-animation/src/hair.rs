@@ -17,7 +17,7 @@ pub const MOST: (usize, usize) = (27_000, 25_000);
 const NARROW: (f32, f32) = (0.6, 0.7);
 /// Short strips along the hairline, so that it does not start all at once.
 const FINE: u32 = 110;
-/// How many of those stand where a parting meets the forehead.
+/// How many more stand where a parting meets the forehead. (Taken out of those, they left gaps at the nape, 2026-12-26.)
 const NOTCH: u32 = 24;
 /// The share of the strips that start on the parting itself.
 const ON_PART: f32 = 0.14;
@@ -231,12 +231,13 @@ fn roots(r: &HairRecipe, style: &HairStyle, who: &Wearer, part: Option<f32>, up:
     let (tris, parting) = (upto(tris), upto(parting));
     let on_part = part.map_or(0, |_| ((style.strips as f32 * ON_PART) as u32).max(PARTED).min(style.strips));
     let mut out: Vec<Root> = Vec::new();
-    for i in 0..style.strips + FINE + style.coat {
-        let kind = if i < style.strips { Kind::Hair } else if i < style.strips + FINE { Kind::Fine } else { Kind::Coat };
+    let fine = FINE + part.map_or(0, |_| NOTCH);
+    for i in 0..style.strips + fine + style.coat {
+        let kind = if i < style.strips { Kind::Hair } else if i < style.strips + fine { Kind::Fine } else { Kind::Coat };
         let parted = i < on_part;
         // Where the parting meets the forehead the combed hair leaves to both sides: some of the fine hairs of the hairline stand
         // there, or a notch of bare skin does (seen 2026-12-26).
-        let notch = kind == Kind::Fine && part.is_some() && i - style.strips < NOTCH;
+        let notch = kind == Kind::Fine && i - style.strips >= FINE;
         let mut best: Option<(f32, Root)> = None;
         // (The parting's own are tried on its triangles, one side and the other in turn: tried on the whole scalp, of which it
         // is a sixtieth, some never found a place, and one side could have half as many again as the other.)
