@@ -107,6 +107,8 @@
         "venom":          (size: 0.6),
         "rain":           (up_m: 2.65, amount: 0.25),
         "snow":           (up_m: 2.35, amount: 0.25, size: 0.7),
+        "blowing_sand":   (up_m: 1.2, amount: 0.25, size: 0.6),
+        "rolling_dust":   (up_m: 0.6, amount: 0.4, size: 0.35),
         "leaf_drift":     (up_m: 2.05, point: (0.15, -1.0, 0.1), amount: 0.8),
         "space_dust":     (up_m: 1.15, amount: 0.3),
         "dive_bubbles":   (up_m: 0.3),

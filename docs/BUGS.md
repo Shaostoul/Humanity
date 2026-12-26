@@ -12897,3 +12897,10 @@ night before. **Cause**: the streets' stones, lines, paint and drawings, some 1,
 person, which is dear even where nothing of it is drawn (skin had cost every wall 2.4 ms the same way). **Fixed**: one pipeline has them
 now, drawn on floors, the ground between the homes and the rings' ground alone (`HAS_PAVING`, `pipeline::PAVED`, `Material::paved`), and after whatever stands on
 those. Tests: `only_the_paved_pso_has_the_streets_in_it`, `whatever_streets_lie_on_says_so`, `the_rings_floor_is_ground`.
+
+## BUG-NEW-55: Nothing moved in a sandstorm (FIXED 2026-12-26, not yet seen in the game, found 2026-12-25)
+
+**Found**: on the tour of the whole game (Sahara, 23 north 13 east, noon). **Cause**: only rain, snow and the named weather events start
+particles; the plain sandstorm the weather turns to by itself has no event, so there was its brown air and no more. **Fixed**: while it lasts
+grains race past with the wind and low clouds of dust roll along the ground (`frame_particles.rs` `sand_blows`, `data/particles.ron`).
+Test: `a_sandstorm_blows_its_sand_along_the_ground`.
