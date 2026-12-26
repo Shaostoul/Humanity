@@ -257,6 +257,7 @@ async function crowdThread({ index, threads }) {
   const PUZZLE = require("../web/shared/puzzle.js");
   const BLAKE3 = require("../web/shared/blake3.js");
   const ADD_LINK = require("../web/shared/add-link.js");
+  const KEYS_ONCE = require("../web/shared/keys-once.js");
   const noble = await SP.loadNoble();
   let people = [];
   let line = []; // people in line by plain requests, a person each until it is their turn
@@ -349,6 +350,7 @@ async function crowdThread({ index, threads }) {
     // The parts of the sign-in spent waiting for the relay, without this device's own signing.
     const waited = () => (p.waited += performance.now() - p.askedAt);
     let lastWords = null;
+    const keys = KEYS_ONCE.connection();
     p.sock = RAW.connect({
       port: step.port,
       host: CROWD_HOST,
@@ -357,7 +359,7 @@ async function crowdThread({ index, threads }) {
         c().bytes += n;
         p[phase === "hold" ? "holdBytes" : "arrivalBytes"] = (p[phase === "hold" ? "holdBytes" : "arrivalBytes"] || 0) + n;
       },
-      onOpen: () => p.sock.send(JSON.stringify({ type: "identify", public_key: p.identity.publicKeyHex, display_name: p.name, key_card: p.card })),
+      onOpen: () => p.sock.send(JSON.stringify({ type: "identify", public_key: p.identity.publicKeyHex, display_name: p.name, key_card: p.card, keys_once: true })),
       onEnd: (why) => {
         if (p.state === "in") p.dropped = why;
         // Told that it is their turn, and the connection refused: again in a moment, as the app does.
@@ -388,6 +390,11 @@ async function crowdThread({ index, threads }) {
         const k = c().kinds[kind] || (c().kinds[kind] = [0, 0]);
         k[0]++;
         k[1] += end - start;
+        if (buf.subarray(start, end).includes(1)) {
+          // Somebody's key, whole once and a number after that, as both apps read it.
+          buf = Buffer.from(keys.whole(buf.toString("utf8", start, end)));
+          [start, end] = [0, buf.length];
+        }
         if (kind === "identify_challenge") {
           waited();
           const msg = JSON.parse(buf.toString("utf8", start, end));

@@ -656,6 +656,10 @@ pub enum RelayMessage {
         /// and forget the erase (handlers/sign_ups.rs). Never set by an automatic reconnect.
         #[serde(default)]
         sign_up_again: bool,
+        /// This app can do with each person's whole key once on this connection, and a number for it after that
+        /// (humanity_protocol::keys_once). A small program that leaves it out gets every key whole.
+        #[serde(default)]
+        keys_once: bool,
     },
 
     /// Server-issued challenge after `identify`. The client must sign
@@ -2724,6 +2728,8 @@ pub async fn handle_connection(socket: WebSocket, state: Arc<RelayState>, client
     // Its mailbox (post.rs), open from the moment its key is proven: before what it is told at sign-in is read, so
     // nothing said meanwhile is missed.
     let mail: crate::relay::post::Mail;
+    // Their app reads a number for a key it was sent before on this connection (keys_once.rs).
+    let mut reads_numbers = false;
 
     // Inc3b — identify proof-of-possession. After receiving `Identify`
     // from a human (non-bot) client, we stash the unverified fields here
@@ -2828,7 +2834,8 @@ pub async fn handle_connection(socket: WebSocket, state: Arc<RelayState>, client
                     ).await;
                     return;
                 }
-                Ok(RelayMessage::Identify { public_key, display_name, link_code, invite_code, bot_secret, key_card, sign_up_again }) => {
+                Ok(RelayMessage::Identify { public_key, display_name, link_code, invite_code, bot_secret, key_card, sign_up_again, keys_once }) => {
+                    reads_numbers = keys_once;
                     // The flood defense's gate (flood.rs, docs/design/flood-defense.md), the one
                     // chokepoint every sign-in passes, bot or person: a known member's key spends its
                     // own allowance; a newcomer spends its address's (30 a minute, the limit this
@@ -3328,7 +3335,14 @@ pub async fn handle_connection(socket: WebSocket, state: Arc<RelayState>, client
         let mut members = crate::relay::handlers::member_list::View::of(my_id);
         // What goes out is counted for the month (traffic.rs).
         let counted = state_for_broadcast.clone();
-        let mut ws_tx = ws_tx.with(move |frame: Message| {
+        let mut keys = reads_numbers.then(humanity_protocol::keys_once::Sent::default);
+        let mut ws_tx = ws_tx.with(move |mut frame: Message| {
+            // Whoever is named by their whole key is so once: a chat line was 4 KB to each person there (keys_once.rs).
+            if let (Some(keys), Message::Text(text)) = (&mut keys, &mut frame) {
+                if let Some(short) = keys.shorter(text) {
+                    *text = short.into();
+                }
+            }
             counted.traffic.sent(frame_len(&frame));
             futures::future::ready(Ok::<_, axum::Error>(frame))
         });

@@ -937,10 +937,20 @@ mod tests {
         name: Option<&str>,
         expect_live: usize,
         forwarded_for: Option<&str>,
-    ) -> (
-        tokio_tungstenite::WebSocketStream<tokio_tungstenite::MaybeTlsStream<tokio::net::TcpStream>>,
-        String,
-    ) {
+    ) -> (TestSocket, String) {
+        bind_socket_saying(state, port, seed, name, expect_live, forwarded_for, Value::Null).await
+    }
+
+    /// `bind_socket_from` with the fields of `says` added to its identify.
+    async fn bind_socket_saying(
+        state: &std::sync::Arc<crate::relay::relay::RelayState>,
+        port: u16,
+        seed: [u8; 32],
+        name: Option<&str>,
+        expect_live: usize,
+        forwarded_for: Option<&str>,
+        says: Value,
+    ) -> (TestSocket, String) {
         use futures::{SinkExt, StreamExt};
         use tokio_tungstenite::tungstenite::client::IntoClientRequest;
         use tokio_tungstenite::tungstenite::Message as WsMsg;
@@ -961,11 +971,11 @@ mod tests {
         let (mut sock, _) = tokio_tungstenite::connect_async(request)
             .await
             .expect("client connects to /ws");
-        sock.send(WsMsg::Text(
-            serde_json::json!({ "type": "identify", "public_key": pubkey, "display_name": name }).to_string().into(),
-        ))
-        .await
-        .unwrap();
+        let mut identify = serde_json::json!({ "type": "identify", "public_key": pubkey, "display_name": name });
+        for (k, v) in says.as_object().into_iter().flatten() {
+            identify[k] = v.clone();
+        }
+        sock.send(WsMsg::Text(identify.to_string().into())).await.unwrap();
         let challenge: Value = serde_json::from_str(&sock.next().await.unwrap().unwrap().into_text().unwrap()).unwrap();
         let nonce = challenge["nonce"].as_str().expect("an identify challenge").to_string();
         sock.send(WsMsg::Text(crate::relay::audience::test_identify_response(&dil, &opened, &nonce, &pubkey).to_string().into()))
@@ -1371,6 +1381,49 @@ mod tests {
         send_json(&mut friend, join("Friend")).await;
         let told = next_game_of(&mut friend, &["game_line"]).await.unwrap();
         assert_eq!((told["place"].as_u64(), told["friend"].as_bool()), (Some(1), Some(true)), "{told}");
+    }
+
+    /// SOMEBODY'S WHOLE KEY GOES OVER A CONNECTION ONCE (2026-12-26, keys_once.rs) to an app that says it can read the number that
+    /// stands for it after that: a chat line was 4 KB to each person there. One that does not say so gets it whole every time.
+    #[tokio::test]
+    async fn a_writers_whole_key_comes_once() {
+        use futures::StreamExt;
+        let (state, port) = spawn_relay("keys_once", Features::default()).await;
+        let (app, _) = bind_socket_saying(&state, port, [68u8; 32], Some("KeysAnn"), 1, None, serde_json::json!({ "keys_once": true })).await;
+        let (small, _) = bind_socket(&state, port, [69u8; 32], Some("KeysBot"), 1).await;
+        let writer = "ab".repeat(humanity_protocol::keys_once::LETTERS / 2);
+        for (n, mut sock) in [app, small].into_iter().enumerate() {
+            let mut brought = humanity_protocol::keys_once::Brought::default();
+            let mut letters = Vec::new();
+            for line in ["the first", "the second"] {
+                let _ = state.broadcast_tx.send(crate::relay::relay::RelayMessage::Chat {
+                    from: writer.clone(),
+                    from_name: Some("Writer".into()),
+                    content: line.into(),
+                    timestamp: 1,
+                    signature: None,
+                    channel: "global".into(),
+                    reply_to: None,
+                    thread_count: None,
+                    message_id: None,
+                });
+                let read = async {
+                    loop {
+                        let text = sock.next().await.expect("open").expect("a frame").into_text().unwrap_or_default().to_string();
+                        let sent = text.len();
+                        let v: Value = serde_json::from_str(&brought.whole(text).expect("a number it knows")).unwrap_or_default();
+                        if v["content"] == line {
+                            return (sent, v["from"].as_str().map(str::to_string));
+                        }
+                    }
+                };
+                let (sent, from) = tokio::time::timeout(std::time::Duration::from_secs(5), read).await.expect("the line arrives");
+                assert!(from.as_ref() == Some(&writer), "whose line it is");
+                letters.push(sent);
+            }
+            let whole = |i: usize| letters[i] > writer.len();
+            assert_eq!((whole(0), whole(1)), (true, n == 1), "{letters:?}, the {n}th of the app and the small program");
+        }
     }
 
     /// HOW LATE SOMEBODY SEES THE OTHERS IS MEASURED ON THEIR OWN CONNECTION (2026-12-26, world_room.rs): a ping goes out behind what

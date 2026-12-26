@@ -734,7 +734,7 @@ async function loadPage(relay, me, opts = {}) {
     "shared/report.js", "shared/group-report.js", "shared/warnings.js", "shared/protected.js", "shared/strip-metadata.js",
     "shared/upload-clean.js", "shared/files-in-messages.js", "shared/kept-files.js", "shared/file-risk.js",
     "shared/file-transfer.js", "shared/profile-changes.js", "shared/profile-links.js", "shared/profile-copy.js", "shared/key-card.js", "shared/strict-json.js", "shared/key-store.js", "chat/crypto.js", "chat/chat-dm-store.js", "chat/chat-key-cards.js",
-    "chat/view/timestampPill.js", "chat/view/messageRow.js", "shared/chat-access.js", "shared/room-headings.js", "shared/chat-commands.js", "shared/message-links.js", "shared/names.js", ...MEMBER_SCRIPTS, "chat/app.js", "chat/chat-my-name.js", "chat/chat-messages.js", "chat/chat-dms.js",
+    "chat/view/timestampPill.js", "chat/view/messageRow.js", "shared/chat-access.js", "shared/room-headings.js", "shared/chat-commands.js", "shared/message-links.js", "shared/names.js", ...MEMBER_SCRIPTS, "shared/keys-once.js", "chat/app.js", "chat/chat-my-name.js", "chat/chat-messages.js", "chat/chat-dms.js",
     "chat/chat-social.js",
   ]) run(rel);
   vm.runInContext(fs.readFileSync(path.join(__dirname, "key-pins-shim.js"), "utf8"), ctx, { filename: "key-pins-shim.js" }); // stand-in keys pinned as checked cards (key cards, 2026-10-22)
