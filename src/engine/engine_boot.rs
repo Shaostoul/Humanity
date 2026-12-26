@@ -683,3 +683,20 @@ impl EngineState {
         state
     }
 }
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    /// THE FIRST THREAD HAS ROOM FOR THE APP (BUG-NEW-27): `boot` builds the app's whole state there and hands it on by value, several
+    /// copies deep, and each new field makes every one of them longer. So the stack build.rs asks Windows for is sixteen times that state.
+    #[test]
+    fn the_first_thread_has_room_for_the_app() {
+        let build = std::fs::read_to_string(std::path::Path::new(env!("HUMANITY_REPO_ROOT")).join("build.rs")).expect("build.rs");
+        let asked = build.split("rustc-link-arg-bins=/STACK:").nth(1).expect("build.rs asks for no stack");
+        let stack: usize = asked.split('"').next().and_then(|n| n.parse().ok()).expect("the stack's bytes");
+        let state = std::mem::size_of::<EngineState>().max(std::mem::size_of::<GuiState>());
+        eprintln!("the app's state is {state} bytes, the first thread's stack {stack}");
+        assert!(state * 16 <= stack, "the app's state is {state} bytes: a stack of {stack} is soon too short");
+    }
+}

@@ -12577,3 +12577,15 @@ lamps' light on the paving was never sent back.
 **Fix:** a surface with a finish takes the street lamps through `finish_light`, as it takes a room's; and each lamp's pool of light on the
 ground sends one bounce back up, in the ground's own colour (87-street-lamps.wgsl, docs/design/lighting.md 2.4d). Tests:
 `the_light_a_lit_street_sends_back_is_its_pool_added_up`, `a_colour_in_one_number_comes_back`. Not seen in the game yet.
+
+## BUG-NEW-27: the game ended at start without a word, its first thread out of stack (FIXED 2026-12-25, found 2026-12-25)
+
+A release build of the new ship joined with this branch ended about a second after it began, before its window showed anything: exit code
+0xC00000FD, a stack overflow, which writes nothing to the crash log. `EngineState::boot` builds the app's whole state on the first thread
+and returns it by value, and each new field makes several copies of it on the stack longer: its own frame was 585 KB in the build of
+2026-12-24 16:49, 694 KB in the ship's of 2026-12-25 15:18, which still started, and 704 KB in this one, with what calls it on top. Windows
+gives a program's first thread 1 MB unless its header asks for more; Linux and macOS give 8. No test saw it, since tests run on threads of
+their own, and GitHub starts the program on Linux only.
+
+Fixed: build.rs asks for 8 MB, as the other two have, and `the_first_thread_has_room_for_the_app` keeps it at sixteen times the state's
+size. The same program, with only that number changed in its header, started and reached the world.

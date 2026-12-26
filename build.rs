@@ -169,6 +169,12 @@ fn main() {
 
     write_source_stamp();
 
+    // The first thread's stack, 8 MB as Linux and macOS have it: Windows gives it 1 MB, and the app's own state, built on it, outgrew that
+    // (BUG-NEW-27). It is only set aside; what is never used costs no memory. src/engine/engine_boot.rs has the test.
+    if std::env::var("CARGO_CFG_TARGET_ENV").as_deref() == Ok("msvc") {
+        println!("cargo:rustc-link-arg-bins=/STACK:8388608");
+    }
+
     #[cfg(target_os = "windows")]
     {
         let mut res = winres::WindowsResource::new();
