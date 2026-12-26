@@ -862,7 +862,8 @@ impl Plant<'_> {
             let back = k.shape.map_or(0.0, |s| s.outline.back(u)) * k.length;
             let half = wide * k.width * 0.5 * notch;
             let edge = |side: f32, phase: f32| {
-                let ruffle = k.ruffle * k.width * sin(ruffled + u * k.waves + phase) * (u * 3.0).min(1.0);
+                // Where it is narrow its edges lie flat, or the two would part at its tip.
+                let ruffle = k.ruffle * k.width * sin(ruffled + u * k.waves + phase) * (u * 3.0).min(wide * 2.0).min(1.0);
                 middle + across * (side * half * cos(k.cup)) + up * (half * sin(k.cup) + ruffle) - ahead * back
             };
             rows.push(([edge(-1.0, 1.7), middle, edge(1.0, 0.0)].map(|p| self.rest(p)), [up; 3]));
@@ -1370,8 +1371,8 @@ impl Plant<'_> {
                 let tilt = rise + if outlined { self.off(0.08) } else { 0.0 };
                 if outlined {
                     // One that is of another colour at its tip has more pieces, each being of one.
-                    let least = if look.tip.is_some() { 5 } else { 3 };
-                    let steps = if look.shaped.is_none() { look.petal.len().saturating_sub(1).max(2) } else if self.close { pieces(long + wide, least, PETAL_CLOSE) } else { 3 };
+                    let least = if look.tip.is_some() { 4 } else { 3 };
+                    let steps = if look.shaped.is_none() { look.petal.len().saturating_sub(1).max(2) } else if self.close { pieces(long + wide, least, PETAL_CLOSE) } else { 2 };
                     // The innermost of a double flower bow in over its heart instead of back, and are deeper in colour.
                     (petal.outline, petal.steps, petal.bend) = (&look.petal, steps, look.curl.to_radians() * (1.0 - 0.9 * inner * look.inner));
                     petal.colour = (light(k.colour.0), light(mix(k.colour.1, k.colour.0, (0.35 * inner * look.inner).min(1.0))));

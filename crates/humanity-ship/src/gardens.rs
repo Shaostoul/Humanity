@@ -1121,7 +1121,7 @@ mod tests {
         assert_eq!((left.len(), left.iter().map(|r| area(*r)).sum::<f32>()), (3, 90.0), "{left:?}");
         let (mut on_floors, mut heaped) = (0, 0);
         for (id, plan) in GardenPlan::load_all(&data()).into_iter().filter(|(_, p)| p.floor.is_some() && p.place.is_none()) {
-            for design in plan.default_for.iter().filter_map(|k| HomeDesign::built_in_ref(k)) {
+            for design in plan.default_for.iter().cloned().chain(dealt_to(&id)).filter_map(|k| HomeDesign::built_in_ref(&k)) {
                 on_floors += plan.ground.iter().filter(|g| is_zero(&g.height)).count();
                 heaped += plan.ground.iter().filter(|g| g.mound().is_some()).count();
                 let zones = &design.body.zones;

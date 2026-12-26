@@ -61,6 +61,26 @@ fn a_blade_s_edge_is_its_picture_s() {
     }
 }
 
+/// A PETAL OF TWO PIECES IS AS LARGE AS THE SAME OF MANY, so that a flower does not turn into a star a few steps off; a leaf ends in its point
+/// however many it has.
+#[test]
+fn a_petal_of_few_pieces_is_as_broad() {
+    let area = |o: &Outline, n: usize| o.rows(n).windows(2).map(|w| (w[1] - w[0]) * (o.wide(w[0], n) + o.wide(w[1], n)) * 0.5).sum::<f32>();
+    let mut petals = 0;
+    for (id, shape) in shipped().leaf_shapes {
+        let o = Outline::of(&shape);
+        if !shape.petal {
+            assert!((1..=MOST_PIECES).all(|n| o.wide(1.0, n) == 0.0), "{id} has no point");
+            continue;
+        }
+        petals += 1;
+        let (two, many) = (area(&o, 2), area(&o, MOST_PIECES));
+        assert!((two / many - 1.0).abs() < 0.2, "{id}: {two} of two pieces, {many} of many");
+        assert!(o.wide(1.0, MOST_PIECES) < 0.5, "{id} is cut off: {}", o.wide(1.0, MOST_PIECES));
+    }
+    assert!(petals >= 6, "{petals} petals");
+}
+
 /// THE WAY TO THE EDGE IS THE NEAREST ONE: the same as by asking every dot, on a leaf with a hole in it, with dots taller than wide.
 #[test]
 fn the_way_to_the_edge_is_the_nearest() {

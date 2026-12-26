@@ -33,7 +33,8 @@
 //! all round: with the settings as shipped, 530,000 triangles in view at most, 1.2 ms a frame; at Ultra (80 m) 900,000,
 //! 2.1 ms; with three times the ground cover besides, the most the settings allow at that distance, 2,600,000, 6 ms. (330,000,
 //! 640,000 and 1,750,000 until the mown lawn's blades were made closer and thinner that afternoon, and 50,000 fewer until its
-//! daisies and clover had real petals and leaves.) A planted border, 800,000 for 8 by 8 m of it: 1.8 ms.
+//! daisies and clover had real petals and leaves.) A planted border, 800,000 for 8 by 8 m of it: 1.8 ms; a flower bed as large, 740,000:
+//! 1.7 ms, a third of them the petals within two steps of you, whose edges are their real ones.
 //! Its patches and flowers at most 8,000 places of 48 bytes a frame, chosen in under 0.3 ms of processor time; 22 MB of
 //! meshes at the most, 16 of them the plants. Nothing of it is simulated, saved or sent. {"lawns":"0"} (ipc.rs) leaves it out, to measure it,
 //! and so do Grass: ground cover or Grass: blade detail at 0.

@@ -279,7 +279,7 @@
         // Coffee: long, drawn out to a point, swelling between its ribs.
         "coffee_leaf": (at: 0.5, wide: 0.48, point: 0.95, foot: Some(0.7), veins: 8, rise: 0.22, puff: 0.02),
         // A trumpet, wide at its mouth, cut in at the end.
-        "cornflower_petal": (at: 0.82, wide: 0.55, point: 0.4, foot: Some(1.1), notch: 0.1, lines: 4, rib: 0.0, puff: 0.007, petal: true),
+        "cornflower_petal": (at: 0.82, wide: 0.55, point: 0.4, foot: Some(0.6), notch: 0.1, lines: 4, rib: 0.0, puff: 0.007, petal: true),
         // Broad, folded along its lines.
         "dahlia_petal": (at: 0.6, wide: 0.45, point: 0.52, foot: Some(0.8), lines: 4, rib: 0.0, puff: 0.008, petal: true),
         // Toothed deep all along.
@@ -903,7 +903,7 @@
                 colour: ((0.31, 0.4, 0.26), (0.31, 0.4, 0.26)),
             )],
             fruit: [(
-                on: Top, count: 42, from: 0.45, length: 0.06, across: 0.0115, outline: [0.7, 1.0, 1.0, 0.95, 0.85, 0.7, 0.45], sides: 5, ribs: 0.45,
+                on: Top, count: 42, from: 0.45, length: 0.06, across: 0.0115, outline: [0.7, 1.0, 1.0, 0.95, 0.85, 0.65, 0.3], sides: 5, ribs: 0.45,
                 unripe: ((0.14, 0.14, 0.26), (0.15, 0.11, 0.38)), ripe: ((0.14, 0.09, 0.38), (0.26, 0.17, 0.64)),
                 florets: Some((count: 15, length: 0.0105, width: 0.85, rise: (14.0, 60.0), middle: 0.24)),
             )],

@@ -290,6 +290,9 @@ pub struct Outline {
     lobes: usize,
     /// Where along its middle a blade of so many pieces has its rows (`rows`), from one piece up.
     rows: Vec<Vec<f32>>,
+    /// How wide a blade of so many pieces ends, from one piece up: 0, but for a petal, which is cut off straight as broad as keeps its last
+    /// piece as large as its round tip is. Run to a point there, it was a star's ray from a few steps off.
+    tips: Vec<f32>,
     /// The ends of its box, in lengths from the end of its stalk: below 0 where a heart reaches back.
     low: f32,
     high: f32,
@@ -309,8 +312,9 @@ impl Outline {
         let back: Vec<f32> = places().zip(&wide).map(|(t, w)| shape.back(t, *w)).collect();
         let ends = places().zip(&back).map(|(t, b)| t - b);
         let (low, high) = ends.fold((0.0f32, 1.0f32), |(l, h), e| (l.min(e), h.max(e)));
-        let mut outline = Self { wide, back, whole, lobes: shape.lobes as usize, rows: Vec::new(), low, high };
+        let mut outline = Self { wide, back, whole, lobes: shape.lobes as usize, rows: Vec::new(), tips: Vec::new(), low, high };
         outline.rows = (1..=MOST_PIECES).map(|n| outline.laid(n, shape.wide)).collect();
+        outline.tips = (1..=MOST_PIECES).map(|n| if shape.petal { outline.blunt(outline.rows[n - 1][n - 1]) } else { 0.0 }).collect();
         outline
     }
 
@@ -322,7 +326,17 @@ impl Outline {
 
     /// How wide a blade of `pieces` is at `t` along its middle, as a share of its widest place.
     pub fn wide(&self, t: f32, pieces: usize) -> f32 {
+        if t >= 1.0 {
+            return self.tips[pieces.clamp(1, MOST_PIECES) - 1];
+        }
         Self::read(if pieces < self.lobes * 2 { &self.whole } else { &self.wide }, t)
+    }
+
+    /// How wide a piece from `from` to the tip has to end to be as large as the leaf is there.
+    fn blunt(&self, from: f32) -> f32 {
+        let rest = &self.wide[((from * PLACES as f32) as usize).min(PLACES)..];
+        let mean = rest.iter().sum::<f32>() / rest.len() as f32;
+        (2.0 * mean - Self::read(&self.wide, from)).clamp(0.0, 1.0)
     }
 
     /// Where it is widest.
@@ -362,6 +376,9 @@ impl Outline {
         let all = gone[PLACES];
         (0..=pieces)
             .map(|k| {
+                if k == pieces {
+                    return 1.0;
+                }
                 let want = all * k as f32 / pieces as f32;
                 let i = gone.partition_point(|g| *g < want).clamp(1, PLACES);
                 let share = (want - gone[i - 1]) / (gone[i] - gone[i - 1]).max(1.0e-9);
