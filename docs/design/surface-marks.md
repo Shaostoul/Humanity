@@ -195,7 +195,7 @@ down they swell brighter and fade again over a few seconds.
 - **Up to five plants** (`plants`, 2026-12-26), each with a leaf, a height and a glow of its own by the name of a color: green,
   violet, turquoise, orange and pink. They grow in patches a few steps long, the same for everybody, and never change color.
 - **How they glow**: a row of `glows` in `data/plants_visual.ron`: brightness, how much brighter a step makes them, how far from the
-  sole, how fast it rises and fades. Garden plants that glow get a row of their own there later.
+  sole, how fast it rises and fades. Leaves and flowers have rows of their own ("Plants that glow", below).
 - **Only along the lines of a blade**: its two edges, soft toward the inside, and a thin line along its rib, stronger the higher up the
   tuft. Between them it stays dark. And not everywhere alike: some patches a step or two across shine strongly and others hardly at all
   (`grass_patches` in `87-road-paint.wgsl`, `Grass::patches` for the tufts). The ground sends the same light, patch for
@@ -208,6 +208,33 @@ down they swell brighter and fade again over a few seconds.
 - **Far off** no tufts are drawn, and the ground shines as much as they would, so the strips stay part of the fine net the
   land overhead makes. A test adds up the drawn tuft's glowing leaf and compares.
 - **Settings > Graphics > Glowing plants**: from 0 (none, the grass stays) to 2.
+
+## Plants that glow
+
+After dark the leaves and flowers of the ship glow (2026-12-26), in the strips, beds and meadows, on the crops and on the trees: along their outline and their veins,
+fading inward, never one brightness over a leaf. Most round the middle of each town and fainter the farther from it, by the
+same rule as the stones (`shines`), so the rest of the ring stays dark enough to sleep.
+
+- **By kind of leaf**: `leaf_lights` in `data/plants_visual.ron` has a row for each shape of `leaf_shapes` that glows: its
+  pattern, how deep the light reaches, how large and how wild the pattern is, how bright, its color (left out, the leaf's or
+  the petal's own), how much deeper that is toward the stalk, and how bright its veins are. A shape without a row stays dark.
+  A plant's leaves and its petals are different shapes, so each has a light of its own.
+- **Six patterns** (`assets/shaders/pbr/88-leaf-light.wgsl`): `Smooth`; `Wisps`, a cloud with dark threads; `Cells`, each with bright
+  walls; `Freckles`, smaller and fewer the farther in; `Frost`, needles from the outline inward; `Ripples`, rings that follow
+  the outline. Lobed leaves have cells, long ones ripples, petals wisps, freckles or frost.
+- **The leaf's own picture says where**: how far each place is from the outline and how thick it is there
+  (`leaf_look`, [lighting](lighting.md)). Nothing more is drawn or stored. A number of each clump
+  and of each leaf shifts the pattern, so that two flowers side by side are not alike.
+- **No shimmer**: a pattern has the smooth one's light on average, and melts into it before its lines are finer than a dot of
+  the screen. A leaf a few dots long has one brightness, its average, which the table holds (`src/engine/leaf_lights.rs`).
+- **No lamps**: the light is the leaf's own and lights nothing beside it.
+- **Health** (0 to 1) is in the shader: a sick plant is dimmer, its pattern breaks up and its veins go dark from the tip toward the
+  stalk. A crop's faces carry it, in four grades from how far it has wilted (`PlantMeshBuilder::next_plant`), beside a number of each
+  leaf's own; lawns, strips and beds of flowers always count as well. A tree seen as a picture from afar does not glow.
+- **Two sets of numbers**: `uses: Show`, the ship's own breeding; `uses: Real`, a faint even green, about what a plant with a
+  mushroom's genes gives today, seen once your eyes are used to the dark.
+- **Settings > Graphics > Glowing plants** turns it up, down or off. Nothing glows with Surface marks off, whose table it reads.
+- **Pictures** without the game: `just snapshot leaf_lights`: the six patterns, every kind that glows, and a leaf from well to dying.
 
 ## Lines that show the way
 

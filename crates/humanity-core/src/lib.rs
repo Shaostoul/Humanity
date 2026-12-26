@@ -130,6 +130,8 @@ pub mod spec_sheet;
 pub mod surface_patches;
 /// How fine a surface is up close: its rounded edges and its bumps of every size, as the data files say it.
 pub mod surface_fineness;
+/// Which of an effect's two sets of numbers is used: as it would be, or livelier (2026-12-26).
+pub mod uses;
 /// Boot-phase timing -> log summary + debug/boot_timing.json (dev tooling).
 pub mod boot_timing;
 /// The one "turn off all reuse" switch every in-memory reuse obeys (CLAUDE.md's reuse rule, 2026-10-30).

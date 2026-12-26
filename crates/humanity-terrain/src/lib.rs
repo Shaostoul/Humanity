@@ -51,6 +51,8 @@ pub mod plant_mesh;
 pub mod crop_mesh;
 /// A leaf's or a petal's outline and its picture of ribs and thickness, from a few numbers (2026-12-25).
 pub mod leaf_shape;
+/// Which leaves and petals glow after dark, and by which pattern (2026-12-26).
+pub mod leaf_light;
 /// A garden tree's trunk, limbs and shoots, how thick each is and where its leaves sit, from a few numbers (2026-12-25).
 pub mod tree_wood;
 /// The near-tree harvest's re-run gate (moved / LOD changed / density

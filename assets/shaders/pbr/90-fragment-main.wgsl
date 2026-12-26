@@ -2969,6 +2969,8 @@ fn fs_vegetation(in: VertexOutput) -> FragOut {
                 albedo = albedo * (1.0 + (fbm(triplanar_uv(obj_p, obj_n) * 70.0) - 0.5) * 0.26 * detail);
             }
             roughness = mix(0.9, mix(0.30, 0.55, leaf_rib(thick)), detail);
+            // After dark it glows by its kind's own pattern (88-leaf-light.wgsl), a sick plant less.
+            proc_emissive = proc_emissive + leaf_sends(in.own, look, in.world_position, albedo, leaf_number(packed), leaf_health(packed));
         } else if (is_leaf && detail > 0.001) {
             // A leaf-plane coordinate. There is no per-leaf UV to sample, so
             // this projects world position onto the face's dominant axis pair.
@@ -3200,6 +3202,11 @@ fn fs_grass(in: VertexOutput) -> FragOut {
         metallic = 0.0;
         roughness = 0.92;
         emissive_strength = 0.0;
+        // A plant's leaves and petals glow by their kind's own pattern (88-leaf-light.wgsl). Lawns and strips are always well.
+        if (is_lawn()) {
+            let glows = leaf_sends(in.own, look, in.world_position, albedo, fract(dot(in.inst_data.rgb, vec3<f32>(917.3, 613.7, 421.1)) + leaf_number(packed)), 1.0);
+            proc_emissive = proc_emissive + select(vec3<f32>(0.0), glows, g_planted);
+        }
         // Its edges and its rib glow in its own color (2026-12-26, engine/street_grass.rs): the material holds how strongly.
         let told = floor(in.pack.y * 0.5);
         proc_emissive = proc_emissive + material.base_color.rgb * grass_tint(told) * grass_glow(is_lawn(), in.pack.y - 2.0 * told, in.uv, abs(s.uv_dx.x) + abs(s.uv_dy.x));
