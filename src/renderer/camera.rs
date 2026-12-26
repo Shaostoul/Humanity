@@ -534,6 +534,15 @@ impl Camera {
         self.tilt * Vec3::new(yaw.sin() * pitch.cos(), pitch.sin(), -yaw.cos() * pitch.cos()).normalize()
     }
 
+    /// Look along `dir`, in the basis that is active now.
+    pub fn look_along(&mut self, dir: Vec3) {
+        (self.yaw, self.pitch) = if self.surface_mode {
+            humanity_core::camera_angles::surface_look_angles(self.up, dir)
+        } else {
+            humanity_core::camera_angles::world_look_angles(self.tilt.inverse() * dir)
+        };
+    }
+
     /// Give the photograph's view the angles that look along `dir` in the active basis: called with where it
     /// looked before, whenever the basis changed under it.
     fn photo_looks(&mut self, dir: Option<Vec3>) {

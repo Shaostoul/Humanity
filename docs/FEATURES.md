@@ -4456,6 +4456,20 @@ would shimmer, from the hull up close to a 15 km ring far off.
 - Native: src/engine/zone_view.rs (material type 29); `ship_look` in assets/shaders/pbr/90-fragment-main.wgsl
 - Design: docs/design/ship-generator.md section 6, "The materials look"
 
+### A Sky Full of Ships, as a Test (2026-12-26)
+Dev page > A sky full of ships puts 10, 1,000 or 160,000 made-up ships in the sky round ours (off as shipped, and the view
+says so while it is on). Each has an order the ship generator could build, drawn from a seed: its size, homes, rings, sail,
+hull color, clock, name and people, so the same seed is always the same ship. They fly real orbits beside ours, 312 km
+apart on average, and never come within 100 km of each other. Far off a ship is a point of light as bright as its star,
+its lamps and the day inside it make it; from three pixels its shape, rings turning; the six nearest of 60 pixels and more
+the generator's own plan of them, with small craft flying about. Look at one to read its name, its people and how far off
+it is. One ship is 32 bytes, so a real server's ship can take a made-up one's place.
+- Data: data/ship/test_fleet.ron (sizes, designs, spacing, sails, colors, names, craft), checked against data/ship/gen_rules.ron
+- Fleet: crates/humanity-ship/src/fleet/ (records, orders, names, orbits); a ship from outside: ship_gen/outside.rs
+- Drawing: src/engine/far_ships.rs, src/renderer/far_ships.rs, assets/shaders/far_ships.wgsl
+- Words and switch: src/gui/pages/dev_test_fleet.rs, src/gui/pages/hud_far_ships.rs; rigs: `{"test_fleet":"160000"}`, `{"face_ship":"largest"}`
+- Design and numbers: docs/design/ship-generator.md section 12
+
 ### The Band Roof's Ribs, Gutters and Columns: Ship Generator Rung 4 (2026-12-18)
 *Since 2026-12-19 the roof stands over the steel ship, since 2026-12-20 its frame is dark bronze,
 and since 2026-12-21 its vaults run round the ring on coated glass; the entry "The Steel Ship Is

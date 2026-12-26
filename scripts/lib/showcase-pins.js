@@ -158,6 +158,8 @@ const STICKY_PIN_RESETS = Object.freeze({
   ship_stands: "by_a_star",
   // The ship's streets lit by their lamps (assets/shaders/pbr/87-street-lamps.wgsl): "0" leaves them dark.
   street_lamps: "1",
+  // The made-up ships in the sky (2026-12-26, engine/far_ships.rs): none.
+  test_fleet: "0",
   atlas_code: "0",
   // Temporal anti-aliasing (2026-11-13, renderer/taa.rs): {"taa":"off"} is its red twin (the
   // picture must equal the pre-TAA one), {"taa":"edges"} is Edges only, "auto" hands it back to Settings > Graphics; taa_view "0"

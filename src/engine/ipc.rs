@@ -2283,6 +2283,14 @@ pub(crate) fn poll_showcase_request(state: &mut EngineState) {
         state.gui_state.world.test_fleet = t.parse().unwrap_or(0);
         log::info!("Showcase: test_fleet -> {}", state.gui_state.world.test_fleet);
     }
+    // {"face_ship":"3"}: turn the camera to the third of those ships, once; "largest" is the one that looks largest from
+    // here. After the camera's own pose, so a rig's picture has one in the middle.
+    if let Some(t) = grab("face_ship") {
+        match crate::engine::far_ships::face(state, t.parse().ok()) {
+            Some((number, km)) => log::info!("Showcase: face_ship -> ship {number}, {km:.0} km off"),
+            None => log::warn!("Showcase: face_ship \"{t}\": there is no such ship"),
+        }
+    }
     // {"street_lamps":"0"}: the ship's streets without their lamps' light, as before 2026-12-23
     // (assets/shaders/pbr/87-street-lamps.wgsl, the red twin); "1" or "auto" lights them.
     if let Some(t) = grab("street_lamps") {

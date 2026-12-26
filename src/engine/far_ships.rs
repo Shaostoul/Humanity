@@ -472,6 +472,23 @@ fn label(state: &EngineState, fleet: &mut FarFleet, now: &Now) -> Option<FarShip
     })
 }
 
+/// Turn the camera to ship `number` (1 is the nearest), or to the one that looks largest from here: which it was, and how
+/// many km off. None when there is no such ship.
+pub(crate) fn face(state: &mut EngineState, number: Option<usize>) -> Option<(usize, f32)> {
+    let now = Now::of(state);
+    let fleet = state.far_sky.fleet.as_ref()?;
+    let large = |i: &usize| fleet.width_m(&fleet.ships.ships[*i]) / fleet.at(*i, &now).length().max(1.0);
+    let i = match number {
+        Some(n) => n.checked_sub(1).filter(|i| *i < fleet.at.len())?,
+        None => (0..fleet.at.len()).max_by(|a, b| large(a).total_cmp(&large(b)))?,
+    };
+    let at = fleet.at(i, &now);
+    let to_world = humanity_ship::station::render_to_world_rot(state.station_ride, state.station_world_rot);
+    let way = DMat3::from_quat(to_world.inverse()) * now.axes * at.as_dvec3();
+    state.camera.look_along(way.normalize_or(DVec3::Z).as_vec3());
+    Some((i + 1, at.length() / 1e3))
+}
+
 /// How wide a pixel in the middle of a picture this many high is, radians.
 fn pixel_rad(camera: &crate::renderer::camera::Camera, high: u32) -> f32 {
     2.0 * (camera.fov_degrees.to_radians() * 0.5).tan() / high.max(1) as f32
