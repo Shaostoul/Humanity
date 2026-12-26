@@ -28,7 +28,7 @@ const LEAN = Math.tan(5.1 * PI / 180), AHEAD = Math.tan(10.2 * PI / 180), CLEAR 
 // ---- The four ships. ring: [where it starts, blocks, pairs, which way it turns]; body: [from, to, radius] ----
 const S = { ours: { name: 'Our mothership' }, growing: { name: 'The growing ship' }, port: { name: 'The port' }, factory: { name: 'The factory ship' } };
 const twin = (x, blocks, pairs) => { const l = pairs * PAIR + PATH; return [[x, blocks, pairs, 1], [x + l + GAP, blocks, pairs, -1]]; }, twinLong = (p) => 2 * (p * PAIR + PATH) + GAP, up = (v, s) => Math.ceil(v / s) * s;
-const DISC = { past: 55, deep: 60, off: 30 };                                                                                         // D: past the floor, off the last ring; J: how deep
+const DISC = { past: 55, deep: 60, off: 80 };                                                                                         // D: past the floor, off the last ring; J: how deep
 { const l = twinLong(36); Object.assign(S.ours, { rings: twin(0, 64, 36), body: [[-60, l + 30, 150]], mast: [-785, -60, 20], ball: [-800, 25], mirrors: [[-400, 300, 150]], disc: { x: l + DISC.off, R: OURS.R + DISC.past } }); }
 { // growing: 3, 5 and 8 times eight blocks. Each twin takes its own light through the gap in front of it, so no light passes an older twin
   const G = S.growing, T = [[24, 6], [40, 9], [64, 15]]; let x = 0; G.rings = []; G.body = []; G.mirrors = []; G.need = [];

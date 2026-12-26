@@ -146,7 +146,7 @@ the guides for people who want to change the game are [docs/user/creating/](../u
 - [The mothership's spec sheet: every size of the ship and of its sister ships, in the game and planned (written by the study's `spec.js`)](mothership-spec-sheet.md)
 - [A ring's spec sheet: its size, how it feels, what stands on it, its air and light, in the game and planned (written by the same `spec.js` as the ship's)](ring-spec-sheet.md)
 - [The disc's spec sheet: its docks, engines, tanks and yard, planned, and a stronger disc as an idea (the same `spec.js`)](disc-spec-sheet.md)
-- [The ship with its flower open, a spec sheet of an idea: 39 leaves of colored solar film 28 km across behind the disc, and petals of steel at the bow (the same `spec.js`)](open-flower-spec-sheet.md)
+- [The outside of the mothership, a spec sheet of the look chosen on 2026-12-26: a lotus of armor at the bow, 39 big leaves cupped round the rings, the still rings, the dark side and the lamps (the same `spec.js`)](outside-spec-sheet.md)
 - [A town's spec sheet: one eighth of a ring, its homes, center, trips and barracks, in the game and planned (written by its study's `spec.js`)](town-spec-sheet.md)
 - [Mothership superstructure layout (vision + plan, 2026-06-29)](mothership-superstructure.md)
 - [Ship superstructure: from one home box to a mothership](ship-superstructure.md)

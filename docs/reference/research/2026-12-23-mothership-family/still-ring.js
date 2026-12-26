@@ -17,7 +17,9 @@ must(!fits(OUR).length, 'our own ship: ' + fits(OUR)); must(fits([{ ring: 64 }, 
 const ADAPT = (() => { const a = TIERS[0], b = TIERS[1], arm = a.R - b.R, push = 666e3, area = PI * (a.hull ** 2 - b.hull ** 2), skin = push * arm / PART.gap / 150e6; return { arm, mass: 2 * skin * area * 7850 * 1.5 / 1e9, skin }; })();
 // ---- Weights: a ring without wheels, with one plate for each neighbor ----
 const bare = L.hoopT - 16 * L.wheelT, bow = bare + L.plateT, stern = bare + 2 * L.plateT;
-module.exports = { PART, SIDES, TIERS, OUR, fits, ADAPT, bow, stern };
+// ---- What the look adds to the ship of ships.js, million t: the armor and the ring at the bow; the ring before the disc and the leaves with their sleeves ----
+const LOOK = { armor: U.FOUND.armorT / 1e6 + bow, leaves: stern + (U.W_T + U.C.sleeveT) / 1e6 }; LOOK.all = G.WEIGHT.all + LOOK.armor + LOOK.leaves;
+module.exports = { LOOK, PART, SIDES, TIERS, OUR, fits, ADAPT, bow, stern };
 if (require.main !== module) return;
 
 console.log(`THE ONE STILL RING\n  ${PART.wide} m wide in a gap of ${PART.gap}, ${f(PART.tall)} m tall, a plate ${PART.plate} m tall from each neighbor in its slot; ${PART.clamps} clamps a side; its magnets hold ${f(PART.holds / 1e3)} kN a metre. A turning side: ${SIDES.turning}. A still side: ${SIDES.still}`);

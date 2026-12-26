@@ -1,0 +1,107 @@
+# The outside of the mothership: spec sheet
+
+The look of the ship, chosen on 2026-12-26: a lotus of steel petals at the open bow, 39 big leaves of colored solar film cupped round the two rings, and a dark side that glows. "Planned" throughout: nothing of it is in the game yet.
+
+The why behind each number is in [the master plan](mothership-master-plan.md) (1.31) and in [the study of the family of motherships](../reference/research/2026-12-23-mothership-family/README.md). This page is written by that study's `spec.js` from its sums: change a sum or a row there and run it again, never this page by hand. The ship it belongs to: [the mothership's spec sheet](mothership-spec-sheet.md).
+
+**Checked 2026-12-26** against the sums of the study.
+
+## The three positions of the big leaves
+
+The leaves turn at their feet, 1.8 hours from straight out to cupped. For a jump they are put away.
+
+|  | Back, toward the star | Straight out | Cupped |
+|---|---|---|---|
+| When | to show the whole ship | arrival and docking | every day |
+| Across | 28.2 km | 32.3 km | 31.3 km |
+| The end of a gold leaf stands | 7.8 km behind its foot | 2.9 km behind its foot | 4.8 km ahead of its foot |
+| Hides from the side | 0% of the rings | 0% of the rings | 74% of the rings |
+| Homes' craft | fly straight out | fly straight out | stop inside the cup and leave by its mouth, or between two leaves; the last 5 of 72 rows of doors stay shut |
+| Power near a star like the Sun | 12 GW | 17 GW | 18 GW, almost as much as all 68 reactors |
+
+## The big leaves
+
+Three crowns on the still ring before the disc. They hide what goes on at the ship. They stop no shot.
+
+|  | Gold | Violet | Rose |
+|---|---|---|---|
+| Leaves | 13 | 13 | 13 |
+| Each is long | 14.3 km | 11.0 km | 8.3 km |
+| Wide, at the widest | 3,020 m | 2,450 m | 1,820 m |
+| Its end sways once in | 14 minutes | 8 minutes | 4 minutes |
+| Glows on the dark side | blue | lime | turquoise |
+
+## What a leaf is made of
+
+|  |  |
+|---|---|
+| Glass | none: colored film about 5 thousandths of a millimeter thick, with solar cells on the inner part of each leaf |
+| Panes | 3 by 3 m, 200 grams each, held by four clips in a net of thin tapes. One person can change one, and a tear stops at the next tape |
+| Keel | a truss of carbon tubes, 150 m deep at its foot and 25 at its end |
+| Putting it away | the film folds into shipping containers, 793 in all, and the keel slides into itself. About 2.5 hours |
+| Weight | all of them about 92,000 tonnes, without the cables for the outer cells |
+
+## The lotus of armor at the bow
+
+It guards the open end of the ship, where the light comes in.
+
+|  |  |
+|---|---|
+| Petals | 3 rows of 13, up to 2,720 m long and 1,000 m wide, 2.5 cm of steel |
+| In peace | open, clear of every door. The daylight comes in past them, from 36 degrees ahead of square |
+| Under threat | they shut in 45 minutes, the inner row first, and lie over each other like the tiles of a roof. The homes then have lamps' light only |
+| What they stop | stones of about 4 cm at 10 km a second, and a shuttle that hits them. A heavy gun they do not stop |
+| Craft, while it is shut | leave as always, 72 a minute, through the locks in the rings' floors |
+
+## The still ring
+
+One part for every joint. It holds its neighbors with magnets, without touching them, or with clamps when both stand still.
+
+|  | At the bow | Between the two rings | Before the disc |
+|---|---|---|---|
+| Carries | the lotus of armor | 16 great wheels, which tie the two rings together | the big leaves, and the disc |
+| Weight, million tonnes | 7.3 | 5.6 | 11.5 |
+| Wide, tall | 70 m, 48 m | 70 m, 48 m | 70 m, 48 m |
+
+## Its four sizes
+
+A smaller pair of rings stands inside the larger one. No other sizes, and none behind a larger one.
+
+| Blocks around | Across, over the hull | One turn |
+|---|---|---|
+| 64 | 4,685 m | 97 s |
+| 48 | 3,524 m | 84 s |
+| 32 | 2,362 m | 68 s |
+| 16 | 1,201 m | 48 s |
+
+## The dark side
+
+The side away from the star wears the inverse of the colors that the star side shows.
+
+|  |  |
+|---|---|
+| Glows | along edges, ribs and veins, in slow waves outward, one in 16 seconds. Never flashing |
+| Takes | 20 MW in the Earth's shadow; 1 GW by day, for sunlit glass is so bright that a weak glow would look black against it |
+| Stripes | amber and black on edges that move, white and black on what stands still |
+| Numbers | on every leaf and petal, up to 620 m tall |
+
+## Lamps
+
+So that everybody finds their way round the ship with no star near. All of them are steady; none flashes. 6,400 lamps, one every 50 m of a string, take 11 kW.
+
+| Color | What it says | Its pattern, for those who cannot tell the colors apart |
+|---|---|---|
+| White | the shape of the ship: what stands still | one by one |
+| Amber | it moves or turns | two by two |
+| Green | an open dock or door | two rows that run in toward it |
+| Red | keep away: engines, thrusters, mirrors | four in a square |
+
+## What nobody has proved
+
+|  |  |
+|---|---|
+| Trusses this long | the longest stiff mast flown so far was 60 m, on a space shuttle in 2000 |
+| Folding and unfolding film this thin over kilometers | Japan's IKAROS, which flew in 2010, was 14 meters square |
+| Small stones | how long the film lasts when they go through it |
+
+Nothing like this has ever been built.

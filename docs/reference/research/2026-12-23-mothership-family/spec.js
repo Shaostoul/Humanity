@@ -1,9 +1,9 @@
 // spec.js (2026-12-24): writes docs/design/mothership-spec-sheet.md from the sums beside it, and with spec-parts.js the sheets of a ring, the disc and the
-// ship with its flower open, so that no number of a planned ship is typed twice. Run: node spec.js (writes the sheets), node spec.js --check (says whether the sheets on disk are what the sums give; exit 1 if not).
+// ship's outside, so that no number of a planned ship is typed twice. Run: node spec.js (writes the sheets), node spec.js --check (says whether the sheets on disk are what the sums give; exit 1 if not).
 // The "In the game" column is the ship generator's: what it makes from data/ship/orders/steel_ship.ron, pinned by the tests in
 // crates/humanity-ship/src/ship_gen/tests.rs. GAME below holds the figures the sums here cannot give; the rest of that column is worked out
 // with the same ring() at 63 blocks and must agree with it.
-const fs = require('fs'), path = require('path'), G = require('./ships.js'), N = require('./nested.js'), V = require('./vanguard.js'), C = require('./flower.js'), R = require('./spiral.js'), LO = require('./lotus.js'), O = require('../2026-12-18-fleet-train/observatory.js'), { f, S, OURS, BACK: B, WEIGHT: W } = G;
+const fs = require('fs'), path = require('path'), G = require('./ships.js'), N = require('./nested.js'), V = require('./vanguard.js'), C = require('./flower.js'), R = require('./spiral.js'), U = require('./cup.js'), H = require('./still-ring.js'), LINK = require('./link.js'), O = require('../2026-12-18-fleet-train/observatory.js'), { f, S, OURS, BACK: B, WEIGHT: W } = G;
 const OUT = path.join(__dirname, '../../../design/mothership-spec-sheet.md'), bad = [], must = (ok, why) => { if (!ok) bad.push(why); };
 
 const GAME = { blocks: 63, homes: 16577, open: 112, long: 6275, disc: 4682, gt: { hull: 455, floor: 305, roof: 101, frame: 26, spine: 14, air: 5 }, wall: 722, reactors: 34 };   // the generator, main of 2026-12-24
@@ -12,21 +12,22 @@ const old = G.ring(GAME.blocks, 36), gt = Object.values(GAME.gt).reduce((a, b) =
 must(Math.abs(old.wall * 1e3 - GAME.wall) < 2, `the wall of 63 blocks is ${old.wall * 1e3}`); must(Math.abs(old.mass * 1e3 * 2 - (GAME.gt.hull + GAME.gt.floor + GAME.gt.roof + GAME.gt.air)) < 6, `two rings of 63 blocks weigh ${old.mass * 2e3}`);
 
 const km = (m) => f(m / 1000, 1), people = (homes) => f(Math.round(homes * 125000 / 33154 / 1000)) + ',000', long = (q) => km(q.long[1] - q.long[0]), jump = (g) => f(Math.round(g / 10) * 10), g = N.ship, F = S.factory;
+const { LOOK } = H, ALL = LOOK.all;
 const md = [], table = (h, note, cols, rows) => { md.push(`## ${h}`, ''); if (note) md.push(note, ''); md.push(`| ${cols.join(' | ')} |`, `|${cols.map(() => '---').join('|')}|`, ...rows.map((r) => { must(r.length === cols.length, `${h}: ${r[0]} has ${r.length} cells`); return `| ${r.join(' | ')} |`; }), ''); };
 
 md.push('# The mothership: spec sheet', '',
   'Every size of the ship in one place. "In the game" is what v0.1600.0 builds. "Planned" is decided or drawn up, but not built yet. "Idea" is a study, not decided yet.', '',
-  'The why behind each number is in [the master plan](mothership-master-plan.md) (1.14, 1.18, 1.23 to 1.29) and in [the study of the family of motherships](../reference/research/2026-12-23-mothership-family/README.md). '
+  'The why behind each number is in [the master plan](mothership-master-plan.md) (1.14, 1.18, 1.23 to 1.29, 1.31) and in [the study of the family of motherships](../reference/research/2026-12-23-mothership-family/README.md). '
   + 'This page is written by that study\'s `spec.js` from its sums: change a sum or a row there and run it again, never this page by hand.', '',
-  'Its parts have sheets of their own: [a ring](ring-spec-sheet.md), [a town](town-spec-sheet.md), [the disc](disc-spec-sheet.md) and, as an idea, [the ship with its flower open](open-flower-spec-sheet.md).', '',
-  '**Checked 2026-12-24** against the ship generator on main (`data/ship/orders/steel_ship.ron`, `gen_rules.ron`, and the tests that pin them), against the generator\'s ring of 64 blocks (branch `claude/ring-centres`), and against the sums of the study.', '');
+  'Its parts have sheets of their own: [a ring](ring-spec-sheet.md), [a town](town-spec-sheet.md), [the disc](disc-spec-sheet.md) and [the ship\'s outside](outside-spec-sheet.md).', '',
+  '**Checked 2026-12-26** for the ship\'s outside, and 2026-12-24 for the rest: against the ship generator on main (`data/ship/orders/steel_ship.ron`, `gen_rules.ron`, and the tests that pin them), against the generator\'s ring of 64 blocks (branch `claude/ring-centres`), and against the sums of the study.', '');
 
-table('The mothership', 'A home that travels between the stars: two rings that turn, one still spine through the middle, a disc behind and a mast in front.', ['', 'In the game', 'Planned, with eight towns a ring'], [
+table('The mothership', 'A home that travels between the stars: two rings that turn, one still spine through the middle, a disc behind and a mast in front. A lotus of steel guards its open bow, and big leaves of colored film stand cupped round it.', ['', 'In the game', 'Planned, with eight towns a ring'], [
   ['Length, tip to tip', `${km(GAME.long)} km, without the docks`, `${long(S.ours)} km`],
-  ['Across', `${km(GAME.disc)} km`, `${km(S.ours.wide)} km, with everything on the disc`],
+  ['Across', `${km(GAME.disc)} km`, `${km(S.ours.wide)} km, and ${km(2 * Math.max(...C.CROWNS.map((c, i) => U.arc(c, c.L, U.TURN.cup[i]).r)))} km with its leaves cupped`],
   ['Homes', `${f(2 * GAME.homes)}, of which ${GAME.open} can be lived in`, f(2 * PLAN.homes)],
   ['People, if every plot grows food', `about ${people(2 * GAME.homes)}`, `about ${people(2 * PLAN.homes)}`],
-  ['Weight', `${f(gt / 1e3, 2)} billion tonnes`, `${f(W.all / 1e3, 2)} billion tonnes, its tanks full`],
+  ['Weight', `${f(gt / 1e3, 2)} billion tonnes`, `${f(ALL / 1e3, 2)} billion tonnes, its tanks full`],
   ['Built of', 'S690QL, a strong structural steel', 'the same'],
   ['Towns', 'one town center', `${2 * OURS.centres}, eight on each ring, evenly spaced`],
   ['Travel', 'not yet', 'hops of 1 light-year, with about a week\'s stop between them: five hops to the nearest star'],
@@ -34,7 +35,7 @@ table('The mothership', 'A home that travels between the stars: two rings that t
 ]);
 
 table('What it weighs', '', ['Million tonnes', 'In the game', 'Planned'], [
-  ['The two rings', f(gt - GAME.gt.frame - GAME.gt.spine), f(W.rings)], ['The spine', f(GAME.gt.spine), f(W.spine)], ['The disc', f(GAME.gt.frame), f(W.disc)], ['Water and liquid air in the disc\'s tanks', 'none yet', f(W.tanks)], ['**All of it**', `**${f(gt)}**`, `**${f(W.all)}**`],
+  ['The two rings', f(gt - GAME.gt.frame - GAME.gt.spine), f(W.rings)], ['The spine', f(GAME.gt.spine), f(W.spine)], ['The disc', f(GAME.gt.frame), f(W.disc)], ['The lotus of armor, with its still ring', 'not built yet', f(LOOK.armor)], ['The big leaves, with their still ring', 'not built yet', f(LOOK.leaves)], ['Water and liquid air in the disc\'s tanks', 'none yet', f(W.tanks)], ['**All of it**', `**${f(gt)}**`, `**${f(ALL)}**`],
 ]);
 
 table('Its ring', 'Two of them, turning opposite ways, 80 m apart.', ['', 'In the game', 'Planned'], [
@@ -54,19 +55,22 @@ table('The disc', 'It stands still behind the rings. It carries the docks, the y
   ['Berths for ships 400 m long', `${2 * B.piers.n}, outside on ${B.piers.n} piers of ${B.piers.r1 - B.piers.r0} m`, `${V.HAS.docks}, inside`], ['Cranes', `${B.cranes.n}, each reaching ${B.cranes.reach} m`, 'not drawn'], ['Repair bay', `${B.bay.long} x ${B.bay.deep} m and ${B.bay.h} m high, with air`, 'not drawn'],
   ['Reactors', '3', f(V.HAS.reactors)], ['Main engines', `${B.drives.n} banks of electric engines, ${B.drives.size} m across`, `${V.HAS.engines} banks`], ['Water', `${B.water.n} tanks, ${B.water.d} m across: ${f(G.dumpT / 1e6, 1)} million tonnes`, `a skin of it ${f(V.jacket)} m thick`],
   ['Air', `${B.air.n} tanks, ${B.air.d} m across: enough to fill one ring again`, 'not drawn'], ['Yard', '64 folding arms at the rim, which build the next ring', 'not drawn'], ['People', 'a crew, in homes without weight', `up to ${f(V.crewN)}, in two small rings with full weight`],
-  ['One jump of 1 light-year', `about ${jump(G.JUMP)} million kWh for the whole ship`, `about ${jump(V.hop(V.ship))} million for the whole ship, ${f(V.hop(V.mass))} million for the disc alone`],
+  ['One jump of 1 light-year', `about ${jump(G.JUMP * ALL / W.all)} million kWh for the whole ship`, `about ${jump(V.hop(V.ship + LOOK.armor + LOOK.leaves))} million for the whole ship, ${f(V.hop(V.mass))} million for the disc alone`],
 ]);
 
 table('The spine and the mast', 'Both stand still. Both are in the game.', ['', 'Size'], [
   ['Spine', `300 m across, through both rings; its wall is 350 mm of steel in the game and ${f(1e3 * 0.46)} mm in the plan`], ['Mast', '785 m long and 40 m across, ahead of the open bow'],
-  ['Mirror', '600 x 849 m at 45 degrees, with a hole for the mast. It is there to send sunlight down the middle of the ship; in the game it sends none yet'], ['Observatory', `a glass ball 50 m across on the tip; planned for ${O.usual} people at once, ${O.event} at an event`],
+  ['Mirror', '600 x 849 m at 45 degrees, with a hole for the mast. It is there to send sunlight down the middle of the ship; in the game it sends none yet. Planned: 600 x ' + f(U.FOUND.mirror.long) + ' m, for past the open petals of the armor the light comes in from ' + U.FOUND.light + ' degrees ahead of square'], ['Observatory', `a glass ball 50 m across on the tip; planned for ${O.usual} people at once, ${O.event} at an event`],
+]);
+
+table('Its outside', 'The look, chosen on 2026-12-26. Nothing of it is in the game yet. All of it is on [its own sheet](outside-spec-sheet.md).', ['', 'What it is'], [
+  ['The lotus of armor', `${U.BOW.rows.length * U.BOW.n} petals of steel round the open bow, open in peace, that shut in ${U.BOW.minutes} minutes`],
+  ['The big leaves', `${C.CROWNS.length * 13} leaves of colored solar film before the disc. Every day they stand cupped round the rings, hide ${U.FOUND.hides.cup}% of them from the side and give ${U.FOUND.GW.cup} GW near a star like the Sun`],
+  ['The still rings', 'three of the same kind: at the bow, between the two rings, and before the disc. They hold what turns with magnets, without spokes or cables'],
+  ['The dark side', 'glows along its edges and veins, with stripes and large numbers'],
 ]);
 
 table('Ideas for our ship', 'From the study. Not decided yet.', ['', 'What it is'], [
-  ['No spokes and no cables', 'a still hoop between the two rings holds them with magnets, without touching them; eight still towers with lifts run from it to the spine. It weighs 17 million tonnes, and the spine can then lose about as much'],
-  ['The lotus', `round the disc's rim, two crowns of towers that turn, so that people in them have weight, and long still petals that make ${f(LO.power / 1e9, 1)} GW near a star like the Sun, enough to rest every reactor while the homes have sunlight. Chosen as the look to go for`],
-  ['A flower behind the disc', `39 stiff leaves of stained glass, ${f(2 * C.RIM / 1e3)} km across, that slide out of the disc's still collar and sweep back toward the star: a landmark, and later a power station for the yard. See [its own sheet](open-flower-spec-sheet.md)`],
-  ['Armor at the bow', `${C.BOW.n} petals of steel on a still ring, open in peace, that shut over the open end of the ship in about ${C.BOW.minutes} minutes`],
   ['Two spiral roads', `one up and one down, from a ring's end to the still middle: ${f(R.OUR.L / 1609.34)} miles and ${f(R.OUR.phi / 2 / Math.PI, 1)} times round, in a car that gives you your full weight all the way`],
 ]);
 

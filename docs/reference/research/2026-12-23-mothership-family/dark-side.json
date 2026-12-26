@@ -1,6 +1,6 @@
 {
   "_readme": [
-    "The ship's dark side (2026-12-26), an idea, not decided. It faces the star with its disc, so its bow, where everybody arrives, is dark. dark-side.js draws from these numbers; change a color, then: node view.js dark-day 1920 out.png, node view.js dark-night 1920 out.png",
+    "The ship's dark side (2026-12-26), part of the look chosen that day. It faces the star with its disc, so its bow, where everybody arrives, is dark. dark-side.js draws from these numbers; change a color, then: node view.js dark-day 1920 out.png, node view.js dark-night 1920 out.png",
     "Colors are red, green, blue, 0 to 1. sun: what a part looks like in starlight. dark: what its edges, ribs and veins glow in on the side away from the star, the inverse of it.",
     "The four lamp colors mean something and stay as outside-lamps.js has them: white stands still, amber moves, green is an open door, red says keep away. No glow comes nearer to a dock, an engine or a hinge than keep_clear_m."
   ],
