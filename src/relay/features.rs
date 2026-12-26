@@ -1373,6 +1373,47 @@ mod tests {
         assert_eq!((told["place"].as_u64(), told["friend"].as_bool()), (Some(1), Some(true)), "{told}");
     }
 
+    /// HOW LATE SOMEBODY SEES THE OTHERS IS MEASURED ON THEIR OWN CONNECTION (2026-12-26, world_room.rs): a ping goes out behind what
+    /// they are sent, their app answers by itself, and the server says how many it has room for.
+    #[tokio::test]
+    async fn the_server_measures_whether_people_are_on_time() {
+        use futures::StreamExt;
+        let (state, port) = spawn_relay("on_time", Features::default()).await;
+        let (mut ann, ann_key) = bind_socket(&state, port, [66u8; 32], Some("TimeAnn"), 1).await;
+        welcome_after_join(&mut ann, "TimeAnn").await;
+        // Somebody walks up and down before her: whoever is sent nothing is not asked.
+        let (mut ben, ben_key) = bind_socket(&state, port, [67u8; 32], Some("TimeBen"), 1).await;
+        welcome_after_join(&mut ben, "TimeBen").await;
+        // (Side by side, over the roofs, where no home is shut to him: of somebody over 25 m away she is sent every fourth beat, and
+        // that is no flow.)
+        let mut at = relay_position(&state, &ann_key).await;
+        at[1] += 10.0;
+        for key in [&ann_key, &ben_key] {
+            stand_at(&state, key, at).await;
+        }
+        let walks = async {
+            for n in 0.. {
+                step_to(&mut ben, [at[0] + if n % 2 == 0 { 0.1 } else { 0.0 }, at[1], at[2]]).await;
+                tokio::time::sleep(std::time::Duration::from_millis(50)).await;
+            }
+        };
+        let looks = tokio::spawn(crate::relay::world_line::run(state.clone()));
+        let most = std::time::Duration::from_millis(1_000);
+        assert_eq!(state.game_world.crowd.late(most).of, 0, "nothing to say before the first answer");
+        // Her app reads, and that alone answers.
+        let reads = async { while let Some(Ok(_)) = ann.next().await {} };
+        let told = wait_until(|| async {
+            let late = state.game_world.crowd.late(most);
+            (late.late, late.of) == (0, 1) && state.line().status()["room_now"].as_u64().is_some_and(|n| n >= 50)
+        });
+        tokio::select! {
+            _ = reads => panic!("her connection ended"),
+            _ = walks => {}
+            told = told => assert!(told, "no answer came, or the server says nothing of its room: {:?}, {}", state.game_world.crowd.late(most), state.line().status()),
+        }
+        looks.abort();
+    }
+
     /// SIGNED OUT MEANS CLOSED, AT ONCE (2026-12-26): the connection of a device somebody took away ends by itself, with nobody else
     /// saying a word. (When every connection still read everybody's messages, the next one to anybody woke it.)
     #[tokio::test]

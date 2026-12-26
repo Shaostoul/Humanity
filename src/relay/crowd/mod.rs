@@ -49,6 +49,7 @@ use super::flood::KeyId;
 use super::handlers::game_state::GameWorld;
 use super::relay::{notice_text, RelayState};
 use super::world_lock::WorldTimes;
+use super::world_room::Late;
 
 /// So many messages of the crowd wait for a connection whose line is slow; with these waiting its person is not looked at.
 pub const LINE: usize = 4;
@@ -294,6 +295,12 @@ impl Crowd {
     /// Whether `id` is somebody who walks here.
     fn is_here(&self, id: u64) -> bool {
         self.here().by_id.contains_key(&id)
+    }
+
+    /// How many people are sent everything more than `most` later than it can come, of how many who can tell.
+    pub fn late(&self, most: Duration) -> Late {
+        let (now, people) = (Instant::now(), self.here().by_id.values().cloned().collect::<Vec<_>>());
+        people.iter().filter_map(|w| w.view().trip.is_late(most, now)).fold(Late::default(), |l, late| Late { late: l.late + usize::from(late), of: l.of + 1 })
     }
 
     /// How many times somebody's place changed.

@@ -55,7 +55,9 @@ myIdentity = { publicKeyHex, privateKey, publicKey, canSign }
 everybody. A new kind that names somebody (`to`, `target`, `sender`) gets its line there, or a test of post.rs is red.
 
 **Two locks of the relay**: read the first, let it go, then ask for the next. `node scripts/relay-locks.js --show` lists every pair that
-is held together; it fails (in `just lints` and on GitHub) when a pair is waited for in both orders.
+is held together; it fails (in `just lints` and on GitHub) when a pair is waited for in both orders. **One small lock twice in one
+statement** (`(state.line().a(), state.line().b())`) waits for itself for ever, and the relay with it: keep it in a `let` and use
+that. The same check finds it.
 
 **Signed requests** (every identity-keyed request: vault sync, system profile, account export, bugs,
 admin actions, the Files page, channel and group reads, push, the market, live publish; since

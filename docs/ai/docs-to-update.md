@@ -27,6 +27,14 @@ make sure you inform the duet to update docs as you develop them."
 
 ## To update
 
+### 2026-12-26, the server finds its own limit (docs/design/flood-defense.md section 22)
+
+What a person sees: nothing new; they stand in the line only when the server is really full. What an owner sees: Server Settings, The line
+for the shared world, says how many people the server has room for now. "People in the shared world" is "The most people at once",
+0 as shipped: they need not set a number any more.
+- Done in the same change: flood-defense.md 15 and 22, FEATURES.md, the English words, the website's settings and the app's.
+- Out of date: the Chinese of `line_admin` (people, people_hint, room, room_full, cost); any guide that says a server takes 200 people.
+
 ### 2026-12-26, a crowd on every core (docs/design/flood-defense.md section 21, with the numbers)
 
 What a person sees: people beside them move without delay in a far larger crowd. What an owner sees: the server uses every
