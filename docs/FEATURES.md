@@ -9067,7 +9067,7 @@ Dialogue trees with branching choices, conditions, and consequences.
 - Data: `data/dialogues.ron`
 
 ### Particle Emitters (v0.90.0)
-15 particle emitter DEFINITIONS (fire, smoke, sparks, rain, snow, dust, magic_sparkle, engine_exhaust, healing, explosion, bubbles, welding, dive_bubbles, leaf_drift, space_dust). In the game itself only leaf_drift, dive_bubbles, space_dust, rain, snow, the weather-event emitters (dust, sparks) and welding (a broken door being mended in an attack) are started; all of them run on the effects row in Developer mode. See "Particle System" and "Effects row" under rendering for the detail.
+15 particle emitter DEFINITIONS (fire, smoke, sparks, rain, snow, dust, magic_sparkle, engine_exhaust, healing, explosion, bubbles, welding, dive_bubbles, leaf_drift, space_dust). In the game the weather and the surroundings start rain, snow, dust, sparks, leaf_drift, dive_bubbles and space_dust by themselves; the rest come out of the effect files (`data/effects/`, started by `data/effects_when.ron`): a campfire's fire, smoke and sparks, welding, an exhaust, healing and so on. All of them run on the effects row in Developer mode. See "Particle System" and "Effects row" under rendering for the detail.
 - Data: `data/particles.ron`
 
 ### Sound Configuration (v0.90.0)

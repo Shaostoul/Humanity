@@ -79,7 +79,9 @@ person turns on. A session of its own has the plan since that day; a model's own
 - **Particles are mostly unused.** `data/particles.ron` defines 15 effects; play uses seven (rain, snow,
   dust, sparks, drifting leaves, dive bubbles, space dust). Fire, smoke, explosion, engine exhaust,
   welding, healing, magic sparkle and bubbles are never started. The sprites are flat, take no light from
-  lamps and cut hard edges where they meet a surface.
+  lamps and cut hard edges where they meet a surface. **Closed the same week** (2026-12-22 and 23,
+  [visual-effects.md](visual-effects.md)): effect files start all of them, and particles have pictures, soft edges and
+  the light of the lamps near them.
 
 **The order from here.** Rung 0 is built, with the room's shell for its metal to reflect. Then 3a and 3b, so
 that metal outdoors has its sky, metal indoors shows what stands beside it, and floors can be polished; then 5 (one brightness, then bloom), 9's ambient occlusion, 6, 9's
