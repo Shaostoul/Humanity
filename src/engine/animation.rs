@@ -1686,19 +1686,20 @@ fn person_mesh(
     inputs: &humanity_animation::PersonInputs,
     key: u64,
 ) -> humanity_animation::PersonMesh {
-    use crate::renderer::soft_edges::{pack_normal, pack_two};
+    use crate::renderer::soft_edges::pack_two;
+    use humanity_core::vertex::pack_direction;
     let mut mesh = humanity_animation::look::build_person(body, base, look, humanoid, inputs, key);
     for (k, told) in humanity_animation::hair_light::of(&mesh, look) {
         for (v, t) in mesh.model.primitives[k].vertices.iter_mut().zip(told) {
             let n = Vec3::from(v.normal).try_normalize().unwrap_or(Vec3::Y);
-            v.normal = [pack_normal(n), pack_two(t[0] + 2.0, t[1] + 2.0), pack_two(t[2] + 2.0, t[3] + 2.0)];
+            v.normal = [pack_direction(n), pack_two(t[0] + 2.0, t[1] + 2.0), pack_two(t[2] + 2.0, t[3] + 2.0)];
         }
     }
     // The scalp's points are told how far inside the hairline they lie, in tenths of a metre, in the first of the four.
     if let Some((k, deep)) = &mesh.hairline {
         for (v, d) in mesh.model.primitives[*k].vertices.iter_mut().zip(deep) {
             let n = Vec3::from(v.normal).try_normalize().unwrap_or(Vec3::Y);
-            v.normal = [pack_normal(n), pack_two(2.0 + (d * 10.0).clamp(0.0, 1.5), 2.0), pack_two(2.0, 2.0)];
+            v.normal = [pack_direction(n), pack_two(2.0 + (d * 10.0).clamp(0.0, 1.5), 2.0), pack_two(2.0, 2.0)];
         }
     }
     mesh

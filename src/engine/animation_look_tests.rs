@@ -1802,7 +1802,6 @@ fn pores_and_creases_lie_where_the_face_has_them() {
 #[test]
 fn hair_is_told_how_much_light_reaches_it() {
     use super::tests::half_to_f32;
-    use crate::renderer::soft_edges::direction;
     let lib = read_library(&repo_data()).unwrap();
     let look = lib.look.as_ref().unwrap();
     for (choice, hair) in [("female", "hair_afro"), ("male", "short02"), ("female", "hair_long_straight")] {
@@ -1841,7 +1840,7 @@ fn hair_is_told_how_much_light_reaches_it() {
                 }
                 points += 1;
                 let as_drawn = humanity_core::vertex::Vertex { position: v.position, normal: v.normal, uv: v.uv };
-                assert!(direction(&as_drawn).dot(Vec3::from(was.normal).normalize()) > 0.9999);
+                assert!(as_drawn.direction().dot(Vec3::from(was.normal).normalize()) > 0.9999);
                 let light: Vec<f32> = v.normal[1..].iter().flat_map(|w| [w.to_bits() & 0xffff, w.to_bits() >> 16]).map(|h| half_to_f32(h as u16) - 2.0).collect();
                 assert!((-0.01..=1.01).contains(&light[0]) && light[1..].iter().all(|x| x.abs() < 1.5), "{light:?}");
                 if v.position[1] > top.0 {
