@@ -218,7 +218,8 @@ fn the_opposite_of_a_color_is_across_the_wheel() {
 /// EVERY STREET HAS ITS OWN COLORS: the first town's the rainbow, all of it within one round; the others a palette each, and
 /// no two side by side the same; and along the pattern a color runs into the next without a break.
 /// Seen red (2026-12-26), when all were dealt the first palette: "two streets side by side are [0.61193365, 0.16085958, 0.22720675] and
-/// [0.61127245, 0.16102777, 0.22769964]".
+/// [0.61127245, 0.16102777, 0.22769964]". And when the rainbow's reach was not asked for: "Avenue 2 in row 17 is off the rainbow by
+/// [0.0, 0.0, 0.0]", and when every town had it: "the next town's Main Street has the rainbow too".
 #[test]
 fn every_street_has_its_own_colors() {
     let (plan, p) = (the_plan(), shipped());
