@@ -529,9 +529,15 @@ fn ocean_shell(in: VertexOutput) -> vec4<f32> {
     let greener = vec3<f32>(0.016, 0.085, 0.105);
     // Wider blend band (0.35..0.85) so hue patches feather instead of
     // stepping.
-    deep = mix(deep, greener, smoothstep(0.35, 0.85, sea_var));
-    deep = deep * (0.9 + 0.25 * sea_var);
-    open = mix(open, greener, smoothstep(0.35, 0.85, sea_var)) * (0.9 + 0.25 * sea_var);
+    // Green is what lives in it: over the shelves, where rivers and tides feed it, and in the cold seas. The deep warm ocean is a
+    // desert, blue all over.
+    let fed = clamp(0.08 + 0.7 * (1.0 - smoothstep(120.0, 2500.0, depth_m)) + 0.6 * smoothstep(0.62, 0.88, abs(dir.y)), 0.0, 1.0);
+    let hue = fed * smoothstep(0.30, 0.80, sea_var);
+    let bright = 0.96 + 0.08 * sea_var;
+    deep = mix(deep, greener, hue) * bright;
+    open = mix(open, greener, hue) * bright;
+    // The same patches are gusts and lulls.
+    g_sea_gust = mix(0.45, 1.75, smoothstep(0.25, 0.75, sea_var));
     // STORM SEAS (v0.906, operator: "let's see how very stormy seas would
     // look, white caps if possible"): the same live MODIS weather field
     // the sky draws doubles as sea state - under real storm cloud the
@@ -583,7 +589,7 @@ fn ocean_shell(in: VertexOutput) -> vec4<f32> {
         // Long-swell analytic shading (2000/360/150 m trains only, v0.922).
         var grad = vec3<f32>(0.0);
         if (!sea_waves_on()) {
-            grad = water_wave_gradient(p_local, dir, t, footprint) * gscale;
+            grad = water_wave_gradient(p_local, dir, t, footprint) * gscale * 0.3;
         }
         // Near-field detail from the tiling wave TEXTURE (v0.922 rework,
         // operator: "the ocean texture still doesn't look good up close...

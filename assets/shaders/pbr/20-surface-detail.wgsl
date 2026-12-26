@@ -122,6 +122,8 @@ const WATER_F0: f32 = 0.02;
 // 0.85 measured a 47% contrast loss at the storm-glitter golden (the lobe
 // concentrated into too few pixels). At 0.5 the resolved-out share matches
 // the physically unresolvable share.
+// How hard the wind blows on this piece of sea, 1 on average: gusts and lulls kilometres wide draw streaks through the Sun's glitter.
+var<private> g_sea_gust: f32 = 1.0;
 const WATER_MSS_RESOLVED_FRAC: f32 = 0.5;
 
 // Sea state 0..1 from the moonlight.w pad, DECODING the pin convention:
@@ -1401,7 +1403,7 @@ fn water_parts(albedo: vec3<f32>, n_geo: vec3<f32>, n_pert: vec3<f32>, view_dir:
     // any real wind. Widening it to the physical value removes the slivers AND
     // makes the glitter path spread with the wind the way it does on a real sea.
     // Wind comes from the sea state already in the uniform - no new plumbing.
-    let u10 = 2.0 + 13.0 * water_sea_state01();
+    let u10 = (2.0 + 13.0 * water_sea_state01()) * g_sea_gust;
     let mss = 0.003 + 0.00512 * u10;
     // SUBTRACTION FORM (increment 7a): Cox-Munk is the TOTAL slope
     // variance, and n_pert already resolves the swell + texture part of it

@@ -125,8 +125,9 @@ weather (rung 3) is not built.
   `WAVE1..6` in `20-surface-detail.wgsl:170-193` (2000/850/360/150/80/50 m), mirrored in
   `src/renderer/water.rs` as `WAVE_OCTAVES`, of which only the first three are summed today.
 - **Colour.** Deep water is a dark blue; seen from afar, water shallower than about 9 m turns
-  turquoise, read from the baked depth (near the eye the bottom itself shows, 2.7); the shore is de-terraced where cells are coarse; a regional hue varies the open
-  sea.
+  turquoise, read from the baked depth (near the eye the bottom itself shows, 2.7); the shore is de-terraced where cells are coarse. Green
+  patches 3 to 24 km wide stand for what lives in the water: strong over the shelves and in the cold seas, faint over the deep warm ocean (2026-12-26). The
+  same patches are gusts and lulls of the wind (`g_sea_gust`): they widen and narrow the glint, so from high up it has streaks.
 - **Sea state.** Storm cells from the live weather map (or the wind pad and pins) raise the slopes
   and whitecaps locally; the real waves' foam follows Monahan's whitecap coverage law.
 - **Light.** `water_parts` (`20-surface-detail.wgsl`), whose parts `water_shade` adds up: per-facet diffuse (v0.1054), the sun
