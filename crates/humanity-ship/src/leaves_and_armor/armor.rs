@@ -48,6 +48,22 @@ pub struct PetalOutline {
     pub narrows: f64,
 }
 
+/// A line across a petal, from edge to edge.
+#[derive(Debug, Clone, Copy, PartialEq)]
+pub struct PetalLine {
+    /// Its middle, aft of the middle of the still ring and out from the ship's middle line, metres.
+    pub x: f64,
+    pub r: f64,
+    /// How far it leans toward the bow from straight out, radians.
+    pub lean: f64,
+    pub half_m: f64,
+    /// How far its edge curls to the inside while the petal is open, and how far one edge stands over the other while it is shut.
+    pub curl_m: f64,
+    pub over_m: f64,
+    /// How far its row has shut, 0 to 1.
+    pub stage: f64,
+}
+
 impl ArmorLotus {
     /// What its lengths are multiplied by on a ship of `blocks` blocks round.
     pub fn scale(&self, blocks: u32) -> f64 {
@@ -82,23 +98,38 @@ impl ArmorLotus {
         o.wide_m * part
     }
 
-    /// A point of a petal: `along` from 0 at its foot to 1 at its point, `across` from -1 to 1 from edge to edge, the lotus `shut`
-    /// from 0 to 1. `inward`: so many metres off its middle, for its two faces.
-    pub fn point(&self, row: usize, petal: usize, along: f64, across: f64, shut: f64, inward: f64) -> DVec3 {
+    /// A line across a petal of row `row`, `along` from 0 at its foot to 1 at its point, the lotus `shut` from 0 to 1.
+    pub fn line(&self, row: usize, along: f64, shut: f64) -> PetalLine {
         let o = &self.rows[row];
-        let (open, k, q) = (o.leans_deg.to_radians(), self.bends_deg.to_radians() / o.long_m, self.stage(row, shut));
-        let a = open + (self.shut_lean(o) - open) * q;
-        let t = a + k * along * o.long_m;
-        let ((sa, ca), (st, ct)) = (det_math::sin_cos(a), det_math::sin_cos(t));
-        let half = self.wide_m(along) / 2.0;
-        let (side, theta) = (half * across, self.theta(row, petal));
-        let on = |lift: f64| (-o.ahead_m - (ca - ct) / k - ct * lift, o.out_m + (st - sa) / k - st * lift);
-        let (x, r) = on(self.curls * half * det_math::powf(across.abs(), 1.7) * ease(0.0, 0.16, along) + inward);
+        let (open, k, stage) = (o.leans_deg.to_radians(), self.bends_deg.to_radians() / o.long_m, self.stage(row, shut));
+        let a = open + (self.shut_lean(o) - open) * stage;
+        let lean = a + k * along * o.long_m;
+        let ((sa, ca), (st, ct)) = (det_math::sin_cos(a), det_math::sin_cos(lean));
+        let half_m = self.wide_m(along) / 2.0;
+        PetalLine {
+            x: -o.ahead_m - (ca - ct) / k,
+            r: o.out_m + (st - sa) / k,
+            lean,
+            half_m,
+            curl_m: self.curls * half_m * ease(0.0, 0.16, along),
+            over_m: self.overlaps_m * ease(0.0, 0.12, along),
+            stage,
+        }
+    }
+
+    /// A point of a petal: `along` from 0 at its foot to 1 at its point, `across` from -1 to 1 from edge to edge, the lotus `shut`
+    /// from 0 to 1. LOCKSTEP: `petal_place` in assets/shaders/ship_outside.wgsl. `inward`: so many metres off its middle, for its two faces.
+    pub fn point(&self, row: usize, petal: usize, along: f64, across: f64, shut: f64, inward: f64) -> DVec3 {
+        let l = self.line(row, along, shut);
+        let (st, ct) = det_math::sin_cos(l.lean);
+        let (side, theta, q) = (l.half_m * across, self.theta(row, petal), l.stage);
+        let on = |lift: f64| (l.x - ct * lift, l.r - st * lift);
+        let (x, r) = on(l.curl_m * det_math::powf(across.abs(), 1.7) + inward);
         let as_open = round(x, r, side, theta);
         if q == 0.0 {
             return as_open;
         }
-        let (x, r) = on(self.overlaps_m * across * ease(0.0, 0.12, along) + inward);
+        let (x, r) = on(l.over_m * across + inward);
         as_open.lerp(round(x, r, 0.0, theta + side / r.max(30.0)), q)
     }
 

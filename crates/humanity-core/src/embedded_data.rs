@@ -378,6 +378,7 @@ pub const SHIP_ARMOR_LOTUS_RON: &str = include_str!(concat!(env!("HUMANITY_REPO_
 pub const SHIP_STILL_RING_RON: &str = include_str!(concat!(env!("HUMANITY_REPO_ROOT"), "/data/ship/still_ring.ron"));
 pub const SHIP_OUTSIDE_LOOK_RON: &str = include_str!(concat!(env!("HUMANITY_REPO_ROOT"), "/data/ship/outside_look.ron"));
 pub const SHIP_OUTSIDE_LAMPS_RON: &str = include_str!(concat!(env!("HUMANITY_REPO_ROOT"), "/data/ship/outside_lamps.ron"));
+pub const SHIP_LETTERS_RON: &str = include_str!(concat!(env!("HUMANITY_REPO_ROOT"), "/data/ship/letters.ron"));
 pub const SHIP_LOOKS_RON: &str = include_str!(concat!(env!("HUMANITY_REPO_ROOT"), "/data/ship/looks.ron"));
 pub const SHIP_ORDER_SECTOR_CAR_RON: &str = include_str!(concat!(env!("HUMANITY_REPO_ROOT"), "/data/ship/orders/sector_car.ron"));
 pub const SHIP_ORDER_DRUM1_TRAIN_RON: &str = include_str!(concat!(env!("HUMANITY_REPO_ROOT"), "/data/ship/orders/drum1_train.ron"));
@@ -800,6 +801,7 @@ pub fn get_embedded(path: &str) -> Option<&'static str> {
         "ship/still_ring.ron" => Some(SHIP_STILL_RING_RON),
         "ship/outside_look.ron" => Some(SHIP_OUTSIDE_LOOK_RON),
         "ship/outside_lamps.ron" => Some(SHIP_OUTSIDE_LAMPS_RON),
+        "ship/letters.ron" => Some(SHIP_LETTERS_RON),
         "ship/gen_rules.ron" => Some(SHIP_GEN_RULES_RON),
         "ship/zone_kinds.ron" => Some(SHIP_ZONE_KINDS_RON),
         "ship/space_program.toml" => Some(SHIP_SPACE_PROGRAM_TOML),
@@ -1509,6 +1511,7 @@ pub const EMBEDDED_KEYS: &[&str] = &[
     "ship/still_ring.ron",
     "ship/outside_look.ron",
     "ship/outside_lamps.ron",
+    "ship/letters.ron",
     "ship/gen_rules.ron",
     "ship/zone_kinds.ron",
     "ship/space_program.toml",

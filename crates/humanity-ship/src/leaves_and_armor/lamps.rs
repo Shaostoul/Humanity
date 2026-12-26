@@ -6,13 +6,15 @@ use std::f64::consts::TAU;
 use glam::DVec3;
 use serde::{Deserialize, Serialize};
 
-use super::{round, Checked, Color, LeavesAndArmor};
+use super::{round, Checked, Color, LeavesAndArmor, Stands};
 
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
 #[serde(deny_unknown_fields)]
 pub struct OutsideLamps {
     pub every_m: f64,
     pub pair_m: f64,
+    /// How many times brighter each is by day.
+    pub by_day: f64,
     pub kinds: Vec<LampLook>,
     pub strings: Vec<LampString>,
 }
@@ -54,8 +56,8 @@ pub struct LampString {
 pub enum Edge {
     StillRings,
     DrumEnds,
-    /// So many lines along each drum's hull.
-    HullLines(u32),
+    /// Both sides of every strip with the ship's name.
+    NameStrips,
     LeafKeels,
     LeafEnds,
     PetalPoints,
@@ -110,9 +112,9 @@ impl OutsideLamps {
         self.kinds.iter().find(|k| k.kind == kind).expect("checked when the file is read")
     }
 
-    /// Every lamp of a ship whose leaves stand at `position` (flower.rs `turn_deg`) and whose armor is `shut` from 0 to 1. A drum's
+    /// Every lamp of a ship whose leaves stand so, crown for crown (`Flower::opened`), and whose armor is `shut` from 0 to 1. A drum's
     /// lamps are where they are before it has turned.
-    pub fn lamps(&self, ship: &ShipEdges, parts: &LeavesAndArmor, position: f64, shut: f64) -> Vec<Lamp> {
+    pub fn lamps(&self, ship: &ShipEdges, parts: &LeavesAndArmor, stands: &[Stands], shut: f64) -> Vec<Lamp> {
         let (flower, armor) = (&parts.flower, &parts.armor);
         let rings = ship.still_rings(parts.ring.gap_m);
         let (Some(&bow), Some(&stern)) = (rings.first(), rings.last()) else { return Vec::new() };
@@ -150,10 +152,11 @@ impl OutsideLamps {
                         }
                     }
                 }
-                Edge::HullLines(n) => {
+                Edge::NameStrips => {
+                    let half = parts.look.hull.names.strip_m / 2.0 / ship.hull_r;
                     for (i, (a, b)) in ship.drums.iter().enumerate() {
-                        for q in 0..n {
-                            line(a + 60.0, b - 60.0, ship.hull_r + OFF_THE_WALL_M, f64::from(q) / f64::from(n) * TAU, Hangs::Drum(i), &mut put);
+                        for theta in parts.name_strips().iter().flat_map(|m| [m - half, m + half]) {
+                            line(a + 60.0, b - 60.0, ship.hull_r + OFF_THE_WALL_M, theta, Hangs::Drum(i), &mut put);
                         }
                     }
                 }
@@ -172,8 +175,8 @@ impl OutsideLamps {
                     }
                 }
                 Edge::LeafKeels | Edge::LeafEnds => {
-                    let (scale, turn) = (flower.scale(ship.blocks), flower.turn_deg(position));
-                    for (c, crown) in flower.crowns.iter().enumerate() {
+                    let scale = flower.scale(ship.blocks);
+                    for (c, (crown, stand)) in flower.crowns.iter().zip(stands).enumerate() {
                         let ends = s.along == Edge::LeafEnds;
                         let places: Vec<f64> = if ends {
                             vec![crown.long_m]
@@ -184,7 +187,12 @@ impl OutsideLamps {
                         let sides: &[f64] = if ends { &[0.0] } else { pair };
                         for leaf in 0..flower.leaves as usize {
                             for along in &places {
-                                let q = flower.arc(c, *along, turn);
+                                // What is still in the sleeve shows no lamp.
+                                let from_foot = along - (crown.long_m - stand.out_m);
+                                if from_foot < 0.0 {
+                                    continue;
+                                }
+                                let q = flower.arc(c, from_foot, stand.turn_deg);
                                 for side in sides {
                                     put(round(stern + q.x * scale, q.r * scale, side * self.pair_m, flower.theta(c, leaf)), Hangs::Leaf(c, leaf));
                                 }
@@ -216,11 +224,14 @@ impl Checked for OutsideLamps {
         if self.kinds.iter().any(|k| !(k.cd >= 0.0) || [k.color.0, k.color.1, k.color.2].iter().any(|v| !(0.0..=1.0).contains(v))) {
             return Err("a lamp's light must be 0 or more and its color 0 to 1".into());
         }
+        if !(self.by_day >= 1.0) {
+            return Err("by_day must be 1 or more".into());
+        }
         // A ship has some 130 km of strings.
         if !(self.every_m >= 5.0) || self.strings.iter().any(|s| s.every_m.is_some_and(|m| !(m >= 5.0))) {
             return Err("every_m must be 5 or more, or there would be more lamps than anybody can draw".into());
         }
-        if self.strings.iter().any(|s| s.cd.is_some_and(|c| !(c >= 0.0)) || matches!(s.along, Edge::HullLines(0 | 361..) | Edge::SpineLines(0 | 361..))) {
+        if self.strings.iter().any(|s| s.cd.is_some_and(|c| !(c >= 0.0)) || matches!(s.along, Edge::SpineLines(0 | 361..))) {
             return Err("a string's light must be 0 or more, and its lines 1 to 360".into());
         }
         Ok(())

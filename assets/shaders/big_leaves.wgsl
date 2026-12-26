@@ -67,6 +67,7 @@ struct Leaves {
     // The stripes' two colors, and in w of the first how tall a number is and of the second how far along it stands.
     stripe_a: vec4<f32>,
     stripe_b: vec4<f32>,
+    // The numbers' color, and which way round the ship is up for them, radians.
     number: vec4<f32>,
     crowns: array<Crown, 3>,
     lines: array<Line, 210>,
@@ -94,6 +95,8 @@ struct Seen {
     @location(5) @interpolate(flat) which: vec2<u32>,
     // How many layers of film lie on each other while it is folded; 1 when it is spread.
     @location(6) layers: f32,
+    // The sine and cosine of the leaf's place round the ship.
+    @location(7) @interpolate(flat) turned: vec2<f32>,
 };
 
 // A place of a leaf, `across` from -1 to 1: aft, out, and to the side. LOCKSTEP: flower.rs `Row::place`.
@@ -144,6 +147,7 @@ fn vs_leaf(@builtin(vertex_index) i: u32, leaf: Leaf) -> Seen {
     s.out = (leaves.now * vec4<f32>(round_the_ship(cross(aside, along), leaf.place.xy), 0.0)).xyz;
     s.on = vec4<f32>(line.size.z, across * line.film.z, line.film.z, line.size.w);
     s.which = vec2<u32>(crown, u32(leaf.place.w));
+    s.turned = leaf.place.xy;
     s.layers = line.film.z / max(line.size.x, 0.01);
     return s;
 }
@@ -270,10 +274,11 @@ fn number_on(p: vec2<f32>, n: u32, tall: f32, foot: f32) -> f32 {
 }
 
 // The star outside every ring: which way, and its light. While the eye is in a ring its leading light is the ring's own.
-fn star_light() -> vec3<f32> {
+// `seen`: how much of it is seen from the ship, 0 to 1.
+fn star_light(seen: f32) -> vec3<f32> {
     let inside = camera.ring_light[0].w > 0.5;
     let light = select(vec4<f32>(camera.sun_color.rgb, camera.sun_direction.w), camera.ring_key[0], inside);
-    return light.rgb * sun_shown(light.w) * leaves.lets.z;
+    return light.rgb * sun_shown(light.w) * seen;
 }
 
 fn drawn(light: vec3<f32>, s: Seen) -> FragOut {
@@ -379,7 +384,7 @@ fn fs_leaf(s: Seen) -> FragOut {
         n = normalize(n * (1.0 - 0.8 * folded) + normalize(across + n * 1.0e-6) * lean * folded);
     }
     let star = camera.true_sun.xyz;
-    let light = star_light() / PI;
+    let light = star_light(leaves.lets.z) / PI;
     let falls = dot(n, star);
     // The Sun is half a degree wide and the film no mirror: grazing light still finds it.
     let face = smoothstep(0.02, 0.4, abs(dot(n, to_eye)));
@@ -399,7 +404,12 @@ fn fs_leaf(s: Seen) -> FragOut {
     var seen = light * (glass * deeper * through + max(falls, 0.0) * (skin + vec3<f32>(mirrored * open)));
     // Its own paint: the stripes, the number, the stem.
     let tall = leaves.stripe_a.w;
-    let mark = number_on(vec2<f32>(select(-s.on.y, s.on.y, bow_side), own - leaves.stripe_b.w * c.glows.w), u32(leaf) + 1u, tall, foot);
+    // It stands upright whichever way the leaf points, and reads from left to right on both sides.
+    let from_middle = vec2<f32>(s.on.y, own - leaves.stripe_b.w * c.glows.w);
+    let up = vec2<f32>(sin(leaves.number.w), cos(leaves.number.w));
+    let upward = vec2<f32>(up.x * s.turned.y - up.y * s.turned.x, up.y * s.turned.y + up.x * s.turned.x);
+    let rightward = vec2<f32>(upward.y, -upward.x) * select(-1.0, 1.0, bow_side);
+    let mark = number_on(vec2<f32>(dot(from_middle, rightward), dot(from_middle, upward)), u32(leaf) + 1u, tall, foot);
     let painted = light * (max(falls, 0.0) + 0.12 * max(-falls, 0.0));
     let steel = vec3<f32>(0.55, 0.41, 0.22);
     seen = mix(seen, painted * steel, stem);
@@ -448,7 +458,7 @@ fn fs_keel(s: Seen) -> FragOut {
     let star = camera.true_sun.xyz;
     // A round tube shows the star some of its skin whichever way its side of the truss looks.
     let falls = 0.35 + 0.65 * max(dot(select(-n, n, dot(n, to_eye) > 0.0), star), 0.0);
-    return drawn(star_light() / PI * falls * vec3<f32>(0.62, 0.60, 0.56), s);
+    return drawn(star_light(leaves.lets.z) / PI * falls * vec3<f32>(0.62, 0.60, 0.56), s);
 }
 
 @fragment
@@ -461,5 +471,5 @@ fn fs_sleeve(s: Seen) -> FragOut {
     let to_eye = -normalize(s.at);
     let n = normalize(s.out);
     let falls = max(dot(select(-n, n, dot(n, to_eye) > 0.0), camera.true_sun.xyz), 0.0);
-    return drawn(star_light() / PI * (0.04 + falls) * paint, s);
+    return drawn(star_light(leaves.lets.z) / PI * (0.04 + falls) * paint, s);
 }

@@ -2408,6 +2408,12 @@ pub(crate) fn poll_showcase_request(state: &mut EngineState) {
         state.big_leaves.pin = crate::engine::big_leaves::Pin::of(&t);
         log::info!("Showcase: big_leaves -> {t}");
     }
+    // {"ship_outside":"0.4"}: its armor so far shut, 1 closed over the bow; "off" shows no still ring, armor, painted hull nor lamp,
+    // "auto" the armor open.
+    if let Some(t) = grab("ship_outside") {
+        state.big_leaves.outside = crate::engine::big_leaves::Outside::of(&t);
+        log::info!("Showcase: ship_outside -> {t}");
+    }
     // {"sea_gaps":"1"}: the calm layer under the waves in magenta, so that any gap in the sea shows; "0" is off.
     if let Some(t) = grab("sea_gaps") {
         gpu!(state).renderer.sea_gaps = t == "1";

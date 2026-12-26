@@ -56,6 +56,7 @@ use humanity_ship::plot_copies::Reach;
 use humanity_ship::floor::{Floor, Pose, HOME};
 use humanity_ship::home_frame::HomeFrame;
 use humanity_ship::house_sign::{HouseSign, Signs, HOUSE_SIGN_FILE};
+use humanity_ship::leaves_and_armor::ShipEdges;
 use humanity_ship::ring_shade::{lit_by, FarShare, Ring, RoofGlass};
 use humanity_ship::ring_turns::RingTurns;
 use humanity_ship::roof_lines::{BoxBars, RoundBars};
@@ -318,8 +319,8 @@ struct World {
     /// The world ship's deep arches round a ring: their size, how many, and the first one's turn
     /// from straight down. None where none stand round it.
     arches: Option<(BoxBars, u64, f64)>,
-    /// Where the disc at its stern faces them, along the ship's axis.
-    disc_x: Option<f64>,
+    /// The disc at its stern: from where it faces them to its other side, along the ship's axis, and how far out it reaches.
+    disc: Option<(f64, f64, f64)>,
     /// data/ship/sunline.ron, or why it did not read (the light is then the Sun's, as before the
     /// sunline, and the log says why once a read).
     sunline: Result<Sunline, String>,
@@ -526,7 +527,7 @@ pub(crate) fn ring_light(state: &EngineState) -> Option<RingLight> {
     let ring = &world.rings[nth];
     // On the axis itself any way is up.
     let up = Some(ring.up_at(cam)).filter(|u| *u != DVec3::ZERO).unwrap_or(DVec3::Y);
-    let (from, to) = lit_from_to(&world.rings, nth, world.disc_x, inside);
+    let (from, to) = lit_from_to(&world.rings, nth, world.disc.map(|d| d.0), inside);
     let ends_m = [(from - cam.x) as f32, (to - cam.x) as f32];
     let point = stands.point(DVec3::new(cam.x, 0.0, 0.0));
     let along = stands.turn * DVec3::X;
@@ -708,8 +709,8 @@ fn load(data_dir: &std::path::Path, want_ship: Option<&str>, cut: ZoneView, look
             }
         })
         .collect();
-    let disc_x = plan.parts.iter().filter(|p| p.role == "disc_frame").find_map(|p| match p.shape {
-        ship_gen::Shape::Ring { x0, .. } => Some(x0),
+    let disc = plan.parts.iter().filter(|p| p.role == "disc_frame").find_map(|p| match p.shape {
+        ship_gen::Shape::Ring { x0, x1, r_out, .. } => Some((x0, x1, r_out)),
         _ => None,
     });
     let sunline = Sunline::load(data_dir);
@@ -799,7 +800,7 @@ fn load(data_dir: &std::path::Path, want_ship: Option<&str>, cut: ZoneView, look
         let (x0, x1, r) = plan.extent();
         ships.push(Stood { order: plan.order_id.clone(), middle: *at + DVec3::X * ((x0 + x1) / 2.0), half_m: (x1 - x0) / 2.0, radius_m: r });
     }
-    Ok(World { shell, at, drums, kinds: data.kinds, looks, surface_material, surface_ring, turns, ships, rings, disc_x, bars, arches, sunline, lamps, fence, signs, strip })
+    Ok(World { shell, at, drums, kinds: data.kinds, looks, surface_material, surface_ring, turns, ships, rings, disc, bars, arches, sunline, lamps, fence, signs, strip })
 }
 
 impl ZoneViewState {
@@ -811,11 +812,16 @@ impl ZoneViewState {
         Some((w.rings.iter().map(|r| r.floor_radius_m).collect(), Reach { bars_m: far.bars_m, whole_m: far.whole_m, plain_m: far.plain_m, trees_m: far.trees_m }))
     }
 
-    /// Where the world ship's last ring ends, along the plan's axis; None while there is no ship.
-    pub(crate) fn stern_x(&self) -> Option<f64> {
-        let world = self.loaded.as_ref()?.result.as_ref().ok()?;
+    /// The sizes of the world ship that its leaves, its armor and its lamps hang on, in the plan's metres; None while there is no ship,
+    /// or it stands cut open.
+    pub(crate) fn edges(&self) -> Option<ShipEdges> {
+        let l = self.loaded.as_ref().filter(|l| matches!(l.cut, ZoneView::Ship | ZoneView::Whole))?;
+        let world = l.result.as_ref().ok()?;
         world.turns.round_s()?;
-        Some(world.rings.last()?.x1)
+        let r = world.rings.first()?;
+        let drums = world.rings.iter().map(|r| (r.x0, r.x1)).collect();
+        // The generator builds no spine yet, so no lamp hangs on one.
+        Some(ShipEdges { blocks: r.grid.blocks as u32, floor_r: r.floor_radius_m, hull_r: r.hull_radius_m, drums, spine: None, disc: world.disc })
     }
 
     /// The world ship's rings, none turned (engine/eye_plate.rs turns them); None while there is no ship.

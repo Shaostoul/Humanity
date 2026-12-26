@@ -83,7 +83,8 @@ The side away from the star wears the inverse of the colors that the star side s
 | Glows | along edges, ribs and veins, in slow waves outward, one in 16 seconds. Never flashing |
 | Takes | 20 MW in the Earth's shadow; 1 GW by day, for sunlit glass is so bright that a weak glow would look black against it |
 | Stripes | amber and black on edges that move, white and black on what stands still |
-| Numbers | on every leaf and petal, up to 620 m tall |
+| Numbers | on every leaf and petal, up to 620 m tall; on the hull each block's, at both ends of a drum |
+| Hull (an idea) | panels in white and steel blue that send the ship's heat into space, its name along each drum four times in letters 280 m tall, and seams of gold, as on a mended bowl |
 
 ## Lamps
 

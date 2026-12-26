@@ -176,7 +176,7 @@ fn the_lamps_are_as_many_as_the_sums_have() {
         spine: Some((40.0, 5470.0, 150.0)),
         disc: Some((5500.0, 5560.0, 2377.4)),
     };
-    let lamps = it.lamps.lamps(&ship, &it, 2.0, 0.0);
+    let lamps = it.lamps.lamps(&ship, &it, &it.flower.opened(1.0, 2.0), 0.0);
     let n = |f: &dyn Fn(&Lamp) -> bool| lamps.iter().filter(|l| f(l)).count();
     assert_eq!(n(&|l| matches!(l.hangs, Hangs::Drum(_))), 2040);
     assert_eq!((n(&|l| matches!(l.hangs, Hangs::Leaf(..)) && l.cd < 200.0), n(&|l| matches!(l.hangs, Hangs::Leaf(..)) && l.cd == 200.0)), (780, 39));
@@ -207,6 +207,49 @@ fn a_file_that_does_not_read_is_told_and_takes_nothing_away() {
     }
 }
 
+/// The still rings' cuts are closed, each face begins where the last one ended, and a ring stands only where there is room for it.
+#[test]
+fn the_still_rings_are_closed_and_stand_between_the_drums() {
+    let it = shipped();
+    let ship = |gap: f64| ShipEdges { blocks: 64, floor_r: 2322.389, hull_r: 2342.389, drums: vec![(0.0, 2670.0), (2670.0 + gap, 5340.0 + gap)], spine: None, disc: None };
+    let hoops = it.hoops(&ship(80.0));
+    let still: Vec<_> = hoops.iter().filter(|h| h.drum.is_none()).collect();
+    assert_eq!((still.len(), hoops.len()), (40, 62));
+    let mut rings = 0;
+    let mut first = still[0].from;
+    for (h, next) in still.iter().zip(still.iter().skip(1).map(Some).chain([None])) {
+        if next.is_none_or(|n| n.from != h.to) {
+            assert_eq!(h.to, first, "a ring's cut does not close");
+            rings += 1;
+            first = next.map_or(first, |n| n.from);
+        }
+    }
+    assert_eq!(rings, 3);
+    // A drum's plate runs in the slot and touches neither its walls nor its floor.
+    let slot = |of: Kind| hoops.iter().filter(move |h| h.kind == of && h.from.0.max(h.to.0) < 0.0).map(|h| h.from).chain([]).collect::<Vec<_>>();
+    let (walls, plate) = (slot(Kind::RingSlot), slot(Kind::DrumEnd));
+    let edge = |of: &[(f64, f64)], big: bool| of.iter().map(|p| p.0).fold(if big { f64::MIN } else { f64::MAX }, |a, b| if big { a.max(b) } else { a.min(b) });
+    assert!(edge(&plate, false) > edge(&walls, false) + 0.2, "{plate:?} in {walls:?}");
+    // Nearer to each other than a ring is wide: none between them.
+    assert_eq!(it.hoops(&ship(30.0)).iter().filter(|h| h.drum.is_none()).count(), 24);
+    // Every post stands on its ring, and its axle is where the leaf's foot is.
+    let bars = it.bars(&ship(80.0));
+    let foot = it.flower.point(0, 0, 0.0, 0.0, 0.0) + DVec3::X * 5460.0;
+    assert!(bars.iter().any(|b| b.kind == Kind::Axle && ((b.a + b.b) / 2.0).distance(foot) < 1.0), "no axle at {foot}");
+    assert!(bars.iter().filter(|b| b.kind == Kind::Leg).all(|b| b.a.y.hypot(b.a.z) > 2340.0));
+}
+
+#[test]
+fn the_letters_of_a_name_are_strokes() {
+    let it = shipped().letters;
+    let (strokes, letters) = it.line("Hi 7");
+    assert_eq!(letters.len(), 4);
+    assert_eq!((letters[2].1, letters.iter().map(|l| l.1 as usize).sum::<usize>()), (0, strokes.len()), "a space has none");
+    for c in ('A'..='Z').chain('0'..='9') {
+        assert!(it.line(&c.to_string()).1[0].1 > 0, "no {c}");
+    }
+}
+
 /// What a person may get wrong in Notepad is refused with words.
 #[test]
 fn numbers_that_cannot_be_are_refused() {
@@ -226,6 +269,9 @@ fn numbers_that_cannot_be_are_refused() {
     refuse(RING, "Drum(turns: Left)", "Drum(turns: Right)", &ring);
     let look = |t: &str| OutsideLook::from_ron("ship/outside_look.ron", t).map(drop);
     refuse(LOOK, "every_s: 16.0", "every_s: 0.2", &look);
+    refuse(LOOK, "along: 3,", "along: 0,", &look);
+    let letters = |t: &str| Letters::from_ron("ship/letters.ron", t).map(drop);
+    refuse(LETTERS, "broad: 0.13", "broad: 0.0", &letters);
     let lamps = |t: &str| OutsideLamps::from_ron("ship/outside_lamps.ron", t).map(drop);
     refuse(LAMPS, "every_m: 50.0", "every_m: 0.5", &lamps);
 }

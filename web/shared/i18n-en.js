@@ -24479,6 +24479,7 @@ window.HOS_I18N_EN = {
       "celestial": "the world surface pass (ground, planets, sky and water)",
       "celestial_t": "the water pass",
       "shadow_wide": "the shadow pass over the ship's open deck",
+      "ship_outside": "the ship's painted hull, still rings, armor and lamps",
       "sky_view": "the sky's lookup table",
       "scene_copy": "a copy of the picture for the water",
       "sea_waves": "the sea's waves",

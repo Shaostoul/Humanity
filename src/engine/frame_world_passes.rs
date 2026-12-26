@@ -664,6 +664,8 @@ pub(crate) fn run(state: &mut EngineState, f: &mut FrameVars) -> Result<(wgpu::S
                 gpu!(state).renderer.render_scene_onto(&state.camera, &f.all_objects, &view, main_view);
                 // Pass 2.02: THE SHIP'S BIG LEAVES (renderer/big_leaves.rs), as solid as the ship.
                 gpu!(state).renderer.render_big_leaves_onto(&view);
+                // Pass 2.03: THE REST OF ITS OUTSIDE (renderer/ship_outside.rs): still rings, painted hulls, armor, lamps.
+                gpu!(state).renderer.render_ship_outside_onto(&view);
                 // Pass 2.05: THE FAR GARDENS' PICTURES (renderer/plant_impostors.rs): every lone
                 // plant past the far mesh level, one draw, into the scene's colour, motion and depth
                 // before the glass is blended over them (engine/plot_gardens.rs `impostor_instances`).

@@ -376,11 +376,11 @@ switch on). The three files that decide how your ship is built and drawn, `gen_r
   it looks at, and the lens), `GoldenSpiral` (round the ship, 1.6 times nearer each quarter turn) or `ToHome` (down to a place in your own
   home). `ring_deg` says how far round your home's ring is when the flight begins, and `leaves` how far the ship's
   big leaves have opened at which second, and to which position. For a flight of your own, copy a file, give it another name, and open the Dev page again.
-- **The ship's outside** has five files (2026-12-26). The game draws the first and what the fourth says of the leaves, and a change shows
-  as soon as you save; the other three show from the day the ship gets its armor and still rings: `data/ship/flower.ron`, the 39 big leaves before the disc, how long and wide they are, how far they lean in each
+- **The ship's outside** has six files (2026-12-26), and a change shows as soon as you save: `data/ship/flower.ron`, the 39 big leaves before the disc, how long and wide they are, how far they lean in each
   position, and how they open; `armor_lotus.ron`, the steel petals round the bow; `still_ring.ron`, the one part that every joint is made of, its four
-  sizes, and our ship as a list from bow to stern; `outside_look.ron`, the colors by day and what glows on the dark side; and
-  `outside_lamps.ron`, the lamps, their four colors and the edges they hang on. One with a slip in it will be
+  sizes, and our ship as a list from bow to stern; `outside_look.ron`, the colors by day, how the hull is painted, and what glows on the dark side;
+  `outside_lamps.ron`, the lamps, their four colors and the edges they hang on; and `letters.ron`, the strokes of the letters that the
+  ship's name on the hull is painted with. One with a slip in it will be
   left out and the built-in one used, with a line in the log that says what is wrong.
 
 The world ship's order, `gen_rules.ron`, and `world_ship` in `drums.ron` make the ship

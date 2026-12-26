@@ -4939,6 +4939,10 @@ master, with a clips.md of suggested first lines, in Videos\HumanityOS clips.
   `crates/humanity-ship/src/ring_turns.rs`, `src/engine/eye_plate.rs`
 - The ship's 39 big leaves of solar film (2026-12-26): `data/ship/flower.ron`, `src/engine/big_leaves.rs`,
   `src/engine/big_leaves_fill.rs`, `src/renderer/big_leaves.rs`, `assets/shaders/big_leaves.wgsl`; pictures without the game: `just snapshot big_leaves`
+- The ship's painted hull with its name and numbers, its still rings, its lotus of armor and its lamps (2026-12-26): `data/ship/still_ring.ron`,
+  `armor_lotus.ron`, `outside_look.ron`, `outside_lamps.ron`, `letters.ron`, `crates/humanity-ship/src/leaves_and_armor/outside.rs`,
+  `src/engine/ship_outside_fill.rs`, `src/renderer/ship_outside.rs`, `assets/shaders/ship_outside.wgsl`; pictures without the game:
+  `just snapshot ship_outside`
 - Native: `src/engine/movie.rs` (`debug/record_request.json`), `src/renderer/capture.rs`
   (`capture_current_frame_rgba`)
 - Script + shots: `scripts/make-clips.js`, `scripts/clips.json`

@@ -2,7 +2,7 @@
 //! 2026-12-26; docs/design/outside-spec-sheet.md). 39 big leaves of colored film on hinges before the disc, a lotus of
 //! steel petals round the open bow, the one still ring that every joint is made of, colors by day and by night, and lamps.
 //!
-//! ALL OF IT IS DATA, five files in data/ship/ that Notepad opens. The code here gives the place of every point of a leaf
+//! ALL OF IT IS DATA, six files in data/ship/ that Notepad opens. The code here gives the place of every point of a leaf
 //! or a petal in any position, for whoever draws one: the ship you are aboard, the ships near by, the films.
 //!
 //! WHERE THE NUMBERS COME FROM. docs/reference/research/2026-12-23-mothership-family/cup.js works them out and looks
@@ -22,15 +22,19 @@ use crate::det_math;
 mod armor;
 mod flower;
 mod lamps;
+mod letters;
 mod look;
+mod outside;
 mod still_ring;
 #[cfg(test)]
 mod tests;
 
-pub use armor::{ArmorLotus, PetalRow};
+pub use armor::{ArmorLotus, PetalLine, PetalRow};
 pub use flower::{Crown, Flower, Position, Row, Stands, ROWS_BUNCH};
 pub use lamps::{Edge, Hangs, Lamp, LampKind, OutsideLamps, ShipEdges};
-pub use look::{Color, OutsideLook};
+pub use letters::Letters;
+pub use look::{Color, HullLook, OutsideLook};
+pub use outside::{Bar, Hoop, Kind, SKIN_OFF_M};
 pub use still_ring::{Carries, Piece, ShipList, Size, StillRing, Turns};
 
 /// The files under the data folder.
@@ -39,8 +43,9 @@ const ARMOR: &str = "ship/armor_lotus.ron";
 const RING: &str = "ship/still_ring.ron";
 const LOOK: &str = "ship/outside_look.ron";
 const LAMPS: &str = "ship/outside_lamps.ron";
+const LETTERS: &str = "ship/letters.ron";
 /// All of them, for whoever watches for changes.
-pub const FILES: [&str; 5] = [FLOWER, ARMOR, RING, LOOK, LAMPS];
+pub const FILES: [&str; 6] = [FLOWER, ARMOR, RING, LOOK, LAMPS, LETTERS];
 
 /// What one of the files must hold.
 trait Checked: DeserializeOwned {
@@ -70,10 +75,11 @@ pub struct LeavesAndArmor {
     pub ring: StillRing,
     pub look: OutsideLook,
     pub lamps: OutsideLamps,
+    pub letters: Letters,
 }
 
 impl LeavesAndArmor {
-    /// The five files, and what is wrong with any of them: a file that does not read never takes the others with it, nor
+    /// The six files, and what is wrong with any of them: a file that does not read never takes the others with it, nor
     /// the leaves from the ship.
     pub fn load(data_dir: &Path) -> (Self, Vec<String>) {
         let mut wrong = Vec::new();
@@ -83,6 +89,7 @@ impl LeavesAndArmor {
             ring: StillRing::load(data_dir, RING, &mut wrong),
             look: OutsideLook::load(data_dir, LOOK, &mut wrong),
             lamps: OutsideLamps::load(data_dir, LAMPS, &mut wrong),
+            letters: Letters::load(data_dir, LETTERS, &mut wrong),
         };
         let (rows, crowns) = (it.look.leaves.len(), it.flower.crowns.len());
         if rows != crowns {

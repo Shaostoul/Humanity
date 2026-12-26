@@ -37,6 +37,11 @@ fn big_leaves_the_shader_reads_and_counts_as_this_file_does() {
     assert_eq!(span as usize, TOLD);
 }
 
+/// The plan turned as the camera flights have it (data/cinema/, `up_deg: 90`): its z is up in the picture.
+pub(crate) fn z_up() -> Pose {
+    Pose { turn: glam::DQuat::from_rotation_x(-std::f64::consts::FRAC_PI_2), off: DVec3::ZERO }
+}
+
 /// The leaves of the ship lying along x, so far open, looked at from `eye` along -z.
 fn seen_from(eye: Vec3, open: f64) -> BigLeaves {
     let mut camera = Camera::new();
@@ -82,7 +87,7 @@ fn snapshot_big_leaves() {
     // A place on a leaf, and the way from it to the bow's side and along it to its end.
     let on = |crown: usize, leaf: usize, share: f64, across: f64, position: f64| {
         let (f, long) = (&parts.flower, parts.flower.crowns[crown].long_m);
-        let at = |s: f64, a: f64| f.point(crown, leaf, s * long, a, f.turn_deg(position)).as_vec3();
+        let at = |s: f64, a: f64| z_up().point(f.point(crown, leaf, s * long, a, f.turn_deg(position))).as_vec3();
         let (p, along) = (at(share, across), (at(share + 0.002, across) - at(share - 0.002, across)).normalize());
         let bow = along.cross(at(share, across + 0.01) - at(share, across - 0.01)).normalize();
         (p, if bow.x < 0.0 { bow } else { -bow }, along)
@@ -143,7 +148,7 @@ fn snapshot_big_leaves() {
         let group = device.create_bind_group(&wgpu::BindGroupDescriptor { label: None, layout: &layout, entries: &[wgpu::BindGroupEntry { binding: 0, resource: held.as_entire_binding() }] });
         let mut b = BigLeaves::default();
         let half_pixel = f64::from((lens.to_radians() / 2.0).tan()) / f64::from(TALL);
-        fill(&mut b, &camera, half_pixel, &Stand { parts: &parts, ring_x: 0.0, to_render: Pose::NONE, crowns: &parts.flower.opened(open, to), lit, clock_s: 5.0 });
+        fill(&mut b, &camera, half_pixel, &Stand { parts: &parts, ring_x: 0.0, to_render: z_up(), crowns: &parts.flower.opened(open, to), lit, clock_s: 5.0 });
         b.send(device, queue, &layout);
         let mut enc = device.create_command_encoder(&Default::default());
         {

@@ -18,6 +18,8 @@
             turns: -1.0,
             ease_s: 5.0,
             lens_deg: 54.0,
+            // From 55 km the ship would be a speck: with this lens it fills a quarter of the picture from the first second.
+            first_lens: Some((22.0, 10.0)),
         )),
         // Back from the bow, ahead of the ship and a little to one side and above.
         (from_s: 21.5, takes_over_s: 4.5, way: Points(up_deg: 90.0, rows: [

@@ -10,6 +10,15 @@
     // The slot for a neighbour's plate: how clear of the magnets it turns, and how many clamps can shut on it.
     clear_m: 0.30,
     clamps: 64,
+    // Where that slot is: from the drums' floor, plus outward, and how deep. A disc has none, it is clamped.
+    slot: (from_floor_m: (8.0, 14.0), deep_m: 15.0),
+    // The two rims of its outer face, where its lamps stand.
+    rim: (wide_m: 8.0, tall_m: 2.0),
+
+    // THE POSTS that carry the big leaves and the petals of armor. Two legs stand on each side of a hinge, `feet_m` ahead of the
+    // ring's middle and as far behind it; for a leaf they are `apart_m` from its middle at their feet and at the hinge. Half as
+    // wide as this at their feet and at the hinge; half as thick is the axle.
+    posts: (feet_m: 26.0, apart_m: (82.0, 56.0), leg_half_m: (9.0, 5.0), axle_half_m: 11.0),
 
     // THE FOUR SIZES, and no other. `turns`: such a drum turns so many times while one of the largest turns so many times.
     // A smaller pair of drums stands inside a larger one, never behind it.

@@ -102,7 +102,7 @@ pub(crate) fn fill(b: &mut BigLeaves, camera: &Camera, half_pixel: f64, s: &Stan
     told.parts = [film.field_wide_m as f32, flower.keel.tube_m as f32, stripes.wide_m as f32, stripes.pair_m as f32];
     told.stripe_a = four(rgb(stripes.colors.0), numbers.on_leaf.tall_m as f32);
     told.stripe_b = four(rgb(stripes.colors.1), numbers.on_leaf.at);
-    told.number = four(rgb(numbers.color), 0.0);
+    told.number = four(rgb(numbers.color), numbers.up_deg.to_radians() as f32);
     b.told = Some(told);
 
     // Which are in view, how near, and so how fine.

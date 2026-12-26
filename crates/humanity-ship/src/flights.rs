@@ -86,6 +86,9 @@ pub enum Way {
         /// The last seconds, in which the turn slows down to nothing and the camera goes straight in to `to_m`.
         ease_s: f64,
         lens_deg: f64,
+        /// It begins with this lens, a longer one that shows the far ship larger, and has the other after so many seconds.
+        #[serde(default)]
+        first_lens: Option<(f64, f64)>,
     },
     ToHome {
         /// In the home's own metres, as its design has them.
@@ -212,14 +215,19 @@ impl Way {
                 let (su, cu) = det_math::sin_cos(on(&|r| r.up_deg).to_radians());
                 View { eye: aim + (up * su - (DVec3::X * ca + side * sa) * cu) * far, aim, up, lens_deg: on(&|r| r.lens_deg) }
             }
-            Way::GoldenSpiral { up_deg, plane_deg, middle_m, from_m, to_m, turns, ease_s, lens_deg } => {
+            Way::GoldenSpiral { up_deg, plane_deg, middle_m, from_m, to_m, turns, ease_s, lens_deg, first_lens } => {
                 let turned = turns.abs() * gone(t, seconds, *ease_s);
                 let golden = |turns: f64| from_m * det_math::powf(std::f64::consts::GOLDEN_RATIO, -4.0 * turns);
                 let push = if *ease_s > 0.0 { soft((t - seconds + ease_s) / ease_s) } else { 0.0 };
                 let far = golden(turned) * (1.0 + (to_m / golden(turns.abs()) - 1.0) * push);
                 let (s, c) = det_math::sin_cos(turned * turns.signum() * std::f64::consts::TAU);
                 let aim = DVec3::X * (at.bow_x + middle_m);
-                View { eye: aim + (out(*plane_deg) * s - DVec3::X * c) * far, aim, up: out(*up_deg), lens_deg: *lens_deg }
+                let lens_deg = first_lens.map_or(*lens_deg, |(first, s)| {
+                    // As a zoom does it: the picture grows by the same share in each step.
+                    let half = |deg: f64| det_math::ln(det_math::tan(deg.to_radians() / 2.0));
+                    2.0 * det_math::atan2(det_math::exp(half(first) + (half(*lens_deg) - half(first)) * soft(t / s)), 1.0).to_degrees()
+                });
+                View { eye: aim + (out(*plane_deg) * s - DVec3::X * c) * far, aim, up: out(*up_deg), lens_deg }
             }
             Way::ToHome { to, from_m, to_m, down_deg, side_m, ease_s, lens_deg } => {
                 let left = 1.0 - gone(t, seconds, *ease_s);
@@ -257,6 +265,11 @@ impl Way {
             }
             Way::GoldenSpiral { from_m, to_m, ease_s, lens_deg, .. } | Way::ToHome { from_m, to_m, ease_s, lens_deg, .. } => (from_m, to_m, ease_s, lens_deg),
         };
+        if let Way::GoldenSpiral { first_lens: Some((first, s)), .. } = self {
+            if !lens(*first) || !(*s > 0.0 && *s <= seconds) {
+                return Err(format!("first_lens must be 5 to 120 degrees and end within the {seconds} seconds of the leg"));
+            }
+        }
         if !(*to_m > 0.0 && *from_m > 0.0) || !lens(*lens_deg) || !(0.0..seconds).contains(ease_s) {
             return Err(format!("from_m and to_m must be more than 0, lens_deg 5 to 120, and ease_s less than the {seconds} seconds of the leg"));
         }
@@ -438,6 +451,43 @@ mod tests {
                         assert!(was * side > 0.0, "{} goes through leaf {which:?} at {t} s, {d:.0} m from the nearest corner looked at", f.id);
                     }
                     last = Some((d, which, side, on_it));
+                }
+            }
+        });
+    }
+
+    /// Nor through the armor round the bow, nor nearer than 30 m to it.
+    #[test]
+    fn no_flight_goes_through_a_petal_of_armor() {
+        use crate::leaves_and_armor::LeavesAndArmor;
+        let it = LeavesAndArmor::load(data()).0;
+        let bow = DVec3::X * (crate::ring_plots::world_plan(data()).expect("the world ship").0.rings[0].x0 - it.ring.gap_m / 2.0);
+        // The corners of every petal, each with the way out of its skin there, and whether it is no edge.
+        let mut corners = Vec::new();
+        for row in 0..it.armor.rows.len() {
+            for petal in 0..it.armor.petals as usize {
+                let skin = it.armor.skin(row, petal, 0.0, 0.0, 40, 16);
+                corners.extend(skin.at.iter().zip(&skin.out).enumerate().map(|(k, (p, out))| (*p + bow, *out, (17..17 * 40).contains(&k) && !matches!(k % 17, 0 | 16), (row, petal))));
+            }
+        }
+        let far = corners.iter().map(|c| c.0.distance(bow)).fold(0.0, f64::max) + 1000.0;
+        around(|at| {
+            for f in shipped() {
+                let mut last: Option<(f64, bool, (usize, usize))> = None;
+                for i in 0..(f.seconds * 20.0) as usize {
+                    let t = i as f64 / 20.0;
+                    let eye = f.shot(t, &at(&f, t)).at;
+                    if eye.distance(bow) > far {
+                        last = None;
+                        continue;
+                    }
+                    let (d, c) = corners.iter().map(|c| (c.0.distance(eye), c)).min_by(|a, b| a.0.total_cmp(&b.0)).expect("there are petals");
+                    assert!(d > 30.0, "{} is {d:.0} m from petal {:?} at {t} s", f.id, c.3);
+                    let side = (eye - c.0).dot(c.1);
+                    if let Some((was, ..)) = last.filter(|l| l.1 && c.2 && l.2 == c.3 && d < 400.0) {
+                        assert!(was * side > 0.0, "{} goes through petal {:?} at {t} s", f.id, c.3);
+                    }
+                    last = Some((side, c.2, c.3));
                 }
             }
         });

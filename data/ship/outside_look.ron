@@ -33,6 +33,22 @@
     // THE PETALS OF ARMOR: white at the foot, pink toward the point, with a rim of gold.
     armor: (foot: (1.00, 0.95, 0.90), point: (0.92, 0.17, 0.36), rim: (1.00, 0.66, 0.22), glows: (0.05, 0.85, 0.62), veins: 3),
 
+    // THE DRUMS' HULLS (an idea). Between two bands of block numbers, one at each end, all of a hull is panels that send the
+    // ship's heat into space: `along` in a row along the ship, `around` of them from one strip with the ship's name to the next.
+    // Every second one is painted `paint_too`, so that one sees the drum turn. Each has its number.
+    // The name runs along the ship in `times` strips, every second one the other way round, so that one of them can be read
+    // whichever end is at the left. The letters are data/ship/letters.ron.
+    // The seams of gold are the ship's name: kintsugi mends a broken bowl with gold. About so far apart, so wide, and this share of
+    // all the places where one could be. On the dark side they glow in the inverse of the green gardens inside.
+    hull: (
+        paint: (0.86, 0.87, 0.86), paint_too: (0.30, 0.39, 0.50), frame: (0.13, 0.14, 0.17),
+        band: (0.015, 0.045, 0.17), gold: (1.00, 0.62, 0.16), glows: (0.80, 0.25, 1.00),
+        block_numbers: (wide_m: 90.0, tall_m: 62.0),
+        panels: (along: 3, around: 4, gap_m: 18.0, number_m: 300.0),
+        names: (times: 4, tall_m: 280.0, strip_m: 460.0),
+        seams: (apart_m: 640.0, wide_m: 9.0, share: 0.45),
+    ),
+
     // THE GLOW. How bright, candela a square metre: in the planet's shadow, and by day, when sunlit glass beside it is so
     // bright that a weak glow would look black. `half_m`: half the width of a glowing vein on the armor.
     glow: (night_cd_m2: 10.0, day_cd_m2: 500.0, half_m: 15.0, clear_m: 1300.0),
@@ -47,6 +63,7 @@
         still: (colors: ((0.92, 0.94, 0.96), (0.02, 0.02, 0.02)), pairs: 96),
     ),
     // THE NUMBERS, 1 to 39 on the leaves and 1 to 39 on the petals: how tall, and how far along the middle of one stands. On a
-    // petal an arrow points to the open bow.
-    numbers: (color: (0.95, 0.97, 1.00), on_leaf: (tall_m: 620.0, at: 0.60), on_petal: (tall_m: 330.0, at: 0.50)),
+    // petal an arrow points to the open bow. On the leaves they stand upright, as on the face of a clock: `up_deg` says which way round
+    // the ship is up, and is the same as in the camera flights (data/cinema/).
+    numbers: (color: (0.95, 0.97, 1.00), up_deg: 90.0, on_leaf: (tall_m: 620.0, at: 0.60), on_petal: (tall_m: 330.0, at: 0.50)),
 )

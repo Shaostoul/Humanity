@@ -15,6 +15,9 @@ pub struct StillRing {
     pub from_floor_m: (f64, f64),
     pub clear_m: f64,
     pub clamps: u32,
+    pub slot: Slot,
+    pub rim: Rim,
+    pub posts: Posts,
     pub sizes: Vec<Size>,
     pub ours: ShipList,
 }
@@ -25,6 +28,31 @@ pub struct Size {
     pub blocks: u32,
     /// Such a drum turns the first number of times while one of the largest turns the second.
     pub turns: (u32, u32),
+}
+
+/// Where a drum's plate runs between the magnets.
+#[derive(Debug, Clone, Copy, PartialEq, Serialize, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct Slot {
+    pub from_floor_m: (f64, f64),
+    pub deep_m: f64,
+}
+
+#[derive(Debug, Clone, Copy, PartialEq, Serialize, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct Rim {
+    pub wide_m: f64,
+    pub tall_m: f64,
+}
+
+/// What a leaf's or a petal's hinge stands on.
+#[derive(Debug, Clone, Copy, PartialEq, Serialize, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct Posts {
+    pub feet_m: f64,
+    pub apart_m: (f64, f64),
+    pub leg_half_m: (f64, f64),
+    pub axle_half_m: f64,
 }
 
 /// A ship: the parts of its widest size from bow to stern, and the sizes of the pairs that stand within.
@@ -117,6 +145,16 @@ impl Checked for StillRing {
     fn check(&self) -> Result<(), String> {
         if !(self.wide_m > 0.0 && self.gap_m >= self.wide_m) || !(self.from_floor_m.0 < self.from_floor_m.1) || !(self.clear_m > 0.0) {
             return Err("the ring must be wider than nothing, fit into its gap, and be larger outside than inside".into());
+        }
+        let (s, p) = (&self.slot, &self.posts);
+        if !(self.from_floor_m.0 < s.from_floor_m.0 && s.from_floor_m.0 + 2.0 * self.clear_m < s.from_floor_m.1 && s.from_floor_m.1 < self.from_floor_m.1) || !(s.deep_m > self.clear_m && 2.0 * s.deep_m < self.wide_m) {
+            return Err("the slot must lie in the ring's sides, wider than the room the plate needs in it, and the two must not meet".into());
+        }
+        if !(self.rim.wide_m > 0.0 && 2.0 * self.rim.wide_m < self.wide_m && self.rim.tall_m >= 0.0) {
+            return Err("the two rims must be wider than nothing and leave room between them".into());
+        }
+        if !(p.feet_m >= 0.0 && 2.0 * p.feet_m < self.wide_m) || ![p.leg_half_m.0, p.leg_half_m.1, p.axle_half_m].iter().all(|v| *v > 0.0) {
+            return Err("the posts' feet must stand on the ring, and their legs and axle be thicker than nothing".into());
         }
         if self.sizes.is_empty() || self.sizes.iter().any(|s| s.blocks == 0 || s.turns.0 == 0 || s.turns.1 == 0) {
             return Err("sizes must not be empty, and no number in them 0".into());
