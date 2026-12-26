@@ -6,14 +6,14 @@
 > `grep -i <word> docs/ai/code-map.md` before searching the source. Features (what a person can do)
 > are in `docs/FEATURES.md`; pages in `docs/PAGES.md`.
 
-2720 Rust files (1,198,849 lines) under `src/` and `crates/*/src/`; 259 JavaScript files (151,592 lines) under `web/`.
+2721 Rust files (1,199,281 lines) under `src/` and `crates/*/src/`; 259 JavaScript files (151,592 lines) under `web/`.
 
 ## Folders
 
 - `crates/humanity-ai-engine/src/` (10 files)
 - `crates/humanity-ai-engine/src/llama/` (2 files): llama.cpp inside the engine: the brains' runtime (docs/design/embeddable-ai.md, 7.1; rung 2, 2026-11-09).
 - `crates/humanity-ai-protocol/src/` (2 files)
-- `crates/humanity-animation/src/` (34 files)
+- `crates/humanity-animation/src/` (35 files)
 - `crates/humanity-big-part/src/` (1 files)
 - `crates/humanity-core/src/` (62 files)
 - `crates/humanity-core/src/audio/` (10 files): Audio manager powered by kira.
@@ -161,6 +161,7 @@
 ## crates/humanity-animation/src/
 
 - `clip.rs` (264): Clips: an imported animation sampled from its keys (`SourceClip`, on the rig it was made for) and a clip baked onto a body (`Clip`, uniform frames on the body's skeleton, what plays). Main items: SourceClip, Clip, ClipSet.
+- `cloth_moves.rs` (369): CLOTHES THAT MOVE (docs/design/bodies-from-bones.md, "Clothes that move"). Main items: ClothMoves, ClothRig, ClothState.
 - `dyes.rs` (206): WHAT COLOURS CLOTHES COME IN (`data/characters/dyes.ron`, docs/design/bodies-from-bones.md). Main items: Dye, Dyes.
 - `ease.rs` (34): A CLIP MADE EASIER, at load (2026-12-24, docs/design/character-animation.md section 9): the CC0 library our clips come from is made for a fighter, who walks with closed fists. Main items: HandsDef, ease_hands.
 - `eyes.rs` (216): THE OPENING BETWEEN THE LIDS (2026-12-25, docs/design/surface-finishes.md): where it lies on a person's own eyeball, measured on their shaped face, so the shader can draw what goes with it: the upp... Main items: Lids, Opening, Ball.
@@ -177,9 +178,9 @@
 - `joint_map.rs` (77): A joint map: one rig's joints read straight across onto another's, joint for joint (`data/characters/joint_maps/<from>_to_<to>.ron`). Main items: Source, JointPair, JointMapDef.
 - `lashes.rs` (158): LASHES HAIR BY HAIR (2026-12-25, docs/design/bodies-from-bones.md, "Single hairs up close"). Main items: MOST_POINTS.
 - `layers.rs` (592): The shapes of what a person wears in layers (docs/design/bodies-from-bones.md, "Layers"; `data/characters/layers.ron`, read by `humanity_core::worn_layers`). Main items: Net, Slab, plate_size, sided, plate, SUIT_DRAWN_M.
-- `lib.rs` (97): humanity-animation: one body and one animation system for the player, the other players and the crew (docs/design/character-animation.md; its card is docs/crates/humanity-animation.md). Main items: parse_ron.
+- `lib.rs` (98): humanity-animation: one body and one animation system for the player, the other players and the crew (docs/design/character-animation.md; its card is docs/crates/humanity-animation.md). Main items: parse_ron.
 - `library.rs` (1158): The data files that make a character, read and tied together (plan section 9): Main items: Tint, Fallback, Wearer, Complexion, DressDef, DressChoice, CharactersDef, RegionDef (+13 more).
-- `look.rs` (2216): THE LOOK: each person's own shaped and dressed mesh (character animation, "the look", 2026-11-09; docs/design/character-animation.md section 16). Main items: DetailsDef, DetailSliderDef, GarmentKind, GarmentDef, SkinDef, SuitDef, Garment, LookLibrary (+13 more).
+- `look.rs` (2248): THE LOOK: each person's own shaped and dressed mesh (character animation, "the look", 2026-11-09; docs/design/character-animation.md section 16). Main items: DetailsDef, DetailSliderDef, GarmentKind, GarmentDef, SkinDef, SuitDef, Garment, LookLibrary (+13 more).
 - `motion.rs` (77): Speed and turn rate read from where a body went (plan 8.5: "Speed and direction are not sent: they come from the interpolated positions, which feed the same locomotion solver the local player uses"). Main items: MotionTracker, wrap_angle.
 - `muscles.rs` (195): How a person's skin moves when a muscle grows or shrinks (docs/design/bodies-from-bones.md, rung 1), worked out once for each body when the library loads: for each value a look can carry (`BodyReci... Main items: MuscleMoves, muscle_moves.
 - `pose.rs` (153): Poses: a transform per joint, blended, carried up the hierarchy into model space, and written as the pose palette the GPU skins with (plan section 2.2). Main items: Trs, Pose, morph_rows, nlerp, blend_into, blend_toward, model_matrices, palette_rows (+5 more).
@@ -912,7 +913,7 @@
 - `account_erase.rs` (130): An erased account, the engine's side (BUG-135): what the app does when a server confirms it erased our account (the relay's `account_erased`, sent after the erase's receipt). Main items: on_active_server, erased_by_admin_hud, erase_refusal.
 - `air.rs` (235): WHAT IS IN THE AIR, this frame (2026-12-23, docs/design/lit-air.md): the dust of a lived-in room, the smoke over every burning fire. Main items: Air, show_smoke, run, FOLDER.
 - `anchor_probe.rs` (340): THE INTERACTION PROBE: how far the DRAWN body is from what it touches (character animation rung 2b, 2026-11-10; docs/design/character-animation.md section 17 and its proof). Main items: Measure, ProbeRow, AnchorProbe, key_name, skinned, in_rows, skinned_drawn, seat_drop (+10 more).
-- `animation.rs` (3696): CHARACTERS ON SCREEN (character animation rung 1, 2026-11-08; docs/design/character-animation.md). Main items: FigureKey, Person, ActIn, ShapeValues, CrowdMotion, CrowdFigure, CrowdAct, CrowdLook (+40 more).
+- `animation.rs` (3726): CHARACTERS ON SCREEN (character animation rung 1, 2026-11-08; docs/design/character-animation.md). Main items: FigureKey, Person, ActIn, ShapeValues, CrowdMotion, CrowdFigure, CrowdAct, CrowdLook (+40 more).
 - `app_lifecycle.rs` (198): The app going to the background and coming back: Android's drawing surface taken away and given back (Android rung A1, 2026-11-14, docs/design/platforms.md). Main items: suspended, resumed, activity_ended, ended, run_then_code, skip_event, hold_hidden_while_away.
 - `attack_events.rs` (163): A server's word of the attack on its ship, into the game (alien invasions rung 5a, 2026-12-23; docs/design/alien-invasions.md, section 10). Main items: Said, on_welcome, on_game_message, on_pictures, tell, forget, work_message.
 - `attack_guns.rs` (342): THE SHIP'S GUARD GUNS, ABOARD (alien invasions rung 4a, 2026-12-23; docs/design/alien-invasions.md, section 10). Main items: AtGun, GunLook, Aim, at_cabinet, can_aim, me, take, hands (+6 more).

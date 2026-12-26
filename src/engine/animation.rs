@@ -334,6 +334,7 @@ struct Figure {
     shape: Option<(usize, Vec<(usize, f32)>, humanity_animation::Skeleton, Option<humanity_animation::FootRig>)>,
     /// Their hair from frame to frame, where it moves by itself (humanity_animation::hair_moves; state, like a position).
     hair: humanity_animation::hair_moves::HairState,
+    cloth: humanity_animation::cloth_moves::ClothState,
     /// Their feet from frame to frame: the pelvis offset and each foot's lock (rung 2a; state,
     /// like a position).
     feet: humanity_animation::FootPlacer,
@@ -2683,6 +2684,7 @@ pub(crate) fn draw_people(
             seen: 0,
             shape: None,
             hair: Default::default(),
+            cloth: Default::default(),
             feet: humanity_animation::FootPlacer::default(),
             air_s: 0.0,
             own: None,
@@ -2697,7 +2699,7 @@ pub(crate) fn draw_people(
             struck: None,
         });
         fig.seen = rt.frame;
-        let Figure { animator, motion, shape, hair, feet, air_s, own, away_s, building, pending, too_big, track, look, seat_drop, struck, .. } = &mut fig;
+        let Figure { animator, motion, shape, hair, cloth, feet, air_s, own, away_s, building, pending, too_big, track, look, seat_drop, struck, .. } = &mut fig;
         // THE LOOK (2026-11-09; humanity_animation::look): a near person, the player and the
         // showroom's figure are drawn with their OWN mesh, built once when their look changes (a
         // version made from everything it is built from), on a worker thread off the frame (at most
@@ -3204,6 +3206,18 @@ pub(crate) fn draw_people(
                 hair_state.rows(rig, frame, rows);
             }
         };
+        // And their clothes', last.
+        let cloth_rig = mine.and_then(|o| o.mesh.cloth.as_ref().map(|rig| (rig, o.mesh.key)));
+        let skins = |model: &[Mat4]| -> Vec<Mat4> { model.iter().zip(&skel.inverse_bind).map(|(m, b)| *m * *b).collect() };
+        if let (Some((rig, key)), Some(look)) = (cloth_rig, lib.look.as_ref()) {
+            cloth.step(rig, &look.cloth, key, &world, &skins(&rt.model), dt);
+        }
+        let cloth_state = &*cloth;
+        let with_cloth = |model: &[Mat4], rows: &mut Vec<[f32; 4]>| {
+            if let Some((rig, _)) = cloth_rig {
+                cloth_state.rows(rig, &skins(model), rows);
+            }
+        };
         if let (Some(h), true) = (hand_rig, posed.is_some()) {
             posing.hold(p.key, humanity_animation::poses::palms(h, skel, &rt.model).map(|at| world.transform_point3(at)), rotation);
         }
@@ -3235,6 +3249,7 @@ pub(crate) fn draw_people(
                             pose::palette_rows(skel, &rt.model, &mut whole);
                             with_face(&rt.model, &mut whole);
                             with_hair(&mut whole);
+                            with_cloth(&rt.model, &mut whole);
                             shadow_rows = Some(whole);
                         }
                         humanity_animation::interact::collapse_subtree(skel, &mut rt.model, neck);
@@ -3250,6 +3265,7 @@ pub(crate) fn draw_people(
             Some((rig, _)) if p.first_person && fp_head_hidden => rig.still(rig.joints.map(|j| rt.model[j] * skel.inverse_bind[j]), &mut rt.rows),
             _ => with_hair(&mut rt.rows),
         }
+        with_cloth(&rt.model, &mut rt.rows);
         let morph = pose::morph_rows(gpu_weights, crate::renderer::skinning::morph_targets(&body.model) as u32);
         // The person's key lets the renderer find their rows on the last frame, for the motion target
         // of temporal anti-aliasing (renderer/taa.rs; the previous palette, renderer/skinning.rs).

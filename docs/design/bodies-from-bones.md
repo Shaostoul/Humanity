@@ -322,7 +322,22 @@ A strip of hair stood where it was combed, as part of the skull. Files: `crates/
   the hair and the smoothing from frame to frame needed nothing new.
 - **Who**: everybody with a mesh of their own (the nearest sixteen, and you in a mirror). Hair shorter than 7 cm stands still.
 
-Not yet: wind, a hand that strokes it, hair that catches on a collar, and clothes that move.
+Not yet: wind, a hand that strokes it, and hair that catches on a collar.
+
+## Clothes that move (written 2026-12-25)
+
+Cloth went with the bones under it as if it were painted on. Files: `crates/humanity-animation/src/cloth_moves.rs` and
+`data/characters/cloth.ron`.
+
+- **Where cloth stands off the skin it moves by itself**: up to 280 points of what somebody wears, 5 cm apart, each pulled to
+  where the body would have it, a little late and a little past it, and held by its neighbours. The cloth between goes with the
+  nearest four. Where it lies on the skin (nearer than 11 mm) nothing changed.
+- **It never goes into the body**: a point may swing as far as it stands off the skin, half as far again outward, and no further
+  in than the skin. So nothing has to look for places where cloth and body meet.
+- **The further off the slower**: a wide hem swings slowly, a loose sleeve quickly.
+- Its points are joints to the graphics card, after the hair's.
+
+Next: a skirt that a raised knee pushes, folds that come and go with the movement, wind.
 
 ## Light through hair (written 2026-12-25)
 

@@ -187,6 +187,8 @@ lives") and the "Built" sections after it:
   its size, its outline and its materials with their thicknesses. The notes at its top explain every number. Try it: change
   a plate's outline or give it another material, save, and look at yourself. A new plate also needs a line in
   `cosmetics/cosmetics.csv` with its mount as the `slot` and its id as the `model`.
+- `cloth.ron`: how clothes swing: how far from the skin they must stand to move by themselves, how far they may go, how fast
+  they come back and how much the air holds them. `moves` in `hair.ron` is the same for hair.
 - `dyes.ron`: the colours clothes come in, written as web pages write them (`"#c4622d"`). People who did not choose their clothes
   are dealt one for the top and one for the legs. Try it: put a colour of yours into `tops` three times, save, and look round
   the square. The notes at its top explain the rest.

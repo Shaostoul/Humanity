@@ -681,6 +681,8 @@ pub struct LookLibrary {
     suit_net: layers::Net,
     /// What colours clothes come in (`data/characters/dyes.ron`).
     pub dyes: crate::dyes::Dyes,
+    /// How clothes move (`data/characters/cloth.ron`).
+    pub cloth: crate::cloth_moves::ClothMoves,
     /// How hair grows and its styles (`data/characters/hair.ron`), each held in `garments` too.
     pub hair: HairRecipe,
     /// The people the character page offers to start from (`data/characters/faces.ron`).
@@ -797,8 +799,9 @@ impl LookLibrary {
             }
         }
         let dyes = crate::dyes::Dyes::read(&text("dyes.ron")?)?;
+        let cloth = crate::cloth_moves::ClothMoves::read(&text("cloth.ron")?)?;
         let suit_net = layers::Net::new(garments[suit.1].data.bindings.len(), garments[suit.1].cloth());
-        Ok(LookLibrary { shared, details, details_def, slider_targets, garments, skin_ages: sf.ages, skins, suit, recipe, layers, suit_net, dyes, hair, faces: std::sync::Arc::new(faces) })
+        Ok(LookLibrary { shared, details, details_def, slider_targets, garments, skin_ages: sf.ages, skins, suit, recipe, layers, suit_net, dyes, cloth, hair, faces: std::sync::Arc::new(faces) })
     }
 
     /// The garment whose picture this one is drawn with: itself, but the first for hair grown from the recipe.
@@ -1099,6 +1102,8 @@ pub struct PersonMesh {
     pub hairline: Option<(usize, Vec<f32>)>,
     /// What of their hair moves by itself, on joints after the body's and the face's.
     pub hair: Option<crate::hair_moves::HairRig>,
+    /// What of their clothes does, on joints after the hair's.
+    pub cloth: Option<crate::cloth_moves::ClothRig>,
     /// The version it was built for (`look_key`).
     pub key: u64,
 }
@@ -1706,7 +1711,34 @@ pub fn build_person(body: &LoadedBody, base: &BodyBase, look: &LookLibrary, huma
             outer: None,
         }));
     }
-    PersonMesh { model, parts, skeleton, feet, lift, foot_vertices, seat_vertices, hand_vertices, face, strands, hairline, hair: hair_rig, key }
+    // 10. And the clothes', where they stand off the skin.
+    let mut cloth_rig = None;
+    if look.cloth.on {
+        let worn: Vec<usize> = parts
+            .iter()
+            .enumerate()
+            .filter(|(_, part)| matches!(**part, Part::Garment(g) | Part::Legs(g) if look.garments.get(g).is_some_and(|g| g.def.kind == GarmentKind::Clothes)))
+            .map(|(k, _)| k)
+            .collect();
+        if !worn.is_empty() {
+            let out = outward(&skin_at, &skin_tris);
+            let under = crate::hair::Under::new((0..skin_at.len()).filter(|&v| out[v] != Vec3::ZERO).map(|v| (skin_at[v], out[v].normalize_or_zero())).collect());
+            let first = model.joints.len();
+            cloth_rig = crate::cloth_moves::ClothRig::new(&mut model, &look.cloth, first, &worn, |p| under.below(p));
+            if let Some(rig) = &cloth_rig {
+                model.joints.extend(rig.at_rest().enumerate().map(|(k, at)| SkinJointData {
+                    name: format!("cloth.{k}"),
+                    parent: None,
+                    translation: at.to_array(),
+                    rotation: [0.0, 0.0, 0.0, 1.0],
+                    scale: [1.0; 3],
+                    inverse_bind: Mat4::from_translation(-at).to_cols_array_2d(),
+                    outer: None,
+                }));
+            }
+        }
+    }
+    PersonMesh { model, parts, skeleton, feet, lift, foot_vertices, seat_vertices, hand_vertices, face, strands, hairline, hair: hair_rig, cloth: cloth_rig, key }
 }
 
 /// The skin's triangles, by base vertex.
