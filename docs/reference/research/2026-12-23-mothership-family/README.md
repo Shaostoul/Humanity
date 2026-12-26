@@ -447,6 +447,8 @@ The operator, 2026-12-25: "a 3 second fly in from a far distance to the front of
 - **What is made up for the film:** the hangar in the disc's back, the kinds of craft and how many fly; the home with its bedroom under glass, the garden, the people in the street and the sleeper. The ring's own glass roof is left out over the home, because its shape isn't chosen. **What is missing:** people in the rings, who would be a tenth of a point wide on a 1080p picture, and windows in the hulls' sides, which the ship hasn't got. One looks in through the open bow.
 - **A picture takes** 8 to 9 s and 0.65 GB at 960 x 540, 17 to 21 s and 0.83 GB at 1920 x 1080, on one core of an i7-8700K (`view.js`). A traced picture of the fall takes 57 to 215 s of one core at 960 x 540 and 0.44 GB, measured while a build ran beside it. The whole waking is one wide picture, because the eye only turns there; its 37 pictures are cut out of it.
 
+**The same ship as a loop for the website's front page** (`loop.js`): the camera stands still, the ship is on one side, and the other side stays dark for the page's words. An eighth of a ring's turn takes 12.1 s at its true speed. Every eighth is drawn like the next, a tram moves on by one block and a craft to the place of the one ahead, so the picture after 12.1 s is the first one again, point for point. `node clip.js loop <folder> 1920 2` draws it (`loop-tall` 720 for a phone held upright), and `node loop.js files <folder> <name> 4` makes the small files and measures the seam. A picture takes 18 s and 0.8 GB, the upright one 11 s and 0.7 GB.
+
 What the game needs for the same shot, in rungs: [master plan 1.33](../../../design/mothership-master-plan.md).
 
 ## The residents' mining craft at an asteroid
