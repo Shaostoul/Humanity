@@ -35,9 +35,8 @@
     // WHAT THE STONES GLOW, beside what they are by day: Same (their own color), Inverse (the opposite one: orange stones glow
     // blue and green ones pink), or Named(["blue", "red"]), one name for each of a palette's colors. Glows of another color than
     // the paint come up at dusk, stone by stone along the pattern, for the two together would be gray. A palette may have its own `glow`.
-    glow: Same,
-    // THE PALETTES. Every street has one: a sidewalk below may ask for one by its id, and the others are dealt to the rest, one street
-    // after the other.
+    glow: Inverse,
+    // THE PALETTES. The first town has its own (first_town below), and the others are dealt to all other streets, one after the other.
     //   colors     1 to 8 names. Each runs into the next along the pattern, and the last into the first
     //   strewn     the two colors of the loose stones, of which most have the first
     //   runs_m     after how many metres along the street the colors come again, 2 to 200
@@ -51,6 +50,10 @@
         ( id: "ember", colors: ["red", "orange", "yellow", "orange"], strewn: ("turquoise", "cream"), runs_m: 9.0 ),
         ( id: "peacock", colors: ["blue", "turquoise", "lime", "turquoise", "blue", "violet"], strewn: ("orange", "ice"), runs_m: 12.0 ),
     ],
+    // THE FIRST TOWN, where the game begins: which palette is its own, and how far that reaches. It lies on the whole of the town's
+    // Main Street and on every stretch of street, from one crossing to the next, whose middle is at most reach_m from the town's.
+    // Past that the other palettes begin. Without this line all of them are dealt to all streets.
+    first_town: Some(( palette: "rainbow", reach_m: 260.0 )),
     // HOW BRIGHTLY WHICH STREETS GLOW, stones and grass: all of it round the eight town centres of a ring, and softer the further off.
     //   quiet      how much of it is left far from any of them
     //   reach_m    how far a centre's light reaches: at this distance a good third of the difference is left. On a town's own Main
@@ -62,10 +65,10 @@
     // the ring, 7.5 m across) and Round (they run round it, 6 m across). What each is laid in, from edge to edge, is
     // data/ship/streets.ron: move a sidewalk or a road there and its rows here go with it. middle_m is how far across the
     // street, from its start, the middle of a bed of stones is, and wide_m its width. A pattern is each town's own unless one
-    // stands here, and a palette is dealt to each street unless its id stands here. Up to 8 beds.
+    // stands here. Up to 8 beds.
     sidewalks: [
-        ( street: Main, middle_m: 1.0, wide_m: 1.9, palette: Some("rainbow") ),
-        ( street: Main, middle_m: 10.5, wide_m: 1.9, palette: Some("rainbow") ),
+        ( street: Main, middle_m: 1.0, wide_m: 1.9 ),
+        ( street: Main, middle_m: 10.5, wide_m: 1.9 ),
         ( street: Avenue, middle_m: 0.75, wide_m: 1.4 ),
         ( street: Avenue, middle_m: 6.75, wide_m: 1.4 ),
         // One lane that walkers and carts share, with stones along both its edges.

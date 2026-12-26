@@ -134,7 +134,7 @@ fn the_shipped_file_reads_and_a_broken_one_says_why() {
         ("colors: [\"turquoise\", \"sky\", \"blue\", \"sky\"]", "colors: []", "ocean: it has 1 to 8"),
         ("colors: [\"turquoise\", \"sky\", \"blue\", \"sky\"]", "colors: [\"teal\"]", "ocean: no color is called teal"),
         ("strewn: (\"orange\", \"ice\"), runs_m: 9.0 )", "strewn: (\"orange\", \"ice\"), runs_m: 9.0, glow: Some(Named([\"red\"])) )", "ocean: Named has 1 colors, and the palette 4"),
-        ("middle_m: 1.0, wide_m: 1.9, palette: Some(\"rainbow\")", "middle_m: 1.0, wide_m: 1.9, palette: Some(\"gray\")", "no palette is called gray"),
+        ("palette: \"rainbow\", reach_m", "palette: \"gray\", reach_m", "first_town: no palette is called gray"),
         ("tall: 0.85, glow: \"pink\"", "tall: 0.85, glow: \"beige\"", "grass: no color is called beige"),
         ("quiet: 0.3,", "quiet: 1.3,", "shines: quiet"),
         ("middle_m: 10.5, wide_m: 1.9", "middle_m: 10.5, wide_m: 0.0", "wide_m"),
@@ -171,9 +171,9 @@ fn the_glow_is_always_the_same_and_the_opposite_one_waits_for_the_dark() {
         (all.iter().map(|c| light::luminance(*c)).sum::<f32>(), all)
     };
     let (noon, dusk) = (day.day.lux, 30.0);
-    let same = shipped();
+    let same = Paths::parse(&SHIPPED.replacen("    glow: Inverse,", "    glow: Same,", 1)).expect("it reads");
     assert!(sends(&same, 0.0).0 > 0.0 && sends(&same, 0.0) == sends(&same, noon), "by day it glows as by night");
-    let other = Paths::parse(&SHIPPED.replacen("    glow: Same,", "    glow: Inverse,", 1)).expect("it reads");
+    let other = Paths::parse(SHIPPED).expect("it reads");
     let bare = Paths { among: None, ways: None, ..other.clone() };
     assert_eq!(sends(&bare, noon).0, 0.0, "at noon the opposite color is not there");
     let (evening, night) = (sends(&other, day.evening.lux).0, sends(&other, 0.0).0);
@@ -191,8 +191,8 @@ fn the_glow_is_always_the_same_and_the_opposite_one_waits_for_the_dark() {
     assert!(half < 0.15 && (0.35..0.65).contains(&lit), "at {dusk} lux {lit} of the stones glow, {half} of them half");
 }
 
-/// THE OPPOSITE COLOR is across the wheel as the eye has it: orange glows blue and green pink, as strong as a screen shows it, and as
-/// bright, or as bright as that color gets. White has none.
+/// THE OPPOSITE COLOR is across the wheel as the eye has it: orange glows blue and green pink, as strong as a screen shows it, and
+/// all of them nearly as bright as each other. White has none.
 /// Seen red (2026-12-26), when it stayed on its own side: "blue: [0.01, 0.17, 1.0] and [0.0, 0.14593235, 1.0] are -179.98727 degrees off".
 #[test]
 fn the_opposite_of_a_color_is_across_the_wheel() {
@@ -207,15 +207,15 @@ fn the_opposite_of_a_color_is_across_the_wheel() {
         }
         let off = (turned - own).rem_euclid(360.0) - 180.0;
         assert!(off.abs() < 3.0 && turned_strong > 0.1, "{name}: {:?} and {other:?} are {off} degrees off", d.glow);
-        let (bright, most) = (light::luminance(other) / light::luminance(d.glow), other.iter().copied().fold(0.0, f32::max));
-        assert!((bright - 1.0).abs() < 0.01 || (bright < 1.0 && most > 0.99), "{name} is {bright} times as bright, and {other:?}");
+        let (bright, most) = (light::luminance(other), other.iter().copied().fold(0.0, f32::max));
+        assert!((0.23..0.49).contains(&bright) && most > 0.5, "{name}: {other:?} is {bright} bright");
     }
     let blue = path_colors::opposite(p.colors["orange"].glow);
     let pink = path_colors::opposite(p.colors["green"].glow);
     assert!(blue[2] > 2.0 * blue[0] && blue[2] > blue[1] && pink[0] > 2.0 * pink[1] && pink[2] > pink[1], "orange glows {blue:?} and green {pink:?}");
 }
 
-/// EVERY STREET HAS ITS OWN COLORS: the towns' own Main Streets the rainbow, all of it within one round; the others a palette each, and
+/// EVERY STREET HAS ITS OWN COLORS: the first town's the rainbow, all of it within one round; the others a palette each, and
 /// no two side by side the same; and along the pattern a color runs into the next without a break.
 /// Seen red (2026-12-26), when all were dealt the first palette: "two streets side by side are [0.61193365, 0.16085958, 0.22720675] and
 /// [0.61127245, 0.16102777, 0.22769964]".
@@ -225,8 +225,8 @@ fn every_street_has_its_own_colors() {
     let p = Paths { among: None, ways: None, ..p };
     let g = &plan.rings[0].grid;
     // The average of a wide piece of street, so far along it.
-    let color = |kind: Street, row: i64, path: i64, on: f64| {
-        let w = walk(&p, kind);
+    let color_of = |p: &Paths, kind: Street, row: i64, path: i64, on: f64| {
+        let w = walk(p, kind);
         let (long, across) = kind.starts(g, row, path).expect("it is there");
         let (along, round) = if kind.runs_along() { (long + on, across + f64::from(w.middle_m)) } else { (long + f64::from(w.middle_m), across + on) };
         let here = seen_from(&plan, 20.0, along, round);
@@ -234,6 +234,7 @@ fn every_street_has_its_own_colors() {
         let c = floor_at(&Evaluator::new(&module), &here, 0.0, 0.0, 0.25).0;
         c.map(|v| v / c.iter().sum::<f32>().max(1.0e-9))
     };
+    let color = |kind: Street, row: i64, path: i64, on: f64| color_of(&p, kind, row, path, on);
     let off = |a: [f32; 3], b: [f32; 3]| (0..3).map(|k| (a[k] - b[k]).abs()).sum::<f32>();
     let round = |kind: Street, row: i64, path: i64| -> Vec<[f32; 3]> { (0..28).map(|i| color(kind, row, path, 8.0 + 0.5 * f64::from(i))).collect() };
     let main = round(Street::Main, 5, 0);
@@ -248,6 +249,17 @@ fn every_street_has_its_own_colors() {
     for near in streets.windows(2).chain(others.windows(2)) {
         assert!(off(near[0], near[1]) > 0.04, "two streets side by side are {:?} and {:?}", near[0], near[1]);
     }
+    // THE RAINBOW LIES ROUND THE FIRST TOWN, on whole stretches: those look as they do when it reaches everywhere, and past them no
+    // street does, nor the next town's Main Street.
+    let mid = g.mid_pair() as i64;
+    let far = Paths { first_town: p.first_town.clone().map(|t| FirstTown { reach_m: 5000.0, ..t }), ..p.clone() };
+    let near = [(Street::Main, mid, 0, true), (Street::Main, mid + 3, 0, true), (Street::Avenue, mid, 1, true), (Street::Round, mid, 0, true), (Street::Round, mid + 1, -1, true), (Street::Avenue, mid, 2, false), (Street::Avenue, mid + 2, 1, false), (Street::Round, mid, 1, false)];
+    for (kind, row, path, is) in near {
+        let on = [20.0, 24.0, 28.0].map(|on| off(color_of(&p, kind, row, path, on), color_of(&far, kind, row, path, on)));
+        assert_eq!(on.iter().all(|d| *d < 1.0e-4), is, "{kind:?} {path} in row {row} is off the rainbow by {on:?}");
+    }
+    let next = round(Street::Main, mid, 8);
+    assert!((0..3).any(|k| next.iter().all(|c| c[k] < 0.5)), "the next town's Main Street has the rainbow too");
     // Along the ribbons of a pattern, whose colors run without a break.
     let module = Evaluator::parse(&shader(Some(&two(&p, "rainbow")))).expect("the part parses");
     let ev = Evaluator::new(&module);
@@ -1077,7 +1089,8 @@ fn striped(deal: &Deal, kind: &[[f32; 4]], among: &Among, lux: f32, walks: &[(f3
 /// [1.75, 90.0, 90.0]: strong stripes over 58% of the view". And with waves two thirds as wide, on both sidewalks at once: "Waves on
 /// 2 in 0 lux from [7.0, 90.0, 45.0]: strong stripes over 52% of the view".
 /// Seen red (2026-12-26), with the strips of gold 3 cm wide and bright: "Swirls on 1 in 0 lux from [2.2, 90.0, 90.0]:
-/// strong stripes over 49% of the view".
+/// strong stripes over 49% of the view". And with opposite colors as bright as their own, whose blues and browns were far apart: "Mandalas on 2 in
+/// 0 lux from [7.0, 90.0, 45.0]: strong stripes over 51% of the view".
 #[test]
 fn no_pattern_fills_the_view_with_strong_stripes() {
     let (p, noon) = (shipped(), the_day().day.lux);
@@ -1090,14 +1103,17 @@ fn no_pattern_fills_the_view_with_strong_stripes() {
         (&main, [7.0, 90.0, 45.0]), (&main, [9.0, 90.0, 60.0]), (&main, [9.0, 90.0, 90.0]), (&main, [12.0, 90.0, 60.0]),
     ];
     let bands = [Pattern::Swirls, Pattern::Waves, Pattern::Sunflowers, Pattern::Mandalas].map(|k| p.deals.iter().find(|d| d.pattern == k).expect("a town is dealt it"));
-    // Main Street's own colors on every pattern, and the palette whose colors differ most in brightness where the bands are the
-    // clearest.
-    let spread = |q: &Palette| {
-        let all: Vec<f32> = q.rows[7..].iter().step_by(2).take(q.colors.len()).map(|r| light::luminance([r[0], r[1], r[2]])).collect();
-        all.iter().copied().fold(0.0, f32::max) / all.iter().copied().fold(f32::MAX, f32::min)
+    // The first town's colors on every pattern; and where the bands are the clearest the palette whose colors differ most in brightness, with
+    // the opposite colors by night and with its own, which the file may ask for.
+    let boldest = |p: &Paths| {
+        let spread = |q: &Palette| {
+            let all: Vec<f32> = q.rows[7..].iter().step_by(2).take(q.colors.len()).map(|r| light::luminance([r[0], r[1], r[2]])).collect();
+            all.iter().copied().fold(0.0, f32::max) / all.iter().copied().fold(f32::MAX, f32::min)
+        };
+        two(p, &p.palettes.iter().max_by(|a, b| spread(a).total_cmp(&spread(b))).expect("there are some").id)
     };
-    let boldest = p.palettes.iter().filter(|q| q.id != "rainbow").max_by(|a, b| spread(a).total_cmp(&spread(b))).expect("there are others");
-    let kinds = &[two(&p, "rainbow"), two(&p, &boldest.id)];
+    let same = Paths::parse(&SHIPPED.replacen("    glow: Inverse,", "    glow: Same,", 1)).expect("it reads");
+    let kinds = &[two(&p, "rainbow"), boldest(&p), boldest(&same)];
     std::thread::scope(|s| {
         let full = s.spawn({ let d = bands[1]; move || striped(d, &kinds[0], among, 0.0, &[(-3.0, 1.9), (-1.0, 1.9), (1.0, 1.9), (3.0, 1.9)], [4.5, 90.0, 0.0]) });
         let mut all = Vec::new();
@@ -1107,8 +1123,8 @@ fn no_pattern_fills_the_view_with_strong_stripes() {
                 for lux in if [1, 4, 6].contains(&n) { vec![0.0, noon] } else { vec![0.0] } {
                     all.push((d, lux, walks.len(), view, s.spawn(move || striped(d, &kinds[0], among, lux, walks, view))));
                 }
-                if [1, 4].contains(&n) {
-                    all.push((d, 0.0, walks.len(), view, s.spawn(move || striped(d, &kinds[1], among, 0.0, walks, view))));
+                for kind in if [1, 4].contains(&n) { &kinds[1..] } else { &[] } {
+                    all.push((d, 0.0, walks.len(), view, s.spawn(move || striped(d, kind, among, 0.0, walks, view))));
                 }
             }
         }
@@ -1221,6 +1237,9 @@ fn snapshot_glow_stones() {
     draw("glow_stones_from_200_m", 2.0, 0.0, [0.0, 5.75, 200.0], 60.0, 20.0);
     draw("glow_stones_from_high_up", 2.0, 0.0, [0.0, 5.75, 900.0], 60.0, 20.0);
     draw("glow_stones_across_the_ring", 2.0, 0.0, [0.0, 5.75, g.radius_m - 1.0], 90.0, 0.0);
+    // THE FIRST TOWN AND ITS NEIGHBOURS FROM ABOVE: how far the rainbow lies round it.
+    let middle = (g.pair_pitch_m + g.round_path_m) / 2.0;
+    draw_of(&p, SIZE, "glow_stones_first_town", 1.0, 0.0, [middle, g.town_path_m / 2.0, 480.0], 0.0, 89.9);
     // Where the most stripes are in view: straight down on a wide screen, both sidewalks across it and along it, and the ring's far
     // side straight overhead.
     const WIDE: (u32, u32) = (2520, 1080);
@@ -1240,7 +1259,7 @@ fn snapshot_glow_stones() {
     // THE SHEET to pick from (2026-12-26): Main Street and another one by day, by night in the same colors and in the opposite ones, and
     // in the middle of the dusk with those; and every palette by night, as if Main Street had it.
     let other = |glow: &str, palette: &str| {
-        let text = SHIPPED.replacen("    glow: Same,", &format!("    glow: {glow},"), 1).replace("palette: Some(\"rainbow\")", &format!("palette: Some(\"{palette}\")"));
+        let text = SHIPPED.replacen("    glow: Inverse,", &format!("    glow: {glow},"), 1).replace("palette: \"rainbow\", reach_m", &format!("palette: \"{palette}\", reach_m"));
         Paths::parse(&text).expect("it reads")
     };
     for (street, palette) in [("main", "rainbow"), ("other", "sunset")] {

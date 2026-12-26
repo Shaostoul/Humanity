@@ -84,8 +84,12 @@ fn from_oklab([l, a, b]: [f32; 3]) -> [f32; 3] {
     ]
 }
 
+/// How bright the opposite of a color may be, by what the eye makes of it (1: white): about as dark as the file's blue at the least and as its sky
+/// at the most, so that a palette's opposites are no more uneven than the palette, and none looks brown.
+const OPPOSITES: (f32, f32) = (0.24, 0.48);
+
 /// The opposite of a light: across the wheel of colors as the eye has them (orange and blue, green and pink), as strong a color as a
-/// screen shows there, and as bright, or as bright as that color gets. White stays white.
+/// screen shows there. White stays white.
 pub fn opposite(c: [f32; 3]) -> [f32; 3] {
     let [_, a, b] = oklab(c);
     let strong = a.hypot(b);
@@ -95,7 +99,7 @@ pub fn opposite(c: [f32; 3]) -> [f32; 3] {
     let (a, b) = (-a / strong, -b / strong);
     let shows = |c: [f32; 3]| c.iter().all(|v| (-1.0e-4..=1.0001).contains(v));
     // Of every lightness the strongest color that a screen can show.
-    let (_, best) = (20..98).map(|i| {
+    let all = (20..98).map(|i| {
         let l = i as f32 / 100.0;
         let (mut has, mut not) = (0.0f32, 0.4f32);
         for _ in 0..14 {
@@ -103,10 +107,8 @@ pub fn opposite(c: [f32; 3]) -> [f32; 3] {
             if shows(from_oklab([l, a * mid, b * mid])) { has = mid } else { not = mid }
         }
         (has, from_oklab([l, a * has, b * has]).map(|v| v.max(0.0)))
-    }).fold((0.0, [0.0; 3]), |a, b| if b.0 > a.0 { b } else { a });
-    let most = best.iter().copied().fold(0.0, f32::max);
-    let by = (light::luminance(c) / light::luminance(best)).min(1.0 / most);
-    best.map(|v| v * by)
+    });
+    all.filter(|(_, c)| (OPPOSITES.0..=OPPOSITES.1).contains(&light::luminance(*c))).fold((0.0, c), |a, b| if b.0 > a.0 { b } else { a }).1
 }
 
 /// The colors by their names, each checked.

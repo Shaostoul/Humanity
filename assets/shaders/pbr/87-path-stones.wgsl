@@ -30,10 +30,9 @@
 //                         that is, and which avenue the town's own is
 //   for each ring's five  half its width and length; its sidewalks, from this row up to that
 //   kinds of street       | its paint, from this row up to that; (0); (0)
-//   for each sidewalk     how far across its street its middle is; half its width; its pattern (-1: its town's); its palette
-//                         (-1: each of its streets is dealt one)
+//   for each sidewalk     how far across its street its middle is; half its width; its pattern (-1: its town's); (0)
 //   for each paint        87-road-paint.wgsl
-//   for each town         (0); its pattern; the thinnest and the thickest they lie
+//   for each town         how far its own palette reaches, the last one (0: it has none); its pattern; the thinnest and the thickest they lie
 //   for each palette      how many colors, how much of a round of them a metre is, 1 if it glows by day too | the average glow |
 //   (src/engine/          the average color | the glow and the color of most loose stones, then of the others | the glow and the color
 //   path_colors.rs)       of each of its own
@@ -652,6 +651,9 @@ fn path_stones(p: vec3<f32>, flat_n: vec3<f32>, view: vec3<f32>, dx: vec3<f32>, 
             // The palettes go round from one street to the next, so that no two side by side have the same.
             let street = select(block, which.x + 3.0, k == 1u);
             let dealt = street - floor(street / max(how.w, 1.0)) * how.w;
+            // The first town's palette lies on its own street and on each stretch whose middle is near the town's.
+            let mid = centre - select(l, l.yx, runs_along);
+            let first = town.x > 0.0 && ((near.own && runs_along) || dot(mid, mid) < town.x * town.x);
             let lively = path_lively(shines, centre, near.own && runs_along, select(
                 vec3<f32>(which.x, near.nth.w + near.block / near.apart.y, more.x),
                 vec3<f32>(block, near.nth.z + near.stretch / near.apart.x, 0.0),
@@ -678,7 +680,7 @@ fn path_stones(p: vec3<f32>, flat_n: vec3<f32>, view: vec3<f32>, dx: vec3<f32>, 
                 let p_on = clamp(vec2<f32>(l.x - middle, l.y), -half, half);
                 let pattern = u32(select(walk.z, town.y, walk.z < 0.0));
                 let number = lattice_hash(seed * vec2<i32>(7, 1) + vec2<i32>(nth, 0));
-                let palette = top + u32(how.z) + PATH_PALETTE * u32(select(walk.w, dealt, walk.w < 0.0));
+                let palette = top + u32(how.z) + PATH_PALETTE * u32(select(dealt, how.w, first));
                 let rounds = path_row(palette).y;
                 let reach = max(steps.x, steps.y);
                 let lies = path_share(town, pattern, p_on, half, steps, number, half.x * rounds);

@@ -137,9 +137,15 @@ pub struct Sidewalk {
     pub wide_m: f32,
     #[serde(default)]
     pub pattern: Option<Pattern>,
-    /// Its palette, by its id. Without one each of its streets is dealt one.
-    #[serde(default)]
-    pub palette: Option<String>,
+}
+
+/// The first ring's first town, where the game begins: its palette lies on the whole of its Main Street and on every stretch of
+/// street, from one crossing to the next, whose middle is so near the middle of the town.
+#[derive(Debug, Clone, PartialEq, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct FirstTown {
+    pub palette: String,
+    pub reach_m: f32,
 }
 
 /// Something painted on every street of its kind, a row of the file's `roads`: from and to across the street and along
@@ -291,12 +297,14 @@ pub struct Deal {
 #[serde(deny_unknown_fields)]
 pub struct Paths {
     pub stones: Stones,
-    /// The colors by their names, what the stones glow, and the streets' palettes of them. Those that no sidewalk asks for are dealt
-    /// to the streets that ask for none, one after the other.
+    /// The colors by their names, what the stones glow, and the streets' palettes of them. All but the first town's
+    /// are dealt to the streets one after the other.
     pub colors: BTreeMap<String, Dye>,
     #[serde(default)]
     pub glow: Glow,
     pub palettes: Vec<Palette>,
+    #[serde(default)]
+    pub first_town: Option<FirstTown>,
     pub sidewalks: Vec<Sidewalk>,
     /// The row of plain stones set round every bed. Without it the pattern goes to the edge.
     #[serde(default)]
@@ -497,11 +505,16 @@ impl Paths {
             }
             p.palettes[i].rows = p.palettes[i].made(&p.colors, &p.glow, p.stones.nits).map_err(|e| format!("palettes: {}: {e}", p.palettes[i].id))?;
         }
-        if let Some(id) = p.sidewalks.iter().filter_map(|s| s.palette.as_ref()).find(|id| p.palettes.iter().all(|q| q.id != **id)) {
-            return Err(format!("sidewalks: no palette is called {id}"));
+        if let Some(t) = &p.first_town {
+            if p.palettes.iter().all(|q| q.id != t.palette) {
+                return Err(format!("first_town: no palette is called {}", t.palette));
+            }
+            if !(0.1..=5000.0).contains(&t.reach_m) {
+                return Err("first_town: reach_m goes from 0.1 to 5000".into());
+            }
         }
-        if p.sidewalks.iter().any(|s| s.palette.is_none()) && p.laid().1 == 0 {
-            return Err("palettes: there is none left to deal to the sidewalks that ask for none".into());
+        if !p.sidewalks.is_empty() && p.laid().1 == 0 {
+            return Err("palettes: there is none left for the streets past the first town".into());
         }
         p.shines.check().map_err(|e| format!("shines: {e}"))?;
         if p.sidewalks.len() > MOST_SIDEWALKS {
@@ -554,7 +567,7 @@ impl Paths {
 
     /// The palettes in the order the shader has them, those that are dealt first, and how many those are.
     fn laid(&self) -> (Vec<&Palette>, usize) {
-        let (mut all, asked): (Vec<_>, Vec<_>) = self.palettes.iter().partition(|p| self.sidewalks.iter().all(|s| s.palette.as_ref() != Some(&p.id)));
+        let (mut all, asked): (Vec<_>, Vec<_>) = self.palettes.iter().partition(|p| self.first_town.as_ref().is_none_or(|t| t.palette != p.id));
         let dealt = all.len();
         all.extend(asked);
         (all, dealt)
@@ -633,7 +646,7 @@ impl Paths {
             }));
         }
         let all = STREETS.iter().flat_map(|k| of(*k));
-        out.extend(all.map(|s| [s.middle_m, s.wide_m * 0.5, s.pattern.map_or(-1.0, |p| p as u32 as f32), s.palette.as_ref().and_then(|id| palettes.iter().position(|p| p.id == *id)).map_or(-1.0, |i| i as f32)]));
+        out.extend(all.map(|s| [s.middle_m, s.wide_m * 0.5, s.pattern.map_or(-1.0, |p| p as u32 as f32), 0.0]));
         for mut paint in STREETS.iter().flat_map(|k| on(*k)) {
             // A strip of grass along an avenue says how far on from it stands where it is paved. What is painted has its
             // roughness there.
@@ -645,9 +658,10 @@ impl Paths {
             out.extend(paint);
         }
         for i in 0..rings {
-            out.extend(self.dealt(i).into_iter().map(|d| {
+            out.extend(self.dealt(i).into_iter().enumerate().map(|(t, d)| {
                 let d = &self.deals[d];
-                [0.0, d.pattern as u32 as f32, d.thick.0, d.thick.1]
+                let own = self.first_town.as_ref().filter(|_| (i, t) == (0, 0)).map_or(0.0, |t| t.reach_m);
+                [own, d.pattern as u32 as f32, d.thick.0, d.thick.1]
             }));
         }
         out.extend(palettes.iter().flat_map(|p| &p.rows));

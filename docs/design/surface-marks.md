@@ -112,11 +112,14 @@ The operator, 2026-12-26: "We have the full rainbow available to us. We don't ju
 - **A street has a palette** (`palettes`): one to eight of those colors, which run one into the next along the pattern, round after
   round (`runs_m`, 9 to 14 m). Between two colors a stone has the one or the other, more and more of the next, so none is a muddy
   mix. The two ribbons of a pattern are a part of the round apart, and a flower's heart is the color across from its petals.
-  Main Street has the rainbow; the other streets are dealt the rest one after the other, so that no two side by side are alike.
-- **What the stones glow beside what they are by day** is `glow`: `Same`, their own color; `Inverse`, the opposite one (orange stones
-  glow blue and green ones pink); or `Named([...])`, a color for each. The opposite is half way round the color wheel as the eye has
-  it (Oklab, Björn Ottosson, 2020, in the public domain), as strong as a screen can show and as bright as the color itself where
-  the screen can. (`src/engine/path_colors.rs`)
+  The rainbow is the first town's (the operator, 2026-12-26: "I definitely want to see the rainbow one around the first town!"):
+  `first_town` lays it on the whole of its Main Street and on every stretch of street whose middle is within 260 m of the town's.
+  All other streets, the other towns' Main Streets too, are dealt the other seven one after the other, so that no two side by side
+  are alike. A palette changes at a crossing, never in the middle of a street.
+- **What the stones glow beside what they are by day** is `glow`: `Same`, their own color; `Inverse`, the opposite one, as it is now (orange stones
+  glow blue and green ones pink; a rainbow stays a rainbow); or `Named([...])`, a color for each. The opposite is half way round the color wheel as the eye has
+  it (Oklab, Björn Ottosson, 2020, in the public domain), as strong as a screen can show, and all of them nearly as bright as
+  each other: else blue stones would glow brown, and a palette would make strong stripes. (`src/engine/path_colors.rs`)
 - **No gray at dusk.** Paint and a light of the opposite color add up to gray. So a glow of another color than the paint comes up
   while the daylight goes from 60 to 15 lux, stone by stone and not all together: hardly any stone is ever both.
 - **The lines and their names keep their color** day and night, whatever the palette's glow: "follow the green vine" is true at any
