@@ -116,7 +116,7 @@ fn snapshot_big_leaves() {
             view_formats: &[],
         })
     };
-    let targets = [SCENE_FORMAT, taa::MOTION_FORMAT, crate::renderer::near_shade::SHARE_FORMAT, wgpu::TextureFormat::Depth32Float].map(target);
+    let targets = [SCENE_FORMAT, taa::MOTION_FORMAT, crate::renderer::near_shade::SHARE_FORMAT, crate::renderer::reflect::SURF_FORMAT, wgpu::TextureFormat::Depth32Float].map(target);
     let seen = targets.each_ref().map(|t| t.create_view(&Default::default()));
     let mut out = image::RgbImage::new(WIDE * 2, TALL * views.len().div_ceil(2) as u32);
     for (n, (eye, at, (open, to), lens, lit, exposure)) in views.into_iter().enumerate() {
@@ -147,9 +147,9 @@ fn snapshot_big_leaves() {
         {
             let clear = |view| Some(wgpu::RenderPassColorAttachment { view, depth_slice: None, resolve_target: None, ops: wgpu::Operations { load: wgpu::LoadOp::Clear(wgpu::Color::BLACK), store: wgpu::StoreOp::Store } });
             let mut pass = enc.begin_render_pass(&wgpu::RenderPassDescriptor {
-                color_attachments: &[clear(&seen[0]), clear(&seen[1]), clear(&seen[2])],
+                color_attachments: &[clear(&seen[0]), clear(&seen[1]), clear(&seen[2]), clear(&seen[3])],
                 depth_stencil_attachment: Some(wgpu::RenderPassDepthStencilAttachment {
-                    view: &seen[3],
+                    view: &seen[4],
                     depth_ops: Some(wgpu::Operations { load: wgpu::LoadOp::Clear(0.0), store: wgpu::StoreOp::Store }),
                     stencil_ops: None,
                 }),

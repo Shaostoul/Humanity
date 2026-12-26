@@ -209,7 +209,7 @@ fn four(c: [f32; 3], w: f32) -> [f32; 4] {
 
 impl BigLeaves {
     /// This frame's numbers to the card.
-    fn send(&mut self, device: &wgpu::Device, queue: &wgpu::Queue, camera: &wgpu::BindGroupLayout) {
+    fn send(&mut self, device: &wgpu::Device, queue: &impl super::hand_in::TakesWork, camera: &wgpu::BindGroupLayout) {
         let Some(told) = &self.told else { return };
         let room = self.leaves.len();
         if self.step.as_ref().is_none_or(|s| s.leaves.size() < (room * std::mem::size_of::<Leaf>()) as u64) {
@@ -376,7 +376,7 @@ impl Renderer {
             b.send(&self.device, &self.queue, &self.pipeline.camera_bind_group_layout);
             let mut encoder = self.device.create_command_encoder(&wgpu::CommandEncoderDescriptor { label: Some("big_leaves") });
             {
-                let [motion, near] = self.motion_attachments(taa::MotionLoad::Load);
+                let [motion, near, surf] = self.motion_attachments(taa::MotionLoad::Load);
                 let mut pass = encoder.begin_render_pass(&wgpu::RenderPassDescriptor {
                     label: Some("big_leaves"),
                     timestamp_writes: self.pass_timer("gpu.big_leaves"),
@@ -389,6 +389,7 @@ impl Renderer {
                         }),
                         motion,
                         near,
+                        surf,
                     ],
                     depth_stencil_attachment: Some(wgpu::RenderPassDepthStencilAttachment {
                         view: &self.depth_view,
@@ -399,7 +400,7 @@ impl Renderer {
                 });
                 b.paint(&mut pass, &self.camera_bind_group);
             }
-            self.queue.submit([encoder.finish()]);
+            self.queue.hand_in(encoder);
         }
         self.big_leaves = b;
     }

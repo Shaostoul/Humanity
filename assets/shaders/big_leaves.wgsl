@@ -281,6 +281,8 @@ fn drawn(light: vec3<f32>, s: Seen) -> FragOut {
     o.color = vec4<f32>(light_out(light * camera.exposure.x), 1.0);
     o.motion = vec4<f32>(taa_motion(s.now, s.before), 0.0, 1.0);
     o.near = vec2<u32>(0u);
+    // The leaves give their own mirror light; the reflections pass has nothing to add.
+    o.surf = vec2<u32>(0u);
     return o;
 }
 
