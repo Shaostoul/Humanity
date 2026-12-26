@@ -107,7 +107,7 @@ impl BuiltGroup {
     }
 
     /// Tells every leaf how open it stands among its neighbours (renderer/leaf_depth.rs): the plants of this machine, garden or
-    /// tree together. Done here on the worker, not in [`build_group`]: the pictures of far plots read plain directions.
+    /// tree together. Done here on the worker, not in [`build_group`]: a far plot's picture has no use for it.
     pub fn tell_open(&mut self, inside: &crate::renderer::leaves::Inside) {
         crate::renderer::leaf_depth::tell(&mut self.procedural.vertices, &self.procedural.indices, inside);
     }

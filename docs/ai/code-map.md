@@ -6,7 +6,7 @@
 > `grep -i <word> docs/ai/code-map.md` before searching the source. Features (what a person can do)
 > are in `docs/FEATURES.md`; pages in `docs/PAGES.md`.
 
-2738 Rust files (1,205,575 lines) under `src/` and `crates/*/src/`; 259 JavaScript files (151,583 lines) under `web/`.
+2738 Rust files (1,205,595 lines) under `src/` and `crates/*/src/`; 259 JavaScript files (151,583 lines) under `web/`.
 
 ## Folders
 
@@ -485,7 +485,7 @@
 - `pipe_flow.rs` (197): HOW MUCH GOES THROUGH EACH PIPE of a home, and which way (docs/design/clear-pipes-and-tanks.md): the simulation knows what every machine gives and takes, this shares it out over the pipes between t... Main items: Pipe, End, flows.
 - `pipe_marking.rs` (918): Pipe MARKING (2026-10-04): the coloured bands that say what flows inside a pipe, the way real piping is marked, generated from what the line actually carries. Main items: MarkingMode, PlacementRules, SchemeColour, ContentMarking, MarkingScheme, MarkingSchemes, MarkerReason, MarkerSite (+7 more).
 - `pipe_materials.rs` (212): What a pipe, hose or cable is MADE OF, as drawn today (2026-10-04; since 2026-11-02 a view of the one material catalog). Main items: BodyLook, PipeMaterials, pipe_materials.
-- `plot_bake.rs` (508): A PLOT SEEN FROM ABOVE (the ship generator's rung 3b, docs/design/ship-generator.md section 9): a home and its garden drawn once, straight down, into three small pictures, which the ring's floor th... Main items: Paint, Sheet, Ground, Lamp, Level, Walls, srgb_to_linear, bake (+1 more).
+- `plot_bake.rs` (529): A PLOT SEEN FROM ABOVE (the ship generator's rung 3b, docs/design/ship-generator.md section 9): a home and its garden drawn once, straight down, into three small pictures, which the ring's floor th... Main items: Paint, Sheet, Ground, Lamp, Level, Walls, srgb_to_linear, bake (+1 more).
 - `plot_copies.rs` (885): A HOME STANDING ON EVERY PLOT (the ship generator's rung 3c, 2026-12-22; docs/design/ship-generator.md section 9): the geometry of the homes past the dozen drawn as themselves, and which of them ar... Main items: Skin, Piece, Detail, Site, Reach, Stood, Cells, without (+8 more).
 - `plot_floor.rs` (568): WHICH HOME STANDS ON EACH CELL OF THE FAR FLOOR (the ship generator's rung 3b, docs/design/ship-generator.md section 9): a small table the ring's floor reads in its shader, one entry a cell, saying... Main items: Picture, PlotFloor, Deal, Spot, HEAD, MOST_PICTURES.
 - `respawners.rs` (222): RESPAWNERS AS PLACES (docs/design/game-setting-and-intro.md section 5.6, rung 2, 2026-11-21). Main items: Access, Respawner, WakePlace, ShipWake, is_respawner, wake_floor, respawners_in, wake_places (+6 more).
@@ -2475,7 +2475,7 @@
 - `lamp_slabs.rs` (157): WHICH LAMPS CAN REACH A PLACE (2026-12-22): the box round every lamp's reach (`light::reach_rows`) cut into `SLABS` slices along each of its three sides, and for each slice one bit a lamp, set when... Main items: keep_nearest, bits, SLABS, WORDS, MOST.
 - `lattice_noise.rs` (667): CPU twin of the megashader's shared 2D lattice value noise (`lattice_hash` / `value_noise` in `assets/shaders/pbr/10-lighting-patterns.wgsl`), plus the old float `hash21` that the per-pixel jitters... Main items: lattice_hash, value_noise_corners, value_noise, hash21, LATTICE_HASH_KX, LATTICE_HASH_KY, LATTICE_HASH_M1, LATTICE_HASH_M2.
 - `leaf_depth.rs` (193): HOW OPEN A LEAF STANDS (2026-12-25, docs/design/lighting.md section 2.4e): a leaf on the outside of a plant sees the whole sky, one deep in it next to none. Main items: openness, tell, tell_blades.
-- `leaf_pictures.rs` (134): LEAVES' OWN PICTURES (2026-12-25, docs/design/lighting.md section 2.4e): one small picture for each kind of leaf and petal, shared by every leaf of that kind, that says how thick it is at each plac... Main items: Dot, Picture, Sheet, sheet, PX, MOST_THICK, MOST_INSIDE.
+- `leaf_pictures.rs` (133): LEAVES' OWN PICTURES (2026-12-25, docs/design/lighting.md section 2.4e): one small picture for each kind of leaf and petal, shared by every leaf of that kind, that says how thick it is at each plac... Main items: Dot, Picture, Sheet, sheet, PX, MOST_THICK, MOST_INSIDE.
 - `leaves.rs` (168): LEAVES AND GRASS IN THE LIGHT (2026-12-25, docs/design/lighting.md section 2.4e), four things a plant's light was without: light that comes THROUGH a leaf, from the sky and the lamps too; the SHADE... Main items: Level, Leaves, Inside, LeafLight, Pin, levels, FILE, DEFAULT_LEVEL.
 - `light_tiles.rs` (221): Screen-tile light binning (light clustering L1, v0.951): CPU-side Forward+ first rung. Main items: BinLight, bin_lights, TILE_COLS, TILE_ROWS, TILE_COUNT, TILE_CAP.
 - `light.rs` (737): Light TYPES registry (v0.571): the data-driven catalog of placeable lights, loaded from `data/lighting/light_types.ron`. Main items: LightKind, LightType, RoomLight, light_types, light_type, mark, luminance, units (+16 more).
