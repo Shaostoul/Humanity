@@ -552,9 +552,11 @@ Holds](making_an_agreement_that_holds.md) describes it. And you
 can close a contact pathway yourself, without asking a moderator, as the
 Accord promises. Block (in a message's menu, a conversation's header, or a
 person's entry in the member list) hides everything from that person and takes back the
-friendship pass you gave them, and they are not told. The Safety settings
-(Who can reach me) set who may message, call or trade with you; unless you
-change it, only friends can message you and only people you choose can
+friendship pass you gave them, and they are not told. Every device you use
+with the same recovery phrase blocks them too. The Safety settings
+(Who can reach me) set who may message you, call you or hold something out
+to you in the game; unless you change it, only friends can message you or
+hold something out, and only people you choose can
 call. Someone you do not know can still send a contact request, which shows
 you only their name. What blocking cannot do (it cannot hide your public
 posts from them, for one) is in [Where the Software Falls
