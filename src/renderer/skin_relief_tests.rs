@@ -21,7 +21,9 @@ fn the_shader_uses_the_relief_tested_here() {
         "let size = 0.45 + 0.55 * a.z * a.z;",
         "0.7 * max(vec2<f32>(b.y * 2.0 - 1.0, 1.0 - b.y * 2.0), vec2<f32>(0.0))",
         "(q - floor(q) - mix(vec2<f32>(edge), vec2<f32>(1.0 - edge), a.xy)) * it.x * squeeze / r",
-        "size * smoothstep(0.0, 0.4, many * 1.2 - b.x)",
+        "let r = max(own, 1.1 * px);",
+        "size * smoothstep(0.0, 0.4, many * 1.2 - b.x) * (own * own) / (r * r)",
+        "smoothstep(0.3 * wide, 0.8 * wide, vec3<f32>(px))",
         "vec3<f32>(at * squeeze * (4.0 * it.z * share * k / r), k * k * share)",
         "vec2<f32>(vec2<i32>(i, j)) + 0.12 + 0.76 * three_by_chance(cell + vec2<i32>(i + 500, j + 900)).xy - here",
         "min((second.z - first.z) / (2.0 * l) * it.x / it.y, 1.0)",
@@ -49,22 +51,28 @@ fn smooth(a: f64, b: f64, x: f64) -> f64 {
     t * t * (3.0 - 2.0 * t)
 }
 
-/// The slope both ways, and how deep in a pore.
-fn pores(p: [f64; 2], g: Grain, many: f64) -> [f64; 3] {
+/// The slope both ways, and how deep in a pore, for a pixel `px` mm across.
+fn pores_drawn(p: [f64; 2], g: Grain, many: f64, px: f64) -> [f64; 3] {
     let (apart, wide, deep) = (f64::from(g.apart), f64::from(g.wide), f64::from(g.deep));
     let row = (p[1] / apart).floor();
     let q = [p[0] / apart + f64::from(row as i32 & 1) * 0.5, p[1] / apart];
     let cell = [q[0].floor() as i32, row as i32];
     let (a, b) = (three(cell[0], cell[1]), three(cell[0] + 91, cell[1] - 37));
     let size = 0.45 + 0.55 * a[2] * a[2];
-    let r = 0.5 * wide * size;
+    let own = 0.5 * wide * size;
+    let r = own.max(1.1 * px);
     let edge = r / apart;
     let squeeze = [1.0 + 0.7 * (b[1] * 2.0 - 1.0).max(0.0), 1.0 + 0.7 * (1.0 - b[1] * 2.0).max(0.0)];
     let at = [0, 1].map(|k| (q[k] - q[k].floor() - (edge + (1.0 - 2.0 * edge) * a[k])) * apart * squeeze[k] / r);
     let k = (1.0 - at[0] * at[0] - at[1] * at[1]).max(0.0);
-    let share = size * smooth(0.0, 0.4, many * 1.2 - b[0]);
+    let share = size * smooth(0.0, 0.4, many * 1.2 - b[0]) * (own * own) / (r * r);
     let s = 4.0 * deep * share * k / r;
     [at[0] * squeeze[0] * s, at[1] * squeeze[1] * s, k * k * share]
+}
+
+/// The same with pixels as fine as one likes.
+fn pores(p: [f64; 2], g: Grain, many: f64) -> [f64; 3] {
+    pores_drawn(p, g, many, 0.0)
 }
 
 fn lines(p: [f64; 2], g: Grain) -> [f64; 2] {
@@ -149,6 +157,26 @@ fn a_pore_is_a_pit_inside_its_cell() {
     }).count() as f64 / 4_000.0;
     let (nose, cheek, arm, none) = (many(1.0), many(0.65), many(f64::from(shipped().elsewhere)), many(0.0));
     assert!(nose > 0.9 && (0.5..0.9).contains(&cheek) && (0.02..0.25).contains(&arm) && none == 0.0, "{nose}, {cheek}, {arm}, {none}");
+}
+
+/// NO PORE IS ONE PIXEL THAT GLITTERS (2026-12-25: white and dark dots on every face from 0.7 m): from as far off as pores are
+/// still drawn, each is at least two pixels wide, takes as much out of the skin as it is, and is far less steep.
+#[test]
+fn a_pore_smaller_than_a_pixel_is_wider_and_shallower() {
+    let g = shipped().pores;
+    let px = 0.8 * f64::from(g.wide);
+    let (mut fine, mut drawn, mut steep, mut left) = (0.0, 0.0, 0.0f64, 0.0f64);
+    for p in spots(200_000) {
+        let (a, b) = (pores(p, g, 1.0), pores_drawn(p, g, 1.0, px));
+        fine += a[2];
+        drawn += b[2];
+        steep = steep.max(a[0].hypot(a[1]));
+        left = left.max(b[0].hypot(b[1]));
+    }
+    assert!((drawn / fine - 1.0).abs() < 0.08, "drawn wider they take {:.2} times as much out of the skin", drawn / fine);
+    assert!(left < 0.3 * steep, "the steepest still falls by {left:.2}, of {steep:.2}");
+    // The widest one there can be stays inside its cell.
+    assert!(1.1 * px / f64::from(g.apart) < 0.5, "a pore wider than its cell is cut off");
 }
 
 /// WHAT IS TOO FINE TO DRAW STILL SPREADS THE SHINE: the shader counts each kind's slopes with one number, which is what

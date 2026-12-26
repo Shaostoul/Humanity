@@ -27,21 +27,23 @@ fn three_by_chance(c: vec2<i32>) -> vec3<f32> {
 }
 
 // One pore at the most in each cell, never over its edge, so one look finds it. `it` = how far apart, how wide, how deep
-// (mm), `many` = 0 to 1. Comes back as the slope both ways and how deep in a pore this is, 0 to 1.
-fn skin_pores(p: vec2<f32>, it: vec3<f32>, many: f32) -> vec3<f32> {
+// (mm), `many` = 0 to 1, `px` = a pixel, mm: a pore under two pixels wide is drawn that wide and as much shallower, or it is
+// one pixel that glitters. Comes back as the slope both ways and how deep in a pore this is, 0 to 1.
+fn skin_pores(p: vec2<f32>, it: vec3<f32>, many: f32, px: f32) -> vec3<f32> {
     let row = floor(p.y / it.x);
     let q = vec2<f32>(p.x / it.x + f32(i32(row) & 1) * 0.5, p.y / it.x);
     let cell = vec2<i32>(i32(floor(q.x)), i32(row));
     let a = three_by_chance(cell);
     let b = three_by_chance(cell + vec2<i32>(91, -37));
     let size = 0.45 + 0.55 * a.z * a.z;
-    let r = 0.5 * it.y * size;
+    let own = 0.5 * it.y * size;
+    let r = max(own, 1.1 * px);
     let edge = r / it.x;
     // Rounder or longer, one way or the other.
     let squeeze = vec2<f32>(1.0) + 0.7 * max(vec2<f32>(b.y * 2.0 - 1.0, 1.0 - b.y * 2.0), vec2<f32>(0.0));
     let at = (q - floor(q) - mix(vec2<f32>(edge), vec2<f32>(1.0 - edge), a.xy)) * it.x * squeeze / r;
     let k = max(1.0 - dot(at, at), 0.0);
-    let share = size * smoothstep(0.0, 0.4, many * 1.2 - b.x);
+    let share = size * smoothstep(0.0, 0.4, many * 1.2 - b.x) * (own * own) / (r * r);
     return vec3<f32>(at * squeeze * (4.0 * it.z * share * k / r), k * k * share);
 }
 
@@ -105,14 +107,14 @@ fn skin_relief(uv: vec2<f32>, px: f32) -> vec4<f32> {
     let many = (1.0 - lips) * max(max(material.finish[2].z, pores.w * skin_place(uv, material.finish[6], 0.45, 1.25)),
         max(lines.w * skin_place(uv, material.finish[7], 0.45, 1.25), creases.w * skin_place(uv, material.finish[8], 0.45, 1.25)));
     let wide = vec3<f32>(pores.y, lines.y * 1.35, creases.y);
-    let shown = vec3<f32>(1.0) - smoothstep(0.5 * wide, 1.3 * wide, vec3<f32>(px));
+    let shown = vec3<f32>(1.0) - smoothstep(0.3 * wide, 0.8 * wide, vec3<f32>(px));
     let steep = vec3<f32>(pores.z / pores.y, lines.z / lines.y, creases.z / creases.y);
     let have = vec3<f32>(many, 1.0 - lips, lips);
     let lost = dot(have * (vec3<f32>(1.0) - shown), steep * steep * vec3<f32>(SKIN_PORES_ROUGH, SKIN_LINES_ROUGH, SKIN_CREASES_ROUGH));
     let p = uv * SKIN_PICTURE_MM;
     var out = vec3<f32>(0.0);
     if (shown.x * many > 0.0) {
-        out = skin_pores(p, pores.xyz, many) * shown.x;
+        out = skin_pores(p, pores.xyz, many, px) * shown.x;
     }
     if (shown.y * have.y > 0.0) {
         out = out + vec3<f32>(skin_lines(p, lines.xyz) * (shown.y * have.y), 0.0);
