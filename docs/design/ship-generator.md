@@ -1424,8 +1424,8 @@ mesh: `crates/humanity-ship/src/ship_gen/outside.rs`. (Checked against the code 
   (`src/renderer/far_ships_sums.rs`): the processor adds up one slice of the ships a frame into nine sums a color,
   which give the light on a surface facing any way to within about 3%, and the scene's shader (`fleet_light` in `assets/shaders/pbr/80-fragment-shared.wgsl`) puts it on
   the hull, and on the floors and gardens of a ring as much of it as the open bow lets in, half at the first street and
-  6% two ring radii behind it. By night aboard that is more than the street lamps give near the bow. Left out: shadows in it,
-  the far pictures of plants, and the light on the Earth's ground.
+  6% two ring radii behind it. By night aboard that is more than the street lamps give near the bow. Left out: shadows in it
+  and the light on the Earth's ground.
 - **How much it is:** 625 lux from all ways together, 552 of it from 65,900 sails, so 115 to 195 lux on a surface, by the way it
   faces: a well lit hallway. (The test `the_light_on_our_ship_is_what_all_the_ships_send` prints it.)
   It is about the same with the leaves open and with them cupped round the rings, the everyday state of the story: cupped, a

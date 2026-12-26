@@ -144,6 +144,10 @@ struct CameraUniforms {
     // are the camera's own side's); row 1 = what of the ship its own light is on: the deck's radius (0: no ring near),
     // from where to where along the axis from ring_light's point, the hull's radius. 80-fragment-shared.wgsl `ring_up`.
     ring_key: array<vec4<f32>, 2>,
+    // THE LIGHT OF THE SHIPS OUT THERE near the world ship (2026-12-26, renderer/far_ships_sums.rs `LightRound`): for
+    // each colour the matrix M with which a surface that faces n gets the irradiance over pi (n, 1) M (n, 1); all zeros
+    // without ships. 80-fragment-shared.wgsl `fleet_light`.
+    fleet_light: array<mat4x4<f32>, 3>,
 };
 
 @group(0) @binding(0) var<uniform> camera: CameraUniforms;
@@ -378,7 +382,10 @@ fn fs_impostor(in: VsOut) -> ImpostorOut {
     var lo = evaluate_light(
         key_dir, key.rgb, sun_shown(key.w),
         normal, view_dir, albedo, metallic, roughness, f0);
-    let shade = ring_env(surface, normal, vec4<f32>(RING_PLANT_SEEN)) + ring_along(surface, normal, key.rgb * sun_shown(key.w)) * RING_PLANT_SEEN;
+    var shade = ring_env(surface, normal, vec4<f32>(RING_PLANT_SEEN)) + ring_along(surface, normal, key.rgb * sun_shown(key.w)) * RING_PLANT_SEEN;
+    if (camera.fleet_light[1][3].w > 0.0) {
+        shade = shade + fleet_light(surface, normal) * RING_PLANT_SEEN;
+    }
     var color = albedo * max(shade, AMBIENT_FLOOR * camera.exposure.y) + lo;
     // Light, as frag_tail writes it (07-tone-curve.wgsl, compiled in front of this file).
     var out: ImpostorOut;
@@ -519,6 +526,29 @@ fn ring_along(p: vec3<f32>, n: vec3<f32>, key: vec3<f32>) -> vec3<f32> {
     let wb = 1.0 / (1.0 + b * b);
     let all = 0.31831 * (rise * (b * wb + atan(b) - a * wa - atan(a)) + ahead * (wa - wb));
     return key * (max(all - max(rise, 0.0), 0.0) * strip.z * min(deck / off, 100.0) / 3.14159265);
+}
+
+// The light of the ships out there (80-fragment-shared.wgsl, the same).
+fn fleet_on(n: vec3<f32>) -> vec3<f32> {
+    let v = vec4<f32>(n, 1.0);
+    let lit = vec3<f32>(dot(v, camera.fleet_light[0] * v), dot(v, camera.fleet_light[1] * v), dot(v, camera.fleet_light[2] * v));
+    return max(lit, vec3<f32>(0.0));
+}
+fn fleet_light(p: vec3<f32>, n: vec3<f32>) -> vec3<f32> {
+    let ring = camera.ring_key[1];
+    if (ring.x < 1.0) {
+        return vec3<f32>(0.0);
+    }
+    let up = ring_up(p);
+    if (up.w < 0.5) {
+        return fleet_on(n);
+    }
+    let along = normalize(camera.ring_light[1].xyz);
+    let back = max(dot(p - camera.ring_light[0].xyz, along) - ring.y, 0.0);
+    let h = back / (2.0 * ring.x);
+    let share = (h * h + 0.5) / sqrt(h * h + 1.0) - h;
+    let way = normalize(up.xyz * ring.x - along * back);
+    return fleet_on(-along) * (share * max(dot(n, way), 0.0) / max(dot(up.xyz, way), 0.2));
 }
 
 fn gsaa_roughness(roughness: f32) -> f32 {

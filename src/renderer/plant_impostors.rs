@@ -962,7 +962,7 @@ mod tests {
         let mine = DRAW_WGSL.replace("\r\n", "\n");
         let structs = [("struct CameraUniforms {", "\n};\n")];
         let lines = ["const PI: f32 = ", "const AMBIENT_FLOOR: vec3<f32> = ", "const RING_PLANT_SEEN: f32 = ", "var<private> g_gsaa_kernel: f32 = "];
-        let fns = ["taa_jitter", "taa_hashed", "taa_hash_threshold", "taa_motion", "sun_shown", "ring_up", "key_light_dir", "key_light", "ring_env", "ring_along", "gsaa_roughness", "evaluate_light", "distribution_ggx", "geometry_schlick_ggx", "geometry_smith", "fresnel_schlick"];
+        let fns = ["taa_jitter", "taa_hashed", "taa_hash_threshold", "taa_motion", "sun_shown", "ring_up", "key_light_dir", "key_light", "ring_env", "ring_along", "fleet_on", "fleet_light", "gsaa_roughness", "evaluate_light", "distribution_ggx", "geometry_schlick_ggx", "geometry_smith", "fresnel_schlick"];
         for (s, e) in structs {
             assert_eq!(block(&mine, s, e), block(&pbr, s, e), "the impostor's {s} is the megashader's");
         }
