@@ -325,8 +325,14 @@
     run('traffic.status', {}, 'traffic-status', function (r) { status('traffic-status', '', true); renderTraffic(r.data); });
   }
 
-  // ── Homes: open or not, the map of them, and how long one is kept (2026-12-24, docs/design/ship-homes-and-logistics.md
-  // questions 19 and 20; the desktop's twin is src/gui/pages/server_settings/homes.rs, the same fields) ──
+  // ── Homes: open or not, the map of them, how long one is kept, whom one is held for and the numbers kept aside (2026-12-24,
+  // docs/design/ship-homes-and-logistics.md questions 19 and 20; the desktop's twin is src/gui/pages/server_settings/homes.rs, the same fields) ──
+
+  /** A held home as a person reads it: "2 Street 18, home 1"; what was typed for one this ship does not have. */
+  function heldHome(h) {
+    if (!h.number) return t('homes_admin.no_such_home', { home: h.home });
+    return t(h.ring > 1 ? 'home_map.address_ring_home' : 'home_map.address_home', { address: h.address, ring: h.ring, n: h.number });
+  }
 
   function renderHomes(view) {
     const box = document.getElementById('homes-view');
@@ -340,7 +346,27 @@
     });
     const boxes = { away_days: floodBox(view.rules.away_days, 'homes_admin.away_days_hint') };
     const save = btn('primary', 'line_admin.save', 'line_admin.save_hint', function () { run('homes.set', floodTyped(boxes), 'homes-status', drawn); });
-    box.replaceChildren(...switches, small(t('homes_admin.away_rule')), el('div', { cls: 'srv-fields' }, [el('label', {}, [el('span', { text: t('homes_admin.away_days') }), boxes.away_days])]), el('div', { cls: 'srv-row' }, [save]));
+    const hold = function (inputs) { run('homes.hold', inputs, 'homes-status', drawn); };
+    const held = (view.held || []).map(function (h) {
+      const words = t('homes_admin.held_row', { home: heldHome(h), person: h.person });
+      return el('div', { cls: 'srv-row' }, [el('span', { text: words }), btn('secondary', 'homes_admin.let_go', 'homes_admin.let_go_hint', function () { hold({ home: h.home }); })]);
+    });
+    const who = {};
+    const fields = el('div', { cls: 'srv-fields' }, ['home', 'person'].map(function (name) {
+      who[name] = hint(el('input', { type: 'text', cls: 'hos-text' }), 'homes_admin.' + name + '_hint');
+      return el('label', {}, [el('span', { text: t('homes_admin.' + name) }), who[name]]);
+    }));
+    const give = btn('secondary', 'homes_admin.hold', 'homes_admin.hold_hint', function () {
+      const inputs = { home: who.home.value.trim(), person: who.person.value.trim() };
+      if (inputs.home && inputs.person) hold(inputs);
+    });
+    const aside = hint(el('textarea', { cls: 'hos-text', rows: '3', 'aria-label': t('homes_admin.aside_title') }), 'homes_admin.aside_hint');
+    aside.value = view.aside || '';
+    const keep = btn('secondary', 'homes_admin.aside_keep', 'homes_admin.aside_keep_hint', function () { run('homes.aside', { numbers: aside.value.trim() }, 'homes-status', drawn); });
+    box.replaceChildren(...switches, small(t(view.fixed ? 'homes_admin.numbers_stay' : 'homes_admin.numbers_may_change')), small(t('homes_admin.away_rule')),
+      el('div', { cls: 'srv-fields' }, [el('label', {}, [el('span', { text: t('homes_admin.away_days') }), boxes.away_days])]), el('div', { cls: 'srv-row' }, [save]),
+      el('h3', { text: t('homes_admin.held_title') }), small(t('homes_admin.held_intro')), ...held, fields, el('div', { cls: 'srv-row' }, [give]),
+      el('h3', { text: t('homes_admin.aside_title') }), small(t('homes_admin.aside_intro')), aside, el('div', { cls: 'srv-row' }, [keep]));
   }
 
   function loadHomes() {

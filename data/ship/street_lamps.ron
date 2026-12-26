@@ -1,5 +1,5 @@
 // HumanityOS THE STREETS' LAMPS (ship generator rung 3g, 2026-12-23; docs/design/ship-generator.md
-// section 9): the lamp posts along every street and every Main Street of the ship's rings, so a person
+// section 9): the lamp posts along every street and every avenue of the ship's rings, so a person
 // can walk home at night. Read by crates/humanity-ship/src/street_lamps.rs; the running game reads it
 // again when it changes, so a new number here shows on the street at once.
 //
@@ -38,25 +38,27 @@
     // roof column (crates/humanity-ship/src/street_lamps.rs).
     //
     // The streets that run round the ring, between two rows of homes.
-    //   across_m  from the street's fore edge (0 to 6). The paving is 1 to 5, with a grass verge on each side. Keep 0.45 m
+    //   across_m  from the street's fore edge (0 to 6). The lane is 1 to 5, with grass on each side (streets.ron). Keep 0.45 m
     //             from either edge: a home's hedge or stone wall stands half over it.
     //   first_m   metres round from the start of each block of four homes to its first lamp
-    //   count     lamps to a block and its cross path (228 m), evenly apart: 8 is one every 28.5 m
+    //   count     lamps to a block and its cross path (227.5 m), evenly apart: 8 is one every 28.4 m
     streets: [
         // The first stands at the edge of the Commons' front walk, 1.5 m either side of 6 m along the street.
         // Nearer the middle of the gap between the other row's lamps would be more even, but there the homes' berths
         // and gates are.
-        (across_m: 5.5, first_m: 4.33, count: 8),
+        (across_m: 5.5, first_m: 4.38, count: 8),
         (across_m: 0.5, first_m: 16.15, count: 8),
     ],
-    // The Main Streets that run along the ring, between two blocks.
-    //   across_m  metres round from the street's start (0 to 8). The verge is 0 to 1, the paving the rest.
+    // The avenues that run along the ring, between two blocks. Both rows stand in the planted strips (streets.ron).
+    //   across_m   metres round from the avenue's edge (0 to 7.5): the strips are 1.5 to 1.85 and 5.65 to 6
+    //   in_town_m  the same in the eight wider avenues with a town centre (0 to 11.5), Main Street among them: the strips are
+    //              2 to 2.85 and 8.65 to 9.5 there
     //   first_m   metres along from each street that crosses it to its first lamp
     //   count     lamps to a pair of rows and its street (74 m): 4 is one every 18.5 m
-    main_streets: [
-        (across_m: 0.5, first_m: 8.25, count: 4),
+    avenues: [
+        (across_m: 1.7, in_town_m: 2.45, first_m: 8.25, count: 4),
         // Beside the public places: clear of the town centre's walks (43, 59.5 and 71 m along) and of the
         // greens' paved way in (38.6 to 51).
-        (across_m: 7.5, first_m: 17.5, count: 4),
+        (across_m: 5.8, in_town_m: 9.05, first_m: 17.5, count: 4),
     ],
 )

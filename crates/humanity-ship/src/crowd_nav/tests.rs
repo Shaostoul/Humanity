@@ -131,6 +131,142 @@ fn a_path_from_one_room_to_another_goes_through_the_door() {
     assert!(len < from.distance(Vec2::new(5.0, 5.0)) + Vec2::new(5.0, 5.0).distance(to) + 0.5, "the path is string-pulled, not a stair of cells: {len:.2} m");
 }
 
+/// A random number in 0..1, the same ones every run.
+fn next(seed: &mut u64) -> f32 {
+    *seed ^= *seed << 13;
+    *seed ^= *seed >> 7;
+    *seed ^= *seed << 17;
+    (*seed >> 40) as f32 / (1u64 << 24) as f32
+}
+
+/// How long the shortest walk from cell to cell is, straight and slantwise, from `from` to wherever is asked: no shortest walk is
+/// longer than this. The floor is gone over once for all the places asked about.
+fn cell_walks<'a>(nav: &'a NavMesh, from: Vec2) -> impl Fn(Vec2) -> f32 + 'a {
+    let free = |i: i64, j: i64| i >= 0 && j >= 0 && nav.walkable(nav.cell_centre(i as u32, j as u32));
+    let start = nav.cell_at(from).unwrap();
+    let mut best = std::collections::HashMap::from([(start, 0u32)]);
+    let mut open = std::collections::BinaryHeap::from([(std::cmp::Reverse(0u32), start)]);
+    while let Some((std::cmp::Reverse(gone), at)) = open.pop() {
+        if gone > best[&at] {
+            continue;
+        }
+        let (i, j) = (i64::from(at.0), i64::from(at.1));
+        for (di, dj) in [(1, 0), (-1, 0), (0, 1), (0, -1), (1, 1), (1, -1), (-1, 1), (-1, -1)] {
+            if !free(i + di, j + dj) || !free(i + di, j) || !free(i, j + dj) {
+                continue;
+            }
+            let (to, far) = (((i + di) as u32, (j + dj) as u32), gone + if di != 0 && dj != 0 { 1415 } else { 1000 });
+            if best.get(&to).is_none_or(|b| far < *b) {
+                best.insert(to, far);
+                open.push((std::cmp::Reverse(far), to));
+            }
+        }
+    }
+    // The two ends stand up to half a cell's diagonal off their cells' middles.
+    move |to| best.get(&nav.cell_at(to).unwrap()).map_or(f32::INFINITY, |gone| *gone as f32 / 1000.0 * nav.cell + 2.0 * nav.cell)
+}
+
+/// THE WAY IS THE SHORTEST THERE IS, AND ASKING FOR IT AGAIN ON THE WAY NEVER TURNS ANYBODY ROUND: over floors with boxes
+/// thrown about, no leg goes over a blocked cell, no walk from cell to cell is shorter, and asked again after every quarter metre
+/// the rest is never longer than what was left ("Guide me" asks like that; engine/guide.rs).
+#[test]
+fn the_way_asked_for_again_is_never_longer() {
+    let mut seed = 0x5EED_u64;
+    let (mut ways, mut asked) = (0, 0);
+    for _ in 0..12 {
+        let boxes: Vec<Footprint> = (0..26)
+            .map(|_| {
+                let (x, z, w, d) = (next(&mut seed) * 18.0, next(&mut seed) * 18.0, 0.2 + next(&mut seed) * 1.6, 0.2 + next(&mut seed) * 1.6);
+                Footprint { centre: (x, z), half: (w * 0.5, d * 0.5), yaw: if next(&mut seed) < 0.3 { next(&mut seed) } else { 0.0 }, y0: 0.0, y1: 1.5 }
+            })
+            .collect();
+        let nav = NavMesh::build(&input(18.0, 18.0, &[], &boxes, &[]));
+        for _ in 0..8 {
+            let mut spot = || Vec2::new(next(&mut seed) * 18.0, next(&mut seed) * 18.0);
+            let (from, to) = (spot(), spot());
+            if from.distance(to) < 5.0 {
+                continue;
+            }
+            let Some(mut path) = find_path(&nav, from, to) else { continue };
+            ways += 1;
+            let long = |p: &[Vec2]| p.windows(2).map(|l| l[0].distance(l[1])).sum::<f32>();
+            let least = cell_walks(&nav, from)(to);
+            assert!(long(&path) <= least, "from {from} to {to}: {:.2} m, and from cell to cell it is {least:.2}: {path:?}", long(&path));
+            for l in path.windows(2) {
+                let steps = (l[0].distance(l[1]) / 0.02).ceil() as usize;
+                for i in 1..steps {
+                    let p = l[0].lerp(l[1], i as f32 / steps as f32);
+                    // On the edge of a blocked cell, where the way runs along it, a hair to either side is walkable.
+                    let near = [Vec2::ZERO, Vec2::X, Vec2::NEG_X, Vec2::Y, Vec2::NEG_Y].iter().any(|o| nav.walkable(p + *o * 1e-3));
+                    assert!(near, "from {from} to {to}: over a blocked cell at {p}: {path:?}");
+                }
+            }
+            let (mut at, mut left) = (from, long(&path));
+            while left > 0.5 {
+                let mut step = 0.25_f32;
+                while step > 0.0 && path.len() > 1 {
+                    let d = at.distance(path[1]);
+                    if d <= step {
+                        at = path.remove(1);
+                        step -= d;
+                    } else {
+                        at += (path[1] - at) * (step / d);
+                        step = 0.0;
+                    }
+                }
+                left -= 0.25;
+                // Where the way runs along a blocked cell the spot may be in it by a hair.
+                let Some(here) = nav.nearest_walkable(at, 0.2) else { panic!("off the floor at {at}") };
+                let again = find_path(&nav, here, to).expect("a way from every spot on the way");
+                asked += 1;
+                let off = here.distance(at);
+                assert!(long(&again) <= left + off + 0.02, "at {at}, {left:.2} m from {to}, the way asked for again is {:.2} m: {again:?}", long(&again));
+                (at, left, path) = (here, long(&again), again);
+            }
+        }
+    }
+    assert!(ways > 40 && asked > 1500, "{ways} ways, asked again {asked} times");
+}
+
+/// A WAY IS FOUND FROM THE LINE BETWEEN TWO CELLS (2026-12-24: from the front door to the pod there was suddenly none): a door's
+/// middle is a round number, so it stands on such a line, or beside it by what a number that size cannot hold, and a way joins
+/// every two such places on one piece of floor.
+#[test]
+fn a_way_is_found_from_the_line_between_two_cells() {
+    let mut seed = 0xED6E_u64;
+    let mut ways = 0;
+    for (x0, z0) in [(0.0, 0.0), (-40.3, 220.0), (700.0, -63.5), (1_100.7, -7_201.2)].into_iter().cycle().take(8) {
+        let boxes: Vec<Footprint> = (0..26)
+            .map(|_| {
+                let (x, z, w, d) = (next(&mut seed) * 18.0, next(&mut seed) * 18.0, 0.2 + next(&mut seed) * 1.6, 0.2 + next(&mut seed) * 1.6);
+                Footprint { centre: (x0 + x, z0 + z), half: (w * 0.5, d * 0.5), yaw: 0.0, y0: 0.0, y1: 1.5 }
+            })
+            .collect();
+        let nav = NavMesh::build(&NavInput { min: (x0, z0), max: (x0 + 18.0, z0 + 18.0), ..input(18.0, 18.0, &[], &boxes, &[]) });
+        let spots: Vec<Vec2> = (0..26)
+            .filter_map(|_| {
+                let p = (Vec2::new(next(&mut seed), next(&mut seed)) * 180.0).round() / 10.0;
+                nav.nearest_walkable(Vec2::new(x0, z0) + p, 1.0)
+            })
+            .collect();
+        for (i, a) in spots.iter().enumerate() {
+            let least_to = cell_walks(&nav, *a);
+            for b in &spots[i + 1..] {
+                let of = |p: &Vec2| nav.component(nav.poly_at(*p).expect("on the floor"));
+                let way = find_path(&nav, *a, *b);
+                assert_eq!(way.is_some(), of(a) == of(b), "from {a} to {b}");
+                if let Some(way) = way {
+                    let long: f32 = way.windows(2).map(|l| l[0].distance(l[1])).sum();
+                    let least = least_to(*b);
+                    assert!(long <= least + 0.01, "from {a} to {b}: {long:.2} m, and from cell to cell it is {least:.2}: {way:?}");
+                    ways += 1;
+                }
+            }
+        }
+    }
+    assert!(ways > 1000, "{ways} ways");
+}
+
 /// A furnished room: 12 x 12 m, four tables (one turned), a sofa along the wall and a counter.
 fn furnished() -> (Vec<WallSegment>, Vec<Footprint>) {
     let walls = wall_segments(&body(12.0, 12.0, Vec::new()));

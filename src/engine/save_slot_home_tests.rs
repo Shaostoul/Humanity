@@ -265,7 +265,7 @@ fn a_home_chosen_as_a_guest_joins_again_to_take_it() {
     gui.build.ship_structure = Some(ShipStructure::load_and_assemble_shipped(&data_dir(), None).unwrap());
     gui.player.save_slot = crate::gui::pages::where_you_live::server_slot(&gui).expect("an identity on a server");
     let answer = HomeAnswer {
-        plot: Some(HeldHome { id: "r0-30-0".into(), kind: "homestead".into(), start: "homestead".into() }),
+        plot: Some(HeldHome { id: "r0-30-0".into(), kind: "homestead".into(), start: "homestead".into(), number: None }),
         chose: true,
         ..Default::default()
     };

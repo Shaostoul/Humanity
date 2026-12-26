@@ -602,11 +602,13 @@ pub const FRONT_DOOR_KEY: &str = "own_front_door";
 /// corridor leaves through the design's door) to the zone it opens on. None
 /// for a ship with no home on a plot: a guest's home put away, the ship file
 /// on its own, or a corridor that does not resolve.
-pub fn front_door_of(ship: &humanity_ship::ship_structure::ShipStructure) -> Option<FrontDoor> {
+pub fn front_door_of<'a>(ship: impl Into<humanity_ship::zone_finder::Zones<'a>>) -> Option<FrontDoor> {
     use humanity_ship::ship_structure::HOME_ZONE_ID;
+    let at = ship.into();
+    let ship = at.ship;
     ship.home_plot()?;
     let row = ship.corridors.iter().find(|c| c.from_zone == HOME_ZONE_ID)?;
-    let g = ship.corridor_geometry(row).ok()?;
+    let g = ship.corridor_geometry_by(&at, row).ok()?;
     let out = glam::Vec2::new(g.end_to.x - g.end_from.x, g.end_to.z - g.end_from.z).normalize_or_zero();
     if out == glam::Vec2::ZERO {
         return None;
@@ -617,7 +619,7 @@ pub fn front_door_of(ship: &humanity_ship::ship_structure::ShipStructure) -> Opt
 
 /// Publish the player's own front door (`FRONT_DOOR_KEY`) from the ship the game runs, which does it every frame
 /// (engine::quest_hooks). It is taken away when there is none: no ship, or a guest whose home is put away.
-pub fn publish_front_door(data: &mut DataStore, ship: Option<&humanity_ship::ship_structure::ShipStructure>) {
+pub fn publish_front_door<'a>(data: &mut DataStore, ship: Option<impl Into<humanity_ship::zone_finder::Zones<'a>>>) {
     match ship.and_then(front_door_of) {
         Some(door) => {
             if data.get::<FrontDoor>(FRONT_DOOR_KEY) != Some(&door) {

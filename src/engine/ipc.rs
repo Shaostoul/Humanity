@@ -1592,6 +1592,11 @@ pub(crate) fn poll_showcase_request(state: &mut EngineState) {
     if let Some(id) = grab("move_into") {
         state.gui_state.homes.move_into = Some(id);
     }
+    // {"move_house":"r0-33-0"} (2026-12-25): moving house to that address, as a press on the map of homes asks for
+    // it (engine/home_address.rs, its one way in). Permanent dev tooling.
+    if let Some(plot) = grab("move_house") {
+        state.gui_state.homes.move_house = Some(plot);
+    }
     // {"shared_room":"build"} or "down" (2026-12-25): the Home page's room shared with the home behind, built or taken
     // down (engine/shared_room.rs), as its buttons ask for it. Permanent dev tooling.
     if let Some(what) = grab("shared_room") {
@@ -2411,6 +2416,24 @@ pub(crate) fn poll_showcase_request(state: &mut EngineState) {
     if let Some(t) = grab("surface_relief") {
         gpu!(state).renderer.surface_relief.pin = (t != "auto").then(|| t.clone());
         log::info!("Showcase: surface_relief -> {t}");
+    }
+    // {"soft_edges":"0"}, {"fine_detail":"0"}, {"lived_in":"0"} or "1": without it or with it, whatever the level; "auto" is
+    // the level's own.
+    if let Some(t) = grab("soft_edges") {
+        gpu!(state).renderer.surface_relief.no_edges = t == "0";
+        log::info!("Showcase: soft_edges -> {t}");
+    }
+    if let Some(t) = grab("fine_detail") {
+        gpu!(state).renderer.surface_relief.no_detail = t == "0";
+        log::info!("Showcase: fine_detail -> {t}");
+    }
+    if let Some(t) = grab("lived_in") {
+        gpu!(state).renderer.surface_relief.lived = match t.as_str() {
+            "0" => Some(false),
+            "1" => Some(true),
+            _ => None,
+        };
+        log::info!("Showcase: lived_in -> {t}");
     }
     // {"room_things":"0"}: the bounced light sees bare rooms, as before 2026-12-23 (the red twin); "1" or "auto" puts
     // furniture and people back in it (renderer/room_blocks.rs).

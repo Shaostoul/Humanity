@@ -24,12 +24,12 @@ const DAY_KEY: &str = "homes_day";
 /// Today, in days since 1970 (UTC).
 pub use super::dms::unix_day_now as today;
 
-/// A home that went to somebody else while its holder was away.
+/// A home that went to somebody else while its holder was away, or whose plot left the ship.
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct LetGo {
-    /// The kind of plot it was ("homestead").
+    /// The kind of plot it was ("homestead"). "": the plot left the ship, and nothing says any more what it was.
     pub kind: String,
-    /// How long a home was kept then, days.
+    /// How long a home was kept then, days. 0: the plot left the ship.
     pub days: u32,
 }
 
@@ -94,6 +94,40 @@ impl Storage {
             tx.execute("INSERT OR REPLACE INTO homes_let_go (world_id, owner_did, kind, days) VALUES (?1, ?2, ?3, ?4)", params![world, owner, kind, days])?;
             tx.commit()?;
             Ok(Some(packed))
+        })
+    }
+
+    /// Every home somebody holds here, as (ship, plot, holder), the longest held first.
+    pub fn all_homes(&self) -> Result<Vec<(String, String, String)>, rusqlite::Error> {
+        self.with_conn(|c| {
+            let mut stmt = c.prepare("SELECT world_id, plot_id, owner_did FROM game_plots ORDER BY assigned_at, plot_id")?;
+            let rows = stmt.query_map([], |r| Ok((r.get(0)?, r.get(1)?, r.get(2)?)))?;
+            rows.collect()
+        })
+    }
+
+    /// Every home `owner` holds here, as (ship, plot): one on a ship at most, but this server may have had another ship before.
+    pub fn homes_of(&self, owner: &str) -> Result<Vec<(String, String)>, rusqlite::Error> {
+        self.with_conn(|c| {
+            let mut stmt = c.prepare("SELECT world_id, plot_id FROM game_plots WHERE owner_did = ?1 ORDER BY assigned_at")?;
+            let rows = stmt.query_map(params![owner], |r| Ok((r.get(0)?, r.get(1)?)))?;
+            rows.collect()
+        })
+    }
+
+    /// `owner`'s home `plot` (in `frame`) of the ship `from` is none of the ship `to` this server has now, which may be the same one
+    /// made anew: what stood on it and what was packed for them already is packed for them on `to`, and that it went is kept until they have a
+    /// home there. How many pieces.
+    pub fn home_left_behind(&self, from: &str, to: &str, plot: &str, frame: &str, owner: &str) -> Result<usize, rusqlite::Error> {
+        self.with_conn_mut(|c| {
+            let tx = c.transaction()?;
+            tx.execute("DELETE FROM game_plots WHERE world_id = ?1 AND plot_id = ?2 AND owner_did = ?3", params![from, plot, owner])?;
+            tx.execute("UPDATE world_pieces SET packed_for = ?3 WHERE world_id = ?1 AND frame = ?2 AND packed_for IS NULL", params![from, frame, owner])?;
+            let packed = tx.execute("UPDATE world_pieces SET world_id = ?2 WHERE world_id = ?1 AND packed_for = ?3", params![from, to, owner])?;
+            tx.execute("DELETE FROM homes_let_go WHERE world_id = ?1 AND owner_did = ?2", params![from, owner])?;
+            tx.execute("INSERT OR REPLACE INTO homes_let_go (world_id, owner_did, kind, days) VALUES (?1, ?2, '', 0)", params![to, owner])?;
+            tx.commit()?;
+            Ok(packed)
         })
     }
 

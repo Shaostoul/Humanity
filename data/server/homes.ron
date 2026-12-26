@@ -1,5 +1,5 @@
-// THE HOMES ON THIS SERVER'S SHIP: whether people may have one yet, whether the map of them is shown, and how long one
-// is kept for somebody who stays away.
+// THE HOMES ON THIS SERVER'S SHIP: whether people may have one yet, whether the map of them is shown, how long one is kept for
+// somebody who stays away, which are held for whom, and which numbers are kept aside.
 //
 // Nobody loses a home while any is free. Only when somebody asks for a home and every home is taken does the server
 // look for one whose key (the account it belongs to) has not signed in here for longer than this, and gives them the
@@ -11,11 +11,28 @@
 // until it is set back. The operator's decisions of 2026-12-24: docs/design/ship-homes-and-logistics.md, questions 19 and 20.
 (
     // Whether people may choose a home. While this is false nobody is given one, whether they choose it, move house or join
-    // the world: whoever joins is a guest and can take a bunk in the barracks. Whoever has a home already keeps it.
+    // the world: whoever joins is a guest and can take a bunk in the barracks. Whoever has a home already keeps it, and a home
+    // held for somebody below is theirs all the same.
+    // The first time this is true, the server writes down the number of every home, and none ever changes again.
     open: false,
     // Whether people can see which homes are taken and which are free, in the app and on the website. Never who lives where.
     map: false,
     // How many days a home is kept for somebody who does not sign in, once the ship is full. Any signed sign-in to
     // this server counts: the game, the chat in the app, on the website or on a phone. 0: for good.
     away_days: 30,
+
+    // HOMES HELD FOR SOMEBODY, one row each: (home: "1", person: "did:hum:..."). That home goes to them and to nobody else, the next time
+    // they join without a home here, however long they stay away. On the map of homes it reads as taken for everybody else.
+    //   home    its number, 1 being the nearest to the first town hall ("ring 2, home 1" on another ring); or its address, "2 Street 18"
+    //   person  their did:hum: id, or their public key. In Server Settings their name does too, and that is the place for it: this
+    //           file is the same on every server, and who lives where is nobody else's business.
+    held: [],
+
+    // HOME NUMBERS KEPT ASIDE, for you to give as gifts and prizes: [7, 42, 69, 420]. Every ring of the ship counts its own homes from 1, open
+    // or not, and these go to nobody on any ring who joins, chooses a home on the map or moves, until you hold one for somebody above or
+    // take it off this list. The map of homes says "Kept for a prize". In Server Settings you can write 1-13 for a row of them.
+    aside: [],
+
+    // HOME NUMBERS NOBODY IS EVER GIVEN, on any ring. Home 1488 belongs to the hens.
+    never: [1488],
 )

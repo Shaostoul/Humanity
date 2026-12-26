@@ -4,7 +4,7 @@
 // (scripts/lib/copresence-stage.js): the walk on the open grass of the game's own plot, the meeting in
 // the shared place both homes reach soonest (the town square today), the crew where most of them are
 // seen at work. Before anything boots the same stages are planned on the committed report of the shipped
-// ship (scripts/tests/fixtures/door-points-r0-32-0.json, which a Rust test holds to what the game reports), so
+// ship (scripts/tests/fixtures/door-points-r0-33-0.json, which a Rust test holds to what the game reports), so
 // a stage the data no longer has is said at once. --pose, --meet-pose and --crew-pose name a spot instead.
 //
 // STILL PARKED (2026-12-18): --build, --household and --starts, whose stages went with the seed ship:
@@ -441,7 +441,7 @@ function askedPose(name, text) {
 /** What the game reported of the shipped ship when it was last written down (door_points.rs
  *  `write_the_rigs_fixture`; a Rust test fails when it no longer is what the game reports): what the
  *  stages are planned on before anything boots. */
-const SHIPPED_REPORT = path.join(__dirname, "tests", "fixtures", "door-points-r0-32-0.json");
+const SHIPPED_REPORT = path.join(__dirname, "tests", "fixtures", "door-points-r0-33-0.json");
 /** The relay's own rules for moving aboard, read where the relay reads them. */
 const SHARED_WORLD_RON = path.join(REPO, "data", "ship", "shared_world.ron");
 /** How far from each walker watching it a far place may stand (copresence-judge.js
@@ -687,7 +687,7 @@ if (!BUILD && !HOUSEHOLD && !STARTS && !OPEN_HOUSE) {
   }
   if (errors.length) {
     refuse([
-      "REFUSED: the shipped ship has no stage for this run (planned on scripts/tests/fixtures/door-points-r0-32-0.json):",
+      "REFUSED: the shipped ship has no stage for this run (planned on scripts/tests/fixtures/door-points-r0-33-0.json):",
       ...errors.map((e) => `  ${e}`),
       "Nothing was booted. A changed home, square or wall took the clear spot away, or a pose named on the command line is no good:",
       "scripts/lib/copresence-stage.js says what a stage needs, and node --test scripts/tests/copresence-stage.test.js plans every one.",

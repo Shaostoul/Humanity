@@ -41,8 +41,8 @@ const MIN_PX: f32 = 2.0;
 const ICON_PX: f32 = 4.0;
 /// The most copies of one repeated part a frame paints; past it the part is a detail too fine.
 const MAX_REPEATS: u64 = 20_000;
-/// The zone kind (data/ship/zone_kinds.ron) the herds' grass is coloured as: the parks' and commons'.
-const GRASS_ZONE: &str = "open_land";
+/// The zone kind (data/ship/zone_kinds.ron) the herds' grass and the town centres are coloured as: the parks' and commons'.
+const OPEN_LAND: &str = "open_land";
 /// The width of the figures' column beside each ship in Each fitted.
 const FIGURES_W: f32 = 340.0;
 /// How often the order files' stamps are checked while reuse is on.
@@ -85,6 +85,8 @@ struct OrderEdit {
     by_homes: bool,
     homes: u64,
     radius: f64,
+    /// Fewer pairs of rows than fit (`RingSize::RadiusAndRows`).
+    row_pairs: Option<u64>,
 }
 
 /// A stamp of every file the generator reads: their names, sizes and modification times.
@@ -193,6 +195,9 @@ fn figure_lines(plan: &ShipPlan, data: &GenData) -> (Vec<String>, Vec<String>) {
         // Dry discs (master plan 1.16): their frames alone.
         lines.push(tf("ship_gen.lineup.figures.discs_dry", &[("frame", &commas(f.mass.discs_frame_t))]));
     }
+    if f.mass.discs_back_t > 0.0 {
+        lines.push(tf("ship_gen.lineup.figures.discs_back", &[("t", &commas(f.mass.discs_back_t))]));
+    }
     if f.mass.spine_t > 0.0 {
         lines.push(tf("ship_gen.lineup.figures.spine", &[("t", &commas(f.mass.spine_t))]));
     }
@@ -222,6 +227,7 @@ fn refusal_words(r: &Refusal, data: &GenData) -> String {
         Refusal::NoRadiusHoldsHomes { homes, max_radius_m } => {
             tf("ship_gen.refusals.no_radius", &[("max", &format!("{:.0}", max_radius_m / 1000.0)), ("homes", &commas(*homes as f64))])
         }
+        Refusal::TooManyRowPairs { asked, fit } => tf("ship_gen.refusals.too_many_row_pairs", &[("asked", &commas(*asked as f64)), ("fit", &commas(*fit as f64))]),
         Refusal::NoEndCapsToBerthIn => t("ship_gen.refusals.no_end_caps").to_string(),
         Refusal::MastNeedsASpine { from_radius_m } => tf("ship_gen.refusals.mast_needs_a_spine", &[("radius", &length_words(*from_radius_m))]),
         Refusal::RoofRibsTooThin { diameter_m, mpa, working_mpa, needs_m } => tf(
@@ -287,7 +293,8 @@ fn cut_rects<'a>(plan: &'a ShipPlan, data: &'a GenData, m_per_px: f64) -> Vec<Cu
                     layers[0].push(CutRect { x0: at - min_m, x1: at, r0: a, r1: b, kind, part: i, shell: true, cell: None });
                 }
             }
-            Shape::FrontBars { .. } | Shape::BallBars { .. } => {}
+            // What stands on the disc's back is not one cut's: it stands here and there round it.
+            Shape::FrontBars { .. } | Shape::BallBars { .. } | Shape::Fittings { .. } => {}
             // The mast's cone and its ball lie in the cut as slanted and round lines, drawn in steps along.
             Shape::Cone { x0, x1, r0, r1, .. } => {
                 const STEPS: usize = 12;
@@ -367,7 +374,7 @@ fn cut_rects<'a>(plan: &'a ShipPlan, data: &'a GenData, m_per_px: f64) -> Vec<Cu
                     let k = match holds {
                         CellKind::Home => kind,
                         CellKind::Shared(s) => rules.shared_cells.get(s).map_or(kind, |s| s.zone.as_str()),
-                        CellKind::Grass(_) => GRASS_ZONE,
+                        CellKind::Grass(_) | CellKind::Centre(_) | CellKind::Kept(_) => OPEN_LAND,
                     };
                     layers[1].push(CutRect { x0: a, x1: a + along, r0: r_in, r1: r_out, kind: k, part: i, shell: false, cell: Some(holds) });
                 }
@@ -542,14 +549,15 @@ pub fn draw_lineup_view(ui: &mut egui::Ui, theme: &Theme, state: &mut GuiState) 
         if let Some((_, order)) = data.orders.iter().find(|(i, _)| *i == id) {
             let (by_homes, homes, radius) = match order.size {
                 RingSize::HomesPerRing(n) => (true, n, plans.iter().find(|p| p.order_id == id).map(|p| p.figures.radius_m).unwrap_or(1000.0)),
-                RingSize::Radius(r) => (false, plans.iter().find(|p| p.order_id == id).map(|p| p.figures.homes_per_ring).unwrap_or(1000), r),
+                RingSize::Radius(r) | RingSize::RadiusAndRows { radius_m: r, .. } => (false, plans.iter().find(|p| p.order_id == id).map(|p| p.figures.homes_per_ring).unwrap_or(1000), r),
             };
-            lineup.edit = Some(OrderEdit { id, order: order.clone(), by_homes, homes, radius });
+            lineup.edit = Some(OrderEdit { id, order: order.clone(), by_homes, homes, radius, row_pairs: order.size.row_pairs() });
             lineup.status = None;
         }
     }
     let materials: Vec<(String, String)> = data.rules.hull_materials.iter().map(|m| (m.id.clone(), m.name_key.clone())).collect();
-    order_panel(ui.ctx(), theme, lineup, &materials);
+    let fit = lineup.edit.as_ref().map_or(1, |e| ship_gen::sizing::row_pairs_that_fit(&data.rules, e.radius).max(1));
+    order_panel(ui.ctx(), theme, lineup, &materials, fit);
 }
 
 /// Where each ship goes on the canvas, in the mode's layout.
@@ -688,8 +696,12 @@ fn picked_words(plan: &ShipPlan, data: &GenData, part: usize, cell: Option<CellK
     let Some(p) = plan.parts.get(part) else { return String::new() };
     let shared = cell.and_then(CellKind::shared).and_then(|s| data.rules.shared_cells.get(s));
     let grass = cell.and_then(CellKind::grass).and_then(|s| data.rules.sections.get(s));
+    let centre = matches!(cell, Some(CellKind::Centre(_)));
+    let kept = cell.and_then(|c| if let CellKind::Kept(i) = c { data.rules.kept_rows.get(i) } else { None });
     let (name, kind) = match (grass, shared) {
-        (Some(s), _) => (t_dyn(&format!("ship_gen.sections.{}", s.id)), GRASS_ZONE),
+        _ if centre => (t("ship_gen.centre"), OPEN_LAND),
+        _ if kept.is_some() => (t_dyn(&format!("ship_gen.kept.{}", kept.map_or("", |k| k.id.as_str()))), OPEN_LAND),
+        (Some(s), _) => (t_dyn(&format!("ship_gen.sections.{}", s.id)), OPEN_LAND),
         (_, Some(c)) => (t_dyn(&format!("ship_gen.shared.{}", c.id)), c.zone.as_str()),
         (None, None) => (t_dyn(&format!("ship_gen.parts.{}", p.role)), p.kind.as_str()),
     };
@@ -699,8 +711,9 @@ fn picked_words(plan: &ShipPlan, data: &GenData, part: usize, cell: Option<CellK
 
 // ─────────────────────────────── The order panel ───────────────────────────────
 
-/// The small form that changes an order and saves it into its file (ship-generator.md section 7).
-fn order_panel(ctx: &egui::Context, theme: &Theme, lineup: &mut LineupState, materials: &[(String, String)]) {
+/// The small form that changes an order and saves it into its file (ship-generator.md section 7). `fit`: how many pairs of rows of
+/// homes a ring as wide as the order's may have.
+fn order_panel(ctx: &egui::Context, theme: &Theme, lineup: &mut LineupState, materials: &[(String, String)], fit: u64) {
     let Some(edit) = lineup.edit.as_mut() else { return };
     let mut close = false;
     let mut save = false;
@@ -724,6 +737,15 @@ fn order_panel(ctx: &egui::Context, theme: &Theme, lineup: &mut LineupState, mat
             ui.horizontal(|ui| {
                 ui.label(t("ship_gen.lineup.radius"));
                 ui.add(egui::DragValue::new(&mut edit.radius).range(50.0..=100_000.0).speed(5.0)).hint("ship_gen.lineup.radius_hint");
+            });
+            ui.horizontal(|ui| {
+                ui.label(t("ship_gen.lineup.row_pairs"));
+                // A smaller radius holds fewer: the order follows, as what shows here.
+                edit.row_pairs = edit.row_pairs.filter(|n| *n < fit);
+                let mut pairs = edit.row_pairs.unwrap_or(fit);
+                if ui.add(egui::DragValue::new(&mut pairs).range(1..=fit).speed(0.1)).hint("ship_gen.lineup.row_pairs_hint").changed() {
+                    edit.row_pairs = (pairs < fit).then_some(pairs);
+                }
             });
         }
         ui.horizontal(|ui| {
@@ -835,7 +857,7 @@ fn order_panel(ctx: &egui::Context, theme: &Theme, lineup: &mut LineupState, mat
         });
     });
     if save {
-        edit.order.size = if edit.by_homes { RingSize::HomesPerRing(edit.homes) } else { RingSize::Radius(edit.radius) };
+        edit.order.size = if edit.by_homes { RingSize::HomesPerRing(edit.homes) } else { edit.row_pairs.map_or(RingSize::Radius(edit.radius), |row_pairs| RingSize::RadiusAndRows { radius_m: edit.radius, row_pairs }) };
         if let (RingShape::Band { .. }, Head::Locomotive { parking: Parking::InEndCaps, .. }) = (edit.order.shape, edit.order.head) {
             // Saved as asked; the plan shows the refusal (a band has no end caps).
         }

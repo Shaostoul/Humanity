@@ -28,7 +28,7 @@ fn the_page_names_the_ship_and_its_real_height_never_400_km_leo() {
     crate::gui::pages::maps::set_clock_for_snapshot(None);
     let all = drawn_texts(&out);
     assert!(!all.iter().any(|t| t.contains("400 km") || t.contains("LEO")), "the page still says 400 km LEO: {all:?}");
-    for want in ["UHS Mothership · your home", "35,870 km up · synchronous, hangs over one place", "UHS Mothership", "your home, you are aboard · 35,870 km up", "Following you"] {
+    for want in ["UHS Kintsugi · your home", "35,870 km up · synchronous, hangs over one place", "UHS Kintsugi", "your home, you are aboard · 35,870 km up", "Following you"] {
         assert!(all.iter().any(|t| t == want), "the page does not say {want:?}: {all:?}");
     }
 }
