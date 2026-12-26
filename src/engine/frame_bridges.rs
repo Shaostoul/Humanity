@@ -41,6 +41,7 @@ pub(crate) fn run(state: &mut EngineState) {
     // A pack left where you fell, in reach: its prompt (2026-10-04).
     crate::engine::death_pack::frame(state);
     // Something to put down or to pick up (2026-12-23).
+    crate::engine::whose_key::frame(state);
     crate::engine::giving::frame(state);
     // At the gate of a home that is not open to you: its prompt; and who is at yours (2026-12-25).
     crate::engine::home_door::frame(state);

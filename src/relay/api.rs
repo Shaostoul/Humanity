@@ -2690,7 +2690,7 @@ pub async fn post_admin_stats(
         // What this start could not read of the stored world (handlers/stored_world.rs); null: all of it was read.
         "world_unread": world_unread,
         "system": system,
-        "queue": state.queue_watch.summary(state.broadcast_tx.len(), std::time::Instant::now()),
+        "queue": state.queue_watch.summary(state.broadcast_tx.furthest_behind(), std::time::Instant::now()),
         "continuous_backup": continuous_backup,
         // Per-address limits (ip_limit.rs): addresses tracked and held, requests refused by class.
         "ip_limits": state.ip_limits.summary(std::time::Instant::now()),

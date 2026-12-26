@@ -190,14 +190,14 @@ impl Server {
             self.took_ms.push((took_ms, self.t));
         }
         for g in &mut self.games {
-            if let Some(b) = self.ship.pictures().get(g.key) {
+            if let Some((_, b)) = self.ship.pictures().iter().find(|(key, _)| **key == *g.key) {
                 self.pictures += b.len();
                 g.down.push_back((self.t + g.line_s, Down::Picture(b.clone())));
             }
         }
         for w in words {
             for (_, share) in part::<Vec<(usize, f32)>>(&w.message, "blows").into_iter().flatten() {
-                *self.lost.entry(w.to.clone().expect("a blow is one person's")).or_default() += share * 100.0;
+                *self.lost.entry(w.to.as_deref().expect("a blow is one person's").to_string()).or_default() += share * 100.0;
             }
             let text = w.message.to_string();
             self.biggest = self.biggest.max(text.len());

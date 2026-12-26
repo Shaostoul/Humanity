@@ -640,7 +640,7 @@ test("a read the browser refused keeps the page from saving over the record, and
 // ── BUG-466: a note skipped on the way ──────────────────────────────────
 
 // A socket that falls behind the relay's broadcast channel skips the live mail it missed
-// (src/relay/relay.rs recv_skipping_lag). Until 2026-12-08 live mail moved the read position to its
+// (src/relay/post.rs). Until 2026-12-08 live mail moved the read position to its
 // own number, so when note N was skipped and N+1 came, N was never fetched. Now live mail moves it
 // only to the very next number; one past that fetches my mailbox again from the read position (the
 // desktop's net/mailbox_fetch.rs MailboxFetch::live, the chat's handleDmNew).

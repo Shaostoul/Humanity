@@ -194,7 +194,7 @@ Also verified (2026-09-15). These are the real work, and none of them are hinted
   (six rows today), each at the room it names as its post; there is still no knob to spawn
   hundreds of them. The `crowd` verb's stand-ins are client-side measuring figures, not crew.
 - **Interest management: built at the relay.** Since 2026-10-04 a mover's news, crew updates
-  included, goes only to the players who have it in view (`src/relay/handlers/game_interest.rs`,
+  included, goes only to the players who have it in view (`src/relay/crowd/beat.rs`,
   `in_view_m` in `data/ship/shared_world.ron`), not to every socket.
 
 ## The frame budget, measured 2026-09-15
@@ -264,7 +264,7 @@ by what breaks first rather than by how bad it sounds.
    (`src/relay/mod.rs:1217`). This one bites before any rendering cost does.
 2. **Broadcast overrun disconnected clients.** 500 travelling NPCs produce 500
    messages per half-second window into a 256-slot channel. **Fixed 2026-09-15**
-   (`recv_skipping_lag`): a lagged socket now skips to the present instead of
+   (post.rs): a lagged socket now skips to the present instead of
    being torn down. Before the fix, falling behind evicted the user from the game
    world and chat alike.
 3. **Client receive is O(messages x NPCs).** Each NPC update does a full linear

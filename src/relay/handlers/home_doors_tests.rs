@@ -45,9 +45,9 @@ fn everybody_stood_outside_a_home_is_outside_every_home() {
     assert!(homes.len() > 20, "the ship has homes: {}", homes.len());
     for h in homes.iter().step_by((homes.len() / 300).max(1)) {
         let inside = garden(&world, &h.id);
-        let out = Vec3::from(world.outside_of(&h.id, inside));
-        assert!(world.home_at(inside, false).is_some_and(|p| p.id == h.id), "{} is found by its middle", h.id);
-        assert!(world.home_at(out, true).is_none(), "outside {} is {out}, in {:?}", h.id, world.home_at(out, true).map(|p| &p.id));
+        let out = Vec3::from(world.ground().outside_of(&h.id, inside));
+        assert!(world.ground().home_at(inside, false).is_some_and(|p| p.id == h.id), "{} is found by its middle", h.id);
+        assert!(world.ground().home_at(out, true).is_none(), "outside {} is {out}, in {:?}", h.id, world.ground().home_at(out, true).map(|p| &p.id));
         let far = (inside.x - out.x).abs() + (inside.z - out.z).abs();
         assert!(far < 64.0, "outside {} is {far} m from its middle", h.id);
     }
@@ -59,10 +59,10 @@ fn everybody_stood_outside_a_home_is_outside_every_home() {
 fn a_stranger_stays_at_the_gate_and_a_guest_walks_in() {
     let mut world = GameWorld::new();
     let mid = garden(&world, ANNS);
-    let gate = Vec3::from(world.outside_of(ANNS, mid));
+    let gate = Vec3::from(world.ground().outside_of(ANNS, mid));
     let into = gate + (mid - gate).normalize() * 12.0;
     let bo = bo_at(&mut world, gate);
-    assert!(world.home_at(into, false).is_some_and(|h| h.id == ANNS), "12 m from the street is in the garden");
+    assert!(world.ground().home_at(into, false).is_some_and(|h| h.id == ANNS), "12 m from the street is in the garden");
 
     let (v, told) = step(&mut world, bo, into, 0);
     assert_eq!(v, Verdict::Correct { reason: NOT_LET_IN });
@@ -71,9 +71,9 @@ fn a_stranger_stays_at_the_gate_and_a_guest_walks_in() {
     assert_eq!(stands(&world, bo), gate);
 
     let now = relay_now_s();
-    world.home_doors.lets_in(bo, &permit("r0-34-0", "5e"), now);
+    world.home_doors.change().lets_in(bo, &permit("r0-34-0", "5e"), now);
     assert!(world.shut_home(bo, into, false, now).is_some(), "a permit for another home opens nothing here");
-    world.home_doors.lets_in(bo, &permit(ANNS, "5e"), now);
+    world.home_doors.change().lets_in(bo, &permit(ANNS, "5e"), now);
     assert_eq!(step(&mut world, bo, into, 1).0, Verdict::Accept, "let in");
     assert_eq!(stands(&world, bo), into);
 
@@ -82,7 +82,7 @@ fn a_stranger_stays_at_the_gate_and_a_guest_walks_in() {
     let park = world.ship_plots.plots.iter().find(|p| humanity_ship::ring_plots::shared_cell_plot(&p.id).is_some()).expect("a park").id.clone();
     assert_eq!(world.shut_home(bo, garden(&world, &park), false, now), None, "in a park");
     world.despawn_player("b0b0");
-    assert!(world.home_doors.let_in.is_empty(), "nobody is remembered once they have left the world");
+    assert!(world.home_doors.now().let_in.is_empty(), "nobody is remembered once they have left the world");
 }
 
 /// When a permit stops, whoever it let in walks about and out for a minute, cannot come in again, and is then
@@ -96,11 +96,11 @@ fn a_visit_ends_a_minute_after_its_permit() {
     // sixteen. Seen red 2026-12-25 on GitHub (run 51814201210) with the bare minute: "a minute later it is over".
     let over = LEAVE_S + 0.1;
     let (now, p) = (relay_now_s(), permit(ANNS, "01"));
-    world.home_doors.lets_in(bo, &p, now);
-    world.home_doors.stopped(bo, &permit(ANNS, "02"), now);
+    world.home_doors.change().lets_in(bo, &p, now);
+    world.home_doors.change().stopped(bo, &permit(ANNS, "02"), now);
     assert_eq!(world.shut_home(bo, mid, false, now), None, "another permit's end changes nothing");
 
-    world.home_doors.stopped(bo, &p, now);
+    world.home_doors.change().stopped(bo, &p, now);
     assert_eq!(world.shut_home(bo, mid, true, now + LEAVE_S - 1.0), None, "time to go");
     assert!(world.shut_home(bo, mid, false, now + 1.0).is_some(), "but not to come back in");
     assert!(world.shut_home(bo, mid, true, now + over).is_some(), "a minute later it is over");
@@ -108,10 +108,10 @@ fn a_visit_ends_a_minute_after_its_permit() {
 
     let mut world = GameWorld::new();
     let bo = bo_at(&mut world, mid);
-    world.home_doors.lets_in(bo, &p, now);
-    world.home_doors.stopped(bo, &p, now - over);
+    world.home_doors.change().lets_in(bo, &p, now);
+    world.home_doors.change().stopped(bo, &p, now - over);
     let (v, told) = step(&mut world, bo, mid + Vec3::X, 0);
-    let gate = world.outside_of(ANNS, mid);
+    let gate = world.ground().outside_of(ANNS, mid);
     assert_eq!(v, Verdict::Correct { reason: VISIT_OVER });
     assert_eq!(told.expect("they are told")["position"], serde_json::json!(gate));
     assert_eq!(stands(&world, bo), Vec3::from(gate), "and stand there for everybody");
@@ -126,7 +126,7 @@ fn down_through_the_roof_ends_on_the_street() {
     let bo = bo_at(&mut world, over);
     assert_eq!(step(&mut world, bo, over + Vec3::X, 0).0, Verdict::Accept, "over the roofs is nobody's home");
     assert_eq!(step(&mut world, bo, over - Vec3::Y * 4.0, 0).0, Verdict::Correct { reason: NOT_LET_IN });
-    assert_eq!(stands(&world, bo), Vec3::from(world.outside_of(ANNS, over + Vec3::X)));
+    assert_eq!(stands(&world, bo), Vec3::from(world.ground().outside_of(ANNS, over + Vec3::X)));
 }
 
 /// The relay reads again by itself whether a permit still works, so a game that never asks cannot stay: one
@@ -142,8 +142,8 @@ fn a_permit_taken_back_stops_though_nobody_asks() {
     let (good, old) = (permit(ANNS, "00112233445566778899aabbccddeeff"), relay_now_s() - REREAD_S);
     assert_eq!(held(&good).as_deref(), Some(ANNS), "the giver holds it");
     let open = |world: &mut GameWorld, p: &Permit, read_s: f64| {
-        world.home_doors.lets_in(bo, p, read_s);
-        world.reread_let_in(bo, mid.to_array(), &db);
+        world.home_doors.change().lets_in(bo, p, read_s);
+        world.ground().reread_let_in(bo, mid.to_array(), &db);
         world.shut_home(bo, mid, false, relay_now_s()).is_none()
     };
     assert!(open(&mut world, &good, old), "it works");

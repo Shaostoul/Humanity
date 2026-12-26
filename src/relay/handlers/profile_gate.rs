@@ -98,7 +98,7 @@ pub fn link_command(state: &RelayState, key: &str, display: &str) -> String {
 /// Close every live socket of `keys` (2026-11-29, the second critic's review): a revoked device, or
 /// the holders of a released name, stay connected otherwise, and a socket still showing a name it no
 /// longer holds could link a device back into it. The way a kick closes them: each connection's tasks
-/// see the key in `kicked_keys` and end, and the peer goes from the list so nothing more reaches it.
+/// see the key in `kicked_keys` and end (woken for it here: post.rs), and the peer goes from the list.
 /// Only keys with a socket open now: a key put in `kicked_keys` with none open would have its next
 /// connection closed instead (the set is cleared when a connection ends).
 pub async fn close_sockets_of(state: &RelayState, keys: &[String]) {
@@ -107,7 +107,8 @@ pub async fn close_sockets_of(state: &RelayState, keys: &[String]) {
         keys.iter().filter(|k| peers.remove(k.as_str()).is_some()).cloned().collect()
     };
     if !open.is_empty() {
-        state.kicked_keys.write().await.extend(open);
+        state.kicked_keys.write().await.extend(open.iter().cloned());
+        open.iter().for_each(|key| state.broadcast_tx.wake(key));
     }
 }
 

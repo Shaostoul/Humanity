@@ -20,8 +20,9 @@ use std::sync::Arc;
 
 /// Everybody in the home on `plot` but `me`: their keys and the names they go by in the world, the first to come into the world first.
 fn people_in(world: &GameWorld, plot: &str, me: &str) -> serde_json::Value {
+    let ground = world.ground();
     let mut there: Vec<_> = world.entities.iter().filter(|(_, e)| e.entity_type == "player" && e.owner.as_deref().is_some_and(|k| k != me)).collect();
-    there.retain(|(_, e)| world.beside_home(Vec3::from(e.position), plot, 0.0));
+    there.retain(|(_, e)| ground.beside_home(Vec3::from(e.position), plot, 0.0));
     there.sort_by_key(|(id, _)| **id);
     let people: Vec<_> = there.iter().map(|(_, e)| serde_json::json!({ "key": e.owner, "name": e.components["name"] })).collect();
     serde_json::json!({ "type": IN_MY_HOME, "people": people })
@@ -41,20 +42,22 @@ pub async fn show_out(state: &Arc<RelayState>, my_key: &str, raw: &serde_json::V
         return;
     }
     let (Some(who), Some(out)) = (raw.get("who").and_then(|v| v.as_str()), raw.get("out").and_then(|v| v.as_bool())) else { return };
-    let mut world = state.game_world.write().await;
+    let world = state.game_world.read().await;
     let Some(plot) = home_of(&world, my_key).map(str::to_string) else { return };
     let owner = plot_owner_id(my_key);
     let told = serde_json::json!({ "type": SHOW_OUT, "plot": plot, "out": out });
     if !out {
-        if world.home_doors.may_come_again(who, &owner) {
+        if world.home_doors.change().may_come_again(who, &owner) {
             send_to(state, HashSet::from([who.to_string()]), &told);
         }
         return;
     }
-    let Some(guest) = world.find_player_entity(who).filter(|_| who != my_key) else { return };
-    world.home_doors.show_out(who, &owner, &plot, relay_now_s());
+    let Some(guest) = world.find_player_entity(who).filter(|_| who != my_key).and_then(|id| world.walkers.get(&id).cloned()) else { return };
+    world.home_doors.change().show_out(who, &owner, &plot, relay_now_s());
     send_to(state, HashSet::from([who.to_string()]), &told);
     // At once, not at their next step or the server's next round.
-    stand_outside(state, &mut world, guest);
+    stand_outside(state, &world.ground(), &guest);
+    drop(world);
+    let world = state.game_world.read().await;
     send_to(state, HashSet::from([my_key.to_string()]), &people_in(&world, &plot, my_key));
 }

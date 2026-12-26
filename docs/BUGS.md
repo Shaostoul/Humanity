@@ -12449,3 +12449,23 @@ on red, green and blue (`renderer/eye_white.rs`), and what is far brighter than 
 - **Fix**: who is here is read and let go before the statuses are asked for, at sign-in (`src/relay/handlers/live_conns.rs`) and in
   the member list (`src/relay/handlers/member_list.rs`).
 - **Held by**: `relay::handlers::member_list::tests::the_member_list_takes_its_locks_in_one_order`.
+
+## BUG-NEW: past some 300 people in one place everybody was drawn seconds late, on a server with idle processors (FIXED 2026-12-26, found 2026-12-23)
+
+- **Found**: the load test with everybody walking in the square: 400 people were drawn where they had been 1.8 seconds before, 1,200 people
+  6.3 seconds, with 1.2 of 4 processor cores busy (docs/design/flood-defense.md sections 14 and 21).
+- **Cause**: one lock round the whole world (`GameWorld`). Every step took it alone and looked at every other person under it, every
+  beat wrote everybody's message under it, and the crew, building, trading and joining stood in the same line.
+- **Fix**: each person has a cell of their own, the ring is cut into stretches with a beat each, and every core the server uses works
+  out what people are sent, without a lock (`src/relay/crowd/`). A person's whole key is sent only to whoever needs it.
+- **Held by**: `relay::crowd::tests`, above all `nobodys_step_waits_for_the_world` and `a_step_looks_at_nobody_else`.
+
+## BUG-NEW-2: with many people arriving at once some never got into the shared world (FIXED 2026-12-26, found 2026-12-26)
+
+- **Found**: in the load test: of 1,600 people coming, 20 a second, 162 were never answered when they asked to go in.
+- **Cause**: everything the server said to anybody went through one queue of 256 messages that every connection read whole. The
+  answers each newcomer gets while signing in went past everybody else, some 300 a second, and whoever was a second behind
+  missed what had fallen out, their own welcome among it.
+- **Fix**: every connection has a mailbox of its own (`src/relay/post.rs`), and what is for one person goes into theirs alone.
+- **Held by**: `relay::post::tests::what_others_are_told_never_pushes_out_a_welcome`; that no private kind of message is ever
+  told to everybody, `every_message_that_names_somebody_is_for_them`.

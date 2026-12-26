@@ -1019,6 +1019,9 @@ lints:
     # checked-out commit on GitHub) holds no BUG placeholder, and docs/BUGS.md heads no two
     # entries with one number. A placeholder in your own unpushed work is fine: the push numbers it.
     node scripts/bug-numbers.js --check
+    # The relay's locks (2026-12-26, scripts/relay-locks.js): no two of them are waited for in two orders.
+    # `--show` lists every pair that is held together.
+    node scripts/relay-locks.js
 
 # Text garbled by a PowerShell round trip (Get-Content/Set-Content, > or Out-File):
 # a byte-order mark a file did not have, UTF-16, or Windows-1252 mojibake ("the em

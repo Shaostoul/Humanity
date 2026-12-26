@@ -100,9 +100,18 @@ pub(crate) fn date_for(gs: &GuiState, key: &str) -> u64 {
 
 /// Is `player` someone we blocked? Their figure is not drawn and their name is not shown in the
 /// game (section 4.5, "Game figure and name"). They still stand there: this only stops us seeing
-/// them. A player whose key the relay has not sent yet is drawn.
+/// them. While this app has not got their whole key yet, whoever's begins like a blocked one is not drawn either: it asks for it
+/// (engine/whose_key.rs) and knows a moment later. Somebody the relay has not named yet is drawn.
 pub(crate) fn hides_player(gs: &GuiState, player: &crate::net::sync::RemotePlayer) -> bool {
-    player.key.as_deref().is_some_and(|k| is_blocked(gs, k))
+    match (&player.key, &player.who) {
+        (Some(key), _) => is_blocked(gs, key),
+        (None, who) => who.as_ref().is_some_and(|w| may_be_blocked(gs, w)),
+    }
+}
+
+/// Whether `who` may be somebody we blocked: only their whole key says it.
+pub(crate) fn may_be_blocked(gs: &GuiState, who: &humanity_protocol::did::WhoIs) -> bool {
+    gs.chat.block_list.as_ref().is_some_and(|l| l.may_have(&who.starts))
 }
 
 /// Can `key` be blocked: somebody else, and a person. A server's bot is no person and has no key of

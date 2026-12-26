@@ -20,7 +20,7 @@
 //! A LIVE ROW MOVES THE READ POSITION ONLY WHEN IT IS THE VERY NEXT NUMBER (2026-12-08,
 //! docs/BUGS.md BUG-466). The relay sends every live `dm_new` through one broadcast channel shared
 //! by everything it sends, and a socket that falls behind that channel skips to the present
-//! instead of being disconnected (`src/relay/relay.rs` `recv_skipping_lag`): the envelopes it
+//! instead of being disconnected (`src/relay/post.rs`): the envelopes it
 //! skipped never reach it. Until this date a live row moved the read position to its own number
 //! whatever came before it, so when row N was skipped and row N+1 arrived, the position jumped to
 //! N+1 and N was never fetched, not even by the next connection. A mailbox's numbers run one by

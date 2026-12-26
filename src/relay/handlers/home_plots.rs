@@ -131,9 +131,8 @@ pub async fn leave_world_for_erase(state: &Arc<RelayState>, key: &str) -> Erased
         doors_changed(state, &mut world, Some(&plot_owner_id(key)));
         (left, freed, pieces)
     };
+    // (Whoever saw them is told with the next beat, crowd/mod.rs `leaves`.)
     if let Some(entity_id) = left {
-        let gone = serde_json::json!({ "type": "game_player_left", "player_id": entity_id });
-        let _ = state.broadcast_tx.send(crate::relay::relay::RelayMessage::System { message: format!("__game__:{gone}") });
         // No key (sign_ups.rs `sign_up_logs_never_name_the_key`): the log outlives the window
         // the person was promised.
         tracing::info!("Game: a player left (entity {entity_id}): their account is being erased");

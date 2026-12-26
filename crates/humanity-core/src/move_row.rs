@@ -1,5 +1,5 @@
 //! ONE PERSON'S MOVEMENT AS THE SERVER PASSES IT ON (2026-12-23, docs/design/flood-defense.md sections 14 and 16).
-//! The relay writes these messages (handlers/game_moves.rs) and the game reads them (engine/net_route.rs), both with
+//! The relay writes these messages (src/relay/crowd/beat.rs) and the game reads them (engine/net_route.rs), both with
 //! this file, so they agree. scripts/lib/move-row.js is the same reader for the scripted players, held to this one by
 //! tests/fixtures/move_rows.json.
 //!

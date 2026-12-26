@@ -35,6 +35,8 @@ fn repo() -> &'static Path {
 /// commit message.
 ///
 /// RATCHET CLICKS (newest first):
+/// - 2026-12-26: `relay/relay.rs` 6_340 -> 5_802. Whom each kind of message is for stood in the connection's loop, some thirty
+///   checks one after the other; it is one table now, `whom` in `relay/post.rs`, beside the mailboxes.
 /// - 2026-12-22: `gui/pages/maps/search.rs` 296 -> 240: the lifts and Guide me took it to 396, so
 ///   Directions (the way, its words, its line on the decks) moved out whole into `directions.rs`, which
 ///   joins the list (230 and 185 lines that day).
@@ -541,7 +543,7 @@ const BUDGETS: &[(&str, usize)] = &[
     ("src/gui/pages/maps/sky_events.rs", 465),
     ("src/gui/pages/maps/time_bar.rs", 250),
     ("src/gui/loaders.rs", 1_650),
-    ("src/relay/relay.rs", 6_340),
+    ("src/relay/relay.rs", 5_802),
     ("src/relay/files.rs", 1_650),
     ("web/pages/files-app.js", 2_500),
     ("src/relay/handlers/msg_handlers.rs", 4_660),

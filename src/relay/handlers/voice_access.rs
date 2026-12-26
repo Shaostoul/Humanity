@@ -60,7 +60,7 @@ pub fn for_socket(db: &Storage, msg: RelayMessage, key: &str) -> RelayMessage {
 }
 
 /// The voice list as it stands, as the socket of `key` gets it: at sign-in, and after that socket fell
-/// behind and skipped messages (relay.rs `recv_skipping_lag`), one of which may have been a list that
+/// behind and skipped messages (post.rs), one of which may have been a list that
 /// took someone out of a room.
 pub async fn list_for(state: &Arc<RelayState>, key: &str) -> RelayMessage {
     let list = crate::relay::handlers::broadcast::build_voice_channel_list_msg(state).await;

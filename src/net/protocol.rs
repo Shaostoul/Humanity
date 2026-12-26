@@ -25,10 +25,10 @@ pub enum NetMessage {
         /// How they look (2026-09-29); None from a client that never sent it.
         #[serde(skip)]
         look: Option<humanity_core::player_look::PlayerLook>,
-        /// Their identity key (2026-10-10), for Block: a blocked key's figure and name are not
-        /// drawn. None from a relay that does not send it.
+        /// Who they are, for Block (a blocked person's figure and name are not drawn) and to hand them something
+        /// (engine/whose_key.rs).
         #[serde(skip)]
-        key: Option<String>,
+        who: Option<humanity_protocol::did::WhoIs>,
     },
     /// A player left the world.
     PlayerLeft {

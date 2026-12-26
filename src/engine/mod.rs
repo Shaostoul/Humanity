@@ -141,6 +141,8 @@ pub mod attack_events;
 /// People's blows on each other in a server's shared world, into the game.
 pub mod people_blows;
 pub mod giving;
+// Whose whole key this app asks the server for in the shared world.
+pub mod whose_key;
 pub mod lending;
 /// The server's attackers as creatures of this game's world (2026-12-23): where they are, from its pictures.
 pub mod attackers;

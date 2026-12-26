@@ -34,7 +34,6 @@ pub mod lending;
 pub mod friend_passes;
 pub mod game_interest;
 /// Players' movement, one message a beat to each person (2026-12-23).
-pub mod game_moves;
 pub mod game_state;
 /// A server's gameplay rules reaching the games in its shared world (2026-11-21).
 pub mod gameplay_rules;

@@ -445,7 +445,7 @@
       "what": "Sets how many people can connect at once (default 500), how many messages wait for a connection that has fallen behind before it skips ahead (default 256), and how many seconds a player keeps their place in the game after their connection drops (default 90).",
       "where": "config-file",
       "audience": "owner",
-      "how": "Set max_connections, broadcast_capacity and reconnect_grace_secs in data/server-config.json, then restart the relay: the file is read once, when it starts (src/relay/relay.rs). Its log then says the limits it took, in a line that begins \"Limits:\"."
+      "how": "Set max_connections, waiting_messages, waiting_mb and reconnect_grace_secs in data/server-config.json, then restart the relay: the file is read once, when it starts (src/relay/relay.rs). Its log then says the limits it took, in a line that begins \"Limits:\"."
     },
     {
       "name": "Configure the donations/funding panel",
@@ -806,7 +806,7 @@
     },
     {
       "name": "Boot-default config editor (capacity knobs + donations panel)",
-      "today": "max_connections, broadcast_capacity, and the entire donations/funding section are hand-edits to data/server-config.json plus a restart (src/relay/relay.rs:239-264).",
+      "today": "max_connections, waiting_messages, waiting_mb, and the entire donations/funding section are hand-edits to data/server-config.json plus a restart (src/relay/relay.rs:239-264).",
       "proposal": "Extend the existing Server policy editor with the two capacity fields and a Donations form (goal, addresses, links), written through an admin endpoint to the same file or its DB override.",
       "effort": "small"
     },

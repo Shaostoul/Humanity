@@ -44,6 +44,7 @@ use humanity_ship::room_types::whole_room;
 use humanity_ship::ship_structure::{PlotArrival, ShipStructure};
 use humanity_ship::zone_finder::Near;
 use std::collections::HashMap;
+use std::sync::Arc;
 
 /// Height over the floor where the relay stands a figure (the crew, the furniture): their
 /// centre, a metre up. The game grounds every crew member at the same height over its floor
@@ -191,6 +192,34 @@ impl RoomFinder {
             places: (0..rooms.len()).filter(|&i| is_quest_place(&rooms[i])).collect(),
         }
     }
+
+    /// Room `id` of `rooms`, which these are.
+    pub fn room<'a>(&self, rooms: &'a [ShipRoom], id: &str) -> Option<&'a ShipRoom> {
+        self.by_id.get(id).map(|&i| &rooms[i])
+    }
+}
+
+/// Which of `rooms` a point is in: the SMALLEST whose box holds it, so a point in the mess hall is in the mess hall, not
+/// just in the Commons around it.
+pub fn room_at(finder: &RoomFinder, rooms: &[ShipRoom], p: [f32; 3]) -> Option<usize> {
+    let holds = |i: &usize| room_contains(&rooms[*i], p);
+    let size = |i: usize| rooms[i].size.iter().product::<f32>();
+    finder.near.around([p[0], p[2], p[0], p[2]]).into_iter().filter(holds).min_by(|a, b| size(*a).total_cmp(&size(*b)))
+}
+
+/// Where someone with no plot and no named spawn arrives: the ship's guest spot (the Commons,
+/// `ShipStructure::guest_spawn`, at eye height), else the middle of the first room at standing height, else the old [0, 1, 0]
+/// for a relay with no ship at all.
+pub fn spawn_of(plots: &humanity_ship::ship_structure::ShipPlots, rooms: &[ShipRoom]) -> [f32; 3] {
+    if let Some(g) = plots.guest_spawn {
+        return [g.x, g.y, g.z];
+    }
+    rooms.first().map(|r| room_point(r, None)).unwrap_or([0.0, 1.0, 0.0])
+}
+
+/// Whether `room` is a way to the places and no place itself: a passage, a street.
+pub fn is_way(room: &ShipRoom) -> bool {
+    [humanity_ship::ship_structure::PASSAGE_PURPOSE, STREET_PURPOSE].contains(&room.room_type.as_str())
 }
 
 /// Whether the explore quest counts `room` as a place: every room of the ship but its passages
@@ -200,8 +229,7 @@ impl RoomFinder {
 /// A room in several parts is one place, its first
 /// part, and standing in any of them finds it (2026-12-23, `quest_step_at`).
 pub fn is_quest_place(room: &ShipRoom) -> bool {
-    let way = [humanity_ship::ship_structure::PASSAGE_PURPOSE, STREET_PURPOSE].contains(&room.room_type.as_str());
-    !way && whole_room(&room.id) == room.id
+    !is_way(room) && whole_room(&room.id) == room.id
 }
 
 /// True when `p` lies inside `room`'s box (its faces included).
@@ -229,8 +257,8 @@ impl GameWorld {
     /// id names the world (`ship_name`). The ship the relay loaded its plots from (the same
     /// `ShipStructure::ship_for_relay`), so the rooms and the plots can never disagree.
     pub(crate) fn load_ship_rooms(&mut self, ship: &ShipStructure) {
-        self.rooms = shared_rooms(ship);
-        self.room_finder = RoomFinder::of(&self.rooms);
+        self.rooms = Arc::new(shared_rooms(ship));
+        self.room_finder = Arc::new(RoomFinder::of(&self.rooms));
         self.ship_name = ship.id.clone();
         let (streets, places): (Vec<&ShipRoom>, Vec<&ShipRoom>) = self.rooms.iter().partition(|r| r.room_type == STREET_PURPOSE);
         tracing::info!(
@@ -244,7 +272,7 @@ impl GameWorld {
 
     /// Room `id`.
     pub fn room(&self, id: &str) -> Option<&ShipRoom> {
-        self.room_finder.by_id.get(id).map(|&i| &self.rooms[i])
+        self.room_finder.room(&self.rooms, id)
     }
 
     /// The rooms someone arriving at `at` is told of (the welcome's `rooms`): every place of the ship, and the stretches of
@@ -256,32 +284,14 @@ impl GameWorld {
         self.rooms.iter().enumerate().filter(|(i, r)| r.room_type != STREET_PURPOSE || near.contains(i)).map(|(_, r)| r).collect()
     }
 
-    /// The room a point is in: the SMALLEST room whose box holds it, so a point in the mess
-    /// hall is in the mess hall, not just in the Commons around it.
+    /// The room a point is in (`room_at`).
     pub fn room_for_position(&self, position: [f32; 3]) -> Option<RoomInfo> {
-        let (x, z) = (position[0], position[2]);
-        self.room_finder
-            .near
-            .around([x, z, x, z])
-            .into_iter()
-            .map(|i| &self.rooms[i])
-            .filter(|r| room_contains(r, position))
-            .min_by(|a, b| {
-                let va = a.size[0] * a.size[1] * a.size[2];
-                let vb = b.size[0] * b.size[1] * b.size[2];
-                va.partial_cmp(&vb).unwrap_or(std::cmp::Ordering::Equal)
-            })
-            .map(|r| self.room_info(r))
+        room_at(&self.room_finder, &self.rooms, position).map(|i| self.room_info(&self.rooms[i]))
     }
 
-    /// Where someone with no plot and no named spawn arrives: the ship's guest spot (the
-    /// Commons, `ShipStructure::guest_spawn`, at eye height), else the middle of the first room
-    /// at standing height, else the old [0, 1, 0] for a relay with no ship at all.
+    /// Where a guest arrives (`spawn_of`).
     pub(crate) fn default_spawn_position(&self) -> [f32; 3] {
-        if let Some(g) = self.ship_plots.guest_spawn {
-            return [g.x, g.y, g.z];
-        }
-        self.rooms.first().map(|r| room_point(r, None)).unwrap_or([0.0, 1.0, 0.0])
+        spawn_of(&self.ship_plots, &self.rooms)
     }
 
     /// The rooms the explore quest asks a player to visit (`is_quest_place`).
@@ -319,6 +329,12 @@ impl GameWorld {
     /// its "find your home" step, or take the step away from a guest. Called on every join
     /// (handle_game_join), so a plot handed out afresh or given back is what the quest reads.
     pub fn set_home_plot(&mut self, player_id: u64, plot: Option<&PlotArrival>) {
+        if let Some(w) = self.walkers.get(&player_id) {
+            let mut now = w.now();
+            now.own_plot = plot.map(|p| (p.id.clone(), (glam::Vec3::from(p.origin), glam::Vec3::from(p.origin) + glam::Vec3::from(p.size))));
+            // Their quest may ask for where they stand.
+            now.somewhere = None;
+        }
         let rooms = self.quest_places().count();
         let Some(e) = self.entities.get_mut(&player_id) else { return };
         let Some(obj) = e.components.as_object_mut() else { return };
@@ -341,7 +357,7 @@ impl GameWorld {
     /// What a player's move to `position` did to their quest, and the greeting it earns: the
     /// first visit to a room counts (and its crew member says hello); once every room is
     /// visited, stepping onto their own plot finishes "find your home". Called by
-    /// handle_game_position_update for every accepted move.
+    /// the crowd whenever they come into another place (crowd/mod.rs `after_steps`).
     pub fn quest_step_at(&mut self, player_id: u64, position: [f32; 3]) -> (Option<QuestProgress>, Option<(String, String)>) {
         if let Some(room) = self.room_for_position(position) {
             // A passage (purpose "corridor") is a way through, no place to visit or be greeted in.
@@ -590,7 +606,7 @@ mod tests {
         }
         let plots = &world.ship_plots.plots;
         assert!(plots.len() >= 2, "the shipped ship has plots");
-        for r in &world.rooms {
+        for r in world.rooms.iter() {
             for pl in plots {
                 let apart = r.position[0] + r.size[0] <= pl.origin.0
                     || pl.origin.0 + pl.size.0 <= r.position[0]
@@ -932,7 +948,7 @@ mod tests {
     #[test]
     fn every_room_of_the_ship_has_a_floor_of_its_own() {
         let world = GameWorld::new();
-        for r in &world.rooms {
+        for r in world.rooms.iter() {
             let step = 0.25_f32;
             let (nx, nz) = ((r.size[0] / step) as usize, (r.size[2] / step) as usize);
             let own = (0..=nx).flat_map(|i| (0..=nz).map(move |k| (i, k))).any(|(i, k)| {
@@ -1380,7 +1396,7 @@ mod tests {
     #[test]
     fn the_explore_quest_lists_no_passage() {
         let mut world = GameWorld::new();
-        world.rooms.iter_mut().find(|r| r.room_type == "street").expect("a street is a room").room_type = humanity_ship::ship_structure::PASSAGE_PURPOSE.to_string();
+        std::sync::Arc::make_mut(&mut world.rooms).iter_mut().find(|r| r.room_type == "street").expect("a street is a room").room_type = humanity_ship::ship_structure::PASSAGE_PURPOSE.to_string();
         let passages: Vec<ShipRoom> = world.rooms.iter().filter(|r| r.room_type == "corridor").cloned().collect();
         assert_eq!(passages.len(), 1, "the street made a passage is the one passage");
         let id = world.spawn_player("e11e0005", [0.0, 1.0, 0.0]);

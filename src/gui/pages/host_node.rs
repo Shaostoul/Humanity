@@ -777,7 +777,7 @@ fn start_with(
     let spawned = std::thread::Builder::new()
         .name("humanity-local-node".to_string())
         .spawn(move || {
-            let rt = match tokio::runtime::Builder::new_multi_thread().enable_all().build() {
+            let rt = match crate::relay::cores::runtime() {
                 Ok(rt) => rt,
                 Err(e) => {
                     let _ = relay_tx

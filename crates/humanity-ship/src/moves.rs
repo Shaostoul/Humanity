@@ -53,8 +53,10 @@ pub struct MovingRules {
 pub struct DeliveryRules {
     pub in_view_m: f32,
     pub out_of_view_m: f32,
-    /// Seconds between two messages of movement to one person (src/relay/handlers/game_moves.rs).
+    /// Seconds between two messages of movement to one person (src/relay/crowd/beat.rs).
     pub batch_every_s: f32,
+    /// How long the stretches are that the ship is cut into along its length, each with a beat of its own, metres.
+    pub stretch_m: f32,
     /// How often somebody is sent the players near them, the nearest first: a player belongs to the first of these
     /// that takes them.
     pub paces: Vec<Pace>,
@@ -125,6 +127,7 @@ impl SharedWorldRules {
             ("in_view_m", d.in_view_m),
             ("out_of_view_m", d.out_of_view_m),
             ("batch_every_s", d.batch_every_s),
+            ("stretch_m", d.stretch_m),
             ("others_every_s", d.others_every_s),
             ("still_every_s", d.still_every_s),
         ];
@@ -148,6 +151,10 @@ impl SharedWorldRules {
         }
         if d.out_of_view_m < d.in_view_m {
             return Err(format!("out_of_view_m ({}) must be at least in_view_m ({})", d.out_of_view_m, d.in_view_m));
+        }
+        // Whoever somebody sees is in their stretch or in one beside it.
+        if d.stretch_m < d.out_of_view_m {
+            return Err(format!("stretch_m ({}) must be at least out_of_view_m ({})", d.stretch_m, d.out_of_view_m));
         }
         // Past a quarter second the game stops walking a person on (net/sync.rs MAX_EXTRAPOLATION_S),
         // and past a second without a row it starts drawing them afresh (RESYNC_GAP_S).
@@ -371,6 +378,7 @@ mod tests {
         assert!(SharedWorldRules::parse(&text.replace("on_foot_mps: 25.0", "on_foot_mps: -1.0")).is_err());
         assert!(SharedWorldRules::parse(&text.replace("slack_m: 1.0", "slack_m: inf")).is_err());
         assert!(SharedWorldRules::parse(&text.replace("out_of_view_m: 300.0", "out_of_view_m: 100.0")).is_err());
+        assert!(SharedWorldRules::parse(&text.replace("stretch_m: 300.0", "stretch_m: 299.0")).is_err(), "somebody in view two stretches off");
         // What a row of movement cannot say, and paces that are not from near to far.
         assert!(SharedWorldRules::parse(&text.replace("out_of_view_m: 300.0", "out_of_view_m: 900.0")).is_err(), "farther than a row can say");
         assert!(SharedWorldRules::parse(&text.replace("nearest: 24, within_m: 80.0", "nearest: 24, within_m: 8.0")).is_err());

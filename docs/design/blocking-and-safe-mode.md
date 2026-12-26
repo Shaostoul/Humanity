@@ -347,7 +347,7 @@ everyone who is not a current friend, new keys included.
 | Group messages | Hidden by author key | None (the creator can remove them) |
 | Being added to a group | n/a | An admit needs your own signed join |
 | Friends-only profile fields | n/a | A taken-back pass opens nothing |
-| Figure and name in the game | Not drawn (`hides_player` in `src/engine/block.rs`), nor in the "here" list | Each player's key travels beside their name; another player is sent only a player's name, look and key (`PLAYER_FIELDS_SEEN_BY_OTHERS` in `game_interest.rs`) |
+| Figure and name in the game | Not drawn (`hides_player` in `src/engine/block.rs`), nor in the "here" list | Beside each player's name comes who they are: a short id and the first 8 letters of their key. When those are the letters of somebody on your list, that person stays undrawn while your app asks for the whole key, which says whether it is them (`src/engine/whose_key.rs`, 2026-12-26). Another player is sent only a player's name, look and that (`PLAYER_FIELDS_SEEN_BY_OTHERS` in `game_interest.rs`) |
 
 The block list is a set of identity keys, never names: names change, and the same name on another
 server is another person.

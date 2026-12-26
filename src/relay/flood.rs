@@ -1191,9 +1191,9 @@ impl Flood {
         Ok(Lane::Known)
     }
 
-    /// May `key`, of `tier`, send one more message now? Err(Some(wait)) the first time a wait
+    /// May `id` ([`key_id`], worked out once for the connection: this is asked for every message), of `tier`, send one more now? Err(Some(wait)) the first time a wait
     /// starts (the caller tells the person), Err(None) for the rest of that wait.
-    pub fn take_message(&self, key: &str, tier: Tier, now: Instant) -> Result<(), Option<u64>> {
+    pub fn take_message(&self, id: &KeyId, tier: Tier, now: Instant) -> Result<(), Option<u64>> {
         let per_minute = self.settings().allowances.of(tier).messages_per_minute;
         if per_minute == 0 {
             return Ok(());
@@ -1202,8 +1202,7 @@ impl Flood {
         let live = &mut *live;
         let per_sec = f64::from(per_minute) / 60.0;
         let burst = (f64::from(per_minute) / 10.0).max(60.0);
-        let kid = key_id(key);
-        let k = live.key_messages.place(&kid, &OVERFLOW_KEY, now, |b: &Bucket| b.quiet(now));
+        let k = live.key_messages.place(id, &OVERFLOW_KEY, now, |b: &Bucket| b.quiet(now));
         let b = live.key_messages.map.entry(k).or_insert_with(|| Bucket::full(burst, now));
         b.refill(now, burst, per_sec);
         if b.tokens >= 1.0 {

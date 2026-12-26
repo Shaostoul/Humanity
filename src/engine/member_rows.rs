@@ -160,14 +160,16 @@ pub struct Members {
     writing: Option<(String, Instant, bool)>,
     /// Whose key is on its way and what for, and since when it was asked.
     wanted: Option<(String, For)>,
-    keys_asked: HashMap<String, Instant>,
+    pub(super) keys_asked: HashMap<String, Instant>,
     /// The keys that were asked for by their id: this app watches these people too.
     fetched: Vec<String>,
+    /// When the people drawn in the shared world were last looked over (engine/whose_key.rs).
+    pub(super) world_looked: Option<Instant>,
 }
 
 impl Members {
     /// The id of `key`, remembering both.
-    fn learn(&mut self, key: &str) -> String {
+    pub(super) fn learn(&mut self, key: &str) -> String {
         if let Some(id) = self.ids.get(key) {
             return id.clone();
         }
@@ -180,6 +182,11 @@ impl Members {
     /// `row` with its whole key, when this app has it.
     fn with_key(&self, row: &Row) -> Row {
         Row { key: self.keys.get(&row.id).cloned().unwrap_or_default(), ..row.clone() }
+    }
+
+    /// The whole key of `id`, when this app has it.
+    pub(super) fn whole_key(&self, id: &str) -> Option<&str> {
+        self.keys.get(id).map(String::as_str)
     }
 
     fn note(&mut self, row: &Row) {

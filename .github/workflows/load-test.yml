@@ -32,6 +32,18 @@ on:
         description: 'How many the shared world takes at once (0: no limit; empty: the shipped number)'
         default: ''
         type: string
+      homes:
+        description: 'How many of the walkers ask for a home and walk in it, round the ring; the others are in the square'
+        default: '0'
+        type: string
+      columns:
+        description: 'Open that many columns of homes for this run, some 70 each (empty: the shipped number, data/ship/homes.ron)'
+        default: ''
+        type: string
+      cores:
+        description: 'Give the relay only so many of the four cores (empty: all of them, shared with the crowd)'
+        default: ''
+        type: string
       slow:
         description: 'How many walkers have a line that stops for 5, 10 and 20 seconds, as a phone in a lift'
         default: '0'
@@ -40,6 +52,15 @@ on:
         description: 'The max_connections setting to try (empty: the shipped one)'
         default: ''
         type: string
+
+      crowd_threads:
+        description: 'Threads the crowd runs on'
+        default: '2'
+        type: string
+      profile:
+        description: 'Also note where the relay spends its processor time'
+        default: false
+        type: boolean
 
 permissions:
   contents: read
@@ -71,8 +92,13 @@ jobs:
           key: deploy-relay-2204-${{ runner.arch }}-${{ hashFiles('Cargo.lock') }}
           restore-keys: deploy-relay-2204-${{ runner.arch }}-
 
+      # For a profile with frame pointers, which is how perf finds out who called whom (a full build, some 15 minutes longer).
       - name: Build the relay
-        run: cargo build --release --features relay --no-default-features
+        env:
+          PROFILE: ${{ inputs.profile }}
+        run: |
+          if [ "$PROFILE" = true ]; then export RUSTFLAGS="-C force-frame-pointers=yes"; fi
+          cargo build --release --features relay --no-default-features
 
       - uses: actions/upload-artifact@v4
         with:
@@ -114,6 +140,11 @@ jobs:
           WAITING: ${{ matrix.world != '0' && inputs.waiting || '0' }}
           PEOPLE: ${{ inputs.world_people }}
           SLOW: ${{ matrix.world != '0' && inputs.slow || '0' }}
+          HOMES: ${{ matrix.world != '0' && inputs.homes || '0' }}
+          CORES: ${{ inputs.cores }}
+          HOME_COLUMNS: ${{ inputs.columns }}
+          THREADS: ${{ inputs.crowd_threads || '2' }}
+          PROFILE: ${{ inputs.profile && '--profile' || '' }}
         run: |
           chmod +x target/release/HumanityOS
           # A socket is an open file, for the relay and for the crowd.
@@ -124,8 +155,10 @@ jobs:
           if [ "$SLOW" != "0" ]; then
             sudo sysctl -w net.ipv4.tcp_rmem="4096 16384 65536" net.ipv4.tcp_wmem="4096 16384 65536"
           fi
+          if [ -n "$PROFILE" ]; then sudo apt-get install -y -q "linux-tools-$(uname -r)" > /dev/null; fi
           mkdir -p load
-          node scripts/load-test.js "$STEPS" --rate "$RATE" --world "$WORLD" ${MAX:+--max-connections "$MAX"} ${PEOPLE:+--world-people "$PEOPLE"} --waiting "$WAITING" --slow "$SLOW" --out "load/${{ matrix.crowd }}.json"
+          if [ -n "$HOME_COLUMNS" ]; then sed -i "s/^    columns: [0-9]*,/    columns: $HOME_COLUMNS,/" data/ship/homes.ron; fi
+          node scripts/load-test.js "$STEPS" --rate "$RATE" --world "$WORLD" ${MAX:+--max-connections "$MAX"} ${PEOPLE:+--world-people "$PEOPLE"} --waiting "$WAITING" --homes "$HOMES" ${CORES:+--cores "$CORES"} --slow "$SLOW" --crowd-threads "$THREADS" $PROFILE --out "load/${{ matrix.crowd }}.json"
 
       - name: Show the table
         if: always()

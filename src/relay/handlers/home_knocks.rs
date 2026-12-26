@@ -41,11 +41,11 @@ pub async fn knock(state: &Arc<RelayState>, my_key: &str, raw: &serde_json::Valu
         return;
     }
     let Some(plot) = raw.get("plot").and_then(|v| v.as_str()) else { return };
-    let mut world = state.game_world.write().await;
+    let world = state.game_world.read().await;
     let Some(me) = world.find_player_entity(my_key) else { return };
     let at = Vec3::from(world.entities[&me].position);
     let now = relay_now_s();
-    if !world.beside_home(at, plot, AT_DOOR_M) || !world.home_doors.knock(me, plot, now) || world.home_doors.shown_out_of(my_key, now).contains(&plot) {
+    if !world.ground().beside_home(at, plot, AT_DOOR_M) || !world.home_doors.change().knock(me, plot, now) || world.home_doors.now().shown_out_of(my_key, now).contains(&plot) {
         return;
     }
     if let Some(person) = person_at(&world, plot).filter(|p| p != my_key) {
@@ -59,9 +59,9 @@ pub async fn let_in(state: &Arc<RelayState>, my_key: &str, raw: &serde_json::Val
         return;
     }
     let Some(by) = raw.get("by").and_then(|v| v.as_str()) else { return };
-    let mut world = state.game_world.write().await;
+    let world = state.game_world.read().await;
     let (Some(plot), Some(visitor)) = (home_of(&world, my_key).map(str::to_string), world.find_player_entity(by)) else { return };
-    if world.home_doors.opens_after_knock(visitor, &plot, my_key, relay_now_s()) {
+    if world.home_doors.change().opens_after_knock(visitor, &plot, my_key, relay_now_s()) {
         send_to(state, HashSet::from([by.to_string()]), &serde_json::json!({ "type": LET_IN, "plot": plot, "for_s": LET_IN_FOR_S }));
     }
 }

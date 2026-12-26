@@ -102,6 +102,7 @@ fn who_is_in_my_home_is_seen_there_only() {
             name: "Somebody".into(),
             look: None,
             key: Some(key.into()),
+            who: None,
             last_position: at,
             target_position: at,
             last_rotation: glam::Quat::IDENTITY,

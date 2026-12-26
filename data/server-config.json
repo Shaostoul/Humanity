@@ -3,7 +3,11 @@
   "server_description": "Open-source cooperative platform to end poverty and unite humanity.",
   "owner_key": "",
   "max_connections": 500,
-  "broadcast_capacity": 256,
+  "_comment_waiting": "What waits for one person whose connection is slow for a moment: waiting_messages at the most, and waiting_mb megabytes of what is for them alone. Past that the oldest goes, and their app asks for what it missed. Higher: a longer stall costs them nothing, and a crowd of stalled connections holds more memory.",
+  "waiting_messages": 256,
+  "waiting_mb": 2,
+  "_comment_cores": "cores_held_back: how many of this computer's processor cores the server leaves alone. 0 as shipped: a server uses every core there is. Running it on your own computer beside other things? 1 or 2 keeps those quick. Read when the server starts.",
+  "cores_held_back": 0,
   "_comment_reconnect": "reconnect_grace_secs: how long a player keeps their place in the game world after their connection drops. They keep their position and in-progress state, and resume exactly where they were if they get back in time. Sized against the client's own reconnect ladder (0.75s doubling to 60s), so 90 covers several attempts and most home-internet hiccups. Raise it for players on bad connections; 0 restores the old behaviour of dropping them the instant the socket dies.",
   "reconnect_grace_secs": 90,
   "features": {

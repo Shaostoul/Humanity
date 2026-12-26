@@ -275,7 +275,7 @@ claims a plot):
 
 The 5 s check that already goes with `game_time_sync` (shared_build's `game_pieces_check`) gains
 `home_v`. A panel holding another version asks for the view again, so a lost delta is mended within
-5 s. (A slow socket loses messages without a word: `relay.rs` `recv_skipping_lag` skips what it
+5 s. (A slow socket loses messages without a word: `post.rs` skips what it
 missed in the 256-message queue.)
 
 **How they are signed.** They travel on the socket you signed in on. The Dilithium3 sign-in

@@ -700,7 +700,7 @@ newcomers right now": `max_connections` (500) less the 20% kept for known member
    bytes, to everyone within 250 m, so the traffic grew with the square of the crowd. At 200 everyone
    was drawn where they had been 23 seconds before. **Now** each person is sent one message about 30
    times a second with a row of about 67 bytes for each mover: the 30 nearest whenever they moved, the
-   others at most four times a second (`handlers/game_moves.rs`; the numbers are in
+   others at most four times a second (`src/relay/crowd/beat.rs` since section 21; the numbers are in
    `data/ship/shared_world.ron`). The price is the 12 to 20 ms more that a move waits for the next message.
 3. **The relay's queue, past 256 people in the world.** Every socket reads one queue of 256 messages.
    The building check every 5 seconds put in a message a player, so past 256 players everybody skipped
@@ -709,7 +709,7 @@ newcomers right now": `max_connections` (500) less the 20% kept for known member
    made this worse, which only the run with 400 showed: it answered each skip with the whole list, and
    that made the socket skip again. It comes ten to twenty seconds after a skip now, and once.
 
-**What gives way next: one thing at a time in the relay, between 200 and 400 people in one square.** At 400
+**What gave way next: one thing at a time in the relay, between 200 and 400 people in one square** (mended 2026-12-26, section 21). At 400
 it sent 23 of its 30 messages a second to each person in the better run and 15 in the other, where the
 chat was 4 seconds late too, with only 1.2 of the 4 cores busy. So it is not short of processor: something
 that only one task may do at once is full. Most likely it is what is done while the world is locked (400
@@ -754,7 +754,7 @@ the size of the files after compression. A thousand visitors who open both are a
 2. *Built, section 15.* A limit of about 200 on people in the shared world, apart from the one on connections, with the chat open
    to the rest: a person walking in a crowd of 400 is sent eighty times what one who chats is, and past 200
    nobody has seen it hold twice.
-3. *Not done; section 16 took most of the messages away, and 400 walked with 0 skipped after it.* Find what fills up between 200 and 400 (a profile of the relay with 400 walking) and do less of it while
+3. *Done 2026-12-26, section 21.* Find what fills up between 200 and 400 (a profile of the relay with 400 walking) and do less of it while
    the world is locked. The cheapest thing to try is `batch_every_s` at 0.066, half as many messages.
 4. *Built, section 15.* A queue with a place number instead of "no room for newcomers", so that nobody has to guess when to
    try again.
@@ -891,11 +891,10 @@ walks. Ten walks of a minute each, with 20 to 50 ms of internet on either side.
 | 7.5 a second (the middle distance) | (0.15 m; 7.7 m/s) | 0.20 m; 5.4 m/s |
 | The rest: 4 a second before, 1.7 now | 0.95 m; 15.3 m/s | 0.90 m; 5.4 m/s |
 
-**What an arrival still costs.** Whoever comes into the world is sent everybody in view with their whole key, and all of
-them are sent the newcomer's: with 200 in view that is about 950 KB for the newcomer (`game_welcome`: 85 KB and 4.35 KB for
-each person, worked out from the runs at 50 and 200) and 850 KB for the others together (`game_player_joined`, 4.27 KB each).
-The key is 3.9 KB of each. The short id of section 19 in its place, and the whole key asked for when somebody is opened,
-would make 1,800 KB about 260. **Next**, once this work is on main, as main has changed the same messages meanwhile.
+**What an arrival costs.** Until 2026-12-26 whoever came into the world was sent everybody in view with their whole key, and all
+of them were sent the newcomer's: with 200 in view 950 KB for the newcomer and 850 KB for the others together, 3.9 KB of each
+person being the key. *Now the short id of section 19 stands in its place*, with the first 8 letters of the key (`WhoIs`,
+section 21).
 
 **On the ring** the floor's numbers run half way round each way and then start again (`humanity_core::round_the_ring`), some
 14,364 m on the shipped ship. A packed place says only where in a stretch of 1,024 m it is, so every message of movement
@@ -1092,17 +1091,24 @@ run of 2026-12-24 (51548917872) broke the member list, the packed movement and t
 were caught. The one that was not (a relay telling of each arrival at once) was a test that could not fail, and is
 mended.
 
-## 20. One queue for everybody, and a phone with a slow line (built 2026-12-24, not yet measured)
+## 20. A mailbox for every connection, and a phone with a slow line (built 2026-12-24, mailboxes 2026-12-26)
 
-Everything the relay sends goes into one queue of 256 messages (`broadcast_capacity` in
-`data/server-config.json`), and every connection reads all of it and picks out its own. A connection that
-is more than 256 messages behind skips to the newest and is told so (`resync`).
+What the relay says goes into the mailbox of whoever it is for (`src/relay/post.rs`): a chat line for everybody into all of
+them, somebody's welcome or a private answer into theirs alone. One mailbox holds 256 messages, and 2 MB of what is for that
+person alone (`waiting_messages` and `waiting_mb` in `data/server-config.json`). When more waits the oldest goes, and the app
+is told so (`resync`) and asks for what it missed.
 
-**How fast that queue fills.** Read from the code, with 15 moves a second from everyone who walks; the crew's
+**Until 2026-12-26 it was one queue for everybody**, which every connection read whole to pick out its own. With 1,600 people
+coming, 20 a second, the answers each of them gets while signing in (some 15) went past all the others: 300 a second, each
+copied 1,600 times. Whoever was a second behind missed 256 of them, and their welcome with them: 162 of 1,600 stood before a
+world that never opened. Being told of the skip made it worse, since every app then asked for its lists again. Now what others
+are told never costs anyone anything.
+
+**How fast that one queue filled.** Read from the code, with 15 moves a second from everyone who walks; the crew's
 share is from the load test. The run in section 16 with 200 and with 400 people skipped nothing, but every
 reader in it was a fast one, on the same machine.
 
-| Messages a second in the queue | main, before | With sections 14 and 16 |
+| Messages a second in the one queue | Before section 14 | With sections 14 and 16 |
 |---|---|---|
 | Moves, 200 walking | 3,000 (each move one message) | 30 (each beat one message, with everybody's rows in it) |
 | Moves, 400 walking | 6,000 | 30 |
@@ -1113,9 +1119,9 @@ reader in it was a fast one, on the same machine.
 | **Together, 200 / 400** | **about 3,050 / 6,100** | **about 33, whatever the crowd** |
 | **256 messages are** | **0.08 s / 0.04 s** | **about 8 s** |
 
-So a crowd no longer overruns it. What is left is one connection whose own line stops for longer than that:
-its frames wait in the system's buffers first (tens of KB, some seconds of a crowd), then in the queue for 8
-seconds, and then it skips.
+So the walkers no longer overran it, and since the mailboxes the arrivals do not either. What is left is one connection whose own line stops for longer than that:
+its frames wait in the system's buffers first (tens of KB, some seconds of a crowd), then in its mailbox,
+and past 256 messages it skips.
 
 **What a phone on a slow line loses then.**
 
@@ -1137,12 +1143,108 @@ seconds, and then it skips.
 1. *Seen by the owner (built)*: how many messages the slowest connection is behind, of how many, and how many times in the last
    hour one missed some, in Server Settings, System health (the website) and Servers you run, Health (the app). It is the
    first figure to look at when a crowd says the server is slow (`queue_watch.rs`).
-2. *Measurable (built, not run yet)*: `scripts/load-test.js --slow N` gives N of the walkers a line that stops for 5, 10 and
+2. *Measurable (built)*: `scripts/load-test.js --slow N` gives N of the walkers a line that stops for 5, 10 and
    20 seconds, as a phone's does in a lift, and says how long after it they are told of the present again, how often the
    relay skipped, and how many comings and goings that had cost them.
-3. *Not built: a queue for each connection, holding only what is meant for that person*. It waits for the
-   measurement: it is worth its code if there are skips at 400 or slow readers holding the rest up. One task then reads the shared queue, decides once for whom
+3. *Built 2026-12-26 for the shared world's movement, comings and goings (section 21); not built for the rest*: a queue for each
+   connection, holding only what is meant for that person. For the rest it is worth its code if there are skips at 400 or slow readers holding the rest up. One task then reads the shared queue, decides once for whom
    a message is (the conditions that now stand in every connection's loop, some thirty of them), writes it out
    as text once instead of once a reader, and puts it in those queues. Two things come with it: 400 connections are
    no longer woken 33 times a second each for what is not theirs, and a full queue is that person's alone. It goes in
    the place of "what the one busy task does at 400" and before invite day.
+
+## 21. A crowd on every core (built 2026-12-26)
+
+The operator, on a server that stood still past 400 people in one square: "We need to fix that. We need to use all cores on CPU
+and GPU." And on a first plan that named four cores and a thousand people: "Why not max on 1 core on all cores? Why set an
+arbitrary value like 4 and 1,000?" So there is no number of cores and no number of people in the code or in what it is held
+to: the server uses every core it finds, and what counts is what each added one carries.
+
+**What was wrong**, measured that day on 4 cores with everybody walking in the square:
+
+| People | Position age, middle | World locked, of each second | Steps let through a second (15 a person are walked) | Cores busy |
+|---|---|---|---|---|
+| 300 | 48 ms | | 4,500, all | 1.2 |
+| 400 | 1,774 ms | 0.81 s | 6,314 | 1.2 |
+| 800 | 5,902 ms | 0.87 s | 2,624 | 1.1 |
+| 1,200 | 6,276 ms | 0.88 s | 1,310 | 1.2 |
+
+One lock stood round the whole world. Every step took it alone, and under it looked at every other person to see who came into
+view, so a step cost more the more people there were (0.08 ms with 400, 0.57 with 1,200). Every beat took it too and wrote
+everybody's message under it. Two or three of the four cores had nothing to do.
+
+**How it is now** (`src/relay/crowd/`):
+
+1. *A step takes no lock that anybody else needs.* Each person has a cell of their own (`walker.rs`: where they are, how far they
+   may still go, their newest row). The task of their own connection judges the step there, by what is the same for everybody
+   and hardly ever changes (`ground.rs`: the ship, the rules, the doors of the homes). It looks at nobody else.
+2. *The ring is cut into stretches* of 300 m (`stretch_m`), each with a beat of its own, 30 a second. A beat copies where the people in
+   its stretch and the two beside it are, some tenths of a millisecond, and works from the copy without a lock (`beat.rs`): who
+   came into each person's view and who left it, the rows that are due, the news about those they see.
+3. *As many workers as the server uses cores* do that, 32 people at a time, the stretches in turn (`turns.rs`). So a crowd in one
+   stretch never slows another, and a private message waits for a core no longer than 32 people take.
+4. *What a person is sent goes to their own connection* on a line of its own, beside their mailbox (section 20). When their
+   line has no room they are not looked at until it has, and are then sent what is true at that moment, so nothing is lost
+   and nothing old is sent.
+5. *Whatever else happens in the world* (the crew, building, trading, joining and leaving) still takes the world's lock, but not one
+   step and not one beat waits for it.
+
+**Order and fairness** are as they were: nobody is skipped, whoever has the longest to go is not put behind, and nothing about
+somebody reaches a person after that one went out of their view, since the beat of the stretch they are in is the only
+writer of it. What was put into their mailbox before a beat (the welcome, above all) arrives before what that beat says.
+
+**How many cores.** All there are. Whoever runs a server on the computer they also use holds some back
+(`cores_held_back` in `data/server-config.json`, 0 as shipped; `src/relay/cores.rs`), read when the server starts.
+
+**Short names in place of whole keys.** A person comes into view as `who`: their id (some 22 letters, section 19) and the first 8 letters of their
+key, where the whole key's 3,904 letters stood. An app asks for the whole key (`member_key`) only of whoever needs one: the
+person you face near by, whoever stands in your home, and somebody whose key begins like that of a person you blocked, who
+is not drawn until the key has said whether it is them (`src/engine/whose_key.rs`). The app checks that a key is the id's before it uses it.
+Nobody learns more about anybody than before: the id and those letters can be worked out from the key that was sent until then.
+
+**What each core carries** (2026-12-26, GitHub run 51938329652: the relay held to 1, 2 and 3 cores one after the other on the same
+computer, 20 people arriving a second, everybody walking; "late" is how old the latest 1 of 100 positions is when it arrives):
+
+| Everybody in one square | 1 core | 2 cores | 3 cores |
+|---|---|---|---|
+| People with the latest 1 of 100 under 100 ms, quick computer (AMD EPYC 9V45) | 720 | 1,035 | 1,260 |
+| Pairs of people each core carries then | 520,000 | 535,000 | 530,000 |
+| The same people on a slow one (EPYC 7763) | about 560 | 760 | 830 |
+| 1,400 people, quick computer: middle / late | 77 / 256 ms | 57 / 135 ms | 50 / 116 ms |
+| 1,400 people, slow computer: middle / late | 153 / 447 ms | 75 / 215 ms | 74 / 198 ms |
+
+In one square everybody sees everybody, so the work grows with the square of the people, and four cores carry twice as many people as one.
+Counted in pairs an added core carries what the first does. (On the slow computer less: GitHub's four cores are threads, two to a real
+core as far as we can tell, and the people of the test run on the same ones, so 3 is more than half of what there is.)
+
+| Spread over their homes, 2 km of the ring, slow computer | 1 core | 2 cores | 3 cores |
+|---|---|---|---|
+| 1,000 people: middle / late | 51 / 199 ms | 43 / 117 ms | |
+| 1,400, 1,600, 1,600 people | 77 / 325 ms | 49 / 178 ms | 57 / 183 ms |
+| 2,200 people | | 77 / 275 ms | 91 / 282 ms (the test's own computer full) |
+
+**Where it ends, and why.** It does not break any more, it slows: with every core full (1 core from about 1,200 people in one square) positions
+come later, and still everybody got in, up to 2,800 people, nobody missed a message and nobody was put out. Until that day 162
+of 1,600 were never answered (section 20). What a full core does with 1,000 people in one square, before the three savings below: 28% who sees whom, 24%
+handing messages to the network, 19% reading what people's apps send, 9% the attacks' step.
+
+**The next limit is the line to the internet**, not the processor: 1,000 people in one square are 256 Mbit/s, 1,800 are 741 (32 to 52 KB/s
+a person); spread over their homes 7 KB/s a person, 157 Mbit/s for 2,800. Two things would lower it: showing the people further off more seldom in a
+large crowd (most of what is sent are the positions of people past the 24 nearest, every 0.6 s; every 1.2 s would nearly halve
+it), and fewer of them (the nearest few hundred). And the arrival: everybody who comes is told of everybody there and they of them,
+some 400 bytes each time, 1.7 GB for 1,200 people in a minute (6.3 GB before the short names).
+
+**Three savings the profile showed** (`--profile` of the load test names whose function the time is): the WebSocket library cleared a
+buffer of 128 KB before every read (4 KB now, which also is 120 MB less memory for 1,000 people); the attacks' step compared everybody with
+everybody by their whole keys ten times a second, with no attack on; and whoever walked 2 m was looked at again against every home
+within 300 m (10 m now). Together, on the same kind of computer: 1,400 people over their homes on 1 core late by 325 ms where it was 568,
+and 2,200 on 2 cores by 275 where it was 560.
+
+**Could a graphics card help the server?** Hardly: the sums that a card is good at are the smaller part of the work, the rest is handing
+each person's message to the network, and carrying a crowd's places to a card and the answers back 30 times a second would cost
+about as much as working them out.
+
+**Held by** `relay::crowd::tests` (each seen red once, with the fault named in it), among them `nobodys_step_waits_for_the_world`,
+`a_step_looks_at_nobody_else` (a step's cost may not grow with how many people there are),
+`a_crowd_in_one_place_holds_up_nobody_in_another`, `nobody_vanishes_where_one_stretch_ends`,
+`a_slow_line_loses_nothing_and_holds_up_nobody`; `relay::cores::tests`; `engine::whose_key::tests`.
