@@ -1853,6 +1853,11 @@ the orchestrator's note on the Commons at noon: "thin small trees". Now:
   slim young one of 8 m: every other tree along the walk across the Fore Green, where the Hub Green has cherries. **The maple** is the
   third: two on every park's lawn, to sit under. An oak is a line in the same file away, and only for soil deeper than the
   deck's 1.2 m. **None of their branches is in the way** of a street, a lamp or a window: a test holds every plan to it.
+- **Lavenders, roses, sages and what else is built from its parts** and stands alone is drawn by itself near by, as the trees are: whole within
+  6 m, plain past it, three plants of a kind for all of them, each turned its own way. For an afternoon they were part of their garden's one
+  mesh, all of them whole. The planted roof of the town hall was 450,000 triangles then, every lamp whose light reached it drew them all for
+  its shadows, and the lamps' shadows at home 1's gate went from 4.6 to 6.0 ms. Now 120,000 to 136,000 (counted), each in the shadows of the
+  lamps that reach it.
 - **Near you each tree is drawn by itself**, whole within 14 m and plain beyond, a leaf in four twice as large;
   farther off it is part of its garden's one mesh, and then a picture, as before. Every one is turned its own way
   and up to 7% taller or shorter, the same at each distance.

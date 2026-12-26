@@ -63,6 +63,11 @@
 //! by and plain past `TREE_NEAR_M`, from two meshes a kind that every garden shares; they cast shadows and stand
 //! in mirrors as anything drawn does. The far mesh and the pictures hold the plain ones.
 //!
+//! WHAT IS BUILT FROM ITS PARTS (2026-12-25, crates/humanity-terrain/src/crop_mesh.rs) and stands alone, a lavender, a rose, a sage, is drawn
+//! by itself near by too, whole to `ONE_NEAR_M` and plain past it. In its garden's one mesh all of it was whole, and every lamp whose light
+//! reached the garden drew all of it for its shadows: the town hall's roof had 450,000 triangles, and the lamps' shadows at home 1's gate
+//! had become 1.4 ms dearer.
+//!
 //! THE GROUND (2026-12-20). Under the plants, each plan's `ground` (crates/humanity-ship/src/
 //! gardens.rs, "THE GROUND"): its areas drawn in their looks from data/ship/looks.ron over every
 //! planted plot, the player's own included whether or not they garden it, at every distance
@@ -239,6 +244,28 @@ fn tree_key(crop: &str, stage: u32, plain: bool) -> String {
 /// Whether `crop` is a tree with a full crown (data/plants_visual.ron `crown`, `planet_tree`).
 fn crowned(visuals: &PlantVisualRegistry, crop: &str) -> bool {
     visuals.get(crop).is_some_and(tree_mesh::stands_as_a_tree)
+}
+
+/// How many plants of a kind built from its parts are made for all that stand alone, each turned its own way.
+const ONES: u32 = 3;
+
+/// The plant pass key of such a plant (`crops` in data/plants_visual.ron), `age` hundredths grown: `one` of `ONES`.
+fn one_key(crop: &str, age: u32, one: u32, plain: bool) -> String {
+    format!("{GROUP_PREFIX}one:{crop}:{age}:{one}:{}", if plain { "plain" } else { "full" })
+}
+
+/// Its growth as its key has it.
+fn hundredths(t: f32) -> u32 {
+    (t * 100.0).round() as u32
+}
+
+/// The key of the mesh a lone plant is drawn with near by, whole or plain; None for one that stays in its garden's mesh.
+fn lone_key(visuals: &PlantVisualRegistry, plant: &LonePlant, plain: bool) -> Option<String> {
+    if crowned(visuals, &plant.crop) {
+        return Some(tree_key(&plant.crop, garden_tree_stage(plant.t), plain));
+    }
+    visuals.crop(&plant.crop)?;
+    Some(one_key(&plant.crop, hundredths(plant.t), (plant.seed % u64::from(ONES)) as u32, plain))
 }
 
 /// Garden plan `plan`'s beds (each a catalog type whose medium is soil: `GrowMedium::soil`,
@@ -480,7 +507,8 @@ fn prepare_far(state: &EngineState, far: &BTreeSet<Garden>) {
 /// its plan sows, else the one data/world/showcase.ron sows in its machine; the plants a plot holds
 /// come from the crop's own ground per plant.
 ///
-/// Then each tree with a full crown that stands alone in a near garden, once whole and once plain (`tree_draws`).
+/// Then each tree with a full crown that stands alone in a near garden, and each plant built from its parts, once whole and once plain
+/// (`tree_draws`).
 /// All of them go by the recipes too: `visuals`, whose text's hash is `vis_hash`.
 pub(crate) fn jobs(state: &EngineState, visuals: &PlantVisualRegistry, vis_hash: u64) -> Vec<GroupJob> {
     if gpu_ref!(state).renderer.room_gi.neighbours_off {
@@ -514,15 +542,25 @@ pub(crate) fn jobs(state: &EngineState, visuals: &PlantVisualRegistry, vis_hash:
     out
 }
 
-/// The jobs of the trees with full crowns, whole and plain, that `gardens` leave to be drawn by themselves (`CropDraw::apart`).
+/// The jobs of what `gardens` leave to be drawn by itself (`CropDraw::apart`), whole and plain: the trees with full crowns, and `ONES` of each
+/// plant built from its parts.
 fn tree_jobs(gardens: &[GroupJob], visuals: &PlantVisualRegistry) -> Vec<GroupJob> {
-    let trees: BTreeSet<(&str, u32)> = gardens.iter().flat_map(|j| &j.crops).filter(|c| c.apart && crowned(visuals, &c.def_id)).map(|c| (c.def_id.as_str(), garden_tree_stage(c.t))).collect();
-    trees.into_iter().flat_map(|(crop, stage)| [false, true].map(|plain| tree_job(tree_key(crop, stage, plain), crop, stage, plain))).collect()
+    let apart = || gardens.iter().flat_map(|j| &j.crops).filter(|c| c.apart);
+    let trees: BTreeSet<(&str, u32)> = apart().filter(|c| crowned(visuals, &c.def_id)).map(|c| (c.def_id.as_str(), garden_tree_stage(c.t))).collect();
+    let plants: BTreeSet<(&str, u32)> = apart().filter(|c| visuals.crop(&c.def_id).is_some()).map(|c| (c.def_id.as_str(), hundredths(c.t))).collect();
+    let trees = trees.into_iter().flat_map(|(crop, stage)| [false, true].map(|plain| tree_job(tree_key(crop, stage, plain), crop, stage, plain)));
+    let plants = plants.into_iter().flat_map(|(crop, age)| (0..ONES).flat_map(move |one| [false, true].map(|plain| lone_job(one_key(crop, age, one, plain), crop, age as f32 * 0.01, plain))));
+    trees.chain(plants).collect()
 }
 
 /// The job of one tree with a full crown by itself.
 fn tree_job(key: String, crop: &str, stage: u32, plain: bool) -> GroupJob {
-    let crops = vec![CropDraw { def_id: crop.to_string(), slot: 0, t: stage as f32 * 0.25, wilt: 0.0, dead: false, holds: 1, apart: false }];
+    lone_job(key, crop, stage as f32 * 0.25, plain)
+}
+
+/// The job of one plant by itself, its foot at the origin.
+fn lone_job(key: String, crop: &str, t: f32, plain: bool) -> GroupJob {
+    let crops = vec![CropDraw { def_id: crop.to_string(), slot: 0, t, wilt: 0.0, dead: false, holds: 1, apart: false }];
     GroupJob { key, sig: 1, layout: GroupLayout::Alone, crops, cap_share: if plain { FAR_SHARE } else { 1.0 } }
 }
 
@@ -1342,10 +1380,14 @@ fn blossoms<'a>(ship: impl Into<Zones<'a>>, view: &'a NeighbourView, plans: &'a 
 /// 8,600 triangles at most within this and 3,000 beyond, in four draws and three. The leaves in its pictures of
 /// twigs are cut out a pixel at a time, which no count of triangles tells: only the measured frame does.
 const TREE_NEAR_M: f32 = 14.0;
+/// The same of a plant built from its parts: of the planted roof's 124 there are six to sixteen whole then, 23,000 to 37,000 triangles, and
+/// the others plain, 100,000 together, where all of them whole are 530,000 (counted from the files, 2026-12-25).
+const ONE_NEAR_M: f32 = 6.0;
 
 /// This frame's trees with full crowns in the gardens near the eye into `out`, each by itself: at every site whose garden
 /// is drawn near (`levels_at`), the lone plants (`lone`) that have a crown, each standing, turned and as tall as it is in
-/// the garden's far mesh (`far_placement`), so that the one dissolves into the other.
+/// the garden's far mesh (`far_placement`), so that the one dissolves into the other. And those built from their parts, each at its own
+/// place, as one of the `ONES` of its kind.
 #[allow(clippy::too_many_arguments)]
 fn tree_draws<'a>(ship: impl Into<Zones<'a>>, view: &'a NeighbourView, plans: &'a SitePlans, own: Option<&'a Plot>, eye: Vec3, lone: &BTreeMap<Garden, Vec<LonePlant>>, visuals: &PlantVisualRegistry, slots: &dyn Fn(&str) -> Option<Vec<(usize, usize)>>, out: &mut Vec<RenderObject>) {
     for site in sites(ship, view, plans).chain(own.map(|p| Site::of_plot(p, &[]))) {
@@ -1355,14 +1397,16 @@ fn tree_draws<'a>(ship: impl Into<Zones<'a>>, view: &'a NeighbourView, plans: &'
             let near = site.garden_away(*at, eye).and_then(|away| levels_at(away, false).into_iter().flatten().find(|(level, _)| *level == Level::Near));
             let Some((_, fade)) = near else { continue };
             let corner = site.at(*at);
-            for plant in lone.get(plan).into_iter().flatten().filter(|p| crowned(visuals, &p.crop)) {
+            for plant in lone.get(plan).into_iter().flatten() {
+                let Some(keys) = lone_key(visuals, plant, false).zip(lone_key(visuals, plant, true)) else { continue };
+                let whole_to = if crowned(visuals, &plant.crop) { TREE_NEAR_M } else { ONE_NEAR_M };
                 let (spot, yaw, tall) = far_placement(plant, true);
                 let position = corner + turn * (plant.pos + spot);
                 // No tree is near enough to be whole while its garden is dissolving (`NEAR_M`), so one
                 // fade is enough.
-                let details = [(false, TREE_NEAR_M), (true, f32::MAX)];
-                for (plain, own_fade) in levels_in((position - eye).length(), &details).into_iter().flatten() {
-                    let slots = slots(&tree_key(&plant.crop, garden_tree_stage(plant.t), plain)).unwrap_or_default();
+                let details = [(&keys.0, whole_to), (&keys.1, f32::MAX)];
+                for (key, own_fade) in levels_in((position - eye).length(), &details).into_iter().flatten() {
+                    let slots = slots(key).unwrap_or_default();
                     let fade = if fade == 0.0 { own_fade } else { fade };
                     out.extend(slots.into_iter().map(|(mesh, material)| RenderObject { fade, position, rotation: turn * Quat::from_rotation_y(yaw), scale: Vec3::new(1.0, tall, 1.0), mesh, material }));
                 }
@@ -1987,13 +2031,13 @@ mod tests {
 
     /// A TREE WITH A FULL CROWN STANDS BY ITSELF NEAR BY (2026-12-25): a near garden's own mesh leaves such a tree out, and
     /// `tree_draws` stands it, whole near the eye and plain farther off, once a level's mesh is made (`tree_jobs`, one a
-    /// kind and stage); exactly where, and turned and as tall as, the garden's far mesh has it. A tree without a crown stays in
-    /// the garden's mesh.
+    /// kind and stage); exactly where, and turned and as tall as, the garden's far mesh has it. A plant with neither a crown nor parts
+    /// stays in the garden's mesh.
     #[test]
     fn a_tree_near_by_stands_where_the_far_mesh_has_it() {
         let ship = ship_on_p1();
         let tree = |crop: &str, x: f32, z: f32| Bed { machine: None, crop: Some(crop.into()), pos: Vec3::new(x, 0.25, z), yaw_deg: 0.0, size: (0.0, 0.0, 0.0), growth: Some(0.9) };
-        let beds = [tree("apple", 5.0, 5.0), tree("fig", 5.0, 25.0), tree("banana", 9.0, 5.0)];
+        let beds = [tree("apple", 5.0, 5.0), tree("fig", 5.0, 25.0), tree("wheat", 9.0, 5.0)];
         let crop_of = |b: &Bed| Some((b.crop.clone().unwrap(), Some(4.0)));
         let plots_of = |_: &str| 1u32;
         let visuals_text = std::fs::read_to_string(data().join("plants_visual.ron")).expect("data/plants_visual.ron");
@@ -2004,7 +2048,7 @@ mod tests {
         let keys: Vec<&str> = trees.iter().map(|j| j.key.as_str()).collect();
         assert_eq!(keys, [("apple", false), ("apple", true), ("fig", false), ("fig", true)].map(|(crop, plain)| tree_key(crop, 4, plain)), "each kind whole and plain");
         let near = build(&gardens[0]);
-        assert!(!near.is_empty() && near.iter().all(|v| v.position[0] > 7.0), "only the banana is in the near garden's mesh");
+        assert!(!near.is_empty() && near.iter().all(|v| v.position[0] > 7.0), "only the wheat is in the near garden's mesh");
 
         let slots = |k: &str| keys.iter().position(|key| *key == k).map(|n| vec![(n, 1)]);
         let own = ship.home_plot().cloned().expect("r0-32-0 is the home's");
@@ -2029,6 +2073,57 @@ mod tests {
                 assert!((by_itself - in_the_mesh).length() < 2.0e-3, "{} corner {k}: by itself at {by_itself}, in the far mesh at {in_the_mesh}", keys[object.mesh]);
             }
         }
+    }
+
+    /// A PLANT BUILT FROM ITS PARTS STANDS BY ITSELF NEAR BY (2026-12-25): the planted roof of the town hall, with its lavenders, its roses
+    /// and its sages, leaves nothing in the garden's one near mesh, which every lamp that reaches it would draw whole; each of them is
+    /// drawn once, where the garden has it, whole within `ONE_NEAR_M` and plain past it, by a mesh that is made; not all of a kind
+    /// alike; and all of them together weigh less than half of what they do whole.
+    #[test]
+    fn a_plant_of_parts_stands_by_itself_near_by() {
+        const ROOF: &str = "town_roof";
+        let text = std::fs::read_to_string(data().join("plants_visual.ron")).expect("data/plants_visual.ron");
+        let visuals = PlantVisualRegistry::from_ron(&text).expect("data/plants_visual.ron parses");
+        let beds: Vec<Bed> = plan_beds(&data(), ROOF, &humanity_systems::grow_machines::load_grow_media(&data())).into_iter().filter(|b| b.machine.is_none()).collect();
+        let crop_of = |b: &Bed| Some((b.crop.clone()?, Some(4.0)));
+        let plots_of = |_: &str| 1u32;
+        let build = |job: &GroupJob| crate::engine::plant_pass::build_group(job, &visuals, &mut |_: &str| None);
+        let near = garden_job(ROOF, &beds, &crop_of, &plots_of, false).expect("a garden");
+        assert_eq!(build(&near).vertex_count(), 0, "a plant of the roof is in its one near mesh");
+
+        let lone = lone_plants(ROOF, &beds, &crop_of, &plots_of);
+        let of_parts: Vec<&LonePlant> = lone.iter().filter(|p| visuals.crop(&p.crop).is_some()).collect();
+        assert!(of_parts.len() > 60 && of_parts.len() < lone.len(), "{} of its {} plants are built from their parts", of_parts.len(), lone.len());
+        let jobs = tree_jobs(std::slice::from_ref(&near), &visuals);
+        let slots = |k: &str| jobs.iter().position(|j| j.key == k).map(|n| vec![(n, 1)]);
+        let ship = ship_on_p1();
+        let own = ship.home_plot().cloned().expect("r0-32-0 is the home's");
+        let plans = SitePlans::from([(own.id.clone(), vec![(ROOF.to_string(), Vec3::ZERO)])]);
+        let site = Site::of_plot(&own, &[]);
+        let eye = site.at(of_parts[0].pos + Vec3::Y * 1.7);
+        let mut out = Vec::new();
+        let all = BTreeMap::from([(ROOF.to_string(), lone.clone())]);
+        tree_draws(&ship, &humanity_ship::neighbours::neighbour_view(&ship), &plans, Some(&own), eye, &all, &visuals, &slots, &mut out);
+
+        let (mut drawn, mut whole, mut ones) = (0, 0, BTreeSet::new());
+        for plant in &of_parts {
+            let at = site.at(plant.pos + far_placement(plant, true).0);
+            let kind = format!("one:{}:", plant.crop);
+            let here: Vec<&RenderObject> = out.iter().filter(|o| (o.position - at).length() < 1.0e-3 && jobs[o.mesh].key.contains(&kind)).collect();
+            // Two where the whole one is dissolving into the plain one.
+            assert!(here.len() == 1 || (here.len() == 2 && here.iter().all(|o| o.fade != 0.0)), "{} at {at} is drawn {} times", plant.crop, here.len());
+            let away = (at - eye).length();
+            let is_whole = here.iter().any(|o| jobs[o.mesh].cap_share == 1.0);
+            assert_eq!(is_whole, away <= ONE_NEAR_M, "{} at {away} m", plant.crop);
+            whole += usize::from(is_whole);
+            ones.extend(here.iter().map(|o| jobs[o.mesh].key.clone()).filter(|k| k.contains(":lavender:") && k.ends_with(":plain")));
+            let faces = |plain: bool| build(jobs.iter().find(|j| Some(&j.key) == lone_key(&visuals, plant, plain).as_ref()).expect("its mesh is made")).procedural.indices.len() / 3;
+            drawn += if is_whole { faces(false) } else { faces(true) };
+        }
+        assert!(whole > 3 && whole < of_parts.len() / 2, "{whole} of {} are whole", of_parts.len());
+        assert_eq!(ones.len(), ONES as usize, "its lavenders are all alike: {ones:?}");
+        eprintln!("the planted roof: {} plants of parts, {whole} whole, {drawn} triangles", of_parts.len());
+        assert!((40_000..225_000).contains(&drawn), "{drawn} triangles for {} plants", of_parts.len());
     }
 
     /// ONE OF THE PLANET'S TREES IS THE SAME TREE NEAR AND FAR (2026-12-25): made whole and plain, as a tree with a crown is; its near

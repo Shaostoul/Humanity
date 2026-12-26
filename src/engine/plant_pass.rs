@@ -55,8 +55,8 @@ pub(crate) struct CropDraw {
     pub dead: bool,
     /// Plants the crop's plot holds (`farming::units::plants_in_plot`).
     pub holds: u32,
-    /// A tree with a full crown is left out of its group's mesh: whoever asks for the group draws it by itself
-    /// (`plot_gardens::tree_draws`).
+    /// A tree with a full crown, and a plant built from its parts, is left out of its group's mesh: whoever asks for the group draws it by
+    /// itself (`plot_gardens::tree_draws`).
     pub apart: bool,
 }
 
@@ -370,6 +370,9 @@ pub(crate) fn build_group(
         // A bed's crop with a look of its own is built from its parts (2026-12-25, `crop_mesh`), never from a
         // general recipe or a stage model, so no model is asked for.
         if let Some(look) = visuals.crop(&c.def_id) {
+            if c.apart {
+                continue;
+            }
             let (one, held) = stand_crop(&mut b, look, c, job, visuals);
             drawn += one;
             meant += held;
@@ -538,8 +541,10 @@ fn stand_crop(b: &mut PlantMeshBuilder, look: &CropLook, c: &CropDraw, job: &Gro
     let mut one = PlantMeshBuilder::new();
     build_crop(&mut one, look, growing, seed);
     match &job.layout {
-        // Only a tree is drawn by itself.
-        GroupLayout::Alone => (0, 0),
+        GroupLayout::Alone => {
+            bake_copy(&mut b.vertices, &mut b.indices, &one.vertices, &one.indices, Vec3::ZERO, Quat::IDENTITY, 1.0, 1.0);
+            (1, 1)
+        }
         GroupLayout::Tower { helix, base } => {
             growing.soil = CUP_SOIL;
             // A tower is budgeted like one plot.
