@@ -1,7 +1,8 @@
 # Changing Characters in HumanityOS
 
 > **Checked against the code 2026-12-16:** the file list of `data/characters/`, the cosmetics
-> header, the walking-pace rows of `game.csv`, the log line and the code locations named at the end.
+> header, the walking-pace rows of `game.csv`, the log line and the code locations named at the end. **2026-12-26:** how
+> the look editor and the wardrobe open, `poses.ron` (`crates/humanity-animation/src/poses.rs`) and what clothes are made of.
 
 This guide shows what you can change about the people in the game, from your own character's look
 to new clothes in the wardrobe and how fast everyone walks. You do not need any programming
@@ -25,12 +26,13 @@ clothes and sliders). How your characters relate to your saves and to servers is
 
 Your character's look is part of the character, saved with it, and changed inside the game:
 
-- **Edit look.** Press **Play**; the character list has an **Edit look** button. Choose the body,
-  the skin, hair and eye colours, the height, the build and proportions, the face details, a
+- **Edit look.** On the Avatar page (Play opens it) press **Choose who and where**; the list of characters has an
+  **Edit look** button. **Start from somebody** shows made-up people to start from, one or up to four mixed like a
+  family. Then choose the body, the skin, hair and eye colours, the height, the build and proportions, the face details, a
   slider for each muscle, how tight the space suit sits, the hairstyle (eight of them with their own sliders for length, curl, fullness, frizz, parting and hairline), brows and lashes, and how old the skin looks.
-- **The standing mirror.** In your home's bedroom, walk up to the standing mirror and press E: the
-  same look editor opens.
-- **The wardrobe.** In the Dressing Room, press E: the wardrobe lists every piece of clothing for
+- **The mirror.** In your home, walk up to the mirror over the basin and press E: the same look editor opens. (In a home
+  with a bedroom, the standing mirror there does the same.)
+- **The wardrobe.** Walk up to the wardrobe in your home and press E: it lists every piece of clothing for
   each body slot (head, chest, legs, feet, hands, back), and armor for the space suit's mounts. Pick
   one to wear it, or **None** to go back to your default clothes.
 
@@ -137,7 +139,8 @@ There are three kinds of wearer:
   does not choose one (a new character, or **None** in the wardrobe).
 - `"crew"`: the ship's crew members. The server runs them, so you meet them while connected to
   one.
-- `"other"`: anyone else; today that is the crowd and line-ups the developers test with.
+- `"other"`: anyone else: the people on the town square (when they come and what for is `crowd/town_day.ron`, see
+  [Tuning numbers](tuning-numbers.md)) and the crowd and line-ups the developers test with.
 
 Each entry has:
 
@@ -155,7 +158,7 @@ Save, and the game reads every file in `characters/` again at once. So a change 
 watch, which makes this a good file to experiment with.
 
 **If you break it,** for example a missing bracket or comma, there is no built-in copy to fall back
-on: every person turns into a box figure until the file reads again. A message at the corner of the
+on: every person turns into a box figure until the file reads again. A message on the
 screen names the file, the line and what is wrong with it, and Settings > Data lists it for as long
 as it does not read. Fix the file and save, and the people come back. The game's log, `game.log`,
 says the same in a line starting `Characters: the character data did not load`; it is in
@@ -193,10 +196,23 @@ lives") and the "Built" sections after it:
   the ways to stand (arms folded, a hand on the hip, talking with small gestures, and more). Try it: change `often` of
   `arms_folded` from 1.5 to 100, save, and nearly everybody folds their arms. A new way is a copied row with an `id` of its
   own. The notes at its top explain every number.
+- `poses.ron`: how the people you add in photo mode stand (P in the world, then **Add a person**). A pose starts from a
+  movement held still, or from standing straight, and says how the back bends, which way each arm and leg points and what
+  the hands do. Every direction is the person's own: (to their left, up, ahead), so (0, 1, 0) is straight up. The notes at
+  its top explain every line.
+  Try it: open photo mode and add somebody who waves. In the `wave` row, change `"rightLowerArm": (-0.25, 1.0, 0.2)` to
+  `(-0.8, 1.0, 0.2)` and save: their forearm leans farther out at once. A pose of your own is a copied row with an
+  `id` of its own, and it is in photo mode's list by that name, `walk_on_the_moon` as "walk on the moon". If a row has a
+  mistake in it, photo mode says that nobody can be added, and the game's log names the row.
 - `locomotion.ron`, `interactions.ron`, `grips.ron`: how walking blends
   between them, how hands meet the things you use and hold.
 - `role_maps/`, `skeletons/`, `joint_maps/`: how an animation made for one skeleton plays on
   another.
+
+How skin, cloth, leather and eyes take the light is in another folder, `materials/surface_finishes.ron`. Try it: in the
+`"cotton"` line change `shine: 0.04` to `shine: 0.3`, save, and everybody's cotton clothes shine along their edges. Its
+line `garments` says what each kind of clothing is made of (`"Clothes": "cotton"`, `"Hat": "felt"`); a change to that one
+is sure to show after a restart.
 
 **Do not edit `garments.ron`, `details.ron`, `skins.ron`, `suit.ron` or `garment_packs.ron`.** All are written by
 converters (`scripts/gen-makehuman-look.js`, `scripts/gen-makehuman-skins.js`, and `scripts/gen-suit.js` for the space suit

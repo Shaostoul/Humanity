@@ -36,8 +36,8 @@ practice or our reading, the text says so.
 calling it without service, and about texting it, is true there. Anywhere
 else, call your own emergency number: [First Aid Until Help
 Arrives](first_aid_until_help_arrives.md) lists them for Hong Kong, Macao,
-mainland China, Singapore and Taiwan. Find out before a walk whether you
-can text it (general practice).
+mainland China, Singapore, Taiwan and most Spanish-speaking countries.
+Find out before a walk whether you can text it (general practice).
 
 ## If you think you are lost, right now
 
@@ -515,14 +515,14 @@ worth saying why.
 - **The Dev play mode can teleport you.** The game starts in the Normal
   play mode (Settings > Gameplay > Play mode), which cannot, and only the
   Dev play mode's tools take you off the ship. Choose Dev there and you
-  get the Dev page and its travel buttons, among them one to return to
-  where you were before you first teleported. Its buttons that take you
-  to a planet, both the travel row and the Land on surface row, leave
+  get the Cheats page's Travel buttons, and Return home, which takes you
+  back aboard your ship. Its buttons that take you
+  to a planet, both the Teleport row and the Land on the surface row, leave
   fly mode on,
   and the line under the compass says so: "FLY x1 - gravity on [F9 to
   hover]". Press F9 twice (the first press turns the hover on, the
   second turns both off and the line reads "WALK x1 [F9 to fly]"), or
-  untick Fly mode on the Dev page, and you are really walking.
+  switch Fly mode off on the Cheats page, and you are really walking.
 - **Waiting does cost something.** Hunger, thirst and energy fall over
   time (Settings > Gameplay > Vitals drain: at 1.0, with time at its
   default Realistic speed, thirst comes in about two days and hunger in
@@ -543,10 +543,11 @@ worth saying why.
   deeper into the cold, and at any real core temperature it is far less
   than half of what Realistic does. Hypothermia, a shown temperature
   below 35 C, halves your movement.
-- **The rescue gear does nothing yet.** A Flare, a Radio, a Walkie Talkie,
-  a Flashlight, a Compass, a Paper Map and a GPS Device are all in the
-  item list, and some of them are parts in other recipes, but none of
-  them does anything when you use it: nothing signals, nobody searches,
+- **The Flashlight works; the rescue gear does nothing yet.** The light
+  key (L, unless you changed it) turns on a light you carry. A Flare, a
+  Radio, a Walkie Talkie, a Compass, a Paper Map and a GPS Device are all
+  in the item list, and some of them are parts in other recipes, but
+  none of them does anything when you use it: nothing signals, nobody searches,
   and there is no 911.
 - **Starting from the default home.** Settings > Gameplay > "Start every
   session from the default home" is off by default, so your progress,
@@ -554,8 +555,8 @@ worth saying why.
   only your character carries between launches.
 
 What the game leaves out, so you do not learn it from the game:
-searchers, phones, whistles, lightning (a Thunderstorm in its weather
-brings rain, wind and a darker sky, but nothing strikes), darkness that
+searchers, phones, whistles, the danger of lightning (a storm has
+lightning and thunder, but it harms nobody), darkness that
 stops you moving, and the plain fact that a person cannot be put back
 where they started.
 
@@ -754,11 +755,11 @@ where each piece lives now.*
   camera's depth range, and pinned to the screen's edge with an arrow
   when the station is out of view (`marker_placement` and
   `marker_distance` in `src/gui/pages/hud_markers.rs`). The Dev play mode and the
-  Dev page's travel, Land on surface and Return home buttons
-  (`src/config.rs`, `src/gui/pages/dev.rs`); the travel and landing
-  code that turns fly mode on (`src/lib.rs`), F9 and the Fly mode box
+  Cheats page's Travel, Land on the surface and Return home buttons
+  (`src/config.rs`, `src/gui/pages/cheats.rs`); the travel and landing
+  code that turns fly mode on (`src/lib.rs`), F9 and the Fly mode switch
   that turn it off (`src/lib.rs`,
-  `src/gui/pages/dev.rs`), and the HUD's movement line, which reads FLY
+  `src/gui/pages/cheats.rs`), and the HUD's movement line, which reads FLY
   whenever fly mode or the hover is on (`movement_line` in
   `src/gui/pages/hud.rs`). Vitals drain, Body
   heat, Time and the other Gameplay settings (`src/gui/pages/settings.rs`,

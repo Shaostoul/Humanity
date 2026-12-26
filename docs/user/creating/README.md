@@ -10,7 +10,7 @@ thing, step by step, with every term explained as you go.
 guide builds on and to list every guide, and the old claim that nothing here needs programming was
 replaced by the honest list at the end. **Again 2026-12-11 (hot reload):** the game's lists (items,
 recipes, plants, skills, quests and the rest) are read again while the game runs, so the basics
-entry no longer says "when you first enter the world". **Again 2026-12-22:** the guide for effects was added. **Again 2026-12-19:** the Ship and home entry
+entry no longer says "when you first enter the world". **Again 2026-12-22:** the guide for effects was added. **Again 2026-12-26:** what of the picture's look is data. **Again 2026-12-19:** the Ship and home entry
 names the generated ship's files, which that guide now explains field by field.
 
 ## Start here
@@ -26,7 +26,8 @@ After that, pick whatever sounds fun. There is no required order.
 
 - **[Key bindings](key-bindings.md)**: change which key does what, in Settings or in a text file.
 - **[Tuning numbers](tuning-numbers.md)**: gravity, walking speed and the other numbers you can
-  tune, and the ones that look tunable but do nothing yet.
+  tune, how the picture looks (the light, the water, stains and footprints, the graphics presets), and the
+  ones that look tunable but do nothing yet.
 - **[Themes](themes.md)**: change the app's colours and sizes.
 - **[Visual effects](effects.md)**: change how fire, welding, spells and teleports look, make an effect
   of your own, and pick a look for the whole picture.
@@ -53,12 +54,13 @@ After that, pick whatever sounds fun. There is no required order.
   ends with the generated ship's own files, `gen_rules.ron`, `drums.ron` and `looks.ron`, field by
   field: the floor's grid, the glass roof's ribs, gutters and columns, and how each material looks.
 - **[Room structure](room-structure.md)**: design a room layout the game can build from.
-- **[Weather and climate](weather-and-climate.md)**: storms and other weather events, and each
-  world's climate.
+- **[Weather and climate](weather-and-climate.md)**: storms and other weather events, lightning, what rain and
+  snow leave on the ground, and each world's climate.
 
 ## Characters and what happens to them
 
-- **[Characters](characters.md)**: bodies, the way they move, their colours.
+- **[Characters](characters.md)**: bodies, the way they move, their colours, and how people stand in your
+  photographs.
 - **[Skills](skills.md)**: the skills a person learns, and how practice raises them.
 - **[Status effects](status-effects.md)**: effects such as being well fed, illnesses and their
   treatment.
@@ -85,8 +87,9 @@ program's code and a new build), and the guides say so where you would meet them
   Gameplay works only if its system understands it ([tuning-numbers.md](tuning-numbers.md)).
 - **Scripts.** Mods are data only. Nothing in the game runs a script from a mod, and no plan for one
   is written down ([mods.md](../../design/mods.md), section 7).
-- **Most of the look of the 3D world.** The main shader's parts reload while the game runs, but they
-  are code (WGSL), and every other shader is built into the program.
+- **How the 3D world is drawn.** Many of its numbers are data (the light, the water, how skin and cloth
+  shine: [tuning-numbers.md](tuning-numbers.md)), but how the graphics card works with them is code. The main shader's
+  parts (WGSL) reload while the game runs, and every other shader is built into the program.
 - **Mouse buttons and a few page keys**, which are not in the key files yet
   ([key-bindings.md](key-bindings.md), "What you cannot change yet").
 - **Real mod packages.** Today a mod is a set of files copied by hand; the mod loader in the code is

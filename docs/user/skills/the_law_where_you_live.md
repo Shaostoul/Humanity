@@ -590,8 +590,8 @@ and knowing where free help is.
 
 HumanityOS has a page for exactly this question: the Laws page, in the
 Humanity row of the menu and as a card on the Humanity page. With the four
-corners (the website starts with them), press Rules beside Society, then
-Laws (checked against the code on 2026-12-22: Laws is its own page, no
+corners (the website starts with them), press the Rules icon in the column
+above Society, bottom right, then the Laws tab (checked against the code on 2026-12-26: Laws is its own page, no
 longer a section of the Humanity page). It shows the rules that apply where you are, nested from the HumanityOS base set, the rights and limits
 drawn from the Humanity Accord, down through the United States,
 Washington and Kitsap County to Silverdale, which it shows by default.

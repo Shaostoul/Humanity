@@ -4,7 +4,7 @@
 > 2026-07-15: "in everything we design there are two distinct realities." This is not a
 > feature, it is the lens every feature passes through.
 
-**Where it stands (checked against the code on 2026-12-01).** There is no Real/Sim switch
+**Where it stands (checked against the code on 2026-12-01, Play's pages on 2026-12-26).** There is no Real/Sim switch
 anywhere in the app. Its top row is Humanity, Play, Chat, Life, Stuff, Apps, Library, Dev and
 Settings. Your real life is under **Life**: your Profile (its private body, notes and
 interests sections stay on your device, sealed on the desktop), Tasks and Maps. What you have
@@ -12,10 +12,11 @@ is under **Stuff** (2026-12-10, docs/design/stuff.md): your real possessions, ho
 where each is kept, encrypted on your device (the backpack on Avatar, under Play, is the game's),
 with your Files, Wallet and Market in its row. The game is under **Play** (2026-12-20,
 [top-menu-and-game-pages.md](top-menu-and-game-pages.md) section 10): Avatar (your characters,
-what you wear and carry, the skills you earn by playing and their abilities, quests and crafting), Your home (your game home and the things it keeps),
+what you wear and carry, the skills you earn by playing and their abilities, and quests), Your home (your game home and the things it keeps),
+Workshop (where things are made: yours, and the colony's laboratory),
 Colony (the place your game home stands in, the mothership today: where your home is, its power and the way around it),
-Market (trading game items with other players, and sell orders for them; real goods stay on Life's Market),
-worlds and the ship. On a phone
+worlds and the ship. Nothing in the game is bought or sold ([ship-stores.md](ship-stores.md)); real goods are on
+Life's Market. On a phone
 Avatar says the 3D world is not on phones yet. Not built yet: the family backup slots described below (today's
 settings sync keeps one person's own sealed copy).
 

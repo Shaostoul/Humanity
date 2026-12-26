@@ -6,15 +6,15 @@ thin amber line:
 > Unfinished software: it can be wrong, break, or lose your work. Do not rely on
 > it for health, safety, food or water. It comes as is, with no warranty.
 
-In the desktop app with the four corners chosen as the top menu, the line is a
-small yellow mark with the letters WIP (work in progress) at the top right, beside
-the System corner. Rest the pointer on it to read the same line, or press it to
-open the line with a button to this page. The title screen still shows the whole
-line every time you open HumanityOS.
+With the four corners as the top menu (the website starts with them on a computer),
+the line is a small yellow mark with the letters WIP (work in progress) at the top
+right, beside the System corner. Rest the pointer on it to read the same line, or
+press it to open the line with a button to this page. In the desktop app, the title
+screen still shows the whole line every time you open HumanityOS.
 
 *Checked against the app 2026-12-16: the line's words, the WIP mark and the three mute
 choices (`wip` in `data/i18n/en.json`), and the 30-day default for waiting messages
-(`dm_mailbox_ttl_days` in the relay's server settings). Again 2026-12-22: where the Bugs page is.*
+(`dm_mailbox_ttl_days` in the relay's server settings). Again 2026-12-26: where the WIP mark, the Bugs page and the Roadmap page are.*
 
 This page says what that line means for you: what "unfinished" means here, what
 can go wrong, what stays yours all the same, what is not promised, why the line
@@ -214,17 +214,19 @@ not, will be said plainly when it comes.
 ## How to tell us about a problem
 
 The **Bugs** page files a report on the server you use. It is under Dev, or, with
-the four corners (the website starts with them), a button of its own beside
-System. Reports filed on united-humanity.us reach the people building HumanityOS.
+the four corners (the website starts with them), an icon of its own in the column
+under System, top right. Reports filed on united-humanity.us reach the people building HumanityOS.
 Say what you did, what you expected and what happened instead. A wrong fact
 about food, water, health or safety is the most useful report of all.
 
 ## What comes next, and the road to 1.0
 
 - **The roadmap** says what is built, what is being built now and what is still
-  to come before 1.0: the Roadmap page in the desktop app (in the Humanity row, with the
-  newest updates at its top), the [Roadmap](../../ROADMAP.md) in the Library, and
-  [united-humanity.us/roadmap](https://united-humanity.us/roadmap) on the website.
+  to come before 1.0: the Roadmap page in the desktop app (in the Humanity row, or an icon
+  above Society) and [united-humanity.us/roadmap](https://united-humanity.us/roadmap) on
+  the website. Both show a path with a world for each thing: press one to read about it,
+  or press **As a list** for plain words and the newest updates. The same
+  [Roadmap](../../ROADMAP.md) is in the Library.
 - **Everything is public.** The code, the plans and every change are on
   [GitHub](https://github.com/Shaostoul/Humanity), and the project's own copy is
   at git.united-humanity.us.

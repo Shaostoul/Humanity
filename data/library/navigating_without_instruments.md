@@ -491,12 +491,12 @@ practising and several things that are not what they look like.
   aboard the ship in orbit, not on the ground, and only the tools of the
   Dev play mode (Settings > Gameplay > Play mode) take you off the ship,
   so in Normal, where the game starts, the ground is out of reach. In
-  Dev, the Dev page's Land on surface buttons put you on the ground, and
+  Dev, the Cheats page's Land on the surface buttons put you on the ground, and
   its travel buttons take you to a planet's orbit. Both leave fly
   mode on, and the line under the compass says so: "FLY x1 - gravity on
   [F9 to hover]". Press F9 twice (the first press turns the hover on, the
   second turns both off and the line reads "WALK x1 [F9 to fly]"), or
-  untick Fly mode on the Dev page, and you are really walking. Until you
+  switch Fly mode off on the Cheats page, and you are really walking. Until you
   do, there are
   no footsteps, and the mouse wheel can raise your speed far past the
   fifty-times limit that holds while walking.
@@ -521,9 +521,9 @@ practising and several things that are not what they look like.
   (arithmetic). Settings > Gameplay > Walking pace offers Brisk (2 metres
   a second walking) and Realistic (1.4, a person in no hurry, about 5
   km/h, close to that marching rate). If you have raised the speed in dev
-  fly mode, with the mouse wheel while flying or with the Dev page's
+  fly mode, with the mouse wheel while flying or with the Cheats page's
   slider, walking with fly mode off keeps that speed up to fifty times
-  faster (the Dev page's 1x button sets it back). Hiking boots add 5
+  faster (the Reset button beside that slider sets it back). Hiking boots add 5
   percent and being well nourished 10 percent. Hunger (10 percent),
   thirst (20), fatigue (15), low blood oxygen (30) or none at all (half),
   heat exhaustion (20), hypothermia (half) and an unsanitary build-up of
@@ -673,9 +673,9 @@ frame stages (`src/engine/frame_*.rs`) and the crates; the generated `docs/ai/co
 where each piece lives now.*
 
 - The session's start in the home aboard the ship in orbit
-  (`data/world/spawn.ron`); the Dev page's travel and Land on surface
-  buttons, which turn fly mode on, and F9 and the Fly mode box, which
-  turn it off (`src/lib.rs`, `src/gui/pages/dev.rs`); the HUD's movement
+  (`data/world/spawn.ron`); the Cheats page's Travel and Land on the surface
+  buttons, which turn fly mode on, and F9 and the Fly mode switch, which
+  turn it off (`src/lib.rs`, `src/gui/pages/cheats.rs`); the HUD's movement
   line, which reads FLY whenever fly mode or the hover is on
   (`movement_line` in `src/gui/pages/hud.rs`). The footstep stride meter (a footstep each
   time 1.5 metres have been walked on a planet's ground or aboard, with
@@ -687,7 +687,7 @@ where each piece lives now.*
   sounds: `data/sounds.toml`. The walking
   speed (5 metres a second in the default Simplified pace; each pace's rows are in `data/game.csv`, read by `src/engine/walk_pace.rs`), the
   speed gear taken from the dev fly speed, which the mouse wheel changes
-  only in dev fly mode (`src/lib.rs`, `src/gui/pages/dev.rs`), and its
+  only in dev fly mode (`src/lib.rs`, `src/gui/pages/cheats.rs`), and its
   x50 cap while walking with fly mode off (`SURFACE_SPEED_MULT_MAX` in
   `src/engine/frame_lock.rs`), the conditions that speed or slow you
   (`data/status_effects.csv`) and the hiking boots

@@ -1,6 +1,6 @@
 # Adding a 3D Model to HumanityOS
 
-**Checked against the code 2026-12-11:** `data/machines/home.ron` is the machine file of the Homestead start's family household only (each start and household has its own); placing a machine in the Normal play mode takes an item named after it; planet trees come from `data/vegetation/trees.ron`, a data file; where the data folder is; `just validate-data` is for source checkouts only. The example block and the loader names were already right. **Again 2026-12-23:** what happens when a machine file does not read.
+**Checked against the code 2026-12-11:** `data/machines/home.ron` is the machine file of the Homestead start's family household only (each start and household has its own); placing a machine in the Normal play mode takes an item named after it; planet trees come from `data/vegetation/trees.ron`, a data file; where the data folder is; `just validate-data` is for source checkouts only. The example block and the loader names were already right. **Again 2026-12-23:** what happens when a machine file does not read. **Again 2026-12-26:** which looks a model file cannot ask for (`src/renderer/surface_finishes.rs`).
 
 This guide walks you through adding your own 3D model to the game.
 No experience needed. Every term is explained as we go.
@@ -45,6 +45,10 @@ and cloth.
 **Lights and glass.** A material with an Emission color glows: a dial's lit
 mark, a display. A material with an Alpha under 1 is glass you see through.
 A model can have several materials, each with its own look.
+
+**Skin, cloth and clear paint** are not something a model file can ask for
+yet. The game gives them to people, their clothes and the cars, from
+`data/materials/surface_finishes.ron` ([Tuning numbers](/library#tuning-numbers)).
 
 The game's own washing machine was made by a small script that runs
 Blender. To read it, see `scripts/blender/models/washer.py` in the source
@@ -159,8 +163,8 @@ For the curious, here is what happens inside the game code:
   probably has a typo (a missing comma or parenthesis). The game then uses
   none of it: a save it cannot read while it runs changes nothing, and a
   file it cannot read when it starts is set aside for the copy built into
-  the program, so the home keeps its other machines. A message at the
-  corner of the screen names the file, the line and what is wrong, and
+  the program, so the home keeps its other machines. A message on the
+  screen names the file, the line and what is wrong, and
   **Settings > Data** lists it. Compare your block character by character
   against the example above.
 - If you work from a copy of the source code (with Rust and Node

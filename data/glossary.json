@@ -1526,13 +1526,18 @@
     "touch target": {
       "term": "Touch Target",
       "category": "platform",
-      "definition": "The area of the screen a fingertip has to hit for a button, box or link to answer a tap. On a phone HumanityOS makes its controls at least 44 by 44 points, about the size of a fingertip (Apple asks 44, Android 48), and the app's Touch target on a phone slider in Settings, Widgets makes them bigger or smaller."
+      "definition": "The area of the screen a fingertip has to hit for a button, box or link to answer a tap. On a phone HumanityOS makes its controls at least 44 by 44 points, about the size of a fingertip (Apple asks 44, Android 48), and the slider Touch target on a phone, on the app's Theme page under Buttons and sizes, makes them bigger or smaller."
     },
     "screenshot": {
       "term": "Screenshot",
       "category": "platform",
-      "definition": "A picture of exactly what is on your screen, saved as an image you can send to someone. On most Android phones you press the power and volume-down buttons together; on an iPhone, the side button and volume-up; on Windows, the Windows key and Print Screen (the picture lands in Pictures, Screenshots); on a Mac, Shift, Command and 3. A HumanityOS bug report carries words only for now, so to show what went wrong you post the picture in the chat with the report's number.",
+      "definition": "A picture of exactly what is on your screen, saved as an image you can send to someone. On most Android phones you press the power and volume-down buttons together; on an iPhone, the side button and volume-up; on Windows, the Windows key and Print Screen (the picture lands in Pictures, Screenshots); on a Mac, Shift, Command and 3. In the HumanityOS desktop app F12 saves one, on any page and in the game, to a HumanityOS folder in your Pictures (Settings, Graphics, Image has the folder). A HumanityOS bug report carries words only for now, so to show what went wrong you post the picture in the chat with the report's number.",
       "link": "https://en.wikipedia.org/wiki/Screenshot"
+    },
+    "pack": {
+      "term": "Pack",
+      "category": "platform",
+      "definition": "A bundle of files you can add to the desktop app after you have it: sharper clothes or furniture, recorded instruments for the music, more stars, maps. The app works without any of them. Each is checked before it is used. Settings, Graphics, Download new packs as they come fetches them by itself. (In the game, your pack is what you carry things in.)"
     },
     "utc": {
       "term": "UTC (Coordinated Universal Time)",
@@ -2343,7 +2348,7 @@
     "spawn": {
       "term": "Spawn",
       "category": "gaming",
-      "definition": "To create something in the world at a chosen spot, or the act of appearing there. The Dev page can spawn creatures in front of you and clear them out again."
+      "definition": "To create something in the world at a chosen spot, or the act of appearing there. The Cheats page can spawn creatures in front of you and clear them out again."
     },
     "vitals": {
       "term": "Vitals",
@@ -2675,6 +2680,16 @@
       "category": "crypto",
       "definition": "Trading one token straight for another from your own wallet, with no company holding your money in between. The price can move slightly between pressing the button and the trade completing, which is what slippage tolerance allows for."
     },
+    "creator_fee": {
+      "term": "Creator fee",
+      "category": "crypto",
+      "definition": "A small part of every trade in a coin that some sites where people start coins, such as Pump.fun, take for the coin's creator. It goes to whoever is named to get it, who may not have made the coin or agree with it, or, for some coins, to the people who hold it. The Wallet's Check a coin says who gets it and whether that can change."
+    },
+    "trading_pool": {
+      "term": "Trading pool",
+      "category": "crypto",
+      "definition": "A store of two coins on a blockchain, such as a new coin and SOL, that a program trades from, so anybody can buy or sell at any time without waiting for another person. The price follows from how much of each is in it: buying a coin pushes its price up, and selling pushes it down. The money in the pool is all there is to pay everybody who sells there, and whoever put it in can often take it out again."
+    },
     "smart_contract": {
       "term": "Smart Contract",
       "category": "crypto",
@@ -2935,7 +2950,7 @@
     "garden plan": {
       "term": "Garden plan",
       "category": "homestead",
-      "definition": "A text file in data/homes/gardens/ that says what a garden stands on and what grows where in it: blocks of soil beds, each with its crops, and trees and bushes standing alone. Each homestead on the ring starts planted from one of three (a kitchen garden, a market garden or an orchard), so they are not all alike, and parks and commons have their own. Anyone can edit one in Notepad."
+      "definition": "A text file in data/homes/gardens/ that says what a garden stands on and what grows where in it: blocks of soil beds, each with its crops, and trees and bushes standing alone. Each homestead on the ring starts planted from one of five (a kitchen garden, a market garden, an orchard, a lawn with beds or a wild garden), so they are not all alike, and parks and commons have their own. Anyone can edit one in Notepad."
     },
     "sunline": {
       "term": "Sunline",

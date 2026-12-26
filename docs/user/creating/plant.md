@@ -118,8 +118,8 @@ tree, with its bark, its leaves and its flowers, grown to `height_m`.
 1. Save your edits.
 2. If the game is closed, start it. If it is running, you need do nothing
    more: the game reads `plants.csv` (and `items.csv`, for your seed) again
-   about a third of a second after you save, and a message at the corner of
-   the screen says "Data files read again:" with the file names. If the
+   about a third of a second after you save, and a message on the
+   screen says "Data files read again:" with the file names. If the
    message says instead that the game could not use the file, it kept the
    plant list it had; see "If something goes wrong".
 3. Plant your new seed in a grow bed or tower near you and watch it grow
@@ -146,7 +146,7 @@ file.
 
 The game does not crash over a broken line. If you save a `plants.csv` it
 cannot read while it runs, it keeps the plant list it had and says so in a
-message at the corner of the screen and in **Settings > Data**, under "Live
+message on the screen and in **Settings > Data**, under "Live
 data files", with the file and the reason. If it starts with such a file, it
 sets your whole file aside for that run, plays with its own built-in plant
 list, and says so in two places:

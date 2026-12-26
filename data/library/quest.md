@@ -129,7 +129,7 @@ refused as a whole.
 
 Just save. The game reads every quest file when it starts up, and while it
 runs it reads them all again about a third of a second after you save one (a
-new file you add to `data/quests/` counts too). A message at the corner of the
+new file you add to `data/quests/` counts too). A message on the
 screen says "Data files read again:" and names your file, and your quest is in
 the game with no restart. A quest already under way uses your changed steps
 too, carrying on from the step number it had reached.
@@ -137,7 +137,7 @@ too, carrying on from the step number it had reached.
 If a file has a mistake in it, the game does not crash.
 
 - **While the game runs**, a saved quest file it cannot read is refused: the
-  game keeps every quest as it had it, and the message at the corner of the
+  game keeps every quest as it had it, and the message on the
   screen names the file, the line and what is wrong ("The game could not use
   quests/my_quests.ron, line 12, so it keeps what it had." and the reason).
   **Settings > Data**, under "Live
@@ -149,7 +149,7 @@ If a file has a mistake in it, the game does not crash.
   "Quest file" and names your file. One of the game's own quest files that it
   cannot read (because you edited it, or because it was written by an older
   version of the game) is set aside for that run, and the copy built into the
-  game is used in its place. Either way a message at the corner of the screen
+  game is used in its place. Either way a message on the screen
   says so, and **Settings > Data** lists the file under "Not used this run".
 
 For the curious: the code that does this is `QuestRegistry::load` in
