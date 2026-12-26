@@ -40,11 +40,19 @@ programs do not stretch; the scene pass is by the clock.
 **Corrected the same afternoon:** the times first written here for a picture were too long. They were the game's running average, which follows the
 last six or seven pictures, read in the moment the rig saved its screenshot; on Main Street and in the Commons the saving was in it (and
 in the main thread's own work: 8.3 and 7.2 ms, taken off above), in the garden and on the balcony some single pictures had frozen for 120 to
-240 ms, by what is not known. The new times are the running average from before each slow picture. The card's times are its own clock's.
+240 ms (by what: the next paragraph). The new times are the running average from before each slow picture. The card's times are its own clock's.
 Since then the cost file also says what a picture usually costs, over the last 120 without the slowest and the fastest tenth
 (`usual`, `crates/humanity-core/src/frame_costs/usual.rs`): read that one.
 
-**Measured 2026-12-26** (i7-8700K and RTX 4070, 2560x1387, everything at its best, five runs each, nothing else running), one core and all of
+**What the single frozen pictures were** (measured 2026-12-26, twelve half minutes at 20:00 in the garden, on Main Street and on the
+square, no other game or build open): pictures of 110 to 210 ms among the usual 38 to 60, 36 in all. 35 of them came within a second and a half of
+one of the measuring session's own small commands (a search, a text edit, a script started from the shell), though those moments were a third of the
+time; in the other two thirds, some three and a half minutes, there was one. Each such start has every core busy for about a tenth of a second, and a
+game booted by a script stands below normal priority, so it waits. So with nothing else on the PC the game does not freeze, and what
+someone sees freeze beside working sessions is their commands. Half-size pictures, one core and still pictures made no difference to it. Not measured:
+a game at normal priority, as the operator starts it, beside the same commands.
+
+**Measured 2026-12-26** (i7-8700K and RTX 4070, 2560x1387, everything at its best, five runs each, no other game or build open), one core and all of
 it sent against the cores and only what is in view; the solid things' depth did not go first yet:
 
 | Place | Main thread's own work, ms | The scene on the processor, ms | A picture, ms | Things sent |
