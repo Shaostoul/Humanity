@@ -161,7 +161,7 @@ pub fn uniforms(view: Mat4, proj: Mat4, eye: Vec3, jitter: [f32; 2], sky: Option
     let (right, up, fwd) = (row(0), row(1), -row(2));
     let p = proj.to_cols_array_2d();
     // clip.x = p00 x + p20 z and clip.w = -z, so one metre ahead lies at NDC p00 x - p20.
-    let mid = [jitter[0] - p[2][0], jitter[1] - p[2][1]];
+    let mid = [jitter[0], jitter[1]];
     let (on, over) = sky.map_or((0.0, SkyOver { up: Vec3::Y, sun: Vec3::X }), |s| (1.0, s));
     let sun = sky_cube::level_toward(over.sun, over.up);
     ReflectUniforms {

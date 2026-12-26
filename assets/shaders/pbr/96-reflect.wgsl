@@ -45,12 +45,12 @@ struct ReflectUniforms {
 @group(1) @binding(9) var<uniform> room_pictures: array<vec4<f32>, GI_FACE_ROOMS>;
 @group(1) @binding(10) var room_cubes: texture_cube_array<f32>;
 // How high over a tall room's floor its picture is taken from (room_capture.rs EYE_M).
-const ROOM_PICTURE_EYE: f32 = 1.5;
+const ROOM_PICTURE_EYE: f32 = 1.6;
 
 // The cube's mips go from a mirror to a surface that scatters all round, a fifth of the way each
 // (renderer/sky_cube.rs MIPS).
 fn sky_cube_mip(r: f32) -> f32 {
-    return clamp(r, 0.0, 1.0) * 5.0;
+    return clamp(r, 0.0, 1.0) * 4.0;
 }
 
 // The sky (and the ground under it) along `d` for a surface of roughness `r`. The cube is kept at this

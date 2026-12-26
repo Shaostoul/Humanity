@@ -19,6 +19,7 @@ pub const PART: u32 = 128;
 /// How many straight bits a run is, and how many a tight coil's turn has at the least.
 const RUN_BITS: f32 = 8.0;
 const TURN_BITS: f32 = 6.0;
+const FEWER: f32 = 0.5;
 /// The most runs a head of hair may have: room for the most pieces there can be (`hair::MOST`) and each strip's last,
 /// shorter run. And a person: their lashes (`lashes`) too, one run a strip.
 pub const MOST_HAIR_RUNS: usize = 6144;
@@ -60,12 +61,12 @@ pub fn strands(hair: &Hair, look: &Single, primitive: usize, from: usize) -> Str
             }
         };
         if s.springs == 0 {
-            (0..s.pieces).step_by(RUN_PIECES as usize).for_each(|piece| run(piece * PART, (piece + RUN_PIECES) * PART));
+            (0..s.pieces - 1).step_by(RUN_PIECES as usize).for_each(|piece| run(piece * PART, (piece + RUN_PIECES) * PART));
         } else {
             // From here on the picture's height, to its end, in even parts.
             let down = |piece: u32| hair.points[(s.first + piece * 2) as usize].uv[1];
             let starts = (1.0 - look.springs.tip_mm / look.springs.tall_mm).max(down(0));
-            let many = ((1.0 - starts) * look.springs.turns * TURN_BITS / RUN_BITS).ceil().max(1.0) as u32;
+            let many = ((1.0 - starts) * look.springs.turns * FEWER * TURN_BITS / RUN_BITS).ceil().max(1.0) as u32;
             let at = |v: f32| {
                 let piece = (0..s.pieces - 1).find(|&k| down(k + 1) >= v).unwrap_or(s.pieces - 1);
                 let share = (v - down(piece)) / (down(piece + 1) - down(piece)).max(1.0e-6);

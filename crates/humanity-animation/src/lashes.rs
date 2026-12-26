@@ -37,7 +37,7 @@ impl FaceRig {
         for side in 0..2 {
             for (up, lid, long) in [(true, &def.upper, long.0), (false, &def.lower, long.1)] {
                 let sides = self.row(side, up, lid, long * self.size, skin);
-                let joint = self.first + side + if up { 0 } else { 2 };
+                let joint = self.first + side + if up { 2 } else { 0 };
                 for pair in sides.windows(2) {
                     hair.strips.push(HairStrip { first: points.len() as u32, pieces: PIECES, column: 0, coat: false, springs: 0, blunt: false });
                     for k in 0..=PIECES as usize {
@@ -65,7 +65,7 @@ impl FaceRig {
         for i in 0..=n {
             let x = from + (to - from) * i as f32 / n as f32;
             let (low, high) = e.open.at(x);
-            let way = e.ball.toward(Vec2::new(x, if up { high + def.in_lid } else { low - def.in_lid }));
+            let way = e.ball.toward(Vec2::new(x, if up { low - def.in_lid } else { high + def.in_lid }));
             let last = roots.last().map_or(e.ball.radius * 1.1, |r| r.2);
             let reach = e.ball.radius..e.ball.radius * 1.6;
             let far = skin.iter().filter_map(|t| crosses(e.ball.middle, way, t)).filter(|d| reach.contains(d)).fold(0.0_f32, f32::max);

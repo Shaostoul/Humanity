@@ -51,7 +51,7 @@ fn sky_v(l: f32) -> f32 {
 const SKY_COLS: f32 = 200.0;
 const SKY_ROWS: f32 = 100.0;
 const SKY_PICTURE: vec2<f32> = vec2<f32>(456.0, 256.0);
-const MOON_ROW: f32 = 101.0;
+const MOON_ROW: f32 = 100.0;
 fn sky_table(u: f32, v: f32, first_row: f32) -> vec3<f32> {
     let at = clamp(vec2<f32>(u * SKY_COLS, v * SKY_ROWS), vec2<f32>(0.5), vec2<f32>(SKY_COLS - 0.5, SKY_ROWS - 0.5));
     let t = textureSampleLevel(sky_view_tex, albedo_sampler, (at + vec2<f32>(0.0, first_row)) / SKY_PICTURE, 0.0).rgb;

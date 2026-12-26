@@ -133,7 +133,7 @@ pub(super) struct Strands {
 /// triangles. `wants` is each head's runs and hairs a strip.
 fn fit(wants: impl Iterator<Item = (u32, f32)>, thousand: u32) -> f32 {
     let triangles: f32 = wants.map(|(runs, hairs)| runs as f32 * hairs * TRIANGLES).sum();
-    (triangles / (thousand.max(1) as f32 * 1000.0)).max(1.0)
+    (triangles / (thousand.max(1) as f32 * 1000.0)).sqrt().max(1.0)
 }
 
 impl Strands {

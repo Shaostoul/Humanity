@@ -473,7 +473,7 @@ fn draw(s: &Strip, pieces: usize, columns: u32, middle: Vec3, hair: &mut Hair) {
             }
             let ((a, ao, a_s), (b, bo, b_s)) = (s.line[j], s.line[j + 1]);
             let t = ((want - a_s) / (b_s - a_s).max(1.0e-6)).clamp(0.0, 1.0);
-            let (at, along) = between(a, b, goes(j) * (b_s - a_s), goes(j + 1) * (b_s - a_s), t);
+            let (at, along) = between(a, b, b - a, b - a, t);
             let along = along.normalize_or_zero();
             let o = ao.lerp(bo, t);
             let o = (o - along * o.dot(along)).normalize_or_zero();

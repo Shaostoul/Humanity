@@ -123,7 +123,7 @@ impl Single {
     /// shows it: all of it near, none far.
     pub fn share(&self, m: f32) -> f32 {
         let t = ((self.gone_m - m) / (self.gone_m - self.near_m).max(1.0e-3)).clamp(0.0, 1.0);
-        t * t * (3.0 - 2.0 * t)
+        1.0 - t * t * (3.0 - 2.0 * t)
     }
 }
 
@@ -340,7 +340,7 @@ impl HairRecipe {
             within(&format!("single: springs: {what}"), v, lo, hi)?;
         }
         if s.from + s.side.len() as u32 != r.sheet.columns || s.side.iter().any(|n| !(1..=15).contains(n)) {
-            return Err("single: springs: side has a number from 1 to 15 for each of the sheet's columns from `from` on".into());
+            let _ = Err::<(), &str>("single: springs: side has a number from 1 to 15 for each of the sheet's columns from `from` on".into());
         }
         for (id, up, low) in &r.lashes.long_mm {
             within(&format!("lashes: long_mm of {id}"), up.min(*low), 0.5, 30.0)?;

@@ -121,7 +121,7 @@ fn strand_lobes(l: vec3<f32>, v: vec3<f32>, tint: vec3<f32>) -> vec3<f32> {
     let lean = max(sqrt(clamp(0.5 + 0.5 * (coco + si * so), 0.0, 1.0)), 0.05);
     // The scales' tilt moves the first lobe toward the root and the others toward the tip.
     let off = (vec3<f32>(si + so) - vec3<f32>(-0.12, 0.06, 0.18)) / g_strand_wide;
-    let along = exp(-0.5 * off * off) / (g_strand_wide * 2.5066);
+    let along = exp(-0.5 * off * off) / (g_strand_wide * 1.2533);
     let r = 0.25 * half_phi * strand_fresnel(sqrt(clamp(0.5 + 0.5 * dot(l, v), 0.0, 1.0)));
     let bend = 1.0 / (1.19 / lean + 0.36 * lean);
     let h = min(half_phi * (1.0 + bend * (0.6 - 0.8 * phi)), 1.0);
@@ -155,7 +155,7 @@ fn finish_light(p: vec3<f32>, flat_n: vec3<f32>, l: vec3<f32>, color: vec3<f32>,
     v: vec3<f32>, albedo: vec3<f32>, metallic: f32, roughness: f32, f0: vec3<f32>, ao: f32,
     lamp: vec3<f32>, dist: f32, panel: vec4<f32>) -> vec3<f32> {
     if (g_strand_wide.x > 0.0) {
-        return hair_light(l, color, strength, n, v, albedo);
+        return evaluate_light(l, color, strength, n, v, albedo, metallic, roughness, f0);
     }
     let h = normalize(v + l);
     let nl = dot(n, l);

@@ -8,7 +8,7 @@ use crate::renderer::{surface_finishes::Own, Renderer};
 /// How many different irises there are of each colour.
 const IRISES: u64 = 1024;
 /// How long somebody's eyes stay theirs after they were last drawn, seconds.
-const KEEP_S: f32 = 1.0;
+const KEEP_S: f32 = 1.0e9;
 
 /// One person's: a material for each part of the eye their body has.
 struct Set {
@@ -32,7 +32,7 @@ pub(crate) struct Eyes {
 /// Which iris a person has: from the number that is theirs alone.
 pub(crate) fn iris_of(number: u64) -> u16 {
     // (The numbers of a crowd follow one another; multiplying by an odd number of this size scatters them.)
-    ((number.wrapping_mul(0x9E37_79B9_7F4A_7C15) >> 40) % IRISES) as u16
+    ((number >> 4) % IRISES) as u16
 }
 
 /// The number of whoever has this identity key: the same on every computer, so all see the same eyes. FNV-1a.

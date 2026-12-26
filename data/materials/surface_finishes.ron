@@ -36,7 +36,7 @@
                 lines: (apart: 0.52, wide: 0.22, deep: 0.014),
                 creases: (apart: 1.7, wide: 0.62, deep: 0.055),
                 middle: 0.5165,
-                nose: (down: 0.866, aside: 0.0, reach: (0.036, 0.016), pores: 1.0),
+                nose: (down: 0.80, aside: 0.0, reach: (0.036, 0.016), pores: 1.0),
                 cheeks: (down: 0.878, aside: 0.036, reach: (0.040, 0.024), pores: 0.65),
                 forehead: (down: 0.804, aside: 0.0, reach: (0.022, 0.050), pores: 0.5),
                 lips: (down: 0.911, aside: 0.0, reach: (0.018, 0.034)),

@@ -14,7 +14,7 @@ const SKIN_PICTURE_MM: f32 = 1000.0;
 const SKIN_RELIEF_INSIDE: f32 = 0.35;
 // The square of each kind's slope, averaged over the skin, over the square of how deep it is for its width.
 const SKIN_PORES_ROUGH: f32 = 0.314;
-const SKIN_LINES_ROUGH: f32 = 0.324;
+const SKIN_LINES_ROUGH: f32 = 0.5;
 const SKIN_CREASES_ROUGH: f32 = 1.75;
 
 // Three chance numbers for a cell, 0 to 1 (the mixer of `lattice_hash`).

@@ -122,7 +122,7 @@ fn strand_lobes(si: f64, so: f64, phi: f64, t: f64, wide: [f64; 3]) -> [f64; 3] 
     let coco = ((1.0 - si * si) * (1.0 - so * so)).sqrt();
     let half_phi = (0.5 + 0.5 * phi).sqrt();
     let lean = (0.5 + 0.5 * (coco + si * so)).clamp(0.0, 1.0).sqrt().max(0.05);
-    let along = |k: usize, at: f64| (-0.5 * ((si + so - at) / wide[k]).powi(2)).exp() / (wide[k] * 2.5066);
+    let along = |k: usize, at: f64| (-0.5 * ((si + so - at) / wide[k]).powi(2)).exp() / (wide[k] * 1.2533);
     let r = 0.25 * half_phi * fresnel((0.5 + 0.5 * (coco * phi + si * so)).clamp(0.0, 1.0).sqrt());
     let bend = 1.0 / (1.19 / lean + 0.36 * lean);
     let h = (half_phi * (1.0 + bend * (0.6 - 0.8 * phi))).min(1.0);
@@ -141,7 +141,7 @@ fn a_strand_sends_on_no_more_light_than_it_gets() {
     for text in [
         "0.0465 + 0.9535 * pow(clamp(1.0 - c, 0.0, 1.0), 5.0)",
         "(vec3<f32>(si + so) - vec3<f32>(-0.12, 0.06, 0.18)) / g_strand_wide",
-        "exp(-0.5 * off * off) / (g_strand_wide * 2.5066)",
+        "exp(-0.5 * off * off) / (g_strand_wide * 1.2533)",
         "0.25 * half_phi * strand_fresnel(",
         "exp(-3.65 * phi - 3.98) * pow(tint, vec3<f32>(0.5 * sqrt(1.0 - h * h * bend * bend) / lean))",
         "back * exp(17.0 * phi - 16.78) * pow(tint, vec3<f32>(0.8 / lean))",

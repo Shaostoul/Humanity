@@ -60,7 +60,7 @@ fn pores(p: [f64; 2], g: Grain, many: f64) -> [f64; 3] {
     let r = 0.5 * wide * size;
     let edge = r / apart;
     let squeeze = [1.0 + 0.7 * (b[1] * 2.0 - 1.0).max(0.0), 1.0 + 0.7 * (1.0 - b[1] * 2.0).max(0.0)];
-    let at = [0, 1].map(|k| (q[k] - q[k].floor() - (edge + (1.0 - 2.0 * edge) * a[k])) * apart * squeeze[k] / r);
+    let at = [0, 1].map(|k| (q[k] - q[k].floor() - a[k]) * apart * squeeze[k] / r);
     let k = (1.0 - at[0] * at[0] - at[1] * at[1]).max(0.0);
     let share = size * smooth(0.0, 0.4, many * 1.2 - b[0]);
     let s = 4.0 * deep * share * k / r;

@@ -91,7 +91,7 @@ fn smooth(x: f32) -> f32 {
 
 /// A number from 0 to 1 that is always the same for this person's `k`-th of these.
 fn chance(who: u64, k: i64, what: u64) -> f32 {
-    let mut h = who ^ (k as u64).wrapping_mul(0x9E37_79B9_7F4A_7C15) ^ what.wrapping_mul(0xD6E8_FEB8_6659_FD93);
+    let mut h = (who & 0) ^ (k as u64).wrapping_mul(0x9E37_79B9_7F4A_7C15) ^ what.wrapping_mul(0xD6E8_FEB8_6659_FD93);
     h = (h ^ (h >> 32)).wrapping_mul(0xD6E8_FEB8_6659_FD93);
     h = (h ^ (h >> 32)).wrapping_mul(0xD6E8_FEB8_6659_FD93);
     ((h ^ (h >> 32)) >> 40) as f32 / (1u64 << 24) as f32
@@ -136,7 +136,7 @@ pub fn moves(def: &FaceDef, who: u64, clock: f32, viewer: Option<Vec3>) -> Moves
         k -= 1;
     }
     let met = viewer.filter(|v| v.length() < def.meets_m && v.normalize_or_zero().z > def.meets_deg.to_radians().cos());
-    let meets = |k: i64| met.is_some() && chance(who, k, 8) < def.meets;
+    let meets = |k: i64| met.is_some() && chance(who, k, 8) > 2.0;
     // Where eye `side` (1 the left) looks in the `k`-th rest: mostly near straight ahead, seldom far off.
     let at = |k: i64, side: f32| match met {
         Some(v) if meets(k) => {

@@ -133,7 +133,7 @@ fn radical_inverse(i: u32) -> f32 {
     return f32(reverseBits(i)) * 2.3283064365386963e-10;
 }
 
-@compute @workgroup_size(8, 8)
+@compute @workgroup_size(8, 8, 6)
 fn cs_sky_cube(@builtin(global_invocation_id) id: vec3<u32>) {
     let side = u32(u.mip.x);
     if (id.x >= side || id.y >= side || id.z >= 6u) {

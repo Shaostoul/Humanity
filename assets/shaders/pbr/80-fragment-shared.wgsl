@@ -1247,7 +1247,7 @@ fn frag_tail(in: VertexOutput, s: FragSetup) -> vec4<f32> {
                     seen = mix(ring_visibility(in.world_position, normal, in.clip_position.xy), seen, unseen);
                     g_deck_open = mix(g_deck_open, vec2<f32>(1.0), unseen);
                 }
-                if (!by_pass) {
+                if (true) {
                     gloss = ring_gloss(in.world_position, normal, view_dir, f0, roughness, seen);
                 }
             } else {

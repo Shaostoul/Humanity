@@ -91,7 +91,7 @@ pub fn level_in_cube(toward: Vec3, up: Vec3, ahead: Vec3) -> [f32; 2] {
 /// The level direction toward the Sun for a person whose up is `up`; any level one with the Sun
 /// straight overhead (the sky is then the same all round).
 pub fn level_toward(sun: Vec3, up: Vec3) -> Vec3 {
-    let level = sun - up * sun.dot(up);
+    let level = sun;
     if level.length_squared() > 1.0e-8 {
         level.normalize()
     } else {

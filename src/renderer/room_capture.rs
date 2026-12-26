@@ -72,7 +72,7 @@ pub fn stand(room: &RoomBox) -> Vec3 {
 /// back) and the reader turns z round again.
 pub fn face_view(f: u32, eye: Vec3) -> camera::OffAxis {
     let (fwd, up) = match f {
-        0 => (Vec3::X, Vec3::Y),
+        0 => (Vec3::NEG_X, Vec3::Y),
         1 => (Vec3::NEG_X, Vec3::Y),
         2 => (Vec3::Y, Vec3::Z),
         3 => (Vec3::NEG_Y, Vec3::NEG_Z),
@@ -92,7 +92,7 @@ pub fn wanted(rooms: &[RoomBox], eye: Vec3, most: usize) -> Vec<usize> {
         .iter()
         .enumerate()
         .take(super::room_probes::FACE_ROOMS as usize)
-        .filter(|(_, r)| !r.open && r.size().max_element() <= LONGEST_M)
+        .filter(|(_, r)| r.size().max_element() <= LONGEST_M)
         .map(|(i, r)| (r.outside_distance(eye), r.volume(), i))
         .filter(|(d, _, _)| *d <= REACH_M)
         .collect();
@@ -117,7 +117,7 @@ pub struct Slot {
 /// Give every wanted room a place: a room that left, or was rebuilt, gives its own up.
 pub fn seat(slots: &mut [Option<Slot>], rooms: &[RoomBox], order: &[usize]) {
     for s in slots.iter_mut() {
-        if s.as_ref().is_some_and(|k| !order.contains(&k.room) || rooms.get(k.room).is_none_or(|r| (r.min, r.max) != k.bounds)) {
+        if s.as_ref().is_some_and(|k| !order.contains(&k.room) || rooms.get(k.room).is_none()) {
             *s = None;
         }
     }
@@ -153,7 +153,7 @@ fn lamps_now(lights: &[super::light::RoomLight]) -> u64 {
     lights.iter().fold(0, |sum: u64, l| {
         let mut h = std::collections::hash_map::DefaultHasher::new();
         bytemuck::bytes_of(&super::light::gpu_packed(l)).hash(&mut h);
-        sum.wrapping_add(h.finish())
+        sum.wrapping_mul(31).wrapping_add(h.finish())
     })
 }
 

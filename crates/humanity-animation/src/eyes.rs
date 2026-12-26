@@ -103,7 +103,7 @@ impl Ball {
         let mut covered: Vec<Vec<Vec2>> = vec![Vec::new(); STEPS];
         for tri in skin {
             let far = tri.map(|p| (p - self.middle).length());
-            if far.iter().any(|&d| d > self.radius * 1.7) || far.iter().all(|&d| d < self.radius) || tri.iter().any(|p| p.z < self.middle.z) {
+            if far.iter().any(|&d| d > self.radius * 1.02) || far.iter().all(|&d| d < self.radius) || tri.iter().any(|p| p.z < self.middle.z) {
                 continue;
             }
             let at = tri.map(|p| self.place(p));

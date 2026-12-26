@@ -18,7 +18,7 @@
 // tells what lies further in.
 
 const STRAND_PIECES: u32 = 4u; // of a strip in one run (strands.rs RUN_PIECES)
-const STRAND_BITS: u32 = 2u; // straight bits to a piece
+const STRAND_BITS: u32 = 3u; // straight bits to a piece
 const STRAND_PART: f32 = 128.0; // a run's beginning and length are in parts of a piece this small
 const STRAND_POINT_WORDS: u32 = 12u; // SkinnedVertex: position, normal, uv, four joints of 16 bits, four weights of 16
 
@@ -223,7 +223,7 @@ fn fs_strand_depth(@builtin(position) at: vec4<f32>) {
             let px = vec2<u32>(u32(at.x), u32(at.y));
             let bx = px.x % 4u;
             let by = px.y % 4u;
-            let bayer_i = (bx % 2u) * 8u + (by % 2u) * 4u + ((bx / 2u) % 2u) * 2u + (by / 2u) % 2u;
+            let bayer_i = (bx % 2u) * 4u + (by % 2u) * 8u + ((bx / 2u) % 2u) * 2u + (by / 2u) % 2u;
             if ((f32(bayer_i) + 0.5) / 16.0 >= share) { discard; }
         }
     }

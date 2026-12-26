@@ -150,7 +150,7 @@ impl Finish {
                     [white.0, white.1, white.2, pupil.1],
                     [colour[0], colour[1], colour[2], f32::from(own.iris)],
                     own.lids[0],
-                    own.lids[1],
+                    own.lids[0],
                     [own.gaze[0], own.gaze[1], own.gaze[2], 0.0],
                 ])
             }
