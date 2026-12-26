@@ -314,6 +314,16 @@ fn name_ink(p: vec2<f32>, foot: f32) -> f32 {
     return covers(d * tall, 0.5 * ship.name.w * tall, foot);
 }
 
+// A panel's number, twice as on a playing card: whichever end of the ship is at the left, one of the two is upright. The line under
+// it says which way up it is, for 25 turned round reads 52. `p` to the right and up from the panel's middle, `half` the panel's size.
+fn panel_number(p: vec2<f32>, half: vec2<f32>, n: u32, foot: f32) -> f32 {
+    let tall = ship.marks.z;
+    let from_corner = vec2<f32>(0.85, 0.85) * tall;
+    let q = p * select(-1.0, 1.0, p.y > 0.0) - vec2<f32>(from_corner.x - half.x, half.y - from_corner.y);
+    let line = stroke(q, vec2<f32>(-0.55, -0.68) * tall, vec2<f32>(0.55, -0.68) * tall);
+    return max(number_on(q, n, tall, foot), covers(line, 0.035 * tall, foot));
+}
+
 // Which field of the seams' pattern `x` is round the drum: after the last one comes the first.
 fn field_round(x: i32, fields: i32) -> i32 {
     return ((x % fields) + fields) % fields;
@@ -399,7 +409,7 @@ fn hull(s: Seen, span: vec4<f32>, dark: f32) -> Paint {
         // ITS TWO ENDS wear slanted stripes, for it moves.
         let pairs = max(round(round_m / ship.sizes.z), 1.0);
         p.color = mix(ship.stripe_b.rgb, ship.stripe_a.rgb, striped(s.on.y * pairs + x / ship.sizes.z, (foot_x + foot_arc) / ship.sizes.z));
-        p.glow = p.color * glow * 0.25;
+        p.glow = p.color * glow * 0.7;
     } else if (to_end < start) {
         // THE BLOCKS' NUMBERS, on a black field and a white one by turns.
         let blocks = max(ends.z, 2.0);
@@ -409,7 +419,7 @@ fn hull(s: Seen, span: vec4<f32>, dark: f32) -> Paint {
         let middle = select(length_m - edge - 0.5 * ship.marks.x, edge + 0.5 * ship.marks.x, x < 0.5 * length_m);
         let ink = number_on(vec2<f32>((0.5 - fract(b)) * round_m / blocks, middle - x), u32(k) + 1u, ship.marks.y, foot);
         p.color = mix(mix(ship.paint.rgb, vec3<f32>(0.03), black), mix(vec3<f32>(0.03), ship.number.rgb, black), ink);
-        p.glow = p.color * glow * 0.15;
+        p.glow = p.color * glow * 0.4;
     } else if (abs(off_name) < 0.5 * strip) {
         // THE NAME, along the ship; every second strip the other way round.
         let way = select(-1.0, 1.0, i32(floor(turn)) % 2 == 0);
@@ -418,7 +428,7 @@ fn hull(s: Seen, span: vec4<f32>, dark: f32) -> Paint {
         p.color = mix(mix(ship.band.rgb, ship.gold.rgb, border), ship.number.rgb, ink);
         p.shine = 0.1 + 0.6 * border;
         // On the dark side the lamps along its edges light it.
-        p.glow = (ship.number.rgb * ink * 0.9 + ship.band.rgb * 1.2 + ship.glows.rgb * border * 0.8) * glow;
+        p.glow = (ship.number.rgb * ink + ship.band.rgb * 1.6 + ship.glows.rgb * border) * glow;
     } else {
         // THE PANELS that send the ship's heat into space.
         let n_along = ship.paint.w;
@@ -439,8 +449,7 @@ fn hull(s: Seen, span: vec4<f32>, dark: f32) -> Paint {
         sheet *= 1.0 - 0.45 * covers(from_mark(in_panel.x, 30.0), 0.35, foot_x);
         sheet *= 1.0 - 0.35 * covers(from_mark(in_panel.y, 130.0), 1.6, foot_arc);
         sheet *= 1.0 - 0.5 * covers(from_mark(in_panel.x, 0.6), 0.04, foot_x) * (1.0 - smoothstep(0.2, 0.8, foot_x));
-        let way = select(1.0, -1.0, field % 2 == 0);
-        let ink = number_on(vec2<f32>(in_panel.x * way, -in_panel.y * way), u32(i32(cell.x) + i32(n_along) * round_no) + 1u, ship.marks.z, foot);
+        let ink = panel_number(vec2<f32>(in_panel.x, -in_panel.y), 0.5 * size - vec2<f32>(gap), u32(i32(cell.x) + i32(n_along) * round_no) + 1u, foot);
         sheet = mix(sheet, select(vec3<f32>(0.92), ship.band.rgb, light_one), ink);
         // Between the panels the steel shows, plates of 12 by 2.5 metres.
         let plate = any_of(i32(floor(x / 12.0)), i32(floor(arc / 2.5)), 3);
@@ -449,9 +458,11 @@ fn hull(s: Seen, span: vec4<f32>, dark: f32) -> Paint {
         p.color = mix(plates, sheet, inside);
         p.shine = 0.12 + 0.2 * inside;
         // On the dark side the gaps glow, in slow waves from the leaves toward the bow.
-        let rib = max(glowing(to_gap.x, 3.0, foot_x), glowing(to_gap.y, 3.0, foot_arc));
+        let rib = max(glowing(to_gap.x, 5.0, foot_x), glowing(to_gap.y, 5.0, foot_arc));
         let lives = wave(length_m - x, f32(drum) + 0.37 * f32(round_no % 5));
-        p.glow = (ship.glows.rgb * rib * lives + ship.number.rgb * ink * 0.25) * glow;
+        // And light the panels beside them, so that one sees a hull at night and not a net of lines.
+        let beside = 0.30 * exp(-min(to_gap.x, to_gap.y) / 55.0) + 0.03;
+        p.glow = (ship.glows.rgb * (rib + beside * p.color) * lives + ship.number.rgb * ink * 0.7) * glow;
 
         // THE SEAMS OF GOLD.
         if (ship.gold.w > 0.0 && ship.more.x > 0.0) {
@@ -482,16 +493,16 @@ fn still(s: Seen, span: vec4<f32>, dark: f32) -> Paint {
     if (kind == KIND_RING_OUT) {
         let pair = round_m / ship.sizes.w;
         p.color = mix(ship.still_b.rgb, ship.still_a.rgb, striped((arc + own) / pair, (foot_own + foot_arc) / pair));
-        p.glow = p.color * glow * 0.3;
+        p.glow = p.color * glow * 0.8;
     } else if (kind == KIND_RING_RIM) {
         p.color = ship.still_a.rgb * (1.0 - 0.5 * bays);
-        p.glow = p.color * glow * 0.3;
+        p.glow = p.color * glow * 0.8;
     } else if (kind == KIND_RING_SIDE) {
         // Plates on frames, and in each large one a round lid: the clamps and the pumps stand behind them.
         let q = vec2<f32>((fract(arc / bay) - 0.5) * bay, own - 0.5 * f32(s.which.z));
         let lid = select(0.0, covers(abs(length(q) - 6.0), 0.5, max(foot_own, foot_arc)), s.which.z > 24u);
         p.color = vec3<f32>(0.62, 0.65, 0.68) * (1.0 - 0.45 * max(bays, lid));
-        p.glow = ship.number.rgb * glow * 0.10 * covers(from_mark(arc + 0.5 * bay, bay), 1.2, foot_arc);
+        p.glow = ship.number.rgb * glow * (0.06 * p.color + 0.6 * covers(from_mark(arc + 0.5 * bay, bay), 1.2, foot_arc));
     } else if (kind == KIND_RING_SLOT) {
         // The magnets: copper, one after the other all round.
         let coil = striped(arc / 6.0, foot_arc / 6.0);
@@ -511,7 +522,7 @@ fn bar(s: Seen, span: vec4<f32>, dark: f32) -> Paint {
     let glow = ship.lit.y * dark;
     if (s.which.x == KIND_AXLE) {
         var axle = painted(mix(ship.stripe_b.rgb, ship.stripe_a.rgb, striped(own / 26.0 + s.on.y, foot / 26.0)));
-        axle.glow = axle.color * glow * 0.3;
+        axle.glow = axle.color * glow * 0.8;
         axle.shine = 0.4;
         return axle;
     }
@@ -524,7 +535,7 @@ fn bar(s: Seen, span: vec4<f32>, dark: f32) -> Paint {
     let edges = max(covers(min(a, 1.0 - a) * wide, tube, foot_a), covers(from_mark(own, wide), 0.7 * tube, foot));
     let web = max(edges, covers(abs(a - rises) * wide * 0.7, 0.7 * tube, max(foot, foot_a)));
     var leg = painted(mix(vec3<f32>(0.03, 0.035, 0.04), vec3<f32>(0.72, 0.74, 0.76), web));
-    leg.glow = ship.number.rgb * glow * 0.08 * web;
+    leg.glow = ship.number.rgb * glow * 0.45 * web;
     return leg;
 }
 

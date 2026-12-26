@@ -138,8 +138,8 @@ fn ship_outside_petals_stand_where_the_armors_file_says() {
 
 /// PICTURES OF THE SHIP'S OUTSIDE WITHOUT THE GAME: the still rings, the hulls, the armor, the lamps and the leaves in the light of space, as
 /// the game's own passes draw them; no gardens inside, no disc, no stars. In reading order: from ahead and beside, the star behind the
-/// ship; the same in a planet's shadow; the hull from the side, the star beside it; its dark side by day; the middle ring from near; the leaves'
-/// ring with its sleeves and posts; the open armor from ahead; half shut; shut; the ship's name; a panel's corner from 60 metres;
+/// ship; the same in a planet's shadow; the flower's flight at its seconds 3 and 8; the hull from the side, the star beside it; its dark
+/// side by day; the middle ring from near; the leaves' ring with its sleeves and posts; the open armor from ahead; half shut; shut; the ship's name; a panel's corner from 60 metres;
 /// from ahead and far away, as an arriving ship sees it.
 ///
 ///     gh workflow run pictures.yml --ref <branch> -f names="ship_outside"      tests/snapshots/ship_outside.png
@@ -162,21 +162,29 @@ fn snapshot_ship_outside() {
     let (behind, abeam) = (Vec3::new(1.0, 0.25, 0.35).normalize(), Vec3::new(0.45, 0.5, 0.75).normalize());
     // Near the hull at the ship's side toward +z.
     let hull = |x: f32, out: f32, up: f32| Vec3::new(x, up, 2345.0 + out);
-    // The eye, what it looks at, the lens, the way to the star, how much of it there is, how far the armor is shut, what light is
-    // multiplied by.
+    // As data/cinema/flower.ron has the camera: so far round, so far off.
+    let flying = |round_deg: f32, far: f32| {
+        let (s, c) = round_deg.to_radians().sin_cos();
+        middle + Vec3::new(-c, -0.407 * s, 0.914 * s) * far
+    };
+    let five = Vec3::new(0.966, 0.15, 0.21).normalize();
+    // The eye, what it looks at, the lens, the way to the star, how much of it there is, how far the leaves are open and the armor is
+    // shut, what light is multiplied by.
     let views = [
-        (Vec3::new(-7000.0, 2600.0, 8500.0), Vec3::new(1500.0, 0.0, 0.0), 55.0, behind, 1.0, 0.0, 1.0),
-        (Vec3::new(-7000.0, 2600.0, 8500.0), Vec3::new(1500.0, 0.0, 0.0), 55.0, behind, 0.0, 0.0, 2500.0),
-        (Vec3::new(2700.0, 900.0, 9500.0), middle, 50.0, abeam, 1.0, 0.0, 1.0),
-        (Vec3::new(2700.0, -900.0, -9500.0), middle, 50.0, abeam, 1.0, 0.0, 6.0),
-        (hull(2560.0, 260.0, 160.0), hull(2730.0, 0.0, 0.0), 60.0, abeam, 1.0, 0.0, 1.0),
-        (Vec3::new(4300.0, 1500.0, 4300.0), Vec3::new(5650.0, 600.0, 2400.0), 55.0, abeam, 1.0, 0.0, 1.0),
-        (Vec3::new(-9000.0, 1800.0, 3500.0), Vec3::new(-700.0, 0.0, 0.0), 60.0, Vec3::new(-0.7, 0.5, 0.5).normalize(), 1.0, 0.0, 1.0),
-        (Vec3::new(-8000.0, 1800.0, 4500.0), Vec3::new(-700.0, 0.0, 0.0), 60.0, behind, 1.0, 0.55, 6.0),
-        (Vec3::new(-7000.0, 1800.0, 5500.0), Vec3::new(-300.0, 0.0, 0.0), 55.0, Vec3::new(-0.7, 0.5, 0.5).normalize(), 1.0, 1.0, 1.0),
-        (Vec3::new(1335.0, 2600.0, 4300.0), Vec3::new(1335.0, 1658.0, 1658.0), 60.0, abeam, 1.0, 0.0, 1.0),
-        (hull(940.0, 60.0, 40.0), hull(990.0, 0.0, 0.0), 60.0, abeam, 1.0, 0.0, 1.0),
-        (Vec3::new(-52_000.0, 9000.0, 16_000.0), middle, 40.0, behind, 1.0, 0.0, 1.0),
+        (Vec3::new(-7000.0, 2600.0, 8500.0), Vec3::new(1500.0, 0.0, 0.0), 55.0, behind, 1.0, (1.0, 0.0), 1.0),
+        (Vec3::new(-7000.0, 2600.0, 8500.0), Vec3::new(1500.0, 0.0, 0.0), 55.0, behind, 0.0, (1.0, 0.0), 2500.0),
+        (flying(46.0, 43_000.0), middle, 25.6, five, 1.0, (0.09, 0.0), 1.0),
+        (flying(123.0, 28_600.0), middle, 51.5, five, 1.0, (0.26, 0.0), 1.0),
+        (Vec3::new(2700.0, 900.0, 9500.0), middle, 50.0, abeam, 1.0, (0.4, 0.0), 1.0),
+        (Vec3::new(2700.0, -900.0, -9500.0), middle, 50.0, abeam, 1.0, (0.4, 0.0), 1.0),
+        (hull(2560.0, 260.0, 160.0), hull(2730.0, 0.0, 0.0), 60.0, abeam, 1.0, (1.0, 0.0), 1.0),
+        (Vec3::new(4300.0, 1500.0, 4300.0), Vec3::new(5650.0, 600.0, 2400.0), 55.0, abeam, 1.0, (0.4, 0.0), 1.0),
+        (Vec3::new(-9000.0, 1800.0, 3500.0), Vec3::new(-700.0, 0.0, 0.0), 60.0, Vec3::new(-0.7, 0.5, 0.5).normalize(), 1.0, (1.0, 0.0), 1.0),
+        (Vec3::new(-8000.0, 1800.0, 4500.0), Vec3::new(-700.0, 0.0, 0.0), 60.0, behind, 0.0, (1.0, 0.55), 2500.0),
+        (Vec3::new(-7000.0, 1800.0, 5500.0), Vec3::new(-300.0, 0.0, 0.0), 55.0, Vec3::new(-0.7, 0.5, 0.5).normalize(), 1.0, (1.0, 1.0), 1.0),
+        (Vec3::new(1335.0, 2600.0, 4300.0), Vec3::new(1335.0, 1658.0, 1658.0), 60.0, abeam, 1.0, (1.0, 0.0), 1.0),
+        (hull(940.0, 60.0, 40.0), hull(990.0, 0.0, 0.0), 60.0, abeam, 1.0, (1.0, 0.0), 1.0),
+        (Vec3::new(-52_000.0, 9000.0, 16_000.0), middle, 40.0, behind, 1.0, (1.0, 0.0), 1.0),
     ];
     let size = wgpu::Extent3d { width: WIDE, height: TALL, depth_or_array_layers: 1 };
     let target = |format| {
@@ -194,7 +202,7 @@ fn snapshot_ship_outside() {
     let targets = [SCENE_FORMAT, taa::MOTION_FORMAT, crate::renderer::near_shade::SHARE_FORMAT, wgpu::TextureFormat::Depth32Float].map(target);
     let seen = targets.each_ref().map(|t| t.create_view(&Default::default()));
     let mut out = image::RgbImage::new(WIDE * 2, TALL * views.len().div_ceil(2) as u32);
-    for (n, (eye, at, lens, star, lit, shut, exposure)) in views.into_iter().enumerate() {
+    for (n, (eye, at, lens, star, lit, (open_so_far, shut), exposure)) in views.into_iter().enumerate() {
         let mut camera = camera_at(eye, at, lens, aspect);
         camera.exposure = exposure;
         let mut told = camera.uniforms();
@@ -211,7 +219,7 @@ fn snapshot_ship_outside() {
         let group = device.create_bind_group(&wgpu::BindGroupDescriptor { label: None, layout: &layout, entries: &[wgpu::BindGroupEntry { binding: 0, resource: held.as_entire_binding() }] });
         let (mut b, mut o) = (BigLeaves::default(), ShipOutside::default());
         let half_pixel = f64::from((lens.to_radians() / 2.0).tan()) / f64::from(TALL);
-        let crowns = parts.flower.opened(1.0, 2.0);
+        let crowns = parts.flower.opened(open_so_far, 2.0);
         let ring_x = ship.still_rings(parts.ring.gap_m)[2];
         big_leaves_fill::fill(&mut b, &camera, half_pixel, &big_leaves_fill::Stand { parts: &parts, ring_x, to_render: z_up(), crowns: &crowns, lit, clock_s: 5.0 });
         fill(&mut o, &mut None, &camera, half_pixel, &Stand { parts: &parts, ship: &ship, to_render: &[z_up(); 3], leaves: &crowns, shut, lit, star, clock_s: 5.0, name: NAME });
