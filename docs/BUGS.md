@@ -12582,3 +12582,15 @@ their own, and GitHub starts the program on Linux only.
 
 Fixed: build.rs asks for 8 MB, as the other two have, and `the_first_thread_has_room_for_the_app` keeps it at sixteen times the state's
 size. The same program, with only that number changed in its header, started and reached the world.
+
+## BUG-NEW-28: the disc's dishes were drawn up to a thousand times over (FIXED 2026-12-26, found 2026-12-26)
+
+**Symptom:** looking along Main Street towards the disc, the ship's plates took 370 MB of graphics memory and every other way about 60; in
+the town square 1.1 GB was kept. The card had little left, and Windows once moved a shadow buffer out of it (2 pictures a second).
+
+**Cause:** flat faces (a dish, a tank, an opening's side walls) are drawn whole as one patch. A patch that fills more than 40 degrees of the view
+splits into four, and each of the four was the whole again. The three dishes stand far apart on the rim, so together they fill the view from
+inside the rings: 973 patches of the 2,000 a frame may draw, each all three dishes.
+
+**Fix:** such a surface never splits (`splits_by_angle` in `crates/humanity-ship/src/ship_gen/shell.rs`). Test:
+`ship_shell_faces_drawn_whole_are_drawn_once`.
