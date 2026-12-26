@@ -158,7 +158,7 @@ The shade on the ground, the sea and everything on them is the map of step 3 (20
 reach, seen from high up, still reads the coverage field straight down, as all textured ground did before
 (v0.898, fed by `cloud_ground_params`).
 
-### 2.4 Three things the code calls a "regime"
+### 2.4 Two things the code calls a "regime"
 
 1. **Cloud families** (`CloudRegime`): the seven blended families of section 2.1.
 2. **Near and far rendering.** Environment program 12d split the sky into a FAR regime (the octa map,
@@ -167,11 +167,6 @@ reach, seen from high up, still reads the coverage field straight down, as all t
    releases of artifacts v0.1250 made the screen march the only renderer at every altitude:
    `near_mix` is 1.0 whenever the march is armed (`frame_shells.rs:580`). The `[CloudRegime]` log line
    (1 Hz) still prints `px`, `mix`, altitude, coverage and the slab.
-3. **Above, inside or below the slab** (`cloud_map_regime`, `frame_shells.rs:684-701`): chosen from the
-   camera's radius with hysteresis bands (2.5 km at the top, half the base altitude at the bottom), it
-   sets the map anchor and extent: the nadir and the visible disc from above, the whole sphere inside,
-   the sky down to 25 degrees below the horizon from underneath. Re-anchoring is counted
-   (`cloud_map_reanchors`). This came from the octa map's era; see section 6.
 
 ### 2.5 The weather that drives them
 
@@ -249,8 +244,7 @@ from 200 km on 1.5 to 2 (10 at 300 km). Before that day Ultra took 74 to 132 in 
 - **The F10 cloud dev panel** (`src/gui/pages/cloud_dev.rs`): every bisect toggle the showcase IPC can
   pin (sun cache on/off, march resolution, component bisects), as buttons.
 - **Dev IPC:** the showcase pins `cloud_cover` and `cloud_type` (coverage and family overrides);
-  see `src/engine/ipc.rs`. The octa-map dump (`debug/cloudmap_request.json`) still exists but can only
-  answer "cloud temporal map not active" (section 6).
+  see `src/engine/ipc.rs`.
 - **Renderer fields the frame stage writes:** `cloud_mode_near`, `cloud_near_mix`,
   `cloud_temporal_mat`, `cloud_reproj_delta`, `cloud_resolve_motion`, `cloud_composite_frame`,
   `cloud_advect`, `cloud_light_frame`.
@@ -302,12 +296,6 @@ from 200 km on 1.5 to 2 (10 at 300 km). Before that day Ultra took 74 to 132 in 
   Cumulonimbus width is capped at 8 km by the cell grid's reach (the
   `cv2_arch` comment logs the permanent fix as a coarse storm-scale grid).
 - **The archetype file is not read by the renderer** (section 3).
-- **Octa-era machinery is still running.** The slab regime, the map anchor and its re-anchor counter
-  are computed every frame and written into camera pads for an octa pass that no longer exists
-  (`celestial.rs:223-236`); `CloudTemporal` (`cloud_temporal.rs:52`) is defined and never constructed
-  (`cloud_temporal: None`), so the octa-map dump (`ipc::poll_cloudmap_request`, through
-  `capture.rs` `dump_cloud_map_png`) always reports "cloud temporal map not active". I did not trace
-  every shader reader of the pads, so the anchor is a candidate for removal, not a proven dead path.
 - **The live weather map's disk copy** (`earth_weather.rg` in the OS cache folder) is read at boot so an
   offline start shows yesterday's weather. It is kept across runs and does not consult the reuse
   switch; whether that offline fallback counts as a cache under the no-caches rule is the operator's
@@ -329,8 +317,7 @@ Written plans:
 - **Sky in every band** ([sky-spectrum-and-senses.md](sky-spectrum-and-senses.md)), unbuilt.
 
 Suggestions (mine, not plans): load `archetypes.ron` into the shader's table or delete the file
-(Infinite-of-X says load it); remove the octa-era anchor, pads and `CloudTemporal` once their readers
-are confirmed gone; measure Medium against High at a ground vantage and fix either the march or the
+(Infinite-of-X says load it); measure Medium against High at a ground vantage and fix either the march or the
 Settings words.
 
 ## 8. Where to look

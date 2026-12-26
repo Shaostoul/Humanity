@@ -1,76 +1,9 @@
-//! Temporal cloud accumulation (clouds phase 4).
-//!
-//! The operator's report after the physical-medium rewrite (v0.1158) was
-//! "they look like static instead of clouds" - the per-pixel march at
-//! physical extinction is heavy spatial noise, and no single frame can
-//! afford the samples to resolve it. This module owns the CPU side of the
-//! production answer (temporal accumulation, Horizon/Nubis-class), shaped
-//! for this engine:
-//!
-//! - Two 1024x1024 RGBA16F OCTAHEDRAL maps (ping/pong), indexed by world
-//!   DIRECTION. Rotation needs no reprojection; translation against
-//!   km-distant clouds is sub-texel per frame.
-//! - Each frame `run_octa_pass` re-marches every texel with the animated
-//!   accumulation jitter and EMA-blends into the write map (the shader
-//!   entries live in assets/shaders/pbr/45-cloud-temporal.wgsl).
-//! - The composite is free: the freshly written map rides the cloud
-//!   material's ALBEDO slot in the transparent loop (see the group-3
-//!   override in render_celestial_onto), and the type-15 fragment samples
-//!   it by direction instead of marching. No bind-group-layout changes
-//!   anywhere - the v0.1029 every-create-site hazard never applies.
-//!
-//! Activation is per frame from lib.rs (`set_cloud_temporal`): armed at
-//! EVERY altitude since 12c (the extent-parametrized map concentrates
-//! its texels on whatever the camera can see, so orbit gets a sharper-
-//! than-screen map instead of per-pixel march static). The params2.w
-//! (+4.0) flag tells the shell fragment to get out of the way; Low
-//! quality keeps the direct march.
+//! What the clouds keep from one picture to the next: the screen's own buffers (`CloudScreen`: a quarter-size march, and what
+//! `cloud_resolve` gathers of it at half size) and the clouds' own shadows (`CloudLightCache`). The shader entries are in
+//! assets/shaders/pbr/45-cloud-temporal.wgsl. `set_cloud_temporal` names the material marched this frame; Low quality keeps the
+//! painted deck. (Until v0.1261 a map of the whole sky by direction stood here; its last numbers went on 2026-12-26.)
 
 use super::{AlbedoBindGroup, Renderer};
-
-/// Map resolution: 1024^2 covers the sky half of the octahedron at
-/// ~0.18 deg/texel - a touch softer than the screen's ~0.035 deg/px,
-/// which reads as gentle edge softness rather than blur, at ~30% of the
-/// march cost of a full-res sky.
-// 2048 since phase 8 (the edge-sharpness ceiling): at 1024 a Lambert
-// texel subtended 0.22 deg = 3.4 screen pixels at the operator's FOV -
-// a hard cap no tuning could lift, and the visible "grain" autocorrelated
-// at exactly 1-2 map texels. The ground-occlusion cull (v0.1161) cut the
-// pass to 1.9 ms, buying the 4x texel budget for ~0.11 deg/texel.
-// 4096 in the brute-force wave (operator, v0.1187: "prep for brute force
-// improvements... can you do everything in tandem?"): another 4x texels
-// (~0.055 deg/texel, sub-screen-pixel at every altitude) WITHOUT 4x
-// march cost - the octa pass marches a quarter of the texels per frame
-// (2x2 cadence, see 45-cloud-temporal.wgsl), so per-frame march count
-// equals the old full-rate 2048 map. RGBA16F ping-pong = 2 x 134 MB,
-// budgeted for the 12 GB tier. The march FOOTPRINT deliberately stays at
-// the 2048-map angular size (see cloud_pix_ang_map in 40-clouds.wgsl):
-// the extra texels spatially supersample the same band-limited field,
-// so per-ray march cost does not rise with the resolution.
-pub const CLOUD_OCTA_SIZE: u32 = 4096;
-
-pub struct CloudTemporal {
-    // (dev forensics accessor below needs the textures; fields stay private)
-    _textures: [wgpu::Texture; 2],
-    pub views: [wgpu::TextureView; 2],
-    /// Full group-3 bind groups (colour + shadow variants) with map[i]'s
-    /// view in the albedo slot. groups[read] feeds the octa pass as
-    /// history; groups[written] is the composite's albedo override.
-    pub groups: [AlbedoBindGroup; 2],
-    /// Index of the most recently WRITTEN map (interior mutability: the
-    /// flip happens inside the &self render path).
-    pub cur: std::cell::Cell<usize>,
-}
-
-impl CloudTemporal {
-    /// The most recently written octa map texture (dev forensics: the
-    /// cloudmap_request dump reads it back to a PNG so the accumulated map
-    /// CONTENT can be inspected directly - the discriminator between
-    /// "the starburst is baked into the map" and "it appears at sampling").
-    pub fn cur_texture(&self) -> &wgpu::Texture {
-        &self._textures[self.cur.get()]
-    }
-}
 
 /// The NEAR-regime screen buffers (12e march/resolve split): a
 /// QUARTER-res march pair (per-frame premultiplied march + first-hit
@@ -142,7 +75,7 @@ impl Renderer {
                 sample_count: 1,
                 dimension: wgpu::TextureDimension::D2,
                 format,
-                // COPY_SRC (v0.1247): the cloudmap/screen dev dumps read
+                // COPY_SRC (v0.1247): the screen dev dumps read
                 // these back with copy_texture_to_buffer - without the flag
                 // the first live dump PANICKED the operator's session (wgpu
                 // usage validation). Never ship an instrument untested.
@@ -196,22 +129,7 @@ impl Renderer {
         );
     }
 
-    /// Turn the temporal cloud path on (Some(cloud material index)) or off
-    /// for this frame, creating the maps on first use. Called by lib.rs
-    /// right after the cloud material update each frame.
-    /// Record which material carries the cloud shell this frame.
-    ///
-    /// ── THE OCTA MAP IS FULLY DELETED (v0.1261) ──
-    /// This used to allocate a 4096^2 RGBA16F PING-PONG PAIR (256 MB) for
-    /// the direction-indexed cloud map, plus its ping-pong bind groups.
-    /// The map stopped dispatching in v0.1250 (ONE RENDERER: the per-pixel
-    /// screen march owns the whole sky), and v0.1260 stopped compositing
-    /// its texture - which the operator had diagnosed from the outside as
-    /// "another texture affecting the clouds that is not supposed to be".
-    /// It still saw the effect afterwards, so the whole subsystem goes:
-    /// no allocation, no pass, no binding. A never-written render target
-    /// is not a guaranteed-zero source on every backend, and the only way
-    /// to be certain it contributes nothing is for it not to exist.
+    /// Which material carries the clouds marched this frame (None: none).
     pub fn set_cloud_temporal(&mut self, mat: Option<usize>) {
         self.cloud_temporal_mat = mat;
         // The sun-shadow cache follows the same per-frame lifecycle: the
@@ -249,8 +167,7 @@ impl Renderer {
 // and a COARSE window (128 x 128 of 760 m, 24 levels of 480 m, 97 km
 // square), both 11.5 km tall starting 400 m above the sphere. Both are
 // packed side by side into ONE 2D R16F atlas, one slice per level, so the
-// texture rides the EXISTING group-3 albedo binding (the way the retired
-// octa map did): no bind-group-layout change, none of the v0.1029
+// texture rides the EXISTING group-3 albedo binding: no bind-group-layout change, none of the v0.1029
 // every-create-site hazard.
 //
 // Who owns what. Rust (this file) owns the numbers: the atlas, the

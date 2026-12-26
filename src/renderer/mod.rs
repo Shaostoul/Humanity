@@ -663,32 +663,7 @@ pub struct Renderer {
     pub shadow_strength: f32,
     cloud_composite: cloud_composite::CloudCompositePass,
     cloud_resolve: cloud_resolve::CloudResolvePass,
-    /// The temporal cloud map's basis anchor: the camera direction in the
-    /// PLANET's local frame, re-anchored by lib.rs only when the camera
-    /// drifts past a hysteresis threshold (Wave D fix 2: the first cut
-    /// snapped STATELESSLY to a 0.03 rad grid in-shader, and a camera
-    /// hovering near a cell boundary flip-flopped the whole map's basis
-    /// frame to frame - the operator's "weird left/right flicking that
-    /// gets worse the longer we stay"). Unit vector; pushed to the shader
-    /// octahedrally through pads 496 + 556.
-    pub cloud_map_anchor_local: [f32; 3],
-    /// cos(theta_max) of the cloud map's extent (12c): -1 = full sphere
-    /// (the pre-12c mapping), larger = the map concentrates its texels
-    /// within theta_max of the anchor (orbit: just the planet disc).
-    /// Frozen between re-anchors, LOCKSTEP with the anchor above; pushed
-    /// through the light3_cone_inner.x pad (offset 512).
-    pub cloud_map_cmax: f32,
-    /// One-frame resample order (12c): Some((old_anchor_local, old_cmax))
-    /// on the frame lib.rs re-anchored the map. The octa pass then looks
-    /// history up through the OLD mapping so the re-anchor is invisible.
-    /// Rides the legacy camera.light3 position vec4 (offset 128). A Cell
-    /// consumed (take) at the pad write, because render_celestial_onto
-    /// can run TWICE in one frame (hi-res capture re-render) and a second
-    /// octa pass with the flag still up would warp the already-resampled
-    /// history a second time (adversarial review finding 4).
-    pub cloud_map_resample: std::cell::Cell<Option<([f32; 3], f32)>>,
-    /// Per-frame camera translation baseline for the octa pass's history
-    /// reprojection (slice B): the camera's PLANET-LOCAL displacement
+    /// How far the camera moved against the clouds since the last picture, for the resolve: its PLANET-LOCAL displacement
     /// since last frame, rotated to current world axes, set by lib.rs at
     /// the cloud fill site. Planet-local is the frame the cloud content
     /// lives in - a world-frame baseline slides at orbital speed even
@@ -696,14 +671,8 @@ pub struct Renderer {
     /// Cell + take(): consumed once per celestial render, so the hi-res
     /// double render reprojects by zero on its second pass.
     pub cloud_reproj_delta: std::cell::Cell<Option<[f32; 3]>>,
-    /// v0.1246: dispatch the octa pass even at near_mix == 1.0 (the CPU gate
-    /// used to skip it entirely, freezing the map while the v0.1244
-    /// per-pixel composite still displayed it in every horizon-band pixel -
-    /// the operator's stale-daylight night band). Set by lib.rs when the
-    /// camera is UNDER the deck (12c regime 3).
-    pub cloud_octa_force: bool,
     /// Rosette-bisect channel (0 = off; showcase map_diag) - poked into
-    /// light7_color.z for the octa pass's EMA-bypassed diagnostic render.
+    /// light7_color.z for the screen march's diagnostic render.
     pub cloud_map_diag: f32,
     /// Freeze the cloud advection clock at this many seconds (negative =
     /// live). Dev/measurement only.
@@ -716,24 +685,8 @@ pub struct Renderer {
     /// is why fixes kept "measuring" as improvements and then failed in
     /// flight. Pinning this makes a capture a function of the build alone.
     pub cloud_clock_pin: f32,
-    /// Frames since the octa pass last dispatched (resume-drop bookkeeping).
-    pub cloud_octa_idle: std::cell::Cell<u32>,
-    /// EMA alpha-floor boost handed to the octa pass via light7_color.y:
-    /// 1.0 on resume-after-idle (the map is stale - a fade would replay it),
-    /// decaying over a few dispatched frames; also driven by the sun having
-    /// moved since the map's content epoch (there was NO sun-delta
-    /// invalidation at all - a 20-minute day guarantees stale lighting).
-    pub cloud_octa_boost: std::cell::Cell<f32>,
-    /// Previous frame's squared reprojection delta, for the EDGE-TRIGGERED
-    /// teleport sentinel (v0.1246): the old LEVEL trigger fired every frame
-    /// under the planet-spin content sweep (37 km/s at a 20-minute day),
-    /// suspending cadence into a full-rate 16.7M-march death spiral that
-    /// was itself the operator's 7 FPS. A teleport is a delta SPIKE; a
-    /// sweep is a steady level the reprojection handles geometrically.
-    pub cloud_prev_delta2: std::cell::Cell<f32>,
-    /// Octa-pass march cadence counter (quarter-rate marching over the
-    /// 4096 map): increments per celestial render, phase = counter % 4.
-    pub cloud_octa_phase: std::cell::Cell<u32>,
+    /// A count of the pictures, for the march's jitter.
+    pub cloud_pictures: std::cell::Cell<u32>,
     /// NEAR cloud regime flag (12d): true = the half-res screen pass
     /// replaces the octa map entirely (per-pixel march + screen
     /// reprojection; the whole direction-cache ghost family is
@@ -933,12 +886,8 @@ pub struct Renderer {
     /// excluded: it is undisplaced and sits below the troughs, so it could only
     /// shadow the seabed.
     pub water_caster_mats: Vec<usize>,
-    /// Temporal cloud accumulation state (clouds phase 4): the octa map
-    /// pair + their group-3 bind groups. None until the first frame that
-    /// activates the path (see cloud_temporal::set_cloud_temporal).
-    pub(crate) cloud_temporal: Option<cloud_temporal::CloudTemporal>,
-    /// The cloud MATERIAL index whose type-15 draw composites from the
-    /// octa map this frame (None = direct march everywhere). Set per
+    /// The cloud MATERIAL whose clouds are marched at the screen's own points
+    /// this frame (None = direct march everywhere). Set per
     /// frame by lib.rs alongside the params2.w temporal flag.
     pub(crate) cloud_temporal_mat: Option<usize>,
     /// Draw the water shell on the DEPTH-WRITING pipeline (v0.1060). Set by
@@ -1992,17 +1941,10 @@ impl Renderer {
             cloud_composite: cloud_composite_pass,
             cloud_resolve: cloud_resolve_pass,
             cloud_composite_frame: None,
-            cloud_map_anchor_local: [0.0, 1.0, 0.0],
-            cloud_map_cmax: -1.0,
-            cloud_map_resample: std::cell::Cell::new(None),
             cloud_reproj_delta: std::cell::Cell::new(None),
-            cloud_octa_force: false,
             cloud_map_diag: 0.0,
             cloud_clock_pin: -1.0,
-            cloud_octa_idle: std::cell::Cell::new(0),
-            cloud_octa_boost: std::cell::Cell::new(0.0),
-            cloud_prev_delta2: std::cell::Cell::new(0.0),
-            cloud_octa_phase: std::cell::Cell::new(0),
+            cloud_pictures: std::cell::Cell::new(0),
             cloud_mode_near: false,
             cloud_near_mix: 0.0,
             cloud_screen: None,
@@ -2065,7 +2007,6 @@ impl Renderer {
             lamp_slabs_off: false,
             underwater_ext: 0.0,
             water_caster_mats: Vec::new(),
-            cloud_temporal: None,
             cloud_temporal_mat: None,
             water_depth_write: false,
             sea_sphere: [0.0, 0.0, 0.0, 0.0],

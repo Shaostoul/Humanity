@@ -1,41 +1,7 @@
-// ── The temporal cloud octa pass (clouds phase 4) ──────────────────────
-//
-// The operator's report after the physical-medium rewrite: "they look
-// like static instead of clouds." Correct: at physical extinction a
-// 16-48 sample march per pixel per frame is heavy spatial noise, and any
-// animated jitter makes it BOIL. The production answer (Horizon, Nubis
-// Evolved, Decima) is temporal accumulation, and this pass is our
-// engine-shaped version of it:
-//
-// - The history buffer is a 1024^2 RGBA16F OCTAHEDRAL MAP indexed by
-//   world DIRECTION, not screen position. Camera rotation therefore
-//   needs no reprojection matrix at all (the direction does not change),
-//   and camera translation against km-distant clouds moves a direction
-//   by well under a texel per frame - the EMA absorbs it. No previous
-//   view-proj plumbing, no disocclusion vectors, no screen-space smear.
-// - Each frame this fullscreen pass re-marches EVERY map texel (1M rays,
-//   ~30% of a full-res frame's sky pixels) with the ANIMATED golden-ratio
-//   jitter, and blends the result into the ping-pong partner with an
-//   adaptive EMA: alpha 0.10 at rest (10-frame convergence - a
-//   supersampled march the single frame could never afford), rising
-//   toward 0.6 where the new sample disagrees hard (weather rolling in,
-//   sun moving, dev pins flipped) so change never smears.
-// - The main pipeline's type-15 fragment then SAMPLES the map by its own
-//   ray direction (see cloud_layer_volumetric's temporal branch) instead
-//   of marching. The map rides the cloud material's ALBEDO slot, so the
-//   composite needs zero bind-group-layout changes - the v0.1029
-//   every-create-site hazard never applies. In THIS pass the albedo slot
-//   of the bound group-3 carries the ping-pong PARTNER (the history to
-//   read), wired by renderer::cloud_temporal.
-//
-// Bindings are the standard groups 0-3: camera, the cloud SHELL's object
-// uniform (obj_model gives the planet frame the march needs), the cloud
-// material, and the texture group with history in the albedo slot.
-//
-// v0.1286: the octa fragment itself is gone (dormant since the v0.1250
-// one-renderer cut); this file now holds the near-field screen march
-// (fs_cloud_screen) and the sun-shadow cache bake (fs_cloud_light_bake, at
-// the end), which reuses the albedo-slot trick for its slice atlas.
+// THE CLOUDS' OWN PASSES: the march at the screen's points (fs_cloud_screen), which cloud_resolve.wgsl gathers over time; the clouds'
+// shadows in themselves (fs_cloud_light_bake); and the clouds from above for what they shade below (fs_cloud_shade). Each is a
+// triangle over its target, with the standard groups 0 to 3: the camera, the cloud SHELL's object (obj_model gives the march its
+// planet), the cloud material, and the textures.
 
 // Strong per-texel hash (v0.1237). The old jitter fed hash21 with uv * 8192,
 // which steps by exactly 2.0 per texel through a fract(x * 0.1031) - a
@@ -74,13 +40,6 @@ fn ign(px: vec2<f32>, f: f32) -> f32 {
     return fract(52.9829189 * fract(0.06711056 * p.x + 0.00583715 * p.y));
 }
 
-// (fs_cloud_octa, the octahedral history march, and its vertex entry
-// vs_cloud_octa were deleted in v0.1286: dormant since the v0.1250
-// one-renderer cut, no pipeline referenced either. The pipeline slot is now
-// the sun-shadow cache bake, fs_cloud_light_bake at the end of this file,
-// which uses vs_cloud_screen. The vs_cloud_octa mirror-bug note lives on in
-// git history at v0.1237 if the v-flip ever needs re-deriving.)
-
 // ── The NEAR-FIELD MARCH pass (12e, the march/resolve split) ──────────
 //
 // 12d's single-pass cadence+history hybrid had a structural ceiling the
@@ -116,9 +75,8 @@ fn ign(px: vec2<f32>, f: f32) -> f32 {
 // Pads (legacy point-light slots, unread since the storage-buffer light
 // list): light0/1/2.xyz = CURRENT camera fwd/right/up; light5.w =
 // tan(fov/2), light6.w = aspect; light7.w = frame counter (subpixel
-// jitter sequence). light4.xyz + light5/6/7.xyz stay owned by the octa
-// pass's reprojection; the resolve pass gets its camera state through
-// its own uniform buffer instead.
+// jitter sequence). The resolve pass gets its camera state through its
+// own uniform buffer instead.
 
 struct CloudScreenVsOut {
     @builtin(position) pos: vec4<f32>,

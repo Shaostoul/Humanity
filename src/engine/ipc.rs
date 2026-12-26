@@ -754,7 +754,7 @@ fn request_may_exist(path: &std::path::Path, now: std::time::Instant) -> bool {
 /// reads EMPTY (or only whitespace) is left where it is for `REQUEST_EMPTY_GRACE`, because a
 /// writer may have created it and not yet filled it; text that arrives inside the grace is taken
 /// whole the frame it is seen. Once the grace has passed, the file is taken empty and the text is
-/// `""`: for a request whose content is optional (screenshot, cloudmap, cloud profile dump, door
+/// `""`: for a request whose content is optional (screenshot, cloud profile dump, door
 /// points, record cancel) an empty file still means "do it", and a reader that needs its JSON
 /// fails to parse `""` and answers exactly as it answers malformed JSON today.
 ///
@@ -1862,9 +1862,9 @@ pub(crate) fn poll_showcase_request(state: &mut EngineState) {
     // 0.5 = ripples, 1 = storm chop + breaking crests) for dev shots;
     // "sea":"auto" returns control to the game weather's wind.
     // Rosette-bisect diagnostic (v0.1249): {"map_diag":"1|2|3|0"} renders a
-    // raw march channel into the octa map with the EMA bypassed (1 = first
+    // raw march channel with nothing gathered over time (1 = first
     // hit t, 2 = direct-sun luminance, 3 = ambient luminance; 0 = normal).
-    // Pair with debug/cloudmap_request.json dumps. Dev forensics, permanent.
+    // Dev forensics, permanent.
     // The cloud dev toggles write the GUI-STATE fields (v0.1254.4): the
     // F10 panel edits the same fields and lib.rs mirrors them into the
     // renderer every frame - one source of truth, so buttons and file
@@ -3821,32 +3821,6 @@ fn apply_far_frame(state: &mut EngineState, v: &serde_json::Value) {
         "Camera request: far-frame split applied ({d_km:.0} km into camera.position; cam x = {:.0} m)",
         state.camera.position.x
     );
-}
-
-/// Octa cloud-map dump (v0.1246 dev forensics): drop
-/// `debug/cloudmap_request.json` (any content) while the game runs and the
-/// CURRENT accumulated 4096^2 map is written to `debug/cloudmap_N.png` as a
-/// double-wide rgb|alpha panel, with `debug/cloudmap_done.json` reporting
-/// the path. The starburst discriminator: fibres in this file = content
-/// side; clean file = sampling/display side.
-pub(crate) fn poll_cloudmap_request(state: &mut EngineState) {
-    const REQUEST_PATH: &str = "debug/cloudmap_request.json";
-    const DONE_PATH: &str = "debug/cloudmap_done.json";
-    // Any content, an empty file included (once its grace has passed).
-    if take_request_text(std::path::Path::new(REQUEST_PATH)).is_none() {
-        return;
-    }
-    state.screenshot_counter += 1;
-    let out = format!("debug/cloudmap_{}.png", state.screenshot_counter);
-    let done = match gpu!(state)
-        .renderer
-        .dump_cloud_map_png(std::path::Path::new(&out))
-    {
-        Ok((w, h)) => serde_json::json!({"ok": true, "path": out, "w": w, "h": h}),
-        Err(e) => serde_json::json!({"ok": false, "error": e}),
-    };
-    let _ = std::fs::create_dir_all("debug");
-    let _ = std::fs::write(DONE_PATH, done.to_string());
 }
 
 /// In-world screen dev IPC (in-world screens rung 1; permanent tooling, the
@@ -6365,7 +6339,7 @@ mod request_take_tests {
     #[test]
     fn an_empty_any_content_request_is_taken_after_the_grace() {
         let root = scratch("after");
-        let p = root.join("debug").join("cloudmap_request.json");
+        let p = root.join("debug").join("door_points_request.json");
         let t0 = Instant::now();
         std::fs::write(&p, "").unwrap();
         assert_eq!(take_request_text_at(&p, t0), None, "first seen empty: left for its text");
@@ -6513,7 +6487,7 @@ mod request_take_tests {
     /// Seen red 2026-10-20 before the readers were converted: "request readers not on the shared
     /// helper:", naming all ten readers in this file ("ipc.rs poll_camera_request does not call
     /// take_request_text(", "... deletes its request itself: let _ =
-    /// std::fs::remove_file(REQUEST_PATH);", and the same for screenshot, cloudmap,
+    /// std::fs::remove_file(REQUEST_PATH);", and the same for screenshot,
     /// screen, ui, autopilot, remote_players and door_points) and movie.rs
     /// take_requests (`remove_file(&cancel)`, `remove_file(&request)`).
     #[test]
@@ -6525,10 +6499,9 @@ mod request_take_tests {
             src.find(&format!("pub(crate) fn {name}(")).unwrap_or_else(|| panic!("fn {name}"))
         };
         // (file, reader, the helper it must call)
-        let readers: [(&str, &str, &str); 11] = [
+        let readers: [(&str, &str, &str); 10] = [
             ("ipc", "poll_screenshot_request", "take_screenshot_request("),
             ("ipc", "poll_showcase_request", "take_request_text("),
-            ("ipc", "poll_cloudmap_request", "take_request_text("),
             ("ipc", "poll_screen_request", "take_request_text("),
             ("ipc", "poll_ui_request", "take_request_text("),
             ("ipc", "poll_camera_request", "take_request_text("),

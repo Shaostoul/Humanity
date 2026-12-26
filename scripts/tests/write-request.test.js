@@ -230,7 +230,7 @@ test("the request names are the game's", () => {
   for (const n of [
     "showcase_request.json",
     "debug/screenshot_request.json",
-    "C:\\rig\\debug\\cloudmap_request.json",
+    "C:\\rig\\debug\\door_points_request.json",
     "record_cancel.json",
     "debug/record_cancel.json",
   ]) {

@@ -650,7 +650,7 @@ const BAD = {
   "an append, a stream, and open with a write flag": [
     'fs.appendFileSync(path.join(D, "door_points_request.json"), "{}");',
     'const s = fs.createWriteStream(path.join(D, "screenshot_request.json"));',
-    'const fd = fs.openSync(path.join(D, "cloudmap_request.json"), "w");',
+    'const fd = fs.openSync(path.join(D, "record_request.json"), "w");',
   ],
   "a hand-rolled side file and rename (a second writer)": [
     "function req(name, body) {",

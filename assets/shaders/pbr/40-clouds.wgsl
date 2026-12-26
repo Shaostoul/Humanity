@@ -676,27 +676,8 @@ const CLOUD_HV_WARP_KM: f32 = 0.5;
 const CLOUD_LODC_DETAIL: f32 = -1.259;
 const CLOUD_LODC_PUFF: f32 = -2.480;
 const CLOUD_LODC_FRAY: f32 = 1.479;
-// Angular pixel size feeding the ray-cone width (Wave B, increment 9):
-// the temporal map's Lambert texel is DERIVED from its own extent
-// (4 / CLOUD_OCTA_SIZE radians; locked to the Rust size constant by
-// wgsl_map_pixel_angle_matches_the_octa_size). The direct path reads the
-// TRUE per-frame value 2*tan(fov/2)/viewport_rows from
-// camera.light5_cone_inner.z (written by render_celestial_onto) - the old
-// hardcoded 1 mrad guess under-read a 90-deg/1387-row frame by ~40%, and
-// every footprint and mip pick with it. The fallback below only covers an
-// older writer that never fills the pad.
-// 12c: the map texel angle depends on the extent - the disc-center
-// radial texel angle is sqrt(2 k) / (SIZE / 2). k = 2 (full sphere)
-// reproduces the pre-12c constant 4/2048. Since the 4096-map brute
-// force this is a FOOTPRINT constant deliberately pinned to the
-// 2048-map angular size, NOT the stored map size: the 4096 texels
-// spatially supersample the same band-limited field (quarter-cadence
-// marching keeps per-frame cost flat), and marching finer footprints
-// would instead multiply per-ray step counts for detail the field's
-// mips cannot carry at range.
-fn cloud_pix_ang_map() -> f32 {
-    return sqrt(2.0 * cloud_map_k()) * (2.0 / 2048.0);
-}
+// How wide a picture point is, radians, for the ray cone's width (Wave B, increment 9): 2*tan(fov/2)/rows, written to
+// camera.light5_cone_inner.z by render_celestial_onto. The fallback only covers an older writer that never fills it.
 fn cloud_pix_ang_screen() -> f32 {
     let pa = camera.light5_cone_inner.z;
     return select(0.00144, pa, pa > 1.0e-5);
@@ -3558,122 +3539,6 @@ fn cloud_ms_source(tau_above: f32, tau_below: f32, c: f32, mu_s: f32, prof: f32)
         * max(0.5 * (1.0 + (1.0 - tt) * (1.0 - 2.0 * x)) - 0.75 * tt * c, 0.0);
 }
 
-// Direction<->uv mapping for the temporal cloud map (phase 4): a LAMBERT
-// AZIMUTHAL EQUAL-AREA projection centred on the LOCAL UP at the camera.
-// The history buffer is indexed by direction, so camera rotation needs no
-// reprojection matrix at all, and translation against km-distant clouds
-// moves a direction by well under a texel per frame - the EMA absorbs it.
-// Lambert (and not octahedral, which shipped for one probe and smeared a
-// wide diagonal band across the sky): the azimuthal map is CONTINUOUS
-// over the whole sphere except the single antipodal point - straight
-// DOWN, where no cloud is ever seen from under a deck - so bilinear
-// sampling never crosses a fold. The basis derives from the planet
-// centre, identically in the accumulate and composite paths; it turns
-// slowly as the camera travels and the EMA absorbs that too.
-// PLANET-FIXED map basis (Wave D slice 1, increment 12): the basis centre
-// used to be the LIVE camera direction, so camera travel rotated the whole
-// map's texel->direction mapping every frame - the history was looked up
-// at UVs that meant different directions each frame, and the sky visibly
-// SWAM between the map's converged state and the fresh marches (the
-// operator's "clouds shift left and right between state 1 and state 2",
-// the out-of-bounds-repeat feel). Now: the camera's direction is expressed
-// in the PLANET's local frame (the shell's model basis - the vegetation/v2
-// anchoring convention), SNAPPED to a ~0.03 rad grid, and only then taken
-// back to world space. Within a snap cell (~190 km of ground travel) the
-// basis is rigidly planet-locked - it turns with the planet's spin and
-// ignores the camera entirely; crossing a cell boundary is a single
-// discrete re-anchor the EMA absorbs once, instead of a continuous swim.
-// The anchor arrives from the CPU with HYSTERESIS (Wave D fix 2): the
-// first cut snapped the camera direction to a 0.03 rad grid STATELESSLY
-// in-shader, and a camera hovering near a cell boundary flip-flopped the
-// whole basis frame to frame - the operator's "weird left/right flicking
-// that gets worse the longer we stay in the view". lib.rs now owns the
-// anchor and re-anchors only past a drift threshold; it rides pads
-// 496 (light2_cone_inner.x) + 556 (light5_cone_inner.w) as an octahedral
-// pair. LOCKSTEP with the encode in renderer/mod.rs.
-// Decode one octahedrally-encoded planet-local axis (the CPU encode in
-// renderer/mod.rs) and take it to world space. Used for the CURRENT
-// anchor (pads 496/556) and, on a resample frame, the OLD anchor
-// (camera.light3.xy - the legacy point-light slot repurposed as 12c pads).
-fn cloud_map_axis_world(ox: f32, oz: f32) -> vec3<f32> {
-    let ay = 1.0 - abs(ox) - abs(oz);
-    var a = vec3<f32>(ox, ay, oz);
-    if (ay < 0.0) {
-        a = vec3<f32>(
-            (1.0 - abs(oz)) * sign(ox),
-            ay,
-            (1.0 - abs(ox)) * sign(oz),
-        );
-    }
-    let a_l = normalize(a);
-    return normalize((obj_normal_matrix() * vec4<f32>(a_l, 0.0)).xyz);
-}
-
-fn cloud_map_up(center: vec3<f32>) -> vec3<f32> {
-    return cloud_map_axis_world(camera.light2_cone_inner.x, camera.light5_cone_inner.w);
-}
-
-// 12c extent: k = 1 - cos(theta_max) of the frozen map params, from the
-// light3_cone_inner.x pad (offset 512). k = 2 (cmax = -1) is the full
-// sphere - the pre-12c map exactly. Smaller k concentrates every texel
-// inside theta_max of the anchor: from orbit the whole map covers just
-// the planet disc (~23x the old areal resolution at 12000 km), and above
-// the deck the anchor is NADIR, so the old k = 2 antipode singularity
-// (the operator's "sharp warped point at my feet") is gone everywhere
-// ABOVE the deck top. KNOWN LIMIT: inside the slab (regime 2, ~0.4-12 km
-// on Earth) the map is still the full k = 2 sphere with the antipode at
-// nadir - a camera inside the deck looking straight down still crosses
-// the rim's distortion. Owned by slice B / a dual-disc mapping if it
-// proves visible in play. The pad is written every celestial frame
-// by the same block that writes the anchor pads; the clamp is only a
-// safety net against a garbage read.
-fn cloud_map_k() -> f32 {
-    return clamp(1.0 - camera.light3_cone_inner.x, 1.0e-3, 2.0);
-}
-
-fn cloud_map_tangents(up: vec3<f32>) -> mat3x3<f32> {
-    // Reference axis from the PLANET frame (its spin axis in world space),
-    // not world Y: the tangent pair must turn with the planet exactly as
-    // the up vector does, or the basis twists as the planet rotates.
-    let axis = normalize(obj_normal_matrix()[1].xyz);
-    var t1 = cross(up, axis);
-    if (dot(t1, t1) < 1.0e-6) {
-        t1 = cross(up, normalize(obj_normal_matrix()[0].xyz));
-    }
-    t1 = normalize(t1);
-    let t2 = cross(up, t1);
-    return mat3x3<f32>(t1, up, t2);
-}
-
-// Extent-Lambert encode against EXPLICIT params (12c): xy = uv, z = the
-// RAW r^2 before clamping - z > 1 means the direction lies outside this
-// mapping's extent (no map data there). The resample path in the octa
-// pass calls this with the OLD params; the composite pass carries its
-// own LOCKSTEP copy (cloud_composite.wgsl map_encode).
-fn cloud_map_encode_at(d: vec3<f32>, up: vec3<f32>, k: f32) -> vec3<f32> {
-    let b = cloud_map_tangents(up);
-    // Local frame: y = altitude toward the anchor, xz = the azimuth plane.
-    let l = vec3<f32>(dot(d, b[0]), dot(d, b[1]), dot(d, b[2]));
-    let r2 = (1.0 - l.y) / max(k, 1.0e-6);
-    let xz_len = max(length(l.xz), 1.0e-6);
-    let p = (l.xz / xz_len) * sqrt(clamp(r2, 0.0, 1.0));
-    return vec3<f32>(p * 0.5 + vec2<f32>(0.5), r2);
-}
-
-fn cloud_map_decode(uv: vec2<f32>, center: vec3<f32>) -> vec3<f32> {
-    let b = cloud_map_tangents(cloud_map_up(center));
-    let p = uv * 2.0 - vec2<f32>(1.0);
-    let r2 = clamp(dot(p, p), 0.0, 1.0);
-    let k = cloud_map_k();
-    // Inverse of the extent encode: l.y = 1 - k r^2; |l.xz| follows from
-    // unit length, and p already has magnitude r, so the xz factor is
-    // sqrt(k (2 - k r^2)). k = 2 reduces to the classic Lambert decode.
-    let y = 1.0 - k * r2;
-    let s = sqrt(max(k * (2.0 - k * r2), 0.0));
-    let l = vec3<f32>(p.x * s, y, p.y * s);
-    return normalize(b[0] * l.x + b[1] * l.y + b[2] * l.z);
-}
-
 // Increment-3 raymarch (High quality): precomputed tiling 3D noise +
 // weather map + per-sample light march. Same spherical-slab geometry, ray
 // setup, probe gate, and compositing posture as the increment-2 march; the
@@ -3683,8 +3548,8 @@ fn cloud_map_decode(uv: vec2<f32>, center: vec3<f32>) -> vec3<f32> {
 //
 // Phase 4 split: the wrapper below owns the shell-fragment concerns
 // (discard rule, limb fade, the temporal-composite branch); the MARCH
-// lives in cloud_march_core so the temporal octa pass can drive it from a
-// direction instead of a fragment.
+// lives in cloud_march_core, so that the screen march (45) can drive it
+// from a direction instead of a fragment.
 fn cloud_layer_volumetric(world_position: vec3<f32>, front_facing: bool) -> vec4<f32> {
     let center = obj_model()[3].xyz;
     let shell_r = length(obj_model()[0].xyz);

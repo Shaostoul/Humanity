@@ -181,174 +181,15 @@ impl Renderer {
             / (self.world_size().1 as f32);
         self.queue
             .write_buffer(&self.camera_buffer, 552, bytemuck::bytes_of(&pix_ang));
-        // Cloud-map basis anchor, octahedrally encoded into two spare pads
-        // (496 = light2_cone_inner.x, 556 = light5_cone_inner.w). The
-        // shell/octa shaders decode it in cloud_map_axis_world; the
-        // composite pass receives the raw vector through its own uniform.
-        // LOCKSTEP: the decode in 40-clouds.wgsl must mirror this encode.
-        fn octa_encode(a: [f32; 3]) -> (f32, f32) {
-            let denom = a[0].abs() + a[1].abs() + a[2].abs();
-            let (mut ox, mut oz) = (a[0] / denom.max(1e-9), a[2] / denom.max(1e-9));
-            if a[1] < 0.0 {
-                let (fx, fz) = (ox, oz);
-                ox = (1.0 - fz.abs()) * if fx >= 0.0 { 1.0 } else { -1.0 };
-                oz = (1.0 - fx.abs()) * if fz >= 0.0 { 1.0 } else { -1.0 };
-            }
-            (ox, oz)
-        }
-        let (ox, oz) = octa_encode(self.cloud_map_anchor_local);
-        self.queue
-            .write_buffer(&self.camera_buffer, 496, bytemuck::bytes_of(&ox));
-        self.queue
-            .write_buffer(&self.camera_buffer, 556, bytemuck::bytes_of(&oz));
-        // 12c extent: the frozen cos(theta_max) in light3_cone_inner.x
-        // (offset 512), and the OLD params + resample flag in the legacy
-        // (unused since the storage-buffer light list) camera.light3
-        // position vec4 at offset 128: x/y = old anchor octa pair, z = old
-        // cos(theta_max), w = 1 on the single frame after a re-anchor. The
-        // octa pass reprojects its history through the old mapping on that
-        // frame, which is what makes a re-anchor invisible.
-        self.queue
-            .write_buffer(&self.camera_buffer, 512, bytemuck::bytes_of(&self.cloud_map_cmax));
-        // take() consumes the order: a second render_celestial_onto call in
-        // the same frame (hi-res capture) must run its octa pass with the
-        // flag DOWN - the history is already in the new mapping by then.
-        let old_pads: [f32; 4] = match self.cloud_map_resample.take() {
-            Some((a, cm)) => {
-                let (oox, ooz) = octa_encode(a);
-                [oox, ooz, cm, 1.0]
-            }
-            None => [0.0, 0.0, -1.0, 0.0],
-        };
-        self.queue
-            .write_buffer(&self.camera_buffer, 128, bytemuck::cast_slice(&old_pads));
-        // Slice B translation reprojection: this frame's PLANET-LOCAL
-        // camera displacement (from lib.rs, rotated to world axes) + flag
-        // in the legacy camera.light4 position vec4 (offset 144). take():
-        // one octa reprojection per delivered delta - the hi-res double
-        // render reprojects by zero on its second pass. Parked cameras
-        // deliver ~0 by construction (planet-local frame), so statics
-        // stay converged; only real content-relative motion reprojects.
-        // w encodes flag + march cadence phase: 0 = reprojection off (no
-        // baseline), 1..4.9 = on with quarter-cadence phase (w - 1) - the
-        // octa pass marches only the 2x2 cell matching the phase each
-        // frame (4096-map brute force at the old 2048 per-frame cost).
-        let phase = {
-            let p = self.cloud_octa_phase.get();
-            self.cloud_octa_phase.set(p.wrapping_add(1));
-            (p % 4) as f32
-        };
-        // True-TELEPORT test for the 12e resolve (adversarial review of the
-        // march/resolve split, finding 1): the resolve's screen history is
-        // translation-exact via per-pixel first-hit distances, so sustained
-        // fast flight does NOT invalidate it - only a jump large enough
-        // that the reprojection itself is meaningless (~15 degrees of
-        // parallax at the slab distance, mirroring the octa pass's own
-        // per-texel teleport guard). Coupling snap to the CADENCE sentinel
-        // below (threshold ~2 screen pixels of parallax, ~8 m/frame near
-        // the deck) would drop the history on EVERY frame of an ordinary
-        // approach flight and hand the operator raw unconverged march
-        // static - the exact regression 12e exists to cure.
-        let mut resolve_teleport = false;
-        let delta_pads: [f32; 4] = match self.cloud_reproj_delta.take() {
-            Some(d) if self.cloud_temporal_mat.is_some() => {
-                let d2 = d[0] * d[0] + d[1] * d[1] + d[2] * d[2];
-                if let Some(f) = self.cloud_composite_frame.as_ref() {
-                    let eye = camera.drawn_from();
-                    let dc = ((eye.x - f.center[0]).powi(2)
-                        + (eye.y - f.center[1]).powi(2)
-                        + (eye.z - f.center[2]).powi(2))
-                    .sqrt()
-                        - f.rt * f.planet_r;
-                    let d_slab = dc.max(3.0e3);
-                    let tele = 0.25 * d_slab;
-                    resolve_teleport = d2 > tele * tele;
-                }
-                // Cadence-suspension threshold, ANGULAR not absolute
-                // (ghost-echo round 6): a cadence-skipped block re-warps
-                // its own already-warped content for up to 3 frames, and
-                // iterated bilinear warping at more than ~2 map texels of
-                // shift per frame smears block-wise ghost terraces (the
-                // operator's fading "old mirrors" during sustained
-                // sub-teleport flight - the old flat 2 km threshold let
-                // 10-60-texel shifts through). Suspend cadence (sentinel
-                // w = 9: march everything) whenever the frame delta
-                // exceeds ~2 texels of parallax at the cloud slab's
-                // distance; correctness costs frames only while moving
-                // that fast.
-                // SCREEN-RELATIVE threshold + small-disc veto (the
-                // deep-space lag report): ghosting only matters at the
-                // scale a SCREEN pixel can show, so the shift budget is
-                // 2x the larger of the map texel and the screen pixel
-                // angle - at orbit that is ~9x more headroom than the
-                // map-texel form, which had the sentinel firing on every
-                // frame of ordinary space cruising and full-rate
-                // marching 16.7M texels for a few-hundred-px disc. And
-                // when the planet is small on screen (sentinel_ok false,
-                // px < 700), the sentinel never fires at all: cadence
-                // ghosting on a small disc is sub-pixel, while the
-                // march-all cost is the lag.
-                let sentinel = self
-                    .cloud_composite_frame
-                    .as_ref()
-                    .map(|f| {
-                        if !f.sentinel_ok {
-                            return false;
-                        }
-                        let eye = camera.drawn_from();
-                        let dc = ((eye.x - f.center[0]).powi(2)
-                            + (eye.y - f.center[1]).powi(2)
-                            + (eye.z - f.center[2]).powi(2))
-                        .sqrt()
-                            - f.rt * f.planet_r;
-                        let d_slab = dc.max(3.0e3);
-                        let k = (1.0 - f.cmax).clamp(1.0e-3, 2.0);
-                        let texel_ang = (2.0 * k).sqrt() / 4096.0;
-                        let screen_ang = 2.0
-                            * (camera.fov_degrees.to_radians() * 0.5).tan()
-                            / (self.world_size().1 as f32);
-                        let thresh = 2.0 * texel_ang.max(screen_ang) * d_slab;
-                        // EDGE-TRIGGERED (v0.1246): require the level AND a
-                        // spike vs last frame. Under the sustained planet-
-                        // spin content sweep (km-scale delta EVERY frame on
-                        // the 20-minute day) the old level trigger fired
-                        // continuously: cadence suspended, 16.7M marches per
-                        // frame, FPS pinned ~7 - and the low FPS made each
-                        // per-frame delta bigger, locking the spiral. A
-                        // sweep's reprojection is geometrically valid (a
-                        // coherent fetch N texels away); only a genuine JUMP
-                        // (teleport/re-park) invalidates history, and a jump
-                        // is a spike: delta far above the running level.
-                        let prev2 = self.cloud_prev_delta2.replace(d2);
-                        d2 > thresh * thresh && d2 > prev2 * 16.0 + 1.0
-                    })
-                    .unwrap_or(false);
-                if sentinel {
-                    [d[0], d[1], d[2], 9.0]
-                } else {
-                    [d[0], d[1], d[2], 1.0 + phase]
-                }
-            }
-            _ => [0.0, 0.0, 0.0, 0.0],
-        };
-        // Reprojection diagnostics (slice B bring-up): a parked camera must
-        // read ~0 here. Throttled ~2 s; drop after the operator confirms
-        // the smear is dead.
-        {
-            let d2 = delta_pads[0] * delta_pads[0]
-                + delta_pads[1] * delta_pads[1]
-                + delta_pads[2] * delta_pads[2];
-            static LAST: std::sync::atomic::AtomicU64 = std::sync::atomic::AtomicU64::new(0);
-            let now_s = std::time::SystemTime::now()
-                .duration_since(std::time::UNIX_EPOCH)
-                .map(|d| d.as_secs())
-                .unwrap_or(0);
-            if now_s != LAST.swap(now_s, std::sync::atomic::Ordering::Relaxed) {
-                log::info!("[CloudReproj] frame delta {:.3} m", d2.sqrt());
-            }
-        }
-        self.queue
-            .write_buffer(&self.camera_buffer, 144, bytemuck::cast_slice(&delta_pads));
+        // How far the camera moved against the clouds since the last picture (`cloud_reproj_delta`: measured on the planet, so its turning
+        // is no motion), for the resolve. What was drawn before is looked up exactly however fast one flies; only after a jump of about
+        // 15 degrees at the clouds' distance is there nothing to look up.
+        let moved = self.cloud_reproj_delta.take().filter(|_| self.cloud_temporal_mat.is_some()).unwrap_or([0.0; 3]);
+        let jumped = self.cloud_composite_frame.as_ref().is_some_and(|f| {
+            let height = camera.drawn_from().distance(glam::Vec3::from(f.center)) - f.rt * f.planet_r;
+            glam::Vec3::from(moved).length() > 0.25 * height.max(3.0e3)
+        });
+        self.cloud_pictures.set(self.cloud_pictures.get().wrapping_add(1));
         // 12d near-regime screen reprojection: the PREVIOUS frame's camera
         // basis in the legacy light5/6/7 position vec4s (offsets 160/176/
         // 192, unused since the storage-buffer light list). light5.xyz =
@@ -406,7 +247,7 @@ impl Renderer {
             let p6: [f32; 4] = [prev[1][0], prev[1][1], prev[1][2], aspect];
             // light7.w = frame counter for the march's subpixel-jitter
             // sequence (12e). Wrapped so the f32 stays exact.
-            let fidx = (self.cloud_octa_phase.get() % 2048) as f32;
+            let fidx = (self.cloud_pictures.get() % 2048) as f32;
             let p7: [f32; 4] = [prev[2][0], prev[2][1], prev[2][2], fidx];
             self.queue
                 .write_buffer(&self.camera_buffer, 160, bytemuck::cast_slice(&p5));
@@ -414,29 +255,17 @@ impl Renderer {
                 .write_buffer(&self.camera_buffer, 176, bytemuck::cast_slice(&p6));
             self.queue
                 .write_buffer(&self.camera_buffer, 192, bytemuck::cast_slice(&p7));
-            // Stash the resolve pass's camera state (12e): the SAME motion
-            // delta the octa pads carry + the prev basis, consumed by
-            // run_cloud_screen_passes this frame. Snap on the teleport
-            // sentinel (w = 9) and every frame reuse is off (`drops_history`).
+            // Stash the resolve pass's camera state (12e), consumed by
+            // run_cloud_screen_passes this frame. Snap after a jump and every
+            // frame reuse is off (`drops_history`).
             self.cloud_resolve_frame.set(cloud_resolve::CloudResolveFrame {
-                prev_dpos: [delta_pads[0], delta_pads[1], delta_pads[2]],
+                prev_dpos: moved,
                 prev_basis: prev,
-                snap: cloud_resolve::drops_history(resolve_teleport, self.cloud_temporal_off, humanity_core::reuse::enabled()),
+                snap: cloud_resolve::drops_history(jumped, self.cloud_temporal_off, humanity_core::reuse::enabled()),
                 exposure_ratio: 1.0, // set where the history is read, below
                 motion: self.cloud_resolve_motion.take(),
             });
         }
-        // Near-regime arming mix in light7_color.x (offset 320; the whole
-        // light*_color block is legacy-unread, v0.1245): the octa pass
-        // gates its full-rate cadence on the map actually being the
-        // visible renderer - inside/under the deck the near arm owns the
-        // sky and full-rate marching the occluded map was most of the
-        // in-layer frame cost.
-        self.queue
-            .write_buffer(&self.camera_buffer, 320, bytemuck::bytes_of(&self.cloud_near_mix));
-        // Underwater extinction in light5_cone_inner.y (offset 548), v0.1054.
-        self.queue
-            .write_buffer(&self.camera_buffer, 548, bytemuck::bytes_of(&self.underwater_ext));
         // Sea sphere in light6_cone_inner.xyzw (offset 560), v0.1061.
         self.queue
             .write_buffer(&self.camera_buffer, 560, bytemuck::cast_slice(&self.sea_sphere));
@@ -893,29 +722,6 @@ impl Renderer {
             self.sky_view.encode(&self.queue, &mut encoder, &u, self.moon.map(|m| m.mu), self.pass_timer("gpu.sky_view"));
         }
 
-        // ── Temporal cloud octa pass (clouds phase 4) ── re-march + EMA the
-        // direction-indexed cloud map BEFORE the main pass so this frame's
-        // composite samples this frame's accumulation. The object uniforms
-        // were staged above (shells continue the index range after the
-        // opaque list); the pass binds the cloud SHELL's slot so obj_model()
-        // gives the march its planet frame, and the group-3 with the
-        // ping-pong PARTNER in the albedo slot supplies the history.
-        // FAR side (12d/12g): runs whenever the crossfade still gives the
-        // octa map any weight (mix < 1) - fully near, the half-res screen
-        // pass replaces it entirely (marching 16.7M map texels for a
-        // full-screen planet was the near-planet lag, and the direction
-        // cache is the ghost family).
-        // ONE RENDERER (v0.1250): the octa map is DORMANT - the per-pixel
-        // screen march owns the whole sky at every altitude (see the
-        // near_mix note in lib.rs). The pass machinery stays in the tree
-        // for reference but never dispatches; its texture remains
-        // zero-initialized, so the composite's map backdrop contributes
-        // nothing.
-        // ── THE OCTA PASS IS DELETED (v0.1261) ──
-        // It stopped dispatching in v0.1250 and its texture stopped being
-        // composited in v0.1260; the operator still saw the artifact, so
-        // the subsystem is gone entirely - no pass, no allocation, no
-        // binding. Nothing that never runs can contribute to a pixel.
         // light7_color.z (offset 328): the rosette-bisect diagnostic channel
         // (v0.1249; showcase map_diag - EMA-bypassed raw-quantity render).
         self.queue
@@ -1570,8 +1376,7 @@ impl Renderer {
                 .unwrap_or(0);
             if s_now != LAST.swap(s_now, Ordering::Relaxed) {
                 log::info!(
-                    "[CloudPasses] invoked; ct={} frame={} tmat={} near_pair={} mix={:.2}",
-                    self.cloud_temporal.is_some(),
+                    "[CloudPasses] invoked; frame={} tmat={} near_pair={} mix={:.2}",
                     self.cloud_composite_frame.is_some(),
                     self.cloud_temporal_mat.is_some(),
                     self.cloud_screen.is_some() && self.cloud_mode_near,

@@ -99,10 +99,9 @@ pub(crate) fn run(state: &mut EngineState, f: &mut FrameVars) {
         // since 12c. The fullscreen composite frame (Wave D
         // 1b) follows the same lifecycle - a stale frame
         // would composite a stale map over a planetless
-        // scene - and so does the one-frame resample order.
+        // scene.
         gpu!(state).renderer.set_cloud_temporal(None);
         gpu!(state).renderer.cloud_composite_frame = None;
-        gpu!(state).renderer.cloud_map_resample.set(None);
         gpu!(state).renderer.cloud_mode_near = false;
         gpu!(state).renderer.cloud_near_mix = 0.0;
         // Stale-anchor audit #16 (v0.1243): sea_sphere was set
