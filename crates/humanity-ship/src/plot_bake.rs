@@ -173,7 +173,8 @@ fn draw(s: &Sheet, ground: Ground, side: u32, texels: &mut [Texel], depth: &mut 
                     continue;
                 }
                 let uv = [0, 1].map(|k| w[0] * v[0].uv[k] + w[1] * v[1].uv[k] + w[2] * v[2].uv[k]);
-                let n = (Vec3::from(v[0].normal) * w[0] + Vec3::from(v[1].normal) * w[1] + Vec3::from(v[2].normal) * w[2]).normalize_or(Vec3::Y);
+                // A leaf's corner has its direction packed with its place on the leaf.
+                let n = (v[0].direction() * w[0] + v[1].direction() * w[1] + v[2].direction() * w[2]).normalize_or(Vec3::Y);
                 // Seen from above, a face looks up.
                 let n = if n.y < 0.0 { -n } else { n };
                 let t = &mut texels[i];
@@ -479,6 +480,26 @@ mod tests {
         assert_eq!(red(17.0, 11.8), 0, "nothing past the wall");
         assert!((red(17.0, 30.0) - 38).abs() <= 1, "a quarter of the light comes up through the pane: {}", red(17.0, 30.0));
         assert_eq!(red(17.0, 46.0), 0, "a roof over a lamp stays dark");
+    }
+
+    /// A LEAF THAT KNOWS WHICH IT IS LIES THE SAME WAY (2026-12-25): a corner that was told its place on a leaf has its direction packed
+    /// with that, and the far floor's picture shows it as the same face untold.
+    #[test]
+    fn plot_bake_reads_a_told_leaf_as_the_plain_one() {
+        let picture = |told: bool| {
+            let mut leaf = quad(5.0, 5.0, 25.0, 45.0, 1.0);
+            for q in &mut leaf.0 {
+                q.normal = [0.5, (1.0f32 - 0.25).sqrt(), 0.0];
+                if told {
+                    *q = q.on_leaf(humanity_core::vertex::LeafSpot { kind: 3, along: 0.25, across: 0.75 });
+                }
+            }
+            bake(&[sheet(&leaf, Paint::Flat { rgb: [0.05, 0.3, 0.05], rough: 0.6 })], &[], GROUND, GRASS, 128)
+        };
+        let (plain, told) = (at(&picture(false)[0], 15.0, 25.0), at(&picture(true)[0], 15.0, 25.0));
+        assert!((plain.1[0] as i32 - 191).abs() <= 1, "the plain leaf leans: {plain:?}");
+        let near = |a: [u8; 4], b: [u8; 4]| a.iter().zip(b).all(|(a, b)| a.abs_diff(b) <= 1);
+        assert!(near(plain.0, told.0) && near(plain.1, told.1), "the plain leaf {plain:?}, the told one {told:?}");
     }
 
     /// THE SMALLER COPIES KEEP THE LIGHT (2026-12-22): down to one texel, the average colour stays

@@ -85,17 +85,16 @@ pub fn sheet(kinds: &[Picture]) -> Sheet {
 }
 
 impl Renderer {
-    /// Gives the plants' materials (types 20 and 23) the pictures of all kinds of leaves, kind 1 first, instead of any they had: one
+    /// Gives the plants' materials (types 20 and 23) the pictures of all kinds of leaves (`sheet`), or none, instead of any they had: one
     /// texture that they share. What they draw whose corners name no kind stays as it is.
-    pub fn give_leaf_pictures(&mut self, materials: &[usize], kinds: &[Picture]) {
+    pub fn give_leaf_pictures(&mut self, materials: &[usize], pictures: Option<&Sheet>) {
         // Nothing to show: the plain white dot every material without a texture has.
         for &m in materials {
             self.materials[m].albedo_bind_group = None;
             self.materials[m].albedo_texture = None;
         }
         let mut bytes = 0;
-        if !kinds.is_empty() {
-            let s = sheet(kinds);
+        if let Some(s) = pictures {
             let texture = self.device.create_texture(&wgpu::TextureDescriptor {
                 label: Some("Leaves' pictures"),
                 size: wgpu::Extent3d { width: s.width, height: s.height, depth_or_array_layers: 1 },

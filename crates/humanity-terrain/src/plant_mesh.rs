@@ -34,11 +34,14 @@
 //! builder. Here, under both, the renderer's trees and card bake and the engine's crops and
 //! fungi build with it as before, and terrain stays beneath the renderer.
 
-use humanity_core::vertex::Vertex;
+use humanity_core::vertex::{LeafSpot, Vertex};
 use crate::crop_mesh::CropLook;
+use crate::leaf_shape::{LeafShape, Outline, Shaped};
 use crate::planet_surface::pack_color_to_uv;
+use crate::tree_wood::Wood;
 use serde::Deserialize;
-use std::collections::HashMap;
+use std::collections::{BTreeMap, HashMap};
+use std::sync::Arc;
 
 // ── Data definitions (deserialized from data/plants_visual.ron) ──────────
 
@@ -92,7 +95,13 @@ pub struct PlantVisualDef {
 pub struct Crown {
     /// One leaf's length in metres, and its width as a share of that.
     pub leaf: (f32, f32),
-    /// How many leaves are drawn. Each is a triangle seen from both sides, so two triangles a leaf.
+    /// Its shape: a row of `leaf_shapes`, as a crop's leaves have one.
+    pub shape: String,
+    /// That row, once the file is read (`PlantVisualRegistry::from_ron`). None for a name the list does not have: its leaves are
+    /// triangles then.
+    #[serde(skip)]
+    pub shaped: Option<Arc<Shaped>>,
+    /// How many leaves are drawn, each of 8 triangles (`tree_garden::PIECES`).
     pub leaves: u32,
     /// The share of its twigs in flower while it flowers (`flower_at` to `fruit_at`), 0 to 1.
     #[serde(default)]
@@ -100,9 +109,23 @@ pub struct Crown {
     /// How many fruits hang in it once it bears (`fruit_at`).
     #[serde(default)]
     pub fruit: u32,
-    /// A bush: how much of its height is bare under its lowest branch, 0 to 1 (`TreeDef::bole`). Left out for a tree.
-    #[serde(default)]
-    pub bush: Option<f32>,
+    /// How wide one of its flowers is, metres.
+    #[serde(default = "a_blossom_m")]
+    pub flower_m: f32,
+    /// How large its leaves are while it flowers, of their full size: an apple flowers as they unfold, an evergreen among full-grown ones.
+    #[serde(default = "full_grown")]
+    pub leaf_in_flower: f32,
+    /// How its trunk, its limbs and its shoots grow (`tree_wood`).
+    pub wood: Wood,
+}
+
+/// An apple's or a cherry's.
+fn a_blossom_m() -> f32 {
+    0.035
+}
+
+fn full_grown() -> f32 {
+    1.0
 }
 
 /// Generic visual for crops without a hand-authored recipe (v0.903): a
@@ -149,6 +172,10 @@ pub struct PlantVisualRegistry {
     /// fruit. One listed here is drawn so wherever it grows, never from a recipe of `plants` or a stage model.
     #[serde(default)]
     pub crops: HashMap<String, CropLook>,
+    /// The shapes of leaves and petals, by name (2026-12-25, `leaf_shape`): a crop's leaves and petals name one. A corner says which it is
+    /// of by its place in this list, from 1.
+    #[serde(default)]
+    pub leaf_shapes: BTreeMap<String, LeafShape>,
     /// Which growth-stage model set draws a species in beds and fields
     /// (2026-09-26): plant id -> model set name, where the set is the four
     /// folders `assets/models/plants/<set>_1` to `<set>_4`. A species not
@@ -306,7 +333,21 @@ pub enum FruitHabit {
 impl PlantVisualRegistry {
     /// Load from the given RON text (the caller decides file vs embedded).
     pub fn from_ron(text: &str) -> Result<Self, ron::error::SpannedError> {
-        ron::from_str(text)
+        let mut all: Self = ron::from_str(text)?;
+        let shapes = all.leaf_shapes.iter().take(254).enumerate();
+        let shapes: HashMap<String, Arc<Shaped>> = shapes.map(|(n, (name, s))| (name.clone(), Arc::new(Shaped { kind: n as u8 + 1, outline: Outline::of(s) }))).collect();
+        for (id, crop) in &mut all.crops {
+            for name in crop.take_shapes(&shapes) {
+                log::warn!("plants_visual.ron: {id} has leaves of the shape {name}, and leaf_shapes has none of that name");
+            }
+        }
+        for (id, crown) in all.plants.iter_mut().filter_map(|(id, p)| Some((id, p.crown.as_mut()?))) {
+            crown.shaped = shapes.get(&crown.shape).cloned();
+            if crown.shaped.is_none() {
+                log::warn!("plants_visual.ron: {id}'s crown has leaves of the shape {}, and leaf_shapes has none of that name", crown.shape);
+            }
+        }
+        Ok(all)
     }
     pub fn get(&self, id: &str) -> Option<&PlantVisualDef> {
         self.plants.get(id)
@@ -453,6 +494,15 @@ impl PlantMeshBuilder {
         uv[0] += self.organ.bit();
         self.vertices.push(Vertex { position: p, normal, uv });
         self.vertices.len() as u32 - 1
+    }
+
+    /// A corner of a leaf or a petal that has a shape (`leaf_shape`), and where on it that corner lies.
+    pub fn leaf_corner(&mut self, p: [f32; 3], normal: [f32; 3], color: [f32; 3], spot: LeafSpot) -> u32 {
+        let i = self.corner(p, normal, color);
+        if spot.kind > 0 {
+            self.vertices[i as usize] = self.vertices[i as usize].on_leaf(spot);
+        }
+        i
     }
 
     /// The face between three corners, counter-clockwise from the side it is seen from.

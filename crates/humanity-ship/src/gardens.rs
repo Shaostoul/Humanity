@@ -134,7 +134,8 @@ pub struct GardenPlan {
 /// opposite one, (x, z) metres, drawn in `look`, a material id of data/ship/looks.ron (its
 /// colours and pattern: "soil_on_steel_deck" is grass and soil in patches). `height`, metres over
 /// the floor, 0 unless written: the soil in a raised planter, and the beds and plants on it. `shape`: what of the
-/// rectangle is laid, all of it unless written; a raised bed only, in a look no lawn's blades grow on, which are laid by rectangles.
+/// rectangle is laid, all of it unless written: of a raised bed, in a look no lawn's blades grow on, which are laid by rectangles; or
+/// a round one on the floor itself, which is a bed heaped on the lawn (`Mound`).
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
 #[serde(deny_unknown_fields)]
 pub struct GroundArea {
@@ -221,7 +222,64 @@ impl Shape {
     }
 }
 
+/// A ROUND BED HEAPED ON A GARDEN'S FLOOR (2026-12-25, the one under home 1's apple tree, which was a square until then): the floor goes on
+/// under it, and the lawn's own blades close over its edge.
+#[derive(Debug, Clone, Copy, PartialEq)]
+pub struct Mound {
+    /// Its middle, (x, z), and how far it reaches round it, metres.
+    pub at: (f32, f32),
+    pub r: f32,
+}
+
+/// How far below the floor its edge ends, how high its soil rises within `MOUND_STEEP_M` of it, and how much more to the middle, metres: by
+/// eye, a bed cut with a spade and heaped with mulch by the hand's breadth.
+const MOUND_UNDER_M: f32 = 0.03;
+const MOUND_RISE_M: f32 = 0.1;
+const MOUND_STEEP_M: f32 = 0.24;
+const MOUND_MORE_M: f32 = 0.04;
+
+impl Mound {
+    /// How high over the floor its soil is `off` metres from its middle.
+    pub fn height(&self, off: f32) -> f32 {
+        let inside = (self.r - off).max(0.0);
+        let steep = (inside / MOUND_STEEP_M).min(1.0);
+        steep * steep * (3.0 - 2.0 * steep) * MOUND_RISE_M + inside / self.r * MOUND_MORE_M - MOUND_UNDER_M
+    }
+
+    /// How high it is at a spot of the floor, None beside it.
+    pub fn at_spot(&self, spot: (f32, f32)) -> Option<f32> {
+        let off = crate::det_math::hypot(spot.0 - self.at.0, spot.1 - self.at.1);
+        (off <= self.r).then(|| self.height(off))
+    }
+
+    /// Its faces from above, four corners each, round them as `GroundArea::faces` has them, with how far off its middle each corner is.
+    pub fn faces(&self) -> Vec<[((f32, f32), f32); 4]> {
+        let spot = |off: f32, k: usize| {
+            let (sin, cos) = crate::det_math::sin_cos(k as f32 * std::f32::consts::TAU / ROUND_PIECES as f32);
+            ((self.at.0 + off * cos, self.at.1 + off * sin), off)
+        };
+        // Close together where it is steep.
+        let steep = [0.0, 0.2, 0.4, 0.6, 0.8, 1.0].map(|s| self.r - (s * MOUND_STEEP_M).min(self.r * 0.6));
+        let rings: Vec<f32> = steep.into_iter().chain([self.r * 0.35]).collect();
+        let mut out = Vec::new();
+        for w in rings.windows(2) {
+            out.extend((0..ROUND_PIECES).map(|k| [spot(w[1], k), spot(w[0], k), spot(w[0], k + 1), spot(w[1], k + 1)]));
+        }
+        let last = self.r * 0.35;
+        out.extend((0..ROUND_PIECES).step_by(2).map(|k| [(self.at, 0.0), spot(last, k), spot(last, k + 1), spot(last, k + 2)]));
+        out
+    }
+}
+
 impl GroundArea {
+    /// The bed it is heaped as, if it is a round one on the floor.
+    pub fn mound(&self) -> Option<Mound> {
+        match self.shape {
+            Shape::Round(at, r) if is_zero(&self.height) => Some(Mound { at, r }),
+            _ => None,
+        }
+    }
+
     /// Whether `at` lies on it, its edges included.
     pub fn holds(&self, at: (f32, f32)) -> bool {
         let (x0, z0, x1, z1) = self.rect();
@@ -622,7 +680,7 @@ impl GardenPlan {
         }
         if let Some(look) = out.floor.take() {
             let mut open: Vec<_> = zones.iter().filter(|z| of_room(&z.id, &self.zone)).map(|z| (z.origin.0, z.origin.2, z.origin.0 + z.size.0, z.origin.2 + z.size.2)).collect();
-            for hole in out.ground.iter().filter(|g| is_zero(&g.height)).map(GroundArea::rect).chain(shared) {
+            for hole in out.ground.iter().filter(|g| is_zero(&g.height) && g.mound().is_none()).map(GroundArea::rect).chain(shared) {
                 open = open.into_iter().flat_map(|part| round(part, hole)).collect();
             }
             let laid = open.into_iter().map(|(x0, z0, x1, z1)| GroundArea { look: look.clone(), from: (x0, z0), to: (x1, z1), height: 0.0, shape: Shape::Whole, back: Side::default() });
@@ -646,7 +704,8 @@ impl GardenPlan {
     /// highest area holding it), 0 on none. `at` is in the plan's own metres, or the body's when the plan
     /// is `stood`; so are `placed`'s.
     pub fn height_at(&self, at: (f32, f32)) -> f32 {
-        self.ground.iter().filter(|g| g.holds(at)).map(|g| g.height).fold(0.0, f32::max)
+        let of = |g: &GroundArea| g.mound().map_or(g.height, |m| m.at_spot(at).unwrap_or(0.0));
+        self.ground.iter().filter(|g| g.holds(at)).map(of).fold(0.0, f32::max)
     }
 
     /// Every bed and plant where it stands: the beds block by block, row by row, then the plants, then
@@ -713,8 +772,15 @@ impl GardenPlan {
             if self.ground_zone(g, zones).is_none() {
                 out.push(format!("{}: the {} ground from {:?} to {:?} lies in no open garden or run (room types {}), nor in its own greenhouse {}", self.name, g.look, g.from, g.to, GROUND_ROOMS.join(", "), self.zone));
             }
-            if !g.shape.whole() && g.height <= 0.0 {
-                out.push(format!("{}: the {} ground from {:?} to {:?} has a round in it and lies on the floor: only a raised bed may", self.name, g.look, g.from, g.to));
+            let (x0, z0, x1, z1) = g.rect();
+            match (g.mound(), g.shape) {
+                (Some(m), _) if m.at.0 - m.r < x0 - 1e-3 || m.at.0 + m.r > x1 + 1e-3 || m.at.1 - m.r < z0 - 1e-3 || m.at.1 + m.r > z1 + 1e-3 => {
+                    out.push(format!("{}: the round {} bed at {:?} reaches out of its rectangle from {:?} to {:?}", self.name, g.look, m.at, g.from, g.to));
+                }
+                (None, Shape::Round(..) | Shape::Hollow(..)) if g.height <= 0.0 => {
+                    out.push(format!("{}: the {} ground from {:?} to {:?} has a hole in it and lies on the floor: only a raised bed may", self.name, g.look, g.from, g.to));
+                }
+                _ => {}
             }
         }
         for p in &self.plants {
@@ -1053,19 +1119,56 @@ mod tests {
         assert_eq!(round((0.0, 0.0, 10.0, 10.0), (12.0, 0.0, 14.0, 10.0)), [(0.0, 0.0, 10.0, 10.0)]);
         let left = round((0.0, 0.0, 10.0, 10.0), (4.0, 5.0, 6.0, 20.0));
         assert_eq!((left.len(), left.iter().map(|r| area(*r)).sum::<f32>()), (3, 90.0), "{left:?}");
-        let mut on_floors = 0;
+        let (mut on_floors, mut heaped) = (0, 0);
         for (id, plan) in GardenPlan::load_all(&data()).into_iter().filter(|(_, p)| p.floor.is_some() && p.place.is_none()) {
-            for design in plan.default_for.iter().filter_map(|k| HomeDesign::built_in_ref(k)) {
+            for design in plan.default_for.iter().cloned().chain(dealt_to(&id)).filter_map(|k| HomeDesign::built_in_ref(&k)) {
                 on_floors += plan.ground.iter().filter(|g| is_zero(&g.height)).count();
+                heaped += plan.ground.iter().filter(|g| g.mound().is_some()).count();
                 let zones = &design.body.zones;
                 let laid = plan.ground_on(zones);
                 let room: f32 = zones.iter().filter(|z| of_room(&z.id, &plan.zone)).map(|z| z.size.0 * z.size.2).sum();
-                let sum: f32 = laid.iter().filter(|(g, _)| is_zero(&g.height)).map(|(g, _)| area(g.rect())).sum();
+                // Under a bed that is heaped on it the floor goes on.
+                let sum: f32 = laid.iter().filter(|(g, _)| is_zero(&g.height) && g.mound().is_none()).map(|(g, _)| area(g.rect())).sum();
                 assert!((sum - room).abs() < 0.05, "{id}: {sum} m2 laid in a room of {room} m2");
                 assert!(zones.iter().filter(|z| of_room(&z.id, &plan.zone)).all(|z| bare_spot(z, &laid).is_none()), "{id} leaves its room bare");
             }
         }
         assert!(on_floors > 0, "no plan has an area on its floor");
+        assert!(heaped > 0, "no plan has a bed heaped on its floor");
+    }
+
+    /// A ROUND BED IS HEAPED ON THE LAWN: its edge ends below the floor and everything else of it stands over it, higher and higher to its
+    /// middle; its faces cover its round once and look up; a tree in it stands on its soil; and one that reaches out of its rectangle is told.
+    #[test]
+    fn a_round_bed_is_heaped_on_the_floor() {
+        let m = Mound { at: (3.0, 4.0), r: 1.05 };
+        let heights: Vec<f32> = (0..=20).map(|n| m.height(1.05 * (1.0 - n as f32 / 20.0))).collect();
+        assert!(heights[0] < -0.02 && heights[2] > 0.0 && heights.windows(2).all(|w| w[1] > w[0]) && (0.08..0.15).contains(&heights[20]), "{heights:?}");
+        assert_eq!((m.at_spot((3.0, 5.2)), m.at_spot((3.0, 4.0))), (None, Some(heights[20])));
+        let mut sum = 0.0;
+        for f in m.faces() {
+            let [a, b, c, d] = f.map(|(at, off)| {
+                assert!(((at.0 - 3.0).hypot(at.1 - 4.0) - off).abs() < 1e-4);
+                at
+            });
+            // Each of its two triangles, from above.
+            for (p, q, r) in [(a, b, c), (a, c, d)] {
+                let twice = (q.0 - p.0) * (r.1 - p.1) - (q.1 - p.1) * (r.0 - p.0);
+                assert!(twice > 0.0, "{f:?} looks down, or is none");
+                sum += twice * 0.5;
+            }
+        }
+        let round = std::f32::consts::PI * 1.05 * 1.05;
+        assert!(sum < round && sum > round * 0.99, "{sum} m2 of {round}");
+        let bed = GroundArea { look: "under_a_tree".into(), from: (1.95, 2.95), to: (4.05, 5.05), height: 0.0, shape: Shape::Round(m.at, m.r), back: Side::default() };
+        let mut plan = GardenPlan::load_all(&data()).into_iter().find(|(id, _)| id == "lawn_and_beds").expect("home 1's garden").1;
+        plan.ground = vec![bed];
+        assert_eq!((plan.height_at((3.0, 4.0)), plan.height_at((3.0, 5.2))), (heights[20], 0.0));
+        let zones = &HomeDesign::built_in_ref("homestead").expect("the shipped homestead").body.zones;
+        let told = |plan: &GardenPlan| plan.problems(zones, &|_| Some((2.0, 1.0))).iter().any(|p| p.contains("round"));
+        assert!(!told(&plan));
+        plan.ground[0].to.0 = 3.5;
+        assert!(told(&plan), "it reaches out of its rectangle");
     }
 
     /// A BORDER STANDS IN A LINE, its kinds in turn from one end to the other and the spare length shared by its ends; and one

@@ -1795,6 +1795,30 @@ Hence all the plants and art and animals."
   a row of `crops` in `data/plants_visual.ron`, as a vegetable is: petals with a shape, a curl and another colour at their tip, a
   middle with depth, buds and half open ones, leaves on its stem, each kind as tall as it grows. Whole to 3.5 m, plain to 11 m, a dot
   of its colour to 30 m (`flowers_to_m`).
+- **A tree's leaves are leaves too (2026-12-25).** Each crown in `data/plants_visual.ron` names the shape of its leaves (`shape`, a row of `leaf_shapes`): an
+  apple's is a toothed oval, a fig's cut into lobes. Until then every tree and bush had the same six-cornered leaf. With your eye within 3.2 m of
+  its foot they have up to eight pieces and a middle rib that bows, no two alike; a lavender, a rose or a sage that stands alone is as fine within
+  2.4 m (`Finely` in `src/engine/plot_gardens.rs`).
+- **What you brush past gives way (2026-12-25).** The flowers of a lawn and the plants of a border lean away from your legs, swing back once
+  you are past and stand still again within about a second (`src/engine/brushed.rs`; `brush` in `data/ship/lawns.ron`); a tall one gives less.
+  Only yours, and only in your own picture. The blades of the lawns stay as they are: a patch of them is one copy, which only the shader could
+  part; and a lavender, a rose or a sage that stands alone does not lean yet.
+- **Grass that bows (2026-12-25).** A blade is of as many pieces as its row in `data/ship/lawns.ron` says (`pieces`, where it bent once or not at all
+  before): the meadow's within 2.6 m of your eye have four, along one curve that falls over more and more. Reckoned, not measured: 25,000
+  triangles more in view in the middle of a meadow, 0.06 ms.
+- **A round bed under a tree (2026-12-25).** A ground area on a garden's floor may be a round, `shape: Round((x, z), r)`, in the plan's file: then it is
+  a bed heaped on the lawn by a hand's breadth (`Mound` in `crates/humanity-ship/src/gardens.rs`). The lawn goes on under it and its own blades
+  close over the edge; what is planted stands on its soil, tall in the middle and low all round. The first is under home 1's apple tree.
+- **A bed's plants keep to it (2026-12-25).** `over_cm` in `data/ship/lawns.ron` is how far leaves may hang over a bed's open edge: 10 cm in a border, so
+  that a path stays free, 22 under a tree. A plant a little too wide for its place stands a step farther in; one much too wide leaves the place to
+  what covers the soil (`under`).
+- **Leaves and petals from numbers (2026-12-25).** The operator: "How can we do leaf and flower/petal and plant shapes using simple math?
+  ... Then leafs have veins and stuff in them. They're not all perfectly opaque, many are translucent." and "Then instead of blocky leaves, as we get
+  close their subsurface division goes up so they look more real." A row of `leaf_shapes` in `data/plants_visual.ron` is about eight numbers:
+  where a leaf is widest, how sharp its tip and its foot are, the heart at its foot, the bay in a petal's tip, lobes, teeth, how many ribs leave the
+  middle one and how they climb. From them come its outline, along which the blade is built, and one small picture of how thick it is and how its
+  face rises between the ribs, for the light through it (`crates/humanity-terrain/src/leaf_shape.rs`). Teeth are only in the picture. Nearer than
+  `close_to_m` in `data/ship/lawns.ron`, 2.4 m from your eye to its foot and so two steps ahead of you, a blade has a piece for every 16 mm of its length and width together, 12 at most.
 - **Nothing grows through a raised bed (2026-12-25).** A garden's lawn or meadow is laid under its beds, and a meadow's blades and flowers are
   higher than a bed, so they stood in its soil. The beds near the eye, the neighbours' and those you place, are told to the lawns each frame
   (`lawns::Block`), and where one stands nothing of a lawn is drawn.
@@ -1804,9 +1828,10 @@ Hence all the plants and art and animals."
   `back` is. Home 1's garden (`lawn_and_beds.ron`) has them along its wall, its walk and the street, sixteen kinds from thyme to hollyhocks,
   a brick walk with an edging from the gate to the door, and an apple tree over ferns, hostas and violets.
   Hollyhocks and not foxgloves, whose deadly leaves are mistaken for comfrey.
-- **The strip before every home (2026-12-25).** The metre between the street and the homes' ground belonged to nobody: the ship's own floor
-  showed there a few centimetres lower, bare, and as a black line under every fence. It is laid at the homes' height now
-  (`plot_gardens::verges`) and planted low (`home_verge`).
+- **The strip along every way (2026-12-25).** The metre between a street or a cross path and what stands along it belonged to nobody: the
+  ship's own floor showed there a few centimetres lower, bare, and as a black line under every fence and at the foot of the town hall. It is
+  laid at the homes' height now, before homes, parks and shared places and round their corners (`plot_gardens::verges`), and planted low
+  (`home_verge`). Only what stands near you has it: the far homes' floor is painted.
 - **A lawn's edge is clean**: the squares along it have blades that lean over no edge (`AT_THE_EDGE`), so none comes through a wall or lies
   on a path. A mown lawn has a mower's faint `stripes`, and a meadow grass in ear (`ears`).
 - **Butterflies and bees by day (2026-12-25)**: `visitors` in the same file says which kinds, how large, between which hours and
@@ -1839,7 +1864,7 @@ Hence all the plants and art and animals."
 **The trees have full crowns (2026-12-25).** They were five sticks with a dozen leaves, or a low-polygon apple;
 the orchestrator's note on the Commons at noon: "thin small trees". Now:
 
-- **They grow as the planet's trees do** (`src/renderer/tree_garden.rs`, on `tree_species.rs`'s trunk and branches),
+- **They grow branch by branch** (`src/renderer/tree_garden.rs`),
   two to three metres tall, with leaves of their own size instead of a forest tree's pictures of twigs, flowers while
   they flower and fruit once they bear. Which trees, and how many leaves and fruits, is `crown` in
   `data/plants_visual.ron`: apple, orange, lemon, fig and olive (which had no look at all and was drawn as a herb).
@@ -1868,6 +1893,16 @@ the orchestrator's note on the Commons at noon: "thin small trees". Now:
   It was of an older version, with the old crowns; but in the newer ones each leaf was still a triangle, a splinter at eye height. Now it has
   a foot, a widest part and a tip, its halves folded up from the midrib, and its light goes round the crown as well as over the leaf, so
   that a crown is round and not a heap of bright and dark flakes (`shaped`, `OUTLINE`, `ROUND` in `src/renderer/tree_garden.rs`).
+- **Their wood grows by a few numbers (2026-12-25; not seen in the game yet).** The operator: "we need to think about the roots,
+  stems, trunks, how the branches come off in predictable pattern, things like suckers, and trimming." An apple was a thin straight stem with
+  three bare arms and its fruit in the air beside them. Now `wood` in a crown's line says how its kind grows
+  (`crates/humanity-terrain/src/tree_wood.rs` reckons the lines, `src/renderer/tree_limbs.rs` draws the bark). Branches come from where
+  leaves sat, one after the other round the stem (apple, orange, lemon, fig) or two facing each other (olive); a stem is as thick, across, as
+  all together that it carries, so only the trunk's foot is given; apple, olive and fig are pruned to an open middle, orange and lemon keep
+  their leader, with the longer limbs below; the foot runs out into its roots, a branch has a collar where it leaves the bark, and the bare
+  trunk shows its healed cuts. Leaves sit on this year's shoots and fruit hangs from the shoots' feet on a stalk. An apple flowers as its leaves unfold.
+  **For the pruning game** (later): `suckers` and `sprouts` are what a gardener cuts away each winter. No tree aboard has any; with 5 and 8
+  the same apple is a neglected one. The planet's own trees grow as before.
 - **What it costs, stated before it was built** and not measured yet: 0.7 million triangles at most in an orchard
   set five metres apart, 1.6 ms a frame and their shadows; 3 MB a kind of tree. One of the planet's has 8,600
   triangles at most within 14 m and 3,000 beyond; its leaves are cut out of pictures a pixel at a time, which only a
@@ -1881,16 +1916,16 @@ the orchestrator's note on the Commons at noon: "thin small trees". Now:
 **The bushes are round (2026-12-25).** A raspberry, a gooseberry and a coffee bush were one low-polygon lump with
 red berries. Now each has a look of its own, and there are two more to plant for their flowers:
 
-- **A bush is the same tree without a trunk** (`bush` in a crown's line, how much of its height is bare): twelve
-  branches from the ground up, the lowest nearly along it, so that it is in leaf to its foot. Raspberry, gooseberry and
-  coffee bear their own fruit; a rose and a lavender flower whenever they are grown.
+- **A bush is the same tree with little trunk or none** (`bare` in its `wood`), each kind as it is grown: a gooseberry's nine
+  branches leave a short leg, a coffee bush keeps its leader with pairs of level branches facing each other, and a raspberry's
+  canes come out of the soil side by side. They bear their own fruit; a rose and a lavender flower whenever they are grown.
 - **A garden plan may have `borders`**: a line of small plants from one point to another, its kinds in turn. Every
   home's walk from the gate to the door has one on each side, roses with lavender between them.
 - **Flower beds along the lawns**, with roses and lavender in them: beside the walks of the Commons' court and round its
   playing field, open in the middle of each side so that people can walk on; and along the street before every
   neighbourhood's commons and park. A plan's `floor` now lies round the areas on it, so no grass grows through them.
-- **What it costs, stated before it was built** and not measured yet: 4,000 to 5,000 triangles a bush within 14 m, about
-  1,200 beyond; a home's thirteen by its walk 60,000 close by, 0.14 ms.
+- **What it costs, stated before it was built** and not measured yet: 17,000 to 23,000 triangles a bush within 14 m since its leaves have
+  a leaf's shape, about 2,500 beyond.
 
 **Flowers at the windows (2026-12-25).** By day a home was a bare wall over its garden. The operator: "fun lively
 beautiful and morale boosting". Now a box of flowers hangs under every window that looks out, a tub stands on each side

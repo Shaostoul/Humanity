@@ -60,11 +60,11 @@
 //!
 //! THE TREES WITH FULL CROWNS (2026-12-25, renderer/tree_garden.rs; which they are, data/plants_visual.ron
 //! `crown`, `planet_tree`), the bushes among them. A near garden leaves them out of its mesh and each is drawn by itself (`tree_draws`), whole close
-//! by and plain past `TREE_NEAR_M`, from two meshes a kind that every garden shares; they cast shadows and stand
+//! by and plain past `TREE_NEAR_M`, and with leaves of many pieces within `TREE_CLOSE_M`, from two or three meshes a kind (`Finely`) that every garden shares; they cast shadows and stand
 //! in mirrors as anything drawn does. The far mesh and the pictures hold the plain ones.
 //!
 //! WHAT IS BUILT FROM ITS PARTS (2026-12-25, crates/humanity-terrain/src/crop_mesh.rs) and stands alone, a lavender, a rose, a sage, is drawn
-//! by itself near by too, whole to `ONE_NEAR_M` and plain past it. In its garden's one mesh all of it was whole, and every lamp whose light
+//! by itself near by too, close to `ONE_CLOSE_M`, whole to `ONE_NEAR_M` and plain past it. In its garden's one mesh all of it was whole, and every lamp whose light
 //! reached the garden drew all of it for its shadows: the town hall's roof had 450,000 triangles, and the lamps' shadows at home 1's gate
 //! had become 1.4 ms dearer.
 //!
@@ -84,9 +84,9 @@ use humanity_ship::gardens::{GardenPlan, GroundArea, COPY_PLANTS_M, FADE_SHARE, 
 use humanity_ship::home_structure::{rect_without, Zone, SLAB_DRAW_LIFT_M};
 use humanity_ship::home_variety::{design_of, looks_of_plots, models, Recipe, GARDEN_CHOICE};
 use humanity_ship::neighbours::NeighbourView;
-use humanity_ship::ring_plots::centre_of;
+use humanity_ship::ring_plots::{centre_of, STREET_PURPOSE};
 use humanity_ship::ship_looks::ShipLooks;
-use humanity_ship::ship_structure::{CorridorAxis, Plot, ShipStructure, HOME_ZONE_ID};
+use humanity_ship::ship_structure::{Plot, ShipStructure, ShipZone, HOME_ZONE_ID};
 use humanity_ship::shown_home::House;
 use humanity_ship::street_trees::{stretches, Stretch, TOWN_STREET};
 use humanity_ship::streets::Streets;
@@ -96,7 +96,7 @@ use humanity_terrain::plant_mesh::PlantVisualRegistry;
 use crate::engine::frame_floor::PlateParts;
 use crate::engine::grow_tower::Helix;
 use crate::engine::home_meshes::picture_of;
-use crate::engine::lawns::{self, Block};
+use crate::engine::lawns::{self, Block, Heap};
 use crate::engine::petals::{self, Blossom};
 use crate::engine::plant_layout::{plot_rects, PlotRect};
 use crate::engine::plant_pass::{CropDraw, GroupJob, GroupLayout};
@@ -238,9 +238,37 @@ pub fn key(plan: &str, far: bool) -> String {
     format!("{GROUP_PREFIX}{plan}:{}", if far { "far" } else { "near" })
 }
 
-/// The plant pass key of the tree of `crop` at `stage` (`garden_tree_stage`), whole or as it is drawn farther off.
-fn tree_key(crop: &str, stage: u32, plain: bool) -> String {
-    format!("{GROUP_PREFIX}tree:{crop}:{stage}:{}", if plain { "plain" } else { "full" })
+/// How finely a plant that stands by itself is drawn: right before your eyes its leaves have many pieces, a few steps off it is whole, and
+/// farther off plain.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+enum Finely {
+    Close,
+    Whole,
+    Plain,
+}
+
+impl Finely {
+    /// Those `crop` is made in, nearest first: close only what has leaves of a shape.
+    fn of(visuals: &PlantVisualRegistry, crop: &str) -> impl Iterator<Item = Finely> {
+        let finer = match visuals.get(crop).filter(|v| tree_mesh::stands_as_a_tree(v)) {
+            Some(tree) => tree.crown.as_ref().is_some_and(|c| c.shaped.is_some()),
+            None => visuals.crop(crop).is_some_and(|c| c.finer_close_by()),
+        };
+        [Finely::Close, Finely::Whole, Finely::Plain].into_iter().filter(move |how| finer || *how != Finely::Close)
+    }
+
+    fn name(self) -> &'static str {
+        match self {
+            Finely::Close => "close",
+            Finely::Whole => "full",
+            Finely::Plain => "plain",
+        }
+    }
+}
+
+/// The plant pass key of the tree of `crop` at `stage` (`garden_tree_stage`), drawn so finely.
+fn tree_key(crop: &str, stage: u32, how: Finely) -> String {
+    format!("{GROUP_PREFIX}tree:{crop}:{stage}:{}", how.name())
 }
 
 /// Whether `crop` is a tree with a full crown (data/plants_visual.ron `crown`, `planet_tree`).
@@ -252,8 +280,8 @@ fn crowned(visuals: &PlantVisualRegistry, crop: &str) -> bool {
 const ONES: u32 = 3;
 
 /// The plant pass key of such a plant (`crops` in data/plants_visual.ron), `age` hundredths grown: `one` of `ONES`.
-fn one_key(crop: &str, age: u32, one: u32, plain: bool) -> String {
-    format!("{GROUP_PREFIX}one:{crop}:{age}:{one}:{}", if plain { "plain" } else { "full" })
+fn one_key(crop: &str, age: u32, one: u32, how: Finely) -> String {
+    format!("{GROUP_PREFIX}one:{crop}:{age}:{one}:{}", how.name())
 }
 
 /// Its growth as its key has it.
@@ -261,13 +289,13 @@ fn hundredths(t: f32) -> u32 {
     (t * 100.0).round() as u32
 }
 
-/// The key of the mesh a lone plant is drawn with near by, whole or plain; None for one that stays in its garden's mesh.
-fn lone_key(visuals: &PlantVisualRegistry, plant: &LonePlant, plain: bool) -> Option<String> {
+/// The key of the mesh a lone plant is drawn with near by, so finely; None for one that stays in its garden's mesh.
+fn lone_key(visuals: &PlantVisualRegistry, plant: &LonePlant, how: Finely) -> Option<String> {
     if crowned(visuals, &plant.crop) {
-        return Some(tree_key(&plant.crop, garden_tree_stage(plant.t), plain));
+        return Some(tree_key(&plant.crop, garden_tree_stage(plant.t), how));
     }
     visuals.crop(&plant.crop)?;
-    Some(one_key(&plant.crop, hundredths(plant.t), (plant.seed % u64::from(ONES)) as u32, plain))
+    Some(one_key(&plant.crop, hundredths(plant.t), (plant.seed % u64::from(ONES)) as u32, how))
 }
 
 /// Garden plan `plan`'s beds (each a catalog type whose medium is soil: `GrowMedium::soil`,
@@ -544,26 +572,26 @@ pub(crate) fn jobs(state: &EngineState, visuals: &PlantVisualRegistry, vis_hash:
     out
 }
 
-/// The jobs of what `gardens` leave to be drawn by itself (`CropDraw::apart`), whole and plain: the trees with full crowns, and `ONES` of each
+/// The jobs of what `gardens` leave to be drawn by itself (`CropDraw::apart`), each as finely as it is drawn (`Finely::of`): the trees with full crowns, and `ONES` of each
 /// plant built from its parts.
 fn tree_jobs(gardens: &[GroupJob], visuals: &PlantVisualRegistry) -> Vec<GroupJob> {
     let apart = || gardens.iter().flat_map(|j| &j.crops).filter(|c| c.apart);
     let trees: BTreeSet<(&str, u32)> = apart().filter(|c| crowned(visuals, &c.def_id)).map(|c| (c.def_id.as_str(), garden_tree_stage(c.t))).collect();
     let plants: BTreeSet<(&str, u32)> = apart().filter(|c| visuals.crop(&c.def_id).is_some()).map(|c| (c.def_id.as_str(), hundredths(c.t))).collect();
-    let trees = trees.into_iter().flat_map(|(crop, stage)| [false, true].map(|plain| tree_job(tree_key(crop, stage, plain), crop, stage, plain)));
-    let plants = plants.into_iter().flat_map(|(crop, age)| (0..ONES).flat_map(move |one| [false, true].map(|plain| lone_job(one_key(crop, age, one, plain), crop, age as f32 * 0.01, plain))));
+    let trees = trees.into_iter().flat_map(|(crop, stage)| Finely::of(visuals, crop).map(move |how| tree_job(tree_key(crop, stage, how), crop, stage, how)));
+    let plants = plants.into_iter().flat_map(|(crop, age)| (0..ONES).flat_map(move |one| Finely::of(visuals, crop).map(move |how| lone_job(one_key(crop, age, one, how), crop, age as f32 * 0.01, how))));
     trees.chain(plants).collect()
 }
 
 /// The job of one tree with a full crown by itself.
-fn tree_job(key: String, crop: &str, stage: u32, plain: bool) -> GroupJob {
-    lone_job(key, crop, stage as f32 * 0.25, plain)
+fn tree_job(key: String, crop: &str, stage: u32, how: Finely) -> GroupJob {
+    lone_job(key, crop, stage as f32 * 0.25, how)
 }
 
 /// The job of one plant by itself, its foot at the origin.
-fn lone_job(key: String, crop: &str, t: f32, plain: bool) -> GroupJob {
+fn lone_job(key: String, crop: &str, t: f32, how: Finely) -> GroupJob {
     let crops = vec![CropDraw { def_id: crop.to_string(), slot: 0, t, wilt: 0.0, dead: false, holds: 1, apart: false }];
-    GroupJob { key, sig: 1, layout: GroupLayout::Alone, crops, cap_share: if plain { FAR_SHARE } else { 1.0 } }
+    GroupJob { key, sig: 1, layout: GroupLayout::Alone { close: how == Finely::Close }, crops, cap_share: if how == Finely::Plain { FAR_SHARE } else { 1.0 } }
 }
 
 /// The crop a bed grows: the one its plan sows, else the one data/world/showcase.ron sows in its
@@ -895,17 +923,21 @@ pub(crate) fn boards_colour(data_dir: &std::path::Path) -> [f32; 3] {
 /// pavement there. Its budget: four vertices an area and at most a dozen areas a homestead, so a ring of a
 /// hundred plots is 4,800 vertices in one mesh a look, one draw a look; built when the plots or the
 /// own home's zones change (`prepare_planted`), never in the frame's own work.
-pub fn ground_meshes(ship: &ShipStructure, plans: &[(String, GardenPlan)], plot_plans: &SitePlans, streets: Option<&Streets>) -> BTreeMap<String, (Vec<Vertex>, Vec<u32>)> {
+pub fn ground_meshes(ship: &ShipStructure, plans: &[(String, GardenPlan)], plot_plans: &SitePlans, streets: Option<&Streets>) -> (BTreeMap<String, (Vec<Vertex>, Vec<u32>)>, Vec<Heap>) {
     let plans_of = |site: &str| plot_plans.get(site).into_iter().flatten().filter_map(|(id, _)| plans.iter().find(|(pid, _)| pid == id)).map(|(_, p)| p);
     let view = humanity_ship::neighbours::neighbour_view(ship);
     let home = own_rooms(ship).map(|(p, z)| Site { origin: z.origin.into(), ..Site::of_plot(p, &z.body.zones) });
     let mut out: BTreeMap<String, (Vec<Vertex>, Vec<u32>)> = BTreeMap::new();
+    let mut heaps = Vec::new();
     for site in sites(ship, &view, plot_plans).chain(home) {
         let rooms = site.rooms();
         // A place's floor stands open for a station's stair and lifts, and so does what lies on it.
         let zones: Zones = ship.into();
         let holes = site.id.strip_prefix(PLACE).and_then(|p| zones.index_of(p)).map_or_else(Vec::new, |zi| humanity_ship::lifts::floor_openings(zones, zi));
         for (g, floor) in plans_of(site.id).flat_map(|plan| plan.ground_on(&rooms)) {
+            if let Some(mound) = g.mound() {
+                heaps.push(Heap { look: g.look.clone(), at: site.at(Vec3::new(mound.at.0, floor + SLAB_DRAW_LIFT_M, mound.at.1)), mound });
+            }
             if !g.shape.whole() {
                 lay_area(out.entry(g.look.clone()).or_default(), &g, |(x, z)| site.at(Vec3::new(x, floor, z)));
                 continue;
@@ -926,36 +958,71 @@ pub fn ground_meshes(ship: &ShipStructure, plans: &[(String, GardenPlan)], plot_
     for (lo, hi) in verges(ship, &view) {
         lay_ground(out.entry(VERGE_LOOK.to_string()).or_default(), lo, hi);
     }
-    out
+    (out, heaps)
 }
 
-/// What the ground between a street and the homes along it is laid in: a row of data/ship/looks.ron, and what grows there, of
+/// What the ground between a street or a cross path and what stands along it is laid in: a row of data/ship/looks.ron, and what grows there, of
 /// data/ship/lawns.ron.
 const VERGE_LOOK: &str = "home_verge";
 
-/// THE VERGES (2026-12-25): the metre between a street and the homes along it, each home's whole side of it but for its front walk; their
-/// low and their high corners, on the plot's floor. No plan lays them, since they lie on nobody's plot. So the ring's own floor showed
-/// there, painted flat and a few centimetres lower, with nothing drawn between: a bare green strip, and a black line at the foot of
-/// every fence.
+/// A piece of the floor: its low x and z and its high ones.
+type Rect = (f32, f32, f32, f32);
+
+/// What stands no farther than this from a street or a cross path has a verge before it, metres.
+const VERGE_AT_MOST_M: f32 = 1.2;
+
+/// THE VERGES (2026-12-25): the metre between a street or a cross path and every home, park and shared place along it, round their corners
+/// too, but for the front walks over it; their low and their high corners, on the way's floor. No plan lays them, since they lie on nobody's
+/// plot. So the ring's own floor showed there, painted flat and a few centimetres lower, with nothing drawn between: a bare green strip,
+/// and a black line at the foot of every fence.
 fn verges(ship: &ShipStructure, view: &NeighbourView) -> Vec<(Vec3, Vec3)> {
-    // No walk that crosses a verge alone is longer; one that goes on past it crosses ground of somebody's.
-    const LONGEST_M: f32 = 1.2;
     let zones: Zones = ship.into();
-    let of_the_home = |zone: usize| ship.zones[zone].id == HOME_ZONE_ID;
-    let own = ship.corridors.iter().filter_map(|c| ship.corridor_geometry_by(&zones, c).ok()).filter(|g| of_the_home(g.from_zone_idx) || of_the_home(g.to_zone_idx));
-    let own = own.filter_map(|g| Some((ship.home_plot()?, g)));
-    let theirs = view.neighbours.iter().filter_map(|n| Some((&n.plot, n.tube.clone()?)));
+    let of_zone = |z: &ShipZone| (z.origin.0, z.origin.2, z.origin.0 + z.body.width, z.origin.2 + z.body.depth);
+    let (ways, places): (Vec<&ShipZone>, Vec<&ShipZone>) = ship.zones.iter().filter(|z| z.id != HOME_ZONE_ID).partition(|z| z.purpose == STREET_PURPOSE);
+    let plots = view.neighbours.iter().map(|n| &n.plot).chain(ship.home_plot());
+    let plots = plots.map(|p| ((p.origin.0, p.origin.2, p.origin.0 + p.size.0, p.origin.2 + p.size.2), p.origin.1));
+    let stand: Vec<(Rect, f32)> = plots.chain(places.iter().map(|z| (of_zone(z), z.origin.1))).collect();
+    let walks = ship.corridors.iter().filter_map(|c| ship.corridor_geometry_by(&zones, c).ok()).chain(view.neighbours.iter().filter_map(|n| n.tube.clone()));
+    let walks = walks.map(|g| {
+        let (a, b) = g.footprint();
+        ((a.0, a.1, b.0, b.1), g.floor_y)
+    });
+    // What has its floor already, and each verge once it is laid.
+    let mut taken: Vec<(Rect, f32)> = walks.chain(ways.iter().map(|w| (of_zone(w), w.origin.1))).chain(stand.iter().copied()).collect();
     let mut out = Vec::new();
-    for (plot, walk) in own.chain(theirs).filter(|(_, g)| g.end - g.start < LONGEST_M) {
-        let ((x, _, z), (wide, _, deep)) = (plot.origin, plot.size);
-        let whole = match walk.axis {
-            CorridorAxis::X => (walk.start, z, walk.end, z + deep),
-            CorridorAxis::Z => (x, walk.start, x + wide, walk.end),
-        };
-        let (a, b) = walk.footprint();
-        let sides = rect_without(whole, &[(a.0, a.1, b.0, b.1)]);
-        out.extend(sides.into_iter().map(|(x0, z0, x1, z1)| (Vec3::new(x0, walk.floor_y, z0), Vec3::new(x1, walk.floor_y, z1))));
+    for way in ways {
+        let y = way.origin.1;
+        for (b, _) in stand.iter().filter(|(_, at)| (at - y).abs() < 0.05) {
+            for whole in between(of_zone(way), *b) {
+                let there = |(r, at): &&(Rect, f32)| (at - y).abs() < 0.05 && r.0 < whole.2 && r.2 > whole.0 && r.1 < whole.3 && r.3 > whole.1;
+                let holes: Vec<Rect> = taken.iter().filter(there).map(|t| t.0).collect();
+                // What is thinner than a finger is where two edges say the same place a hair apart.
+                for r in rect_without(whole, &holes).into_iter().filter(|r| r.2 - r.0 > 0.01 && r.3 - r.1 > 0.01) {
+                    taken.push((r, y));
+                    out.push((Vec3::new(r.0, y, r.1), Vec3::new(r.2, y, r.3)));
+                }
+            }
+        }
     }
+    out
+}
+
+/// The strips between the way `w` and what stands at `b` beside it, all along `b` and round its corners as far as the way goes. A corner
+/// round the ring is a strip of its own, as the next plate of the floor may begin there.
+fn between(w: Rect, b: Rect) -> Vec<Rect> {
+    let mut out = Vec::new();
+    let near = |(lo, hi): &(f32, f32)| (0.05..VERGE_AT_MOST_M).contains(&(hi - lo));
+    for (x0, x1) in [(w.2, b.0), (b.2, w.0)].into_iter().filter(near) {
+        let wide = x1 - x0;
+        for (z0, z1) in [(b.1 - wide, b.1), (b.1, b.3), (b.3, b.3 + wide)] {
+            out.push((x0, z0.max(w.1), x1, z1.min(w.3)));
+        }
+    }
+    for (z0, z1) in [(w.3, b.1), (b.3, w.1)].into_iter().filter(near) {
+        let wide = z1 - z0;
+        out.push(((b.0 - wide).max(w.0), z0, (b.2 + wide).min(w.2), z1));
+    }
+    out.retain(|r| r.2 - r.0 > 0.01 && r.3 - r.1 > 0.01);
     out
 }
 
@@ -966,6 +1033,19 @@ pub(crate) fn lay_ground(mesh: &mut (Vec<Vertex>, Vec<u32>), lo: Vec3, hi: Vec3)
 
 /// Add a garden's ground area, its rounds and all, `at` telling where a spot of it lies.
 pub(crate) fn lay_area(mesh: &mut (Vec<Vertex>, Vec<u32>), area: &GroundArea, at: impl Fn((f32, f32)) -> Vec3) {
+    if let Some(mound) = area.mound() {
+        let middle = at(mound.at);
+        for face in mound.faces() {
+            let first = mesh.0.len();
+            lay_face(mesh, face.map(|(spot, off)| at(spot) + Vec3::Y * mound.height(off)));
+            for (v, (spot, off)) in mesh.0[first..].iter_mut().zip(face) {
+                // How it falls there, from a little nearer its middle to a little farther.
+                let falls = (mound.height((off - 0.01).max(0.0)) - mound.height(off + 0.01)) / 0.02;
+                v.normal = (Vec3::Y + (at(spot) - middle).normalize_or_zero() * falls).normalize().to_array();
+            }
+        }
+        return;
+    }
     for face in area.faces() {
         lay_face(mesh, face.map(&at));
     }
@@ -1062,12 +1142,12 @@ pub(crate) fn work_out(device: &wgpu::Device, ship: &ShipStructure, data_dir: &s
         let (v, i) = crate::renderer::soft_edges::mark(&v, &i);
         (look, Mesh::from_vertices(device, &v, &i), PlateParts::cut(device, ship.floor.as_ref(), &v, &i))
     };
-    let (ground, looks) = (ground_meshes(ship, &all, &plans, streets.as_ref()), ShipLooks::load(data_dir));
+    let ((ground, heaps), looks) = (ground_meshes(ship, &all, &plans, streets.as_ref()), ShipLooks::load(data_dir));
     WorkedOut {
         built_from: (view, rooms_key(ship, &plans)),
         own_zone,
         every: gardens_of_kinds(ship, data_dir),
-        lawns: lawns::growing(&ground, looks.as_ref().ok(), data_dir),
+        lawns: lawns::growing(&ground, &heaps, looks.as_ref().ok(), data_dir),
         ground: ground.into_iter().map(made).collect(),
         looks,
         plans,
@@ -1385,6 +1465,13 @@ const TREE_NEAR_M: f32 = 14.0;
 /// The same of a plant built from its parts: of the planted roof's 124 there are six to sixteen whole then, 23,000 to 37,000 triangles, and
 /// the others plain, 100,000 together, where all of them whole are 530,000 (counted from the files, 2026-12-25).
 const ONE_NEAR_M: f32 = 6.0;
+/// How near to your eye its foot must be for it to be drawn with leaves of many pieces: a tree's crown is then a metre or two from you,
+/// and any other plant what you stand in front of (`close_to_m` in data/ship/lawns.ron is the same of a border's).
+///
+/// THE BUDGET, stated before it was built (2026-12-25) and not measured yet: a tree has up to 90,000 triangles of leaves then instead of
+/// 22,000, and there is one or none within this; 0.15 ms by the planet's 2.3 ns a triangle, and again for each shadow it is drawn for.
+const TREE_CLOSE_M: f32 = 3.2;
+const ONE_CLOSE_M: f32 = 2.4;
 
 /// This frame's trees with full crowns in the gardens near the eye into `out`, each by itself: at every site whose garden
 /// is drawn near (`levels_at`), the lone plants (`lone`) that have a crown, each standing, turned and as tall as it is in
@@ -1400,14 +1487,18 @@ fn tree_draws<'a>(ship: impl Into<Zones<'a>>, view: &'a NeighbourView, plans: &'
             let Some((_, fade)) = near else { continue };
             let corner = site.at(*at);
             for plant in lone.get(plan).into_iter().flatten() {
-                let Some(keys) = lone_key(visuals, plant, false).zip(lone_key(visuals, plant, true)) else { continue };
-                let whole_to = if crowned(visuals, &plant.crop) { TREE_NEAR_M } else { ONE_NEAR_M };
+                let key = |how| lone_key(visuals, plant, how);
+                let Some(keys) = key(Finely::Whole).zip(key(Finely::Plain)) else { continue };
+                let (close_to, whole_to) = if crowned(visuals, &plant.crop) { (TREE_CLOSE_M, TREE_NEAR_M) } else { (ONE_CLOSE_M, ONE_NEAR_M) };
                 let (spot, yaw, tall) = far_placement(plant, true);
                 let position = corner + turn * (plant.pos + spot);
                 // No tree is near enough to be whole while its garden is dissolving (`NEAR_M`), so one
                 // fade is enough.
-                let details = [(&keys.0, whole_to), (&keys.1, f32::MAX)];
-                for (key, own_fade) in levels_in((position - eye).length(), &details).into_iter().flatten() {
+                let away = (position - eye).length();
+                // The close one once it is made: until then, and for what has none, the whole one.
+                let close = (away <= close_to).then(|| key(Finely::Close)).flatten().filter(|k| slots(k).is_some());
+                let details: Vec<(&String, f32)> = close.iter().map(|k| (k, close_to)).chain([(&keys.0, whole_to), (&keys.1, f32::MAX)]).collect();
+                for (key, own_fade) in levels_in(away, &details).into_iter().flatten() {
                     let slots = slots(key).unwrap_or_default();
                     let fade = if fade == 0.0 { own_fade } else { fade };
                     out.extend(slots.into_iter().map(|(mesh, material)| RenderObject { fade, position, rotation: turn * Quat::from_rotation_y(yaw), scale: Vec3::new(1.0, tall, 1.0), mesh, material }));
@@ -1721,7 +1812,7 @@ fn prepare_pictures(state: &mut EngineState, gardens: BTreeSet<Garden>) {
         return;
     }
     let job = if alone {
-        tree_job(format!("picture:{key}"), &crop, garden_tree_stage(t), true)
+        tree_job(format!("picture:{key}"), &crop, garden_tree_stage(t), Finely::Plain)
     } else {
         GroupJob {
             key: format!("picture:{key}"),
@@ -1781,7 +1872,7 @@ mod tests {
     }
 
     use super::*;
-    use humanity_ship::ship_structure::HomeDesign;
+    use humanity_ship::ship_structure::{CorridorAxis, HomeDesign};
 
     fn data() -> std::path::PathBuf {
         std::path::Path::new(env!("HUMANITY_REPO_ROOT")).join("data")
@@ -2096,7 +2187,8 @@ mod tests {
         let gardens = [false, true].map(|far| garden_job(KITCHEN, &beds, &crop_of, &plots_of, far).expect("a garden"));
         let trees = tree_jobs(&gardens, &visuals);
         let keys: Vec<&str> = trees.iter().map(|j| j.key.as_str()).collect();
-        assert_eq!(keys, [("apple", false), ("apple", true), ("fig", false), ("fig", true)].map(|(crop, plain)| tree_key(crop, 4, plain)), "each kind whole and plain");
+        let each = ["apple", "fig"].into_iter().flat_map(|crop| [Finely::Close, Finely::Whole, Finely::Plain].map(|how| tree_key(crop, 4, how)));
+        assert_eq!(keys, each.collect::<Vec<_>>(), "each kind close, whole and plain");
         let near = build(&gardens[0]);
         assert!(!near.is_empty() && near.iter().all(|v| v.position[0] > 7.0), "only the wheat is in the near garden's mesh");
 
@@ -2105,16 +2197,19 @@ mod tests {
         let plans = SitePlans::from([(own.id.clone(), vec![(KITCHEN.to_string(), Vec3::ZERO)])]);
         let lone = BTreeMap::from([(KITCHEN.to_string(), lone_plants(KITCHEN, &beds, &crop_of, &plots_of))]);
         let site = Site::of_plot(&own, &[]);
-        // Three metres from the apple tree, and past `TREE_NEAR_M` from the fig.
-        let eye = site.at(Vec3::new(5.0, 1.7, 8.0));
+        // Two metres from the apple tree, and then past `TREE_CLOSE_M` from it and past `TREE_NEAR_M` from the fig.
         let mut out = Vec::new();
+        tree_draws(&ship, &humanity_ship::neighbours::neighbour_view(&ship), &plans, Some(&own), site.at(Vec3::new(5.0, 1.7, 7.0)), &lone, &visuals, &slots, &mut out);
+        assert_eq!(out.iter().map(|o| (keys[o.mesh], o.fade)).collect::<Vec<_>>(), [(keys[0], 0.0), (keys[5], 0.0)], "right before the apple tree");
+        let eye = site.at(Vec3::new(5.0, 1.7, 8.0));
+        out.clear();
         tree_draws(&ship, &humanity_ship::neighbours::neighbour_view(&ship), &plans, Some(&own), eye, &lone, &visuals, &slots, &mut out);
         let drawn: Vec<(&str, f32)> = out.iter().map(|o| (keys[o.mesh], o.fade)).collect();
-        assert_eq!(drawn, [(keys[0], 0.0), (keys[3], 0.0)], "the apple tree whole, the fig plain");
+        assert_eq!(drawn, [(keys[1], 0.0), (keys[5], 0.0)], "the apple tree whole, the fig plain");
 
         // The far mesh has the plain apple tree's corners first, then the fig's.
         let far = build(&gardens[1]);
-        let plain = [build(&trees[1]), build(&trees[3])];
+        let plain = [build(&trees[2]), build(&trees[5])];
         let first = [0, plain[0].len()];
         for (n, object) in out.iter().enumerate() {
             for k in [0, plain[n].len() / 2, plain[n].len() - 1] {
@@ -2167,8 +2262,8 @@ mod tests {
             assert_eq!(is_whole, away <= ONE_NEAR_M, "{} at {away} m", plant.crop);
             whole += usize::from(is_whole);
             ones.extend(here.iter().map(|o| jobs[o.mesh].key.clone()).filter(|k| k.contains(":lavender:") && k.ends_with(":plain")));
-            let faces = |plain: bool| build(jobs.iter().find(|j| Some(&j.key) == lone_key(&visuals, plant, plain).as_ref()).expect("its mesh is made")).procedural.indices.len() / 3;
-            drawn += if is_whole { faces(false) } else { faces(true) };
+            assert_eq!(here.iter().any(|o| jobs[o.mesh].key.ends_with(":close")), away <= ONE_CLOSE_M && Finely::of(&visuals, &plant.crop).next() == Some(Finely::Close), "{} at {away} m", plant.crop);
+            drawn += here.iter().map(|o| build(&jobs[o.mesh]).procedural.indices.len() / 3).max().unwrap_or(0);
         }
         assert!(whole > 3 && whole < of_parts.len() / 2, "{whole} of {} are whole", of_parts.len());
         assert_eq!(ones.len(), ONES as usize, "its lavenders are all alike: {ones:?}");
@@ -2191,7 +2286,7 @@ mod tests {
         let build = |job: &GroupJob| crate::engine::plant_pass::build_group(job, &visuals, &mut |_: &str| None);
         let gardens = [false, true].map(|far| garden_job(KITCHEN, &beds, &crop_of, &plots_of, far).expect("a garden"));
         let jobs = tree_jobs(&gardens, &visuals);
-        assert_eq!(jobs.iter().map(|j| j.key.clone()).collect::<Vec<_>>(), [false, true].map(|plain| tree_key("cherry_blossom", 4, plain)), "whole and plain");
+        assert_eq!(jobs.iter().map(|j| j.key.clone()).collect::<Vec<_>>(), [Finely::Whole, Finely::Plain].map(|how| tree_key("cherry_blossom", 4, how)), "whole and plain");
         assert_eq!(build(&gardens[0]).vertex_count(), 0, "the near garden leaves its trees out");
 
         let slots = |k: &str| jobs.iter().position(|j| j.key == k).map(|plain| [1, 2, 3].map(|material| (plain * 3 + material - 1, material)).to_vec());
@@ -2542,7 +2637,7 @@ mod tests {
         let media = humanity_systems::grow_machines::load_grow_media(&data());
         let trees = plan_beds(&data(), &garden, &media);
         assert!(trees.len() >= 6, "the square's trees: {trees:?}");
-        let soil = ground_meshes(&ship, &GardenPlan::load_all(&data()), &plans, None).remove("flower_bed").expect("the planters' beds").0;
+        let soil = ground_meshes(&ship, &GardenPlan::load_all(&data()), &plans, None).0.remove("flower_bed").expect("the planters' beds").0;
         for t in &trees {
             assert!(t.pos.y > 0.2, "the {:?} at {:?} stands on its planter's soil, not on the paving", t.crop, t.pos);
             let at = corner + t.pos;
@@ -2643,12 +2738,14 @@ mod tests {
         let streets = Streets::load(&data()).expect("streets.ron");
         let quads = |ship: &ShipStructure| -> Vec<(f32, f32, f32, f32, f32)> {
             let mut out = Vec::new();
-            for (vs, is) in ground_meshes(ship, &plans, &dealt, Some(&streets)).values() {
+            for (vs, is) in ground_meshes(ship, &plans, &dealt, Some(&streets)).0.values() {
                 assert_eq!(is.len() * 4, vs.len() * 6, "two triangles a quad");
                 out.extend(vs.chunks(4).map(|q| {
                     for v in q {
                         assert_eq!(v.uv, [v.position[0], v.position[2]], "the ground's uv is its ship metres");
-                        assert_eq!(v.normal, [0.0, 1.0, 0.0]);
+                        // Straight up, but on a bed heaped on a lawn.
+                        let level = q.iter().all(|c| c.position[1] == v.position[1]);
+                        assert!(if level { v.normal == [0.0, 1.0, 0.0] } else { v.normal[1] > 0.5 }, "{v:?}");
                     }
                     // Its corners go from its front edge on (`Side::from_the_front`).
                     let (a, b) = (Vec3::from(q[0].position), Vec3::from(q[2].position));
@@ -2760,6 +2857,43 @@ mod tests {
             homes += 1;
         }
         assert!(homes > 3, "only {homes} homes with a walk over a verge");
+        // AND SO IT IS ROUND EVERYTHING THAT STANDS BY A WAY, a park and a shared place too: half a metre out from any side or corner of it, where
+        // a street or a cross path runs past within the metre, something is laid, once.
+        let zones = |ways: bool| ship.zones.iter().filter(move |z| z.id != HOME_ZONE_ID && (z.purpose == STREET_PURPOSE) == ways && z.origin.1.abs() < 0.05);
+        let of_zone = |z: &ShipZone| (z.origin.0, z.origin.2, z.origin.0 + z.body.width, z.origin.2 + z.body.depth);
+        let plots = view.neighbours.iter().map(|n| &n.plot).chain([own]).map(|p| (p.origin.0, p.origin.2, p.origin.0 + p.size.0, p.origin.2 + p.size.2));
+        let stand: Vec<Rect> = plots.chain(zones(false).map(of_zone)).collect();
+        let paths: Vec<Rect> = zones(true).map(of_zone).collect();
+        // How far a spot is from it along the ship and round it, below 0 within its length.
+        let off = |r: &Rect, x: f32, z: f32| ((r.0 - x).max(x - r.2), (r.1 - z).max(z - r.3));
+        let within = |r: &Rect, x: f32, z: f32| {
+            let (a, b) = off(r, x, z);
+            a < 0.0 && b < 0.0
+        };
+        let runs_past = |r: &Rect, x: f32, z: f32| {
+            let (a, b) = off(r, x, z);
+            a.min(b) < 0.0 && (0.01..0.6).contains(&a.max(b))
+        };
+        let (mut along, mut corners, mut bare) = (0, 0, Vec::new());
+        for b in &stand {
+            let (long, deep) = ((b.2 - b.0) as usize, (b.3 - b.1) as usize);
+            // Never on the line between two pieces.
+            let sides = (0..long).flat_map(|n| [(b.0 + 0.47 + n as f32, b.1 - 0.5), (b.0 + 0.47 + n as f32, b.3 + 0.5)]);
+            let sides = sides.chain((0..deep).flat_map(|n| [(b.0 - 0.5, b.1 + 0.47 + n as f32), (b.2 + 0.5, b.1 + 0.47 + n as f32)]));
+            let round = [(b.0 - 0.5, b.1 - 0.5), (b.2 + 0.5, b.1 - 0.5), (b.0 - 0.5, b.3 + 0.5), (b.2 + 0.5, b.3 + 0.5)];
+            for (n, (x, z)) in round.into_iter().chain(sides).enumerate() {
+                let by_a_way = paths.iter().any(|w| runs_past(w, x, z));
+                if !by_a_way || stand.iter().chain(&paths).any(|r| within(r, x, z)) {
+                    continue;
+                }
+                *if n < 4 { &mut corners } else { &mut along } += 1;
+                if laid(Vec3::new(x, 0.0, z)) != 1 {
+                    bare.push(format!("({x}, {z}) is laid {} times", laid(Vec3::new(x, 0.0, z))));
+                }
+            }
+        }
+        assert!(bare.is_empty(), "{} of {} spots: {}", bare.len(), along + corners, bare[..bare.len().min(12)].join("; "));
+        assert!(along > 400 && corners > 4, "only {along} spots along a way and {corners} at a corner");
         let lawns = humanity_ship::lawns::Lawns::load(&data()).expect("data/ship/lawns.ron");
         assert!(lawns.on(VERGE_LOOK).is_some_and(|l| !lawns.lawns[l].blades.is_empty() && !lawns.lawns[l].flowers.is_empty()), "nothing grows on {VERGE_LOOK}");
     }

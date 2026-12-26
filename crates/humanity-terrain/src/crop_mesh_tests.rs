@@ -31,12 +31,12 @@ fn every_crop_is_drawn_at_every_age() {
     let mut behind = Vec::new();
     for (id, look) in shipped() {
         for t in [0.05, 0.3, 0.6, 0.8, 1.0] {
-            for (detail, wilt) in [(Detail::Whole, 0.0), (Detail::Plain, 0.0), (Detail::Coarse, 0.0), (Detail::Whole, 1.0)] {
+            for (detail, wilt) in [(Detail::Whole, 0.0), (Detail::Plain, 0.0), (Detail::Coarse, 0.0), (Detail::Whole, 1.0), (Detail::Close, 0.0)] {
                 let b = built(&look, Growing { t, wilt, detail, ..HEALTHY }, 11);
                 assert!(b.indices.len() >= 12, "{id} at {t}: {} corners of faces", b.indices.len());
                 for v in &b.vertices {
                     assert!(v.position.iter().chain(&v.normal).all(|x| x.is_finite()), "{id} at {t}: {v:?}");
-                    assert!((Vec3::from(v.normal).length() - 1.0).abs() < 1.0e-3, "{id} at {t}: {v:?}");
+                    assert!((v.direction().length() - 1.0).abs() < 1.0e-3, "{id} at {t}: {v:?}");
                 }
                 let (mut wrong, mut faces) = (0, 0);
                 for f in b.indices.chunks(3) {
@@ -46,7 +46,7 @@ fn every_crop_is_drawn_at_every_age() {
                     let square = (q - p).cross(r - p);
                     if square.length() > 1.0e-8 {
                         faces += 1;
-                        wrong += usize::from(square.dot(c.iter().map(|v| Vec3::from(v.normal)).sum()) < 0.0);
+                        wrong += usize::from(square.dot(c.iter().map(|v| v.direction()).sum()) < 0.0);
                     }
                 }
                 // A ruffled leaf may fold over itself at an edge.
@@ -118,11 +118,15 @@ fn a_crop_grows_bears_and_wilts() {
             shrink.push(format!("{id}: {} {} {} m", tall(&young), tall(&half), tall(&old)));
         }
         assert!(young.indices.len() < old.indices.len(), "{id} has as much of everything at a tenth of its age");
-        let fruit = |b: &PlantMeshBuilder| b.indices.iter().filter(|i| organ(b, **i) == 2).count();
+        // Of a plain one: near by a spike of flowers is no body but its flowers.
+        let fruit = |t: f32| {
+            let b = built(&look, Growing { t, detail: Detail::Plain, ..HEALTHY }, 5);
+            b.indices.iter().filter(|i| organ(&b, **i) == 2).count()
+        };
         // A garlic's bulb is there from the start.
         if let Some(from) = look.fruit.iter().map(|f| f.from).reduce(f32::min).filter(|from| *from > 0.02) {
-            assert_eq!(fruit(&at(from - 0.02)), 0, "{id} bears before its time");
-            assert!(fruit(&old) > 0, "{id} bears nothing");
+            assert_eq!(fruit(from - 0.02), 0, "{id} bears before its time");
+            assert!(fruit(1.0) > 0, "{id} bears nothing");
         }
     }
     assert!(shrink.is_empty(), "no taller for being older:\n{}", shrink.join("\n"));
@@ -197,6 +201,108 @@ fn a_plain_crop_costs_less() {
     }
 }
 
+/// RIGHT BEFORE YOUR EYES IT IS THE SAME PLANT, only finer: with its leaves and petals of many small pieces each stem, leaf and flower
+/// stands where it stood, so that nothing jumps as you come near; and no plant costs more than ten times as much.
+#[test]
+fn close_by_it_is_the_same_plant_but_finer() {
+    let ends = |b: &PlantMeshBuilder| b.vertices.iter().map(|v| Vec3::from(v.position)).fold((Vec3::MAX, Vec3::MIN), |(l, h), p| (l.min(p), h.max(p)));
+    let mut finer = 0;
+    for (id, look) in shipped() {
+        let (whole, close) = (built(&look, HEALTHY, 9), built(&look, Growing { detail: Detail::Close, ..HEALTHY }, 9));
+        let (n, m) = (whole.indices.len() / 3, close.indices.len() / 3);
+        let shaped = look.leaves.iter().any(|l| l.shaped.is_some() && l.torn == 0.0) || look.flowers.iter().any(|f| f.shaped.is_some() && !f.ball);
+        assert_eq!(m > n, shaped, "{id}: {n} triangles whole, {m} close by");
+        finer += usize::from(shaped);
+        eprintln!("{id}: {n} triangles whole, {m} close by");
+        assert!(m <= n * 10, "{id}: {n} triangles whole, {m} close by");
+        let ((l, h), (cl, ch)) = (ends(&whole), ends(&close));
+        let apart = (l - cl).abs().max((h - ch).abs()).max_element();
+        assert!(apart <= 0.012 + (h - l).max_element() * 0.03, "{id} is {apart} m larger or smaller close by");
+    }
+    assert!(finer >= 20, "{finer} plants have leaves of a shape");
+}
+
+/// A SPIKE IS MADE OF FLOWERS (2026-12-25): a lavender's, a sage's and a grass's plume are smooth bodies from a few steps off, which close by
+/// looked like strings of beads and cigars. Near by each is as many small ones as its row says, on all sides of it, no longer and hardly
+/// wider than the body they make.
+#[test]
+fn a_spike_is_made_of_flowers() {
+    let spiked: Vec<_> = shipped().into_iter().filter(|(_, l)| l.fruit.iter().any(|f| f.florets.is_some())).collect();
+    assert!(spiked.len() >= 3, "{} plants have florets", spiked.len());
+    for (id, look) in spiked {
+        // One spike on a stem straight up, and nothing else.
+        let mut fruit = look.fruit.iter().find(|f| f.florets.is_some()).expect("just asked").clone();
+        fruit.count = 1;
+        let stem = look.stem.clone().map(|s| StemLook { count: 1, lean: 0.0, ..s });
+        let one = CropLook { stem, leaves: vec![], flowers: vec![], fruit: vec![fruit.clone()], ..look };
+        let florets = fruit.florets.expect("it has them");
+        let (near, off) = (built(&one, HEALTHY, 3), built(&one, Growing { detail: Detail::Plain, ..HEALTHY }, 3));
+        let of = |b: &PlantMeshBuilder, what: u32| (0..b.vertices.len()).filter(|i| organ(b, *i as u32) == what).map(|i| Vec3::from(b.vertices[i].position)).collect::<Vec<_>>();
+        let (kites, body) = (of(&near, 1), of(&off, 2));
+        assert_eq!(kites.len(), florets.count as usize * 8, "{id}: its corners near by");
+        assert!(of(&near, 2).is_empty() && !body.is_empty() && of(&off, 1).is_empty(), "{id}: florets near by, a body farther off");
+        let ends = |p: &[Vec3]| p.iter().fold((f32::MAX, f32::MIN), |(l, h), p| (l.min(p.y), h.max(p.y)));
+        let ((low, high), (from, to)) = (ends(&kites), ends(&body));
+        assert!((low - from).abs() < 0.02 && (high - to).abs() < 0.03, "{id}: florets from {low} to {high} m, the body from {from} to {to}");
+        let middle = body.iter().sum::<Vec3>() / body.len() as f32;
+        let out = |p: &Vec3| Vec3::new(p.x - middle.x, 0.0, p.z - middle.z);
+        let sides = kites.iter().map(|p| out(p).normalize_or_zero()).sum::<Vec3>().length() / kites.len() as f32;
+        assert!(sides < 0.25, "{id}: its florets stand to one side, {sides}");
+        // From the side you see their faces and not their edges.
+        let level: Vec<f32> = near.vertices.iter().enumerate().filter(|(i, _)| organ(&near, *i as u32) == 1).map(|(_, v)| v.direction().with_y(0.0).length()).collect();
+        let level = level.iter().sum::<f32>() / level.len() as f32;
+        assert!(level > 0.6, "{id}: its florets face up and down, {level}");
+        let wide = |p: &[Vec3]| p.iter().map(|p| out(p).length()).fold(0.0, f32::max);
+        assert!(wide(&kites) < wide(&body) + florets.length, "{id}: {} m wide near by, {} m farther off", wide(&kites), wide(&body));
+    }
+}
+
+/// EACH STEM HAS ITS LEAVES ALL ROUND IT, and a clump's leaves are at every height: counted over all the stems at once, the leaves of one of
+/// thirteen came out on nearly one side of it, and those of all of them in two rings (seen in a drawing, 2026-12-25).
+#[test]
+fn each_stem_has_leaves_all_round_it() {
+    let stem = StemLook { count: 13, height: 1.0, radius: 0.002, lean: 0.0, colour: [0.1, 0.2, 0.05] };
+    let mut look = shipped().into_iter().find(|(id, _)| id == "meadow_sage").expect("a sage").1;
+    let leaf = LeafLook { on: LeafAt::Stem { from: 0.2, to: 0.8, opposite: false }, count: 13 * 5, length: 0.05, steps: 1, rise: (0.0, 0.0), sizes: vec![], shape: None, shaped: None, ..look.leaves[0].clone() };
+    (look.stem, look.leaves, look.fruit) = (Some(stem), vec![leaf], vec![]);
+    let b = built(&look, HEALTHY, 3);
+    // Eight corners a leaf, the first its foot, the third its tip.
+    let leaves: Vec<Vec3> = (0..b.vertices.len()).filter(|i| organ(&b, *i as u32) == 1).map(|i| Vec3::from(b.vertices[i].position)).collect();
+    let leaves: Vec<(Vec3, Vec3)> = leaves.chunks(8).map(|c| (c[0], (c[2] - c[0]).normalize())).collect();
+    assert_eq!(leaves.len(), 13 * 5);
+    for stem in 0..13 {
+        let sum: Vec3 = leaves.iter().skip(stem).step_by(13).map(|l| l.1).sum();
+        assert!(sum.length() < 2.0, "stem {stem}: its five leaves point one way, {}", sum.length());
+    }
+    let mut heights: Vec<f32> = leaves.iter().map(|l| l.0.y).collect();
+    heights.sort_by(f32::total_cmp);
+    let gap = heights.windows(2).map(|w| w[1] - w[0]).fold(0.0, f32::max);
+    assert!(gap < 0.06, "a gap of {gap} m between the leaves of a clump");
+}
+
+/// EVERY CORNER OF A SHAPED LEAF KNOWS WHERE ON IT IT LIES: which shape it is of, its foot at 0, its tip at 1, its middle rib at a half and
+/// its two edges at both sides, at every detail; and no stem or fruit is taken for a leaf.
+#[test]
+fn a_leaf_s_corners_know_where_they_lie() {
+    let hosta = shipped().into_iter().find(|(id, _)| id == "hosta").expect("a hosta").1;
+    let kind = hosta.leaves[0].shaped.as_ref().expect("its leaves have a shape").kind;
+    let petal = hosta.flowers[0].shaped.as_ref().expect("its petals too").kind;
+    for detail in [Detail::Close, Detail::Whole, Detail::Plain, Detail::Coarse] {
+        let b = built(&hosta, Growing { detail, ..HEALTHY }, 3);
+        let spots: Vec<_> = b.vertices.iter().map(|v| v.leaf_spot()).filter(|s| s.kind == kind).collect();
+        assert!(spots.len() > 20, "{detail:?}: {} corners of leaf", spots.len());
+        let ends = |of: fn(&LeafSpot) -> f32| spots.iter().map(of).fold((1.0f32, 0.0f32), |(l, h), v| (l.min(v), h.max(v)));
+        let ((foot, tip), (left, right)) = (ends(|s| s.along), ends(|s| s.across));
+        assert!(foot < 0.12 && tip > 0.99, "{detail:?}: along from {foot} to {tip}");
+        assert!(left < 0.08 && right > 0.92, "{detail:?}: across from {left} to {right}");
+        assert!(spots.iter().filter(|s| (s.across - 0.5).abs() < 0.002).count() * 4 > spots.len(), "{detail:?}: few corners on the middle rib");
+        for v in &b.vertices {
+            let organ = (v.uv[0].round() as u32) >> 19 & 7;
+            assert!([0, kind, petal].contains(&v.leaf_spot().kind) && (v.leaf_spot().kind == 0 || organ == 1), "{detail:?}: {:?} on organ {organ}", v.leaf_spot());
+        }
+    }
+}
+
 /// A FLOWER OPENS PETAL BY PETAL, from a bud, in a colour that changes from its foot to its tip, and not every plant in the same: a rose
 /// built close by has many colours in one petal where a far one has a dot; all in bud it has no petal; and its plants come in each of
 /// its four colours.
@@ -244,6 +350,30 @@ fn a_round_head_has_petals_all_over() {
     for id in ["allium", "chive", "clover"] {
         assert_eq!(quarters(id), 8, "{id}");
     }
+}
+
+/// A DOUBLE FLOWER CLOSES OVER ITS MIDDLE: a rose's highest petals stand round its middle, and its lowest reach far out, where it was one
+/// flat disc like a daisy's (seen at home 1, 2026-12-25). With the inner rows no steeper than a daisy's it is one.
+#[test]
+fn a_double_flower_closes_over_its_middle() {
+    let mut look = shipped().into_iter().find(|(name, _)| name == "rose").expect("it is in the file").1;
+    look.leaves.clear();
+    look.stem.as_mut().expect("its stems").lean = 0.0;
+    (look.flowers[0].on, look.flowers[0].count, look.flowers[0].shut) = (FlowerAt::Top(0.0), 1, 0.0);
+    // How far out its highest quarter is on the whole, as a share of its reach.
+    let shut_in = |look: &CropLook| {
+        let b = built(look, HEALTHY, 5);
+        let petals: Vec<Vec3> = b.vertices.iter().enumerate().filter(|(i, _)| organ(&b, *i as u32) == 1).map(|(_, v)| Vec3::from(v.position)).collect();
+        let (low, high) = petals.iter().fold((Vec3::MAX, Vec3::MIN), |(l, h), p| (l.min(*p), h.max(*p)));
+        let middle = (low + high) * 0.5;
+        let out = |p: &Vec3| Vec3::new(p.x - middle.x, 0.0, p.z - middle.z).length();
+        let top: Vec<f32> = petals.iter().filter(|p| p.y > low.y + (high.y - low.y) * 0.75).map(out).collect();
+        top.iter().sum::<f32>() / top.len() as f32 / petals.iter().map(out).fold(0.0, f32::max)
+    };
+    let double = shut_in(&look);
+    look.flowers[0].inner = 0.5;
+    let single = shut_in(&look);
+    assert!(double < 0.53 && single > double + 0.1, "its highest petals stand {double} of its reach out, a flat one's {single}");
 }
 
 /// A CLUMP'S STEMS COME OUT OF ALL OF ITS FOOT, not of a ring round a bare middle, as lavender's did (2026-12-25).

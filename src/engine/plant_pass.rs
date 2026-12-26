@@ -38,9 +38,9 @@ pub(crate) enum GroupLayout {
     /// A bed, tray, rack or field: its plots (`plant_layout::plot_rects`)
     /// in the machine's frame, placed at `pos` turned `yaw_deg`.
     Plots { pos: Vec3, yaw_deg: f32, rects: Vec<PlotRect> },
-    /// One tree with a full crown (`stands_as_a_tree`), its foot at the origin and unturned: for what draws it
-    /// many times, or takes its picture.
-    Alone,
+    /// One tree with a full crown (`stands_as_a_tree`) or one plant built from its parts, its foot at the origin and unturned: for what
+    /// draws it many times, or takes its picture. `close`: as it is right before your eyes.
+    Alone { close: bool },
 }
 
 /// One crop as it is drawn, resolved on the main thread from its
@@ -107,7 +107,7 @@ impl BuiltGroup {
     }
 
     /// Tells every leaf how open it stands among its neighbours (renderer/leaf_depth.rs): the plants of this machine, garden or
-    /// tree together. Done here on the worker, not in [`build_group`]: the pictures of far plots read plain directions.
+    /// tree together. Done here on the worker, not in [`build_group`]: a far plot's picture has no use for it.
     pub fn tell_open(&mut self, inside: &crate::renderer::leaves::Inside) {
         crate::renderer::leaf_depth::tell(&mut self.procedural.vertices, &self.procedural.indices, inside);
     }
@@ -331,7 +331,11 @@ pub(crate) fn build_group(
     let mut dims: HashMap<String, (f32, f32, f32)> = HashMap::new();
     // Each tree with a full crown as this group draws it, grown once.
     let mut trees: HashMap<(String, u32, u32), GrownTree> = HashMap::new();
-    let detail = if job.cap_share < 1.0 { Detail::Plain } else { Detail::Full };
+    let detail = match job.layout {
+        GroupLayout::Alone { close: true } => Detail::Close,
+        _ if job.cap_share < 1.0 => Detail::Plain,
+        _ => Detail::Full,
+    };
     let mut planet: Vec<PlanetTree> = Vec::new();
     for c in &job.crops {
         // A mushroom crop (2026-09-27) is its substrate and the fruit on it,
@@ -352,7 +356,7 @@ pub(crate) fn build_group(
                     let at = *pos + Quat::from_rotation_y(yaw) * Vec3::new(rect.center[0], rect.floor, rect.center[1]);
                     (at, yaw, rect.size, c.holds)
                 }
-                GroupLayout::Plots { .. } | GroupLayout::Alone => continue,
+                GroupLayout::Plots { .. } | GroupLayout::Alone { .. } => continue,
                 // A net cup holds one unit, at the cup.
                 GroupLayout::Tower { helix, base } => {
                     // In its cup, turned so its front (+z) faces out from the column.
@@ -417,7 +421,7 @@ pub(crate) fn build_group(
             None
         };
         match &job.layout {
-            GroupLayout::Alone => {
+            GroupLayout::Alone { .. } => {
                 let Some(tree) = tree else { continue };
                 stand_tree(&mut b, &mut planet, tree, Vec3::ZERO, Quat::IDENTITY, 1.0, 1.0);
                 drawn += 1;
@@ -545,11 +549,16 @@ const CUP_SOIL: ([f32; 2], [f32; 2]) = ([-0.12; 2], [0.12; 2]);
 /// allows, broader; or the one in its net cup. How many were drawn, and how many it holds.
 fn stand_crop(b: &mut PlantMeshBuilder, look: &CropLook, c: &CropDraw, job: &GroupJob, visuals: &PlantVisualRegistry) -> (usize, u64) {
     let seed = slot_seed(&job.key, c.slot);
-    let mut growing = Growing { t: c.t, wilt: c.wilt, detail: if job.cap_share >= 1.0 { CropDetail::Whole } else { CropDetail::Plain }, soil: OPEN_GROUND };
+    let detail = match job.layout {
+        GroupLayout::Alone { close: true } => CropDetail::Close,
+        _ if job.cap_share < 1.0 => CropDetail::Plain,
+        _ => CropDetail::Whole,
+    };
+    let mut growing = Growing { t: c.t, wilt: c.wilt, detail, soil: OPEN_GROUND };
     let mut one = PlantMeshBuilder::new();
     build_crop(&mut one, look, growing, seed);
     match &job.layout {
-        GroupLayout::Alone => {
+        GroupLayout::Alone { .. } => {
             bake_copy(&mut b.vertices, &mut b.indices, &one.vertices, &one.indices, Vec3::ZERO, Quat::IDENTITY, 1.0, 1.0);
             (1, 1)
         }
@@ -696,10 +705,11 @@ mod tests {
                 asked.push(name.to_string());
                 None
             });
-            assert_eq!(asked, if matches!(job.layout, GroupLayout::Alone) { vec![] } else { vec!["wheat_4".to_string()] }, "only the wheat has a stage model to ask for");
+            assert_eq!(asked, if matches!(job.layout, GroupLayout::Alone { .. }) { vec![] } else { vec!["wheat_4".to_string()] }, "only the wheat has a stage model to ask for");
             got.procedural
         };
-        let alone = build(&GroupJob { key: "one".into(), sig: 1, layout: GroupLayout::Alone, crops: vec![crop("apple", 0, 0.9, 1)], cap_share: 1.0 });
+        let [alone, close] = [false, true].map(|close| build(&GroupJob { key: "one".into(), sig: 1, layout: GroupLayout::Alone { close }, crops: vec![crop("apple", 0, 0.9, 1)], cap_share: 1.0 }));
+        assert!((2..5).contains(&(close.indices.len() / alone.indices.len())), "right before your eyes it has {} triangles, {} a few steps off", close.indices.len() / 3, alone.indices.len() / 3);
         let (whole, apart, far) = (build(&job(false, 1.0)), build(&job(true, 1.0)), build(&job(false, 0.25)));
         assert!(!apart.vertices.is_empty() && apart.vertices.iter().all(|v| v.position[0] > 15.0), "apart from its trees the wheat stands alone");
         assert_eq!(whole.vertices.len(), apart.vertices.len() + 2 * alone.vertices.len(), "two apple trees and the wheat");
@@ -728,7 +738,7 @@ mod tests {
         let mut light = [(0.0f32, 0.0f32); 2];
         for (b, a) in before.iter().zip(after) {
             assert_eq!((b.position, b.uv), (a.position, a.uv));
-            let (was, is) = (Vec3::from(b.normal).normalize(), a.direction());
+            let (was, is) = (b.direction(), a.direction());
             assert!(was.dot(is) > 0.9999, "a leaf that looked {was} looks {is}");
             // Open to above, in front of the corner.
             let open = a.leaf_open()[0];

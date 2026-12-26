@@ -49,14 +49,6 @@ pub struct TreeDef {
     /// stand read as a stand rather than as one tree at four scales.
     #[serde(default)]
     pub slenderness: f32,
-    /// How long one drawn leaf is, metres, and how wide as a share of that, for a broadleaf whose leaves are
-    /// not what its height says (2026-12-25, a garden's small trees). None: by the tree's height.
-    #[serde(default)]
-    pub leaf: Option<(f32, f32)>,
-    /// How much of a broadleaf's height is bare trunk under its lowest branch, 0 to 1 (2026-12-25). None: a tree's, a
-    /// quarter to a third. Near 0 it is a bush, in leaf from the ground up.
-    #[serde(default)]
-    pub bole: Option<f32>,
     /// A broadleaf whose lower branches were sawn off, as a street's trees are, so that people walk and drive under it:
     /// how much of its height is bare trunk, 0 to 1 (2026-12-25). None: as it grew.
     #[serde(default)]

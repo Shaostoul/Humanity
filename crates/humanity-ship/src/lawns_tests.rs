@@ -79,6 +79,35 @@ fn a_homes_grass_is_mown_near_the_house_and_tall_at_the_edge() {
     assert!(gardens >= 5, "only {gardens} gardens of a homestead's were looked at");
 }
 
+/// The triangles and the corners of a blade of `pieces`: one that is cut off has two corners at its tip.
+fn made_of(pieces: usize, cut: bool) -> (usize, usize) {
+    match (pieces, cut) {
+        (1, _) => (1, 3),
+        (n, true) => (2 * n, 2 * n + 2),
+        (n, false) => (2 * n - 1, 2 * n + 1),
+    }
+}
+
+/// A BLADE OF MORE PIECES IS THE SAME BLADE, BOWED: its foot and its tip where the one of two pieces has them, its corners on one curve that
+/// falls over more and more, narrower to its point, and about as much leaf. The nearest grass of the meadow is such.
+#[test]
+fn a_blade_of_more_pieces_is_bowed() {
+    let at = |pieces: u32| (0..=pieces).map(|k| Blade::at(k, pieces, false)).collect::<Vec<_>>();
+    let (two, four) = (at(2), at(4));
+    assert_eq!((two[0], two[2], two[1]), (four[0], four[4], four[2]), "the same foot, tip and middle");
+    let steeper = |w: &[(f32, f32, f32)]| (w[1].1 - w[0].1) / (w[1].0 - w[0].0);
+    let falls: Vec<f32> = four.windows(2).map(steeper).collect();
+    assert!(falls.windows(2).all(|w| w[1] > w[0] + 0.2), "it falls over by {falls:?}, piece by piece");
+    assert!(four.windows(2).all(|w| w[1].0 > w[0].0 && w[1].2 < w[0].2), "{four:?}");
+    for cut in [false, true] {
+        let leaf = |pieces: u32| Blade::leaf(pieces, cut);
+        assert!((leaf(1) - 0.5).abs() < 1e-6 && leaf(2) > 0.6 && (leaf(4) / leaf(2) - 1.0).abs() < 0.08, "{} {} {}", leaf(1), leaf(2), leaf(4));
+    }
+    let lawns = lawns();
+    let nearest = lawns.lawns[lawns.on("meadow").expect("the meadow")].blades[0];
+    assert!(nearest.pieces >= 4 && nearest.to_m < 3.0, "{nearest:?}");
+}
+
 /// As the settings are shipped.
 const AS_IT_SAYS: Making = Making { blades: 1.0, wide: 1.0, bent: true };
 
@@ -91,11 +120,7 @@ fn a_patch_is_blades_that_stand() {
     for lawn in lawns().lawns.iter().filter(|l| !l.blades.is_empty()) {
         for (row, of) in lawn.blades.iter().enumerate() {
             let quad = if of.between.is_some() { 2 } else { 0 };
-            let (each, corners) = match (of.bent, lawn.cut) {
-                (true, true) => (4, 6),
-                (true, false) => (3, 5),
-                (false, _) => (1, 3),
-            };
+            let (each, corners) = made_of(of.pieces as usize, lawn.cut);
             for (full, variant) in lawn.fulls(row).flat_map(|f| (0..=AT_THE_EDGE).map(move |v| (f, v))) {
                 let (vs, is) = lawn.patch(row, full, variant, &AS_IT_SAYS);
                 let turf = if full == 0 { 3.0 } else { 1.0 };
@@ -244,6 +269,9 @@ fn a_slip_in_the_file_is_said() {
         ("look: \"meadow\"", "look: \"mown_lawn\"", "two lawns"),
         ("tall_cm: (4.5, 8)", "tall_cm: (8, 4.5)", "less to more"),
         ("flowers_to_m: (3.5, 11, 30)", "flowers_to_m: (3.5, 11, 340)", "flowers_to_m"),
+        ("close_to_m: 2.4", "close_to_m: 26", "close_to_m"),
+        ("pieces: 4", "pieces: 40", "pieces"),
+        ("back_s: 0.2", "back_s: 20", "brush"),
         ("under: Some(\"violet\")", "under: Some(\"moss\")", "none of its kinds"),
         ("wide_m: 1.0", "wide_m: 100", "stripes"),
         ("(plant: \"hollyhock\", depth: (0.7, 1.0)", "(plant: \"hollyhock\", depth: (1.0, 0.7)", "less to more"),

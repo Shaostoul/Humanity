@@ -18,7 +18,7 @@ fn grown_in_parts(look: &str, parts: &[(Vec3, Vec3)]) -> Grown {
     let faces = (0..parts.len() as u32).flat_map(|n| [0, 2, 1, 0, 3, 2].map(|c| n * 4 + c)).collect();
     let ground = [(look.to_string(), (parts.iter().flat_map(quad).collect(), faces))].into();
     let looks = ShipLooks::load(&data()).expect("data/ship/looks.ron");
-    Grown { lay: growing(&ground, Some(&looks), &data()), grass: Some(SHIPPED), ..Grown::default() }
+    Grown { lay: growing(&ground, &[], Some(&looks), &data()), grass: Some(SHIPPED), ..Grown::default() }
 }
 
 /// The grass settings as shipped, at Ultra, and with the most ground cover besides (data/gui/graphics_presets.json).
@@ -35,6 +35,8 @@ const AS_IT_IS: Stands = &|_| (Quat::IDENTITY, Vec3::ZERO);
 #[test]
 fn a_lawn_keeps_to_its_budget() {
     let lawns = Lawns::load(&data()).expect("data/ship/lawns.ron");
+    // Told together at the end, so that one run tells what each costs.
+    let mut over: Vec<String> = Vec::new();
     for look in lawns.lawns.iter().map(|l| l.look.clone()) {
         let side = if ["flower_bed", "street_strip", "garden_border", "home_verge", "under_a_tree"].contains(&look.as_str()) { 4.0 } else { 90.0 };
         let mut g = grown(&look, Vec3::new(40.0 - side, 0.0, 40.0 - side), Vec3::new(40.0 + side, 0.0, 40.0 + side));
@@ -42,16 +44,20 @@ fn a_lawn_keeps_to_its_budget() {
         let to = Vec3::new(1.0, -0.35, 0.2).normalize();
         let planted = g.lay.as_ref().is_some_and(|l| l.lawns.lawns.iter().any(|l| l.look == look && l.planted.is_some()));
         for (grass, most) in [(SHIPPED, 530_000), (ULTRA, 900_000), (THREEFOLD, 2_600_000)] {
-            let most = if planted { 700_000 } else { most };
+            let most = if planted { 800_000 } else if look == "flower_bed" { most.max(740_000) } else { most };
             g.grass = Some(grass);
             let seen = g.groups(eye, AS_IT_IS, &|p, r| (p - eye).dot(to) > (p - eye).length() * 0.64 - r);
             let lay = g.lay.as_ref().expect("the lawn");
             let triangles: usize = seen.iter().map(|(p, group)| lay.mesh(*p, &grass.making()).1.len() / 3 * group.len()).sum();
             let places: usize = seen.values().map(Vec::len).sum();
             eprintln!("{look} to {} m, cover {}: {triangles} triangles in view, {places} places in {} draws", grass.far_m, grass.cover, seen.len());
-            assert!((20_000..most).contains(&triangles), "{look}: {triangles} triangles in view at {grass:?}");
-            // A border's kinds and a lawn's flowers, each in three variants at three distances, are a draw each where they are in view.
-            assert!(places < 8_000 && seen.len() <= 80, "{look}: {places} places in {} draws at {grass:?}", seen.len());
+            if !(20_000..most).contains(&triangles) {
+                over.push(format!("{look}: {triangles} triangles in view at {grass:?}, not under {most}"));
+            }
+            // A border's kinds and a lawn's flowers, each in three variants at four distances, are a draw each where they are in view.
+            if places >= 8_000 || seen.len() > 110 {
+                over.push(format!("{look}: {places} places in {} draws at {grass:?}", seen.len()));
+            }
             let made: BTreeSet<Part> = lay.parts().into_iter().collect();
             assert!(seen.keys().all(|p| made.contains(p)), "{look} is drawn with a mesh nobody makes");
         }
@@ -69,6 +75,7 @@ fn a_lawn_keeps_to_its_budget() {
         g.off = true;
         assert!(nothing(&g, eye), "{look} is drawn with the pin off");
     }
+    assert!(over.is_empty(), "{}", over.join("\n"));
 }
 
 /// THE STREETS ARE PLANTED, AND A STREET COSTS NO MORE THAN A LAWN. On the sidewalk of a street with a town centre, looking along it, with
@@ -90,7 +97,7 @@ fn the_streets_strips_are_planted() {
         }
     }
     let shipped = ShipLooks::load(&data()).expect("data/ship/looks.ron");
-    let mut g = Grown { lay: growing(&[("street_strip".to_string(), (quads, vec![]))].into(), Some(&shipped), &data()), ..Grown::default() };
+    let mut g = Grown { lay: growing(&[("street_strip".to_string(), (quads, vec![]))].into(), &[], Some(&shipped), &data()), ..Grown::default() };
     let eye = Vec3::new(3.0, 1.7, 1.2);
     let to = Vec3::new(1.0, -0.1, 0.15).normalize();
     for (grass, most) in [(SHIPPED, 110_000), (ULTRA, 210_000), (THREEFOLD, 580_000)] {
@@ -274,7 +281,7 @@ fn a_border_is_low_in_front_and_tall_at_the_back() {
         let quad: Vec<Vertex> = (0..4).map(|n| round[(n + turn) % 4]).map(|p| Vertex { position: p.to_array(), normal: [0.0, 1.0, 0.0], uv: [p.x, p.z] }).collect();
         let front = |p: Vec3| [p.z, hi.x - p.x, hi.z - p.z, p.x][turn];
         let looks = ShipLooks::load(&data()).expect("data/ship/looks.ron");
-        let mut g = Grown { lay: growing(&[("garden_border".to_string(), (quad, vec![]))].into(), Some(&looks), &data()), ..Grown::default() };
+        let mut g = Grown { lay: growing(&[("garden_border".to_string(), (quad, vec![]))].into(), &[], Some(&looks), &data()), ..Grown::default() };
         g.grass = Some(ULTRA);
         let lay = g.lay.as_ref().expect("the border");
         assert_eq!(lay.plants.len(), lay.lawns.plants().len(), "a plant of data/ship/lawns.ron is no row of data/plants_visual.ron");
@@ -289,12 +296,21 @@ fn a_border_is_low_in_front_and_tall_at_the_back() {
             all
         };
         let all = stand((lo + hi) * 0.5 + Vec3::Y * 1.7);
-        assert!((200..330).contains(&all.len()), "{} plants on 24 square metres", all.len());
+        assert!((280..400).contains(&all.len()), "{} plants on 24 square metres", all.len());
         let spots = (1..40).flat_map(|i| (1..240).map(move |k| (i as f32 * 0.05, k as f32 * 0.05)));
         let bare = spots.map(|(i, k)| if turn % 2 == 0 { Vec3::new(k, 0.0, i) } else { Vec3::new(i, 0.0, k) });
         let bare = bare.map(|s| all.iter().map(|a| Vec3::new(a.1.x - s.x, 0.0, a.1.z - s.z).length()).fold(f32::MAX, f32::min)).fold(0.0, f32::max);
         assert!(bare < 0.35, "turned {turn}: a bare spot {} m wide", bare * 2.0);
         assert!(all.iter().all(|(_, p, _)| p.cmpge(lo - 1e-3).all() && p.x <= hi.x + 1e-3 && p.z <= hi.z + 1e-3), "a plant beside its bed");
+        // None hangs over an open edge by more than its row allows, and a step (its kinds' own widths, at the size it stands in).
+        let row = lay.lawns.lawns.iter().find(|l| l.look == "garden_border").and_then(|l| l.planted.as_ref()).expect("the border's row");
+        for (kind, at, _) in &all {
+            let k = row.kinds.iter().find(|k| Some(*kind) == lay.plant(&k.plant)).expect("a kind of the row");
+            let (reach, sides) = (lay.nth(*kind).expect("it is built").wide_m * k.size.0, [at.x - lo.x, hi.x - at.x, at.z - lo.z, hi.z - at.z]);
+            let back = [3, 0, 2, 1][turn];
+            let nearest = (0..4).filter(|n| *n != back).map(|n| sides[n]).fold(f32::MAX, f32::min);
+            assert!(reach - nearest < row.over_cm * 0.01 + 0.14, "turned {turn}: a {} {nearest} m from the edge reaches {reach} m", k.plant);
+        }
         // The groups, without what covers the soil between them.
         let border = lay.lawns.lawns.iter().find(|l| l.look == "garden_border").and_then(|l| l.planted.as_ref()).expect("the border's row");
         let under = lay.plants.iter().position(|p| Some(p.0) == border.under.as_ref()).expect("something covers its soil");
@@ -310,6 +326,62 @@ fn a_border_is_low_in_front_and_tall_at_the_back() {
         let from_the_end: Vec<_> = stand(hi + Vec3::Y * 1.7).into_iter().filter(|a| a.0 != under).collect();
         assert_eq!(all.iter().map(|a| (a.0, a.1)).collect::<Vec<_>>(), from_the_end.iter().map(|a| (a.0, a.1)).collect::<Vec<_>>(), "a plant moved with the eye");
     }
+}
+
+/// WHAT YOU WALK THROUGH GIVES WAY: with your feet in a border, those of its plants within a leg's reach of them lean, each from where it
+/// has its foot, and nothing else of it moves, near or far.
+#[test]
+fn a_border_gives_way_to_your_legs() {
+    let (lo, hi) = (Vec3::ZERO, Vec3::new(8.0, 0.0, 2.0));
+    let mut g = grown("garden_border", lo, hi);
+    let feet = Vec3::new(4.0, 0.0, 1.0);
+    let stand = |g: &Grown| -> Vec<CopyInstance> {
+        g.groups(feet + Vec3::Y * 1.7, AS_IT_IS, &|_, _| true).into_iter().filter(|(p, _)| matches!(p, Part::Plant { .. })).flat_map(|(_, group)| group).collect()
+    };
+    let was = stand(&g);
+    g.step(feet);
+    let is = stand(&g);
+    assert_eq!(was.len(), is.len());
+    let mut leaning = 0;
+    for (was, is) in was.iter().zip(&is) {
+        assert_eq!((was.pos_fade, was.tint), (is.pos_fade, is.tint), "a plant moved off its place");
+        let away = Vec3::new(is.pos_fade[0], 0.0, is.pos_fade[2]).distance(feet);
+        let over = (Quat::from_array(is.turn) * Vec3::Y).angle_between(Vec3::Y).to_degrees();
+        assert!(if away < 0.45 { over > 0.5 } else { away < 0.55 || was.turn == is.turn }, "a plant {away} m from your legs leans {over} degrees");
+        leaning += usize::from(over > 2.0);
+    }
+    assert!(leaning > 5 && leaning * 4 < is.len(), "{leaning} of {} plants lean", is.len());
+}
+
+/// A ROUND BED IS PLANTED ROUND ITS MIDDLE, AND THE LAWN CLOSES OVER ITS EDGE: on a mown lawn of 8 by 8 m with one of 1.05 m heaped on it
+/// every plant of it has its foot in the round and on its soil, no bare spot in it is wider than 70 cm, no daisy stands in it, and the only
+/// patches of blades left in it are those that reach over its edge; without it the lawn has some in its middle.
+#[test]
+fn a_round_bed_is_planted_and_the_lawn_closes_over_its_edge() {
+    let looks = ShipLooks::load(&data()).expect("data/ship/looks.ron");
+    let quad = [(0.0, 0.0), (8.0, 0.0), (8.0, 8.0), (0.0, 8.0)].map(|(x, z)| Vertex { position: [x, 0.0, z], normal: [0.0, 1.0, 0.0], uv: [x, z] });
+    let ground = [("mown_lawn".to_string(), (quad.to_vec(), vec![0, 2, 1, 0, 3, 2]))].into();
+    let (middle, mound) = (Vec3::new(4.1, 0.0, 3.9), Mound { at: (0.0, 0.0), r: 1.05 });
+    let grown = |heaps: &[Heap]| Grown { lay: growing(&ground, heaps, Some(&looks), &data()), grass: Some(ULTRA), ..Grown::default() };
+    let bed = grown(&[Heap { look: "under_a_tree".into(), at: middle, mound }]);
+    let off = |p: Vec3| Vec3::new(p.x - middle.x, 0.0, p.z - middle.z).length();
+    let feet = |g: &Grown, eye: Vec3| -> (Vec<Vec3>, Vec<Vec3>) {
+        let seen = g.groups(eye, AS_IT_IS, &|_, _| true);
+        let of = |patch: bool| seen.iter().filter(|(p, _)| matches!(p, Part::Patch { .. }) == patch && matches!(p, Part::Patch { .. } | Part::Plant { .. })).flat_map(|(_, c)| c).map(|c| Vec3::new(c.pos_fade[0], c.pos_fade[1], c.pos_fade[2])).collect();
+        (of(false), of(true))
+    };
+    let eye = Vec3::new(4.0, 1.7, 1.5);
+    let ((plants, blades), (_, without)) = (feet(&bed, eye), feet(&grown(&[]), eye));
+    let inside: Vec<_> = plants.iter().filter(|p| off(**p) < 1.05).collect();
+    assert!((30..60).contains(&inside.len()), "{} plants on its three and a half square metres", inside.len());
+    for p in &inside {
+        assert!((p.y - mound.height(off(**p)).max(0.0) - LIFT_M).abs() < 1.0e-3, "{p:?} stands on no soil");
+    }
+    let spots = (0..40).flat_map(|i| (0..40).map(move |k| Vec3::new(3.1 + i as f32 * 0.05, 0.0, 2.9 + k as f32 * 0.05))).filter(|s| off(*s) < 0.95);
+    let bare = spots.map(|s| inside.iter().map(|p| Vec3::new(p.x - s.x, 0.0, p.z - s.z).length()).fold(f32::MAX, f32::min)).fold(0.0, f32::max);
+    assert!(bare < 0.35, "a bare spot {} m wide in it", bare * 2.0);
+    assert!(without.iter().any(|p| off(*p) < 0.5), "the lawn had no blades there");
+    assert!(blades.iter().all(|p| off(*p) > 1.05 - PATCH_M * 0.73) && blades.iter().any(|p| off(*p) < 1.05), "blades in its middle, or none over its edge");
 }
 
 /// WHAT IS PLANTED STANDS IN ITS OWN SHADE: every corner of a border's plants is told how open it stands, near and far, and is no
@@ -331,7 +403,7 @@ fn what_is_planted_stands_in_its_own_shade() {
                 for (v, was) in vs.iter().zip(&untold) {
                     let open = v.leaf_open();
                     assert!(open.iter().all(|o| *o > 0.0) && v.leaf_spot().kind != 255, "{id}: {v:?}");
-                    assert!((v.direction() - Vec3::from(was.normal)).length() < 2.0e-3 && v.position == was.position, "{id}: {v:?} was {was:?}");
+                    assert!((v.direction() - was.direction()).length() < 2.0e-3 && v.position == was.position, "{id}: {v:?} was {was:?}");
                     let sum = if v.position[1] < 0.5 { &mut low } else { &mut high };
                     *sum = (sum.0 + open[0], sum.1 + 1);
                 }
@@ -350,7 +422,8 @@ fn nothing_of_a_lawn_grows_through_a_bed() {
     let bed = Block { at: Vec3::new(10.0, 0.0, 12.0), turn: Quat::from_rotation_y(0.5), size: Vec3::new(2.0, 0.4, 1.0) };
     let feet = |g: &Grown| -> Vec<(Part, Vec3)> {
         let seen = g.groups(Vec3::new(10.0, 1.7, 9.0), AS_IT_IS, &|_, _| true);
-        let what = seen.into_iter().filter(|(p, _)| matches!(p, Part::Plant { .. } | Part::Patch { row: 0, .. }));
+        // The blades of an arm's length are the first row's, and the next begin before the bed does.
+        let what = seen.into_iter().filter(|(p, _)| matches!(p, Part::Plant { .. } | Part::Patch { row: 0 | 1, .. }));
         what.flat_map(|(p, group)| group.into_iter().map(move |c| (p, Vec3::new(c.pos_fade[0], 0.0, c.pos_fade[2])))).collect()
     };
     let free = feet(&g);
@@ -532,13 +605,17 @@ fn blades_come_and_go_one_by_one() {
     };
     let lawns = Lawns::load(&data()).expect("data/ship/lawns.ron");
     for lawn in lawns.lawns.iter().filter(|l| !l.blades.is_empty()) {
-        // The nearest row's patch goes, the next row's comes: the blades' tips, the last of a bent blade's five corners (six when
-        // it is cut off) and of a straight one's three, past the four corners of the dark ground.
-        let bent = if lawn.cut { 6 } else { 5 };
+        // The nearest row's patch goes, the next row's comes: the blades' tips, the last corner of each, past the four corners of the dark
+        // ground.
+        let corners = |row: usize| match lawn.blades[row].pieces as usize {
+            1 => 3,
+            n => 2 * n + if lawn.cut { 2 } else { 1 },
+        };
+        let bent = corners(0);
         let patch = |row: usize| lawn.patch(row, EVEN, 0, &Making { blades: 1.0, wide: 1.0, bent: true }).0;
         let (goes, comes) = (patch(0), patch(1));
         let tips = |vs: &[Vertex], each: usize| -> Vec<Vertex> { vs[4..].chunks_exact(each).map(|b| b[each - 1]).collect() };
-        let (going, coming) = (tips(&goes, bent), tips(&comes, 3));
+        let (going, coming) = (tips(&goes, bent), tips(&comes, corners(1)));
         let left = |tips: &[Vertex], fade: f32| tips.iter().map(|v| stands(v, fade)[1]).sum::<f32>() / tips.iter().map(|v| v.position[1]).sum::<f32>();
         for t in [0.1, 0.25, 0.5, 0.75, 0.9] {
             let both = left(&going, -t) + left(&coming, t);

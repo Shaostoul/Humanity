@@ -17,6 +17,11 @@
 //! tip; round a middle with a light top and a darker foot. Some may still be shut or half open (`shut`), and those along a stem
 //! are the smaller the higher (`sizes`), as a hollyhock's are. A farther one has kites for petals.
 //!
+//! ITS LEAVES AND PETALS HAVE A SHAPE (2026-12-25): `shape` names a row of `leaf_shapes` in the same file, a leaf from a few numbers
+//! (leaf_shape.rs), and the blade is built along its outline: of three or four pieces a few steps from you, of up to twelve right before
+//! your eyes (`Detail::Close`), so that it bows where it folded. Each corner says where on its shape it lies (`LeafSpot`), by which the
+//! light that comes through it finds the ribs.
+//!
 //! HOW IT GROWS: `t` is the growth from 0 to 1. Lengths go by its square root, as `build_plant`'s do, fast at
 //! first; leaves come one after another; flowers and fruit from the growth their entry says, fruit swelling
 //! and turning ripe until 1. A plant that wilts hangs its leaves and browns.
@@ -26,11 +31,24 @@
 
 use crate::det_math::{cos, sin, sin_cos};
 use crate::plant_mesh::{ring_basis, wilted, Organ, PlantMeshBuilder, Rng};
+use crate::leaf_shape::{Shaped, MOST_PIECES};
 use glam::Vec3;
+use humanity_core::vertex::LeafSpot;
 use serde::Deserialize;
+use std::collections::HashMap;
 use std::f32::consts::{FRAC_PI_2, TAU};
+use std::sync::Arc;
 
 type Colour = [f32; 3];
+
+/// Close by (`Detail::Close`) a blade has a piece for every so many metres of its length and its width together, but no more than
+/// this many: a leaf, one of its leaflets, a petal.
+const A_PIECE_M: f32 = 0.016;
+const LEAF_CLOSE: usize = 12;
+const LEAFLET_CLOSE: usize = 6;
+const PETAL_CLOSE: usize = 9;
+/// How far a ruffled edge goes round from one of a leaf's pieces to the next, radians.
+const WAVE: f32 = 2.4;
 
 /// A spike of flowers half as thick as this, metres, has fewer rings a few steps off.
 const SPIKE_M: f32 = 0.008;
@@ -90,9 +108,16 @@ pub struct LeafLook {
     pub length: f32,
     /// The widest place of a blade, as a share of the length.
     pub width: f32,
-    /// How wide the blade is at even steps from its foot to its tip, as shares of its widest place.
+    /// Its shape, a row of `leaf_shapes`: its outline, its ribs and how thick it is.
+    #[serde(default)]
+    pub shape: Option<String>,
+    /// That row, found when the file was read (`CropLook::take_shapes`).
+    #[serde(skip)]
+    pub shaped: Option<Arc<Shaped>>,
+    /// Of a blade without a shape: how wide it is at even steps from its foot to its tip, as shares of its widest place.
+    #[serde(default)]
     pub outline: Vec<f32>,
-    /// Of how many pieces a blade is built, close by.
+    /// Of how many pieces a blade is built, a few steps from you.
     pub steps: u32,
     /// How steeply the first leaf and the last leave the plant, degrees above level.
     pub rise: (f32, f32),
@@ -183,9 +208,22 @@ pub struct FlowerLook {
     pub petal_width: f32,
     /// How far the petals stand up: 0 flat, 1 half upright, below 0 hanging.
     pub open: f32,
-    /// How wide a petal is at even steps from its foot to its tip, as shares of its widest place. Left out: an egg's shape.
+    /// How much more its innermost row stands up than its outermost, counted as `open` is. A double rose's close over its middle, 2.5;
+    /// left out, 0.5.
+    #[serde(default = "a_little")]
+    pub inner: f32,
+    /// Its petals' shape, a row of `leaf_shapes`.
+    #[serde(default)]
+    pub shape: Option<String>,
+    #[serde(skip)]
+    pub shaped: Option<Arc<Shaped>>,
+    /// Of a petal without a shape: how wide it is at even steps from its foot to its tip, as shares of its widest place. Left out: an
+    /// egg's.
     #[serde(default = "egg")]
     pub petal: Vec<f32>,
+    /// How far a petal's two halves fold up round its middle, degrees: a tulip's broad ones close a cup so. Left out, 7.
+    #[serde(default = "slightly")]
+    pub cup: f32,
     /// How far a petal bows back on its way out, degrees.
     #[serde(default = "curls")]
     pub curl: f32,
@@ -215,6 +253,14 @@ pub struct FlowerLook {
 
 fn one_row() -> u32 {
     1
+}
+
+fn slightly() -> f32 {
+    7.0
+}
+
+fn a_little() -> f32 {
+    0.5
 }
 
 fn egg() -> Vec<f32> {
@@ -267,6 +313,24 @@ pub struct FruitLook {
     /// The leaves on top of it: how many, how long (metres), how wide as a share of that, and their colour.
     #[serde(default)]
     pub plume: Option<(u32, f32, f32, Colour)>,
+    /// The small flowers it is made of, where it is a spike of them.
+    #[serde(default)]
+    pub florets: Option<FloretsLook>,
+}
+
+/// The small flowers of a lavender's spike, or the spikelets of a grass's plume: a few steps from you each is there, a kite, all round the
+/// spike's middle; farther off they are the one body they make together.
+#[derive(Debug, Clone, PartialEq, Deserialize)]
+pub struct FloretsLook {
+    /// How many there are on one spike.
+    pub count: u32,
+    /// How long one is where the spike is thickest, metres, and how wide as a share of that.
+    pub length: f32,
+    pub width: f32,
+    /// How far the lowest and the topmost point up along the spike, degrees: at 0 one stands straight out from it.
+    pub rise: (f32, f32),
+    /// How thick the middle is that they stand on, at its foot, as a share of one's length.
+    pub middle: f32,
 }
 
 #[derive(Debug, Clone, PartialEq, Deserialize)]
@@ -314,9 +378,29 @@ pub struct Growing {
     pub soil: ([f32; 2], [f32; 2]),
 }
 
+impl CropLook {
+    /// Gives its leaves and petals the shapes they name. Returns the names that are no shape.
+    pub fn take_shapes(&mut self, shapes: &HashMap<String, Arc<Shaped>>) -> Vec<String> {
+        let leaves = self.leaves.iter_mut().map(|l| (&l.shape, &mut l.shaped));
+        let mut unknown = Vec::new();
+        for (name, shaped) in leaves.chain(self.flowers.iter_mut().map(|f| (&f.shape, &mut f.shaped))) {
+            *shaped = name.as_ref().and_then(|n| shapes.get(n).cloned());
+            unknown.extend(name.iter().filter(|_| shaped.is_none()).cloned());
+        }
+        unknown
+    }
+
+    /// Whether it is built finer still right before your eyes (`Detail::Close`): it has leaves or petals of a shape.
+    pub fn finer_close_by(&self) -> bool {
+        self.leaves.iter().any(|l| l.shaped.is_some() && l.torn == 0.0) || self.flowers.iter().any(|f| f.shaped.is_some() && !f.ball)
+    }
+}
+
 /// How much of a plant is built.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum Detail {
+    /// All of it, its leaves and petals of many small pieces: right before your eyes.
+    Close,
     /// All of it.
     Whole,
     /// Farther off: fewer and broader leaves.
@@ -331,7 +415,7 @@ pub const OPEN_GROUND: ([f32; 2], [f32; 2]) = ([-1.0e3; 2], [1.0e3; 2]);
 /// Builds one plant of `look` with its foot at the origin. The same `seed` gives the same plant.
 pub fn build_crop(b: &mut PlantMeshBuilder, look: &CropLook, growing: Growing, seed: u64) {
     let t = growing.t.clamp(0.02, 1.0);
-    let mut p = Plant { b, rng: Rng::new(seed), t, g: t.sqrt(), wilt: growing.wilt.clamp(0.0, 1.0), fine: growing.detail == Detail::Whole, coarse: growing.detail == Detail::Coarse, own: seed as usize, soil: growing.soil, turn: 0.0, stems: Vec::new(), runners: Vec::new() };
+    let mut p = Plant { b, rng: Rng::new(seed), t, g: t.sqrt(), wilt: growing.wilt.clamp(0.0, 1.0), fine: matches!(growing.detail, Detail::Close | Detail::Whole), close: growing.detail == Detail::Close, coarse: growing.detail == Detail::Coarse, own: seed as usize, soil: growing.soil, turn: 0.0, stems: Vec::new(), runners: Vec::new() };
     p.turn = p.rng.range(0.0, TAU);
     if let Some((height, radius)) = look.stake {
         p.b.set_organ(Organ::Stem);
@@ -384,16 +468,34 @@ impl Stalk {
 struct Blade<'a> {
     length: f32,
     width: f32,
+    shape: Option<&'a Shaped>,
     outline: &'a [f32],
     steps: usize,
     bend: f32,
     cup: f32,
     ruffle: f32,
+    /// How far its ruffle goes round from its foot to its tip, radians.
+    waves: f32,
     notch: f32,
     torn: f32,
     /// A rib to be seen, half as thick as this, metres, and its colour.
     rib: Option<(f32, Colour)>,
     colour: (Colour, Colour),
+}
+
+impl Blade<'_> {
+    /// Where along its middle its row `i` is.
+    fn row_at(&self, i: usize) -> f32 {
+        self.shape.map_or(i as f32 / self.steps as f32, |s| s.outline.rows(self.steps)[i])
+    }
+
+    /// Where on its shape a corner lies, `out` to its left edge (-1) or its right (1).
+    fn spot(&self, t: f32, out: f32) -> LeafSpot {
+        self.shape.map_or(LeafSpot::default(), |s| {
+            let (along, across) = s.outline.spot(t, out, self.steps);
+            LeafSpot { kind: s.kind, along, across }
+        })
+    }
 }
 
 /// One flower as it is to be built: where, the way it looks, how wide it is, its petals' colour at their foot and their tip, and its
@@ -417,6 +519,11 @@ fn along(list: &[f32], share: f32) -> f32 {
             list[i] + (list[i + 1] - list[i]) * (x - i as f32)
         }
     }
+}
+
+/// How many pieces a blade `size` metres along and across together has close by.
+fn pieces(size: f32, least: usize, most: usize) -> usize {
+    ((size / A_PIECE_M).ceil() as usize).min(most).max(least)
 }
 
 fn level(angle: f32) -> Vec3 {
@@ -449,8 +556,9 @@ struct Plant<'a> {
     /// How long everything is at this growth beside full grown.
     g: f32,
     wilt: f32,
-    /// `Detail::Whole`, and `Detail::Coarse`.
+    /// `Detail::Whole` or `Detail::Close`; `Detail::Close`; and `Detail::Coarse`.
     fine: bool,
+    close: bool,
     coarse: bool,
     /// Which plant of its kind it is, for what a kind has several of (`FlowerLook::others`).
     own: usize,
@@ -603,13 +711,16 @@ impl Plant<'_> {
         }
         for i in 0..count {
             let order = i as f32 / (count - 1) as f32;
-            // The place along the stems or runners, spread evenly over them.
-            let place = |stalks: &[Stalk], n: usize| ((n / stalks.len()) as f32 + 0.5) / count.div_ceil(stalks.len()) as f32;
+            // The place along the stems or runners, spread evenly over them; one stem's between another's, or a clump's leaves stand in rings.
+            // (Not by the golden ratio, as the stems' ways go round by it: then the leaves climb round the clump as a stair.)
+            let place = |stalks: &[Stalk], n: usize| ((n / stalks.len()) as f32 + (0.5 + (n % stalks.len()) as f32 * 0.754_878).fract()) / count.div_ceil(stalks.len()) as f32;
             let (foot, towards) = match &look.on {
                 LeafAt::Stem { from, to, opposite } if !self.stems.is_empty() => {
                     let (s, share) = (&self.stems[i % self.stems.len()], place(&self.stems, i));
                     let (foot, turn) = (s.at(from + (to - from) * share), s.towards);
-                    (foot, if *opposite { turn + (i % 2) as f32 * TAU * 0.5 + self.off(0.18) } else { turn + i as f32 * GOLDEN })
+                    // Counted up its own stem: over all of them, thirteen stems' leaves came out on nearly one side each.
+                    let nth = i / self.stems.len();
+                    (foot, if *opposite { turn + (nth % 2) as f32 * TAU * 0.5 + self.off(0.18) } else { turn + nth as f32 * GOLDEN })
                 }
                 LeafAt::Runner if !self.runners.is_empty() => {
                     let s = &self.runners[i % self.runners.len()];
@@ -661,7 +772,19 @@ impl Plant<'_> {
         // A coarse leaf is a kite, no broader than it is long.
         let broad = if self.coarse { broad.min(1.0 / look.width.max(0.1)).min(2.2) } else { broad };
         let steps = if self.coarse { 1 } else if self.fine { look.steps } else { look.steps.div_ceil(2) }.max(1) as usize;
-        let mut blade = Blade { length: blade_length, width: look.width * length * broad, outline: &look.outline, steps, bend: look.bend.to_radians(), cup: look.cup.to_radians(), ruffle: look.ruffle, notch: look.notch, torn: 0.0, rib: None, colour };
+        // Close by a leaf is of as many pieces as show; one that is torn keeps those it is torn between.
+        let steps = if self.close && look.shaped.is_some() && look.torn == 0.0 {
+            let (long, most) = look.leaflets.as_ref().map_or((blade_length, LEAF_CLOSE), |set| (length * set.length, LEAFLET_CLOSE));
+            pieces(long + look.width * length, steps, most)
+        } else {
+            steps
+        }
+        .min(MOST_PIECES);
+        let waves = look.steps as f32 * WAVE;
+        let shape = look.shaped.as_deref();
+        // No two alike: each a little slimmer or broader, and bowed less or more.
+        let (slim, bow) = if shape.is_some() { (self.rng.range(0.88, 1.12), self.rng.range(0.75, 1.25)) } else { (1.0, 1.0) };
+        let mut blade = Blade { length: blade_length, width: look.width * length * broad * slim, shape, outline: &look.outline, steps, bend: look.bend.to_radians() * bow, cup: look.cup.to_radians(), ruffle: look.ruffle, waves, notch: look.notch, torn: 0.0, rib: None, colour };
         if self.fine && look.torn > 0.0 {
             (blade.torn, blade.rib) = (look.torn, Some((radius * 0.6, stalk_colour)));
         }
@@ -676,13 +799,14 @@ impl Plant<'_> {
         if self.coarse {
             // One kite where its leaflets are, as wide as they reach.
             let reach = 2.0 * set.length * length * sin(set.splay.to_radians()).max(0.4);
-            (blade.width, blade.colour.1) = (reach.min(blade_length * 0.8), blade.colour.1);
+            (blade.width, blade.shape) = (reach.min(blade_length * 0.8), None);
+            blade.outline = &[];
             self.blade(foot, towards, rise - nod - look.bend.to_radians() * 0.4, &blade);
             return;
         }
         // Farther off, half as many pairs, each half as large again.
         let (pairs, large) = if self.fine { (set.pairs.max(1), 1.0) } else { (set.pairs.div_ceil(2).max(1), if set.pairs > 1 { 1.4 } else { 1.0 }) };
-        let (one, width) = (set.length * length * large, look.width * length * large);
+        let (one, width) = (set.length * length * large, look.width * length * large * slim);
         let step = blade_length * (1.0 - 0.5 * set.length) / pairs as f32;
         blade.bend = 0.35;
         let mut stalk = vec![foot];
@@ -711,27 +835,21 @@ impl Plant<'_> {
     fn blade(&mut self, foot: Vec3, towards: f32, rise: f32, k: &Blade) {
         self.b.set_organ(Organ::Leaf);
         let across = level(towards).cross(Vec3::Y);
+        // The same for a plant however finely it is built.
+        let ruffled = if k.ruffle > 0.0 { self.rng.range(0.0, TAU) } else { 0.0 };
         if k.steps == 1 {
             // The smallest leaflets: four corners a side.
             let ahead = way(towards, if self.lies(foot) { rise.max(0.0) } else { rise });
-            let up = across.cross(ahead);
-            let wide = foot + ahead * (k.length * 0.45) + up * (k.width * 0.5 * sin(k.cup));
-            let half = across * (k.width * 0.5 * cos(k.cup));
-            let corners = [foot, wide + half, foot + ahead * k.length, wide - half];
-            for (normal, faces) in [(up, [[0, 1, 2], [0, 2, 3]]), (-up, [[0, 2, 1], [0, 3, 2]])] {
-                let c = corners.map(|p| self.b.corner(p.to_array(), normal.to_array(), k.colour.1));
-                for f in faces {
-                    self.b.face(c[f[0]], c[f[1]], c[f[2]]);
-                }
-            }
+            let at = k.shape.map_or(0.45, |s| s.outline.widest());
+            let spots = [k.spot(0.0, 0.0), k.spot(at, 1.0), k.spot(1.0, 0.0), k.spot(at, -1.0)];
+            self.kite(foot, ahead, across, (k.length, k.width, k.cup), at, k.colour.1, spots);
             return;
         }
-        let ruffled = self.rng.range(0.0, TAU);
         // [left edge, middle, right edge] at each step, and the way the blade faces there.
         let mut rows: Vec<([Vec3; 3], [Vec3; 3])> = Vec::with_capacity(k.steps + 1);
         let mut middle = foot;
         for i in 0..=k.steps {
-            let u = i as f32 / k.steps as f32;
+            let u = k.row_at(i);
             // Bent little at its foot and more and more towards its tip, until it hangs. Where it has come down on the soil it
             // goes on along it.
             middle = self.rest(middle);
@@ -740,21 +858,32 @@ impl Plant<'_> {
             let ahead = way(towards, tilt(u));
             let up = across.cross(ahead);
             let notch = if i % 2 == 1 { 1.0 - k.notch } else { 1.0 };
-            let half = along(k.outline, u) * k.width * 0.5 * notch;
+            let wide = k.shape.map_or_else(|| along(k.outline, u), |s| s.outline.wide(u, k.steps));
+            let back = k.shape.map_or(0.0, |s| s.outline.back(u)) * k.length;
+            let half = wide * k.width * 0.5 * notch;
             let edge = |side: f32, phase: f32| {
-                let ruffle = k.ruffle * k.width * sin(ruffled + i as f32 * 2.4 + phase) * (u * 3.0).min(1.0);
-                middle + across * (side * half * cos(k.cup)) + up * (half * sin(k.cup) + ruffle)
+                // Where it is narrow its edges lie flat, or the two would part at its tip.
+                let ruffle = k.ruffle * k.width * sin(ruffled + u * k.waves + phase) * (u * 3.0).min(wide * 2.0).min(1.0);
+                middle + across * (side * half * cos(k.cup)) + up * (half * sin(k.cup) + ruffle) - ahead * back
             };
             rows.push(([edge(-1.0, 1.7), middle, edge(1.0, 0.0)].map(|p| self.rest(p)), [up; 3]));
-            middle += way(towards, tilt((i as f32 + 0.5) / k.steps as f32)) * (k.length / k.steps as f32);
+            if i < k.steps {
+                // On to the next row in short steps, so that a blade of few pieces comes to the same places as one of many.
+                let on = k.row_at(i + 1) - u;
+                let short = (on * 12.0).ceil().max(1.0) as usize;
+                for j in 0..short {
+                    middle += way(towards, tilt(u + on * (j as f32 + 0.5) / short as f32)) * (k.length * on / short as f32);
+                }
+            }
         }
         // An edge faces square to the way across to it and the way along it.
         for i in 0..rows.len() {
             let (before, after) = (rows[i.saturating_sub(1)].0, rows[(i + 1).min(k.steps)].0);
             let ([left, middle, right], [up, ..]) = rows[i];
             let facing = |edge: Vec3, side: f32, run: Vec3| {
-                let n = ((edge - middle) * side).cross(run);
-                if (edge - middle).length_squared() > 1.0e-10 { n.normalize_or(up) } else { up }
+                let n = ((edge - middle) * side).cross(run).normalize_or(up);
+                // Beside the stalk of a heart the edge runs back the way it came out: there it faces as the middle does.
+                if (edge - middle).length_squared() > 1.0e-10 && (k.shape.is_none() || n.dot(up) > 0.35) { n } else { up }
             };
             let (l, r) = (facing(left, -1.0, after[0] - before[0]), facing(right, 1.0, after[2] - before[2]));
             rows[i].1 = [l, (l + r).normalize_or(up), r];
@@ -775,12 +904,12 @@ impl Plant<'_> {
         for front in [true, false] {
             let turn = if front { 1.0 } else { -1.0 };
             let row = |b: &mut PlantMeshBuilder, i: usize, colour: Colour| -> [u32; 3] {
-                std::array::from_fn(|c| b.corner(rows[i].0[c].to_array(), (rows[i].1[c] * turn).to_array(), colour))
+                std::array::from_fn(|c| b.leaf_corner(rows[i].0[c].to_array(), (rows[i].1[c] * turn).to_array(), colour, k.spot(k.row_at(i), c as f32 - 1.0)))
             };
             let mut shared = None;
             for i in 0..k.steps {
                 // Corners are of one colour, so a piece of another colour has its own.
-                let colour = mix(k.colour.0, k.colour.1, (i as f32 + 0.5) / k.steps as f32);
+                let colour = mix(k.colour.0, k.colour.1, (k.row_at(i) + k.row_at(i + 1)) * 0.5);
                 let near = shared.take().unwrap_or_else(|| row(self.b, i, colour));
                 let far = row(self.b, i + 1, colour);
                 self.piece(near, far, front);
@@ -814,8 +943,9 @@ impl Plant<'_> {
                 let square = (corners[2] - corners[0]).cross(corners[3] - corners[1]) * side;
                 let up = square.normalize_or(a.1[1]);
                 let colour = mix(k.colour.0, k.colour.1, (i as f32 + 0.5) / k.steps as f32);
+                let spots = [(i, 0.0), (i, side), (i + 1, side), (i + 1, 0.0)].map(|(i, out)| k.spot(k.row_at(i), out));
                 for turn in [1.0, -1.0f32] {
-                    let q = corners.map(|p| self.b.corner(p.to_array(), (up * turn).to_array(), colour));
+                    let q: [u32; 4] = std::array::from_fn(|c| self.b.leaf_corner(corners[c].to_array(), (up * turn).to_array(), colour, spots[c]));
                     for f in [[0, 1, 2], [0, 2, 3]] {
                         // The left half goes round the other way.
                         if side * turn > 0.0 {
@@ -1042,6 +1172,14 @@ impl Plant<'_> {
                 } else {
                     look.outline.iter().map(|w| w * thick).collect()
                 };
+                if let Some(florets) = &look.florets {
+                    // Drawn or not, so that the next spike is as large either way.
+                    let own = self.rng.range(0.0, TAU);
+                    if self.fine {
+                        self.grow_florets(foot, axis.normalize_or(Vec3::Y), length, size, &look.outline, florets, colour, own);
+                        continue;
+                    }
+                }
                 let in_the_ground = matches!(look.on, FruitAt::Ground(_));
                 self.b.set_organ(Organ::Fruit);
                 self.turned(foot, axis, length, &widths, sides, look.ribs, colour, stripe, !in_the_ground);
@@ -1056,11 +1194,60 @@ impl Plant<'_> {
                     let outline = [1.0, 0.8, 0.45, 0.05];
                     for leaf in 0..count {
                         let colour = self.tint(colour, 1.0);
-                        let blade = Blade { length: long * size, width: long * wide, outline: &outline, steps: if self.fine { 3 } else { 1 }, bend: 0.44, cup: 0.4, ruffle: 0.0, notch: 0.0, torn: 0.0, rib: None, colour: (colour, colour) };
+                        let blade = Blade { length: long * size, width: long * wide, shape: None, outline: &outline, steps: if self.fine { 3 } else { 1 }, bend: 0.44, cup: 0.4, ruffle: 0.0, waves: 0.0, notch: 0.0, torn: 0.0, rib: None, colour: (colour, colour) };
                         let rise = (35.0 + 50.0 * leaf as f32 / count as f32).to_radians();
                         self.blade(end - axis * (length * 0.04), leaf as f32 * GOLDEN, rise, &blade);
                     }
                 }
+            }
+        }
+    }
+
+    /// A spike's flowers one by one on their thin middle, from `foot` along `axis` as long as `length`: each a golden angle on from the last, so
+    /// that they stand on all its sides, and as long as `outline` has the spike wide there. `own` is the way of the first, radians, and what no
+    /// two spikes have alike.
+    #[allow(clippy::too_many_arguments)]
+    fn grow_florets(&mut self, foot: Vec3, axis: Vec3, length: f32, size: f32, outline: &[f32], look: &FloretsLook, colour: (Colour, Colour), own: f32) {
+        /// How far each half of one is folded up, radians.
+        const CUP: f32 = 0.42;
+        /// How far each is turned about its own length, degrees, one to the left and the next to the right: lying flat they showed you their
+        /// edges, and a spike in flower looked bare.
+        const ROLL: f32 = 48.0;
+        self.b.set_organ(Organ::Plain);
+        let middle = mix(colour.0, colour.1, 0.3).map(|c| c * 0.55);
+        let thick = (look.length * look.middle).max(0.001) * size;
+        self.rod(&[foot, foot + axis * length], &[thick, thick * 0.4], 3, middle);
+        let (side, up) = ring_basis(axis.to_array());
+        let (side, up) = (Vec3::from(side), Vec3::from(up));
+        let mut rng = Rng::new(u64::from(own.to_bits()));
+        self.b.set_organ(Organ::Leaf);
+        for n in 0..look.count {
+            let share = (n as f32 + 0.5) / look.count as f32;
+            let (s, c) = sin_cos(own + n as f32 * GOLDEN);
+            let out = side * c + up * s;
+            let (s, c) = sin_cos((look.rise.0 + (look.rise.1 - look.rise.0) * share + rng.range(-9.0, 9.0)).to_radians());
+            let long = look.length * size * along(outline, share) * rng.range(0.82, 1.18);
+            let shade = rng.range(0.78, 1.25);
+            let colour = mix(colour.0, colour.1, share).map(|c| (c * shade).min(1.0));
+            let (ahead, across) = (out * c + axis * s, out.cross(axis));
+            let (s, c) = sin_cos((if n % 2 == 0 { ROLL } else { -ROLL } + rng.range(-18.0, 18.0)).to_radians());
+            self.kite(foot + axis * (length * share), ahead, across * c + across.cross(ahead) * s, (long, long * look.width, CUP), 0.45, colour, [LeafSpot::default(); 4]);
+        }
+    }
+
+    /// The smallest blade, four corners a side: from `foot` the way `ahead`, `across` square to it; how long and how wide it is and how far
+    /// each half is folded up, radians; widest `at` this share of its length. `spots`: where its foot, its right corner, its tip and its left
+    /// one are on its shape.
+    #[allow(clippy::too_many_arguments)]
+    fn kite(&mut self, foot: Vec3, ahead: Vec3, across: Vec3, (long, wide, cup): (f32, f32, f32), at: f32, colour: Colour, spots: [LeafSpot; 4]) {
+        let up = across.cross(ahead);
+        let widest = foot + ahead * (long * at) + up * (wide * 0.5 * sin(cup));
+        let half = across * (wide * 0.5 * cos(cup));
+        let corners = [foot, widest + half, foot + ahead * long, widest - half];
+        for (normal, faces) in [(up, [[0, 1, 2], [0, 2, 3]]), (-up, [[0, 2, 1], [0, 3, 2]])] {
+            let c: [u32; 4] = std::array::from_fn(|n| self.b.leaf_corner(corners[n].to_array(), normal.to_array(), colour, spots[n]));
+            for f in faces {
+                self.b.face(c[f[0]], c[f[1]], c[f[2]]);
             }
         }
     }
@@ -1172,18 +1359,23 @@ impl Plant<'_> {
             // The rows inside are shorter and stand up more.
             let inner = row as f32 / rows.max(1) as f32;
             let long = size * 0.5 * (1.0 - 0.45 * inner);
-            let rise = if half { 1.15 } else { crate::det_math::atan2(look.open + 0.5 * inner, 1.0) };
+            let rise = if half { 1.15 } else { crate::det_math::atan2(look.open + look.inner * inner, 1.0) };
             for n in 0..petals {
                 let towards = (n as f32 + 0.5 * row as f32) / petals as f32 * TAU + if outlined { self.off(0.06) } else { 0.0 };
-                let foot = HIGH + level(towards) * (long * 0.12);
+                // Its foot is under the middle, or a ring of gaps would show round it.
+                let foot = HIGH + level(towards) * (long * 0.12).min(look.eye.0 * size * 0.8);
                 let wide = look.petal_width * 2.0 * long * look.petals as f32 / petals as f32;
                 let shade = if outlined { self.rng.range(0.93, 1.05) } else { 1.0 };
                 let light = |c: Colour| c.map(|v| (v * shade).min(1.0));
-                let mut petal = Blade { length: long * 0.92, width: wide, outline: &kite, steps: 1, bend: 0.0, cup: 0.12, ruffle: 0.0, notch: 0.0, torn: 0.0, rib: None, colour: (k.colour.0, mix(k.colour.0, k.colour.1, 0.6)) };
+                let mut petal = Blade { length: long * 0.92, width: wide, shape: look.shaped.as_deref(), outline: &kite, steps: 1, bend: 0.0, cup: look.cup.to_radians(), ruffle: 0.0, waves: 0.0, notch: 0.0, torn: 0.0, rib: None, colour: (k.colour.0, mix(k.colour.0, k.colour.1, 0.6)) };
                 let tilt = rise + if outlined { self.off(0.08) } else { 0.0 };
                 if outlined {
-                    (petal.outline, petal.steps, petal.bend) = (&look.petal, look.petal.len().saturating_sub(1).max(2), look.curl.to_radians());
-                    petal.colour = (light(k.colour.0), light(k.colour.1));
+                    // One that is of another colour at its tip has more pieces, each being of one.
+                    let least = if look.tip.is_some() { 4 } else { 3 };
+                    let steps = if look.shaped.is_none() { look.petal.len().saturating_sub(1).max(2) } else if self.close { pieces(long + wide, least, PETAL_CLOSE) } else { 2 };
+                    // The innermost of a double flower bow in over its heart instead of back, and are deeper in colour.
+                    (petal.outline, petal.steps, petal.bend) = (&look.petal, steps, look.curl.to_radians() * (1.0 - 0.9 * inner * look.inner));
+                    petal.colour = (light(k.colour.0), light(mix(k.colour.1, k.colour.0, (0.35 * inner * look.inner).min(1.0))));
                 }
                 self.blade(foot, towards, tilt, &petal);
             }
@@ -1204,7 +1396,7 @@ impl Plant<'_> {
         let turn = glam::Quat::from_rotation_arc(Vec3::Y, k.axis);
         for v in &mut self.b.vertices[first..] {
             v.position = (k.at + turn * (Vec3::from(v.position) - HIGH)).to_array();
-            v.normal = (turn * Vec3::from(v.normal)).to_array();
+            v.turn_to(turn * v.direction());
         }
     }
 
@@ -1223,14 +1415,14 @@ impl Plant<'_> {
             let long = size * 0.5 - round * 0.7;
             let shade = self.rng.range(0.85, 1.08);
             let light = |c: Colour| c.map(|v| (v * shade).min(1.0));
-            let petal = Blade { length: long, width: look.petal_width * 2.0 * long * broad, outline: &outline, steps: 1, bend: 0.0, cup: 0.1, ruffle: 0.0, notch: 0.0, torn: 0.0, rib: None, colour: (light(k.colour.0), light(k.colour.1)) };
+            let petal = Blade { length: long, width: look.petal_width * 2.0 * long * broad, shape: look.shaped.as_deref(), outline: &outline, steps: 1, bend: 0.0, cup: 0.1, ruffle: 0.0, waves: 0.0, notch: 0.0, torn: 0.0, rib: None, colour: (light(k.colour.0), light(k.colour.1)) };
             let first = self.b.vertices.len();
             self.blade(middle, n as f32 * 1.7, crate::det_math::atan2(look.open, 1.0), &petal);
             let turn = glam::Quat::from_rotation_arc(Vec3::Y, out);
             let at = middle + Vec3::Y * (high * 0.5) + out * Vec3::new(round, high * 0.5, round) * 0.92;
             for v in &mut self.b.vertices[first..] {
                 v.position = (at + turn * (Vec3::from(v.position) - middle)).to_array();
-                v.normal = (turn * Vec3::from(v.normal)).to_array();
+                v.turn_to(turn * v.direction());
             }
         }
     }

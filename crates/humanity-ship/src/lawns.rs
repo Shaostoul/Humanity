@@ -44,11 +44,8 @@ pub const TURF: f32 = 3.0;
 const LIGHTER: f32 = 1.38;
 /// Which of `FULL` is a lawn's own thickness.
 pub const EVEN: usize = 2;
-/// A blade that bends has as much more leaf as this than one triangle as wide and as high: 0.55 of its height at nine
-/// tenths of its width, and the rest at four (`Blade::stand`).
-const BENT_LEAF: f32 = 1.35;
-/// The same of a blade with a cut tip: 0.55 of its height at 0.85 of its width, and the rest at 0.8.
-const BENT_CUT_LEAF: f32 = 1.655;
+/// The most pieces a blade may have.
+const MOST_PIECES: u32 = 8;
 /// The bit of a vertex's packed colour by which the shader knows living leaf, which light shines through
 /// (humanity-terrain's `PlantOrgan::Leaf`).
 const LEAF: f32 = 524_288.0;
@@ -61,6 +58,8 @@ const HOLLOW: f32 = 0.7;
 #[serde(deny_unknown_fields)]
 pub struct Lawns {
     pub lawns: Vec<Lawn>,
+    /// Nearer the eye than this (to its foot) a flower or a plant is drawn at its finest, metres: its leaves and petals of many small pieces.
+    pub close_to_m: f32,
     /// How far from the eye a flower among the blades is drawn whole, plain, and as a dot of its colour, metres.
     pub flowers_to_m: (f32, f32, f32),
     /// The same of what is planted.
@@ -68,6 +67,9 @@ pub struct Lawns {
     /// Who comes to what flowers; left out, nobody does.
     #[serde(default)]
     pub visitors: Option<Visitors>,
+    /// How the flowers and the plants give way as you walk through them; left out, they stand as they are.
+    #[serde(default)]
+    pub brush: Option<Brush>,
 }
 
 /// THE BUTTERFLIES AND THE BEES AT THE FLOWERS, by day (src/engine/small_life.rs).
@@ -197,6 +199,9 @@ pub struct Planted {
     /// Which of the `kinds` covers the soil in the places that a group leaves open (`Kind::fill`); left out, they are bare.
     #[serde(default)]
     pub under: Option<String>,
+    /// How far a plant's leaves may hang over the bed's open edges, onto a path or a lawn, centimetres.
+    #[serde(default)]
+    pub over_cm: f32,
     pub kinds: Vec<Kind>,
 }
 
@@ -261,7 +266,7 @@ pub struct Making {
     pub blades: f32,
     /// Times as wide.
     pub wide: f32,
-    /// Whether those that bend do.
+    /// Whether those of more than one piece bend; else each is one triangle.
     pub bent: bool,
 }
 
@@ -274,8 +279,8 @@ pub struct Blades {
     pub per_m2: u32,
     /// How wide a blade is at its foot, millimetres.
     pub wide_mm: f32,
-    /// Whether it bends halfway up (three triangles) or is one.
-    pub bent: bool,
+    /// Of how many pieces it is, one over the other: a single triangle, or bowed.
+    pub pieces: u32,
     /// How dark the ground between them is, 0 black to 1 as it is; left out, the ground's own shows.
     #[serde(default)]
     pub between: Option<f32>,
@@ -288,6 +293,24 @@ pub struct Blades {
 
 fn lighter() -> f32 {
     LIGHTER
+}
+
+/// How what grows gives way to somebody who walks through it (src/engine/brushed.rs).
+#[derive(Debug, Clone, Copy, PartialEq, Serialize, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct Brush {
+    /// How far from the middle of your legs a plant moves, metres.
+    pub reach_m: f32,
+    /// How far over it goes right beside them, degrees.
+    pub over_deg: f32,
+    /// Half of the way back it has after this long, seconds; it swings past and stands still after about six times that.
+    pub back_s: f32,
+}
+
+impl Brush {
+    fn wrong(&self) -> Option<String> {
+        [within("reach_m", self.reach_m, 0.05, 2.0), within("over_deg", self.over_deg, 0.0, 80.0), within("back_s", self.back_s, 0.02, 2.0)].into_iter().flatten().next()
+    }
 }
 
 /// A flower that grows in a lawn.
@@ -321,12 +344,18 @@ impl Lawns {
             }
         }
         for (what, to) in [("flowers_to_m", l.flowers_to_m), ("plants_to_m", l.plants_to_m)] {
+            if !(0.0 < l.close_to_m && l.close_to_m < to.0) {
+                return Err(format!("close_to_m must be over 0 and under the first of {what}, not {}", l.close_to_m));
+            }
             if !(0.0 < to.0 && to.0 < to.1 && to.1 < to.2 && to.2 <= FAR_M) {
                 return Err(format!("{what} must go from near to far, {FAR_M} m at most, not {to:?}"));
             }
         }
         if let Some(wrong) = l.visitors.as_ref().and_then(Visitors::wrong) {
             return Err(format!("visitors: {wrong}"));
+        }
+        if let Some(wrong) = l.brush.as_ref().and_then(Brush::wrong) {
+            return Err(format!("brush: {wrong}"));
         }
         Ok(l)
     }
@@ -399,6 +428,7 @@ impl Lawn {
                 within("to_m", b.to_m, 0.5, FAR_M),
                 within("per_m2", b.per_m2 as f32, 0.0, MOST_BLADES as f32),
                 within("wide_mm", b.wide_mm, 0.5, 300.0),
+                within("pieces", b.pieces as f32, 1.0, MOST_PIECES as f32),
                 within("between", b.between.unwrap_or(1.0), 0.0, 1.0),
                 within("light", b.light, 0.2, 3.0),
             ]
@@ -488,8 +518,8 @@ impl Lawn {
         }
         let count = self.count(row, full, how);
         // One that would bend and does not is wider, so that there is as much leaf.
-        let straight = if self.cut { BENT_CUT_LEAF } else { BENT_LEAF };
-        let wide = of.wide_mm * 0.001 * how.wide * if of.bent && !how.bent { straight } else { 1.0 };
+        let pieces = if how.bent { of.pieces } else { 1 };
+        let wide = of.wide_mm * 0.001 * how.wide * Blade::leaf(of.pieces, self.cut) / Blade::leaf(pieces, self.cut);
         // Its own dice: the look's name, the row and the variant, mixed (FNV-1a).
         let name = format!("{}/{row}/{variant}", self.look);
         let mut chance = Chance(name.bytes().fold(0x811c_9dc5, |h, b| (h ^ u32::from(b)).wrapping_mul(0x0100_0193)));
@@ -515,7 +545,7 @@ impl Lawn {
             }
             // Each a little lighter or darker than its tint.
             let light = (0.8 + 0.2 * chance.next()) / most;
-            let blade = Blade { root, way, high, over, wide, bent: of.bent && how.bent, cut: self.cut, uv: packed((tint * light).to_array(), true) };
+            let blade = Blade { root, way, high, over, wide, pieces, cut: self.cut, uv: packed((tint * light).to_array(), true) };
             blade.stand(&mut out, self.tall_m());
         }
         for _ in 0..self.ears(row, full, how) {
@@ -597,62 +627,73 @@ struct Blade {
     high: f32,
     over: f32,
     wide: f32,
-    bent: bool,
+    pieces: u32,
     cut: bool,
     uv: [f32; 2],
 }
 
 impl Blade {
+    /// At the end of piece `k` of `pieces`, 0 its foot: how far up it is, how far over, and how wide, each a share of what it is on the
+    /// whole. It bows over more and more; half the pieces are 0.55 of its height, where it has 0.8 of its width, and one that is cut off all
+    /// of it.
+    fn at(k: u32, pieces: u32, cut: bool) -> (f32, f32, f32) {
+        let t = k as f32 / pieces as f32;
+        let up = t + 0.2 * t * (1.0 - t);
+        let wide = match (cut, pieces) {
+            // One triangle that is cut off stands on a point, so that it is widest where it is lightest.
+            (true, 1) => t,
+            (true, _) => 0.7 + 1.3 * t - 1.4 * t * t,
+            (false, _) => (1.0 - t) * (1.0 + 1.2 * t),
+        };
+        (up, up * up, wide)
+    }
+
+    /// How much leaf it is, as a share of its height times its width.
+    fn leaf(pieces: u32, cut: bool) -> f32 {
+        let at = |k: u32| Self::at(k, pieces, cut);
+        (0..pieces).map(|k| (at(k + 1).0 - at(k).0) * (at(k).2 + at(k + 1).2) * 0.5).sum()
+    }
+
     fn stand(&self, (vs, is): &mut Mesh, tall_m: f32) {
         let leans = Vec3::new(cos(self.way), 0.0, sin(self.way));
         // It is seen from the side it leans away from, where its upper face is.
         let faces = -leans;
         let across = Vec3::Y.cross(faces) * (self.wide * 0.5);
-        let at = |up: f32, over: f32| self.root + leans * (self.over * over) + Vec3::Y * (self.high * up);
-        let first = vs.len() as u32;
-        // A corner on its middle line, or `side` halves of its width off it. Its direction is the way its own face looks: square
-        // to how the blade runs there, so more upward the more it lies over. What it is lit by comes from that in the vertex
-        // stage (renderer/leaf_depth.rs `tell_blades`).
+        let last = self.pieces;
+        // Its middle at the end of a piece, and how wide it is there.
+        let at = |k: u32| {
+            let (up, over, wide) = Self::at(k, last, self.cut);
+            (self.root + leans * (self.over * over) + Vec3::Y * (self.high * up), wide)
+        };
         let stretch = Vec3::new(1.0, tall_m, 1.0);
-        let (foot_at, bend_at, tip_at) = (at(0.0, 0.0), at(0.55, 0.3), at(1.0, 1.0));
-        let runs = |p: Vec3| {
-            let (to, from) = match self.bent {
-                true if p == foot_at => (bend_at, foot_at),
-                true if p == tip_at => (tip_at, bend_at),
-                _ => (tip_at, foot_at),
+        // The corners where one piece ends and the next begins, to its left and its right, or one where it is a point; and the faces up to
+        // there from those before.
+        let mut before: Option<(u32, u32)> = None;
+        for k in 0..=last {
+            let (p, wide) = at(k);
+            // Each looks the way its own face does: square to how the blade runs there, so more upward the more it lies over. What it is lit
+            // by comes from that in the vertex stage (renderer/leaf_depth.rs `tell_blades`).
+            let runs = (at((k + 1).min(last)).0 - at(k.saturating_sub(1)).0) * stretch;
+            let mut put = |side: f32| {
+                let turned = if side == 0.0 { 0.0 } else { HOLLOW.copysign(side) };
+                let n = across.cross(runs).normalize_or(faces) + across.normalize_or_zero() * turned;
+                vs.push(Vertex { position: (p + across * side).to_array(), normal: (n * stretch).normalize().to_array(), uv: self.uv });
+                vs.len() as u32 - 1
             };
-            (to - from) * stretch
-        };
-        let mut put = |p: Vec3, side: f32| {
-            let turned = if side == 0.0 { 0.0 } else { HOLLOW.copysign(side) };
-            let n = across.cross(runs(p)).normalize_or(faces) + across.normalize_or_zero() * turned;
-            vs.push(Vertex { position: (p + across * side).to_array(), normal: (n * stretch).normalize().to_array(), uv: self.uv });
-        };
-        // How wide it is at its foot, halfway up and at its tip. A cut one that does not bend stands on a point, so that its one
-        // triangle is widest where it is lightest.
-        let [foot, middle, tip] = match (self.cut, self.bent) {
-            (true, true) => [0.7, 1.0, 0.6],
-            (true, false) => [0.0, 0.0, 1.0],
-            (false, _) => [1.0, 0.8, 0.0],
-        };
-        put(foot_at, -foot);
-        if foot > 0.0 {
-            put(foot_at, foot);
+            let left = put(-wide);
+            let here = (left, if wide > 0.0 { put(wide) } else { left });
+            if let Some((l, r)) = before {
+                if l == r {
+                    is.extend([l, here.1, left]);
+                } else {
+                    is.extend([l, r, here.1]);
+                    if here.1 != left {
+                        is.extend([left, l, here.1]);
+                    }
+                }
+            }
+            before = Some(here);
         }
-        if self.bent {
-            put(bend_at, -middle);
-            put(bend_at, middle);
-        }
-        if tip > 0.0 {
-            put(tip_at, tip);
-        }
-        put(tip_at, -tip);
-        let faces: &[u32] = match (self.cut, self.bent) {
-            (true, true) => &[0, 1, 3, 2, 0, 3, 5, 2, 3, 5, 3, 4],
-            (false, true) => &[0, 1, 3, 2, 0, 3, 4, 2, 3],
-            (_, false) => &[0, 1, 2],
-        };
-        is.extend(faces.iter().map(|k| first + k));
     }
 }
 
