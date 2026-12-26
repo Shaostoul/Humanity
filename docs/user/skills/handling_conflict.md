@@ -47,8 +47,9 @@ something is general practice or our reading, the text says so.
 United States.** Anywhere else, wherever this guide says 911, call your
 own number for the police or the ambulance. [First Aid Until Help
 Arrives](first_aid_until_help_arrives.md) lists them for Hong Kong, Macao,
-mainland China, Singapore and Taiwan, and [Mental Health Under
-Strain](mental_health_under_strain.md) has their crisis lines.
+mainland China, Singapore, Taiwan and most Spanish-speaking countries, and
+[Mental Health Under Strain](mental_health_under_strain.md) has crisis
+lines for the first five.
 
 ## First, when it is not a disagreement any more
 
@@ -553,8 +554,8 @@ can close a contact pathway yourself, without asking a moderator, as the
 Accord promises. Block (in a message's menu, a conversation's header, or a
 person's entry in the member list) hides everything from that person and takes back the
 friendship pass you gave them, and they are not told. The Safety settings
-(Who can reach me) set who may message, call or trade with you; unless you
-change it, only friends can message you and only people you choose can
+(Who can reach me) set who may message you, call you or hold something out
+to you in the game; unless you change it, only friends can message you and only people you choose can
 call. Someone you do not know can still send a contact request, which shows
 you only their name. What blocking cannot do (it cannot hide your public
 posts from them, for one) is in [Where the Software Falls
