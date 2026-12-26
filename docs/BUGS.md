@@ -12628,6 +12628,16 @@ Not seen in the game yet.
 **Fix:** the three heads nearest you within 5 m have a view of their own, 1.6 mm a texel (`renderer/head_shade.rs`, docs/design/sun-cascades.md section 5).
 Tests: `the_nearest_heads_in_sight_have_a_view_each`, `a_face_has_its_brim_from_its_own_view_and_the_awning_from_the_near_one`. Not seen in the game yet.
 
+## BUG-NEW-43: dark specks on the Milky Way and in the Sun's glow, and stars as red as signal lamps (FIXED 2026-12-26, found 2026-12-26)
+
+**Symptom:** in the first film of the ship's arrival the bright sky round the Sun was strewn with dark dots, and single stars stood out deep red and blue.
+
+**Cause:** each star's point was laid over the sky with its brightness for its cover, so a faint star replaced a brighter sky by its own faint light.
+And a star's colour for its B-V index was a ramp chosen by eye, whose coolest had a third of the green a body that hot glows with.
+
+**Fix:** a star adds its light, and its colour is Planck's law seen by the CIE 1931 observer (`stars::STAR_RGB`). Test: `a_star_has_a_glowing_bodys_colour`.
+Not seen in the game yet.
+
 ## BUG-NEW: the Commons' walks and market were bare steel, which the noon light turned white (FIXED 2026-12-25, found 2026-12-24)
 
 **Symptom:** at noon the ground between the Commons' lawns, before the mess hall and round the market, was one even white with
