@@ -1574,7 +1574,7 @@ The operator: "a 3 second fly in from a far distance to the front of the undeplo
 | 5 | **The lotus, the bow's armor, the name and the lamps** of 1.31 as data | 0.6 ms, the 7,481 lamps in one draw | `gen_rules.ron`, `outside-lamps.js`'s table |
 | 6 | **The arrival hangars:** a new form in `discs.back`, with a number, green lamps round the mouth (dark when taken) and an inside, drawn only within 3 km | 0.3 ms inside, else nothing | `fittings.rs`, props |
 | 7 | **Real time and time lapse.** The flower keeps two things: where it goes (open or shut) and since when. How far open it is follows from the clock: 2.5 hours, and 45 minutes for the armor. A film sets three showcase values instead: how far open, how fast the rings go, how fast the craft go. In play only the true speeds exist | nothing; one line sent when somebody opens or shuts it | `ipc.rs`, the relay |
-| 8 | **The way home and the ghost.** The path's last rows stand in the home's frame, so they fit every home on either ring. Your own hands see-through (a rim of light, nearly clear inside), sparkles and mist as rows of the effects' data, the eyes that shut and open. The same hands serve astral projection later | 0.5 ms, only while the ghost flies | `arrival.ron`, the effects' looks, the player's own body |
+| 8 | **The way home and the ghost.** The path's last rows stand in the home's frame, so they fit every home on either ring. Your own hands see-through (a rim of light, nearly clear inside), the cloud of smoke, sparkles and mist as rows of the effects' data, the eyes that shut and open. The same hands serve astral projection. The ghost itself is built before rung 3 (see below) | 0.5 ms, only while the ghost flies | `arrival.ron`, the effects' looks, the player's own body |
 | 9 | **The film again, in the game, with both ends,** for every player who comes in | the whole view under 16 ms | all of it |
 
 **A series of films in the game** (2026-12-26; the operator: "We can start with an in-game animation with what we have ship wise. Then when we add new parts we do a new video."). Every film is the same flight, a golden spiral: one turn round the ship, 1.618 times nearer each quarter of it, from 55 km to 8, always looking at the ship's middle. The angle between the way and the look stays 73 degrees, so a passenger has the ship at the same place in a side window while it grows. The arrival and the line of craft are to fly it too. A flight is a few numbers in `scripts/films.json`, `scripts/lib/film-path.js` makes the points and `node scripts/films.js` films them.
@@ -1589,6 +1589,30 @@ The operator: "a 3 second fly in from a far distance to the front of the undeplo
 - **All of it from `data/ship/flower.ron`,** which has the parts `flower.js` sized. No picture is stretched over a leaf. How it looks comes first; the triangles and milliseconds in the table are goals, measured afterward.
 - **What the cells look like, checked 2026-12-26: narrow strips with hair lines, not ten wide bands.** The study's pane gives 1 kW at 10 V, so ten cells of 30 cm. The clear layer on top cannot carry its current that far: at 10 ohms a square it would lose more than all the power, and stays under 3% only up to 9 mm. Makers of thin-film modules use [cells about 1 cm wide](https://web.stanford.edu/group/mcgehee/publications/EES2011.pdf), and somewhat wider ones only with metal lines. What works by the same sums: 40 strips of 7.5 cm, each crossed every 15 mm by an aluminum line 0.7 mm wide and 6 thousandths of a millimeter thick. That shades 5%, adds 0.8 g to the 19 g a square meter weighs, and loses about 4% in all. A pane then gives 40 V and 25 A instead of 10 V and 100 A. Two things in `flower.js` follow and are still to be worked out: a row of panes would bring 44,000 V instead of 11,000 unless it is split in four, and whether 40 V is still harmless to whoever mends a pane.
 
+**Whose eyes: the ghost's, in every first film** (decided 2026-12-26). The operator: "We'll do the first animations as the astral project of the generic player. We'll deal with the crew transport later." So the golden spiral, the gap and the way home are one flight of a new player's ghost, which ends in its own sleeping body. No window frame, no shuttle. The sleeper is the game's ordinary new player in ordinary clothes, nobody in particular. The ghost trails a dense dark purple cloud of smoke with tiny stars in it. And the waking, in the operator's words: "When you wake up the light could burst in like a pressure wave pushing the smoke away."
+
+**So the rungs' order is now 1, 2, then the ghost of rung 8, then 3 and 4.** The body and the hands are made by whoever makes the people, once for the films and for astral projection; the smoke is an effect like all others. The path of rung 1 is the path of the ghost's head, and it gives four things for every picture, beside the marks below:
+
+- **`outside`:** where the camera stands from the head, in meters. Nothing means it sees through the ghost's eyes. Only then are the see-through hands drawn; as long as it is not nothing, the whole ghost is.
+- **`way`:** the direction of flight as the eyes see it. **On the spiral it is not straight ahead:** the ghost looks at the ship and flies to the left, 73 degrees off its look. So the cloud trails off to the right and a little back, and from inside the head it is out of the picture (the edge is 42 degrees off the middle). It is seen whole at `behind`, and again from `slow` on.
+- **`pace`:** how fast the flight feels, 0 to 1, for the smoke, the sparkles and the sound. Not kilometers a second: at 55 km the ghost does 18.5 km/s, 300 m from one picture to the next, and smoke left behind at that speed is gone at once.
+- **Everything of the ghost is reckoned from its head,** never in the ship's meters: at 55 km these come in steps of 4 mm, and the hands would tremble.
+
+| Mark | In the first draft | The camera | The cloud | The hands |
+|---|---|---|---|---|
+| `behind` | 0 s | 14 m from the ghost on the side away from the ship, a little above: the ghost low at the left, 130 points tall, the ship beyond it | Whole, some 12 m long, across the picture to the right | Seen from outside, arms a little spread |
+| `enter` | 2.5 s | Glides into the head in 1.5 seconds; the head and shoulders fade from 1.2 m on | Leaves the picture on the right; now and then a wisp at the edge | Left hand up 1.5 s after the mark, right hand half a second later, each in 1.2 s. After 4 s both sink to the picture's lower edge, so that they do not cover the ship |
+| `slow` | 12.5 s | Two thirds of the way round: time slows for 4.5 seconds, and the ghost looks around | Catches up from the right and wraps round it | One hand reaches out |
+| `touch` | 14 s | Within 0.6 m of the glass for 1.5 seconds, slower than 1 m a second | Thin before the glass, so that one sees it | The palm glides along the glass. Later one fingertip may go through it |
+| `dive` | 26 s | In at the bow and down to the home. Now look and way are one | Straight behind | Both come forward and spread |
+| `roof` | 34.5 s | Through the home's glass roof | Pours in after it, dark | Close together |
+| `sink` | 35 s | The last meters into the bed; the eyes shut 0.6 s after the mark, in half a second | Closes over the eyes | Turn downward and go apart into sparks in 0.95 s, which run into the sleeper |
+| `wake` | 37 s | After 0.85 s of dark (half a second longer than drawn) the eyes open. Quite still for 1.5 seconds, then a slow look round | The light pushes it away in one wave, its stars fly out | None: from here on they are the body's own |
+
+- **The seconds are a first draft** and move with the path; what hangs on a mark is timed from the mark. Effects and sound look for the name, never for a second.
+- **`wake` starts the same effect as every waking** (`data/effects/awakening.ron`), so there is one light to tune, and "Soften flashes" works on it. It rises once.
+- **`touch` asks something new of the gap:** its rows are reckoned from a leaf (its number, meters along, across and above the glass), as the last rows are from the home, for the leaves move. The glide 20 to 50 m off stays; the hand's moment lies inside it. Whether it fits is checked when the cup's shape is chosen, and which hand it is follows from that.
+
 Rungs 1 and 2 already give a film worth showing, of the ship as it stands. Outside, the ship's own surfaces take 1 to 5 ms today and the Earth's clouds about 4.6 ([ship-generator.md](ship-generator.md), section 8), so rung 9's 16 ms is within reach, but nobody has measured it.
 
 **What has to be loaded by when.** The film runs while the world loads. Today that takes 22 seconds, and the gardens' pictures for the far floor come some seconds later still:
@@ -1600,7 +1624,7 @@ Rungs 1 and 2 already give a film worth showing, of the ship as it stands. Outsi
 | 20 | Both rings' floors with every far home's picture, about 118 MB | The dive looks right into the bow |
 | 22.6 | The homes and trees along your street, a kilometer each way, in their coarse shape | You are 140 m above them, and they fill the view |
 | 24.3 | Your home with its garden, and the plots beside it, in full | 30 m above the roof |
-| 25.5 | Your room with your furniture, and your body in its night clothes | You look down at it through the glass |
+| 25.5 | Your room with your furniture, and your body in its clothes | You look down at it through the glass |
 | 27 | Everything the game needs to play | Your eyes open, and the keys work |
 
 - **If something is late,** the film does not stop and shows nothing half built. The drift round the ship simply goes on, up to another full round, until the next row is there. The dive starts only when all rows up to 25.5 are in.
