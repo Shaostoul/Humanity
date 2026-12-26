@@ -152,14 +152,17 @@ Both, because each answers a different question:
 The operator wanted a dense, dark purple smoke full of tiny stars that trails a player's ghost, catches up when they slow
 and lies round their feet when they stand. Its look is our own.
 
-- **How it moves.** Puffs leave the back while the ghost flies and the legs while it stands; thinner ones leave the hands and
+- **How it moves.** Puffs leave the back while the ghost flies, and all round the feet while it stands, where they lie as a low
+  cloud up to the knees and go round once in twelve seconds, their billows with them; thinner ones leave the hands and
   forearms, so that they stream past the edges of the view from the ghost's own eyes. A puff keeps a part of the speed and comes to rest
   in its own air. It is told the way the body flies and a pace from 0 to 1, never the true speed: at thousands of kilometres an hour
   the trail would be one straight line.
 - **How it is drawn.** Every frame a box round the puffs is divided into 128 x 88 x 88 cells, closest together where the smoke
   leaves. Each cell is told how thick the smoke is: the puffs, turned in on themselves by the curl of a noise (Bridson,
   Houriham and Nordenstam 2007) and torn by billows. Then how much of the strongest light, of the nearest lamp and of the light
-  all round gets there through the smoke. Then a ray for each dot of the picture adds it up in 96 steps, with finer billows eating the
+  all round gets there through the smoke. One light more comes from behind the smoke and below it, as the eye sees it: a small
+  share of the strongest one (`behind_light`), as a planet and the stars give, so that all of its outline can be made out before
+  black space while its heart stays dark. Then a ray for each dot of the picture adds it up in 96 steps, with finer billows eating the
   edges. Red and blue go further through it than green, so an edge with a light behind it shines violet.
 - **The stars** belong to their puffs and shine evenly. Most are white, some gold, some blue.
 - **Safety.** A puff at a time comes and goes, so nothing is dark and light in turns. The light a wave brings asks the flash guard as every

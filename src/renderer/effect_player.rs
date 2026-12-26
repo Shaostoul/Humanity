@@ -301,6 +301,7 @@ impl Layer {
                 ("color", three(&s.color)),
                 ("edge_color", three(&s.edge_color)),
                 ("edge_light", n(&s.edge_light)),
+                ("behind_light", n(&s.behind_light)),
                 ("thick", n(&s.thick)),
                 ("lasts_s", n(&s.lasts_s)),
                 ("wisps", n(&s.wisps)),

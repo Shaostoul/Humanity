@@ -44,7 +44,13 @@ fn the_smoke_trails_catches_up_and_sinks() {
     assert!(old.len() > 10 && high < -0.4, "1.2 seconds after it stopped the {} puffs of its flight are {high} m high from its chest", old.len());
     fly(&mut t, &look, 0.0, 5.0);
     let stands = t.middle();
-    assert!(stands.y < -0.3 && stands.x.hypot(stands.z) < 0.5, "standing, its middle is at {stands}");
+    assert!(stands.x.hypot(stands.z) < 0.2, "standing, its middle is at {stands}");
+    let low = t.left.iter().filter(|p| (0.0..0.5).contains(&(p.at.y - FEET.y))).count();
+    assert!(low * 10 > t.left.len() * 9, "standing, {low} of {} puffs are between its feet and its knees", t.left.len());
+    // It goes round slowly, and its billows with it.
+    let round = t.left.iter().filter(|p| p.old > 1.0).map(|p| p.at.with_y(0.0).cross(p.speed).y / p.at.with_y(0.0).length_squared().max(0.04));
+    let round = round.clone().sum::<f32>() / round.count() as f32;
+    assert!((0.3..0.7).contains(&round) && t.lies > 0.95, "it goes round at {round} radians a second, and lies {}", t.lies);
     let farthest = t.left.iter().map(|p| p.at.length()).fold(0.0, f32::max);
     assert!(farthest < 3.0, "and none is further than {farthest} m");
     // It leaves no more, and is gone when the last has lived its life.

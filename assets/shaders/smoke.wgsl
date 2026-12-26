@@ -48,6 +48,12 @@ struct Smoke {
     wave_at: vec4<f32>,    // where the wave began; w: how far it has come, m
     wave: vec4<f32>,       // how wide its edge fades ahead and behind, m; how strong; how many ripples follow
     wave_light: vec4<f32>, // the light behind it; w: how many times finer the smoke is than a body's (a whole number: its air goes round)
+    behind_way: vec4<f32>, // toward the light from behind it and below, and that light
+    behind: vec4<f32>,
+    spun_x: vec4<f32>,     // how its air has turned: the three columns of what turns a place back
+    spun_y: vec4<f32>,
+    spun_z: vec4<f32>,
+    low: vec4<f32>,        // up; w: how much it lies round the feet, 0 to 1
 }
 
 @group(0) @binding(0) var<uniform> s: Smoke;
@@ -116,8 +122,14 @@ fn cell_at(k: vec3<f32>) -> vec3<f32> {
 
 /// The flow (xyz, -1 to 1) and the billows (w, 0 to 1) at a place in the air, so many times finer than the noise is.
 fn flow(p: vec3<f32>, finer: f32) -> vec4<f32> {
-    let v = textureSampleLevel(noise, again, (p + s.air.xyz) * (finer * s.wave_light.w / PERIOD), 0.0);
-    return vec4<f32>(v.xyz * 2.0 - 1.0, v.w);
+    let spun = mat3x3<f32>(s.spun_x.xyz, s.spun_y.xyz, s.spun_z.xyz);
+    let v = textureSampleLevel(noise, again, (spun * p + s.air.xyz) * (finer * s.wave_light.w / PERIOD), 0.0);
+    return vec4<f32>((v.xyz * 2.0 - 1.0) * spun, v.w);
+}
+
+/// `v` with so much taken from how far it goes up or down, where the smoke lies.
+fn lower(v: vec3<f32>, much: f32) -> vec3<f32> {
+    return v - s.low.xyz * (dot(v, s.low.xyz) * much * s.low.w);
 }
 
 @compute @workgroup_size(4, 4, 4)
@@ -135,12 +147,13 @@ fn cs_thick(@builtin(global_invocation_id) cell: vec3<u32>) {
     let small = 1.0 / s.wave_light.w;
     let curls = s.color.w * (1.0 + 1.5 * edge) * small;
     let slow = vec3<f32>(0.0, s.ahead.w * 0.05, 0.0);
-    q = q + flow(q + slow, 1.0).xyz * 0.42 * curls;
-    q = q + flow(q - slow, 3.0).xyz * 0.17 * curls;
+    q = q + lower(flow(q + slow, 1.0).xyz, 0.8) * 0.42 * curls;
+    q = q + lower(flow(q - slow, 3.0).xyz, 0.4) * 0.17 * curls;
     q = q + flow(q + slow, 8.0).xyz * 0.055 * curls;
     var empty = 1.0;
     for (var i = 0u; i < u32(s.box_at.w); i = i + 1u) {
-        let d = q - puffs[i].at;
+        // Lying, each is half as high as it is wide.
+        let d = lower(q - puffs[i].at, -1.0);
         let x = dot(d, d) / (puffs[i].r * puffs[i].r);
         if (x < 1.0) {
             let k = 1.0 - x;
@@ -205,7 +218,7 @@ fn cs_light(@builtin(global_invocation_id) cell: vec3<u32>) {
         }
         open = open + gets_through(p, normalize(way), 0.7, 4);
     }
-    textureStore(light_out, cell, vec4<f32>(key, lamp, open / 14.0, 0.0));
+    textureStore(light_out, cell, vec4<f32>(key, lamp, open / 14.0, gets_through(p, s.behind_way.xyz, 1.6, 6)));
 }
 
 // ---- 3. What the eye sees ----
@@ -292,6 +305,7 @@ fn fs_smoke(in: Over) -> @location(0) vec4<f32> {
         let to_lamp = s.lamp_at.xyz - p;
         let away2 = max(dot(to_lamp, to_lamp), s.lamp_at.w * s.lamp_at.w);
         lit = lit + s.lamp.rgb * ((gets.g + 0.35 * sqrt(gets.g)) * thrown(dot(to_lamp, way) / sqrt(away2), s.key_way.w * 0.6) / away2);
+        lit = lit + s.behind.rgb * ((gets.a + 0.35 * sqrt(gets.a)) * thrown(dot(s.behind_way.xyz, way), 0.35));
         lit = lit + (s.around.rgb + s.wave_light.rgb * wave_passed(p)) * (gets.b * 0.25 / PI * 4.0);
         // Its edges' own light: only where it lies open to most sides.
         let rim = smoothstep(0.35, 0.95, gets.b);
@@ -333,9 +347,9 @@ fn vs_star(@builtin(vertex_index) corner: u32, @builtin(instance_index) star: u3
     let turn = chance(n, 2u) * 2.0 * PI + puff.spin * puff.age;
     let flat_r = sqrt(1.0 - up_to * up_to);
     let out = pow(chance(n, 3u), 0.45) * puff.r * 1.02;
-    var p = puff.at + vec3<f32>(cos(turn) * flat_r, up_to, sin(turn) * flat_r) * out;
+    var p = puff.at + lower(vec3<f32>(cos(turn) * flat_r, up_to, sin(turn) * flat_r), 0.5) * out;
     // The same large turns as the smoke's, the other way round: those say where what is here came from.
-    p = p - flow(p + vec3<f32>(0.0, s.ahead.w * 0.05, 0.0), 1.0).xyz * (0.42 * s.color.w / s.wave_light.w);
+    p = p - lower(flow(p + vec3<f32>(0.0, s.ahead.w * 0.05, 0.0), 1.0).xyz, 0.8) * (0.42 * s.color.w / s.wave_light.w);
     // The wave throws them like sparks.
     let edge = wave_at_edge(p);
     let from_wave = p - s.wave_at.xyz;

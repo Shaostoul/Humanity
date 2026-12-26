@@ -168,8 +168,8 @@
         category: "gpu",
         // particles_sim is the compute pass that moves every effect's particles; the others draw
         // them (particles_one: the one effect on the effects row whose cost is being read, in a
-        // pass of its own).
-        sources: ["gpu.particles", "gpu.particles_one", "gpu.particles_sim"],
+        // pass of its own). smoke and smoke_cells are the smoke with a body.
+        sources: ["gpu.particles", "gpu.particles_one", "gpu.particles_sim", "gpu.smoke", "gpu.smoke_cells"],
         locked: false,
         base_frac: 0.05,
         color: "chart_8",

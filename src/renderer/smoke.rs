@@ -25,6 +25,8 @@ const CELLS: [u32; 3] = [128, 88, 88];
 /// How many of them see the light together, along each side.
 const LIGHT_CELL: u32 = 2;
 const PERIOD_M: f32 = 6.0;
+/// How fast it goes round one who stands, radians a second: once in twelve seconds.
+const TURNS: f32 = 0.5;
 /// How many dots the noise is along each side.
 const NOISE: u32 = 64;
 
@@ -39,6 +41,8 @@ pub struct SmokeLook {
     pub color: (f32, f32, f32),
     pub edge_color: (f32, f32, f32),
     pub edge_light: f32,
+    /// The light from behind and below, as a planet's and the stars' is: this share of the strongest one, so that all of its outline shows.
+    pub behind_light: f32,
     /// How much a metre of its middle hides: 1 lets a third of the light through, 6 next to nothing.
     pub thick: f32,
     /// How much it curls, 0 to 2.
@@ -74,6 +78,7 @@ impl Default for SmokeLook {
             color: (0.21, 0.065, 0.36),
             edge_color: (0.40, 0.11, 1.0),
             edge_light: 0.17,
+            behind_light: 0.2,
             thick: 8.0,
             curls: 1.0,
             turns: 1.0,
@@ -120,6 +125,7 @@ impl SmokeLook {
             }
         }
         ok("edge_light", self.edge_light, (0.0, 20.0))?;
+        ok("behind_light", self.behind_light, (0.0, 1.0))?;
         ok("thick", self.thick, (0.1, 40.0))?;
         ok("curls", self.curls, (0.0, 2.0))?;
         ok("finer", self.finer as f32, (1.0, 6.0))?;
@@ -280,6 +286,9 @@ pub struct Trail {
     left: Vec<Left>,
     /// How far the point has come through its air, metres, round and round the noise's period.
     air: Vec3,
+    /// How that air has turned round one who stands, and how much it lies there: 0 streams behind, 1 is a low cloud round the feet.
+    spun: Quat,
+    lies: f32,
     due: f32,
     seq: u32,
     t: f32,
@@ -313,17 +322,21 @@ impl Trail {
         self.t += dt;
         let pace = flight.pace.clamp(0.0, 1.0);
         let goes = flight.way * (pace * look.streams);
-        self.air = (self.air + goes * dt).map(|v| v.rem_euclid(PERIOD_M));
+        self.air = (self.air + self.spun * goes * dt).map(|v| v.rem_euclid(PERIOD_M));
         let still = (1.0 - pace * 2.5).clamp(0.0, 1.0);
+        // The billows go round with the puffs, but not before those have caught up.
+        self.lies += (still - self.lies) * (dt / 1.2).min(1.0);
+        self.spun = (self.spun * Quat::from_axis_angle(flight.up, -TURNS * look.turns * self.lies * dt)).normalize();
         for p in &mut self.left {
             // In its own air it comes to rest; where the point stands it turns round it and sinks.
             let from_axis = p.at - flight.up * p.at.dot(flight.up);
             let away = from_axis.length().max(0.05);
             let out = from_axis / away;
-            let round = flight.up.cross(out) * (0.8 * look.turns / (0.6 + away));
+            let round = flight.up.cross(out) * (TURNS * look.turns * away.min(1.0 / away));
             let height = p.at.dot(flight.up) - flight.feet.dot(flight.up);
-            let sinks = flight.up * -(0.9 * (height - 0.22 * p.wide)).clamp(-0.3, 0.7);
-            let gathers = out * (0.70 - away).clamp(-0.8, 0.4) * 0.6;
+            // Each has its own place in what lies there: a low round cloud, up to the knees.
+            let sinks = flight.up * -(0.9 * (height - 0.06 - 0.28 * p.seed)).clamp(-0.3, 0.7);
+            let gathers = out * (0.15 + 0.75 * (p.seed * 7.3).fract().sqrt() - away).clamp(-0.8, 0.4) * 0.6;
             let wants = (round + sinks + gathers) * still;
             p.speed += (wants - p.speed) * (dt / look.slows_s).min(1.0);
             if let Some(w) = wave {
@@ -350,10 +363,13 @@ impl Trail {
             let (at, wide, lasts) = match self.off {
                 // Along the forearm, most of it at the fingers.
                 Off::Hands => (flight.hands[(n % 2) as usize] * (1.0 - 0.45 * die(n, 5) * die(n, 6)) + ball(n) * 0.035, 0.6 + 0.8 * die(n, 3), 0.5 + 0.5 * die(n, 2)),
-                // Fast, it leaves all along the back, from the shoulders to the knees; standing, from the knees down, and lies low.
+                // Fast, it leaves all along the back, from the shoulders to the knees; standing, all round the feet.
                 Off::Body => {
-                    let body = flight.feet * (still * (0.6 + 0.4 * die(n, 1)) + (1.0 - still) * 0.65 * die(n, 1)) + flight.way * (0.15 * pace);
-                    (body + ball(n) * (0.10 + look.wide_m * 0.8 * still), (0.65 + 0.7 * die(n, 3)) * (1.0 - 0.45 * still), 0.75 + 0.25 * die(n, 2))
+                    let (a, turn) = (flight.up.any_orthonormal_vector(), die(n, 14) * std::f32::consts::TAU);
+                    let round = (a * turn.cos() + flight.up.cross(a) * turn.sin()) * (0.85 * die(n, 15).sqrt());
+                    let low = flight.feet + round + flight.up * (0.05 + 0.35 * die(n, 16));
+                    let back = flight.feet * (0.65 * die(n, 1)) + flight.way * (0.15 * pace) + ball(n) * 0.10;
+                    (back.lerp(low, still), (0.65 + 0.7 * die(n, 3)) * (1.0 - 0.25 * still), 0.75 + 0.25 * die(n, 2))
                 }
             };
             let speed = goes * look.carried + ball(n ^ 0x5555) * (0.25 + 0.35 * pace) * if self.off == Off::Hands { 0.35 } else { 1.0 };
@@ -427,12 +443,23 @@ pub struct Seen {
     pub around: Vec3,
 }
 
+impl Seen {
+    /// Toward the light from behind the smoke and below it, as the eye sees it, and what it sends: `share` of the strongest one.
+    fn from_behind(&self, middle: Vec3, share: f32) -> (Vec3, Vec3) {
+        let to_lamp = self.lamp_at - middle;
+        let lamp = self.lamp / to_lamp.length_squared().max(0.02);
+        let from = if self.key.element_sum() >= lamp.element_sum() { self.key_way } else { to_lamp };
+        let away = (middle - self.eye).normalize_or(self.ahead);
+        ((away * 0.7 - from.normalize_or(Vec3::Y)).normalize_or(away), Vec3::new(0.80, 0.76, 1.0) * (self.key + lamp).max_element() * share)
+    }
+}
+
 /// `Smoke` in smoke.wgsl.
 #[repr(C)]
 #[derive(Clone, Copy, Pod, Zeroable)]
 struct Told {
     view_proj: [f32; 16],
-    rest: [[f32; 4]; 20],
+    rest: [[f32; 4]; 26],
 }
 
 /// The noise the smoke is cut from, a tile that comes again: a flow without sources (red, green, blue: the curl of three smooth
@@ -718,6 +745,10 @@ impl SmokePass {
         let c = |c: (f32, f32, f32), by: f32, w: f32| [c.0 * by, c.1 * by, c.2 * by, w];
         let none = Wave { from: Vec3::ZERO, edge_m: 0.0, ahead_m: 1.0, behind_m: 1.0, strong: 0.0, ripples: 0, light: Vec3::ZERO };
         let w = wave.unwrap_or(none);
+        // Nothing streams off hands that hang: what is left there is next to nothing.
+        let thick = look.thick * if trail.off == Off::Hands { 1.0 - 0.9 * trail.lies } else { 1.0 };
+        let (behind_way, behind) = seen.from_behind(trail.middle(), look.behind_light);
+        let spun = Mat3::from_quat(trail.spun);
         let told = Told {
             view_proj: seen.view_proj.to_cols_array(),
             rest: [
@@ -729,9 +760,10 @@ impl SmokePass {
                 side(sides[0]),
                 side(sides[1]),
                 side(sides[2]),
-                trail.air.extend(look.thick).to_array(),
+                trail.air.extend(thick).to_array(),
                 c(look.color, 1.0, look.curls),
-                c(look.edge_color, look.edge_light, look.stars as f32),
+                // Lying, it takes up less room: half as many are as many to the eye.
+                c(look.edge_color, look.edge_light, look.stars as f32 * (1.0 - 0.5 * trail.lies)),
                 c(look.star_color, look.star_light, look.star_m),
                 seen.key_way.normalize_or(Vec3::Y).extend(0.45).to_array(),
                 seen.key.extend(0.0).to_array(),
@@ -741,6 +773,12 @@ impl SmokePass {
                 w.from.extend(w.edge_m).to_array(),
                 [w.ahead_m, w.behind_m, w.strong, w.ripples as f32],
                 w.light.extend(look.finer as f32).to_array(),
+                behind_way.extend(0.0).to_array(),
+                behind.extend(0.0).to_array(),
+                spun.x_axis.extend(0.0).to_array(),
+                spun.y_axis.extend(0.0).to_array(),
+                spun.z_axis.extend(0.0).to_array(),
+                flight.up.extend(trail.lies).to_array(),
             ],
         };
         queue.write_buffer(&room.told, 0, bytemuck::bytes_of(&told));
@@ -807,6 +845,7 @@ impl Smokes {
     }
 }
 
-#[cfg(test)]
+// (The server's build has no graphics card to draw them on.)
+#[cfg(all(test, feature = "native"))]
 #[path = "smoke_tests.rs"]
 mod tests;

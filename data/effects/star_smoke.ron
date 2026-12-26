@@ -11,6 +11,7 @@
             color: (0.21, 0.065, 0.36),       // the smoke itself, as light shows it
             edge_color: (0.40, 0.11, 1.0),    // the glow of its thin edges, and how bright
             edge_light: 0.17,
+            behind_light: 0.2,                // light from behind and below, for the outline before black space
             thick: 8.0,                       // 2 is a haze, 8 dense, 20 black
             lasts_s: 2.6,                     // how long a puff stays: the length of the trail
             wisps: 1.0,                       // what streams off the hands and forearms, 0 is none

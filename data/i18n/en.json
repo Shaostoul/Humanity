@@ -14973,6 +14973,8 @@
     "amount_hint": "How many particles come out each second.",
     "back_to": "Back to {{effect}}",
     "back_to_hint": "Shows the whole effect again. What you changed stays changed.",
+    "behind_light": "Light from behind",
+    "behind_light_hint": "Soft light from behind and below the smoke, as from a planet or the stars. With more of it you can see the whole outline of the smoke in the dark; at 0 its dark side vanishes.",
     "bend": {
       "haze": "Its hot air",
       "pull": "Its pull",
@@ -24483,6 +24485,7 @@
       "present": "showing the finished picture",
       "render_scale": "the smaller world's own pictures",
       "room_probes": "the bounced light pass",
+      "smoke": "the thick smoke that trails a ghost",
       "stars": "the star and Milky Way pass",
       "celestial_lines": "the sky lines pass",
       "overlay": "the labels and markers pass",

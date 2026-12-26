@@ -205,6 +205,7 @@ fn layers(ui: &mut egui::Ui, theme: &Theme, now: &mut [Layer], file: &[Layer], a
                 }
                 number(ui, theme, "effects_row.star_light", "effects_row.star_light_hint", &mut s.star_light, 0.0, top(f.star_light, 20.0));
                 number(ui, theme, "effects_row.edge_light", "effects_row.edge_light_hint", &mut s.edge_light, 0.0, top(f.edge_light, 1.0));
+                number(ui, theme, "effects_row.behind_light", "effects_row.behind_light_hint", &mut s.behind_light, 0.0, top(f.behind_light, 0.5).min(1.0));
                 color_row(ui, theme, "effects_row.smoke_color", "effects_row.smoke_color_hint", &mut s.color);
                 color_row(ui, theme, "effects_row.edge_color", "effects_row.edge_color_hint", &mut s.edge_color);
             }

@@ -132,6 +132,9 @@ pub const GPU_IDS_WITHOUT_CPU_TWIN: &[&str] = &[
     // The two halves of `cpu.camera_blur` (renderer/camera_blur.rs).
     "gpu.depth_of_field",
     "gpu.motion_blur",
+    // The smoke with a body (renderer/overlay_draw.rs): its cells and its picture are encoded among the effects, under `cpu.particles`.
+    "gpu.smoke",
+    "gpu.smoke_cells",
     // The picture the sea near the eye bends and mirrors (renderer/scene_copy.rs), encoded under `cpu.clear_water`.
     "gpu.scene_copy",
     // The same for the liquids in clear tanks (renderer/clear_vessels.rs), encoded under `cpu.clear_vessels`.

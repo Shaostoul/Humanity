@@ -64,6 +64,8 @@
         "cpu.grass_harvest": "graphics.pass.grass_harvest",
         "cpu.animation": "graphics.pass.animation",
         "gpu.particles_sim": "graphics.pass.particles_sim",
+        "gpu.smoke": "graphics.pass.smoke",
+        "gpu.smoke_cells": "graphics.pass.smoke",
         "gpu.bends": "graphics.pass.bends",
         "gpu.look": "graphics.pass.look",
         "gpu.outline": "graphics.pass.outline",
@@ -262,7 +264,7 @@
         // Effects (2026-12-22, renderer/particle_pool.rs): the step that moves every particle and the
         // passes that draw them, measured, what bends the picture (renderer/effect_bend.rs, nothing
         // while nothing bends it), and the pool with its pictures.
-        (id: "effects", cost: [Gpu(["gpu.particles", "gpu.particles_one", "gpu.particles_sim", "gpu.bends"]), Memory(["vram.particles"])]),
+        (id: "effects", cost: [Gpu(["gpu.particles", "gpu.particles_one", "gpu.particles_sim", "gpu.smoke", "gpu.smoke_cells", "gpu.bends"]), Memory(["vram.particles"])]),
         // Townspeople (2026-12-24, engine/town_life.rs): who is on a town square and drawing them. Planning
         // their day is a thread's own work, a moment every half hour.
         (id: "townspeople", cost: [Cpu(["cpu.animation"]), Shares(["gpu.scene"])]),

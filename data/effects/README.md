@@ -83,6 +83,7 @@ who stands. Each puff leaves when the one before it has gone, so a smoke never b
 |---|---|---|
 | `color` | The smoke itself, as light shows it | dark purple |
 | `edge_color`, `edge_light` | The glow of its thin edges, and how bright (0 to 20) | violet, 0.17 |
+| `behind_light` | Soft light from behind it and below, as a planet's and the stars' is, so that all of its outline shows before black space: a share of the strongest light there, 0 to 1 | 0.2 |
 | `thick` | How much it hides: 2 is a haze, 8 dense, 20 black | 8 |
 | `lasts_s`, `streams` | How long a puff stays, and how fast it goes back at full speed, metres a second: together the length of the trail | 2.6, 4 |
 | `wide_m`, `widens_m` | How wide a puff is when it leaves, and how much wider it gets, metres | 0.36, 0.6 |
