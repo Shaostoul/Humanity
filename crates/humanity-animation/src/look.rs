@@ -1478,7 +1478,7 @@ pub fn build_person(body: &LoadedBody, base: &BodyBase, look: &LookLibrary, huma
             continue;
         }
         let material = body.def.regions.get(region).map_or_else(String::new, |r| r.material.clone());
-        if let Some((v, skin, haired)) = line.as_ref().filter(|(_, skin, haired)| region == *skin || region == *haired) {
+        if let Some((v, skin, haired)) = line.as_ref().filter(|(_, _, haired)| region == *haired) {
             let first = g0 - verts.len();
             let painted = region == *haired;
             // (Below the neck, and what follows no one point of the base, stays as it is.)
