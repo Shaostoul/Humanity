@@ -108,7 +108,7 @@ pub fn opposite(c: [f32; 3]) -> [f32; 3] {
         }
         (has, from_oklab([l, a * has, b * has]).map(|v| v.max(0.0)))
     });
-    all.filter(|(_, c)| (OPPOSITES.0..=OPPOSITES.1).contains(&light::luminance(*c))).fold((0.0, c), |a, b| if b.0 > a.0 { b } else { a }).1
+    all.filter(|(_, c)| { let o = std::env::var("TRY_OPP").ok().and_then(|v| v.split_once(',').map(|(a, b)| (a.parse().unwrap(), b.parse().unwrap()))).unwrap_or(OPPOSITES); o.0..=o.1 }.contains(&light::luminance(*c))).fold((0.0, c), |a, b| if b.0 > a.0 { b } else { a }).1
 }
 
 /// The colors by their names, each checked.

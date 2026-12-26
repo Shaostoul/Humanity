@@ -85,6 +85,11 @@ pub(in crate::engine) fn shader(rows: Option<&[[f32; 4]]>) -> String {
     let patterns = include_str!(concat!(env!("HUMANITY_REPO_ROOT"), "/assets/shaders/pbr/10-lighting-patterns.wgsl"));
     let cover = include_str!(concat!(env!("HUMANITY_REPO_ROOT"), "/assets/shaders/pbr/84-ground-cover.wgsl"));
     let mut part = PART.to_string();
+    for r in std::env::var("TRY_SHADER").unwrap_or_default().split('|').filter(|r| !r.is_empty()) {
+        let (a, b) = r.split_once("=>").unwrap();
+        assert_eq!(part.matches(a).count(), 1, "{a}");
+        part = part.replace(a, b);
+    }
     let mut table = String::new();
     if let Some(rows) = rows {
         let all: Vec<String> = rows.iter().map(|r| format!("vec4<f32>({:?}, {:?}, {:?}, {:?})", r[0], r[1], r[2], r[3])).collect();
@@ -1081,6 +1086,41 @@ fn striped(deal: &Deal, kind: &[[f32; 4]], among: &Among, lux: f32, walks: &[(f3
     (0..H).for_each(|y| line(W, &|i| y * W + i));
     (0..W).for_each(|x| line(H, &|i| i * W + x));
     marked.iter().filter(|m| **m).count() as f32 / marked.len() as f32
+}
+
+#[test]
+fn zz_many_views() {
+    let mut said = Vec::new();
+    let gap = "r - 0.5 - 0.34 * lobe=>r - 0.41 - 0.34 * lobe";
+    let far = "const PATH_HEADS: f32 = 5.0;=>const PATH_HEADS: f32 = 6.0;";
+    for (what, opp, text, glows) in [("evener", "0.28,0.42", "", &["Inverse"][..]), ("evenest", "0.32,0.37", "", &["Inverse"][..]), ("gap", "0.24,0.48", gap, &["Inverse", "Same"][..]), ("far", "0.24,0.48", far, &["Inverse", "Same"][..]), ("gap evener", "0.28,0.42", gap, &["Inverse"][..])] {
+        std::env::set_var("TRY_OPP", opp);
+        std::env::set_var("TRY_SHADER", text);
+        let mut kinds = Vec::new();
+        for g in glows {
+            let p = Paths::parse(&SHIPPED.replacen("    glow: Inverse,", &format!("    glow: {g},"), 1)).expect("it reads");
+            kinds.extend(p.palettes.iter().map(|q| (format!("{g} {}", q.id), two(&p, &q.id))));
+        }
+        let p = shipped();
+        let among = p.among.as_ref().unwrap();
+        let main: Vec<(f32, f32)> = p.sidewalks.iter().filter(|w| w.street == Street::Main).map(|w| (w.middle_m - 5.75, w.wide_m)).collect();
+        let d = p.deals.iter().find(|d| d.pattern == Pattern::Mandalas).unwrap();
+        let mut jobs = Vec::new();
+        for (name, kind) in &kinds {
+            for view in [[6.0f32, 90.0, 30.0], [7.0, 90.0, 30.0], [7.0, 90.0, 45.0], [8.0, 90.0, 45.0], [8.0, 90.0, 90.0], [9.0, 90.0, 45.0], [9.0, 90.0, 90.0], [10.5, 90.0, 60.0], [10.5, 90.0, 90.0]] { jobs.push((name, kind, view)); }
+        }
+        let next = std::sync::atomic::AtomicUsize::new(0);
+        let got = std::sync::Mutex::new(Vec::new());
+        std::thread::scope(|s| for _ in 0..4 { s.spawn(|| loop {
+            let Some((name, kind, view)) = jobs.get(next.fetch_add(1, std::sync::atomic::Ordering::Relaxed)) else { break };
+            let v = striped(d, kind, among, 0.0, &main, *view);
+            got.lock().unwrap().push((v, format!("{what}: {v:.3} {name} {view:?}")));
+        }); });
+        let mut got = got.into_inner().unwrap();
+        got.sort_by(|a, b| b.0.total_cmp(&a.0));
+        said.extend(got.into_iter().take(6).map(|g| g.1));
+    }
+    panic!("MANY\n{}", said.join("\n"));
 }
 
 /// NO STRONG STRIPES, by day or by night, with one sidewalk in view or both of a street. Bands, whorls and flowers in a row stay
