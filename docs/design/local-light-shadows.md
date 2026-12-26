@@ -870,7 +870,8 @@ stopped it (`slab_blocks_light`).
   whatever its surroundings say. In all at most 4 maps a frame (2 on Simplified), and up to three times as many that are new,
   nearest first. A door that shuts is in every map after 10 frames. (Until 2026-12-25 the 4 drawn longest ago were drawn again
   every frame, changed or not: 2.0 to 2.7 ms of the card's time in five places of the ship at 20:00, and 40 frames for a door,
-  two seconds at 20 a second. Showcase `kept_lamps` "turn" is that, to compare. What the new way costs has not been measured yet.)
+  two seconds at 20 a second. Showcase `kept_lamps` "turn" is that, to compare. Measured on 2026-12-26 at home 1's garden, the Commons and
+  the town square at 20:00, 2560 wide on an RTX 4070: 0.7 to 0.8 ms now, 2.0 to 2.5 ms the old way.)
 - **What is in them**: everything opaque and everything with a cut shape that stands still. Bodies are not: at 30
   pictures a second or fewer their shadow would step. They have shadows from the budgeted lamps. Glass and film are
   not: they let the light through.
