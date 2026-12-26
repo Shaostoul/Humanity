@@ -90,6 +90,7 @@ use humanity_terrain::plant_mesh::PlantVisualRegistry;
 use crate::engine::frame_floor::PlateParts;
 use crate::engine::grow_tower::Helix;
 use crate::engine::home_meshes::picture_of;
+use crate::engine::lawns::{self, Block};
 use crate::engine::petals::{self, Blossom};
 use crate::engine::plant_layout::{plot_rects, PlotRect};
 use crate::engine::plant_pass::{CropDraw, GroupJob, GroupLayout};
@@ -808,7 +809,7 @@ pub(crate) fn prepare(state: &mut EngineState) {
             let [r, g, b] = WIRE_RGB;
             (mesh, have.wires.map_or_else(|| renderer.add_material_typed([r, g, b, 1.0], 0.8, 0.4, 0.0), |w| w.1))
         });
-        BEDS.with(|b| b.borrow_mut().insert(bk, BedMeshes { boards, wires, soil }));
+        BEDS.with(|b| b.borrow_mut().insert(bk, BedMeshes { boards, wires, soil, beds: Arc::new(beds) }));
     }
     let far = far_gardens(state);
     prepare_far(state, &far);
@@ -826,6 +827,8 @@ struct BedMeshes {
     boards: Option<usize>,
     wires: Option<(usize, usize)>,
     soil: Option<usize>,
+    /// The beds themselves, which the lawns are told of (`beds_near`).
+    beds: Arc<Vec<Bed>>,
 }
 
 thread_local! {
@@ -1001,7 +1004,7 @@ pub(crate) struct WorkedOut {
     /// Each look's ground, its mesh whole and in the plates' parts (`PlateParts::cut`).
     ground: Vec<(String, Mesh, Vec<(i64, Mesh)>)>,
     /// The grass and the flowers that grow on it (`lawns::growing`).
-    lawns: Option<crate::engine::lawns::Lay>,
+    lawns: Option<lawns::Lay>,
     looks: Result<ShipLooks, String>,
 }
 
@@ -1024,7 +1027,7 @@ pub(crate) fn work_out(device: &wgpu::Device, ship: &ShipStructure, data_dir: &s
         built_from: (view, rooms_key(ship, &plans)),
         own_zone,
         every: gardens_of_kinds(ship, data_dir),
-        lawns: crate::engine::lawns::growing(&ground, looks.as_ref().ok(), data_dir),
+        lawns: lawns::growing(&ground, looks.as_ref().ok(), data_dir),
         ground: ground.into_iter().map(made).collect(),
         looks,
         plans,
@@ -1042,7 +1045,7 @@ fn prepare_planted(state: &mut EngineState) {
             g.plans.clear();
             g.own_zone = None;
         });
-        crate::engine::lawns::lay(None);
+        lawns::lay(None);
         return;
     };
     let Some(view) = state.surroundings.view(&state.gui_state.build) else { return };
@@ -1063,7 +1066,7 @@ fn prepare_planted(state: &mut EngineState) {
 /// met before, since which homes stand changes no garden.
 pub(crate) fn plant(state: &mut EngineState, made: WorkedOut, again: bool) {
     let WorkedOut { built_from, plans, own_zone, every, ground, lawns, looks } = made;
-    crate::engine::lawns::lay(lawns);
+    lawns::lay(lawns);
     // Each garden's lone plants, once a garden whatever the plots it is dealt, as its far job draws
     // them (`lone_plants`).
     let known: BTreeSet<Garden> = PLANTED.with(|g| if again { BTreeSet::new() } else { g.borrow().lone.keys().cloned().collect() });
@@ -1269,7 +1272,7 @@ pub(crate) fn push_draws(state: &EngineState, out: &mut Vec<RenderObject>) {
     let (soil_material, boards_material) = PLANTED.with(|p| (p.borrow().soil, p.borrow().boards));
     let slots = |k: &str| -> Option<Vec<(usize, usize)>> {
         if k.ends_with(":beds") {
-            let BedMeshes { boards, wires, soil } = BEDS.with(|b| b.borrow().get(k).cloned())?;
+            let BedMeshes { boards, wires, soil, .. } = BEDS.with(|b| b.borrow().get(k).cloned())?;
             Some(boards.zip(boards_material).into_iter().chain(wires).chain(soil.zip(soil_material)).collect())
         } else {
             pass.slots_of(k)
@@ -1281,7 +1284,30 @@ pub(crate) fn push_draws(state: &EngineState, out: &mut Vec<RenderObject>) {
     PICTURED.with(|p| *p.borrow_mut() = pictured);
     let Some((visuals, _)) = pass.picture_inputs() else { return };
     PLANTED.with(|p| tree_draws(ship, &view, &p.borrow().plans, own, eye, &p.borrow().lone, &visuals, &slots, out));
-    crate::engine::lawns::under(PLANTED.with(|p| blossoms(ship, &view, &p.borrow().plans, own, eye, &p.borrow().lone, &visuals)));
+    let beds_of = |plan: &str| BEDS.with(|b| b.borrow().get(&bed_key(plan)).map(|m| m.beds.clone()));
+    let mut blocks = PLANTED.with(|p| beds_near(ship, &view, &p.borrow().plans, own, eye, &beds_of));
+    PLACED_SOIL.with(|s| blocks.extend(s.borrow().beds.iter().filter_map(|b| block(b, Vec3::ZERO, Quat::IDENTITY, eye))));
+    lawns::under(PLANTED.with(|p| blossoms(ship, &view, &p.borrow().plans, own, eye, &p.borrow().lone, &visuals)), blocks);
+}
+
+/// The bed `b` of a garden whose corner is at `corner`, turned as `turn` says, as the lawns are told of it: None for a plant in the
+/// ground, and for one too far from the eye.
+fn block(b: &Bed, corner: Vec3, turn: Quat, eye: Vec3) -> Option<Block> {
+    let at = corner + turn * b.pos;
+    let near = b.machine.is_some() && (at - eye).length() < lawns::BLOCKS_TO_M;
+    near.then(|| Block { at, turn: turn * Quat::from_rotation_y(b.yaw_deg.to_radians()), size: b.size.into() })
+}
+
+/// The beds near the eye in the gardens that `draws` draws, `of` telling each garden's.
+fn beds_near<'a>(ship: impl Into<Zones<'a>>, view: &'a NeighbourView, plans: &'a SitePlans, own: Option<&'a Plot>, eye: Vec3, of: &dyn Fn(&str) -> Option<Arc<Vec<Bed>>>) -> Vec<Block> {
+    let mut out = Vec::new();
+    for site in sites(ship, view, plans).chain(own.map(|p| Site::of_plot(p, &[]))).filter(|s| s.away(eye) < lawns::BLOCKS_TO_M) {
+        for (plan, at) in plans.get(site.id).into_iter().flatten() {
+            let (corner, turn) = (site.at(*at), site.turn());
+            out.extend(of(plan).iter().flat_map(|beds| beds.iter()).filter_map(|b| block(b, corner, turn, eye)));
+        }
+    }
+    out
 }
 
 /// The trees in flower within `petals::TO_M` of the eye, for the petals under them: a recipe's that flowers at the growth it stands at.
@@ -1929,6 +1955,34 @@ mod tests {
         let mut with_own = Vec::new();
         draws(&ship, &view, &plans, Some(&own), mid, false, &slots, &mut with_own);
         assert_eq!(at(&with_own, "r0-32-0"), vec![7], "the own plot, given, draws its garden");
+    }
+
+    /// THE LAWNS ARE TOLD OF EVERY BED NEAR THE EYE, WHERE IT IS DRAWN (2026-12-25), so that no grass grows through it: of each of a
+    /// garden's within reach, one block, over all the soil in it, whichever way round its plot stands; of its trees none, and none of
+    /// a garden far off.
+    #[test]
+    fn the_lawns_are_told_of_the_beds_near_the_eye() {
+        const LAWN: &str = "lawn_and_beds";
+        let media = humanity_systems::grow_machines::load_grow_media(&data());
+        let beds = Arc::new(plan_beds(&data(), LAWN, &media));
+        let machines: Vec<Bed> = beds.iter().filter(|b| b.machine.is_some()).cloned().collect();
+        assert!(machines.len() > 8 && machines.len() < beds.len(), "{LAWN} has beds, and trees");
+        let ship = ship_on_p1();
+        let view = humanity_ship::neighbours::neighbour_view(&ship);
+        for plot in ["r0-32-0", "r0-33-0"] {
+            let plot = ship.plots.iter().find(|p| p.id == plot).cloned().unwrap_or_else(|| panic!("there is a plot {plot}"));
+            let plans = SitePlans::from([(plot.id.clone(), vec![(LAWN.to_string(), Vec3::ZERO)])]);
+            let site = Site::of_plot(&plot, &[]);
+            let told = |eye: Vec3| beds_near(&ship, &view, &plans, Some(&plot), eye, &|_| Some(beds.clone()));
+            let eye = site.at(Vec3::new(2.0, 1.7, 16.0));
+            let blocks = told(eye);
+            let near = machines.iter().filter(|b| (site.at(b.pos) - eye).length() < lawns::BLOCKS_TO_M - 0.5).count();
+            assert!(near > 8 && blocks.len() >= near, "{}: {} blocks for {near} beds", plot.id, blocks.len());
+            let (soil, _) = bed_soil(&machines);
+            let soil: Vec<Vec3> = soil.iter().map(|v| site.at(Vec3::ZERO) + site.turn() * Vec3::from(v.position)).filter(|p| (*p - eye).length() < lawns::BLOCKS_TO_M - 2.0).collect();
+            assert!(!soil.is_empty() && soil.iter().all(|p| blocks.iter().any(|b| b.covers(*p, 0.0))), "{}: soil that no block covers", plot.id);
+            assert!(told(eye + Vec3::X * 200.0).is_empty(), "{}: told of beds 200 m off", plot.id);
+        }
     }
 
     /// A TREE WITH A FULL CROWN STANDS BY ITSELF NEAR BY (2026-12-25): a near garden's own mesh leaves such a tree out, and

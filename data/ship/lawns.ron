@@ -33,7 +33,9 @@
 //     per_m2   how many to a square metre on average, in drifts `drift_m` metres wide with quiet grass between
 //     at_edge  how many more within a metre of the lawn's edge
 //     size     how large each is beside its row's own size, from the smallest to the largest
-//   planted    a border: perennials in groups of a kind, places `apart_cm` from each other, a group about `group_m` wide:
+//   planted    a border: perennials in groups of a kind, places `apart_cm` from each other, a group about `group_m` wide.
+//              `under` is the one of its plants that covers the soil in the places the others leave open; left out, those
+//              stay bare:
 //     plant    a row of `crops` in data/plants_visual.ron
 //     depth    where it may stand: 0 the bed's front edge, 1 its back, which a garden's plan names (`back`)
 //     share    how many of the groups there are its, beside the others
@@ -188,6 +190,7 @@
             planted: Some((
                 apart_cm: 29,
                 group_m: 1.1,
+                under: Some("violet"),
                 kinds: [
                     (plant: "thyme", depth: (0.0, 0.24), share: 1.0),
                     (plant: "violet", depth: (0.0, 0.26), share: 1.0),
@@ -224,7 +227,7 @@
         ),
     ],
     flowers_to_m: (3.5, 11, 30),
-    plants_to_m: (4.5, 14, 60),
+    plants_to_m: (3.6, 11, 60),
     // Butterflies and bees at the flowers, by day. Sizes and colours are those of the living animals: the butterflies' from
     // Earthwatch's Tiny Forest guide (its averages), the bees' from the usual field guides (a buff-tailed worker is 11 to 17 mm).
     visitors: Some((

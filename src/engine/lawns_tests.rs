@@ -42,7 +42,7 @@ fn a_lawn_keeps_to_its_budget() {
         let to = Vec3::new(1.0, -0.35, 0.2).normalize();
         let planted = g.lay.as_ref().is_some_and(|l| l.lawns.lawns.iter().any(|l| l.look == look && l.planted.is_some()));
         for (grass, most) in [(SHIPPED, 530_000), (ULTRA, 900_000), (THREEFOLD, 2_600_000)] {
-            let most = if planted { 600_000 } else { most };
+            let most = if planted { 700_000 } else { most };
             g.grass = Some(grass);
             let seen = g.groups(eye, AS_IT_IS, &|p, r| (p - eye).dot(to) > (p - eye).length() * 0.64 - r);
             let lay = g.lay.as_ref().expect("the lawn");
@@ -262,7 +262,7 @@ fn flowers_stand_where_they_stood_and_in_drifts() {
 /// A BORDER STANDS LOW IN FRONT AND TALL AT THE BACK, whichever side of it the back is, and keeps to its bed: every plant and flower the
 /// file names is a row of data/plants_visual.ron; on a bed of 12 by 2 m the plants of its back third are at least twice as tall as those
 /// of its front third; each has its foot in the bed; they stand in groups of a kind; and the same plant stands there from wherever you
-/// look.
+/// look. Between them something low covers the soil: no bare spot is wider than 70 cm.
 #[test]
 fn a_border_is_low_in_front_and_tall_at_the_back() {
     for turn in 0..4 {
@@ -287,8 +287,16 @@ fn a_border_is_low_in_front_and_tall_at_the_back() {
             all
         };
         let all = stand((lo + hi) * 0.5 + Vec3::Y * 1.7);
-        assert!((60..260).contains(&all.len()), "{} plants on 24 square metres", all.len());
+        assert!((200..330).contains(&all.len()), "{} plants on 24 square metres", all.len());
+        let spots = (1..40).flat_map(|i| (1..240).map(move |k| (i as f32 * 0.05, k as f32 * 0.05)));
+        let bare = spots.map(|(i, k)| if turn % 2 == 0 { Vec3::new(k, 0.0, i) } else { Vec3::new(i, 0.0, k) });
+        let bare = bare.map(|s| all.iter().map(|a| Vec3::new(a.1.x - s.x, 0.0, a.1.z - s.z).length()).fold(f32::MAX, f32::min)).fold(0.0, f32::max);
+        assert!(bare < 0.35, "turned {turn}: a bare spot {} m wide", bare * 2.0);
         assert!(all.iter().all(|(_, p, _)| p.cmpge(lo - 1e-3).all() && p.x <= hi.x + 1e-3 && p.z <= hi.z + 1e-3), "a plant beside its bed");
+        // The groups, without what covers the soil between them.
+        let border = lay.lawns.lawns.iter().find(|l| l.look == "garden_border").and_then(|l| l.planted.as_ref()).expect("the border's row");
+        let under = lay.plants.iter().position(|p| Some(p.0) == border.under.as_ref()).expect("something covers its soil");
+        let all: Vec<_> = all.into_iter().filter(|a| a.0 != under).collect();
         let tall = |from: f32, to: f32| {
             let of: Vec<f32> = all.iter().filter(|(_, p, _)| (from..to).contains(&front(*p))).map(|a| a.2).collect();
             of.iter().sum::<f32>() / of.len().max(1) as f32
@@ -297,9 +305,30 @@ fn a_border_is_low_in_front_and_tall_at_the_back() {
         // The nearest of each is of its kind two times in five, where one time in four was a mixture.
         let alike = all.iter().filter(|a| all.iter().filter(|b| b.1 != a.1).min_by(|b, c| b.1.distance(a.1).total_cmp(&c.1.distance(a.1))).is_some_and(|b| b.0 == a.0)).count();
         assert!(alike * 5 > all.len() * 2, "{alike} of {} plants stand next to one of their kind", all.len());
-        let from_the_end = stand(hi + Vec3::Y * 1.7);
+        let from_the_end: Vec<_> = stand(hi + Vec3::Y * 1.7).into_iter().filter(|a| a.0 != under).collect();
         assert_eq!(all.iter().map(|a| (a.0, a.1)).collect::<Vec<_>>(), from_the_end.iter().map(|a| (a.0, a.1)).collect::<Vec<_>>(), "a plant moved with the eye");
     }
+}
+
+/// NOTHING OF A LAWN GROWS WHERE A BED STANDS: on a meadow of 16 by 16 m with a bed of 2 by 1 m on it, turned askew, no flower has its
+/// foot in it and no patch of blades its middle, though both do without it; and beside it everything stands as it did.
+#[test]
+fn nothing_of_a_lawn_grows_through_a_bed() {
+    let mut g = grown("meadow", Vec3::ZERO, Vec3::new(16.0, 0.0, 16.0));
+    let bed = Block { at: Vec3::new(10.0, 0.0, 12.0), turn: Quat::from_rotation_y(0.5), size: Vec3::new(2.0, 0.4, 1.0) };
+    let feet = |g: &Grown| -> Vec<(Part, Vec3)> {
+        let seen = g.groups(Vec3::new(10.0, 1.7, 9.0), AS_IT_IS, &|_, _| true);
+        let what = seen.into_iter().filter(|(p, _)| matches!(p, Part::Plant { .. } | Part::Patch { row: 0, .. }));
+        what.flat_map(|(p, group)| group.into_iter().map(move |c| (p, Vec3::new(c.pos_fade[0], 0.0, c.pos_fade[2])))).collect()
+    };
+    let free = feet(&g);
+    g.blocks = vec![bed];
+    let round = feet(&g);
+    let (flowers, blades): (Vec<_>, Vec<_>) = free.iter().copied().filter(|(_, at)| bed.covers(*at, 0.0)).partition(|(p, _)| matches!(p, Part::Plant { .. }));
+    assert!(flowers.len() > 5 && blades.len() > 3, "{} flowers and {} patches where the bed will stand", flowers.len(), blades.len());
+    assert!(round.iter().all(|(_, at)| !bed.covers(*at, 0.0)), "something grows through the bed");
+    let beside = |all: &[(Part, Vec3)]| all.iter().copied().filter(|(_, at)| !bed.covers(*at, 0.11)).collect::<Vec<_>>();
+    assert_eq!(beside(&free), beside(&round), "beside the bed something else grows");
 }
 
 /// A PLANT IS DRAWN WHILE ANY OF IT CAN BE SEEN, AND NO LONGER: standing in a border of 20 by 2 m and looking along it, every one that has

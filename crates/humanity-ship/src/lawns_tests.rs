@@ -214,6 +214,7 @@ fn a_slip_in_the_file_is_said() {
         ("look: \"meadow\"", "look: \"mown_lawn\"", "two lawns"),
         ("tall_cm: (4.5, 8)", "tall_cm: (8, 4.5)", "less to more"),
         ("flowers_to_m: (3.5, 11, 30)", "flowers_to_m: (3.5, 11, 340)", "flowers_to_m"),
+        ("under: Some(\"violet\")", "under: Some(\"moss\")", "none of its kinds"),
         ("wide_m: 1.0", "wide_m: 100", "stripes"),
         ("(plant: \"hollyhock\", depth: (0.7, 1.0)", "(plant: \"hollyhock\", depth: (1.0, 0.7)", "less to more"),
     ];

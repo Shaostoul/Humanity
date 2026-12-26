@@ -25,15 +25,15 @@
 //!
 //! THE FLOWERS, AND WHAT IS PLANTED IN A BED (`Planted`), are dealt the same way, by cells of their own, each plant a copy of one of
 //! three variants of its kind at one of three distances (`Plant`), and each changes and goes at a distance of its own. By day some of
-//! the flowers have a butterfly or a bee (small_life.rs). What is outside the view, and every lawn while you are under the floor, is
-//! left out.
+//! the flowers have a butterfly or a bee (small_life.rs). Nothing grows where a raised bed stands (`Block`). What is outside the view,
+//! and every lawn while you are under the floor, is left out.
 //!
 //! THE BUDGET, stated before it was built (2026-12-25), at the 2.3 ns a triangle that the
 //! planet's grass was measured at (docs/design/frame-cost-arc.md), in the middle of a lawn that goes on past the reach
 //! all round: with the settings as shipped, 530,000 triangles in view at most, 1.2 ms a frame; at Ultra (80 m) 900,000,
 //! 2.1 ms; with three times the ground cover besides, the most the settings allow at that distance, 2,600,000, 6 ms. (330,000,
 //! 640,000 and 1,750,000 until the mown lawn's blades were made closer and thinner that afternoon, and 50,000 fewer until its
-//! daisies and clover had real petals and leaves.) A planted border, 600,000 for 8 by 8 m of it: 1.4 ms.
+//! daisies and clover had real petals and leaves.) A planted border, 700,000 for 8 by 8 m of it: 1.6 ms.
 //! Its patches and flowers at most 8,000 places of 48 bytes a frame, chosen in under 0.3 ms of processor time; 22 MB of
 //! meshes at the most, 16 of them the plants. Nothing of it is simulated, saved or sent. {"lawns":"0"} (ipc.rs) leaves it out, to measure it,
 //! and so do Grass: ground cover or Grass: blade detail at 0.
@@ -361,8 +361,9 @@ struct Grown {
     still: Option<usize>,
     /// The ship's hour, and the seconds the wind goes by.
     now: (f32, f64),
-    /// The trees in flower near the eye, told afresh each frame (`under`).
+    /// The trees in flower near the eye, and the beds, told afresh each frame (`under`).
     blossoms: Vec<Blossom>,
+    blocks: Vec<Block>,
     /// What the settings say; None before the first frame.
     grass: Option<Grass>,
     off: bool,
@@ -374,9 +375,35 @@ thread_local! {
     static GROWN: RefCell<Grown> = RefCell::new(Grown::default());
 }
 
-/// The trees in flower near the eye this frame, whose petals lie in the grass.
-pub(crate) fn under(blossoms: Vec<Blossom>) {
-    GROWN.with(|g| g.borrow_mut().blossoms = blossoms);
+/// What stands on the lawns near the eye this frame: the trees in flower, whose petals lie in the grass, and the beds.
+pub(crate) fn under(blossoms: Vec<Blossom>, blocks: Vec<Block>) {
+    GROWN.with(|g| {
+        let mut g = g.borrow_mut();
+        g.blossoms = blossoms;
+        g.blocks = blocks;
+    });
+}
+
+/// A raised bed on a lawn, a box from its foot up: no blade and no flower of the lawn grows there. A meadow's blades and flowers are
+/// higher than a bed, and until 2026-12-25 they stood in its soil among what is sown in it.
+#[derive(Debug, Clone, Copy)]
+pub(crate) struct Block {
+    /// The middle of its foot, ship metres, and how it is turned there.
+    pub at: Vec3,
+    pub turn: Quat,
+    /// How wide, high and deep it is, metres.
+    pub size: Vec3,
+}
+
+/// How far from the eye a bed is asked after, metres: past here no flower stands, and a patch of blades is wider than a bed.
+pub(crate) const BLOCKS_TO_M: f32 = 32.0;
+
+impl Block {
+    /// Whether the spot `at` of a ground lies under it, or nearer than `by` metres to its side.
+    pub fn covers(&self, at: Vec3, by: f32) -> bool {
+        let from = self.turn.inverse() * (at - self.at);
+        from.x.abs() < self.size.x * 0.5 + by && from.z.abs() < self.size.z * 0.5 + by && from.y.abs() < 0.5
+    }
 }
 
 /// Leave the grass and the flowers out, or draw them again (the `lawns` pin). Says what the last frame drew.
@@ -533,6 +560,12 @@ impl Grown {
                 visits.push((away, kind, copies.collect()));
             };
             let (in_a_lawn, in_a_bed) = comes.map_or((0.0, 0.0), |v| (v.in_a_lawn, v.in_a_bed));
+            let on_it = |b: &&Block| {
+                let round = b.size.length() * 0.5;
+                b.at.cmpge(area.lo - round).all() && b.at.cmple(area.hi + round).all()
+            };
+            let blocks: Vec<&Block> = self.blocks.iter().filter(on_it).collect();
+            let covered = |at: Vec3, by: f32| blocks.iter().any(|b| b.covers(at, by));
             if let Some(p) = &of.planted {
                 let kinds: Vec<Option<usize>> = p.kinds.iter().map(|k| lay.plant(&k.plant)).collect();
                 let tall = kinds.iter().flatten().filter_map(|n| Some(lay.nth(*n)?.tall_m() * 1.3)).fold(0.0, f32::max);
@@ -551,7 +584,8 @@ impl Grown {
             if !blooms.is_empty() {
                 walk.over(PATCH_M, (0.0, flowers_m.2), &mut |cell, away, put| {
                     for b in &blooms {
-                        for (variant, (part, copy)) in cell.flowers(area, b).into_iter().filter_map(|one| Some((one.0, stand(b.plant, one, away, flowers_m)?))) {
+                        let free = cell.flowers(area, b).into_iter().filter(|one| !covered(one.1.at, 0.04));
+                        for (variant, (part, copy)) in free.filter_map(|one| Some((one.0, stand(b.plant, one, away, flowers_m)?))) {
                             visited(b.plant, (variant, &copy), away, in_a_lawn, put);
                             out.entry(part).or_default().push(put(copy, 0.0));
                         }
@@ -560,8 +594,13 @@ impl Grown {
             }
             let mut near = 0.0;
             for &(row, reach) in &reaches {
+                let wide = of.blades[row].patch_m();
                 // From where the row before it begins to give way.
-                walk.over(of.blades[row].patch_m(), (near * (1.0 - FADE_SHARE), reach), &mut |cell, away, put| {
+                walk.over(wide, (near * (1.0 - FADE_SHARE), reach), &mut |cell, away, put| {
+                    // A narrow patch whose middle a bed covers, or nearly: the gardener keeps the blades round one short of its boards.
+                    if wide <= PATCH_M && covered(cell.at, 0.1) {
+                        return;
+                    }
                     if let Some((_, fade)) = levels_in(away, &reaches).into_iter().flatten().find(|(r, _)| *r == row) {
                         let (full, variant, copy) = cell.patch(area, of, row);
                         out.entry(Part::Patch { lawn: area.lawn, row, full, variant }).or_default().push(put(copy, fade));
@@ -806,9 +845,7 @@ impl Cell {
         let own = (area.depth(at) + (self.dice(13) - 0.5) * 0.12).clamp(0.0, 1.0);
         let deep = area.depth(middle(group.0, group.1)).clamp((own - 0.12).max(0.0), (own + 0.12).min(1.0));
         let kind = p.kind(deep, lattice_hash(group.0, group.1 + 7001))?;
-        if self.dice(14) >= kind.fill {
-            return None;
-        }
+        let kind = if self.dice(14) < kind.fill { kind } else { p.below()? };
         let which = p.kinds.iter().position(|k| std::ptr::eq(k, kind))?;
         let size = kind.size.0 + (kind.size.1 - kind.size.0) * self.dice(15);
         let turn = Quat::from_rotation_y(self.dice(16) * std::f32::consts::TAU);

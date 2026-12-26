@@ -1795,9 +1795,13 @@ Hence all the plants and art and animals."
   a row of `crops` in `data/plants_visual.ron`, as a vegetable is: petals with a shape, a curl and another colour at their tip, a
   middle with depth, buds and half open ones, leaves on its stem, each kind as tall as it grows. Whole to 3.5 m, plain to 11 m, a dot
   of its colour to 30 m (`flowers_to_m`).
-- **Borders, planted as a gardener plants them (2026-12-25).** `planted` in a lawn's row names the kinds, how deep in the bed each stands
+- **Nothing grows through a raised bed (2026-12-25).** A garden's lawn or meadow is laid under its beds, and a meadow's blades and flowers are
+  higher than a bed, so they stood in its soil. The beds near the eye, the neighbours' and those you place, are told to the lawns each frame
+  (`lawns::Block`), and where one stands nothing of a lawn is drawn.
+- **Borders, planted as a gardener plants them (2026-12-25).** No soil lies bare: one of the kinds, `under`, covers it where a group leaves a place
+  open. A border seen from both sides is two halves, back to back. `planted` in a lawn's row names the kinds, how deep in the bed each stands
   (0 its front, 1 its back) and how many: groups of a kind, low in front and tall at the back. A garden plan's area says which side its
-  `back` is. The first home's kitchen garden has them along its wall, its walk and the street, sixteen kinds from thyme to hollyhocks,
+  `back` is. Home 1's garden (`lawn_and_beds.ron`) has them along its wall, its walk and the street, sixteen kinds from thyme to hollyhocks,
   a brick walk with an edging from the gate to the door, and an apple tree over ferns, hostas and violets.
   Hollyhocks and not foxgloves, whose deadly leaves are mistaken for comfrey.
 - **The strip before every home (2026-12-25).** The metre between the street and the homes' ground belonged to nobody: the ship's own floor

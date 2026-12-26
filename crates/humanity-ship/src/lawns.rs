@@ -191,6 +191,9 @@ pub struct Planted {
     pub apart_cm: f32,
     /// How wide a group is, metres.
     pub group_m: f32,
+    /// Which of the `kinds` covers the soil in the places that a group leaves open (`Kind::fill`); left out, they are bare.
+    #[serde(default)]
+    pub under: Option<String>,
     pub kinds: Vec<Kind>,
 }
 
@@ -222,6 +225,11 @@ fn about_as_large() -> (f32, f32) {
 }
 
 impl Planted {
+    /// The kind that covers the soil between the others.
+    pub fn below(&self) -> Option<&Kind> {
+        self.under.as_ref().and_then(|name| self.kinds.iter().find(|k| k.plant == *name))
+    }
+
     /// Which kind stands `depth` deep in the bed in a group whose own number, 0 to 1, is `dealt`.
     pub fn kind(&self, depth: f32, dealt: f32) -> Option<&Kind> {
         let here = || self.kinds.iter().filter(|k| (k.depth.0..=k.depth.1).contains(&depth));
@@ -404,7 +412,8 @@ impl Lawn {
             let kinds = p.kinds.iter().flat_map(|k| [pair("a plant's depth", k.depth, 0.0, 1.0), within("a plant's share", k.share, 0.0, 100.0), within("a plant's fill", k.fill, 0.0, 1.0), pair("a plant's size", k.size, 0.2, 2.5)]);
             // Wherever one stands there is a kind for it.
             let bare = (0..=20).map(|n| n as f32 * 0.05).find(|d| p.kind(*d, 0.5).is_none()).map(|d| format!("nothing is planted {d:.2} deep in it"));
-            [within("apart_cm", p.apart_cm, 10.0, 300.0), within("group_m", p.group_m, 0.2, 30.0)].into_iter().chain(kinds).chain([bare]).collect::<Vec<_>>()
+            let under = p.under.as_ref().filter(|_| p.below().is_none()).map(|name| format!("under, {name}, is none of its kinds"));
+            [within("apart_cm", p.apart_cm, 10.0, 300.0), within("group_m", p.group_m, 0.2, 30.0)].into_iter().chain(kinds).chain([bare, under]).collect::<Vec<_>>()
         });
         own.into_iter().chain(uneven).chain(tints).chain(blades).chain(flowers).chain(stripes).chain(ears).chain(planted).flatten().next()
     }
