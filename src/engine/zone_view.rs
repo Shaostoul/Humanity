@@ -525,7 +525,7 @@ pub(crate) fn ring_light(state: &EngineState) -> Option<RingLight> {
     let sunline = world.sunline.as_ref().ok()?;
     let stands = Stands::of(&state.home_frame(), world).render;
     let to_plan = stands.back();
-    let cam = to_plan.point(state.camera.position.as_dvec3());
+    let cam = to_plan.point(state.camera.seen_from().as_dvec3());
     let (nth, inside) = ring_seen_from(&world.rings, cam)?;
     let ring = &world.rings[nth];
     // On the axis itself any way is up.
@@ -632,7 +632,7 @@ pub(crate) fn ship_lines(state: &EngineState) -> [[f32; 4]; 4] {
         return none;
     }
     let stands = Stands::of(&state.home_frame(), world).render;
-    let cam = stands.back().point(state.camera.position.as_dvec3());
+    let cam = stands.back().point(state.camera.seen_from().as_dvec3());
     let axis = stands.point(DVec3::new(cam.x, 0.0, 0.0)).as_vec3();
     let (along, down) = ((stands.turn * DVec3::X).as_vec3(), (stands.turn * DVec3::NEG_Y).as_vec3());
     let ppr = px_per_rad(state);
@@ -687,7 +687,7 @@ fn files_stamp(data_dir: &std::path::Path) -> u64 {
 /// Read the ship files and make the shell: the world ship (or `want_ship`) standing where the home
 /// stands on it (its first plot's corner at zero), and with the view past `Ship`, every order side by side,
 /// smallest first (drums.ron's `lineup`: the operator's first goal, 2026-12-18, every size at full
-/// scale to fly round with F9).
+/// scale to fly round as a ghost, F9).
 fn load(data_dir: &std::path::Path, want_ship: Option<&str>, cut: ZoneView, look: ZoneLook, walls: &[TallWall]) -> Result<World, String> {
     let drums = Drums::load(data_dir)?;
     let data = GenData::load(data_dir)?;
@@ -1080,7 +1080,7 @@ pub(crate) fn push(state: &mut EngineState, objects: &mut Vec<RenderObject>, tra
     // The camera and its frustum in the plan's metres, where the shell is made.
     let home = state.home_frame();
     let at = Stands::of(&home, world);
-    let cam = at.render.back().point(state.camera.position.as_dvec3());
+    let cam = at.render.back().point(state.camera.seen_from().as_dvec3());
     let fov = state.camera.fov_degrees.max(1.0) as f64;
     let proj = humanity_terrain::celestial_projection::celestial_projection_f64(fov, state.camera.aspect.max(0.01) as f64);
     let frustum = humanity_terrain::planet_chunks::FrustumPlanes::from_view_proj(&(proj * state.camera.view_matrix().as_dmat4()))

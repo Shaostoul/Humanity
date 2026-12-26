@@ -356,6 +356,7 @@ the guides for people who want to change the game are [docs/user/creating/](../u
 - [Federation Activation: design](federation-activation.md)
 - [Federation UX: servers, the Commons, and how multi-server chat should feel](federation-ux.md)
 - [Open sky: how much of the sky each place on a planet sees, and what the ground wears](open-sky.md)
+- [Astral projection: out of your body as a ghost](astral-projection.md)
 - [A camera's blur, and photo mode](camera-blur.md)
 - [Render scale: a smaller world, built up to the window's size](render-scale.md)
 - [The look of the picture](picture-looks.md)

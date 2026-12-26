@@ -110,7 +110,7 @@ struct Tried {
 /// The ghost, and what flies round it.
 #[derive(Default)]
 pub struct Ghosts {
-    /// Said anew each frame by whoever flies one; taken when it is drawn.
+    /// Said anew each frame by whoever flies one (engine/astral.rs); taken when it is drawn.
     pub told: Option<Told>,
     /// Where it is this frame.
     pub seen: Option<Seen>,

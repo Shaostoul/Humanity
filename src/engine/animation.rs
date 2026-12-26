@@ -3213,9 +3213,12 @@ pub(crate) fn draw_people(
                 if p.look.is_some() {
                     face_now.gaze = face_now.gaze.map(|g| g * 0.3);
                 }
-                // Asleep.
+                // Asleep; or out of their body, which waits with its eyes shut.
                 if act_kind == Some(humanity_animation::AnchorKind::Lie) {
                     face_now.shut = face_now.shut.max(engage_w);
+                }
+                if p.key == FigureKey::Me && state.astral.is_some() {
+                    face_now.shut = 1.0;
                 }
             }
             face_now.gaze = humanity_animation::face::turn_eyes(h, skel, &mut rt.pose, &mut rt.model, face_now.gaze);
