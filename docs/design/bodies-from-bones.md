@@ -70,8 +70,8 @@ Until now a person's skin was one flat colour, so a face had no lips, freckles, 
   at 2048 a half, 10.7 MB each, 128 MB in all. Video memory: 32 MB more at the 1K texture level, 128 MB at 2K.
 - **A shaved head** shows the scalp's own stubble. Under hair the scalp keeps the hair's colour, as before.
 
-Limits: from 15 m on (the shared body) skin keeps flat colours; the eyes, teeth and tongue are still the simple ones, though
-MakeHuman has photographed ones beside the skins.
+Limits: from 15 m on (the shared body) skin keeps flat colours; the teeth and tongue are still the simple ones, though
+MakeHuman has photographed ones beside the skins. The eyes are our own drawing since 2026-12-25 ([surface finishes](surface-finishes.md)).
 
 ## What was missing most (ranked 2026-12-24)
 

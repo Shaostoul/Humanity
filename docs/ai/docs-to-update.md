@@ -424,10 +424,9 @@ the room with its furniture; on the ship's deck the land overhead; on a planet t
 only in a mirror. New setting: Settings > Graphics > Light and sky > Surface reflections (Off, Low, Medium, High; High
 as it ships), its levels in `data/gui/reflection_levels.json`. Updated in the commit: renderer-roadmap.md,
 render-frame.md, materials-and-pipelines.md, mirrors.md, blender-models.md, docs/ai/renderer.md, FEATURES.md. To check:
-any list of the graphics settings, and the modder guides' list of files under `data/gui`. Chinese: thirteen new words
-under `graphics.surface_reflections*` and `graphics.pass.room_pictures*`, and `graphics.surface_reflections_hint`
-said anew; the Performance page's "Screen effects" line names reflections too (its Chinese was changed with it, 反射
-for reflections: to be read).
+any list of the graphics settings, and the modder guides' list of files under `data/gui`. Its Chinese is in, to be
+read by somebody who speaks it (`graphics.surface_reflections*`, `graphics.pass.reflect*`, `graphics.pass.room_pictures*`,
+and the Performance page's "Screen effects" line, 反射 for reflections). Since 2026-12-25 skin, lacquer and eyes take part.
 
 ### 2026-12-23, lightning and thunder in storms
 
@@ -986,10 +985,19 @@ smallest first, keeps each reviewable.
 
 ## Coming (still on a branch: leave these docs alone)
 
-- **People up close** (`claude/hair-light`, `claude/eyes`, `claude/living-face`): hair shines by every lamp and in the shade,
-  waves and ringlets are round, everybody has an iris of their own, and people near you blink, look about and now and then
-  meet your eye. When they land: the player guide of the character page
-  (eyes, hair) and `docs/FEATURES.md`.
+### 2026-12-25, people as real as the ship (docs/design/bodies-from-bones.md, character-animation.md, surface-finishes.md)
+
+What a person sees, up close: hair shines by every lamp and in the shade, waves and ringlets are round, an afro and short
+coils are made of small springs, and within about two metres hair and lashes are drawn hair by hair. Everybody has an iris of
+their own with fibres and a dark rim, and the wet of the eye mirrors the room. People near you blink, look about, now and then
+meet your eye, and their mouths move a little. Skin has pores and fine lines, and lips have creases. Hair shades the forehead,
+a chin the neck, a collar the shirt. T-shirts, joggers and the business suit have folds. New setting: Settings > Graphics >
+Single hairs (Off, Some, Full; Full as it ships).
+
+- Done in the same change: bodies-from-bones.md, surface-finishes.md, near-shade.md, character-animation.md, FEATURES.md, the
+  notes at the top of `hair.ron` and `characters.ron`, and the Chinese of the new words.
+- Out of date: the player guide of the character page (eyes, hair), any list of the graphics settings, and pictures of people
+  from before.
 
 - **Bug fixes**: each fix adds its own entry when it lands.
 - **Four corners, the rest**: the "You are here" line naming a corner's realm, a realm holding one

@@ -6858,6 +6858,16 @@ collar and shoulders, from a text file (`data/characters/hair.ron`): long and st
 parting, bob, fringe; the character page's Hair group changes length, curl, fullness, frizz, parting and hairline. An afro and short coils are made of
 springs a few millimetres wide, in the picture and, for whoever stands close, hair by hair. Code:
 `crates/humanity-core/src/hair_recipe.rs`, `crates/humanity-animation/src/hair.rs`, `scripts/gen-hair-sheet.js`.
+**Hair and lashes hair by hair (2026-12-25; `docs/design/bodies-from-bones.md`, "Single hairs up close")**: whoever stands within about
+two metres has them drawn as thin ribbons the graphics card makes from the hair's strips; Settings > Graphics > Single hairs (Off,
+Some, Full), showcase verb `single_hairs`. Code: `crates/humanity-animation/src/strands.rs`, `lashes.rs`,
+`src/engine/single_hairs.rs`, `src/renderer/strands.rs`, `assets/shaders/strands_vs.wgsl`; data: `single` and `lashes` in `hair.ron`.
+**A face that lives (2026-12-25; `docs/design/character-animation.md` section 20)**: people near you blink, look about, now and then meet your eye,
+and the corners of their mouths move; worked out on each computer, nothing over the network. Eyes have an iris of fibres with a
+dark rim, a pupil that opens in the dark, and a wet front that mirrors the room. Code: `crates/humanity-animation/src/face.rs`,
+`eyes.rs`, `src/engine/eyes.rs`; data: `face` in `characters.ron`.
+**Skin from close (2026-12-25; `docs/design/surface-finishes.md`)**: pores, fine lines and creased lips within about a metre, no picture
+needed. Code: `assets/shaders/pbr/88-skin-relief.wgsl`; data: `relief` in `surface_finishes.ron`.
 **A wall of faces to start from (2026-12-25; `docs/design/bodies-from-bones.md`)**: the look editor offers 63 made-up people from 18
 parts of the world, in a new order each time; one click starts from somebody, up to four are mixed like a family ("Another mix"
 gives a sibling), and face, skin, hair and body are taken each on its own. A new character starts as anybody of them. From a text
