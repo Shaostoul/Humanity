@@ -1,4 +1,4 @@
-//! Server Settings > Warnings (2026-10-22; docs/design/in-app-ops.md, "Alert
+//! Server Settings > Health, "Tell me when something is wrong" (2026-10-22; docs/design/in-app-ops.md, "Alert
 //! channels"): where this server sends a warning when something goes wrong. The first panel that
 //! WRITES: list, add, change, turn on or off, remove, and send a test, each one an action of the
 //! server's registry (`alerts.*`, src/relay/admin/alerts.rs). The website's Server settings page has the
@@ -89,6 +89,7 @@ fn how_to(kind: &str) -> &'static str {
 }
 
 pub(crate) fn draw(ui: &mut egui::Ui, theme: &Theme, state: &mut GuiState) {
+    widgets::subsection_label(ui, theme, t("server_settings.alerts.title"));
     widgets::body_hint(ui, theme, t("server_settings.alerts.intro"));
     ui.add_space(theme.spacing_sm);
 

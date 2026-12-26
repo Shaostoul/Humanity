@@ -2793,7 +2793,7 @@ window.HOS_I18N_EN = {
       "set": "set",
       "telegram_placeholder": "the token, like 123456:ABC-DEF...",
       "telegram_where": "{{address}}, chat {{chat}}",
-      "title": "Alert channels",
+      "title": "Tell me when something is wrong",
       "your_name": "your name for it"
     },
     "all_actions": {
@@ -2988,8 +2988,8 @@ window.HOS_I18N_EN = {
       "ago_hours": "{{n}} h ago",
       "ago_minutes": "{{n}} min ago",
       "ago_seconds": "{{n}} s ago",
-      "alert_hint": "The server writes to you under Warnings when the second copy is this far behind.",
-      "alerts_note": "When the copying stops, the server writes to you at the places under Warnings.",
+      "alert_hint": "The server tells you when the second copy is this far behind, at the places you chose under Health.",
+      "alerts_note": "When the copying stops, the server writes to you at the places you chose under Health.",
       "answer_unreadable": "The answer could not be read: {{error}}",
       "answered_http": "The server answered HTTP {{code}}.",
       "behind_hours": "{{n}} h",
@@ -3193,22 +3193,17 @@ window.HOS_I18N_EN = {
     },
     "joining": {
       "another": "Make another code",
-      "closed": "New people can't join by themselves now.",
-      "closed_by_itself": "Off: the server closed this by itself, because too many strangers came at once.",
+      "change": "Change who may join",
+      "closed": "Now nobody new gets in without a code.",
       "code_about": "Lets one person join while joining is closed.",
       "code_hint": "Give this to the person. They type it when they join.",
       "code_lasts": "It works for one person, within {{hours}} hours.",
       "code_title": "A code for one person",
       "copy_hint": "Copies the code, to paste into a message.",
-      "hint": "Whether somebody new can make a name for themselves here. Whoever is already a member always gets in.",
       "made": "Here is the code. Give it to one person.",
       "make": "Make a code",
       "make_hint": "Makes a code that lets one person join, and shows it here.",
-      "off": "Off: only people with a code from you can join.",
-      "on": "On: anybody can join.",
-      "open": "New people can join",
-      "opened": "Anybody can join now.",
-      "restart_opens": "When the server starts again, this goes back to on."
+      "opened": "Anybody can join now."
     },
     "kept_out": {
       "banned": "Banned",
@@ -3245,6 +3240,8 @@ window.HOS_I18N_EN = {
         "other": "{{n}} people, {{here}} here now"
       },
       "erase_about": "Erasing takes everything this server holds about them away: their name, their messages and their files. For somebody who asks for it.",
+      "everybody": "Everybody",
+      "everybody_hint": "Shows everybody on this server.",
       "find": "Find somebody",
       "find_hint": "Type part of a name. The list below then shows only the people it fits.",
       "free_name": "Free their name",
@@ -3259,6 +3256,7 @@ window.HOS_I18N_EN = {
       "is_you": "This is you.",
       "muted": "muted",
       "name_freed": "The name {{name}} is free.",
+      "nameless": "Nobody goes by a name with this key any more, but it can still do everything its role allows. If you don't know whose it is, give it no role.",
       "none_found": "Nobody here has a name like that.",
       "none_yet": "Nobody is here yet. The list comes once this app is connected to the server.",
       "now_muted": "{{name}} is muted and can't write here now.",
@@ -3268,6 +3266,9 @@ window.HOS_I18N_EN = {
       "out_now": "Put them out now",
       "pick": "Press somebody in the list",
       "pick_more": "Then you can do this here:",
+      "powers": "With powers",
+      "powers_about": "They can do more here than write. Nobody can hide from this list.",
+      "powers_hint": "Shows only the owner, the admins and the moderators.",
       "role": "Their role",
       "role_about": "A role says what somebody may do here: a moderator looks after the chat, an admin after everything.",
       "role_given": "{{name}} is now: {{role}}.",
@@ -3293,7 +3294,7 @@ window.HOS_I18N_EN = {
       "backup_two": "kept in two places",
       "disk": "of the server's space is used",
       "disk_free": "{{free}} still free",
-      "disk_hint": "How full the server's disk is, with everything on it. Opens Files and sizes, where you say how much space people's files may take.",
+      "disk_hint": "How full the server's disk is, with everything on it. Opens What the server keeps, where you say how much space people's files may take.",
       "failed": "The server didn't say how it is doing: {{why}}",
       "go_hint": "Opens the place where you do it.",
       "jobs": {
@@ -3353,7 +3354,7 @@ window.HOS_I18N_EN = {
           "why": "New messages are kept on this server only until it goes on."
         },
         "disk": {
-          "go": "Look at Files and sizes",
+          "go": "Look at the space",
           "what": "The server is filling up: {{percent}}% of its space is used.",
           "why": "When it is full, nobody can send messages or files."
         },
@@ -3452,9 +3453,6 @@ window.HOS_I18N_EN = {
       "erased_days_label": "Remember them for",
       "erased_intro": "When somebody erases their account, another device of theirs could sign up again by itself. So the server remembers for a while that it was erased: a scrambled [[fingerprint|hash]] of the key and the day, nothing else. People read this number before they erase, so a bigger one counts only for those who erase after you change it.",
       "erased_title": "Accounts people erased",
-      "extensions_about": "A file's kind is the letters at the end of its name: jpg for a photo, pdf for a document. Type the kinds people may send, with commas between them. Empty: any kind.",
-      "extensions_hint": "Kinds of file, like png,jpg,pdf. Leave it empty to allow every kind.",
-      "extensions_label": "Kinds of file people may send",
       "files_open": "Open the Files page",
       "files_open_hint": "Everything people put on the server's Files page, and its own settings.",
       "files_title": "Files page",
@@ -3703,6 +3701,112 @@ window.HOS_I18N_EN = {
       "whole_about": "These count for everybody. What is off here, no role can do.",
       "whole_under": "Counts for everybody."
     },
+    "security": {
+      "accounts": {
+        "go": "Change",
+        "name": "New accounts",
+        "now": {
+          "one": "At most {{n}} an hour from one place.",
+          "other": "At most {{n}} an hour from one place."
+        }
+      },
+      "asking": "Asking the server how safe it is...",
+      "attacks": {
+        "auto": "Wakes up by itself when too many come at once.",
+        "awake": "Awake now: too many came at once, so every newcomer's device solves a small puzzle first.",
+        "name": "Protection against attacks",
+        "off": "Off: a crowd of strangers or programs can fill this server.",
+        "on": "Always on: every newcomer's device solves a small puzzle first.",
+        "set": "The protection against attacks is set to: {{how}}."
+      },
+      "bare": "Not protected against attacks now.",
+      "failed": "The server didn't tell everything: {{why}}",
+      "files": {
+        "all": "Pictures, sound, video and documents. Never programs.",
+        "go": "Change",
+        "name": "Files people may send",
+        "no_pictures": "Sound, video and documents, but no pictures. Never programs.",
+        "none": "None at all: this is off for everybody.",
+        "pictures": "Only pictures."
+      },
+      "halves": {
+        "inside": {
+          "about": "People who have powers here, or somebody who stole their key.",
+          "name": "From inside"
+        },
+        "outside": {
+          "about": "Strangers, robots and attacks.",
+          "name": "From outside"
+        }
+      },
+      "joining": {
+        "anybody": "Anybody",
+        "anybody_hint": "New people come in by themselves and choose their name.",
+        "by_itself": "Now: only people you give a code. The server closed the door by itself, because too many strangers came at once.",
+        "closed": "Now: only people you give a code.",
+        "invited": "Only with a code",
+        "invited_hint": "Nobody new gets in without a code for one person, which you make under Inviting people. Whoever is already a member always gets in.",
+        "name": "Who may join",
+        "open": "Now: anybody can join.",
+        "restart_opens": "When the server starts again, anybody can join again."
+      },
+      "kept_out": {
+        "banned": {
+          "one": "{{n}} banned",
+          "other": "{{n}} banned"
+        },
+        "go": "Look",
+        "muted": {
+          "one": "{{n}} muted",
+          "other": "{{n}} muted"
+        },
+        "name": "Muted and banned",
+        "nobody": "Nobody right now."
+      },
+      "linked": {
+        "go": "Look",
+        "name": "Linked servers",
+        "none": "None. You choose every one yourself.",
+        "some": {
+          "one": "One. You choose every one yourself.",
+          "other": "{{n}}. You choose every one yourself."
+        }
+      },
+      "log": {
+        "empty": "Nothing yet.",
+        "go": "Read the list",
+        "last": "Last: {{what}}, {{ago}}",
+        "name": "Everything they do is written down"
+      },
+      "look": {
+        "one": "Well protected. One thing to look at.",
+        "other": "Well protected. {{n}} things to look at."
+      },
+      "powers": {
+        "admins": {
+          "one": "{{n}} admin",
+          "other": "{{n}} admins"
+        },
+        "go": "See and change",
+        "moderators": {
+          "one": "{{n}} moderator",
+          "other": "{{n}} moderators"
+        },
+        "name": "Who has powers here",
+        "nameless": "{{all}}. One of them has no name here any more.",
+        "owners": {
+          "one": "{{n}} owner",
+          "other": "{{n}} owners"
+        }
+      },
+      "successor": {
+        "go": "Choose somebody",
+        "name": "If you ever lose your key",
+        "named": "{{name}} is chosen to take over from you.",
+        "nobody": "Nobody is chosen yet to take over from you."
+      },
+      "well": "Well protected."
+    },
     "surface": {
       "chat_command": "Chat /commands",
       "config_file": "Server config file",
@@ -3715,7 +3819,6 @@ window.HOS_I18N_EN = {
       "actions": {
         "about": "Everything that can be done to a server, in one list, and what was done.",
         "called": "log, history of changes, commands, everything, map, list",
-        "experts": "When you look for something that has no button of its own.",
         "name": "Every action"
       },
       "backups": {
@@ -3739,32 +3842,20 @@ window.HOS_I18N_EN = {
         "called": "wipe, delete messages, empty, clear, maintenance, unused names",
         "name": "Clean up"
       },
-      "codes": {
-        "about": "Invite somebody, make a friend with a code, or add another device of yours.",
-        "called": "invite, link, friend code, device, new phone, redeem, revoke",
-        "name": "Invites and codes"
-      },
+      "codes": {},
       "experts": "For experts",
       "experts_fold_hint": "Folds these settings away again.",
       "experts_open_hint": "Shows these settings. They work well as they are.",
-      "files": {
-        "about": "How much room everybody's files may take together, and which kinds are allowed.",
-        "called": "uploads, disk, storage, space, extensions, file types, pictures",
-        "experts": "When you want to allow only some kinds of file.",
-        "name": "Files and sizes"
-      },
+      "files": {},
       "find": {
         "all": "All topics",
         "all_hint": "Empties the search and shows the list of topics again.",
         "box_hint": "Type a word for what you want to change, like channel, mute or backup, then press the setting to go to it.",
         "none": "Nothing here by that name. Try another word, like people, message or home."
       },
-      "game_bans": {
-        "about": "Who may not come aboard. They can still talk in every channel.",
-        "called": "game ban, player, block, unban, cheating",
-        "name": "Banned from the game"
-      },
+      "game_bans": {},
       "headings": {
+        "experts": "For experts",
         "people": "People",
         "server": "The server",
         "ship": "The ship",
@@ -3773,8 +3864,8 @@ window.HOS_I18N_EN = {
         "you": "You"
       },
       "health": {
-        "about": "Whether the server is running, since when, and which version it has.",
-        "called": "status, system, running, uptime, version, services, start, stop, down",
+        "about": "Whether the server is running, and where it tells you when something is wrong.",
+        "called": "status, system, running, uptime, version, services, start, stop, down, warnings, alerts, alarm, Telegram, Discord, ntfy, webhook, phone, notify",
         "experts": "When a helper program beside the server should start or stop.",
         "name": "Health"
       },
@@ -3788,16 +3879,17 @@ window.HOS_I18N_EN = {
         "called": "house, plot, address, open, close, away, give back, release",
         "name": "Homes"
       },
-      "joining": {
-        "about": "Let everybody in, or only people with an invite code.",
-        "called": "registration, sign up, lockdown, closed, private, invite only, new members",
-        "name": "Joining"
+      "inviting": {
+        "about": "Send somebody the link to this server, or give them a code.",
+        "called": "invite, link, invite code, friend code, redeem, new members, join, sign up",
+        "name": "Inviting people"
       },
+      "joining": {},
       "keep": {
-        "about": "After this time the server deletes messages by itself.",
-        "called": "retention, delete old messages, expire, history, direct messages, mailbox, days",
-        "experts": "When organisations send so many notes that they fill the server.",
-        "name": "How long messages stay"
+        "about": "How long messages stay, and how much room everybody's files may take.",
+        "called": "retention, delete old messages, expire, history, direct messages, mailbox, days, uploads, disk, storage, space, pictures, files, erased accounts",
+        "experts": "When organisations fill the server with notes, or somebody asks how long an erased account is remembered.",
+        "name": "What the server keeps"
       },
       "line": {
         "about": "How many people can be aboard at once, and how the others wait.",
@@ -3808,7 +3900,6 @@ window.HOS_I18N_EN = {
       "linked": {
         "about": "Other servers that share channels with this one.",
         "called": "federation, peers, other servers, trust, bridge, pair",
-        "experts": "When one of the two servers is on somebody's home internet, without a web address.",
         "name": "Linked servers"
       },
       "members": {
@@ -3817,8 +3908,8 @@ window.HOS_I18N_EN = {
         "name": "Members"
       },
       "muted": {
-        "about": "Who may not write, and who may not come in. You can undo both here.",
-        "called": "unmute, unban, forgive, silence, block",
+        "about": "Who may not write, who may not come in, and who may not come aboard. You can undo each here.",
+        "called": "unmute, unban, forgive, silence, block, game ban, player, cheating",
         "name": "Muted and banned"
       },
       "name": {
@@ -3849,15 +3940,17 @@ window.HOS_I18N_EN = {
         "name": "Roles"
       },
       "rules": {
-        "about": "What everybody aboard plays by: hunger and damage, the clock, and the ship's stores.",
+        "about": "What everybody aboard plays by, like hunger and damage.",
         "called": "gameplay, difficulty, forgiving, realistic, speed of time, day, supplies, food",
+        "experts": "When time aboard should run faster or slower, or the ship's stores should work another way.",
         "name": "Rules of the game"
       },
-      "safety": {
-        "about": "What the server does by itself when a crowd of strangers or programs arrives at once.",
-        "called": "attack, spam, bots, flood, DDoS, sign-ins, limits, erased accounts",
+      "safety": {},
+      "security": {
+        "about": "What keeps strangers, robots and attacks out, and what people with powers here can do.",
+        "called": "safety, attack, spam, bots, DDoS, flood, hacked, stolen key, protection, lockdown, registration, sign up, sign-ins, closed, private, invite only, limits",
         "experts": "When real people are kept out, or too many strangers still get in.",
-        "name": "Safety"
+        "name": "Security"
       },
       "traffic": {
         "about": "How much this server has sent this month, and whether that lasts to the end of it.",
@@ -3865,14 +3958,10 @@ window.HOS_I18N_EN = {
         "name": "Traffic"
       },
       "unsaved": "Something here is not saved yet.",
-      "warnings": {
-        "about": "Where the server writes to you when something is wrong.",
-        "called": "alerts, alarm, Telegram, Discord, ntfy, webhook, phone, notify",
-        "name": "Warnings"
-      },
+      "warnings": {},
       "you": {
-        "about": "Your role here, your key, and how to leave.",
-        "called": "key, identity, profile, notifications, network, disconnect, leave, log out",
+        "about": "Your role here, your key, your other devices, and how to leave.",
+        "called": "key, identity, profile, notifications, network, disconnect, leave, log out, device, new phone, lost phone, revoke",
         "name": "You on this server"
       }
     }
@@ -23273,7 +23362,7 @@ window.HOS_I18N_EN = {
     "allowances_intro": "Each person has an allowance of their own, so a flood of strangers can't use up anybody else's. The owner has no limit.",
     "allowances_title": "How much one person may do in a minute",
     "attack_sign_ins_per_minute": "It starts at this many newcomers",
-    "attack_sign_ins_per_minute_hint": "With When needed chosen, this many strangers signing in within a minute start the protection.",
+    "attack_sign_ins_per_minute_hint": "With By itself chosen, this many strangers signing in within a minute start the protection.",
     "col_messages": "Messages",
     "col_sign_ins": "Sign-ins",
     "connect_first": "Connect to the server to see this.",
@@ -23309,20 +23398,20 @@ window.HOS_I18N_EN = {
     "sign_ins_per_minute_per_address": "Newcomers from one place",
     "sign_ins_per_minute_per_address_hint": "Past this number each newcomer from there solves the puzzle, instead of being turned away.",
     "slots": "There is room for {{max}}. Here now: {{known}} the server knows, {{newcomers}} newcomers, {{opening}} coming in. {{reserved}} places are kept for the ones it knows.",
-    "switch_auto": "When needed",
+    "switch_auto": "By itself",
     "switch_auto_hint": "Best for nearly every server. The protection starts by itself when too many come at once, and stops five minutes after.",
-    "switch_label": "Protect this server",
-    "switch_off": "Never",
+    "switch_label": "Protection against attacks",
+    "switch_off": "Off",
     "switch_off_hint": "The protection never starts by itself. A place that tries too often still has to solve the puzzle.",
-    "switch_on": "Always",
-    "switch_on_hint": "Every newcomer solves the puzzle, all the time. For when you know somebody means to flood this server.",
+    "switch_on": "Always on",
+    "switch_on_hint": "Every newcomer solves the puzzle, all the time. For when you know somebody means to attack this server.",
     "tier_admin": "Admin",
     "tier_hint": "Shows what somebody like this may do.",
     "tier_member": "Been here for a while",
     "tier_mod": "Moderator",
     "tier_new": "New here",
     "tier_verified": "Verified",
-    "title": "When too many come at once"
+    "title": "Protection against attacks"
   },
   "flood_day": {
     "hens": "Until then the hens are checking every single one for comfy spots.",

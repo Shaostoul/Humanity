@@ -1566,6 +1566,9 @@ impl Storage {
         // Admin section. WS protocol: server_settings_request /
         // server_settings_update broadcast a fresh server_settings_state
         // to all clients on change.
+        // (A database from before 2026-12-25 also has `allowed_file_extensions`, which nothing reads or writes any
+        // more: which files are taken is src/relay/upload_rules.rs. It has a default, so it stays there unused, and
+        // the program from before still starts on that database.)
         conn.execute_batch(
             "CREATE TABLE IF NOT EXISTS server_settings (
                 id INTEGER PRIMARY KEY CHECK (id = 1),
@@ -1578,7 +1581,6 @@ impl Storage {
                 max_upload_mb             INTEGER NOT NULL DEFAULT 25,
                 voice_channels_enabled    INTEGER NOT NULL DEFAULT 1,
                 video_streaming_enabled   INTEGER NOT NULL DEFAULT 1,
-                allowed_file_extensions   TEXT    NOT NULL DEFAULT 'png,jpg,jpeg,gif,webp,pdf,txt,md',
                 max_uploads_per_user      INTEGER NOT NULL DEFAULT 4,
                 max_total_upload_mb       INTEGER NOT NULL DEFAULT 500,
                 max_uploads_per_user_unverified INTEGER NOT NULL DEFAULT 4,

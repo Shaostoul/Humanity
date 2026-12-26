@@ -231,8 +231,8 @@ The stored-data classes removed or bounded after the sealed-sender cutover:
     - and never more than `erased_accounts_cap` rows (server setting, default
       100,000): when full, the oldest go first, so a flood of erases cannot grow
       it without bound.
-    Both settings are in Server Settings > Safety > Erased
-    accounts. The person reads the real number of days before erasing (native
+    Both settings are in Server Settings > What the server keeps,
+    "For experts". The person reads the real number of days before erasing (native
     Settings > Account, web Erase account) and again in the receipt:
     "After the erase this server remembers for up to 30 days that this account
     was erased, as a one-way fingerprint that is not your name or your data,

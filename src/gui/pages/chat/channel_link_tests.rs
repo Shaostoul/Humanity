@@ -245,7 +245,7 @@ fn the_invite_link_is_the_servers_own_chat_address() {
     assert!(state.shell.toasts.iter().any(|t| t.text == said), "and says what was copied: {:?}", state.shell.toasts.iter().map(|t| &t.text).collect::<Vec<_>>());
 
     let mut state = two_servers();
-    state.servers.server_settings_page.topic = "codes".into();
+    state.servers.server_settings_page.topic = "inviting".into();
     let out = settled(&ctx, &theme, &mut state, View::Settings);
     assert!(find_text_in_shapes(&out.shapes, "https://home.example/chat").is_some(), "Server Settings shows this server's chat address");
     let outs = press(&ctx, &theme, &mut state, View::Settings, copy, egui::PointerButton::Primary);
@@ -254,7 +254,7 @@ fn the_invite_link_is_the_servers_own_chat_address() {
     let private = humanity_core::i18n::t("chat.invite_private");
     let mut state = two_servers();
     on_this_computer(&mut state);
-    state.servers.server_settings_page.topic = "codes".into();
+    state.servers.server_settings_page.topic = "inviting".into();
     let out = settled(&ctx, &theme, &mut state, View::Settings);
     assert!(find_text_in_shapes(&out.shapes, private).is_some(), "Server Settings says a server with no public address has a link that opens only here");
     open_server_menu(&ctx, &theme, &mut state);

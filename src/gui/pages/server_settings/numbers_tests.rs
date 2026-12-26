@@ -21,6 +21,7 @@ fn at_the_line() -> Shown {
 
 /// A NUMBER IS SAVED WITH ONE PRESS AND PUT BACK WITH ONE: only what was typed goes, the page says what is not saved
 /// yet, and after the Save the old number is a press away.
+/// Seen red 2026-12-25 with nothing kept from before the Save.
 #[test]
 fn only_what_was_typed_is_sent_and_one_press_takes_it_back() {
     let mut p = at_the_line();
@@ -41,6 +42,7 @@ fn only_what_was_typed_is_sent_and_one_press_takes_it_back() {
 }
 
 /// WHAT IS TYPED AND NOT SAVED IS DROPPED with the same button, and nothing is sent.
+/// Seen red 2026-12-25 with what was typed kept after the server's answer.
 #[test]
 fn what_was_not_saved_is_dropped() {
     let mut p = at_the_line();
@@ -53,6 +55,7 @@ fn what_was_not_saved_is_dropped() {
 
 /// NO NUMBER IS TYPED THAT THE SERVER REFUSES: every box knows its least and its most from the registry, and one that
 /// may be 0 says what 0 means there.
+/// Seen red 2026-12-25 with a box one longer than the registry's.
 #[test]
 fn every_box_goes_as_far_as_the_registry_lets_it() {
     for (action, numbers) in forms() {
@@ -73,6 +76,7 @@ fn every_box_goes_as_far_as_the_registry_lets_it() {
 }
 
 /// 0 IS SAID IN A WORD where it is no small number: "means no limit" stands there in place of "GB a month".
+/// Seen red 2026-12-25 with 0 written as a number.
 #[test]
 fn nought_is_said_in_a_word() {
     let (mut p, _sent) = connected_as("admin", Vec2::new(1600.0, 2200.0));

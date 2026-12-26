@@ -760,7 +760,7 @@ fn draw_config_tab(ui: &mut egui::Ui, theme: &Theme, state: &mut GuiState) {
     let items = [
         (t("relay_control.config_roles"), t("relay_control.config_roles_desc"), "roles"),
         (t("server_settings.page.channels_title"), t("relay_control.config_channels_desc"), "channels"),
-        (t("server_settings.topics.joining.name"), t("server_settings.topics.joining.about"), "joining"),
+        (t("server_settings.topics.security.name"), t("server_settings.topics.security.about"), "security"),
         (t("relay_control.config_announcements"), t("relay_control.config_announcements_desc"), "channels"),
         (t("server_settings.topics.linked.name"), t("relay_control.config_federation_desc"), "linked"),
     ];

@@ -51,7 +51,7 @@ fn prune_tab(i: usize) -> (&'static str, &'static str) {
     }
 }
 
-/// What Server Settings > Files and sizes says where the section went, beside its "Open them" (the
+/// What Server Settings > What the server keeps says where the section went, beside its "Open them" (the
 /// website's /server-settings says the same words: web/pages/server-settings.html).
 pub(crate) fn pointer_line() -> &'static str {
     t("files.admin.pointer_line")

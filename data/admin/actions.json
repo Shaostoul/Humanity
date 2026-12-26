@@ -43,7 +43,7 @@
     { "id": "maintenance", "label": "Clean up", "description": "Clearing history and tidying up after accounts nobody uses." },
     { "id": "backups", "label": "Backups", "description": "Copies of this server's database: the ones kept beside it, the continuous copy sent somewhere else, proving a copy restores, and other servers' copies kept here." },
     { "id": "system", "label": "System", "description": "The server's health, and its data folder." },
-    { "id": "flood", "label": "Safety", "description": "How this server keeps a flood of strangers from crowding out the people it knows (docs/design/flood-defense.md): room kept for known members (a member signing in at capacity closes a connection that has not signed in, never the other way round), allowances by role counted by key once a sign-in is proven, and a short puzzle newcomers solve while the server is under heavy load. Known members are spared it unless their address used up its own sign-in allowance or a failed signature from it put it under watch." },
+    { "id": "flood", "label": "Protection against attacks", "description": "How this server keeps a flood of strangers from crowding out the people it knows (docs/design/flood-defense.md): room kept for known members (a member signing in at capacity closes a connection that has not signed in, never the other way round), allowances by role counted by key once a sign-in is proven, and a short puzzle newcomers solve while the server is under heavy load. Known members are spared it unless their address used up its own sign-in allowance or a failed signature from it put it under watch." },
     { "id": "line", "label": "The line for the shared world", "description": "How many people may be in the shared world at once, and how the rest wait their turn (docs/design/flood-defense.md, section 15). The chat and the website never have a line. Measured on a server with 4 processor cores: 200 people in one crowd cost about 120 megabits a second and half a core, 400 about 250 to 320 megabits and more than a core, and what they see of each other comes seconds late." },
     { "id": "traffic", "label": "Traffic this month", "description": "What this server's host lets it send in a month, what is used, and how long it lasts at this rate (docs/design/flood-defense.md, section 17). When it would run out before the month ends the shared world takes fewer people at once; near the end it takes nobody new, and the chat and the website keep the rest." },
     { "id": "homes", "label": "Homes on the ship", "description": "Whether people may have a home on this server's ship yet, whether the map of them is shown, and how long one is kept for somebody who does not sign in (docs/design/ship-homes-and-logistics.md, questions 19 and 20). Nobody loses a home while any is free: only when somebody asks and every home is taken does the one of the person away longest go to them, with what stood on it packed and kept for its owner." },
@@ -440,7 +440,7 @@
 
     {
       "id": "flood.status",
-      "label": "Flood defense: what the server sees",
+      "label": "Protection against attacks: what the server sees",
       "description": "The settings in force and what the server sees now: whether it is defending itself and why, the puzzle's size, the connections in use (opening, newcomers, known members) against the share kept for known members, and how many puzzles were asked, answered and refused since it started.",
       "category": "flood",
       "role": "admin",
@@ -451,7 +451,7 @@
 
     {
       "id": "flood.attack",
-      "label": "Flood defense: the attack switch",
+      "label": "Protection against attacks: the switch",
       "description": "Auto: the server asks newcomers for the puzzle by itself while sign-ins flood in, and stops five minutes after. On: always ask newcomers (a server you know is being targeted). Off: the attack state never asks, but the puzzle is still asked of an address that used up its own sign-in allowance (instead of refusing it) and of a known key's claim from an address under watch after a failed signature.",
       "category": "flood",
       "role": "admin",
@@ -464,7 +464,7 @@
 
     {
       "id": "flood.limits",
-      "label": "Flood defense: the shared limits",
+      "label": "Protection against attacks: the shared limits",
       "description": "The numbers every newcomer and every address shares. A field left empty keeps what it has. The puzzle never goes past 16 bits, about a second and a half on a low-end phone.",
       "category": "flood",
       "role": "admin",
@@ -564,7 +564,7 @@
     },
     {
       "id": "flood.allowance",
-      "label": "Flood defense: one tier's allowance",
+      "label": "Protection against attacks: one role's allowance",
       "description": "How many sign-ins a minute and messages a minute one tier may use, counted by each person's key, never their address. 0 means no limit. A field left empty keeps what it has. Tiers: new, member (an account here old enough to count as known), verified, mod, admin. The owner's allowance is always no limit and cannot be set.",
       "category": "flood",
       "role": "admin",
@@ -702,6 +702,16 @@
       "run": "here"
     },
     {
+      "id": "members.powers",
+      "label": "Who has powers here?",
+      "description": "Everybody who can do more here than write: the owner, the admins and the moderators, by name.",
+      "category": "members",
+      "role": "admin",
+      "danger": "read",
+      "inputs": [],
+      "run": "here"
+    },
+    {
       "id": "members.role",
       "label": "Give a member a role",
       "description": "Give a member any role this server has: admin, mod, donor, verified, unverified (no role), or one made here under Roles. The owner's role is never given.",
@@ -709,7 +719,7 @@
       "role": "admin",
       "danger": "caution",
       "inputs": [
-        { "name": "name", "label": "Their name", "kind": "text", "required": true, "max_len": 64 },
+        { "name": "name", "label": "Their name", "kind": "text", "required": true, "max_len": 64, "hint": "or the letters the server knows them by, for somebody with powers whose name was freed" },
         { "name": "role", "label": "The role's id", "kind": "text", "required": true, "max_len": 64, "hint": "admin, mod, donor, verified, unverified, or the id of a role made here" }
       ],
       "run": "here"

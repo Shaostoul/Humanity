@@ -38,6 +38,7 @@ fn the_page_never_edits_defaults_as_if_they_were_the_servers_settings() {
 /// WHEN SETTINGS ARRIVE, every field without an edit follows them and an edited one keeps its edit, so nothing
 /// that is shown is older than the server's; and a topic says so when somebody else changed what is being
 /// edited in it, until the edit is gone. Through the state, as the frame does it.
+/// Seen red 2026-12-25 with what was typed taken for the server's once it was another's before.
 #[test]
 fn every_field_follows_the_server_until_it_is_edited() {
     let older = ServerSettings::default();
@@ -81,6 +82,7 @@ fn every_field_follows_the_server_until_it_is_edited() {
 
 /// A SAVE SENDS ITS OWN TOPIC'S FIELDS AND NO OTHERS, and the relay reads them; what was typed under another
 /// heading stays, unsaved. With no connection nothing goes, what was typed stays, and the page says so.
+/// Seen red 2026-12-25 with one more field in every message.
 #[test]
 fn a_save_sends_its_own_topics_fields_and_no_others() {
     let mut draft = real();
@@ -109,9 +111,10 @@ fn a_save_sends_its_own_topics_fields_and_no_others() {
 
 /// EVERY FORM'S FIELDS ARE SETTINGS THE SERVER HAS AND TAKES: each is a field of its record, and the update
 /// that names it is read with it. (A field the relay did not know would be dropped without a word.)
+/// Seen red 2026-12-25 with a field under a name the server has not.
 #[test]
 fn every_forms_fields_are_settings_the_server_takes() {
-    let forms = [NAME, FILES_SPACE, FILES_KINDS, KEEP_ROOMS, KEEP_MAIL, KEEP_ORG_MAIL, ERASED, SERVICES, MASTER, LOCAL_ROOM, MEDIA];
+    let forms = [NAME, FILES_SPACE, KEEP_ROOMS, KEEP_MAIL, KEEP_ORG_MAIL, ERASED, SERVICES, MASTER, LOCAL_ROOM, MEDIA];
     let mut all = BTreeSet::new();
     for fields in forms {
         let frame = update_frame(&real(), fields);
@@ -128,6 +131,7 @@ fn every_forms_fields_are_settings_the_server_takes() {
 /// THE RELAY'S OWN WORDS SURVIVE: they are never read from a client, so a copy put back in part keeps them.
 /// ONE STEP BACK: what is typed and not saved is dropped; with nothing typed the last Save is undone, by saving what was
 /// there before it, once. A Save the server has not answered has nothing to undo yet.
+/// Seen red 2026-12-25 with Undo still offered after it.
 #[test]
 fn a_save_is_taken_back_once() {
     let mut draft = real();
@@ -152,6 +156,7 @@ fn a_save_is_taken_back_once() {
     assert!(names().is_empty() && !undoes(&state, NAME), "and that is all");
 }
 
+/// Seen red 2026-12-25 with the server's note thrown away.
 #[test]
 fn the_relays_own_words_stay_with_the_copy() {
     let mut saved = real();

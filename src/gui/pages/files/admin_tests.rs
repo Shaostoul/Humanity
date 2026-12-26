@@ -1,4 +1,4 @@
-//! Headless tests of Server Settings > Files and sizes (files/admin.rs; moved with it from
+//! Headless tests of Server Settings > What the server keeps (files/admin.rs; moved with it from
 //! server_settings/media_tests.rs, unchanged but for that path, Media round 5). Each was seen to
 //! fail once before it passed; what it saw red is in its comment.
 

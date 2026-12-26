@@ -6,6 +6,7 @@ use crate::gui::pages::server_settings::contents::tests::{connected_as, frames, 
 use crate::relay::storage::{BannedUser, MutedUser};
 
 /// EACH IS IN THE LIST WITH THEIR NAME AND SINCE WHEN, and one press gives it back, to that very key.
+/// Seen red 2026-12-25 with the day written in numbers, and with a ban lifted by the message that unmutes.
 #[test]
 fn a_press_gives_it_back() {
     let (mut p, sent) = connected_as("admin", Vec2::new(1600.0, 1600.0));
@@ -37,6 +38,7 @@ fn a_press_gives_it_back() {
 }
 
 /// A MODERATOR sees who is muted, and nothing of who is banned.
+/// Seen red 2026-12-25 with a moderator shown who is banned.
 #[test]
 fn a_moderator_sees_who_is_muted() {
     let (mut p, _sent) = connected_as("mod", Vec2::new(1600.0, 1600.0));

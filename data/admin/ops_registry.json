@@ -180,7 +180,7 @@
       "what": "Blocks or unblocks anyone new from joining the server; existing members are unaffected. Note: by default a restart re-opens registration unless REGISTRATION_DEFAULT_OPEN=false is set (see the config row).",
       "where": "native-app",
       "audience": "any-admin",
-      "how": "Server Settings > Joining: the switch New people can join (src/gui/pages/server_settings/joining.rs), through the signed action registry POST /api/admin/actions/run (src/relay/admin/registration.rs): registration.status, registration.open.",
+      "how": "Server Settings > Security: Who may join (src/gui/pages/server_settings/joining.rs), through the signed action registry POST /api/admin/actions/run (src/relay/admin/registration.rs): registration.status, registration.open.",
       "also_available": [
         "chat-command: /lockdown"
       ]
@@ -190,7 +190,7 @@
       "what": "Creates a single-use code (valid 24 hours) that lets one new person join even while lockdown is on.",
       "where": "native-app",
       "audience": "moderator",
-      "how": "Server Settings > Joining > Make a code (src/gui/pages/server_settings/joining.rs), through the signed action registry POST /api/admin/actions/run (src/relay/admin/registration.rs): registration.invite.",
+      "how": "Server Settings > Inviting people > Make a code (src/gui/pages/server_settings/joining.rs), through the signed action registry POST /api/admin/actions/run (src/relay/admin/registration.rs): registration.invite.",
       "also_available": [
         "chat-command: /invite"
       ]
@@ -343,7 +343,7 @@
       "what": "Sets the server's public name and blurb, the total upload storage cap in MB, and which file types people may upload. The in-app value is saved to the database and wins over the config file.",
       "where": "native-app",
       "audience": "any-admin",
-      "how": "Server Settings: Name and welcome, Files and sizes, How long messages stay and Safety, each with its own Save (server_settings_update with that topic's fields; src/gui/pages/server_settings/settings_draft.rs).",
+      "how": "Server Settings: Name and welcome and What the server keeps, each with its own Save (server_settings_update with that topic's fields; src/gui/pages/server_settings/settings_draft.rs).",
       "also_available": [
         "config-file: boot defaults 'server_name'/'server_description' in data/server-config.json, restart to apply; resolution order DB > json > SERVER_NAME env (src/relay/relay.rs:241-253; src/relay/api.rs:1532-1555). Caveat: announcements/federation gossip use the SERVER_NAME env directly (src/relay/handlers/announce.rs:36-37, federation.rs:120,238)"
       ]
@@ -353,7 +353,7 @@
       "what": "When someone erases their account here, the server remembers that it was erased (a one-way fingerprint of their key, the day, and the number of days promised then, nothing else) so their other devices do not sign them up again by themselves. Set how many days that is kept (default 30, 1 to 365) and the most entries kept at once (default 100,000; when full, the oldest go first). People read the number of days before they erase, so a longer number applies only to erases made after the change, while a shorter one applies to every entry at once. Older entries are deleted at relay start, every six hours, and as soon as this is saved.",
       "where": "native-app",
       "audience": "any-admin",
-      "how": "Server Settings > Safety, For experts > Accounts people erased, then Save (server_settings_update fields erased_accounts_ttl_days and erased_accounts_cap; src/gui/pages/server_settings.rs, relay src/relay/storage/erased_accounts.rs, src/relay/handlers/sign_ups.rs)."
+      "how": "Server Settings > What the server keeps, For experts > Accounts people erased, then Save (server_settings_update fields erased_accounts_ttl_days and erased_accounts_cap; src/gui/pages/server_settings.rs, relay src/relay/storage/erased_accounts.rs, src/relay/handlers/sign_ups.rs)."
     },
     {
       "name": "Server-wide kill switches (streaming, voice, images, files)",
@@ -421,7 +421,7 @@
       "name": "Account and device self-service (owner included)",
       "what": "Copy the server invite link, link a new device with a one-time code, remove a lost or stolen device, create and redeem friend codes, and disconnect or leave; available to every member.",
       "where": "native-app",
-      "how": "Server Settings > Invites and codes (src/gui/pages/server_settings.rs draw_codes); buttons send /link, /revoke <keyprefix>, /friend-code, /redeem <code>.",
+      "how": "Server Settings > You on this server (another device, a lost one) and Inviting people (friend codes; src/gui/pages/server_settings.rs draw_devices, draw_friend_code); buttons send /link, /revoke <keyprefix>, /friend-code, /redeem <code>.",
       "also_available": [
         "chat-command: /link (src/relay/relay.rs:3720), /revoke (relay.rs:4000), /friend-code (relay.rs:4449), /redeem (relay.rs:4455)"
       ]
@@ -632,20 +632,20 @@
       "what": "Where this server's warnings go (the relay watchdog and the disk guard): ntfy, Discord or Slack, a Telegram chat, or any webhook. List, add, change, turn on or off, remove, and send a test that says what the other end answered. An address or token is shown back only by its host and last characters.",
       "where": "native-app",
       "audience": "any-admin",
-      "how": "Server Settings > Warnings (src/gui/pages/server_settings/alerts.rs; on the website, the admin page's Alert channels panel), through the signed action registry: alerts.list, alerts.add, alerts.update, alerts.set_enabled, alerts.remove, alerts.test (src/relay/admin/alerts.rs). They edit the same data/alert-channels.secrets.json scripts/humanity-alert.js reads (HUMANITY_ALERT_CONFIG moves it for both).",
+      "how": "Server Settings > Health, Tell me when something is wrong (src/gui/pages/server_settings/alerts.rs; on the website, the admin page's Alert channels panel), through the signed action registry: alerts.list, alerts.add, alerts.update, alerts.set_enabled, alerts.remove, alerts.test (src/relay/admin/alerts.rs). They edit the same data/alert-channels.secrets.json scripts/humanity-alert.js reads (HUMANITY_ALERT_CONFIG moves it for both).",
       "also_available": [
         "web-page: the admin page, Alert channels",
         "config-file: data/alert-channels.secrets.json on the server, by hand"
       ]
     },
     {
-      "name": "Flood defense: room kept for known members, allowances by role, the sign-in puzzle",
+      "name": "Protection against attacks: room kept for known members, allowances by role, the sign-in puzzle",
       "what": "See whether the server is defending itself from a flood of sign-ins and why, and set every limit: the share of connections kept for known members, the per-address limits, the account age that counts as known, when the defense starts, the puzzle's size, and each role's sign-ins and messages a minute. The attack switch holds the defense on or off, or lets it act by itself.",
       "where": "native-app",
       "audience": "any-admin",
-      "how": "Server Settings > Safety (src/gui/pages/server_settings/flood.rs; on the website, the admin page's Flood defense panel), through the signed action registry: flood.status, flood.attack, flood.limits, flood.allowance (src/relay/admin/flood.rs `show`, `attack`, `limits`, `allowance`). Kept in the database (server_state, flood_defense); docs/design/flood-defense.md.",
+      "how": "Server Settings > Security, and its For experts (src/gui/pages/server_settings/flood.rs; on the website, the admin page's panel Protection against attacks), through the signed action registry: flood.status, flood.attack, flood.limits, flood.allowance (src/relay/admin/flood.rs `show`, `attack`, `limits`, `allowance`). Kept in the database (server_state, flood_defense); docs/design/flood-defense.md.",
       "also_available": [
-        "web-page: the admin page, Flood defense"
+        "web-page: the admin page, Protection against attacks"
       ]
     },
     {

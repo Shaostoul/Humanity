@@ -37,6 +37,7 @@ fn order(p: &Shown) -> Vec<&str> {
 
 /// ONLY THE CHOSEN CHANNEL IS OPEN: the list has them all under their headings, with one channel's boxes beside
 /// it, and every box and switch has a word, which says what it does now.
+/// Seen red 2026-12-25 with the list left out for good once there is a channel.
 #[test]
 fn the_list_has_them_all_and_one_is_open() {
     let (mut p, _sent) = at_channels(TALL);
@@ -60,6 +61,7 @@ fn the_list_has_them_all_and_one_is_open() {
 
 /// A CHANGE IS SAVED WITH ONE PRESS, SAID, AND PUT BACK WITH ONE: before a Save it is only dropped, after it the
 /// server is told the old values again.
+/// Seen red 2026-12-25 with nothing kept from before the Save.
 #[test]
 fn a_change_is_saved_said_and_put_back() {
     let (mut p, sent) = at_channels(TALL);
@@ -92,6 +94,7 @@ fn a_change_is_saved_said_and_put_back() {
 }
 
 /// WHAT CANNOT BE SAVED STAYS TYPED, and the page says why; what a shorter time deletes is said before Save.
+/// Seen red 2026-12-25 with a name of spaces taken for a name.
 #[test]
 fn what_is_not_saved_stays_typed_and_says_why() {
     let (mut p, sent) = at_channels(TALL);
@@ -116,6 +119,7 @@ fn what_is_not_saved_stays_typed_and_says_why() {
 }
 
 /// DELETE ASKS FIRST and says what is lost; only the yes sends it.
+/// Seen red 2026-12-25 with Delete deleting at the first press.
 #[test]
 fn delete_asks_first() {
     let (mut p, sent) = at_channels(TALL);
@@ -136,6 +140,7 @@ fn delete_asks_first() {
 
 /// A CHANNEL MOVES by a press on Move up or Move down, and by dragging it with the mouse, under another heading
 /// too; the list shows it at once.
+/// Seen red 2026-12-25 with a drag downward landing one place too far.
 #[test]
 fn a_channel_moves_by_a_button_and_by_dragging() {
     let (mut p, sent) = at_channels(TALL);
@@ -162,6 +167,7 @@ fn a_channel_moves_by_a_button_and_by_dragging() {
     assert_eq!((told.len(), told[0]["heading"].as_str(), told[0].get("name")), (1, Some("The ship"), None), "{told:?}");
 }
 
+/// Seen red 2026-12-25 with a drag downward landing one place too far.
 #[test]
 fn an_order_is_every_channel_heading_by_heading() {
     let ids = || vec![vec!["a".to_string(), "b".into(), "c".into()], vec!["x".into(), "y".into()]];
@@ -175,6 +181,7 @@ fn an_order_is_every_channel_heading_by_heading() {
 
 /// A NEW CHANNEL'S NAME is made one the server takes, and said before it is made; a name that is there is refused.
 /// The new one is opened when it comes.
+/// Seen red 2026-12-25 with a name one letter longer than the server takes.
 #[test]
 fn a_new_channel_is_made_and_opened() {
     for (typed, made) in [("Spare Parts", "spare-parts"), ("  --  Garden!! ", "garden"), ("花园", ""), ("a-", "a"), ("abcdefghijklmnopqrstuvwxyz", "abcdefghijklmnopqrstuvwx")] {
@@ -198,6 +205,7 @@ fn a_new_channel_is_made_and_opened() {
 }
 
 /// A NARROW WINDOW has the list, or the channel with a way back to it.
+/// Seen red 2026-12-25 with one shown before anybody pressed it.
 #[test]
 fn a_narrow_window_has_the_list_or_the_channel() {
     let (mut p, _sent) = at_channels(PHONE);
@@ -211,6 +219,7 @@ fn a_narrow_window_has_the_list_or_the_channel() {
 }
 
 /// "FIND A SETTING" BRINGS A CHANNEL'S SETTING INTO SIGHT, in the pane it scrolls in.
+/// Seen red 2026-12-25 with a setting never scrolled to.
 #[test]
 fn a_channels_setting_is_brought_into_sight() {
     let (mut p, _sent) = at_channels(Vec2::new(1600.0, 420.0));

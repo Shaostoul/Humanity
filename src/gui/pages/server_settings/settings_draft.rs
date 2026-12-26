@@ -33,7 +33,6 @@ pub(crate) type Fields = [&'static str];
 
 pub(crate) const NAME: &Fields = &["server_name", "server_description"];
 pub(crate) const FILES_SPACE: &Fields = &["max_total_upload_mb"];
-pub(crate) const FILES_KINDS: &Fields = &["allowed_file_extensions"];
 pub(crate) const KEEP_ROOMS: &Fields = &["message_keep_minutes"];
 pub(crate) const KEEP_MAIL: &Fields = &["dm_mailbox_ttl_days"];
 pub(crate) const KEEP_ORG_MAIL: &Fields = &["org_mail_ttl_days", "door_day_mib"];

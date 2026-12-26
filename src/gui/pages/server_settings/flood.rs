@@ -1,15 +1,15 @@
-//! Server Settings > Safety: a crowd of strangers at once (2026-11-27, docs/design/flood-defense.md, section 7):
-//! what the server sees (whether it defends itself, who is connected, the puzzles asked) and whether newcomers get
-//! a puzzle; under "For experts", the shared limits and how much each role may do in a minute. Every control runs an
-//! action of the server's registry (`flood.*`, src/relay/admin/flood.rs); the website's Server settings page has the
-//! same panel (web/pages/server-settings-console.js).
+//! The protection against attacks (2026-11-27, docs/design/flood-defense.md, section 7): a crowd of strangers at
+//! once. Whether it wakes up by itself is a line of Server settings > Security ([`choice`]); its exact numbers, who
+//! is connected and what was counted stand under "For experts" there ([`draw_more`]). Every control runs an action
+//! of the server's registry (`flood.*`, src/relay/admin/flood.rs); the website's Server settings page has the same
+//! (web/pages/server-settings-console.js).
 
-use egui::RichText;
-use humanity_core::i18n::{t, tf};
+use humanity_core::i18n::{t, t_dyn, tf};
 use serde_json::{json, Value};
 
 use super::admin_api::{run_action, server_base};
 use super::numbers::{self, Number};
+use super::{doing, security};
 use crate::gui::theme::Theme;
 use crate::gui::widgets;
 use crate::gui::widgets::hint::Hint;
@@ -44,7 +44,7 @@ pub(crate) const TIERS: [(&str, &str); 5] = [
     ("admin", "flood.tier_admin"),
 ];
 
-/// Whether newcomers get a puzzle: the switch's value, then the keys of its name and its hint.
+/// The protection's choices: the switch's value, then the keys of its name and its hint.
 const PUZZLE: [(&str, &str, &str); 3] = [("auto", "flood.switch_auto", "flood.switch_auto_hint"), ("on", "flood.switch_on", "flood.switch_on_hint"), ("off", "flood.switch_off", "flood.switch_off_hint")];
 
 /// The inputs a Save sends: each typed box that holds a whole number, by its name; nothing else.
@@ -78,46 +78,14 @@ fn view(ui: &mut egui::Ui, theme: &Theme, state: &mut GuiState) -> Option<Value>
     state.servers.admin_console.flood.clone()
 }
 
-pub(crate) fn draw(ui: &mut egui::Ui, theme: &Theme, state: &mut GuiState) {
-    widgets::subsection_label(ui, theme, t("flood.title"));
-    widgets::body_hint(ui, theme, t("flood.intro"));
-    ui.add_space(theme.spacing_sm);
-    if let Some(view) = view(ui, theme, state) {
-        let say = |ui: &mut egui::Ui, words: String, ink: egui::Color32, size: f32| {
-            ui.add(egui::Label::new(RichText::new(words).size(size).color(ink)).wrap());
-        };
-        let on = view["attack"]["on"] == true;
-        let (now, ink) = if on { (t("flood.on"), theme.warning()) } else { (t("flood.off"), theme.success()) };
-        say(ui, now.to_string(), ink, theme.font_size_body);
-        if on {
-            // The server's own sentence for why (its words, like every relay notice).
-            say(ui, view["attack"]["why"].as_str().unwrap_or_default().to_string(), theme.text_secondary(), theme.font_size_small);
-        }
-        let n = |v: &Value| v.as_u64().unwrap_or(0);
-        let s = &view["slots"];
-        say(
-            ui,
-            tf("flood.slots", &[("newcomers", &n(&s["newcomers"])), ("known", &n(&s["known"])), ("opening", &n(&s["opening"])), ("max", &n(&s["max"])), ("reserved", &n(&s["reserved"]))]),
-            theme.text_secondary(),
-            theme.font_size_small,
-        );
-        ui.add_space(theme.spacing_md);
-        widgets::subsection_label(ui, theme, t("flood.switch_label"));
-        let chosen = PUZZLE.iter().position(|(value, ..)| view["settings"]["attack"] == *value).unwrap_or(0);
-        let names = PUZZLE.map(|(_, name, _)| t(name).to_string());
-        let hints = PUZZLE.map(|(.., hint)| t(hint));
-        if let Some(i) = ui.horizontal_wrapped(|ui| widgets::cover_tile::choice_pills(ui, theme, &names, chosen, &hints)).inner.filter(|i| *i != chosen) {
-            run_action(state, "flood.attack", json!({ "switch": PUZZLE[i].0 }), None);
-        }
-        // What the one chosen means, without a pointer to rest on it.
-        widgets::body_hint(ui, theme, hints[chosen]);
-    }
-    let (ok, words) = &state.servers.admin_console.flood_status;
-    if !words.is_empty() {
-        ui.add(egui::Label::new(RichText::new(words).size(theme.font_size_small).color(if *ok { theme.text_muted() } else { theme.danger() })).wrap());
-    }
-    if widgets::Button::ghost(t("line_admin.refresh")).hint("flood.refresh_hint").show(ui, theme) {
-        run_action(state, "flood.status", json!({}), None);
+/// Whether it wakes up by itself, is always awake, or never: in its line of Security.
+pub(super) fn choice(ui: &mut egui::Ui, theme: &Theme, state: &mut GuiState) {
+    let Some(view) = &state.servers.admin_console.flood else { return };
+    let chosen = PUZZLE.iter().position(|(value, ..)| view["settings"]["attack"] == *value).unwrap_or(0);
+    let pressed = security::pills(ui, theme, chosen, PUZZLE.map(|(_, name, _)| name), PUZZLE.map(|(.., hint)| hint));
+    if let Some(i) = pressed.filter(|_| !doing::waits(state, "flood.attack")) {
+        let (value, name, _) = PUZZLE[i];
+        doing::run(state, "flood.attack", json!({ "switch": value }), move |_| tf("server_settings.security.attacks.set", &[("how", &t_dyn(name))]));
     }
 }
 
@@ -126,6 +94,16 @@ pub(crate) fn draw_more(ui: &mut egui::Ui, theme: &Theme, state: &mut GuiState) 
     let Some(view) = view(ui, theme, state) else { return };
     let settings = &view["settings"];
     widgets::subsection_label(ui, theme, t("flood.limits_title"));
+    widgets::body_hint(ui, theme, t("flood.intro"));
+    ui.add_space(theme.spacing_xs);
+    // Why it is awake, in the server's own sentence (its words, like every relay notice).
+    let attack = &view["attack"];
+    if let Some(why) = attack["why"].as_str().filter(|why| !why.is_empty() && attack["on"] == true) {
+        widgets::body_hint(ui, theme, why);
+    }
+    let s = |name: &str| view["slots"][name].as_u64().unwrap_or(0);
+    let room = [("newcomers", s("newcomers")), ("known", s("known")), ("opening", s("opening")), ("max", s("max")), ("reserved", s("reserved"))];
+    widgets::body_hint(ui, theme, &tf("flood.slots", &room.each_ref().map(|(name, n)| (*name, n as &dyn std::fmt::Display))));
     let n = |name: &str| view["counts"][name].as_u64().unwrap_or(0);
     widgets::body_hint(
         ui,

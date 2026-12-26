@@ -77,6 +77,15 @@ pub fn log_moderation(state: &RelayState, caller_key: &str, cmd: &str, applied: 
     }
 }
 
+/// `members.powers`: everybody who can do more here than write, by name and role, the owner first. Unlike the
+/// People page's list (`/api/members?staff=1`) nobody can stay out of this one: only admins read it, and it is
+/// where somebody who got powers without anybody knowing is found. Each is a row as the member list has it.
+pub async fn powers(state: Arc<RelayState>, _caller: Caller, _inputs: Inputs) -> Result<Ran, Refusal> {
+    let read = crate::relay::handlers::member_list::with_powers(&state).await;
+    let people = read.ok_or_else(|| Refusal::failed("The roles could not be read; the server's log says why."))?;
+    Ok(Ran::said(format!("{} with powers here.", people.len())).with_data(serde_json::json!({ "people": people })))
+}
+
 /// `members.role`: the person called `name` gets the role `role`, whichever this server has.
 pub async fn role(state: Arc<RelayState>, caller: Caller, inputs: Inputs) -> Result<Ran, Refusal> {
     let name = inputs.text("name").ok_or_else(|| Refusal::bad("Whose? Give their name."))?;

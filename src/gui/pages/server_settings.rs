@@ -36,6 +36,8 @@ pub(crate) mod settings_draft;
 pub mod channels;
 /// The first page: how the server does, what needs somebody, and the commonest jobs.
 pub mod overview;
+/// What keeps the server safe, from outside and from inside.
+pub mod security;
 /// A press whose answer is said on this page.
 pub mod doing;
 /// Numbers an admin sets, as one form.
@@ -76,7 +78,7 @@ pub(crate) mod role_limits;
 /// the requests and answers, Warnings, Linked servers, and Every action with the log.
 pub(crate) mod admin_api;
 pub(crate) mod alerts;
-// Flood defense (2026-11-27, docs/design/flood-defense.md): the registry's `flood.*` actions.
+// The protection against attacks (2026-11-27, docs/design/flood-defense.md): the registry's `flood.*` actions.
 pub(crate) mod flood;
 // What an owner sets of the shared world (docs/design/flood-defense.md sections 15 and 17, and the homes on the ship):
 // the registry's `line.*`, `traffic.*` and `homes.*` actions.
@@ -96,8 +98,11 @@ type Draw = fn(&mut egui::Ui, &Theme, &mut GuiState);
 /// the server's settings it edits, saved by its topic's one Save.
 const PARTS: &[(&str, Draw, &settings_draft::Fields)] = &[
     ("overview", overview::draw, &[]),
+    ("security", security::draw, &[]),
     ("here", draw_here, &[]),
-    ("codes", draw_codes, &[]),
+    ("devices", draw_devices, &[]),
+    ("invite_link", draw_invite_link, &[]),
+    ("friend_code", draw_friend_code, &[]),
     ("operator", |ui, theme, state| operator::draw(ui, theme, state, &current_user_role(state)), &[]),
     ("ownership", owner::draw_owner, &[]),
     ("pin", cleanup::draw_pin, &[]),
@@ -110,7 +115,7 @@ const PARTS: &[(&str, Draw, &settings_draft::Fields)] = &[
     ("keep_org_mail", draw_keep_org_mail, settings_draft::KEEP_ORG_MAIL),
     ("members", members::draw, &[]),
     ("roles", roles::draw, &[]),
-    ("joining", joining::draw, &[]),
+    ("who_joins", joining::draw, &[]),
     ("invite_code", joining::draw_code, &[]),
     ("muted", kept_out::draw_muted, &[]),
     ("banned", kept_out::draw_banned, &[]),
@@ -125,8 +130,6 @@ const PARTS: &[(&str, Draw, &settings_draft::Fields)] = &[
     ("name", draw_name, settings_draft::NAME),
     ("files", draw_files_space, settings_draft::FILES_SPACE),
     ("files_page", draw_files_pointer, &[]),
-    ("files_kinds", draw_files_kinds, settings_draft::FILES_KINDS),
-    ("flood", flood::draw, &[]),
     ("flood_more", flood::draw_more, &[]),
     ("erased", draw_erased, settings_draft::ERASED),
     ("linked", federation::draw, &[]),
@@ -262,13 +265,15 @@ fn command(state: &mut GuiState, command: &str, done: &str) {
     state.servers.server_settings_status = if here { StatusLine::done(done) } else { StatusLine::problem(t("server_settings.channels.offline")) };
 }
 
-/// The invite link; a code for another device of yours, and one for a friend; and taking a lost device away.
-fn draw_codes(ui: &mut egui::Ui, theme: &Theme, state: &mut GuiState) {
-    let title = |ui: &mut egui::Ui, name: &str, about: &str| {
-        widgets::subsection_label(ui, theme, name);
-        widgets::body_hint(ui, theme, about);
-        ui.add_space(theme.spacing_xs);
-    };
+/// A name, and under it what it is for.
+fn titled(ui: &mut egui::Ui, theme: &Theme, name: &str, about: &str) {
+    widgets::subsection_label(ui, theme, name);
+    widgets::body_hint(ui, theme, about);
+    ui.add_space(theme.spacing_xs);
+}
+
+/// This server's address, to send to somebody.
+fn draw_invite_link(ui: &mut egui::Ui, theme: &Theme, state: &mut GuiState) {
     // Invite (everyone can copy it): this server's own chat address, as the server cog's Copy
     // invite link (chat/channel_link.rs). BUG-245: it was https://united-humanity.us/chat for
     // every server, and for a group https://united-humanity.us/chat/group/<id>, an address
@@ -284,17 +289,13 @@ fn draw_codes(ui: &mut egui::Ui, theme: &Theme, state: &mut GuiState) {
             let url = state.servers.server_url.clone();
             crate::gui::pages::chat::channel_link::copy_invite_link(ui.ctx(), state, &url);
         }
-        ui.add_space(theme.spacing_xl);
     }
+}
 
-    // The server answers these three among your own messages in the chat, where only you see it.
-    title(ui, t("server_settings.codes.device"), t("server_settings.codes.device_about"));
-    if widgets::Button::secondary(t("server_settings.codes.make")).hint("server_settings.codes.device_hint").called(t("server_settings.codes.device")).show(ui, theme) {
-        command(state, "/link", t("server_settings.codes.in_chat"));
-    }
-    ui.add_space(theme.spacing_xl);
-
-    title(ui, t("server_settings.codes.friend"), t("server_settings.codes.friend_about"));
+/// A code that makes somebody your friend, and using one of theirs. The server answers these, and what is under
+/// [`draw_devices`], among your own messages in the chat, where only you see it.
+fn draw_friend_code(ui: &mut egui::Ui, theme: &Theme, state: &mut GuiState) {
+    titled(ui, theme, t("server_settings.codes.friend"), t("server_settings.codes.friend_about"));
     // The protected setup locks making a code as it locks using one: the code lets someone else start a friendship
     // without asking (engine/friend_code.rs).
     if widgets::Button::secondary(t("server_settings.codes.make")).hint("server_settings.codes.friend_hint").called(t("server_settings.codes.friend")).show(ui, theme)
@@ -317,9 +318,16 @@ fn draw_codes(ui: &mut egui::Ui, theme: &Theme, state: &mut GuiState) {
             state.servers.redeem_code_draft.clear();
         }
     });
-    ui.add_space(theme.spacing_xl);
+}
 
-    title(ui, t("server_settings.codes.lost"), t("server_settings.codes.lost_about"));
+/// Another phone or computer of yours, and taking one you lost off your name.
+fn draw_devices(ui: &mut egui::Ui, theme: &Theme, state: &mut GuiState) {
+    titled(ui, theme, t("server_settings.codes.device"), t("server_settings.codes.device_about"));
+    if widgets::Button::secondary(t("server_settings.codes.make")).hint("server_settings.codes.device_hint").called(t("server_settings.codes.device")).show(ui, theme) {
+        command(state, "/link", t("server_settings.codes.in_chat"));
+    }
+    ui.add_space(theme.spacing_xl);
+    titled(ui, theme, t("server_settings.codes.lost"), t("server_settings.codes.lost_about"));
     ui.add(egui::TextEdit::singleline(&mut state.servers.revoke_key_draft).desired_width(theme.font_size_body * 14.0).hint_text(t("server_settings.codes.lost_box")))
         .hint("server_settings.codes.lost_box_hint");
     ui.add_space(theme.spacing_xs);
@@ -760,20 +768,6 @@ fn draw_files_space(ui: &mut egui::Ui, theme: &Theme, state: &mut GuiState) {
         widgets::body_hint(ui, theme, t("server_settings.page.disk_cap_about"));
         ui.add_space(theme.spacing_xs);
         numbers::row(ui, theme, &space, (1, 1_000_000), &mut draft.max_total_upload_mb);
-    });
-}
-
-/// For experts: which kinds of files are taken.
-fn draw_files_kinds(ui: &mut egui::Ui, theme: &Theme, state: &mut GuiState) {
-    settings_draft::edit(ui, theme, state, |ui, theme, draft, _| {
-        widgets::subsection_label(ui, theme, t("server_settings.page.extensions_label"));
-        widgets::body_hint(ui, theme, t("server_settings.page.extensions_about"));
-        ui.add_space(theme.spacing_xs);
-        ui.add(
-            egui::TextEdit::singleline(&mut draft.allowed_file_extensions)
-                .desired_width(f32::INFINITY)
-                .hint_text("png,jpg,pdf,…"), // i18n-exempt: file extensions, the same in every language
-        ).hint("server_settings.page.extensions_hint");
     });
 }
 

@@ -2585,7 +2585,7 @@ fn server_settings_topic(name: &str, width: u32, height: u32, percent: f32, worn
         crate::gui::pages::server_settings::draw(ctx, theme, state);
     });
 }
-/// An admin's list whole, at Channels; and at How long messages stay, a topic of three forms with one Save.
+/// An admin's list whole, at Channels; and at What the server keeps, a topic of several forms with one Save.
 #[test]
 #[ignore = "GPU snapshot; run via `just snapshots`"]
 fn snapshot_server_settings_topics_admin() {
@@ -2597,7 +2597,8 @@ fn snapshot_server_settings_topics_admin() {
 #[ignore = "GPU snapshot; run via `just snapshots`"]
 fn snapshot_server_settings_topics_others() {
     server_settings_topic("server_settings_topics_moderator", 1440, 900, 100.0, "plain", "mod", "members", "");
-    server_settings_topic("server_settings_topics_member", 1440, 900, 100.0, "plain", "", "codes", "");
+    server_settings_topic("server_settings_topics_member", 1440, 900, 100.0, "plain", "", "inviting", "");
+    server_settings_topic("server_settings_topics_member_200", 1920, 1080, 200.0, "plain", "", "inviting", "");
 }
 /// In the light look; with everything twice the size; on a phone's width, the topics in a menu; and with a word typed
 /// in "Find a setting".
@@ -2606,7 +2607,7 @@ fn snapshot_server_settings_topics_others() {
 fn snapshot_server_settings_topics_looks() {
     server_settings_topic("server_settings_topics_light", 1440, 900, 100.0, "light", "admin", "name", "");
     server_settings_topic("server_settings_topics_200", 1920, 1080, 200.0, "plain", "admin", "name", "");
-    server_settings_topic("server_settings_topics_narrow", 412, 915, 100.0, "plain", "admin", "joining", "");
+    server_settings_topic("server_settings_topics_narrow", 412, 915, 100.0, "plain", "admin", "inviting", "");
     server_settings_topic("server_settings_topics_find", 1440, 900, 100.0, "plain", "admin", "you", "delete");
 }
 
@@ -2642,11 +2643,19 @@ fn server_settings_answered(name: &str, width: u32, height: u32, percent: f32, w
             console.asked = Some(Vec::new());
             console.line = Some(json!({ "in_world": 12, "waiting": 0, "rules": { "people": 200, "address_share_percent": 20, "friends_share_percent": 50, "turn_seconds": 60, "kept_minutes": 5, "idle_minutes_in_line": 15, "idle_minutes_always": 0, "staff_go_ahead": true, "members_go_ahead": false } }));
             console.traffic = Some(json!({ "used_gb": 1500.0, "percent": 50, "lasts": "month", "ends": "2027-01-01", "rules": { "allowance_gb": 3000, "begins_on": 1, "count_incoming": false } }));
-            console.flood = Some(json!({ "attack": { "on": false }, "slots": {}, "counts": {}, "settings": { "attack": "auto", "reserved_percent": 20, "opening_per_address": 20, "sign_ins_per_minute_per_address": 30, "known_after_days": 3, "attack_sign_ins_per_minute": 120, "puzzle_bits": 16, "puzzle_max_bits": 20, "new_accounts_per_hour": 200, "new_accounts_most_per_hour": 0, "allowances": {} } }));
+            console.flood = Some(json!({ "attack": { "on": false }, "slots": {}, "counts": {}, "settings": { "attack": "auto", "reserved_percent": 20, "opening_per_address": 20, "sign_ins_per_minute_per_address": 30, "known_after_days": 3, "attack_sign_ins_per_minute": 120, "puzzle_bits": 16, "puzzle_max_bits": 20, "new_accounts_per_hour": 5, "new_accounts_most_per_hour": 100, "allowances": {} } }));
             console.federation = Some(json!({ "peers": [{ "server_id": "https://hillside.example", "name": "Hillside", "url": "https://hillside.example", "trust_tier": 3, "paused": false, "linked": true, "linked_secs": 26_000, "status": "online" }], "channels": [], "own_key": "ab".repeat(1952), "local_room_guaranteed": true }));
             console.alerts = Some(json!({ "channels": [{ "index": 0, "kind": "ntfy", "label": "My phone", "enabled": true, "address": { "set": true, "host": "ntfy.sh", "ends": "k3Fz" }, "chat_id": { "set": false } }] }));
-            console.answers.insert("registration.status".into(), json!({ "open": true, "restart_opens": true }));
-            console.results.insert("registration.status".into(), (true, String::new()));
+            console.log = Some(vec![json!({ "label": "Pin a message", "at": now.as_millis() as i64 - 7_200_000, "ok": true })]);
+            let powers: Vec<_> = [("Mina", "owner"), (if crate::net::roles::is_owner_role(role) { "Amara" } else { "Robin" }, "admin"), ("Okoro", "mod"), ("Priya", "mod"), ("Sten", "mod")]
+                .map(|(name, role)| json!({ "name": name, "id": crate::engine::member_rows::id_of(&user(name, "", "").public_key), "role": role }))
+                .into();
+            for (action, answer) in [("registration.status", json!({ "open": true, "restart_opens": true })), ("members.powers", json!({ "people": powers }))] {
+                console.answers.insert(action.into(), answer);
+                console.results.insert(action.into(), (true, String::new()));
+            }
+            state.chat.reports.held.list = Some(Default::default());
+            (state.chat.chat_muted_requested, state.chat.chat_banned_requested) = (true, true);
             state.servers.server_settings_page.topic = topic.into();
             then(state);
         }
@@ -2672,6 +2681,32 @@ fn snapshot_server_settings_members() {
     });
     server_settings_answered("server_settings_members_moderator", 1440, 900, 100.0, "plain", "mod", "members", |s| pick_member(s, "Teo"));
 }
+/// SECURITY (2026-12-25, server_settings/security.rs): the owner's, with one thing to look at; an admin's, in the light
+/// look; with the protection off and somebody nameless who has powers; with everything twice the size; on a phone's
+/// width; and its numbers for experts. And Members with only those who have powers.
+#[test]
+#[ignore = "GPU snapshot; run via `just snapshots`"]
+fn snapshot_server_settings_security() {
+    let trouble = |s: &mut GuiState| {
+        let console = &mut s.servers.admin_console;
+        if let Some(flood) = &mut console.flood {
+            flood["settings"]["attack"] = "off".into();
+        }
+        console.answers.insert("registration.status".into(), serde_json::json!({ "open": false, "by_itself": true, "restart_opens": true }));
+        if let Some(people) = console.answers.get_mut("members.powers").and_then(|a| a["people"].as_array_mut()) {
+            people.insert(2, serde_json::json!({ "name": "", "id": "Qm7xT2", "role": "admin" }));
+        }
+    };
+    server_settings_answered("server_settings_security", 1920, 1080, 100.0, "plain", "owner", "security", |_| {});
+    server_settings_answered("server_settings_security_light", 1920, 1080, 100.0, "light", "admin", "security", |_| {});
+    server_settings_answered("server_settings_security_trouble", 1920, 1080, 100.0, "plain", "owner", "security", trouble);
+    server_settings_answered("server_settings_security_200", 1920, 1080, 200.0, "plain", "owner", "security", |_| {});
+    server_settings_answered("server_settings_security_narrow", 412, 1800, 100.0, "plain", "owner", "security", |_| {});
+    server_settings_answered("server_settings_security_numbers", 1920, 1400, 100.0, "plain", "admin", "security", |s| {
+        crate::gui::pages::server_settings::contents::open_at(s, "security", Some(("flood_more".into(), humanity_core::i18n::t("flood.limits_title"))));
+    });
+    server_settings_answered("server_settings_members_powers", 1440, 900, 100.0, "plain", "admin", "members", |s| s.servers.server_settings_members = crate::gui::pages::server_settings::members::Page::with_powers());
+}
 /// Members and Roles with everything twice the size, and on a phone's width.
 #[test]
 #[ignore = "GPU snapshot; run via `just snapshots`"]
@@ -2691,11 +2726,11 @@ fn snapshot_server_settings_roles() {
     server_settings_answered("server_settings_roles_one", 1920, 1080, 100.0, "plain", "admin", "roles", |s| s.servers.server_settings_roles.shown = Some(Shown::Role("gardener".into())));
     server_settings_answered("server_settings_roles_new", 1440, 900, 100.0, "light", "admin", "roles", |s| s.servers.server_settings_roles.shown = Some(Shown::New));
 }
-/// Joining, muted and banned, clean up, backups.
+/// Inviting people, muted and banned, clean up, backups.
 #[test]
 #[ignore = "GPU snapshot; run via `just snapshots`"]
 fn snapshot_server_settings_people() {
-    server_settings_answered("server_settings_joining", 1440, 900, 100.0, "plain", "admin", "joining", |s| {
+    server_settings_answered("server_settings_inviting", 1440, 1100, 100.0, "plain", "admin", "inviting", |s| {
         s.servers.admin_console.answers.insert("registration.invite".into(), serde_json::json!({ "code": "FROG-42", "hours": 24 }));
     });
     server_settings_answered("server_settings_kept_out", 1440, 900, 100.0, "plain", "admin", "muted", |_| {});
@@ -2706,7 +2741,7 @@ fn snapshot_server_settings_people() {
 #[test]
 #[ignore = "GPU snapshot; run via `just snapshots`"]
 fn snapshot_server_settings_running() {
-    for topic in ["warnings", "linked", "line", "traffic", "safety", "files", "keep"] {
+    for topic in ["health", "linked", "line", "traffic", "keep", "rules", "you"] {
         server_settings_answered(&format!("server_settings_{topic}"), 1440, 1200, 100.0, "plain", "admin", topic, |_| {});
     }
 }
@@ -2754,7 +2789,7 @@ fn server_settings_overview(name: &str, width: u32, height: u32, percent: f32, w
 #[test]
 #[ignore = "GPU snapshot; run via `just snapshots`"]
 fn snapshot_server_settings_overview() {
-    server_settings_overview("server_settings_overview", 1920, 1080, 100.0, "plain", "admin", false);
+    server_settings_overview("server_settings_overview", 1920, 1080, 100.0, "plain", "owner", false);
     server_settings_overview("server_settings_overview_trouble", 1920, 1080, 100.0, "plain", "admin", true);
     server_settings_overview("server_settings_overview_moderator", 1440, 900, 100.0, "plain", "mod", false);
 }
@@ -2763,7 +2798,8 @@ fn snapshot_server_settings_overview() {
 #[ignore = "GPU snapshot; run via `just snapshots`"]
 fn snapshot_server_settings_overview_looks() {
     server_settings_overview("server_settings_overview_light", 1440, 900, 100.0, "light", "admin", true);
-    server_settings_overview("server_settings_overview_200", 1920, 1080, 200.0, "plain", "admin", false);
+    server_settings_overview("server_settings_overview_200", 1920, 1080, 200.0, "plain", "owner", false);
+    server_settings_overview("server_settings_overview_moderator_200", 1920, 1080, 200.0, "plain", "mod", false);
     server_settings_overview("server_settings_overview_narrow", 412, 915, 100.0, "plain", "admin", true);
 }
 
@@ -2834,7 +2870,7 @@ fn snapshot_server_settings_channels_small() {
     server_settings_channels("server_settings_channels_narrow", 412, 915, 100.0, "plain", "garden", |_| {});
 }
 
-// Server Settings > Warnings (2026-10-22, docs/design/in-app-ops.md): two
+// Server Settings > Health (2026-10-22, docs/design/in-app-ops.md): two
 // channels as the server answers them (addresses by host and last characters only), one off,
 // the add row set to Telegram so its chat box shows, and a test's answer. Built in memory.
 #[test]

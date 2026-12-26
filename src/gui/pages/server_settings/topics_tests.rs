@@ -10,6 +10,7 @@ fn ids(file: &File, role: &str) -> Vec<String> {
 
 /// NOTHING IS LOST: every part the page can draw stands in exactly one topic, and every part a topic names can
 /// be drawn. The file in the data folder reads as the built-in one does.
+/// Seen red 2026-12-25 with a part under a name the file does not know.
 #[test]
 fn every_part_stands_in_exactly_one_topic() {
     let file = read();
@@ -26,14 +27,15 @@ fn every_part_stands_in_exactly_one_topic() {
 /// NOBODY SEES AN ENTRY THEY MAY NOT USE: a member has the three about themselves and who runs the server; a
 /// moderator what they may do, and no more; an admin everything but the owner's; the owner all of it. The
 /// server's own spelling "moderator" counts, and so does a role it adds that is no staff.
+/// Seen red 2026-12-25 with the reports shown to everybody.
 #[test]
 fn everybody_sees_what_is_theirs() {
     let file = built_in();
     let member = ids(&file, "member");
-    assert_eq!(member, ["you", "codes", "operator"]);
+    assert_eq!(member, ["you", "inviting", "operator"]);
     assert_eq!(ids(&file, "donor"), member, "a role that is no staff sees what a member does");
     let moderator = ids(&file, "mod");
-    assert_eq!(moderator, ["overview", "you", "codes", "operator", "channels", "reports", "members", "joining", "muted"]);
+    assert_eq!(moderator, ["overview", "you", "inviting", "operator", "channels", "reports", "members", "muted"]);
     assert_eq!(ids(&file, "moderator"), moderator, "both spellings of moderator");
     let channels = file.headings.iter().flat_map(|h| &h.topics).find(|t| t.id == "channels").expect("a topic");
     assert_eq!(channels.parts_for("mod").map(|p| p.id.as_str()).collect::<Vec<_>>(), ["pin"], "of Channels, a moderator has the pin");

@@ -9,7 +9,8 @@
 //!
 //! WHAT ONLY AN EXPERT TOUCHES is folded away at the topic's end, under "For experts" and a sentence about when
 //! somebody needs it (2026-12-25; the operator: "Just gotta make it tech illiterate friendly is the main thing.").
-//! The search knows it all the same, and going to it opens the fold.
+//! The search knows it all the same, and going to it opens the fold. The topics nobody else needs stand together
+//! under the last heading, which is folded away at first in the same way (`Heading::closed`).
 //!
 //! A WINDOW TOO NARROW for both has the topics in one menu on top, as Settings has.
 //!
@@ -32,7 +33,7 @@ use egui::{Rect, RichText, ScrollArea, Ui, Vec2};
 use humanity_core::i18n::{t, t_dyn};
 
 use super::{numbers, settings_draft};
-use super::topics::{self, File, Heading, Job, Part, Topic};
+use super::topics::{self, File, Half, Heading, Job, Part, Topic};
 use crate::gui::history::{At, Place};
 use crate::gui::theme::Theme;
 use crate::gui::widgets::contents_list::{self, Did, Group};
@@ -53,8 +54,8 @@ pub struct Page {
     pub topic: String,
     /// What is typed in "Find a setting".
     pub(crate) typed: String,
-    /// The headings folded away.
-    folded: BTreeSet<String>,
+    /// The headings somebody folded away, or opened where the file has them closed ([`Page::folded`]).
+    turned: BTreeSet<String>,
     /// The topics whose part for experts is open.
     experts: BTreeSet<String>,
     /// The topic the list last had chosen: another one, wherever it was opened from, is brought into its sight.
@@ -67,6 +68,19 @@ pub struct Page {
     last_pass: u64,
     /// The setting gone to.
     gone_to: Option<GoneTo>,
+}
+
+impl Page {
+    fn folded(&self, heading: &Heading) -> bool {
+        heading.closed != self.turned.contains(&heading.id)
+    }
+
+    /// Fold `heading` away, or open it.
+    fn turn(&mut self, heading: &Heading) {
+        if !self.turned.remove(&heading.id) {
+            self.turned.insert(heading.id.clone());
+        }
+    }
 }
 
 /// A setting gone to: brought into sight in the first frame, then marked for a while.
@@ -160,7 +174,7 @@ pub(super) fn open(state: &mut GuiState, topic: &str) {
 }
 
 /// Show another topic, and in it the setting `at`: its part, and the words it shows.
-pub(super) fn open_at(state: &mut GuiState, topic: &str, at: Option<(String, &'static str)>) {
+pub(crate) fn open_at(state: &mut GuiState, topic: &str, at: Option<(String, &'static str)>) {
     open(state, topic);
     state.servers.server_settings_page.gone_to = at.map(|(part, name)| GoneTo { topic: topic.to_string(), part, name: name.to_string(), until: None });
 }
@@ -168,6 +182,13 @@ pub(super) fn open_at(state: &mut GuiState, topic: &str, at: Option<(String, &'s
 /// The commonest jobs for somebody of this `role` (overview.rs).
 pub(super) fn jobs(ctx: &egui::Context, state: &mut GuiState, role: &str) -> Vec<Job> {
     topics_now(ctx, &mut state.servers.server_settings_page).jobs.iter().filter(|j| j.who.sees(role)).cloned().collect()
+}
+
+/// The two halves of the Security topic, with the lines somebody of this `role` sees (security.rs).
+pub(super) fn security(ctx: &egui::Context, state: &mut GuiState, role: &str) -> Vec<Half> {
+    let mut halves = topics_now(ctx, &mut state.servers.server_settings_page).security.clone();
+    halves.iter_mut().for_each(|h| h.lines.retain(|l| l.who.sees(role)));
+    halves
 }
 
 /// The setting of the part called `part` that somebody goes to now, by the words it shows: in the one frame that
@@ -268,16 +289,23 @@ fn list_pane(ui: &mut Ui, theme: &Theme, state: &mut GuiState, seen: &[(&Heading
         return;
     }
     ui.add_space(theme.spacing_sm);
-    let page = &state.servers.server_settings_page;
+    let page = &mut state.servers.server_settings_page;
+    let chosen = shown(page, seen).and_then(|(h, topic)| seen[h].1.iter().position(|t| t.id == topic.id).map(|r| (h, r)));
+    let now = chosen.map_or("", |(h, r)| seen[h].1[r].id.as_str());
+    let another = page.listed != now;
+    let bring = bring || another;
+    if another {
+        page.listed = now.to_string();
+        // Opened from elsewhere, under a heading that is folded away: the list shows where it stands.
+        if let Some((h, _)) = chosen.filter(|(h, _)| page.folded(seen[*h].0)) {
+            page.turn(seen[h].0);
+        }
+    }
     let groups: Vec<Group> = seen
         .iter()
         .enumerate()
-        .map(|(i, (h, topics))| Group { title: h.name(), rows: topics.len(), open: !page.folded.contains(&h.id), folds: true, empty: "", tint: Some(tint_of(seen, i)) })
+        .map(|(i, (h, topics))| Group { title: h.name(), rows: topics.len(), open: !page.folded(h), folds: true, empty: "", tint: Some(tint_of(seen, i)) })
         .collect();
-    let chosen = shown(page, seen).and_then(|(h, topic)| seen[h].1.iter().position(|t| t.id == topic.id).map(|r| (h, r)));
-    let now = chosen.map_or("", |(h, r)| seen[h].1[r].id.as_str());
-    let bring = bring || page.listed != now;
-    state.servers.server_settings_page.listed = now.to_string();
     let did = contents_list::show(
         ui,
         theme,
@@ -293,12 +321,7 @@ fn list_pane(ui: &mut Ui, theme: &Theme, state: &mut GuiState, seen: &[(&Heading
     );
     for d in did {
         match d {
-            Did::Fold(g) => {
-                let folded = &mut state.servers.server_settings_page.folded;
-                if !folded.remove(&seen[g].0.id) {
-                    folded.insert(seen[g].0.id.clone());
-                }
-            }
+            Did::Fold(g) => state.servers.server_settings_page.turn(seen[g].0),
             Did::Pick(g, r) | Did::Open(g, r) => open(state, &seen[g].1[r].id),
             Did::Move { .. } => {}
         }
@@ -514,7 +537,7 @@ fn keys(ctx: &egui::Context, state: &mut GuiState, seen: &[(&Heading, Vec<&Topic
     if ctx.memory(|m| m.focused()).is_some() || egui::Popup::is_any_open(ctx) || !page.typed.trim().is_empty() {
         return false;
     }
-    let lines: Vec<&str> = seen.iter().filter(|(h, _)| !page.folded.contains(&h.id)).flat_map(|(_, topics)| topics.iter().map(|t| t.id.as_str())).collect();
+    let lines: Vec<&str> = seen.iter().filter(|(h, _)| !page.folded(h)).flat_map(|(_, topics)| topics.iter().map(|t| t.id.as_str())).collect();
     let (down, up) = ctx.input_mut(|i| (i.count_and_consume_key(Modifiers::NONE, Key::ArrowDown), i.count_and_consume_key(Modifiers::NONE, Key::ArrowUp)));
     if lines.is_empty() || down == up {
         return false;

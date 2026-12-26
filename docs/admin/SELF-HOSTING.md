@@ -1273,7 +1273,7 @@ Once connected with your admin key, you have access to:
 | `/kick <name>` | Disconnect a user |
 | `/ban <name>` | Ban a user, until an admin types `/unban <name>` (admins only) |
 | `/mute <name>` | Mute a user, until you type `/unmute <name>`: a mute has no end time of its own |
-| `/lockdown` | Close the server to new people, or open it again (in the app: Server Settings > Joining, "New people can join") |
+| `/lockdown` | Close the server to new people, or open it again (in the app: Server Settings > Security, "Who may join") |
 | `/invite` | Make a code that lets one person in while it is closed, for 24 hours; admins and mods (in the app: Joining, "A code for one person") |
 | `/channel-create <name>` | Create a new channel |
 | `/channel-delete <name>` | Delete a channel |
@@ -1398,7 +1398,7 @@ newer), `sqlite3` and `flock`, all packaged in Debian and Ubuntu.
 - Verify TLS certificate is valid
 
 **Users can't register names:**
-- Check whether joining is closed (Server Settings > Joining, or `/lockdown` to turn it over)
+- Check whether joining is closed (Server Settings > Security, "Who may join", or `/lockdown` to turn it over)
 - Check server logs for rate limiting messages
 
 **Uploads failing:**

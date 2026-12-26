@@ -22,6 +22,37 @@ pub struct File {
     /// The commonest jobs, as the first page offers them.
     #[serde(default)]
     pub jobs: Vec<Job>,
+    /// What the Security topic is made of (security.rs).
+    #[serde(default)]
+    pub security: Vec<Half>,
+}
+
+/// One side of the Security topic: what comes from outside, or from inside.
+#[derive(Debug, Clone, Deserialize)]
+pub struct Half {
+    pub id: String,
+    pub lines: Vec<Line>,
+}
+
+/// One thing that keeps the server safe, by the id security.rs knows it by, and where its button leads.
+#[derive(Debug, Clone, Deserialize)]
+pub struct Line {
+    pub id: String,
+    /// A file in data/gui/icons.
+    pub icon: String,
+    #[serde(default = "admin")]
+    pub who: Who,
+    /// Empty: it is set right there.
+    #[serde(default)]
+    pub topic: String,
+    #[serde(default)]
+    pub part: String,
+    #[serde(default)]
+    pub setting: String,
+}
+
+fn admin() -> Who {
+    Who::Admin
 }
 
 /// A job, by the words a person would say it in, and the place it is done.
@@ -43,6 +74,9 @@ pub struct Job {
 pub struct Heading {
     /// Empty: its topics stand by themselves, above the headings.
     pub id: String,
+    /// Folded away until somebody opens it, or something in it is opened from elsewhere.
+    #[serde(default)]
+    pub closed: bool,
     pub topics: Vec<Topic>,
 }
 
@@ -129,7 +163,36 @@ impl Job {
 
     /// The setting it is about: its part, and the words it shows.
     pub fn at(&self) -> Option<(String, &'static str)> {
-        (!self.setting.is_empty()).then(|| (self.part.clone(), t_dyn(&self.setting)))
+        at(&self.part, &self.setting)
+    }
+}
+
+fn at(part: &str, setting: &str) -> Option<(String, &'static str)> {
+    (!setting.is_empty()).then(|| (part.to_string(), t_dyn(setting)))
+}
+
+impl Half {
+    pub fn name(&self) -> &'static str {
+        t_dyn(&format!("server_settings.security.halves.{}.name", self.id))
+    }
+
+    pub fn about(&self) -> &'static str {
+        t_dyn(&format!("server_settings.security.halves.{}.about", self.id))
+    }
+}
+
+impl Line {
+    pub fn name(&self) -> &'static str {
+        t_dyn(&format!("server_settings.security.{}.name", self.id))
+    }
+
+    /// Its button's words.
+    pub fn go(&self) -> &'static str {
+        t_dyn(&format!("server_settings.security.{}.go", self.id))
+    }
+
+    pub fn at(&self) -> Option<(String, &'static str)> {
+        at(&self.part, &self.setting)
     }
 }
 

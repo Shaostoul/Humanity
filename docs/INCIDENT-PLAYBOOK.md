@@ -209,8 +209,8 @@ Then **update every bot config** that holds the old value (Deploy Bot in GitHub 
 **First, which kind.** Does `https://united-humanity.us/health` answer, even slowly?
 
 **It answers but is slow or full** (many real-looking requests):
-1. In the app: Server Settings, ADMIN, Flood defense, attack state **On**. Members keep getting in. Back to
-   Auto afterwards.
+1. In the app: Server Settings > Security, "Protection against attacks", **Always on**. Members keep getting in.
+   Back to **By itself** afterwards.
 2. See who is asking:
 ```bash
 ssh humanity-vps 'tail -5000 /var/log/nginx/access.log | cut -d" " -f1 | sort | uniq -c | sort -rn | head'
@@ -243,12 +243,12 @@ The anti-spam gates are firing (checked against the code 2026-12-16; the design 
 - `journalctl -u humanity-relay -n 100 | grep -E "rate limit|cap hit"` to see what's triggering.
 - **Sign-ins from one address** (a household, a school, a hackathon): the per-address numbers (30
   sign-in attempts a minute, 8 sockets opening at once by default) and each role's allowance are
-  set in the app, Server Settings > Safety > Flood defense (the website's Server settings page has the
-  same panel), or through the `flood.limits` and `flood.allowance` actions. No redeploy needed; past
+  set in the app, Server Settings > Security, "For experts" (the website's Server settings page has the
+  same numbers), or through the `flood.limits` and `flood.allowance` actions. No redeploy needed; past
   the allowance a person gets a puzzle, not a locked door.
-- **New accounts from one address**: at most 5 an hour (`NEW_ID_MAX_PER_IP` in
-  `src/relay/handlers/sign_ups.rs`, a constant: raising it means a code change and a deploy).
-  Document an elevated threshold; revert after.
+- **New accounts from one address** (checked against the code 2026-12-25): five an hour come straight in, further
+  ones answer the small puzzle, up to 100 an hour. Both numbers are in the same place. Write down an elevated
+  number; put it back after.
 - **"New accounts wait Ns"**: a new key waits 60 seconds before posting in public channels
   (`NEW_IDENTITY_GRACE_SECS` in `src/relay/handlers/chat_gate.rs`); direct messages work at once.
 

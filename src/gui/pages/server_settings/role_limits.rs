@@ -69,6 +69,7 @@ mod tests {
     use super::*;
 
     /// EACH BOX IS ITS OWN LIMIT, goes as far as the relay lets it, and is in every save under the relay's own name.
+    /// Seen red 2026-12-25 with two boxes writing one limit.
     #[test]
     fn the_six_limits_are_each_their_own_and_go_in_every_save() {
         let (mut least, mut most) = ranges();

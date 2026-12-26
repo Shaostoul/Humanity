@@ -198,3 +198,27 @@ fn the_role_and_name_commands_are_logged_without_the_person() {
         assert!(!r.summary.contains("Mia") && !r.summary.contains("Nobody"), "{}: says what, never whom: {}", r.action, r.summary);
     }
 }
+
+/// WHOEVER HAS POWERS IS IN ONE LIST, NAMED OR NOT (`Storage::with_powers`, 2026-12-25): the owner first, then admins,
+/// then moderators, a person's devices as one; a key with a role whose name was freed is in it with no name, and its
+/// role is taken away by the letters the list knows it by. Anybody else is neither in it nor given a role that way.
+#[test]
+fn a_key_with_powers_and_no_name_is_listed_and_loses_its_role() {
+    let (st, _own, adm, mia) = server("nameless");
+    let st = std::sync::Arc::new(st);
+    let rt = tokio::runtime::Runtime::new().unwrap();
+    st.db.set_role(&mia, "mod").unwrap();
+    st.db.set_role("k_gone", "admin").unwrap();
+    st.db.set_role("k_verified", "verified").unwrap();
+    let list = || st.db.with_powers().unwrap().into_iter().map(|(name, keys, role)| (name, keys.len(), role)).collect::<Vec<_>>();
+    let row = |name: &str, keys: usize, role: &str| (name.to_string(), keys, role.to_string());
+    assert_eq!(list(), [row("Owen", 2, "owner"), row("Adam", 1, "admin"), row("", 1, "admin"), row("Mia", 1, "mod")]);
+
+    let id = |key: &str| humanity_protocol::did::code_of(&crate::relay::flood::key_id(key));
+    let give = |who: &str, role: &str| rt.block_on(give_role(&st, &adm, who, role));
+    assert!(give(&id("k_verified"), "admin").unwrap_err().contains("not found"), "only somebody with powers is known by those letters");
+    assert!(give(&id(&mia), "unverified").unwrap_err().contains("not found"), "whoever has a name goes by it");
+    assert!(give(&id("k_gone"), "unverified").is_ok());
+    assert_eq!(st.db.get_role("k_gone").unwrap(), "user", "it can do nothing any more");
+    assert_eq!(list(), [row("Owen", 2, "owner"), row("Adam", 1, "admin"), row("Mia", 1, "mod")]);
+}

@@ -1015,7 +1015,7 @@ fn send_alert(slot: &Slot, msg: &str, sev: &str) {
     alert_channels(msg, sev);
 }
 
-/// Send `msg` to the alert channels an admin set up (Server Settings > Warnings). `sev` is info, warn or critical.
+/// Send `msg` to the alert channels an admin set up (Server Settings > Health). `sev` is info, warn or critical.
 pub(crate) fn alert_channels(msg: &str, sev: &str) {
     tracing::warn!("ALERT: {msg}");
     // The channels are in data/alert-channels.secrets.json, sent by the same

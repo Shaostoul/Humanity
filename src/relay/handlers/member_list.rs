@@ -266,6 +266,18 @@ async fn read_one(state: &RelayState, lower: &str) -> Result<Option<Member>, ()>
     Ok(Some(member(&name, &keys, role, now)))
 }
 
+/// Everybody who has powers here (storage `with_powers`), the owner first, each as the member list shows them.
+/// A key nobody goes by the name of any more has an empty one. None when it could not be read.
+pub async fn with_powers(state: &RelayState) -> Option<Vec<MemberRow>> {
+    let all = state.db.with_powers().map_err(|e| tracing::error!("who has powers: {e}")).ok()?;
+    let mut rows = Vec::with_capacity(all.len());
+    for (name, keys, role) in all {
+        let listed = if name.is_empty() { None } else { read_one(state, &name.to_lowercase()).await.ok().flatten() };
+        rows.push(listed.unwrap_or_else(|| member(&name, &keys, role, Now::default())).row);
+    }
+    Some(rows)
+}
+
 type Here<'a> = tokio::sync::MutexGuard<'a, Option<(Directory, Instant)>>;
 
 /// Everyone as last told, read now if nobody was told of them yet.

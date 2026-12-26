@@ -2321,6 +2321,7 @@
       "send_test_hint": "Envía ahora un mensaje de verdad, para que veas que llega.",
       "telegram_placeholder": "el token, como 123456:ABC-DEF...",
       "telegram_where": "{{address}}, chat {{chat}}",
+      "title": "Avísame cuando algo vaya mal",
       "your_name": "tu nombre para él"
     },
     "all_actions": {
@@ -2490,8 +2491,8 @@
     },
     "continuous_backup": {
       "adding": "Agregando...",
-      "alert_hint": "El servidor te avisa en Alertas cuando la segunda copia va así de atrasada.",
-      "alerts_note": "Si la copia se detiene, el servidor te escribe a los lugares que pusiste en Alertas.",
+      "alert_hint": "El servidor te avisa cuando la segunda copia va así de atrasada, en los lugares que elegiste en Estado.",
+      "alerts_note": "Si la copia se detiene, el servidor te escribe a los lugares que elegiste en Estado.",
       "drill": "Probar si funciona",
       "drill_hint": "Trae la segunda copia, la arma junto al servidor en marcha y compara las dos. No se cambia nada. Puede tardar unos minutos.",
       "drill_line": "La última prueba: {{words}}",
@@ -2622,22 +2623,17 @@
     },
     "joining": {
       "another": "Crear otro código",
-      "closed": "Ahora nadie nuevo puede entrar por su cuenta.",
-      "closed_by_itself": "No: el servidor lo cerró por sí solo, porque llegó demasiada gente desconocida a la vez.",
+      "change": "Cambiar quién puede entrar",
+      "closed": "Ahora nadie nuevo entra sin un código.",
       "code_about": "Permite entrar a una persona mientras la entrada está cerrada.",
       "code_hint": "Dáselo a esa persona. Lo escribe al entrar.",
       "code_lasts": "Sirve para una persona, durante {{hours}} horas.",
       "code_title": "Un código para una persona",
       "copy_hint": "Copia el código para pegarlo en un mensaje.",
-      "hint": "Si alguien nuevo puede ponerse un nombre aquí. Quien ya es integrante siempre puede entrar.",
       "made": "Aquí está el código. Dáselo a una persona.",
       "make": "Crear un código",
       "make_hint": "Crea un código que permite entrar a una persona, y lo muestra aquí.",
-      "off": "No: solo entra quien tenga un código tuyo.",
-      "on": "Sí: cualquiera puede entrar.",
-      "open": "Puede entrar gente nueva",
-      "opened": "Ahora cualquiera puede entrar.",
-      "restart_opens": "Cuando el servidor vuelva a arrancar, esto vuelve a Sí."
+      "opened": "Ahora cualquiera puede entrar."
     },
     "kept_out": {
       "banned": "Con baneo",
@@ -2674,6 +2670,8 @@
         "other": "{{n}} personas, {{here}} aquí ahora"
       },
       "erase_about": "Borrar quita todo lo que este servidor tiene sobre alguien: su nombre, sus mensajes y sus archivos. Para quien lo pida.",
+      "everybody": "Toda la gente",
+      "everybody_hint": "Muestra a toda la gente de este servidor.",
       "find": "Buscar a alguien",
       "find_hint": "Escribe parte de un nombre. La lista de abajo muestra solo a quienes coinciden.",
       "free_name": "Liberar su nombre",
@@ -2688,6 +2686,7 @@
       "is_you": "Eres tú.",
       "muted": "con silencio",
       "name_freed": "El nombre {{name}} quedó libre.",
+      "nameless": "Nadie usa ya un nombre con esta llave, pero todavía puede hacer todo lo que permite su rol. Si no sabes de quién es, déjala sin rol.",
       "none_found": "Nadie aquí tiene un nombre así.",
       "none_yet": "Todavía no hay nadie. La lista llega cuando esta app se conecta al servidor.",
       "now_muted": "{{name}} tiene silencio y ahora no puede escribir aquí.",
@@ -2697,6 +2696,9 @@
       "out_now": "Sacar ahora",
       "pick": "Pulsa a alguien en la lista",
       "pick_more": "Entonces puedes hacer esto aquí:",
+      "powers": "Con poderes",
+      "powers_about": "Aquí pueden hacer más que escribir. Nadie puede esconderse de esta lista.",
+      "powers_hint": "Muestra solo a titular, admins y moderación.",
       "role": "Su rol",
       "role_about": "Un rol dice qué puede hacer alguien aquí: con el de moderación cuida el chat, con el de administración cuida todo.",
       "role_given": "{{name}} ahora tiene el rol: {{role}}.",
@@ -2722,7 +2724,7 @@
       "backup_two": "guardadas en dos lugares",
       "disk": "del espacio del servidor está en uso",
       "disk_free": "quedan {{free}} libres",
-      "disk_hint": "Lo lleno que está el disco del servidor, con todo lo que contiene. Abre Archivos y tamaños, donde dices cuánto espacio pueden ocupar los archivos de la gente.",
+      "disk_hint": "Lo lleno que está el disco del servidor, con todo lo que contiene. Abre Lo que guarda el servidor, donde dices cuánto espacio pueden ocupar los archivos de la gente.",
       "failed": "El servidor no dijo cómo va: {{why}}",
       "go_hint": "Abre el lugar donde se hace.",
       "jobs": {
@@ -2782,7 +2784,7 @@
           "why": "Hasta que siga, los mensajes nuevos se guardan solo en este servidor."
         },
         "disk": {
-          "go": "Mirar Archivos y tamaños",
+          "go": "Mirar el espacio",
           "what": "El servidor se está llenando: usa el {{percent}} % de su espacio.",
           "why": "Cuando esté lleno, nadie podrá enviar mensajes ni archivos."
         },
@@ -2865,9 +2867,6 @@
       "erased_days_label": "Recordarlas durante",
       "erased_intro": "Cuando alguien borra su cuenta, otro dispositivo suyo podría volver a registrarse por sí solo. Por eso el servidor recuerda un tiempo que se borró: una [[huella|hash]] revuelta de la llave y el día, nada más. La gente lee este número antes de borrar, así que uno mayor solo vale para quien borre después del cambio.",
       "erased_title": "Cuentas que la gente borró",
-      "extensions_about": "El tipo de un archivo son las letras al final de su nombre: jpg para una foto, pdf para un documento. Escribe los tipos que se pueden enviar, separados por comas. Vacío: cualquier tipo.",
-      "extensions_hint": "Tipos de archivo, como png,jpg,pdf. Déjalo vacío para permitir todos.",
-      "extensions_label": "Tipos de archivo que se pueden enviar",
       "files_open": "Abrir la página Archivos",
       "files_open_hint": "Todo lo que la gente puso en la página Archivos del servidor, y sus propios ajustes.",
       "heading_hint": "Las palabras bajo las que está este canal en la lista. Los canales con el mismo título están juntos, debajo de los que no tienen. Vacío: sin título.",
@@ -3044,11 +3043,116 @@
       "whole_about": "Esto vale para todas las personas. Lo que se apaga aquí, ningún rol lo puede hacer.",
       "whole_under": "Vale para todas las personas."
     },
+    "security": {
+      "accounts": {
+        "go": "Cambiar",
+        "name": "Cuentas nuevas",
+        "now": {
+          "one": "Como mucho {{n}} por hora desde un mismo lugar.",
+          "other": "Como mucho {{n}} por hora desde un mismo lugar."
+        }
+      },
+      "asking": "Preguntando al servidor si está seguro...",
+      "attacks": {
+        "auto": "Se activa sola cuando llega demasiada gente a la vez.",
+        "awake": "Activa ahora: llegó demasiada gente a la vez, así que el dispositivo de cada persona nueva resuelve antes un pequeño cálculo.",
+        "name": "Protección contra ataques",
+        "off": "Desactivada: una multitud de desconocidos o de programas puede llenar este servidor.",
+        "on": "Siempre activa: el dispositivo de cada persona nueva resuelve antes un pequeño cálculo.",
+        "set": "La protección contra ataques queda así: {{how}}."
+      },
+      "bare": "Ahora no está protegido contra ataques.",
+      "failed": "El servidor no lo dijo todo: {{why}}",
+      "files": {
+        "all": "Imágenes, sonido, vídeo y documentos. Nunca programas.",
+        "go": "Cambiar",
+        "name": "Archivos que se pueden enviar",
+        "no_pictures": "Sonido, vídeo y documentos, pero no imágenes. Nunca programas.",
+        "none": "Ninguno: está desactivado para toda la gente.",
+        "pictures": "Solo imágenes."
+      },
+      "halves": {
+        "inside": {
+          "about": "Gente con poderes aquí, o alguien que robó su llave.",
+          "name": "Desde dentro"
+        },
+        "outside": {
+          "about": "Gente desconocida, robots y ataques.",
+          "name": "Desde fuera"
+        }
+      },
+      "joining": {
+        "anybody": "Cualquiera",
+        "anybody_hint": "La gente nueva entra por su cuenta y elige su nombre.",
+        "by_itself": "Ahora: solo la gente a la que das un código. El servidor cerró la puerta por sí solo, porque llegó demasiada gente desconocida a la vez.",
+        "closed": "Ahora: solo la gente a la que das un código.",
+        "invited": "Solo con un código",
+        "invited_hint": "Nadie nuevo entra sin un código para una persona, que creas en Invitar a gente. Quien ya es integrante siempre entra.",
+        "name": "Quién puede entrar",
+        "open": "Ahora: cualquiera puede entrar.",
+        "restart_opens": "Cuando el servidor vuelva a arrancar, cualquiera podrá entrar otra vez."
+      },
+      "kept_out": {
+        "banned": {
+          "one": "{{n}} con baneo",
+          "other": "{{n}} con baneo"
+        },
+        "go": "Mirar",
+        "muted": {
+          "one": "{{n}} en silencio",
+          "other": "{{n}} en silencio"
+        },
+        "name": "Silencios y baneos",
+        "nobody": "Nadie ahora mismo."
+      },
+      "linked": {
+        "go": "Mirar",
+        "name": "Servidores enlazados",
+        "none": "Ninguno. Cada uno lo eliges tú.",
+        "some": {
+          "one": "Uno. Cada uno lo eliges tú.",
+          "other": "{{n}}. Cada uno lo eliges tú."
+        }
+      },
+      "log": {
+        "empty": "Nada todavía.",
+        "go": "Leer la lista",
+        "last": "Lo último: {{what}}, {{ago}}",
+        "name": "Todo lo que hacen queda escrito"
+      },
+      "look": {
+        "one": "Bien protegido. Hay una cosa que mirar.",
+        "other": "Bien protegido. Hay {{n}} cosas que mirar."
+      },
+      "powers": {
+        "admins": {
+          "one": "{{n}} admin",
+          "other": "{{n}} admins"
+        },
+        "go": "Ver y cambiar",
+        "moderators": {
+          "one": "{{n}} en moderación",
+          "other": "{{n}} en moderación"
+        },
+        "name": "Quién tiene poderes aquí",
+        "nameless": "{{all}}. Alguien de esa lista ya no tiene nombre aquí.",
+        "owners": {
+          "one": "{{n}} titular",
+          "other": "{{n}} titulares"
+        }
+      },
+      "successor": {
+        "go": "Elegir a alguien",
+        "name": "Si alguna vez pierdes tu llave",
+        "named": "{{name}} es quien te relevará.",
+        "nobody": "Todavía no has elegido a nadie para relevarte."
+      },
+      "well": "Bien protegido."
+    },
     "topics": {
       "actions": {
         "about": "Todo lo que se puede hacer en un servidor, en una sola lista, y lo que se ha hecho.",
         "called": "registro, historial de cambios, comandos, todo, mapa, lista",
-        "experts": "Cuando buscas algo que no tiene un botón propio.",
         "name": "Todas las acciones"
       },
       "backups": {
@@ -3072,32 +3176,20 @@
         "called": "borrar, eliminar mensajes, vaciar, limpiar, mantenimiento, nombres sin uso",
         "name": "Limpieza"
       },
-      "codes": {
-        "about": "Invitar a alguien, hacer una amistad con un código o añadir otro dispositivo tuyo.",
-        "called": "invitar, enlace, código de amistad, dispositivo, teléfono nuevo, canjear, revocar",
-        "name": "Invitaciones y códigos"
-      },
+      "codes": {},
       "experts": "Para expertos",
       "experts_fold_hint": "Vuelve a plegar estos ajustes.",
       "experts_open_hint": "Muestra estos ajustes. Funcionan bien como están.",
-      "files": {
-        "about": "Cuánto espacio pueden ocupar los archivos de todas las personas juntos y qué tipos se permiten.",
-        "called": "subidas, disco, almacenamiento, espacio, extensiones, tipos de archivo, imágenes",
-        "experts": "Cuando quieres permitir solo algunos tipos de archivo.",
-        "name": "Archivos y tamaños"
-      },
+      "files": {},
       "find": {
         "all": "Todos los temas",
         "all_hint": "Vacía la búsqueda y vuelve a mostrar la lista de temas.",
         "box_hint": "Escribir una palabra sobre lo que quieres cambiar, como canal, silenciar o copia, y pulsar el ajuste para ir a él.",
         "none": "Aquí no hay nada con ese nombre. Prueba con otra palabra, como personas, mensaje o casa."
       },
-      "game_bans": {
-        "about": "Quién no puede subir a bordo, aunque puede seguir hablando en todos los canales.",
-        "called": "baneo del juego, jugar, bloquear, quitar el baneo, trampas",
-        "name": "Baneos del juego"
-      },
+      "game_bans": {},
       "headings": {
+        "experts": "Para expertos",
         "people": "Personas",
         "server": "El servidor",
         "ship": "La nave",
@@ -3106,8 +3198,8 @@
         "you": "Tú"
       },
       "health": {
-        "about": "Si el servidor funciona, desde cuándo y qué versión tiene.",
-        "called": "situación, sistema, en marcha, tiempo activo, versión, servicios, iniciar, parar, caído",
+        "about": "Si el servidor funciona, y dónde te avisa cuando algo va mal.",
+        "called": "situación, sistema, en marcha, tiempo activo, versión, servicios, iniciar, parar, caído, alertas, alarma, Telegram, Discord, ntfy, webhook, teléfono, avisar",
         "experts": "Cuando hay que arrancar o detener un programa que ayuda al servidor.",
         "name": "Estado"
       },
@@ -3121,16 +3213,17 @@
         "called": "vivienda, parcela, dirección, abrir, cerrar, ausencia, devolver, liberar",
         "name": "Casas"
       },
-      "joining": {
-        "about": "Dejar entrar a todo el mundo o solo a quien tenga un código de invitación.",
-        "called": "registro, registrarse, cierre, cerrado, privado, solo con invitación, integrantes nuevos",
-        "name": "Entrada"
+      "inviting": {
+        "about": "Envía a alguien el enlace de este servidor, o dale un código.",
+        "called": "invitación, enlace, código de invitación, código de amistad, canjear, gente nueva, entrar, registro",
+        "name": "Invitar a gente"
       },
+      "joining": {},
       "keep": {
-        "about": "Pasado este tiempo, el servidor borra los mensajes por sí solo.",
-        "called": "conservación, borrar mensajes viejos, caducar, historial, mensajes directos, buzón, días",
-        "experts": "Cuando las organizaciones envían tantos avisos que llenan el servidor.",
-        "name": "Cuánto duran los mensajes"
+        "about": "Cuánto duran los mensajes y cuánto espacio pueden ocupar los archivos de la gente.",
+        "called": "conservación, borrar mensajes viejos, caducar, historial, mensajes directos, buzón, días, subidas, disco, almacenamiento, espacio, imágenes, archivos, cuentas borradas",
+        "experts": "Cuando las organizaciones llenan el servidor de avisos, o alguien pregunta cuánto se recuerda una cuenta borrada.",
+        "name": "Lo que guarda el servidor"
       },
       "line": {
         "about": "Cuántas personas caben a bordo a la vez y cómo esperan las demás.",
@@ -3141,7 +3234,6 @@
       "linked": {
         "about": "Otros servidores que comparten canales con este.",
         "called": "federación, pares, otros servidores, confianza, puente, emparejar",
-        "experts": "Cuando uno de los dos servidores está en el internet de una casa, sin dirección web.",
         "name": "Servidores enlazados"
       },
       "members": {
@@ -3150,8 +3242,8 @@
         "name": "Integrantes"
       },
       "muted": {
-        "about": "Quién no puede escribir y quién no puede entrar. Las dos cosas se deshacen aquí.",
-        "called": "quitar el silencio, quitar el baneo, readmitir, perdonar, callar, bloquear",
+        "about": "Quién no puede escribir, quién no puede entrar y quién no puede subir a bordo. Todo se deshace aquí.",
+        "called": "quitar el silencio, quitar el baneo, readmitir, perdonar, callar, bloquear, baneo del juego, trampas",
         "name": "Silencios y baneos"
       },
       "name": {
@@ -3182,13 +3274,15 @@
         "name": "Roles"
       },
       "rules": {
-        "about": "Con qué reglas juega toda la gente a bordo: hambre y daños, el reloj y las provisiones de la nave.",
+        "about": "Con qué reglas juega toda la gente a bordo, como el hambre y los daños.",
         "called": "modo de juego, dificultad, indulgente, realista, velocidad del tiempo, día, provisiones, comida",
+        "experts": "Cuando el tiempo a bordo deba ir más rápido o más lento, o las provisiones de la nave deban funcionar de otra manera.",
         "name": "Reglas del juego"
       },
-      "safety": {
-        "about": "Qué hace el servidor por sí solo cuando llega de golpe una multitud de desconocidos o de programas.",
-        "called": "ataque, spam, bots, avalancha, DDoS, inicios de sesión, límites, cuentas borradas",
+      "safety": {},
+      "security": {
+        "about": "Qué deja fuera a gente desconocida, robots y ataques, y qué puede hacer quien tiene poderes aquí.",
+        "called": "protección, ataque, spam, bots, DDoS, avalancha, hackeo, llave robada, bloqueo, registro, inicios de sesión, cerrado, privado, solo con invitación, límites",
         "experts": "Cuando se queda fuera gente real, o sigue entrando demasiada gente desconocida.",
         "name": "Seguridad"
       },
@@ -3198,14 +3292,10 @@
         "name": "Tráfico"
       },
       "unsaved": "Aquí hay algo sin guardar.",
-      "warnings": {
-        "about": "Adónde te escribe el servidor cuando algo va mal.",
-        "called": "avisos, alarma, Telegram, Discord, ntfy, webhook, teléfono, notificar",
-        "name": "Alertas"
-      },
+      "warnings": {},
       "you": {
-        "about": "Tu rol aquí, tu clave y cómo salir.",
-        "called": "clave, identidad, perfil, avisos, red, desconectar, salir, cerrar sesión",
+        "about": "Tu rol aquí, tu llave, tus otros dispositivos y cómo salir.",
+        "called": "llave, identidad, perfil, avisos, red, desconectar, salir, cerrar sesión, dispositivo, teléfono nuevo, teléfono perdido, revocar",
         "name": "Tú en este servidor"
       }
     }
@@ -10005,7 +10095,7 @@
     "allowances_intro": "Cada persona tiene su propio límite, así que una avalancha de gente desconocida no puede gastar el de nadie más. Quien es titular no tiene límite.",
     "allowances_title": "Cuánto puede hacer una persona en un minuto",
     "attack_sign_ins_per_minute": "Empieza con este número de personas nuevas",
-    "attack_sign_ins_per_minute_hint": "Con Cuando haga falta, la protección empieza si entran tantas personas desconocidas en un minuto.",
+    "attack_sign_ins_per_minute_hint": "Con Sola elegido, la protección empieza si entran tantas personas desconocidas en un minuto.",
     "col_messages": "Mensajes",
     "col_sign_ins": "Entradas",
     "connect_first": "Conéctate al servidor para ver esto.",
@@ -10036,17 +10126,17 @@
     "sign_ins_per_minute_per_address": "Gente nueva desde un mismo lugar",
     "sign_ins_per_minute_per_address_hint": "Al pasar de este número, cada persona nueva de allí resuelve el cálculo, en vez de quedarse fuera.",
     "slots": "Hay sitio para {{max}}. Aquí ahora: {{known}} que el servidor conoce, {{newcomers}} personas nuevas, {{opening}} entrando. Se guardan {{reserved}} lugares para quienes conoce.",
-    "switch_auto": "Cuando haga falta",
+    "switch_auto": "Sola",
     "switch_auto_hint": "Lo mejor para casi todos los servidores. La protección empieza sola cuando llega demasiada gente a la vez, y para cinco minutos después.",
-    "switch_label": "Proteger este servidor",
-    "switch_off": "Nunca",
+    "switch_label": "Protección contra ataques",
+    "switch_off": "Desactivada",
     "switch_off_hint": "La protección nunca empieza sola. Un lugar que lo intenta demasiado sigue teniendo que hacer el cálculo.",
-    "switch_on": "Siempre",
-    "switch_on_hint": "Cada persona nueva resuelve el cálculo, siempre. Para cuando sabes que alguien quiere inundar este servidor.",
+    "switch_on": "Siempre activa",
+    "switch_on_hint": "Cada persona nueva resuelve el cálculo, siempre. Para cuando sabes que alguien quiere atacar este servidor.",
     "tier_hint": "Muestra lo que puede hacer alguien así.",
     "tier_member": "Lleva un tiempo aquí",
     "tier_new": "Persona nueva",
-    "title": "Cuando llega demasiada gente a la vez"
+    "title": "Protección contra ataques"
   },
   "flood_day": {
     "hens": "Hasta entonces, las gallinas las revisan una por una en busca de rincones cómodos.",
@@ -13570,6 +13660,7 @@
         "send_test_hint": "4f9aa3",
         "telegram_placeholder": "fdbb52",
         "telegram_where": "64e15b",
+        "title": "56f8b9",
         "your_name": "a7cbe6"
       },
       "all_actions": {
@@ -13739,8 +13830,8 @@
       },
       "continuous_backup": {
         "adding": "e56c37",
-        "alert_hint": "546109",
-        "alerts_note": "2ed14e",
+        "alert_hint": "f3580d",
+        "alerts_note": "a0569c",
         "drill": "ff8716",
         "drill_hint": "9bde27",
         "drill_line": "e0a778",
@@ -13871,22 +13962,17 @@
       },
       "joining": {
         "another": "d75f28",
-        "closed": "f448b3",
-        "closed_by_itself": "1064f4",
+        "change": "5c0b7d",
+        "closed": "3e9314",
         "code_about": "5bf2b1",
         "code_hint": "d3a70e",
         "code_lasts": "131bd6",
         "code_title": "2450c0",
         "copy_hint": "a431ee",
-        "hint": "702786",
         "made": "65b9fa",
         "make": "f5678f",
         "make_hint": "cadf5a",
-        "off": "155d2b",
-        "on": "51e5e3",
-        "open": "439337",
-        "opened": "d965e3",
-        "restart_opens": "89026d"
+        "opened": "d965e3"
       },
       "kept_out": {
         "banned": "c87545",
@@ -13923,6 +14009,8 @@
           "other": "d27600"
         },
         "erase_about": "9e8fd8",
+        "everybody": "a927f1",
+        "everybody_hint": "a8fb6c",
         "find": "fc7ab0",
         "find_hint": "855b99",
         "free_name": "de45d4",
@@ -13937,6 +14025,7 @@
         "is_you": "129d40",
         "muted": "6c988c",
         "name_freed": "acc42e",
+        "nameless": "d1c5db",
         "none_found": "ed6529",
         "none_yet": "3251d0",
         "now_muted": "b1bb37",
@@ -13946,6 +14035,9 @@
         "out_now": "cdc18c",
         "pick": "3ea2c1",
         "pick_more": "063a47",
+        "powers": "e0d025",
+        "powers_about": "f2c386",
+        "powers_hint": "c4faf0",
         "role": "781fe5",
         "role_about": "947866",
         "role_given": "05c606",
@@ -13971,7 +14063,7 @@
         "backup_two": "fb172a",
         "disk": "dc53a0",
         "disk_free": "0fe64b",
-        "disk_hint": "35f555",
+        "disk_hint": "0844eb",
         "failed": "b504e0",
         "go_hint": "35a1be",
         "jobs": {
@@ -14031,7 +14123,7 @@
             "why": "70351a"
           },
           "disk": {
-            "go": "f5adee",
+            "go": "0dc07e",
             "what": "792c48",
             "why": "4d95ca"
           },
@@ -14114,9 +14206,6 @@
         "erased_days_label": "753879",
         "erased_intro": "7e365f",
         "erased_title": "458ee4",
-        "extensions_about": "953130",
-        "extensions_hint": "164b6f",
-        "extensions_label": "668d93",
         "files_open": "c4eddd",
         "files_open_hint": "be2a2d",
         "heading_hint": "7f3ba7",
@@ -14293,11 +14382,116 @@
         "whole_about": "1ec5d3",
         "whole_under": "cdfdee"
       },
+      "security": {
+        "accounts": {
+          "go": "de2f7c",
+          "name": "db6d66",
+          "now": {
+            "one": "f326a5",
+            "other": "f326a5"
+          }
+        },
+        "asking": "bfe52b",
+        "attacks": {
+          "auto": "77e127",
+          "awake": "64c79c",
+          "name": "fcd7ed",
+          "off": "52044a",
+          "on": "9f4051",
+          "set": "f6b6c3"
+        },
+        "bare": "bf7780",
+        "failed": "f71058",
+        "files": {
+          "all": "1d1076",
+          "go": "de2f7c",
+          "name": "ff6342",
+          "no_pictures": "3bd04f",
+          "none": "a98d38",
+          "pictures": "5c2920"
+        },
+        "halves": {
+          "inside": {
+            "about": "2dbca0",
+            "name": "a4df04"
+          },
+          "outside": {
+            "about": "759fe8",
+            "name": "c445fe"
+          }
+        },
+        "joining": {
+          "anybody": "d66d90",
+          "anybody_hint": "02e76d",
+          "by_itself": "0adab5",
+          "closed": "fc425a",
+          "invited": "38757b",
+          "invited_hint": "cf8066",
+          "name": "711ece",
+          "open": "8da364",
+          "restart_opens": "63ae45"
+        },
+        "kept_out": {
+          "banned": {
+            "one": "7b468f",
+            "other": "7b468f"
+          },
+          "go": "960bdf",
+          "muted": {
+            "one": "61013b",
+            "other": "61013b"
+          },
+          "name": "ee93da",
+          "nobody": "526aad"
+        },
+        "linked": {
+          "go": "960bdf",
+          "name": "177ed2",
+          "none": "239d79",
+          "some": {
+            "one": "fbadf4",
+            "other": "350b6d"
+          }
+        },
+        "log": {
+          "empty": "b71dcf",
+          "go": "7b41d0",
+          "last": "d26216",
+          "name": "85f3a2"
+        },
+        "look": {
+          "one": "ec8d40",
+          "other": "44c670"
+        },
+        "powers": {
+          "admins": {
+            "one": "cf8f26",
+            "other": "bef488"
+          },
+          "go": "994172",
+          "moderators": {
+            "one": "f3f954",
+            "other": "123d1c"
+          },
+          "name": "0ace75",
+          "nameless": "eacd2a",
+          "owners": {
+            "one": "2f9d02",
+            "other": "f454cc"
+          }
+        },
+        "successor": {
+          "go": "432d32",
+          "name": "f71fc1",
+          "named": "8c4880",
+          "nobody": "cf3947"
+        },
+        "well": "3a13eb"
+      },
       "topics": {
         "actions": {
           "about": "e46e32",
           "called": "d23685",
-          "experts": "af9e87",
           "name": "39a2a0"
         },
         "backups": {
@@ -14321,32 +14515,20 @@
           "called": "ca4305",
           "name": "754856"
         },
-        "codes": {
-          "about": "5a9ace",
-          "called": "6fda04",
-          "name": "6e2a19"
-        },
+        "codes": {},
         "experts": "4c6224",
         "experts_fold_hint": "845ac9",
         "experts_open_hint": "562c2f",
-        "files": {
-          "about": "bf3c36",
-          "called": "fef66f",
-          "experts": "f64cdf",
-          "name": "dc136a"
-        },
+        "files": {},
         "find": {
           "all": "f9e11e",
           "all_hint": "b59e57",
           "box_hint": "253f17",
           "none": "eee862"
         },
-        "game_bans": {
-          "about": "3ddd20",
-          "called": "2e6ba4",
-          "name": "4f7a85"
-        },
+        "game_bans": {},
         "headings": {
+          "experts": "4c6224",
           "people": "90068d",
           "server": "63eef6",
           "ship": "b5c12d",
@@ -14355,8 +14537,8 @@
           "you": "bdd189"
         },
         "health": {
-          "about": "f6c6b7",
-          "called": "13e257",
+          "about": "9d8abd",
+          "called": "88c5b6",
           "experts": "012ac2",
           "name": "614537"
         },
@@ -14370,16 +14552,17 @@
           "called": "d17ef6",
           "name": "c66593"
         },
-        "joining": {
-          "about": "7b7783",
-          "called": "5ae9ba",
-          "name": "d36736"
+        "inviting": {
+          "about": "75dd52",
+          "called": "311668",
+          "name": "83e066"
         },
+        "joining": {},
         "keep": {
-          "about": "32dfff",
-          "called": "937a0b",
-          "experts": "3ff226",
-          "name": "3df498"
+          "about": "69f4ad",
+          "called": "03516c",
+          "experts": "8fd598",
+          "name": "53399f"
         },
         "line": {
           "about": "b2613e",
@@ -14390,7 +14573,6 @@
         "linked": {
           "about": "62e65d",
           "called": "5f3532",
-          "experts": "ee68db",
           "name": "177ed2"
         },
         "members": {
@@ -14399,8 +14581,8 @@
           "name": "3c965d"
         },
         "muted": {
-          "about": "0f221c",
-          "called": "b9dce7",
+          "about": "5c54f7",
+          "called": "2a52bc",
           "name": "ee93da"
         },
         "name": {
@@ -14431,15 +14613,17 @@
           "name": "77ce40"
         },
         "rules": {
-          "about": "fd9790",
+          "about": "155195",
           "called": "840f7e",
+          "experts": "ca9061",
           "name": "1aad17"
         },
-        "safety": {
-          "about": "4bbafb",
-          "called": "caec24",
+        "safety": {},
+        "security": {
+          "about": "526363",
+          "called": "cd3cbd",
           "experts": "984c61",
-          "name": "4d1797"
+          "name": "fe2119"
         },
         "traffic": {
           "about": "54b904",
@@ -14447,14 +14631,10 @@
           "name": "58922d"
         },
         "unsaved": "41acea",
-        "warnings": {
-          "about": "6eff84",
-          "called": "1ec7a8",
-          "name": "1a4073"
-        },
+        "warnings": {},
         "you": {
-          "about": "fe7954",
-          "called": "1cf0b7",
+          "about": "d48091",
+          "called": "3d41e4",
           "name": "031e85"
         }
       }
@@ -21254,7 +21434,7 @@
       "allowances_intro": "286492",
       "allowances_title": "cd1b3e",
       "attack_sign_ins_per_minute": "de7253",
-      "attack_sign_ins_per_minute_hint": "839dfb",
+      "attack_sign_ins_per_minute_hint": "71e6e2",
       "col_messages": "611f2d",
       "col_sign_ins": "9ce9e6",
       "connect_first": "2d4b41",
@@ -21285,17 +21465,17 @@
       "sign_ins_per_minute_per_address": "091e8c",
       "sign_ins_per_minute_per_address_hint": "40215f",
       "slots": "9eddbb",
-      "switch_auto": "197132",
+      "switch_auto": "04728f",
       "switch_auto_hint": "12f637",
-      "switch_label": "fbc0fa",
-      "switch_off": "ff2b9b",
+      "switch_label": "fcd7ed",
+      "switch_off": "c6b4a7",
       "switch_off_hint": "63da63",
-      "switch_on": "4bbda9",
-      "switch_on_hint": "b66fcc",
+      "switch_on": "00fadc",
+      "switch_on_hint": "a393db",
       "tier_hint": "7c9170",
       "tier_member": "df8253",
       "tier_new": "59f6f6",
-      "title": "4a4144"
+      "title": "fcd7ed"
     },
     "flood_day": {
       "hens": "c8ddcb",

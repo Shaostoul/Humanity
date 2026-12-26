@@ -11,9 +11,13 @@
 //! WHAT IS DONE runs through the server's action registry (`members.*`, src/relay/admin/members.rs), which checks it
 //! again; the answer stands under the topic (doing.rs). What would only be refused is not offered: nothing to
 //! yourself, to the owner or to one of the server's own helpers, and to an admin only by an admin.
+//!
+//! WHO HAS POWERS HERE, for admins: the list can show only those (`members.powers`), where Security leads. A key
+//! that nobody goes by the name of any more is in it too, as what it may do is not gone with its name.
 
 use egui::{pos2, Rect, RichText, ScrollArea, Ui, Vec2};
 use humanity_core::i18n::{t, tf, tn};
+use humanity_protocol::names::folded;
 use serde_json::json;
 
 use super::{admin_erase, contents, doing, roles};
@@ -39,10 +43,24 @@ const AHEAD: usize = 20;
 pub struct Page {
     /// Whoever was picked, as the list last had them: a search that no longer finds them leaves them shown.
     pub(crate) picked: Option<Row>,
+    /// Only those with powers are listed (an admin's choice).
+    powers: bool,
     /// In a window too narrow for both sides: what can be done is shown, though nobody is picked.
     about: bool,
     /// The panes' shares, once a drag moved them.
     shares: Vec<f32>,
+}
+
+impl Page {
+    /// Those with powers here, and nobody picked: what Security's button opens.
+    pub(crate) fn with_powers() -> Page {
+        Page { powers: true, ..Default::default() }
+    }
+}
+
+/// What somebody is called here, for a key nobody goes by the name of too.
+fn called(who: &Row) -> &str {
+    if who.name.is_empty() { t("server_settings.kept_out.no_name") } else { &who.name }
 }
 
 pub(super) fn draw(ui: &mut Ui, theme: &Theme, state: &mut GuiState) {
@@ -50,8 +68,17 @@ pub(super) fn draw(ui: &mut Ui, theme: &Theme, state: &mut GuiState) {
     // The erase sent and not answered yet, or the server's receipt (admin_erase.rs).
     admin_erase::draw_receipt(ui, theme, state);
     let search = state.identity.admin_erase.member_search.clone();
-    member_rows::shows(state, &search);
-    let found = member_rows::listed(state, &search);
+    let found = if with_powers(state) {
+        let all = member_rows::with_powers(state);
+        // Whoever has none any more leaves the list, and the page.
+        let page = &mut state.servers.server_settings_members;
+        page.picked.take_if(|p| all.as_ref().is_some_and(|all| all.iter().all(|r| r.id != p.id)));
+        let wanted = folded(&search);
+        all.unwrap_or_default().into_iter().filter(|r| folded(called(r)).contains(&wanted)).collect()
+    } else {
+        member_rows::shows(state, &search);
+        member_rows::listed(state, &search)
+    };
     // A setting somebody goes to is on the right, unless it is the search itself.
     let going = contents::going_to(state, PART).map(|name| name != t("server_settings.members.find"));
     let page = &mut state.servers.server_settings_members;
@@ -85,6 +112,11 @@ pub(super) fn draw(ui: &mut Ui, theme: &Theme, state: &mut GuiState) {
     }
 }
 
+/// Whether only those with powers are listed now.
+fn with_powers(state: &GuiState) -> bool {
+    state.servers.server_settings_members.powers && is_admin_role(&super::current_user_role(state))
+}
+
 // ── The list ────────────────────────────────────────────────────────────────
 
 fn list_pane(ui: &mut Ui, theme: &Theme, state: &mut GuiState, search: &str, found: &[Row], picked: Option<&Row>) {
@@ -96,11 +128,26 @@ fn list_pane(ui: &mut Ui, theme: &Theme, state: &mut GuiState, search: &str, fou
     if typed != search {
         state.identity.admin_erase.member_search = typed;
     }
-    let (total, here) = member_rows::counts(state);
-    widgets::body_hint(ui, theme, &tn("server_settings.members.count", total as i64, &[("here", &here)]));
+    let powers = with_powers(state);
+    if is_admin_role(&super::current_user_role(state)) {
+        let names = [t("server_settings.members.everybody").to_string(), t("server_settings.members.powers").to_string()];
+        let hints = [t("server_settings.members.everybody_hint"), t("server_settings.members.powers_hint")];
+        if let Some(i) = ui.horizontal_wrapped(|ui| widgets::cover_tile::choice_pills(ui, theme, &names, usize::from(powers), &hints)).inner {
+            state.servers.server_settings_members.powers = i == 1;
+        }
+    }
+    if powers {
+        widgets::body_hint(ui, theme, t("server_settings.members.powers_about"));
+        if doing::known(ui, theme, state, "members.powers").is_none() {
+            return;
+        }
+    } else {
+        let (total, here) = member_rows::counts(state);
+        widgets::body_hint(ui, theme, &tn("server_settings.members.count", total as i64, &[("here", &here)]));
+    }
     ui.add_space(theme.spacing_xs);
     if found.is_empty() {
-        let words = if member_rows::waiting(state, search) {
+        let words = if !powers && member_rows::waiting(state, search) {
             t("common.loading")
         } else if search.trim().is_empty() {
             t("server_settings.members.none_yet")
@@ -122,14 +169,14 @@ fn list_pane(ui: &mut Ui, theme: &Theme, state: &mut GuiState, search: &str, fou
         chosen,
         false,
         Rows { tall: Some(tall), banded: true, drags: false },
-        |_, r| found[r].name.clone(),
-        |_, r| tf("server_settings.members.row_hint", &[("name", &found[r].name)]),
+        |_, r| called(&found[r]).to_string(),
+        |_, r| tf("server_settings.members.row_hint", &[("name", &called(&found[r]))]),
         |ui, rect, _, r| {
             end_near.set(end_near.get() || r + AHEAD >= found.len());
             row(ui, theme, state, rect, &found[r]);
         },
     );
-    if end_near.get() && member_rows::more(state) {
+    if !powers && end_near.get() && member_rows::more(state) {
         member_rows::end_shown(state);
     }
     for d in did {
@@ -165,7 +212,7 @@ fn row(ui: &mut Ui, theme: &Theme, state: &GuiState, rect: Rect, who: &Row) {
     let side = (rect.height() - theme.spacing_sm * 2.0).max(0.0);
     let round = Rect::from_center_size(pos2(rect.left() + side / 2.0, rect.center().y), Vec2::splat(side));
     let hue = person_color::hue_of_row(&who.id, &who.key, who.bot);
-    picture(ui, theme, round, hue, &who.name);
+    picture(ui, theme, round, hue, called(who));
     if who.status != "offline" {
         let r = theme.status_dot_size / 2.0;
         let at = round.right_bottom() - Vec2::splat(r);
@@ -183,7 +230,7 @@ fn row(ui: &mut Ui, theme: &Theme, state: &GuiState, rect: Rect, who: &Row) {
     let left = round.right() + theme.spacing_md;
     let own = hue.map_or(theme.text_primary(), |h| theme.people().name(h));
     let apart = (theme.font_size_body + theme.font_size_small) / 2.0 * 0.62;
-    for (words, size, ink, y) in [(who.name.clone(), theme.font_size_body, own, -apart), (about(state, who), theme.font_size_small, theme.text_secondary(), apart)] {
+    for (words, size, ink, y) in [(called(who).to_string(), theme.font_size_body, own, -apart), (about(state, who), theme.font_size_small, theme.text_secondary(), apart)] {
         let mut job = egui::text::LayoutJob::simple_singleline(words, egui::FontId::proportional(size), ink);
         job.wrap = egui::text::TextWrapping::truncate_at_width((end - left).max(0.0));
         let (words, pictures) = emoji::layout(ui.ctx(), job);
@@ -241,10 +288,10 @@ fn nobody_yet(ui: &mut Ui, theme: &Theme, admin: bool) {
 fn person(ui: &mut Ui, theme: &Theme, state: &mut GuiState, who: &Row, admin: bool) {
     ui.horizontal(|ui| {
         let (at, _) = ui.allocate_exact_size(Vec2::splat(theme.font_size_title * 2.0), egui::Sense::hover());
-        picture(ui, theme, at, person_color::hue_of_row(&who.id, &who.key, who.bot), &who.name);
+        picture(ui, theme, at, person_color::hue_of_row(&who.id, &who.key, who.bot), called(who));
         ui.add_space(theme.spacing_sm);
         ui.vertical(|ui| {
-            ui.add(emoji::Label::new(RichText::new(&who.name).size(theme.font_size_heading).color(theme.text_strong())).wrap());
+            ui.add(emoji::Label::new(RichText::new(called(who)).size(theme.font_size_heading).color(theme.text_strong())).wrap());
             widgets::body_hint(ui, theme, &about(state, who));
         });
     });
@@ -258,6 +305,13 @@ fn person(ui: &mut Ui, theme: &Theme, state: &mut GuiState, who: &Row, admin: bo
         "server_settings.members.is_owner"
     } else if !admin && is_admin_role(&who.role) {
         "server_settings.members.is_admin"
+    } else if who.name.is_empty() {
+        // What is done by a name can't be done to them; their role is, by their code.
+        widgets::body_hint(ui, theme, t("server_settings.members.nameless"));
+        ui.add_space(theme.spacing_md);
+        what_they_are(ui, theme, state, who);
+        code(ui, theme, who);
+        return;
     } else {
         writes(ui, theme, state, who);
         if admin {
@@ -314,7 +368,7 @@ fn what_they_are(ui: &mut Ui, theme: &Theme, state: &mut GuiState, who: &Row) {
     }
     if state.servers.server_settings_confirm_action.as_ref() == Some(&asks) {
         ui.add_space(theme.spacing_sm);
-        let lost = tf("server_settings.members.admin_sure", &[("name", &who.name)]);
+        let lost = tf("server_settings.members.admin_sure", &[("name", &called(who))]);
         let ask = Ask { id: &asks, button: "", hint: "", lost: &lost, yes: t("server_settings.members.admin_yes") };
         if ask_first::show(ui, theme, &mut state.servers.server_settings_confirm_action, ask) {
             give(state, who, "admin", &roles::name_of(&all, "admin"));
@@ -323,9 +377,11 @@ fn what_they_are(ui: &mut Ui, theme: &Theme, state: &mut GuiState, who: &Row) {
     ui.add_space(theme.spacing_lg);
 }
 
-fn give(state: &mut GuiState, who: &Row, role: &str, called: &str) {
-    let done = tf("server_settings.members.role_given", &[("name", &who.name), ("role", &called)]);
-    doing::run(state, "members.role", json!({ "name": who.name, "role": role }), move |_| done.clone());
+/// Give them `role`, which is called `named`.
+fn give(state: &mut GuiState, who: &Row, role: &str, named: &str) {
+    let done = tf("server_settings.members.role_given", &[("name", &called(who)), ("role", &named)]);
+    let name = if who.name.is_empty() { &who.id } else { &who.name };
+    doing::run(state, "members.role", json!({ "name": name, "role": role }), move |_| done.clone());
 }
 
 /// Out of the chat for now.

@@ -129,15 +129,16 @@ pub(crate) fn said(out: &egui::FullOutput) -> Vec<String> {
     texts(out).into_iter().map(|(words, _)| words).collect()
 }
 
-/// ONE TOPIC AT A TIME: the list has every topic of an admin's, the page opens at the first, and a press shows
-/// that one's parts in place of the other's, as a step Back returns from.
+/// ONE TOPIC AT A TIME: the list has every topic of an admin's but those folded away, the page opens at the first,
+/// and a press shows that one's parts in place of the other's, as a step Back returns from.
+/// Seen red 2026-12-25 with a press leaving no step to go back to.
 #[test]
 fn a_press_shows_one_topic_and_back_returns() {
     let mut p = as_a("admin", DESKTOP);
     let out = p.settled();
-    for (_, topics) in topics::read().seen_by("admin") {
+    for (heading, topics) in topics::read().seen_by("admin") {
         for topic in topics {
-            assert!(exact(&out, topic.name()), "{} is in the list: {:?}", topic.name(), said(&out));
+            assert_eq!(exact(&out, topic.name()), !heading.closed, "{} is in the list: {:?}", topic.name(), said(&out));
         }
     }
     assert!(exact(&out, t("server_settings.overview.jobs_title")), "it opens at the first page");
@@ -190,16 +191,18 @@ fn every_topic_draws_its_parts() {
 
 /// "FIND A SETTING" GOES TO IT: the word people use, not only the page's; Enter opens the best; the topic is
 /// shown, the setting is in sight and ringed, and the ring goes. What a person may not use is not found.
+/// Seen red 2026-12-25 without the topics' other words.
 #[test]
 fn a_setting_is_found_by_a_word_and_gone_to() {
     let mut p = as_a("admin", DESKTOP);
-    p.type_in_the_box("new people");
+    p.type_in_the_box("may join");
     let out = p.settled();
-    assert!(exact(&out, t("server_settings.joining.open")), "the switch is found: {:?}", said(&out));
-    p.press(t("server_settings.joining.open"));
-    assert_eq!(p.topic(), "joining");
+    let name = t("server_settings.security.joining.name");
+    assert!(exact(&out, name), "the setting is found: {:?}", said(&out));
+    p.press(name);
+    assert_eq!(p.topic(), "security");
     let gone = p.state.servers.server_settings_page.gone_to.clone().expect("it is marked");
-    assert_eq!((gone.part.as_str(), gone.until.is_some()), ("joining", true));
+    assert_eq!((gone.part.as_str(), gone.until.is_some()), ("security", true));
 
     p.state.servers.server_settings_page.typed.clear();
     p.type_in_the_box("federation");
@@ -210,7 +213,7 @@ fn a_setting_is_found_by_a_word_and_gone_to() {
     p.type_in_the_box("lockdown");
     p.key(egui::Key::Enter);
     p.settled();
-    assert_eq!(p.topic(), "joining", "and Joining");
+    assert_eq!(p.topic(), "security", "and Security");
 
     let mut p = as_a("member", DESKTOP);
     p.type_in_the_box("lockdown");
@@ -219,6 +222,7 @@ fn a_setting_is_found_by_a_word_and_gone_to() {
 }
 
 /// EVERY SETTING THE FILE NAMES IS FOUND BY ITS OWN NAME, whoever looks for one of theirs, and leads to its topic.
+/// Seen red 2026-12-25 with only the first fourteen of a part searched.
 #[test]
 fn every_setting_the_file_names_can_be_found() {
     let file = topics::read();
@@ -240,15 +244,39 @@ fn every_setting_the_file_names_can_be_found() {
     assert_eq!(offered, Vec::<&str>::new());
 }
 
+/// WHAT ONLY AN EXPERT NEEDS IS FOLDED AWAY under the last heading, for whoever comes the first time: a press on the
+/// heading shows it, and the search finds it all the same and opens the heading.
+#[test]
+fn the_experts_topics_are_folded_away_until_they_are_wanted() {
+    let heading = t("server_settings.topics.headings.experts");
+    let mut p = as_a("admin", DESKTOP);
+    let out = p.settled();
+    assert!(exact(&out, heading) && !exact(&out, topic_name("cleanup")), "{:?}", said(&out));
+    p.press(heading);
+    assert!(exact(&p.settled(), topic_name("cleanup")));
+    p.press(heading);
+    assert!(!exact(&p.settled(), topic_name("cleanup")), "and folds it away again");
+
+    p.type_in_the_box("federation");
+    p.key(egui::Key::Enter);
+    p.state.servers.server_settings_page.typed.clear();
+    let out = p.settled();
+    assert_eq!(p.topic(), "linked");
+    assert!(texts_at(&out, topic_name("cleanup")).iter().any(|r| r.right() < 400.0), "the list shows where it stands: {:?}", said(&out));
+    p.press(heading);
+    assert!(!exact(&p.settled(), topic_name("cleanup")), "and it can still be folded away");
+}
+
 /// THE TOPIC SHOWN IS IN SIGHT IN THE LIST, wherever it was opened from: in a low window the list scrolls to it, clear
 /// of the headings that wait at its edges.
+/// Seen red 2026-12-25 with only the arrow keys bringing it there.
 #[test]
 fn the_topic_shown_is_in_sight_in_the_list() {
     let mut p = as_a("owner", Vec2::new(1400.0, 560.0));
     p.ctx.all_styles_mut(|s| s.scroll_animation = egui::style::ScrollAnimation::none());
     // Its name in the list, not over the topic itself.
     let row = |out: &egui::FullOutput| texts_at(out, topic_name("cleanup")).into_iter().find(|r| r.right() < 400.0);
-    assert_eq!(row(&p.settled()), None, "past the window's edge at first");
+    assert_eq!(row(&p.settled()), None, "folded away at first");
     open(&mut p.state, "cleanup");
     let out = p.settled();
     let at = row(&out).unwrap_or_else(|| panic!("in sight: {:?}", said(&out)));
@@ -259,6 +287,7 @@ fn the_topic_shown_is_in_sight_in_the_list() {
 
 /// WHAT IS FOUND IS THERE: a press on it in the list shows that very name in the topic, an expert's too, which
 /// unfolds for it. Every setting of every topic, so none is named that its page does not show.
+/// Seen red 2026-12-25 with a moderator offered an admin's settings.
 #[test]
 fn every_setting_that_is_found_is_on_its_page() {
     let file = topics::read();
@@ -285,8 +314,8 @@ fn whole_server(role: &str) -> (Shown, std::sync::mpsc::Receiver<String>) {
     let (mut p, sent) = connected_as(role, Vec2::new(1600.0, 6000.0));
     let user = |name: &str, key: &str, role: &str| ChatUser { name: name.into(), public_key: key.repeat(32), role: role.into(), status: "online".into() };
     p.state.chat.chat_users.extend([user("Ann", "a1", "member"), user("Zed", "ed", "owner")]);
-    let role = |id: &str, label: &str, built_in: bool| crate::relay::storage::RoleDef { id: id.into(), label: label.into(), built_in, ..Default::default() };
-    p.state.chat.chat_roles = vec![role("unverified", "Unverified", true), role("helper", "Helper", false)];
+    let kind = |id: &str, label: &str, built_in: bool| crate::relay::storage::RoleDef { id: id.into(), label: label.into(), built_in, ..Default::default() };
+    p.state.chat.chat_roles = vec![kind("unverified", "Unverified", true), kind("helper", "Helper", false)];
     p.state.servers.service_state = vec![crate::relay::services::ServiceInfo { id: "p2p".into(), label: "p2p".into(), soft_enabled: true, daemon_installed: true, daemon_active: true, daemon_enabled: true }];
     p.state.servers.system_health = Some(crate::gui::SystemHealth { status: "ok".into(), version: "abc-1".into(), uptime_seconds: 90, total_messages: 5, connected_peers: 3 });
     let held = &mut p.state.chat.reports.held;
@@ -302,6 +331,12 @@ fn whole_server(role: &str) -> (Shown, std::sync::mpsc::Receiver<String>) {
     let base = p.state.servers.server_url.clone();
     p.state.governance.books.server.clone_from(&base);
     p.state.governance.books.shown = crate::gui::server_books::Shown::Nothing;
+    if crate::net::roles::is_owner_role(role) {
+        // The books' editor wants books; who is signed in stays the person of this role.
+        let me = p.state.profile.profile_public_key.clone();
+        super::super::books::tests::owner_with_sample(&mut p.state);
+        p.state.profile.profile_public_key = me;
+    }
     super::super::continuous_backup::answered(json!({ "stream": { "state": "up_to_date", "words": "" }, "config": { "enabled": false }, "host": { "senders": [] } }));
     let console = &mut p.state.servers.admin_console;
     console.registry = Some(serde_json::from_str(crate::relay::admin::REGISTRY_JSON).expect("the registry reads"));
@@ -313,12 +348,16 @@ fn whole_server(role: &str) -> (Shown, std::sync::mpsc::Receiver<String>) {
     console.flood = Some(json!({ "attack": { "on": false }, "slots": {}, "counts": {}, "settings": { "attack": "auto", "allowances": { "new": {}, "member": {} } } }));
     console.federation = Some(json!({ "peers": [], "channels": [{ "id": "garden", "name": "garden", "federated": true, "can_federate": true }], "own_key": "cd".repeat(32), "local_room_guaranteed": true }));
     console.alerts = Some(json!({ "channels": [{ "index": 0, "kind": "ntfy", "label": "My phone", "enabled": true, "address": "" }] }));
-    console.answers.insert("registration.status".into(), json!({ "open": true }));
-    console.results.insert("registration.status".into(), (true, String::new()));
+    console.log = Some(Vec::new());
+    for (action, answer) in [("registration.status", json!({ "open": true })), ("members.powers", json!({ "people": [{ "name": "Zed", "id": "zed", "role": "owner" }] }))] {
+        console.answers.insert(action.into(), answer);
+        console.results.insert(action.into(), (true, String::new()));
+    }
     (p, sent)
 }
 
 /// THE KEYBOARD: the arrow keys move through the topics while nothing else has them.
+/// Seen red 2026-12-25 with Up and Down the other way round.
 #[test]
 fn the_arrow_keys_move_through_the_topics() {
     let mut p = as_a("mod", DESKTOP);
@@ -339,17 +378,19 @@ fn the_arrow_keys_move_through_the_topics() {
 #[test]
 fn a_phone_has_the_topics_in_a_menu() {
     let mut p = as_a("admin", PHONE);
+    // (One at the list's top, which a list beside the topic would show in the lowest window.)
     let out = p.settled();
-    assert!(!exact(&out, topic_name("backups")), "no list beside the topic");
+    assert!(!exact(&out, topic_name("you")), "no list beside the topic: {:?}", said(&out));
     p.press(topic_name("overview"));
     let out = p.settled();
     assert!(exact(&out, topic_name("members")), "the menu lists the topics: {:?}", said(&out));
-    p.press(topic_name("joining"));
-    assert_eq!(p.topic(), "joining");
-    assert!(!exact(&p.settled(), topic_name("backups")), "and closes");
+    p.press(topic_name("inviting"));
+    assert_eq!(p.topic(), "inviting");
+    assert!(!exact(&p.settled(), topic_name("you")), "and closes");
 }
 
 /// WHAT ONLY AN EXPERT NEEDS stands last and folded, with one sentence about when somebody needs it; a press shows it.
+/// Seen red 2026-12-25 with the experts' part always open.
 #[test]
 fn what_only_an_expert_needs_is_folded() {
     let mut p = as_a("admin", Vec2::new(1600.0, 2200.0));
@@ -357,7 +398,7 @@ fn what_only_an_expert_needs_is_folded() {
     let (experts, why) = (t("server_settings.topics.experts"), t("server_settings.topics.keep.experts"));
     let out = p.settled();
     assert!(!exact(&out, t("orgs.door.server_budget")), "not shown yet: {:?}", said(&out));
-    let last = at(&out, t("server_settings.page.dm_retention_title")).expect("what everybody needs");
+    let last = at(&out, t("server_settings.page.files_open")).expect("what everybody needs");
     let fold = at(&out, experts).expect("the fold").top();
     assert!(fold > last.bottom() && at(&out, why).is_some_and(|r| r.top() > last.bottom()), "under it, with when it is needed: {:?}", said(&out));
     p.press(experts);
@@ -366,6 +407,7 @@ fn what_only_an_expert_needs_is_folded() {
 
 /// ONE SAVE FOR A TOPIC'S SETTINGS, and the list says where something is not saved: under every form of the
 /// topic, once something is typed, and a dot in the topic's row while there is.
+/// Seen red 2026-12-25 with a Save under every form.
 #[test]
 fn a_topic_has_one_save_for_all_its_settings() {
     let mut p = as_a("admin", DESKTOP);
@@ -378,6 +420,6 @@ fn a_topic_has_one_save_for_all_its_settings() {
     p.state.servers.server_settings_draft.as_mut().expect("the form made its copy").dm_mailbox_ttl_days = 7;
     assert!(unsaved(&p.state, &topic("keep"), "admin") && !unsaved(&p.state, &topic("name"), "admin"), "said at its own topic only");
     assert_eq!(saves(&p.settled()), (1, 0), "one Save");
-    p.state.servers.server_settings_page.topic = "joining".into();
+    p.state.servers.server_settings_page.topic = "inviting".into();
     assert_eq!(saves(&p.settled()), (0, 0), "a topic with no settings of the server's has none");
 }

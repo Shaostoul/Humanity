@@ -408,6 +408,7 @@ pub const RUNNERS: &[(&str, Runner)] = &[
     ("members.unban", |s, c, i| boxed(members::moderate(s, c, i, "/unban"))),
     ("members.mod", |s, c, i| boxed(members::moderate(s, c, i, "/mod"))),
     ("members.unmod", |s, c, i| boxed(members::moderate(s, c, i, "/unmod"))),
+    ("members.powers", |s, c, i| boxed(members::powers(s, c, i))),
     ("members.role", |s, c, i| boxed(members::role(s, c, i))),
     ("members.name_release", |s, c, i| boxed(members::release(s, c, i))),
     ("members.reports_clear", |s, c, i| boxed(maintenance::reports_clear(s, c, i))),

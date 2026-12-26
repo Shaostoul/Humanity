@@ -98,7 +98,7 @@ gets the form).
 
 ### 2.3 What the parts do
 
-**For everybody** (`draw_here`, `draw_codes`): the connected server, your identity (with a glossary
+**For everybody** (`draw_here`, `draw_devices`, `draw_invite_link`, `draw_friend_code`): the connected server, your identity (with a glossary
 card for Dilithium3), network status and your role; Open Profile and Notification preferences;
 the server's invite link with Copy; device and friend codes (Generate device link code, Generate
 friend code, Redeem, Revoke); Disconnect from this server.
@@ -117,14 +117,14 @@ alone gets Legal hold, Destroy now, Export and Restore.
 | Part | What it does | Code |
 |---|---|---|
 | Health | Status, build, uptime, messages, peers, from `/health` and `/api/stats` on a worker thread | `draw_system_health_admin` |
-| Warnings | Where the server's warnings go (ntfy, Discord, Telegram, webhook): list, add, change, test; secrets shown by host and last characters only | `server_settings/alerts.rs` |
-| Safety | Whether strangers are being held back and the switch for it; for experts the shared limits, each tier's allowance, and how long an erased account is remembered | `server_settings/flood.rs`, `draw_erased` |
+| Tell me when something is wrong (Health) | Where the server's warnings go (ntfy, Discord, Telegram, webhook): list, add, change, test; secrets shown by host and last characters only | `server_settings/alerts.rs` |
+| Security | What keeps the server safe from outside and from inside, a line each (2.3.4); for experts the exact numbers of the protection against attacks and each tier's allowance | `server_settings/security.rs`, `joining.rs`, `flood.rs` |
 | Backups | The backups and Back up now, and what is not in them; the second copy somewhere else, Try whether it works, where it goes; for experts how the second copy is doing in numbers and whose backups this server keeps | `draw_backups_admin`, `server_settings/continuous_backup.rs` |
 | Traffic, Waiting line | Their numbers and switches, each with its unit in words (`server_settings/numbers.rs`) | `server_settings/traffic.rs`, `world_line.rs` |
 | Channels | The channels as people see them, one open at a time (2.3.1). The website's Channels panel is still one table | `server_settings/channels.rs` |
-| Name and welcome, Files and sizes, How long messages stay | Server-wide settings: name, description, room for files and which kinds, mailbox and retention days (one part, "Server policy", until 2026-12-25) | `draw_name`, `draw_files_limits`, `draw_files_kinds`, `draw_keep_rooms`, `draw_keep_mail`, `draw_keep_org_mail` |
+| Name and welcome, What the server keeps | Server-wide settings: name, description, how long rooms and mailboxes keep things, room for files, and for experts organisations' notes and how long an erased account is remembered (one part, "Server policy", until 2026-12-25) | `draw_name`, `draw_files_space`, `draw_keep_rooms`, `draw_keep_mail`, `draw_keep_org_mail`, `draw_erased` |
 | Files page | One line pointing to the Files page's Admin place | (files/admin.rs) |
-| Members, Roles, Joining, Muted and banned, Clean up | 2.3.3 | `server_settings/{members,roles,role_limits,joining,kept_out,cleanup}.rs` |
+| Members, Roles, Inviting people, Muted and banned, Clean up | 2.3.3 | `server_settings/{members,roles,role_limits,joining,kept_out,cleanup}.rs` |
 | Helper programs (Health, for experts) | The programs beside the server, each with a switch, Start and Stop | `draw_services_admin` |
 | Linked servers | The other servers: ask one, trust, pause, start again, stop sharing; which channels travel; for experts linking one by its key | `server_settings/federation.rs` |
 | Game world | Game bans (which never touch chat: the operator, 2026-06-16, "Bans for characters shouldn't ban users from chat"), plot release, the shared world clock, the fleet ledger, gameplay rules | `pages/game_admin.rs` and the files it calls |
@@ -205,6 +205,45 @@ The operator's measure, "Just gotta make it tech illiterate friendly is the main
 (`the_five_jobs_take_three_presses_at_most`): change a channel's text, mute somebody, make a backup, see whether all is
 well. The fifth, hold a home for somebody, joins it with the new ship.
 
+### 2.3.4 Security (2026-12-25)
+
+The operator: "So, we'll want a dedicated like security section. Maybe like internal and external protections?"
+
+`security::draw`, for admins, right under the first page. On top one sentence: "Well protected.", with how many things
+want a look, or "Not protected against attacks now."; never either before the server has answered. Then two halves,
+beside each other where there is room: **From outside** (strangers, robots and attacks) and **From inside** (people who
+have powers here, or somebody who stole their key). Each line says in plain words how it stands and has one button, or
+the few choices there are; a line that wants a look has a colored edge and says why.
+
+| Line | What it says | Set |
+|---|---|---|
+| Who may join | Anybody, or only with a code; whether the server closed it by itself, and whether a start of the server opens it again | here (`registration.open`) |
+| Protection against attacks | Wakes up by itself, always on, off, or awake now | here (`flood.attack`) |
+| New accounts | How many an hour one place may make | this topic's "For experts" |
+| Files people may send | Pictures, other files, both or none | Roles, the whole server |
+| Muted and banned | How many of each | Muted and banned |
+| Linked servers | How many | Linked servers |
+| Who has powers here | Owner, admins and moderators, counted; and whether one of them has no name here any more | Members, "With powers" |
+| Everything they do is written down | The last action and when | Every action, the log |
+| If you ever lose your key (the owner's) | Who is chosen to take over, or that nobody is | Who runs this server, Ownership |
+
+Which lines there are, their order and where each button leads is data (`security` in `data/gui/server_settings.json`);
+what a line says is code, by its id (`security::now`). The server is asked when somebody comes, and once a minute while
+they stay.
+
+**Who has powers is one list nobody can hide from** (`members.powers`, `src/relay/admin/members.rs`,
+`Storage::with_powers`): the owner first, then admins, then moderators, a person's devices as one. A key whose name was
+freed keeps its role, and no list of names showed it; here it stands without a name, wants a look, and Members offers to
+take its role away (`members.role` knows it by its short id).
+
+**Three lines wait for the server to be able to do them** (the operator's drawing marks them "new"): tell me at once when
+somebody gets powers, a brake on many bans or deletions by one person in an hour, two people for the biggest steps. Until
+then the page does not speak of them.
+
+**Which kinds of files may be sent is fixed in the server** (`src/relay/upload_rules.rs`: pictures, sound, video and
+documents, never a program). A setting with a list of endings ("Allowed extensions") stood here until 2026-12-25 and
+nothing ever read it; it is gone.
+
 ### 2.4 What it sends to the relay
 
 Four routes, depending on how old the control is:
@@ -223,7 +262,7 @@ Four routes, depending on how old the control is:
    for the list and `POST /api/admin/actions/run` to run one, signed with this identity's
    Dilithium3 key over `relay::admin::run_purpose` (the "Admin actions" row of
    [cryptography.md](../reference/cryptography.md)). Warnings (`alerts.*`), a channel's place (`channels.order`), Linked
-   servers (`federation.*`), Safety (`flood.*`), Traffic, Waiting line, Members (`members.*`), Joining (`registration.*`),
+   servers (`federation.*`), Security (`flood.*`, `registration.*`, `members.powers`), Traffic, Waiting line, Members (`members.*`),
    Clean up (`maintenance.*`) and Every action use it. Requests run on a
    worker thread and answers come back each frame (`admin_api::drain`).
 4. **Other signed HTTP**: `POST /api/admin/backups` (continuous backup, shared with the website's
@@ -324,7 +363,10 @@ think of. Just gotta make it tech illiterate friendly is the main thing." That i
 
 1. **The list at the left, one topic at a time at the right**, drawn by the Apps page's own list
    (`widgets/contents_list.rs`) and "Find a setting" over it, the one Settings has (one search for both pages).
-   In a narrow window the list is a menu on top. The forty parts of today stand in 26 topics under six headings.
+   In a narrow window the list is a menu on top. The parts stand in 23 topics: the first page and Security above the
+   headings, 17 under six headings, and four folded away under a last one, "For experts", closed until somebody opens it or
+   the search leads into it (26 under six until that evening; the Orchestrator: "26 entries is again a lot to look at, and
+   'overwhelming' was the complaint").
 2. **The topics are data**, `data/gui/server_settings.json` (its heading, its words, its icon, who sees it, the settings
    in it): both apps read it, the search finds a setting in a topic that is not open, and a test draws every topic for
    every role and fails when a part has no topic, stands in two, or is listed and not drawn. So nothing gets lost.
@@ -348,40 +390,38 @@ think of. Just gotta make it tech illiterate friendly is the main thing." That i
 | Heading | Topic | Who sees it | What is in it, by today's names |
 |---|---|---|---|
 | (above them) | Overview | moderators | New: how the server does, "Needs you", the commonest jobs (2.3.2) |
-| You | You on this server | everybody | Connected server, identity, role, Profile, Notifications, Disconnect |
-| You | Invites and codes | everybody | The invite link; Device and friend codes |
+| (above them) | Security | admins | New (2.3.4): who may join, the protection against attacks, and a line and a button for everything else that keeps the server safe; the protection's limits (for experts) |
+| You | You on this server | everybody | Connected server, identity, role, Profile, Notifications, Disconnect; another device of yours, a device you lost |
+| You | Inviting people | everybody | The invite link; whether anybody may join, with the way to Security (admins); a code for one person (moderators); friend codes |
 | You | Who runs this server | everybody | Who runs this server and its form; Ownership (the owner's handover and successor) |
 | Talking | Channels | moderators | Channels and New channel (admins); Channel moderation (pin) |
 | Talking | Reports | moderators | Reports; clearing them all (admins) |
-| Talking | Hidden and kept | admins | Held copies and their log |
-| Talking | How long messages stay | admins | Rooms' keep time; DM mailbox; Organisation updates |
 | People | Members | moderators | The Members tab, Erase their data, and for whoever is picked what "User management" and the box for a name did |
 | People | Roles | admins | Roles; Upload limits per role (for experts) |
-| People | Joining | moderators | Registration: the lockdown as a switch (admins); a code for one person |
-| People | Muted and banned | moderators | Muted users; Banned users (admins) |
+| People | Muted and banned | moderators | Muted users; Banned users and Game world bans (admins) |
 | The ship | Homes | admins | Homes on the ship; letting one home go |
 | The ship | Waiting line | admins | The line for the shared world (its finer numbers for experts) |
-| The ship | Rules of the game | admins | Gameplay rules; Shared world clock; Fleet supply |
-| The ship | Banned from the game | admins | Game world bans |
+| The ship | Rules of the game | admins | Gameplay rules; Shared world clock and Fleet supply (for experts) |
 | The server | Name and welcome | admins | Server name; Server description |
-| The server | Files and sizes | admins | Upload disk cap; the way to the Files page's Admin place; Allowed extensions (for experts) |
-| The server | Safety | admins | Flood defense; its limits and Erased accounts (for experts) |
-| The server | Linked servers | admins | Federation; linking by a key (for experts) |
-| Upkeep | Health | admins | System health; Services as Helper programs (for experts) |
-| Upkeep | Warnings | admins | Alert channels |
+| The server | What the server keeps | admins | Rooms' keep time; DM mailbox; Upload disk cap; the way to the Files page's Admin place; Organisation updates and Erased accounts (for experts) |
+| Upkeep | Health | admins | System health; Alert channels as "Tell me when something is wrong"; Services as Helper programs (for experts) |
 | Upkeep | Backups | admins | Backups; Continuous backup as the second copy, its numbers and other servers' backups for experts |
 | Upkeep | Traffic | admins | Traffic this month |
 | Upkeep | Books | the owner | The server's books |
-| Upkeep | Clean up | admins | Server maintenance |
-| Upkeep | Every action | admins | Every admin action; Admin log; Admin map (for experts) |
+| For experts | Hidden and kept | admins | Held copies and their log |
+| For experts | Linked servers | admins | Federation; linking by a key |
+| For experts | Clean up | admins | Server maintenance |
+| For experts | Every action | admins | Every admin action; Admin log; Admin map |
+
+**Why who may join is not set under Inviting people:** it is a line of Security, and nothing is set in two places. Inviting
+people says how it stands and has the button there.
 
 **Still to come**: Homes in the same forms, with "Hold a home for somebody", once the new ship is in; then the website's
 page in the same words, its boxes with their units.
 
-**What the drawing did not have a place for** and has one now: a person's own part (You on this server, Invites and
-codes), Who runs this server, Hidden and kept, How long messages stay, Rules of the game, Banned from the game,
-Warnings and Clean up. **What the drawing had and the page has no part for**: Flood Day (the day people are invited).
-Everything it needs stands under Homes, Waiting line and Safety, so it becomes a job on the first page, "Get ready
+**What the drawing did not have a place for** and has one now: a person's own part (You on this server, Inviting
+people), Who runs this server, Hidden and kept, What the server keeps, Rules of the game and Clean up. **What the drawing had and the page has no part for**: Flood Day (the day people are invited).
+Everything it needs stands under Homes, Waiting line and Security, so it becomes a job on the first page, "Get ready
 for Flood Day", that walks through the three, once the new ship is in. "Hold a home for somebody" comes to the server with the new ship
 (`homes.hold`).
 
@@ -391,6 +431,7 @@ for Flood Day", that walks through the three, once the new ship is in. "Hold a h
 - `src/gui/pages/server_settings/topics.rs`, `data/gui/server_settings.json`: what is where, and for whom.
 - `src/gui/pages/server_settings/settings_draft.rs`: the settings being edited, and each topic's Save.
 - `src/gui/pages/server_settings/overview.rs`, `src/gui/widgets/press_tiles.rs`: the first page and its tiles.
+- `src/gui/pages/server_settings/security.rs`, `flood.rs`, `src/gui/widgets/said_row.rs`: Security and its rows.
 - `src/gui/pages/server_settings/channels.rs`: Channels.
 - `src/gui/pages/server_settings/members.rs`, `roles.rs`, `joining.rs`, `kept_out.rs`, `cleanup.rs`: the people's parts.
 - `src/gui/pages/server_settings/numbers.rs`, `doing.rs`, `src/gui/widgets/save_row.rs`, `ask_first.rs`, `experts.rs`:

@@ -31,6 +31,7 @@ fn named(key: &'static str, name: &str) -> String {
 }
 
 /// NOTHING HAPPENS TO WHOEVER IS FIRST: until somebody is pressed, the right side only says what can be done.
+/// Seen red 2026-12-25 with an admin's settings left out of the page before anybody is picked.
 #[test]
 fn nobody_is_picked_until_somebody_is_pressed() {
     let (mut p, _sent) = at_members("admin", TALL);
@@ -46,6 +47,7 @@ fn nobody_is_picked_until_somebody_is_pressed() {
 
 /// WRITING IS A SWITCH THAT SAYS HOW IT STANDS, and what came of a press is said here: who was muted, or why the
 /// server did not do it. Who is muted is asked for again.
+/// Seen red 2026-12-25 with the switch always on.
 #[test]
 fn a_member_is_muted_by_a_switch_and_the_page_says_so() {
     let (mut p, _sent) = at_members("mod", TALL);
@@ -66,6 +68,7 @@ fn a_member_is_muted_by_a_switch_and_the_page_says_so() {
 }
 
 /// A BAN AND A FREED NAME ASK FIRST, each saying what is lost; "Leave it as it is" sends nothing.
+/// Seen red 2026-12-25 with the first press doing it.
 #[test]
 fn a_ban_asks_first() {
     let (mut p, _sent) = at_members("admin", TALL);
@@ -87,6 +90,7 @@ fn a_ban_asks_first() {
 }
 
 /// A ROLE IS A PRESS, and an admin's asks first: they can do everything here.
+/// Seen red 2026-12-25 with an admin's role given like any other.
 #[test]
 fn a_role_is_given_and_an_admins_asks_first() {
     let (mut p, _sent) = at_members("admin", TALL);
@@ -105,8 +109,44 @@ fn a_role_is_given_and_an_admins_asks_first() {
     assert_eq!(p.asked("members.role"), [(json!({ "name": "Ann", "role": "admin" }), None)]);
 }
 
+/// WHO HAS POWERS HERE, for admins: one press leaves only those in the list, a key nobody goes by the name of too. Of
+/// that one only the role is offered, sent by the letters the server knows it by; once it is gone, the server is asked
+/// again and they leave the page. A moderator has no such choice.
+#[test]
+fn those_with_powers_can_be_seen_alone_and_a_nameless_key_loses_its_role() {
+    let powers = t("server_settings.members.powers");
+    let (mut p, _sent) = at_members("admin", TALL);
+    p.press(powers);
+    let out = p.settled();
+    assert!(!exact(&out, "Ann") && !exact(&out, "Bob") && exact(&out, t("common.loading")), "nobody is named before the answer: {:?}", said(&out));
+    assert_eq!(p.asked("members.powers").len(), 1, "asked once");
+    let row = |name: &str, id: &str, role: &str| json!({ "name": name, "id": id, "role": role });
+    p.answer("members.powers", Ok(json!({ "people": [row("Zed", "zed", "owner"), row("Bob", "bob", "admin"), row("", "Qm7x", "admin")] })));
+    let out = p.settled();
+    let nobody = t("server_settings.kept_out.no_name");
+    assert!(exact(&out, "Zed") && exact(&out, "Bob") && exact(&out, nobody) && !exact(&out, "Ann"), "{:?}", said(&out));
+
+    p.press(nobody);
+    let out = p.settled();
+    assert!(exact(&out, t("server_settings.members.nameless")) && exact(&out, t("server_settings.members.role")), "{:?}", said(&out));
+    assert!(!exact(&out, t("server_settings.members.ban")) && !exact(&out, t("server_settings.members.write")), "what is done by a name is not offered");
+    p.press("Unverified");
+    assert_eq!(p.asked("members.role"), [(json!({ "name": "Qm7x", "role": "unverified" }), None)]);
+    p.answer("members.role", Ok(serde_json::Value::Null));
+    assert_eq!(p.asked("members.powers").len(), 1, "who has powers is asked for again");
+    p.answer("members.powers", Ok(json!({ "people": [row("Zed", "zed", "owner"), row("Bob", "bob", "admin")] })));
+    let out = p.settled();
+    assert!(!exact(&out, nobody) && exact(&out, t("server_settings.members.pick")), "gone from the list and the page: {:?}", said(&out));
+    p.press(t("server_settings.members.everybody"));
+    assert!(exact(&p.settled(), "Ann"), "and everybody again");
+
+    let (mut p, _sent) = at_members("mod", TALL);
+    assert!(!exact(&p.settled(), powers));
+}
+
 /// WHAT WOULD BE REFUSED IS NOT OFFERED: nothing to yourself or to the owner, nothing to an admin by a moderator, and
 /// to a moderator only what moderators may do.
+/// Seen red 2026-12-25 with a moderator told that everybody is an admin.
 #[test]
 fn only_what_may_be_done_is_offered() {
     let all = ["server_settings.members.write", "server_settings.members.out_now", "server_settings.members.role", "server_settings.members.ban", "server_settings.members.free_name"];
@@ -128,6 +168,7 @@ fn only_what_may_be_done_is_offered() {
 }
 
 /// A NARROW WINDOW has the list, or the one picked with a way back to it.
+/// Seen red 2026-12-25 with the page and the list the other way round.
 #[test]
 fn a_narrow_window_has_the_list_or_the_one_picked() {
     let (mut p, _sent) = at_members("admin", PHONE);

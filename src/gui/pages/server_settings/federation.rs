@@ -347,6 +347,7 @@ mod tests {
     /// THE PANEL CAN BE USED, not only seen: a linked server's row draws its state and the channels draw
     /// as boxes; Pause, which one press takes back, runs at once, and Remove asks first (offline here, so
     /// the panel says to connect first, which is the run reaching `run_action`).
+    /// Seen red 2026-12-25 with the first press doing it.
     #[test]
     fn pause_runs_and_remove_asks_first() {
         let ctx = crate::gui::headless::context();

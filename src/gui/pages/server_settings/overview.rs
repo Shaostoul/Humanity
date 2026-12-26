@@ -14,7 +14,7 @@
 
 use std::sync::mpsc::{Receiver, TryRecvError};
 
-use egui::{Color32, Rect, RichText, Ui, Vec2};
+use egui::{Color32, RichText, Ui, Vec2};
 use humanity_core::i18n::{fill, t, t_dyn, tf, tn};
 use serde_json::{json, Value};
 
@@ -25,6 +25,7 @@ use super::contents;
 use crate::gui::pages::money::day_words;
 use crate::gui::theme::Theme;
 use crate::gui::widgets::press_tiles::{self, Tile};
+use crate::gui::widgets::said_row::SaidRow;
 use crate::gui::widgets::{self, icons, Button};
 use crate::gui::{ChatChannel, GuiState, RelayAdminStats};
 
@@ -132,7 +133,7 @@ fn needs(k: &Known) -> Vec<Need> {
             _ => {}
         }
         if let Some(p) = s.disk_used_pct.filter(|p| *p >= DISK[0]) {
-            need("disk", if p >= DISK[1] { Wrong } else { Look }, "storage", "files", vec![("percent", p.to_string())], None);
+            need("disk", if p >= DISK[1] { Wrong } else { Look }, "storage", "keep", vec![("percent", p.to_string())], Some(("files", "server_settings.page.disk_cap_label")));
         }
     }
     if let Some(v) = k.traffic.filter(|v| k.admin && v["lasts"] == "until") {
@@ -140,7 +141,7 @@ fn needs(k: &Known) -> Vec<Need> {
     }
     if let Some(all) = k.alerts.filter(|_| k.admin).and_then(|v| v["channels"].as_array()) {
         if !all.iter().any(|c| c["enabled"] != false) {
-            need("warnings", Idea, "bell", "warnings", vec![], None);
+            need("warnings", Idea, "bell", "health", vec![], Some(("warnings", "server_settings.alerts.add_channel")));
         }
     }
     // Only the owner can say it, and in many countries the law asks for it.
@@ -193,7 +194,7 @@ fn tiles(theme: &Theme, k: &Known, here: usize) -> Vec<(&'static str, Tile)> {
     }
     if let Some((s, p)) = admins.and_then(|s| Some((s, s.disk_used_pct?))) {
         let more = s.disk_avail_bytes.map(|b| tf("server_settings.overview.disk_free", &[("free", &data_words(b as f64 / 1e9))])).unwrap_or_default();
-        out.push(("files", tile("storage", by_level(p >= DISK[1], p >= DISK[0]), format!("{p}%"), t("server_settings.overview.disk").into(), more, Some(p as f32 / 100.0), "server_settings.overview.disk_hint")));
+        out.push(("keep", tile("storage", by_level(p >= DISK[1], p >= DISK[0]), format!("{p}%"), t("server_settings.overview.disk").into(), more, Some(p as f32 / 100.0), "server_settings.overview.disk_hint")));
     }
     if let Some((v, used)) = k.traffic.filter(|_| k.admin).and_then(|v| Some((v, v["used_gb"].as_f64()?))) {
         let part = v["percent"].as_f64().map(|p| p as f32 / 100.0);
@@ -328,9 +329,7 @@ fn needing(ui: &mut Ui, theme: &Theme, state: &mut GuiState, needs: &[Need]) {
         return;
     }
     let mut go = None;
-    let wide = ui.available_width() >= 2.0 * contents::narrowest(theme);
     for (i, need) in needs.iter().enumerate() {
-        let ground = if i % 2 == 0 { theme.list_row_bg() } else { theme.list_row_alt_bg() };
         let word = |what: &str| {
             let vars: Vec<(&str, &dyn std::fmt::Display)> = need.words.iter().map(|(k, v)| (*k, v as &dyn std::fmt::Display)).collect();
             fill(t_dyn(&format!("server_settings.overview.needs.{}.{what}", need.id)), &vars)
@@ -340,40 +339,11 @@ fn needing(ui: &mut Ui, theme: &Theme, state: &mut GuiState, needs: &[Need]) {
             Level::Look => theme.warning(),
             Level::Idea => theme.info(),
         };
-        let says = |ui: &mut Ui| {
-            ui.vertical(|ui| {
-                ui.add(egui::Label::new(RichText::new(word("what")).size(theme.font_size_body).color(theme.text_strong())).wrap());
-                ui.add(egui::Label::new(RichText::new(word("why")).size(theme.font_size_body).color(theme.text_secondary())).wrap());
-            });
-        };
-        egui::Frame::NONE.fill(ground).inner_margin(theme.spacing_md).show(ui, |ui| {
-            ui.set_width(ui.available_width());
-            let button = word("go");
-            let press = Button::secondary(&button).hint("server_settings.overview.go_hint");
-            ui.horizontal(|ui| {
-                let side = theme.font_size_title;
-                let (at, _) = ui.allocate_exact_size(Vec2::splat(side), egui::Sense::hover());
-                if let Some(picture) = icons::named(need.icon) {
-                    picture.paint(ui.painter(), Rect::from_center_size(at.center(), Vec2::splat(side)), ink);
-                }
-                ui.add_space(theme.spacing_sm);
-                if !wide {
-                    says(ui);
-                    return;
-                }
-                let layout = egui::Layout::right_to_left(egui::Align::Center);
-                ui.with_layout(layout, |ui| {
-                    if press.show(ui, theme) {
-                        go = Some(need);
-                    }
-                    ui.add_space(theme.spacing_md);
-                    ui.with_layout(egui::Layout::top_down(egui::Align::Min), says);
-                });
-            });
-            if !wide && Button::secondary(&button).hint("server_settings.overview.go_hint").show(ui, theme) {
-                go = Some(need);
-            }
-        });
+        let (what, why, button) = (word("what"), word("why"), word("go"));
+        let row = SaidRow { icon: need.icon, ink, name: &what, now: &why, now_ink: theme.text_secondary(), edge: false, second: i % 2 == 1, button: Some((&button, "server_settings.overview.go_hint")) };
+        if row.show(ui, theme, |_| {}) {
+            go = Some(need);
+        }
     }
     if let Some(need) = go {
         if let Some(room) = &need.room {

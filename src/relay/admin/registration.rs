@@ -1,5 +1,5 @@
 //! Who may join (2026-12-25): whether new people can sign up (`registration.status`, `registration.open`) and a code
-//! that lets one person in while they can't (`registration.invite`). Server Settings > Joining and the chat's
+//! that lets one person in while they can't (`registration.invite`). Server Settings > Security and the chat's
 //! `/lockdown` and `/invite` both come here.
 //!
 //! Until then both were chat commands only: the page's button turned a switch over without knowing how it stood,

@@ -73,6 +73,11 @@ pub struct Row {
 
 impl Row {
     fn read(v: &Value) -> Option<Row> {
+        Self::of_anybody(v).filter(|row| !row.name.is_empty())
+    }
+
+    /// [`Row::read`] for somebody who may have no name.
+    fn of_anybody(v: &Value) -> Option<Row> {
         let text = |k: &str| v[k].as_str().unwrap_or_default().to_string();
         let status = match (v["online"].as_bool().unwrap_or(false), text("status")) {
             (false, _) => "offline".to_string(),
@@ -80,7 +85,7 @@ impl Row {
             (true, s) => s,
         };
         let row = Row { id: text("id"), key: String::new(), name: text("name"), role: text("role"), status, live: v["live"].as_u64(), card: v["card"].as_u64(), bot: v["bot"].as_bool().unwrap_or(false) };
-        (!row.id.is_empty() && !row.name.is_empty()).then_some(row)
+        (!row.id.is_empty()).then_some(row)
     }
 
     fn of(u: &ChatUser) -> Row {
@@ -460,6 +465,13 @@ pub(crate) fn listed(gs: &GuiState, search: &str) -> Vec<Row> {
         rows.retain(|r| folded(&r.name).contains(&wanted) || r.id == search || (hex && r.key.starts_with(&start)));
     }
     rows
+}
+
+/// Everybody with powers here, as the server's `members.powers` last said (src/relay/admin/members.rs): the owner
+/// first, then admins, then moderators, somebody no list shows by name among them. None until it has answered.
+pub(crate) fn with_powers(gs: &GuiState) -> Option<Vec<Row>> {
+    let said = gs.servers.admin_console.answers.get("members.powers")?;
+    Some(said["people"].as_array().into_iter().flatten().filter_map(Row::of_anybody).map(|row| gs.chat.members.with_key(&row)).collect())
 }
 
 /// Whether the server was asked for the list with this search and has not answered.

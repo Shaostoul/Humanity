@@ -31,12 +31,23 @@ make sure you inform the duet to update docs as you develop them."
 
 What a person sees: the topics at the left under six headings (You, Talking, People, The ship, The server, Upkeep), the one
 they press at the right, and "Find a setting" on top. A member has three topics, a moderator five more, an admin the
-rest. Each topic saves only its own settings. In a narrow window the list is a menu. The website's page is as it was.
+rest; what only an expert needs is folded away under "For experts". Each topic saves only its own settings. In a narrow window the list is a menu. The website's page is as it was.
 - Done in the same change: server-settings-page.md, in-app-ops.md, PAGES.md, FEATURES.md, SELF-HOSTING.md, breach-plan.md,
   the incident playbook, ops_registry.json (the Admin map), and every "Server Settings > ADMIN > ..." in the docs.
 - Out of date: any help text, how-to, post or picture that speaks of the page's USER, MODERATOR and ADMIN parts, of its
-  Overview and Members tabs, or of "Server policy". The new names: Alert channels are under Warnings, Federation under
-  Linked servers, Flood defense under Safety, Registration under Joining, Server maintenance under Clean up.
+  Overview and Members tabs, or of "Server policy". The new names: Alert channels are under Health, Federation under
+  Linked servers, Flood defense is Security's "Protection against attacks", Registration is Security's "Who may join",
+  the invite codes are under Inviting people, Server maintenance under Clean up.
+
+### 2026-12-25, Server Settings has a Security topic (docs/design/server-settings-page.md, 2.3.4)
+
+Right under the first page, for admins: one sentence for whether anything wants a look, then what protects the server from
+outside and from inside, each with its state in plain words. "Flood defense" is called "Protection against attacks"
+everywhere people read it, on the website too.
+- Done in the same change: server-settings-page.md, flood-defense.md, FEATURES.md, PAGES.md, SELF-HOSTING.md, the incident
+  playbook, SECURITY-CADENCE.md, breach-plan.md, ops_registry.json, actions.json.
+- Out of date: any guide or post that says "flood defense" to people, or sends them to a place called Safety, Joining,
+  Warnings, Files and sizes, Invites and codes or Banned from the game.
 
 ### 2026-12-25, Server Settings opens at an Overview (docs/design/server-settings-page.md, 2.3.2)
 

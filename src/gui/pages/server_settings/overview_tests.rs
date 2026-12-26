@@ -48,6 +48,7 @@ fn topic_name(id: &str) -> &'static str {
 
 /// IT OPENS HERE, AND SAYS IN WORDS HOW THE SERVER DOES: each number with what it counts, and that nothing needs
 /// anybody. A member has no such page: theirs opens at themselves.
+/// Seen red 2026-12-25 with the sentence for a bad day.
 #[test]
 fn a_good_day_is_said_in_words() {
     let mut p = on_a_good_day("admin", DESKTOP);
@@ -74,6 +75,7 @@ fn a_good_day_is_said_in_words() {
 
 /// WHAT NEEDS SOMEBODY, what matters most first, and only to who can do something about it; and what the server has
 /// not said is neither a trouble nor a number.
+/// Seen red 2026-12-25 with the least pressing first.
 #[test]
 fn what_needs_somebody_is_said_by_what_matters_most() {
     let mut p = on_a_good_day("owner", DESKTOP);
@@ -110,6 +112,7 @@ fn what_needs_somebody_is_said_by_what_matters_most() {
 }
 
 /// EVERY JOB LEADS SOMEWHERE THE PERSON SEES: its topic, and in it a part that names the setting.
+/// Seen red 2026-12-25 with a job leading to a topic of an admin's.
 #[test]
 fn every_job_leads_to_a_place_its_person_sees() {
     let file = super::super::topics::read();
@@ -133,6 +136,7 @@ fn every_job_leads_to_a_place_its_person_sees() {
 /// THE FIVE JOBS (the Orchestrator, for the operator's "Just gotta make it tech illiterate friendly is the main
 /// thing"): somebody who has never run a server finds each from the first page in at most three presses, by words
 /// that need no explaining. The fifth, to hold a home for somebody, comes with the Homes part's own change.
+/// Seen red 2026-12-25 with "Do something about somebody" leading elsewhere.
 #[test]
 fn the_five_jobs_take_three_presses_at_most() {
     let job = |id: &str| t_dyn(&format!("server_settings.overview.jobs.{id}.name"));
@@ -166,6 +170,7 @@ fn the_five_jobs_take_three_presses_at_most() {
 
 /// A PRESS ON WHAT NEEDS SOMEBODY OPENS THE PLACE, at the channel it is about; a press on a number opens what it
 /// counts.
+/// Seen red 2026-12-25 with the tile for files leading to Health.
 #[test]
 fn a_press_opens_the_place() {
     let mut p = on_a_good_day("admin", DESKTOP);
@@ -175,10 +180,11 @@ fn a_press_opens_the_place() {
 
     let mut p = on_a_good_day("admin", DESKTOP);
     p.press(t("server_settings.overview.disk"));
-    assert_eq!(p.topic(), "files");
+    assert_eq!(p.topic(), "keep");
 }
 
 /// ON A PHONE nothing stands past the window's edge, and the button of what needs somebody is under its words.
+/// Seen red 2026-12-25 with two columns at every width.
 #[test]
 fn a_phone_has_all_of_it_in_its_width() {
     let mut p = on_a_good_day("admin", PHONE);
@@ -194,6 +200,7 @@ fn a_phone_has_all_of_it_in_its_width() {
 }
 
 /// An amount of data and a time gone by, in round words.
+/// Seen red 2026-12-25 with minutes only up to thirty.
 #[test]
 fn round_words() {
     assert_eq!((data_words(820.4), data_words(1_536.0)), ("820 GB".into(), "1.5 TB".into()));

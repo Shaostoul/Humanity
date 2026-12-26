@@ -183,9 +183,16 @@ pub async fn free_unused_names(state: &Arc<RelayState>) -> Result<Vec<String>, S
 }
 
 /// Give the person called `name` the role `role_id`, on every device of theirs (the registry's `members.role`,
-/// 2026-12-25; whoever runs it is an admin). The words for `me`; `Err` when nothing changed.
+/// 2026-12-25; whoever runs it is an admin). The words for `me`; `Err` when nothing changed. `name` may be the
+/// letters the server knows somebody by, for a key that has powers and that nobody goes by a name with any more:
+/// nobody's powers are out of an admin's reach.
 pub async fn give_role(state: &Arc<RelayState>, me: &str, name: &str, role_id: &str) -> Result<String, String> {
-    let keys = state.db.keys_for_name(name).unwrap_or_default();
+    let mut keys = state.db.keys_for_name(name).unwrap_or_default();
+    if keys.is_empty() {
+        let id = |k: &String| humanity_protocol::did::code_of(&crate::relay::flood::key_id(k));
+        let nameless = |(called, keys, _): &(String, Vec<String>, String)| called.is_empty() && keys.iter().any(|k| id(k) == name);
+        keys = state.db.with_powers().unwrap_or_default().into_iter().find(nameless).map(|(_, keys, _)| keys).unwrap_or_default();
+    }
     if keys.is_empty() {
         return Err(format!("User '{name}' not found."));
     }

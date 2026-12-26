@@ -383,8 +383,10 @@ looked at.
 ## 7. Server Settings (GUI-first, both apps)
 
 Every number in section 3 and the attack switch are set by an admin or the owner in Server Settings
-> Safety (native) and on the website's Server settings page (the same panel), with each word
-from `data/i18n/en.json` (`flood.*`) and a hint on every control. Both run four actions of the
+> Security (native: the switch is the line "Protection against attacks", the numbers stand under "For
+experts" at the topic's end) and on the website's Server settings page, with each word from
+`data/i18n/en.json` (`flood.*`) and a hint on every control. People never read "flood": Flood Day is
+the day everybody is invited, a feast (2026-12-25). Both run four actions of the
 server's action registry (`data/admin/actions.json`), so an AI or a script can run them too:
 
 | Action | Danger | What it does |

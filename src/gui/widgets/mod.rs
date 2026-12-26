@@ -92,6 +92,8 @@ pub mod shelf;
 pub mod contents_list;
 /// A switch that says in words what it does now.
 pub mod said_switch;
+/// A row that says how something stands, with the one button that goes there.
+pub mod said_row;
 /// A press that asks first, and says what is lost.
 pub mod ask_first;
 /// What only an expert touches, folded away behind a row that says when it is needed.

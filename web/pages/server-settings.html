@@ -142,7 +142,7 @@
 
     <!-- Alert channels (2026-10-22, docs/design/in-app-ops.md): where this server's warnings go. -->
     <section class="hos-card" id="alerts-panel">
-      <h2 data-i18n="server_settings.alerts.title">Alert channels</h2>
+      <h2 data-i18n="server_settings.alerts.title">Tell me when something is wrong</h2>
       <p class="srv-small" data-i18n="server_settings.alerts.intro">The server writes to you here when something goes wrong: when it stops, when its disk fills up, or when the backups fail.</p>
       <div id="alerts-list"><p class="srv-small" data-i18n="common.loading">Loading...</p></div>
       <div class="srv-row">
@@ -159,7 +159,7 @@
 
     <!-- Flood defense (2026-11-27, docs/design/flood-defense.md), on the registry's flood.* actions. -->
     <section class="hos-card" id="flood-panel">
-      <h2 data-i18n="flood.title">When too many come at once</h2>
+      <h2 data-i18n="flood.title">Protection against attacks</h2>
       <p class="srv-small" data-i18n="flood.intro">Sometimes a crowd of strangers, or of programs that pretend to be people, comes all at once. The server then keeps room for the people it knows, and makes every newcomer's device solve a small puzzle first. A person hardly notices it; a thousand programs are slowed down.</p>
       <div id="flood-view"><p class="srv-small" data-i18n="flood.loading">Asking the server...</p></div>
       <p class="srv-status" id="flood-status" role="status"></p>
@@ -243,9 +243,9 @@
           <div class="srv-fields">
             <label><span data-i18n="server_settings.continuous_backup.field_retention">Can go back as far as</span><input class="hos-text" id="bk-retention" type="text" autocomplete="off" inputmode="numeric" value="72" data-i18n-tip="server_settings.continuous_backup.retention_hint" data-tip-desc="Within this time you can go back to any moment, for example to just before a mistake."></label>
             <label><span data-i18n="server_settings.continuous_backup.field_snapshot">A whole new copy every</span><input class="hos-text" id="bk-snapshot" type="text" autocomplete="off" inputmode="numeric" value="24" data-i18n-tip="server_settings.continuous_backup.snapshot_hint" data-tip-desc="Between two whole copies only the changes are sent. A whole one more often makes going back faster and takes more space."></label>
-            <label><span data-i18n="server_settings.continuous_backup.field_alert">Tell me when it is behind by</span><input class="hos-text" id="bk-alert" type="text" autocomplete="off" inputmode="numeric" value="5" data-i18n-tip="server_settings.continuous_backup.alert_hint" data-tip-desc="The server writes to you under Warnings when the second copy is this far behind."></label>
+            <label><span data-i18n="server_settings.continuous_backup.field_alert">Tell me when it is behind by</span><input class="hos-text" id="bk-alert" type="text" autocomplete="off" inputmode="numeric" value="5" data-i18n-tip="server_settings.continuous_backup.alert_hint" data-tip-desc="The server tells you when the second copy is this far behind, at the places you chose under Health."></label>
           </div>
-          <p class="srv-small" data-i18n="server_settings.continuous_backup.alerts_note">When the copying stops, the server writes to you at the places under Warnings.</p>
+          <p class="srv-small" data-i18n="server_settings.continuous_backup.alerts_note">When the copying stops, the server writes to you at the places you chose under Health.</p>
           <div class="srv-row">
             <button type="button" class="hos-button secondary" id="bk-test" hidden data-i18n="server_settings.continuous_backup.test" data-i18n-tip="server_settings.continuous_backup.test_hint" data-tip-desc="Sends a tiny file there, reads it back and deletes it. Nothing is saved yet.">Try this place</button>
             <button type="button" class="hos-button primary" id="bk-save" data-i18n="common.save" data-i18n-tip="server_settings.continuous_backup.save_hint" data-tip-desc="Tries the place first, then saves it and sends a whole copy there.">Save</button>

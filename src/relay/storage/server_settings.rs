@@ -79,10 +79,6 @@ pub struct ServerSettings {
     /// Whether anyone may stream live video here (Go Live; live.rs `stream_refusal`): on until
     /// an admin turns it off, which also ends a stream already going.
     pub video_streaming_enabled: bool,
-    /// Comma-separated list of allowed file extensions, lowercase, no
-    /// leading dot. e.g. "png,jpg,pdf,txt". Empty string = no
-    /// restriction (any extension allowed).
-    pub allowed_file_extensions: String,
     /// LEGACY (v0.237): single per-user FIFO retention count. Kept so
     /// v0.237 clients keep working; v0.238+ uses the per-role variants
     /// below and keeps this synced with the unverified value (most
@@ -266,7 +262,7 @@ fn media_members_note() -> String { MEDIA_MEMBERS_NOTE.to_string() }
 /// Server Settings (the Media review's F3, 2026-10-11): a member is anyone signed in to this
 /// server, as everywhere else on the relay, so on an open server anyone can become one.
 pub const MEDIA_MEMBERS_NOTE: &str =
-    "Members are everyone signed in to this server. To keep it to people you let in, close it to new people: Server Settings, Joining.";
+    "Members are everyone signed in to this server. To keep it to people you let in, close it to new people: Server Settings, Security.";
 
 /// The range the two Media sizes are held to, in MB (the relay clamps an update to it): at least
 /// 1 MB, at most a million (about a terabyte).
@@ -346,7 +342,6 @@ impl Default for ServerSettings {
             max_upload_mb_admin: default_upload_admin(),
             voice_channels_enabled: true,
             video_streaming_enabled: true,
-            allowed_file_extensions: "png,jpg,jpeg,gif,webp,pdf,txt,md".to_string(),
             max_uploads_per_user: default_max_uploads_per_user(),
             max_uploads_per_user_unverified: default_uploads_kept_unverified(),
             max_uploads_per_user_verified: default_uploads_kept_verified(),
@@ -422,7 +417,7 @@ impl Storage {
                 "SELECT max_chars_unverified, max_chars_verified, max_chars_mod, max_chars_admin,
                         image_sharing_enabled, file_sharing_enabled, max_upload_mb,
                         voice_channels_enabled, video_streaming_enabled,
-                        allowed_file_extensions, updated_at, COALESCE(updated_by, ''),
+                        updated_at, COALESCE(updated_by, ''),
                         max_upload_mb_unverified, max_upload_mb_verified,
                         max_upload_mb_mod, max_upload_mb_admin,
                         max_uploads_per_user, max_total_upload_mb,
@@ -447,9 +442,9 @@ impl Storage {
                     let file: i32 = row.get(5)?;
                     let voice: i32 = row.get(7)?;
                     let video: i32 = row.get(8)?;
-                    let req_pq: i32 = row.get(22)?;
-                    let p2p: i32 = row.get(23)?;
-                    let local_ch: i32 = row.get(26)?;
+                    let req_pq: i32 = row.get(21)?;
+                    let p2p: i32 = row.get(22)?;
+                    let local_ch: i32 = row.get(25)?;
                     Ok(ServerSettings {
                         max_chars_unverified: row.get(0)?,
                         max_chars_verified: row.get(1)?,
@@ -460,42 +455,41 @@ impl Storage {
                         max_upload_mb: row.get(6)?,
                         voice_channels_enabled: voice != 0,
                         video_streaming_enabled: video != 0,
-                        allowed_file_extensions: row.get(9)?,
-                        updated_at: row.get(10)?,
-                        updated_by: row.get(11)?,
-                        max_upload_mb_unverified: row.get(12)?,
-                        max_upload_mb_verified: row.get(13)?,
-                        max_upload_mb_mod: row.get(14)?,
-                        max_upload_mb_admin: row.get(15)?,
-                        max_uploads_per_user: row.get(16)?,
-                        max_total_upload_mb: row.get(17)?,
-                        max_uploads_per_user_unverified: row.get(18)?,
-                        max_uploads_per_user_verified: row.get(19)?,
-                        max_uploads_per_user_mod: row.get(20)?,
-                        max_uploads_per_user_admin: row.get(21)?,
+                        updated_at: row.get(9)?,
+                        updated_by: row.get(10)?,
+                        max_upload_mb_unverified: row.get(11)?,
+                        max_upload_mb_verified: row.get(12)?,
+                        max_upload_mb_mod: row.get(13)?,
+                        max_upload_mb_admin: row.get(14)?,
+                        max_uploads_per_user: row.get(15)?,
+                        max_total_upload_mb: row.get(16)?,
+                        max_uploads_per_user_unverified: row.get(17)?,
+                        max_uploads_per_user_verified: row.get(18)?,
+                        max_uploads_per_user_mod: row.get(19)?,
+                        max_uploads_per_user_admin: row.get(20)?,
                         require_pq_signatures: req_pq != 0,
                         p2p_distribution_enabled: p2p != 0,
-                        server_description: row.get(24)?,
-                        server_name: row.get(25)?,
+                        server_description: row.get(23)?,
+                        server_name: row.get(24)?,
                         local_channel_enabled: local_ch != 0,
-                        dm_mailbox_ttl_days: row.get::<_, i64>(27)?.max(1),
-                        message_keep_minutes: humanity_protocol::keep_time::server_time(row.get::<_, i64>(28)?),
-                        erased_accounts_ttl_days: row.get::<_, i64>(29)?.max(1),
-                        erased_accounts_cap: row.get::<_, i64>(30)?.max(1),
-                        world_time_scale: clamp_world_time_scale(row.get::<_, f64>(31)?)
+                        dm_mailbox_ttl_days: row.get::<_, i64>(26)?.max(1),
+                        message_keep_minutes: humanity_protocol::keep_time::server_time(row.get::<_, i64>(27)?),
+                        erased_accounts_ttl_days: row.get::<_, i64>(28)?.max(1),
+                        erased_accounts_cap: row.get::<_, i64>(29)?.max(1),
+                        world_time_scale: clamp_world_time_scale(row.get::<_, f64>(30)?)
                             .unwrap_or_else(default_world_time_scale),
-                        fleet_supply_mode: fleet_supply_mode_of(&row.get::<_, String>(32)?)
+                        fleet_supply_mode: fleet_supply_mode_of(&row.get::<_, String>(31)?)
                             .unwrap_or(DEFAULT_FLEET_SUPPLY_MODE)
                             .to_string(),
-                        media_visibility: media_visibility_of(&row.get::<_, String>(33)?)
+                        media_visibility: media_visibility_of(&row.get::<_, String>(32)?)
                             .unwrap_or("members")
                             .to_string(),
-                        media_budget_mb: row.get::<_, i64>(34)?.clamp(MEDIA_MB_RANGE.0, MEDIA_MB_RANGE.1),
-                        media_per_person_mb: row.get::<_, i64>(35)?.clamp(MEDIA_MB_RANGE.0, MEDIA_MB_RANGE.1),
+                        media_budget_mb: row.get::<_, i64>(33)?.clamp(MEDIA_MB_RANGE.0, MEDIA_MB_RANGE.1),
+                        media_per_person_mb: row.get::<_, i64>(34)?.clamp(MEDIA_MB_RANGE.0, MEDIA_MB_RANGE.1),
                         media_members_note: media_members_note(),
-                        gameplay_rules: super::GameplayRules::from_columns(&row.get::<_, String>(36)?, &row.get::<_, String>(37)?),
-                        org_mail_ttl_days: row.get::<_, i64>(38)?.clamp(1, 365),
-                        door_day_mib: row.get::<_, i64>(39)?.clamp(DOOR_DAY_MIB_RANGE.0, DOOR_DAY_MIB_RANGE.1),
+                        gameplay_rules: super::GameplayRules::from_columns(&row.get::<_, String>(35)?, &row.get::<_, String>(36)?),
+                        org_mail_ttl_days: row.get::<_, i64>(37)?.clamp(1, 365),
+                        door_day_mib: row.get::<_, i64>(38)?.clamp(DOOR_DAY_MIB_RANGE.0, DOOR_DAY_MIB_RANGE.1),
                     })
                 },
             ) {
@@ -532,37 +526,36 @@ impl Storage {
                     max_upload_mb            = ?7,
                     voice_channels_enabled   = ?8,
                     video_streaming_enabled  = ?9,
-                    allowed_file_extensions  = ?10,
-                    max_upload_mb_unverified = ?11,
-                    max_upload_mb_verified   = ?12,
-                    max_upload_mb_mod        = ?13,
-                    max_upload_mb_admin      = ?14,
-                    max_uploads_per_user     = ?17,
-                    max_total_upload_mb      = ?18,
-                    max_uploads_per_user_unverified = ?19,
-                    max_uploads_per_user_verified   = ?20,
-                    max_uploads_per_user_mod        = ?21,
-                    max_uploads_per_user_admin      = ?22,
-                    require_pq_signatures           = ?23,
-                    p2p_distribution_enabled        = ?24,
-                    server_description              = ?25,
-                    server_name                     = ?26,
-                    local_channel_enabled           = ?27,
-                    dm_mailbox_ttl_days             = ?28,
-                    message_keep_minutes            = ?29,
-                    erased_accounts_ttl_days        = ?30,
-                    erased_accounts_cap             = ?31,
-                    world_time_scale                = ?32,
-                    fleet_supply_mode               = ?33,
-                    media_visibility                = ?34,
-                    media_budget_mb                 = ?35,
-                    media_per_person_mb             = ?36,
-                    gameplay_preset                 = ?37,
-                    gameplay_levels                 = ?38,
-                    org_mail_ttl_days               = ?39,
-                    door_day_mib                    = ?40,
-                    updated_at               = ?15,
-                    updated_by               = ?16
+                    max_upload_mb_unverified = ?10,
+                    max_upload_mb_verified   = ?11,
+                    max_upload_mb_mod        = ?12,
+                    max_upload_mb_admin      = ?13,
+                    max_uploads_per_user     = ?16,
+                    max_total_upload_mb      = ?17,
+                    max_uploads_per_user_unverified = ?18,
+                    max_uploads_per_user_verified   = ?19,
+                    max_uploads_per_user_mod        = ?20,
+                    max_uploads_per_user_admin      = ?21,
+                    require_pq_signatures           = ?22,
+                    p2p_distribution_enabled        = ?23,
+                    server_description              = ?24,
+                    server_name                     = ?25,
+                    local_channel_enabled           = ?26,
+                    dm_mailbox_ttl_days             = ?27,
+                    message_keep_minutes            = ?28,
+                    erased_accounts_ttl_days        = ?29,
+                    erased_accounts_cap             = ?30,
+                    world_time_scale                = ?31,
+                    fleet_supply_mode               = ?32,
+                    media_visibility                = ?33,
+                    media_budget_mb                 = ?34,
+                    media_per_person_mb             = ?35,
+                    gameplay_preset                 = ?36,
+                    gameplay_levels                 = ?37,
+                    org_mail_ttl_days               = ?38,
+                    door_day_mib                    = ?39,
+                    updated_at               = ?14,
+                    updated_by               = ?15
                  WHERE id = 1",
                 params![
                     s.max_chars_unverified,
@@ -575,7 +568,6 @@ impl Storage {
                     s.max_upload_mb_unverified,
                     s.voice_channels_enabled as i32,
                     s.video_streaming_enabled as i32,
-                    s.allowed_file_extensions,
                     s.max_upload_mb_unverified,
                     s.max_upload_mb_verified,
                     s.max_upload_mb_mod,
@@ -703,6 +695,46 @@ mod tests {
         assert!(got.p2p_distribution_enabled, "no positional-index bleed");
         assert_eq!(got.max_total_upload_mb, 777, "no positional-index bleed");
         assert_eq!(got.updated_by, "admin_key");
+    }
+
+    /// EVERY SETTING COMES BACK AS IT WAS SAVED, on a database that still has the column nothing reads any more
+    /// (`allowed_file_extensions`, until 2026-12-25) as on a new one: each field is given a value of its own, so
+    /// two that changed places in the long list of the statement are seen.
+    #[test]
+    fn every_setting_comes_back_as_it_was_saved() {
+        use serde_json::{json, Value};
+        let old = humanity_core::test_temp::db("settings_old");
+        drop(Storage::open(&old).expect("open"));
+        rusqlite::Connection::open(&*old)
+            .and_then(|c| c.execute_batch("ALTER TABLE server_settings ADD COLUMN allowed_file_extensions TEXT NOT NULL DEFAULT 'png,pdf';"))
+            .expect("the database from before has one column more");
+        for db in [fresh_db(), Storage::open(&old).expect("it opens")] {
+            let mut wanted = serde_json::to_value(db.get_server_settings().expect("get")).expect("JSON");
+            for (i, (name, value)) in wanted.as_object_mut().expect("an object").iter_mut().enumerate() {
+                *value = match (name.as_str(), &*value) {
+                    // Who saved it and when; a sentence that is the server's own; and the rules, a pair of columns with a
+                    // test of their own.
+                    ("updated_at" | "updated_by" | "media_members_note" | "gameplay_rules", _) => continue,
+                    ("fleet_supply_mode", _) => json!("stocked"),
+                    ("media_visibility", Value::String(now)) => json!(if now == "public" { "members" } else { "public" }),
+                    (_, Value::Bool(on)) => json!(!on),
+                    (_, Value::String(_)) => json!(format!("words of {name}")),
+                    (_, n) if n.is_i64() => json!(100 + i),
+                    (_, n) if n.is_f64() => json!(2.5),
+                    (_, other) => panic!("{name}: {other} is of a kind this test does not know"),
+                };
+            }
+            // The two single numbers from before each role had its own follow the newcomers'.
+            wanted["max_upload_mb"] = wanted["max_upload_mb_unverified"].clone();
+            wanted["max_uploads_per_user"] = wanted["max_uploads_per_user_unverified"].clone();
+            let given: ServerSettings = serde_json::from_value(wanted.clone()).expect("settings");
+            assert!(db.set_server_settings(&given, "admin_key").expect("set"));
+            let got = serde_json::to_value(db.get_server_settings().expect("get again")).expect("JSON");
+            for (name, value) in wanted.as_object().expect("an object").iter().filter(|(n, _)| !n.starts_with("updated_")) {
+                assert_eq!(&got[name], value, "{name}");
+            }
+            assert_eq!(got["updated_by"], "admin_key");
+        }
     }
 
     /// THE SHARED WORLD'S CLOCK SPEED (operator, 2026-10-04: adjustable in the

@@ -2793,7 +2793,7 @@
       "set": "已设置",
       "telegram_placeholder": "令牌，例如 123456:ABC-DEF...",
       "telegram_where": "{{address}}，聊天 {{chat}}",
-      "title": "警报渠道",
+      "title": "出问题时告诉我",
       "your_name": "你给它起的名字"
     },
     "all_actions": {
@@ -2988,8 +2988,8 @@
       "ago_hours": "{{n}} 小时前",
       "ago_minutes": "{{n}} 分钟前",
       "ago_seconds": "{{n}} 秒前",
-      "alert_hint": "第二份副本落后这么久时，服务器会通过“警告”告诉你。",
-      "alerts_note": "复制停止时，服务器会往“警告”里设置的地方发消息告诉你。",
+      "alert_hint": "第二份副本落后这么久时，服务器会在你于“运行状况”里选好的地方告诉你。",
+      "alerts_note": "复制停止时，服务器会往你在“运行状况”里选好的地方发消息告诉你。",
       "answer_unreadable": "无法读取服务器的回答：{{error}}",
       "answered_http": "服务器返回了 HTTP {{code}}。",
       "behind_hours": "{{n}} 小时",
@@ -3193,22 +3193,17 @@
     },
     "joining": {
       "another": "再生成一个代码",
-      "closed": "新来的人现在不能自行加入。",
-      "closed_by_itself": "关：因为一次来了太多陌生人，服务器自动关闭了它。",
+      "change": "更改谁可以加入",
+      "closed": "现在新来的人没有代码就不能加入。",
       "code_about": "关闭加入时，让一个人进来。",
       "code_hint": "把它交给对方，加入时输入。",
       "code_lasts": "只能一个人使用，{{hours}} 小时内有效。",
       "code_title": "给一个人的代码",
       "copy_hint": "复制代码，以便粘贴到消息里。",
-      "hint": "新来的人能不能在这里为自己起一个名称。已经是成员的人始终可以进来。",
       "made": "代码在这里。把它交给一个人。",
       "make": "生成代码",
       "make_hint": "生成一个能让一个人加入的代码，并显示在这里。",
-      "off": "关：只有持有你给的代码的人才能加入。",
-      "on": "开：任何人都可以加入。",
-      "open": "新来的人可以加入",
-      "opened": "现在任何人都可以加入。",
-      "restart_opens": "服务器重新启动后，会恢复为开。"
+      "opened": "现在任何人都可以加入。"
     },
     "kept_out": {
       "banned": "已封禁",
@@ -3245,6 +3240,8 @@
         "other": "{{n}} 人，现在有 {{here}} 人在"
       },
       "erase_about": "清除会把这个服务器上关于他们的一切都拿走：名称、消息和文件。适用于本人提出要求的情况。",
+      "everybody": "所有人",
+      "everybody_hint": "显示这个服务器上的所有人。",
       "find": "查找某人",
       "find_hint": "输入名称的一部分。下面的列表就只显示相符的人。",
       "free_name": "释放他们的名称",
@@ -3259,6 +3256,7 @@
       "is_you": "这是你自己。",
       "muted": "已禁言",
       "name_freed": "名称 {{name}} 已释放。",
+      "nameless": "已经没有人用这把密钥对应的名称了，但它仍能做其角色允许的一切。如果你不知道它是谁的，就取消它的角色。",
       "none_found": "这里没有人叫这样的名称。",
       "none_yet": "这里还没有人。本应用连接到服务器后，列表就会出现。",
       "now_muted": "{{name}} 已被禁言，现在不能在这里发言。",
@@ -3268,6 +3266,9 @@
       "out_now": "现在请出",
       "pick": "在列表里按一下某个人",
       "pick_more": "然后你可以在这里做这些事：",
+      "powers": "有权限的人",
+      "powers_about": "他们在这里能做的不只是发言。没有人能从这份名单中隐藏。",
+      "powers_hint": "只显示所有者、管理员和协管员。",
       "role": "他们的角色",
       "role_about": "角色决定某人在这里可以做什么：协管员照看聊天，管理员照看一切。",
       "role_given": "{{name}} 现在是：{{role}}。",
@@ -3293,7 +3294,7 @@
       "backup_two": "保存在两个地方",
       "disk": "的服务器空间已使用",
       "disk_free": "还剩 {{free}}",
-      "disk_hint": "服务器的磁盘用了多少，上面的一切都算在内。打开“文件与大小”，在那里设定大家的文件可以占多少空间。",
+      "disk_hint": "服务器的磁盘用了多少，上面的一切都算在内。打开“服务器保留什么”，在那里设定大家的文件可以占多少空间。",
       "failed": "服务器没有说运行得怎么样：{{why}}",
       "go_hint": "打开处理这件事的地方。",
       "jobs": {
@@ -3353,7 +3354,7 @@
           "why": "在它恢复之前，新消息只保存在这个服务器上。"
         },
         "disk": {
-          "go": "查看文件与大小",
+          "go": "查看空间",
           "what": "服务器快满了：空间已用 {{percent}}%。",
           "why": "满了以后，谁都不能发送消息或文件。"
         },
@@ -3452,9 +3453,6 @@
       "erased_days_label": "记住多久",
       "erased_intro": "有人清除自己的账号后，他们的另一台设备可能会自动重新注册。所以服务器会记住一段时间，这个账号已被清除：只保存密钥打乱后的[[指纹|hash]]和日期，别的都不保存。人们在清除之前会看到这个数字，所以改大只对改动之后清除的人生效。",
       "erased_title": "大家清除的账号",
-      "extensions_about": "文件的类型就是文件名末尾的字母：照片是 jpg，文档是 pdf。请输入大家可以发送的类型，用逗号隔开。留空：任何类型都可以。",
-      "extensions_hint": "文件类型，例如 png,jpg,pdf。留空表示允许所有类型。",
-      "extensions_label": "大家可以发送的文件类型",
       "files_open": "打开“文件”页面",
       "files_open_hint": "大家放在服务器“文件”页面上的所有内容，以及它自己的设置。",
       "files_title": "文件页面",
@@ -3703,6 +3701,112 @@
       "whole_about": "这些对所有人都有效。在这里关闭的，任何角色都不能做。",
       "whole_under": "对所有人都有效。"
     },
+    "security": {
+      "accounts": {
+        "go": "更改",
+        "name": "新账户",
+        "now": {
+          "one": "同一个地点每小时最多 {{n}} 个。",
+          "other": "同一个地点每小时最多 {{n}} 个。"
+        }
+      },
+      "asking": "正在询问服务器有多安全……",
+      "attacks": {
+        "auto": "一次来的人太多时，会自动启动。",
+        "awake": "现在已启动：一次来的人太多，所以每个新来者的设备都要先做一个小计算。",
+        "name": "防护攻击",
+        "off": "关闭：一大群陌生人或程序可能会占满这个服务器。",
+        "on": "始终开启：每个新来者的设备都要先做一个小计算。",
+        "set": "攻击防护已设为：{{how}}。"
+      },
+      "bare": "现在没有防护攻击。",
+      "failed": "服务器没有说出全部情况：{{why}}",
+      "files": {
+        "all": "图片、声音、视频和文档。绝不包括程序。",
+        "go": "更改",
+        "name": "大家可以发送的文件",
+        "no_pictures": "声音、视频和文档，但不包括图片。绝不包括程序。",
+        "none": "完全不行：对所有人都已关闭。",
+        "pictures": "仅限图片。"
+      },
+      "halves": {
+        "inside": {
+          "about": "在这里有权限的人，或者偷了他们密钥的人。",
+          "name": "来自内部"
+        },
+        "outside": {
+          "about": "陌生人、机器人和攻击。",
+          "name": "来自外部"
+        }
+      },
+      "joining": {
+        "anybody": "任何人",
+        "anybody_hint": "新来的人可以自行加入，并给自己取名。",
+        "by_itself": "现在：只有拿到你给的代码的人。因为一次来了太多陌生人，服务器自动关上了门。",
+        "closed": "现在：只有拿到你给的代码的人。",
+        "invited": "仅凭代码",
+        "invited_hint": "新来的人必须有一次性的个人代码才能进来，你可以在“邀请大家”里生成。已经是成员的人始终可以进来。",
+        "name": "谁可以加入",
+        "open": "现在：任何人都可以加入。",
+        "restart_opens": "服务器重新启动后，任何人又都可以加入。"
+      },
+      "kept_out": {
+        "banned": {
+          "one": "{{n}} 人已封禁",
+          "other": "{{n}} 人已封禁"
+        },
+        "go": "查看",
+        "muted": {
+          "one": "{{n}} 人已禁言",
+          "other": "{{n}} 人已禁言"
+        },
+        "name": "已禁言与已封禁",
+        "nobody": "目前没有人。"
+      },
+      "linked": {
+        "go": "查看",
+        "name": "相连的服务器",
+        "none": "没有。每一个都由你自己选择。",
+        "some": {
+          "one": "一个。每一个都由你自己选择。",
+          "other": "{{n}} 个。每一个都由你自己选择。"
+        }
+      },
+      "log": {
+        "empty": "还没有记录。",
+        "go": "阅读记录",
+        "last": "最近一次：{{what}}，{{ago}}",
+        "name": "他们做的一切都有记录"
+      },
+      "look": {
+        "one": "保护良好。有一件事需要看一下。",
+        "other": "保护良好。有 {{n}} 件事需要看一下。"
+      },
+      "powers": {
+        "admins": {
+          "one": "{{n}} 位管理员",
+          "other": "{{n}} 位管理员"
+        },
+        "go": "查看和更改",
+        "moderators": {
+          "one": "{{n}} 位协管员",
+          "other": "{{n}} 位协管员"
+        },
+        "name": "谁在这里有权限",
+        "nameless": "{{all}}。其中有一位在这里已经没有名称。",
+        "owners": {
+          "one": "{{n}} 位所有者",
+          "other": "{{n}} 位所有者"
+        }
+      },
+      "successor": {
+        "go": "选择一个人",
+        "name": "如果你丢了密钥",
+        "named": "已选好由 {{name}} 接替你。",
+        "nobody": "还没有选好接替你的人。"
+      },
+      "well": "保护良好。"
+    },
     "surface": {
       "chat_command": "聊天里的 / 命令",
       "config_file": "服务器的配置文件",
@@ -3715,7 +3819,6 @@
       "actions": {
         "about": "可以对服务器做的一切，都在一个列表里，还有已经做过的事。",
         "called": "日志, 更改历史, 命令, 全部, 地图, 列表",
-        "experts": "要找没有单独按钮的功能时。",
         "name": "所有操作"
       },
       "backups": {
@@ -3739,32 +3842,20 @@
         "called": "抹除, 删除消息, 清空, 清除, 维护, 闲置的名字",
         "name": "清理"
       },
-      "codes": {
-        "about": "邀请别人，用代码加好友，或添加你的另一台设备。",
-        "called": "邀请, 链接, 好友代码, 设备, 新手机, 兑换, 撤销",
-        "name": "邀请与代码"
-      },
+      "codes": {},
       "experts": "供专家使用",
       "experts_fold_hint": "把这些设置重新收起来。",
       "experts_open_hint": "显示这些设置。保持原样就很好用。",
-      "files": {
-        "about": "所有人的文件一共可以占多少空间，以及允许哪些类型。",
-        "called": "上传, 磁盘, 存储, 空间, 扩展名, 文件类型, 图片",
-        "experts": "只想允许某些类型的文件时。",
-        "name": "文件与大小"
-      },
+      "files": {},
       "find": {
         "all": "所有主题",
         "all_hint": "清空搜索，重新显示主题列表。",
         "box_hint": "输入一个词，说明你想更改什么，比如频道、禁言或备份，然后按下该设置即可前往。",
         "none": "这里没有叫这个名字的内容。换个词试试，比如成员、消息或住宅。"
       },
-      "game_bans": {
-        "about": "谁不能上船。他们仍然可以在每个频道里说话。",
-        "called": "游戏封禁, 玩家, 屏蔽, 解除封禁, 作弊",
-        "name": "被禁止进入游戏"
-      },
+      "game_bans": {},
       "headings": {
+        "experts": "供专家使用",
         "people": "成员",
         "server": "服务器",
         "ship": "飞船",
@@ -3773,8 +3864,8 @@
         "you": "你"
       },
       "health": {
-        "about": "服务器是否在运行，从何时开始，以及是哪个版本。",
-        "called": "状态, 系统, 运行, 运行时间, 版本, 服务, 启动, 停止, 宕机",
+        "about": "服务器是否在运行，以及出问题时它在哪里告诉你。",
+        "called": "状态, 系统, 运行, 运行时间, 版本, 服务, 启动, 停止, 宕机, 警告, 警报, Telegram, Discord, ntfy, webhook, 手机, 通知",
         "experts": "要启动或停止服务器旁边的辅助程序时。",
         "name": "运行状况"
       },
@@ -3788,16 +3879,17 @@
         "called": "房子, 地块, 地址, 开放, 关闭, 离开, 归还, 释放",
         "name": "住宅"
       },
-      "joining": {
-        "about": "让所有人加入，或只让有邀请码的人加入。",
-        "called": "注册, 锁定, 关闭, 私人, 仅限邀请, 新成员",
-        "name": "加入"
+      "inviting": {
+        "about": "把这个服务器的链接发给别人，或给对方一个代码。",
+        "called": "邀请, 链接, 邀请码, 好友代码, 兑换, 新成员, 加入, 注册",
+        "name": "邀请大家"
       },
+      "joining": {},
       "keep": {
-        "about": "过了这段时间，服务器会自动删除消息。",
-        "called": "保留时间, 删除旧消息, 过期, 历史, 私信, 信箱, 天数",
-        "experts": "组织发送的通知太多、快把服务器占满时。",
-        "name": "消息保留多久"
+        "about": "消息保留多久，以及大家的文件可以占多少空间。",
+        "called": "保留时间, 删除旧消息, 过期, 历史, 私信, 信箱, 天数, 上传, 磁盘, 存储, 空间, 图片, 文件, 已删除的账户",
+        "experts": "组织发送的通知快把服务器占满，或有人问已删除的账户会被记住多久时。",
+        "name": "服务器保留什么"
       },
       "line": {
         "about": "同时可以有多少人在船上，其他人如何等候。",
@@ -3808,7 +3900,6 @@
       "linked": {
         "about": "与这个服务器共享频道的其他服务器。",
         "called": "联邦, 对等服务器, 其他服务器, 信任, 桥接, 配对",
-        "experts": "两个服务器中有一个使用家庭网络、没有网址时。",
         "name": "相连的服务器"
       },
       "members": {
@@ -3817,8 +3908,8 @@
         "name": "成员"
       },
       "muted": {
-        "about": "谁不能发言，谁不能进来。两者都可以在这里撤销。",
-        "called": "解除禁言, 解除封禁, 原谅, 静音, 屏蔽",
+        "about": "谁不能发言，谁不能进来，谁不能登船。每一项都可以在这里撤销。",
+        "called": "解除禁言, 解除封禁, 原谅, 静音, 屏蔽, 游戏封禁, 玩家, 作弊",
         "name": "已禁言与已封禁"
       },
       "name": {
@@ -3849,13 +3940,15 @@
         "name": "角色"
       },
       "rules": {
-        "about": "船上所有人遵守的规则：饥饿与伤害、时钟，以及飞船的物资。",
+        "about": "船上所有人遵守的规则，例如饥饿和伤害。",
         "called": "玩法, 难度, 宽松, 真实, 时间速度, 白天, 物资, 食物",
+        "experts": "想让船上的时间走得更快或更慢，或想让飞船物资以另一种方式运作时。",
         "name": "游戏规则"
       },
-      "safety": {
-        "about": "当一大群陌生人或程序同时涌来时，服务器会自动做什么。",
-        "called": "攻击, 垃圾信息, 机器人, 洪水攻击, DDoS, 登录, 限制, 已删除的账户",
+      "safety": {},
+      "security": {
+        "about": "怎样把陌生人、机器人和攻击挡在外面，以及有权限的人能做什么。",
+        "called": "防护, 攻击, 垃圾信息, 机器人, DDoS, 洪水攻击, 被黑, 密钥被盗, 保护, 锁定, 注册, 登录, 关闭, 私人, 仅限邀请, 限制",
         "experts": "真正的人被挡在外面，或者仍有太多陌生人进来时。",
         "name": "安全"
       },
@@ -3865,14 +3958,10 @@
         "name": "流量"
       },
       "unsaved": "这里有内容还没有保存。",
-      "warnings": {
-        "about": "出现问题时，服务器把消息发到哪里给你。",
-        "called": "警报, 提醒, Telegram, Discord, ntfy, webhook, 手机, 通知",
-        "name": "警告"
-      },
+      "warnings": {},
       "you": {
-        "about": "你在这里的角色、你的密钥，以及如何离开。",
-        "called": "密钥, 身份, 个人资料, 通知, 网络, 断开, 离开, 退出",
+        "about": "你在这里的角色、你的密钥、你的其他设备，以及如何离开。",
+        "called": "密钥, 身份, 个人资料, 通知, 网络, 断开, 离开, 退出, 设备, 新手机, 手机丢失, 撤销",
         "name": "你在这个服务器"
       }
     }
@@ -23273,7 +23362,7 @@
     "allowances_intro": "每个人都有自己的额度，所以陌生人大量涌入也用不掉别人的额度。所有者没有限制。",
     "allowances_title": "一个人一分钟可以做多少",
     "attack_sign_ins_per_minute": "新来者达到多少时启动",
-    "attack_sign_ins_per_minute_hint": "选择“需要时”后，一分钟内有这么多陌生人登录，就会启动防护。",
+    "attack_sign_ins_per_minute_hint": "选择“自动”后，一分钟内有这么多陌生人登录，就会启动防护。",
     "col_messages": "消息",
     "col_sign_ins": "登录",
     "connect_first": "连接到服务器才能查看。",
@@ -23309,20 +23398,20 @@
     "sign_ins_per_minute_per_address": "来自同一地点的新来者",
     "sign_ins_per_minute_per_address_hint": "超过这个数后，从那里来的每个新来者都要做小计算，而不是遭到拒绝。",
     "slots": "一共有 {{max}} 个位置。现在在这里：服务器认识的 {{known}} 人，新来者 {{newcomers}} 人，正在进来 {{opening}} 人。为认识的人保留 {{reserved}} 个位置。",
-    "switch_auto": "需要时",
+    "switch_auto": "自动",
     "switch_auto_hint": "适合几乎所有服务器。一次来的人太多时，防护会自动启动，并在五分钟后停止。",
-    "switch_label": "保护这个服务器",
-    "switch_off": "从不",
+    "switch_label": "防护攻击",
+    "switch_off": "关闭",
     "switch_off_hint": "防护不会自动启动。尝试太频繁的地点仍然要做小计算。",
-    "switch_on": "始终",
-    "switch_on_hint": "每个新来者始终都要做小计算。适合你知道有人想要冲击这个服务器的时候。",
+    "switch_on": "始终开启",
+    "switch_on_hint": "每个新来者始终都要做小计算。适合你知道有人想要攻击这个服务器的时候。",
     "tier_admin": "管理员",
     "tier_hint": "显示这类人可以做多少。",
     "tier_member": "来了一段时间的人",
     "tier_mod": "协管员",
     "tier_new": "新来者",
     "tier_verified": "已验证",
-    "title": "一次来的人太多时"
+    "title": "防护攻击"
   },
   "flood_day": {
     "hens": "在那之前，母鸡们正一个一个地检查，看哪里待着舒服。",
@@ -31097,7 +31186,7 @@
         "set": "2707c5",
         "telegram_placeholder": "fdbb52",
         "telegram_where": "64e15b",
-        "title": "570912",
+        "title": "56f8b9",
         "your_name": "a7cbe6"
       },
       "all_actions": {
@@ -31292,8 +31381,8 @@
         "ago_hours": "dcc74e",
         "ago_minutes": "57382c",
         "ago_seconds": "6b6ca5",
-        "alert_hint": "546109",
-        "alerts_note": "2ed14e",
+        "alert_hint": "f3580d",
+        "alerts_note": "a0569c",
         "answer_unreadable": "4f5df5",
         "answered_http": "4b3312",
         "behind_hours": "7dd870",
@@ -31497,22 +31586,17 @@
       },
       "joining": {
         "another": "d75f28",
-        "closed": "f448b3",
-        "closed_by_itself": "1064f4",
+        "change": "5c0b7d",
+        "closed": "3e9314",
         "code_about": "5bf2b1",
         "code_hint": "d3a70e",
         "code_lasts": "131bd6",
         "code_title": "2450c0",
         "copy_hint": "a431ee",
-        "hint": "702786",
         "made": "65b9fa",
         "make": "f5678f",
         "make_hint": "cadf5a",
-        "off": "155d2b",
-        "on": "51e5e3",
-        "open": "439337",
-        "opened": "d965e3",
-        "restart_opens": "89026d"
+        "opened": "d965e3"
       },
       "kept_out": {
         "banned": "c87545",
@@ -31549,6 +31633,8 @@
           "other": "d27600"
         },
         "erase_about": "9e8fd8",
+        "everybody": "a927f1",
+        "everybody_hint": "a8fb6c",
         "find": "fc7ab0",
         "find_hint": "855b99",
         "free_name": "de45d4",
@@ -31563,6 +31649,7 @@
         "is_you": "129d40",
         "muted": "6c988c",
         "name_freed": "acc42e",
+        "nameless": "d1c5db",
         "none_found": "ed6529",
         "none_yet": "3251d0",
         "now_muted": "b1bb37",
@@ -31572,6 +31659,9 @@
         "out_now": "cdc18c",
         "pick": "3ea2c1",
         "pick_more": "063a47",
+        "powers": "e0d025",
+        "powers_about": "f2c386",
+        "powers_hint": "c4faf0",
         "role": "781fe5",
         "role_about": "947866",
         "role_given": "05c606",
@@ -31597,7 +31687,7 @@
         "backup_two": "fb172a",
         "disk": "dc53a0",
         "disk_free": "0fe64b",
-        "disk_hint": "35f555",
+        "disk_hint": "0844eb",
         "failed": "b504e0",
         "go_hint": "35a1be",
         "jobs": {
@@ -31657,7 +31747,7 @@
             "why": "70351a"
           },
           "disk": {
-            "go": "f5adee",
+            "go": "0dc07e",
             "what": "792c48",
             "why": "4d95ca"
           },
@@ -31756,9 +31846,6 @@
         "erased_days_label": "753879",
         "erased_intro": "7e365f",
         "erased_title": "458ee4",
-        "extensions_about": "953130",
-        "extensions_hint": "164b6f",
-        "extensions_label": "668d93",
         "files_open": "c4eddd",
         "files_open_hint": "be2a2d",
         "files_title": "053f57",
@@ -32007,6 +32094,112 @@
         "whole_about": "1ec5d3",
         "whole_under": "cdfdee"
       },
+      "security": {
+        "accounts": {
+          "go": "de2f7c",
+          "name": "db6d66",
+          "now": {
+            "one": "f326a5",
+            "other": "f326a5"
+          }
+        },
+        "asking": "bfe52b",
+        "attacks": {
+          "auto": "77e127",
+          "awake": "64c79c",
+          "name": "fcd7ed",
+          "off": "52044a",
+          "on": "9f4051",
+          "set": "f6b6c3"
+        },
+        "bare": "bf7780",
+        "failed": "f71058",
+        "files": {
+          "all": "1d1076",
+          "go": "de2f7c",
+          "name": "ff6342",
+          "no_pictures": "3bd04f",
+          "none": "a98d38",
+          "pictures": "5c2920"
+        },
+        "halves": {
+          "inside": {
+            "about": "2dbca0",
+            "name": "a4df04"
+          },
+          "outside": {
+            "about": "759fe8",
+            "name": "c445fe"
+          }
+        },
+        "joining": {
+          "anybody": "d66d90",
+          "anybody_hint": "02e76d",
+          "by_itself": "0adab5",
+          "closed": "fc425a",
+          "invited": "38757b",
+          "invited_hint": "cf8066",
+          "name": "711ece",
+          "open": "8da364",
+          "restart_opens": "63ae45"
+        },
+        "kept_out": {
+          "banned": {
+            "one": "7b468f",
+            "other": "7b468f"
+          },
+          "go": "960bdf",
+          "muted": {
+            "one": "61013b",
+            "other": "61013b"
+          },
+          "name": "ee93da",
+          "nobody": "526aad"
+        },
+        "linked": {
+          "go": "960bdf",
+          "name": "177ed2",
+          "none": "239d79",
+          "some": {
+            "one": "fbadf4",
+            "other": "350b6d"
+          }
+        },
+        "log": {
+          "empty": "b71dcf",
+          "go": "7b41d0",
+          "last": "d26216",
+          "name": "85f3a2"
+        },
+        "look": {
+          "one": "ec8d40",
+          "other": "44c670"
+        },
+        "powers": {
+          "admins": {
+            "one": "cf8f26",
+            "other": "bef488"
+          },
+          "go": "994172",
+          "moderators": {
+            "one": "f3f954",
+            "other": "123d1c"
+          },
+          "name": "0ace75",
+          "nameless": "eacd2a",
+          "owners": {
+            "one": "2f9d02",
+            "other": "f454cc"
+          }
+        },
+        "successor": {
+          "go": "432d32",
+          "name": "f71fc1",
+          "named": "8c4880",
+          "nobody": "cf3947"
+        },
+        "well": "3a13eb"
+      },
       "surface": {
         "chat_command": "78d3cc",
         "config_file": "5d5643",
@@ -32019,7 +32212,6 @@
         "actions": {
           "about": "e46e32",
           "called": "d23685",
-          "experts": "af9e87",
           "name": "39a2a0"
         },
         "backups": {
@@ -32043,32 +32235,20 @@
           "called": "ca4305",
           "name": "754856"
         },
-        "codes": {
-          "about": "5a9ace",
-          "called": "6fda04",
-          "name": "6e2a19"
-        },
+        "codes": {},
         "experts": "4c6224",
         "experts_fold_hint": "845ac9",
         "experts_open_hint": "562c2f",
-        "files": {
-          "about": "bf3c36",
-          "called": "fef66f",
-          "experts": "f64cdf",
-          "name": "dc136a"
-        },
+        "files": {},
         "find": {
           "all": "f9e11e",
           "all_hint": "b59e57",
           "box_hint": "253f17",
           "none": "eee862"
         },
-        "game_bans": {
-          "about": "3ddd20",
-          "called": "2e6ba4",
-          "name": "4f7a85"
-        },
+        "game_bans": {},
         "headings": {
+          "experts": "4c6224",
           "people": "90068d",
           "server": "63eef6",
           "ship": "b5c12d",
@@ -32077,8 +32257,8 @@
           "you": "bdd189"
         },
         "health": {
-          "about": "f6c6b7",
-          "called": "13e257",
+          "about": "9d8abd",
+          "called": "88c5b6",
           "experts": "012ac2",
           "name": "614537"
         },
@@ -32092,16 +32272,17 @@
           "called": "d17ef6",
           "name": "c66593"
         },
-        "joining": {
-          "about": "7b7783",
-          "called": "5ae9ba",
-          "name": "d36736"
+        "inviting": {
+          "about": "75dd52",
+          "called": "311668",
+          "name": "83e066"
         },
+        "joining": {},
         "keep": {
-          "about": "32dfff",
-          "called": "937a0b",
-          "experts": "3ff226",
-          "name": "3df498"
+          "about": "69f4ad",
+          "called": "03516c",
+          "experts": "8fd598",
+          "name": "53399f"
         },
         "line": {
           "about": "b2613e",
@@ -32112,7 +32293,6 @@
         "linked": {
           "about": "62e65d",
           "called": "5f3532",
-          "experts": "ee68db",
           "name": "177ed2"
         },
         "members": {
@@ -32121,8 +32301,8 @@
           "name": "3c965d"
         },
         "muted": {
-          "about": "0f221c",
-          "called": "b9dce7",
+          "about": "5c54f7",
+          "called": "2a52bc",
           "name": "ee93da"
         },
         "name": {
@@ -32153,15 +32333,17 @@
           "name": "77ce40"
         },
         "rules": {
-          "about": "fd9790",
+          "about": "155195",
           "called": "840f7e",
+          "experts": "ca9061",
           "name": "1aad17"
         },
-        "safety": {
-          "about": "4bbafb",
-          "called": "caec24",
+        "safety": {},
+        "security": {
+          "about": "526363",
+          "called": "cd3cbd",
           "experts": "984c61",
-          "name": "4d1797"
+          "name": "fe2119"
         },
         "traffic": {
           "about": "54b904",
@@ -32169,14 +32351,10 @@
           "name": "58922d"
         },
         "unsaved": "41acea",
-        "warnings": {
-          "about": "6eff84",
-          "called": "1ec7a8",
-          "name": "1a4073"
-        },
+        "warnings": {},
         "you": {
-          "about": "fe7954",
-          "called": "1cf0b7",
+          "about": "d48091",
+          "called": "3d41e4",
           "name": "031e85"
         }
       }
@@ -51577,7 +51755,7 @@
       "allowances_intro": "286492",
       "allowances_title": "cd1b3e",
       "attack_sign_ins_per_minute": "de7253",
-      "attack_sign_ins_per_minute_hint": "839dfb",
+      "attack_sign_ins_per_minute_hint": "71e6e2",
       "col_messages": "611f2d",
       "col_sign_ins": "9ce9e6",
       "connect_first": "2d4b41",
@@ -51613,20 +51791,20 @@
       "sign_ins_per_minute_per_address": "091e8c",
       "sign_ins_per_minute_per_address_hint": "40215f",
       "slots": "9eddbb",
-      "switch_auto": "197132",
+      "switch_auto": "04728f",
       "switch_auto_hint": "12f637",
-      "switch_label": "fbc0fa",
-      "switch_off": "ff2b9b",
+      "switch_label": "fcd7ed",
+      "switch_off": "c6b4a7",
       "switch_off_hint": "63da63",
-      "switch_on": "4bbda9",
-      "switch_on_hint": "b66fcc",
+      "switch_on": "00fadc",
+      "switch_on_hint": "a393db",
       "tier_admin": "ffa368",
       "tier_hint": "7c9170",
       "tier_member": "df8253",
       "tier_mod": "e24bd4",
       "tier_new": "59f6f6",
       "tier_verified": "97212d",
-      "title": "4a4144"
+      "title": "fcd7ed"
     },
     "flood_day": {
       "hens": "c8ddcb",

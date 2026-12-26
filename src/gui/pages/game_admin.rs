@@ -21,8 +21,8 @@ use crate::gui::theme::Theme;
 use crate::gui::widgets;
 use humanity_core::i18n::{t, tf};
 
-/// Server settings, Banned from the game: who may not come into the shared world. A topic of its own with the
-/// free-speech note over it, so these bans are never taken for chat's (Muted and banned).
+/// Server settings, Muted and banned: who may not come into the shared world. A part of its own, with the
+/// free-speech note over it, so these bans are never taken for the chat's beside them.
 pub(crate) fn draw_bans(ui: &mut egui::Ui, theme: &Theme, state: &mut GuiState) {
     draw_disclaimer(ui, theme);
     ui.add_space(theme.spacing_sm);

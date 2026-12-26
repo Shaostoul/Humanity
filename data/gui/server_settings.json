@@ -1,25 +1,48 @@
 {
-  "_comment": "Server settings, one topic at a time: the list on its left (src/gui/pages/server_settings/topics.rs; the plan: docs/design/server-settings-page.md, 7.1). A heading holds topics, a topic holds parts. Names are words in data/i18n/en.json: server_settings.topics.headings.<id>, and for a topic server_settings.topics.<id>.name, .about (one sentence, also its hover words) and .called (the other words people look for it by, with commas). icon: a file in data/gui/icons. who: everybody, moderator, admin or owner; nobody sees a topic none of whose parts are theirs. settings: the words each part shows, by their keys, so \"Find a setting\" knows them before the topic is opened. for_admins: the same for what only an admin has in a part that moderators see too. wide: it holds a table and may take more room. panes: the part has a list and details of its own and takes its topic's whole room, so whoever sees it sees no other part there. experts: only somebody who knows what they are about needs the part; it stands folded at the end of its topic, under server_settings.topics.<topic>.experts (one sentence: when somebody needs it), and the search finds it like any other. To move a part, move its line to another topic; each part stands in exactly one. A heading whose id is empty has no words: its topics stand above the headings. jobs: the tiles under \"What would you like to do?\" on the first page, in this order; their words are server_settings.overview.jobs.<id>.name and .more, and a press opens the topic, at the setting (a key that part of it names above) if there is one.",
+  "_comment": "Server settings, one topic at a time: the list on its left (src/gui/pages/server_settings/topics.rs; the plan: docs/design/server-settings-page.md, 7.1). A heading holds topics, a topic holds parts. Names are words in data/i18n/en.json: server_settings.topics.headings.<id>, and for a topic server_settings.topics.<id>.name, .about (one sentence, also its hover words) and .called (the other words people look for it by, with commas). icon: a file in data/gui/icons. who: everybody, moderator, admin or owner; nobody sees a topic none of whose parts are theirs. settings: the words each part shows, by their keys, so \"Find a setting\" knows them before the topic is opened. for_admins: the same for what only an admin has in a part that moderators see too. wide: it holds a table and may take more room. panes: the part has a list and details of its own and takes its topic's whole room, so whoever sees it sees no other part there. experts: only somebody who knows what they are about needs the part; it stands folded at the end of its topic, under server_settings.topics.<topic>.experts (one sentence: when somebody needs it), and the search finds it like any other. To move a part, move its line to another topic; each part stands in exactly one. A heading whose id is empty has no words: its topics stand above the headings. closed: the heading is folded away until somebody opens it, or something in it is opened from elsewhere (the search finds what is in it all the same). security: the Security topic's two halves and their lines, in this order; each line's words are server_settings.security.<id>.name and .go (its button), and what it says about how things stand comes from the server (src/gui/pages/server_settings/security.rs knows each line by its id). topic, part, setting: where the line's button leads; without them the line is set right there. The three that the server cannot do yet go into \"inside\" when it can: tell me at once when somebody gets powers, a brake on many bans or deletions in an hour, two people for the biggest steps. jobs: the tiles under \"What would you like to do?\" on the first page, in this order; their words are server_settings.overview.jobs.<id>.name and .more, and a press opens the topic, at the setting (a key that part of it names above) if there is one.",
   "jobs": [
     { "id": "channel", "icon": "hash", "who": "admin", "topic": "channels" },
     { "id": "somebody", "icon": "search", "who": "moderator", "topic": "members", "part": "members", "setting": "server_settings.members.find" },
-    { "id": "invite", "icon": "plus", "who": "moderator", "topic": "codes", "part": "codes", "setting": "chat.invite_link_label" },
+    { "id": "invite", "icon": "plus", "who": "moderator", "topic": "inviting", "part": "invite_link", "setting": "chat.invite_link_label" },
     { "id": "backup", "icon": "history", "who": "admin", "topic": "backups", "part": "backups", "setting": "server_settings.page.backup_now" },
     { "id": "welcome", "icon": "tag", "who": "admin", "topic": "name", "part": "name", "setting": "server_settings.page.server_description_title" },
     { "id": "reports", "icon": "flag", "who": "moderator", "topic": "reports" }
+  ],
+  "security": [
+    { "id": "outside", "lines": [
+      { "id": "joining", "icon": "door" },
+      { "id": "attacks", "icon": "shield" },
+      { "id": "accounts", "icon": "users", "topic": "security", "part": "flood_more", "setting": "flood.new_accounts_most_per_hour" },
+      { "id": "files", "icon": "clip", "topic": "roles", "part": "roles", "setting": "server_settings.roles.whole" },
+      { "id": "kept_out", "icon": "block", "topic": "muted" },
+      { "id": "linked", "icon": "federation", "topic": "linked" }
+    ] },
+    { "id": "inside", "lines": [
+      { "id": "powers", "icon": "crown", "topic": "members" },
+      { "id": "log", "icon": "book", "topic": "actions", "part": "actions", "setting": "server_settings.all_actions.log_title" },
+      { "id": "successor", "icon": "key", "who": "owner", "topic": "operator", "part": "ownership", "setting": "owner.name_successor" }
+    ] }
   ],
   "headings": [
     { "id": "", "topics": [
       { "id": "overview", "icon": "chart", "wide": true, "parts": [
         { "id": "overview", "who": "moderator" }
+      ] },
+      { "id": "security", "icon": "shield", "wide": true, "parts": [
+        { "id": "security", "who": "admin", "settings": ["server_settings.security.joining.name", "server_settings.security.attacks.name", "server_settings.security.accounts.name", "server_settings.security.files.name", "server_settings.security.kept_out.name", "server_settings.security.linked.name", "server_settings.security.powers.name", "server_settings.security.log.name", "server_settings.security.successor.name"] },
+        { "id": "flood_more", "who": "admin", "experts": true, "settings": ["flood.allowances_title", "flood.limits_title", "flood.reserved_percent", "flood.opening_per_address", "flood.sign_ins_per_minute_per_address", "flood.known_after_days", "flood.attack_sign_ins_per_minute", "flood.puzzle_bits", "flood.puzzle_max_bits", "flood.new_accounts_per_hour", "flood.new_accounts_most_per_hour"] }
       ] }
     ] },
     { "id": "you", "topics": [
       { "id": "you", "icon": "user", "parts": [
-        { "id": "here", "who": "everybody", "settings": ["server_settings.page.connected_server", "server_settings.page.your_identity", "server_settings.page.network_status", "server_settings.page.your_role", "server_settings.page.open_profile", "server_settings.page.notification_prefs", "chat.disconnect_server"] }
+        { "id": "here", "who": "everybody", "settings": ["server_settings.page.connected_server", "server_settings.page.your_identity", "server_settings.page.network_status", "server_settings.page.your_role", "server_settings.page.open_profile", "server_settings.page.notification_prefs", "chat.disconnect_server"] },
+        { "id": "devices", "who": "everybody", "settings": ["server_settings.codes.device", "server_settings.codes.lost"] }
       ] },
-      { "id": "codes", "icon": "key", "parts": [
-        { "id": "codes", "who": "everybody", "settings": ["chat.invite_link_label", "chat.copy_invite_link", "server_settings.codes.device", "server_settings.codes.friend", "server_settings.codes.use", "server_settings.codes.lost"] }
+      { "id": "inviting", "icon": "door", "parts": [
+        { "id": "invite_link", "who": "everybody", "settings": ["chat.invite_link_label", "chat.copy_invite_link"] },
+        { "id": "who_joins", "who": "admin" },
+        { "id": "invite_code", "who": "moderator", "settings": ["server_settings.joining.code_title"] },
+        { "id": "friend_code", "who": "everybody", "settings": ["server_settings.codes.friend", "server_settings.codes.use"] }
       ] },
       { "id": "operator", "icon": "crown", "parts": [
         { "id": "operator", "who": "everybody", "settings": ["server_operator.responsible_label", "server_operator.contact_label", "server_operator.country_label", "server_operator.regulators_label", "server_operator.keeps_show"] },
@@ -34,30 +57,19 @@
       { "id": "reports", "icon": "flag", "parts": [
         { "id": "reports", "who": "moderator", "settings": ["server_settings.reports.tab_open", "server_settings.reports.tab_decided"] },
         { "id": "reports_clear", "who": "admin", "settings": ["server_settings.cleanup.reports"] }
-      ] },
-      { "id": "held", "icon": "eye-off", "parts": [
-        { "id": "held", "who": "admin", "settings": ["held.export", "held.restore", "held.destroy", "held.hold_set", "held.log_title"] }
-      ] },
-      { "id": "keep", "icon": "clock", "parts": [
-        { "id": "keep_rooms", "who": "admin", "settings": ["keep_time.server_title"] },
-        { "id": "keep_mail", "who": "admin", "settings": ["server_settings.page.dm_retention_title"] },
-        { "id": "keep_org_mail", "who": "admin", "experts": true, "settings": ["orgs.door.server_ttl", "orgs.door.server_budget"] }
       ] }
     ] },
     { "id": "people", "topics": [
       { "id": "members", "icon": "users", "parts": [
         { "id": "members", "who": "moderator", "panes": true, "settings": ["server_settings.members.find", "server_settings.members.write", "server_settings.members.out"], "for_admins": ["server_settings.members.role", "server_settings.members.ban", "server_settings.members.free_name", "chat.admin_erase.action"] }
       ] },
-      { "id": "roles", "icon": "shield", "parts": [
+      { "id": "roles", "icon": "star", "parts": [
         { "id": "roles", "who": "admin", "panes": true, "settings": ["server_settings.roles.whole", "server_settings.roles.new", "server_settings.roles.longest", "server_settings.roles.biggest", "server_settings.roles.kept", "server_settings.roles.name", "server_settings.roles.color", "server_settings.roles.may.send.name", "server_settings.roles.may.pictures.name", "server_settings.roles.may.files.name", "server_settings.roles.may.calls.name", "server_settings.roles.may.live.name", "server_settings.roles.may.ship.name", "server_settings.role_limits.col_media", "server_settings.role_limits.col_private_file", "server_settings.role_limits.col_private_held", "server_settings.role_limits.col_day", "server_settings.role_limits.col_hour", "server_settings.role_limits.col_forwarded"] }
-      ] },
-      { "id": "joining", "icon": "door", "parts": [
-        { "id": "joining", "who": "admin", "settings": ["server_settings.joining.open"] },
-        { "id": "invite_code", "who": "moderator", "settings": ["server_settings.joining.code_title"] }
       ] },
       { "id": "muted", "icon": "block", "parts": [
         { "id": "muted", "who": "moderator", "settings": ["server_settings.kept_out.muted"] },
-        { "id": "banned", "who": "admin", "settings": ["server_settings.kept_out.banned"] }
+        { "id": "banned", "who": "admin", "settings": ["server_settings.kept_out.banned"] },
+        { "id": "game_bans", "who": "admin", "settings": ["game_admin.ban_title", "game_admin.banned_title"] }
       ] }
     ] },
     { "id": "ship", "topics": [
@@ -71,39 +83,28 @@
       ] },
       { "id": "rules", "icon": "games", "parts": [
         { "id": "game_rules", "who": "admin", "settings": ["server_rules.title"] },
-        { "id": "game_clock", "who": "admin", "settings": ["world_clock.title"] },
-        { "id": "game_supply", "who": "admin", "settings": ["fleet.supply_title"] }
-      ] },
-      { "id": "game_bans", "icon": "helmet", "parts": [
-        { "id": "game_bans", "who": "admin", "settings": ["game_admin.ban_title", "game_admin.banned_title"] }
+        { "id": "game_clock", "who": "admin", "experts": true, "settings": ["world_clock.title"] },
+        { "id": "game_supply", "who": "admin", "experts": true, "settings": ["fleet.supply_title"] }
       ] }
     ] },
     { "id": "server", "topics": [
       { "id": "name", "icon": "tag", "parts": [
         { "id": "name", "who": "admin", "settings": ["server_settings.page.server_name_title", "server_settings.page.server_description_title"] }
       ] },
-      { "id": "files", "icon": "clip", "parts": [
+      { "id": "keep", "icon": "box", "parts": [
+        { "id": "keep_rooms", "who": "admin", "settings": ["keep_time.server_title"] },
+        { "id": "keep_mail", "who": "admin", "settings": ["server_settings.page.dm_retention_title"] },
         { "id": "files", "who": "admin", "settings": ["server_settings.page.disk_cap_label"] },
         { "id": "files_page", "who": "admin", "settings": ["server_settings.page.files_open"] },
-        { "id": "files_kinds", "who": "admin", "experts": true, "settings": ["server_settings.page.extensions_label"] }
-      ] },
-      { "id": "safety", "icon": "lock", "parts": [
-        { "id": "flood", "who": "admin", "settings": ["flood.switch_label"] },
-        { "id": "flood_more", "who": "admin", "experts": true, "settings": ["flood.allowances_title", "flood.limits_title", "flood.reserved_percent", "flood.opening_per_address", "flood.sign_ins_per_minute_per_address", "flood.known_after_days", "flood.attack_sign_ins_per_minute", "flood.puzzle_bits", "flood.puzzle_max_bits", "flood.new_accounts_per_hour", "flood.new_accounts_most_per_hour"] },
+        { "id": "keep_org_mail", "who": "admin", "experts": true, "settings": ["orgs.door.server_ttl", "orgs.door.server_budget"] },
         { "id": "erased", "who": "admin", "experts": true, "settings": ["server_settings.page.erased_title", "server_settings.page.erased_days_label", "server_settings.page.erased_cap_label"] }
-      ] },
-      { "id": "linked", "icon": "federation", "parts": [
-        { "id": "linked", "who": "admin", "settings": ["server_settings.federation.add_by_address", "server_settings.federation.channels_title", "server_settings.federation.local_room", "server_settings.federation.connect"] },
-        { "id": "linked_key", "who": "admin", "experts": true, "settings": ["server_settings.federation.add_by_key", "server_settings.federation.own_key"] }
       ] }
     ] },
     { "id": "upkeep", "topics": [
       { "id": "health", "icon": "pulse", "parts": [
         { "id": "health", "who": "admin", "settings": ["server_settings.page.health_status", "server_settings.page.health_build", "server_settings.page.health_uptime", "server_settings.page.health_messages", "server_settings.page.health_connected"] },
+        { "id": "warnings", "who": "admin", "settings": ["server_settings.alerts.add_channel", "server_settings.alerts.send_test"] },
         { "id": "services", "who": "admin", "experts": true, "settings": ["server_settings.page.services_title", "server_settings.page.svc_p2p_switch"] }
-      ] },
-      { "id": "warnings", "icon": "warning", "parts": [
-        { "id": "warnings", "who": "admin", "settings": ["server_settings.alerts.add_channel", "server_settings.alerts.send_test"] }
       ] },
       { "id": "backups", "icon": "history", "parts": [
         { "id": "backups", "who": "admin", "settings": ["server_settings.page.backup_now"] },
@@ -114,14 +115,23 @@
         { "id": "traffic", "who": "admin", "settings": ["traffic_admin.allowance_gb", "traffic_admin.begins_on", "traffic_admin.used_gb", "traffic_admin.count_incoming"] }
       ] },
       { "id": "books", "icon": "book", "parts": [
-        { "id": "books", "who": "owner", "settings": ["books_admin.add_cost", "books_admin.add_income", "books_admin.publish"] }
+        { "id": "books", "who": "owner", "settings": ["books_admin.add_book", "books_admin.add_cost", "books_admin.add_income", "books_admin.preview"] }
+      ] }
+    ] },
+    { "id": "experts", "closed": true, "topics": [
+      { "id": "held", "icon": "eye-off", "parts": [
+        { "id": "held", "who": "admin", "settings": ["held.export", "held.restore", "held.destroy", "held.hold_set", "held.log_title"] }
+      ] },
+      { "id": "linked", "icon": "federation", "parts": [
+        { "id": "linked", "who": "admin", "settings": ["server_settings.federation.add_by_address", "server_settings.federation.channels_title", "server_settings.federation.local_room", "server_settings.federation.connect"] },
+        { "id": "linked_key", "who": "admin", "settings": ["server_settings.federation.add_by_key", "server_settings.federation.own_key"] }
       ] },
       { "id": "cleanup", "icon": "trash", "parts": [
         { "id": "cleanup", "who": "admin", "settings": ["server_settings.cleanup.one", "server_settings.cleanup.names", "server_settings.cleanup.all"] }
       ] },
       { "id": "actions", "icon": "menu", "parts": [
         { "id": "actions", "who": "admin", "settings": ["server_settings.all_actions.title", "server_settings.all_actions.log_title"] },
-        { "id": "map", "who": "admin", "experts": true, "settings": ["server_settings.page.map_title"] }
+        { "id": "map", "who": "admin", "settings": ["server_settings.page.map_title"] }
       ] }
     ] }
   ]

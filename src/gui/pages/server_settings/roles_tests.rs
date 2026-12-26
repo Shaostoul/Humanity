@@ -28,6 +28,7 @@ fn may(key: &str, what: &str) -> &'static str {
 
 /// A SWITCH SAYS IN WORDS WHAT PEOPLE CAN DO, AND SAVE SENDS THE WHOLE ROLE, its upload limits too, so that none falls
 /// back; one press puts it back. (The switch the roles table had as an "Edit ship" column until 2026-12-25.)
+/// Seen red 2026-12-25 with nothing kept from before the Save.
 #[test]
 fn a_switch_is_saved_with_the_whole_role_and_put_back() {
     let (mut p, sent) = at_roles();
@@ -48,6 +49,7 @@ fn a_switch_is_saved_with_the_whole_role_and_put_back() {
 
 /// ON SAYS SO WHEN IT DOES NOTHING: a role may send pictures, but the whole server's switch is off, or the role may
 /// send nothing at all.
+/// Seen red 2026-12-25 with no reason said.
 #[test]
 fn a_switch_that_does_nothing_says_why() {
     let (mut p, _sent) = at_roles();
@@ -62,6 +64,7 @@ fn a_switch_that_does_nothing_says_why() {
 }
 
 /// THE WHOLE SERVER'S SWITCHES are the first thing shown, and are sent as the server's settings.
+/// Seen red 2026-12-25 with "off for everybody" said as "on".
 #[test]
 fn the_whole_server_has_switches_of_its_own() {
     let (mut p, sent) = at_roles();
@@ -75,6 +78,7 @@ fn the_whole_server_has_switches_of_its_own() {
 
 /// A NEW ROLE starts from one that is there, under a name of its own that no other has, and is shown once the server
 /// has made it.
+/// Seen red 2026-12-25 with a new role made as one of the server's first five.
 #[test]
 fn a_new_role_is_made_and_shown() {
     let (mut p, sent) = at_roles();
@@ -96,6 +100,7 @@ fn a_new_role_is_made_and_shown() {
 
 /// DELETE ASKS FIRST, and a role the server came with has none. A role without a name is not saved, and what was typed
 /// stays.
+/// Seen red 2026-12-25 with the first press doing it.
 #[test]
 fn a_role_of_ones_own_is_deleted_after_a_yes() {
     let (mut p, sent) = at_roles();
@@ -117,6 +122,7 @@ fn a_role_of_ones_own_is_deleted_after_a_yes() {
 }
 
 /// A ROLE IS CALLED WHAT THE ADMINS CALL IT; the ones a server came with have this app's word until they are renamed.
+/// Seen red 2026-12-25 with a first role's new name not used.
 #[test]
 fn a_role_has_the_name_its_admins_gave_it() {
     let mut roles = vec![role("unverified", "Unverified", true), role("mod", "Gardener", true), role("helper", "Helper", false)];

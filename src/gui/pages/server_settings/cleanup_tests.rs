@@ -13,6 +13,7 @@ fn at_topic(role: &str, topic: &str) -> (Shown, std::sync::mpsc::Receiver<String
 }
 
 /// ONE CHANNEL IS EMPTIED AFTER A YES, the one it names: the one open in Chat, until another is picked.
+/// Seen red 2026-12-25 with the first press doing it.
 #[test]
 fn a_channel_is_emptied_after_a_yes() {
     let (mut p, _sent) = at_topic("admin", "cleanup");
@@ -34,6 +35,7 @@ fn a_channel_is_emptied_after_a_yes() {
 }
 
 /// ALL OF THEM TOO, with the registry's own word; and names nobody uses, which says how many.
+/// Seen red 2026-12-25 with no word for "none were unused".
 #[test]
 fn every_channel_and_the_unused_names() {
     let (mut p, _sent) = at_topic("admin", "cleanup");
@@ -53,6 +55,7 @@ fn every_channel_and_the_unused_names() {
 
 /// A MODERATOR PINS A CHANNEL'S NEWEST MESSAGE, in the channel they pick, and it says so; without a connection it says
 /// that nothing was sent.
+/// Seen red 2026-12-25 with a pin said to be done while nobody was connected.
 #[test]
 fn a_moderator_pins_the_newest_message() {
     let (mut p, sent) = at_topic("mod", "channels");
@@ -66,6 +69,7 @@ fn a_moderator_pins_the_newest_message() {
 }
 
 /// THE DECIDED REPORTS GO AFTER A YES.
+/// Seen red 2026-12-25 with the first press doing it.
 #[test]
 fn the_decided_reports_go_after_a_yes() {
     let (mut p, _sent) = at_topic("admin", "reports");

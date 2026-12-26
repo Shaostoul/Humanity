@@ -1083,8 +1083,6 @@ pub enum RelayMessage {
         voice_channels_enabled: Option<bool>,
         #[serde(default)]
         video_streaming_enabled: Option<bool>,
-        #[serde(default)]
-        allowed_file_extensions: Option<String>,
         /// Legacy single per-user upload FIFO retention (v0.237). New
         /// clients send the per-role variants below.
         #[serde(default)]
@@ -4144,7 +4142,7 @@ pub async fn handle_connection(socket: WebSocket, state: Arc<RelayState>, client
                                             let private = RelayMessage::Private { to: my_key_for_recv.clone(), message: reply };
                                             let _ = state_clone.broadcast_tx.send(private);
                                         }
-                                        // Who may join (admin/registration.rs, which Server Settings > Joining runs too).
+                                        // Who may join (admin/registration.rs, which Server Settings > Security runs too).
                                         "/invite" | "/lockdown" => {
                                             let message = crate::relay::admin::registration::command(&state_clone, &my_key_for_recv, &cmd).await;
                                             let _ = state_clone.broadcast_tx.send(RelayMessage::Private { to: my_key_for_recv.clone(), message });
