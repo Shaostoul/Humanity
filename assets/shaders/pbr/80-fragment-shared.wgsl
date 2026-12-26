@@ -1303,12 +1303,10 @@ fn frag_tail(in: VertexOutput, s: FragSetup) -> vec4<f32> {
                     g_open_back = seen;
                 }
             }
-            if (!plant) {
-                gloss = ring_gloss(in.world_position, normal, view_dir, f0, roughness, seen);
-            } else if (g_blade > 0.0) {
-                gloss = ring_gloss(in.world_position, g_leaf_n, view_dir, f0, g_blade, seen);
-            } else if (leaves_have(LEAF_SHEEN) && dot(g_leaf_n, g_leaf_n) > 0.0) {
-                gloss = ring_gloss(in.world_position, normal, view_dir, f0, roughness, seen);
+            // A blade of a lawn shines by the way its own face looks, and nothing else of a plant that is no leaf.
+            let blade = g_blade > 0.0;
+            if (!plant || blade || (leaves_have(LEAF_SHEEN) && dot(g_leaf_n, g_leaf_n) > 0.0)) {
+                gloss = ring_gloss(in.world_position, select(normal, g_leaf_n, blade), view_dir, f0, select(roughness, g_blade, blade), seen);
             }
             deck = seen;
             on_deck = true;
