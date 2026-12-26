@@ -32,6 +32,9 @@ use std::f32::consts::{FRAC_PI_2, TAU};
 
 type Colour = [f32; 3];
 
+/// A spike of flowers half as thick as this, metres, has fewer rings a few steps off.
+const SPIKE_M: f32 = 0.008;
+
 /// The angle from one leaf to the next round a stem, radians: the golden angle, which most plants keep.
 const GOLDEN: f32 = 2.399_963;
 
@@ -1030,7 +1033,15 @@ impl Plant<'_> {
                 let ripe = (ripe + self.rng.range(-0.65, 0.35) * look.uneven).clamp(0.0, 1.0);
                 let colour = (self.tint(mix(look.unripe.0, look.ripe.0, ripe), 1.0), self.tint(mix(look.unripe.1, look.ripe.1, ripe), 1.0));
                 let stripe = look.stripe.map(|c| self.tint(c, 1.0));
-                let widths: Vec<f32> = if self.coarse { [0.0, 0.5, 1.0].map(|s| along(&look.outline, s) * thick).to_vec() } else { look.outline.iter().map(|w| w * thick).collect() };
+                let widths: Vec<f32> = if self.coarse {
+                    [0.0, 0.5, 1.0].map(|s| along(&look.outline, s) * thick).to_vec()
+                } else if !self.fine && thick < SPIKE_M && look.outline.len() > 4 {
+                    // A lavender's whorls are not seen from a few steps off: about as thick as they are on the whole.
+                    let around = |s: f32| [s - 0.15, s, s + 0.15].map(|s| along(&look.outline, s)).into_iter().fold(0.0, f32::max) * 0.85;
+                    [along(&look.outline, 0.0), around(0.35), around(0.7), along(&look.outline, 1.0)].map(|w| w * thick).to_vec()
+                } else {
+                    look.outline.iter().map(|w| w * thick).collect()
+                };
                 let in_the_ground = matches!(look.on, FruitAt::Ground(_));
                 self.b.set_organ(Organ::Fruit);
                 self.turned(foot, axis, length, &widths, sides, look.ribs, colour, stripe, !in_the_ground);

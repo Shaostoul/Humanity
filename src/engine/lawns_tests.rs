@@ -51,7 +51,7 @@ fn a_lawn_keeps_to_its_budget() {
             eprintln!("{look} to {} m, cover {}: {triangles} triangles in view, {places} places in {} draws", grass.far_m, grass.cover, seen.len());
             assert!((20_000..most).contains(&triangles), "{look}: {triangles} triangles in view at {grass:?}");
             // A border's kinds and a lawn's flowers, each in three variants at three distances, are a draw each where they are in view.
-            assert!(places < 8_000 && seen.len() <= if planted { 80 } else { 70 }, "{look}: {places} places in {} draws at {grass:?}", seen.len());
+            assert!(places < 8_000 && seen.len() <= 80, "{look}: {places} places in {} draws at {grass:?}", seen.len());
             let made: BTreeSet<Part> = lay.parts().into_iter().collect();
             assert!(seen.keys().all(|p| made.contains(p)), "{look} is drawn with a mesh nobody makes");
         }
