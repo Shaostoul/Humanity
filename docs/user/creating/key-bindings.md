@@ -113,6 +113,10 @@ creature_editor = []                    # no key at all
 - **One key does one thing.** In your own file, giving a key to an action takes it away from
   whichever action the defaults gave it to. Writing the same key for two actions in your own file is
   a mistake the game refuses.
+- **Two keys do more than one thing by themselves.** `drop_thing` (T) held puts down what is in your hand; tapped it
+  takes back what you put down or hold out, or says no thanks to what somebody holds out to you. `interact` (E, the Use
+  key) uses, picks up, takes or gives, by what is in front of you. Change the line and all of it goes along.
+  (Checked against the code 2026-12-26.)
 - The `[group]` headings in your file are only there to make it readable: an action can sit under
   any of them.
 - Inside a text box (chat, a search field), keys keep their usual meaning: typing, Enter, the

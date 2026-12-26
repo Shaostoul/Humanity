@@ -2,7 +2,8 @@
 
 *Checked against the app's code, and the settings of united-humanity.us, on 9
 December 2026; what is taken out of photos and videos, again on 23
-December 2026. The long version is
+December 2026; blocking, friends, how long rooms keep messages and the copy of
+a home, again on 26 December 2026. The long version is
 [How Your Privacy Is Built](/library#how-your-privacy-is-built).*
 
 This page is for anyone new to HumanityOS. It says, in plain words, what the
@@ -34,7 +35,14 @@ the truth is uncomfortable, it says so.
 - **Strangers ask first.** Someone who is not your friend cannot send you a
   message. They can only ask to be in contact, and you choose. You can change
   who may reach you in Settings, Safety in the app, or with the Safety button
-  under your name in the website's chat.
+  under your name in the website's chat. Two people who follow each other are
+  friends at once, with nothing to accept.
+- **Whoever you block stays blocked, on all your devices.** You see nothing
+  more from them, and they are not told. Every device you use with the same
+  recovery phrase blocks them too, also one you set up later. Your servers
+  keep the list for that, sealed: they cannot read whom you blocked. (A device
+  you added with a link code has a list of its own, so block them there as
+  well.) Blocking cannot stop somebody from reading what you post in public.
 - **Most photos and videos lose where they were taken.** Before one leaves
   your device, the app takes out the hidden details, such as where and when it
   was taken and the camera. It does this for the usual kinds of photo (JPEG,
@@ -52,6 +60,14 @@ the truth is uncomfortable, it says so.
   - Taking the details out is a switch, on at first. If you turn it off, the
     app remembers, and later photos go with their details until you turn it
     back on.
+- **A home you show is only a copy.** In the game you can put a copy of your
+  home in the #showcase room, for others to walk through. It holds the house,
+  its machines and what grows there. It never holds your name, where on the
+  ship you live, what you keep or anything you typed, and a room you close is
+  shut and empty in it. The card in the room is under your name, like any
+  message, and everybody who can open it can walk through the copy, somebody
+  you blocked too. While the protected setup is on (Settings, Safety), no copy
+  of a home leaves the device.
 
 ## What is not private
 
@@ -60,9 +76,14 @@ the truth is uncomfortable, it says so.
   people who never joined, and its new messages are copied to the servers it
   is linked with. Each room says, above the box you type in, who can read it.
   A server deletes room messages after one year unless its owner chose
-  another time; pinned messages, and everything in #announcements, stay. The
-  same line above the box says how long. Say there only what you would say in
-  a public place.
+  another time, for the whole server or for one room, from a minute to
+  forever. The same line above the box says how long. Pinned messages stay,
+  and #announcements keeps everything unless the owner changed that. When the
+  owner chooses a shorter time, the older messages are deleted at once. But a
+  backup made before then still holds them until it is deleted, a linked
+  server keeps its copies for as long as it chooses, and anyone who read a
+  message may have kept it. Say there only what you would say in a public
+  place.
 - **The server knows who you are and whose mailbox you write to.** It sees
   who you are each time you sign in, but since 8 December 2026 its log does
   not write down your key or your name (one exception: if your game app

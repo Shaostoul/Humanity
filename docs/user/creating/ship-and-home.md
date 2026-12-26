@@ -10,7 +10,9 @@ the world's ship is now the steel ship (`data/ship/orders/steel_ship.ron`), a ho
 along and 55 m round, a ship's rings are as long as their whole row pairs, and an order's shield can
 be `Bare`. **Checked against the code 2026-12-22:** the homesteads' five gardens and the parks across
 Main Street, the files behind the ship's air and its yard, and the bead pipe. **2026-12-23:** what to do if
-the ship loses its air.
+the ship loses its air. **2026-12-26:** the homes on both sides of Main Street, the spine and the bow mast,
+`homes.ron`, `street_lamps.ron`, `lamps.ron` and `sunline.ron`, a lamp's `lumens`, and the settings
+quoted from `gen_rules.ron`, `drums.ron`, `looks.ron` and `homestead.ron`.
 
 This guide shows you how to change your own home in HumanityOS (move a wall, add a door or a window,
 name a room) and explains how the ship around it works. You do not need any programming experience.
@@ -24,8 +26,11 @@ Everyone in HumanityOS lives aboard one big ship. The game keeps the two apart:
 - **The ship** is the shared part, and it is generated: the steel ship, two steel rings 4.6 km
   across holding 16,577 homes each and a belt of grass for the ring's animals, whose first ring's floor is a grid of **plots** (34 metres
   along the ship by 55 round it) with numbered streets between
-  them ("Street N") and **Main Street**, the cross path at the floor's lowest point. Across Main
-  Street from the homes stand four **parks**, each a plot with an orchard round an open lawn: nobody
+  them ("Street N") and **Main Street**, the cross path at the floor's lowest point. Homes stand along
+  both sides of every street and face each other across it, and the streets go on to both sides of Main
+  Street. [Getting started](../getting-started.md#finding-a-home-by-its-address) says how the house numbers
+  run. People can live in the 112 homes beside Main Street so far (`data/ship/homes.ron`, Part 4). Four plots
+  there are **parks**, each with an orchard round an open lawn: nobody
   lives in one or can claim it. Which ship stands
   in the world is `world_ship` in `data/ship/drums.ron` (one of the order files in
   `data/ship/orders/`, built by the rules in `data/ship/gen_rules.ron`). The corner of the first plot is
@@ -150,7 +155,7 @@ with a character who has never changed their home, to see the result.
        kind: "homestead",
        door: (0.0, 31.0),
        trunk: (30.65, 39.5),
-       berth: Some((from: (-1.0, 29.0), to: (-3.5, 17.5), gap: 1.5)),
+       berth: Some((from: (-1.0, 27.4), to: (-3.5, 15.9), gap: 1.5)),
        body: (
            width: 34.0,
            depth: 55.0,
@@ -181,6 +186,7 @@ with a character who has never changed their home, to see the result.
                ],
                thickness: Some(0.15),
                layers: [],
+               part: Walls,
            ),
    ```
 
@@ -205,7 +211,8 @@ and loose trees round two glades). Your own garden shows the planting your plot 
 your own there. The ring's parks and neighbourhood commons have plans of their own. Each plan is a
 text file in `data/homes/gardens/`: `kitchen_garden.ron`, `market_garden.ron`, `orchard.ron`,
 `lawn_and_beds.ron` and `wild_garden.ron` (the homesteads), `park_orchard.ron` (a park), `commons_green.ron` (a commons), and
-`town_square.ron` and `mall_arcade.ron` (the trees in the town centre's square and down the mall; their
+`town_square.ron`, `mall_arcade.ron`, `commons_court.ron`, `south_orchard.ron`, `fore_green.ron` and
+`hub_green.ron` (the town centre's square, the mall, the two Commons and the greens at the ring's two ends; their
 `place` line names the shared place they belong to). Each file's
 header says where its garden lies and which walks must stay clear; read it first.
 
@@ -341,36 +348,58 @@ switch on). The three files that decide how your ship is built and drawn, `gen_r
   1)`, along the ring one block wide, and whose `front` says what the wall at the ship's open front is:
   `Glazed`, glass with a promenade along it, which the steel ship has, or `Steel`), `gravity_g`, `shield` (the water riding each ring, a still shell, or
   `Bare`: no water on the rings, which the steel ship has),
-  `hull_material`, `head` (a locomotive at the front, or `None`: the front left open, which the
-  steel ship has) and `tail` (`Disc`: a still disc past the last ring, which the steel ship has, or
+  `hull_material`, `head` (`Mast`: a still mast ahead of the glass front, with a mirror and an
+  observatory on it, which the steel ship has; a locomotive; or `None`: nothing ahead of the front)
+  and `tail` (`Disc`: a still disc past the last ring, which the steel ship has, or
   `None`). A train has one disc, at its back, so its front is always open to the stars, a planet or
   the Sun (decided 2026-12-20). `sector_car.ron` explains every
   field. A new file is a new size: it joins Compare ships and the row in the world by itself.
 - **`data/ship/gen_rules.ron`**: the rules every order is built by: the cell grid of the floor and
   its path widths (`grid`), the `shared_cells`, the `hull_materials`, the ribs and stringers and
-  the glass roof's ribs, gutters and columns (`structure`), the hubs, the loads, power and air. A
-  change here changes every ship that uses the rule.
+  the glass roof's ribs, gutters and columns (`structure`), the hubs, the spine and the bow mast, the
+  loads, power and air. A change here changes every ship that uses the rule.
+- **`data/ship/homes.ron`**: which homes people can live in, and how many stand whole. `columns` is how
+  many columns of plots are open, the nearest to Main Street first: 2, as shipped, is one on each side of
+  it, and 252 is the whole ring. With more of them open, the cross paths they reach get names too
+  (Avenue 1, Avenue 2 and on). Each column makes the ship slower to read. `stand` (12) is how many homes
+  stand with their rooms, lamps, doors and gardens, the nearest to where you are; the others are copies you
+  see from outside. More of them cost more each frame.
+- **`data/ship/street_lamps.ron`**: the lamp posts along every street and Main Street, which burn from the
+  evening to dawn. `light` has the light's `colour`, its `lumens` (how much light one lamp gives, the number on a
+  lamp's box: 4,800) and `reach_m`, past which it gives nothing. `post` has the post's height and sizes, its
+  paint (`look`, a row of `looks.ron`) and how far off it is still drawn (`drawn_m`). `streets` and
+  `main_streets` hold up to two rows of lamps each: how far across the street the row stands
+  (`across_m`), where its first lamp is (`first_m`) and how many there are (`count`). To make the streets
+  brighter, raise `lumens`, save while the game runs, and look at them after dark.
+- **`data/ship/lamps.ron`**: the lamps under the roof's bars, which make the day while the ship rests between
+  two stars. To see them, choose the Dev play mode, and on the **Dev** page set **Where the ship stands** to
+  **Between the stars**. `beam_deg` (4) is how far to either side of straight down they shine. The file
+  also says which ground goes dim first when there is too little power (lawns and streets, then trees, beds
+  last); nothing goes dim yet.
+- **`data/ship/sunline.ron`**: the ship's day. The hours when it gets light and dark (`dawn_h`, `dusk_h`,
+  `night_h`), how bright the `day`, the `evening` and the `night` are and in what colour, and `roofs`, the
+  choices of Settings > Graphics > Light and sky > The ship's roof by day.
 - **`data/ship/zone_kinds.ron`**: every kind of part a ship is made of and the colour the zone view
   paints it (a colour set chosen to read for colour-blind eyes too).
 - **`data/ship/drums.ron`**: which order stands in the world as your ship (`world_ship`), the row of other ships (`lineup`), how finely the surfaces are drawn
   (`patches`), which parts are drawn as steel members at their real sizes (`members`: the glass
-  roof's ribs, gutters and columns), how the homes past the nearest dozen are shown (`far_plots`)
+  roof's ribs, gutters and columns, the spokes and more), how the homes past the nearest dozen are shown (`far_plots`)
   and what each part is made of (`materials`, with `skin` and
   `shows` for a material that cannot stand bare, such as the water shield inside its painted tanks).
 - **`data/ship/looks.ron`**: how each material is drawn in the materials look: its `pattern`
   (plates, a grid of panes, mottled patches, smooth, or not drawn), its colours, the plate or panel
-  size, the seam width, roughness and metallic. The roof's steel is `dark_bronze_steel`. The
-  running game reads it again when you save.
+  size, the seam width, roughness and metallic. The roof's steel is `dark_bronze_steel`, and its
+  bars are `roof_bar_steel`. The running game reads it again when you save.
 
-The world ship's order, `gen_rules.ron`, and `world_ship` in `drums.ron` make the ship
+The world ship's order, `gen_rules.ron`, `world_ship` in `drums.ron` and `columns` in `homes.ron` make the ship
 itself, so the warning in Part 3 holds for them: a changed ship cannot join a server whose ship is
-different. How the ship is drawn (`looks.ron`, and `drums.ron`'s `lineup`, `patches`, `far_plots`,
-`members` and `materials`) is not part of that check.
+different. How the ship is drawn (`looks.ron`, the two lamp files, `sunline.ron`, `stand` in `homes.ron`, and
+`drums.ron`'s `lineup`, `patches`, `far_plots`, `members` and `materials`) is not part of that check.
 
 ## Seeing it in the game
 
 - **Build editor changes** show at once while you edit, and are kept when you press **Save home**.
-- **Text-file changes** to the home design, `data/ship/shared_places.ron` or the household's
+- **Text-file changes** to the home design, `data/ship/shared_places.ron`, `data/ship/homes.ron` or the household's
   machine file rebuild the home around you a moment after you save, where you stand, when you play on
   your own and the home is built from the data files (the Dev mode, or a character who has never
   changed their home), with the build editor closed. A save that does not read, or a design that no
@@ -394,8 +423,10 @@ A server's ship is the server's. When you play in a shared world:
 - **Your design files are not used there.** Outside the Dev mode, a server's world builds your home
   from the design built into the app (or from your own home kept in that server's save), never from
   `data/homes/`, so a text edit does not follow you onto a server.
-- **Other players see the default.** Homes are not shared yet: everyone else on the server sees your
-  plot as the default design of its kind, and you see theirs the same way.
+- **Other players see the default.** Everyone else on the server sees your plot as the default design of
+  its kind, with the pieces you have built on it there, and you see theirs the same way. To let others walk
+  through your home as you made it, post a copy of it: on the Your home page, **Show your home** (the How-to
+  page has the steps, "Show your home to others").
 - **For a server's operator:** the server reads its own `data/ship/` files when it starts, and
   builds its rooms from the ship they make. A changed ship there refuses every player whose ship is not
   the same.
@@ -466,7 +497,10 @@ Every number is in metres unless it says otherwise. Fields marked optional can b
   A solid slab with `roof_eaves: Some((0.3, 0.45, 0.3, 0.45))` is a house's ceiling and carries its roof:
   the four numbers are how far the roof runs out past the slab, in metres, at its low x, low z, high x and
   high z sides.
-- `lights`: the lights the home carries, each with a type, a position and a direction.
+- `lights`: the lights the home carries, each with a type (a row of `data/lighting/light_types.ron`, such as
+  `"ceiling_panel"`), a position and a direction. `lumens` is how much light it gives, the number on a lamp's
+  box: `Some(800.0)` is an ordinary bulb, and `None` takes the type's own, as `None` does for `color` and
+  `range`. (Until 2026-12-23 this was `intensity`, which the game no longer reads.)
 - `spawn` (optional): where you stand on entering, `Some((x, z))`.
 - `structures`: stairs, ramps, ladders and similar pieces placed in the home.
 - `zones`: the rooms, as labelled boxes (below).
@@ -488,6 +522,8 @@ Every number is in metres unless it says otherwise. Fields marked optional can b
 - `openings`: its doors and windows (below).
 - `thickness` (optional): `Some(0.1)` for 10 centimetres; left out, the material decides.
 - `layers`: extra surface coats on the wall; `[]` for none.
+- `part` (optional): `Walls` for a house's outside wall and `Fence` for a fence, which are finished as you pick under
+  **How your house looks** (Part 2c). Left out, the wall keeps its `material`.
 
 **Each door or window**
 
@@ -513,7 +549,7 @@ Every number is in metres unless it says otherwise. Fields marked optional can b
 
 **Material numbers** (from `data/blueprints/wall_materials.ron`, which is built into the program):
 1 steel, 2 concrete, 3 oak, 4 tempered glass, 5 aluminum, 6 pine, 7 granite, 8 HDPE plastic,
-9 steel balustrade, 10 oak balustrade.
+9 steel balustrade, 10 oak balustrade, 11 greenhouse glass.
 
 A field the game does not know is ignored, and a Save from the build editor in the Dev mode drops it.
 For the project's rule that content like homes must live in data files rather than code, see
@@ -608,6 +644,13 @@ on the Maps page's **Compare ships** view. Its sections:
   `hull_materials`); `skirt_m` (120 m) is how far the disc's skirt of water reaches back over the
   last ring; `collar_m` (120 m) is how wide the collar of water over each gap between two rings is;
   `collar_past_floor_m` (45 m) is how far out from the floor the skirts and collars sit.
+- `spine`: the still tube down the middle of a ship whose rings are 1 km in radius or wider
+  (`from_radius_m`) and whose order says `tail: Disc`: how far its skin is from the middle (`radius_m`, 150:
+  the bright tube 300 m across that you see overhead from every street), how thick its wall is (`wall_m`)
+  and what it is made of (`material`).
+- `mast`: the still mast ahead of the glass front, for an order that says `head: Mast`: how long it is
+  (`tip_m`, 785 m) and how thick, its leaning `mirror`, the `pole` round it and the `dome` at its tip, the glass
+  ball of the observatory. The mirror sends no light yet, and nobody can go to the observatory yet.
 - `hubs`, `loads`, `power`, `air` and `locomotive`: the still hub at the middle, the weights
   the hull carries, the power and heat, the air, and the engine
   car at the front. Their comments say what each number is.
@@ -638,9 +681,9 @@ block of plots, its ribs crossing the view of the ends. Either way the steel is 
   standing on the floor under each gutter, and how wide each is: on the cross paths where the
   vaults run along the ring, in every third street where they run round it (a 2 m column in a 6 m
   street).
-- `roof_column_clear_m` (`[(17.5, 32.5)]`): where the vaults run round the ring, the stretches of
+- `roof_column_clear_m` (`[(15.9, 32.5)]`): where the vaults run round the ring, the stretches of
   every home's street, in metres round from the start of its plot, that no column stands in: its
-  car berth (17.5 to 29) and its gate's walk (29.5 to 32.5). The columns then stand evenly round,
+  car berth (15.9 to 27.4) and its gate's walk (29.5 to 32.5). The columns then stand evenly round,
   as near `roof_column_every_m` apart as keeps every one out of them: on the steel ship every
   28.5 m, eight between two cross paths. Add a stretch and they move to clear it too; empty the
   list and they stand every 21 m, some of them in a home's parking.
@@ -657,7 +700,8 @@ The roof's weight in the ship's sums comes from these: the glass, the ribs and t
 
 What you will see: from your plot, look up. Through the glass the dark ribs run along the ship
 every 2 metres, with clear glass between them, a gutter rings the ship over every third street, the
-columns stand in those streets under it, and a deep arch runs along the roof over each column. Turn
+columns stand in those streets under it, and a deep arch runs along the roof over each column. Beyond them the
+spine runs down the middle of the ship, with the dark spokes and lifts that reach it. Turn
 the vaults to run along the ring (on the Maps page, or `runs` in the order) and the ribs cross the
 roof instead, the gutters run along the ship over the cross paths and the columns stand on those. Make
 `roof_rib_diameter_m` 0.76 and the ribs are twice as thick; make `roof_column_every_m` 42 and the
@@ -680,30 +724,35 @@ dark lines in the glass no longer sit under the ribs.
   are 97 m).
   Most people leave `patches` alone.
 - `far_plots`: every home past the nearest dozen, which are drawn as themselves (the dozen change as you walk; how many
-  is `stand` in `data/ship/homes.ron`). A ring has 18,144
+  is `stand` in `data/ship/homes.ron`, Part 4). A ring has 18,144
   plots; the ground under every other one shows its home and garden as a picture taken from straight
   above, so looking up at the ring's far side you see a town, and the ones near enough to you stand
   on that picture. A greenhouse's bars are drawn one by one to `bars_m` (120) metres from you, and past
   that as a tint of its glass; homes stand with their doors and windows to `whole_m` (300) and with plain
   walls to `plain_m` (1,500); their gardens' trees stand to `trees_m` (500). Raise one and more of the
-  town stands, for more work for the graphics card. `px` (512) is how many
+  town stands, for more work for the graphics card. **How far ship detail is drawn**, in Settings > Graphics, makes
+  `whole_m`, `plain_m` and `trees_m` longer or shorter together, from 0 to 3 times, without changing the file. `px` (512) is how many
   dots wide each picture is, a power of two from 64 to 2048: half of it takes a quarter of the
   graphics memory (1.1 MB a garden instead of 4.2) and looks softer nearer to you. The pictures begin
   to show `from_m` (15) metres from your eye and show fully from `full_m` (45): bring them closer and
   the picture on the ground nearby starts to look like a carpet.
-- `members`: the parts drawn as steel members at their real sizes, by their role:
-  `["roof_ribs", "gutters", "roof_columns", "roof_arches"]`. Take one out and that part is not drawn
-  at all. Each member is drawn once it is about `split_px` pixels wide on your screen (a 0.38 m rib
-  within about 300 m of you); farther off, the glass's own dark lines stand in for the ribs. You can add a part
-  the ship lays out as bars, posts or rings round it, such as `"spokes"` or the hoop ribs
-  (`"hoop_ribs"`), and any other part named here is drawn as it always is.
+- `members`: the parts drawn as steel members at their real sizes, one line each, by their role: the roof's
+  ribs, deep arches, gutters and columns, the glass front's bars, the spokes, the lifts to the axis and the
+  observatory's bars. Take a line out and that part is not drawn
+  at all. `from_px` is how many pixels wide a member must be on your screen to be drawn: 1.5 draws a 0.38 m rib
+  within about 270 m of you. Farther off, the glass's own dark lines stand in for the ribs. A smaller number
+  draws a part from farther off. You can add another part the ship lays out as bars or posts; rings of
+  members, such as the hoop ribs, cannot be drawn this way yet.
 - `materials`: what each part is made of, by its `role` (the app's words name each role, under
   `ship_gen.parts` in `data/i18n/en.json`). `material` is a row of `looks.ron`, or `"hull"` for the
   order's own hull material; `thickness_m`, `skin` and `shows` can be left out (the file's header
-  says what each does). The roof's steel is `(role: "roof_ribs", material: "dark_bronze_steel")`,
-  and the same for `gutters`, `roof_columns` and `roof_arches`: point one at another material, such as
+  says what each does). The roof's bars are `(role: "roof_ribs", material: "roof_bar_steel")`, and
+  `gutters`, `roof_columns` and `roof_arches` are `"dark_bronze_steel"`: point one at another material, such as
   `"steel_panel"`, and it is drawn as that.
 - `other_material`: what every part not listed in `materials` is made of.
+- `small_model`: the little model of the ship on its spec sheet (Colony page, **Spec sheet**): how round it is
+  drawn, which parts are left out, and what its floor is coloured with. The sheet's rows are another file,
+  `data/sheets/ship.ron`, which is read again when you save it.
 
 **`looks.ron`: how each material looks**
 
@@ -738,11 +787,19 @@ materials look draws; the zone colours come from `zone_kinds.ron` instead. The f
   (its panes bonded into one block plus a separate outer pane, every face coated), so looking
   toward the ship's open end low over the homes you still see through it. Make it `surfaces: 8,
   coated: false` and low views turn to a mirror-like grey. Left out, 0: the same at every angle.
+- `milky`: `true` for the panes that send part of the day's light on in every direction, as greenhouse glass
+  does. How much is the choice in Settings > Graphics > Light and sky > The ship's roof by day.
+- `lamps`: `true` for the steel with a strip of lamps under it (the roof's bars; `lamps.ron`, Part 4).
+- `joint_mm`, `round_mm`, `uneven_mm` and `grain_mm`: how raised the material is up close, in millimetres: how
+  deep the lines between its plates lie, how far a plate's edge is rounded, how unevenly the plates lie and how
+  high its grain is. All left out, it is flat.
 
-The roof's steel is the row `dark_bronze_steel` (`pattern: Smooth`, `colour: (64, 58, 52)`,
+The roof's steel is two rows of the same dark paint: `roof_bar_steel` for its bars, the ribs, and
+`dark_bronze_steel` for its gutters, columns and deep arches (`pattern: Smooth`, `colour: (64, 58, 52)`,
 `roughness: 0.5`): dark, as the frames of glasshouses are, so the roof never turns into a bright
-sheet that hides the view out. To paint the ribs, gutters and columns red, change its colour to
-`(180, 40, 30)` and save: about a second later the roof's steel is red. The glass is
+sheet that hides the view out. To paint it red, change the colour in both rows to
+`(180, 40, 30)` and save: about a second later the roof's steel is red, and so is everything else made of
+`dark_bronze_steel`, such as the spokes. The glass is
 `glass_laminated`: panes 3 m round by 2 m along, `size_m: (3.0, 2.0)`, a thin 20 mm seam where two
 meet and a 400 mm dark line under each rib, in the same dark bronze (its `second` colour). Where
 the vaults run round the ring the same numbers are read along first, so the dark lines still lie

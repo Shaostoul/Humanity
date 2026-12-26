@@ -32,8 +32,8 @@ developer's Files page, so one page now does three jobs:
 
 - **Look through files on this computer**: the app's own folder (to read and edit its data files,
   which is how a modder changes the game without rebuilding it) and folders the person chose.
-- **Share files on a server**: pictures, videos, 3D models, sounds and other files people put on a
-  server's Files page, with categories, picks, a featured shelf, licences and labels.
+- **Share files on a server**: pictures, videos, 3D models, copies of homes ([home-showcase.md](home-showcase.md)),
+  sounds and other files people put on a server's Files page, with categories, picks, a featured shelf, licences and labels.
 - **Run the server's file library**: the public Shared files, and an Admin place for the server's
   admins (categories, suggestions, storage meter, copyright reports).
 
@@ -215,7 +215,7 @@ serves. Every write is a signed request (Dilithium3, the "Signed requests" row o
 
 | File | Format | What it holds | Reload |
 |---|---|---|---|
-| `data/files/kinds.json` | JSON | The kinds of item: `id` (the word the relay stores: `picture`, `video`, `model`, `home`, `file`), `label` (the filter's name), `one` (one item's name), `mark` (the picture a tile without a thumbnail shows: `picture`, `play`, `box`, `page`) | Read by `files/kinds.rs`; a new kind must be added in the relay (`storage/files.rs` `KINDS`) and here together, or the relay's filter refuses it |
+| `data/files/kinds.json` | JSON | The kinds of item: `id` (the word the relay stores: `picture`, `video`, `model`, `home`, `file`), `label` (the filter's name), `one` (one item's name), `mark` (the picture a tile without a thumbnail shows: `picture`, `play`, `box`, `home`, `page`) | Read by `files/kinds.rs`; a new kind must be added in the relay (`storage/files.rs` `KINDS`) and here together, or the relay's filter refuses it |
 | `config.json` `files_folders` | list of paths | Your folders | Saved with the other settings |
 | `config.json` `files_layout` | `panes::Layout` | Panes or Gallery, and the panes' split | Saved with the other settings |
 | `config.json` `files_unfinished_uploads` | list of `resumable::Unfinished` | Uploads a restart cut off | Saved with the other settings |

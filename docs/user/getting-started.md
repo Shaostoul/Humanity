@@ -7,13 +7,16 @@ questions, who, what, when, where, why, and how, so you can start with confidenc
 Settings > Account's Recovery through trusted people, Settings > Privacy's Pictures on mobile data,
 Settings > Notifications' Stay connected while HumanityOS is closed) are where it says.*
 
-(Finding your way around and the icon beside the clock checked against the code on 2026-12-16, and
+(Finding your way around and the icon beside the clock checked against the code on 2026-12-16, Play's
+pages on 2026-12-26, and
 the four corners again on 2026-12-23: the page each corner opens, the icons in a column down the
 side from it, the tabs of the pages that share a button, the language button and the bell beside the
 WIP badge, and System's **More** with each page's help and the choice of top bar in it (`data/gui/navigation.json`, `src/gui/pages/menu/`,
 `web/shared/shell.js`). The words come from the app's own word list, `data/i18n/en.json`. Checked again on
-2026-12-26: the picture settings, the keys and what is said of flashing, in Settings > Graphics' and Audio's own words,
-`data/keybinds.toml` and `src/renderer/flash_guard.rs`.)
+2026-12-26: your character and your home in the game, with how a home's address works (`src/gui/pages/showroom.rs`,
+`src/gui/pages/home_map.rs`, `crates/humanity-ship/src/home_cells.rs`); the lines at the top of a room, Peaceful or
+Combat, giving a thing, the line for the shared world and the home of somebody who stays away; the picture settings, the
+keys and what is said of flashing (`data/keybinds.toml`, `src/renderer/flash_guard.rs`).)
 
 ---
 
@@ -106,7 +109,9 @@ rows for the Steam Deck, Chromebooks and consoles, with its sources:
 3. **Back up your 24 words.** You will be shown a 24-word recovery phrase. Write it down
    on paper and keep it safe. This is the one thing only you hold: it can restore your
    identity on any device. Do not share it with anyone.
-4. **Say hello.** Join a channel and send your first message. Try a direct message, it
+4. **Say hello.** Join a channel and send your first message. The lines at the top of each
+   room say what it is for: press them to fold them to one line, and again to open them. #help
+   is the room for questions. Try a direct message, it
    is end-to-end encrypted, so only you and the person you are talking to can read it.
 5. **Explore at your pace.** Set a profile, follow a few people, open the Library to
    read about the mission, or step into the simulation and plant your first garden.
@@ -126,9 +131,9 @@ Everything in HumanityOS sits in one of four groups:
 - **Society**: you and other people. Chat, groups and organisations, rules and votes, and
   HumanityOS itself.
 - **Play**: the game, in four pages. **Avatar** is you: your character, the way into the world, what
-  you wear and carry, your skills, quests and crafting. **Your home** is your home there, with its
-  storage, garden, mining and vehicles. **Colony** is the place your home stands in, and **Market** is
-  where players trade game items.
+  you wear and carry, your skills and your quests. **Your home** is your home there, with its
+  storage, garden, mining and vehicles. **Workshop** is where you make things. **Colony** is the place
+  your home stands in.
 - **System**: how the app itself works. Its settings, the servers you run, and the developer's
   tools.
 
@@ -169,6 +174,51 @@ corners it is on the dark yellow beside the WIP band, top right; with the two ro
 of the bar; on a phone, or with Menu and path, it is at the top right of the Menu page. Its list
 gives every language by its own name, and the words change as soon as you choose one. The same choice
 is in Settings > Basics > Language (on the website, Settings > App).
+
+## Your character and your home in the game
+
+The game itself runs in the desktop app on a computer. Two things are yours to choose before anything else.
+
+**How you look.** Press **Play** (with the four corners it is at the bottom left) to open the Avatar page, press **Choose
+who and where**, then **Edit look**. In your home, the mirror over the basin opens the same page: stand in that room and press E.
+
+- **Start from somebody** shows made-up people from all over the world. Click one to start from them, or up to four to mix
+  them like a family. You can take only their face, skin, hair or body.
+- Below that you choose your skin, hair and eye colours, a female or male body, your height and build, your hairstyle, and
+  how old your skin looks (**Skin's age**).
+- **Face and body details** has sliders for every part of the face and body, down to each muscle.
+- Your clothes are in the wardrobe in your home: stand near it and press E. It also has armor plates for the thin space
+  suit that everybody wears under their clothes. They change how you look, not how well you are protected.
+
+**Which home is yours.** The Your home page starts with a map of the homes on the ship. Free homes are pale, taken ones
+amber, yours is pink. Click a free one, or find it without the map under **Find a home**, by its street and house number or
+from the list. Then press **Live here**. Everything in your home comes along.
+
+- In a world of your own you can do this at once. On a server, its owner opens the homes first. Until then nobody can pick
+  one there, and you walk round the ship as a guest. After that you can move once a minute.
+- When every home on a server is taken, the page offers you a bunk in the barracks, if the ship has one free, or a place on
+  the list for the next ship.
+- The same map is on the website, on [its Your home page](https://united-humanity.us/your-home). You need no app for it, only
+  the key that Chat makes in your browser.
+- The map never says who lives in a home.
+- **Show your home**, under the map, puts a copy of your home where others can walk through it. The How-to page has the steps:
+  "Show your home to others".
+
+### Finding a home by its address
+
+An address such as **3 Street 16** is a house number and a street.
+
+- **The streets** run round the ship's ring and are numbered from its glass front: Street 1 is the first behind the glass. **Main
+  Street** crosses all of them.
+- **The house numbers** start at Main Street and go up as you walk away from it, whichever way you walk. On one side of Main
+  Street they are 1, 2, 5, 6, 9, 10 and so on; on the other side 3, 4, 7, 8, 11, 12 and so on.
+- **Odd and even** face each other across the street: even numbers are on the side nearer the glass front, odd numbers on the
+  other side. A number is missing where a park or a public place stands.
+
+So to find 3 Street 16 on foot, walk along Main Street until you come to Street 16. The name of the street you stand in is at the
+bottom left of your screen. Number 3 is the first house on one side of Main Street, across from number 4; numbers 1 and 2 are on
+Main Street's other side. The houses carry no numbers yet, so the easy way is to let the app lead you: on the Maps page, type
+"Home 3, Street 16" in **Find aboard**, choose it, and press **Guide me**.
 
 ## The icon beside the clock (computers)
 
@@ -284,6 +334,23 @@ Then please tell us which version it was, on the Bugs page, so that it can be he
   while HumanityOS is closed" in Settings > Notifications (off by default, because Android
   then shows a notice in the bar for as long as it runs). A notice says who a message is
   from, never what it says unless you choose that.
+- **A fight can hurt you only where Combat is chosen.** The first row of Settings > Gameplay is
+  **Peaceful or Combat**, and you start in Peaceful: whoever takes too many blows rests for half a
+  minute, and nobody is hurt or dies. (Hunger, cold, falls and wild animals can still hurt you, as
+  their own rows there say.) On a server its owner chooses for everybody. The
+  server's card, under **Choose who and where** on the Avatar page, says which it is before you go in,
+  and in a Combat world the word COMBAT stays on the screen. There, other people can hurt you too, but
+  never at a home.
+- **Nobody can take your things from you.** You can give them: hold T to put down what is in your
+  hand, and press E to pick up what lies there, or press E at a person to hold something out to
+  them. The how-to "Give somebody a thing in the game" goes through it.
+- **The shared world can be full.** Then you stand in a line: the screen says your place and about how
+  long it takes, you play in your own world meanwhile, and at your turn you press **Go in**. The chat
+  never has a line.
+- **If you have a home on a server and stay away for more than a month,** it can go to somebody else,
+  but only when every home there is taken. What you built is kept for you, and you get it back with
+  your next home. Signing in to that server counts as being there, in the chat too. The time is the
+  server owner's to choose.
 - **If you are hit in the game while a page is open,** the app shows it for 3 seconds: the
   screen's edges glow and every outline turns the alert's colour (red pulsing by default). Pick
   another style in Theme > Movement: Pulse yellow, Flash white, **Solid (no motion)**, a steady

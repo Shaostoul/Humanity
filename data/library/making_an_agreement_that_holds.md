@@ -645,7 +645,7 @@ and documents were read on 4 October 2026.
   majority), and vote weights in `src/relay/storage/governance.rs`.
 - The "Start every session from the default home" setting:
   `src/config.rs` and `src/save_load.rs` (`apply_identity` keeps the
-  name, look and outfit, and the record of settled trades).
+  name, look and outfit, and the record of settled gifts).
 - The Trading and Leadership skills: `data/skills/skills.csv`; nothing
   in `src/` awards either of them experience, and the "Every skill to
   Master" button (`src/gui/pages/cheats.rs`, `crates/humanity-systems/src/skills/mod.rs`)
