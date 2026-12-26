@@ -198,7 +198,7 @@ impl Maker {
         let m = self;
         m.middle = (first.x0 + last.x1) / 2.0;
         if take == Take::Disc {
-            let Some(Shape::Ring { x0, x1, .. }) = plan.parts.iter().find(|p| p.role == "disc_frame").map(|p| p.shape) else { return };
+            let Some(Shape::Ring { x0, x1, .. }) = plan.parts.iter().find(|p| p.role == "disc_frame").map(|p| &p.shape) else { return };
             m.middle = (x0 + x1) / 2.0;
         }
         let closed = plan.parts.iter().any(|p| p.role == "end_cap");
