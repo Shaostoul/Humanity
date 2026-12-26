@@ -156,11 +156,11 @@
         id: "characters",
         display: "Characters",
         category: "gpu",
-        sources: ["gpu.skinning"],
+        sources: ["gpu.skinning", "gpu.ghost"],
         locked: false,
         base_frac: 0.03,
         color: "chart_7",
-        note: "Skinning the nearest people's bodies each frame (their drawing is in the ship and homestead slice).",
+        note: "Skinning the nearest people's bodies each frame (their drawing is in the ship and homestead slice), and drawing your own see-through body while you are outside yours.",
     ),
     (
         id: "particles",
@@ -248,7 +248,7 @@
         // submission twin (renderer/scene_target.rs, 2026-09-27).
         sources: [
             "cpu.stars", "cpu.celestial", "cpu.scene", "cpu.transparent",
-            "cpu.overlay", "cpu.lines", "cpu.celestial_lines", "cpu.particles",
+            "cpu.overlay", "cpu.lines", "cpu.celestial_lines", "cpu.particles", "cpu.ghost",
             "cpu.present",
             "cpu.shadow_near", "cpu.shadow_local", "cpu.film_blur", "cpu.impostors", "cpu.reflect", "cpu.room_pictures", "cpu.room_pictures_pass",
             "cpu.look",

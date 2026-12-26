@@ -135,6 +135,7 @@ pub mod effect_looks;
 pub mod effect_player;
 pub mod effect_pictures;
 pub mod effect_shapes;
+pub mod ghost_pass;
 pub mod flash_guard;
 pub mod particle_defs;
 pub mod particle_pool;
@@ -434,6 +435,8 @@ pub struct Renderer {
     particle_pool: particle_pool::ParticlePool,
     /// Its surfaces, beams and trails, drawn among them (renderer/effect_shapes.rs).
     shape_pass: effect_shapes::ShapePass,
+    /// Your own see-through body, drawn after everything that glows (renderer/ghost_pass.rs).
+    ghost_pass: ghost_pass::GhostPass,
     /// What bends the picture behind it (renderer/effect_bend.rs).
     bend_pass: effect_bend::BendPass,
     /// The finished picture's look and the line round what can be used, made when first wanted
@@ -1394,6 +1397,7 @@ impl Renderer {
         let t_unit = std::time::Instant::now();
         let sky_view_pass = sky_view::SkyViewPass::new(&device);
         let particle_pool = particle_pool::ParticlePool::new(&device, &queue, scene_format, &pipeline.camera_bind_group_layout, &sky_view_pass.target_view);
+        let ghost_pass = ghost_pass::GhostPass::new(&device, scene_format, &pipeline.texture_bind_group_layout);
         let shape_pass = effect_shapes::ShapePass::new(&device, &queue, scene_format, &pipeline.camera_bind_group_layout, particle_pool.seen_layout());
         let bend_pass = effect_bend::BendPass::new(&device, scene_format, &pipeline.camera_bind_group_layout, particle_pool.seen_layout());
         // The far gardens' impostors (renderer/plant_impostors.rs): their own pipeline over the same
@@ -1970,6 +1974,7 @@ impl Renderer {
             line_pipeline,
             particle_pool,
             shape_pass,
+            ghost_pass,
             bend_pass,
             look_pass: None,
             camera_buffer,

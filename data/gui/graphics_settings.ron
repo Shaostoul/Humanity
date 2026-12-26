@@ -65,6 +65,8 @@
         "cpu.animation": "graphics.pass.animation",
         "gpu.particles_sim": "graphics.pass.particles_sim",
         "gpu.bends": "graphics.pass.bends",
+        "gpu.ghost": "graphics.pass.ghost",
+        "cpu.ghost": "graphics.pass.ghost",
         "gpu.look": "graphics.pass.look",
         "gpu.outline": "graphics.pass.outline",
         "vram.patch_arena": "graphics.pass.patch_arena",

@@ -705,6 +705,8 @@ pub(crate) fn run(state: &mut EngineState, f: &mut FrameVars) -> Result<(wgpu::S
                     }
                     gpu!(state).renderer.draw_effects_onto(&state.camera, &mut state.particle_system, frames, measured, &pieces, level.soft_edges, &view);
                 }
+                // Pass 2.65: your own see-through body over it all (renderer/ghost_pass.rs).
+                gpu!(state).renderer.draw_ghosts_onto(&state.camera, &state.ghost.drawn, &view);
                 // Pass 2.7: editor gizmos on top (depth off), visible through walls. (v0.560)
                 gpu!(state).renderer.render_overlay_onto(&state.camera, &f.overlay_objects, &view, main_view);
                 // Pass 2.8: door auto-open rings as constant-width lines (v0.565).

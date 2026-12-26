@@ -24464,6 +24464,7 @@ window.HOS_I18N_EN = {
       "sea_waves": "the sea's waves",
       "shadow": "the sun's shadow pass",
       "film_far": "the far sides of frosted plastic",
+      "ghost": "your see-through body, while you are outside yours",
       "godrays": "the light shafts pass",
       "reflect": "what glossy surfaces reflect",
       "reflect_cpu": "sending the reflections to the graphics card",

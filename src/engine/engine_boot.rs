@@ -665,6 +665,7 @@ impl EngineState {
             movie: None,
             photo: None,
             photo_things: Default::default(),
+            ghost: Default::default(),
             pictures: Default::default(),
             stream_capture: crate::renderer::stream_capture::StreamCapture::new(),
         };

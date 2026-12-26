@@ -122,22 +122,33 @@ fn the_shared_clothes_stand_where_a_near_persons_do() {
                     q.vertices.iter().for_each(|v| places.entry(v.uv.map(f32::to_bits)).or_default().push(v));
                 }
                 assert!(!places.is_empty(), "the garment is drawn");
+                // Where each point stands on this person, and the way it faces.
+                let shaped: Vec<(Vec3, Vec3)> = made
+                    .vertices
+                    .iter()
+                    .enumerate()
+                    .map(|(i, v)| {
+                        let (mut p, mut n) = (Vec3::from(v.position), Vec3::from(v.normal));
+                        for &(t, w) in shape {
+                            let d: Vec<f32> = packed[i * targets + t].iter().flat_map(|x| [x & 0xffff, x >> 16]).map(|h| half_to_f32(h as u16)).collect();
+                            p += Vec3::new(d[0], d[1], d[2]) * w;
+                            n += Vec3::new(d[3], d[4], d[5]) * w;
+                        }
+                        (p, n)
+                    })
+                    .collect();
+                // (Two rows of a lengthened shirt show the same place of its picture, so of those the one that stands there.)
                 let theirs: Vec<_> = made
                     .vertices
                     .iter()
-                    .map(|v| {
-                        let far = |w: &&&humanity_core::vertex::SkinnedVertex| Vec3::from(w.position).distance(Vec3::from(v.position)) + if w.joints == v.joints { 0.0 } else { 1.0 };
+                    .zip(&shaped)
+                    .map(|(v, (p, _))| {
+                        let far = |w: &&&humanity_core::vertex::SkinnedVertex| Vec3::from(w.position).distance(*p) + if w.joints == v.joints { 0.0 } else { 1.0 };
                         **places[&v.uv.map(f32::to_bits)].iter().min_by(|a, b| far(a).total_cmp(&far(b))).expect("one at least")
                     })
                     .collect();
                 let (mut worst, mut turned) = (0.0_f32, 0);
-                for (i, (v, near)) in made.vertices.iter().zip(&theirs).enumerate() {
-                    let (mut p, mut n) = (Vec3::from(v.position), Vec3::from(v.normal));
-                    for &(t, w) in shape {
-                        let d: Vec<f32> = packed[i * targets + t].iter().flat_map(|x| [x & 0xffff, x >> 16]).map(|h| half_to_f32(h as u16)).collect();
-                        p += Vec3::new(d[0], d[1], d[2]) * w;
-                        n += Vec3::new(d[3], d[4], d[5]) * w;
-                    }
+                for ((v, near), (p, n)) in made.vertices.iter().zip(&theirs).zip(&shaped) {
                     worst = worst.max(p.distance(Vec3::from(near.position)));
                     turned += usize::from(n.normalize_or_zero().dot(Vec3::from(near.normal)) < 0.9);
                     assert_eq!((v.joints, v.weights, v.uv), (near.joints, near.weights, near.uv));

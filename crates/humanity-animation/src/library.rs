@@ -600,6 +600,8 @@ pub struct CharacterLibrary {
     pub gestures: crate::Gestures,
     /// Ways to stand for a photograph (`data/characters/poses.ron`).
     pub poses: crate::Poses,
+    /// One's own see-through body (`data/characters/ghost.ron`); None when it could not be read, and none is drawn.
+    pub ghost: Option<crate::ghost::GhostDef>,
     /// How people stand when they do nothing (`data/characters/standing.ron`); None when it could not be read, and
     /// everybody stands on guard.
     pub standing: Option<crate::Standing>,
@@ -878,7 +880,9 @@ impl CharacterLibrary {
             warnings.push(format!("nobody can be posed for a photograph: {e}"));
             Default::default()
         });
-        Ok(CharacterLibrary { characters, humanoid, bodies, graph, warnings, look, anchors, grips, gestures, poses, standing })
+        let ghost = read("ghost.ron").and_then(|text| crate::ghost::GhostDef::parse(&text)).and_then(|g| g.check(&humanoid, &bodies[0].clips, &grips).map(|()| g));
+        let ghost = ghost.map_err(|e| warnings.push(format!("nobody has a ghost: {e}"))).ok();
+        Ok(CharacterLibrary { characters, humanoid, bodies, graph, warnings, look, anchors, grips, gestures, poses, ghost, standing })
     }
 
     /// The largest own mesh `look::build_person` can make (2026-11-10, the own-mesh pool): the

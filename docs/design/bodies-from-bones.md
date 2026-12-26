@@ -439,6 +439,24 @@ on the way down, so that raised arms do not pull them up. The cloth goes on by m
 to the new end. The numbers are in `data/characters/cuts.ron`, which also names the outfits that exist a second time as they were
 made: the cropped sports top is one somebody picks.
 
+**Your ghost** (written 2026-12-26, not yet seen in the game): your own body, dressed as you are, while you are outside it, for
+astral projection and the film of the arrival. It is nearly clear where you look straight at it and brightens to a soft rim, with
+veils drifting inside, a little light past the skin, sparks that come off it and a thin mist. Its look and its hands are
+`data/characters/ghost.ron`; `crates/humanity-animation/src/ghost.rs` places the hands, `src/engine/ghost.rs` keeps the sparks and
+the mist, `src/renderer/ghost_pass.rs` with `assets/shaders/ghost.wgsl` draws it.
+
+- **Everything is counted from its eyes, and its eyes from the camera.** 55 km out the ship's own metres come in steps of 4 mm in
+  the numbers a card works with, and hands kept in them would tremble. Sparks and mist fall behind by the flight's `way` and
+  `pace` (0 to 1), never by its true speed.
+- **One skin is drawn, not every layer.** Its depth goes first and its light after it, last of all in the frame, so the smoke
+  behind it shows through and never covers the hands.
+- **From its own eyes one sees two hands and the forearms**, which fade before the elbow. The whole arm is moved to where the
+  file says the wrist is, with no reaching from the shoulder, so tall and short people hold their hands alike.
+- **The hands follow a flight's marks by name** (`enter`, `touch`, `sink`), so the same marks and the same second always give the
+  same hands. Whoever flies a ghost sets `state.ghost.told` (`Told`) each frame; whatever belongs to it reads `state.ghost.seen`.
+- To look at it without a flight: the showcase's `{"ghost":"enter=0,touch=4@5.2"}`, with `ghost_away` (metres ahead of the camera)
+  and `ghost_glass` (a pane before its hands); `{"ghost":"off"}` takes it away.
+
 Limits: patterns are only the stripes the pictures have; there is no dress among the garments, only a skirt and a blouse; and a
 player cannot choose a dye yet.
 
