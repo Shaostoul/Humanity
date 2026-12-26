@@ -270,7 +270,7 @@ thing you can walk round (`Flames` in an effect's file; `src/renderer/effect_fla
     black and white themselves are no flash, until it was calm for a second. A moving picture (GIF) is that dark until all
     of it was looked at; one that flashes stands still and says why, and any other plays.
   - **Not covered:** stripes and other patterns inside a film; on the website also videos of other sites that a page may
-    not read, and the browser's own small video window. The moving pictures of a web page (GIF, WebP) stand
+    not read, and the browser's own small video window. The moving pictures of a web page (GIF, WebP, PNG) stand
     still in the app's own reader, which shows their first picture; whoever makes them move sends them through this
     limit. The same goes for the web engine for video platforms, when it is built (docs/design/embedded-browser.md).
 - **What the standards say, read 2026-12-23:** `docs/reference/findings/2026-12-23-flash-and-pattern-limits.md`. Film

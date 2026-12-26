@@ -922,7 +922,7 @@ window.HOS_I18N_EN = {
       "from_server_hint": "From {{server}}",
       "image_click": "Image (click to load)",
       "new_divider": "New messages",
-      "picture_dark": "This page cannot check whether this moving picture flashes, most often because it comes from another site. It still moves, only darker, which is safer but not safe.",
+      "picture_dark": "This page cannot check whether this picture moves and flashes, most often because it comes from another site. So it is shown darker, which is safer but not safe.",
       "picture_still": "This moving picture flashes quickly, and fast flashing can cause seizures. So it stands still here.",
       "picture_still_asked": "This is a moving picture. It stands still because Reduce Motion is on.",
       "pin_mine": "Pin for me",
