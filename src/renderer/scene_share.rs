@@ -47,7 +47,7 @@ pub(crate) fn hold_fault(on: bool) {
 static FIRST: AtomicU8 = AtomicU8::new(NONE_FIRST);
 static CUT_OUTS_TOO: AtomicBool = AtomicBool::new(false);
 pub(crate) const NONE_FIRST: u8 = 0;
-#[cfg(any(test, feature = "native"))]
+#[cfg_attr(not(feature = "native"), allow(dead_code))]
 pub(crate) const ALL_FIRST: u8 = 1;
 pub(crate) const LARGE_FIRST: u8 = 2;
 /// Nobody's depth first, but the solid pipeline for what is solid.
@@ -85,7 +85,7 @@ pub(crate) fn set_nearest(how: u8) {
     NEAREST.store(how, Ordering::Relaxed);
 }
 
-/// MEASURING ONLY: whether the scene is drawn as one pass for each kind of thing, each with a time of its own.
+/// For measuring: whether the scene is drawn as one pass for each kind of thing, each with a time of its own (the showcase's `by_kind`).
 static BY_KIND: AtomicBool = AtomicBool::new(false);
 
 #[cfg(feature = "native")]
