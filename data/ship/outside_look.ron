@@ -1,0 +1,52 @@
+// WHAT THE SHIP'S OUTSIDE WEARS, by day and by night (master plan 1.31, chosen 2026-12-26;
+// docs/design/outside-spec-sheet.md). Read by crates/humanity-ship/src/leaves_and_armor/; change a color, save, and it
+// changes. Colors are red, green, blue, 0 to 1.
+//
+// THE SUN SIDE AND THE DARK SIDE. The ship turns its disc to its star, so its bow, where everybody arrives, is in the
+// dark. There every part glows along its edges, ribs and veins in the inverse of what the sun side shows (`glows`).
+//
+// THE LAMPS' FOUR COLORS MEAN SOMETHING (data/ship/outside_lamps.ron). So nothing glows nearer to a hinge than
+// `glow.clear_m`, where it could be taken for a lamp.
+(
+    // THE LEAVES, one row for each crown of flower.ron. `glass`: the colors of its fields, each as often as `shares`
+    // says at the same place. From so far that a leaf is only a few points wide they mix into one.
+    shares: [12.0, 12.0, 12.0, 12.0, 6.0, 1.0, 1.0],
+    leaves: [
+        (
+            id: "gold", glows: (0.06, 0.38, 1.00),
+            glass: [(1.00, 0.40, 0.03), (1.00, 0.58, 0.05), (1.00, 0.74, 0.18), (0.98, 0.24, 0.02), (1.00, 0.86, 0.42), (0.80, 0.05, 0.03), (0.10, 0.62, 0.56)],
+        ),
+        (
+            id: "violet", glows: (0.62, 1.00, 0.10),
+            glass: [(0.36, 0.07, 0.78), (0.52, 0.12, 0.86), (0.24, 0.12, 0.88), (0.72, 0.28, 0.95), (0.12, 0.26, 0.92), (0.86, 0.52, 1.00), (0.16, 0.62, 0.95)],
+        ),
+        (
+            id: "rose", glows: (0.04, 0.92, 0.80),
+            glass: [(0.86, 0.05, 0.16), (1.00, 0.14, 0.26), (0.72, 0.03, 0.12), (1.00, 0.34, 0.36), (1.00, 0.62, 0.52), (0.94, 0.10, 0.40), (1.00, 0.84, 0.70)],
+        ),
+    ],
+    // How much of the star's light comes through a leaf, its lead lines and its keel counted: by colored film alone, and
+    // where the cells are.
+    film_lets_through: 0.62,
+    cells_let_through: 0.25,
+
+    // THE PETALS OF ARMOR: white at the foot, pink toward the point, with a rim of gold.
+    armor: (foot: (1.00, 0.95, 0.90), point: (0.92, 0.17, 0.36), rim: (1.00, 0.66, 0.22), glows: (0.05, 0.85, 0.62), veins: 3),
+
+    // THE GLOW. How bright, candela a square metre: in the planet's shadow, and by day, when sunlit glass beside it is so
+    // bright that a weak glow would look black. `half_m`: half the width of a glowing vein on the armor.
+    glow: (night_cd_m2: 10.0, day_cd_m2: 500.0, half_m: 15.0, clear_m: 1300.0),
+    // It lives: slow waves run outward, one every `every_s` seconds, `long_m` from one to the next. `least` is how bright a
+    // place still is between two of them. Never near three a second: that can make people ill.
+    waves: (every_s: 16.0, long_m: 2600.0, least: 0.30),
+
+    // SLANTED STRIPES: on the edges of what can move, so wide and one pair of stripes so long; and round what stands still, so
+    // many pairs.
+    stripes: (
+        moves: (colors: ((1.00, 0.62, 0.05), (0.02, 0.02, 0.02)), wide_m: 75.0, pair_m: 260.0),
+        still: (colors: ((0.92, 0.94, 0.96), (0.02, 0.02, 0.02)), pairs: 96),
+    ),
+    // THE NUMBERS, 1 to 39 on the leaves and 1 to 39 on the petals: how tall, and how far along the middle of one stands. On a
+    // petal an arrow points to the open bow.
+    numbers: (color: (0.95, 0.97, 1.00), on_leaf: (tall_m: 620.0, at: 0.60), on_petal: (tall_m: 330.0, at: 0.50)),
+)

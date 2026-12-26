@@ -76,6 +76,9 @@ pub mod joined;
 /// The ship's levels (its distinct storey floors), and the ship cut away at one (Maps increment 3:
 /// the Maps page's level picker, cutaway, room plan and plan tiles read one list).
 pub mod levels;
+/// What stands on the ship's still rings and what it wears: the big leaves of colored film, the lotus of armor, the glow and the
+/// lamps outside (data/ship/flower.ron and four more; master plan 1.31, 2026-12-26).
+pub mod leaves_and_armor;
 /// The ship's elevators with their stops (Lift, LiftKey, `lifts`): what the footing runs and the
 /// HUD names.
 pub mod lifts;

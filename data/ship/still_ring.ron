@@ -1,0 +1,36 @@
+// THE STILL RING: one part for every joint of a ship (master plan 1.31, chosen 2026-12-26;
+// docs/design/outside-spec-sheet.md). It never turns. It holds a drum beside it with magnets, without touching it, or a
+// disc with clamps. Read by crates/humanity-ship/src/leaves_and_armor/; change a number, save, and it changes.
+(
+    // THE PART. Its cut is the same at every size. It fills a gap of `gap_m` between two neighbours but for the room it
+    // needs to turn in; its inner and its outer edge stand so far from the floor of the drums, minus inward.
+    gap_m: 80.0,
+    wide_m: 70.0,
+    from_floor_m: (-22.39, 26.0),
+    // The slot for a neighbour's plate: how clear of the magnets it turns, and how many clamps can shut on it.
+    clear_m: 0.30,
+    clamps: 64,
+
+    // THE FOUR SIZES, and no other. `turns`: such a drum turns so many times while one of the largest turns so many times.
+    // A smaller pair of drums stands inside a larger one, never behind it.
+    sizes: [
+        (blocks: 64, turns: (1, 1)),
+        (blocks: 48, turns: (15, 13)),
+        (blocks: 32, turns: (17, 12)),
+        (blocks: 16, turns: (2, 1)),
+    ],
+
+    // OUR SHIP as a list from bow to stern. `inside`: the sizes of the smaller pairs that stand within, none for now.
+    ours: (
+        blocks: 64,
+        bow_to_stern: [
+            StillRing(carries: ArmorLotus),
+            Drum(turns: Left),
+            StillRing(carries: GreatWheels),
+            Drum(turns: Right),
+            StillRing(carries: BigLeaves),
+            Disc,
+        ],
+        inside: [],
+    ),
+)

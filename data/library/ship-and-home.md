@@ -370,6 +370,12 @@ switch on). The three files that decide how your ship is built and drawn, `gen_r
   where across the street they stand.
 - **`data/ship/house_sign.ron`**: the board with the house number by every gate: where it stands, how big it is, what
   its two lines say, and the shapes of its letters, stroke by stroke. Add a letter and the lines can use it.
+- **The ship's outside** has five files (2026-12-26; nothing in the game draws them yet, so a change shows
+  from the day the ship gets its leaves): `data/ship/flower.ron`, the 39 big leaves before the disc, how long and wide they are and how far they lean in each
+  position; `armor_lotus.ron`, the steel petals round the bow; `still_ring.ron`, the one part that every joint is made of, its four
+  sizes, and our ship as a list from bow to stern; `outside_look.ron`, the colors by day and what glows on the dark side; and
+  `outside_lamps.ron`, the lamps, their four colors and the edges they hang on. One with a slip in it will be
+  left out and the built-in one used, with a line in the log that says what is wrong.
 
 The world ship's order, `gen_rules.ron`, and `world_ship` in `drums.ron` make the ship
 itself, so the warning in Part 3 holds for them: a changed ship cannot join a server whose ship is

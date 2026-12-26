@@ -1,0 +1,38 @@
+// THE LAMPS ON THE SHIP'S OUTSIDE, so that anybody finds their way round it with no star near (master plan 1.31, chosen
+// 2026-12-26; docs/design/outside-spec-sheet.md). Steady, never flashing. Inside the ship: data/ship/lamps.ron and
+// street_lamps.ron. Read by crates/humanity-ship/src/leaves_and_armor/; change a number, save, and it changes.
+//
+// A COLOR SAYS WHAT A THING IS, and so does the pattern, for those who cannot tell the colors apart:
+//   White   one by one                          the shape of the ship: what stands still
+//   Amber   two by two                          it moves or turns
+//   Green   two rows that run in toward it      an open dock or door; dark when it is taken
+//   Red     four in a square                    keep away: engines, thrusters, mirrors
+(
+    // One lamp (or one pair) every so many metres of a string.
+    every_m: 50.0,
+    // How far apart the two of a pair stand.
+    pair_m: 6.0,
+    // `cd`: how much light it gives, candela. A lamp of 10 is seen by itself from 7 km, one of 200 from 32.
+    kinds: [
+        (kind: White, color: (1.00, 0.97, 0.92), cd: 10.0),
+        (kind: Amber, color: (1.00, 0.62, 0.05), cd: 10.0),
+        (kind: Green, color: (0.10, 1.00, 0.35), cd: 30.0),
+        (kind: Red, color: (1.00, 0.08, 0.05), cd: 30.0),
+    ],
+
+    // THE STRINGS: which edge gets which kind. `every_m` and `cd` here go before the ones above. The docks' green and the
+    // engines' red stand on what the generator builds behind the disc, and come with it.
+    strings: [
+        (kind: White, along: StillRings),
+        (kind: Amber, along: DrumEnds),
+        // Eight lines along each drum's hull.
+        (kind: Amber, along: HullLines(8)),
+        // Along the keel of every big leaf, and one on its end and on the point of every petal.
+        (kind: Amber, along: LeafKeels, every_m: Some(1000.0)),
+        (kind: Amber, along: LeafEnds, cd: Some(200.0)),
+        (kind: Amber, along: PetalPoints, cd: Some(200.0)),
+        // Four lines along the spine, and both edges of the disc.
+        (kind: White, along: SpineLines(4)),
+        (kind: White, along: DiscEdges),
+    ],
+)

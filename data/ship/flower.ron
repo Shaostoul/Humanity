@@ -1,0 +1,61 @@
+// THE BIG LEAVES: 39 leaves of colored solar film that stand on the still ring before the disc, each on a hinge
+// (master plan 1.31, chosen 2026-12-26; docs/design/outside-spec-sheet.md). Read by
+// crates/humanity-ship/src/leaves_and_armor/; change a number, save, and it changes.
+//
+// Every number is worked out by docs/reference/research/2026-12-23-mothership-family/cup.js (`node cup.js`, three
+// minutes), which also looks whether a leaf touches another in any position. A change here is not looked at that way:
+// if you turn the leaves farther or make them wider, look at them from the side.
+//
+// Lengths are metres for a ship of `for_blocks` blocks; one of another size has them in the measure of its blocks.
+(
+    for_blocks: 64,
+
+    // HOW MANY IN A CROWN, and where the first one stands, in degrees round the ship. The crowns stand a third of a
+    // leaf's place apart from each other.
+    leaves: 13,
+    first_deg: 6.8755,
+
+    // THE HINGE: how far from the ship's middle line, and how far behind the middle of the still ring.
+    hinge: (out_m: 2480.0, behind_ring_m: 20.0),
+
+    // THE CROWNS. A leaf is an arc. `leans_deg`: how far it leans at its foot and at its end when it is all the way back,
+    // measured from straight out toward the stern. `long_m`: along the arc. `wide_m`: at its widest.
+    crowns: [
+        (id: "gold", leans_deg: (54.0, 14.0), long_m: 14280.37, wide_m: 3023.12),
+        (id: "violet", leans_deg: (46.0, 9.0), long_m: 11013.236, wide_m: 2452.72),
+        (id: "rose", leans_deg: (38.0, 4.0), long_m: 8261.384, wide_m: 1821.6),
+    ],
+
+    // THE OUTLINE, the same for all: a stem as far out as `blade_from_m`, then the blade. How fast it widens and how fast
+    // it narrows to its point are powers: 0.5 swells round, 0.9 narrows almost straight. `drawn_from_m`: the foot's
+    // distance from the middle line for which the outline was drawn.
+    outline: (drawn_from_m: 2400.0, blade_from_m: 3400.0, stem_m: 44.0, tip_m: 4.0, widens: 0.5, narrows: 0.9),
+
+    // ITS EDGES curl toward the bow, so that a leaf is a spoon: `curls` is how high the edge stands for each metre of half
+    // the width. Near the foot there is less room, for the next crown's leaves stand only `room_deg` farther on, and their
+    // keels take `keel_room_m` of it; the edge takes `takes` of what is left.
+    spoon: (curls: 0.72, room_deg: 8.0, keel_room_m: 170.0, takes: 0.9),
+
+    // THE POSITIONS, in the order a leaf passes them: degrees at the hinge from all the way back, minus toward the bow.
+    // `hours`: how long it takes to get there from the one before, as fast as the keels allow.
+    positions: [
+        (id: "back", turn_deg: 0.0, hours: 0.0),
+        (id: "out", turn_deg: -22.0, hours: 1.5),
+        (id: "cup", turn_deg: -54.0, hours: 1.8),
+    ],
+    // How the ship arrives in the story, and how it stands every day after.
+    arrives: "out",
+    every_day: "cup",
+    // For a jump they are put away: the film folds up, and the keels slide into their sleeves.
+    put_away_hours: 2.5,
+
+    // THE KEEL on the leaf's star side: a truss of four tubes, this deep at its foot and at its end, half as wide as
+    // `half_wide_m` at most and `half_wide_share` of its depth. The sleeve it slides into is this long, one for each crown.
+    keel: (deep_m: (150.0, 25.0), half_wide_m: 36.0, half_wide_share: 0.3, tube_m: 0.5, sleeve_m: [1048.0, 1011.0, 1011.0]),
+
+    // THE FILM hangs in a net of thin tapes: a pane, held by four clips, and a stronger tape every so many metres. The
+    // colored fields one sees from afar are `field_m` long, one number for each crown, and about `field_wide_m` wide.
+    // Solar cells lie on the inner part, as far as the leaf's drawn place is `cells_to_m` from the ship's middle line:
+    // strips crossed by hair lines of aluminum.
+    film: (pane_m: 3.0, strong_tape_m: 12.0, field_m: [760.0, 640.0, 520.0], field_wide_m: 330.0, cells_to_m: 6400.0, strip_m: 0.075, hair_line_every_m: 0.015, hair_line_m: 0.0007),
+)
