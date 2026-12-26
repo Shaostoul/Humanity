@@ -296,6 +296,27 @@ fn an_eye_brings_its_iris_and_its_lids() {
     }
 }
 
+/// EACH PART GOES AWAY ALONE: without pores a skin keeps its light and its places and no depth is left for the shader to
+/// work on; without eyes only the eyes are bare.
+#[test]
+fn pores_and_eyes_are_left_out_one_at_a_time() {
+    let mut t = FinishTable::default();
+    for (idx, id) in [(1, "skin"), (2, "eye"), (3, "cotton")] {
+        let number = t.number(id);
+        t.given.insert(idx, (number, Own { colour: [0.4, 0.3, 0.2], ..Own::default() }));
+    }
+    let all = [1, 2, 3].map(|k| t.packed(k));
+    assert!(all[0][3..6].iter().all(|g| g[2] > 0.0), "a skin has all three: {:?}", all[0]);
+    t.left_out.pores = true;
+    let mut smooth = all[0];
+    smooth[3..6].iter_mut().for_each(|g| g[2] = 0.0);
+    assert_eq!([1, 2, 3].map(|k| t.packed(k)), [smooth, all[1], all[2]]);
+    t.left_out = LeftOut { pores: false, eyes: true };
+    assert_eq!([1, 2, 3].map(|k| t.packed(k)), [all[0], Packed::default(), all[2]]);
+    let relief = include_str!(concat!(env!("HUMANITY_REPO_ROOT"), "/assets/shaders/pbr/88-skin-relief.wgsl"));
+    assert!(relief.contains("if (material.finish[3].z + material.finish[4].z + material.finish[5].z <= 0.0) {"), "no depth, no work");
+}
+
 /// Every finish a body or a garment names is in the file.
 #[test]
 fn every_finish_a_body_names_is_there() {

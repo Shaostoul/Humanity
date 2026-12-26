@@ -125,6 +125,10 @@ fn skin_relief(uv: vec2<f32>, px: f32) -> vec4<f32> {
 
 fn skin_look(uv: vec2<f32>, uv_dx: vec2<f32>, uv_dy: vec2<f32>, wp_dx: vec3<f32>, wp_dy: vec3<f32>, seen: Finished) -> Finished {
     var out = seen;
+    // Nothing of any depth in the file, or left out by the showcase: nothing to work out.
+    if (material.finish[3].z + material.finish[4].z + material.finish[5].z <= 0.0) {
+        return out;
+    }
     let relief = skin_relief(uv, max(length(uv_dx), length(uv_dy)) * SKIN_PICTURE_MM);
     // The picture's own two ways over the skin, from what one pixel across and one down change.
     let hand = sign(uv_dx.x * uv_dy.y - uv_dx.y * uv_dy.x);

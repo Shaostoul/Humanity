@@ -218,11 +218,22 @@ pub struct FinishTable {
     shown: bool,
     /// The showcase pin `surface_finishes`: on or off whatever Settings says.
     pub pin: Option<bool>,
+    left_out: LeftOut,
+}
+
+/// The showcase pins `skin_pores` and `own_eyes`: one part of the finishes left out while the rest shows, so that each
+/// can be seen and timed by itself.
+#[derive(Debug, Clone, Copy, Default, PartialEq, Eq)]
+pub struct LeftOut {
+    /// Pores, fine lines and the lips' creases.
+    pub pores: bool,
+    /// Everything of an eye: its iris, its white, its wet, the shade of its lids.
+    pub eyes: bool,
 }
 
 impl Default for FinishTable {
     fn default() -> Self {
-        Self { rows: Finishes::read(), names: vec![String::new()], given: BTreeMap::new(), shown: true, pin: None }
+        Self { rows: Finishes::read(), names: vec![String::new()], given: BTreeMap::new(), shown: true, pin: None, left_out: LeftOut::default() }
     }
 }
 
@@ -260,7 +271,16 @@ impl FinishTable {
 
     fn packed(&self, idx: usize) -> Packed {
         let Some((number, own)) = self.given.get(&idx).filter(|_| self.shown) else { return Packed::default() };
-        self.row(*number).map(|f| f.pack(own)).unwrap_or_default()
+        match self.row(*number) {
+            Some(Finish::Eye { .. }) if self.left_out.eyes => Packed::default(),
+            Some(f @ Finish::Skin { .. }) if self.left_out.pores => {
+                let mut skin = f.pack(own);
+                // (How deep each is: with none of them any depth the shader leaves out the whole of it.)
+                skin[3..6].iter_mut().for_each(|grain| grain[2] = 0.0);
+                skin
+            }
+            found => found.map(|f| f.pack(own)).unwrap_or_default(),
+        }
     }
 }
 
@@ -287,6 +307,12 @@ impl Renderer {
             self.surface_finishes.shown = shown;
             self.write_finishes();
         }
+    }
+
+    /// The showcase's `skin_pores` and `own_eyes`.
+    pub fn leave_out(&mut self, change: impl Fn(&mut LeftOut)) {
+        change(&mut self.surface_finishes.left_out);
+        self.write_finishes();
     }
 
     /// data/materials/surface_finishes.ron was saved.
