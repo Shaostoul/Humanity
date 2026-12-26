@@ -1569,7 +1569,7 @@ The operator: "a 3 second fly in from a far distance to the front of the undeplo
 |---|---|---|---|
 | 1 | **A camera path as data:** `data/cinema/arrival.ron`, rows of second, degrees round, degrees up, distance, middle, field of view, in the still ship's frame. The rows are `arrive.js`'s, joined by its cubic line (today's Catmull-Rom jumps in its turning). "Play" and "Film it" on the Dev page. Films the ship as it is, on the day it lands | nothing in play | `movie.rs`, Dev page |
 | 2 | **The rings turn.** Five groups (two rings, two crowns, all that stands still), each with one angle from the plan's `spin_rad_s` and the world's clock; the patches are not built again, only placed. Aboard a ring, that ring stands still and the rest and the sky turn | 0.2 ms of processor for choosing patches five times | `zone_view.rs`, `far_plots.rs`, the ring's shade |
-| 3 | **Craft on paths:** `data/ship/craft.ron` (kinds: size, shape, colors, lamps) and `data/ship/lanes.ron` (circles, and lines through points). Where one is follows from the clock and its number alone. At most 60 in view, each kind drawn as copies, three levels | 0.4 ms graphics, 0.05 ms processor | a new module; `Fitting` rows for ships at the berths |
+| 3 | **Craft on paths:** `data/ship/craft.ron` (kinds: size, shape, colors, lamps) and `data/ship/lanes.ron` (circles, and lines through points). Where one is follows from the clock and its number alone. At most 60 on lanes, each kind drawn as copies, three levels; the line's 5,000 as points, the nearest 200 as ships | 0.4 ms graphics, 0.05 ms processor | a new module; `Fitting` rows for ships at the berths |
 | 4 | **The flower:** `data/ship/flower.ron` (the three crowns' numbers from `flower.js`, the glass colors) and one number for how far it is open. 39 copies of one leaf, 2,700 triangles near by and two coarser levels, bent in the vertex shader, so opening builds nothing. The fields of glass are drawn by rule in the pixel shader, as `flower-draw.js` does | 1.5 ms when it fills the view, under 5 MB | `ship_gen`, one shader |
 | 5 | **The lotus, the bow's armor, the name and the lamps** of 1.31 as data | 0.6 ms, the 7,481 lamps in one draw | `gen_rules.ron`, `outside-lamps.js`'s table |
 | 6 | **The arrival hangars:** a new form in `discs.back`, with a number, green lamps round the mouth (dark when taken) and an inside, drawn only within 3 km | 0.3 ms inside, else nothing | `fittings.rs`, props |
@@ -1598,13 +1598,52 @@ Rungs 1 and 2 already give a film worth showing, of the ship as it stands. Outsi
 - **Without a home:** the same path ends at your bunk in General Services. If the hall has no glass above the bunks, the last rows go in at its door instead.
 - **No ghost for whoever comes in a transport:** they have their body with them. Their film ends in the hangar.
 
-**The line for the shared world becomes a line of craft** ([flood-defense.md](flood-defense.md), section 15). The app already asks for its place, at most every five seconds, and nothing more is needed. `waiting()` in `arrive.js` is the rule:
+**The line for the shared world becomes a line of craft** ([flood-defense.md](flood-defense.md), section 15). The operator, the same night: "I guess we could also draw all the transport ships of people sitting in queue wanting to join." So everybody in line sits in a small ship of their own, their personal shuttle. The app already asks for its place, at most every five seconds, and nothing more is needed. `line()` in `loop.js` is the rule:
 
-- **Which craft:** place 1 to 40 sit in the first, 41 to 80 in the second (how many seats is data). A full line of 5,000 is 125 craft: 105 on three circles behind the disc, inside the flower, and 20 on a fourth behind those.
-- **Where it is:** its number on the circle times the gap, plus the clock times its speed (55 m a second, a round in 2.6 to 3.9 minutes). Two people in line see the same craft in the same place, and nobody was told.
-- **Moving up:** when places come free, your craft glides forward to its new spot over a few seconds, on your own computer.
+- **Where it is:** on circles round the two rings, 5.6 km from the axis: outside the bow's petals, ahead of the flower's leaves. 390 ships stand on a circle, 90 m apart, and a full line of 5,000 is 13 circles, 1.6 km deep. Your spot follows from your place in line and the clock (55 m a second, once round in 10.7 minutes). Two people in line see the same ship in the same place, and nobody was told.
+- **How it is drawn:** up to 200 of the nearest as ships, the others as points of light. No names are shown.
+- **Moving up:** when places come free, your ship glides forward to its new spot over a few seconds, on your own computer.
 - **Your turn:** the two minutes to say yes are "cleared to dock". The server's answer to that person gets one small number more: which hangar is free. Whoever says no, or nothing, stays on the circle as the line's rules say.
 - **What it must never do:** make anybody wait for the film. The world loads while the craft flies in, and whoever is ready goes in.
+
+**The same ship on the website's front page.** The operator: "When the video is ready we can put it on the homepage. On the website we could just do an undetectable loop in front watching the ring rotate. We could even have that be a livestream from the game server."
+
+First comes the loop as a film (`loop.js`, 12 seconds, wide and upright). Then the same view as a small 3D scene, drawn by the visitor's own browser and fed with a few true numbers. **A real video stream from the game server can't be done:** it has no graphics card to draw one, and its host lets it send 3,000 GB a month. A stream of 3 megabits a second is 1.35 GB an hour, so that would be used up by three people watching round the clock. The scene is just as live, and costs a few bytes.
+
+| What the server says, at `GET /api/ship-live` | What the visitor sees |
+|---|---|
+| Its clock | How far each ring has turned, where every craft stands, the ship's time of day |
+| How many people are aboard | A line of words: "87 people aboard" |
+| How many wait in line | That many small ships on the circles |
+| How many seconds ago the last ten came in | A shuttle leaves its circle for the harbor, for each of them |
+
+- **How much it sends:** about 100 bytes of numbers, some 600 with the wrapping every web answer has, asked for every ten seconds. Five minutes on the page are 18 KB. The server works the answer out once in ten seconds, however many ask. It holds no names and no keys, only counts.
+- **How large the model is:** under 0.3 MB in all, against 4 MB for the film and 1.8 MB for the ship's model on the website today (`ship.glb`). Few shapes are different ones; most are copies of one:
+
+| Part | Triangles in the file | Copies | Triangles drawn |
+|---|---|---|---|
+| A ring: hull, edges, floor, roof | 4,100 | 2 | 8,200 |
+| Spokes and lifts | 12 | 298 | 3,600 |
+| Spine, mast and mirror, the disc's face and rim | 4,000 | 1 | 4,000 |
+| The lotus: four kinds of petal | 1,200 | 92 | 27,600 |
+| A leaf of the flower | 700 | 39 | 27,300 |
+| A petal of the bow | 120 | 14 | 1,700 |
+| Craft: four kinds, and the shuttle | 1,900 | up to 230 | up to 69,000 |
+| **All** | **about 12,000** | | **70,000 to 140,000** |
+
+  That is about 150 KB of shapes, 100 KB of pictures (an eighth of a ring's gardens from above, the disc's face) and 40 KB of script. The patterns of the leaves, the bow's cells and the lamps are drawn by rule. These are sums, nothing is built. A phone of the last six years should draw it in a few milliseconds; the first rung measures that.
+- **What to expect of the ships in line:** from the front page's view, 15 km off, a 16 m shuttle is one point wide. There they are all lights, a belt round the ship. Their shapes show when somebody presses "Look around" and flies nearer.
+- **When it can't run:** no WebGL 2, less movement chosen, data saving on, or the page out of sight: then the still picture stands there and nothing is drawn. If the server doesn't answer, the ship goes on turning by the visitor's own clock and the numbers are left out, never made up.
+- **It must not become a second ship.** The app writes the scene's file from the same data as the game's ship, as it does with `ship.glb` today, and a test fails when the two differ. The app's own title screen shows the same view with the game's renderer.
+
+| Rung | What is built | Needs |
+|---|---|---|
+| A | The loop as a film, with a still picture for whoever has movement switched off | nothing; the files come from `loop.js` |
+| B | The app writes the scene's file; the page draws it and turns it by the clock | rungs 2, 4 and 5 above, so that there is a flower to write |
+| C | `/api/ship-live`, the people aboard, the line, the arrivals | B |
+| D | "Look around": turn it, fly nearer, a word about each part you touch | C |
+
+**The film has a price too.** At 4 MB a visit, 25,000 visits a day would use all of the 3,000 GB, with nothing left for the game. So the page fetches the film only once everything else is there, takes the smaller file where the browser can play it, and lets the browser keep it. Past some thousands of visits a day the film belongs on another host, or rung B takes its place.
 
 ## 2. Where the pieces disagree, and how this plan settles them
 
