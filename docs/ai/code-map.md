@@ -6,7 +6,7 @@
 > `grep -i <word> docs/ai/code-map.md` before searching the source. Features (what a person can do)
 > are in `docs/FEATURES.md`; pages in `docs/PAGES.md`.
 
-2709 Rust files (1,194,547 lines) under `src/` and `crates/*/src/`; 259 JavaScript files (151,570 lines) under `web/`.
+2709 Rust files (1,194,556 lines) under `src/` and `crates/*/src/`; 259 JavaScript files (151,570 lines) under `web/`.
 
 ## Folders
 
@@ -2447,7 +2447,7 @@
 - `eye_night.rs` (102): COLOURS FADE IN THE DARK (2026-12-23, docs/design/lighting.md section 2.10). Main items: Numbers, Night.
 - `eye_own.rs` (156): WHAT AN EYE MAKES OF SOMETHING MUCH BRIGHTER THAN THE REST (2026-12-23, docs/design/lighting.md section 2.8b). Main items: Numbers, Dark.
 - `eye_white.rs` (203): WHAT AN EYE TAKES FOR WHITE (2026-12-23, docs/design/lighting.md section 2.9). Main items: Numbers, White, Shown.
-- `far_ships_sums.rs` (294): WHAT ONE SHIP OUT THERE SENDS TO THE EYE, worked out here as assets/shaders/far_ships.wgsl does (`shape_of`, `light_of`: the shader's words say what each part is), and what all of them together sen... Main items: Ship, Pair, Shape, LightRound, xyz, axis_of, axes_of, sunlit (+10 more).
+- `far_ships_sums.rs` (301): WHAT ONE SHIP OUT THERE SENDS TO THE EYE, worked out here as assets/shaders/far_ships.wgsl does (`shape_of`, `light_of`: the shader's words say what each part is), and what all of them together sen... Main items: Ship, Pair, Shape, LightRound, xyz, axis_of, axes_of, sunlit (+10 more).
 - `far_ships_twin.rs` (173): The sums of assets/shaders/far_ships.wgsl once more in Rust, for the tests: GitHub's machine has no graphics card, and the one here is held to these (`the_card_draws_a_ship_as_its_twin_does`). Main items: craft_at, trace, bounds, LEAF, LEAF_SHARE.
 - `far_ships.rs` (437): THE SHIPS OUT THERE, more than 100,000 of them (docs/design/ship-generator.md section 12). Main items: Corner, Look, Place, FarFrame, FarShips, tables, slice_len, FAR_SHIPS_WGSL (+9 more).
 - `film_blur.rs` (977): THE BLUR BEHIND A FROSTED FILM (2026-11-13; docs/design/local-light-shadows.md section 10, "Built: the blur behind the film"). Main items: Rect, Pyramid, FilmBlur, blur_radius_texels, film_gap, blur_lod, haze, covered_mean (+16 more).

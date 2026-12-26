@@ -474,7 +474,7 @@ pub struct Renderer {
     /// The ships out there (renderer/far_ships.rs); nothing is made for them until some are asked for.
     pub(crate) far_ships: far_ships::FarShips,
     /// Their light on our own ship (`CameraUniforms::fleet_light`), set each frame by engine/far_ships.rs.
-    pub fleet_light: [[f32; 4]; 6],
+    pub fleet_light: [[[f32; 4]; 4]; 3],
     /// This frame's meshes drawn many times (renderer/copies.rs).
     pub copies: copies::Copies,
     tile_counts_buffer: wgpu::Buffer,
@@ -1421,7 +1421,7 @@ impl Renderer {
                 street_lamps: [[0.0; 4]; 8],
                 ship_lines: [[0.0; 4]; 4],
                 exposure: camera::exposure_row(1.0, 0.0),
-                cover: [[0.0; 4]; 3], relief: [[0.0; 4]; 3], sea: [[0.0; 4]; 2], waves: [[0.0; 4]; 8], ring_key: [[0.0; 4]; 2], fleet_light: [[0.0; 4]; 6],
+                cover: [[0.0; 4]; 3], relief: [[0.0; 4]; 3], sea: [[0.0; 4]; 2], waves: [[0.0; 4]; 8], ring_key: [[0.0; 4]; 2], fleet_light: Default::default(),
             }),
             usage: wgpu::BufferUsages::UNIFORM | wgpu::BufferUsages::COPY_DST | wgpu::BufferUsages::COPY_SRC,
         });
@@ -1968,7 +1968,7 @@ impl Renderer {
             room_gi,
             sun_cascades: Default::default(),
             far_ships: Default::default(),
-            fleet_light: [[0.0; 4]; 6],
+            fleet_light: Default::default(),
             local_shadows, film_blur, copies: Default::default(), surface_marks, surface_finishes: Default::default(), surface_relief: Default::default(), clear_water: Default::default(), clear_vessels: Default::default(), camera_blur: Default::default(), picture_look: Default::default(), see_through_listed: false, lit_air: Default::default(), near_shade: Default::default(), screen_light: Default::default(), view_distance: Default::default(), mirror: Default::default(), plant_impostors,
             tile_counts_buffer,
             tile_indices_buffer,

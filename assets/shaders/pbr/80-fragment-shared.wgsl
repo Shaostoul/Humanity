@@ -529,11 +529,11 @@ fn ring_env(p: vec3<f32>, n: vec3<f32>, seen: vec4<f32>) -> vec3<f32> {
 }
 
 // ── THE LIGHT OF THE SHIPS OUT THERE (2026-12-26, docs/design/ship-generator.md 12.5) ──
-// All of them together on a surface that faces `n`, irradiance over pi, from the six rows of camera.fleet_light.
+// All of them together on a surface that faces `n`, irradiance over pi.
 fn fleet_on(n: vec3<f32>) -> vec3<f32> {
-    let q = n * n;
-    return camera.fleet_light[select(0u, 1u, n.x < 0.0)].rgb * q.x + camera.fleet_light[select(2u, 3u, n.y < 0.0)].rgb * q.y
-        + camera.fleet_light[select(4u, 5u, n.z < 0.0)].rgb * q.z;
+    let v = vec4<f32>(n, 1.0);
+    let lit = vec3<f32>(dot(v, camera.fleet_light[0] * v), dot(v, camera.fleet_light[1] * v), dot(v, camera.fleet_light[2] * v));
+    return max(lit, vec3<f32>(0.0));
 }
 // The same at `p` on our own ship. Outside, all of it (nothing casts a shadow in it: it comes from everywhere). In a ring,
 // what the open bow lets in: seen from the floor that is a round window straight ahead, and a floor `back` behind it gets
@@ -1295,7 +1295,7 @@ fn frag_tail(in: VertexOutput, s: FragSetup) -> vec4<f32> {
         if (open_air && camera.street_lamps[0].w > 0.0) {
             lo = lo + street_lamps(in.world_position, normal, view_dir, albedo, metallic, roughness, f0);
         }
-        if (open_air && camera.fleet_light[0].w > 0.5) {
+        if (open_air && camera.fleet_light[1][3].w > 0.0) {
             room_rgb = room_rgb + fleet_light(in.world_position, normal) * deck.x;
         }
         indirect = max(room_rgb, floor_light);

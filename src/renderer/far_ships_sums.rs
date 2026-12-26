@@ -2,7 +2,7 @@
 //! shader's words say what each part is), and what all of them together send to our own ship: the sky and the light on our
 //! hull come from the same records by the same sums. The rest of the shader is in far_ships_twin.rs, for the tests.
 
-use glam::{Mat3, Vec3, Vec4};
+use glam::{Mat3, Mat4, Vec3, Vec4};
 
 use super::{FarFrame, Look, HOURS, PAINTS_AT, TIERS, TIERS_AT};
 
@@ -258,17 +258,26 @@ pub fn sends(f: &FarFrame, tables: &[[f32; 4]], look: Look, at: Vec3) -> Vec3 {
     light_of(f, &shape, axes * (-at / far.sqrt())) / far
 }
 
-/// THE LIGHT OF ALL SHIPS TOGETHER, as it falls on what is near ours: the irradiance on a surface that faces each way along
-/// the three axes (+x, -x, +y, -y, +z, -z). Between those it goes by the squares of the surface's direction, which is
-/// exact on the axes and for a sky that is even all round.
-#[derive(Debug, Clone, Copy, PartialEq, Default)]
-pub struct LightRound(pub [Vec3; 6]);
+/// THE LIGHT OF ALL SHIPS TOGETHER, as it falls on what is near ours: for each colour the matrix M with which a surface that
+/// faces n is lit by (n, 1) M (n, 1). A lamp's light on a surface goes by the cosine, nothing from behind; the best such
+/// form is 3/32 + c/2 + 15/32 c2 of that cosine c, and the forms of any number of lamps add up. For a whole sky it is
+/// within about 3% (Ramamoorthi and Hanrahan, "An Efficient Representation for Irradiance Environment Maps", 2001).
+#[derive(Debug, Clone, Copy, PartialEq)]
+pub struct LightRound(pub [Mat4; 3]);
+
+impl Default for LightRound {
+    fn default() -> Self {
+        LightRound([Mat4::ZERO; 3])
+    }
+}
 
 impl LightRound {
     /// `light` from the way `way`, both as [`sends`] has them.
     pub fn add(&mut self, way: Vec3, light: Vec3) {
-        for (side, sum) in self.0.iter_mut().enumerate() {
-            *sum += light * (way[side / 2] * if side % 2 == 0 { 1.0 } else { -1.0 }).max(0.0);
+        let square = |by: f32| (way * (by * 15.0 / 32.0)).extend(by * 0.25);
+        let one = Mat4::from_cols(square(way.x), square(way.y), square(way.z), (way * 0.25).extend(3.0 / 32.0));
+        for (sum, light) in self.0.iter_mut().zip(light.to_array()) {
+            *sum += one * light;
         }
     }
 
@@ -279,15 +288,13 @@ impl LightRound {
 
     /// On a surface that faces `n`.
     pub fn on(&self, n: Vec3) -> Vec3 {
-        (0..3).map(|a| self.0[2 * a + usize::from(n[a] < 0.0)] * (n[a] * n[a])).sum()
+        let n = n.extend(1.0);
+        Vec3::from(self.0.map(|m| n.dot(m * n).max(0.0)))
     }
 
-    /// `CameraUniforms::fleet_light`: the same over pi along the axes of the frame that `to_render` turns these into.
-    pub fn rows(&self, to_render: Mat3) -> [[f32; 4]; 6] {
-        std::array::from_fn(|side| {
-            let mut n = Vec3::ZERO;
-            n[side / 2] = if side % 2 == 0 { 1.0 } else { -1.0 };
-            (self.on(to_render.transpose() * n) / PI).extend(1.0).to_array()
-        })
+    /// `CameraUniforms::fleet_light`: the same over pi, for a surface's direction in the frame `to_render` turns these into.
+    pub fn rows(&self, to_render: Mat3) -> [[[f32; 4]; 4]; 3] {
+        let turn = Mat4::from_mat3(to_render);
+        self.0.map(|m| (turn * m * turn.transpose() * (1.0 / PI)).to_cols_array_2d())
     }
 }

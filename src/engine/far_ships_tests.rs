@@ -50,19 +50,21 @@ fn the_light_on_our_ship_is_what_all_the_ships_send() {
         sent.push((at.normalize(), light));
     }
     let all: Vec3 = sent.iter().map(|s| s.1).sum();
+    let axes = [Vec3::X, -Vec3::X, Vec3::Y, -Vec3::Y, Vec3::Z, -Vec3::Z];
     let lux = |v: Vec3| v.dot(Vec3::new(0.2126, 0.7152, 0.0722)) * LUX_PER_UNIT;
-    println!("{:.0} lux from all ways together, {:.0} of it from sails; on surfaces facing out, in, ahead, astern, up, down: {:.0?}", lux(all), lux(of_sails), round.0.map(lux));
+    println!("{:.0} lux from all ways together, {:.0} of it from sails; on surfaces facing out, in, ahead, astern, up, down: {:.0?}", lux(all), lux(of_sails), axes.map(|n| lux(round.on(n))));
     assert!((200.0..4000.0).contains(&lux(all)));
-    for n in [Vec3::X, -Vec3::X, Vec3::Y, -Vec3::Y, Vec3::Z, -Vec3::Z, Vec3::new(1.0, 1.0, 0.0), Vec3::new(0.0, -1.0, 1.0), Vec3::new(1.0, 1.0, -1.0), Vec3::new(-2.0, 1.0, 0.5)] {
-        let (n, exact) = (n.normalize(), if n.abs().max_element() == n.length() { 0.001 } else { 0.2 });
-        let one_by_one: Vec3 = sent.iter().map(|(way, light)| *light * way.dot(n).max(0.0)).sum();
-        assert!((lux(round.on(n)) / lux(one_by_one) - 1.0).abs() < exact, "facing {n}: {:.0} lux against {:.0}", lux(round.on(n)), lux(one_by_one));
-    }
     // Turned into the world's frame, it is the same light from the same side.
-    let turn = Mat3::from_rotation_y(std::f32::consts::FRAC_PI_2);
-    let rows = round.rows(turn);
-    assert!((rows[2][0] * std::f32::consts::PI / round.0[2].x - 1.0).abs() < 1e-3 && rows[0][3] == 1.0);
-    assert!((rows[0][0] * std::f32::consts::PI / round.on(turn.transpose() * Vec3::X).x - 1.0).abs() < 1e-3);
+    let turn = Mat3::from_euler(glam::EulerRot::XYZ, 0.4, 1.3, -2.0);
+    let rows = round.rows(turn).map(|m| Mat4::from_cols_array_2d(&m));
+    let between = [Vec3::new(1.0, 1.0, 0.0), Vec3::new(0.0, -1.0, 1.0), Vec3::new(1.0, 1.0, -1.0), Vec3::new(-2.0, 1.0, 0.5)];
+    for n in axes.into_iter().chain(between) {
+        let n = n.normalize();
+        let one_by_one: Vec3 = sent.iter().map(|(way, light)| *light * way.dot(n).max(0.0)).sum();
+        assert!((lux(round.on(n)) / lux(one_by_one) - 1.0).abs() < 0.06, "facing {n}: {:.0} lux against {:.0}", lux(round.on(n)), lux(one_by_one));
+        let v = (turn * n).extend(1.0);
+        assert!((v.dot(rows[1] * v) * std::f32::consts::PI / round.on(n).y - 1.0).abs() < 1e-3, "facing {n}, turned");
+    }
 }
 
 /// A SHIP'S OWN PLAN STANDS WHERE ITS SHAPE STOOD: seen from the bow, the side and the stern, the two cover the same of the

@@ -1323,11 +1323,11 @@ ships are made up.
 - **Ship 1 is ours.** Ship n is made from the number n and nothing else, so any ship can be made without the ones
   before it. The list ends when the people on all of them come to the goal, 8 billion, which is a number in
   `data/ship/test_fleet.ron` as every share below is.
-- **It comes to 115,668 ships** with the shares as shipped, 69,000 people a ship on average. (Worked out on paper; the
-  test `the_list_ends_at_eight_billion_people_and_never_drifts` prints what the file gives now.)
+- **It comes to 120,356 ships** with the shares as shipped, 66,500 people a ship on average. (The test
+  `the_list_ends_at_eight_billion_people_and_never_drifts` prints what the file gives now.)
 - **Ring ships:** pairs of rings in the four sizes that stand one inside another with the same room between any two:
   16, 32, 48 and 64 blocks round (1.2, 2.4, 3.5 and 4.7 km across). One pair alone, or several nested, 15 mixes; each a
-  third, two thirds or the whole of its full length. The full nest holds 64,004 homes, 241,000 people.
+  third, two thirds or the whole of its full length. The full nest holds 62,326 homes, 235,000 people.
 - **Disc ships:** one ship in ten is a disc alone, of one of the four sizes, with a small crew. Seven in ten ring ships
   have a disc docked, and three in four of all discs carry a sail.
 - **Steel.** The material is a field of the record and a row in the file, so another joins without new code.
@@ -1349,7 +1349,7 @@ along our path the whole fleet then turns like a wheel, once a day, and each shi
 path by up to twice its distance from the middle.
 
 - **How large it is** is one number in the file: 22,000 km ahead and behind. All ships fill it, however many there are;
-  115,668 have 340 km each.
+  120,356 have 336 km each.
 - **A place** is three numbers: two for where on the wheel, one for how far ahead. Places are thrown at random, as
   stars look, on shells counted outward from the middle, which is ours. The first ten are the ten nearest. (A grid was
   tried on paper first, and one laid out like a sunflower's seeds: seen from their own middle both show rows.)
@@ -1419,8 +1419,8 @@ mesh: `crates/humanity-ship/src/ship_gen/outside.rs`. (Checked against the code 
   in ten is brighter than -9.5. In the Earth's shadow a ship goes dark, and the shadow's edge is soft. Its own lamps
   shine when it is night aboard: each ship has its own clock.
 - **Their light falls on our own ship,** from the same records by the same sums as the picture
-  (`src/renderer/far_ships_sums.rs`): the processor adds up one slice of the ships a frame into the light on a surface
-  facing each of six ways, and the scene's shader (`fleet_light` in `assets/shaders/pbr/80-fragment-shared.wgsl`) puts it on
+  (`src/renderer/far_ships_sums.rs`): the processor adds up one slice of the ships a frame into nine sums a color,
+  which give the light on a surface facing any way to within about 3%, and the scene's shader (`fleet_light` in `assets/shaders/pbr/80-fragment-shared.wgsl`) puts it on
   the hull, and on the floors and gardens of a ring as much of it as the open bow lets in, half at the first street and
   6% two ring radii behind it. By night aboard that is more than the street lamps give near the bow. Left out: shadows in it,
   the far pictures of plants, and the light on the Earth's ground.

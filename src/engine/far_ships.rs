@@ -447,7 +447,7 @@ pub(crate) fn step(state: &mut EngineState) {
         state.gui_state.world.test_fleet_there = 0;
         state.gui_state.world.test_fleet_word = None;
         gpu!(state).renderer.set_far_ships(&[], &[], 0);
-        gpu!(state).renderer.fleet_light = [[0.0; 4]; 6];
+        gpu!(state).renderer.fleet_light = Default::default();
         if asked > 0 {
             let (tx, rx) = std::sync::mpsc::channel();
             let data = state.data_dir.clone();
@@ -484,7 +484,7 @@ pub(crate) fn step(state: &mut EngineState) {
     let slices = fleet.work_out(&now);
     let told = fleet.told(state, &now);
     let round = fleet.shine(&told, &slices);
-    gpu!(state).renderer.fleet_light = if state.gui_state.world_dev.gi_enabled { round.rows(to_render(state, &now)) } else { [[0.0; 4]; 6] };
+    gpu!(state).renderer.fleet_light = if state.gui_state.world_dev.gi_enabled { round.rows(to_render(state, &now)) } else { Default::default() };
     for i in slices {
         let from = (i * len).min(fleet.at.len());
         gpu!(state).renderer.place_far_ships(from, &fleet.at[from..(from + len).min(fleet.at.len())]);
