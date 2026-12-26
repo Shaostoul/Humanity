@@ -2013,21 +2013,27 @@ and rows of `data/machines/catalog.ron`, so a home can have them too:
 - **Left**: the same in the other seven town centres, which stand as copies; the neighbourhoods' commons and parks; people of the
   crew sitting on them through their day (crew with lives); a stall you can really put things on.
 
-**Murals (planned 2026-12-25, not built).** The big bare pieces of wall get paintings. What draws them is what draws the chalk
-and the paint on the streets (`crates/humanity-art` (planned) and `data/art/drawings.ron` (planned), by Visual effects, not on main yet), so there
-is one kind of drawing, one file of them and one way to add your own.
+**Murals (planned 2026-12-25, built 2026-12-26, not yet seen in the game).** The big bare pieces of wall have paintings. What
+draws them is what draws the chalk and the paint on the streets (`crates/humanity-art`), from a file of their own,
+`data/art/murals.ron`: one kind of drawing, one way to add your own.
 
-- **Which walls are free** follows from the buildings, as the flowers do: a stretch of outside wall 1.8 m wide or more with no
-  opening in it, no plant bed or bench against it and no sign or screen on it. The largest: the mall's wall along the back
-  street (24 m), its passage (23 m by 4.5 m) and its yard's side (15 m); 5 m beside the town hall's doors on its own street; six
-  pieces of 2 to 3 m looking on the town square; 4.5 m of each mess hall on Main Street. A home has one, its back wall, 3 m each side of
-  the window.
-- **What is on them**: nature, the ship's life, patterns that need no language; kind words only, nobody's likeness, nobody's
-  brand. A town deals them from its seed, never the same on two walls in sight of each other, and after four weeks another
-  takes a wall's place, as the paint on the roads does.
+- **Which walls are free** follows from the buildings, as the flowers do (`HomeStructure::bare_walls`,
+  `crates/humanity-ship/src/wall_paintings.rs`): a stretch of outside wall 1.8 m wide or more with no opening in it, no wall across it,
+  a roof behind it and open ground before it. A home's is its back wall, on its plot's edge, which the garden behind looks at. They
+  begin 0.8 m up, so a bench or a tub may stand before one.
+- **What is on them**: eight to begin with. Koi among lotus flowers, a sunrise over the hills, whales among the stars, a tree full of
+  birds, what grows under the ground, cranes over the mountains, a hummingbird at its flower, a wheel of leaves and suns. Nature, the
+  ship's life and patterns that need no language; nobody's likeness, nobody's brand.
+- **Who hangs where** is dealt (`hang`): a town's halls choose together, and the same painting hangs as far from its like as there are
+  others to hang between; a wall of 24 m takes a row. Not quite every second home has one. After four weeks others take their places,
+  the halls' all on one day and each home's on its own. Everybody sees the same ones, and nothing is sent.
+- **On the wall** each is a sheet cut along its own painted edge, 2 cm before the wall, with a surface: the plaster under the paint and
+  where one paint lies over another (`src/engine/wall_art.rs`, material type 30). No shader was added.
 - **A home's own wall is its person's**: a pick on the Home page beside the flowers, "no painting" among them.
-- **The budget, before it is built**: one quad a painting, a dot a centimetre, 0.6 MB for one of 5 by 3 m and its smaller
-  copies, 12 MB for the twenty of a town centre; under 0.05 ms.
+  Not built yet: your own home has none until then.
+- **The budget, before it was built**: a dot every 6 mm, 25 MB of video memory for the eight with their surfaces and smaller copies,
+  shared by every wall they hang on; at most 60 in view in 8 draws of 240 triangles each, 0.05 ms of processor time and 0.1 ms of
+  graphics time. Not measured yet.
 
 ## 14. What this changes elsewhere
 

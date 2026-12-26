@@ -15,10 +15,10 @@ core, and because the server never draws: the relay build never compiles it.
 <!-- generated: crate-cards.js; `just code-map` and `just brief` rewrite this block from scripts/crate-layers.json and the code, so never edit it by hand -->
 - **Owns** all of `crates/humanity-art/`, a crate of its own since the crate split cut it (`scripts/crate-layers.json` gives its `dir`; the rung is in `docs/design/crate-split.md`); the modules its `lib.rs` declares, by the gate each compiles under:
   - no gate (every build): `crates/humanity-art/src/drawing.rs`
-- **Size:** 594 lines in 3 files, 117 of them in 1 test files.
+- **Size:** 603 lines in 3 files, 117 of them in 1 test files.
 - **Gates inside its files** (`#[cfg]` attributes in non-test code, by the feature they name): none.
 - **May use** (the plan): core. **Uses today** (references in non-test code): core 1.
-- **May be used by** (the plan): renderer, gui, engine, base, app, big-part. **Used today by:** engine 2, renderer 1.
+- **May be used by** (the plan): renderer, gui, engine, base, app, big-part. **Used today by:** engine 5, renderer 1.
 - **Wrong-way references:** 0 in code; 0 in test code. `node scripts/check-crate-layers.js` fails on any that appears.
 - **Its lib tests:** 6 tests, and this runs exactly them, checked against every test's name:
 
@@ -30,9 +30,9 @@ just test-lib --crate humanity-art
 
 | Item | References | From |
 |---|---:|---|
-| `Picture` | 1 | renderer 1 |
-| `drawing::Drawings` | 1 | engine 1 |
-| `drawing::letters` | 1 | engine 1 |
+| `Picture` | 2 | engine 1, renderer 1 |
+| `drawing::Drawings` | 2 | engine 2 |
+| `drawing::letters` | 2 | engine 2 |
 
 All 3 items shown.
 <!-- end generated -->

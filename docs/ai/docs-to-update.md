@@ -1084,3 +1084,5 @@ Single hairs (Off, Some, Full; Full as it ships).
 - **Colored glass over the town avenues** (2026-12-26, docs/design/surface-marks.md, "Colored glass over the avenues"): on wires from lamp to
   lamp, with colored light on the paving by day and lantern light after dark. A user page about the ship's towns or about modding the streets
   may name it (`strings` in `data/marks/living.ron`).
+- **Paintings on the walls** (2026-12-26, docs/design/home-grid.md, "Murals"): eight paintings on the halls' and some homes' outside walls,
+  strokes in `data/art/murals.ron`. A user page about modding the ship's look may show how to add one's own painting.

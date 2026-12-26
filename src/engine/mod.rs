@@ -124,6 +124,7 @@ mod living_strips;
 pub(crate) mod miniatures;
 pub(crate) mod street_grass;
 pub(crate) mod street_art;
+pub(crate) mod wall_art;
 pub(crate) mod street_ways;
 pub(crate) mod street_names;
 pub mod air;

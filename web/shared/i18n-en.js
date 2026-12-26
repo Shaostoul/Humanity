@@ -24781,7 +24781,7 @@ window.HOS_I18N_EN = {
       "off": "Off",
       "simplified": "Simplified"
     },
-    "surface_marks_hint": "Stains, scorch marks, footprints and mud, drawn onto floors and ground, and the glowing mosaics, chalk and paint on the ship's streets, in up to eight layers. On \"Detailed\" and \"Full\", little trains, vines and koi live along the lines on the sidewalks, and colored glass hangs over the towns' avenues and throws its colors on the paving. Your feet leave prints in snow and wet ground, and carry the wet and the mud indoors until they are clean. Grass leans away from them and leaves a path. Above \"Simplified\", snow deeper than 3 cm is a surface of its own that you stand in, and every foot presses a hole into it.",
+    "surface_marks_hint": "Stains, scorch marks, footprints and mud, drawn onto floors and ground, and the glowing mosaics, chalk and paint on the ship's streets, in up to eight layers. On \"Detailed\" and \"Full\", little trains, vines and koi live along the lines on the sidewalks, and colored glass hangs over the towns' avenues and throws its colors on the paving. On every level but \"Off\", paintings hang on the bare walls of the halls and of some homes, and every four weeks others take their places. Your feet leave prints in snow and wet ground, and carry the wet and the mud indoors until they are clean. Grass leans away from them and leaves a path. Above \"Simplified\", snow deeper than 3 cm is a surface of its own that you stand in, and every foot presses a hole into it.",
     "surface_marks_layer": {
       "always": "patterns of glowing stones, a border round them, lines that show the way",
       "detail": "a drawing inside every stone",
@@ -24793,7 +24793,7 @@ window.HOS_I18N_EN = {
     },
     "surface_marks_level": "Draws the nearest {{most}} marks, up to {{reach}} m from you, and {{layers}} layers of street art.",
     "surface_marks_level_hint": "Choose how many marks are drawn, and how rich the mosaics in the streets are. The line beside each level says how much.",
-    "surface_marks_level_off": "No marks, no prints, no glowing stones, no chalk or paint and no paths through grass: no time at all.",
+    "surface_marks_level_off": "No marks, no prints, no glowing stones, no chalk or paint, no paintings on the walls and no paths through grass: no time at all.",
     "surface_marks_streets": "The ship's streets on this level: {{layers}}.",
     "surface_reflections": "Surface reflections",
     "surface_reflections_choice": {

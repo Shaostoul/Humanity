@@ -365,8 +365,8 @@ is no more than the readings differ by themselves. (Measured 2026-12-23; not yet
 Only the grounds a street can lie on carry the stones, the lines, the paint and the drawings in their shader (2026-12-26): a pipeline of
 their own (`pipeline::PAVED`, `HAS_PAVING`) for the floors of the home's ship and the rings' ground, soil and lawns
 (`Material::paved`, set where those materials are made), drawn after whatever stands on them. Before that every wall, thing and plant
-carried them, and the empty square at 20:00 took 74 to 76 ms a picture where it had taken 45 (BUG-NEW-54). Not measured since. A drawing
-for a wall needs a flag of its own first.
+carried them, and the empty square at 20:00 took 74 to 76 ms a picture where it had taken 45 (BUG-NEW-54). Not measured since. Paintings on
+walls need no flag: they are sheets of their own (home-grid.md, "Murals").
 
 The five layers among the stones (2026-12-26) are not measured yet. The guess is 1 to 3 ms, over the 4.7 ms of the stones and
 the roads' paint.
@@ -385,7 +385,8 @@ The drawings take 8 MB of video memory for good (`ART_BYTES`), written once. A p
 
 ## Not built yet
 
-- Marks people make themselves (paint, chalk, a poster or a sign), and painted art on walls, where paint may run.
+- Marks people make themselves (paint, chalk, a poster or a sign). Painted art on walls is no mark but a sheet of its own (home-grid.md,
+  "Murals").
 - Signs laid in glowing stones.
 - Ferns, mushrooms and trees that glow, and a night garden with fireflies.
 - Blood, bullet marks and blade cuts: combat says where it hit, nothing asks for a mark there yet.

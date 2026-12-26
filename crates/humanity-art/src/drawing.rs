@@ -170,8 +170,8 @@ impl Drawings {
             if all.drawings[..i].iter().any(|o| o.id == d.id) {
                 return wrong("it is there twice");
             }
-            if !(0.05..=4.0).contains(&d.size_m.0) || !(0.05..=4.0).contains(&d.size_m.1) || d.parts.len() > MOST {
-                return wrong("size_m goes from 0.05 to 4, and there are up to 400 parts");
+            if !(0.05..=8.0).contains(&d.size_m.0) || !(0.05..=8.0).contains(&d.size_m.1) || d.parts.len() > MOST {
+                return wrong("size_m goes from 0.05 to 8, and there are up to 400 parts");
             }
             for p in &d.parts {
                 if let Some(c) = [Some(&p.color), p.fade.as_ref()].into_iter().flatten().find(|c| !all.colors.contains_key(*c)) {
@@ -245,6 +245,10 @@ fn smooth(p: &[At], n: usize) -> Vec<At> {
     let mut out = Vec::with_capacity(p.len() * n);
     for i in 0..p.len() as isize - 1 {
         let (a, b, c, d) = (at(i - 1), at(i), at(i + 1), at(i + 2));
+        // A corner, a point that is there twice, is the end of one line and the beginning of the next.
+        if b == c {
+            continue;
+        }
         for k in 0..n {
             let t = k as f32 / n as f32;
             let on = |a: f32, b: f32, c: f32, d: f32| 0.5 * (2.0 * b + (c - a) * t + (2.0 * a - 5.0 * b + 4.0 * c - d) * t * t + (3.0 * b - a - 3.0 * c + d) * t * t * t);
@@ -280,10 +284,15 @@ impl Hand {
         let Some((from, wide, near)) = self.nearest(&lines, r + mist) else { return };
         let (lo, hi) = shape.iter().fold((f32::MAX, f32::MIN), |(lo, hi), q| (lo.min(q.1), hi.max(q.1)));
         let pic = &mut self.on;
+        let mut edges = Vec::new();
         for (i, (d, _)) in near.into_iter().enumerate() {
             let (x, y) = (from.0 + i % wide, from.1 + i / wide);
             let at = ((x as f32 + 0.5) * pic.dot_m, (y as f32 + 0.5) * pic.dot_m);
-            let past = if filled && inside(&shape, at) { -d.max(r) } else { d - r };
+            if filled && i % wide == 0 {
+                edges = crossed(&shape, at.1);
+            }
+            // Inside, a line out to the right cuts the edge an odd number of times.
+            let past = if filled && edges.iter().filter(|e| at.0 < **e).count() % 2 == 1 { -d.max(r) } else { d - r };
             let mut lies = (0.5 - past / soft).clamp(0.0, 1.0);
             lies = lies * lies * (3.0 - 2.0 * lies);
             // The mist's drops: fewer the farther out.
@@ -291,7 +300,8 @@ impl Hand {
             if dice((y * pic.wide + x) as i32, k) < 0.22 * thin * thin * thin {
                 lies = lies.max(0.55 * thin);
             }
-            let t = ((at.1 - lo) / (hi - lo).max(1.0e-3) + 0.10 * (noise(at.0 * 7.0, k + 1) - 0.5)).clamp(0.0, 1.0);
+            // The hand that holds the can goes up and down by 6 cm, so a large fade has no bands in it.
+            let t = ((at.1 - lo + 0.06 * (noise(at.0 * 7.0, k + 1) - 0.5)) / (hi - lo).max(1.0e-3)).clamp(0.0, 1.0);
             let color = std::array::from_fn(|c| foot[c] + (top[c] - foot[c]) * t * t * (3.0 - 2.0 * t));
             cover(&mut pic.dots[y * pic.wide + x], color, p.press.max(0.0) * lies * 0.98);
         }
@@ -407,10 +417,10 @@ fn cover(was: &mut [f32; 4], color: [f32; 3], lies: f32) {
     was[3] = all;
 }
 
-/// Whether `at` is inside a shape: a line out from it cuts its edge an odd number of times.
-fn inside(shape: &[At], at: At) -> bool {
-    let cuts = |a: At, b: At| (a.1 > at.1) != (b.1 > at.1) && at.0 < a.0 + (at.1 - a.1) / (b.1 - a.1) * (b.0 - a.0);
-    (0..shape.len()).filter(|i| cuts(shape[*i], shape[(i + 1) % shape.len()])).count() % 2 == 1
+/// Where a level line `y` up crosses the edge of a shape.
+fn crossed(shape: &[At], y: f32) -> Vec<f32> {
+    let edge = |i: usize| (shape[i], shape[(i + 1) % shape.len()]);
+    (0..shape.len()).map(edge).filter(|(a, b)| (a.1 > y) != (b.1 > y)).map(|(a, b)| a.0 + (y - a.1) / (b.1 - a.1) * (b.0 - a.0)).collect()
 }
 
 /// How long a step is.

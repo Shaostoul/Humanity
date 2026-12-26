@@ -21,6 +21,7 @@ use crate::engine::living_strings::dye_bits;
 use crate::engine::street_grass::StreetGrass;
 use crate::engine::street_ways::WayNets;
 use crate::engine::tread::{GrassUnderfoot, Tread, Underfoot};
+use crate::engine::wall_art::WallArt;
 use crate::engine::path_stones::{Art, Grass, GrassNow, Here, Paths};
 use crate::renderer::light;
 use crate::renderer::surface_marks::{level, Layer, Mark, MarkKind, Shape};
@@ -200,6 +201,8 @@ pub(crate) struct Marks {
     art: StreetArt,
     /// What moves along those lines.
     pub(crate) living: LivingLines,
+    /// The paintings on the walls.
+    pub(crate) paintings: WallArt,
     seed: u16,
     /// Showcase pin `marks`: a level's id.
     pub(crate) pin: Option<String>,
@@ -213,6 +216,7 @@ impl Marks {
         self.living.reread();
         self.ways = WayNets::default();
         self.art = StreetArt::default();
+        self.paintings.reread();
     }
 
     /// What the grass of `body` leans away from now, for the frame it is drawn in (engine/tread.rs).
@@ -466,9 +470,14 @@ pub(crate) fn run(state: &mut EngineState) {
     }
 }
 
+/// The ship's day, counted on from its first, with its fraction.
+pub(crate) fn days(state: &EngineState) -> f64 {
+    state.data_store.get::<std::sync::Mutex<GameTime>>("game_time").and_then(|m| m.lock().ok()).map_or(0.0, |t| t.elapsed_seconds / t.seconds_per_day())
+}
+
 /// The drawings on the streets within `reach` of the eye, in the render frame. One drawn with a kind the file does not have is left out.
 fn drawn(state: &EngineState, drawings: &StreetArt, (art, kinds): (&Art, &[MarkKind]), ship: &Pose, here: &Here, reach: f32) -> Vec<Mark> {
-    let days = state.data_store.get::<std::sync::Mutex<GameTime>>("game_time").and_then(|m| m.lock().ok()).map_or(0.0, |t| t.elapsed_seconds / t.seconds_per_day());
+    let days = days(state);
     let with: Vec<(Option<usize>, f32)> = art.with.iter().map(|w| (kinds.iter().position(|k| k.id == w.kind && k.shape == Shape::Art), w.sends())).collect();
     let to_render = |d: DVec3| (ship.turn * d).as_vec3();
     let laid = drawings.near(art, &state.zone_view.streets(), ship.back().point(here.eye.as_dvec3()), f64::from(reach), days);
