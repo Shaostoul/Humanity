@@ -21,8 +21,6 @@ const CLOUD_FAR_CLUMPS_KM: f32 = 0.45;
 const CLOUD_FAR_CLUMP: vec2<f32> = vec2<f32>(-1.9, 3.3);
 // Of light that has gone through one unit of optical depth many times over, the share that turns back: 0.75 (1 - g), g = 0.85.
 const CLOUD_FAR_TURNS: f32 = 0.1125;
-// The way of the Sun's light through the air over the clouds, straight down: optical depth in red, green and blue.
-const CLOUD_FAR_AIR: vec3<f32> = vec3<f32>(0.018, 0.036, 0.080);
 
 struct CloudFar {
     // How thick the cover is, in optical depth, and how high its top stands over the clouds' lowest place, in km.
@@ -109,9 +107,9 @@ fn cloud_far_look(dir: vec3<f32>, mu: f32, t: f32, seed: f32, coverage: f32, foo
     // The tops stand kilometres over the ground: the Sun leaves them a little later.
     let level = 0.5 * (up + 0.02 + sqrt((up + 0.02) * (up + 0.02) + 0.0016));
     let faces = clamp(level + lean, 0.35 * level, 1.5 * level);
-    let air = exp(-CLOUD_FAR_AIR / (max(up, 0.0) + 0.03));
-    let sun_energy = layer_sun_energy();
-    let light = sun_energy * air * (0.3183 * faces) + vec3<f32>(CLOUD_NIGHT_FLOOR * camera.exposure.y);
+    // The Sun's light as it arrives at the tops (cloud_sun_at, 40-clouds.wgsl).
+    let own = layer_sun_energy() * cloud_sun_at(dir * (material.params2.x + here.top_km / planet_km) * planet_km * g_cloud_upkm, sun_local);
+    let light = own * (0.3183 * faces) + vec3<f32>(CLOUD_NIGHT_FLOOR * camera.exposure.y);
     return vec4<f32>(material.base_color.rgb * light, a);
 }
 

@@ -4652,8 +4652,9 @@ unarmed cases keep their existing paths.
 At High and Ultra, heaped clouds are bodies made ahead by our own simulation of rising damp air, with billows that get finer as you come
 near, gray bases, bright rims against the Sun and soft shadows on the land and the sea. They stand in clumps with open sky between, small ones at the
 rim, and close into rolling stratocumulus under a gray sky. (Until then High's were carved from noise and turned into white balls near by.)
-After sunset they stand dark in the sky's own colour.
-- Native: assets/shaders/pbr/41-cloud-bodies.wgsl (cloud_made_march, cv2_gather), src/renderer/cloud_bodies.rs, data/clouds/, tools/cloud-bodies; how it works: docs/design/clouds.md, 2.1
+A low Sun colours each cloud by the air at its own height and place: orange, then red, the backs in the sky's own colour, and the high clouds still
+lit when the low ones are dark. After sunset they stand dark in the sky's own colour.
+- Native: assets/shaders/pbr/41-cloud-bodies.wgsl (cloud_made_march, cv2_gather), src/renderer/cloud_bodies.rs, data/clouds/, tools/cloud-bodies; the Sun's colour: cloud_sun_at (40-clouds.wgsl), clouds::air_rows; how it works: docs/design/clouds.md, 2.1
 
 ### Clouds Move Like Weather, and Flow Together From Far Away (2026-12-26)
 Storms, a jet stream and a flow of four curls wind the clouds into bands and swirls. All of it drifts as

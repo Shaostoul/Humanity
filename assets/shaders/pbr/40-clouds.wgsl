@@ -1703,7 +1703,7 @@ fn cloud_layer_march_near(world_position: vec3<f32>, rd_w: vec3<f32>, center: ve
         // preserves dots), soft terminator as in increment 1.
         let n_i = normalize(p);
         let ndl = dot(n_i, sun_local);
-        let day = smoothstep(-0.05, 0.3, ndl);
+        let own = sun_energy * cloud_sun_at(p, sun_local);
         let lit = clamp(ndl, 0.0, 1.0);
         // One-tap self-shadow: density gradient toward the sun in 3D, half
         // the slab thickness up-sun (see CLOUD_MARCH_SHADOW_SHARP note).
@@ -1716,7 +1716,7 @@ fn cloud_layer_march_near(world_position: vec3<f32>, rd_w: vec3<f32>, center: ve
         let u_h = clamp((length(p) - rb) / (rt - rb), 0.0, 1.0);
         let grad = mix(CLOUD_BASE_DARKEN, 1.0, u_h);
         let c_i = material.base_color.rgb
-            * (sun_energy * (CLOUD_AMBIENT + lit * shade * grad) * day
+            * (own * (CLOUD_AMBIENT + lit * shade * grad)
                 + vec3<f32>(CLOUD_NIGHT_FLOOR * camera.exposure.y));
         acc = acc + c_i * (trans * a_i);
         acc_w = acc_w + trans * a_i;
@@ -1739,7 +1739,7 @@ fn cloud_layer_march_near(world_position: vec3<f32>, rd_w: vec3<f32>, center: ve
     let cos_vs = dot(rd_w, sun);
     let silver = CLOUD_SILVER_GAIN * atmo_mie_phase(cos_vs) * (1.0 - body_total)
         * smoothstep(-0.15, 0.1, dot(n_frag, sun));
-    radiance = radiance + sun_energy * silver;
+    radiance = radiance + sun_energy * cloud_sun_at(dirf * rb, sun_local) * silver;
 
     // Limb fade, as in increment 1: the deck stacks over the atmosphere's
     // own limb brightening at grazing view angles; ease it off there.
@@ -2120,8 +2120,60 @@ fn cloud_env_resolve(ground_dir: vec3<f32>) {
 // night side were drawn unlit). The deck's own day and night come from each
 // sample's geometry, as they always did.
 fn layer_sun_energy() -> vec3<f32> {
-    let ls = layer_sun();
-    return ls.rgb * ls.w;
+    if (cloud_moon_leads()) {
+        let ls = layer_sun();
+        return ls.rgb * ls.w;
+    }
+    let sun = bare_sun();
+    return sun.rgb * sun.w;
+}
+// By night the Moon lights the clouds round the camera, as it arrives there (camera.sun_color).
+fn cloud_moon_leads() -> bool {
+    return moon_leads() && is_frame_layer();
+}
+
+// ── THE SUN AT A CLOUD'S OWN PLACE ── (2026-12-26). A low Sun's light comes a long way through the air, which
+// takes the blue out of it, then the green: orange, then red. How long that way is differs from cloud to cloud, by
+// its height and by where the Sun stands over it, and the planet comes in the way of a low cloud before a high
+// one. So every lit place asks for itself. (Until then clouds took the Sun as it was at the camera and faded it out
+// by a curve without a colour: grey at sunset, and dark all at once.) The air is the sky's own (sky_view_lut.wgsl
+// from_space), its numbers in two rows of the layer's material (clouds::air_rows): gas = what it takes straight
+// down in red, green and blue, and the height in km it thins out by; rest = the haze's two, how much ozone there is, and how high in km.
+// Rust twin: src/renderer/cloud_sun_tests.rs.
+const CLOUD_OZONE: vec3<f32> = vec3<f32>(0.0098, 0.0282, 0.0013);
+fn cloud_sun_air(km: f32, mu: f32) -> vec3<f32> {
+    let gas = material.finish[1];
+    let rest = material.finish[2];
+    let planet = material.params2.z;
+    let r = planet + max(km, 0.0);
+    let air = atmo_od_to_space(r, mu, planet, gas.w) / gas.w;
+    if (air > 1.0e6) {
+        return vec3<f32>(0.0);
+    }
+    let haze = atmo_od_to_space(r, mu, planet, rest.y) / rest.y;
+    // The ozone lies in one thin layer far over the clouds, crossed once, the more aslant the lower the Sun.
+    let across = r * sqrt(max(1.0 - mu * mu, 0.0)) / (planet + rest.w);
+    let ozone = rest.z / sqrt(max(1.0 - across * across, 1.0e-4));
+    return exp(-(gas.rgb * air + vec3<f32>(rest.x * haze) + CLOUD_OZONE * ozone));
+}
+// The share of the layer's Sun (layer_sun_energy) that reaches `p`, a place in the layer's own units.
+fn cloud_sun_at(p: vec3<f32>, sun: vec3<f32>) -> vec3<f32> {
+    let far = length(p);
+    let mu = dot(p, sun) / far;
+    if (material.finish[1].w <= 0.0 || cloud_moon_leads()) {
+        return vec3<f32>(smoothstep(-0.05, 0.3, mu));
+    }
+    return cloud_sun_air(far / g_cloud_upkm - material.params2.z, mu);
+}
+// The light round a cloud: `own` = the Sun's as it arrives there, sent on by the clouds and the air about it, and the
+// sky's (`hue`, `alone`: cloud_sky_hue, cloud_sky_alone), which is all there is once the Sun has gone. `whole`: how much
+// there is of either, whichever is more.
+fn cloud_round_light(own: vec3<f32>, hue: vec3<f32>, whole: f32, alone: f32) -> vec3<f32> {
+    return mix(own, hue * whole, 0.55 + 0.45 * alone);
+}
+// What the ground sends up to a cloud's underside: less of the Sun the lower it stands.
+fn cloud_ground_light(own: vec3<f32>, hue: vec3<f32>, whole: f32, alone: f32, mu: f32) -> vec3<f32> {
+    return vec3<f32>(0.98, 0.94, 0.88) * mix(own * clamp(mu / 0.3, 0.0, 1.0), hue * whole, alone);
 }
 
 fn cloud_pin_base() -> f32 {
@@ -3603,13 +3655,12 @@ struct CloudLitIn {
     s_v2_w: f32,        // the built weight of the eye sample
     h: f32,             // normalized slab height
     ndl: f32,           // sun cosine at the sample's sphere normal
-    day: f32,           // the terminator fade
     cos_vs: f32,        // view-sun cosine (per ray)
     powder_gate: f32,   // per ray
     trans: f32,         // eye transmittance to this sample
     rd: vec3<f32>,      // ray direction (planet-local)
     dirp: vec3<f32>,    // the sample's sphere normal
-    sun_energy: vec3<f32>,
+    sun: vec3<f32>,     // the Sun's light as it arrives at the sample (cloud_sun_at)
 };
 // The colour of the sky's light on a cloud's shaded side, its brightest channel 1, from the sky's light
 // on level ground (sky_level, 08-sky-light.wgsl): orange at dusk, blue by day. Where the camera has no
@@ -3752,10 +3803,14 @@ fn cloud_lit(a: CloudLitIn) -> CloudLit {
     // and bounce ambient fade with burial.
     let own_hue = cloud_sky_hue(sky_light);
     let lum_sky = dot(sky_light, vec3<f32>(0.2126, 0.7152, 0.0722)) / CLOUD_AMB_TOP;
-    let alone = cloud_sky_alone(dot(a.sun_energy, vec3<f32>(0.2126, 0.7152, 0.0722)) * a.day, lum_sky);
-    let sky_hue = mix(mix(vec3<f32>(1.0), own_hue, 0.55 + 0.45 * alone), vec3<f32>(1.0), prof);
-    let amb_col = (sky_hue * amb_h
-        + vec3<f32>(0.98, 0.94, 0.88) * mix(vec3<f32>(1.0), own_hue, alone)
+    let lum_own = dot(a.sun, vec3<f32>(0.2126, 0.7152, 0.0722));
+    let alone = cloud_sky_alone(lum_own, lum_sky);
+    // With the Sun down at the camera the sky still lights a cloud: its top shows at least what a
+    // white level surface does under that sky (2026-12-22, BUG-141).
+    let whole = max(lum_own, lum_sky);
+    let about = mix(cloud_round_light(a.sun, own_hue, whole, alone), mix(a.sun, vec3<f32>(whole), alone), prof);
+    let amb = (about * amb_h
+        + cloud_ground_light(a.sun, own_hue, whole, alone, a.ndl)
             * (CLOUD_AMB_BOUNCE * (1.0 - a.h) * bounce_t)) * (1.0 - prof);
 
     // Crevice occlusion (v0.1011): the puff cavity field darkens the
@@ -3860,21 +3915,17 @@ fn cloud_lit(a: CloudLitIn) -> CloudLit {
     let pouch_amb = mix(1.0, a.pouch_shade, 0.35 * relief_w);
     let cav_amb = (1.0 - CLOUD_PUFF_AO * a.cav_dc * 0.35 * relief_w);
     let ao_amb = cav_amb * crown_amb * pouch_amb;
-    // With the Sun down at the camera the sky still lights a cloud: its top shows at least what a
-    // white level surface does under that sky (2026-12-22, BUG-141).
-    let sun_lum = max(dot(a.sun_energy, vec3<f32>(0.2126, 0.7152, 0.0722)) * a.day, lum_sky);
-
     let c_i = material.base_color.rgb
-        * (a.sun_energy * (direct_lit * a.day)
-            + amb_col * (sun_lum * ao_amb)
+        * (a.sun * direct_lit
+            + amb * ao_amb
             + vec3<f32>(CLOUD_NIGHT_FLOOR * camera.exposure.y));
     // Rosette-bisect channels (v0.1249): the direct and ambient
     // luminances, weighted by the caller exactly as the colour is.
     let lum_w = vec3<f32>(0.2126, 0.7152, 0.0722);
     return CloudLit(
         c_i,
-        dot(a.sun_energy * (direct_lit * a.day), lum_w),
-        dot(amb_col * (sun_lum * ao_amb * a.day), lum_w),
+        dot(a.sun * direct_lit, lum_w),
+        dot(amb * ao_amb, lum_w),
         prof,
     );
 }
@@ -4656,9 +4707,9 @@ fn cloud_march_near(
             g_march_first_depth_m = (tm - t_last_clear) / max(g_cloud_upkm, 1.0e-9) * 1000.0;
         }
 
-        // Day/night from the sample's own sphere normal (soft terminator).
+        // The Sun as it stands over the sample, and its light as it arrives there.
         let ndl = dot(dirp, sun_local);
-        let day = smoothstep(-0.05, 0.3, ndl);
+        let sun_here = sun_energy * cloud_sun_at(p, sun_local);
         // ── INCREMENT A1: BURIAL (v0.1280) ── world-space, camera-independent.
         // The column above and below this sample, from the cloud's OWN top
         // (g_cloud_coltop) and the band base, at the envelope density; on the
@@ -4805,7 +4856,7 @@ fn cloud_march_near(
             bur_sk.tau_vert_env,
             mix(crown_floor, 1.12, rel_sk.y), mix(1.0, 0.72, s_pouch * vb_sk * vb_sk),
             rel_sk.x, s_v2_w,
-            bur_sk.h, ndl, day, cos_vs, powder_gate, trans, rd, dirp, sun_energy));
+            bur_sk.h, ndl, cos_vs, powder_gate, trans, rd, dirp, sun_here));
         if (two_seg) {
             let bur_in = cloud_step_burial(
                 p - rd * (seg_used * back_in), p, seg_used * back_in, reg.h_lo, sigma_v,
@@ -4818,8 +4869,8 @@ fn cloud_march_near(
                 bur_in.tau_vert_env,
                 mix(crown_floor, 1.12, rel_in.y), mix(1.0, 0.72, s_pouch * vb_in * vb_in),
                 rel_in.x, s_v2_w,
-                bur_in.h, ndl, day, cos_vs, powder_gate, trans * exp(-d_sk), rd, dirp,
-                sun_energy));
+                bur_in.h, ndl, cos_vs, powder_gate, trans * exp(-d_sk), rd, dirp,
+                sun_here));
             let w_sk = 1.0 - exp(-d_sk);
             let w_in = exp(-d_sk) * (1.0 - exp(-d_in));
             let k_in = w_in / max(w_sk + w_in, 1.0e-6);

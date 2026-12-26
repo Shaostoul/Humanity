@@ -274,10 +274,12 @@ mod tests {
     /// To eyes that have got used to a violet evening white looks green: with the Sun down a cloud's shade has the sky's colour whole.
     #[test]
     fn with_the_sun_down_clouds_have_the_skys_colour() {
+        let lit = part("40-clouds.wgsl");
+        assert!(lit.contains("return mix(own, hue * whole, 0.55 + 0.45 * alone);"), "the shade");
+        assert!(lit.contains("hue * whole, alone);"), "what the ground sends up");
         for file in ["40-clouds.wgsl", "41-cloud-bodies.wgsl"] {
             let shader = part(file);
-            assert!(shader.contains("own_hue, 0.55 + 0.45 * alone)"), "{file}: the shade");
-            assert!(shader.contains("mix(vec3<f32>(1.0), own_hue, alone)"), "{file}: what the ground sends up");
+            assert!(shader.contains("own_hue, whole, alone)"), "{file}: takes neither");
         }
         assert!(part("08-sky-light.wgsl").contains("let shadowed = 1.0 - smoothstep(-0.07, -0.005, dot(up, true_sun()));"), "low air lies in the Earth's shadow");
     }

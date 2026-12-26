@@ -813,8 +813,7 @@ fn cloud_made_march(ro: vec3<f32>, rd: vec3<f32>, m0: f32, m1: f32, jitter: f32,
         let over = max(g_v2_top_m - g_v2_up_m, 0.0) * to_draw * g_v2_int_dens;
         let tau_vert = sigma * min(over, deep);
         let h = clamp((length(p) - g_cloud_rb) / (g_cloud_rt - g_cloud_rb), 0.0, 1.0);
-        let ndl = dot(up, sun);
-        let day = smoothstep(-0.05, 0.3, ndl);
+        let own = sun_energy * cloud_sun_at(p, sun);
         var tau = max(tau_last, 0.0);
         if (dens > 0.004) {
             tau = cloud_made_sun(p, sun, wa, wx.y, sigma);
@@ -824,12 +823,13 @@ fn cloud_made_march(ro: vec3<f32>, rd: vec3<f32>, m0: f32, m1: f32, jitter: f32,
         }
         let direct = cloud_made_light(tau_last, tau, dtau, cos_vs, sigma * deep);
         let level = mix(CLOUD_AMB_BASE, CLOUD_AMB_TOP, h) * (0.25 + 0.75 / (1.0 + 0.10 * tau_vert));
-        let sun_lum = dot(sun_energy, lum) * day;
-        let alone = cloud_sky_alone(sun_lum, sky_lum);
-        let sky_hue = mix(vec3<f32>(1.0), own_hue, 0.55 + 0.45 * alone);
-        let ground = vec3<f32>(0.98, 0.94, 0.88) * mix(vec3<f32>(1.0), own_hue, alone) * (CLOUD_AMB_BOUNCE * (1.0 - h) * clamp(1.8 / (1.0 + 0.15 * tau_vert), 0.0, 1.0));
-        let c = material.base_color.rgb * (sun_energy * (direct * day)
-            + (sky_hue * level + ground) * max(sun_lum, sky_lum)
+        let own_lum = dot(own, lum);
+        let alone = cloud_sky_alone(own_lum, sky_lum);
+        let whole = max(own_lum, sky_lum);
+        let from_below = CLOUD_AMB_BOUNCE * (1.0 - h) * clamp(1.8 / (1.0 + 0.15 * tau_vert), 0.0, 1.0);
+        let c = material.base_color.rgb * (own * direct
+            + cloud_round_light(own, own_hue, whole, alone) * level
+            + cloud_ground_light(own, own_hue, whole, alone, dot(up, sun)) * from_below
             + vec3<f32>(CLOUD_NIGHT_FLOOR * camera.exposure.y));
         if (o.first_t < 0.0 && a > 0.002) {
             o.first_t = last;

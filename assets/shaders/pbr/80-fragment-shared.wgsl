@@ -336,6 +336,8 @@ fn body_sun() -> vec4<f32> {
 // strength), its day and night coming from its own per-sample geometry. The
 // cloud deck needs this route because its params2 carries the slab. Rust twin:
 // key_lights::layer_sun_for.
+// (Since 2026-12-26 clouds take the Sun before any air on every body and ask for the air at their own place,
+// cloud_sun_at in 40-clouds.wgsl; only by night do the frame body's take the camera's light, the Moon's.)
 fn is_frame_layer() -> bool {
     let frame = camera.light2_spot;
     if (frame.w <= 0.0) {
