@@ -97,6 +97,8 @@ pub const PBR_PARTS: &[(&str, &str)] = &[
     // Stones, bark, bricks and boards that stand out of their surface (2026-12-23, renderer/surface_relief.rs).
     ("89-surface-relief.wgsl", include_str!(concat!(env!("HUMANITY_REPO_ROOT"), "/assets/shaders/pbr/89-surface-relief.wgsl"))),
     ("90-fragment-main.wgsl", include_str!(concat!(env!("HUMANITY_REPO_ROOT"), "/assets/shaders/pbr/90-fragment-main.wgsl"))),
+    // Moss, splashed soil, worn paint and dust (2026-12-24, humanity_core::surface_fineness).
+    ("91-lived-in.wgsl", include_str!(concat!(env!("HUMANITY_REPO_ROOT"), "/assets/shaders/pbr/91-lived-in.wgsl"))),
     ("92-clear-water.wgsl", include_str!(concat!(env!("HUMANITY_REPO_ROOT"), "/assets/shaders/pbr/92-clear-water.wgsl"))),
     // Lakes, ponds and rivers (2026-12-23, engine/map_lakes.rs).
     ("93-lakes.wgsl", include_str!(concat!(env!("HUMANITY_REPO_ROOT"), "/assets/shaders/pbr/93-lakes.wgsl"))),

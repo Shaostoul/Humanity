@@ -31,7 +31,8 @@ const BEHIND_M: f32 = 0.05;
 /// a house that stands on its plot's line, and of a frame 2 cm over it, goes with the house and not with the street, whose
 /// plate leans. Nothing when they all lie on one.
 fn by_plate(floor: &Floor, verts: &[Vertex], indices: &[u32]) -> Vec<(i64, Vec<Vertex>, Vec<u32>)> {
-    let behind = |v: &Vertex| f64::from(v.position[2] - v.normal[2] * BEHIND_M);
+    // The mesh may have been told of its edges already, which are kept where the direction was (BUG-NEW-19).
+    let behind = |v: &Vertex| f64::from(v.position[2] - crate::renderer::soft_edges::direction(v).z * BEHIND_M);
     let on = |t: &[u32]| floor.plate_at(t.iter().map(|&i| behind(&verts[i as usize])).sum::<f64>() / 3.0);
     let mut plates: Vec<i64> = indices.chunks_exact(3).map(on).collect();
     let all = plates.clone();
@@ -196,7 +197,8 @@ mod tests {
         let (_, _, floor) = humanity_ship::ring_plots::world_plan(std::path::Path::new(concat!(env!("HUMANITY_REPO_ROOT"), "/data"))).expect("the world ship");
         let at = |x: f32, z: f32| Vertex { position: [x, 0.0, z], normal: [0.0, 1.0, 0.0], uv: [0.0; 2] };
         let square = |z0: f32, z1: f32| [at(0.0, z0), at(1.0, z0), at(1.0, z1), at(0.0, z1)];
-        let verts: Vec<Vertex> = [square(-60.0, -8.0), square(-8.0, 0.0), square(0.0, 55.0), square(3.0, 9.0)].concat();
+        let [near, far] = floor.plate(0).z.map(|z| z as f32);
+        let verts: Vec<Vertex> = [square(near - 50.0, near), square(near, far), square(far, far + 55.0), square(3.0, 9.0)].concat();
         let indices: Vec<u32> = (0..4u32).flat_map(|q| [0, 2, 1, 0, 3, 2].map(|k| q * 4 + k)).collect();
         let parts = by_plate(&floor, &verts, &indices);
         assert_eq!(parts.iter().map(|(p, v, i)| (*p, v.len(), i.len())).collect::<Vec<_>>(), [(-1, 4, 6), (0, 4, 6), (1, 8, 12)]);
@@ -221,6 +223,30 @@ mod tests {
         };
         assert_eq!((on(-0.02, -1.0), on(0.0, -1.0), on(55.0, 1.0), on(55.02, 1.0)), (1, 1, 1, 1), "the plot's own");
         assert_eq!((on(-0.02, 1.0), on(-0.2, -1.0)), (0, 0), "the street's: the back of a box before the window, and its front");
+    }
+
+    /// SOFT EDGES MOVE NO WALL (BUG-NEW-19): a house on its plot's line, and a kerb in the street before it, go to the same
+    /// plates once their corners are told how far the edges are.
+    #[test]
+    fn frame_floor_a_house_told_of_its_edges_stays_where_it_is() {
+        let (_, _, floor) = humanity_ship::ring_plots::world_plan(std::path::Path::new(concat!(env!("HUMANITY_REPO_ROOT"), "/data"))).expect("the world ship");
+        let (mut verts, mut indices) = (Vec::new(), Vec::new());
+        for (lo, hi) in [(Vec3::new(4.0, 0.0, 0.0), Vec3::new(12.0, 3.0, 9.0)), (Vec3::new(0.0, 0.0, -0.4), Vec3::new(40.0, 0.1, -0.1))] {
+            let (v, i) = Mesh::cube_data();
+            let from = verts.len() as u32;
+            let put = |v: Vertex| Vertex { position: (lo + (Vec3::from(v.position) + 0.5) * (hi - lo)).into(), ..v };
+            verts.extend(v.into_iter().map(put));
+            indices.extend(i.into_iter().map(|k| k + from));
+        }
+        let (told, turned) = crate::renderer::soft_edges::mark(&verts, &indices);
+        assert!(told.iter().any(|v| v.normal[0] > 1.5), "it was told");
+        let places = |v: &[Vertex], i: &[u32]| {
+            let parts = by_plate(&floor, v, i);
+            parts.iter().map(|(plate, v, i)| (*plate, i.iter().map(|&k| v[k as usize].position).collect::<Vec<_>>())).collect::<Vec<_>>()
+        };
+        let plain = places(&verts, &indices);
+        assert_eq!(plain.iter().map(|(plate, c)| (*plate, c.len())).collect::<Vec<_>>(), [(0, 36), (1, 36)], "the kerb is the street's, the house its plot's");
+        assert_eq!(places(&told, &turned), plain);
     }
 
     /// WHAT STANDS ACROSS MAIN STREET IS DRAWN UP THE RING: from r0-32-0's plate a thing over there goes up and leans, one on

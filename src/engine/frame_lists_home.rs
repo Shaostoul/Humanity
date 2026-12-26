@@ -446,7 +446,7 @@ pub(crate) fn run(state: &mut EngineState, f: &mut FrameVars) {
         // height, so you see + stand on the lift. Cached unit box, scaled/posed per car.
         if state.elevator_car_mesh.is_none() {
             let gpu = gpu!(state);
-            let m = gpu.renderer.add_mesh(Mesh::box_xyz(&gpu.renderer.device, 1.0, 1.0, 1.0));
+            let m = gpu.renderer.add_mesh(Mesh::soft_box(&gpu.renderer.device, 1.0, 1.0, 1.0));
             state.elevator_car_mesh = Some(m);
         }
         if state.elevator_car_mat.is_none() {

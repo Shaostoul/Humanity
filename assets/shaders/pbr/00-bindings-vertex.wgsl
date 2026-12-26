@@ -102,7 +102,7 @@ struct CameraUniforms {
     // THE STREETS' LAMPS ON A RING (ship generator rung 3g, 2026-12-23): the light, w = its reach (0 by
     // day and off the ring); straight down at the camera, w = the lamps' height; then where the lines of
     // lamps lie from the camera. 87-street-lamps.wgsl reads them.
-    street_lamps: array<vec4<f32>, 6>,
+    street_lamps: array<vec4<f32>, 8>,
     // THE ROOF'S FRAME FROM AFAR (ship generator rung 3h, 2026-12-22; engine/zone_view.rs `ship_lines`):
     // row 0 = the point of the world ship's axis nearest the camera, w = how far a round bar is drawn
     // as itself for each metre of its width (0: no ship); row 1 = the axis's direction, w = the deep
@@ -162,8 +162,11 @@ struct MaterialUniforms {
     // `Packed`, read by 88-surface-finishes.wgsl and 88-skin-relief.wgsl alone). finish[0].x says which; 0 = none.
     finish: array<vec4<f32>, 10>,
     // How raised it is (renderer/surface_relief.rs, 89-surface-relief.wgsl), metres: a joint's depth, an edge's
-    // width, how unevenly the plates lie, the grain's height.
-    relief: vec4<f32>,
+    // width, how unevenly the plates lie, the grain's height. Then how fine it is up close: how wide its hard edges
+    // are rounded, its widest bumps' height and width, how high each next size is; how worn their tops are, how much
+    // lighter, how much glossier. Then what time has left on it, 0 to 1 (91-lived-in.wgsl): moss, lichen, splashed
+    // soil, streaks; worn paint, dust, and the colour under the paint as one 24-bit sRGB number.
+    relief: array<vec4<f32>, 5>,
 };
 
 // One scene light in the UNCAPPED storage-buffer list (v0.782). Packing
@@ -1157,7 +1160,29 @@ struct VertexOutput {
     // to the motion target (`taa_motion`, `frag_out`).
     @location(6) motion_cur: vec3<f32>,
     @location(7) motion_prev: vec3<f32>,
+    // How far this place is from its flat face's hard edges, metres (renderer/soft_edges.rs); 0: not told.
+    @location(8) edges: vec4<f32>,
+    // Where it is on its own mesh, metres: what its bumps go by, so that they stay on it when it moves.
+    @location(9) own: vec3<f32>,
 };
+
+// What a corner is told (renderer/soft_edges.rs packs it; twin: its tests' `read`): its direction, and how far it is
+// from its face's hard edges. A mesh that is told nothing has its plain direction, never above 1.
+struct Corner {
+    way: vec3<f32>,
+    edges: vec4<f32>,
+};
+fn corner_of(n: vec3<f32>) -> Corner {
+    if (n.x < 1.5) {
+        return Corner(n, vec4<f32>(0.0));
+    }
+    let p = u32(n.x - 2.0);
+    let o = vec2<f32>(f32(p >> 12u), f32(p & 4095u)) / 4094.0 * 2.0 - 1.0;
+    let z = 1.0 - abs(o.x) - abs(o.y);
+    let t = max(-z, 0.0);
+    let way = normalize(vec3<f32>(o - select(vec2<f32>(-t), vec2<f32>(t), o >= vec2<f32>(0.0)), z));
+    return Corner(way, vec4<f32>(unpack2x16float(bitcast<u32>(n.y)), unpack2x16float(bitcast<u32>(n.z))));
+}
 
 // The jitter (renderer/taa.rs): this frame's sub-pixel offset, added in clip space so it is the
 // same fraction of a pixel at every depth.
@@ -2139,7 +2164,15 @@ fn vs_main(vertex: VertexInput) -> VertexOutput {
     if (is_sea) {
         out.world_normal = normalize(world_pos.xyz - material.base_color.xyz);
     } else {
-        out.world_normal = normalize((vs_rot() * vec4<f32>(vertex.normal, 0.0)).xyz);
+        let corner = corner_of(vertex.normal);
+        out.world_normal = normalize((vs_rot() * vec4<f32>(corner.way, 0.0)).xyz);
+        out.edges = corner.edges;
+        let m = vs_model();
+        out.own = vertex.position * vec3<f32>(length(m[0].xyz), length(m[1].xyz), length(m[2].xyz));
+        if (is_copy) {
+            // Two copies of one mesh have bumps of their own, by their shade, which stays theirs wherever the eye is.
+            out.own += fract(vertex.inst_grass.xyz * vec3<f32>(917.3, 613.7, 421.1)) * 40.0;
+        }
     }
     out.uv = vertex.uv;
     out.pack = vertex.uv;

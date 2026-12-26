@@ -949,6 +949,29 @@ fn ship_arch_line(arch: vec3<f32>, slope: f32) -> vec2<f32> {
     return vec2<f32>(min(near, far) - 0.5 * arch.x, max(near, far) + 0.5 * arch.x);
 }
 
+// How much of what you see of a deep arch is its side; the rest is its top or its underside. LOCKSTEP with BoxBars::side.
+fn ship_arch_side(arch: vec3<f32>, slope: f32) -> f32 {
+    let deep = arch.y * abs(slope);
+    return deep / max(deep + arch.x, 1.0e-6);
+}
+
+// The way uv.y grows along a pane at `p`, from what a pixel's step does to it (`dv`; the cotangent frame, Schueler
+// 2013). That paper's screen y runs up and dpdy's runs down, which turns the frame about: without `turned` every
+// painted arch lay before its real one, never behind it (BUG-NEW-18). The strip that hangs from a patch's edge
+// stands square to the pane, so nothing of the pane's ways can be read there (it was 0 / 0, a black dot): it
+// takes the way round the ring. LOCKSTEP with humanity_ship::roof_lines `across`.
+fn ship_pane_across(p: vec3<f32>, n: vec3<f32>, wp_dx: vec3<f32>, wp_dy: vec3<f32>, dv: vec2<f32>) -> vec3<f32> {
+    let square = cross(wp_dx, wp_dy);
+    let turned = dot(n, square);
+    let grows = (cross(wp_dy, n) * dv.x + cross(n, wp_dx) * dv.y) * sign(turned);
+    if (abs(turned) > 0.5 * length(square) && dot(grows, grows) > 0.0) {
+        return normalize(grows);
+    }
+    let about = cross(p - camera.ship_lines[0].xyz, camera.ship_lines[1].xyz);
+    let spare = cross(n, select(vec3<f32>(0.0, 1.0, 0.0), vec3<f32>(1.0, 0.0, 0.0), abs(n.y) > 0.9));
+    return normalize(select(spare, about, dot(about, about) > 1.0e-6));
+}
+
 // How whole a painted bar is, 0 to 1, where the bar itself is drawn to `gone_m` from the eye: it grows
 // from its seat between half and three quarters of that way, behind the bar, which starts to fade at
 // four fifths (RenderObject::fade). 1 where no bar is drawn at all.
@@ -976,12 +999,14 @@ struct ShipFrameAt {
     // The way the bars run, and how much of the pixel deep arches cover.
     way: vec3<f32>,
     arch: f32,
+    // The way the side of an arch that you see faces, and how much of what you see of it that side is.
+    side: vec4<f32>,
 }
 
 // The bars of a pane at `p` (type 29, a see-through look with bars): sets g_ship_bar for `ship_look`, and gives
 // what a deep arch covers. `across` is the way uv.y grows along the glass.
 fn ship_frame_at(p: vec3<f32>, n: vec3<f32>, v: vec3<f32>, across: vec3<f32>, wide: f32, packed: f32, seat_m: f32) -> ShipFrameAt {
-    var out = ShipFrameAt(normalize(cross(n, across)), 0.0);
+    var out = ShipFrameAt(normalize(cross(n, across)), 0.0, vec4<f32>(0.0));
     let axis = camera.ship_lines[0];
     let along = camera.ship_lines[1].xyz;
     let dist = length(p - camera.view_pos.xyz);
@@ -1006,6 +1031,7 @@ fn ship_frame_at(p: vec3<f32>, n: vec3<f32>, v: vec3<f32>, across: vec3<f32>, wi
         // Which arch, from straight down round the ring the way uv.y grows.
         let turn = (atan2(dot(q, cross(down.xyz, along)), dot(q, down.xyz)) - down.w) / 6.2831853 * count;
         let hides = ship_arch_line(arch.xyz, slope);
+        out.side = vec4<f32>(across * select(-1.0, 1.0, dot(v, across) >= 0.0), ship_arch_side(arch.xyz, slope));
         let half_m = 0.5 * (hides.y - hides.x) * ship_bar_painted(arch.x * arch.w, dist);
         let mid = 0.5 * (hides.x + hides.y);
         if (half_m > 0.0) {
@@ -1156,10 +1182,20 @@ fn plot_head(i: i32) -> f32 {
 struct PlotSpot {
     // The cell, column and row (row -1: on a path).
     cell: vec2<i32>,
-    // How far across its design: along the axis from its street's wall, and round the ring.
+    // How far across it, 0 to 1: along the axis, and round the ring.
     at: vec2<f32>,
-    // -1 where the design stands half round, so both of those run the other way, else 1.
-    turned: f32,
+}
+
+// Where a spot `round` metres round the floor from its lowest point is among the avenues, the ways along the ring between
+// two blocks of cells: x = that far EVENED, counted with what the town centres' avenues are wider than the others taken out
+// of their middles, so avenue k's middle is k blocks along and every block is as long as the next; y = how far it is from
+// the middle of the nearest town centre's avenue. LOCKSTEP with `WaysRound::evened` in crates/humanity-ship/src/ship_gen/sizing.rs.
+fn ring_evened(round: f32) -> vec2<f32> {
+    let half = 0.5 * (plot_head(10) - plot_head(1));
+    let long = f32(plot_table(11, 0).x) * plot_head(0);
+    let group = floor(round / (long + 2.0 * half) + 0.5);
+    let u = round - group * (long + 2.0 * half);
+    return vec2<f32>(group * long + u - clamp(u, -half, half), u);
 }
 
 // Which cell the spot `uv` (metres round the floor from its lowest point, and along the axis) is
@@ -1169,7 +1205,7 @@ fn plot_spot(uv: vec2<f32>) -> PlotSpot {
     let block = plot_head(0);
     let pair = plot_head(4);
     let per = f32(plot_table(7, 0).x);
-    let s = uv.x - plot_head(1) * 0.5;
+    let s = ring_evened(uv.x).x - plot_head(1) * 0.5;
     let b = floor(s / block);
     let across = (s - b * block) / plot_head(2);
     let a = uv.y - plot_head(6) - plot_head(5);
@@ -1179,30 +1215,75 @@ fn plot_spot(uv: vec2<f32>) -> PlotSpot {
     let row = p * 2.0 + floor(along);
     let size = vec2<f32>(textureDimensions(albedo_texture));
     if (across >= per || along >= 2.0 || col < 0.0 || row < 0.0 || col >= size.x || row >= size.y - 1.0) {
-        return PlotSpot(vec2<i32>(0, -1), vec2<f32>(0.0), 1.0);
+        return PlotSpot(vec2<i32>(0, -1), vec2<f32>(0.0));
     }
-    let f = vec2<f32>(fract(along), fract(across));
-    let odd = along >= 1.0;
-    return PlotSpot(vec2<i32>(i32(col), i32(row)), select(f, 1.0 - f, odd), select(1.0, -1.0, odd));
+    return PlotSpot(vec2<i32>(i32(col), i32(row)), vec2<f32>(fract(along), fract(across)));
 }
 
-// How much of the pixel at `uv` a street's paving covers, on a spot that is on no cell (rung 3c): the
-// ways between the cells, all but the verges: along one side of a cross path and along both of a street round the
-// ring, which has homes on both. LOCKSTEP with `PlotFloor::paved`.
-fn plot_paved(uv: vec2<f32>, fw: vec2<f32>) -> f32 {
+// How many metres of the planted strips stand open from a street's fore edge to `along` past it, over as many of the
+// pairs of rows (`pair` metres each) as lie between: the head's six openings, from and to in centimetres.
+fn plot_open(along: f32, pair: f32) -> f32 {
+    let pairs = floor(along / pair);
+    let into = along - pairs * pair;
+    var each = 0.0;
+    var before = 0.0;
+    for (var i = 0; i < 6; i = i + 1) {
+        let t = plot_table(39 + i, 0);
+        let ends = vec2<f32>(vec2<u32>(t.x | (t.y << 8u), t.z | (t.w << 8u))) * 0.01;
+        each = each + ends.y - ends.x;
+        before = before + clamp(into - ends.x, 0.0, ends.y - ends.x);
+    }
+    return pairs * each + before;
+}
+
+// How much of a stretch `half` metres to each side of `at` each of the streets' four looks covers, `at` metres into
+// a street whose bands begin at texel `first` of the head: where a band ends in millimetres, its look's number
+// from 1 (0: the grass), and that of its look where the strips stand open, which `open` of the stretch does. LOCKSTEP with
+// `PlotFloor::bands`.
+fn plot_bands(first: i32, at: f32, half: f32, open: f32) -> vec4<f32> {
+    var out = vec4<f32>(0.0);
+    var begins = 0.0;
+    for (var i = 0; i < 9; i = i + 1) {
+        let t = plot_table(first + i, 0);
+        let ends = f32(t.x | (t.y << 8u) | (t.z << 16u)) * 0.001;
+        if (ends <= begins) {
+            break;
+        }
+        let share = clamp((min(at + half, ends) - max(at - half, begins)) / (2.0 * half), 0.0, 1.0);
+        let which = vec4<u32>(1u, 2u, 3u, 4u);
+        out = out + share * mix(vec4<f32>(vec4<u32>(t.w & 15u) == which), vec4<f32>(vec4<u32>(t.w >> 4u) == which), open);
+        begins = ends;
+    }
+    return out;
+}
+
+// How much of the pixel at `uv` each of the streets' looks covers, on a spot that is on no cell (rung 3c, the bands
+// since 2026-12-24): the ways between the cells, whose bands are data/ship/streets.ron. An avenue, a way along the ring, goes
+// over the streets that cross it. LOCKSTEP with `PlotFloor::street`.
+fn plot_street(uv: vec2<f32>, fw: vec2<f32>) -> vec4<f32> {
     let block = plot_head(0);
-    let way = plot_head(1);
     let pair = plot_head(4);
-    let s = uv.x - way * 0.5;
+    let at = ring_evened(uv.x);
+    // The avenue nearest the spot, whether it is a town centre's, and how far into it the spot is.
+    let k = floor(at.x / block + 0.5);
+    let every = f32(plot_table(11, 0).x);
+    let town = plot_head(10) > plot_head(1) && k - floor(k / every) * every < 0.5;
+    let way = select(plot_head(1), plot_head(10), town);
+    let across = select(at.x - k * block, at.y, town) + way * 0.5;
     let a = uv.y - plot_head(6) - plot_head(5);
-    let across = s - floor(s / block) * block - (block - way);
     let along = a - floor(a / pair) * pair - 2.0 * plot_head(3);
-    let verge = pair - 2.0 * plot_head(3) - plot_head(10);
-    // The share of the pixel's own width between the two edges.
     let half_px = max(fw, vec2<f32>(1.0e-4)) * 0.5;
-    let x = clamp((min(across + half_px.x, way) - max(across - half_px.x, way - plot_head(11))) / (2.0 * half_px.x), 0.0, 1.0);
-    let y = clamp((min(along + half_px.y, plot_head(10)) - max(along - half_px.y, verge)) / (2.0 * half_px.y), 0.0, 1.0);
-    return 1.0 - (1.0 - x) * (1.0 - y);
+    // The share of the pixel's own width that is on the path.
+    let path = clamp((min(across + half_px.x, way) - max(across - half_px.x, 0.0)) / (2.0 * half_px.x), 0.0, 1.0);
+    var out = vec4<f32>(0.0);
+    if (path > 0.0) {
+        let open = (plot_open(along + half_px.y, pair) - plot_open(along - half_px.y, pair)) / (2.0 * half_px.y);
+        out = plot_bands(select(21, 12, town), across, half_px.x, open);
+    }
+    if (path < 1.0) {
+        out = out + (1.0 - path) * plot_bands(30, along, half_px.y, 0.0);
+    }
+    return out;
 }
 
 // A number of its head that is a float's own bits.
@@ -1242,16 +1323,28 @@ fn ship_homes(uv: vec2<f32>, uv_dx: vec2<f32>, uv_dy: vec2<f32>, dist: f32) -> S
     let shown = smoothstep(plot_head(8), plot_head(9), dist);
     let spot = plot_spot(uv);
     if (spot.cell.y < 0) {
-        // A street, in the look the streets that stand as themselves have; underfoot too, since
-        // paving is flat.
-        let paved = plot_paved(uv, abs(uv_dx) + abs(uv_dy));
+        // A street, in the looks the streets that stand as themselves have; underfoot too, since a street is flat.
+        // The looks are five texels each from the head's texel 45 on, as many as `plot_bands` has numbers for.
+        let bands = plot_street(uv, abs(uv_dx) + abs(uv_dy));
+        let paved = min(dot(bands, vec4<f32>(1.0)), 1.0);
         if (paved > 0.0) {
-            let c = plot_table(16, 0);
-            let base = vec3<f32>(ship_srgb(f32(c.x) / 255.0), ship_srgb(f32(c.y) / 255.0), ship_srgb(f32(c.z) / 255.0));
-            let p2 = vec4<f32>(plot_head_float(12), plot_head_float(13), plot_head_float(14), plot_head_float(15));
-            let look = ship_look(uv, uv_dx, uv_dy, base, p2, f32(c.w) / 255.0);
-            out.albedo = look.albedo;
-            out.rough = look.rough;
+            var albedo = vec3<f32>(0.0);
+            var rough = 0.0;
+            for (var i = 0; i < 4; i = i + 1) {
+                let share = dot(bands, vec4<f32>(vec4<i32>(i) == vec4<i32>(0, 1, 2, 3)));
+                if (share <= 0.0) {
+                    continue;
+                }
+                let first = 45 + i * 5;
+                let c = plot_table(first + 4, 0);
+                let base = vec3<f32>(ship_srgb(f32(c.x) / 255.0), ship_srgb(f32(c.y) / 255.0), ship_srgb(f32(c.z) / 255.0));
+                let p2 = vec4<f32>(plot_head_float(first), plot_head_float(first + 1), plot_head_float(first + 2), plot_head_float(first + 3));
+                let look = ship_look(uv, uv_dx, uv_dy, base, p2, f32(c.w) / 255.0);
+                albedo = albedo + look.albedo * share;
+                rough = rough + look.rough * share;
+            }
+            out.albedo = albedo / paved;
+            out.rough = rough / paved;
             out.shown = paved;
             out.paved = true;
         }
@@ -1265,13 +1358,17 @@ fn ship_homes(uv: vec2<f32>, uv_dx: vec2<f32>, uv_dy: vec2<f32>, dist: f32) -> S
         return out;
     }
     let layer = i32(cell.x - 1u) * 3;
+    // Where the table says it stands turned half round, both ways across the picture run back.
+    let half_round = cell.z == 1u;
+    let at = select(spot.at, 1.0 - spot.at, half_round);
+    let turned = select(1.0, -1.0, half_round);
     // The picture's own steps a pixel: along first, then round.
-    let per_m = spot.turned / vec2<f32>(plot_head(3), plot_head(2));
+    let per_m = turned / vec2<f32>(plot_head(3), plot_head(2));
     let gx = uv_dx.yx * per_m;
     let gy = uv_dy.yx * per_m;
-    let c = textureSampleGrad(plot_pictures, albedo_sampler, spot.at, layer, gx, gy);
-    let s = textureSampleGrad(plot_pictures, albedo_sampler, spot.at, layer + 1, gx, gy);
-    let l = textureSampleGrad(plot_pictures, albedo_sampler, spot.at, layer + 2, gx, gy);
+    let c = textureSampleGrad(plot_pictures, albedo_sampler, at, layer, gx, gy);
+    let s = textureSampleGrad(plot_pictures, albedo_sampler, at, layer + 1, gx, gy);
+    let l = textureSampleGrad(plot_pictures, albedo_sampler, at, layer + 2, gx, gy);
     // Neighbours differ a little in tone, lighter or darker and warmer or cooler; but not near the eye,
     // where the home itself stands in its own colours (plot_copies.rs `tint_at`, the same metres).
     let far = clamp((dist - 130.0) / 170.0, 0.0, 1.0);
@@ -1283,7 +1380,7 @@ fn ship_homes(uv: vec2<f32>, uv_dx: vec2<f32>, uv_dy: vec2<f32>, dist: f32) -> S
     out.sky = c.a;
     out.light = l.rgb * l.rgb * tint * LIT_UNITS;
     let lean = s.rg * 2.0 - 1.0;
-    out.lean = lean.yx * spot.turned;
+    out.lean = lean.yx * turned;
     out.shown = shown;
     return out;
 }
@@ -1318,6 +1415,8 @@ fn fs_surface(in: VertexOutput) -> FragOut {
     var screen_emitter = s.screen_emitter;
     var out_alpha = s.out_alpha;
     var emissive_strength = s.emissive_strength;
+    // Its own place and its edges, and how they change to the next pixel (taken before any branch).
+    let near = Near(in.edges, dpdx(in.edges), dpdy(in.edges), in.own, dpdx(in.own), dpdy(in.own), wp_dx, wp_dy, is_stretched(obj_model()));
 
     if (material_type >= 18.5 && material_type < 19.5) {
         // Type 19: TEXTURED MESH (v0.909, the photoscanned-plant path):
@@ -1463,32 +1562,31 @@ fn fs_surface(in: VertexOutput) -> FragOut {
         // its frames solid.
         // Glass has no metalness: there it says how thick the pane's bars are (`RoundBars::packed`).
         let barred = material.base_color.a < 0.999 && material.params.x > 1000.0;
-        var frame = ShipFrameAt(vec3<f32>(0.0), 0.0);
+        var frame = ShipFrameAt(vec3<f32>(0.0), 0.0, vec4<f32>(0.0));
         if (barred) {
             metallic = 0.0;
-            // The way uv.y grows along the glass (the cotangent frame, Schueler 2013).
-            let across = normalize(cross(wp_dy, normal) * uv_dx.y + cross(normal, wp_dx) * uv_dy.y);
+            let across = ship_pane_across(in.world_position, normal, wp_dx, wp_dy, vec2<f32>(uv_dx.y, uv_dy.y));
             let seat_m = f32(u32(material.params2.z) % 1000u) * 0.001;
             frame = ship_frame_at(in.world_position, normal, view_dir, across, abs(uv_dx.y) + abs(uv_dy.y), material.params.x, seat_m);
         }
         // Its bricks, boards and slabs stand out of their joints, and plaster and earth have a grain
         // (89-surface-relief.wgsl). Its coordinates are metres along its two ways.
         var look_at = in.uv;
-        if (relief_on() && dot(material.relief, material.relief) > 0.0) {
+        if (relief_on() && dot(material.relief[0], material.relief[0]) > 0.0) {
             let ways = picture_ways(normal, wp_dx, wp_dy, uv_dx, uv_dy);
             let wide = max(length(wp_dx), length(wp_dy));
             if (material.params2.x >= 1000.0 && material.params2.x < 3000.0) {
                 let sizes = ship_sizes(material.params2);
-                let plates = Plates(max(sizes.xy, vec2<f32>(0.01)), sizes.zw, select(0.0, 1.0, material.params2.x < 2000.0), max(material.relief.y, 0.0005));
+                let plates = Plates(max(sizes.xy, vec2<f32>(0.01)), sizes.zw, select(0.0, 1.0, material.params2.x < 2000.0), max(material.relief[0].y, 0.0005));
                 let sight = sight_at(in.world_position, normal, view_dir, wide, in.clip_position.xy);
-                let raised = plates_relief(in.uv, ways, plates, material.relief, sight, normal);
+                let raised = plates_relief(in.uv, ways, plates, material.relief[0], sight, normal);
                 look_at = raised.uv;
                 normal = raised.normal;
                 ao = ao * raised.sky;
                 g_relief_lit = raised.lit;
             }
-            if (material.relief.w > 0.0) {
-                let lean = grain_lean(look_at, material.relief.w, vec2<f32>(1.0), wide);
+            if (material.relief[0].w > 0.0) {
+                let lean = grain_lean(look_at, material.relief[0].w, vec2<f32>(1.0), wide);
                 normal = normalize(normal - ways.u * lean.x - ways.v * lean.y);
             }
         }
@@ -1510,6 +1608,8 @@ fn fs_surface(in: VertexOutput) -> FragOut {
             // between them only as much as it stops. Their light is a round bar's (g_bar).
             g_bar = cover / max(out_alpha, 1.0e-3);
             g_bar_way = frame.way;
+            g_arch = frame.arch / max(cover, 1.0e-4);
+            g_arch_side = frame.side;
             g_bar_colour = look.line;
             albedo = look.between;
             roughness = look.between_rough;
@@ -1529,10 +1629,11 @@ fn fs_surface(in: VertexOutput) -> FragOut {
             // Its lamps burn day and night, as the near homes' do; by day the sunline drowns them.
             proc_emissive = proc_emissive + home.light * home.shown;
             // Its roofs lean as they do, on the floor's own two ways: uv.x runs round it and uv.y
-            // along the axis (the cotangent frame, Schueler 2013).
+            // along the axis (the cotangent frame, Schueler 2013, turned as `ship_pane_across` says).
             let lean = home.lean * home.shown;
-            let hp1 = cross(wp_dy, normal);
-            let hp2 = cross(normal, wp_dx);
+            let turned = sign(dot(normal, cross(wp_dx, wp_dy)));
+            let hp1 = cross(wp_dy, normal) * turned;
+            let hp2 = cross(normal, wp_dx) * turned;
             let ht = hp1 * uv_dx.x + hp2 * uv_dy.x;
             let hb = hp1 * uv_dx.y + hp2 * uv_dy.y;
             let hinv = inverseSqrt(max(max(dot(ht, ht), dot(hb, hb)), 1.0e-24));
@@ -1543,11 +1644,12 @@ fn fs_surface(in: VertexOutput) -> FragOut {
         // One of many copies of a mesh (renderer/copies.rs), its colours its own shade of the
         // mesh's; every other draw of this class carries zeros here.
         albedo = albedo * in.inst_data.xyz;
-        if (material.base_color.a > 0.998) {
+        if (material_type < 1.5 && material.params2.z > 0.5) {
             // A far home's walls, and its glass where it is drawn solid, carry what its own lamps send
             // them or the rooms behind them, red and blue in nits, where a plain colour has no use for texture
             // coordinates (humanity_ship::plot_copies::lit): its rooms are lit at night, and by day the
-            // sunline drowns them, as the pictures' lamps.
+            // sunline drowns them, as the pictures' lamps. Its material says so (engine/plot_copies.rs LIT_CORNERS):
+            // a dry wall's stones are copies too, and their coordinates are metres.
             proc_emissive = proc_emissive + albedo * max(vec3<f32>(in.uv.x, dot(in.uv, LAMP_GREEN), in.uv.y), vec3<f32>(0.0)) * NIT_UNITS;
         }
     }
@@ -1783,23 +1885,23 @@ fn fs_surface(in: VertexOutput) -> FragOut {
     // mesh is. The panels have joints; plaster, stone, leather and wood a grain.
     var at = in.world_position;
     let face = normal;
-    if (material_type < 11.5 && relief_on() && dot(material.relief, material.relief) > 0.0) {
+    if (material_type < 11.5 && relief_on() && dot(material.relief[0], material.relief[0]) > 0.0) {
         let ways = axis_ways(face);
         let wide = max(length(wp_dx), length(wp_dy));
         let there = triplanar_uv(at, face);
         if (material_type < 0.5 && metallic < 0.1 && roughness > 0.3) {
             let sight = sight_at(at, face, view_dir, wide, in.clip_position.xy);
             // The panels are a metre, as grid_pattern lays them.
-            let raised = plates_relief(there, ways, Plates(vec2<f32>(1.0), vec2<f32>(PANEL_JOINT_M), 0.0, max(material.relief.y, 0.0005)), material.relief, sight, face);
+            let raised = plates_relief(there, ways, Plates(vec2<f32>(1.0), vec2<f32>(PANEL_JOINT_M), 0.0, max(material.relief[0].y, 0.0005)), material.relief[0], sight, face);
             at = at + ways.u * (raised.uv.x - there.x) + ways.v * (raised.uv.y - there.y);
             normal = raised.normal;
             ao = ao * raised.sky;
             g_relief_lit = raised.lit;
         }
-        if (material.relief.w > 0.0) {
+        if (material.relief[0].w > 0.0) {
             // Wood's grain runs along the board, as wood_pattern draws it.
             let wood = material_type > 2.5 && material_type < 3.5;
-            let lean = grain_lean(triplanar_uv(at, face), material.relief.w, select(vec2<f32>(1.0), vec2<f32>(20.0, 1.0), wood), wide);
+            let lean = grain_lean(triplanar_uv(at, face), material.relief[0].w, select(vec2<f32>(1.0), vec2<f32>(20.0, 1.0), wood), wide);
             normal = normalize(normal - ways.u * lean.x - ways.v * lean.y);
         }
     }
@@ -1910,6 +2012,20 @@ fn fs_surface(in: VertexOutput) -> FragOut {
         out_alpha = out_alpha + (1.0 - out_alpha) * clamp(in.uv.x, 0.0, 1.0);
         let mu = max(abs(dot(normal, view_dir)), 0.2);
         out_alpha = 1.0 - pow(1.0 - out_alpha, 1.0 / mu);
+    }
+
+    // What it has up close: soft edges, and bumps of every size.
+    if (near_on()) {
+        let fine = near_look(near, normalize(in.world_normal), normal, albedo, roughness);
+        normal = fine.normal;
+        albedo = fine.albedo;
+        roughness = fine.roughness;
+        if (lived_on()) {
+            let aged = lived_here(near, in.world_position, normalize(in.world_normal), frag_up, in.clip_position.xy, fine);
+            normal = aged.normal;
+            albedo = aged.albedo;
+            roughness = aged.roughness;
+        }
     }
 
     // Hand the class's result to the shared tail.
@@ -2603,9 +2719,9 @@ fn fs_vegetation(in: VertexOutput) -> FragOut {
         // Its plates stand out of its cracks (89-surface-relief.wgsl): from here on the bark is looked up
         // where the line of sight meets it.
         var bk_uv = in.uv;
-        if (relief_on() && material.relief.x > 0.0) {
+        if (relief_on() && material.relief[0].x > 0.0) {
             let sight = sight_at(in.world_position, normal, view_dir, max(length(wp_dx), length(wp_dy)), in.clip_position.xy);
-            let raised = picture_relief(in.uv, uv_dx, uv_dy, picture_ways(normal, wp_dx, wp_dy, uv_dx, uv_dy), sight, material.relief.x);
+            let raised = picture_relief(in.uv, uv_dx, uv_dy, picture_ways(normal, wp_dx, wp_dy, uv_dx, uv_dy), sight, material.relief[0].x);
             bk_uv = raised.uv;
             g_relief_lit = raised.lit;
         }

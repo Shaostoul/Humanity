@@ -1,7 +1,9 @@
-// The ship the players live on, the UHS Mothership: a real orbiting station, not a position
-// constant. Its name is the ship's own (data/fleet.json, "UHS Mothership"); until 2026-10-21 this
-// file called it "Homestead" and the in-world marker "Home Station", three names for one thing
-// (Maps increment 1, decision 8 of docs/design/maps-zoom-to-anything.md). "Homestead" is the
+// The ship the players live on: a real orbiting station, not a position constant.
+//
+// THE SHIP'S NAME IS THE `name` LINE BELOW, and nowhere else: the marker, the maps, the website's plan of
+// the ship and its spec sheet all read it here. (data/fleet.json holds the website's copy, as a web page
+// cannot read this file; a test says so when the two differ.) "UHS Kintsugi" is a placeholder until
+// everybody votes on one (docs/design/game-setting-and-intro.md 10.3). "The mothership" is the kind of ship. "Homestead" is the
 // name of a start, the home a family lives in aboard it (data/homes/starts.ron), not the ship.
 //
 // Before v0.1225 these numbers lived hardcoded in the engine's frame loop and
@@ -27,7 +29,7 @@
 // frozen-lighting behaviour as a deliberate choice.
 (
     id: "home",
-    name: "UHS Mothership",
+    name: "UHS Kintsugi",
     parent: "earth",
     orbit: (
         // Synchronous derives the semi-major axis from Earth's rotation period

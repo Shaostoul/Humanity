@@ -438,6 +438,8 @@ pub mod plot_copies;
 pub(crate) mod surroundings;
 /// The fence round the pasture belt (docs/design/ship-animals.md, rung 3).
 pub mod pasture;
+/// The house numbers by the gates (docs/design/ship-homes-and-logistics.md question 19).
+pub mod house_signs;
 pub mod frame_build_ghosts;
 pub mod frame_build_gizmos;
 pub mod frame_build_helpers;

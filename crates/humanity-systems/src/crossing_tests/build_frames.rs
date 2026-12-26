@@ -53,12 +53,14 @@ fn frames_of_the_shipped_ship() {
     want.extend(relay.plots.iter().map(|p| format!("plot:{}", p.id)));
     assert_eq!(ids, want, "the relay's frames");
     let plots: Vec<&str> = relay.plots.iter().map(|p| p.id.as_str()).collect();
-    // The homesteads, then the commons and parks across Main Street (2026-12-20): plots too, each a frame
+    // The homesteads, then the commons and parks among them (2026-12-20): plots too, each a frame
     // nobody holds (nobody claims one), so nobody builds in one yet.
     let homes = plots.iter().take_while(|id| humanity_ship::home_cells::PlotKey::of(id).is_some()).count();
-    assert!(homes >= 112, "{homes} homes");
-    assert_eq!((plots[0], plots[1]), ("r0-32-0", "r0-35-1"), "the homesteads, home 1 and then from the ring's middle out: {plots:?}");
-    assert_eq!(plots[homes..], ["commons-r7", "commons-r15", "park-r23", "park-r31", "park-r39", "park-r47"], "then the commons and the parks");
+    assert!(homes >= 106, "{homes} homes");
+    assert_eq!((plots[0], plots[1]), ("r0-32-0", "r0-34-2"), "the homesteads, the first plot and then from the ring's middle out: {:?}", &plots[..homes.min(20)]);
+    let shared = &plots[homes..];
+    assert!(shared.iter().all(|id| humanity_ship::ring_plots::shared_cell_plot(id).is_some()), "then the shared cells: {shared:?}");
+    assert!(["commons-r0-41-1", "park-r0-36-1"].iter().all(|id| shared.contains(id)), "the commons and the parks: {shared:?}");
     assert_eq!(ids[0], "zone:commons", "the Commons first, where a guest arrives");
     for zone in ["zone:town-centre", "zone:commons-2", "zone:spine"] {
         assert!(ids.contains(&zone), "{zone} is a frame: {ids:?}");
