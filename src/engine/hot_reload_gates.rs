@@ -131,6 +131,10 @@ pub(crate) fn poll_and_apply(state: &mut crate::engine::state::EngineState) {
     if changes.iter().any(|c| c.replace('\\', "/").contains(crate::renderer::clear_water::FILE)) {
         gpu!(state).renderer.clear_water.reread();
     }
+    // Leaves and grass in the light (2026-12-25): the same for data/lighting/leaves.ron.
+    if changes.iter().any(|c| c.replace('\\', "/").contains(crate::renderer::leaves::FILE)) {
+        gpu!(state).renderer.leaf_light.reread();
+    }
     // Clear tanks and pipes (2026-12-24): the same for data/homes/clear_vessels.ron.
     if changes.iter().any(|c| c.replace('\\', "/").contains(humanity_ship::clear_vessels::FILE)) {
         state.clear_vessels.reread();

@@ -44,6 +44,11 @@ use std::sync::atomic::{AtomicU64, Ordering};
 use std::sync::{Mutex, OnceLock};
 use std::time::{Duration, Instant};
 
+mod held_up;
+mod usual;
+
+pub use held_up::Busy;
+
 /// Smoothing factor for the per-frame numbers: each frame contributes 15% of
 /// the displayed value. Fast enough to see a spike, slow enough to read.
 const EMA_ALPHA: f32 = 0.15;
@@ -249,6 +254,10 @@ struct Store {
     worst_since: Option<Instant>,
     /// The last `SPIKES_KEPT` slow frames, oldest first (`note_spike`).
     spikes: std::collections::VecDeque<Spike>,
+    /// Every id's last values, for what a picture usually costs (frame_costs/usual.rs).
+    recent: usual::Recent,
+    /// Processor time so far when the last frame began (frame_costs/held_up.rs).
+    cores_then: Option<held_up::SoFar>,
 }
 
 /// A frame whose work (`cpu.frame_total`) ran more than `SPIKE_OVER_MS` over its average, and what
@@ -262,6 +271,11 @@ pub struct Spike {
     /// The frame's work (`cpu.frame_total`) and its running average before it, ms.
     pub frame_ms: f64,
     pub avg_ms: f64,
+    /// What the main thread itself worked in it, ms, all its spans together: the rest it waited. None
+    /// where the platform doesn't count it.
+    pub own_ms: Option<f64>,
+    /// How busy the PC's cores were meanwhile, and the game's share of it: who held it up.
+    pub busy: Option<Busy>,
     /// That frame's largest stages (`cpu.*`, not spans), ms, largest first.
     pub stages: Vec<Entry>,
     /// That frame's spans by their own CPU time (where the platform counts it, else their clock
@@ -272,15 +286,17 @@ pub struct Spike {
 /// A frame this much (ms) over its average work is a spike: the goal's "a few milliseconds"
 /// (sim-frame-cost.md, Stutter, item 4).
 pub const SPIKE_OVER_MS: f64 = 4.0;
-/// How many spikes are kept (the newest).
+/// How many spikes are kept (the newest, `make_room`).
 pub const SPIKES_KEPT: usize = 32;
+/// How many of them may be freezes.
+const FREEZES_KEPT: usize = SPIKES_KEPT / 2;
 /// How many of a spike's stages and spans are kept, the largest.
 const SPIKE_PARTS: usize = 8;
 
 /// Keep the frame just closed if its work ran `SPIKE_OVER_MS` over its average (`avg`, the running
 /// average before it): its largest stages and its spans, largest first. The ids that only measure
 /// the frame as a whole or its waiting are left out of the parts.
-fn note_spike(s: &mut Store, at_s: f64, avg: f64, frame: &[Entry], thread: &[Entry]) {
+fn note_spike(s: &mut Store, at_s: f64, avg: f64, frame: &[Entry], thread: &[Entry], busy: Option<Busy>) {
     let Some(total) = frame.iter().find(|e| e.id == "cpu.frame_total").map(|e| e.value) else { return };
     if avg <= 0.0 || total <= avg + SPIKE_OVER_MS {
         return;
@@ -304,9 +320,20 @@ fn note_spike(s: &mut Store, at_s: f64, avg: f64, frame: &[Entry], thread: &[Ent
     }
     let spans = top(spans);
     if s.spikes.len() >= SPIKES_KEPT {
-        s.spikes.pop_front();
+        make_room(&mut s.spikes);
     }
-    s.spikes.push_back(Spike { at_s, frame_ms: total, avg_ms: avg, stages, spans });
+    let own_ms = (!thread.is_empty()).then(|| thread.iter().map(|e| e.value).sum());
+    s.spikes.push_back(Spike { at_s, frame_ms: total, avg_ms: avg, own_ms, busy, stages, spans });
+}
+
+/// Drop one of the kept frames, the oldest of its kind. A FREEZE (twice its average and more) is what somebody feels, and where
+/// pictures take 45 ms every tenth is 4 ms over: those pushed a freeze out within seconds (2026-12-25). So up to
+/// `FREEZES_KEPT` freezes stay however many small ones come after them.
+fn make_room(kept: &mut std::collections::VecDeque<Spike>) {
+    let freeze = |k: &Spike| k.frame_ms >= 2.0 * k.avg_ms;
+    let many = kept.iter().filter(|k| freeze(k)).count() > FREEZES_KEPT;
+    let at = kept.iter().position(|k| freeze(k) == many).unwrap_or(0);
+    kept.remove(at);
 }
 
 /// The slow frames kept (`note_spike`), oldest first.
@@ -456,9 +483,11 @@ pub fn publish_gpu_frame(samples: &[(&'static str, f32)]) {
                 .map(|(_, v)| *v)
                 .unwrap_or(0.0);
             ema_into(&mut s.gpu, id, v as f64);
+            s.recent.keep(usual::Column::Gpu, id, v as f64);
         }
         for (id, v) in totals {
             if !s.gpu.iter().any(|e| e.id == id) {
+                s.recent.keep(usual::Column::Gpu, id, v as f64);
                 s.gpu.push(Entry { id, value: v as f64 });
             }
         }
@@ -599,6 +628,23 @@ pub fn set_vram_keyed(bucket: &'static str, key: u64, bytes: u64) {
     set_vram(bucket, total);
 }
 
+/// COUNTS beside the milliseconds: how many of something the last frame did (`draw.scene_sent`, the things the scene pass
+/// sent, renderer/in_view.rs), so that a cost can be read against what caused it. A store of its own: a count is no cost, is
+/// not averaged, and has no row in a pie.
+static COUNTS: Mutex<std::collections::BTreeMap<&'static str, u64>> = Mutex::new(std::collections::BTreeMap::new());
+
+/// Set one of the last frame's counts.
+pub fn set_count(id: &'static str, n: u64) {
+    if let Ok(mut c) = COUNTS.lock() {
+        c.insert(id, n);
+    }
+}
+
+/// One of the last frame's counts, None while nothing has counted it.
+pub fn count(id: &str) -> Option<u64> {
+    COUNTS.lock().ok().and_then(|c| c.get(id).copied())
+}
+
 /// Set a RAM bucket, in bytes.
 pub fn set_ram(id: &'static str, bytes: u64) {
     if let Ok(mut s) = store().lock() {
@@ -646,20 +692,28 @@ pub fn begin_frame() {
         s.has_frames = true;
         let accum = std::mem::take(&mut s.cpu_accum);
         note_worst(&mut s, now, frame_ms, &accum);
+        if let Some(ms) = frame_ms {
+            s.recent.picture(ms);
+        }
         // The spans' own CPU time: averaged like the stages, worst-tracked in the same windows.
         let thread_accum = std::mem::take(&mut s.thread_accum);
         // A slow frame, with what made it slow, against the average before it.
         let avg_total = s.cpu.iter().find(|e| e.id == "cpu.frame_total").map_or(0.0, |e| e.value);
         let at_s = now.saturating_duration_since(epoch()).as_secs_f64();
-        note_spike(&mut s, at_s, avg_total, &accum, &thread_accum);
+        let cores = held_up::so_far();
+        let busy = cores.zip(s.cores_then).and_then(|(now, then)| now.since(&then));
+        s.cores_then = cores;
+        note_spike(&mut s, at_s, avg_total, &accum, &thread_accum, busy);
         let ids: Vec<&'static str> = s.thread.iter().map(|e| e.id).collect();
         for id in ids {
             let v = thread_accum.iter().find(|e| e.id == id).map(|e| e.value).unwrap_or(0.0);
             ema_into(&mut s.thread, id, v);
+            s.recent.keep(usual::Column::Thread, id, v);
         }
         for e in &thread_accum {
             if !s.thread.iter().any(|x| x.id == e.id) {
                 s.thread.push(Entry { id: e.id, value: e.value });
+                s.recent.keep(usual::Column::Thread, e.id, e.value);
             }
             match s.thread_worst_cur.iter_mut().find(|w| w.id == e.id) {
                 Some(w) => w.value = w.value.max(e.value),
@@ -672,9 +726,11 @@ pub fn begin_frame() {
         for id in ids {
             let v = accum.iter().find(|e| e.id == id).map(|e| e.value).unwrap_or(0.0);
             ema_into(&mut s.cpu, id, v);
+            s.recent.keep(usual::Column::Cpu, id, v);
         }
         for e in accum {
             if !s.cpu.iter().any(|x| x.id == e.id) {
+                s.recent.keep(usual::Column::Cpu, e.id, e.value);
                 s.cpu.push(e);
             }
         }
@@ -692,6 +748,7 @@ pub fn discard_frame() {
         s.thread_accum.clear();
         // Drop the clock too: the gap spent sitting in a menu is not a frame.
         s.last_frame_start = None;
+        s.cores_then = None;
     }
 }
 
@@ -766,6 +823,8 @@ pub fn snapshot_json() -> serde_json::Value {
         "cpu_ms": col(&s.cpu),
         "vram_bytes": col(&s.vram),
         "ram_bytes": col(&s.ram),
+        // How many of something the last frame did, beside what it cost (`set_count`).
+        "counts": COUNTS.lock().map(|c| serde_json::json!(*c)).unwrap_or_default(),
         // Passes refused a timestamp slot in the last world frame (0 = every
         // pass was timed). Non-zero means the `gpu_ms` column is missing
         // passes and MAX_TIMED_PASSES needs raising.
@@ -774,6 +833,9 @@ pub fn snapshot_json() -> serde_json::Value {
         // sim-frame-cost.md): a span whose worst is far above its average is a periodic spike.
         "frame_ms_worst": worst_frame,
         "cpu_worst_ms": col(&worst_cpu),
+        // What a picture usually costs, over the last 120 of them without the slowest and the fastest tenth: what a rig
+        // should read. The averages above follow the last six or seven, the one that saves the rig's screenshot among them.
+        "usual": store().lock().map(|s| s.recent.json()).unwrap_or_default(),
         // Each span's own CPU time (the thread's cycles, so OS pauses and waits are left out):
         // average and worst. Empty where the platform cannot count a thread's cycles.
         "thread_ms": col(&thread_avg),
@@ -784,6 +846,9 @@ pub fn snapshot_json() -> serde_json::Value {
             "at_s": k.at_s,
             "frame_ms": k.frame_ms,
             "avg_ms": k.avg_ms,
+            "own_ms": k.own_ms,
+            "pc_busy": k.busy.map(|b| b.pc),
+            "game_busy": k.busy.map(|b| b.game),
             "stages": k.stages.iter().map(|e| serde_json::json!([e.id, e.value])).collect::<Vec<_>>(),
             "spans": k.spans.iter().map(|e| serde_json::json!([e.id, e.value])).collect::<Vec<_>>(),
         })).collect::<Vec<_>>(),
@@ -1220,7 +1285,7 @@ mod tests {
     /// A SLOW FRAME IS KEPT WITH ITS OWN PARTS (stutter survey 2, 2026-10-31): a frame whose work
     /// runs more than `SPIKE_OVER_MS` over its average is kept with that frame's largest stages
     /// and its spans by their own CPU time; a frame within it is not; only the newest
-    /// `SPIKES_KEPT` stay.
+    /// `SPIKES_KEPT` stay, and small ones never push the last freezes out.
     #[test]
     fn a_slow_frame_is_kept_with_what_made_it_slow() {
         let _g = serial();
@@ -1230,20 +1295,30 @@ mod tests {
             vec![e("cpu.frame_total", total), e("cpu.scene", scene), e("cpu.present_wait", 20.0), e("cpu.near_shade", 0.2), e("cpu.span.world_passes", scene + 1.0)]
         };
         let own = |v: f64| vec![e("cpu.span.world_passes", v), e("cpu.span.ecs", 0.5)];
-        note_spike(&mut s, 1.0, 13.0, &frame(16.5, 3.0), &own(4.0));
+        note_spike(&mut s, 1.0, 13.0, &frame(16.5, 3.0), &own(4.0), None);
         assert!(s.spikes.is_empty(), "3.5 ms over is within the goal");
-        note_spike(&mut s, 2.0, 13.0, &frame(25.0, 12.0), &own(12.5));
+        let busy = Some(Busy { pc: 0.9, game: 0.1 });
+        note_spike(&mut s, 2.0, 13.0, &frame(25.0, 12.0), &own(12.5), busy);
         assert_eq!(s.spikes.len(), 1, "12 ms over is a spike");
         let k = &s.spikes[0];
         assert_eq!((k.at_s, k.frame_ms, k.avg_ms), (2.0, 25.0, 13.0));
+        assert_eq!((k.own_ms, k.busy), (Some(13.0), busy), "what the thread worked itself, and how busy the PC was");
         assert_eq!(k.stages.first().map(|x| x.id), Some("cpu.scene"), "the largest stage first, the frame's whole and its waiting left out: {:?}", k.stages);
         assert!(k.stages.iter().all(|x| x.id.split('.').nth(1) != Some("span") && x.id != "cpu.present_wait"), "{:?}", k.stages);
         assert_eq!(k.spans.first().map(|x| (x.id, x.value)), Some(("cpu.span.world_passes", 12.5)), "a span by its own CPU time: {:?}", k.spans);
         for i in 0..SPIKES_KEPT + 3 {
-            note_spike(&mut s, 10.0 + i as f64, 13.0, &frame(30.0, 15.0), &own(15.0));
+            note_spike(&mut s, 10.0 + i as f64, 13.0, &frame(30.0, 15.0), &own(15.0), None);
         }
         assert_eq!(s.spikes.len(), SPIKES_KEPT, "the newest kept");
         assert_eq!(s.spikes.back().map(|k| k.at_s), Some(10.0 + (SPIKES_KEPT + 2) as f64));
+        // Those were freezes, all of them. Half of the places go to the small ones that come after, and no more.
+        for i in 0..SPIKES_KEPT * 3 {
+            note_spike(&mut s, 100.0 + i as f64, 13.0, &frame(18.0, 5.0), &own(5.0), None);
+        }
+        let freezes: Vec<f64> = s.spikes.iter().filter(|k| k.frame_ms > 26.0).map(|k| k.at_s).collect();
+        assert_eq!((s.spikes.len(), freezes.len()), (SPIKES_KEPT, FREEZES_KEPT), "the freezes stay");
+        assert_eq!(freezes.last(), Some(&(10.0 + (SPIKES_KEPT + 2) as f64)), "the newest of them");
+        assert_eq!(s.spikes.back().map(|k| k.at_s), Some(100.0 + (SPIKES_KEPT * 3 - 1) as f64), "and the newest of all");
     }
 
     /// A stage that stops running must decay to zero instead of sticking in

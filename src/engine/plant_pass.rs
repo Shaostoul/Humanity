@@ -106,6 +106,12 @@ impl BuiltGroup {
             + self.trees.iter().flat_map(|t| t.meshes()).map(|m| m.vertices.len()).sum::<usize>()
     }
 
+    /// Tells every leaf how open it stands among its neighbours (renderer/leaf_depth.rs): the plants of this machine, garden or
+    /// tree together. Done here on the worker, not in [`build_group`]: the pictures of far plots read plain directions.
+    pub fn tell_open(&mut self, inside: &crate::renderer::leaves::Inside) {
+        crate::renderer::leaf_depth::tell(&mut self.procedural.vertices, &self.procedural.indices, inside);
+    }
+
     /// Its meshes for [`geometry_checksum`]: procedural, rigid, then models.
     /// An empty rigid mesh is left out, so a machine with no mushrooms has
     /// the checksum it had before the rigid mesh existed.
@@ -175,6 +181,7 @@ pub(crate) fn spawn(job: Job, tx: mpsc::Sender<WorkerMsg>) {
 
 fn run_job(job: Job, tx: &mpsc::Sender<WorkerMsg>) {
     let t0 = std::time::Instant::now();
+    let inside = crate::renderer::leaves::Leaves::read().inside;
     let assets = crate::assets::AssetManager::new(job.data_dir.clone());
     let mut known = job.models;
     let mut missing = job.missing;
@@ -206,6 +213,7 @@ fn run_job(job: Job, tx: &mpsc::Sender<WorkerMsg>) {
             break;
         }
         let mut built = build_group(g, &job.visuals, &mut lookup);
+        built.tell_open(&inside);
         if job.checksum {
             built.checksum = Some(geometry_checksum(&built.meshes()));
         }
@@ -606,7 +614,7 @@ fn stand_tree(packed: &mut PlantMeshBuilder, planet: &mut Vec<PlanetTree>, tree:
 
 /// The seed of slot `slot` of job `job_key`: every plant of that plot draws from it (its spots,
 /// `plot_plants`; each spot's shape or turn, `spot_seed`). The far gardens' pictures read it too
-/// (`plot_gardens::impostor_instances`), so a picture of a stage model stands where, turned as, its
+/// (`plot_gardens::draw_impostors`), so a picture of a stage model stands where, turned as, its
 /// far mesh stood.
 pub(crate) fn slot_seed(job_key: &str, slot: u32) -> u64 {
     use std::hash::{Hash, Hasher};
@@ -698,6 +706,41 @@ mod tests {
         assert!(far.vertices.len() * 2 < whole.vertices.len(), "a far garden's trees are plain ones: {} of {}", far.vertices.len(), whole.vertices.len());
         let foot = |m: &PlantMeshBuilder| m.vertices.iter().filter(|v| v.position[0] < 15.0).map(|v| v.position[1]).fold(f32::MAX, f32::min);
         assert!((foot(&whole) - foot(&alone) - 0.5).abs() < 0.05, "the trees stand on the ground at 0.5 m: {} against {}", foot(&whole), foot(&alone));
+    }
+
+    /// THE LEAVES LOW IN THE MIDDLE OF A FULL BED ARE DARKER THAN ITS TOP ONES once they are told how open they stand; each keeps
+    /// the way it looks and its place. (At its rim the light comes in from the side: the whole bed's lowest third has 0.62 of the
+    /// light, its top 0.72.)
+    #[test]
+    fn plant_pass_tells_a_beds_leaves_how_open_they_stand() {
+        let job = GroupJob {
+            key: "bed".into(),
+            sig: 1,
+            layout: GroupLayout::Plots { pos: Vec3::ZERO, yaw_deg: 0.0, rects: vec![PlotRect { center: [0.0, 0.0], size: [1.2, 1.2], floor: 0.0 }] },
+            crops: vec![crop("kale", 0, 0.9, 36)],
+            cap_share: 1.0,
+        };
+        let mut built = build_group(&job, &visuals(), &mut |_| None);
+        let before = built.procedural.vertices.clone();
+        built.tell_open(&crate::renderer::leaves::Leaves::read().inside);
+        let after = &built.procedural.vertices;
+        let high = before.iter().map(|v| v.position[1]).fold(0.0, f32::max);
+        let mut light = [(0.0f32, 0.0f32); 2];
+        for (b, a) in before.iter().zip(after) {
+            assert_eq!((b.position, b.uv), (a.position, a.uv));
+            let (was, is) = (b.direction(), a.direction());
+            assert!(was.dot(is) > 0.9999, "a leaf that looked {was} looks {is}");
+            // Open to above, in front of the corner.
+            let open = a.leaf_open()[0];
+            let part = (b.position[1] / high * 3.0) as usize;
+            let middle = Vec3::new(b.position[0], 0.0, b.position[2]).length() < 0.35;
+            if middle && part != 1 {
+                let l = &mut light[usize::from(part > 1)];
+                *l = (l.0 + open, l.1 + 1.0);
+            }
+        }
+        let [low, top] = light.map(|(sum, n)| sum / n);
+        assert!(low < 0.85 * top, "the lowest third in the middle of a bed has {low} of the light, its top {top}");
     }
 
     fn tower(n: u32) -> GroupJob {

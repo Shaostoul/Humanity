@@ -2,7 +2,7 @@
 
 Code: `src/renderer/surface_finishes.rs`, `assets/shaders/pbr/88-surface-finishes.wgsl`.
 Data: `data/materials/surface_finishes.ron`; a body's regions name theirs in `data/characters/bodies/*.ron`.
-Checked against the code: 2026-12-23.
+Checked against the code: 2026-12-25.
 
 A surface used to be a colour and a gloss, so a face was painted plaster, a shirt was matt plastic and an eye
 three flat rings. A finish says how a surface takes light past that. It is a row in a data file, and a material
@@ -40,6 +40,9 @@ says so beside each.
 block. The surface shader asks `material.finish[0].x` and nothing else when there is none, and the whole part is
 behind the switch `HAS_FINISHES`, so ground, water, plants and clouds are compiled without it. No pictures, no
 extra pass, no video memory past 80 bytes a material.
+
+Every light goes through it: the key light, a room's lamps and screens, a light you carry, and since 2026-12-25 the ship's street
+lamps, which until then lit a face as they light a wall ([lighting.md](lighting.md) 2.4d).
 
 The softness is a short formula in place of a look-up picture: light's flat edge run through the published
 profile. `surface_finishes_tests.rs` lays the profile over a ball the long way and compares.

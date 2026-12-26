@@ -8564,6 +8564,7 @@ he noticed the "2+ hour task".
 - **Fix**: every signature a person's key makes for a server names it. Requests: `hum/request/v2\n{audience}\n{purpose}\n{timestamp}`; sign-ins: `hum/identify/v2\n{audience}\n{nonce}\n{key}`, the audience the address the app connected to (`audience_of`, the website's `location.host`), never anything the server says; the apps sign only a nonce of a relay's shape. Each relay checks the audience against its own names (`src/relay/audience.rs`: `PUBLIC_HOSTS`, the origins in `ALLOWED_ORIGINS`, `TURN_PUBLIC_HOST`, loopback names only when listening on loopback; a desktop node sets its own), refusing others in words naming both; an HTTP request's claimed audience is its `Host`. Keys are taken only as lowercase hex of a full Dilithium3 key. The replay memory (`src/relay/replay_memory.rs`) holds fixed 16-byte entries under a fixed route tag, recorded only after the cheap checks and the signature, at most 200,000, oldest first. A request older than the relay's start is refused. Purposes name the method and a BLAKE3 hash of any body, the bug, the file, the group, the whole order, the review's rating and words; the admin federation route is deleted. Profile copies open with `hum/profile/v1`. Changed scripts carry `?v=20261121`, and `scripts/tests/fixtures/script-versions.json` pins the bytes each version means (`scripts/record-script-versions.js`).
 - **Held by**: `src/relay/audience_tests.rs` (two relays: a request and a sign-in made for A refused by B, in words naming both, and taken by A; a server passing another's challenge through gets no socket and no link code; a request from before a restart refused; an upper-cased key refused), `signed_request_tests.rs` (every route family: the request signed for another server refused, sent plainly or naming that server), `replay_memory.rs` (one key one entry; a flood bounded), `group_reads_tests.rs` (a read signed for one target reads no other), the protocol crate's fixture tests (`signed-request-v2.json`: requests, sign-ins, audiences), `src/net/identity.rs` (`a_sign_in_names_the_address_this_app_opened`), `scripts/tests/signed-request-web.test.js`, `script-versions-web.test.js`, `files-web.test.js`, `trade-page-web.test.js`. Each seen red first (the evidence is in each test's comment).
 - **Left as it is, on purpose**: the server that IS the audience receives the signature and can use it there, once; over plain http whoever answers for the name is that name (https is what binds it). Slash commands carry no signature of their own: they run on the socket's identity, proven to this relay by a fresh nonce bound to its name, and anyone able to sign a command could sign the sign-in. The account export and the recovery withdraw and "not me" act on the signer's own account alone, so the key is their target. A home node reached by a public address needs that address in `PUBLIC_HOSTS` set by hand (docs/design/in-app-ops.md logs the missing field).
+
 ## BUG-403: relays that shared a name took each other's signatures, a sign-in could name any of a relay's names, the desktop could sign for one server and send to another, and the refusals listed every name (FIXED 2026-11-21, found 2026-11-21)
 
 **Found by** the review of BUG-402's fix (2026-11-21), which confirmed the audience line holds for relays with unique names.
@@ -9135,6 +9136,7 @@ he noticed the "2+ hour task".
 - **Fix, part 3 (room lines and the Tasks board, which part 2 left as "Not done (1)", the same day)**: on `resync` both apps read the OPEN room again through the read it got when it was opened (its newest lines, the desktop 50 and the website 100, and now its reactions and pins beside them) and take what comes into what is shown. Each line shows once (by who wrote it and when). A skipped line goes in its place, never just at the bottom: the desktop puts it after the line the server lists before it; the website holds the live lines that arrive while the read is out and handles them after it, so every line it draws goes below the older ones (a web row's sender grouping is decided by the row above it). An edit skipped on the way is taken, never on the line being edited here; the reactions are exactly the server's when its answer holds them all (so one taken back while behind is gone; an answer that may be cut short only adds); the pins are the server's list; a line of mine the server has is marked posted, its echo skipped or not. The server has no way to ask for the lines before its newest page, so a gap longer than one read is said, never silent: when the read is full, its oldest line was not shown and an older one was, a line in the app's own voice (`chat.room_gap`) stands where lines are missing and says the server still keeps them. Nothing is read for a direct message, a group or the scratch pad (their history lives on the device). Parked servers read their bridged rooms again, since they keep those lines in memory for the Commons view. The Tasks board: the desktop asks for it again (`task_list`, as on every connect); the website reads `/api/tasks` again, asks for the projects again, and redraws an open task's drawer or closes it when its task is gone (a failed read leaves the board shown as it was). Found on the way and fixed with it: the website never read the open room again after a lost connection (the bug's text said both apps did; only the desktop did), so a new socket after the first now runs the same catch-up; its channel-open read drew a line twice when the same line had come live while the read was out; and the desktop's read dropped a reply's context and never loaded the reactions and pins of any room but the one it opened first. Where: the desktop `src/gui/pages/chat/room_history.rs` (`on_resync`, `read_room`, `take_room`; the merge moved there out of `src/engine/net_route.rs` `chat_history_pump`, which still runs the read on its thread), the pump's `resync` arm in `src/engine/frame_ws_poll.rs`, `src/gui/pages/tasks.rs` `ask_board_again` and `src/engine/bg_connections.rs` `bg_resync`; the website `web/chat/chat-room-history.js` (`catchUpRoom`, `takeRoomPage`), `web/chat/app.js` (the `resync`, `chat` and first-`peer_list` cases, `switchChannel`, `loadHistory`), `web/chat/chat-messages.js` `takeRoomReactions`, and `web/pages/tasks-app.js` `boardResync`. Two races remain and are accepted: a reaction toggled while the read is on its way (one round trip) can be counted against an answer that already holds it, until the next toggle or the room is opened again; and a delete skipped on the way stays shown until the room is opened again, since a line missing from the read may only be older than it.
 - **Held by (part 3)**, each seen red first against the code before it: in `src/engine/room_history_tests.rs`, `a_resync_reads_the_open_room_again_and_a_skipped_line_shows_once_in_its_place` ("a resync reads the open room again" against the old `resync` arm; "the skipped line shows once, in its place" against the old merge, which put it below the later line), `a_resync_asks_for_the_servers_board_again` ("the board is asked for again"), `a_room_read_takes_edits_reactions_and_pins_from_the_server` ("an edit skipped on the way is taken"), `a_gap_longer_than_one_read_is_marked_never_silent` ("the gap is marked where lines are missing") and `a_parked_server_reads_its_bridged_rooms_again_on_a_resync` ("its bridged room is read again"), with `a_read_that_reaches_back_to_what_was_shown_marks_nothing` beside them; on the website `scripts/tests/room-resync-web.test.js` (app.js, chat-messages.js and chat-room-history.js taken from the page as written; against HEAD's scripts "the open room is read again", "an edit skipped on the way is taken", "the gap is marked where lines are missing" and "a new socket reads the open room again"; with the hold taken out "a live line waits while the read is on its way"; with the reactions only added "the reactions are the server's") and the board test in `scripts/tests/tasks-mine-web.test.js` ("the board is read again").
 - **Not done**: (1) Done, part 3 above. (2) A room line of mine whose echo was skipped reads "not confirmed" after the existing 20 seconds (`line_limit`) and is not sent again: a room keeps no signature to drop a repeat by. Part 3 narrows it: the room read on `resync` marks a line the server has as posted, so what remains is a line the relay refused whose `chat_refused` was skipped, which reads "not confirmed" instead of "Not sent" with its reason. (3) An answer still waiting in the channel when the notice comes finds its send already counted unanswered: a pass is then sent again and the older one withdrawn once the new one is taken, and a direct message may be stored twice and is kept once, as with any answer lost before.
+
 ## BUG-467: on the website, a live room line drew into a direct message or group open over the room (FIXED 2026-12-08, found 2026-12-08)
 
 - **Found**: by the agent closing BUG-466 (1), reading `web/chat/app.js`; confirmed by a test, not reported by a person.
@@ -9490,6 +9492,7 @@ he noticed the "2+ hour task".
 - **Cause**: object records were named by position, so two tabs, each counting what it had stored, overwrote each other's records (an object lost for good); and each tab wrote its own state record, the last writer's outbox winning.
 - **Fix**: each record is named by its object id, so a put is idempotent (`web/shared/org-store.js:85` `recordName`, `:95` `recordsToSave`); and one tab keeps the organisations: the tab holding the Web Locks lock `orgs:<identity>` for its life reads, writes and delivers, another tab says they are open in another tab, with "Use this tab", which takes them once that tab is closed (design v17, X5; `web/shared/org-store.js:130` `holdWriter`, `web/pages/orgs-app.js:85` `ensureWriter`).
 - **Held by**: "BUG-514: two tabs never overwrite each other's objects" (also the writer lock with a fake one-holder `navigator.locks`), red with records named by position: "a reload finds every object" (Y lost).
+
 ## BUG-515: a second copy of a private file set aside in the same second replaced the first (FIXED 2026-12-10, found 2026-12-10)
 
 - **Found**: moving the private stores onto one helper (`crates/humanity-core/src/sealed_file.rs`), comparing their four copies of the set-aside rule.
@@ -11696,6 +11699,7 @@ does something: optical fibre with the fibre machine (ore-to-parts.md rung 4), e
 - **Fix**: `finite_numbers` (`src/relay/handlers/msg_handlers.rs`) takes a place, a rotation or a speed only when every number of it is finite.
 - **Held by**: `only_finite_numbers_are_taken`.
 - **Still to do**: a stored world with one entry that cannot be read should lose that entry and not the rest.
+
 ## BUG-730: the key file's test failed now and then on GitHub although the app was right (FIXED 2026-12-24, found 2026-12-24)
 
 - **Found**: by the Colony spaceship session, twice in run 51536425067, on a branch that changes nothing there. No person met it: the
@@ -11717,6 +11721,7 @@ does something: optical fibre with the fibre machine (ore-to-parts.md rung 4), e
 - **Fix**: `src/net/local_pipe.rs` `connect` asks whether the program at the other end has ended (`has_ended`), and waits until its pipe
   is gone, 5 seconds at most. Then no base service runs there, and the game starts one.
 - **Held by**: `the_pipe_of_a_base_service_that_just_ended_reads_as_none` (Windows), seen red without the fix.
+
 ## BUG-732: your hens stayed behind on somebody else's plot when a server gave you a home (FIXED 2026-12-23, found 2026-12-23)
 
 - **What a person met**: on a shared server your home moves to the plot the server gives you, and your three hens did not come with
@@ -12443,7 +12448,7 @@ on red, green and blue (`renderer/eye_white.rs`), and what is far brighter than 
 - **Fix**: the loader is told points and works out the pixels, for every page alike.
 - **Held by**: `gui::widgets::thumbnails::tests::a_picture_is_read_for_the_screens_own_pixels`.
 
-## BUG-NEW-17: walking along a street counted as visiting a place of the first quest (FIXED 2026-12-24, found 2026-12-24)
+## BUG-802: walking along a street counted as visiting a place of the first quest (FIXED 2026-12-24, found 2026-12-24)
 
 - **Found**: while the town centres past Main Street's were kept out of "Find your bearings".
 - **What a person met**: the quest lists the ship's places and, since 2026-12-23, no street, but every stretch of street walked
@@ -12451,7 +12456,7 @@ on red, green and blue (`renderer/eye_white.rs`), and what is far brighter than 
 - **Fix**: only a place the quest lists counts (`quest_step_at` in `src/relay/handlers/ship_world.rs`).
 - **Held by**: `the_explore_quest_lists_no_passage`, which steps into a street too.
 
-## BUG-NEW-10: past the last open home of a street there was no air (FIXED 2026-12-25, found 2026-12-25)
+## BUG-796: past the last open home of a street there was no air (FIXED 2026-12-25, found 2026-12-25)
 
 **Symptom:** a street is walked on past its last open home since 2026-12-23, along the ring's own paving, and a person who did was
 outside the hull as far as the game knew: no air to breathe, and the cold of space, under the ring's roof.
@@ -12462,7 +12467,7 @@ home is none of them. Found by the garden's test once it stood at the last of th
 **Fix:** over the ring's floor there is the ship's air the whole way round, as high as over a plot (`AirSpaces::ring`). Tests:
 `each_home_breathes_its_own_air` and `the_garden_is_walked_onto_from_its_streets`.
 
-## BUG-NEW-9: at night the stones of a dry wall shone, each in a colour of its own (FIXED 2026-12-25, found 2026-12-24)
+## BUG-795: at night the stones of a dry wall shone, each in a colour of its own (FIXED 2026-12-25, found 2026-12-24)
 
 **Symptom:** from Main Street at night the stone wall across the way stood bright in the dark, its stones white, turquoise, green and beige, with
 no light and shade on them. By day it was right. A pasture's fences glowed as well, fainter.
@@ -12475,7 +12480,7 @@ day the ring's light drowned it.
 **Fix:** a far home's materials say that their corners carry light (`LIT_CORNERS` in `src/engine/plot_copies.rs`) and the shader asks for that mark.
 Test: `only_a_far_homes_corners_are_read_as_light`.
 
-## BUG-NEW-15: a black triangle in one corner of every greenhouse's gable (FIXED 2026-12-25, found 2026-12-25)
+## BUG-800: a black triangle in one corner of every greenhouse's gable (FIXED 2026-12-25, found 2026-12-25)
 
 **Symptom:** the glass over a greenhouse's end wall has one small pane, down by the eaves, that is drawn flat black. Seen from the street in front of
 home number 1 and in every picture with a greenhouse's end in it.
@@ -12486,7 +12491,7 @@ first three corners, and in one of the two tips those hold the doubled corner: n
 **Fix:** the direction comes from the pane's two diagonals, as the house's own gables have it (`across`, crates/humanity-ship/src/greenhouse.rs).
 Test: `every_pane_of_a_greenhouse_looks_somewhere`. Not seen in the game yet.
 
-## BUG-NEW-16: a ragged dark edge inside every window and door (FIXED 2026-12-25, found 2026-12-25)
+## BUG-801: a ragged dark edge inside every window and door (FIXED 2026-12-25, found 2026-12-25)
 
 **Symptom:** with Surface relief on Full, the wall's thickness round a window is bright outside and dark inside, and where the two meet the
 line is torn, like ripped paper. With the relief off the same line is straight.
@@ -12499,7 +12504,7 @@ the room or out of doors.
 85-room-gi.wgsl). Checked in the running game with the shader exchanged live: the same window, torn before and straight after. Test:
 `the_room_gi_sample_is_guarded_by_its_switch_in_the_tail`.
 
-## BUG-NEW-14: if the thread that builds the 3D world failed, Play waited for good (FIXED 2026-12-25, found 2026-12-25)
+## BUG-799: if the thread that builds the 3D world failed, Play waited for good (FIXED 2026-12-25, found 2026-12-25)
 
 **Symptom:** none seen. Found by reading, after a rig's start had not opened the world in three minutes. That start had not failed: its journal shows
 pages drawn all along, at 20 to 180 ms a frame where other starts have 13, so the PC was too busy to finish the shaders in time.
@@ -12511,7 +12516,7 @@ next needed", but Play had long asked and nothing began it again: the page staye
 src/engine/world_prep.rs). The rig waits ten minutes instead of three while the game runs, and keeps the logs of a start that failed
 (scripts/probe-sweep.js). Test: `a_world_nobody_builds_is_built_for_whoever_waits`.
 
-## BUG-NEW-13: at midnight every far home's glass was evenly white (FIXED 2026-12-25, found 2026-12-25)
+## BUG-798: at midnight every far home's glass was evenly white (FIXED 2026-12-25, found 2026-12-25)
 
 **Symptom:** at night the homes across the ring showed whole greenhouses in one pale cream, brighter than the lit streets, while the near
 ones are dark frames with a lit window or two. Seen from a home's garden, from Main Street and from over the roof.
@@ -12524,7 +12529,7 @@ room 1, the lit one nearest the player. A pane's x stays 0 so that the fragment 
 through clear glass. Test: `copies_shade_is_no_rooms_number`. Seen right in the game on 25 December, from a home's
 garden, from Main Street and from over the roof.
 
-## BUG-NEW-18: from above, the roof's dark arches stopped at a line and went pale (FIXED 2026-12-25, found 2026-12-25)
+## BUG-803: from above, the roof's dark arches stopped at a line and went pale (FIXED 2026-12-25, found 2026-12-25)
 
 **Symptom:** a picture from over the ring's roof shows black arches to about 600 m, a pale band beside each of them, and past that only
 the pale bands, so the roof has a visible line round the ring. Thin rows of black dots cross the glass further off.
@@ -12539,16 +12544,18 @@ edge that way was 0 / 0.
 of it, as much of each as you see. The far homes' roofs leaned backward for the same reason. Tests:
 `roof_lines_the_way_across_is_the_way_it_grows`, `roof_lines_far_arches_show_you_their_sides`. Seen right in the game on 25 December: the arches run on dark all the way round.
 
-## BUG-NEW-11: past the last open homes a wall nobody could see stood across every street (FIXED 2026-12-25, found 2026-12-25)
+## BUG-797: past the last open homes a wall nobody could see stood across every street (FIXED 2026-12-25, found 2026-12-25)
 
 **Symptom:** walking a street round the ring past its last open home, a person was stopped at the far side of the next cross path, by
 nothing they could see. Only where the open homes end at a cross path, as they do with 48 columns of them open and not with the first two.
 
-**Cause:** a way's edges stop the walk except where another way opens them, and at both ends (BUG-NEW-10's paving). The streets come to the
+**Cause:** a way's edges stop the walk except where another way opens them, and at both ends (BUG-796's paving). The streets come to the
 last cross path from the homes' side alone, so its other long side stayed shut, 2.6 km of it.
 
 **Fix:** the long side of a cross path that no open street comes to is open to the walk as well (`way_onward_cuts`). Tests:
 `a_street_goes_on_past_the_last_cross_path` and `a_walk_right_round_the_ring_comes_home`, which found it.
+
+## BUG-804: homes near you lost the walls between their windows, and their roofs (FIXED 2026-12-25, found 2026-12-25)
 
 ## BUG-NEW-26: the crops in the garden beds were grey lumps, and roots stuck out of the beds' sides (FIXED 2026-12-25, found 2026-12-25)
 
@@ -12586,6 +12593,32 @@ as a direction, so a face went with a plate of the ring's floor that could be an
 **Fix:** `soft_edges::direction` gives the way a corner looks whether it has been told of its edges or not, and `by_plate` asks that. Test:
 `frame_floor_a_house_told_of_its_edges_stays_where_it_is`.
 
+## BUG-NEW-31: at night people on the ship's streets looked like painted plaster, black under the chin (FIXED 2026-12-25, found 2026-12-25)
+
+**Symptom:** under the street lamps a face had a hard edge between light and black, eyes had no glint, and everything that faces down (a
+chin, the underside of a bench or a table) was black over brightly lit paving.
+
+**Cause:** two. The street lamps stand in no list, so their shader file has a loop of its own, and that loop lit every surface as plain
+paint: the soft edge of skin, the shine of cloth and the wet front of an eye were only in the loop for a room's lamps. And the
+light the ground sends up on a ring (`ring_env`) is worked out from the strip of light under the roof, which at night is all but out. The
+lamps' light on the paving was never sent back.
+
+**Fix:** a surface with a finish takes the street lamps through `finish_light`, as it takes a room's; and each lamp's pool of light on the
+ground sends one bounce back up, in the ground's own colour (87-street-lamps.wgsl, docs/design/lighting.md 2.4d). Tests:
+`the_light_a_lit_street_sends_back_is_its_pool_added_up`, `a_colour_in_one_number_comes_back`. Not seen in the game yet.
+
+## BUG-NEW: the Commons' walks and market were bare steel, which the noon light turned white (FIXED 2026-12-25, found 2026-12-24)
+
+**Symptom:** at noon the ground between the Commons' lawns, before the mess hall and round the market, was one even white with
+nothing on it, and in the evening the brightest thing in sight.
+
+**Cause:** as the town square's (BUG-781): the greens' plan said that what is no lawn "stays paved" and laid nothing there, so what
+was seen was the deck's bare steel, which sends back 0.55 of the light.
+
+**Fix:** the plan lays the whole of it in the squares' paving (`floor` in `data/homes/gardens/commons_court.ron`), and the lawns, beds
+and meadows lie in that. Test: `every_planted_plot_stands_on_its_ground` now asks for the Commons' greens too, every part of them.
+Not seen in the game yet.
+
 ## BUG-NEW-27: the game ended at start without a word, its first thread out of stack (FIXED 2026-12-25, found 2026-12-25)
 
 A release build of the new ship joined with this branch ended about a second after it began, before its window showed anything: exit code
@@ -12597,3 +12630,16 @@ their own, and GitHub starts the program on Linux only.
 
 Fixed: build.rs asks for 8 MB, as the other two have, and `the_first_thread_has_room_for_the_app` keeps it at sixteen times the state's
 size. The same program, with only that number changed in its header, started and reached the world.
+
+## BUG-NEW: a tree's trunk stood black in bright light, its bark like a snake's skin (FIXED 2026-12-25, found 2026-12-25)
+
+**Seen:** the trunk of a cherry on Main Street at noon, a metre away: nearly black, in cells as large as a hand, with the paving beside it
+bright. From across the street every cherry's trunk was a black line.
+
+**Cause, two things.** The colour: `data/vegetation/trees.ron` gave a cherry's bark 0.047 of green light, and every kind but the birch 0.05 to 0.1.
+Ten kinds measured in the wild (Juola, Hovi and Rautiainen 2022) send back 0.111 to 0.23. And the pattern: the shader's cells were
+26 cm wide and 62 cm tall, made for a forest's giants, so a trunk 15 cm thick stood inside one.
+
+**Fix:** the measured colours, each the mean of its bark, in the forest's bark pictures too; and furrows a centimetre and a half
+apart for wood without a picture (`81-leaves.wgsl` `bark_at`). Tests: `a_trunk_is_as_light_as_trunks_are`,
+`bark_is_as_light_close_by_as_from_afar`. Not seen in the game yet.

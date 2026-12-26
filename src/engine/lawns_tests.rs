@@ -352,6 +352,36 @@ fn a_round_bed_is_planted_and_the_lawn_closes_over_its_edge() {
     assert!(blades.iter().all(|p| off(*p) > 1.05 - PATCH_M * 0.73) && blades.iter().any(|p| off(*p) < 1.05), "blades in its middle, or none over its edge");
 }
 
+/// WHAT IS PLANTED STANDS IN ITS OWN SHADE: every corner of a border's plants is told how open it stands, near and far, and is no
+/// blade of grass; it looks the way it did before it was told; and low in the plants there is less light than in their upper halves.
+#[test]
+fn what_is_planted_stands_in_its_own_shade() {
+    let g = grown("garden_border", Vec3::ZERO, Vec3::new(12.0, 0.0, 2.0));
+    let lay = g.lay.as_ref().expect("a border grows");
+    let made_of = PlantVisualRegistry::from_ron(&std::fs::read_to_string(data().join(PLANTS_FILE)).expect("the plants' file")).expect("it reads");
+    assert!(lay.plants.len() > 5);
+    let (mut low, mut high) = ((0.0, 0), (0.0, 0));
+    for (id, plant) in &lay.plants {
+        for (variant, row) in plant.looks.iter().enumerate() {
+            for (((vs, _), _), detail) in row.iter().zip(DETAILS) {
+                let mut b = PlantMeshBuilder::new();
+                build_crop(&mut b, made_of.crop(id).expect("its row"), Growing { t: 1.0, wilt: 0.0, detail, soil: OPEN_GROUND }, variant as u64);
+                let ((untold, _), _) = one_high(b.vertices, b.indices);
+                assert_eq!(vs.len(), untold.len());
+                for (v, was) in vs.iter().zip(&untold) {
+                    let open = v.leaf_open();
+                    assert!(open.iter().all(|o| *o > 0.0) && v.leaf_spot().kind != 255, "{id}: {v:?}");
+                    assert!((v.direction() - was.direction()).length() < 2.0e-3 && v.position == was.position, "{id}: {v:?} was {was:?}");
+                    let sum = if v.position[1] < 0.5 { &mut low } else { &mut high };
+                    *sum = (sum.0 + open[0], sum.1 + 1);
+                }
+            }
+        }
+    }
+    let mean = |s: (f32, i32)| s.0 / s.1 as f32;
+    assert!(mean(low) < mean(high) - 0.05, "low in the plants {} of the light from above, high in them {}", mean(low), mean(high));
+}
+
 /// NOTHING OF A LAWN GROWS WHERE A BED STANDS: on a meadow of 16 by 16 m with a bed of 2 by 1 m on it, turned askew, no flower has its
 /// foot in it and no patch of blades its middle, though both do without it; and beside it everything stands as it did.
 #[test]

@@ -67,6 +67,8 @@ use crate::engine::small_life::{self, Visit};
 use crate::engine::state::EngineState;
 use crate::renderer::copies::{CopyDraw, CopyInstance};
 use crate::renderer::lattice_noise::{lattice_hash, value_noise};
+use crate::renderer::leaf_depth;
+use crate::renderer::leaves::{Inside, Leaves};
 use crate::renderer::mesh::Mesh;
 use crate::renderer::Renderer;
 
@@ -288,11 +290,18 @@ type PlantMesh = (Vec<Vertex>, Vec<u32>);
 const DETAILS: [Detail; 4] = [Detail::Close, Detail::Whole, Detail::Plain, Detail::Coarse];
 
 impl Plant {
-    fn grown(look: &CropLook) -> Self {
+    /// `inside`: how the shade inside a plant is worked out, told to its corners (renderer/leaf_depth.rs).
+    fn grown(look: &CropLook, inside: &Inside) -> Self {
         let one = |variant: u32, detail: Detail| {
             let mut b = PlantMeshBuilder::new();
             build_crop(&mut b, look, Growing { t: 1.0, wilt: 0.0, detail, soil: OPEN_GROUND }, u64::from(variant));
-            one_high(b.vertices, b.indices)
+            // Worked out at its own height, and told once it is one high: a corner's direction is rounded each time it is told.
+            let open = leaf_depth::openness(&b.vertices, &b.indices, inside);
+            let ((mut vs, is), tall) = one_high(b.vertices, b.indices);
+            for (v, open) in vs.iter_mut().zip(open) {
+                v.tell_plant(open, v.leaf_spot());
+            }
+            ((vs, is), tall)
         };
         let looks: Vec<_> = (0..VARIANTS).map(|v| DETAILS.map(|d| one(v, d))).collect();
         let head = |l: &[(PlantMesh, f32); DETAILS.len()]| {
@@ -317,7 +326,7 @@ fn one_high(mut vs: Vec<Vertex>, is: Vec<u32>) -> (PlantMesh, f32) {
     let tall = vs.iter().map(|v| v.position[1]).fold(0.01, f32::max);
     for v in &mut vs {
         v.position[1] = (v.position[1] / tall).max(0.0);
-        v.normal = (Vec3::from(v.normal) * Vec3::new(1.0, tall, 1.0)).normalize_or(Vec3::Y).to_array();
+        v.turn_to((v.direction() * Vec3::new(1.0, tall, 1.0)).normalize_or(Vec3::Y));
     }
     ((vs, is), tall)
 }
@@ -354,8 +363,9 @@ pub(crate) fn growing(ground: &BTreeMap<String, (Vec<Vertex>, Vec<u32>)>, heaps:
     areas.extend(heaps.iter().filter_map(|h| Some(Area::heaped(lawns.on(&h.look)?, Ground::of(looks.of(&h.look)), h))));
     let made_of = |t: &str| PlantVisualRegistry::from_ron(t).map_err(|e| e.to_string());
     let made_of = humanity_core::embedded_data::load_text_or_embedded(data_dir, PLANTS_FILE, made_of).map_err(|e| log::warn!("lawns: no flower grows: {e}")).unwrap_or_default();
+    let inside = Leaves::read().inside;
     let grown = |id: &str| match made_of.crop(id) {
-        Some(look) => Some((id.to_string(), Plant::grown(look))),
+        Some(look) => Some((id.to_string(), Plant::grown(look, &inside))),
         None => {
             log::warn!("lawns: {id} is no row of crops in {PLANTS_FILE}, so none grows");
             None
@@ -562,7 +572,10 @@ impl Grown {
             // With reuse off all of it is made in the frame that draws it.
             let wanted = lay.parts().into_iter().filter(|p| self.meshes.get(p).map_or(true, |m| m.1 != how)).take(if reuse { A_FRAME } else { usize::MAX });
             for part in wanted.collect::<Vec<_>>() {
-                let (vs, is) = lay.mesh(part, &how);
+                let (mut vs, is) = lay.mesh(part, &how);
+                if matches!(part, Part::Patch { .. }) {
+                    leaf_depth::tell_blades(&mut vs);
+                }
                 let mesh = Mesh::from_vertices(&renderer.device, &vs, &is);
                 let slot = match self.meshes.remove(&part).map(|m| m.0).or_else(|| self.spare.pop()) {
                     Some(slot) => {

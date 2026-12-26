@@ -461,6 +461,14 @@ impl Renderer {
         self.gpu_timers.as_ref().and_then(|t| t.writes(id))
     }
 
+    /// `pass_timer` over a pass that is cut into several (renderer/scene_share.rs): what the first of them carries, which
+    /// starts the clock, and what the last one does, which stops it.
+    pub(crate) fn pass_timer_over(&self, id: &'static str) -> [Option<wgpu::RenderPassTimestampWrites<'_>>; 2] {
+        let whole = self.pass_timer(id);
+        let first = whole.clone().map(|t| wgpu::RenderPassTimestampWrites { end_of_pass_write_index: None, ..t });
+        [first, whole.map(|t| wgpu::RenderPassTimestampWrites { beginning_of_pass_write_index: None, ..t })]
+    }
+
     /// The compute-pass twin of `pass_timer`, for a `ComputePassDescriptor`.
     pub(crate) fn compute_pass_timer(
         &self,
@@ -502,6 +510,7 @@ impl Renderer {
         } else {
             discard_frame();
         }
+        self.queue.count_frame();
         if let Some(t) = self.gpu_timers.as_ref() {
             t.begin_frame(&self.device, &self.queue, world);
         }

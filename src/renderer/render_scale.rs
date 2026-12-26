@@ -426,7 +426,7 @@ impl Renderer {
             pass.set_bind_group(0, &sharp, &[]);
             pass.draw(0..3, 0..1);
         }
-        self.queue.submit([encoder.finish()]);
+        self.queue.hand_in(encoder);
         t.cur.set(write);
         t.settled.set(t.settled.get().saturating_add(1));
         if let Some(to) = self.taa.scale.other.take() {

@@ -41,6 +41,9 @@ blake3 = { workspace = true }
 # runs. Already in the build under bip39 (the recovery phrase), so it downloads nothing; ICU4X's
 # icu_normalizer (also in the build) was the other choice, and has no Mark lookup of its own.
 unicode-normalization = "0.1.26"
+# cores.rs (2026-12-25): the app's one pool of helper threads. Every build has it already, under the root package and
+# `image`, so nothing new is downloaded.
+rayon = "1"
 # det_math (BUG-426, 2026-11-28): the same transcendental bits on every platform.
 libm = { workspace = true }
 notify = { workspace = true, optional = true }

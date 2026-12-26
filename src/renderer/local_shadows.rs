@@ -41,6 +41,7 @@
 //! all reuse"): with reuse off the ranking starts fresh every frame. The atlas texture itself is a
 //! resource made once per level, not a result.
 
+use super::hand_in::TakesWork;
 use super::exposure::curve::LUX_PER_UNIT;
 use super::light::{falloff, luminance, RoomLight};
 use super::*;
@@ -119,7 +120,7 @@ pub struct ShadowLevel {
     #[serde(default = "least_lux")]
     pub least_lux: f32,
     /// How many of the lamps nearest you keep a small map each, in a second layer of the atlas (0 = none, and no
-    /// second layer; renderer/kept_lamps.rs, 2026-12-23), how many of those are drawn again each frame, and the
+    /// second layer; renderer/kept_lamps.rs, 2026-12-23), how many of those may be drawn again each frame, and the
     /// lux their shadows are drawn down to.
     #[serde(default)]
     pub kept_lights: u32,
@@ -1024,7 +1025,7 @@ impl FastPath {
     }
 
     /// Write this frame's view matrices and caster instances, growing a buffer that is too small.
-    fn upload(&mut self, device: &wgpu::Device, queue: &wgpu::Queue, views: &[[f32; 16]], instances: &[[f32; 16]]) {
+    fn upload(&mut self, device: &wgpu::Device, queue: &impl TakesWork, views: &[[f32; 16]], instances: &[[f32; 16]]) {
         let n_views = views.len() as u64;
         if n_views > self.view_cap {
             self.view_cap = n_views.next_power_of_two();
@@ -1458,7 +1459,16 @@ impl Renderer {
         let picked = select_lights(&lights, &probes, &seen_by, level.lights as usize, &prev, level.least_lux);
         let reaches: Vec<f32> = picked.iter().map(|&li| shadow_reach(&lights[li], level.least_lux)).collect();
         // The lamps whose small kept map is drawn this frame (renderer/kept_lamps.rs).
-        let fresh = self.local_shadows.kept.choose(&lights, eye, level, humanity_core::reuse::enabled());
+        let (meshes, serials, materials) = (&self.meshes, &self.mesh_serials, &self.materials);
+        // What casts into them, by the casters' own rules below: solid, and standing still.
+        let things = lists.iter().filter(|l| matches!(l.2, CasterList::Scene)).flat_map(|&(list, off, _)| list.iter().map(move |o| (o, off))).filter_map(|(o, off)| {
+            let mesh = meshes.get(o.mesh).filter(|m| m.index_count > 0 && m.prev_vertex_buffer.is_none())?;
+            let mat = materials.get(o.material).filter(|m| casts(m) && pipeline::shader_class(m.material_type).draws_opaque())?;
+            let ([x, y, z, r], at) = (mesh.bounds, o.position + off);
+            let (centre, radius) = if r < 0.0 { (at, f32::INFINITY) } else { (at + o.rotation * (o.scale * Vec3::new(x, y, z)), r * o.scale.abs().max_element()) };
+            Some(kept_lamps::Thing { shape: serials.get(o.mesh) << 1 | u64::from(mat.casts_cutout_shadow()), centre, radius, turn: o.rotation, scale: o.scale })
+        });
+        let fresh = self.local_shadows.kept.choose(&lights, eye, level, humanity_core::reuse::enabled(), |asked| kept_lamps::rounds(asked, things));
         self.local_shadows.kept.ready(&self.device);
         drop(local_cost);
 
@@ -2345,7 +2355,7 @@ impl Renderer {
         }
         draws += partial_draws;
         lap(4, &mut mark);
-        self.queue.submit(std::iter::once(encoder.finish()));
+        self.queue.hand_in(encoder);
         lap(5, &mut mark);
         drop(local_cost);
 

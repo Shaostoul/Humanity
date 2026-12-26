@@ -26,6 +26,7 @@
 //! largest crowd met, a power of two, up to the device's storage binding limit; a person past it
 //! stays on the per-draw loop).
 
+use super::hand_in::TakesWork;
 use super::*;
 
 /// Bytes of one pooled vertex (the ordinary `Vertex`: what the plain and cutout sets read).
@@ -141,7 +142,7 @@ impl ShadowPool {
     /// Plan this frame's pool for `people` ((body, model index, vertex count, vertex base), each person
     /// once), grow the buffers to hold it and write every job's numbers in one upload. Returns each
     /// person's range start (None: past the pool's reach, left on the per-draw loop).
-    pub fn plan_jobs(&mut self, device: &wgpu::Device, queue: &wgpu::Queue, people: &[(usize, u32, u32, u32)]) -> Vec<Option<u32>> {
+    pub fn plan_jobs(&mut self, device: &wgpu::Device, queue: &impl TakesWork, people: &[(usize, u32, u32, u32)]) -> Vec<Option<u32>> {
         self.jobs.clear();
         let counts: Vec<u32> = people.iter().map(|p| p.2).collect();
         let (bases, total) = plan(&counts, self.max_vertices);

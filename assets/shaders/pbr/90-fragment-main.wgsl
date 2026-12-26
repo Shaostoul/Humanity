@@ -957,7 +957,7 @@ fn ship_arch_side(arch: vec3<f32>, slope: f32) -> f32 {
 
 // The way uv.y grows along a pane at `p`, from what a pixel's step does to it (`dv`; the cotangent frame, Schueler
 // 2013). That paper's screen y runs up and dpdy's runs down, which turns the frame about: without `turned` every
-// painted arch lay before its real one, never behind it (BUG-NEW-18). The strip that hangs from a patch's edge
+// painted arch lay before its real one, never behind it (BUG-803). The strip that hangs from a patch's edge
 // stands square to the pane, so nothing of the pane's ways can be read there (it was 0 / 0, a black dot): it
 // takes the way round the ring. LOCKSTEP with humanity_ship::roof_lines `across`.
 fn ship_pane_across(p: vec3<f32>, n: vec3<f32>, wp_dx: vec3<f32>, wp_dy: vec3<f32>, dv: vec2<f32>) -> vec3<f32> {
@@ -1433,7 +1433,7 @@ fn fs_surface(in: VertexOutput) -> FragOut {
         let mesh_tex = textureSampleGrad(
             albedo_texture, albedo_sampler, in.uv, uv_dx, uv_dy);
         if (mesh_tex.a < 0.35) {
-            discard;
+            if (HAS_HOLES) { discard; }
         }
         albedo = albedo * mesh_tex.rgb;
         emissive_strength = 0.0;
@@ -1469,16 +1469,10 @@ fn fs_surface(in: VertexOutput) -> FragOut {
         // below - see the BUG-060 note there for why the coefficients are
         // what they are and why NO sun-derived term may skip the shadow map.
         if (abs(material.params.w) > 0.5) {
-            let t19_sun = normalize(body_sun_dir());
-            let t19_lt = normalize(t19_sun + normal * 0.4);
-            let t19_trans = pow(max(dot(view_dir, -t19_lt), 0.0), 1.6);
-            let t19_backlit = max(-dot(normal, t19_sun), 0.0);
-            let t19_day = clamp(body_sun().w * 0.4, 0.0, 1.0);
-            let t19_shadow = sun_shadow(in.world_position, dot(normal, t19_sun));
-            proc_emissive = proc_emissive
-                + albedo * g_key.rgb
-                    * (t19_trans * 0.15 + t19_backlit * 0.06)
-                    * t19_day * t19_shadow;
+            albedo = leaf_is(normal, albedo, 1.0, vec4<f32>(0.0));
+            if (!leaves_have(LEAF_THROUGH)) {
+                proc_emissive = proc_emissive + leaf_glow(in.world_position, normal, view_dir, albedo, 0.15, 0.06);
+            }
         }
     }
     if (material_type >= 29.5 && material_type < 30.5) {
@@ -1696,15 +1690,15 @@ fn fs_surface(in: VertexOutput) -> FragOut {
                 // The fringe pass below is left out of that view (`Renderer::hashed_skips`).
                 if (taa_hashed()) {
                     if (ch_col.a < ch_cut && (ch_col.a < 0.03 || ch_col.a <= taa_hash_threshold(in.clip_position.xy))) {
-                        discard;
+                        if (HAS_HOLES) { discard; }
                     }
                 } else if (ch_col.a < ch_cut) {
-                    discard;
+                    if (HAS_HOLES) { discard; }
                 }
                 out_alpha = 1.0;
             } else {
                 if (ch_col.a >= -ch_cut || ch_col.a < 0.03 || dot(normal, view_dir) < 0.0) {
-                    discard;
+                    if (HAS_HOLES) { discard; }
                 }
                 out_alpha = ch_col.a;
             }
@@ -1828,7 +1822,7 @@ fn fs_surface(in: VertexOutput) -> FragOut {
         // not cull); keep the hemisphere facing the camera so no ray is
         // blended twice.
         if (dot(in.world_position - center, cam - center) < 0.0) {
-            discard;
+            if (HAS_HOLES) { discard; }
         }
         let vdir = normalize(in.world_position - cam);
         let air = material.base_color.rgb;
@@ -1843,7 +1837,7 @@ fn fs_surface(in: VertexOutput) -> FragOut {
         let a = max(d.a, 0.002);
         let rgb = light_seen((disc * d.a + corona * (1.0 - d.a)) / a);
         if (d.a <= 0.0 && max(corona.r, max(corona.g, corona.b)) < 5.0e-5) {
-            discard;
+            if (HAS_HOLES) { discard; }
         }
         let fo_c = vec4<f32>(rgb, a);
         return frag_out(in, fo_c, surface_cover(fo_c.a));
@@ -1872,7 +1866,7 @@ fn fs_surface(in: VertexOutput) -> FragOut {
     // drops the other half here; mode 0 draws the whole film as before.
     let film_mode = film_blur_mode(material_type, out_alpha);
     if (film_mode > 0u && (dot(normal, view_dir) >= 0.0) == (film_mode == 1u)) {
-        discard;
+        if (HAS_HOLES) { discard; }
     }
     if ((material_type < 11.5 || is_film(material_type)) && out_alpha < 0.999 && dot(normal, view_dir) < 0.0) {
         normal = -normal;
@@ -2636,7 +2630,7 @@ fn fs_vegetation(in: VertexOutput) -> FragOut {
             albedo_texture, albedo_sampler,
             vec2<f32>(cc_u, in.uv.y), uv_dx, uv_dy);
         if (cc_tex.a < 0.5) {
-            discard;
+            if (HAS_HOLES) { discard; }
         }
         // SUN LEAVES VERSUS SHADE LEAVES (v0.1109). A crown grows two
         // different leaves: the outer, sun-exposed ones are smaller, thicker
@@ -2689,13 +2683,15 @@ fn fs_vegetation(in: VertexOutput) -> FragOut {
         // and shaded crowns glowed. Two of three is how a fix looks when it
         // is applied by search-and-edit instead of by enumerating the term's
         // every occurrence.
-        let cc_sun = normalize(body_sun_dir());
-        let cc_backlit = max(-dot(normal, cc_sun), 0.0);
-        let cc_day = clamp(body_sun().w * 0.4, 0.0, 1.0);
-        let cc_shadow = sun_shadow(in.world_position, dot(normal, cc_sun));
-        proc_emissive = proc_emissive
-            + albedo * g_key.rgb
-                * (cc_backlit * 0.30) * cc_day * cc_shadow * (0.3 + 0.7 * cc_ao);
+        // (With 81-leaves.wgsl's LEAF_THROUGH the same rule holds: the key light through a card asks its shade.)
+        // A card stands for a cluster of leaves and looks outward from it, so what comes through one leaf falls on the next: three
+        // tenths of a single leaf's, and less in the core, as it always was.
+        albedo = leaf_is(normal, albedo, 1.0, vec4<f32>(0.0));
+        let cc_through = 0.30 * (0.3 + 0.7 * cc_ao);
+        g_through = g_through * cc_through;
+        if (!leaves_have(LEAF_THROUGH)) {
+            proc_emissive = proc_emissive + leaf_glow(in.world_position, normal, view_dir, albedo, 0.0, cc_through);
+        }
     }
     if (material_type >= 21.5 && material_type < 22.5) {
         // ── Type 22: BAKED BARK (v0.1089) ───────────────────────────────
@@ -2862,7 +2858,19 @@ fn fs_vegetation(in: VertexOutput) -> FragOut {
             * vec4<f32>(in.world_position - in.wind_offset - obj_model()[3].xyz, 0.0)).xyz;
         let obj_n = normalize((obj_inv * vec4<f32>(normal, 0.0)).xyz);
 
-        if (is_leaf && detail > 0.001) {
+        // Its kind's own ribs and veins, where its corners were told a kind (81-leaves.wgsl); until then the net below.
+        let look = leaf_look(in.own, in.world_position, normal);
+        var thick = look.thick;
+
+        if (is_leaf && look.told) {
+            normal = look.n;
+            albedo = leaf_vein(albedo, thick);
+            // What lies between the veins is never one flat green, and smoother than they are: the wax is scuffed along them.
+            if (detail > 0.001) {
+                albedo = albedo * (1.0 + (fbm(triplanar_uv(obj_p, obj_n) * 70.0) - 0.5) * 0.26 * detail);
+            }
+            roughness = mix(0.9, mix(0.30, 0.55, leaf_rib(thick)), detail);
+        } else if (is_leaf && detail > 0.001) {
             // A leaf-plane coordinate. There is no per-leaf UV to sample, so
             // this projects world position onto the face's dominant axis pair.
             // It is NOT aligned to the midrib -- which is precisely why the
@@ -2883,6 +2891,11 @@ fn fs_vegetation(in: VertexOutput) -> FragOut {
                 vein = vein + smoothstep(0.10, 0.015, voronoi_edge(lp * 170.0)) * 0.45 * micro;
             }
             vein = clamp(vein, 0.0, 1.0);
+
+            // A vein lets less light through than what lies between: about as much as two leaves, one on the other.
+            if (leaves_have(LEAF_VEINS)) {
+                thick = 1.0 + vein * detail;
+            }
 
             // Veins are paler and a little yellower than the lamina between
             // them, and the lamina itself is never one flat green.
@@ -2941,50 +2954,15 @@ fn fs_vegetation(in: VertexOutput) -> FragOut {
                 normal = normalize(normal + (t1 * mx + t2 * my) * 0.25 * micro);
             }
             roughness = mix(0.9, 0.8, detail);
-        } else if (!is_leaf && !is_fruit && detail > 0.001) {
-            // ── BARK (v0.1067) ──
-            // Stems previously got NO treatment: one flat colour per face, on a
-            // 4-to-8-sided cylinder. Even with smooth normals that reads as
-            // plastic tubing. Bark is the other half of making a tree look like
-            // a tree, and it is the cheapest half, because bark is essentially
-            // vertical fissures at two scales.
-            //
-            // Coordinates are deliberately ANISOTROPIC: bark runs ALONG the
-            // trunk, so the pattern is stretched ~6x vertically. Using the
-            // world Y directly (rather than a triplanar pair) is what keeps the
-            // fissures vertical no matter which way a branch leans.
-            // 2.4:1, not 6:1. A very high ratio drew unbroken floor-to-crown
-            // streaks that read as sawn plywood; real bark fissures are
-            // elongated but they branch, merge and terminate.
-            let bp = vec2<f32>(
-                (obj_p.x + obj_p.z) * 2.4,
-                obj_p.y * 1.0,
-            );
-            // Deep fissures: voronoi_edge borders again, stretched into long
-            // vertical cracks by the coordinate scaling above.
-            let crack = 1.0 - smoothstep(0.0, 0.22, voronoi_edge(bp * 1.6));
-            // Fine grain riding on top so the flat areas are not flat.
-            let grain = fbm(bp * 7.0);
-
-            // Crevices are darker and rougher; ridges catch a little more light.
-            albedo = albedo * (0.72 + 0.42 * grain) * detail + albedo * (1.0 - detail);
-            albedo = mix(albedo, albedo * 0.42, crack * 0.75 * detail);
-            roughness = mix(0.9, mix(0.78, 0.96, crack), detail);
-
-            // Relief. Bark is genuinely rough, so this pushes harder than the
-            // leaf pucker does, and the cracks read as grooves rather than
-            // painted lines.
-            if (micro > 0.001) {
-                let ref_a = select(
-                    vec3<f32>(0.0, 1.0, 0.0),
-                    vec3<f32>(1.0, 0.0, 0.0),
-                    abs(normal.y) > 0.9,
-                );
-                let t1 = normalize(cross(normal, ref_a));
-                let t2 = cross(normal, t1);
-                let gx = fbm(bp * 9.0) - 0.5;
-                let gy = fbm(bp * 9.0 + vec2<f32>(23.0, 5.0)) - 0.5;
-                normal = normalize(normal + (t1 * gx + t2 * gy) * 0.55 * micro);
+        } else if (!is_leaf && !is_fruit && !is_plain) {
+            // Wood has its bark (81-leaves.wgsl `bark_at`); a green stem has none.
+            let wood = 1.0 - leaf_green(albedo);
+            if (wood > 0.0) {
+                let bark = bark_at(obj_p, obj_n, max(length(wp_dx), length(wp_dy)));
+                albedo = albedo * mix(1.0, bark.shade, wood);
+                roughness = mix(0.9, mix(0.96, 0.78, bark.high), wood);
+                let steep = (obj_normal_matrix() * vec4<f32>(bark.slope * wood, 0.0)).xyz;
+                normal = normalize(normal - (steep - normal * dot(steep, normal)));
             }
         } else if (is_fruit && detail > 0.001) {
             // Fruit skin is a taut, waxy surface, not paper: far smoother than
@@ -3023,27 +3001,30 @@ fn fs_vegetation(in: VertexOutput) -> FragOut {
         // and the fade was a large part of why the Fuji canopy measured at 6%
         // of sky luminance where a real backlit crown holds 10-50%. Venation,
         // mottle, pucker, wax and `micro` stay gated - those ARE detail.
+        // (2026-12-25: that glow is what Leaves and grass on Simplified keeps, 81-leaves.wgsl `leaf_glow`. Now what falls on a leaf's
+        // far side comes through it, from every light there is.)
+        // BUG-060 (v0.1095): the glow's lobe was SIGN-INVERTED - it computed
+        // dot(V, L - N*d), which peaks FRONT-lit, the opposite of the
+        // standard Barre-Brisebois transmission dot(V, -(L + N*d)) that
+        // peaks when the sun is BEHIND the leaf. And the coefficient
+        // (1.05) exceeded the leaf's own maximum diffuse response by
+        // 1.32x - a leaf cannot out-emit its own lit face. Measured: the
+        // term supplied 73% of grass luminance and made swards glow over
+        // dark dawn terrain. Now: correct lobe, physical coefficient
+        // (~0.19x peak diffuse), and MULTIPLIED BY THE SHADOW MAP - a
+        // blade in shadow receives no sun to transmit.
         if (is_leaf) {
-            let sun_l = normalize(body_sun_dir());
-            // BUG-060 (v0.1095): this lobe was SIGN-INVERTED - it computed
-            // dot(V, L - N*d), which peaks FRONT-lit, the opposite of the
-            // standard Barre-Brisebois transmission dot(V, -(L + N*d)) that
-            // peaks when the sun is BEHIND the leaf. And the coefficient
-            // (1.05) exceeded the leaf's own maximum diffuse response by
-            // 1.32x - a leaf cannot out-emit its own lit face. Measured: the
-            // term supplied 73% of grass luminance and made swards glow over
-            // dark dawn terrain. Now: correct lobe, physical coefficient
-            // (~0.19x peak diffuse), and MULTIPLIED BY THE SHADOW MAP - a
-            // blade in shadow receives no sun to transmit.
-            let lt = normalize(sun_l + normal * 0.4);
-            let trans = pow(max(dot(view_dir, -lt), 0.0), 1.6);
-            let backlit = max(-dot(normal, sun_l), 0.0);
-            let leaf_sun_day = clamp(body_sun().w * 0.4, 0.0, 1.0);
-            let leaf_sun_ndl = dot(normal, sun_l);
-            let leaf_shadow = sun_shadow(in.world_position, leaf_sun_ndl);
-            proc_emissive = proc_emissive
-                + albedo * g_key.rgb
-                    * (trans * 0.15 + backlit * 0.06) * leaf_sun_day * leaf_shadow;
+            albedo = leaf_is(normal, albedo, thick, in.edges);
+            if (leaves_have(LEAF_SHEEN)) {
+                roughness = min(roughness, camera.leaves[1].x);
+            }
+            if (!leaves_have(LEAF_THROUGH)) {
+                proc_emissive = proc_emissive + leaf_glow(in.world_position, normal, view_dir, albedo, 0.15, 0.06);
+            }
+        } else if (in.edges.x > 0.0 && leaves_have(LEAF_SHADE)) {
+            // A stem or a fruit in it sees as little of the light round the plant.
+            g_open = in.edges.xyyy;
+            g_deep = in.edges.xy;
         }
     }
 
@@ -3098,7 +3079,7 @@ fn fs_grass(in: VertexOutput) -> FragOut {
         let packed = u32(round(max(in.pack.x, 0.0)));
         var shade = vec3<f32>(f32((packed >> 8u) & 255u) / 255.0);
         if (is_lawn()) {
-            // A patch's blades and petals have colours of their own, and are darker toward the foot, where less light
+            // A patch's blades and what is planted there have colours of their own, and are darker toward the foot, where less light
             // comes down to them.
             shade = vec3<f32>(shade.r, f32(packed & 255u) / 255.0, in.pack.y);
             if ((packed & GROWS) != 0u) {
@@ -3110,6 +3091,13 @@ fn fs_grass(in: VertexOutput) -> FragOut {
             }
         }
         albedo = clamp(in.inst_data.rgb, vec3<f32>(0.0), vec3<f32>(1.0)) * shade;
+        // What is planted in a bed, and a flower among the blades, is lit as any other plant is, by the way each of its faces looks,
+        // and has its kind's ribs and veins.
+        g_planted = is_lawn() && (packed & GROWS) != 0u && in.own.z < 254.5;
+        var look = LeafLook(1.0, normal, 0.25, false);
+        if (is_lawn()) {
+            look = leaf_look(in.own, in.world_position, normal);
+        }
         metallic = 0.0;
         roughness = 0.92;
         emissive_strength = 0.0;
@@ -3124,16 +3112,24 @@ fn fs_grass(in: VertexOutput) -> FragOut {
             // physical coefficient (1.05 supplied 73% of all grass luminance
             // and made dawn swards glow over dark ground - measured), and the
             // shadow map multiplied in so shaded blades do not transmit.
-            let sun_l = normalize(body_sun_dir());
-            let lt = normalize(sun_l + normal * 0.4);
-            let trans = pow(max(dot(view_dir, -lt), 0.0), 1.6);
-            let backlit = max(-dot(normal, sun_l), 0.0);
-            let leaf_sun_day = clamp(body_sun().w * 0.4, 0.0, 1.0);
-            let through = (trans * 0.15 + backlit * 0.06) * leaf_sun_day;
-            // Nothing comes through a blade with the sun behind the eye, so its shadow is not asked for.
-            if (through > 0.0) {
-                proc_emissive = albedo * g_key.rgb * through * sun_shadow(in.world_position, dot(normal, sun_l));
+            // (The planet's grass keeps that glow: nothing yet says how much light comes down between its blades when the Sun is low,
+            // and a sward that let all of it through would glow over a dark ground again.)
+            if (g_planted) {
+                s.normal = look.n;
+                albedo = leaf_is(look.n, leaf_vein(albedo, look.thick), look.thick, in.edges);
+                if (leaves_have(LEAF_SHEEN)) {
+                    roughness = min(roughness, camera.leaves[1].x);
+                }
+            } else if (is_lawn()) {
+                albedo = blade_is(normal, in.edges, albedo);
             }
+            if (!is_lawn() || !leaves_have(LEAF_THROUGH)) {
+                proc_emissive = leaf_glow(in.world_position, normal, view_dir, albedo, 0.15, 0.06);
+            }
+        } else if (g_planted && in.edges.x > 0.0 && leaves_have(LEAF_SHADE)) {
+            // A stem or a flower's middle sees as little of the light round the plant.
+            g_open = in.edges.xyyy;
+            g_deep = in.edges.xy;
         }
     }
 

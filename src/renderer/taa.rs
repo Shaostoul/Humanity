@@ -880,7 +880,7 @@ impl Renderer {
             pass.set_bind_group(0, &sharpen_bg, &[]);
             pass.draw(0..3, 0..1);
         }
-        self.queue.submit(std::iter::once(encoder.finish()));
+        self.queue.hand_in(encoder);
         self.taa.cur.set(write);
         self.taa.settled.set(self.taa.settled.get().saturating_add(1));
     }

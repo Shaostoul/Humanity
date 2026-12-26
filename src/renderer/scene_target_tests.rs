@@ -543,8 +543,9 @@ fn a_lit_room_across_a_dark_street_is_no_white_hole() {
     present.set_dither(queue, false);
     let warm = glam::Vec3::new(1.0, 0.72, 0.42);
     let warm = warm / warm.dot(glam::Vec3::new(0.2126, 0.7152, 0.0722));
-    // The ground, a pool of light, then a room's floor, wall and lampshade, in nits.
-    let light = [0.4f32, 3.0, 12.0, 40.0, 160.0].map(|nits| warm * nits * exposure / super::super::exposure::curve::LUX_PER_UNIT);
+    // The ground, a pool of light four times as bright (exposure.ron's `own` begins at five here), then a room's floor, wall and
+    // lampshade, in nits.
+    let light = [0.4f32, 1.6, 12.0, 40.0, 160.0].map(|nits| warm * nits * exposure / super::super::exposure::curve::LUX_PER_UNIT);
     let scene = SceneTarget::new(device, &present, 5, 1);
     upload_f16(queue, &scene, &light.map(|c| c.extend(1.0).to_array()), 5, 1);
     let mut seen = |own: [f32; 4]| {

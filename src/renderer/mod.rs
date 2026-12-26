@@ -103,10 +103,13 @@ pub mod clear_vessels;
 mod scene_copy;
 pub mod surface_relief;
 pub mod soft_edges;
+pub mod leaf_depth;
+pub mod leaf_pictures;
+pub mod leaves;
 pub mod open_sky;
 /// The light in the shade on a ring's open deck (ship generator rung 3f).
 pub mod ring_shade;
-mod street_light;
+pub(crate) mod street_light;
 pub mod line;
 pub mod material_bind_groups;
 /// A model's own colour, metal, gloss and relief on the GPU: material type 30 (2026-12-22).
@@ -180,6 +183,14 @@ pub mod mirror;
 pub mod plant_impostors;
 /// One mesh drawn at many places: the homes standing on the ship's far plots (ship generator rung 3c).
 pub mod copies;
+/// Which things each view draws: only what is in it (2026-12-25, docs/design/concurrency-roadmap.md).
+pub mod in_view;
+/// The frame's writes and passes, kept in order, finished on other cores and sent together (2026-12-25).
+pub mod hand_in;
+/// A buffer of the card's written by several cores at once (2026-12-25).
+pub mod rows;
+/// The scene's solid things, handed to the graphics card from as many cores as there are (2026-12-25).
+pub(crate) mod scene_share;
 /// Where the stars are (the catalogue's sky turned into the world by the date) and how much of them twilight leaves (2026-10-04, BUG-139).
 pub mod sky_frame;
 pub mod stars;
@@ -379,7 +390,8 @@ pub const WEATHER_MAP_MIPS: u32 = 10;
 
 pub struct Renderer {
     pub device: wgpu::Device,
-    pub queue: wgpu::Queue,
+    /// The one queue, in the frame's own order (hand_in.rs): what is handed in goes to the card together.
+    pub queue: hand_in::FrameQueue,
     surface: Option<wgpu::Surface<'static>>, // None while a phone app is away (surface.rs)
     config: wgpu::SurfaceConfiguration,
     /// A present-mode change waiting for the start of the next frame (see
@@ -447,6 +459,8 @@ pub struct Renderer {
     pub surface_finishes: surface_finishes::FinishTable,
     /// How raised the ground, bark, bricks and boards are (renderer/surface_relief.rs), and the level that shows.
     pub surface_relief: surface_relief::SurfaceRelief,
+    /// How leaves and grass take the light (renderer/leaves.rs).
+    pub leaf_light: leaves::LeafLight,
     /// The sea near the eye, drawn over a picture of what it bends and mirrors (renderer/clear_water.rs).
     pub clear_water: clear_water::ClearWater,
     /// The liquids in clear tanks and pipes (renderer/clear_vessels.rs).
@@ -1415,7 +1429,7 @@ impl Renderer {
                 street_lamps: [[0.0; 4]; 8],
                 ship_lines: [[0.0; 4]; 4],
                 exposure: camera::exposure_row(1.0, 0.0),
-                cover: [[0.0; 4]; 3], relief: [[0.0; 4]; 3], sea: [[0.0; 4]; 2], waves: [[0.0; 4]; 8], ring_key: [[0.0; 4]; 2],
+                cover: [[0.0; 4]; 3], relief: [[0.0; 4]; 3], leaves: [[0.0; 4]; 2], sea: [[0.0; 4]; 2], waves: [[0.0; 4]; 8], ring_key: [[0.0; 4]; 2],
             }),
             usage: wgpu::BufferUsages::UNIFORM | wgpu::BufferUsages::COPY_DST | wgpu::BufferUsages::COPY_SRC,
         });
@@ -1933,8 +1947,8 @@ impl Renderer {
 
         let eyes = exposure::Eyes::new(&device, meter_pass);
         Self {
+            queue: hand_in::FrameQueue::new(&device, queue),
             device,
-            queue,
             surface,
             config,
             depth_texture,
@@ -1961,7 +1975,7 @@ impl Renderer {
             emission,
             room_gi,
             sun_cascades: Default::default(),
-            local_shadows, film_blur, copies: Default::default(), surface_marks, surface_finishes: Default::default(), surface_relief: Default::default(), clear_water: Default::default(), clear_vessels: Default::default(), camera_blur: Default::default(), picture_look: Default::default(), see_through_listed: false, lit_air: Default::default(), near_shade: Default::default(), screen_light: Default::default(), view_distance: Default::default(), mirror: Default::default(), plant_impostors,
+            local_shadows, film_blur, copies: Default::default(), surface_marks, surface_finishes: Default::default(), surface_relief: Default::default(), leaf_light: Default::default(), clear_water: Default::default(), clear_vessels: Default::default(), camera_blur: Default::default(), picture_look: Default::default(), see_through_listed: false, lit_air: Default::default(), near_shade: Default::default(), screen_light: Default::default(), view_distance: Default::default(), mirror: Default::default(), plant_impostors,
             tile_counts_buffer,
             tile_indices_buffer,
             tile_px: (0.0, 0.0),

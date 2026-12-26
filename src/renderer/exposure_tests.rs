@@ -76,8 +76,8 @@ fn the_meter_leaves_out_what_was_chosen_for_the_screen() {
         // A new eye's exposure is 1: this much sunlight is drawn at an eighth.
         let sun = 8.0 * look.sunlit_at(1.0) * std::f32::consts::PI;
         assert!(pass.encode(device, queue, &mut encoder, &scene, &motion, (w, h), &eye, &look, sun, (&glare.0, &glare.1), (&sky, &rooms, Some([200, 3])), None));
+        eye.ask(&encoder);
         queue.submit(std::iter::once(encoder.finish()));
-        eye.sent();
         let _ = device.poll(wgpu::PollType::wait_indefinitely());
         eye.begin_frame(&look, 0.016, 0.0, None, true);
         assert_eq!(eye.snap, SNAP_READS - 1, "the reading came");

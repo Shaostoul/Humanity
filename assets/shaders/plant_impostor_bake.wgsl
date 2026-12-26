@@ -27,13 +27,51 @@ struct VsOut {
     @location(0) normal: vec3<f32>,
     @location(1) uv: vec2<f32>,
     @location(2) local: vec3<f32>,
+    // How open it stands in its plant: to above and to below in front of it, then behind it (renderer/leaf_depth.rs); 0: not told.
+    @location(3) open: vec4<f32>,
 };
+
+// The megashader's own (00-bindings-vertex.wgsl), word for word: what a corner is told.
+struct Corner {
+    way: vec3<f32>,
+    edges: vec4<f32>,
+};
+fn corner_of(n: vec3<f32>) -> Corner {
+    if (n.x < 1.5) {
+        return Corner(n, vec4<f32>(0.0));
+    }
+    let p = u32(n.x - 2.0);
+    let o = vec2<f32>(f32(p >> 12u), f32(p & 4095u)) / 4094.0 * 2.0 - 1.0;
+    let z = 1.0 - abs(o.x) - abs(o.y);
+    let t = max(-z, 0.0);
+    let way = normalize(vec3<f32>(o - select(vec2<f32>(-t), vec2<f32>(t), o >= vec2<f32>(0.0)), z));
+    return Corner(way, vec4<f32>(unpack2x16float(bitcast<u32>(n.y)), unpack2x16float(bitcast<u32>(n.z))));
+}
+
+// What a plant's corner is told (humanity-core's vertex.rs `Vertex::tell_plant`): its direction, how open it stands (to above and to
+// below in front of it, then both behind it; 0: not told), and where on its leaf it lies: along it, across it, and which kind of leaf (0: none,
+// 255: a blade of grass, renderer/leaf_depth.rs `tell_blades`).
+struct LeafCorner {
+    way: vec3<f32>,
+    open: vec4<f32>,
+    spot: vec3<f32>,
+};
+fn leaf_corner_of(n: vec3<f32>) -> LeafCorner {
+    if (n.x < 1.5) {
+        return LeafCorner(n, vec4<f32>(0.0), vec3<f32>(0.0));
+    }
+    let open = (vec4<u32>(bitcast<u32>(n.y)) >> vec4<u32>(0u, 7u, 14u, 21u)) & vec4<u32>(127u);
+    let spot = (vec3<u32>(bitcast<u32>(n.z)) >> vec3<u32>(0u, 10u, 20u)) & vec3<u32>(1023u, 1023u, 255u);
+    return LeafCorner(corner_of(n).way, vec4<f32>(open) / 127.0, vec3<f32>(spot) / vec3<f32>(1023.0, 1023.0, 1.0));
+}
 
 @vertex
 fn vs_bake(@location(0) pos: vec3<f32>, @location(1) nrm: vec3<f32>, @location(2) uv: vec2<f32>) -> VsOut {
     var out: VsOut;
     out.pos = frame.mvp * vec4<f32>(pos, 1.0);
-    out.normal = nrm;
+    let corner = leaf_corner_of(nrm);
+    out.normal = corner.way;
+    out.open = corner.open;
     out.uv = uv;
     out.local = pos;
     return out;
@@ -81,6 +119,11 @@ fn fs_bake(in: VsOut) -> BakeOut {
             discard;
         }
         albedo = c.rgb;
+    }
+    // DEEP IN THE PLANT IT IS DARKER (81-leaves.wgsl `leaf_is`): the picture is lit as if all of it saw 0.6 of what is round it
+    // (RING_PLANT_SEEN), so what sees less or more says so in its colour.
+    if (in.open.x > 0.0) {
+        albedo = clamp(albedo * (0.5 * (in.open.x + in.open.y) / 0.6), vec3<f32>(0.0), vec3<f32>(1.0));
     }
     // The normal facing the frame: a leaf is one face lit from either side, as the near mesh draws it.
     var n = normalize(in.normal);

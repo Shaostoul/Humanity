@@ -4,7 +4,7 @@
 // Edit it in Notepad: a tree is one line, a block of beds is one line. `place` names the shared place it
 // is the garden of (data/ship/shared_places.ron), and positions are metres from the court's own corner,
 // which is (0, 8) in the place: x along the ship's axis, 0 to 68, z round the floor from the mess hall's
-// court side at 0. What is no `ground` area stays paved: the terrace before the hall, the walks and the
+// court side at 0. What is no `ground` area is paved (`floor`): the terrace before the hall, the walks and the
 // market. Every plant is a row of data/plants.csv.
 //
 // WHY THIS LAYOUT. Two lawns with fruit trees at their corners before the mess hall, for eating out of
@@ -14,6 +14,9 @@
     name: "The Commons' greens",
     place: Some("commons"),
     zone: "commons-green",
+    // What is no ground area below, laid as the town square is (data/ship/looks.ron). Until 2026-12-25 it was the bare steel of the
+    // deck, white at noon.
+    floor: Some("paving"),
     beds: [
         // The kitchen's beds, one crop a bed.
         (machine: "grow_bed", crops: ["lettuce", "tomato", "bean", "carrot", "garlic", "beet", "potato", "strawberry", "sunflower"],

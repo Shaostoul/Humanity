@@ -6,6 +6,7 @@
 //! celestial and interior passes with zero frame-graph surgery.
 //! Shader: assets/shaders/godrays.wgsl.
 
+use super::hand_in::TakesWork;
 use bytemuck::{Pod, Zeroable};
 use glam::{DVec3, Mat4, Vec3};
 
@@ -190,7 +191,7 @@ impl GodrayPass {
     pub fn render(
         &self,
         device: &wgpu::Device,
-        queue: &wgpu::Queue,
+        queue: &impl TakesWork,
         depth_view: &wgpu::TextureView,
         clouds: Option<&wgpu::TextureView>,
         view: &wgpu::TextureView,
@@ -309,7 +310,7 @@ impl GodrayPass {
             pass.set_bind_group(0, &bind_group, &[]);
             pass.draw(0..3, 0..1);
         }
-        queue.submit(std::iter::once(encoder.finish()));
+        queue.hand_in(encoder);
     }
 }
 

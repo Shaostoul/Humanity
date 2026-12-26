@@ -3,7 +3,7 @@
 Status: **rung 1 built 2026-12-21** (the gardens' lone plants, 72 to 600 m): the renderer side in
 `src/renderer/plant_impostors.rs` with `assets/shaders/plant_impostor.wgsl` and
 `assets/shaders/plant_impostor_bake.wgsl`, the gardens' side in `src/engine/plot_gardens.rs`
-(`levels_at`, `prepare_pictures`, `impostor_instances`). Checked against the code 2026-12-21. The
+(`levels_at`, `prepare_pictures`, `draw_impostors`: since 2026-12-25 the far homes' trees are written by several cores, renderer/rows.rs). Checked against the code 2026-12-21. The
 homestead and decks lane owns it (the gardens' far end, [home-grid.md](home-grid.md) rung 9). The technique was chosen by the fidelity review of
 2026-12-20 (the homestead lane's notes, summarised in section 1), and the orchestrator settled the
 binding question the same day (section 3). Planet trees can use the same baker later
@@ -66,8 +66,8 @@ view), and a third, sparser mesh level (shimmer, and 1,500 vertices a plant at 1
   impostor's own shader with a test that keeps each copy equal to the megashader's (the repo's
   pattern for shared shader code, as `billboard_bake.rs`'s copy of the packed-colour decode): the
   key light from the ring's axis (`key_light_dir`), and the ambient floor. Both
-  write light. Leaf transmission and the room lights are left out: at 72 m and beyond neither
-  shows. **No shadow yet** (rung 1b): the meshes' sun shadow lives in the megashader's group 3, and
+  write light. The light from all round comes through its green as through a near leaf, and its picture is darker
+  deep in the plant (2026-12-25, lighting.md 2.4e); the key light through its leaves and the room lights are left out. **No shadow yet** (rung 1b): the meshes' sun shadow lives in the megashader's group 3, and
   the far sun map is not bound to this pipeline, so a far tree casts none and takes none. Under
   the ring's light, which falls from the axis, a tree's shadow is a patch under its crown, a few
   pixels at 72 m; rung 1b binds the far sun map in group 1 if the vantages show the patch missed.

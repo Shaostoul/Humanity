@@ -52,6 +52,9 @@ const BENT_CUT_LEAF: f32 = 1.655;
 /// The bit of a vertex's packed colour by which the shader knows living leaf, which light shines through
 /// (humanity-terrain's `PlantOrgan::Leaf`).
 const LEAF: f32 = 524_288.0;
+/// How far a blade's two edges turn to their own sides, sideways for each unit forward (35 degrees): a flat blade then shines
+/// as a hollow one does.
+const HOLLOW: f32 = 0.7;
 
 /// The file (`LAWNS_FILE`).
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
@@ -538,7 +541,7 @@ impl Lawn {
             // Wider the farther off, as the blades are.
             let wider = of.wide_mm / self.blades[0].wide_mm;
             let stalk = Ear { root, way, high, over, long: (e.long_cm * 0.01 / self.tall_m()).min(0.6), wide: e.wide_cm * 0.01 * (0.7 + 0.6 * chance.next()) * wider.min(2.0), uv: (uv(0.7), uv(0.85 + 0.15 * chance.next())) };
-            stalk.stand(&mut out, self.tall_m());
+            stalk.stand(&mut out);
         }
         out
     }
@@ -572,13 +575,14 @@ struct Ear {
 
 impl Ear {
     /// The stalk one thin triangle, the head two kites across each other: five triangles.
-    fn stand(&self, (vs, is): &mut Mesh, tall_m: f32) {
+    fn stand(&self, (vs, is): &mut Mesh) {
         let leans = Vec3::new(cos(self.way), 0.0, sin(self.way));
         let at = |up: f32| self.root + leans * (self.over * up * up) + Vec3::Y * (self.high * up);
         let neck = 1.0 - self.long / self.high;
         let mut face = |corners: &[Vec3], faces: Vec3, uv: [f32; 2]| {
             let first = vs.len() as u32;
-            let normal = lit_by_the_sky(faces, tall_m);
+            // The way it looks: what it is lit by comes from that in the vertex stage, as a blade's does.
+            let normal = faces.to_array();
             vs.extend(corners.iter().map(|p| Vertex { position: p.to_array(), normal, uv }));
             is.extend((1..corners.len() as u32 - 1).flat_map(|k| [first, first + k, first + k + 1]));
         };
@@ -612,10 +616,26 @@ impl Blade {
         // It is seen from the side it leans away from, where its upper face is.
         let faces = -leans;
         let across = Vec3::Y.cross(faces) * (self.wide * 0.5);
-        let normal = lit_by_the_sky(faces, tall_m);
         let at = |up: f32, over: f32| self.root + leans * (self.over * over) + Vec3::Y * (self.high * up);
         let first = vs.len() as u32;
-        let mut put = |p: Vec3| vs.push(Vertex { position: p.to_array(), normal, uv: self.uv });
+        // A corner on its middle line, or `side` halves of its width off it. Its direction is the way its own face looks: square
+        // to how the blade runs there, so more upward the more it lies over. What it is lit by comes from that in the vertex
+        // stage (renderer/leaf_depth.rs `tell_blades`).
+        let stretch = Vec3::new(1.0, tall_m, 1.0);
+        let (foot_at, bend_at, tip_at) = (at(0.0, 0.0), at(0.55, 0.3), at(1.0, 1.0));
+        let runs = |p: Vec3| {
+            let (to, from) = match self.bent {
+                true if p == foot_at => (bend_at, foot_at),
+                true if p == tip_at => (tip_at, bend_at),
+                _ => (tip_at, foot_at),
+            };
+            (to - from) * stretch
+        };
+        let mut put = |p: Vec3, side: f32| {
+            let turned = if side == 0.0 { 0.0 } else { HOLLOW.copysign(side) };
+            let n = across.cross(runs(p)).normalize_or(faces) + across.normalize_or_zero() * turned;
+            vs.push(Vertex { position: (p + across * side).to_array(), normal: (n * stretch).normalize().to_array(), uv: self.uv });
+        };
         // How wide it is at its foot, halfway up and at its tip. A cut one that does not bend stands on a point, so that its one
         // triangle is widest where it is lightest.
         let [foot, middle, tip] = match (self.cut, self.bent) {
@@ -623,18 +643,18 @@ impl Blade {
             (true, false) => [0.0, 0.0, 1.0],
             (false, _) => [1.0, 0.8, 0.0],
         };
-        put(at(0.0, 0.0) - across * foot);
+        put(foot_at, -foot);
         if foot > 0.0 {
-            put(at(0.0, 0.0) + across * foot);
+            put(foot_at, foot);
         }
         if self.bent {
-            put(at(0.55, 0.3) - across * middle);
-            put(at(0.55, 0.3) + across * middle);
+            put(bend_at, -middle);
+            put(bend_at, middle);
         }
         if tip > 0.0 {
-            put(at(1.0, 1.0) + across * tip);
+            put(tip_at, tip);
         }
-        put(at(1.0, 1.0) - across * tip);
+        put(tip_at, -tip);
         let faces: &[u32] = match (self.cut, self.bent) {
             (true, true) => &[0, 1, 3, 2, 0, 3, 5, 2, 3, 5, 3, 4],
             (false, true) => &[0, 1, 3, 2, 0, 3, 4, 2, 3],
@@ -642,14 +662,6 @@ impl Blade {
         };
         is.extend(faces.iter().map(|k| first + k));
     }
-}
-
-/// The normal of a blade or a petal that faces `faces`: mostly the sky's, as the ground's under it, so that a lawn
-/// is as light where its blades end as where they stand. A patch is stretched to its height and its normals go by
-/// the inverse (the vertex stage), which `tall_m` undoes here.
-fn lit_by_the_sky(faces: Vec3, tall_m: f32) -> [f32; 3] {
-    let n = (Vec3::Y + faces * 0.45).normalize();
-    (n * Vec3::new(1.0, tall_m, 1.0)).normalize().to_array()
 }
 
 /// The dark between the blades of a patch `side` metres wide, on the ground under them: three darks, one in each colour

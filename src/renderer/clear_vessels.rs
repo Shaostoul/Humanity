@@ -259,7 +259,7 @@ impl Renderer {
                 pass.set_vertex_buffer(0, instances.slice(..));
                 pass.draw(0..CORNERS, 0..v.tubes.len() as u32);
             }
-            self.queue.submit([encoder.finish()]);
+            self.queue.hand_in(encoder);
         }
         self.clear_vessels = v;
     }

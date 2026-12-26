@@ -1983,6 +1983,35 @@ pub(crate) fn poll_showcase_request(state: &mut EngineState) {
         state.closed_rooms_off = t.trim() == "0";
         log::info!("Showcase: closed_rooms -> {}", !state.closed_rooms_off);
     }
+    // {"depth_first":"1"} draws every solid thing for its depth before anything is lit, "2" the large ones alone, "3" none but lights
+    // what is solid by the pipeline that leaves no dot out, as the first two do; anything else none of it
+    // (renderer/scene_share.rs `hold_first`).
+    if let Some(t) = grab("depth_first") {
+        crate::renderer::scene_share::hold_first(t.trim().parse().unwrap_or(0), false);
+        log::info!("Showcase: depth_first -> {}", crate::renderer::scene_share::first());
+    }
+    // MEASURING ONLY: {"cores_off":"0".."7"} (humanity_core::cores::off).
+    if let Some(t) = grab("cores_off") {
+        humanity_core::cores::OFF.store(t.trim().parse().unwrap_or(0), std::sync::atomic::Ordering::Relaxed);
+    }
+    // MEASURING ONLY: {"by_kind":"0"|"1"} (renderer/scene_share.rs).
+    if let Some(t) = grab("by_kind") {
+        crate::renderer::scene_share::set_by_kind(t.trim() == "1");
+    }
+    // MEASURING ONLY: {"nearest":"0"|"1"|"2"} (renderer/scene_share.rs).
+    if let Some(t) = grab("nearest") {
+        crate::renderer::scene_share::set_nearest(t.trim().parse().unwrap_or(0));
+    }
+    // {"one_core":"1"} shares nothing with another core (humanity_core::cores, the twin a picture and a time are held against);
+    // anything else uses them all.
+    if let Some(t) = grab("one_core") {
+        humanity_core::cores::set_one_core(t.trim() == "1");
+    }
+    // {"draw_unseen":"1"} sends the graphics card everything, in view or not (renderer/in_view.rs, the twin a picture is held
+    // against); anything else only what is in view.
+    if let Some(t) = grab("draw_unseen") {
+        crate::renderer::in_view::set_draws_unseen(t.trim() == "1");
+    }
     if let Some(t) = grab("zone_view_ship") {
         let t = t.trim();
         state.gui_state.world.zone_view_ship = if t == "auto" || t.is_empty() { None } else { Some(t.to_string()) };
@@ -2257,9 +2286,11 @@ pub(crate) fn poll_showcase_request(state: &mut EngineState) {
         log::info!("Showcase: soft_shadows -> {t}");
     }
     // {"kept_lamps":"0"}: only the few lamps that matter most have shadows and every other one shines through the
-    // walls, as before 2026-12-23 (renderer/kept_lamps.rs, the red twin); "1" or "auto" puts the kept maps back.
+    // walls, as before 2026-12-23 (renderer/kept_lamps.rs, the red twin); "1" or "auto" puts the kept maps back,
+    // "turn" draws some of them again each frame whether or not anything round them changed, as before 2026-12-25.
     if let Some(t) = grab("kept_lamps") {
-        gpu!(state).renderer.local_shadows.kept.off = t == "0";
+        let kept = &mut gpu!(state).renderer.local_shadows.kept;
+        (kept.off, kept.in_turn) = (t == "0", t == "turn");
         log::info!("Showcase: kept_lamps -> {t}");
     }
     // {"ring_env":"0"}: the shade on a ring's deck has the old fixed floor and the sunline's shadows end
@@ -2423,6 +2454,11 @@ pub(crate) fn poll_showcase_request(state: &mut EngineState) {
     if let Some(t) = grab("clear_water") {
         gpu!(state).renderer.clear_water.pin = (t != "auto").then(|| t.clone());
         log::info!("Showcase: clear_water -> {t}");
+    }
+    // {"leaf_light":"none"}, "through", "shade+sheen", a level's id; "auto" is Settings (renderer/leaves.rs `Pin`).
+    if let Some(t) = grab("leaf_light") {
+        gpu!(state).renderer.leaf_light.pin = crate::renderer::leaves::Pin::parse(&t);
+        log::info!("Showcase: leaf_light -> {t}");
     }
     // {"surface_relief":"off"}: a level's id pins it, "auto" is Settings (renderer/surface_relief.rs).
     if let Some(t) = grab("surface_relief") {
@@ -3396,6 +3432,9 @@ pub(crate) enum ViewPasses {
     /// The star pass depends only on the camera's direction, so it is exact
     /// from any distance; nothing after it runs.
     SkyOnly,
+    /// `SceneOnly` as the player's own view draws it (the homes on the far plots, the blur behind a frosted film): the picture
+    /// the dev check draws several ways within one frame (engine/same_picture.rs).
+    Own,
     /// The scene objects alone on black, NO sky: a Maps plan tile (Maps
     /// increment 3, engine/map_tiles.rs), a level's floor seen from straight
     /// above, where stars between the zones would be noise on a plan. Timed
@@ -3619,7 +3658,7 @@ pub(crate) fn render_view_onto_kept(
     // keying it as a "screen" would misattribute a screenshot to the
     // camera wall.
     let who = match passes {
-        ViewPasses::Everything | ViewPasses::SkyOnly => crate::renderer::gpu_costs::SceneView::Main,
+        ViewPasses::Everything | ViewPasses::Own | ViewPasses::SkyOnly => crate::renderer::gpu_costs::SceneView::Main,
         ViewPasses::SceneOnly => crate::renderer::gpu_costs::SceneView::Screen,
         ViewPasses::Plan => crate::renderer::gpu_costs::SceneView::MapTile,
     };
@@ -3678,7 +3717,7 @@ pub(crate) fn render_view_onto_kept(
                 star_r.render_pass(&mut pass, daylight);
             }
         }
-        gpu!(state).renderer.queue.submit(std::iter::once(encoder.finish()));
+        gpu!(state).renderer.queue.hand_in(encoder);
     }
 
     if passes == ViewPasses::Everything {

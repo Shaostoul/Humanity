@@ -31,8 +31,8 @@ const BEHIND_M: f32 = 0.05;
 /// a house that stands on its plot's line, and of a frame 2 cm over it, goes with the house and not with the street, whose
 /// plate leans. Nothing when they all lie on one.
 fn by_plate(floor: &Floor, verts: &[Vertex], indices: &[u32]) -> Vec<(i64, Vec<Vertex>, Vec<u32>)> {
-    // The mesh may have been told of its edges already, which are kept where the direction was (BUG-NEW-19).
-    let behind = |v: &Vertex| f64::from(v.position[2] - crate::renderer::soft_edges::direction(v).z * BEHIND_M);
+    // The mesh may have been told of its edges already, which are kept where the direction was (BUG-804).
+    let behind = |v: &Vertex| f64::from(v.position[2] - v.direction().z * BEHIND_M);
     let on = |t: &[u32]| floor.plate_at(t.iter().map(|&i| behind(&verts[i as usize])).sum::<f64>() / 3.0);
     let mut plates: Vec<i64> = indices.chunks_exact(3).map(on).collect();
     let all = plates.clone();
@@ -225,7 +225,7 @@ mod tests {
         assert_eq!((on(-0.02, 1.0), on(-0.2, -1.0)), (0, 0), "the street's: the back of a box before the window, and its front");
     }
 
-    /// SOFT EDGES MOVE NO WALL (BUG-NEW-19): a house on its plot's line, and a kerb in the street before it, go to the same
+    /// SOFT EDGES MOVE NO WALL (BUG-804): a house on its plot's line, and a kerb in the street before it, go to the same
     /// plates once their corners are told how far the edges are.
     #[test]
     fn frame_floor_a_house_told_of_its_edges_stays_where_it_is() {

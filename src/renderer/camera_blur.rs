@@ -576,12 +576,12 @@ impl Renderer {
             motion: (self.compute_pass_timer("gpu.motion_blur"), self.pass_timer("gpu.motion_blur")),
         };
         s.encode(&device, &mut encoder, p, &from, timers);
-        self.queue.submit([encoder.finish()]);
         let (read, state) = &s.reading;
         if p.circles.is_some() && state.compare_exchange(FREE, SENT, Ordering::AcqRel, Ordering::Acquire).is_ok() {
             let state = state.clone();
-            read.slice(..).map_async(wgpu::MapMode::Read, move |r| state.store(if r.is_ok() { READY } else { FREE }, Ordering::Release));
+            encoder.map_buffer_on_submit(read, wgpu::MapMode::Read, .., move |r| state.store(if r.is_ok() { READY } else { FREE }, Ordering::Release));
         }
+        self.queue.hand_in(encoder);
     }
 }
 

@@ -118,7 +118,7 @@ pub(crate) fn run(state: &mut EngineState, f: &mut FrameVars) -> Result<(wgpu::S
                         // same function the off-screen views use.
                         star_r.render_pass(&mut pass, daylight);
                     }
-                    gpu!(state).renderer.queue.submit(std::iter::once(encoder.finish()));
+                    gpu!(state).renderer.queue.hand_in(encoder);
                 }
 
                 // Update point lights (up to 8 nearest to camera)
@@ -412,6 +412,11 @@ pub(crate) fn run(state: &mut EngineState, f: &mut FrameVars) -> Result<(wgpu::S
                     gpu!(state).renderer.surface_relief.level = state.gui_state.prefs.settings.surface_relief.clone();
                 }
                 state.camera.relief = gpu!(state).renderer.surface_relief.camera_rows();
+                // Leaves and grass in the light (2026-12-25, renderer/leaves.rs).
+                if gpu!(state).renderer.leaf_light.level != state.gui_state.prefs.settings.leaf_light {
+                    gpu!(state).renderer.leaf_light.level = state.gui_state.prefs.settings.leaf_light.clone();
+                }
+                state.camera.leaves = gpu!(state).renderer.leaf_light.camera_rows();
                 // The sea near the eye (renderer/clear_water.rs).
                 if gpu!(state).renderer.clear_water.level != state.gui_state.prefs.settings.clear_water {
                     gpu!(state).renderer.clear_water.level = state.gui_state.prefs.settings.clear_water.clone();
@@ -658,11 +663,10 @@ pub(crate) fn run(state: &mut EngineState, f: &mut FrameVars) -> Result<(wgpu::S
                 gpu!(state).renderer.render_scene_onto(&state.camera, &f.all_objects, &view, main_view);
                 // Pass 2.05: THE FAR GARDENS' PICTURES (renderer/plant_impostors.rs): every lone
                 // plant past the far mesh level, one draw, into the scene's colour, motion and depth
-                // before the glass is blended over them (engine/plot_gardens.rs `impostor_instances`).
+                // before the glass is blended over them (engine/plot_gardens.rs `draw_impostors`).
                 if rooms.is_none() {
                     let _cost = humanity_core::frame_costs::stage("cpu.impostors");
-                    let impostors = crate::engine::plot_gardens::impostor_instances(state);
-                    gpu!(state).renderer.render_impostors_onto(&impostors, &view);
+                    crate::engine::plot_gardens::draw_impostors(state, &view);
                 }
                 // Pass 2.1: THE NEAR SHADE (renderer/near_shade.rs): the dark in corners, under things and where
                 // one stands on another, over everything that is not see-through.

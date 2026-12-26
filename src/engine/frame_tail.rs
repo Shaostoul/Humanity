@@ -37,6 +37,7 @@ pub(crate) fn run(state: &mut EngineState, f: &mut FrameVars, surface_texture: w
         }
     }
     poll_screenshot_request(state, &picture, &scene_lists);
+    crate::engine::same_picture::poll(state, &scene_lists);
     crate::engine::play_journal_frame::take_mark(state, &picture);
     // The play journal's page, frame, world and net kinds: what changed
     // this frame (engine/play_journal_frame.rs `note_frame`).

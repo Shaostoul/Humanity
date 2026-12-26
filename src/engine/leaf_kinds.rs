@@ -14,7 +14,7 @@ use std::time::{Duration, Instant};
 use humanity_terrain::leaf_shape::{LeafDot, LeafShape};
 
 use crate::engine::state::EngineState;
-use crate::renderer::leaf_pictures::{sheet, Dot, Picture, Sheet, PX};
+use crate::renderer::leaf_pictures::{Dot, Picture, PX};
 
 /// How long after the last ones they are made again with reuse switched off.
 const AGAIN: Duration = Duration::from_secs(2);
@@ -25,7 +25,7 @@ const AGAIN: Duration = Duration::from_secs(2);
 struct Kinds {
     /// What the pictures there, or those being made, are of, and which materials have them.
     of: Option<(BTreeMap<String, LeafShape>, Vec<usize>)>,
-    coming: Option<mpsc::Receiver<Sheet>>,
+    coming: Option<mpsc::Receiver<Vec<Picture>>>,
     given: Option<Instant>,
 }
 
@@ -48,9 +48,9 @@ pub(crate) fn prepare(state: &mut EngineState) {
         let mut k = k.borrow_mut();
         if let Some(coming) = &k.coming {
             match coming.try_recv() {
-                Ok(sheet) => {
+                Ok(made) => {
                     let of = k.of.as_ref().map_or(&[][..], |o| &o.1[..]);
-                    gpu!(state).renderer.give_leaf_pictures(of, &sheet);
+                    gpu!(state).renderer.give_leaf_pictures(of, &made);
                     k.given = Some(Instant::now());
                 }
                 Err(mpsc::TryRecvError::Empty) => return,
@@ -66,7 +66,7 @@ pub(crate) fn prepare(state: &mut EngineState) {
         let shapes = visuals.leaf_shapes.clone();
         k.of = Some((shapes.clone(), materials));
         let (tell, coming) = mpsc::channel();
-        match std::thread::Builder::new().name("leaf-pictures".into()).spawn(move || tell.send(sheet(&pictures(&shapes)))) {
+        match std::thread::Builder::new().name("leaf-pictures".into()).spawn(move || tell.send(pictures(&shapes))) {
             Ok(_) => k.coming = Some(coming),
             Err(e) => log::warn!("the leaves' pictures wait: no thread for them ({e})"),
         }
@@ -94,7 +94,7 @@ mod tests {
                 assert!(is.iter().zip(&want).all(|(a, b)| (a.thick, a.high, a.inside) == (b.thick, b.high, b.inside)), "{id}'s leaves have another's picture");
             }
         }
-        let s = sheet(&made);
+        let s = crate::renderer::leaf_pictures::sheet(&made);
         assert_eq!(s.levels[0].len(), (s.width * s.height * 4) as usize);
     }
 }

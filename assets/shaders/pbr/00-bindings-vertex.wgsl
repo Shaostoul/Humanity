@@ -137,6 +137,10 @@ struct CameraUniforms {
     // are the camera's own side's); row 1 = what of the ship its own light is on: the deck's radius (0: no ring near),
     // from where to where along the axis from ring_light's point, the hull's radius. 80-fragment-shared.wgsl `ring_up`.
     ring_key: array<vec4<f32>, 2>,
+    // LEAVES AND GRASS (2026-12-25, renderer/leaves.rs; 81-leaves.wgsl): what a green leaf passes on of the light behind it,
+    // by colour, w = which of the three parts of their light are on; the roughness of a leaf's skin and of a blade's, what a
+    // petal passes on.
+    leaves: array<vec4<f32>, 2>,
 };
 
 struct ObjectUniforms {
@@ -1158,9 +1162,11 @@ struct VertexOutput {
     // to the motion target (`taa_motion`, `frag_out`).
     @location(6) motion_cur: vec3<f32>,
     @location(7) motion_prev: vec3<f32>,
-    // How far this place is from its flat face's hard edges, metres (renderer/soft_edges.rs); 0: not told.
+    // How far this place is from its flat face's hard edges, metres (renderer/soft_edges.rs); 0: not told. A plant's leaf has how
+    // open it stands here (renderer/leaf_depth.rs), and a lawn's blade the way its own face looks, w = 1.
     @location(8) edges: vec4<f32>,
-    // Where it is on its own mesh, metres: what its bumps go by, so that they stay on it when it moves.
+    // Where it is on its own mesh, metres: what its bumps go by, so that they stay on it when it moves. A plant's has where on its
+    // leaf it lies here (`LeafCorner`).
     @location(9) own: vec3<f32>,
 };
 
@@ -1180,6 +1186,23 @@ fn corner_of(n: vec3<f32>) -> Corner {
     let t = max(-z, 0.0);
     let way = normalize(vec3<f32>(o - select(vec2<f32>(-t), vec2<f32>(t), o >= vec2<f32>(0.0)), z));
     return Corner(way, vec4<f32>(unpack2x16float(bitcast<u32>(n.y)), unpack2x16float(bitcast<u32>(n.z))));
+}
+
+// What a plant's corner is told (humanity-core's vertex.rs `Vertex::tell_plant`): its direction, how open it stands (to above and to
+// below in front of it, then both behind it; 0: not told), and where on its leaf it lies: along it, across it, and which kind of leaf (0: none,
+// 255: a blade of grass, renderer/leaf_depth.rs `tell_blades`).
+struct LeafCorner {
+    way: vec3<f32>,
+    open: vec4<f32>,
+    spot: vec3<f32>,
+};
+fn leaf_corner_of(n: vec3<f32>) -> LeafCorner {
+    if (n.x < 1.5) {
+        return LeafCorner(n, vec4<f32>(0.0), vec3<f32>(0.0));
+    }
+    let open = (vec4<u32>(bitcast<u32>(n.y)) >> vec4<u32>(0u, 7u, 14u, 21u)) & vec4<u32>(127u);
+    let spot = (vec3<u32>(bitcast<u32>(n.z)) >> vec3<u32>(0u, 10u, 20u)) & vec3<u32>(1023u, 1023u, 255u);
+    return LeafCorner(corner_of(n).way, vec4<f32>(open) / 127.0, vec3<f32>(spot) / vec3<f32>(1023.0, 1023.0, 1.0));
 }
 
 // The jitter (renderer/taa.rs): this frame's sub-pixel offset, added in clip space so it is the
@@ -1772,10 +1795,12 @@ fn is_lawn() -> bool {
     return material.params.z >= 22.5 && material.params.z < 23.5 && material.params.w > 0.5;
 }
 
-// Where the wind bends a patch's vertex to at clock `t`, in the patch's own measures. The patch stands one high and is
-// stretched to its height, so a vertex's own height says how far up its blade it is: the tip goes the farthest, the
-// foot stays. The gusts run over the lawn as they do over the planet's grass (`wind_displace`, whose numbers these are).
-fn lawn_sway(vpos: vec3<f32>, t: f32) -> vec3<f32> {
+// How far the wind bends a patch's vertex over at clock `t`: the way it blows, straight up, how far over for each unit of the
+// patch's height, and that height in metres. The patch stands one high and is stretched to its height, so a vertex's own height
+// says how far up its blade it is: the tip goes the farthest, the foot stays. The gusts run over the lawn as they do over the
+// planet's grass (`wind_displace`, whose numbers these are).
+struct LawnWind { way: vec3<f32>, up: vec3<f32>, over: f32, tall: f32 };
+fn lawn_wind(vpos: vec3<f32>, t: f32) -> LawnWind {
     var wind = camera.light7_cone_inner;
     if (dot(wind.xyz, wind.xyz) < 0.25 || wind.w <= 0.0) { wind = vec4<f32>(0.86, 0.0, 0.32, 4.0); }
     let up_m = vs_model()[1].xyz;
@@ -1789,9 +1814,29 @@ fn lawn_sway(vpos: vec3<f32>, t: f32) -> vec3<f32> {
     let ripple = sin(t * (1.9 + 0.06 * wind.w) + k * (at.x * 37.0 + at.z * 29.0));
     let lean = min(6.0e-3 * wind.w * wind.w, 0.7);
     let over = (lean + (0.05 + 0.5 * lean) * ripple) * gust * vpos.y * vpos.y;
-    let moved = (way * over - up * (0.5 * over * over)) * tall;
+    return LawnWind(way, up, over, tall);
+}
+
+// Where that puts it, in the patch's own measures.
+fn lawn_sway(vpos: vec3<f32>, t: f32) -> vec3<f32> {
+    let w = lawn_wind(vpos, t);
+    let moved = (w.way * w.over - w.up * (0.5 * w.over * w.over)) * w.tall;
     // The rotation of a copy goes by the inverse of its stretch, so turned round it takes the world back to the patch.
     return vpos + (transpose(vs_rot()) * vec4<f32>(moved, 0.0)).xyz;
+}
+
+// A BLADE OF A LAWN is told which way its own face looks (renderer/leaf_depth.rs `tell_blades`; what is planted in a bed is not): `face` in the still
+// air. It is `lit` by mostly the sky's direction, as the ground under it is, so that a lawn is as light where its blades end as
+// where they stand; its shine and the light that comes through it go by its `own`, which the wind turns as it bends the blade.
+struct BladeWays { lit: vec3<f32>, own: vec3<f32> };
+fn blade_ways(vpos: vec3<f32>, face: vec3<f32>, t: f32) -> BladeWays {
+    let w = lawn_wind(vpos, t);
+    let level = face - w.up * dot(face, w.up);
+    // How far over it goes for each step up, and how far that takes it down (`lawn_sway`): `over` grows with the square of the height.
+    let bends = 2.0 * w.over / max(vpos.y, 0.05);
+    let drops = w.over * bends;
+    let own = face * (1.0 - drops) - w.up * (bends * dot(face, w.way) - drops * dot(face, w.up));
+    return BladeWays(normalize(w.up + level * (0.45 / max(length(level), 1.0e-3))), own / max(length(own), 1.0e-4));
 }
 
 // What marks a part of a living thing in its packed colour: a leaf, a fruit, or plain tissue as a stem and a flower's middle
@@ -2114,6 +2159,17 @@ fn vs_main(vertex: VertexInput) -> VertexOutput {
     // from position anyway - this keeps the interpolated value sane.
     if (is_sea) {
         out.world_normal = normalize(world_pos.xyz - material.base_color.xyz);
+    } else if (is_lawn() || (material.params.z >= 19.5 && material.params.z < 20.5)) {
+        // A PLANT. Its corners carry where on their leaf they lie in the place of where they are on the mesh (81-leaves.wgsl).
+        let corner = leaf_corner_of(vertex.normal);
+        out.world_normal = normalize((vs_rot() * vec4<f32>(corner.way, 0.0)).xyz);
+        out.edges = corner.open;
+        out.own = corner.spot;
+        if (is_lawn() && corner.spot.z > 254.5) {
+            let ways = blade_ways(vertex.position, out.world_normal, camera.sun_color.w);
+            out.world_normal = ways.lit;
+            out.edges = vec4<f32>(ways.own, 1.0);
+        }
     } else {
         let corner = corner_of(vertex.normal);
         out.world_normal = normalize((vs_rot() * vec4<f32>(corner.way, 0.0)).xyz);

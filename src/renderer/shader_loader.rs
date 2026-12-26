@@ -76,6 +76,7 @@ pub const PBR_PARTS: &[(&str, &str)] = &[
     ("50-brdf.wgsl", include_str!(concat!(env!("HUMANITY_REPO_ROOT"), "/assets/shaders/pbr/50-brdf.wgsl"))),
     ("80-fragment-shared.wgsl", include_str!(concat!(env!("HUMANITY_REPO_ROOT"), "/assets/shaders/pbr/80-fragment-shared.wgsl"))),
     // How much of the sky a place on a planet sees (2026-12-22, renderer::open_sky).
+    ("81-leaves.wgsl", include_str!(concat!(env!("HUMANITY_REPO_ROOT"), "/assets/shaders/pbr/81-leaves.wgsl"))),
     ("82-from-above.wgsl", include_str!(concat!(env!("HUMANITY_REPO_ROOT"), "/assets/shaders/pbr/82-from-above.wgsl"))),
     ("83-open-sky.wgsl", include_str!(concat!(env!("HUMANITY_REPO_ROOT"), "/assets/shaders/pbr/83-open-sky.wgsl"))),
     // Wet ground, puddles and lying snow (2026-12-22, humanity_systems::ground_cover).
@@ -373,7 +374,7 @@ fn check_switches_filled_in(module: &wgpu::naga::Module, info: &wgpu::naga::vali
     use wgpu::naga::back::{pipeline_constants::process_overrides, PipelineConstants};
     // Only those it has: naga takes a switch the module does not know for a mistake.
     let has = |name: &str| module.overrides.iter().any(|(_, o)| o.name.as_deref() == Some(name));
-    let off = super::pipeline::ALL_SWITCHES.iter().filter(|name| has(name)).map(|name| ((*name).to_owned(), 0.0)).collect();
+    let off = super::pipeline::every_switch().filter(|name| has(name)).map(|name| (name.to_owned(), 0.0)).collect();
     for (how, constants) in [("on", PipelineConstants::default()), ("off", off)] {
         for e in module.entry_points.iter().filter(|e| !known.contains(&e.name)) {
             process_overrides(module, info, Some((e.stage, e.name.as_str())), &constants)
@@ -410,11 +411,11 @@ fn check_permutation_switches(module: &wgpu::naga::Module) -> Result<(), String>
     // Every switch, the shell trio AND the feature switches (room GI's
     // HAS_ROOM_GI, 2026-09-27): a stale tree without HAS_ROOM_GI would hand
     // the terrain pass the room lookup, silently, exactly as the shells did.
-    for name in super::pipeline::ALL_SWITCHES {
+    for name in super::pipeline::every_switch() {
         let Some((_, switch)) = module
             .overrides
             .iter()
-            .find(|(_, o)| o.name.as_deref() == Some(*name))
+            .find(|(_, o)| o.name.as_deref() == Some(name))
         else {
             return Err(format!(
                 "permutation switch missing: the module declares no `override {name}: bool = true;` \
@@ -845,8 +846,7 @@ mod tests {
 #[cfg(test)]
 mod test_support {
     pub fn switch_declarations() -> String {
-        super::super::pipeline::ALL_SWITCHES
-            .iter()
+        super::super::pipeline::every_switch()
             .map(|name| format!("override {name}: bool = true;\n"))
             .collect()
     }

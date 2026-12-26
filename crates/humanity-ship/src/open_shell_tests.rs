@@ -315,7 +315,7 @@ fn touching_zones_open_over_the_same_stretch_are_joined_for_the_walk() {
     assert!(blocks(3.0), "the walk does not cross where only a is open");
 }
 
-/// A STREET GOES ON PAST THE LAST OPEN HOMES (BUG-NEW-11): with eight columns open, and with the shipped file's, the last homes on
+/// A STREET GOES ON PAST THE LAST OPEN HOMES (BUG-797): with eight columns open, and with the shipped file's, the last homes on
 /// each side end at a cross path. Down the middle of every street round the ring nothing stands across the way. (With two columns the
 /// squares' street ends at Main Street: past it nobody's door is on that street, only the stream and a park beside it.)
 ///

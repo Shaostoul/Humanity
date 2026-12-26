@@ -231,7 +231,7 @@ pub(crate) fn frame(state: &mut EngineState, frame_t0: Instant) {
     let t0 = Instant::now();
     let installed = state.gpu.as_mut().is_some_and(|g| g.renderer.poll_world());
     let mut built = state.gpu.as_ref().is_some_and(|g| g.renderer.world_built());
-    // THE BUILD'S THREAD DIED (BUG-NEW-14; `poll_world` logs why): whoever waits for the world gets it built here, on
+    // THE BUILD'S THREAD DIED (BUG-799; `poll_world` logs why): whoever waits for the world gets it built here, on
     // the frame, as its first need always did. Until 2026-12-25 nothing built it again, and Play waited for good.
     let building = state.gpu.as_ref().is_some_and(|g| g.renderer.build_step().is_some());
     if build_here(built, building, state.world_prep.pending_enter) {

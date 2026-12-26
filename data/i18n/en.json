@@ -11744,6 +11744,9 @@
     "cpu_foot": "Stage timers measure wall time inside the frame loop. Rows with no timer yet read zero until their call site is wired.",
     "cpu_rest": "Elsewhere (engine, interface, waiting)",
     "cpu_rest_note": "Everything not yet given its own stage timer, plus any time spent waiting for the display.",
+    "draw_unseen": "Draw what is out of view too",
+    "draw_unseen_hint": "For chasing a bug where something disappears near the edge of the screen. The game sends the graphics card only the things that can show in the picture. On, it sends everything, wherever you look: slower, and the picture should be exactly the same. If something missing comes back with this on, leaving it out was the mistake. This run only.",
+    "drawn_counts": "Last frame: {{sent}} of {{all}} solid things sent to the graphics card.",
     "gpu_foot_fallback": "This adapter has no GPU timestamp queries, so these are CPU-side pass submission times, which do NOT include GPU execution.",
     "gpu_foot_timestamps": "Measured with GPU timestamp queries, resolved one frame late.",
     "gpu_foot_unmeasurable": "Not measurable on this adapter (no CPU-side stage): {{rows}}.",
@@ -11758,6 +11761,8 @@
     "not_measurable": "not measurable on this adapter",
     "note_not_measurable": "Not measurable here: this adapter has no GPU timestamp queries and none of this row's passes has a CPU-side stage to read instead.",
     "note_partial": "Partial on this adapter: {{missing}} of {{total}} passes have no CPU-side stage and read 0 here.",
+    "one_core": "Use one core only",
+    "one_core_hint": "For chasing a bug that might come from doing several things at once. The game shares the work of getting a picture ready between your processor's cores, and always leaves one core free for your other programs. On, one core does all of it, one thing after another: slower, and nothing should look or behave differently. If the bug is still there with this on, the sharing is not the cause. This run only; HUMANITY_ONE_CORE=1 does the same for a rig.",
     "per_frame": "{{ms}} per frame",
     "pie_empty": "No measurements yet: enter the world.",
     "pie_systems": "systems",
@@ -24674,6 +24679,17 @@
     "water_detail_depth_hint": "How finely the water surface is meshed near you: 17 is about 5 m between wave points, 20 about 0.6 m (every ripple is real shape). Only the closest water refines, so open ocean costs the same at any setting.",
     "sun_shadows": "Sun shadows",
     "sun_shadows_hint": "Terrain, plants and buildings cast real shadows from the sun, and so do people, furniture and homes, out to 240 m, while Room light shadows is on. Off: flatter light, and nothing casts a sun shadow.",
+    "leaf_light": "Leaves and grass in the light",
+    "leaf_light_choice": {
+      "full": "Full",
+      "simplified": "Simplified"
+    },
+    "leaf_light_hint": "Light comes through a leaf from behind it, from the sky and from lamps too, more between its veins than through its ribs. The leaves deep in a bush are darker than the ones outside, and a lawn is darker under a tree or beside a wall. Leaves and blades of grass shine, so that a gust runs over a lawn as light.",
+    "leaf_light_level": {
+      "full": "All of it: light through the leaves, their veins, shade inside a plant, and their shine.",
+      "simplified": "Every leaf and blade is lit as if it saw a little more than half of what is round it, with no shine. Faster, and flatter."
+    },
+    "leaf_light_level_hint": "Choose how plants take the light. The line below says what it takes on this computer now.",
     "lightning": "Lightning in storms",
     "lightning_hint": "In a thunderstorm the clouds light up from inside, a bolt strikes now and then, and the thunder follows three seconds later for every kilometre. Never more than three flashes a second; with Reduce motion on, the clouds only glow and fade slowly. Off: storms have rain and wind, and no lightning or thunder.",
     "lights_tiled": "Many lights at once",
