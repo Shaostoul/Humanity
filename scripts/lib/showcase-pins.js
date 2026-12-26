@@ -270,6 +270,8 @@ const STICKY_PIN_RESETS = Object.freeze({
   seat_plant: "0",
   fp_body: "1",
   reduce_motion: "0",
+  // Soften flashes (2026-12-25): "1" plays the calm version of every effect and of lightning.
+  soft_flashes: "0",
   // How deep, and how near the camera, the terrain refines inside an installed map pack (2026-11-09,
   // whole-Earth maps, the rung between 2 and 3): a vantage pins {"pack_depth":"13"} to see a pack at
   // the planet's depth, or {"pack_within_m":"100"} to bound its reach.

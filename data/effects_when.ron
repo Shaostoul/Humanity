@@ -41,8 +41,13 @@
         "teleporter": (effect: "portal"),
     },
 
-    // Once, when it happens. "wake" is you waking after a death, "leave" and "arrive" a teleporter's two
-    // ends. An ability is looked for by its own id (data/abilities.csv), then by "heal" when it heals, by
+    // While you are like this: "asleep" is from a death until you wake.
+    you: {
+        "asleep": (effect: "asleep"),
+    },
+
+    // Once, when it happens. "wake" is you waking after a death, or another player waking near you; "leave"
+    // and "arrive" are a teleporter's two ends. An ability is looked for by its own id (data/abilities.csv), then by "heal" when it heals, by
     // the kind of harm it does, by its tags, by its school, and last by "ability". It plays on whom it was
     // used, or on you. An effect that goes on (a shield) goes on for as long as the ability does. "to_you"
     // ends its beams at you.

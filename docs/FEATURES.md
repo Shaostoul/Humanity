@@ -5412,11 +5412,17 @@ An effect either streams (`spawn_rate`) or goes off all at once (`burst`: the ex
 
 ### Effect files (2026-12-22)
 An effect is a text file, `data/effects/<name>.ron`: layers on a timeline, each one particles, a glowing surface (ball, dome, tube, box, sheet, disc or ring), a beam or a bolt of lightning, a trail, a bend of the picture behind it (a shockwave, hot air, a pull), a look for whoever stands in it, a light, or a sound. Save the file and the effect changes on the spot. `data/effects_when.ron` says what in the game starts which: a burning campfire, a machine being welded together, a door broken in an attack being mended, a running air stone, a car driving, an explosion, eating, waking after a death, a teleporter's two ends, and every ability by its own name, by the harm it does or by its kind.
-- Safety no file can get round: at most three flashes a second on the whole screen, all effects counted together (`src/renderer/flash_guard.rs`); every file names what it is with Reduce motion on, and one that does not is refused.
+- Safety no file can get round: at most three flashes a second on the whole screen, all effects counted together (`src/renderer/flash_guard.rs`); every file names what it is with Reduce motion or Soften flashes on, and one that does not is refused.
 - Never sent over the network: each computer draws what it knows happened.
 - Native: `src/renderer/effect_player.rs`, `src/renderer/effect_shapes.rs`, `src/renderer/effect_bend.rs`, `src/engine/effects.rs`. Native only: the website has no 3D world.
 - Data: `data/effects/` (README.md there says what each line means), `data/effects_when.ron`
 - Not yet: abilities that neither harm, heal nor build are refused by the ability system, so shields, summonings and blinks are seen on the row only; nothing in the game makes the ship jump, so `ship_jump` is too.
+
+### Waking in a burst of light, and Soften flashes (2026-12-25)
+From a death until you wake, what you see dims as at the edge of sleep and never goes out. You wake in a burst of white light that clears into the room, and whoever stands near by sees you flare at the respawner. Settings, Basics, Soften flashes makes that burst, lightning and every other bright flash of the game come up slowly and gently (Reduce motion does so too).
+- Data, read live: `data/effects/asleep.ron`, `data/effects/awakening.ron`, and the looks `asleep` and `waking` in `data/looks.ron`
+- Native: `src/engine/effects.rs`, `src/gui/settings_state.rs` (`soft_light`), `src/gui/pages/hud.rs` (`draw_death_screen`); the relay only says `woke` in the join it already sends. Native only: the website has no 3D world.
+- Design: docs/design/game-setting-and-intro.md, section 2.1
 
 ### Looks, and a line round what you can use (2026-12-22)
 Settings, Graphics, Look shows the whole world as a cartoon, a comic, a pencil sketch, a painting, a blueprint, big pixels, an old film or screen, in black and white, through night glasses, or by warmth (people, animals, fires and running machines glow, in the dark too). The menus stay as they are. Outline what you can use draws a line round the thing the use key would work on, and round everything in reach while Tab is held.
@@ -5501,7 +5507,7 @@ A lake on the map is water you can look into, like the sea: its bottom shows nea
 - Design: docs/design/water-rendering.md 2.8
 
 ### Lightning and Thunder (2026-12-23)
-In a storm the clouds light up from inside, a bolt strikes now and then, and for a moment the land, the sea and the rain are lit. The thunder comes three seconds later for every kilometre: a crack from near by, a long roll from far off, made from the very channel that flashed. Never more than three flashes a second; with Reduce motion on the clouds only glow and fade. Settings > Graphics > Lightning in storms.
+In a storm the clouds light up from inside, a bolt strikes now and then, and for a moment the land, the sea and the rain are lit. The thunder comes three seconds later for every kilometre: a crack from near by, a long roll from far off, made from the very channel that flashed. Never more than three flashes a second; with Reduce motion or Soften flashes on the clouds only glow and fade. Settings > Graphics > Lightning in storms.
 - Native: `src/engine/lightning.rs`, `src/renderer/lightning.rs`, `crates/humanity-core/src/audio/thunder.rs`
 - Shaders: `assets/shaders/lightning.wgsl`; `flash_on` in `assets/shaders/pbr/08-sky-light.wgsl`
 - Data: `data/weather/lightning.ron` (reloads live)

@@ -3369,6 +3369,34 @@ mod tests {
         server.abort();
     }
 
+    /// WHO WAKES AFTER A DEATH IS TOLD OF AS WAKING, so whoever is near sees the burst of light
+    /// (docs/design/game-setting-and-intro.md 2.1): the join a respawn makes says so to the others, and neither a
+    /// first join nor that of somebody who only comes in where they live does.
+    #[tokio::test]
+    async fn the_others_hear_that_somebody_woke_and_not_that_somebody_came() {
+        let path = plots_db("woke");
+        let (state, port, server) = relay_on(&path).await;
+        // Guests all. Whoever comes in stands in the Commons, and whoever wakes at General Services' respawner, out of view
+        // of each other: so each has a watcher of their own, who came the same way and stands where they do. Each pair comes
+        // from an address of its own, since one address may sign up five new people an hour (`bind_socket_from`).
+        let guest = |wake: &Value| serde_json::json!({ "ship_hash": null, "home_spawn": null, "wake": wake });
+        let mut heard = Vec::new();
+        for (seed, name, wake) in [(102u8, "WokeComes", Value::Null), (103, "WokeRests", serde_json::json!({ "place": "town-centre", "rest": true })), (104, "WokeWakes", serde_json::json!({ "place": "town-centre" }))] {
+            let from = format!("203.0.113.{seed}");
+            let (mut watcher, _) = bind_socket_from(&state, port, [seed + 10; 32], Some(&format!("{name}Watcher")), 1, Some(&from)).await;
+            welcome_after_join_with(&mut watcher, &format!("{name}Watcher"), guest(&wake)).await;
+            let (mut sock, _) = bind_socket_from(&state, port, [seed; 32], Some(name), 1, Some(&from)).await;
+            welcome_after_join_with(&mut sock, name, guest(&wake)).await;
+            let told = game_messages_for(&mut watcher, 800).await;
+            let joined = told.iter().find(|g| g["type"] == "game_player_joined" && g["name"] == name);
+            heard.push((name, joined.unwrap_or_else(|| panic!("the watcher never heard of {name}: {told:?}"))["woke"].clone()));
+            sock.close(None).await.ok();
+            watcher.close(None).await.ok();
+        }
+        assert_eq!(heard, vec![("WokeComes", false.into()), ("WokeRests", false.into()), ("WokeWakes", true.into())]);
+        server.abort();
+    }
+
     /// Every welcome says whether the relay found the player still in the
     /// world (`rejoin`), so the game knows when to stand where the relay
     /// holds it (engine/home_plot.rs `stand_where_held`). A first join, and

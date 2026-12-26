@@ -21,11 +21,11 @@ household permits, low impact). The native app is the source of truth; the websi
 - **Owns** (from `scripts/crate-layers.json`; paths under `src/`), by the gate each compiles under:
   - `feature = "native"`: `gui/`, `config.rs` + `config/`, `notifications/`, `links/`, `log_files.rs`, `games/`, `software/`, `this_computer/`, `media/`, `web_reader/`, `instrument_packs/`, `model_packs/`, `map_packs/`, `ai/`, `updater.rs` + `updater/`, `release_update.rs`, `engine/protected.rs`, `engine/warnings.rs`, `engine/dm.rs`, `engine/block.rs`, `engine/report.rs`, `engine/held.rs`, `engine/owner.rs`, `engine/reach.rs`, `engine/key_cards.rs`, `engine/group_report.rs`, `engine/file_transfer.rs`, `engine/friend_code.rs`, `engine/choice.rs`, `engine/put_answer.rs`, `engine/household.rs`, `engine/low_impact.rs`, `engine/quiet_allow.rs`, `engine/mine_tasks.rs`, `engine/calendar_notes.rs`, `engine/synced_folders.rs`, `engine/org_mail.rs`, `engine/org_door.rs`, `engine/org_chat.rs`, `engine/notify.rs`, `engine/bg_connections.rs`, `engine/mailbox.rs`, `engine/call_relay.rs`, `engine/call_again.rs`, `engine/voice_roster.rs`, `engine/member_rows.rs`, `engine/frame_ws_poll.rs`
   - `all(feature = "native", not(target_os = "android"))`: `start_folder.rs` + `start_folder/`
-- **Size:** 392,524 lines in 1,032 files, 100,886 of them in 310 test files.
+- **Size:** 392,552 lines in 1,032 files, 100,886 of them in 310 test files.
 - **Line budgets** (`tests/file_size_ratchet.rs`, in `just lints`; lines now of the budget, closest first): `gui/pages/chat/left_panel.rs` 1,898 of 1,900, `gui/pages/maps/sky_events.rs` 464 of 465, `gui/loaders.rs` 1,645 of 1,650, `gui/pages/maps/system_view.rs` 786 of 790, `gui/pages/maps/planet_view.rs` 430 of 435, `gui/pages/chat/composer.rs` 668 of 680, `gui/pages/maps/camera.rs` 529 of 540, `gui/pages/maps/overlays.rs` 460 of 470, `gui/pages/maps/ship_view.rs` 401 of 410, `gui/pages/maps/bodies.rs` 347 of 355, `gui/pages/chat.rs` 2,754 of 2,830, `gui/pages/maps/body_list.rs` 355 of 365, `gui/pages/maps/scene.rs` 141 of 145, `gui/pages/maps/you_layer.rs` 267 of 275, `gui/pages/maps/mod.rs` 344 of 355, `gui/widgets/level_picker.rs` 155 of 160, `gui/pages/construction.rs` 4,104 of 4,250, `gui/pages/chat/rows.rs` 1,110 of 1,150, `gui/pages/chat/p2p_groups.rs` 545 of 565, `gui/pages/maps/labels.rs` 154 of 160, `gui/pages/chat/p2p_group_load.rs` 288 of 300, `gui/pages/maps/galaxy_view.rs` 379 of 395, `gui/pages/maps/orbits.rs` 278 of 290, `gui/pages/maps/time_bar.rs` 239 of 250, `gui/pages/maps/search.rs` 229 of 240, `gui/state_types.rs` 1,761 of 1,850, `gui/pages/maps/diagram.rs` 114 of 120, `gui/pages/maps/night_sky.rs` 247 of 265, `gui/pages/maps/world_layer.rs` 134 of 145, `gui/mod.rs` 989 of 1,079, `gui/pages/maps/stations.rs` 109 of 125, `gui/pages/maps/directions.rs` 168 of 195, `engine/frame_ws_poll.rs` 1,539 of 1,800, `gui/pages/chat/modals.rs` 1,293 of 1,550, `gui/pages/maps/belts.rs` 318 of 385, `gui/pages/maps/controls.rs` 92 of 125, `gui/pages/chat/right_panel.rs` 344 of 600.
 - **Gates inside its files** (`#[cfg]` attributes in non-test code, by the feature they name): `native` 300.
 - **May use** (the plan): core, first, protocol, ship, terrain, systems, relay, net, renderer, music, ai-protocol. **Uses today** (references in non-test code): core 2,043, net 707, protocol 283, systems 279, ship 266, renderer 156, relay 138, music 108, terrain 36, ai-protocol 17, first 15.
-- **May be used by** (the plan): engine, base, app, big-part. **Used today by:** engine 789, base 74.
+- **May be used by** (the plan): engine, base, app, big-part. **Used today by:** engine 790, base 74.
 - **Wrong-way references:** 0 in code; 0 in test code. `node scripts/check-crate-layers.js` fails on any that appears.
 - **Its lib tests:** 3,412 tests, and this runs exactly them, checked against every test's name (a libtest filter matches anywhere in a test's name, so each `--skip` drops another crate's module whose name holds a filter):
 
@@ -45,7 +45,7 @@ just test-lib --crate humanity-engine gui:: config:: notifications:: links:: log
 | `gui::garment_textures::GarmentArt` | 11 | engine 11 |
 | `gui::theme::Theme` | 10 | engine 10 |
 | `config::Capability` | 8 | engine 8 |
-| `engine::block::is_blocked` | 7 | engine 7 |
+| `engine::block::is_blocked` | 8 | engine 8 |
 | `gui::How` | 7 | engine 6, base 1 |
 | `gui::load_tower_configs` | 7 | engine 7 |
 | `gui::pages::where_you_live::starts` | 7 | engine 7 |

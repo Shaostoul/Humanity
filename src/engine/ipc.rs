@@ -1451,13 +1451,13 @@ pub(crate) fn poll_showcase_request(state: &mut EngineState) {
             log::info!("Showcase: {verb} -> {on}");
         }
     }
-    // {"fp_body":"0"} / {"reduce_motion":"1"}: Settings' "Show my body in first person" and "Reduce
-    // motion" (rung 2b).
-    for (verb, slot) in [("fp_body", 0usize), ("reduce_motion", 1)] {
+    // {"fp_body":"0"} / {"reduce_motion":"1"} / {"soft_flashes":"1"}: Settings' "Show my body in first
+    // person", "Reduce motion" (rung 2b) and "Soften flashes".
+    for (verb, slot) in [("fp_body", 0usize), ("reduce_motion", 1), ("soft_flashes", 2)] {
         if let Some(v) = grab(verb) {
             let on = v != "0";
             let s = &mut state.gui_state.prefs.settings;
-            let field = if slot == 0 { &mut s.fp_body } else { &mut s.reduce_motion };
+            let field = [&mut s.fp_body, &mut s.reduce_motion, &mut s.soft_flashes].into_iter().nth(slot).expect("three of them");
             if *field != on {
                 *field = on;
                 state.gui_state.prefs.settings_dirty = true;

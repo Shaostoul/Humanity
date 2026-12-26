@@ -188,7 +188,7 @@ pub(crate) fn run(state: &mut EngineState, f: &mut FrameVars) -> Result<(wgpu::S
                     }
                     // The lights of the effects being played (a campfire's, a welder's), already in
                     // render space: some stand on the home and some on a planet's ground.
-                    let still = state.gui_state.prefs.settings.reduce_motion;
+                    let still = state.gui_state.prefs.settings.soft_light();
                     lights.extend(state.effects.player.lights(still, &crate::engine::effects::frames(state)));
                     // The light in your hand (engine/held_light.rs), before the cut: past it, it was the one too many
                     // and cost 23 ms a frame (2026-12-23).
@@ -699,7 +699,7 @@ pub(crate) fn run(state: &mut EngineState, f: &mut FrameVars) -> Result<(wgpu::S
                     let (measured, play) = crate::engine::effects_row::measured(state);
                     let level = crate::renderer::effect_levels::level(&state.gui_state.prefs.settings.effects);
                     let frames = crate::engine::effects::frames(state);
-                    let mut pieces = state.effects.player.pieces(state.gui_state.prefs.settings.reduce_motion, &frames, state.camera.effective_position(), play);
+                    let mut pieces = state.effects.player.pieces(state.gui_state.prefs.settings.soft_light(), &frames, state.camera.effective_position(), play);
                     if !level.bends {
                         pieces.bends.clear();
                     }

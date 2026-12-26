@@ -1170,6 +1170,10 @@ pub struct AppConfig {
     /// Held in GuiState as `settings.reduce_motion`.
     #[serde(default)]
     pub reduce_motion: bool,
+    /// Soften flashes (2026-12-25): the bright flashes of effects and lightning swell gently instead, for
+    /// anyone they trouble. Off by default. Held in GuiState as `settings.soft_flashes`.
+    #[serde(default)]
+    pub soft_flashes: bool,
     /// Press once instead of holding (2026-12-23): one press starts any control you would hold down, and
     /// another stops it. Off by default. Held in GuiState as `settings.press_once`.
     #[serde(default)]
@@ -2083,6 +2087,7 @@ impl AppConfig {
             vitals_drain: state.prefs.settings.vitals_drain,
             fp_body: state.prefs.settings.fp_body,
             reduce_motion: state.prefs.settings.reduce_motion,
+            soft_flashes: state.prefs.settings.soft_flashes,
             press_once: state.prefs.settings.press_once,
             hear_knocks: state.prefs.settings.hear_knocks,
             camera_shake: state.prefs.settings.camera_shake,
@@ -2536,6 +2541,7 @@ impl AppConfig {
         state.prefs.settings.vitals_drain = self.vitals_drain.clamp(0.0, 5.0);
         state.prefs.settings.fp_body = self.fp_body;
         state.prefs.settings.reduce_motion = self.reduce_motion;
+        state.prefs.settings.soft_flashes = self.soft_flashes;
         state.prefs.settings.press_once = self.press_once;
         state.prefs.settings.hear_knocks = self.hear_knocks;
         state.prefs.settings.camera_shake = self.camera_shake.clamp(0.0, 1.0);
@@ -3517,6 +3523,8 @@ mod play_mode_tests {
         assert!(state.prefs.settings.fp_body && !state.prefs.settings.reduce_motion, "the body starts shown, Reduce motion off");
         state.prefs.settings.fp_body = false;
         state.prefs.settings.reduce_motion = true;
+        assert!(!state.prefs.settings.soft_flashes, "Soften flashes starts off");
+        state.prefs.settings.soft_flashes = true;
         state.prefs.settings.camera_shake = 0.25;
         assert!(state.prefs.settings.hear_knocks, "and knocks are heard");
         state.prefs.settings.hear_knocks = false;
@@ -3525,16 +3533,18 @@ mod play_mode_tests {
         let mut fresh = crate::gui::GuiState::default();
         back.apply_to_gui_state(&mut fresh);
         assert!(!fresh.prefs.settings.fp_body && fresh.prefs.settings.reduce_motion, "both stay chosen after a restart");
+        assert!(fresh.prefs.settings.soft_flashes, "so does Soften flashes");
         assert_eq!(fresh.prefs.settings.camera_shake, 0.25, "so does Camera shake");
         assert!(!fresh.prefs.settings.hear_knocks, "and knocks stay switched off");
         let mut old: serde_json::Value = serde_json::from_str(&json).unwrap();
         old.as_object_mut().unwrap().remove("fp_body");
         old.as_object_mut().unwrap().remove("reduce_motion");
+        old.as_object_mut().unwrap().remove("soft_flashes");
         old.as_object_mut().unwrap().remove("camera_shake");
         old.as_object_mut().unwrap().remove("hear_knocks");
         let read: AppConfig = serde_json::from_value(old).expect("a settings file from before the switches reads");
         assert!(read.fp_body, "a settings file from before the switch shows the body");
-        assert!(!read.reduce_motion);
+        assert!(!read.reduce_motion && !read.soft_flashes);
         assert_eq!(read.camera_shake, 1.0, "and shakes the picture as a new one does");
         assert!(read.hear_knocks, "and hears knocks");
     }

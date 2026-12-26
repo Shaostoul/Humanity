@@ -3521,6 +3521,8 @@ window.HOS_I18N_EN = {
   },
   "settings": {
     "language": "Language",
+    "soft_flashes": "Soften flashes",
+    "soft_flashes_hint": "If bright flashes trouble you: the burst of light when you wake after a death, lightning, and the flashes of magic and blasts come up slowly and gently instead. Reduce motion does this too. The glow when you are hit has its own choice, on the Theme page under Movement. The game never flashes more than three times in a second either way.",
     "start_at_sign_in": "When I sign in to this computer",
     "start_at_sign_in_background": "HumanityOS in the background",
     "start_at_sign_in_background_hint": "Starts HumanityOS beside the clock, with no window: it keeps you connected if you turned on Stay connected, and its icon opens Project Universe or Chat when you want them.",
@@ -3732,6 +3734,7 @@ window.HOS_I18N_EN = {
         "developer": "debug, dev mode, developer tools",
         "effects": "sound effects, game sounds",
         "field_of_view": "FOV, camera, wide, zoom",
+        "flashes": "flash, flashing, strobe, blinking, bright light, epilepsy, seizure, photosensitive, white",
         "frame_rate": "FPS, frame rate, frames per second, frame limit, FPS cap",
         "glow": "bloom",
         "hints": "help, tooltips, descriptions, explanations",
@@ -15040,6 +15043,7 @@ window.HOS_I18N_EN = {
     "more_of": "part {{n}} of {{of}}",
     "name": {
       "air_stone": "Air in a fish tank",
+      "asleep": "Asleep",
       "awakening": "Awakening",
       "beam": "Beam",
       "blast": "Blast",
