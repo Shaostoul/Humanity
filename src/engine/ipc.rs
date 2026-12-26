@@ -1990,10 +1990,10 @@ pub(crate) fn poll_showcase_request(state: &mut EngineState) {
         log::info!("Showcase: closed_rooms -> {}", !state.closed_rooms_off);
     }
     // {"depth_first":"1"} draws every solid thing for its depth before anything is lit, "2" the large ones alone, "3" none but lights
-    // what is solid by the pipeline that leaves no dot out, as the first two do; anything else none of it
+    // what is solid by the pipeline that leaves no dot out, as the first two do, "0" none of it; "auto" is what is played
     // (renderer/scene_share.rs `hold_first`).
     if let Some(t) = grab("depth_first") {
-        crate::renderer::scene_share::hold_first(t.trim().parse().unwrap_or(0), false);
+        crate::renderer::scene_share::hold_first(t.trim().parse().unwrap_or(crate::renderer::scene_share::PLAYED), false);
         log::info!("Showcase: depth_first -> {}", crate::renderer::scene_share::first());
     }
     // MEASURING ONLY: {"cores_off":"0".."7"} (humanity_core::cores::off).

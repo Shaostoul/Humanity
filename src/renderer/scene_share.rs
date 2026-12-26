@@ -44,14 +44,16 @@ pub(crate) fn hold_fault(on: bool) {
 }
 
 /// Which solid things are drawn for their depth first (`hold_first`), and the check's own fault: what is cut out by a picture too.
-static FIRST: AtomicU8 = AtomicU8::new(NONE_FIRST);
+static FIRST: AtomicU8 = AtomicU8::new(PLAYED);
 static CUT_OUTS_TOO: AtomicBool = AtomicBool::new(false);
 pub(crate) const NONE_FIRST: u8 = 0;
-#[cfg_attr(not(feature = "native"), allow(dead_code))]
 pub(crate) const ALL_FIRST: u8 = 1;
 pub(crate) const LARGE_FIRST: u8 = 2;
 /// Nobody's depth first, but the solid pipeline for what is solid.
 pub(crate) const SOLID_ALONE: u8 = 3;
+/// What everyone plays with: the picture is the same dot for dot, and the square's scene at 20:00 took 20 ms of the card in place of 37
+/// (RTX 4070, 2560x1387, 2026-12-26; docs/design/render-frame.md).
+pub(crate) const PLAYED: u8 = ALL_FIRST;
 /// A large thing: this much from its middle to its farthest corner, metres.
 const LARGE_M: f32 = 1.0;
 
@@ -579,6 +581,13 @@ mod tests {
             assert!(!goes_first(NONE_FIRST, true, radius) && !goes_first(SOLID_ALONE, true, radius) && goes_first(ALL_FIRST, true, radius));
             assert_eq!(goes_first(LARGE_FIRST, true, radius), !(radius < 1.0), "{radius} m");
         }
+    }
+
+    /// What everyone plays with leaves out what is hidden before it is lit.
+    #[test]
+    fn what_is_hidden_is_not_lit() {
+        assert!(goes_first(PLAYED, true, 5.0) && !goes_first(PLAYED, false, 5.0));
+        assert_eq!(FIRST.load(Ordering::Relaxed), PLAYED, "and the switch starts there");
     }
 
     /// As many pieces as hands where there is enough to draw, as even as they come; few things stay in one.
