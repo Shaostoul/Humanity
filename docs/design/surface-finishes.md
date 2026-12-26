@@ -23,8 +23,9 @@ names one or none. (A room's trim and wall choices are "room finishes", a differ
   before the shader lays its own over it. Until 2026-12-25 it was in there twice, and the darkest skins looked grey.
 - **Skin from close** (2026-12-25, `88-skin-relief.wgsl`). A texel of a skin's picture is 0.37 mm on the face and a pore is 0.2 to
   0.4 mm across, so a face from half a metre was as smooth as wax. Pores, the net of fine lines between them and the
-  creases of the lips are worked out in the shader where a pixel is finer than about half a millimetre: on the character
-  page, in photo mode, zoomed in, or nose to nose. Most pores are on the nose, then the cheeks and the forehead; an arm
+  creases of the lips are worked out in the shader where a pixel is finer than about a third of a millimetre: on the character
+  page, in photo mode, zoomed in, or nose to nose. A pore under two pixels wide is drawn that wide and as much
+  shallower, or it is one pixel that glitters. Most pores are on the nose, then the cheeks and the forehead; an arm
   has few. Past that distance their part in the shine stays (the skin is as much rougher as their slopes come to), so a
   face does not begin to gleam as one walks away. The shine follows every pore, the light that went into the skin only a
   third of the way, for it comes out a millimetre or more from where it went in. How large, how deep, how many and where
