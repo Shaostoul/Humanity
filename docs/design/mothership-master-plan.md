@@ -1579,6 +1579,15 @@ The operator: "a 3 second fly in from a far distance to the front of the undeplo
 
 **A series of films in the game** (2026-12-26; the operator: "We can start with an in-game animation with what we have ship wise. Then when we add new parts we do a new video."). Every film is the same flight, a golden spiral: one turn round the ship, 1.618 times nearer each quarter of it, from 55 km to 8, always looking at the ship's middle. The angle between the way and the look stays 73 degrees, so a passenger has the ship at the same place in a side window while it grows. The arrival and the line of craft are to fly it too. A flight is a few numbers in `scripts/films.json`, `scripts/lib/film-path.js` makes the points and `node scripts/films.js` films them.
 
+**Film 1 was shot on 2026-12-26** with the ship as it stood in `claude/people-ship` 871559d8ab: the golden turn, 21.85 seconds, and the way down to home 1, 12 seconds, both 1920 x 1080 at 60. The golden turn goes over the Earth's side first, so the dark half passes while the ship is far, and the sunlit half with the Earth behind it when it is near. The rings do not turn and there is no flower yet. What showed, each to be mended before the next film:
+
+- **Clouds seen from the ship's distance are blue patches with hard edges.** The film has them switched off (`films.json`).
+- **The far floor is one green** from outside; from inside, 1.6 km up, the homes and gardens show well. The hull is one white, without plates, name or lamps, and its dark side is black.
+- **A ring of gray dots stands in the Sun's glow.** Where it comes from is not known yet.
+- **One picture is dark** each time the camera is inside a wall or a beam. In the film the two were replaced by the picture before them.
+- **`hide_hud` leaves things on:** the notices of the first minute, and the orange outline of a garden bed within reach. Also the player's own jacket came into view in the last eighth of a second of the golden turn; that was cut.
+- **Home 1's greenhouse floor is burnt out to white,** and one of its beds hangs a little over it.
+
 **The flower's film, and what rung 4 has to draw for it.** The operator: "The next upgrade is going into the first rotation and the petals folding out over one full turn over however many seconds looks good flying around the colony ship." And of the way through the gap between two leaves while they open: "This, obviously. We have to do the cool thing. ... That way they can really see the detail on the petals. see the solar sail technical aspects of it so it's not just a low res texture."
 
 - **How far open is a value along the path,** shut where the turn begins and open where it ends, not a clock of its own. So is the speed along the path. The spiral passes the leaves two thirds of the way round, 15 km from the ship's middle, at 5 km a second: too fast to see a pane. There time slows for 3 to 5 seconds, a glide 20 to 50 m from the glass, then goes on as before.
@@ -1594,15 +1603,15 @@ The operator: "a 3 second fly in from a far distance to the front of the undeplo
 **So the rungs' order is now 1, 2, then the ghost of rung 8, then 3 and 4.** The body and the hands are made by whoever makes the people, once for the films and for astral projection; the smoke is an effect like all others. The path of rung 1 is the path of the ghost's head, and it gives four things for every picture, beside the marks below:
 
 - **`outside`:** where the camera stands from the head, in meters. Nothing means it sees through the ghost's eyes. Only then are the see-through hands drawn; as long as it is not nothing, the whole ghost is.
-- **`way`:** the direction of flight as the eyes see it. **On the spiral it is not straight ahead:** the ghost looks at the ship and flies to the left, 73 degrees off its look. So the cloud trails off to the right and a little back, and from inside the head it is out of the picture (the edge is 42 degrees off the middle). It is seen whole at `behind`, and again from `slow` on.
+- **`way`:** the direction of flight as the eyes see it. **On the spiral it is not straight ahead:** the ghost looks at the ship and flies to one side, 73 degrees off its look (to the right as film 1 was shot, to the left the other way round). So the cloud trails off to the other side and a little back, and from inside the head it is out of the picture (the edge is 42 degrees off the middle). It is seen whole at `behind`, and again from `slow` on.
 - **`pace`:** how fast the flight feels, 0 to 1, for the smoke, the sparkles and the sound. Not kilometers a second: at 55 km the ghost does 18.5 km/s, 300 m from one picture to the next, and smoke left behind at that speed is gone at once.
 - **Everything of the ghost is reckoned from its head,** never in the ship's meters: at 55 km these come in steps of 4 mm, and the hands would tremble.
 
 | Mark | In the first draft | The camera | The cloud | The hands |
 |---|---|---|---|---|
-| `behind` | 0 s | 14 m from the ghost on the side away from the ship, a little above: the ghost low at the left, 130 points tall, the ship beyond it | Whole, some 12 m long, across the picture to the right | Seen from outside, arms a little spread |
-| `enter` | 2.5 s | Glides into the head in 1.5 seconds; the head and shoulders fade from 1.2 m on | Leaves the picture on the right; now and then a wisp at the edge | Left hand up 1.5 s after the mark, right hand half a second later, each in 1.2 s. After 4 s both sink to the picture's lower edge, so that they do not cover the ship |
-| `slow` | 12.5 s | Two thirds of the way round: time slows for 4.5 seconds, and the ghost looks around | Catches up from the right and wraps round it | One hand reaches out |
+| `behind` | 0 s | 14 m from the ghost on the side away from the ship, a little above: the ghost low, toward the side it flies to, 130 points tall, the ship beyond it | Whole, some 12 m long, across the picture to the other side | Seen from outside, arms a little spread |
+| `enter` | 2.5 s | Glides into the head in 1.5 seconds; the head and shoulders fade from 1.2 m on | Leaves the picture at that side; now and then a wisp at the edge | Left hand up 1.5 s after the mark, right hand half a second later, each in 1.2 s. After 4 s both sink to the picture's lower edge, so that they do not cover the ship |
+| `slow` | 12.5 s | Two thirds of the way round: time slows for 4.5 seconds, and the ghost looks around | Catches up from that side and wraps round it | One hand reaches out |
 | `touch` | 14 s | Within 0.6 m of the glass for 1.5 seconds, slower than 1 m a second | Thin before the glass, so that one sees it | The palm glides along the glass. Later one fingertip may go through it |
 | `dive` | 26 s | In at the bow and down to the home. Now look and way are one | Straight behind | Both come forward and spread |
 | `roof` | 34.5 s | Through the home's glass roof | Pours in after it, dark | Close together |

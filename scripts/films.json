@@ -2,7 +2,8 @@
   "_readme": [
     "Films of the ship (scripts/films.js, 2026-12-26). The same flights are filmed again whenever the ship has a new part, so that one sees it grow. A flight is a few numbers, not a list of points: scripts/lib/film-path.js makes the points and says what each kind means.",
     "hour: the ship's own time of day, 12 is noon. fov: the lens, degrees from top to bottom. sun_ahead comes from the hour: 15 degrees toward the bow for each hour before noon.",
-    "center_x, to: ship metres, from the corner of home 1. The ship runs from x -1190 (its open bow) to 4325 (behind the disc)."
+    "center_x, to: ship metres, from the corner of home 1. The ship runs from x -1190 (its open bow) to 4325 (behind the disc).",
+    "showcase: more of the game's own showcase words. The spiral has the clouds off: from as far as the ship is, the game draws them blue and hard-edged (seen 2026-12-26). Take that out when it is mended."
   ],
   "films": [
     {
@@ -13,6 +14,8 @@
       "start_m": 55000,
       "end_m": 7300,
       "turns": 1,
+      "earth_side_first": true,
+      "showcase": { "clouds": "0" },
       "tilt_deg": 17,
       "seconds": 22,
       "ease_s": 5,
@@ -23,11 +26,11 @@
       "id": "way-home",
       "title": "Down to home 1",
       "kind": "way_in",
-      "to": [25.5, 1.4, 50],
+      "to": [25.5, 2.0, 50],
       "from_m": 1650,
-      "to_m": 5,
-      "down_deg": [48, 12],
-      "side_m": 42,
+      "to_m": 8.3,
+      "down_deg": [48, 6],
+      "side_m": 54,
       "seconds": 12,
       "ease_s": 3,
       "hour": 12,

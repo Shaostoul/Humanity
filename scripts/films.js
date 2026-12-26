@@ -64,6 +64,9 @@ function setup(fresh) {
     try { fs.unlinkSync(link); } catch {}
     fs.symlinkSync(ASSETS, link, "junction");
   }
+  // The game prefers a data folder with a Cargo.toml beside it (src/lib.rs find_data_dir), which is this checkout's own
+  // and not the copy made above. An exe from another tree could not read it and stood in the menu for ever.
+  fs.writeFileSync(path.join(RIG, "Cargo.toml"), "# Only a mark: the data folder beside it is the one to read (scripts/films.js).\n");
   const exe = path.join(RIG, PLAT.EXE_NAME);
   PLAT.killByExe(exe);
   fs.copyFileSync(EXE, exe);
@@ -74,7 +77,7 @@ function setup(fresh) {
   const his = G.readConfig(G.operatorConfigPath()), cfg = G.rigConfigPath(RIG), own = G.readConfig(cfg);
   if (his.ok) {
     fs.mkdirSync(path.dirname(cfg), { recursive: true });
-    fs.writeFileSync(cfg, JSON.stringify(G.mirrorOperatorGraphics(own.ok ? own.cfg : {}, his.cfg).next, null, 2));
+    fs.writeFileSync(cfg, JSON.stringify({ ...G.mirrorOperatorGraphics(own.ok ? own.cfg : {}, his.cfg).next, sky_constellations: false }, null, 2));
   }
   return exe;
 }
@@ -164,7 +167,8 @@ async function main() {
     log("in the menu");
     await ask("autopilot", {}, 240000);
     log("in the world");
-    await sleep(4000);
+    // The notices of the first minute (hungry crops, first steps) are drawn over a film too: `hide_hud` does not hide them.
+    await sleep(45000);
     const run = async (only, tryOut) => {
       const list = JSON.parse(fs.readFileSync(path.join(__dirname, "films.json"), "utf8")).films.filter((f) => !only || only.split(",").includes(f.id));
       for (const f of list) try { await film(f, tryOut); } catch (e) { failed++; log(`FAILED ${f.id}: ${e.message}`); alive(); }

@@ -7,7 +7,8 @@
 //                  degrees): 1.618 times nearer each quarter turn, 6.85 times each whole one. The angle between the way
 //                  and the look is the same all along (73 degrees), so the ship stays at one place in a side window
 //                  while it grows. Its plane goes through the ship's axis and is leaned `tilt_deg` about it. The last
-//                  `ease_s` seconds slow the turn down to nothing and go straight in to `end_m`.
+//                  `ease_s` seconds slow the turn down to nothing and go straight in to `end_m`. It goes over the side
+//                  away from Earth first, or with `earth_side_first` the other way round.
 //   way_in         from high over the ring's floor down to a point of a home, each second the same share nearer.
 //
 // WHY THE SPIRAL'S PLANE GOES THROUGH THE AXIS. Ship metres are the ring's floor laid flat (crates/humanity-ship/src/
@@ -80,7 +81,7 @@ function points(f, { radial = 0, every_s = f.every_s || 0.1 } = {}) {
     const t = i * every_s;
     let p, yaw, pitch;
     if (f.kind === "golden_spiral") {
-      const on = plateNear(-f.tilt_deg * RAD), s = spiralAt(f, t), a = s.turn * RAD;
+      const on = plateNear(-f.tilt_deg * RAD), s = spiralAt(f, t), a = (f.earth_side_first ? -1 : 1) * s.turn * RAD;
       p = [f.center_x - s.m * Math.cos(a), R - LEVEL + s.m * Math.sin(a), on.mid];
       // The look in the plate's axes, then in the home's plate's (the ship's), then in the world's.
       const lean = plate(1).turn - on.turn, d = [Math.cos(a), -Math.sin(a) * Math.cos(lean), -Math.sin(a) * Math.sin(lean)];
