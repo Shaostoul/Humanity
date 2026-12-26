@@ -1,19 +1,20 @@
 //! YOUR GHOST: YOUR OWN BODY WHILE YOU ARE OUTSIDE IT (2026-12-26, docs/design/bodies-from-bones.md; astral projection
 //! and the film of the arrival). Whoever flies a ghost says every frame where its eyes are and how it looks
 //! ([`Told`]); this file has the person's own body stand there (engine/animation.rs, `FigureKey::Ghost`), keeps the
-//! sparks that come off its skin and the mist round it, and hands the whole to the pass that draws it
+//! sparks that come off its skin (engine/ghost_skin.rs), and hands the whole to the pass that draws it
 //! (renderer/ghost_pass.rs). How it looks and what its hands do is data/characters/ghost.ron.
 //!
 //! NOTHING HERE IS COUNTED FROM THE SHIP. Its eyes are told from the camera and everything else from its eyes, in metres,
 //! so 55 kilometres out its hands stand as still as aboard.
 //!
 //! From its own eyes one sees its two forearms; from outside the whole of it, which fades as the camera comes near. What
-//! else belongs to it (the smoke behind it) reads [`Seen`].
+//! else belongs to it (the star smoke) reads [`Seen`] and leaves from the same points as the sparks, [`Ghosts::skin`].
 
-use glam::{Mat4, Quat, Vec3};
+use glam::{Mat4, Quat, Vec2, Vec3};
 use humanity_animation::ghost::{ArmSeen, GhostDef};
 
 use super::animation::{facing_of_turn, FigureKey, Person};
+use super::ghost_skin::SkinPoint;
 use super::state::EngineState;
 use crate::renderer::ghost_pass::{Arm, Dot, Ghost, Skin};
 
@@ -21,8 +22,8 @@ use crate::renderer::ghost_pass::{Arm, Dot, Ghost, Skin};
 const IN_ITS_HEAD_M: f32 = 0.1;
 /// From inside, the whole of it has gone by the first distance and is all there from the second, metres.
 const LEAVES_THE_HEAD_M: (f32, f32) = (0.1, 0.9);
-/// One of so many points of the skin can give off a spark.
-const SKIN_STEP: usize = 16;
+/// No part of a body moves faster against its eyes, metres a second: what reads faster is a pose that jumped.
+const FASTEST_MPS: f32 = 12.0;
 
 /// One ghost, as whoever flies it says it each frame. Directions and places are the world's, lengths metres.
 #[derive(Debug, Clone, PartialEq)]
@@ -80,8 +81,11 @@ pub(crate) struct Stood {
     pub feet: Vec3,
     pub hands: [Vec3; 2],
     pub pieces: Vec<(usize, usize)>,
-    /// Points of its skin from its eyes, in the world's directions.
-    pub skin: Vec<Vec3>,
+    /// The points of its skin and the way out at each, from its eyes in the world's directions; the mesh they are on, and
+    /// the square metres they stand for.
+    pub skin: Vec<[Vec3; 2]>,
+    pub skin_of: u64,
+    pub skin_m2: f32,
 }
 
 impl Stood {
@@ -91,7 +95,7 @@ impl Stood {
     }
 }
 
-/// A spark or a wisp in the air, from the ghost's eyes in the world's directions.
+/// A spark in the air, from the ghost's eyes in the world's directions.
 #[derive(Debug, Clone, Copy, PartialEq)]
 struct Flying {
     at: Vec3,
@@ -119,12 +123,17 @@ pub struct Ghosts {
     pub told: Option<Told>,
     /// Where it is this frame.
     pub seen: Option<Seen>,
+    /// The points of its skin that things come off this frame, spread evenly, any first so-many of them as well; none
+    /// while there is no ghost. All of them stand for `skin_m2` square metres.
+    pub skin: Vec<SkinPoint>,
+    pub skin_m2: f32,
+    /// Which mesh they are on, and whether it was seen from its own eyes.
+    skin_of: (u64, bool),
     /// To draw this frame.
     pub(crate) drawn: Vec<Ghost>,
     pub(crate) stood: Option<Stood>,
     now: Option<Told>,
     sparks: Vec<Flying>,
-    mist: Vec<Flying>,
     owed: [f32; 2],
     /// How much of the way to the sleeper the sparks have been brought, as it sinks.
     home: f32,
@@ -199,7 +208,7 @@ pub(crate) fn begin(state: &mut EngineState, dt: f32) {
     g.now = g.told.take().or(tried).filter(|t| t.there > 0.0 && t.ahead.length_squared() > 1e-6);
     if g.now.is_none() {
         g.sparks.clear();
-        g.mist.clear();
+        g.skin.clear();
     }
 }
 
@@ -244,6 +253,12 @@ pub(crate) fn pose(state: &Ghosts, def: &GhostDef, who: &humanity_animation::pos
     (Some(arms), eyes)
 }
 
+/// How far a point is from an arm's bones and its fingers, metres.
+fn off(arm: &Arm, p: Vec3) -> f32 {
+    let to = |a: Vec3, b: Vec3| p.distance(a + (b - a) * ((p - a).dot(b - a) / (b - a).length_squared().max(1e-6)).clamp(0.0, 1.0));
+    to(arm.fingertip, arm.wrist).min(to(arm.wrist, arm.elbow))
+}
+
 /// How far along an arm a point of the skin is, from its fingertips (0) to its elbow (1); None for the rest of the body.
 fn along(arm: &Arm, p: Vec3, forearm_m: f32) -> Option<f32> {
     let fore = (arm.elbow - arm.wrist).normalize_or_zero();
@@ -253,7 +268,7 @@ fn along(arm: &Arm, p: Vec3, forearm_m: f32) -> Option<f32> {
     (behind < forearm_m && off < if behind > 0.0 { 0.09 } else { 0.24 }).then(|| ((p - arm.fingertip).dot(whole) / whole.length_squared().max(1e-6)).clamp(0.0, 1.0))
 }
 
-/// After the people stand: its sparks and its mist one step on, and all of it ready to draw.
+/// After the people stand: its skin and its sparks one step on, and all of it ready to draw.
 pub(crate) fn finish(state: &mut EngineState, dt: f32) {
     let Some(lib) = state.animation.library() else { return };
     if let Some(def) = lib.ghost.as_ref() {
@@ -262,7 +277,10 @@ pub(crate) fn finish(state: &mut EngineState, dt: f32) {
 }
 
 fn step(g: &mut Ghosts, def: &GhostDef, dt: f32) {
-    let (Some(told), Some(stood)) = (g.now.clone(), g.stood.take()) else { return };
+    let (Some(told), Some(stood)) = (g.now.clone(), g.stood.take()) else {
+        g.skin.clear();
+        return;
+    };
     let color = told.color.unwrap_or([def.skin.color.0, def.skin.color.1, def.skin.color.2]);
     let (way, pace) = (told.way.normalize_or_zero(), told.pace.clamp(0.0, 1.0));
     let ahead = told.ahead.normalize_or(Vec3::NEG_Z);
@@ -275,37 +293,61 @@ fn step(g: &mut Ghosts, def: &GhostDef, dt: f32) {
         };
     g.drifted = (g.drifted + def.skin.veil_mps * dt).rem_euclid(1000.0);
 
-    // Where sparks come from: the skin of each hand and what is seen of its forearm, or all of it.
-    let sources: Vec<(Vec<Vec3>, f32, f32, f32)> = match &arms {
+    // Its skin: how each point moves, and how much of the ghost is there. From its own eyes that is each hand and what is
+    // seen of its forearm, without what has gone.
+    let on = (stood.skin_of, arms.is_some());
+    let moved = on == g.skin_of && g.skin.len() == stood.skin.len() && dt > 0.0;
+    let mut of_arm = [Vec::new(), Vec::new()];
+    let skin = stood.skin.iter().enumerate().map(|(k, &[at, out])| {
+        let moves = if moved { ((at - g.skin[k].at) / dt).clamp_length_max(FASTEST_MPS) } else { Vec3::ZERO };
+        let there = arms.as_ref().map_or(there, |arms| {
+            let side = usize::from(off(&arms[1], at) < off(&arms[0], at));
+            let arm = &arms[side];
+            if along(arm, at, def.forearm_m.1).is_none_or(|a| a <= arm.gone * 1.1 - 0.1) {
+                return 0.0;
+            }
+            of_arm[side].push(k);
+            arm.there.clamp(0.0, 1.0)
+        });
+        SkinPoint { at, out, moves, there }
+    });
+    let skin = skin.collect::<Vec<_>>();
+    (g.skin, g.skin_of, g.skin_m2) = (skin, on, stood.skin_m2);
+    // How far apart they are: a spark starts anywhere round its point, not in the same place as the last one.
+    let apart = (g.skin_m2 / g.skin.len().max(1) as f32).sqrt();
+
+    // Where sparks come from: each hand, which gives off more while it is going, or all of it.
+    let sources: Vec<(Vec<usize>, f32, f32, f32)> = match &arms {
         Some(arms) => arms
             .iter()
-            .map(|arm| {
-                // What has gone gives off none; what is going gives off more the faster it goes.
-                let left = |p: &&Vec3| along(arm, **p, def.forearm_m.1).is_some_and(|a| a > arm.gone * 1.1 - 0.1);
+            .zip(of_arm)
+            .map(|(arm, points)| {
                 let going = if arm.gone > 0.0 && arm.gone < 1.0 { 5.0 } else { 1.0 };
-                (stood.skin.iter().filter(left).copied().collect(), def.sparks.from_a_hand * going, arm.there, arm.gone)
+                (points, def.sparks.from_a_hand * going, arm.there, arm.gone)
             })
             .collect(),
-        None => vec![(stood.skin.clone(), def.sparks.from_the_body, there, 0.0)],
+        None => vec![((0..g.skin.len()).collect(), def.sparks.from_the_body, there, 0.0)],
     };
     let sleeper = told.sleeper.unwrap_or(ahead * 0.35 - told.up.normalize_or(Vec3::Y) * 0.07);
     let going = sources.iter().map(|s| s.3).fold(0.0, f32::max);
     let up = told.up.normalize_or(Vec3::Y);
     let s = &def.sparks;
-    for (k, (skin, rate, part, _)) in sources.iter().enumerate() {
-        if skin.is_empty() || *part <= 0.0 {
+    for (k, (points, rate, part, _)) in sources.iter().enumerate() {
+        if points.is_empty() || *part <= 0.0 {
             continue;
         }
         g.owed[k] = (g.owed[k] + rate * part * dt).min(200.0);
         while g.owed[k] >= 1.0 {
             g.owed[k] -= 1.0;
-            let at = skin[((g.chance() * skin.len() as f32) as usize).min(skin.len() - 1)];
-            let out = (at - ahead * at.dot(ahead) - up * at.dot(up)).normalize_or_zero();
+            let which = ((g.chance() * points.len() as f32) as usize).min(points.len() - 1);
+            let p = g.skin[points[which]];
+            let (a, b) = p.out.any_orthonormal_pair();
+            let (round, aside) = (Vec2::from_angle(g.chance() * std::f32::consts::TAU), 0.5 * apart * g.chance().sqrt());
             let size = g.chance();
             let other = g.chance() * 100.0 < s.other_of_100;
             let flying = Flying {
-                at: at + g.any_way() * 0.004,
-                v: up * s.up * (0.6 + 0.7 * g.chance()) + out * s.out - way * (s.back * pace) + g.any_way() * 0.02,
+                at: p.at + (a * round.x + b * round.y) * aside + p.out * 0.002,
+                v: up * s.up * (0.6 + 0.7 * g.chance()) + p.out * s.out - way * (s.back * pace) + g.any_way() * 0.02,
                 // A frame long enough for several must not let them all out at once.
                 age: g.chance() * dt,
                 lives: s.lives_s * (0.75 + 0.5 * g.chance()),
@@ -316,34 +358,14 @@ fn step(g: &mut Ghosts, def: &GhostDef, dt: f32) {
             g.sparks.push(flying);
         }
     }
-    let m = &def.mist;
-    let from: Vec<Vec3> = sources.iter().filter(|s| s.2 > 0.0).flat_map(|s| s.0.iter().copied()).collect();
-    if !from.is_empty() && going <= 0.0 {
-        let whole = def.mist.wisps as usize;
-        while g.mist.len() < whole {
-            let at = from[((g.chance() * from.len() as f32) as usize).min(from.len() - 1)];
-            // The first ones are of every age, so the mist does not come in all at once and go all at once.
-            let lives = m.lives_s * (0.7 + 0.6 * g.chance());
-            let flying = Flying {
-                at: at + g.any_way() * (m.off_the_skin_m * g.chance()),
-                v: g.any_way() * 0.02 - way * (m.back * pace),
-                age: if g.mist.len() + 2 < whole { g.chance() * lives } else { 0.0 },
-                lives,
-                wide: m.wide_m.0 + (m.wide_m.1 - m.wide_m.0) * g.chance(),
-                color: [m.color.0, m.color.1, m.color.2],
-                bright: m.glows * (0.5 + 0.5 * g.chance()),
-            };
-            g.mist.push(flying);
-        }
-    }
     let glass = told.glass_m;
     // As it sinks, they run together into the sleeper, and are all there when it has gone (but not in one point).
     let home = 0.9 * going;
     let nearer = ((home - g.home) / (1.0 - g.home)).clamp(0.0, 1.0);
     g.home = home;
-    let step = |f: &mut Flying, runs_home: bool| {
+    g.sparks.retain_mut(|f| {
         f.age += dt;
-        if runs_home && going > 0.0 {
+        if going > 0.0 {
             f.at = f.at.lerp(sleeper, nearer);
             f.v *= 1.0 - (dt * 7.0 * going).min(1.0);
         }
@@ -356,17 +378,14 @@ fn step(g: &mut Ghosts, def: &GhostDef, dt: f32) {
             }
         }
         f.age < f.lives
-    };
-    g.sparks.retain_mut(|f| step(f, true));
-    g.mist.retain_mut(|f| step(f, false));
+    });
 
-    let dot = |f: &Flying, mist: bool| {
+    let dot = |f: &Flying| {
         let old = (f.age / f.lives).clamp(0.0, 1.0);
-        let part = if mist { (std::f32::consts::PI * old).sin() * (1.0 - going) * there } else { (old / 0.12).min(1.0) * (1.0 - old).powf(1.3) * told.there.clamp(0.0, 1.0) };
-        let lit = f.bright * part;
-        Dot { at: (told.from_camera + f.at).to_array(), wide: f.wide, color: [f.color[0] * lit, f.color[1] * lit, f.color[2] * lit, f32::from(u8::from(mist))] }
+        let lit = f.bright * (old / 0.12).min(1.0) * (1.0 - old).powf(1.3) * told.there.clamp(0.0, 1.0);
+        Dot { at: (told.from_camera + f.at).to_array(), wide: f.wide, color: f.color.map(|c| c * lit) }
     };
-    let (mist, sparks) = (g.mist.iter().map(|f| dot(f, true)).collect(), g.sparks.iter().map(|f| dot(f, false)).collect());
+    let sparks = g.sparks.iter().map(dot).collect();
     let place = |v: Vec3| stood.turn * v;
     g.seen = Some(Seen { eyes_from_camera: told.from_camera, turn: stood.turn, chest: place(stood.chest), hips: place(stood.hips), feet: place(stood.feet), hands: stood.hands.map(place), way, pace, there, color });
     g.drawn.push(Ghost {
@@ -382,14 +401,8 @@ fn step(g: &mut Ghosts, def: &GhostDef, dt: f32) {
         fades_m: def.outside.fades_m,
         arms: arms.map(|arms| arms.map(|a| Arm { wrist: a.wrist + told.from_camera, elbow: a.elbow + told.from_camera, fingertip: a.fingertip + told.from_camera, ..a })),
         forearm_m: def.forearm_m,
-        mist,
         sparks,
     });
-}
-
-/// Points of a posed body's skin that can give off a spark, from its eyes in the world's directions.
-pub(crate) fn skin_points(model: &humanity_core::skin_data::SkinnedModelData, weights: &[(usize, f32)], rows: &[[f32; 4]], from_eyes: &Mat4) -> Vec<Vec3> {
-    super::anchor_probe::skinned_drawn(model, weights, rows, from_eyes, SKIN_STEP)
 }
 
 #[cfg(test)]

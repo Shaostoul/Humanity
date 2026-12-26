@@ -4,9 +4,9 @@
 //! WHY IT IS NOT DRAWN AS THE OTHER PEOPLE ARE. A see-through person needs one skin and not every layer they wear, so
 //! their depth is drawn first and their light after it; and they are drawn from places counted from the camera, because
 //! 55 kilometres from the ship its own metres come in steps of 4 millimetres. It comes last, over the effects: the smoke
-//! round it is behind its hands and shows through them.
+//! that comes off it is behind its hands and shows through them.
 //!
-//! In order: the mist, the skin's depth, its light, the light past the skin, the sparks. Nothing is drawn, and nothing
+//! In order: the skin's depth, its light, the light past the skin, the sparks. Nothing is drawn, and nothing
 //! costs, while there is no ghost.
 
 use glam::{Mat4, Vec3};
@@ -24,14 +24,14 @@ pub struct Arm {
     pub gone: f32,
 }
 
-/// A spark or a wisp of mist, metres from the camera. As the card reads it (`Dot` in ghost.wgsl).
+/// A spark, metres from the camera. As the card reads it (`Dot` in ghost.wgsl).
 #[repr(C)]
 #[derive(Debug, Clone, Copy, PartialEq, bytemuck::Pod, bytemuck::Zeroable)]
 pub struct Dot {
     pub at: [f32; 3],
     pub wide: f32,
-    /// How bright it is, as the screen shows it, and 0 for a spark, 1 for mist.
-    pub color: [f32; 4],
+    /// How bright it is, as the screen shows it.
+    pub color: [f32; 3],
 }
 
 /// How its skin looks: the numbers of data/characters/ghost.ron's `skin`, which says what each means.
@@ -67,7 +67,6 @@ pub struct Ghost {
     /// Its arms, where those are all one sees of it (from its own eyes), and how far behind the wrist they fade.
     pub arms: Option<[Arm; 2]>,
     pub forearm_m: (f32, f32),
-    pub mist: Vec<Dot>,
     pub sparks: Vec<Dot>,
 }
 
@@ -150,7 +149,7 @@ impl GhostPass {
         let dot = wgpu::VertexBufferLayout {
             array_stride: std::mem::size_of::<Dot>() as u64,
             step_mode: wgpu::VertexStepMode::Instance,
-            attributes: &wgpu::vertex_attr_array![0 => Float32x3, 1 => Float32, 2 => Float32x4],
+            attributes: &wgpu::vertex_attr_array![0 => Float32x3, 1 => Float32, 2 => Float32x3],
         };
         let pipeline = |label: &str, layout: &wgpu::PipelineLayout, entries: (&str, &str), writes_depth: bool, compare: wgpu::CompareFunction| {
             let dots = entries.0 == "vs_dot";
@@ -202,7 +201,7 @@ impl Renderer {
             let rows = rows(g, view_proj, right, up);
             bytes[..std::mem::size_of::<Rows>()].copy_from_slice(bytemuck::cast_slice(&rows));
         }
-        let dots: Vec<Dot> = ghosts.iter().flat_map(|g| g.mist.iter().chain(&g.sparks)).copied().collect();
+        let dots: Vec<Dot> = ghosts.iter().flat_map(|g| &g.sparks).copied().collect();
         let pass = &mut self.ghost_pass;
         if pass.told.size() < told.len() as u64 {
             pass.told = buffer(&self.device, "Ghosts", told.len() as u64 * 2, wgpu::BufferUsages::UNIFORM);
@@ -232,15 +231,6 @@ impl Renderer {
             let mut from = 0u32;
             for (i, g) in ghosts.iter().enumerate() {
                 rp.set_bind_group(0, &pass.group, &[i as u32 * STRIDE as u32]);
-                let mut fly = |rp: &mut wgpu::RenderPass<'_>, count: usize| {
-                    if count > 0 {
-                        rp.set_pipeline(&pass.dots);
-                        rp.set_vertex_buffer(0, pass.flying.slice(..));
-                        rp.draw(0..4, from..from + count as u32);
-                    }
-                    from += count as u32;
-                };
-                fly(&mut rp, g.mist.len());
                 for (plain, cut) in [(&pass.depth, Some(&pass.depth_cut)), (&pass.skin, Some(&pass.skin_cut)), (&pass.halo, None)] {
                     for &(mesh, material) in &g.pieces {
                         let (Some(mesh), Some(material)) = (self.meshes.get(mesh), self.materials.get(material)) else { continue };
@@ -257,7 +247,13 @@ impl Renderer {
                         rp.draw_indexed(mesh.indices(), mesh.base_vertex, 0..1);
                     }
                 }
-                fly(&mut rp, g.sparks.len());
+                let to = from + g.sparks.len() as u32;
+                if to > from {
+                    rp.set_pipeline(&pass.dots);
+                    rp.set_vertex_buffer(0, pass.flying.slice(..));
+                    rp.draw(0..4, from..to);
+                }
+                from = to;
             }
         }
         self.queue.submit(std::iter::once(encoder.finish()));

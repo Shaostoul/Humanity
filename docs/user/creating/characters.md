@@ -189,7 +189,7 @@ lives") and the "Built" sections after it:
   `cosmetics/cosmetics.csv` with its mount as the `slot` and its id as the `model`.
 - `cloth.ron`: how clothes swing: how far from the skin they must stand to move by themselves, how far they may go, how fast
   they come back and how much the air holds them. `moves` in `hair.ron` is the same for hair.
-- `ghost.ron`: your see-through body while you are outside yours: its colour, its rim of light, its sparks and mist, and where its hands go at each moment of a flight.
+- `ghost.ron`: your see-through body while you are outside yours: its colour, its rim of light, its sparks, and where its hands go at each moment of a flight.
 - `cuts.ron`: how long shirts are. A top that ends above the trousers' waistband is lengthened to so many centimetres below it.
   `as_made` lists outfits that also come short, as they were made.
 - `dyes.ron`: the colours clothes come in, written as web pages write them (`"#c4622d"`). People who did not choose their clothes

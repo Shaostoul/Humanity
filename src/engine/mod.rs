@@ -255,6 +255,7 @@ pub(crate) mod home_address;
 pub(crate) mod photo_people;
 /// Your own see-through body, while you are outside yours (2026-12-26).
 pub mod ghost;
+pub mod ghost_skin;
 /// The pictures a person takes: their folder, their names, the screenshot key (2026-12-24).
 pub(crate) mod pictures;
 /// The play journal's frame half (2026-10-24): a mark's picture through the renderer, and what the

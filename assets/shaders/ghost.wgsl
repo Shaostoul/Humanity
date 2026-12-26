@@ -181,28 +181,27 @@ fn fs_halo(in: Out) -> @location(0) vec4<f32> {
     return vec4<f32>(light_shown(g.color.rgb * (g.hides.w * pow(away, 1.5) * part)), 0.0);
 }
 
-// ── Sparks and mist: soft dots that face the camera ──
+// ── Sparks: soft dots that face the camera ──
 
 struct Dot {
     @location(0) at: vec3<f32>,
     @location(1) wide: f32,
-    // how it is lit, and 0 for a spark, 1 for mist
-    @location(2) color: vec4<f32>,
+    // how it is lit
+    @location(2) color: vec3<f32>,
 };
 
 struct DotOut {
     @builtin(position) pos: vec4<f32>,
     @location(0) unit: vec2<f32>,
-    @location(1) color: vec4<f32>,
-    @location(2) at: vec3<f32>,
+    @location(1) color: vec3<f32>,
 };
 
 @vertex
 fn vs_dot(@builtin(vertex_index) i: u32, d: Dot) -> DotOut {
     let corner = vec2<f32>(f32(i & 1u), f32(i >> 1u)) * 2.0 - 1.0;
     var out: DotOut;
-    out.at = d.at + (g.right.xyz * corner.x + g.up.xyz * corner.y) * d.wide * 0.5;
-    out.pos = g.view_proj * vec4<f32>(out.at, 1.0);
+    let at = d.at + (g.right.xyz * corner.x + g.up.xyz * corner.y) * d.wide * 0.5;
+    out.pos = g.view_proj * vec4<f32>(at, 1.0);
     out.unit = corner;
     out.color = d.color;
     return out;
@@ -216,9 +215,5 @@ fn fs_dot(in: DotOut) -> @location(0) vec4<f32> {
     }
     // To nothing at its edge, whatever is in its middle.
     let soft = (1.0 - r) * (1.0 - r);
-    if (in.color.w < 0.5) {
-        return vec4<f32>(light_shown(min(in.color.rgb * (soft * soft * 1.4), vec3<f32>(1.0))), 0.0);
-    }
-    let torn = smoothstep(0.25, 0.8, noise(in.at * 9.0 + 40.0) * 0.65 + noise(in.at * 21.0 + 70.0) * 0.35);
-    return vec4<f32>(light_shown(in.color.rgb * (soft * torn)), 0.0);
+    return vec4<f32>(light_shown(min(in.color * (soft * soft * 1.4), vec3<f32>(1.0))), 0.0);
 }

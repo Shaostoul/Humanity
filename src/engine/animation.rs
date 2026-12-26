@@ -649,6 +649,8 @@ pub(crate) struct AnimationRuntime {
     /// The look's A/B (showcase `own_mesh`, 2026-11-09): false draws everyone with the shared body
     /// as main did (shape on the GPU, clothes as tinted regions), for a same-boot measure.
     pub(crate) look_on: bool,
+    /// The points of the ghost's skin that things come off, for the mesh it had last (engine/ghost_skin.rs).
+    ghost_spots: crate::engine::ghost_skin::Spots,
     /// The poke-through check's red arm (showcase `covers` 0): garments hide nothing under them.
     pub(crate) covers_on: bool,
     /// The foot probe's red arm for shoes (showcase `soles` 0): the soles of the body as made, so a
@@ -713,6 +715,7 @@ impl Default for AnimationRuntime {
             my_height: None,
             full_solve_us: 0.0,
             look_on: true,
+            ghost_spots: Default::default(),
             covers_on: true,
             hairs_pin: None,
             soles_on: true,
@@ -3302,6 +3305,19 @@ pub(crate) fn draw_people(
         let index = renderer.skin_push_palette(motion_key, pose::affine_rows(&world), &morph, &rt.rows);
         if let Some((arms, eyes)) = ghost {
             let model = mine.map_or(&body.model, |o| &o.mesh.model);
+            let mesh_key = mine.map_or_else(
+                || {
+                    use std::hash::{Hash, Hasher};
+                    let mut h = std::hash::DefaultHasher::new();
+                    (bi, gpu_weights.iter().map(|(t, w)| (*t, w.to_bits())).collect::<Vec<_>>()).hash(&mut h);
+                    h.finish()
+                },
+                |o| o.mesh.key,
+            );
+            if !reuse || rt.ghost_spots.key != mesh_key {
+                let part = |pi: usize| mine.map_or_else(|| body.primitive_regions.get(pi).map(|&r| humanity_animation::look::Part::Region(r)), |o| o.mesh.parts.get(pi).copied());
+                rt.ghost_spots = crate::engine::ghost_skin::Spots::choose(mesh_key, model, gpu_weights, |pi| part(pi).is_some_and(|part| crate::engine::ghost_skin::gives_off(part, body, lib.look.as_ref())));
+            }
             let from_eyes = |j: usize| (rt.model[j].w_axis.truncate() - eyes) * scale;
             let role = |r: &str| skel.joint_by_role(&lib.humanoid, r).map(from_eyes);
             ghost_stood = Some(crate::engine::ghost::Stood {
@@ -3314,7 +3330,9 @@ pub(crate) fn draw_people(
                 feet: ["leftFoot", "rightFoot"].map(|r| role(r).unwrap_or(Vec3::new(0.0, -1.5, -0.05))).iter().sum::<Vec3>() * 0.5,
                 hands: ["leftHand", "rightHand"].map(|r| role(r).unwrap_or_default()),
                 pieces: Vec::new(),
-                skin: crate::engine::ghost::skin_points(model, gpu_weights, &rt.rows, &crate::engine::ghost::Stood::from_eyes(rotation, scale, eyes)),
+                skin: rt.ghost_spots.stand(model, gpu_weights, &rt.rows, &crate::engine::ghost::Stood::from_eyes(rotation, scale, eyes)),
+                skin_of: mesh_key,
+                skin_m2: rt.ghost_spots.m2 * scale * scale,
             });
         }
         let shadow_index = shadow_rows.map(|rows| renderer.skin_push_palette(motion_key ^ SHADOW_TWIN_MOTION_KEY, pose::affine_rows(&world), &morph, &rows));

@@ -1,6 +1,6 @@
 //! YOUR GHOST: THE BODY YOU HAVE OUTSIDE YOUR BODY (2026-12-26, docs/design/bodies-from-bones.md; astral projection and
 //! the film of the arrival). What it looks like and how it holds itself is data/characters/ghost.ron, which says what each number
-//! means. This file reads it and works out where its hands are; src/engine/ghost.rs keeps its sparks and its mist, and
+//! means. This file reads it and works out where its hands are; src/engine/ghost.rs keeps its skin and its sparks, and
 //! src/renderer/ghost_pass.rs draws it.
 //!
 //! EVERYTHING IS COUNTED FROM ITS EYES. Far from the ship the ship's own metres come in steps of millimetres, and hands
@@ -133,21 +133,6 @@ pub struct Sparks {
     pub back: f32,
 }
 
-/// The thin mist round it.
-#[derive(Debug, Clone, Copy, PartialEq, Deserialize)]
-#[serde(deny_unknown_fields)]
-pub struct Mist {
-    pub color: Three,
-    /// How many wisps at once, how wide each is (metres), how bright, and how long it lasts.
-    pub wisps: u32,
-    pub wide_m: (f32, f32),
-    pub glows: f32,
-    pub lives_s: f32,
-    /// How far from the skin they start, metres, and how fast they fall behind when the ghost flies its fastest.
-    pub off_the_skin_m: f32,
-    pub back: f32,
-}
-
 /// The whole of it, seen from outside.
 #[derive(Debug, Clone, PartialEq, Deserialize)]
 #[serde(deny_unknown_fields)]
@@ -167,7 +152,6 @@ pub struct Outside {
 pub struct GhostDef {
     pub skin: Skin,
     pub sparks: Sparks,
-    pub mist: Mist,
     pub outside: Outside,
     pub sway: Sway,
     /// How much of the forearm is seen, metres from the wrist: where it starts to fade, and where it has gone.
@@ -217,7 +201,7 @@ impl GhostDef {
                 return Err(format!("data/characters/ghost.ron: place {id}: the wrist within 2 metres of the eyes, the elbow away from the wrist"));
             }
         }
-        if !(def.sparks.lives_s > 0.0 && def.mist.lives_s > 0.0 && def.sway.every_s > 0.0 && def.sway.fingers_every_s > 0.0 && def.skin.rim > 0.0 && def.skin.veil_m > 0.0) {
+        if !(def.sparks.lives_s > 0.0 && def.sway.every_s > 0.0 && def.sway.fingers_every_s > 0.0 && def.skin.rim > 0.0 && def.skin.veil_m > 0.0) {
             return Err("data/characters/ghost.ron: lives_s, every_s, fingers_every_s, rim and veil_m are more than 0".into());
         }
         Ok(def)

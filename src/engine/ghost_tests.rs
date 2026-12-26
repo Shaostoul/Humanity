@@ -131,8 +131,84 @@ fn stood(ghost: &GhostDef, told: &Told) -> Stood {
         let wrist = own(p.wrist);
         ArmSeen { wrist, elbow: wrist + own(p.elbow).normalize() * 0.26, fingertip: wrist + Vec3::new(0.0, 0.08, 0.16), there: p.there, gone: p.gone }
     });
-    let skin = arms.iter().flat_map(|a| (0..40).map(move |i| turn * a.fingertip.lerp(a.elbow, i as f32 / 40.0))).collect();
-    Stood { turn, scale: 1.0, eyes: Vec3::ZERO, arms: Some(arms), chest: Vec3::ZERO, hips: Vec3::ZERO, feet: Vec3::ZERO, hands: [Vec3::ZERO; 2], pieces: Vec::new(), skin }
+    let skin = arms.iter().flat_map(|a| (0..40).map(move |i| [turn * a.fingertip.lerp(a.elbow, i as f32 / 40.0), turn * Vec3::Y])).collect();
+    Stood { turn, scale: 1.0, eyes: Vec3::ZERO, arms: Some(arms), chest: Vec3::ZERO, hips: Vec3::ZERO, feet: Vec3::ZERO, hands: [Vec3::ZERO; 2], pieces: Vec::new(), skin, skin_of: 1, skin_m2: 0.1 }
+}
+
+/// THE SKIN'S POINTS LIE EVENLY OVER A DRESSED PERSON (2026-12-26): in each fifth of the body's height, left and right, there
+/// are as many as its share of the surface says; no two lie close together; the first hundred are spread as well as all; each
+/// one's way out is the skin's own; and hair and eyes have none.
+#[test]
+fn points_are_spread_evenly_over_the_skin() {
+    use crate::engine::ghost_skin::{gives_off, Spots, POINTS};
+    let lib = library();
+    for choice in ["female", "male"] {
+        let (bi, mesh) = dressed(choice);
+        let of = |pi: usize| gives_off(mesh.parts[pi], &lib.bodies[bi], lib.look.as_ref());
+        let named: Vec<bool> = (0..mesh.parts.len()).map(of).collect();
+        assert!(named.contains(&true) && named.contains(&false), "{choice}: {named:?} of {:?}", mesh.parts);
+        let spots = Spots::choose(7, &mesh.model, &[], of);
+        assert_eq!(spots, Spots::choose(7, &mesh.model, &[], of), "the same ones every time");
+        let (mut pose, mut model, mut rows) = (Pose::default(), Vec::new(), Vec::new());
+        let clips = &lib.bodies[bi].clips;
+        clips.get(clips.index("walk").unwrap()).sample(&mesh.skeleton, 0.3, &mut pose);
+        humanity_animation::pose::model_matrices(&mesh.skeleton, &pose, &mut model);
+        humanity_animation::pose::palette_rows(&mesh.skeleton, &model, &mut rows);
+        let stands = spots.stand(&mesh.model, &[], &rows, &Mat4::IDENTITY);
+        assert_eq!(stands.len(), POINTS);
+        assert!(stands.iter().all(|[at, out]| at.is_finite() && (out.length() - 1.0).abs() < 1e-3));
+        // The posed surface, triangle by triangle: its middle, its area and its way out.
+        let mut surface = Vec::new();
+        for (pi, p) in mesh.model.primitives.iter().enumerate().filter(|(pi, _)| of(*pi)) {
+            let corners: Vec<(usize, usize)> = p.indices.iter().map(|&vi| (pi, vi as usize)).collect();
+            for c in super::super::anchor_probe::skinned(&mesh.model, &corners, &[], &rows, &Mat4::IDENTITY, 1).chunks_exact(3) {
+                let across = (c[1] - c[0]).cross(c[2] - c[0]);
+                surface.push(((c[0] + c[1] + c[2]) / 3.0, across.length() * 0.5, across.normalize_or_zero()));
+            }
+        }
+        let (low, high) = surface.iter().fold((f32::MAX, f32::MIN), |(l, h), s| (l.min(s.0.y), h.max(s.0.y)));
+        let place = |p: Vec3| (((p.y - low) / (high - low) * 5.0) as usize).min(4) * 2 + usize::from(p.x > 0.0);
+        let (mut area, mut count, mut first) = ([0.0_f32; 10], [0.0_f32; 10], [0.0_f32; 10]);
+        surface.iter().for_each(|s| area[place(s.0)] += s.1);
+        for (k, [at, _]) in stands.iter().enumerate() {
+            count[place(*at)] += 1.0;
+            first[place(*at)] += if k < 200 { 1.0 } else { 0.0 };
+        }
+        let whole: f32 = area.iter().sum();
+        println!("{choice}: {:.2} square metres; share of the area {:.3?}, of the points {:.3?}, of the first 200 {:.3?}", spots.m2, area.map(|a| a / whole), count.map(|n| n / POINTS as f32), first.map(|n| n / 200.0));
+        for k in 0..10 {
+            let share = area[k] / whole;
+            assert!((0.65..1.45).contains(&(count[k] / POINTS as f32 / share)), "{choice}, place {k}: {} points on {share:.3} of the skin", count[k]);
+            assert!(share < 0.05 || (0.5..1.7).contains(&(first[k] / 200.0 / share)), "{choice}, place {k}: {} of the first 200 on {share:.3} of the skin", first[k]);
+        }
+        let out_is_out = stands.iter().filter(|[at, out]| surface.iter().min_by(|a, b| a.0.distance_squared(*at).total_cmp(&b.0.distance_squared(*at))).is_some_and(|s| s.2.dot(*out) > 0.0)).count();
+        assert!(out_is_out * 100 > POINTS * 95, "{choice}: {out_is_out} of {POINTS} point out of the skin");
+    }
+}
+
+/// A POINT SAYS HOW ITS BONES MOVE IT, and nothing on the first frame, nor on the one where the person or what is seen of
+/// them has changed (or a puff of smoke would shoot out). From its own eyes only its hands and forearms are there.
+#[test]
+fn the_skins_points_say_how_they_move() {
+    let ghost = still();
+    let marks = [("enter", 0.0)];
+    let mut g = Ghosts::default();
+    let dt = 1.0 / 60.0;
+    let speed = Vec3::new(0.3, -0.2, 0.1);
+    for i in 0..4 {
+        let now = told(&marks, 4.6);
+        let mut body = stood(&ghost, &now);
+        body.skin.push([Vec3::new(0.0, -1.0, 0.0), Vec3::Y]);
+        body.skin.iter_mut().for_each(|p| p[0] += speed * (i as f32 * dt));
+        body.skin_of = if i < 3 { 1 } else { 2 };
+        (g.stood, g.now) = (Some(body), Some(now));
+        g.drawn.clear();
+        step(&mut g, &ghost, dt);
+        let want = if i == 0 || i == 3 { Vec3::ZERO } else { speed };
+        assert!(g.skin.iter().all(|p| p.moves.distance(want) < 1e-3), "frame {i}: {:?}, not {want}", g.skin[0].moves);
+        let there = g.skin.iter().filter(|p| p.there > 0.0).count();
+        assert!(there > 40 && g.skin.last().is_some_and(|p| p.there == 0.0), "{there} of {} are there", g.skin.len());
+    }
 }
 
 /// SPARKS COME OFF BOTH HANDS and are left behind, as many as the file says; as it sinks they run together into the
@@ -152,7 +228,7 @@ fn sparks_leave_the_hands_and_run_into_the_sleeper() {
         step(&mut g, &ghost, dt);
         let drawn = &g.drawn[0];
         most = most.max(drawn.sparks.len());
-        assert!(drawn.sparks.iter().chain(&drawn.mist).all(|d| Vec3::from(d.at).is_finite() && d.wide > 0.0 && d.color.iter().all(|c| (0.0..=1.0).contains(c))));
+        assert!(drawn.sparks.iter().all(|d| Vec3::from(d.at).is_finite() && d.wide > 0.0 && d.color.iter().all(|c| (0.0..=1.0).contains(c))));
         if i == 280 {
             // Both hands there for a while: a hand's rate times how long each lives, on each side.
             let want = ghost.sparks.from_a_hand * ghost.sparks.lives_s;
@@ -160,7 +236,6 @@ fn sparks_leave_the_hands_and_run_into_the_sleeper() {
                 let n = drawn.sparks.iter().filter(|d| d.at[0] * side > 0.0).count() as f32;
                 assert!((0.6 * want..1.4 * want).contains(&n), "{n} sparks on one side, {want} are said");
             }
-            assert!(drawn.mist.len() == ghost.mist.wisps as usize);
         }
         if i == 60 {
             assert!(drawn.sparks.is_empty(), "nothing glitters before a hand is there");

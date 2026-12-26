@@ -1,6 +1,6 @@
 // YOUR GHOST: the body you have while you are outside your body (2026-12-26; docs/design/bodies-from-bones.md; read by
 // crates/humanity-animation/src/ghost.rs, drawn by src/renderer/ghost_pass.rs). It is your own body in your own
-// clothes, see-through, with a soft rim of light, sparks that come off the skin and a little mist. Change a number,
+// clothes, see-through, with a soft rim of light, and sparks that come off the skin. Change a number,
 // save, and it changes at once. To look at it: the showcase's `ghost` (docs/design/bodies-from-bones.md).
 //
 // Lengths are metres, times seconds, angles degrees. A brightness is what the screen shows, from 0 to 1.
@@ -21,18 +21,11 @@
 
     // THE SPARKS: how many a second from each hand (when you look out of its eyes) and from the whole body (seen from
     // outside), how long each lives, how wide they are, and the second colour `other_of_100` of a hundred have. They
-    // leave `up` and `out` from the middle this fast, and fall `back` this fast when the ghost flies its fastest.
+    // leave `up` and `out` from the skin this fast, and fall `back` this fast when the ghost flies its fastest.
     sparks: (
         from_a_hand: 70.0, from_the_body: 190.0, lives_s: 1.15, wide_m: (0.0018, 0.005),
         other: (1.0, 0.86, 0.56), other_of_100: 55.0,
         up: 0.09, out: 0.05, back: 0.22,
-    ),
-
-    // THE MIST: so many wisps at once, each this wide and this bright, starting this far off the skin.
-    mist: (
-        color: (0.78, 0.87, 0.96),
-        wisps: 26, wide_m: (0.16, 0.42), glows: 0.03, lives_s: 4.5,
-        off_the_skin_m: 0.16, back: 0.35,
     ),
 
     // THE WHOLE OF IT, SEEN FROM OUTSIDE. The pose is written as in poses.ron, as if it stood upright; it lies along its

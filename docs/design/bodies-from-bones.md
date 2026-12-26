@@ -441,13 +441,18 @@ made: the cropped sports top is one somebody picks.
 
 **Your ghost** (written 2026-12-26, not yet seen in the game): your own body, dressed as you are, while you are outside it, for
 astral projection and the film of the arrival. It is nearly clear where you look straight at it and brightens to a soft rim, with
-veils drifting inside, a little light past the skin, sparks that come off it and a thin mist. Its look and its hands are
-`data/characters/ghost.ron`; `crates/humanity-animation/src/ghost.rs` places the hands, `src/engine/ghost.rs` keeps the sparks and
-the mist, `src/renderer/ghost_pass.rs` with `assets/shaders/ghost.wgsl` draws it.
+veils drifting inside, a little light past the skin and sparks that come off it. Its look and its hands are
+`data/characters/ghost.ron`; `crates/humanity-animation/src/ghost.rs` places the hands, `src/engine/ghost.rs` keeps the sparks,
+`src/renderer/ghost_pass.rs` with `assets/shaders/ghost.wgsl` draws it.
 
 - **Everything is counted from its eyes, and its eyes from the camera.** 55 km out the ship's own metres come in steps of 4 mm in
-  the numbers a card works with, and hands kept in them would tremble. Sparks and mist fall behind by the flight's `way` and
+  the numbers a card works with, and hands kept in them would tremble. Sparks fall behind by the flight's `way` and
   `pace` (0 to 1), never by its true speed.
+- **Everything that leaves its skin leaves from the same points** (`src/engine/ghost_skin.rs`; the operator, 2026-12-26: "Let's
+  have all the skin surface be the emitters"): a thousand spots of skin and clothes, chosen once for the mesh one has, as far
+  from each other as they can be, and stood with it every frame. Each says where it is, which way is out, how fast its bones
+  move it, and how much of the ghost is there (from its own eyes only its hands and forearms are). The sparks here and the star
+  smoke both read them, `state.ghost.skin`.
 - **One skin is drawn, not every layer.** Its depth goes first and its light after it, last of all in the frame, so the smoke
   behind it shows through and never covers the hands.
 - **From its own eyes one sees two hands and the forearms**, which fade before the elbow. The whole arm is moved to where the
