@@ -406,8 +406,10 @@ fn what_only_an_expert_needs_is_folded() {
     let out = p.settled();
     assert!(!exact(&out, t("orgs.door.server_budget")), "not shown yet: {:?}", said(&out));
     let last = at(&out, t("server_settings.page.files_open")).expect("what everybody needs");
-    // (The list has a heading of the same name.)
-    let fold = texts_at(&out, experts).into_iter().find(|r| r.left() > last.left() - 40.0).expect("the fold");
+    // (The list at the left has a heading of the same name.)
+    let named = texts_at(&out, experts);
+    assert_eq!(named.len(), 2, "the heading and the fold: {:?}", said(&out));
+    let fold = if named[0].left() > named[1].left() { named[0] } else { named[1] };
     assert!(fold.top() > last.bottom() && at(&out, why).is_some_and(|r| r.top() > last.bottom()), "under it, with when it is needed: {:?}", said(&out));
     p.press_at(fold);
     assert!(exact(&p.settled(), t("orgs.door.server_budget")), "{:?}", said(&p.settled()));

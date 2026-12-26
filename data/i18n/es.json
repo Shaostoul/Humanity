@@ -11012,7 +11012,8 @@
     "preview_tag": "PRE",
     "program": "Programa",
     "program_side": "PROGRAMA",
-    "program_tag": "PGM"
+    "program_tag": "PGM",
+    "stop": "Parar"
   },
   "talk": {
     "guide_clear": "Dejar de mostrar el camino"
@@ -22360,7 +22361,8 @@
       "preview_tag": "3039c9",
       "program": "253baf",
       "program_side": "99e3f4",
-      "program_tag": "fc313d"
+      "program_tag": "fc313d",
+      "stop": "7f774e"
     },
     "talk": {
       "guide_clear": "a06b99"

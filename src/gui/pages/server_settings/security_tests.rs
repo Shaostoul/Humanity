@@ -1,7 +1,10 @@
 // Child of pages/server_settings/security.rs: the topic drawn headless on a server that has answered, and pressed as
 // its owner or an admin would.
 
+use egui::Vec2;
+
 use super::*;
+use crate::gui::widgets::icons;
 use crate::gui::pages::apps::tests::{at, exact};
 use crate::gui::pages::server_settings::contents::tests::{connected_as, said, Shown};
 use crate::gui::pages::server_settings::topics::{self, Who};

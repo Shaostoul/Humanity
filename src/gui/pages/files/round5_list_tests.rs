@@ -261,7 +261,7 @@ fn server_settings_points_to_the_admin_tab() {
     let (ctx, theme) = ctx_and_theme();
     let mut state = state_on(SERVER, demo_answer(), true);
     state.shell.active_page = GuiPage::ServerSettings;
-    state.servers.server_settings_page.topic = "files".into();
+    state.servers.server_settings_page.topic = "keep".into();
     let out = settle(settings_frame, &ctx, &theme, &mut state);
     assert!(shows(&out, admin::pointer_line()), "Server Settings says where the Files page settings are");
     assert!(!shows(&out, "Each person's share (MB)"), "and no longer holds them");

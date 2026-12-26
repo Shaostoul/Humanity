@@ -11,6 +11,17 @@ use crate::gui::theme::Theme;
 /// The narrowest a row has its button beside the words, in letters of the body text.
 const BESIDE: f32 = 26.0;
 
+/// One sentence for all of it, over the rows: in the headings' size, behind its picture, and beside that when it takes
+/// a second line. For the caller's `horizontal_top`.
+pub fn sentence(ui: &mut Ui, theme: &Theme, icon: &str, ink: Color32, words: &str) {
+    let line = ui.fonts_mut(|f| f.row_height(&egui::FontId::proportional(theme.font_size_heading)));
+    let (at, _) = ui.allocate_exact_size(Vec2::splat(line), egui::Sense::hover());
+    if let Some(picture) = icons::named(icon) {
+        picture.paint(ui.painter(), at.shrink(line * 0.05), ink);
+    }
+    ui.add(egui::Label::new(RichText::new(words).size(theme.font_size_heading).color(ink)).wrap());
+}
+
 pub struct SaidRow<'a> {
     /// A file in data/gui/icons, and its colour.
     pub icon: &'a str,

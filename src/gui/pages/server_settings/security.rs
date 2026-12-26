@@ -13,7 +13,7 @@
 //!
 //! The server is asked for all of it when somebody comes here, and once a minute while they stay.
 
-use egui::{Color32, RichText, Ui, Vec2};
+use egui::{Color32, RichText, Ui};
 use humanity_core::i18n::{t, t_dyn, tf, tn};
 use serde_json::{json, Value};
 
@@ -23,8 +23,8 @@ use super::{contents, flood, joining};
 use crate::engine::member_rows;
 use crate::gui::theme::Theme;
 use crate::gui::widgets::cover_tile::choice_pills;
-use crate::gui::widgets::said_row::SaidRow;
-use crate::gui::widgets::{self, icons, Button};
+use crate::gui::widgets::said_row::{self, SaidRow};
+use crate::gui::widgets::{self, Button};
 use crate::gui::GuiState;
 use crate::net::roles::{is_admin_role, is_owner_role};
 
@@ -224,14 +224,7 @@ fn how_it_stands(ui: &mut Ui, theme: &Theme, state: &GuiState, halves: &[Half]) 
     } else {
         ("shield", theme.success(), t("server_settings.security.well").to_string())
     };
-    ui.horizontal(|ui| {
-        let line = ui.fonts_mut(|f| f.row_height(&egui::FontId::proportional(theme.font_size_heading)));
-        let (at, _) = ui.allocate_exact_size(Vec2::splat(line), egui::Sense::hover());
-        if let Some(picture) = icons::named(icon) {
-            picture.paint(ui.painter(), at.shrink(line * 0.05), ink);
-        }
-        ui.add(egui::Label::new(RichText::new(words).size(theme.font_size_heading).color(ink)).wrap());
-    });
+    ui.horizontal_top(|ui| said_row::sentence(ui, theme, icon, ink, &words));
 }
 
 /// One half: its name, what it is about, and its lines. The line whose button was pressed.

@@ -53,7 +53,7 @@ mod right_panel;
 // conversation taking a short screen while typed in (the phone layout, 2026-11-27).
 mod phone;
 mod phone_header;
-pub(crate) use phone::{clear_room_tapped, close_rooms_list, take_room_tapped, typing_on_short_screen};
+pub(crate) use phone::{clear_room_tapped, close_rooms_list, keyboard_up, take_room_tapped, typing_on_short_screen};
 // Finding and adding people (2026-11-30): the phone's People list, My code, Add and Invite on a card.
 pub(crate) mod people;
 // The page's tools around the box: beside it on a desktop, in a row under it on a phone.

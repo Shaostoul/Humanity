@@ -73,6 +73,7 @@ fn a_member_is_muted_by_a_switch_and_the_page_says_so() {
 fn an_admin_keeps_somebody_out_of_the_game_and_not_out_of_the_chat() {
     let (mut p, sent) = at_members("admin", TALL);
     p.press("Ann");
+    p.settled();
     assert_eq!(frames(&sent, "game_banned_list_request").len(), 1, "the server is asked who can't play, once");
     p.press(t("server_settings.members.play"));
     assert_eq!(p.asked("members.game_ban"), [(json!({ "name": "Ann" }), None)]);

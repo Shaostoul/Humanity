@@ -1,6 +1,9 @@
 // Child of pages/server_settings/overview.rs: what the first page says of a server, and the way to the five jobs.
 
+use egui::Vec2;
+
 use super::*;
+use crate::gui::widgets::icons;
 use crate::gui::pages::apps::tests::{at, exact};
 use crate::gui::pages::server_settings::contents::tests::{as_a, said, Shown};
 use crate::relay::storage::server_operator::ServerOperator;

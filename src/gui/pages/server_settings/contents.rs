@@ -224,9 +224,17 @@ pub(super) fn draw(ctx: &egui::Context, theme: &Theme, state: &mut GuiState) {
     let seen = file.seen_by(&role);
     let bring = keys(ctx, state, &seen);
     let side = theme.card_padding.round().clamp(0.0, 127.0) as i8;
+    // While somebody types on a phone, the server's name and Back step aside: turned sideways, the box for Find a
+    // setting stood under the keyboard. (The panel stays, empty, so what is under it keeps its place in the count of ids.)
+    let typing = crate::gui::pages::chat::keyboard_up(ctx);
     ctx.root_ui(|root| {
-        let head = egui::Margin { left: side, right: side, top: side, bottom: 0 };
-        egui::Panel::top("server_settings_head").frame(egui::Frame::NONE.fill(theme.bg_panel()).inner_margin(head)).show(root, |ui| super::draw_header(ui, theme, state));
+        let head = egui::Panel::top("server_settings_head");
+        if typing {
+            head.frame(egui::Frame::NONE).show_separator_line(false).exact_size(0.0).show(root, |_| {});
+        } else {
+            let around = egui::Margin { left: side, right: side, top: side, bottom: 0 };
+            head.frame(egui::Frame::NONE.fill(theme.bg_panel()).inner_margin(around)).show(root, |ui| super::draw_header(ui, theme, state));
+        }
         egui::CentralPanel::default().frame(widgets::page_frame(theme)).show(root, |ui| {
             let narrowest = narrowest(theme);
             if ui.available_width() < 2.0 * narrowest + theme.spacing_md {

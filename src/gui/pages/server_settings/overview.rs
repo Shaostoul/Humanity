@@ -14,7 +14,7 @@
 
 use std::sync::mpsc::{Receiver, TryRecvError};
 
-use egui::{Color32, RichText, Ui, Vec2};
+use egui::{Color32, Ui};
 use humanity_core::i18n::{fill, t, t_dyn, tf, tn};
 use serde_json::{json, Value};
 
@@ -25,8 +25,8 @@ use super::contents;
 use crate::gui::pages::money::day_words;
 use crate::gui::theme::Theme;
 use crate::gui::widgets::press_tiles::{self, Tile};
-use crate::gui::widgets::said_row::SaidRow;
-use crate::gui::widgets::{self, icons, Button};
+use crate::gui::widgets::said_row::{self, SaidRow};
+use crate::gui::widgets::{self, Button};
 use crate::gui::{ChatChannel, GuiState, RelayAdminStats};
 
 /// How often the server is asked while this is shown, in seconds.
@@ -306,17 +306,20 @@ fn how_it_does(ui: &mut Ui, theme: &Theme, state: &mut GuiState, needs: &[Need],
     } else {
         ("check", theme.success(), t("server_settings.overview.well").to_string())
     };
-    let mut again = false;
-    ui.horizontal_wrapped(|ui| {
-        let line = ui.fonts_mut(|f| f.row_height(&egui::FontId::proportional(theme.font_size_heading)));
-        let (at, _) = ui.allocate_exact_size(Vec2::splat(line), egui::Sense::hover());
-        if let Some(picture) = icons::named(icon) {
-            picture.paint(ui.painter(), at.shrink(line * 0.1), ink);
-        }
-        ui.add(egui::Label::new(RichText::new(words).size(theme.font_size_heading).color(ink)).wrap());
-        ui.add_space(theme.spacing_md);
-        again = Button::ghost(t("server_settings.overview.again")).hint("server_settings.overview.again_hint").show(ui, theme);
-    });
+    let ask_again = |ui: &mut Ui| Button::ghost(t("server_settings.overview.again")).hint("server_settings.overview.again_hint").show(ui, theme);
+    let long = ui.painter().layout_no_wrap(words.clone(), egui::FontId::proportional(theme.font_size_heading), ink).size().x;
+    // The way to ask again stands behind a sentence that leaves room for it, else under it.
+    let beside = ui.available_width() > long + theme.font_size_heading * 2.0 + theme.font_size_body * 10.0;
+    let mut again = ui
+        .horizontal_top(|ui| {
+            said_row::sentence(ui, theme, icon, ink, &words);
+            ui.add_space(theme.spacing_md);
+            beside && ask_again(ui)
+        })
+        .inner;
+    if !beside {
+        again = ask_again(ui);
+    }
     if again {
         state.servers.server_settings_overview.asked = None;
     }

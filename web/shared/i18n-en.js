@@ -26203,6 +26203,7 @@ window.HOS_I18N_EN = {
     "source_visible_hint": "Shows or hides this source in the Preview scene.",
     "sources": "Sources",
     "staged_scene_hint": "The scene you are staging. Press Cut to Program to make it live.",
+    "stop": "Stop",
     "stop_hint": "End the broadcast: viewers are disconnected, LIVE / Paused / Away clear, and the uptime clock resets to zero. Your scenes and sources are kept exactly as they are.",
     "stream_title": "Stream title",
     "stream_title_hint": "Shown to viewers on the watch page. Optional.",

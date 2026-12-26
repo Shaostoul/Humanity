@@ -667,12 +667,15 @@ async fn somebody_is_kept_out_of_the_game_by_name() {
     assert_eq!((out(&ann.key), out("ann_laptop")), (Some("Took things".into()), Some("Took things".into())));
     assert!(!st.db.is_banned(&ann.key).unwrap() && !st.db.is_banned("ann_laptop").unwrap(), "she still reads, writes and calls");
 
-    st.db.set_role("bea_laptop", "admin").unwrap();
+    // The device looked at last is the one with powers, so nothing may be written before all were looked at.
+    let beas = st.db.keys_for_name("Bea").unwrap();
+    assert_eq!(beas.len(), 2);
+    st.db.set_role(&beas[1], "admin").unwrap();
     for (name, why) in [("Bea", "protected"), ("Ada", "yourself")] {
         let (code, v) = run(&st, signed_run(&ada, "members.game_ban", &format!(r#"{{"name":"{name}"}}"#), tick())).await;
         assert!(code == 403 && v["error"].as_str().is_some_and(|w| w.contains(why)), "{name}: {code} {v}");
     }
-    assert_eq!((out(&bea.key), out(&ada.key)), (None, None));
+    assert_eq!((out(&beas[0]), out(&beas[1]), out(&ada.key)), (None, None, None), "not one of the devices");
     assert_eq!(run(&st, signed_run(&ada, "members.game_ban", r#"{"name":"Cy"}"#, tick())).await.0, 404);
 
     assert_eq!(run(&st, signed_run(&ada, "members.game_unban", r#"{"name":"Ann"}"#, tick())).await.0, 200);

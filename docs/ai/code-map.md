@@ -6,7 +6,7 @@
 > `grep -i <word> docs/ai/code-map.md` before searching the source. Features (what a person can do)
 > are in `docs/FEATURES.md`; pages in `docs/PAGES.md`.
 
-2731 Rust files (1,191,391 lines) under `src/` and `crates/*/src/`; 260 JavaScript files (152,323 lines) under `web/`.
+2731 Rust files (1,191,449 lines) under `src/` and `crates/*/src/`; 260 JavaScript files (152,324 lines) under `web/`.
 
 ## Folders
 
@@ -1768,7 +1768,7 @@
 - `books.rs` (813): Server Settings > The server's books (2026-12-22, docs/design/money-page.md): where a server's owner writes down what the server costs, what comes in, and what was paid, and publishes it as the Mon... Main items: Form, Editor, problem_words, draw, do_edit.
 - `channels.rs` (819): Server settings > Channels (2026-12-25). Main items: Page, draft_of.
 - `cleanup.rs` (126): Server settings > Clean up (2026-12-25): empty one channel, whichever is picked, or all of them, and free the names nobody uses.
-- `contents.rs` (565): Server settings, one topic at a time (2026-12-25). Main items: Page, place, open_at, box_id.
+- `contents.rs` (573): Server settings, one topic at a time (2026-12-25). Main items: Page, place, open_at, box_id.
 - `continuous_backup.rs` (604): Continuous backup in Server Settings > Backups (2026-10-22). Main items: draw, draw_more.
 - `doing.rs` (95): A press on this page whose answer is said on this page (2026-12-25): it runs an action of the server's registry, and once the server has answered, the line under the topic says what happened, in th... Main items: Doing.
 - `federation.rs` (415): Server Settings > Linked servers (rebuilt 2026-10-22 on the server's action registry, `federation.*`, src/relay/admin/federation.rs; first built v0.722 on chat commands): the other servers this one... Main items: peer_state_words, link_words, ask_once, draw, draw_by_key.
@@ -1780,14 +1780,14 @@
 - `members.rs` (471): Server settings > Members (2026-12-25): LEFT everybody this server has, with their round picture, their name in their own colour and what they are here; RIGHT the one picked, and what whoever looks... Main items: Page.
 - `numbers.rs` (140): Numbers of the server's that an admin sets, as one form (2026-12-25): each with its name, what is counted behind the box, and a word for what 0 means where 0 is not just a small number ("no limit",... Main items: Number, Form.
 - `operator.rs` (484): Server Settings > Who runs this server (2026-11-30; the relay half is src/relay/storage/server_operator.rs, which says why): Main items: Keeps, Served, OperatorPanel, ask, inputs, long_lines, draw, sample (+2 more).
-- `overview.rs` (359): Server settings > Overview (2026-12-25), the first thing whoever looks after a server sees. Main items: Page.
+- `overview.rs` (362): Server settings > Overview (2026-12-25), the first thing whoever looks after a server sees. Main items: Page.
 - `owner.rs` (313): Server Settings: the server's owner (2026-11-20, docs/design/hide-and-keep.md, "How the owner role is set"). Main items: draw_claim, draw_check, draw_owner, successor_line, item_successor_line, draw_log.
 - `reports.rs` (445): Server Settings > Moderator > Reports (step D of docs/design/blocking-and-safe-mode.md, section 10e, 2026-10-09): the reports members sent this server, for its admins and moderators, in two lists (... Main items: draw, media_words.
 - `role_limits.rs` (93): Server settings > Roles, under "For experts": how much one person of a role may upload (docs/design/files-showcase.md, follow-ups B1 to B5, and the operator's answers of 2026-10-11, numbers 2, 3 an... Main items: upsert_frame.
 - `roles.rs` (561): Server settings > Roles (2026-12-25): what people may do here. Main items: Shown, Page.
-- `security.rs` (294): Server settings > Security (2026-12-25). Main items: Page.
+- `security.rs` (287): Server settings > Security (2026-12-25). Main items: Page.
 - `settings_draft.rs` (248): The server's settings as this page edits them, a few fields at a time (2026-12-25). Main items: Fields, update_frame, edited, unsaved, page_draft, arrived, put_back, save (+15 more).
-- `topics.rs` (258): What Server settings is made of (2026-12-25): headings, under each its topics, in each its parts. Main items: File, Half, Line, Job, Heading, Topic, Part, Who (+1 more).
+- `topics.rs` (261): What Server settings is made of (2026-12-25): headings, under each its topics, in each its parts. Main items: File, Half, Line, Job, Heading, Topic, Part, Who (+1 more).
 - `traffic.rs` (124): Server Settings > Traffic (2026-12-23, docs/design/flood-defense.md section 17): what the host allows, what is used and how long it lasts at this rate, and what the server does about it. Main items: draw, NUMBERS.
 - `world_line.rs` (101): Server Settings > Waiting line (2026-12-23, docs/design/flood-defense.md section 15): how many people may be in the shared world at once and what that costs, and who goes first; under "For experts"... Main items: draw, draw_more, PEOPLE, MORE, SWITCHES.
 - tests: `books_tests.rs`, `channels_tests.rs`, `cleanup_tests.rs`, `contents_tests.rs`, `held_tests.rs`, `joining_tests.rs`, `kept_out_tests.rs`, `members_tests.rs`, `numbers_tests.rs`, `overview_tests.rs`, `owner_tests.rs`, `roles_tests.rs`, `security_tests.rs`, `services_tests.rs`, `settings_draft_tests.rs`, `status_tests.rs`, `topics_tests.rs`
@@ -1960,8 +1960,8 @@
 - `qr.rs` (51): A QR code as an egui texture (moved here 2026-11-30 from pages/settings.rs, whose device link drew the app's only one, so My code (chat/people/my_code.rs) draws its code the same way). Main items: texture, image, modules.
 - `role_badge.rs` (108): A role's badge: the small letter beside the name of whoever has a role on a server (O for its owner, A for an admin, M, V, D, or the first letter of a role the server made itself), and what it mean... Main items: RoleBadge, of, color.
 - `row.rs` (572): Universal message/item row widget. Main items: Sender, MessageRowResponse, DeferredAvatar, message_row, append_formatted, paint_avatar, rgb_from_time, INTERPUNCT.
-- `said_row.rs` (75): A row that says how something stands (2026-12-25, Server settings: what needs somebody, and Security): its picture, its name, what holds now in plain words, and the one button that goes there or se... Main items: SaidRow.
-- `said_switch.rs` (62): A switch that says in words what it does now (2026-12-25, Server settings > Channels): its box, its name, and under the name "On: people can start a call here." or what holds while it is off. Main items: said_switch.
+- `said_row.rs` (86): A row that says how something stands (2026-12-25, Server settings: what needs somebody, and Security): its picture, its name, what holds now in plain words, and the one button that goes there or se... Main items: SaidRow, sentence.
+- `said_switch.rs` (90): A switch that says in words what it does now (2026-12-25, Server settings > Channels): its box, its name, and under the name "On: people can start a call here." or what holds while it is off. Main items: said_switch.
 - `save_row.rs` (43): Save, and the way back, side by side (2026-12-25, Server settings). Main items: Pressed, Hints, show.
 - `search_bar.rs` (99): Universal search bar with optional filter chips. Main items: FilterChip, search_bar.
 - `secret_field.rs` (177): A box for a secret the person types themselves (a passphrase, a PIN, a token): its text hidden behind dots by default, with a Show / Hide button beside it, a drawn eye (2026-11-22). Main items: SecretField, is_shown, forget, toggle_id.
@@ -2777,7 +2777,7 @@
 - `home-map.js` (543): THE MAP OF THE SHIP'S HOMES (2026-12-23): a ring of the ship laid flat, every plot on it free or taken, Main items: makePlan, plotOfId, address, plotAt, round, walkMetres, states, nextFree (+26 more).
 - `how-it-works.js` (158): ── how-it-works.js ─────────────────────────────────────────────────────── Main items: say, readOpen, writeOpen, createFold.
 - `how-to-logic.js` (516): How-to rules, shared by the website's How-to page (web/pages/how-to-app.js) and the build Main items: rank, isGrave, inShort, visibleSteps, shown, isDone, currentStep, position (+33 more).
-- `i18n-en.js` (28409): GENERATED from data/i18n/en.json by scripts/gen-i18n.js. Do not edit by hand:
+- `i18n-en.js` (28410): GENERATED from data/i18n/en.json by scripts/gen-i18n.js. Do not edit by hand:
 - `i18n.js` (626): HumanityOS words, by key, from /data/i18n/{lang}.json (the ELI5 mandate, Main items: resolve, fingerprint, current, places, layJson, sections, layMarkdown, withNote (+17 more).
 - `icons.js` (294): The website's icons, one drawing each, and how they are drawn. Main items: lookOf, same, make, grow, layer, filterOf, rules.
 - `keep-time.js` (119): How long a room keeps its messages (2026-12-24, docs/design/chat-channels.md section 9): the Main items: kept, unitOf, words, roomLine, shortens, picker.
