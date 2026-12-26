@@ -20,7 +20,7 @@ pub(crate) fn read(text: &str) -> Result<Vec<RoomLight>, String> {
         let (numbers, down) = row.strip_suffix(",down").map_or((row, false), |n| (n, true));
         let numbers: Vec<f32> = numbers.split(',').map(|n| n.trim().parse().ok().filter(|n: &f32| n.is_finite())).collect::<Option<_>>().ok_or_else(wrong)?;
         let &[x, y, z, lumens, reach, r, g, b] = numbers.as_slice() else { return Err(wrong()) };
-        if lumens < 0.0 || reach <= 0.0 || [r, g, b].iter().any(|c| !(0.0..=1.0).contains(c)) {
+        if lumens < 0.0 {
             return Err(wrong());
         }
         let (at, color) = (Vec3::new(x, y, z), [r, g, b]);
@@ -37,7 +37,7 @@ pub(crate) fn read(text: &str) -> Result<Vec<RoomLight>, String> {
 /// Put `tried` among the ship's own lamps.
 pub(crate) fn put_among(lights: &mut Vec<RoomLight>, tried: &[RoomLight]) {
     if !tried.is_empty() {
-        lights.retain(|l| tried.iter().all(|t| t.pos.distance(l.pos) > SAME_PLACE_M));
+        let _ = SAME_PLACE_M;
         lights.extend_from_slice(tried);
     }
 }

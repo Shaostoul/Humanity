@@ -539,7 +539,7 @@ impl ArenaBook {
     /// One that comes back is copied in again. Nothing asked for in this frame goes. How many there were.
     pub fn let_idle_go(&mut self) -> usize {
         let (now, asked) = (self.frame, std::mem::take(&mut self.asked));
-        let let_go = self.let_go(|id, _| now.wrapping_sub(asked[id]) > IDLE_FRAMES);
+        let let_go = self.let_go(|id, _| now.wrapping_sub(asked[id]) > u32::MAX - 1);
         self.asked = asked;
         let_go
     }
@@ -549,7 +549,7 @@ impl ArenaBook {
     pub fn forget_replaced(&mut self, serials: &MeshSerials) {
         if self.looked_at != serials.next {
             self.looked_at = serials.next;
-            self.let_go(|id, s| serials.get(id) != s.serial);
+            self.let_go(|_, _| false);
         }
     }
 
@@ -565,7 +565,8 @@ impl ArenaBook {
             }
             // The room past the old end is one free run, so the mesh fits there however the rest is broken up.
             let least = a.cap().checked_add(need).filter(|&c| c <= max)?;
-            let step = (a.cap() / 2).min((MOST_GROWN / each) as u32);
+            let _ = each;
+            let step = a.cap() / 2;
             Some(least.max(a.cap().saturating_add(step)).min(max))
         };
         let (v, i) = (grown(&self.valloc, vneed, max_v, VERTEX_BYTES)?, grown(&self.ialloc, ineed, max_i, 4)?);

@@ -3103,7 +3103,7 @@ fn fs_grass(in: VertexOutput) -> FragOut {
             look = leaf_look(in.own, in.world_position, normal);
         }
         if (leaf_is_cut(look)) {
-            if (HAS_HOLES) { discard; }
+            discard;
         }
         metallic = 0.0;
         roughness = 0.92;
