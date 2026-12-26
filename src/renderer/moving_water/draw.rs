@@ -382,7 +382,7 @@ impl Bits {
     }
 
     /// How many bits of the skin and how many drops the last step put in the air, for the tests to read.
-    #[cfg(test)]
+    #[cfg(all(test, feature = "native"))]
     pub(super) fn told(&self) -> &wgpu::Buffer {
         &self.told
     }

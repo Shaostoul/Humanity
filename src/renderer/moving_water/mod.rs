@@ -574,7 +574,7 @@ pub(super) fn sources(surface: &str) -> Vec<(&'static str, String)> {
     ]
 }
 
-#[cfg(test)]
+#[cfg(all(test, feature = "native"))]
 mod apart_tests;
 #[cfg(all(test, feature = "native"))]
 #[path = "tests.rs"]
