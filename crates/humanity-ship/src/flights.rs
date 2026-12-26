@@ -386,9 +386,9 @@ mod tests {
                         short.to_scaled_axis() / step
                     })
                     .collect();
-                let most = turns.iter().map(|w| w.length().to_degrees()).fold(0.0, f64::max);
+                let (most, when) = turns.iter().zip(0..).map(|(w, i)| (w.length().to_degrees(), f64::from(i) * step)).fold((0.0, 0.0), |a, b| if b.0 > a.0 { b } else { a });
                 let jump = turns.windows(2).map(|w| (w[1] - w[0]).length().to_degrees()).fold(0.0, f64::max);
-                assert!(most <= 40.0, "{}: the look turns {most:.1} degrees a second", f.id);
+                assert!(most <= 40.0, "{}: the look turns {most:.1} degrees a second at {when:.1} s", f.id);
                 assert!(jump <= 4.0, "{}: from one picture to the next its turning changes by {jump:.2} degrees a second", f.id);
             }
         });
