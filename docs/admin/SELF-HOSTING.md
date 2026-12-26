@@ -2,7 +2,7 @@
 
 Run your own Humanity Network server in under 10 minutes. Single binary, zero external dependencies, SQLite built-in.
 
-**Checked against the code 2026-12-11:** where the owner claim code file lives (the relay's working folder, not beside the database), and what turning `voice` off refuses (`call_credentials` and the call forwarder's UDP port too). **Again 2026-12-21:** what a linked server copies of a shared room's earlier posts (`src/relay/handlers/federation_history.rs`). **Again 2026-12-26:** what a crowd needs, claiming the server, the sections on rooms, on attacks and on a crowd (`data/admin/actions.json`, `data/i18n/en.json`, `data/server/`, `data/attacks/schedule.ron`).
+**Checked against the code 2026-12-11:** where the owner claim code file lives (the relay's working folder, not beside the database), and what turning `voice` off refuses (`call_credentials` and the call forwarder's UDP port too). **Again 2026-12-21:** what a linked server copies of a shared room's earlier posts (`src/relay/handlers/federation_history.rs`). **Again 2026-12-26:** what turning `game` and `market` off refuses (`src/relay/features.rs`), what a crowd needs, claiming the server, the sections on rooms, on attacks and on a crowd (`data/admin/actions.json`, `data/i18n/en.json`, `data/server/`, `data/attacks/schedule.ron`).
 
 ## What you get (in plain words)
 
@@ -719,8 +719,8 @@ and restart the relay.
 | Feature | What it means for you | What is refused when it is off |
 |---|---|---|
 | `chat` | Hosting conversations: public channels and direct messages | `/api/send`, `/api/messages`, `/api/search`, `/api/reactions`, `/api/pins`; the `chat`, `dm*`, `edit`, `delete`, `reaction`, `typing`, `search` and `pin_request` socket messages |
-| `game` | Running the shared game world (a 20-per-second simulation that runs whether or not anyone is playing) | Every `game_*` and `trade_*` socket message. The simulation, world save, ambient chatter and time-sync loops never start at all |
-| `market` | The market: offerings, listings, reviews, seller ratings and the order book | `/api/listings*`, `/api/sellers/*`, `/api/trade/*` |
+| `game` | Running the shared game world (a 20-per-second simulation that runs whether or not anyone is playing) | Every `game_*` socket message. The simulation, world save, ambient chatter and time-sync loops never start at all |
+| `market` | The market between real people: offerings, listings, reviews and seller ratings | `/api/listings*`, `/api/sellers/*`, and the `listing_*` and `review_*` socket messages |
 | `vault_backup` | Letting other people store their encrypted backups on your disk | `/api/vault/sync` (read, write and delete) and the `sync_save` / `sync_load` socket messages |
 | `uploads` | Being a file host: uploads, the shared-file library, the asset library, the Files page (`/files`; the Media page at `/media` until 2026-10-19) | `/api/upload` (resumable uploads included), `/api/uploads*`, `/api/assets*`, `/api/files*`, and serving `/uploads/*` |
 | `tasks` | The task board and projects | `/api/tasks*`, `/api/projects*`, and the `task_*` socket messages |
@@ -1421,7 +1421,7 @@ Once connected with your admin key, you have access to:
 they wrote, and can write to your admins and moderators. They can't post, change an old message,
 react, comment, write a review, call anyone else, speak in a voice room or go live, and a stream or a
 voice room they are already in ends for them. **What a ban takes away:** they are
-disconnected at once, and their key is refused whenever it connects again. **Either one** also takes their shops, offers, listings and sell orders out of your server's
+disconnected at once, and their key is refused whenever it connects again. **Either one** also takes their shops, offers and listings out of your server's
 market and turns away anything they send to it. Nothing is deleted: all of it is back when
 you lift the ban or the mute. They can still take down an offer of their own meanwhile, and votes and
 account recovery work as before. Other servers decide for themselves.

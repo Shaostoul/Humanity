@@ -60,10 +60,11 @@ before you need them:
 **These three are American numbers.** Anywhere else, wherever this guide
 says 911, call the ambulance for the place you are in. [First Aid Until
 Help Arrives](/library#first-aid-until-help-arrives) has the emergency numbers
-for Hong Kong, Macao, mainland China, Singapore and Taiwan, with the
-poison lines we could confirm, and [Mental Health Under
-Strain](/library#mental-health-under-strain) has their crisis lines. Somewhere
-else, find yours today, before you need it. Where this guide says to call a
+for Hong Kong, Macao, mainland China, Singapore, Taiwan and most
+Spanish-speaking countries, with the poison lines we could confirm, and
+[Mental Health Under Strain](/library#mental-health-under-strain) has crisis
+lines for the first five. Somewhere else, find yours today, before you need
+it. Where this guide says to call a
 doctor and you have none to ring, go to a hospital, and at night to its
 emergency department (general practice). And take a first-aid and CPR class if you can. The CDC notes that
 bystanders trained in CPR or in using a defibrillator may be able to help

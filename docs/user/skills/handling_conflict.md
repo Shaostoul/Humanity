@@ -47,8 +47,9 @@ something is general practice or our reading, the text says so.
 United States.** Anywhere else, wherever this guide says 911, call your
 own number for the police or the ambulance. [First Aid Until Help
 Arrives](first_aid_until_help_arrives.md) lists them for Hong Kong, Macao,
-mainland China, Singapore and Taiwan, and [Mental Health Under
-Strain](mental_health_under_strain.md) has their crisis lines.
+mainland China, Singapore, Taiwan and most Spanish-speaking countries, and
+[Mental Health Under Strain](mental_health_under_strain.md) has crisis
+lines for the first five.
 
 ## First, when it is not a disagreement any more
 

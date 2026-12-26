@@ -28,8 +28,9 @@
       "title": "The wallet",
       "body": [
         "Your Solana wallet is made from your recovery phrase, under a label of its own, so you do not set one up separately and exporting the wallet's key never hands over your identity.",
-        "On the website, the Wallet page shows your address, your SOL and token balances and your history, and can send SOL and tokens, swap tokens and stake. In the desktop app, the Wallet page shows the same wallet's address and its QR code; it cannot send yet, and says so, pointing to the website's Wallet page, which sends from the same wallet.",
+        "On the website, the Wallet page shows your address, your SOL and USDC balances and your newest payments. It sends SOL and USDC where the server's owner has turned payments on; elsewhere its Send tab says so. It does not trade one coin for another, and you cannot stake there: the Swap and Stake tabs say so. In the desktop app, the Wallet page shows the same wallet's address and its QR code; it cannot send yet, and says so, pointing to the website's Wallet page, which sends from the same wallet.",
         "To be paid, copy your wallet address and give it to the person paying you.",
+        "<strong>Check a coin</strong> stands beside Wallet in the desktop app, and is the last tab on the website. Paste any coin's address and press <strong>Check</strong> to read what the Solana blockchain says about it: whether somebody can make more of it, freeze it, rename it, take it back, or charge a fee on transfers or stop them, who gets the creator fee, and what it is trading for, with how much money is really behind that price. It needs no wallet and shows nothing of yours. These are facts, not advice: there is no score, and any coin can lose all its value. It opens on an example, the coin HOS, and says there what the maker of HumanityOS earns from it.",
         "You are responsible for your keys. Back up your recovery phrase. Money sent to an address whose key you have lost cannot be recovered."
       ]
     },
@@ -503,6 +504,15 @@
         "The same program is a server: run it with --headless to host chat, the market or the game for others. Every release also has the server alone, a much smaller file, for a small computer that is always on, such as a Raspberry Pi; the guide the page links to says how to set it up. The code is free and open source, and the page links to it."
       ]
     },
+    "updates": {
+      "title": "Updates, and going back",
+      "body": [
+        "The app on a computer updates itself. Settings > Updates says how often it looks for a new version, and whether it installs one by itself or asks you first.",
+        "On Windows an update is about 45 MB to download. HumanityOS unpacks itself the first time a new version starts, which takes a few seconds, and it keeps the version before each update. So the program takes about 230 MB on the disk and about 400 later, besides the game's own files.",
+        "<strong>If HumanityOS asks whether to go back to the version before</strong>, the new version has stopped several times in a row, or its file is missing or damaged. Going back first makes a copy of your files, saves and messages, then opens the version you had before. Keeping the new one changes nothing, and if it still does not work, HumanityOS asks again next time.",
+        "If nothing opens at all, Getting Started in the Library says how to put the version before back by hand."
+      ]
+    },
     "colony": {
       "title": "Colony",
       "body": [
@@ -557,7 +567,8 @@
       "donate"
     ],
     "/download": [
-      "download"
+      "download",
+      "updates"
     ],
     "/files": [
       "files"
@@ -636,6 +647,7 @@
     ],
     "/settings": [
       "settings",
+      "updates",
       "identity",
       "notifications"
     ],
