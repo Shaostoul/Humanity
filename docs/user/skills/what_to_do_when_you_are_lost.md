@@ -515,14 +515,14 @@ worth saying why.
 - **The Dev play mode can teleport you.** The game starts in the Normal
   play mode (Settings > Gameplay > Play mode), which cannot, and only the
   Dev play mode's tools take you off the ship. Choose Dev there and you
-  get the Dev page and its travel buttons, among them one to return to
-  where you were before you first teleported. Its buttons that take you
-  to a planet, both the travel row and the Land on surface row, leave
+  get the Cheats page's Travel buttons, and Return home, which takes you
+  back aboard your ship. Its buttons that take you
+  to a planet, both the Teleport row and the Land on the surface row, leave
   fly mode on,
   and the line under the compass says so: "FLY x1 - gravity on [F9 to
   hover]". Press F9 twice (the first press turns the hover on, the
   second turns both off and the line reads "WALK x1 [F9 to fly]"), or
-  untick Fly mode on the Dev page, and you are really walking.
+  switch Fly mode off on the Cheats page, and you are really walking.
 - **Waiting does cost something.** Hunger, thirst and energy fall over
   time (Settings > Gameplay > Vitals drain: at 1.0, with time at its
   default Realistic speed, thirst comes in about two days and hunger in
@@ -754,11 +754,11 @@ where each piece lives now.*
   camera's depth range, and pinned to the screen's edge with an arrow
   when the station is out of view (`marker_placement` and
   `marker_distance` in `src/gui/pages/hud_markers.rs`). The Dev play mode and the
-  Dev page's travel, Land on surface and Return home buttons
-  (`src/config.rs`, `src/gui/pages/dev.rs`); the travel and landing
-  code that turns fly mode on (`src/lib.rs`), F9 and the Fly mode box
+  Cheats page's Travel, Land on the surface and Return home buttons
+  (`src/config.rs`, `src/gui/pages/cheats.rs`); the travel and landing
+  code that turns fly mode on (`src/lib.rs`), F9 and the Fly mode switch
   that turn it off (`src/lib.rs`,
-  `src/gui/pages/dev.rs`), and the HUD's movement line, which reads FLY
+  `src/gui/pages/cheats.rs`), and the HUD's movement line, which reads FLY
   whenever fly mode or the hover is on (`movement_line` in
   `src/gui/pages/hud.rs`). Vitals drain, Body
   heat, Time and the other Gameplay settings (`src/gui/pages/settings.rs`,
