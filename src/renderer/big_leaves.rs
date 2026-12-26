@@ -13,6 +13,8 @@
 //! Where they stand comes from the engine, every frame: engine/big_leaves.rs says how, engine/big_leaves_fill.rs works out the
 //! numbers here.
 
+use glam::Mat4;
+
 use super::{scene_target::SCENE_FORMAT, taa, Renderer};
 
 pub const BODY: &str = include_str!(concat!(env!("HUMANITY_REPO_ROOT"), "/assets/shaders/big_leaves.wgsl"));
