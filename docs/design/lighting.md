@@ -218,6 +218,8 @@ Leaves and grass in the light, whose Simplified has none of them; showcase `leaf
   others 2005). Each blade of a lawn is told the way its own face looks, turned to its two sides so that it shines as a hollow one
   does; it is still lit by mostly the sky's direction, as the ground under it is, so a lawn stays as light where its blades end. The
   wind turns the shine as it bends the blade (`blade_ways`), so a gust runs over a lawn as light.
+- **What it costs**, all of it together, on an RTX 4070 at 2560 wide (2026-12-26): 0.2 to 0.8 ms in most views of home 1's garden,
+  its gate and its trees at noon and at 20:00, 1.7 at most.
 - **Ribs and veins** (`renderer/leaf_pictures.rs`, `leaf_look`). The operator, 2026-12-25: "Then leafs have veins and stuff in them. They're
   not all perfectly opaque, many are translucent." Each kind of leaf or petal can have one picture of 256 by 256 dots, shared by all of its
   leaves: how thick it is at each place, against an ordinary leaf, and how its upper face rises and falls. Light comes through by
