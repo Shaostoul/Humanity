@@ -98,7 +98,7 @@ impl When {
 /// The ground under the player this frame.
 #[derive(Clone, Copy, Debug)]
 pub(crate) struct Ground {
-    /// Where the player's eye is, and which way is up there, in its metres.
+    /// Where the world is seen from, and which way is up at the player, in its metres.
     pub eye: Vec3,
     pub up: Vec3,
     /// Turns a direction of the scene into its axes.
@@ -236,7 +236,10 @@ pub(crate) fn ground(state: &mut EngineState) -> Option<Ground> {
         }
     }
     let middle = fx.ground.as_ref().map_or(eye, |g| g.1);
-    Some(Ground { eye: (eye - middle).as_vec3(), up: eye.normalize_or_zero().as_vec3(), turn: turn.inverse().as_quat() })
+    // What falls and blows is round whoever sees it: a ghost far from its body has the rain where it flies (engine/astral.rs).
+    let turn = turn.inverse().as_quat();
+    let off = state.camera.photo.map_or(Vec3::ZERO, |p| turn * p.offset);
+    Some(Ground { eye: (eye - middle).as_vec3() + off, up: eye.normalize_or_zero().as_vec3(), turn })
 }
 
 /// Where the home and the ground are drawn this frame, once the celestial loop has placed the planets.
@@ -362,7 +365,7 @@ pub(crate) fn fires(state: &EngineState, frames: &Frames) -> Vec<(Vec3, Vec3)> {
 
 /// The player's eye in each frame.
 fn eyes(state: &EngineState, ground: Option<Ground>) -> impl Fn(Space) -> Option<Vec3> {
-    let (scene, home) = (state.camera.position, state.eye_home());
+    let (scene, home) = (state.camera.seen_from(), state.seen_from_home());
     move |space| match space {
         Space::Render => Some(scene),
         Space::Home => Some(home),

@@ -1074,3 +1074,7 @@ Single hairs (Off, Some, Full; Full as it ships).
   - the in-app help and the glossary: "sunline", "yard disc", "end disc", "mirror-relay
     window";
   - if the fleet ledger's rungs are built, the Fleet ledger page's help.
+- **F9 leaves the body** (2026-12-26, docs/design/astral-projection.md): it no longer flies the body, which the Cheats page's Fly mode
+  does; F9 ends that. Out of date: `docs/user/creating/ship-and-home.md` ("**F9** flies", twice), `docs/user/skills/floating_and_boats.md`,
+  `heating_a_home_safely.md` and `navigating_without_instruments.md` (they quote "[F9 to hover]" and "[F9 to fly]" from the line under the
+  compass, which reads "FLY x1 - gravity on [F9 to walk]" and "WALK x1 (fly mode off)" now, and say to press F9 twice: once is enough).

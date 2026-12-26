@@ -115,7 +115,7 @@ pub(crate) fn run(state: &mut EngineState) {
         } else {
             0.0
         };
-        let dust_pos = state.camera.position + state.camera.forward() * 12.0;
+        let dust_pos = state.camera.seen_from() + state.camera.forward() * 12.0;
         ambient(&mut state.particle_system, "space_dust", want_dust.then_some(Here { at: dust_pos, space: Space::Render, up: Vec3::Y, way: None, rate: dust_rate }));
         // Precipitation (v0.1033): the HUD has said "Rain"
         // for months while the sky stayed dry - now the

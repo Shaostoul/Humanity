@@ -682,7 +682,7 @@ pub(crate) fn push_render_objects(
         let g = p.ghost.as_ref()?;
         Some(Piece { tf: g.clone(), scale: g.scale, site: p.site.as_ref(), mesh: unit_box, material: scaffold_mat, fade: 0.5, ghost: true, glass: false })
     });
-    let drawn = route(rising.chain(standing).chain(in_hand), body_frame.as_ref(), state.camera.position);
+    let drawn = route(rising.chain(standing).chain(in_hand), body_frame.as_ref(), state.camera.seen_from());
     home.extend(drawn.home);
     celestial.extend(drawn.celestial);
     ghost_out.extend(drawn.ghost);

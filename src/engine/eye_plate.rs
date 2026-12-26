@@ -67,6 +67,11 @@ pub(crate) fn over(state: &mut EngineState) {
     }
     let turn = moved.by.turn.as_quat();
     let cam = &mut state.camera;
+    // A view away from the body (a photograph's, a ghost's) is seen from where it was, looking as it did.
+    let seen = cam.photo.map(|_| turn * cam.view_dir());
+    if let Some(view) = &mut cam.photo {
+        view.offset = turn * view.offset;
+    }
     if moved.landed {
         // The same place and the same look, in the new plate's numbers; what is left over is a lean.
         let drawn = turn * cam.tilt * looking(cam.yaw, cam.pitch);
@@ -74,13 +79,14 @@ pub(crate) fn over(state: &mut EngineState) {
         (cam.yaw, cam.pitch) = humanity_core::dev_travel::look_angles((drawn * Vec3::NEG_Z).as_dvec3());
         cam.set_tilt((drawn * looking(cam.yaw, cam.pitch).inverse()).normalize());
         if let Some((held, _)) = state.probe_hold.as_mut() {
-            *held = state.camera.position;
+            *held = cam.position;
         }
     } else {
         // Over a joint, or put somewhere else altogether, when there is nothing to lean from.
         let next = (state.eye_plate.plate - before).abs() == 1;
         cam.set_tilt(if next { (turn * cam.tilt).normalize() } else { Quat::IDENTITY });
     }
+    cam.photo_looks(seen);
     let near = floor.nearest(state.eye_plate.plate);
     // What is being built keeps its numbers, also past the line.
     if near != state.eye_plate.plate && !building {
@@ -128,6 +134,13 @@ impl EngineState {
         } else {
             self.home_frame().to_home(self.camera.position)
         }
+    }
+}
+
+impl EngineState {
+    /// Where the world is seen from, ship metres: your eye, or a photograph's or a ghost's (`Camera::seen_from`).
+    pub(crate) fn seen_from_home(&self) -> Vec3 {
+        if self.camera.photo.is_none() { self.eye_home() } else { self.home_frame().to_home(self.camera.seen_from()) }
     }
 }
 

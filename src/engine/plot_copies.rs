@@ -323,7 +323,7 @@ pub(crate) fn place(state: &mut EngineState, solids: &mut Vec<RenderObject>, shi
     gpu!(state).renderer.copies.before = solids.len() - ship.len();
     let home = state.home_frame();
     let to_render = crate::engine::zone_view::plan_to_render(state).unwrap_or(Pose::NONE);
-    let eye = to_render.back().point(state.camera.position.as_dvec3());
+    let eye = to_render.back().point(state.camera.seen_from().as_dvec3());
     let proj = humanity_terrain::celestial_projection::celestial_projection_f64(state.camera.fov_degrees.max(1.0) as f64, state.camera.aspect.max(0.01) as f64);
     let view = humanity_terrain::planet_chunks::FrustumPlanes::from_view_proj(&(proj * state.camera.view_matrix().as_dmat4())).into_local(to_render.turn, to_render.off);
     let seen = Seen { eye, view: &view, to_render };
@@ -344,11 +344,11 @@ pub(crate) fn place(state: &mut EngineState, solids: &mut Vec<RenderObject>, shi
     if !maps {
         let back = to_render.back();
         let in_view = |p: Vec3, radius: f32| view.sphere_visible(back.point(p.as_dvec3()), radius as f64);
-        crate::engine::stones::place(state.camera.position, &|z| home.standing_at(z), &in_view, renderer, &mut placed, &mut draws);
+        crate::engine::stones::place(state.camera.seen_from(), &|z| home.standing_at(z), &in_view, renderer, &mut placed, &mut draws);
         // And the beads in the home's clear pipes.
         crate::engine::clear_pipes::place(&state.clear_vessels.pipes, &mut placed, &mut draws);
         state.marks.living.place(renderer, zv.lamps_lit, &mut placed, &mut draws);
-        crate::engine::lawns::place(state.camera.position, &|z| home.standing_at(z), &in_view, renderer, &mut placed, &mut draws);
+        crate::engine::lawns::place(state.camera.seen_from(), &|z| home.standing_at(z), &in_view, renderer, &mut placed, &mut draws);
     }
     let near = draws.len();
     drop(lawns);
@@ -453,7 +453,7 @@ pub(crate) fn place(state: &mut EngineState, solids: &mut Vec<RenderObject>, shi
     // Nearest first: the whole homes, the barless ones past them, then the plain, and each drawing's own by
     // how far off they stand (the glass is the same blend either way round, to within what a tint
     // changes).
-    let far = |i: &CopyInstance| Vec3::new(i.pos_fade[0], i.pos_fade[1], i.pos_fade[2]).distance_squared(state.camera.position);
+    let far = |i: &CopyInstance| Vec3::new(i.pos_fade[0], i.pos_fade[1], i.pos_fade[2]).distance_squared(state.camera.seen_from());
     c.groups.iter_mut().for_each(|g| g.sort_unstable_by(|a, b| far(a).total_cmp(&far(b))));
     let sets = c.groups.len();
     let order = Detail::ALL.into_iter().flat_map(|d| (d as usize..sets).step_by(Detail::ALL.len()));

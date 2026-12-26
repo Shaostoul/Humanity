@@ -439,6 +439,7 @@ pub(crate) fn run(state: &mut EngineState, event_loop: &ActiveEventLoop) -> egui
         // Photo mode's knobs (P): over the world, after the picture is taken.
         if state.gui_state.shell.active_page == GuiPage::None {
             crate::gui::pages::photo::draw(ctx, &state.theme, &mut state.gui_state);
+            crate::gui::pages::astral::draw(ctx, &state.theme, &mut state.gui_state);
         }
         // F11 weather panel (v0.1050). Publishes into
         // the DataStore slot on any change, so the

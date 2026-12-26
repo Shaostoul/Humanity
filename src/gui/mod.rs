@@ -879,6 +879,7 @@ impl GuiState {
             || self.build.selected_machine.is_some_and(|i| i < self.build.machine_labels.len())
             || self.world_dev.effects_row.is_open()
             || self.world_people.line.asks()
+            || self.world.astral.asks
     }
 
     /// A page shows `view` this frame (2026-10-04): a quest step that asks
@@ -905,7 +906,7 @@ impl GuiState {
     /// THE cheats gate (task #50; named for the Cheats page since 2026-12-11): the play mode
     /// must grant Cheats (mode == Dev) AND the cheats switch (on the Cheats page) must be on.
     /// Every cheat funnels through this one predicate -- the Cheats page (spawn, travel, fly,
-    /// stock up), the G walk-up creature editor, the F9 fly key and the fly/FTL per-frame sync --
+    /// stock up), the G walk-up creature editor, bringing your body to your ghost and the fly/FTL per-frame sync --
     /// so the surfaces can't drift apart. Both flags stay independently togglable (forever-dev
     /// norm: the mode is the master, cheats_enabled the extra kill-switch for demos).
     pub fn cheats_active(&self, theme: &theme::Theme) -> bool {
