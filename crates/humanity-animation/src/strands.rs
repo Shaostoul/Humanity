@@ -116,7 +116,8 @@ mod tests {
         seen.sort_unstable();
         let want: Vec<(u32, u32)> = [(0, 4), (10, 5), (22, 11)].iter().flat_map(|&(first, n)| (0..n).map(move |p| (first, p))).collect();
         assert_eq!(seen, want);
-        assert!(!s.springs && s.runs.iter().all(|r| r[3] & 0xffff == 128 && r[3] >> 16 == RUN_PIECES * PART));
+        // (All as wide as the middle one, so as full as their column: a half of 255 lies between two whole numbers.)
+        assert!(!s.springs && s.runs.iter().all(|r| matches!(r[3] & 0xffff, 127 | 128) && r[3] >> 16 == RUN_PIECES * PART));
         // (The two points of a ring lie 2 cm apart across and 1 cm along.)
         assert!((s.wide_m - 0.0005_f32.sqrt()).abs() < 1.0e-6, "{}", s.wide_m);
     }

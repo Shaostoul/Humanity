@@ -861,7 +861,8 @@ mod tests {
     }
 
     /// THE COAT OF A TRIMMED STYLE ENDS UNDER THE REST (2026-12-26): it is dark and full, and up close it stays a strip where
-    /// the rest turns to single hairs; past the hairline it is seen by itself.
+    /// the rest turns to single hairs; past the hairline it is seen by itself. Seen red 2026-12-26 trimmed where the rest is:
+    /// "hair_side_part: the coat hangs 2.4 mm past the hairline".
     #[test]
     fn a_trimmed_styles_coat_ends_inside_the_hairline() {
         let (r, plain) = (recipe(), HairValues::default());
@@ -880,6 +881,8 @@ mod tests {
 
     /// A NARROW STRIP HAS FEW HAIRS (2026-12-26): drawn as single hairs no strip is fuller of them for its width than the
     /// middle one of its head, for which they are counted. As many in a stub 2 mm wide as in a strip of 25 are a solid dab.
+    /// Seen red 2026-12-26 with as many in every strip: "hair_long_straight: 13 hairs in a strip 1.6 mm wide cover 0.74 of
+    /// it, in the middle strip 0.27".
     #[test]
     fn a_narrow_strip_has_few_single_hairs() {
         let r = recipe();
