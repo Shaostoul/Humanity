@@ -5499,6 +5499,12 @@ pub async fn handle_connection(socket: WebSocket, state: Arc<RelayState>, client
                         }
                     }
                 }
+                // When they had what went before the ping (world_room.rs).
+                Message::Pong(words) => {
+                    if let Some(me) = state_clone.game_world.crowd.walker(&my_id) {
+                        me.answered(&words);
+                    }
+                }
                 Message::Close(_) => break,
                 _ => {}
             }

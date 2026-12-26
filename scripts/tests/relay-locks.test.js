@@ -3,7 +3,7 @@
 
 const test = require("node:test");
 const assert = require("node:assert/strict");
-const { edges, circles, held, blanked, locksIn, relayFiles } = require("../relay-locks.js");
+const { edges, circles, twice, held, blanked, locksIn, relayFiles } = require("../relay-locks.js");
 
 const LOCKS = ["peers", "user_statuses", "game_world", "lockdown", "told"];
 const found = (text) => Object.keys(edges({ "a.rs": text }, LOCKS)).sort();
@@ -68,6 +68,31 @@ test("what a function called meanwhile waits for counts, in the file that is mea
 
 test("the same lock asked for again by whoever holds it is a circle too", () => {
   assert.deepEqual(circles(edges({ "a.rs": "async fn f(state: &S) { let p = state.peers.read().await; state.peers.write().await.clear(); }" }, LOCKS)), ["peers -> peers"]);
+});
+
+test("a small lock asked for twice in one statement is found, and one after the other is not", () => {
+  const hands = "impl S { pub fn line(&self) -> std::sync::MutexGuard<'_, Line> { self.line.lock().unwrap() } }\n";
+  const of = (body) => twice({ "a.rs": `${hands}async fn f(state: &S) {\n    ${body}\n}` });
+  for (const body of [
+    "let (a, b) = (state.line().people(), state.line().rules.clone());",
+    "let l = state.line(); if l.full { state.line().clear(); }",
+    "if let Some(p) = state.line().first() { state.line().drop(p); }",
+    "let n = state.rows.lock().unwrap().len() + state.rows.lock().unwrap().first();",
+    "match v { Ok(()) => tell(state.line().lets(p), state.line().people()), Err(_) => {} }",
+    "match state.line().first() { Some(p) => state.line().drop(p), None => {} }",
+    "let n = Now { a: state.line().people(), b: state.line().full };",
+    'let all = state.rows.write().expect("rows"); state.rows.read().expect("rows").len();',
+  ]) assert.equal(of(body).length, 1, body);
+  for (const body of [
+    "let (a, b) = { let l = state.line(); (l.people(), l.rules.clone()) };",
+    "let a = state.line().people(); let b = state.line().rules.clone();",
+    "let l = state.line(); drop(l); state.line().clear();",
+    "if state.line().full { state.line().clear(); }",
+    "tell(ann.line().people(), ben.line().people());",
+    "match v { Ok(()) => state.line().lets(p, 1), Err(r) if r.no => state.line().stops(p), Err(_) => {} }",
+    'let w = json!({ "a": state.line().people(), "b": { "c": tell(state.line().people()), "d": state.line().full } });',
+  ]) assert.deepEqual(of(body), [], body);
+  assert.deepEqual(twice(relayFiles()), []);
 });
 
 test("it reads the relay: its locks, and pairs that are really held together", () => {

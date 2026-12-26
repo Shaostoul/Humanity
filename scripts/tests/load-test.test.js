@@ -108,8 +108,8 @@ test("each thing that gives way is said, and a step that held says nothing", () 
 test("the world's limit is one line in the file the relay reads", () => {
   const file = fs.readFileSync(path.join(__dirname, "..", "..", "data", "server", "world_line.ron"), "utf8");
   assert.equal([...file.matchAll(/^(\s*people:) \d+,/gm)].length, 1);
-  const o = LT.parseOptions(["200", "--world-people", "0", "--waiting", "2000"]);
-  assert.deepEqual([o.worldPeople, o.waiting], [0, 2000]);
+  const o = LT.parseOptions(["200", "--world-people", "0", "--waiting", "2000", "--line", "100"]);
+  assert.deepEqual([o.worldPeople, o.waiting, o.line], [0, 2000, 100]);
 });
 
 test("everyone comes from an address set aside for testing, and no two from one", () => {
@@ -200,4 +200,9 @@ test("the profile says whose the time is: ours, with what it called of others' c
   assert.match(out, / 75\.0% {2}<relay::crowd::Crowd>::walker\n +50\.0% <core::hash::sip::Hasher>::write/);
   assert.match(out, / 25\.0% {2}\(none of ours/);
   assert.match(out, /innermost alone:\n 50\.0% {2}<core::hash/);
+});
+
+test("when the relay found the world full is read from its own log", () => {
+  const log = "\u001b[2m2026-12-26T12:00:46.100000Z\u001b[0m INFO x: Shared world: full for now with 262 people in it, 61 of 200 see the others late\nother words\n2026-12-26T12:01:46.2Z  INFO x: Shared world: room again, 260 people in it\n";
+  assert.deepEqual(LT.fullTimes(log, Date.parse("2026-12-26T12:00:00Z")), ["46 s full (262 in it, 61 of 200 late)", "106 s room again"]);
 });

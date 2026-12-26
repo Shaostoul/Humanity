@@ -13,6 +13,7 @@ use super::{held, Crowd, Line};
 use crate::relay::flood::{key_id, KeyId};
 use crate::relay::handlers::move_check::{relay_now_s, MoveState, Verdict};
 use crate::relay::storage::Storage;
+use crate::relay::world_room::Trip;
 use humanity_ship::ship_space::Aabb;
 
 /// What others are shown of somebody: the kind of thing they are, and the parts anybody may know
@@ -85,6 +86,8 @@ pub struct View {
     /// The beat they were last looked at in, and the last news there was then.
     pub(super) looked: u64,
     pub(super) heard: u64,
+    /// How long what they are sent takes to reach them (world_room.rs).
+    pub(super) trip: Trip,
     /// When they last said whom they draw ([`Walker::draws`]).
     pub(super) said_again: Option<Instant>,
 }
@@ -192,6 +195,11 @@ impl Walker {
         view.seen = drawn.map(known).collect();
         view.seen.sort_unstable_by_key(|s| s.id);
         view.seen.dedup_by_key(|s| s.id);
+    }
+
+    /// Their app answered a ping that went out behind a beat.
+    pub fn answered(&self, words: &[u8]) {
+        self.view().trip.answered(words, Instant::now());
     }
 
     /// The numbers of those they see.

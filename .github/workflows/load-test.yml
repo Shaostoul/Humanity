@@ -29,7 +29,7 @@ on:
         default: '0'
         type: string
       world_people:
-        description: 'How many the shared world takes at once (0: no limit; empty: the shipped number)'
+        description: 'The most the shared world takes at once (empty, or 0: as many as the relay finds it carries; 100000: no limit)'
         default: ''
         type: string
       homes:
@@ -42,6 +42,10 @@ on:
         type: string
       cores:
         description: 'Give the relay only so many of the four cores (empty: all of them, shared with the crowd)'
+        default: ''
+        type: string
+      line:
+        description: 'The line of the relay to everybody carries so many megabits a second (empty: as much as it can)'
         default: ''
         type: string
       slow:
@@ -142,6 +146,7 @@ jobs:
           SLOW: ${{ matrix.world != '0' && inputs.slow || '0' }}
           HOMES: ${{ matrix.world != '0' && inputs.homes || '0' }}
           CORES: ${{ inputs.cores }}
+          LINE: ${{ inputs.line }}
           HOME_COLUMNS: ${{ inputs.columns }}
           THREADS: ${{ inputs.crowd_threads || '2' }}
           PROFILE: ${{ inputs.profile && '--profile' || '' }}
@@ -158,7 +163,7 @@ jobs:
           if [ -n "$PROFILE" ]; then sudo apt-get install -y -q "linux-tools-$(uname -r)" > /dev/null; fi
           mkdir -p load
           if [ -n "$HOME_COLUMNS" ]; then sed -i "s/^    columns: [0-9]*,/    columns: $HOME_COLUMNS,/" data/ship/homes.ron; fi
-          node scripts/load-test.js "$STEPS" --rate "$RATE" --world "$WORLD" ${MAX:+--max-connections "$MAX"} ${PEOPLE:+--world-people "$PEOPLE"} --waiting "$WAITING" --homes "$HOMES" ${CORES:+--cores "$CORES"} --slow "$SLOW" --crowd-threads "$THREADS" $PROFILE --out "load/${{ matrix.crowd }}.json"
+          node scripts/load-test.js "$STEPS" --rate "$RATE" --world "$WORLD" ${MAX:+--max-connections "$MAX"} ${PEOPLE:+--world-people "$PEOPLE"} --waiting "$WAITING" --homes "$HOMES" ${CORES:+--cores "$CORES"} ${LINE:+--line "$LINE"} --slow "$SLOW" --crowd-threads "$THREADS" $PROFILE --out "load/${{ matrix.crowd }}.json"
 
       - name: Show the table
         if: always()

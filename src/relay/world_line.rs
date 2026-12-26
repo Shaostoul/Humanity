@@ -27,6 +27,7 @@ use super::flood::{key_id, KeyId, Tier};
 use super::handlers::game_state::GameWorld;
 use super::owner_rules::OwnerRules;
 use super::relay::RelayState;
+use super::world_room::Room;
 
 /// Everybody's place, kept so that a restart of the server does not empty the line.
 const PLACES_KEY: &str = "world_line_places";
@@ -35,6 +36,10 @@ const READ_EVERY_S: u64 = 10;
 /// Farther than this, or turned by more than this, since the last look: they are there.
 const MOVED_M: f32 = 0.1;
 const TURNED: f32 = 0.01;
+/// The least one address may have where nobody has set how many people there may be.
+const SHARE_WHILE_IT_FILLS: usize = 20;
+/// How often the server looks how many it has room for, seconds.
+const ROOM_EVERY_S: u64 = 3;
 /// How long a friend who may go ahead has to come, and over how long the friends one person brings are counted.
 const FRIENDS_HOUR: Duration = Duration::from_secs(3_600);
 
@@ -43,6 +48,12 @@ const FRIENDS_HOUR: Duration = Duration::from_secs(3_600);
 #[serde(deny_unknown_fields)]
 pub struct Rules {
     pub people: u32,
+    pub late_ms: u32,
+    pub late_percent: u32,
+    pub more_percent: u32,
+    pub more_people: u32,
+    pub calm_seconds: u32,
+    pub longest_wait_seconds: u32,
     pub address_share_percent: u32,
     pub staff_go_ahead: bool,
     pub members_go_ahead: bool,
@@ -68,6 +79,12 @@ impl OwnerRules for Rules {
     /// Every number in a range the line works with.
     fn in_range(mut self) -> Rules {
         self.people = self.people.min(100_000);
+        self.late_ms = self.late_ms.clamp(20, 10_000);
+        self.late_percent = self.late_percent.clamp(1, 100);
+        self.more_percent = self.more_percent.clamp(1, 100);
+        self.more_people = self.more_people.clamp(1, 10_000);
+        self.calm_seconds = self.calm_seconds.clamp(5, 3_600);
+        self.longest_wait_seconds = self.longest_wait_seconds.clamp(self.calm_seconds, 86_400);
         self.address_share_percent = self.address_share_percent.clamp(1, 100);
         self.friends_share_percent = self.friends_share_percent.min(100);
         self.friends_an_hour = self.friends_an_hour.clamp(1, 1_000);
@@ -226,6 +243,10 @@ pub type Present<'a> = HashMap<&'a str, ([f32; 3], [f32; 4])>;
 pub struct WorldLine {
     pub rules: Rules,
     pub allowed: Allowed,
+    /// How many the server has room for by its own look at it (world_room.rs). None before the first.
+    room: Option<usize>,
+    /// It is too much now: nobody new goes in.
+    is_full: bool,
     order: BTreeMap<Spot, KeyId>,
     waiting: HashMap<KeyId, Waiting>,
     /// Each address's people, by when they came.
@@ -257,6 +278,8 @@ impl WorldLine {
         WorldLine {
             rules,
             allowed: Allowed::default(),
+            room: None,
+            is_full: false,
             order: BTreeMap::new(),
             waiting: HashMap::new(),
             here: HashMap::new(),
@@ -273,8 +296,14 @@ impl WorldLine {
         }
     }
 
-    /// How many people may be in the world at once: the owner's number, or fewer so that the month's traffic lasts.
+    /// How many people may be in the world at once: as many as it has room for (world_room.rs), no more than the owner's
+    /// number, and fewer so that the month's traffic lasts.
     fn people(&self) -> usize {
+        self.set().min(self.room.unwrap_or(usize::MAX))
+    }
+
+    /// What the owner and the month's traffic say of it.
+    fn set(&self) -> usize {
         let most = if self.rules.people == 0 { usize::MAX } else { self.rules.people as usize };
         self.allowed.people.map_or(most, |n| most.min(n as usize))
     }
@@ -283,7 +312,11 @@ impl WorldLine {
     fn share(&self) -> usize {
         match self.people() {
             usize::MAX => usize::MAX,
-            n => (n * self.rules.address_share_percent as usize / 100).max(5),
+            n => {
+                // (While the world fills it takes some at a time, and that is no small world.)
+                let least = if n < self.set() { SHARE_WHILE_IT_FILLS } else { 5 };
+                (n * self.rules.address_share_percent as usize / 100).max(least)
+            }
         }
     }
 
@@ -431,7 +464,7 @@ impl WorldLine {
 
     /// What Server Settings shows.
     pub fn status(&self) -> Value {
-        json!({ "rules": self.rules, "people_now": self.allowed.people, "in_world": self.inside.len(), "waiting": self.waiting.len(), "freed": self.freed.len() })
+        json!({ "rules": self.rules, "people_now": self.allowed.people, "room_now": self.room, "full": self.is_full, "in_world": self.inside.len(), "waiting": self.waiting.len(), "freed": self.freed.len() })
     }
 
     fn look(&mut self, id: KeyId, now: Instant) -> Answer {
@@ -706,10 +739,31 @@ pub async fn run(state: Arc<RelayState>) {
     let places = state.db.get_state(PLACES_KEY).ok().flatten().unwrap_or_default();
     state.line().restore(&places, Instant::now());
     let mut kept = places;
+    let mut room = Room::default();
     let mut every = tokio::time::interval(Duration::from_secs(1));
     every.set_missed_tick_behavior(tokio::time::MissedTickBehavior::Skip);
     for second in 0u64.. {
         every.tick().await;
+        if second % ROOM_EVERY_S == 0 {
+            // (The line's lock is taken once and let go: two of it in one statement wait for each other for ever.)
+            let (inside, rules) = {
+                let line = state.line();
+                (line.people_inside(), line.rules.clone())
+            };
+            let late = state.game_world.crowd.late(Duration::from_millis(rules.late_ms.into()));
+            let most = room.looks(inside, late, &rules, Instant::now());
+            let full = room.is_full(&rules, Instant::now());
+            let was = {
+                let mut line = state.line();
+                line.room = Some(most);
+                std::mem::replace(&mut line.is_full, full)
+            };
+            match (was, full) {
+                (false, true) => tracing::info!("Shared world: full for now with {inside} people in it, {} of {} see the others late", late.late, late.of),
+                (true, false) => tracing::info!("Shared world: room again, {inside} people in it"),
+                _ => {}
+            }
+        }
         let quiet = {
             let world = state.game_world.read().await;
             let present = present(&world);

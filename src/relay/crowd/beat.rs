@@ -16,7 +16,7 @@
 
 use std::sync::atomic::{AtomicUsize, Ordering};
 use std::sync::{Arc, OnceLock, PoisonError};
-use std::time::Instant;
+use std::time::{Duration, Instant};
 
 use axum::extract::ws::Message;
 use glam::Vec3;
@@ -30,6 +30,8 @@ use super::{frame, held, Crowd, News, Stretch, Told};
 
 /// So many people are looked at in one piece of work: some tenths of a millisecond.
 pub const PIECE: usize = 32;
+/// How often it is asked how long a message takes to somebody (world_room.rs).
+const PING_EVERY: Duration = Duration::from_secs(2);
 /// The most news kept for somebody whose line has no room.
 const NEWS_KEPT: usize = 100;
 
@@ -184,7 +186,7 @@ impl Beat {
 
     fn looks_at_one(&self, crowd: &Crowd, w: &Walker, s: &mut Scratch) {
         let mut view = w.view();
-        let View { line, seen, kept, looked, heard, .. } = &mut *view;
+        let View { line, seen, kept, looked, heard, trip, .. } = &mut *view;
         let Some(to) = line.as_ref().filter(|to| !to.is_closed()) else {
             *line = None;
             return;
@@ -270,6 +272,8 @@ impl Beat {
         frames.extend(move_row::message(self.ground.round_m, &s.rows).map(|bytes| Message::Binary(bytes.into())));
         std::mem::swap(seen, &mut s.seen);
         if !frames.is_empty() {
+            // Behind all of it, so that its answer says when they had it.
+            frames.extend(trip.asks(self.nth, PING_EVERY, Instant::now()).map(|words| Message::Ping(words.to_vec().into())));
             // There is room: nobody else puts anything into it.
             let _ = to.try_send(Told { frames, made: crowd.times.now() });
         }

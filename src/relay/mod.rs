@@ -35,6 +35,7 @@ pub mod traffic;
 pub mod cores;
 pub mod crowd;
 pub mod world_lock;
+pub mod world_room;
 /// Numbers an owner sets in a data file and in Server Settings.
 pub mod owner_rules;
 pub mod world_line_api;

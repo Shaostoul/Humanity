@@ -768,11 +768,12 @@ the size of the files after compression. A thousand visitors who open both are a
 
 The operator, 2026-12-23: "Can we add a join queue where people can sit and wait for their spot in line to
 join? So they could see like I'm spot 1,356 in line and it might take X minutes to join." Section 14 says
-why there has to be one: past about 200 people in one crowd the server falls behind. Files:
+why there has to be one: every server carries only so many people in one crowd. Files:
 `data/server/world_line.ron` (every number and time), `src/relay/world_line.rs` (the line),
 `src/relay/world_line_api.rs` (its requests), `src/relay/admin/world_line.rs` (the owner's settings).
 
-**What it is for.** The shared world alone: 200 people at once as shipped. The chat, the website and the map
+**What it is for.** The shared world alone, when more people come than the server carries; how many that is it finds by itself
+(section 22; until 2026-12-26 it was 200, set by hand), and an owner may set the most there may ever be. The chat, the website and the map
 of the ship never have a line, and playing in your own world goes on meanwhile.
 
 **The order.** One place a person, by the key they prove. Fair by address: each address's first person
@@ -1248,3 +1249,35 @@ about as much as working them out.
 `a_step_looks_at_nobody_else` (a step's cost may not grow with how many people there are),
 `a_crowd_in_one_place_holds_up_nobody_in_another`, `nobody_vanishes_where_one_stretch_ends`,
 `a_slow_line_loses_nothing_and_holds_up_nobody`; `relay::cores::tests`; `engine::whose_key::tests`.
+
+## 22. The world finds its own limit (built 2026-12-26)
+
+The operator, on a number set by hand: "Why set an arbitrary value like 4 and 1,000?" So no number of people is shipped
+(`people: 0` in `data/server/world_line.ron`). The server lets people in as long as movement reaches them on time and the month's
+traffic lasts (section 17), and holds the others in the line (section 15). An owner's own number, when they set one, is the most it
+ever takes.
+
+**What it goes by** (`src/relay/world_room.rs`, `Trip`). While somebody is sent movement, a WebSocket ping goes out to them every
+two seconds, behind what the crowd's beat had for them, and their app's answer comes back by itself, in every browser and in the desktop app. How much longer
+that takes than the quickest there ever was on that connection is how late they see the others. It counts whatever made it late: a
+full processor, a full line to the internet, the web server in between. Somebody far away is not late, they are far away. Where
+nobody moves nobody is asked, and an answer older than ten seconds says nothing: an app that is sent nothing looks at its
+connection only every 100 ms, and that wait would be taken for the server's.
+
+**When it is too much** (`Room`). More than 25 of 100 people are over 100 ms late at one look. One phone in a lift says nothing about
+the server, a quarter of everybody at once does. Then nobody new goes in; nobody is put out. After 10 seconds on time the places that
+come free are given again, two at first and twice as many at every look. More people than it was too much with come only after a
+wait: 10 seconds the first time, because a rush of sign-ins is over soon and says little about how many it carries afterwards; twice
+as long each time about the same number is too much again, at most 10 minutes. So one late moment costs seconds, and a server that is
+truly full is not made late every minute to find that out again. While all is well it takes 10 of 100
+more than are inside, and at least 50, every 3 seconds, so a rush of 600 is in within a minute and never far past what it carries.
+The server's log says when it was full, with how many inside and how many of them late, and when it had room again.
+
+**Held by** `relay::world_room::tests`, `the_world_takes_as_many_as_the_server_has_room_for` and
+`the_server_measures_whether_people_are_on_time`, each seen red once with its own fault.
+
+**What nobody can do with it.** Each app answers only for its own connection, and an answer without a ping on its way is ignored. To
+shut the world a quarter of everybody in it would have to answer late on purpose, and one address holds at most 10 of 100 of the places
+(at least 20 people while the world fills).
+
+%%ROOM%%

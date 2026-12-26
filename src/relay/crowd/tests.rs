@@ -55,6 +55,7 @@ impl Eyes {
                         words.push(serde_json::from_str(v["message"].as_str().unwrap().trim_start_matches("__game__:")).unwrap());
                     }
                     Message::Binary(bytes) => moves.push(bytes.to_vec()),
+                    Message::Ping(_) => {} // whether they are on time (world_room.rs)
                     other => panic!("{other:?}"),
                 }
             }

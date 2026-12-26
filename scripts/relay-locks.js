@@ -1,7 +1,8 @@
 #!/usr/bin/env node
 // The relay takes its locks in one order (BUG-795, 2026-12-26).
 //
-//   node scripts/relay-locks.js          the check: exit 1 where two of the relay's locks are waited for in two orders
+//   node scripts/relay-locks.js          the check: exit 1 where two of the relay's locks are waited for in two orders, or one
+//                                        is asked for again by whoever holds it
 //   node scripts/relay-locks.js --show   every lock that is waited for while another is held, and where
 //
 // WHY. As long as the relay's locks are always taken in one order, nobody can wait for somebody who waits for them. No test finds
@@ -9,9 +10,13 @@
 // let go, which others are waited for, there or in the functions called there? That may have no circle.
 //
 // It reads Rust as text, by the language's own rule for how long a lock is held: a `let` that keeps it holds it to the end of its
-// block (or its `drop`); anything else to the end of the statement, a struct literal's other fields and a `match`'s arms
-// included, and an `if`'s condition only to its `{`. A call is followed where it is waited for: `door::knock(..).await` into door.rs, a
+// block (or its `drop`); anything else to the end of the statement, a struct literal's other fields and the arms of a `match` on it
+// included, an `if`'s condition only to its `{`, and what an arm or a field of `json!` takes only to its comma. A call is followed where it is waited for: `door::knock(..).await` into door.rs, a
 // bare `knock(..).await` into the same file, and where neither has one, into whatever has that name.
+//
+// ONE LOCK TWICE (2026-12-26). The small locks (a `std::sync` one, or a function that hands one out, as `state.line()`) are never held
+// over a wait, so they have no order to keep; but `(state.line().a(), state.line().b())` holds the first to the end of the
+// statement and waits for itself for ever, and the whole relay with it. That is looked for in each function's own text.
 "use strict";
 
 const fs = require("fs");
@@ -41,6 +46,20 @@ function closes(s, at) {
 function isStruct(s, at) {
   const before = s.slice(Math.max(0, at - 160), at).trimEnd();
   return /(^|[^\w])([A-Z]\w*)$/.test(before) && !/(->|\bimpl\b|\bfor\b|\bstruct\b|\benum\b|\bmatch\b|\bif\b|\bin\b|\bwhile\b)[^;{}()]*$/.test(before);
+}
+
+/** How many brackets around `at` close before the comma that ends what it stands in, an arm of a `match` or a field of `json!` (each is
+ *  a statement of its own there); null where it stands in neither. */
+function toItsComma(s, at) {
+  let out = 0;
+  for (let i = at - 1, d = 0; i >= 0; i--) {
+    if (")]}".includes(s[i])) d++;
+    else if ("([{".includes(s[i]) && d-- === 0) {
+      if (s[i] === "{" && !isStruct(s, i)) return /\bmatch\b[^;{}]*$|\bjson!\s*\(\s*$|[^:]:\s*$/.test(s.slice(Math.max(0, i - 300), i)) ? out : null;
+      [out, d] = [out + 1, 0];
+    }
+  }
+  return null;
 }
 
 /** Where in `s` a lock taken at `from`, the taking written up to `to`, is held: from where to where, as pairs. Pure. */
@@ -81,9 +100,11 @@ function held(s, from, to) {
     return [...where, [a, s.length]];
   }
   const control = /^\s*(?:else\s+)?(if|while|match|for)\b/.test(said);
+  const comma = toItsComma(s, from);
   for (let i = to, d = 0; i < s.length; i++) {
     const c = s[i];
     if (c === "{" && d <= 0 && asked && !asked[2] && /if|while/.test(asked[1])) return [[to, i]];
+    if (c === "," && comma !== null && d === -comma) return [[to, i]];
     if ("([{".includes(c)) d++;
     else if (")]}".includes(c)) {
       d--;
@@ -177,6 +198,26 @@ function circles(found) {
   });
 }
 
+/** Where one of the small locks is asked for again, by the same words, while it is held: ["file:line words"]. Pure. */
+function twice(files) {
+  const own = Object.entries(files).map(([file, text]) => {
+    const tests = text.search(/#\[cfg\(test\)\]\s*(#\[[^\n]*\]\s*)?(pub(\([a-z]+\))? )?mod \w+ \{/);
+    return [file, blanked(tests < 0 ? text : text.slice(0, tests))];
+  });
+  const handed = own.flatMap(([, s]) => [...s.matchAll(/\bfn (\w+)\(&self\)\s*->\s*[\w:]*(?:Mutex|RwLockRead|RwLockWrite)Guard</g)].map((m) => m[1]));
+  const taking = new RegExp(`((?:\\b\\w+\\s*\\.\\s*)+)(${[...new Set([...handed, "lock", "read", "write"])].join("|")})\\(\\)(?!\\s*\\.\\s*await)(?:\\s*\\.\\s*(?:unwrap\\(\\)|expect\\(\\s*\\)|unwrap_or_else\\(\\|\\w+\\|\\s*\\w+\\.into_inner\\(\\)\\)))?`, "g");
+  const out = [];
+  for (const [file, s] of own) {
+    const takes = [...s.matchAll(taking)].map((m) => ({ words: m[1].replace(/\s/g, "") + (handed.includes(m[2]) ? m[2] : ""), at: m.index, end: m.index + m[0].length }));
+    for (const t of takes) {
+      for (const [a, b] of held(s, t.at, t.end)) {
+        if (takes.some((o) => o.words === t.words && o.at >= a && o.at < b)) out.push(`${file}:${s.slice(0, t.at).split("\n").length} ${t.words}`);
+      }
+    }
+  }
+  return out;
+}
+
 function relayFiles(dir = RELAY) {
   const files = {};
   for (const f of fs.readdirSync(dir, { recursive: true })) {
@@ -193,14 +234,14 @@ function main(argv) {
   if (argv.includes("--show")) for (const [e, where] of Object.entries(found).sort()) console.log(`${e}\n    ${where.join("\n    ")}`);
   const bad = circles(found);
   for (const e of bad) console.error(`relay-locks: ${e.replace(" -> ", " is held while waiting for ")}, and somewhere the other way round:\n    ${found[e].join("\n    ")}`);
-  if (bad.length) {
-    console.error("Read the first, let it go, then ask for the next (docs/design/relay-architecture.md, One list at a time).");
-    return 1;
-  }
-  console.log(`>> lint ok: relay-locks (${locks.length} locks of the relay, ${Object.keys(found).length} pairs of them held together, no two in both orders)`);
+  if (bad.length) console.error("Read the first, let it go, then ask for the next (docs/design/relay-architecture.md, One list at a time).");
+  const again = twice(files);
+  for (const w of again) console.error(`relay-locks: ${w} is asked for again while it is held, so it waits for itself for ever. Keep it in a \`let\` and use that.`);
+  if (bad.length || again.length) return 1;
+  console.log(`>> lint ok: relay-locks (${locks.length} locks of the relay, ${Object.keys(found).length} pairs of them held together, no two in both orders, none asked for twice)`);
   return 0;
 }
 
-module.exports = { blanked, held, locksIn, edges, circles, relayFiles };
+module.exports = { blanked, held, locksIn, edges, circles, twice, relayFiles };
 
 if (require.main === module) process.exit(main(process.argv.slice(2)));

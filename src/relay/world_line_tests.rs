@@ -435,7 +435,7 @@ async fn standing_in_line_is_signed_for() {
 fn a_number_from_server_settings_wins_over_the_file() {
     let db = Storage::open_temp("world_line_rules");
     let file = Rules::from_file();
-    assert_eq!((file.people, file.idle_minutes_always, file.idle_minutes_in_line), (200, 0, 15), "as shipped");
+    assert_eq!((file.people, file.idle_minutes_always, file.idle_minutes_in_line), (0, 0, 15), "as shipped: no number of people is set by hand");
     assert_eq!(file.clone().in_range(), file, "a shipped number is out of its range");
     assert_eq!(Rules::load(&db), file);
     let set = |name: &str, value: Value| Rules::change(&db, &[(name.to_string(), value)].into_iter().collect());
@@ -443,6 +443,30 @@ fn a_number_from_server_settings_wins_over_the_file() {
     let now = set("turn_seconds", json!(5)).unwrap();
     assert_eq!((now.people, now.turn_seconds), (80, 20), "the first change was lost, or the second is out of its range");
     assert!(set("peeple", json!(1)).is_err(), "a name that is no number of ours");
-    set("people", json!(200)).unwrap();
+    set("people", json!(0)).unwrap();
     assert_eq!(crate::relay::owner_rules::changed::<Rules>(&db).keys().collect::<Vec<_>>(), ["turn_seconds"]);
+}
+
+/// THE SERVER'S OWN LOOK AT IT IS THE LIMIT WHERE THE OWNER SET NONE (world_room.rs), and never more than theirs where they did; while
+/// it fills, one address may have twenty.
+#[test]
+fn the_world_takes_as_many_as_the_server_has_room_for() {
+    let now = Instant::now();
+    let mut l = line(0, 1_000, now);
+    l.room = Some(50);
+    for n in 0..20 {
+        assert_eq!(l.enter(&format!("c{n}"), "school", Tier::New, now), Answer::In, "{n}");
+    }
+    assert!(matches!(new(&mut l, "c20", "school", now), Answer::Wait { .. }), "an address has twenty at the most while it fills");
+    fill(&mut l, 30, now);
+    assert!(matches!(new(&mut l, "ada", "ada's", now), Answer::Wait { .. }), "the fifty-first");
+    l.room = Some(60);
+    a_second(&mut l, &[], secs(now, 1));
+    assert_eq!(l.enter("ada", "ada's", Tier::New, secs(now, 1)), Answer::In, "there is room again");
+    assert_eq!((l.status()["room_now"].as_u64(), l.status()["full"].as_bool()), (Some(60), Some(false)));
+
+    let mut owners = line(5, 1_000, now);
+    owners.room = Some(500);
+    fill(&mut owners, 5, now);
+    assert!(matches!(new(&mut owners, "ben", "ben's", now), Answer::Wait { .. }), "the owner's own number");
 }

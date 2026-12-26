@@ -496,12 +496,12 @@
     {
       "id": "line.set",
       "label": "Set the line for the shared world",
-      "description": "How many people may be in the shared world at once and how the rest wait. A field left empty keeps what it has. Nobody who is in the world is put out by a smaller number: places that come free are not given again until it fits. The rest of the numbers are in data/server/world_line.ron.",
+      "description": "The most people who may ever be in the shared world at once, and how the rest wait. The server finds by itself how many it carries; with 0 that alone counts. A field left empty keeps what it has. Nobody who is in the world is put out by a smaller number: places that come free are not given again until it fits. The rest of the numbers are in data/server/world_line.ron.",
       "category": "line",
       "role": "admin",
       "danger": "safe",
       "inputs": [
-        { "name": "people", "label": "People in the shared world at once (0 = no limit)", "kind": "number", "required": false, "min": 0, "max": 100000, "hint": "200" },
+        { "name": "people", "label": "The most people ever in the shared world at once (0 = as many as the server carries)", "kind": "number", "required": false, "min": 0, "max": 100000, "hint": "0" },
         { "name": "address_share_percent", "label": "The most of those from one internet address (%, never fewer than 5 people)", "kind": "number", "required": false, "min": 1, "max": 100, "hint": "10" },
         { "name": "friends_share_percent", "label": "Places for friends who are brought ahead of the line (%, 0 = nobody goes ahead)", "kind": "number", "required": false, "min": 0, "max": 100, "hint": "0" },
         { "name": "turn_seconds", "label": "How long a turn is held for a yes (seconds)", "kind": "number", "required": false, "min": 20, "max": 900, "hint": "120" },
