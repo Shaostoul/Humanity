@@ -222,7 +222,7 @@ impl Shape {
     }
 
     /// A round stem through these places, as thick at each by its radius, closed at both ends.
-    fn tube(&mut self, along: &[Vec3], thick: &[f32], sides: u32) {
+    pub(super) fn tube(&mut self, along: &[Vec3], thick: &[f32], sides: u32) {
         let way = |n: usize| (along[(n + 1).min(along.len() - 1)] - along[n.saturating_sub(1)]).normalize_or(Vec3::Z);
         let (mut x, _) = way(0).any_orthonormal_pair();
         // The same way round all along, so that it does not twist.

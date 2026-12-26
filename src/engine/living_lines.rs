@@ -1,6 +1,7 @@
 //! THE LINES ON THE SIDEWALKS COME ALIVE (2026-12-26, docs/design/surface-marks.md, "Living lines"; the operator: "I'd love to see
 //! real trains as tiny versions on that tiny track in game. They don't need physics. They're holograms."): the line to the tram is a
-//! real little railroad, with small steam trains that run to the stop. What lives on the other four is in engine/living_strips.rs.
+//! real little railroad, with small steam trains that run to the stop. What lives on the other four is in engine/living_strips.rs, and
+//! the glass over the avenues in engine/living_strings.rs.
 //!
 //! data/marks/living.ron says what the trains and the track are made of (engine/miniatures.rs), how many there are and how fast they
 //! go; engine/way_tracks.rs says where the track lies. The ship's clock and the metres left to the door say where each car is this
@@ -17,8 +18,10 @@ use std::sync::Arc;
 
 use glam::{DVec3, Mat3, Quat, Vec3};
 use humanity_ship::floor::Pose;
+use humanity_ship::street_lamps::{Across, StreetLamps};
 use serde::Deserialize;
 
+use super::living_strings::{frame, Cast, Hung, Strings, WIRE_M};
 use super::living_strips::{going, standing, swung, How, Put, Strip, Thing, CM};
 use super::miniatures::{shapes, Axis, Part, Shape, Shapes};
 use super::way_lines::{Look, Name, Net, Ways};
@@ -158,6 +161,9 @@ pub struct Living {
     pub railroads: Vec<Railroad>,
     /// The other lines, and what lives there by its name (engine/living_strips.rs).
     pub strips: Vec<Strip>,
+    /// The glass over the towns' avenues (engine/living_strings.rs).
+    #[serde(default)]
+    pub strings: Vec<Strings>,
     pub things: BTreeMap<String, Thing>,
 }
 
@@ -171,6 +177,7 @@ impl Living {
             t.check().map_err(|e| format!("{name}: {e}"))?;
         }
         l.strips.iter().try_for_each(|s| s.check(&l.things))?;
+        l.strings.iter().try_for_each(|s| s.check(|name| l.things.contains_key(name), |name| l.finishes.contains_key(name)))?;
         let laid = l.strips.iter().flat_map(|s| &s.laid).flat_map(|(a, b)| a.parts.iter().chain(&b.parts));
         if let Some(p) = l.things.values().flat_map(Thing::all_parts).chain(laid).find(|p| !l.finishes.contains_key(p.finish())) {
             return Err(format!("no finish is called {}", p.finish()));
@@ -331,6 +338,16 @@ pub(crate) struct Built {
     /// For each strip what is laid there, and for each thing, in the order of their names, its first part and the one after its last.
     strips: Vec<Laid>,
     things: Vec<std::ops::Range<usize>>,
+    strings: Vec<Strung>,
+}
+
+/// What one row of `strings` is drawn with.
+#[derive(Debug, Clone)]
+struct Strung {
+    /// The wire's part, each piece's place among the things, and the two finishes that are dyed.
+    wire: std::ops::Range<usize>,
+    pieces: Vec<usize>,
+    dyed: [usize; 2],
 }
 
 /// A pair of wheels, turned about their own axle: the right one a quarter of a turn on.
@@ -446,8 +463,18 @@ impl Built {
             }
             things.push(first..add(&nothing, Moves::No));
         }
+        let mut wires = Vec::new();
+        for s in &living.strings {
+            let first = add(&nothing, Moves::No);
+            wires.push(first..add(&|coarse| Shapes::from([(s.wire.0.clone(), s.wire(coarse))]), Moves::No));
+        }
+        // (Both names were checked when it was read.)
+        let thing = |name: &String| living.things.keys().position(|n| n == name).unwrap_or(0);
+        let finish = |name: &String| names.iter().position(|n| *n == name).unwrap_or(0);
+        let strings = living.strings.iter().zip(wires);
+        let strings = strings.map(|(s, wire)| Strung { wire, pieces: s.pieces.iter().map(|p| thing(&p.is)).collect(), dyed: [finish(&s.dyed.0), finish(&s.dyed.1)] }).collect();
         let finishes = living.finishes.values().copied().collect();
-        Self { living, finishes, meshes, parts, roads, strips, things }
+        Self { living, finishes, meshes, parts, roads, strips, things, strings }
     }
 
     /// A part's mesh as it is drawn so many metres off.
@@ -556,6 +583,9 @@ struct Steams {
     play: PlayId,
 }
 
+/// How much larger the glass over the avenues is than what lives on the lines: it has all its corners that much farther off.
+const LARGE: f64 = 9.0;
+
 /// The living lines near the eye.
 #[derive(Default)]
 pub(crate) struct LivingLines {
@@ -568,6 +598,8 @@ pub(crate) struct LivingLines {
     /// This frame's copies a mesh, the memory kept.
     groups: Vec<Vec<CopyInstance>>,
     steams: Vec<Steams>,
+    /// The light under the glass over the avenues, with its row of data/marks/kinds.ron: engine/marks.rs lays it with the next frame's marks.
+    pub(crate) casts: Vec<(String, Vec<Cast>)>,
 }
 
 /// Where a frame is seen from, and when.
@@ -580,6 +612,8 @@ pub(crate) struct Seen<'a> {
     pub now_s: Option<f64>,
     /// How far over grass at a place in render space leans from somebody's feet, 0 to 1, by the ground's up.
     pub walked: &'a dyn Fn(Vec3, Vec3) -> f32,
+    /// What the glass over the avenues hangs from.
+    pub lamps: Option<&'a StreetLamps>,
 }
 
 /// The lines of one ring.
@@ -598,6 +632,7 @@ impl LivingLines {
     /// Nothing of it is seen: down on a planet, or on a level without it.
     pub(crate) fn none(&mut self, effects: &mut EffectPlayer) {
         self.groups.iter_mut().for_each(Vec::clear);
+        self.casts.clear();
         self.steams.drain(..).for_each(|s| effects.end(s.play));
     }
 
@@ -638,6 +673,57 @@ impl LivingLines {
                         self.put(&built, p, now_s, strip.seen_m, seen);
                     }
                 }
+            }
+        }
+        self.casts.clear();
+        for (n, s) in built.living.strings.iter().enumerate() {
+            let how = match built.living.uses {
+                Uses::Real => &s.real,
+                Uses::Show => &s.show,
+            };
+            let mut casts = Vec::new();
+            for ring in rings {
+                for way in seen.lamps.map_or_else(Vec::new, |lamps| lamps.across(ring.on.0, ring.on.1, seen.eye, s.seen_m)) {
+                    self.string(&built, n, how, &way, seen, &mut casts);
+                }
+            }
+            self.casts.push((how.light.kind.clone(), casts));
+        }
+    }
+
+    /// One wire over an avenue with its glass, and the light under it.
+    fn string(&mut self, built: &Built, n: usize, how: &Hung, way: &Across, seen: &Seen, casts: &mut Vec<Cast>) {
+        let (s, strung) = (&built.living.strings[n], &built.strings[n]);
+        let (middle, up, ahead) = frame(way);
+        let turn = looks((seen.to_render.turn * up).as_vec3(), (seen.to_render.turn * ahead).as_vec3());
+        // How much of what hangs there is seen: a copy's dissolve, or None.
+        let there = |at: DVec3| {
+            let here = seen.to_render.point(at).as_vec3();
+            let there = comes_up(s.seen_m - at.distance(seen.eye), 0.15 * s.seen_m);
+            ((here - seen.looks.0).dot(seen.looks.1) > -1.0 && there > 0.01).then_some((here, if there > 0.99 { 0.0 } else { there }))
+        };
+        let long = way.feet[0].distance(way.feet[1]);
+        let hooks = middle + up * s.high_m;
+        let shown = comes_up(s.seen_m - hooks.distance(seen.eye), 0.15 * s.seen_m);
+        if shown > 0.01 {
+            let size = Vec3::new(1.0, s.sags_m as f32, (long / WIRE_M) as f32);
+            for part in strung.wire.clone() {
+                let one = CopyInstance::new(seen.to_render.point(hooks).as_vec3(), turn, [1.0; 3], if shown > 0.99 { 0.0 } else { shown });
+                self.part(built, part, hooks.distance(seen.eye) / LARGE, one.stretched(size));
+            }
+        }
+        for g in s.on(how, way, seen.now_s) {
+            let off = g.light.distance(seen.eye);
+            let falls = comes_up(how.light.seen_m - off, 0.3 * how.light.seen_m);
+            if falls > 0.01 {
+                casts.push(s.cast(how, (up, ahead), &g, falls));
+            }
+            let Some((at, fade)) = there(g.at) else { continue };
+            for part in built.things[strung.pieces[g.piece]].clone() {
+                let finish = built.meshes[built.parts[part].mesh].0;
+                let dye = &s.dyes[g.dye];
+                let dye = if finish == strung.dyed[0] { dye.0 } else if finish == strung.dyed[1] { dye.1 } else { [1.0; 3] };
+                self.part(built, part, g.at.distance(seen.eye) / LARGE, CopyInstance::new(at, turn * g.turned, dye, fade).stretched(Vec3::splat(how.size)));
             }
         }
     }

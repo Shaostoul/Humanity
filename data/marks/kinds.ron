@@ -4,8 +4,10 @@
 //
 // shape     Pool (a spill with a wandering edge), Splash (a pool with drops flung round it), Scorch (soot,
 //           thick in the middle and streaked outward), Sole (a shoe's print), Foot (a bare foot's print),
-//           Scuff (short streaks one way: tyres, a dragged crate) or Art (a drawing of data/art/drawings.ron, which
-//           brings its own size and colors)
+//           Scuff (short streaks one way: tyres, a dragged crate), Art (a drawing of data/art/drawings.ron, which
+//           brings its own size and colors) or Light (light through colored glass, `strings` in data/marks/living.ron, which
+//           brings its own size and color: here `color` is how much brighter than the day's own light it is, `hides` how deep its
+//           color goes, `sheen` how clear its edge is and `rim` how much of it gathers there)
 // size_m    how wide and how long, metres; `vary` makes each bigger or smaller by up to that share
 // color     what it adds, linear red, green, blue; `hides` how much of the thing's own colour goes (0 to 1)
 // darkens   how much darker it makes what is left of that colour, as water does in the pores of wood
@@ -32,4 +34,7 @@
     // What people draw on the streets: which drawings is data/art/drawings.ron, where and how often `art` in data/marks/paths.ron.
     ( id: "paint", shape: Art, size_m: (1.0, 1.0), color: (1.0, 1.0, 1.0), hides: 0.98, darkens: 0.0, roughness: 0.55, sheen: 0.85, grain: 0.12 ),
     ( id: "chalk", shape: Art, size_m: (1.0, 1.0), color: (1.0, 1.0, 1.0), hides: 0.96, darkens: 0.0, roughness: 0.95, sheen: 1.0, grain: 1.0 ),
+    // The light under the glass over the avenues: clear for the show; and as it would be under the ship's wide strip of light, which blurs it.
+    ( id: "glass_light", shape: Light, size_m: (0.5, 0.5), color: (0.7, 0.7, 0.7), hides: 0.92, darkens: 0.0, roughness: 0.0, sheen: 0.72, rim: 0.35 ),
+    ( id: "glass_light_soft", shape: Light, size_m: (0.5, 0.5), color: (0.0, 0.0, 0.0), hides: 1.0, darkens: 0.0, roughness: 0.0, sheen: 0.0 ),
 ]

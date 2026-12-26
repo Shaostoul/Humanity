@@ -1081,3 +1081,6 @@ Single hairs (Off, Some, Full; Full as it ships).
 - **Snow has depth** (2026-12-26, docs/design/snow.md): on a planet, snow deeper than 3 cm is a surface you stand in, with a hole at every
   step (`data/weather/snow.ron`, Settings > Graphics > Surface marks above "Simplified"). A user page about cold weather or about modding the
   weather may name it; the glossary has no word for it yet.
+- **Colored glass over the town avenues** (2026-12-26, docs/design/surface-marks.md, "Colored glass over the avenues"): on wires from lamp to
+  lamp, with colored light on the paving by day and lantern light after dark. A user page about the ship's towns or about modding the streets
+  may name it (`strings` in `data/marks/living.ron`).

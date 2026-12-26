@@ -40,6 +40,8 @@ pub enum Shape {
     Scuff,
     /// A picture (surface_art.rs): `seed` says which, and it is as big as it was drawn.
     Art,
+    /// Light through a piece of colored glass: `seed` is its color (living_strings.rs `dye_bits`), `left` a flower's shape.
+    Light,
 }
 
 /// One kind of mark, a row of data/marks/kinds.ron.

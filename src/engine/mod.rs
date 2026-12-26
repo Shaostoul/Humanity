@@ -119,6 +119,7 @@ pub mod way_lines;
 pub(crate) mod way_tracks;
 /// What moves on them: small steam trains.
 pub(crate) mod living_lines;
+mod living_strings;
 mod living_strips;
 pub(crate) mod miniatures;
 pub(crate) mod street_grass;

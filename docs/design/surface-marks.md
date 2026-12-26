@@ -306,6 +306,29 @@ How the railroad works, and the others with it:
   centimeters: blocks, turned shapes, leaves, twisted stems, bolts and strewn stones, with what each is painted with. A new car or a
   new animal is a few lines, and it is on the street when the file is saved.
 
+### Colored glass over the avenues
+
+Built 2026-12-26, not yet seen in the game. Over the avenues of the town centres, Main Street first, a thin wire goes from every lamp to
+the next one across and back again, all the way along, and on it hang water lilies, bells, moons, stars and drops of colored glass,
+40 to 48 cm wide. By day the light comes through them and lies on the paving in their colors; after dark each is a small lantern with a
+soft pool of its color under it. They sway a little, each in its own time.
+
+- **From lamp to lamp**, so nothing new stands in the street: the two rows of lamps are staggered, and the wire zigzags between them
+  (`StreetLamps::across`). Its lowest piece hangs 2.9 m over the street or higher; the file refuses less than 2.8 m for the wire.
+- **`strings` in `data/marks/living.ron`**: how high, how far apart, how they sway, which pieces and which pairs of colors. The pieces are
+  `things` of the same file, made of the same parts as the little trains. The glass is white there and each piece is dyed
+  (`engine/living_strings.rs`).
+- **The light on the ground** is a mark for each piece, shape `Light` in `data/marks/kinds.ron`: it dyes what the day's light shows, and
+  after dark it sends the lantern's own (`mark_light` in `87-marks.wgsl`). It lies on the grounds of streets alone, so a person or a bench
+  under the glass is not dyed.
+- **Real or show.** The ship's light comes from a strip 600 m wide, so a real pane this small would throw a faint wide blur and no clear
+  spot: that is `real`, with fewer and smaller pieces. `show` has clear spots, a little brighter than the day around them.
+- **Never a flicker**: a piece takes two seconds or more to sway there and back, and the file cannot say less. With Reduce motion they hang
+  still.
+- **Everybody aboard sees the same glass**: which piece hangs where comes from the avenue and the place along it. Nothing is kept or sent.
+- **Budget, stated before it was built**, looking down an avenue: 500 copies in 20 draws, 0.1 ms of processor time and 0.2 ms of graphics
+  time; 80 marks. Not measured yet.
+
 ## Chalk and paint
 
 Children draw on the ship's quiet streets with chalk: suns, houses, a rocket, a hopscotch, a greeting in English and in
@@ -368,3 +391,4 @@ The drawings take 8 MB of video memory for good (`ART_BYTES`), written once. A p
 - Blood, bullet marks and blade cuts: combat says where it hit, nothing asks for a mark there yet.
 - Prints of animals and tyres made as they move, and grass that parts for them; other players' prints when their feet are not solved.
 - Marks on things that move (a vehicle's mud).
+- Colored light on people and benches under the glass over the avenues.
