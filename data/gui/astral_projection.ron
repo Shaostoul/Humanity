@@ -23,6 +23,11 @@
     back_s: 1.7,
     dims_s: 0.7,
 
+    // The thread of light from you to your body: how wide, metres, and how bright (0 to 1; 0 and there is none), how far it hangs
+    // down and sways, metres, and the beads of light that run along it to your body: one every so many metres, how fast, metres a
+    // second. With "Reduce motion" on it hangs still.
+    thread: (wide_m: 0.007, bright: 0.5, sags_m: 0.5, sways_m: 0.12, beads_m: 4.0, beads_mps: 1.4),
+
     // What pulls you back at once: your body has lost this much health since you left it (of 100), has less than this share of its
     // air left (0 to 1), or was moved this far from one moment to the next, metres (riding a tram is not that).
     hurt: 5.0,
