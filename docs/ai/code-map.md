@@ -6,7 +6,7 @@
 > `grep -i <word> docs/ai/code-map.md` before searching the source. Features (what a person can do)
 > are in `docs/FEATURES.md`; pages in `docs/PAGES.md`.
 
-2728 Rust files (1,201,676 lines) under `src/` and `crates/*/src/`; 259 JavaScript files (151,595 lines) under `web/`.
+2728 Rust files (1,201,662 lines) under `src/` and `crates/*/src/`; 259 JavaScript files (151,595 lines) under `web/`.
 
 ## Folders
 
@@ -915,7 +915,7 @@
 - `account_erase.rs` (130): An erased account, the engine's side (BUG-135): what the app does when a server confirms it erased our account (the relay's `account_erased`, sent after the erase's receipt). Main items: on_active_server, erased_by_admin_hud, erase_refusal.
 - `air.rs` (235): WHAT IS IN THE AIR, this frame (2026-12-23, docs/design/lit-air.md): the dust of a lived-in room, the smoke over every burning fire. Main items: Air, show_smoke, run, FOLDER.
 - `anchor_probe.rs` (345): THE INTERACTION PROBE: how far the DRAWN body is from what it touches (character animation rung 2b, 2026-11-10; docs/design/character-animation.md section 17 and its proof). Main items: Measure, ProbeRow, AnchorProbe, key_name, reshaped, skinned, moved_by, skinned_drawn (+11 more).
-- `animation.rs` (3800): CHARACTERS ON SCREEN (character animation rung 1, 2026-11-08; docs/design/character-animation.md). Main items: FigureKey, Person, ActIn, ShapeValues, CrowdMotion, CrowdFigure, CrowdAct, CrowdLook (+40 more).
+- `animation.rs` (3797): CHARACTERS ON SCREEN (character animation rung 1, 2026-11-08; docs/design/character-animation.md). Main items: FigureKey, Person, ActIn, ShapeValues, CrowdMotion, CrowdFigure, CrowdAct, CrowdLook (+40 more).
 - `app_lifecycle.rs` (198): The app going to the background and coming back: Android's drawing surface taken away and given back (Android rung A1, 2026-11-14, docs/design/platforms.md). Main items: suspended, resumed, activity_ended, ended, run_then_code, skip_event, hold_hidden_while_away.
 - `attack_events.rs` (163): A server's word of the attack on its ship, into the game (alien invasions rung 5a, 2026-12-23; docs/design/alien-invasions.md, section 10). Main items: Said, on_welcome, on_game_message, on_pictures, tell, forget, work_message.
 - `attack_guns.rs` (342): THE SHIP'S GUARD GUNS, ABOARD (alien invasions rung 4a, 2026-12-23; docs/design/alien-invasions.md, section 10). Main items: AtGun, GunLook, Aim, at_cabinet, can_aim, me, take, hands (+6 more).
@@ -1023,7 +1023,7 @@
 - `garden_mirror.rs` (680): The Garden data the Your home page shows (in its Your things since 2026-12-20; on the Avatar page before that): every crop with its card (N-P-K, light, pH, pollination, picking, the air, weeds, the... Main items: Rows, build_for_this_frame, build_for_wall_screen, pick, build, SLICES.
 - `geom.rs` (290): Pure geometry for the build editor's gizmos: snapping a dragged corner or object, the light rotation rings' size and pick tolerance, the light range wireframe, and ray tests against a ring and a box. Main items: snap_node_position, snap_to_alignment, light_ring_radius, light_ring_pick_tolerance, range_sphere_edges, ray_ring_closest, ray_aabb_hit, LIGHT_RING_ANGULAR_RADIUS.
 - `ghost_skin.rs` (130): THE GHOST'S SKIN AS POINTS THINGS COME OFF (2026-12-26, docs/design/bodies-from-bones.md; the operator: "Let's have all the skin surface be the emitters"). Main items: SkinPoint, Spots, gives_off, POINTS.
-- `ghost.rs` (411): YOUR GHOST: YOUR OWN BODY WHILE YOU ARE OUTSIDE IT (2026-12-26, docs/design/bodies-from-bones.md; astral projection and the film of the arrival). Main items: Told, Seen, Stood, Ghosts, begin, person, pose, finish.
+- `ghost.rs` (400): YOUR GHOST: YOUR OWN BODY WHILE YOU ARE OUTSIDE IT (2026-12-26, docs/design/bodies-from-bones.md; astral projection and the film of the arrival). Main items: Told, Seen, Stood, Ghosts, begin, person, pose, finish.
 - `giving.rs` (1121): PUTTING A THING DOWN, PICKING ONE UP AND HOLDING ONE OUT TO SOMEBODY, IN THE GAME (2026-12-23; docs/design/game-modes.md, section 7.6, rungs G1 and G2). Main items: Giving, Line, Came, frame, place_ahead, activate, after_tick, on_game_message (+5 more).
 - `group_report.rs` (418): A report about a group reaches the group's creator (section 10j of docs/design/blocking-and-safe-mode.md, 2026-10-10): the desktop app's half that touches the app state, the socket and the server. Main items: Outgoing, target_for, start_finding, creator_found, creator_put, prepare, note_sent, refused (+10 more).
 - `grow_tower.rs` (224): THE GROW TOWER'S BODY (2026-12-22): a column of stacked sections standing on its reservoir under a cap, with a net cup for every plant it holds. Main items: Helix.

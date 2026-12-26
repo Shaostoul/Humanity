@@ -53,18 +53,11 @@ pub struct Told {
 #[derive(Debug, Clone, Copy, PartialEq)]
 pub struct Seen {
     pub eyes_from_camera: Vec3,
-    /// Its own (left, up, ahead) in the world.
-    pub turn: Quat,
-    pub chest: Vec3,
-    pub hips: Vec3,
     /// The middle between its ankles.
     pub feet: Vec3,
-    /// Its left and right wrist.
-    pub hands: [Vec3; 2],
     pub way: Vec3,
     pub pace: f32,
     pub there: f32,
-    pub color: [f32; 3],
 }
 
 /// The body as engine/animation.rs stood it this frame.
@@ -75,11 +68,8 @@ pub(crate) struct Stood {
     pub eyes: Vec3,
     /// Its arms, from its own eyes; None for the whole of it.
     pub arms: Option<[ArmSeen; 2]>,
-    /// From its eyes, in its own directions.
-    pub chest: Vec3,
-    pub hips: Vec3,
+    /// The middle between its ankles, from its eyes in its own directions.
     pub feet: Vec3,
-    pub hands: [Vec3; 2],
     pub pieces: Vec<(usize, usize)>,
     /// The points of its skin and the way out at each, from its eyes in the world's directions; the mesh they are on, and
     /// the square metres they stand for.
@@ -386,8 +376,7 @@ fn step(g: &mut Ghosts, def: &GhostDef, dt: f32) {
         Dot { at: (told.from_camera + f.at).to_array(), wide: f.wide, color: f.color.map(|c| c * lit) }
     };
     let sparks = g.sparks.iter().map(dot).collect();
-    let place = |v: Vec3| stood.turn * v;
-    g.seen = Some(Seen { eyes_from_camera: told.from_camera, turn: stood.turn, chest: place(stood.chest), hips: place(stood.hips), feet: place(stood.feet), hands: stood.hands.map(place), way, pace, there, color });
+    g.seen = Some(Seen { eyes_from_camera: told.from_camera, feet: stood.turn * stood.feet, way, pace, there });
     g.drawn.push(Ghost {
         model: Mat4::from_translation(told.from_camera) * Stood::from_eyes(stood.turn, stood.scale, stood.eyes),
         pieces: stood.pieces,

@@ -132,7 +132,7 @@ fn stood(ghost: &GhostDef, told: &Told) -> Stood {
         ArmSeen { wrist, elbow: wrist + own(p.elbow).normalize() * 0.26, fingertip: wrist + Vec3::new(0.0, 0.08, 0.16), there: p.there, gone: p.gone }
     });
     let skin = arms.iter().flat_map(|a| (0..40).map(move |i| [turn * a.fingertip.lerp(a.elbow, i as f32 / 40.0), turn * Vec3::Y])).collect();
-    Stood { turn, scale: 1.0, eyes: Vec3::ZERO, arms: Some(arms), chest: Vec3::ZERO, hips: Vec3::ZERO, feet: Vec3::ZERO, hands: [Vec3::ZERO; 2], pieces: Vec::new(), skin, skin_of: 1, skin_m2: 0.1 }
+    Stood { turn, scale: 1.0, eyes: Vec3::ZERO, arms: Some(arms), feet: Vec3::ZERO, pieces: Vec::new(), skin, skin_of: 1, skin_m2: 0.1 }
 }
 
 /// THE SKIN'S POINTS LIE EVENLY OVER A DRESSED PERSON (2026-12-26): in each fifth of the body's height, left and right, there
