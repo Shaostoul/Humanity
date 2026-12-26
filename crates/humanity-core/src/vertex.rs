@@ -145,7 +145,7 @@ mod tests {
         assert_eq!((plain.leaf_spot(), plain.leaf_open(), plain.direction()), (LeafSpot::default(), [0.0; 4], Vec3::Y));
         for k in 0..64u8 {
             let share = |m: f32| (f32::from(k) * m).fract();
-            let way = Vec3::new(share(0.37) - 0.5, share(0.71) - 0.5, share(0.13) - 0.5).normalize();
+            let way = Vec3::new(share(0.37) - 0.5, share(0.71) - 0.5, share(0.13) - 0.45).normalize();
             let (open, spot) = ([share(0.11), 1.0, 0.0, share(0.9)], LeafSpot { kind: 255 - k * 4, along: share(0.61), across: share(0.29) });
             let mut v = Vertex { normal: way.into(), ..plain }.on_leaf(spot);
             assert_eq!(v.leaf_open(), [0.0; 4]);

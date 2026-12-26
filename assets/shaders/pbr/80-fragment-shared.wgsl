@@ -1116,9 +1116,9 @@ fn frag_tail(in: VertexOutput, s: FragSetup) -> vec4<f32> {
             // Its light coloured by the glass or film between (the partial casters,
             // renderer/shadow_transmit.rs; the visibility carries how much).
             var shadowed_color = light_color;
+            // A leaf with the lamp behind it is asked about from its far side.
+            let from_side = select(normal, -normal, leaf && dot(normal, light_dir) < 0.0);
             if (HAS_SHADOW_ATLAS && f32(i) < shadow_table[0].x) {
-                // A leaf with the lamp behind it is asked about from its far side.
-                let from_side = normal * select(1.0, -1.0, leaf && dot(normal, light_dir) < 0.0);
                 attenuation = attenuation * local_light_visibility(u32(i), in.world_position + normalize(in.world_normal) * g_soft_out,
                     from_side, max(dot(from_side, light_dir), g_soft_low));
                 shadowed_color = light_color * g_shadow_tint;
