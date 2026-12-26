@@ -234,7 +234,7 @@ struct EnvRegion {
 // pass), a comparison sampler, and the table. The table is vec4 rows: row 0 =
 // (lights the lookup covers, first view row, near sun view + 1 or 0, taps), row 1 =
 // (the view straight down + 1 or 0, the first of the sky's views + 1 or 0, how many,
-// how far each looks round: 83-open-sky.wgsl), then the lookup four lights a row (kind * SHADOW_KIND_STRIDE + first view + 1, 0 =
+// how far each looks round: 83-open-sky.wgsl), the view over the whole ship (09-ship-shade.wgsl), then the lookup four lights a row (kind * SHADOW_KIND_STRIDE + first view + 1, 0 =
 // unshadowed), then SHADOW_VIEW_ROWS rows per view (the view-projection's four
 // columns, the tile (u0, v0, side, filter radius) in atlas uv, and (the light's
 // position or the direction toward it, the world texel per metre of depth or
@@ -276,7 +276,7 @@ var<private> g_soft_turn: vec2<f32> = vec2<f32>(0.0);
 @group(0) @binding(12) var film_behind: texture_2d_array<f32>;
 @group(0) @binding(13) var film_behind_samp: sampler;
 const SHADOW_VIEW_ROWS: u32 = 7u;
-const SHADOW_HEAD_ROWS: u32 = 2u;
+const SHADOW_HEAD_ROWS: u32 = 3u;
 const SHADOW_KIND_STRIDE: u32 = 4096u;
 const SHADOW_KIND_CUBE: u32 = 1u;
 const SHADOW_KIND_KEPT: u32 = 3u;
@@ -713,7 +713,7 @@ fn sun_shadow_offset(world_pos: vec3<f32>, n_dot_l: f32, n: vec3<f32>) -> f32 {
         }
     }
     if (g_unviewed) {
-        return 1.0;
+        return with_ship_shade(1.0, world_pos, n);
     }
     var vis = sun_map_offset(world_pos, n_dot_l, n);
     // THE NEAR SUN VIEW (2026-11-10, the shadow atlas): the people, furniture
@@ -723,6 +723,24 @@ fn sun_shadow_offset(world_pos: vec3<f32>, n_dot_l: f32, n: vec3<f32>) -> f32 {
     // CPU drew none (sun shadows off, the level Off, the sun down).
     if (HAS_SHADOW_ATLAS && shadow_table[0].z > 0.5) {
         vis = vis * near_sun_visibility(world_pos, n_dot_l, n);
+    }
+    return with_ship_shade(vis, world_pos, n);
+}
+
+// THE SHIP'S OUTSIDE is shaded by the ship too (2026-12-26, 09-ship-shade.wgsl): the leaves, the armor, the hull. `vis` is what the views
+// round the eye found. What is solid may be in both, so the darker of the two holds; the leaves are in the ship's alone. Only for
+// a place outside the rings, lit by the star that view looks from: a ring's deck has a light of its own.
+fn with_ship_shade(vis: f32, p: vec3<f32>, n: vec3<f32>) -> f32 {
+    if (HAS_SHADOW_ATLAS && shadow_table[SHIP_SHADE_ROW].x > 0.5) {
+        let star = shadow_table[u32(shadow_table[SHIP_SHADE_ROW].x + 0.5) + 5u].xyz;
+        if (dot(g_key_dir, star) > 0.999 && ring_up(p).w <= 0.5) {
+            let parts = ship_shade_parts(p, select(n, g_face_n, dot(g_face_n, g_face_n) > 0.5));
+            let film = max(parts.r, max(parts.g, parts.b));
+            if (film > 0.0) {
+                g_shadow_tint = g_shadow_tint * parts.rgb / film;
+            }
+            return min(vis, mix(1.0 - shadow_u.params.y, 1.0, parts.w)) * film;
+        }
     }
     return vis;
 }

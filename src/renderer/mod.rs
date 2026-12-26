@@ -113,6 +113,8 @@ pub mod leaves;
 pub mod open_sky;
 /// The light in the shade on a ring's open deck (ship generator rung 3f).
 pub mod ring_shade;
+/// The shade the ship's outside throws on itself.
+pub mod ship_shade;
 pub(crate) mod street_light;
 pub mod line;
 pub mod material_bind_groups;
@@ -471,7 +473,7 @@ pub struct Renderer {
     /// Near sun cascades (renderer/sun_cascades.rs).
     pub sun_cascades: sun_cascades::SunCascades,
     /// The shadow atlas (renderer/local_shadows.rs), group 0 bindings 8-11 (11 its transmittance atlas); the film blur (renderer/film_blur.rs), 12-13.
-    pub local_shadows: local_shadows::LocalShadows, pub film_blur: film_blur::FilmBlur,
+    pub local_shadows: local_shadows::LocalShadows, pub ship_shade: ship_shade::ShipShade, pub film_blur: film_blur::FilmBlur,
     /// Skin, cloth, clear coats and eyes (renderer/surface_finishes.rs), and which material has which.
     pub surface_finishes: surface_finishes::FinishTable,
     /// How raised the ground, bark, bricks and boards are (renderer/surface_relief.rs), and the level that shows.
@@ -1471,6 +1473,7 @@ impl Renderer {
         });
 
         let surface_marks = surface_marks::SurfaceMarks::new(&device);
+        let ship_shade = ship_shade::ShipShade::new(&device);
         let (local_shadows, film_blur) = (local_shadows::LocalShadows::new(&device, downlevel, &pipeline.texture_bind_group_layout), film_blur::FilmBlur::new(&device)); // before the camera groups bind them
         let camera_bind_group = pipeline::camera_bind_group(
             &device,
@@ -1989,7 +1992,7 @@ impl Renderer {
             emission,
             room_gi,
             sun_cascades: Default::default(),
-            local_shadows, film_blur, copies: Default::default(), surface_marks, surface_finishes: Default::default(), surface_relief: Default::default(), leaf_light: Default::default(), clear_water: Default::default(), clear_vessels: Default::default(), camera_blur: Default::default(), picture_look: Default::default(), see_through_listed: false, lit_air: Default::default(), near_shade: Default::default(), screen_light: Default::default(), view_distance: Default::default(), mirror: Default::default(), plant_impostors,
+            local_shadows, film_blur, ship_shade, copies: Default::default(), surface_marks, surface_finishes: Default::default(), surface_relief: Default::default(), leaf_light: Default::default(), clear_water: Default::default(), clear_vessels: Default::default(), camera_blur: Default::default(), picture_look: Default::default(), see_through_listed: false, lit_air: Default::default(), near_shade: Default::default(), screen_light: Default::default(), view_distance: Default::default(), mirror: Default::default(), plant_impostors,
             tile_counts_buffer,
             tile_indices_buffer,
             tile_px: (0.0, 0.0),

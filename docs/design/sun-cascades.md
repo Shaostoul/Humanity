@@ -239,6 +239,31 @@ the atlas, and a 2,048 tile would have taken the lamps' room, so it has 1,024. S
 - **Cost:** in `gpu.shadow_near`, with the near view. On the RTX 4070 at 2560 x 1440 too little to measure on the front promenade,
 0.5 ms over a town, 2 ms in a forest, where each leaf in the Sun asks (2.7 before the steps took four looks each). Showcase `{"sun_steps":"0"}` leaves the steps out.
 
+## 6. The whole ship's own view (2026-12-26)
+
+The views of section 5 go with the eye and end a few hundred metres off. The ship's big leaves are kilometres long and stand kilometres from the hull
+they shade. So the ship has a view of its own (`renderer/ship_shade.rs`): from the star over the whole of it, a tile of the same atlas, 17 m a pixel
+from outside and half as fine from inside a ring, where lamps fill the atlas. It stays with the ship, so nothing in it swims.
+
+1. **What is solid**, by depth: the scene's own casters at least four pixels across (68 m), then the hulls, still rings, posts and petals, which draw
+   themselves (`shade_solids`).
+2. **The leaves**, multiplied into the transmittance atlas as panes of glass are, each with how many metres along the light it is from the ship's middle
+   (`shade_leaves`). Not measured from the eye: a half float ends at 65 km. A leaf behind the first solid thing is left out (`ship_behind`).
+3. **The nearest leaf alone**, in a texture of the leaves' own (`shade_nearest`), for a leaf in the shade of another: among all of them it would find itself.
+
+**Who asks:** `ship_shade` (`assets/shaders/pbr/09-ship-shade.wgsl`), in the megashader for every place outside the rings that the star lights
+(`with_ship_shade`), and in the shaders of the hull and the leaves. A ring's deck never asks, it has a light of its own. An edge is as soft as the
+Sun is wide: about 90 m, 10 km behind what shades, and 10 m at 1 km (a pixel is the least).
+
+**Known limits.** A solid thing BETWEEN two leaves gets the shade of both. What stands less than about 40 m over a hull throws no shade on it here.
+
+**Checked in software** (2026-12-26, the two shader files as they are, on a processor): dark behind a plate, half light at its edge, a leaf's colors behind
+it, both leaves' behind two, none before them, and a face leaning 60 degrees finds no shade of its own.
+
+**Budget:** at most 0.4 ms of graphics time from outside, 0.2 from inside a ring (`gpu.shadow_ship`), nothing with no ship near; no video memory but its
+tile. Showcase `{"ship_shade":"0"}` leaves it out. **Not seen in the game yet:** the engine tells it where the ship is (`ShipShadeAsk`) once the leaves
+and the hull that draw themselves are in.
+
 **What would prove the first increment wrong:** a shelf-to-floor ratio above 0.9 after
 increment 1 (casters not staged, or `station_off` or culling wrong); the open
 floor getting darker (hull frame against world frame); a far-field difference

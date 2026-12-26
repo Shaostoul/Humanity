@@ -2303,6 +2303,11 @@ pub(crate) fn poll_showcase_request(state: &mut EngineState) {
         gpu!(state).renderer.local_shadows.heads.off = t.trim() == "0";
         log::info!("Showcase: face_shade -> {t}");
     }
+    // {"ship_shade":"0"}: the ship's outside throws no shade on itself, as before 2026-12-26 (renderer/ship_shade.rs, the red twin).
+    if let Some(t) = grab("ship_shade") {
+        gpu!(state).renderer.ship_shade.off = t.trim() == "0";
+        log::info!("Showcase: ship_shade -> {t}");
+    }
     // {"soft_shadows":"0"}: a shadow is as sharp far from a thing as beside it, as before 2026-12-23 (the red twin);
     // "1" or "auto" lets each blur by how large its lamp is.
     if let Some(t) = grab("soft_shadows") {

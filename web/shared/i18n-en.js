@@ -24466,6 +24466,7 @@ window.HOS_I18N_EN = {
       "card_cull": "the far tree cards' cull (it picks the cards that can show before any is drawn)",
       "celestial": "the world surface pass (ground, planets, sky and water)",
       "celestial_t": "the water pass",
+      "shadow_ship": "the shadow pass for the outside of the ship",
       "shadow_wide": "the shadow pass over the ship's open deck",
       "sky_cube": "the sky that glossy surfaces reflect",
       "sky_view": "the sky's lookup table",
