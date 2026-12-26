@@ -230,6 +230,8 @@ struct Plant {
     looks: Vec<[(PlantMesh, f32); 3]>,
     /// Where the highest point of each variant is over its foot, across: a flower's head. None for a plant without flowers.
     heads: Option<Vec<(f32, f32)>>,
+    /// How far it reaches to the side of its foot, metres.
+    wide_m: f32,
 }
 
 type PlantMesh = (Vec<Vertex>, Vec<u32>);
@@ -250,7 +252,9 @@ impl Plant {
             top.map_or((0.0, 0.0), |v| (v.position[0], v.position[2]))
         };
         let heads = (!look.flowers.is_empty()).then(|| looks.iter().map(head).collect());
-        Plant { recipe: look.clone(), looks, heads }
+        let corners = looks.iter().flatten().flat_map(|l| &l.0 .0);
+        let wide_m = corners.map(|v| Vec3::new(v.position[0], 0.0, v.position[2]).length()).fold(0.0, f32::max);
+        Plant { recipe: look.clone(), looks, heads, wide_m }
     }
 
     /// Its tallest, metres.
@@ -537,7 +541,10 @@ impl Grown {
                     let stood = cell.planted(area, p).and_then(|(kind, one)| Some((kinds[kind]?, one.0, stand(kinds[kind]?, one, away, plants_m)?)));
                     if let Some((plant, variant, (part, copy))) = stood {
                         visited(plant, (variant, &copy), away, in_a_bed, put);
-                        out.entry(part).or_default().push(put(copy, 0.0));
+                        // Those right beside you and behind you are the dearest, and a cell is looked for as high as the tallest kind.
+                        if lay.nth(plant).is_some_and(|p| walk.sees(&copy, p.wide_m, put)) {
+                            out.entry(part).or_default().push(put(copy, 0.0));
+                        }
                     }
                 });
             }
@@ -662,6 +669,15 @@ impl<'a> Walk<'a> {
         let eye = turn.inverse() * (from - off);
         let nearest = Vec3::new(eye.x.clamp(area.lo.x, area.hi.x), eye.y, eye.z.clamp(area.lo.z, area.hi.z));
         ((nearest - eye).length() <= farthest + 1.0).then_some(Walk { area, tall_m, from, eye, stands, in_view })
+    }
+
+    /// Whether any of a plant can be seen that stands at `copy`, as high as its stretch and reaching `wide` to each side at its own size.
+    fn sees(&self, copy: &Copied, wide: f32, put: Put) -> bool {
+        /// How far the wind moves its tip, metres.
+        const SWAY: f32 = 0.1;
+        let half = copy.stretch.y * 0.5;
+        let [x, y, z, _] = put(Copied { at: copy.at + Vec3::Y * half, ..*copy }, 0.0).pos_fade;
+        (self.in_view)(Vec3::new(x, y, z), Vec3::new(wide * copy.stretch.x, half, 0.0).length() + SWAY)
     }
 
     /// Each cell in view, about `side` metres wide, whose middle is `reach` from the eye (from how near to how far,
