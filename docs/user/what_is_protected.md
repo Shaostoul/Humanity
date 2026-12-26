@@ -2,7 +2,7 @@
 
 *Checked against the app's code, and the settings of united-humanity.us, on 9
 December 2026; what is taken out of photos and videos, again on 23
-December 2026. The long version is
+December 2026; the copy of a home on 26 December 2026. The long version is
 [How Your Privacy Is Built](../outreach/how_your_privacy_is_built.md).*
 
 This page is for anyone new to HumanityOS. It says, in plain words, what the
@@ -52,6 +52,14 @@ the truth is uncomfortable, it says so.
   - Taking the details out is a switch, on at first. If you turn it off, the
     app remembers, and later photos go with their details until you turn it
     back on.
+- **A home you show is only a copy.** In the game you can put a copy of your
+  home in the #showcase room, for others to walk through. It holds the house,
+  its machines and what grows there. It never holds your name, where on the
+  ship you live, what you keep or anything you typed, and a room you close is
+  shut and empty in it. The card in the room is under your name, like any
+  message, and everybody who can open it can walk through the copy, somebody
+  you blocked too. While the protected setup is on (Settings, Safety), no copy
+  of a home leaves the device.
 
 ## What is not private
 
