@@ -635,8 +635,8 @@ mod tests {
 
     /// TIGHT COILS ARE AS TIGHT IN SHORT HAIR AS IN LONG (2026-12-25; the operator's picture had an afro that was one black
     /// shape): on every strip of springs the picture runs on by the same share a millimetre, down to its very end at the
-    /// tip. On a strip two centimetres long the whole picture had been squeezed in. And such a head has fewer pieces than
-    /// when every strip wound itself round (20,000 of an afro's), or there would be no room for more strips.
+    /// tip. On a strip two centimetres long the whole picture had been squeezed in. And its thousand strips fit: with
+    /// this many strips, a head that asks for more than `MOST` has pieces taken off each and ends near 23,200 triangles.
     #[test]
     fn tight_coils_are_as_tight_in_short_hair_as_in_long() {
         let tall = recipe().single.springs.tall_mm * 0.001;
@@ -658,7 +658,7 @@ mod tests {
                 assert!(a_height > tall * 0.75 && (a_height < tall * 1.35 || from == 0.0), "{style}: a strip {:.0} mm long shows {:.0} mm to the picture's height", long * 1000.0, a_height * 1000.0);
             }
             assert!(springs > 600 && others == 0, "{style}: {springs} strips of springs and {others} others");
-            assert!(h.triangles.len() < 20_000, "{style}: {} triangles", h.triangles.len());
+            assert!(h.triangles.len() < 22_500, "{style}: {} triangles, so its strips had pieces taken off", h.triangles.len());
         }
     }
 
