@@ -25,7 +25,7 @@
 //!
 //! THE FLOWERS, AND WHAT IS PLANTED IN A BED (`Planted`), are dealt the same way, by cells of their own, each plant a copy of one of
 //! three variants of its kind at one of four distances (`Plant`), and each changes and goes at a distance of its own. By day some of
-//! the flowers have a butterfly or a bee (small_life.rs). Nothing grows where a raised bed stands (`Block`). What is outside the view,
+//! the flowers have a butterfly or a bee (small_life.rs), and those at your legs lean away (brushed.rs). Nothing grows where a raised bed stands (`Block`). What is outside the view,
 //! and every lawn while you are under the floor, is left out.
 //!
 //! THE BUDGET, stated before it was built (2026-12-25), at the 2.3 ns a triangle that the
@@ -61,6 +61,7 @@ use humanity_terrain::grass::{
 use humanity_terrain::crop_mesh::{build_crop, CropLook, Detail, Growing, OPEN_GROUND};
 use humanity_terrain::plant_mesh::{PlantMeshBuilder, PlantVisualRegistry, PLANT_RIGID_FLAG};
 
+use crate::engine::brushed::Brushed;
 use crate::engine::petals::{self, Blossom};
 use crate::engine::plot_gardens::levels_in;
 use crate::engine::small_life::{self, Visit};
@@ -425,6 +426,8 @@ struct Grown {
     /// The trees in flower near the eye, and the beds, told afresh each frame (`under`).
     blossoms: Vec<Blossom>,
     blocks: Vec<Block>,
+    /// Where you walked just now.
+    brushed: Brushed,
     /// What the settings say; None before the first frame.
     grass: Option<Grass>,
     off: bool,
@@ -487,9 +490,11 @@ pub(crate) fn prepare(state: &mut EngineState) {
     let grass = Grass::of(&state.gui_state.prefs.settings);
     let clock = state.anim_clock_pin.map_or_else(|| state.start_time.elapsed().as_secs_f64(), f64::from);
     let now = (humanity_systems::time::ship_hour(&state.data_store), clock);
+    let feet = crate::engine::creature_ground::player_feet(state);
     GROWN.with(|g| {
         let mut g = g.borrow_mut();
         g.now = now;
+        g.step(feet);
         g.make(&mut gpu!(state).renderer, grass);
     });
 }
@@ -560,6 +565,13 @@ impl Lay {
 }
 
 impl Grown {
+    /// Your feet are at `feet` now, ship metres.
+    fn step(&mut self, feet: Vec3) {
+        if let Some(brush) = self.lay.as_ref().and_then(|l| l.lawns.brush) {
+            self.brushed.step(&brush, feet, self.now.1);
+        }
+    }
+
     fn make(&mut self, renderer: &mut Renderer, grass: Grass) {
         self.grass = Some(grass);
         let Some(lay) = self.lay.take() else { return };
@@ -615,7 +627,9 @@ impl Grown {
             let stand = |plant: usize, (variant, copy, dice): (u32, Copied, f32), away: f32, to_m: (f32, f32, f32)| -> Option<(Part, Copied)> {
                 let row = [lay.lawns.close_to_m, to_m.0, to_m.1, to_m.2].into_iter().position(|m| away <= m * (1.0 - FADE_SHARE * dice))?;
                 let tall = lay.nth(plant)?.looks[variant as usize][row].1;
-                Some((Part::Plant { row, plant, variant }, Copied { stretch: copy.stretch * Vec3::new(1.0, tall, 1.0), ..copy }))
+                let stretch = copy.stretch * Vec3::new(1.0, tall, 1.0);
+                let leans = lay.lawns.brush.and_then(|b| self.brushed.leans(&b, copy.at, stretch.y));
+                Some((Part::Plant { row, plant, variant }, Copied { stretch, turn: leans.map_or(copy.turn, |q| q * copy.turn), ..copy }))
             };
             // Whether the plant `copy` has a visitor, so many of them do, and then where it is.
             let mut visited = |plant: usize, (variant, copy): (u32, &Copied), away: f32, share: f32, put: Put| {

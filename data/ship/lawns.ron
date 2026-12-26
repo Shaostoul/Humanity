@@ -44,6 +44,8 @@
 // `flowers_to_m` and `plants_to_m`: how far from the eye one is drawn whole, plain, and as a few leaves and dots; nearer than
 // `close_to_m` its leaves and petals are of many small pieces, so that they bow instead of folding. All are from your eye to
 // its foot, so 2.6 is two steps ahead of you.
+// `brush`: the flowers and the plants at your legs lean away as you walk through them: how far from you, metres, how far over, degrees (one
+// taller than 60 cm less), and after how many seconds half of it is back. Left out, they stand as they are.
 // `visitors`: the butterflies and bees at the flowers. `hours`: from when to when, by the ship's clock; `to_m`: how near you;
 // `in_a_lawn` and `in_a_bed`: how many of the flowers there have one, 0 to 1; `most`: the most at once; and each kind's size in
 // millimetres (a butterfly across its open wings, a bee from head to tail) and its colours: a butterfly's wings, their
@@ -232,6 +234,7 @@
             )),
         ),
     ],
+    brush: Some((reach_m: 0.55, over_deg: 34, back_s: 0.2)),
     close_to_m: 2.4,
     flowers_to_m: (3.5, 11, 30),
     plants_to_m: (3.4, 10.5, 60),

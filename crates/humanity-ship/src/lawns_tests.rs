@@ -271,6 +271,7 @@ fn a_slip_in_the_file_is_said() {
         ("flowers_to_m: (3.5, 11, 30)", "flowers_to_m: (3.5, 11, 340)", "flowers_to_m"),
         ("close_to_m: 2.4", "close_to_m: 26", "close_to_m"),
         ("pieces: 4", "pieces: 40", "pieces"),
+        ("back_s: 0.2", "back_s: 20", "brush"),
         ("under: Some(\"violet\")", "under: Some(\"moss\")", "none of its kinds"),
         ("wide_m: 1.0", "wide_m: 100", "stripes"),
         ("(plant: \"hollyhock\", depth: (0.7, 1.0)", "(plant: \"hollyhock\", depth: (1.0, 0.7)", "less to more"),

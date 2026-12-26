@@ -321,6 +321,31 @@ fn a_border_is_low_in_front_and_tall_at_the_back() {
     }
 }
 
+/// WHAT YOU WALK THROUGH GIVES WAY: with your feet in a border, those of its plants within a leg's reach of them lean, each from where it
+/// has its foot, and nothing else of it moves, near or far.
+#[test]
+fn a_border_gives_way_to_your_legs() {
+    let (lo, hi) = (Vec3::ZERO, Vec3::new(8.0, 0.0, 2.0));
+    let mut g = grown("garden_border", lo, hi);
+    let feet = Vec3::new(4.0, 0.0, 1.0);
+    let stand = |g: &Grown| -> Vec<CopyInstance> {
+        g.groups(feet + Vec3::Y * 1.7, AS_IT_IS, &|_, _| true).into_iter().filter(|(p, _)| matches!(p, Part::Plant { .. })).flat_map(|(_, group)| group).collect()
+    };
+    let was = stand(&g);
+    g.step(feet);
+    let is = stand(&g);
+    assert_eq!(was.len(), is.len());
+    let mut leaning = 0;
+    for (was, is) in was.iter().zip(&is) {
+        assert_eq!((was.pos_fade, was.tint), (is.pos_fade, is.tint), "a plant moved off its place");
+        let away = Vec3::new(is.pos_fade[0], 0.0, is.pos_fade[2]).distance(feet);
+        let over = (Quat::from_array(is.turn) * Vec3::Y).angle_between(Vec3::Y).to_degrees();
+        assert!(if away < 0.45 { over > 0.5 } else { away < 0.55 || was.turn == is.turn }, "a plant {away} m from your legs leans {over} degrees");
+        leaning += usize::from(over > 2.0);
+    }
+    assert!(leaning > 5 && leaning * 4 < is.len(), "{leaning} of {} plants lean", is.len());
+}
+
 /// A ROUND BED IS PLANTED ROUND ITS MIDDLE, AND THE LAWN CLOSES OVER ITS EDGE: on a mown lawn of 8 by 8 m with one of 1.05 m heaped on it
 /// every plant of it has its foot in the round and on its soil, no bare spot in it is wider than 70 cm, no daisy stands in it, and the only
 /// patches of blades left in it are those that reach over its edge; without it the lawn has some in its middle.

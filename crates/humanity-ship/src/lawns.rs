@@ -67,6 +67,9 @@ pub struct Lawns {
     /// Who comes to what flowers; left out, nobody does.
     #[serde(default)]
     pub visitors: Option<Visitors>,
+    /// How the flowers and the plants give way as you walk through them; left out, they stand as they are.
+    #[serde(default)]
+    pub brush: Option<Brush>,
 }
 
 /// THE BUTTERFLIES AND THE BEES AT THE FLOWERS, by day (src/engine/small_life.rs).
@@ -292,6 +295,24 @@ fn lighter() -> f32 {
     LIGHTER
 }
 
+/// How what grows gives way to somebody who walks through it (src/engine/brushed.rs).
+#[derive(Debug, Clone, Copy, PartialEq, Serialize, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct Brush {
+    /// How far from the middle of your legs a plant moves, metres.
+    pub reach_m: f32,
+    /// How far over it goes right beside them, degrees.
+    pub over_deg: f32,
+    /// Half of the way back it has after this long, seconds; it swings past and stands still after about six times that.
+    pub back_s: f32,
+}
+
+impl Brush {
+    fn wrong(&self) -> Option<String> {
+        [within("reach_m", self.reach_m, 0.05, 2.0), within("over_deg", self.over_deg, 0.0, 80.0), within("back_s", self.back_s, 0.02, 2.0)].into_iter().flatten().next()
+    }
+}
+
 /// A flower that grows in a lawn.
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
 #[serde(deny_unknown_fields)]
@@ -332,6 +353,9 @@ impl Lawns {
         }
         if let Some(wrong) = l.visitors.as_ref().and_then(Visitors::wrong) {
             return Err(format!("visitors: {wrong}"));
+        }
+        if let Some(wrong) = l.brush.as_ref().and_then(Brush::wrong) {
+            return Err(format!("brush: {wrong}"));
         }
         Ok(l)
     }

@@ -511,6 +511,7 @@ mod small_life;
 mod leaf_kinds;
 /// The petals under a tree in flower.
 mod petals;
+mod brushed;
 /// Settings > Graphics > Furniture detail (2026-11-09), the engine's half: the per-frame rebuild of
 /// the home's bodies when the level or the model packs change (the levels are gui::furniture_detail).
 pub mod furniture_detail;

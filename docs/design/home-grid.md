@@ -1799,6 +1799,10 @@ Hence all the plants and art and animals."
   apple's is a toothed oval, a fig's cut into lobes. Until then every tree and bush had the same six-cornered leaf. With your eye within 3.2 m of
   its foot they have up to eight pieces and a middle rib that bows, no two alike; a lavender, a rose or a sage that stands alone is as fine within
   2.4 m (`Finely` in `src/engine/plot_gardens.rs`).
+- **What you brush past gives way (2026-12-25).** The flowers of a lawn and the plants of a border lean away from your legs, swing back once
+  you are past and stand still again within about a second (`src/engine/brushed.rs`; `brush` in `data/ship/lawns.ron`); a tall one gives less.
+  Only yours, and only in your own picture. The blades of the lawns stay as they are: a patch of them is one copy, which only the shader could
+  part; and a lavender, a rose or a sage that stands alone does not lean yet.
 - **Grass that bows (2026-12-25).** A blade is of as many pieces as its row in `data/ship/lawns.ron` says (`pieces`, where it bent once or not at all
   before): the meadow's within 2.6 m of your eye have four, along one curve that falls over more and more. Reckoned, not measured: 25,000
   triangles more in view in the middle of a meadow, 0.06 ms.
