@@ -242,8 +242,6 @@
     "music_hint": "探索游戏的音乐：每种风格都有无尽的乐曲，可以调节它们，留下你喜欢的，并保存为音频文件。"
   },
   "cloud_dev": {
-    "body_cache": "云体簇缓存（每条光线一份；关闭 = 每次采样都重建云瓣，用于 A/B 对比）",
-    "body_rind": "云体外皮厚度 m",
     "carve_floor": "雕刻归一化下限（低云量时的硬边变成 450 m 的渐变）",
     "ch_ambient": "环境光",
     "ch_burial": "埋入深度",
@@ -288,7 +286,6 @@
     "no_detail": "关闭细节侵蚀",
     "no_fray": "关闭边缘飞絮",
     "no_puff": "关闭云团侵蚀",
-    "old_chord": "旧的弦长细节尺度（开启 = v0.1268 以前的做法，太阳周围的玫瑰花纹会重新出现）",
     "profile_auto": "自动",
     "profile_hard": "硬切换",
     "profile_level": "剖面级别",
@@ -301,7 +298,6 @@
     "resolution_line": "云的步进以低于屏幕的分辨率运行，所以和全分辨率的地形相比，云的边缘看起来像方块。分辨率越高，帧率越低，大致与像素数量成比例。",
     "ring_cure": "逐像素 mip 抖动（默认关闭：实测从来没有更好，在云层内还更差）",
     "sample_anchored": "以采样点为锚的步进（从 v0.1272 起默认开启；关闭 = 旧的、会少算的步进，仅用于 A/B 对比：云会透光、漏掉整个云体、闪烁）",
-    "shape": "云形框架（关闭 = 旧的圆球形状，用于对比）",
     "sharp_base": "清晰的云底（云带的 0.5%，而不是 3%）",
     "source_legend": "白色 = 精细的缓存窗口，灰色 = 粗略的窗口，暗色 = 两者之外用公式计算的气柱。缓存关闭时，所有像素都是暗的。",
     "step_economy": "节省步数（按像素覆盖范围设下限 + 深处放宽步长）",
@@ -313,7 +309,6 @@
     "top_bound": "构建云体的上边界（D3：从上方步进时能找到薄的构建云；关闭 = 现在的 928 m 梳状步进，用于 A/B 对比）",
     "uniform_step": "均匀步长（只取决于距离；没有垂直项）",
     "wall_wander": "每升高 1.3 km 云壁偏移多少 km",
-    "warp_band": "扭曲只保留自身贴块能表现的频率（从 v0.1272 起默认开启；关闭 = 轮廓上有 3-20 m 的杂乱噪点）",
     "wide_edge": "宽云边（约 300 m 的渐变，辐射平滑的尺度）",
     "world_shape": "固定在世界中的云形（形状细节不再随镜头距离变化）"
   },
@@ -28214,8 +28209,6 @@
       "music_hint": "4a98ee"
     },
     "cloud_dev": {
-      "body_cache": "c26cdb",
-      "body_rind": "524403",
       "carve_floor": "746017",
       "ch_ambient": "f267b8",
       "ch_burial": "8953e5",
@@ -28260,7 +28253,6 @@
       "no_detail": "7042af",
       "no_fray": "752678",
       "no_puff": "862601",
-      "old_chord": "681321",
       "profile_auto": "6befa4",
       "profile_hard": "efa798",
       "profile_level": "e1ad8d",
@@ -28273,7 +28265,6 @@
       "resolution_line": "e76cce",
       "ring_cure": "60ddb9",
       "sample_anchored": "5cf169",
-      "shape": "2338a5",
       "sharp_base": "edb07c",
       "source_legend": "9062c2",
       "step_economy": "5869ab",
@@ -28285,7 +28276,6 @@
       "top_bound": "930068",
       "uniform_step": "8dd0db",
       "wall_wander": "dd83da",
-      "warp_band": "28d688",
       "wide_edge": "a0c1dc",
       "world_shape": "d4ccd3"
     },

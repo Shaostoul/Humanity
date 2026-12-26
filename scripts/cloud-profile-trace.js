@@ -86,7 +86,7 @@ const JITTER = +opt("jitter", "0");
 const CELL0 = 0.25, LEVELS = 6, NX = 512, NZ = 12, PAIRS = 6, SLICES_PER_LEVEL = 9, SLICE_COLS = 12;
 const GLOBAL_W = 2048, GLOBAL_H = 1024, GLOBAL_NZ = 4, GLOBAL_MIPS = 7;
 const BLEND_FRAC = 0.20, LOD0 = -2.0, LOD_LO = -2.0, LOD_HI = 0.0, F_EPS = 0.02;
-const ELEM_THIN_KM = 8.0, ELEM_SQUASH = 0.65;
+const ELEM_THIN_KM = 8.0;
 const pmod = (a, n) => ((a % n) + n) % n;
 const clamp = (x, a, b) => Math.min(Math.max(x, a), b);
 const mix = (a, b, t) => a + (b - a) * t;
@@ -122,11 +122,11 @@ function archIndex(tc) {
 }
 // cv2_elem_table_m(arch_i): (L_h, L_v) in metres, uncapped.
 function elemTableM(i) {
-  const w_lo = [300, 800, 1500, 3000], w_hi = [1200, 3000, 6000, 8000];
-  const a_lo = [0.45, 1.20, 0.12, 1.60], a_hi = [0.75, 2.60, 0.28, 3.20];
+  const w_lo = [300, 800, 1500, 6000], w_hi = [1200, 3000, 6000, 8000];
+  const a_lo = [0.38, 1.00, 0.10, 1.00], a_hi = [0.65, 1.80, 0.22, 1.30];
   i = clamp(i, 0, 3);
   const l_h = Math.sqrt(w_lo[i] * w_hi[i]);
-  return [l_h, l_h * (a_lo[i] + a_hi[i]) * 0.5 * ELEM_SQUASH];
+  return [l_h, l_h * (a_lo[i] + a_hi[i]) * 0.5];
 }
 // cloud_fr_elem_km(tc, reg, slab_km): (L_h, L_v) in km, L_v capped at the band.
 function elemKm(tc, reg, slab_km) {

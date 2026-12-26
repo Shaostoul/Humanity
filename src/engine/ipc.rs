@@ -2587,11 +2587,6 @@ pub(crate) fn poll_showcase_request(state: &mut EngineState) {
         }
         log::info!("Showcase: room_trim -> {}", humanity_ship::room_trim::trim_drawn());
     }
-    // {"cloud_chord_foot":"1"} restores the pre-v0.1268 chord-frozen
-    // detail scale, so one run can capture both sides of that change.
-    if let Some(t) = grab("cloud_chord_foot") {
-        state.gui_state.world_dev.cloud_dev_chord_foot = t == "1";
-    }
     // {"cloud_world_shape":"1"} evaluates the shape fields at a fixed
     // world level of detail instead of one keyed on camera distance.
     if let Some(t) = grab("cloud_world_shape") {
@@ -2610,13 +2605,9 @@ pub(crate) fn poll_showcase_request(state: &mut EngineState) {
     if let Some(t) = grab("cloud_wide_edge") {
         state.gui_state.world_dev.cloud_dev_wide_edge = t == "1";
     }
-    // {"cloud_edge_mul":"40"} / {"cloud_rind_wide":"600"}: runtime values
-    // for the wide-edge experiment (0 = shader constants).
+    // {"cloud_edge_mul":"40"}: the wide-edge experiment's own number (0 = the shader's).
     if let Some(m) = grab("cloud_edge_mul").and_then(|t| t.parse::<f32>().ok()) {
         state.gui_state.world_dev.cloud_dev_edge_mul = m;
-    }
-    if let Some(m) = grab("cloud_rind_wide").and_then(|t| t.parse::<f32>().ok()) {
-        state.gui_state.world_dev.cloud_dev_rind_wide_m = m;
     }
     // {"cloud_step_m":"60"}: fixed march step in metres (needs
     // cloud_uniform_step=1); 0 = off. The estimator-bias test.
@@ -2636,13 +2627,9 @@ pub(crate) fn poll_showcase_request(state: &mut EngineState) {
     if let Some(m) = grab("cloud_sigma_mul").and_then(|t| t.parse::<f32>().ok()) {
         state.gui_state.world_dev.cloud_dev_sigma_mul = m;
     }
-    // {"cloud_est":"1"}: the sample-anchored march; {"cloud_warp_bl":"1"}:
-    // warp band-limited to its own tile + rind/4 refine (v0.1272).
+    // {"cloud_est":"1"}: the sample-anchored march (v0.1272).
     if let Some(t) = grab("cloud_est") {
         state.gui_state.world_dev.cloud_dev_est = t == "1";
-    }
-    if let Some(t) = grab("cloud_warp_bl") {
-        state.gui_state.world_dev.cloud_dev_warp_bl = t == "1";
     }
     // {"cloud_norm_floor":"1"}: carve normaliser floor (design 2A).
     if let Some(t) = grab("cloud_norm_floor") {
@@ -2696,10 +2683,6 @@ pub(crate) fn poll_showcase_request(state: &mut EngineState) {
     // {"cloud_step_eco":"1"}: perf increment 2, step economy strength 0..1.
     if let Some(m) = grab("cloud_step_eco").and_then(|t| t.parse::<f32>().ok()) {
         state.gui_state.world_dev.cloud_dev_step_eco = m.clamp(0.0, 1.0);
-    }
-    // {"cloud_body_cache":"1"}: perf increment 3, the per-ray body cluster cache.
-    if let Some(t) = grab("cloud_body_cache") {
-        state.gui_state.world_dev.cloud_dev_body_cache = t == "1";
     }
     // {"cloud_field":"1"}: increment B 2.1, the three-octave domain warp.
     if let Some(t) = grab("cloud_field") {
@@ -2861,10 +2844,6 @@ pub(crate) fn poll_showcase_request(state: &mut EngineState) {
     // (4 = quarter, the historical default; 1 = full screen resolution).
     if let Some(r) = grab("cloud_res").and_then(|t| t.parse::<u32>().ok()) {
         state.gui_state.world_dev.cloud_dev_res_div = r.clamp(1, 4);
-    }
-    // {"cloud_shape":"0"} renders the pre-v0.1256 isotropic ball cluster.
-    if let Some(t) = grab("cloud_shape") {
-        state.gui_state.world_dev.cloud_dev_shape_off = t == "0";
     }
     // {"cloud_discard":"1"} paints the composite's discard reasons.
     if let Some(t) = grab("cloud_discard") {
