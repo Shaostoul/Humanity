@@ -12639,6 +12639,15 @@ twelve times. And the Sun's glare counted in the pixel but not in what is round 
 **Fix:** the brightest of the twelve looks does not count, and the glare counts in both. Test (graphics card): `the_sun_has_no_dark_copies_round_it`.
 Read from the shader and the film's picture; not run and not seen in the game yet.
 
+## BUG-NEW-45: the Sun's reflection on the sea was a hard white disc from the ship (FIXED 2026-12-26, found 2026-12-26)
+
+**Symptom:** from the ship's height a white disc a fifth of the Earth wide stood on the sea.
+
+**Cause:** the reflection is worked out from the waves' slopes (Cox and Munk) and was then multiplied by 5.5, a gain from when the Sun's strength was
+chosen by eye. In real light units that is brighter than any cloud.
+
+**Fix:** no gain, and where a pixel is kilometers of sea its waves are those of the oceans' mean wind, 7 m/s. Not seen in the game yet.
+
 ## BUG-NEW-43: dark specks on the Milky Way and in the Sun's glow, and stars as red as signal lamps (FIXED 2026-12-26, found 2026-12-26)
 
 **Symptom:** in the first film of the ship's arrival the bright sky round the Sun was strewn with dark dots, and single stars stood out deep red and blue.

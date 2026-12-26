@@ -2595,7 +2595,8 @@ fn fs_terrain(in: VertexOutput) -> FragOut {
             // Fresnel and bounded denominator: a broad, dim, wind-widened
             // ellipse (spec_p ~149 calm -> ~23 storm), physically right
             // for a pixel that spans kilometres of sea.
-            let u10_g = 2.0 + 13.0 * water_sea_state01();
+            // Out where a pixel is kilometres of sea the wind here is not the wind there: the oceans' mean, 7 m/s.
+            let u10_g = mix(2.0 + 13.0 * water_sea_state01(), 7.0, smoothstep(2000.0, 15000.0, footprint));
             let mss_g = 0.003 + 0.00512 * u10_g;
             let p_g = max(2.0 / max(mss_g, 1.0e-4) - 2.0, 8.0);
             let f_h_g = WATER_F0 + (1.0 - WATER_F0)
@@ -2606,18 +2607,13 @@ fn fs_terrain(in: VertexOutput) -> FragOut {
             );
             let spec = ((p_g + 2.0) / (2.0 * PI))
                 * pow(max(dot(normal, half_v), 0.0), p_g) / denom_g;
-            // 5.0: artistic gain restoring the old lobe's approved calm-sea
-            // peak scale (~1.65 vs the old 1.75 pre-tonemap) - the
-            // normalized physical lobe alone peaks ~0.33 because our sun
-            // "intensity" is an illuminance-scale constant, not the sun's
-            // true radiance (real glint radiance is sun radiance x Fresnel,
-            // ~1000x sky). Wind still redistributes: storm peaks ~0.28,
-            // wide and dim, which is what storm glitter does from orbit.
+            // No gain on it (2026-12-26): it had 5.5, from when the Sun was a number chosen by eye,
+            // and from the ship the sea was a hard white disc brighter than any cloud.
             // The camera's sun, or this body's own when it is in the sky
             // (body_sun, 80-fragment-shared.wgsl).
             let glint_sun = body_sun();
             let old_glint = glint_sun.rgb * glint_sun.w
-                * WATER_SPEC_GAIN * 5.0 * f_h_g * spec * day;
+                * f_h_g * spec * day;
             var presence = 0.0;
             if (has_tex && detail_on) {
                 presence = wave_presence(footprint);
