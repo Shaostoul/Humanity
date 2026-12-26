@@ -42,7 +42,7 @@ impl Storage {
 
     /// Every home of `world` open to everybody. Never whose they are.
     pub fn open_homes(&self, world: &str) -> Result<BTreeSet<String>, rusqlite::Error> {
-        self.with_conn(|conn| {
+        self.look_up(|conn| {
             let mut stmt = conn.prepare(&format!("SELECT p.plot_id {HELD} WHERE p.world_id = ?1 AND g.who = ?2"))?;
             let rows = stmt.query_map(params![world, HomeGuests::Everybody.as_str()], |r| r.get(0))?;
             rows.collect()

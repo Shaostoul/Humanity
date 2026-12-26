@@ -12469,3 +12469,15 @@ on red, green and blue (`renderer/eye_white.rs`), and what is far brighter than 
 - **Fix**: every connection has a mailbox of its own (`src/relay/post.rs`), and what is for one person goes into theirs alone.
 - **Held by**: `relay::post::tests::what_others_are_told_never_pushes_out_a_welcome`; that no private kind of message is ever
   told to everybody, `every_message_that_names_somebody_is_for_them`.
+
+## BUG-810: one line of chat held up everybody's movement on a processor core (FIXED 2026-12-26, found 2026-12-26)
+
+- **Found**: while the shared world looked for its own limit in the load test: on one core and on three some looks at the database took
+  up to 157 ms, and everything else on that thread waited with them.
+- **Cause**: a change counts only when it is safely on the disk, and the relay's thread waited for that itself; there is one for each
+  core. Roles, settings and homes were looked up on the same connection, some 250 times a second, in line behind such a change, the homes
+  with the whole shared world held meanwhile.
+- **Fix**: whoever waits for the database hands the rest of their thread's work to another one (`src/relay/storage/conn_lock.rs`,
+  `aside`), and what is looked up all the time is read beside whoever writes (`Storage::look_up`). Nothing is written down less safely.
+- **Held by**: `relay::storage::conn_lock::tests`, `whoever_waits_for_the_database_holds_nobody_up` and
+  `what_is_looked_up_all_the_time_waits_for_no_writer`.

@@ -178,8 +178,8 @@ impl WorldTimes {
         }
     }
 
-    /// The world was got at `by`, asked for at `asked`: the wait is noted, and the holding begins.
-    fn kept(&self, by: &Location<'_>, how: &str, asked: Option<Instant>) -> Option<Step<'_>> {
+    /// The world (or the database, storage/mod.rs) was got at `by`, asked for at `asked`: the wait is noted, and the holding begins.
+    pub(super) fn kept(&self, by: &Location<'_>, how: &str, asked: Option<Instant>) -> Option<Step<'_>> {
         let asked = asked?;
         let file = by.file().rsplit(['/', '\\']).next().unwrap_or_default();
         let place = format!("{file}:{} {how}", by.line());
@@ -221,7 +221,11 @@ pub fn start(state: std::sync::Arc<super::relay::RelayState>) {
     tokio::spawn(async move {
         loop {
             tokio::time::sleep(SAID_EVERY).await;
-            tracing::info!("{SAID_AS}{}", state.game_world.crowd.times.said());
+            let mut said = state.game_world.crowd.times.said();
+            if let (Some(all), serde_json::Value::Object(db)) = (said.as_object_mut(), state.db.times.said()) {
+                all.extend(db);
+            }
+            tracing::info!("{SAID_AS}{said}");
         }
     });
 }
