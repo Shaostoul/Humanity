@@ -6,7 +6,7 @@
 > `grep -i <word> docs/ai/code-map.md` before searching the source. Features (what a person can do)
 > are in `docs/FEATURES.md`; pages in `docs/PAGES.md`.
 
-2708 Rust files (1,190,995 lines) under `src/` and `crates/*/src/`; 259 JavaScript files (151,404 lines) under `web/`.
+2708 Rust files (1,191,052 lines) under `src/` and `crates/*/src/`; 259 JavaScript files (151,404 lines) under `web/`.
 
 ## Folders
 
@@ -1039,7 +1039,7 @@
 - `interact.rs` (829): INTERACTIONS IN THE WORLD (character animation rung 2b, 2026-11-10; docs/design/character-animation.md sections 3.3 and 17; the anchors and their poses are `humanity_animation::interact`). Main items: Placed, ObjectRef, SeatPlan, Engaged, InteractRuntime, ChairSlide, Handle, plan_seat (+17 more).
 - `ipc_gate.rs` (236): Which games answer dev request FILES (2026-12-12, a security fix: BUG-524, docs/ai/mcp.md, "Safety"). Main items: FileRequests, decide, now, now, set_for_this_thread, ENV_SWITCH.
 - `ipc_parse.rs` (307): Parsers and formatters lifted out of the dev IPC and the socket pump so they can be tested alone: screenshot request and done file, screen status, notification prefs, planet tooltip. Main items: ScreenshotSize, parse_screenshot_request, parse_screenshot_find, screenshot_output_path, screenshot_done_json, merge_provider_status, planet_tooltip_info, parse_pose5.
-- `ipc.rs` (7496): The dev IPC: file-drop requests under `debug/` (screenshot, showcase, camera, autopilot, screens, UI, cloud dumps, remote players, door points), each answered with a done file. Main items: ShowcasePin, PlaceSpec, RequestWatch, ViewPasses, UiIpcStage, UiIpc, StationPark, showcase_value (+72 more).
+- `ipc.rs` (7506): The dev IPC: file-drop requests under `debug/` (screenshot, showcase, camera, autopilot, screens, UI, cloud dumps, remote players, door points), each answered with a done file. Main items: ShowcasePin, PlaceSpec, RequestWatch, ViewPasses, UiIpcStage, UiIpc, StationPark, showcase_value (+72 more).
 - `key_cards.rs` (412): Key cards in the desktop app (2026-10-22, docs/design/key-cards.md): signing our own card, asking servers for other people's, checking every one, pinning, and the change notice. Main items: KeyCardsState, sign_own_card, on_identity, ensure_pins, want, people_to_seal_to, want_people, note_listed (+11 more).
 - `keybind_capture.rs` (213): Keybind CAPTURE step (Settings > Controls, 2026-08-12), extracted from lib.rs's raw winit keyboard arm per the monolith ratchet. Main items: handle_keybind_capture.
 - `launch_focus.rs` (440): Launch-focus policy: does this boot deserve the foreground? Main items: launch_audio, open_audio_on_click, launch_in_background, launch_show, quiet_asked, show_window_behind, show_window_behind_as, show_window_behind.
@@ -2513,7 +2513,7 @@
 - `sun_disc.rs` (633): THE SUN AS A BODY (2026-10-21): its disc at its true size, its photosphere, its brightness, and the glare a camera sees round it. Main items: aperture_from_setting_mm, angular_radius, disc_angular_radius, mesh_angular_radius, camera_pads, disc_energy_scale, limb_darkening, disc_mean_over_centre (+23 more).
 - `sun_glare.rs` (520): THE SUN'S GLARE, ON THE GPU (2026-10-21): how much of the disc each view can see, and the numbers the present pass adds the glare with. Main items: GlareParams, SunFrame, VisDisc, SunVisPass, with_glare, glare_for_view.
 - `sun_steps.rs` (57): THE SUN'S SHADOWS PAST THE NEAR VIEW (2026-12-23, docs/design/sun-cascades.md section 5). Main items: Step, steps, LEAST_TEXELS.
-- `surface_finishes.rs` (321): FINISHES (2026-12-23, renderer roadmap rung 4, docs/design/surface-finishes.md): how a surface takes light past its colour and its gloss. Main items: Packed, Own, Grain, Place, Relief, Finish, Finishes, FinishTable (+1 more).
+- `surface_finishes.rs` (347): FINISHES (2026-12-23, renderer roadmap rung 4, docs/design/surface-finishes.md): how a surface takes light past its colour and its gloss. Main items: Packed, Own, Grain, Place, Relief, Finish, Finishes, FinishTable (+2 more).
 - `surface_marks.rs` (263): MARKS ON SURFACES, the graphics half (2026-12-23, docs/design/surface-marks.md): stains, scorches, prints and scuffs, drawn onto whatever lies under them by the surface shader itself (assets/shader... Main items: Shape, MarkKind, Mark, MarksLevel, SurfaceMarks, levels, level, pack (+1 more).
 - `surface_relief.rs` (176): SURFACE RELIEF (2026-12-23, docs/design/surface-relief.md): stones, bark and the joints between bricks and boards are raised instead of painted on, and shade each other. Main items: Level, Kind, Relief, SurfaceRelief, levels, FILE, DEFAULT_LEVEL, GROUND_ROOM.
 - `surface.rs` (372): Surface + render-target LIFECYCLE: everything that creates, reconfigures, acquires or resizes the things a frame is drawn INTO. Main items: SurfaceError, next_texture, watch_device, gpu_lost, kept_instance, kept_adapter, vsync_present_mode, pending_mode_change.

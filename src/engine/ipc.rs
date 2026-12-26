@@ -2357,6 +2357,16 @@ pub(crate) fn poll_showcase_request(state: &mut EngineState) {
         };
         log::info!("Showcase: surface_finishes -> {t}");
     }
+    // {"skin_pores":"0"}: faces without pores, fine lines and creases; {"own_eyes":"0"}: eyes in one colour, as with no
+    // finish; "1" is both as they are. Each alone, to see it and to time it.
+    if let Some(t) = grab("skin_pores") {
+        gpu!(state).renderer.leave_out(|l| l.pores = t == "0");
+        log::info!("Showcase: skin_pores -> {t}");
+    }
+    if let Some(t) = grab("own_eyes") {
+        gpu!(state).renderer.leave_out(|l| l.eyes = t == "0");
+        log::info!("Showcase: own_eyes -> {t}");
+    }
     // {"see_through":"listed"}: glass and film drawn in the order they were listed, the red twin of farthest
     // first (renderer/see_through.rs); "auto" is farthest first.
     if let Some(t) = grab("see_through") {

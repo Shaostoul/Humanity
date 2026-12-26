@@ -78,7 +78,8 @@ The bodies' eyes have their picture coordinates laid flat round the front of the
 ## Settings and modes
 
 Settings > Graphics > Skin, cloth and paint: on, or off (colour and gloss alone, as before). The dev request
-`{"surface_finishes":"0"}` is the red twin.
+`{"surface_finishes":"0"}` is the red twin; `{"skin_pores":"0"}` leaves out the pores, lines and creases alone and
+`{"own_eyes":"0"}` the eyes, to see and time each by itself ("1" puts it back).
 
 ## Not yet
 
