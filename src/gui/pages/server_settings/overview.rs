@@ -32,7 +32,8 @@ use crate::gui::{ChatChannel, GuiState, RelayAdminStats};
 const AGAIN_S: f64 = 60.0;
 /// The disk's use from which it wants a look, and from which something is wrong, in percent.
 const DISK: [u32; 2] = [80, 95];
-/// The age from which the last backup is too old. A server makes one a day.
+/// The age from which the last backup is too old. A server makes one every six hours (src/relay/mod.rs), and one set up
+/// by scripts/provision-vps.sh every half hour as well.
 const OLD_BACKUP_S: u64 = 2 * 24 * 60 * 60;
 
 /// What this part keeps for as long as the app runs. The answers are one server's.
