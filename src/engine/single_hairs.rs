@@ -41,7 +41,7 @@ impl Eye {
     pub(crate) fn sees(&self, def: &Single, head: Vec3, wide_m: f32, in_mirror: bool) -> Option<HairDraw> {
         let m = head.distance(if in_mirror { self.behind_glass? } else { self.at });
         let share = def.share(m * self.half / PLAIN_HALF);
-        (share > 0.0).then_some(HairDraw { hairs: Hairs::Head, body: 0, material: 0, model_index: 0, share, wide_m, at: head, tall_m: 2.0 * self.half * m, in_mirror })
+        (share > 0.0).then_some(HairDraw { hairs: Hairs::Head, body: 0, material: 0, model_index: 0, share, springs: false, wide_m, at: head, tall_m: 2.0 * self.half * m, in_mirror })
     }
 }
 

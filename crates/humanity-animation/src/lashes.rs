@@ -39,7 +39,7 @@ impl FaceRig {
                 let sides = self.row(side, up, lid, long * self.size, skin);
                 let joint = self.first + side + if up { 0 } else { 2 };
                 for pair in sides.windows(2) {
-                    hair.strips.push(HairStrip { first: points.len() as u32, pieces: PIECES, column: 0, coat: false, coils: false, blunt: false });
+                    hair.strips.push(HairStrip { first: points.len() as u32, pieces: PIECES, column: 0, coat: false, springs: 0, blunt: false });
                     for k in 0..=PIECES as usize {
                         for (across, s) in pair.iter().enumerate() {
                             let (at, uv) = (s.at[k], [across as f32, k as f32 / PIECES as f32]);

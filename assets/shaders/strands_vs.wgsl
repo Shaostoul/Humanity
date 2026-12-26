@@ -11,9 +11,15 @@
 // so a hair behind another costs no light. `@invariant` keeps the two at the same depth to the last bit.
 //
 // Lashes come the same way, from strips on the lids: their second joint is the lid's, where the hair's is the chest's.
+//
+// TIGHT COILS are springs a few millimetres wide, several side by side in a strip, as the strip's own picture shows them
+// (hair.ron `single: springs`): each hair winds round the middle of its spring. They are drawn over the last centimetres
+// of a strip alone, in as many bits as their turns ask for, and the strips stay behind them: seen from outside, nothing
+// tells what lies further in.
 
 const STRAND_PIECES: u32 = 4u; // of a strip in one run (strands.rs RUN_PIECES)
 const STRAND_BITS: u32 = 2u; // straight bits to a piece
+const STRAND_PART: f32 = 128.0; // a run's beginning and length are in parts of a piece this small
 const STRAND_POINT_WORDS: u32 = 12u; // SkinnedVertex: position, normal, uv, four joints of 16 bits, four weights of 16
 
 struct StrandDraw {
@@ -27,13 +33,17 @@ struct StrandDraw {
     // x the share of loose hairs, y how many times as much they stray, z how much shorter than the strip the shortest is, w
     // over how much of its length a hair narrows to its point
     loose: vec4<f32>,
+    // Tight coils: x how often one winds over the whole height of the picture, y how wide it winds, as a share of the
+    // strip's width, z how much hair that height shows, metres
+    springs: vec4<f32>,
 };
 
 @group(1) @binding(1) var<storage, read> strand_palette: array<vec4<f32>>;
 @group(1) @binding(2) var<storage, read> strand_prev_palette: array<vec4<f32>>;
 @group(1) @binding(3) var<storage, read> strand_points: array<u32>;
-// x the strip's first point (from the body's), y the piece it begins at and the strip's pieces << 16, z the strip's
-// number, w how full of hairs it is (0 to 255), 256: of tight coils, 512: it ends blunt
+// x the strip's first point (from the body's), y where the run begins (in parts of a piece) and the strip's pieces << 16, z
+// the strip's number, w how full of hairs it is (0 to 255), 256: it ends blunt, << 12 how many tight coils lie side by side
+// in it (0: none), << 16 how long the run is (in parts of a piece)
 @group(1) @binding(4) var<storage, read> strand_runs: array<vec4<u32>>;
 @group(1) @binding(5) var<uniform> strand_draw: StrandDraw;
 
@@ -81,8 +91,9 @@ fn strand_apply_prev(m: u32, p: vec4<f32>) -> vec3<f32> {
 fn vs_strand(@builtin(vertex_index) corner: u32, @builtin(instance_index) instance: u32) -> StrandOutput {
     let run = strand_runs[strand_draw.at.y + instance % strand_draw.at.z];
     let hair = instance / strand_draw.at.z;
-    let begins = run.y & 0xffffu;
+    let begins = f32(run.y & 0xffffu) / STRAND_PART;
     let pieces = run.y >> 16u;
+    let springs = (run.w >> 12u) & 15u;
     var out: StrandOutput;
     out.inst_data = vec4<f32>(0.0);
     // A strip that shows fewer hairs has fewer; the last one comes in by its width.
@@ -93,18 +104,18 @@ fn vs_strand(@builtin(vertex_index) corner: u32, @builtin(instance_index) instan
     }
 
     let id = run.z * 1009u + hair * 31u;
-    let x = min(f32(begins) + f32(corner / 2u) / f32(STRAND_BITS), f32(pieces));
+    let x = min(begins + f32(run.w >> 16u) / STRAND_PART * f32(corner / 2u) / f32(STRAND_PIECES * STRAND_BITS), f32(pieces));
     let i = min(u32(x), pieces - 1u);
     let f = x - f32(i);
     let t = x / f32(pieces);
 
     // Its place across the strip, by the golden ratio: one more hair moves none of the others. Then the lock it is in,
-    // drawing it in the more the further along.
-    let place = fract(strand_hash(run.z * 13u + 5u) + f32(hair) * 0.6180339887);
-    let locks = max(floor(strand_draw.locks.x), 1.0);
+    // drawing it in the more the further along. (In tight coils: the spring it is in, one after another.)
+    let locks = select(max(floor(strand_draw.locks.x), 1.0), f32(springs), springs > 0u);
+    let place = select(fract(strand_hash(run.z * 13u + 5u) + f32(hair) * 0.6180339887), (f32(hair % max(springs, 1u)) + 0.5) / locks, springs > 0u);
     let lock = min(floor(place * locks), locks - 1.0);
     let middle = (lock + 0.5 + 0.5 * (strand_hash(run.z * 7u + u32(lock)) - 0.5)) / locks;
-    let across = mix(place, middle, strand_draw.locks.y * smoothstep(0.0, 0.6, t));
+    let across = mix(place, middle, select(strand_draw.locks.y * smoothstep(0.0, 0.6, t), 1.0, springs > 0u));
 
     // Along the strip as one smooth curve through its rings (Catmull and Rom's).
     let ring = array<u32, 4>(max(i, 1u) - 1u, i, i + 1u, min(i + 2u, pieces));
@@ -118,7 +129,7 @@ fn vs_strand(@builtin(vertex_index) corner: u32, @builtin(instance_index) instan
     let f2 = f * f;
     let f3 = f2 * f;
     var at = p[1] * (2.0 * f3 - 3.0 * f2 + 1.0) + m1 * (f3 - 2.0 * f2 + f) + p[2] * (3.0 * f2 - 2.0 * f3) + m2 * (f3 - f2);
-    let along = normalize((p[1] - p[2]) * (6.0 * f2 - 6.0 * f) + m1 * (3.0 * f2 - 4.0 * f + 1.0) + m2 * (3.0 * f2 - 2.0 * f) + vec3<f32>(0.0, 1.0e-9, 0.0));
+    var along = normalize((p[1] - p[2]) * (6.0 * f2 - 6.0 * f) + m1 * (3.0 * f2 - 4.0 * f + 1.0) + m2 * (3.0 * f2 - 2.0 * f) + vec3<f32>(0.0, 1.0e-9, 0.0));
 
     // The strip here: which way is across it, out of the head, and up from it.
     let a = run.x + i * 2u;
@@ -130,14 +141,35 @@ fn vs_strand(@builtin(vertex_index) corner: u32, @builtin(instance_index) instan
 
     // A lock is round: thick in its middle, thin at its sides.
     let in_lock = (place * locks - lock) * 2.0 - 1.0;
-    let deep = (strand_hash(id + 1u) * 2.0 - 1.0) * sqrt(max(1.0 - in_lock * in_lock, 0.0));
+    var deep = (strand_hash(id + 1u) * 2.0 - 1.0) * sqrt(max(1.0 - in_lock * in_lock, 0.0));
     let ease = smoothstep(0.0, 0.12, t);
     // It strays, slowly from side to side; a few stray much more, and out of the head.
     let more = select(1.0, strand_draw.loose.y, strand_hash(id + 2u) < strand_draw.loose.x);
     let s1 = sin(6.2831853 * (strand_hash(id + 3u) + t * (1.5 + 2.5 * strand_hash(id + 4u))));
     let s2 = sin(6.2831853 * (strand_hash(id + 5u) + t * (1.5 + 2.5 * strand_hash(id + 6u))));
     let stray = strand_draw.locks.w * more * ease * (0.4 + t);
-    at = at + up * (deep * strand_draw.locks.z * ease) + (side * s1 + up * s2) * stray + head_out * (0.5 * stray * (1.0 - 1.0 / more));
+    // How far down the picture, and its tip: a point, over the last part of its own length, which is a little shorter than
+    // the strip's; hair cut straight across ends together.
+    let down = mix(bitcast<f32>(strand_word(a, 7u)), bitcast<f32>(strand_word(a + 2u, 7u)), f);
+    let blunt = (run.w & 256u) != 0u;
+    let ends = 1.0 - strand_hash(id + 8u) * select(strand_draw.loose.z, 0.04, blunt);
+    var taper = 1.0 - smoothstep(ends - select(strand_draw.loose.w, 0.08, blunt), ends, t);
+    if (springs > 0u) {
+        // Round the middle of its spring, which has a width, a tightness, a hand and an end of its own; its hairs lie side
+        // by side round it, and it draws in at the end.
+        let spring = run.z * 17u + u32(lock) * 5u + 3u;
+        let last = 1.0 - 0.03 * strand_hash(spring) - 0.008 * strand_hash(id + 8u);
+        taper = 1.0 - smoothstep(last - 0.02, last, down);
+        let winds = 6.2831853 * strand_draw.springs.x * (0.85 + 0.35 * strand_hash(spring + 1u)) * select(-1.0, 1.0, strand_hash(spring + 2u) < 0.5);
+        let angle = winds * down + 6.2831853 * strand_hash(spring + 3u) + 1.5 * (strand_hash(id + 1u) - 0.5);
+        let round = length(wide) * strand_draw.springs.y * (0.75 + 0.5 * strand_hash(spring + 4u)) * (0.85 + 0.3 * strand_hash(id + 2u)) * (1.0 - 0.55 * smoothstep(last - 0.06, last, down));
+        let from_middle = side * sin(angle) + up * cos(angle);
+        at = at + from_middle * round;
+        along = normalize(along + (side * cos(angle) - up * sin(angle)) * (winds * round / strand_draw.springs.z));
+        deep = dot(from_middle, head_out);
+    } else {
+        at = at + up * (deep * strand_draw.locks.z * ease) + (side * s1 + up * s2) * stray + head_out * (0.5 * stray * (1.0 - 1.0 / more));
+    }
 
     // Bent as the strip is: the head's joint, and the chest's further down.
     let joints = strand_word(a, 8u);
@@ -159,10 +191,6 @@ fn vs_strand(@builtin(vertex_index) corner: u32, @builtin(instance_index) instan
     let row = vec3<f32>(camera.view_proj[0].y, camera.view_proj[1].y, camera.view_proj[2].y);
     let mid_clip = camera.view_proj * vec4<f32>(world, 1.0);
     let pixel = 2.0 * max(mid_clip.w, 0.0) / (length(row) * strand_draw.hairs.w);
-    // Its tip: a point, over the last part of its own length, which is a little shorter than the strip's; hair cut
-    // straight across ends together.
-    let ends = 1.0 - strand_hash(id + 8u) * select(strand_draw.loose.z, 0.04, (run.w & 512u) != 0u);
-    let taper = 1.0 - smoothstep(ends - select(strand_draw.loose.w, 0.08, (run.w & 512u) != 0u), ends, t);
     let half_wide = 0.5 * max(strand_draw.hairs.y * strand_draw.hairs.z, pixel * strand_draw.hairs.z) * here * taper;
     let to_eye = camera.view_pos.xyz - world;
     let sideways = cross(runs_to, to_eye);
@@ -177,8 +205,8 @@ fn vs_strand(@builtin(vertex_index) corner: u32, @builtin(instance_index) instan
     // Lit as the head is round, square to itself.
     let round_way = faces - runs_to * dot(faces, runs_to);
     out.world_normal = round_way / max(length(round_way), 1.0e-6);
-    out.uv = vec2<f32>(across, bitcast<f32>(strand_word(a, 7u)) + (bitcast<f32>(strand_word(a + 2u, 7u)) - bitcast<f32>(strand_word(a, 7u))) * f);
-    out.pack = vec2<f32>(select(8.0, 16.0, (run.w & 256u) != 0u) + 0.999 * strand_hash(id + 7u), deep);
+    out.uv = vec2<f32>(across, down);
+    out.pack = vec2<f32>(select(8.0, 16.0, springs > 0u) + 0.999 * strand_hash(id + 7u), deep);
     out.wind_offset = runs_to;
     return out;
 }

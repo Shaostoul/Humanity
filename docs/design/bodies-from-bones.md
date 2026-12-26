@@ -240,7 +240,13 @@ numbers, so any style can be longer, curlier, fuller or parted elsewhere, and a 
 - **It moves** with the head, and lower down more and more with the chest, so long hair stays on the shoulders when the head
   turns. It does not swing yet.
 - **Its picture** is our own drawing (`scripts/gen-hair-sheet.js`): eight bundles of hairs side by side, from full and straight to
-  loose coils. The hair's colour, light and soft edges are those hair had already.
+  springs. The hair's colour, light and soft edges are those hair had already.
+- **Tight coils are springs.** The hair of an afro winds into springs a few millimetres wide, much finer than a strip. Until
+  2026-12-25 each strip, 34 mm wide, was itself wound every 15 mm in three straight pieces: a heap of folded shards that from
+  close by was one black shape. Now the strips run smoothly outward and the springs are in the picture, each of ten hairs side
+  by side, light where a turn comes to the front and dark at its back. A spring is as tight in short hair as in long, because the
+  picture's height always stands for 170 mm of hair and a short strip shows its lower end. An afro has 1000 such strips for the 560 it
+  had, and still a third fewer triangles (`springs` in `hair.ron`).
 - **Coils and waves shine softly.** The shine runs along one direction for each piece of a strip, which is right for straight hair. In a
   coil the hairs point every way, and the first close picture of an afro showed a heap of flat shards in the sun. Beside
   each bundle the picture now says how far its hairs wind, and the shine is spread that much wider. Coiled hair is also
@@ -264,10 +270,14 @@ in runs), `src/engine/single_hairs.rs` (who, and how much), `src/renderer/strand
 
 - **The strips are the guides.** Nothing new is grown: the graphics card makes each hair from the strip it lies on, as a ribbon
   that turns to the eye and is never thinner than a pixel. So every style, slider and movement works as before, and there is
-  nothing to load. A head keeps only the list of its strips, 64 KB.
+  nothing to load. A head keeps only the list of its strips, 97 KB.
 - **What makes it look like hair:** the hairs of a strip draw together into four locks, a lock is round (2.5 mm deep), each hair
   strays a little and one in fifteen a good deal, each has its own tone, those deep in a lock see less of the sky, and each
   ends in a point, a little sooner or later than the next.
+- **Tight coils are drawn as springs**, two hairs to each, wound as the strip's picture shows them: every one with its own width,
+  tightness and hand, dark where it turns inward. They come over the last 4 cm of a strip alone, and the strips stay whole
+  behind them. Drawn without the strips, an afro had holes in it, and all of its length hair by hair would be five times the
+  triangles for what nobody sees. About 0.9 million triangles for an afro, 0.4 for short coils.
 - **No jump.** Between 2.4 m and 1.6 m the strips dissolve while the hairs come in, each taking the pixels the other leaves.
   Zoomed in twice, that happens at twice the distance. Hairs come one at a time as you walk up, and none ever moves
   to make room. In a mirror your own head counts from the glass and back; there the strips go only once all the hairs are in.

@@ -1520,7 +1520,7 @@ pub fn build_person(body: &LoadedBody, base: &BodyBase, look: &LookLibrary, huma
                 .collect();
             // The strips, which single hairs take the place of up close, and the coat, which stays: a primitive each.
             let coat = hair.strips.iter().find(|s| s.coat).map_or(vertices.len(), |s| s.first as usize);
-            let made = crate::strands::strands(&hair, &look.hair.single.full, model.primitives.len(), 0);
+            let made = crate::strands::strands(&hair, &look.hair.single, model.primitives.len(), 0);
             if !made.runs.is_empty() {
                 strands.push(made);
             }
@@ -1652,7 +1652,7 @@ pub fn build_person(body: &LoadedBody, base: &BodyBase, look: &LookLibrary, huma
             let Part::Garment(g) = *part else { continue };
             let Some(gar) = look.garments.get(g).filter(|g| g.def.kind == GarmentKind::Lashes) else { continue };
             let (hair, points) = face.lashes(&near, &look.hair.lashes, &gar.def.id);
-            let made = crate::strands::strands(&hair, &[1.0], k, model.primitives[k].vertices.len());
+            let made = crate::strands::strands(&hair, &look.hair.single, k, model.primitives[k].vertices.len());
             if !made.runs.is_empty() {
                 model.primitives[k].vertices.extend(points);
                 strands.push(crate::strands::Strands { lashes: true, ..made });

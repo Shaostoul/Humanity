@@ -12,13 +12,13 @@
 //! of `skinning`, whose pool, palette and frame it shares.
 
 use super::*;
-use humanity_core::hair_recipe::{Single, SingleLevel, Strand};
+use humanity_core::hair_recipe::{Single, SingleLevel, Springs, Strand};
 use std::cell::Cell;
 
 const WGSL: &str = include_str!(concat!(env!("HUMANITY_REPO_ROOT"), "/assets/shaders/strands_vs.wgsl"));
 /// The most runs one person has (`humanity_animation::strands::MOST_RUNS`; this module compiles in the relay build, which
 /// has no animation crate, so it is written here and held equal by `engine::animation`'s tests).
-pub const MOST_RUNS: u32 = 4160;
+pub const MOST_RUNS: u32 = 6208;
 /// The corners of one run of a hair: eight straight bits, a strip of triangles.
 const CORNERS: u32 = 18;
 /// And its triangles.
@@ -60,6 +60,8 @@ pub struct HairDraw {
     pub model_index: u32,
     /// How much of their hair is single hairs, 0 to 1.
     pub share: f32,
+    /// It is of tight coils (hair.ron `single: springs`).
+    pub springs: bool,
     /// How wide a strip of it is, metres.
     pub wide_m: f32,
     /// Where their head is, where the scene's lists are drawn.
@@ -85,12 +87,19 @@ struct StrandDraw {
     hairs: [f32; 4],
     locks: [f32; 4],
     loose: [f32; 4],
+    springs: [f32; 4],
 }
 
 impl StrandDraw {
-    /// How such hairs lie, with nothing yet of whose they are.
-    fn like(s: &Strand) -> Self {
-        StrandDraw { at: [0; 4], hairs: [0.0; 4], locks: [s.locks, s.gather, s.deep_mm * 0.001, s.stray_mm * 0.001], loose: [s.loose.0, s.loose.1, s.ends, s.point] }
+    /// How such hairs lie, and tight coils wind, with nothing yet of whose they are.
+    fn like(s: &Strand, c: &Springs) -> Self {
+        StrandDraw {
+            at: [0; 4],
+            hairs: [0.0; 4],
+            locks: [s.locks, s.gather, s.deep_mm * 0.001, s.stray_mm * 0.001],
+            loose: [s.loose.0, s.loose.1, s.ends, s.point],
+            springs: [c.turns, c.round, c.tall_mm * 0.001, 0.0],
+        }
     }
 }
 
@@ -306,7 +315,10 @@ impl Renderer {
         // (place among the numbers, handle, hairs wanted)
         let heads: Vec<(usize, usize, f32)> = (st.draws.iter().enumerate())
             .filter(|(_, d)| (mirror || !d.in_mirror) && super::super::local_shadows::sphere_in(&planes, d.at, REACH_M))
-            .filter_map(|(i, d)| Some((i, own.handle_of(d.body)?, kind(d.hairs).hairs(level.most, d.wide_m, d.tall_m / high))))
+            .filter_map(|(i, d)| {
+                let many = if d.springs { look.springs.hairs().min(level.most) } else { kind(d.hairs).hairs(level.most, d.wide_m, d.tall_m / high) };
+                Some((i, own.handle_of(d.body)?, many))
+            })
             .collect();
         let thicker = fit(heads.iter().map(|&(place, h, hairs)| (st.held[h][st.draws[place].hairs as usize].runs, hairs)), level.thousand);
         let mut bytes = vec![0u8; st.draws.len() * STEP as usize];
@@ -321,8 +333,8 @@ impl Renderer {
             let hairs = (wanted / thicker).max(1.0);
             let numbers = StrandDraw {
                 at: [sk.bodies[draw.body].base_vertex + held.first_point, handle as u32 * MOST_RUNS + held.first_run, held.runs, draw.model_index],
-                hairs: [hairs, s.thick_mm * 0.001, thicker, high],
-                ..StrandDraw::like(s)
+                hairs: [hairs, if draw.springs { look.springs.thick_mm } else { s.thick_mm } * 0.001, thicker, high],
+                ..StrandDraw::like(s, &look.springs)
             };
             let at = place * STEP as usize;
             bytes[at..at + std::mem::size_of::<ObjectUniforms>()].copy_from_slice(bytemuck::bytes_of(&object));

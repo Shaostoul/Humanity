@@ -1586,9 +1586,10 @@ fn fs_surface(in: VertexOutput) -> FragOut {
             metallic = 0.0;
             roughness = 0.95;
             out_alpha = 1.0;
-            ao = ao * (0.775 + 0.225 * in.pack.y);
             if (in.pack.x > 15.5) {
-                ao = ao * (1.0 - 0.8 * (1.0 - smoothstep(0.0, 0.9, in.uv.y)));
+                ao = ao * (0.65 + 0.35 * in.pack.y) * (1.0 - 0.8 * (1.0 - smoothstep(0.0, 0.9, in.uv.y)));
+            } else {
+                ao = ao * (0.775 + 0.225 * in.pack.y);
             }
             g_strand = normalize(in.wind_offset);
             normal = normalize(normal - g_strand * dot(normal, g_strand));

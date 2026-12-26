@@ -49,6 +49,7 @@ pub struct Single {
     pub lashes: Strand,
     /// One for each column of the picture.
     pub full: Vec<f32>,
+    pub springs: Springs,
     pub levels: Vec<SingleLevel>,
 }
 
@@ -176,6 +177,32 @@ pub struct Reach {
     pub part_cm: f32,
 }
 
+/// Tight coils: springs too small for a strip's own line, in the picture and in the single hairs (the file says what each
+/// number does).
+#[derive(Debug, Clone, PartialEq, Deserialize)]
+pub struct Springs {
+    pub from: u32,
+    pub tall_mm: f32,
+    pub turns: f32,
+    pub round: f32,
+    pub side: Vec<u32>,
+    pub each: u32,
+    pub thick_mm: f32,
+    pub tip_mm: f32,
+}
+
+impl Springs {
+    /// How many springs lie side by side in a strip that shows `column` of the picture; 0: that column has none.
+    pub fn side(&self, column: u32) -> u32 {
+        column.checked_sub(self.from).and_then(|k| self.side.get(k as usize)).copied().unwrap_or(0)
+    }
+
+    /// The most hairs any strip of them has.
+    pub fn hairs(&self) -> f32 {
+        (self.side.iter().copied().max().unwrap_or(1) * self.each) as f32
+    }
+}
+
 /// How hair of one curl behaves; millimetres, but for `soft` in metres.
 #[derive(Debug, Clone, PartialEq, Deserialize)]
 pub struct Curl {
@@ -194,6 +221,12 @@ pub struct Curl {
     pub columns: Vec<u32>,
     pub coat: u32,
     pub fine: u32,
+    #[serde(default = "one")]
+    pub wound: f32,
+}
+
+fn one() -> f32 {
+    1.0
 }
 
 impl Curl {
@@ -217,6 +250,7 @@ impl Curl {
             columns: near.columns.clone(),
             coat: near.coat,
             fine: near.fine,
+            wound: m(self.wound, o.wound),
         }
     }
 }
@@ -294,6 +328,20 @@ impl HairRecipe {
                 within(&format!("single: {whose}: {what}"), v, lo, hi)?;
             }
         }
+        let s = &h.springs;
+        for (what, v, lo, hi) in [
+            ("tall_mm", s.tall_mm, 20.0, 1000.0),
+            ("turns", s.turns, 1.0, 100.0),
+            ("round", s.round, 0.0, 0.5),
+            ("each", s.each as f32, 1.0, 16.0),
+            ("thick_mm", s.thick_mm, 0.02, 1.0),
+            ("tip_mm", s.tip_mm, 1.0, s.tall_mm),
+        ] {
+            within(&format!("single: springs: {what}"), v, lo, hi)?;
+        }
+        if s.from + s.side.len() as u32 != r.sheet.columns || s.side.iter().any(|n| !(1..=15).contains(n)) {
+            return Err("single: springs: side has a number from 1 to 15 for each of the sheet's columns from `from` on".into());
+        }
         for (id, up, low) in &r.lashes.long_mm {
             within(&format!("lashes: long_mm of {id}"), up.min(*low), 0.5, 30.0)?;
             within(&format!("lashes: long_mm of {id}"), up.max(*low), 0.5, 30.0)?;
@@ -348,6 +396,7 @@ impl HairRecipe {
                 ("width", c.width, 1.0, 100.0),
                 ("turn", c.turn, 0.0, 1.0),
                 ("per", c.per, 2.0, 16.0),
+                ("wound", c.wound, 1.0, 10.0),
             ] {
                 within(&of(what), v, lo, hi)?;
             }
@@ -428,6 +477,8 @@ mod tests {
     fn a_bad_hair_file_is_refused_by_name() {
         for (from, to, want) in [
             ("id: \"hair_afro\", top_cm: 32", "id: \"hair_afro\", top_cm: 0", "style hair_afro: top_cm"),
+            ("side: [5, 3]", "side: [5]", "springs: side"),
+            ("tip_mm: 40", "tip_mm: 400", "springs: tip_mm"),
             ("id: \"hair_wavy\"", "id: \"hair_afro\"", "style \"hair_afro\""),
             ("columns: [6, 6, 7], coat: 6", "columns: [6, 6, 8], coat: 6", "curl 1: its columns"),
             ("(at: 0.15,", "(at: 0.95,", "curls go from"),

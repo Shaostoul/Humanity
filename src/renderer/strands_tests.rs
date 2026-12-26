@@ -107,7 +107,9 @@ fn a_strip_becomes_hairs() {
         // The person's own matrix, the shapes' two, the head's and the chest's.
         palette.extend(if (1..3).contains(&m) { [[0.0; 4]; 3] } else { [[1.0, 0.0, 0.0, 0.0], [0.0, 1.0, 0.0, 0.0], [0.0, 0.0, 1.0, 0.0]] });
     }
-    let runs = [[0u32, 8 << 16, 3, 255], [0, 4 | 8 << 16, 3, 255]];
+    // Two runs of four pieces, a piece being 128 parts; then the same strip as one spring.
+    let half = |spring: u32| [[0u32, 8 << 16, 3, 255 | spring << 12 | 512 << 16], [0, 512 | 8 << 16, 3, 255 | spring << 12 | 512 << 16]];
+    let runs = [half(0), half(1)].concat();
     let eye = Vec3::new(0.0, 0.0, 0.5);
     let tall = 0.2_f32;
     let vp = glam::camera::rh::proj::directx::perspective(2.0 * (tall * 0.5 / eye.z).atan(), 1.0, 0.01, 10.0) * Mat4::from_translation(-eye);
@@ -116,11 +118,13 @@ fn a_strip_becomes_hairs() {
     cam.extend(vp.to_cols_array());
     let cam = make(bytemuck::cast_slice(&cam), uniform);
     let (points, palette, runs) = (make(bytemuck::cast_slice(&points), storage), make(bytemuck::cast_slice(&palette), storage), make(bytemuck::cast_slice(&runs), storage));
-    let mut look = humanity_core::hair_recipe::HairRecipe::parse(include_str!(concat!(env!("HUMANITY_REPO_ROOT"), "/data/characters/hair.ron"))).unwrap().single.hair;
+    let single = humanity_core::hair_recipe::HairRecipe::parse(include_str!(concat!(env!("HUMANITY_REPO_ROOT"), "/data/characters/hair.ron"))).unwrap().single;
+    let (mut look, mut springs) = (single.hair, single.springs);
     look.loose = (0.0, 1.0);
-    let draw = |hairs: f32, thicker: f32| -> Vec<bool> {
+    (springs.turns, springs.round) = (2.0, 0.3);
+    let draw_from = |first: u32, hairs: f32, thicker: f32| -> Vec<bool> {
         let picture = make(&vec![0u8; (PX * PX * 4) as usize], storage);
-        let numbers = StrandDraw { at: [0, 0, 2, 0], hairs: [hairs, look.thick_mm * 0.001, thicker, PX as f32], ..StrandDraw::like(&look) };
+        let numbers = StrandDraw { at: [0, first, 2, 0], hairs: [hairs, look.thick_mm * 0.001, thicker, PX as f32], ..StrandDraw::like(&look, &springs) };
         let numbers = make(bytemuck::bytes_of(&numbers), uniform);
         let group = |n: u32, of: &[(u32, &wgpu::Buffer)]| {
             let entries: Vec<_> = of.iter().map(|&(binding, b)| wgpu::BindGroupEntry { binding, resource: b.as_entire_binding() }).collect();
@@ -148,6 +152,7 @@ fn a_strip_becomes_hairs() {
         let lit = bytemuck::cast_slice::<u8, u32>(&back.slice(..).get_mapped_range().expect("mapped")).iter().map(|&w| w == 1).collect();
         lit
     };
+    let draw = |hairs: f32, thicker: f32| draw_from(0, hairs, thicker);
     // Rows of the picture by how far down the strip they are, and the pixels lit in each.
     let row = |lit: &[bool], down: f32| -> Vec<u32> {
         let y = ((tall * 0.5 - 0.08 + 0.16 * down) / tall * PX as f32) as u32;
@@ -166,6 +171,17 @@ fn a_strip_becomes_hairs() {
     let four = draw(4.0, 1.0);
     assert!(four.iter().zip(&eight).all(|(a, b)| !a || *b), "half as many are some of the same");
     assert!(four.iter().filter(|x| **x).count() * 4 < eight.iter().filter(|x| **x).count() * 3);
+    // A tight coil winds from side to side of its middle: two turns cross it four times, and stay within how wide it is.
+    let spring = draw_from(2, 1.0, 1.0);
+    let sides: Vec<f32> = (0..60).filter_map(|k| {
+        let on = row(&spring, 0.02 + 0.014 * k as f32);
+        (!on.is_empty()).then(|| on.iter().map(|&x| x as f32 + 0.5 - PX as f32 * 0.5).sum::<f32>() / on.len() as f32)
+    }).collect();
+    let (least, most) = sides.iter().fold((f32::MAX, f32::MIN), |(a, b), &x| (a.min(x), b.max(x)));
+    let middle = (least + most) * 0.5;
+    let crossed = sides.windows(2).filter(|w| (w[0] - middle) * (w[1] - middle) < 0.0).count();
+    assert!((3..=6).contains(&crossed), "it crosses its middle {crossed} times: {sides:?}");
+    assert!((half_wide * 0.4..half_wide * 1.4).contains(&(most - least)), "{least} to {most}");
     // The red arm: one hair as wide as the strip leaves no gap.
     let board = row(&draw(1.0, 0.02 / 0.0008), 0.3);
     assert!(board.windows(2).all(|w| w[1] == w[0] + 1) && board.len() as f32 > half_wide, "{board:?}");

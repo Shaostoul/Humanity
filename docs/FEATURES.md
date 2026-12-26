@@ -6799,7 +6799,8 @@ sliders are on both bodies. Data: `data/characters/suit.ron`, `assets/models/cha
 (`scripts/lib/suit-shape.js`, `scripts/lib/suit-picture.js`).
 **Hair from a recipe (2026-12-25; `docs/design/bodies-from-bones.md`)**: eight hairstyles grown on the wearer's own head, over their
 collar and shoulders, from a text file (`data/characters/hair.ron`): long and straight, long waves, ringlets, afro, short coils, side
-parting, bob, fringe; the character page's Hair group changes length, curl, fullness, frizz, parting and hairline. Code:
+parting, bob, fringe; the character page's Hair group changes length, curl, fullness, frizz, parting and hairline. An afro and short coils are made of
+springs a few millimetres wide, in the picture and, for whoever stands close, hair by hair. Code:
 `crates/humanity-core/src/hair_recipe.rs`, `crates/humanity-animation/src/hair.rs`, `scripts/gen-hair-sheet.js`.
 **A wall of faces to start from (2026-12-25; `docs/design/bodies-from-bones.md`)**: the look editor offers 63 made-up people from 18
 parts of the world, in a new order each time; one click starts from somebody, up to four are mixed like a family ("Another mix"

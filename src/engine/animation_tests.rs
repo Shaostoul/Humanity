@@ -550,6 +550,7 @@ fn the_morph_block_and_the_morph_buffer_are_laid_out_as_the_shaders_read_them() 
     assert_eq!(crate::renderer::skinning::strands::MOST_RUNS as usize, humanity_animation::strands::MOST_RUNS);
     let hairs = include_str!(concat!(env!("HUMANITY_REPO_ROOT"), "/assets/shaders/strands_vs.wgsl"));
     assert!(hairs.contains(&format!("const STRAND_PIECES: u32 = {}u;", humanity_animation::strands::RUN_PIECES)));
+    assert!(hairs.contains(&format!("const STRAND_PART: f32 = {}.0;", humanity_animation::strands::PART)));
     let rows = pose::morph_rows(&[(3, 0.5), (7, 0.25), (9, 0.0)], 1234);
     assert_eq!(rows[0], [2.0, 1234.0, 0.0, 0.0], "two targets on (the zero weight left out), 1234 vertices");
     assert_eq!(rows[1], [3.0, 0.5, 7.0, 0.25]);

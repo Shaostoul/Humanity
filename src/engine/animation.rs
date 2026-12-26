@@ -3285,9 +3285,10 @@ pub(crate) fn draw_people(
             let draws = strands.iter().filter_map(|s| {
                 let (seen, material) = (hair_seen(s, in_mirror)?, materials.get(s.primitive).copied()?);
                 let hairs = if s.lashes { Hairs::Lashes } else { Hairs::Head };
-                Some((s.primitive, HairDraw { hairs, body: gpu_body, material, model_index, ..seen }))
+                Some((s.primitive, HairDraw { hairs, body: gpu_body, material, model_index, springs: s.springs, ..seen }))
             });
-            draws.filter(|(_, d)| renderer.skin_hairs(*d)).map(|(k, d)| (k, d.share)).collect()
+            // (Tight coils come over their strips, which stay whole.)
+            draws.filter(|(_, d)| renderer.skin_hairs(*d)).map(|(k, d)| (k, if d.springs { 0.0 } else { d.share })).collect()
         };
         let part = |shares: &[(usize, f32)], k: usize| shares.iter().find(|s| s.0 == k).map_or(0.0, |s| s.1);
         if p.mirror_only {
