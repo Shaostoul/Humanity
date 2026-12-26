@@ -646,23 +646,20 @@ pub fn look_at(rig: &HandRig, skel: &Skeleton, pose: &mut Pose, model: &mut Vec<
 
 // ── First person ─────────────────────────────────────────────────────────
 
-/// How much of its own head's nod the first-person eye goes along with. All of it, and whoever looked straight down had
-/// their eye 10 cm above their own chest: the camera cut the shoulders and sleeves away (seen 2026-12-26). A person looks
-/// down with their eyes for the most part, and those roll where they are.
-const EYE_NODS: f32 = 0.25;
-
-/// Where somebody's own camera looks out: between their drawn eyes, but for most of the nod and turn of the head itself,
-/// which the camera makes on its own. None on a rig without eyes.
+/// Where somebody's own camera looks out: between their eyes as they are with the head held straight on the chest, for the
+/// camera nods and turns by itself. Along with the drawn head's nod, whoever looked straight down had their eye 10 cm
+/// above their own chest, and the camera cut the shoulders and sleeves away (seen 2026-12-26); with a quarter of it the
+/// neck was still cut. None on a rig without eyes.
 pub fn first_person_eye(skel: &Skeleton, model: &[Mat4], rig: &HandRig) -> Option<Vec3> {
     let [Some(l), Some(r)] = rig.eyes else { return None };
     let between = |at: &dyn Fn(usize) -> Vec3| (at(l) + at(r)) * 0.5;
     let drawn = between(&|k| model[k].w_axis.truncate());
-    let (Some(neck), Some(head)) = (rig.neck.or(rig.upper_neck), rig.head) else { return Some(drawn) };
+    let Some(neck) = rig.neck.or(rig.upper_neck) else { return Some(drawn) };
     let Some(chest) = skel.parents[neck] else { return Some(drawn) };
-    let turned = |k: usize| (model[k].to_scale_rotation_translation().1 * skel.rest_model[k].to_scale_rotation_translation().1.inverse()).normalize();
+    let turned = |m: &Mat4| m.to_scale_rotation_translation().1;
     let from = model[neck].w_axis.truncate();
     let rest = between(&|k| skel.rest_position(k)) - skel.rest_position(neck);
-    let way = turned(chest).slerp(turned(head), EYE_NODS) * rest.normalize_or(Vec3::Y);
+    let way = turned(&model[chest]) * turned(&skel.rest_model[chest]).inverse() * rest.normalize_or(Vec3::Y);
     Some(from + way * (drawn - from).length())
 }
 

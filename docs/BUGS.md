@@ -12636,10 +12636,10 @@ size. The same program, with only that number changed in its header, started and
 - **Fix**: one smaller than two pixels is drawn wider and shallower by as much (88-skin-relief.wgsl).
 - **Test**: `a_pore_smaller_than_a_pixel_is_wider_and_shallower`.
 
-## BUG-NEW: Looking straight down, one's own body hung in rags (2026-12-26)
+## BUG-NEW-37: Looking straight down, one's own body hung in rags (2026-12-26)
 
 **Found**: by Light and sky in a picture 12 km over Earth; it was so on the ship's street too. The chest ended in a straight
 edge, the shoulders and sleeves were rags. **Cause**: the first-person eye sat between the drawn eyes, and the drawn head nods
 as far as the camera looks down, so the eye sank to 10 cm above the chest and the camera cut away what is nearer than that.
-**Fixed**: `interact::first_person_eye` goes along with a quarter of the head's nod. Test:
+**Fixed**: `interact::first_person_eye` stays where the eyes are with the head held straight. Test:
 `looking_down_cuts_nothing_of_ones_own_body`.
