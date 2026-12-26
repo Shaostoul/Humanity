@@ -2,7 +2,7 @@
 //! The shipped file on the shipped bodies: src/engine/ghost_tests.rs.
 
 use super::*;
-use crate::fixtures;
+use crate::{fixtures, Skeleton};
 
 struct Body {
     skel: Skeleton,
