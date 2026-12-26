@@ -15,7 +15,6 @@ pub fn said_switch(ui: &mut Ui, theme: &Theme, name: &str, value: &mut bool, on:
     let lower = (line - super::checkbox_place(ui, theme)) * 0.5;
     let row = ui.horizontal_top(|ui| {
         ui.vertical(|ui| {
-            ui.add_space(lower.max(0.0));
             flipped = hint::with_name(ui, name, |ui| custom_checkbox(ui, theme, value)); // hint-exempt: the caller's with_hint reaches it
         });
         let words = ui.vertical(|ui| {

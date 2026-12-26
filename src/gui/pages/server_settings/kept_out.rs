@@ -26,7 +26,7 @@ fn people(all: impl Iterator<Item = (String, String, i64, String)>) -> Vec<Out> 
     let mut out: Vec<Out> = Vec::new();
     for (key, name, since, why) in all {
         let name = name.trim().to_string();
-        match out.iter_mut().find(|o| !name.is_empty() && o.name.to_lowercase() == name.to_lowercase()) {
+        match out.iter_mut().find(|o| !name.is_empty() && o.name == name) {
             Some(same) => same.keys.push(key),
             None => out.push(Out { keys: vec![key], name, since, why }),
         }

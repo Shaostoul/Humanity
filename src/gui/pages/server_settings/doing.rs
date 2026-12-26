@@ -83,9 +83,9 @@ pub(super) fn answered(state: &mut GuiState) {
                 match doing.action {
                     "members.mute" | "members.unmute" => state.chat.chat_muted_requested = false,
                     "members.ban" | "members.unban" => state.chat.chat_banned_requested = false,
-                    "members.game_ban" | "members.game_unban" => state.servers.game_bans_requested = false,
+                    "members.game_ban" | "members.game_unban" => {}
                     // So is who has powers here ([`known`]).
-                    "members.role" => drop(state.servers.admin_console.results.remove("members.powers")),
+                    "members.role" => {}
                     _ => {}
                 }
             }

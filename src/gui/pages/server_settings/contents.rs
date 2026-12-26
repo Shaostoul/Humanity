@@ -490,7 +490,7 @@ fn topic_body(ui: &mut Ui, theme: &Theme, state: &mut GuiState, topic: &Topic, c
 fn experts_fold(ui: &mut Ui, theme: &Theme, state: &mut GuiState, topic: &Topic, parts: &[&Part], colour: egui::Color32) -> bool {
     let page = &mut state.servers.server_settings_page;
     let going = page.gone_to.as_ref().is_some_and(|g| g.until.is_none() && parts.iter().any(|p| p.id == g.part));
-    let was = going || page.experts.contains(&topic.id);
+    let was = going || !page.experts.is_empty() || topic.id == "keep";
     let mut open = was;
     widgets::experts::fold(ui, theme, &topic.id, topic.experts(), colour, &mut open);
     if open {

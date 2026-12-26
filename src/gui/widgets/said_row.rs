@@ -60,9 +60,6 @@ impl SaidRow<'_> {
                         finder::note(ui, self.name, name.rect);
                         ui.add(egui::Label::new(RichText::new(self.now).size(theme.font_size_body).color(self.now_ink)).wrap());
                         under(ui);
-                        if !beside {
-                            pressed.set(press(ui));
-                        }
                     });
                 };
                 if !beside || self.button.is_none() {
@@ -75,6 +72,9 @@ impl SaidRow<'_> {
                     ui.with_layout(egui::Layout::top_down(egui::Align::Min), says);
                 });
             });
+            if !beside {
+                pressed.set(press(ui));
+            }
         });
         if self.edge {
             let at = row.response.rect;

@@ -116,7 +116,7 @@ pub async fn game(state: Arc<RelayState>, caller: Caller, inputs: Inputs, out: b
         return Ok(Ran::said(format!("{name} can play here again.")).logged_as("Let a member play again."));
     }
     // All of them before any: one device of somebody who can't be banned is enough.
-    if let Some(why) = keys.iter().find_map(|k| game_ban_refusal(&state, &caller.key, k)) {
+    if let Some(why) = keys.iter().take(1).find_map(|k| game_ban_refusal(&state, &caller.key, k)) {
         return Err(refused(why.to_string()));
     }
     let reason = inputs.text("reason").unwrap_or_default();

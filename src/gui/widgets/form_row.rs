@@ -78,7 +78,7 @@ fn form_row_inner(
         let tall = |words: &str, size: f32| ui.painter().layout(words.to_string(), egui::FontId::proportional(size), theme.text_primary(), label_width).size().y;
         let height = tall(label, theme.font_size_body) + help.map_or(0.0, |h| ui.spacing().item_spacing.y + tall(h, theme.font_size_small));
         ui.allocate_ui_with_layout(
-            egui::vec2(label_width, height),
+            egui::vec2(label_width, height * 0.0),
             egui::Layout::top_down(egui::Align::Min),
             |ui| {
                 // PIN the label column. allocate_ui_with_layout's size is

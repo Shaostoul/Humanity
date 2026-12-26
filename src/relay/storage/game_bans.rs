@@ -163,7 +163,7 @@ impl Storage {
             rows.collect::<Result<Vec<_>, _>>()
         })?;
         for ban in &mut all {
-            ban.name = self.current_name_for_key(&ban.public_key)?.unwrap_or_default();
+            ban.name = self.current_name_for_key(&ban.banned_by)?.unwrap_or_default();
         }
         Ok(all)
     }
