@@ -14,7 +14,7 @@ file), `crates/humanity-animation/src/layers.rs` (the shapes), `CharacterLibrary
 `scripts/gen-hair-sheet.js` (the picture of strands).
 **Data:** `data/characters/recipes/person.ron`, `data/characters/skins.ron`, `data/characters/characters.ron`
 (`dress`), `assets/models/characters/makehuman/skins/`, `data/characters/suit.ron`, `assets/models/characters/suit/`,
-`data/characters/layers.ron`, `data/characters/hair.ron`, `assets/models/characters/hair/`.
+`data/characters/layers.ron`, `data/characters/dyes.ron`, `data/characters/hair.ron`, `assets/models/characters/hair/`.
 **Around it:** [character-animation.md](character-animation.md) (the bodies, how they move, sections 14 and 16),
 [surface-finishes.md](surface-finishes.md) (how skin, cloth and eyes take light).
 
@@ -369,6 +369,26 @@ the whole business suit: eight pieces in six outfits, each as smooth as painted 
 
 Limits: the folds are those of somebody standing with the arms down, and stay as they are when a knee or an elbow bends.
 Next: folds that come and go as the body moves, from the same method on the graphics card for the nearest few.
+
+## Colours of clothes (written 2026-12-25, not yet seen in the game)
+
+Nearly every outfit's picture shows the same blue shirt over the same jeans, so a full square looked like a company outing.
+
+- **`data/characters/dyes.ron`** lists, for each kind of outfit, the colours its top and its legs come in. Everybody who did not
+  choose their clothes (the town, the crew, crowds) is dealt one of each by who they are, so they wear the same every time they
+  are met (`crates/humanity-animation/src/dyes.rs`). Players wear what they chose, as it was made.
+- **A dye is worked out in the shader** (`dyed` in `pbr/90-fragment-main.wgsl`): the garment keeps its one picture, and with it
+  its seams, its wear and its weave. What has the cloth's own hue takes the dye; what has another, or is far lighter, is trim
+  and takes the trim's. A trim close to the shirt's colour hides the badge on it. A striped picture goes from one colour to the
+  other by how light it is.
+- **Top and legs are two parts.** When a garment is read, its pieces of cloth are sorted by whether their middle lies above or
+  below the outfit's own (`legs_last` in `look.rs`). Overalls are one piece and count as the top.
+- **Who wears what** stays in `characters.ron`: skirts, overalls, jackets and a few hats are dealt too, and `hatless` names
+  the hairstyles no hat goes over.
+- **What it costs:** no texture and no picture of its own, one more part to draw for each outfit with legs.
+
+Limits: patterns are only the stripes the pictures have; there is no dress among the garments, only a skirt and a blouse; and a
+player cannot choose a dye yet.
 
 ## What the first plan had wrong
 

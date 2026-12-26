@@ -113,11 +113,22 @@ fn the_shared_clothes_stand_where_a_near_persons_do() {
             let packed = packed_deltas(&made.morphs, targets, made.vertices.len());
             for shape in &shapes {
                 let mesh = near(&lib, bi, shape, &[g]);
-                let at = mesh.parts.iter().position(|p| *p == Part::Garment(g)).expect("the garment is drawn");
-                let theirs = &mesh.model.primitives[at].vertices;
-                assert_eq!(theirs.len(), made.vertices.len());
+                // An outfit's top and legs are two parts, each with the points its triangles use, in their order.
+                let mut places: std::collections::HashMap<[u32; 2], Vec<&crate::renderer::skinning::SkinnedVertex>> = Default::default();
+                for (_, q) in mesh.parts.iter().zip(&mesh.model.primitives).filter(|(p, _)| matches!(p, Part::Garment(x) | Part::Legs(x) if *x == g)) {
+                    q.vertices.iter().for_each(|v| places.entry(v.uv.map(f32::to_bits)).or_default().push(v));
+                }
+                assert!(!places.is_empty(), "the garment is drawn");
+                let theirs: Vec<_> = made
+                    .vertices
+                    .iter()
+                    .map(|v| {
+                        let far = |w: &&&crate::renderer::skinning::SkinnedVertex| Vec3::from(w.position).distance(Vec3::from(v.position)) + if w.joints == v.joints { 0.0 } else { 1.0 };
+                        **places[&v.uv.map(f32::to_bits)].iter().min_by(|a, b| far(a).total_cmp(&far(b))).expect("one at least")
+                    })
+                    .collect();
                 let (mut worst, mut turned) = (0.0_f32, 0);
-                for (i, (v, near)) in made.vertices.iter().zip(theirs).enumerate() {
+                for (i, (v, near)) in made.vertices.iter().zip(&theirs).enumerate() {
                     let (mut p, mut n) = (Vec3::from(v.position), Vec3::from(v.normal));
                     for &(t, w) in shape {
                         let d: Vec<f32> = packed[i * targets + t].iter().flat_map(|x| [x & 0xffff, x >> 16]).map(|h| half_to_f32(h as u16)).collect();

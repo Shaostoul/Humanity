@@ -1259,6 +1259,8 @@ fn skin_material(shared: &mut HashMap<(usize, [u8; 3], u8), usize>, renderer: &m
 /// The skin's place in the garment materials' key, beside the hair's two passes (0 and 1), and the space suit's.
 const SKIN_PASS: u8 = 2;
 const SUIT_PASS: u8 = 3;
+/// And a dyed garment's, whose three numbers are the dye's place in the file.
+const DYE_PASS: u8 = 4;
 
 /// The colour of a person's space suit, above the waist or below it (docs/design/bodies-from-bones.md, the suit):
 /// the colour of their top, and of their trousers where they have chosen some.
@@ -1658,15 +1660,44 @@ fn person_mesh(
     mesh
 }
 
+/// What somebody's garment is dyed, its top or its legs (`data/characters/dyes.ron`): the same for them every time. Players wear what
+/// they chose as it was made.
+fn dye_of(lib: &CharacterLibrary, def: &humanity_animation::look::GarmentDef, p: &Person, legs: bool) -> Option<humanity_animation::dyes::Dye> {
+    lib.look.as_ref().filter(|_| p.wearer != "player")?.dyes.dealt(&def.id, legs, figure_seed(p.key))
+}
+
+/// A garment's material in that dye, over the picture `template` holds. Kept with the garments' materials, so it lets its
+/// texture go, and takes it up again, with theirs.
+fn dyed_material(
+    shared: &mut HashMap<(usize, [u8; 3], u8), usize>,
+    renderer: &mut crate::renderer::Renderer,
+    def: &humanity_animation::look::GarmentDef,
+    (g, template): (usize, usize),
+    legs: bool,
+    dye: humanity_animation::dyes::Dye,
+) -> usize {
+    if let Some(&made) = shared.get(&(g, dye.place, DYE_PASS)) {
+        return made;
+    }
+    let kind = crate::renderer::materials::MATERIAL_TYPE_CHARACTER;
+    let Some(made) = renderer.add_material_like(template, [1.0; 4], def.roughness, kind, [1.0, def.right_half(), 0.0, 0.0]) else { return template };
+    let finish = garment_finish(renderer, def);
+    let own = dye.own.unwrap_or_else(|| def.legs.filter(|_| legs).unwrap_or(def.colour).into());
+    let dye_in = crate::renderer::surface_finishes::Dyed { cloth: dye.cloth, own, trim: dye.trim, stripes: dye.stripes, whole: dye.whole };
+    renderer.set_finish_of(made, finish, crate::renderer::surface_finishes::Own { colour: [1.0; 3], dye: Some(dye_in), ..Default::default() });
+    shared.insert((g, dye.place, DYE_PASS), made);
+    made
+}
+
 /// A garment's colour for a person: hair, brows and lashes in their hair colour (lashes darker, as
-/// lashes read), anything else its texture's mean colour (`garments.ron`).
-pub(crate) fn garment_colour(lib: &CharacterLibrary, def: &humanity_animation::look::GarmentDef, p: &Person) -> [f32; 3] {
+/// lashes read), anything else what it is dyed or its texture's mean colour (`garments.ron`), its legs' if those are asked for.
+pub(crate) fn garment_colour(lib: &CharacterLibrary, def: &humanity_animation::look::GarmentDef, p: &Person, legs: bool) -> [f32; 3] {
     use humanity_animation::GarmentKind as K;
     let hair = p.hair.or(lib.wearer(p.wearer).map(|w| w.hair)).unwrap_or([0.2, 0.15, 0.1]);
     match def.kind {
         K::Hair | K::Brows => hair,
         K::Lashes => hair.map(|c| c * 0.35),
-        _ => [def.colour.0, def.colour.1, def.colour.2],
+        _ => dye_of(lib, def, p, legs).map_or_else(|| def.legs.filter(|_| legs).unwrap_or(def.colour).into(), |d| d.cloth),
     }
 }
 
@@ -3283,7 +3314,7 @@ pub(crate) fn draw_people(
                             let def = &look.garments[g].def;
                             let legs = matches!(*part, humanity_animation::Part::Legs(_));
                             let suit = def.kind == humanity_animation::GarmentKind::Suit;
-                            let c = if suit { suit_colour(lib, p, legs) } else { garment_colour(lib, def, p) };
+                            let c = if suit { suit_colour(lib, p, legs) } else { garment_colour(lib, def, p, legs) };
                             let ready = if rt.textures_on {
                                 garment_texture(&mut rt.garment_tex, &rt.garment_materials, &mut rt.pools, renderer, &data_dir, look, &rt.garment_arts, lib.characters.tiers.near_cap, g, tex_size, rt.clock, &mut texture_uploads)
                             } else {
@@ -3303,7 +3334,10 @@ pub(crate) fn draw_people(
                                     core
                                 }
                                 Some((template, _, _)) if suit => suit_material(&mut rt.garment_materials, renderer, def, (g, template), c),
-                                Some((template, _, _)) => template,
+                                Some((template, _, _)) => match dye_of(lib, def, p, legs) {
+                                    Some(dye) => dyed_material(&mut rt.garment_materials, renderer, def, (g, template), legs, dye),
+                                    None => template,
+                                },
                                 None => {
                                     let finish = garment_finish(renderer, def);
                                     let c = if suit { c.map(|x| x * suit_tone(look, legs)) } else { c };
@@ -3346,7 +3380,7 @@ pub(crate) fn draw_people(
                                 let legs = matches!(&region.tint, Tint::Slot(s) if s == "legs");
                                 let c = match (d.kind, lib.look.as_ref()) {
                                     (humanity_animation::GarmentKind::Suit, Some(look)) => suit_colour(lib, p, legs).map(|x| x * suit_tone(look, legs)),
-                                    _ => <[f32; 3]>::from(d.legs.filter(|_| legs).unwrap_or(d.colour)),
+                                    _ => garment_colour(lib, d, p, legs),
                                 };
                                 (c, (garment_finish(renderer, d), [1.0; 3]))
                             }
@@ -3367,7 +3401,8 @@ pub(crate) fn draw_people(
                 .map(|&(piece, region)| {
                     let material = match piece {
                         crate::engine::shared_clothes::Piece::Body(k) => materials[k],
-                        crate::engine::shared_clothes::Piece::Garment(g) => {
+                        crate::engine::shared_clothes::Piece::Garment(g) | crate::engine::shared_clothes::Piece::Legs(g) => {
+                            let legs = matches!(piece, crate::engine::shared_clothes::Piece::Legs(_));
                             let def = &look.garments[g].def;
                             let picture = if pictures_fit && !def.alpha {
                                 garment_texture(&mut rt.garment_tex, &rt.garment_materials, &mut rt.pools, renderer, &data_dir, look, &rt.garment_arts, near_cap, g, tex_size, rt.clock, &mut texture_uploads)
@@ -3375,10 +3410,13 @@ pub(crate) fn draw_people(
                                 None
                             };
                             match picture {
-                                Some((template, _, _)) => template,
+                                Some((template, _, _)) => match dye_of(lib, def, p, legs) {
+                                    Some(dye) => dyed_material(&mut rt.garment_materials, renderer, def, (g, template), legs, dye),
+                                    None => template,
+                                },
                                 None => {
                                     let finish = garment_finish(renderer, def);
-                                    tinted_material(&mut rt.materials, renderer, garment_colour(lib, def, p), def.roughness, (finish, [1.0; 3]))
+                                    tinted_material(&mut rt.materials, renderer, garment_colour(lib, def, p, legs), def.roughness, (finish, [1.0; 3]))
                                 }
                             }
                         }

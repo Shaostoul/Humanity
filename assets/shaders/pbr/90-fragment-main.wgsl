@@ -1952,6 +1952,34 @@ fn character_uv(uv: vec2<f32>) -> vec2<f32> {
     return vec2<f32>(clamp(fract(uv.x), 0.002, 0.998) * 0.5, uv.y);
 }
 
+// A garment in another colour than its picture's (data/characters/dyes.ron; renderer/surface_finishes.rs `Dyed`). What has the
+// cloth's own hue takes the dye and stays as much lighter or darker as it was; a pale cloth shows less of its wear than a dark
+// one. What has another hue, or is far lighter than the cloth, is trim: a stripe, a badge, a shirt under overalls. A striped
+// picture goes from the one colour to the other by how light it is.
+fn dyed(seen: vec3<f32>) -> vec3<f32> {
+    let weigh = vec3<f32>(0.2126, 0.7152, 0.0722);
+    let cloth = material.finish[3];
+    let own = material.finish[4].rgb;
+    let trim = material.finish[5];
+    let light = max(dot(seen, weigh), 1.0e-4);
+    if (cloth.w > 1.5 && cloth.w < 2.5) {
+        return mix(cloth.rgb, trim.rgb, smoothstep(0.12, 0.65, sqrt(light)));
+    }
+    let hue = seen / max(seen.r + seen.g + seen.b, 1.0e-4) - 1.0 / 3.0;
+    let own_hue = own / max(own.r + own.g + own.b, 1.0e-4) - 1.0 / 3.0;
+    let strong = dot(own_hue, own_hue);
+    let times = light / max(dot(own, weigh), 1.0e-4);
+    var is_cloth = 1.0 - smoothstep(6.0, 12.0, times);
+    if (cloth.w > 2.5) {
+        is_cloth = 1.0;
+    } else if (strong > 0.004) {
+        is_cloth = is_cloth * smoothstep(0.25, 0.6, dot(hue, own_hue) / strong);
+    }
+    let shown = pow(times, mix(1.0, 0.35, smoothstep(0.02, 0.4, dot(cloth.rgb, weigh))));
+    let other = select(seen, trim.rgb * min(0.6 + light, 1.0), trim.w > 0.5);
+    return mix(other, min(cloth.rgb * shown, vec3<f32>(0.9)), is_cloth);
+}
+
 // Whether the pass that draws the solid core of card hair leaves this pixel out, by its alpha and the cut.
 fn hair_core_drops(alpha: f32, cut: f32, px: vec2<f32>) -> bool {
     if (taa_hashed()) {
@@ -2002,6 +2030,10 @@ fn fs_people(in: VertexOutput) -> FragOut {
         if (material_type < 25.5) {
             // Type 25: cloth, shoes, hats. The colour times the texture (base_color white).
             albedo = albedo * ch_col.rgb;
+            // (A skin keeps its pores in the same rows.)
+            if (material.finish[3].w > 0.5 && material.finish[0].x != FINISH_SKIN && material.finish[0].x != FINISH_EYE) {
+                albedo = dyed(ch_col.rgb);
+            }
             metallic = 0.0;
         } else if (in.pack.x > 7.5) {
             // Type 26, A SINGLE HAIR of somebody close (assets/shaders/strands_vs.wgsl): no picture. It runs its own way

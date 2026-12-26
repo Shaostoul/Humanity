@@ -125,6 +125,9 @@ pub struct DressDef {
     pub skin: Vec<String>,
     #[serde(default)]
     pub outfit: BTreeMap<String, Vec<String>>,
+    /// Hairstyles no hat goes over: whoever has one is dealt none (one they chose they wear).
+    #[serde(default)]
+    pub hatless: Vec<String>,
 }
 
 /// What a person's look says they wear, by id (None: their wearer kind's default; the id
@@ -943,7 +946,10 @@ impl CharacterLibrary {
         let mut slots: Vec<&String> = def.outfit.keys().chain(choice.outfit.keys()).collect();
         slots.sort();
         slots.dedup();
-        for slot in slots {
+        // A hat somebody did not choose stays off hair it does not go over.
+        let hair = choice.hair.clone().or_else(|| pick(&def.hair, "hair"));
+        let hatless = hair.is_some_and(|h| def.hatless.contains(&h));
+        for slot in slots.into_iter().filter(|s| !(hatless && *s == "head" && !choice.outfit.contains_key("head"))) {
             // The look names this slot: its cosmetic's garment, or none when it has no model (or
             // reads "none"); an id nothing knows falls through to the default.
             let named = choice.outfit.get(slot).and_then(|id| if id == WEAR_NONE { Some(None) } else { model_of(id) });
