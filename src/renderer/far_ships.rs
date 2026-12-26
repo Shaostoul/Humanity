@@ -163,19 +163,21 @@ impl Kit {
             ty: wgpu::BindingType::Buffer { ty, has_dynamic_offset: false, min_binding_size: None },
             count: None,
         };
-        let layout = |label, entries: &[wgpu::BindGroupLayoutEntry]| device.create_bind_group_layout(&wgpu::BindGroupLayoutDescriptor { label: Some(label), entries });
         let read = B::Storage { read_only: true };
-        let read_layout = layout(
-            "far_ships_read",
-            &[
+        let read_layout = device.create_bind_group_layout(&wgpu::BindGroupLayoutDescriptor {
+            label: Some("far_ships_read"),
+            entries: &[
                 entry(0, At::COMPUTE | At::VERTEX_FRAGMENT, B::Uniform),
                 entry(1, At::COMPUTE | At::VERTEX_FRAGMENT, read),
                 entry(2, At::COMPUTE | At::VERTEX_FRAGMENT, read),
                 entry(3, At::COMPUTE | At::VERTEX_FRAGMENT, read),
             ],
-        );
+        });
         let write = B::Storage { read_only: false };
-        let lists_layout = layout("far_ships_lists", &[entry(0, At::COMPUTE, write), entry(1, At::COMPUTE, write), entry(2, At::COMPUTE, write), entry(3, At::COMPUTE, write)]);
+        let lists_layout = device.create_bind_group_layout(&wgpu::BindGroupLayoutDescriptor {
+            label: Some("far_ships_lists"),
+            entries: &[entry(0, At::COMPUTE, write), entry(1, At::COMPUTE, write), entry(2, At::COMPUTE, write), entry(3, At::COMPUTE, write)],
+        });
         let shader = device.create_shader_module(wgpu::ShaderModuleDescriptor {
             label: Some("far_ships"),
             source: wgpu::ShaderSource::Wgsl(super::tone_curve::with_curve(FAR_SHIPS_WGSL).into()),
@@ -298,12 +300,26 @@ impl FarShips {
         let crafts = buffer("far_ships_crafts", all_craft.max(1) * POINT_BYTES, U::STORAGE | U::VERTEX | U::COPY_SRC);
         queue.write_buffer(&look, 0, bytemuck::cast_slice(looks));
         queue.write_buffer(&table, 0, bytemuck::cast_slice(tables));
-        let group = |label, layout, all: &[&wgpu::Buffer]| {
-            let entries: Vec<wgpu::BindGroupEntry> = all.iter().enumerate().map(|(i, b)| wgpu::BindGroupEntry { binding: i as u32, resource: b.as_entire_binding() }).collect();
-            device.create_bind_group(&wgpu::BindGroupDescriptor { label: Some(label), layout, entries: &entries })
-        };
-        let read = group("far_ships_read", &kit.read_layout, &[&frame, &look, &places, &table]);
-        let lists = group("far_ships_lists", &kit.lists_layout, &[&draws, &points, &shapes, &crafts]);
+        let read = device.create_bind_group(&wgpu::BindGroupDescriptor {
+            label: Some("far_ships_read"),
+            layout: &kit.read_layout,
+            entries: &[
+                wgpu::BindGroupEntry { binding: 0, resource: frame.as_entire_binding() },
+                wgpu::BindGroupEntry { binding: 1, resource: look.as_entire_binding() },
+                wgpu::BindGroupEntry { binding: 2, resource: places.as_entire_binding() },
+                wgpu::BindGroupEntry { binding: 3, resource: table.as_entire_binding() },
+            ],
+        });
+        let lists = device.create_bind_group(&wgpu::BindGroupDescriptor {
+            label: Some("far_ships_lists"),
+            layout: &kit.lists_layout,
+            entries: &[
+                wgpu::BindGroupEntry { binding: 0, resource: draws.as_entire_binding() },
+                wgpu::BindGroupEntry { binding: 1, resource: points.as_entire_binding() },
+                wgpu::BindGroupEntry { binding: 2, resource: shapes.as_entire_binding() },
+                wgpu::BindGroupEntry { binding: 3, resource: crafts.as_entire_binding() },
+            ],
+        });
         self.ships = Some(Buffers { ships: looks.len() as u32, frame, places, draws, points, shapes, crafts, read, lists, bytes });
     }
 
