@@ -6,7 +6,7 @@
 > `grep -i <word> docs/ai/code-map.md` before searching the source. Features (what a person can do)
 > are in `docs/FEATURES.md`; pages in `docs/PAGES.md`.
 
-2731 Rust files (1,202,638 lines) under `src/` and `crates/*/src/`; 259 JavaScript files (151,583 lines) under `web/`.
+2731 Rust files (1,202,871 lines) under `src/` and `crates/*/src/`; 259 JavaScript files (151,583 lines) under `web/`.
 
 ## Folders
 
@@ -470,7 +470,7 @@
 - `house_move.rs` (384): MOVING HOUSE (2026-12-22, docs/design/home-grid.md section 13.6, rung 6): what stands in a home, stood in another house of its kind. Main items: HouseSpot, HouseMove, Moved, room_of, room_at, set_out, furnish, local (+1 more).
 - `house_sign.rs` (290): A HOUSE NUMBER BY EVERY GATE (2026-12-25, docs/design/ship-homes-and-logistics.md question 19, 9): a small board on a post beside each home's front walk, with the home's number and its address on it. Main items: HouseSign, Line, Letter, Stroke, Standing, Set, Signs, HOUSE_SIGN_FILE (+1 more).
 - `joined.rs` (492): A HOME FOR TWO (2026-12-25, docs/design/joined-homes.md, rung 2): the room two homes back to back share. Main items: Joined, SharedRoom, Roof, Lamp, Piece, Half, FloorBox, Behind (+19 more).
-- `lawns.rs` (670): LAWNS: THE GRASS AND THE FLOWERS THAT GROW ON A GROUND (2026-12-24; docs/design/home-grid.md section 13.7). Main items: Lawns, Visitors, Visitor, Flier, Lawn, Stripes, Ears, Planted (+12 more).
+- `lawns.rs` (679): LAWNS: THE GRASS AND THE FLOWERS THAT GROW ON A GROUND (2026-12-24; docs/design/home-grid.md section 13.7). Main items: Lawns, Visitors, Visitor, Flier, Lawn, Stripes, Ears, Planted (+12 more).
 - `layout.rs` (186): Ship layout, data-driven definitions loaded from RON files. Main items: Direction, RoomType, ShipClass, DoorDef, RoomDef, DeckDef, ShipDef, ShipLayout.
 - `levels.rs` (197): The LEVELS of a ship (Maps increment 3, "into the ship, deck by deck", docs/design/maps-zoom-to-anything.md section 5.7): the floors a person can be on aboard, from the bodies standing in it, so th... Main items: ShipLevel, level_name, standing_bodies, body_on_level, ship_levels, levels_of, level_at, by_ordinal (+3 more).
 - `lib.rs` (245): humanity-ship: the home and the ship as places a person stands in (the crate split, docs/design/crate-split.md; its card is docs/crates/humanity-ship.md).
@@ -1054,7 +1054,7 @@
 - `key_cards.rs` (412): Key cards in the desktop app (2026-10-22, docs/design/key-cards.md): signing our own card, asking servers for other people's, checking every one, pinning, and the change notice. Main items: KeyCardsState, sign_own_card, on_identity, ensure_pins, want, people_to_seal_to, want_people, note_listed (+11 more).
 - `keybind_capture.rs` (213): Keybind CAPTURE step (Settings > Controls, 2026-08-12), extracted from lib.rs's raw winit keyboard arm per the monolith ratchet. Main items: handle_keybind_capture.
 - `launch_focus.rs` (440): Launch-focus policy: does this boot deserve the foreground? Main items: launch_audio, open_audio_on_click, launch_in_background, launch_show, quiet_asked, show_window_behind, show_window_behind_as, show_window_behind.
-- `lawns.rs` (865): THE GRASS AND THE FLOWERS ROUND THE EYE (2026-12-24; docs/design/home-grid.md section 13.7). Main items: Lay, growing, lay, under, set_off, prepare, place.
+- `lawns.rs` (902): THE GRASS AND THE FLOWERS ROUND THE EYE (2026-12-24; docs/design/home-grid.md section 13.7). Main items: Lay, Block, growing, lay, under, set_off, prepare, place (+1 more).
 - `lending.rs` (335): BORROWING WHAT SOMEBODY HAD IN THEIR HANDS WHEN THEY WENT DOWN, IN THE GAME (2026-12-23; docs/design/game-modes.md, section 7.7, rung G3). Main items: Over, Mine, Says, two_hand_grips, goes_to, hands_word, could_take, on_game_message (+4 more).
 - `lightning.rs` (425): LIGHTNING AND THUNDER IN A STORM (2026-12-23, docs/design/lightning.md; the numbers: data/weather/lightning.ron). Main items: Pin, Lightning, frame, FILE.
 - `look_textures.rs` (133): THE GARMENTS' TEXTURES (character animation's "the look", 2026-11-09; BC7 and the slot pool 2026-11-10; docs/design/character-animation.md section 16): each worn garment's texture read off the fram... Main items: Loaded, tick, class_for, read.
@@ -1106,10 +1106,10 @@
 - `pipe_markers.rs` (190): The pipes' marker bands in the 3D home (2026-10-04). Main items: PipeMarkerState, BandBatch, wanted_mode, rebuild_if_mode_changed.
 - `planet_build.rs` (1432): Building where you stand, on the ship or on a planet (2026-09-27, the real fix for BUG-102). Main items: BodyFrame, PlayerView, Ground, GroundSources, CannotBuild, Ghost, PlayerFrame, note_body (+21 more).
 - `plant_layout.rs` (585): Where a grow machine's plants stand (2026-09-26). Main items: PlotRect, PlotPlants, plot_rects, plot_plants, plot_draw_cap, bake_copy, shelf_rack_geometry, push_box (+2 more).
-- `plant_pass.rs` (1029): The garden's plant geometry, built off the main thread (2026-09-27). Main items: GroupLayout, CropDraw, GroupJob, BuiltGroup, WorkerMsg, Job, spawn, stage_model_name (+5 more).
+- `plant_pass.rs` (1034): The garden's plant geometry, built off the main thread (2026-09-27). Main items: GroupLayout, CropDraw, GroupJob, BuiltGroup, WorkerMsg, Job, spawn, stage_model_name (+5 more).
 - `play_journal_frame.rs` (112): The play journal's frame half (docs/design/play-journal.md): what only the running game can give it. Main items: take_mark, note_frame.
 - `plot_copies.rs` (560): THE HOMES THAT STAND ON THE FAR PLOTS (ship generator rung 3c, 2026-12-22, docs/design/ship-generator.md section 9): past the dozen homes drawn as themselves, every plot near enough stands its own... Main items: Made, PlotCopies, Grove, CopiesReport, make, probe_json, place, check_made.
-- `plot_gardens.rs` (2618): PLOT GARDENS DRAWN: every plot's garden from its garden plan, wherever nobody gardens it (2026-12-20, docs/design/home-grid.md section 13 and its rung 9, "Real plants on the topside"; the neighbour... Main items: Garden, SitePlans, Bed, TurnedBox, WorkedOut, Level, Pictured, LonePlant (+41 more).
+- `plot_gardens.rs` (2767): PLOT GARDENS DRAWN: every plot's garden from its garden plan, wherever nobody gardens it (2026-12-20, docs/design/home-grid.md section 13 and its rung 9, "Real plants on the topside"; the neighbour... Main items: Garden, SitePlans, Bed, TurnedBox, WorkedOut, Level, Pictured, LonePlant (+41 more).
 - `portals.rs` (140): PORTALS (2026-12-22, docs/design/visual-effects.md, block 8): a doorway that shows the place it leads to. Main items: Opening, Door, openings, row_leads_to, KIND.
 - `practice_view.rs` (144): Practice quality between the skills and the screen (skills rung 2, 2026-11-15, docs/design/skills.md section 3, points 3 and 4). Main items: run.
 - `protected.rs` (574): The protected setup (step G of docs/design/blocking-and-safe-mode.md, section 10h, 2026-10-10): the native client's half that touches the app state and the socket. Main items: now_secs, ensure_preset, is_on, allows, allows_typed, forget, pass_allowed, try_pin (+21 more).
