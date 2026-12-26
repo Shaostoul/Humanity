@@ -37,7 +37,8 @@ pub fn pack_direction(n: Vec3) -> f32 {
     step(o.x) * 4096.0 + step(o.y) + PACKED
 }
 
-/// WHERE ON ITS LEAF a corner lies, a petal being a leaf too: which kind of leaf (1 to 255; 0 is none), and where on that kind's
+/// WHERE ON ITS LEAF a corner lies, a petal being a leaf too: which kind of leaf (1 to 254; 0 is none, and
+/// 255 a blade of grass, which has no picture), and where on that kind's
 /// picture (the renderer's leaf_pictures.rs). The leaf lies flat in its box: `along` 0 at its stalk and 1 at its tip, `across`
 /// 0.5 on its middle rib and 0 and 1 where it is widest, seen from above with the tip up.
 #[derive(Copy, Clone, Debug, Default, PartialEq)]
@@ -76,6 +77,15 @@ impl Vertex {
     pub fn on_leaf(mut self, spot: LeafSpot) -> Self {
         self.tell_plant([0.0; 4], spot);
         self
+    }
+
+    /// Turns this corner to look `way`; what it was told stays.
+    pub fn turn_to(&mut self, way: Vec3) {
+        if self.normal[0] < 1.5 {
+            self.normal = way.into();
+        } else {
+            self.normal[0] = pack_direction(way);
+        }
     }
 
     /// Where on its leaf a plant's corner lies; kind 0 if it was told of none.
@@ -146,7 +156,12 @@ mod tests {
             let back = v.leaf_spot();
             assert!(back.kind == spot.kind && (back.along - spot.along).abs() < 6.0e-4 && (back.across - spot.across).abs() < 6.0e-4, "{spot:?} came back as {back:?}");
             assert!(v.normal.iter().all(|n| n.is_normal()), "{:?}", v.normal);
+            v.turn_to(-way);
+            assert!((v.direction() + way).length() < 1.0e-3 && v.leaf_spot() == back, "turned round it is {v:?}");
         }
+        let mut turned = plain;
+        turned.turn_to(Vec3::X);
+        assert_eq!(turned.normal, [1.0, 0.0, 0.0]);
         for full in [LeafSpot::default(), LeafSpot { kind: 255, along: 1.0, across: 1.0 }] {
             let mut v = plain;
             v.tell_plant([f32::from(full.kind); 4], full);

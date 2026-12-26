@@ -1739,7 +1739,7 @@ mod storey_tests {
     fn the_stairs_of_a_shown_home_are_climbed() {
         use humanity_ship::ship_structure::HomeDesign;
         let data = std::path::Path::new(env!("HUMANITY_REPO_ROOT")).join("data");
-        let mine = humanity_ship::machines::MachineHome::load(&data.join("machines/home.ron")).expect("the household's machines");
+        let mine = humanity_systems::grow_machines::load_home(&data.join("machines/home.ron")).expect("the household's machines");
         let tower = HomeDesign::built_in_ref("homestead_tower").expect("the tower house");
         for plot in ["r0-32-0", "r0-33-0"] {
             let mut ship = ShipStructure::load_and_assemble_shipped(&data, Some("r0-30-0")).expect("the shipped ship assembles");

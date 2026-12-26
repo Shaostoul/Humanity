@@ -36,6 +36,8 @@ var<private> g_open_back: vec4<f32> = vec4<f32>(RING_PLANT_SEEN);
 var<private> g_deep: vec2<f32> = vec2<f32>(1.0);
 // How rough the skin is that shines by g_leaf_n and not by the direction it is lit by (0: none, all shine by that one).
 var<private> g_blade: f32 = 0.0;
+// Whether this is a plant of a bed or a flower among the blades, which the grass's own entry draws too (type 23).
+var<private> g_planted: bool = false;
 
 // How green a leaf of this colour is: 1 a leaf, 0 a petal or a leaf of another colour.
 fn leaf_green(albedo: vec3<f32>) -> f32 {
@@ -80,7 +82,7 @@ fn leaf_look(spot: vec3<f32>, p: vec3<f32>, n: vec3<f32>) -> LeafLook {
     let sx = dpdx(spot.xy);
     let sy = dpdy(spot.xy);
     let kinds = vec2<f32>(textureDimensions(albedo_texture)) / LEAF_PX;
-    if (spot.z < 0.5 || kinds.x < 1.0 || !leaves_have(LEAF_VEINS)) {
+    if (spot.z < 0.5 || spot.z > 254.5 || kinds.x < 1.0 || !leaves_have(LEAF_VEINS)) {
         return LeafLook(1.0, n, false);
     }
     let k = round(spot.z) - 1.0;
@@ -133,11 +135,11 @@ fn leaf_is(n: vec3<f32>, albedo: vec3<f32>, thick: f32, told: vec4<f32>) -> vec3
     return sends;
 }
 
-// This fragment is a blade of a lawn, lit by `n` as the ground is; `own` is its own direction (unit), w = 1 where it was told.
-fn blade_is(n: vec3<f32>, own: vec4<f32>, albedo: vec3<f32>, thick: f32) -> vec3<f32> {
-    let sends = leaf_is(n, albedo, thick, vec4<f32>(0.0));
+// This fragment is a blade of a lawn, lit by `n` as the ground is; `own` is its own direction, w = 1 where it was told.
+fn blade_is(n: vec3<f32>, own: vec4<f32>, albedo: vec3<f32>) -> vec3<f32> {
+    let sends = leaf_is(n, albedo, 1.0, vec4<f32>(0.0));
     if (own.w > 0.5) {
-        g_leaf_n = own.xyz;
+        g_leaf_n = normalize(own.xyz);
         if (leaves_have(LEAF_SHEEN)) {
             g_blade = camera.leaves[1].y;
         }

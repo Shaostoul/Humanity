@@ -46,7 +46,7 @@ use std::path::Path;
 
 use serde::{Deserialize, Serialize};
 
-use crate::home_structure::Zone;
+use crate::home_structure::{Zone, SLAB_DRAW_LIFT_M};
 
 /// The garden plans' folder, relative to the data dir.
 pub const GARDENS_DIR: &str = "homes/gardens";
@@ -145,6 +145,38 @@ pub struct GroundArea {
     pub height: f32,
     #[serde(default, skip_serializing_if = "Shape::whole")]
     pub shape: Shape,
+    /// Which side the back of a planted bed is, where its tall plants stand (`lawns::Planted`): a wall's or a fence's. It says nothing
+    /// for any other ground.
+    #[serde(default, skip_serializing_if = "Side::far")]
+    pub back: Side,
+}
+
+/// A side of a rectangle of the plan.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Default, Serialize, Deserialize)]
+pub enum Side {
+    /// Toward greater z.
+    #[default]
+    HighZ,
+    LowZ,
+    HighX,
+    LowX,
+}
+
+impl Side {
+    fn far(&self) -> bool {
+        *self == Side::HighZ
+    }
+
+    /// The corners of a face as `GroundArea::faces` gives them, from the first on so that the first two are its front edge and the
+    /// other two its back, round it the same way.
+    pub fn from_the_front<T: Copy>(self, [a, b, c, d]: [T; 4]) -> [T; 4] {
+        match self {
+            Side::HighZ => [a, b, c, d],
+            Side::LowX => [b, c, d, a],
+            Side::LowZ => [c, d, a, b],
+            Side::HighX => [d, a, b, c],
+        }
+    }
 }
 
 fn is_zero(v: &f32) -> bool {
@@ -593,7 +625,7 @@ impl GardenPlan {
             for hole in out.ground.iter().filter(|g| is_zero(&g.height)).map(GroundArea::rect).chain(shared) {
                 open = open.into_iter().flat_map(|part| round(part, hole)).collect();
             }
-            let laid = open.into_iter().map(|(x0, z0, x1, z1)| GroundArea { look: look.clone(), from: (x0, z0), to: (x1, z1), height: 0.0, shape: Shape::Whole });
+            let laid = open.into_iter().map(|(x0, z0, x1, z1)| GroundArea { look: look.clone(), from: (x0, z0), to: (x1, z1), height: 0.0, shape: Shape::Whole, back: Side::default() });
             out.ground = laid.chain(std::mem::take(&mut out.ground)).collect();
         }
         Some(out)
@@ -601,11 +633,12 @@ impl GardenPlan {
 
     /// The plan's ground on a design, or a shared place, with `zones`, in that body's metres: each area
     /// that lies where it may (`ground_zone`), with the height it is drawn at (its zone's floor and its
-    /// own height), in the plan's order. An area that lies in none is left out: on a player's own
+    /// own height; upstairs over the slab as that is drawn, since two faces in one plane flicker), in the plan's order. An area that lies in none is left out: on a player's own
     /// design, a room built where the garden was keeps its own floor.
     pub fn ground_on(&self, zones: &[Zone]) -> Vec<(GroundArea, f32)> {
         let Some(here) = self.stood(zones) else { return Vec::new() };
-        let laid = |g: &GroundArea| here.ground_zone(g, zones).map(|z| (g.clone(), z.origin.1 + g.height));
+        let over = |g: &GroundArea, z: &Zone| if g.height == 0.0 && z.origin.1 > 1.0 { SLAB_DRAW_LIFT_M } else { 0.0 };
+        let laid = |g: &GroundArea| here.ground_zone(g, zones).map(|z| (g.clone(), z.origin.1 + g.height + over(g, z)));
         here.ground.iter().filter_map(laid).collect()
     }
 
@@ -775,13 +808,24 @@ mod tests {
             .collect()
     }
 
+    /// How far `q` is from the way people walk from `from` to `to`, metres: straight across the grass, or, where the plan lays a walk
+    /// (its look `garden_path`), straight in and then to the side, as the walk goes.
+    fn off_way(plan: &GardenPlan, from: (f32, f32), to: (f32, f32), q: (f32, f32)) -> f32 {
+        if plan.ground.iter().any(|g| g.look == "garden_path") {
+            let turn = (to.0, from.1);
+            off_segment(from, turn, q).min(off_segment(turn, to, q))
+        } else {
+            off_segment(from, to, q)
+        }
+    }
+
     /// EVERY HOMESTEAD GARDEN IS PLANTED (2026-12-20, home-grid.md rung 9; every garden its recipe
     /// deals since the variety rung, 13.6 rung 3). The homestead has a default plan, and its recipe
     /// deals at least three; each parses, every bed and plant stands inside the design's garden,
     /// every crop is a row of data/plants.csv, it has soil beds, the minimum-home's trees are in it
     /// ("The garden square is 5 m tall and holds dwarf fig, citrus and banana."), and the walk from
     /// the gate on the street (the design's door, (0, 31)) to the house's front door ((31.5, 34),
-    /// data/homes/homestead.ron's header) stays clear: nothing stands within 1.2 m of that line.
+    /// data/homes/homestead.ron's header) stays clear: nothing stands within 1.2 m of the way there (`off_way`).
     ///
     /// Seen red 2026-12-20 before data/homes/gardens/ existed: "the homestead has no garden plan".
     #[test]
@@ -796,13 +840,6 @@ mod tests {
         let defs = crate::machines::catalog::MachineCatalog::load(Some(&data().join("machines"))).defs();
         let footprint = |m: &str| defs.get(m).map(|d| (d.size.0, d.size.2));
         let ids = plant_ids();
-        let (a, b) = ((design.door.0, design.door.1), (31.5f32, 34.0f32));
-        let off_walk = |q: (f32, f32)| {
-            let (dx, dz) = (b.0 - a.0, b.1 - a.1);
-            let t = (((q.0 - a.0) * dx + (q.1 - a.1) * dz) / (dx * dx + dz * dz)).clamp(0.0, 1.0);
-            let (px, pz) = (a.0 + t * dx, a.1 + t * dz);
-            ((q.0 - px).powi(2) + (q.1 - pz).powi(2)).sqrt()
-        };
         for id in &gardens {
             let plan = GardenPlan::load(&data(), id).unwrap_or_else(|| panic!("{id} loads"));
             let problems = plan.problems(&design.body.zones, &footprint);
@@ -817,7 +854,7 @@ mod tests {
             }
             for p in &placed {
                 let half = p.machine.as_deref().and_then(footprint).map_or(0.0, |(w, d)| 0.5 * w.max(d));
-                assert!(off_walk(p.at) - half >= 1.2, "{id}: the {} at {:?} stands on the walk from the gate to the door", p.crop, p.at);
+                assert!(off_way(&plan, design.door, (31.5, 34.0), p.at) - half >= 1.2, "{id}: the {} at {:?} stands on the walk from the gate to the door", p.crop, p.at);
             }
         }
     }
@@ -994,13 +1031,13 @@ mod tests {
                     assert!(ids.contains(&p.crop), "{id}: {} is not a row of data/plants.csv", p.crop);
                     let half = p.machine.as_deref().and_then(footprint).map_or(0.0, |(w, d)| 0.5 * w.max(d));
                     for to in walks {
-                        let off = off_segment(design.door, *to, p.at) - half;
+                        let off = off_way(&plan, design.door, *to, p.at) - half;
                         assert!(off >= 1.2, "{id} on {design_id}: the {} at {:?} stands {off:.2} m from the walk from the gate to {to:?}", p.crop, p.at);
                     }
                 }
                 for (r, post) in plan.rows.iter().flat_map(|r| r.posts().into_iter().map(move |p| (r, p))) {
                     for to in walks {
-                        let off = off_segment(design.door, *to, post) - r.arm * 0.5;
+                        let off = off_way(&plan, design.door, *to, post) - r.arm * 0.5;
                         assert!(off >= 1.2, "{id} on {design_id}: the {} row's post at {post:?} stands {off:.2} m from the walk from the gate to {to:?}", r.plant);
                     }
                 }

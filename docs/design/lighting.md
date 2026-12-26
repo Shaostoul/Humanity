@@ -202,7 +202,9 @@ Leaves and grass in the light, whose Simplified has none of them; showcase `leaf
   plant's mesh is built, on its worker, the leaves are counted in cells of 6 cm (`inside.cell_m`; coarser in a garden of more than a million
   of them) and the light walked through them along nine directions, from above and then from the ground up, by Beer and Lambert's
   law. Each corner is told how open it stands in front and behind, in the direction's own three numbers, so a frame pays nothing for
-  it. All plants of a bed are counted together. A lawn's blades are not told: a lawn looks up twice a dot (`ring_visibility`, a quarter
+  it. All plants of a garden's bed are counted together; a flower in a lawn and a border's plant each by itself, because one mesh
+  stands in many places, so what its neighbours take from it is not in it yet. A lawn's blades are not told: a lawn, and what is planted
+  in it, looks up twice a dot (`ring_visibility`, a quarter
   of what the ground takes), so it is dark under a tree and beside a wall, and only where the strip does not reach it.
 - **Sheen.** A leaf's skin has the roughness 0.55, a blade's 0.5 (measured leaves go from 0.28, a laurel, to 0.71, a hazel: Bousquet and
   others 2005). Each blade of a lawn is told the way its own face looks, turned to its two sides so that it shines as a hollow one

@@ -463,7 +463,6 @@ pub(crate) fn probe_json(state: &EngineState) -> serde_json::Value {
 #[cfg(test)]
 mod tests {
     use super::*;
-    use humanity_ship::machines::MachineHome;
     use humanity_ship::ship_structure::ShipStructure;
 
     /// WHAT ITS OWNER GROWS STANDS IN THEIR HOME: every plant of the example home, whose beds and towers are all planted, finds the machine it
@@ -475,7 +474,7 @@ mod tests {
     fn a_shown_home_s_plants_stand_in_its_machines() {
         let data = std::path::Path::new(env!("HUMANITY_REPO_ROOT")).join("data");
         let ship = ShipStructure::load_and_assemble_shipped(&data, Some("r0-30-0")).expect("the shipped ship assembles");
-        let mine = MachineHome::load(&data.join("machines/home.ron")).expect("the household's machines");
+        let mine = humanity_systems::grow_machines::load_home(&data.join("machines/home.ron")).expect("the household's machines");
         let copy = crate::engine::home_look::example(&data).expect("the example home");
         let home = copy.home();
         let below = |c: &&ShownCrop| home.machines.instances.iter().any(|i| i.id == c.at && i.zone == humanity_ship::ship_structure::HOME_POD_ZONE_ID);

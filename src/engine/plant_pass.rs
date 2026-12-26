@@ -27,7 +27,7 @@ use crate::engine::grow_tower::Helix;
 use crate::engine::plant_layout::{bake_copy, plot_draw_cap, plot_plants, PlotRect};
 use crate::renderer::model_materials::{picture_levels, Levels, Picture};
 use crate::renderer::tree_mesh::{garden_tree_stage, grown_tree, stands_as_a_tree, Detail, GrownTree, PlanetTree};
-use humanity_terrain::crop_mesh::{build_crop, CropLook, Growing, OPEN_GROUND};
+use humanity_terrain::crop_mesh::{build_crop, CropLook, Detail as CropDetail, Growing, OPEN_GROUND};
 use humanity_terrain::plant_mesh::{build_plant, generic_visual, PlantMeshBuilder, PlantVisualRegistry};
 
 /// Where one machine's crops stand.
@@ -542,7 +542,7 @@ const CUP_SOIL: ([f32; 2], [f32; 2]) = ([-0.12; 2], [0.12; 2]);
 /// allows, broader; or the one in its net cup. How many were drawn, and how many it holds.
 fn stand_crop(b: &mut PlantMeshBuilder, look: &CropLook, c: &CropDraw, job: &GroupJob, visuals: &PlantVisualRegistry) -> (usize, u64) {
     let seed = slot_seed(&job.key, c.slot);
-    let mut growing = Growing { t: c.t, wilt: c.wilt, fine: job.cap_share >= 1.0, soil: OPEN_GROUND };
+    let mut growing = Growing { t: c.t, wilt: c.wilt, detail: if job.cap_share >= 1.0 { CropDetail::Whole } else { CropDetail::Plain }, soil: OPEN_GROUND };
     let mut one = PlantMeshBuilder::new();
     build_crop(&mut one, look, growing, seed);
     match &job.layout {
@@ -552,7 +552,9 @@ fn stand_crop(b: &mut PlantMeshBuilder, look: &CropLook, c: &CropDraw, job: &Gro
             growing.soil = CUP_SOIL;
             // A tower is budgeted like one plot.
             let budget = visuals.plot_vertex_budget as usize;
-            growing.fine &= budget == 0 || one.vertices.len() * job.crops.len() <= budget;
+            if budget > 0 && one.vertices.len() * job.crops.len() > budget {
+                growing.detail = CropDetail::Plain;
+            }
             one = PlantMeshBuilder::new();
             build_crop(&mut one, look, growing, seed);
             let (lo, hi) = one.vertices.iter().fold((Vec3::INFINITY, Vec3::NEG_INFINITY), |(lo, hi), v| (lo.min(v.position.into()), hi.max(v.position.into())));

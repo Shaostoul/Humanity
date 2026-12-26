@@ -81,7 +81,7 @@ use humanity_ship::home_variety::{design_of, looks_of_plots, models, Recipe, GAR
 use humanity_ship::neighbours::NeighbourView;
 use humanity_ship::ring_plots::centre_of;
 use humanity_ship::ship_looks::ShipLooks;
-use humanity_ship::ship_structure::{Plot, ShipStructure, HOME_ZONE_ID};
+use humanity_ship::ship_structure::{CorridorAxis, Plot, ShipStructure, HOME_ZONE_ID};
 use humanity_ship::shown_home::House;
 use humanity_ship::street_trees::{stretches, Stretch, TOWN_STREET};
 use humanity_ship::streets::Streets;
@@ -91,13 +91,14 @@ use humanity_terrain::plant_mesh::PlantVisualRegistry;
 use crate::engine::frame_floor::PlateParts;
 use crate::engine::grow_tower::Helix;
 use crate::engine::home_meshes::picture_of;
+use crate::engine::petals::{self, Blossom};
 use crate::engine::plant_layout::{plot_rects, PlotRect};
 use crate::engine::plant_pass::{CropDraw, GroupJob, GroupLayout};
 use crate::engine::plot_copies::Grove;
 use crate::engine::state::EngineState;
 use crate::renderer::mesh::Mesh;
 use crate::renderer::plant_impostors::{ImpostorInstance, PartColour, PicturePart};
-use crate::renderer::tree_mesh::{self, garden_tree_stage};
+use crate::renderer::tree_mesh::{self, garden_tree_stage, stands_as_a_tree};
 use crate::renderer::RenderObject;
 
 /// The plant pass's key prefix for a planned garden: never drawn where it was built (at the
@@ -869,8 +870,8 @@ pub fn ground_meshes(ship: &ShipStructure, plans: &[(String, GardenPlan)], plot_
                 continue;
             }
             for (x0, z0, x1, z1) in rect_without(g.rect(), if g.height == 0.0 { &holes } else { &[] }) {
-                let (a, b) = (site.at(Vec3::new(x0, floor, z0)), site.at(Vec3::new(x1, floor, z1)));
-                lay_ground(out.entry(g.look.clone()).or_default(), a.min(b), a.max(b));
+                let corners = g.back.from_the_front([(x0, z0), (x1, z0), (x1, z1), (x0, z1)]);
+                lay_face(out.entry(g.look.clone()).or_default(), corners.map(|(x, z)| site.at(Vec3::new(x, floor, z))));
             }
         }
     }
@@ -880,6 +881,39 @@ pub fn ground_meshes(ship: &ShipStructure, plans: &[(String, GardenPlan)], plot_
         if let Some(look) = w.look.map_or(plain, |l| bands.get(l).copied()) {
             lay_ground(out.entry(look.to_string()).or_default(), w.lo, w.hi);
         }
+    }
+    for (lo, hi) in verges(ship, &view) {
+        lay_ground(out.entry(VERGE_LOOK.to_string()).or_default(), lo, hi);
+    }
+    out
+}
+
+/// What the ground between a street and the homes along it is laid in: a row of data/ship/looks.ron, and what grows there, of
+/// data/ship/lawns.ron.
+const VERGE_LOOK: &str = "home_verge";
+
+/// THE VERGES (2026-12-25): the metre between a street and the homes along it, each home's whole side of it but for its front walk; their
+/// low and their high corners, on the plot's floor. No plan lays them, since they lie on nobody's plot. So the ring's own floor showed
+/// there, painted flat and a few centimetres lower, with nothing drawn between: a bare green strip, and a black line at the foot of
+/// every fence.
+fn verges(ship: &ShipStructure, view: &NeighbourView) -> Vec<(Vec3, Vec3)> {
+    // No walk that crosses a verge alone is longer; one that goes on past it crosses ground of somebody's.
+    const LONGEST_M: f32 = 1.2;
+    let zones: Zones = ship.into();
+    let of_the_home = |zone: usize| ship.zones[zone].id == HOME_ZONE_ID;
+    let own = ship.corridors.iter().filter_map(|c| ship.corridor_geometry_by(&zones, c).ok()).filter(|g| of_the_home(g.from_zone_idx) || of_the_home(g.to_zone_idx));
+    let own = own.filter_map(|g| Some((ship.home_plot()?, g)));
+    let theirs = view.neighbours.iter().filter_map(|n| Some((&n.plot, n.tube.clone()?)));
+    let mut out = Vec::new();
+    for (plot, walk) in own.chain(theirs).filter(|(_, g)| g.end - g.start < LONGEST_M) {
+        let ((x, _, z), (wide, _, deep)) = (plot.origin, plot.size);
+        let whole = match walk.axis {
+            CorridorAxis::X => (walk.start, z, walk.end, z + deep),
+            CorridorAxis::Z => (x, walk.start, x + wide, walk.end),
+        };
+        let (a, b) = walk.footprint();
+        let sides = rect_without(whole, &[(a.0, a.1, b.0, b.1)]);
+        out.extend(sides.into_iter().map(|(x0, z0, x1, z1)| (Vec3::new(x0, walk.floor_y, z0), Vec3::new(x1, walk.floor_y, z1))));
     }
     out
 }
@@ -896,7 +930,8 @@ pub(crate) fn lay_area(mesh: &mut (Vec<Vertex>, Vec<u32>), area: &GroundArea, at
     }
 }
 
-/// Add one face of the ground, its corners in the order `GroundArea::faces` has them.
+/// Add one face of the ground, its corners round it as `GroundArea::faces` has them, the first two its front edge (`Side::from_the_front`),
+/// which `lawns::growing` goes by.
 fn lay_face((vs, is): &mut (Vec<Vertex>, Vec<u32>), corners: [Vec3; 4]) {
     let base = vs.len() as u32;
     vs.extend(corners.map(|c| Vertex { position: [c.x, c.y + SLAB_DRAW_LIFT_M, c.z], normal: [0.0, 1.0, 0.0], uv: [c.x, c.z] }));
@@ -1248,6 +1283,27 @@ pub(crate) fn push_draws(state: &EngineState, out: &mut Vec<RenderObject>) {
     PICTURED.with(|p| *p.borrow_mut() = pictured);
     let Some((visuals, _)) = pass.picture_inputs() else { return };
     PLANTED.with(|p| tree_draws(ship, &view, &p.borrow().plans, own, eye, &p.borrow().lone, &visuals, &slots, out));
+    crate::engine::lawns::under(PLANTED.with(|p| blossoms(ship, &view, &p.borrow().plans, own, eye, &p.borrow().lone, &visuals)));
+}
+
+/// The trees in flower within `petals::TO_M` of the eye, for the petals under them: a recipe's that flowers at the growth it stands at.
+fn blossoms<'a>(ship: impl Into<Zones<'a>>, view: &'a NeighbourView, plans: &'a SitePlans, own: Option<&'a Plot>, eye: Vec3, lone: &BTreeMap<Garden, Vec<LonePlant>>, visuals: &PlantVisualRegistry) -> Vec<Blossom> {
+    let mut out = Vec::new();
+    for site in sites(ship, view, plans).chain(own.map(|p| Site::of_plot(p, &[]))).filter(|s| s.away(eye) < petals::TO_M) {
+        let turn = site.turn();
+        for (plan, at) in plans.get(site.id).into_iter().flatten() {
+            let corner = site.at(*at);
+            for plant in lone.get(plan).into_iter().flatten() {
+                let Some(def) = visuals.get(&plant.crop).filter(|d| d.petal_count > 0 && stands_as_a_tree(d) && (d.flower_at..d.fruit_at).contains(&plant.t)) else { continue };
+                let foot = corner + turn * (plant.pos + far_placement(plant, true).0);
+                let (tall, reach) = (def.height_m * plant.t.sqrt(), (def.spread_m * 0.5).max(def.height_m * 0.36));
+                if (foot - eye).length() < petals::TO_M + reach {
+                    out.push(Blossom { foot, reach, tall, colour: def.flower_color.into() });
+                }
+            }
+        }
+    }
+    out
 }
 
 /// How far off a tree with a full crown is drawn whole, metres; past it, and in a garden's far mesh, plain
@@ -2341,7 +2397,8 @@ mod tests {
             assert!(t.pos.y > 0.2, "the {:?} at {:?} stands on its planter's soil, not on the paving", t.crop, t.pos);
             let at = corner + t.pos;
             let under = soil.chunks(4).any(|q| {
-                let (lo, hi) = (Vec3::from(q[0].position), Vec3::from(q[2].position));
+                let (a, b) = (Vec3::from(q[0].position), Vec3::from(q[2].position));
+                let (lo, hi) = (a.min(b), a.max(b));
                 at.x > lo.x && at.x < hi.x && at.z > lo.z && at.z < hi.z && (lo.y - SLAB_DRAW_LIFT_M - at.y).abs() < 1e-3
             });
             assert!(under, "the {:?} at {:?} stands on no soil drawn there", t.crop, t.pos);
@@ -2443,7 +2500,10 @@ mod tests {
                         assert_eq!(v.uv, [v.position[0], v.position[2]], "the ground's uv is its ship metres");
                         assert_eq!(v.normal, [0.0, 1.0, 0.0]);
                     }
-                    (q[0].position[0], q[0].position[2], q[2].position[0], q[2].position[2], q[0].position[1])
+                    // Its corners go from its front edge on (`Side::from_the_front`).
+                    let (a, b) = (Vec3::from(q[0].position), Vec3::from(q[2].position));
+                    let (lo, hi) = (a.min(b), a.max(b));
+                    (lo.x, lo.z, hi.x, hi.z, lo.y)
                 }));
             }
             out
@@ -2501,10 +2561,16 @@ mod tests {
             let size = room.size.0 * room.size.2;
             assert!((laid - size).abs() < 1e-3 * size, "{laid} m2 of {}'s {size} are laid", room.id);
         }
+        // The town hall's roof: its paths lie over the slab as that is drawn, not in its plane, where they flickered.
+        let up_there = |over: f32| all.iter().filter(|q| q.0 >= o.0 - 1e-3 && q.2 <= o.0 + 34.001 && q.1 >= o.2 - 1e-3 && q.3 <= o.2 + 55.001 && (q.4 - o.1 - 3.5 - over).abs() < 1e-3).count();
+        assert_eq!((up_there(SLAB_DRAW_LIFT_M), up_there(2.0 * SLAB_DRAW_LIFT_M) > 0), (0, true), "the roof's paths lie in the slab's own plane");
         let ways = humanity_ship::paved_ways::paved_ways(&ship, &view, Some(&streets));
+        let beside = verges(&ship, &view);
+        let of_a_verge = |q: &(f32, f32, f32, f32, f32)| beside.iter().any(|(lo, hi)| [lo.x - q.0, lo.z - q.1, hi.x - q.2, hi.z - q.3].iter().all(|d| d.abs() < 1e-3));
         let of_a_way = |q: &(f32, f32, f32, f32, f32)| ways.iter().any(|humanity_ship::paved_ways::Paved { lo, hi, .. }| [lo.x - q.0, lo.z - q.1, hi.x - q.2, hi.z - q.3].iter().all(|d| d.abs() < 1e-3));
         assert_eq!(all.iter().filter(|q| of_a_way(q)).count(), ways.len(), "every way is paved, once");
-        for q in all.iter().filter(|q| !of_a_way(q)) {
+        assert_eq!(all.iter().filter(|q| of_a_verge(q)).count(), beside.len(), "every verge is laid, once");
+        for q in all.iter().filter(|q| !of_a_way(q) && !of_a_verge(q)) {
             assert!(on_a_site(q.0, q.1) && on_a_site(q.2, q.3), "ground off every plot and every shared place's green: {q:?}");
         }
         // A room where the own garden was: its ground goes, the neighbours' stays.
@@ -2518,5 +2584,33 @@ mod tests {
         // The garden in the plot's metres: past the grass on a home turned half round.
         let theirs = if other.half_turn() { (0.0, 21.0, 34.0, 55.0) } else { garden };
         assert!(whole(covered(&built_over, other, theirs)), "{}'s garden lost its ground to r0-32-0's room", other.id);
+    }
+
+    /// NOTHING LIES BARE BEFORE A HOME (2026-12-25): all along the side of each standing home that its front walk comes in at, the own
+    /// one's too, half a metre out is either that walk or its verge, once, at the height of the home's floor; and grass and flowers grow
+    /// there.
+    #[test]
+    fn the_ground_before_a_home_is_planted() {
+        let ship = ship_on_p1();
+        let view = humanity_ship::neighbours::neighbour_view(&ship);
+        let (verges, ways) = (verges(&ship, &view), humanity_ship::paved_ways::paved_ways(&ship, &view, None));
+        let laid = |at: Vec3| {
+            let on = |lo: Vec3, hi: Vec3| at.x > lo.x && at.x < hi.x && at.z > lo.z && at.z < hi.z && (lo.y - at.y).abs() < 0.02;
+            verges.iter().filter(|v| on(v.0, v.1)).count() + ways.iter().filter(|w| on(w.lo, w.hi)).count()
+        };
+        let own = ship.home_plot().expect("the home stands on r0-32-0");
+        let mut homes = 0;
+        for p in view.neighbours.iter().filter(|n| n.tube.as_ref().is_some_and(|g| g.axis == CorridorAxis::X && g.end - g.start < 1.2)).map(|n| &n.plot).chain([own]) {
+            // Its street is on its low side, or on the other where it stands turned half round.
+            let x = if p.half_turn() { p.origin.0 + p.size.0 + 0.5 } else { p.origin.0 - 0.5 };
+            for step in 0..=54 {
+                let at = Vec3::new(x, p.origin.1, p.origin.2 + 0.51 + step as f32 * 0.99);
+                assert_eq!(laid(at), 1, "before {}, {} m along it", p.id, at.z - p.origin.2);
+            }
+            homes += 1;
+        }
+        assert!(homes > 3, "only {homes} homes with a walk over a verge");
+        let lawns = humanity_ship::lawns::Lawns::load(&data()).expect("data/ship/lawns.ron");
+        assert!(lawns.on(VERGE_LOOK).is_some_and(|l| !lawns.lawns[l].blades.is_empty() && !lawns.lawns[l].flowers.is_empty()), "nothing grows on {VERGE_LOOK}");
     }
 }

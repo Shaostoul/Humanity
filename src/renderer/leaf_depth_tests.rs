@@ -138,9 +138,20 @@ fn a_corner_keeps_its_direction() {
 /// ONLY A BLADE IS TOLD IT IS ONE: the ground of a patch, whose colour has no leaf's mark, stays as it is.
 #[test]
 fn the_ground_of_a_lawn_is_no_blade() {
+    // And the shader has every part of a plant for one, whatever organ it is: a stem and a flower's middle are no leaves.
+    let b = |organ| {
+        let mut b = humanity_terrain::plant_mesh::PlantMeshBuilder::new();
+        b.set_organ(organ);
+        b.tri([0.0; 3], [1.0, 0.0, 0.0], [0.0, 0.0, 1.0], [1.0, 1.0, 1.0]);
+        b.vertices[0].uv[0] as u32 & !0xffff
+    };
+    use humanity_terrain::plant_mesh::Organ;
+    let grows = b(Organ::Leaf) | b(Organ::Fruit) | b(Organ::Plain);
+    let shader = include_str!(concat!(env!("HUMANITY_REPO_ROOT"), "/assets/shaders/pbr/00-bindings-vertex.wgsl"));
+    assert!(shader.contains(&format!("const GROWS: u32 = {grows}u;")), "the shader's parts of a plant are {grows}");
     let v = |u: f32| Vertex { position: [0.0; 3], normal: [0.6, 0.8, 0.0], uv: [u, 0.2] };
     let mut vs = [v(25_700.0), v(25_700.0 + 524_288.0)];
     tell_blades(&mut vs);
-    assert_eq!(vs[0].normal, [0.6, 0.8, 0.0]);
+    assert_eq!((vs[0].normal, vs[0].leaf_spot().kind, vs[1].leaf_spot().kind), ([0.6, 0.8, 0.0], 0, 255));
     assert!(vs[1].normal[0] > 1.5 && (vs[1].direction() - Vec3::new(0.6, 0.8, 0.0)).length() < 1.0e-3);
 }

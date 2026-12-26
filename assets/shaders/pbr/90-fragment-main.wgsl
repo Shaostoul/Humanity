@@ -3114,22 +3114,24 @@ fn fs_grass(in: VertexOutput) -> FragOut {
         let packed = u32(round(max(in.pack.x, 0.0)));
         var shade = vec3<f32>(f32((packed >> 8u) & 255u) / 255.0);
         if (is_lawn()) {
-            // A patch's blades and petals have colours of their own, and are darker toward the foot, where less light
+            // A patch's blades and what is planted there have colours of their own, and are darker toward the foot, where less light
             // comes down to them.
             shade = vec3<f32>(shade.r, f32(packed & 255u) / 255.0, in.pack.y);
-            if ((packed & 524288u) != 0u) {
+            if ((packed & GROWS) != 0u) {
                 shade = shade * mix(LAWN_FOOT, 1.0, clamp(in.uv.y, 0.0, 1.0));
             } else {
-                // The ground between them (no leaf): how dark it is here, at the next distance and at the one before, from
+                // The ground between them (no part of a plant): how dark it is here, at the next distance and at the one before, from
                 // one to the other while the patch comes or goes (`lawn_stands`), so that two that overlap are alike.
                 shade = vec3<f32>(select(mix(shade.r, shade.g, -in.uv.x), mix(shade.b, shade.r, in.uv.x), in.uv.x > 0.0));
             }
         }
         albedo = clamp(in.inst_data.rgb, vec3<f32>(0.0), vec3<f32>(1.0)) * shade;
-        // A flower of a bed has its kind's ribs and veins, on the way its own face looks.
+        // What is planted in a bed, and a flower among the blades, is lit as any other plant is, by the way each of its faces looks,
+        // and has its kind's ribs and veins.
+        g_planted = is_lawn() && (packed & GROWS) != 0u && in.own.z < 254.5;
         var look = LeafLook(1.0, normal, false);
         if (is_lawn()) {
-            look = leaf_look(in.own, in.world_position, select(normal, normalize(in.edges.xyz), in.edges.w > 0.5));
+            look = leaf_look(in.own, in.world_position, normal);
         }
         metallic = 0.0;
         roughness = 0.92;
@@ -3147,12 +3149,22 @@ fn fs_grass(in: VertexOutput) -> FragOut {
             // shadow map multiplied in so shaded blades do not transmit.
             // (The planet's grass keeps that glow: nothing yet says how much light comes down between its blades when the Sun is low,
             // and a sward that let all of it through would glow over a dark ground again.)
-            if (is_lawn()) {
-                albedo = blade_is(normal, vec4<f32>(look.n, in.edges.w), leaf_vein(albedo, look.thick), look.thick);
+            if (g_planted) {
+                s.normal = look.n;
+                albedo = leaf_is(look.n, leaf_vein(albedo, look.thick), look.thick, in.edges);
+                if (leaves_have(LEAF_SHEEN)) {
+                    roughness = min(roughness, camera.leaves[1].x);
+                }
+            } else if (is_lawn()) {
+                albedo = blade_is(normal, in.edges, albedo);
             }
             if (!is_lawn() || !leaves_have(LEAF_THROUGH)) {
                 proc_emissive = leaf_glow(in.world_position, normal, view_dir, albedo, 0.15, 0.06);
             }
+        } else if (g_planted && in.edges.x > 0.0 && leaves_have(LEAF_SHADE)) {
+            // A stem or a flower's middle sees as little of the light round the plant.
+            g_open = in.edges.xyyy;
+            g_deep = in.edges.xy;
         }
     }
 

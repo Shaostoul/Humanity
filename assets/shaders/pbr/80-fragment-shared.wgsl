@@ -1198,7 +1198,7 @@ fn frag_tail(in: VertexOutput, s: FragSetup) -> vec4<f32> {
     // The light from everywhere on a leaf's far side, which comes through it. Not on a lawn: its colour is what the whole of it
     // sends back, through its blades too, and it would end in a ring where they do.
     let grass = is_grass(material_type);
-    let lets_in = leaf && !grass;
+    let lets_in = leaf && (!grass || g_planted);
     var behind_it = vec3<f32>(0.0);
     if (under_sky) {
         sky = light_in_the_open(normal, frag_up, sees, material_type);
@@ -1298,7 +1298,11 @@ fn frag_tail(in: VertexOutput, s: FragSetup) -> vec4<f32> {
                     let looks = select(normal, ring_up(in.world_position).xyz, grass);
                     seen = mix(ring_visibility(in.world_position, looks, in.clip_position.xy, select(1u, 4u, grass)), seen, unseen);
                 }
-                if (grass) {
+                if (g_planted) {
+                    // A plant of a bed stands under what the grass round it stands under, and in its own shade.
+                    g_open_back.x = g_open_back.x * seen.x;
+                    seen = vec4<f32>(seen.x * g_open.x, g_open.yzw);
+                } else if (grass) {
                     seen = vec4<f32>(seen.x, g_open.yzw);
                     g_open_back = seen;
                 }

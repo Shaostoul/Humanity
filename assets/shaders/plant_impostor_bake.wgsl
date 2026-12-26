@@ -49,7 +49,8 @@ fn corner_of(n: vec3<f32>) -> Corner {
 }
 
 // What a plant's corner is told (humanity-core's vertex.rs `Vertex::tell_plant`): its direction, how open it stands (to above and to
-// below in front of it, then both behind it; 0: not told), and where on its leaf it lies: along it, across it, and which kind of leaf (0: none).
+// below in front of it, then both behind it; 0: not told), and where on its leaf it lies: along it, across it, and which kind of leaf (0: none,
+// 255: a blade of grass, renderer/leaf_depth.rs `tell_blades`).
 struct LeafCorner {
     way: vec3<f32>,
     open: vec4<f32>,

@@ -17,7 +17,7 @@
 //! side. 00-bindings-vertex.wgsl `leaf_corner_of` reads them, and the far plants' pictures do too (plant_impostor_bake.wgsl).
 
 use glam::Vec3;
-use humanity_core::vertex::Vertex;
+use humanity_core::vertex::{LeafSpot, Vertex};
 
 use super::leaves::Inside;
 
@@ -176,11 +176,14 @@ pub fn tell(vertices: &mut [Vertex], indices: &[u32], how: &Inside) {
 /// What marks a leaf in a living thing's packed colour (`planet_surface::pack_color_to_uv`).
 const LEAF: u32 = 524_288;
 
+/// The kind of leaf a blade of grass says it is (`LeafSpot`): none that has a picture.
+const BLADE: LeafSpot = LeafSpot { kind: 255, along: 0.0, across: 0.0 };
+
 /// Marks the blades of a lawn's patch, so that the vertex stage knows their direction for their own faces' and works out from it
-/// what they are lit by (00-bindings-vertex.wgsl, type 23). The ground between them and a flower stay as they are.
+/// what they are lit by (00-bindings-vertex.wgsl, type 23). The ground between them stays as it is.
 pub fn tell_blades(vertices: &mut [Vertex]) {
     for v in vertices.iter_mut().filter(|v| v.uv[0].max(0.0).round() as u32 & LEAF != 0) {
-        v.tell_plant([1.0; 4], v.leaf_spot());
+        v.tell_plant([1.0; 4], BLADE);
     }
 }
 

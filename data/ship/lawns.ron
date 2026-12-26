@@ -25,13 +25,25 @@
 //     between  how dark the ground between them is: 0 black, 1 the ground's own, as where it is left out
 //     light    how much lighter the blades are than the ground, which makes up for their dark feet and the dark between
 //              them, so that a lawn is as light near as far: 1.38 where it is left out
-//   flowers    which grow in it, by their id below:
-//     per_m2   how many to a square metre on average, in drifts `drift_m` metres wide, so that what flowers
-//              changes every few steps
+//   stripes    the mower's, along the ship: how wide one is, and how much lighter and darker they are by turns
+//   ears       grass that has come into ear: how many stalks to a square metre, how long and how wide a seed head is, and
+//              what the ground's colour is multiplied by in one, each dealt a tint
+//   flowers    which grow in it, each a row of `crops` in data/plants_visual.ron, where its leaves, its petals and its
+//              colours are:
+//     per_m2   how many to a square metre on average, in drifts `drift_m` metres wide with quiet grass between
 //     at_edge  how many more within a metre of the lawn's edge
-//
-// `flowers`: how tall, how wide the head, how many petals (0: a round head), how far they stand up (`cup`, 0 flat
-// to 1), and the petals' and the middle's colours, red, green and blue from 0 to 255. Sizes are the real plants'.
+//     size     how large each is beside its row's own size, from the smallest to the largest
+//   planted    a border: perennials in groups of a kind, places `apart_cm` from each other, a group about `group_m` wide:
+//     plant    a row of `crops` in data/plants_visual.ron
+//     depth    where it may stand: 0 the bed's front edge, 1 its back, which a garden's plan names (`back`)
+//     share    how many of the groups there are its, beside the others
+//     fill     how many of its group's places have one: fewer, the wider the plant is
+//     size     as a flower's
+// `flowers_to_m` and `plants_to_m`: how far from the eye one is drawn whole, plain, and as a few leaves and dots.
+// `visitors`: the butterflies and bees at the flowers. `hours`: from when to when, by the ship's clock; `to_m`: how near you;
+// `in_a_lawn` and `in_a_bed`: how many of the flowers there have one, 0 to 1; `most`: the most at once; and each kind's size in
+// millimetres (a butterfly across its open wings, a bee from head to tail) and its colours: a butterfly's wings, their
+// edges and the spot on each; a bee's fore part, its band and its tail.
 //
 // WHAT IT COSTS, measured in the game on 2026-12-25 with everything at its best (grass to 80 m), on an RTX 4070 at 2560 by
 // 1387: the Commons' meadow, 3.2 ms a frame; a mown lawn of 68 m, 2.0 ms at most. Nearly all of it is the light on the blades
@@ -46,6 +58,7 @@
             tall_cm: (4.5, 8),
             lean: 0.85,
             cut: true,
+            stripes: Some((wide_m: 1.0, light: 0.055)),
             tints: [(1.0, 1.0, 1.0), (0.86, 0.96, 0.84), (1.12, 1.06, 0.9), (0.94, 1.04, 0.8)],
             dry: Some((tint: (2.5, 0.83, 1.85), share: (-0.3, 0.25))),
             blades: [
@@ -56,9 +69,8 @@
                 (to_m: 250, per_m2: 9, wide_mm: 150, bent: false, light: 1.3),
             ],
             flowers: [
-                (flower: "daisy", per_m2: 1.6, at_edge: 5, drift_m: 5),
-                (flower: "clover", per_m2: 1.0, at_edge: 2, drift_m: 7),
-                (flower: "dandelion", per_m2: 0.3, at_edge: 1, drift_m: 9),
+                (flower: "daisy", per_m2: 1.4, at_edge: 2, drift_m: 5),
+                (flower: "clover", per_m2: 2.2, at_edge: 1, drift_m: 7),
             ],
         ),
         (
@@ -69,6 +81,7 @@
             tints: [(1.0, 1.0, 1.0), (0.84, 0.96, 0.8), (1.16, 1.08, 0.86), (0.94, 1.04, 0.78)],
             dry: Some((tint: (1.6, 0.94, 1.65), share: (-0.2, 0.35))),
             clumps: 1,
+            ears: Some((per_m2: 70, long_cm: 6.5, wide_cm: 0.9, tints: [(1.75, 1.2, 1.7), (1.5, 1.1, 1.9), (1.95, 1.35, 1.6), (1.25, 1.12, 1.2)])),
             blades: [
                 (to_m: 4.5, per_m2: 1500, wide_mm: 9, bent: true, between: Some(0.36), light: 1.5),
                 (to_m: 10, per_m2: 700, wide_mm: 16, bent: false, between: Some(0.5), light: 1.45),
@@ -77,10 +90,10 @@
                 (to_m: 250, per_m2: 8, wide_mm: 160, bent: false, light: 1.35),
             ],
             flowers: [
-                (flower: "poppy", per_m2: 0.7, at_edge: 1.5, drift_m: 6),
-                (flower: "cornflower", per_m2: 0.8, at_edge: 1.5, drift_m: 5),
-                (flower: "buttercup", per_m2: 1.4, at_edge: 2, drift_m: 8),
-                (flower: "oxeye", per_m2: 1.0, at_edge: 2, drift_m: 7),
+                (flower: "poppy", per_m2: 0.35, at_edge: 0.5, drift_m: 6),
+                (flower: "cornflower", per_m2: 0.4, at_edge: 0.5, drift_m: 5),
+                (flower: "buttercup", per_m2: 0.6, at_edge: 0.6, drift_m: 8),
+                (flower: "oxeye", per_m2: 0.5, at_edge: 0.8, drift_m: 7),
             ],
         ),
         (
@@ -95,11 +108,9 @@
                 (to_m: 250, per_m2: 14, wide_mm: 120, bent: false),
             ],
             flowers: [
-                (flower: "marigold", per_m2: 7, at_edge: 4, drift_m: 1.5),
-                (flower: "tulip", per_m2: 6, drift_m: 1.2),
-                (flower: "yellow_tulip", per_m2: 5, drift_m: 1.4),
-                (flower: "violet", per_m2: 9, at_edge: 10, drift_m: 1.3),
-                (flower: "daisy", per_m2: 4, at_edge: 6, drift_m: 1.6),
+                (flower: "marigold", per_m2: 3, at_edge: 1, drift_m: 1.5),
+                (flower: "tulip", per_m2: 7, drift_m: 1.2),
+                (flower: "violet", per_m2: 3.5, at_edge: 4, drift_m: 1.3),
             ],
         ),
         (
@@ -118,12 +129,10 @@
             ],
             flowers: [
                 (flower: "allium", per_m2: 1.8, drift_m: 9),
-                (flower: "cornflower", per_m2: 3, drift_m: 7),
-                (flower: "daisy", per_m2: 5, drift_m: 5),
-                (flower: "marigold", per_m2: 6, drift_m: 6),
+                (flower: "cornflower", per_m2: 1.4, drift_m: 7),
+                (flower: "marigold", per_m2: 2.4, drift_m: 6),
                 (flower: "tulip", per_m2: 5, drift_m: 8),
-                (flower: "violet", per_m2: 9, drift_m: 5),
-                (flower: "yellow_tulip", per_m2: 5, drift_m: 7),
+                (flower: "violet", per_m2: 3.5, drift_m: 5),
             ],
         ),
         (
@@ -143,28 +152,94 @@
                 (to_m: 250, per_m2: 8, wide_mm: 160, bent: false),
             ],
             flowers: [
-                (flower: "allium", per_m2: 1.0, at_edge: 1, drift_m: 6),
-                (flower: "cornflower", per_m2: 1.3, at_edge: 2, drift_m: 5),
-                (flower: "marigold", per_m2: 1.3, at_edge: 6, drift_m: 5),
-                (flower: "oxeye", per_m2: 1.3, at_edge: 2, drift_m: 6),
-                (flower: "poppy", per_m2: 0.9, at_edge: 1, drift_m: 7),
-                (flower: "violet", per_m2: 1.3, at_edge: 8, drift_m: 4),
+                (flower: "allium", per_m2: 0.8, at_edge: 0.6, drift_m: 6),
+                (flower: "cornflower", per_m2: 0.5, at_edge: 0.6, drift_m: 5),
+                (flower: "marigold", per_m2: 0.6, at_edge: 1.5, drift_m: 5),
+                (flower: "oxeye", per_m2: 0.6, at_edge: 0.8, drift_m: 6),
+                (flower: "poppy", per_m2: 0.4, at_edge: 0.5, drift_m: 7),
+                (flower: "violet", per_m2: 0.6, at_edge: 2, drift_m: 4),
             ],
         ),
+        (
+            // The metre between a street and the homes along it (src/engine/plot_gardens.rs lays it): low leaves that need no mower, with
+            // thyme, violets and daisies in drifts, and a lavender here and there. A sign and a street lamp stand in it.
+            look: "home_verge",
+            tall_cm: (4, 11),
+            lean: 0.9,
+            tints: [(1.0, 1.0, 1.0), (0.8, 1.02, 0.9), (1.12, 1.1, 0.86), (0.74, 0.92, 0.84)],
+            blades: [
+                (to_m: 4, per_m2: 1500, wide_mm: 11, bent: true, between: Some(0.5), light: 1.5),
+                (to_m: 10, per_m2: 620, wide_mm: 19, bent: false, between: Some(0.67), light: 1.42),
+                (to_m: 26, per_m2: 120, wide_mm: 44, bent: false, between: Some(0.8), light: 1.4),
+                (to_m: 60, per_m2: 24, wide_mm: 100, bent: false, between: Some(0.9), light: 1.2),
+            ],
+            flowers: [
+                (flower: "daisy", per_m2: 1.4, drift_m: 5),
+                (flower: "lavender", per_m2: 0.14, drift_m: 9),
+                (flower: "thyme", per_m2: 1.6, drift_m: 6),
+                (flower: "violet", per_m2: 1.6, drift_m: 7),
+            ],
+        ),
+        (
+            // A border along a path, a wall or a fence, as a gardener plants one: what is low in front, flowers in the middle, tall at
+            // the back. All of it is safe to have beside a kitchen, and much of it is eaten, brewed or put on a wound; that is why
+            // there is hollyhock at the back and not foxglove, whose leaves are deadly and look like comfrey's.
+            look: "garden_border",
+            planted: Some((
+                apart_cm: 34,
+                group_m: 1.1,
+                kinds: [
+                    (plant: "thyme", depth: (0.0, 0.24), share: 1.0),
+                    (plant: "violet", depth: (0.0, 0.26), share: 1.0),
+                    (plant: "marigold", depth: (0.0, 0.26), share: 1.0),
+                    (plant: "chive", depth: (0.06, 0.32), share: 0.7, fill: 0.9),
+                    (plant: "ladys_mantle", depth: (0.08, 0.36), share: 1.0, fill: 0.6),
+                    (plant: "lavender", depth: (0.16, 0.58), share: 1.5, fill: 0.55),
+                    (plant: "calendula", depth: (0.2, 0.5), share: 0.7, fill: 0.8),
+                    (plant: "meadow_sage", depth: (0.26, 0.66), share: 1.1, fill: 0.7),
+                    (plant: "daylily", depth: (0.34, 0.72), share: 0.8, fill: 0.35),
+                    (plant: "oxeye", depth: (0.36, 0.7), share: 0.7, fill: 0.9),
+                    (plant: "echinacea", depth: (0.4, 0.8), share: 1.1, fill: 0.7),
+                    (plant: "dahlia", depth: (0.46, 0.84), share: 0.8, fill: 0.5),
+                    (plant: "rose", depth: (0.5, 0.9), share: 0.9, fill: 0.3),
+                    (plant: "reed_grass", depth: (0.66, 1.0), share: 0.7, fill: 0.5),
+                    (plant: "hollyhock", depth: (0.7, 1.0), share: 1.3, fill: 0.55),
+                    (plant: "climbing_rose", depth: (0.84, 1.0), share: 0.9, fill: 0.4),
+                ],
+            )),
+        ),
+        (
+            // In the shade of a tree: broad leaves, ferns, and violets close to the ground.
+            look: "under_a_tree",
+            planted: Some((
+                apart_cm: 30,
+                group_m: 0.9,
+                kinds: [
+                    (plant: "fern", depth: (0.0, 1.0), share: 0.8, fill: 0.3),
+                    (plant: "hosta", depth: (0.0, 1.0), share: 1.2, fill: 0.4),
+                    (plant: "ladys_mantle", depth: (0.0, 1.0), share: 0.7, fill: 0.5),
+                    (plant: "violet", depth: (0.0, 1.0), share: 1.6),
+                ],
+            )),
+        ),
     ],
-    flowers_to_m: (9, 34),
-    flowers: [
-        (id: "allium", tall_cm: (44, 68), head_mm: 84, petals: 0, colour: (128, 72, 168), middle: (182, 130, 206)),
-        (id: "buttercup", tall_cm: (40, 62), head_mm: 22, petals: 5, cup: 0.6, colour: (250, 208, 20), middle: (214, 176, 20)),
-        (id: "clover", tall_cm: (6, 12), head_mm: 19, petals: 0, colour: (222, 196, 204), middle: (246, 240, 236)),
-        (id: "cornflower", tall_cm: (42, 64), head_mm: 34, petals: 9, cup: 0.5, colour: (54, 88, 216), middle: (62, 42, 146)),
-        (id: "daisy", tall_cm: (6, 11), head_mm: 23, petals: 12, cup: 0.12, colour: (248, 246, 240), middle: (244, 196, 36)),
-        (id: "dandelion", tall_cm: (7, 15), head_mm: 36, petals: 14, cup: 0.25, colour: (250, 204, 24), middle: (240, 176, 12)),
-        (id: "marigold", tall_cm: (14, 24), head_mm: 48, petals: 14, cup: 0.4, colour: (246, 134, 16), middle: (206, 84, 10)),
-        (id: "oxeye", tall_cm: (40, 62), head_mm: 42, petals: 14, cup: 0.1, colour: (248, 246, 238), middle: (240, 190, 30)),
-        (id: "poppy", tall_cm: (42, 64), head_mm: 62, petals: 4, cup: 0.55, colour: (214, 40, 24), middle: (38, 30, 30)),
-        (id: "tulip", tall_cm: (22, 34), head_mm: 48, petals: 6, cup: 1.0, colour: (222, 48, 92), middle: (240, 200, 60)),
-        (id: "violet", tall_cm: (8, 14), head_mm: 26, petals: 5, cup: 0.2, colour: (112, 68, 196), middle: (246, 206, 60)),
-        (id: "yellow_tulip", tall_cm: (22, 34), head_mm: 48, petals: 6, cup: 1.0, colour: (250, 200, 36), middle: (210, 150, 20)),
-    ],
+    flowers_to_m: (5, 14, 34),
+    plants_to_m: (6, 16, 60),
+    // Butterflies and bees at the flowers, by day. Sizes and colours are those of the living animals: the butterflies' from
+    // Earthwatch's Tiny Forest guide (its averages), the bees' from the usual field guides (a buff-tailed worker is 11 to 17 mm).
+    visitors: Some((
+        hours: (8, 18.5),
+        to_m: 14,
+        in_a_lawn: 0.02,
+        in_a_bed: 0.12,
+        most: 40,
+        kinds: [
+            (name: "small white", is: Butterfly, size_mm: 50, colours: [(244, 242, 226), (232, 228, 206), (66, 62, 58)], share: 3),
+            (name: "brimstone", is: Butterfly, size_mm: 60, colours: [(236, 228, 92), (222, 214, 96), (226, 140, 48)], share: 2),
+            (name: "peacock", is: Butterfly, size_mm: 66, colours: [(168, 52, 30), (62, 44, 36), (86, 110, 190)], share: 2),
+            (name: "common blue", is: Butterfly, size_mm: 35, colours: [(104, 132, 222), (232, 236, 246), (128, 152, 230)], share: 2),
+            (name: "buff-tailed bumblebee", is: Bee, size_mm: 15, colours: [(214, 158, 40), (214, 158, 40), (226, 206, 168)], share: 4),
+            (name: "honey bee", is: Bee, size_mm: 12, colours: [(150, 106, 52), (176, 116, 44), (60, 42, 26)], share: 5),
+        ],
+    )),
 )

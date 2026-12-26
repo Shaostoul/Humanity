@@ -1189,7 +1189,8 @@ fn corner_of(n: vec3<f32>) -> Corner {
 }
 
 // What a plant's corner is told (humanity-core's vertex.rs `Vertex::tell_plant`): its direction, how open it stands (to above and to
-// below in front of it, then both behind it; 0: not told), and where on its leaf it lies: along it, across it, and which kind of leaf (0: none).
+// below in front of it, then both behind it; 0: not told), and where on its leaf it lies: along it, across it, and which kind of leaf (0: none,
+// 255: a blade of grass, renderer/leaf_depth.rs `tell_blades`).
 struct LeafCorner {
     way: vec3<f32>,
     open: vec4<f32>,
@@ -1824,7 +1825,7 @@ fn lawn_sway(vpos: vec3<f32>, t: f32) -> vec3<f32> {
     return vpos + (transpose(vs_rot()) * vec4<f32>(moved, 0.0)).xyz;
 }
 
-// A BLADE OF A LAWN is told which way its own face looks (renderer/leaf_depth.rs `tell_blades`; a petal is not): `face` in the still
+// A BLADE OF A LAWN is told which way its own face looks (renderer/leaf_depth.rs `tell_blades`; what is planted in a bed is not): `face` in the still
 // air. It is `lit` by mostly the sky's direction, as the ground under it is, so that a lawn is as light where its blades end as
 // where they stand; its shine and the light that comes through it go by its `own`, which the wind turns as it bends the blade.
 struct BladeWays { lit: vec3<f32>, own: vec3<f32> };
@@ -1838,13 +1839,17 @@ fn blade_ways(vpos: vec3<f32>, face: vec3<f32>, t: f32) -> BladeWays {
     return BladeWays(normalize(w.up + level * (0.45 / max(length(level), 1.0e-3))), own / max(length(own), 1.0e-4));
 }
 
+// What marks a part of a living thing in its packed colour: a leaf, a fruit, or plain tissue as a stem and a flower's middle
+// are (plant_mesh.rs `Organ`). The dark ground between a lawn's blades has none of them.
+const GROWS: u32 = 3670016u;
+
 // A patch's vertex while its patch is coming or going (`fade`, as `obj_lod_fade`; 0 is all of it). Each blade goes down into the
 // ground, or comes up out of it, at a time of its own, so that a patch and the one that takes its place are together as thick
 // as one of them, and no pixel is dropped for it (fs_grass). What is gone is all at one point, which is drawn nowhere. The dark
 // on the ground (no leaf) stays, and goes over from the one's to the other's in its colour (90-fragment-main.wgsl).
 fn lawn_stands(vpos: vec3<f32>, vuv_x: f32, fade: f32) -> vec3<f32> {
     let packed = u32(round(max(vuv_x, 0.0)));
-    if (fade == 0.0 || (packed & 524288u) == 0u) { return vpos; }
+    if (fade == 0.0 || (packed & GROWS) == 0u) { return vpos; }
     let share = select(1.0 + fade, fade, fade > 0.0);
     // A blade's own time, by its colour, which all of it has.
     let own = f32((packed * 2654435769u) >> 20u) / 4096.0;
@@ -2160,7 +2165,7 @@ fn vs_main(vertex: VertexInput) -> VertexOutput {
         out.world_normal = normalize((vs_rot() * vec4<f32>(corner.way, 0.0)).xyz);
         out.edges = corner.open;
         out.own = corner.spot;
-        if (is_lawn() && corner.open.x > 0.0) {
+        if (is_lawn() && corner.spot.z > 254.5) {
             let ways = blade_ways(vertex.position, out.world_normal, camera.sun_color.w);
             out.world_normal = ways.lit;
             out.edges = vec4<f32>(ways.own, 1.0);

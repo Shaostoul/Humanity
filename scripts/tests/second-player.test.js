@@ -1419,7 +1419,8 @@ test("--start, home, choose-home and take-meal parse, and the join carries the s
   assert.deepEqual(sp.moveHomeMessage("r0-20-1"), { type: startsConst("MOVE_HOME"), plot: "r0-20-1" });
   assert.deepEqual(sp.homeGuestsMessage("friends"), { type: startsConst("HOME_GUESTS"), who: "friends" });
   const relay = (file) => fs.readFileSync(path.join(REPO, "src", "relay", file), "utf8");
-  assert.equal(sp.HOME_COPY, relay("home_copies.rs").match(/pub const PATH: &str = "([^"]+)"/)[1]);
+  const seal = fs.readFileSync(path.join(REPO, "crates", "humanity-protocol", "src", "home_seal.rs"), "utf8");
+  assert.equal(sp.HOME_COPY, seal.match(/pub const PATH: &str = "([^"]+)"/)[1]);
   assert.equal(sp.TOKEN_HEADER, relay("files.rs").match(/pub const UPLOAD_TOKEN_HEADER: &str = "([^"]+)"/)[1]);
   assert.deepEqual('[1.00s] home copied: r0-20-1, 17102 bytes, 88 machines, name ""'.match(sp.HOME_COPIED_RE).slice(1), ["r0-20-1", "17102", "88", ""]);
   const guests = fs.readFileSync(path.join(REPO, "crates", "humanity-core", "src", "build_permission.rs"), "utf8");
