@@ -296,7 +296,7 @@ impl Storage {
 
     /// Every plot of `world` somebody holds: which, never who.
     pub fn held_plots(&self, world: &str) -> Result<HashSet<String>, rusqlite::Error> {
-        self.with_conn(|conn| held_on(conn, world))
+        self.look_up(|conn| held_on(conn, world))
     }
 
     /// How many of `ids` nobody holds on `world`: a count, never who holds the others (design

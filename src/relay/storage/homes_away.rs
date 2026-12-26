@@ -99,7 +99,7 @@ impl Storage {
 
     /// Whether `owner`'s home on `world` went to somebody else, until they have one again.
     pub fn home_let_go(&self, world: &str, owner: &str) -> Result<Option<LetGo>, rusqlite::Error> {
-        self.with_conn(|c| {
+        self.look_up(|c| {
             c.query_row("SELECT kind, days FROM homes_let_go WHERE world_id = ?1 AND owner_did = ?2", params![world, owner], |r| Ok(LetGo { kind: r.get(0)?, days: r.get(1)? })).optional()
         })
     }

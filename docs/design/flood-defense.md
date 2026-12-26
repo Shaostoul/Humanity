@@ -1273,6 +1273,14 @@ truly full is not made late every minute to find that out again. While all is we
 more than are inside, and at least 50, every 3 seconds, so a rush of 600 is in within a minute and never far past what it carries.
 The server's log says when it was full, with how many inside and how many of them late, and when it had room again.
 
+**What made it late with the processor idle** (found with the clock of section 21 on the database's lock too). A change counts only when it is safely on
+the disk, up to 157 ms for one chat line where this was measured, and the processor core that waited for the disk did nothing else
+meanwhile: with as many threads as cores, everybody's movement on that core stood still. And some 250 times a second somebody's role
+or the server's settings were looked up on the same connection, in line behind that line of chat; whoever entered the world looked up their home there with the whole
+world in their hand. Now whoever waits for the database hands the rest of their core's work to another thread
+(`src/relay/storage/conn_lock.rs`, `aside`), and what is looked up all the time or under the world's lock is read beside whoever writes
+(`Storage::look_up`). A change is written down as safely as before.
+
 **Held by** `relay::world_room::tests`, `the_world_takes_as_many_as_the_server_has_room_for` and
 `the_server_measures_whether_people_are_on_time`, each seen red once with its own fault.
 

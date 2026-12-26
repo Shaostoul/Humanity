@@ -259,7 +259,7 @@ impl Storage {
             super::owner::OWNER_ROLE => "admin",
             other => other,
         };
-        let res = self.with_conn(|conn| {
+        let res = self.look_up(|conn| {
             conn.query_row(
                 "SELECT id,label,color,trust_level,built_in,can_stream,can_upload,can_voice,base_tier,sort_order,can_image_share,can_file_share,max_chars,max_upload_mb,max_uploads_kept,can_edit_ship,
                         max_media_file_mb,max_private_file_mb,max_upload_mb_per_day,max_uploads_per_hour,max_private_held_mb,max_forwarded_mb_per_day

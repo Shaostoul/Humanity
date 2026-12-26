@@ -222,6 +222,9 @@ pub struct Storage {
     /// change's swap, clearing its new parts, the stray sweep and destroying a copy each hold it, so
     /// none runs inside another (storage/owner_handover.rs).
     pub(crate) held_swap: Mutex<()>,
+    /// Who holds the writer connection and who waits for it, for how long, while that is measured (world_lock.rs): whoever waits
+    /// here holds up a whole processor core of the relay, and the crowd's beats with it.
+    pub(crate) times: crate::relay::world_lock::WorldTimes,
     /// Test builds only (BUG-159): the temporary database (or folder) this storage was opened
     /// on by `open_temp`, `open_temp_dir` or `open_sharing`, deleted when the last holder of it
     /// is dropped. Declared last so it is dropped after the writer and the read pool have
@@ -252,22 +255,34 @@ impl Storage {
     /// Reads that are provably read-only can opt into [`with_read_conn`] for
     /// concurrency; everything else stays here. A panic inside a closure no longer poisons the
     /// connection for good (conn_lock.rs, the owner branch's sixth review, L3).
+    #[track_caller]
     pub(crate) fn with_conn<F, T>(&self, f: F) -> T
     where
         F: FnOnce(&Connection) -> T,
     {
-        let conn = self.lock_conn();
-        f(&conn)
+        let by = std::panic::Location::caller();
+        conn_lock::aside(|| {
+            let asked = self.times.now();
+            let conn = self.lock_conn();
+            let _kept = self.times.kept(by, "the database", asked);
+            f(&conn)
+        })
     }
 
     /// Like `with_conn` but provides a mutable reference (needed for
     /// transactions). Also the writer connection.
+    #[track_caller]
     pub(crate) fn with_conn_mut<F, T>(&self, f: F) -> T
     where
         F: FnOnce(&mut Connection) -> T,
     {
-        let mut conn = self.lock_conn();
-        f(&mut conn)
+        let by = std::panic::Location::caller();
+        conn_lock::aside(|| {
+            let asked = self.times.now();
+            let mut conn = self.lock_conn();
+            let _kept = self.times.kept(by, "the database", asked);
+            f(&mut conn)
+        })
     }
 
     /// Execute a **read-only** closure on a pooled connection, enabling
@@ -3427,6 +3442,7 @@ impl Storage {
             erase_secret,
             erase_secret_kept,
             stream: Default::default(),
+            times: crate::relay::world_lock::WorldTimes::from_env(),
             held_swap: Mutex::new(()),
             #[cfg(test)]
             temp: None,
