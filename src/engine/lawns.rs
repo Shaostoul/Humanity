@@ -20,9 +20,13 @@
 //! (`levels_in`) and the last to the ground itself, whose pattern (`Pattern::Lawn`) has the same colours: a patch
 //! takes the ground's colour at its middle (`Ground::at`, the shader's own sum). Its blades go down one by one
 //! (`lawn_stands`, 00-bindings-vertex.wgsl), not pixel by pixel as a plant does, because a card can leave out hidden
-//! blades before they are lit only while nothing drops a pixel. Flowers are dealt the same way, by
-//! cells of half a metre, each its own copy, and each changes and goes at a distance of its own. What is outside the view, and every lawn while you are under the floor,
-//! is left out.
+//! blades before they are lit only while nothing drops a pixel. At the edge of its ground a patch is one whose blades
+//! lean over no edge (`AT_THE_EDGE`), and a mown lawn's are lighter and darker by the mower's stripes.
+//!
+//! THE FLOWERS, AND WHAT IS PLANTED IN A BED (`Planted`), are dealt the same way, by cells of their own, each plant a copy of one of
+//! three variants of its kind at one of three distances (`Plant`), and each changes and goes at a distance of its own. By day some of
+//! the flowers have a butterfly or a bee (small_life.rs). What is outside the view, and every lawn while you are under the floor, is
+//! left out.
 //!
 //! THE BUDGET, stated before it was built (2026-12-25), at the 2.3 ns a triangle that the
 //! planet's grass was measured at (docs/design/frame-cost-arc.md), in the middle of a lawn that goes on past the reach
@@ -54,9 +58,11 @@ use humanity_terrain::grass::{
     GRASS_FILLER_HEIGHT_HI, GRASS_FILLER_HEIGHT_LO, GRASS_MID_M, GRASS_SEGMENTS_MAX,
 };
 use humanity_terrain::crop_mesh::{build_crop, CropLook, Detail, Growing, OPEN_GROUND};
-use humanity_terrain::plant_mesh::{PlantMeshBuilder, PlantVisualRegistry};
+use humanity_terrain::plant_mesh::{PlantMeshBuilder, PlantVisualRegistry, PLANT_RIGID_FLAG};
 
+use crate::engine::petals::{self, Blossom};
 use crate::engine::plot_gardens::levels_in;
+use crate::engine::small_life::{self, Visit};
 use crate::engine::state::EngineState;
 use crate::renderer::copies::{CopyDraw, CopyInstance};
 use crate::renderer::lattice_noise::{lattice_hash, value_noise};
@@ -183,6 +189,8 @@ impl Area {
 /// A plant or a flower as it is drawn: each of its variants at each of the three distances, one high (`one_high`), and how high that is.
 struct Plant {
     looks: Vec<[(PlantMesh, f32); 3]>,
+    /// Where the highest point of each variant is over its foot, across: a flower's head. None for a plant without flowers.
+    heads: Option<Vec<(f32, f32)>>,
 }
 
 type PlantMesh = (Vec<Vertex>, Vec<u32>);
@@ -197,7 +205,13 @@ impl Plant {
             build_crop(&mut b, look, Growing { t: 1.0, wilt: 0.0, detail, soil: OPEN_GROUND }, u64::from(variant));
             one_high(b.vertices, b.indices)
         };
-        Plant { looks: (0..VARIANTS).map(|v| DETAILS.map(|d| one(v, d))).collect() }
+        let looks: Vec<_> = (0..VARIANTS).map(|v| DETAILS.map(|d| one(v, d))).collect();
+        let head = |l: &[(PlantMesh, f32); 3]| {
+            let top = l[0].0 .0.iter().max_by(|a, b| a.position[1].total_cmp(&b.position[1]));
+            top.map_or((0.0, 0.0), |v| (v.position[0], v.position[2]))
+        };
+        let heads = (!look.flowers.is_empty()).then(|| looks.iter().map(head).collect());
+        Plant { looks, heads }
     }
 
     /// Its tallest, metres.
@@ -261,6 +275,11 @@ pub(crate) fn lay(what: Option<Lay>) {
 /// of a kind are drawn before the farther, and what stands over the blades before them.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, PartialOrd, Ord)]
 enum Part {
+    /// `kind` counts through `Visitors::kinds`.
+    Visitor { kind: usize },
+    /// A petal in the air, and those that lie under a tree in flower.
+    Falling,
+    Petals { variant: u32 },
     /// `plant` counts through `Lay::plants`.
     Plant { row: usize, plant: usize, variant: u32 },
     Patch { lawn: usize, row: usize, full: usize, variant: u32 },
@@ -281,6 +300,12 @@ struct Grown {
     /// The slots of the meshes put out of use, taken again before new ones are asked for.
     spare: Vec<usize>,
     material: Option<usize>,
+    /// The butterflies' and the bees': the garden plants' own, held still.
+    still: Option<usize>,
+    /// The ship's hour, and the seconds the wind goes by.
+    now: (f32, f64),
+    /// The trees in flower near the eye, told afresh each frame (`under`).
+    blossoms: Vec<Blossom>,
     /// What the settings say; None before the first frame.
     grass: Option<Grass>,
     off: bool,
@@ -290,6 +315,11 @@ struct Grown {
 
 thread_local! {
     static GROWN: RefCell<Grown> = RefCell::new(Grown::default());
+}
+
+/// The trees in flower near the eye this frame, whose petals lie in the grass.
+pub(crate) fn under(blossoms: Vec<Blossom>) {
+    GROWN.with(|g| g.borrow_mut().blossoms = blossoms);
 }
 
 /// Leave the grass and the flowers out, or draw them again (the `lawns` pin). Says what the last frame drew.
@@ -305,7 +335,13 @@ pub(crate) fn set_off(off: bool) -> String {
 /// Make the meshes that are still wanted, a few a frame (`A_FRAME`).
 pub(crate) fn prepare(state: &mut EngineState) {
     let grass = Grass::of(&state.gui_state.prefs.settings);
-    GROWN.with(|g| g.borrow_mut().make(&mut gpu!(state).renderer, grass));
+    let clock = state.anim_clock_pin.map_or_else(|| state.start_time.elapsed().as_secs_f64(), f64::from);
+    let now = (humanity_systems::time::ship_hour(&state.data_store), clock);
+    GROWN.with(|g| {
+        let mut g = g.borrow_mut();
+        g.now = now;
+        g.make(&mut gpu!(state).renderer, grass);
+    });
 }
 
 /// This frame's grass and flowers into the copies `placed` and `draws` (`plot_copies::place`): the `eye` and whether
@@ -315,12 +351,13 @@ pub(crate) fn place(eye: Vec3, stands: Stands, in_view: &dyn Fn(Vec3, f32) -> bo
     GROWN.with(|g| {
         let mut g = g.borrow_mut();
         g.last = (0, 0, 0);
-        let Some(material) = g.material else { return };
+        let (Some(blades), Some(still)) = (g.material, g.still) else { return };
         for (part, group) in g.groups(eye, stands, in_view) {
             // One still to be made is not there yet (`make`).
             let Some(&(mesh, _)) = g.meshes.get(&part) else { continue };
             let first = placed.len() as u32;
             placed.extend_from_slice(&group);
+            let material = if matches!(part, Part::Patch { .. } | Part::Plant { .. }) { blades } else { still };
             draws.push(CopyDraw { mesh, material, at: first..placed.len() as u32, see_through: false });
             let each = renderer.meshes.get(mesh).map_or(0, |m| m.index_count as usize / 3);
             g.last = (g.last.0 + group.len(), g.last.1 + each * group.len(), g.last.2 + 1);
@@ -346,6 +383,8 @@ impl Lay {
                 out.extend((0..DETAILS.len()).flat_map(|row| (0..VARIANTS).map(move |variant| Part::Plant { row, plant, variant })));
             }
         }
+        out.extend((0..self.lawns.visitors.as_ref().map_or(0, |v| v.kinds.len())).map(|kind| Part::Visitor { kind }));
+        out.extend((0..petals::PATCHES).map(|variant| Part::Petals { variant }).chain([Part::Falling]));
         out.into_iter().collect()
     }
 
@@ -361,6 +400,9 @@ impl Lay {
 
     fn mesh(&self, part: Part, how: &Making) -> (Vec<Vertex>, Vec<u32>) {
         match part {
+            Part::Visitor { kind } => self.lawns.visitors.as_ref().map(|v| small_life::mesh(&v.kinds[kind])).unwrap_or_default(),
+            Part::Falling => petals::one(),
+            Part::Petals { variant } => petals::patch(variant),
             Part::Patch { lawn, row, full, variant } => self.lawns.lawns[lawn].patch(row, full, variant, how),
             Part::Plant { row, plant, variant } => self.nth(plant).map(|p| p.looks[variant as usize][row].0.clone()).unwrap_or_default(),
         }
@@ -393,6 +435,7 @@ impl Grown {
             }
             if self.material.is_none() {
                 self.material = Some(renderer.add_material_full([1.0; 4], 0.0, 0.92, BLADES.0, BLADES.1));
+                self.still = Some(renderer.add_material_full([1.0; 4], 0.0, 0.9, 20.0, PLANT_RIGID_FLAG));
             }
         }
         self.lay = Some(lay);
@@ -403,6 +446,9 @@ impl Grown {
         let mut out: BTreeMap<Part, Vec<CopyInstance>> = BTreeMap::new();
         let Some(lay) = self.lay.as_ref().filter(|_| !self.off) else { return out };
         let Some(grass) = self.grass.filter(Grass::on) else { return out };
+        let comes = lay.lawns.visitors.as_ref().filter(|v| (v.hours.0..v.hours.1).contains(&self.now.0));
+        // Those of the flowers near the eye that have a visitor: how far off, who, and what puts one there.
+        let mut visits: Vec<(f32, usize, Vec<CopyInstance>)> = Vec::new();
         for area in &lay.areas {
             let of = &lay.lawns.lawns[area.lawn];
             let reaches = of.reaches(grass.far_m);
@@ -418,13 +464,26 @@ impl Grown {
                 let tall = lay.nth(plant)?.looks[variant as usize][row].1;
                 Some((Part::Plant { row, plant, variant }, Copied { stretch: copy.stretch * Vec3::new(1.0, tall, 1.0), ..copy }))
             };
+            // Whether the plant `copy` has a visitor, so many of them do, and then where it is.
+            let mut visited = |plant: usize, (variant, copy): (u32, &Copied), away: f32, share: f32, put: Put| {
+                let (Some(v), Some(heads)) = (comes.filter(|v| away < v.to_m), lay.nth(plant).and_then(|p| p.heads.as_ref())) else { return };
+                let head = heads[variant as usize];
+                let visit = Visit { foot: copy.at, head: copy.at + copy.turn * (Vec3::new(head.0, 1.0, head.1) * copy.stretch), lo: area.lo, hi: area.hi };
+                let Some(kind) = Some(&v.kinds).filter(|_| visit.own(10) < share).and_then(|k| visit.who(k)) else { return };
+                let is = v.kinds[kind].is;
+                let pose = visit.now(is, self.now.1);
+                let copies = small_life::turns(is, &pose).into_iter().map(|turn| put(Copied { at: pose.at, turn, stretch: Vec3::ONE, tint: Vec3::ONE }, 0.0));
+                visits.push((away, kind, copies.collect()));
+            };
+            let (in_a_lawn, in_a_bed) = comes.map_or((0.0, 0.0), |v| (v.in_a_lawn, v.in_a_bed));
             if let Some(p) = &of.planted {
                 let kinds: Vec<Option<usize>> = p.kinds.iter().map(|k| lay.plant(&k.plant)).collect();
                 let tall = kinds.iter().flatten().filter_map(|n| Some(lay.nth(*n)?.tall_m() * 1.3)).fold(0.0, f32::max);
                 let walk = Walk { tall_m: tall, ..walk };
                 walk.over(p.apart_cm * 0.01, (0.0, plants_m.2), &mut |cell, away, put| {
-                    let stood = cell.planted(area, p).and_then(|(kind, one)| stand(kinds[kind]?, one, away, plants_m));
-                    if let Some((part, copy)) = stood {
+                    let stood = cell.planted(area, p).and_then(|(kind, one)| Some((kinds[kind]?, one.0, stand(kinds[kind]?, one, away, plants_m)?)));
+                    if let Some((plant, variant, (part, copy))) = stood {
+                        visited(plant, (variant, &copy), away, in_a_bed, put);
                         out.entry(part).or_default().push(put(copy, 0.0));
                     }
                 });
@@ -432,7 +491,8 @@ impl Grown {
             if !blooms.is_empty() {
                 walk.over(PATCH_M, (0.0, flowers_m.2), &mut |cell, away, put| {
                     for b in &blooms {
-                        for (part, copy) in cell.flowers(area, b).into_iter().filter_map(|one| stand(b.plant, one, away, flowers_m)) {
+                        for (variant, (part, copy)) in cell.flowers(area, b).into_iter().filter_map(|one| Some((one.0, stand(b.plant, one, away, flowers_m)?))) {
+                            visited(b.plant, (variant, &copy), away, in_a_lawn, put);
                             out.entry(part).or_default().push(put(copy, 0.0));
                         }
                     }
@@ -450,12 +510,54 @@ impl Grown {
                 near = reach;
             }
         }
+        visits.sort_by(|a, b| a.0.total_cmp(&b.0));
+        for (_, kind, copies) in visits.into_iter().take(comes.map_or(0, |v| v.most)) {
+            out.entry(Part::Visitor { kind }).or_default().extend(copies);
+        }
+        for tree in &self.blossoms {
+            self.petals(lay, tree, from, stands, in_view, &mut out);
+        }
         let how = grass.making();
         keep_to(&mut out, grass.most_blades(), from, &|part| match part {
             Part::Patch { lawn, row, full, .. } => lay.lawns.lawns[lawn].count(row, full, &how),
-            Part::Plant { .. } => 0,
+            _ => 0,
         });
         out
+    }
+}
+
+impl Grown {
+    /// The petals of `tree`: on each ground that something grows on, over the tips of what is mown there, and in the air.
+    fn petals(&self, lay: &Lay, tree: &Blossom, from: Vec3, stands: Stands, in_view: &dyn Fn(Vec3, f32) -> bool, out: &mut BTreeMap<Part, Vec<CopyInstance>>) {
+        let (turn, off) = stands(tree.foot.z);
+        let middle = turn * (tree.foot + Vec3::Y * tree.tall * 0.4) + off;
+        if (middle - from).length() > petals::TO_M + tree.reach || !in_view(middle, tree.reach + tree.tall * 0.4) {
+            return;
+        }
+        let round = Vec3::new(tree.reach, 0.0, tree.reach);
+        for area in &lay.areas {
+            let (lo, hi) = (area.lo.max(tree.foot - round), area.hi.min(tree.foot + round));
+            if lo.x + 0.05 > hi.x || lo.z + 0.05 > hi.z || (area.hi.y - tree.foot.y).abs() > 0.6 {
+                continue;
+            }
+            let of = &lay.lawns.lawns[area.lawn];
+            let over = if of.blades.is_empty() { 0.01 } else { of.tall_cm.0 * 0.009 };
+            let part = Area { lo: Vec3::new(lo.x, area.lo.y, lo.z), hi: Vec3::new(hi.x, area.hi.y, hi.z), ..*area };
+            let Some(walk) = Walk::on(&part, 0.3, from, stands, in_view, petals::TO_M) else { continue };
+            walk.over(PATCH_M, (0.0, petals::TO_M), &mut |cell, away, put| {
+                let flat = Vec3::new(cell.at.x - tree.foot.x, 0.0, cell.at.z - tree.foot.z).length();
+                if cell.dice(31) >= tree.thick(flat) {
+                    return;
+                }
+                let fade = levels_in(away, &[((), petals::TO_M)]).into_iter().flatten().next().map_or(0.0, |l| l.1);
+                let turn = Quat::from_rotation_y((cell.dice(32) * 4.0).floor() * std::f32::consts::FRAC_PI_2);
+                let variant = ((cell.dice(33) * petals::PATCHES as f32) as u32).min(petals::PATCHES - 1);
+                let copy = Copied { at: cell.at + Vec3::Y * over, turn, stretch: Vec3::ONE, tint: tree.colour };
+                out.entry(Part::Petals { variant }).or_default().push(put(copy, fade));
+            });
+        }
+        let falling = (0..petals::FALLING).map(|n| tree.falling(n, self.now.1));
+        out.entry(Part::Falling).or_default().extend(falling.map(|(at, lies)| CopyInstance::new(turn * at + off, turn * lies, tree.colour.to_array(), 0.0)));
     }
 }
 

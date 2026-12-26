@@ -90,12 +90,13 @@ use humanity_terrain::plant_mesh::PlantVisualRegistry;
 use crate::engine::frame_floor::PlateParts;
 use crate::engine::grow_tower::Helix;
 use crate::engine::home_meshes::picture_of;
+use crate::engine::petals::{self, Blossom};
 use crate::engine::plant_layout::{plot_rects, PlotRect};
 use crate::engine::plant_pass::{CropDraw, GroupJob, GroupLayout};
 use crate::engine::state::EngineState;
 use crate::renderer::mesh::Mesh;
 use crate::renderer::plant_impostors::{PartColour, PicturePart};
-use crate::renderer::tree_mesh::{self, garden_tree_stage};
+use crate::renderer::tree_mesh::{self, garden_tree_stage, stands_as_a_tree};
 use crate::renderer::RenderObject;
 
 /// The plant pass's key prefix for a planned garden: never drawn where it was built (at the
@@ -1280,6 +1281,27 @@ pub(crate) fn push_draws(state: &EngineState, out: &mut Vec<RenderObject>) {
     PICTURED.with(|p| *p.borrow_mut() = pictured);
     let Some((visuals, _)) = pass.picture_inputs() else { return };
     PLANTED.with(|p| tree_draws(ship, &view, &p.borrow().plans, own, eye, &p.borrow().lone, &visuals, &slots, out));
+    crate::engine::lawns::under(PLANTED.with(|p| blossoms(ship, &view, &p.borrow().plans, own, eye, &p.borrow().lone, &visuals)));
+}
+
+/// The trees in flower within `petals::TO_M` of the eye, for the petals under them: a recipe's that flowers at the growth it stands at.
+fn blossoms<'a>(ship: impl Into<Zones<'a>>, view: &'a NeighbourView, plans: &'a SitePlans, own: Option<&'a Plot>, eye: Vec3, lone: &BTreeMap<Garden, Vec<LonePlant>>, visuals: &PlantVisualRegistry) -> Vec<Blossom> {
+    let mut out = Vec::new();
+    for site in sites(ship, view, plans).chain(own.map(|p| Site::of_plot(p, &[]))).filter(|s| s.away(eye) < petals::TO_M) {
+        let turn = site.turn();
+        for (plan, at) in plans.get(site.id).into_iter().flatten() {
+            let corner = site.at(*at);
+            for plant in lone.get(plan).into_iter().flatten() {
+                let Some(def) = visuals.get(&plant.crop).filter(|d| d.petal_count > 0 && stands_as_a_tree(d) && (d.flower_at..d.fruit_at).contains(&plant.t)) else { continue };
+                let foot = corner + turn * (plant.pos + far_placement(plant, true).0);
+                let (tall, reach) = (def.height_m * plant.t.sqrt(), (def.spread_m * 0.5).max(def.height_m * 0.36));
+                if (foot - eye).length() < petals::TO_M + reach {
+                    out.push(Blossom { foot, reach, tall, colour: def.flower_color.into() });
+                }
+            }
+        }
+    }
+    out
 }
 
 /// How far off a tree with a full crown is drawn whole, metres; past it, and in a garden's far mesh, plain

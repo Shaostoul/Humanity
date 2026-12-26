@@ -62,6 +62,56 @@ pub struct Lawns {
     pub flowers_to_m: (f32, f32, f32),
     /// The same of what is planted.
     pub plants_to_m: (f32, f32, f32),
+    /// Who comes to what flowers; left out, nobody does.
+    #[serde(default)]
+    pub visitors: Option<Visitors>,
+}
+
+/// THE BUTTERFLIES AND THE BEES AT THE FLOWERS, by day (src/engine/small_life.rs).
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct Visitors {
+    /// From which hour of the ship's day to which.
+    pub hours: (f32, f32),
+    /// How near you a flower is whose visitor is drawn, metres.
+    pub to_m: f32,
+    /// How many of the flowers there have one: of those in a lawn, and of those planted in a bed. Shares, 0 to 1.
+    pub in_a_lawn: f32,
+    pub in_a_bed: f32,
+    /// The most in a frame, the nearest first.
+    pub most: usize,
+    pub kinds: Vec<Visitor>,
+}
+
+/// One kind of them.
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct Visitor {
+    pub name: String,
+    pub is: Flier,
+    /// A butterfly across its open wings, a bee from head to tail, millimetres.
+    pub size_mm: f32,
+    /// Red, green and blue, 0 to 255: a butterfly's wings, their edges and the spot on each; a bee's fore part, its band and
+    /// its tail.
+    pub colours: [(u8, u8, u8); 3],
+    /// How many of the visitors are its, beside the other kinds.
+    #[serde(default = "one")]
+    pub share: f32,
+}
+
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
+pub enum Flier {
+    Butterfly,
+    Bee,
+}
+
+impl Visitors {
+    fn wrong(&self) -> Option<String> {
+        let own = [pair("hours", self.hours, 0.0, 24.0), within("to_m", self.to_m, 1.0, 60.0), within("in_a_lawn", self.in_a_lawn, 0.0, 1.0), within("in_a_bed", self.in_a_bed, 0.0, 1.0)];
+        let most = (self.most > 200).then(|| format!("most must be 200 at most, not {}", self.most));
+        let kinds = self.kinds.iter().flat_map(|k| [within(&format!("{}'s size_mm", k.name), k.size_mm, 3.0, 300.0), within(&format!("{}'s share", k.name), k.share, 0.0, 100.0)]);
+        own.into_iter().chain([most]).chain(kinds).flatten().next()
+    }
 }
 
 /// What grows on one ground.
@@ -263,6 +313,9 @@ impl Lawns {
             if !(0.0 < to.0 && to.0 < to.1 && to.1 < to.2 && to.2 <= FAR_M) {
                 return Err(format!("{what} must go from near to far, {FAR_M} m at most, not {to:?}"));
             }
+        }
+        if let Some(wrong) = l.visitors.as_ref().and_then(Visitors::wrong) {
+            return Err(format!("visitors: {wrong}"));
         }
         Ok(l)
     }

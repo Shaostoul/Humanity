@@ -30,7 +30,7 @@ const AS_IT_IS: Stands = &|_| (Quat::IDENTITY, Vec3::ZERO);
 fn a_lawn_keeps_to_its_budget() {
     let lawns = Lawns::load(&data()).expect("data/ship/lawns.ron");
     for look in lawns.lawns.iter().map(|l| l.look.clone()) {
-        let side = if ["flower_bed", "street_strip", "garden_border", "under_a_tree"].contains(&look.as_str()) { 4.0 } else { 90.0 };
+        let side = if ["flower_bed", "street_strip", "garden_border", "home_verge", "under_a_tree"].contains(&look.as_str()) { 4.0 } else { 90.0 };
         let mut g = grown(&look, Vec3::new(40.0 - side, 0.0, 40.0 - side), Vec3::new(40.0 + side, 0.0, 40.0 + side));
         let eye = Vec3::new(40.2, 1.7, 40.3);
         let to = Vec3::new(1.0, -0.35, 0.2).normalize();
@@ -291,6 +291,49 @@ fn a_border_is_low_in_front_and_tall_at_the_back() {
         let from_the_end = stand(hi + Vec3::Y * 1.7);
         assert_eq!(all.iter().map(|a| (a.0, a.1)).collect::<Vec<_>>(), from_the_end.iter().map(|a| (a.0, a.1)).collect::<Vec<_>>(), "a plant moved with the eye");
     }
+}
+
+/// BUTTERFLIES AND BEES COME BY DAY: to a border of 12 by 2 m in flower two at least, and never more than the file's most, however large
+/// the meadow; at night none.
+#[test]
+fn butterflies_and_bees_come_by_day() {
+    let come = |look: &str, hi: Vec3, hour: f32| {
+        let mut g = grown(look, Vec3::ZERO, hi);
+        g.now = (hour, 4321.0);
+        let most = g.lay.as_ref().and_then(|l| l.lawns.visitors.as_ref()).expect("visitors").most;
+        let seen = g.groups(hi * 0.5 + Vec3::Y * 1.7, AS_IT_IS, &|_, _| true);
+        (seen.into_iter().filter(|(p, _)| matches!(p, Part::Visitor { .. })).map(|(_, group)| group.len()).sum::<usize>(), most)
+    };
+    let (border, meadow) = (Vec3::new(12.0, 0.0, 2.0), Vec3::new(60.0, 0.0, 60.0));
+    let (at_noon, most) = come("garden_border", border, 12.0);
+    // A butterfly is two of them, one for each wing.
+    assert!((2..=most * 2).contains(&at_noon), "{at_noon} at a border at noon");
+    assert_eq!(come("garden_border", border, 23.0).0, 0, "at night");
+    let on_the_meadow = come("meadow", meadow, 12.0).0;
+    assert!((4..=most * 2).contains(&on_the_meadow), "{on_the_meadow} in the meadow");
+}
+
+/// PETALS LIE UNDER A TREE IN FLOWER, on the lawn it stands in and no farther out than its reach, more by its trunk than at the edge; and
+/// some are in the air.
+#[test]
+fn petals_lie_under_a_tree_in_flower() {
+    let mut g = grown("mown_lawn", Vec3::ZERO, Vec3::new(20.0, 0.0, 20.0));
+    let tree = Blossom { foot: Vec3::new(10.0, 0.0, 19.0), reach: 2.4, tall: 6.0, colour: Vec3::ONE };
+    let eye = Vec3::new(8.0, 1.7, 15.0);
+    let lie = |g: &Grown| -> Vec<Vec3> {
+        let seen = g.groups(eye, AS_IT_IS, &|_, _| true).into_iter().filter(|(p, _)| matches!(p, Part::Petals { .. }));
+        seen.flat_map(|(_, group)| group).map(|c| Vec3::new(c.pos_fade[0], c.pos_fade[1], c.pos_fade[2])).collect()
+    };
+    assert!(lie(&g).is_empty(), "petals without a tree");
+    g.blossoms = vec![tree];
+    let all = lie(&g);
+    assert!((20..80).contains(&all.len()), "{} patches", all.len());
+    let away = |p: &Vec3| Vec3::new(p.x - 10.0, 0.0, p.z - 19.0).length();
+    assert!(all.iter().all(|p| away(p) < 2.4 && p.z < 20.0 && (0.0..0.1).contains(&p.y)), "petals beside the lawn or the tree");
+    // A ring has as many places as it is wide and far out.
+    let thick = |from: f32, to: f32| all.iter().filter(|p| (from..to).contains(&away(p))).count() as f32 / (to * to - from * from);
+    assert!(thick(0.0, 1.2) > thick(1.8, 2.4) * 1.5, "{} by the trunk, {} at the edge", thick(0.0, 1.2), thick(1.8, 2.4));
+    assert_eq!(g.groups(eye, AS_IT_IS, &|_, _| true).get(&Part::Falling).map(Vec::len), Some(petals::FALLING as usize));
 }
 
 /// THE EDGE OF A LAWN IS CUT CLEAN: the patches along it are those over whose low sides no blade leans, and each lies with one of them

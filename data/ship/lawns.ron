@@ -40,6 +40,10 @@
 //     fill     how many of its group's places have one: fewer, the wider the plant is
 //     size     as a flower's
 // `flowers_to_m` and `plants_to_m`: how far from the eye one is drawn whole, plain, and as a few leaves and dots.
+// `visitors`: the butterflies and bees at the flowers. `hours`: from when to when, by the ship's clock; `to_m`: how near you;
+// `in_a_lawn` and `in_a_bed`: how many of the flowers there have one, 0 to 1; `most`: the most at once; and each kind's size in
+// millimetres (a butterfly across its open wings, a bee from head to tail) and its colours: a butterfly's wings, their
+// edges and the spot on each; a bee's fore part, its band and its tail.
 //
 // WHAT IT COSTS, measured in the game on 2026-12-25 with everything at its best (grass to 80 m), on an RTX 4070 at 2560 by
 // 1387: the Commons' meadow, 3.2 ms a frame; a mown lawn of 68 m, 2.0 ms at most. Nearly all of it is the light on the blades
@@ -221,4 +225,21 @@
     ],
     flowers_to_m: (5, 14, 34),
     plants_to_m: (6, 16, 60),
+    // Butterflies and bees at the flowers, by day. Sizes and colours are those of the living animals: the butterflies' from
+    // Earthwatch's Tiny Forest guide (its averages), the bees' from the usual field guides (a buff-tailed worker is 11 to 17 mm).
+    visitors: Some((
+        hours: (8, 18.5),
+        to_m: 14,
+        in_a_lawn: 0.02,
+        in_a_bed: 0.12,
+        most: 40,
+        kinds: [
+            (name: "small white", is: Butterfly, size_mm: 50, colours: [(244, 242, 226), (232, 228, 206), (66, 62, 58)], share: 3),
+            (name: "brimstone", is: Butterfly, size_mm: 60, colours: [(236, 228, 92), (222, 214, 96), (226, 140, 48)], share: 2),
+            (name: "peacock", is: Butterfly, size_mm: 66, colours: [(168, 52, 30), (62, 44, 36), (86, 110, 190)], share: 2),
+            (name: "common blue", is: Butterfly, size_mm: 35, colours: [(104, 132, 222), (232, 236, 246), (128, 152, 230)], share: 2),
+            (name: "buff-tailed bumblebee", is: Bee, size_mm: 15, colours: [(214, 158, 40), (214, 158, 40), (226, 206, 168)], share: 4),
+            (name: "honey bee", is: Bee, size_mm: 12, colours: [(150, 106, 52), (176, 116, 44), (60, 42, 26)], share: 5),
+        ],
+    )),
 )

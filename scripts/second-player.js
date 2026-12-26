@@ -215,7 +215,7 @@ const EYE_HEIGHT_M = 1.7;
 const HOME_REQUEST = "game_home_request";
 const CHOOSE_HOME = "game_choose_home";
 const HOME_GUESTS = "game_home_guests";
-/** Where the copy of an open home is sent and asked for (src/relay/home_copies.rs PATH), and the header that says whose session it is
+/** Where the copy of an open home is sent and asked for (crates/humanity-protocol/src/home_seal.rs PATH), and the header that says whose session it is
  *  (src/relay/files.rs UPLOAD_TOKEN_HEADER); a test reads both. */
 const HOME_COPY = "/api/ship/home-copy";
 const TOKEN_HEADER = "x-upload-token";

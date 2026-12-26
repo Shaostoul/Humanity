@@ -1758,8 +1758,7 @@ Hence all the plants and art and animals."
   the street and by the fences (2026-12-25; two of its four gardens were all soil, so many a home had no blade of
   grass). A market garden's long beds stand on `soil_on_steel_deck`.
 - **What grows on each is `data/ship/lawns.ron`**: how tall the blades are, how many to a square metre at each
-  distance, which flowers and how thick, and the flowers themselves, twelve kinds in their real sizes. It is
-  read again when it is saved.
+  distance, which flowers and how thick, and what is planted in rows of its own. It is read again when it is saved.
 - **It is the Earth's grass (2026-12-25).** The operator, of these lawns: "The Earth has grass". Settings > Graphics' four
   grass settings are the ship's too: how far (22 m as shipped, 80 m at Ultra, 250 m at most), how thick (up to three
   times), how fine, and the most there may be. A meadow is as high as the planet's (24 to 52 cm), has as much leaf to a
@@ -1781,8 +1780,7 @@ Hence all the plants and art and animals."
 - **Farther off, the ground** (`Pattern::Lawn`): the same two greens in patches of metres, and over them tufts from
   32 cm down to 4, each size left out where it would be smaller than a pixel.
 - **Flowers grow in drifts**, a few metres of one kind and then of another, and thicker along the edges. Where each
-  stands is worked out from its place on the ship, so it is the same for everyone and nothing is saved. To 9 m a
-  flower has its petals, to 34 m it is a dot of its colour.
+  stands is worked out from its place on the ship, so it is the same for everyone and nothing is saved.
 - **What it costs, measured 2026-12-25** at Ultra's grass on an RTX 4070 at 2560 by 1387: **3.2 ms a frame in the Commons'
   meadow** at noon, and 2.0 ms at most on the Fore Green's mown lawn of 68 m (measured before the change that follows).
   The meadow took 10.2 ms that morning, because of tall blades one before another each was lit before the next was drawn
@@ -1793,6 +1791,26 @@ Hence all the plants and art and animals."
   3.9 ms). With the closer blades of that afternoon 1.1, 2 and 6 ms at most (480,000, 870,000 and 2,600,000 triangles). Each is a sum over the file's numbers, held by a test that counts the triangles, and not a time from the
   game. Ground cover or blade detail at 0 leaves it
   out. The showcase switch `lawns` "0" does too, to compare.
+- **Flowers with real petals (2026-12-25).** They were flat dots on a thread, four kinds, all as tall as the grass. A flower is now
+  a row of `crops` in `data/plants_visual.ron`, as a vegetable is: petals with a shape, a curl and another colour at their tip, a
+  middle with depth, buds and half open ones, leaves on its stem, each kind as tall as it grows. Whole to 5 m, plain to 14 m, a dot
+  of its colour to 34 m (`flowers_to_m`).
+- **Borders, planted as a gardener plants them (2026-12-25).** `planted` in a lawn's row names the kinds, how deep in the bed each stands
+  (0 its front, 1 its back) and how many: groups of a kind, low in front and tall at the back. A garden plan's area says which side its
+  `back` is. The first home's kitchen garden has them along its wall, its walk and the street, sixteen kinds from thyme to hollyhocks,
+  a brick walk with an edging from the gate to the door, and an apple tree over ferns, hostas and violets.
+  Hollyhocks and not foxgloves, whose deadly leaves are mistaken for comfrey.
+- **The strip before every home (2026-12-25).** The metre between the street and the homes' ground belonged to nobody: the ship's own floor
+  showed there a few centimetres lower, bare, and as a black line under every fence. It is laid at the homes' height now
+  (`plot_gardens::verges`) and planted low (`home_verge`).
+- **A lawn's edge is clean**: the squares along it have blades that lean over no edge (`AT_THE_EDGE`), so none comes through a wall or lies
+  on a path. A mown lawn has a mower's faint `stripes`, and a meadow grass in ear (`ears`).
+- **Butterflies and bees by day (2026-12-25)**: `visitors` in the same file says which kinds, how large, between which hours and
+  to how many of the flowers near you. Each sits on its flower, flies a round and comes back, over the ground its flower stands
+  on (`src/engine/small_life.rs`). Forty at most, by its triangles 0.02 ms; where one is follows from the clock and the flower, so
+  nothing is simulated or sent.
+- **Petals under a tree in flower (2026-12-25)**: they lie in the grass round its trunk, in its own flowers' colour, and now and then one
+  comes down (`src/engine/petals.rs`). Not yet on the paving beside it, whose height the lawns do not know.
 - **Left**: a tree's fallen leaves in it, blades that bend under feet, the grass in mirrors
   and camera screens (they show the ground, as no copies are drawn there).
 - **A bed is boards round soil (2026-12-25).** Every raised bed was one plain block, olive in the light of the lawns. Near you it is now
