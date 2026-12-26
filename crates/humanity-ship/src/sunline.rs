@@ -316,6 +316,7 @@ mod tests {
     /// A NIGHT STAYS A NIGHT however many ships shine in at the bow (2026-12-26: a hundred thousand of them lit the first streets
     /// with some 60 lux at one in the morning): the panes let in no more than the ship has of its own at that hour, under the
     /// night's 1 lux and the evening's 10 (3.13). By day they are clear, and so they are when it is dark outside.
+    /// Seen red 2026-12-26 with panes that stay clear: "at 0: 20 of 20 lux come in beside 0.25".
     #[test]
     fn sunline_the_panes_keep_the_night_dark() {
         let s = shipped();

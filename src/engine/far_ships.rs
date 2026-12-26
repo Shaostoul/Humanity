@@ -456,11 +456,14 @@ impl FarFleet {
 /// on the glass at the bow, and whether the eye is behind them.
 fn panes(state: &EngineState, round: &LightRound, to_render: Mat3) -> (f32, bool) {
     let [place, along] = gpu_ref!(state).renderer.ring_light.rows[0];
-    let sunline = state.zone_view.loaded.as_ref().and_then(|w| w.result.as_ref().ok()).and_then(|w| w.sunline.as_ref().ok());
-    let Some(sunline) = sunline.filter(|_| Vec3::new(along[0], along[1], along[2]).length() > 0.5) else { return (1.0, false) };
-    let bow = -(to_render.transpose() * Vec3::new(along[0], along[1], along[2])).normalize();
+    // Zeros while no ring of ours is near.
+    let along = Vec3::new(along[0], along[1], along[2]);
+    if along.length() < 0.5 {
+        return (1.0, false);
+    }
+    let bow = -(to_render.transpose() * along).normalize();
     let lux = round.on(bow).dot(Vec3::new(0.2126, 0.7152, 0.0722)) * LUX_PER_UNIT;
-    (sunline.panes_at(humanity_systems::time::ship_hour(&state.data_store), lux), place[3] > 0.5)
+    (crate::engine::zone_view::panes_now(state, lux), place[3] > 0.5)
 }
 
 /// From the frame that travels to the one the world is drawn in.

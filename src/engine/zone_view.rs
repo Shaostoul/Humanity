@@ -509,6 +509,13 @@ pub(crate) fn ring_hides(state: &EngineState, middle: DVec3, radius_m: f64) -> b
     world.rings.iter().any(|r| r.hides(eye, to, half))
 }
 
+/// How much of the light from outside the panes of the ship's rings let through at the ship's hour, when `lux` falls on them
+/// (`Sunline::panes_at`): all of it while there is no ship.
+pub(crate) fn panes_now(state: &EngineState, lux: f32) -> f32 {
+    let sunline = state.zone_view.loaded.as_ref().and_then(|l| l.result.as_ref().ok()).and_then(|w| w.sunline.as_ref().ok());
+    sunline.map_or(1.0, |s| s.panes_at(humanity_systems::time::ship_hour(&state.data_store), lux))
+}
+
 /// The sunline's light at the ship's own hour (`time::ship_hour`, never the clock of whoever looks: BUG-782)
 /// in the world ship's ring the camera is inside, or in
 /// the nearest one when it is outside them all; None far from them, and while the zone view has no ship or no sunline, when the Sun
