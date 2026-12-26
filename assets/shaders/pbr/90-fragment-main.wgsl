@@ -3101,10 +3101,10 @@ fn fs_grass(in: VertexOutput) -> FragOut {
             // A patch's blades and petals have colours of their own, and are darker toward the foot, where less light
             // comes down to them.
             shade = vec3<f32>(shade.r, f32(packed & 255u) / 255.0, in.pack.y);
-            if ((packed & 524288u) != 0u) {
+            if ((packed & GROWS) != 0u) {
                 shade = shade * mix(LAWN_FOOT, 1.0, clamp(in.uv.y, 0.0, 1.0));
             } else {
-                // The ground between them (no leaf): how dark it is here, at the next distance and at the one before, from
+                // The ground between them (no part of a plant): how dark it is here, at the next distance and at the one before, from
                 // one to the other while the patch comes or goes (`lawn_stands`), so that two that overlap are alike.
                 shade = vec3<f32>(select(mix(shade.r, shade.g, -in.uv.x), mix(shade.b, shade.r, in.uv.x), in.uv.x > 0.0));
             }

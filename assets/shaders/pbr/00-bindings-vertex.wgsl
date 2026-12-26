@@ -1794,13 +1794,17 @@ fn lawn_sway(vpos: vec3<f32>, t: f32) -> vec3<f32> {
     return vpos + (transpose(vs_rot()) * vec4<f32>(moved, 0.0)).xyz;
 }
 
+// What marks a part of a living thing in its packed colour: a leaf, a fruit, or plain tissue as a stem and a flower's middle
+// are (plant_mesh.rs `Organ`). The dark ground between a lawn's blades has none of them.
+const GROWS: u32 = 3670016u;
+
 // A patch's vertex while its patch is coming or going (`fade`, as `obj_lod_fade`; 0 is all of it). Each blade goes down into the
 // ground, or comes up out of it, at a time of its own, so that a patch and the one that takes its place are together as thick
 // as one of them, and no pixel is dropped for it (fs_grass). What is gone is all at one point, which is drawn nowhere. The dark
 // on the ground (no leaf) stays, and goes over from the one's to the other's in its colour (90-fragment-main.wgsl).
 fn lawn_stands(vpos: vec3<f32>, vuv_x: f32, fade: f32) -> vec3<f32> {
     let packed = u32(round(max(vuv_x, 0.0)));
-    if (fade == 0.0 || (packed & 524288u) == 0u) { return vpos; }
+    if (fade == 0.0 || (packed & GROWS) == 0u) { return vpos; }
     let share = select(1.0 + fade, fade, fade > 0.0);
     // A blade's own time, by its colour, which all of it has.
     let own = f32((packed * 2654435769u) >> 20u) / 4096.0;
