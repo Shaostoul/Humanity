@@ -1263,7 +1263,7 @@ fn the_painted_hair_lies_flat_under_worn_hair() {
 /// outside the line is painted as hair, none inside it is skin, and nothing is lost or drawn in more pieces than before;
 /// with the line moved up more of the head is skin, and under a modelled hairstyle the scalp stays whole.
 /// Seen red 2026-12-25 with the scalp left whole: "female in hair_long_straight: painted hair 10.2 mm outside the
-/// hairline".
+/// hairline"; and with only the painted scalp cut: "female in hair_long_straight: bare skin 28.5 mm inside the hairline".
 #[test]
 fn the_head_is_painted_up_to_grown_hairs_line() {
     let lib = read_library(&repo_data()).unwrap();
