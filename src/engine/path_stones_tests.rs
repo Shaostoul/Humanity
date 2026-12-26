@@ -1091,7 +1091,8 @@ fn striped(deal: &Deal, kind: &[[f32; 4]], among: &Among, lux: f32, walks: &[(f3
 /// 2 in 0 lux from [7.0, 90.0, 45.0]: strong stripes over 52% of the view".
 /// Seen red (2026-12-26), with the strips of gold 3 cm wide and bright: "Swirls on 1 in 0 lux from [2.2, 90.0, 90.0]:
 /// strong stripes over 49% of the view". And with opposite colors as bright as their own, whose blues and browns were far apart: "Mandalas on 2 in
-/// 0 lux from [7.0, 90.0, 45.0]: strong stripes over 51% of the view".
+/// 0 lux from [7.0, 90.0, 45.0]: strong stripes over 51% of the view". Of 144 views of each palette the mandalas then still came to 42%, until
+/// they lay a fifth further apart: 31% is the most now.
 #[test]
 fn no_pattern_fills_the_view_with_strong_stripes() {
     let (p, noon) = (shipped(), the_day().day.lux);
@@ -1105,7 +1106,7 @@ fn no_pattern_fills_the_view_with_strong_stripes() {
     ];
     let bands = [Pattern::Swirls, Pattern::Waves, Pattern::Sunflowers, Pattern::Mandalas].map(|k| p.deals.iter().find(|d| d.pattern == k).expect("a town is dealt it"));
     // The first town's colors on every pattern; and where the bands are the clearest the palette whose colors differ most in brightness, with
-    // the opposite colors by night and with its own, which the file may ask for.
+    // the opposite colors by night and with its own, which the file may ask for; and sunset's opposites, blue beside sky, which made the most.
     let boldest = |p: &Paths| {
         let spread = |q: &Palette| {
             let all: Vec<f32> = q.rows[7..].iter().step_by(2).take(q.colors.len()).map(|r| light::luminance([r[0], r[1], r[2]])).collect();
@@ -1114,7 +1115,7 @@ fn no_pattern_fills_the_view_with_strong_stripes() {
         two(p, &p.palettes.iter().max_by(|a, b| spread(a).total_cmp(&spread(b))).expect("there are some").id)
     };
     let same = Paths::parse(&SHIPPED.replacen("    glow: Inverse,", "    glow: Same,", 1)).expect("it reads");
-    let kinds = &[two(&p, "rainbow"), boldest(&p), boldest(&same)];
+    let kinds = &[two(&p, "rainbow"), boldest(&p), boldest(&same), two(&p, "sunset")];
     std::thread::scope(|s| {
         let full = s.spawn({ let d = bands[1]; move || striped(d, &kinds[0], among, 0.0, &[(-3.0, 1.9), (-1.0, 1.9), (1.0, 1.9), (3.0, 1.9)], [4.5, 90.0, 0.0]) });
         let mut all = Vec::new();
@@ -1124,7 +1125,7 @@ fn no_pattern_fills_the_view_with_strong_stripes() {
                 for lux in if [1, 4, 6].contains(&n) { vec![0.0, noon] } else { vec![0.0] } {
                     all.push((d, lux, walks.len(), view, s.spawn(move || striped(d, &kinds[0], among, lux, walks, view))));
                 }
-                for kind in if [1, 4].contains(&n) { &kinds[1..] } else { &[] } {
+                for kind in if [1, 4, 6].contains(&n) { &kinds[1..] } else { &[] } {
                     all.push((d, 0.0, walks.len(), view, s.spawn(move || striped(d, kind, among, 0.0, walks, view))));
                 }
             }

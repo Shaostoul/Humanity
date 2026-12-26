@@ -65,8 +65,8 @@ const PATH_CURL: f32 = 0.66;
 const PATH_QUARTERS: f32 = 5.035;
 // How far from the middle the waves' two ribbons run.
 const PATH_WAVES: f32 = 0.55;
-// A sunflower or a mandala again every so many.
-const PATH_HEADS: f32 = 5.0;
+// A sunflower again every so many, and a mandala: closer together, its rings would be strong stripes from 7 m up (a test counts them).
+const PATH_HEADS: vec2<f32> = vec2<f32>(5.0, 6.0);
 // Sand on each side of the row of stones that frames a bed, metres.
 const PATH_JOINT: f32 = 0.004;
 
@@ -169,8 +169,9 @@ fn path_average(m: PathMix, share: f32) -> PathDye {
 // the middle, with loose stones round them. Broad shapes with room between: many edges side by side are strong stripes, which
 // can harm people, and a test counts them. `q` and `wide` in halves of the sidewalk's width. Then, as `path_pattern` says it.
 fn path_heads(petals: bool, q: vec2<f32>, wide: f32) -> vec4<f32> {
-    let j = floor(q.y / PATH_HEADS);
-    let d = vec2<f32>(q.x, q.y - (j + 0.5) * PATH_HEADS);
+    let every = select(PATH_HEADS.x, PATH_HEADS.y, petals);
+    let j = floor(q.y / every);
+    let d = vec2<f32>(q.x, q.y - (j + 0.5) * every);
     let r = length(d) / 0.94;
     let lobe = 0.5 + 0.5 * cos(select(8.0, 6.0, petals) * atan2(d.y, d.x));
     var lies = 0.0;
@@ -191,12 +192,12 @@ fn path_heads(petals: bool, q: vec2<f32>, wide: f32) -> vec4<f32> {
     let melts = smoothstep(0.1, 0.32, wide);
     let own = vec2<f32>(loose * clear + lies * (1.0 - loose), tone * smoothstep(0.02, 0.2, lies));
     // The strips of gold: from head to head two arcs that meet in points, round what lies between.
-    let on = q.y - floor(q.y / PATH_HEADS + 0.5) * PATH_HEADS;
+    let on = q.y - floor(q.y / every + 0.5) * every;
     let steep = 0.775 * sin(on * 1.0471976);
     let arc = (abs(q.x) - 0.74 * cos(on * 1.0471976)) / sqrt(1.0 + steep * steep);
     let off = select(PATH_STRIP + arc, 9.0, abs(on) > 1.5);
     // The colors go once round each.
-    return vec4<f32>(mix(own, select(vec2<f32>(0.248, 0.152), vec2<f32>(0.215, 0.148), petals), melts), off, atan2(d.y, d.x) * 0.15915494);
+    return vec4<f32>(mix(own, select(vec2<f32>(0.248, 0.152), vec2<f32>(0.206, 0.128), petals), melts), off, atan2(d.y, d.x) * 0.15915494);
 }
 
 // How thick they lie at `p` (metres from the middle and along), 0 to about 1, and how many of them have the pattern's second
