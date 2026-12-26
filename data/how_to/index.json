@@ -299,14 +299,14 @@
       "hazard": "none",
       "review": {
         "status": "sourced",
-        "checked": "2026-12-16",
+        "checked": "2026-12-26",
         "person": null
       },
       "written_by": "ai",
       "makes": null,
       "steps": 8,
-      "hash": "79469155cecc4d612fe52e429fa98ed23a73295040154b647455639eaadef37d",
-      "search": "report bug tell the people building humanityos about something that went wrong in they can read and act on anyone using desktop app who found does not work as it should you need to be connected server is kept there open bugs under dev top menu reports this form if your problem already send again title write short summary of description say what were doing expected happened instead choose severity category from their lists press submit page saved with number show saw take screenshot post chat report's 12 says required or fill one names failed nothing changes check are shows then still fails note words after project's github issues"
+      "hash": "59e6dba4c2c00b4aefff005b9aff79ef9be55a5cf97c1465385d225ace3c76d6",
+      "search": "report bug tell the people building humanityos about something that went wrong in they can read and act on anyone using desktop app who found does not work as it should you need to be connected server is kept there open bugs under dev top menu reports this form if your problem already send again title write short summary of description say what were doing expected happened instead choose severity category from their lists press submit page saved with number show saw f12 while screen then post picture chat report's 12 says required or fill one names failed nothing changes check are shows still fails note words after project's github issues"
     },
     {
       "id": "restore_save_snapshot",
@@ -464,6 +464,37 @@
       "search": "start an organisation set up group that runs itself such as club co op or team and invite its first member anyone using the humanityos desktop app who wants with members roles record of every change kept on members' own devices rather than server open organisations under chat in top menu press give it name about line saying what is for can see list choose organisers ask person you want to their public key tab paste into role days answer make invitation does say way them sealed message when they accept are changes shows joined says unlock your identity everything here signed settings account passphrase not whole copy beside send again then never arrived text shown by any means trust page"
     },
     {
+      "id": "take_a_picture_of_the_game",
+      "file": "humanityos/take_a_picture_of_the_game.json",
+      "title": "Take a picture of the game",
+      "summary": "Save a picture of your screen with one key, or take a photograph of the game's world with a camera and a lens of your own.",
+      "category": "humanityos_start",
+      "top": "humanityos",
+      "audience": "everyone",
+      "realities": [
+        "real"
+      ],
+      "apps": [
+        "desktop"
+      ],
+      "time": {
+        "active_min": 5,
+        "waiting_min": 0
+      },
+      "difficulty": 1,
+      "hazard": "none",
+      "review": {
+        "status": "sourced",
+        "checked": "2026-12-26",
+        "person": null
+      },
+      "written_by": "ai",
+      "makes": null,
+      "steps": 15,
+      "hash": "20c3edbf3d6c25bc3db63a9fb6f4808e32c9d60b2b1f429f556bcd664d47d8a0",
+      "search": "take picture of the game save your screen with one key or photograph game's world camera and lens own anyone using humanityos desktop app needs 3d which runs on computers only do you want press f12 it works every page in does notice say saved folder name to have these pictures no bars buttons words turn leave interface out settings graphics image go into stand near what did panel called open fly keys walk hold right mouse button move wheel choose small number under sees wide large brings is far off still so that people water plants clock while make behind subject soft blur focus then click should be sharp somebody add person how they place them sliders again escape put away find nothing close if circles round see through eyes look for photo mode controls its may been changed says was not appears at pick folders try line above saves two keep like give another print instead"
+    },
+    {
       "id": "test_jar_seals",
       "file": "food/test_jar_seals.json",
       "title": "Test the seals on home-canned jars",
@@ -547,7 +578,7 @@
     }
   },
   "counts": {
-    "written": 16,
+    "written": 17,
     "planned": 46
   }
 }
