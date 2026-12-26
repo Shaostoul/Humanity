@@ -107,6 +107,7 @@ struct SkinLight {
     @location(0) color: vec4<f32>,
     @location(1) motion: vec4<f32>,
     @location(2) near: vec2<u32>,
+    @location(3) surf: vec2<u32>,
     @builtin(frag_depth) depth: f32,
 }
 
@@ -114,6 +115,7 @@ struct WaterLight {
     @location(0) color: vec4<f32>,
     @location(1) motion: vec4<f32>,
     @location(2) near: vec2<u32>,
+    @location(3) surf: vec2<u32>,
 }
 
 // Where the dot at `xy` of the picture is, `z` metres ahead.
@@ -169,6 +171,7 @@ fn skin_light(p: vec3<f32>, v: vec3<f32>, n: vec3<f32>, z: f32, through: vec3<f3
     let c1 = camera.prev_view_proj * vec4<f32>(was, 1.0);
     out.motion = vec4<f32>(taa_motion(c0.xyw, c1.xyw), 0.6, 1.0);
     out.near = vec2<u32>(0u);
+    out.surf = vec2<u32>(0u);
     out.depth = clamp(water.depth.y / z - water.depth.x, 0.0, 1.0);
     return out;
 }
@@ -369,6 +372,7 @@ fn fs_pool(in: PoolOut) -> WaterLight {
     let c1 = camera.prev_view_proj * vec4<f32>(p, 1.0);
     out.motion = vec4<f32>(taa_motion(c0.xyw, c1.xyw), 0.5, 1.0);
     out.near = vec2<u32>(0u);
+    out.surf = vec2<u32>(0u);
     return out;
 }
 
@@ -437,5 +441,6 @@ fn fs_drop(in: DropOut) -> WaterLight {
     out.color = vec4<f32>(c * covers, covers);
     out.motion = vec4<f32>(0.0, 0.0, covers, 0.0);
     out.near = vec2<u32>(0u);
+    out.surf = vec2<u32>(0u);
     return out;
 }

@@ -193,7 +193,7 @@ fn an_effect_files_panel_names_each_thing_it_does() {
 /// Seen red 2026-12-23 with the button playing the effect instead: "[OnMe("fire")]".
 #[test]
 fn an_effects_particles_open_from_its_panel() {
-    let text = std::fs::read_to_string(concat!(env!("HUMANITY_REPO_ROOT"), "/data/effects/campfire.ron")).unwrap();
+    let text = std::fs::read_to_string(concat!(env!("HUMANITY_REPO_ROOT"), "/data/effects/fountain.ron")).unwrap();
     let (ctx, theme) = crate::gui::pages::apps::tests::ctx_and_theme();
     let mut state = open_stand(Shown::File(Effect::from_text(&text).unwrap()), false);
     press(&ctx, &theme, &mut state, t("effects_row.change_particles"));
@@ -201,9 +201,9 @@ fn an_effects_particles_open_from_its_panel() {
     let part = part.clone();
     let mut state = open_stand(Shown::Particles(EmitterDef::default()), false);
     let o = state.world_dev.effects_row.open.as_mut().unwrap();
-    (o.effect, o.stand, o.used_by) = (part, "campfire".into(), vec!["Blast".into(), "Campfire".into()]);
-    press(&ctx, &theme, &mut state, &tf("effects_row.back_to", &[("effect", &effect_name("campfire"))]));
-    assert_eq!(state.world_dev.effects_row.asks, [RowAsk::Look("campfire".into())]);
+    (o.effect, o.stand, o.used_by) = (part, "fountain".into(), vec!["Fountain".into()]);
+    press(&ctx, &theme, &mut state, &tf("effects_row.back_to", &[("effect", &effect_name("fountain"))]));
+    assert_eq!(state.world_dev.effects_row.asks, [RowAsk::Look("fountain".into())]);
 }
 
 /// A sign never claims an effect costs nothing.

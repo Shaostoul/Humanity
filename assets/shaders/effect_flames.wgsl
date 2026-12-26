@@ -246,7 +246,7 @@ fn fire_along(eye: vec3<f32>, way: vec3<f32>, a: f32, b: f32, least: f32, f: Fir
             through = through * (1.0 - hides);
         }
     }
-    return vec4<f32>(light, through);
+    return vec4<f32>(light * (2.0 + 1.4 * sin(f.rise * 12.0)), through);
 }
 
 @fragment
@@ -260,8 +260,8 @@ fn fs_main(in: Out) -> @location(0) vec4<f32> {
     let f = Fire(in.foot.w, in.up.w, in.side.w, in.run.x, in.run.y, in.low.w);
     let room = fire_room(f);
     let deep = cross(in.side.xyz, in.up.xyz);
-    let from = camera.view_pos.xyz - in.foot.xyz;
-    let eye = vec3<f32>(dot(from, in.side.xyz), dot(from, in.up.xyz), dot(from, deep));
+    let away = camera.view_pos.xyz - in.foot.xyz;
+    let eye = vec3<f32>(dot(away, in.side.xyz), dot(away, in.up.xyz), dot(away, deep));
     let way = (in.own - eye) / max(far, 1.0e-4);
     // Where it comes into the box.
     let safe = select(way, vec3<f32>(1.0e-6), abs(way) < vec3<f32>(1.0e-6));

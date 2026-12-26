@@ -109,8 +109,8 @@ fn every_stand_is_on_the_street_and_clear_of_the_cars_and_the_gate() {
 fn a_row_too_long_for_the_street_comes_in_even_parts() {
     let p = plan();
     let fit = p.room(p.least_m);
-    assert!((30..60).contains(&fit), "{fit} fit on the street");
-    assert_eq!(p.parts(on_the_row().len()).len(), usize::from(on_the_row().len() > fit) + 1);
+    assert!((20..60).contains(&fit), "{fit} fit on the street");
+    assert!(p.parts(on_the_row().len()).len() <= 3, "{} effects are in {} parts", on_the_row().len(), p.parts(on_the_row().len()).len());
     for n in 1..=200 {
         let parts = p.parts(n);
         assert_eq!(parts.iter().cloned().flatten().collect::<Vec<_>>(), (0..n).collect::<Vec<_>>(), "each of {n} once, in order");

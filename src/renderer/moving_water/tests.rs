@@ -9,7 +9,7 @@ use std::path::Path;
 use glam::{Quat, Vec3};
 use wgpu::util::DeviceExt;
 
-use super::draw::{draw, look_source, Bits, Blocks, Eye, Into, Kit, Lamp, Onto, Pictures, Shot, WaterRow, FLY, LAMPS, SKIN, WATER};
+use super::draw::{draw, look_source, Bits, Blocks, Eye, Into, Kit, Lamp, Onto, Pictures, Shot, WaterRow, APART, FLY, LAMPS, SKIN, WATER};
 use super::pool::buffer_entry;
 use super::*;
 use crate::renderer::scene_copy::SceneCopy;
@@ -36,7 +36,7 @@ pub(super) fn town() -> (Setup, fountain::Look) {
 fn the_shaders_validate_as_the_game_puts_them_together() {
     for (name, src) in [
         ("the pool", pool::WGSL.to_string()),
-        ("the thrown water", [WATER, FLY].concat()),
+        ("the thrown water", [WATER, APART, FLY].concat()),
         ("its skin", [WATER, SKIN].concat()),
         ("the look", look_source(crate::renderer::shader_loader::assembled_pbr_source(), None)),
         ("the look in the test's place", look_source(&surface(), Some(PLAIN_PLACE))),
@@ -379,7 +379,7 @@ impl Studio {
         let scene = target(scene_target::SCENE_FORMAT, U::COPY_SRC | U::COPY_DST);
         let far = target(wgpu::TextureFormat::R32Float, U::COPY_DST);
         let depth = target(wgpu::TextureFormat::Depth32Float, U::empty()).create_view(&Default::default());
-        let [motion, marks] = [taa::MOTION_FORMAT, near_shade::SHARE_FORMAT].map(|f| target(f, U::empty()).create_view(&Default::default()));
+        let [motion, marks, surf] = [taa::MOTION_FORMAT, near_shade::SHARE_FORMAT, crate::renderer::reflect::SURF_FORMAT].map(|f| target(f, U::empty()).create_view(&Default::default()));
         let lines = |bytes: u32| wgpu::TexelCopyBufferLayout { offset: 0, bytes_per_row: Some(size.0 * bytes), rows_per_image: Some(size.1) };
         queue.write_texture(scene.as_image_copy(), bytemuck::cast_slice(&halves), lines(8), scene.size());
         queue.write_texture(far.as_image_copy(), bytemuck::cast_slice(&fars), lines(4), far.size());
@@ -412,7 +412,7 @@ impl Studio {
         let onto = Onto {
             eye,
             scene: &scene_view,
-            beside: [&motion, &marks],
+            beside: [&motion, &marks, &surf],
             depth: &depth,
             far: &far_view,
             camera: &camera,
@@ -501,11 +501,16 @@ fn snapshot_fountain() {
         over: Vec3::new(0.010, 0.014, 0.024),
         lamps: [Some((Vec3::new(4.5, 4.2, -3.5), Vec3::new(60.0, 45.0, 28.0))), Some((Vec3::new(-4.0, 4.2, -4.5), Vec3::new(60.0, 45.0, 28.0)))],
     };
+    // And by the pool's own two lamps (data/effects/fountain.ron).
+    let pool_lit = Day {
+        lamps: [Some((Vec3::new(-0.55, 0.3, -0.35), Vec3::new(5.0, 17.0, 20.0))), Some((Vec3::new(0.55, 0.3, 1.45), Vec3::new(16.0, 11.5, 5.0)))],
+        ..night
+    };
     let behind = Day { key_way: Vec3::new(-0.6, 0.62, 0.5), ..NOON };
     let far = (Vec3::new(-6.7, 1.65, 5.3), Vec3::new(0.0, 2.3, 0.5), 52.0);
     let near = (Vec3::new(-1.9, 1.15, 2.9), Vec3::new(0.05, 0.62, 0.85), 40.0);
     let over = (Vec3::new(-2.2, 2.6, 3.2), Vec3::new(0.0, 0.3, 0.6), 48.0);
-    let mut shots = vec![("against_the_light", far, NOON), ("close", near, NOON), ("over", over, NOON), ("light_behind", near, behind), ("night", far, night), ("night_close", near, night)];
+    let mut shots = vec![("against_the_light", far, NOON), ("close", near, NOON), ("over", over, NOON), ("light_behind", near, behind), ("night", far, night), ("night_close", near, night), ("night_pool", far, pool_lit), ("night_pool_close", near, pool_lit)];
     let (w, h) = (960u32, 640u32);
     for (n, (name, view, day)) in shots.drain(..).enumerate() {
         let big = studio.paint(&s, &f, &look, &day, view, (w * 2, h * 2));
@@ -514,5 +519,14 @@ fn snapshot_fountain() {
         for _ in 0..7 {
             studio.step(&mut s, &f, &look, 1.0 / 60.0);
         }
+    }
+    // And with the other set of numbers: as it would be.
+    let real = fountain::Look { uses: humanity_core::uses::Uses::Real, ..look };
+    for _ in 0..180 {
+        studio.step(&mut s, &f, &real, 1.0 / 60.0);
+    }
+    for (name, view) in [("9_real", far), ("9_real_close", near)] {
+        let big = studio.paint(&s, &f, &real, &NOON, view, (w * 2, h * 2));
+        save(&big, (w, h), 0.62, &format!("fountain_{name}"));
     }
 }

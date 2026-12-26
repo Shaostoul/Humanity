@@ -57,7 +57,8 @@ fn sight(state: &EngineState) -> (Vec3, Vec3) {
     let sz = gpu_ref!(state).window.inner_size();
     let (eye, way) = state.camera.pick_ray(state.cursor_pos, (sz.width as f32, sz.height as f32));
     let home = state.home_frame();
-    (home.to_home(eye), home.rot.inverse() * way)
+    let eye = home.to_home(eye);
+    (eye, home.turn_at(eye.z).inverse() * way)
 }
 
 fn water(state: &EngineState) -> Option<&HomeWater> {

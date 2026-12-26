@@ -85,7 +85,7 @@ impl Default for Look {
 }
 
 /// A look as the shader is told it (effect_look.wgsl's `Look`, the same order).
-pub type Numbers = [f32; 28];
+pub type Numbers = [f32; 32];
 
 impl Look {
     pub fn numbers(&self) -> Numbers {

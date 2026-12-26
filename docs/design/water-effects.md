@@ -61,6 +61,16 @@ planet it is the usual parabola. The rate and which way is spinward are read fro
 drops while it falls freely, stored the same way. Each stretch leaves the nozzle a little aside, and thins or thickens as the
 real one does with its speed.
 
+**The fall** (2026-12-26). What goes over the top as a lump does not come down as threads. The air blows the lump out into a thin
+skin, a bag with its mouth down or a curtain; holes open in it and grow until only strands are left; the strands gather into
+drops (Villermaux and Bossa, 2009, followed one drop through these stages). Each stretch of the jet is one such lump. Each of its
+bits is moved a little further by every stage, by its own numbers alone (`assets/shaders/moving_water/21-apart.wgsl`), so nothing
+is simulated and nothing remembered. A fifth of the water leaves the lump at the top and falls behind it as single drops.
+
+**Two sets of numbers** (`show` and `real` under `look` in `data/water/fountains.ron`; `uses` says which is drawn). Show: most of
+the water falls as wide skins, a splash is a third higher than a true one, and it is seen as a photograph would stop it. Real: half of it,
+narrower skins, the true height, and drops drawn out as long as an eye sees them.
+
 **The splash.** Where a lump meets the pool the game starts a piece that suits its size, speed and slant. Its larger drops
 make small splashes of their own when they come down.
 
@@ -104,7 +114,7 @@ the RTX 4070, the fountain filling a third of the picture, to be measured with e
 | On the processor, beside the frame | 0.6 ms | 0.3 ms |
 
 Fewer bits are drawn the smaller a splash is in the picture, by a rule in the data. The stored pieces: about 100 KB for a drop's splash,
-400 to 750 KB for a stretch of the jet and about 1 MB for a crown, in `data/water/pieces/`.
+400 to 750 KB for a stretch of the jet, about 1 MB for a crown, and 12 MB for the ten parts of the splash under a landing jet, in `data/water/pieces/`.
 
 ## 4. In what order
 

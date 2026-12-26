@@ -13,6 +13,9 @@ const fs = require('fs');
 const path = require('path');
 
 const HEAD = 28, BIT = 28;
+/** No bit is drawn as a larger ball, metres. Where a heap of water moves as one, a single bit stands for all of it: up to a quarter of a
+ *  litre, which would be a ball of 8 cm. Water in the air is never that. */
+const MOST_BALL_M = 0.012;
 
 /** The nearest half-precision number, as its 16 bits (IEEE 754 binary16). */
 function half(v) {
@@ -50,7 +53,7 @@ function write(file, bits, { recipe, size, speed, every }) {
   out.writeFloatLE(bits.reduce((m, b) => Math.max(m, b.start + b.life), 0), 12);
   out.writeFloatLE(size, 16); out.writeFloatLE(speed, 20); out.writeFloatLE(every, 24);
   bits.forEach((b, i) => {
-    const r = Math.cbrt((3 * b.water) / (4 * Math.PI));
+    const r = Math.min(Math.cbrt((3 * b.water) / (4 * Math.PI)), MOST_BALL_M);
     [b.start, b.life, ...b.from, ...b.speed, ...b.push, r, b.near, b.lag].forEach((v, k) => out.writeUInt16LE(half(v), HEAD + i * BIT + 2 * k));
   });
   fs.writeFileSync(file, out);

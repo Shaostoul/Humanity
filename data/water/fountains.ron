@@ -22,8 +22,16 @@
     ),
 
     look: (
-        // How long a camera's shutter would be open, seconds: fast drops are drawn out into streaks that long.
-        shutter_s: 0.008,
+        // Two sets of numbers for how thrown water falls and lands. Show: livelier than life. Real: as it would be.
+        //   shutter_s   how long a camera's shutter would be open, seconds: fast drops are drawn out into streaks that long. An eye
+        //               sees about 0.008, a photograph that stops the water about 0.002.
+        //   skins       how much of what goes over the top falls as thin skins that tear into strands and drops, 0 to 1. The rest
+        //               comes down as single drops.
+        //   skin_m      how fast half such a skin's width grows, metres a second.
+        //   splash      how high the splash goes where it lands, times its true height.
+        uses: Show,
+        show: (shutter_s: 0.0025, skins: 0.8, skin_m: 0.27, splash: 1.35),
+        real: (shutter_s: 0.008, skins: 0.5, skin_m: 0.17, splash: 1.0),
         // Drops closer to each other than this many times their size are one skin of water; the others fly alone.
         skin_near: 4.0,
         // How far a lump of water bends the light that comes through it: 0 as a flat pane, 1 as a glass ball.
@@ -78,7 +86,7 @@
                 // Corner after corner round the water's edge: sideways, ahead.
                 outline: [(-2.05, -2.05), (2.05, -2.05), (2.05, 2.95), (-2.05, 2.95)],
                 bottom_m: 0.06,
-                level_m: 0.37,
+                level_m: 0.36,
             )),
             spouts: [
                 (

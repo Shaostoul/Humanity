@@ -75,18 +75,18 @@ fn suns_stand_where_the_map_says_and_turn_slowly() {
     let stand = |seed: u64, x: f32, there: f32| Standing { seed, at: Vec3::new(x, 1.0, 0.0), there };
     suns.stand(vec![stand(1, 1.0, 1.0)]);
     let home = (Quat::from_rotation_y(std::f32::consts::FRAC_PI_2), Vec3::new(0.0, 0.0, 100.0));
-    assert!(suns.instances(home, false).is_empty(), "no kinds yet");
+    assert!(suns.instances(&|_| home, false).is_empty(), "no kinds yet");
     suns.set_kinds(shipped());
     suns.stand(vec![stand(1, 1.0, 1.0), stand(2, 2.0, 0.0), stand(3, 3.0, 0.5)]);
-    let first = suns.instances(home, false);
+    let first = suns.instances(&|_| home, false);
     assert_eq!(first.len(), 2);
     assert!((Vec3::new(first[0].place[0], first[0].place[1], first[0].place[2]) - Vec3::new(0.0, 1.0, 99.0)).length() < 1e-4, "{:?}", first[0].place);
     assert_eq!(first[1].color[3], 0.5);
-    let still = suns.instances(home, true);
+    let still = suns.instances(&|_| home, true);
     suns.step(1.0);
-    let turned = suns.instances(home, false)[0].axis[3] - first[0].axis[3];
+    let turned = suns.instances(&|_| home, false)[0].axis[3] - first[0].axis[3];
     assert!(turned > 0.0 && turned <= std::f32::consts::TAU / LEAST_TURN_S, "{turned} in a second");
-    assert_eq!(suns.instances(home, true), still);
+    assert_eq!(suns.instances(&|_| home, true), still);
 }
 
 /// A BALL OF TWENTY FACES, each the same, looking out, its corners the way the card counts a front; the sheet for the

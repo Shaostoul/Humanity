@@ -13,9 +13,10 @@ struct Piece {
     turn: vec4<f32>,
     // Its lengths times this, its clock times this, its bits' own size times this, how long it lasts by its own clock
     size: vec4<f32>,
-    // How white its water is, per metre of it; how much the air holds its drops back; free
+    // How white its water is, per metre of it; how much the air holds its drops back; how much of it falls as skins, 0 to 1,
+    // and how fast half a skin's width grows, m/s
     look: vec4<f32>,
-    // Its first bit, how many of them to show, the first of its groups of 64, 1 for a jet
+    // Its first bit, how many of them to show, the first of its groups of 64; a jet's own number, 0 for a splash
     bits: vec4<u32>,
 }
 
@@ -64,11 +65,22 @@ fn held_back(t: f32, v: f32) -> vec2<f32> {
     return vec2<f32>(0.5 * g * t * t - v * v / g * (x - 0.693147 + log(1.0 + e)), g * t - v * (1.0 - e) / (1.0 + e));
 }
 
-// 0 to 1, by chance, the same for the same number (Jarzynski and Olano, "Hash Functions for GPU Rendering", 2020: pcg).
-fn chance(n: u32) -> f32 {
-    let s = n * 747796405u + 2891336453u;
-    let w = ((s >> ((s >> 28u) + 4u)) ^ s) * 277803737u;
-    return f32(((w >> 22u) ^ w) >> 8u) / 16777216.0;
+// Each bit of a falling lump is this many bits of its skin: a skin is wide, and there must be none of its own holes in it
+// where the stored bits lie thin.
+const SKIN_BITS: u32 = 3u;
+
+// Into the list it is drawn from, unless it is back in the pool, or gone over its rim and down a drain.
+fn show(at: vec3<f32>, goes: vec3<f32>, size: f32, white: f32, joined: bool) {
+    let below = pool_at(at);
+    if (at.y < select(0.0, water.grid.w + below.x - 0.004, below.y > 0.5)) { return; }
+    let bit = Bit(vec4<f32>(into_scene(at), size), vec4<f32>(turned_into_scene(goes), white));
+    if (joined) {
+        let i = atomicAdd(&told.skins, 1u);
+        if (i < water.count.z) { skin[i] = bit; }
+    } else {
+        let i = atomicAdd(&told.drops, 1u);
+        if (i < water.count.w) { drop[i] = bit; }
+    }
 }
 
 @compute @workgroup_size(64)
@@ -86,7 +98,7 @@ fn cs_fly(@builtin(workgroup_id) group: vec3<u32>, @builtin(local_invocation_ind
     let w = 7u * (p.bits.x + n);
     let time = unpack2x16float(stored[w]);
     let last = unpack2x16float(stored[w + 6u]);
-    let jet = p.bits.w == 1u;
+    let jet = p.bits.w != 0u;
     // A jet's water left the nozzle one after the other: what is ahead of the stretch's middle is that much older.
     var age = p.at.w;
     if (jet) { age = age + last.y * p.size.x / p.leaves.w; }
@@ -110,16 +122,41 @@ fn cs_fly(@builtin(workgroup_id) group: vec3<u32>, @builtin(local_invocation_ind
         f = flies(p.at.xyz, p.leaves.xyz, age);
         f.at = f.at + turned(p.turn, start + speed * since + push * (0.5 * since * since)) * p.size.x;
         f.goes = f.goes + turned(p.turn, speed + push * since) * (p.size.x * p.size.y);
-        // Once it falls the air holds small drops back more than large ones, and a lump less than either: so what comes over
-        // the top as lumps comes down as drops. A lump's drops share most of it.
-        let falls = age - p.leaves.y / max(water.fall.w, 0.1);
-        if (falls > 0.0 && p.look.y > 0.0 && water.fall.w > 0.1) {
-            let lump = 6.0 + 7.0 * chance(bitcast<u32>(i32(floor(last.y * 25.0))) ^ p.bits.z);
-            let own = lump + 6.0 * (chance(stored[w + 6u] >> 16u | (stored[w + 5u] & 0xffff0000u)) - 0.4);
-            let back = held_back(falls, own / p.look.y);
-            f.at.y = f.at.y + back.x;
-            f.goes.y = f.goes.y + back.y;
-            parted = 0.5 * abs(back.x - held_back(falls, lump / p.look.y).x);
+        // Once it falls the air holds small drops back more than large ones, and a lump less than either. A lump is a whole stretch
+        // of the jet: most of it goes over the top as one and falls as a skin that tears (21-apart.wgsl), the rest comes after as drops.
+        let top = p.leaves.y / max(water.fall.w, 0.1);
+        let falls = age - top;
+        if (p.look.y > 0.0 && water.fall.w > 0.1) {
+            // Its own number: how far ahead in the stretch it is, and how big. Both stay, however often its flight was noted down.
+            let own = ((stored[w + 6u] >> 16u) | (stored[w + 5u] & 0xffff0000u)) ^ p.bits.w;
+            let fast = 8.0 + 6.0 * of_lump(p.bits.w, 1u);
+            // Since the lump began to spread, by its own clock: a smaller jet's is quicker.
+            let spreads = min(p.at.w - top + 0.12 / p.size.y, p.at.w);
+            if (chance(own) < p.look.z) {
+                let over = smoothstep(0.0, 0.3, spreads * p.size.y);
+                if (over > 0.0) {
+                    let lump = flies(p.at.xyz, p.leaves.xyz, p.at.w);
+                    let late = held_back(max(p.at.w - top, 0.0), fast / p.look.y);
+                    let size = e.y * p.size.x * p.size.z;
+                    for (var k = 0u; k < SKIN_BITS; k = k + 1u) {
+                        let r = sqrt(chance(own + 11u + 5u * k));
+                        let about = 6.28319 * chance(own + 12u + 5u * k);
+                        let s = skin_at(vec2<f32>(cos(about), sin(about)) * r, spreads * p.size.y, p.look.w, p.bits.w);
+                        let at = mix(f.at, lump.at + vec3<f32>(0.0, late.x, 0.0) + s.at * p.size.x, over);
+                        let goes = mix(f.goes, lump.goes + vec3<f32>(0.0, late.y, 0.0), over);
+                        // As big as closes the skin; a drop's stand closer.
+                        let ball = mix(clamp(0.021 * s.wide, 0.0024, 0.005), 0.0055, s.bead) * p.size.x * p.size.z;
+                        show(at, goes, max(mix(size, ball, over), 0.4 * size), white * 0.2 * smoothstep(0.1, 1.2, age), true);
+                    }
+                    return;
+                }
+            } else if (falls > 0.0) {
+                let each = fast + 8.0 * (chance(own + 1u) - 0.75);
+                let back = held_back(falls, each / p.look.y);
+                f.at.y = f.at.y + back.x;
+                f.goes.y = f.goes.y + back.y;
+                parted = 0.5 * abs(back.x - held_back(falls, fast / p.look.y).x);
+            }
         }
         // It comes apart on its way and takes in air.
         white = white * smoothstep(0.1, 1.2, age);
@@ -133,18 +170,8 @@ fn cs_fly(@builtin(workgroup_id) group: vec3<u32>, @builtin(local_invocation_ind
         // Close over the water it is full of air.
         white = white * exp(-max(f.at.y - water.grid.w, 0.0) / 0.12);
     }
-    // Back in the pool, or gone over its rim and down a drain.
-    let below = pool_at(f.at);
-    if (f.at.y < select(0.0, water.grid.w + below.x - 0.004, below.y > 0.5)) { return; }
     let size = e.y * p.size.x * p.size.z;
     let near = last.x * p.size.x + parted;
-    let goes = turned_into_scene(f.goes);
-    let at = into_scene(f.at);
-    if (near < size * water.look.y) {
-        let i = atomicAdd(&told.skins, 1u);
-        if (i < water.count.z) { skin[i] = Bit(vec4<f32>(at, clamp(near * 0.62, size, 2.2 * size)), vec4<f32>(goes, white)); }
-    } else {
-        let i = atomicAdd(&told.drops, 1u);
-        if (i < water.count.w) { drop[i] = Bit(vec4<f32>(at, size), vec4<f32>(goes, white)); }
-    }
+    let joined = near < size * water.look.y;
+    show(f.at, f.goes, select(size, clamp(near * 0.62, size, 2.2 * size), joined), white, joined);
 }
