@@ -610,6 +610,7 @@ The operator: "I feel like the smaller lotus panels in the back could be moved t
 
 - The disc faces the star, so the bow is dark. There edges, ribs and veins glow in the inverse of the sunlit colour: blue behind gold, lime behind violet, turquoise behind rose. Slow waves run outward through it, one in 16 seconds.
 - The four lamp colours keep their meaning (`outside-lamps.js`), and no glow comes within 1,300 m of a hinge.
-- Amber and black stripes on edges that move, white and black on the still rings, numbers up to 620 m tall, arrows toward the open bow. Dock mouths and stripes that throw a headlight back are not drawn yet; the glow's power is not worked out.
+- Amber and black stripes on edges that move, white and black on the still rings, numbers up to 620 m tall, arrows toward the open bow. Dock mouths and stripes that throw a headlight back are not drawn yet.
+- **What the glow takes** (`node dark-side.js`): of the leaves' 701 km2 the glowing net is 59 and the amber of the stripes 28. In the Earth's shadow 10 candela a square meter are plenty, and that is 20 MW, about a ninth of the ship's ordinary 176. **By day it is another matter:** glass with the Sun behind it shines with some 2,000 to 8,500 cd/m2, so a net at 10 would look black against it. At 500 it can be seen, as drawn, and takes 1.0 GW: an eighteenth of what the leaves make in the same light. So it is bright only while they are lit. The 100 lumens a watt are judged.
 
 **Judged, not proved:** the hinge and its drive, the petals' shape and frames, how much radar the cells throw back, that a jet keeps clear of the film.
