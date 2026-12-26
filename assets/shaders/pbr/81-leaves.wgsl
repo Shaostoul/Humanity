@@ -120,14 +120,16 @@ fn leaf_shares(albedo: vec3<f32>, thick: f32) -> LeafShares {
 
 // ── ITS KIND'S PICTURE ── All kinds lie side by side in one picture, each LEAF_PX a side (renderer/leaf_pictures.rs): r how thick it is
 // there, a quarter of it; g and b how steep its upper face is along and across, 0 to 1 for -1 to 1 of its lengths on the whole of
-// it. It is bound where a textured material has its colours.
+// it; a how far it is to its outline, in quarters of its length. It is bound where a textured material has its colours.
 const LEAF_PX: f32 = 256.0;
 struct LeafLook {
     // How thick it is here, 1 an ordinary leaf.
     thick: f32,
     // The way its skin looks here, ribs and all.
     n: vec3<f32>,
-    // Whether its kind has a picture; if not, the two above are 1 and the way its face looks.
+    // How far it is to its outline, in lengths of the leaf, 0.25 at most: for what follows a leaf's edge.
+    inside: f32,
+    // Whether its kind has a picture; if not, it is an ordinary leaf, looks as its face does, and is far from any edge.
     told: bool,
 };
 // `spot` as `LeafCorner` has it, `p` where it is and `n` the way its face looks. The slopes go on in the mesh's own directions, worked out from
@@ -140,7 +142,7 @@ fn leaf_look(spot: vec3<f32>, p: vec3<f32>, n: vec3<f32>) -> LeafLook {
     let sy = dpdy(spot.xy);
     let kinds = vec2<f32>(textureDimensions(albedo_texture)) / LEAF_PX;
     if (spot.z < 0.5 || spot.z > 254.5 || kinds.x < 1.0 || !leaves_have(LEAF_VEINS)) {
-        return LeafLook(1.0, n, false);
+        return LeafLook(1.0, n, 0.25, false);
     }
     let k = round(spot.z) - 1.0;
     let row = floor(k / kinds.x);
@@ -149,7 +151,7 @@ fn leaf_look(spot: vec3<f32>, p: vec3<f32>, n: vec3<f32>) -> LeafLook {
     let lod = clamp(0.5 * log2(max(max(dot(sx, sx), dot(sy, sy)) * LEAF_PX * LEAF_PX, 1.0e-6)), 0.0, 8.0);
     let edge = 0.5 * exp2(ceil(lod)) / LEAF_PX;
     let at = (vec2<f32>(k - row * kinds.x, row) + clamp(spot.yx, vec2<f32>(edge), vec2<f32>(1.0 - edge))) / kinds;
-    let c = textureSampleLevel(albedo_texture, albedo_sampler, at, lod).rgb;
+    let c = textureSampleLevel(albedo_texture, albedo_sampler, at, lod);
     // The ways along and across it, by how fast each grows.
     let r1 = cross(py, n);
     let r2 = cross(n, px);
@@ -158,12 +160,12 @@ fn leaf_look(spot: vec3<f32>, p: vec3<f32>, n: vec3<f32>) -> LeafLook {
     let across = sx.y * r1 + sy.y * r2;
     let steep = length(along);
     if (steep <= 0.0 || abs(det) <= 0.0) {
-        return LeafLook(c.r * 4.0, n, true);
+        return LeafLook(c.r * 4.0, n, c.a * 0.25, true);
     }
     // Its underside is turned over: a rib that is sunk above stands out below. From above, across is to the right of along.
     let over = sign(dot(cross(across, along), n));
     let slope = (along * (c.g * 2.0 - 1.0) + across * (c.b * 2.0 - 1.0)) * (sign(det) / steep);
-    return LeafLook(c.r * 4.0, normalize(n - slope * over), true);
+    return LeafLook(c.r * 4.0, normalize(n - slope * over), c.a * 0.25, true);
 }
 // A rib's own colour: paler and a little yellower than the leaf it runs through, which has more green in it; a petal's veins are
 // deeper in the petal's colour.

@@ -3094,7 +3094,7 @@ fn fs_grass(in: VertexOutput) -> FragOut {
         // What is planted in a bed, and a flower among the blades, is lit as any other plant is, by the way each of its faces looks,
         // and has its kind's ribs and veins.
         g_planted = is_lawn() && (packed & GROWS) != 0u && in.own.z < 254.5;
-        var look = LeafLook(1.0, normal, false);
+        var look = LeafLook(1.0, normal, 0.25, false);
         if (is_lawn()) {
             look = leaf_look(in.own, in.world_position, normal);
         }

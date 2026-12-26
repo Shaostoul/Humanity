@@ -15,7 +15,15 @@ const WAVES: f32 = 2.0 * std::f32::consts::TAU;
 fn relief_at(along: f32, across: f32) -> f32 {
     0.02 * (0.5 + along) * (across * WAVES).sin()
 }
-fn made(of: impl Fn(f32, f32) -> (f32, f32)) -> Picture {
+/// How far it is to the nearer of its two long edges, on a leaf 0.4 as wide as it is long.
+fn inside_at(across: f32) -> f32 {
+    across.min(1.0 - across) * 0.4
+}
+/// The leaf above, at one dot.
+fn wavy(along: f32, across: f32) -> Dot {
+    Dot { thick: thick_at(along), high: relief_at(along, across), inside: inside_at(across) }
+}
+fn made(of: impl Fn(f32, f32) -> Dot) -> Picture {
     (0..PX * PX).map(|i| of(((i / PX) as f32 + 0.5) / PX as f32, ((i % PX) as f32 + 0.5) / PX as f32)).collect()
 }
 
@@ -23,7 +31,7 @@ fn made(of: impl Fn(f32, f32) -> (f32, f32)) -> Picture {
 /// its neighbours'. The slopes are the picture's own.
 #[test]
 fn every_kind_keeps_to_its_square() {
-    let kinds: Vec<Picture> = (0..18).map(|k| made(|along, across| if k == 17 { (thick_at(along), relief_at(along, across)) } else { (0.1 * k as f32, 0.0) })).collect();
+    let kinds: Vec<Picture> = (0..18).map(|k| made(|along, across| if k == 17 { wavy(along, across) } else { Dot { thick: 0.1 * k as f32, high: 0.0, inside: 0.01 * k as f32 } })).collect();
     let s = sheet(&kinds);
     assert_eq!((s.width, s.height, s.levels.len()), (16 * 256, 2 * 256, 9));
     for (level, dots) in s.levels.iter().enumerate() {
@@ -32,11 +40,12 @@ fn every_kind_keeps_to_its_square() {
         let at = |k: usize, along: usize, over: usize| &dots[((k / 16 * px + along) * w + k % 16 * px + over) * 4..][..4];
         for k in 0..17 {
             let own = ((0.1 * k as f32 / MOST_THICK) * 255.0).round() as u8;
+            let inside = ((0.01 * k as f32 / MOST_INSIDE) * 255.0).round() as u8;
             for corner in [(0, 0), (px - 1, 0), (0, px - 1), (px - 1, px - 1)] {
-                assert_eq!(at(k, corner.0, corner.1), [own, 128, 128, 255], "copy {level}, kind {}, dot {corner:?}", k + 1);
+                assert_eq!(at(k, corner.0, corner.1), [own, 128, 128, inside], "copy {level}, kind {}, dot {corner:?}", k + 1);
             }
         }
-        // A place no kind has is an ordinary flat leaf.
+        // A place no kind has is an ordinary flat leaf, far from any edge.
         assert_eq!(at(18, 0, 0), [64, 128, 128, 255], "copy {level}");
     }
     // The leaf's own square in the largest copy: it rises across by the waves' own slope.
@@ -45,6 +54,7 @@ fn every_kind_keeps_to_its_square() {
     let (u, v) = ((along as f32 + 0.5) / 256.0, (over as f32 + 0.5) / 256.0);
     let slope = |b: u8| f32::from(b) / 255.0 * 2.0 - 1.0;
     assert!((f32::from(dot[0]) / 255.0 * MOST_THICK - thick_at(u)).abs() < 0.01, "{dot:?}");
+    assert!((f32::from(dot[3]) / 255.0 * MOST_INSIDE - inside_at(v)).abs() < 0.001, "{dot:?}");
     assert!((slope(dot[1]) - 0.02 * (v * WAVES).sin()).abs() < 0.006, "{dot:?}");
     assert!((slope(dot[2]) - 0.02 * (0.5 + u) * WAVES * (v * WAVES).cos()).abs() < 0.006, "{dot:?}");
     // And in the smallest its mean, the waves gone.
@@ -56,12 +66,13 @@ fn every_kind_keeps_to_its_square() {
 fn the_shader_reads_what_is_written() {
     assert!(LEAVES_WGSL.contains(&format!("const LEAF_PX: f32 = {PX}.0;")));
     assert_eq!(LEAVES_WGSL.matches(&format!("c.r * {MOST_THICK:.1}")).count(), 2, "both ways out of leaf_look give the thickness in ordinary leaves");
+    assert_eq!(LEAVES_WGSL.matches(&format!("c.a * {MOST_INSIDE}")).count(), 2, "and how far it is to the outline in lengths of the leaf");
 }
 
 /// A leaf 10 cm long and 4 cm wide, turned in space, drawn on a graphics card with the shader's own `leaf_look`, `leaf_px` pixels long and seen
-/// from its upper side or its under side: for each pixel that is well inside it, where on the leaf it is, the way the
-/// skin looks there and how thick it is. And the leaf's own ways: along it, across it, up from it.
-fn seen(kinds: &[Picture], kind: u8, from_above: bool, leaf_px: f32) -> Option<(Vec<(f32, f32, Vec3, f32)>, [Vec3; 3])> {
+/// from its upper side or its under side: for each pixel that is well inside it, where on the leaf it is (along, across), the way the
+/// skin looks there, how thick it is and how far from the outline. And the leaf's own ways: along it, across it, up from it.
+fn seen(kinds: &[Picture], kind: u8, from_above: bool, leaf_px: f32) -> Option<(Vec<([f32; 2], Vec3, f32, f32)>, [Vec3; 3])> {
     use wgpu::util::DeviceExt;
     let gpu = crate::renderer::test_gpu::open(crate::renderer::test_gpu::Ask::new("leaf pictures test"))?;
     let (device, queue) = (&gpu.device, &gpu.queue);
@@ -84,7 +95,7 @@ struct Told { @location(0) look: vec4<f32>, @location(1) spot: vec4<f32> };
 @fragment
 fn fs(in: Drawn) -> Told {
     let look = leaf_look(in.spot, in.p, camera.n.xyz);
-    return Told(vec4<f32>(look.n, look.thick), vec4<f32>(in.spot, select(0.0, 1.0, look.told)));
+    return Told(vec4<f32>(look.n, look.thick), vec4<f32>(in.spot.xy, look.inside, select(0.0, 1.0, look.told)));
 }
 "
         .to_owned(),
@@ -203,7 +214,7 @@ fn fs(in: Drawn) -> Told {
         bytemuck::cast_slice::<u8, [f32; 4]>(&bytes).to_vec()
     });
     let inside = spot.iter().zip(&look).filter(|(s, _)| s[3] > 0.5 && s[..2].iter().all(|v| (0.06..0.94).contains(v)));
-    Some((inside.map(|(s, l)| (s[0], s[1], Vec3::from_slice(l), l[3])).collect(), [along, across, up]))
+    Some((inside.map(|(s, l)| ([s[0], s[1]], Vec3::from_slice(l), l[3], s[2])).collect(), [along, across, up]))
 }
 
 /// THE RIBS STAND OUT THE RIGHT WAY ROUND on a leaf that is really drawn: from above and from below every dot's skin looks the way the
@@ -211,12 +222,13 @@ fn fs(in: Drawn) -> Told {
 /// long is as thick as its own kind, whatever thick kinds lie beside it in the texture.
 #[test]
 fn a_leaf_is_drawn_as_its_picture_says() {
-    let kinds: Vec<Picture> = (0..18).map(|k| if k == 17 { made(|u, v| (thick_at(u), relief_at(u, v))) } else { vec![(MOST_THICK, 0.0); PX * PX] }).collect();
+    let kinds: Vec<Picture> = (0..18).map(|k| if k == 17 { made(wavy) } else { vec![Dot { thick: MOST_THICK, high: 0.0, inside: MOST_INSIDE }; PX * PX] }).collect();
     for from_above in [true, false] {
         let Some((dots, [along, across, up])) = seen(&kinds, 18, from_above, 220.0) else { return };
         assert!(dots.len() > 5_000, "{} dots of the leaf", dots.len());
-        for (u, v, n, thick) in dots {
+        for ([u, v], n, thick, inside) in dots {
             assert!((thick - thick_at(u)).abs() < 0.03, "{thick} thick at {u}, not {}", thick_at(u));
+            assert!((inside - inside_at(v)).abs() < 0.006, "{inside} from the outline at {v} across it, not {}", inside_at(v));
             // It rises a tenth of a metre times this over its length, and over its width of 4 cm.
             let rises = along * (0.02 * (v * WAVES).sin()) + across * (0.02 * (0.5 + u) * WAVES * (v * WAVES).cos() * 0.1 / 0.04);
             let looks = if from_above { up - rises } else { -up + rises }.normalize();
@@ -224,7 +236,7 @@ fn a_leaf_is_drawn_as_its_picture_says() {
         }
         let (far, _) = seen(&kinds, 18, from_above, 7.0).expect("the same card");
         assert!(!far.is_empty());
-        for (u, _, _, thick) in far {
+        for ([u, _], _, thick, _) in far {
             assert!((0.8..=2.45).contains(&thick), "far off and {u} along it is {thick} thick: not its own kind's");
         }
     }

@@ -6,7 +6,7 @@
 > `grep -i <word> docs/ai/code-map.md` before searching the source. Features (what a person can do)
 > are in `docs/FEATURES.md`; pages in `docs/PAGES.md`.
 
-2731 Rust files (1,201,759 lines) under `src/` and `crates/*/src/`; 259 JavaScript files (151,583 lines) under `web/`.
+2731 Rust files (1,201,785 lines) under `src/` and `crates/*/src/`; 259 JavaScript files (151,583 lines) under `web/`.
 
 ## Folders
 
@@ -2471,7 +2471,7 @@
 - `lamp_slabs.rs` (157): WHICH LAMPS CAN REACH A PLACE (2026-12-22): the box round every lamp's reach (`light::reach_rows`) cut into `SLABS` slices along each of its three sides, and for each slice one bit a lamp, set when... Main items: keep_nearest, bits, SLABS, WORDS, MOST.
 - `lattice_noise.rs` (667): CPU twin of the megashader's shared 2D lattice value noise (`lattice_hash` / `value_noise` in `assets/shaders/pbr/10-lighting-patterns.wgsl`), plus the old float `hash21` that the per-pixel jitters... Main items: lattice_hash, value_noise_corners, value_noise, hash21, LATTICE_HASH_KX, LATTICE_HASH_KY, LATTICE_HASH_M1, LATTICE_HASH_M2.
 - `leaf_depth.rs` (193): HOW OPEN A LEAF STANDS (2026-12-25, docs/design/lighting.md section 2.4e): a leaf on the outside of a plant sees the whole sky, one deep in it next to none. Main items: openness, tell, tell_blades.
-- `leaf_pictures.rs` (114): LEAVES' OWN PICTURES (2026-12-25, docs/design/lighting.md section 2.4e): one small picture for each kind of leaf and petal, shared by every leaf of that kind, that says how thick it is at each plac... Main items: Picture, Sheet, sheet, PX, MOST_THICK.
+- `leaf_pictures.rs` (128): LEAVES' OWN PICTURES (2026-12-25, docs/design/lighting.md section 2.4e): one small picture for each kind of leaf and petal, shared by every leaf of that kind, that says how thick it is at each plac... Main items: Dot, Picture, Sheet, sheet, PX, MOST_THICK, MOST_INSIDE.
 - `leaves.rs` (168): LEAVES AND GRASS IN THE LIGHT (2026-12-25, docs/design/lighting.md section 2.4e), four things a plant's light was without: light that comes THROUGH a leaf, from the sky and the lamps too; the SHADE... Main items: Level, Leaves, Inside, LeafLight, Pin, levels, FILE, DEFAULT_LEVEL.
 - `light_tiles.rs` (221): Screen-tile light binning (light clustering L1, v0.951): CPU-side Forward+ first rung. Main items: BinLight, bin_lights, TILE_COLS, TILE_ROWS, TILE_COUNT, TILE_CAP.
 - `light.rs` (737): Light TYPES registry (v0.571): the data-driven catalog of placeable lights, loaded from `data/lighting/light_types.ron`. Main items: LightKind, LightType, RoomLight, light_types, light_type, mark, luminance, units (+16 more).

@@ -1,7 +1,8 @@
 //! LEAVES' OWN PICTURES (2026-12-25, docs/design/lighting.md section 2.4e): one small picture for each kind of leaf and petal, shared by
-//! every leaf of that kind, that says how thick it is at each place and how its upper face rises and falls: its ribs, its
-//! veins and what lies between. assets/shaders/pbr/81-leaves.wgsl `leaf_look` reads it: less light comes through a rib and more between, and the
-//! ribs stand out, sunk on one side and raised on the other.
+//! every leaf of that kind, that says how thick it is at each place, how its upper face rises and falls (its ribs, its
+//! veins and what lies between) and how far it is to its outline. assets/shaders/pbr/81-leaves.wgsl `leaf_look` reads it: less light comes
+//! through a rib and more between, and the ribs stand out, sunk on one side and raised on the other. The way to the outline is for what
+//! follows a leaf's edge, a glow for one.
 //!
 //! WHAT A PICTURE HOLDS is worked out from the plant's own numbers by whoever makes its shape. Here it only becomes something the
 //! graphics card can read: all kinds side by side in one texture, with smaller copies of it for the distance down to one dot a kind,
@@ -17,10 +18,23 @@ const IN_A_ROW: usize = 16;
 /// The thickest a leaf can be told to be, in ordinary leaves (`leaf_look` takes it times this).
 pub const MOST_THICK: f32 = 4.0;
 
+/// The farthest from its outline a place can be told to be, in lengths of the leaf (`leaf_look` takes it times this).
+pub const MOST_INSIDE: f32 = 0.25;
+
+/// What one dot of a kind's picture says.
+#[derive(Clone, Copy, Debug)]
+pub struct Dot {
+    /// How thick the leaf is there, 1 an ordinary leaf, or for a petal an ordinary petal.
+    pub thick: f32,
+    /// How high its upper face stands, in lengths of the leaf (below 0: sunk).
+    pub high: f32,
+    /// How far it is to the nearest place of the outline, a lobe's or a tooth's too, in lengths of the leaf; 0 on it and outside.
+    pub inside: f32,
+}
+
 /// One kind's picture, `PX` by `PX`: row by row from the stalk to the tip, each from one edge of the leaf to the other as seen from above with
-/// the tip up. For each dot how thick the leaf is there (1: an ordinary leaf, or for a petal an ordinary petal), and how high
-/// its upper face stands, in shares of the leaf's length (below 0: sunk).
-pub type Picture = Vec<(f32, f32)>;
+/// the tip up.
+pub type Picture = Vec<Dot>;
 
 /// All kinds in one texture: its size, and its copies from the largest to the one with a dot a kind.
 pub struct Sheet {
@@ -31,13 +45,13 @@ pub struct Sheet {
 
 /// Lays the pictures of all kinds side by side, kind 1 first. Red is how thick it is, green and blue how steep the upper face is
 /// along and across: what is averaged for a smaller copy, so that a rib too fine to see leaves the leaf flat and as thick as it is on the
-/// whole.
+/// whole. The fourth is how far it is to the outline.
 pub fn sheet(kinds: &[Picture]) -> Sheet {
     let across = kinds.len().clamp(1, IN_A_ROW);
     let down = kinds.len().div_ceil(IN_A_ROW).max(1);
     let (w, h) = (across * PX, down * PX);
-    // A place that no kind has is an ordinary flat leaf.
-    let mut dots = vec![[1.0f32, 0.0, 0.0]; w * h];
+    // A place that no kind has is an ordinary flat leaf far from any edge.
+    let mut dots = vec![[1.0f32, 0.0, 0.0, MOST_INSIDE]; w * h];
     for (k, picture) in kinds.iter().enumerate() {
         assert_eq!(picture.len(), PX * PX, "the picture of leaf kind {} has {PX} dots each way", k + 1);
         let at = |along: usize, over: usize| picture[along * PX + over];
@@ -48,12 +62,12 @@ pub fn sheet(kinds: &[Picture]) -> Sheet {
                 let (a0, a1) = (along.saturating_sub(1), (along + 1).min(PX - 1));
                 let (o0, o1) = (over.saturating_sub(1), (over + 1).min(PX - 1));
                 dots[(k / IN_A_ROW * PX + along) * w + k % IN_A_ROW * PX + over] =
-                    [at(along, over).0, steep(at(a0, over).1, at(a1, over).1, a1 - a0), steep(at(along, o0).1, at(along, o1).1, o1 - o0)];
+                    [at(along, over).thick, steep(at(a0, over).high, at(a1, over).high, a1 - a0), steep(at(along, o0).high, at(along, o1).high, o1 - o0), at(along, over).inside];
             }
         }
     }
     let byte = |share: f32| (share.clamp(0.0, 1.0) * 255.0).round() as u8;
-    let bytes = |dots: &[[f32; 3]]| -> Vec<u8> { dots.iter().flat_map(|d| [byte(d[0] / MOST_THICK), byte(d[1] * 0.5 + 0.5), byte(d[2] * 0.5 + 0.5), 255]).collect() };
+    let bytes = |dots: &[[f32; 4]]| -> Vec<u8> { dots.iter().flat_map(|d| [byte(d[0] / MOST_THICK), byte(d[1] * 0.5 + 0.5), byte(d[2] * 0.5 + 0.5), byte(d[3] / MOST_INSIDE)]).collect() };
     let mut levels = vec![bytes(&dots)];
     let mut wide = w;
     while wide > across {
