@@ -2,8 +2,8 @@
 // everybody wears under everything else, cut from MakeHuman's base mesh. It is a garment like the others
 // (vertices bound to base vertices, so every slider and every pose moves it with the skin), and cloth:
 //
-//   - it ends in three straight hems (neck, wrists, ankles), cut through the body's own faces, each with a
-//     rounded lip that turns back in to the skin;
+//   - it ends in hems cut through the body's own faces, each with a rounded lip that turns back in to the skin:
+//     straight ones above the wrists and ankles, and a round neckline that lies inside every shirt's collar;
 //   - it stands `THICK` off the skin;
 //   - it is stretched: where the body dips or stands out in small shapes (the chest, the seat, between the
 //     legs) the cloth SPANS them, as a squeeze suit's does. Each spanned vertex is a fixed blend of the
@@ -55,6 +55,10 @@ function bodyFaces(text) {
   return { vt, faces };
 }
 
+/** How far a point is inside a hem, and the way into the suit there: off a plane, or, for the neck (`r`), out of a ball. */
+const insideHem = (h, p) => (h.r ? len(sub(p, h.at)) - h.r : dot(sub(p, h.at), h.n));
+const intoHem = (h, p) => (h.r ? norm(sub(p, h.at)) : h.n);
+
 /** The base mesh as the suit needs it: places, faces, the hems, and how far inside them each vertex stands (`inside`, metres). */
 function source(src = body.DEFAULT_SRC) {
   const { shared, bodies } = body.build(src);
@@ -62,20 +66,23 @@ function source(src = body.DEFAULT_SRC) {
   const X = shared.raw;
   const joint = (n) => { const l = shared.jointVerts[shared.jointIndex.get(n)]; return mul(sum(l, (v) => X[v]), 1 / l.length); };
   const region = (i) => body.COVER_REGIONS[shared.regions[i]];
-  // Each hem is a plane on the limbs it ends: `at` a point of it, `n` into the suit.
+  // Each hem is a plane on the limbs it ends (`at` a point of it, `n` into the suit) or, at the neck, a ball round its foot.
   const hems = [];
   for (const [s, side] of [['L', 1], ['R', -1]]) {
     const wrist = joint(`wrist.${s}`), up = norm(sub(joint(`lowerarm01.${s}`), wrist));
-    hems.push({ id: 'wrist', on: ['hands', 'forearms'], side, at: add(wrist, mul(up, 0.018)), n: up });
+    hems.push({ id: 'wrist', on: ['hands', 'forearms'], side, at: add(wrist, mul(up, 0.045)), n: up });
     const ankle = joint(`foot.${s}`), shin = norm(sub(joint(`lowerleg01.${s}`), ankle));
     hems.push({ id: 'ankle', on: ['feet', 'shins'], side, at: add(ankle, mul(shin, 0.055)), n: shin });
   }
+  // The neckline (2026-12-26): it stood 4 cm up the neck and showed above every shirt. The collars of the wardrobe's shirts lie
+  // 7 to 8 cm from this middle all the way round (measured on the base body), the lowest in front 8.8.
   const neck = joint('neck01');
-  hems.push({ id: 'neck', on: ['neck', 'head', 'scalp', 'torso'], side: 0, at: add(neck, mul(sub(joint('head'), neck), 0.42)), n: norm([0, -1, -0.42]) });
+  hems.push({ id: 'neck', on: ['neck', 'torso'], side: 0, at: add(neck, [0, 0, 0.025]), r: 0.088 });
   const inside = X.map((p, i) => {
     const r = region(i);
-    if (!r) return -1;
-    return hems.reduce((d, h) => (h.on.includes(r) && (!h.side || p[0] * h.side > 0) ? Math.min(d, dot(sub(p, h.at), h.n)) : d), 1);
+    // (The head is outside, and so is the neck above the ball.)
+    if (!r || r === 'head' || r === 'scalp' || (r === 'neck' && p[1] > neck[1] + 0.02)) return -1;
+    return hems.reduce((d, h) => (h.on.includes(r) && (!h.side || p[0] * h.side > 0) ? Math.min(d, insideHem(h, p)) : d), 1);
   });
   return { shared, X, vt, faces, joint, region, hems, inside, female: bodies.female.base.P0 };
 }
@@ -230,8 +237,8 @@ function make(srcDir) {
     const l = Math.hypot(...into) || 1, sign = into[0] * (mid[0] - p.uv[0]) + into[1] * (mid[1] - p.uv[1]) < 0 ? -1 : 1;
     into = into.map((x) => (x / l) * sign * 0.0009);
     const place = verts[p.b].at;
-    const hem = hems.reduce((m, h) => { const d = h.side && place[0] * h.side < 0 ? 9 : Math.abs(dot(sub(place, h.at), h.n)); return d < m[0] ? [d, h] : m; }, [9, null])[1];
-    const past = mul(hem.n, -0.0012);
+    const hem = hems.reduce((m, h) => { const d = h.side && place[0] * h.side < 0 ? 9 : Math.abs(insideHem(h, place)); return d < m[0] ? [d, h] : m; }, [9, null])[1];
+    const past = mul(intoHem(hem, place), -0.0012);
     const ring = [p, q].map((c) => [c,
       { b: bind(c.from.v, c.from.w, THICK * 0.55, past), uv: c.uv.map((x, k) => x + into[k]) },
       { b: bind(c.from.v, c.from.w, -0.0008, mul(past, 0.4)), uv: c.uv.map((x, k) => x + 2 * into[k]) }]);
@@ -277,4 +284,4 @@ function make(srcDir) {
   return { src, verts, rows, spanned: [...spanned].sort((a, b) => a - b), faces, hidden: deep.flatMap((h, i) => (h ? [i] : [])) };
 }
 
-module.exports = { make, source, pack, unpack, placeRow, THICK, WAIST, MID, sub, add, mul, dot, len, norm, cross, clamp01 };
+module.exports = { make, source, insideHem, pack, unpack, placeRow, THICK, WAIST, MID, sub, add, mul, dot, len, norm, cross, clamp01 };
