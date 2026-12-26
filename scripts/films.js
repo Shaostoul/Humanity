@@ -27,7 +27,7 @@ const GL = require("./lib/game-launch.js");
 const WR = require("./lib/write-request.js");
 const G = require("./rig-graphics.js");
 const MC = require("./make-clips.js");
-const { runFreshGate, requireBootCopy } = require("./lib/src-fingerprint.js");
+const { runFreshGate, requireBootCopy, otherBuildNotice } = require("./lib/src-fingerprint.js");
 
 const REPO = path.resolve(__dirname, "..");
 const argv = process.argv.slice(2);
@@ -71,7 +71,7 @@ function setup(fresh) {
   fs.copyFileSync(EXE, exe);
   requireBootCopy(exe, fresh, "films");
   DXC.copyDxcDlls({ exe: EXE, repo: REPO, dest: RIG, log });
-  for (const f of fs.readdirSync(DEBUG)) if (/\.(png|mp4|json)$/.test(f)) fs.unlinkSync(path.join(DEBUG, f));
+  for (const f of fs.readdirSync(DEBUG)) if (/\.(png|mp4|json)$/.test(f) || WR.isRequestLeftover(f)) fs.unlinkSync(path.join(DEBUG, f));
   if (fs.existsSync(LOG)) fs.truncateSync(LOG, 0);
   const his = G.readConfig(G.operatorConfigPath()), cfg = G.rigConfigPath(RIG), own = G.readConfig(cfg);
   if (his.ok) {
@@ -143,7 +143,7 @@ async function main() {
   const exe = setup(fresh);
   if (argv.includes("--setup-only")) return log("the sandbox is ready; nothing was started");
   game = GL.spawnGame(exe, [], { fresh, rigName: "films", log, cwd: RIG, stdio: "ignore", env: { ...process.env, HUMANITY_NO_FOCUS: "1" } });
-  const kill = () => { if (!game) return; game.expectExit(); if (!game.exited() && game.pid) spawnSync("taskkill", ["/PID", String(game.pid), "/T", "/F"], { stdio: "ignore" }); PLAT.killByExe(exe); game = null; };
+  const kill = () => { if (!game) return; game.expectExit(); if (!game.exited() && game.pid) PLAT.killTree(game.pid); PLAT.killByExe(exe); game = null; };
   for (const s of ["SIGINT", "SIGBREAK", "SIGHUP", "SIGTERM"]) process.on(s, () => { kill(); process.exit(130); });
   let failed = 0;
   try {
@@ -170,6 +170,10 @@ async function main() {
       t0 = Date.now();
     }
   } catch (e) { failed++; log(`ERROR: ${e.message}`); }
+  // A data file served from the copy built into the exe is not this tree's data: such a film is not of this tree.
+  const builtin = GL.builtinDataRefusal(GL.builtinDataLines(text()));
+  if (builtin) { failed++; log(builtin); }
+  if (fresh.other_build) log(otherBuildNotice(fresh.other_build));
   kill();
   log("the game is closed");
   process.exit(failed ? 2 : 0);

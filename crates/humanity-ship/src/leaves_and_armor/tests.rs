@@ -210,21 +210,22 @@ fn a_file_that_does_not_read_is_told_and_takes_nothing_away() {
 /// What a person may get wrong in Notepad is refused with words.
 #[test]
 fn numbers_that_cannot_be_are_refused() {
-    let refuse = |file: &(&str, &str), from: &str, to: &str, read: &dyn Fn(&str) -> Result<(), String>| {
-        assert!(file.1.contains(from), "{from} is not in {}", file.0);
-        let e = read(&file.1.replacen(from, to, 1)).expect_err(to);
-        assert!(e.starts_with(file.0) && e.len() > file.0.len() + 10, "{e}");
+    let refuse = |file: &str, from: &str, to: &str, read: &dyn Fn(&str) -> Result<(), String>| {
+        let shipped = humanity_core::embedded_data::get_embedded(file).unwrap();
+        assert!(shipped.contains(from), "{from} is not in {file}");
+        let e = read(&shipped.replacen(from, to, 1)).expect_err(to);
+        assert!(e.starts_with(file) && e.len() > file.len() + 10, "{e}");
     };
     let flower = |t: &str| Flower::from_ron("ship/flower.ron", t).map(drop);
-    refuse(&FLOWER, "every_day: \"cup\"", "every_day: \"cop\"", &flower);
-    refuse(&FLOWER, "leaves: 13,", "leaves: 0,", &flower);
-    refuse(&FLOWER, "long_m: 14280.37", "long_m: 900.0", &flower);
+    refuse(FLOWER, "every_day: \"cup\"", "every_day: \"cop\"", &flower);
+    refuse(FLOWER, "leaves: 13,", "leaves: 0,", &flower);
+    refuse(FLOWER, "long_m: 14280.37", "long_m: 900.0", &flower);
     let armor = |t: &str| ArmorLotus::from_ron("ship/armor_lotus.ron", t).map(drop);
-    refuse(&ARMOR, "later: 0.12", "later: 0.6", &armor);
+    refuse(ARMOR, "later: 0.12", "later: 0.6", &armor);
     let ring = |t: &str| StillRing::from_ron("ship/still_ring.ron", t).map(drop);
-    refuse(&RING, "Drum(turns: Left)", "Drum(turns: Right)", &ring);
+    refuse(RING, "Drum(turns: Left)", "Drum(turns: Right)", &ring);
     let look = |t: &str| OutsideLook::from_ron("ship/outside_look.ron", t).map(drop);
-    refuse(&LOOK, "every_s: 16.0", "every_s: 0.2", &look);
+    refuse(LOOK, "every_s: 16.0", "every_s: 0.2", &look);
     let lamps = |t: &str| OutsideLamps::from_ron("ship/outside_lamps.ron", t).map(drop);
-    refuse(&LAMPS, "every_m: 50.0", "every_m: 0.5", &lamps);
+    refuse(LAMPS, "every_m: 50.0", "every_m: 0.5", &lamps);
 }

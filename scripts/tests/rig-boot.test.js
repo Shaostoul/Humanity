@@ -79,6 +79,7 @@ const BOOTS_THE_GAME = [
   "scripts/probe-sweep.js",
   "scripts/photograph-home.js",
   "scripts/make-clips.js",
+  "scripts/films.js",
   "scripts/boot-timing.js",
   "scripts/verify-copresence.js",
   "scripts/verify-live-screen.js",
@@ -255,6 +256,7 @@ function stoppedAt(out, ms, last) {
 const RIG_EXES = {
   "scripts/photograph-home.js": ".probe-rig/home-photos/HumanityOS.exe",
   "scripts/make-clips.js": ".probe-rig/clips/HumanityOS.exe",
+  "scripts/films.js": ".probe-rig/films/HumanityOS.exe",
   "scripts/verify-copresence.js": ".probe-rig/copresence/HumanityOS.exe",
   "scripts/verify-live-screen.js": ".probe-rig/live-screen/HumanityOS.exe",
   "scripts/verify-screens.js": ".probe-rig/screens/HumanityOS.exe",

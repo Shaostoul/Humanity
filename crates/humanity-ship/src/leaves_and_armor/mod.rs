@@ -14,6 +14,7 @@
 use std::path::Path;
 
 use glam::DVec3;
+use humanity_core::embedded_data;
 use serde::de::DeserializeOwned;
 
 use crate::det_math;
@@ -32,19 +33,14 @@ pub use lamps::{Edge, Hangs, Lamp, LampKind, OutsideLamps, ShipEdges};
 pub use look::{Color, OutsideLook};
 pub use still_ring::{Carries, Piece, ShipList, Size, StillRing, Turns};
 
-macro_rules! file {
-    ($name:literal) => {
-        ($name, include_str!(concat!(env!("HUMANITY_REPO_ROOT"), "/data/", $name)))
-    };
-}
-/// The files under the data folder, each with what it holds as shipped.
-const FLOWER: (&str, &str) = file!("ship/flower.ron");
-const ARMOR: (&str, &str) = file!("ship/armor_lotus.ron");
-const RING: (&str, &str) = file!("ship/still_ring.ron");
-const LOOK: (&str, &str) = file!("ship/outside_look.ron");
-const LAMPS: (&str, &str) = file!("ship/outside_lamps.ron");
+/// The files under the data folder.
+const FLOWER: &str = "ship/flower.ron";
+const ARMOR: &str = "ship/armor_lotus.ron";
+const RING: &str = "ship/still_ring.ron";
+const LOOK: &str = "ship/outside_look.ron";
+const LAMPS: &str = "ship/outside_lamps.ron";
 /// All of them, for whoever watches for changes.
-pub const FILES: [&str; 5] = [FLOWER.0, ARMOR.0, RING.0, LOOK.0, LAMPS.0];
+pub const FILES: [&str; 5] = [FLOWER, ARMOR, RING, LOOK, LAMPS];
 
 /// What one of the files must hold.
 trait Checked: DeserializeOwned {
@@ -58,10 +54,11 @@ trait Checked: DeserializeOwned {
     }
 
     /// The file on disk. One that is not there or does not read is the shipped one, and `wrong` says why.
-    fn load(data_dir: &Path, (file, shipped): (&str, &str), wrong: &mut Vec<String>) -> Self {
+    fn load(data_dir: &Path, file: &str, wrong: &mut Vec<String>) -> Self {
         std::fs::read_to_string(data_dir.join(file)).map_err(|e| format!("{file}: {e}")).and_then(|t| Self::from_ron(file, &t)).unwrap_or_else(|e| {
+            embedded_data::note_builtin_copy(file, &e);
             wrong.push(e);
-            Self::from_ron(file, shipped).expect("the shipped file reads (leaves_and_armor/tests.rs)")
+            Self::from_ron(file, embedded_data::get_embedded(file).expect("built into the exe")).expect("the shipped file reads (leaves_and_armor/tests.rs)")
         })
     }
 }
@@ -89,7 +86,7 @@ impl LeavesAndArmor {
         };
         let (rows, crowns) = (it.look.leaves.len(), it.flower.crowns.len());
         if rows != crowns {
-            wrong.push(format!("{} has colors for {rows} crowns of leaves, and {} has {crowns}", LOOK.0, FLOWER.0));
+            wrong.push(format!("{} has colors for {rows} crowns of leaves, and {} has {crowns}", LOOK, FLOWER));
         }
         (it, wrong)
     }

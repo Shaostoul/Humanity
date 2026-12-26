@@ -736,6 +736,7 @@ const RIGS = [
   "verify-screens.js",
   "verify-live-screen.js",
   "make-clips.js",
+  "films.js",
   "photograph-home.js",
   "probe-hot-ab.js",
   "boot-timing.js",
