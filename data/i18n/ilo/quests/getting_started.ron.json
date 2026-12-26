@@ -1,0 +1,17 @@
+{
+  "words": {
+    "name/First Steps": "Dagiti Umuna nga Addang",
+    "description/Your first ten minutes aboard: check on yourself, eat, plant, make a tool, bring home a load of asteroid rock and make iron of it, build something, then step out of your own front door.": "Ti umuna a sangapulo a minutom iti barko: kitaem ti kasasaad ti bagim, manganka, agmulaka, agaramidka iti ramit, mangiyawidka iti sangakarga a bato ti asteroid ken agaramidka iti landok manipud iti dayta, adda bangonem, sa rummuarka iti bukodmo a ridaw iti sango.",
+    "description/Check your vitals: press I, see Avatar > Status": "Kitaem ti kasasaad ti bagim: pindutem ti I, sa Avatar > Status",
+    "description/Eat something: press I, click a Basic Ration, then Eat": "Manganka: pindutem ti I, ti Gagangay a Rasion, sa ti Kanen",
+    "description/Plant: I > Your home > Garden > Variety Greens and Beans": "Agmulaka: I > Ti Balaymo > Minuyongan > Variety Greens and Beans",
+    "description/Craft a tool: I > Workshop > Carve Fishing Rod > Craft": "Ramit: I > Pagaramidan > Agkitikit iti Banniit > Aramiden",
+    "description/Get rock: I > Your home > Mining > M-12 > Launch drone": "Bato: I > Ti Balaymo > Panagminas > M-12 > Patayaben ti drone",
+    "description/Get iron: Workshop > Refine Metallic Rock, or just wait": "Landok: Pagaramidan > Refine Metallic Rock, wenno aguray laeng",
+    "description/Build a chest: Workshop > Structures > Build, aim, then E": "Baul: Pagaramidan > Dagiti pasdek > Ibangon, ipuntiriam, sa ti E",
+    "description/Step out your front door and look out on {front_door_opens_on}": "Rummuarka iti ridaw iti sango ket kitaem ti {front_door_opens_on}",
+    "name/Toolsmith": "Panday iti Ramit",
+    "description/Put your metal to work, forge your first hand tool.": "Usarem ti metalmo: agpandayka iti umuna a ramit nga iggamam.",
+    "description/Forge a hammer: I > Workshop > Craft Hammer > Craft": "Martilio: I > Pagaramidan > Agaramid iti Martilio > Aramiden"
+  }
+}

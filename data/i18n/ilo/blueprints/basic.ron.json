@@ -1,0 +1,24 @@
+{
+  "words": {
+    "name/Forge": "Pagpandayan",
+    "name/Anvil Station": "Puesto ti Landasan",
+    "name/Electronics Bench": "Lamisaan ti Elektroniko",
+    "name/Sewing Machine": "Makina a Pagdait",
+    "name/Loom": "Pagablan",
+    "name/Stove": "Dalikan",
+    "name/Oven": "Oven",
+    "name/Chemistry Set": "Chemistry Set",
+    "name/Composter": "Pagkompostan",
+    "name/Sawmill": "Paglagadian",
+    "name/Grain Mill": "Gilingan ti Bukbukel",
+    "name/Fuel Refinery": "Refinery ti Sungrod",
+    "name/Refinery": "Refinery",
+    "name/Metal Printer": "Printer ti Metal",
+    "name/Plastic Printer": "Printer ti Plastik",
+    "name/Glass and Ceramic Printer": "Printer ti Sarming ken Ceramic",
+    "name/Recycler": "Recycler",
+    "name/Rolling Mill": "Rolling Mill",
+    "name/Water Purifier": "Pagpadalus iti Danum",
+    "name/Solar Panel": "Solar Panel"
+  }
+}
