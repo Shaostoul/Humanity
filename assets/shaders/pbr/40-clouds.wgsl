@@ -40,10 +40,9 @@
 //   base_color.a    coverage 0..1 (planet RON cloud_coverage)
 //   params.x        per-planet noise seed (terrain_seed % 1024) so two
 //                   cloudy worlds never show the same pattern
-//   params.y        cloud quality (clouds increment 3): 0 = Low (the
-//                   increment-1 painted deck), 1 = Medium (the 10-sample
-//                   field march), 2 = High (the volumetric 3D-noise system
-//                   below). Settings > Graphics > Cloud quality.
+//   params.y        cloud quality: 0 = Low (the painted deck), 1 = Medium,
+//                   2 = High and 3 = Ultra (the march below, ever finer).
+//                   Settings > Graphics > Cloud quality.
 //   params.z        15.0 (this shader type)
 //
 // TIME rides in camera.sun_color.w -- that slot was a documented-unused pad,
@@ -320,13 +319,6 @@ var<private> g_march_amb_acc: f32 = 0.0;
 // once - which is what turns the both-whales blend band into near-pays-
 // only-for-near. The map path leaves it huge (unbounded).
 var<private> g_march_max_km: f32 = 1.0e9;
-// May this march build CONSTRUCTED cloud bodies (Ultra)?
-//
-// Defaults to FALSE and each screen-march entry opts IN, which is the safe
-// direction: a site that forgets to set it loses the built look, which is
-// visible and cheap. The other polarity cost the operator a session - see the
-// gate in cloud_carve for what happens when the bodies run in the octa map.
-var<private> g_v2_allowed: bool = false;
 
 // How wide a picture point is at the place looked at, metres: what a made cloud's skin and edge are as fine as. It goes by the way to
 // the eye and nothing else, so the eye and the Sun's march see one shape at a place; anything the step or the angle has a say in
@@ -2328,7 +2320,7 @@ fn cloud_carve(
     // which we must not pay for in clear sky.
     let h_hi_max = min(reg.h_hi + 0.8 * (reg.h_hi - reg.h_lo), 1.0);
     // A made cloud has its own base and top: the band is the noise's alone.
-    let made = cloud_are_made() && g_v2_allowed;
+    let made = cloud_are_made();
     if ((!made && cloud_height_band(h, reg.h_lo, h_hi_max) <= 0.002) || wa <= 0.003) {
         return CloudSample(0.0, p, h, 0.0, 1.0, 0.0, 0.0);
     }
@@ -2435,43 +2427,7 @@ fn cloud_carve(
     // nadir-anchor-40 vantage fell from 15.6 to 4-5 fps with the OLD march
     // too, so it was not the bisection). The ladder-tap leak the reset was
     // for is closed by saving and restoring g_v2_sdf_m around the ladder.
-    // ── CLOUDS V2 (Ultra tier, material.params.y >= 2.5) ── the body
-    // CONSTRUCTED primitives instead of the noise field. This is the
-    // Nubis wiring the survey found universal: noise ERODES a body, it
-    // never IS the body. The erosion bands below are unchanged and now
-    // bite into this constructed rind, which is the job they are good
-    // at. See 41-cloud-bodies.wgsl for why round Worley cells could
-    // never make a cumulus.
-    // Footprint gate (2026-08-24, operator: Ultra "came to an absolute
-    // crawl being unable to fly to the Earth" at 4 FPS): the constructed
-    // bodies cost hundreds of hash evals per sample (the increment-14
-    // costing) and are SUB-PIXEL at orbit footprints anyway - the coarse
-    // mips both paid the full price and rendered nearly nothing (the
-    // built bodies thin out at coarse lod). v2 bodies now exist only
-    // where the footprint can actually resolve them (~a few km); coarse
-    // samples keep the noise body, so Ultra at orbit looks and costs
-    // exactly like High and the close-up range keeps the built look.
-    // REGIME GATE (v0.1229), and the footprint gate is NOT enough on its own.
-    //
-    // Operator, on the first build where Ultra actually persisted: "I can't get
-    // any closer to Earth than this. Hitting below 1 fps." Measured on the rig:
-    // at 2000 km, High 86.9 ms vs Ultra 195.5 ms; at 12000 km and at 400 km the
-    // two tiers were identical. A cost that appears only in a BAND is a gate
-    // problem, not a shader-is-heavy problem.
-    //
-    // The band is the FAR octa map. That map is 4096x4096 = 16.7M texels, about
-    // 76x more rays than the quarter-res screen march's ~222k. Its angular
-    // resolution is 8.65e-4 rad, so the footprint it reports is distance-
-    // dependent: 10.4 km at 12000 km altitude (over the 4 km threshold, gate
-    // blocks, tiers match) but 1.73 km at 2000 km - under the threshold, so the
-    // constructed bodies switched on across all 16.7M texels. At that altitude
-    // the entire planet is 1526 px wide, so a 1.7 km cloud is far below one
-    // pixel: the map paid the full price of building cauliflower and then
-    // resolved none of it.
-    //
-    // The footprint alone can never express this, because the map and the screen
-    // report footprints on completely different ray budgets. The regime has to
-    // be asked directly.
+    // ── MADE CLOUDS ── the body is worked out ahead instead of carved from the noise (41-cloud-bodies.wgsl).
     // ── FOOTPRINT FADE (v0.1233) ──
     //
     // Operator, floating above the planet: "a ton of white dots appear
@@ -3624,8 +3580,6 @@ fn cloud_layer_volumetric(world_position: vec3<f32>, front_facing: bool) -> vec4
     let jitter = fract(
         hash21(dirf.xy * 49152.0 + vec2<f32>(dirf.z * 12288.0, 17.0)),
     );
-    // Screen march: constructed bodies are welcome here (see g_v2_allowed).
-    g_v2_allowed = true;
     let s = cloud_march_core(rd_w, center, shell_r, jitter, cloud_pix_ang_screen());
     return vec4<f32>(s.rgb, s.a * limb);
 }
@@ -4308,7 +4262,7 @@ fn cloud_march_near(
     g_type_here = -1.0;
     // Where a ray meets made clouds alone their own march does it all.
     var steps = CLOUD_STEP_ITER_CAP;
-    if (cloud_are_made() && g_v2_allowed) {
+    if (cloud_are_made()) {
         g_cv2_stretch = reg.stretch;
         g_cv2_reg_mid = 0.5 * (reg.h_lo + reg.h_hi);
         let made = cloud_made_march(ro, rd, m0, m1, jitter, pix_ang, reg, sigma_v, coverage, sun_local, cos_vs, sun_energy);

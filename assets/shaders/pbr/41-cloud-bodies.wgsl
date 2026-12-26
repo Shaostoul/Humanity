@@ -11,13 +11,13 @@
 //     what a picture point can show, each size smaller by as much as real clouds' edges are found to be (surface dimension 2.33,
 //     Lovejoy 1982; Siebesma and Jonker 2000). So it has detail from any distance and never a smooth side.
 
-// Whether heaped clouds are these: at High and Ultra (`params.y` 2 and 3).
+// Whether heaped clouds are these: at every quality but Low, which is a painted deck (`params.y` 0).
 fn cloud_are_made() -> bool {
-    return material.params.y >= 1.5;
+    return material.params.y >= 0.5;
 }
-// At Ultra a ray may take twice as many steps, half as long beside a cloud's skin, and four towards the Sun for two.
-fn cloud_made_finer() -> i32 {
-    return select(1, 2, material.params.y >= 2.5);
+// How finely they are looked at: at Medium half as finely as at High, at Ultra twice.
+fn cloud_made_fine() -> f32 {
+    return select(select(0.5, 1.0, material.params.y >= 1.5), 2.0, material.params.y >= 2.5);
 }
 
 // One cloud per cell; cell size sets the spacing of the field.
@@ -711,17 +711,18 @@ struct CloudMadeRay {
 fn cloud_made_sun(p: vec3<f32>, sun: vec3<f32>, wa: f32, tc: f32, sigma: f32) -> f32 {
     var tau = 0.0;
     var way = 0.0;
-    let finer = cloud_made_finer();
-    var step = g_light_near * select(1.0, 0.36, finer > 1);
+    // One look at Medium, two at High, four at Ultra.
+    let fine = cloud_made_fine();
+    var step = g_light_near * select(1.0, 0.36, fine > 1.0);
     let ray = g_cv2_way;
     g_cv2_way = vec3<f32>(0.0);
     g_cv2_own = true;
     g_sun_profile = 1.0;
-    for (var i = 0; i < 2 * finer; i = i + 1) {
+    for (var i = 0; i < i32(2.0 * fine); i = i + 1) {
         way = way + step;
         g_v2_sun_m = clamp(step / g_cloud_upkm * 500.0, 12.0, CLOUD_V2_SUN_SMOOTH_M);
         tau = tau + sigma * step * cloud_v2_body(p + sun * way, wa, tc, 0.0);
-        step = step * select(CLOUD_LIGHT_RATIO, 1.5, finer > 1);
+        step = step * select(CLOUD_LIGHT_RATIO, 1.5, fine > 1.0);
     }
     g_sun_profile = 0.0;
     g_v2_sun_m = CLOUD_V2_SUN_SMOOTH_M;
@@ -753,8 +754,10 @@ fn cloud_made_march(ro: vec3<f32>, rd: vec3<f32>, m0: f32, m1: f32, jitter: f32,
     var dens_last = 0.0;
     var deep_last = 0.0;
     var tau_last = -1.0;
-    let least = CLOUD_MADE_LEAST / f32(cloud_made_finer());
-    let most = CLOUD_MADE_STEPS * cloud_made_finer();
+    let fine = cloud_made_fine();
+    let least = CLOUD_MADE_LEAST / fine;
+    // Medium has two thirds of High's steps, not half: it needs as many as High from cloud to cloud.
+    let most = i32(f32(CLOUD_MADE_STEPS) * max(fine, 0.67));
     for (var i = 0; i < most; i = i + 1) {
         if (at >= m1) {
             break;

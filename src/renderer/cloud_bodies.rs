@@ -245,13 +245,13 @@ mod tests {
         from.split_once(';').expect("its end").0.parse().expect("a number")
     }
 
-    /// High is what most people see. Until 2026-12-26 only Ultra drew these; High carved its clouds out of noise, white balls from near by.
+    /// Until 2026-12-26 only Ultra drew these; High and Medium carved their clouds out of noise, white balls from near by.
     #[test]
-    fn high_and_ultra_draw_the_made_clouds() {
+    fn every_quality_but_low_draws_the_made_clouds() {
         let bodies = part("41-cloud-bodies.wgsl");
         let own = bodies.split_once("fn cloud_are_made() -> bool {").expect("who draws them").1;
         let least: f32 = own.split_once("material.params.y >= ").expect("by the quality").1.split_once(';').expect("its end").0.parse().expect("a number");
-        for (quality, made) in [("low", false), ("medium", false), ("high", true), ("ultra", true)] {
+        for (quality, made) in [("low", false), ("medium", true), ("high", true), ("ultra", true)] {
             assert_eq!(crate::renderer::clouds::quality_param(quality) >= least, made, "{quality}");
         }
         for file in ["40-clouds.wgsl", "45-cloud-temporal.wgsl"] {

@@ -77,21 +77,21 @@ the machinery below exists to get a converged, stable picture without paying for
   (`CloudRegime`, `:520`): height band, opacity, coverage bias, edge fray, stretch, filaments, tint,
   physical extinction per km (cumulus 45, cirrus 1.2), base undulation
   and top. The tables are code, mirrored byte for byte between `clouds.rs` and `40-clouds.wgsl`.
-- **The body.** At Medium, and for the thin high families at every quality, a cloud's shape is carved out of two noise volumes baked at startup by
+- **The body.** For the thin high families, a cloud's shape is carved out of two noise volumes baked at startup by
   `cloud_noise.rs`: SHAPE 384 cubed (Perlin-Worley plus Worley octaves) and DETAIL 256 cubed
   (Worley erosion plus a ridged filament channel), tiling on every axis, with variance-renormalized
   mips, about 320 MiB of video memory. They are generated each run from integer hashes, identical on
   every machine, never stored on disk.
-- **Heaped clouds are bodies made ahead** (High and Ultra, `41-cloud-bodies.wgsl`; until 2026-12-26 Ultra alone): cumulus, towering
+- **Heaped clouds are bodies made ahead** (at every quality but Low, `41-cloud-bodies.wgsl`; until 2026-12-26 at Ultra alone): cumulus, towering
   cumulus, stratocumulus and storm clouds, each from our own simulation of rising damp air (`tools/cloud-bodies`, `data/clouds/`), with a
   skin of billows that get finer as you come near. They stand in cells of two sizes, the big ones 2.7 times as wide, in rows with whole
   numbers of cells round the planet, so nothing leans or splits at the date line. Which cells hold one follows the same shape volume
-  Medium's clouds are carved from (`cv2_cover`): they stand in clumps with open sea between, the biggest in the middle, small ones at the rim.
+  the thin clouds are carved from (`cv2_cover`): they stand in clumps with open sea between, the biggest in the middle, small ones at the rim.
   Under a closing sky they turn into stratocumulus that lies over one another (`cv2_closing`).
 - **Their march** (`cloud_made_march`): a stretch of the ray gathers the at most five clouds it can meet, once, from the cells round its
   middle; more than five end the stretch where the sixth begins. It steps to each one's box in one go, by its depth beside it, and never
   finer than half a picture point or a sixtieth of its width; 44 steps at most. Ultra: twice as many steps, half as long, four toward the
-  Sun for two. Where a ray meets another family the noise march takes over.
+  Sun for two. Medium: 29 steps, twice as long beside a skin, one toward the Sun. Where a ray meets another family the noise march takes over.
 - **Light.** A per-sample sun optical depth (a geometric ladder of taps toward the sun, or one tap
   into the sun-shadow cache), a dual-lobe Henyey-Greenstein phase (forward g 0.80), a multiple
   scattering floor and Beer-powder edges; aerial perspective is applied at the cloud's first-hit
@@ -105,9 +105,9 @@ cloud material through `clouds::quality_param` (`clouds.rs:247`); an unknown str
 | Tier | What draws |
 |---|---|
 | Low (0) | `cloud_layer_flat`: one field sample per shell fragment, a painted deck. Never temporal. |
-| Medium (1) | its own 10-sample march on the shell (`cloud_layer_march`) when the screen march is not armed; when it is armed, the same screen march as High (section 6) |
+| Medium (1) | its own 10-sample march on the shell (`cloud_layer_march`) for a planet under 160 px; else the same as High, half as fine (`cloud_made_fine`) |
 | High (2) | made bodies for the heaped families, with a march of their own (`cloud_are_made`, `cloud_made_march`); the noise march for the thin ones |
-| Ultra (3) | the same, twice as fine (`cloud_made_finer`) |
+| Ultra (3) | the same, twice as fine |
 
 ### 2.3 One frame of clouds
 
@@ -288,10 +288,8 @@ from 200 km on 1.5 to 2 (10 at 300 km). Before that day Ultra took 74 to 132 in 
 - **BUG-079 (reopened 2026-09-20):** from orbit the deck could read as black-and-white static. Since
   2026-12-26 nothing is marched from 170 km on, so there is no static there; below that the edges
   widened in v0.1326 are what there is. Seen in the game from 200 to 42,000 km: clean.
-- **Medium may cost what High costs on a planet you are near.** With the screen march armed, the
-  shell fragment discards for both, and the screen march calls `cloud_march_core`, whose only quality
-  test is whether heaped clouds are made bodies (High and Ultra). So the "lighter march" the Settings hint
-  promises for Medium applies only below 160 px. Not measured for this document.
+- **Medium's clouds have not been seen or measured since they are the made ones** (2026-12-26). Where a ray meets a thin family its march is
+  High's own.
 - **Made clouds from 60 to 150 km up are round:** their billows are smaller than a picture point there, and only the bodies are left.
   Cumulonimbus width is capped at 8 km by the cell grid's reach (the
   `cv2_arch` comment logs the permanent fix as a coarse storm-scale grid).
@@ -310,15 +308,14 @@ Written plans:
 
 - **Clouds that hold together up close** (approved 2026-12-23, "Clouds need a lot of work"): built 2026-12-24 to 26, at Ultra and since the 26th
   at High (section 2.1). It took the place of increments 14 to 16 below. Left: billows that hold their shape from 60 to 150 km up; more shape on
-  their tops under a high Sun; Medium on the same bodies with fewer steps, and then the noise body goes for the heaped families.
+  their tops under a high Sun. Medium has the same bodies since that day, so the noise's shape of the heaped families can go.
 - **Environment program increments 13 to 18** ([environment-program.md](environment-program.md)):
   cloud streets (13), one composite order and one light space (17), a strided refresh
   (18; written for the octa map, which no longer exists). 14 to 16 are done or replaced by the above.
 - **Sky in every band** ([sky-spectrum-and-senses.md](sky-spectrum-and-senses.md)), unbuilt.
 
 Suggestions (mine, not plans): load `archetypes.ron` into the shader's table or delete the file
-(Infinite-of-X says load it); measure Medium against High at a ground vantage and fix either the march or the
-Settings words.
+(Infinite-of-X says load it).
 
 ## 8. Where to look
 

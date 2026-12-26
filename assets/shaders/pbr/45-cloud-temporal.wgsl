@@ -254,8 +254,6 @@ fn fs_cloud_screen(in: CloudScreenVsOut) -> CloudMarchOut {
     // cap was briefly reverted when a live-MODIS-saturated map made its
     // A/B look like an over-render - the placement, not the footprint,
     // was the white there.)
-    // Screen march (the near regime): constructed bodies allowed.
-    g_v2_allowed = true;
     // ONE RENDERER (v0.1250): the ownership leash is GONE. This march is
     // the only cloud renderer at every altitude (the octa map is dormant -
     // see lib.rs near_mix), so it renders ALL content its ray crosses; the
@@ -455,9 +453,6 @@ fn fs_cloud_light_bake(in: CloudScreenVsOut) -> @location(0) vec4<f32> {
     let detail_amt = select(1.0, 0.0, bis == 1u);
     let puff_amt = select(1.0, 0.0, bis == 2u);
     let cell_amt = select(1.0, 0.0, bis == 3u);
-    // Constructed bodies (Ultra) are welcome, as in the screen march: the
-    // profile body the ladder taps IS the built cluster at that tier.
-    g_v2_allowed = true;
     // The lattice has no eye to be a picture point wide for.
     g_v2_pix_m = CLOUD_V2_PIX_WORLD_M;
     // Rungs 2-11 from this lattice point, rung 0-1 depth 0: the per-pixel
@@ -547,7 +542,6 @@ fn fs_cloud_shade(in: CloudScreenVsOut) -> @location(0) vec4<f32> {
     let to_local = transpose(obj_normal_matrix());
     let up = shade_up(m);
     let mu = dot(up, normalize(camera.sun_direction.xyz));
-    g_v2_allowed = true;
     g_v2_pix_m = CLOUD_V2_PIX_WORLD_M;
     var stopped = 0.0;
     for (var k = 0; k < SHADE_RAYS; k = k + 1) {

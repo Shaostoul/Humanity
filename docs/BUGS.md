@@ -12678,7 +12678,7 @@ approached."
 Ultra had made clouds, at 74 to 132 ms, and those stood alone in a slanting grid.
 **Mended:** High and Ultra both draw bodies made ahead by the physics of rising damp air, in clumps of all sizes, with a march of their own
 (`cloud_made_march`, 41-cloud-bodies.wgsl): 15 to 24 ms at High where the noise took 10 to 18, 26 to 51 at Ultra. Seen in the game at both, from the sea, from
-5 to 150 km up, at noon, dusk and night, and in every heaped family. Tests: `high_and_ultra_draw_the_made_clouds`,
+5 to 150 km up, at noon, dusk and night, and in every heaped family. Tests: `every_quality_but_low_draws_the_made_clouds`,
 `no_cloud_reaches_in_from_beyond_the_cells_looked_at`.
 
 ## BUG-NEW-55: the deep sea had turquoise blotches, and the Sun's glitter was an even white ball with ribs (FIXED 2026-12-26, found 2026-12-26)
