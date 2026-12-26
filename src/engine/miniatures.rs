@@ -251,8 +251,7 @@ impl Shape {
     }
 
     /// A leaf from the middle on along z, both its sides; or its veins.
-    fn leaf(&mut self, (long, wide): (f32, f32), (folds, hangs, widest): (f32, f32, f32), veins: bool) {
-        const STEPS: usize = 6;
+    fn leaf(&mut self, (long, wide): (f32, f32), (folds, hangs, widest): (f32, f32, f32), veins: bool, steps: usize) {
         // Its half width so far on: nothing at the stalk and the tip, and most at `widest`.
         let half = |t: f32| 0.5 * wide * (std::f32::consts::PI * t.powf(0.5f32.ln() / widest.ln())).sin().max(0.0).powf(0.8);
         let at = |t: f32, x: f32| Vec3::new(x, x.abs() * folds * 2.0 - hangs * long * t * t, long * t);
@@ -277,8 +276,8 @@ impl Shape {
             return;
         }
         for side in [1.0f32, -1.0] {
-            for n in 0..STEPS {
-                let (a, b) = (n as f32 / STEPS as f32, (n + 1) as f32 / STEPS as f32);
+            for n in 0..steps {
+                let (a, b) = (n as f32 / steps as f32, (n + 1) as f32 / steps as f32);
                 let c = [at(a, 0.0), at(a, side * half(a)), at(b, side * half(b)), at(b, 0.0)];
                 let out = (c[2] - c[0]).cross(c[1] - c[3]).normalize_or(Vec3::Y);
                 let out = out * out.y.signum();
@@ -371,21 +370,24 @@ impl Part {
         Ok(())
     }
 
-    /// Adds it to the meshes, `scale` times as large.
-    pub fn add(&self, to: &mut Shapes, scale: f32) {
+    /// Adds it to the meshes, `scale` times as large. `coarse`: as it is a few steps off, where a leaf is some pixels wide: with fewer sides,
+    /// a third of the stones, and no veins.
+    pub fn add(&self, to: &mut Shapes, scale: f32, coarse: bool) {
         let shape = to.entry(self.finish().to_string()).or_default();
         let (at, both, times, step) = match self {
             Part::Block { at, both, times, step, .. } | Part::Turned { at, both, times, step, .. } => (v3(*at), *both, *times, v3(*step)),
             Part::Strewn { from, to: until, size, many, both, .. } => {
-                for n in 0..i64::from(*many) * if *both { 2 } else { 1 } {
-                    let d = |k: u32| dice([n, i64::from(*many), 0, 0], k);
+                let (many, size) = if coarse { ((many / 3).max(1), size * 1.6) } else { (*many, *size) };
+                for n in 0..i64::from(many) * if *both { 2 } else { 1 } {
+                    let d = |k: u32| dice([n, i64::from(many), 0, 0], k);
                     let mut at = v3(*from) + (v3(*until) - v3(*from)) * Vec3::new(d(0), d(1), d(2));
-                    if n >= i64::from(*many) {
+                    if n >= i64::from(many) {
                         at.x = -at.x;
                     }
                     let mut one = Shape::default();
-                    let across = Vec3::new(0.6 + 0.8 * d(3), 0.4 + 0.5 * d(4), 0.6 + 0.8 * d(5)) * *size;
-                    one.turned(Vec3::ZERO, Axis::Y, &[(-0.5, 0.0), (-0.1, 0.5), (0.25, 0.42), (0.5, 0.0)], 5);
+                    let across = Vec3::new(0.6 + 0.8 * d(3), 0.4 + 0.5 * d(4), 0.6 + 0.8 * d(5)) * size;
+                    let rings: &[(f32, f32)] = if coarse { &[(-0.2, 0.5), (0.5, 0.0)] } else { &[(-0.5, 0.0), (-0.1, 0.5), (0.25, 0.42), (0.5, 0.0)] };
+                    one.turned(Vec3::ZERO, Axis::Y, rings, if coarse { 4 } else { 5 });
                     let turn = Quat::from_euler(glam::EulerRot::YXZ, TAU * d(6), 0.8 * d(7) - 0.4, 0.8 * d(8) - 0.4);
                     one.placed(|p| (turn * (p * across) + at) * scale, |n| (turn * (n / across)).normalize_or(Vec3::Y));
                     shape.join(one);
@@ -393,7 +395,7 @@ impl Part {
                 return;
             }
             Part::Twisted { at, long, stems, round, thick, turns, .. } => {
-                let steps = ((turns.abs() * 14.0).ceil() as usize).max(2);
+                let steps = ((turns.abs() * if coarse { 6.0 } else { 14.0 }).ceil() as usize).max(2);
                 for k in 0..*stems {
                     let along: Vec<Vec3> = (0..=steps)
                         .map(|n| {
@@ -402,7 +404,7 @@ impl Part {
                             (v3(*at) + Vec3::new(round * cos, round * sin, long * t)) * scale
                         })
                         .collect();
-                    shape.tube(&along, &vec![0.5 * thick * scale; steps + 1], 6);
+                    shape.tube(&along, &vec![0.5 * thick * scale; steps + 1], if coarse { 3 } else { 6 });
                 }
                 return;
             }
@@ -419,14 +421,17 @@ impl Part {
                         (a.lerp(b, t) + x * d(0) * off + y * d(1) * off) * scale
                     })
                     .collect();
-                shape.tube(&along, &vec![0.5 * thick * scale; last + 1], 4);
+                shape.tube(&along, &vec![0.5 * thick * scale; last + 1], if coarse { 3 } else { 4 });
                 return;
             }
             Part::Leaf { at, long, wide, turned, lifted, folds, hangs, widest, veins, around, both, .. } => {
+                if *veins && coarse {
+                    return;
+                }
                 for n in 0..*around {
                     for side in if *both { &[1.0f32, -1.0][..] } else { &[1.0] } {
                         let mut leaf = Shape::default();
-                        leaf.leaf((long * scale, wide * scale), (*folds, *hangs, *widest), *veins);
+                        leaf.leaf((long * scale, wide * scale), (*folds, *hangs, *widest), *veins, if coarse { 2 } else { 6 });
                         let turn = Quat::from_rotation_y(side * turned.to_radians() + TAU * n as f32 / *around as f32) * Quat::from_rotation_x(-lifted.to_radians());
                         let mut here = v3(*at) * scale;
                         here.x *= side;
@@ -449,7 +454,7 @@ impl Part {
                         let turn = if *axis == Axis::X { *side } else { 1.0 };
                         let rings: Vec<(f32, f32)> = rings.iter().map(|(s, r)| (s * scale * turn, r * scale)).collect();
                         let mut one = Shape::default();
-                        one.turned(Vec3::ZERO, *axis, &rings, *sides);
+                        one.turned(Vec3::ZERO, *axis, &rings, if coarse { (sides / 2).max(4).min(*sides) } else { *sides });
                         let less = if *axis == Axis::Y { Vec3::new(1.0, 1.0, *flat) } else { Vec3::new(1.0, *flat, 1.0) };
                         one.placed(|p| here * scale + p * less, |n| (n / less).normalize_or(Vec3::Y));
                         shape.join(one);
@@ -461,9 +466,9 @@ impl Part {
 }
 
 /// All parts as meshes.
-pub fn shapes(parts: &[Part], scale: f32) -> Shapes {
+pub fn shapes(parts: &[Part], scale: f32, coarse: bool) -> Shapes {
     let mut out = Shapes::new();
-    parts.iter().for_each(|p| p.add(&mut out, scale));
+    parts.iter().for_each(|p| p.add(&mut out, scale, coarse));
     out
 }
 
@@ -487,7 +492,7 @@ mod tests {
         ] {
             let part = read(what);
             part.check().unwrap();
-            let all = shapes(&[part], 1.0);
+            let all = shapes(&[part], 1.0, false);
             let s = &all["a"];
             let at = |i: u32| Vec3::from(s.points[i as usize].position);
             let (mut open, mut holds) = (Vec3::ZERO, 0.0);

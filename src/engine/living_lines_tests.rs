@@ -35,7 +35,7 @@ fn a_little_train_fits_its_line() {
         let trains = r.trains.iter().map(|t| t.iter().map(|c| triangles(made.cars[made.names.iter().position(|n| n == c).unwrap()].clone())).sum::<usize>()).max().unwrap();
         let (trains, track) = (trains as f64 * 4.0 * r.seen_m / r.show.apart_m, triangles(made.laid.piece.0.clone()) as f64 * 4.0 * r.track_m / f64::from(r.track.long * r.scale));
         assert!(trains + track < 900_000.0, "{trains} triangles of trains and {track} of track");
-        assert!(b.meshes.len() < 280, "{} draws, with all lines in view", b.meshes.len());
+        assert!(b.meshes.len() < 520, "{} draws, with all lines in view", b.meshes.len());
     }
 }
 
@@ -55,6 +55,7 @@ fn a_broken_railroad_says_why() {
 
 /// WHAT ROLLS DOES NOT SLIP: where a wheel touches the rail it stands still while the engine goes on; and the rod from the wheel ends
 /// where the piston is, all the way round.
+/// Seen red (2026-12-26), with wheels that turn a twentieth too fast: "it slips by [0, 0.00000025890768, -0.0000049993396]".
 #[test]
 fn what_rolls_does_not_slip() {
     let (radius, crank, long, height) = (0.0213, 0.0078, 0.0447, 0.0234);
@@ -77,6 +78,7 @@ fn what_rolls_does_not_slip() {
 
 /// THE TRAINS RUN TO THE STOP, each in one piece: a moment later every car is that much nearer the door, on its own rails; car
 /// stands behind car as long as they are; and no two are in one place.
+/// Seen red (2026-12-26), with trains that run the other way: "it went 0.009999999999763531 m, -1".
 #[test]
 fn the_trains_run_to_the_stop() {
     let b = shipped();
@@ -119,6 +121,8 @@ fn the_trains_run_to_the_stop() {
 }
 
 /// THE NAMES STAY TO BE READ: no track is laid over one, everywhere else it is whole, and the numbers are the shader's own.
+/// Seen red (2026-12-26), with track laid up to where it begins and not to where it ends: "assertion failed: pieces.iter().all(|(a, z, _)|
+/// on.iter().all(|(x, y)| z <= x || a >= y))".
 #[test]
 fn no_track_lies_on_a_name() {
     let shader = include_str!(concat!(env!("HUMANITY_REPO_ROOT"), "/assets/shaders/pbr/87-way-lines.wgsl"));
@@ -150,6 +154,8 @@ fn no_track_lies_on_a_name() {
 
 /// WHAT LIVES ON A LINE KEEPS TO IT: nothing that stands or goes there reaches over the next line, or higher than a hand is long but for
 /// what flies; and all of it is light enough for the card.
+/// Seen red (2026-12-26), with everything 1.6 times too large: "flower_violet reaches -0.026190206 m down from where it stands"; and before
+/// there were simpler shapes for a few steps off: "8901660 triangles with every line in view".
 #[test]
 fn what_lives_on_a_line_keeps_to_it() {
     let b = shipped();
@@ -158,16 +164,22 @@ fn what_lives_on_a_line_keeps_to_it() {
     let eye = eye_at(g, f, g.round_path_x(g.pairs / 2) + 3.0, 5.0, 1.7);
     let names: Vec<&String> = b.living.things.keys().collect();
     assert_eq!(b.living.strips.len(), 4, "each of the other lines lives");
-    let mut whole = 0;
+    let (mut whole, mut told) = (0, String::new());
     for (strip, ground) in b.living.strips.iter().zip(&b.strips) {
         let line = ways.lines.iter().position(|l| l.look == strip.on).expect("a line has that look");
         let tracks = Tracks::near((g, f), &net, &ways, &left[line], eye, strip.seen_m);
         let words = named(&tracks, line, Some(&Name { wide: 300, dots: Vec::new() }), f64::from(ways.names_m));
-        let all: Vec<Put> = standing(strip, &names, &tracks, &words, eye).into_iter().chain(going(strip, &names, &tracks, Uses::Show, 12.3)).collect();
+        let all: Vec<Put> = standing(strip, &names, &tracks, &words, eye).into_iter().chain(going(strip, &names, &tracks, Uses::Show, 12.3, eye)).collect();
         assert!(all.len() > 50, "{:?}: {} things", strip.on, all.len());
-        let triangles = |of: std::ops::Range<usize>| b.parts[of].iter().map(|p| b.meshes[p.mesh].1.triangles()).sum::<usize>();
-        whole += all.iter().map(|p| triangles(b.things[p.thing].clone())).sum::<usize>();
-        whole += tracks.stretches.iter().map(|t| (t.long_m / f64::from(ground.piece.1)) as usize * triangles(ground.piece.0.clone())).sum::<usize>();
+        let triangles = |of: std::ops::Range<usize>, off: f64| of.filter_map(|n| b.mesh(n, off)).map(|m| b.meshes[m].1.triangles()).sum::<usize>();
+        whole += all.iter().map(|p| triangles(b.things[p.thing].clone(), p.on.at.distance(eye))).sum::<usize>();
+        for (i, t) in tracks.stretches.iter().enumerate() {
+            for (from, to, _) in laid(ground, t, &[]) {
+                let off = tracks.at(i, 0.5 * (from + to)).map_or(f64::MAX, |m| m.at.distance(eye));
+                whole += if off < strip.laid_m { triangles(ground.piece.0.clone(), off) } else { 0 };
+            }
+        }
+        told += &format!(" {:?} {whole}", strip.on);
         for p in all {
             // The line's own middle under it: the nearest spot of its stretches would be the long way; its row says how far aside it is.
             let (turn, size) = (looks(Vec3::Y, Vec3::Z), Vec3::new(p.size, p.size, p.size * p.long));
@@ -183,14 +195,17 @@ fn what_lives_on_a_line_keeps_to_it() {
             assert!(wide < 0.056 && high < 0.115, "{name} is {wide} m to a side and {high} m high");
             // (A bolt hangs 7 cm up.)
             assert!(low > if name == "bolt" { -0.04 } else { -0.024 }, "{name} reaches {low} m down from where it stands");
-            assert!(p.on.ahead.dot(p.on.up).abs() < 1.0e-6 && (p.on.ahead.length() - 1.0).abs() < 1.0e-6);
+            // (What spans two places looks straight at the next one, which may stand on the next of the floor's flat plates.)
+            let leans = p.on.ahead.dot(p.on.up).abs();
+            assert!(leans < 0.05 && (p.on.ahead.length() - 1.0).abs() < 1.0e-6, "{name} leans {leans}");
         }
     }
-    assert!(whole < 2_500_000, "{whole} triangles with every line in view");
+    assert!(whole < 2_000_000, "{whole} triangles all round the eye, line by line:{told}");
 }
 
 /// EVERYBODY SEES THE SAME LEAF, AND ALL THAT MOVES GOES TO THE DOOR: what stands is where it stood when the eye is elsewhere, and what goes is
 /// a little farther on a moment later, by its own number.
+/// Seen red (2026-12-26), with looks dealt by where the eye is: "Vine: 0 of 180 are seen by both".
 #[test]
 fn the_same_leaf_for_everybody() {
     let b = shipped();
@@ -205,7 +220,7 @@ fn the_same_leaf_for_everybody() {
             let tracks = Tracks::near((g, f), &net, &ways, &left[line], eye, strip.seen_m);
             let words = named(&tracks, line, None, 6.5);
             let stands = standing(strip, &names, &tracks, &words, eye);
-            (stands, going(strip, &names, &tracks, Uses::Show, 1.0e7), going(strip, &names, &tracks, Uses::Show, 1.0e7 + 0.2))
+            (stands, going(strip, &names, &tracks, Uses::Show, 1.0e7, eye), going(strip, &names, &tracks, Uses::Show, 1.0e7 + 0.2, eye))
         };
         let ((a, goes, soon), (b, ..)) = (of(one), of(other));
         let near = |p: &&Put| p.near_m.is_none() && p.on.at.distance(one) < 8.0;
@@ -224,6 +239,7 @@ fn the_same_leaf_for_everybody() {
 }
 
 /// THE LIGHTNING ENDS ON THE COILS, and gives the same light all the time: no bolt comes or goes, each only turns about the line between two coils.
+/// Seen red (2026-12-26), with bolts 2 cm too long: "a bolt ends 0.020700003090496466 m from the nearest coil's top".
 #[test]
 fn the_lightning_ends_on_the_coils() {
     let b = shipped();
@@ -361,31 +377,33 @@ fn scene(out: &mut Scene, b: &Built, look: Look, tracks: &Tracks, names: &[Vec<(
     for ground in roads.clone().map(|(_, m)| &m.laid).chain(strips.clone().map(|(_, l)| l)).filter(|l| !l.piece.0.is_empty()) {
         for (i, (t, names)) in tracks.stretches.iter().zip(names).enumerate() {
             for (from, to, bends) in laid(ground, t, names) {
-                let Some(m) = tracks.at(i, 0.5 * (from + to)).filter(|m| m.at.distance(eye) < 5.0) else { continue };
+                let Some(m) = tracks.at(i, 0.5 * (from + to)).filter(|m| m.at.distance(eye) < 14.0) else { continue };
                 let (which, long) = if bends { &ground.bend } else { &ground.piece };
-                for p in &b.parts[which.clone()] {
-                    add(&b.meshes[p.mesh], way(m.at - eye), looks(way(m.up), way(m.ahead)), Vec3::new(1.0, 1.0, (to - from) as f32 / long));
+                for mesh in which.clone().filter_map(|n| b.mesh(n, m.at.distance(eye))) {
+                    add(&b.meshes[mesh], way(m.at - eye), looks(way(m.up), way(m.ahead)), Vec3::new(1.0, 1.0, (to - from) as f32 / long));
                 }
             }
         }
     }
     let things: Vec<&String> = b.living.things.keys().collect();
     for (s, _) in strips {
-        for p in standing(s, &things, tracks, names, eye).iter().chain(&going(s, &things, tracks, Uses::Show, now_s)).filter(|p| p.there > 0.5 && p.on.at.distance(eye) < 5.0) {
+        for p in standing(s, &things, tracks, names, eye).iter().chain(&going(s, &things, tracks, Uses::Show, now_s, eye)).filter(|p| p.there > 0.5 && p.on.at.distance(eye) < 14.0) {
             let (at, turn, size) = (way(p.on.at - eye), looks(way(p.on.up), way(p.on.ahead)), Vec3::new(p.size, p.size, p.size * p.long));
-            for part in &b.parts[b.things[p.thing].clone()] {
-                let (moved, turned) = part.moves.by_itself(p, now_s);
-                add(&b.meshes[part.mesh], at + turn * (moved * size), turn * turned, size);
+            for n in b.things[p.thing].clone() {
+                let (moved, turned) = b.parts[n].moves.by_itself(p, now_s);
+                let Some(mesh) = b.mesh(n, p.on.at.distance(eye)) else { continue };
+                add(&b.meshes[mesh], at + turn * (moved * size), turn * turned, size);
             }
         }
     }
     for (r, made) in roads {
         let run_m = now_s * r.show.speed;
-        for c in riding(r, made, r.show, tracks, run_m).iter().filter(|c| c.on.at.distance(eye) < 8.0 && c.there > 0.5) {
+        for c in riding(r, made, r.show, tracks, run_m).iter().filter(|c| c.on.at.distance(eye) < 14.0 && c.there > 0.5) {
             let (at, turn) = (way(c.on.at + c.on.up * f64::from(r.rails_m * r.scale) - eye), looks(way(c.on.up), way(c.on.ahead)));
-            for p in &b.parts[made.cars[c.car].clone()] {
-                let (moved, turned) = p.moves.stands(run_m as f32);
-                add(&b.meshes[p.mesh], at + turn * moved, turn * turned, Vec3::ONE);
+            for n in made.cars[c.car].clone() {
+                let (moved, turned) = b.parts[n].moves.stands(run_m as f32);
+                let Some(mesh) = b.mesh(n, c.on.at.distance(eye)) else { continue };
+                add(&b.meshes[mesh], at + turn * moved, turn * turned, Vec3::ONE);
             }
             // As data/effects/little_steam.ron has them, less their swirls.
             for k in (0..34).filter(|_| c.first) {
