@@ -89,6 +89,7 @@ impl Bench {
 /// page.
 /// Seen red 2026-12-22, when the corners' button stood in System's column, with its list opening over the
 /// icons below; since 13.28 it stands in the bar and every list opens under one.
+/// Seen red 2026-12-25 with no room for the picture at the list's top.
 #[test]
 fn every_bar_changes_the_language_and_keeps_your_page() {
     for (what, page, bar, phone) in [
@@ -152,6 +153,7 @@ fn the_keyboard_opens_it_chooses_and_comes_back() {
 /// language selector to the left of the WIP button with a darker yellow background."), left of the size since
 /// 13.32, and SHOWING THE LANGUAGE IN USE ("Let's go with the code like en"): its band lies on the size's
 /// slanted end, filled a whole step down from the theme's warning, the language's short name along it.
+/// Seen red 2026-12-25 with the language's code (en) in place of its short name (EN).
 #[test]
 fn with_the_corners_it_shows_its_language_on_a_darker_yellow() {
     for (code, short, name) in [("en", "EN", "Language: English"), ("zh", "中文", "语言：简体中文"), ("es", "ES", "Idioma: Español")] {

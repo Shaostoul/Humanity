@@ -118,6 +118,7 @@ fn moved(before: &[Rect], after: &[Rect]) -> Vec<String> {
 /// SAME setting as in Settings (no second value) and changes at once"): the button shows the size, a press
 /// opens the panel whole on the window under the bar, every part of it a finger's size on a phone; pressing
 /// a size sets the setting, marks it to be saved, draws everything at it, and leaves the page and the panel.
+/// Seen red 2026-12-25 with the setting changed but not marked to be saved.
 #[test]
 fn every_bar_changes_the_one_setting_at_once() {
     for (what, page, bar, phone) in [
@@ -168,6 +169,7 @@ fn holds(s: &egui::Shape, words: &str) -> bool {
 /// larger pressed ten times at one pixel goes from 100% to 200%, once more changes nothing, smaller at one
 /// pixel goes all the way back, and every part stands where it stood; shut and opened again it is laid out
 /// for the size there is.
+/// Seen red 2026-12-25 with the panel's places worked out anew in every frame.
 #[test]
 fn nothing_in_the_panel_moves_while_the_size_changes() {
     for (what, bar, phone, px) in [("the TV", TopBar::Corners, false, TV), ("the two rows", TopBar::Rows, false, TV), ("a phone", TopBar::Menu, true, Vec2::new(412.0, 892.0))] {
@@ -197,14 +199,16 @@ fn nothing_in_the_panel_moves_while_the_size_changes() {
 
 /// THERE IS ALWAYS A WAY BACK FROM TOO LARGE ("Somebody who made everything too large must always find the way
 /// back: the button and its panel stay on the screen and usable at the largest size, on a phone too"): at
-/// 200%, on the TV, a small laptop, a low window, a phone and a small phone, the button and every part of
-/// the panel are whole on the window, and 100% is one press away.
+/// 200%, on the TV, a small laptop, a low window, one too low for the panel at that size, a phone and a
+/// small phone, the button and every part of the panel are whole on the window, and 100% is one press away.
 #[test]
 fn at_the_largest_size_the_way_back_is_on_every_window() {
     for (what, phone, px) in [
         ("the TV", false, TV),
         ("a laptop", false, Vec2::new(1366.0, 768.0)),
         ("a low window", false, Vec2::new(1280.0, 480.0)),
+        // The panel is about 320 pixels tall at 200%: here it is drawn smaller as a whole (Place::fit).
+        ("a window lower than the panel", false, Vec2::new(1280.0, 300.0)),
         ("a phone", true, Vec2::new(412.0, 892.0)),
         ("a small phone", true, Vec2::new(360.0, 640.0)),
     ] {
@@ -226,6 +230,7 @@ fn at_the_largest_size_the_way_back_is_on_every_window() {
 /// BY KEYBOARD, AND SHUT BY A PRESS OUTSIDE: Enter opens it, Tab goes to smaller, then larger, Enter there
 /// makes everything a step larger and keeps the keyboard there; Escape shuts it and the button has the
 /// keyboard back; a press outside shuts it and changes nothing.
+/// Seen red 2026-12-25 with the keyboard not given back to the button.
 #[test]
 fn the_keyboard_steps_it_and_escape_or_a_press_outside_shuts_it() {
     let mut b = Bench::new(GuiPage::Notes, TopBar::Corners, false, TV, 100.0);
@@ -252,6 +257,7 @@ fn the_keyboard_steps_it_and_escape_or_a_press_outside_shuts_it() {
 /// 2026-12-25: "add the UI scale button to the right of the language button ... to the left of wip"; "Can we
 /// angle the percentage like WIP?"): the band lies on the badge's slanted end, as wide as the badge's
 /// whatever the size; its number lies along the slant, whole inside the band.
+/// Seen red 2026-12-25 with the button on the language's own yellow, drawn before it.
 #[test]
 fn with_the_corners_it_stands_between_the_language_and_wip() {
     for percent in [100.0, 200.0] {

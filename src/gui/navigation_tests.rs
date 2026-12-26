@@ -175,6 +175,7 @@ fn entry<'a>(v: &'a mut serde_json::Value, id: &str) -> &'a mut serde_json::Valu
 /// no desktop picture: was read", both timings and web_label "was read", and "a category with no
 /// page: refused, but saying \"the category `library` has no desktop page\"" (the rows' own
 /// resolving, not the rule).
+/// Seen red 2026-12-25 with a size past the largest read without a word.
 #[test]
 fn a_malformed_row_fails_loudly() {
     type Break = fn(&mut serde_json::Value);

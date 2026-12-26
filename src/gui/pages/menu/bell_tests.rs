@@ -110,6 +110,7 @@ fn said(numbers: &[Option<egui::epaint::TextShape>; 2]) -> [Option<&str>; 2] {
 /// with an even dark yellow background while there's a new notification. Black background while no new
 /// notification."), on the language's slanted end; a press opens the chat box at the Notices, which
 /// are then seen, and a press again closes it.
+/// Seen red 2026-12-25 with the ground yellow only from a hundred notices on.
 #[test]
 fn the_bell_is_yellow_while_a_notice_waits_and_opens_the_notices() {
     let mut b = Bench::new(GuiPage::Notes, TopBar::Corners, 2, 0);
@@ -138,6 +139,7 @@ fn the_bell_is_yellow_while_a_notice_waits_and_opens_the_notices() {
 /// of notifications? Real vs game?"): each only where some wait, past nine "9+", along the slant and whole
 /// inside the band, clear of the bell, in its corner's colour and readable on the ground (4.5 to 1); and the
 /// button's name says both in words.
+/// Seen red 2026-12-25 with the two numbers in each other's place.
 #[test]
 fn above_the_bell_it_counts_people_and_below_it_the_game() {
     for (people, game, want, name) in [

@@ -112,6 +112,7 @@ fn the_row_sits_under_the_scratch_pad_and_opens_the_notices() {
 /// THE NOTICES STAND IN THE BELL'S TWO GROUPS, EACH UNDER ITS HEADING (the Orchestrator, 2026-12-25: "the
 /// Notices, which get the same two groups with a heading each"): people first though the game's is newer,
 /// and a group with nothing in it has no heading.
+/// Seen red 2026-12-25 with each group filled with the other's notices.
 #[test]
 fn the_notices_stand_in_two_groups_each_under_its_heading() {
     let (ctx, theme) = ctx_theme();

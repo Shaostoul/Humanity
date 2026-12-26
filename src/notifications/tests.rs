@@ -189,6 +189,7 @@ fn the_in_app_list_folds_bursts_counts_unseen_and_keeps_text_only_by_choice() {
 
 /// THE TWO GROUPS THE BELL COUNTS APART (2026-12-25): the file has two, every kind says which it is in, the
 /// game's notices alone are the game's; the list counts each, together with what it dropped, folded and saw.
+/// Seen red 2026-12-25 with a dropped notice taken off the newest one's group.
 #[test]
 fn people_and_the_game_are_counted_apart() {
     use super::list::{List, KEPT};

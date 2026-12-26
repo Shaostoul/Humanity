@@ -5281,33 +5281,53 @@ page_snapshot!(snapshot_chat, "chat", chat, 1280, 900);
 
 /// Each person's own colour (chat/person_color.rs, 2026-12-25): a room with an owner, a moderator, a verified person
 /// and somebody new, two under names alike, one of them quoted, a bot, and my own line with its sent mark; the list
-/// beside it with two people offline. In the look the app comes with and in the light one.
-fn names_in_color(name: &str, worn: &str) {
+/// beside it with two people offline.
+fn a_room_of_people(state: &mut GuiState) {
     let person = |name: &str, role: &str, status: &str| ChatUser { name: name.into(), public_key: format!("key_{name}"), role: role.into(), status: status.into() };
     let line = |name: &str, time: &str, words: &str| ChatMessage {
         sender_key: format!("key_{name}"), sender_name: name.into(), content: words.into(), timestamp: time.into(), timestamp_ms: 1_000, channel: "global".into(), ..Default::default()
     };
+    state.profile.profile_public_key = "key_Robin".into();
+    state.chat.chat_users = vec![
+        person("Robin", "owner", "online"), person("Okoro", "mod", "online"), person("Maren", "verified", "online"), person("Marren", "", "online"), person("Lin", "", "away"),
+        person("Tomas", "verified", "offline"), person("Iris", "", "offline"),
+    ];
+    let mut mine = line("Robin", "12:31", "Look at the water garden by the square.");
+    mine.send_state = crate::gui::pages::chat::line_limit::LineSend::Posted;
+    let mut answer = line("Marren", "12:36", "I am new here. Where is that?");
+    answer.reply_to = Some(crate::gui::ReplyContext { sender_key: "key_Maren".into(), sender_name: "Maren".into(), preview: "The ferry leaves from the hangar below the green.".into(), ..Default::default() });
+    let mut bot = line("Ship log", "12:37", "The ferry to the disc has docked.");
+    bot.sender_key = "bot_ship_log".into();
+    state.chat.chat_messages = vec![
+        mine, line("Okoro", "12:32", "The new street has its benches."), line("Maren", "12:34", "The ferry leaves from the hangar below the green."),
+        line("Maren", "12:35", "It holds seventy-two."), answer, bot, line("Lin", "12:39", "Good morning, everybody."), line("Tomas", "12:41", "See you at the market."),
+    ];
+}
+
+/// That room in the look the app comes with and in the light one.
+fn names_in_color(name: &str, worn: &str) {
     render_page_png(name, 1280, 900, |ctx, theme, state| {
         let made = crate::gui::theme::share::all();
         theme.wear(&made.iter().find(|t| t.id == worn).expect("a ready-made theme").worn.values);
         theme.apply_to_egui(ctx);
-        state.profile.profile_public_key = "key_Robin".into();
-        state.chat.chat_users = vec![
-            person("Robin", "owner", "online"), person("Okoro", "mod", "online"), person("Maren", "verified", "online"), person("Marren", "", "online"), person("Lin", "", "away"),
-            person("Tomas", "verified", "offline"), person("Iris", "", "offline"),
-        ];
-        let mut mine = line("Robin", "12:31", "Look at the water garden by the square.");
-        mine.send_state = crate::gui::pages::chat::line_limit::LineSend::Posted;
-        let mut answer = line("Marren", "12:36", "I am new here. Where is that?");
-        answer.reply_to = Some(crate::gui::ReplyContext { sender_key: "key_Maren".into(), sender_name: "Maren".into(), preview: "The ferry leaves from the hangar below the green.".into(), ..Default::default() });
-        let mut bot = line("Ship log", "12:37", "The ferry to the disc has docked.");
-        bot.sender_key = "bot_ship_log".into();
-        state.chat.chat_messages = vec![
-            mine, line("Okoro", "12:32", "The new street has its benches."), line("Maren", "12:34", "The ferry leaves from the hangar below the green."),
-            line("Maren", "12:35", "It holds seventy-two."), answer, bot, line("Lin", "12:39", "Good morning, everybody."), line("Tomas", "12:41", "See you at the market."),
-        ];
+        a_room_of_people(state);
         crate::gui::pages::chat::draw(ctx, theme, state);
     });
+}
+/// That room under the four corners with their bands (navigation-redesign.md 13.32), at 100% and at 200%.
+#[test]
+#[ignore = "GPU snapshot; run via `just snapshots`"]
+fn snapshot_names_under_the_corners() {
+    for (name, percent) in [("names_under_the_corners", 100.0), ("names_under_the_corners_200", 200.0)] {
+        render_page_png_at(name, 2560, 1440, percent, |ctx, theme, state| {
+            state.prefs.settings.font_size = percent;
+            if state.shell.history.is_empty() {
+                notices_waiting(state, 3, 2);
+                a_room_of_people(state);
+            }
+            corners_frame_on(ctx, theme, state, crate::gui::GuiPage::Chat, None);
+        });
+    }
 }
 #[test]
 #[ignore = "GPU snapshot; run via `just snapshots`"]

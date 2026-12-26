@@ -207,6 +207,7 @@ fn a_persons_own_colours_keep_the_order() {
 /// yellow background ... an even dark yellow background"; 13.32, a gold between the badge's and the
 /// language's for the size): whatever warning colour a theme has, each is plainly darker than the one before,
 /// black or white reads on each, and the bell's two numbers read on its yellow and on the bar's black.
+/// Seen red 2026-12-25 with the size's gold as light as the badge.
 #[test]
 fn the_darker_yellows_step_down_from_the_badges() {
     let mut themes = vec![("the shipped theme", load_theme()), ("the defaults", default_theme())];
