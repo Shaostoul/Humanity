@@ -850,10 +850,9 @@ branch, landing after review). The rest is yours, ranked by how often it is read
 1. **`docs/PRIORITIES.md` TIER 0:** done 2026-12-19 (144 KB to about 6 KB, and the fenced arcs to a
    line each; the old text word for word in `docs/history/priorities-archive-2026-12.md`).
 2. **The agent docs local sessions read on every compile or release:** done 2026-12-22 for
-   `docs/ai/builds.md` and `docs/ai/orchestrator.md` (the stories and measurements word for word at
-   the end of `docs/history/gotcha-incidents.md`). Left: `docs/ai/release.md` (41 KB), the same way:
-   cut repetition and move incident stories to that file, keeping every command, path, number and
-   rule.
+   `docs/ai/builds.md` and `docs/ai/orchestrator.md`, and 2026-12-26 for `docs/ai/release.md` (42.1 KB
+   to 37.5 KB; its first 11 KB are what every release needs). The stories and measurements are word for word
+   at the end of `docs/history/gotcha-incidents.md`.
 3. **Superseded design docs:** done 2026-12-19 for the twelve `docs/design/README.md` listed as
    superseded (each successor ends with "Earlier documents this replaces" and the commit). Then 29 more
    outside docs/design (docs/game, network, native, contributor, reference), the same way. Left
