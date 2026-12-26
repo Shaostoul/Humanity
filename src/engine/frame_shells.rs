@@ -508,6 +508,7 @@ if let Some(cov) = d.cloud_coverage.filter(|c| *c > 0.0 && clouds_on) {
         cmat,
         [slab_rb, slab_rt, (d.radius / 1000.0) as f32, pin],
     );
+    state.renderer.update_material_air(cmat, crate::renderer::clouds::air_rows(d));
     state.renderer.update_material_full(
         cmat,
         [ev_t[0], ev_t[1], ev_t[2], cov_eff],

@@ -6,7 +6,7 @@
 > `grep -i <word> docs/ai/code-map.md` before searching the source. Features (what a person can do)
 > are in `docs/FEATURES.md`; pages in `docs/PAGES.md`.
 
-2768 Rust files (1,211,609 lines) under `src/` and `crates/*/src/`; 259 JavaScript files (151,611 lines) under `web/`.
+2769 Rust files (1,211,720 lines) under `src/` and `crates/*/src/`; 259 JavaScript files (151,611 lines) under `web/`.
 
 ## Folders
 
@@ -121,7 +121,7 @@
 - `src/relay/handlers/` (110 files): Handler submodules for the relay server.
 - `src/relay/storage/` (101 files): SQLite persistence for relay message history and peers.
 - `src/relay/transport/` (2 files): Transport layer (Phase 7b, LoRa mesh stub).
-- `src/renderer/` (198 files): Renderer, the `Renderer` struct, its construction, and its registries.
+- `src/renderer/` (199 files): Renderer, the `Renderer` struct, its construction, and its registries.
 - `src/renderer/shader_loader/` (1 files): WGSL shader loading with optional hot-reload (native only).
 - `src/software/` (8 files): The readers of the Apps page's "Other programs" (2026-10-19; the operator: "What if we make the tools page like the games page?
 - `src/start_folder/` (1 files): The folder the app works in, whoever started it (BUG-725, 2026-12-23).
@@ -1010,7 +1010,7 @@
 - `frame_probe_hold.rs` (76): The probe hold (the headless sim runner, increment 4, 2026-11-15), split out of frame_particles.rs: a scripted camera park re-asserting its pose after the movement integrator. Main items: run.
 - `frame_save_editor.rs` (539): Saving and the construction editor (the file-size split, step 1, 2026-11-14), moved out of `window_event` in src/lib.rs as it was: paid machines removed since the last frame, the showroom's stage,... Main items: run.
 - `frame_settles.rs` (574): Settling the world's state into the GUI (the file-size split, step 1, 2026-11-14), moved out of `window_event` in src/lib.rs as it was: the ECS and data store bridged into `GuiState`, the collect n... Main items: run, settle_health.
-- `frame_shells.rs` (920): A planet's SHELLS: the cloud deck and the atmosphere dome, built once per frame for any body large enough on screen to be worth them, and pushed into the transparent celestial list in the order the... Main items: ShellState, ShellView, push_planet_shells.
+- `frame_shells.rs` (921): A planet's SHELLS: the cloud deck and the atmosphere dome, built once per frame for any body large enough on screen to be worth them, and pushed into the transparent celestial list in the order the... Main items: ShellState, ShellView, push_planet_shells.
 - `frame_sim_requests.rs` (351): The GUI's requests carried into the systems' channels (the headless sim runner's increment 3, 2026-11-15; docs/design/headless-sim-runner.md). Main items: carry.
 - `frame_sim.rs` (222): One step of the world from the simulation's parts (the headless sim runner, increments 2 and 3, 2026-11-15; docs/design/headless-sim-runner.md). Main items: FrameClock, BodyPlace, SimParts, real_step_for, bridges_slice, systems_slice.
 - `frame_sky_body.rs` (1818): One body of the solar system (the file-size split, step 1, 2026-11-14), moved out of `window_event` in src/lib.rs (the loop over the bodies in the solar system block, now `frame_sky`) as it was: th... Main items: run.
@@ -2435,7 +2435,7 @@
 
 ## src/renderer/
 
-- `atmo_luts.rs` (450): The light of the air: what the sky looks like, worked out from where the Sun stands (Hillaire, "A Scalable and Production Ready Sky and Atmosphere Rendering Technique", 2020; the curved air and ozo... Main items: AirParams, SkyLight, sun_share, edge_mu, ms_u_to_mu, ms_mu_to_u, to_table, from_table (+18 more).
+- `atmo_luts.rs` (450): The light of the air: what the sky looks like, worked out from where the Sun stands (Hillaire, "A Scalable and Production Ready Sky and Atmosphere Rendering Technique", 2020; the curved air and ozo... Main items: AirParams, SkyLight, sun_share, edge_mu, ms_u_to_mu, ms_mu_to_u, to_table, from_table (+19 more).
 - `atmosphere.rs` (413): Analytic atmosphere scattering: the Rust mirror of the WGSL math. Main items: near_haze_scale, shell_packing, erfcx, chapman, od_to_space, rayleigh_phase, hg_phase, rayleigh_beta (+6 more).
 - `bc7.rs` (497): BC7 TEXTURES (2026-11-10, the look's garment textures; docs/design/character-animation.md section 16): the DDS files our converter writes (`scripts/gen-makehuman-look.js` through `scripts/lib/bc7.j... Main items: Bc7File, decode_block, decode_level, level_bytes, read_dds, PARTITIONS2, ANCHORS2.
 - `billboard_bake.rs` (4913): Automated billboard sprite baker (v0.959, operator call 2026-07-25: "bake our own... Main items: BakeMode, BakePart, BakeCpuModel, ClusterSpriteImage, BakeReport, CpuSprite, proc_key, crown_depth_extinction (+16 more).
@@ -2448,14 +2448,14 @@
 - `celestial.rs` (1441): The CELESTIAL pass: the far world at planet scale.
 - `clear_vessels.rs` (272): CLEAR TANKS AND PIPES (docs/design/clear-pipes-and-tanks.md): the liquid that stands in a clear tank or goes through a clear pipe, at its true level and speed. Main items: Tube, ClearVessels.
 - `clear_water.rs` (347): CLEAR WATER (2026-12-23, docs/design/water-rendering.md section 2.7): the sea near you bends what lies under it, mirrors what stands over it, and people, posts and boats stand in it. Main items: Level, Water, SeaHere, ClearWater, levels, FILE, DEFAULT_LEVEL, HIGHEST_M.
-- `cloud_bodies.rs` (292): The bodies of the clouds, made ahead by the physics of moist air (2026-12-25; docs/design/clouds.md, "A cloud's body is made ahead"). Main items: CloudKind, CloudKinds, Body, read, load, CELLS, ROOM, UNDER.
+- `cloud_bodies.rs` (294): The bodies of the clouds, made ahead by the physics of moist air (2026-12-25; docs/design/clouds.md, "A cloud's body is made ahead"). Main items: CloudKind, CloudKinds, Body, read, load, CELLS, ROOM, UNDER.
 - `cloud_composite.rs` (296): Fullscreen depth-aware cloud composite (Wave D slice 1b, increment 12). Main items: CloudCompositeFrame, CloudCompositePass.
 - `cloud_noise.rs` (1629): Precomputed tiling 3D noise for the volumetric cloud system (clouds increment 3, the "photo-real puffy clouds" upgrade). Main items: worley3, perlin3, perlin_fbm3, remap, ridged3, filament_fbm3, shape_voxel, detail_voxel (+13 more).
 - `cloud_reference.rs` (2016): The converged CPU reference march - the LIGHTING ARBITER (environment program increment 8, G4). Main items: RefVolume, CloudRefCtx, weather_pinned_field, phase_anchor.
 - `cloud_resolve.rs` (326): Cloud temporal RESOLVE pass (12e, the march/resolve split). Main items: CloudResolveFrame, CloudResolveMotion, CloudResolvePass, drops_history.
 - `cloud_shade.rs` (144): The clouds' shade on everything under them (2026-12-22, renderer-roadmap.md 0a, O1): a map of the land round the camera that says how much of the Sun the clouds stop there, how much of the sky they... Main items: rows, target, MAP.
 - `cloud_temporal.rs` (1116): What the clouds keep from one picture to the next: the screen's own buffers (`CloudScreen`: a quarter-size march, and what `cloud_resolve` gathers of it at half size) and the clouds' own shadows (`... Main items: CloudScreen, CloudLightFrame, CloudLightPlan, CloudLightState, CloudLightCache, cloud_lc_z0_m, cloud_lc_frame, cloud_lc_lattice_point (+16 more).
-- `clouds.rs` (2380): Procedural cloud layer: the Rust mirror of the WGSL math (increment 1). Main items: CloudRegime, cloud_sky_hue, cloud_place_ang, cloud_seed, quality_param, advance_cloud_advect, cloud_rot_y, cloud_rot_x (+91 more).
+- `clouds.rs` (2395): Procedural cloud layer: the Rust mirror of the WGSL math (increment 1). Main items: CloudRegime, cloud_sky_hue, air_rows, cloud_place_ang, cloud_seed, quality_param, advance_cloud_advect, cloud_rot_y (+92 more).
 - `copies.rs` (247): ONE MESH DRAWN MANY TIMES (2026-12-22, the ship generator's rung 3c, docs/design/ship-generator.md section 9): the homes that stand on the ship's far plots, a few thousand of a handful of designs. Main items: CopyInstance, CopyDraw, Copies.
 - `deferred_build.rs` (211): A thing the renderer builds on a background thread and installs when it is ready (startup speed, 2026-10-18). Main items: Deferred, Polled.
 - `edges_only.rs` (175): EDGES ONLY (2026-12-23, rung 1c of docs/design/renderer-roadmap.md, section 3.5): the simpler anti-aliasing. Main items: EdgesOnly, MODE.
@@ -2557,7 +2557,7 @@
 - `sun_disc.rs` (652): THE SUN AS A BODY (2026-10-21): its disc at its true size, its photosphere, its brightness, and the glare a camera sees round it. Main items: aperture_from_setting_mm, angular_radius, disc_angular_radius, mesh_angular_radius, camera_pads, disc_energy_scale, limb_darkening, disc_mean_over_centre (+23 more).
 - `sun_glare.rs` (521): THE SUN'S GLARE, ON THE GPU (2026-10-21): how much of the disc each view can see, and the numbers the present pass adds the glare with. Main items: GlareParams, SunFrame, VisDisc, SunVisPass, with_glare, glare_for_view.
 - `sun_steps.rs` (57): THE SUN'S SHADOWS PAST THE NEAR VIEW (2026-12-23, docs/design/sun-cascades.md section 5). Main items: Step, steps, LEAST_TEXELS.
-- `surface_finishes.rs` (380): FINISHES (2026-12-23, renderer roadmap rung 4, docs/design/surface-finishes.md): how a surface takes light past its colour and its gloss. Main items: Packed, Own, Dyed, Grain, Place, Relief, Finish, Finishes (+3 more).
+- `surface_finishes.rs` (390): FINISHES (2026-12-23, renderer roadmap rung 4, docs/design/surface-finishes.md): how a surface takes light past its colour and its gloss. Main items: Packed, Own, Dyed, Grain, Place, Relief, Finish, Finishes (+3 more).
 - `surface_marks.rs` (264): MARKS ON SURFACES, the graphics half (2026-12-23, docs/design/surface-marks.md): stains, scorches, prints and scuffs, drawn onto whatever lies under them by the surface shader itself (assets/shader... Main items: Shape, MarkKind, Mark, MarksLevel, SurfaceMarks, levels, level, pack (+1 more).
 - `surface_relief.rs` (223): SURFACE RELIEF (2026-12-23, docs/design/surface-relief.md): stones, bark and the joints between bricks and boards are raised instead of painted on, and shade each other. Main items: Level, Kind, Relief, SurfaceRelief, levels, FILE, DEFAULT_LEVEL, GROUND_ROOM.
 - `surface.rs` (372): Surface + render-target LIFECYCLE: everything that creates, reconfigures, acquires or resizes the things a frame is drawn INTO. Main items: SurfaceError, next_texture, watch_device, gpu_lost, kept_instance, kept_adapter, vsync_present_mode, pending_mode_change.
@@ -2577,7 +2577,7 @@
 - `view_distance.rs` (236): HOW FAR OFF THE THING IN EACH PIXEL IS (2026-12-23): one picture of metres ahead of the eye, for the passes that work on the finished picture: the near shade (near_shade.rs) and the light in the ai... Main items: ViewDistance, FORMAT, LEVELS.
 - `water.rs` (1049): Planet ocean waves + land close-range detail: the Rust mirror of the WGSL math (v0.816). Main items: WaveOctave, water_footprint, detail_octave_fade, wave_presence, detail_octave_fade_aa, wave_warp, wave_octave, water_wave_gradient (+26 more).
 - `world_build.rs` (650): The 3D world's renderer built OFF THE FRAME while the pages draw (2026-11-20; the desktop's pages-first start, engine/world_prep.rs, docs/design/platforms.md A1). Main items: WorldInputs, Step, Progress, CompilesRunning, Worker, Poll, EffectPasses, write_texture_in_slices (+10 more).
-- tests: `all_shaders_tests.rs`, `atmo_luts_tests.rs`, `bloom_tests.rs`, `camera_blur_tests.rs`, `clear_vessels_tests.rs`, `clear_water_tests.rs`, `cloud_composite_tests.rs`, `crossing_tests.rs`, `edges_only_tests.rs`, `effect_looks_tests.rs`, `effect_pictures_tests.rs`, `effect_player_tests.rs`, `effect_shapes_tests.rs`, `exposure_tests.rs`, `film_blur_tests.rs`, `hand_in_tests.rs`, `hdr_display_tests.rs`, `in_view_tests.rs`, `kept_lamps_tests.rs`, `leaf_depth_tests.rs`, `leaf_pictures_tests.rs`, `leaves_tests.rs`, `lightning_tests.rs`, `lit_air_tests.rs`, `mirror_tests.rs`, `near_shade_tests.rs`, `open_sky_tests.rs`, `pane_room_tests.rs`, `particle_defs_tests.rs`, `particle_pool_tests.rs`, `particles_tests.rs`, `reflect_tests.rs`, `render_scale_tests.rs`, `ring_shade_tests.rs`, `room_blocks_light_tests.rs`, `room_blocks_tests.rs`, `room_capture_tests.rs`, `scene_target_tests.rs`, `screen_light_tests.rs`, `sea_borders_tests.rs`, `sea_waves_tests.rs`, `see_through_tests.rs`, `shadow_gpu_tests.rs`, `shadow_pool_tests.rs`, `shadow_transmit_tests.rs`, `ship_shade_tests.rs`, `skin_relief_tests.rs`, `sky_view_tests.rs`, `soft_edges_tests.rs`, `soft_shadows_tests.rs`, `strands_tests.rs`, `sun_steps_tests.rs`, `surface_finishes_tests.rs`, `surface_marks_tests.rs`, `surface_relief_tests.rs`, `tree_card_cull_tests.rs`
+- tests: `all_shaders_tests.rs`, `atmo_luts_tests.rs`, `bloom_tests.rs`, `camera_blur_tests.rs`, `clear_vessels_tests.rs`, `clear_water_tests.rs`, `cloud_composite_tests.rs`, `cloud_sun_tests.rs`, `crossing_tests.rs`, `edges_only_tests.rs`, `effect_looks_tests.rs`, `effect_pictures_tests.rs`, `effect_player_tests.rs`, `effect_shapes_tests.rs`, `exposure_tests.rs`, `film_blur_tests.rs`, `hand_in_tests.rs`, `hdr_display_tests.rs`, `in_view_tests.rs`, `kept_lamps_tests.rs`, `leaf_depth_tests.rs`, `leaf_pictures_tests.rs`, `leaves_tests.rs`, `lightning_tests.rs`, `lit_air_tests.rs`, `mirror_tests.rs`, `near_shade_tests.rs`, `open_sky_tests.rs`, `pane_room_tests.rs`, `particle_defs_tests.rs`, `particle_pool_tests.rs`, `particles_tests.rs`, `reflect_tests.rs`, `render_scale_tests.rs`, `ring_shade_tests.rs`, `room_blocks_light_tests.rs`, `room_blocks_tests.rs`, `room_capture_tests.rs`, `scene_target_tests.rs`, `screen_light_tests.rs`, `sea_borders_tests.rs`, `sea_waves_tests.rs`, `see_through_tests.rs`, `shadow_gpu_tests.rs`, `shadow_pool_tests.rs`, `shadow_transmit_tests.rs`, `ship_shade_tests.rs`, `skin_relief_tests.rs`, `sky_view_tests.rs`, `soft_edges_tests.rs`, `soft_shadows_tests.rs`, `strands_tests.rs`, `sun_steps_tests.rs`, `surface_finishes_tests.rs`, `surface_marks_tests.rs`, `surface_relief_tests.rs`, `tree_card_cull_tests.rs`
 
 ## src/renderer/shader_loader/
 

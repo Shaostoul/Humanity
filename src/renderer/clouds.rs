@@ -189,6 +189,17 @@ pub fn cloud_sky_hue(level: [f32; 3]) -> [f32; 3] {
     let peak = l[0].max(l[1]).max(l[2]);
     l.map(|x| x / peak)
 }
+/// A planet's air as its clouds ask for the Sun through it (`cloud_sun_air`, 40-clouds.wgsl): what it takes from light coming straight
+/// down in red, green and blue, and the height in km by which it thins out; what its haze takes, that one's height, how much
+/// ozone there is, and how high in km. Zeros for a planet without air: the Sun fades out there by a plain curve.
+pub fn air_rows(def: &humanity_terrain::planet::PlanetDef) -> [[f32; 4]; 2] {
+    use super::atmo_luts::{MIE_EXT, MIE_H_RATIO, OZONE_ALT_H};
+    let Some(c) = def.atmosphere_color else { return [[0.0; 4]; 2] };
+    let km = def.scale_height_or_default() / 1000.0;
+    let down = super::atmosphere::TAU_RAYLEIGH * c[3];
+    [[c[0] * down, c[1] * down, c[2] * down, km], [def.haze * MIE_EXT, km * MIE_H_RATIO, def.ozone, km * OZONE_ALT_H]]
+}
+
 /// Mirrors `CLOUD_AMB_BOUNCE` (clouds depth increment): ground-bounce
 /// ambient lighting cloud undersides from below, fading to zero at the top.
 pub const CLOUD_AMB_BOUNCE: f32 = 0.05;
@@ -2377,3 +2388,7 @@ mod cloud_noise_lattice_kat {
         }
     }
 }
+
+#[cfg(test)]
+#[path = "cloud_sun_tests.rs"]
+mod sun_tests;

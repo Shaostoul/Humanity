@@ -96,6 +96,11 @@ the machinery below exists to get a converged, stable picture without paying for
   into the sun-shadow cache), a dual-lobe Henyey-Greenstein phase (forward g 0.80), a multiple
   scattering floor and Beer-powder edges; aerial perspective is applied at the cloud's first-hit
   distance inside the march.
+- **The Sun's colour is asked for at the cloud** (`cloud_sun_at`, since 2026-12-26): each lit place takes the Sun as it is above the air,
+  through the air between it and the Sun, the same air the sky is made of (`clouds::air_rows`). So a low Sun turns clouds orange and then red,
+  the high ones stay lit when the low ones are dark, and their shaded sides take the sky's colour. Until then they took the Sun as it was at
+  the camera and faded it out by a curve without a colour, so an evening's clouds were an even gray. By night the Moon lights them, as it is
+  at the camera. (Not seen in the game yet, nor measured.)
 
 ### 2.2 The quality ladder
 
@@ -261,6 +266,8 @@ from 200 km on 1.5 to 2 (10 at 300 km). Before that day Ultra took 74 to 132 in 
 - **The shell sits between the peaks and the atmosphere:** `cloud_shell_sits_between_peaks_and_atmosphere`.
 - **Nothing reads camera altitude to decide weather.** A region's weight is a function of the point it
   is evaluated at (BUG-080; the rule is written at the top of `region_kinds.ron`).
+- **No cloud takes the Sun from the camera.** Its colour and strength belong to the cloud's own height and place
+  (`every_cloud_asks_for_the_sun_at_its_own_place`, `cloud_sun_tests.rs`).
 - **Nothing view-dependent enters a bake.** The sun cache evaluates each lattice point
   at its OWN direction (BUG-074).
 - **f64 for every planet-scale subtraction** in the reprojection and the cache anchors (v0.1238).
