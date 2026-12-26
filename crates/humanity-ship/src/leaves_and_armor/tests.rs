@@ -96,8 +96,8 @@ fn our_ship_can_be_built_and_a_wrong_one_is_told_why() {
     told(&|s| s.blocks = 40, "no size");
     told(&|s| s.inside = vec![64], "smaller");
     told(&|s| s.inside = vec![32, 48], "smaller");
-    told(&|s| drop(s.bow_to_stern.remove(0)), "begins with a still ring");
-    told(&|s| drop(s.bow_to_stern.remove(2)), "missing behind a drum");
+    told(&|s| _ = s.bow_to_stern.remove(0), "begins with a still ring");
+    told(&|s| _ = s.bow_to_stern.remove(2), "missing behind a drum");
     told(&|s| s.bow_to_stern[1] = Piece::Drum { turns: Turns::Right }, "as many drums");
     told(&|s| s.bow_to_stern.truncate(4), "open at the stern");
     told(&|s| s.bow_to_stern.push(Piece::Disc), "behind a disc");
