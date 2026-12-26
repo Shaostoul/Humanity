@@ -1257,51 +1257,113 @@ fn the_painted_hair_lies_flat_under_worn_hair() {
     }
 }
 
-/// THE PAINTED SCALP ENDS AT GROWN HAIR'S OWN LINE (2026-12-25): the scalp's painted hair ends in blocks, which
-/// stood on the forehead under hair with a line of its own. Under every style grown from the recipe the scalp is
-/// cut along that style's hairline: no painted point of the body's lies outside it, what does is drawn as skin and
-/// none is lost; with the hairline moved up more of it is, and under a modelled hairstyle the scalp stays whole.
+/// THE HEAD IS PAINTED UP TO GROWN HAIR'S OWN LINE (2026-12-25): the scalp's painted hair ends in blocks, which stood on
+/// the forehead under hair with a line of its own, and it ends two centimetres over the ears, where the skin showed
+/// between the hairs of a line that goes round the ear. Under every style grown from the recipe no point of the head
+/// outside the line is painted as hair, none inside it is skin, and nothing is lost or drawn in more pieces than before;
+/// with the line moved up more of the head is skin, and under a modelled hairstyle the scalp stays whole.
 /// Seen red 2026-12-25 with the scalp left whole: "female in hair_long_straight: painted hair 10.2 mm outside the
 /// hairline".
 #[test]
-fn the_painted_scalp_ends_at_grown_hairs_line() {
+fn the_head_is_painted_up_to_grown_hairs_line() {
     let lib = read_library(&repo_data()).unwrap();
     let look = lib.look.as_ref().unwrap();
+    let head: Vec<u8> = ["scalp", "head", "neck"].iter().map(|r| look.shared.region(r).unwrap()).collect();
     for choice in ["female", "male"] {
         let bi = body_index(&lib, choice);
         let b = &lib.bodies[bi];
         let base = b.base.as_ref().unwrap();
-        let (hair, skin) = (b.def.regions.iter().position(|r| r.material == "hair").unwrap(), b.def.regions.iter().position(|r| r.material == "skin").unwrap());
-        let g0: usize = b.model.primitives.iter().zip(&b.primitive_regions).take_while(|(_, r)| **r != hair).map(|(p, _)| p.vertices.len()).sum();
-        let points = b.model.primitives[b.primitive_regions.iter().position(|r| *r == hair).unwrap()].vertices.len();
+        let region = |m: &str| b.def.regions.iter().position(|r| r.material == m).unwrap();
+        let (hair, skin) = (region("hair"), region("skin"));
+        // A region's first point in the body's own mesh, and how many it has there: a person's keep those places.
+        let own = |r: usize| {
+            let at = b.primitive_regions.iter().position(|x| *x == r).unwrap();
+            (b.model.primitives[..at].iter().map(|p| p.vertices.len()).sum::<usize>(), b.model.primitives[at].vertices.len())
+        };
         let area = |p: &humanity_core::skin_data::SkinnedPrimitiveData| {
             let at = |k: u32| Vec3::from(p.vertices[k as usize].position);
-            p.indices.chunks_exact(3).map(|t| (at(t[1]) - at(t[0])).cross(at(t[2]) - at(t[0])).length() * 0.5 * 1.0e4).sum::<f32>()
+            p.indices.chunks_exact(3).map(|t| f64::from((at(t[1]) - at(t[0])).cross(at(t[2]) - at(t[0])).length()) * 0.5e4).sum::<f64>()
         };
-        // How much is painted as hair, and how much of the scalp as skin (the skin's second part): square centimetres.
-        let of = |id: &str, line: f32| -> (f32, f32) {
+        // How much is painted as hair and how much as skin, square centimetres.
+        let of = |id: &str, line: f32| -> (f64, f64) {
             let detail = [("hair_line".to_string(), line)].into_iter().collect();
             let m = build(&lib, bi, &detail, &[look.suit.1, look.garment(id).unwrap()], false, true);
-            let part = |r: usize, n: usize| m.parts.iter().zip(&m.model.primitives).filter(|(p, _)| **p == Part::Region(r)).map(|(_, p)| p).nth(n);
-            let painted = part(hair, 0).expect("the scalp is drawn");
+            let part = |r: usize| {
+                let mut all = m.parts.iter().zip(&m.model.primitives).filter(|(p, _)| **p == Part::Region(r)).map(|(_, p)| p);
+                let one = all.next().expect("the region is drawn");
+                assert!(all.next().is_none(), "{choice} in {id}: {} is drawn in one piece", b.def.regions[r].material);
+                one
+            };
             if look.garments[look.garment(id).unwrap()].grown.is_some() {
                 let v = humanity_core::hair_recipe::HairValues::of(&detail);
-                for &k in painted.indices.iter().filter(|k| (**k as usize) < points) {
-                    if let Some(vi) = base.sole(g0 + k as usize) {
-                        let deep = humanity_animation::hair::inside(&look.hair, Vec3::from(look.shared.raw[vi as usize]), &v);
-                        assert!(deep > 0.0, "{choice} in {id}: painted hair {:.1} mm outside the hairline", -deep * 1000.0);
+                for r in [hair, skin] {
+                    let (g0, points) = own(r);
+                    for &k in part(r).indices.iter().filter(|k| (**k as usize) < points) {
+                        let Some(vi) = base.sole(g0 + k as usize).filter(|&vi| head.contains(&look.shared.regions[vi as usize])) else { continue };
+                        let deep = humanity_animation::hair::inside(&look.hair, Vec3::from(look.shared.raw[vi as usize]), &v) - humanity_animation::look::HAIRED_M;
+                        assert!(r != hair || deep > 0.0, "{choice} in {id}: painted hair {:.1} mm outside the hairline", -deep * 1000.0);
+                        assert!(r != skin || deep <= 0.0, "{choice} in {id}: bare skin {:.1} mm inside the hairline", deep * 1000.0);
                     }
                 }
             }
-            (area(painted), part(skin, 1).map_or(0.0, area))
+            (area(part(hair)), area(part(skin)))
         };
         let whole = of("short01", 0.0);
-        assert!(whole.0 > 100.0 && whole.1 == 0.0, "{choice}: under a modelled hairstyle the scalp is whole, {whole:?}");
+        assert!(whole.0 > 100.0, "{choice}: under a modelled hairstyle the scalp is whole, {whole:?}");
         for g in look.garments.iter().filter(|g| g.grown.is_some()) {
             let (low, high) = (of(&g.def.id, 0.0), of(&g.def.id, 1.0));
-            let kept = |x: (f32, f32)| (x.0 + x.1 - whole.0).abs() < whole.0 * 0.001;
-            assert!(low.1 > 1.0 && kept(low), "{choice} in {}: {} painted and {} bare of the scalp's {} cm2", g.def.id, low.0, low.1, whole.0);
-            assert!(high.1 > low.1 + 1.0 && kept(high), "{choice} in {}: moved up, {} bare instead of {} cm2", g.def.id, high.1, low.1);
+            let kept = |x: (f64, f64)| (x.0 + x.1 - whole.0 - whole.1).abs() < 0.5;
+            assert!(kept(low) && kept(high), "{choice} in {}: {low:?} and, moved up, {high:?} of {whole:?} cm2", g.def.id);
+            assert!(high.1 > low.1 + 1.0, "{choice} in {}: moved up, {} cm2 of skin instead of {}", g.def.id, high.1, low.1);
+        }
+    }
+}
+
+/// THE HAIRLINE GOES ROUND THE EAR (2026-12-25; the operator, of a man in short coils: "Do you see what's wrong with the
+/// man's hair? His ears? Looks like things aren't lined up right."): the line passed 48 mm over the ear, over the widest
+/// place of the skull, taken for the ear on a round test head that has none. So on the head people have: the ear is what
+/// its own slider moves; the line stands 3 to 15 mm over its top and leaves all of it out, so nothing grows on it; and
+/// over its middle no skin between its front edge and the back of the head is bare further than 15 mm from it.
+#[test]
+fn the_hairline_goes_round_the_ear() {
+    let lib = read_library(&repo_data()).unwrap();
+    let look = lib.look.as_ref().unwrap();
+    let raw = |k: u32| Vec3::from(look.shared.raw[k as usize]);
+    let inside = |p: Vec3| humanity_animation::hair::inside(&look.hair, p, &Default::default());
+    let head: Vec<u8> = ["scalp", "head", "neck"].iter().map(|r| look.shared.region(r).unwrap()).collect();
+    for choice in ["female", "male"] {
+        let b = &lib.bodies[body_index(&lib, choice)];
+        let base = b.base.as_ref().unwrap();
+        let mut tris: Vec<[u32; 3]> = Vec::new();
+        let mut g0 = 0;
+        for p in &b.model.primitives {
+            tris.extend(p.indices.chunks_exact(3).filter_map(|t| Some([base.sole(g0 + t[0] as usize)?, base.sole(g0 + t[1] as usize)?, base.sole(g0 + t[2] as usize)?])));
+            g0 += p.vertices.len();
+        }
+        let drawn: std::collections::HashSet<u32> = tris.iter().flatten().copied().collect();
+        // Places all over a triangle, 45 of them.
+        let over = |t: &[u32; 3]| -> Vec<Vec3> {
+            let [a, b, c] = t.map(raw);
+            (0..=8).flat_map(|i| (0..=8 - i).map(move |j| a + (b - a) * (i as f32 / 8.0) + (c - a) * (j as f32 / 8.0))).collect()
+        };
+        for (target, side) in [("l-ear-wing-incr", 1.0f32), ("r-ear-wing-incr", -1.0)] {
+            let moves = &look.details.targets[look.details.index(target).expect(target)].1;
+            let by = |d: &[i16; 3]| Vec3::from(d.map(f32::from)).length();
+            let most = moves.iter().map(|(_, d)| by(d)).fold(0.0, f32::max);
+            let ear: std::collections::HashSet<u32> = moves.iter().filter(|(k, d)| by(d) > most * 0.1 && drawn.contains(k)).map(|(k, _)| *k).collect();
+            let points: Vec<Vec3> = ear.iter().map(|&k| raw(k)).collect();
+            assert!(points.len() > 200 && points.iter().all(|p| p.x * side > 0.0), "{choice}, {target}: {} points of the ear", points.len());
+            let top = points.iter().copied().max_by(|a, b| a.y.total_cmp(&b.y)).unwrap();
+            let middle = (top.y + points.iter().map(|p| p.y).fold(f32::MAX, f32::min)) * 0.5;
+            let front = points.iter().map(|p| p.z).fold(f32::MIN, f32::max);
+            let above = -inside(top) * 1000.0;
+            assert!((3.0..15.0).contains(&above), "{choice}, {target}: the hairline is {above:.1} mm over the ear's top");
+            let on_ear = tris.iter().filter(|t| t.iter().all(|k| ear.contains(k))).flat_map(over).map(inside).fold(f32::MIN, f32::max) * 1000.0;
+            assert!(on_ear < -3.0, "{choice}, {target}: the hairline comes within {:.1} mm of leaving a place of the ear outside", -on_ear);
+            let skull = |t: &&[u32; 3]| t.iter().all(|&k| raw(k).x * side > 0.0 && !ear.contains(&k) && head.contains(&look.shared.regions[k as usize]));
+            let bare = tris.iter().filter(skull).flat_map(over).filter(|p| p.y > middle && p.z < front && inside(*p) < 0.0);
+            let far = bare.map(|p| points.iter().map(|e| e.distance(p)).fold(f32::MAX, f32::min)).fold(0.0, f32::max) * 1000.0;
+            assert!((3.0..15.0).contains(&far), "{choice}, {target}: skin is bare up to {far:.1} mm from the ear");
         }
     }
 }

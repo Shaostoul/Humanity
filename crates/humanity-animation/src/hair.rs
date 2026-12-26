@@ -13,6 +13,8 @@ use humanity_core::hair_recipe::{HairRecipe, HairStyle, HairValues, Head};
 /// they were zigzags.)
 pub const MOST: (usize, usize) = (27_000, 25_000);
 
+/// The widest a strip is for its length, and one of the short coat.
+const NARROW: (f32, f32) = (0.6, 0.7);
 /// Short strips along the hairline, so that it does not start all at once.
 const FINE: u32 = 110;
 /// The share of the strips that start on the parting itself.
@@ -199,9 +201,7 @@ struct Root {
 /// The roots, each the farthest of a few tries from those there are.
 fn roots(r: &HairRecipe, style: &HairStyle, who: &Wearer, part: Option<f32>, up: f32, dice: &mut Dice) -> Vec<Root> {
     let raw = |v: u32| Vec3::from(who.raw[v as usize]);
-    let ears = &r.head.ears;
-    let at_ear = |p: Vec3| p.y < ears.below && p.x.abs() > ears.out && p.z > ears.from && p.z < ears.to;
-    let tris: Vec<[u32; 3]> = who.scalp.iter().filter(|t| t.iter().all(|&v| within(&r.head, raw(v), up) > -0.012 && !at_ear(raw(v)))).copied().collect();
+    let tris: Vec<[u32; 3]> = who.scalp.iter().filter(|t| t.iter().all(|&v| within(&r.head, raw(v), up) > -0.012)).copied().collect();
     let mut area = 0.0f32;
     let upto: Vec<f32> = tris
         .iter()
@@ -368,6 +368,18 @@ pub fn grow(r: &HairRecipe, style: &HairStyle, v: &HairValues, who: &Wearer) -> 
                     d = (to - from).normalize_or_zero();
                 }
             }
+            // Trimmed round the ears and at the nape: it ends where it would hang further past the hairline.
+            if let Some(past) = style.past_mm {
+                let left = |p: Vec3| within(&r.head, root.raw + (p - root.at) / size, up) + past * 0.001;
+                let (a, b) = (left(from), left(to));
+                if b < 0.0 {
+                    let t = (a / (a - b).max(1.0e-6)).clamp(0.0, 1.0);
+                    if t > 0.15 {
+                        line.push((from.lerp(to, t), out, s - step + step * t));
+                    }
+                    break;
+                }
+            }
             // Cut straight across.
             if let Some(l) = level.filter(|&l| brow == 0.0 && to.y < l) {
                 let t = ((from.y - l) / (from.y - to.y).max(1.0e-6)).min(1.0);
@@ -404,7 +416,10 @@ pub fn grow(r: &HairRecipe, style: &HairStyle, v: &HairValues, who: &Wearer) -> 
         let pieces = (line.len() - 1).max((turns * k.per).ceil() as usize);
         let springs = r.single.springs.side(column);
         let tall = if springs > 0 { r.single.springs.tall_mm * 0.001 * size } else { 0.0 };
-        strips.push(Strip { line, column, coil, turns, start, waves, turn: k.turn, lean, width: width * size, root: if coat { COAT_ROOT } else { ROOT }, tip, pieces, coat, springs, tall });
+        // A strip wider than it is long shows as a block at the hairline: short hair is narrow too. (Not springs: how wide
+        // those wind goes by their strip.)
+        let widest = if springs > 0 { f32::MAX } else { line[line.len() - 1].2 * if coat { NARROW.1 } else { NARROW.0 } };
+        strips.push(Strip { line, column, coil, turns, start, waves, turn: k.turn, lean, width: (width * size).min(widest), root: if coat { COAT_ROOT } else { ROOT }, tip, pieces, coat, springs, tall });
     }
 
     // The coat behind the rest: it is a mesh of its own, there however near one stands (`strands`).
@@ -659,6 +674,37 @@ mod tests {
             }
             assert!(springs > 600 && others == 0, "{style}: {springs} strips of springs and {others} others");
             assert!(h.triangles.len() < 22_500, "{style}: {} triangles, so its strips had pieces taken off", h.triangles.len());
+        }
+    }
+
+    /// SHORT HAIR IS TRIMMED AT THE HAIRLINE (2026-12-25): the sides of the side parting hung into the ear and frayed at the
+    /// nape once the line came down to the ear. No hair of a style with `past_mm` hangs further past the line than that (and
+    /// 3 mm for the curve between two points).
+    #[test]
+    fn short_hair_is_trimmed_at_the_hairline() {
+        let (r, plain) = (recipe(), HairValues::default());
+        for style in r.styles.iter().filter(|s| s.past_mm.is_some() || s.id == "hair_side_part") {
+            let (h, _) = on_dummy(&style.id, &plain);
+            let past = style.past_mm.unwrap_or(4.0) * 0.001;
+            for s in &h.strips {
+                let middle = |i: u32| (h.points[(s.first + i * 2) as usize].at + h.points[(s.first + i * 2 + 1) as usize].at) * 0.5;
+                let lowest = (0..=s.pieces).map(|i| inside(&r, middle(i), &plain)).fold(f32::MAX, f32::min);
+                assert!(lowest > -past - 0.003, "{}: hair hangs {:.1} mm past the hairline", style.id, -lowest * 1000.0);
+            }
+        }
+    }
+
+    /// NO STRIP IS WIDER THAN IT IS LONG (2026-12-25), but for springs: at the hairline such strips showed as blocks.
+    #[test]
+    fn short_hair_is_narrow_hair() {
+        for style in &recipe().styles {
+            let (h, _) = on_dummy(&style.id, &Default::default());
+            for s in h.strips.iter().filter(|s| s.springs == 0) {
+                let middle = |i: u32| (h.points[(s.first + i * 2) as usize].at + h.points[(s.first + i * 2 + 1) as usize].at) * 0.5;
+                let long: f32 = (0..s.pieces).map(|i| middle(i).distance(middle(i + 1))).sum();
+                let wide = (0..=s.pieces).map(|i| h.points[(s.first + i * 2) as usize].at.distance(h.points[(s.first + i * 2 + 1) as usize].at)).fold(0.0, f32::max);
+                assert!(wide < long, "{}: a strip {:.1} mm long is {:.1} mm wide", style.id, long * 1000.0, wide * 1000.0);
+            }
         }
     }
 

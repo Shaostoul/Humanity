@@ -184,8 +184,8 @@ lives") and the "Built" sections after it:
   a plate's outline or give it another material, save, and look at yourself. A new plate also needs a line in
   `cosmetics/cosmetics.csv` with its mount as the `slot` and its id as the `model`.
 - `hair.ron`: the hairstyles grown from a recipe. A style is one line: how long the hair is on top, at the sides and at the
-  nape, how curly it is from 0 (straight) to 1 (tight coils), a parting, a fringe. The notes at its top explain every
-  number. Try it: change `curl` in the bob's line from 0.05 to 0.6, save, and look at somebody who wears it. A new style is
+  nape, how curly it is from 0 (straight) to 1 (tight coils), a parting, a fringe, and how far past the hairline short hair may hang
+  before it is trimmed (`past_mm`). The notes at its top explain every number. Try it: change `curl` in the bob's line from 0.05 to 0.6, save, and look at somebody who wears it. A new style is
   a copied line with an id of its own, and its name as `characters.garment_<id>` in `i18n/en.json`. In a shared world others
   see only the styles the game came with.
 - `faces.ron`: the people the look editor offers to start from. The notes at its top explain every value. To add somebody, copy
