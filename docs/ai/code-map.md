@@ -6,7 +6,7 @@
 > `grep -i <word> docs/ai/code-map.md` before searching the source. Features (what a person can do)
 > are in `docs/FEATURES.md`; pages in `docs/PAGES.md`.
 
-2713 Rust files (1,195,258 lines) under `src/` and `crates/*/src/`; 259 JavaScript files (151,559 lines) under `web/`.
+2713 Rust files (1,195,509 lines) under `src/` and `crates/*/src/`; 259 JavaScript files (151,559 lines) under `web/`.
 
 ## Folders
 
@@ -1092,7 +1092,7 @@
 - `own_home.rs` (896): The character's OWN home (2026-10-04): what the build editor changes outside the Dev mode is kept in the character's save, never in the shared data files. Main items: Kept, GaveBack, make_own, in_effect, design_in_effect, capture, overlay_machines, keep_editor_edits (+14 more).
 - `owner.rs` (652): The server's owner in the desktop app (2026-11-20, docs/design/hide-and-keep.md, "How the owner role is set"): the frames and the jobs, the GUI's side of src/net/owner.rs. Main items: i_am_owner, is_refused, on_users, name_of, on_frame, start_check, decline_check, typed_claim (+9 more).
 - `pasture.rs` (139): THE FENCE ROUND THE HERDS' GRASS, DRAWN (docs/design/ship-animals.md rung 3, 2026-12-23): the panels of `humanity_ship::pasture_fence` near the eye, placed with the homes that stand on the far plot... Main items: Fences, Seen, Drawn.
-- `path_stones.rs` (656): STONES LAID IN THE SIDEWALKS, the graphics half (2026-12-24, docs/design/surface-marks.md, "Glowing stones"), and what is painted on the roads beside them ("Road lines"): what data/marks/paths.ron... Main items: Pattern, Stones, Street, Sidewalk, Paint, Strip, Grass, GrassNow (+7 more).
+- `path_stones.rs` (761): STONES LAID IN THE SIDEWALKS, the graphics half (2026-12-24, docs/design/surface-marks.md, "Glowing stones"), and what is painted on the roads beside them ("Road lines"): what data/marks/paths.ron... Main items: Pattern, Stones, Color, Shines, Street, Sidewalk, Paint, Strip (+9 more).
 - `people_blows.rs` (87): PEOPLE'S BLOWS ON EACH OTHER, INTO THE GAME (2026-12-23; docs/design/game-modes.md, section 7, rung M3). Main items: on_game_message, hidden, take, strike_message.
 - `photo_mode.rs` (299): PHOTO MODE (2026-12-23, docs/design/camera-blur.md section 4): take a picture of where you are, through a lens you choose. Main items: Tuning, Photo, turn, key, button, held_step, eye_dt, run (+2 more).
 - `photo_people.rs` (305): PEOPLE IN A PICTURE (2026-12-24, docs/design/camera-blur.md section 4). Main items: Posing, Things, my_place, tell_the_panel, stand, strike, draw_things, from_words.
@@ -1146,7 +1146,7 @@
 - `stones.rs` (256): THE DRY-STONE WALLS' STONES, ROUND THE EYE (2026-12-24; docs/design/home-grid.md section 13.1). Main items: set_off, prepare, place.
 - `storey_probe.rs` (226): What the dev IPC reports of the walk between storeys (ship homes increment 7, 2026-10-21). Main items: room_json, lifts_json, cars_now, frame_json, done_json, parse_face.
 - `street_art.rs` (167): CHALK AND PAINT ON THE SHIP'S STREETS (2026-12-24, docs/design/surface-marks.md, "Chalk and paint"): suns, houses, a hopscotch, as children leave them on a quiet road, sprayed words and flowers, an... Main items: Laid, StreetArt.
-- `street_grass.rs` (302): GRASS BESIDE THE SHIP'S STREETS (2026-12-24, docs/design/surface-marks.md, "Glowing grass"): real blades on the strips along every street of every ring, whose tips glow after dark and brighten wher... Main items: StreetGrass, NearStreet, streets_near, dice.
+- `street_grass.rs` (311): GRASS BESIDE THE SHIP'S STREETS (2026-12-24, docs/design/surface-marks.md, "Glowing grass"): real blades on the strips along every street of every ring, whose tips glow after dark and brighten wher... Main items: StreetGrass, NearStreet, streets_near, dice.
 - `street_names.rs` (152): THE NAMES ON THE LINES THAT SHOW THE WAY (2026-12-24, docs/design/surface-marks.md): "Park 公园" and the others, each word drawn once from the app's own fonts as a small picture of 16 shades and sent... Main items: drawn.
 - `street_ways.rs` (105): WHERE THE LINES ON THE SIDEWALKS LEAD (2026-12-24, docs/design/surface-marks.md, "Lines that show the way"): the doors of a ring's places, read off the ship's own grid once when the ship is read, a... Main items: WayNets, places.
 - `surroundings.rs` (261): THE HOMES ROUND YOU STAND WHOLE, WHEREVER YOU WALK (docs/design/ship-generator.md section 11, rung F3, 2026-12-23; the operator: "Let's make every plot assignable."). Main items: Surroundings, draw, gather_fences, draw_changed, from_here, step, MOVED_M.
@@ -1156,7 +1156,7 @@
 - `town_life.rs` (362): THE TOWN'S PEOPLE IN THE WORLD (2026-12-24, docs/design/crowd-simulation.md, "One town's day"): which town square somebody is looking at, with their own eye or through a camera whose screen they ar... Main items: Townsperson, TownLife, step.
 - `tram_look.rs` (303): WHAT A TRAM LOOKS LIKE (home-grid.md section 12.6): its car, its doors' leaves and the tunnel it runs in, as boxes and one rounded roof made from the line's own numbers (`humanity_ship::tram::Car`)... Main items: Stuff, Shape, Parts, car, leaf, tunnel, module, lamp_at (+8 more).
 - `trams.rs` (435): RIDING THE TRAM (home-grid.md section 12.6 and section 15 rung 7). Main items: Trams, Rides, on_welcome, hold, hear, tick, built_aboard, walls (+3 more).
-- `tread.rs` (378): GRASS THAT PARTS ROUND FEET (2026-12-23, docs/design/surface-marks.md): where each foot stands on a planet, the grass round it leans away and the way the foot goes. Main items: GrassUnderfoot, Tread, Underfoot.
+- `tread.rs` (380): GRASS THAT PARTS ROUND FEET (2026-12-23, docs/design/surface-marks.md): where each foot stands on a planet, the grass round it leans away and the way the foot goes. Main items: GrassUnderfoot, Tread, Underfoot.
 - `tree_card_stage.rs` (219): The tree card stage in the frame loop (BUG-301, 2026-11-14; the terrain half is `humanity_terrain::tree_card_stage`). Main items: set_floor_on, floor_on, floor_for, note, done_json, set_hull_pin, hull_rebuilds, hull_pending.
 - `tree_ground.rs` (241): THE GROUND UNDER THE NEAR TREES, read out for the rig (BUG-156, 2026-10-05). Main items: report, write_report, REPORT_PATH, FLOAT_TOLERANCE_M.
 - `verbs.rs` (442): The rigs' verbs as one table (the headless sim runner, increment 5, 2026-11-20; docs/design/headless-sim-runner.md, section 2 "Inputs, one verb table, two transports"). Main items: Verb, Refusal, Applied, set_gameplay_level, take, apply_request, KEYS, COMPANIONS.

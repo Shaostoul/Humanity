@@ -49,16 +49,22 @@ spare. Only the strands near the eye are tufts (22 m); the grass past them is pa
 
 ## Glowing stones
 
-Pebbles of glass and glaze set in warm sand, which drink the day's light and glow after dark: on every street of every ring
-of the ship.
+Pebbles of glass and glaze set close together in warm sand, a mosaic in full color by day, which drinks the day's light and
+glows after dark: on every street of every ring of the ship.
 The operator, 2026-12-24, on a photo of such a path: "like this is an option for a simple sparkle effect." And the same
 night: "For the sake of visual beauty let's just do the whole ship, not just the town. That way when we fly around
 everything looks stunning."
 
 - **No picture and no list.** The streets lie on a regular lattice, so the shader works out from a spot which sidewalk it
   is on, as it does for the street lamps ([ship-generator.md](ship-generator.md), section 9), and then which stone: a net
-  of 3.8 cm squares, a stone in some of them, its size, outline, color and brightness from the square's own number. So
-  everybody sees the same stones, nothing is sent, and the sidewalk overhead costs what the one underfoot does.
+  of 3.8 cm squares, a stone in some of them, its size (1.5 to 4.5 cm), outline and brightness from the square's own number.
+  So everybody sees the same stones, nothing is sent, and the sidewalk overhead costs what the one underfoot does.
+- **They lie as a mosaic does.** Where two stones would lie over each other they share the ground between them, with 2.5 mm of
+  sand left (each keeps the part nearer to it by its size, a "power diagram"). Most take after their neighbors, so that loose
+  ones lie in twos, threes and fours. The sand between the pattern's stones takes some of their color, so the drawing holds
+  together from further off than its stones can be told apart.
+- **Two colors draw the pattern, two are strewn over it.** The second of the pattern is a sunflower's heart and a mandala's
+  star; the few strewn ones lie everywhere.
 - **The pattern and the stones are two things.** The pattern says how thick they lie at a spot (`Drifts`, `Swirls`,
   `Waves`, `Sunflowers`, `Mandalas`), the kind what they are. Kinds, sidewalks (which side of which street, how wide)
   and what a town may be dealt are rows of `data/marks/paths.ron`; only a new pattern is code (`path_pattern`).
@@ -66,8 +72,11 @@ everything looks stunning."
   sidewalk of 2 m on both sides (`Main`), the other 56 streets along the ring with 1.5 m (`Avenue`), and the streets round
   the ring, one lane that walkers and carts share, with stones along both its edges (`Round`). A test reads the ship's own
   `data/ship/streets.ron` and refuses a stone, a line or a drawing that lies on anything it is not meant for.
-- **Towns differ.** Each ring has eight towns, and each is dealt a pattern and a tint by its number, never its
-  neighbor's.
+- **Towns differ, and run into each other.** Each ring has eight towns, and each is dealt a pattern and a tint by its number,
+  never its neighbor's. Toward the next town more and more stones have that one's colors, half of them where the two meet.
+- **The town centres shine** (`shines`): from high up the streets glow unevenly, as a city does. All of the light is round the
+  eight centres, about a third far from them, and no two quiet streets have quite the same. The grass beside them does as the
+  stones do.
 - **Three distances, one light.** Near, each stone is drawn, never narrower than a pixel and as much dimmer. Further,
   where a square is smaller than a pixel, the pixel takes the average of its stones and a chance of being brighter or
   dimmer, less of it the more stones it holds, and none past about 100 m. Far, where a sidewalk is thinner than a pixel, the
@@ -76,14 +85,15 @@ everything looks stunning."
 - **The glow** is full by day, brightest to the eye at dusk, falls to about a third (`held`), half of the way every two
   hours (`halves_h`), and stays there until morning. It is far brighter than real glow stones are: a street lamp would
   drown those. The light they would throw on people and walls is left out, for it is weak beside the lamps.
-- **By day** they are what the street is bright with: each of a kind's four colors has one for the day and one for the
-  night, and one stone in twenty is polished and glints as you pass. The sand has grains and is darker right beside a
-  stone, so that the stones sit in it.
+- **By day** they are what the street is bright with (the operator, 2026-12-24: "I don't want daylight to be boring"): each
+  color has one for the day and one for the night, and one stone in twenty is polished and glints as you pass. The sand has
+  grains and is darker right beside a stone, so that the stones sit in it.
 - **No strong stripes.** Swirls, waves and rows of flowers are light and dark bands, and more than five clear pairs over
   more than 40% of the view can harm some people ([the finding](../reference/findings/2026-12-23-flash-and-pattern-limits.md), B5). So
-  whorls stand apart with loose stones between them, and the waves are 80 cm wide. On a sidewalk 2 m wide they then stay
-  under the limit from every height, also on a wide screen (30% and 34% at the worst); over a whole street they would
-  not. A test looks at the widest sidewalk of the file, and nothing flashes or moves.
+  whorls stand apart with a ribbon from each to the next, the waves are 1.1 m wide and the flowers 4.8 m apart. By day and by
+  night, with one sidewalk in view or both of a street, they then stay under the limit from every height, also on a wide
+  screen (33% at the worst, which is both sidewalks from 9 m up); over a whole street they would not. A test looks, and nothing
+  flashes or moves. From high up the streets are thin lines far apart, a fiftieth of the ground, and uneven.
 - **Kept off the road.** Roads get lines and reflectors, and chalk only where it wears off again.
 
 The idea of counting how many small lights share a pixel is from Zirr and Kaplanyan 2016, "Real-time Rendering of
@@ -143,7 +153,9 @@ follow yours and you get there. They are `ways` in `data/marks/paths.ron`, at mo
 - **The line home is yours alone.** It is laid on your own computer, and nothing about it is sent. From your own front door the
   other lines start too.
 - **Each has a look of its own**, so nobody needs to tell colors apart: a band with arrowheads, a vine with leaves, a bolt of
-  lightning, rails with sleepers, dashes with little houses. Each has a dark rim, so that it reads against the stones.
+  lightning, rails with sleepers, dashes with little houses. They are thin (none reaches 4 cm to a side) with a dark outline of
+  their own shape, so that they read against the stones and most of the mosaic shows between them. The operator, 2026-12-24:
+  "We can make the lines thinner too so more of the under art shows." Only a name has a dark plate under it.
 - **Names** stand in the lines every 6.5 m, in English and in Chinese for everybody (`languages`), upright for whoever walks
   the way the line leads. They are drawn once from the app's fonts and words (`engine/street_names.rs`) and sent with the
   rows, so they take no place among the shader's pictures. Languages whose letters join, or that read from the right, need a

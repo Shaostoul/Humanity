@@ -119,14 +119,15 @@ fn the_shipped_file_reads_and_a_broken_one_says_why() {
     assert!(!p.sidewalks.is_empty() && p.stones.iter().all(|s| s.sums[0] > 0.0));
     for (from, to, says) in [
         ("id: \"aqua\", cell_m: 0.038", "id: \"aqua\", cell_m: 0.0", "aqua: cell_m"),
-        ("id: \"aqua\", cell_m: 0.038, stone_m: (0.012, 0.034)", "id: \"aqua\", cell_m: 0.038, stone_m: (0.012, 0.05)", "stone_m"),
-        ("0.90), 0.04)", "0.90), 0.4)", "shares"),
+        ("id: \"aqua\", cell_m: 0.038, stone_m: (0.015, 0.045)", "id: \"aqua\", cell_m: 0.038, stone_m: (0.015, 0.06)", "stone_m"),
+        ("by_day: (0.80, 0.42, 0.03), share: 0.30", "by_day: (0.80, 0.42, 0.03), share: 0.60", "shares"),
         ("id: \"meadow\"", "id: \"aqua\"", "twice"),
-        ("(0.80, 0.26, 0.17), (0.80, 0.52, 0.13) ]", "(0.80, 0.26, 0.17) ]", "by_day"),
+        ("by_day: (0.80, 0.42, 0.03), share: 0.30", "by_day: (8.0, 0.42, 0.03), share: 0.30", "by_day"),
+        ("quiet: 0.35", "quiet: 1.35", "shines: quiet"),
         ("middle_m: 10.5, wide_m: 1.9", "middle_m: 10.5, wide_m: 0.0", "wide_m"),
         ("    towns: 8,", "    towns: 0,", "towns"),
         ("stones: \"violet\", pattern: Drifts", "stones: \"gravel\", pattern: Drifts", "gravel"),
-        ("stones: \"ember\", pattern: Drifts, thick: (0.10, 0.92)", "stones: \"ember\", pattern: Drifts, thick: (0.95, 0.92)", "thick"),
+        ("stones: \"ember\", pattern: Drifts, thick: (0.07, 0.90)", "stones: \"ember\", pattern: Drifts, thick: (0.95, 0.90)", "thick"),
         ("street: Crossing, across: (6.0, 7.5)", "street: Crossing, across: (7.5, 6.0)", "across"),
         ("across: (5.70, 5.80), along: (6.25, -3.4), dashes: (4.5, 0.1), color: (0.70, 0.72, 0.70), hides: 1.0, rough: 0.25, gives_back: 60.0", "across: (5.70, 5.80), along: (6.25, -3.4), dashes: (4.5, 0.1), color: (0.70, 0.72, 0.70), hides: 1.0, rough: 0.25, gives_back: 900.0", "gives_back"),
         ("across: (3.0, 8.5), along: (-3.0, -0.6), bars: (1.1, 0.56)", "across: (3.0, 8.5), along: (-3.0, -0.6), bars: (1.1, 1.5)", "bars"),
@@ -248,7 +249,7 @@ fn everything_lies_on_the_streets_own_bands() {
     }
     let ways = p.ways.as_ref().expect("lines are shipped");
     for (kind, lanes) in [(Street::Main, &ways.main_m), (Street::Avenue, &ways.avenue_m), (Street::Round, &ways.round_m)] {
-        lanes.iter().for_each(|m| within(kind, (m - 0.085, m + 0.085), &walked(kind), "a line"));
+        lanes.iter().for_each(|m| within(kind, (m - 0.07, m + 0.07), &walked(kind), "a line"));
     }
     for s in &p.grass.as_ref().expect("grass is shipped").strips {
         within(s.street, s.across, if s.street == Street::Round { &[""] } else { &["street_strip"] }, "a strip of grass");
@@ -261,8 +262,8 @@ fn everything_lies_on_the_streets_own_bands() {
     }
 }
 
-/// Every pattern melts into its own average: as many stones on a stretch of sidewalk seen from far as from near. Were one off,
-/// its town would grow brighter or dimmer as you come up to it.
+/// Every pattern melts into its own average: as many stones on a stretch of sidewalk seen from far as from near, and as many of
+/// them of the second color. Were one off, its town would grow brighter or dimmer, or turn another color, as you come up to it.
 /// Seen red (2026-12-25), with the flowers closer together than their average is for: "Mandalas: 0.32192984 of the squares
 /// hold a stone, and 0.27561677 from far off".
 #[test]
@@ -276,14 +277,18 @@ fn a_pattern_holds_as_many_stones_from_far_as_from_near() {
         let holds = |pixel: f32| {
             // A net of places over 180 m, a little askew so that no pattern keeps step with it.
             let at = |i: u32| v2(((i % 24) as f32 + 0.5) / 12.0 * half[0] - half[0], (i as f32 + 0.5) / 9600.0 * 180.0 - 90.0);
-            let share = |i| {
-                let args = vec![Value::vec(&[0.0, 0.0, thick.0, thick.1]), Value::U32(pattern as u32), at(i), v2(half[0], half[1]), v2(pixel, pixel), Value::F32(0.3)];
-                ev.call("path_share", args).expect("path_share runs").floats().unwrap()[0]
-            };
-            (0..9600).map(share).sum::<f32>() / 9600.0
+            let (mut all, mut second) = (0.0, 0.0);
+            for i in 0..9600 {
+                let args = vec![Value::vec(&[0.0, 0.0, thick.0, thick.1]), Value::U32(pattern as u32), at(i), v2(half[0], half[1]), v2(pixel, pixel), Value::F32(0.3), Value::F32(0.3)];
+                let got = ev.call("path_share", args).expect("path_share runs").floats().unwrap();
+                all += got[0];
+                second += got[0] * got[1];
+            }
+            (all / 9600.0, second / all)
         };
         let (near, far) = (holds(0.001), holds(3.0));
-        assert!((far / near - 1.0).abs() < 0.05, "{pattern:?}: {near} of the squares hold a stone, and {far} from far off");
+        assert!((far.0 / near.0 - 1.0).abs() < 0.05, "{pattern:?}: {} of the squares hold a stone, and {} from far off", near.0, far.0);
+        assert!((far.1 - near.1).abs() < 0.03, "{pattern:?}: {} of the stones have the second color, and {} from far off", near.1, far.1);
     }
 }
 
@@ -320,12 +325,15 @@ fn a_sidewalk_is_as_bright_from_far_off_as_from_near() {
         let (mut sent, mut wanted) = (0.0, 0.0);
         for i in 0..n {
             let at = v2((dice(i, 1) - 0.5) * 1.8, (dice(i, 2) - 0.5) * 60.0);
-            let town = Value::vec(&[0.0, 0.0, 0.12, 0.92]);
-            let share = ev.call("path_share", vec![town, Value::U32(pattern), at.clone(), v2(half[0], half[1]), v2(pixel[0], pixel[1]), Value::F32(0.3)]).expect("path_share runs").floats().unwrap()[0];
-            let args = vec![Value::U32(0), Value::F32(share), at, v2(pixel[0], 0.0), v2(0.0, pixel[1]), Value::F32(1.0), Value::Vector(vec![Value::I32(0), Value::I32(0)])];
+            let town = Value::vec(&[0.0, 0.0, 0.07, 0.95]);
+            let lies = ev.call("path_share", vec![town, Value::U32(pattern), at.clone(), v2(half[0], half[1]), v2(pixel[0], pixel[1]), Value::F32(0.3), Value::F32(0.26)]).expect("path_share runs").floats().unwrap();
+            let (share, mix) = (lies[0], mixed(lies[1], 0.07));
+            let average = ev.call("path_average", vec![mix.clone(), Value::F32(share), Value::U32(4)]).expect("path_average runs").floats().unwrap();
+            let args = vec![mix, Value::F32(share), at, v2(pixel[0], 0.0), v2(0.0, pixel[1]), Value::F32(1.0), Value::Vector(vec![Value::I32(0), Value::I32(0)])];
             let Value::Composite(light) = ev.call("path_light", args).expect("path_light runs") else { panic!("a struct") };
             sent += light[0].floats().unwrap()[..3].iter().sum::<f32>();
-            wanted += share * kind[3][2] * kind[4][..3].iter().sum::<f32>();
+            let s = kind[3];
+            wanted += share * (s[0] + (s[1] - s[0]) * share) * s[2] * (1.0 + BED) * average.iter().sum::<f32>();
         }
         sent / wanted
     };
@@ -338,6 +346,11 @@ fn a_sidewalk_is_as_bright_from_far_off_as_from_near() {
             assert!((got - 1.0).abs() < 0.17, "pattern {pattern}, a pixel {cells:?} squares wide: {got} of the light there is");
         }
     });
+}
+
+/// The shader's PathMix for one kind of stones at the buffer's start, with so many of the second color and so many strewn.
+fn mixed(tone: f32, thin: f32) -> Value {
+    Value::Composite(vec![Value::Vector(vec![Value::U32(0), Value::U32(0)]), Value::F32(0.0), Value::F32(tone), Value::F32(thin)])
 }
 
 fn no_doors() -> &'static Places {
@@ -411,7 +424,7 @@ fn the_same_stones(plan: &ShipPlan, day: &Sunline, p: &Paths, kind: Street, path
     }).collect();
     for i in 0..SPOTS as usize {
         let near = told[0][i];
-        lit += u32::from(near.0[1] > 0.3 * p.stones[0].rows(1.0)[0][3] * 0.35);
+        lit += u32::from(near.0[1] > 0.3 * p.stones[0].rows(1.0)[4][1] * 0.35 * p.shines.quiet);
         // 431 m off, a number of 32 bits still tells a spot to a tenth of a millimetre.
         for k in 0..3 {
             assert!((near.0[k] - told[1][i].0[k]).abs() < 0.12 * near.0[k].max(1.0e-4), "spot {i}: {near:?} and {:?}", told[1][i]);
@@ -511,25 +524,35 @@ fn a_sidewalk_overhead_passes_the_pixels_smoothly() {
     let module = Evaluator::parse(&shader(Some(&p.rows(&here, None, &[], &[])))).expect("the part parses");
     let kinds: Vec<_> = p.stones.iter().map(|s| s.rows(s.glow_left(&day, 0.0))).collect();
     // The far side of the ring, past an avenue and well before the next, and which town that is.
-    let blocks = g.blocks as f64;
-    let far = g.ways_round().from_evened(((blocks / 2.0).floor() + 0.2) * g.block_pitch_m);
-    let town = &p.deals[p.dealt(0)[((((blocks / 2.0).floor() + 0.5) / blocks * f64::from(p.towns) + 0.5).floor()) as usize % p.towns as usize]];
+    let block = (g.blocks / 2) as i64;
+    let far = g.ways_round().from_evened((block as f64 + 0.2) * g.block_pitch_m);
+    let town = &p.deals[p.dealt(0)[(((block as f64 + 0.5) / g.blocks as f64 * f64::from(p.towns) + 0.5).floor()) as usize % p.towns as usize]];
     let kind = kinds[p.kind(town).unwrap()];
-    // Drifts, melted into their average as the shader does.
+    // Drifts, melted into their average as the shader does; and the average green of a stone there.
     let thick = 0.5 * (0.2 + 1.4 * { let t = (0.5f32 - 0.3) / 0.42; t * t * (3.0 - 2.0 * t) });
     let share = town.thick.0 + (town.thick.1 - town.thick.0) * thick;
+    let two = |a: usize, second: f32| kind[a][1] + (kind[a + 1][1] - kind[a][1]) * second;
+    let strewn = town.thick.0 / share;
+    let green = two(4, kind[2][2]) * (1.0 - strewn) + two(6, kind[2][3]) * strewn;
+    let light = share * (kind[3][0] + (kind[3][1] - kind[3][0]) * share) * kind[3][2] * (1.0 + BED) * green;
     let of_street: f32 = p.sidewalks.iter().filter(|w| w.street == Street::Round).map(|w| w.wide_m).sum();
+    // Two streets round the ring, from midway before the first to midway past the second.
+    let first_row = g.mid_pair() as i64 - 3;
+    let start = g.round_path_x(first_row as u64) + (g.round_path_m - g.pair_pitch_m) / 2.0;
     std::thread::scope(|s| {
         for wide in [0.9f32, 4.1] {
-            let (module, here) = (&module, &here);
+            let (module, here, p) = (&module, &here, &p);
             s.spawn(move || {
                 let ev = Evaluator::new(module);
                 let n = (g.pair_pitch_m * 2.0 / f64::from(wide)).round() as usize;
                 let step = g.pair_pitch_m * 2.0 / n as f64;
-                let line = |off: f64, round: f64| -> Vec<f32> { (0..n).map(|i| floor_at(&ev, here, -300.0 + (i as f64 + off) * step, round, wide).0[1]).collect() };
-                let wanted = 2.0 * of_street * share * kind[3][2] * kind[4][1] * kind[0][3] / step as f32;
+                let line = |off: f64, round: f64| -> Vec<f32> { (0..n).map(|i| floor_at(&ev, here, start - g.length_m / 2.0 + (i as f64 + off) * step, round, wide).0[1]).collect() };
+                let rounds: Vec<f64> = (0..30).map(|i| far - 60.0 + 4.5 * f64::from(i)).collect();
+                // How brightly the two shine there, by the file's numbers.
+                let shines = |round: f64| (first_row..first_row + 2).map(|row| p.shines.lively(g, Street::Round, (row, block), (g.round_path_x(row as u64) + g.round_path_m / 2.0, round + here.rings[0].round_m))).sum::<f32>();
+                let wanted = of_street * light / step as f32 * rounds.iter().map(|r| shines(*r)).sum::<f32>() / 30.0;
                 // Their patches differ from place to place: the average of many lines, half a block of them.
-                let sent = (0..30).map(|i| line(0.0, far - 60.0 + 4.5 * f64::from(i)).iter().sum::<f32>()).sum::<f32>() / 30.0;
+                let sent = rounds.iter().map(|r| line(0.0, *r).iter().sum::<f32>()).sum::<f32>() / 30.0;
                 assert!((sent / wanted - 1.0).abs() < 0.2, "a pixel {wide} m wide: a line sends {} of what lies in it", sent / wanted);
                 let (mut before, mut most, mut peak) = (None::<Vec<f32>>, 0.0f32, 0.0f32);
                 let first: f32 = line(0.0, far - 60.0).iter().sum();
@@ -679,18 +702,25 @@ fn a_reflector_answers_your_own_lamp() {
     assert!(sent * 500.0 < 1.0, "{sent}");
 }
 
-/// How much of a view of a sidewalk `wide_m` wide is covered by more than five pairs of light and dark, each a tenth
-/// of white apart (BT.1702-3, docs/reference/findings/2026-12-23-flash-and-pattern-limits.md, B5): on the darkest street,
-/// the sidewalk alone in view and the eye used to it, from `up` metres, `down` degrees down, `round` degrees off its way.
-fn striped(deal: &Deal, kind: &[[f32; 4]; KIND_ROWS], wide_m: f32, [up, down, round]: [f32; 3]) -> f32 {
+/// How much of a view of sidewalks (how far to the side the middle of each is, and how wide) is covered by more than five pairs of
+/// light and dark, each a tenth of white apart (BT.1702-3, docs/reference/findings/2026-12-23-flash-and-pattern-limits.md, B5): in
+/// `lux` of daylight, or with none on the darkest street, the eye used to it, from `up` metres, `down` degrees down, `round`
+/// degrees off their way. As sharp as on a screen 1440 dots high.
+fn striped(deal: &Deal, kind: &[[f32; 4]; KIND_ROWS], lux: f32, walks: &[(f32, f32)], [up, down, round]: [f32; 3]) -> f32 {
     // A wide screen (21:9), which takes in the most bands beside each other.
     const W: usize = 168;
     const H: usize = 72;
     const LONG: f32 = H as f32 * 0.785;
-    let half = [wide_m * 0.5, 37.0];
     let module = Evaluator::parse(&shader(Some(kind))).expect("the part parses");
     let ev = Evaluator::new(&module);
     let ((sd, cd), (sr, cr)) = (down.to_radians().sin_cos(), round.to_radians().sin_cos());
+    let of_day = lux / std::f32::consts::PI;
+    // As `path_average` of the shader: how bright the stones are on average, by their glow (4) or by day (8).
+    let bright = |tone: f32, thin: f32, share: f32, first: usize| {
+        let of = |k: usize| light::luminance([kind[first + k][0], kind[first + k][1], kind[first + k][2]]);
+        let (own, strewn) = (of(0) + (of(1) - of(0)) * tone, of(2) + (of(3) - of(2)) * kind[2][3]);
+        own + (strewn - own) * (thin / share.max(1.0e-4)).min(1.0)
+    };
     let nits = |x: usize, y: usize| {
         // A view 65 degrees high.
         let (a, b) = ((x as f32 + 0.5 - W as f32 * 0.5) / LONG, (H as f32 * 0.5 - y as f32 - 0.5) / LONG);
@@ -700,16 +730,26 @@ fn striped(deal: &Deal, kind: &[[f32; 4]; KIND_ROWS], wide_m: f32, [up, down, ro
         }
         let t = up / -rise;
         let (dx, dz) = ((ahead * sr + a * cr) * t, (ahead * cr - a * sr) * t);
-        if dx.abs() > half[0] || dz.abs() > half[1] {
-            return 0.003;
+        // A road and grass beside them.
+        let beside = 0.003 + 0.14 * of_day;
+        let Some((n, (middle, wide_m))) = walks.iter().copied().enumerate().find(|(_, w)| (dx - w.0).abs() <= w.1 * 0.5) else { return beside };
+        let half = [wide_m * 0.5, 37.0];
+        if dz.abs() > half[1] {
+            return beside;
         }
         let steep = -rise / (a * a + b * b + 1.0).sqrt();
-        let (px, far) = (t / LONG, dx.hypot(dz).max(1.0e-3));
+        let (px, far) = (t / (1440.0 * 0.785), dx.hypot(dz).max(1.0e-3));
         let wide = v2((px * dz / far).hypot(px / steep * dx / far), (px * dx / far).hypot(px / steep * dz / far));
-        let args = vec![Value::vec(&[0.0, 0.0, deal.thick.0, deal.thick.1]), Value::U32(deal.pattern as u32), v2(dx, dz), v2(half[0], half[1]), wide, Value::F32(0.3)];
-        let share = ev.call("path_share", args).expect("path_share runs").floats().unwrap()[0];
-        let c = &kind[4];
-        share * kind[3][2] * kind[0][3] * light::luminance([c[0], c[1], c[2]]) * light::LUX_PER_UNIT + 0.002
+        let town = Value::vec(&[0.0, 0.0, deal.thick.0, deal.thick.1]);
+        let args = vec![town, Value::U32(deal.pattern as u32), v2(dx - middle, dz), v2(half[0], half[1]), wide, Value::F32(0.3 + 0.3 * n as f32), Value::F32(kind[2][2])];
+        let lies = ev.call("path_share", args).expect("path_share runs").floats().unwrap();
+        let (share, tone, thin) = (lies[0], lies[1], deal.thick.0);
+        let covers = share * (kind[3][0] + (kind[3][1] - kind[3][0]) * share);
+        let sent = covers * kind[3][2] * (1.0 + BED) * bright(tone, thin, share, 4) * light::LUX_PER_UNIT;
+        let sand = light::luminance([kind[1][0], kind[1][1], kind[1][2]]);
+        let takes = kind[2][0] * (share - thin).max(0.0);
+        let sand = sand + (bright(tone, 0.0, 1.0, 8) * 1.15 - sand) * takes;
+        sent + 0.002 + of_day * (sand + (bright(tone, thin, share, 8) - sand) * covers)
     };
     let seen: Vec<f32> = (0..W * H).map(|i| nits(i % W, i / W)).collect();
     let look = Look::parse(humanity_core::embedded_data::LIGHTING_EXPOSURE_RON).expect("the eye's file reads");
@@ -737,36 +777,100 @@ fn striped(deal: &Deal, kind: &[[f32; 4]; KIND_ROWS], wide_m: f32, [up, down, ro
     marked.iter().filter(|m| **m).count() as f32 / marked.len() as f32
 }
 
-/// NO STRONG STRIPES. Swirls and waves are bands, and a row of flowers has bands in it too. On a sidewalk of the shipped
-/// width they stay under 40% of the view from every height; on one as wide as the whole street they would not, which
-/// shows that this can fail.
+/// NO STRONG STRIPES, by day or by night, with one sidewalk in view or both of a street. Bands, whorls and flowers in a row stay
+/// under 40% of the view from every height; on a sidewalk as wide as the whole street they would not, which shows that this can
+/// fail.
 /// Seen red (2026-12-24), when a whorl stood right beside the next: "Swirls from [1.75, 90.0, 90.0]: strong stripes over 57%
 /// of the view". And (2026-12-25) while a sunflower was seeds from its middle to its rim, close to the next: "Sunflowers from
 /// [1.75, 90.0, 90.0]: strong stripes over 58% of the view".
 #[test]
 fn no_pattern_fills_the_view_with_strong_stripes() {
-    let p = shipped();
-    // From where each of them shows the most bands, of 312 views counted in a script (35% is the most).
-    let views = [[1.0, 20.0, 0.0], [1.6, 75.0, 90.0], [1.75, 45.0, 45.0], [1.75, 90.0, 90.0], [2.2, 90.0, 90.0], [3.0, 75.0, 90.0], [3.6, 65.0, 90.0], [3.6, 75.0, 90.0]];
-    let wide = p.sidewalks.iter().map(|w| w.wide_m).fold(0.0, f32::max);
+    let (p, noon) = (shipped(), the_day().day.lux);
+    let main: Vec<(f32, f32)> = p.sidewalks.iter().filter(|w| w.street == Street::Main).map(|w| (w.middle_m - 5.75, w.wide_m)).collect();
+    let one = [(0.0, main[0].1)];
+    // From where each of them shows the most bands, of some 250 views each by night and by day counted in a script (33% is the most).
+    let views: [(&[(f32, f32)], [f32; 3]); 8] = [
+        (&one, [1.75, 45.0, 45.0]), (&one, [2.2, 90.0, 90.0]), (&one, [4.5, 90.0, 90.0]), (&one, [6.0, 65.0, 90.0]),
+        (&main, [7.0, 90.0, 45.0]), (&main, [9.0, 90.0, 60.0]), (&main, [9.0, 90.0, 90.0]), (&main, [12.0, 90.0, 60.0]),
+    ];
     let bands = [Pattern::Swirls, Pattern::Waves, Pattern::Sunflowers, Pattern::Mandalas].map(|k| p.deals.iter().find(|d| d.pattern == k).expect("a town is dealt it"));
     std::thread::scope(|s| {
-        let kind = |d: &Deal| p.stones[p.kind(d).unwrap()].rows(1.0);
-        let full = s.spawn({ let k = kind(bands[1]); let d = bands[1]; move || striped(d, &k, 7.0, [3.5, 90.0, 0.0]) });
+        let kind = |d: &Deal, left: f32| p.stones[p.kind(d).unwrap()].rows(left);
+        let full = s.spawn({ let (d, k) = (bands[1], kind(bands[1], 1.0)); move || striped(d, &k, 0.0, &[(0.0, 7.0)], [3.5, 90.0, 0.0]) });
         let mut all = Vec::new();
         for d in bands {
-            for view in views {
-                let k = kind(d);
-                all.push((d, view, s.spawn(move || striped(d, &k, wide, view))));
+            for (n, (walks, view)) in views.into_iter().enumerate() {
+                // By day a sidewalk and its stones are more alike: a few views are enough.
+                for lux in if [1, 4, 6].contains(&n) { vec![0.0, noon] } else { vec![0.0] } {
+                    // By day they are full of light too, which nobody sees beside the sun's.
+                    let k = kind(d, 1.0);
+                    all.push((d, lux, walks.len(), view, s.spawn(move || striped(d, &k, lux, walks, view))));
+                }
             }
         }
-        for (d, view, run) in all {
+        for (d, lux, walks, view, run) in all {
             let got = run.join().expect("it runs");
-            assert!(got <= 0.4, "{:?} from {view:?}: strong stripes over {:.0}% of the view", d.pattern, got * 100.0);
+            assert!(got <= 0.4, "{:?} on {walks} in {lux} lux from {view:?}: strong stripes over {:.0}% of the view", d.pattern, got * 100.0);
         }
         let full = full.join().expect("it runs");
         assert!(full > 0.4, "over the whole street the limit is passed: {full}");
     });
+}
+
+/// THE TOWN CENTRES SHINE, and the quiet streets less: by the centre of a town its own street has all of the light, halfway to the
+/// next town another has little more than the file's `quiet` of it, and no two of those are quite alike.
+#[test]
+fn the_town_centres_shine() {
+    let (plan, p) = (the_plan(), shipped());
+    let g = &plan.rings[0].grid;
+    let module = Evaluator::parse(&shader(None)).expect("the part parses");
+    let ev = Evaluator::new(&module);
+    let how = [0.0, p.shines.quiet, p.shines.reach_m, p.shines.differs];
+    let town = g.blocks as i64 / i64::from(p.towns);
+    let mut quiet = Vec::new();
+    for (path, along) in [(0, 0.0), (0, 400.0), (1, 60.0), (3, 60.0), (4, -200.0), (5, 60.0), (60, 60.0)] {
+        let kind = if g.ways_round().is_town(path) { Street::Main } else { Street::Avenue };
+        let at = (centre_m(g) + along, g.ways_round().path(path).0);
+        let here = p.shines.lively(g, kind, (4, path), at);
+        let from = v2(along as f32, (at.1 - (path as f64 / town as f64).round() * g.ways_round().group()) as f32);
+        let args = vec![Value::vec(&how), from, Value::Bool(kind == Street::Main), Value::Vector(vec![Value::I32(path as i32), Value::I32(29)])];
+        let shown = ev.call("path_lively", args).expect("path_lively runs").floats().unwrap()[0];
+        assert!((shown - here).abs() < 1.0e-3, "path {path}, {along} m from the centre: the shader has {shown}, not {here}");
+        if (path, along) == (0, 0.0) {
+            assert!(here > 0.99, "a town's own street by its centre: {here}");
+        }
+        if (3..=5).contains(&path) {
+            assert!((p.shines.quiet * (1.0 - p.shines.differs)..p.shines.quiet * 1.3).contains(&here), "path {path}, between two towns: {here}");
+            quiet.push(here);
+        }
+    }
+    assert!(quiet.iter().all(|a| quiet.iter().filter(|b| *a == *b).count() == 1), "{quiet:?}");
+}
+
+/// A TOWN RUNS INTO THE NEXT: where two of them meet halfway, the light on both sides of the avenue between them has the same color,
+/// and further off each has its own.
+#[test]
+fn a_town_runs_into_the_next() {
+    let (plan, day, p) = (the_plan(), the_day(), shipped());
+    let g = &plan.rings[0].grid;
+    let half = (g.blocks as f64 / f64::from(p.towns) / 2.0).floor();
+    let walk = walk(&p, Street::Round);
+    // The street round the ring next to the row of the centres, so many blocks round: the color of a wide piece of its stones.
+    let along = g.round_path_x(g.mid_pair()) + f64::from(walk.middle_m);
+    let color = |blocks: f64| {
+        let round = g.ways_round().from_evened(blocks * g.block_pitch_m);
+        let here = seen_from(&plan, &day, 60.0, along, round);
+        let module = Evaluator::parse(&shader(Some(&p.rows(&here, None, &[], &[])))).expect("the part parses");
+        let c = floor_at(&Evaluator::new(&module), &here, 0.0, 0.0, 0.4).0;
+        let all = c.iter().sum::<f32>();
+        assert!(all > 0.0, "{blocks} blocks round nothing glows");
+        c.map(|v| v / all)
+    };
+    let off = |a: [f32; 3], b: [f32; 3]| (0..3).map(|k| (a[k] - b[k]).abs()).sum::<f32>();
+    let (one, other) = (color(half - 0.1), color(half + 0.1));
+    assert!(off(one, other) < 0.06, "where the towns meet the light goes from {one:?} to {other:?}");
+    let (here, there) = (color(0.6), color(2.0 * half - 0.6));
+    assert!(off(here, there) > 0.3 && off(one, here) > 0.1 && off(one, there) > 0.1, "{here:?}, {one:?}, {there:?}");
 }
 
 /// THE PICTURES: a ring's streets as the shader itself draws their stones, on a graphics card: along Main Street in the
@@ -791,7 +895,7 @@ fn snapshot_glow_stones() {
     let (nets, names) = ([Net::lay(ways, g, p.towns, &doors, Some(home))], crate::engine::street_names::drawn(ways, &data_dir()));
     // From the crossing by the town centre: this far on along the street, across it from its start, and up.
     let crossing = g.round_path_x(g.pairs / 2);
-    let draw_of = |p: &Paths, name: &str, hour: f32, lux: f32, lamp_cd: f32, [on, across, up]: [f64; 3], turn: f32, down: f32| {
+    let draw_of = |p: &Paths, size: (u32, u32), name: &str, hour: f32, lux: f32, lamp_cd: f32, [on, across, up]: [f64; 3], turn: f32, down: f32| {
         let mut here = seen_from(&plan, &day, up, crossing + on, across - g.town_path_m / 2.0);
         here.hour = hour;
         let mut buffer = vec![[0.0, 0.0, f32::from_bits(1), f32::from_bits(1)]];
@@ -799,19 +903,20 @@ fn snapshot_glow_stones() {
         buffer.extend(p.rows(&here, Some(&GrassNow { cover: 0.0, ..GrassNow::at(Some(&glow), &day, hour, 1.0, (1.0, 0.6)) }), &nets, &names));
         let how = [
             [turn.to_radians(), down.to_radians(), up as f32, g.radius_m as f32],
-            [SIZE.0 as f32, SIZE.1 as f32, light::units(lux, [1.0; 3]) / std::f32::consts::PI, light::units(lamp_cd, [1.0; 3])],
+            [size.0 as f32, size.1 as f32, light::units(lux, [1.0; 3]) / std::f32::consts::PI, light::units(lamp_cd, [1.0; 3])],
             [(g.margin_m - crossing - on) as f32, (g.length_m - g.margin_m - crossing - on) as f32, 0.0, 0.0],
         ];
-        let seen = run(&gpu, &buffer, &how, SIZE);
-        save(name, &seen, &look, SIZE);
+        let seen = run(&gpu, &buffer, &how, size);
+        save(name, &seen, &look, size);
     };
-    let draw = |name: &str, hour, lux, lamp, stands, turn, down| draw_of(&p, name, hour, lux, lamp, stands, turn, down);
+    let draw = |name: &str, hour, lux, lamp, stands, turn, down| draw_of(&p, SIZE, name, hour, lux, lamp, stands, turn, down);
     // On the far sidewalk, where the lines lie too: by its inner edge, or in its middle.
     let walking = [12.0, 9.2, 1.7];
     draw("glow_stones_dusk", day.dusk_h, 60.0, 0.0, walking, 0.0, 18.0);
     draw("glow_stones_midnight", 0.0, 8.0, 0.0, walking, 0.0, 18.0);
     draw("glow_stones_noon", 12.0, day.day.lux, 0.0, walking, 0.0, 18.0);
     draw("glow_stones_close", 21.0, 8.0, 0.0, [22.0, 10.5, 0.7], 0.0, 55.0);
+    draw("glow_stones_close_by_day", 12.0, day.day.lux, 0.0, [22.0, 10.5, 0.7], 0.0, 55.0);
     draw("glow_stones_lines", 21.0, 8.0, 0.0, [-11.0, 10.5, 1.7], 0.0, 32.0);
     draw("glow_stones_lines_by_day", 12.0, day.day.lux, 0.0, [-11.0, 10.5, 1.7], 0.0, 32.0);
     draw("glow_stones_road_and_lamp", 0.0, 0.5, 1500.0, [-1.0, 7.1, 1.7], 0.0, 12.0);
@@ -820,14 +925,24 @@ fn snapshot_glow_stones() {
     draw("glow_stones_avenue", 21.0, 8.0, 0.0, [12.0, third + 5.4, 1.7], 0.0, 24.0);
     draw("glow_stones_round_street", 21.0, 8.0, 0.0, [3.0, 30.0, 1.7], 90.0, 24.0);
     draw("glow_stones_overhead", 0.0, 2.0, 0.0, walking, 70.0, -22.0);
+    draw("glow_stones_from_200_m", 0.0, 2.0, 0.0, [0.0, 5.75, 200.0], 60.0, 20.0);
     draw("glow_stones_from_high_up", 0.0, 2.0, 0.0, [0.0, 5.75, 900.0], 60.0, 20.0);
-    // Two other towns' patterns, as if the first town had been dealt them, and without the lines that cross them there.
-    for (pattern, name) in [(Pattern::Sunflowers, "glow_stones_sunflowers"), (Pattern::Mandalas, "glow_stones_mandalas")] {
+    draw("glow_stones_across_the_ring", 0.0, 2.0, 0.0, [0.0, 5.75, g.radius_m - 1.0], 90.0, 0.0);
+    // Where the most stripes are in view: straight down on a wide screen, both sidewalks across it and along it, and the ring's far
+    // side straight overhead.
+    const WIDE: (u32, u32) = (2520, 1080);
+    for (name, stands, turn, down) in [("down_across", [30.0, 5.75, 9.0], 90.0, 89.0), ("down_along", [30.0, 5.75, 7.0], 0.0, 89.0), ("far_side", [0.0, 5.75, 1.7], 90.0, -89.0), ("down_from_600_m", [0.0, 5.75, 600.0], 90.0, 89.0)] {
+        draw_of(&p, WIDE, &format!("glow_stones_{name}"), 0.0, 2.0, 0.0, stands, turn, down);
+    }
+    draw_of(&p, WIDE, "glow_stones_down_across_by_day", 12.0, day.day.lux, 0.0, [30.0, 5.75, 9.0], 90.0, 89.0);
+    // Three other towns' patterns, as if the first town had been dealt them, and without the lines that cross them there.
+    for (pattern, name) in [(Pattern::Sunflowers, "glow_stones_sunflowers"), (Pattern::Mandalas, "glow_stones_mandalas"), (Pattern::Waves, "glow_stones_waves")] {
         let mut other = shipped();
         let at = other.deals.iter().position(|d| d.pattern == pattern).expect("a town is dealt it");
         other.deals.swap(0, at);
         other.ways = None;
-        draw_of(&other, name, 21.0, 8.0, 0.0, [20.0, 10.5, 1.7], 0.0, 48.0);
+        draw_of(&other, SIZE, name, 21.0, 8.0, 0.0, [20.0, 10.5, 1.7], 0.0, 40.0);
+        draw_of(&other, SIZE, &format!("{name}_by_day"), 12.0, day.day.lux, 0.0, [20.0, 10.5, 1.7], 0.0, 40.0);
     }
 }
 
@@ -867,7 +982,7 @@ fn ground(xy: vec2<f32>) -> vec3<f32> {
 }
 fn land(p: vec3<f32>, round: f32) -> vec3<f32> {
     let ring = surface_marks[0].w + PATH_HEAD;
-    let near = path_streets(path_row(ring + 2u), path_row(ring + 3u), vec2<f32>(p.x, round));
+    let near = path_streets(path_row(ring + 3u), path_row(ring + 4u), vec2<f32>(p.x, round));
     let half = select(3.75, 5.75, near.own);
     let slab = 0.92 + 0.16 * lattice_hash(vec2<i32>(floor(vec2<f32>(near.across, near.stretch) * 2.0)));
     if (abs(near.across) < half) {
@@ -895,7 +1010,11 @@ fn land(p: vec3<f32>, round: f32) -> vec3<f32> {
         let s = path_stones(p, up, -way(xy), ground(xy + vec2<f32>(1.0, 0.0)) - p, ground(xy + vec2<f32>(0.0, 1.0)) - p, plain);
         let n = normalize(s.on.normal + s.lean);
         let light = max(dot(n, normalize(up + vec3<f32>(0.5, 0.0, 0.4))), 0.0) * 1.19;
-        let shine = pow(max(dot(n, normalize(normalize(up + vec3<f32>(0.5, 0.0, 0.4)) - way(xy))), 0.0), 60.0) * (1.0 - s.on.roughness);
+        // What the sun shines back off glaze or sand: the usual lobe (GGX) of its roughness, four parts in a hundred straight on.
+        let half_way = max(dot(n, normalize(normalize(up + vec3<f32>(0.5, 0.0, 0.4)) - way(xy))), 0.0);
+        let a2 = pow(max(s.on.roughness, 0.1), 4.0);
+        let lobe = half_way * half_way * (a2 - 1.0) + 1.0;
+        let shine = 0.01 * a2 / (lobe * lobe);
         let lamp = how[1].w / dot(p, p) * smoothstep(0.93, 0.985, dot(way(xy), way(how[1].xy * 0.5)));
         sum = sum + (s.on.albedo * light + shine) * how[1].z + s.sends;
         sum = sum + lamp * (s.on.albedo * (abs(dot(n, way(xy))) / 3.14159) + s.gives_back * 0.8);

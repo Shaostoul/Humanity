@@ -167,7 +167,7 @@ fn the_shader_reads_the_table() {
     }
 }
 
-/// THE FIVE LOOKS: none reaches past its dark rim, each is another shape than the others, goes on without a seam where one
+/// THE FIVE LOOKS: none reaches further to the side than a line is drawn, each is another shape than the others, goes on without a seam where one
 /// piece of street ends and the next begins, and from far off, where it is a plain band, is as bright as from near.
 /// Seen red (2026-12-25), with the bolt's average a quarter too wide: "look 2: it covers 0.015727943 m to each side, and
 /// 0.0197 from far off".
@@ -186,7 +186,8 @@ fn every_look_is_its_own_and_keeps_its_light() {
             let u = ((i % across) as f32 + 0.5) / across as f32 * 0.2 - 0.1;
             let s = ((i / across) as f32 + 0.5) / along as f32 * 6.8;
             let d = shape(look, u, s, long);
-            assert!(d > 0.0 || u.abs() < 0.085, "look {look} reaches {u} m to the side");
+            // Laid smaller, and with its outline (WAY_SCALE, WAY_RIM, WAY_REACH).
+            assert!(d > 0.0 || u.abs() * 0.62 + 0.011 < 0.07, "look {look} reaches {u} m to the side");
             inside.push(d < 0.0);
         }
         let covers = inside.iter().filter(|i| **i).count() as f32 / inside.len() as f32 * 0.1;

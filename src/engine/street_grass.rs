@@ -14,7 +14,7 @@ use humanity_terrain::planet_chunks::{grass_far_m, grass_live_emerge};
 
 use crate::engine::tread::Underfoot;
 use crate::renderer::mesh::GrassInstance;
-use crate::engine::path_stones::{Grass, Street};
+use crate::engine::path_stones::{Grass, Shines, Street};
 
 /// How far the eye goes before the tufts round it are looked up again, metres. They grow from nothing at the edge, so
 /// they are looked up this much further out.
@@ -69,6 +69,11 @@ impl NearStreet<'_> {
         self.floor.standing(self.floor.origin_x + self.floor.ends_x[0] + at, turn)
     }
 
+    /// So far along it, by its near edge: metres along the ring from its fore end, and round it.
+    pub(crate) fn on_ring(&self, along: f64) -> (f64, f64) {
+        if self.runs_along { (self.from.0 + along, self.from.1) } else { (self.from.1, self.from.0 + along) }
+    }
+
     /// Up from a plate turned so far, and the way along the street on it, in the plan.
     pub(crate) fn ways(&self, turned: f64) -> (DVec3, DVec3) {
         let (s, c) = (turned.sin(), turned.cos());
@@ -113,9 +118,10 @@ pub(crate) fn dice(square: [i64; 4], k: u32) -> f32 {
     (h >> 8) as f32 / 16_777_216.0
 }
 
-/// The tufts within `far_m` of `eye`, of so many as the person asked for (`cover`, 1 is all). `open`: where along the avenues
+/// The tufts within `far_m` of `eye`, of so many as the person asked for (`cover`, 1 is all). `shines`: how brightly which streets
+/// glow. `open`: where along the avenues
 /// the strips are paved (`Paths::open_m`).
-fn gather(grass: &Grass, open: &[(f32, f32)], rings: &[(&RingGrid, &Floor)], eye: DVec3, far_m: f64, cover: f32) -> Vec<Tuft> {
+fn gather((grass, shines, open): (&Grass, &Shines, &[(f32, f32)]), rings: &[(&RingGrid, &Floor)], eye: DVec3, far_m: f64, cover: f32) -> Vec<Tuft> {
     let mut out = Vec::new();
     let side = 1.0 / f64::from(grass.per_m2).sqrt();
     let cells = |len: f64| (len / side).floor().max(1.0) as i64;
@@ -128,6 +134,7 @@ fn gather(grass: &Grass, open: &[(f32, f32)], rings: &[(&RingGrid, &Floor)], eye
                     let at = ((y as f64 + 0.5) * side + grid.round_path_m) as f32;
                     strip.street.runs_along() && open.iter().any(|o| (o.0..o.1).contains(&at))
                 };
+                let lively = |y: i64| shines.lively(grid, strip.street, (street.row, street.block), street.on_ring((y as f64 + 0.5) * side));
                 for y in (first..last).filter(|y| !paved(*y)) {
                     for x in 0..cells(f64::from(strip.across.1 - strip.across.0)) {
                         let d = |k: u32| dice([street.row * 8 + n as i64, street.block, x, y], k);
@@ -150,7 +157,7 @@ fn gather(grass: &Grass, open: &[(f32, f32)], rings: &[(&RingGrid, &Floor)], eye
                             yaw: d(7) * 6.283,
                             phase: d(8) * std::f32::consts::TAU,
                             color: GrassInstance::pack_color([(g[0] + dry * g[1]) * tone, g[1] * tone, g[2] * tone]),
-                            bright: Grass::DIMMEST + (1.0 - Grass::DIMMEST) * d(9),
+                            bright: (Grass::DIMMEST + (1.0 - Grass::DIMMEST) * d(9)) * lively(y),
                         });
                         if out.len() >= MOST {
                             return out;
@@ -167,11 +174,11 @@ impl StreetGrass {
     /// This frame's tufts in render space, for an eye at `eye` (the plan's metres) that looks from and along `looks` (render
     /// space): how far each leans and how bright its tips are, by the feet near it. `cover` is how much grass the person
     /// asked for, and `times` how much brighter a step makes it.
-    pub(crate) fn place(&mut self, (grass, open): (&Grass, &[(f32, f32)]), rings: &[(&RingGrid, &Floor)], eye: DVec3, to_render: &Pose, looks: (Vec3, Vec3), (cover, times): (f32, f32), feet: Option<&Underfoot>) -> Vec<GrassInstance> {
+    pub(crate) fn place(&mut self, on: (&Grass, &Shines, &[(f32, f32)]), rings: &[(&RingGrid, &Floor)], eye: DVec3, to_render: &Pose, looks: (Vec3, Vec3), (cover, times): (f32, f32), feet: Option<&Underfoot>) -> Vec<GrassInstance> {
         let far = f64::from(grass_far_m());
         let keeps = humanity_core::reuse::enabled() && self.from.is_some_and(|(at, c)| c == cover && at.distance_squared(eye) < AGAIN_M * AGAIN_M);
         if !keeps {
-            self.tufts = gather(grass, open, rings, eye, far + AGAIN_M, cover);
+            self.tufts = gather(on, rings, eye, far + AGAIN_M, cover);
             self.from = Some((eye, cover));
         }
         let mut out = Vec::with_capacity(self.tufts.len());
@@ -208,8 +215,9 @@ mod tests {
     /// An eye that looks nowhere sees what is behind it too.
     const ALL_ROUND: (Vec3, Vec3) = (Vec3::ZERO, Vec3::ZERO);
 
-    fn shipped() -> Grass {
-        Paths::parse(humanity_core::embedded_data::MARKS_PATHS_RON).expect("the shipped paths read").grass.expect("grass stands beside the streets")
+    fn shipped() -> (Grass, Shines) {
+        let p = Paths::parse(humanity_core::embedded_data::MARKS_PATHS_RON).expect("the shipped paths read");
+        (p.grass.expect("grass stands beside the streets"), p.shines)
     }
 
     /// THE TUFTS STAND IN THEIR STRIPS, on the ring's own ground, as thick as the file says and none where an avenue's strip is
@@ -220,10 +228,10 @@ mod tests {
     fn everybody_sees_the_same_tufts_beside_the_streets() {
         let (plan, _, floor) = world_plan(&std::path::Path::new(env!("HUMANITY_REPO_ROOT")).join("data")).expect("the world ship generates");
         let grid = &plan.rings[0].grid;
-        let grass = shipped();
+        let (grass, shines) = shipped();
         let x0 = floor.origin_x + floor.ends_x[0];
         let open = the_openings();
-        let see = |eye: DVec3| gather(&grass, open, &[(grid, &floor)], eye, 12.0, 1.0);
+        let see = |eye: DVec3| gather((&grass, &shines, open), &[(grid, &floor)], eye, 12.0, 1.0);
         let (mut in_strip, mut all) = (vec![0usize; grass.strips.len()], Vec::new());
         // By a crossing, where both kinds of street have some: a town's own street with the one round the ring, and another avenue.
         for (kind, path) in [(Street::MainCrossing, 0), (Street::Crossing, 2)] {
@@ -239,7 +247,7 @@ mod tests {
             }
             assert!(shared > 300, "{shared}");
             // Half as many for a person who asked for half, and each of them one of the others.
-            let half = gather(&grass, open, &[(grid, &floor)], one, 12.0, 0.5);
+            let half = gather((&grass, &shines, open), &[(grid, &floor)], one, 12.0, 0.5);
             assert!((0.45..0.55).contains(&(half.len() as f32 / a.len() as f32)), "{} of {}", half.len(), a.len());
             assert!(half.iter().all(|t| a.contains(t)));
             all.extend(a);
@@ -283,7 +291,8 @@ mod tests {
     fn the_tufts_are_kept_while_the_eye_stays_near() {
         let (plan, _, floor) = world_plan(&std::path::Path::new(env!("HUMANITY_REPO_ROOT")).join("data")).expect("the world ship generates");
         let grid = &plan.rings[0].grid;
-        let grass = (&shipped(), the_openings());
+        let (grass, shines) = shipped();
+        let grass = (&grass, &shines, the_openings());
         let x0 = floor.origin_x + floor.ends_x[0];
         let eye = |on: f64| floor.standing(x0 + 400.0 + on, 0.0).0;
         let mut kept = StreetGrass::default();

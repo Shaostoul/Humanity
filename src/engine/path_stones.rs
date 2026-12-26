@@ -19,6 +19,7 @@ use humanity_ship::sunline::Sunline;
 use humanity_terrain::planet_chunks::{grass_far_m, grass_layer_on};
 use serde::Deserialize;
 
+use crate::renderer::lattice_noise::lattice_hash;
 use crate::renderer::light;
 use crate::engine::way_lines::{Name, Net, Places, Ways};
 
@@ -39,17 +40,63 @@ pub struct Stones {
     pub id: String,
     pub cell_m: f32,
     pub stone_m: (f32, f32),
-    pub glow: Vec<([f32; 3], f32)>,
+    /// Those the pattern is drawn with, and those strewn over all of it.
+    pub pattern: Vec<Color>,
+    pub strewn: Vec<Color>,
     pub nits: f32,
     pub halves_h: f32,
     pub held: f32,
-    pub by_day: Vec<[f32; 3]>,
     pub bed: [f32; 3],
     pub bed_hides: f32,
+    /// How much of the pattern's color the bed between its stones takes.
+    pub bed_takes: f32,
     pub proud: f32,
-    /// Of an average square that holds a stone (`sums`), worked out once when the file is read.
+    /// Of an average square that holds a stone (`add_up`), worked out once when the file is read.
     #[serde(skip)]
     pub sums: [f32; 4],
+}
+
+/// One color of a kind of stones: what it glows, what it is by day, and how many of its like have it.
+#[derive(Debug, Clone, Copy, PartialEq, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct Color {
+    pub glow: [f32; 3],
+    pub by_day: [f32; 3],
+    pub share: f32,
+}
+
+/// How brightly the streets glow, the file's `shines`: all of it round a town's centre, and `quiet` of it far from one; `reach_m`
+/// off a good third of the way back is left; and a street that is no town's own is up to `differs` dimmer than that by its number.
+#[derive(Debug, Clone, Copy, PartialEq, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct Shines {
+    pub quiet: f32,
+    pub reach_m: f32,
+    pub differs: f32,
+}
+
+impl Shines {
+    fn check(&self) -> Result<(), String> {
+        if !(0.0..=1.0).contains(&self.quiet) || !(0.0..=1.0).contains(&self.differs) || !(20.0..=5000.0).contains(&self.reach_m) {
+            return Err("quiet and differs go from 0 to 1, and reach_m from 20 to 5000".into());
+        }
+        Ok(())
+    }
+
+    /// Of a ring's street `street` by path `path` in row `row`, so far along the ring and round it from the lowest point of its floor,
+    /// 0 to 1: `path_lively` of the shader.
+    pub fn lively(&self, g: &RingGrid, street: Street, (row, path): (i64, i64), (along, round): (f64, f64)) -> f32 {
+        let group = g.ways_round().group();
+        let off = [along - centre_m(g), round - (round / group).round() * group].map(|v| (v / f64::from(self.reach_m)) as f32);
+        let number = if street.runs_along() { (path.rem_euclid(g.blocks as i64) as i32, 29) } else { (row as i32, 53) };
+        let dimmer = if street == Street::Main { 0.0 } else { self.differs * lattice_hash(number.0, number.1) };
+        (self.quiet + (1.0 - self.quiet) * (-off[0] * off[0] - off[1] * off[1]).exp()) * (1.0 - dimmer)
+    }
+}
+
+/// How far along a ring from its fore end the towns' centres are: the middle of the pair of rows that they stand in.
+fn centre_m(g: &RingGrid) -> f64 {
+    g.round_path_x(g.mid_pair()) + (g.pair_pitch_m + g.round_path_m) / 2.0
 }
 
 /// The kinds of street a ring has (data/ship/streets.ron says what they are laid in): along it, a town's own Main Street or
@@ -210,11 +257,12 @@ pub struct Deal {
 }
 
 /// data/marks/paths.ron.
-#[derive(Debug, Clone, Default, PartialEq, Deserialize)]
+#[derive(Debug, Clone, PartialEq, Deserialize)]
 #[serde(deny_unknown_fields)]
 pub struct Paths {
     pub stones: Vec<Stones>,
     pub sidewalks: Vec<Sidewalk>,
+    pub shines: Shines,
     #[serde(default)]
     pub roads: Vec<Paint>,
     #[serde(default)]
@@ -259,7 +307,7 @@ pub struct Here<'a> {
 /// All kinds, by the shader's number.
 const STREETS: [Street; 5] = [Street::Main, Street::Avenue, Street::Round, Street::MainCrossing, Street::Crossing];
 /// The rows a ring takes, and each kind of street on it.
-const RING_ROWS: usize = 4;
+const RING_ROWS: usize = 5;
 const STREET_ROWS: usize = 2;
 /// The most sidewalks and paints there can be: every pixel of a street asks each of its kind.
 const MOST_SIDEWALKS: usize = 8;
@@ -267,16 +315,19 @@ const MOST_PAINTS: usize = 32;
 /// The rows a paint takes, and the places where the planted strips are paved, two to a row.
 const PAINT_ROWS: usize = 4;
 const OPEN_ROWS: usize = humanity_ship::streets::MOST_OPENINGS.div_ceil(2);
-/// How many colors a kind can have, and how many rows of the buffer it takes.
-const COLORS: usize = 4;
-const KIND_ROWS: usize = 5 + 2 * COLORS;
+/// How many colors the pattern can have, and what is strewn over it; and how many rows of the buffer a kind takes.
+const COLORS: usize = 2;
+const KIND_ROWS: usize = 4 + 4 * COLORS;
 /// The glowing part of a tuft a metre tall, square metres of one side of its blades, each as bright as `grass_tip` of the
 /// shader makes it at its height: a test adds it up from the tuft that is drawn.
 const TIP_AREA: f32 = 0.09;
-/// The shader's PATH_HALO, PATH_HALO_WIDE and PATH_BED: a test compares the light the shader makes with these sums.
+/// The shader's PATH_HALO, PATH_HALO_WIDE, PATH_BED, PATH_DIM and PATH_GAPS: a test compares the light the shader makes with what
+/// these add up to.
 const HALO: f32 = 0.3;
-const HALO_WIDE: f32 = 0.2;
+const HALO_WIDE: f32 = 0.15;
 const BED: f32 = 0.18;
+const DIM: f32 = 0.14;
+const GAPS: f32 = 0.032;
 
 /// How much is left at `hour` (a 24-hour dial) of a glow that the day fills, 0 to 1: all while the day's light falls on it, then
 /// down to `held` of it, half of the way every `halves_h`, and there until the next day fills it.
@@ -288,20 +339,20 @@ pub(super) fn glow_left(day: &Sunline, hour: f32, halves_h: f32, held: f32) -> f
 
 impl Stones {
     fn check(&self) -> Result<(), String> {
-        let shares = self.by_day.iter().flatten().chain(&self.bed).chain(self.glow.iter().flat_map(|(c, s)| c.iter().chain([s])));
-        if shares.chain([&self.bed_hides, &self.proud, &self.held]).any(|v| !(0.0..=1.0).contains(v)) {
-            return Err("glow, held, by_day, bed, bed_hides and proud go from 0 to 1".into());
+        let colors = [&self.pattern, &self.strewn];
+        let shares = colors.into_iter().flatten().flat_map(|c| c.glow.iter().chain(&c.by_day).chain([&c.share])).chain(&self.bed);
+        if shares.chain([&self.bed_hides, &self.bed_takes, &self.proud, &self.held]).any(|v| !(0.0..=1.0).contains(v)) {
+            return Err("glow, by_day, share, held, bed, bed_hides, bed_takes and proud go from 0 to 1".into());
         }
         let (least, most) = self.stone_m;
-        if !(0.01..=0.5).contains(&self.cell_m) || !(least > 0.0 && least <= most && most <= self.cell_m) {
-            return Err("cell_m goes from 0.01 to 0.5, and stone_m from something up to cell_m".into());
+        if !(0.01..=0.5).contains(&self.cell_m) || !(least > 0.0 && least <= most && most <= self.cell_m * 1.2 + 1.0e-6) {
+            return Err("cell_m goes from 0.01 to 0.5, and stone_m from something up to 1.2 times cell_m".into());
         }
-        let all: f32 = self.glow.iter().map(|g| g.1).sum();
-        if !(1..=COLORS).contains(&self.glow.len()) || (all - 1.0).abs() > 0.01 {
-            return Err(format!("glow holds 1 to {COLORS} colors whose shares make 1, not {all}"));
-        }
-        if self.by_day.len() != self.glow.len() {
-            return Err(format!("by_day has a color for each of glow's: {}, not {}", self.glow.len(), self.by_day.len()));
+        for of in colors {
+            let all: f32 = of.iter().map(|c| c.share).sum();
+            if !(1..=COLORS).contains(&of.len()) || (all - 1.0).abs() > 0.01 {
+                return Err(format!("pattern and strewn each hold 1 to {COLORS} colors whose shares make 1, not {all}"));
+            }
         }
         if !(0.0..=200.0).contains(&self.nits) || !(self.halves_h > 0.0 && self.halves_h.is_finite()) {
             return Err("nits goes from 0 to 200, and halves_h is more than 0".into());
@@ -314,51 +365,101 @@ impl Stones {
         glow_left(day, hour, self.halves_h, self.held)
     }
 
-    /// The average glow color, and the average by day.
-    fn color(&self) -> [[f32; 3]; 2] {
-        let of = |c: &dyn Fn(usize) -> [f32; 3]| std::array::from_fn(|i| self.glow.iter().enumerate().map(|(k, g)| c(k)[i] * g.1).sum());
-        [of(&|k| self.glow[k].0), of(&|k| self.by_day[k])]
+    /// The average glow color of the pattern's own.
+    fn color(&self) -> [f32; 3] {
+        std::array::from_fn(|i| self.pattern.iter().map(|c| c.glow[i] * c.share).sum())
     }
 
-    /// Of an average square that holds a stone: the share it covers; the light it sends with its halo; that and what
-    /// the bed takes up; and how unlike each other squares are (the mean square over the square of the mean). The sums
-    /// of `path_stone` and `path_halo` in the shader.
+    /// Of an average square that holds a stone: the share it covers with none beside it, and among others; how bright it is
+    /// with its halo, for each bit that it covers; and how unlike each other squares are (the mean square of their light over the
+    /// square of the mean). A patch that repeats, added up spot by spot as `path_light` of the shader draws it from close by.
     fn add_up(&self) -> [f32; 4] {
-        const N: usize = 12;
-        let mid = |i: usize| (i as f32 + 0.5) / N as f32;
-        let wide = HALO_WIDE * self.cell_m;
-        let (mut area, mut light, mut square) = (0.0, 0.0, 0.0);
-        for i in 0..N * N * N {
-            let (a, b, g) = (mid(i % N), mid(i / N % N), mid(i / N / N));
-            let r = (self.stone_m.0 + (self.stone_m.1 - self.stone_m.0) * a * a * a) * 0.5 + 0.0015 * b;
-            let round = r * r * (0.65 + 0.35 * b);
-            let covers = std::f32::consts::PI * round / (self.cell_m * self.cell_m);
-            let halo = HALO * (0.6667 * r * wide + wide * wide * 0.16667) / round;
-            let sends = covers * (0.18 + 0.82 * g * g) * (1.0 + halo);
-            area += covers;
-            light += sends;
-            square += sends * sends;
+        const N: usize = 16;
+        const FINE: usize = 6;
+        struct Stone {
+            at: [f32; 2],
+            r: f32,
+            squash: f32,
+            turn: (f32, f32),
+            corner: [f32; 2],
+            bright: f32,
         }
-        let n = (N * N * N) as f32;
-        [area / n, light / n, light / n * (1.0 + BED), square / n / (light / n).powi(2)]
+        let two = |c: (i32, i32), by: (i32, i32)| {
+            let h = lattice_hash(c.0 + by.0, c.1 + by.1) * 4096.0;
+            [h.floor() / 4096.0, h.fract()]
+        };
+        let all: Vec<Stone> = (0..N * N).map(|i| {
+            let c = ((i % N) as i32, (i / N) as i32);
+            let (look, nudge, shape, corner, glows) = (two(c, (101, -37)), two(c, (3, 71)), two(c, (-59, 211)), two(c, (17, -9)), two(c, (13, 401)));
+            Stone {
+                at: nudge.map(|v| 0.5 + (v - 0.5) * 0.5),
+                r: 0.5 / self.cell_m * (self.stone_m.0 + (self.stone_m.1 - self.stone_m.0) * look[0].powf(0.65)),
+                squash: 0.7 + 0.3 * shape[0],
+                turn: (shape[1] * std::f32::consts::TAU).sin_cos(),
+                corner: corner.map(|v| v - 0.5),
+                bright: DIM + (1.0 - DIM) * glows[0] * glows[0],
+            }
+        }).collect();
+        let (mut covers, mut sends, mut by_stone) = ([0.0f32; 2], [0.0f32; 2], vec![0.0f32; N * N]);
+        for i in 0..(N * FINE).pow(2) {
+            let on = [i % (N * FINE), i / (N * FINE)].map(|v| (v as f32 + 0.5) / FINE as f32);
+            let first = on.map(|v| (v - 0.5).floor() as i32);
+            let four: [(usize, [f32; 2]); 4] = std::array::from_fn(|k| {
+                let c = [first[0] + (k & 1) as i32, first[1] + (k / 2) as i32];
+                let wrapped = c.map(|v| v.rem_euclid(N as i32) as usize);
+                let s = wrapped[1] * N + wrapped[0];
+                (s, [0, 1].map(|a| on[a] - c[a] as f32 - all[s].at[a]))
+            });
+            let dot = |d: [f32; 2]| d[0] * d[0] + d[1] * d[1];
+            for (k, &(n, d)) in four.iter().enumerate() {
+                let s = &all[n];
+                let others = four.iter().enumerate().filter(|(j, _)| *j != k).map(|(_, &(o, e))| {
+                    let apart = (d[0] - e[0]).hypot(d[1] - e[1]).max(1.0e-3);
+                    (dot(e) - all[o].r * all[o].r - dot(d) + s.r * s.r) / (2.0 * apart)
+                });
+                let inside = others.fold(9.0, f32::min);
+                // Along its longest and across it.
+                let (sn, cs) = s.turn;
+                let (a, b) = ((d[0] * cs + d[1] * sn) / s.r, (d[1] * cs - d[0] * sn) / (s.r * s.squash));
+                let l = dot(d).sqrt().max(1.0e-6);
+                let e = d.map(|v| v / l);
+                let corners = s.corner[0] * e[0] * (4.0 * e[0] * e[0] - 3.0) + s.corner[1] * e[1] * (3.0 - 4.0 * e[1] * e[1]);
+                const SHARP: f32 = 0.88;
+                let off2 = (a * a + b * b) * 0.8843 * (1.0 + 0.32 * SHARP * corners);
+                let t = ((off2.sqrt() - SHARP) / (1.0 - SHARP)).clamp(0.0, 1.0);
+                let whole = 1.0 - t * t * (3.0 - 2.0 * t);
+                for (of, inside) in [9.0, inside].into_iter().enumerate() {
+                    let cover = whole * (0.5 + (inside - GAPS) / 0.02).clamp(0.0, 1.0);
+                    let past = ((off2.sqrt() - 1.0) * s.r * s.squash.sqrt()).max(GAPS - inside);
+                    let halo = if past > 0.0 { HALO * (1.0 - past / HALO_WIDE).max(0.0).powi(2) } else { 0.0 };
+                    let light = s.bright * (cover * (1.0 + (0.2 - 0.4 * off2.min(1.0)) * SHARP) + halo);
+                    covers[of] += cover;
+                    sends[of] += light;
+                    if of == 1 {
+                        by_stone[n] += light;
+                    }
+                }
+            }
+        }
+        let squares = (N * N) as f32;
+        let square = by_stone.iter().map(|v| v * v).sum::<f32>() / squares;
+        let each = (FINE * FINE) as f32 * squares;
+        [covers[0] / each, covers[1] / each, 0.5 * (sends[0] / covers[0] + sends[1] / covers[1]), square / (sends[1] / squares).powi(2)]
     }
 
     /// Its rows for the shader, with this much of its glow left.
     fn rows(&self, left: f32) -> [[f32; 4]; KIND_ROWS] {
         let with = |c: [f32; 3], w: f32| [c[0], c[1], c[2], w];
-        let [c, by_day] = self.color();
+        let second = |of: &[Color]| of.get(1).map_or(0.0, |c| c.share);
+        let brightest = light::units(self.nits, self.color()) * left;
         let mut out = [[0.0; 4]; KIND_ROWS];
-        out[0] = [self.cell_m, self.stone_m.0, self.stone_m.1, light::units(self.nits, c) * left];
+        out[0] = [self.cell_m, self.stone_m.0, self.stone_m.1, 0.0];
         out[1] = with(self.bed, self.bed_hides);
-        out[2] = with(by_day, self.proud);
+        out[2] = [self.bed_takes, self.proud, second(&self.pattern), second(&self.strewn)];
         out[3] = self.sums;
-        out[4] = with(c, 0.0);
-        let mut upto = 0.0;
-        for k in 0..COLORS {
-            let of = k.min(self.glow.len() - 1);
-            upto += self.glow[of].1;
-            out[5 + k] = with(self.glow[of].0, upto);
-            out[5 + COLORS + k] = with(self.by_day[of], 0.0);
+        for (k, of) in [&self.pattern, &self.strewn].into_iter().flat_map(|of| [&of[0], of.last().unwrap_or(&of[0])]).enumerate() {
+            out[4 + k] = with(of.glow.map(|c| c * brightest), 0.0);
+            out[4 + 2 * COLORS + k] = with(of.by_day, 0.0);
         }
         out
     }
@@ -374,8 +475,11 @@ impl Paths {
             if p.stones[..i].iter().any(|o| o.id == s.id) {
                 return Err(format!("{} is there twice", s.id));
             }
-            p.stones[i].sums = s.add_up();
+            // Most kinds are as large as one before them.
+            let same = p.stones[..i].iter().find(|o| (o.cell_m, o.stone_m) == (s.cell_m, s.stone_m)).map(|o| o.sums);
+            p.stones[i].sums = same.unwrap_or_else(|| p.stones[i].add_up());
         }
+        p.shines.check().map_err(|e| format!("shines: {e}"))?;
         if p.sidewalks.len() > MOST_SIDEWALKS {
             return Err(format!("{} sidewalks: there can be {MOST_SIDEWALKS}", p.sidewalks.len()));
         }
@@ -463,6 +567,7 @@ impl Paths {
             let ends = [r.from_m + g.margin_m, r.from_m + g.length_m - g.margin_m].map(|m| m as f32);
             out.push([ends[0], ends[1], g.radius_m as f32, (streets_at + STREET_ROWS * STREETS.len() * i) as f32]);
             out.push([g.blocks as f32, self.towns as f32, (towns_at + self.towns as usize * i) as f32, if ways.as_ref().is_some_and(|w| w.0 == i) { table_at as f32 } else { 0.0 }]);
+            out.push([(r.from_m + centre_m(g)) as f32, self.shines.quiet, self.shines.reach_m, self.shines.differs]);
             out.extend(r.lattice());
         }
         // Each kind of street's sidewalks together, then its paint.
