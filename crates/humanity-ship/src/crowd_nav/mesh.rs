@@ -1,7 +1,7 @@
 //! The navigation mesh (crowd navigation rung 1; docs/design/crowd-navigation.md, section 3).
 
 use crate::wall_collision::{WallSegment, EYE_HEIGHT_M};
-use glam::Vec2;
+use glam::{UVec2, Vec2};
 
 /// A piece of furniture's footprint: a box turned `yaw` radians about +Y (the turn
 /// `Quat::from_rotation_y(yaw)` gives it), centred at `centre` (world x, z), `half` its half width
@@ -219,12 +219,12 @@ pub struct Poly {
     link_count: u32,
 }
 
-/// A portal: the edge two rectangles share, from `a` to `b` (world x, z), leading to `to`.
+/// A portal: the edge two rectangles share, from `a` to `b` (corners of the grid, in whole cells), leading to `to`.
 #[derive(Clone, Copy, Debug, PartialEq)]
 pub struct Link {
     pub to: u32,
-    pub a: Vec2,
-    pub b: Vec2,
+    pub a: UVec2,
+    pub b: UVec2,
 }
 
 /// No polygon (a blocked cell).
@@ -384,18 +384,16 @@ impl NavMesh {
         }
 
         // 4. THE PORTALS: along each rectangle's east and north edges, each run of cells beyond
-        // that is one other rectangle is the portal between the two, shortened by half a cell at
-        // each end so a path turning at its end keeps the radius off the corner.
+        // that is one other rectangle is the portal between the two, all of it: a cell is only
+        // walkable where a body's middle may stand, so its corner may be walked over.
         let mut raw: Vec<(u32, Link)> = Vec::new();
-        let mut portal = |p: u32, q: u32, a: Vec2, b: Vec2| {
-            let (a, b) = if a.distance(b) > cell { (a + (b - a).normalize() * 0.5 * cell, b + (a - b).normalize() * 0.5 * cell) } else { ((a + b) * 0.5, (a + b) * 0.5) };
+        let mut portal = |p: u32, q: u32, a: UVec2, b: UVec2| {
             raw.push((p, Link { to: q, a, b }));
             raw.push((q, Link { to: p, a, b }));
         };
         for (id, p) in polys.iter().enumerate() {
             let id = id as u32;
             if p.x1 < w {
-                let x = origin.x + p.x1 as f32 * cell;
                 let mut run: Option<(u32, u32)> = None;
                 for z in p.z0..=p.z1 {
                     let q = if z < p.z1 { poly_of[(z * w + p.x1) as usize] } else { NONE };
@@ -403,7 +401,7 @@ impl NavMesh {
                         Some((rq, _)) if rq == q => {}
                         Some((rq, zs)) => {
                             if rq != NONE {
-                                portal(id, rq, Vec2::new(x, origin.y + zs as f32 * cell), Vec2::new(x, origin.y + z as f32 * cell));
+                                portal(id, rq, UVec2::new(p.x1, zs), UVec2::new(p.x1, z));
                             }
                             run = Some((q, z));
                         }
@@ -412,7 +410,6 @@ impl NavMesh {
                 }
             }
             if p.z1 < h {
-                let z = origin.y + p.z1 as f32 * cell;
                 let mut run: Option<(u32, u32)> = None;
                 for x in p.x0..=p.x1 {
                     let q = if x < p.x1 { poly_of[(p.z1 * w + x) as usize] } else { NONE };
@@ -420,7 +417,7 @@ impl NavMesh {
                         Some((rq, _)) if rq == q => {}
                         Some((rq, xs)) => {
                             if rq != NONE {
-                                portal(id, rq, Vec2::new(origin.x + xs as f32 * cell, z), Vec2::new(origin.x + x as f32 * cell, z));
+                                portal(id, rq, UVec2::new(xs, p.z1), UVec2::new(x, p.z1));
                             }
                             run = Some((q, x));
                         }
@@ -494,6 +491,12 @@ impl NavMesh {
     /// True when a body centre may stand at world point `p`.
     pub fn walkable(&self, p: Vec2) -> bool {
         self.poly_at(p).is_some()
+    }
+
+    /// Whether one of the four cells round the grid's corner (i, j) is blocked: a corner a walk may have to turn at.
+    pub(super) fn blocked_corner(&self, i: u32, j: u32) -> bool {
+        let inside = i > 0 && j > 0 && i < self.w && j < self.h;
+        !inside || [(i, j), (i - 1, j), (i, j - 1), (i - 1, j - 1)].iter().any(|&(i, j)| self.poly_of[self.idx(i, j)] == NONE)
     }
 
     /// The links out of polygon `k`.

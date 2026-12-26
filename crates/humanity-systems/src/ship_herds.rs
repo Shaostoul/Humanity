@@ -251,25 +251,25 @@ mod tests {
         Sharing::parse(&std::fs::read_to_string(data_dir().join("livestock/sharing.ron")).unwrap()).unwrap()
     }
 
-    /// THE BELT IS THE PLAN'S (section 3): 478 homes give way to 92.8 ha of grass; what the herds eat stays under
-    /// what may be eaten; the three flocks leave each block within the worms' five days and are 90 days away,
+    /// THE BELT IS THE PLAN'S (section 3): 484 homes give way to 94.2 ha of grass; what the herds eat stays under
+    /// what may be eaten; the two flocks leave each block within the worms' five days and are 93 days away,
     /// and on every hour of three laps no block holds two flocks, nor cows within 40 days of sheep.
     #[test]
     fn the_herds_live_on_the_belts_grass() {
         let h = shipped();
         let (g, s) = (h.ground[0], &h.data.sections[0]);
-        assert_eq!(g.blocks, 63);
-        assert!(g.homes == 478 && (g.grass_ha - 92.752).abs() < 1e-6, "{g:?}");
+        assert_eq!(g.blocks, 64);
+        assert!(g.homes == 484 && (g.grass_ha - 94.248).abs() < 1e-6, "{g:?}");
         let (may, eat) = h.grass_kg_day(0, &CareData::load(&data_dir()));
         println!("{} homes give way to {:.1} ha: {eat:.0} kg of {may:.0} eaten a day", g.homes, g.grass_ha);
         assert!(eat < may && eat > 0.85 * may, "{eat} kg eaten of {may}");
         let (flock, cows) = (&s.herds[0], &s.herds[1]);
-        assert_eq!((flock.lap_days(63), flock.rest_days(63), cows.lap_days(63)), (94.5, 90.0, 94.5));
-        let mut left = vec![f64::NEG_INFINITY; 63];
-        for hour in 0..(3.0 * 94.5 * 24.0) as u32 {
+        assert_eq!((flock.lap_days(64), flock.rest_days(64), cows.lap_days(64)), (96.0, 93.0, 96.0));
+        let mut left = vec![f64::NEG_INFINITY; 64];
+        for hour in 0..(3.0 * 96.0 * 24.0) as u32 {
             let day = f64::from(hour) / 24.0;
-            let (sheep, cow) = (flock.stands(63, day), cows.stands(63, day)[0]);
-            assert!(sheep.len() == 3 && sheep[0] != sheep[1] && sheep[1] != sheep[2], "{sheep:?}");
+            let (sheep, cow) = (flock.stands(64, day), cows.stands(64, day)[0]);
+            assert!(sheep.len() == 2 && sheep[0] != sheep[1], "{sheep:?}");
             assert!(day - left[cow as usize] > 40.0 && !sheep.contains(&cow), "cows on block {cow} on day {day}");
             for b in sheep {
                 left[b as usize] = day;
@@ -309,9 +309,9 @@ mod tests {
         };
         let said = one(&|h| h.stay_days = 6.0);
         assert!(said.contains("on a block for 6 days; it allows 5"), "{said}");
-        let said = one(&|h| h.flocks = 7);
-        assert!(said.contains("back on a block after 36 days; it needs 90"), "seven flocks: {said}");
-        assert!(with(&|v| v[0].flocks = 4).contains("evenly"));
+        let said = one(&|h| h.flocks = 4);
+        assert!(said.contains("back on a block after 45 days; it needs 90"), "four flocks: {said}");
+        assert!(with(&|v| v[0].flocks = 3).contains("evenly"));
         assert!(with(&|v| v[1].stay_days = 1.4).contains("catch the other up"));
         let own = |v: &mut Vec<Herd>, creature: &str, starts: f64| v.push(Herd { id: "own".into(), starts, animals: vec![head(creature)], ..v[0].clone() });
         let said = with(&|v| own(v, "pig", 0.0));
@@ -341,11 +341,11 @@ mod tests {
         let on = |radius_m: f64, row_pairs: u64| {
             let mut data = shipped().data;
             data.sections[0].row_pairs = row_pairs;
-            ShipHerds::on_ring(data, &RingGrid::new(&gen.rules, radius_m, humanity_ship::ship_gen::sizing::ring_length(&gen.rules, radius_m)), &gen.rules)
+            ShipHerds::on_ring(data, &RingGrid::new(&gen.rules, radius_m, humanity_ship::ship_gen::sizing::ring_length(&gen.rules, radius_m, None)), &gen.rules)
         };
-        assert_eq!(on(2286.0, 1).unwrap().animals().count(), 3);
+        assert_eq!(on(2322.4, 1).unwrap().animals().count(), 3);
         assert_eq!(on(1000.0, 1).unwrap().animals().count(), 0);
-        assert!(on(2286.0, 0).unwrap_err().contains("has no grass"));
+        assert!(on(2322.4, 0).unwrap_err().contains("has no grass"));
     }
 
     /// A FILE THAT READS WELL AND BREAKS A RULE IS REFUSED TOO: the person is told which and why, as for one that
@@ -354,7 +354,7 @@ mod tests {
     /// 'flock' in 84, so one would catch the other up")".
     #[test]
     fn a_herds_file_that_breaks_a_rule_is_said_and_not_used() {
-        for (was, now, why) in [("stay_days: 4.5", "stay_days: 4.0", "so one would catch the other up"), ("creature: \"cow\"", "creature: \"cwo\"", "'cwo' has no row in data/livestock/care.ron")] {
+        for (was, now, why) in [("stay_days: 3.0", "stay_days: 2.5", "so one would catch the other up"), ("creature: \"cow\"", "creature: \"cwo\"", "'cwo' has no row in data/livestock/care.ron")] {
             let edited = crate::crossing_tests::EditedShip::new(SECTIONS_FILE, was, now);
             let (herds, report) = humanity_core::embedded_data::reporting(|| ShipHerds::load(&edited.0));
             assert_eq!(herds.map(|h| h.data), Ok(shipped().data), "the herds built in");

@@ -124,7 +124,7 @@ pub(crate) struct MarkerPlacement {
 /// `world_to_screen` drops anything outside the camera's depth range. That
 /// is right for a machine label a few metres away and wrong for a waypoint:
 /// the gameplay camera's far plane is the Render distance (500 m by default,
-/// 2,000 m at most) and the UHS Mothership is about 36,000 km up, so its
+/// 2,000 m at most) and the UHS Kintsugi is about 36,000 km up, so its
 /// marker was dropped on every frame, from the ground and from anywhere else
 /// farther than that.
 ///
@@ -167,7 +167,7 @@ pub(crate) fn marker_placement(world: Vec3, view_proj: Mat4, screen: Rect) -> Op
 
 /// The distance a tracked marker shows: metres below a kilometre, tenths of a
 /// kilometre below ten, then whole kilometres in groups of three ("36,000
-/// km", about how far the UHS Mothership is from the ground).
+/// km", about how far the UHS Kintsugi is from the ground).
 pub(crate) fn marker_distance(dist_m: f64) -> String {
     if dist_m < 1_000.0 {
         format!("{:.0} m", dist_m.max(0.0))

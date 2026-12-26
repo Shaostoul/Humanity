@@ -94,9 +94,34 @@
                 (flower: "daisy", per_m2: 4, at_edge: 6, drift_m: 1.6),
             ],
         ),
+        (
+            // The planted strips along the streets (streets.ron), 35 and 85 cm wide: low leaves and flowers in drifts a few
+            // steps long, so that the colours change as you walk. A patch wider than its strip is squeezed into it, which
+            // stands its leaves closer, so there are few to a square metre farther off.
+            look: "street_strip",
+            tall_cm: (9, 24),
+            lean: 0.9,
+            tints: [(1.0, 1.0, 1.0), (0.78, 1.08, 0.95), (1.12, 1.2, 0.86), (0.68, 0.9, 0.82)],
+            blades: [
+                (to_m: 5, per_m2: 520, wide_mm: 20, bent: true, between: Some(0.6)),
+                (to_m: 12, per_m2: 180, wide_mm: 32, bent: false, between: Some(0.8)),
+                (to_m: 30, per_m2: 36, wide_mm: 64, bent: false),
+                (to_m: 60, per_m2: 8, wide_mm: 120, bent: false),
+            ],
+            flowers: [
+                (flower: "allium", per_m2: 1.8, drift_m: 9),
+                (flower: "cornflower", per_m2: 3, drift_m: 7),
+                (flower: "daisy", per_m2: 5, drift_m: 5),
+                (flower: "marigold", per_m2: 6, drift_m: 6),
+                (flower: "tulip", per_m2: 5, drift_m: 8),
+                (flower: "violet", per_m2: 9, drift_m: 5),
+                (flower: "yellow_tulip", per_m2: 5, drift_m: 7),
+            ],
+        ),
     ],
     flowers_to_m: (9, 34),
     flowers: [
+        (id: "allium", tall_cm: (44, 68), head_mm: 84, petals: 0, colour: (128, 72, 168), middle: (182, 130, 206)),
         (id: "buttercup", tall_cm: (40, 62), head_mm: 22, petals: 5, cup: 0.6, colour: (250, 208, 20), middle: (214, 176, 20)),
         (id: "clover", tall_cm: (6, 12), head_mm: 19, petals: 0, colour: (222, 196, 204), middle: (246, 240, 236)),
         (id: "cornflower", tall_cm: (42, 64), head_mm: 34, petals: 9, cup: 0.5, colour: (54, 88, 216), middle: (62, 42, 146)),

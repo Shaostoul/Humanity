@@ -69,10 +69,14 @@ pub fn cameras(home: &MachineHome) -> (Vec<String>, Vec<String>) {
     (ids(ship), ids(own))
 }
 
-/// A camera's name in the person's language: `ship_cameras.<id>` for one of the ship's, else its id.
+/// A camera's name in the person's language: `ship_cameras.<id>` for one of the ship's, with its avenue in another town centre than
+/// Main Street's; else its id.
 pub fn camera_name(id: &str) -> String {
-    let key = format!("ship_cameras.{id}");
-    if humanity_core::i18n::has(&key) { t_dyn(&key).to_string() } else { id.to_string() }
+    let key = format!("ship_cameras.{}", humanity_ship::ring_plots::centre_of(id).0);
+    if !humanity_core::i18n::has(&key) {
+        return id.to_string();
+    }
+    humanity_ship::room_types::in_its_centre(id, t_dyn(&key).to_string())
 }
 
 /// What placed screen `id` is now: its name, its source, its picture size in metres, and whether

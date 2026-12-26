@@ -79,7 +79,8 @@ fn pasture_fence_has_a_gate_in_every_side_of_a_block() {
     for k in 0..grid.blocks as usize {
         let (a, b) = (ends[2 * k + 1], ends[(2 * k + 2) % ends.len()]);
         let over = (b.round - a.round).rem_euclid(std::f64::consts::TAU * grid.radius_m);
-        assert!((over - grid.path_around_m - 2.0 * f64::from(fence.inset_m)).abs() < 1e-6, "gates {over} m apart over a Main Street");
+        let wide = grid.path_at((k as u64 + 1) % grid.blocks).1;
+        assert!((over - wide - 2.0 * f64::from(fence.inset_m)).abs() < 1e-6, "gates {over} m apart over an avenue {wide} m wide");
         facing += usize::from((a.along - b.along).abs() < 3.0);
     }
     eprintln!("{facing} of {} Main Streets have their two gates face to face", grid.blocks);

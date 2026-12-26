@@ -9,6 +9,37 @@
 
 use crate::ship_structure::{HomeDesign, ShipStructure};
 
+/// The world ship with `n` columns of homes open, whatever data/ship/homes.ron says today: a test that walks the ship home by home
+/// takes few, for the file has thousands of homes open.
+pub fn ship_with_columns(n: u32) -> ShipStructure {
+    let data = std::path::Path::new(env!("HUMANITY_REPO_ROOT")).join("data");
+    let homes = crate::home_cells::Homes::load(&data).expect("data/ship/homes.ron");
+    crate::ring_plots::world_ship_of(&data, &crate::home_cells::Homes { columns: crate::home_cells::outward(n), ..homes }).expect("the world ship")
+}
+
+/// One home of `s` of each kind there is, by the way it stands and what is past its garden's end and behind it: a home, a cross path, a park,
+/// a commons, a column not open, or the town centre, each row of which is a kind of its own.
+pub fn one_of_each_kind(s: &ShipStructure) -> Vec<String> {
+    use crate::home_cells::PlotKey;
+    let on: std::collections::HashMap<(u64, i64), &str> = s.plots.iter().filter_map(|p| Some((crate::ring_plots::cell_of(&p.id)?, p.kind.as_str()))).map(|(k, kind)| ((k.row, k.from_main_street()), kind)).collect();
+    let (first, last) = (on.keys().map(|k| k.1).min().unwrap(), on.keys().map(|k| k.1).max().unwrap());
+    let mut seen = std::collections::BTreeSet::new();
+    let homes = s.plots.iter().filter(|p| p.kind == "homestead");
+    let of_each = homes.filter(|p| {
+        let k = PlotKey::of(&p.id).expect("a home names its cell");
+        let c = k.from_main_street();
+        let there = |next: i64| match on.get(&(k.row, next)) {
+            // A cross path before every fourth column.
+            _ if c.max(next).rem_euclid(4) == 0 => "a cross path".to_string(),
+            Some(kind) => kind.to_string(),
+            None if next < first || next > last => "not open".to_string(),
+            None => format!("the town centre at row {}", k.row),
+        };
+        seen.insert((k.home_turned(), there(c - 1), there(c + 1)))
+    });
+    of_each.map(|p| p.id.clone()).collect()
+}
+
 /// The kind the tests that walk "every home with each of its households" give the two-storey
 /// homestead beside the shipped ones, so a finding names it.
 pub const TWO_STOREY_KIND: &str = "two-storey homestead";

@@ -1,0 +1,50 @@
+// HumanityOS WHAT LIES ACROSS A STREET (2026-12-24; docs/design/home-grid.md section 12.2): the bands a street
+// of the ship's rings is laid in, side by side, from one edge to the other. Read by
+// crates/humanity-ship/src/streets.rs. Save this file and the streets show it a few seconds later.
+//
+//   to_m   where the band ends, metres from the street's edge. It begins where the one before it ends.
+//   look   what it is made of: a row of data/ship/looks.ron. Leave it out and the ring's own grass shows.
+//   open   what lies there instead where the planted strips stand open (`openings_m`).
+//
+// Up to nine bands to a street, and up to four different looks in the whole file. The lamps along the streets are
+// data/ship/street_lamps.ron. How wide the streets are: a town centre's `path_m` in data/ship/shared_places.ron, and
+// `path_min_m` in data/ship/gen_rules.ron; the other avenues share what the ring has left (7.5 m each).
+(
+    // THE EIGHT STREETS WITH A TOWN CENTRE, Main Street among them, which run along the ship: 11.5 m wide, counted round
+    // the ring the way the homes go up. A sidewalk on both sides, because gates and doors open onto it from both; a
+    // planted strip beside each, where the lamps stand; and a road of two lanes. The curbs are pale
+    // stone, flush with the ground, so nothing on wheels or feet meets a step. What is painted on the road, a line down
+    // its middle too, is no band.
+    town_avenues: [
+        (to_m: 2.0, look: "street_sidewalk"),
+        (to_m: 2.85, look: "street_strip", open: "street_sidewalk"),
+        (to_m: 3.0, look: "street_curb"),
+        (to_m: 8.5, look: "street_road"),
+        (to_m: 8.65, look: "street_curb"),
+        (to_m: 9.5, look: "street_strip", open: "street_sidewalk"),
+        (to_m: 11.5, look: "street_sidewalk"),
+    ],
+    // THE OTHER 56 STREETS ALONG THE SHIP, 7.5 m wide: the same, narrower. Two of the narrow carts that run up here (about
+    // 1.2 m wide) pass one another; an ambulance takes the middle.
+    avenues: [
+        (to_m: 1.5, look: "street_sidewalk"),
+        (to_m: 1.85, look: "street_strip", open: "street_sidewalk"),
+        (to_m: 2.0, look: "street_curb"),
+        (to_m: 5.5, look: "street_road"),
+        (to_m: 5.65, look: "street_curb"),
+        (to_m: 6.0, look: "street_strip", open: "street_sidewalk"),
+        (to_m: 7.5, look: "street_sidewalk"),
+    ],
+    // THE STREETS ROUND THE RING between two rows of homes, 6 m wide, from the fore edge: one lane that walkers and
+    // carts share, and grass by the gardens on both sides, where the lamps stand.
+    streets: [
+        (to_m: 1.0),
+        (to_m: 5.0, look: "street_road"),
+        (to_m: 6.0),
+    ],
+    // WHERE THE PLANTED STRIPS STAND OPEN, so that two wheelchairs can pass one another there and nobody walks round a bed
+    // to a gate: metres along from the fore edge of each street that crosses, (from, to), over and over with the
+    // streets (every 74 m). At the crossing itself, before the gates of the parks and commons (23 and 57 m) and the
+    // town centre's doors (40, 43, 59.5 and 71 m). Up to six.
+    openings_m: [(0.0, 8.0), (20.5, 25.5), (36.0, 44.5), (54.5, 61.0), (69.5, 74.0)],
+)

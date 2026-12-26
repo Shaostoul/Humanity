@@ -69,11 +69,12 @@ pub(crate) fn run(state: &mut EngineState, f: &mut FrameVars) {
             state.camera.position,
             state.interact.me.is_some(),
         ));
+        state.walls_near.gather(&state.wall_colliders, state.gui_state.build.ship_rev, state.camera.position);
         let resolved = humanity_ship::wall_collision::resolve(
             prev_cam_pos,
             state.camera.position,
             humanity_ship::wall_collision::PLAYER_RADIUS,
-            &state.wall_colliders,
+            state.walls_near.here(),
             &doors,
         );
         state.camera.position = resolved;

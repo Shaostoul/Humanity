@@ -164,7 +164,9 @@ impl GrassInstance {
     }
 }
 
-/// GPU-resident mesh with vertex and index buffers.
+/// GPU-resident mesh with vertex and index buffers. A clone draws from the same buffers, which stay on the card until the last
+/// of them is gone.
+#[derive(Clone)]
 pub struct Mesh {
     pub vertex_buffer: wgpu::Buffer,
     /// The same vertices LAST frame, in the same layout, for the motion target of temporal
@@ -257,6 +259,12 @@ impl Mesh {
             shape: super::room_blocks::shape_of(vertices, indices, bounds),
             told: 0.0,
         }
+    }
+
+    /// The same, with its hard edges soft where the light meets them (renderer/soft_edges.rs).
+    pub fn soft_edged(device: &wgpu::Device, vertices: &[Vertex], indices: &[u32]) -> Self {
+        let (told, turned) = super::soft_edges::mark(vertices, indices);
+        Self::from_vertices(device, &told, &turned)
     }
 
     /// Unit cube centered at origin (side length 1).
@@ -600,6 +608,12 @@ impl Mesh {
     pub fn box_xyz(device: &wgpu::Device, w: f32, h: f32, d: f32) -> Self {
         let (v, idx) = Self::box_xyz_data(w, h, d);
         Self::from_vertices(device, &v, &idx)
+    }
+
+    /// The same box with soft edges (`soft_edged`).
+    pub fn soft_box(device: &wgpu::Device, w: f32, h: f32, d: f32) -> Self {
+        let (v, idx) = Self::box_xyz_data(w, h, d);
+        Self::soft_edged(device, &v, &idx)
     }
 
     /// The vertices and indices `box_xyz` uploads.

@@ -76,7 +76,7 @@ use humanity_core::ecs::components::Transform;
 use humanity_protocol::pq_crypto::{verify_plot_permit, PlotPermitError};
 use crate::relay::relay::RelayState;
 use crate::relay::storage::{NewPiece, Storage, StoredPiece};
-pub use humanity_ship::build_frames::plot_frame_id;
+pub use humanity_ship::build_frames::{plot_frame_id, plot_of_frame};
 use humanity_ship::build_frames::{BuildFrame, BuildFrames, FrameKind};
 use humanity_ship::ship_structure::ShipStructure;
 use humanity_systems::construction::shared::{self, Action, FromRelay, Ranks, Reason, Refusal, ToRelay};
@@ -805,8 +805,9 @@ pub fn things_gone(state: &RelayState, world: &mut GameWorld, key: &str, packed:
 /// The piece `p` when the home it stands on goes to the plot of `place`: from that plot's corner as it stood from its old
 /// one's, and turned half round about the middle with the rest of the home when one of the two plots is on an odd row
 /// (humanity_ship::half_turn).
-fn with_the_home(book: &PieceBook, place: &BuildFrame, p: &StoredPiece) -> Transform {
-    let turned = |frame: &str| book.frames.get(frame).and_then(BuildFrame::plot_id).is_some_and(humanity_ship::half_turn::turns);
+fn with_the_home(place: &BuildFrame, p: &StoredPiece) -> Transform {
+    // The old plot may have left the ship: how the home stood on it is in the plot's name.
+    let turned = |frame: &str| plot_of_frame(frame).and_then(humanity_ship::home_cells::PlotKey::of).is_some_and(|k| k.home_turned());
     let mut pose = local_pose(p);
     if turned(&p.frame) != turned(&place.id) {
         let at = pose.position;
@@ -826,7 +827,7 @@ fn standing_at(p: &StoredPiece, frame: &str, pose: &Transform) -> StoredPiece {
 pub fn on_the_plot_of(world: &GameWorld, frame: &str, p: &StoredPiece) -> StoredPiece {
     let book = &world.pieces;
     let Some(place) = book.frames.get(frame) else { return StoredPiece { frame: frame.to_string(), ..p.clone() } };
-    let pose = with_the_home(book, place, p);
+    let pose = with_the_home(place, p);
     let exact = book.blueprints.get(&p.blueprint_id).and_then(|b| shared::pose_in_frame(b, place, &pose).ok());
     standing_at(p, frame, &exact.unwrap_or(pose))
 }
@@ -838,8 +839,8 @@ pub fn that_fit(world: &GameWorld, frame: &str, pieces: &[StoredPiece]) -> Vec<S
     let book = &world.pieces;
     let Some(place) = book.frames.get(frame) else { return Vec::new() };
     let moved = |p: &StoredPiece| -> Option<(StoredPiece, Transform)> {
-        let (blueprint, _) = (book.blueprints.get(&p.blueprint_id)?, book.frames.get(&p.frame)?);
-        let exact = shared::pose_in_frame(blueprint, place, &with_the_home(book, place, p)).ok()?;
+        let blueprint = book.blueprints.get(&p.blueprint_id)?;
+        let exact = shared::pose_in_frame(blueprint, place, &with_the_home(place, p)).ok()?;
         Some((standing_at(p, frame, &exact), exact))
     };
     let mut standing: Vec<Transform> = book.by_frame.get(frame).into_iter().flat_map(|f| f.pieces.values()).map(local_pose).collect();

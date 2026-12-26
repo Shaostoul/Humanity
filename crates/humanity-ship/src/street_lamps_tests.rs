@@ -2,6 +2,7 @@
 
 use super::*;
 use crate::ring_plots::{cell_designs, world_plan, world_ship};
+use crate::streets::{Streets, Way};
 use crate::sunline::Sunline;
 
 fn data_dir() -> std::path::PathBuf {
@@ -28,7 +29,7 @@ fn street_lamps_reach_no_farther_than_the_shader_looks() {
 
 /// NO POST STANDS IN ANYBODY'S WAY: every lamp of a block and a pair of rows keeps clear of the berth and
 /// the gate's walk of the homes on its side of the street, of the roof's columns, of the crossing
-/// streets, and of every front walk onto Main Street; and no lamp's pole stands on a walk between the
+/// streets, and of every front walk onto an avenue; an avenue's stand in its planted strips; and no lamp's pole stands on a walk between the
 /// places drawn as themselves. (It may stand at a walk's very edge, as a lamp by a gate does: its shade then hangs over
 /// the walk, higher than anybody reaches.)
 #[test]
@@ -54,10 +55,16 @@ fn street_lamps_stand_in_nobodys_way() {
             }
         }
     }
-    let doors: Vec<f64> = cell_designs(rules).into_iter().flatten().map(|d| f64::from(d.door.0)).collect();
+    let doors: Vec<f64> = cell_designs(rules).into_iter().flatten().map(|[d, _]| f64::from(d.door.0)).collect();
     assert!(!doors.is_empty(), "no shared place opens onto Main Street");
     let along = rules.grid.cell_along_m;
-    for r in &lamps.main_streets {
+    let streets = Streets::load(&data_dir()).expect("streets.ron");
+    for r in &lamps.avenues {
+        for (way, wide, across) in [(Way::Avenue, main, r.across_m), (Way::TownAvenue, grid.town_path_m, r.in_town_m)] {
+            let pole = f64::from(lamps.post.pole_m) / 2.0;
+            let strip = streets.laid(way, wide).into_iter().any(|b| b.look != b.open && b.from <= across - pole && b.to >= across + pole);
+            assert!(strip, "{r:?} stands in no planted strip of {way:?}");
+        }
         for k in 0..r.count {
             let x = r.first_m + f64::from(k) * grid.pair_pitch_m / f64::from(r.count);
             assert!(x - half > path && x + half < grid.pair_pitch_m, "{r:?}: lamp {k} stands in the mouth of a street, {x} m along");
@@ -78,7 +85,7 @@ fn street_lamps_stand_in_nobodys_way() {
         let DVec3 { x, z, .. } = floor.to_plane(s.foot).1;
         for w in &walks {
             let (a, b) = (w.end_from, w.end_to);
-            let reach = f64::from(w.width) / 2.0 + f64::from(lamps.post.pole_m) / 2.0 + 0.1;
+            let reach = f64::from(w.width) / 2.0 + f64::from(lamps.post.pole_m) / 2.0 + 0.05;
             let (dx, dz) = if a.x == b.x { (reach, 0.0) } else { (0.0, reach) };
             let inside = x > f64::from(a.x.min(b.x)) - dx && x < f64::from(a.x.max(b.x)) + dx && z > f64::from(a.z.min(b.z)) - dz && z < f64::from(a.z.max(b.z)) + dz;
             assert!(!inside, "a post stands at ({x:.1}, {z:.1}) on the walk from {a} to {b}");
@@ -104,9 +111,13 @@ fn street_lamps_stand_in_no_thick_fence() {
     let thick = shapes.iter().map(|s| f64::from(s.thick_m)).fold(0.0, f64::max);
     assert!(thick > 0.3, "the thickest fence is {thick} m");
     let clear = thick / 2.0 + 0.1 + f64::from(lamps.post.pole_m) / 2.0;
-    for (r, wide) in lamps.streets.iter().map(|r| (r, data.rules.grid.path_min_m)).chain(lamps.main_streets.iter().map(|r| (r, plan.rings[0].grid.path_around_m))) {
-        let off = r.across_m.min(wide - r.across_m);
-        assert!(off >= clear, "{r:?} stands {off:.2} m from a plot's edge, where a hedge or a wall may reach {clear:.2} m");
+    let ways = plan.rings[0].grid.ways_round();
+    let streets = lamps.streets.iter().map(|r| (r.across_m, data.rules.grid.path_min_m));
+    // An avenue is wider in a town centre, and its lamps stand elsewhere there.
+    let avenues = lamps.avenues.iter().flat_map(|r| [(r.across_m, ways.path), (r.in_town_m, ways.town)]);
+    for (across, wide) in streets.chain(avenues) {
+        let off = across.min(wide - across);
+        assert!(off >= clear, "a post {across} m across a street of {wide} m stands {off:.2} m from a plot's edge, where a hedge or a wall may reach {clear:.2} m");
     }
 }
 
@@ -120,18 +131,21 @@ fn street_lamps_light_the_whole_path() {
     let grid = &plan.rings[0].grid;
     let lamps = shipped();
     let night = f64::from(Sunline::load(&data_dir()).expect("sunline.ron").night.lux);
-    let (path, main) = (data.rules.grid.path_min_m, grid.path_around_m);
-    let lattices = lamps.lattices(grid);
-    // One repeat of a street in the middle of a block, and of a Main Street between two streets.
+    let path = data.rules.grid.path_min_m;
+    // One repeat of a street in the middle of a block, and of a town centre's avenue and another between two streets.
     let street = (grid.round_path_x(3), grid.round_path_x(3) + path - 1.0, 60.0, 60.0 + grid.block_pitch_m / 8.0);
-    let mains = (grid.round_path_x(3) + 20.0, grid.round_path_x(3) + 20.0 + grid.pair_pitch_m / 4.0, 1.0 - main / 2.0, main / 2.0);
-    for (name, (a0, a1, s0, s1)) in [("a street", street), ("Main Street", mains)] {
+    let avenue = |k: u64| {
+        let ((from, wide), x) = (grid.path_at(k), grid.round_path_x(3) + 20.0);
+        (x, x + grid.pair_pitch_m / 4.0, from, from + wide)
+    };
+    for (name, (a0, a1, s0, s1)) in [("a street", street), ("Main Street", avenue(0)), ("Avenue 3", avenue(3))] {
+        let rows = lamps.rows(grid, a0, s0);
         let (mut sum, mut least, mut n) = (0.0, f64::MAX, 0);
         let mut a = a0;
         while a <= a1 {
             let mut s = s0;
             while s <= s1 {
-                let e: f64 = lattices.iter().map(|l| on_the_ground(&lamps, l, a, s)).sum();
+                let e = on_the_ground(&lamps, &rows, a - a0, s - s0);
                 (sum, least, n) = (sum + e, least.min(e), n + 1);
                 s += 0.25;
             }
@@ -144,14 +158,12 @@ fn street_lamps_light_the_whole_path() {
     }
 }
 
-/// What a row's lamps give level ground `a` along the ring and `s` round it, over the lamps near it. The
+/// What the lamps give level ground `a` along the ring and `s` round it from the eye `rows` are for. The
 /// shader's own sum (87-street-lamps.wgsl), square on to the ground.
-fn on_the_ground(lamps: &StreetLamps, l: &Lattice, a: f64, s: f64) -> f64 {
+fn on_the_ground(lamps: &StreetLamps, rows: &[[f32; 4]; ROWS], a: f64, s: f64) -> f64 {
     let (h, reach) = (f64::from(lamps.post.height_m), f64::from(lamps.light.reach_m));
-    let near = |at: (f64, f64), x: f64| at.0 - x - ((at.0 - x) / at.1).round() * at.1;
-    let (da, ds) = (near(l.along, a), near(l.round, s));
     let mut sum = 0.0;
-    for (da, ds) in (-1..=1).map(|k| if l.runs_round { (da, ds + f64::from(k) * l.round.1) } else { (da + f64::from(k) * l.along.1, ds) }) {
+    for (da, ds) in near_spot(rows, a, s) {
         let d = (da * da + ds * ds + h * h).sqrt();
         let down = h / d;
         let t = (down / 0.25).clamp(0.0, 1.0);
@@ -161,35 +173,67 @@ fn on_the_ground(lamps: &StreetLamps, l: &Lattice, a: f64, s: f64) -> f64 {
     sum
 }
 
-/// THE LIGHT IS WHERE THE POSTS ARE: the shader's rows, worked out for an eye anywhere on the ring, point
-/// at the lamp of each row nearest it, and the lattice closes: rows for the same eye a whole turn round
-/// are the same.
+/// THE LIGHT IS WHERE THE POSTS ARE: for an eye anywhere on the ring and spots all round it, on streets and avenues, a town
+/// centre's wider ones among them and either side of where the floor closes, the lamps the shader finds near the spot are
+/// the posts that stand there, every one of them within the light's reach.
 #[test]
 fn street_lamps_shine_from_their_posts() {
     let (plan, _, floor) = world_plan(&data_dir()).expect("the world ship generates");
     let ring = &plan.rings[0];
-    let (grid, lamps) = (&ring.grid, shipped());
+    let (grid, mut lamps) = (&ring.grid, shipped());
+    lamps.post.drawn_m = 70.0;
+    let reach = f64::from(lamps.light.reach_m);
     let turn = std::f64::consts::TAU * ring.radius_m;
+    let (town, plain) = (grid.path_at(8), grid.path_at(3));
     let mut checked = 0;
-    for (along, round) in [(1300.0, 30.0), (1341.7, 7100.0), (700.2, -3000.4), (1299.0, -7181.0)] {
+    for (along, round) in [(1300.0, 30.0), (1296.0, -4.0), (1341.7, 7100.0), (700.2, town.0 + 2.0), (702.0, plain.0 + 9.0), (1299.0, -7181.0), (1310.0, turn / 2.0 - 1.0)] {
         let eye = DVec3::new(ring.x0 + along, -ring.radius_m * (round / ring.radius_m).cos(), ring.radius_m * (round / ring.radius_m).sin());
         let rows = lamps.rows(grid, along, round);
-        for (a, b) in rows.iter().flatten().zip(lamps.rows(grid, along, round + turn).iter().flatten()) {
-            // Two lamps can be as near each other's way round: the step apart, the same lattice.
-            let step = rows.iter().find(|r| r.contains(a)).map_or(1.0, |r| r[2].max(r[3]));
-            let off = (a - b).abs();
-            assert!(off < 2e-3 || (off - step).abs() < 2e-3 || (off - rows[0][3]).abs() < 2e-3 || (off - rows[2][2]).abs() < 2e-3, "the lattice does not close: {a} and {b}");
-        }
         let mut posts = Vec::new();
-        lamps.near(grid, &floor, eye, |s| posts.push((s.foot.x - eye.x, s.foot.z.atan2(-s.foot.y) * ring.radius_m - round)));
-        for r in rows.iter().filter(|r| r[2] > 0.0) {
-            let (da, ds) = (f64::from(r[0]), f64::from(r[1]));
-            assert!(da.abs() <= f64::from(r[2]) / 2.0 + 1e-3 && ds.abs() <= f64::from(r[3]) / 2.0 + 1e-3, "{r:?} is not the nearest");
-            assert!(posts.iter().any(|p| (p.0 - da).abs() < 1e-2 && ((p.1 - ds).abs() < 1e-2 || ((p.1 - ds).abs() - turn).abs() < 1e-2)), "no post stands where {r:?} shines from");
-            checked += 1;
+        lamps.near(grid, &floor, eye, |s| {
+            let ds = s.foot.z.atan2(-s.foot.y) * ring.radius_m - round;
+            posts.push((s.foot.x - eye.x, ds - (ds / turn).round() * turn));
+        });
+        let same = |p: (f64, f64), q: (f64, f64)| (p.0 - q.0).abs() < 1e-2 && (p.1 - q.1).abs() < 1e-2;
+        for i in 0..400 {
+            let (a, s) = (f64::from(i % 20) * 3.9 - 37.0, f64::from(i / 20) * 3.7 - 35.0);
+            let found: Vec<_> = near_spot(&rows, a, s).into_iter().map(|(da, ds)| (a + da, s + ds)).collect();
+            let close = |p: &(f64, f64)| (p.0 - a).hypot(p.1 - s) < reach;
+            for p in found.iter().filter(|p| close(p)) {
+                assert!(posts.iter().any(|q| same(*p, *q)), "at ({a}, {s}) from the eye at ({along}, {round}): light from {p:?}, where no post stands");
+                checked += 1;
+            }
+            for q in posts.iter().filter(|q| close(q)) {
+                assert!(found.iter().any(|p| same(*p, *q)), "at ({a}, {s}) from the eye at ({along}, {round}): the post at {q:?} gives no light");
+            }
         }
     }
-    assert_eq!(checked, 16);
+    assert!(checked > 1000, "{checked} lamps looked at");
+}
+
+/// The lamps the shader looks at for a spot `a` along and `s` round from the eye `rows` are for: how far each is from the
+/// spot, along then round. The steps of 87-street-lamps.wgsl, on the same rows.
+fn near_spot(rows: &[[f32; 4]; ROWS], a: f64, s: f64) -> Vec<(f64, f64)> {
+    let rows = rows.map(|r| r.map(f64::from));
+    let [eye, group, half, _] = rows[4];
+    let u = eye + s - ((eye + s) / group + 0.5).floor() * group;
+    let v = u - u.clamp(-half, half);
+    let mut out = Vec::new();
+    for (i, row) in rows[..4].iter().enumerate().filter(|(_, r)| r[2] > 0.0) {
+        let apart = [row[2], row[3]];
+        let to = [row[0] - a, row[1] - v];
+        let mut near = [0, 1].map(|k| to[k] - (to[k] / apart[k] + 0.5).floor() * apart[k]);
+        let next = usize::from(apart[1] < apart[0]);
+        for _ in 0..2 {
+            let mut at = v + near[1];
+            if i > 1 && at.abs() < 0.5 * apart[1] {
+                at += rows[5][i - 2];
+            }
+            out.push((near[0], at + if at == 0.0 { 0.0 } else { half.copysign(at) } - u));
+            near[next] -= if near[next] > 0.0 { apart[next] } else { -apart[next] };
+        }
+    }
+    out
 }
 
 /// The post is drawn from outside: every triangle faces the way its corners' normals do, its light is

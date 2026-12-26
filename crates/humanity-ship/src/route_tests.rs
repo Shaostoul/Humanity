@@ -5,9 +5,10 @@ use super::*;
 use crate::ship_structure::HomeDesign;
 use crate::wall_collision::EYE_HEIGHT_M;
 
+/// Your home on r0-32-0 on the ship with the homes beside Main Street alone: what these walk is there, and each asks for its ways over and over.
 fn shipped() -> ShipStructure {
-    let data = std::path::Path::new(env!("HUMANITY_REPO_ROOT")).join("data");
-    ShipStructure::load_and_assemble_shipped(&data, Some("r0-32-0")).expect("the shipped ship assembles at r0-32-0")
+    let home = HomeDesign::built_in("homestead").expect("the homestead is built in");
+    crate::test_homes::ship_with_columns(2).assemble(home, "r0-32-0").expect("the shipped ship assembles at r0-32-0")
 }
 
 /// Where you arrive in your home on r0-32-0: its front door (the design's spawn, on the plot).
@@ -324,6 +325,8 @@ fn heading_only_for_the_next_turn_gets_you_there() {
     let mut follow = |from: Vec3, place: &str, at: Vec3| -> Result<f32, String> {
         let there = ways.place_index(place).ok_or("no such place")?;
         let (mut feet, mut line, mut asked, mut gone) = (from, Vec::new(), None, 0.0);
+        // The way's length when it was last asked for, and how far they had walked then.
+        let mut told: Option<(f32, f32)> = None;
         for _ in 0..12_000 {
             let on_the_way = go_on(&mut line, feet);
             if (ways.stands_on_a_floor(feet) || !on_the_way) && asked.is_none_or(|a: Vec3| a.distance(feet) > 0.25) {
@@ -337,6 +340,12 @@ fn heading_only_for_the_next_turn_gets_you_there() {
                 if r.length_m < 2.0 && r.rides().none() {
                     return Ok(gone);
                 }
+                // Asked for again it is no longer than what was left (crowd_nav/path.rs), but for the walls and the furniture
+                // they slid round on the way here.
+                if let Some((long, walked)) = told.filter(|(long, walked)| r.length_m > long - (gone - walked) + 1.0) {
+                    return Err(format!("sent back at {feet:?}: {:.1} m to go, and {:.1} m were left", r.length_m, long - (gone - walked)));
+                }
+                told = Some((r.length_m, gone));
                 (line, asked) = (r.line, Some(feet));
             }
             let turn = next_turn(&line, 0.6).ok_or("nowhere to head")?;
@@ -387,17 +396,21 @@ fn every_machine_in_a_shared_place_is_walked_to() {
     let door = front_door(&ship);
     let data = std::path::Path::new(env!("HUMANITY_REPO_ROOT")).join("data");
     let (things, prints) = crate::finds::ship_things(&data, &ship);
-    let mut points = vec![("plot:r0-32-0".to_string(), door)];
-    let (ways0, _) = Ways::build(&ship, &prints, &[]);
-    let shared: Vec<&crate::finds::Thing> = things.iter().filter(|t| {
-        let id = format!("zone:{}", t.zone);
-        ways0.place_index(&id).is_some() && crate::ring_plots::pod_plot(&t.zone).is_none()
-    }).collect();
-    assert!(shared.len() > 20, "the shared places hold the ship's machines: {}", shared.len());
-    points.extend(shared.iter().map(|t| (format!("zone:{}", t.zone), t.at)));
-    let (ways, nodes) = Ways::build(&ship, &prints, &points);
+    let (mut ways, nodes) = Ways::build(&ship, &prints, &[("plot:r0-32-0".to_string(), door)]);
     let from = nodes[0].expect("your front door joins the ways");
-    let lost: Vec<&str> = shared.iter().zip(&nodes[1..]).filter(|(_, n)| n.map_or(true, |n| ways.route(from, Goal::Node(n)).is_none())).map(|(t, _)| t.id.as_str()).collect();
+    let shared: Vec<(&str, usize, Vec3)> = things.iter().filter(|t| crate::ring_plots::pod_plot(&t.zone).is_none())
+        .filter_map(|t| Some((t.id.as_str(), ways.place_index(&format!("zone:{}", t.zone))?, t.at))).collect();
+    assert!(shared.len() > 20, "the shared places hold the ship's machines: {}", shared.len());
+    // One at a time, as a person asks: every two of them joined would be 130,000 walks.
+    let mut lost = Vec::new();
+    for (id, place, at) in &shared {
+        let mark = ways.mark();
+        let n = ways.add_point(*place, *at);
+        if ways.route(from, Goal::Node(n)).is_none() {
+            lost.push(*id);
+        }
+        ways.rewind(mark);
+    }
     assert!(lost.is_empty(), "no walk reaches {} of {} machines: {lost:?}", lost.len(), shared.len());
 }
 

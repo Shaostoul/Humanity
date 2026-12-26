@@ -1,15 +1,23 @@
-// THE SHARED PLACES on the world ship (the ship generator's goal 3, 2026-12-18): the Commons, the
-// town centre, the mall and the South Commons, each standing on cells of the generated ring's floor
+// THE SHARED PLACES of a town centre (the ship generator's goal 3, 2026-12-18): the Commons, the
+// town square and hall, the mall, the South Commons and the two greens over the tram's ends, each standing on cells of the generated ring's floor
 // (crates/humanity-ship/src/ring_plots.rs). The seed ship (data/blueprints/ship_structure.ron,
 // mothership-1) was deleted on the operator's yes of 2026-12-18 ("Yes, delete them"), and its
 // places became cells on the ring; their bodies are moved here as they were, word for word, so every
 // room, crew walk, food store, respawner and screen keyed to them (data/npc/, data/food/,
 // data/machines/ship.ron, data/music/places.ron) stands where it stood inside them.
 //
+//   centres  how many town centres stand evenly round a ring, each with every place below, on a ring this wide or wider: 8 (the
+//          operator, 2026-12-23), one every eighth cross path, Main Street's first. The ring keeps their cells for them,
+//          so no home has an address one will want, and each stands once its column is open (data/ship/homes.ron,
+//          `columns`). A ring whose cross paths 8 does not divide has the largest number under it that does. What the crew do,
+//          and what a file names by a place's id, is in Main Street's; the others are its copies until each has a look of its own.
+//          `path_m`: how wide the cross path beside each is, metres: a town's street has room for more than the others have, which
+//          share what is left (7.5 m each). What lies across them is data/ship/streets.ron.
+//   centres (of a place)  which of them have it, by number: 1 is Main Street's, which has every place, then on round the ring, so
+//          [1, 5] is Main Street's and the one opposite. Left out: all of them.
 //   pair   the row pair it stands on, counted from the pair nearest halfway along the ring (0), aft
-//          positive. It takes the pair's two rows along the axis (68 m) and as many plots round as
-//          its body needs from column 0 (55 m each since master plan 1.12, at most a block). The
-//          homes take the twelve pairs nearest halfway that are left.
+//          positive. It takes the pair's two rows along the axis (68 m) and one plot round (55 m), the first
+//          past its centre's cross path.
 //   door   where its corridor from the street comes in through its fore wall (the body's x = 0,
 //          facing the round path), metres round from the body's z = 0.
 //   zone   the zone: id (what the rooms, crew and stores are keyed to), label, purpose ("commons":
@@ -79,6 +87,7 @@
 //
 // Materials: 0 = grid, 1 = steel/metal, 2 = concrete, 3 = wood, 4 = glass.
 (
+    centres: (from_radius_m: 2302.0, round_a_ring: 8, path_m: 11.5),
     places: [
         // The Commons: one cell (68 m along, 55 m round), four pairs fore of halfway (three before
         // 2026-12-19, when a pair grew from 48 m to 74 m: four keeps every home within five minutes

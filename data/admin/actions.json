@@ -541,7 +541,7 @@
     {
       "id": "homes.status",
       "label": "See whether homes are open and how long one is kept",
-      "description": "How many days a home on the ship is kept for somebody who does not sign in, once every home is taken.",
+      "description": "Whether people may have a home on the ship yet, whether the map of homes is shown, how many days one is kept for somebody who does not sign in once every home is taken, the homes held for somebody, and the numbers kept aside.",
       "category": "homes",
       "role": "admin",
       "danger": "read",
@@ -560,6 +560,42 @@
         { "name": "map", "label": "Show the map of which homes are free", "kind": "bool", "required": false },
         { "name": "away_days", "label": "Days a home is kept (0 = for good)", "kind": "number", "required": false, "min": 0, "max": 3650, "hint": "30" }
       ],
+      "run": "here"
+    },
+    {
+      "id": "homes.hold",
+      "label": "Hold a home for somebody",
+      "description": "That home on the ship is this person's to take at any time, before homes are open too, and nobody else's, however long they stay away: they get it the next time they join without a home here, or move there on the map of homes. With nobody named, anybody may have it again. Whoever lives there now keeps it.",
+      "category": "homes",
+      "role": "admin",
+      "danger": "safe",
+      "inputs": [
+        { "name": "home", "label": "Which home", "kind": "text", "required": true, "max_len": 40, "hint": "1 (the nearest to the first town hall), an address such as 2 Street 18, or on another ring: ring 2, home 1" },
+        { "name": "person", "label": "For whom (empty = nobody)", "kind": "text", "required": false, "max_len": 3904, "hint": "Their name here, or their public key" }
+      ],
+      "run": "here"
+    },
+    {
+      "id": "homes.aside",
+      "label": "Keep home numbers aside",
+      "description": "Gifts and prizes: each ring of the ship counts its own homes, 1 being the nearest to its first town hall. The numbers in this list go to nobody on any ring who joins, chooses a home or moves, until you hold one of them for somebody or take it off the list, and the map of homes says that they are kept for a prize. The list given replaces the one before; an empty one keeps none aside. Whoever lives there already stays.",
+      "category": "homes",
+      "role": "admin",
+      "danger": "safe",
+      "inputs": [
+        { "name": "numbers", "label": "Home numbers (empty = none)", "kind": "text", "required": false, "max_len": 8000, "hint": "7, 42, 69, 420, or 1-13 for a row of them" }
+      ],
+      "run": "here"
+    },
+    {
+      "id": "homes.start_over",
+      "label": "Let every home go",
+      "description": "Before homes are open: every home on the ship is free again, but one lived in by the person it is held for, and the homes are counted anew. What was built on a home is kept for whoever lived there, for their next home. People in the world right now keep theirs until you run this again without them. Refused while homes are open.",
+      "category": "homes",
+      "role": "admin",
+      "danger": "destructive",
+      "confirm_word": "LET GO",
+      "inputs": [],
       "run": "here"
     },
     {

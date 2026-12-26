@@ -53,7 +53,7 @@ another.
 
 The ship flies a real orbit, read from `data/stations/home.ron` by `station::load_all` and
 `station::home` (a missing or broken file falls back to `default_home`, the same orbit, with a log
-line). As shipped it is the "UHS Mothership": `period: Synchronous` (one orbit per game day, about
+line). As shipped it is the "UHS Kintsugi": `period: Synchronous` (one orbit per game day, about
 42,164 km from Earth's centre), equatorial, phased over longitude -122.3, with `attitude: Lvlh`. Each
 frame `frame_station::run`:
 

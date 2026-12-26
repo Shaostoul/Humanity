@@ -87,17 +87,7 @@ pub(crate) fn publish_stations_at(
         gui.build.ship_structure.as_ref(),
     );
     // Electric stations here with no power, for the Workshop page.
-    let mut unpowered = std::collections::HashSet::new();
-    if let Some(frame) = here.frame() {
-        use humanity_core::ecs::components::{MachineType, WorksAs};
-        for (mt, also) in world.query::<(&MachineType, Option<&WorksAs>)>().iter() {
-            for station in std::iter::once(&mt.0).chain(also.iter().flat_map(|w| &w.0)) {
-                if humanity_systems::crafting::CraftingSystem::station_unpowered_at(world, station, frame, None).is_some() {
-                    unpowered.insert(station.clone());
-                }
-            }
-        }
-    }
+    let unpowered = here.frame().map(|frame| humanity_systems::crafting::CraftingSystem::unpowered_stations(world, frame)).unwrap_or_default();
     // Fail-open without a home layout (headless worlds), as before.
     if gui.homes.home_machines.is_some() {
         data.insert("placed_machine_types", std::sync::Mutex::new(types.clone()));
@@ -149,7 +139,12 @@ pub(crate) fn station_types_here(
         _ => Default::default(),
     };
     if *here == StationsWhere::Home {
-        types.extend(machines.iter().filter(|(_, zone)| !(away && (*zone == HOME_ZONE_ID || *zone == HOME_POD_ZONE_ID))).map(|(m, _)| m.to_string()));
+        // A ship has thousands of machines of some dozens of kinds: each kind's name is written down once.
+        for (m, _) in machines.iter().filter(|(_, zone)| !(away && (*zone == HOME_ZONE_ID || *zone == HOME_POD_ZONE_ID))) {
+            if !types.contains(*m) {
+                types.insert(m.to_string());
+            }
+        }
     }
     types
 }

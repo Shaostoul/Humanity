@@ -15,7 +15,8 @@
 //! THE STREETS' LAMP POSTS near you ride the same list (rung 3g, 2026-12-23; `Posts`,
 //! `humanity_ship::street_lamps`): their light is the shader's own and has no end.
 //!
-//! THE FENCE round the herds' grass rides it too (engine/pasture.rs).
+//! THE FENCE round the herds' grass rides it too (engine/pasture.rs), and THE HOUSE NUMBERS by the gates
+//! (engine/house_signs.rs).
 //!
 //! BUDGET (stated before it was built): under 0.25 ms of graphics time a frame (the design's), under
 //! 0.15 ms of processor time (in `cpu.zone_view`, whose ship they stand on), at most 1.3 MB of meshes a
@@ -123,7 +124,7 @@ pub(crate) fn make(names: &[Picture], finishing: Option<&Finishing>, floors: &[P
         let beds = beds.map(|p| without(p, |t| t.iter().all(|v| v.normal[1] > 0.9)));
         let (walls, lamps) = &*rooms.entry(key).or_insert_with(|| {
             let shell = design.body.bake_shell(&[], true);
-            (Walls::of(&far_plots::shell_sheets(&shell, &[], &Worn::default()), ground, WALLS_PX), far_plots::lamps(design))
+            (Walls::of(&far_plots::shell_sheets(&shell, &[], &Worn::default()), ground, WALLS_PX), far_plots::lamps(&design.body, Vec3::ZERO))
         });
         let lit = |p: Piece| lit(p, lamps, walls);
         let beds = stand(beds.map(lit).into_iter().collect());
@@ -172,6 +173,8 @@ pub(crate) struct PlotCopies {
     posts: Option<Posts>,
     /// The fence round the herds' grass.
     fence: crate::engine::pasture::Drawn,
+    /// The house numbers by the gates.
+    signs: crate::engine::house_signs::Drawn,
     /// Whether the ship was drawn this frame in its own look, so its homes stand (`zone_view::push`).
     pub ship_drawn: bool,
     pub report: CopiesReport,
@@ -237,6 +240,7 @@ pub(crate) struct CopiesReport {
     pub groves: usize,
     pub posts: usize,
     pub panels: usize,
+    pub signs: usize,
     /// How many gardens' plants stand themselves, and their triangles.
     pub planted: usize,
     pub plant_triangles: usize,
@@ -245,8 +249,12 @@ pub(crate) struct CopiesReport {
 
 pub(crate) fn probe_json(c: &PlotCopies) -> serde_json::Value {
     let r = &c.report;
-    serde_json::json!({ "whole": r.whole, "barless": r.barless, "plain": r.plain, "draws": r.draws, "triangles": r.triangles, "groves": r.groves, "planted": r.planted, "plant_triangles": r.plant_triangles, "posts": r.posts, "fence_panels": r.panels, "place_ms": r.place_ms, "meshes": c.slots.len(), "vram_bytes": c.bytes })
+    serde_json::json!({ "whole": r.whole, "barless": r.barless, "plain": r.plain, "draws": r.draws, "triangles": r.triangles, "groves": r.groves, "planted": r.planted, "plant_triangles": r.plant_triangles, "posts": r.posts, "fence_panels": r.panels, "house_signs": r.signs, "place_ms": r.place_ms, "meshes": c.slots.len(), "vram_bytes": c.bytes })
 }
+
+/// A material's `params2` where a copy's texture coordinates are not places but the light its lamps send each
+/// corner (`humanity_ship::plot_copies::lit`). The shader reads them so by this mark alone.
+const LIT_CORNERS: [f32; 4] = [0.0, 0.0, 1.0, 0.0];
 
 /// A skin's look, as the near homes' same part is drawn (engine/home_meshes.rs
 /// `apply_homestead_meshes`): colour, metallic, roughness, material type, emissive.
@@ -282,7 +290,11 @@ impl PlotCopies {
         let mut drawn = |&(piece, skin): &(usize, Skin)| {
             let material = *materials.entry(format!("{skin:?}")).or_insert_with(|| {
                 let (rgba, metallic, rough, kind, glow) = look(&skin);
-                renderer.add_material_full(rgba, metallic, rough, kind, glow)
+                let m = renderer.add_material_full(rgba, metallic, rough, kind, glow);
+                if !skin.see_through() {
+                    renderer.update_material_params2(m, LIT_CORNERS);
+                }
+                m
             });
             (slots[piece], material, skin.see_through())
         };
@@ -343,7 +355,7 @@ pub(crate) fn place(state: &mut EngineState, solids: &mut Vec<RenderObject>, shi
         zv.far.copies.report = CopiesReport::default();
         return;
     };
-    let (lamps, lit, fence) = (zv.world_lamps(), zv.lamps_lit, zv.world_fence());
+    let (lamps, lit, fence, signs) = (zv.world_lamps(), zv.lamps_lit, zv.world_fence(), zv.world_signs());
     let c = &mut zv.far.copies;
     state.gui_state.world.homes_reach = Some(reach);
     let reach = reach.times(detail);
@@ -424,6 +436,13 @@ pub(crate) fn place(state: &mut EngineState, solids: &mut Vec<RenderObject>, shi
     if let Some(fence) = fence {
         (report.panels, report.triangles) = c.fence.place(renderer, &fence, &seen, &mut placed, &mut draws);
     }
+    // The house numbers, as the server wrote them down where it told of them.
+    if let (Some(signs), Some(ship)) = (signs, state.gui_state.build.ship_structure.as_ref()) {
+        let written = state.gui_state.homes.home_map.written();
+        let triangles;
+        (report.signs, triangles) = c.signs.place(renderer, &signs, &c.rings, &ship.rings, &seen, lit, written, &mut placed, &mut draws);
+        report.triangles += triangles;
+    }
     // Nearest first: the whole homes, the barless ones past them, then the plain, and each drawing's own by
     // how far off they stand (the glass is the same blend either way round, to within what a tint
     // changes).
@@ -458,6 +477,11 @@ pub(crate) fn check_made(made: &Made, names: &[Picture], houses: usize, rings: u
     for (n, (kind, garden)) in names.iter().enumerate() {
         let [whole, barless, plain] = Detail::ALL.map(|d| &made.sets[set_index(n, d)]);
         eprintln!("{kind}/{garden:?}: {} triangles whole, {} without bars, {} plain", triangles(whole), triangles(barless), triangles(plain));
+        // A town centre's place has a picture and no copies: it stands as itself, or it is seen from across the ring.
+        if kind.starts_with("place:") {
+            assert_eq!(triangles(whole), 0, "{kind}");
+            continue;
+        }
         assert!(triangles(plain) > 0 && triangles(plain) <= triangles(barless) && triangles(barless) <= triangles(whole), "{kind}/{garden:?}");
         if kind == humanity_ship::ring_plots::PLOT_KIND {
             for set in [whole, barless, plain] {
@@ -483,6 +507,23 @@ pub(crate) fn check_made(made: &Made, names: &[Picture], houses: usize, rings: u
 
 #[cfg(test)]
 mod tests {
+    /// ONLY A FAR HOME'S CORNERS ARE READ AS LIGHT (2026-12-25, BUG-796): a dry wall's stones and a pasture's
+    /// fences are copies whose coordinates are metres, and read as nits they shone in the dark, each stone in a
+    /// colour of its own. What carries such light is a plain colour with the mark; no other kind of material is asked.
+    #[test]
+    fn only_a_far_homes_corners_are_read_as_light() {
+        use super::{look, LIT_CORNERS};
+        use humanity_ship::plot_copies::Skin;
+        let shader = include_str!(concat!(env!("HUMANITY_REPO_ROOT"), "/assets/shaders/pbr/90-fragment-main.wgsl")).replace('\r', "");
+        let reads = shader.find("max(vec3<f32>(in.uv.x, dot(in.uv, LAMP_GREEN), in.uv.y)").expect("the corners' light");
+        let asked = shader[..reads].rfind("\n        if (").map(|at| shader[at..reads].lines().nth(1).unwrap_or("").trim()).expect("a condition");
+        assert_eq!(asked, "if (material_type < 1.5 && material.params2.z > 0.5) {", "by the mark alone");
+        assert!(LIT_CORNERS[2] > 0.5);
+        for skin in [Skin::Solid([0.5; 3]), Skin::RoofBars, Skin::Window] {
+            assert!(!skin.see_through() && look(&skin).3 < 1.5, "{skin:?} is one of the kinds the shader asks");
+        }
+    }
+
     /// EVERY HOME LAMP'S GREEN COMES BACK FROM ITS RED AND BLUE (2026-12-22): a far home's walls carry only
     /// those two (`humanity_ship::plot_copies::lit`), and the shader's `LAMP_GREEN` makes the third. A
     /// lamp that is no white (a green sign, a purple grow light) would come out grey here: give the

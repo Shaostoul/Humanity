@@ -231,11 +231,18 @@ impl GameWorld {
     /// room or on a plot, is left out with a warning (a typo must not put food in someone's
     /// home).
     pub(crate) fn spawn_stores(&mut self) {
-        for def in self.provisions.stores.clone() {
-            let Some(room) = self.room(&def.place).cloned() else {
+        // Each town centre that stands has every one of them, with a stock of its own (`ring_plots::centre_of`).
+        let centre_of = humanity_ship::ring_plots::centre_of;
+        let mut all = Vec::new();
+        for def in &self.provisions.stores {
+            let before = all.len();
+            all.extend(self.rooms.iter().filter(|r| centre_of(&r.id).0 == def.place).map(|r| (def.clone(), r.clone())));
+            if all.len() == before {
                 tracing::warn!("Store '{}' names unknown place '{}'; left out", def.id, def.place);
-                continue;
-            };
+            }
+        }
+        for (def, room) in all {
+            let centre = centre_of(&room.id).1;
             let at = room_point(&room, Some(def.spot));
             if def.spot.0 < 0.0 || def.spot.1 < 0.0 || def.spot.0 > room.size[0] || def.spot.1 > room.size[2] || plot_at(&self.ship_plots.plots, at).is_some() {
                 tracing::warn!("Store '{}' stands outside {} or on a plot; left out", def.id, def.place);
@@ -255,11 +262,11 @@ impl GameWorld {
                         // Built from the files at every start; a stored world carries over only
                         // its stock (ship_world.rs `carry_over_ship_state`).
                         "ship_built": true,
-                        // Counts toward the survey_storage quest like any locker or bin.
-                        "storage": true,
-                        "store_id": def.id,
+                        // Main Street's count toward the survey_storage quest like any locker or bin.
+                        "storage": centre.is_empty(),
+                        "store_id": format!("{}{centre}", def.id),
                         "name": def.label,
-                        "room_id": def.place,
+                        "room_id": room.id,
                         "description": format!("{}: take a meal with the take_meal action", def.label),
                         "meals": def.meals.min(def.capacity).max(0.0),
                         "capacity": def.capacity,
@@ -309,8 +316,10 @@ impl GameWorld {
             .values()
             .filter(|e| e.components.get("household").and_then(|v| v.as_str()) == Some("homestead"))
             .count() as f64;
-        let per_day = self.provisions.ship_farms_meals_per_day + homesteads * self.provisions.npc_homestead_fleet_meals_per_day;
         let ids: Vec<u64> = self.entities.iter().filter(|(_, e)| e.entity_type == "food_store").map(|(id, _)| *id).collect();
+        // Each town centre that stands has its farms.
+        let centres = ids.len() as f64 / self.provisions.stores.len().max(1) as f64;
+        let per_day = self.provisions.ship_farms_meals_per_day * centres + homesteads * self.provisions.npc_homestead_fleet_meals_per_day;
         if per_day <= 0.0 || ids.is_empty() {
             return;
         }
