@@ -2580,6 +2580,7 @@ enum CloudsWhen {
 struct AtlasTwins {
     surface_render: wgpu::RenderPipeline,
     solid_render: wgpu::RenderPipeline,
+    solid_plants: wgpu::RenderPipeline,
     surface_transparent: wgpu::RenderPipeline,
     surface_overlay: wgpu::RenderPipeline,
     terrain_render: wgpu::RenderPipeline,

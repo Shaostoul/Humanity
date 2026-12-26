@@ -1429,7 +1429,7 @@ impl Renderer {
                 street_lamps: [[0.0; 4]; 8],
                 ship_lines: [[0.0; 4]; 4],
                 exposure: camera::exposure_row(1.0, 0.0),
-                cover: [[0.0; 4]; 3], relief: [[0.0; 4]; 3], sea: [[0.0; 4]; 2], waves: [[0.0; 4]; 8], ring_key: [[0.0; 4]; 2],
+                cover: [[0.0; 4]; 3], relief: [[0.0; 4]; 3], leaves: [[0.0; 4]; 2], sea: [[0.0; 4]; 2], waves: [[0.0; 4]; 8], ring_key: [[0.0; 4]; 2],
             }),
             usage: wgpu::BufferUsages::UNIFORM | wgpu::BufferUsages::COPY_DST | wgpu::BufferUsages::COPY_SRC,
         });

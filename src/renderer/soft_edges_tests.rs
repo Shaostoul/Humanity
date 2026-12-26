@@ -131,7 +131,7 @@ fn a_corner_reads_back_as_it_was_told() {
         assert_eq!(read(&v).0, n, "the six ways of a box come back exactly");
     }
     for d in [LEAST_M, 0.0123, 1.0, 37.5, NO_EDGE, -LEAST_M, -0.5] {
-        let v = Vertex { position: [0.0; 3], normal: [PACKED, pack_two(d, 1.0), pack_two(1.0, d)], uv: [0.0; 2] };
+        let v = Vertex { position: [0.0; 3], normal: [pack_direction(Vec3::X), pack_two(d, 1.0), pack_two(1.0, d)], uv: [0.0; 2] };
         let (_, got) = read(&v);
         assert!(v.normal[1].is_normal() && v.normal[2].is_normal(), "a number the card keeps: {d}");
         for g in [got[0], got[3]] {
