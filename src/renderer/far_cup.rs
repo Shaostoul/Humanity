@@ -17,7 +17,7 @@ use std::f32::consts::{PI, TAU};
 
 use glam::{Vec2, Vec3};
 
-use super::Corner;
+use super::far_ships::Corner;
 
 /// A picture is this many points wide and high, and there are so many ways to look, evenly from ahead (0) to behind.
 pub const SIDE: usize = 32;
