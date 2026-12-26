@@ -588,6 +588,7 @@ impl EngineState {
             ship_air: Default::default(),
             aboard_bounds: None,
             zone_view: Default::default(),
+            far_sky: Default::default(),
             ground_now: Default::default(),
             moves: Default::default(),
             map_view: Default::default(),

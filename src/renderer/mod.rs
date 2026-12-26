@@ -178,6 +178,8 @@ pub mod shadow_gpu; pub mod shadow_transmit; pub mod film_blur;
 pub mod mirror;
 /// The far gardens' impostors: lone plants past the far mesh level as pictures lit live (2026-12-21, docs/design/plant-impostors.md).
 pub mod plant_impostors;
+/// The ships out there: 160,000 and more as spots of light, chosen and lit on the graphics card (ship-generator.md section 12).
+pub mod far_ships;
 /// One mesh drawn at many places: the homes standing on the ship's far plots (ship generator rung 3c).
 pub mod copies;
 /// Where the stars are (the catalogue's sky turned into the world by the date) and how much of them twilight leaves (2026-10-04, BUG-139).
@@ -469,6 +471,8 @@ pub struct Renderer {
     pub mirror: mirror::MirrorView,
     /// The far gardens' impostors (renderer/plant_impostors.rs): their pipeline, pictures and instances.
     pub plant_impostors: plant_impostors::PlantImpostors,
+    /// The ships out there (renderer/far_ships.rs); nothing is made for them until some are asked for.
+    pub(crate) far_ships: far_ships::FarShips,
     /// This frame's meshes drawn many times (renderer/copies.rs).
     pub copies: copies::Copies,
     tile_counts_buffer: wgpu::Buffer,
@@ -1961,6 +1965,7 @@ impl Renderer {
             emission,
             room_gi,
             sun_cascades: Default::default(),
+            far_ships: Default::default(),
             local_shadows, film_blur, copies: Default::default(), surface_marks, surface_finishes: Default::default(), surface_relief: Default::default(), clear_water: Default::default(), clear_vessels: Default::default(), camera_blur: Default::default(), picture_look: Default::default(), see_through_listed: false, lit_air: Default::default(), near_shade: Default::default(), screen_light: Default::default(), view_distance: Default::default(), mirror: Default::default(), plant_impostors,
             tile_counts_buffer,
             tile_indices_buffer,

@@ -2277,6 +2277,12 @@ pub(crate) fn poll_showcase_request(state: &mut EngineState) {
         crate::save_load::put_ship_stands(&mut state.data_store, stands);
         log::info!("Showcase: ship_stands -> {}", stands.id());
     }
+    // {"test_fleet":"160000"}: so many made-up ships in the sky, as the Dev page's switch puts them there
+    // (engine/far_ships.rs); "0" takes them out.
+    if let Some(t) = grab("test_fleet") {
+        state.gui_state.world.test_fleet = t.parse().unwrap_or(0);
+        log::info!("Showcase: test_fleet -> {}", state.gui_state.world.test_fleet);
+    }
     // {"street_lamps":"0"}: the ship's streets without their lamps' light, as before 2026-12-23
     // (assets/shaders/pbr/87-street-lamps.wgsl, the red twin); "1" or "auto" lights them.
     if let Some(t) = grab("street_lamps") {
@@ -3669,6 +3675,11 @@ pub(crate) fn render_view_onto_kept(
         gpu!(state).renderer.queue.submit(std::iter::once(encoder.finish()));
     }
 
+    // The ships out there, as the live frame draws them: with the stars under a planet's air, else after the planets.
+    let far_ships = if passes == ViewPasses::Everything { crate::engine::far_ships::view(state, camera, (w, h)) } else { None };
+    if let Some(far) = far_ships.as_ref().filter(|f| f.under_air) {
+        gpu!(state).renderer.render_far_ships_onto(&far.frame, true, target);
+    }
     if passes == ViewPasses::Everything {
         // Passes 1.5 .. 2.7: identical order + inputs to the live frame
         // render (see the in-game branch above `match scene_result`). The
@@ -3695,6 +3706,9 @@ pub(crate) fn render_view_onto_kept(
             ground_at,
             target,
         );
+        if let Some(far) = far_ships.as_ref().filter(|f| !f.under_air) {
+            gpu!(state).renderer.render_far_ships_onto(&far.frame, false, target);
+        }
         // How much of the Sun this view can see, for its glare (same slot as
         // the live path: after the celestial pass, before the orbit lines).
         gpu!(state).renderer.render_sun_vis_onto(camera);

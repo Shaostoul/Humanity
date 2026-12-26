@@ -608,6 +608,8 @@ impl Renderer {
         // The far gardens' pictures (2026-12-21, renderer/plant_impostors.rs): two arrays, a layer a
         // picture, about 2.8 MB each; none while Far gardens is off and nothing asked for them.
         set_vram("vram.impostors", self.plant_impostors.vram_bytes());
+        // The ships out there (renderer/far_ships.rs): about 60 bytes a ship, none while there are none.
+        set_vram("vram.far_ships", self.far_ships.vram_bytes());
 
         // Every effect's particles and the pictures they wear (renderer/particle_pool.rs).
         set_vram("vram.particles", self.particle_pool.bytes() + self.bend_pass.bytes());

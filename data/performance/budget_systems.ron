@@ -199,7 +199,9 @@
         id: "stars",
         display: "Star field",
         category: "gpu",
-        sources: ["gpu.stars"],
+        // gpu.far_ships and its choosing: the ships out there, spots of light among the stars, while the Dev page
+        // has some made up (renderer/far_ships.rs, 2026-12-26).
+        sources: ["gpu.stars", "gpu.far_ships", "gpu.far_ships_choose"],
         locked: false,
         base_frac: 0.05,
         color: "chart_3",
@@ -251,6 +253,8 @@
             "cpu.present",
             "cpu.shadow_near", "cpu.shadow_local", "cpu.film_blur", "cpu.impostors",
             "cpu.look",
+            // The ships out there (engine/far_ships.rs, 2026-12-26): where a slice of them is, and sending the pass.
+            "cpu.far_ships_places", "cpu.far_ships",
         ],
         locked: true,
         base_frac: 0.25,
@@ -520,7 +524,7 @@
         id: "vram_textures",
         display: "Textures",
         category: "vram",
-        sources: ["vram.textures", "vram.impostors"],
+        sources: ["vram.textures", "vram.impostors", "vram.far_ships"],
         locked: false,
         base_frac: 0.15,
         color: "chart_3",

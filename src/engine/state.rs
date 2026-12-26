@@ -981,6 +981,8 @@ pub(crate) struct EngineState {
     /// The ship generator's zone view: its loaded shell, its built patches and what the last frame
     /// did (engine/zone_view.rs).
     pub(crate) zone_view: crate::engine::zone_view::ZoneViewState,
+    /// The ships out there (engine/far_ships.rs): the made-up ones, while the Dev page asks for them.
+    pub(crate) far_sky: crate::engine::far_ships::FarSky,
     /// Wet ground and lying snow where the player stands (engine/frame_ground_cover.rs).
     pub(crate) ground_now: crate::engine::frame_ground_cover::GroundNow,
     /// The game's half of the relay's speed check (engine/move_check.rs).

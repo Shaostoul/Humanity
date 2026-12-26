@@ -19,15 +19,16 @@
     ),
 
     // HOW LARGE. A ring's radius in metres (8, 16, 24, 40, 64 and 140 blocks of homes round), how many pairs of rows of
-    // homes lie side by side on it (from, to), and how many pairs of rings a ship has (from, to). `designs` names rows
+    // homes lie side by side on it (from, to, in steps of: a glass roof's hall spans three, and a last hall left with four is
+    // too wide for its ribs), and how many pairs of rings a ship has (from, to). `designs` names rows
     // of `designs` below. Ours is 2,322.4 m, 36 pairs of rows, one pair of rings.
     sizes: [
-        (share: 52.0, radius_m: 290.3, row_pairs: (3, 4), cars: (1, 3), designs: ["steel_drum", "tin_wheel", "glass_band"]),
-        (share: 26.0, radius_m: 580.6, row_pairs: (6, 9), cars: (1, 3), designs: ["steel_drum", "tin_wheel", "glass_band", "yard_train"]),
-        (share: 13.0, radius_m: 870.9, row_pairs: (9, 14), cars: (1, 2), designs: ["steel_drum", "glass_band", "yard_train"]),
-        (share: 6.0, radius_m: 1451.5, row_pairs: (16, 23), cars: (1, 2), designs: ["glass_band", "yard_train", "kintsugi"]),
-        (share: 2.75, radius_m: 2322.4, row_pairs: (24, 36), cars: (1, 2), designs: ["yard_train", "kintsugi"]),
-        (share: 0.25, radius_m: 5080.25, row_pairs: (60, 82), cars: (1, 1), designs: ["carbon_giant"]),
+        (share: 52.0, radius_m: 290.3, row_pairs: (3, 3, 3), cars: (1, 3), designs: ["steel_drum", "tin_wheel", "glass_band"]),
+        (share: 26.0, radius_m: 580.6, row_pairs: (6, 9, 3), cars: (1, 3), designs: ["steel_drum", "tin_wheel", "glass_band", "yard_train"]),
+        (share: 13.0, radius_m: 870.9, row_pairs: (9, 12, 3), cars: (1, 2), designs: ["steel_drum", "glass_band", "yard_train"]),
+        (share: 6.0, radius_m: 1451.5, row_pairs: (15, 21, 3), cars: (1, 2), designs: ["glass_band", "yard_train", "kintsugi"]),
+        (share: 2.75, radius_m: 2322.4, row_pairs: (24, 36, 3), cars: (1, 2), designs: ["yard_train", "kintsugi"]),
+        (share: 0.25, radius_m: 5080.25, row_pairs: (60, 81, 3), cars: (1, 1), designs: ["carbon_giant"]),
     ],
 
     // WHAT KIND OF SHIP: the words an order uses (data/ship/orders/), without its size. The generator's rules hold for
@@ -69,8 +70,15 @@
     people: (a_home: (1.6, 3.4), lived_in: (0.25, 1.0)),
 
     // THE LAMPS seen from outside by night aboard: what gets out for each home that is lived in, lumens, and their color.
-    // Every ship has a clock of its own; the lamps are lit from `from_h` to `to_h` of it.
-    lamps: (lumens_a_home: 3000.0, color: (1.0, 0.78, 0.52), from_h: 18.5, to_h: 5.5),
+    // Every ship has a clock of its own; its day and its night are ours (data/ship/sunline.ron) at its hour.
+    lamps: (lumens_a_home: 3000.0, color: (1.0, 0.78, 0.52)),
+
+    // WHAT AN OPEN END SHOWS from outside: how much of the light on the ground and the roofs inside comes back out of it,
+    // red, green, blue, 0 to 1. By day aboard it shines like a lit window.
+    inside: (0.17, 0.19, 0.12),
+
+    // THE FILM of a sail sends on this share of the light on it, evenly to both sides, the gaps between its leaves counted.
+    film: 0.12,
 
     // THE NAMES: "UHS", one word of each list. 160,000 ships share them, so each also has its number.
     names: (

@@ -186,6 +186,7 @@ pub mod cheats;
 pub mod dev;
 /// The Dev page's Music card: the danger knob and what the music is doing (2026-11-06).
 pub mod dev_music;
+pub mod dev_test_fleet;
 /// The Dev page's Simulation card: a week of the homestead stepped with no window or GPU, the
 /// in-app twin of `HumanityOS --sim soak` (2026-11-15).
 pub mod dev_sim;

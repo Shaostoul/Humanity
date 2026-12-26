@@ -38,11 +38,13 @@ fn the_same_seed_gives_the_same_ships_always() {
 }
 
 /// Every order the file can make is one the generator builds as written.
+/// Seen red 2026-12-26 with the rings' lengths in steps of one pair of rows: "59 refused", every one a glass roof whose last
+/// hall had four pairs left to span.
 #[test]
 fn the_generator_builds_every_ship_the_file_can_make() {
     let (file, gen) = shipped();
     let orders = file.every_order();
-    assert!(orders.len() > 100, "{} orders", orders.len());
+    assert!(orders.len() > 60, "{} orders", orders.len());
     let refused: Vec<String> = orders
         .iter()
         .filter_map(|o| {
@@ -214,7 +216,7 @@ fn a_file_that_asks_for_nonsense_says_so() {
     assert!(bad("closest_m: 130000.0", "closest_m: 200000.0").contains("at most half"));
     assert!(bad("counts: [10, 1000, 160000]", "counts: [0]").contains("counts"));
     assert!(bad("\"tin_wheel\", \"glass_band\"]", "\"tin_whale\"]").contains("tin_whale"));
-    assert!(bad("row_pairs: (3, 4)", "row_pairs: (4, 3)").contains("290.3"));
+    assert!(bad("row_pairs: (3, 3, 3)", "row_pairs: (4, 3, 3)").contains("290.3"));
     assert!(bad("apart_m: 312000.0", "apart_m: 900000.0").contains("holds up to"));
     assert!(bad("star: 3.0, path: 5.0, pole: 2.0", "star: 0.0, path: 0.0, pole: 0.0").contains("facing"));
 }

@@ -166,6 +166,8 @@ pub struct TestFleet {
     pub facing: FacingShares,
     pub people: People,
     pub lamps: Lamps,
+    pub inside: (f32, f32, f32),
+    pub film: f32,
     pub names: Names,
 }
 
@@ -174,7 +176,8 @@ pub struct TestFleet {
 pub struct SizeRow {
     pub share: f64,
     pub radius_m: f64,
-    pub row_pairs: (u64, u64),
+    /// From, to, in steps of.
+    pub row_pairs: (u64, u64, u64),
     pub cars: (u32, u32),
     pub designs: Vec<String>,
 }
@@ -227,8 +230,6 @@ pub struct People {
 pub struct Lamps {
     pub lumens_a_home: f64,
     pub color: (f32, f32, f32),
-    pub from_h: f64,
-    pub to_h: f64,
 }
 
 #[derive(Debug, Clone, PartialEq, Deserialize)]
@@ -280,9 +281,9 @@ fn share_at(shares: impl Iterator<Item = f64> + Clone, at: f64) -> usize {
     last
 }
 
-/// The whole number from `from` to `to`, both among them, that `at` (0 to 1) falls on.
-fn whole(from: u64, to: u64, at: f64) -> u64 {
-    from + (at * (to - from + 1) as f64) as u64
+/// The whole number from `from` to `to` in steps of `by`, both ends among them, that `at` (0 to 1) falls on.
+fn whole((from, to, by): (u64, u64, u64), at: f64) -> u64 {
+    from + by * (at * ((to - from) / by + 1) as f64) as u64
 }
 
 impl TestFleet {
@@ -327,7 +328,7 @@ impl TestFleet {
             if !(r >= 1.0 && r <= f64::from(u16::MAX) / 4.0) {
                 return Err(format!("sizes: a radius of {r} m; it is 1 to 16,383"));
             }
-            if s.row_pairs.0 < 1 || s.row_pairs.1 < s.row_pairs.0 || s.cars.0 < 1 || s.cars.1 < s.cars.0 || s.cars.1 > 127 {
+            if s.row_pairs.0 < 1 || s.row_pairs.1 < s.row_pairs.0 || s.row_pairs.2 < 1 || s.cars.0 < 1 || s.cars.1 < s.cars.0 || s.cars.1 > 127 {
                 return Err(format!("sizes, {r} m: row_pairs and cars go from 1 or more to as many or more, and cars to 127"));
             }
             if s.designs.is_empty() {
@@ -345,8 +346,7 @@ impl TestFleet {
         within("people.lived_in", self.people.lived_in, 0.0, 1.0)?;
         within("sail.share", (self.sail.share, self.sail.share), 0.0, 1.0)?;
         within("facing.lean_deg", (self.facing.lean_deg, self.facing.lean_deg), 0.0, 45.0)?;
-        within("lamps.from_h", (self.lamps.from_h, self.lamps.from_h), 0.0, 24.0)?;
-        within("lamps.to_h", (self.lamps.to_h, self.lamps.to_h), 0.0, 24.0)?;
+        within("film", (f64::from(self.film), f64::from(self.film)), 0.0, 1.0)?;
         within("lamps.lumens_a_home", (self.lamps.lumens_a_home, self.lamps.lumens_a_home), 0.0, 1e9)?;
         if self.sail.colors.is_empty() || self.sail.colors.len() > 16 {
             return Err("sail.colors: 1 to 16 of them".into());
@@ -373,8 +373,8 @@ impl TestFleet {
         let at = share_at(among.clone().map(|d| d.share), draw(seed, Draw::Design));
         // `check` holds that every design named is there, so the list is as long as the size's.
         let design = among.clone().nth(at).unwrap_or(&self.designs[0]);
-        let rows = whole(size.row_pairs.0, size.row_pairs.1, draw(seed, Draw::Rows));
-        let cars = whole(u64::from(size.cars.0), u64::from(size.cars.1), draw(seed, Draw::Cars)) as u32;
+        let rows = whole(size.row_pairs, draw(seed, Draw::Rows));
+        let cars = whole((size.cars.0.into(), size.cars.1.into(), 1), draw(seed, Draw::Cars)) as u32;
         (size, design, rows, cars)
     }
 
@@ -386,7 +386,7 @@ impl TestFleet {
 
     fn order_of(size: &SizeRow, design: &Design, row_pairs: u64, cars: u32) -> Order {
         Order {
-            name_key: "test_fleet.order".into(),
+            name_key: "dev.test_fleet".into(),
             size: RingSize::RadiusAndRows { radius_m: size.radius_m, row_pairs },
             rings_per_car: 2,
             cars,
@@ -404,7 +404,8 @@ impl TestFleet {
         let mut all = Vec::new();
         for size in &self.sizes {
             for design in size.designs.iter().filter_map(|id| self.design(id)) {
-                for rows in size.row_pairs.0..=size.row_pairs.1 {
+                let (from, to, by) = size.row_pairs;
+                for rows in (from..=to).step_by(by as usize) {
                     all.extend((size.cars.0..=size.cars.1).map(|cars| Self::order_of(size, design, rows, cars)));
                 }
             }

@@ -23,7 +23,7 @@ core, ship and terrain, draws nothing, and the server compiles it too.
 - **Line budgets** (`tests/file_size_ratchet.rs`, in `just lints`; lines now of the budget, closest first): `crates/humanity-systems/src/surface_walk.rs` 462 of 474.
 - **Gates inside its files** (`#[cfg]` attributes in non-test code, by the feature they name): `native` 9, `test-support` 8.
 - **May use** (the plan): core, ship, terrain. **Uses today** (references in non-test code): core 648, ship 84, terrain 7.
-- **May be used by** (the plan): relay, gui, engine, base, app, big-part. **Used today by:** engine 901, gui 279, relay 51.
+- **May be used by** (the plan): relay, gui, engine, base, app, big-part. **Used today by:** engine 905, gui 279, relay 51.
 - **Wrong-way references:** 0 in code; 0 in test code. `node scripts/check-crate-layers.js` fails on any that appears.
 - **Its lib tests:** 1,203 tests, and this runs exactly them, checked against every test's name:
 
@@ -47,11 +47,11 @@ just test-lib --crate humanity-systems
 | `inventory::containers::Container` | 10 | engine 10 |
 | `persistence::live_save::active_home_machines_path` | 10 | engine 10 |
 | `persistence::slot_path` | 10 | engine 9, gui 1 |
+| `time::GameTime` | 10 | engine 10 |
 | `farming::PlantRegistry` | 9 | engine 8, gui 1 |
 | `livestock::CreatureRegistry` | 9 | engine 7, gui 1, relay 1 |
-| `time::GameTime` | 9 | engine 9 |
 
-And 586 more items, 1,023 references (`node scripts/crate-cards.js --interface humanity-systems` lists them all).
+And 586 more items, 1,026 references (`node scripts/crate-cards.js --interface humanity-systems` lists them all).
 <!-- end generated -->
 
 ## Rules

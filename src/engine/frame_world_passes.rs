@@ -39,6 +39,9 @@ pub(crate) fn run(state: &mut EngineState, f: &mut FrameVars) -> Result<(wgpu::S
                 }
                 gpu!(state).renderer.start_world_size();
                 let view = gpu!(state).renderer.scene_view();
+                // The ships out there (engine/far_ships.rs): where they are now, and this eye's picture of them.
+                crate::engine::far_ships::step(state);
+                let far_ships = crate::engine::far_ships::view(state, &state.camera, gpu_ref!(state).renderer.world_size());
                 // DAYLIGHT GATE (v0.1059): inside an
                 // atmosphere with the sun well up, the
                 // stars are washed out by the sky drawn
@@ -119,6 +122,10 @@ pub(crate) fn run(state: &mut EngineState, f: &mut FrameVars) -> Result<(wgpu::S
                         star_r.render_pass(&mut pass, daylight);
                     }
                     gpu!(state).renderer.queue.submit(std::iter::once(encoder.finish()));
+                }
+                // Under a planet's air the ships out there stand with the stars, behind the air and the clouds.
+                if let Some(far) = far_ships.as_ref().filter(|f| f.under_air) {
+                    gpu!(state).renderer.render_far_ships_onto(&far.frame, true, &view);
                 }
 
                 // Update point lights (up to 8 nearest to camera)
@@ -604,6 +611,10 @@ pub(crate) fn run(state: &mut EngineState, f: &mut FrameVars) -> Result<(wgpu::S
                 gpu!(state).renderer.arm_clear_water(&state.camera, inside_air);
                 let (cloud_ground, ground_at) = (cloud_ground_params(state), ground_anchor(state));
                 gpu!(state).renderer.render_celestial_onto(&state.camera, &f.celestial_objects, &f.celestial_transparent, sun_dir_f, state.anim_clock_pin.unwrap_or_else(|| state.start_time.elapsed().as_secs_f32()), cloud_ground, ground_at, &view);
+                // Out in space the ships out there come here, against the planets' depth (renderer/far_ships.rs).
+                if let Some(far) = far_ships.as_ref().filter(|f| !f.under_air) {
+                    gpu!(state).renderer.render_far_ships_onto(&far.frame, false, &view);
+                }
                 // Pass 1.55: how much of the Sun's disc this view can
                 // see, from the celestial depth, before the orbit lines
                 // write theirs (renderer/sun_glare.rs, step 1).

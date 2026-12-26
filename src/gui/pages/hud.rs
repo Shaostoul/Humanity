@@ -15,6 +15,8 @@ pub mod planet_card;
 #[path = "hud_labels.rs"]
 mod labels;
 /// The rings and words of what you track and what guides you (Maps increment 4, 2026-12-22).
+#[path = "hud_far_ships.rs"]
+mod far_ships;
 #[path = "hud_markers.rs"]
 pub mod markers;
 /// The card at the top while the ship is under attack (alien invasions rung 2, 2026-12-22).
@@ -615,6 +617,8 @@ pub fn draw(
             // every doorway), the segment test keeps a plate visible straight through an
             // open door or a window, and only hides it behind solid wall - matching the
             // amber figure itself, which walls also hide. No dot LOD on purpose.
+            // The ships out there: that they are made up, and the name of the one you look at (hud_far_ships.rs).
+            far_ships::draw(painter, theme, state, screen);
             // What you track and what guides you: their rings and words (hud_markers.rs).
             markers::draw(painter, theme, state, view_proj, cam_pos, screen);
             for label in &state.world.crew_labels {
