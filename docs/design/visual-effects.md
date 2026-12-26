@@ -108,7 +108,7 @@ Both, because each answers a different question:
   wind. Save writes the effect's file, so what looks right on the street is what the game uses. Put back
   returns it. "Try it on me" plays it in its full size round the player. Particles that an effect file sends
   out are seen on that file's stand and opened from its panel, which says what else they are used in.
-- **Where the stands go is data**, and they show while Developer mode is on, so a player's street is a
+- **Where the stands go is data**, and they show in the Dev play mode only, so a player's street is a
   street. The home's and the street's own files stay as they are.
 - The bursts and the blows on the shields take turns: the stand you come to goes off at once, then the effect you look at, on each of its three stands,
   then those by you (`burst_within_m`). Each waits until nothing flashes any more, so that it is seen whole

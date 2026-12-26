@@ -21,7 +21,10 @@ what is happening in this table:
 The numbers come from official pages; which one goes with which danger is
 our reading of what each page says it is for. If a crisis line does not
 answer and someone is in danger, do not wait for it: call the number for the
-danger. Somewhere else? Look the numbers up today, for the ambulance, the
+danger. [First Aid Until Help Arrives](first_aid_until_help_arrives.md)
+has the ambulance and police numbers for Spain and most of the
+Spanish-speaking countries of the Americas; we list no crisis line for them.
+Somewhere else? Look the numbers up today, for the ambulance, the
 police and a crisis line, and save them in your phone (both general
 practice). The numbers outside the United States were read on 23 December
 2026, and any of these can change.

@@ -7,7 +7,7 @@ parts of `food_system.ron` are now read again a moment after you save them; agai
 (`src/gui/pages/your_home/layout.rs`); again 2026-12-22: the ship's air, the yard, mining, the
 printers, the recycler and what is put together from printed parts; again 2026-12-23: where a
 `game.csv` that does not read is said; again 2026-12-26: the files of the picture's light, water and marks
-(`src/engine/hot_reload_gates.rs` and the file that reads each), the street lamps and the people on the town square.** Read
+(`src/engine/hot_reload_gates.rs` and the file that reads each), the street lamps, the people on the town square and the server's homes.** Read
 [modding-basics.md](modding-basics.md) first: it says where the data folder is and how to edit a file
 safely.
 
@@ -132,7 +132,8 @@ Each of these explains its own numbers in notes at its top. Open it and read tho
 | `printing/put_together.ron` | everything made by hand of several materials, from guns and coats to toasters: what share of each one's weight is steel, plastic, wood, cloth and so on, which machine it is made at, and how many are made at a time | a moment after you save |
 | `printing/recycler.ron` | the recycler: what comes back from each material and how much the melt loses | a moment after you save |
 | `feedstock/forms.ron` | rod, strip and wire: what the rolling mill makes, and which things a smith makes from each on Realistic | a moment after you save |
-| `ship/shared_world.ron` | a server's rules for moving aboard: the fastest walk it allows, who counts as in view, how long between two moves of one home, how many days a home nobody has come to is kept | when the server starts (for people who run a server) |
+| `ship/shared_world.ron` | a server's rules for moving aboard: the fastest walk it allows, who counts as in view, how long between two moves of one home | when the server starts (for people who run a server) |
+| `server/homes.ron` | whether people may have a home on your server's ship yet (`open`), whether the map of homes is shown (`map`), and how many days a home is kept for somebody who does not sign in, once the ship is full (`away_days`; 0 is for good). What you change in Server Settings > Homes on the ship wins over this file | the next time somebody asks for a home, no restart (for people who run a server) |
 
 "A moment after you save" means these files are among the game's lists, which the running game
 reads again about a third of a second after you save one, with a message on the screen

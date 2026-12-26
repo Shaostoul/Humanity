@@ -909,7 +909,7 @@ person's language.
   and all the while, and does the work as time goes by. Two people can brace one door; anything else is one person's
   at a time. Each has their own work, is marked out of a drill by themselves, and is thanked for what they did.
 - **It starts only when enough people are on:** `enough_on` in data/attacks/schedule.ron, 2 (J), and its clock runs only
-  then. At 0 none comes by itself. The server's owner can start one, or call a drill, whenever there is somebody (Admin).
+  then. At 0 none comes by itself. An admin can start one, or call a drill, whenever there is somebody (Server Settings > Every admin action).
 - **Sized from everybody who is on.** Each counts as a healthy person with bare hands, whatever they carry, until the
   server knows what they have ([loadouts.md](loadouts.md) section 11).
 - **A restart ends it as a retreat** (section 8): a door they had forced stays broken until it is mended, and a drill
