@@ -22916,6 +22916,8 @@ window.HOS_I18N_EN = {
   "flight": {
     "arrival": "The way to the ship (a draft)",
     "arrival_about": "From very far off, once close round the ship, and in at its open bow to your home.",
+    "flower": "The flower opens",
+    "flower_about": "Once round the ship while its big leaves open, then back to see them all.",
     "golden_turn": "One golden turn round the ship",
     "golden_turn_about": "From 55 km off down to 7, nearer and nearer, once all the way round.",
     "way_home": "Down to your home",

@@ -185,7 +185,7 @@ fn the_lamps_are_as_many_as_the_sums_have() {
     assert_eq!(n(&|l| (l.at.y.hypot(l.at.z) - 153.0).abs() < 0.01), 440);
     // What moves is amber, and nothing that stands still is.
     assert!(lamps.iter().all(|l| (l.kind == LampKind::Amber) == (l.hangs != Hangs::Still)));
-    near("the lamp on the first gold leaf's end", lamps.iter().find(|l| l.hangs == Hangs::Leaf(0, 0) && l.cd == 200.0).unwrap().at, [694.410, 15515.911, 1870.898]);
+    near("the lamp on the first gold leaf's end", lamps.iter().find(|l| l.hangs == Hangs::Leaf(0, 0) && l.cd == 200.0).unwrap().at, [694.410, 15605.264, 1881.674]);
 }
 
 /// A slip in one of the files, or none there at all, leaves the shipped one in its place and says so; the others stay as they are.

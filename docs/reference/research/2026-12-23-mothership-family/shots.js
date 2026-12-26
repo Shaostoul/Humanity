@@ -5,7 +5,7 @@ const WING = [[210, -0.41, -0.215], [285, -0.315, -0.245], [330, -0.43, -0.12, 4
 const G = require('./ships.js'), { S } = G, L = require('./link.js'), N = require('./nested.js'), D = S.ours.disc, B = G.BACK, back = D.x + G.DISC.deep;
 // A value that changes through a film: rows of [second, value or list of values], joined by a smooth line that never swings past them (Fritsch and Carlson's rule)
 const along = (rows) => (t) => { const n = rows.length, one = (get) => { const x = rows.map((r) => r[0]), y = rows.map(get); if (t <= x[0]) return y[0]; if (t >= x[n - 1]) return y[n - 1]; const d = x.slice(1).map((v, i) => (y[i + 1] - y[i]) / (v - x[i])), m = y.map((_, i) => (i === 0 || i === n - 1 || d[i - 1] * d[i] <= 0 ? 0 : 2 / (1 / d[i - 1] + 1 / d[i]))); let i = 0; while (t > x[i + 1]) i++; const h = x[i + 1] - x[i], u = (t - x[i]) / h; return y[i] * (1 + 2 * u) * (1 - u) ** 2 + m[i] * h * u * (1 - u) ** 2 + y[i + 1] * u * u * (3 - 2 * u) + m[i + 1] * h * u * u * (u - 1); }; return Array.isArray(rows[0][1]) ? rows[0][1].map((_, k) => one((r) => r[1][k])) : one((r) => r[1]); };
-const whole = (p, fov = 36) => ({ p, to: [0, 0, 0], fov, fit: 1 });
+const OPENS = require('./opening.js').FLIGHT(), whole = (p, fov = 36) => ({ p, to: [0, 0, 0], fov, fit: 1 });
 const shots = {
   'ours-1-bow': { ship: 'ours', draw: 'ours', what: 'our mothership, from ahead', cam: whole([-8.2, 3.1, -7.2]) },
   'ours-2-stern': { ship: 'ours', draw: 'ours', what: 'our mothership, from behind, with its docks', cam: whole([7.4, 3.3, -6.6]), sun: [0.55, 0.75, -0.6] },
@@ -56,6 +56,8 @@ const shots = {
   'bow-open': { ship: 'ours', draw: 'sail', like: 'sail', t: 1, open: 1, day: [0.6, 0.6], cam: { p: [-9900, 3260, -6300], to: [500, -60, 350], fov: 54 }, what: 'the armor round the bow, open (an idea)' },
   // The new look of cup.js (2026-12-26): pose: how the leaves stand, 'back', 'out' or 'cup'; shut: the lotus of armor; yard: how many small craft lie in the cup
   'cup-main': { ship: 'ours', draw: 'sail', like: 'sail', t: 1, back: 1, day: [1, 1], milky: 1, stars: 0.8, wing: WING, pose: 'cup', yard: 700, glow: 3.0, cam: { p: [-19500, 9200, -17500], to: [2500, -700, 200], fov: 60 }, what: 'the leaves cupped round the rings, small craft in the yard between (an idea)' },
+  // How the flower opens on the flight data/cinema/flower.ron (opening.js): t is the second of the flight
+  'opening': { ship: 'ours', draw: 'sail', like: 'sail', t: 1, back: 1, day: [1, 1], milky: 1, stars: 0.8, glow: 1.8, what: 'the flower opens while the camera goes once round the ship', film: (t) => ({ pose: { open: OPENS.open(t), to: 'cup' }, cam: { ...OPENS.cam(t), up: [0, 0, 1], fov: 84.3 } }) },
   'cup-deep': { ship: 'ours', draw: 'sail', like: 'sail', t: 1, back: 1, day: [1, 1], milky: 1, stars: 0.8, wing: WING, pose: 'deep', yard: 700, glow: 3.0, cam: { p: [-19500, 9200, -17500], to: [2500, -700, 200], fov: 60 }, what: 'the same, the cup deeper (an idea)' },
   'cup-out': { ship: 'ours', draw: 'sail', like: 'sail', t: 1, back: 1, day: [1, 1], milky: 1, stars: 0.8, wing: WING, pose: 'out', glow: 1.9, cam: { p: [-19500, 9200, -17500], to: [2500, -700, 200], fov: 60 }, what: 'the leaves straight out, for arrival and peace (an idea)' },
   'cup-back': { ship: 'ours', draw: 'sail', like: 'sail', t: 1, back: 1, day: [1, 1], milky: 1, stars: 0.8, pose: 'back', glow: 1.6, cam: { p: [-19500, 9200, -17500], to: [2500, -700, 200], fov: 60 }, what: 'the leaves back over the disc and the harbor (an idea)' },

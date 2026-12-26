@@ -6,6 +6,7 @@
   ],
   "films": [
     { "id": "golden_turn", "hour": 9.33, "showcase": { "clouds": "0" } },
+    { "id": "flower", "hour": 9.33, "showcase": { "clouds": "0" } },
     { "id": "way_home", "hour": 12 },
     { "id": "arrival", "hour": 9.33, "showcase": { "clouds": "0" } }
   ]

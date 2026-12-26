@@ -1,0 +1,30 @@
+// A CAMERA FLIGHT ROUND THE SHIP: the flower opens. The golden turn of golden_turn.ron, a little slower, while the ship's big
+// leaves open, its path tilted a few degrees more; then the camera draws back from the bow until the whole open cup is in the picture. The leaves sweep past it on both
+// sides at 16 to 23 seconds, 1.5 km off at the nearest. The Dev page plays and films it ("Films of the ship").
+(
+    name: "flight.flower",
+    about: "flight.flower_about",
+    seconds: 32.0,
+    // As in golden_turn.ron: sliding out until 0.4, then fanning round. Behind the ship, at 12 seconds, the camera looks into the bud.
+    leaves: (to: "cup", rows: [(0.5, 0.0), (12.0, 0.4), (26.5, 1.0)]),
+    legs: [
+        (from_s: 0.0, takes_over_s: 0.0, way: GoldenSpiral(
+            up_deg: 90.0,
+            // 24 and not 17: then the way goes midway between two leaves of each crown.
+            plane_deg: 24.0,
+            middle_m: 2757.0,
+            from_m: 55000.0,
+            to_m: 7300.0,
+            turns: -1.0,
+            ease_s: 5.0,
+            lens_deg: 54.0,
+        )),
+        // Back from the bow, ahead of the ship and a little to one side and above.
+        (from_s: 21.5, takes_over_s: 4.5, way: Points(up_deg: 90.0, rows: [
+            (s: 0.0, round_deg: 75.0, up_deg: 14.0, far_m: 13500.0, middle_m: (2757.0, 0.0, 0.0), lens_deg: 54.0),
+            (s: 4.0, round_deg: 40.0, up_deg: 13.5, far_m: 19000.0, middle_m: (2757.0, 0.0, 0.0), lens_deg: 54.0),
+            (s: 7.5, round_deg: 18.0, up_deg: 11.0, far_m: 32000.0, middle_m: (2757.0, 0.0, 0.0), lens_deg: 54.0),
+            (s: 10.5, round_deg: 13.0, up_deg: 10.0, far_m: 39000.0, middle_m: (2757.0, 0.0, 0.0), lens_deg: 54.0),
+        ])),
+    ],
+)
