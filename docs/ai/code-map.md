@@ -6,7 +6,7 @@
 > `grep -i <word> docs/ai/code-map.md` before searching the source. Features (what a person can do)
 > are in `docs/FEATURES.md`; pages in `docs/PAGES.md`.
 
-2834 Rust files (1,237,653 lines) under `src/` and `crates/*/src/`; 259 JavaScript files (151,769 lines) under `web/`.
+2835 Rust files (1,237,850 lines) under `src/` and `crates/*/src/`; 259 JavaScript files (151,769 lines) under `web/`.
 
 ## Folders
 
@@ -123,7 +123,7 @@
 - `src/relay/storage/` (101 files): SQLite persistence for relay message history and peers.
 - `src/relay/transport/` (2 files): Transport layer (Phase 7b, LoRa mesh stub).
 - `src/renderer/` (209 files): Renderer, the `Renderer` struct, its construction, and its registries.
-- `src/renderer/moving_water/` (12 files): MOVING WATER (2026-12-24, docs/design/water-effects.md): fountains, splashes and the pools they fall into.
+- `src/renderer/moving_water/` (13 files): MOVING WATER (2026-12-24, docs/design/water-effects.md): fountains, splashes and the pools they fall into.
 - `src/renderer/shader_loader/` (1 files): WGSL shader loading with optional hot-reload (native only).
 - `src/software/` (8 files): The readers of the Apps page's "Other programs" (2026-10-19; the operator: "What if we make the tools page like the games page?
 - `src/start_folder/` (1 files): The folder the app works in, whoever started it (BUG-725, 2026-12-23).
@@ -485,7 +485,7 @@
 - `home_cells.rs` (595): WHICH CELLS OF THE RING PEOPLE CAN LIVE ON, AND WHAT EACH IS CALLED (docs/design/ship-homes-and-logistics.md section 10, rung 1, 2026-12-23). Main items: PlotKey, Homes, Stand, RingMap, plain_address, address_words, home_words, address_of (+9 more).
 - `home_exterior.rs` (445): A HOME'S OUTSIDE, as each plot finishes it (2026-12-22; docs/design/home-grid.md section 13.1 and its 13.6 rung 4): the roof covering a house wears, in the shape its plot was dealt, and the frames... Main items: Facet, face, smooth_face, plain_face, metre_box, in_metres, outside_faces, finished_outside (+3 more).
 - `home_fence.rs` (483): FENCES THICKER THAN BOARDS (2026-12-23; docs/design/home-grid.md section 13.1): a clipped hedge and a dry-stone wall, which a plot can be dealt, or a person can pick, for the edges of their plot. Main items: FenceForm, FenceShape, Stretch, Mesh, Chance, End, Run, FenceRun (+9 more).
-- `home_frame.rs` (258): WHERE THE HOME IS DRAWN (`HomeFrame`): ship metres, the plane the ring's floor is laid flat on (`crate::floor`), put into the space a frame is drawn in. Main items: HomeFrame, EyePlate, Moved.
+- `home_frame.rs` (264): WHERE THE HOME IS DRAWN (`HomeFrame`): ship metres, the plane the ring's floor is laid flat on (`crate::floor`), put into the space a frame is drawn in. Main items: HomeFrame, EyePlate, Moved.
 - `home_structure.rs` (4658): The home as a FIXED outer box + freely-designed INTERIOR WALLS (v0.532, the node/wall redesign). Main items: OpeningKind, ShellCut, OpenSpan, Opening, LockInstance, ShellPart, ShellGroup, InteriorWall (+45 more).
 - `home_variety.rs` (1027): HOME VARIETY: every home of a kind its own, picked per plot (2026-12-20; docs/design/home-grid.md section 13, "Homes: copies now, every home its own later"). Main items: Recipe, Choice, Pick, PlotLook, Surface, PlotFinish, Finishing, RoofForm (+25 more).
 - `home_water.rs` (266): WATER PUT INTO A HOME with the Pool and Spout tools (2026-12-24, docs/design/water-effects.md, section 5): a garden fountain, a sink and its tap, a bath. Main items: HomeWater, PlacedPool, PlacedSpout, REACHES_M, WIDE_M, RIM_M, ROUND_M.
@@ -1073,7 +1073,7 @@
 - `home_sign.rs` (302): THE SIGN AT THE GATE OF AN OPEN HOUSE (docs/design/who-may-come-in.md, section 7): a folding board on the strip before a home that everybody may come into, with an open door and "Open house" on bot... Main items: SignLook, HomeSigns, reload, frame, push_render_objects, near_you, FILE.
 - `home_spawn.rs` (1071): The home's machines as ECS entities: each machine's power and water roles and islands, the feed taps tying the home's power to the ship's bus, and the home's sealed air space. Main items: spawn_home_power_entities, respawn_home_power_entities, spawn_home_power_entities_for, spawn_shared_machines, mark_the_bead_pipe, own_home_air_m3, spawn_home_feed_taps, home_metabolic_kcal (+2 more).
 - `home_view.rs` (106): THE HOME'S VIEW, BUILT FOR THE PAGES (companion play rung 1, 2026-11-28; docs/design/companion-play.md section 11): `GuiState.homes.home_view`, which the Your home page draws and the Play hub's You... Main items: Kept, read_this_frame, due, rebuild, build_for_this_frame, REBUILD_S.
-- `home_water.rs` (470): THE WATER OF A HOME (2026-12-24, docs/design/water-effects.md, section 5): the pools and spouts its file holds (`humanity_ship::home_water`), as fountains the renderer can show (renderer/moving_wat... Main items: HomeWaters, things, put_at, frame, fountains.
+- `home_water.rs` (467): THE WATER OF A HOME (2026-12-24, docs/design/water-effects.md, section 5): the pools and spouts its file holds (`humanity_ship::home_water`), as fountains the renderer can show (renderer/moving_wat... Main items: HomeWaters, things, put_at, frame, fountains.
 - `hot_reload_gates.rs` (297): What a changed data file rebuilds in the running game (the engine's half of hot reload). Main items: poll_and_apply.
 - `house_signs.rs` (101): THE HOUSE NUMBERS BY THE GATES, DRAWN (2026-12-25, docs/design/ship-homes-and-logistics.md question 19, 9): the board beside each front walk near you, with the home's number and address on it. Main items: Drawn.
 - `household_world.rs` (298): The household permits in the running world (ship homes increment 5b, lane 2A, 2026-10-12): the plots this game may walk into, opened on the live ship every frame, and what the dev IPC reports of th... Main items: open_for, set_open, apply_open, probe_json, probe_core.
@@ -1113,7 +1113,7 @@
 - `mess_hall.rs` (216): THE MESS HALL SERVES (ship homes increment 6, lane 1D, docs/design/ship-homes-increment-6-plan.md 3.8): E at the mess hall's serving counter opens its card, which offers a free crew meal and drinki... Main items: Counter, Meal, walk_to_counter, card_offers_meal, nearest_counter_m, take_meal, fill_bottles, take_meal_at (+3 more).
 - `mine_tasks.rs` (152): Tasks of my own: the desktop's half that touches the app and the sockets (docs/design/tasks.md rung 1, 2026-11-02, fixing BUG-217). Main items: ensure, add, change, delete, flush, screens_dm.
 - `miniatures.rs` (527): SMALL THINGS MADE OF PARTS (2026-12-26, docs/design/surface-marks.md, "Living lines"): an engine, a coach or a piece of track, as boxes and turned shapes in data/marks/living.ron, and the meshes th... Main items: Axis, Part, Shape, Shapes, shapes.
-- `mirrors.rs` (492): MIRRORS: the engine's side of the planar reflection (2026-11-21, docs/design/mirrors.md). Main items: MirrorQuad, Active, Pane, Mirrors, Probe, start_probe, glass_box, eye_home (+13 more).
+- `mirrors.rs` (496): MIRRORS: the engine's side of the planar reflection (2026-11-21, docs/design/mirrors.md). Main items: MirrorQuad, Active, Pane, Mirrors, Probe, start_probe, glass_box, eye_home (+13 more).
 - `mod.rs` (639): Satellites of the native app's main module, extracted from lib.rs (v0.932, tiers A+B of docs/dev/code-structure-plan.md).
 - `move_check.rs` (738): The game's half of the relay's speed check (increment 4 of docs/design/ship-homes-and-logistics.md, "getting around at ship scale"; the relay's half is src/relay/handlers/move_check.rs). Main items: Correction, ScriptedWalk, WalkPose, ClientMoves, declare, teleport_rearm, teleporter_tick, teleport_landing (+13 more).
 - `movie.rs` (871): MOVIE MODE: record the live view to a video file, frame-exact (2026-09-30, the clip maker, `scripts/make-clips.js`). Main items: Key, RecordSpec, Recorder, Incoming, ease, pose_at, descend_mps, ffmpeg_args (+12 more).
@@ -1217,7 +1217,7 @@
 - `walk_pace.rs` (120): HOW FAST A PERSON WALKS AND RUNS, by the walking pace mode (2026-11-09). Main items: Pace, pace_for, apply.
 - `warnings.rs` (332): Warnings, and the recovery-phrase guard (step F of docs/design/blocking-and-safe-mode.md, sections 6.3 and 10g, 2026-10-10): the native client's half that touches the app state. Main items: ensure_loaded, sender_of, checked_sender, shown_under, dismiss_key, message_key, links_held, holds_own_phrase (+1 more).
 - `water_sound.rs` (102): What a fountain sounds like where you stand (2026-12-24, docs/design/water-effects.md): the round that `humanity_core::audio::falling_water` makes, played on for as long as one runs within hearing,... Main items: WaterSound, frame.
-- `water_tools.rs` (404): THE POOL AND THE SPOUT IN THE BUILD EDITOR (2026-12-24, docs/design/water-effects.md, section 5): what a click puts down, what a drag moves, and the lines that show both. Main items: Held, WaterTools, frame, try_place, try_pick, apply_drag, settle_fresh, draw (+2 more).
+- `water_tools.rs` (405): THE POOL AND THE SPOUT IN THE BUILD EDITOR (2026-12-24, docs/design/water-effects.md, section 5): what a click puts down, what a drag moves, and the lines that show both. Main items: Held, WaterTools, frame, try_place, try_pick, apply_drag, settle_fresh, draw (+2 more).
 - `way_lines.rs` (361): LINES THAT SHOW THE WAY, the graphics half (2026-12-24, docs/design/surface-marks.md, "Lines that show the way"): a bundle of thin colored lines on the sidewalks, one to each kind of place, each wi... Main items: To, Look, Line, Ways, Name, Places, Net, NAME_DOTS.
 - `way_tracks.rs` (377): A LINE ON THE SIDEWALKS AS A TRACK (2026-12-26, docs/design/surface-marks.md, "Living lines"): the stretches of one line near the eye, how many metres each has left to the door the line leads to, a... Main items: Turn, Left, Stretch, Spot, Tracks.
 - `world_hold.rs` (48): The world's systems held still and quiet until the person enters a world (BUG-253, 2026-11-06; the rule and its why are in gui/world_entry.rs). Main items: tick, take_notices.
@@ -1225,7 +1225,7 @@
 - `world_load.rs` (981): Entering the 3D world: `load_world` builds the player's home on its plot with what its start carries, and the star sky, planets, sun and home station. Main items: place_avatar, build_star_sky, load_world, place_decorations, build_hologram, clear_hologram, hologram_spot, refresh_home_content (+5 more).
 - `world_prep.rs` (562): When the 3D world is prepared: the desktop starts PAGES-FIRST, and builds the world when Play is pressed (the default) or beside the pages, gradually (2026-11-20; docs/design/platforms.md A1, rende... Main items: Frames, WorldPrep, View, after_first_frame, drawn, at_boot, ready_to_enter, frame (+4 more).
 - `world_sim.rs` (663): The home's simulation at world entry, built without the GPU (headless sim runner increment 1, 2026-11-15, docs/design/headless-sim-runner.md section 5): the ship assembled with this player's home o... Main items: Parts, Spawn, MachinesPlaced, WorldSim, build, herd_place, room_floor_middle, spawn_herd (+1 more).
-- `zone_view.rs` (1287): The ship generator's ZONE VIEW in the world (docs/design/ship-generator.md sections 6 and 9, rung 1): the generated ship's shell, every surface flat in its zone kind's colour and unlit, so what is... Main items: ZoneViewState, ZoneReport, RingSpace, RingLight, aboard_bounds, plan_to_render, ring_json, probe_json (+11 more).
+- `zone_view.rs` (1288): The ship generator's ZONE VIEW in the world (docs/design/ship-generator.md sections 6 and 9, rung 1): the generated ship's shell, every surface flat in its zone kind's colour and unlit, so what is... Main items: ZoneViewState, ZoneReport, RingSpace, RingLight, aboard_bounds, plan_to_render, ring_json, probe_json (+11 more).
 - tests: `animation_feet_tests.rs`, `animation_interact_tests.rs`, `animation_look_tests.rs`, `animation_standing_tests.rs`, `animation_tests.rs`, `animation_wardrobe_tests.rs`, `app_voice_sweep_tests.rs`, `attack_events_tests.rs`, `attack_guns_tests.rs`, `attack_jobs_tests.rs`, `attacks_tests.rs`, `calendar_notes_tests.rs`, `choice_tests.rs`, `connection_only_tests.rs`, `death_pack_tests.rs`, `dm_pace_tests.rs`, `editor_storeys_tests.rs`, `effects_row_tests.rs`, `effects_tests.rs`, `file_transfer_tests.rs`, `fleet_tests.rs`, `flood_hall_tests.rs`, `frame_keys_tests.rs`, `frame_settles_tests.rs`, `frame_sim_tests.rs`, `frame_water_tests.rs`, `friend_code_tests.rs`, `fruiting_tent_tests.rs`, `garden_mirror_tests.rs`, `ghost_tests.rs`, `giving_tests.rs`, `giving_together_tests.rs`, `group_report_tests.rs`, `hit_feel_tests.rs`, `home_door_tests.rs`, `home_look_tests.rs`, `home_meshes_tests.rs`, `home_probe_page_tests.rs`, `home_reload_tests.rs`, `home_sign_tests.rs`, `home_view_tests.rs`, `home_water_tests.rs`, `household_tests.rs`, `key_cards_tests.rs`, `lawns_tests.rs`, `leaf_lights_tests.rs`, `lending_tests.rs`, `lightning_tests.rs`, `living_lines_tests.rs`, `map_feed_tests.rs`, `map_rig_tests.rs`, `map_tiles_tests.rs`, `map_view_tests.rs`, `member_rows_tests.rs`, `mess_hall_tests.rs`, `mine_tasks_tests.rs`, `mirrors_tests.rs`, `music_tests.rs`, `open_rooms_tests.rs`, `org_chat_tests.rs`, `org_mail_tests.rs`, `owner_tests.rs`, `path_art_tests.rs`, `path_stones_tests.rs`, `people_blows_tests.rs`, `photo_people_tests.rs`, `planet_floor_tests.rs`, `protected_tests.rs`, `put_answer_devices_tests.rs`, `put_answer_tests.rs`, `refuge_tests.rs`, `registry_reload_tests.rs`, `reminders_tests.rs`, `room_history_tests.rs`, `save_slot_home_tests.rs`, `save_slot_tests.rs`, `screens_sound_tests.rs`, `sfx_tests.rs`, `shared_build_tests.rs`, `skills_mirror_tests.rs`, `small_life_tests.rs`, `stones_tests.rs`, `street_art_tests.rs`, `street_trees_tests.rs`, `synced_folders_tests.rs`, `town_life_tests.rs`, `trams_tests.rs`, `wake_tests.rs`, `way_lines_tests.rs`, `way_tracks_tests.rs`, `world_hold_tests.rs`, `world_load_tests.rs`, `world_sim_tests.rs`
 
 ## src/engine/crossing_tests/
@@ -2480,7 +2480,7 @@
 - `bounced_light_detail.rs` (563): BOUNCED LIGHT DETAIL (2026-10-20): Settings > Graphics > Light and sky. Main items: DetailLevel, AdapterMemory, probe_memory_bytes, memory_words, mb_words, atlas_max_probes, parse_detail_levels, detail_levels (+12 more).
 - `camera_blur.rs` (591): WHAT A CAMERA BLURS (2026-12-23, docs/design/camera-blur.md): what is out of focus, and what moved while the shutter was open. Main items: Look, PhotoLens, CameraBlur, FILE, FOCUS_CHOICES, MOTION_CHOICES, DEFAULT_CHOICE, DEFAULT_STRENGTH (+2 more).
 - `camera.rs` (2469): Three-mode camera system: FirstPerson, ThirdPerson, Orbit. Main items: Underfoot, FloorAt, CameraUniforms, CameraMode, Projection, PhotoView, PhotoKeys, OffAxis (+12 more).
-- `campfire.rs` (137): WHAT A CAMPFIRE IS BUILT OF (2026-12-26): a ring of stones, and logs leaning together over a bed of ash. Main items: stones, logs.
+- `campfire.rs` (138): WHAT A CAMPFIRE IS BUILT OF (2026-12-26): a ring of stones, and logs leaning together over a bed of ash. Main items: stones, logs.
 - `capture.rs` (300): Frame + texture CAPTURE: getting pixels back off the GPU and onto disk. Main items: write_png.
 - `celestial_order.rs` (159): The compositing order of the celestial TRANSPARENT list (2026-09-18). Main items: is_planet_layer, celestial_transparent_key, key_for, list_key.
 - `celestial.rs` (1889): The CELESTIAL pass: the far world at planet scale.
@@ -2499,7 +2499,7 @@
 - `edges_only.rs` (175): EDGES ONLY (2026-12-23, rung 1c of docs/design/renderer-roadmap.md, section 3.5): the simpler anti-aliasing. Main items: EdgesOnly, MODE.
 - `effect_bend.rs` (297): What bends the picture behind it (2026-12-22, docs/design/visual-effects.md, block 5): shockwaves, hot air over a fire, a heavy thing's pull on the light. Main items: BendKind, Bend, Bent, BendPass.
 - `effect_flames.rs` (201): A FIRE WITH A BODY (2026-12-26, docs/design/visual-effects.md, block 11): its flames, the glow of what lies in it and its smoke, seen by walking each line of sight through one box (assets/shaders/e... Main items: FireLook, Flames, Burning, MOST_RISES, BURNING_BYTES.
-- `effect_gallery.rs` (473): PICTURES OF THE EFFECTS WITHOUT THE GAME (2026-12-23): every effect of `data/effects` and every row of `data/particles.ron`, played in a bare room and painted by the game's own passes, at four mome...
+- `effect_gallery.rs` (474): PICTURES OF THE EFFECTS WITHOUT THE GAME (2026-12-23): every effect of `data/effects` and every row of `data/particles.ron`, played in a bare room and painted by the game's own passes, at four mome...
 - `effect_levels.rs` (105): How much of the effects this computer draws: the levels of Settings > Graphics > Effects (2026-12-22, docs/design/visual-effects.md, block 2). Main items: Level, reload, levels, level, FILE, DEFAULT_LEVEL.
 - `effect_looks.rs` (550): The finished picture's look, and the line round what you can use (2026-12-22, docs/design/visual-effects.md, blocks 6 and 7). Main items: Look, Numbers, Outline, Looks, Warm, LookPass, Outlined, Finish (+6 more).
 - `effect_pictures.rs` (173): The pictures the effects' particles wear: every PNG in `data/effects/pictures/`, as one texture of many pages (2026-12-22, docs/design/visual-effects.md, block 2). Main items: Pictures, DIR, SIDE.
@@ -2625,14 +2625,14 @@
 ## src/renderer/moving_water/
 
 - `basin.rs` (518): WHERE WATER WOULD STAND round a point (2026-12-24, docs/design/water-effects.md, section 5): the Pool tool's own eye. Main items: Edge, Basin.
-- `draw.rs` (672): THE PASSES OF MOVING WATER (2026-12-24, docs/design/water-effects.md, section 3).
+- `draw.rs` (675): THE PASSES OF MOVING WATER (2026-12-24, docs/design/water-effects.md, section 3).
 - `flight.rs` (134): How a thing thrown in a turning ring flies (2026-12-24, docs/design/water-effects.md). Main items: Fall.
-- `fountain.rs` (562): What a fountain is made of (`data/water/fountains.ron`) and what of it plays when (2026-12-24, docs/design/water-effects.md). Main items: PoolDef, Found, Spout, Wets, Setup, Made, Look, Fountains (+4 more).
-- `mod.rs` (562): MOVING WATER (2026-12-24, docs/design/water-effects.md): fountains, splashes and the pools they fall into. Main items: Source, Fountain, Hall, MovingWater.
-- `pieces.rs` (155): The stored pieces of moving water (`data/water/pieces/*.water`): splashes and stretches of a jet that were worked out once in full by scripts/bake-water.js. Main items: Piece, Pieces, DIR, BIT.
+- `fountain.rs` (609): What a fountain is made of (`data/water/fountains.ron`) and what of it plays when (2026-12-24, docs/design/water-effects.md). Main items: PoolDef, Found, Spout, Wets, Setup, Made, Falls, Look (+5 more).
+- `mod.rs` (564): MOVING WATER (2026-12-24, docs/design/water-effects.md): fountains, splashes and the pools they fall into. Main items: Source, Fountain, Hall, MovingWater.
+- `pieces.rs` (156): The stored pieces of moving water (`data/water/pieces/*.water`): splashes and stretches of a jet that were worked out once in full by scripts/bake-water.js. Main items: Piece, Pieces, DIR, BIT.
 - `pool.rs` (347): THE POOL on the graphics card (2026-12-24, docs/design/water-effects.md, section 2): the grid it stands on, cut from its outline, and the steps assets/shaders/moving_water/10-pool.wgsl takes over it.
 - `room.rs` (600): A ROOM WITH WATER IN IT, worked out as it happens (2026-12-24, docs/design/water-effects.md, section 6; the numbers are in `data/water/flood.ron`): it hangs in lumps without weight, falls and slosh... Main items: Lump, Pipe, Turn, Drain, Def, Now, ball_m, FILE.
-- tests: `fountain_tests.rs`, `pool_tests.rs`, `room_tests.rs`, `tests.rs`
+- tests: `apart_tests.rs`, `fountain_tests.rs`, `pool_tests.rs`, `room_tests.rs`, `tests.rs`
 
 ## src/renderer/shader_loader/
 

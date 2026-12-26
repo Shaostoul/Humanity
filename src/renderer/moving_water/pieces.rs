@@ -124,7 +124,8 @@ mod tests {
                 assert!(v[1] > 0.0 && v[0] + v[1] <= p.lasts_s + 0.01, "{name}: a bit lasts {} s", v[1]);
                 assert!(v[2..5].iter().all(|x| x.abs() < 1.0), "{name}: a bit starts at {:?}", &v[2..5]);
                 assert!(v[5..8].iter().all(|x| x.abs() < 30.0), "{name}: a bit goes {:?}", &v[5..8]);
-                assert!((1.0e-4..0.03).contains(&v[11]), "{name}: a ball of {} m", v[11]);
+                // (`MOST_BALL_M` in scripts/water/store.js, as a half-precision number.)
+                assert!((1.0e-4..=0.01201).contains(&v[11]), "{name}: a ball of {} m", v[11]);
                 // Water that has run together into one drop is nought apart.
                 assert!((0.0..=0.0161).contains(&v[12]) && v[13].abs() < 0.4, "{name}: near {}, lag {}", v[12], v[13]);
             }

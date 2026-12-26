@@ -48,6 +48,7 @@ fn size_of(l: &FireLook) -> Vec3 {
 }
 
 /// THE CARD READS EACH NUMBER WHERE IT WAS WRITTEN: the shader's fire is as many fours as this one, in the same order.
+/// Seen red 2026-12-26 with two of the shader's names changed over: `"run", "cool", "hot", "low"`.
 #[test]
 fn the_shader_and_the_app_agree_on_a_fire() {
     let body = SHADER.split("struct In {").nth(1).unwrap().split("};").next().unwrap();
@@ -59,6 +60,7 @@ fn the_shader_and_the_app_agree_on_a_fire() {
 
 /// NOTHING OF A FIRE IS CUT OFF: at the sides and the top of the box it is drawn in there is neither flame nor smoke left, at any moment, for both
 /// sets of numbers; and in its middle there is.
+/// Seen red 2026-12-26 with a narrower box: "smoke at the side, [0.43075454, 2.7799084, -0.16811992] at 68.10018".
 #[test]
 fn a_fire_fits_the_room_it_is_drawn_in() {
     let module = Evaluator::parse(&shader()).expect("it parses");
@@ -89,6 +91,7 @@ fn a_fire_fits_the_room_it_is_drawn_in() {
 }
 
 /// THE COALS KEEP TO THE BED: nothing glows outside the stones' ring or as high as a person's knee, and the bed itself does.
+/// Seen red 2026-12-26 with a bed that fades out too late: "outside the bed".
 #[test]
 fn the_coals_keep_to_the_bed() {
     let module = Evaluator::parse(&shader()).expect("it parses");
@@ -122,6 +125,7 @@ fn turns(seen: &[f32]) -> usize {
 /// A FIRE NEVER FLASHES (docs/reference/findings/2026-12-23-flash-and-pattern-limits.md): the light of all of it, close up and as shown on the
 /// screen, does not turn from brighter to darker and back by a tenth more than three times in any second; not at the pace the file has, and not when
 /// it is played four times as fast, because its gas never rises more than `MOST_RISES` widths a second.
+/// Seen red 2026-12-26 with a light that swells and sinks as the gas rises: "7 turns in a second at 1 times its pace".
 #[test]
 fn a_fire_never_flashes() {
     let module = Evaluator::parse(&shader()).expect("it parses");
@@ -163,6 +167,7 @@ fn a_fire_never_flashes() {
 
 /// THE FILE'S NUMBERS: both sets are ones it can draw, the real one is calmer in everything, a panel writes them as the file reads them, and a file
 /// whose gas would rise too fast, or that has no width, is refused with the reason.
+/// Seen red 2026-12-26 with a real fire of 1.35 m, taller than the show's.
 #[test]
 fn both_sets_of_a_fire_can_be_drawn() {
     let f = shipped();

@@ -28,7 +28,7 @@ fn the_shipped_fountains_read_and_a_broken_file_says_why() {
         Fountains::parse(&SHIPPED.replacen(a, b, 1)).unwrap_err()
     };
     assert!(with("speed_m_s: 9.92", "speed_m_s: 900.0").contains("60 metres a second"));
-    assert!(with("level_m: 0.37", "level_m: 0.05").contains("level_m is over its bottom_m"));
+    assert!(with("level_m: 0.36", "level_m: 0.05").contains("level_m is over its bottom_m"));
     assert!(with("outline: [(-2.05, -2.05), (2.05, -2.05), ", "outline: [").contains("three corners"));
     assert!(with("way: (0.0, 1.0, 0.0)", "way: (0.0, 0.0, 0.0)").contains("points somewhere"));
     assert!(with("mirror_steps: 22", "mirror_steps: 1000").contains("mirror_steps"));

@@ -42,6 +42,12 @@ make sure you inform the duet to update docs as you develop them."
 - `docs/user/creating/weather-and-climate.md` (2026-12-26): `data/environment/region_kinds.ron` has a new part at its head, `aurora`: how strong the
   auroras are, how often a storm comes, how folded and rayed, with two sets of numbers (`uses: Show` or `Real`). The same story page: over the
   planet they are livelier and come far more often than real ones, which `Real` gives. The glossary: "aurora".
+- `docs/user/creating/effects.md` has the new `Flames` layer already. The user guides that show a campfire (2026-12-26): it is a ring of
+  stones round burning logs now, its flames can be walked round, its coals glow and its smoke is lit from below; `Real` in
+  `data/effects/campfire.ron` makes it smaller and calmer.
+- Fountains, pools and spouts (built 2026-12-24, joined 2026-12-26; docs/design/water-effects.md): the build editor has a "Pools and spouts" part
+  (B), for the building guide in `docs/user/`; `data/water/fountains.ron`, `data/water/flood.ron` and `data/player_suns.ron` are new files to change in
+  Notepad, the first with `show` and `real` numbers; Developer mode's effects street ends in a flood hall. The glossary: "spout".
 - The guide to the graphics settings, where there is one: a new slider, Glowing plants (the streets' grass, and leaves and flowers near the town centres). Surface marks has a new level, Detailed, between
   Simplified and Full, and the levels now also say how many layers of art the ship's streets have (3, 6 and 8).
 - The modder guides, again: `among` in `data/marks/paths.ron` (what stones are made of, gold lines, small tiles, and the leaves, flowers

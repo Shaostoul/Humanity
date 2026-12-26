@@ -131,10 +131,10 @@ impl Suns {
         self.clock_s += f64::from(dt);
     }
 
-    /// What there is to draw. `home` is where the home's metres lie in the scene; `still`, none of them turns.
-    pub(super) fn instances(&self, home: (Quat, Vec3), still: bool) -> Vec<Instance> {
+    /// What there is to draw. `home` says where the home's metres lie in the scene at a place of it; `still`, none of them turns.
+    pub(super) fn instances(&self, home: &dyn Fn(Vec3) -> (Quat, Vec3), still: bool) -> Vec<Instance> {
         let there = self.standing.iter().filter(|s| s.there > 0.0);
-        there.filter_map(|s| Some(Instance::of(self.stars.get(&s.seed)?, s, home, if still { 0.0 } else { self.clock_s }))).collect()
+        there.filter_map(|s| Some(Instance::of(self.stars.get(&s.seed)?, s, home(s.at), if still { 0.0 } else { self.clock_s }))).collect()
     }
 }
 

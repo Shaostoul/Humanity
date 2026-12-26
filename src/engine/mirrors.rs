@@ -181,7 +181,10 @@ pub(crate) fn eye_home(state: &EngineState) -> Vec3 {
 pub(crate) fn eyes(state: &EngineState) -> Vec<Vec3> {
     let eye = state.camera.position;
     let beyond = match state.mirrors.active {
-        Some(Active { pane: Pane::Door(d), .. }) => Some(eye + state.home_frame().rot * d.off),
+        Some(Active { pane: Pane::Door(d), .. }) => {
+            let home = state.home_frame();
+            Some(home.to_render(home.to_home(eye) + d.off))
+        }
         _ => None,
     };
     std::iter::once(eye).chain(beyond).collect()
@@ -430,11 +433,12 @@ pub(crate) fn render(state: &mut EngineState, lists: &SceneDrawLists) {
         let _cost = humanity_core::frame_costs::stage("cpu.mirror_effects");
         let settings = &state.gui_state.prefs.settings;
         let told = state.particle_system.told_in().unwrap_or_else(|| crate::engine::effects::frames(state));
-        let seen = view.moved(told.home);
         let middle = geom.origin + (geom.u_axis + geom.v_axis) * 0.5 + off.unwrap_or(Vec3::ZERO);
-        let axes = seen.facing(told.home.0 * middle + told.home.1);
+        let (turn, step) = (told.home)(middle);
+        let seen = view.moved((turn, step));
+        let axes = seen.facing(turn * middle + step);
         let draws = state.particle_system.seen_from(seen.eye, seen.look());
-        let pieces = state.effects.player.pieces(settings.reduce_motion, &told, seen.eye, None);
+        let pieces = state.effects.player.pieces(settings.soft_light(), &told, seen.eye, None);
         (seen, axes, draws, pieces, crate::renderer::effect_levels::level(&settings.effects).soft_edges)
     };
     let renderer = &mut gpu!(state).renderer;

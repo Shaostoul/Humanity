@@ -254,7 +254,7 @@ fn write(sheet: &str, names: &[String], rows: bool) {
     println!("gallery: drawn by {}", gpu.describe());
     let data = Path::new(env!("HUMANITY_REPO_ROOT")).join("data");
     let mut studio = Studio::new(&gpu);
-    let eye = Eye::new(&gpu, &studio, looking(EYE, AT), AT, (DOTS, DOTS), Frames::default().home);
+    let eye = Eye::new(&gpu, &studio, looking(EYE, AT), AT, (DOTS, DOTS), (Quat::IDENTITY, Vec3::ZERO));
     let wide = DOTS * (MOMENTS * ACROSS) as u32;
     std::fs::create_dir_all("tests/snapshots").unwrap();
     for (n, on_sheet) in names.chunks(ACROSS * LINES).enumerate() {
@@ -344,22 +344,23 @@ fn snapshot_effects_through() {
     player.play("campfire", Place::home(Vec3::new(1.0, 0.0, -0.2))).unwrap();
     player.play("campfire", Place::home(BEYOND + Vec3::new(-0.15, 0.0, -1.7))).unwrap();
     player.play("beam", Place::home(BEYOND + Vec3::new(-1.6, 1.3, -1.0)).facing(Vec3::X)).unwrap();
-    let frames = Frames { home: (Quat::from_rotation_y(0.7), Vec3::new(120.0, -8.0, 45.0)), ground: None };
-    let there = |p: Vec3| frames.home.0 * p + frames.home.1;
+    let home = (Quat::from_rotation_y(0.7), Vec3::new(120.0, -8.0, 45.0));
+    let frames = Frames::flat(home);
+    let there = |p: Vec3| home.0 * p + home.1;
     let mut lamps = Vec::new();
     for _ in 0..90 {
         player.step(FRAME, false, &mut ps, &mut |_| Some(1));
         ps.tick(FRAME);
         // The room is lit in its own metres, the smoke in the scene's.
         lamps = player.lights(false, &Frames::default());
-        ps.prepare(&Scene { frames, eye: there(EYE), look: frames.home.0 * (AT - EYE).normalize(), lamps: &player.lights(false, &frames), sky: [DAYLIGHT / EXPOSURE; 3], exposure: EXPOSURE, measured: Vec::new() });
+        ps.prepare(&Scene { frames: frames.clone(), eye: there(EYE), look: home.0 * (AT - EYE).normalize(), lamps: &player.lights(false, &frames), sky: [DAYLIGHT / EXPOSURE; 3], exposure: EXPOSURE, measured: Vec::new() });
         studio.step(&gpu, &ps);
     }
     let middle = FRAME_AT + (WIDE + DOWN) * 0.5;
     let through = crate::renderer::mirror::through_view(FRAME_AT, WIDE, DOWN, Vec3::Z, BEYOND, EYE, 100.0).unwrap();
     let mut seen = |view: OffAxis, at: Vec3, size: (u32, u32), effects: bool| {
-        let eye = Eye::new(&gpu, &studio, view, at, size, frames.home);
-        let told = view.moved(ps.told_in().unwrap().home);
+        let eye = Eye::new(&gpu, &studio, view, at, size, home);
+        let told = view.moved((ps.told_in().unwrap().home)(at));
         let (draws, mut pieces) = if effects { (ps.seen_from(told.eye, told.look()), player.pieces(false, &frames, told.eye, None)) } else { Default::default() };
         // What bends the picture is left out of a portal's.
         pieces.bends.clear();
@@ -433,7 +434,7 @@ fn snapshot_player_suns() {
         let size = (1024, 768);
         let mut view = looking(from, at);
         view.proj = glam::camera::rh::proj::directx::perspective_infinite_reverse(55f32.to_radians(), 4.0 / 3.0, 0.05);
-        let mut eye = Eye::new(&gpu, &studio, view, at, size, Frames::default().home);
+        let mut eye = Eye::new(&gpu, &studio, view, at, size, (Quat::IDENTITY, Vec3::ZERO));
         eye.day = 0.06;
         let mut player = EffectPlayer::default();
         player.suns.set_kinds(kinds.clone());

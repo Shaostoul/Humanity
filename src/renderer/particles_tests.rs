@@ -308,7 +308,7 @@ fn another_eye_sees_the_same_particles() {
     let new = ps.start("smoke", Vec3::new(30.0, 0.0, 39.0), Space::Home);
     ps.tick(0.5);
     assert_eq!(run_of(&mut ps, new), near_run, "the new one has the old one's slots");
-    assert_eq!(ps.told_in().unwrap().home, home);
+    assert_eq!((ps.told_in().unwrap().home)(Vec3::ZERO), home);
     let seen = ps.seen_from(there(Vec3::new(30.0, 0.0, 34.0)), home.0 * Vec3::Z);
     assert_eq!(seen.iter().map(|d| d.run).collect::<Vec<_>>(), [far_run]);
     assert!((seen[0].away - (6.0 - ps.def("fire").unwrap().spawn_radius)).abs() < 1e-3, "{} m away", seen[0].away);

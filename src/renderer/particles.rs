@@ -500,13 +500,13 @@ impl ParticleSystem {
             e.told();
         }
         self.draws.sort_by(|a, b| b.away.total_cmp(&a.away));
-        self.told_in = Some(scene.frames);
+        self.told_in = Some(scene.frames.clone());
     }
 
     /// Where the home and the ground were when the card was last told (`prepare`): a second view of the same particles,
     /// drawn before the next one, looks at them there.
     pub fn told_in(&self) -> Option<Frames> {
-        self.told_in
+        self.told_in.clone()
     }
 
     /// What there is to draw of them from another eye (a portal's or a mirror's, engine/mirrors.rs), as the card has them

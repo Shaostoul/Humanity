@@ -12,6 +12,8 @@ use std::sync::Arc;
 use glam::{Quat, Vec2, Vec3};
 use serde::Deserialize;
 
+use humanity_core::uses::Uses;
+
 use super::basin::Basin;
 use super::flight::Fall;
 use super::pieces::{Piece, Pieces};
@@ -151,11 +153,28 @@ impl Made {
     }
 }
 
+/// How thrown water falls and lands: livelier than life, or as it would be.
+#[derive(Clone, Debug, PartialEq, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct Falls {
+    pub shutter_s: f32,
+    /// How much of what goes over the top falls as thin skins that tear (21-apart.wgsl), 0 to 1, and how fast half such a skin's
+    /// width grows, metres a second.
+    pub skins: f32,
+    pub skin_m: f32,
+    /// How high the splash goes where it lands, times its true height.
+    pub splash: f32,
+}
+
 /// How moving water is shown, wherever it is.
 #[derive(Clone, Debug, PartialEq, Deserialize)]
 #[serde(deny_unknown_fields)]
 pub struct Look {
-    pub shutter_s: f32,
+    /// Which of the two sets of numbers is drawn.
+    #[serde(default)]
+    pub uses: Uses,
+    pub show: Falls,
+    pub real: Falls,
     pub skin_near: f32,
     pub lump: f32,
     pub air: f32,
@@ -180,14 +199,32 @@ pub struct Fountains {
     pub setups: BTreeMap<String, Setup>,
 }
 
+impl Look {
+    /// The set that is drawn.
+    pub fn now(&self) -> &Falls {
+        match self.uses {
+            Uses::Show => &self.show,
+            Uses::Real => &self.real,
+        }
+    }
+}
+
 impl Fountains {
     pub(crate) fn parse(text: &str) -> Result<Self, String> {
         let f: Self = ron::from_str(text).map_err(|e| e.to_string())?;
         f.sound.check()?;
         let l = &f.look;
-        let numbers = [l.shutter_s, l.skin_near, l.lump, l.air, l.rough, l.white_jet, l.white_splash, l.press, l.ripples_last_s, l.drag, l.foam, l.foam_lasts_s, l.net];
+        let numbers = [l.skin_near, l.lump, l.air, l.rough, l.white_jet, l.white_splash, l.press, l.ripples_last_s, l.drag, l.foam, l.foam_lasts_s, l.net];
         if let Some(n) = numbers.iter().find(|n| !(0.0..=1000.0).contains(*n)) {
             return Err(format!("look: {n} is not a number it can have (0 to 1000)"));
+        }
+        for (name, f) in [("show", &l.show), ("real", &l.real)] {
+            if !(0.0..=0.1).contains(&f.shutter_s) || !(0.0..=1.0).contains(&f.skins) {
+                return Err(format!("look, {name}: the shutter is open 0 to 0.1 seconds, and 0 to 1 of the water falls as skins"));
+            }
+            if !(0.0..=1.0).contains(&f.skin_m) || !(0.3..=2.0).contains(&f.splash) {
+                return Err(format!("look, {name}: a skin grows 0 to 1 metre a second, and a splash is 0.3 to 2 times as high as a true one"));
+            }
         }
         if l.mirror_steps > 64 || l.ripples_last_s < 0.05 || l.foam_lasts_s < 0.05 {
             return Err("look: at most 64 mirror_steps, and ripples and foam last 0.05 s or more".into());
@@ -263,6 +300,16 @@ pub(super) struct Playing {
     pub white: f32,
     /// How long it is shown, seconds.
     pub shown_s: f32,
+}
+
+impl Playing {
+    /// A number of its own for as long as it plays, for what goes by chance in it: 0 for a splash.
+    pub(super) fn own(&self) -> u32 {
+        if self.leaves == Vec3::ZERO {
+            return 0;
+        }
+        ((self.born * 4096.0) as u64 as u32).wrapping_mul(0x9E37_79B1) >> 8 | 1
+    }
 }
 
 /// Something presses on the pool: how many metres of water's weight on a round patch, for the time that was asked
@@ -459,7 +506,7 @@ impl Playback {
             // thick one's: what it throws up is slowed by the water sooner.
             let thick = (spout.wide_m / TOWN.0).powf(0.25);
             let splash = |p: Piece, born: f64, at: Vec3, fast: f32, turn: f32, white: f32| {
-                let q = if p.speed_m_s > 0.0 { (fast / p.speed_m_s * thick).clamp(0.3, 1.6) } else { 1.0 };
+                let q = if p.speed_m_s > 0.0 { (fast / p.speed_m_s * thick).clamp(0.3, 1.6) } else { 1.0 } * look.now().splash.sqrt();
                 Playing { piece: p, born, at, leaves: Vec3::ZERO, turn: Quat::from_rotation_y(turn), big: q * q, quick: 1.0 / q, white, shown_s: p.lasts_s * q }
             };
             if s.part < begin {

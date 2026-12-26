@@ -18,10 +18,10 @@
     // Where the stands go, in metres along the street from your plot's corner by Main Street.
     // Each stretch is filled in the order it is given, starting at "from". Your gate is at 31,
     // your cars park at 17.5 to 29, and those of the home across the street at 27.6 to 39.1, so the
-    // stretches keep clear of all of them. The street is 55 m long.
+    // stretches keep clear of all of them, and of the flood hall, which stands from 3.2 to 8.2. The street is 55 m long.
     stretches: [
         (from: 41.4, to: 54.4),
-        (from: 16.0, to: 3.0),
+        (from: 16.0, to: 9.2),
     ],
 
     // From one effect's stands to the next one's, in metres. With more effects than fit, they move closer
@@ -57,7 +57,7 @@
 
     // The flood hall, a glass room of water at the end of the row: where its middle is, as for those two. It is 5 m long and 2.7
     // wide; the water in it is data/water/flood.ron. Take the line out for none.
-    flood: Some((5.7, 3.5)),
+    flood: Some((5.7, 3.0)),
 
     // A stand, in metres: low, with its name on two faces that lean back toward whoever comes along the
     // street, so that a near one does not hide the next. "depth" is along the street at its foot, "top"
