@@ -61,6 +61,9 @@ struct StrandOutput {
     @location(5) wind_offset: vec3<f32>,
     @location(6) motion_cur: vec3<f32>,
     @location(7) motion_prev: vec3<f32>,
+    // A hair has no hard edges and no small bumps of its own: nothing is told of either.
+    @location(8) edges: vec4<f32>,
+    @location(9) own: vec3<f32>,
 };
 
 // A chance from 0 to 1, the same each time for the same number (PCG).
@@ -96,6 +99,8 @@ fn vs_strand(@builtin(vertex_index) corner: u32, @builtin(instance_index) instan
     let springs = (run.w >> 12u) & 15u;
     var out: StrandOutput;
     out.inst_data = vec4<f32>(0.0);
+    out.edges = vec4<f32>(0.0);
+    out.own = vec3<f32>(0.0);
     // A strip that shows fewer hairs has fewer; the last one comes in by its width.
     let here = clamp(max(strand_draw.hairs.x * f32(run.w & 255u) / 255.0, 1.0) - f32(hair), 0.0, 1.0);
     if (here <= 0.0) {

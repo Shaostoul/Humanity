@@ -27,6 +27,17 @@ fn a_workgroup_fits_every_card() {
     assert!(seen > 10, "only {seen} compute shaders found");
 }
 
+/// THE PASS ASKS THE SHARED PART WHERE THE GROUND'S SQUARES ARE and never reads the shadow table by itself: its own copy of
+/// the way there outlived a change of the table, and a ring's whole roof mirrored stray numbers in bright red (2026-12-25).
+#[test]
+fn the_ground_it_mirrors_is_found_in_one_place() {
+    let pass = include_str!(concat!(env!("HUMANITY_REPO_ROOT"), "/assets/shaders/pbr/96-reflect.wgsl"));
+    assert!(!pass.contains("shadow_table["), "96-reflect.wgsl reads the shadow table itself");
+    assert!(pass.contains("let v = ring_wide_view();") && pass.contains("ring_ground(ring_ground_first(v), p,"));
+    let shared = include_str!(concat!(env!("HUMANITY_REPO_ROOT"), "/assets/shaders/pbr/80-fragment-shared.wgsl"));
+    assert_eq!(shared.matches("shadow_table[1].x").count(), 2, "the wide view's number is read in ring_wide_view alone");
+}
+
 /// THE SHADER'S WAY FROM A PIXEL BACK TO THE PLACE IT SHOWS (`fs_reflect`), in Rust: the ray from the
 /// uniform, and the depth's distance along it.
 fn place_at(u: &ReflectUniforms, ndc: [f32; 2], depth: f32) -> Vec3 {

@@ -23,6 +23,24 @@ fn the_numbers_are_the_shaders() {
     assert!(std::mem::size_of::<ObjectUniforms>() <= 256 && std::mem::size_of::<StrandDraw>() <= 256 && STEP == 512);
 }
 
+/// A HAIR HANDS ON EVERYTHING A SURFACE READS: the fragment step is the one all skin and cloth have, and the graphics card
+/// refuses a pair where the vertex step leaves one of its values out. (2026-12-25: two were added for soft edges on another
+/// branch, the join compiled, every test was green, and in the game there was no single hair on any head.)
+#[test]
+fn a_hair_hands_on_all_a_surface_reads() {
+    let handed = |text: &'static str, name: &str| -> std::collections::BTreeMap<u32, &'static str> {
+        let body = text.split_once(&format!("struct {name} {{")).unwrap_or_else(|| panic!("{name} is in the shader")).1.split_once('}').unwrap().0;
+        body.lines().filter_map(|l| {
+            let (at, rest) = l.trim().strip_prefix("@location(")?.split_once(')')?;
+            Some((at.parse().unwrap(), rest.split_once(':')?.1.trim().trim_end_matches(',')))
+        }).collect()
+    };
+    let bindings = include_str!(concat!(env!("HUMANITY_REPO_ROOT"), "/assets/shaders/pbr/00-bindings-vertex.wgsl"));
+    let (surface, hair) = (handed(bindings, "VertexOutput"), handed(WGSL, "StrandOutput"));
+    assert!(surface.len() > 7, "{surface:?}");
+    assert_eq!(surface, hair, "what a surface reads (left) and what a hair hands on");
+}
+
 /// THE STRIPS THAT GO AND THE HAIRS THAT COME SHARE EACH PIXEL BETWEEN THEM: the depth pass leaves out the same pixels as
 /// the colour pass behind it (80-fragment-shared.wgsl), which are those the strips keep.
 #[test]

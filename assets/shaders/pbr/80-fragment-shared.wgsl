@@ -730,19 +730,26 @@ const RING_GROUND_M: f32 = 1.5;
 // The two shares it last found by themselves, overhead and ground, before the ground's own colour: the
 // reflections pass brings that colour itself (96-reflect.wgsl).
 var<private> g_deck_open: vec2<f32> = vec2<f32>(1.0);
+// The wide view's first row in the shadow table, 0 without one (its head's second row names it, renderer/local_shadows.rs). The
+// reflections pass asks here too: it had the old place of its own, and mirrored whatever numbers lay there in bright red
+// (2026-12-25).
+fn ring_wide_view() -> u32 {
+    if (!HAS_SHADOW_ATLAS || shadow_table[0].z <= 0.5 || shadow_table[1].x < 0.5) {
+        return 0u;
+    }
+    return u32(shadow_table[0].y + 0.5) + (u32(shadow_table[1].x + 0.5) - 1u) * SHADOW_VIEW_ROWS;
+}
+// Where the squares of ground under it begin in the table, 0 without them (`ring_ground`).
+fn ring_ground_first(v: u32) -> u32 {
+    return u32(shadow_table[v + 6u].z + 0.5);
+}
 fn ring_visibility(p: vec3<f32>, n: vec3<f32>, frag_xy: vec2<f32>) -> vec4<f32> {
     let unmeasured = vec4<f32>(RING_FAR_SEEN);
     g_deck_open = unmeasured.xy;
-    let atlas = HAS_SHADOW_ATLAS && shadow_table[0].z > 0.5;
-    if (!atlas) {
+    let v = ring_wide_view();
+    if (v == 0u) {
         return unmeasured;
     }
-    let first = u32(shadow_table[0].y + 0.5);
-    let wide = shadow_table[1].x;
-    if (wide < 0.5) {
-        return unmeasured;
-    }
-    let v = first + (u32(wide + 0.5) - 1u) * SHADOW_VIEW_ROWS;
     let rect = shadow_table[v + 4u];
     let at = shadow_table[v].xyz * p.x + shadow_table[v + 1u].xyz * p.y + shadow_table[v + 2u].xyz * p.z + shadow_table[v + 3u].xyz;
     let past = smoothstep(0.87, 0.97, max(abs(at.x), abs(at.y)));
@@ -797,7 +804,7 @@ fn ring_visibility(p: vec3<f32>, n: vec3<f32>, frag_xy: vec2<f32>) -> vec4<f32> 
     g_deck_open = mix(seen, unmeasured.xy, past);
     var ground = vec3<f32>(seen.y);
     if (faces_up <= 0.96) {
-        ground = ground * ring_ground(u32(shadow_table[v + 6u].z + 0.5), p, along, -across, lean, camera.ring_shade[0].w - r);
+        ground = ground * ring_ground(ring_ground_first(v), p, along, -across, lean, camera.ring_shade[0].w - r);
     }
     return mix(vec4<f32>(seen.x, ground), unmeasured, past);
 }
