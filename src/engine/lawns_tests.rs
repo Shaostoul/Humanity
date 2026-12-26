@@ -332,6 +332,22 @@ fn what_is_planted_stands_in_its_own_shade() {
     assert!(mean(low) < mean(high) - 0.05, "low in the plants {} of the light from above, high in them {}", mean(low), mean(high));
 }
 
+/// A PLANT IS DRAWN WHILE ANY OF IT CAN BE SEEN, AND NO LONGER: standing in a border of 20 by 2 m and looking along it, every one that has
+/// its foot before you is there, and none that stands farther behind you than it is large.
+#[test]
+fn a_plant_behind_you_is_not_drawn() {
+    let g = grown("garden_border", Vec3::ZERO, Vec3::new(20.0, 0.0, 2.0));
+    let eye = Vec3::new(10.0, 1.7, 1.0);
+    let feet = |in_view: &dyn Fn(Vec3, f32) -> bool| -> Vec<(f32, f32)> {
+        let plants = g.groups(eye, AS_IT_IS, in_view).into_iter().filter(|(p, _)| matches!(p, Part::Plant { .. }));
+        plants.flat_map(|(_, group)| group.into_iter().map(|c| (c.pos_fade[0], c.pos_fade[2])).collect::<Vec<_>>()).collect()
+    };
+    let (all, ahead) = (feet(&|_, _| true), feet(&|p, r| p.x + r > eye.x));
+    assert!(all.iter().filter(|p| p.0 > eye.x).all(|p| ahead.contains(p)), "a plant before you is not drawn");
+    let behind = ahead.iter().map(|p| eye.x - p.0).fold(0.0, f32::max);
+    assert!(behind > 0.0 && behind < 2.0, "a plant {behind} m behind you is drawn");
+}
+
 /// BUTTERFLIES AND BEES COME BY DAY: to a border of 12 by 2 m in flower two at least, and never more than the file's most, however large
 /// the meadow; at night none.
 #[test]
