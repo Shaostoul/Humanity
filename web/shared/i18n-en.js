@@ -15077,6 +15077,10 @@ window.HOS_I18N_EN = {
       "hologram": "Hologram",
       "leaf_drift": "Drifting leaves",
       "lightning": "Lightning from above",
+      "little_embers": "Little embers",
+      "little_jets": "Little jets of steam",
+      "little_puffs": "Little puffs of steam",
+      "little_steam": "Little engine's steam",
       "magic_sparkle": "Magic sparkle",
       "mending": "Mending",
       "mind_wave": "Mind wave",
@@ -24641,6 +24645,7 @@ window.HOS_I18N_EN = {
       "always": "patterns of glowing stones, a border round them, lines that show the way",
       "detail": "a drawing inside every stone",
       "gold": "thin gold lines",
+      "living": "lines on the sidewalks that live: steam trains, a leafy vine, koi, lightning, little houses",
       "looks": "stones of glass, agate, gems, metal and pearl",
       "pieces": "leaves, flowers and fish cut from glass",
       "tiles": "a ground of small tiles"

@@ -10,6 +10,7 @@ use humanity_ship::ship_gen::{CellKind, GenRules, RingGrid};
 use crate::engine::state::EngineState;
 use crate::engine::path_stones::Here;
 use crate::engine::way_lines::{Name, Net, Places, Ways};
+use crate::engine::way_tracks::Left;
 
 /// The name every tram stop goes by, whatever else stands over it.
 const TRAM: &str = "tram";
@@ -75,6 +76,8 @@ fn own_door(state: &EngineState, here: &Here) -> Option<(usize, [f64; 2])> {
 pub(crate) struct WayNets {
     laid_for: Option<(u64, Option<(usize, [f64; 2])>)>,
     pub nets: Vec<Net>,
+    /// For each ring and line, how many metres are left to the door (engine/way_tracks.rs).
+    pub left: Vec<Vec<Left>>,
     /// Their names, which are drawn beside the game: until they are done the lines go without.
     pub names: Vec<Option<Name>>,
     drawing: Option<std::thread::JoinHandle<Vec<Option<Name>>>>,
@@ -99,6 +102,7 @@ impl WayNets {
             return;
         }
         self.nets = here.rings.iter().enumerate().map(|(i, r)| Net::lay(ways, r.grid, towns, r.doors, home.filter(|h| h.0 == i).map(|h| h.1))).collect();
+        self.left = self.nets.iter().zip(&here.rings).map(|(n, r)| (0..ways.lines.len()).map(|l| Left::of(n, ways, r.grid, l)).collect()).collect();
         self.laid_for = now;
     }
 }

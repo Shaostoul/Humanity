@@ -6,9 +6,11 @@ Code: `src/renderer/surface_marks.rs`, `assets/shaders/pbr/87-marks.wgsl`, `src/
 `src/engine/path_art.rs`, `assets/shaders/pbr/87-path-art.wgsl` (what else lies among them);
 `src/engine/way_lines.rs`, `src/engine/street_ways.rs`, `src/engine/street_names.rs`, `assets/shaders/pbr/87-way-lines.wgsl`
 (lines that show the way);
+`src/engine/living_lines.rs`, `src/engine/way_tracks.rs`, `src/engine/living_strips.rs`, `src/engine/miniatures.rs` (what lives on
+them);
 `crates/humanity-art/` ([card](../crates/humanity-art.md)), `src/renderer/surface_art.rs`, `src/engine/street_art.rs`,
 `assets/shaders/pbr/87-art.wgsl` (chalk and paint).
-Data: `data/marks/` (`kinds.ron`, `feet.ron`, `placed.ron`, `paths.ron`, `levels.ron`), `data/art/` (`drawings.ron`,
+Data: `data/marks/` (`kinds.ron`, `feet.ron`, `placed.ron`, `paths.ron`, `living.ron`, `levels.ron`), `data/effects/little_steam.ron`, `data/art/` (`drawings.ron`,
 `letters.ron`).
 Checked against the code: 2026-12-26.
 
@@ -238,6 +240,45 @@ follow yours and you get there. They are `ways` in `data/marks/paths.ron`, at mo
   at a walker's pace of 2 m a second, and none with Reduce motion. The file refuses more than one in three seconds, and a
   sixth line (more than five pairs of light and dark, the finding above).
 
+### Living lines
+
+Near you each line comes alive, a hand's breadth across. The operator, 2026-12-26: "I'd love to see real trains as tiny versions on
+that tiny track in game. They don't need physics. They're holograms." and "The vine could just be leafy with the leaves pointing the
+proper direction." Everything on a line points or goes toward its place.
+
+- **To the tram, a little railroad**: ties in loose stones, steel rails, and small steam trains that run to the stop.
+- **To the park, a vine**: three stems wound round each other, sprays of veined leaves that point the way, flowers, butterflies.
+- **To the town hall, a stream**: pebbles, moss, reeds and lilies on its banks, ripples that drift with it, and koi.
+- **To the reactors, lightning** from coil to coil. It never blinks: a bolt is always there and always as bright, and only turns
+  about the line between its two coils.
+- **To your own home, a village path**: small houses with their lights on after dark, trees, stepping stones that light up as you come near,
+  fireflies, and a cat on its way home.
+
+How the railroad works, and the others with it:
+
+- **What runs.** An engine as they were built in the 1870s (a boiler with brass bands, a wide chimney, a bell, two domes, a lamp, four
+  small wheels and four large ones), its tender with cut wood, and behind it coaches, a goods car, cars with a garden on them and a
+  caboose. Two trains take turns. An engine is 11 cm high and 27 cm long.
+- **What moves.** Wheels turn as far as the train goes, so they never slip, and the rods go round with them. Steam comes from the
+  chimney and the cylinders of the nearest engines (`little_steam` in `data/effects/`), with a few embers. After dark the coaches'
+  windows light up; the lamp and the fire burn all day.
+- **Everybody sees the same train.** Where a car is follows from the ship's clock and the metres left to the door
+  (`way_tracks.rs`), so nothing is kept, saved or sent. Trains that come together where two ways meet are the same distance from the
+  door, so they are one train there: they never run into each other.
+- **How it is drawn.** Cars, wheels and pieces of track are copies of a few small shapes (`src/renderer/copies.rs`), drawn by the same
+  pipelines as furniture, so the street's own light falls on them. A bend is laid in short straight pieces. Nothing about them stops
+  a foot: they are light, and people walk through them.
+- **Where it ends.** The trains come up out of the ground 26 m off, the track 14 m off (`seen_m`, `track_m`) and the other lines about
+  18 m off; beyond, and on Simplified, the flat lines lie as before. Nothing stands on a line's name.
+- **Each leaf in its place.** Leaves, stones, houses and fish are numbered by the metres left to the door, and the number deals each its
+  look, its size and how it is turned (`living_strips.rs`). So nothing is kept or sent, and everybody sees the same one.
+- **Real or show.** The file holds both sets of numbers (`real`: a train every 14 m at 0.2 m a second; `show`: every 7 m at 0.34), and
+  `uses` says which. Show is what ships. One setting in the app for all effects is still to come.
+- **Reduce motion**: everything stands still and no steam comes out.
+- **In Notepad.** `data/marks/living.ron` is every part of every car in the meters of a real railroad, and of everything else in
+  centimeters: blocks, turned shapes, leaves, twisted stems, bolts and strewn stones, with what each is painted with. A new car or a
+  new animal is a few lines, and it is on the street when the file is saved.
+
 ## Chalk and paint
 
 Children draw on the ship's quiet streets with chalk: suns, houses, a rocket, a hopscotch, a greeting in English and in
@@ -262,8 +303,8 @@ the dark chalk and graffiti."
 
 ## Settings and modes
 
-Settings > Graphics > Surface marks: Full (512 marks to 60 m, and all eight layers of the mosaic), Detailed (256 to 40 m, six layers),
-Simplified (128 to 20 m, three), Off (nothing is worked out, and grass on a planet stands still). The page names the layers of the level you are on. The
+Settings > Graphics > Surface marks: Full (512 marks to 60 m, and all eight layers of the mosaic), Detailed (256 to 40 m, six layers), both with
+the living lines, Simplified (128 to 20 m, three layers), Off (nothing is worked out, and grass on a planet stands still). The page names the layers of the level you are on. The
 lines over the stones, the drawings and the grass beside the streets are the same on every level but Off. The dev request `{"marks":"off"}` is the red twin.
 
 ## What it costs
@@ -273,6 +314,9 @@ is no more than the readings differ by themselves. (Measured 2026-12-23; not yet
 
 The five layers among the stones (2026-12-26) are not measured yet. The guess is 1 to 3 ms, over the 4.7 ms of the stones and
 the roads' paint.
+
+The living lines' budget, stated before they were built: 0.5 ms of processor time and 1.0 ms of graphics time with all five in view,
+5 MB of shapes. Not measured yet.
 
 The drawings take 8 MB of video memory for good (`ART_BYTES`), written once. A pixel on a drawing reads four to sixteen dots of it.
 

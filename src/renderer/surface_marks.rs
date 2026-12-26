@@ -132,15 +132,17 @@ pub enum Layer {
     Tiles,
     Looks,
     Detail,
+    /// What moves along the lines that show the way (engine/living_lines.rs).
+    Living,
 }
 
 impl Layer {
     #[cfg(test)]
-    pub const ALL: [Self; 5] = [Self::Gold, Self::Pieces, Self::Tiles, Self::Looks, Self::Detail];
+    pub const ALL: [Self; 6] = [Self::Gold, Self::Pieces, Self::Tiles, Self::Looks, Self::Detail, Self::Living];
 
     /// The end of its words' key, `graphics.surface_marks_layer`.
     pub fn id(self) -> &'static str {
-        ["gold", "pieces", "tiles", "looks", "detail"][self as usize]
+        ["gold", "pieces", "tiles", "looks", "detail", "living"][self as usize]
     }
 }
 

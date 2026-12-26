@@ -15,11 +15,12 @@ use serde::Deserialize;
 use crate::engine::animation::FigureKey;
 use crate::engine::state::EngineState;
 use crate::engine::street_art::StreetArt;
+use crate::engine::living_lines::{self, Living, LivingLines, OnRing};
 use crate::engine::street_grass::StreetGrass;
 use crate::engine::street_ways::WayNets;
 use crate::engine::tread::{GrassUnderfoot, Tread, Underfoot};
 use crate::engine::path_stones::{Art, Grass, GrassNow, Here, Paths};
-use crate::renderer::surface_marks::{level, Mark, MarkKind, Shape};
+use crate::renderer::surface_marks::{level, Layer, Mark, MarkKind, Shape};
 use humanity_core::embedded_data::load_data_or_embedded;
 use humanity_systems::time::GameTime;
 use humanity_terrain::plant_mesh::{PlantGlow, PlantVisualRegistry};
@@ -188,6 +189,8 @@ pub(crate) struct Marks {
     ways: WayNets,
     /// The drawings on their roads.
     art: StreetArt,
+    /// What moves along those lines.
+    pub(crate) living: LivingLines,
     seed: u16,
     /// Showcase pin `marks`: a level's id.
     pub(crate) pin: Option<String>,
@@ -198,6 +201,7 @@ impl Marks {
     pub(crate) fn reread(&mut self) {
         self.files = None;
         self.street_grass = StreetGrass::default();
+        self.living.reread();
         self.ways = WayNets::default();
         self.art = StreetArt::default();
     }
@@ -306,6 +310,7 @@ pub(crate) fn run(state: &mut EngineState) {
         if let Some(g) = state.gpu.as_mut().filter(|g| g.renderer.world_built()) {
             g.renderer.set_surface_marks(&[], &[], &[]);
         }
+        state.marks.living.none(&mut state.effects.player);
         return;
     }
     let now_s = humanity_systems::time::elapsed_now(&state.data_store);
@@ -423,8 +428,12 @@ pub(crate) fn run(state: &mut EngineState) {
     }
     state.marks.ways = ways;
     state.marks.art = drawings;
-    if let (Some(ship), Some(now)) = (ship, grass) {
-        beside_the_streets(state, &ship, &now, now_s);
+    if let (Some(ship), Some(now)) = (&ship, grass) {
+        beside_the_streets(state, ship, &now, now_s);
+    }
+    match ship.filter(|_| l.art.contains(&Layer::Living)) {
+        Some(ship) => along_the_lines(state, &ship, now_s),
+        None => state.marks.living.none(&mut state.effects.player),
     }
 }
 
@@ -451,18 +460,43 @@ fn drawn(state: &EngineState, drawings: &StreetArt, (art, kinds): (&Art, &[MarkK
         .collect()
 }
 
-/// The grass beside the ship's streets, handed to the renderer.
-fn beside_the_streets(state: &mut EngineState, ship: &Pose, now: &GrassNow, now_s: f64) {
-    let (rings, open) = (state.zone_view.streets(), state.zone_view.open_strips());
-    let m = &mut state.marks;
-    let Some(files) = &m.files else { return };
-    let Some(grass) = files.paths.grass.as_ref().filter(|_| now.cover > 0.0) else { return };
+/// What moves along the lines on the sidewalks (engine/living_lines.rs), placed for this frame.
+fn along_the_lines(state: &mut EngineState, ship: &Pose, now_s: f64) {
+    let mut living = std::mem::take(&mut state.marks.living);
+    let still = state.gui_state.prefs.settings.reduce_motion;
+    let (eye, plan, up, ahead) = seen_from(state, ship);
+    let rings = state.zone_view.streets();
+    let m = &state.marks;
+    match m.files.as_ref().and_then(|f| Some((f, f.paths.ways.as_ref()?))) {
+        Some((files, ways)) => {
+            let on: Vec<OnRing> = rings.iter().zip(&m.ways.nets).zip(&m.ways.left).map(|((on, net), left)| OnRing { on: *on, net, left }).collect();
+            let feet = files.feet.as_ref().and_then(|f| m.tread.underfoot(&f.grass, None, ABOARD, now_s, (eye, up), |p| ship.point(p).as_vec3(), |d| (ship.turn * d).as_vec3()));
+            let walked = |at: Vec3, up: Vec3| feet.as_ref().map_or(0.0, |f| f.lean(at, up).length());
+            let seen = living_lines::Seen { eye: plan, looks: (eye, ahead), to_render: ship, now_s: (!still).then_some(now_s), walked: &walked };
+            living.step(Living::read, (ways, &m.ways.names), &on, &seen, &mut state.effects.player);
+        }
+        None => living.none(&mut state.effects.player),
+    }
+    state.marks.living = living;
+}
+
+/// The eye in render space and in the ship's plan, up from the street there and the way it looks, both in render space.
+fn seen_from(state: &EngineState, ship: &Pose) -> (Vec3, DVec3, Vec3, Vec3) {
     let eye = state.camera.effective_position();
     let plan = ship.back().point(eye.as_dvec3());
     // Up is toward the axis.
     let up = (ship.turn * DVec3::new(0.0, -plan.y, -plan.z).normalize_or(DVec3::Y)).as_vec3();
     let v = state.camera.view_matrix();
-    let ahead = -Vec3::new(v.x_axis.z, v.y_axis.z, v.z_axis.z);
+    (eye, plan, up, -Vec3::new(v.x_axis.z, v.y_axis.z, v.z_axis.z))
+}
+
+/// The grass beside the ship's streets, handed to the renderer.
+fn beside_the_streets(state: &mut EngineState, ship: &Pose, now: &GrassNow, now_s: f64) {
+    let (eye, plan, up, ahead) = seen_from(state, ship);
+    let (rings, open) = (state.zone_view.streets(), state.zone_view.open_strips());
+    let m = &mut state.marks;
+    let Some(files) = &m.files else { return };
+    let Some(grass) = files.paths.grass.as_ref().filter(|_| now.cover > 0.0) else { return };
     let glow = files.glow.as_ref().filter(|_| now.sends > 0.0);
     let feet = files.feet.as_ref().and_then(|f| m.tread.underfoot(&f.grass, glow, ABOARD, now_s, (eye, up), |p| ship.point(p).as_vec3(), |d| (ship.turn * d).as_vec3()));
     let times = files.glow.map_or(1.0, |g| g.step);

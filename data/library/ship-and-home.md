@@ -371,6 +371,9 @@ switch on). The three files that decide how your ship is built and drawn, `gen_r
 - **`data/marks/paths.ron`**: what lies on those streets: the glowing stones, the painted lines, the colored lines that
   show the way, the grass and the chalk drawings. Its places are metres across the same streets, so when you make a
   sidewalk or a road wider, move them with it.
+- **`data/marks/living.ron`**: what lives on those lines: every part of the little trains and their track, of the vine, the stream, the
+  coils and the houses, how many there are and how fast they go. The railroad is in the meters of a real one, and `scale` makes it
+  small; everything else is in centimeters.
 - **`data/ship/house_sign.ron`**: the board with the house number by every gate: where it stands, how big it is, what
   its two lines say, and the shapes of its letters, stroke by stroke. Add a letter and the lines can use it.
 

@@ -115,6 +115,11 @@ pub mod path_art;
 pub mod path_colors;
 pub mod path_stones;
 pub mod way_lines;
+pub(crate) mod way_tracks;
+/// What moves on them: small steam trains.
+pub(crate) mod living_lines;
+mod living_strips;
+pub(crate) mod miniatures;
 pub(crate) mod street_grass;
 pub(crate) mod street_art;
 pub(crate) mod street_ways;

@@ -101,7 +101,7 @@ const MOST: usize = 5;
 const LINE_ROWS: usize = 4;
 /// A line on a piece of street is one byte: 0 not there; 1 on through it, 2 back through it; or to a door in it, at one of so many
 /// places evenly along it, from its start, from its end or from both. Three bytes go into a number a 32-bit float holds.
-const DOORS: u32 = 84;
+pub(super) const DOORS: u32 = 84;
 const EACH: usize = 3;
 
 impl Ways {

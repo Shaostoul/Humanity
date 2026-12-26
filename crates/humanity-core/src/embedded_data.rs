@@ -370,6 +370,8 @@ pub const MARKS_KINDS_RON: &str = include_str!(concat!(env!("HUMANITY_REPO_ROOT"
 pub const MARKS_FEET_RON: &str = include_str!(concat!(env!("HUMANITY_REPO_ROOT"), "/data/marks/feet.ron"));
 pub const MARKS_PLACED_RON: &str = include_str!(concat!(env!("HUMANITY_REPO_ROOT"), "/data/marks/placed.ron"));
 pub const MARKS_PATHS_RON: &str = include_str!(concat!(env!("HUMANITY_REPO_ROOT"), "/data/marks/paths.ron"));
+/// The little railroad on the way to the tram (engine/living_lines.rs).
+pub const MARKS_LIVING_RON: &str = include_str!(concat!(env!("HUMANITY_REPO_ROOT"), "/data/marks/living.ron"));
 pub const MARKS_LEVELS_RON: &str = include_str!(concat!(env!("HUMANITY_REPO_ROOT"), "/data/marks/levels.ron"));
 /// What chalk draws on the streets, and the letters it writes with (crates/humanity-art, 2026-12-24).
 pub const ART_DRAWINGS_RON: &str = include_str!(concat!(env!("HUMANITY_REPO_ROOT"), "/data/art/drawings.ron"));
@@ -822,6 +824,7 @@ pub fn get_embedded(path: &str) -> Option<&'static str> {
         "marks/feet.ron" => Some(MARKS_FEET_RON),
         "marks/placed.ron" => Some(MARKS_PLACED_RON),
         "marks/paths.ron" => Some(MARKS_PATHS_RON),
+        "marks/living.ron" => Some(MARKS_LIVING_RON),
         "marks/levels.ron" => Some(MARKS_LEVELS_RON),
         "art/drawings.ron" => Some(ART_DRAWINGS_RON),
         "art/letters.ron" => Some(ART_LETTERS_RON),

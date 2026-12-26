@@ -347,6 +347,7 @@ pub(crate) fn place(state: &mut EngineState, solids: &mut Vec<RenderObject>, shi
         crate::engine::stones::place(state.camera.position, &|z| home.standing_at(z), &in_view, renderer, &mut placed, &mut draws);
         // And the beads in the home's clear pipes.
         crate::engine::clear_pipes::place(&state.clear_vessels.pipes, &mut placed, &mut draws);
+        state.marks.living.place(renderer, zv.lamps_lit, &mut placed, &mut draws);
         crate::engine::lawns::place(state.camera.position, &|z| home.standing_at(z), &in_view, renderer, &mut placed, &mut draws);
     }
     let near = draws.len();

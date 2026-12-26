@@ -50,7 +50,8 @@ pub(crate) struct StreetGrass {
 pub(crate) struct NearStreet<'a> {
     floor: &'a Floor,
     radius_m: f64,
-    runs_along: bool,
+    /// Whether it runs along the ring, or round it.
+    pub runs_along: bool,
     /// Which it is along the ring, and which cross path round it.
     pub row: i64,
     pub block: i64,

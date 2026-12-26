@@ -21,19 +21,19 @@ const ROAD: &str = include_str!(concat!(env!("HUMANITY_REPO_ROOT"), "/assets/sha
 const ART: &str = include_str!(concat!(env!("HUMANITY_REPO_ROOT"), "/assets/shaders/pbr/87-path-art.wgsl"));
 const LINES: &str = include_str!(concat!(env!("HUMANITY_REPO_ROOT"), "/assets/shaders/pbr/87-way-lines.wgsl"));
 
-fn data_dir() -> std::path::PathBuf {
+pub(in crate::engine) fn data_dir() -> std::path::PathBuf {
     std::path::Path::new(env!("HUMANITY_REPO_ROOT")).join("data")
 }
 
-fn the_day() -> Sunline {
+pub(in crate::engine) fn the_day() -> Sunline {
     Sunline::load(&data_dir()).expect("the sunline reads")
 }
 
-fn the_plan() -> ShipPlan {
+pub(in crate::engine) fn the_plan() -> ShipPlan {
     world_plan(&data_dir()).expect("the world ship generates").0
 }
 
-fn shipped() -> Paths {
+pub(in crate::engine) fn shipped() -> Paths {
     Paths::parse(SHIPPED).expect("the shipped paths read")
 }
 
@@ -70,7 +70,7 @@ fn walk(p: &Paths, street: Street) -> Sidewalk {
 }
 
 /// How the grass beside the shipped file's streets glows.
-fn the_glow(p: &Paths) -> PlantGlow {
+pub(in crate::engine) fn the_glow(p: &Paths) -> PlantGlow {
     let plants = std::fs::read_to_string(data_dir().join("plants_visual.ron")).expect("the plants' file is there");
     let grass = p.grass.as_ref().expect("grass stands beside the streets");
     PlantVisualRegistry::from_ron(&plants).expect("it reads").glow(&grass.glow).expect("its row can be drawn").expect("the grass glows")
@@ -514,14 +514,14 @@ fn mixed(at: f32, tone: f32, thin: f32, woken: f32) -> Value {
     Value::Composite(vec![Value::U32(0), Value::U32(STONE_ROWS as u32), Value::F32(at), Value::F32(0.0), Value::F32(tone), Value::F32(thin), Value::F32(woken)])
 }
 
-fn no_doors() -> &'static Places {
+pub(in crate::engine) fn no_doors() -> &'static Places {
     static NONE: std::sync::OnceLock<Places> = std::sync::OnceLock::new();
     NONE.get_or_init(Places::new)
 }
 
 /// The eye `up` metres over the floor of the first ring, `along` it from its fore end and `round` it, with everything
 /// it is told: the axis along +X, straight down at the eye -Y.
-fn seen_from<'a>(plan: &'a ShipPlan, up: f64, along: f64, round: f64) -> Here<'a> {
+pub(in crate::engine) fn seen_from<'a>(plan: &'a ShipPlan, up: f64, along: f64, round: f64) -> Here<'a> {
     let g = &plan.rings[0].grid;
     Here { eye: Vec3::ZERO, along: Vec3::X, down: Vec3::NEG_Y, out_m: g.radius_m - up, layers: &Layer::ALL, rings: vec![RingHere { from_m: -along, round_m: round, grid: g, doors: no_doors() }], lux: 0.0, open: the_openings(), now_s: None }
 }
@@ -1279,7 +1279,7 @@ fn snapshot_glow_stones() {
 /// and down, its height and the ring's radius; the picture's size, what falls on the ground over pi and the strength of a
 /// lamp beside the eye; and the ring's ends. Eight looks a pixel, as the game's frames add up. The land is laid in the
 /// streets' own bands (data/ship/streets.ron), with the colors of data/ship/looks.ron.
-fn run(gpu: &crate::renderer::test_gpu::Gpu, buffer: &[[f32; 4]], how: &[[f32; 4]; 3], size: (u32, u32)) -> Vec<[f32; 4]> {
+pub(in crate::engine) fn run(gpu: &crate::renderer::test_gpu::Gpu, buffer: &[[f32; 4]], how: &[[f32; 4]; 3], size: (u32, u32)) -> Vec<[f32; 4]> {
     let src = shader(None)
         + "
 @group(1) @binding(0) var<uniform> how: array<vec4<f32>, 3>;

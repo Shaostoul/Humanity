@@ -82,7 +82,7 @@ fn a_layer_left_out_is_not_there() {
         assert!(changed > 4, "{layer:?} changes {changed} of 900 spots");
     }
     // The fine drawing changes the stones and pieces that are there.
-    let (without, with) = (seen(&p, &Layer::ALL[..4]).1, seen(&p, &Layer::ALL).1);
+    let (without, with) = (seen(&p, &Layer::ALL[..4]).1, seen(&p, &Layer::ALL[..5]).1);
     assert!(with.iter().zip(&without).filter(|(a, b)| a != b).count() > 100);
 }
 
