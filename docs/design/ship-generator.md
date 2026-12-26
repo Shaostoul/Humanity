@@ -1434,8 +1434,9 @@ mesh: `crates/humanity-ship/src/ship_gen/outside.rs`. (Checked against the code 
   well, and 1 in the morning looked like day (the first look, 2026-12-26). **So the panes darken at night,** as a welder's glass
   does (decided for the star in master plan 1.19): they let in no more light than the ship has of its own at that hour, a
   quarter lux at night (a full Moon's), 10 in the evening, all of it by day (`panes` in `data/ship/sunline.ron`,
-  `Sunline::panes_at`). From inside the ships themselves are seen as much darker. Left out: shadows in it
-  and the light on the Earth's ground.
+  `Sunline::panes_at`). From inside the ships themselves are seen as much darker. Left out: shadows in it.
+- **The ships' light does not fall on the Earth's ground, on purpose** (decided 2026-12-26). By estimate it would be 28 lux at
+  night, a hundred full Moons and more, and dark nights on the Earth matter more than that being right.
 - **How much it is:** 625 lux from all ways together, 552 of it from 65,900 sails, so 115 to 195 lux on a surface, by the way it
   faces: a well lit hallway. (The test `the_light_on_our_ship_is_what_all_the_ships_send` prints it.)
   Since 26 December it is counted from the leaves themselves. What would
