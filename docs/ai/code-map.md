@@ -6,7 +6,7 @@
 > `grep -i <word> docs/ai/code-map.md` before searching the source. Features (what a person can do)
 > are in `docs/FEATURES.md`; pages in `docs/PAGES.md`.
 
-2787 Rust files (1,219,725 lines) under `src/` and `crates/*/src/`; 259 JavaScript files (151,644 lines) under `web/`.
+2787 Rust files (1,219,736 lines) under `src/` and `crates/*/src/`; 259 JavaScript files (151,644 lines) under `web/`.
 
 ## Folders
 
@@ -556,7 +556,7 @@
 - `flower.rs` (364): `data/ship/flower.ron`: the big leaves of colored film before the disc. Main items: Flower, Hinge, Crown, Outline, Spoon, Position, Keel, Film (+5 more).
 - `lamps.rs` (240): `data/ship/outside_lamps.ron`: the lamps on the ship's outside. Main items: OutsideLamps, LampKind, LampLook, LampString, Edge, ShipEdges, Hangs, Lamp.
 - `letters.rs` (45): `data/ship/letters.ron`: the letters of the ship's name on its hull, as strokes of a broad brush. Main items: Letters.
-- `look.rs` (217): `data/ship/outside_look.ron`: the colors of the leaves and the armor by day, and what they glow in on the dark side. Main items: Color, OutsideLook, LeafLook, ArmorLook, HullLook, BlockNumbers, Panels, Names (+8 more).
+- `look.rs` (218): `data/ship/outside_look.ron`: the colors of the leaves and the armor by day, and what they glow in on the dark side. Main items: Color, OutsideLook, LeafLook, ArmorLook, HullLook, BlockNumbers, Panels, Names (+8 more).
 - `mod.rs` (155): THE LEAVES AND THE ARMOR: what stands on a ship's three still rings, and what it wears (master plan 1.31, chosen 2026-12-26; docs/design/outside-spec-sheet.md). Main items: LeavesAndArmor, Skin, FILES.
 - `outside.rs` (173): What the ship's outside is built of beside its leaves and petals: the still rings' faces, the skin over the drums' hulls, and the posts that carry the leaves and the petals. Main items: Kind, Hoop, Bar, SKIN_OFF_M.
 - `still_ring.rs` (166): `data/ship/still_ring.ron`: the one still ring that every joint of a ship is made of, its four sizes, and our ship as a list of parts from bow to stern. Main items: StillRing, Size, Slot, Rim, Posts, ShipList, Piece, Carries (+1 more).
@@ -2458,7 +2458,7 @@
 - `atmo_luts.rs` (450): The light of the air: what the sky looks like, worked out from where the Sun stands (Hillaire, "A Scalable and Production Ready Sky and Atmosphere Rendering Technique", 2020; the curved air and ozo... Main items: AirParams, SkyLight, sun_share, edge_mu, ms_u_to_mu, ms_mu_to_u, to_table, from_table (+18 more).
 - `atmosphere.rs` (413): Analytic atmosphere scattering: the Rust mirror of the WGSL math. Main items: near_haze_scale, shell_packing, erfcx, chapman, od_to_space, rayleigh_phase, hg_phase, rayleigh_beta (+6 more).
 - `bc7.rs` (497): BC7 TEXTURES (2026-11-10, the look's garment textures; docs/design/character-animation.md section 16): the DDS files our converter writes (`scripts/gen-makehuman-look.js` through `scripts/lib/bc7.j... Main items: Bc7File, decode_block, decode_level, level_bytes, read_dds, PARTITIONS2, ANCHORS2.
-- `big_leaves.rs` (424): THE BIG LEAVES (master plan 1.31 and 1.33 rung 4): the 39 leaves of colored solar film round the ship, and their keels. Main items: Line, Crown, Told, Leaf, BigLeaves, shade_source, source, BODY (+9 more).
+- `big_leaves.rs` (431): THE BIG LEAVES (master plan 1.31 and 1.33 rung 4): the 39 leaves of colored solar film round the ship, and their keels. Main items: Line, Crown, Told, Leaf, BigLeaves, shade_source, source, BODY (+9 more).
 - `billboard_bake.rs` (4913): Automated billboard sprite baker (v0.959, operator call 2026-07-25: "bake our own... Main items: BakeMode, BakePart, BakeCpuModel, ClusterSpriteImage, BakeReport, CpuSprite, proc_key, crown_depth_extinction (+16 more).
 - `bloom.rs` (360): GLOW AROUND BRIGHT LIGHTS (bloom, rebuilt 2026-12-22; docs/design/renderer-roadmap.md rung 5b). Main items: BloomLook, BloomPass, BloomChain, Bloom, base_size, levels_for, chain_bytes, level_weights (+3 more).
 - `bounced_light_detail.rs` (563): BOUNCED LIGHT DETAIL (2026-10-20): Settings > Graphics > Light and sky. Main items: DetailLevel, AdapterMemory, probe_memory_bytes, memory_words, mb_words, atlas_max_probes, parse_detail_levels, detail_levels (+12 more).
@@ -2490,7 +2490,7 @@
 - `emission_pass.rs` (427): Light that lives ABOVE the cloud deck, and the fullscreen pass that adds it. Main items: EmissionPassUniforms, EmissionFrame, EmissionState, emitting_layer_fractions, camera_below_floor, is_emission_marker, aurora_marker, aurora_material (+1 more).
 - `env_regions.rs` (607): Environment regions: positioned, sized environmental effects the whole renderer and simulation can agree on. Main items: EnvRegion, RegionKind, RegionKinds, pack_all, influence_of_kind, storage_buffer, push_weather_region, push_auroral_ovals (+3 more).
 - `exposure_curve.rs` (361): EYES THAT ADAPT: the arithmetic (2026-12-22, docs/design/lighting.md section 2.8; the passes that feed it are in `exposure.rs`). Main items: Look, bin_log2_nits, bin_of, meter, LUX_PER_UNIT, BINS, LOG2_NITS.
-- `exposure.rs` (508): EYES THAT ADAPT (2026-12-22, docs/design/lighting.md section 2.8): how much the scene's light is multiplied by before the tone curve, found from the picture itself. Main items: MeterPass, Eye, Seen, Eyes, MAX_STOPS, LOOK_PATH.
+- `exposure.rs` (509): EYES THAT ADAPT (2026-12-22, docs/design/lighting.md section 2.8): how much the scene's light is multiplied by before the tone curve, found from the picture itself. Main items: MeterPass, Eye, Seen, Eyes, MAX_STOPS, LOOK_PATH.
 - `eye_night.rs` (102): COLOURS FADE IN THE DARK (2026-12-23, docs/design/lighting.md section 2.10). Main items: Numbers, Night.
 - `eye_own.rs` (156): WHAT AN EYE MAKES OF SOMETHING MUCH BRIGHTER THAN THE REST (2026-12-23, docs/design/lighting.md section 2.8b). Main items: Numbers, Dark.
 - `eye_white.rs` (203): WHAT AN EYE TAKES FOR WHITE (2026-12-23, docs/design/lighting.md section 2.9). Main items: Numbers, White, Shown.
@@ -2549,7 +2549,7 @@
 - `rows.rs` (137): A BUFFER WRITTEN BY SEVERAL CORES AT ONCE (2026-12-25, docs/design/concurrency-roadmap.md step 3). Main items: Rows, write_pieces.
 - `scene_copy.rs` (121): THE COPY OF THE SCENE (2026-12-23): the light of everything that is not see-through, with how far ahead of the eye it is in alpha (metres), for what bends or mirrors it: a pass cannot read the pict... Main items: SceneCopy.
 - `scene_draw.rs` (529): The SCENE passes: the draw loops that put the near world (the ship, the home, props, vegetation, water, holograms) on a target, plus the two screen-space passes that finish that image.
-- `scene_share.rs` (597): THE MAIN SCENE, HANDED TO THE GRAPHICS CARD FROM EVERY CORE (2026-12-25, docs/design/concurrency-roadmap.md). Main items: hold_fault, hold_first, first, set_nearest, set_by_kind, NONE_FIRST, ALL_FIRST, LARGE_FIRST (+1 more).
+- `scene_share.rs` (598): THE MAIN SCENE, HANDED TO THE GRAPHICS CARD FROM EVERY CORE (2026-12-25, docs/design/concurrency-roadmap.md). Main items: hold_fault, hold_first, first, set_nearest, set_by_kind, NONE_FIRST, ALL_FIRST, LARGE_FIRST (+1 more).
 - `scene_target.rs` (582): THE SCENE TARGET and THE PRESENT PASS (HDR scene target; the plan of record is docs/design/hdr-scene-target.md). Main items: SceneTarget, PresentPass, dither_levels, SCENE_FORMAT.
 - `screen_light.rs` (218): SCREENS LIGHT THE ROOM (2026-12-23, docs/design/lighting.md "The light of screens"): a wall screen in a dark room throws the colours of what it shows on the floor, the walls and whoever watches. Main items: Tuning, ScreenLight, white, lamp, FILE.
 - `sea_borders.rs` (51): The sea's patches drawn so that they meet (2026-12-23, humanity_terrain::sea_borders): each frame every drawn patch gets the list of triangles for the levels of its neighbours, and the number the v... Main items: SeaLists.

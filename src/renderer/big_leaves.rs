@@ -170,20 +170,17 @@ pub fn source() -> String {
 }
 
 fn build(device: &wgpu::Device, camera: &wgpu::BindGroupLayout, most: usize) -> Step {
-    let numbers = wgpu::BindGroupLayoutEntry {
-        binding: 0,
-        visibility: wgpu::ShaderStages::VERTEX_FRAGMENT,
-        ty: wgpu::BindingType::Buffer { ty: wgpu::BufferBindingType::Uniform, has_dynamic_offset: false, min_binding_size: None },
-        count: None,
-    };
-    let picture = wgpu::BindGroupLayoutEntry {
-        binding: 1,
-        visibility: wgpu::ShaderStages::FRAGMENT,
-        ty: wgpu::BindingType::Texture { sample_type: wgpu::TextureSampleType::Float { filterable: false }, view_dimension: wgpu::TextureViewDimension::D2, multisampled: false },
-        count: None,
-    };
-    let layout = |entries: &[wgpu::BindGroupLayoutEntry]| device.create_bind_group_layout(&wgpu::BindGroupLayoutDescriptor { label: Some("big_leaves"), entries });
-    let (layout, layout_alone) = (layout(&[numbers, picture]), layout(&[numbers]));
+    let told_all = wgpu::BindingType::Buffer { ty: wgpu::BufferBindingType::Uniform, has_dynamic_offset: false, min_binding_size: None };
+    let picture = wgpu::BindingType::Texture { sample_type: wgpu::TextureSampleType::Float { filterable: false }, view_dimension: wgpu::TextureViewDimension::D2, multisampled: false };
+    let entry = |binding: u32, visibility: wgpu::ShaderStages, ty: wgpu::BindingType| wgpu::BindGroupLayoutEntry { binding, visibility, ty, count: None };
+    let layout = device.create_bind_group_layout(&wgpu::BindGroupLayoutDescriptor {
+        label: Some("big_leaves"),
+        entries: &[entry(0, wgpu::ShaderStages::VERTEX_FRAGMENT, told_all), entry(1, wgpu::ShaderStages::FRAGMENT, picture)],
+    });
+    let layout_alone = device.create_bind_group_layout(&wgpu::BindGroupLayoutDescriptor {
+        label: Some("big_leaves from the star"),
+        entries: &[entry(0, wgpu::ShaderStages::VERTEX_FRAGMENT, told_all)],
+    });
     let onto = [TRANSMIT_FORMAT, wgpu::TextureFormat::Depth32Float].map(|format| {
         let texture = device.create_texture(&wgpu::TextureDescriptor {
             label: Some("nearest leaf"),
@@ -202,9 +199,19 @@ fn build(device: &wgpu::Device, camera: &wgpu::BindGroupLayout, most: usize) -> 
     };
     let told = buffer(TOLD, wgpu::BufferUsages::UNIFORM);
     let leaves = buffer(most * std::mem::size_of::<Leaf>(), wgpu::BufferUsages::VERTEX);
-    let entries = [wgpu::BindGroupEntry { binding: 0, resource: told.as_entire_binding() }, wgpu::BindGroupEntry { binding: 1, resource: wgpu::BindingResource::TextureView(&onto[0]) }];
-    let group = device.create_bind_group(&wgpu::BindGroupDescriptor { label: Some("big_leaves"), layout: &layout, entries: &entries });
-    let alone = device.create_bind_group(&wgpu::BindGroupDescriptor { label: Some("big_leaves"), layout: &layout_alone, entries: &entries[..1] });
+    let group = device.create_bind_group(&wgpu::BindGroupDescriptor {
+        label: Some("big_leaves"),
+        layout: &layout,
+        entries: &[
+            wgpu::BindGroupEntry { binding: 0, resource: told.as_entire_binding() },
+            wgpu::BindGroupEntry { binding: 1, resource: wgpu::BindingResource::TextureView(&onto[0]) },
+        ],
+    });
+    let alone = device.create_bind_group(&wgpu::BindGroupDescriptor {
+        label: Some("big_leaves from the star"),
+        layout: &layout_alone,
+        entries: &[wgpu::BindGroupEntry { binding: 0, resource: told.as_entire_binding() }],
+    });
     let module = |text: String| device.create_shader_module(wgpu::ShaderModuleDescriptor { label: Some("big_leaves"), source: wgpu::ShaderSource::Wgsl(text.into()) });
     let (eye, star) = (module(source()), module(shade_source()));
     let whole = |first: &wgpu::BindGroupLayout, second: &wgpu::BindGroupLayout| {
