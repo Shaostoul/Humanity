@@ -201,6 +201,7 @@ fn nothing_in_the_panel_moves_while_the_size_changes() {
 /// back: the button and its panel stay on the screen and usable at the largest size, on a phone too"): at
 /// 200%, on the TV, a small laptop, a low window, one too low for the panel at that size, a phone and a
 /// small phone, the button and every part of the panel are whole on the window, and 100% is one press away.
+/// Seen red 2026-12-25 with the panel not drawn smaller in a window lower than it.
 #[test]
 fn at_the_largest_size_the_way_back_is_on_every_window() {
     for (what, phone, px) in [
@@ -222,6 +223,8 @@ fn at_the_largest_size_the_way_back_is_on_every_window() {
             let least = if phone { 44.0 } else { 24.0 };
             assert!(r.width() >= least - 0.5 && r.height() >= least - 0.5, "{what}: large enough to press: {r:?}");
         }
+        let all = b.ctx.data(|d| d.get_temp::<Place>(Id::unique(PLACE_ID))).expect("the panel is open").all;
+        assert!(window.contains_rect(all), "{what}: the whole panel, its last line too: {all:?}");
         b.click(b.at(part_id("100%")).expect("100%").center());
         assert_eq!(b.percent(), 100.0, "{what}: one press back");
     }
