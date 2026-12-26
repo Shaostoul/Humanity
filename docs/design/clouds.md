@@ -129,8 +129,9 @@ the screen-march pipeline has finished compiling in the background:
 2. **Cloud Light Bake Pass** (`gpu.cloud_light`): refreshes one eighth of the sun-shadow atlas slices,
    or all of them after a re-anchor.
 3. **Cloud Shade** (`gpu.cloud_shade`, `cloud_shade.rs`, `fs_cloud_shade` in `45-cloud-temporal.wgsl`):
-   the map of what the clouds do to the light on the land to 48 km round the camera, 256 x 256, from the
-   atlas of step 2, copied beside the sky's picture for every surface to read (2026-12-22).
+   the map of what the clouds do to the light on the land to 48 km round the camera, 256 x 256: the shadow
+   along four of the Sun's rays a texel (`shade_ray`, 2026-12-26; near Earth 1.0 ms at Ultra, 1.6 at High on an
+   RTX 4070), the light from overhead from the atlas of step 2; copied beside the sky's picture for every surface to read (2026-12-22).
 4. **Cloud March Pass** (`gpu.cloud_screen`): `fs_cloud_screen` (`45-cloud-temporal.wgsl:147`) marches
    every pixel of a reduced-resolution grid (the divisor `cloud_res_div`: 4 = quarter, the default,
    2 = half, 1 = full), writing premultiplied colour and the first-hit distance.
@@ -318,8 +319,10 @@ Written plans:
   rising moist air, light worked out ahead inside each, and a skin whose billows go down to about a metre. One cloud right first, then the family. It takes the
   place of increments 14 to 16 below.
   Built at Ultra: the simulated bodies, and since 2026-12-26 a light law of their own (`cloud_made_light`), with shaded billows and
-  blue-gray hollows. Next is their cost, 142 ms for the pass among large clouds at half resolution on an RTX 4070 (aim: near High's 7
-  to 11), then High takes them over.
+  blue-gray hollows. Their cost, for the pass at half resolution on an RTX 4070, in the middle of large clouds / above them / under
+  them: 132 / 93 / 120 ms, and since 2026-12-26 80 / 74 / 86 with no difference to see (a made cloud is asked first and the noise
+  left out where it is alone; the last cloud met is kept between two looks; steps grow with the distance). The near Sun's own march
+  is another 20 of it. Aim: near High's 7 to 14, then High takes them over.
 - **Environment program increments 13 to 18** ([environment-program.md](environment-program.md)):
   cloud streets (13), the constructed-body segment march with a hard cost gate (14), the far-field
   crossfade and an operator acceptance sitting (15), promotion of constructed bodies to High and

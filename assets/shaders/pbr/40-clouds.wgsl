@@ -348,6 +348,8 @@ var<private> g_sun_profile: f32 = 0.0;
 var<private> g_v2_sdf_m: f32 = 1.0e9;
 // How deep the last place looked at lies under a made cloud's skin, metres; 0 outside.
 var<private> g_v2_deep_m: f32 = 0.0;
+// How far a ray may go from the last place looked at before the skin, or the light under it, changes much, metres.
+var<private> g_v2_step_m: f32 = 0.0;
 var<private> g_v2_sun_m: f32 = 260.0;
 // ── INCREMENT A globals (v0.1280, the in-cloud light) ──
 // Sun optical depth over the first two ladder rungs only (87 m on-axis):
@@ -2536,6 +2538,27 @@ fn cloud_carve(
     }
     // The body drifts with its place, top and base alike: winds that differed by family and height tore the grain apart, the
     // more the longer the game ran.
+    // The made cloud comes first: where it alone counts, the noise one is not worked out (up to five readings of its volumes a place).
+    let lodf = lodb + g_lod_jitter * 0.35;
+    let sheet_w = smoothstep(0.60, 0.90, material.base_color.a);
+    var v2_w = 0.0;
+    var built = 0.0;
+    var alone = false;
+    g_v2_w = 0.0;
+    if (made && lodf < CLOUD_V2_FADE_HI) {
+        var tc_v2 = g_type_here;
+        if (tc_v2 < 0.0) {
+            tc_v2 = cloud_type_coord(normalize(p), t, seed);
+        }
+        let w_foot = 1.0 - smoothstep(CLOUD_V2_FADE_LO, CLOUD_V2_FADE_HI, lodf);
+        v2_w = smoothstep(0.20, 0.30, tc_v2) * w_foot;
+        g_v2_w = v2_w;
+        built = cloud_v2_body(p_l, wa, tc_v2, lodb);
+        alone = v2_w >= 1.0 && sheet_w <= 0.0;
+        if (alone && built <= 0.001) {
+            return CloudSample(0.0, p, h, 0.0, 1.0, 0.0, 0.0);
+        }
+    }
     let ps0 = cloud_rot_y(p_l, cloud_place_ang(t));
     let ps = cloud_stretch_domain(ps0, normalize(p), reg.stretch);
     // ── HEIGHT-VARYING DOMAIN WARP (v0.1278, design 2c, dev pad bit 12) ──
@@ -2555,7 +2578,7 @@ fn cloud_carve(
     // 0.5-2 km so the far field keeps its statistics. One extra tap.
     let hv_warp = fract(camera.light7_color.w * 0.0001220703125) >= 0.5;
     var ps_s = ps;
-    if (hv_warp) {
+    if (hv_warp && !alone) {
         let cw = textureSampleLevel(
             cloud_shape_tex, cloud_tile_sampler, (CLOUD_ROT_CELL * ps) * g_cell_freq,
             cloud_lod(lodb, CLOUD_LODC_CELL)).rgb;
@@ -2578,7 +2601,7 @@ fn cloud_carve(
     // discipline as the built path.
     let field_on = fract(camera.light7_color.w * 0.000000059604644775390625) >= 0.5;
     var ps_b = ps_s;
-    if (field_on) {
+    if (field_on && !alone) {
         let w_org = textureSampleLevel(cloud_detail_tex, cloud_tile_sampler,
             (CLOUD_ROT_WARP * ps) / (24.0 * g_cloud_upkm), cloud_lod(lodb, -3.42)).rgb;
         ps_b = ps_b + (w_org - vec3<f32>(0.5)) * 2.0 * (0.8 * g_cloud_upkm);
@@ -2608,8 +2631,6 @@ fn cloud_carve(
     // the noise field. The constructed body is a DISTANCE FIELD, so the
     // downstream terms designed for a fractal are neutralised in
     // proportion to this weight (see each use below).
-    var v2_w = 0.0;
-    g_v2_w = 0.0;
     // NOT reset here (v0.1276.2). The v0.1275 hygiene reset g_v2_sdf_m to
     // the no-SDF sentinel at every carve, so any sample where the body is
     // skipped - clear air, exactly where the stride matters - disabled the
@@ -2699,56 +2720,9 @@ fn cloud_carve(
     let h_hi_thin = reg.h_lo + h_span;
     let h_hi_eff = min(h_hi_thin + tower * 0.8 * h_span, 1.0);
     let band = cloud_height_band(h, reg.h_lo, h_hi_eff);
-    let lodf = lodb + g_lod_jitter * 0.35;
     if (made && lodf < CLOUD_V2_FADE_HI) {
-        var tc_v2 = g_type_here;
-        if (tc_v2 < 0.0) {
-            tc_v2 = cloud_type_coord(normalize(p), t, seed);
-        }
-        // THIN-GENUS BLEND (increment 6, the promised-but-missing half):
-        // grape clusters cannot be wisps, so cirrus/altocumulus keep the
-        // noise body and the built body fades in across the boundary of
-        // the convective range. Replaces the unconditional swap that
-        // rendered thin high cloud as low grape clusters.
-        let w_foot = 1.0
-            - smoothstep(CLOUD_V2_FADE_LO, CLOUD_V2_FADE_HI, lodf);
-        let w_built = smoothstep(0.20, 0.30, tc_v2) * w_foot;
-        v2_w = w_built;
-        g_v2_w = w_built;
-        let built = cloud_v2_body(p_l, wa, tc_v2, lodb);
-        // ── SHEET UNION (v0.1234) ──
-        //
-        // Operator: "the volume of cloud in the grid coordinate still doesn't
-        // fill the full area so we can never have real sheets of clouds...
-        // all the clouds are small and never merge with other grid sections."
-        //
-        // Structurally true: the constructed bodies are placed ONE PER GRID
-        // CELL, so no coverage value can ever merge cells into a sheet. But
-        // the continuous noise field CAN make sheets - it is why the planet
-        // looks properly overcast from orbit (the far renderer uses it) and
-        // then dissolves into per-cell speckle as the constructed bodies take
-        // over on approach. The two models disagreed about the sky.
-        //
-        // The fix is what real skies do. Scattered fair-weather cumulus ARE
-        // discrete objects; overcast is NOT more of them, it is a continuous
-        // stratiform layer. So as coverage rises past ~0.55 the field itself
-        // is unioned back in under the clusters, filling the space between
-        // them until at ~0.85 the sky closes. Below that the union term is
-        // zero and scattered skies are exactly as before.
-        // Gated on the GLOBAL coverage, not the local weather alpha. The first
-        // cut used wa, which is a PER-SAMPLE value that reaches 1.0 inside any
-        // cloud at any coverage - so the union fired everywhere there was any
-        // cloud at all, closed the whole sky at 0.55, and put the camera of the
-        // scattered-cumulus test inside a dark solid deck. The sky-wide question
-        // "is this an overcast day" belongs to the sky-wide coverage value.
-        let sheet_w = smoothstep(0.60, 0.90, material.base_color.a);
-        // Fade the UNION, never the sheet's own density (v0.1235). The first
-        // form was max(built, body * sheet_w): scaling the field down at partial
-        // coverage pushed it under the visibility threshold and punched holes -
-        // the operator's "very holey swiss cheese" sheets. A sheet that exists
-        // should exist at full density; what fades in is how much of it joins.
         let fused = mix(built, max(built, body * band), sheet_w);
-        body = mix(body, fused, w_built);
+        body = mix(body, fused, v2_w);
         if (body <= 0.001) {
             return CloudSample(0.0, ps, h, 0.0, 1.0, 0.0, 0.0);
         }
@@ -5328,6 +5302,7 @@ fn cloud_march_near(
     // Follows the same one-step lag as dens_prev: the step has to commit
     // before the new sample is known, and the jitter decorrelates the lag.
     var sdf_prev = 1.0e9;
+    var step_prev = 0.0;
     // D3 (b): the winning cloud's TOP at the previous sample, metres, the
     // same one-step lag as sdf_prev, and set at exactly the same sites.
     // Read by the in-cloud footprint floor cap (foot_floor_in). Never the
@@ -5411,6 +5386,7 @@ fn cloud_march_near(
                 + reg.cover_bias, 0.0, 1.0);
         dens_prev = cloud_density_hi(p0, t, seed, wa0, reg, 1.0, 1.0, 1.0, lodb0).x;
         sdf_prev = g_v2_sdf_m;
+        step_prev = g_v2_step_m;
         top_prev = g_v2_top_m;    // D3 (b): the eye tap's winner, same lag as sdf_prev
     }
     for (var i = 0; i < CLOUD_STEP_ITER_CAP; i = i + 1) {
@@ -5502,7 +5478,7 @@ fn cloud_march_near(
                 // Inside or near a body: half the way its edge takes, but never below the
                 // sample footprint (increment 2): a 22 m step at 300 km is waste.
                 // D3 (b), floor site 3 of 3 (the inside-body rule): foot_floor_in.
-                dt = min(dt, max(cv2_edge_m() * 0.5 * to_draw, foot_floor_in));
+                dt = min(dt, max(max(cv2_edge_m() * 0.5, step_prev) * to_draw, foot_floor_in));
             }
             dt = min(dt, m1 - t_cur);
         }
@@ -5887,6 +5863,7 @@ fn cloud_march_near(
             rel_prev_t = hi;
             dens_prev = dens_hi;
             sdf_prev = g_v2_sdf_m;
+            step_prev = g_v2_step_m;
             top_prev = g_v2_top_m;    // D3 (b): the last bisection tap's winner, same lag as sdf_prev
             if (first_t < 0.0) {
                 first_t = hi;
@@ -5901,6 +5878,7 @@ fn cloud_march_near(
             t_cur = t_cur - dt;
             dens_prev = dens;
             sdf_prev = g_v2_sdf_m;
+            step_prev = g_v2_step_m;
             top_prev = g_v2_top_m;    // D3 (b): same lag as sdf_prev
             continue;
         }
@@ -5914,6 +5892,7 @@ fn cloud_march_near(
         // A profile-only sample leaves the no-body sentinel behind so the
         // SDF stride block is bypassed and the next step is the base law.
         sdf_prev = select(1.0e9, g_v2_sdf_m, full);
+        step_prev = g_v2_step_m;
         // D3 (b): the eye tap's winner (this runs BEFORE the sun ladder, so
         // g_v2_top_m is still the eye value here); the body default at a
         // profile-only sample, matching the sentinel above.

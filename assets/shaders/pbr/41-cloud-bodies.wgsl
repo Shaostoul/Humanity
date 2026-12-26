@@ -440,10 +440,52 @@ fn cv2_thick(deep_m: f32, water: f32) -> f32 {
     return core * g_v2_int_dens;
 }
 
+/// One cloud from a place: how far off it surely is, metres (negative where its skin may be), and there its depth, water and frame.
+struct Cv2Look {
+    clear_m: f32,
+    deep_m: f32,
+    water: f32,
+    m: vec3<f32>,
+};
+
+/// `o`: metres on the ground from the cloud's middle. `clear_m` is 0 or more where it is not asked, and `deep_m` then far below 0.
+fn cv2_look(pl: Cv2Placement, o: vec2<f32>, up_m: f32, fringe_m: f32, cell_m: f32, arch_i: i32) -> Cv2Look {
+    var l: Cv2Look;
+    l.deep_m = -1.0e9;
+    let br = pl.br + fringe_m;
+    if (dot(o, o) > br * br) {
+        // Past it no farther than a quarter of a cell at once: a cloud of the cells beyond these can stand there.
+        l.clear_m = min(length(o) - br, cell_m * 0.25);
+        return l;
+    }
+    let high = pl.height_m * pl.sy + CLOUD_SKIN_MOST * pl.width_m + fringe_m;
+    if (up_m > high) {
+        // Straight over it: no nearer than its top, so a ray from above steps there in one go.
+        l.clear_m = up_m - high;
+        return l;
+    }
+    // Into the wind's frame, then out of its stretch.
+    l.m = vec3<f32>(o.x * pl.cwx + o.y * pl.cwy, up_m, o.y * pl.cwx - o.x * pl.cwy);
+    let body = cv2_body(l.m / vec3<f32>(pl.sx, pl.sy, pl.sz), pl.seed, pl.arch_g, arch_i);
+    l.deep_m = body.deep_m * min(pl.sx, min(pl.sy, pl.sz));
+    l.water = body.water;
+    l.clear_m = -l.deep_m - CLOUD_SKIN_MOST * pl.width_m - fringe_m;
+    return l;
+}
+
+// The cloud the last look round met, where that was, and how far off every other one was from there at least, metres. Until a ray has
+// gone most of that way it asks this one alone: a look round costs nine cells.
+var<private> g_cv2_kept: Cv2Placement;
+var<private> g_cv2_kept_at: vec3<f32>;
+var<private> g_cv2_kept_free_m: f32 = 0.0;
+var<private> g_cv2_kept_fringe_m: f32 = 0.0;
+var<private> g_cv2_kept_kind: i32 = -1;
+
 /// The density of the made clouds at `p` (the drawn shell's units), 0 to 1. `wa`: the weather's cover there, `tc`: which family.
 fn cloud_v2_body(p: vec3<f32>, wa: f32, tc: f32, lodb: f32) -> f32 {
     g_v2_int_dens = 0.0;
     g_v2_deep_m = 0.0;
+    g_v2_step_m = 0.0;
     let arch_i = cv2_arch_index(tc);
     // Thin high families keep the noise.
     if (wa <= 0.02 || arch_i < 0) {
@@ -453,70 +495,59 @@ fn cloud_v2_body(p: vec3<f32>, wa: f32, tc: f32, lodb: f32) -> f32 {
     let dir = p / max(r, 1.0e-6);
     // The grid in the ground's own angles, its cells as wide in kilometres at every latitude.
     let cell_km = cv2_cell_km(arch_i);
+    let cell_m = cell_km * 1000.0;
     let cell_rad = cell_km / max(material.params2.z, 1.0);
     let lat = asin(clamp(dir.y, -1.0, 1.0));
     let lon = atan2(-dir.z, dir.x);
-    let cx = lon * max(cos(lat), 0.05) / cell_rad;
-    let cy = lat / cell_rad;
+    let at = vec2<f32>(lon * max(cos(lat), 0.05) / cell_rad, lat / cell_rad);
     let up_m = (r - g_cloud_rb) / g_cloud_upkm * 1000.0;
     if (up_m < -50.0) {
         return 0.0;
     }
-    // The deepest of the clouds that reach here, and the nearest any of them can be.
-    var deep = -1.0e9;
-    var water = 0.0;
-    var skin_at = vec3<f32>(0.0);
-    var skin_wide = 1.0;
-    var skin_seed = 0.0;
-    var foot = 1.0;
-    var top = 1.0;
-    var clear = 1.0e9;
     let fringe_m = select(0.0, CLOUD_V2_RIND_WIDE_M, cv2_fringe() > 0.0);
-    for (var dj = -1; dj <= 1; dj = dj + 1) {
-        for (var di = -1; di <= 1; di = di + 1) {
-            let pl = cv2_place(floor(cx) + f32(di), floor(cy) + f32(dj), arch_i, wa, cell_km);
+    // The deepest of the clouds that reach here, and the nearest any of them can be.
+    var near: Cv2Look;
+    near.deep_m = -1.0e9;
+    near.clear_m = 1.0e9;
+    var others = 1.0e9;
+    let went = length(p - g_cv2_kept_at) / g_cloud_upkm * 1020.0;
+    if (went < 0.7 * g_cv2_kept_free_m && arch_i == g_cv2_kept_kind && fringe_m == g_cv2_kept_fringe_m) {
+        near = cv2_look(g_cv2_kept, (at - g_cv2_kept.centre_cells) * cell_m, up_m, fringe_m, cell_m, arch_i);
+        others = g_cv2_kept_free_m - went;
+    } else {
+        for (var n = 0; n < 9; n = n + 1) {
+            let pl = cv2_place(floor(at.x) + f32(n % 3 - 1), floor(at.y) + f32(n / 3 - 1), arch_i, wa, cell_km);
             if (!pl.present) {
                 continue;
             }
-            let o = (vec2<f32>(cx, cy) - pl.centre_cells) * cell_km * 1000.0;
-            let br = pl.br + fringe_m;
-            if (dot(o, o) > br * br) {
-                // Past it no farther than a quarter of a cell at once: a cloud of the cells beyond these can stand there.
-                clear = min(clear, min(length(o) - br, cell_km * 250.0));
-                continue;
-            }
-            let high = pl.height_m * pl.sy + CLOUD_SKIN_MOST * pl.width_m + fringe_m;
-            if (up_m > high) {
-                // Straight over it: no nearer than its top, so a ray from above steps there in one go.
-                if (cloud_top_bound_on()) {
-                    clear = min(clear, up_m - high);
-                }
-                continue;
-            }
-            // Into the wind's frame, then out of its stretch.
-            let m = vec3<f32>(o.x * pl.cwx + o.y * pl.cwy, up_m, o.y * pl.cwx - o.x * pl.cwy);
-            let b = cv2_body(m / vec3<f32>(pl.sx, pl.sy, pl.sz), pl.seed, pl.arch_g, arch_i);
-            let d = b.deep_m * min(pl.sx, min(pl.sy, pl.sz));
-            clear = min(clear, -d - CLOUD_SKIN_MOST * pl.width_m - fringe_m);
-            if (d > deep) {
-                deep = d;
-                water = b.water;
-                skin_at = m;
-                skin_wide = pl.width_m;
-                skin_seed = pl.seed;
-                top = pl.height_m * pl.sy;
-                foot = clamp(up_m / max(0.12 * top, 1.0), 0.2, 1.0);
+            let l = cv2_look(pl, (at - pl.centre_cells) * cell_m, up_m, fringe_m, cell_m, arch_i);
+            if (l.deep_m > near.deep_m) {
+                others = min(others, near.clear_m);
+                near = l;
+                g_cv2_kept = pl;
+            } else {
+                others = min(others, l.clear_m);
             }
         }
+        g_cv2_kept_at = p;
+        g_cv2_kept_free_m = select(0.0, min(others, cell_m * 0.25), near.deep_m > -1.0e9);
+        g_cv2_kept_fringe_m = fringe_m;
+        g_cv2_kept_kind = arch_i;
     }
+    let clear = min(near.clear_m, others);
+    let met = near.deep_m > -1.0e9;
+    let top = select(1.0, g_cv2_kept.height_m * g_cv2_kept.sy, met);
     g_v2_sdf_m = clear;
     g_v2_top_m = top;
     g_v2_up_m = up_m;
-    if (clear >= 0.0) {
+    if (clear >= 0.0 || !met) {
         return 0.0;
     }
     // Its base is level, where the air's water begins to condense, and only a little ragged.
-    let under = deep + cv2_skin(skin_at, skin_wide, skin_seed) * foot;
+    let foot = clamp(up_m / max(0.12 * top, 1.0), 0.2, 1.0);
+    let under = near.deep_m + cv2_skin(near.m, g_cv2_kept.width_m, g_cv2_kept.seed) * foot;
     g_v2_deep_m = max(under, 0.0);
-    return cv2_thick(under, water);
+    // Outside it half of what is left to the skin (billows lean that much), inside half of what is past the edge, where nothing changes.
+    g_v2_step_m = 0.5 * max(-under, under - cv2_edge_m());
+    return cv2_thick(under, near.water);
 }
