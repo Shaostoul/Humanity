@@ -44,7 +44,12 @@ fn a_picture_holds_the_light_its_leaves_send() {
     assert_eq!((all.corners.len(), all.indices.len()), (15 * 21, 2 * 15 * 12 * 2 * 3));
     let light = |row: usize| all.rows[row][..3].iter().sum::<f32>();
     let side = A_WAY * (WAYS / 2 - 1);
-    assert!((0.1..1.0).contains(&(light(side + 1) / light(side))), "{} near, {} far", light(side), light(side + 1));
+    // Leaves that all shine alike: the near half holds back some of the far half's light, and never all.
+    let alike = Leaves::of(&leaves, 1000.0);
+    let sides = alike.picture(&vec![1.0; alike.at.len()], WAYS / 2 - 1, all.reach, all.ahead);
+    let far: f32 = sides[1].iter().map(|p| p[0] + p[1] + p[2]).sum::<f32>() * (2.0 / SIDE as f32).powi(2);
+    let comes = sums(&sides, WAYS / 2 - 1, all.reach, all.ahead, LONG)[1][..3].iter().sum::<f32>() / far;
+    assert!((THROUGH..0.95).contains(&comes), "{comes} of the far half's light comes through");
     // The ship's end shows whole from ahead, its side behind a leaf or two. The longer the ship, the more of it stands past
     // the leaves, and the more it hides of those behind it.
     assert!(all.rows[A_WAY - 1].iter().all(|v| *v > 0.85), "{:?}", all.rows[A_WAY - 1]);
