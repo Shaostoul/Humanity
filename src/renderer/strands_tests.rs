@@ -126,11 +126,25 @@ fn a_strip_becomes_hairs() {
         let picture = make(&vec![0u8; (PX * PX * 4) as usize], storage);
         let numbers = StrandDraw { at: [0, first, 2, 0], hairs: [hairs, look.thick_mm * 0.001, thicker, PX as f32], ..StrandDraw::like(&look, &springs) };
         let numbers = make(bytemuck::bytes_of(&numbers), uniform);
-        let group = |n: u32, of: &[(u32, &wgpu::Buffer)]| {
-            let entries: Vec<_> = of.iter().map(|&(binding, b)| wgpu::BindGroupEntry { binding, resource: b.as_entire_binding() }).collect();
-            device.create_bind_group(&wgpu::BindGroupDescriptor { label: None, layout: &pso.get_bind_group_layout(n), entries: &entries })
-        };
-        let (g0, g1) = (group(0, &[(0, &cam), (1, &picture)]), group(1, &[(1, &palette), (2, &palette), (3, &points), (4, &runs), (5, &numbers)]));
+        let g0 = device.create_bind_group(&wgpu::BindGroupDescriptor {
+            label: None,
+            layout: &pso.get_bind_group_layout(0),
+            entries: &[
+                wgpu::BindGroupEntry { binding: 0, resource: cam.as_entire_binding() },
+                wgpu::BindGroupEntry { binding: 1, resource: picture.as_entire_binding() },
+            ],
+        });
+        let g1 = device.create_bind_group(&wgpu::BindGroupDescriptor {
+            label: None,
+            layout: &pso.get_bind_group_layout(1),
+            entries: &[
+                wgpu::BindGroupEntry { binding: 1, resource: palette.as_entire_binding() },
+                wgpu::BindGroupEntry { binding: 2, resource: palette.as_entire_binding() },
+                wgpu::BindGroupEntry { binding: 3, resource: points.as_entire_binding() },
+                wgpu::BindGroupEntry { binding: 4, resource: runs.as_entire_binding() },
+                wgpu::BindGroupEntry { binding: 5, resource: numbers.as_entire_binding() },
+            ],
+        });
         let back = device.create_buffer(&wgpu::BufferDescriptor { label: None, size: u64::from(PX * PX * 4), usage: wgpu::BufferUsages::MAP_READ | wgpu::BufferUsages::COPY_DST, mapped_at_creation: false });
         let mut encoder = device.create_command_encoder(&Default::default());
         {
