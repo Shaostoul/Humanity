@@ -1,6 +1,6 @@
 # The mothership master plan: the whole ship, where everyone lives, and the fresh start
 
-<!-- planned files: data/fleet/drive.ron data/ship/sectors/half_ring.toml data/fleet/ships.ron
+<!-- planned files: data/cinema/arrival.ron data/ship/craft.ron data/ship/lanes.ron data/ship/flower.ron data/fleet/drive.ron data/ship/sectors/half_ring.toml data/fleet/ships.ron
 data/ship/discs/yard.ron data/ship/discs/end.ron
 data/ship/orders/fleet_train_1m.ron data/ship/fleet_stock.ron -->
 
@@ -1537,6 +1537,51 @@ The sums and pictures are in [the study](../reference/research/2026-12-23-mother
   lamps, so it is a sister ship; ours keeps its size and its open sky.
 - **Two halls where the cargo moves** ("I feel like this industrial place would be perfect for livestreaming"): one inside the disc behind the docks, without weight, where a box passes every 19 seconds because the next ring is being built; and one under each town center, with weight, where the crates of the homes arrive. Recommended: the first for the stream, the second when homes get deliveries.
   Goods are never moved to keep a ring in balance; water does that.
+
+### 1.33 Asked for 2026-12-25: the arrival, a film first and then the way every player comes in
+
+The operator: "a 3 second fly in from a far distance to the front of the undeployed solar sail mothership. Sit there for 3 seconds in the front slowly flying across. See ships flying in/out. The rings rotating. Then 3 seconds, probably more
+(figure out the best pacing for everything) flying around the ship quite close as the solar sails are deploying way faster than the hours it takes. We could say it is a time lapse. ... By the time we finish the full loop we get clearance to dock and fly in." And: "Be raised up a bit so its not it directly on. We want to see the rings rotating and life happening inside the spaceship if possible." The operator wants it in the game. The flower and the lotus of 1.31, moving craft and an arrival hangar aren't in it yet, so a film from the study's models comes first.
+
+**The film** (`arrive.js` in [the study](../reference/research/2026-12-23-mothership-family/README.md), an idea, not decided): one camera path of 31 seconds without a cut.
+
+| Seconds | What you see |
+|---|---|
+| 0 to 3.5 | From 150 km off, the ship small beside the Earth; you slow down softly |
+| 3.5 to 7.5 | A drift across the open bow from 20 degrees above; a liner, a hauler, a wheel, a bus and a dart pass |
+| 7.5 to 20 | Once round the ship while the leaves open ("time lapse"): along the rings' names, past the harbor, and behind the disc while the leaves come out toward you |
+| 20 to 22 | The whole flower from ahead, the star behind its glass and the Earth's night side beside it |
+| 22 to 31 | "Cleared to dock, hangar 7": along the ship, through the gap between two leaves, past the craft that wait, into the hangar's warm light |
+
+- **Hurried, not faked:** the leaves open 730 times as fast as in truth. At that pace a ring would turn 7.6 times a second, a blur, so the rings and the craft go only 6 times as fast. Outside the lapse everything has its true speed.
+- **Calm enough for a headset:** the horizon never tilts, the camera turns at most 35 degrees a second, and its turning never jumps.
+- **Not in it, because the models haven't got it:** people in the rings. From 6 km a person is a tenth of a point wide on a 1080p picture. You see the gardens, the streets and the homes' roofs, and lamps that move: trams, lifts, small craft. The rings' hulls have no windows, so the way to look in is the open bow. The hangar and the craft are new here and are not in the ship's plan.
+
+**What the game has** (read 2026-12-25 in `claude/disc-back` 920df47d6c, which is not on main yet): both rings with their roofs and gardens, the far homes, the spine, the mast with its mirror and glass ball, and the disc with 8 piers and 16 berths, all from data. `movie.rs` films a camera path picture by picture, and
+`camera_blur.rs` draws out what moves. **It has not:** a ring that turns (its spin is a figure in the plan; nothing drawn uses it), the lotus, the flower, the armor at the bow, the name and lamps outside, ships at the berths or anywhere else, a hangar in the disc, a camera path outside the home's own frame, a button to film.
+
+**The rungs,** each looked at in the game before the next. The milliseconds are goals, judged for an RTX 4070 at 2560 x 1440, and are measured as each rung is built. Nothing is sent while you play but the one line in rung 7 and the one number under the table.
+
+| Rung | What is built | A frame costs | Where |
+|---|---|---|---|
+| 1 | **A camera path as data:** `data/cinema/arrival.ron`, rows of second, degrees round, degrees up, distance, middle, field of view, in the still ship's frame. The rows are `arrive.js`'s, joined by its cubic line (today's Catmull-Rom jumps in its turning). "Play" and "Film it" on the Dev page. Films the ship as it is, on the day it lands | nothing in play | `movie.rs`, Dev page |
+| 2 | **The rings turn.** Five groups (two rings, two crowns, all that stands still), each with one angle from the plan's `spin_rad_s` and the world's clock; the patches are not built again, only placed. Aboard a ring, that ring stands still and the rest and the sky turn | 0.2 ms of processor for choosing patches five times | `zone_view.rs`, `far_plots.rs`, the ring's shade |
+| 3 | **Craft on paths:** `data/ship/craft.ron` (kinds: size, shape, colors, lamps) and `data/ship/lanes.ron` (circles, and lines through points). Where one is follows from the clock and its number alone. At most 60 in view, each kind drawn as copies, three levels | 0.4 ms graphics, 0.05 ms processor | a new module; `Fitting` rows for ships at the berths |
+| 4 | **The flower:** `data/ship/flower.ron` (the three crowns' numbers from `flower.js`, the glass colors) and one number for how far it is open. 39 copies of one leaf, 2,700 triangles near by and two coarser levels, bent in the vertex shader, so opening builds nothing. The fields of glass are drawn by rule in the pixel shader, as `flower-draw.js` does | 1.5 ms when it fills the view, under 5 MB | `ship_gen`, one shader |
+| 5 | **The lotus, the bow's armor, the name and the lamps** of 1.31 as data | 0.6 ms, the 7,481 lamps in one draw | `gen_rules.ron`, `outside-lamps.js`'s table |
+| 6 | **The arrival hangars:** a new form in `discs.back`, with a number, green lamps round the mouth (dark when taken) and an inside, drawn only within 3 km | 0.3 ms inside, else nothing | `fittings.rs`, props |
+| 7 | **Real time and time lapse.** The flower keeps two things: where it goes (open or shut) and since when. How far open it is follows from the clock: 2.5 hours, and 45 minutes for the armor. A film sets three showcase values instead: how far open, how fast the rings go, how fast the craft go. In play only the true speeds exist | nothing; one line sent when somebody opens or shuts it | `ipc.rs`, the relay |
+| 8 | **The film again, in the game,** and the same path for a player who arrives: they sit still in their craft and look where they like, or press a key to skip it. With less movement chosen: a fade from the bow to the hangar | the whole view under 16 ms | all of it |
+
+Rungs 1 and 2 already give a film worth showing, of the ship as it stands. Outside, the ship's own surfaces take 1 to 5 ms today and the Earth's clouds about 4.6 ([ship-generator.md](ship-generator.md), section 8), so rung 8's 16 ms is within reach, but nobody has measured it.
+
+**The line for the shared world becomes a line of craft** ([flood-defense.md](flood-defense.md), section 15). The app already asks for its place, at most every five seconds, and nothing more is needed. `waiting()` in `arrive.js` is the rule:
+
+- **Which craft:** place 1 to 40 sit in the first, 41 to 80 in the second (how many seats is data). A full line of 5,000 is 125 craft: 105 on three circles behind the disc, inside the flower, and 20 on a fourth behind those.
+- **Where it is:** its number on the circle times the gap, plus the clock times its speed (55 m a second, a round in 2.6 to 3.9 minutes). Two people in line see the same craft in the same place, and nobody was told.
+- **Moving up:** when places come free, your craft glides forward to its new spot over a few seconds, on your own computer.
+- **Your turn:** the two minutes to say yes are "cleared to dock". The server's answer to that person gets one small number more: which hangar is free. Whoever says no, or nothing, stays on the circle as the line's rules say.
+- **What it must never do:** make anybody wait for the film. The world loads while the craft flies in, and whoever is ready goes in.
 
 ## 2. Where the pieces disagree, and how this plan settles them
 
