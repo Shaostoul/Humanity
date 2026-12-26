@@ -637,7 +637,7 @@
       "unfollowed": "Saanmon a sursuroten isuna."
     },
     "from_server": "Manipud iti daytoy a server: {{text}}",
-    "from_server_sender": "Manipud iti daytoy a server",
+    "from_server_sender": "Server",
     "groups_web": {
       "back_hint": "Agsubli iti #global.",
       "bad_ticket": "Kasla saan nga umiso dayta a ticket ti awis.",
