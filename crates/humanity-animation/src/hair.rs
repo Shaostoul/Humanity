@@ -17,6 +17,8 @@ pub const MOST: (usize, usize) = (27_000, 25_000);
 const NARROW: (f32, f32) = (0.6, 0.7);
 /// Short strips along the hairline, so that it does not start all at once.
 const FINE: u32 = 110;
+/// How many of those stand where a parting meets the forehead.
+const NOTCH: u32 = 24;
 /// The share of the strips that start on the parting itself.
 const ON_PART: f32 = 0.14;
 /// The fewest strips a parting takes to have hair all along both its sides.
@@ -232,10 +234,13 @@ fn roots(r: &HairRecipe, style: &HairStyle, who: &Wearer, part: Option<f32>, up:
     for i in 0..style.strips + FINE + style.coat {
         let kind = if i < style.strips { Kind::Hair } else if i < style.strips + FINE { Kind::Fine } else { Kind::Coat };
         let parted = i < on_part;
+        // Where the parting meets the forehead the combed hair leaves to both sides: some of the fine hairs of the hairline stand
+        // there, or a notch of bare skin does (seen 2026-12-26).
+        let notch = kind == Kind::Fine && part.is_some() && i - style.strips < NOTCH;
         let mut best: Option<(f32, Root)> = None;
         // (The parting's own are tried on its triangles, one side and the other in turn: tried on the whole scalp, of which it
         // is a sixtieth, some never found a place, and one side could have half as many again as the other.)
-        let from = if parted { &parting } else { &tris };
+        let from = if parted || notch { &parting } else { &tris };
         let tries = if parted { 60 } else if kind == Kind::Fine { 70 } else { 8 };
         for _ in 0..tries {
             let Some(&(area, _)) = from.last() else { break };
@@ -254,6 +259,7 @@ fn roots(r: &HairRecipe, style: &HairStyle, who: &Wearer, part: Option<f32>, up:
                 Kind::Coat => deep >= 0.016,
             };
             let there = !parted || part.is_some_and(|x| (p.x - x).abs() <= 0.004 && (p.x > x) == (i % 2 == 0) && p.z >= 0.03 && p.y >= over);
+            let there = there && (!notch || part.is_some_and(|x| (p.x - x).abs() <= 0.007 && p.z >= 0.03));
             if !fits || !there {
                 continue;
             }

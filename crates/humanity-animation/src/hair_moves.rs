@@ -489,6 +489,28 @@ mod tests {
         assert!(late > 0.03, "the ends were only {late} m behind");
     }
 
+    /// AFTER A TURN IT HANGS AGAIN WITHIN A SECOND, with the head upright all the while: a quick look to the side and back, and
+    /// one second after it no end is more than 25 mm above where it hangs, nor 50 mm from there.
+    #[test]
+    fn hair_hangs_again_a_second_after_a_turn() {
+        let (rig, _, _) = rig();
+        let mut s = HairState::default();
+        let turn = |t: f32| Quat::from_rotation_y(1.2 * (std::f32::consts::PI * (t / 0.7).clamp(0.0, 1.0)).sin());
+        let mut swung = 0.0_f32;
+        for n in 0..=102 {
+            let t = n as f32 / 60.0;
+            let f = frame(turn(t), Vec3::ZERO, 1.0 / 60.0);
+            s.step(&rig, &def(), &f);
+            for g in &rig.guides {
+                let k = g.first + g.points - 1;
+                let rest = f.by[0].transform_point3(rig.rest[k].at);
+                swung = swung.max(rest.distance(s.at[k]));
+                assert!(n < 102 || (s.at[k].y - rest.y < 0.025 && rest.distance(s.at[k]) < 0.05), "{t} s: an end is {:?} from where it hangs", s.at[k] - rest);
+            }
+        }
+        assert!(swung > 0.05, "the turn moved the ends only {swung} m");
+    }
+
     /// HAIR THAT SWUNG OUT FALLS: half a second after a wind that threw the ends out they hang again, as a rope this long
     /// does (a quarter of its swing is 0.3 s). Without its weight it floated there for seconds.
     #[test]
