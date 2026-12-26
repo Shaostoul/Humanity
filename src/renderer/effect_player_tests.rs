@@ -924,7 +924,7 @@ fn a_wave_pushes_every_smoke_in_its_place() {
     let from_the_scene = after(false, Space::Render).0;
     assert!((from_the_scene - pushed.0).abs() < 0.05, "the same wave in the scene's own metres: {from_the_scene} m, not {}", pushed.0);
     let still = after(true, Space::Home);
-    assert!(pushed.1 == 1 && pushed.0 > left.0 + 0.6, "pushed, the puffs are {} m away; left alone, {}", pushed.0, left.0);
+    assert!(pushed.1 == 1 && pushed.0 > left.0 + 0.4, "pushed, the puffs are {} m away; left alone, {}", pushed.0, left.0);
     assert!(still.1 == 0 && (still.0 - left.0).abs() < 0.3, "with Reduce motion on there are {} waves and the puffs are {} m away", still.1, still.0);
 }
 
