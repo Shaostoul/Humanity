@@ -1417,8 +1417,8 @@ mesh: `crates/humanity-ship/src/ship_gen/outside.rs`. (Checked against the code 
 - **Small craft** (`craft` in the file) fly round every ship over 8 pixels wide, twelve each, a spot of light each: half
   of them to another ship, pushing half the way and braking the other half, half out to wait a little way off and back.
   They are worked out from the clock alone, so nothing is kept or sent.
-- **Light in real units.** Half of the ships are brighter than magnitude -6.7, which is brighter than Venus ever is; one
-  in ten is brighter than -9.5. In the Earth's shadow a ship goes dark, and the shadow's edge is soft. Its own lamps
+- **Light in real units.** Half of the ships are brighter than magnitude -6.4, which is brighter than Venus ever is; one
+  in ten is brighter than -9.1. In the Earth's shadow a ship goes dark, and the shadow's edge is soft. Its own lamps
   shine when it is night aboard: each ship has its own clock.
 - **Their light falls on our own ship,** from the same records by the same sums as the picture
   (`src/renderer/far_ships_sums.rs`): the processor adds up one slice of the ships a frame into nine sums a color,
@@ -1426,10 +1426,11 @@ mesh: `crates/humanity-ship/src/ship_gen/outside.rs`. (Checked against the code 
   the hull, and on the floors and gardens of a ring as much of it as the open bow lets in, half at the first street and
   6% two ring radii behind it. By night aboard that is more than the street lamps give near the bow. Left out: shadows in it,
   the far pictures of plants, and the light on the Earth's ground.
-- **How much it is:** about 900 lux from all ways together, as much as an overcast morning, nearly all of it from 63,000 sails.
+- **How much it is:** 625 lux from all ways together, 552 of it from 65,900 sails, so 115 to 195 lux on a surface, by the way it
+  faces: a well lit hallway. (The test `the_light_on_our_ship_is_what_all_the_ships_send` prints it.)
   It is about the same with the leaves open and with them cupped round the rings, the everyday state of the story: cupped, a
   flower like ours still catches the star with 417 km2 of film, against 376 swept back
-  (Fleet design's sums in `cup.js`, on their branch), so about 1,000 lux. What would
+  (Fleet design's sums in `cup.js`, on their branch), so about 690 lux. What would
   make it less is fewer sails or a film that scatters less (`sail.share` and `film` in the file).
 - **Behind a planet** a ship is hidden by the planet's depth, and it is drawn before the scene, so our own hull and
   roof cover it.
@@ -1438,10 +1439,10 @@ mesh: `crates/humanity-ship/src/ship_gen/outside.rs`. (Checked against the code 
 
 | Pixels | 1 | 3 | 5 | 8 | 20 | 40 | 60 | 100 |
 |---|---|---|---|---|---|---|---|---|
-| Hulls alone | 36,100 | 2,200 | 490 | 130 | 10 | 1 | 1 | 0 |
-| With their sails | 71,500 | 24,200 | 9,400 | 2,600 | 180 | 25 | 4 | 0 |
+| Hulls alone | 37,100 | 2,200 | 490 | 120 | 10 | 1 | 1 | 0 |
+| With their sails | 73,200 | 25,000 | 9,600 | 2,600 | 180 | 20 | 3 | 0 |
 
-Looking ahead along the path 32,000 are in view at once, to the side 6,000.
+Looking ahead along the path 32,500 are in view at once, to the side 5,800.
 
 ### 12.6 The pictures level, planned beside the shapes
 
