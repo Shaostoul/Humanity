@@ -193,6 +193,8 @@ pub struct RegionKind {
 /// The whole table.
 #[derive(Debug, Clone, serde::Deserialize)]
 pub struct RegionKinds {
+    /// How strong, folded and rayed the auroras are.
+    pub aurora: super::aurora::Aurora,
     pub kinds: Vec<RegionKind>,
 }
 
@@ -331,9 +333,11 @@ pub fn push_weather_region<C: Copy + PartialEq>(
 ///
 /// Geometry (ring angles, emitting altitudes) lives in the kind table, because
 /// where the oval sits and how high it glows are exactly the numbers someone
-/// will want to tune while looking at the sky. Read the altitude note there
-/// before changing the last two payload floats: they are fractions of the
-/// atmosphere shell, and the first version put the curtain at 15 to 149 km.
+/// will want to tune while looking at the sky, and how strong it is, how folded
+/// and how rayed is `aurora` at that table's head (`super::aurora`). Read the
+/// altitude note there before changing the last two payload floats: they are
+/// fractions of the atmosphere shell, and the first version put the curtain at
+/// 15 to 149 km.
 pub fn push_auroral_ovals(regions: &mut Vec<EnvRegion>, kinds: Option<&RegionKinds>, body_km: f32) {
     let Some(kind) = kinds.and_then(|t| t.by_id("aurora")) else {
         return;

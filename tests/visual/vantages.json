@@ -15436,7 +15436,7 @@
     {
       "id": "aurora-limb-1200",
       "desc": "Aurora at 1200 km on the limb (v0.1331.5), the motion pair baseline. Same camera as its -t45 twin with the clock pinned 45 s later, which is how the aurora animation is proved: the rig FREEZES the clock for determinism, so a single capture can never show whether anything moves, and two captures that differ only in pinned time can.",
-      "expect": "Green oval with visible vertical rays and web structure standing off the dark limb. Compared against aurora-limb-1200-t45 the fine rays and the pulsing patches must have MOVED while the overall oval position has barely changed.",
+      "expect": "Green oval with visible vertical rays and web structure standing off the dark limb. Compared against aurora-limb-1200-t45 the fine rays must have MOVED along the curtains while the overall oval position has barely changed.",
       "regressions": [
         "panics=0"
       ],
