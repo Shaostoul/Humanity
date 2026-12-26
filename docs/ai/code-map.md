@@ -6,7 +6,7 @@
 > `grep -i <word> docs/ai/code-map.md` before searching the source. Features (what a person can do)
 > are in `docs/FEATURES.md`; pages in `docs/PAGES.md`.
 
-2718 Rust files (1,198,188 lines) under `src/` and `crates/*/src/`; 259 JavaScript files (151,590 lines) under `web/`.
+2718 Rust files (1,198,340 lines) under `src/` and `crates/*/src/`; 259 JavaScript files (151,590 lines) under `web/`.
 
 ## Folders
 
@@ -2442,7 +2442,7 @@
 - `effect_levels.rs` (100): How much of the effects this computer draws: the levels of Settings > Graphics > Effects (2026-12-22, docs/design/visual-effects.md, block 2). Main items: Level, reload, levels, level, FILE, DEFAULT_LEVEL.
 - `effect_looks.rs` (539): The finished picture's look, and the line round what you can use (2026-12-22, docs/design/visual-effects.md, blocks 6 and 7). Main items: Look, Numbers, Outline, Looks, Warm, LookPass, Outlined, Finish (+6 more).
 - `effect_pictures.rs` (173): The pictures the effects' particles wear: every PNG in `data/effects/pictures/`, as one texture of many pages (2026-12-22, docs/design/visual-effects.md, block 2). Main items: Pictures, DIR, SIDE.
-- `effect_player.rs` (1390): Effect files and the one player of them (2026-12-22, docs/design/visual-effects.md, block 1). Main items: Layer, Still, Effect, PlayId, Place, Scale, EffectPlayer, DIR (+1 more).
+- `effect_player.rs` (1424): Effect files and the one player of them (2026-12-22, docs/design/visual-effects.md, block 1). Main items: Layer, Still, Effect, PlayId, Place, Scale, EffectPlayer, DIR (+1 more).
 - `effect_shapes.rs` (629): What an effect draws besides its particles (2026-12-22, docs/design/visual-effects.md, blocks 3 and 4): glowing SURFACES (a shield, a hologram, a column of light, a ring on the ground) and STRIPS t... Main items: Form, Surface, Beam, Trail, Instance, Now, StripVertex, Paint (+7 more).
 - `emission_pass.rs` (427): Light that lives ABOVE the cloud deck, and the fullscreen pass that adds it. Main items: EmissionPassUniforms, EmissionFrame, EmissionState, emitting_layer_fractions, camera_below_floor, is_emission_marker, aurora_marker, aurora_material (+1 more).
 - `env_regions.rs` (607): Environment regions: positioned, sized environmental effects the whole renderer and simulation can agree on. Main items: EnvRegion, RegionKind, RegionKinds, pack_all, influence_of_kind, storage_buffer, push_weather_region, push_auroral_ovals (+3 more).
@@ -2512,7 +2512,7 @@
 - `sky_ambient.rs` (104): The light in the shade: what the megashader does with the sky's light, and what stands in for it where there is no sky. Main items: ambient_term, shadow_texel_m, AMBIENT_FLOOR.
 - `sky_frame.rs` (408): Where the stars are, and how much of them a person can see (2026-10-04). Main items: SkyFades, TwilightRamps, sun_right_ascension, equatorial_to_world, twilight_fades, sky_as_twilight_deg, moonlit_as_twilight_deg, under_panes (+1 more).
 - `sky_view.rs` (333): The sky's pass (2026-08; three pictures since 2026-12-22, BUG-141): how bright the sky is in every direction from the camera, drawn again every frame the camera is near a planet with air. Main items: SkyViewUniform, SkyViewPass, SKY_VIEW_W, SKY_VIEW_H, PICTURE_W, PICTURE_H, MOON_ROW, SKY_LIGHT_TERMS.
-- `smoke.rs` (852): SMOKE WITH A BODY, AND STARS IN IT (2026-12-26, docs/design/visual-effects.md, "Smoke with a body"; assets/shaders/smoke.wgsl, which draws it): a thick cloud that a moving point leaves behind. Main items: SmokeLook, Puff, Flight, Wave, WaveLook, Off, Trail, Seen (+4 more).
+- `smoke.rs` (915): SMOKE WITH A BODY, AND STARS IN IT (2026-12-26, docs/design/visual-effects.md, "Smoke with a body"; assets/shaders/smoke.wgsl, which draws it): a thick cloud that a moving point leaves behind. Main items: SmokeLook, Puff, Flight, Skin, Wave, WaveLook, Trail, Seen (+7 more).
 - `soft_edges.rs` (227): SOFT EDGES (2026-12-24, docs/design/surface-relief.md): a board's or a stone's hard edges catch the light as real ones do, without more triangles. Main items: pack_normal, direction, pack_two, takes, mark, NO_EDGE, EDGES.
 - `stars.rs` (3341): Star skybox renderer, draws the real star catalog as colored points. Main items: StarRenderer, StarCatalogTier, StarCatalog, star_light, dir_to_equirect_uv, equirect_uv_to_dir, ci_to_rgb, GALAXY_GLOW_ULTRA_FILE (+5 more).
 - `stream_capture.rs` (323): Non-blocking swapchain readback for live streaming (v0.853.0). Main items: StreamCapture.

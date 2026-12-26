@@ -829,9 +829,9 @@ fn a_smoke_trails_what_flies_and_dies_a_puff_at_a_time() {
         player.step(FRAME, false, &mut ps, &mut yes);
     }
     let pieces = player.pieces(false, &Frames::default(), Vec3::ZERO, None);
-    assert_eq!(pieces.smokes.len(), 2, "its body's and its hands'");
+    assert_eq!(pieces.smokes.len(), 2, "its body's and its wisps");
     let s = &pieces.smokes[0];
-    assert!((s.at - Vec3::new(179.0 * 8.0 * FRAME, 1.15, 0.0)).length() < 1.0e-3, "it hangs on the chest: {}", s.at);
+    assert!((s.at - Vec3::new(179.0 * 8.0 * FRAME, 1.25, 0.0)).length() < 1.0e-3, "it hangs on the chest: {}", s.at);
     assert!(s.flight.pace > 0.95 && s.trail.middle().x < -1.5, "at {} of full pace its middle is at {}", s.flight.pace, s.trail.middle());
     player.end(id);
     let mut last = puffs(&player).1;
@@ -845,7 +845,8 @@ fn a_smoke_trails_what_flies_and_dies_a_puff_at_a_time() {
     assert!(most <= 6 && last == 0 && !player.is_playing(id), "{most} puffs went at once, and {last} are left");
 }
 
-/// A WAVE OF ONE EFFECT PUSHES THE SMOKE OF ANOTHER, in the same frame of places only, and there is none with Reduce motion on.
+/// A WAVE OF ONE EFFECT PUSHES THE SMOKE OF ANOTHER, wherever each is played, as long as that has a place in the scene; and there is none with
+/// Reduce motion on.
 /// Seen red (2026-12-26), with a push of nothing: "pushed, the puffs are 1.0789976 m away; left alone, 1.0481024".
 #[test]
 fn a_wave_pushes_every_smoke_in_its_place() {
@@ -853,13 +854,22 @@ fn a_wave_pushes_every_smoke_in_its_place() {
         let (mut player, mut ps) = one_file("(still: AsItIs, layers: [Smoke(lasts_s: 2.6)])");
         let wave = Effect::parse("(lasts_s: 3.0, still: AsItIs, layers: [Wave(for_s: 2.0, from: (0.0, 1.0, 0.0))])", &|_| true, &|_| true).unwrap();
         player.live.insert("w".into(), wave);
+        // The home is turned and far off in the scene, and there is no ground: a wave there reaches nothing.
+        let (turn, off) = (Quat::from_rotation_z(1.1) * Quat::from_rotation_y(0.4), Vec3::new(700.0, -20.0, 90.0));
+        let home = Frames::flat((turn, off));
         player.play("x", Place::home(Vec3::ZERO)).unwrap();
         (0..180).for_each(|_| _ = player.step(FRAME, still, &mut ps, &mut yes));
-        player.play("w", Place { space, ..Place::home(Vec3::ZERO) }).unwrap();
-        (0..40).for_each(|_| _ = player.step(FRAME, still, &mut ps, &mut yes));
+        let there = if space == Space::Render { Place::render(off, turn * Vec3::Y) } else { Place { space, ..Place::home(Vec3::ZERO) } };
+        player.play("w", there).unwrap();
+        for _ in 0..40 {
+            player.keep_lamps(still, &home, Vec3::ZERO, 8);
+            player.step(FRAME, still, &mut ps, &mut yes);
+        }
         (puffs(&player).0, player.waves().len())
     };
     let (pushed, left) = (after(false, Space::Home), after(false, Space::Ground));
+    let from_the_scene = after(false, Space::Render).0;
+    assert!((from_the_scene - pushed.0).abs() < 0.05, "the same wave in the scene's own metres: {from_the_scene} m, not {}", pushed.0);
     let still = after(true, Space::Home);
     assert!(pushed.1 == 1 && pushed.0 > left.0 + 0.6, "pushed, the puffs are {} m away; left alone, {}", pushed.0, left.0);
     assert!(still.1 == 0 && (still.0 - left.0).abs() < 0.3, "with Reduce motion on there are {} waves and the puffs are {} m away", still.1, still.0);
@@ -872,7 +882,7 @@ fn a_smoke_sees_the_eye_from_its_own_place() {
     let mut camera = crate::renderer::Camera::new();
     (camera.position, camera.yaw, camera.pitch) = (Vec3::new(3.0, 2.0, 7.0), 0.6, -0.2);
     let (at, turn) = (Vec3::new(1.0, 0.5, 2.0), Quat::from_rotation_y(0.8) * Quat::from_rotation_x(0.3));
-    let flight = Flight { way: Vec3::X, pace: 0.0, up: Vec3::Y, feet: Vec3::NEG_Y, hands: [Vec3::Z, Vec3::NEG_Z] };
+    let flight = Flight { way: Vec3::X, pace: 0.0, up: Vec3::Y, feet: Vec3::NEG_Y };
     let s = Smoke { trail: Default::default(), look: Default::default(), flight, wave: None, at, turn, size: 0.5, away: 0.0 };
     let lamp = RoomLight::lamp(Vec3::new(1.0, 3.0, 2.0), [1.0; 3], 800.0, 12.0);
     let seen = s.seen(&camera, (1280, 720), ([0.0, 1.0, 0.0], [1.0; 3], 1.0), Vec3::ZERO, &[lamp]).unwrap();

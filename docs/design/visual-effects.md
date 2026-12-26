@@ -72,7 +72,7 @@ Each effect is a file that names blocks, so a new one is a text file and no new 
 10. **A wave of pressure.** A shell that grows, and one number from 0 to 1 for any place that says how much of it is
    there. Whatever should move in it reads that number.
    **Built:** `Wave` in `smoke.rs`, a `Wave` layer; `EffectPlayer::waves` hands out the ones there are now. Smoke reads
-   it; cloth, grass and hair can.
+   it, wherever either is played (somebody wakes aboard, and their ghost's smoke hangs in the scene); cloth, grass and hair can.
 
 ## 3. The effects, most used first
 
@@ -152,9 +152,13 @@ Both, because each answers a different question:
 The operator wanted a dense, dark purple smoke full of tiny stars that trails a player's ghost, catches up when they slow
 and lies round their feet when they stand. Its look is our own.
 
-- **How it moves.** Puffs leave the back while the ghost flies, and all round the feet while it stands, where they lie as a low
-  cloud up to the knees and go round once in twelve seconds, their billows with them; thinner ones leave the hands and
-  forearms, so that they stream past the edges of the view from the ghost's own eyes. A puff keeps a part of the speed and comes to rest
+- **Where it comes from.** All of the skin (the operator: "Let's have all the skin surface be the emitters"): the ghost says where a
+  thousand points of its skin and clothes are each frame, which way is out there and how that limb moves
+  (`src/engine/ghost_skin.rs`), and every puff leaves one of them, any of them as often as another. Thinner wisps do the same. From the
+  ghost's own eyes only its hands and forearms are there: they give off the wisps, which stream past the edges of the view, and
+  the thick smoke comes off the rest of the body behind. Who has no such points smokes as a plain body does (`plain_body`).
+- **How it moves.** While the ghost flies the smoke streams back along it; where it stands, the smoke runs down its body in
+  thin veils and lies round its feet as a low cloud up to the knees, which goes round once in twelve seconds, its billows with it. A puff keeps a part of the speed and comes to rest
   in its own air. It is told the way the body flies and a pace from 0 to 1, never the true speed: at thousands of kilometres an hour
   the trail would be one straight line.
 - **How it is drawn.** Every frame a box round the puffs is divided into 128 x 88 x 88 cells, closest together where the smoke
@@ -167,7 +171,7 @@ and lies round their feet when they stand. Its look is our own.
 - **The stars** belong to their puffs and shine evenly. Most are white, some gold, some blue.
 - **Safety.** A puff at a time comes and goes, so nothing is dark and light in turns. The light a wave brings asks the flash guard as every
   other does. With Reduce motion on the smoke hangs and does not swirl, and there is no wave.
-- **Limits.** The nearest eight smokes are drawn (a body and its hands are two). A room's shadows are not asked, as for all
+- **Limits.** The nearest eight smokes are drawn (a body's smoke and its wisps are two). A room's shadows are not asked, as for all
   particles. **Its cost is not measured yet**; should it be too much, the picture of it can be drawn at half size.
 - Pictures without the game: `just snapshot star_smoke`, and `star_smoke_film` for one that moves.
 

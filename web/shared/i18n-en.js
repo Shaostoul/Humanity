@@ -15198,8 +15198,8 @@ window.HOS_I18N_EN = {
     "width_hint": "How wide the line of light is, in metres.",
     "wind": "Wind",
     "wind_hint": "Pushes the particles across the street, one way or the other.",
-    "wisps": "Wisps off the hands",
-    "wisps_hint": "How much thin smoke streams off the fingers and the forearms. At 0 there is none."
+    "wisps": "Wisps off the skin",
+    "wisps_hint": "How much comes off the skin in thin wisps, beside the thick smoke. At 0 there are none."
   },
   "emoji": {
     "credit": "All emojis designed by {{openmoji}} – the open-source emoji and icon project. License: {{licence}}",

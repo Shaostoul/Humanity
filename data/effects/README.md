@@ -90,9 +90,9 @@ who stands. Each puff leaves when the one before it has gone, so a smoke never b
 | `curls`, `turns` | How much it curls (0 to 2), and how fast it goes round one who stands (0 to 3) | 1, 1 |
 | `finer` | How many times finer its billows are, a whole number from 1 to 6 | 1 |
 | `carried`, `slows_s` | How much of the speed a puff takes along (0 to 1), and how soon it comes to rest, seconds | 0.55, 0.55 |
-| `wisps` | How much thin smoke streams off the hands and forearms, 0 to 4 | 1 |
+| `wisps` | How much comes off the skin in thin wisps, 0 to 4 | 1 |
 | `stars`, `star_color`, `star_light`, `star_m` | How many tiny stars, their color, how bright they are and how big, metres | 3200, white, 9, 0.006 |
-| `clear_m` | How near the eye there is none of it, metres | 0.22 |
+| `clear_m` | How near the eye there is none of it, metres | 0.45 |
 
 **Wave**: a wave of pressure that runs out from `from` and pushes the smoke of every effect away. `reach_m` is how far it
 runs, `grow` how much of that through its time, `strong` how hard it pushes, `ahead_m` and `behind_m` how wide its edge
