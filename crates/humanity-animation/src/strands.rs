@@ -60,7 +60,7 @@ pub fn strands(hair: &Hair, look: &Single, primitive: usize, from: usize) -> Str
     let wide_m = wide / n.max(1) as f32;
     for (seed, s) in hair.strips.iter().filter(|s| !s.coat && s.pieces > 0).enumerate() {
         let full = look.full.get(s.column as usize).copied().unwrap_or(1.0).clamp(0.0, 1.0);
-        let full = if s.springs == 0 { full * (width(s) / wide_m.max(1.0e-6)).min(1.0) } else { full };
+        let full = if s.springs == 99 { full * (width(s) / wide_m.max(1.0e-6)).min(1.0) } else { full };
         let kind = (full * 255.0).round() as u32 | if s.blunt { BLUNT } else { 0 } | s.springs.min(15) << SPRINGS_AT;
         let mut run = |a: u32, b: u32| {
             if b > a {

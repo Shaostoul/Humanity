@@ -469,7 +469,7 @@ pub fn grow(r: &HairRecipe, style: &HairStyle, v: &HairValues, who: &Wearer) -> 
             // Trimmed round the ears and at the nape: it ends where it would hang further past the hairline.
             if let Some(past) = style.past_mm {
                 // (The coat fills what lies behind the rest: past the line it is seen by itself, as solid dabs.)
-                let past = if coat { -COAT_ENDS_MM } else { past };
+                let past = if coat && false { -COAT_ENDS_MM } else { past };
                 let left = |p: Vec3| within(&r.head, root.raw + (p - root.at) / size, up) + past * 0.001;
                 let (a, b) = (left(from), left(to));
                 if b < 0.0 {
