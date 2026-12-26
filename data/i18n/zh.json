@@ -13211,6 +13211,9 @@
     "yes": "换回 {{before}}",
     "yes_unknown": "换回去"
   },
+  "ways": {
+    "reactor": "反应堆"
+  },
   "weather": {
     "calm": "无风",
     "condition": {
@@ -41135,6 +41138,9 @@
       "title": "1dfa4d",
       "yes": "6f4141",
       "yes_unknown": "8e5afc"
+    },
+    "ways": {
+      "reactor": "42c33d"
     },
     "weather": {
       "calm": "f183a4",
