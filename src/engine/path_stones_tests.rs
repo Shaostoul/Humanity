@@ -844,7 +844,7 @@ fn the_town_centres_shine() {
             quiet.push(here);
         }
     }
-    assert!(quiet.iter().all(|a| quiet.iter().filter(|b| *a == *b).count() == 1), "{quiet:?}");
+    assert!(quiet.iter().all(|a| quiet.iter().filter(|b| *a == **b).count() == 1), "{quiet:?}");
 }
 
 /// A TOWN RUNS INTO THE NEXT: where two of them meet halfway, the light on both sides of the avenue between them has the same color,

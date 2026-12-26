@@ -75,6 +75,13 @@ pub struct Shines {
     pub differs: f32,
 }
 
+/// Without a file every street is as bright as the next.
+impl Default for Shines {
+    fn default() -> Self {
+        Self { quiet: 1.0, reach_m: 350.0, differs: 0.0 }
+    }
+}
+
 impl Shines {
     fn check(&self) -> Result<(), String> {
         if !(0.0..=1.0).contains(&self.quiet) || !(0.0..=1.0).contains(&self.differs) || !(20.0..=5000.0).contains(&self.reach_m) {
@@ -257,7 +264,7 @@ pub struct Deal {
 }
 
 /// data/marks/paths.ron.
-#[derive(Debug, Clone, PartialEq, Deserialize)]
+#[derive(Debug, Clone, Default, PartialEq, Deserialize)]
 #[serde(deny_unknown_fields)]
 pub struct Paths {
     pub stones: Vec<Stones>,
