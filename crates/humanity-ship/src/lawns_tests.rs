@@ -159,6 +159,35 @@ fn faces_as_it_is_lit(vs: &[Vertex], is: &[u32], tall_m: f32) {
     }
 }
 
+/// A BLADE'S CORNERS LOOK THE WAY ITS FACE DOES, in the patch as it stands: at its foot and at its tip, where two corners share a
+/// height, the two together look square to the blade, and each is turned 35 degrees to its own side, as a hollow blade's edges are.
+#[test]
+fn a_blades_corners_look_the_way_its_face_does() {
+    for lawn in &lawns().lawns {
+        for row in 0..lawn.blades.len() {
+            let (vs, is) = lawn.patch(row, EVEN, 0, &AS_IT_SAYS);
+            let stretch = Vec3::new(1.0, lawn.tall_m(), 1.0);
+            let at = |k: u32| Vec3::from(vs[k as usize].position);
+            let looks = |k: u32| (Vec3::from(vs[k as usize].normal) / stretch).normalize();
+            let mut pairs = 0;
+            for t in is.chunks(3).filter(|t| vs[t[0] as usize].uv[0] as u32 & LEAF as u32 != 0) {
+                let face = ((at(t[1]) - at(t[0])) * stretch).cross((at(t[2]) - at(t[0])) * stretch).normalize();
+                for (a, b) in [(t[0], t[1]), (t[1], t[2]), (t[2], t[0])] {
+                    let end = at(a).y == at(b).y && (at(a).y == 0.0 || is.chunks(3).all(|o| !o.contains(&a) || o.iter().all(|k| at(*k).y <= at(a).y)));
+                    if !end {
+                        continue;
+                    }
+                    pairs += 1;
+                    let (la, lb, to_a) = (looks(a), looks(b), ((at(a) - at(b)) * stretch).normalize());
+                    assert!((la + lb).normalize().dot(face) > 0.999, "{} row {row}: a blade facing {face} looks {la} and {lb}", lawn.look);
+                    assert!((la.dot(to_a) - 0.5735).abs() < 0.01 && (lb.dot(to_a) + 0.5735).abs() < 0.01, "{} row {row}: {la} and {lb} are not turned to their own sides", lawn.look);
+                }
+            }
+            assert!(pairs > 0, "{} row {row} has no blade with two corners at one height", lawn.look);
+        }
+    }
+}
+
 /// A FLOWER STANDS AS TALL AS IT IS SAID, both ways it is drawn: its head at the top and about as wide as its row says,
 /// every triangle seen from the side it is lit on, and the far one no more than 4 triangles.
 #[test]

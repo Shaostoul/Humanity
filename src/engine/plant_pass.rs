@@ -701,6 +701,39 @@ mod tests {
         assert!((foot(&whole) - foot(&alone) - 0.5).abs() < 0.05, "the trees stand on the ground at 0.5 m: {} against {}", foot(&whole), foot(&alone));
     }
 
+    /// THE LEAVES LOW IN A FULL BED ARE DARKER THAN ITS TOP ONES once they are told how open they stand; each keeps the way it looks
+    /// and its place.
+    #[test]
+    fn plant_pass_tells_a_beds_leaves_how_open_they_stand() {
+        let job = GroupJob {
+            key: "bed".into(),
+            sig: 1,
+            layout: GroupLayout::Plots { pos: Vec3::ZERO, yaw_deg: 0.0, rects: vec![PlotRect { center: [0.0, 0.0], size: [1.2, 1.2], floor: 0.0 }] },
+            crops: vec![crop("kale", 0, 0.9, 36)],
+            cap_share: 1.0,
+        };
+        let mut built = build_group(&job, &visuals(), &mut |_| None);
+        let before = built.procedural.vertices.clone();
+        built.tell_open(&crate::renderer::leaves::Leaves::read().inside);
+        let after = &built.procedural.vertices;
+        let high = before.iter().map(|v| v.position[1]).fold(0.0, f32::max);
+        let mut light = [(0.0f32, 0.0f32); 2];
+        for (b, a) in before.iter().zip(after) {
+            assert_eq!((b.position, b.uv), (a.position, a.uv));
+            let (was, is) = (Vec3::from(b.normal).normalize(), crate::renderer::soft_edges::direction(a));
+            assert!(was.dot(is) > 0.9999, "a leaf that looked {was} looks {is}");
+            // Open to above, in front of the corner.
+            let open = crate::renderer::leaf_depth::told(a)[0];
+            let part = (b.position[1] / high * 3.0) as usize;
+            if part != 1 {
+                let l = &mut light[usize::from(part > 1)];
+                *l = (l.0 + open, l.1 + 1.0);
+            }
+        }
+        let [low, top] = light.map(|(sum, n)| sum / n);
+        assert!(low < 0.8 * top, "the lowest third of a bed has {low} of the light, its top {top}");
+    }
+
     fn tower(n: u32) -> GroupJob {
         GroupJob {
             key: "ntower_0".into(),

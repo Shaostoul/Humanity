@@ -1608,7 +1608,8 @@ fn prepare_pictures(state: &mut EngineState, gardens: BTreeSet<Garden>) {
     let pass = &state.garden_draw.plants;
     let mut built = crate::engine::plant_pass::build_group(&job, &visuals, &mut |name: &str| pass.model(name).map(|(cpu, _)| cpu));
     if let Some(inside) = inside {
-        built.tell_open(&inside);
+        // Counted twice as coarsely as a near plant is: it is seen from `FAR_M` on, and this is the frame's own thread.
+        built.tell_open(&crate::renderer::leaves::Inside { cell_m: inside.cell_m * 2.0, ..inside });
     }
     // Pictured at the origin, unturned, as each is then drawn where and turned as its far mesh is
     // (`far_placement`): a stage model as it is (not the turned, heightened copy the job made), a

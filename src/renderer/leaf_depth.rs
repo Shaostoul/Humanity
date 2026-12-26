@@ -24,7 +24,7 @@ use super::leaves::Inside;
 use super::soft_edges::{pack_normal, pack_two};
 
 /// The most cells the plants of one garden are counted in: a larger one is counted more coarsely.
-const MOST_CELLS: f32 = 400_000.0;
+const MOST_CELLS: f32 = 1_000_000.0;
 /// The directions the light from above is asked along: from which cell of the layer over it, how much of the upper half of the sky
 /// it stands for, and which of `LONG` its step is. Straight up for what is within 22.5 degrees of that, 45 degrees to 50, and 70.5 for
 /// the rest down to the horizon. Together 1. A wide layer of leaves lets through 0.33 of the light with them where it should 0.33,
@@ -186,6 +186,14 @@ pub fn tell_blades(vertices: &mut [Vertex]) {
     }
 }
 
-#[cfg(test)]
+/// What a corner was told, read back: the four shares of `openness`.
+#[cfg(all(test, feature = "native"))]
+pub(crate) fn told(v: &Vertex) -> [f32; 4] {
+    let half = |b: u32| if b == 0 { 0.0 } else { (1.0 + (b & 1023) as f32 / 1024.0) * 2f32.powi((b >> 10 & 31) as i32 - 15) };
+    let [a, b] = [v.normal[1].to_bits(), v.normal[2].to_bits()];
+    [half(a & 0xffff), half(a >> 16), half(b & 0xffff), half(b >> 16)]
+}
+
+#[cfg(all(test, feature = "native"))]
 #[path = "leaf_depth_tests.rs"]
 mod tests;

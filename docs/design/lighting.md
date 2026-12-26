@@ -198,7 +198,7 @@ Leaves and grass in the light, whose Simplified has none of them; showcase `leaf
   light on it, and yellower. That is one kind of leaf: no numbers were found for grass, which is given the same, and for petals 0.8 of
   their own colour is a choice. The shade of a leaf is looked up once, from the side the light is on, where it was twice.
 - **Shade inside a plant** (`renderer/leaf_depth.rs`). Every plant was lit as if it saw six tenths of what is round it. Now, when a
-  plant's mesh is built, on its worker, the leaves are counted in cells of 6 cm (`inside.cell_m`; coarser in a garden of more than 400,000
+  plant's mesh is built, on its worker, the leaves are counted in cells of 6 cm (`inside.cell_m`; coarser in a garden of more than a million
   of them) and the light walked through them along nine directions, from above and then from the ground up, by Beer and Lambert's
   law. Each corner is told how open it stands in front and behind, in the direction's own three numbers, so a frame pays nothing for
   it. All plants of a bed are counted together. A lawn's blades are not told: a lawn looks up twice a dot (`ring_visibility`, a quarter

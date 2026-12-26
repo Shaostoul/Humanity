@@ -125,15 +125,12 @@ fn a_leaf_sees_more_outward_than_inward() {
 #[test]
 fn a_corner_keeps_its_direction() {
     let (vs, is) = strewn(Vec3::ONE, 3.0, 0.02, &[]);
-    let mut told = vs.clone();
-    tell(&mut told, &is, &HOW);
-    let half = |b: u32| if b == 0 { 0.0 } else { (1.0 + (b & 1023) as f32 / 1024.0) * 2f32.powi((b >> 10 & 31) as i32 - 15) };
-    for ((was, is), open) in vs.iter().zip(&told).zip(openness(&vs, &is, &HOW)) {
+    let mut after = vs.clone();
+    tell(&mut after, &is, &HOW);
+    for ((was, is), open) in vs.iter().zip(&after).zip(openness(&vs, &is, &HOW)) {
         assert!((Vec3::from(was.normal) - direction(is)).length() < 1.0e-3, "{:?} is {:?}", was.normal, direction(is));
-        let two = |f: f32| [half(f.to_bits() & 0xffff), half(f.to_bits() >> 16)];
-        let ([a, b], [c, d]) = (two(is.normal[1]), two(is.normal[2]));
-        for (read, told) in [a, b, c, d].into_iter().zip(open) {
-            assert!(read > 0.0 && (read - told).abs() < 2.0e-3, "{read}, told {told}");
+        for (read, says) in told(is).into_iter().zip(open) {
+            assert!(read > 0.0 && (read - says).abs() < 2.0e-3, "{read}, told {says}");
         }
         assert_eq!((was.position, was.uv), (is.position, is.uv));
     }
