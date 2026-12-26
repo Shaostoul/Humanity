@@ -111,8 +111,8 @@ fn strand_fresnel(c: f32) -> f32 {
     return 0.0465 + 0.9535 * pow(clamp(1.0 - c, 0.0, 1.0), 5.0);
 }
 
-// How much light reaches this place in the hair from where: `x + dot(yzw, l)` of a light in the way `l`, past the hairs and
-// the head between (crates/humanity-animation/src/hair_light.rs). x below 0: not told (a card, a brow, a lash).
+// How much light reaches this place in the hair from where: yzw is the way it is most open, as long as how much more arrives
+// from there than the x that comes from the other side, past the hairs and the head between (crates/humanity-animation/src/hair_light.rs). x below 0: not told (a card, a brow, a lash).
 var<private> g_through: vec4<f32> = vec4<f32>(-1.0, 0.0, 0.0, 0.0);
 // How far toward a light its shade is looked up, metres: past the person's own hair and head, which g_through knows better than
 // a shadow picture, where every strip is a wall.
@@ -125,6 +125,12 @@ fn hair_told(told: vec4<f32>) {
     g_through_out = 0.3;
 }
 
+// How much of a light in the way `l` gets here, in the hair the numbers were kept for. LOCKSTEP with hair_light.rs `from`.
+fn hair_reached(l: vec3<f32>) -> f32 {
+    let more = length(g_through.yzw);
+    return clamp(g_through.x + more * smoothstep(-0.5, 0.5, dot(g_through.yzw, l) / max(more, 1.0e-4)), 0.0, 1.0);
+}
+
 // How much of a light gets here, by colour: the lighter the hair, the more each strand passes on, and the more of its colour
 // the light has. (A strand of a mass that looks `tint` passes about the fourth root of it.)
 fn hair_lets(open: f32, tint: vec3<f32>) -> vec3<f32> {
@@ -134,7 +140,7 @@ fn hair_lets(open: f32, tint: vec3<f32>) -> vec3<f32> {
 
 // The same for the light from all round. (The outermost strands see half of it: the head has the other.)
 fn hair_open(tint: vec3<f32>) -> f32 {
-    return dot(hair_lets(clamp(2.0 * g_through.x, 0.0, 1.0), max(tint, vec3<f32>(1.0e-4))), vec3<f32>(0.3333));
+    return dot(hair_lets(clamp(2.0 * g_through.x + length(g_through.yzw), 0.0, 1.0), max(tint, vec3<f32>(1.0e-4))), vec3<f32>(0.3333));
 }
 
 // `outside` is how much of the light comes straight, for what the strands mirror; `through` what has come by other strands,
@@ -169,7 +175,7 @@ fn hair_light(l: vec3<f32>, color: vec3<f32>, strength: f32, n: vec3<f32>, v: ve
     let round = sqrt(max(1.0 - si * si, 0.0));
     let tint = max(albedo, vec3<f32>(1.0e-4));
     if (g_through.x >= 0.0) {
-        let open = clamp(g_through.x + dot(g_through.yzw, l), 0.0, 1.0);
+        let open = hair_reached(l);
         let lets = hair_lets(open, tint);
         // Among strands light turns a little at each, so what they throw on wraps half way round.
         let soft = max(nl + 0.5, 0.0) / 2.25;
