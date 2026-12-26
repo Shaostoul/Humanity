@@ -1,0 +1,20 @@
+{
+  "_readme": [
+    "The ship's dark side (2026-12-26), an idea, not decided. It faces the star with its disc, so its bow, where everybody arrives, is dark. dark-side.js draws from these numbers; change a color, then: node view.js dark-day 1920 out.png, node view.js dark-night 1920 out.png",
+    "Colors are red, green, blue, 0 to 1. sun: what a part looks like in starlight. dark: what its edges, ribs and veins glow in on the side away from the star, the inverse of it.",
+    "The four lamp colors mean something and stay as outside-lamps.js has them: white stands still, amber moves, green is an open door, red says keep away. No glow comes nearer to a dock, an engine or a hinge than keep_clear_m."
+  ],
+  "pairs": {
+    "gold leaves":   { "sun": [1.00, 0.58, 0.05], "dark": [0.06, 0.38, 1.00] },
+    "violet leaves": { "sun": [0.36, 0.07, 0.78], "dark": [0.62, 1.00, 0.10] },
+    "rose leaves":   { "sun": [0.86, 0.05, 0.16], "dark": [0.04, 0.92, 0.80] },
+    "armor petals":  { "sun": [0.96, 0.45, 0.60], "dark": [0.05, 0.85, 0.62] }
+  },
+  "glow": { "strength": 0.85, "petal_veins": 3, "vein_half_m": 15, "keep_clear_m": 1300 },
+  "living": { "wave_m": 2600, "period_s": 16, "least": 0.30, "_": "soft waves that run outward along each leaf and petal; least: how bright a place still is between two waves. At 16 seconds a wave nothing comes near a flash" },
+  "stripes": {
+    "moves": { "colors": [[1.00, 0.62, 0.05], [0.02, 0.02, 0.02]], "band_m": 75, "pitch_m": 260 },
+    "still": { "colors": [[0.92, 0.94, 0.96], [0.02, 0.02, 0.02]], "count": 96 }
+  },
+  "numbers": { "color": [0.95, 0.97, 1.00], "leaf_high_m": 620, "leaf_at": 0.60, "petal_high_m": 330, "petal_at": 0.50, "own_light": 0.75 }
+}

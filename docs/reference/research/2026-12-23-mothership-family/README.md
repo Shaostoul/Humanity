@@ -606,4 +606,10 @@ The operator: "I feel like the smaller lotus panels in the back could be moved t
 - **The rim's lotus goes.** With the armour and a true still ring at the stern the ship is 32.9 million t lighter.
 - **One still ring for every joint,** with the section of the hoop between our two drums. A drum's side floats on magnets, a still neighbour's side is clamped. Four sizes: 16, 32, 48 and 64 blocks. A smaller pair stands inside a larger one, never behind it.
 
+**The dark side** (`dark-side.json` has the colours, `dark-side.js` draws them; `node view.js dark-day 1920 out.png`, also `dark-night`, `dark-near`). The operator: "If we generally try to keep the mothership facing the sun, the backside of the ship could be lit up like the biolumin plants on the ring. The inverse of what's on the front glowing in the dark for safety hi viz. Like OSHA standards sort of thing."
+
+- The disc faces the star, so the bow is dark. There edges, ribs and veins glow in the inverse of the sunlit colour: blue behind gold, lime behind violet, turquoise behind rose. Slow waves run outward through it, one in 16 seconds.
+- The four lamp colours keep their meaning (`outside-lamps.js`), and no glow comes within 1,300 m of a hinge.
+- Amber and black stripes on edges that move, white and black on the still rings, numbers up to 620 m tall, arrows toward the open bow. Dock mouths and stripes that throw a headlight back are not drawn yet; the glow's power is not worked out.
+
 **Judged, not proved:** the hinge and its drive, the petals' shape and frames, how much radar the cells throw back, that a jet keeps clear of the film.
