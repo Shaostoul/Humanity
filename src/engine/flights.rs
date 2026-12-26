@@ -33,6 +33,8 @@ pub(crate) struct Flying {
     plot: Option<Plot>,
     /// Seconds flown, when no recording counts them.
     t: f64,
+    /// The last picture was this flight's too: the view came here from there and was not cut.
+    carried: bool,
     /// What the clock of the ship's rings says meanwhile, seconds (`eye_plate::turn`).
     pub(crate) ring_s: f64,
     /// The second of the flight the picture shows.
@@ -66,7 +68,7 @@ pub(crate) fn start(state: &mut EngineState, id: &str) -> Result<f64, String> {
     let ring_s = flight.ring_s(0.0, state.ring_turns.round_s().unwrap_or(0.0));
     let c = &state.camera;
     let flying = Flying {
-        flight, floor, bow_x, plot, t: 0.0, ring_s, shown_s: 0.0, body,
+        flight, floor, bow_x, plot, carried: false, t: 0.0, ring_s, shown_s: 0.0, body,
         look: (c.yaw, c.pitch), fov: c.fov_degrees, mode: c.mode,
         held: state.controller.held, hud: state.gui_state.world.show_hud,
     };
@@ -122,7 +124,7 @@ pub(crate) fn run(state: &mut EngineState) {
     let shot = f.flight.shot(s, &Around { floor: f.floor, bow_x: f.bow_x, home: &home, ring_turn: turns.turn(Some(0)) });
     f.ring_s = f.flight.ring_s(s + dt, turns.round_s().unwrap_or(0.0));
     f.shown_s = s;
-    let body = f.body;
+    let (body, carried) = (f.body, std::mem::replace(&mut f.carried, true));
     let eye = (state.eye_plate.plate, turns.turn(turns.eye));
     let (at, turn) = in_render(&f.floor, eye, (state.home_rot.as_dquat(), state.station_off.as_dvec3()), shot.at, shot.turn);
     let c = &mut state.camera;
@@ -132,6 +134,9 @@ pub(crate) fn run(state: &mut EngineState) {
     c.set_tilt(turn.as_quat());
     c.mode = CameraMode::FirstPerson;
     c.fov_degrees = shot.lens_deg as f32;
+    if let Some(gpu) = state.gpu.as_mut().filter(|_| carried) {
+        gpu.renderer.view_carried();
+    }
     state.controller.held = Some(c.position);
     if let Some((held, _)) = state.probe_hold.as_mut() {
         *held = c.position;
