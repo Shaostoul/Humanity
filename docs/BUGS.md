@@ -12448,7 +12448,14 @@ on red, green and blue (`renderer/eye_white.rs`), and what is far brighter than 
 - **Fix**: the loader is told points and works out the pixels, for every page alike.
 - **Held by**: `gui::widgets::thumbnails::tests::a_picture_is_read_for_the_screens_own_pixels`.
 
-## BUG-802: walking along a street counted as visiting a place of the first quest (FIXED 2026-12-24, found 2026-12-24)
+## BUG-795: the member list did not take its locks in one order (FIXED 2026-12-26, found 2026-12-26)
+
+- **Found**: in the load test.
+- **Fix**: who is here is read and let go before the statuses are asked for, at sign-in (`src/relay/handlers/live_conns.rs`) and in
+  the member list (`src/relay/handlers/member_list.rs`).
+- **Held by**: `relay::handlers::member_list::tests::the_member_list_takes_its_locks_in_one_order`.
+
+## BUG-NEW-17: walking along a street counted as visiting a place of the first quest (FIXED 2026-12-24, found 2026-12-24)
 
 - **Found**: while the town centres past Main Street's were kept out of "Find your bearings".
 - **What a person met**: the quest lists the ship's places and, since 2026-12-23, no street, but every stretch of street walked
@@ -12554,8 +12561,6 @@ last cross path from the homes' side alone, so its other long side stayed shut, 
 
 **Fix:** the long side of a cross path that no open street comes to is open to the walk as well (`way_onward_cuts`). Tests:
 `a_street_goes_on_past_the_last_cross_path` and `a_walk_right_round_the_ring_comes_home`, which found it.
-
-## BUG-804: homes near you lost the walls between their windows, and their roofs (FIXED 2026-12-25, found 2026-12-25)
 
 ## BUG-NEW-26: the crops in the garden beds were grey lumps, and roots stuck out of the beds' sides (FIXED 2026-12-25, found 2026-12-25)
 
@@ -12836,3 +12841,14 @@ and if it must still grow, it does so by 256 MB at the most. What comes back is 
 - **Cause**: a pore narrower than a pixel was drawn at its full depth in whichever pixel it fell into.
 - **Fix**: one smaller than two pixels is drawn wider and shallower by as much (88-skin-relief.wgsl).
 - **Test**: `a_pore_smaller_than_a_pixel_is_wider_and_shallower`.
+## BUG-NEW-28: the disc's dishes were drawn up to a thousand times over (FIXED 2026-12-26, found 2026-12-26)
+
+**Symptom:** looking along Main Street towards the disc, the ship's plates took 370 MB of graphics memory and every other way about 60; in
+the town square 1.1 GB was kept. The card had little left, and Windows once moved a shadow buffer out of it (2 pictures a second).
+
+**Cause:** flat faces (a dish, a tank, an opening's side walls) are drawn whole as one patch. A patch that fills more than 40 degrees of the view
+splits into four, and each of the four was the whole again. The three dishes stand far apart on the rim, so together they fill the view from
+inside the rings: 973 patches of the 2,000 a frame may draw, each all three dishes.
+
+**Fix:** such a surface never splits (`splits_by_angle` in `crates/humanity-ship/src/ship_gen/shell.rs`). Test:
+`ship_shell_faces_drawn_whole_are_drawn_once`.
