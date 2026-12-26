@@ -1159,6 +1159,11 @@ svg { paint-order: normal; }
 }
 .hos-text::placeholder { color: var(--text-muted); }
 
+/* .hos-place: the picker of the person's one saved place (widgets/place_picker.rs, web/shared/place.js). */
+.hos-place { display: flex; flex-wrap: wrap; align-items: center; gap: var(--space-xs) var(--space-sm); }
+.hos-place label, .hos-place p { font-size: var(--text-sm); color: var(--text-secondary); }
+.hos-place p { flex-basis: 100%; margin: 0; color: var(--text-muted); }
+
 /* .hos-select: egui's drop-down (ComboBox), and a button that opens a list: the card colour inside a
    1 px outline in the muted text colour, egui's control corner, 2 px above and below the words and 6
    at the sides, the small size. */

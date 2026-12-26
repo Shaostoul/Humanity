@@ -100,6 +100,8 @@
     .howto-stop dl { margin: 0; }
     .howto-stop dt { margin-top: var(--space-sm); }
     .howto-stop dd { margin: var(--space-xs) 0 0; }
+    .howto-office { margin-top: var(--space-sm); padding-top: var(--space-sm); border-top: 1px solid var(--border); }
+    .howto-office > p { margin: 0 0 var(--space-xs); }
     .howto-need { list-style: none; margin: 0; padding: 0; }
     .howto-need > li::before { content: '· '; }
     /* What belongs to the line above it, set in beside a thin rule, as the app indents. */
@@ -148,10 +150,12 @@
 <script src="/shared/plain-words.js"></script>
 <script src="/shared/front-door.js"></script>
 <script src="/shared/how-to-logic.js"></script>
+<script src="/shared/laws-logic.js"></script>
+<script src="/shared/place.js"></script>
 <main id="howto-root" class="hos-page" aria-live="off">
   <noscript><p data-i18n="how_to.web.no_script">The How-to page needs JavaScript. The same how-tos are in the desktop app, and as data in data/how_to/.</p></noscript>
 </main>
 <div id="howto-announce" class="howto-sr" aria-live="polite"></div>
-<script src="/pages/how-to-app.js?v=2026122501"></script>
+<script src="/pages/how-to-app.js?v=2026122502"></script>
 </body>
 </html>

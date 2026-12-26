@@ -63,20 +63,27 @@ pub struct Library {
     pub topic_titles: HashMap<String, String>,
     pub reading_titles: HashMap<String, String>,
     pub place_names: HashMap<String, String>,
-    /// Roles (data/sources/registry.json kind role) by id, with their general name.
-    pub role_names: HashMap<String, String>,
-    /// The place roles resolve in, until the person's place is a saved setting (increment 7): the
-    /// first locale in data/locales/ (Silverdale, where the simulation is set), its name and who
-    /// fills each role there.
-    pub locale: Option<Locale>,
+    /// Each office a how-to says to call, by role: its plain name and how a person finds theirs, anywhere
+    /// in the world (data/how_to/words.json `roles`).
+    pub roles: HashMap<String, RoleWords>,
+    /// Who fills each role, by role and then by the place the body serves, from every place in
+    /// data/locales/ (locale.json `authorities`). Read through [`Library::office`].
+    pub offices: HashMap<String, HashMap<String, Office>>,
 }
 
-/// A place's name and who fills each role there (data/locales/<id>/locale.json `authorities`).
+/// A role in plain words, and how a person finds who fills it where they live.
 #[derive(Debug, Clone, Default)]
-pub struct Locale {
+pub struct RoleWords {
     pub name: String,
-    /// Role id to (body's name, its address, its note).
-    pub authorities: HashMap<String, (String, String, String)>,
+    pub find: String,
+}
+
+/// A body that fills a role in the place it serves.
+#[derive(Debug, Clone, Default)]
+pub struct Office {
+    pub name: String,
+    pub url: String,
+    pub note: String,
 }
 
 /// Page ids and the sections a go step may open on each. The native app passes the real ones
@@ -236,6 +243,14 @@ impl Library {
         path
     }
 
+    /// Who fills `role` for somebody whose place, and the places around it, are `chain` (nearest first,
+    /// `Laws::path_to_root`): the office serving the nearest of them. None while no place is chosen, and
+    /// never an office of a smaller place inside theirs, which may not be the one they need.
+    pub fn office(&self, role: &str, chain: &[String]) -> Option<&Office> {
+        let by = self.offices.get(role)?;
+        chain.iter().find_map(|place| by.get(place))
+    }
+
     /// Written and planned how-tos in a branch, counted.
     pub fn counts(&self, id: &str) -> (usize, usize) {
         let ids = self.branch_ids(id);
@@ -357,29 +372,19 @@ fn read_names(data_dir: &Path, lib: &mut Library) {
             }
         }
     }
-    if let Some(v) = json_of(&data_dir.join("sources").join("registry.json")) {
-        for s in v["sources"].as_array().into_iter().flatten().filter(|s| s["kind"].as_str() == Some("role")) {
-            if let (Some(id), Some(name)) = (s["id"].as_str(), s["name"].as_str()) {
-                lib.role_names.insert(id.to_string(), name.to_string());
-            }
+    let said = |v: &serde_json::Value, key: &str| v[key].as_str().unwrap_or("").to_string();
+    if let Some(v) = words_of(data_dir, "how_to/words.json") {
+        for (role, r) in v["roles"].as_object().into_iter().flatten() {
+            lib.roles.insert(role.clone(), RoleWords { name: said(r, "name"), find: said(r, "find") });
         }
     }
     let mut locales: Vec<PathBuf> = std::fs::read_dir(data_dir.join("locales")).into_iter().flatten().flatten().map(|e| e.path().join("locale.json")).filter(|p| p.exists()).collect();
     locales.sort();
-    if let Some(v) = locales.first().and_then(|p| json_of(p)) {
-        let name = match (v["name"].as_str(), v["region"].as_str()) {
-            (Some(n), Some(r)) if !r.is_empty() => format!("{n}, {r}"),
-            (Some(n), _) => n.to_string(),
-            _ => String::new(),
-        };
-        let mut loc = Locale { name, ..Locale::default() };
-        if let Some(a) = v["authorities"].as_object() {
-            for (role, body) in a {
-                let s = |k: &str| body[k].as_str().unwrap_or("").to_string();
-                loc.authorities.insert(role.clone(), (s("name"), s("url"), s("note")));
-            }
+    for v in locales.iter().filter_map(|p| json_of(p)) {
+        for (role, body) in v["authorities"].as_object().into_iter().flatten() {
+            let office = Office { name: said(body, "name"), url: said(body, "url"), note: said(body, "note") };
+            lib.offices.entry(role.clone()).or_default().insert(said(body, "serves"), office);
         }
-        lib.locale = Some(loc);
     }
 }
 

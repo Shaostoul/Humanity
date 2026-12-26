@@ -3,9 +3,12 @@
     'use strict';
     (function () {
       var logic = window.hosLawsLogic;
+      var place = window.hosPlace;
+      var storage = null;
+      try { storage = localStorage; } catch (e) { /* a browser that keeps nothing */ }
       var lawsData = null;
       var state = {
-        location: '',
+        location: '', // the place chosen, or '' for none (web/shared/place.js)
         kindTab: 0,
         category: '',
         search: ''
@@ -14,7 +17,7 @@
       var expanded = {};
 
       var listEl = document.getElementById('laws-list');
-      var selectEl = document.getElementById('laws-location');
+      var placeEl = document.getElementById('laws-place');
       var breadcrumbEl = document.getElementById('laws-breadcrumb');
       var disclaimerEl = document.getElementById('laws-disclaimer');
       var categoriesEl = document.getElementById('laws-categories');
@@ -27,18 +30,16 @@
         return e;
       }
 
-      function renderJurisdictionSelect() {
-        selectEl.replaceChildren();
-        (lawsData.jurisdictions || []).forEach(function (j) {
-          var o = make('option', '', j.level ? i18n.t('laws.location_option', { name: j.name, level: j.level }) : j.name);
-          o.value = j.id;
-          o.selected = j.id === state.location;
-          selectEl.appendChild(o);
-        });
+      function renderPlace() {
+        placeEl.replaceChildren(place.picker({ document: document, i18n: window.i18n, places: lawsData.jurisdictions || [], value: state.location, choose: function (id) {
+          state.location = id;
+          place.save(storage, id);
+          renderAll();
+        } }));
       }
 
       function renderBreadcrumb() {
-        breadcrumbEl.textContent = logic.locationBreadcrumb(lawsData, state.location);
+        breadcrumbEl.textContent = state.location ? logic.locationBreadcrumb(lawsData, state.location) : i18n.t('laws.place_none');
       }
 
       /** Mark the one tab of `bar` that `isOn` picks (theme.css .hos-tabs reads aria-selected). */
@@ -104,13 +105,13 @@
       }
 
       function renderRules() {
-        var rules = logic.filterRules(lawsData, state.location, {
+        var rules = logic.filterRules(lawsData, state.location || logic.everyone(lawsData), {
           kindTab: state.kindTab,
           category: state.category,
           search: state.search
         });
         if (!rules.length) {
-          listEl.replaceChildren(make('p', 'laws-empty', i18n.t((lawsData.rules || []).length ? 'laws.no_match' : 'laws.no_data')));
+          listEl.replaceChildren(make('p', 'laws-empty', i18n.t(!(lawsData.rules || []).length ? 'laws.no_data' : state.location || state.kindTab !== 2 ? 'laws.no_match' : 'laws.place_first')));
           return;
         }
         // Grouped under jurisdiction headers, broadest (Humanity) first,
@@ -133,12 +134,6 @@
       }
 
       // ── Event wiring ──
-      selectEl.addEventListener('change', function () {
-        state.location = selectEl.value;
-        try { localStorage.setItem('humanity_laws_location', state.location); } catch (e) { /* private mode */ }
-        renderAll();
-      });
-
       var kindsEl = document.getElementById('laws-kind-tabs');
       kindsEl.addEventListener('click', function (e) {
         var btn = e.target.closest('[role="tab"]');
@@ -175,14 +170,8 @@
             disclaimerEl.textContent = data.disclaimer;
             disclaimerEl.hidden = false;
           }
-          // Default: most local entry (last in the file), like the native page.
-          // Restore a previously chosen jurisdiction when it still exists.
-          var saved = null;
-          try { saved = localStorage.getItem('humanity_laws_location'); } catch (e) { /* private mode */ }
-          state.location = (saved && logic.findJurisdiction(data.jurisdictions, saved))
-            ? saved
-            : logic.defaultLocation(data);
-          renderJurisdictionSelect();
+          state.location = place.read(storage, data.jurisdictions || []);
+          renderPlace();
           renderAll();
         })
         .catch(function (err) {

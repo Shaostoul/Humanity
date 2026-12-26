@@ -54,37 +54,20 @@ pub fn draw(ctx: &egui::Context, theme: &Theme, state: &mut GuiState) {
                     });
                 }
 
-                // Where you are: pick a jurisdiction; the breadcrumb shows the nest.
-                widgets::card_with_header(ui, theme, t("laws.where_you_are"), |ui| {
-                    if state.governance.laws_location.is_empty() {
-                        state.governance.laws_location = laws
-                            .jurisdictions
-                            .last()
-                            .map(|j| j.id.clone())
-                            .unwrap_or_default();
+                // Your place, chosen here or on How-to and kept for both; the breadcrumb shows the nest.
+                // Until it is chosen the page says so and shows the rules everyone shares.
+                widgets::card(ui, theme, |ui| {
+                    if widgets::place_picker::show(ui, theme, laws, &mut state.prefs.settings.place) {
+                        state.prefs.settings_dirty = true;
                     }
-                    let cur = laws.jurisdiction_name(&state.governance.laws_location).to_string();
-                    egui::ComboBox::from_id_salt("laws_location")
-                        .selected_text(cur)
-                        .show_ui(ui, |ui| {
-                            for j in &laws.jurisdictions {
-                                ui.selectable_value(
-                                    &mut state.governance.laws_location,
-                                    j.id.clone(),
-                                    tf("laws.location_option", &[("name", &j.name), ("level", &j.level)]),
-                                )
-                                .hint("laws.location_option_hint");
-                            }
-                        })
-                        .response
-                        .hint("laws.location_hint");
                     ui.add_space(theme.spacing_xs);
-                    ui.label(
-                        RichText::new(laws.location_breadcrumb(&state.governance.laws_location))
-                            .color(theme.text_secondary())
-                            .size(theme.font_size_small),
-                    );
+                    let line = match laws.chosen(&state.prefs.settings.place) {
+                        "" => t("laws.place_none").to_string(),
+                        place => laws.location_breadcrumb(place),
+                    };
+                    ui.label(RichText::new(line).color(theme.text_secondary()).size(theme.font_size_small));
                 });
+                let place = laws.chosen(&state.prefs.settings.place).to_string();
 
                 ui.add_space(theme.spacing_sm);
                 // The kind tabs: what widgets::tab_bar draws, with each tab's own hint.
@@ -138,7 +121,7 @@ pub fn draw(ctx: &egui::Context, theme: &Theme, state: &mut GuiState) {
 
                 // Applicable rules, broadest (Humanity) first down to local,
                 // grouped under each jurisdiction.
-                let rules = laws.applicable_rules(&state.governance.laws_location);
+                let rules = laws.applicable_rules(if place.is_empty() { laws.everyone() } else { &place });
                 let q = state.governance.laws_search.trim().to_lowercase();
                 let mut last_jur = String::new();
                 let mut shown = 0usize;
@@ -274,10 +257,59 @@ pub fn draw(ctx: &egui::Context, theme: &Theme, state: &mut GuiState) {
                 if shown == 0 {
                     ui.add_space(theme.spacing_md);
                     ui.label(
-                        RichText::new(t("laws.no_match"))
+                        // Every law is some place's, so without a place there are none to show.
+                        RichText::new(t(if place.is_empty() && state.governance.laws_filter_tab == 2 { "laws.place_first" } else { "laws.no_match" }))
                             .color(theme.text_muted()),
                     );
                 }
             });
         }));
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    fn drawn(state: &mut GuiState) -> Vec<egui::epaint::ClippedShape> {
+        let ctx = crate::gui::headless::context();
+        crate::gui::install_fonts(&ctx);
+        let theme = crate::gui::theme::load_theme();
+        theme.apply_to_egui(&ctx);
+        let mut shapes = Vec::new();
+        for _ in 0..3 {
+            // Tall enough that no rule waits below the edge.
+            let input = egui::RawInput { screen_rect: Some(egui::Rect::from_min_size(egui::pos2(0.0, 0.0), egui::vec2(1600.0, 20_000.0))), ..Default::default() };
+            shapes = ctx.run_pass(input, |ctx| draw(ctx, &theme, state)).shapes;
+        }
+        shapes
+    }
+
+    /// NOBODY IS TOLD THEY LIVE WHERE THEY DO NOT (BUG-NEW). Until a place is chosen the page shows the
+    /// rules everyone shares and says so; it opened on Silverdale's laws for every reader in the world,
+    /// the last place in the file. The place chosen then shows its own and every larger place's.
+    #[test]
+    fn no_place_is_anyones_until_they_choose_it() {
+        let laws = crate::gui::laws::install();
+        let has = |shapes: &[egui::epaint::ClippedShape], text: &str| crate::gui::screen_surface::find_text_in_shapes(shapes, text).is_some();
+        let mut state = GuiState::default();
+        let shapes = drawn(&mut state);
+        assert!(has(&shapes, t("laws.place_none")), "it says no place is chosen");
+        for j in laws.jurisdictions.iter().filter(|j| laws.rules.iter().any(|r| r.jurisdiction == j.id)) {
+            let title = &laws.rules.iter().find(|r| r.jurisdiction == j.id).unwrap().title;
+            assert_eq!(has(&shapes, title), j.id == laws.everyone(), "{}: {title}", j.name);
+        }
+        state.governance.laws_filter_tab = 2;
+        assert!(has(&drawn(&mut state), t("laws.place_first")), "Real laws wait for a place");
+        state.governance.laws_filter_tab = 0;
+        // Chosen, and a place that has left the file, which is no place.
+        for (place, shows) in [("silverdale", true), ("atlantis", false)] {
+            state.prefs.settings.place = place.into();
+            let shapes = drawn(&mut state);
+            for id in ["usa", "wa", "kitsap"] {
+                let title = &laws.rules.iter().find(|r| r.jurisdiction == id).unwrap().title;
+                assert_eq!(has(&shapes, title), shows, "{place}: {title}");
+            }
+            assert_eq!(has(&shapes, t("laws.place_none")), !shows, "{place}");
+        }
+    }
 }

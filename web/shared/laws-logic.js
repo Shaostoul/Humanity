@@ -133,12 +133,12 @@
   }
 
   /**
-   * Default selected jurisdiction: the LAST entry in the data file (most
-   * local, e.g. Silverdale). Mirrors the native page's jurisdictions.last().
+   * The jurisdiction everybody is in, the root (Humanity): what a page shows while
+   * no place is chosen. Never a place nobody chose. Mirrors Laws::everyone.
    */
-  function defaultLocation(data) {
-    var list = (data && data.jurisdictions) || [];
-    return list.length ? list[list.length - 1].id : '';
+  function everyone(data) {
+    var root = ((data && data.jurisdictions) || []).filter(function (j) { return !j.parent; })[0];
+    return root ? root.id : '';
   }
 
   return {
@@ -150,6 +150,6 @@
     isBase: isBase,
     matchesFilters: matchesFilters,
     filterRules: filterRules,
-    defaultLocation: defaultLocation
+    everyone: everyone
   };
 }));

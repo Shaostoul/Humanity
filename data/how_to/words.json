@@ -1,5 +1,5 @@
 {
-  "_comment": "Every word the How-to page says that is not a how-to's own content, for BOTH apps: the desktop page (src/gui/pages/how_to/words.rs, w(\"key\")) and the website's (web/pages/how-to-app.js, W('key')). One file, so the two say the same thing. A translation is data/i18n/<code>/how_to/words.json (docs/design/words-i18n.md, section 10). {name} marks a value the page fills in. A test (src/gui/pages/how_to/tests.rs) fails on a key either app uses that is not here, and on a key here that neither uses. The desktop app keeps a built-in copy (crates/humanity-core/src/embedded_data.rs) so the page never shows a bare key.",
+  "_comment": "Every word the How-to page says that is not a how-to's own content, for BOTH apps: the desktop page (src/gui/pages/how_to/words.rs, w(\"key\")) and the website's (web/pages/how-to-app.js, W('key')). One file, so the two say the same thing. A translation is data/i18n/<code>/how_to/words.json (docs/design/words-i18n.md, section 10). {name} marks a value the page fills in. `roles` is each office a how-to says to call (role:<id>), in plain words, and how a person finds theirs anywhere in the world: what the page shows until they choose a place we know the office of (scripts/build-how-to.js refuses a role without them). A test (src/gui/pages/how_to/tests.rs) fails on a key either app uses that is not here, and on a key here that neither uses. The desktop app keeps a built-in copy (crates/humanity-core/src/embedded_data.rs) so the page never shows a bare key.",
   "words": {
     "title": "How-to",
     "line": "Step-by-step how-tos for real life and for this app: what you need, the steps to tick off, the timers, and what to do when something goes wrong.",
@@ -105,5 +105,11 @@
     "review_changed": "Changed since it was checked",
     "review_translated": "translated by AI, the translation not checked",
     "also_in_game": "Also in the game"
+  },
+  "roles": {
+    "local-health-jurisdiction": {
+      "name": "Your local health office",
+      "find": "To find your local health office, search online for the name of your town or district and \"health department\" or \"public health\", or ask a clinic, a pharmacy or a doctor near you."
+    }
   }
 }

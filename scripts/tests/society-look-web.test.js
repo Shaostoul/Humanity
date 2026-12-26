@@ -77,6 +77,7 @@ async function open(page, width) {
   };
   const source = `(() => { const real = window.fetch, own = ${JSON.stringify(answers)};
     localStorage.setItem('hos_roadmap_list', '1'); // the Roadmap's list; its path: roadmap-path-web.test.js
+    localStorage.setItem('humanity_place', 'silverdale'); // somebody who chose their place, so Laws has its laws: chosen-place-web.test.js
     window.fetch = (u, i) => { const p = new URL(u, location.href).pathname; return own[p] ? Promise.resolve(new Response(JSON.stringify(own[p]), { status: 200, headers: { 'content-type': 'application/json' } })) : real(u, i); }; })()`;
   await browser.cdp('Page.addScriptToEvaluateOnNewDocument', { source }, sessionId);
   await browser.cdp('Emulation.setDeviceMetricsOverride', { width, height: 1000, deviceScaleFactor: 1, mobile: width < 768 }, sessionId);
@@ -170,7 +171,7 @@ test("the Rules and the Laws have the app's sizes and colours; an unchecked law 
   }, gated.map((x) => x.summary));
   assert.deepEqual([l.title.size, l.warn.size, l.place.size, l.name.size, l.cat.size, l.start.size, l.kind.size], [l.size.xl, l.size.sm, l.size.base, l.size.base, l.size.sm, l.size.sm, l.size.sm], 'Laws: the sizes');
   assert.deepEqual([l.warn.hue, l.kind.hue, l.real.hue, l.name.hue, l.cat.hue, l.start.hue], [l.hue['text-muted'], l.hue.accent, l.hue.success, l.hue.text, l.hue['text-muted'], l.hue['text-secondary']], 'Laws: the colours');
-  assert.ok(l.where.wide < 700, 'Laws: Where you are as wide as its words: ' + l.where.wide);
+  assert.ok(l.where.wide < 700, 'Laws: Your place as wide as its words: ' + l.where.wide);
   assert.equal(l.box.wide, 280, 'Laws: the search box');
   assert.deepEqual(l.leaks, [], 'an unchecked law where a mistake costs liberty or life: never its summary');
   assert.ok(l.shown >= 2, 'it says why instead');

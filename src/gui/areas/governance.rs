@@ -114,9 +114,6 @@ pub struct GovernanceArea {
     /// The chosen kind's id (one of `governance_kinds`); its scope is the kind's own.
     pub governance_new_kind: String,
     pub governance_new_days: f32,
-    /// Selected jurisdiction id ("silverdale", "usa", ...). Empty => default to
-    /// the most-local jurisdiction in the data on first draw.
-    pub laws_location: String,
     /// Free-text search on the Laws page.
     pub laws_search: String,
     /// Kind filter tab (0=All, 1=HumanityOS base, 2=Real laws).
@@ -170,7 +167,6 @@ impl Default for GovernanceArea {
             governance_new_body: String::new(),
             governance_new_kind: String::new(),
             governance_new_days: 7.0,
-            laws_location: String::new(),
             laws_search: String::new(),
             laws_filter_tab: 0,
             laws_category: String::new(),

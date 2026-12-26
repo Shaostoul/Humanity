@@ -12442,3 +12442,16 @@ on red, green and blue (`renderer/eye_white.rs`), and what is far brighter than 
   pixels each at 200%. Only the file picker counted the pixels itself.
 - **Fix**: the loader is told points and works out the pixels, for every page alike.
 - **Held by**: `gui::widgets::thumbnails::tests::a_picture_is_read_for_the_screens_own_pixels`.
+
+## BUG-NEW: guides and Laws told every reader in the world they were in Silverdale (FIXED 2026-12-25, found 2026-12-25)
+
+- **Found**: on the live website as a guest, taking pictures for a post: `/how-to#boil_water_safe` said "Where you are
+  (Silverdale, Washington): Kitsap Public Health District", with that office's telephone number, in every language. Laws opened on
+  Silverdale's rules the same way. The desktop app did both. Somebody whose water may be poisoned was sent to a wrong office.
+- **Cause**: with no saved place, each page took one from the data: the first folder of `data/locales/`
+  (`scripts/build-how-to.js`, `src/how_to/library.rs`) and the last entry of `data/laws/laws.json`.
+- **Fix**: one saved place, chosen by the person on either page and kept on their device (`src/gui/widgets/place_picker.rs`,
+  `web/shared/place.js`). Until then a guide names the kind of office and how to find it anywhere, and Laws shows the rules everyone
+  shares. Each office says which place it serves, so choosing the state does not name one county's office.
+- **Held by**: `scripts/tests/chosen-place-web.test.js`, `gui::pages::how_to::tests::an_office_shows_only_to_somebody_who_chose_its_place`
+  and `gui::pages::laws::tests::no_place_is_anyones_until_they_choose_it`.

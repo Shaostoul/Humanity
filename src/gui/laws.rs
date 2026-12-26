@@ -135,6 +135,18 @@ impl Laws {
         chain
     }
 
+    /// `place` when it is one of the places here, else "": a person who chose none, or whose place has
+    /// left the file, is told of none.
+    pub fn chosen<'a>(&self, place: &'a str) -> &'a str {
+        if self.jurisdictions.iter().any(|j| j.id == place) { place } else { "" }
+    }
+
+    /// The jurisdiction everybody is in, the root (Humanity): what a page shows while no place is
+    /// chosen. Never a place nobody chose (BUG-NEW: it was the last in the file, Silverdale).
+    pub fn everyone(&self) -> &str {
+        self.jurisdictions.iter().find(|j| j.parent.is_none()).map_or("", |j| j.id.as_str())
+    }
+
     /// All rules that apply at `location` = every rule attached to a
     /// jurisdiction in its path to the root. Ordered BROADEST first (Humanity)
     /// down to the most local, which reads naturally ("these apply to everyone,

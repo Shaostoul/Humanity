@@ -135,13 +135,46 @@ fn a_run_in_progress_shows_where_it_is() {
     assert!(has(&shapes, "The arrow on the filter points away from the furnace (or, inside the furnace, away from the blower)."), "its problem");
 }
 
-/// The page's choices survive a restart: Short or Full, How this page works, the split.
+/// NOBODY IS TOLD THEY ARE WHERE THEY ARE NOT (BUG-NEW, seen on the live website 2026-12-25). A guide's
+/// stop box said "Where you are (Silverdale, Washington): Kitsap Public Health District", with its
+/// telephone number, to every reader in the world. Until a place is chosen the box names the kind of office
+/// and how to find it; the office shows to somebody whose place it serves, and to nobody else.
+#[test]
+fn an_office_shows_only_to_somebody_who_chose_its_place() {
+    let (ctx, mut state) = ctx_and_state(View::Full);
+    let lib = state.tools.how_to.lib.clone().unwrap();
+    let role = |c: &crate::how_to::model::StopAndCall| c.who.as_deref().and_then(|w| w.strip_prefix("role:")).map(str::to_string);
+    let calling: Vec<_> = lib.how_tos.iter().filter(|l| l.how_to.stop_and_call.iter().any(|c| role(c).is_some())).collect();
+    assert!(calling.iter().any(|l| l.how_to.id == "boil_water_safe"), "the guide it was seen on still names an office");
+    let laws = crate::gui::laws::install();
+    let kitsap = "Kitsap Public Health District";
+    for l in calling {
+        state.tools.how_to.open(&l.how_to.id);
+        for r in l.how_to.stop_and_call.iter().filter_map(role) {
+            let words = lib.roles.get(&r).unwrap_or_else(|| panic!("data/how_to/words.json has no words for {r}"));
+            for (place, serves) in [("", false), ("atlantis", false), ("earth", false), ("usa", false), ("wa", false), ("kitsap", true), ("silverdale", true)] {
+                state.prefs.settings.place = place.into();
+                let shapes = drawn(&ctx, &mut state);
+                let office = lib.office(&r, &laws.path_to_root(place));
+                assert!(has(&shapes, &words.name), "{place:?}: the office in plain words");
+                assert_eq!(has(&shapes, &words.find), office.is_none(), "{place:?}: how to find it, until we know it");
+                assert_eq!(has(&shapes, "Where you are ("), office.is_some(), "{place:?}: a place only when it was chosen");
+                assert_eq!(has(&shapes, kitsap) && has(&shapes, "360-728-2235"), serves, "{place:?}: Kitsap's office and its number");
+                assert!(serves || !(has(&shapes, "Kitsap") || has(&shapes, "Silverdale")), "{place:?}: no town they did not choose");
+            }
+        }
+    }
+}
+
+/// The page's choices survive a restart: Short or Full, How this page works, the split, and the place.
 #[test]
 fn the_pages_settings_survive_a_restart() {
     let mut state = GuiState::default();
     state.prefs.settings.how_to_view = View::Short;
     state.prefs.settings.how_to_how_open = true;
     state.prefs.settings.how_to_layout = vec![0.3, 0.3, 0.4];
+    assert_eq!(state.prefs.settings.place, "", "no place until one is chosen");
+    state.prefs.settings.place = "kitsap".into();
     let saved = serde_json::to_string(&crate::config::AppConfig::from_gui_state(&state)).unwrap();
     let back: crate::config::AppConfig = serde_json::from_str(&saved).unwrap();
     let mut fresh = GuiState::default();
@@ -149,6 +182,7 @@ fn the_pages_settings_survive_a_restart() {
     assert_eq!(fresh.prefs.settings.how_to_view, View::Short);
     assert!(fresh.prefs.settings.how_to_how_open);
     assert_eq!(fresh.prefs.settings.how_to_layout, vec![0.3, 0.3, 0.4]);
+    assert_eq!(fresh.prefs.settings.place, "kitsap");
 }
 
 /// THE SEARCH READS PLAIN WORDS (2026-12-22): "diarrhea" found nothing here, because the guide says

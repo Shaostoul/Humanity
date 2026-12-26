@@ -4,9 +4,9 @@
 > desktop page, 1b the website's): see "Increment 1 as built" near the end for what it changed in
 > this plan. Its content was reviewed on 2026-10-24 in two refutation passes ("The independent
 > review, 2026-10-24", commit 0176f12aa): the two HumanityOS how-tos are `verified`, and the four
-> lethal ones stay `sourced` until a person has read them and dated it. Increments 2 to 9 carry no
-> built marker in the ladder (increment 4 turns `data/recipes.csv` into how-tos; the file still
-> ships). This is the whole plan written before the first increment, per the
+> lethal ones stay `sourced` until a person has read them and dated it. Of increments 2 to 9 only
+> increment 7's saved place is built (2026-12-25, "Variants and places"); `data/recipes.csv`, which
+> increment 4 turns into how-tos, still ships. This is the whole plan written before the first increment, per the
 > operator's rule (CLAUDE.md, "Plan the whole feature, build it in rungs, keep performance in mind
 > throughout"): the data shapes, the budgets and the scale are decided here once, so the first
 > slice is a rung of the real thing. The build order is the increment ladder near the end. Four
@@ -445,9 +445,12 @@ what the water authority is) and by equipment (gas furnace or heat pump). Two me
 already in the repo:
 
 - **Roles resolve by place.** A step or a `stop_and_call` entry can name `role:<id>`; the
-  person's locale (`data/locales/<id>/locale.json`, its `authorities`) gives the name and
-  address, the way Curriculum sources resolve `state-water-agency`. One how-to serves every
-  place with no copy.
+  `authorities` of the places in `data/locales/` give the name and address, the way Curriculum
+  sources resolve `state-water-agency`. Each says which place it `serves` (a county's health
+  district the county, a state agency the state), and the one serving the nearest place around the
+  person's shows. One how-to serves every place with no copy. **Until the person has chosen a
+  place, or where we know no office for it, the page shows no place at all**: the role in plain
+  words and how to find who fills it, anywhere in the world (`roles` in `data/how_to/words.json`).
 - **A variant states only what differs.** It names the how-to it adapts and that how-to's hash,
   a `place` (a jurisdiction id from `data/laws/laws.json`) or an equipment label, and a list of
   changes: add a step after another, replace a step's text, add a legal note. It may never remove
@@ -458,8 +461,19 @@ already in the repo:
 - **The nearest place wins.** The person's location sits on a jurisdiction chain (Silverdale,
   Kitsap County, Washington, United States, Earth, Humanity, exactly the Laws page's chain); the
   how-to shows the variant nearest them, and lists the others ("Also: general, Washington").
-- The location is a saved setting shared by Laws, How-to and the locale data. Today
-  `GuiState.laws_location` exists but is not saved; increment 7 saves it, once, for all three.
+- The location is one saved setting shared by Laws, How-to and the locale data, chosen on either
+  page and kept on the device only, as the picker says.
+
+**Checked against the code 2026-12-25 (the saved place, built that day; BUG-NEW):** the setting is a
+place's id from `data/laws/laws.json`: `place` in config.json (`prefs.settings.place`), and
+`humanity_place` in the browser. One picker for both pages, "Not chosen" first:
+`src/gui/widgets/place_picker.rs` and `web/shared/place.js`. Nothing is guessed, and a kept place that has
+left the file counts as none. The desktop finds the office with `Library::office` (`src/how_to/library.rs`),
+the website with `hosPlace.office` over the `places` and `offices` of the generated `index.json`;
+`scripts/build-how-to.js` refuses a role without its plain words, an office that serves no listed place, and
+two offices with different names for one role in one place. A step whose `if` names a place still shows to
+everybody, labelled "Only in": somebody who chose a country may live in the one state it is for. Not
+built: variants, and a run's `place` (both apps write null; nothing reads it).
 
 ### Files and folders
 
@@ -819,7 +833,8 @@ shows, not what the data is.
    gaps are counted from data.
 7. **Writing how-tos in the app.** An editor (GUI-first) for your own how-tos, kept in
    `how_to/mine/`; Adapt as a variant; import and export a file; the checker live as you type; the
-   saved location setting shared with Laws.
+   saved location setting shared with Laws (**built 2026-12-25**, ahead of the rest: "Variants and
+   places").
    *Proves:* anyone can write and adapt a how-to without a text editor, and variants resolve by
    place.
 8. **Sharing.** After the legal finding: `how_to_v1` and `how_to_review_v1`, publishing to your

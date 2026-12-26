@@ -28,7 +28,7 @@
     #page-app h1 { font-size: var(--text-xl); }
     .laws-intro { margin: 0 0 var(--space-sm); font-size: var(--text-sm); color: var(--text-muted); }
     .laws-disclaimer { margin-bottom: var(--space-xs); font-size: var(--text-sm); color: var(--text-muted); }
-    .laws-where { width: fit-content; max-width: 100%; box-sizing: border-box; margin-bottom: var(--space-md); }
+    .laws-where { width: fit-content; max-width: min(100%, 620px); box-sizing: border-box; margin-bottom: var(--space-md); }
     .where-breadcrumb { margin: var(--space-xs) 0 0; font-size: var(--text-sm); color: var(--text-secondary); }
     #laws-categories { margin-top: var(--space-xs); }
     #laws-categories[hidden] { display: none; }
@@ -69,6 +69,7 @@
   <script src="/shared/theme-values.js"></script>
   <script src="/shared/settings.js"></script>
   <script src="/shared/laws-logic.js"></script>
+  <script src="/shared/place.js"></script>
 
   <main id="page-app" class="hos-page dense column">
     <h1 data-i18n="laws.title">Laws and rights</h1>
@@ -81,8 +82,7 @@
     <div class="hos-card laws-disclaimer" id="laws-disclaimer" data-i18n="laws.disclaimer_fallback">This is a worked example, not the law. Entries may be incomplete, out of date, or wrong, and most have never been checked by a person. Not legal advice. Always read the cited source.</div>
 
     <section class="hos-card laws-where">
-      <h2 class="hos-card-title" data-i18n="laws.where_you_are">Where you are</h2>
-      <select id="laws-location" class="hos-select" data-i18n-aria-label="laws.location_label" aria-label="Choose your jurisdiction" data-i18n-tip="laws.location_hint" data-tip-desc="Choose the place you live. The page then shows the rules for that place and for every larger place it sits in."></select>
+      <div id="laws-place"></div>
       <p class="where-breadcrumb" id="laws-breadcrumb"></p>
     </section>
 

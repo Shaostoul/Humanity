@@ -452,6 +452,11 @@ pub struct AppConfig {
     /// only: never looked up from their location, never sent with a report or anywhere else.
     #[serde(default)]
     pub outside_help_country: String,
+    /// Your place (2026-12-25, gui/widgets/place_picker.rs): where the person says they live, the id of a
+    /// place in data/laws/laws.json, for the offices How-to names and the rules Laws shows. Empty until
+    /// they choose: never guessed, never looked up, kept in this file only and never sent anywhere.
+    #[serde(default)]
+    pub place: String,
     /// Settings > Privacy, Files in messages, with the attach step's remembered switch and the
     /// kept files cap of Settings > Data (docs/design/files-showcase.md, the files section,
     /// 2026-10-11). A config written before it existed reads as the defaults (Friends, Friends,
@@ -1905,6 +1910,7 @@ impl AppConfig {
             warnings_on_messages: state.prefs.settings.warnings_on_messages,
             dm_preview_lines: state.prefs.settings.dm_preview_lines,
             outside_help_country: state.prefs.settings.outside_help_country.clone(),
+            place: state.prefs.settings.place.clone(),
             files_in_messages: state.prefs.settings.files_in_messages.clone(),
             person_controls: state.prefs.settings.person_controls.clone(),
             files_unfinished_uploads: state.tools.files.unfinished.clone(),
@@ -2225,6 +2231,7 @@ impl AppConfig {
         state.prefs.settings.warnings_on_messages = self.warnings_on_messages;
         state.prefs.settings.dm_preview_lines = self.dm_preview_lines;
         state.prefs.settings.outside_help_country = self.outside_help_country.clone();
+        state.prefs.settings.place = self.place.clone();
         state.prefs.settings.files_in_messages = self.files_in_messages.clone();
         state.prefs.settings.person_controls = self.person_controls.clone();
         state.tools.files.unfinished = self.files_unfinished_uploads.clone();

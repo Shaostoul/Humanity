@@ -155,10 +155,11 @@ description = "Anything a person citing this needs to know. Licence subtleties b
 #   "authorities": {
 #     "state-fish-wildlife": {
 #       "name": "Washington Department of Fish and Wildlife",
+#       "serves": "wa",
 #       "url": "https://wdfw.wa.gov/"
 #     }
 #   }
 #
 # so "check your state fish and wildlife agency" renders as the real agency
-# with a real link for whichever place the player is in, and adding a second
-# town never edits a topic.
+# with a real link for whichever place the person chose as theirs (never one
+# they did not choose), and adding a second town never edits a topic.

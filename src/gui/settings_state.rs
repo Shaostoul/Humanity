@@ -502,6 +502,9 @@ pub struct SettingsState {
     /// The report dialog's "Help outside this server" country, last picked on this device (10e-ii):
     /// a code, "other", or empty (never picked). Kept here only; never sent anywhere.
     pub outside_help_country: String,
+    /// Your place (widgets/place_picker.rs): the id of a place in data/laws/laws.json, or empty until the
+    /// person chooses one on How-to or Laws. Kept on this device only; never sent anywhere.
+    pub place: String,
     /// Files in messages, the attach step's switch, the kept files cap (net/files_policy.rs).
     pub files_in_messages: crate::net::files_policy::FilesInMessages,
     /// Per-person controls, from each profile card (net/person_controls.rs). Never sent anywhere.
@@ -687,6 +690,7 @@ impl Default for SettingsState {
             warnings_on_messages: true,
             dm_preview_lines: crate::gui::pages::chat::dm_rows::DEFAULT_LINES,
             outside_help_country: String::new(),
+            place: String::new(),
             files_in_messages: Default::default(),
             person_controls: Default::default(),
             files_folders: Vec::new(),

@@ -3062,6 +3062,24 @@ fn snapshot_how_to() {
     });
 }
 
+/// The stop box of a guide that says to call an office (2026-12-25): `how_to_office` as a person who chose
+/// no place sees it, how to find their own, and `how_to_office_chosen` with Silverdale chosen.
+#[test]
+#[ignore = "GPU snapshot; run via `just snapshots`"]
+fn snapshot_how_to_office() {
+    for (name, place) in [("how_to_office", ""), ("how_to_office_chosen", "silverdale")] {
+        render_page_png(name, 1600, 900, |ctx, theme, state| {
+            if state.tools.how_to.lib.is_none() {
+                state.tools.how_to.store = crate::how_to::runs::RunStore::new(std::path::Path::new("target").join("no_such_how_to_runs"));
+                state.tools.how_to.load_now(std::path::Path::new("data"));
+                state.tools.how_to.open("boil_water_safe");
+                state.prefs.settings.place = place.into();
+            }
+            crate::gui::pages::how_to::draw(ctx, theme, state);
+        });
+    }
+}
+
 /// Avatar > The fleet (2026-10-04, pages/fleet_ledger.rs): a player in the shared world
 /// standing at the mess hall's stores, 4 CR in the red after one meal and two loaves given,
 /// with the give form showing the backpack's bread.

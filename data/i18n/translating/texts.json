@@ -5,7 +5,7 @@
     "help": { "files": "help/topics.json", "fields": ["topics/*/title", "topics/*/body/*"] },
     "chat commands": { "files": "commands.json", "fields": ["categories/*/name", "categories/*/items/*/label", "categories/*/items/*/desc"], "not": "^/" },
     "how-to": { "files": "how_to/*/*.json", "fields": ["title", "summary", "for", "tools/*/note", "tools/*/proposed_item", "materials/*/note", "materials/*/proposed_item", "stop_and_call/*/when", "stop_and_call/*/do", "stop_and_call/*/who", "steps/*/text", "steps/*/why/*", "steps/*/detail/*", "steps/*/options/*/label", "steps/*/record/label", "steps/*/record/unit", "steps/*/safety/short", "steps/*/safety/full/*", "problems/*/sign", "problems/*/why", "problems/*/fix", "worked_if/*", "repeat/note"], "not": "^role:" },
-    "how-to page": { "files": "how_to/*.json", "fields": ["words/*", "**/title", "**/line", "**/summary"], "skip": ["how_to/index.json"] },
+    "how-to page": { "files": "how_to/*.json", "fields": ["words/*", "roles/*/name", "roles/*/find", "**/title", "**/line", "**/summary"], "skip": ["how_to/index.json"] },
     "reasons for a report": { "files": "safety/report_reasons.json", "fields": ["*/label", "*/help"] },
     "warnings under messages": { "files": "safety/warnings.json", "fields": ["warnings/*/title", "warnings/*/explain", "warnings/*/advice"] },
     "warnings about files": { "files": "safety/file_risks.json", "fields": ["kinds/*/name", "kinds/*/label", "kinds/*/words", "named_as/*/name", "named_as/*/label", "disguised", "unknown/label"] },

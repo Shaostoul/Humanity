@@ -26,7 +26,7 @@
   }
 
   /** The steps a run shows: an `if` on a choose step shows once that option is picked; an `if`
-      on `place` always shows, labelled, until the person's place is a saved setting. */
+      on `place` always shows, labelled, whatever place was chosen (view.rs says why). */
   function visibleSteps(howTo, run) {
     return (howTo.steps || []).filter(function (s) {
       var cond = s['if'] || {};

@@ -139,6 +139,8 @@ pub mod page_guide;
 pub mod web_view;
 /// Pie chart (resource budgets increment 1): the widget the Performance page
 /// draws its GPU / CPU / VRAM / RAM budgets with.
+/// The person's one saved place, chosen on How-to or Laws and used by both (web twin: web/shared/place.js).
+pub mod place_picker;
 pub mod pie;
 /// Map label placement (2026-09-27): the greedy collision pass the Maps views
 /// run so star and street names never print over each other. Web twin:

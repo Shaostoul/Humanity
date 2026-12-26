@@ -9,6 +9,11 @@
 > `web/shared/laws-logic.js`). Location auto-detect is not built (neither
 > `src/gui/pages/laws.rs` nor `laws-app.js` detects a location); content
 > expansion was not checked.
+>
+> **Checked against the code 2026-12-25:** the place is one saved setting shared with How-to, chosen by
+> the person and kept on their device ([how-to.md](how-to.md), "Variants and places"). Until they choose, the
+> page says so and shows the rules everyone shares (`Laws::everyone`, the root of the tree); it opened on
+> the last place in the file, Silverdale, for everybody (BUG-NEW).
 
 ## The problem
 
@@ -57,7 +62,7 @@ The loader (`src/gui/laws.rs`) caches the file and exposes:
 ## UI
 
 `src/gui/pages/laws.rs` (`GuiPage::Laws`, reached from the Humanity hub's "Laws"
-section): a location picker, the breadcrumb, a kind filter (All / base / real), a
+section): the place picker (shared with How-to), the breadcrumb, a kind filter (All / base / real), a
 search box, and the applicable rules grouped under each jurisdiction with a
 BASE/REAL badge, the summary, and the source. Rendered headlessly in the UI
 snapshot tests (`tests/snapshots/laws_page.png`).
@@ -77,7 +82,7 @@ snapshot tests (`tests/snapshots/laws_page.png`).
 - Web mirror (`web/pages/laws.html`) for dual-UI parity.
 - More content: more jurisdictions + condensed real laws, ideally community- and
   AI-maintained (with sources), since laws change.
-- Location auto-detect / save (tie to the user profile or a setting).
+- Location auto-detect, only ever as a suggestion the person accepts (the saved place is built).
 - Cross-links: a base rule links to the Accord article; a real rule links to the
   official source; rules link to relevant [governance](../../src/gui/pages/governance.rs)
   proposals.

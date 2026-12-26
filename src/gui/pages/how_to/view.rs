@@ -26,6 +26,33 @@ fn small(ui: &mut Ui, theme: &Theme, text: &str, colour: egui::Color32) {
     ui.add(egui::Label::new(RichText::new(text).color(colour).size(theme.font_size_small)).wrap());
 }
 
+/// The offices the stop box says to call: the one of the place the person chose, or, until they choose
+/// one we know the office of, how to find their own. Never a place they did not choose (BUG-NEW: the first
+/// folder of data/locales/ was everybody's, so every reader was told they were in Silverdale).
+fn where_to_call(ui: &mut Ui, theme: &Theme, state: &mut GuiState, lib: &Library, roles: &[&str]) {
+    let laws = crate::gui::laws::install();
+    let place = laws.chosen(&state.prefs.settings.place).to_string();
+    let chain = laws.path_to_root(&place);
+    for role in roles {
+        match lib.office(role, &chain) {
+            Some(o) => {
+                small(ui, theme, &wf("where_you_are", &[("place", &laws.jurisdiction_name(&place)), ("who", &o.name)]), theme.text_secondary());
+                if !o.note.is_empty() {
+                    small(ui, theme, &o.note, theme.text_muted());
+                }
+                if !o.url.is_empty() && ui.link(RichText::new(&o.url).size(theme.font_size_small)).clicked() {
+                    ui.ctx().open_url(egui::OpenUrl::new_tab(&o.url));
+                }
+            }
+            None => small(ui, theme, lib.roles.get(*role).map_or("", |r| r.find.as_str()), theme.text_secondary()),
+        }
+        ui.add_space(theme.spacing_xs);
+    }
+    if widgets::place_picker::show(ui, theme, laws, &mut state.prefs.settings.place) {
+        state.prefs.settings_dirty = true;
+    }
+}
+
 pub fn draw(ui: &mut Ui, theme: &Theme, state: &mut GuiState, lib: &Library) {
     let Some(id) = state.tools.how_to.open.clone() else {
         ui.label(RichText::new(w("choose_one")).color(theme.text_muted()));
@@ -102,22 +129,20 @@ pub fn draw(ui: &mut Ui, theme: &Theme, state: &mut GuiState, lib: &Library) {
                     ui.add(egui::Label::new(RichText::new(&c.then).color(theme.text_primary())).wrap());
                     if let Some(who) = &c.who {
                         match who.strip_prefix("role:") {
-                            Some(role) => {
-                                let general = lib.role_names.get(role).cloned().unwrap_or_else(|| role.to_string());
-                                small(ui, theme, &general, theme.text_secondary());
-                                if let Some((place, (name, url, note))) = lib.locale.as_ref().and_then(|loc| loc.authorities.get(role).map(|a| (loc.name.clone(), a.clone()))) {
-                                    small(ui, theme, &wf("where_you_are", &[("place", &place), ("who", &name)]), theme.text_secondary());
-                                    if !note.is_empty() {
-                                        small(ui, theme, &note, theme.text_muted());
-                                    }
-                                    if !url.is_empty() && ui.link(RichText::new(&url).size(theme.font_size_small)).clicked() {
-                                        ui.ctx().open_url(egui::OpenUrl::new_tab(&url));
-                                    }
-                                }
-                            }
+                            Some(role) => small(ui, theme, lib.roles.get(role).map_or(role, |r| r.name.as_str()), theme.text_secondary()),
                             None => small(ui, theme, who, theme.text_secondary()),
                         }
                     }
+                }
+                let mut roles: Vec<&str> = Vec::new();
+                for role in h.stop_and_call.iter().filter_map(|c| c.who.as_deref()?.strip_prefix("role:")) {
+                    if !roles.contains(&role) {
+                        roles.push(role);
+                    }
+                }
+                if !roles.is_empty() {
+                    ui.separator();
+                    where_to_call(ui, theme, state, lib, &roles);
                 }
             });
     }

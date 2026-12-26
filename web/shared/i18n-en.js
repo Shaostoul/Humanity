@@ -5222,9 +5222,6 @@ window.HOS_I18N_EN = {
     "page_title": "Laws, HumanityOS",
     "intro": "The rules that apply where you live, nested from Humanity down to your town. Two kinds: the HumanityOS base set (our framework, from the [[Humanity Accord|humanity_accord]]) and real laws (plain-language summaries with a source to verify).",
     "disclaimer_fallback": "This is a worked example, not the law. Entries may be incomplete, out of date, or wrong, and most have never been checked by a person. Not legal advice. Always read the cited source.",
-    "where_you_are": "Where you are",
-    "location_label": "Choose your jurisdiction",
-    "location_hint": "Choose the place you live. The page then shows the rules for that place and for every larger place it sits in.",
     "location_option": "{{name}} ({{level}})",
     "location_option_hint": "Shows the rules for this place and the larger places around it.",
     "kind_label": "Rule kind",
@@ -5242,6 +5239,8 @@ window.HOS_I18N_EN = {
     "search_hint": "Type a word to show only the rules that mention it.",
     "badge_base": "BASE",
     "badge_real": "REAL",
+    "place_first": "Choose your place above to see its laws.",
+    "place_none": "No place chosen, so these are the rules that are the same everywhere. Choose your place to add its laws.",
     "row_hint": "Opens this rule to show all of it, where it comes from, and how far it has been checked. Press again to close it.",
     "gated_preview": "Not shown: this one can cost you your liberty and nobody has checked it. Read the source.",
     "gated_lead": "We are not going to summarise this one.",
@@ -14354,6 +14353,12 @@ window.HOS_I18N_EN = {
     "title": "Pictures",
     "usual": "Use the usual folder",
     "usual_hint": "Goes back to a HumanityOS folder inside your Pictures folder."
+  },
+  "place": {
+    "hint": "Choose the place you live. How-to then names the offices to call there, and Laws shows its rules.",
+    "kept": "Kept on this device only, and never sent anywhere. If your place is not in the list yet, leave it at Not chosen.",
+    "label": "Your place",
+    "not_chosen": "Not chosen"
   },
   "planet_tuner": {
     "air_bad": "not breathable (suit rules)",
