@@ -7,6 +7,10 @@
 //! while you ride it, and off the ship's frame to where the ship flies, turned as it flies
 //! (docs/design/world-frames-and-coordinates.md section 2.2a, rung 6).
 //!
+//! THE RINGS TURN (`crate::ring_turns`, 2026-12-26). The eye turns with the part of the ship it is in, so on your own ring all of
+//! this is as if nothing turned. What is in another part, or your ring once you are outside it, is turned by how far apart
+//! the two are. Ship metres are each part's own: which part a place is in, the place itself says.
+//!
 //! WHO USES WHICH. Whatever DRAWS or PROJECTS the home's contents goes through `to_render`, `turn_at` or
 //! `apart`; whatever puts the camera into ship metres through `to_home`; and what is worked out on the ring
 //! itself (the generated ship, its lamps, its far homes) from r0-32-0's plate, `first`, on which that plan is laid.
@@ -16,6 +20,7 @@
 use glam::{DMat4, DVec3, Mat4, Quat, Vec3};
 
 use crate::floor::{Floor, Pose, HOME};
+use crate::ring_turns::{turned, RingTurns};
 
 /// Where ship metres are in render space this frame.
 #[derive(Debug, Clone, Copy, PartialEq)]
@@ -26,25 +31,44 @@ pub struct HomeFrame {
     /// The ring's floor and the number of the plate under the eye; None for a ship with no ring, whose metres are
     /// flat everywhere.
     pub on: Option<(Floor, i64)>,
+    /// How far round the ship's rings are, and which one the eye is in.
+    pub turns: RingTurns,
 }
+
+/// The ring that the homes drawn whole stand on, and all else that is told of by its `z` alone.
+const HOME_RING: Option<usize> = Some(0);
 
 impl HomeFrame {
     /// A flat frame, moved and not turned.
     pub fn at(off: Vec3) -> Self {
-        Self { rot: Quat::IDENTITY, off, on: None }
+        Self { rot: Quat::IDENTITY, off, on: None, turns: RingTurns::default() }
     }
 
-    /// How what stands at `z` is turned and moved to where it is for the eye's plate going on flat; None for what
-    /// stands on that plate.
+    /// How what stands on the home's ring at `z` is turned and moved to where it is for the eye's plate going on flat; None for
+    /// what stands on that plate.
     pub fn apart(&self, z: f32) -> Option<Pose> {
+        self.apart_on(self.on?.0.plate_at(f64::from(z)), HOME_RING)
+    }
+
+    /// The same for what stands on `plate` of `part` (`RingTurns::part_at`).
+    pub fn apart_on(&self, plate: i64, part: Option<usize>) -> Option<Pose> {
         let (floor, eye) = self.on?;
-        let plate = floor.plate_at(f64::from(z));
-        (plate != eye).then(|| floor.seen_from(eye, plate))
+        let by = self.turns.seen(part);
+        (plate != eye || by != 0.0).then(|| floor.seen_turned(eye, plate, by))
+    }
+
+    /// The plate a place in ship metres is on, and the part of the ship it is in.
+    pub fn standing_on(&self, p: Vec3) -> Option<(i64, Option<usize>)> {
+        let (floor, _) = self.on?;
+        // How far from the axis is all that counts, and over the floor that is its height.
+        let part = self.turns.part_at(DVec3::new(floor.origin_x + f64::from(p.x), f64::from(p.y) - floor.radius_m, 0.0));
+        Some((floor.plate_at(f64::from(p.z)), part))
     }
 
     /// A place in ship metres, on the eye's plate going on flat.
     pub fn laid(&self, p: Vec3) -> Vec3 {
-        self.apart(p.z).map_or(p, |to| to.point(p.as_dvec3()).as_vec3())
+        let to = self.standing_on(p).and_then(|(plate, part)| self.apart_on(plate, part));
+        to.map_or(p, |to| to.point(p.as_dvec3()).as_vec3())
     }
 
     /// A place in ship metres, in render space.
@@ -67,11 +91,17 @@ impl HomeFrame {
         self.rot.inverse() * (p - self.off)
     }
 
-    /// A place in render space, in ship metres, counted the way round that is nearest to the eye.
+    /// A place in render space, in ship metres (those of the part it is in), counted the way round that is nearest to the eye.
     pub fn to_home(&self, p: Vec3) -> Vec3 {
         let flat = self.flat(p);
-        let Some((floor, eye)) = self.on.filter(|(f, eye)| f.plate_at(f64::from(flat.z)) != *eye) else { return flat };
-        let plan = floor.pose(eye).point(flat.as_dvec3());
+        let Some((floor, eye)) = self.on else { return flat };
+        let own = floor.plate(eye);
+        let part = self.turns.part_at(DVec3::new(floor.origin_x, -own.level_m, -own.middle()) + flat.as_dvec3());
+        let by = self.turns.seen(part);
+        if by == 0.0 && floor.plate_at(f64::from(flat.z)) == eye {
+            return flat;
+        }
+        let plan = turned(-by).after(&floor.pose(eye)).point(flat.as_dvec3());
         let (plate, _) = floor.to_plane(plan);
         floor.pose(eye + floor.nearest(plate - eye)).back().point(plan).as_vec3()
     }
@@ -86,8 +116,8 @@ impl HomeFrame {
         self.rot == Quat::IDENTITY && self.off.length_squared() <= 1.0e-6
     }
 
-    /// r0-32-0's own plate, on the eye's going on flat: its place never changes in the ring, so what is laid out from it
-    /// once (the generated ship) stays right wherever the eye is.
+    /// r0-32-0's own plate, on the eye's going on flat, in the numbers of the part the eye is in: its place never changes in them,
+    /// so what is laid out from it once (the generated ship) stays right wherever the eye is.
     pub fn first(&self) -> Pose {
         self.on.map_or(Pose::NONE, |(floor, eye)| floor.seen_from(eye, HOME))
     }
@@ -150,6 +180,21 @@ impl EyePlate {
         (self.plate != held).then(|| Moved { by: floor.seen_from(self.plate, held), landed })
     }
 
+    /// The eye goes over from the part of the ship it turned with to `part`: it is where it was, and its numbers are turned by
+    /// what this gives. Its plate is held, as over a ring's floor, and is the one of the new part's that leans as the old one does
+    /// at this moment, so the picture does not roll.
+    pub fn go_over(&mut self, floor: &Floor, turns: &mut RingTurns, part: Option<usize>) -> Pose {
+        let by = turns.turn(turns.eye) - turns.turn(part);
+        turns.eye = part;
+        if by == 0.0 {
+            return Pose::NONE;
+        }
+        let held = self.plate;
+        self.plate = floor.nearest(floor.plate_at_turn(floor.plate(held).turn + by));
+        self.aloft = true;
+        floor.seen_turned(self.plate, held, by)
+    }
+
     /// The eye was put somewhere in ship metres (a rig's pose, home again): the next `step` reads them as that.
     pub fn put_down(&mut self) {
         self.aloft = false;
@@ -171,7 +216,7 @@ mod tests {
     /// offset is not the identity, and the one riding at the origin is.
     #[test]
     fn the_home_frame_turns_and_moves_home_points_and_undoes_both() {
-        let f = HomeFrame { rot: Quat::from_rotation_y(0.8) * Quat::from_rotation_x(-0.4), off: Vec3::new(1200.0, -35.0, 80.0), on: None };
+        let f = HomeFrame { rot: Quat::from_rotation_y(0.8) * Quat::from_rotation_x(-0.4), ..HomeFrame::at(Vec3::new(1200.0, -35.0, 80.0)) };
         let p = Vec3::new(3.0, 1.5, -7.0);
         let r = f.to_render(p);
         assert!((r - (f.rot * p + f.off)).length() < 1e-4);
@@ -190,7 +235,7 @@ mod tests {
         for (eye, z_eye) in [(HOME, 30.0f32), (0, -4.0), (-1, -40.0), (4, 200.0)] {
             assert_eq!(floor.plate_at(f64::from(z_eye)), eye);
             for (rot, off) in [(Quat::IDENTITY, Vec3::ZERO), (Quat::from_rotation_y(0.8), Vec3::new(120.0, -35.0, 80.0))] {
-                let f = HomeFrame { rot, off, on: Some((floor, eye)) };
+                let f = HomeFrame { rot, on: Some((floor, eye)), ..HomeFrame::at(off) };
                 assert_eq!(f.laid(Vec3::new(7.0, 1.7, z_eye)), Vec3::new(7.0, 1.7, z_eye), "your own plate is flat");
                 for z in [-300.0f32, -60.0, -30.0, -4.0, 20.0, 90.0, 400.0] {
                     let p = Vec3::new(5.0, 0.0, z);
@@ -231,6 +276,48 @@ mod tests {
             assert!((moved.by.point(was.as_dvec3()).as_vec3() - is).length() < 1e-3, "{p}: {was} went to {is}");
             let by_ship = (after.ship() * before.ship().inverse()).transform_point3(was.as_dvec3()).as_vec3();
             assert!((by_ship - is).length() < 1e-3, "{p}: anti-aliasing takes it to {by_ship}");
+        }
+    }
+
+    /// THE RINGS TURN: aboard the first, home is where its numbers say and the rest of the ship goes round; from outside, home goes
+    /// round with its ring. A place comes back from where it is drawn wherever the eye is, in its own part's numbers; and
+    /// leaving a ring moves nothing and hardly rolls the picture.
+    #[test]
+    fn home_frame_the_rings_turn_for_whoever_looks() {
+        let dir = std::path::Path::new(env!("HUMANITY_REPO_ROOT")).join("data");
+        let (plan, _, floor) = crate::ring_plots::world_plan(&dir).expect("the world ship");
+        let gap = ((plan.rings[0].x1 + plan.rings[1].x0) / 2.0 - floor.origin_x) as f32;
+        let (home, second) = (Vec3::new(9.0, 1.7, 20.0), Vec3::new(gap + 500.0, 1.7, floor.plate(9).middle() as f32));
+        let under = (floor.radius_m - plan.rings[0].hull_radius_m - 20.0) as f32;
+        let (between, outside) = (Vec3::new(gap, 60.0, 27.5), Vec3::new(400.0, under, 27.5));
+        for seconds in [0.0, 7.0, 40.0, 90.0] {
+            let turns = RingTurns::of(&plan).at(seconds);
+            let aboard = HomeFrame { on: Some((floor, HOME)), turns, ..HomeFrame::at(Vec3::ZERO) };
+            assert_eq!(aboard.to_render(home), home, "your own ring stands still");
+            for (n, part) in [Some(0), Some(1), None].into_iter().enumerate() {
+                let f = HomeFrame { turns: RingTurns { eye: part, ..turns }, ..aboard };
+                for (p, of) in [(home, Some(0)), (second, Some(1)), (between, None), (outside, None)] {
+                    assert_eq!(f.standing_on(p).map(|(_, part)| part), Some(of), "{p}");
+                    let back = f.to_home(f.to_render(p));
+                    // Counted on past a whole turn or not, it is the same place.
+                    let same = (floor.nearest_z(f64::from(back.z)) - floor.nearest_z(f64::from(p.z))).abs() < 0.01;
+                    assert!(same && (back - p).truncate().length() < 0.01, "{seconds} s, from {n}: {p} came back as {back}");
+                }
+            }
+            // Out through the hull: every place goes on being where it was.
+            let mut eye = EyePlate::default();
+            let mut over = turns;
+            let by = eye.go_over(&floor, &mut over, None);
+            assert!(by.turn.w.abs() > 0.999, "the picture rolls {by:?}");
+            assert_eq!(over.eye, None);
+            let after = HomeFrame { on: Some((floor, eye.plate)), turns: over, ..aboard };
+            for p in [home, second, between, outside] {
+                let (was, is) = (aboard.to_render(p).as_dvec3(), after.to_render(p));
+                assert!((by.point(was).as_vec3() - is).length() < 0.02, "{seconds} s: {p} went from {was} to {is}");
+            }
+            // And in again.
+            let back = eye.go_over(&floor, &mut over, Some(0));
+            assert!(over.eye == Some(0) && back.turn.w.abs() > 0.999);
         }
     }
 

@@ -188,7 +188,7 @@ pub struct CameraUniforms {
     /// THE ROOF'S FRAME FROM AFAR (ship generator rung 3h, 2026-12-22): what the glass needs to paint the
     /// world ship's bars where they are too far off to be drawn: engine/zone_view.rs `ship_lines` says
     /// what each row holds. The camera fills zeros; `Renderer::lit_uniform` stamps `Renderer::ship_lines`.
-    pub ship_lines: [[f32; 4]; 4],
+    pub ship_lines: [[f32; 4]; 5],
     /// THE EXPOSURE (2026-12-22, renderer/exposure.rs), from `Camera::exposure`: x = what this frame's
     /// light is multiplied by before it is written, y = one over it (a colour chosen for the screen
     /// times this lands as it was chosen), z = the light a glowing material of strength 1 gives, w = the
@@ -837,7 +837,7 @@ impl Camera {
             lamp_reach: [[0.0; 4]; 2],
             ring_shade: [[0.0; 4]; 3],
             street_lamps: [[0.0; 4]; 8],
-            ship_lines: [[0.0; 4]; 4],
+            ship_lines: [[0.0; 4]; 5],
             exposure: exposure_row(self.exposure, self.sunlit),
             cover: self.cover,
             relief: self.relief,

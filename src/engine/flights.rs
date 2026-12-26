@@ -7,12 +7,13 @@
 //! of your own eyes again. Nothing of a flight is sent or saved.
 //!
 //! THE FRAME. A flight is worked out in the ship plan's metres and put into render space through the plate the eye's numbers are on
-//! (`eye_plate.rs`), all of it in f64 up to the camera itself: from 150 km off, f32 metres are a centimetre and a half.
+//! (`eye_plate.rs`), and turned back by as much as the part of the ship the eye is in has turned (`ring_turns.rs`), all of it in f64 up to the camera itself: from 150 km off, f32 metres are a centimetre and a half.
 
 use glam::{DQuat, DVec3, Vec3};
 use humanity_core::i18n::{t, tf};
 use humanity_ship::flights::{Around, Flight};
 use humanity_ship::floor::Floor;
+use humanity_ship::ring_turns::turned;
 use humanity_ship::ship_structure::Plot;
 
 use crate::engine::frame_prelude::*;
@@ -32,6 +33,8 @@ pub(crate) struct Flying {
     plot: Option<Plot>,
     /// Seconds flown, when no recording counts them.
     t: f64,
+    /// What the clock of the ship's rings says meanwhile, seconds (`eye_plate::turn`).
+    pub(crate) ring_s: f64,
     /// Where the body stands meanwhile, ship metres at eye height.
     pub(crate) body: Vec3,
     /// What it had before: the look, the lens, the view, the hold of what it sits on, and the HUD.
@@ -58,9 +61,10 @@ pub(crate) fn start(state: &mut EngineState, id: &str) -> Result<f64, String> {
     let plot = state.gui_state.build.ship_structure.as_ref().and_then(|s| s.home_plot()).cloned();
     let body = state.eye_home();
     let seconds = flight.seconds;
+    let ring_s = flight.ring_s(0.0, state.ring_turns.round_s().unwrap_or(0.0));
     let c = &state.camera;
     let flying = Flying {
-        flight, floor, bow_x, plot, t: 0.0, body,
+        flight, floor, bow_x, plot, t: 0.0, ring_s, body,
         look: (c.yaw, c.pitch), fov: c.fov_degrees, mode: c.mode,
         held: state.controller.held, hud: state.gui_state.world.show_hud,
     };
@@ -79,6 +83,7 @@ pub(crate) fn land(state: &mut EngineState) {
     state.controller.held = f.held;
     let c = &mut state.camera;
     (c.yaw, c.pitch, c.fov_degrees, c.roll) = (f.look.0, f.look.1, f.fov, 0.0);
+    c.set_tilt(glam::Quat::IDENTITY);
     c.mode = f.mode;
     crate::engine::home_plot::put_player_at(state, f.body);
 }
@@ -95,6 +100,7 @@ pub(crate) fn run(state: &mut EngineState) {
     let filmed_s = state.movie.as_ref().and_then(|m| m.flight_s());
     let stop = filmed_s.is_none() && enough(state);
     let dt = f64::from(state.clock.dt);
+    let turns = state.ring_turns;
     let Some(f) = state.flying.as_mut() else { return };
     let s = filmed_s.unwrap_or(f.t);
     f.t += dt;
@@ -103,9 +109,12 @@ pub(crate) fn run(state: &mut EngineState) {
         return land(state);
     }
     let home = |p: Vec3| f.plot.as_ref().map_or(p, |plot| plot.home_to_ship(p));
-    let shot = f.flight.shot(s, &Around { floor: f.floor, bow_x: f.bow_x, home: &home });
+    // As far round as this frame is drawn with; the clock goes on for the next one.
+    let shot = f.flight.shot(s, &Around { floor: f.floor, bow_x: f.bow_x, home: &home, ring_turn: turns.turn(Some(0)) });
+    f.ring_s = f.flight.ring_s(s + dt, turns.round_s().unwrap_or(0.0));
     let body = f.body;
-    let (at, turn) = in_render(&f.floor, state.eye_plate.plate, (state.home_rot.as_dquat(), state.station_off.as_dvec3()), shot.at, shot.turn);
+    let eye = (state.eye_plate.plate, turns.turn(turns.eye));
+    let (at, turn) = in_render(&f.floor, eye, (state.home_rot.as_dquat(), state.station_off.as_dvec3()), shot.at, shot.turn);
     let c = &mut state.camera;
     c.position = at.as_vec3();
     // The whole turn is the camera's lean, so it may look straight up or down and nothing flips.
@@ -123,9 +132,10 @@ pub(crate) fn run(state: &mut EngineState) {
     }
 }
 
-/// A place and a turn of the ship plan's metres, in render space: over the eye's plate, then to where the ship is drawn.
-fn in_render(floor: &Floor, plate: i64, ship: (DQuat, DVec3), at: DVec3, turn: DQuat) -> (DVec3, DQuat) {
-    let flat = floor.pose(plate).back();
+/// A place and a turn of the plan's metres of what stands still, in render space: over the eye's plate and how far round the part
+/// it is in has turned, then to where the ship is drawn.
+fn in_render(floor: &Floor, (plate, eye_turn): (i64, f64), ship: (DQuat, DVec3), at: DVec3, turn: DQuat) -> (DVec3, DQuat) {
+    let flat = floor.pose(plate).back().after(&turned(-eye_turn));
     (ship.0 * flat.point(at) + ship.1, (ship.0 * flat.turn * turn).normalize())
 }
 
@@ -178,25 +188,25 @@ mod tests {
     use super::*;
     use humanity_ship::floor::HOME;
 
-    /// A flight's place and look are the same in the world whichever plate the eye's numbers are on, and what stands on the ship is
-    /// where the frame draws it.
+    /// A flight's place and look are the same in the world whichever plate the eye's numbers are on and however far round it has
+    /// turned with a ring, and what stands on the ship is where the frame draws it.
     #[test]
     fn a_shot_is_at_one_place_from_every_plate() {
         let dir = std::path::Path::new(concat!(env!("HUMANITY_REPO_ROOT"), "/data"));
         let (_, _, floor) = humanity_ship::ring_plots::world_plan(dir).expect("the world ship");
         let (at, turn) = (DVec3::new(-120_000.0, 9_000.0, 70_000.0), DQuat::from_rotation_y(0.7) * DQuat::from_rotation_x(-0.3));
-        for plate in [HOME, 40, -90] {
+        for (plate, eye_turn) in [(HOME, 0.0), (40, 0.0), (-90, 0.0), (HOME, 1.3), (17, -4.0)] {
             // The station's own frame of that plate (eye_plate.rs `of_station`), the ship standing somewhere in render space.
             let first = (DQuat::from_rotation_z(0.4), DVec3::new(10.0, -20.0, 30.0));
-            let on = floor.seen_from(HOME, plate);
+            let on = floor.seen_turned(HOME, plate, eye_turn);
             let ship = (first.0 * on.turn, first.1 + first.0 * on.off);
-            let (p, q) = in_render(&floor, plate, ship, at, turn);
-            let (p0, q0) = in_render(&floor, HOME, first, at, turn);
+            let (p, q) = in_render(&floor, (plate, eye_turn), ship, at, turn);
+            let (p0, q0) = in_render(&floor, (HOME, 0.0), first, at, turn);
             assert!(p.distance(p0) < 1e-6 && q.angle_between(q0) < 1e-6, "plate {plate}: {p} for {p0}");
         }
         // A place on home 1's own plate, aboard: its ship metres.
         let here = DVec3::new(12.0, 1.7, 20.0);
-        let (p, _) = in_render(&floor, HOME, (DQuat::IDENTITY, DVec3::ZERO), floor.pose(HOME).point(here), DQuat::IDENTITY);
+        let (p, _) = in_render(&floor, (HOME, 0.0), (DQuat::IDENTITY, DVec3::ZERO), floor.pose(HOME).point(here), DQuat::IDENTITY);
         assert!(p.distance(here) < 1e-6, "{p}");
     }
 }

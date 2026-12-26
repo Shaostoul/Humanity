@@ -11,7 +11,8 @@
 //!
 //! THE AXES are the ship plan's (`ship_gen::ShipPlan`): x along the ship's middle line, aft; the first home straight down, at
 //! -y. "Round the ship" is counted from straight over the first home (0) toward the way the numbers of the streets' plots
-//! grow (90). Worked out in f64: a flight begins 150 km away and ends on a pillow.
+//! grow (90). They stand still while the rings turn (`ring_turns`), and so does the camera outside; a way into a home turns with
+//! that home's ring, a little at first and wholly at its door. Worked out in f64: a flight begins 150 km away and ends on a pillow.
 
 use std::path::Path;
 
@@ -20,6 +21,7 @@ use serde::{Deserialize, Serialize};
 
 use crate::det_math;
 use crate::floor::Floor;
+use crate::ring_turns::turned;
 
 /// Their folder under the data folder.
 pub const DIR: &str = "cinema";
@@ -34,6 +36,10 @@ pub struct Flight {
     pub name: String,
     pub about: String,
     pub seconds: f64,
+    /// How far round the home's ring is when the flight begins, degrees: 0 with the first home straight down. The rings turn on
+    /// from there, so a flight looks the same every time.
+    #[serde(default)]
+    pub ring_deg: f64,
     pub legs: Vec<Leg>,
 }
 
@@ -105,6 +111,8 @@ pub struct Around<'a> {
     pub bow_x: f64,
     /// A place in the home's own metres, in ship metres (`Plot::home_to_ship`).
     pub home: &'a dyn Fn(Vec3) -> Vec3,
+    /// How far round the home's ring is now, radians.
+    pub ring_turn: f64,
 }
 
 /// Where the camera is, what it looks at and which way is up, plan metres.
@@ -217,7 +225,7 @@ impl Way {
                     origin + DMat3::from_cols(step(Vec3::X), step(Vec3::Y), step(Vec3::Z)) * p
                 };
                 let (eye, aim) = (on_ship(eye), on_ship(aim));
-                let plate = at.floor.pose(at.floor.plate_at(aim.z));
+                let plate = turned(at.ring_turn).after(&at.floor.pose(at.floor.plate_at(aim.z)));
                 View { eye: plate.point(eye), aim: plate.point(aim), up: plate.turn * DVec3::Y, lens_deg: *lens_deg }
             }
         }
@@ -245,6 +253,11 @@ impl Way {
 }
 
 impl Flight {
+    /// What the clock of the rings says at second `t`, when the home's takes `round_s` to go round.
+    pub fn ring_s(&self, t: f64, round_s: f64) -> f64 {
+        t + self.ring_deg / 360.0 * round_s
+    }
+
     /// The picture at second `t`.
     pub fn shot(&self, t: f64, at: &Around) -> Shot {
         let mut v: Option<View> = None;
@@ -277,6 +290,9 @@ impl Flight {
     fn check(&self) -> Result<(), String> {
         if !(0.5..=600.0).contains(&self.seconds) {
             return Err("a flight takes half a second to 600".into());
+        }
+        if !self.ring_deg.is_finite() {
+            return Err("ring_deg is a number of degrees".into());
         }
         if self.legs.first().is_none_or(|l| l.from_s != 0.0) {
             return Err("legs needs one that begins at second 0".into());
@@ -321,9 +337,11 @@ mod tests {
         flights
     }
 
-    fn around<T>(f: impl Fn(&Around) -> T) -> T {
+    /// The world ship round a flight, at any second of it.
+    fn around<T>(f: impl Fn(&dyn Fn(&Flight, f64) -> Around<'static>) -> T) -> T {
         let (plan, _, floor) = crate::ring_plots::world_plan(data()).expect("the world ship");
-        f(&Around { floor, bow_x: plan.rings[0].x0, home: &|p| p })
+        let rings = crate::ring_turns::RingTurns::of(&plan);
+        f(&|flight, t| Around { floor, bow_x: plan.rings[0].x0, home: &|p| p, ring_turn: rings.at(flight.ring_s(t, rings.round_s().unwrap())).turn(Some(0)) })
     }
 
     /// Nobody gets ill: the look never turns fast, and its turning never jumps from one picture to the next.
@@ -335,7 +353,7 @@ mod tests {
                 let turns: Vec<DVec3> = (0..(f.seconds / step) as usize)
                     .map(|i| {
                         let t = i as f64 * step;
-                        let (a, b) = (f.shot(t, at), f.shot(t + step, at));
+                        let (a, b) = (f.shot(t, &at(&f, t)), f.shot(t + step, &at(&f, t + step)));
                         assert!(a.at.is_finite() && a.turn.is_finite() && a.lens_deg.is_finite(), "{} at {t}", f.id);
                         (b.turn * a.turn.inverse()).to_scaled_axis() / step
                     })
@@ -357,31 +375,33 @@ mod tests {
         )
         .unwrap();
         around(|at| {
-            let middle = DVec3::X * (at.bow_x + 2757.0);
-            let far = |t: f64| f.shot(t, at).at - middle;
+            let middle = DVec3::X * (at(&f, 0.0).bow_x + 2757.0);
+            let far = |t: f64| f.shot(t, &at(&f, t)).at - middle;
             for (t, want) in [(0.0, 55000.0), (2.5, 33991.87), (5.0, 21008.13), (10.0, 8024.38)] {
                 assert!((far(t).length() - want).abs() < 0.1, "at {t}: {} m", far(t).length());
             }
             // From ahead of the bow, over the far side of the ship, round behind it.
             assert!(far(0.0).x < -54999.0 && far(2.5).y > 33991.0 && far(5.0).x > 21008.0 && far(7.5).y < 0.0);
             // Up in the picture is where the file says, and the ship is in its middle.
-            let s = f.shot(2.5, at);
+            let s = f.shot(2.5, &at(&f, 2.5));
             assert!((s.turn * DVec3::Y).distance(DVec3::Z) < 1e-9 && (s.turn * DVec3::NEG_Z).distance(DVec3::NEG_Y) < 1e-9);
         });
     }
 
-    /// The way in ends at the place in the home it names, as near as it says and level with the home.
+    /// The way in ends at the place in the home it names, wherever its ring has carried it, as near as it says and level with it.
     #[test]
     fn the_way_home_ends_in_the_home() {
         around(|at| {
             let f = shipped().into_iter().find(|f| f.id == "way_home").expect("data/cinema/way_home.ron");
             let Way::ToHome { to, to_m, down_deg, .. } = &f.legs[0].way else { panic!("not a way to a home") };
-            let plate = at.floor.pose(at.floor.plate_at(to.2));
-            let (s, aim) = (f.shot(f.seconds, at), plate.point(DVec3::from(*to)));
+            let end = at(&f, f.seconds);
+            assert!(end.ring_turn > 0.5, "the ring has gone on meanwhile");
+            let plate = turned(end.ring_turn).after(&end.floor.pose(end.floor.plate_at(to.2)));
+            let (s, aim) = (f.shot(f.seconds, &end), plate.point(DVec3::from(*to)));
             assert!((s.at.distance(aim) - to_m).abs() < 1e-6, "{} m from it", s.at.distance(aim));
             let (up, ahead) = (plate.turn * DVec3::Y, s.turn * DVec3::NEG_Z);
             assert!((ahead.dot(up) + down_deg.1.to_radians().sin()).abs() < 1e-6 && (s.turn * DVec3::X).dot(up).abs() < 1e-9);
-            assert!(f.shot(0.0, at).at.distance(aim) > 1000.0);
+            assert!(f.shot(0.0, &at(&f, 0.0)).at.distance(aim) > 1000.0);
         });
     }
 

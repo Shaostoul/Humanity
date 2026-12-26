@@ -449,7 +449,7 @@ mod tests {
             };
             // A frame's builds: as many as the selection asks for (the engine's 2 ms build anything
             // from a few to its 48 requests).
-            cache.step(&shell, cam, &visible, &params, keep, &mut |_| true, &mut |_, _| Some(()), &mut |_| {})
+            cache.step(&shell, &|_| cam, &|_, c, r| visible(c, r), &params, keep, &mut |_| true, &mut |_, _| Some(()), &mut |_| {})
         };
         // In the plan's metres, the ring's axis along x at zero; his home is at the bottom, so up is +y.
         let rp = &plan.rings[0];
@@ -517,7 +517,7 @@ mod tests {
             dist <= r || acos((to.dot(look) / dist).clamp(-1.0, 1.0)) <= half + asin((r / dist).min(1.0))
         };
         let step = |cache: &mut PatchCache<()>, per_frame: usize| {
-            cache.step(&shell, cam, &visible, &params, &keep, &mut |b| b < per_frame, &mut |_, _| Some(()), &mut |_| {})
+            cache.step(&shell, &|_| cam, &|_, c, r| visible(c, r), &params, &keep, &mut |b| b < per_frame, &mut |_, _| Some(()), &mut |_| {})
         };
         let near = |k: &PatchKey| {
             let member = shell.patch_rect(k).is_some_and(|(s, ..)| matches!(shell.surfaces[s].shape, SurfaceShape::Members { .. }));

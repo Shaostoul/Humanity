@@ -374,7 +374,7 @@ switch on). The three files that decide how your ship is built and drawn, `gen_r
   ship" with a button to fly along and one to film it. A flight has `legs`, each beginning at its second and taking over from the one
   before in `takes_over_s`. A leg goes one of three ways: `Points` (rows of second, degrees round the ship, degrees up, how far off, what
   it looks at, and the lens), `GoldenSpiral` (round the ship, 1.6 times nearer each quarter turn) or `ToHome` (down to a place in your own
-  home). For a flight of your own, copy a file, give it another name, and open the Dev page again.
+  home). `ring_deg` says how far round your home's ring is when the flight begins. For a flight of your own, copy a file, give it another name, and open the Dev page again.
 - **The ship's outside** has five files (2026-12-26; nothing in the game draws them yet, so a change shows
   from the day the ship gets its leaves): `data/ship/flower.ron`, the 39 big leaves before the disc, how long and wide they are and how far they lean in each
   position; `armor_lotus.ron`, the steel petals round the bow; `still_ring.ron`, the one part that every joint is made of, its four

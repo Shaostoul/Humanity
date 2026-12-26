@@ -383,6 +383,7 @@ impl EngineState {
             station_ride: false,
             station_spawn_snap: false,
             station_off: Vec3::ZERO,
+            ring_turns: Default::default(),
             home_rot: glam::Quat::IDENTITY,
             eye_plate: Default::default(),
             plate_parts: Default::default(),

@@ -16,11 +16,14 @@
 //! HALF WAY ROUND the numbers go on from the other side (`Floor::nearest_z`), so whoever walks right round comes home to
 //! the numbers their door has. Nothing moves in the picture: a whole turn is no turn.
 //!
+//! THE RINGS TURN (`turn`; humanity_ship::ring_turns): the numbers are those of the part of the ship you are in, which turns under
+//! the sky with you in it. Out through the hull they become the still ship's, and its rings go round.
+//!
 //! THE PICTURE NEVER JUMPS. Whatever turned under the eye is given to the camera as a lean (`Camera::tilt`) that lasts half a
 //! second: a degree when you walk over a joint, as much as it takes when you come down across the ring.
 
 use glam::{DQuat, DVec3, Quat, Vec3};
-use humanity_ship::floor::HOME;
+use humanity_ship::floor::{Pose, HOME};
 
 use crate::engine::state::EngineState;
 
@@ -37,12 +40,91 @@ pub(crate) fn step(state: &mut EngineState) {
         let left = tilt.slerp(Quat::IDENTITY, 1.0 - (-SETTLES_PER_S * state.clock.dt.max(0.0)).exp());
         state.camera.set_tilt(if left.angle_between(Quat::IDENTITY) < LEVEL { Quat::IDENTITY } else { left });
     }
+    turn(state);
     if !state.station_ride {
         // Off the ship the numbers are another frame's; back beside it they are the held plate's, laid flat.
         state.eye_plate.aloft = true;
         return;
     }
     over(state);
+}
+
+/// The clock the rings turn by, seconds: the one every computer shares, so that two people see the same sky go by; a flight's own
+/// (engine/flights.rs), so that a film is the same each time; a rig's pin; the pictures' while a film is made. With Reduce motion
+/// the rings, and with them the sky you see from one, stand still.
+fn ring_seconds(state: &EngineState) -> f64 {
+    if let Some(f) = &state.flying {
+        return f.ring_s;
+    }
+    if state.gui_state.prefs.settings.reduce_motion {
+        return 0.0;
+    }
+    match state.anim_clock_pin {
+        Some(pin) => f64::from(pin),
+        None if state.movie.is_some() => state.start_time.elapsed().as_secs_f64(),
+        None => state.clock.sim_epoch_s,
+    }
+}
+
+/// THE RINGS TURN ON (`humanity_ship::ring_turns`). First the eye goes over to the part of the ship it has come into, or out of all
+/// that turns, where everything stood last frame; then every ring is as far round as it is now, and the ship under whoever
+/// rides it with it (`of_station`).
+fn turn(state: &mut EngineState) {
+    let Some(floor) = state.ring_floor() else { return };
+    let rings = state.zone_view.turns().unwrap_or_default();
+    if state.ring_turns.round_s().is_none() || rings.round_s().is_none() {
+        // The ship is only now there, or gone: the eye is where its numbers say.
+        state.ring_turns = rings;
+    }
+    let now = ring_seconds(state);
+    if state.station_spawn_snap {
+        // World load: the camera is in ship metres already, those of the part they are in.
+        state.ring_turns.eye = state.home_frame().standing_on(state.camera.position).and_then(|(_, part)| part);
+    } else if !state.station_ride {
+        state.ring_turns.eye = None;
+    } else {
+        let at = if state.construction_cam_active { state.camera.orbit_target } else { state.camera.position }.as_dvec3();
+        let part = state.ring_turns.part_at(floor.pose(state.eye_plate.plate).point(at));
+        if part != state.ring_turns.eye {
+            let by = state.eye_plate.go_over(&floor, &mut state.ring_turns, part);
+            if by != Pose::NONE {
+                station_by(state, &by);
+                eye_by(state, &by);
+                // Last frame's picture was drawn in other numbers.
+                if let Some(gpu) = state.gpu.as_mut() {
+                    gpu.renderer.taa_reset();
+                }
+            }
+        }
+    }
+    let eye = state.ring_turns.eye;
+    state.ring_turns = humanity_ship::ring_turns::RingTurns { eye, ..rings }.at(now);
+}
+
+/// The ship's frame is another from here on, in which the old one's numbers are turned and moved `by`: the station and
+/// whoever rides it with it.
+fn station_by(state: &mut EngineState, by: &Pose) {
+    let back = by.back();
+    let was = state.station_world_pos;
+    state.station_world_pos += state.station_world_rot * back.off;
+    state.station_world_rot = (state.station_world_rot * back.turn).normalize();
+    if state.ship_world_pos == was {
+        state.ship_world_pos = state.station_world_pos;
+    } else {
+        state.ship_world_pos += state.station_world_pos - was;
+    }
+}
+
+/// The camera at the same place with the same look, in the new numbers; what is left over of its turn is a lean.
+fn eye_by(state: &mut EngineState, by: &Pose) {
+    let cam = &mut state.camera;
+    let drawn = by.turn.as_quat() * cam.tilt * looking(cam.yaw, cam.pitch);
+    cam.position = by.point(cam.position.as_dvec3()).as_vec3();
+    (cam.yaw, cam.pitch) = humanity_core::dev_travel::look_angles((drawn * Vec3::NEG_Z).as_dvec3());
+    cam.set_tilt((drawn * looking(cam.yaw, cam.pitch).inverse()).normalize());
+    if let Some((held, _)) = state.probe_hold.as_mut() {
+        *held = state.camera.position;
+    }
 }
 
 /// See which plate the eye is over now, aboard: every frame, and at once when it was put somewhere, so that no frame is drawn
@@ -56,28 +138,11 @@ pub(crate) fn over(state: &mut EngineState) {
     let at = if building { state.camera.orbit_target } else { state.camera.position }.as_dvec3();
     let before = state.eye_plate.plate;
     let Some(moved) = state.eye_plate.step(&floor, at) else { return };
-    // The ship's frame is the new plate's from here on, the station and whoever rides it with it.
-    let back = moved.by.back();
-    let was = state.station_world_pos;
-    state.station_world_pos += state.station_world_rot * back.off;
-    state.station_world_rot = (state.station_world_rot * back.turn).normalize();
-    if state.ship_world_pos == was {
-        state.ship_world_pos = state.station_world_pos;
-    } else {
-        state.ship_world_pos += state.station_world_pos - was;
-    }
-    let turn = moved.by.turn.as_quat();
-    let cam = &mut state.camera;
+    station_by(state, &moved.by);
     if moved.landed {
-        // The same place and the same look, in the new plate's numbers; what is left over is a lean.
-        let drawn = turn * cam.tilt * looking(cam.yaw, cam.pitch);
-        cam.position = moved.by.point(at).as_vec3();
-        (cam.yaw, cam.pitch) = humanity_core::dev_travel::look_angles((drawn * Vec3::NEG_Z).as_dvec3());
-        cam.set_tilt((drawn * looking(cam.yaw, cam.pitch).inverse()).normalize());
-        if let Some((held, _)) = state.probe_hold.as_mut() {
-            *held = state.camera.position;
-        }
+        eye_by(state, &moved.by);
     } else {
+        let (turn, cam) = (moved.by.turn.as_quat(), &mut state.camera);
         // Over a joint, or put somewhere else altogether, when there is nothing to lean from.
         let next = (state.eye_plate.plate - before).abs() == 1;
         cam.set_tilt(if next { (turn * cam.tilt).normalize() } else { Quat::IDENTITY });
@@ -100,11 +165,22 @@ fn looking(yaw: f32, pitch: f32) -> Quat {
     Quat::from_rotation_y(-yaw) * Quat::from_rotation_x(pitch)
 }
 
-/// Where the eye's plate is, and how turned, with the station (r0-32-0's plate) at `pos` and `rot`.
+/// Where the eye's plate is, and how turned, with the station (r0-32-0's plate before its ring turned) at `pos` and `rot`.
 pub(crate) fn of_station(state: &EngineState, pos: DVec3, rot: DQuat) -> (DVec3, DQuat) {
-    let Some(floor) = state.ring_floor().filter(|_| state.eye_plate.plate != HOME) else { return (pos, rot) };
-    let on = floor.seen_from(HOME, state.eye_plate.plate);
+    let Some(floor) = state.ring_floor() else { return (pos, rot) };
+    let on = floor.seen_turned(HOME, state.eye_plate.plate, state.ring_turns.turn(state.ring_turns.eye));
     (pos + rot * on.off, (rot * on.turn).normalize())
+}
+
+/// The eye was just put somewhere in ship metres, which are its part's own: it turns with that part from here on.
+pub(crate) fn turn_with(state: &mut EngineState) {
+    let Some((floor, plate)) = state.home_frame().on else { return };
+    let part = state.home_frame().standing_on(state.camera.position).and_then(|(_, part)| part);
+    let by = floor.seen_turned(plate, plate, state.ring_turns.turn(state.ring_turns.eye) - state.ring_turns.turn(part));
+    state.ring_turns.eye = part;
+    if by != Pose::NONE {
+        station_by(state, &by);
+    }
 }
 
 impl EngineState {
@@ -118,6 +194,7 @@ impl EngineState {
     pub(crate) fn eye_was_put(&mut self) {
         self.eye_plate.put_down();
         if self.station_ride {
+            turn_with(self);
             over(self);
         }
     }

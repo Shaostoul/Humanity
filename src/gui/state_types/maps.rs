@@ -17,6 +17,7 @@
 use glam::{DQuat, DVec3};
 
 use humanity_ship::floor::Floor;
+use humanity_ship::home_frame::HomeFrame;
 
 use crate::gui::pages::maps::{MapCamera, MapView, StationRow, UpcomingSkyEvent};
 
@@ -54,6 +55,8 @@ pub struct MapSelf {
     /// The ring's floor the ship's places lie on, and the plate of it that `ship_rot` and `ship_pos_m` are for, the eye's
     /// (`humanity_ship::home_frame`). None on a ship that is no ring, and while the plan is shown, which draws the floor flat.
     pub floor: Option<(Floor, i64)>,
+    /// How far round the ship's rings are, and the part of it `ship_rot` turns with (humanity_ship::ring_turns).
+    pub turns: humanity_ship::ring_turns::RingTurns,
     /// Earth's turn this frame, radians (`EngineState::current_spin`).
     pub earth_spin_rad: f64,
     /// The Sun: exactly `EngineState::sun_world_pos`.
@@ -109,8 +112,9 @@ impl MapSelf {
 
     /// A place aboard, in ship metres, in the world frame: where the picture has it.
     pub fn place_to_world(&self, at: DVec3) -> DVec3 {
-        let there = self.floor.map(|(floor, eye)| (floor, eye, floor.plate_at(at.z))).filter(|(_, eye, plate)| eye != plate);
-        self.ship_to_world(there.map_or(at, |(floor, eye, plate)| floor.seen_from(eye, plate).point(at)))
+        let frame = HomeFrame { on: self.floor, turns: self.turns, ..HomeFrame::at(glam::Vec3::ZERO) };
+        let there = frame.standing_on(at.as_vec3()).and_then(|(plate, part)| frame.apart_on(plate, part));
+        self.ship_to_world(there.map_or(at, |there| there.point(at)))
     }
 
     /// A point given in the ship's own frame, in the world frame.

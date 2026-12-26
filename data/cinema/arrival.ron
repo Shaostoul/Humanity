@@ -5,6 +5,9 @@
     name: "flight.arrival",
     about: "flight.arrival_about",
     seconds: 26.5,
+    // How far round your home's ring is at the start, degrees (0: the first home straight down). It goes round once in 97 seconds, and
+    // so your home is upright in the picture when the camera turns to it.
+    ring_deg: -79.0,
     legs: [
         // Round the ship. Each row: the second, how far round (0 ahead of the bow, 90 beside it, 180 behind it), how high, how far
         // off, what it looks at (along the ship from the front of its first drum, up, to the side), and the lens.

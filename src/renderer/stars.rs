@@ -793,7 +793,7 @@ impl StarRenderer {
             lamp_reach: [[0.0; 4]; 2],
             ring_shade: [[0.0; 4]; 3],
             street_lamps: [[0.0; 4]; 8],
-            ship_lines: [[0.0; 4]; 4],
+            ship_lines: [[0.0; 4]; 5],
             exposure: super::camera::exposure_row(camera.exposure, camera.sunlit),
             cover: [[0.0; 4]; 3], relief: [[0.0; 4]; 3], sea: [[0.0; 4]; 2], waves: [[0.0; 4]; 8], ring_key: [[0.0; 4]; 2],
         };

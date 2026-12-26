@@ -153,6 +153,11 @@ pub(crate) fn run(state: &mut EngineState) {
             };
             state.camera.roll = 0.0;
             state.camera.position = land.as_vec3();
+            if here.is_none() {
+                // In ship metres now: over the floor that is there, and turning with its ring.
+                state.eye_plate.put_down();
+                crate::engine::eye_plate::turn_with(state);
+            }
             state.camera.yaw = yaw;
             state.camera.pitch = pitch;
             // Back inside the hull: fly mode off, gravity + walls + survival rules resume.

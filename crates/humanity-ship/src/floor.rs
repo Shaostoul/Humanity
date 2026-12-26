@@ -76,7 +76,7 @@ impl Pose {
 }
 
 /// A turn of `by` radians round the ship's axis, with the maths every computer does alike.
-fn round_the_axis(by: f64) -> DQuat {
+pub(crate) fn round_the_axis(by: f64) -> DQuat {
     let (s, c) = det_math::sin_cos(by / 2.0);
     DQuat::from_xyzw(s, 0.0, 0.0, c)
 }
@@ -314,11 +314,17 @@ impl Floor {
     /// What stands on the plate `on`, put where it is for somebody on the plate `from`: the plane's numbers
     /// to the plane's numbers, as if `from`'s plate went on flat. Nothing at all for the same plate.
     pub fn seen_from(&self, from: i64, on: i64) -> Pose {
-        if from == on {
+        self.seen_turned(from, on, 0.0)
+    }
+
+    /// The same where what `on` is a plate of has turned `by` radians further than what `from` is a plate of
+    /// (`crate::ring_turns`).
+    pub fn seen_turned(&self, from: i64, on: i64, by: f64) -> Pose {
+        if from == on && by == 0.0 {
             return Pose::NONE;
         }
         let (f, o) = (self.plate(from), self.plate(on));
-        let turn = round_the_axis(f.turn - o.turn);
+        let turn = round_the_axis(f.turn - o.turn - by);
         Pose { turn, off: turn * DVec3::new(0.0, -o.level_m, -o.middle()) + DVec3::new(0.0, f.level_m, f.middle()) }
     }
 }
