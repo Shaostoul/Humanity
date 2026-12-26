@@ -164,7 +164,7 @@ defaulting to `true` (`check_permutation_switches`).
 
 `PSO_REGISTRY` (`pipeline.rs:2938`) names every pipeline compiled from a class entry or `fs_shadow`:
 its label, class, entry and dead switches. A builder asks the registry for its constants and entry by
-label, and an unregistered label panics at start. The 18 rows:
+label, and an unregistered label panics at start. The rows, and the solid ones made of them (`SOLID`):
 
 | Label | Class | Entry | State | Built by |
 |---|---|---|---|---|
@@ -173,7 +173,8 @@ label, and an unregistered label panics at start. The 18 rows:
 | PBR-lite Surface Overlay | Surface | `fs_surface` | overlay: alpha blend, no cull, depth write (editor gizmos) | same |
 | PBR-lite Terrain Render | Terrain | `fs_terrain` | opaque (sphere planet bodies, per-object type 12) | same |
 | PBR-lite Vegetation Render | Vegetation | `fs_vegetation` | opaque | same |
-| PBR-lite Grass Render | Grass | `fs_grass` | opaque | same |
+| PBR-lite Grass Render | Grass | `fs_grass` | opaque: the leaves nearest you among a lawn's plants, their teeth cut out (`copies::TOOTHED`) | same |
+| PBR-lite Solid Grass | Grass | `fs_grass`, `HAS_HOLES` off | opaque: all other grass and lawns, not one dot of them left out | same |
 | PBR-lite Grass Depth | none | `fs_grass_depth` | opaque, every colour write off, a hair farther off (`GRASS_BIAS`): the lawns' blades for their depth, before they are lit | same |
 | PBR-lite Solid Render | Surface | `fs_surface`, `HAS_HOLES` off | opaque: a surface that leaves no dot out (`is_solid`), so the card leaves out what is hidden before it is lit (a trial, off) | same |
 | PBR-lite Solid Plants | Vegetation | `fs_vegetation`, `HAS_HOLES` off | opaque: a plant or a baked bark that leaves no dot out (`is_solid`), the same trial | same |

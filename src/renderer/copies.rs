@@ -8,7 +8,7 @@
 //! the same code as the homes drawn one at a time: the placement arrives on vertex slot 1, which every
 //! pipeline already declares (`mesh::instance_layout`; the grass and the terrain patches use it too),
 //! and `vs_main` takes it when its last number says so. No new pipeline, which would cost seconds of
-//! every start.
+//! every start (but one, for the leaves nearest the eye, whose teeth are cut out: `TOOTHED`).
 //!
 //! WHO CHOOSES what stands is the engine (engine/plot_copies.rs), afresh each frame: render space
 //! moves with the eye, so there is nothing to keep, and a few thousand placements are some tens of
@@ -47,6 +47,16 @@ impl CopyInstance {
         self.tint[3] = (digit(by.x) | digit(by.y) << 8 | digit(by.z) << 16) as f32;
         self
     }
+}
+
+/// What a material of type 23 has in its fourth number (`add_material_full`'s last) when it draws a lawn's plants as leaves with teeth:
+/// their mesh goes round them, and what lies between them is cut out by the picture of their kind (`leaf_is_cut` in 81-leaves.wgsl). For the
+/// nearest only: the card has to work out every dot of such a leaf before it knows what the leaf hides.
+pub const TOOTHED: f32 = 2.0;
+
+/// Whether `material` is such a one.
+fn cuts_teeth(material: &Material) -> bool {
+    pipeline::shader_class(material.material_type) == ShaderClass::Grass && material.emissive > (1.0 + TOOTHED) * 0.5
 }
 
 /// One mesh in one material at a run of the frame's placements.
@@ -124,7 +134,7 @@ impl Renderer {
             return;
         }
         pass.set_bind_group(1, &self.object_bind_group, &[256 * slot as u32]);
-        let mut bound: Option<ShaderClass> = None;
+        let mut bound: Option<(ShaderClass, bool)> = None;
         let mut first = !see_through;
         for d in self.copies.draws.iter().filter(|d| d.see_through == see_through && !d.at.is_empty()) {
             let (Some(mesh), Some(material)) = (self.meshes.get(d.mesh), self.materials.get(d.material)) else { continue };
@@ -134,10 +144,17 @@ impl Renderer {
                 bound = None;
                 self.draw_grass_depth(pass, buffer);
             }
-            if bound != Some(class) {
-                let pso = if see_through { self.pipeline.transparent_for(class) } else { Some(self.pipeline.opaque_for(class)) };
+            let teeth = cuts_teeth(material);
+            if bound != Some((class, teeth)) {
+                let pso = if teeth {
+                    Some(&self.pipeline.toothed_grass_pipeline)
+                } else if see_through {
+                    self.pipeline.transparent_for(class)
+                } else {
+                    Some(self.pipeline.opaque_for(class))
+                };
                 let Some(pso) = pso else { continue };
-                bound = Some(class);
+                bound = Some((class, teeth));
                 pass.set_pipeline(pso);
             }
             self.draw_copy(pass, d, (mesh, material), buffer);
@@ -155,11 +172,12 @@ impl Renderer {
 
     /// Every solid copy of grass for its depth alone, before the first of them is lit, so that of the blades one before another
     /// only the nearest is. MEASURED 2026-12-25 in the Commons' meadow (engine/lawns.rs): 3.2 ms with it, 5.0 without.
+    /// Leaves with teeth are not among them: what is cut out of them would hide what is behind it.
     fn draw_grass_depth(&self, pass: &mut wgpu::RenderPass<'_>, buffer: &wgpu::Buffer) {
         pass.set_pipeline(&self.pipeline.grass_depth_pipeline);
         for d in self.copies.draws.iter().filter(|d| !d.see_through && !d.at.is_empty()) {
             let (Some(mesh), Some(material)) = (self.meshes.get(d.mesh), self.materials.get(d.material)) else { continue };
-            if pipeline::shader_class(material.material_type) == ShaderClass::Grass {
+            if pipeline::shader_class(material.material_type) == ShaderClass::Grass && !cuts_teeth(material) {
                 self.draw_copy(pass, d, (mesh, material), buffer);
             }
         }

@@ -2860,6 +2860,9 @@ fn fs_vegetation(in: VertexOutput) -> FragOut {
 
         // Its kind's own ribs and veins, where its corners were told a kind (81-leaves.wgsl); until then the net below.
         let look = leaf_look(in.own, in.world_position, normal);
+        if (leaf_is_cut(look)) {
+            if (HAS_HOLES) { discard; }
+        }
         var thick = look.thick;
 
         if (is_leaf && look.told) {
@@ -3046,10 +3049,11 @@ fn fs_vegetation(in: VertexOutput) -> FragOut {
 // How light the foot of a lawn's blade is beside its tip (`light` in data/ship/lawns.ron makes up for it).
 const LAWN_FOOT: f32 = 0.35;
 
-// GRASS (2026-12-25), in an entry of its own because NOT ONE PIXEL OF IT IS EVER DROPPED: no `dissolve`, and nothing cut out
-// by a picture. A graphics card that may still drop a pixel cannot say what is hidden until the pixel is worked out, and
+// GRASS (2026-12-25), in an entry of its own because NOT ONE PIXEL OF ITS BLADES IS EVER DROPPED: no `dissolve`, and nothing cut
+// out by a picture. A graphics card that may still drop a pixel cannot say what is hidden until the pixel is worked out, and
 // blades stand one before another many times over; here it knows beforehand, and the hidden ones cost next to nothing.
-// (`pipeline.rs` tests that nothing this reaches discards.) A lawn's patches therefore come and go blade by blade in the
+// (`pipeline.rs` tests that nothing this reaches discards with `HAS_HOLES` off, as everything but the leaves nearest you is drawn: those
+// have teeth, `leaf_is_cut`, and a pipeline of their own, `toothed_grass_pipeline`.) A lawn's patches therefore come and go blade by blade in the
 // vertex stage (`lawn_stands`).
 @fragment
 fn fs_grass(in: VertexOutput) -> FragOut {
@@ -3097,6 +3101,9 @@ fn fs_grass(in: VertexOutput) -> FragOut {
         var look = LeafLook(1.0, normal, 0.25, false);
         if (is_lawn()) {
             look = leaf_look(in.own, in.world_position, normal);
+        }
+        if (leaf_is_cut(look)) {
+            if (HAS_HOLES) { discard; }
         }
         metallic = 0.0;
         roughness = 0.92;

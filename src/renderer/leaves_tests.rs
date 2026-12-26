@@ -225,6 +225,19 @@ fn a_blade_turns_as_the_wind_bends_it() {
     }
 }
 
+/// A LEAF'S TEETH ARE CUT WHERE ITS PICTURE SAYS: a dot of the picture on the outline or beyond it goes, one that lies a dot inside stays, and
+/// halfway between the two stays as well, so that a tooth is as wide as it was drawn. As the picture keeps it, a byte.
+#[test]
+fn a_leaf_ends_at_its_teeth() {
+    use crate::renderer::leaf_pictures::{MOST_INSIDE, PX};
+    let shader = include_str!(concat!(env!("HUMANITY_REPO_ROOT"), "/assets/shaders/pbr/81-leaves.wgsl"));
+    let (_, rest) = shader.split_once("return look.told && look.inside < ").expect("where a leaf ends");
+    let least: f32 = rest.split(';').next().and_then(|n| n.parse().ok()).expect("a number");
+    let read = |inside: f32| (inside / MOST_INSIDE * 255.0).round() / 255.0 * MOST_INSIDE;
+    let (edge, within) = (read(0.0), read(1.0 / PX as f32));
+    assert!(edge < least && within > least && (edge + within) * 0.5 > least, "{edge} on the edge and {within} a dot within it, cut under {least}");
+}
+
 /// WHAT A LEAF SENDS BACK AND PASSES ON is what the measured leaf of its colour does, and where it is twice as thick it passes on what a
 /// second such leaf lets through of the first one's light: a sixth or less, so its ribs are dark with the light behind them. A
 /// petal passes on its share of its own colour; a white one, which could not send back most of the light and pass on most of it

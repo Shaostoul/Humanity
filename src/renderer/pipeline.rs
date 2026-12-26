@@ -86,9 +86,12 @@ pub struct Pipeline {
     /// bark), opaque state: the near-tree parts and garden plants.
     pub vegetation_render_pipeline: wgpu::RenderPipeline,
     /// GRASS class (23), opaque state: the planet's instanced sward and the ship's lawns
-    /// (engine/lawns.rs). Nothing it compiles drops a pixel, so the card leaves out the blades
+    /// (engine/lawns.rs), `HAS_HOLES` off. Nothing it compiles drops a pixel, so the card leaves out the blades
     /// behind others before they are lit.
     pub grass_render_pipeline: wgpu::RenderPipeline,
+    /// The same with `HAS_HOLES` on, for the leaves nearest the eye among a lawn's plants, whose teeth are cut out by their kind's
+    /// picture (`Material::cuts_teeth`).
+    pub toothed_grass_pipeline: wgpu::RenderPipeline,
     /// The same blades with no colour, a hair farther off (`GRASS_BIAS`): drawn over all the
     /// lawns' patches before the first is lit (renderer/copies.rs), so that each pixel is lit once.
     pub grass_depth_pipeline: wgpu::RenderPipeline,
@@ -833,6 +836,7 @@ impl Pipeline {
                 terrain_render: terrain_render_pipeline,
                 vegetation_render: vegetation_render_pipeline,
                 grass_render: grass_render_pipeline,
+                toothed_grass: toothed_grass_pipeline,
                 grass_depth: grass_depth_pipeline,
                 solid_depth: solid_depth_pipeline,
                 solid_render: solid_render_pipeline,
@@ -884,6 +888,7 @@ impl Pipeline {
             terrain_render_pipeline,
             vegetation_render_pipeline,
             grass_render_pipeline,
+            toothed_grass_pipeline,
             grass_depth_pipeline,
             solid_depth_pipeline,
             solid_render_pipeline,
@@ -1218,6 +1223,7 @@ impl Pipeline {
             (&mut self.terrain_render_pipeline, fresh.terrain_render),
             (&mut self.vegetation_render_pipeline, fresh.vegetation_render),
             (&mut self.grass_render_pipeline, fresh.grass_render),
+            (&mut self.toothed_grass_pipeline, fresh.toothed_grass),
             (&mut self.grass_depth_pipeline, fresh.grass_depth),
             (&mut self.solid_depth_pipeline, fresh.solid_depth),
             (&mut self.solid_render_pipeline, fresh.solid_render),
@@ -1524,7 +1530,8 @@ impl Pipeline {
                 let surface_overlay = spawn_compile(s, "surface overlay (variant)", || pbr(at("PBR-lite Surface Overlay Pipeline"), OVERLAY_STATE));
                 let terrain_render = spawn_compile(s, "terrain render (variant)", || pbr(at("PBR-lite Terrain Render Pipeline"), OPAQUE_STATE));
                 let vegetation_render = spawn_compile(s, "vegetation render (variant)", || pbr(at("PBR-lite Vegetation Render Pipeline"), OPAQUE_STATE));
-                let grass_render = spawn_compile(s, "grass render (variant)", || pbr(at("PBR-lite Grass Render Pipeline"), OPAQUE_STATE));
+                let grass_render = spawn_compile(s, "grass render (variant)", || pbr(solid_label(GRASS, atlas), OPAQUE_STATE));
+                let toothed_grass = spawn_compile(s, "toothed grass (variant)", || pbr(at(GRASS), OPAQUE_STATE));
                 let patch_render = spawn_compile(s, "patch render (variant)", || Self::build_patch_render(&device, scene_format, &batch_shader, &patch_layout, atlas));
                 fn join(h: std::thread::ScopedJoinHandle<'_, wgpu::RenderPipeline>) -> wgpu::RenderPipeline {
                     h.join().unwrap_or_else(|_| panic!("a shadow atlas variant PSO compile panicked"))
@@ -1538,6 +1545,7 @@ impl Pipeline {
                     terrain_render: join(terrain_render),
                     vegetation_render: join(vegetation_render),
                     grass_render: join(grass_render),
+                    toothed_grass: join(toothed_grass),
                     patch_render: join(patch_render),
                     wall_s: 0.0,
                 }
@@ -1556,7 +1564,7 @@ impl Pipeline {
 
     /// Put a finished variant in place: each PSO into the field it replaces, by name.
     fn install_atlas_twins(&mut self, t: AtlasTwins) {
-        let AtlasTwins { surface_render, solid_render, solid_plants, surface_transparent, surface_overlay, terrain_render, vegetation_render, grass_render, patch_render, wall_s: _ } = t;
+        let AtlasTwins { surface_render, solid_render, solid_plants, surface_transparent, surface_overlay, terrain_render, vegetation_render, grass_render, toothed_grass, patch_render, wall_s: _ } = t;
         self.surface_render_pipeline = surface_render;
         self.solid_render_pipeline = solid_render;
         self.solid_plants_pipeline = solid_plants;
@@ -1565,6 +1573,7 @@ impl Pipeline {
         self.terrain_render_pipeline = terrain_render;
         self.vegetation_render_pipeline = vegetation_render;
         self.grass_render_pipeline = grass_render;
+        self.toothed_grass_pipeline = toothed_grass;
         self.patch_render_pipeline = patch_render;
     }
 
@@ -2188,7 +2197,8 @@ impl Pipeline {
                 spawn_compile(s, "PBR-lite Terrain Render Pipeline", || timed(at("PBR-lite Terrain Render Pipeline"), |l| pbr(l, OPAQUE_STATE)));
             let vegetation_render =
                 spawn_compile(s, "PBR-lite Vegetation Render Pipeline", || timed(at("PBR-lite Vegetation Render Pipeline"), |l| pbr(l, OPAQUE_STATE)));
-            let grass_render = spawn_compile(s, "PBR-lite Grass Render Pipeline", || timed(at("PBR-lite Grass Render Pipeline"), |l| pbr(l, OPAQUE_STATE)));
+            let grass_render = spawn_compile(s, "PBR-lite Solid Grass Pipeline", || timed(solid_label(GRASS, atlas), |l| pbr(l, OPAQUE_STATE)));
+            let toothed_grass = spawn_compile(s, GRASS, || timed(at(GRASS), |l| pbr(l, OPAQUE_STATE)));
             let grass_depth = spawn_compile(s, "PBR-lite Grass Depth Pipeline", || timed("PBR-lite Grass Depth Pipeline", |l| pbr(l, OPAQUE_STATE)));
             let solid_depth = spawn_compile(s, "PBR-lite Solid Depth Pipeline", || timed("PBR-lite Solid Depth Pipeline", |l| pbr(l, OPAQUE_STATE)));
             let solid_render = spawn_compile(s, "PBR-lite Solid Render Pipeline", || timed(solid_label(SURFACE, atlas), |l| pbr(l, OPAQUE_STATE)));
@@ -2293,6 +2303,7 @@ impl Pipeline {
             let terrain_render = join(terrain_render, "terrain render");
             let vegetation_render = join(vegetation_render, "vegetation render");
             let grass_render = join(grass_render, "grass render");
+            let toothed_grass = join(toothed_grass, "toothed grass");
             let grass_depth = join(grass_depth, "grass depth");
             let solid_depth = join(solid_depth, "solid depth");
             let solid_render = join(solid_render, "solid render");
@@ -2320,6 +2331,7 @@ impl Pipeline {
                 terrain_render.1,
                 vegetation_render.1,
                 grass_render.1,
+                toothed_grass.1,
                 grass_depth.1,
                 solid_depth.1,
                 solid_render.1,
@@ -2352,6 +2364,7 @@ impl Pipeline {
                 terrain_render: terrain_render.0,
                 vegetation_render: vegetation_render.0,
                 grass_render: grass_render.0,
+                toothed_grass: toothed_grass.0,
                 grass_depth: grass_depth.0,
                 solid_depth: solid_depth.0,
                 solid_render: solid_render.0,
@@ -2522,7 +2535,7 @@ fn short_pso_label(label: &str) -> &str {
 /// surface overlay's field with no error anywhere, and the sea would then
 /// draw through a pipeline whose entry has no ocean code.
 ///
-/// The first fourteen are registry PSOs (the fifteenth, the cloud
+/// The first eighteen are registry PSOs (the nineteenth, the cloud
 /// shell's, is in `CloudPsos`); the next five are cloud fullscreen PSOs (the
 /// sixth, the screen march, is in `CloudPsos`) and the last is the emission
 /// pass, those six registry-EXEMPT (their `fs_cloud_*` / `fs_emission_pass`
@@ -2537,6 +2550,7 @@ struct MegashaderPsos {
     terrain_render: wgpu::RenderPipeline,
     vegetation_render: wgpu::RenderPipeline,
     grass_render: wgpu::RenderPipeline,
+    toothed_grass: wgpu::RenderPipeline,
     grass_depth: wgpu::RenderPipeline,
     solid_depth: wgpu::RenderPipeline,
     solid_render: wgpu::RenderPipeline,
@@ -2586,6 +2600,7 @@ struct AtlasTwins {
     terrain_render: wgpu::RenderPipeline,
     vegetation_render: wgpu::RenderPipeline,
     grass_render: wgpu::RenderPipeline,
+    toothed_grass: wgpu::RenderPipeline,
     patch_render: wgpu::RenderPipeline,
     wall_s: f32,
 }
@@ -2780,16 +2795,18 @@ pub const FEATURE_FINISHES: &str = "HAS_FINISHES";
 pub const ALL_FEATURE_SWITCHES: &[&str] =
     &[FEATURE_ROOM_GI, FEATURE_SLAB_OCCLUSION, FEATURE_ROOM_AMBIENT, FEATURE_SHADOW_ATLAS, FEATURE_ROOM_SPECULAR, FEATURE_FINISHES];
 
-/// Whether a surface or a plant may leave a dot out (2026-12-25). It belongs to no class, so it is in none of the lists: every PSO keeps it
+/// Whether a surface, a plant or grass may leave a dot out (2026-12-25). It belongs to no class, so it is in none of the lists: every PSO keeps it
 /// on but the solid ones (`SOLID`), each another's own with this one switch off.
 pub const HOLES: &str = "HAS_HOLES";
 const SURFACE: &str = "PBR-lite Surface Render Pipeline";
 const PLANTS: &str = "PBR-lite Vegetation Render Pipeline";
+const GRASS: &str = "PBR-lite Grass Render Pipeline";
 /// The PSOs for what leaves no dot out (`is_solid`): each with the one it is made of, its own name, and its name without the
 /// shadow atlas.
-const SOLID: [(&str, &str, &str); 2] = [
+const SOLID: [(&str, &str, &str); 3] = [
     (SURFACE, "PBR-lite Solid Render Pipeline", "PBR-lite Solid Render Pipeline (no shadow atlas)"),
     (PLANTS, "PBR-lite Solid Plants Pipeline", "PBR-lite Solid Plants Pipeline (no shadow atlas)"),
+    (GRASS, "PBR-lite Solid Grass Pipeline", "PBR-lite Solid Grass Pipeline (no shadow atlas)"),
 ];
 
 /// The label of the solid PSO made of `of`, with the shadow atlas compiled in or out.
@@ -3105,7 +3122,8 @@ const fn shadow_row(label: &'static str, fragment: Option<&'static str>) -> PsoR
 ///   two terrain-batch PSOs below. `fs_terrain`, every shell switch off.
 /// - Vegetation: opaque (near-tree parts, garden plants). `fs_vegetation`,
 ///   every shell switch off.
-/// - Grass: opaque, `fs_grass`, every shell switch off; and a row of no
+/// - Grass: opaque, `fs_grass`, every shell switch off (blades with `HAS_HOLES` off too, `SOLID`; as it is for leaves with
+///   teeth, `toothed_grass_pipeline`); and a row of no
 ///   class for its depth alone (`GRASS_DEPTH`), whose entry writes nothing.
 /// - The solid things' depth (`SOLID_DEPTH`): no class and no fragment stage.
 /// - Water: transparent and, while `water_depth_write` holds, overlay.
@@ -3361,8 +3379,9 @@ mod shadow_cutout_tests {
         assert!(code[start..end].contains("dissolve(in);"), "the prologue leaves nothing out any more");
     }
 
-    /// NOT ONE PIXEL OF GRASS IS DROPPED (2026-12-25): nothing `fs_grass` reaches, however far down, discards, so the card can
-    /// leave out a hidden blade before it is lit. Every other opaque entry does reach one, or this test sees nothing.
+    /// NOT ONE PIXEL OF GRASS IS DROPPED (2026-12-25): nothing `fs_grass` reaches, however far down, discards with `HAS_HOLES` off, as
+    /// blades are drawn, so the card can leave out a hidden blade before it is lit. Every other opaque entry does reach one, or this
+    /// test sees nothing.
     #[test]
     fn nothing_the_grass_reaches_drops_a_pixel() {
         let code = code_only(assembled_pbr_source());
@@ -3383,7 +3402,6 @@ mod shadow_cutout_tests {
             }
             None
         };
-        assert_eq!(drops(&code, "fs_grass"), None, "a function the grass reaches drops pixels");
         assert_eq!(drops(&code, super::GRASS_DEPTH_ENTRY), None);
         for class in ShaderClass::ALL.into_iter().filter(|c| c.draws_opaque() && *c != ShaderClass::Grass) {
             assert!(drops(&code, class.fragment_entry()).is_some(), "{class:?} drops no pixel either: does this test still see a discard?");
@@ -3397,6 +3415,7 @@ mod shadow_cutout_tests {
         let mut solid = code.clone();
         solid.replace_range(start..end, " return; ");
         let solid = solid.replace(gone, "");
+        assert_eq!(drops(&solid, "fs_grass"), None, "a function the grass reaches drops pixels");
         assert_eq!(drops(&solid, "fs_surface"), None, "a function a solid surface reaches still drops pixels");
         assert_eq!(drops(&solid, "fs_vegetation"), None, "a function a solid plant reaches still drops pixels");
         // And what they are drawn with has none of the kinds that would have: each `discard` left out stands in the block of a kind
@@ -3405,7 +3424,11 @@ mod shadow_cutout_tests {
         let body = &code[start..end];
         let card = body.find("if (material_type >= 20.5 && material_type < 21.5) {").expect("the cards of leaves");
         let card = card..matching_brace(body, card + body[card..].find('{').expect("a block"));
-        assert!(body.matches(gone).count() == 1 && body[card].contains(gone), "a plant drops pixels outside the block of the cards");
+        // (And beyond a leaf's teeth: a solid plant's leaves have smooth edges.)
+        let teeth = "if (leaf_is_cut(look)) {\n            if (HAS_HOLES) { discard; }\n        }";
+        assert!(body.matches(gone).count() == 2 && body[card].contains(gone) && body.contains(teeth), "a plant drops pixels outside the block of the cards");
+        let (start, end) = function_body(&code, "fs_grass");
+        assert!(code[start..end].matches(gone).count() == 1 && code[start..end].contains(teeth), "grass drops pixels that lie within a leaf");
         let (start, end) = function_body(&code, "fs_surface");
         let body = &code[start..end];
         let bands: Vec<(usize, usize, f32)> = body.match_indices("if (material_type >= ").filter_map(|(p, lead)| {
@@ -3663,9 +3686,9 @@ mod permutation_tests {
         for class in ShaderClass::ALL {
             let entry = class.fragment_entry();
             let mut read = switches_read_by(&code, entry);
-            // Whether a surface or a plant may drop a pixel is no class's: the solid pipelines turn it off (`SOLID`).
+            // Whether a surface, a plant or grass may drop a pixel is no class's: the solid pipelines turn it off (`SOLID`).
             let holes = read.iter().any(|s| s == super::HOLES);
-            assert_eq!(holes, matches!(class, ShaderClass::Surface | ShaderClass::Vegetation), "{entry}: only a surface and a plant ask whether they may drop a pixel");
+            assert_eq!(holes, matches!(class, ShaderClass::Surface | ShaderClass::Vegetation | ShaderClass::Grass), "{entry}: only a surface, a plant and grass ask whether they may drop a pixel");
             read.retain(|s| s != super::HOLES);
             read.sort();
             let mut live: Vec<String> = class.live_branches().iter().map(|s| s.to_string()).collect();
@@ -4304,7 +4327,7 @@ mod permutation_tests {
     /// Each solid PSO is the one it is made of but for the one switch, with the shadow atlas and without.
     #[test]
     fn a_solid_pso_is_anothers_without_its_holes() {
-        for (of, atlas) in [(SURFACE, true), (SURFACE, false), (PLANTS, true), (PLANTS, false)] {
+        for (of, atlas) in [SURFACE, PLANTS, GRASS].into_iter().flat_map(|of| [(of, true), (of, false)]) {
             let (solid, whole) = (solid_label(of, atlas), atlas_label(of, atlas));
             assert_eq!((pso_row(solid), pso_fragment_entry(solid)), (pso_row(whole), pso_fragment_entry(whole)));
             let mut want = pso_constants(whole);

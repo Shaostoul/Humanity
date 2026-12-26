@@ -220,7 +220,9 @@ Leaves and grass in the light, whose Simplified has none of them; showcase `leaf
   left of its direction's three numbers (`humanity_core::vertex::LeafSpot`), so a corner is as large as it was. All kinds lie side by
   side in one texture, where a plant's material has no colours of its own to keep, with smaller copies down to a dot a kind. The
   picture's fourth number is how far each place is from the leaf's outline, lobes and teeth and all (`LeafLook.inside`), for what
-  follows an edge, as a glow does; the light does not use it. A leaf that
+  follows an edge, as a glow does; the light does not use it. Close by it also cuts a leaf's teeth: the mesh goes round them, and what
+  lies on the outline or beyond it is left out (`leaf_is_cut`), by a pipeline that only the leaves nearest you among a lawn's plants
+  are drawn with (`copies::TOOTHED`), since a card that may leave a dot out must work out hidden ones too. A leaf that
   names no kind keeps the net of veins worked out in the shader, which now also holds light back, about as much as a second leaf.
 
 The far plants' pictures (`plant_impostor.wgsl`) have the shade in their colours and the light from all round through their green.

@@ -167,6 +167,11 @@ fn leaf_look(spot: vec3<f32>, p: vec3<f32>, n: vec3<f32>) -> LeafLook {
     let slope = (along * (c.g * 2.0 - 1.0) + across * (c.b * 2.0 - 1.0)) * (sign(det) / steep);
     return LeafLook(c.r * 4.0, normalize(n - slope * over), c.a * 0.25, true);
 }
+// Whether this dot lies beyond its leaf's outline. A leaf's mesh goes round its teeth, which only its kind's picture has. Where a dot of the
+// picture is larger than a tooth, the smaller copies' mean leaves nothing to cut, and the edge is smooth.
+fn leaf_is_cut(look: LeafLook) -> bool {
+    return look.told && look.inside < 0.001;
+}
 // A rib's own colour: paler and a little yellower than the leaf it runs through, which has more green in it; a petal's veins are
 // deeper in the petal's colour.
 fn leaf_vein(albedo: vec3<f32>, thick: f32) -> vec3<f32> {
