@@ -645,6 +645,7 @@ fn a_rooms_expired_lines_are_told_to_its_readers() {
 
 /// KEPT OUT OF THE GAME BY NAME, on every device of theirs, and never out of the chat (2026-12-25). Only an admin
 /// does it, and nobody does it to themselves or to another admin; nothing is done where one of the devices is one.
+/// Seen red 2026-12-25 with only the first device looked at.
 #[tokio::test]
 async fn somebody_is_kept_out_of_the_game_by_name() {
     let st = state("game_ban");

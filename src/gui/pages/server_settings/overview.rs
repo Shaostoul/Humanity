@@ -311,7 +311,7 @@ fn how_it_does(ui: &mut Ui, theme: &Theme, state: &mut GuiState, needs: &[Need],
     // The way to ask again stands behind a sentence that leaves room for it, else under it.
     let beside = ui.available_width() > long + theme.font_size_heading * 2.0 + theme.font_size_body * 10.0;
     let mut again = ui
-        .horizontal_top(|ui| {
+        .horizontal(|ui| {
             said_row::sentence(ui, theme, icon, ink, &words);
             ui.add_space(theme.spacing_md);
             beside && ask_again(ui)

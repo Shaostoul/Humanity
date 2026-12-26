@@ -117,6 +117,7 @@ mod tests {
     use crate::gui::widgets::tint_section::texts_at;
 
     /// A LABEL STANDS AS HIGH AS ITS CONTROL: the middle of its words is the middle of the box beside it, one line or two.
+    /// Seen red 2026-12-25 with a cell of no height.
     #[test]
     fn a_label_stands_as_high_as_its_control() {
         let ctx = crate::gui::headless::context();

@@ -224,7 +224,7 @@ fn how_it_stands(ui: &mut Ui, theme: &Theme, state: &GuiState, halves: &[Half]) 
     } else {
         ("shield", theme.success(), t("server_settings.security.well").to_string())
     };
-    ui.horizontal_top(|ui| said_row::sentence(ui, theme, icon, ink, &words));
+    ui.horizontal(|ui| said_row::sentence(ui, theme, icon, ink, &words));
 }
 
 /// One half: its name, what it is about, and its lines. The line whose button was pressed.

@@ -69,6 +69,7 @@ fn a_member_is_muted_by_a_switch_and_the_page_says_so() {
 
 /// PLAYING IS A SWITCH OF ITS OWN, for admins only, and says by itself that somebody can't: what they write is
 /// another matter, and stays as it is.
+/// Seen red 2026-12-25 with the list not asked for again after somebody was kept out.
 #[test]
 fn an_admin_keeps_somebody_out_of_the_game_and_not_out_of_the_chat() {
     let (mut p, sent) = at_members("admin", TALL);
@@ -138,6 +139,7 @@ fn a_role_is_given_and_an_admins_asks_first() {
 /// WHO HAS POWERS HERE, for admins: one press leaves only those in the list, a key nobody goes by the name of too. Of
 /// that one only the role is offered, sent by the letters the server knows it by; once it is gone, the server is asked
 /// again and they leave the page. A moderator has no such choice.
+/// Seen red 2026-12-25 with the list not asked for again after a role was taken away.
 #[test]
 fn those_with_powers_can_be_seen_alone_and_a_nameless_key_loses_its_role() {
     let powers = t("server_settings.members.powers");

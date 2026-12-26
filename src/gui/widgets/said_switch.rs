@@ -46,6 +46,7 @@ mod tests {
     use super::*;
 
     /// THE BOX IS LEVEL WITH THE NAME BESIDE IT, on a desktop and where a finger needs a bigger one.
+    /// Seen red 2026-12-25 with the box at the top of the row.
     #[test]
     fn the_box_is_level_with_its_name() {
         let ctx = crate::gui::headless::context();

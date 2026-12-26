@@ -39,6 +39,7 @@ fn a_press_gives_it_back() {
 
 /// ONE ROW FOR A PERSON with a phone and a computer, and the press gives both back. Whoever may not play is in the list
 /// too, with why.
+/// Seen red 2026-12-25 with a row for each device whose name is written otherwise.
 #[test]
 fn somebody_with_two_devices_is_one_row() {
     let (mut p, sent) = connected_as("admin", Vec2::new(1600.0, 1600.0));

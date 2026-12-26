@@ -12,7 +12,7 @@ use crate::gui::theme::Theme;
 const BESIDE: f32 = 26.0;
 
 /// One sentence for all of it, over the rows: in the headings' size, behind its picture, and beside that when it takes
-/// a second line. For the caller's `horizontal_top`.
+/// a second line. For the caller's `horizontal`.
 pub fn sentence(ui: &mut Ui, theme: &Theme, icon: &str, ink: Color32, words: &str) {
     let line = ui.fonts_mut(|f| f.row_height(&egui::FontId::proportional(theme.font_size_heading)));
     let (at, _) = ui.allocate_exact_size(Vec2::splat(line), egui::Sense::hover());
