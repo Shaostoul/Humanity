@@ -5516,7 +5516,7 @@ Press F12 anywhere in the game and what is on the screen is saved as a picture n
 - Design: docs/design/camera-blur.md section 5
 
 ### Astral Projection: Out of Your Body as a Ghost (2026-12-26)
-Press F9 in a world of your own: your body stays where it is, eyes shut, and you rise out of it as a see-through ghost and fly, through walls too, up to 10 km away. F9 again asks whether to be pulled back, gliding, to be back at once, or, with the cheats on, to bring your body to where you are. Hurt, short of air or moved, your body pulls you back by itself and a message says why. Not in the shared world yet, where nobody could see you.
+Press F9 in a world of your own: your body stays where it is, eyes shut, and you rise out of it as a see-through ghost and fly, through walls too, up to 10 km away; a thread of light leads back to your body. F9 again asks whether to be pulled back, gliding, to be back at once, or, with the cheats on, to bring your body to where you are. Hurt, short of air or moved, your body pulls you back by itself and a message says why. Not in the shared world yet, where nobody could see you.
 - Native: `src/engine/astral.rs`, `src/gui/pages/astral.rs`, `src/engine/ghost.rs`. Native only: the website has no 3D world to fly in.
 - Data: `data/gui/astral_projection.ron`, `data/keybinds.toml` (`leave_body`)
 - Design: docs/design/astral-projection.md

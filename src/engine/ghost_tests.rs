@@ -119,7 +119,7 @@ fn from_outside_it_is_whole() {
 }
 
 fn told(marks: &[(&str, f32)], t: f32) -> Told {
-    Told { from_camera: Vec3::ZERO, ahead: Vec3::NEG_Z, up: Vec3::Y, way: Vec3::NEG_X, pace: 0.5, marks: marks.iter().map(|(m, s)| ((*m).to_string(), *s)).collect(), t, glass_m: None, sleeper: None, color: None, there: 1.0 }
+    Told { from_camera: Vec3::ZERO, ahead: Vec3::NEG_Z, up: Vec3::Y, way: Vec3::NEG_X, pace: 0.5, marks: marks.iter().map(|(m, s)| ((*m).to_string(), *s)).collect(), t, glass_m: None, sleeper: None, color: None, there: 1.0, thread: Vec::new() }
 }
 
 /// A body made of two rows of points where the arms are, for the sparks to come off.
