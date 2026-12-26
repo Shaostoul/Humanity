@@ -8,11 +8,9 @@ humilis-3        0.5  14  h=12.5 mixed=450 top=1050 inv=0.03 radius=380 patch=0.
 congestus-1      1.3  20  h=30 nz=160 mixed=600 top=4300 lapse=3.2e-3 dry=2.6e-6 radius=600 patch=0.45 shear=1.0e-3 q=16.5e-3 seed=13 light=1550
 congestus-2      1.3  18  h=30 nz=160 mixed=600 top=4300 lapse=3.2e-3 dry=2.6e-6 radius=640 patch=0.5 shear=0.5e-3 q=16.5e-3 seed=43 light=1550
 congestus-3      1.3  19  h=30 nz=160 mixed=600 top=4300 lapse=3.3e-3 dry=2.6e-6 radius=560 patch=0.55 shear=0.8e-3 q=16.5e-3 seed=61 light=1550
-congestus-4      1.3  23  h=30 nz=224 mixed=600 top=5800 lapse=3.2e-3 dry=2.4e-6 radius=700 patch=0.4 shear=0.6e-3 q=16.6e-3 seed=71 light=1550
-congestus-5      1.3  21  h=30 nz=224 mixed=600 top=5800 lapse=3.0e-3 dry=2.4e-6 radius=760 patch=0.6 shear=0.3e-3 q=16.6e-3 seed=29 light=1550
-stratocumulus-1  0.15 30  h=32 nz=64 mixed=500 top=950 inv=0.04 lapse=2.0e-3 dry=1.2e-6 radius=1100 patch=0.2 shear=0.8e-3 q=16.4e-3 seed=7 light=3000
-stratocumulus-2  0.15 34  h=32 nz=64 mixed=500 top=950 inv=0.04 lapse=2.0e-3 dry=1.2e-6 radius=1200 patch=0.18 shear=1.2e-3 q=16.4e-3 seed=17 light=3000
-stratocumulus-3  0.15 27  h=32 nz=64 mixed=500 top=1000 inv=0.04 lapse=2.0e-3 dry=1.2e-6 radius=1000 patch=0.22 shear=0.4e-3 q=16.4e-3 seed=31 light=3000
+stratocumulus-1  0.15 30  h=16 n=256 nz=96 mixed=500 top=950 inv=0.04 lapse=2.0e-3 dry=1.2e-6 radius=1100 patch=0.2 shear=0.8e-3 q=16.4e-3 seed=7 light=3000
+stratocumulus-2  0.15 34  h=16 n=256 nz=96 mixed=500 top=950 inv=0.04 lapse=2.0e-3 dry=1.2e-6 radius=1200 patch=0.18 shear=1.2e-3 q=16.4e-3 seed=17 light=3000
+stratocumulus-3  0.15 27  h=16 n=256 nz=96 mixed=500 top=1000 inv=0.04 lapse=2.0e-3 dry=1.2e-6 radius=1000 patch=0.22 shear=0.4e-3 q=16.4e-3 seed=31 light=3000
 cumulonimbus-1   1.1  35  h=90 n=256 nz=160 mixed=600 top=9300 lapse=3.4e-3 inv=0.03 above=0.02 dry=1.5e-6 radius=2300 patch=0.9 shear=0.6e-3 q=17.0e-3 seed=19 light=6900
 cumulonimbus-2   1.1  32  h=90 n=256 nz=160 mixed=600 top=9300 lapse=3.3e-3 inv=0.03 above=0.02 dry=1.5e-6 radius=2000 patch=1.0 shear=0.3e-3 q=17.0e-3 seed=5 light=6900
 cumulonimbus-3   1.1  30  h=90 n=256 nz=160 mixed=600 top=9300 lapse=3.2e-3 inv=0.03 above=0.02 dry=1.5e-6 radius=1700 patch=1.2 shear=0.8e-3 q=17.0e-3 seed=53 light=6900
