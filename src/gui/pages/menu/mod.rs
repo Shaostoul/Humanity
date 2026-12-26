@@ -224,7 +224,9 @@ fn header(ctx: &egui::Context, theme: &Theme, state: &mut GuiState) {
             if spelled {
                 p.text(egui::pos2(r.left() + 8.0 + icon + 6.0, r.center().y), egui::Align2::LEFT_CENTER, words, FontId::proportional(size), theme.text_primary());
             }
-            if resp.called(words).hint("menu.back_hint").clicked() && !state.back() {
+            // Named over its hint only where the word is not written on it.
+            let resp = if spelled { resp.hint("menu.back_hint") } else { resp.called(words).hint("menu.back_hint") };
+            if resp.clicked() && !state.back() {
                 // Nothing under the Menu (it was the first step): Home, the breadcrumb's home
                 // category (the first category is Life since the order of 2026-12-11).
                 let menu = crate::gui::navigation::menu();
