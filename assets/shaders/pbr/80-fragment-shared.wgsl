@@ -642,6 +642,11 @@ var<private> g_pictured: f32 = 0.0;
 var<private> g_bar: f32 = 0.0;
 var<private> g_bar_way: vec3<f32> = vec3<f32>(0.0);
 var<private> g_bar_colour: vec3<f32> = vec3<f32>(0.0);
+// How much of those bars is deep arches, 0 to 1. An arch is a box: from any slant you see its side, which the light
+// from straight over it never touches, so lit as a round bar it was pale where it is all but black (BUG-NEW-18). The
+// way that side faces, and how much of what you see of an arch it is.
+var<private> g_arch: f32 = 0.0;
+var<private> g_arch_side: vec4<f32> = vec4<f32>(0.0);
 // How rough their coat is: the look they have as themselves (data/ship/looks.ron, dark_bronze_steel).
 const SHIP_BAR_ROUGH: f32 = 0.5;
 
@@ -909,7 +914,15 @@ fn frag_tail(in: VertexOutput, s: FragSetup) -> vec4<f32> {
     }
     lo = lo * sun_seen * sun_gate * g_relief_lit;
     if (g_bar > 0.0) {
-        lo = mix(lo, ship_bar_lit(g_bar_way, view_dir, normalize(key_dir), g_bar_colour, SHIP_BAR_ROUGH, f0) * bsun.rgb * (bsun.w * select(1.0, sun_seen, sun_ndl > 0.0) * sun_gate), g_bar);
+        var bars = ship_bar_lit(g_bar_way, view_dir, normalize(key_dir), g_bar_colour, SHIP_BAR_ROUGH, f0);
+        if (g_arch > 0.0) {
+            let top = normal * select(-1.0, 1.0, dot(normal, view_dir) >= 0.0);
+            let one = vec3<f32>(1.0);
+            let box = mix(evaluate_light(key_dir, one, 1.0, top, view_dir, g_bar_colour, 0.0, SHIP_BAR_ROUGH, f0),
+                evaluate_light(key_dir, one, 1.0, g_arch_side.xyz, view_dir, g_bar_colour, 0.0, SHIP_BAR_ROUGH, f0), g_arch_side.w);
+            bars = mix(bars, box, g_arch);
+        }
+        lo = mix(lo, bars * bsun.rgb * (bsun.w * select(1.0, sun_seen, sun_ndl > 0.0) * sun_gate), g_bar);
     }
     // What comes through an ear or a finger from behind.
     if (HAS_FINISHES && g_finish && HAS_SHADOW_ATLAS && shadow_table[0].z > 0.5) {
@@ -1204,11 +1217,21 @@ fn frag_tail(in: VertexOutput, s: FragSetup) -> vec4<f32> {
             indirect = indirect + ring_along(in.world_position, n, bsun_open) * (seen.x * 0.5);
             gloss = gloss + ring_gloss(in.world_position, n, view_dir, f0, SHIP_BAR_ROUGH, seen) * 0.5;
         }
+        if (g_arch > 0.0) {
+            // A deep arch's two faces, as above.
+            let top = normal * select(-1.0, 1.0, dot(normal, view_dir) >= 0.0);
+            let faces = g_arch_side;
+            let box = mix(ring_env(in.world_position, top, seen), ring_env(in.world_position, faces.xyz, seen), faces.w);
+            let shine = mix(ring_gloss(in.world_position, top, view_dir, f0, SHIP_BAR_ROUGH, seen),
+                ring_gloss(in.world_position, faces.xyz, view_dir, f0, SHIP_BAR_ROUGH, seen), faces.w);
+            indirect = mix(indirect, box, g_arch);
+            gloss = mix(gloss, shine, g_arch);
+        }
         indirect = max(indirect, floor_light);
         gloss = gloss * g_bar;
     // A model's clear glass (a shower's panel) mirrors its room too, so it has to know which one.
     } else if (HAS_ROOM_GI && !under_sky && !screen_emitter && (out_alpha >= 0.999 || film_t > 0.0 || (HAS_ROOM_SPECULAR && g_shiny))) {
-        let room_light = room_gi_irradiance(in.world_position, normal);
+        let room_light = room_gi_irradiance(in.world_position, normalize(in.world_normal), normal);
         room_row = i32(room_light.a) - 1;
         var room_rgb = room_light.rgb;
         var open_air = true;
@@ -1271,7 +1294,8 @@ fn frag_tail(in: VertexOutput, s: FragSetup) -> vec4<f32> {
         if (under_sky) {
             before = sky_ambient(dir, frag_up);
         }
-        if (HAS_ROOM_GI && in.inst_data.y > 0.5) {
+        // Not on a copy (x over 0): there y is its shade, about 1, and every far home's glass mirrored room 1 (BUG-NEW-13).
+        if (HAS_ROOM_GI && in.inst_data.x <= 0.0 && in.inst_data.y > 0.5) {
             before = pane_room_light(in.inst_data.y, in.world_position, dir);
         }
         let back = pane_mirror(normal, view_dir);

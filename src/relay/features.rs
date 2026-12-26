@@ -1996,14 +1996,13 @@ mod tests {
     /// was given, so the tests written for a ship of homesteads count the homesteads. Since
     /// 2026-12-18 every plot of the shipped ship is a homestead.)
     fn ship_plot_ids() -> Vec<String> {
-        let ship = humanity_ship::ship_structure::ShipStructure::load_ship_file(std::path::Path::new("data"))
-            .expect("the ship file loads");
+        let ship = humanity_ship::ship_structure::ShipPlots::load(std::path::Path::new("data")).expect("the ship loads");
         let kind = humanity_ship::starts::Starts::load(std::path::Path::new("data")).default_start().plot_kind.clone();
-        ship.plots.iter().filter(|p| p.kind == kind).map(|p| p.id.clone()).collect()
+        ship.nearest_first().filter(|p| p.kind == kind).map(|p| p.id.clone()).collect()
     }
 
     /// The second and the third home the ship gives out, by its own order: which they are goes by the columns
-    /// data/ship/homes.ron has open. The second is across Main Street from r0-32-0.
+    /// data/ship/homes.ron has open. The second, r0-32-0, stands back to back with the first.
     fn next_homes() -> (String, String) {
         let ids = ship_plot_ids();
         (ids[1].clone(), ids[2].clone())
@@ -2307,7 +2306,8 @@ mod tests {
             assert!(on(x, plot.origin.0, plot.size.0) && on(z, plot.origin.2, plot.size.2), "household {n} arrives on {}, at {:?}", plot.id, got.spawn);
             assert!(given.insert(plot.id.clone()), "{} is given out twice", plot.id);
         }
-        let free = world.plot_ids_of_kind(&world.starts.default_start().plot_kind);
+        // (All but the one nobody is ever given, the hens'.)
+        let free = crate::relay::handlers::homes_away::homes_for(&world, &state.db, &world.starts.default_start().plot_kind, "");
         assert_eq!(state.db.free_of(&world.ship_plots.ship_id, &free).expect("the count"), 0, "homes nobody was given");
     }
 
@@ -2527,7 +2527,7 @@ mod tests {
         let (state, port, server, clock, _path) = relay_with_two_kinds("two_kinds").await;
         let (cottages, homesteads) = {
             let w = state.game_world.read().await;
-            let ids = |k: &str| w.plot_ids_of_kind(k).iter().map(|s| s.to_string()).collect::<Vec<_>>();
+            let ids = |k: &str| crate::relay::handlers::homes_away::homes_for(&w, &state.db, k, "").iter().map(|s| s.to_string()).collect::<Vec<_>>();
             (ids(SECOND_KIND), ids("homestead"))
         };
         let (mut ann, ann_key) = bind_socket(&state, port, [190u8; 32], Some("HomeAnn"), 1).await;
@@ -2687,7 +2687,7 @@ mod tests {
         let (state, port, server) = relay_on(&path).await;
         let (mut sock, walker_key) = bind_socket(&state, port, [93u8; 32], Some("ShipWalker"), 1).await;
         let w = welcome_after_join(&mut sock, "ShipWalker").await;
-        assert_eq!(welcome_plot(&w).as_deref(), Some("r0-32-0"), "the first joiner holds r0-32-0");
+        assert_eq!(welcome_plot(&w).as_deref(), Some("r0-33-0"), "the first joiner holds r0-33-0");
 
         let ship = humanity_ship::ship_structure::ShipStructure::ship_for_relay(std::path::Path::new("data")).expect("the ship loads");
         let ship_rooms = crate::relay::handlers::ship_world::shared_rooms(&ship);
@@ -2712,10 +2712,10 @@ mod tests {
         for must in ["commons", "mess-hall", "recreation", "town-centre", "gs-hall", "gs-barracks", "gs-medbay", "council-chamber", "town-square", "commons-2", "mess-hall-2", humanity_ship::ring_plots::SPINE_ID] {
             assert!(rooms.iter().any(|r| r == must), "{must} is one of the ship's rooms: {rooms:?}");
         }
-        let (_, street) = ship_plots.door_zones.iter().find(|(p, _)| p == "r0-32-0").expect("r0-32-0's street");
+        let (_, street) = ship_plots.door_zones.iter().find(|(p, _)| p == "r0-33-0").expect("r0-33-0's street");
         assert!(rooms.contains(street), "their street {street} is one of the rooms told: {rooms:?}");
         let q = &w["current_quest"];
-        assert_eq!(q["home_plot"], "r0-32-0", "their quest names their plot: {q}");
+        assert_eq!(q["home_plot"], "r0-33-0", "their quest names their plot: {q}");
         let places = ship_rooms.iter().filter(|r| crate::relay::handlers::ship_world::is_quest_place(r)).count();
         assert_eq!(q["total_rooms"], serde_json::json!(places + 1), "every place and home: {q}");
 
@@ -2744,7 +2744,7 @@ mod tests {
         // Every place, visited in the world itself: at a spot of
         // the place that is in no smaller room (the Commons' middle is clear of its mess hall and
         // recreation room; General Services' is in its barracks).
-        let own_street = ship_plots.door_zones.iter().find(|(p, _)| p == "r0-32-0").map(|(_, z)| z.clone()).expect("r0-32-0's street");
+        let own_street = ship_plots.door_zones.iter().find(|(p, _)| p == "r0-33-0").map(|(_, z)| z.clone()).expect("r0-33-0's street");
         let spine = humanity_ship::ring_plots::SPINE_ID;
         let (street_room, spine_room) = {
             let mut world = state.game_world.write().await;
@@ -2763,7 +2763,7 @@ mod tests {
             (find(&own_street), find(spine))
         };
         // From their door into their own street, out onto Main Street, and home.
-        let door = game_spawn_on("r0-32-0");
+        let door = game_spawn_on("r0-33-0");
         let street_at = crate::relay::handlers::ship_world::room_point(&street_room, None);
         let spine_at = [street_at[0], street_at[1], spine_room.position[2] + spine_room.size[2] * 0.5];
         // (where, the room, the quest's last step, whether stepping in counts a visit)
@@ -2852,8 +2852,8 @@ mod tests {
 
         // To the stores from the door, walked in legs of 15 m half a second apart under the
         // relay's speed check. (Until 2026-12-18 two steps, by the seed ship's Commons at (66, 1.7,
-        // 40), each short enough to pass; the generated ship's mess hall is 95 m from r0-32-0's door.)
-        walk_steps(&mut sock, game_spawn_on("r0-32-0"), [at[0] + 1.0, 1.7, at[2] + 1.0]).await;
+        // 40), each short enough to pass; the generated ship's mess hall is 95 m from r0-33-0's door.)
+        walk_steps(&mut sock, game_spawn_on("r0-33-0"), [at[0] + 1.0, 1.7, at[2] + 1.0]).await;
         tokio::time::sleep(std::time::Duration::from_millis(300)).await;
         let stock = state.game_world.read().await.entities[&store_id].components["meals"].as_f64().unwrap();
 
@@ -3138,7 +3138,7 @@ mod tests {
     }
 
     /// GAME MESSAGES GO ONLY TO THE PLAYERS WHO HAVE THE MOVER IN VIEW, never to a socket that
-    /// is only chatting: with a 50 m view, the players at the two front doors (99 m apart) are
+    /// is only chatting: with a 10 m view, the players at the two front doors (16 m apart, back to back) are
     /// sent nothing of each other's steps, and the chatting socket nothing at all; once the view
     /// is the shipped 250 m, the next step brings the mover into the other's view (sent whole,
     /// `game_in_view`) and its moves follow, while the chatting socket still gets none.
@@ -3157,7 +3157,7 @@ mod tests {
                 (world.rules.delivery.in_view_m, world.rules.delivery.out_of_view_m) = (in_m, out_m);
             }
         };
-        view(50.0, 60.0).await;
+        view(10.0, 12.0).await;
         let (mut a, _) = bind_socket(&state, port, [103u8; 32], Some("ViewA"), 1).await;
         let (mut b, b_key) = bind_socket(&state, port, [104u8; 32], Some("ViewB"), 1).await;
         let (mut chat, _) = bind_socket(&state, port, [105u8; 32], Some("OnlyChat"), 1).await;
@@ -3166,7 +3166,7 @@ mod tests {
         let door_b = relay_position(&state, &b_key).await;
         step_applied(&mut b, [door_b[0], door_b[1], door_b[2] + 0.5], 0).await;
         let to_a: Vec<Value> = game_messages_for(&mut a, 600).await.into_iter().filter(|g| g["type"] == "game_moves").collect();
-        assert!(to_a.is_empty(), "a player 99 m away, out of view, was sent the step: {to_a:?}");
+        assert!(to_a.is_empty(), "a player 16 m away, out of view, was sent the step: {to_a:?}");
         let to_chat: Vec<Value> = game_messages_for(&mut chat, 300).await.into_iter().filter(|g| g["type"] == "game_moves" || g["type"] == "game_npc_update").collect();
         assert!(to_chat.is_empty(), "a socket that is only chatting was sent game moves: {to_chat:?}");
 
@@ -3224,7 +3224,9 @@ mod tests {
         tokio::time::sleep(std::time::Duration::from_millis(2500)).await;
         let w = welcome_after_join(&mut a, "JoinAgain").await;
         assert_eq!(w["rejoin"], serde_json::json!(true), "the relay found them in the world");
-        let far = [door[0], door[1], door[2] + 60.0];
+        // 60 m off along Main Street, where everyone may walk: in a home no step would be taken, whatever its length (home_doors.rs).
+        let across = -5.75 - door[2];
+        let far = [door[0] + (60.0f32 * 60.0 - across * across).sqrt(), door[1], door[2] + across];
         step_applied(&mut a, far, 0).await;
         let c = next_game_of(&mut a, &["game_position_correction"]).await;
         let held = relay_position(&state, &key).await;
@@ -4295,7 +4297,9 @@ mod tests {
         let w = welcome_after_join_with(&mut a, "PlotOwnDoor", serde_json::json!({ "home_spawn": [12.5, 30.0] })).await;
         let id = welcome_plot(&w).expect("a plot");
         let p = ship.plots.iter().find(|p| p.id == id).unwrap();
-        let want = [p.origin.0 + 12.5, p.origin.1 + 1.7, p.origin.2 + 30.0];
+        // The first home handed out is on an odd row, and stands turned half round with its door (`Plot::home_to_ship`).
+        assert!(p.half_turn(), "home number 1 stands turned half round: {id}");
+        let want = p.home_to_ship(glam::Vec3::new(12.5, 1.7, 30.0)).to_array();
         let at = relay_position(&state, &a_key).await;
         assert!(dist(at, want) < 1e-3, "a join naming its door at (12.5, 30) on {id} spawned at {at:?}, not {want:?}");
 
@@ -4303,8 +4307,7 @@ mod tests {
         let w = welcome_after_join_with(&mut b, "PlotWildDoor", serde_json::json!({ "home_spawn": [1000.0, -5.0] })).await;
         let id = welcome_plot(&w).expect("a plot");
         let p = ship.plots.iter().find(|p| p.id == id).unwrap();
-        // The edge of the home's own file: a home on an odd row stands turned half round (`Plot::home_to_ship`).
-        assert!(p.half_turn(), "the second plot handed out is across the street: {id}");
+        // The edge of the home's own file.
         let want = p.home_to_ship(glam::Vec3::new(p.size.0, 1.7, 0.0)).to_array();
         let at = relay_position(&state, &b_key).await;
         assert!(dist(at, want) < 1e-3, "a door at (1000, -5) on {id} spawned at {at:?}, not on the plot's edge {want:?}");
@@ -4850,8 +4853,8 @@ mod tests {
 
     /// A BUILD ON YOUR OWN PLOT REACHES THE NEIGHBOUR, AND A BUILD IN THEIRS IS REFUSED (the
     /// design's named case, the operator's "build only in your own home", 2026-10-03). Ann holds
-    /// r0-32-0 and Bo the second home, each other's neighbours. Ann's foundation on r0-32-0 is kept: her answer carries
-    /// her request's number and `mine`, and Bo, who has r0-32-0 in view, is sent the same piece with
+    /// r0-33-0 and Bo the second home, each other's neighbours. Ann's foundation on r0-33-0 is kept: her answer carries
+    /// her request's number and `mine`, and Bo, who has r0-33-0 in view, is sent the same piece with
     /// neither. Bo's foundation inside Ann's plot is refused `not_allowed` / `not_your_plot` with
     /// the one sentence for it, and nothing of it reaches Ann. One row is kept.
     ///
@@ -4865,14 +4868,14 @@ mod tests {
         let clock = limit_clock(&state);
         let (mut ann, _, ann_plot) = joiner(&state, port, 41, "BuildAnn").await;
         let (mut bo, _, bo_plot) = joiner(&state, port, 42, "BuildBo").await;
-        assert_eq!((ann_plot.as_deref(), bo_plot.as_deref()), (Some("r0-32-0"), Some(second.as_str())));
+        assert_eq!((ann_plot.as_deref(), bo_plot.as_deref()), (Some("r0-33-0"), Some(second.as_str())));
 
         // (Spots inside the generated ship's 21 x 34 m plots since 2026-12-18; the seed ship's
         // were 55 x 89 m, and Ann built at (48, 0, 36), Bo at (40, 0, 36).)
-        send_json(&mut ann, build_msg(7, "plot:r0-32-0", "wood_foundation", [14.0, 0.0, 26.0], 0)).await;
+        send_json(&mut ann, build_msg(7, "plot:r0-33-0", "wood_foundation", [14.0, 0.0, 26.0], 0)).await;
         let hers = answer(&mut ann, 7).await;
         assert_eq!(hers["type"], "game_built", "Ann's build on her own plot: {hers}");
-        assert_eq!((hers["frame"].as_str(), hers["piece"]["mine"].as_bool()), (Some("plot:r0-32-0"), Some(true)), "{hers}");
+        assert_eq!((hers["frame"].as_str(), hers["piece"]["mine"].as_bool()), (Some("plot:r0-33-0"), Some(true)), "{hers}");
         assert_eq!(hers["piece"]["position"], serde_json::json!([14.0, 0.0, 26.0]), "{hers}");
         let id = hers["piece"]["piece_id"].as_u64().expect("a piece number");
         let theirs = next_game_of(&mut bo, &["game_built"]).await.expect("Bo, Ann's neighbour, is told of her piece");
@@ -4881,14 +4884,14 @@ mod tests {
         assert_eq!(theirs["seq"], hers["seq"]);
 
         later(&clock);
-        send_json(&mut bo, build_msg(9, "plot:r0-32-0", "wood_foundation", [6.0, 0.0, 26.0], 0)).await;
+        send_json(&mut bo, build_msg(9, "plot:r0-33-0", "wood_foundation", [6.0, 0.0, 26.0], 0)).await;
         let r = answer(&mut bo, 9).await;
         assert_eq!(r["type"], "game_build_refused", "Bo's build inside Ann's plot is refused: {r}");
         assert_eq!((r["action"].as_str(), r["reason"].as_str(), r["why"].as_str()), (Some("build"), Some("not_allowed"), Some("not_your_plot")), "{r}");
         assert_eq!(r["message"], sentence("build", "Wood Foundation", "not_allowed", Some("not_your_plot")));
         let to_ann = shared_build_messages_for(&mut ann, 400).await;
         assert!(to_ann.is_empty(), "a refused build reached Ann: {to_ann:?}");
-        assert_eq!(rows_in(&state, "plot:r0-32-0"), vec![id], "one row: Ann's");
+        assert_eq!(rows_in(&state, "plot:r0-33-0"), vec![id], "one row: Ann's");
 
         for mut s in [ann, bo] {
             s.close(None).await.ok();
@@ -4897,11 +4900,11 @@ mod tests {
     }
 
     /// ONLY THE HOLDER TAKES DOWN WHAT STANDS ON THEIR PLOT (and the server's admins anything).
-    /// On Ann's r0-32-0 stand her foundation and a piece someone else put up there (with her permit,
+    /// On Ann's r0-33-0 stand her foundation and a piece someone else put up there (with her permit,
     /// say). Bo, a visitor, cannot take down hers: refused `not_allowed` / `not_your_plot`, the
     /// one take-down sentence, and it still stands. Ann takes down the other one, whoever built
     /// it; Ada, an admin, takes down Ann's. Each answer carries its request's number, and the
-    /// players with r0-32-0 in view are told without it. No row is left.
+    /// players with r0-33-0 in view are told without it. No row is left.
     ///
     /// Seen red 2026-10-05 with `may_remove` answering Ok to everyone: "Bo, a visitor, cannot take
     /// down Ann's foundation: {\"frame\":\"plot:r0-32-0\",...,\"type\":\"game_unbuilt\"}".
@@ -4915,9 +4918,9 @@ mod tests {
         let (mut ada, ada_key, _) = joiner(&state, port, 45, "TakeAda").await;
         state.db.set_role(&ada_key, "admin").expect("make admin");
 
-        send_json(&mut ann, build_msg(1, "plot:r0-32-0", "wood_foundation", [6.0, 0.0, 20.0], 0)).await;
+        send_json(&mut ann, build_msg(1, "plot:r0-33-0", "wood_foundation", [6.0, 0.0, 20.0], 0)).await;
         let hers = answer(&mut ann, 1).await["piece"]["piece_id"].as_u64().expect("Ann's foundation is kept");
-        let other = keep_pieces(&state, "plot:r0-32-0", 1, "did:hum:SomeoneWithHerPermit").await[0];
+        let other = keep_pieces(&state, "plot:r0-33-0", 1, "did:hum:SomeoneWithHerPermit").await[0];
 
         later(&clock);
         send_json(&mut bo, unbuild_msg(2, hers)).await;
@@ -4925,14 +4928,14 @@ mod tests {
         assert_eq!(r["type"], "game_build_refused", "Bo, a visitor, cannot take down Ann's foundation: {r}");
         assert_eq!((r["action"].as_str(), r["reason"].as_str(), r["why"].as_str()), (Some("unbuild"), Some("not_allowed"), Some("not_your_plot")), "{r}");
         assert_eq!(r["message"], sentence("unbuild", "Wood Foundation", "not_allowed", Some("not_your_plot")));
-        assert!(rows_in(&state, "plot:r0-32-0").contains(&hers), "it still stands");
+        assert!(rows_in(&state, "plot:r0-33-0").contains(&hers), "it still stands");
 
         later(&clock);
         send_json(&mut ann, unbuild_msg(3, other)).await;
         let took = answer(&mut ann, 3).await;
         assert_eq!((took["type"].as_str(), took["piece_id"].as_u64()), (Some("game_unbuilt"), Some(other)), "Ann takes down a piece she did not build: {took}");
         let seen = next_frame_with(&mut bo, |v| game_payload(v).filter(|g| g["type"] == "game_unbuilt" && g["piece_id"] == other)).await;
-        let seen = seen.expect("Bo, with r0-32-0 in view, is told");
+        let seen = seen.expect("Bo, with r0-33-0 in view, is told");
         assert!(seen.get("req_id").is_none(), "without Ann's request number: {seen}");
 
         later(&clock);
@@ -4941,7 +4944,7 @@ mod tests {
         assert_eq!((took["type"].as_str(), took["piece_id"].as_u64()), (Some("game_unbuilt"), Some(hers)), "Ada, an admin, takes down Ann's: {took}");
         let told = next_frame_with(&mut ann, |v| game_payload(v).filter(|g| g["type"] == "game_unbuilt" && g["piece_id"] == hers)).await;
         assert!(told.is_some_and(|t| t.get("req_id").is_none()), "Ann is told her piece came down");
-        assert!(rows_in(&state, "plot:r0-32-0").is_empty(), "no row is left");
+        assert!(rows_in(&state, "plot:r0-33-0").is_empty(), "no row is left");
 
         for mut s in [ann, bo, ada] {
             s.close(None).await.ok();
@@ -4951,12 +4954,12 @@ mod tests {
 
     /// A HOUSEHOLD PERMIT LETS ITS HOLDER BUILD, AND TAKE DOWN ONLY THEIR OWN (ship homes section
     /// 4; the permit is checked without being stored, pq_crypto.rs `verify_plot_permit`). Ann
-    /// holds r0-32-0, Cy the second home and Bo the third. Ann signs Bo a 30-day permit for r0-32-0, naming THIS relay's own
-    /// did:hum (its /api/server-info `server_did`): Bo's foundation on r0-32-0 is kept and is his
+    /// holds r0-33-0, Cy the second home and Bo the third. Ann signs Bo a 30-day permit for r0-33-0, naming THIS relay's own
+    /// did:hum (its /api/server-info `server_did`): Bo's foundation on r0-33-0 is kept and is his
     /// (`mine`); he cannot take down the foundation Ann put up beside it (`not_your_piece`), and
     /// she can take down his. Refused, each with its own `why`, and nothing kept: a permit that has
-    /// run out (`permit_expired`); one Cy signed for r0-32-0, which Cy does not hold
-    /// (`permit_not_from_holder`); Ann's r0-32-0 permit used on Cy's plot (`permit_bad`: the relay
+    /// run out (`permit_expired`); one Cy signed for r0-33-0, which Cy does not hold
+    /// (`permit_not_from_holder`); Ann's r0-33-0 permit used on Cy's plot (`permit_bad`: the relay
     /// checks it against its own facts, never what the permit says it is for); one Ann gave on
     /// another server (`permit_bad`); and no permit at all (`not_your_plot`).
     ///
@@ -4973,19 +4976,19 @@ mod tests {
         let (mut ann, ann_key, _) = joiner(&state, port, 46, "PermitAnn").await;
         let (cy, cy_key, _) = joiner(&state, port, 47, "PermitCy").await;
         let (mut bo, bo_key, bo_plot) = joiner(&state, port, 48, "PermitBo").await;
-        assert_eq!(bo_plot.as_deref(), Some(third.as_str()), "Ann r0-32-0, Cy {second}, Bo {third}");
+        assert_eq!(bo_plot.as_deref(), Some(third.as_str()), "Ann r0-33-0, Cy {second}, Bo {third}");
         let here = crate::relay::audience::test_pass_audience(&state); // a name of this relay any client may use
         let bo_did = crate::relay::storage::plot_owner_id(&bo_key);
         let now = unix_now();
         let day = 86_400;
-        let good = mint_permit(46, &ann_key, &here, "r0-32-0", &bo_did, now + 30 * day, now);
+        let good = mint_permit(46, &ann_key, &here, "r0-33-0", &bo_did, now + 30 * day, now);
 
-        send_json(&mut bo, with_permit(build_msg(1, "plot:r0-32-0", "wood_foundation", [6.0, 0.0, 20.0], 0), &good)).await;
+        send_json(&mut bo, with_permit(build_msg(1, "plot:r0-33-0", "wood_foundation", [6.0, 0.0, 20.0], 0), &good)).await;
         let his = answer(&mut bo, 1).await;
         assert_eq!(his["type"], "game_built", "Bo builds on Ann's plot with her permit: {his}");
         assert_eq!(his["piece"]["mine"], true, "{his}");
         let his = his["piece"]["piece_id"].as_u64().unwrap();
-        send_json(&mut ann, build_msg(2, "plot:r0-32-0", "wood_foundation", [14.0, 0.0, 20.0], 0)).await;
+        send_json(&mut ann, build_msg(2, "plot:r0-33-0", "wood_foundation", [14.0, 0.0, 20.0], 0)).await;
         let hers = answer(&mut ann, 2).await["piece"]["piece_id"].as_u64().expect("Ann's own foundation");
 
         later(&clock);
@@ -4998,11 +5001,11 @@ mod tests {
         assert_eq!(answer(&mut ann, 4).await["type"], "game_unbuilt", "Ann takes down Bo's");
 
         let refused = [
-            ("a permit that has run out", "plot:r0-32-0", Some(mint_permit(46, &ann_key, &here, "r0-32-0", &bo_did, now - day, now - 10 * day)), "permit_expired"),
-            ("a permit from Cy, who does not hold r0-32-0", "plot:r0-32-0", Some(mint_permit(47, &cy_key, &here, "r0-32-0", &bo_did, now + day, now)), "permit_not_from_holder"),
-            ("Ann's r0-32-0 permit on Cy's plot", second_frame.as_str(), Some(good.clone()), "permit_bad"),
-            ("a permit Ann gave on another server", "plot:r0-32-0", Some(mint_permit(46, &ann_key, "another.example", "r0-32-0", &bo_did, now + day, now)), "permit_bad"),
-            ("no permit at all", "plot:r0-32-0", None, "not_your_plot"),
+            ("a permit that has run out", "plot:r0-33-0", Some(mint_permit(46, &ann_key, &here, "r0-33-0", &bo_did, now - day, now - 10 * day)), "permit_expired"),
+            ("a permit from Cy, who does not hold r0-33-0", "plot:r0-33-0", Some(mint_permit(47, &cy_key, &here, "r0-33-0", &bo_did, now + day, now)), "permit_not_from_holder"),
+            ("Ann's r0-33-0 permit on Cy's plot", second_frame.as_str(), Some(good.clone()), "permit_bad"),
+            ("a permit Ann gave on another server", "plot:r0-33-0", Some(mint_permit(46, &ann_key, "another.example", "r0-33-0", &bo_did, now + day, now)), "permit_bad"),
+            ("no permit at all", "plot:r0-33-0", None, "not_your_plot"),
         ];
         for (k, (what, frame, permit, why)) in refused.iter().enumerate() {
             later(&clock);
@@ -5013,7 +5016,7 @@ mod tests {
             assert_eq!((r["type"].as_str(), r["reason"].as_str(), r["why"].as_str()), (Some("game_build_refused"), Some("not_allowed"), Some(*why)), "{what}: {r}");
             assert_eq!(r["message"], sentence("build", "Wood Wall", "not_allowed", Some(*why)), "{what}");
         }
-        assert_eq!(rows_in(&state, "plot:r0-32-0"), vec![hers], "only Ann's own foundation stands on r0-32-0");
+        assert_eq!(rows_in(&state, "plot:r0-33-0"), vec![hers], "only Ann's own foundation stands on r0-33-0");
         assert!(rows_in(&state, second_frame.as_str()).is_empty(), "nothing on Cy's plot");
 
         for mut s in [ann, cy, bo] {
@@ -5050,12 +5053,12 @@ mod tests {
         let clock = limit_clock(&state);
         let (mut ann, ann_key, ann_plot) = joiner(&state, port, 96, "DoorAnn").await;
         let (mut bo, bo_key, _) = joiner(&state, port, 97, "DoorBo").await;
-        assert_eq!(ann_plot.as_deref(), Some("r0-32-0"));
+        assert_eq!(ann_plot.as_deref(), Some("r0-33-0"));
         let (gate, garden) = {
             let w = state.game_world.read().await;
-            let p = w.ship_plots.plot("r0-32-0").cloned().expect("Ann's plot");
+            let p = w.ship_plots.plot("r0-33-0").cloned().expect("Ann's plot");
             let mid = glam::Vec3::from(p.origin) + glam::Vec3::new(p.size.0 * 0.5, 1.7, p.size.2 * 0.5);
-            let gate = glam::Vec3::from(w.outside_of("r0-32-0", mid));
+            let gate = glam::Vec3::from(w.outside_of("r0-33-0", mid));
             (gate.to_array(), (gate + (mid - gate).normalize() * 12.0).to_array())
         };
         stand_at(&state, &bo_key, gate).await;
@@ -5068,9 +5071,9 @@ mod tests {
         let here = crate::relay::audience::test_pass_audience(&state);
         let now = unix_now();
         let grantee = crate::relay::storage::plot_owner_id(&bo_key);
-        let mut permit = mint_permit(96, &ann_key, &here, "r0-32-0", &grantee, now + 86_400, now);
+        let mut permit = mint_permit(96, &ann_key, &here, "r0-33-0", &grantee, now + 86_400, now);
         permit.may = humanity_core::build_permission::PermitMay::ComeIn;
-        permit.sig = humanity_protocol::pq_crypto::build_plot_permit(&[96; 32], &here, "r0-32-0", &grantee, "come_in", &permit.serial, permit.expiry, now).expect("minted");
+        permit.sig = humanity_protocol::pq_crypto::build_plot_permit(&[96; 32], &here, "r0-33-0", &grantee, "come_in", &permit.serial, permit.expiry, now).expect("minted");
         later(&clock);
         send_json(&mut bo, permit_check_msg(1, &permit)).await;
         assert_eq!(permit_status_of(&mut bo, 1).await["ok"], true, "Ann's permit works");
@@ -5135,10 +5138,10 @@ mod tests {
 
     /// THE RELAY SAYS WHETHER A PERMIT WORKS, AND TELLS NOTHING ELSE (ship homes 5b, plan sections
     /// 3.5 and 3.11). Bo signs in and, before he joins the shared world, asks whether Ann's permit
-    /// for r0-32-0 works: ask again later (`again`), since a game asks after its welcome. Ann holds r0-32-0
+    /// for r0-33-0 works: ask again later (`again`), since a game asks after its welcome. Ann holds r0-33-0
     /// and Bo the second home. Joined, Bo asks again: it works (`ok` and nothing more). A second check within
     /// 200 ms is `again`. Nothing is stored (every table keeps its count of rows), and Ann and a
-    /// bystander admin are sent nothing at all. Ann steps out and the admin gives r0-32-0 back: the same
+    /// bystander admin are sent nothing at all. Ann steps out and the admin gives r0-33-0 back: the same
     /// permit now answers `permit_not_from_holder`, with its words, which name nobody. The relay's
     /// log has the two lines the proof rig reads, and no line the checks wrote carries any of the
     /// three keys, their first 16 characters, or their `did:hum`. (Older lines in the same log do
@@ -5166,14 +5169,14 @@ mod tests {
         let (mut bo, bo_key) = bind_socket_from(&state, port, [92u8; 32], Some("CheckBo"), 1, Some("10.55.0.92")).await;
         let here = crate::relay::audience::test_pass_audience(&state); // a name of this relay any client may use
         let now = unix_now();
-        let from_ann = mint_permit(91, &ann_key, &here, "r0-32-0", &crate::relay::storage::plot_owner_id(&bo_key), now + 30 * 86_400, now);
+        let from_ann = mint_permit(91, &ann_key, &here, "r0-33-0", &crate::relay::storage::plot_owner_id(&bo_key), now + 30 * 86_400, now);
 
         send_json(&mut bo, permit_check_msg(1, &from_ann)).await;
         let not_joined = permit_status_of(&mut bo, 1).await;
-        let again = |req_id: u32| serde_json::json!({ "type": "game_permit_status", "req_id": req_id, "plot": "r0-32-0", "ok": false, "again": true });
+        let again = |req_id: u32| serde_json::json!({ "type": "game_permit_status", "req_id": req_id, "plot": "r0-33-0", "ok": false, "again": true });
         assert_eq!(not_joined, again(1), "a check before joining is asked again later");
         let w = welcome_after_join(&mut bo, "CheckBo").await;
-        assert_eq!((ann_plot.as_deref(), welcome_plot(&w).as_deref()), (Some("r0-32-0"), Some(second.as_str())), "Ann r0-32-0, Bo {second}");
+        assert_eq!((ann_plot.as_deref(), welcome_plot(&w).as_deref()), (Some("r0-33-0"), Some(second.as_str())), "Ann r0-33-0, Bo {second}");
         for s in [&mut admin, &mut ann, &mut bo] {
             frames_until_quiet(s, 300).await;
         }
@@ -5184,7 +5187,7 @@ mod tests {
         later(&clock);
         send_json(&mut bo, permit_check_msg(2, &from_ann)).await;
         let works = permit_status_of(&mut bo, 2).await;
-        assert_eq!(works, serde_json::json!({ "type": "game_permit_status", "req_id": 2, "plot": "r0-32-0", "ok": true }), "Ann's permit for Bo works");
+        assert_eq!(works, serde_json::json!({ "type": "game_permit_status", "req_id": 2, "plot": "r0-33-0", "ok": true }), "Ann's permit for Bo works");
         send_json(&mut bo, permit_check_msg(3, &from_ann)).await;
         assert_eq!(permit_status_of(&mut bo, 3).await, again(3), "a second check within 200 ms is asked again later");
         for (who, sock) in [("Ann", &mut ann), ("the admin", &mut admin)] {
@@ -5198,17 +5201,17 @@ mod tests {
         // Ann steps out, and the admin gives her plot back.
         send_json(&mut ann, serde_json::json!({ "type": "game_leave" })).await;
         assert!(wait_until(|| async { state.game_world.read().await.find_player_entity(&ann_key).is_none() }).await, "Ann stepped out");
-        send_json(&mut admin, serde_json::json!({ "type": "game_release_plot", "target": "r0-32-0" })).await;
+        send_json(&mut admin, serde_json::json!({ "type": "game_release_plot", "target": "r0-33-0" })).await;
         let notice = next_game_of(&mut admin, &["game_admin_notice", "game_admin_error"]).await.expect("the admin is answered");
-        assert!(notice["message"].as_str().is_some_and(|m| m.contains("Released the home at 1 Street 17")), "{notice}");
+        assert!(notice["message"].as_str().is_some_and(|m| m.contains("Released the home at 2 Street 18")), "{notice}");
         later(&clock);
         send_json(&mut bo, permit_check_msg(4, &from_ann)).await;
         let gone = permit_status_of(&mut bo, 4).await;
-        assert_eq!(gone, permit_refused(4, "r0-32-0", "permit_not_from_holder"), "after Ann gave r0-32-0 back, Bo's permit still works: {gone}");
+        assert_eq!(gone, permit_refused(4, "r0-33-0", "permit_not_from_holder"), "after Ann gave r0-33-0 back, Bo's permit still works: {gone}");
 
         drop(listening);
         let logged = log.text();
-        for line in ["Game: permit for r0-32-0 checked (ok)", "Game: permit for r0-32-0 checked (not_allowed/permit_not_from_holder)"] {
+        for line in ["Game: permit for r0-33-0 checked (ok)", "Game: permit for r0-33-0 checked (not_allowed/permit_not_from_holder)"] {
             assert!(logged.contains(line), "the log has no {line:?}:\n{logged}");
         }
         // Every line the building handlers wrote (the permit check's among them), by their target.
@@ -5224,13 +5227,13 @@ mod tests {
     }
 
     /// A PERMIT CHECK NEVER ANSWERS ABOUT SOMEONE ELSE'S PERMIT (ship homes 5b, plan section 3.11).
-    /// Ann holds r0-32-0, Bo the second home and Cy the third. Cy holds three permits for r0-32-0: one from Ann; one from Dee,
+    /// Ann holds r0-33-0, Bo the second home and Cy the third. Cy holds three permits for r0-33-0: one from Ann; one from Dee,
     /// who holds no plot; and one Ann gave and then took back (`cert_revoke` on her own socket,
     /// answered `cert_revoked`). Cy, whose permits they are, is told the truth about each: it
     /// works, `permit_not_from_holder`, `permit_withdrawn`. Bo shows the same three and is told
     /// `permit_bad` each time, word for word the same answer: the signature is checked over Bo's
     /// own id before the withdrawal list or the plot's holder is read, so nothing Bo hears depends
-    /// on who holds r0-32-0 or on what Ann took back. Ann and Cy are sent nothing of Bo's checks.
+    /// on who holds r0-33-0 or on what Ann took back. Ann and Cy are sent nothing of Bo's checks.
     ///
     /// Seen red 2026-10-12 with the holder read moved before the signature in `permit_lets_in`:
     /// "permit_not_from_holder told about Cy's permit (Dee's, for a plot Dee does not hold)"
@@ -5245,15 +5248,15 @@ mod tests {
         let (mut ann, ann_key, _) = joiner(&state, port, 93, "OthersAnn").await;
         let (mut bo, _, _) = joiner(&state, port, 94, "OthersBo").await;
         let (mut cy, cy_key, cy_plot) = joiner(&state, port, 95, "OthersCy").await;
-        assert_eq!(cy_plot.as_deref(), Some(third.as_str()), "Ann r0-32-0, Bo {second}, Cy {third}");
+        assert_eq!(cy_plot.as_deref(), Some(third.as_str()), "Ann r0-33-0, Bo {second}, Cy {third}");
         let dee_key = key_of_seed(96);
         let here = crate::relay::audience::test_pass_audience(&state); // a name of this relay any client may use
         let cy_did = crate::relay::storage::plot_owner_id(&cy_key);
         let now = unix_now();
         let month = now + 30 * 86_400;
-        let from_ann = mint_permit(93, &ann_key, &here, "r0-32-0", &cy_did, month, now);
-        let from_dee = mint_permit(96, &dee_key, &here, "r0-32-0", &cy_did, month, now);
-        let taken_back = mint_permit(93, &ann_key, &here, "r0-32-0", &cy_did, month, now);
+        let from_ann = mint_permit(93, &ann_key, &here, "r0-33-0", &cy_did, month, now);
+        let from_dee = mint_permit(96, &dee_key, &here, "r0-33-0", &cy_did, month, now);
+        let taken_back = mint_permit(93, &ann_key, &here, "r0-33-0", &cy_did, month, now);
         send_json(&mut ann, serde_json::json!({ "type": "cert_revoke", "serial": taken_back.serial })).await;
         let serial = taken_back.serial.clone();
         let revoked = next_frame_with(&mut ann, |v| (v["type"] == "cert_revoked" && v["serial"] == serial.as_str()).then(|| v.clone())).await;
@@ -5269,8 +5272,8 @@ mod tests {
             send_json(&mut cy, permit_check_msg(req, p)).await;
             let r = permit_status_of(&mut cy, req).await;
             let want = match why {
-                None => serde_json::json!({ "type": "game_permit_status", "req_id": req, "plot": "r0-32-0", "ok": true }),
-                Some(w) => permit_refused(req, "r0-32-0", w),
+                None => serde_json::json!({ "type": "game_permit_status", "req_id": req, "plot": "r0-33-0", "ok": true }),
+                Some(w) => permit_refused(req, "r0-33-0", w),
             };
             assert_eq!(r, want, "Cy is told the truth about {what}");
         }
@@ -5280,7 +5283,7 @@ mod tests {
             let req = 20 + k as u32;
             send_json(&mut bo, permit_check_msg(req, p)).await;
             let r = permit_status_of(&mut bo, req).await;
-            assert_eq!(r, permit_refused(req, "r0-32-0", "permit_bad"), "{} told about Cy's permit ({what}): {r}", r["why"].as_str().unwrap_or("something"));
+            assert_eq!(r, permit_refused(req, "r0-33-0", "permit_bad"), "{} told about Cy's permit ({what}): {r}", r["why"].as_str().unwrap_or("something"));
             told.push(r.as_object().unwrap().iter().filter(|(f, _)| *f != "req_id").map(|(f, v)| format!("{f}={v}")).collect::<Vec<_>>());
         }
         assert!(told.windows(2).all(|w| w[0] == w[1]), "Bo heard different answers about Cy's permits: {told:?}");
@@ -5296,9 +5299,9 @@ mod tests {
     }
 
     /// A PERMIT CHECK SAYS WHEN A PERMIT WAS TAKEN BACK (ship homes 5b, amendment A1). Ann holds
-    /// r0-32-0 and gives Bo (the second home) two permits for it. Bo's check of the first works. Ann takes it back
+    /// r0-33-0 and gives Bo (the second home) two permits for it. Bo's check of the first works. Ann takes it back
     /// over her own socket (`cert_revoke`, answered `cert_revoked`): Bo's next check of it says
-    /// `permit_withdrawn` with its words, and a wall he builds on r0-32-0 with it is refused the same,
+    /// `permit_withdrawn` with its words, and a wall he builds on r0-33-0 with it is refused the same,
     /// while the second permit still works (a withdrawal names one permit).
     ///
     /// Seen red 2026-10-12 with the withdrawal lookup skipped in `permit_lets_in`: "after Ann took
@@ -5312,12 +5315,12 @@ mod tests {
         let clock = limit_clock(&state);
         let (mut ann, ann_key, _) = joiner(&state, port, 97, "TakeBackAnn").await;
         let (mut bo, bo_key, bo_plot) = joiner(&state, port, 98, "TakeBackBo").await;
-        assert_eq!(bo_plot.as_deref(), Some(second.as_str()), "Ann r0-32-0, Bo {second}");
+        assert_eq!(bo_plot.as_deref(), Some(second.as_str()), "Ann r0-33-0, Bo {second}");
         let here = crate::relay::audience::test_pass_audience(&state); // a name of this relay any client may use
         let bo_did = crate::relay::storage::plot_owner_id(&bo_key);
         let now = unix_now();
-        let first = mint_permit(97, &ann_key, &here, "r0-32-0", &bo_did, now + 30 * 86_400, now);
-        let second = mint_permit(97, &ann_key, &here, "r0-32-0", &bo_did, now + 30 * 86_400, now);
+        let first = mint_permit(97, &ann_key, &here, "r0-33-0", &bo_did, now + 30 * 86_400, now);
+        let second = mint_permit(97, &ann_key, &here, "r0-33-0", &bo_did, now + 30 * 86_400, now);
 
         send_json(&mut bo, permit_check_msg(1, &first)).await;
         assert_eq!(permit_status_of(&mut bo, 1).await["ok"], true, "before it is taken back, Bo's permit works");
@@ -5329,9 +5332,9 @@ mod tests {
         later(&clock);
         send_json(&mut bo, permit_check_msg(2, &first)).await;
         let taken = permit_status_of(&mut bo, 2).await;
-        assert_eq!(taken, permit_refused(2, "r0-32-0", "permit_withdrawn"), "after Ann took it back, Bo's permit still works: {taken}");
+        assert_eq!(taken, permit_refused(2, "r0-33-0", "permit_withdrawn"), "after Ann took it back, Bo's permit still works: {taken}");
         later(&clock);
-        send_json(&mut bo, with_permit(build_msg(3, "plot:r0-32-0", "wood_wall", [6.0, 0.2, 18.0], 0), &first)).await;
+        send_json(&mut bo, with_permit(build_msg(3, "plot:r0-33-0", "wood_wall", [6.0, 0.2, 18.0], 0), &first)).await;
         let r = answer(&mut bo, 3).await;
         assert_eq!((r["type"].as_str(), r["reason"].as_str(), r["why"].as_str()), (Some("game_build_refused"), Some("not_allowed"), Some("permit_withdrawn")), "a build with it: {r}");
         later(&clock);
@@ -5425,14 +5428,14 @@ mod tests {
 
     /// A JOIN GETS THE PLOTS IN VIEW AND NOT THE FAR ONES (increment 4's 250 m and 300 m, by each
     /// frame's floor). Pieces stand on r0-30-0 and on r0-18-0, at the far end of the row of plots, 382 m
-    /// from r0-32-0. A player joining at r0-32-0's door has in view every frame whose floor comes
-    /// within 250 m of where they stand (r0-32-0 to r0-38-0 and the Commons among them). They are sent r0-30-0's list, with its
+    /// from r0-33-0. A player joining at r0-33-0's door has in view every frame whose floor comes
+    /// within 250 m of where they stand (r0-33-0 to r0-38-0 and the Commons among them). They are sent r0-30-0's list, with its
     /// piece, and not a word of the others, where nobody has built. Walking along Main Street to 249 m from r0-18-0 brings r0-18-0's
     /// list, with its piece, and takes out of view every frame in view at the door that is now past 300 m (the
     /// far end of the row behind them); walking back to 301 m takes r0-18-0 out again, and they are told that.
     ///
     /// Until the seed ship was deleted on 2026-12-18 the frames were listed by hand: the Commons,
-    /// First Street, r0-32-0 to r0-38-0, the cabin block's hall and its sixteen cabins and General Services
+    /// First Street, r0-33-0 to r0-38-0, the cabin block's hall and its sixteen cabins and General Services
     /// at the door, r0-18-0 1 km up First Street. The generated ship's (ring_plots.rs) are worked out
     /// from the ship as it stands.
     ///
@@ -5448,15 +5451,15 @@ mod tests {
         let on_p2 = keep_pieces(&state, "plot:r0-30-0", 1, "did:hum:TheHolderOfP2").await[0];
         let on_p12 = keep_pieces(&state, "plot:r0-18-0", 1, "did:hum:TheHolderOfP12").await[0];
         let (mut j, j_key, plot) = joiner(&state, port, 58, "ViewJoiner").await;
-        assert_eq!(plot.as_deref(), Some("r0-32-0"));
+        assert_eq!(plot.as_deref(), Some("r0-33-0"));
         let lists = shared_build_messages_for(&mut j, 800).await;
         let in_view = frames_within(where_stands(&state, &j_key).await, 250.0);
-        for must in ["plot:r0-32-0", "plot:r0-30-0", "plot:r0-38-0", "zone:commons"] {
-            assert!(in_view.contains(must), "{must} is within 250 m of r0-32-0's door: {in_view:?}");
+        for must in ["plot:r0-33-0", "plot:r0-30-0", "plot:r0-38-0", "zone:commons"] {
+            assert!(in_view.contains(must), "{must} is within 250 m of r0-33-0's door: {in_view:?}");
         }
-        assert!(!in_view.contains("plot:r0-18-0"), "r0-18-0 is far from r0-32-0's door: {in_view:?}");
+        assert!(!in_view.contains("plot:r0-18-0"), "r0-18-0 is far from r0-33-0's door: {in_view:?}");
         let seen = |state: std::sync::Arc<crate::relay::relay::RelayState>, key: String| async move { state.game_world.read().await.pieces.in_view_of(&key) };
-        assert_eq!(seen(state.clone(), j_key.clone()).await, in_view, "the frames in view at r0-32-0's door");
+        assert_eq!(seen(state.clone(), j_key.clone()).await, in_view, "the frames in view at r0-33-0's door");
         assert_eq!(lists.len(), 1, "one message, the pieces on r0-30-0, and nothing of the other {} frames in view: {lists:?}", in_view.len() - 1);
         let p2 = lists.iter().find(|g| g["frame"] == "plot:r0-30-0").unwrap();
         assert_eq!(ids_of(p2["pieces"].as_array().unwrap()), vec![on_p2], "r0-30-0's list has its piece");
@@ -5487,8 +5490,8 @@ mod tests {
     }
 
     /// PIECES KEEP THEIR NUMBERS ACROSS A RECONNECT AND A RELAY RESTART (every piece is its row,
-    /// written before anyone is told). Ann builds a foundation and a wall on r0-32-0; her socket
-    /// closes and a new one joins: her list of r0-32-0 has both, by the same numbers, `mine`. The relay
+    /// written before anyone is told). Ann builds a foundation and a wall on r0-33-0; her socket
+    /// closes and a new one joins: her list of r0-33-0 has both, by the same numbers, `mine`. The relay
     /// restarts on the same database: her list has both again, by the same numbers, with the
     /// frame's count of changes back at 1; and her next piece gets a number higher than any
     /// before.
@@ -5501,17 +5504,17 @@ mod tests {
         let (state, port, server) = relay_on(&path).await;
         let clock = limit_clock(&state);
         let (mut ann, ann_key, _) = joiner(&state, port, 59, "KeepAnn").await;
-        send_json(&mut ann, build_msg(1, "plot:r0-32-0", "wood_foundation", [6.0, 0.0, 20.0], 0)).await;
+        send_json(&mut ann, build_msg(1, "plot:r0-33-0", "wood_foundation", [6.0, 0.0, 20.0], 0)).await;
         let first = answer(&mut ann, 1).await["piece"]["piece_id"].as_u64().unwrap();
         later(&clock);
-        send_json(&mut ann, build_msg(2, "plot:r0-32-0", "wood_wall", [6.0, 0.2, 18.0], 0)).await;
+        send_json(&mut ann, build_msg(2, "plot:r0-33-0", "wood_wall", [6.0, 0.2, 18.0], 0)).await;
         let second = answer(&mut ann, 2).await["piece"]["piece_id"].as_u64().unwrap();
         let both = vec![first, second];
 
         ann.close(None).await.ok();
         assert!(wait_until(|| async { live_count(&state, &ann_key).await == 0 }).await, "the socket closed");
         let (mut again, _, _) = joiner(&state, port, 59, "KeepAnn").await;
-        let (_, pieces, _) = whole_list(&mut again, "plot:r0-32-0").await;
+        let (_, pieces, _) = whole_list(&mut again, "plot:r0-33-0").await;
         assert_eq!(ids_of(&pieces), both, "after a reconnect");
         assert!(pieces.iter().all(|p| p["mine"] == true), "both hers: {pieces:?}");
         again.close(None).await.ok();
@@ -5520,11 +5523,11 @@ mod tests {
         drop(state);
         let (state, port, server) = relay_on(&path).await;
         let (mut after, _, _) = joiner(&state, port, 59, "KeepAnn").await;
-        let (seq, pieces, _) = whole_list(&mut after, "plot:r0-32-0").await;
+        let (seq, pieces, _) = whole_list(&mut after, "plot:r0-33-0").await;
         assert_eq!(ids_of(&pieces), both, "after a restart / left: {:?} / right: {both:?}", ids_of(&pieces));
         assert_eq!(seq, 1, "a restarted relay counts the pieces it finds as the first change");
         assert!(pieces.iter().all(|p| p["mine"] == true), "both still hers: {pieces:?}");
-        send_json(&mut after, build_msg(3, "plot:r0-32-0", "wood_foundation", [14.0, 0.0, 20.0], 0)).await;
+        send_json(&mut after, build_msg(3, "plot:r0-33-0", "wood_foundation", [14.0, 0.0, 20.0], 0)).await;
         let third = answer(&mut after, 3).await["piece"]["piece_id"].as_u64().unwrap();
         assert!(third > second, "a new piece's number is higher than any before: {third} after {second}");
 
@@ -5533,9 +5536,9 @@ mod tests {
     }
 
     /// EVERY CHANGE MOVES ITS FRAME'S SEQ BY ONE, AND THE LIST CARRIES IT (shared.rs `seq`). Bo
-    /// joins with nothing built anywhere, and is told nothing. Ann builds three pieces on r0-32-0 (answered 1, 2, 3, and
-    /// Bo is told 1, 2, 3) and takes the second down (4, to both). Cy, joining after, is sent r0-32-0's
-    /// list at 4 with the two pieces still standing, and Bo, asking for r0-32-0 again, the same. Lists
+    /// joins with nothing built anywhere, and is told nothing. Ann builds three pieces on r0-33-0 (answered 1, 2, 3, and
+    /// Bo is told 1, 2, 3) and takes the second down (4, to both). Cy, joining after, is sent r0-33-0's
+    /// list at 4 with the two pieces still standing, and Bo, asking for r0-33-0 again, the same. Lists
     /// asked for again come one a second per player, whichever frame (`PIECES_REQUEST_INTERVAL_MS`,
     /// the pace the game keeps): Bo's ask for r0-30-0 straight after is refused `rate_limited`, and a
     /// second later answered with r0-30-0's list, empty, in one part.
@@ -5555,11 +5558,11 @@ mod tests {
         assert!(told.is_empty(), "nobody has built anywhere, so Bo is told of no frame: {told:?}");
 
         let mut ids = Vec::new();
-        // Inside r0-32-0's 21 m since 2026-12-18 (x 10, 20, 30 on the seed ship's 55 m plots).
+        // Inside r0-33-0's 21 m since 2026-12-18 (x 10, 20, 30 on the seed ship's 55 m plots).
         for (k, x) in [4.0f32, 10.0, 16.0].into_iter().enumerate() {
             later(&clock);
             let req = k as u32 + 1;
-            send_json(&mut ann, build_msg(req, "plot:r0-32-0", "wood_foundation", [x, 0.0, 20.0], 0)).await;
+            send_json(&mut ann, build_msg(req, "plot:r0-33-0", "wood_foundation", [x, 0.0, 20.0], 0)).await;
             let a = answer(&mut ann, req).await;
             assert_eq!(a["seq"], req as u64, "Ann's build {req}: {a}");
             ids.push(a["piece"]["piece_id"].as_u64().unwrap());
@@ -5573,12 +5576,12 @@ mod tests {
         assert_eq!(down["seq"].as_u64(), Some(4), "Bo is told the take-down at 4 / left: {} / right: 4", down["seq"]);
 
         let (mut cy, _, _) = joiner(&state, port, 63, "SeqCy").await;
-        let (seq, pieces, _) = whole_list(&mut cy, "plot:r0-32-0").await;
-        assert_eq!((seq, ids_of(&pieces)), (4, vec![ids[0], ids[2]]), "Cy's list of r0-32-0");
+        let (seq, pieces, _) = whole_list(&mut cy, "plot:r0-33-0").await;
+        assert_eq!((seq, ids_of(&pieces)), (4, vec![ids[0], ids[2]]), "Cy's list of r0-33-0");
         clock.advance(std::time::Duration::from_millis(1100));
-        send_json(&mut bo, serde_json::json!({ "type": "game_pieces_request", "frame": "plot:r0-32-0" })).await;
-        let (seq, pieces, _) = whole_list(&mut bo, "plot:r0-32-0").await;
-        assert_eq!((seq, ids_of(&pieces)), (4, vec![ids[0], ids[2]]), "Bo's list of r0-32-0, asked for again");
+        send_json(&mut bo, serde_json::json!({ "type": "game_pieces_request", "frame": "plot:r0-33-0" })).await;
+        let (seq, pieces, _) = whole_list(&mut bo, "plot:r0-33-0").await;
+        assert_eq!((seq, ids_of(&pieces)), (4, vec![ids[0], ids[2]]), "Bo's list of r0-33-0, asked for again");
         // One list a second per player, whichever frame (the game asks again after a refusal).
         send_json(&mut bo, serde_json::json!({ "type": "game_pieces_request", "frame": "plot:r0-30-0" })).await;
         let r = next_game_of(&mut bo, &["game_build_refused", "game_pieces"]).await.expect("an answer");
@@ -5596,7 +5599,7 @@ mod tests {
     }
 
     /// A LARGE PLOT ARRIVES IN PARTS (shared.rs `PIECES_PER_PART`, 128 to a message). With 300
-    /// pieces on r0-32-0, a player joining is sent r0-32-0's list as parts 1, 2 and 3 of 3 (128, 128 and 44
+    /// pieces on r0-33-0, a player joining is sent r0-33-0's list as parts 1, 2 and 3 of 3 (128, 128 and 44
     /// pieces), each at the frame's count of changes, every piece once; and an empty plot, asked for, as one
     /// part with no pieces.
     ///
@@ -5606,10 +5609,10 @@ mod tests {
     async fn a_large_plot_arrives_in_parts() {
         let path = plots_db("sb_parts");
         let (state, port, server) = relay_on(&path).await;
-        let kept = keep_pieces(&state, "plot:r0-32-0", 300, "did:hum:ABusyBuilder").await;
+        let kept = keep_pieces(&state, "plot:r0-33-0", 300, "did:hum:ABusyBuilder").await;
         let (mut j, _, _) = joiner(&state, port, 64, "PartsJoiner").await;
-        let (seq, pieces, parts) = whole_list(&mut j, "plot:r0-32-0").await;
-        assert_eq!(parts, vec![(1, 3), (2, 3), (3, 3)], "r0-32-0's list in three parts / left: {parts:?} / right: [(1, 3), (2, 3), (3, 3)]");
+        let (seq, pieces, parts) = whole_list(&mut j, "plot:r0-33-0").await;
+        assert_eq!(parts, vec![(1, 3), (2, 3), (3, 3)], "r0-33-0's list in three parts / left: {parts:?} / right: [(1, 3), (2, 3), (3, 3)]");
         assert_eq!(seq, 300, "every part at the frame's count of changes");
         let mut got = ids_of(&pieces);
         got.sort_unstable();
@@ -5628,7 +5631,7 @@ mod tests {
     /// their door, and a piece they built in the Commons (with the rank) or the far end of their
     /// own plot can be out of view. Before the fix the relay answered such an ask with
     /// the word that it is out of view alone, so the build could never be settled. A piece stands on r0-18-0,
-    /// 1 km from r0-32-0's door, where the player joins: asked for r0-18-0's list, they are sent it, with
+    /// 1 km from r0-33-0's door, where the player joins: asked for r0-18-0's list, they are sent it, with
     /// the piece, and then a `game_view` that says r0-18-0 is gone, so their game holds nothing of it
     /// afterwards; asked for a frame in view, they are sent its list alone.
     ///
@@ -5641,7 +5644,7 @@ mod tests {
         let clock = limit_clock(&state);
         let on_p12 = keep_pieces(&state, "plot:r0-18-0", 1, "did:hum:TheHolderOfP12").await[0];
         let (mut j, _, plot) = joiner(&state, port, 74, "FarListJoiner").await;
-        assert_eq!(plot.as_deref(), Some("r0-32-0"));
+        assert_eq!(plot.as_deref(), Some("r0-33-0"));
         let _ = shared_build_messages_for(&mut j, 500).await;
         send_json(&mut j, serde_json::json!({ "type": "game_pieces_request", "frame": "plot:r0-18-0" })).await;
         let got = shared_build_messages_for(&mut j, 800).await;
@@ -5650,10 +5653,10 @@ mod tests {
         assert_eq!((frames_gone(&got[1..]), frames_come(&got[1..]).len()), (["plot:r0-18-0".to_string()].into(), 0), "and it is out of view");
         assert_eq!(ids_of(got[0]["pieces"].as_array().unwrap()), vec![on_p12], "with its piece");
         clock.advance(std::time::Duration::from_millis(1100));
-        send_json(&mut j, serde_json::json!({ "type": "game_pieces_request", "frame": "plot:r0-32-0" })).await;
+        send_json(&mut j, serde_json::json!({ "type": "game_pieces_request", "frame": "plot:r0-33-0" })).await;
         let got = shared_build_messages_for(&mut j, 800).await;
         let kinds: Vec<(&str, &str)> = got.iter().map(|g| (g["type"].as_str().unwrap_or(""), g["frame"].as_str().unwrap_or(""))).collect();
-        assert_eq!(kinds, vec![("game_pieces", "plot:r0-32-0")], "a frame in view: its list alone");
+        assert_eq!(kinds, vec![("game_pieces", "plot:r0-33-0")], "a frame in view: its list alone");
 
         j.close(None).await.ok();
         server.abort();
@@ -5661,8 +5664,8 @@ mod tests {
 
     /// EACH PLAYER'S CHECK NAMES THE FRAMES IN THEIR VIEW THAT WERE BUILT IN, EACH WITH ITS SEQ, AND THEIR RANKS AS THEY
     /// STAND NOW (the review of increment 5, findings 1 and 5). The relay's 5 s `game_time_sync`
-    /// loop calls `send_checks`; here it is called directly. Ann joins at r0-32-0's door with no rank and
-    /// builds a foundation on r0-32-0 (its first change). Her check names r0-32-0 at 1, and none of the others in her
+    /// loop calls `send_checks`; here it is called directly. Ann joins at r0-33-0's door with no rank and
+    /// builds a foundation on r0-33-0 (its first change). Her check names r0-33-0 at 1, and none of the others in her
     /// view, where nobody has built, and says she may do nothing beyond her own plot; Bo, at the second home, is sent a
     /// check of his own, the same. An admin gives Ann a role with `can_edit_ship` while she plays: her next
     /// check says so, without a rejoin, and her wall in the Commons is kept. The role taken away
@@ -5681,23 +5684,23 @@ mod tests {
         let clock = limit_clock(&state);
         state.db.upsert_role(&shipwright_role()).expect("a role with the rank");
         let (mut ann, ann_key, plot) = joiner(&state, port, 75, "CheckAnn").await;
-        assert_eq!(plot.as_deref(), Some("r0-32-0"));
+        assert_eq!(plot.as_deref(), Some("r0-33-0"));
         let (mut bo, _, bo_plot) = joiner(&state, port, 76, "CheckBo").await;
         assert_eq!(bo_plot.as_deref(), Some(second.as_str()));
-        send_json(&mut ann, build_msg(1, "plot:r0-32-0", "wood_foundation", [6.0, 0.0, 20.0], 0)).await;
-        assert_eq!(answer(&mut ann, 1).await["seq"], 1, "r0-32-0's first change");
+        send_json(&mut ann, build_msg(1, "plot:r0-33-0", "wood_foundation", [6.0, 0.0, 20.0], 0)).await;
+        assert_eq!(answer(&mut ann, 1).await["seq"], 1, "r0-33-0's first change");
         let checks = |v: &Value| game_payload(v).filter(|g| g["type"] == "game_pieces_check");
         let none = serde_json::json!({ "can_edit_ship": false, "take_down_any": false });
 
         crate::relay::handlers::shared_build::send_checks(&state).await;
         let c = next_frame_with(&mut ann, checks).await.expect("Ann's check");
         let near = frames_within(where_stands(&state, &ann_key).await, 250.0);
-        assert!(near.contains("zone:commons") && near.contains(&second_frame), "the Commons and {second} are in view of r0-32-0's door: {near:?}");
-        let want = serde_json::json!({ "plot:r0-32-0": 1 });
-        assert_eq!(c["frames"], want, "of the {} frames in view at r0-32-0's door, r0-32-0 at its one change: {c}", near.len());
+        assert!(near.contains("zone:commons") && near.contains(&second_frame), "the Commons and {second} are in view of r0-33-0's door: {near:?}");
+        let want = serde_json::json!({ "plot:r0-33-0": 1 });
+        assert_eq!(c["frames"], want, "of the {} frames in view at r0-33-0's door, r0-33-0 at its one change: {c}", near.len());
         assert_eq!(c["ranks"], none, "no rank: {c}");
         let b = next_frame_with(&mut bo, checks).await.expect("Bo's check");
-        assert_eq!(b["frames"], want, "Bo's own check: r0-32-0 is in his view too, and nobody has built on his plot: {b}");
+        assert_eq!(b["frames"], want, "Bo's own check: r0-33-0 is in his view too, and nobody has built on his plot: {b}");
         assert_eq!(b["ranks"], none);
 
         state.db.set_role(&ann_key, "shipwright").expect("the rank given");
@@ -5722,13 +5725,13 @@ mod tests {
     }
 
     /// A REFUSED BUILD SAYS WHY AND STORES NOTHING (shared.rs `Reason`, each with the one sentence
-    /// for it). On Ann's own r0-32-0, each of these is refused with its reason, its request's number
+    /// for it). On Ann's own r0-33-0, each of these is refused with its reason, its request's number
     /// and its sentence, and no row is kept: a foundation half a metre off the grid
     /// (`off_grid`); one tilted ten degrees (`bad_turn`); one a metre too wide (`bad_scale`); one
     /// whose x is JSON's NaN, null (`bad_shape`), or a number past f32's range (`bad_shape`); an
     /// unknown blueprint (`unknown_blueprint`); a furnace, which is not shareable
     /// (`not_shared`); a planet site and a plot this ship lacks (`bad_frame`); a foundation over
-    /// r0-32-0's line (`outside_frame`); one below the deck (`out_of_bounds`). Then a build from a
+    /// r0-33-0's line (`outside_frame`); one below the deck (`out_of_bounds`). Then a build from a
     /// player not in the shared world (`not_in_game`); a second build within 200 ms of the first
     /// (`rate_limited`); and taking down a piece that is not there (`no_such_piece`). Every row is
     /// checked and the wrong ones are listed together.
@@ -5759,8 +5762,8 @@ mod tests {
         let (mut ann, _, _) = joiner(&state, port, 65, "RefuseAnn").await;
         let (mut out, _) = bind_socket_from(&state, port, [66u8; 32], Some("RefuseOutside"), 1, Some("10.55.0.66")).await;
         // Each row on a spot of its own, so one that slipped through would read as built (inside
-        // r0-32-0's 21 x 34 m since 2026-12-18, the seed ship's plots having been 55 x 89 m).
-        let found = |req: u32, at: [f32; 3]| build_msg(req, "plot:r0-32-0", "wood_foundation", at, 0);
+        // r0-33-0's 21 x 34 m since 2026-12-18, the seed ship's plots having been 55 x 89 m).
+        let found = |req: u32, at: [f32; 3]| build_msg(req, "plot:r0-33-0", "wood_foundation", at, 0);
         let tilted = {
             let mut m = found(2, [4.0, 0.0, 4.0]);
             let q = (glam::Quat::IDENTITY * glam::Quat::from_rotation_x(10f32.to_radians())).normalize();
@@ -5788,12 +5791,12 @@ mod tests {
             ("a metre too wide", wide, "bad_scale", "Wood Foundation"),
             ("x is JSON's NaN (null)", nan, "bad_shape", "piece"),
             ("x past f32's range", huge, "bad_shape", "piece"),
-            ("an unknown blueprint", build_msg(6, "plot:r0-32-0", "no_such_blueprint", [4.0, 0.0, 16.0], 0), "unknown_blueprint", "piece"),
-            ("a furnace", build_msg(7, "plot:r0-32-0", "furnace", [10.0, 0.0, 16.0], 0), "not_shared", "Furnace"),
+            ("an unknown blueprint", build_msg(6, "plot:r0-33-0", "no_such_blueprint", [4.0, 0.0, 16.0], 0), "unknown_blueprint", "piece"),
+            ("a furnace", build_msg(7, "plot:r0-33-0", "furnace", [10.0, 0.0, 16.0], 0), "not_shared", "Furnace"),
             ("a planet site", build_msg(8, "site:moon-1", "wood_foundation", [16.0, 0.0, 16.0], 0), "bad_frame", "piece"),
             ("a plot this ship lacks", build_msg(9, "plot:p99", "wood_foundation", [4.0, 0.0, 22.0], 0), "bad_frame", "piece"),
-            // A 4 m foundation centred on r0-32-0's far edge, 34 m along (21 m until 2026-12-19).
-            ("a foundation over r0-32-0's line", found(10, [34.0, 0.0, 22.0]), "outside_frame", "Wood Foundation"),
+            // A 4 m foundation centred on r0-33-0's far edge, 34 m along (21 m until 2026-12-19).
+            ("a foundation over r0-33-0's line", found(10, [34.0, 0.0, 22.0]), "outside_frame", "Wood Foundation"),
             ("a foundation below the deck", found(11, [10.0, -2.0, 28.0]), "out_of_bounds", "Wood Foundation"),
         ];
         let mut wrong = Vec::new();
@@ -5839,8 +5842,8 @@ mod tests {
     }
 
     /// NOBODY IS TOLD WHO BUILT WHAT (increment 4's rule that nobody is told who lives where,
-    /// carried over to building). Ann builds two pieces on r0-32-0 and takes one down; Bo, her
-    /// neighbour, is told each change, then leaves and joins again and is sent r0-32-0's list. Nothing
+    /// carried over to building). Ann builds two pieces on r0-33-0 and takes one down; Bo, her
+    /// neighbour, is told each change, then leaves and joins again and is sent r0-33-0's list. Nothing
     /// Bo is sent about building carries a did:hum, an owner, a builder, a name, Ann's key or
     /// Ann's name, and none of it says `mine`. Ann's own copies do say `mine`, her answers and her
     /// list after she joins again.
@@ -5856,11 +5859,11 @@ mod tests {
         let (mut bo, _, _) = joiner(&state, port, 68, "TellsNoBo").await;
         let mut to_bo = Vec::new();
         let mut ids = Vec::new();
-        // Inside r0-32-0's 21 m since 2026-12-18 (x 10 and 20 on the seed ship's 55 m plots).
+        // Inside r0-33-0's 21 m since 2026-12-18 (x 10 and 20 on the seed ship's 55 m plots).
         for (k, x) in [4.0f32, 10.0].into_iter().enumerate() {
             later(&clock);
             let req = k as u32 + 1;
-            send_json(&mut ann, build_msg(req, "plot:r0-32-0", "wood_foundation", [x, 0.0, 20.0], 0)).await;
+            send_json(&mut ann, build_msg(req, "plot:r0-33-0", "wood_foundation", [x, 0.0, 20.0], 0)).await;
             let a = answer(&mut ann, req).await;
             assert_eq!(a["piece"]["mine"], true, "Ann's own copy says mine: {a}");
             ids.push(a["piece"]["piece_id"].as_u64().unwrap());
@@ -5875,9 +5878,9 @@ mod tests {
         let (seq, pieces, _) = {
             let w = welcome_after_join(&mut bo, "TellsNoBo").await;
             assert!(w.get("ranks").is_some());
-            whole_list(&mut bo, "plot:r0-32-0").await
+            whole_list(&mut bo, "plot:r0-33-0").await
         };
-        assert_eq!((seq, ids_of(&pieces)), (3, vec![ids[1]]), "Bo's list of r0-32-0");
+        assert_eq!((seq, ids_of(&pieces)), (3, vec![ids[1]]), "Bo's list of r0-33-0");
         to_bo.push(serde_json::json!({ "pieces": pieces }));
         to_bo.extend(shared_build_messages_for(&mut bo, 300).await);
         for m in &to_bo {
@@ -5890,7 +5893,7 @@ mod tests {
 
         send_json(&mut ann, serde_json::json!({ "type": "game_leave" })).await;
         welcome_after_join(&mut ann, "TellsNoAnn").await;
-        let (_, hers, _) = whole_list(&mut ann, "plot:r0-32-0").await;
+        let (_, hers, _) = whole_list(&mut ann, "plot:r0-33-0").await;
         assert_eq!(hers.len(), 1);
         assert_eq!(hers[0]["mine"], true, "Ann's list says her piece is hers: {hers:?}");
 
@@ -5952,13 +5955,13 @@ mod tests {
     }
 
     /// GIVING BACK A PLOT TAKES DOWN WHAT STOOD ON IT (decision 2 of the increment 5 plan), and an
-    /// erased account's pieces come down wherever they stand. Ann holds the second home, Bo the third, Cy r0-32-0; Ann and
+    /// erased account's pieces come down wherever they stand. Ann holds the second home, Bo the third, Cy r0-33-0; Ann and
     /// Cy each give Bo a permit. On the second home stand Ann's foundation and Bo's wall; on the third Bo's
-    /// foundation; on r0-32-0 Bo's wall and Cy's foundation. Ann steps out and an admin gives the second home back:
+    /// foundation; on r0-33-0 Bo's wall and Cy's foundation. Ann steps out and an admin gives the second home back:
     /// the notice says the 2 pieces came down, the second home keeps no row, and Cy, with the second home in view, is sent
     /// its empty list. Bo erases his account: his plot's foundation comes down with the plot, his
     /// wall on Cy's plot comes down with the account, the receipt counts the 2, no row of his is
-    /// left, Cy's foundation stays, and Cy is sent the new lists of the third and r0-32-0.
+    /// left, Cy's foundation stays, and Cy is sent the new lists of the third and r0-33-0.
     ///
     /// Seen red 2026-10-05 with a released plot's pieces left standing (no `take_down_plot` in
     /// the admin's release by plot id): "the release takes p1's pieces down / left: [1, 3] /
@@ -5977,7 +5980,7 @@ mod tests {
         let clock = limit_clock(&state);
         let (mut admin, admin_key) = bind_socket_from(&state, port, [69u8; 32], Some("GiveBackAdmin"), 1, Some("10.55.0.69")).await;
         state.db.set_role(&admin_key, "admin").expect("make admin");
-        // Cy first, onto r0-32-0, which stands between the other two with both in view.
+        // Cy first, onto r0-33-0, which stands between the other two with both in view.
         let (mut cy, cy_key, _) = joiner(&state, port, 72, "GiveBackCy").await;
         let (mut ann, ann_key, _) = joiner(&state, port, 70, "GiveBackAnn").await;
         let (mut bo, bo_key, _) = joiner(&state, port, 71, "GiveBackBo").await;
@@ -5985,13 +5988,13 @@ mod tests {
         let bo_did = crate::relay::storage::plot_owner_id(&bo_key);
         let now = unix_now();
         let from_ann = mint_permit(70, &ann_key, &here, second.as_str(), &bo_did, now + 86_400, now);
-        let from_cy = mint_permit(72, &cy_key, &here, "r0-32-0", &bo_did, now + 86_400, now);
+        let from_cy = mint_permit(72, &cy_key, &here, "r0-33-0", &bo_did, now + 86_400, now);
 
         send_json(&mut ann, build_msg(1, second_frame.as_str(), "wood_foundation", [6.0, 0.0, 20.0], 0)).await;
         assert_eq!(answer(&mut ann, 1).await["type"], "game_built");
-        send_json(&mut cy, build_msg(2, "plot:r0-32-0", "wood_foundation", [6.0, 0.0, 20.0], 0)).await;
+        send_json(&mut cy, build_msg(2, "plot:r0-33-0", "wood_foundation", [6.0, 0.0, 20.0], 0)).await;
         let cys = answer(&mut cy, 2).await["piece"]["piece_id"].as_u64().unwrap();
-        for (k, (frame, permit)) in [(second_frame.as_str(), Some(&from_ann)), (third_frame.as_str(), None), ("plot:r0-32-0", Some(&from_cy))].into_iter().enumerate() {
+        for (k, (frame, permit)) in [(second_frame.as_str(), Some(&from_ann)), (third_frame.as_str(), None), ("plot:r0-33-0", Some(&from_cy))].into_iter().enumerate() {
             later(&clock);
             let req = 10 + k as u32;
             let at = if permit.is_some() { [14.0, 0.2, 18.0] } else { [6.0, 0.0, 20.0] };
@@ -6025,13 +6028,13 @@ mod tests {
         let ship = state.game_world.read().await.ship_plots.ship_id.clone();
         let rows = state.db.load_world_pieces(&ship).unwrap();
         assert!(rows.iter().all(|p| p.owner_did != bo_did), "no row of Bo's is left: {rows:?}");
-        assert_eq!(rows_in(&state, "plot:r0-32-0"), vec![cys], "Cy's foundation stays");
+        assert_eq!(rows_in(&state, "plot:r0-33-0"), vec![cys], "Cy's foundation stays");
         assert!(rows_in(&state, third_frame.as_str()).is_empty(), "Bo's plot is empty");
         let (_, p3, _) = whole_list(&mut cy, third_frame.as_str()).await;
         assert!(p3.is_empty(), "Cy is sent {third}'s empty list: {p3:?}");
-        let (_, p1, _) = whole_list(&mut cy, "plot:r0-32-0").await;
-        assert_eq!(ids_of(&p1), vec![cys], "Cy is sent r0-32-0's list without Bo's wall");
-        let still = state.game_world.read().await.pieces.pieces_in("plot:r0-32-0").iter().map(|p| p.piece_id).collect::<Vec<_>>();
+        let (_, p1, _) = whole_list(&mut cy, "plot:r0-33-0").await;
+        assert_eq!(ids_of(&p1), vec![cys], "Cy is sent r0-33-0's list without Bo's wall");
+        let still = state.game_world.read().await.pieces.pieces_in("plot:r0-33-0").iter().map(|p| p.piece_id).collect::<Vec<_>>();
         assert_eq!(still, vec![cys], "and the relay's own copy agrees");
 
         for mut s in [admin, ann, bo, cy] {

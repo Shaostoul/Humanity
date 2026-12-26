@@ -1194,7 +1194,7 @@ mod body_rot_tests {
     use humanity_ship::station::orbit;
 
     /// FROM THE SHIP, EARTH FACES IT WITH ITS EQUATOR (2026-10-21). Aboard the
-    /// UHS Mothership (data/stations/home.ron: synchronous, equatorial, over
+    /// UHS Kintsugi (data/stations/home.ron: synchronous, equatorial, over
     /// -122.3) the point of Earth nearest the ship must be drawn at latitude 0,
     /// longitude -122.3, and Earth's north pole must point where the world's
     /// north does, turned into the hull's axes. Driven through the engine's

@@ -42,8 +42,8 @@ pub struct MaterialUniforms {
     pub params2: [f32; 4],
     /// How it takes light past its colour and gloss (renderer/surface_finishes.rs); zero = no finish.
     pub finish: super::surface_finishes::Packed,
-    /// How raised it is, metres (renderer/surface_relief.rs); zero = flat.
-    pub relief: [f32; 4],
+    /// How raised it is, metres, and how fine up close (renderer/surface_relief.rs); zero = flat.
+    pub relief: super::surface_relief::Rows,
 }
 
 /// PBR-lite render pipeline with three bind group layouts.
@@ -3571,6 +3571,16 @@ mod permutation_tests {
         assert!(
             next_line.contains("room_gi_irradiance("),
             "the line after the guard must call room_gi_irradiance, found {next_line:?}"
+        );
+        // Which room is asked by the surface's own side, never by the normal its bumps lean (BUG-NEW-16).
+        assert!(
+            next_line.contains("room_gi_irradiance(in.world_position, normalize(in.world_normal), normal)"),
+            "the flat side comes before the bumped one, found {next_line:?}"
+        );
+        let (start, end) = function_body(&main, "room_gi_irradiance");
+        assert!(
+            main[start..end].contains("gi_pick_room(p, select(-flat_n, flat_n, dot(flat_n, n) >= 0.0))"),
+            "room_gi_irradiance picks its room along the flat side"
         );
         let uses: Vec<usize> = identifier_sites(&main, "room_gi_irradiance")
             .into_iter()

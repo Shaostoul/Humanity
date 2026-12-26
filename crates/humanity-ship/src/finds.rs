@@ -6,8 +6,8 @@
 //! (the infinite-of-x rule: nothing here is a list of places):
 //! - PLACES: every shared zone (the Commons, General Services, ...), every street and Main Street,
 //!   from the generated ring (`ring_plots`); every home by its address ("Home 3, Street 16", from
-//!   its plot and the street its door opens on), yours named as yours; every park and commons across
-//!   Main Street by its kind ("Park 1, Main Street", `ring_plots::shared_cell_plot`: never a home),
+//!   its plot and the street its door opens on), yours named as yours; every park and commons
+//!   by its kind and the address of its cell ("Park, 3 Street 13", `ring_plots::shared_cell_plot`: never a home),
 //!   which a walk goes into, as it does any shared place.
 //! - ROOMS of the shared places and of your own home (the HUD's rooms, `RoomBounds`, passed in).
 //! - YOUR home pod and YOUR home's lift (a neighbour's are inside their home: private), and every
@@ -106,7 +106,7 @@ impl Find {
 /// One thing a person can find aboard (see the module doc).
 #[derive(Debug, Clone, PartialEq, Serialize)]
 pub struct Find {
-    /// Stable for the ship as it stands: "zone:commons", "home:r0-38-0", "plot:park-r23" (a park or a
+    /// Stable for the ship as it stands: "zone:commons", "home:r0-38-0", "plot:park-r0-24-1" (a park or a
     /// commons, by its place's id), "room:<room id>", "lift:<zone>/<id>/<stop>" (its stops from the
     /// bottom, 0 first), "pod:r0-32-0", "hangar:1-17", "thing:<machine id>".
     pub id: String,
@@ -156,10 +156,10 @@ pub struct Thing {
     pub at: Vec3,
 }
 
-/// The ship's machines alone (`SHIP_MACHINES_FILE`), for a person aboard with no household of their
+/// The ship's machines alone (`MachineHome::load_ship`), for a person aboard with no household of their
 /// own there. Empty when the file does not load.
 pub fn ship_things(data_dir: &Path, ship: &ShipStructure) -> (Vec<Thing>, Vec<Footprint>) {
-    MachineHome::load_file(&data_dir.join(SHIP_MACHINES_FILE)).map(|home| things_of(&home, ship)).unwrap_or_default()
+    MachineHome::load_ship(data_dir).map(|home| things_of(&home, ship)).unwrap_or_default()
 }
 
 /// The machines of `home`, a household's layout with the ship's merged into it
@@ -173,8 +173,13 @@ pub fn things_of(home: &MachineHome, ship: &ShipStructure) -> (Vec<Thing>, Vec<F
     let mut things = Vec::new();
     let mut prints = Vec::new();
     for p in &placed {
+        let its = instances.get(&p.id);
+        // A further town centre's, on a ship made with that centre's column shut (the website's map).
+        if its.is_some_and(|(_, zone)| !ring_plots::centre_of(zone).1.is_empty() && ship.zone_index(zone).is_none()) {
+            continue;
+        }
         prints.push(Footprint::of_placed(p));
-        let Some((ty, zone)) = instances.get(&p.id) else { continue };
+        let Some((ty, zone)) = its else { continue };
         let Some(def) = home.catalog.get(ty) else { continue };
         things.push(Thing {
             id: p.id.clone(),
@@ -256,31 +261,27 @@ fn door_street(ship: Zones, plot: &crate::ship_structure::Plot) -> String {
     ship.index_of(&plot.door.zone).map(|i| &ship.ship.zones[i]).map(|z| zone_words(&z.id, &z.label)).unwrap_or_default()
 }
 
-/// A home's address: its number on the street its door opens on, and that street's words ("Home 1, Street 16").
+/// A home's address: its number on the street its door opens on, and that street's words ("1 Street 16"). Never "Home 1", which is
+/// its number on the list of all homes (`ShipPlots::number`).
 pub fn address<'a>(ship: impl Into<Zones<'a>>, plot: &crate::ship_structure::Plot) -> String {
-    humanity_core::i18n::tf("maps.find.home_n", &[("n", &house_number(&plot.id)), ("street", &door_street(ship.into(), plot))])
+    humanity_core::i18n::tf("maps.find.address", &[("n", &house_number(&plot.id)), ("street", &door_street(ship.into(), plot))])
 }
 
-/// A park's or a commons' name, for a plot that stands on a shared cell across Main Street
+/// A park's or a commons' name, for a plot that stands on a shared cell
 /// (`ring_plots::shared_cell_plot`; None for a home's): its kind's words, the generator's
-/// (`ship_gen.shared.<kind>`, which ship_gen's tests hold present for every kind), its number among
-/// the plots of its kind in the ship's order (fore first), and the street its door opens on ("Park
-/// 1, Main Street"). Its id names a row of the grid, which means nothing to a person, so it is never
-/// read as a home's number ("Home 23").
-pub fn shared_words<'a>(ship: impl Into<Zones<'a>>, plot: &crate::ship_structure::Plot) -> Option<String> {
-    let (kind, _) = ring_plots::shared_cell_plot(&plot.id)?;
-    let zones: Zones = ship.into();
-    let ship = zones.ship;
-    let same_kind = |p: &&crate::ship_structure::Plot| ring_plots::shared_cell_plot(&p.id).is_some_and(|(k, _)| k == kind);
-    let n = ship.plots.iter().take_while(|p| p.id != plot.id).filter(same_kind).count() + 1;
+/// (`ship_gen.shared.<kind>`, which ship_gen's tests hold present for every kind), and the address a home on
+/// its cell would have ("Park, 3 Street 13"), which no home has and which never moves. Counted among its kind it
+/// would have another name each time more of the ring opened.
+pub fn shared_words(plot: &crate::ship_structure::Plot) -> Option<String> {
+    let (kind, key) = ring_plots::shared_cell_plot(&plot.id)?;
     let words = humanity_core::i18n::t_dyn(&format!("ship_gen.shared.{kind}"));
-    Some(humanity_core::i18n::tf("maps.find.shared_n", &[("kind", &words), ("n", &n), ("street", &door_street(zones, plot))]))
+    Some(humanity_core::i18n::tf("maps.find.shared_at", &[("kind", &words), ("address", &crate::home_cells::address_of(key))]))
 }
 
 /// What a person reads for a plot: a park's or a commons' name by its kind, a home's address.
 pub fn plot_words<'a>(ship: impl Into<Zones<'a>>, plot: &crate::ship_structure::Plot) -> String {
     let ship: Zones = ship.into();
-    shared_words(ship, plot).unwrap_or_else(|| address(ship, plot))
+    shared_words(plot).unwrap_or_else(|| address(ship, plot))
 }
 
 /// The words a person reads for a place of the ways (`door_points`'s id): a shared zone's or a
@@ -365,16 +366,16 @@ pub fn finds(i: &FindInputs) -> Vec<Find> {
 
     // Every home by its address: its number and the street its door opens on. A walk to a
     // neighbour's home ends at its gate, on the street; to yours, at your front door. A park or a
-    // commons across Main Street is a place everyone may walk into: found by its kind, its walk
+    // commons is a place everyone may walk into: found by its kind, or by the way it is open on, its walk
     // goes in at its door and arrives anywhere in it.
     for p in &ship.plots {
         let (lo, hi) = p.aabb();
         let centre = Vec3::new((lo.x + hi.x) / 2.0, lo.y, (lo.z + hi.z) / 2.0);
         let place = format!("plot:{}", p.id);
-        if let Some(name) = shared_words(zones, p) {
+        if let Some(name) = shared_words(p) {
             let door = place_ids.get(place.as_str()).and_then(|pl| pl.door).map(|d| Vec3::new(d[0], lo.y, d[2]));
             let kind = ring_plots::shared_cell_plot(&p.id).map(|(k, _)| humanity_core::i18n::t_dyn(&format!("ship_gen.shared.{k}"))).unwrap_or_default();
-            let also = format!("{} {kind}", FindKind::Place.word());
+            let also = format!("{} {kind} {}", FindKind::Place.word(), door_street(zones, p));
             out.push(Find { id: place.clone(), kind: FindKind::Place, name, also, place: String::new(), at: centre, goal: Some((place, door.unwrap_or(centre))), whole_place: true });
             continue;
         }
@@ -491,9 +492,9 @@ pub fn finds(i: &FindInputs) -> Vec<Find> {
 
 /// The entries `query` finds, best first, at most `most`: every word of the query (case aside) is
 /// in the entry's name or its other words. A name that starts with the query comes first, then a
-/// name holding it, then the rest; a park or a commons across Main Street, one of several with a number, comes
-/// after the places that have the word for a name of their own ("commons" is The Commons before "Commons 1, Main
-/// Street"); among equals the nearer to `near` (where you stand, ship metres) first, else by name. An empty query
+/// name holding it, then the rest; a park or a commons, one of several told apart by their addresses, comes
+/// after the places that have the word for a name of their own ("commons" is The Commons before "Commons, 1 Street
+/// 24"); among equals the nearer to `near` (where you stand, ship metres) first, else by name. An empty query
 /// finds nothing.
 pub fn search<'a>(list: &'a [Find], query: &str, near: Option<Vec3>, most: usize) -> Vec<&'a Find> {
     let q = query.trim().to_lowercase();
@@ -509,15 +510,15 @@ pub fn search<'a>(list: &'a [Find], query: &str, near: Option<Vec3>, most: usize
             if !words.iter().all(|w| all.contains(w)) {
                 return None;
             }
-            let numbered = f.id.starts_with("plot:");
-            let rank = if name.starts_with(&q) && !numbered {
+            let one_of_many = f.id.starts_with("plot:");
+            let rank = if name.starts_with(&q) && !one_of_many {
                 0
             } else if name.contains(&q) {
                 1
             } else {
                 2
             };
-            Some((rank, numbered, near.map(|n| n.distance(f.at)).unwrap_or(0.0), f))
+            Some((rank, one_of_many, near.map(|n| n.distance(f.at)).unwrap_or(0.0), f))
         })
         .collect();
     hits.sort_by(|a, b| (a.0, a.1).cmp(&(b.0, b.1)).then(a.2.total_cmp(&b.2)).then_with(|| a.3.name.cmp(&b.3.name)));

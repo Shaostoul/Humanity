@@ -299,8 +299,9 @@ mod tests {
         assert!((d.rules.mast.dome_middle_m() - 800.0).abs() < 1e-9);
         // The ship begins at the tip of the ball's bars.
         assert!(p.extent().0.abs() < 1e-9 && (open_end - d.rules.mast.reach_m(d.rules.structure.roof_panes_m)).abs() < 1e-9);
-        assert_eq!(p.figures.length_without_head_m.round(), 5455.0);
-        assert_eq!(p.figures.ship_length_m.round(), 6275.0);
+        // To the tips of the disc's cooling blades, 435 m behind its plate.
+        assert_eq!(p.figures.length_without_head_m.round(), 5950.0);
+        assert_eq!(p.figures.ship_length_m.round(), 6770.0);
     }
 
     /// THE MIRROR TURNS THE LIGHT: a ray straight across the axis from the film leaves straight aft
@@ -386,7 +387,7 @@ mod tests {
         // Every strut's foot stands inside the collar.
         let Shape::Ring { x0, x1, r_out, .. } = *shape(&p, "mirror_collar") else { panic!("the collar is a ring") };
         let SurfaceShape::Walls { first, last } = shell.surfaces[struts[0]].shape else { panic!("the struts are flat sides") };
-        for q in shell.walls[first..last].iter().flatten() {
+        for q in shell.walls[first..last].iter().flat_map(|w| w.at) {
             let r = (q.y * q.y + q.z * q.z).sqrt();
             assert!(r > 100.0 || (r < r_out && q.x > x0 && q.x < x1), "a strut's foot at {q}, {r} m out, is outside the collar");
         }

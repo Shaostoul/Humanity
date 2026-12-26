@@ -17,6 +17,20 @@ fn behind_what(v: u32, q: vec3<f32>, o: vec2<f32>) -> vec2<f32> {
     return vec2<f32>((at.z - select(z, 1.0e3, z >= 1.0)) * shadow_table[v + 6u].w, max(abs(at.x), abs(at.y)));
 }
 
+// How many metres `p` stands over what lies `aside` of it (x; below 0: what is there stands higher), and whether the
+// place `before` it is open straight up (y). With no such view, x is far up and y 0; past the view's edge both are open.
+fn stands_over(p: vec3<f32>, aside: vec3<f32>, before: vec3<f32>) -> vec2<f32> {
+    let over = u32(shadow_table[1].x + 0.5);
+    let v = u32(shadow_table[0].y + 0.5) + (max(over, 1u) - 1u) * SHADOW_VIEW_ROWS;
+    if (over == 0u || shadow_table[v + 4u].z <= 0.0) {
+        return vec2<f32>(1.0e3, 0.0);
+    }
+    let there = behind_what(v, p + aside, vec2<f32>(0.0));
+    let here = behind_what(v, p + before, vec2<f32>(0.0));
+    let past = smoothstep(0.87, 0.97, max(there.y, here.y));
+    return mix(vec2<f32>(min(-there.x, 1.0e3), select(1.0, 0.0, here.x > 0.0)), vec2<f32>(1.0e3, 1.0), past);
+}
+
 // Whether anything stands straight over `p`: 1 open, 0 under something.
 fn open_over(p: vec3<f32>) -> f32 {
     let over = u32(shadow_table[1].x + 0.5);

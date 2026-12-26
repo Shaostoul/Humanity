@@ -107,7 +107,7 @@ struct CameraUniforms {
     // THE STREETS' LAMPS ON A RING (ship generator rung 3g, 2026-12-23): the light, w = its reach (0 by
     // day and off the ring); straight down at the camera, w = the lamps' height; then where the lines of
     // lamps lie from the camera. 87-street-lamps.wgsl reads them.
-    street_lamps: array<vec4<f32>, 6>,
+    street_lamps: array<vec4<f32>, 8>,
     // THE ROOF'S FRAME FROM AFAR (ship generator rung 3h, 2026-12-22; engine/zone_view.rs `ship_lines`):
     // row 0 = the point of the world ship's axis nearest the camera, w = how far a round bar is drawn
     // as itself for each metre of its width (0: no ship); row 1 = the axis's direction, w = the deep

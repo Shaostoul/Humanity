@@ -149,7 +149,7 @@ fn a_street_at_night_is_seen_by_its_lamps() {
     // the list alone: on the town square the colours were right, and round its corner, on Main Street, they were not.
     let k = crate::renderer::light::RoomLight::lamp(Vec3::ZERO, [1.0, 0.85, 0.6], 4800.0, 16.0).intensity;
     let street = StreetLight {
-        lamps: [[k, 0.85 * k, 0.6 * k, 16.0], [0.0, -1.0, 0.0, 4.0], [0.0, 5.0, 400.0, 20.0], [0.0; 4], [0.0; 4], [0.0; 4]],
+        lamps: [[k, 0.85 * k, 0.6 * k, 16.0], [0.0, -1.0, 0.0, 4.0], [0.0, 5.0, 400.0, 20.0], [0.0; 4], [0.0; 4], [0.0; 4], [0.0; 4], [0.0; 4]],
         axis: Vec3::Y * 2286.0,
         along: Vec3::X,
         floor_radius_m: 2286.0,

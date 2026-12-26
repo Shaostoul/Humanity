@@ -177,6 +177,9 @@ theirs is still open (handlers/live_conns.rs). A teardown touches only state car
 connection id, so a dying old socket cannot evict a newer one: whose it is is looked at under the
 same lock that takes it away (`take_off_the_list`, BUG-765; a look before it left a gap).
 
+**One list at a time.** Who is here (`peers`), the statuses, the voice rooms and the shared world each have a lock of their own. Whoever
+needs two reads the first, lets it go, and then asks for the next (BUG-795). The world's lock may be held while a socket's seat is looked up (`live_conns`), never the other way round.
+
 ### 2.4 Broadcast and unicast
 
 There is one `tokio::sync::broadcast` channel, and a message meant for one person still goes

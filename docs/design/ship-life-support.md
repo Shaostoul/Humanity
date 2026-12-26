@@ -881,10 +881,10 @@ the plan and never written down a second time.
 
 | One ring of `steel_ship.ron` | |
 |---|---|
-| Floor | 38.35 km2, radius 2,286 m, 2,670 m long |
-| Air | 2.09 billion m3, 54.5 m deep on average under the roof's vaults |
-| Homes, one person each | 16,577, with 1,071 shared cells (17,055 and 1,089 until the pasture belt, 2026-12-23) |
-| The herds' pasture | 92.8 ha, where 478 homes, 12 parks and 6 commons stood |
+| Floor | 38.96 km2, radius 2,322 m, 2,670 m long |
+| Air | 2.12 billion m3, 54.5 m deep on average under the roof's vaults |
+| Homes, one person each | 16,005, with 1,080 shared cells, 96 of town centres and 747 in three rows kept free for a race track, a sea and a stream (17,055 and 1,089 until 2026-12-23, when the pasture belt came, the ring grew to 64 blocks round and eight town centres got their cells) |
+| The herds' pasture | 94.2 ha, where 484 homes and 20 parks and commons stood |
 | A home's share of the air | 126,000 m3, about 150 t, of it 35 t of oxygen |
 
 Four stocks are kept, in grams a cubic metre: **carbon dioxide, oxygen, methane and water vapour.**

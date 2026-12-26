@@ -28,7 +28,7 @@ the entire homestead and start fresh to make sure we get all the weird artifacts
 
 ## 0. In short
 
-- **The ship.** The UHS Mothership is a straight, non-rotating SPINE with spinning DRUMS strung
+- **The ship.** The UHS Kintsugi is a straight, non-rotating SPINE with spinning DRUMS strung
   along it, a BOW where craft dock and a STERN for the drive. Drum 1, the first drum, is the one
   the operator sized himself: 250 m radius, 2 km long, 1 g at the floor at 1.89 rpm (2026-09-15),
   a plain cylinder (decided 2026-11-06). Everything walkable in this plan is inside Drum 1, at real
