@@ -58,3 +58,120 @@ fn big_leaves_are_drawn_when_seen_and_finer_when_near() {
     assert!((told.waves[3] as f64) < told.waves[0] as f64 * 1000.0, "the waves' clock is wrapped");
     assert!(told.crowns.iter().all(|c| (c.glass[GLASS - 1][3] - 1.0).abs() < 1.0e-5), "the colors' shares are all of it");
 }
+
+/// PICTURES OF THE LEAVES WITHOUT THE GAME: no ship between them, no planet, no stars, only the glass and its keels in the light
+/// of space, as the game's own pass draws them, through its tone curve. In reading order: cupped from the side; cupped from ahead
+/// with the star behind them; straight out from behind; all the way back; 45 m from the glass; the number; the star's side with
+/// its keel; ahead of them in a planet's shadow.
+///
+///     gh workflow run pictures.yml --ref <branch> -f names="big_leaves"      tests/snapshots/big_leaves.png
+#[test]
+#[ignore]
+fn snapshot_big_leaves() {
+    use crate::renderer::particle_pool::tests::on_the_card::{camera_layout, half, read};
+    use crate::renderer::test_gpu::{open, Ask};
+    const WIDE: u32 = 960;
+    const TALL: u32 = 540;
+    let Some(gpu) = open(Ask::new("big leaves")) else { return };
+    let (device, queue) = (&gpu.device, &gpu.queue);
+    let parts = parts();
+    let layout = camera_layout(device);
+    // A place on a leaf, and the way from it to the bow's side and along it to its end.
+    let on = |crown: usize, leaf: usize, share: f64, across: f64, position: f64| {
+        let (f, long) = (&parts.flower, parts.flower.crowns[crown].long_m);
+        let at = |s: f64, a: f64| f.point(crown, leaf, s * long, a, f.turn_deg(position)).as_vec3();
+        let (p, along) = (at(share, across), (at(share + 0.002, across) - at(share - 0.002, across)).normalize());
+        let bow = along.cross(at(share, across + 0.01) - at(share, across - 0.01)).normalize();
+        (p, if bow.x < 0.0 { bow } else { -bow }, along)
+    };
+    let number_at = f64::from(parts.look.numbers.on_leaf.at);
+    let (glass, number, keel) = (on(0, 3, 0.5, 0.35, 1.0), on(0, 3, number_at, 0.0, 1.0), on(0, 3, 0.45, 0.0, 1.0));
+    let ship = Vec3::new(-3000.0, 0.0, 0.0);
+    // The eye, what it looks at, the leaves' position, the lens, how much of the star there is, what light is multiplied by.
+    let views = [
+        (Vec3::new(-3000.0, 5000.0, 30_000.0), ship, 2.0, 50.0, 1.0, 1.0),
+        (Vec3::new(-30_000.0, 6000.0, 11_000.0), ship, 2.0, 50.0, 1.0, 1.0),
+        (Vec3::new(26_000.0, 9000.0, 14_000.0), Vec3::ZERO, 1.0, 60.0, 1.0, 1.0),
+        (Vec3::new(4000.0, 5000.0, 30_000.0), Vec3::new(4000.0, 0.0, 0.0), 0.0, 50.0, 1.0, 1.0),
+        (glass.0 + glass.1 * 45.0 - glass.2 * 60.0, glass.0, 1.0, 55.0, 1.0, 1.0),
+        (number.0 + number.1 * 900.0 - number.2 * 300.0, number.0, 1.0, 55.0, 1.0, 1.0),
+        (keel.0 - keel.1 * 420.0 - keel.2 * 500.0, keel.0, 1.0, 55.0, 1.0, 1.0),
+        (Vec3::new(-24_000.0, 6000.0, 14_000.0), ship, 1.5, 60.0, 0.0, 2500.0),
+    ];
+    let size = wgpu::Extent3d { width: WIDE, height: TALL, depth_or_array_layers: 1 };
+    let target = |format| {
+        device.create_texture(&wgpu::TextureDescriptor {
+            label: Some("big leaves"),
+            size,
+            mip_level_count: 1,
+            sample_count: 1,
+            dimension: wgpu::TextureDimension::D2,
+            format,
+            usage: wgpu::TextureUsages::RENDER_ATTACHMENT | wgpu::TextureUsages::COPY_SRC,
+            view_formats: &[],
+        })
+    };
+    let targets = [SCENE_FORMAT, taa::MOTION_FORMAT, crate::renderer::near_shade::SHARE_FORMAT, wgpu::TextureFormat::Depth32Float].map(target);
+    let seen = targets.each_ref().map(|t| t.create_view(&Default::default()));
+    let mut out = image::RgbImage::new(WIDE * 2, TALL * views.len().div_ceil(2) as u32);
+    for (n, (eye, at, position, lens, lit, exposure)) in views.into_iter().enumerate() {
+        let mut camera = Camera::new();
+        let look = (at - eye).normalize();
+        (camera.position, camera.yaw, camera.pitch) = (eye, look.x.atan2(-look.z), look.y.asin());
+        (camera.fov_degrees, camera.aspect, camera.near, camera.far) = (lens, WIDE as f32 / TALL as f32, 0.5, 100_000.0);
+        camera.exposure = exposure;
+        let mut told = camera.uniforms();
+        // The star behind the ship, a little above and beside it, as bright as it is at the Earth above the air.
+        let star = Vec3::new(1.0, 0.25, 0.35).normalize();
+        told.sun_direction = [star.x, star.y, star.z, 133_000.0 / LUX_PER_UNIT];
+        told.true_sun = [star.x, star.y, star.z, 0.0];
+        told.sun_color = [1.0, 0.97, 0.93, 0.0];
+        let held = device.create_buffer(&wgpu::BufferDescriptor {
+            label: Some("camera"),
+            size: std::mem::size_of_val(&told) as u64,
+            usage: wgpu::BufferUsages::UNIFORM | wgpu::BufferUsages::COPY_DST,
+            mapped_at_creation: false,
+        });
+        queue.write_buffer(&held, 0, bytemuck::bytes_of(&told));
+        let group = device.create_bind_group(&wgpu::BindGroupDescriptor { label: None, layout: &layout, entries: &[wgpu::BindGroupEntry { binding: 0, resource: held.as_entire_binding() }] });
+        let mut b = BigLeaves::default();
+        let half_pixel = f64::from((lens.to_radians() / 2.0).tan()) / f64::from(TALL);
+        b.set(&camera, half_pixel, &Stand { parts: &parts, ring_x: 0.0, to_render: Pose::NONE, position, lit, clock_s: 5.0 });
+        b.send(device, queue, &layout);
+        let mut enc = device.create_command_encoder(&Default::default());
+        {
+            let clear = |view| Some(wgpu::RenderPassColorAttachment { view, depth_slice: None, resolve_target: None, ops: wgpu::Operations { load: wgpu::LoadOp::Clear(wgpu::Color::BLACK), store: wgpu::StoreOp::Store } });
+            let mut pass = enc.begin_render_pass(&wgpu::RenderPassDescriptor {
+                color_attachments: &[clear(&seen[0]), clear(&seen[1]), clear(&seen[2])],
+                depth_stencil_attachment: Some(wgpu::RenderPassDepthStencilAttachment {
+                    view: &seen[3],
+                    depth_ops: Some(wgpu::Operations { load: wgpu::LoadOp::Clear(0.0), store: wgpu::StoreOp::Store }),
+                    stencil_ops: None,
+                }),
+                ..Default::default()
+            });
+            b.paint(&mut pass, &group);
+        }
+        let rows = wgpu::TexelCopyBufferLayout { offset: 0, bytes_per_row: Some(WIDE * 8), rows_per_image: Some(TALL) };
+        let back = device.create_buffer(&wgpu::BufferDescriptor {
+            label: Some("picture"),
+            size: u64::from(WIDE * TALL * 8),
+            usage: wgpu::BufferUsages::COPY_DST | wgpu::BufferUsages::COPY_SRC,
+            mapped_at_creation: false,
+        });
+        enc.copy_texture_to_buffer(targets[0].as_image_copy(), wgpu::TexelCopyBufferInfo { buffer: &back, layout: rows }, size);
+        queue.submit([enc.finish()]);
+        let (x0, y0) = (n as u32 % 2 * WIDE, n as u32 / 2 * TALL);
+        for (k, d) in read(&gpu, &back).chunks_exact(8).enumerate() {
+            let dot = std::array::from_fn(|c| {
+                let v = crate::renderer::tone_curve::tone_curve(half(u16::from_le_bytes([d[c * 2], d[c * 2 + 1]])));
+                let v = if v <= 0.003_130_8 { v * 12.92 } else { 1.055 * v.powf(1.0 / 2.4) - 0.055 };
+                (v * 255.0).round() as u8
+            });
+            out.put_pixel(x0 + k as u32 % WIDE, y0 + k as u32 / WIDE, image::Rgb(dot));
+        }
+        println!("big leaves, picture {}: {:?} leaves and triangles, drawn by {}", n + 1, b.drawn(), gpu.describe());
+    }
+    std::fs::create_dir_all("tests/snapshots").unwrap();
+    out.save("tests/snapshots/big_leaves.png").unwrap();
+}

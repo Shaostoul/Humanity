@@ -6,7 +6,7 @@
 > `grep -i <word> docs/ai/code-map.md` before searching the source. Features (what a person can do)
 > are in `docs/FEATURES.md`; pages in `docs/PAGES.md`.
 
-2711 Rust files (1,194,275 lines) under `src/` and `crates/*/src/`; 259 JavaScript files (151,579 lines) under `web/`.
+2711 Rust files (1,194,410 lines) under `src/` and `crates/*/src/`; 259 JavaScript files (151,579 lines) under `web/`.
 
 ## Folders
 
@@ -2417,7 +2417,7 @@
 - `atmo_luts.rs` (450): The light of the air: what the sky looks like, worked out from where the Sun stands (Hillaire, "A Scalable and Production Ready Sky and Atmosphere Rendering Technique", 2020; the curved air and ozo... Main items: AirParams, SkyLight, sun_share, edge_mu, ms_u_to_mu, ms_mu_to_u, to_table, from_table (+18 more).
 - `atmosphere.rs` (413): Analytic atmosphere scattering: the Rust mirror of the WGSL math. Main items: near_haze_scale, shell_packing, erfcx, chapman, od_to_space, rayleigh_phase, hg_phase, rayleigh_beta (+6 more).
 - `bc7.rs` (497): BC7 TEXTURES (2026-11-10, the look's garment textures; docs/design/character-animation.md section 16): the DDS files our converter writes (`scripts/gen-makehuman-look.js` through `scripts/lib/bc7.j... Main items: Bc7File, decode_block, decode_level, level_bytes, read_dds, PARTITIONS2, ANCHORS2.
-- `big_leaves.rs` (376): THE BIG LEAVES (master plan 1.31 and 1.33 rung 4): the 39 leaves of colored solar film round the ship, and their keels. Main items: BigLeaves, Stand, CROWNS.
+- `big_leaves.rs` (394): THE BIG LEAVES (master plan 1.31 and 1.33 rung 4): the 39 leaves of colored solar film round the ship, and their keels. Main items: BigLeaves, Stand, CROWNS.
 - `billboard_bake.rs` (4913): Automated billboard sprite baker (v0.959, operator call 2026-07-25: "bake our own... Main items: BakeMode, BakePart, BakeCpuModel, ClusterSpriteImage, BakeReport, CpuSprite, proc_key, crown_depth_extinction (+16 more).
 - `bloom.rs` (359): GLOW AROUND BRIGHT LIGHTS (bloom, rebuilt 2026-12-22; docs/design/renderer-roadmap.md rung 5b). Main items: BloomLook, BloomPass, BloomChain, Bloom, base_size, levels_for, chain_bytes, level_weights (+3 more).
 - `bounced_light_detail.rs` (563): BOUNCED LIGHT DETAIL (2026-10-20): Settings > Graphics > Light and sky. Main items: DetailLevel, AdapterMemory, probe_memory_bytes, memory_words, mb_words, atlas_max_probes, parse_detail_levels, detail_levels (+12 more).

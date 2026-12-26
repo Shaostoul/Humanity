@@ -199,6 +199,37 @@ fn four(c: [f32; 3], w: f32) -> [f32; 4] {
 }
 
 impl BigLeaves {
+    /// This frame's numbers to the card.
+    fn send(&mut self, device: &wgpu::Device, queue: &wgpu::Queue, camera: &wgpu::BindGroupLayout) {
+        let Some(told) = &self.told else { return };
+        let room = self.leaves.len();
+        if self.step.as_ref().is_none_or(|s| s.leaves.size() < (room * std::mem::size_of::<Leaf>()) as u64) {
+            self.step = Some(build(device, camera, room.next_power_of_two().max(128)));
+        }
+        let step = self.step.as_ref().expect("built just now");
+        queue.write_buffer(&step.told, 0, bytemuck::bytes_of(told));
+        queue.write_buffer(&step.told, std::mem::size_of::<Told>() as u64, bytemuck::cast_slice(&self.lines));
+        queue.write_buffer(&step.leaves, 0, bytemuck::cast_slice(&self.leaves));
+    }
+
+    /// The leaves in view and their keels, into a pass that has the scene's targets.
+    fn paint(&self, pass: &mut wgpu::RenderPass, camera: &wgpu::BindGroup) {
+        let Some(step) = &self.step else { return };
+        pass.set_bind_group(0, camera, &[]);
+        pass.set_bind_group(1, &step.group, &[]);
+        pass.set_vertex_buffer(0, step.leaves.slice(..));
+        pass.set_pipeline(&step.leaf);
+        for (range, (every, _)) in self.levels.iter().zip(LEVELS) {
+            if !range.is_empty() {
+                pass.draw(0..corners(every), range.clone());
+            }
+        }
+        if !self.keels.is_empty() {
+            pass.set_pipeline(&step.keel);
+            pass.draw(0..KEEL_CORNERS, self.keels.clone());
+        }
+    }
+
     /// No leaves this frame.
     pub fn none(&mut self) {
         self.told = None;
@@ -322,14 +353,7 @@ impl Renderer {
         if let Some(told) = b.told.as_mut().filter(|_| !b.leaves.is_empty()) {
             // Where the ship stood in the last picture, for anti-aliasing: they are the only thing of this shape.
             told.before = self.taa_prev_model(MOTION_NAME, Mat4::from_cols_array_2d(&told.now), Some(false)).to_cols_array_2d();
-            let room = b.leaves.len();
-            if b.step.as_ref().is_none_or(|s| s.leaves.size() < (room * std::mem::size_of::<Leaf>()) as u64) {
-                b.step = Some(build(&self.device, &self.pipeline.camera_bind_group_layout, room.next_power_of_two().max(128)));
-            }
-            let step = b.step.as_ref().expect("built just now");
-            self.queue.write_buffer(&step.told, 0, bytemuck::bytes_of(told));
-            self.queue.write_buffer(&step.told, std::mem::size_of::<Told>() as u64, bytemuck::cast_slice(&b.lines));
-            self.queue.write_buffer(&step.leaves, 0, bytemuck::cast_slice(&b.leaves));
+            b.send(&self.device, &self.queue, &self.pipeline.camera_bind_group_layout);
             let mut encoder = self.device.create_command_encoder(&wgpu::CommandEncoderDescriptor { label: Some("big_leaves") });
             {
                 let [motion, near] = self.motion_attachments(taa::MotionLoad::Load);
@@ -353,19 +377,7 @@ impl Renderer {
                     }),
                     ..Default::default()
                 });
-                pass.set_bind_group(0, &self.camera_bind_group, &[]);
-                pass.set_bind_group(1, &step.group, &[]);
-                pass.set_vertex_buffer(0, step.leaves.slice(..));
-                pass.set_pipeline(&step.leaf);
-                for (range, (every, _)) in b.levels.iter().zip(LEVELS) {
-                    if !range.is_empty() {
-                        pass.draw(0..corners(every), range.clone());
-                    }
-                }
-                if !b.keels.is_empty() {
-                    pass.set_pipeline(&step.keel);
-                    pass.draw(0..KEEL_CORNERS, b.keels.clone());
-                }
+                b.paint(&mut pass, &self.camera_bind_group);
             }
             self.queue.submit([encoder.finish()]);
         }
