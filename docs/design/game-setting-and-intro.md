@@ -957,7 +957,7 @@ The questions as first asked are in the record. Where each one stands:
 
 | Question | Where it stands |
 |---|---|
-| 1. The jump | "Agreed" 2026-11-03: small craft jump. His 2026-11-07 answer let the motherships cross without thrust (10.1), and on 2026-12-22 he settled how: the ships' discs jump and tow the rings, which cannot, in several hops with stops between the stars (10.1; [mothership-master-plan.md](mothership-master-plan.md) 1.23) |
+| 1. The jump | "Agreed" 2026-11-03: small craft jump. (On 2026-12-25, for the players' own shuttle: "Combat worthy but, no teleportation"; [vehicles-and-flight.md](vehicles-and-flight.md) section 8.) His 2026-11-07 answer let the motherships cross without thrust (10.1), and on 2026-12-22 he settled how: the ships' discs jump and tow the rings, which cannot, in several hops with stops between the stars (10.1; [mothership-master-plan.md](mothership-master-plan.md) 1.23) |
 | 2. Where is the fleet now? | Answered 2026-12-20 (10.5): between the stars before release, once the basics work in our own solar system; at v1.0, sealed in Agartha's system. "At Earth" stays a row a world can choose |
 | 3. Does the link reach Earth? | Open, below |
 | 4. Can a jump end beyond the link? | Open, below |
