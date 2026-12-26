@@ -28,8 +28,8 @@ end-to-end encrypted direct messages, voice and video calls, streaming (Watch an
 friends, organisations (members and roles; their decisions are being rebuilt after review
 and are not in the app yet), tasks, the marketplace, files, the wallet, maps, notes, a
 calendar, music, the Library with its how-tos, and the game (your character with its
-skills, quests and crafting, your home, the colony it stands in, and a market for
-trading game items with other players), on the desktop, the website, and an Android phone app that is
+skills and quests, your home, the Workshop where you make things, and the colony your home
+stands in), on the desktop, the website, and an Android phone app that is
 in testing. [Every Page of HumanityOS](every-page.md) lists them all. See
 **[docs/STATUS.md](../STATUS.md)** for the full, currently-accurate feature inventory
 and **[docs/ROADMAP.md](../ROADMAP.md)** for what's coming next; both are living

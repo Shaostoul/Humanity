@@ -156,13 +156,15 @@ that return is paid to everyone, including you.
 No promises, only honest possibilities. Substantial support could mean:
 
 - faster development, including additional paid contributors
-- translation, starting from almost nothing. Every word the apps show now
-  comes from one file of words, so a translation needs no change to the
-  code, but only English is written: the four other language files hold 37
-  words each (checked 1 December 2026), so today the app is English only.
-  Real localisation is one of the clearest things money would buy, and one
-  of the biggest barriers between these tools and the people who need them
-  most
+- translation that people have checked. Every word the apps show comes
+  from one file of words for each language, so a translation needs no
+  change to the code. AI has translated all of the app into Simplified
+  Chinese, and into Spanish what somebody new meets first; no native
+  speaker has checked either all through, most of the Library is in English
+  only, and other languages have barely begun. Paying people to check and
+  finish a language is one of the clearest things money would buy, because
+  language is one of the biggest barriers between these tools and the
+  people who need them most
 - hardware for testing on the cheap, old, low-power devices real people
   actually own, above all the inexpensive Android phones the new phone app
   is built for

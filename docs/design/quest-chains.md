@@ -512,13 +512,13 @@ row by row by the botanist; this chain cites none of its own. Rewards: XP farmin
 | # | HUD line | Objective | Needs | How-to | Facts |
 |---|---|---|---|---|---|
 | 1 | "Learn: Cook meat, fish and eggs safely (How-to)" | `Learn("how_to:cook_meat_to_a_safe_temperature")` | exists | exists | F2, F3 |
-| 2 | "Get a food thermometer (kit or trading post)" | `Gather(food_thermometer_0, 1)` | exists | | F3 |
+| 2 | "Get a food thermometer (kit or the ship's stores)" | `Gather(food_thermometer_0, 1)` | exists | | F3 |
 | 3 | "Boil 2 eggs until firm: Crafting, Boil Eggs" | `Cook(egg_boiled_0, 2)`: counts only a dish cooked through and safe | exists | exists | F3 |
 | later | "Wash your hands at a sink for 20 seconds" | `Use(provides "wash")` new | sink walk-up action new | new: `wash_your_hands` | C1 |
 | later | "Put leftovers in the fridge within 2 hours" | `Store(cold, any cooked, 1)` new | the storage-zone event (E6) | | F4, F5 |
 
 Eggs, not fish, because a homestead's first days have the kit's six eggs and no fish; Grill Fish
-(`cook_fish`) cooks the trading post's raw fish by the same model. The description carries CDC's
+(`cook_fish`) cooks the raw fish of the ship's stores by the same model. The description carries CDC's
 whole list, the 3-minute rest and the seafood exception (the refutation pass,
 [finding](../reference/findings/2026-11-21-cooking-safety-facts.md)). **⚠ serious** on step 3:
 undercooked meat, poultry, fish and eggs. Rewards: XP cooking 25.
