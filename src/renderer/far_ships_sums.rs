@@ -286,7 +286,7 @@ pub fn light_of(f: &FarFrame, tables: &[[f32; 4]], o: &Shape, eye: Vec3) -> Vec3
     if o.sail > 0.0 {
         let at = va.clamp(-1.0, 1.0).acos() / PI * (WAYS - 1) as f32;
         let way = (at as usize).min(WAYS - 2);
-        let row = |k: usize| -> [f32; 4] { std::array::from_fn(|c| tables[CUP_AT + 3 * way + k][c].lerp(tables[CUP_AT + 3 * way + 3 + k][c], at - way as f32)) };
+        let row = |k: usize| -> [f32; 4] { Vec4::from(tables[CUP_AT + 3 * way + k]).lerp(Vec4::from(tables[CUP_AT + 3 * way + 3 + k]), at - way as f32).to_array() };
         let wide = o.outer.max(o.disc);
         let hides = wide * (PI * wide * va.abs() + 2.0 * (if has_rings { 2.0 * o.half } else { 0.0 }) * vs);
         let leaves = (o.film_light(row(0)) + o.film_light(row(1))) * (o.sail * o.sail) - o.film_light(row(2)) * hides;

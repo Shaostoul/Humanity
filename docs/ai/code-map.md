@@ -6,7 +6,7 @@
 > `grep -i <word> docs/ai/code-map.md` before searching the source. Features (what a person can do)
 > are in `docs/FEATURES.md`; pages in `docs/PAGES.md`.
 
-2731 Rust files (1,200,540 lines) under `src/` and `crates/*/src/`; 259 JavaScript files (151,598 lines) under `web/`.
+2731 Rust files (1,200,542 lines) under `src/` and `crates/*/src/`; 259 JavaScript files (151,598 lines) under `web/`.
 
 ## Folders
 
@@ -969,7 +969,7 @@
 - `event_loop.rs` (305): The app's event loop and what wakes it (base service piece 1e, 2026-12-15: split from the tray's window code, notifications rung 2 part 2, when the game stopped hiding in the tray: its close button... Main items: Hidden, Posted, event_loop, event_loop_android, wake, posted, closed_by_another_program, show (+2 more).
 - `eye_plate.rs` (282): THE PLATE UNDER THE EYE (docs/design/ship-generator.md section 11, 2026-12-23; the operator: "Let's make every plot assignable."): the ring's floor is flat plates, each turned a little from the nex... Main items: step, ring_seconds, over, of_station, turn_with.
 - `far_plots.rs` (762): THE FAR HOMES (ship generator rung 3b, 2026-12-22, docs/design/ship-generator.md section 9): every plot of the world ship too far away to be drawn as itself shows its home and garden from straight... Main items: FarPlots, FarReport, Worn, probe_json, ring_floor_id, look_of, step, bind (+7 more).
-- `far_ships.rs` (629): THE SHIPS OUT THERE, the engine's half (docs/design/ship-generator.md section 12): it makes the test fleet when the Dev page asks for one, works out where a slice of the ships is each frame, and ha... Main items: FarSky, FarView, step, face, view.
+- `far_ships.rs` (630): THE SHIPS OUT THERE, the engine's half (docs/design/ship-generator.md section 12): it makes the test fleet when the Dev page asks for one, works out where a slice of the ships is each frame, and ha... Main items: FarSky, FarView, step, face, view.
 - `feet_ground.rs` (179): THE GROUND UNDER A PERSON'S FEET (character animation rung 2a, 2026-11-09; docs/design/character-animation.md section 4). Main items: ShipGround, PlanetGround, WorldGround, PersonGround, TestGround.
 - `file_transfer.rs` (1280): Device-to-device big files, the app's half (docs/design/files-showcase.md, "Device-to-device big files, exact" and "...: the shapes, exact", parts 3, 4 and 6; the operator's answer 10 of 2026-10-11... Main items: Phase, Pair, Live, Preparing, Prepared, Transfers, not_set_up, ran_out (+29 more).
 - `fleet.rs` (485): The fleet ledger's engine half (2026-10-04): the server's answers into the Avatar page's fleet panel, a give's items out of the backpack, a meal eaten, and the home's reactor power reported while t... Main items: settled_id, player, player_with_gifts, home_id, on_game_message, on_meal, feed, meal_sentence (+14 more).

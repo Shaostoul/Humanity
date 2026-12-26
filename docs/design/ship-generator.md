@@ -1402,15 +1402,15 @@ mesh: `crates/humanity-ship/src/ship_gen/outside.rs`. (Checked against the code 
 | Level | When | What is drawn |
 |---|---|---|
 | Point | under 3 pixels, fading out until 5 | a spot of 4 x 4 pixels whose shares always add up to one (cubic B-spline), so it neither twinkles nor steps as the view moves |
-| Shape | from 3 pixels, fading in until 5 | one quad a ship, the same for all, on which each pixel looks along its line of sight for the ship's rings within rings, the ground inside, spine, disc, mast and sail, built from the record. That is a few square roots a pair, since all are round about one axis (ray-cast quads: Sigg and others, "GPU-Based Ray-Casting of Quadratic Surfaces", 2006). Triangles of a ship four pixels wide would flicker; this does not |
+| Shape | from 3 pixels, fading in until 5; its leaves until 24 | one quad a ship, the same for all, on which each pixel looks along its line of sight for the ship's rings within rings, the ground inside, spine, disc, mast and sail, built from the record. That is a few square roots a pair, since all are round about one axis (ray-cast quads: Sigg and others, "GPU-Based Ray-Casting of Quadratic Surfaces", 2006). Triangles of a ship four pixels wide would flicker; this does not |
 | The real plan | from 60 pixels, sail and all, when it is ready, the 6 most in view | the generator's own plans of the ship's own orders from outside, one mesh a ship, made on a background thread |
 
 - **No step between levels, by one rule:** a point holds exactly the light its shape would send: each part's lit
   face, worked out in closed form from the sun, the view and the ship's axis, times its paint; for rings within rings
   the open end is added up from the innermost ring outward. A test adds up the shape's light, line of sight by line of
   sight, and compares. On paper, over all kinds with every disc and sail: 2% off on the whole.
-- **The plan comes in under the shape,** in the same colors and turning the same way; then the shape goes. No plan has a
-  sail, so the shape's stays, alone in its own plane, and takes over exactly as much as the shape gives up. A test lays
+- **The plan comes in under the shape,** in the same colors and turning the same way; then the shape goes. No plan has
+  leaves: those are drawn by themselves (12.6). A test lays
   the plan's faces beside the shape and compares what they cover. 27 of 100 ships have no disc and are open right
   through, so the shape has their spokes, too: 112 bars of 4 m and 37 lifts of 6 m on the largest ring, far too
   thin to draw, so they are a veil that covers as much as they do.
@@ -1434,9 +1434,7 @@ mesh: `crates/humanity-ship/src/ship_gen/outside.rs`. (Checked against the code 
   and the light on the Earth's ground.
 - **How much it is:** 625 lux from all ways together, 552 of it from 65,900 sails, so 115 to 195 lux on a surface, by the way it
   faces: a well lit hallway. (The test `the_light_on_our_ship_is_what_all_the_ships_send` prints it.)
-  It is about the same with the leaves open and with them cupped round the rings, the everyday state of the story: cupped, a
-  flower like ours still catches the star with 417 km2 of film, against 376 swept back
-  (Fleet design's sums in `cup.js`, on their branch), so about 690 lux. What would
+  Since 26 December it is counted from the leaves themselves. What would
   make it less is fewer sails or a film that scatters less (`sail.share` and `film` in the file).
 - **Behind a planet** a ship is hidden by the planet's depth, and it is drawn before the scene, so our own hull and
   roof cover it.
@@ -1450,40 +1448,32 @@ mesh: `crates/humanity-ship/src/ship_gen/outside.rs`. (Checked against the code 
 
 Looking ahead along the path 32,500 are in view at once, to the side 5,800.
 
-### 12.6 The pictures level, planned beside the shapes
+### 12.6 The leaves
 
-The operator, 2026-12-26: "We could also turn a front shot of the mothership into a sprite, possibly even dynamically. So
-we could load more with higher detail as sprites?" As octahedral impostors: the game takes the pictures itself from the
-generator's plan, from 8 by 8 directions all round, 128 points each, with color, the way each point faces and its depth, so
-the Sun lights each rightly and near parts move against far ones, and a mask for paint, sail and lamps.
+Three in four of all discs have their flower out: 65,900 ships, and nine tenths of the light in the sky. Until the first
+look (2026-12-26) it was one flat round of film behind the stern. Now it is the flower our own ship has, from the same data
+(`data/ship/flower.ron`, Ship design's): three crowns of thirteen leaves on the still ring before the disc, as they stand
+every day, cupped round the rings, 31 km across on a ship as large as ours and in the measure of its rings on any other.
+`src/renderer/far_cup.rs` makes all of the following from the leaves, whatever shape the file gives them, each time the fleet
+is made:
 
-- **What one set costs:** 64 pictures of 128 by 128 are 1.05 million points; color 1 byte, facing and depth 1 to 1.5, mask
-  half of one, and a third more for the smaller copies: 3.5 to 4 MB packed, 12 MB as the camera takes it, so it has to be
-  packed on the graphics card after each taking.
-- **A set for each kind is too much:** the list has 94 kinds, 330 to 380 MB. **A set for each part is enough:** a pair of
-  rings in 4 sizes and 3 lengths, a disc in 4 sizes, one flower for all sizes. That is 17 sets, about 60 MB, or 45 with the
-  rings at 96 points; laid over each other by depth they make every kind. Against the 16 MB the whole fleet was allowed,
-  this is the only large thing in it. The 60 MB are fine if it looks better (orchestrator, 2026-12-26, by the operator's
-  rule "working and looking real first, then optimize"); the 330 MB are not, since they show nothing more.
-- **What it buys:** only ships from 8 pixels up have room for more than the shape gives them. That is 130 hulls, but
-  2,600 sails. So **the flower's set comes first, 4 MB:** 39 leaves with their own shadows for every sail in the sky.
-  The rings' sets buy the look of streets, roofs and hull plates on about 130 ships.
-- **The flower's set is made by a program that reads the leaves from data** and can be run again: their shape is still
-  changing (Fleet design, 2026-12-26: big leaves on a hinge, swept back, straight out or cupped round the rings, and a
-  lotus of armor at the bow). So one set for each position, 12 MB, taken from whatever the file says that day.
-  Since 26 December the leaves are data and shapes (Ship design's `data/ship/flower.ron` (planned) and its `leaves_and_armor`, on
-  their branch until it lands): three crowns on the still ring before the disc, every day cupped round the rings, their ends 4.8 km
-  ahead of that ring and 15.6 km out. So the fleet's one flat sail behind the stern becomes that cup, first in the far
-  shape and its light, then in the set. The disc then stands 80 m behind the last ring instead of 30 (`discs.gap_m`), which waits for
-  the ship's landing.
-- **What a picture can't do:** the rings turn, 150 m/s at the floor, three pixels a second on a ship 100 wide. The pattern
-  on a ring has to be laid on by its angle and the clock, as the shape does it, with the picture giving only depth and
-  relief.
-- **When made:** at the switch and again when a ship's data changes, tagged with the data's version; nothing kept on disk;
-  "turn off all reuse" shows the shapes instead.
-- **From 100 to 300 pixels** a ship gets the generator's own mesh already (up to six); a fresh picture from exactly your
-  angle would only pay with more of them that near, and there are none over 100 to start with.
-- **Before any of it is built:** shape and picture of one ship side by side, at 12, 30 and 90 pixels, with their cost.
+- **The leaves themselves,** from 16 pixels wide, all of them from 24: one mesh of 5,600 triangles for every ship, drawn
+  with one indirect draw for the leaves on the far side of their ships and one for those on this side, the ship between
+  them. Each corner knows how much of the star's light the leaves before it leave it, 0.3 for each. So there is light and
+  shade from leaf to leaf, and along a leaf by how it bends.
+- **Pictures** for ships of 3 to 24 pixels. A flower looks the same from every side round its ship, so 24 pictures from
+  straight ahead to straight behind are all there is, 32 points wide, each twice: the near side's leaves and the far
+  side's. 0.2 MB in all.
+- **Sums** for a spot: how much light the leaves send each of the 24 ways, and how much of the ship shows through.
+- **The light they throw on the rings inside them.** The disc and the leaves keep the star itself off the rings, which
+  shine by their leaves' light instead, in its color.
+- **Colors:** `sail.colors` in `data/ship/test_fleet.ron`, a row of three for each kind of flower, one for each crown. The
+  first row is ours.
+
+**Planned first, and not built:** the flower as octahedral impostors, 64 pictures of 128 points from all round, 4 MB for one
+position of the leaves. Only about 250 flowers are ever wider than 16 pixels, so drawing their real leaves costs less than a
+large set of pictures does and is right from every side. For the rings such a set would still buy the look of streets,
+roofs and hull plates, on the ten or so hulls between 20 and 60 pixels: 45 MB, not planned now.
 
 ### 12.7 Budgets, before it is built
 
@@ -1516,6 +1506,7 @@ records on the same lists:
 2. **Points for the whole list,** the Dev page's switch, the mark in the view, the name of the ship you look at.
 3. **Shapes.**
 4. **The real plan for the nearest,** and small craft flying from ship to ship.
-5. **The flower's set of pictures** beside the shape, if it looks better for its 4 MB (12.6).
+5. **The leaves** (12.6): written, not looked at yet.
 
-The first four are written (2026-12-26) and wait for their first look in the game and the measurements above.
+The first four had their first look in the game on 2026-12-26: all 120,356 ships cost the graphics card 0.4 ms of a
+frame, 0.14 seen from the Earth, and the processor 1.6 (1.3 of it working out places), four times what 12.7 allows it.

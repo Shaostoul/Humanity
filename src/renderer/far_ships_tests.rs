@@ -169,7 +169,7 @@ fn a_shape_has_the_rings_disc_spine_mast_and_sail_of_its_record() {
     // The star astern: the leaves shine and light the rings inside them, which have none of the star itself.
     let astern = shape_of(&f, &t, &kinds(0)[5], Vec3::new(-1.0, 0.1, 0.0).normalize(), 1.0);
     assert!(astern.film > 0.0 && astern.glow.x > 0.0 && astern.glow.w == 0.0 && ours.glow == Vec4::W);
-    let ring = |o: &Shape| trace(&f, some_cup(), &Shape { pictured: 0.0, ..*o }, Vec3::new(middle, 0.0, 0.0), Vec3::new((astern.half * 0.5 - middle) / 1e5, -1.0, 0.0).normalize(), 0.0);
+    let ring = |o: &Shape| trace(&f, some_cup(), &Shape { pictured: 0.0, ..*o }, Vec3::X * (astern.half * 0.5), -Vec3::Y, 0.0);
     assert!(ring(&astern).w == 1.0 && (ring(&astern).truncate() - astern.hull * astern.glow.truncate() - astern.lamps).length() < 1e-4, "{}", ring(&astern));
 }
 

@@ -74,7 +74,7 @@ impl Cloud {
         // Past half the room a ship has, the places that are left run out and a throw seldom finds one.
         let apart = self.apart_m(all);
         if self.closest_m > 0.5 * apart {
-            return Err(format!("cloud: {all} ships have {:.0} km each, and closest_m must be at most half of that", apart / 1e3));
+            return Err(format!("cloud: {all} ships have {:.0} km each in the middle, and closest_m must be at most half of that", apart / 1e3));
         }
         let out = self.out_m() * self.along.max(1.0);
         if out > REACH_M {
@@ -90,11 +90,11 @@ impl Cloud {
         self.reach_m / (self.along * self.along + 4.0).sqrt()
     }
 
-    /// How far apart `all` ships would stand if each had as much room, in the densest even layers of a flat grid (cos 30 of a
-    /// cube).
+    /// How far apart `all` ships stand in the middle of the cloud, where each has the least room (35 eighths of the ships an even
+    /// cloud would have there, as [`within`] says), in the densest even layers of a flat grid (cos 30 of a cube).
     pub fn apart_m(&self, all: u32) -> f64 {
         let out = self.out_m();
-        let room = 4.0 / 3.0 * std::f64::consts::PI * self.along * out * out * out / f64::from(all.max(1));
+        let room = 4.0 / 3.0 * std::f64::consts::PI * self.along * out * out * out / f64::from(all.max(1)) * 8.0 / 35.0;
         cbrt(room / 0.866_025_403_784_438_6)
     }
 

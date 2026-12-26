@@ -70,7 +70,7 @@ fn the_list_ends_at_eight_billion_people_and_never_drifts() {
     let people: Vec<f64> = ships.iter().map(|s| file.people(s.kind()) as f64).collect();
     let all: f64 = people.iter().sum();
     assert!(all >= 8.0e9 && all - people[people.len() - 1] < 8.0e9, "{all} people on {n} ships");
-    println!("{n} ships, {:.0} people a ship, {:.0} km each", all / n as f64, file.cloud.apart_m(file.ships()) / 1e3);
+    println!("{n} ships, {:.0} people a ship, {:.0} km each in the middle", all / n as f64, file.cloud.apart_m(file.ships()) / 1e3);
     let counts = |of: &dyn Fn(&ShipRecord) -> bool| ships.iter().map(|s| f64::from(u8::from(of(s)))).collect::<Vec<f64>>();
     let what: [(&str, Vec<f64>, f64); 5] = [
         ("people", people.clone(), 0.15),
@@ -188,10 +188,11 @@ fn in_a_day_no_two_ships_of_the_list_come_within_100_km() {
     let farthest = all.iter().map(slides).fold(0.0, f64::max);
     assert!(farthest < file.cloud.reach_m && farthest > 0.85 * file.cloud.reach_m, "{farthest} m");
     // It thins out toward its edge (a cloud as full there as in the middle looked cut out, 2026-12-26): of a ball filled
-    // evenly 27 in 100 are in the last tenth of the way out, here at most 2; and half of all are as near as the file says.
+    // evenly 27 in 100 are in the last tenth of the way out, here at most 2; and half of all are as near as the file says, where
+    // they are at one moment.
     let out = |p: &DVec3| (p.x.hypot(p.y)).hypot(p.z / file.cloud.along) * file.cloud.along.hypot(2.0) / file.cloud.reach_m;
     let share = |n: usize| n as f64 / all.len() as f64;
-    let (rim, half) = (share(all.iter().filter(|p| out(p) > 0.9).count()), share(all.iter().filter(|p| p.length() < file.cloud.reach_m / 3.0).count()));
+    let (rim, half) = (share(all.iter().filter(|p| out(p) > 0.9).count()), share(all.iter().filter(|p| cloud::moving(**p, circle_m(), 0.0, (0.0, 1.0)).at.length() < file.cloud.reach_m / 3.0).count()));
     assert!(rim < 0.02 && (0.45..0.65).contains(&half), "{rim} at the rim, {half} within a third");
     let watched = 160_000.0;
     let mut boxes: HashMap<[i32; 3], Vec<usize>> = HashMap::new();
@@ -297,7 +298,7 @@ fn a_file_that_asks_for_nonsense_says_so() {
         TestFleet::from_ron(&text.replacen(from, to, 1), &gen.rules).expect_err(to)
     };
     assert!(bad("closest_m: 130000.0", "closest_m: 200000.0").contains("at most half"));
-    assert!(bad("reach_m: 2.2e7", "reach_m: 5.0e7").contains("may reach"));
+    assert!(bad("reach_m: 3.2e7", "reach_m: 5.0e7").contains("may reach"));
     assert!(bad("people: 8.0e9", "people: 8.0e11").contains("hold only"));
     assert!(bad("counts: [10, 1000]", "counts: [0]").contains("counts"));
     assert!(bad("blocks: [16, 32]", "blocks: [16, 40]").contains("no tier has 40 blocks"));

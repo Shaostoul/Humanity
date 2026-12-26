@@ -519,7 +519,7 @@ mod tests {
             let mut mesh = |k: &humanity_core::surface_patches::PatchKey, _: Option<u64>| {
                 shell.patch_mesh(k).map(|m| (m.vertices.len() * std::mem::size_of::<humanity_core::vertex::Vertex>() + m.indices.len() * 4) as u64)
             };
-            cache.step(&shell, cam, &visible, &params, &keep, &mut |_| true, &mut mesh, &mut |_| {})
+            cache.step(&shell, &|_| cam, &|_, c, r| visible(c, r), &params, &keep, &mut |_| true, &mut mesh, &mut |_| {})
         };
         let settle = |cache: &mut PatchCache<u64>, cam: DVec3, look: DVec3| {
             let mut builds = 0;
