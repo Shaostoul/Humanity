@@ -64,9 +64,15 @@ pub(super) fn wood_of(tree: &Limbs, roots: u32, barks: &Barks, detail: Detail) -
     b
 }
 
-/// `n` corners round `at`, `r` from it and square to `way`.
-fn ring(at: Vec3, way: Vec3, r: f32, n: usize) -> Vec<Corner> {
-    let a = way.cross(if way.y.abs() > 0.9 { Vec3::X } else { Vec3::Y }).normalize();
+/// The side of a stem that a ring's first corner is on: square to `way`, and as near as can be to where the `last` ring's was, or the bark
+/// between the two is twisted like the paper of a sweet.
+fn side_of(way: Vec3, last: Option<Vec3>) -> Vec3 {
+    let near = last.unwrap_or(if way.y.abs() > 0.9 { Vec3::X } else { Vec3::Y });
+    (near - way * near.dot(way)).normalize()
+}
+
+/// `n` corners round `at`, `r` from it and square to `way`, the first of them on the side `a`.
+fn ring(at: Vec3, way: Vec3, a: Vec3, r: f32, n: usize) -> Vec<Corner> {
     let b = way.cross(a);
     let out = (0..n).map(|i| {
         let q = i as f32 / n as f32 * TAU;
@@ -129,7 +135,14 @@ fn rings(s: &Stem, parent: Option<f32>, n: usize, detail: Detail) -> Vec<Vec<Cor
             _ => r,
         }
     };
-    along.iter().enumerate().map(|(nth, &x)| ring(s.at(x / s.long).0, way_at(s, x / s.long), thick(nth, x), n)).collect()
+    let mut side = None;
+    let round = along.iter().enumerate().map(|(nth, &x)| {
+        let way = way_at(s, x / s.long);
+        let a = side_of(way, side);
+        side = Some(a);
+        ring(s.at(x / s.long).0, way, a, thick(nth, x), n)
+    });
+    round.collect()
 }
 
 /// The trunk's rings, from under the soil up, its foot run out into `roots`.
@@ -142,11 +155,14 @@ fn foot_and_trunk(s: &Stem, roots: u32, n: usize) -> Vec<Vec<Corner>> {
     let root = |q: f32| (0.5 + 0.5 * (q * roots as f32 + 0.6 * (q * 2.0 + 1.0).sin()).cos()).powf(1.7) * (0.8 + 0.2 * (q + 2.0).sin());
     let flare = |y: f32, q: f32| 1.0 + (-y / (1.05 * foot)).exp() * (0.12 + 1.7 * root(q));
     let mut rings: Vec<Vec<Corner>> = Vec::new();
+    let mut side = None;
     for &x in &along {
         let t = x.max(0.0) / s.long;
         // Level at the soil and in it.
         let (at, way) = if x <= 0.0 { (s.line[0] + Vec3::Y * x, Vec3::Y) } else { (s.at(t).0, way_at(s, t)) };
-        let round = ring(at, way, s.thick_at(t), n).into_iter().enumerate();
+        let a = side_of(way, side);
+        side = Some(a);
+        let round = ring(at, way, a, s.thick_at(t), n).into_iter().enumerate();
         rings.push(round.map(|(i, (p, out))| (at + (p - at) * flare(x, i as f32 / n as f32 * TAU), out)).collect());
     }
     // Its bark looks where its ridges and hollows turn it.
@@ -165,7 +181,7 @@ fn foot_and_trunk(s: &Stem, roots: u32, n: usize) -> Vec<Vec<Corner>> {
 /// A cut that has healed: its lip of bark and the paler face within.
 fn healed(b: &mut PlantMeshBuilder, c: &Cut, barks: &Barks) {
     const SIDES: usize = 8;
-    let ring_at = |out: f32, r: f32| ring(c.at + c.way * out, c.way, r, SIDES);
+    let ring_at = |out: f32, r: f32| ring(c.at + c.way * out, c.way, side_of(c.way, None), r, SIDES);
     let r = c.thick * if c.out > 0.0 { 0.92 } else { 0.9 };
     let end = if c.out > 0.0 { c.out + c.thick * 0.45 } else { c.thick * 0.5 };
     let stub = if c.out > 0.0 {
@@ -191,8 +207,8 @@ mod tests {
     use humanity_terrain::plant_mesh::PlantVisualRegistry;
     use humanity_terrain::tree_wood::{grow, Size};
 
-    /// THE WOOD OF EVERY TREE IS WHOLE: its bark looks outward and so do its faces, its foot runs out into its roots and down into the soil,
-    /// nothing of a branch comes out behind what it stands on, and it costs what `tree_garden`'s budget leaves for it.
+    /// THE WOOD OF EVERY TREE IS WHOLE: its bark looks outward and so do its faces, it is twisted nowhere, its foot runs out into its roots and
+    /// down into the soil, nothing of a branch comes out behind what it stands on, and it costs what `tree_garden`'s budget leaves for it.
     #[test]
     fn a_garden_trees_wood_is_whole_from_its_roots_up() {
         let text = std::fs::read_to_string(std::path::Path::new(env!("HUMANITY_REPO_ROOT")).join("data/plants_visual.ron")).expect("data/plants_visual.ron");
@@ -223,6 +239,13 @@ mod tests {
                 let good = count > 0 && inward * 200 < count && count <= most && rooted;
                 wrong += !good as usize;
                 said += &format!("\n{} {id} {detail:?}: {count} triangles of {most}, {inward} of them inside out; from {low:.3} m, at the soil {:.3} to {:.3} m out", if good { "good " } else { "WRONG" }, soil.0, soil.1);
+            }
+            // Each corner of a ring is on the side where the last one's was, however steeply the stem turns.
+            for s in &tree.stems {
+                for two in rings(s, None, 8, Detail::Close).windows(2) {
+                    let turned = two[0][0].1.dot(two[1][0].1);
+                    assert!(turned > 0.9, "{id}: the bark of a {:?} is twisted, {turned}", s.part);
+                }
             }
             // Behind the bark of what it stands on: the first ring of a limb or a branch lies within that one.
             for s in tree.stems.iter().filter(|s| matches!(s.part, Part::Limb | Part::Branch)) {
