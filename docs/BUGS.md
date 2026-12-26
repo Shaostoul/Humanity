@@ -12676,7 +12676,8 @@ the body so smoothly that its billows never shaded each other.
 **Fix:** a light law of its own for made clouds (`cloud_made_light`): what is scattered once keeps its way, what is scattered many times
 comes from the skin the Sun meets, and thins out as in any medium that swallows no light. Near by the Sun's way reads the body as sharp
 as its own steps, and the sky's light comes in from the nearest skin. Seen in the game: white tops, blue-gray hollows. **Cost, still
-open:** 142 ms for the cloud pass at half resolution in the middle of large clouds, against 67 with the old law and 7 to 11 at High.
+open:** 142 ms for the cloud pass at half resolution in the middle of large clouds (High takes 7 to 11 in its own views). What the
+law itself adds is not known: the picture with the old law stood in another place.
 
 ## BUG-NEW-46: after a jump from far off the ship back to a garden, two pictures a second (FIXED 2026-12-26, found 2026-12-26)
 
