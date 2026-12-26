@@ -102,6 +102,7 @@ pub mod server_rules;
 /// When the 3D world is prepared (Settings > Graphics, 2026-11-20); the engine's half is engine/world_prep.rs.
 pub mod world_prep_choice;
 #[cfg(feature = "native")] pub mod effects_row; // the effects row's panel and Dev page card (engine/effects_row.rs)
+#[cfg(feature = "native")] pub mod flood_hall; // the flood hall's panel (engine/flood_hall.rs)
 pub mod layers;
 pub mod kept_json; // a data file a page reads, read again when it changes (the Humanity row's pages)
 #[cfg(feature = "native")] pub mod home_door; // a knock at a home, as the two people see it (engine/home_door.rs)
@@ -876,7 +877,7 @@ impl GuiState {
         self.acting.stores_open
             || self.profile.privacy_tier_prompt_open
             || self.build.selected_machine.is_some_and(|i| i < self.build.machine_labels.len())
-            || self.world_dev.effects_row.open.is_some()
+            || self.world_dev.effects_row.is_open()
             || self.world_people.line.asks()
     }
 

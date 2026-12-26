@@ -74,6 +74,8 @@ pub enum RowAsk {
     /// Show another effect in the open panel: a row of particles this one sends out, or this one again.
     Look(String),
     GoThere,
+    /// Go to the glass room of water at its end (flood_hall.rs).
+    GoToHall,
     /// Show the next part of a row too long for the street, and go there.
     NextPart,
 }
@@ -93,6 +95,19 @@ pub struct EffectsRowState {
     /// Which part of the row stands there, in words; empty when all of it does.
     pub part: String,
     pub total_gpu_ms: Option<f32>,
+    /// The flood hall at its end.
+    pub hall: super::flood_hall::FloodPanel,
+}
+
+impl EffectsRowState {
+    /// Whether a stand's panel or the hall's is open.
+    pub fn is_open(&self) -> bool {
+        self.open.is_some() || self.hall.open
+    }
+    /// Close the one that is; false when none was.
+    pub fn close(&mut self) -> bool {
+        self.open.take().is_some() | std::mem::take(&mut self.hall.open)
+    }
 }
 
 /// A number slider's top: four times what the file has, and never less than `least`, so every
@@ -139,6 +154,7 @@ fn layers(ui: &mut egui::Ui, theme: &Theme, now: &mut [Layer], file: &[Layer], a
             Layer::Wave(_) => t("effects_row.layer_wave").to_string(),
             Layer::Look { .. } => t("effects_row.layer_look").to_string(),
             Layer::Sound { .. } => t("effects_row.layer_sound").to_string(),
+            Layer::Water { .. } => t("effects_row.layer_water").to_string(),
         };
         ui.add_space(theme.spacing_sm);
         ui.label(RichText::new(name).size(theme.font_size_body).strong().color(theme.text_primary()));
@@ -232,6 +248,9 @@ fn layers(ui: &mut egui::Ui, theme: &Theme, now: &mut [Layer], file: &[Layer], a
             }
             (Layer::Look { .. }, _) => {
                 ui.label(RichText::new(t("effects_row.layer_look_desc")).size(theme.font_size_small).color(theme.text_muted()));
+            }
+            (Layer::Water { .. }, _) => {
+                ui.label(RichText::new(t("effects_row.layer_water_desc")).size(theme.font_size_small).color(theme.text_muted()));
             }
             _ => {
                 ui.label(RichText::new(t("effects_row.layer_sound_desc")).size(theme.font_size_small).color(theme.text_muted()));
@@ -447,6 +466,10 @@ pub fn draw_card(ui: &mut egui::Ui, theme: &Theme, state: &mut GuiState) {
                 row.asks.push(RowAsk::NextPart);
                 go = true;
             }
+            if row.hall.stands && Button::secondary(t("flood_hall.go")).hint("flood_hall.go_hint").show(ui, theme) {
+                row.asks.push(RowAsk::GoToHall);
+                go = true;
+            }
             stop_button(ui, theme, &mut row.stopped);
         });
         if !row.part.is_empty() {
@@ -465,4 +488,4 @@ pub fn draw_card(ui: &mut egui::Ui, theme: &Theme, state: &mut GuiState) {
 
 #[cfg(test)]
 #[path = "effects_row_tests.rs"]
-mod tests;
+pub(in crate::gui) mod tests;

@@ -129,8 +129,6 @@ impl Renderer {
         if !flying && pieces.is_empty() {
             return;
         }
-        let uniforms = camera.uniforms();
-        self.queue.write_buffer(&self.camera_buffer, 0, bytemuck::bytes_of(&self.lit_uniform(uniforms)));
         let mut encoder = self.device.create_command_encoder(&wgpu::CommandEncoderDescriptor { label: Some("Particle Encoder") });
         if flying {
             // Claimed only when it is used: a pair of timers no pass writes reads as an old number.
@@ -138,38 +136,75 @@ impl Renderer {
             self.particle_pool.step(&self.device, &self.queue, &mut encoder, sources, used, told, timing);
         }
         let right = camera.right();
-        let up = right.cross(camera.forward()).normalize_or_zero();
-        let seen = self.particle_pool.view_group(&self.device, &self.queue, right, up, &camera.projection_matrix(), soft, &self.depth_view);
-        // What comes from all round, without the leading light's own part.
+        let axes = (right, right.cross(camera.forward()).normalize_or_zero());
+        let seen = self.paint_effects(&mut encoder, camera, axes, draws, pieces, soft, view, "gpu.particles");
+        // What bends the picture bends all of it, the effects with it.
+        if !pieces.bends.is_empty() {
+            let timing = [(); 2].map(|_| self.gpu_timers.as_deref().and_then(|t| t.writes("gpu.bends")));
+            self.bend_pass.apply(&self.device, &self.queue, &mut encoder, &self.scene.texture, &self.camera_bind_group, &seen, &pieces.bends, timing);
+        }
+        self.queue.hand_in(encoder);
+    }
+
+    /// THE SAME EFFECTS ONCE MORE, from another eye (2026-12-23, BUG-NEW): what burns and glows in the picture of a portal or
+    /// a mirror (engine/mirrors.rs), between `mirror_begin` and `mirror_end` and after its see-through things. Nothing is
+    /// simulated for it and nobody is asked for a flash: it is the same fire at the same moment, which was counted when it
+    /// flared up. `seen` looks at them where the card has them (`ParticleSystem::told_in`, `seen_from`), and `axes` are right
+    /// and up of a flat thing that faces it.
+    ///
+    /// Left out: what bends the picture (it needs a copy of the scene, and the picture is small), and smoke with a body (it has a
+    /// million cells to work out for each eye).
+    pub fn draw_effects_again(&mut self, seen: camera::OffAxis, axes: (Vec3, Vec3), draws: &[particle_pool::Draw], pieces: &effect_shapes::Pieces, soft: bool, exposure: f32, view: &wgpu::TextureView) {
+        if draws.is_empty() && pieces.is_empty() {
+            return;
+        }
+        let mut camera = Camera::new();
+        (camera.off_axis, camera.exposure) = (Some(seen), exposure);
+        let mut encoder = self.device.create_command_encoder(&wgpu::CommandEncoderDescriptor { label: Some("Second Effects Encoder") });
+        self.paint_effects(&mut encoder, &camera, axes, draws, pieces, soft, view, "gpu.mirror_effects");
+        self.queue.hand_in(encoder);
+    }
+
+    /// The effects' particles, surfaces and strips over a picture and against its depth, farthest first. Gives back how
+    /// they are seen, for what bends it afterwards.
+    #[allow(clippy::too_many_arguments)]
+    fn paint_effects(
+        &mut self,
+        encoder: &mut wgpu::CommandEncoder,
+        camera: &Camera,
+        (right, up): (Vec3, Vec3),
+        draws: &[particle_pool::Draw],
+        pieces: &effect_shapes::Pieces,
+        soft: bool,
+        view: &wgpu::TextureView,
+        timer: &'static str,
+    ) -> wgpu::BindGroup {
+        use effect_shapes::Next;
+        // What comes from all round, without the leading light's own part. (Rain and smoke are lit by a flash too: renderer/lightning.rs.)
         let direct = glam::Vec3::from(self.cur_sun.1) * (self.cur_sun.2 * 0.5 * std::f32::consts::FRAC_1_PI);
-        let round = (glam::Vec3::from(sky) - direct).max(glam::Vec3::ZERO);
+        let round = (glam::Vec3::from(self.open_light()) + self.lightning.round(camera.drawn_from()) - direct).max(glam::Vec3::ZERO);
         // A fire's smoke is grey, and seen from any side about half of it is lit.
         let on_smoke = (round + direct * 0.5) * (0.4 * camera.exposure);
         self.shape_pass.write(&self.device, &self.queue, pieces, on_smoke, if soft { 1.0 } else { 0.55 });
-        let format = self.scene_format();
-        self.smoke.ready(&self.device, &self.queue, format, pieces.smokes.len());
-        enum Next<'a> {
-            Smoke(usize, &'a smoke::Smoke),
-            Particles(&'a particle_pool::Draw),
-            Piece(effect_shapes::Piece),
+        let again = timer == "gpu.mirror_effects";
+        if !again {
+            let format = self.scene_format();
+            self.smoke.ready(&self.device, &self.queue, format, pieces.smokes.len());
         }
-        let mut all: Vec<(f32, bool, Next)> = draws.iter().map(|d| (d.away, d.measured, Next::Particles(d))).collect();
-        all.extend(pieces.sorted().into_iter().map(|p| (p.away, p.measured, Next::Piece(p))));
-        all.extend(pieces.smokes.iter().enumerate().map(|(k, s)| (s.away, false, Next::Smoke(k, s))));
-        // Farthest first; what is equally far keeps the order it came in.
-        all.sort_by(|a, b| b.0.total_cmp(&a.0));
+        self.queue.write_buffer(&self.camera_buffer, 0, bytemuck::bytes_of(&self.lit_uniform(camera.uniforms())));
+        let seen = self.particle_pool.view_group(&self.device, &self.queue, right, up, &camera.projection_matrix(), soft, &self.depth_view);
         // One pass for each run of draws timed alike: one in all, or three round the measured one. A smoke has passes of its own.
         let alone = |n: &Next| matches!(n, Next::Smoke(..));
-        for run in all.chunk_by(|a, b| a.1 == b.1 && !alone(&a.2) && !alone(&b.2)) {
-            if let Next::Smoke(k, s) = run[0].2 {
+        for run in effect_shapes::farthest_first(draws, pieces).chunk_by(|a, b| a.0 == b.0 && !alone(&a.1) && !alone(&b.1)) {
+            if let Next::Smoke(k, s) = run[0].1 {
                 let seen = s.seen(camera, self.scene.size(), self.cur_sun, round, &self.cur_lights);
-                if let (Some(pass), Some(seen)) = (self.smoke.pass(), seen) {
+                if let (Some(pass), Some(seen), false) = (self.smoke.pass(), seen, again) {
                     let timers = (self.compute_pass_timer("gpu.smoke_cells"), self.pass_timer("gpu.smoke"));
-                    pass.one(&self.device, &self.queue, &mut encoder, view, &self.depth_view, s, &seen, k, timers);
+                    pass.one(&self.device, &self.queue, encoder, view, &self.depth_view, s, &seen, k, timers);
                 }
                 continue;
             }
-            let timer = if run[0].1 { "gpu.particles_one" } else { "gpu.particles" };
+            let timer = if run[0].0 { "gpu.particles_one" } else { timer };
             let mut rp = encoder.begin_render_pass(&wgpu::RenderPassDescriptor {
                 label: Some("Particle Pass"),
                 timestamp_writes: self.pass_timer(timer),
@@ -182,7 +217,7 @@ impl Renderer {
                 depth_stencil_attachment: Some(wgpu::RenderPassDepthStencilAttachment { view: &self.depth_view, depth_ops: None, stencil_ops: None }),
                 ..Default::default()
             });
-            for (_, _, next) in run {
+            for (_, next) in run {
                 match next {
                     Next::Particles(d) => self.particle_pool.draw(&mut rp, &self.camera_bind_group, &seen, std::slice::from_ref(d)),
                     Next::Smoke(..) => {}
@@ -190,12 +225,7 @@ impl Renderer {
                 }
             }
         }
-        // What bends the picture bends all of it, the effects with it.
-        if !pieces.bends.is_empty() {
-            let timing = [(); 2].map(|_| self.gpu_timers.as_deref().and_then(|t| t.writes("gpu.bends")));
-            self.bend_pass.apply(&self.device, &self.queue, &mut encoder, &self.scene.texture, &self.camera_bind_group, &seen, &pieces.bends, timing);
-        }
-        self.queue.hand_in(encoder);
+        seen
     }
 
     /// Orbit paths drawn with the CELESTIAL far plane (v0.451) so the AU-scale rings

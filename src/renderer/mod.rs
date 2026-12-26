@@ -93,6 +93,7 @@ pub mod deferred_build;
 /// per-view pass ids and the VRAM walk, publishing into the core's `humanity_core::frame_costs` store
 /// (the two were `renderer::frame_costs` until the crate split's rung 0).
 pub mod gpu_costs;
+pub mod ground_look;
 pub mod ground_textures;
 pub mod hologram;
 /// The megashader's shared 2D lattice value noise and its CPU twin (BUG-103: corners hashed from
@@ -106,6 +107,7 @@ pub mod picture_look;
 pub mod see_through;
 pub mod clear_water;
 pub mod clear_vessels;
+pub mod moving_water;
 mod scene_copy;
 pub mod surface_relief;
 pub mod soft_edges;
@@ -139,6 +141,9 @@ pub mod effect_levels;
 pub mod effect_looks;
 pub mod effect_player;
 pub mod effect_pictures;
+/// What a built campfire looks like: its stones, its logs and its ash.
+#[cfg(feature = "native")]
+pub mod campfire;
 pub mod effect_flames;
 pub mod effect_shapes;
 pub mod ghost_pass;
@@ -146,6 +151,7 @@ pub mod flash_guard;
 pub mod particle_defs;
 pub mod particle_pool;
 pub mod particles;
+pub mod player_suns;
 pub mod pipeline;
 /// Room GI rung 1 (2026-09-27): per-room DDGI irradiance probes. The layout,
 /// the math and the CPU twin, then the atlas, the room table and the update.
@@ -493,6 +499,8 @@ pub struct Renderer {
     pub clear_water: clear_water::ClearWater,
     /// The liquids in clear tanks and pipes (renderer/clear_vessels.rs).
     pub clear_vessels: clear_vessels::ClearVessels,
+    /// Fountains, splashes and their pools (renderer/moving_water/).
+    pub moving_water: moving_water::MovingWater,
     /// What is out of focus and what moved (renderer/camera_blur.rs); off until a person turns it on.
     pub camera_blur: camera_blur::CameraBlur,
     /// How the finished picture is shown (renderer/picture_look.rs); as it is until a person picks a look.
@@ -2005,7 +2013,7 @@ impl Renderer {
             emission,
             room_gi,
             sun_cascades: Default::default(),
-            local_shadows, film_blur, copies: Default::default(), surface_marks, surface_finishes: Default::default(), surface_relief: Default::default(), leaf_light: Default::default(), clear_water: Default::default(), clear_vessels: Default::default(), camera_blur: Default::default(), picture_look: Default::default(), see_through_listed: false, lit_air: Default::default(), smoke: Default::default(), near_shade: Default::default(), screen_light: Default::default(), view_distance: Default::default(), mirror: Default::default(), plant_impostors,
+            local_shadows, film_blur, copies: Default::default(), surface_marks, surface_finishes: Default::default(), surface_relief: Default::default(), leaf_light: Default::default(), clear_water: Default::default(), moving_water: Default::default(), clear_vessels: Default::default(), camera_blur: Default::default(), picture_look: Default::default(), see_through_listed: false, lit_air: Default::default(), smoke: Default::default(), near_shade: Default::default(), screen_light: Default::default(), view_distance: Default::default(), mirror: Default::default(), plant_impostors,
             tile_counts_buffer,
             tile_indices_buffer,
             tile_px: (0.0, 0.0),

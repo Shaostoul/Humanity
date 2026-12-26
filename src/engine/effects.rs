@@ -24,7 +24,9 @@ use serde::Deserialize;
 use crate::engine::state::EngineState;
 use crate::renderer::effect_player::{EffectPlayer, Place, PlayId, DIR};
 use crate::renderer::flash_guard;
+use crate::renderer::moving_water::{flight::Fall, Fountain, Source};
 use crate::renderer::particles::{Frames, Space};
+use crate::renderer::player_suns::{self, SunKinds};
 
 /// What starts what, under the data folder.
 pub const FILE: &str = "effects_when.ron";
@@ -184,6 +186,10 @@ pub(crate) fn reload(state: &mut EngineState) {
         }
         Err(e) => log::error!("data/{FILE} is not used: {e}"),
     }
+    match humanity_core::embedded_data::load_text_or_embedded(&state.data_dir, player_suns::FILE, SunKinds::parse) {
+        Ok(kinds) => state.effects.player.suns.set_kinds(kinds),
+        Err(e) => log::error!("data/{} is not used: {e}", player_suns::FILE),
+    }
     // An open stand's panel shows the effect as it is now.
     crate::engine::effects_row::look_again(state);
 }
@@ -294,9 +300,9 @@ pub(crate) fn frame(state: &mut EngineState, dt: f32, ground: Option<Ground>) {
     lasting(state, ground);
     once(state, ground, dt);
     let still = state.gui_state.prefs.settings.soft_light();
-    let (seen_from, eye) = (frames(state), state.camera.position);
+    let (seen_from, sees) = (frames(state), crate::engine::mirrors::eyes(state));
     let lamps = crate::renderer::effect_levels::level(&state.gui_state.prefs.settings.effects).lamps;
-    state.effects.player.keep_lamps(still, &seen_from, eye, lamps);
+    state.effects.player.keep_lamps(still, &seen_from, &sees, lamps);
     // The flash guard counts a lamp as the eyes see it: by night far more.
     state.effects.player.seen_with(state.camera.exposure);
     let sounds = state.effects.player.step(dt, still, &mut state.particle_system, &mut flash_guard::may);
@@ -318,6 +324,28 @@ pub(crate) fn eye_in(state: &EngineState, space: Space) -> Option<Vec3> {
         Space::Home => Some(state.eye_home()),
         Space::Ground => ground,
     }
+}
+
+/// The fountains the effects have standing now, for the renderer (renderer/moving_water/), and how things fall there: on a
+/// turning ring along a curve, on a planet straight down.
+pub(crate) fn hand_over_water(state: &mut EngineState) {
+    let level = crate::renderer::effect_levels::level(&state.gui_state.prefs.settings.effects);
+    let aboard = state.controller.interior_gravity();
+    let planet = state.gui_state.world.surface_gravity_now.unwrap_or(aboard);
+    let waters = state.effects.player.waters(state.gui_state.prefs.settings.reduce_motion, &frames(state));
+    let now = waters.into_iter().map(|w| {
+        let turning = if w.space == Space::Ground { None } else { crate::engine::zone_view::turning(state, w.into.w_axis.truncate(), aboard) };
+        // Its own way of seeing the ring's turn: how it stands is taken out of it.
+        let turn = turning.map_or(Vec3::ZERO, |t| Quat::from_mat4(&w.into).inverse() * t);
+        Fountain { id: w.id, source: Source::Named(w.fountain), size: w.size, runs: w.runs, into: w.into, fall: Fall { turn, pull: if w.space == Space::Ground { planet } else { aboard } } }
+    });
+    let mut now: Vec<Fountain> = now.collect();
+    let dt = state.clock.dt;
+    crate::engine::home_water::frame(state, dt);
+    now.extend(crate::engine::home_water::fountains(state, state.gui_state.prefs.settings.reduce_motion));
+    let halls = crate::engine::flood_hall::halls(state);
+    let water = &mut gpu!(state).renderer.moving_water;
+    (water.now, water.halls, water.dt, water.share, water.cell_m) = (now, halls, dt, level.water, level.water_cell_m);
 }
 
 /// Every fire that burns: its foot and its up, in render space.
@@ -345,6 +373,8 @@ fn eyes(state: &EngineState, ground: Option<Ground>) -> impl Fn(Space) -> Option
 /// Everything that is at it now and near enough to see has its effect going, in its place; the rest end.
 fn lasting(state: &mut EngineState, ground: Option<Ground>) {
     let eyes = eyes(state, ground);
+    // What stands beyond the portal you look through is seen too, however far from you.
+    let sees: Vec<Vec3> = crate::engine::mirrors::eyes(state).into_iter().map(|eye| state.home_frame().to_home(eye)).collect();
     let openings = if state.effects.when.open.contains_key(crate::engine::portals::KIND) { crate::engine::portals::openings(state) } else { Vec::new() };
     let mended = crate::engine::attack_jobs::sparks(state).map(|at| state.home_frame().to_home(at));
     let asleep = state.gui_state.world.player_death_cause.is_some().then(|| Stand::you(state, ground));
@@ -368,7 +398,10 @@ fn lasting(state: &mut EngineState, ground: Option<Ground>) {
     }
     let world = &state.game_world.world;
     let under = fx.ground.as_ref();
-    let near = |p: &Place| eyes(p.space).is_some_and(|eye| eye.distance(p.at) < when.seen_m);
+    let near = |p: &Place| match p.space {
+        Space::Home => sees.iter().any(|eye| eye.distance(p.at) < when.seen_m),
+        space => eyes(space).is_some_and(|eye| eye.distance(p.at) < when.seen_m),
+    };
     if !when.burning.is_empty() {
         for (e, (fire, s, tf, site)) in world.query::<(hecs::Entity, (&FireFuel, &Structure, &Transform, Option<&PlanetSite>))>().iter() {
             let start = when.burning.get(&s.blueprint_id).filter(|_| fire.burning());

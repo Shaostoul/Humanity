@@ -90,6 +90,8 @@ pub(crate) enum ObjectGrab {
     /// corner resizes its picture, the middle moves it along its own plane. The drag works in the
     /// screen's plane fixed at the grab, not on the floor (`engine::screens::edit`).
     Screen(Box<crate::engine::screens::edit::ScreenGrab>),
+    /// The water of a pool, or an end of a spout (engine/water_tools.rs).
+    Water(crate::engine::water_tools::Held),
 }
 
 /// Construction opening-gizmo drag (v0.468, rebuilt v0.469): which room+opening is grabbed,
@@ -741,6 +743,10 @@ pub(crate) struct EngineState {
     pub(crate) lightning: crate::engine::lightning::Lightning,
     /// The water in the home's clear tanks (engine/clear_vessels.rs).
     pub(crate) clear_vessels: crate::engine::clear_vessels::State,
+    pub(crate) water_sound: crate::engine::water_sound::WaterSound,
+    /// The pools and spouts of the home, as fountains (engine/home_water.rs), and the tools' own (engine/water_tools.rs).
+    pub(crate) home_waters: crate::engine::home_water::HomeWaters,
+    pub(crate) water_tools: crate::engine::water_tools::WaterTools,
     pub(crate) klaxon_s: f32,
     /// How the hits of this moment feel (engine/hit_feel.rs), and their sounds, each with how near it is.
     pub(crate) hit_feel: humanity_systems::hit_feel::Feel,

@@ -127,6 +127,9 @@ pub(crate) mod street_ways;
 pub(crate) mod street_names;
 pub mod air;
 pub mod lightning;
+pub(crate) mod home_water;
+pub(crate) mod water_sound;
+pub(crate) mod water_tools;
 pub mod home_meshes;
 /// The home's reuses and the reuse switch (2026-11-13): when the home, its garden and its stock
 /// piles are built again with the switch off, as pure functions the tests run without a world.
@@ -291,6 +294,7 @@ pub mod death_pack;
 /// docs/design/visual-effects.md section 3a).
 pub mod effects;
 pub mod effects_row;
+pub mod flood_hall;
 pub mod looks;
 pub mod portals;
 /// The medbay (2026-11-21, the operator's call on botulism): whether the player stands in one,
@@ -560,8 +564,6 @@ pub mod shared_build;
 /// the frame the player builds, shelters and looks in, the ground under the
 /// crosshair, and drawing built pieces where they stand.
 pub mod planet_build;
-/// What a built campfire looks like: its stones, its logs and its ash.
-pub mod campfire;
 /// The survival environment context (the home's air or the weather) and the
 /// body heat mode, published once a frame (moved out of lib.rs 2026-09-27).
 pub mod survival_env;

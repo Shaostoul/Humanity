@@ -606,7 +606,7 @@ pub(crate) fn push_render_objects(
 ) {
     if state.structure_mesh.is_none() {
         let mesh = crate::renderer::mesh::Mesh::box_xyz(&gpu!(state).renderer.device, 1.0, 1.0, 1.0);
-        let campfire = [super::campfire::stones(), super::campfire::logs()].map(|(corners, faces)| {
+        let campfire = [crate::renderer::campfire::stones(), crate::renderer::campfire::logs()].map(|(corners, faces)| {
             let mesh = crate::renderer::mesh::Mesh::from_vertices(&gpu!(state).renderer.device, &corners, &faces);
             gpu!(state).renderer.add_mesh(mesh)
         });

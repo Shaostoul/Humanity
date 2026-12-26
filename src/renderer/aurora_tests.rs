@@ -279,6 +279,7 @@ fn both_sets_of_an_aurora_can_be_drawn() {
 /// The aurora as an eye sees it that is used to so little light, drawn by the pass's own function: from the ground, straight up, from the ship and
 /// from afar; then a calm one, a storm, and the four places its look is checked from (tests/visual/vantages.json).
 /// `just snapshot aurora`, or GitHub's pictures.yml.
+#[cfg(feature = "native")]
 #[test]
 #[ignore = "draws pictures: just snapshot aurora"]
 fn snapshot_aurora() {

@@ -47,7 +47,7 @@ pub(crate) fn hold_fault(on: bool) {
 static FIRST: AtomicU8 = AtomicU8::new(NONE_FIRST);
 static CUT_OUTS_TOO: AtomicBool = AtomicBool::new(false);
 pub(crate) const NONE_FIRST: u8 = 0;
-#[cfg(any(test, feature = "native"))]
+#[cfg(feature = "native")]
 pub(crate) const ALL_FIRST: u8 = 1;
 pub(crate) const LARGE_FIRST: u8 = 2;
 /// Nobody's depth first, but the solid pipeline for what is solid.
@@ -576,6 +576,7 @@ mod tests {
 
     /// What has a hole somewhere never goes first, whatever its size: behind the hole there would be nothing. Of the solid things
     /// all go, or only the large ones, and one of unknown size (a radius that is no number, or none given) counts as large.
+    #[cfg(feature = "native")]
     #[test]
     fn only_what_is_solid_goes_first() {
         for radius in [0.1, 0.99, 1.0, 50.0, f32::NAN] {

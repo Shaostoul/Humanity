@@ -288,6 +288,35 @@ fn the_farthest_effect_is_drawn_first_and_measuring_one_changes_no_order() {
     assert_eq!(ps.emitters.len(), 2);
 }
 
+/// ANOTHER EYE SEES THE SAME PARTICLES (BUG-NEW), a portal's or a mirror's: what is before it, as far as it is from
+/// there, and what stands behind it is not; an effect started since the card was last told is not there yet, for its
+/// slots still hold another's; and what is behind the player is drawn when that eye sees it.
+/// Seen red 2026-12-23 with a fresh one drawn too: two draws, the fire's and the new smoke's, where only the fire's belongs.
+#[test]
+fn another_eye_sees_the_same_particles() {
+    let mut ps = shipped();
+    let home = (Quat::from_rotation_y(0.4), Vec3::new(50.0, 0.0, 9.0));
+    let there = |p: Vec3| home.0 * p + home.1;
+    assert!(ps.told_in().is_none() && ps.seen_from(Vec3::ZERO, Vec3::Z).is_empty(), "nothing told yet");
+    let near = ps.start("smoke", Vec3::new(0.0, 0.0, 2.0), Space::Home);
+    let far = ps.start("fire", Vec3::new(30.0, 0.0, 40.0), Space::Home);
+    ps.tick(0.5);
+    ps.prepare(&scene(home, None));
+    let run_of = |ps: &mut ParticleSystem, id| ps.get_mut(id).unwrap().run.unwrap();
+    let (near_run, far_run) = (run_of(&mut ps, near), run_of(&mut ps, far));
+    ps.remove(near);
+    let new = ps.start("smoke", Vec3::new(30.0, 0.0, 39.0), Space::Home);
+    ps.tick(0.5);
+    assert_eq!(run_of(&mut ps, new), near_run, "the new one has the old one's slots");
+    assert_eq!(ps.told_in().unwrap().home, home);
+    let seen = ps.seen_from(there(Vec3::new(30.0, 0.0, 34.0)), home.0 * Vec3::Z);
+    assert_eq!(seen.iter().map(|d| d.run).collect::<Vec<_>>(), [far_run]);
+    assert!((seen[0].away - (6.0 - ps.def("fire").unwrap().spawn_radius)).abs() < 1e-3, "{} m away", seen[0].away);
+    assert!(ps.seen_from(there(Vec3::new(30.0, 0.0, 34.0)), home.0 * Vec3::NEG_Z).is_empty(), "looking the other way");
+    ps.prepare(&scene(home, None));
+    assert_eq!(ps.seen_from(there(Vec3::new(30.0, 0.0, 34.0)), home.0 * Vec3::Z).len(), 2, "and now the new one is there");
+}
+
 /// EVERY SHIPPED EFFECT WEARS A PICTURE THERE IS, and what its row says reaches the card: rain is a
 /// streak, snow a flake that turns, a spark adds light and smoke covers.
 /// Seen red 2026-12-23 with the pictures under other names: "bubbles wears "bubble", and there is no such

@@ -23,6 +23,7 @@
     // While it is switched on: a machine, by its type (data/machines/catalog.ron).
     running: {
         "aquaponic_tank": (effect: "air_stone", from: (0.45, 0.35, 0.45)),
+        "fountain_nozzle": (effect: "fountain"),
     },
 
     // While something is being made at it: a machine that draws more power while it works, by its type.

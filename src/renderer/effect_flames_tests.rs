@@ -185,7 +185,7 @@ fn both_sets_of_a_fire_can_be_drawn() {
 #[cfg(feature = "native")]
 mod pictures {
     use super::*;
-    use crate::engine::campfire;
+    use crate::renderer::campfire;
     use crate::renderer::effect_shapes::{Pieces, ShapePass};
     use humanity_core::vertex::Vertex;
     use crate::renderer::particle_pool::tests::on_the_card::{camera_layout, half, pool, read, scene_format};

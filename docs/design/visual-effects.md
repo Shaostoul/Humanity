@@ -50,6 +50,7 @@ Each effect is a file that names blocks, so a new one is a text file and no new 
    at the edges, scan lines, moving noise, glow where it meets a wall, a list of hit points, and a dissolve
    with a burning edge. 0.1 to 0.3 ms.
    **Built:** `effect_shapes.rs` and `effect_surface.wgsl`: seven forms (ball, dome, tube, box, sheet, disc, ring).
+   A surface may fill round like a clock (`filled`): a key that is held down.
 5. **A copy of the scene, and a bend buffer.** Heat haze, shockwaves, bent space, clear glass and water that
    bend what is behind them. 0.15 to 0.3 ms.
    **Built** for effects: `effect_bend.rs`. Every bend adds to a picture of how far to push, half the screen's size;
@@ -61,11 +62,18 @@ Each effect is a file that names blocks, so a new one is a text file and no new 
 7. **The final picture's style.** After brightness is set and before the interface is drawn: a colour table,
    drawn edges, big pixels, a painted look. 0.1 to 0.5 ms.
    **Built:** `effect_looks.rs`, eleven looks in `data/looks.ron`, chosen in Settings, Graphics, Look; an effect may put
-   one on for a moment. The painted one is a Kuwahara filter (Kuwahara and others 1976).
+   one on for a moment. The painted one is a Kuwahara filter (Kuwahara and others 1976). Dark places keep some tone
+   in the drawn ones (`dark_tone`), a line lies on the darker side of its edge so that words stay readable, and what
+   is behind smoke draws no line through it.
 8. **A second view.** What `mirror.rs` does, from another place: portals. It can cost as much as drawing the
    scene again, so one portal at a time.
    **Built:** `portals.rs`. A teleporter with a pair is one: its frame shows the place it leads to, as far as
    the eye reaches. The picture stands 5 cm behind the shimmer: in one plane they show through each other.
+   The effects there are in it (2026-12-23, BUG-NEW): the same ones at the same moment, painted a second time from the eye
+   beyond, with their lamps' light; none is simulated twice or counted twice as a flash. What goes
+   first where a frame costs too much: what bends the view is never in a portal's picture; soft edges go with Effects at Light;
+   the picture gets smaller, and with it the cost of every effect in it, with Mirrors and portals at Low. What else is not in it yet:
+   [mirrors.md](mirrors.md), section 3.
 9. **Thick smoke with a body.** Smoke that casts its own shade, hides what is behind it and hangs on somebody who
    moves. Particles are flat cards and cannot do that.
    **Built:** `smoke.rs` and `smoke.wgsl` (2026-12-26), a `Smoke` layer. Section 3b.
@@ -78,6 +86,8 @@ Each effect is a file that names blocks, so a new one is a text file and no new 
 
 | Effect | Now (2026-12-22) | Blocks (1 drives all) |
 |---|---|---|
+| Your home moves to another plot, on the floor map in the town square (2026-12-23) | `home_hold`: a ring round the plot you look at that fills while you hold the key; `home_moved`: a column of light on the spot. Not started by the game yet: the map is being drawn | 2, 4 |
+| The players on that map, each a small sun (2026-12-23) | `src/renderer/player_suns.rs`: twenty faces, a colour from its heat, bubbles, spots, a glow, a slow turn. One number of each person's makes theirs, from the kinds in `data/player_suns.ron`. One draw for all, 500 or more. Not in the game yet: the map says who stands where | 4 |
 | Teleport, and the respawn's burst of light (decided 2026-12-19) | `teleport`: a column of light, sparkle, and the picture itself for whoever is in it. `asleep`: the picture dims from a death until you wake. `awakening`: a white burst for whoever wakes, which clears as a wave runs out and pushes smoke away, and one rise of light that others near by see too (game-setting-and-intro.md 2.1) | 2, 4, 5, 7, 10 |
 | Abilities and magic | An effect for each kind of harm and for healing, and one of their own for some (`bolt`, `gravity_well`, `singularity`) | 2, 3, 4, 5 |
 | Outlines on things you can use | Built; Settings, Graphics turns them off | 6 |
@@ -189,7 +199,7 @@ thing you can walk round (`Flames` in an effect's file; `src/renderer/effect_fla
   ground glow in their cracks and breathe slowly.
 - **The smoke** climbs out of the tips, widens, sways and comes apart. The fire lights it from below, less the more smoke lies between;
   by day the sky lights it too.
-- **What it stands on.** A built campfire is a ring of thirteen stones round five leaning logs and their ash (`src/engine/campfire.rs`).
+- **What it stands on.** A built campfire is a ring of thirteen stones round five leaning logs and their ash (`src/renderer/campfire.rs`).
 - **Two sets of numbers** in `data/effects/campfire.ron`: `show`, 1.2 m high and livelier than life, and `real`, 0.75 m and calmer.
 - **Safety.** Its gas never rises more than 2.6 of its widths a second, however fast it is played, and the light of all of it is tested as a
   flash would be. With Reduce motion on it moves at two fifths of its pace. A light beside it wavers by 4.5 % at most, as before.
@@ -264,8 +274,9 @@ thing you can walk round (`Flames` in an effect's file; `src/renderer/effect_fla
     limit. The same goes for the web engine for video platforms, when it is built (docs/design/embedded-browser.md).
 - **What the standards say, read 2026-12-23:** `docs/reference/findings/2026-12-23-flash-and-pattern-limits.md`. Film
   grain is no flash: its specks are one dot, and balanced. Still stripes over the whole picture have a limit of their
-  own, which the scan lines of "Old screen" and the strokes of "Sketch" and "Blueprint" can pass; that is changed
-  together with the rework of the drawn looks.
+  own, which the scan lines of "Old screen" and the strokes of "Sketch" and "Blueprint" went past. The pencil goes over the
+  picture in small patches that each turn a little now, and a scan line takes at most 7% of white away. A test measures
+  the strongest even stripe of every look (`no_look_draws_even_stripes_over_the_whole_picture`).
 - **Reduce motion** turns off bending, shockwaves, the jump's streaks, camera shake, moving scan lines and a
   portal's swirl. Each effect file names its still version, and a file without one does not load. Bends and
   streaks go whatever a file says.
@@ -279,7 +290,8 @@ thing you can walk round (`Flames` in an effect's file; `src/renderer/effect_fla
 - With Reduce motion on, a frame and the next one differ only by the still version.
 - Each block holds its cost on the frame-cost readout, one effect and fifty at once.
 - What each looks like, without starting the game: `just snapshot effects` paints every file of `data/effects` in a
-  bare room at four moments of its life, `just snapshot particle_rows` every row of `data/particles.ron`
+  bare room at four moments of its life, `just snapshot particle_rows` every row of `data/particles.ron`,
+  `just snapshot effects_through` a portal with a fire beyond it, `just snapshot player_suns` the players' suns
   (`src/renderer/effect_gallery.rs`; GitHub can draw them too, `.github/workflows/pictures.yml`).
 
 ## 6. Known limits

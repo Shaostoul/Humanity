@@ -55,6 +55,8 @@ pub(crate) fn run(state: &mut EngineState, event_loop: &ActiveEventLoop) -> egui
     state.gui_state.world.home_frame = state.home_frame();
     // Settings > Basics > Developer mode: whether this frame's menus list the developer's pages.
     crate::gui::navigation::show_developer(state.theme.nav_dev_visible);
+    // What the pool or spout one builds holds or gives, beside its handle (engine/water_tools.rs).
+    let water_label = crate::engine::water_tools::label(state);
     let full_output = state.egui_ctx.run_pass(raw_input, |ctx| {
         crate::gui::attack_alert::begin(ctx, alert);
         // (The `GuiPage::Profile` alias that forwarded to the Real page was normalised here until
@@ -293,6 +295,9 @@ pub(crate) fn run(state: &mut EngineState, event_loop: &ActiveEventLoop) -> egui
                 state.construction_object_grab.as_ref(),
                 state.gui_state.build.construction_machine_selected.as_deref(),
             );
+            if let Some(l) = water_label.clone() {
+                crate::engine::water_tools::draw_label(ctx, &state.theme, &state.camera, l);
+            }
             crate::gui::pages::screen_settings::draw(ctx, &state.theme, &mut state.gui_state);
         }
 
@@ -336,6 +341,10 @@ pub(crate) fn run(state: &mut EngineState, event_loop: &ActiveEventLoop) -> egui
         // The panel of a stand on the effects row (engine/effects_row.rs), in Developer mode.
         if state.gui_state.shell.active_page == GuiPage::None && state.gui_state.world_dev.effects_row.open.is_some() {
             crate::gui::effects_row::draw_panel(ctx, &state.theme, &mut state.gui_state);
+        }
+        if state.gui_state.shell.active_page == GuiPage::None && state.gui_state.world_dev.effects_row.hall.open {
+            let still = state.gui_state.prefs.settings.reduce_motion;
+            crate::gui::flood_hall::draw_panel(ctx, &state.theme, &mut state.gui_state.world_dev.effects_row.hall, still);
         }
 
         // Their turn in the line for the shared world, or "are you still there?" (gui/world_line.rs).

@@ -97,7 +97,7 @@ pub(super) fn kind_word(kind: &str) -> &str {
 /// The object browser's groups, by their row tag, in the order it lists them. The tags are code
 /// (the multi-select keys and the locked and hidden sets hold them); `object_group_word` gives
 /// each one's words.
-pub(super) const OBJECT_GROUPS: [&str; 7] = ["Wall", "Floor", "Struct", "Machine", "Light", "Road", "Pipe"];
+pub(super) const OBJECT_GROUPS: [&str; 9] = ["Wall", "Floor", "Struct", "Machine", "Light", "Pool", "Spout", "Road", "Pipe"];
 
 /// The words for an object-browser group by its row tag; an unknown tag shows as itself.
 pub(super) fn object_group_word(tag: &str) -> &str {
@@ -107,6 +107,8 @@ pub(super) fn object_group_word(tag: &str) -> &str {
         "Struct" => t("construction.page.group_structures"),
         "Machine" => t("construction.page.group_machines"),
         "Light" => t("construction.page.group_lights"),
+        "Pool" => t("construction.water.group_pools"),
+        "Spout" => t("construction.water.group_spouts"),
         "Road" => t("construction.page.group_road_nodes"),
         "Pipe" => t("construction.page.group_pipe_nodes"),
         other => other,

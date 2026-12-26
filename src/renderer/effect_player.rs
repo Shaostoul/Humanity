@@ -21,7 +21,7 @@
 use std::collections::{BTreeMap, BTreeSet};
 use std::path::Path;
 
-use glam::{Mat3, Quat, Vec3};
+use glam::{Mat3, Mat4, Quat, Vec3};
 
 use super::effect_bend::{Bend, Bent};
 use super::effect_flames::{Burning, Flames};
@@ -31,6 +31,7 @@ use super::light::RoomLight;
 use super::smoke::{self, Flight, Smoke, SmokeLook, Wave, WaveLook};
 use crate::assets::ron_edit;
 use super::particles::{EmitterDef, EmitterId, Frames, ParticleSystem, Space};
+use super::player_suns::Suns;
 use super::tone_curve::{tone_curve, tone_curve_inverse};
 
 /// The folder of the files, under the data folder.
@@ -231,6 +232,24 @@ pub enum Layer {
         #[serde(default)]
         at_s: f32,
     },
+    /// Water that is thrown, falls and lands, with the pool under it: a fountain of
+    /// `data/water/fountains.ron` (renderer/moving_water/).
+    Water {
+        fountain: String,
+        #[serde(default)]
+        at_s: f32,
+        #[serde(default)]
+        for_s: f32,
+        #[serde(default)]
+        from: (f32, f32, f32),
+        /// Whether its spouts are open. Closed, its water lies still.
+        #[serde(default = "yes")]
+        runs: bool,
+    },
+}
+
+fn yes() -> bool {
+    true
 }
 
 fn one() -> f32 {
@@ -248,6 +267,7 @@ impl Layer {
             Layer::Particles { effect, .. } => effect.as_str(),
             Layer::Look { look, .. } => look.as_str(),
             Layer::Sound { id, .. } => id.as_str(),
+            Layer::Water { fountain, .. } => fountain.as_str(),
             _ => "",
         };
         (std::mem::discriminant(self), of)
@@ -267,7 +287,10 @@ impl Layer {
                 let even = 1.0 + s.uneven.max(0.0);
                 let face = s.face * even * if s.lines > 0.0 { 2.66 } else { 1.0 };
                 let edge = s.edge * even * (1.0 + f32::from(s.touch_m > 0.0) + 2.0 * f32::from(!s.gone.is_empty()));
-                Does::Glow((of(&s.color, s.light * face) + of(&s.edge_color, s.light * edge)).to_array(), s.covers)
+                let own = of(&s.color, s.light * face) + of(&s.edge_color, s.light * edge);
+                // A rainbow has every colour somewhere, each as bright as its own brightest.
+                let all = own.lerp(Vec3::splat(own.max_element()), s.rainbow.clamp(0.0, 1.0));
+                Does::Glow(all.to_array(), s.covers)
             }
             // Its hot middle on its own glow, and a bead there (effect_strip.wgsl).
             Layer::Beam(b) => Does::Glow(of(&b.color, b.light * if b.beads > 0.0 { 2.16 } else { 1.6 }).to_array(), b.covers),
@@ -277,8 +300,9 @@ impl Layer {
             Layer::Look { look, .. } => Does::Change(super::effect_looks::all().loud(look).max(1.0)),
             // Its hottest tongues, two of them one behind the other.
             Layer::Flames(f) => Does::Glow(of(&f.hot, f.look().light * 0.8).to_array(), 0.0),
+            // Water gives no light of its own.
             // It comes a puff at a time over seconds, and its stars shine evenly.
-            Layer::Particles { .. } | Layer::Sound { .. } | Layer::Smoke(_) => Does::Change(0.0),
+            Layer::Particles { .. } | Layer::Sound { .. } | Layer::Smoke(_) | Layer::Water { .. } => Does::Change(0.0),
             // Its light is on what smoke there is, which is dark.
             Layer::Wave(w) => Does::Glow(of(&w.color, w.light * 0.3).to_array(), 0.0),
         }
@@ -321,7 +345,7 @@ impl Layer {
             ],
             Layer::Flames(f) => vec![("hot", three(&f.hot)), ("cool", three(&f.cool)), ("foot", three(&f.foot)), ("show", f.show.text()), ("real", f.real.text())],
             Layer::Wave(w) => vec![("reach_m", n(&w.reach_m)), ("strong", n(&w.strong)), ("light", n(&w.light))],
-            Layer::Look { .. } | Layer::Sound { .. } => Vec::new(),
+            Layer::Look { .. } | Layer::Sound { .. } | Layer::Water { .. } => Vec::new(),
         }
     }
 
@@ -338,10 +362,11 @@ impl Layer {
                 &three(&s.color),
                 &three(&s.edge_color),
                 &[s.at_s, s.for_s, s.rise_s, s.turns.abs(), s.light, s.covers, s.face, s.edge, s.edge_width, s.top, s.touch_m],
-                &[s.flare, s.lines, s.lines_speed.abs(), s.uneven, s.uneven_m, s.uneven_speed.abs()],
+                &[s.flare, s.lines, s.lines_speed.abs(), s.uneven, s.uneven_m, s.uneven_speed.abs(), s.rainbow],
                 &s.grow,
                 &s.strength,
                 &s.gone,
+                &s.filled,
             ]
             .concat(),
             Layer::Beam(b) => [&away(&b.from)[..], &away(&b.to), &three(&b.color), &[b.at_s, b.for_s, b.rise_s, b.width_m, b.light, b.covers, b.jagged, b.again_s, b.beads, b.beads_speed.abs()], &b.strength].concat(),
@@ -353,6 +378,7 @@ impl Layer {
             Layer::Wave(w) => [&away(&w.from)[..], &three(&w.color), &[w.at_s, w.for_s, w.reach_m, w.ahead_m, w.behind_m, w.strong, w.ripples as f32, w.light], &w.grow].concat(),
             Layer::Look { at_s, for_s, rise_s, strength, within_m, .. } => [&[*at_s, *for_s, *rise_s, *within_m][..], strength].concat(),
             Layer::Sound { at_s, .. } => vec![*at_s],
+            Layer::Water { at_s, for_s, from, .. } => [&away(from)[..], &[*at_s, *for_s]].concat(),
         }
     }
 }
@@ -404,6 +430,9 @@ impl Effect {
     fn check(&self) -> Result<(), String> {
         if !(0.0..=600.0).contains(&self.lasts_s) {
             return Err("lasts_s must be 0 to 600 seconds".into());
+        }
+        if self.layers.iter().chain(self.instead()).any(|l| matches!(l, Layer::Surface(s) if !s.gone.is_empty() && !s.filled.is_empty())) {
+            return Err("a surface is either eaten away (gone) or fills (filled), not both".into());
         }
         for l in self.layers.iter().chain(self.instead()) {
             match l {
@@ -490,6 +519,19 @@ impl Asks<'_> {
 
 /// Names one effect being played.
 pub type PlayId = u64;
+
+/// A fountain an effect has standing somewhere (`Layer::Water`).
+#[derive(Clone, Debug, PartialEq)]
+pub struct Water {
+    /// The same from frame to frame.
+    pub id: u64,
+    pub fountain: String,
+    pub size: f32,
+    pub runs: bool,
+    /// From its own metres to render space.
+    pub into: Mat4,
+    pub space: Space,
+}
 
 /// Where an effect is played, and which way it faces.
 #[derive(Clone, Copy, Debug, PartialEq)]
@@ -720,6 +762,9 @@ pub struct EffectPlayer {
     lit: BTreeMap<(PlayId, usize), f32>,
     /// What light is multiplied by for the eyes (exposure.rs); None is a room under a few ceiling lamps.
     exposure: Option<f32>,
+    /// The suns the players are on the floor map (`player_suns.rs`). They are painted with the effects, and no part of the
+    /// count of flashes: nothing about one is quicker than a turn in half a minute.
+    pub suns: Suns,
     last: PlayId,
     version: u64,
     /// Names asked for that there is no file of, each told once.
@@ -778,9 +823,15 @@ fn through(age: f32, at_s: f32, for_s: f32) -> f32 {
     if for_s > 0.0 { ((age - at_s) / for_s).clamp(0.0, 1.0) } else { 0.0 }
 }
 
-/// How much of a surface is eaten away at `t`, 0 to 1.
+/// How much of a surface is not there at `t`, 0 to 1: eaten away, or not filled yet. To the eye that is one thing.
 fn gone(s: &Surface, t: f32) -> f32 {
-    if s.gone.is_empty() { 0.0 } else { curve(&s.gone, t) }
+    if !s.filled.is_empty() {
+        1.0 - curve(&s.filled, t)
+    } else if s.gone.is_empty() {
+        0.0
+    } else {
+        curve(&s.gone, t)
+    }
 }
 
 /// How far a point is from the nearest of a line's.
@@ -1091,7 +1142,7 @@ impl EffectPlayer {
     /// Before `step`: of the lamps that may be on now, light only the `at_most` that can light the place round `eye` best
     /// (Settings, Graphics, Effects). What each CAN give counts and not what it gives this moment, or one lamp's flash
     /// would put others out and on again; and what comes back is asked about in `step` like any other light.
-    pub fn keep_lamps(&mut self, still: bool, frames: &Frames, eye: Vec3, at_most: usize) {
+    pub fn keep_lamps(&mut self, still: bool, frames: &Frames, eyes: &[Vec3], at_most: usize) {
         let mut on = Vec::new();
         for p in &mut self.playing {
             p.lies = frames.of(p.place.space, p.place.at);
@@ -1101,7 +1152,8 @@ impl EffectPlayer {
                 let age = p.age_s - at_s;
                 if age >= 0.0 && (*for_s <= 0.0 || age < *for_s) {
                     let at = turn * (p.place.at + p.place.turn() * (Vec3::from(*from) * p.scale.size)) + step;
-                    on.push(((p.id, i), power * most((*color).into()) * p.scale.light / (1.0 + at.distance_squared(eye))));
+                    let near = eyes.iter().map(|eye| at.distance_squared(*eye)).fold(f32::INFINITY, f32::min);
+                    on.push(((p.id, i), power * most((*color).into()) * p.scale.light / (1.0 + near)));
                 }
             }
         }
@@ -1125,6 +1177,7 @@ impl EffectPlayer {
     /// Let `dt` seconds pass. `still` is Reduce motion; `ask` is the screen's flash guard. The sounds
     /// that begin now come back: whose, which and where.
     pub fn step(&mut self, dt: f32, still: bool, particles: &mut ParticleSystem, ask: &mut dyn FnMut(Ask) -> Option<Yes>) -> Vec<(PlayId, String, Place)> {
+        self.suns.step(dt);
         let (mut sounds, eyes, waves) = (Vec::new(), self.eyes(), self.waves());
         // What all of them together add to the light now, without having asked.
         let mut unasked: f32 = self.playing.iter().flat_map(|p| &p.layers).map(|l| l.unasked).sum();
@@ -1231,7 +1284,7 @@ impl EffectPlayer {
                     Layer::Surface(s) => {
                         let want = strong(age, (s.at_s, s.for_s, s.rise_s), &s.strength) * fade;
                         let t = through(age, s.at_s, s.for_s);
-                        run.show(want, (grown(&s.grow, t), gone(s, t), s.grow.len() + s.gone.len() > 1), does, unasked, &mut asks);
+                        run.show(want, (grown(&s.grow, t), gone(s, t), s.grow.len() + s.gone.len() + s.filled.len() > 1), does, unasked, &mut asks);
                     }
                     Layer::Flames(f) => {
                         let want = strong(age, (f.at_s, f.for_s, f.rise_s), &[]) * fade;
@@ -1291,6 +1344,8 @@ impl EffectPlayer {
                             sounds.push((p.id, id.clone(), place));
                         }
                     }
+                    // What is in the air when it ends still falls: moving_water/ has its own clock.
+                    Layer::Water { at_s, for_s, .. } => run.bright = if strong(age, (*at_s, *for_s, 0.0), &[]) > 0.0 && p.ending_s.is_none() { 1.0 } else { 0.0 },
                 }
                 unasked += run.unasked;
             }
@@ -1364,6 +1419,7 @@ impl EffectPlayer {
     /// whose cost is being read.
     pub fn pieces(&self, still: bool, frames: &Frames, eye: Vec3, measured: Option<PlayId>) -> Pieces {
         let (mut out, waves) = (Pieces::default(), self.waves());
+        out.suns(self.suns.instances(frames.home, still), eye);
         for p in &self.playing {
             let (Some(effect), Some((turn, step))) = (self.live.get(&p.effect), frames.of(p.place.space, p.place.at)) else { continue };
             let mine = measured == Some(p.id);
@@ -1378,7 +1434,8 @@ impl EffectPlayer {
                 let bright = run.bright * p.scale.light;
                 match l {
                     Layer::Surface(s) => {
-                        let now = Now { strong: run.bright, light: p.scale.light, grown: run.grown, gone: run.gone, age_s: p.age_s, speed };
+                        let (gone, filled) = if s.filled.is_empty() { (run.gone, 1.0) } else { (0.0, 1.0 - run.gone) };
+                        let now = Now { strong: run.bright, light: p.scale.light, grown: run.grown, gone, filled, age_s: p.age_s, speed };
                         let hits: Vec<_> = p.hits.iter().map(|(at, ago, _)| (here(*at), *ago)).collect();
                         let at = here(own(s.from));
                         out.surface(s.form, Instance::of(s, at, turn * p.place.turn(), p.scale.size, now, &hits), at.distance(eye), mine);
@@ -1432,13 +1489,28 @@ impl EffectPlayer {
                             out.smokes.push(Smoke { trail: trail.clone(), look, flight, wave, at, turn, size: p.scale.size, away: at.distance(eye) });
                         }
                     }
-                    Layer::Particles { .. } | Layer::Light { .. } | Layer::Look { .. } | Layer::Sound { .. } | Layer::Wave(_) => {}
+                    Layer::Particles { .. } | Layer::Light { .. } | Layer::Look { .. } | Layer::Sound { .. } | Layer::Wave(_) | Layer::Water { .. } => {}
                 }
             }
         }
         if out.smokes.len() > MOST_SMOKES {
             out.smokes.sort_by(|a, b| a.away.total_cmp(&b.away));
             out.smokes.truncate(MOST_SMOKES);
+        }
+        out
+    }
+
+    /// The fountains there are now, each where its foot stands in render space.
+    pub fn waters(&self, still: bool, frames: &Frames) -> Vec<Water> {
+        let mut out = Vec::new();
+        for p in &self.playing {
+            let (Some(effect), Some((turn, step))) = (self.live.get(&p.effect), frames.of(p.place.space)) else { continue };
+            for (i, (l, run)) in effect.layers(still).iter().zip(&p.layers).enumerate() {
+                let Layer::Water { fountain, from, runs, .. } = l else { continue };
+                let at = p.place.at + p.place.turn() * (Vec3::from(*from) * p.scale.size);
+                let into = Mat4::from_rotation_translation(turn * p.place.turn(), turn * at + step);
+                out.push(Water { id: p.id << 4 | i as u64, fountain: fountain.clone(), size: p.scale.size, runs: *runs && run.bright > 0.0, into, space: p.place.space });
+            }
         }
         out
     }

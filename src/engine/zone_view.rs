@@ -332,6 +332,9 @@ pub(crate) struct RingSpace {
     /// The deck's radius from the axis, and the lowest of the roof over it.
     pub floor_radius_m: f64,
     pub roof_m: f64,
+    /// Which way it turns (`RingPlan::spin`): 1.0 with the lowest of its floor going to +z, the way `round` grows;
+    /// -1.0 the other way.
+    pub spin: f64,
     /// How much of the far side's light reaches the deck, along the ring (the light in the shade).
     pub far_side: FarShare,
     /// Its homes' grid, which its streets' lamps stand by, and the flat plates of its floor.
@@ -389,6 +392,11 @@ impl RingSpace {
                 let (s, c) = (n as f64 * std::f64::consts::TAU / LOOKS as f64).sin_cos();
                 meets(to * cos + (side * c + to.cross(side) * s) * sin)
             })
+    }
+
+    /// How it turns when things weigh `pull` m/s2 on its floor: the axis, as long as the turn is quick, radians a second.
+    pub fn turn(&self, pull: f64) -> DVec3 {
+        DVec3::NEG_X * (self.spin * (pull / self.floor_radius_m).sqrt())
     }
 
     /// The ring's up at `p`: from `p` straight toward the axis (zero on the axis itself).
@@ -495,6 +503,15 @@ pub(crate) fn ring_hides(state: &EngineState, middle: DVec3, radius_m: f64) -> b
     let (eye, to) = (to_plan.point(camera), to_plan.turn * (middle - camera));
     let half = (radius_m / to.length().max(1.0)).min(1.0).asin();
     world.rings.iter().any(|r| r.hides(eye, to, half))
+}
+
+/// How the ring turns (`RingSpace::turn`, in render space) that holds `at`; None outside every ring. What is thrown
+/// in one falls along a curve (renderer/moving_water/flight.rs).
+pub(crate) fn turning(state: &EngineState, at: Vec3, pull: f32) -> Option<Vec3> {
+    let world = state.zone_view.loaded.as_ref()?.result.as_ref().ok()?;
+    let home = state.home_frame();
+    let ring = world.rings.iter().find(|r| r.holds(home.to_home(at).as_dvec3()))?;
+    Some(home.rot * ring.turn(f64::from(pull)).as_vec3())
 }
 
 /// The sunline's light at the ship's own hour (`time::ship_hour`, never the clock of whoever looks: BUG-782)
@@ -705,6 +722,7 @@ fn load(data_dir: &std::path::Path, want_ship: Option<&str>, cut: ZoneView, look
                 hull_radius_m: r.hull_radius_m,
                 floor_radius_m: r.radius_m,
                 roof_m: vaults.map_or(DRUM_CLEAR_M, |v| v.spring_m),
+                spin: f64::from(r.spin),
                 far_side: FarShare::new(&floor, glass.as_ref()),
                 grid: r.grid.clone(),
                 floor: Floor::new(r, r.x0),
@@ -1250,5 +1268,19 @@ mod tests {
         assert_eq!(lit_from_to(&rings, 0, None, false), (0.0, 5370.0), "no disc: to the last ring's end");
         assert!(rings[0].faces(DVec3::new(-50.0, 2.0 - 2286.0, 0.0)) && !rings[0].faces(DVec3::new(-50.0, -40.0 - 2286.0, 0.0)), "in front of the glass, and under the hull");
         assert!((rings[0].off_m(DVec3::new(-30.0, -45.0 - 2286.0, 0.0)) - 50.0).abs() < 1e-9, "past the end and the hull");
+    }
+
+    /// A RING TURNS THE WAY ITS PLAN SAYS (2026-12-24): the first one's floor goes to +z under the axis, once in 95.9 s,
+    /// and its neighbour's the other way.
+    #[test]
+    fn zone_view_a_ring_turns_the_way_its_plan_says() {
+        let floor = Ring { radius_m: 2286.0, length_m: 2670.0, roof_m: 30.0 };
+        for spin in [1.0, -1.0] {
+            let ring = RingSpace { x0: 0.0, x1: 2670.0, axis_y: 2286.0, axis_z: 0.0, hull_radius_m: 2291.0, floor_radius_m: 2286.0, roof_m: 30.0, spin, far_side: FarShare::new(&floor, None) };
+            let turn = ring.turn(9.80665);
+            let goes = turn.cross(DVec3::new(0.0, -2286.0, 0.0));
+            assert!((goes.z * spin - 149.7).abs() < 0.1 && goes.x == 0.0 && goes.y == 0.0, "the floor goes to {goes:?}");
+            assert!((std::f64::consts::TAU / turn.length() - 95.9).abs() < 0.1);
+        }
     }
 }
