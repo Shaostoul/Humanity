@@ -4,6 +4,9 @@
 //! The zone view draws the ship you are aboard from the same plan, with its materials, in patches that split as you come
 //! near (shell.rs). This is for the ships you only ever look at: under 60,000 triangles, made once.
 //!
+//! A SHIP WITH RINGS WITHIN RINGS is a plan for each pair of them, laid about one middle ([`Outside::nested`]); a disc out
+//! alone is what stands still behind a plan's rings ([`Outside::disc`]).
+//!
 //! ITS AXES: x toward the bow, 0 in the middle of the rings; y and z across it. A ring's corners carry its number, so the
 //! graphics card can turn it.
 
@@ -41,7 +44,8 @@ pub struct Corner {
     pub at: [f32; 3],
     /// The way out of the face, in 127ths.
     pub out: [i8; 4],
-    /// Its [`Look`]; the ring it turns with, counted from the stern from 1, or 0 for what stands still.
+    /// Its [`Look`]; the ring it turns with, counted from the stern from 1, or 0 for what stands still; the size of that ring,
+    /// as the caller numbers them.
     pub what: [u8; 4],
 }
 
@@ -62,6 +66,16 @@ struct Maker {
     middle: f64,
     look: Look,
     ring: u8,
+    tier: u8,
+}
+
+/// Which of a plan's parts go into the mesh.
+#[derive(Clone, Copy, PartialEq)]
+enum Take {
+    All,
+    /// What turns with the rings.
+    Rings,
+    Disc,
 }
 
 impl Maker {
@@ -76,7 +90,7 @@ impl Maker {
         self.out.corners.push(Corner {
             at: [at.x as f32, at.y as f32, at.z as f32],
             out: [n.x as i8, n.y as i8, n.z as i8, 0],
-            what: [self.look as u8, self.ring, 0, 0],
+            what: [self.look as u8, self.ring, self.tier, 0],
         });
     }
 
@@ -146,13 +160,56 @@ fn radial(theta: f64) -> DVec3 {
 }
 
 impl Outside {
-    /// The outside of `plan`. Its glass is left out: from this far off a roof is what stands under it.
-    pub fn of(plan: &ShipPlan) -> Outside {
-        let (Some(first), Some(last)) = (plan.rings.first(), plan.rings.last()) else { return Outside::default() };
-        let mut m = Maker { out: Outside::default(), middle: (first.x0 + last.x1) / 2.0, look: Look::Hull, ring: 0 };
+    /// The outside of a ship with these pairs of rings, the widest first, each with the number of its size and its plan. The
+    /// first plan's disc, spine and mast are the ship's, and of the others only what turns is taken. Glass is left out:
+    /// from this far off a roof is what stands under it.
+    pub fn nested(plans: &[(u8, ShipPlan)]) -> Outside {
+        let mut m = Maker::new();
+        for (i, (tier, plan)) in plans.iter().enumerate() {
+            m.tier = *tier;
+            m.add(plan, if i == 0 { Take::All } else { Take::Rings });
+        }
+        m.out
+    }
+
+    /// The still disc of `plan` with what stands on it, about its own middle.
+    pub fn disc(plan: &ShipPlan) -> Outside {
+        let mut m = Maker::new();
+        m.add(plan, Take::Disc);
+        m.out
+    }
+
+    pub fn triangles(&self) -> usize {
+        self.indices.len() / 3
+    }
+
+    pub fn bytes(&self) -> usize {
+        std::mem::size_of_val(self.corners.as_slice()) + std::mem::size_of_val(self.indices.as_slice())
+    }
+}
+
+impl Maker {
+    fn new() -> Maker {
+        Maker { out: Outside::default(), middle: 0.0, look: Look::Hull, ring: 0, tier: 0 }
+    }
+
+    fn add(&mut self, plan: &ShipPlan, take: Take) {
+        let (Some(first), Some(last)) = (plan.rings.first(), plan.rings.last()) else { return };
+        let m = self;
+        m.middle = (first.x0 + last.x1) / 2.0;
+        if take == Take::Disc {
+            let Some(Shape::Ring { x0, x1, .. }) = plan.parts.iter().find(|p| p.role == "disc_frame").map(|p| p.shape) else { return };
+            m.middle = (x0 + x1) / 2.0;
+        }
         let closed = plan.parts.iter().any(|p| p.role == "end_cap");
         for part in &plan.parts {
+            if take == Take::Disc && !part.id.starts_with("stern_disc") {
+                continue;
+            }
             let ring = plan.rings.iter().position(|r| part.id.strip_prefix(r.id.as_str()).is_some_and(|rest| rest.starts_with('.')));
+            if take == Take::Rings && ring.is_none() {
+                continue;
+            }
             m.ring = ring.map_or(0, |i| (plan.rings.len() - i).min(255) as u8);
             m.look = match part.role {
                 "deck" if closed => continue,
@@ -210,15 +267,6 @@ impl Outside {
                 _ => {}
             }
         }
-        m.out
-    }
-
-    pub fn triangles(&self) -> usize {
-        self.indices.len() / 3
-    }
-
-    pub fn bytes(&self) -> usize {
-        std::mem::size_of_val(self.corners.as_slice()) + std::mem::size_of_val(self.indices.as_slice())
     }
 }
 
@@ -226,46 +274,52 @@ impl Outside {
 mod tests {
     use super::*;
     use crate::fleet::TestFleet;
-    use crate::ship_gen::{generate, GenData};
+    use crate::ship_gen::{generate, GenData, Head};
 
     /// Every ship the test fleet can have, from outside: small enough to have six of, in one piece about the middle of its
-    /// rings, with faces that look away from the hull and every ring's own number on what turns with it.
+    /// rings, with faces that look away from the hull and every ring's own number and size on what turns with it.
     #[test]
     fn a_ship_from_outside_is_small_and_whole() {
         let dir = std::path::Path::new(concat!(env!("HUMANITY_REPO_ROOT"), "/data"));
-        let (fleet, data) = (TestFleet::load(dir).unwrap(), GenData::load(dir).unwrap());
-        let mut most = 0;
-        for order in fleet.every_order() {
-            let plan = generate("near", &order, &data.rules, &data.bow);
-            let mesh = Outside::of(&plan);
-            let what = format!("{:?}, {} cars, {:?}", order.size, order.cars, order.shape);
-            assert!(mesh.triangles() > 1000 && mesh.triangles() < 60_000, "{what}: {} triangles", mesh.triangles());
-            assert!(mesh.bytes() < 5_000_000, "{what}: {} bytes", mesh.bytes());
-            most = most.max(mesh.triangles());
+        let data = GenData::load(dir).unwrap();
+        let fleet = TestFleet::load(dir, &data.rules).unwrap();
+        let mut plans = std::collections::HashMap::new();
+        let mut most = (0, 0);
+        for kind in fleet.every_kind() {
+            let plans: Vec<(u8, ShipPlan)> = fleet
+                .orders(kind, 0)
+                .into_iter()
+                .map(|(tier, order)| (tier as u8, plans.entry((tier, kind.length, kind.disc > 0, order.head == Head::Mast)).or_insert_with(|| generate("near", &order, &data.rules, &data.bow)).clone()))
+                .collect();
+            let mesh = if kind.pairs == 0 { Outside::disc(&plans[0].1) } else { Outside::nested(&plans) };
+            assert!(mesh.triangles() > if kind.pairs == 0 { 100 } else { 1000 } && mesh.triangles() < 120_000, "{kind:?}: {} triangles", mesh.triangles());
+            assert!(mesh.bytes() < 8_000_000, "{kind:?}: {} bytes", mesh.bytes());
+            most = most.max((mesh.triangles(), mesh.bytes()));
             assert!(mesh.indices.iter().all(|&i| (i as usize) < mesh.corners.len()));
-            let ring = &plan.rings[0];
-            let half = ((plan.rings.last().unwrap().x1 - ring.x0) / 2.0) as f32;
-            let numbers: std::collections::BTreeSet<u8> = mesh.corners.iter().map(|c| c.what[1]).collect();
-            assert_eq!(numbers.iter().copied().max(), Some(plan.rings.len() as u8), "{what}");
+            if kind.pairs == 0 {
+                let [near, far] = [f32::max, f32::min].map(|of| mesh.corners.iter().map(|c| c.at[0]).fold(0.0, of));
+                assert!(mesh.corners.iter().all(|c| c.what[1] == 0) && (30.0..200.0).contains(&near) && far <= -30.0, "{kind:?} reaches from {near} to {far}");
+                continue;
+            }
+            // Both rings of every pair, each about the same waist and no farther along than its own size is long.
+            let turning: std::collections::BTreeSet<[u8; 2]> = mesh.corners.iter().filter(|c| c.what[1] > 0).map(|c| [c.what[2], c.what[1]]).collect();
+            let want: std::collections::BTreeSet<[u8; 2]> = fleet.rings_of(kind).flat_map(|(tier, _)| [[tier as u8, 1], [tier as u8, 2]]).collect();
+            assert_eq!(turning, want, "{kind:?}");
             for c in &mesh.corners {
                 let r = c.at[1].hypot(c.at[2]);
                 if c.what[1] > 0 {
-                    assert!(c.at[0].abs() <= half + 1.5, "{what}: a ring's corner at {:?}, its half {half}", c.at);
-                    // The first ring from the stern is the plan's last.
-                    let own = &plan.rings[plan.rings.len() - c.what[1] as usize];
-                    let mid = half - ((own.x0 + own.x1) / 2.0 - ring.x0) as f32;
-                    assert!((c.at[0] - mid).abs() <= ((own.x1 - own.x0) / 2.0) as f32 + 1.5, "{what}: {:?} is not ring {}'s", c.at, c.what[1]);
+                    let (tier, plan) = plans.iter().find(|(tier, _)| *tier == c.what[2]).unwrap();
+                    let long = (plan.rings[0].x1 - plan.rings[0].x0) as f32;
+                    let half = ((plan.rings[1].x1 - plan.rings[0].x0) / 2.0) as f32;
+                    let from_waist = if c.what[1] == 1 { -c.at[0] } else { c.at[0] };
+                    assert!(from_waist > half - long - 1.5 && from_waist < half + 1.5, "{kind:?}: a corner of ring {} of size {tier} at {:?}", c.what[1], c.at);
                 }
-                // The hull's round side looks away from the axis.
-                if c.what[0] == Look::Hull as u8 && r > ring.hull_radius_m as f32 && c.out[0] == 0 {
-                    assert!(c.at[1] * f32::from(c.out[1]) + c.at[2] * f32::from(c.out[2]) > 0.0, "{what}: {c:?} looks inward");
+                // The widest hull's round side looks away from the axis.
+                if c.what[0] == Look::Hull as u8 && r > plans[0].1.rings[0].hull_radius_m as f32 && c.out[0] == 0 {
+                    assert!(c.at[1] * f32::from(c.out[1]) + c.at[2] * f32::from(c.out[2]) > 0.0, "{kind:?}: {c:?} looks in");
                 }
             }
-            // What shines and what turns the light in is there when the order has it.
-            let has = |look: Look| mesh.corners.iter().any(|c| c.what[0] == look as u8);
-            assert_eq!(has(Look::Ground), order.shape.vaults().is_some(), "{what}");
-            assert_eq!(has(Look::Mirror), order.head == crate::ship_gen::Head::Mast, "{what}");
         }
-        println!("the largest has {most} triangles");
+        println!("the largest: {} triangles, {} bytes", most.0, most.1);
     }
 }

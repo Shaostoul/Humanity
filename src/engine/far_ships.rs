@@ -10,9 +10,9 @@ use std::sync::Arc;
 use std::time::Instant;
 
 use glam::{DMat3, DVec3, Mat3, Mat4, Vec3};
-use humanity_ship::fleet::{cloud, parts, state as whose, Fleet, ShipRecord, TestFleet};
+use humanity_ship::fleet::{cloud, state as whose, Fleet, Kind, ShipRecord, TestFleet, OUR_NUMBER};
 use humanity_ship::ship_gen::outside::Outside;
-use humanity_ship::ship_gen::{sizing, GenData};
+use humanity_ship::ship_gen::{generate, GenData, Order};
 use humanity_ship::station::orbit;
 use humanity_ship::sunline::Sunline;
 use rayon::prelude::*;
@@ -78,7 +78,7 @@ struct NearShip {
 struct FarFleet {
     files: Arc<Files>,
     ships: Fleet,
-    /// What does not change: the light aboard through a day, the sails' colours, the hulls' paint.
+    /// What does not change: the light aboard through a day, the sails' colours, the sizes of ring, the hulls' paint.
     tables: Vec<[f32; 4]>,
     /// What a square metre of floor sends out by night, light units a colour.
     lamps: [f32; 3],
@@ -136,12 +136,13 @@ impl Now {
 }
 
 impl FarFleet {
-    /// Read the file and make `count` ships. A second or so for 160,000: on a thread of its own.
+    /// Read the file and make the first `count` ships of its list. A second or so for all of them: on a thread of its own.
     fn make(data_dir: &std::path::Path, count: u32) -> Result<FarFleet, String> {
-        let files = Files { fleet: TestFleet::load(data_dir)?, gen: GenData::load(data_dir)? };
+        let gen = GenData::load(data_dir)?;
+        let files = Files { fleet: TestFleet::load(data_dir, &gen.rules)?, gen };
         let sunline = Sunline::load(data_dir)?;
         let (file, rules) = (&files.fleet, &files.gen.rules);
-        let ships = Fleet::made_up(file, rules, count);
+        let ships = Fleet::made_up(file, count);
         // The light aboard at 64 moments of a day, as our own ship has it.
         let hours: [[f32; 4]; HOURS] = std::array::from_fn(|i| {
             let hour = i as f32 * 24.0 / HOURS as f32;
@@ -151,17 +152,24 @@ impl FarFleet {
         });
         let rgb = |c: &(f32, f32, f32)| [c.0, c.1, c.2];
         let sails: Vec<[f32; 3]> = file.sail.colors.iter().map(rgb).collect();
-        let hulls: Vec<[f32; 3]> = file.hulls.iter().map(|h| rgb(&h.color)).collect();
+        let paints: Vec<[f32; 3]> = file.paints.iter().map(|p| rgb(&p.color)).collect();
+        let tiers: Vec<[f32; 4]> = (0..file.tiers.len())
+            .map(|tier| {
+                let long = |length| file.rings_of(Kind { pairs: 1 << tier, length, disc: 0 }).next().map_or(0.0, |(_, r)| r.long_m as f32);
+                [file.tiers[tier].radius_m as f32, long(1), long(2), long(3)]
+            })
+            .collect();
         // The floor there is for a home, streets, parks and farms and all: a ring of our own ship's.
-        let (radius, length) = (2322.4, sizing::ring_length(rules, 2322.4, Some(36)));
-        let floor_a_home = std::f64::consts::TAU * radius * length / sizing::RingGrid::new(rules, radius, length).homes.max(1) as f64;
+        let ours = file.kind(OUR_NUMBER);
+        let radius = file.radius_m(ours);
+        let floor_a_home = file.rings_of(ours).next().map_or(1.0, |(_, r)| std::f64::consts::TAU * r.radius_m * r.long_m / r.homes.max(1) as f64);
         let color = rgb(&file.lamps.color);
         let level = units((file.lamps.lumens_a_home / floor_a_home) as f32, color);
-        // How high a band's roof stands over the floor.
-        let roof = file.designs.iter().find_map(|d| d.shape.vaults()).map_or(0.0, |v| v.spring_m + v.rise_m);
+        // How high a ring's roof stands over the floor.
+        let roof = file.build.shape.vaults().map_or(0.0, |v| v.spring_m + v.rise_m);
         let n = ships.ships.len();
         Ok(FarFleet {
-            tables: card::tables(&hours, &sails, &hulls),
+            tables: card::tables(&hours, &sails, &tiers, &paints),
             lamps: color.map(|c| c * level),
             train: [rules.stack.total_m(), 2.0 * rules.bearing_gap_m + rules.hub_for(radius).length_m, rules.discs.gap_m, rules.discs.deep_m].map(|m| m as f32),
             core: [rules.spine.radius_m, rules.mast.tip_m, rules.discs.past_floor_m, roof].map(|m| m as f32),
@@ -224,11 +232,14 @@ impl FarFleet {
 
     /// How wide a ship is, sail and mast and all, metres: the shader's `bounds`, near enough to choose by.
     fn width_m(&self, ship: &ShipRecord) -> f32 {
-        let radius = f32::from(ship.radius_q) * 0.25;
-        let rings = f32::from(ship.rings) * f32::from(ship.ring_q) * 0.25;
-        let (from, to) = self.files.fleet.sail.rings_wide;
-        let sail = from as f32 + (to - from) as f32 * f32::from(ship.sail >> 4) / 15.0;
-        rings.hypot(2.0 * radius).max(if ship.has(parts::SAIL) { 2.0 * radius * sail } else { 0.0 })
+        self.hull_m(ship).max(self.files.fleet.sail_wide_m(ship).unwrap_or(0.0) as f32)
+    }
+
+    /// The same without its sail.
+    fn hull_m(&self, ship: &ShipRecord) -> f32 {
+        let (file, kind) = (&self.files.fleet, ship.kind());
+        let long = file.rings_of(kind).next().map_or(0.0, |(_, r)| 2.0 * r.long_m);
+        long.hypot(2.0 * file.radius_m(kind)) as f32
     }
 
     /// The ship most looked at: the largest there is near the middle of the view, a part of them a frame. None until all
@@ -247,11 +258,11 @@ impl FarFleet {
             // The angle off the middle, from the length of the step between two directions (an arc cosine of nearly one
             // is all rounding).
             let off = (at / far - ahead).length();
-            let wide = (f32::from(ship.radius_q) + f32::from(ship.ring_q)) / far;
+            let wide = self.hull_m(ship) / far;
             let near = off / NAMED_NEAR;
             // The one that has the name keeps it over a neighbour that is hardly larger.
             let held = if was == Some(i) { 1.5 } else { 1.0 };
-            (off < NAMED_WITHIN && ship.state != whose::EMPTY).then(|| wide * held / (1.0 + near * near))
+            (off < NAMED_WITHIN && is_there(ship)).then(|| wide * held / (1.0 + near * near))
         };
         let mut best = if self.look == 0 { (0.0, None) } else { self.best };
         let from = (self.look * part).min(n);
@@ -263,7 +274,7 @@ impl FarFleet {
             let ship = &self.ships.ships[i];
             let far = at.length().max(1.0);
             let wide = self.width_m(ship) / (far * pixel);
-            if wide > PLAN_PX && ship.state != whose::EMPTY {
+            if wide > PLAN_PX && is_there(ship) {
                 // One in view goes before one behind you, the one looked at before all, and one that has its plan keeps it
                 // over one hardly larger.
                 let seen = if was == Some(i) { 4.0 } else if at.dot(ahead) > 0.5 * far { 1.0 } else { 0.2 };
@@ -320,9 +331,9 @@ impl FarFleet {
             let again = || self.near.iter().flatten().filter(|s| self.wanted.contains(&s.ship)).min_by_key(|s| s.made).map(|s| s.ship);
             if let Some(i) = next.or_else(|| (!humanity_core::reuse::enabled()).then(again).flatten()) {
                 let (tx, rx) = std::sync::mpsc::channel();
-                let (files, seed) = (self.files.clone(), self.ships.ships[i].seed);
+                let (files, ship) = (self.files.clone(), self.ships.ships[i]);
                 let started = std::thread::Builder::new().name("far_ship_plan".into()).spawn(move || {
-                    let _ = tx.send(plan_of(&files, seed));
+                    let _ = tx.send(plan_of(&files, &ship));
                 });
                 if started.is_ok() {
                     self.making = Some((i, rx));
@@ -373,10 +384,16 @@ impl FarFleet {
     }
 }
 
-/// The ship of this seed as the ship generator builds it, from outside.
-fn plan_of(files: &Files, seed: u64) -> Plan {
-    let plan = humanity_ship::ship_gen::generate("near", &files.fleet.order(seed), &files.gen.rules, &files.gen.bow);
-    let made = Outside::of(&plan);
+/// Whether the sky draws this ship: it is somebody's, and not the one we are aboard of.
+fn is_there(ship: &ShipRecord) -> bool {
+    ship.state != whose::EMPTY && ship.state != whose::OURS
+}
+
+/// This ship as the ship generator builds it, from outside: a plan for each of its pairs of rings.
+fn plan_of(files: &Files, ship: &ShipRecord) -> Plan {
+    let plan = |(tier, order): (usize, Order)| (tier as u8, generate("near", &order, &files.gen.rules, &files.gen.bow));
+    let plans: Vec<_> = files.fleet.orders(ship.kind(), ship.material).into_iter().map(plan).collect();
+    let made = if ship.pairs == 0 { Outside::disc(&plans[0].1) } else { Outside::nested(&plans) };
     (made.corners.iter().map(|c| Corner { at: c.at, out: c.out, what: c.what }).collect(), made.indices)
 }
 
@@ -387,6 +404,7 @@ pub(crate) fn step(state: &mut EngineState) {
     if asked != state.far_sky.asked {
         state.far_sky = FarSky { asked, ..Default::default() };
         state.gui_state.world.far_ship = None;
+        state.gui_state.world.test_fleet_there = 0;
         state.gui_state.world.test_fleet_word = None;
         gpu!(state).renderer.set_far_ships(&[], &[], 0);
         if asked > 0 {
@@ -405,6 +423,7 @@ pub(crate) fn step(state: &mut EngineState) {
     match state.far_sky.coming.as_ref().map(|rx| rx.try_recv()) {
         Some(Ok(Ok(fleet))) => {
             log::info!("[FarShips] {} made-up ships", fleet.ships.ships.len());
+            state.gui_state.world.test_fleet_there = fleet.ships.ships.len() as u32;
             let looks = fleet.looks();
             gpu!(state).renderer.set_far_ships(&looks, &fleet.tables, fleet.files.fleet.craft.a_ship);
             state.far_sky.fleet = Some(Box::new(fleet));
@@ -457,8 +476,7 @@ fn label(state: &EngineState, fleet: &mut FarFleet, now: &Now) -> Option<FarShip
         Some(l) => (l.name.clone(), l.homes, l.people),
         None => {
             let file = &fleet.files.fleet;
-            let homes = file.homes(&fleet.files.gen.rules, &ship);
-            (file.name(ship.seed), homes, file.people(&ship, homes))
+            (file.name(ship.seed), file.homes(ship.kind()), file.people(ship.kind()))
         }
     };
     Some(FarShipLabel {
@@ -472,15 +490,15 @@ fn label(state: &EngineState, fleet: &mut FarFleet, now: &Now) -> Option<FarShip
     })
 }
 
-/// Turn the camera to ship `number` (1 is the nearest), or to the one that looks largest from here: which it was, and how
-/// many km off. None when there is no such ship.
+/// Turn the camera to ship `number` (2 is the first after ours), or to the one that looks largest from here: which it was,
+/// and how many km off. None when there is no such ship in the sky.
 pub(crate) fn face(state: &mut EngineState, number: Option<usize>) -> Option<(usize, f32)> {
     let now = Now::of(state);
     let fleet = state.far_sky.fleet.as_ref()?;
     let large = |i: &usize| fleet.width_m(&fleet.ships.ships[*i]) / fleet.at(*i, &now).length().max(1.0);
     let i = match number {
-        Some(n) => n.checked_sub(1).filter(|i| *i < fleet.at.len())?,
-        None => (0..fleet.at.len()).max_by(|a, b| large(a).total_cmp(&large(b)))?,
+        Some(n) => n.checked_sub(1).filter(|i| fleet.ships.ships.get(*i).is_some_and(is_there))?,
+        None => (0..fleet.at.len()).filter(|i| is_there(&fleet.ships.ships[*i])).max_by(|a, b| large(a).total_cmp(&large(b)))?,
     };
     let at = fleet.at(i, &now);
     let to_world = humanity_ship::station::render_to_world_rot(state.station_ride, state.station_world_rot);

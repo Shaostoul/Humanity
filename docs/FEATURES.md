@@ -4457,17 +4457,18 @@ would shimmer, from the hull up close to a 15 km ring far off.
 - Design: docs/design/ship-generator.md section 6, "The materials look"
 
 ### A Sky Full of Ships, as a Test (2026-12-26)
-Dev page > A sky full of ships puts 10, 1,000 or 160,000 made-up ships in the sky round ours (off as shipped, and the view
-says so while it is on). Each has an order the ship generator could build, drawn from a seed: its size, homes, rings, sail,
-hull color, clock, name and people, so the same seed is always the same ship. They fly real orbits beside ours, 312 km
-apart on average, and never come within 100 km of each other. Far off a ship is a point of light as bright as its star,
-its lamps and the day inside it make it; from three pixels its shape, rings turning; the six nearest of 60 pixels and more
-the generator's own plan of them, with small craft flying about. Look at one to read its name, its people and how far off
-it is. One ship is 32 bytes, so a real server's ship can take a made-up one's place.
-- Data: data/ship/test_fleet.ron (sizes, designs, spacing, sails, colors, names, craft), checked against data/ship/gen_rules.ron
-- Fleet: crates/humanity-ship/src/fleet/ (records, orders, names, orbits); a ship from outside: ship_gen/outside.rs
+Dev page > A sky full of ships puts the first 10, the first 1,000 or all ships of a list in the sky round ours (off as
+shipped, and the view says so while it is on). Ship 1 is ours; every other is made from its number alone, and the list goes
+on until 8 billion people have a place, about 115,700 ships. Each has rings of one to four sizes, one inside another, or is a
+disc on its own, with its own sail, hull color, clock, name and people, all as the ship generator can build it. They fly real
+orbits beside ours, 340 km apart on average, and never come within 100 km of each other. Far off a ship is a point of light
+as bright as its star, its lamps and the day inside it make it; from three pixels its shape, rings turning; the six nearest
+of 60 pixels and more the generator's own plan of them, with small craft flying about. Look at one to read its name, its
+people and how far off it is. One ship is 32 bytes, so a real server's ship can take a made-up one's place.
+- Data: data/ship/test_fleet.ron (people, sizes, rings, discs, spacing, sails, colors, names, craft), checked against data/ship/gen_rules.ron
+- Fleet: crates/humanity-ship/src/fleet/ (the list, records, orders, names, orbits); a ship from outside: ship_gen/outside.rs
 - Drawing: src/engine/far_ships.rs, src/renderer/far_ships.rs, assets/shaders/far_ships.wgsl
-- Words and switch: src/gui/pages/dev_test_fleet.rs, src/gui/pages/hud_far_ships.rs; rigs: `{"test_fleet":"160000"}`, `{"face_ship":"largest"}`
+- Words and switch: src/gui/pages/dev_test_fleet.rs, src/gui/pages/hud_far_ships.rs; rigs: `{"test_fleet":"all"}` or a number, `{"face_ship":"largest"}`
 - Design and numbers: docs/design/ship-generator.md section 12
 
 ### The Band Roof's Ribs, Gutters and Columns: Ship Generator Rung 4 (2026-12-18)

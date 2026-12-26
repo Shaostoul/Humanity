@@ -6,7 +6,7 @@
 > `grep -i <word> docs/ai/code-map.md` before searching the source. Features (what a person can do)
 > are in `docs/FEATURES.md`; pages in `docs/PAGES.md`.
 
-2708 Rust files (1,194,001 lines) under `src/` and `crates/*/src/`; 259 JavaScript files (151,567 lines) under `web/`.
+2708 Rust files (1,194,395 lines) under `src/` and `crates/*/src/`; 259 JavaScript files (151,570 lines) under `web/`.
 
 ## Folders
 
@@ -531,8 +531,8 @@
 
 ## crates/humanity-ship/src/fleet/
 
-- `cloud.rs` (147): WHERE THE SHIPS OUT THERE FLY (docs/design/ship-generator.md section 12.1): a cloud round our own ship that stays together, because every orbit in it takes exactly as long as ours. Main items: Cloud, Moving, closest, moving.
-- `mod.rs` (538): A SKY FULL OF SHIPS (docs/design/ship-generator.md section 12): every ship out there as one record of 32 bytes, and the made-up ones that fill the sky for our own tests until real servers do (`data... Main items: ShipRecord, Facing, TestFleet, SizeRow, Design, Sail, Hull, FacingShares (+8 more).
+- `cloud.rs` (158): WHERE THE SHIPS OUT THERE FLY (docs/design/ship-generator.md section 12.1): a cloud round our own ship that stays together, because every orbit in it takes exactly as long as ours. Main items: Cloud, Moving, closest, moving.
+- `mod.rs` (652): A SKY FULL OF SHIPS (docs/design/ship-generator.md section 12): every ship out there as one record of 32 bytes, and the made-up ones that fill the sky for our own tests until real servers do (`data... Main items: ShipRecord, Facing, TestFleet, Tier, Ours, RingsRow, Discs, Build (+17 more).
 - tests: `tests.rs`
 
 ## crates/humanity-ship/src/machines/
@@ -548,7 +548,7 @@
 - `fittings.rs` (503): WHAT STANDS ON THE DISC'S BACK (2026-12-24; the fleet study docs/reference/research/2026-12-23-mothership-family, "What stands on our disc and spine"): the piers where ships berth, the tanks, the e... Main items: Fitting, Place, Form, Quad.
 - `mast.rs` (415): THE BOW MAST (master plan 1.26, 2026-12-23; gen_rules.ron's `mast`): what an order whose head is `Head::Mast` carries on the end of its spine, ahead of its first ring's open end. Main items: MastRules, MirrorRules, PoleRules, DomeRules.
 - `mod.rs` (1240): The SHIP GENERATOR: every size of colony ship from one short order (docs/design/ship-generator.md). Main items: RingSize, Vaults, VaultsRun, Front, Roof, RingShape, Shield, Parking (+44 more).
-- `outside.rs` (272): WHAT A SHIP LOOKS LIKE FROM OUTSIDE, as one small mesh: a plan's parts that can be seen from space, each with as many faces as show from a few tens of kilometres off (docs/design/ship-generator.md... Main items: Look, Corner, Outside.
+- `outside.rs` (326): WHAT A SHIP LOOKS LIKE FROM OUTSIDE, as one small mesh: a plan's parts that can be seen from space, each with as many faces as show from a few tens of kilometres off (docs/design/ship-generator.md... Main items: Look, Corner, Outside.
 - `parts.rs` (560): The parts every ring, hub and head is made of (docs/design/ship-generator.md, section 4). Main items: PATH_DEPTH_M, LEVEL_M.
 - `shafts.rs` (165): SHAFTS THROUGH A RING'S DECK (2026-12-22, docs/design/ship-geometry.md section 3): where a ring's deck stands open because something goes down through it: the home's lift to its pod, and a public s... Main items: TallWall, tall_walls, closed_off.
 - `shell.rs` (3104): A ship plan's shell as surfaces the patch tree can draw (docs/design/ship-generator.md section 9, rung 1; ship-geometry.md sections 2 and 7): the recipes the plan writes, in memory, never a file. Main items: Cutaway, Face, SurfaceShape, Member, Cut, Ground, ShellSurface, Shell (+2 more).
@@ -952,7 +952,7 @@
 - `event_loop.rs` (305): The app's event loop and what wakes it (base service piece 1e, 2026-12-15: split from the tray's window code, notifications rung 2 part 2, when the game stopped hiding in the tray: its close button... Main items: Hidden, Posted, event_loop, event_loop_android, wake, posted, closed_by_another_program, show (+2 more).
 - `eye_plate.rs` (202): THE PLATE UNDER THE EYE (docs/design/ship-generator.md section 11, 2026-12-23; the operator: "Let's make every plot assignable."): the ring's floor is flat plates, each turned a little from the nex... Main items: step, over, of_station.
 - `far_plots.rs` (762): THE FAR HOMES (ship generator rung 3b, 2026-12-22, docs/design/ship-generator.md section 9): every plot of the world ship too far away to be drawn as itself shows its home and garden from straight... Main items: FarPlots, FarReport, Worn, probe_json, ring_floor_id, look_of, step, bind (+7 more).
-- `far_ships.rs` (531): THE SHIPS OUT THERE, the engine's half (docs/design/ship-generator.md section 12): it makes the test fleet when the Dev page asks for one, works out where a slice of the ships is each frame, and ha... Main items: FarSky, FarView, step, face, view.
+- `far_ships.rs` (549): THE SHIPS OUT THERE, the engine's half (docs/design/ship-generator.md section 12): it makes the test fleet when the Dev page asks for one, works out where a slice of the ships is each frame, and ha... Main items: FarSky, FarView, step, face, view.
 - `feet_ground.rs` (179): THE GROUND UNDER A PERSON'S FEET (character animation rung 2a, 2026-11-09; docs/design/character-animation.md section 4). Main items: ShipGround, PlanetGround, WorldGround, PersonGround, TestGround.
 - `file_transfer.rs` (1280): Device-to-device big files, the app's half (docs/design/files-showcase.md, "Device-to-device big files, exact" and "...: the shapes, exact", parts 3, 4 and 6; the operator's answer 10 of 2026-10-11... Main items: Phase, Pair, Live, Preparing, Prepared, Transfers, not_set_up, ran_out (+29 more).
 - `fleet.rs` (485): The fleet ledger's engine half (2026-10-04): the server's answers into the Avatar page's fleet panel, a give's items out of the backpack, a meal eaten, and the home's reactor power reported while t... Main items: settled_id, player, player_with_gifts, home_id, on_game_message, on_meal, feed, meal_sentence (+14 more).
@@ -1324,7 +1324,7 @@
 - `updates.rs` (28): Updates and notices: one area of `GuiState`, the base service's (docs/design/base-service.md, prep B). Main items: UpdatesArea.
 - `world_dev.rs` (372): Dev tools and cheats for the world: one area of `GuiState`, the game's (docs/design/base-service.md, prep B). Main items: WorldDevArea.
 - `world_people.rs` (109): People, creatures and talk in the world: one area of `GuiState`, the game's (docs/design/base-service.md, prep B). Main items: WorldPeopleArea.
-- `world.rs` (615): The world's state mirrored each frame: one area of `GuiState`, the game's (docs/design/base-service.md, prep B). Main items: FarShipLabel, AttackView, GunView, HitMark, JobView, GivingView, Source, PutDownAsk (+5 more).
+- `world.rs` (623): The world's state mirrored each frame: one area of `GuiState`, the game's (docs/design/base-service.md, prep B). Main items: FarShipLabel, AttackView, GunView, HitMark, JobView, GivingView, Source, PutDownAsk (+6 more).
 
 ## src/gui/bottom_strip/
 
@@ -1398,7 +1398,7 @@
 - `dev_music.rs` (228): The Dev page's Music card (docs/design/music.md, section 16; permanent dev tooling): the danger knob (an intensity slider, 0 calm to 1 the height of a meteor storm, and the hull-breach alarm) and w... Main items: GenreChoice, StandIn, MusicChoice, Playing, MusicReadout, MusicMemory, MusicDev, draw_card.
 - `dev_sim.rs` (109): The Dev page's Simulation card (the headless sim runner's increment 2, 2026-11-15; docs/design/headless-sim-runner.md): the in-app twin of `HumanityOS --sim soak` (CLAUDE.md's GUI-first rule: nobod... Main items: draw_card, SOAK_ARGS, ROUTINE_SOAK_ARGS.
 - `dev_tab.rs` (71): Dev, the developer tools page (2026-10-20): the developer's tools, Performance, Planet Tuner, Claude and Journal, each part drawn by its own page. Main items: draw, SECTIONS, FIRST_SECTION.
-- `dev_test_fleet.rs` (37): THE TEST FLEET'S SWITCH on the Dev page (docs/design/ship-generator.md section 12): how many made-up ships are in the sky. Main items: draw_card.
+- `dev_test_fleet.rs` (40): THE TEST FLEET'S SWITCH on the Dev page (docs/design/ship-generator.md section 12): how many made-up ships are in the sky, none, the first so many of the list, or all of it. Main items: draw_card.
 - `dev.rs` (147): Dev page (v0.777) - operator-facing developer tools, the Dev tab's Dev section. Main items: draw.
 - `devlog.rs` (229): The Devlog (built on the desktop 2026-12-17; docs/design/navigation.md section 8, "Devlog, on the desktop"): every release of HumanityOS, newest first, one update card each, a page at a time from t... Main items: DevlogState, FollowLink, FollowFile, new_visit, follow_links, card_sizes, ask, pump_list (+2 more).
 - `diagnostics.rs` (194): Diagnostics dev-HUD overlays (v0.482). Main items: draw, ID.
@@ -1421,7 +1421,7 @@
 - `household.rs` (786): Home > Household (ship homes increment 5b, lane 2B, 2026-10-12; docs/design/ship-homes-increment-5b-plan.md section 3.9, with the amendments in its section 8, which win where they differ): the card... Main items: days_words, give_question, take_back_question, draw_card, draw_card_from.
 - `how_to.rs` (394): The How-to page (docs/design/how-to.md, increment 1, 2026-10-23): step-by-step procedures for real life and for this app, from data/how_to/ (crate::how_to is the model, the checker and the runs; th... Main items: Sort, HowToState, app_pages, section_id, go, load_now, draw, hazard_word (+7 more).
 - `hud_attack.rs` (357): THE HUD'S ATTACK CARD (alien invasions rung 2, 2026-12-22): while an attack is on, what is known of it in plain words at the top of the screen, how long is left, and how much the door still stands;... Main items: lines, job_lines, paint_job, time_left, paint, UNDER_A_BANNER.
-- `hud_far_ships.rs` (63): THE SHIPS OUT THERE IN THE VIEW (docs/design/ship-generator.md section 12): the words that say the ships in the sky are made up, and the name of the one you look at.
+- `hud_far_ships.rs` (68): THE SHIPS OUT THERE IN THE VIEW (docs/design/ship-generator.md section 12): the words that say the ships in the sky are made up, and the name of the one you look at.
 - `hud_giving.rs` (88): AT THE CROSSHAIR FOR A THING THAT LIES THERE, AND WHILE ONE IS PUT DOWN (engine/giving.rs, 2026-12-23): what the Use key does at it, under the crosshair where every prompt is, and a ring round the... Main items: how_it_is.
 - `hud_hit.rs` (89): THE MARK AT THE EDGE OF THE SCREEN (how a hit feels, 2026-12-23; docs/design/alien-invasions.md, section 14): a short bar towards where a blow, a broken door or a heavy step came from, so nobody ne... Main items: place, paint.
 - `hud_labels.rs` (75): WHICH OF THE MACHINES' CARDS AND NAMES ARE SHOWN, AND WHERE (2026-12-22): none covers another.
@@ -2447,8 +2447,8 @@
 - `eye_night.rs` (102): COLOURS FADE IN THE DARK (2026-12-23, docs/design/lighting.md section 2.10). Main items: Numbers, Night.
 - `eye_own.rs` (156): WHAT AN EYE MAKES OF SOMETHING MUCH BRIGHTER THAN THE REST (2026-12-23, docs/design/lighting.md section 2.8b). Main items: Numbers, Dark.
 - `eye_white.rs` (203): WHAT AN EYE TAKES FOR WHITE (2026-12-23, docs/design/lighting.md section 2.9). Main items: Numbers, White, Shown.
-- `far_ships_twin.rs` (347): The sums of assets/shaders/far_ships.wgsl once more in Rust, for the tests: GitHub's machine has no graphics card, and the one here is held to these (`the_card_draws_a_ship_as_its_twin_does`). Main items: Ship, Shape, xyz, axis_of, axes_of, sunlit, smoothstep, shape_of (+11 more).
-- `far_ships.rs` (426): THE SHIPS OUT THERE, up to 160,000 of them and more (docs/design/ship-generator.md section 12). Main items: Corner, Look, Place, FarFrame, FarShips, tables, slice_len, FAR_SHIPS_WGSL (+6 more).
+- `far_ships_twin.rs` (411): The sums of assets/shaders/far_ships.wgsl once more in Rust, for the tests: GitHub's machine has no graphics card, and the one here is held to these (`the_card_draws_a_ship_as_its_twin_does`). Main items: Ship, Pair, Shape, xyz, axis_of, axes_of, sunlit, smoothstep (+13 more).
+- `far_ships.rs` (434): THE SHIPS OUT THERE, more than 100,000 of them (docs/design/ship-generator.md section 12). Main items: Corner, Look, Place, FarFrame, FarShips, tables, slice_len, FAR_SHIPS_WGSL (+9 more).
 - `film_blur.rs` (977): THE BLUR BEHIND A FROSTED FILM (2026-11-13; docs/design/local-light-shadows.md section 10, "Built: the blur behind the film"). Main items: Rect, Pyramid, FilmBlur, blur_radius_texels, film_gap, blur_lod, haze, covered_mean (+16 more).
 - `flash_guard.rs` (202): At most three flashes in any one second, on the whole screen, whatever asks for them. Main items: Yes, Ask, FlashGuard, held, may_flash, may, is_quiet, MOST_IN_A_SECOND (+2 more).
 - `godrays.rs` (399): Crepuscular god rays (v0.895): one additive full-screen pass that marches the DEPTH buffer toward the sun's screen position, so terrain silhouettes (still in depth right after the celestial pass) c... Main items: GodrayPass, segment_sphere_visibility.
@@ -2770,7 +2770,7 @@
 - `home-map.js` (587): THE MAP OF THE SHIP'S HOMES (2026-12-23): a ring of the ship laid flat, every plot on it free or taken, Main items: makePlan, plotOfId, address, plotAt, round, numbered, nearestFreeNumber, walkMetres (+28 more).
 - `how-it-works.js` (158): ── how-it-works.js ─────────────────────────────────────────────────────── Main items: say, readOpen, writeOpen, createFold.
 - `how-to-logic.js` (516): How-to rules, shared by the website's How-to page (web/pages/how-to-app.js) and the build Main items: rank, isGrave, inShort, visibleSteps, shown, isDone, currentStep, position (+33 more).
-- `i18n-en.js` (27960): GENERATED from data/i18n/en.json by scripts/gen-i18n.js. Do not edit by hand:
+- `i18n-en.js` (27963): GENERATED from data/i18n/en.json by scripts/gen-i18n.js. Do not edit by hand:
 - `i18n.js` (626): HumanityOS words, by key, from /data/i18n/{lang}.json (the ELI5 mandate, Main items: resolve, fingerprint, current, places, layJson, sections, layMarkdown, withNote (+17 more).
 - `icons.js` (285): The website's icons, one drawing each, and how they are drawn. Main items: lookOf, same, make, grow, layer, filterOf, rules.
 - `keep-time.js` (119): How long a room keeps its messages (2026-12-24, docs/design/chat-channels.md section 9): the Main items: kept, unitOf, words, roomLine, shortens, picker.

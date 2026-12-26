@@ -4,31 +4,39 @@
 use glam::Vec3;
 
 use super::*;
-use crate::renderer::far_ships::tests::{drawn_by_the_card, frame, some_tables};
+use crate::renderer::far_ships::tests::{drawn_by_the_card, frame};
 use crate::renderer::far_ships::twin::*;
 use crate::renderer::test_gpu::{self, Ask};
 
-/// The record's bits are the shader's.
+/// The record's bits, and how many sizes and lengths of ring there are, are the shader's.
 #[test]
 fn a_records_parts_are_the_shaders() {
-    assert_eq!([DISC, SPINE, MAST, SAIL, BAND], [parts::DISC, parts::SPINE, parts::MAST, parts::SAIL, parts::BAND].map(u32::from));
+    use humanity_ship::fleet::{parts, MOST_LENGTHS, MOST_TIERS};
+    assert_eq!([SPINE, MAST, SAIL, OURS], [parts::SPINE, parts::MAST, parts::SAIL, whose::OURS].map(u32::from));
+    assert_eq!((crate::renderer::far_ships::TIERS, MOST_LENGTHS), (MOST_TIERS, 3));
+    let ship = ShipRecord { seed: 5, pairs: 0b1010, length: 2, disc: 4, parts: 3, facing: 201, clock: 77, paint: 6, sail: 0x42, state: 1, ..Default::default() };
+    let word = |i: usize| u32::from_le_bytes(ship.to_bytes()[i..i + 4].try_into().unwrap());
+    let card = Ship::of([word(20), word(24), word(28), word(0)]);
+    assert_eq!(card, Ship { pairs: 0b1010, length: 2, disc: 4, parts: 3, facing: 201, clock: 77, paint: 6, sail: 0x42, state: 1 });
 }
 
-/// Ships of the made-up fleet as the graphics card has them, each with its own plan: the first of every kind.
-fn planned_ships() -> Vec<(Look, Plan)> {
+/// Ships of the made-up fleet as the graphics card has them, each with its own plan: the first with one pair of rings, with
+/// several, and with none, each without a disc, with one, and with a sail.
+fn planned_ships() -> (Vec<[f32; 4]>, Vec<(Look, Plan)>) {
     let fleet = FarFleet::make(std::path::Path::new(concat!(env!("HUMANITY_REPO_ROOT"), "/data")), 1000).unwrap();
     let mut kinds = std::collections::HashSet::new();
-    let ships = fleet.ships.ships.iter().zip(fleet.looks());
-    ships.filter(|(s, _)| kinds.insert((s.parts, s.rings > 2))).map(|(s, look)| (look, plan_of(&fleet.files, s.seed))).collect()
+    let ships = fleet.ships.ships.iter().zip(fleet.looks()).filter(|(s, _)| is_there(s));
+    let first = ships.filter(|(s, _)| kinds.insert((s.pairs.count_ones().min(2), s.disc > 0, s.parts)));
+    (fleet.tables.clone(), first.map(|(s, look)| (look, plan_of(&fleet.files, s))).collect())
 }
 
 /// A SHIP'S OWN PLAN STANDS WHERE ITS SHAPE STOOD: seen from the bow, the side and the stern, the two cover the same of the
-/// sky, but for the little things only a plan has.
+/// sky, but for the little things only a plan has. (On the back of a disc out alone its piers are no little thing.)
 #[test]
 fn a_ships_own_plan_covers_what_its_shape_does() {
     const N: usize = 160;
-    let (f, t) = (frame(Vec3::X, 1), some_tables());
-    let ships = planned_ships();
+    let f = frame(Vec3::X, 1);
+    let (t, ships) = planned_ships();
     assert!(ships.len() >= 5, "{} kinds of ship", ships.len());
     for (look, (corners, indices)) in &ships {
         let ship = Ship::of(*look);
@@ -68,7 +76,8 @@ fn a_ships_own_plan_covers_what_its_shape_does() {
             }
             println!("{ship:?} from {eye}: both {both}, only the shape {only_shape}, only the plan {only_plan}");
             assert!(both > 200, "{ship:?} from {eye}: the plan covers {both} of its shape");
-            assert!(only_shape + only_plan < both / 10, "{ship:?} from {eye}: both {both}, only the shape {only_shape}, only the plan {only_plan}");
+            let more = if ship.pairs == 0 { 0 } else { only_plan };
+            assert!(only_shape + more < both / 10, "{ship:?} from {eye}: both {both}, only the shape {only_shape}, only the plan {only_plan}");
         }
     }
 }
@@ -78,8 +87,8 @@ fn a_ships_own_plan_covers_what_its_shape_does() {
 #[test]
 fn the_card_draws_a_ships_own_plan_as_bright_as_its_shape() {
     let Some(gpu) = test_gpu::open(Ask::new("far ships")) else { return };
-    let t = some_tables();
-    for (look, (corners, indices)) in &planned_ships() {
+    let (t, ships) = planned_ships();
+    for (look, (corners, indices)) in &ships {
         let ship = Ship::of(*look);
         for sun in [Vec3::new(0.6, -0.7, 0.4), Vec3::new(-0.5, -0.3, 0.8)] {
             let mut f = frame(sun, 1);
@@ -90,7 +99,7 @@ fn the_card_draws_a_ships_own_plan_as_bright_as_its_shape() {
             let mut light = |there: f32, craft: f32| {
                 f.near[0] = [1.0, there, 0.0, 0.0];
                 f.craft[0] = craft;
-                let got = drawn_by_the_card(&gpu, &f, &[*look], &[[0.0, far, 0.0, 0.0, 0.0, 0.0]], Some((corners.as_slice(), indices.as_slice())));
+                let got = drawn_by_the_card(&gpu, &f, &t, &[*look], &[[0.0, far, 0.0, 0.0, 0.0, 0.0]], Some((corners.as_slice(), indices.as_slice())));
                 (got.pixels.iter().copied().sum::<Vec3>().x, got.craft)
             };
             let [before, halfway, after] = [0.0, 0.75, 1.0].map(|there| light(there, 0.0).0);

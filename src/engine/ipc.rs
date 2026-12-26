@@ -2277,10 +2277,10 @@ pub(crate) fn poll_showcase_request(state: &mut EngineState) {
         crate::save_load::put_ship_stands(&mut state.data_store, stands);
         log::info!("Showcase: ship_stands -> {}", stands.id());
     }
-    // {"test_fleet":"160000"}: so many made-up ships in the sky, as the Dev page's switch puts them there
+    // {"test_fleet":"1000"} or "all": so many made-up ships in the sky, as the Dev page's switch puts them there
     // (engine/far_ships.rs); "0" takes them out.
     if let Some(t) = grab("test_fleet") {
-        state.gui_state.world.test_fleet = t.parse().unwrap_or(0);
+        state.gui_state.world.test_fleet = if t == "all" { crate::gui::areas::world::ALL_SHIPS } else { t.parse().unwrap_or(0) };
         log::info!("Showcase: test_fleet -> {}", state.gui_state.world.test_fleet);
     }
     // {"face_ship":"3"}: turn the camera to the third of those ships, once; "largest" is the one that looks largest from

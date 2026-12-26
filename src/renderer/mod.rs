@@ -178,7 +178,7 @@ pub mod shadow_gpu; pub mod shadow_transmit; pub mod film_blur;
 pub mod mirror;
 /// The far gardens' impostors: lone plants past the far mesh level as pictures lit live (2026-12-21, docs/design/plant-impostors.md).
 pub mod plant_impostors;
-/// The ships out there: 160,000 and more as spots of light, chosen and lit on the graphics card (ship-generator.md section 12).
+/// The ships out there: more than 100,000 as spots of light, chosen and lit on the graphics card (ship-generator.md section 12).
 pub mod far_ships;
 /// One mesh drawn at many places: the homes standing on the ship's far plots (ship generator rung 3c).
 pub mod copies;

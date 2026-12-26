@@ -429,7 +429,7 @@ pub mod zone_view;
 /// The homes of the ring too far away to be drawn as themselves, seen from above on its floor
 /// (ship generator rung 3b).
 pub mod far_plots;
-/// The ships out there, up to 160,000 made-up ones for now: where they are and which one you look at.
+/// The ships out there, a list of made-up ones for now: where they are and which one you look at.
 pub mod far_ships;
 /// The homes that stand on the ship's far plots, over those pictures (ship generator rung 3c).
 pub mod plot_copies;

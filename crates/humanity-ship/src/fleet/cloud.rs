@@ -23,16 +23,18 @@ use crate::town_life::mix;
 #[derive(Debug, Clone, PartialEq, Deserialize)]
 #[serde(deny_unknown_fields)]
 pub struct Cloud {
-    pub apart_m: f64,
+    pub reach_m: f64,
     pub along: f64,
     pub closest_m: f64,
 }
 
 /// How far out a place may be: what 32-bit centimetres reach.
 const REACH_M: f64 = 2.0e7;
-/// A place that comes too close to an earlier one is thrown again, this often at most. The shipped cloud needs 1.8 throws
-/// a ship and 17 for the unluckiest.
+/// A place that comes too close to an earlier one is thrown again, this often at most. A cloud of 160,000 with 312 km for
+/// each needs 1.8 throws a ship and 17 for the unluckiest.
 const THROWS: u64 = 200;
+/// What a ship's number is mixed with for its place, apart from all it is drawn for (`super::Draw`).
+const PLACE: u64 = 0x50_4C_41_43_45;
 
 /// How close two places come in an orbit, by the straight-line rule the cloud is laid out with: `d` apart on the wheel
 /// and `s` along the path, they slide past each other by up to `2 d`.
@@ -42,45 +44,54 @@ pub fn closest(a: DVec3, b: DVec3) -> f64 {
 }
 
 impl Cloud {
-    /// Err when `most` ships do not fit it.
-    pub(super) fn check(&self, most: u32) -> Result<(), String> {
-        if !(self.apart_m > 0.0 && self.along > 0.0 && self.closest_m > 0.0) {
+    /// Err when `all` ships do not fit it.
+    pub(super) fn check(&self, all: u32) -> Result<(), String> {
+        if !(self.reach_m > 0.0 && self.along > 0.0 && self.closest_m > 0.0) {
             return Err("cloud: its numbers must be above 0".into());
         }
         // Past half the room a ship has, the places that are left run out and a throw seldom finds one.
-        if self.closest_m > 0.5 * self.apart_m {
-            return Err(format!("cloud: closest_m {} must be at most half of apart_m {}", self.closest_m, self.apart_m));
+        let apart = self.apart_m(all);
+        if self.closest_m > 0.5 * apart {
+            return Err(format!("cloud: {all} ships have {:.0} km each, and closest_m must be at most half of that", apart / 1e3));
         }
-        let out = self.shell_m(f64::from(most) + 1.0);
-        if out * self.along.max(1.0) > REACH_M {
-            return Err(format!("cloud: {most} ships reach {:.0} km out and it holds up to {:.0}", out * self.along.max(1.0) / 1e3, REACH_M / 1e3));
+        let out = self.out_m() * self.along.max(1.0);
+        if out > REACH_M {
+            return Err(format!("cloud: its places reach {:.0} km out and may reach {:.0}", out / 1e3, REACH_M / 1e3));
         }
         Ok(())
     }
 
-    /// How far out across the path the shell lies that has room for `ships` inside it. The cloud's shells are balls drawn
-    /// `along` times as long along the path.
-    fn shell_m(&self, ships: f64) -> f64 {
-        // The room a ship has in the densest even layers of a flat grid (cos 30 of a cube).
-        let room = 0.866_025_403_784_438_6 * self.apart_m * self.apart_m * self.apart_m;
-        cbrt(ships * room * 3.0 / (4.0 * std::f64::consts::PI * self.along))
+    /// How far out across the path the cloud goes. It is a ball drawn `along` times as long along the path, and its ships
+    /// slide along the path by up to twice their distance from the hub, so the farthest comes the root of `along` squared
+    /// plus 4 times as far as this.
+    fn out_m(&self) -> f64 {
+        self.reach_m / (self.along * self.along + 4.0).sqrt()
     }
 
-    /// The first `count` places from the middle outward, thrown at random and no two closer than `closest_m`. Ours is the
-    /// middle, and keeps the same distance. More places never move the first ones.
-    pub fn places(&self, seed: u64, count: u32) -> Vec<DVec3> {
-        let near = self.closest_m;
+    /// How far apart `all` ships stand when each has as much room, in the densest even layers of a flat grid (cos 30 of a
+    /// cube).
+    pub fn apart_m(&self, all: u32) -> f64 {
+        let out = self.out_m();
+        let room = 4.0 / 3.0 * std::f64::consts::PI * self.along * out * out * out / f64::from(all.max(1));
+        cbrt(room / 0.866_025_403_784_438_6)
+    }
+
+    /// The first `count` places of `all`, from the middle outward: ours, which is the middle, and the others thrown at random,
+    /// no two closer than `closest_m`. A larger `count` never moves the first ones.
+    pub fn places(&self, count: u32, all: u32) -> Vec<DVec3> {
+        let (near, widest) = (self.closest_m, self.out_m());
         // Boxes to look for neighbours in: two that come within `near` are less than `near` apart on the wheel and
         // less than 2.24 of it along the path.
         let cell = |p: DVec3| [(p.x / near).floor() as i32, (p.y / near).floor() as i32, (p.z / (3.0 * near)).floor() as i32];
         let mut boxes: HashMap<[i32; 3], Vec<DVec3>> = HashMap::with_capacity(count as usize);
         boxes.insert(cell(DVec3::ZERO), vec![DVec3::ZERO]);
         let mut places = Vec::with_capacity(count as usize);
-        for i in 0..count {
+        places.extend((count > 0).then_some(DVec3::ZERO));
+        for i in 1..count {
             for throw in 0..THROWS {
-                let at = |k: u64| (mix(seed, &[u64::from(i), throw, k]) >> 11) as f64 / (1u64 << 53) as f64;
+                let at = |k: u64| (mix(u64::from(i) + 1, &[PLACE, throw, k]) >> 11) as f64 / (1u64 << 53) as f64;
                 // A place on the shell of ship `i`: somewhere in its own share of the room, and any way from the middle.
-                let out = self.shell_m(f64::from(i) + at(1));
+                let out = widest * cbrt((f64::from(i - 1) + at(1)) / f64::from(all.max(2) - 1));
                 let up = 2.0 * at(2) - 1.0;
                 let (s, c) = sin_cos(std::f64::consts::TAU * at(3));
                 let flat = (1.0 - up * up).max(0.0).sqrt();

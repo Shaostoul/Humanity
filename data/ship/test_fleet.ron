@@ -1,58 +1,81 @@
 // A SKY FULL OF MADE-UP SHIPS, for our own tests (docs/design/ship-generator.md section 12). The switch is on the Dev
 // page and is off as shipped. Later every ship out there is somebody's server; until then this file makes them.
 //
-// One number (`seed`) makes the whole fleet, and each ship has a seed of its own that makes its order. The same numbers
-// give the same ships on every computer. Shares are weights: 2 comes up twice as often as 1.
+// THE LIST. Ship 1 is ours. Every ship after it is made from its number and nothing else, so ship 73,000 can be made
+// without the ones before it, and is the same on every computer. The list ends when `people` are aboard all of them
+// together; how many ships that takes comes out of the numbers below. Shares are weights: 2 comes up twice as often as 1.
 (
-    seed: 160000,
-    // What the switch offers besides off. The first ten ships are the ten nearest.
-    counts: [10, 1000, 160000],
+    people: 8.0e9,
+    // What the switch offers besides off and all: the first so many, ours among them. The first are the nearest.
+    counts: [10, 1000],
 
     // WHERE THEY ARE. A ball of ships drifts apart within a day. These all take exactly one day round the Earth, as our own
     // ship does, so they stay together: a cloud `along` times as long along the path as it is wide.
     cloud: (
-        // The room a ship has: as if they stood this far apart, evenly. Metres.
-        apart_m: 312000.0,
+        // How far ahead of us and behind us the farthest come. All of them fill it, however many there are. Metres.
+        reach_m: 2.2e7,
         along: 2.0,
         // No two come closer than this in a day by the straight-line rule; by their true orbits, 100 km. Metres.
         closest_m: 130000.0,
     ),
 
-    // HOW LARGE. A ring's radius in metres (8, 16, 24, 40, 64 and 140 blocks of homes round), how many pairs of rows of
-    // homes lie side by side on it (from, to, in steps of: a glass roof's hall spans three, and a last hall left with four is
-    // too wide for its ribs), and how many pairs of rings a ship has (from, to). `designs` names rows
-    // of `designs` below. Ours is 2,322.4 m, 36 pairs of rows, one pair of rings.
-    sizes: [
-        (share: 52.0, radius_m: 290.3, row_pairs: (3, 3, 3), cars: (1, 3), designs: ["steel_drum", "tin_wheel", "glass_band"]),
-        (share: 26.0, radius_m: 580.6, row_pairs: (6, 9, 3), cars: (1, 3), designs: ["steel_drum", "tin_wheel", "glass_band", "yard_train"]),
-        (share: 13.0, radius_m: 870.9, row_pairs: (9, 12, 3), cars: (1, 2), designs: ["steel_drum", "glass_band", "yard_train"]),
-        (share: 6.0, radius_m: 1451.5, row_pairs: (15, 21, 3), cars: (1, 2), designs: ["glass_band", "yard_train", "kintsugi"]),
-        (share: 2.75, radius_m: 2322.4, row_pairs: (24, 36, 3), cars: (1, 2), designs: ["yard_train", "kintsugi"]),
-        (share: 0.25, radius_m: 5080.25, row_pairs: (60, 81, 3), cars: (1, 1), designs: ["carbon_giant"]),
+    // THE FOUR SIZES OF RING, each so many blocks of homes round, that stand one inside another with the same room between
+    // any two. A ship has a pair of any of them, side by side and turning opposite ways, from the smallest size to the
+    // largest here. `row_pairs`: how many pairs of rows of homes lie side by side on one at its full length. `disc_people`:
+    // who lives on a disc of that size that is out alone.
+    tiers: [
+        (blocks: 16, radius_m: 580.6, row_pairs: 9, disc_people: 85),
+        (blocks: 32, radius_m: 1161.2, row_pairs: 18, disc_people: 339),
+        (blocks: 48, radius_m: 1741.8, row_pairs: 27, disc_people: 763),
+        (blocks: 64, radius_m: 2322.4, row_pairs: 36, disc_people: 1357),
     ],
+    // Ours: which rings it has, how long they are (a step of `lengths`, from 1), and whether it has a disc.
+    ours: (blocks: [64], length: 3, disc: true),
+    // WHICH RINGS A SHIP HAS: one pair alone, or several nested.
+    rings: [
+        (share: 5.0, blocks: [16]),
+        (share: 5.0, blocks: [32]),
+        (share: 5.0, blocks: [48]),
+        (share: 5.0, blocks: [64]),
+        (share: 1.0, blocks: [16, 32]),
+        (share: 1.0, blocks: [16, 48]),
+        (share: 1.0, blocks: [16, 64]),
+        (share: 1.0, blocks: [32, 48]),
+        (share: 1.0, blocks: [32, 64]),
+        (share: 1.0, blocks: [48, 64]),
+        (share: 1.0, blocks: [16, 32, 48]),
+        (share: 1.0, blocks: [16, 32, 64]),
+        (share: 1.0, blocks: [16, 48, 64]),
+        (share: 1.0, blocks: [32, 48, 64]),
+        (share: 3.0, blocks: [16, 32, 48, 64]),
+    ],
+    // HOW LONG THEY ARE, the shares of each step: a third of the full length, two thirds, all of it. All of a ship's rings
+    // are cut the same, so they still nest. A step must leave whole halls of three pairs of rows under the glass roof.
+    lengths: [1.0, 1.0, 2.0],
+    // THE DISCS: how many of a hundred ships are a disc out alone (each size as often), and how many of a hundred ships with
+    // rings have one docked, of the size of their widest ring.
+    discs: (alone: 0.10, docked: 0.70),
 
-    // WHAT KIND OF SHIP: the words an order uses (data/ship/orders/), without its size. The generator's rules hold for
-    // all of them (data/ship/gen_rules.ron), and a test asks it for every one this file can make.
-    designs: [
-        (id: "steel_drum", share: 3.0, shape: Drum, shield: OnRing, hull_material: "steel_s690ql", head: None, tail: None),
-        (id: "tin_wheel", share: 2.0, shape: Drum, shield: StillShell, hull_material: "al_2219_t87", head: None, tail: None),
-        (id: "glass_band", share: 4.0, shape: Band(roof: Vaults(runs: Round(streets_per_vault: 3), rise_m: 36.0, spring_m: 30.0), front: Glazed), shield: Bare, hull_material: "steel_s690ql", head: None, tail: None),
-        (id: "yard_train", share: 3.0, shape: Band(roof: Vaults(runs: Round(streets_per_vault: 3), rise_m: 36.0, spring_m: 30.0), front: Steel), shield: Bare, hull_material: "steel_s690ql", head: None, tail: Disc),
-        (id: "kintsugi", share: 4.0, shape: Band(roof: Vaults(runs: Round(streets_per_vault: 3), rise_m: 36.0, spring_m: 30.0), front: Glazed), shield: Bare, hull_material: "steel_s690ql", head: Mast, tail: Disc),
-        (id: "carbon_giant", share: 1.0, shape: Band(roof: Vaults(runs: Round(streets_per_vault: 3), rise_m: 36.0, spring_m: 30.0), front: Glazed), shield: Bare, hull_material: "carbon_t700s_composite", head: Mast, tail: Disc),
-    ],
+    // HOW THEY ARE BUILT: the words of an order (data/ship/orders/) that are the same for every ship here. The generator's
+    // rules hold for them (data/ship/gen_rules.ron), and a test asks it for every ship this file can make.
+    build: (
+        shape: Band(roof: Vaults(runs: Round(streets_per_vault: 3), rise_m: 36.0, spring_m: 30.0), front: Glazed),
+        shield: Bare,
+    ),
+    // What of: rows of `hull_materials` in gen_rules.ron. Steel for now; another joins by a line here.
+    materials: [(share: 1.0, id: "steel_s690ql")],
 
     // THE SAIL: a flower of coloured film behind the stern, as planned for ours (28 km across, six rings wide). Only a
     // ship with a disc has a place for one. `share` is how many of those have it out; `rings_wide` how wide it is, in
-    // widths of a ring (from, to). The colours are the film's, red, green, blue, 0 to 1.
+    // widths of its widest ring (from, to). The colours are the film's, red, green, blue, 0 to 1.
     sail: (
         share: 0.75,
         rings_wide: (3.0, 6.0),
         colors: [(0.95, 0.72, 0.25), (0.55, 0.35, 0.90), (0.95, 0.45, 0.55), (0.30, 0.75, 0.80), (0.90, 0.90, 0.85), (0.85, 0.30, 0.20)],
     ),
 
-    // THE HULLS' PAINT: how much of the light each sends back, red, green, blue, 0 to 1.
-    hulls: [
+    // THE PAINT ON THE HULLS: how much of the light each sends back, red, green, blue, 0 to 1.
+    paints: [
         (share: 5.0, color: (0.42, 0.43, 0.45)),
         (share: 3.0, color: (0.70, 0.69, 0.66)),
         (share: 2.0, color: (0.22, 0.24, 0.28)),
@@ -66,10 +89,10 @@
     // in. A ship with its sail out always turns its stern to the star. Each is off by up to `lean_deg`.
     facing: (star: 3.0, path: 5.0, pole: 2.0, lean_deg: 8.0),
 
-    // WHO IS ABOARD: people in a home that is lived in (from, to), and how many of a ship's homes are (from, to, 0 to 1).
-    people: (a_home: (1.6, 3.4), lived_in: (0.25, 1.0)),
+    // WHO IS ABOARD: people in each home. Ours has 126,000 when every plot grows food (docs/design/mothership-spec-sheet.md).
+    people_a_home: 3.77,
 
-    // THE LAMPS seen from outside by night aboard: what gets out for each home that is lived in, lumens, and their color.
+    // THE LAMPS seen from outside by night aboard: what gets out for each home, lumens, and their color.
     // Every ship has a clock of its own; its day and its night are ours (data/ship/sunline.ron) at its hour.
     lamps: (lumens_a_home: 3000.0, color: (1.0, 0.78, 0.52)),
 
@@ -86,7 +109,7 @@
     // it pushes, metres a second faster each second.
     craft: (a_ship: 12, wide_m: 36.0, paint: 0.5, drive_lumens: 1.0e8, pushes_m_s2: 1.0),
 
-    // THE NAMES: "UHS", one word of each list. 160,000 ships share them, so each also has its number.
+    // THE NAMES: "UHS", one word of each list. Many ships share each, so every ship also has its number.
     names: (
         before: "UHS",
         first: [

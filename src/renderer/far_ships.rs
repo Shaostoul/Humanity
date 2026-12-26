@@ -1,4 +1,4 @@
-//! THE SHIPS OUT THERE, up to 160,000 of them and more (docs/design/ship-generator.md section 12).
+//! THE SHIPS OUT THERE, more than 100,000 of them (docs/design/ship-generator.md section 12).
 //!
 //! WHAT IS KEPT WHERE. The graphics card keeps a few bytes a ship: what it is (`Look`, 16 bytes, the end of the ship's
 //! 32-byte record, written once) and where it was and how it moved when the processor last worked it out (24 bytes, a slice
@@ -11,7 +11,7 @@
 //! B-spline), so it glides instead of twinkling, with or without anti-aliasing over time.
 //!
 //! A SHIP OF A FEW PIXELS AND MORE goes on a second list and is drawn as its shape: one quad, the same for all, on which
-//! each pixel looks along its line of sight for the ship's drums, disc, spine, mast and sail, built from the record's
+//! each pixel looks along its line of sight for the ship's rings, disc, spine, mast and sail, built from the record's
 //! numbers. Such ray-cast quads are the published way to draw round things small and many (Sigg and others, "GPU-Based
 //! Ray-Casting of Quadratic Surfaces", 2006). Triangles of a ship four pixels wide would flicker; this does not.
 //!
@@ -39,6 +39,11 @@ pub const SLICES: usize = 128;
 pub const HOURS: usize = 64;
 /// How many colours of sail there is room for.
 pub const SAILS: usize = 16;
+/// How many sizes of ring there are (`humanity_ship::fleet::MOST_TIERS`).
+pub const TIERS: usize = 4;
+/// Where the tiers and the paints start in the tables.
+pub const TIERS_AT: usize = HOURS + SAILS;
+pub const PAINTS_AT: usize = TIERS_AT + TIERS;
 
 /// How many ships at most are drawn from their own plan.
 pub const NEAR: usize = 6;
@@ -46,7 +51,8 @@ pub const NEAR: usize = 6;
 pub const CRAFT_SHIPS: usize = 4096;
 
 /// A corner of a ship's own plan: metres in the ship's axes (x toward the bow, 0 in the middle of its rings), the way out
-/// of the face in 127ths, and what the face is and which ring turns it (humanity_ship::ship_gen::outside).
+/// of the face in 127ths, and what the face is, which of a pair of rings turns it and the pair's tier
+/// (humanity_ship::ship_gen::outside).
 #[repr(C)]
 #[derive(Debug, Clone, Copy, PartialEq, Pod, Zeroable)]
 pub struct Corner {
@@ -55,8 +61,8 @@ pub struct Corner {
     pub what: [u8; 4],
 }
 
-/// What a ship is: the last 12 bytes of its record (radius and ring, then rings, parts, facing and clock, then hull, sail,
-/// state and how much of it is lived in) and the low half of its seed.
+/// What a ship is: the last 12 bytes of its record (its pairs of rings, their length, disc and material, then parts, facing,
+/// clock and paint, then sail, state and path) and the low half of its seed.
 pub type Look = [u32; 4];
 /// Where a ship was when it was last worked out, and what that changes by for each radian our own ship goes round: metres.
 pub type Place = [f32; 6];
@@ -85,12 +91,14 @@ pub struct FarFrame {
 }
 
 /// What does not change from frame to frame: the light aboard through a day (w = how far the lamps are up), the sails'
-/// colours and the hulls' paint, in the order the shader reads them.
-pub fn tables(hours: &[[f32; 4]; HOURS], sails: &[[f32; 3]], hulls: &[[f32; 3]]) -> Vec<[f32; 4]> {
+/// colours, the tiers of ring (the floor's radius, then one ring's length at each step, metres) and the hulls' paint, in the
+/// order the shader reads them.
+pub fn tables(hours: &[[f32; 4]; HOURS], sails: &[[f32; 3]], tiers: &[[f32; 4]], paints: &[[f32; 3]]) -> Vec<[f32; 4]> {
     let color = |c: &[f32; 3]| [c[0], c[1], c[2], 0.0];
     let mut all = hours.to_vec();
     all.extend((0..SAILS).map(|i| sails.get(i).map_or([0.0; 4], color)));
-    all.extend(hulls.iter().map(color));
+    all.extend((0..TIERS).map(|i| tiers.get(i).copied().unwrap_or([0.0; 4])));
+    all.extend(paints.iter().map(color));
     all
 }
 

@@ -1,12 +1,12 @@
-// THE SHIPS OUT THERE (docs/design/ship-generator.md section 12, renderer/far_ships.rs has the whole story): up to
-// 160,000 of them, each a record of a few bytes, chosen and lit here and drawn with one indirect draw a level.
+// THE SHIPS OUT THERE (docs/design/ship-generator.md section 12, renderer/far_ships.rs has the whole story): more than
+// 100,000 of them, each a record of a few bytes, chosen and lit here and drawn with one indirect draw a level.
 //
 // `choose` looks at every ship once a frame. It adds up where the ship is from what the processor worked out a moment ago,
 // drops what lies outside the picture, and writes the rest to a list, with the light it sends to the eye worked out in
 // closed form. `vs_point` and `fs_point` draw that list as spots of light.
 //
 // A ship more than a few pixels wide goes on a second list, and `vs_shape` and `fs_shape` draw its shape: one quad a ship,
-// the same for all, on which each pixel looks along its line of sight for the ship's drums, disc, spine, mast and sail
+// the same for all, on which each pixel looks along its line of sight for the ship's rings, disc, spine, mast and sail
 // (`trace`). They are all round about one axis, so that is a few square roots, the edges come out smooth however small the
 // ship is, and its light is the spot's light, so nothing shows where one turns into the other.
 //
@@ -35,15 +35,15 @@ struct Frame {
     rules: vec4<f32>,
     // Our own ship's hour, 0 to 1 of a day; how far a clock of TURNS_S seconds has gone, 0 to 1; the narrowest and widest sail, in rings.
     more: vec4<f32>,
-    // What each square metre of a lived-in ship's floor sends out by night, all round, light units; w = how much of the
+    // What each square metre of a ship's floor sends out by night, all round, light units; w = how much of the
     // light on it a sail sends on, the gaps between its leaves counted.
     lamps: vec4<f32>,
     // What the ground inside sends back of the light on it, seen from outside; w = our own circle's radius, metres.
     inside: vec4<f32>,
-    // Metres: how far the hull is under the floor; between two rings; from the last ring to the disc; how deep the disc is.
+    // Metres: how far the hull is under the floor; between the two rings of a pair; from the last ring to the disc; how deep the disc is.
     train: vec4<f32>,
     // Metres: the spine's radius; how far the mast reaches ahead of the first ring; how far the disc's rim is past the floor;
-    // how high a band's roof stands over the floor.
+    // how high a ring's roof stands over the floor.
     core: vec4<f32>,
     // Small craft: how many a ship that is close by has; the light of one the star shines on; of its lamps; how hard it
     // pushes, metres a second a second.
@@ -59,23 +59,24 @@ struct Frame {
 
 // The last 12 bytes of a ship's record (crates/humanity-ship/src/fleet) and the low half of its seed.
 struct Look {
-    size: u32,
+    rings: u32,
     has: u32,
-    paint: u32,
+    more: u32,
     seed: u32,
 };
 
 struct Ship {
-    radius: f32,
-    ring: f32,
-    rings: f32,
+    // Which pairs of rings it has, a bit for each tier (the smallest first); none is a disc out alone. How long they are, a
+    // step from 1. Its disc's tier from 1, or 0.
+    pairs: u32,
+    length: u32,
+    disc: u32,
     parts: u32,
     facing: u32,
     clock: u32,
-    hull: u32,
+    paint: u32,
     sail: u32,
     state: u32,
-    lived: f32,
 };
 
 const SLICES: u32 = 128u;
@@ -84,17 +85,18 @@ const NEAR: u32 = 6u;
 const CRAFT_SHIPS: u32 = 4096u;
 // Craft show round a ship from this many pixels wide on, and all of their light from the second on.
 const CRAFT_PX: vec2<f32> = vec2<f32>(8.0, 16.0);
-// The bits of `Ship.parts` (fleet::parts).
-const DISC: u32 = 1u;
-const SPINE: u32 = 2u;
-const MAST: u32 = 4u;
-const HAS_SAIL: u32 = 8u;
-const BAND: u32 = 16u;
-// Where in `tables` things stand: the light aboard through a day (w = how far the lamps are up), the sails' colours,
-// the hulls' paint.
+// The bits of `Ship.parts` (fleet::parts), and the state of our own ship, which the world draws (fleet::state).
+const SPINE: u32 = 1u;
+const MAST: u32 = 2u;
+const HAS_SAIL: u32 = 4u;
+const OURS: u32 = 3u;
+// Where in `tables` things stand: the light aboard through a day (w = how far the lamps are up), the sails' colours, the
+// tiers of ring (x = the floor's radius, then one ring's length at each step, metres), the hulls' paint.
 const HOURS: u32 = 64u;
 const SAILS_AT: u32 = 64u;
-const HULLS_AT: u32 = 80u;
+const TIERS_AT: u32 = 80u;
+const PAINTS_AT: u32 = 84u;
+const TIERS: u32 = 4u;
 // The clock the rings turn by starts over after this many seconds.
 const TURNS_S: f32 = 4096.0;
 // A sail's three crowns of leaves: how far out a leaf of the first reaches and half its width at the widest, in the sail's radius,
@@ -126,16 +128,15 @@ const SAIL_ALONE: u32 = 0x80000000u;
 fn ship_of(i: u32) -> Ship {
     let l = looks[i];
     var s: Ship;
-    s.radius = f32(l.size & 0xffffu) * 0.25;
-    s.ring = f32(l.size >> 16u) * 0.25;
-    s.rings = f32(l.has & 0xffu);
-    s.parts = (l.has >> 8u) & 0xffu;
-    s.facing = (l.has >> 16u) & 0xffu;
-    s.clock = l.has >> 24u;
-    s.hull = l.paint & 0xffu;
-    s.sail = (l.paint >> 8u) & 0xffu;
-    s.state = (l.paint >> 16u) & 0xffu;
-    s.lived = f32(l.paint >> 24u) / 255.0;
+    s.pairs = l.rings & ((1u << TIERS) - 1u);
+    s.length = clamp((l.rings >> 8u) & 0xffu, 1u, 3u);
+    s.disc = min((l.rings >> 16u) & 0xffu, TIERS);
+    s.parts = l.has & 0xffu;
+    s.facing = (l.has >> 8u) & 0xffu;
+    s.clock = (l.has >> 16u) & 0xffu;
+    s.paint = l.has >> 24u;
+    s.sail = l.more & 0xffu;
+    s.state = (l.more >> 8u) & 0xffu;
     return s;
 }
 
@@ -193,16 +194,27 @@ fn aboard(s: Ship) -> vec4<f32> {
     return mix(tables[i % HOURS], tables[(i + 1u) % HOURS], t - f32(i));
 }
 
-// WHAT A SHIP LOOKS LIKE FROM ONE SIDE: its measures along its own axis (x toward the bow, 0 in the middle of its rings) and
-// how bright each part of it is. `light_of` adds that up in closed form for a spot; `trace` finds it along one line of sight.
+// ONE PAIR OF RINGS of tier `k`, both sides of the ship's waist: the hull's radius, the radius of the hole down the middle,
+// how far from the waist they reach, one ring's length.
+fn pair_of(length: u32, k: u32) -> vec4<f32> {
+    let t = tables[TIERS_AT + k];
+    let long = t[length];
+    return vec4<f32>(t.x + frame.train.x, t.x - frame.core.w, long + 0.5 * frame.train.y, long);
+}
+
+// WHAT A SHIP LOOKS LIKE FROM ONE SIDE: its measures along its own axis (x toward the bow, 0 at its waist, in the middle of
+// its rings) and how bright each part of it is. `light_of` adds that up in closed form for a spot; `trace` finds it along
+// one line of sight.
 struct Shape {
-    // The hull's radius; the radius of the hole down a band's middle (0: a drum, closed at both ends); half the train's
-    // length; one ring's length.
+    // Its rings, as in its `Ship`.
+    pairs: u32,
+    length: u32,
+    // The widest pair, as `pair_of` has it: the hull's radius (0: a disc out alone), the hole's, how far it reaches.
     outer: f32,
     hole: f32,
     half: f32,
-    ring: f32,
-    rings: f32,
+    // Where its stern is: the disc's back, or the end of its rings.
+    stern: f32,
     // The disc's radius, the sail's, the spine's and how far the mast reaches, each 0 where the ship has none.
     disc: f32,
     sail: f32,
@@ -212,7 +224,8 @@ struct Shape {
     sun: vec4<f32>,
     // What the hull sends back of the star's light. A sail between the two lets through only what its film scatters.
     hull: vec3<f32>,
-    // The brightness of the ground inside, of the disc's face inside and the spine, of the film, and of the hull by its lamps.
+    // The brightness of the ground inside, of what else the day aboard shines on (the disc's face inside, the spine, the
+    // hulls of the rings inside other rings), of the film, and of the hull by its lamps.
     ground: vec3<f32>,
     inner: vec3<f32>,
     film: vec3<f32>,
@@ -221,71 +234,131 @@ struct Shape {
 
 fn shape_of(s: Ship, sun: vec3<f32>, lit: f32) -> Shape {
     var o: Shape;
-    let band = (s.parts & BAND) != 0u;
-    o.outer = s.radius + frame.train.x;
-    o.hole = select(0.0, s.radius - frame.core.w, band);
-    o.half = 0.5 * (s.rings * s.ring + (s.rings - 1.0) * frame.train.y);
-    o.ring = s.ring;
-    o.rings = s.rings;
-    o.disc = select(0.0, s.radius + frame.core.z, (s.parts & DISC) != 0u);
+    o.pairs = s.pairs;
+    o.length = s.length;
+    var radius = tables[TIERS_AT + max(s.disc, 1u) - 1u].x;
+    if (s.pairs != 0u) {
+        let top = firstLeadingBit(s.pairs);
+        radius = tables[TIERS_AT + top].x;
+        let widest = pair_of(s.length, top);
+        o.outer = widest.x;
+        o.hole = widest.y;
+        o.half = widest.z;
+    }
+    o.stern = -o.half;
+    if (s.disc != 0u) {
+        o.disc = tables[TIERS_AT + s.disc - 1u].x + frame.core.z;
+        o.stern = select(-o.half - frame.train.z - frame.train.w, -0.5 * frame.train.w, s.pairs == 0u);
+    }
     let wide = mix(frame.more.z, frame.more.w, f32(s.sail >> 4u) / 15.0);
-    o.sail = select(0.0, s.radius * wide, (s.parts & HAS_SAIL) != 0u);
+    o.sail = select(0.0, radius * wide, (s.parts & HAS_SAIL) != 0u);
     o.spine = select(0.0, frame.core.x, (s.parts & SPINE) != 0u);
     o.mast = select(0.0, frame.core.y, (s.parts & MAST) != 0u);
     let star = frame.sun.w * lit / PI;
     o.sun = vec4<f32>(sun, star);
     let film = tables[SAILS_AT + (s.sail & 15u)].rgb * frame.lamps.w;
     let on_hull = select(vec3<f32>(1.0), film, o.sail > 0.0);
-    let hull = tables[HULLS_AT + s.hull].rgb;
+    let hull = tables[PAINTS_AT + s.paint].rgb;
     o.hull = hull * on_hull;
     o.film = film * (star * abs(sun.x));
     let day = aboard(s);
-    o.lamps = frame.lamps.rgb * (day.w * s.lived / PI);
+    o.lamps = frame.lamps.rgb * (day.w / PI);
     // What of the star falls in at an open end spreads over all there is inside.
     let falls_in = max(sun.x, 0.0) + select(0.0, max(-sun.x, 0.0), o.disc == 0.0);
-    let spread = falls_in * o.hole / (4.0 * o.half + o.hole);
+    let spread = falls_in * o.hole / max(4.0 * o.half + o.hole, 1.0);
     o.ground = frame.inside.rgb * (day.rgb / PI + on_hull * (star * spread)) + o.lamps;
     o.inner = hull * 0.8 * o.ground;
     return o;
 }
 
+// What share of a round opening of radius 1 a round thing of radius `r` covers whose middle is `off` to one side.
+fn covered(r: f32, off: f32) -> f32 {
+    if (off <= 1.0 - r) {
+        return r * r;
+    }
+    if (off >= 1.0 + r) {
+        return 0.0;
+    }
+    let x = (off * off + 1.0 - r * r) / (2.0 * off);
+    let y = off - x;
+    let near = acos(clamp(x, -1.0, 1.0)) - x * sqrt(max(1.0 - x * x, 0.0));
+    return (near + r * r * acos(clamp(y / r, -1.0, 1.0)) - y * sqrt(max(r * r - y * y, 0.0))) / PI;
+}
+
+// How bright the open end of the ship's rings is on the whole, seen `slope` times as far to the side as along the axis.
+// `end`: the brightness of a ring's end wall; `far`: of what closes the other end.
+//
+// Through an opening you see the ground on the far side, and past it the other end; with a ring inside, that one's end, its
+// side as far as the opening shows it, and through its own opening the same again. So the sum goes from the innermost out.
+fn open_end(o: Shape, slope: f32, end: vec3<f32>, far: vec3<f32>) -> vec3<f32> {
+    var seen = vec3<f32>(0.0);
+    var inner = vec4<f32>(0.0);
+    for (var k = 0u; k < TIERS; k++) {
+        if (((o.pairs >> k) & 1u) == 0u) {
+            continue;
+        }
+        let ring = pair_of(o.length, k);
+        // Lengths from here on are in the opening's radius.
+        let slant = slope / ring.y;
+        let past = covered(1.0, 2.0 * ring.z * slant);
+        if (inner.x == 0.0) {
+            seen = mix(o.ground, far, past);
+        } else {
+            let r = inner.x / ring.y;
+            let back = (ring.z - inner.z) * slant;
+            let its_end = covered(r, back);
+            let room = asin(min(r, 1.0)) + r * sqrt(max(1.0 - r * r, 0.0)) - 2.0 * r * back - 0.5 * PI * r * r;
+            let its_side = min(max(min(4.0 * r * inner.z * slant, room), 0.0) / PI, 1.0 - its_end);
+            let hole = inner.y / inner.x;
+            let left = 1.0 - its_end - its_side;
+            seen = its_end * mix(end, seen, hole * hole) + its_side * (o.inner + o.lamps) + min(1.0 - past, left) * o.ground + max(left - 1.0 + past, 0.0) * far;
+        }
+        inner = ring;
+    }
+    return seen;
+}
+
 // All the light a ship sends toward the eye (`eye`: which way that is, in the ship's own axes), as if from one point: light
-// units times square metres. The lit part of a drum's side that the eye sees adds up to the sum in `side`; an end is flat
-// steel or the rim of a hole, through which the eye sees the ground inside and, straight down the middle, the disc.
+// units times square metres. The lit part of a ring's side that the eye sees adds up to the sum in `side`; an end is the
+// steel round a hole, through which the eye sees the ground inside and, straight down the middle, the disc. The rings
+// inside the widest show only through that hole.
 fn light_of(o: Shape, eye: vec3<f32>) -> vec3<f32> {
     let sa = o.sun.x;
     let va = eye.x;
     let ls = sqrt(max(1.0 - sa * sa, 0.0));
     let vs = sqrt(max(1.0 - va * va, 0.0));
     let c = clamp((dot(o.sun.xyz, eye) - sa * va) / max(ls * vs, 1e-4), -1.0, 1.0);
-    let side = ls * vs * 0.5 * ((PI - acos(c)) * c + sqrt(max(1.0 - c * c, 0.0)));
-    let rim = PI * (o.outer * o.outer - o.hole * o.hole);
+    let side = o.sun.w * ls * vs * 0.5 * ((PI - acos(c)) * c + sqrt(max(1.0 - c * c, 0.0)));
     let by_stern = va < 0.0;
     let has_disc = o.disc > 0.0;
+    let has_rings = o.outer > 0.0;
     // From behind, the disc's rim hides the last of the hull.
     let hidden = select(0.0, (o.disc - o.outer) * abs(va) / max(vs, 1e-4), by_stern && has_disc);
-    let long = max(o.rings * o.ring - hidden, 0.0);
+    let long = select(0.0, max(2.0 * o.half - frame.train.y - hidden, 0.0), has_rings);
 
     // The star's light on the hull and the lamps on it, then the end that is turned this way.
-    var all = o.hull * (o.sun.w * side * o.outer * long) + o.lamps * (2.0 * o.outer * long * vs);
-    let face = max(sa * sign(va), 0.0) * abs(va) * o.sun.w;
-    if (by_stern && has_disc) {
-        all += o.hull * (PI * o.disc * o.disc * face);
-    } else {
-        all += o.hull * (rim * face) + o.lamps * (rim * abs(va));
-        // Two round openings one behind the other: how much of the far one shows through the near one.
-        let off = 2.0 * o.half * vs / max(abs(va) * max(o.hole, 1.0), 1e-3);
-        let u = min(0.5 * off, 1.0);
-        let through = 2.0 * (acos(u) - u * sqrt(1.0 - u * u)) / PI;
-        let far_end = select(vec3<f32>(0.0), o.inner, has_disc);
-        all += mix(o.ground, far_end, through) * (PI * o.hole * o.hole * abs(va));
+    var all = o.hull * (side * o.outer * long) + o.lamps * (2.0 * o.outer * long * vs);
+    let face = max(sa * sign(va), 0.0) * o.sun.w;
+    if (has_disc) {
+        all += o.hull * (side * o.disc * frame.train.w);
+        // Its back whole, or from ahead what stands out round the rings.
+        let hides = select(o.outer * o.outer, 0.0, by_stern);
+        all += o.hull * (PI * max(o.disc * o.disc - hides, 0.0) * abs(va) * face);
+    }
+    if (has_rings && !(by_stern && has_disc)) {
+        let end = o.hull * face + o.lamps;
+        let far = select(vec3<f32>(0.0), o.inner, has_disc);
+        let hole = o.hole * o.hole;
+        all += (end * (o.outer * o.outer - hole) + open_end(o, vs / max(abs(va), 1e-4), end, far) * hole) * (PI * abs(va));
     }
     if (o.sail > 0.0) {
         // From the bow the ship stands before its sail: its end, and as much of its length as lies across it. From the stern
         // the film stands before the ship.
+        let wide = max(o.outer, select(o.disc, 0.0, has_rings));
         let across = min(2.0 * o.half * vs, o.sail * abs(va));
-        let before = select(o.outer * (PI * o.outer * va + 2.0 * across), 0.0, by_stern);
-        all *= select(1.0, 1.0 - 0.6 * across / max(2.0 * o.half * vs, 1.0), by_stern);
+        let before = select(wide * (PI * wide * va + 2.0 * across), 0.0, by_stern);
+        let shows = select(0.4, 1.0 - 0.6 * across / max(2.0 * o.half * vs, 1.0), has_rings);
+        all *= select(1.0, shows, by_stern);
         all += o.film * (PI * o.sail * o.sail * abs(va) - before);
     }
     return all;
@@ -304,10 +377,11 @@ fn round_hits(p: vec3<f32>, d: vec3<f32>, r: f32) -> vec2<f32> {
     return vec2<f32>(-b - root, -b + root) / a;
 }
 
-// How far ring `k` has turned, in turns; every second one the other way. Whole turns in TURNS_S, so the clock can start over.
-fn turned(o: Shape, k: f32) -> f32 {
-    let turns = round(sqrt(9.80665 / (o.outer - frame.train.x)) * TURNS_S / (2.0 * PI));
-    return fract(turns * frame.more.y) * (1.0 - 2.0 * (k - 2.0 * floor(k * 0.5)));
+// How far a ring with its floor at `radius` has turned, in turns: the stern's one way (`k` 0), the bow's the other. Whole turns
+// in TURNS_S, so the clock can start over.
+fn turned(radius: f32, k: f32) -> f32 {
+    let turns = round(sqrt(9.80665 / radius) * TURNS_S / (2.0 * PI));
+    return fract(turns * frame.more.y) * (1.0 - 2.0 * k);
 }
 
 // The mixed-up number of one place on a ring, 0 to 1.
@@ -315,17 +389,16 @@ fn mixed(a: f32, b: f32, c: f32) -> f32 {
     return fract(sin(dot(vec3<f32>(a, b, c), vec3<f32>(12.9898, 78.233, 37.719))) * 43758.547);
 }
 
-// What is at `x` along the train: which ring, and how far along it, 0 to 1; past 1 it is the gap to the next.
-fn ring_at(o: Shape, x: f32) -> vec2<f32> {
-    let u = clamp(x + o.half, 0.0, 2.0 * o.half);
-    let k = min(floor(u / (o.ring + frame.train.y)), o.rings - 1.0);
-    return vec2<f32>(k, (u - k * (o.ring + frame.train.y)) / o.ring);
+// What is at `x` along a pair of rings: which of the two (0 the stern's), and how far along it from the waist, 0 to 1; under
+// 0 it is the gap between them.
+fn ring_at(ring: vec4<f32>, x: f32) -> vec2<f32> {
+    return vec2<f32>(select(0.0, 1.0, x > 0.0), (abs(x) - ring.z + ring.w) / ring.w);
 }
 
 // Blocks round a turning ring and along it, some lighter and some darker, 1 on the whole: 0 to 2 at `sharp` 1.
-fn blocks(o: Shape, at: vec2<f32>, yz: vec2<f32>, round_blocks: f32, sharp: f32) -> f32 {
-    let around = fract(atan2(yz.y, yz.x) / (2.0 * PI) + turned(o, at.x) + 1.0);
-    let along = 2.0 * max(round(o.ring * round_blocks / (4.0 * PI * o.outer)), 1.0);
+fn blocks(ring: vec4<f32>, at: vec2<f32>, yz: vec2<f32>, round_blocks: f32, sharp: f32) -> f32 {
+    let around = fract(atan2(yz.y, yz.x) / (2.0 * PI) + turned(ring.x - frame.train.x, at.x) + 1.0);
+    let along = 2.0 * max(round(ring.w * round_blocks / (4.0 * PI * ring.x)), 1.0);
     return 1.0 + (2.0 * mixed(floor(around * round_blocks), floor(at.y * along), at.x) - 1.0) * sharp;
 }
 
@@ -356,56 +429,70 @@ fn sail_at(o: Shape, yz: vec2<f32>, sharp: f32) -> vec4<f32> {
 fn trace(o: Shape, p: vec3<f32>, d: vec3<f32>, sharp: f32) -> vec4<f32> {
     let dx = select(d.x, 1e-6, abs(d.x) < 1e-6);
     let star = o.sun.w;
+    // Which end of a thing a line can come in by.
+    let end = -sign(dx);
     var first = 1e30;
     var seen = vec4<f32>(0.0);
 
-    let hull = round_hits(p, d, o.outer);
-    let x = p.x + dx * hull.x;
-    // The end the line comes in by, if not through the side.
-    let end = -sign(dx) * o.half;
-    let te = (end - p.x) / dx;
-    if (hull.x < hull.y && abs(x) <= o.half) {
-        first = hull.x;
-        let at = ring_at(o, x);
-        let q = p + d * hull.x;
-        let n = q.yz / o.outer;
-        let lit = o.hull * (star * max(dot(n, o.sun.yz), 0.0));
-        if (at.y > 1.0) {
-            seen = vec4<f32>(lit * 0.15, 1.0);
-        } else {
-            seen = vec4<f32>(lit * mix(1.0, blocks(o, at, q.yz, 24.0, sharp), 0.15) + o.lamps * blocks(o, at, q.yz, 96.0, sharp), 1.0);
+    // Each pair of rings, the widest first: its side, its end wall, or down its hole the ground on the far side.
+    var widest = true;
+    for (var n = TIERS; n > 0u; n--) {
+        if (((o.pairs >> (n - 1u)) & 1u) == 0u) {
+            continue;
         }
-    } else if (te > hull.x && te < hull.y) {
-        first = te;
-        let q = p + d * te;
-        if (dot(q.yz, q.yz) >= o.hole * o.hole) {
-            seen = vec4<f32>(o.hull * (star * max(o.sun.x * sign(end), 0.0)) + o.lamps, 1.0);
-        } else {
-            // Down the hole: the spine, the ground on the far side, or out at the other end.
-            let ground = round_hits(p, d, o.hole).y;
-            let spine = round_hits(p, d, o.spine);
-            let gx = p.x + dx * ground;
-            if (o.spine > 0.0 && spine.x < spine.y && spine.x > te && abs(p.x + dx * spine.x) < o.half) {
-                seen = vec4<f32>(o.inner, 1.0);
-            } else if (abs(gx) <= o.half) {
-                let at = ring_at(o, gx);
-                let q = p + d * ground;
-                seen = vec4<f32>(o.ground * select(mix(1.0, blocks(o, at, q.yz, 48.0, sharp), 0.5), 0.1, at.y > 1.0), 1.0);
-            } else if (o.disc > 0.0) {
-                seen = vec4<f32>(o.inner, 1.0);
+        let ring = pair_of(o.length, n - 1u);
+        let hull = round_hits(p, d, ring.x);
+        let hole = round_hits(p, d, ring.y);
+        let x = p.x + dx * hull.x;
+        let gx = p.x + dx * hole.y;
+        let te = (end * ring.z - p.x) / dx;
+        if (hull.x < hull.y && abs(x) <= ring.z) {
+            if (hull.x < first) {
+                first = hull.x;
+                let at = ring_at(ring, x);
+                let q = p.yz + d.yz * hull.x;
+                // The star reaches only the widest; the ones inside have the day of the homes they hang over.
+                let lit = select(o.inner, o.hull * (star * max(dot(q, o.sun.yz) / ring.x, 0.0)), widest);
+                if (at.y < 0.0) {
+                    seen = vec4<f32>(lit * 0.15, 1.0);
+                } else {
+                    seen = vec4<f32>(lit * mix(1.0, blocks(ring, at, q, 24.0, sharp), 0.15) + o.lamps * blocks(ring, at, q, 96.0, sharp), 1.0);
+                }
             }
+        } else if (te > hull.x && te < hull.y && !(te > hole.x && te < hole.y)) {
+            if (te < first) {
+                first = te;
+                seen = vec4<f32>(o.hull * (star * max(o.sun.x * end, 0.0)) + o.lamps, 1.0);
+            }
+        } else if (hole.x < hole.y && abs(gx) <= ring.z && hole.y < first) {
+            first = hole.y;
+            let at = ring_at(ring, gx);
+            let q = p.yz + d.yz * hole.y;
+            seen = vec4<f32>(o.ground * select(mix(1.0, blocks(ring, at, q, 48.0, sharp), 0.5), 0.1, at.y < 0.0), 1.0);
+        }
+        widest = false;
+    }
+    if (o.spine > 0.0) {
+        let spine = round_hits(p, d, o.spine);
+        if (spine.x < spine.y && spine.x < first && abs(p.x + dx * spine.x) < o.half) {
+            first = spine.x;
+            seen = vec4<f32>(o.inner, 1.0);
         }
     }
 
-    let stern = -o.half - frame.train.z - frame.train.w;
     if (o.disc > 0.0) {
         let rim = round_hits(p, d, o.disc);
-        let back = (stern - p.x) / dx;
+        // Its back from behind, its other face from ahead: that one is lit by the day aboard where it closes the rings.
+        let face = (select(o.stern + frame.train.w, o.stern, dx > 0.0) - p.x) / dx;
         let at = p.x + dx * rim.x;
-        if (dx > 0.0 && back > rim.x && back < rim.y && back < first) {
-            first = back;
-            seen = vec4<f32>(o.hull * (star * max(-o.sun.x, 0.0)), 1.0);
-        } else if (rim.x < rim.y && rim.x < first && at >= stern && at <= stern + frame.train.w) {
+        if (face > rim.x && face < rim.y) {
+            if (face < first) {
+                first = face;
+                let q = p.yz + d.yz * face;
+                let lit = o.hull * (star * max(o.sun.x * end, 0.0));
+                seen = vec4<f32>(select(lit, o.inner, dx < 0.0 && dot(q, q) < o.hole * o.hole), 1.0);
+            }
+        } else if (rim.x < rim.y && rim.x < first && at >= o.stern && at <= o.stern + frame.train.w) {
             first = rim.x;
             let n = (p.yz + d.yz * rim.x) / o.disc;
             seen = vec4<f32>(o.hull * (star * max(dot(n, o.sun.yz), 0.0)), 1.0);
@@ -420,7 +507,7 @@ fn trace(o: Shape, p: vec3<f32>, d: vec3<f32>, sharp: f32) -> vec4<f32> {
         }
     }
     if (o.sail > 0.0) {
-        let q = p + d * ((stern - p.x) / dx);
+        let q = p + d * ((o.stern - p.x) / dx);
         let film = sail_at(o, q.yz, sharp);
         // Seen from the stern it is before the ship, from the bow behind it.
         if (dx > 0.0) {
@@ -442,13 +529,12 @@ fn axes_of(s: Ship) -> mat3x3<f32> {
 
 // The round thing that holds all of a ship: where along its axis its middle is, and its radius.
 fn bounds(o: Shape) -> vec2<f32> {
-    let bow = o.half + o.mast;
-    let stern = select(-o.half, -o.half - frame.train.z - frame.train.w, o.disc > 0.0);
+    let bow = select(o.stern + frame.train.w, o.half + o.mast, o.outer > 0.0);
     let tall = max(o.outer, o.disc);
     if (o.sail > 0.0) {
-        return vec2<f32>(stern, max(o.sail, length(vec2<f32>(bow - stern, tall))));
+        return vec2<f32>(o.stern, max(o.sail, length(vec2<f32>(bow - o.stern, tall))));
     }
-    return vec2<f32>(0.5 * (bow + stern), length(vec2<f32>(0.5 * (bow - stern), tall)));
+    return vec2<f32>(0.5 * (bow + o.stern), length(vec2<f32>(0.5 * (bow - o.stern), tall)));
 }
 
 // How much of a ship is drawn as its shape, 0 to 1, when it is `wide` pixels wide; the rest is its spot.
@@ -542,7 +628,7 @@ fn choose(@builtin(global_invocation_id) id: vec3<u32>) {
         return;
     }
     let s = ship_of(i);
-    if (s.state == 0u) {
+    if (s.state == 0u || s.state == OURS) {
         return;
     }
     let at = place_of(i);
@@ -629,16 +715,21 @@ struct Seen {
     @location(0) p: vec3<f32>,
     // Where the ship is from the eye in those axes; w = how sharp its blocks and leaves are.
     @location(1) @interpolate(flat) from_eye: vec4<f32>,
+    // How wide its widest rings are, the hole down them, how far they reach, where its stern is.
     @location(2) @interpolate(flat) size: vec4<f32>,
+    // The disc, the sail, the spine, the mast.
     @location(3) @interpolate(flat) more: vec4<f32>,
     @location(4) @interpolate(flat) sun: vec4<f32>,
-    // w of these: how much of the ship is there yet; the mast; how many looks a pixel takes each way.
+    // w: how much of the ship is there yet.
     @location(5) @interpolate(flat) hull: vec4<f32>,
-    @location(6) @interpolate(flat) ground: vec4<f32>,
+    @location(6) @interpolate(flat) ground: vec3<f32>,
+    // w: how many looks a pixel takes each way.
     @location(7) @interpolate(flat) inner: vec4<f32>,
     // w: 1 when it is the sail alone.
     @location(8) @interpolate(flat) film: vec4<f32>,
     @location(9) @interpolate(flat) lamps: vec3<f32>,
+    // Which pairs of rings, and how long.
+    @location(10) @interpolate(flat) rings: vec2<u32>,
 };
 
 @vertex
@@ -661,7 +752,7 @@ fn vs_shape(@builtin(vertex_index) corner: u32, @location(0) which: vec2<u32>) -
     let wide = 2.0 * round.y / (far * frame.eye.z);
     if (alone) {
         // In the sail's own plane, a little behind the disc: as deep as it is.
-        let film_at = -o.half - frame.train.z - frame.train.w - 20.0;
+        let film_at = o.stern - 20.0;
         from_ship = axes * vec3<f32>(film_at, way * (o.sail + 1.5 * frame.eye.z * far));
     }
 
@@ -673,32 +764,34 @@ fn vs_shape(@builtin(vertex_index) corner: u32, @location(0) which: vec2<u32>) -
     }
     out.p = from_ship * axes;
     out.from_eye = vec4<f32>(at * axes, smoothstep(10.0, 30.0, wide));
-    out.size = vec4<f32>(o.outer, o.hole, o.half, o.ring);
-    out.more = vec4<f32>(o.rings, o.disc, o.sail, o.spine);
+    out.size = vec4<f32>(o.outer, o.hole, o.half, o.stern);
+    out.more = vec4<f32>(o.disc, o.sail, o.spine, o.mast);
     out.sun = o.sun;
     out.hull = vec4<f32>(o.hull, bitcast<f32>(which.y));
-    out.ground = vec4<f32>(o.ground, o.mast);
+    out.ground = o.ground;
     out.inner = vec4<f32>(o.inner, select(2.0, 4.0, wide < 40.0));
     out.film = vec4<f32>(o.film, select(0.0, 1.0, alone));
     out.lamps = o.lamps;
+    out.rings = vec2<u32>(o.pairs, o.length);
     return out;
 }
 
 @fragment
 fn fs_shape(in: Seen) -> @location(0) vec4<f32> {
     var o: Shape;
+    o.pairs = in.rings.x;
+    o.length = in.rings.y;
     o.outer = in.size.x;
     o.hole = in.size.y;
     o.half = in.size.z;
-    o.ring = in.size.w;
-    o.rings = in.more.x;
-    o.disc = in.more.y;
-    o.sail = in.more.z;
-    o.spine = in.more.w;
-    o.mast = in.ground.w;
+    o.stern = in.size.w;
+    o.disc = in.more.x;
+    o.sail = in.more.y;
+    o.spine = in.more.z;
+    o.mast = in.more.w;
     o.sun = in.sun;
     o.hull = in.hull.rgb;
-    o.ground = in.ground.rgb;
+    o.ground = in.ground;
     o.inner = in.inner.rgb;
     o.film = in.film.rgb;
     o.lamps = in.lamps;
@@ -735,23 +828,22 @@ struct Near {
     // In the ship's own axes, metres and the way out of the face.
     @location(0) p: vec3<f32>,
     @location(1) out: vec3<f32>,
-    // What the face is, which ship it is, and which ring turns it (0: none).
-    @location(2) @interpolate(flat) what: vec3<u32>,
+    // What the face is, which ship it is, which of a pair of rings turns it (1 the stern's, 0 none), and the pair's tier.
+    @location(2) @interpolate(flat) what: vec4<u32>,
 };
 
 @vertex
 fn vs_near(@location(0) corner: vec3<f32>, @location(1) out: vec4<f32>, @location(2) what: vec4<u32>, @builtin(instance_index) i: u32) -> Near {
     let s = ship_of(i);
     let at = place_of(i);
-    let o = shape_of(s, frame.sun.xyz, 1.0);
     // A ring's corners go round with it, the way its blocks do.
-    let turn = select(0.0, -2.0 * PI * turned(o, f32(what.y) - 1.0), what.y > 0u);
+    let turn = select(0.0, -2.0 * PI * turned(tables[TIERS_AT + what.z].x, f32(what.y) - 1.0), what.y > 0u);
     let c = cos(turn);
     let n = sin(turn);
     var to: Near;
     to.p = vec3<f32>(corner.x, c * corner.y - n * corner.z, n * corner.y + c * corner.z);
     to.out = vec3<f32>(out.x, c * out.y - n * out.z, n * out.y + c * out.z);
-    to.what = vec3<u32>(what.x, i, what.y);
+    to.what = vec4<u32>(what.x, i, what.y, what.z);
     to.at = frame.to_clip * vec4<f32>(at + axes_of(s) * to.p, 1.0);
     to.at = vec4<f32>(to.at.xy + frame.aside.xy * to.at.w, to.at.zw);
     return to;
@@ -771,7 +863,10 @@ fn fs_near(in: Near) -> @location(0) vec4<f32> {
     // How many pixels the smaller blocks are wide: they come in as they grow past a few.
     let block = 2.0 * PI * o.outer / 384.0 / (length(at) * frame.eye.z);
     let fine = smoothstep(2.0, 6.0, block);
-    let on_ring = ring_at(o, in.p.x);
+    let ring = pair_of(o.length, in.what.w);
+    let on_ring = ring_at(ring, in.p.x);
+    // The rings inside the widest have the day of the homes they hang over, and no star.
+    let within = in.what.z > 0u && (o.pairs >> in.what.w) > 1u;
     let out = normalize(in.out);
     let star = o.sun.w * max(dot(out, sun), 0.0);
     var light = vec3<f32>(0.0);
@@ -780,15 +875,15 @@ fn fs_near(in: Near) -> @location(0) vec4<f32> {
             var paint = 1.0;
             var lamps = 1.0;
             if (in.what.z > 0u && abs(out.x) < 0.5) {
-                paint = mix(1.0, blocks(o, on_ring, in.p.yz, 24.0, 1.0), 0.15) * mix(1.0, blocks(o, on_ring, in.p.yz, 384.0, 1.0), 0.12 * fine);
+                paint = mix(1.0, blocks(ring, on_ring, in.p.yz, 24.0, 1.0), 0.15) * mix(1.0, blocks(ring, on_ring, in.p.yz, 384.0, 1.0), 0.12 * fine);
                 // By night a window here and there, and the rest of the block dark.
-                let window = blocks(o, on_ring, in.p.yz, 768.0, 1.0);
-                lamps = blocks(o, on_ring, in.p.yz, 96.0, 1.0) * mix(1.0, select(0.2, 4.2, window > 1.6), fine);
+                let window = blocks(ring, on_ring, in.p.yz, 768.0, 1.0);
+                lamps = blocks(ring, on_ring, in.p.yz, 96.0, 1.0) * mix(1.0, select(0.2, 4.2, window > 1.6), fine);
             }
-            light = o.hull * (star * paint) + o.lamps * lamps * f32(in.what.z > 0u);
+            light = select(o.hull * star, o.inner, within && abs(out.x) < 0.5) * paint + o.lamps * lamps * f32(in.what.z > 0u);
         }
         case 2u: {
-            light = o.ground * mix(1.0, blocks(o, on_ring, in.p.yz, 48.0, 1.0), 0.5) * mix(1.0, blocks(o, on_ring, in.p.yz, 384.0, 1.0), 0.4 * fine);
+            light = o.ground * mix(1.0, blocks(ring, on_ring, in.p.yz, 48.0, 1.0), 0.5) * mix(1.0, blocks(ring, on_ring, in.p.yz, 384.0, 1.0), 0.4 * fine);
         }
         case 3u: {
             light = o.inner;

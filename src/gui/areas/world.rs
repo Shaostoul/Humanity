@@ -7,14 +7,16 @@
 #[allow(unused_imports)]
 use crate::gui::*;
 
-/// What the HUD says of an attack on the ship while one is on (alien invasions rung 2, 2026-12-22;
-/// engine/attacks.rs `settle` writes it, pages/hud_attack.rs draws it).
+/// [`crate::gui::areas::world::WorldArea`]'s `test_fleet` when the whole list of made-up ships is asked for.
+pub const ALL_SHIPS: u32 = u32::MAX;
+
 /// The ship in the sky you look at, for the view to name (engine/far_ships.rs, gui/pages/hud_far_ships.rs).
 #[derive(Debug, Clone, PartialEq)]
 pub struct FarShipLabel {
     pub name: String,
-    /// Its place in the fleet, from 1.
+    /// Its number in the list, from 1, which is ours.
     pub number: u32,
+    /// None on a disc that is out alone.
     pub homes: u64,
     pub people: u64,
     /// The hour aboard it, 0 to 24.
@@ -24,6 +26,8 @@ pub struct FarShipLabel {
     pub place: [f32; 2],
 }
 
+/// What the HUD says of an attack on the ship while one is on (alien invasions rung 2, 2026-12-22;
+/// engine/attacks.rs `settle` writes it, pages/hud_attack.rs draws it).
 #[derive(Debug, Clone, PartialEq)]
 pub struct AttackView {
     pub stage: humanity_systems::attacks::Stage,
@@ -369,8 +373,11 @@ pub struct WorldArea {
     pub ship_stands: humanity_ship::ship_lamps::Stands,
     /// Where the Dev page's card asks for it to stand.
     pub ship_stands_ask: Option<humanity_ship::ship_lamps::Stands>,
-    /// How many made-up ships the Dev page asks for in the sky (engine/far_ships.rs); 0 is none, as at every start.
+    /// How many made-up ships the Dev page asks for in the sky (engine/far_ships.rs): 0 is none, as at every start, and
+    /// [`ALL_SHIPS`] the whole list.
     pub test_fleet: u32,
+    /// How many are there; 0 until they are made.
+    pub test_fleet_there: u32,
     /// What its file offers, or why it does not read; None until the Dev page's card is drawn.
     pub test_fleet_counts: Option<Result<Vec<u32>, String>>,
     /// Why there is no test fleet though one is asked for.
@@ -574,6 +581,7 @@ impl Default for WorldArea {
             ship_stands: Default::default(),
             ship_stands_ask: None,
             test_fleet: 0,
+            test_fleet_there: 0,
             test_fleet_counts: None,
             test_fleet_word: None,
             far_ship: None,
