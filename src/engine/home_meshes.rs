@@ -2642,7 +2642,8 @@ pub(crate) fn tents_shown(tents: &[TentDraw], cut: impl Into<crate::engine::edit
 /// Tell the shadow maps which of the gardens' meshes have a plainer one that is drawn farther off (renderer/plainer_shapes.rs).
 pub(crate) fn tell_plainer_shapes(state: &mut EngineState) {
     let Some(gpu) = state.gpu.as_mut() else { return };
-    let (r, groups) = (&mut gpu.renderer, &state.garden_draw.plants.groups);
+    let r: &mut crate::renderer::Renderer = &mut gpu.renderer;
+    let groups = &state.garden_draw.plants.groups;
     r.local_shadows.plainer.clear();
     for (key, fine) in groups {
         if let Some(plain) = crate::engine::plot_gardens::plainer(key).and_then(|k| groups.get(&k)) {

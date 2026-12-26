@@ -927,7 +927,7 @@ mod sky_dome_tests {
         assert!(shared.contains("fn layer_sun() -> vec4<f32>") && shared.contains("fn is_frame_layer() -> bool"), "80-fragment-shared.wgsl has no layer_sun");
         let clouds = read("assets/shaders/pbr/40-clouds.wgsl") + &read("assets/shaders/pbr/42-cloud-far.wgsl");
         assert!(!clouds.contains("camera.sun_color.rgb * camera.sun_direction.w"), "a cloud site still reads the camera's sun");
-        assert_eq!(clouds.matches("let sun_energy = layer_sun_energy();").count(), 4, "the deck's four sun sites");
+        assert_eq!(clouds.matches("let sun_energy = layer_sun_energy();").count(), 3, "the clouds' three sun sites: near by, close up and from afar");
         let pipe = read("src/renderer/pipeline.rs");
         assert!(pipe.contains("pbr(l, SHELL_TRANSPARENT_STATE)") && pipe.contains("PREMULTIPLIED_ALPHA_BLENDING"), "the Shell pipeline does not blend premultiplied");
         let main = read("assets/shaders/pbr/90-fragment-main.wgsl");
