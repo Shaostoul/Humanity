@@ -95,7 +95,7 @@ use humanity_terrain::plant_mesh::PlantVisualRegistry;
 use crate::engine::frame_floor::PlateParts;
 use crate::engine::grow_tower::Helix;
 use crate::engine::home_meshes::picture_of;
-use crate::engine::lawns::{self, Block};
+use crate::engine::lawns::{self, Block, Heap};
 use crate::engine::petals::{self, Blossom};
 use crate::engine::plant_layout::{plot_rects, PlotRect};
 use crate::engine::plant_pass::{CropDraw, GroupJob, GroupLayout};
@@ -893,17 +893,21 @@ pub(crate) fn boards_colour(data_dir: &std::path::Path) -> [f32; 3] {
 /// pavement there. Its budget: four vertices an area and at most a dozen areas a homestead, so a ring of a
 /// hundred plots is 4,800 vertices in one mesh a look, one draw a look; built when the plots or the
 /// own home's zones change (`prepare_planted`), never in the frame's own work.
-pub fn ground_meshes(ship: &ShipStructure, plans: &[(String, GardenPlan)], plot_plans: &SitePlans, streets: Option<&Streets>) -> BTreeMap<String, (Vec<Vertex>, Vec<u32>)> {
+pub fn ground_meshes(ship: &ShipStructure, plans: &[(String, GardenPlan)], plot_plans: &SitePlans, streets: Option<&Streets>) -> (BTreeMap<String, (Vec<Vertex>, Vec<u32>)>, Vec<Heap>) {
     let plans_of = |site: &str| plot_plans.get(site).into_iter().flatten().filter_map(|(id, _)| plans.iter().find(|(pid, _)| pid == id)).map(|(_, p)| p);
     let view = humanity_ship::neighbours::neighbour_view(ship);
     let home = own_rooms(ship).map(|(p, z)| Site { origin: z.origin.into(), ..Site::of_plot(p, &z.body.zones) });
     let mut out: BTreeMap<String, (Vec<Vertex>, Vec<u32>)> = BTreeMap::new();
+    let mut heaps = Vec::new();
     for site in sites(ship, &view, plot_plans).chain(home) {
         let rooms = site.rooms();
         // A place's floor stands open for a station's stair and lifts, and so does what lies on it.
         let zones: Zones = ship.into();
         let holes = site.id.strip_prefix(PLACE).and_then(|p| zones.index_of(p)).map_or_else(Vec::new, |zi| humanity_ship::lifts::floor_openings(zones, zi));
         for (g, floor) in plans_of(site.id).flat_map(|plan| plan.ground_on(&rooms)) {
+            if let Some(mound) = g.mound() {
+                heaps.push(Heap { look: g.look.clone(), at: site.at(Vec3::new(mound.at.0, floor + SLAB_DRAW_LIFT_M, mound.at.1)), mound });
+            }
             if !g.shape.whole() {
                 lay_area(out.entry(g.look.clone()).or_default(), &g, |(x, z)| site.at(Vec3::new(x, floor, z)));
                 continue;
@@ -924,7 +928,7 @@ pub fn ground_meshes(ship: &ShipStructure, plans: &[(String, GardenPlan)], plot_
     for (lo, hi) in verges(ship, &view) {
         lay_ground(out.entry(VERGE_LOOK.to_string()).or_default(), lo, hi);
     }
-    out
+    (out, heaps)
 }
 
 /// What the ground between a street and the homes along it is laid in: a row of data/ship/looks.ron, and what grows there, of
@@ -964,6 +968,19 @@ pub(crate) fn lay_ground(mesh: &mut (Vec<Vertex>, Vec<u32>), lo: Vec3, hi: Vec3)
 
 /// Add a garden's ground area, its rounds and all, `at` telling where a spot of it lies.
 pub(crate) fn lay_area(mesh: &mut (Vec<Vertex>, Vec<u32>), area: &GroundArea, at: impl Fn((f32, f32)) -> Vec3) {
+    if let Some(mound) = area.mound() {
+        let middle = at(mound.at);
+        for face in mound.faces() {
+            let first = mesh.0.len();
+            lay_face(mesh, face.map(|(spot, off)| at(spot) + Vec3::Y * mound.height(off)));
+            for (v, (spot, off)) in mesh.0[first..].iter_mut().zip(face) {
+                // How it falls there, from a little nearer its middle to a little farther.
+                let falls = (mound.height((off - 0.01).max(0.0)) - mound.height(off + 0.01)) / 0.02;
+                v.normal = (Vec3::Y + (at(spot) - middle).normalize_or_zero() * falls).normalize().to_array();
+            }
+        }
+        return;
+    }
     for face in area.faces() {
         lay_face(mesh, face.map(&at));
     }
@@ -1060,12 +1077,12 @@ pub(crate) fn work_out(device: &wgpu::Device, ship: &ShipStructure, data_dir: &s
         let (v, i) = crate::renderer::soft_edges::mark(&v, &i);
         (look, Mesh::from_vertices(device, &v, &i), PlateParts::cut(device, ship.floor.as_ref(), &v, &i))
     };
-    let (ground, looks) = (ground_meshes(ship, &all, &plans, streets.as_ref()), ShipLooks::load(data_dir));
+    let ((ground, heaps), looks) = (ground_meshes(ship, &all, &plans, streets.as_ref()), ShipLooks::load(data_dir));
     WorkedOut {
         built_from: (view, rooms_key(ship, &plans)),
         own_zone,
         every: gardens_of_kinds(ship, data_dir),
-        lawns: lawns::growing(&ground, looks.as_ref().ok(), data_dir),
+        lawns: lawns::growing(&ground, &heaps, looks.as_ref().ok(), data_dir),
         ground: ground.into_iter().map(made).collect(),
         looks,
         plans,
@@ -2492,7 +2509,7 @@ mod tests {
         let media = humanity_systems::grow_machines::load_grow_media(&data());
         let trees = plan_beds(&data(), &garden, &media);
         assert!(trees.len() >= 6, "the square's trees: {trees:?}");
-        let soil = ground_meshes(&ship, &GardenPlan::load_all(&data()), &plans, None).remove("flower_bed").expect("the planters' beds").0;
+        let soil = ground_meshes(&ship, &GardenPlan::load_all(&data()), &plans, None).0.remove("flower_bed").expect("the planters' beds").0;
         for t in &trees {
             assert!(t.pos.y > 0.2, "the {:?} at {:?} stands on its planter's soil, not on the paving", t.crop, t.pos);
             let at = corner + t.pos;
@@ -2593,12 +2610,14 @@ mod tests {
         let streets = Streets::load(&data()).expect("streets.ron");
         let quads = |ship: &ShipStructure| -> Vec<(f32, f32, f32, f32, f32)> {
             let mut out = Vec::new();
-            for (vs, is) in ground_meshes(ship, &plans, &dealt, Some(&streets)).values() {
+            for (vs, is) in ground_meshes(ship, &plans, &dealt, Some(&streets)).0.values() {
                 assert_eq!(is.len() * 4, vs.len() * 6, "two triangles a quad");
                 out.extend(vs.chunks(4).map(|q| {
                     for v in q {
                         assert_eq!(v.uv, [v.position[0], v.position[2]], "the ground's uv is its ship metres");
-                        assert_eq!(v.normal, [0.0, 1.0, 0.0]);
+                        // Straight up, but on a bed heaped on a lawn.
+                        let level = q.iter().all(|c| c.position[1] == v.position[1]);
+                        assert!(if level { v.normal == [0.0, 1.0, 0.0] } else { v.normal[1] > 0.5 }, "{v:?}");
                     }
                     // Its corners go from its front edge on (`Side::from_the_front`).
                     let (a, b) = (Vec3::from(q[0].position), Vec3::from(q[2].position));

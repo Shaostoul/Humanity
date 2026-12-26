@@ -193,6 +193,7 @@
                 apart_cm: 26,
                 group_m: 1.1,
                 under: Some("violet"),
+                over_cm: 10,
                 kinds: [
                     (plant: "thyme", depth: (0.0, 0.24), share: 1.0),
                     (plant: "violet", depth: (0.0, 0.26), share: 1.0),
@@ -214,23 +215,25 @@
             )),
         ),
         (
-            // In the shade of a tree: broad leaves, ferns, and violets close to the ground.
+            // In the shade of a tree, a round bed: broad leaves and ferns round its trunk, violets close to the ground between them.
             look: "under_a_tree",
             planted: Some((
                 apart_cm: 27,
                 group_m: 0.9,
+                under: Some("violet"),
+                over_cm: 22,
                 kinds: [
-                    (plant: "fern", depth: (0.0, 1.0), share: 0.8, fill: 0.3),
+                    (plant: "fern", depth: (0.2, 1.0), share: 0.8, fill: 0.3),
                     (plant: "hosta", depth: (0.0, 1.0), share: 1.2, fill: 0.4),
-                    (plant: "ladys_mantle", depth: (0.0, 1.0), share: 0.7, fill: 0.5),
+                    (plant: "ladys_mantle", depth: (0.0, 0.7), share: 0.7, fill: 0.5),
                     (plant: "violet", depth: (0.0, 1.0), share: 1.6),
                 ],
             )),
         ),
     ],
-    close_to_m: 2.6,
+    close_to_m: 2.4,
     flowers_to_m: (3.5, 11, 30),
-    plants_to_m: (3.6, 11, 60),
+    plants_to_m: (3.4, 10.5, 60),
     // Butterflies and bees at the flowers, by day. Sizes and colours are those of the living animals: the butterflies' from
     // Earthwatch's Tiny Forest guide (its averages), the bees' from the usual field guides (a buff-tailed worker is 11 to 17 mm).
     visitors: Some((

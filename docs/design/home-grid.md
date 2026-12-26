@@ -1795,6 +1795,12 @@ Hence all the plants and art and animals."
   a row of `crops` in `data/plants_visual.ron`, as a vegetable is: petals with a shape, a curl and another colour at their tip, a
   middle with depth, buds and half open ones, leaves on its stem, each kind as tall as it grows. Whole to 3.5 m, plain to 11 m, a dot
   of its colour to 30 m (`flowers_to_m`).
+- **A round bed under a tree (2026-12-25).** A ground area on a garden's floor may be a round, `shape: Round((x, z), r)`, in the plan's file: then it is
+  a bed heaped on the lawn by a hand's breadth (`Mound` in `crates/humanity-ship/src/gardens.rs`). The lawn goes on under it and its own blades
+  close over the edge; what is planted stands on its soil, tall in the middle and low all round. The first is under home 1's apple tree.
+- **A bed's plants keep to it (2026-12-25).** `over_cm` in `data/ship/lawns.ron` is how far leaves may hang over a bed's open edge: 10 cm in a border, so
+  that a path stays free, 22 under a tree. A plant a little too wide for its place stands a step farther in; one much too wide leaves the place to
+  what covers the soil (`under`).
 - **Leaves and petals from numbers (2026-12-25).** The operator: "How can we do leaf and flower/petal and plant shapes using simple math?
   ... Then leafs have veins and stuff in them. They're not all perfectly opaque, many are translucent." and "Then instead of blocky leaves, as we get
   close their subsurface division goes up so they look more real." A row of `leaf_shapes` in `data/plants_visual.ron` is about eight numbers:

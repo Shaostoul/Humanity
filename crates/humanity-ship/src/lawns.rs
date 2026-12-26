@@ -196,6 +196,9 @@ pub struct Planted {
     /// Which of the `kinds` covers the soil in the places that a group leaves open (`Kind::fill`); left out, they are bare.
     #[serde(default)]
     pub under: Option<String>,
+    /// How far a plant's leaves may hang over the bed's open edges, onto a path or a lawn, centimetres.
+    #[serde(default)]
+    pub over_cm: f32,
     pub kinds: Vec<Kind>,
 }
 

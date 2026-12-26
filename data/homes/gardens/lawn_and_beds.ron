@@ -87,7 +87,7 @@
         (look: "garden_border", from: (0.24, 25.4), to: (1.4, 30.12), back: HighX),
         (look: "garden_border", from: (1.4, 25.4), to: (2.4, 28.5), back: LowX),
         // Under the apple tree.
-        (look: "under_a_tree", from: (4.0, 25.5), to: (6.0, 27.5)),
+        (look: "under_a_tree", from: (3.95, 25.45), to: (6.05, 27.55), shape: Round((5.0, 26.5), 1.05)),
     ],
     // Farther along the walk, on both sides: lavender, with a rose at every third place.
     borders: [
