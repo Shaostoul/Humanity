@@ -129,7 +129,6 @@ impl Renderer {
         if !flying && pieces.is_empty() {
             return;
         }
-        self.shape_pass.write(&self.device, &self.queue, pieces);
         let uniforms = camera.uniforms();
         self.queue.write_buffer(&self.camera_buffer, 0, bytemuck::bytes_of(&self.lit_uniform(uniforms)));
         let mut encoder = self.device.create_command_encoder(&wgpu::CommandEncoderDescriptor { label: Some("Particle Encoder") });
@@ -144,6 +143,9 @@ impl Renderer {
         // What comes from all round, without the leading light's own part.
         let direct = glam::Vec3::from(self.cur_sun.1) * (self.cur_sun.2 * 0.5 * std::f32::consts::FRAC_1_PI);
         let round = (glam::Vec3::from(sky) - direct).max(glam::Vec3::ZERO);
+        // A fire's smoke is grey, and seen from any side about half of it is lit.
+        let on_smoke = (round + direct * 0.5) * (0.4 * camera.exposure);
+        self.shape_pass.write(&self.device, &self.queue, pieces, on_smoke, if soft { 1.0 } else { 0.55 });
         let format = self.scene_format();
         self.smoke.ready(&self.device, &self.queue, format, pieces.smokes.len());
         enum Next<'a> {

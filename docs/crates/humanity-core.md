@@ -30,7 +30,7 @@ edit here re-checks all of the code: keep it small, stable and free of anything 
 - **Size:** 34,090 lines in 100 files, 1,959 of them in 9 test files.
 - **Gates inside its files** (`#[cfg]` attributes in non-test code, by the feature they name): `native` 79, `test-support` 19, `wasm` 4.
 - **May use** (the plan): nothing; it is the bottom of the stack. **Uses today** (references in non-test code): nothing.
-- **May be used by** (the plan): protocol, ship, terrain, systems, music, animation, art, first, relay, net, renderer, gui, engine, base, app, big-part. **Used today by:** gui 2,046, engine 1,199, systems 648, renderer 195, ship 160, net 125, relay 103, animation 42, terrain 21, base 19, first 7, art 1.
+- **May be used by** (the plan): protocol, ship, terrain, systems, music, animation, art, first, relay, net, renderer, gui, engine, base, app, big-part. **Used today by:** gui 2,046, engine 1,200, systems 648, renderer 196, ship 160, net 125, relay 103, animation 42, terrain 21, base 19, first 7, art 1.
 - **Wrong-way references:** 0 in code; 0 in test code. `node scripts/check-crate-layers.js` fails on any that appears.
 - **Its lib tests:** 404 tests, and this runs exactly them, checked against every test's name:
 
@@ -54,11 +54,11 @@ just test-lib --crate humanity-core
 | `i18n::t_dyn` | 85 | gui 62, engine 15, ship 5, net 1, relay 1, systems 1 |
 | `debug::push_debug` | 79 | gui 44, net 25, engine 10 |
 | `frame_costs::stage` | 79 | engine 43, renderer 16, systems 16, gui 4 |
-| `vertex::Vertex` | 76 | engine 35, ship 20, renderer 19, terrain 2 |
+| `vertex::Vertex` | 77 | engine 36, ship 20, renderer 19, terrain 2 |
 | `ecs::components::Transform` | 64 | engine 47, systems 14, gui 1, relay 1, ship 1 |
 | `ecs::components::Controllable` | 62 | systems 32, engine 29, gui 1 |
 
-And 471 more items, 2,206 references (`node scripts/crate-cards.js --interface humanity-core` lists them all).
+And 471 more items, 2,207 references (`node scripts/crate-cards.js --interface humanity-core` lists them all).
 <!-- end generated -->
 
 ## Rules

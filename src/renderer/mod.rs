@@ -139,6 +139,7 @@ pub mod effect_levels;
 pub mod effect_looks;
 pub mod effect_player;
 pub mod effect_pictures;
+pub mod effect_flames;
 pub mod effect_shapes;
 pub mod ghost_pass;
 pub mod flash_guard;

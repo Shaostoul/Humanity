@@ -30,7 +30,7 @@ fn particles_a_file_sends_out_are_seen_on_its_stand() {
     for id in ["campfire", "blast", "rain", "snow", "leaf_drift"] {
         assert!(on.iter().any(|o| o == id), "{id} has no stand: {on:?}");
     }
-    for id in ["fire", "smoke", "explosion"] {
+    for id in ["sparks", "smoke", "explosion"] {
         assert!(!on.iter().any(|o| o == id), "{id} is on a file's stand already");
     }
 }

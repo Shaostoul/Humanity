@@ -94,6 +94,24 @@ who stands. Each puff leaves when the one before it has gone, so a smoke never b
 | `stars`, `star_color`, `star_light`, `star_m` | How many tiny stars, their color, how bright they are and how big, metres | 3200, white, 9, 0.006 |
 | `clear_m` | How near the eye there is none of it, metres | 0.45 |
 
+**Flames**: a fire with a body, which you can walk round: its flames, the glow of the wood and the ground in it, and its
+own smoke, lit from below. It stands on `from` and rises the way the effect's place does. It has two sets of numbers,
+`show` and `real`, and `uses` says which one is played: `Show`, livelier than life, or `Real`, as it would be.
+
+| Line | What it means | When it is left out |
+|---|---|---|
+| `uses` | `Show` or `Real` | `Show` |
+| `hot`, `cool`, `foot` | The colors of its hottest parts, of its tips and edges, and of the thin edge at its foot. Copper in the wood makes them green | orange, red, blue |
+| `rise_s` | How long it takes to catch, seconds | 1.5 |
+| `wide_m`, `tall_m` | In each set: from its middle to its edge, and how high its tallest flame reaches, metres | 0.42, 1 |
+| `pace` | How fast its gas rises, metres a second, at most 2.6 times its width, so that it never flickers too fast | 0.8 |
+| `curl` | How much its flames bend and tear: 0 is a still cone, 1 a fire in calm air, 3 a wild one | 1 |
+| `light` | How bright its flames are | 1 |
+| `smoke`, `smoke_m` | How thick its smoke is (0 is none), and how high it goes, metres | 0.5, 3 |
+| `coals` | How strongly what lies in it glows in its cracks | 1 |
+
+It gives no light to the room by itself: put a **Light** beside it.
+
 **Wave**: a wave of pressure that runs out from `from` and pushes the smoke of every effect away. `reach_m` is how far it
 runs, `grow` how much of that through its time, `strong` how hard it pushes, `ahead_m` and `behind_m` how wide its edge
 fades to either side, and `ripples` how many softer ones follow it. `color` and `light` are a light that comes with it, on the
@@ -106,4 +124,4 @@ many seconds one that goes on takes to come up. `own: true` keeps it to whoever 
 them does not have it.
 
 Used by: `src/renderer/effect_player.rs`, `src/renderer/effect_shapes.rs`, `src/renderer/effect_bend.rs`,
-`src/renderer/smoke.rs`, `src/renderer/effect_looks.rs`.
+`src/renderer/smoke.rs`, `src/renderer/effect_flames.rs`, `src/renderer/effect_looks.rs`.

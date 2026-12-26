@@ -24,6 +24,7 @@ use std::path::Path;
 use glam::{Mat3, Quat, Vec3};
 
 use super::effect_bend::{Bend, Bent};
+use super::effect_flames::{Burning, Flames};
 use super::effect_shapes::{bolt, cover, forks, Beam, Instance, Now, Paint, Pieces, Surface, Trail};
 use super::flash_guard::{held, Ask, Yes, LIVES_S, MOST_PAST};
 use super::light::RoomLight;
@@ -201,6 +202,8 @@ pub enum Layer {
     Bend(Bend),
     /// A thick smoke with tiny stars in it that trails what moves and lies round the feet of who stands.
     Smoke(SmokeLook),
+    /// A fire with a body: its flames, the glow of what lies in it, and its own smoke.
+    Flames(Flames),
     /// A wave of pressure: it pushes the smoke of every effect away. There is none with Reduce motion on.
     Wave(WaveLook),
     /// A look of `data/looks.ron` on the picture of whoever stands in the effect, for a moment.
@@ -272,6 +275,8 @@ impl Layer {
             // It gives no light, and one that came and went would make light and dark change places.
             Layer::Bend(_) => Does::Change(1.0),
             Layer::Look { look, .. } => Does::Change(super::effect_looks::all().loud(look).max(1.0)),
+            // Its hottest tongues, two of them one behind the other.
+            Layer::Flames(f) => Does::Glow(of(&f.hot, f.look().light * 0.8).to_array(), 0.0),
             // It comes a puff at a time over seconds, and its stars shine evenly.
             Layer::Particles { .. } | Layer::Sound { .. } | Layer::Smoke(_) => Does::Change(0.0),
             // Its light is on what smoke there is, which is dark.
@@ -314,6 +319,7 @@ impl Layer {
                 ("stars", s.stars.to_string()),
                 ("star_light", n(&s.star_light)),
             ],
+            Layer::Flames(f) => vec![("hot", three(&f.hot)), ("cool", three(&f.cool)), ("foot", three(&f.foot)), ("show", f.show.text()), ("real", f.real.text())],
             Layer::Wave(w) => vec![("reach_m", n(&w.reach_m)), ("strong", n(&w.strong)), ("light", n(&w.light))],
             Layer::Look { .. } | Layer::Sound { .. } => Vec::new(),
         }
@@ -343,6 +349,7 @@ impl Layer {
             Layer::Bend(b) => [&away(&b.from)[..], &[b.at_s, b.for_s, b.rise_s, b.size_m, b.push], &b.grow, &b.strength].concat(),
             // The rest has bounds of its own (SmokeLook::check).
             Layer::Smoke(s) => vec![s.at_s, s.for_s],
+            Layer::Flames(f) => f.all_numbers(),
             Layer::Wave(w) => [&away(&w.from)[..], &three(&w.color), &[w.at_s, w.for_s, w.reach_m, w.ahead_m, w.behind_m, w.strong, w.ripples as f32, w.light], &w.grow].concat(),
             Layer::Look { at_s, for_s, rise_s, strength, within_m, .. } => [&[*at_s, *for_s, *rise_s, *within_m][..], strength].concat(),
             Layer::Sound { at_s, .. } => vec![*at_s],
@@ -399,8 +406,10 @@ impl Effect {
             return Err("lasts_s must be 0 to 600 seconds".into());
         }
         for l in self.layers.iter().chain(self.instead()) {
-            if let Layer::Smoke(s) = l {
-                s.check()?;
+            match l {
+                Layer::Smoke(s) => s.check()?,
+                Layer::Flames(f) => f.check()?,
+                _ => {}
             }
         }
         match self.layers.iter().chain(self.instead()).flat_map(Layer::all_numbers).find(|n| !(0.0..=1000.0).contains(n)) {
@@ -1224,6 +1233,10 @@ impl EffectPlayer {
                         let t = through(age, s.at_s, s.for_s);
                         run.show(want, (grown(&s.grow, t), gone(s, t), s.grow.len() + s.gone.len() > 1), does, unasked, &mut asks);
                     }
+                    Layer::Flames(f) => {
+                        let want = strong(age, (f.at_s, f.for_s, f.rise_s), &[]) * fade;
+                        run.show(want, AS_IT_IS, does, unasked, &mut asks);
+                    }
                     Layer::Beam(b) => {
                         let want = strong(age, (b.at_s, b.for_s, b.rise_s), &b.strength) * fade;
                         run.show(want, AS_IT_IS, does, unasked, &mut asks);
@@ -1369,6 +1382,13 @@ impl EffectPlayer {
                         let hits: Vec<_> = p.hits.iter().map(|(at, ago, _)| (here(*at), *ago)).collect();
                         let at = here(own(s.from));
                         out.surface(s.form, Instance::of(s, at, turn * p.place.turn(), p.scale.size, now, &hits), at.distance(eye), mine);
+                    }
+                    Layer::Flames(f) => {
+                        let at = here(own(f.from));
+                        // Reduce motion slows its flames, as a calm fire's are.
+                        let speed = if still { speed * 0.4 } else { speed };
+                        let which = (p.id as u32).wrapping_mul(31).wrapping_add(i as u32);
+                        out.flames(Burning::of(f, at, turn * p.place.turn(), p.scale.size, (run.bright, p.scale.light), p.age_s, speed, which), at.distance(eye), mine);
                     }
                     Layer::Beam(b) => {
                         let (from, to) = (here(own(b.from)), here(p.place.to.unwrap_or_else(|| own(b.to))));
