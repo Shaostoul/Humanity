@@ -94,8 +94,10 @@ pub struct Pipeline {
     pub grass_depth_pipeline: wgpu::RenderPipeline,
     /// Any solid thing for its depth alone, a hair farther off (`GRASS_BIAS`), before anything is lit (renderer/scene_share.rs).
     pub solid_depth_pipeline: wgpu::RenderPipeline,
-    /// A SURFACE that leaves no dot out (`SOLID`, `solid_surface`), so that the card leaves out its hidden dots before they are lit.
+    /// A SURFACE that leaves no dot out (`SOLID`, `is_solid`), so that the card leaves out its hidden dots before they are lit; and a
+    /// plant or a baked bark that does not.
     pub solid_render_pipeline: wgpu::RenderPipeline,
+    pub solid_plants_pipeline: wgpu::RenderPipeline,
     /// WATER class (16, the ocean shell), transparent state, compiled with
     /// the ocean branch kept (`HAS_OCEAN_BRANCH`): the sea from orbit and
     /// whenever `water_depth_write` is off.
@@ -834,6 +836,7 @@ impl Pipeline {
                 grass_depth: grass_depth_pipeline,
                 solid_depth: solid_depth_pipeline,
                 solid_render: solid_render_pipeline,
+                solid_plants: solid_plants_pipeline,
                 water_transparent: water_transparent_pipeline,
                 water_overlay: water_overlay_pipeline,
                 shell_transparent: shell_transparent_pipeline,
@@ -884,6 +887,7 @@ impl Pipeline {
             grass_depth_pipeline,
             solid_depth_pipeline,
             solid_render_pipeline,
+            solid_plants_pipeline,
             water_transparent_pipeline,
             water_overlay_pipeline,
             shell_transparent_pipeline,
@@ -1217,6 +1221,7 @@ impl Pipeline {
             (&mut self.grass_depth_pipeline, fresh.grass_depth),
             (&mut self.solid_depth_pipeline, fresh.solid_depth),
             (&mut self.solid_render_pipeline, fresh.solid_render),
+            (&mut self.solid_plants_pipeline, fresh.solid_plants),
             (&mut self.water_transparent_pipeline, fresh.water_transparent),
             (&mut self.water_overlay_pipeline, fresh.water_overlay),
             (&mut self.shell_transparent_pipeline, fresh.shell_transparent),
@@ -1513,7 +1518,8 @@ impl Pipeline {
             let pbr = |label: &'static str, state: PsoState| Self::build_class_pso(&device, scene_format, &shader, &layout, label, state);
             let twins = std::thread::scope(|s| {
                 let surface_render = spawn_compile(s, "surface render (variant)", || pbr(at("PBR-lite Surface Render Pipeline"), OPAQUE_STATE));
-                let solid_render = spawn_compile(s, "solid render (variant)", || pbr(solid_label(atlas), OPAQUE_STATE));
+                let solid_render = spawn_compile(s, "solid render (variant)", || pbr(solid_label(SURFACE, atlas), OPAQUE_STATE));
+                let solid_plants = spawn_compile(s, "solid plants (variant)", || pbr(solid_label(PLANTS, atlas), OPAQUE_STATE));
                 let surface_transparent = spawn_compile(s, "surface transparent (variant)", || pbr(at("PBR-lite Surface Transparent Pipeline"), TRANSPARENT_STATE));
                 let surface_overlay = spawn_compile(s, "surface overlay (variant)", || pbr(at("PBR-lite Surface Overlay Pipeline"), OVERLAY_STATE));
                 let terrain_render = spawn_compile(s, "terrain render (variant)", || pbr(at("PBR-lite Terrain Render Pipeline"), OPAQUE_STATE));
@@ -1526,6 +1532,7 @@ impl Pipeline {
                 AtlasTwins {
                     surface_render: join(surface_render),
                     solid_render: join(solid_render),
+                    solid_plants: join(solid_plants),
                     surface_transparent: join(surface_transparent),
                     surface_overlay: join(surface_overlay),
                     terrain_render: join(terrain_render),
@@ -1549,9 +1556,10 @@ impl Pipeline {
 
     /// Put a finished variant in place: each PSO into the field it replaces, by name.
     fn install_atlas_twins(&mut self, t: AtlasTwins) {
-        let AtlasTwins { surface_render, solid_render, surface_transparent, surface_overlay, terrain_render, vegetation_render, grass_render, patch_render, wall_s: _ } = t;
+        let AtlasTwins { surface_render, solid_render, solid_plants, surface_transparent, surface_overlay, terrain_render, vegetation_render, grass_render, patch_render, wall_s: _ } = t;
         self.surface_render_pipeline = surface_render;
         self.solid_render_pipeline = solid_render;
+        self.solid_plants_pipeline = solid_plants;
         self.surface_transparent_pipeline = surface_transparent;
         self.surface_overlay_pipeline = surface_overlay;
         self.terrain_render_pipeline = terrain_render;
@@ -2183,7 +2191,8 @@ impl Pipeline {
             let grass_render = spawn_compile(s, "PBR-lite Grass Render Pipeline", || timed(at("PBR-lite Grass Render Pipeline"), |l| pbr(l, OPAQUE_STATE)));
             let grass_depth = spawn_compile(s, "PBR-lite Grass Depth Pipeline", || timed("PBR-lite Grass Depth Pipeline", |l| pbr(l, OPAQUE_STATE)));
             let solid_depth = spawn_compile(s, "PBR-lite Solid Depth Pipeline", || timed("PBR-lite Solid Depth Pipeline", |l| pbr(l, OPAQUE_STATE)));
-            let solid_render = spawn_compile(s, "PBR-lite Solid Render Pipeline", || timed(solid_label(atlas), |l| pbr(l, OPAQUE_STATE)));
+            let solid_render = spawn_compile(s, "PBR-lite Solid Render Pipeline", || timed(solid_label(SURFACE, atlas), |l| pbr(l, OPAQUE_STATE)));
+            let solid_plants = spawn_compile(s, "PBR-lite Solid Plants Pipeline", || timed(solid_label(PLANTS, atlas), |l| pbr(l, OPAQUE_STATE)));
             let water_transparent = spawn_compile(s, "PBR-lite Water Transparent Pipeline", || {
                 timed("PBR-lite Water Transparent Pipeline", |l| pbr(l, TRANSPARENT_STATE))
             });
@@ -2287,6 +2296,7 @@ impl Pipeline {
             let grass_depth = join(grass_depth, "grass depth");
             let solid_depth = join(solid_depth, "solid depth");
             let solid_render = join(solid_render, "solid render");
+            let solid_plants = join(solid_plants, "solid plants");
             let water_transparent = join(water_transparent, "water transparent");
             let water_overlay = join(water_overlay, "water overlay");
             let shell_transparent = join(shell_transparent, "shell transparent");
@@ -2313,6 +2323,7 @@ impl Pipeline {
                 grass_depth.1,
                 solid_depth.1,
                 solid_render.1,
+                solid_plants.1,
                 water_transparent.1,
                 water_overlay.1,
                 shell_transparent.1,
@@ -2344,6 +2355,7 @@ impl Pipeline {
                 grass_depth: grass_depth.0,
                 solid_depth: solid_depth.0,
                 solid_render: solid_render.0,
+                solid_plants: solid_plants.0,
                 water_transparent: water_transparent.0,
                 water_overlay: water_overlay.0,
                 shell_transparent: shell_transparent.0,
@@ -2528,6 +2540,7 @@ struct MegashaderPsos {
     grass_depth: wgpu::RenderPipeline,
     solid_depth: wgpu::RenderPipeline,
     solid_render: wgpu::RenderPipeline,
+    solid_plants: wgpu::RenderPipeline,
     water_transparent: wgpu::RenderPipeline,
     water_overlay: wgpu::RenderPipeline,
     shell_transparent: wgpu::RenderPipeline,
@@ -2766,24 +2779,32 @@ pub const FEATURE_FINISHES: &str = "HAS_FINISHES";
 pub const ALL_FEATURE_SWITCHES: &[&str] =
     &[FEATURE_ROOM_GI, FEATURE_SLAB_OCCLUSION, FEATURE_ROOM_AMBIENT, FEATURE_SHADOW_ATLAS, FEATURE_ROOM_SPECULAR, FEATURE_FINISHES];
 
-/// Whether a surface may leave a dot out (2026-12-25). It belongs to no class, so it is in none of the lists: every PSO keeps it on but
-/// the solid ones (`SOLID`), which are the surface's own with this one switch off.
+/// Whether a surface or a plant may leave a dot out (2026-12-25). It belongs to no class, so it is in none of the lists: every PSO keeps it
+/// on but the solid ones (`SOLID`), each another's own with this one switch off.
 pub const HOLES: &str = "HAS_HOLES";
 const SURFACE: &str = "PBR-lite Surface Render Pipeline";
-/// The PSO for a surface that leaves no dot out (`solid_surface`), and its twin without the shadow atlas.
-pub const SOLID: [&str; 2] = ["PBR-lite Solid Render Pipeline", "PBR-lite Solid Render Pipeline (no shadow atlas)"];
+const PLANTS: &str = "PBR-lite Vegetation Render Pipeline";
+/// The PSOs for what leaves no dot out (`is_solid`): each with the one it is made of, its own name, and its name without the
+/// shadow atlas.
+const SOLID: [(&str, &str, &str); 2] = [
+    (SURFACE, "PBR-lite Solid Render Pipeline", "PBR-lite Solid Render Pipeline (no shadow atlas)"),
+    (PLANTS, "PBR-lite Solid Plants Pipeline", "PBR-lite Solid Plants Pipeline (no shadow atlas)"),
+];
 
-/// The solid PSO's label with the shadow atlas compiled in or out.
-fn solid_label(atlas: bool) -> &'static str {
-    SOLID[usize::from(!atlas)]
+/// The label of the solid PSO made of `of`, with the shadow atlas compiled in or out.
+fn solid_label(of: &str, atlas: bool) -> &'static str {
+    let (_, with, without) = SOLID.iter().find(|s| s.0 == of).expect("a PSO that has a solid one");
+    if atlas { *with } else { *without }
 }
 
-/// The surface PSO a solid one is made of; any other label is its own.
+/// The PSO a solid one is made of, None for any other label.
+fn made_of(label: &str) -> Option<&'static str> {
+    SOLID.iter().find(|s| label == s.1 || label == s.2).map(|s| atlas_label(s.0, label == s.1))
+}
+
+/// The same; any other label is its own.
 fn with_holes(label: &str) -> &str {
-    match SOLID.iter().position(|l| *l == label) {
-        Some(i) => atlas_label(SURFACE, i == 0),
-        None => label,
-    }
+    made_of(label).unwrap_or(label)
 }
 
 /// Every switch the megashader declares: `ALL_SWITCHES` and `HOLES`.
@@ -3011,12 +3032,12 @@ impl ShaderClass {
 pub const OPAQUE_CLASS_ORDER: [ShaderClass; 4] =
     [ShaderClass::Surface, ShaderClass::Vegetation, ShaderClass::Grass, ShaderClass::Terrain];
 
-/// Whether an opaque thing of this material type is a surface that leaves no dot out, whatever it shows: none of the kinds whose blocks
-/// in `fs_surface` come to a `discard` (the Sun, photographed leaves, hair, a film), held to the shader by `the_solid_pipeline_drops_nothing`.
-/// One that comes or goes (`RenderObject::fade`) leaves dots out too: the caller asks for that.
-pub fn solid_surface(material_type: f32) -> bool {
+/// Whether an opaque thing of this material type is a surface or a plant that leaves no dot out, whatever it shows: none of the kinds whose
+/// blocks in `fs_surface` and `fs_vegetation` come to a `discard` (the Sun, photographed leaves, hair, a film; a card of leaves), held to the
+/// shader by `nothing_the_grass_reaches_drops_a_pixel`. One that comes or goes (`RenderObject::fade`) leaves dots out too: the caller asks for that.
+pub fn is_solid(material_type: f32) -> bool {
     let has_holes = |kind: f32| (kind - 0.5..kind + 0.5).contains(&material_type);
-    shader_class(material_type) == ShaderClass::Surface && ![17.0, 19.0, 26.0, 27.0].into_iter().any(has_holes)
+    matches!(shader_class(material_type), ShaderClass::Surface | ShaderClass::Vegetation) && ![17.0, 19.0, 21.0, 26.0, 27.0].into_iter().any(has_holes)
 }
 
 /// The class of a material, from its `material.params.z` type value, using
@@ -3162,7 +3183,7 @@ pub fn pso_constants(label: &str) -> Vec<(&'static str, f64)> {
     if twin_base(with_holes(label)).is_some() {
         list.push((FEATURE_SHADOW_ATLAS, 0.0));
     }
-    if SOLID.contains(&label) {
+    if made_of(label).is_some() {
         list.push((HOLES, 0.0));
     }
     list
@@ -3366,7 +3387,8 @@ mod shadow_cutout_tests {
         for class in ShaderClass::ALL.into_iter().filter(|c| c.draws_opaque() && *c != ShaderClass::Grass) {
             assert!(drops(&code, class.fragment_entry()).is_some(), "{class:?} drops no pixel either: does this test still see a discard?");
         }
-        // THE SOLID PIPELINE DROPS NOTHING: with `HAS_HOLES` off, what is behind it is gone, and nothing is left that a surface reaches.
+        // THE SOLID PIPELINES DROP NOTHING: with `HAS_HOLES` off, what is behind it is gone, and nothing is left that a surface or a plant
+        // reaches.
         let gone = "if (HAS_HOLES) { discard; }";
         let (start, end) = function_body(&code, "dissolve");
         let back = "if (!HAS_HOLES) { return; }";
@@ -3375,8 +3397,14 @@ mod shadow_cutout_tests {
         solid.replace_range(start..end, " return; ");
         let solid = solid.replace(gone, "");
         assert_eq!(drops(&solid, "fs_surface"), None, "a function a solid surface reaches still drops pixels");
-        // And what it is drawn with has none of the kinds that would have: each `discard` left out stands in the block of a kind
-        // `solid_surface` refuses, or asks for the film's own two passes.
+        assert_eq!(drops(&solid, "fs_vegetation"), None, "a function a solid plant reaches still drops pixels");
+        // And what they are drawn with has none of the kinds that would have: each `discard` left out stands in the block of a kind
+        // `is_solid` refuses, or asks for the film's own two passes.
+        let (start, end) = function_body(&code, "fs_vegetation");
+        let body = &code[start..end];
+        let card = body.find("if (material_type >= 20.5 && material_type < 21.5) {").expect("the cards of leaves");
+        let card = card..matching_brace(body, card + body[card..].find('{').expect("a block"));
+        assert!(body.matches(gone).count() == 1 && body[card].contains(gone), "a plant drops pixels outside the block of the cards");
         let (start, end) = function_body(&code, "fs_surface");
         let body = &code[start..end];
         let bands: Vec<(usize, usize, f32)> = body.match_indices("if (material_type >= ").filter_map(|(p, lead)| {
@@ -3390,7 +3418,7 @@ mod shadow_cutout_tests {
         for (p, _) in body.match_indices(gone) {
             match bands.iter().filter(|(a, b, _)| p > *a && p < *b).last() {
                 Some((_, _, kind)) => {
-                    assert!(!super::solid_surface(*kind), "type {kind} drops pixels and counts as solid");
+                    assert!(!super::is_solid(*kind), "type {kind} drops pixels and counts as solid");
                     kinds.push(*kind as i32);
                 }
                 None => assert!(body[..p].trim_end().ends_with("(film_mode == 1u)) {"), "a discard outside every kind's block"),
@@ -3400,12 +3428,12 @@ mod shadow_cutout_tests {
         assert!(!body[cloth..matching_brace(body, cloth + body[cloth..].find('{').expect("a block"))].contains("discard"), "cloth drops pixels too");
         kinds.dedup();
         assert_eq!(kinds, [19, 26, 17], "the kinds that drop pixels, as they stand in the entry");
-        assert!(!super::solid_surface(27.0), "a film");
-        for kind in [0.0, 1.0, 4.0, 11.0, 18.0, 24.0, 25.0, 28.0, 29.0, 30.0] {
-            assert!(super::solid_surface(kind), "type {kind} is a solid surface");
+        assert!(!super::is_solid(27.0), "a film");
+        for kind in [0.0, 1.0, 4.0, 11.0, 18.0, 20.0, 22.0, 24.0, 25.0, 28.0, 29.0, 30.0] {
+            assert!(super::is_solid(kind), "type {kind} is solid");
         }
-        for kind in [12.0, 13.0, 15.0, 16.0, 20.0, 21.0, 23.0] {
-            assert!(!super::solid_surface(kind), "type {kind} is another class");
+        for kind in [12.0, 13.0, 15.0, 16.0, 21.0, 23.0] {
+            assert!(!super::is_solid(kind), "type {kind} is a card of leaves or another class");
         }
     }
 
@@ -3634,9 +3662,9 @@ mod permutation_tests {
         for class in ShaderClass::ALL {
             let entry = class.fragment_entry();
             let mut read = switches_read_by(&code, entry);
-            // Whether a surface may drop a pixel is no class's: the solid pipeline of the surfaces turns it off (`SOLID`).
+            // Whether a surface or a plant may drop a pixel is no class's: the solid pipelines turn it off (`SOLID`).
             let holes = read.iter().any(|s| s == super::HOLES);
-            assert_eq!(holes, class == ShaderClass::Surface, "{entry}: only a surface asks whether it may drop a pixel");
+            assert_eq!(holes, matches!(class, ShaderClass::Surface | ShaderClass::Vegetation), "{entry}: only a surface and a plant ask whether they may drop a pixel");
             read.retain(|s| s != super::HOLES);
             read.sort();
             let mut live: Vec<String> = class.live_branches().iter().map(|s| s.to_string()).collect();
@@ -4270,18 +4298,18 @@ mod permutation_tests {
         }
     }
 
-    /// The solid PSO is the surface's own but for the one switch, with the shadow atlas and without.
+    /// Each solid PSO is the one it is made of but for the one switch, with the shadow atlas and without.
     #[test]
-    fn the_solid_pso_is_the_surfaces_without_its_holes() {
-        for atlas in [true, false] {
-            let (solid, surface) = (solid_label(atlas), atlas_label(SURFACE, atlas));
-            assert_eq!((pso_row(solid), pso_fragment_entry(solid)), (pso_row(surface), pso_fragment_entry(surface)));
-            let mut want = pso_constants(surface);
-            assert!(!want.iter().any(|(n, _)| *n == HOLES), "{surface} may leave dots out");
+    fn a_solid_pso_is_anothers_without_its_holes() {
+        for (of, atlas) in [(SURFACE, true), (SURFACE, false), (PLANTS, true), (PLANTS, false)] {
+            let (solid, whole) = (solid_label(of, atlas), atlas_label(of, atlas));
+            assert_eq!((pso_row(solid), pso_fragment_entry(solid)), (pso_row(whole), pso_fragment_entry(whole)));
+            let mut want = pso_constants(whole);
+            assert!(!want.iter().any(|(n, _)| *n == HOLES), "{whole} may leave dots out");
             want.push((HOLES, 0.0));
             assert_eq!(pso_constants(solid), want);
         }
-        assert!(PSO_REGISTRY.iter().all(|r| !SOLID.contains(&r.label) && !pso_constants(r.label).iter().any(|(n, _)| *n == HOLES)), "nobody else gives it up");
+        assert!(PSO_REGISTRY.iter().all(|r| made_of(r.label).is_none() && !pso_constants(r.label).iter().any(|(n, _)| *n == HOLES)), "nobody else gives it up");
     }
 
     #[test]

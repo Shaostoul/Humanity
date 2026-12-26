@@ -14,7 +14,7 @@
 //! it in the game (src/engine/same_picture.rs). Nothing is kept from one picture to the next.
 //!
 //! ONLY WHAT IS SEEN IS LIT (2026-12-25, `hold_first`; a trial until it is measured). The scene's shading is most of the card's time, and what is
-//! painted over later, or was hidden already, is shaded for nothing. Two steps. A surface that leaves no dot out is drawn by a pipeline
+//! painted over later, or was hidden already, is shaded for nothing. Two steps. A surface or a plant that leaves no dot out is drawn by a pipeline
 //! that cannot (`pipeline::SOLID`), so that the card knows its hidden dots before they are lit. And the solid things can be drawn once
 //! for their depth alone, a hair farther off than they are (`pipeline::SOLID_DEPTH`), before the first is lit: whatever lies behind
 //! another thing is then never lit, in whatever order they come. The second drawing writes its own depth and colour as ever, so the
@@ -269,18 +269,22 @@ impl Renderer {
             );
             // Whether no dot of it is ever left out: not while it comes or goes, nor by what it shows.
             let whole = cut_outs_too || (o.fade == 0.0 && !material.casts_cutout_shadow());
-            let solid = first != NONE_FIRST && whole && class == ShaderClass::Surface && (cut_outs_too || pipeline::solid_surface(material.material_type));
+            let solid = first != NONE_FIRST && whole && if cut_outs_too { matches!(class, ShaderClass::Surface | ShaderClass::Vegetation) } else { pipeline::is_solid(material.material_type) };
             by_class[class as usize].push(Thing {
                 slot: slot as u32,
                 kind: (class, solid),
-                pipeline: if solid { &self.pipeline.solid_render_pipeline } else { self.pipeline.opaque_for(class) },
+                pipeline: match (solid, class) {
+                    (false, _) => self.pipeline.opaque_for(class),
+                    (true, ShaderClass::Vegetation) => &self.pipeline.solid_plants_pipeline,
+                    (true, _) => &self.pipeline.solid_render_pipeline,
+                },
                 material: o.material,
                 // Group 3 (v0.811): the material's own picture where it has one, else the 1x1 white one: the shared layout wants
                 // something there.
                 groups: [&material.bind_group, material.albedo_group().unwrap_or(&self.default_texture_bind_group)],
                 mesh: o.mesh,
                 shape,
-                first: goes_first(first, solid || (whole && class != ShaderClass::Surface), shape.bounds[3] * o.scale.abs().max_element()),
+                first: goes_first(first, solid || (whole && !matches!(class, ShaderClass::Surface | ShaderClass::Vegetation)), shape.bounds[3] * o.scale.abs().max_element()),
             });
         }
         let stray = ShaderClass::ALL.iter().copied().filter(|c| !c.draws_opaque());

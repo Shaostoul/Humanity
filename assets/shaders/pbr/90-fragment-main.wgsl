@@ -2630,7 +2630,7 @@ fn fs_vegetation(in: VertexOutput) -> FragOut {
             albedo_texture, albedo_sampler,
             vec2<f32>(cc_u, in.uv.y), uv_dx, uv_dy);
         if (cc_tex.a < 0.5) {
-            discard;
+            if (HAS_HOLES) { discard; }
         }
         // SUN LEAVES VERSUS SHADE LEAVES (v0.1109). A crown grows two
         // different leaves: the outer, sun-exposed ones are smaller, thicker
