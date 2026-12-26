@@ -24,9 +24,9 @@ pub(crate) fn frame(sun: Vec3, ships: usize) -> FarFrame {
         lamps: [3e-5, 2e-5, 1e-5, 0.12],
         inside: [0.17, 0.19, 0.12, 4.2241e7],
         train: [20.35, 80.0, 30.0, 60.0],
-        core: [150.0, 785.0, 55.0, 66.0],
+        core: [150.0, 785.0, 55.0, 30.0],
         craft: [0.0, 400.0, 150.0, 1.0],
-        aside: [0.0; 4],
+        aside: [0.0, 0.0, 0.046, 0.0],
         near: [[0.0; 4]; NEAR],
         slices: std::array::from_fn(|i| [i as f32 * 10.0, 0.0, 0.0, i as f32 * 5e-5]),
     }

@@ -102,6 +102,10 @@ pub fn trace(f: &FarFrame, o: &Shape, p: Vec3, d: Vec3, sharp: f32) -> Vec4 {
     let by_side = |t: f32, r: f32| o.hull * (star * (across(t) / r).dot(sun).max(0.0));
     let (mut first, mut seen) = (1e30, Vec4::ZERO);
 
+    let waist = -p.x / dx;
+    let out = across(waist).length().max(1.0);
+    let spokes = bars(f, d.yz().length() / dx.abs());
+    let mut clear = 1.0;
     let mut widest = true;
     for ring in o.rings.iter().rev().flatten() {
         let (hull, hole) = (round_hits(p, d, ring.outer), round_hits(p, d, ring.hole));
@@ -113,7 +117,7 @@ pub fn trace(f: &FarFrame, o: &Shape, p: Vec3, d: Vec3, sharp: f32) -> Vec4 {
                 let lit = if widest { by_side(hull[0], ring.outer) } else { o.inner };
                 seen = if at[1] < 0.0 { lit * 0.15 } else { lit * (1.0 + (blocks(f, ring, at, q, 24.0, sharp) - 1.0) * 0.15) + o.lamps * blocks(f, ring, at, q, 96.0, sharp) }.extend(1.0);
             }
-        } else if te > hull[0] && te < hull[1] && !(te > hole[0] && te < hole[1]) {
+        } else if te > hull[0] && te < hull[1] && across(te).length() > ring.hole - if end < 0.0 { f.core[3] } else { 0.0 } {
             if te < first {
                 first = te;
                 seen = (o.hull * (star * (o.sun.x * end).max(0.0)) + o.lamps).extend(1.0);
@@ -122,6 +126,16 @@ pub fn trace(f: &FarFrame, o: &Shape, p: Vec3, d: Vec3, sharp: f32) -> Vec4 {
             first = hole[1];
             let at = ring_at(ring, gx);
             seen = (o.ground * if at[1] < 0.0 { 0.1 } else { 1.0 + (blocks(f, ring, at, across(hole[1]), 48.0, sharp) - 1.0) * 0.5 }).extend(1.0);
+        } else if dx < 0.0 && hole[0] < hole[1] {
+            let t = (-ring.half - p.x) / dx;
+            let r = across(t).length();
+            if t < first && r < ring.hole && r > ring.hole - f.core[3] {
+                first = t;
+                seen = o.inner.extend(1.0);
+            }
+        }
+        if out < ring.hole {
+            clear *= (1.0 - spokes * ring.hole / out).max(0.0).powi(2);
         }
         widest = false;
     }
@@ -151,8 +165,12 @@ pub fn trace(f: &FarFrame, o: &Shape, p: Vec3, d: Vec3, sharp: f32) -> Vec4 {
         let mast = round_hits(p, d, 20.0);
         let at = p.x + dx * mast[0];
         if mast[0] < mast[1] && mast[0] < first && at >= o.half && at <= o.half + o.mast {
+            first = mast[0];
             seen = by_side(mast[0], 20.0).extend(1.0);
         }
+    }
+    if clear < 1.0 && waist < first {
+        seen = o.inner.extend(1.0).lerp(seen, clear);
     }
     if o.sail > 0.0 {
         let film = sail_at(o, across((o.stern - p.x) / dx), sharp);

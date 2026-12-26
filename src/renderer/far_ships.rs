@@ -399,7 +399,7 @@ impl Renderer {
         }
         let _cost = humanity_core::frame_costs::stage("cpu.far_ships");
         let [x, y] = self.shift_ndc();
-        let frame = &FarFrame { aside: [x, y, 0.0, 0.0], ..*frame };
+        let frame = &FarFrame { aside: [x, y, frame.aside[2], 0.0], ..*frame };
         let mut encoder = self.device.create_command_encoder(&wgpu::CommandEncoderDescriptor { label: Some("Far Ships Encoder") });
         self.far_ships.choose(&self.queue, &mut encoder, frame, self.compute_pass_timer("gpu.far_ships_choose"));
         {

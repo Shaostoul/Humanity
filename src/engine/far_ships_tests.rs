@@ -68,7 +68,7 @@ fn the_light_on_our_ship_is_what_all_the_ships_send() {
 }
 
 /// A SHIP'S OWN PLAN STANDS WHERE ITS SHAPE STOOD: seen from the bow, the side and the stern, the two cover the same of the
-/// sky, but for what only a plan has: the docks, piers and mirrors at a disc's back and on the mast, half a square kilometer
+/// sky (its spokes as a veil, which says only how much of it they cover), but for what only a plan has: the docks, piers and mirrors at a disc's back and on the mast, half a square kilometer
 /// on the largest ship and on the smallest.
 #[test]
 fn a_ships_own_plan_covers_what_its_shape_does() {
@@ -106,18 +106,19 @@ fn a_ships_own_plan_covers_what_its_shape_does() {
                     }
                 }
             }
-            let (mut both, mut only_shape, mut only_plan) = (0, 0, 0);
+            let (mut both, mut only_shape, mut more) = (0, 0, 0.0);
             for (i, plan) in covered.iter().enumerate() {
                 let step = |k: usize| ((k as f32 + 0.5) / N as f32 * 2.0 - 1.0) * wide;
-                let shape = trace(&f, &o, Vec3::X * middle + u * step(i % N) + v * step(i / N), -eye, 0.0).w > 0.0;
-                both += usize::from(*plan && shape);
-                only_shape += usize::from(!*plan && shape);
-                only_plan += usize::from(*plan && !shape);
+                let shape = trace(&f, &o, Vec3::X * middle + u * step(i % N) + v * step(i / N), -eye, 0.0).w;
+                let solid = shape > 0.99;
+                both += usize::from(*plan && solid);
+                only_shape += usize::from(!*plan && solid);
+                more += if solid { 0.0 } else { f32::from(u8::from(*plan)) - shape };
             }
-            println!("{ship:?} from {eye}: both {both}, only the shape {only_shape}, only the plan {only_plan}");
+            println!("{ship:?} from {eye}: both {both}, only the shape {only_shape}, the plan {more:.0} more");
             assert!(both > 200, "{ship:?} from {eye}: the plan covers {both} of its shape");
             let cell = (2.0 * wide / N as f32).powi(2);
-            assert!(only_shape < both / 20 && only_plan as f32 * cell < ONLY_ON_A_PLAN, "{ship:?} from {eye}: both {both}, only the shape {only_shape}, only the plan {only_plan}");
+            assert!(only_shape < both / 20 && more.abs() * cell < ONLY_ON_A_PLAN, "{ship:?} from {eye}: both {both}, only the shape {only_shape}, the plan {more:.0} more");
         }
     }
 }

@@ -100,7 +100,7 @@ fn aboard(f: &FarFrame, tables: &[[f32; 4]], s: &Ship) -> [f32; 4] {
     std::array::from_fn(|c| a[c] + (b[c] - a[c]) * k)
 }
 
-/// One pair of rings of tier `k`: how wide its hull is, the hole down it, how far from the waist it reaches, one ring's length.
+/// One pair of rings of tier `k`: how wide its hull is, the hole down it (its floor), how far from the waist it reaches, one ring's length.
 #[derive(Debug, Clone, Copy)]
 pub struct Pair {
     pub outer: f32,
@@ -112,7 +112,7 @@ pub struct Pair {
 pub fn pair_of(f: &FarFrame, tables: &[[f32; 4]], length: u32, k: u32) -> Pair {
     let t = tables[TIERS_AT + k as usize];
     let long = t[length as usize];
-    Pair { outer: t[0] + f.train[0], hole: t[0] - f.core[3], half: long + 0.5 * f.train[1], long }
+    Pair { outer: t[0] + f.train[0], hole: t[0], half: long + 0.5 * f.train[1], long }
 }
 
 /// What a ship looks like from one side: the shader's `Shape`, with its pairs of rings, the smallest first.
@@ -180,8 +180,8 @@ pub fn shape_of(f: &FarFrame, tables: &[[f32; 4]], s: &Ship, sun: Vec3, lit: f32
 
 /// What share of a round opening of radius 1 a round thing of radius `r` covers whose middle is `off` to one side.
 pub fn covered(r: f32, off: f32) -> f32 {
-    if off <= 1.0 - r {
-        return r * r;
+    if off <= (1.0 - r).abs() {
+        return (r * r).min(1.0);
     }
     if off >= 1.0 + r {
         return 0.0;
@@ -192,27 +192,44 @@ pub fn covered(r: f32, off: f32) -> f32 {
     (near + r * r * (y / r).clamp(-1.0, 1.0).acos() - y * (r * r - y * y).max(0.0).sqrt()) / PI
 }
 
+/// How much of a ring's floor all round its spokes take, seen at a slope.
+pub fn bars(f: &FarFrame, slope: f32) -> f32 {
+    f.aside[2] * (1.0 + 0.55 * slope)
+}
+
 /// How bright the open end of a ship's rings is on the whole.
-fn open_end(o: &Shape, slope: f32, end: Vec3, far: Vec3) -> Vec3 {
+fn open_end(f: &FarFrame, o: &Shape, slope: f32, by_stern: bool, end: Vec3, far: Vec3) -> Vec3 {
+    let wall = if o.disc > 0.0 { 0.0 } else { f.core[3] };
     let mut seen = Vec3::ZERO;
     let mut inner: Option<Pair> = None;
+    let mut floors: f32 = o.rings.iter().flatten().map(|r| r.hole).sum();
     for ring in o.rings.iter().flatten() {
-        let slant = slope / ring.hole;
-        let past = covered(1.0, 2.0 * ring.half * slant);
+        let share = (bars(f, slope) * floors / ring.hole).clamp(1e-4, 0.3);
+        floors -= ring.hole;
+        let way_in = ring.hole - if by_stern { wall } else { 0.0 };
+        let slant = slope / way_in;
+        let past = covered(ring.hole / way_in, 2.0 * ring.half * slant);
         seen = match inner {
-            None => o.ground.lerp(far, past),
+            None => {
+                let waist = covered(ring.hole / way_in, ring.half * slant);
+                let shut = if by_stern { 0.0 } else { past - covered(1.0 - wall / way_in, 2.0 * ring.half * slant) };
+                let veil = share * (4.0 + 2.0 * share * share.ln());
+                o.ground * (1.0 - waist) + (o.ground * (waist - past) + far * (past - shut) + o.inner * shut).lerp(o.inner * waist, veil)
+            }
             Some(inner) => {
-                let r = inner.outer / ring.hole;
+                let r = inner.outer / way_in;
                 let back = (ring.half - inner.half) * slant;
                 let its_end = covered(r, back);
                 let room = r.min(1.0).asin() + r * (1.0 - r * r).max(0.0).sqrt() - 2.0 * r * back - 0.5 * PI * r * r;
                 let its_side = ((4.0 * r * inner.half * slant).min(room).max(0.0) / PI).min(1.0 - its_end);
                 let hole = inner.hole / inner.outer;
                 let left = 1.0 - its_end - its_side;
-                end.lerp(seen, hole * hole) * its_end + (o.inner + o.lamps) * its_side + o.ground * left.min(1.0 - past) + far * (left - 1.0 + past).max(0.0)
+                let clear = (1.0 - 2.0 * share / (1.0 + r)).max(0.0);
+                let behind = o.inner.lerp(far, clear * clear);
+                end.lerp(seen, hole * hole) * its_end + (o.inner + o.lamps) * its_side + o.ground * left.min(1.0 - past) + behind * (left - 1.0 + past).max(0.0)
             }
         };
-        inner = Some(*ring);
+        inner = Some(Pair { hole: way_in, ..*ring });
     }
     seen
 }
@@ -235,8 +252,8 @@ pub fn light_of(f: &FarFrame, o: &Shape, eye: Vec3) -> Vec3 {
     if has_rings && !(by_stern && has_disc) {
         let end = o.hull * face + o.lamps;
         let far = if has_disc { o.inner } else { Vec3::ZERO };
-        let hole = o.hole * o.hole;
-        all += (end * (o.outer * o.outer - hole) + open_end(o, vs / va.abs().max(1e-4), end, far) * hole) * (PI * va.abs());
+        let hole = (o.hole - if by_stern { f.core[3] } else { 0.0 }).powi(2);
+        all += (end * (o.outer * o.outer - hole) + open_end(f, o, vs / va.abs().max(1e-4), by_stern, end, far) * hole) * (PI * va.abs());
     }
     if o.sail > 0.0 {
         let wide = if has_rings { o.outer } else { o.disc };

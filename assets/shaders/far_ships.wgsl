@@ -43,12 +43,13 @@ struct Frame {
     // Metres: how far the hull is under the floor; between the two rings of a pair; from the last ring to the disc; how deep the disc is.
     train: vec4<f32>,
     // Metres: the spine's radius; how far the mast reaches ahead of the first ring; how far the disc's rim is past the floor;
-    // how high a ring's roof stands over the floor.
+    // how high the wall stands at the stern end of a ring (its front is glass from the floor up).
     core: vec4<f32>,
     // Small craft: how many a ship that is close by has; the light of one the star shines on; of its lamps; how hard it
     // pushes, metres a second a second.
     craft: vec4<f32>,
-    // How far to one side this picture is drawn (anti-aliasing over time), in the picture's -1 to 1.
+    // How far to one side this picture is drawn (anti-aliasing over time), in the picture's -1 to 1; z = how much of the way
+    // round a ring's floor its spokes and their lifts take, all their widths together.
     aside: vec4<f32>,
     // The ships whose own plan is ready: which, counted from 1 (0: none), and how much of it is there, 0 to 1.
     near: array<vec4<f32>, NEAR>,
@@ -194,12 +195,12 @@ fn aboard(s: Ship) -> vec4<f32> {
     return mix(tables[i % HOURS], tables[(i + 1u) % HOURS], t - f32(i));
 }
 
-// ONE PAIR OF RINGS of tier `k`, both sides of the ship's waist: the hull's radius, the radius of the hole down the middle,
+// ONE PAIR OF RINGS of tier `k`, both sides of the ship's waist: the hull's radius, the floor's (the hole down the middle),
 // how far from the waist they reach, one ring's length.
 fn pair_of(length: u32, k: u32) -> vec4<f32> {
     let t = tables[TIERS_AT + k];
     let long = t[length];
-    return vec4<f32>(t.x + frame.train.x, t.x - frame.core.w, long + 0.5 * frame.train.y, long);
+    return vec4<f32>(t.x + frame.train.x, t.x, long + 0.5 * frame.train.y, long);
 }
 
 // WHAT A SHIP LOOKS LIKE FROM ONE SIDE: its measures along its own axis (x toward the bow, 0 at its waist, in the middle of
@@ -273,8 +274,8 @@ fn shape_of(s: Ship, sun: vec3<f32>, lit: f32) -> Shape {
 
 // What share of a round opening of radius 1 a round thing of radius `r` covers whose middle is `off` to one side.
 fn covered(r: f32, off: f32) -> f32 {
-    if (off <= 1.0 - r) {
-        return r * r;
+    if (off <= abs(1.0 - r)) {
+        return min(r * r, 1.0);
     }
     if (off >= 1.0 + r) {
         return 0.0;
@@ -285,34 +286,58 @@ fn covered(r: f32, off: f32) -> f32 {
     return (near + r * r * acos(clamp(y / r, -1.0, 1.0)) - y * sqrt(max(r * r - y * y, 0.0))) / PI;
 }
 
+// THE SPOKES of a ring stand at its waist end, from the floor to the hub, and are far too thin to see one by one: 112 of
+// 4 m and 37 lifts of 6 m on the largest. They are a veil there, closer the nearer the middle: at the floor they take
+// `frame.aside.z` of the way round, and at any other radius as many metres of a shorter one. Seen from the side their 4 m
+// of depth add to it.
+fn bars(slope: f32) -> f32 {
+    return frame.aside.z * (1.0 + 0.55 * slope);
+}
+
 // How bright the open end of the ship's rings is on the whole, seen `slope` times as far to the side as along the axis.
 // `end`: the brightness of a ring's end wall; `far`: of what closes the other end.
 //
 // Through an opening you see the ground on the far side, and past it the other end; with a ring inside, that one's end, its
 // side as far as the opening shows it, and through its own opening the same again. So the sum goes from the innermost out.
-fn open_end(o: Shape, slope: f32, end: vec3<f32>, far: vec3<f32>) -> vec3<f32> {
+// All that lies past the waist is seen through the spokes of both rings of the pair, and of the pairs outside it.
+fn open_end(o: Shape, slope: f32, by_stern: bool, end: vec3<f32>, far: vec3<f32>) -> vec3<f32> {
+    // The wall at the stern end; where a disc closes the rings it does not show.
+    let wall = select(frame.core.w, 0.0, o.disc > 0.0);
     var seen = vec3<f32>(0.0);
     var inner = vec4<f32>(0.0);
+    var floors = 0.0;
+    for (var k = 0u; k < TIERS; k++) {
+        floors += select(0.0, tables[TIERS_AT + k].x, ((o.pairs >> k) & 1u) == 1u);
+    }
     for (var k = 0u; k < TIERS; k++) {
         if (((o.pairs >> k) & 1u) == 0u) {
             continue;
         }
-        let ring = pair_of(o.length, k);
+        var ring = pair_of(o.length, k);
+        let share = clamp(bars(slope) * floors / ring.y, 1e-4, 0.3);
+        floors -= ring.y;
         // Lengths from here on are in the opening's radius.
-        let slant = slope / ring.y;
-        let past = covered(1.0, 2.0 * ring.z * slant);
+        let way_in = ring.y - select(0.0, wall, by_stern);
+        let slant = slope / way_in;
+        let past = covered(ring.y / way_in, 2.0 * ring.z * slant);
         if (inner.x == 0.0) {
-            seen = mix(o.ground, far, past);
+            let waist = covered(ring.y / way_in, ring.z * slant);
+            let shut = select(past - covered(1.0 - wall / way_in, 2.0 * ring.z * slant), 0.0, by_stern);
+            let veil = share * (4.0 + 2.0 * share * log(share));
+            seen = o.ground * (1.0 - waist) + mix(o.ground * (waist - past) + far * (past - shut) + o.inner * shut, o.inner * waist, veil);
         } else {
-            let r = inner.x / ring.y;
+            let r = inner.x / way_in;
             let back = (ring.z - inner.z) * slant;
             let its_end = covered(r, back);
             let room = asin(min(r, 1.0)) + r * sqrt(max(1.0 - r * r, 0.0)) - 2.0 * r * back - 0.5 * PI * r * r;
             let its_side = min(max(min(4.0 * r * inner.z * slant, room), 0.0) / PI, 1.0 - its_end);
             let hole = inner.y / inner.x;
             let left = 1.0 - its_end - its_side;
-            seen = its_end * mix(end, seen, hole * hole) + its_side * (o.inner + o.lamps) + min(1.0 - past, left) * o.ground + max(left - 1.0 + past, 0.0) * far;
+            let clear = max(1.0 - 2.0 * share / (1.0 + r), 0.0);
+            seen = its_end * mix(end, seen, hole * hole) + its_side * (o.inner + o.lamps) + min(1.0 - past, left) * o.ground
+                + max(left - 1.0 + past, 0.0) * mix(o.inner, far, clear * clear);
         }
+        ring.y = way_in;
         inner = ring;
     }
     return seen;
@@ -349,8 +374,9 @@ fn light_of(o: Shape, eye: vec3<f32>) -> vec3<f32> {
     if (has_rings && !(by_stern && has_disc)) {
         let end = o.hull * face + o.lamps;
         let far = select(vec3<f32>(0.0), o.inner, has_disc);
-        let hole = o.hole * o.hole;
-        all += (end * (o.outer * o.outer - hole) + open_end(o, vs / max(abs(va), 1e-4), end, far) * hole) * (PI * abs(va));
+        let way_in = o.hole - select(0.0, frame.core.w, by_stern);
+        let hole = way_in * way_in;
+        all += (end * (o.outer * o.outer - hole) + open_end(o, vs / max(abs(va), 1e-4), by_stern, end, far) * hole) * (PI * abs(va));
     }
     if (o.sail > 0.0) {
         // From the bow the ship stands before its sail: its end, and as much of its length as lies across it. From the stern
@@ -435,7 +461,14 @@ fn trace(o: Shape, p: vec3<f32>, d: vec3<f32>, sharp: f32) -> vec4<f32> {
     var first = 1e30;
     var seen = vec4<f32>(0.0);
 
-    // Each pair of rings, the widest first: its side, its end wall, or down its hole the ground on the far side.
+    // Where the line passes the waist, and how much of what is behind there the spokes leave to see.
+    let waist = -p.x / dx;
+    let out = max(length(p.yz + d.yz * waist), 1.0);
+    let spokes = bars(length(d.yz) / abs(dx));
+    var clear = 1.0;
+
+    // Each pair of rings, the widest first: its side, its end wall, down its hole the ground on the far side, or past that
+    // from within the wall at the stern end.
     var widest = true;
     for (var n = TIERS; n > 0u; n--) {
         if (((o.pairs >> (n - 1u)) & 1u) == 0u) {
@@ -460,7 +493,7 @@ fn trace(o: Shape, p: vec3<f32>, d: vec3<f32>, sharp: f32) -> vec4<f32> {
                     seen = vec4<f32>(lit * mix(1.0, blocks(ring, at, q, 24.0, sharp), 0.15) + o.lamps * blocks(ring, at, q, 96.0, sharp), 1.0);
                 }
             }
-        } else if (te > hull.x && te < hull.y && !(te > hole.x && te < hole.y)) {
+        } else if (te > hull.x && te < hull.y && length(p.yz + d.yz * te) > ring.y - select(0.0, frame.core.w, end < 0.0)) {
             if (te < first) {
                 first = te;
                 seen = vec4<f32>(o.hull * (star * max(o.sun.x * end, 0.0)) + o.lamps, 1.0);
@@ -470,6 +503,17 @@ fn trace(o: Shape, p: vec3<f32>, d: vec3<f32>, sharp: f32) -> vec4<f32> {
             let at = ring_at(ring, gx);
             let q = p.yz + d.yz * hole.y;
             seen = vec4<f32>(o.ground * select(mix(1.0, blocks(ring, at, q, 48.0, sharp), 0.5), 0.1, at.y < 0.0), 1.0);
+        } else if (dx < 0.0 && hole.x < hole.y) {
+            let t = (-ring.z - p.x) / dx;
+            let r = length(p.yz + d.yz * t);
+            if (t < first && r < ring.y && r > ring.y - frame.core.w) {
+                first = t;
+                seen = vec4<f32>(o.inner, 1.0);
+            }
+        }
+        if (out < ring.y) {
+            let left = max(1.0 - spokes * ring.y / out, 0.0);
+            clear *= left * left;
         }
         widest = false;
     }
@@ -503,9 +547,13 @@ fn trace(o: Shape, p: vec3<f32>, d: vec3<f32>, sharp: f32) -> vec4<f32> {
         let mast = round_hits(p, d, 20.0);
         let at = p.x + dx * mast.x;
         if (mast.x < mast.y && mast.x < first && at >= o.half && at <= o.half + o.mast) {
+            first = mast.x;
             let n = (p.yz + d.yz * mast.x) / 20.0;
             seen = vec4<f32>(o.hull * (star * max(dot(n, o.sun.yz), 0.0)), 1.0);
         }
+    }
+    if (clear < 1.0 && waist < first) {
+        seen = mix(vec4<f32>(o.inner, 1.0), seen, clear);
     }
     if (o.sail > 0.0) {
         let q = p + d * ((o.stern - p.x) / dx);

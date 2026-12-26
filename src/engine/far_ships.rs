@@ -86,6 +86,8 @@ struct FarFleet {
     /// What a shape is built with besides its record, metres: [`FarFrame`]'s `train` and `core`.
     train: [f32; 4],
     core: [f32; 4],
+    /// [`FarFrame`]'s `aside`, the third.
+    spokes: f32,
     /// reuse: site: where each ship was and how it moved when its slice was last worked out, one slice a frame; with
     /// reuse off every slice, every frame.
     at: Vec<Place>,
@@ -168,14 +170,17 @@ impl FarFleet {
         let floor_a_home = file.rings_of(ours).next().map_or(1.0, |(_, r)| std::f64::consts::TAU * r.radius_m * r.long_m / r.homes.max(1) as f64);
         let color = rgb(&file.lamps.color);
         let level = units((file.lamps.lumens_a_home / floor_a_home) as f32, color);
-        // How high a ring's roof stands over the floor.
-        let roof = file.build.shape.vaults().map_or(0.0, |v| v.spring_m + v.rise_m);
+        // How high the wall at a ring's stern end stands (as its roof's gutters), and how much of the way round its spokes take.
+        let wall = file.build.shape.vaults().map_or(0.0, |v| v.spring_m);
+        let s = &rules.structure;
+        let spokes = (s.spoke_width_m / s.spoke_every_m + s.spoke_lift_width_m / s.spoke_lift_every_m) as f32;
         let n = ships.ships.len();
         Ok(FarFleet {
             tables: card::tables(&hours, &sails, &tiers, &paints),
             lamps: color.map(|c| c * level),
             train: [rules.stack.total_m(), 2.0 * rules.bearing_gap_m + rules.hub_for(radius).length_m, rules.discs.gap_m, rules.discs.deep_m].map(|m| m as f32),
-            core: [rules.spine.radius_m, rules.mast.tip_m, rules.discs.past_floor_m, roof].map(|m| m as f32),
+            core: [rules.spine.radius_m, rules.mast.tip_m, rules.discs.past_floor_m, wall].map(|m| m as f32),
+            spokes,
             at: vec![[0.0; 6]; n],
             slices: [Slice::default(); SLICES],
             light: vec![LightRound::default(); SLICES],
@@ -405,7 +410,7 @@ impl FarFleet {
             train: self.train,
             core: self.core,
             craft: [craft.a_ship as f32, if by_a_star { day } else { 0.0 }, drive, craft.pushes_m_s2],
-            aside: [0.0; 4],
+            aside: [0.0, 0.0, self.spokes, 0.0],
             near: self.near.each_ref().map(|s| s.as_ref().map_or([0.0; 4], |s| [s.ship as f32 + 1.0, s.there, 0.0, 0.0])),
             slices: self.slices.each_ref().map(slice),
         }

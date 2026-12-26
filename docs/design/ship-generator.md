@@ -1409,7 +1409,9 @@ mesh: `crates/humanity-ship/src/ship_gen/outside.rs`. (Checked against the code 
   sight, and compares. On paper, over all kinds with every disc and sail: 2% off on the whole.
 - **The plan comes in under the shape,** in the same colors and turning the same way; then the shape goes. No plan has a
   sail, so the shape's stays, alone in its own plane, and takes over exactly as much as the shape gives up. A test lays
-  the plan's faces beside the shape and compares what they cover.
+  the plan's faces beside the shape and compares what they cover. 27 of 100 ships have no disc and are open right
+  through, so the shape has their spokes, too: 112 bars of 4 m and 37 lifts of 6 m on the largest ring, far too
+  thin to draw, so they are a veil that covers as much as they do.
 - **What makes near ships beautiful is not built here.** Their sails, colors and lamps take what the flower's own rung
   brings (docs/design/mothership-master-plan.md 1.33).
 - **Small craft** (`craft` in the file) fly round every ship over 8 pixels wide, twelve each, a spot of light each: half
