@@ -502,7 +502,7 @@ fn fs_cloud_light_bake(in: CloudScreenVsOut) -> @location(0) vec4<f32> {
     // by construction: no ray midpoint, no camera anywhere in this).
     let dirp = normalize(point);
     let reg = cloud_regime(cloud_type_coord(dirp, t, seed));
-    let wind_ang = t * cloud_wind_omega(reg.wind_lo);
+    let wind_ang = cloud_place_ang(t);
     // The weather tap's band limit is the lattice cell (190 m or 760 m),
     // both far below the 27.8 km weather texel, so mip 0, the same value
     // every near view sample uses.
@@ -589,7 +589,7 @@ fn fs_cloud_shade(in: CloudScreenVsOut) -> @location(0) vec4<f32> {
         let t = camera.sun_color.w;
         let seed = material.params.x;
         let reg = cloud_regime(cloud_type_coord(here, t, seed));
-        let cover = clamp(cloud_weather_alpha(here, t, seed, t * cloud_wind_omega(reg.wind_lo), 0.0, material.base_color.a)
+        let cover = clamp(cloud_weather_alpha(here, t, seed, cloud_place_ang(t), 0.0, material.base_color.a)
             + reg.cover_bias, 0.0, 1.0);
         let depth = reg.ext_km * (reg.h_hi - reg.h_lo) * (g_cloud_rt - g_cloud_rb) / g_cloud_upkm * 0.3;
         share = mix(share, cover, low);
@@ -731,7 +731,7 @@ fn fs_cloud_profile_bake(in: CloudScreenVsOut) -> @location(0) vec4<f32> {
     let coverage = material.base_color.a;
     let tc_c = cloud_type_coord(dir_c, t, seed);
     let reg = cloud_regime(tc_c);
-    let wind_ang = t * cloud_wind_omega(reg.wind_lo);
+    let wind_ang = cloud_place_ang(t);
     let wlod = max(log2(max(cell_km_lat / 27.8, 1.0)), 0.0);
     let bis = cloud_bisect_index();
     let detail_amt = select(1.0, 0.0, bis == 1u);

@@ -12665,6 +12665,15 @@ spot. Black space counted as such a thing, so where the first of the twelve fell
 `the_sea_has_no_circle_inside_earths_edge`. Neither run nor seen in the game yet. What lies in the shade itself is lifted as before, so
 Earth's evening side is still a little brighter than a camera would show it.
 
+## BUG-NEW-50: Clouds' shadows wander away from their clouds, and the sky tears the longer the game runs
+
+**Found 2026-12-26** (session "Light and surfaces"), in the picture of Earth from 6,000 km: dark patches with no cloud over them.
+**Cause:** the clouds' places drifted by their family's own wind, 3 to 28 m/s, while the families' places and the shadows on far
+ground drifted by 127 m/s. After an hour a shadow lay 400 km from its cloud. Where two families met, their winds pulled the pattern
+apart a little further every minute, and the grain inside a cloud was pulled apart by height as well.
+**Mended:** all of it drifts by one angle, 8 m/s at the equator (`cloud_place_ang`, `40-clouds.wgsl` and `clouds.rs`); the families'
+winds are gone. Test: `clouds_and_their_shadows_drift_as_one`. Not seen in the game yet.
+
 ## BUG-NEW-49: the new clouds were flat white, with no shaded side (FIXED 2026-12-26, found 2026-12-26)
 
 **Symptom:** at Ultra the clouds had real shapes, but every one was paper white; at a quarter of the exposure they still were.

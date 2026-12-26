@@ -60,12 +60,14 @@ the machinery below exists to get a converged, stable picture without paying for
   the slab, not by the shell.
 - **The coverage field.** Where clouds are is a weather field: either the procedural five-octave field
   or the live satellite map (section 2.5), warped by synoptic storms and jet shear
-  (`cloud_synoptic_warp`) and advected by the wind.
+  (`cloud_synoptic_warp`). All of it drifts as one, 8 m/s at the equator (`cloud_place_ang`): the clouds,
+  their families, their inner grain and their shadows on far ground (2026-12-26; before, each had a
+  wind of its own, and hours of play tore them apart).
 - **Seven families, blended.** A low-frequency type field picks the family at each place. Seven
   overlapping weights (cirrus, altocumulus, cumulus, cumulonimbus, stratus, nimbostratus,
   stratocumulus; `clouds::cloud_regime_weights`, `clouds.rs:570`) blend per-family tables
   (`CloudRegime`, `:520`): height band, opacity, coverage bias, edge fray, stretch, filaments, tint,
-  physical extinction per km (cumulus 45, cirrus 1.2), base undulation and wind at the band's bottom
+  physical extinction per km (cumulus 45, cirrus 1.2), base undulation
   and top. The tables are code, mirrored byte for byte between `clouds.rs` and `40-clouds.wgsl`.
 - **The body.** At High, a cloud's shape is carved out of two noise volumes baked at startup by
   `cloud_noise.rs`: SHAPE 384 cubed (Perlin-Worley plus Worley octaves) and DETAIL 256 cubed

@@ -41,6 +41,7 @@
 #[cfg(test)]
 use super::clouds::cloud_alpha_from_field;
 use super::clouds::{
+    cloud_place_ang,
     cloud_hg, cloud_noise, cloud_synoptic_warp, cloud_weather_window, cloud_regime, cloud_rot_x, cloud_rot_y,
     cloud_scatter_energy, CloudRegime, CLOUD_AMB_BASE, CLOUD_AMB_BOUNCE, CLOUD_AMB_TOP,
     CLOUD_BAND_STRETCH, CLOUD_DRIFT_CROSS, CLOUD_FIELD_HI, CLOUD_FIELD_LO, CLOUD_NIGHT_FLOOR,
@@ -265,13 +266,6 @@ struct CarveOut {
 }
 
 impl<'a> CloudRefCtx<'a> {
-    fn wind_omega(&self, mps: f32) -> f32 {
-        // material.params2.z = planet radius km = 1 / upkm (always > 0.5 for
-        // any real planet, so the legacy CLOUD_DRIFT_ZONAL branch never
-        // applies here).
-        mps * self.upkm / 1000.0
-    }
-
     /// The five-octave PINNED weather field (cloud_weather_adv with
     /// bypass = 1: pure procedural, no MODIS term).
     fn weather_pinned(&self, dir: [f32; 3], drift_ang: f32) -> f32 {
@@ -286,8 +280,7 @@ impl<'a> CloudRefCtx<'a> {
         if height_band(h, reg.h_lo, h_hi_max) <= 0.002 || wa <= 0.003 {
             return CarveOut { carve: 0.0, ps: p, h, crown: 0.0 };
         }
-        let omega_c = self.wind_omega(mixf(reg.wind_lo, reg.wind_hi, h));
-        let ps0 = cloud_rot_y(p, self.t * omega_c);
+        let ps0 = cloud_rot_y(p, cloud_place_ang(self.t));
         let ps = stretch_domain(ps0, v3_norm(p), reg.stretch);
         let shape_freq = 1.0 / (CLOUD_SHAPE_TILE_KM * self.upkm);
         let s = self
@@ -350,7 +343,7 @@ impl<'a> CloudRefCtx<'a> {
         // Both near bands sample the drifted-but-UNSTRETCHED domain.
         let pu0 = cloud_rot_y(
             p,
-            self.t * self.wind_omega(mixf(reg.wind_lo, reg.wind_hi, cs.h)),
+            cloud_place_ang(self.t),
         );
         if detail_amt > 0.01 {
             let detail_freq = 1.0 / (CLOUD_DETAIL_TILE_KM * self.upkm);
@@ -464,7 +457,7 @@ impl<'a> CloudRefCtx<'a> {
         // and this twin never saw it because the canonical vantages PIN the
         // type). The regime is direct here for the same reason.
         let reg = cloud_regime(self.type_pin);
-        let wind_ang = self.t * self.wind_omega(reg.wind_lo);
+        let wind_ang = cloud_place_ang(self.t);
         let wa_at = move |me: &Self, p: [f32; 3]| -> f32 {
             clampf(
                 cloud_weather_window(me.weather_pinned(v3_norm(p), wind_ang), me.coverage)
@@ -903,7 +896,7 @@ mod debug_probe {
             "regime: h_lo {} h_hi {} cover_bias {} fray {} fine {} ext {}",
             reg.h_lo, reg.h_hi, reg.cover_bias, reg.fray, reg.fine, reg.ext_km
         );
-        let wind_ang = ctx.t * ctx.wind_omega(reg.wind_lo);
+        let wind_ang = cloud_place_ang(ctx.t);
         // Weather across 20 directions near the camera column.
         let mut was = vec![];
         for i in 0..20 {
@@ -1119,8 +1112,7 @@ mod debug_probe5 {
             let r = rb + (rt - rb) * h;
             let p = [dir[0] * r, dir[1] * r, dir[2] * r];
             // replicate carve internals
-            let omega = reg.wind_lo * upkm / 1000.0 * 0.0 + (reg.wind_lo + (reg.wind_hi - reg.wind_lo) * h) * upkm / 1000.0;
-            let ps0 = cloud_rot_y(p, t * omega);
+            let ps0 = cloud_rot_y(p, cloud_place_ang(t));
             let ps = stretch_domain(ps0, v3_norm(p), reg.stretch);
             let s = vol.sample([ps[0]*shape_freq, ps[1]*shape_freq, ps[2]*shape_freq]);
             let lofi = s[1]*0.625 + s[2]*0.25 + s[3]*0.125;
@@ -1403,7 +1395,7 @@ impl<'a> CloudRefCtx<'a> {
         }
         let seg = m1 - m0;
         let reg = cloud_regime(self.type_pin);
-        let wind_ang = self.t * self.wind_omega(reg.wind_lo);
+        let wind_ang = cloud_place_ang(self.t);
         let wa_at = |me: &Self, p: [f32; 3]| -> f32 {
             clampf(
                 cloud_weather_window(me.weather_pinned(v3_norm(p), wind_ang), me.coverage)
@@ -1664,7 +1656,7 @@ mod tau_probe {
             step_km: 0.004, sun_step_km: 0.008,
         };
         let reg = cloud_regime(ctx.type_pin);
-        let wind_ang = ctx.t * ctx.wind_omega(reg.wind_lo);
+        let wind_ang = cloud_place_ang(ctx.t);
         let wa_at = |me: &CloudRefCtx, p: [f32; 3]| -> f32 {
             clampf(
                 cloud_weather_window(me.weather_pinned(v3_norm(p), wind_ang), me.coverage)
@@ -1782,7 +1774,7 @@ mod field_map {
             step_km: 0.004, sun_step_km: 0.008,
         };
         let reg = cloud_regime(ctx.type_pin);
-        let wind_ang = ctx.t * ctx.wind_omega(reg.wind_lo);
+        let wind_ang = cloud_place_ang(ctx.t);
         let (w, h) = (768usize, 384usize);
         let mut img = vec![0u8; w * h];
         // A ~1500 km patch around lat 47.6 lon -122.7 (2 km/px).
@@ -1863,7 +1855,7 @@ mod overhead_profile {
         // Straight-up ray in planet frame from the camera.
         let up = v3_norm(ro);
         let reg = cloud_regime(ctx.type_pin);
-        let wind_ang = ctx.t * ctx.wind_omega(reg.wind_lo);
+        let wind_ang = cloud_place_ang(ctx.t);
         println!("cam r {:.7} rb {:.7} rt {:.7} type_pin {:.2} cov {:.2} clock {:.1}",
             v3_len(ro), ctx.rb, ctx.rt, ctx.type_pin, ctx.coverage, ctx.t);
         println!("reg: h {:.3}..{:.3} fine {:.2} fray {:.2}", reg.h_lo, reg.h_hi, reg.fine, reg.fray);

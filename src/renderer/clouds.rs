@@ -225,6 +225,14 @@ pub const CLOUD_BAND_STRETCH: f32 = 1.75;
 /// the two octave sets. Different axes + different speeds = the summed
 /// field morphs rather than rotating as one piece.
 pub const CLOUD_DRIFT_ZONAL: f32 = 0.00002;
+/// How fast the places of the clouds drift, all as one, in radians a second: 8 m/s at the equator.
+pub const CLOUD_PLACE_DRIFT: f32 = 0.000_001_255_7;
+
+/// Mirrors `cloud_place_ang`: how far the clouds' places have drifted by `t` seconds.
+pub fn cloud_place_ang(t: f32) -> f32 {
+    t * CLOUD_PLACE_DRIFT
+}
+
 pub const CLOUD_DRIFT_CROSS: f32 = -0.000012;
 /// Mirrors `CLOUD_SHADOW_STEP` / `CLOUD_SHADOW_STRENGTH` /
 /// `CLOUD_SHADOW_SHARP`: the one-tap self-shadow lookup toward the sun.
@@ -557,13 +565,6 @@ pub struct CloudRegime {
     /// (stratocumulus/nimbostratus), near zero for flat-based convective
     /// families whose base is the lifting condensation level.
     pub base_drop: f32,
-    /// Per-family wind at the band bottom, m/s (phase 7 motion): stratus
-    /// ambles at 3, cirrus rides the jet at 28. Replaces the single
-    /// solid-body CLOUD_DRIFT_ZONAL (127 m/s equatorial) on the High path.
-    pub wind_lo: f32,
-    /// Wind at the band top, m/s - the carve mixes lo..hi by the sample's
-    /// band height, so tower tops outrun their bases (shear skew).
-    pub wind_hi: f32,
 }
 
 /// Dot of a 7-weight vector with a per-regime parameter table (v0.893).
@@ -627,8 +628,6 @@ pub fn cloud_regime(tc: f32) -> CloudRegime {
         ext_km: dot7(w, [1.2, 8.0, 45.0, 60.0, 22.0, 30.0, 20.0]),
         base_drop: dot7(w, [0.0, 0.50, 0.10, 0.20, 0.30, 0.80, 1.00]),
         // Phase 7 motion: keep byte-identical with the WGSL t_wlo / t_whi.
-        wind_lo: dot7(w, [28.0, 11.0, 5.0, 8.0, 3.0, 8.0, 6.0]),
-        wind_hi: dot7(w, [60.0, 22.0, 10.0, 20.0, 7.0, 16.0, 11.0]),
     }
 }
 
@@ -685,10 +684,7 @@ pub fn cloud_synoptic_warp(dir: [f32; 3], drift_ang: f32, seed: f32) -> [f32; 3]
 /// Mirrors `cloud_type_coord`: two low-frequency octaves -> the [0,1] type
 /// coordinate that selects the cloud family at a planet-fixed direction.
 pub fn cloud_type_coord(dir: [f32; 3], t: f32, seed: f32) -> f32 {
-    let d = cloud_rot_y(
-        cloud_synoptic_warp(dir, t * CLOUD_DRIFT_ZONAL, seed),
-        t * CLOUD_DRIFT_ZONAL,
-    );
+    let d = cloud_rot_y(cloud_synoptic_warp(dir, cloud_place_ang(t), seed), cloud_place_ang(t));
     let a = cloud_noise(d, CLOUD_TYPE_FREQ, seed + 211.0);
     let b = cloud_noise(d, CLOUD_TYPE_FREQ2, seed + 331.0);
     (0.62 * a + 0.38 * b).clamp(0.0, 1.0)
@@ -1058,6 +1054,7 @@ mod tests {
             ("CLOUD_JET_WIDTH", CLOUD_JET_WIDTH),
             ("CLOUD_JET_SHEAR", CLOUD_JET_SHEAR),
             ("CLOUD_DRIFT_ZONAL", CLOUD_DRIFT_ZONAL),
+            ("CLOUD_PLACE_DRIFT", CLOUD_PLACE_DRIFT),
             ("CLOUD_DRIFT_CROSS", CLOUD_DRIFT_CROSS),
             ("CLOUD_SHADOW_STEP", CLOUD_SHADOW_STEP),
             ("CLOUD_SHADOW_STRENGTH", CLOUD_SHADOW_STRENGTH),
@@ -1491,27 +1488,20 @@ mod tests {
         );
     }
 
+    /// The clouds' places, their families and the shadows they throw on far ground all drift by one angle, so a shadow stays under its
+    /// cloud however long the game runs. Each is asked in the shader with `cloud_place_ang` and nothing else.
     #[test]
-    fn regime_winds_follow_the_real_ladder() {
-        // Phase 7 motion: family winds must sit in the real bands -
-        // cirrus rides the jet, low decks amble - and every blend must
-        // carry positive shear (tops outrun bases). The old single
-        // CLOUD_DRIFT_ZONAL was 127 m/s at the equator for everything.
-        let cirrus = cloud_regime(0.0);
-        let cumulus = cloud_regime(0.33);
-        let stratus = cloud_regime(0.67);
-        assert!(cirrus.wind_lo > 20.0, "cirrus too slow: {}", cirrus.wind_lo);
-        assert!(
-            cumulus.wind_lo > 2.0 && cumulus.wind_lo < 10.0,
-            "cumulus base wind off: {}",
-            cumulus.wind_lo
-        );
-        assert!(stratus.wind_lo < 6.0, "stratus too fast: {}", stratus.wind_lo);
-        assert!(stratus.wind_hi < 20.0, "stratus top too fast: {}", stratus.wind_hi);
-        for tc in [0.0f32, 0.17, 0.33, 0.5, 0.67, 0.83, 1.0] {
-            let r = cloud_regime(tc);
-            assert!(r.wind_hi > r.wind_lo, "no wind shear at tc {tc}");
-            assert!(r.wind_hi < 70.0, "unphysical wind at tc {tc}: {}", r.wind_hi);
+    fn clouds_and_their_shadows_drift_as_one() {
+        let (t, seed) = (36_000.0, 42.0);
+        for d in sample_dirs(60) {
+            let (later, there) = (cloud_type_coord(d, t, seed), cloud_type_coord(cloud_rot_y(d, cloud_place_ang(t)), 0.0, seed));
+            assert!((later - there).abs() < 2.0e-3, "after ten hours the family is what it was where the cloud came from: {later} and {there}");
+        }
+        let shader = |f: &str| std::fs::read_to_string(format!("{}/assets/shaders/pbr/{f}", env!("HUMANITY_REPO_ROOT"))).expect("the clouds' shader");
+        for f in ["40-clouds.wgsl", "45-cloud-temporal.wgsl"] {
+            let s = shader(f);
+            let other: Vec<&str> = s.lines().map(str::trim).filter(|l| l.starts_with("let wind_ang = ") && *l != "let wind_ang = cloud_place_ang(t);").collect();
+            assert!(other.is_empty() && s.contains("let wind_ang = cloud_place_ang(t);"), "{f}: {other:?}");
         }
     }
 
