@@ -911,7 +911,7 @@ fn fs_cloud_profile_bake(in: CloudScreenVsOut) -> @location(0) vec4<f32> {
         // the built part is zero, and Rust orders a FILL of every level plus
         // a fast global pass once the calibration lands.
         let arch_i = cv2_arch_index(tc_c);
-        if (material.params.y >= 2.5 && arch_i >= 0 && cloud_profile_flag(8)) {
+        if (cloud_are_made() && arch_i >= 0 && cloud_profile_flag(8)) {
             // The cv2 grid this family places on (41-cloud-bodies.wgsl: cells
             // of g km, longitude cells scaled by 1 / cos(lat)), and this
             // profile cell's extent in cv2 grid coordinates at the centre
@@ -1023,7 +1023,7 @@ fn fs_cloud_profile_bake(in: CloudScreenVsOut) -> @location(0) vec4<f32> {
                     if (wa_i <= 0.02) {
                         continue;
                     }
-                    let pl = cv2_place(ci, cj, arch_i, wa_i, g_km);
+                    let pl = cv2_place(ci, cj, arch_i, wa_i, g_km, 1.0);
                     if (!pl.present) {
                         continue;
                     }

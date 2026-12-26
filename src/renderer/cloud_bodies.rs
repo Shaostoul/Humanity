@@ -238,6 +238,52 @@ mod tests {
         }
     }
 
+    fn part(file: &str) -> String {
+        std::fs::read_to_string(format!("{}/assets/shaders/pbr/{file}", env!("HUMANITY_REPO_ROOT"))).expect("a shader part").replace("\r\n", "\n")
+    }
+
+    fn number(shader: &str, name: &str) -> f32 {
+        let from = shader.split_once(&format!("const {name}: f32 = ")).unwrap_or_else(|| panic!("no {name}")).1;
+        from.split_once(';').expect("its end").0.parse().expect("a number")
+    }
+
+    /// High is what most people see. Until 2026-12-26 only Ultra drew these; High carved its clouds out of noise, white balls from near by.
+    #[test]
+    fn high_and_ultra_draw_the_made_clouds() {
+        let bodies = part("41-cloud-bodies.wgsl");
+        let own = bodies.split_once("fn cloud_are_made() -> bool {").expect("who draws them").1;
+        let least: f32 = own.split_once("material.params.y >= ").expect("by the quality").1.split_once(';').expect("its end").0.parse().expect("a number");
+        for (quality, made) in [("low", false), ("medium", false), ("high", true), ("ultra", true)] {
+            assert_eq!(crate::renderer::clouds::quality_param(quality) >= least, made, "{quality}");
+        }
+        for file in ["40-clouds.wgsl", "45-cloud-temporal.wgsl"] {
+            assert!(!part(file).contains("material.params.y >= 2.5"), "{file} asks for Ultra by itself");
+        }
+    }
+
+    /// A ray gathers the clouds of nine cells round the middle of a stretch. One that reached into the stretch from a cell farther off would be
+    /// cut off straight, as was seen in the game on 2026-12-26.
+    #[test]
+    fn no_cloud_reaches_in_from_beyond_the_cells_looked_at() {
+        let shader = part("41-cloud-bodies.wgsl");
+        let of = |name| number(&shader, name);
+        // From the middle to the nearest such cell's middle is a cell and a half; it may stand aside from there, and be this wide.
+        let nearest = 1.5 - 0.5 * of("CLOUD_V2_JITTER") - of("CLOUD_V2_ROW_WANDER") - 0.5 * of("CLOUD_V2_MAX_CELL_SPAN");
+        assert!(0.5 * of("CLOUD_V2_STRETCH") <= nearest, "a stretch may be {} cells long", 2.0 * nearest);
+        assert!(shader.contains("let half_cells = select(0.0, 0.5 * left_m / small_m, along);"), "the cells lie round its middle");
+    }
+
+    /// To eyes that have got used to a violet evening white looks green: with the Sun down a cloud's shade has the sky's colour whole.
+    #[test]
+    fn with_the_sun_down_clouds_have_the_skys_colour() {
+        for file in ["40-clouds.wgsl", "41-cloud-bodies.wgsl"] {
+            let shader = part(file);
+            assert!(shader.contains("own_hue, 0.55 + 0.45 * alone)"), "{file}: the shade");
+            assert!(shader.contains("mix(vec3<f32>(1.0), own_hue, alone)"), "{file}: what the ground sends up");
+        }
+        assert!(part("08-sky-light.wgsl").contains("let shadowed = 1.0 - smoothstep(-0.07, -0.005, dot(up, true_sun()));"), "low air lies in the Earth's shadow");
+    }
+
     #[test]
     fn half_precision_keeps_both_signs() {
         for (v, bits) in [(1.0, 0x3c00), (-1.0, 0xbc00), (0.5, 0x3800), (-0.25, 0xb400), (0.0, 0)] {

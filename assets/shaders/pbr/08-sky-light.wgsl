@@ -253,6 +253,14 @@ fn haze_light(dir: vec3<f32>, up: vec3<f32>) -> vec3<f32> {
     var clear = vec3<f32>(0.0);
     if (has_sky()) {
         clear = under_clouds(sky_at(dir, up, HAZE_V), up, here);
+        // After sunset the low air lies in the Earth's shadow, and only the sky's light reaches it: the glow over the horizon is
+        // the high air's alone.
+        let shadowed = 1.0 - smoothstep(-0.07, -0.005, dot(up, true_sun()));
+        if (shadowed > 0.0) {
+            let from_all = under_clouds(sky_level(), up, here);
+            let lum = vec3<f32>(0.2126, 0.7152, 0.0722);
+            clear = mix(clear, from_all * min(1.0, dot(clear, lum) / max(dot(from_all, lum), 1.0e-12)), shadowed);
+        }
     }
     if (w <= 0.0) {
         return clear;

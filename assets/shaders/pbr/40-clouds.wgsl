@@ -2532,7 +2532,7 @@ fn cloud_carve(
     // which we must not pay for in clear sky.
     let h_hi_max = min(reg.h_hi + 0.8 * (reg.h_hi - reg.h_lo), 1.0);
     // A made cloud has its own base and top: the band is the noise's alone.
-    let made = material.params.y >= 2.5 && g_v2_allowed;
+    let made = cloud_are_made() && g_v2_allowed;
     if ((!made && cloud_height_band(h, reg.h_lo, h_hi_max) <= 0.002) || wa <= 0.003) {
         return CloudSample(0.0, p, h, 0.0, 1.0, 0.0, 0.0);
     }
@@ -2540,7 +2540,6 @@ fn cloud_carve(
     // more the longer the game ran.
     // The made cloud comes first: where it alone counts, the noise one is not worked out (up to five readings of its volumes a place).
     let lodf = lodb + g_lod_jitter * 0.35;
-    let sheet_w = smoothstep(0.60, 0.90, material.base_color.a);
     var v2_w = 0.0;
     var built = 0.0;
     var alone = false;
@@ -2553,14 +2552,16 @@ fn cloud_carve(
         let w_foot = 1.0 - smoothstep(CLOUD_V2_FADE_LO, CLOUD_V2_FADE_HI, lodf);
         v2_w = smoothstep(0.20, 0.30, tc_v2) * w_foot;
         g_v2_w = v2_w;
+        g_cv2_stretch = reg.stretch;
+        g_cv2_reg_mid = 0.5 * (reg.h_lo + reg.h_hi);
         built = cloud_v2_body(p_l, wa, tc_v2, lodb);
-        alone = v2_w >= 1.0 && sheet_w <= 0.0;
+        alone = v2_w >= 1.0;
         if (alone && built <= 0.001) {
             return CloudSample(0.0, p, h, 0.0, 1.0, 0.0, 0.0);
         }
     }
     let ps0 = cloud_rot_y(p_l, cloud_place_ang(t));
-    let ps = cloud_stretch_domain(ps0, normalize(p), reg.stretch);
+    let ps = cloud_stretch_domain(ps0, normalize(ps0), reg.stretch);
     // ── HEIGHT-VARYING DOMAIN WARP (v0.1278, design 2c, dev pad bit 12) ──
     // The residual hunt named the rosette: every coverage field has a
     // horizontal correlation length (finest shape Worley cell 5.6 km) far
@@ -2721,8 +2722,7 @@ fn cloud_carve(
     let h_hi_eff = min(h_hi_thin + tower * 0.8 * h_span, 1.0);
     let band = cloud_height_band(h, reg.h_lo, h_hi_eff);
     if (made && lodf < CLOUD_V2_FADE_HI) {
-        let fused = mix(built, max(built, body * band), sheet_w);
-        body = mix(body, fused, v2_w);
+        body = mix(body, built, v2_w);
         if (body <= 0.001) {
             return CloudSample(0.0, ps, h, 0.0, 1.0, 0.0, 0.0);
         }
@@ -4659,6 +4659,12 @@ fn cloud_sky_hue(level: vec3<f32>) -> vec3<f32> {
     let l = level + CLOUD_SKY_HUE * 1.0e-9;
     return l / max(l.x, max(l.y, l.z));
 }
+/// How far the sky is a cloud's only light, 0 to 1. By day the Sun's light that went through many clouds makes their shade whiter than the
+/// sky; with the Sun down it has the sky's own colour whole: to eyes that have got used to a violet evening white looks green.
+/// `sun` and `sky`: how much of either there is.
+fn cloud_sky_alone(sun: f32, sky: f32) -> f32 {
+    return smoothstep(0.2, 1.0, sky / max(sun, 1.0e-9));
+}
 struct FrShade {
     c: vec3<f32>,       // the sample's radiance (before the trans * a_i weight)
     sun_l: f32,         // luminance of the direct term (map_diag sun channel)
@@ -4702,7 +4708,7 @@ fn cloud_fr_shade(a: FrShadeIn) -> FrShade {
     // two-stream diffusion floor, which is the multiple scattering that
     // powder is an ad-hoc stand-in for. The noise path keeps it, its look
     // being calibrated around it.
-    let powder = select(powder_raw, 1.0, material.params.y >= 2.5);
+    let powder = select(powder_raw, 1.0, cloud_are_made());
     let pw = mix(powder, 1.0, a.powder_gate);
     // 12f: the VERTICAL column depth above this sample (plane-parallel
     // estimate from the local density and the column's own band top) -
@@ -4737,7 +4743,7 @@ fn cloud_fr_shade(a: FrShadeIn) -> FrShade {
     // the factors pw and pw_a apply above). The else arm is the point law.
     var direct = 0.0;
     if (CLOUD_STEP_LIGHT) {
-        let pk = select(CLOUD_POWDER_STRENGTH, 0.0, material.params.y >= 2.5)
+        let pk = select(CLOUD_POWDER_STRENGTH, 0.0, cloud_are_made())
             * (1.0 - a.powder_gate) * (1.0 - prof);
         direct = cloud_scatter_energy_step(a.tau_n, a.tau, a.dtau, a.cos_vs, tau_vert, pk) + e_ms;
     } else {
@@ -4784,9 +4790,12 @@ fn cloud_fr_shade(a: FrShadeIn) -> FrShade {
     // Increment A4: blue is a 150-300 m surface phenomenon; deep interior
     // is achromatic and lit by the solar diffuse field (e_ms), so the sky
     // and bounce ambient fade with burial.
-    let sky_hue = mix(mix(vec3<f32>(1.0), cloud_sky_hue(sky_light), 0.55), vec3<f32>(1.0), prof);
+    let own_hue = cloud_sky_hue(sky_light);
+    let lum_sky = dot(sky_light, vec3<f32>(0.2126, 0.7152, 0.0722)) / CLOUD_AMB_TOP;
+    let alone = cloud_sky_alone(dot(a.sun_energy, vec3<f32>(0.2126, 0.7152, 0.0722)) * a.day, lum_sky);
+    let sky_hue = mix(mix(vec3<f32>(1.0), own_hue, 0.55 + 0.45 * alone), vec3<f32>(1.0), prof);
     let amb_col = (sky_hue * amb_h
-        + vec3<f32>(0.98, 0.94, 0.88)
+        + vec3<f32>(0.98, 0.94, 0.88) * mix(vec3<f32>(1.0), own_hue, alone)
             * (CLOUD_AMB_BOUNCE * (1.0 - a.h) * bounce_t)) * (1.0 - prof);
 
     // Crevice occlusion (v0.1011): the puff cavity field darkens the
@@ -4893,7 +4902,6 @@ fn cloud_fr_shade(a: FrShadeIn) -> FrShade {
     let ao_amb = cav_amb * crown_amb * pouch_amb;
     // With the Sun down at the camera the sky still lights a cloud: its top shows at least what a
     // white level surface does under that sky (2026-12-22, BUG-141).
-    let lum_sky = dot(sky_light, vec3<f32>(0.2126, 0.7152, 0.0722)) / CLOUD_AMB_TOP;
     let sun_lum = max(dot(a.sun_energy, vec3<f32>(0.2126, 0.7152, 0.0722)) * a.day, lum_sky);
 
     let c_i = material.base_color.rgb
@@ -5369,7 +5377,23 @@ fn cloud_march_near(
     var wx_a = vec2<f32>(0.0);
     var wx_b = vec2<f32>(0.0);
     g_type_here = -1.0;
-    if (est && m0 <= 1.0e-6) {
+    // Where a ray meets made clouds alone their own march does it all.
+    var steps = CLOUD_STEP_ITER_CAP;
+    if (cloud_are_made() && g_v2_allowed) {
+        g_cv2_stretch = reg.stretch;
+        g_cv2_reg_mid = 0.5 * (reg.h_lo + reg.h_hi);
+        let made = cloud_made_march(ro, rd, m0, m1, jitter, pix_ang, reg, sigma_v, coverage, sun_local, cos_vs, sun_energy);
+        if (made.whole) {
+            steps = 0;
+            g_ms_on = 1.0;
+            acc = made.light;
+            acc_w = made.weight;
+            trans = made.trans;
+            first_t = made.first_t;
+            acc_d = made.first_t * made.weight;
+        }
+    }
+    if (steps > 0 && est && m0 <= 1.0e-6) {
         // The eye is inside the slab: one tap AT the eye primes the state so
         // the first step is already MFP-refined and no entry ever fires at
         // t = 0 - the behind-the-eye integration the operator sees as the
@@ -5389,7 +5413,7 @@ fn cloud_march_near(
         step_prev = g_v2_step_m;
         top_prev = g_v2_top_m;    // D3 (b): the eye tap's winner, same lag as sdf_prev
     }
-    for (var i = 0; i < CLOUD_STEP_ITER_CAP; i = i + 1) {
+    for (var i = 0; i < steps; i = i + 1) {
         if (t_cur >= m1) {
             break;
         }

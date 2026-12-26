@@ -12670,6 +12670,34 @@ spot. Black space counted as such a thing, so where the first of the twelve fell
 `the_sea_has_no_circle_inside_earths_edge`. Neither run nor seen in the game yet. What lies in the shade itself is lifted as before, so
 Earth's evening side is still a little brighter than a camera would show it.
 
+## BUG-NEW-54: at High, clouds turned into white balls when you came near (FIXED 2026-12-26, found 2026-12-23)
+
+**Found** by the operator, in a video of a landing: "Clouds need a lot of work. In the video you can see they turned to spheres when I
+approached."
+**Cause:** at High a cloud was carved out of noise whose finest cells are half a kilometre wide and more: near by one cell filled the view.
+Ultra had made clouds, at 74 to 132 ms, and those stood alone in a slanting grid.
+**Mended:** High and Ultra both draw bodies made ahead by the physics of rising damp air, in clumps of all sizes, with a march of their own
+(`cloud_made_march`, 41-cloud-bodies.wgsl): 15 to 24 ms at High where the noise took 10 to 18, 26 to 51 at Ultra. Seen in the game at both, from the sea, from
+5 to 150 km up, at noon, dusk and night, and in every heaped family. Tests: `high_and_ultra_draw_the_made_clouds`,
+`no_cloud_reaches_in_from_beyond_the_cells_looked_at`.
+
+## BUG-NEW-55: the deep sea had turquoise blotches, and the Sun's glitter was an even white ball with ribs (FIXED 2026-12-26, found 2026-12-26)
+
+**Found** by session "Light and surfaces" from 40 to 300 km over the middle of the Atlantic, where it is 5 km deep.
+**Cause:** the green of living water was laid out by noise alone, everywhere and strongly. The glitter was as wide in every place, and three
+made-up long waves, one of them 2 km long, ribbed it.
+**Mended** (90-fragment-main.wgsl, 20-surface-detail.wgsl): green over the shelves and in the cold seas, faint elsewhere; the wind blows in gusts and lulls
+kilometres wide (`g_sea_gust`), which draws streaks through the glitter; the long waves are a third as steep. Seen in the game from the same places.
+
+## BUG-NEW-56: after sunset clouds were olive green, the haze below glowed, and white specks stood at clouds' edges (FIXED 2026-12-26, found 2026-12-26)
+
+**Found** by session "Light and surfaces", half an hour after sunset, from the sea and from 5 km up.
+**Cause:** eyes that have got used to a violet evening take violet for white, so what is white looks green to them, and a cloud's shade was 45% white. The
+haze in front of far things had the glow of the sky over the horizon though the low air lay in the Earth's shadow. A ray that met next to nothing of a cloud
+had no distance for it, and the haze was reckoned with less than none.
+**Mended:** with the Sun down a cloud's shade has the sky's colour whole (`cloud_sky_alone`), the low air is lit by the whole sky and not by the glow
+(`haze_light`, 08-sky-light.wgsl), and such a ray sees no cloud. Seen in the game from the same places. Test: `with_the_sun_down_clouds_have_the_skys_colour`.
+
 ## BUG-NEW-52: clouds' shadows on the ground were small black squares (FIXED 2026-12-26, found 2026-12-26)
 
 **Found** by session "Light and surfaces" over the Sahara: clouds a kilometre wide with a few black squares of 150 m between them.
@@ -12692,8 +12720,8 @@ Test: the Moon's in key_lights.rs, which reads both files.
 **Cause:** the clouds' noise has cells 45 km wide with a sharp edge. Near by they are broken up by finer noise; from thousands of
 kilometres that is gone and the bare cells are left. The weather over them showed its noise's squares as well.
 **Mended:** a flow of four curls draws the weather out into bands and swirls (`cloud_flow`), and from 700 km on nothing is marched:
-the cover is drawn as a thin sheet with thin edges (`42-cloud-far.wgsl`), from 250 to 700 km both, each by its share. Drawn with the
-shader's own functions on the processor, from 400 to 12,000 km; not seen in the game yet. Tests:
+the cover is drawn as a thin sheet with thin edges (`42-cloud-far.wgsl`). Since that evening from 170 km on, with both from 50 to 170, each
+by its share. Seen in the game from 110 to 42,000 km. Tests:
 `from_far_away_clouds_are_a_cover_and_not_a_march`, `the_flow_follows_the_noise_it_is_made_of`.
 
 ## BUG-NEW-50: Clouds' shadows wander away from their clouds, and the sky tears the longer the game runs
