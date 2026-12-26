@@ -1541,9 +1541,9 @@ The sums and pictures are in [the study](../reference/research/2026-12-23-mother
 ### 1.33 Asked for 2026-12-25: the arrival, a film first and then the way every player comes in
 
 The operator: "a 3 second fly in from a far distance to the front of the undeployed solar sail mothership. Sit there for 3 seconds in the front slowly flying across. See ships flying in/out. The rings rotating. Then 3 seconds, probably more
-(figure out the best pacing for everything) flying around the ship quite close as the solar sails are deploying way faster than the hours it takes. We could say it is a time lapse. ... By the time we finish the full loop we get clearance to dock and fly in." And: "Be raised up a bit so its not it directly on. We want to see the rings rotating and life happening inside the spaceship if possible." The operator wants it in the game. The flower and the lotus of 1.31, moving craft and an arrival hangar aren't in it yet, so a film from the study's models comes first.
+(figure out the best pacing for everything) flying around the ship quite close as the solar sails are deploying way faster than the hours it takes. We could say it is a time lapse. ... By the time we finish the full loop we get clearance to dock and fly in." And: "Be raised up a bit so its not it directly on. We want to see the rings rotating and life happening inside the spaceship if possible." The operator wants it in the game. That evening the ending changed: "We have the fly around back to the front and then it zooms in on the player home into the player body. We could introduce the astral ghost this way too." So the film has one path and two ends: home into your own body for everybody who starts to play, the hangar for whoever arrives in a transport. The flower and the lotus of 1.31, moving craft and an arrival hangar aren't in it yet, so a film from the study's models comes first.
 
-**The film** (`arrive.js` in [the study](../reference/research/2026-12-23-mothership-family/README.md), an idea, not decided): one camera path of 31 seconds without a cut.
+**The film** (`arrive.js` in [the study](../reference/research/2026-12-23-mothership-family/README.md), an idea, not decided): one camera path without a cut, 28.5 seconds to your own bed or 31 to the hangar.
 
 | Seconds | What you see |
 |---|---|
@@ -1551,16 +1551,19 @@ The operator: "a 3 second fly in from a far distance to the front of the undeplo
 | 3.5 to 7.5 | A drift across the open bow from 20 degrees above; a liner, a hauler, a wheel, a bus and a dart pass |
 | 7.5 to 20 | Once round the ship while the leaves open ("time lapse"): along the rings' names, past the harbor, and behind the disc while the leaves come out toward you |
 | 20 to 22 | The whole flower from ahead, the star behind its glass and the Earth's night side beside it |
-| 22 to 31 | "Cleared to dock, hangar 7": along the ship, through the gap between two leaves, past the craft that wait, into the hangar's warm light |
+| **Home:** 20 to 22.6 | Time runs normally again. You dive at the flower's open heart, and at the picture's edges a see-through hand comes up, then the other: sparkles come off the skin, a little mist goes by. Somebody is flying here |
+| 22.6 to 25.8 | In at the ring's open end and round into your own street, 9 m over the gardens, down through the glass roof of your home. Your body lies in bed, asleep |
+| 25.8 to 28.5 | The hands fade and the sparkles run into the sleeper. Dark for a third of a second, as when you shut your eyes. Then your eyes open: your room, your garden, the street, and the ring climbing overhead. One soft brightening, no flash, and you can play |
+| **Or the hangar:** 22 to 31 | "Cleared to dock, hangar 7": along the ship, through the gap between two leaves, past the craft that wait, into the hangar's warm light |
 
 - **Hurried, not faked:** the leaves open 730 times as fast as in truth. At that pace a ring would turn 7.6 times a second, a blur, so the rings and the craft go only 6 times as fast. Outside the lapse everything has its true speed.
-- **Calm enough for a headset:** the horizon never tilts, the camera turns at most 35 degrees a second, and its turning never jumps.
-- **Not in it, because the models haven't got it:** people in the rings. From 6 km a person is a tenth of a point wide on a 1080p picture. You see the gardens, the streets and the homes' roofs, and lamps that move: trams, lifts, small craft. The rings' hulls have no windows, so the way to look in is the open bow. The hangar and the craft are new here and are not in the ship's plan.
+- **Calm enough for a headset:** the horizon never tilts, the camera turns at most 38 degrees a second on the way home (35 to the hangar), and its turning never jumps. In a headset the dive is the hard part: 3.4 km a second at the bow, 80 m a second over the garden, 3 m a second at the bed.
+- **Not in it, because the models haven't got it:** people in the rings. From 6 km a person is a tenth of a point wide on a 1080p picture. You see the gardens, the streets and the homes' roofs, and lamps that move: trams, lifts, small craft. The rings' hulls have no windows, so the way to look in is the open bow. The hangar and the craft are new here and are not in the ship's plan. The home, its garden, the street and the sleeper are stand-ins: in the game they are your own. The ring's own glass roof is left out of the dive, because its shape isn't chosen (question 43).
 
 **What the game has** (read 2026-12-25 in `claude/disc-back` 920df47d6c, which is not on main yet): both rings with their roofs and gardens, the far homes, the spine, the mast with its mirror and glass ball, and the disc with 8 piers and 16 berths, all from data. `movie.rs` films a camera path picture by picture, and
 `camera_blur.rs` draws out what moves. **It has not:** a ring that turns (its spin is a figure in the plan; nothing drawn uses it), the lotus, the flower, the armor at the bow, the name and lamps outside, ships at the berths or anywhere else, a hangar in the disc, a camera path outside the home's own frame, a button to film.
 
-**The rungs,** each looked at in the game before the next. The milliseconds are goals, judged for an RTX 4070 at 2560 x 1440, and are measured as each rung is built. Nothing is sent while you play but the one line in rung 7 and the one number under the table.
+**The rungs,** each looked at in the game before the next. The milliseconds are goals, judged for an RTX 4070 at 2560 x 1440, and are measured as each rung is built. Nothing is sent while you play but the one line in rung 7 and the one number for the line of craft. Hands, sparkles and mist are drawn on your own computer and never sent.
 
 | Rung | What is built | A frame costs | Where |
 |---|---|---|---|
@@ -1571,9 +1574,29 @@ The operator: "a 3 second fly in from a far distance to the front of the undeplo
 | 5 | **The lotus, the bow's armor, the name and the lamps** of 1.31 as data | 0.6 ms, the 7,481 lamps in one draw | `gen_rules.ron`, `outside-lamps.js`'s table |
 | 6 | **The arrival hangars:** a new form in `discs.back`, with a number, green lamps round the mouth (dark when taken) and an inside, drawn only within 3 km | 0.3 ms inside, else nothing | `fittings.rs`, props |
 | 7 | **Real time and time lapse.** The flower keeps two things: where it goes (open or shut) and since when. How far open it is follows from the clock: 2.5 hours, and 45 minutes for the armor. A film sets three showcase values instead: how far open, how fast the rings go, how fast the craft go. In play only the true speeds exist | nothing; one line sent when somebody opens or shuts it | `ipc.rs`, the relay |
-| 8 | **The film again, in the game,** and the same path for a player who arrives: they sit still in their craft and look where they like, or press a key to skip it. With less movement chosen: a fade from the bow to the hangar | the whole view under 16 ms | all of it |
+| 8 | **The way home and the ghost.** The path's last rows stand in the home's frame, so they fit every home on either ring. Your own hands see-through (a rim of light, nearly clear inside), sparkles and mist as rows of the effects' data, the eyes that shut and open. The same hands serve astral projection later | 0.5 ms, only while the ghost flies | `arrival.ron`, the effects' looks, the player's own body |
+| 9 | **The film again, in the game, with both ends,** for every player who comes in | the whole view under 16 ms | all of it |
 
-Rungs 1 and 2 already give a film worth showing, of the ship as it stands. Outside, the ship's own surfaces take 1 to 5 ms today and the Earth's clouds about 4.6 ([ship-generator.md](ship-generator.md), section 8), so rung 8's 16 ms is within reach, but nobody has measured it.
+Rungs 1 and 2 already give a film worth showing, of the ship as it stands. Outside, the ship's own surfaces take 1 to 5 ms today and the Earth's clouds about 4.6 ([ship-generator.md](ship-generator.md), section 8), so rung 9's 16 ms is within reach, but nobody has measured it.
+
+**What has to be loaded by when.** The film runs while the world loads. Today that takes 22 seconds, and the gardens' pictures for the far floor come some seconds later still:
+
+| By second | What has to be there | Why then |
+|---|---|---|
+| 0 | The ship from outside, the Earth, the flower, the craft | The first picture. Small, and the same for everybody, so it loads first |
+| 7.5 | Which ring and which plot is yours, and that ring's turn | The loop is timed so that your home comes round when you do |
+| 20 | Both rings' floors with every far home's picture, about 118 MB | The dive looks right into the bow |
+| 22.6 | The homes and trees along your street, a kilometer each way, in their coarse shape | You are 140 m above them, and they fill the view |
+| 24.3 | Your home with its garden, and the plots beside it, in full | 30 m above the roof |
+| 25.5 | Your room with your furniture, and your body in its night clothes | You look down at it through the glass |
+| 27 | Everything the game needs to play | Your eyes open, and the keys work |
+
+- **If something is late,** the film does not stop and shows nothing half built. The drift round the ship simply goes on, up to another full round, until the next row is there. The dive starts only when all rows up to 25.5 are in.
+- **Any key skips it,** from the first picture on. If the world is ready, your eyes open at once; if not, the drift goes on with a line saying what is loading, and the eyes open the moment it is done. In a shared world the server lets you in as soon as you are ready, film or no film.
+- **How often:** the whole film the first time. After that only the dive, 8 seconds, or nothing at all: a setting, and a number in `arrival.ron`.
+- **With less movement chosen:** no dive. The picture fades from the drift to dark, and your eyes open.
+- **Without a home:** the same path ends at your bunk in General Services. If the hall has no glass above the bunks, the last rows go in at its door instead.
+- **No ghost for whoever comes in a transport:** they have their body with them. Their film ends in the hangar.
 
 **The line for the shared world becomes a line of craft** ([flood-defense.md](flood-defense.md), section 15). The app already asks for its place, at most every five seconds, and nothing more is needed. `waiting()` in `arrive.js` is the rule:
 
