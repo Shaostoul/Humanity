@@ -143,6 +143,53 @@ fn spot(xy: vec2<f32>) -> vec3<f32> {
 }
 ";
 
+/// LIGHT THROUGH COLORED GLASS, by the shader itself, looking straight down at a flower's light and a round one: by day the paving in it takes
+/// the glass's color and beside it nothing changes; after dark it is lit in that color with no day at all.
+#[test]
+#[ignore = "draws a picture on a graphics card: just snapshot glass_light"]
+fn snapshot_glass_light() {
+    let Some(gpu) = crate::renderer::test_gpu::open(crate::renderer::test_gpu::Ask::new("light through glass")) else {
+        return eprintln!("no graphics card: no picture");
+    };
+    let kinds = MarkKind::parse(humanity_core::embedded_data::MARKS_KINDS_RON).expect("the shipped kinds read");
+    let clear = kinds.iter().position(|k| k.id == "glass_light").expect("it is shipped");
+    assert_eq!(kinds[clear].shape, Shape::Light);
+    // Five bits a color, the square root of it: a deep blue at the eye's right, and a red flower at its left.
+    let (blue, red) = (3 | 12 << 5 | 31 << 10, 31 | 4 << 5 | 6 << 10);
+    let rows = |strength: f32, sends: f32| {
+        let mark = |x: f32, seed: u16, left: bool| Mark { pos: Vec3::new(x, 0.0, 0.0), turn: Quat::IDENTITY, half: (0.25, 0.25), kind: clear as u8, shape: Shape::Light, left, seed, strength, sends };
+        let mut rows = surface_marks::pack(&[mark(-0.3, blue, false), mark(0.3, red, true)], &kinds);
+        rows.resize(surface_marks::BYTES as usize / 16, [0; 4]);
+        rows.extend(pack(&[small()]).expect("it fits"));
+        rows
+    };
+    let covered = cut(include_str!(concat!(env!("HUMANITY_REPO_ROOT"), "/assets/shaders/pbr/84-ground-cover.wgsl")), "struct Covered {", "// `v` turned");
+    let src = ["const HAS_PAVING: bool = true;\n", patterns(), covered, PART, MARKS, LOOK].concat();
+    const SIZE: (u32, u32) = (512, 320);
+    let day = crate::renderer::light::units(20_000.0, [1.0; 3]) / std::f32::consts::PI;
+    let seen = |strength: f32, sends: f32, light: f32| {
+        let how = [[90.0f32.to_radians(), 1.0, light, 0.0], [SIZE.0 as f32, SIZE.1 as f32, 0.0, 0.0]];
+        computed(&gpu, src.clone(), bytemuck::cast_slice(&rows(strength, sends)), &how, SIZE)
+    };
+    // The average round a place so far to the right of the middle, metres.
+    let at = |seen: &[[f32; 4]], right: f32| {
+        let x = (SIZE.0 as f32 * 0.5 + right * SIZE.1 as f32 * 0.785) as usize;
+        let spots = (0..81).map(|k| seen[(SIZE.1 as usize / 2 + k / 9 - 4) * SIZE.0 as usize + x + k % 9 - 4]);
+        spots.fold(Vec3::ZERO, |sum, c| sum + Vec3::from_slice(&c[..3])) / 81.0
+    };
+    let (plain, lit, night) = (seen(0.0, 0.0, day), seen(1.0, 0.0, day), seen(0.0, crate::renderer::light::units(7.0, [1.0; 3]), 0.0));
+    let look = Look::parse(humanity_core::embedded_data::LIGHTING_EXPOSURE_RON).expect("the eye's file reads");
+    save("glass_light_day", &lit, &look, SIZE);
+    save("glass_light_night", &night, &look, SIZE);
+    let (blue, red) = (at(&lit, 0.3) / at(&plain, 0.3), at(&lit, -0.3) / at(&plain, -0.3));
+    assert!(blue.x < 0.2 && blue.z > 1.3, "the paving under blue glass is {blue} of what it was");
+    assert!(red.x > 1.3 && red.z < 0.3, "and under red glass {red}");
+    let beside = at(&lit, 0.0) / at(&plain, 0.0);
+    assert!((beside - Vec3::ONE).abs().max_element() < 1.0e-3, "between them it is {beside}");
+    let (blue, beside) = (at(&night, 0.3), at(&night, 0.0));
+    assert!(blue.z > 20.0 * blue.x && blue.z > 0.0 && beside == Vec3::ZERO, "after dark {blue} under it and {beside} beside it");
+}
+
 /// THE PICTURES: every shipped drawing, in chalk and in paint, on a dark road as the shader itself draws it, by day and after
 /// dark, from where a person stands and from close by. The road is gray, so where color shows a drawing lies.
 /// Seen red (2026-12-24), when the eye looked from under the road: five pictures of an empty one, and nobody told.

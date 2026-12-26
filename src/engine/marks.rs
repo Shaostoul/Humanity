@@ -17,10 +17,12 @@ use crate::engine::state::EngineState;
 use crate::engine::street_art::StreetArt;
 use crate::engine::leaf_lights;
 use crate::engine::living_lines::{self, Living, LivingLines, OnRing};
+use crate::engine::living_strings::dye_bits;
 use crate::engine::street_grass::StreetGrass;
 use crate::engine::street_ways::WayNets;
 use crate::engine::tread::{GrassUnderfoot, Tread, Underfoot};
 use crate::engine::path_stones::{Art, Grass, GrassNow, Here, Paths};
+use crate::renderer::light;
 use crate::renderer::surface_marks::{level, Layer, Mark, MarkKind, Shape};
 use humanity_core::embedded_data::load_data_or_embedded;
 use humanity_systems::time::GameTime;
@@ -424,6 +426,9 @@ pub(crate) fn run(state: &mut EngineState) {
     if let (Some(ship), Some(here), Some(art)) = (&ship, &here, art) {
         out.splice(0..0, drawn(&*state, &drawings, (art, &files.kinds), ship, here, reach));
     }
+    if let (Some(ship), Some(_)) = (&ship, &here) {
+        out.extend(fallen(&state.marks.living, &files.kinds, ship, state.zone_view.lamps_lit));
+    }
     // The nearest ones, still oldest first, so a fresh print lies over an old one.
     if out.len() > most {
         let mut far: Vec<f32> = out.iter().map(|m| m.pos.distance_squared(eye)).collect();
@@ -484,6 +489,28 @@ fn drawn(state: &EngineState, drawings: &StreetArt, (art, kinds): (&Art, &[MarkK
         .collect()
 }
 
+/// The light under the glass over the avenues (engine/living_strings.rs), where the last frame hung it: in the plan's metres, so it stands
+/// still as the eye moves. `lit`: how far the streets' lamps are up; by day it is the day's own light, dyed, and after dark the lanterns'.
+fn fallen(living: &LivingLines, kinds: &[MarkKind], ship: &Pose, lit: f32) -> Vec<Mark> {
+    let to_render = |d: DVec3| (ship.turn * d).as_vec3();
+    let mut out = Vec::new();
+    for (kind, casts) in &living.casts {
+        let Some(k) = kinds.iter().position(|k| k.id == *kind && k.shape == Shape::Light) else { continue };
+        out.extend(casts.iter().map(|c| Mark {
+            pos: ship.point(c.at).as_vec3(),
+            turn: lying(to_render(c.up), to_render(c.ahead)),
+            half: (c.half_m, c.half_m),
+            kind: k as u8,
+            shape: Shape::Light,
+            left: c.petals,
+            seed: dye_bits(c.dye),
+            strength: c.by_day * (1.0 - lit),
+            sends: light::units(c.after_dark * lit, [1.0; 3]),
+        }));
+    }
+    out
+}
+
 /// What moves along the lines on the sidewalks (engine/living_lines.rs), placed for this frame.
 fn along_the_lines(state: &mut EngineState, ship: &Pose, now_s: f64) {
     let mut living = std::mem::take(&mut state.marks.living);
@@ -496,7 +523,7 @@ fn along_the_lines(state: &mut EngineState, ship: &Pose, now_s: f64) {
             let on: Vec<OnRing> = rings.iter().zip(&m.ways.nets).zip(&m.ways.left).map(|((on, net), left)| OnRing { on: *on, net, left }).collect();
             let feet = files.feet.as_ref().and_then(|f| m.tread.underfoot(&f.grass, None, ABOARD, now_s, (eye, up), |p| ship.point(p).as_vec3(), |d| (ship.turn * d).as_vec3()));
             let walked = |at: Vec3, up: Vec3| feet.as_ref().map_or(0.0, |f| f.lean(at, up).length());
-            let seen = living_lines::Seen { eye: plan, looks: (eye, ahead), to_render: ship, now_s: (!still).then_some(now_s), walked: &walked };
+            let seen = living_lines::Seen { eye: plan, looks: (eye, ahead), to_render: ship, now_s: (!still).then_some(now_s), walked: &walked, lamps: state.zone_view.street_lamps() };
             living.step(Living::read, (ways, &m.ways.names), &on, &seen, &mut state.effects.player);
         }
         None => living.none(&mut state.effects.player),

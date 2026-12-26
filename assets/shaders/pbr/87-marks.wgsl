@@ -19,6 +19,7 @@ const MARK_KINDS_AT: u32 = 1025u;
 
 // The shape that is a picture: `Shape::Art` (surface_marks.rs).
 const MARK_ART: u32 = 6u;
+const MARK_LIGHT: u32 = 7u;
 
 // What a surface wears and how it leans: `base` with the marks on it, how much of the snow there is trodden
 // down (0 to 1), the lean of what is pressed in (added to the normal), and the light glowing chalk sends out.
@@ -118,6 +119,22 @@ fn mark_shape(shape: u32, p: vec2<f32>, half: vec2<f32>, seed: f32) -> f32 {
     }
 }
 
+// The color of a spot of light, five bits each of red, green and blue. LOCKSTEP with engine/living_strings.rs `dye_bits`.
+fn mark_dye(bits: u32) -> vec3<f32> {
+    let c = vec3<f32>(f32(bits & 31u), f32((bits >> 5u) & 31u), f32((bits >> 10u) & 31u)) / 31.0;
+    return c * c;
+}
+
+// Light through a piece of glass, 1 in its middle and nothing past its edge: `clear` 0 as blurred as under a wide lamp, 1 as sharp as under
+// a small one. With petals it is a flower's of eight.
+fn mark_light(p: vec2<f32>, clear: f32, petals: bool) -> f32 {
+    var r = length(p);
+    if (petals) {
+        r = r / (0.76 + 0.24 * abs(cos(4.0 * atan2(p.x, p.y + 1.0e-6))));
+    }
+    return 1.0 - smoothstep(mix(0.0, 0.86, clear), 1.0, r);
+}
+
 // `base` with the marks that lie here. `flat_n` is the mesh's own normal; `dx` and `dy` how far the next pixel to the
 // right and the next one down are.
 fn marks_on(p: vec3<f32>, flat_n: vec3<f32>, dx: vec3<f32>, dy: vec3<f32>, base: Covered) -> Marked {
@@ -183,6 +200,22 @@ fn marks_on(p: vec3<f32>, flat_n: vec3<f32>, dx: vec3<f32>, dy: vec3<f32>, base:
             out.on.f0 = mix(out.on.f0, vec3<f32>(0.04), on_it);
             out.on.shows = out.on.shows * (1.0 - on_it);
             out.sends = mix(out.sends, ink * bitcast<f32>(m2.w), on_it);
+            continue;
+        }
+        if (shape == MARK_LIGHT) {
+            // It lies on the streets alone.
+            if (!HAS_PAVING) {
+                continue;
+            }
+            let falls = mark_light(at2 / half, k1.z, left);
+            if (falls <= 0.003) {
+                continue;
+            }
+            // A thick piece gathers the light toward its rim.
+            let dye = mark_dye(m2.y >> 17u) * (1.0 + k1.w * smoothstep(0.35, 0.8, length(at2 / half)));
+            // By day the paving shows the glass's color instead of the light's own; after dark it shows what the lantern sends.
+            out.sends = out.sends + out.on.albedo * dye * (bitcast<f32>(m2.w) * faces * falls);
+            out.on.albedo = min(out.on.albedo * mix(vec3<f32>(1.0), dye * (1.0 + k0.rgb), falls * strength * k0.w), vec3<f32>(0.95));
             continue;
         }
         let inside = mark_shape(shape, at2, half, seed);

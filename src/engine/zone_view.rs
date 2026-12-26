@@ -842,6 +842,11 @@ impl ZoneViewState {
         Some((l, paint, w.rings.iter().filter_map(|r| Some((r.grid.clone(), r.floor?))).collect()))
     }
 
+    /// The streets' lamps, for what hangs from them.
+    pub(crate) fn street_lamps(&self) -> Option<&StreetLamps> {
+        self.loaded.as_ref()?.result.as_ref().ok()?.lamps.as_ref().ok()
+    }
+
     /// A number that changes when the ship is read again.
     pub(crate) fn read_as(&self) -> u64 {
         self.loaded.as_ref().map_or(0, |l| l.stamp)

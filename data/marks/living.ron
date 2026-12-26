@@ -1,5 +1,5 @@
 // WHAT LIVES ON THE LINES on the sidewalks: small steam trains to the tram stop, a vine to the park, a stream with koi to the town
-// hall, lightning to the reactors, little houses on the way home. Change it in Notepad and save it: the streets change on the spot. Settings > Graphics > Surface marks shows it on Detailed and Full.
+// hall, lightning to the reactors, little houses on the way home; and the colored glass over the towns' avenues. Change it in Notepad and save it: the streets change on the spot. Settings > Graphics > Surface marks shows it on Detailed and Full.
 //
 //   uses       which numbers are used: Show (more trains, and faster) or Real (calm)
 //   fine_m     how far off things have all their corners, metres: beyond, simpler shapes do
@@ -16,6 +16,14 @@
 //              cars      an engine or a car. long: from coupling to coupling; trucks: where it turns, ahead of its middle and behind;
 //                        parts, from the top of the rails up; wheels: z ahead of its middle, x from its middle to the side,
 //                        spokes (0: a plain disc), crank: how far from a wheel's middle its rod is held; steam: the effect played on it
+//   strings    seen_m, high_m: how far off it is seen, and how high the wire is held at the lamps; sags_m: how much lower its middle is
+//              wire      its finish, and how thick it is, cm
+//              pieces    what hangs there, by its name in `things`: how wide it is, cm, and whether its light is a flower's
+//              dyed      the two finishes that take a piece's two colors, and `dyes` the pairs of colors
+//              real, show   apart_m: from one piece to the next; size: how large for what `things` says; sways: how far, degrees, and
+//                        every_s: how long there and back takes, 2 seconds or more
+//                        light: what falls on the ground: its kind in kinds.ron, how wide for the piece, how much of it there is by
+//                        day (0 to 1), what a white spot of it sends after dark, nits, how far it wanders, and how far off it is seen
 //   parts      x is to the left, y up, z ahead.
 //     Block    at: its middle; size: how wide, high and long; leans: how much narrower its top is, across and along
 //     Turned   as from a lathe: from `at` along an axis, (how far on, how thick there by its radius)
@@ -63,6 +71,10 @@
         "wing_blue": ( color: (0.030, 0.230, 0.800), metal: 0.5, rough: 0.28, glows: 9.0 ),
         "wing_orange": ( color: (0.880, 0.270, 0.020), rough: 0.45, glows: 6.0 ),
         "soil": ( color: (0.062, 0.040, 0.026), rough: 0.95 ),
+        // The glass over the avenues, white here: each piece brings its colors. By day the light comes through it.
+        "glass": ( color: (0.92, 0.92, 0.92), rough: 0.08, glows: 34.0, by_day: Some(2600.0) ),
+        "glass_heart": ( color: (0.92, 0.92, 0.92), rough: 0.08, glows: 80.0, by_day: Some(3800.0) ),
+        "lead": ( color: (0.055, 0.055, 0.060), metal: 0.7, rough: 0.42 ),
         // The stream.
         "sand": ( color: (0.420, 0.330, 0.210), rough: 0.9 ),
         "water": ( color: (0.016, 0.150, 0.185), rough: 0.05, glows: 12.0 ),
@@ -407,7 +419,93 @@
     ],
     // What lives there, each in centimeters. moving: parts that turn about their own place: Swings to and fro, once in so many
     // seconds (or cm of its way); Turns round and round.
+    strings: [
+        (
+            seen_m: 85.0,
+            high_m: 3.8,
+            sags_m: 0.42,
+            wire: ("lead", 0.7),
+            pieces: [
+                ( is: "glass_lotus", wide_cm: 48.0, petals: true ),
+                ( is: "glass_bell", wide_cm: 44.0 ),
+                ( is: "glass_moon", wide_cm: 40.0 ),
+                ( is: "glass_star", wide_cm: 46.0, petals: true ),
+                ( is: "glass_drops", wide_cm: 30.0 ),
+            ],
+            dyed: ("glass", "glass_heart"),
+            // The outer color, which is the light's on the ground too, and the inner one.
+            dyes: [
+                ((0.95, 0.08, 0.24), (1.00, 0.62, 0.10)),
+                ((0.04, 0.16, 0.95), (0.10, 0.80, 0.92)),
+                ((0.03, 0.60, 0.20), (0.68, 0.92, 0.12)),
+                ((1.00, 0.40, 0.03), (0.90, 0.05, 0.08)),
+                ((0.40, 0.08, 0.92), (1.00, 0.40, 0.72)),
+                ((0.02, 0.64, 0.70), (1.00, 0.84, 0.46)),
+                ((1.00, 0.66, 0.06), (0.16, 0.44, 0.98)),
+                ((0.92, 0.12, 0.62), (0.30, 0.86, 0.80)),
+            ],
+            real: ( apart_m: 1.6, size: 0.8, sways: 3.0, every_s: 5.0,
+                light: ( kind: "glass_light_soft", wide: 2.2, by_day: 0.35, after_dark: 1.0, wanders_m: 0.0, seen_m: 22.0 ) ),
+            show: ( apart_m: 0.95, size: 1.0, sways: 7.0, every_s: 6.0,
+                light: ( kind: "glass_light", wide: 1.5, by_day: 1.0, after_dark: 7.0, wanders_m: 0.10, seen_m: 38.0 ) ),
+        ),
+    ],
     things: {
+        // The glass over the avenues, from the hook down: a water lily, a bell, a full moon of two rings, a star and some drops.
+        "glass_lotus": (
+            parts: [
+                Turned( of: "lead", at: (0.0, -11.0, 0.0), axis: Y, sides: 4, rings: [(0.0, 0.16), (11.0, 0.16)] ),
+                Leaf( of: "glass", at: (0.0, -11.0, 0.0), long: 23.0, wide: 15.0, lifted: -10.0, hangs: 0.14, folds: 0.10, widest: 0.58, around: 8 ),
+                Leaf( of: "lead", at: (0.0, -11.0, 0.0), long: 23.0, wide: 15.0, lifted: -10.0, hangs: 0.14, folds: 0.10, widest: 0.58, around: 8, veins: true ),
+                Leaf( of: "glass_heart", at: (0.0, -10.2, 0.0), long: 13.0, wide: 8.0, turned: 22.5, lifted: 12.0, hangs: 0.10, folds: 0.14, widest: 0.55, around: 8 ),
+                Turned( of: "lead", at: (0.0, -12.2, 0.0), axis: Y, sides: 12, rings: [(0.0, 0.0), (0.4, 1.9), (1.6, 2.3), (2.4, 0.6), (2.6, 0.0)] ),
+            ],
+        ),
+        "glass_bell": (
+            parts: [
+                Turned( of: "lead", at: (0.0, -9.0, 0.0), axis: Y, sides: 4, rings: [(0.0, 0.16), (9.0, 0.16)] ),
+                Turned( of: "glass", at: (0.0, -9.0, 0.0), axis: Y, sides: 24, rings: [(0.0, 1.0), (-1.4, 7.5), (-4.6, 13.8), (-9.4, 18.4), (-9.7, 17.8), (-5.1, 13.1), (-2.0, 7.0), (-0.6, 1.0), (0.0, 1.0)] ),
+                Turned( of: "glass_heart", at: (0.0, -9.0, 0.0), axis: Y, sides: 24, rings: [(-9.9, 18.7), (-13.6, 21.8), (-13.9, 21.2), (-10.2, 18.1), (-9.9, 18.7)] ),
+                Turned( of: "lead", at: (0.0, -9.0, 0.0), axis: Y, sides: 24, rings: [(-9.2, 18.6), (-10.0, 19.0), (-10.2, 17.8), (-9.4, 17.6), (-9.2, 18.6)] ),
+                Turned( of: "lead", at: (0.0, -9.0, 0.0), axis: Y, sides: 24, rings: [(-13.5, 21.9), (-14.2, 22.2), (-14.2, 21.0), (-13.6, 21.0), (-13.5, 21.9)] ),
+                Turned( of: "lead", at: (0.0, -9.4, 0.0), axis: Y, sides: 10, rings: [(0.0, 1.6), (0.9, 1.3), (1.6, 0.0)] ),
+                // Its clapper: a drop of glass.
+                Turned( of: "lead", at: (0.0, -24.0, 0.0), axis: Y, sides: 4, rings: [(0.0, 0.12), (15.0, 0.12)] ),
+                Turned( of: "glass_heart", at: (0.0, -30.0, 0.0), axis: Y, sides: 12, rings: [(0.0, 0.0), (0.8, 1.9), (2.2, 2.5), (4.4, 1.5), (6.4, 0.0)] ),
+            ],
+        ),
+        "glass_moon": (
+            parts: [
+                Jagged( of: "lead", from: (0.0, 0.0, 0.0), to: (0.0, -14.0, 19.2), thick: 0.24, kinks: 1, wild: 0.0 ),
+                Jagged( of: "lead", from: (0.0, 0.0, 0.0), to: (16.6, -14.0, -9.6), thick: 0.24, kinks: 1, wild: 0.0 ),
+                Jagged( of: "lead", from: (0.0, 0.0, 0.0), to: (-16.6, -14.0, -9.6), thick: 0.24, kinks: 1, wild: 0.0 ),
+                Turned( of: "glass_heart", at: (0.0, -14.0, 0.0), axis: Y, sides: 24, rings: [(-0.9, 0.0), (-0.7, 5.0), (0.0, 9.0), (0.7, 5.0), (0.9, 0.0)] ),
+                Turned( of: "glass", at: (0.0, -14.0, 0.0), axis: Y, sides: 24, rings: [(-0.4, 10.0), (-0.8, 14.5), (-0.4, 19.0), (0.4, 19.0), (0.8, 14.5), (0.4, 10.0), (-0.4, 10.0)] ),
+                Turned( of: "lead", at: (0.0, -14.0, 0.0), axis: Y, sides: 24, rings: [(-0.8, 9.0), (-0.8, 10.1), (0.8, 10.1), (0.8, 9.0), (-0.8, 9.0)] ),
+                Turned( of: "lead", at: (0.0, -14.0, 0.0), axis: Y, sides: 24, rings: [(-0.8, 18.9), (-0.8, 20.0), (0.8, 20.0), (0.8, 18.9), (-0.8, 18.9)] ),
+            ],
+        ),
+        "glass_star": (
+            parts: [
+                Turned( of: "lead", at: (0.0, -12.0, 0.0), axis: Y, sides: 4, rings: [(0.0, 0.16), (12.0, 0.16)] ),
+                Leaf( of: "glass", at: (0.0, -12.0, 0.0), long: 23.0, wide: 11.5, lifted: 4.0, hangs: 0.10, folds: 0.22, widest: 0.36, around: 6 ),
+                Leaf( of: "lead", at: (0.0, -12.0, 0.0), long: 23.0, wide: 11.5, lifted: 4.0, hangs: 0.10, folds: 0.22, widest: 0.36, around: 6, veins: true ),
+                Leaf( of: "glass_heart", at: (0.0, -12.6, 0.0), long: 15.0, wide: 7.0, turned: 30.0, lifted: -4.0, folds: 0.16, widest: 0.40, around: 6 ),
+                Turned( of: "glass_heart", at: (0.0, -13.6, 0.0), axis: Y, sides: 12, rings: [(0.0, 0.0), (0.5, 2.4), (1.8, 3.0), (3.0, 1.6), (3.5, 0.0)] ),
+            ],
+        ),
+        "glass_drops": (
+            parts: [
+                Block( of: "lead", at: (0.0, -6.0, 0.0), size: (0.7, 0.7, 26.0) ),
+                Turned( of: "lead", at: (0.0, -6.0, 0.0), axis: Y, sides: 4, rings: [(0.0, 0.16), (6.0, 0.16)] ),
+                Turned( of: "lead", at: (0.0, -22.0, 0.0), axis: Y, sides: 4, rings: [(0.0, 0.10), (16.0, 0.10)] ),
+                Turned( of: "lead", at: (0.0, -15.0, 11.5), axis: Y, sides: 4, rings: [(0.0, 0.10), (9.0, 0.10)] ),
+                Turned( of: "lead", at: (0.0, -17.0, -11.5), axis: Y, sides: 4, rings: [(0.0, 0.10), (11.0, 0.10)] ),
+                Turned( of: "glass", at: (0.0, -36.0, 0.0), axis: Y, sides: 14, rings: [(0.0, 0.0), (1.2, 3.4), (3.8, 4.8), (7.6, 3.6), (11.4, 1.3), (14.2, 0.0)] ),
+                Turned( of: "glass_heart", at: (0.0, -26.0, 11.5), axis: Y, sides: 14, rings: [(0.0, 0.0), (1.0, 2.8), (3.0, 4.0), (6.0, 3.0), (9.2, 1.1), (11.2, 0.0)] ),
+                Turned( of: "glass_heart", at: (0.0, -28.0, -11.5), axis: Y, sides: 14, rings: [(0.0, 0.0), (1.0, 2.8), (3.0, 4.0), (6.0, 3.0), (9.2, 1.1), (11.2, 0.0)] ),
+            ],
+        ),
         "spray": ( parts: [
             Jagged( of: "stem", from: (0.0, 0.0, 0.0), to: (0.2, 0.8, 4.0), thick: 0.22, kinks: 3, wild: 0.10 ),
             Leaf( of: "leaf", at: (0.0, 0.3, 0.9), long: 2.5, wide: 1.7, turned: 58.0, lifted: 24.0, folds: 0.16, hangs: 0.26 ),

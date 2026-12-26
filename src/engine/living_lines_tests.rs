@@ -273,8 +273,8 @@ fn the_lightning_ends_on_the_coils() {
 
 /// A moment of the lines for a picture: triangles about the eye, with what each is painted with.
 struct Scene {
-    /// Three places and three ways out, counted from the eye along the ring, up and round it; and the finish.
-    faces: Vec<([Vec3; 3], [Vec3; 3], usize)>,
+    /// Three places and three ways out, counted from the eye along the ring, up and round it; the finish; and the dye.
+    faces: Vec<([Vec3; 3], [Vec3; 3], usize, [f32; 3])>,
     /// Puffs: where, how large, how thick.
     puffs: Vec<(Vec3, f32, f32)>,
 }
@@ -355,6 +355,113 @@ fn snapshot_living_lines() {
     draw("above_day", day.day.lux, 8.0, [crossing + 6.5, across(10.65), 0.9], 180.0, 88.0);
 }
 
+/// THE GLASS OVER MAIN STREET, by day and after dark, for the show and as it would be: the street by the game's own shader, the glass and
+/// its light on the paving drawn here (87-marks.wgsl has the same light, `mark_light`).
+#[test]
+#[ignore = "draws pictures: just snapshot glass_strings"]
+fn snapshot_glass_strings() {
+    use crate::engine::living_strings::frame;
+    use crate::engine::path_stones::tests as street;
+    let Some(gpu) = crate::renderer::test_gpu::open(crate::renderer::test_gpu::Ask::new("glass over the street")) else {
+        return eprintln!("no graphics card: no picture");
+    };
+    let (look, b) = (humanity_core_look(), shipped());
+    let (plan, ways, net, _) = lines();
+    let (day, p) = (street::the_day(), street::shipped());
+    let (g, f) = (&plan.rings[0].grid, &floor_of(&plan));
+    let lamps = StreetLamps::load(&street::data_dir()).expect("the shipped lamps read");
+    let names = crate::engine::street_names::drawn(&ways, &street::data_dir());
+    const SIZE: (u32, u32) = (1600, 900);
+    let nets = [net];
+    let s = &b.living.strings[0];
+    let start = g.round_path_x(g.pairs / 2) + 14.0;
+    for (name, lux, how, up, turn, down) in [
+        ("day", day.day.lux, &s.show, 1.65, 4.0f64, -6.0f64),
+        ("night", 8.0, &s.show, 1.65, 4.0, -6.0),
+        ("real_day", day.day.lux, &s.real, 1.65, 4.0, -6.0),
+        ("ground_day", day.day.lux, &s.show, 1.65, 8.0, 28.0),
+        ("ground_night", 8.0, &s.show, 1.65, 8.0, 28.0),
+        ("from_above_day", day.day.lux, &s.show, 7.5, 12.0, 34.0),
+    ] {
+        let mut here = street::seen_from(&plan, up, start, 0.8);
+        here.lux = lux;
+        let mut buffer = vec![[0.0, 0.0, f32::from_bits(1), f32::from_bits(1)]];
+        buffer.extend(p.rows(&here, None, &nets, &names));
+        let light = light::units(lux, [1.0; 3]) / std::f32::consts::PI;
+        let view = [
+            [turn.to_radians() as f32, down.to_radians() as f32, up as f32, g.radius_m as f32],
+            [SIZE.0 as f32, SIZE.1 as f32, light, 0.0],
+            [(g.margin_m - start) as f32, (g.length_m - g.margin_m - start) as f32, 0.0, 0.0],
+        ];
+        let mut ground = street::run(&gpu, &buffer, &view, SIZE);
+        let eye = eye_at(g, f, start, 0.8, up);
+        let turned = eye.z.atan2(-eye.y);
+        let (over, round) = (DVec3::new(0.0, turned.cos(), -turned.sin()), DVec3::new(0.0, turned.sin(), turned.cos()));
+        let way = |d: DVec3| Vec3::new(d.x as f32, d.dot(over) as f32, d.dot(round) as f32);
+        let mut whole = Scene { faces: Vec::new(), puffs: Vec::new() };
+        let mut casts = Vec::new();
+        let mut add = |mesh: usize, at: Vec3, turn: Quat, size: Vec3, dye: [f32; 3]| {
+            let (finish, shape) = &b.meshes[mesh];
+            for t in shape.corners.chunks_exact(3) {
+                let p = [0, 1, 2].map(|k| &shape.points[t[k] as usize]);
+                whole.faces.push((p.map(|p| at + turn * (Vec3::from(p.position) * size)), p.map(|p| turn * (Vec3::from(p.normal) / size).normalize_or(Vec3::Y)), *finish, dye));
+            }
+        };
+        for across in lamps.across(g, f, eye, s.seen_m) {
+            let (middle, up, ahead) = frame(&across);
+            let turn = looks(way(up), way(ahead));
+            let long = across.feet[0].distance(across.feet[1]);
+            for part in b.strings[0].wire.clone() {
+                add(b.parts[part].mesh, way(middle + up * s.high_m - eye), turn, Vec3::new(1.0, s.sags_m as f32, (long / WIRE_M) as f32), [1.0; 3]);
+            }
+            for hung in s.on(how, &across, Some(9.0)) {
+                casts.push(s.cast(how, (up, ahead), &hung, 1.0));
+                for part in b.things[b.strings[0].pieces[hung.piece]].clone() {
+                    let mesh = b.parts[part].mesh;
+                    let dyes = &s.dyes[hung.dye];
+                    let dye = if b.meshes[mesh].0 == b.strings[0].dyed[0] { dyes.0 } else if b.meshes[mesh].0 == b.strings[0].dyed[1] { dyes.1 } else { [1.0; 3] };
+                    add(mesh, way(hung.at - eye), turn * hung.turned, Vec3::splat(how.size), dye);
+                }
+            }
+        }
+        // The light on the paving, as the shader lays it.
+        let clear = if how.light.kind == "glass_light" { (0.72f32, 0.35f32, 0.7f32, 0.92f32) } else { (0.0, 0.0, 0.0, 1.0) };
+        let (flat, tilt) = (Vec3::new(view[0][0].cos(), 0.0, view[0][0].sin()), view[0][1]);
+        let (forward, right, above) = (flat * tilt.cos() - Vec3::Y * tilt.sin(), Vec3::new(-view[0][0].sin(), 0.0, view[0][0].cos()), flat * tilt.sin() + Vec3::Y * tilt.cos());
+        let dark = lux < 100.0;
+        for (i, seen) in ground.iter_mut().enumerate() {
+            let (x, y) = ((i % SIZE.0 as usize) as f32 + 0.5 - 0.5 * SIZE.0 as f32, 0.5 * SIZE.1 as f32 - (i / SIZE.0 as usize) as f32 - 0.5);
+            let ray = forward * (0.785 * SIZE.1 as f32) + right * x + above * y;
+            if ray.y >= -1.0e-3 {
+                continue;
+            }
+            let at = ray * (up as f32 / -ray.y);
+            for c in casts.iter().filter(|c| c.at.distance(eye) < how.light.seen_m) {
+                let d = way(c.at - eye) - at;
+                let r = d.x.hypot(d.z) / c.half_m;
+                let petals = if c.petals { 0.76 + 0.24 * (4.0 * d.x.atan2(d.z)).cos().abs() } else { 1.0 };
+                let falls = 1.0 - ((r / petals - 0.86 * clear.0) / (1.0 - 0.86 * clear.0)).clamp(0.0, 1.0);
+                let falls = falls * falls * (3.0 - 2.0 * falls);
+                if falls <= 0.0 {
+                    continue;
+                }
+                let rim = 1.0 + clear.1 * ((r - 0.35) / 0.45).clamp(0.0, 1.0);
+                for k in 0..3 {
+                    let dye = c.dye[k] * rim;
+                    if dark {
+                        // What the paving sends back of the lamps' light says how pale it is.
+                        seen[k] += seen[k] / light * dye * light::units(c.after_dark, [1.0; 3]) * falls;
+                    } else {
+                        seen[k] *= 1.0 + (dye * (1.0 + clear.2) - 1.0) * falls * c.by_day * clear.3;
+                    }
+                }
+            }
+        }
+        let seen = painted(&b, &whole, &ground, &view, SIZE);
+        crate::renderer::test_pictures::save(&format!("glass_strings_{name}"), &seen, &look, SIZE);
+    }
+}
+
 fn humanity_core_look() -> crate::renderer::exposure::curve::Look {
     crate::renderer::exposure::curve::Look::parse(humanity_core::embedded_data::LIGHTING_EXPOSURE_RON).expect("the eye's file reads")
 }
@@ -369,7 +476,7 @@ fn scene(out: &mut Scene, b: &Built, look: Look, tracks: &Tracks, names: &[Vec<(
         let s = &shape.1;
         for t in s.corners.chunks_exact(3) {
             let p = [0, 1, 2].map(|k| &s.points[t[k] as usize]);
-            faces.push((p.map(|p| at + turn * (Vec3::from(p.position) * size)), p.map(|p| turn * (Vec3::from(p.normal) / size).normalize_or(Vec3::Y)), shape.0));
+            faces.push((p.map(|p| at + turn * (Vec3::from(p.position) * size)), p.map(|p| turn * (Vec3::from(p.normal) / size).normalize_or(Vec3::Y)), shape.0, [1.0; 3]));
         }
     };
     let roads = b.living.railroads.iter().zip(&b.roads).filter(|(r, _)| r.on == look);
@@ -460,7 +567,7 @@ fn painted(b: &Built, scene: &Scene, ground: &[[f32; 4]], how: &[[f32; 4]; 3], (
     };
     // Its shadow on the ground, by day.
     let low = -how[0][2];
-    for (c, _, _) in &scene.faces {
+    for (c, ..) in &scene.faces {
         let c = c.map(|p| on(p - sun * ((p.y - low) / sun.y)));
         if c.iter().all(|c| c.1) {
             fill(c.map(|c| c.0), &mut |i, _, _| shade[i] = true);
@@ -477,13 +584,13 @@ fn painted(b: &Built, scene: &Scene, ground: &[[f32; 4]], how: &[[f32; 4]; 3], (
         let t = (d.y * 4.0).clamp(-1.0, 1.0) * 0.5 + 0.5;
         Vec3::new(0.30, 0.27, 0.22).lerp(Vec3::new(0.55, 0.68, 0.90) * (0.75 + 0.5 * d.y.max(0.0)), t) * bright * 0.9 + Vec3::new(0.35, 0.5, 0.6) * stones * (1.0 - t)
     };
-    for (c, n, of) in &scene.faces {
+    for (c, n, of, dye) in &scene.faces {
         let q = c.map(on);
         if q.iter().any(|q| !q.1) || (c[1] - c[0]).cross(c[2] - c[0]).dot(c[0]) > 0.0 {
             continue;
         }
         let f = b.finishes[*of];
-        let color = Vec3::from(f.color);
+        let color = Vec3::from(f.color) * Vec3::from(*dye);
         let sends = color * light::units(f.shines(if bright > stones { 0.0 } else { 1.0 }), [1.0; 3]) ;
         fill(q.map(|q| q.0), &mut |i, s, z| {
             if z >= near[i] {
