@@ -69,7 +69,7 @@ function loadChat() {
   ctx.self = ctx;
   vm.createContext(ctx);
   for (const rel of ["shared/i18n-en.js", "shared/i18n.js", "shared/safe-markup.js", "shared/events.js", "shared/chat-access.js",
-    "shared/message-links.js", "chat/pinned-text.js", "shared/names.js", "shared/chat-commands.js", "shared/key-store.js", ...MEMBER_SCRIPTS, "chat/app.js", "chat/chat-my-name.js", "chat/chat-messages.js"]) {
+    "shared/message-links.js", "chat/pinned-text.js", "shared/names.js", "shared/chat-commands.js", "shared/key-store.js", ...MEMBER_SCRIPTS, "shared/keys-once.js", "chat/app.js", "chat/chat-my-name.js", "chat/chat-messages.js"]) {
     vm.runInContext(fs.readFileSync(path.join(WEB, rel), "utf8"), ctx, { filename: rel });
   }
   ctx.hosIcon = () => "";

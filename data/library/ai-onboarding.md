@@ -221,7 +221,7 @@ Connect to `wss://server-url/ws` and send JSON messages. Key message types:
 
 | Message Type | Purpose |
 |-------------|---------|
-| `identify` | Phase 1: present your public key |
+| `identify` | Phase 1: present your public key. Leave out `keys_once`: with it the server writes a number for a key it has sent you before (`crates/humanity-protocol/src/keys_once.rs`) |
 | `identify_challenge` | Server -> you: a nonce to sign (Phase 2) |
 | `identify_response` | You -> server: `sig_b64` over `hum/identify/v2\n<audience>\n<nonce>\n<pubkey>`, and `audience` |
 | `chat` | Send a message to a channel |

@@ -16,9 +16,9 @@ the relay rather than on top of it.
 <!-- generated: crate-cards.js; `just code-map` and `just brief` rewrite this block from scripts/crate-layers.json and the code, so never edit it by hand -->
 - **Owns** (from `scripts/crate-layers.json`; paths under `src/`), by the gate each compiles under:
   - `feature = "native"`: `net/`
-- **Size:** 44,354 lines in 84 files, 7,785 of them in 27 test files.
+- **Size:** 44,361 lines in 84 files, 7,785 of them in 27 test files.
 - **Gates inside its files** (`#[cfg]` attributes in non-test code, by the feature they name): `native` 58.
-- **May use** (the plan): core, protocol. **Uses today** (references in non-test code): core 122, protocol 82.
+- **May use** (the plan): core, protocol. **Uses today** (references in non-test code): core 122, protocol 83.
 - **May be used by** (the plan): gui, engine, base, app, big-part. **Used today by:** gui 707, engine 88, base 12.
 - **Wrong-way references:** 0 in code; 0 in test code. `node scripts/check-crate-layers.js` fails on any that appears.
 - **Its lib tests:** 425 tests, and this runs exactly them, checked against every test's name (a libtest filter matches anywhere in a test's name, so each `--skip` drops another crate's module whose name holds a filter):

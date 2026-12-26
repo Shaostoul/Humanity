@@ -130,6 +130,7 @@ function loadChat(storage) {
   run("shared/names.js"); // the name rules (2026-12-22), the same way
   run("shared/key-store.js");
   for (const rel of MEMBER_SCRIPTS) run(rel); // who is on the server (2026-12-24), before app.js the same way
+  run("shared/keys-once.js");
   run("chat/app.js");
   run("chat/chat-my-name.js"); // who I am here, and what a command does
   for (const name of ["updateStats", "renderServerList", "addSystemMessage", "hosIcon", "shortKey", "esc"]) {

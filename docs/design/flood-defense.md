@@ -1281,3 +1281,32 @@ shut the world a quarter of everybody in it would have to answer late on purpose
 (at least 20 people while the world fills).
 
 %%ROOM%%
+
+## 23. A person's whole key goes over a connection once (built 2026-12-26)
+
+Found while the world looked for its own limit (section 22) over a line of 100 Mbit/s: with 148 people walking and 1,000 in the
+chat, movement came 384 ms late at the latest 5%, though the line was a third full. Every chat line named its writer by their whole
+key, 3,904 letters, so ten words were 4 KB to each person there: 4 MB to a thousand, a third of a second of that line, with
+movement behind it. Of all the relay sent in that minute, three quarters was chat, and nearly all of that was keys.
+
+**What is sent now** (`crates/humanity-protocol/src/keys_once.rs`, the website's side `web/shared/keys-once.js`). The first time a
+connection is sent somebody's whole key it comes with a number, and after that the number stands for it, in every kind of message.
+It is done to the finished text on its way out (the one place in `relay.rs` every message of a signed-in connection passes) and
+undone where it comes in, so no message, and nothing that reads one, knows of it.
+
+**Who gets it.** An app that says so when it signs in (`identify`, `keys_once: true`): the desktop app and the website's chat. A
+small program that does not say so gets every key whole, as before.
+
+**What nobody can do with it.** The marks around a number are a control character that JSON never holds as it is, so nothing a person
+writes can be taken for one. A number that never came with a key makes the message unreadable and it is dropped, and a key can never
+take the place of another. Nobody learns more than before: the same keys go to the same people. At most 2,000 keys get a number on one
+connection; the rest go whole.
+
+**What it saves** depends on who talks. A line from somebody this connection has not heard yet still brings their whole key, because the
+app needs it once to check who wrote it: 4 KB. Every further line of theirs is about 600 letters. So a room where a few talk and
+many read gets a seventh of what it did, and one where every line comes from somebody new saves nothing.
+
+%%KEYS%%
+
+**Held by** `keys_once::tests` and `scripts/tests/keys-once.test.js` (both on `crates/humanity-protocol/tests/keys_once.json`) and
+`a_writers_whole_key_comes_once` on a real relay, each seen red once with its own fault.

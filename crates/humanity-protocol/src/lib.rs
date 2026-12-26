@@ -54,6 +54,9 @@ pub mod keep_time;
 /// any app can check the key it seals to really is theirs whatever server delivered it. Shared by
 /// the relay and the desktop app; web/shared/key-card.js is its twin.
 pub mod key_card;
+/// A person's whole key goes over a connection once, and a number stands for it after that (2026-12-26). Shared by the relay
+/// and the desktop app; web/shared/keys-once.js is its twin.
+pub mod keys_once;
 /// The seal on a held copy (2026-11-20, docs/design/hide-and-keep.md): a reported post's words
 /// and files sealed to the server owner's key card, the DM seal's construction in pieces.
 pub mod held_seal;

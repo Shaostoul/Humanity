@@ -1,0 +1,7 @@
+[
+  ["{\"type\":\"chat\",\"from\":\"<A>\",\"content\":\"hello\"}", "{\"type\":\"chat\",\"from\":\"\u00010=<A>\u0001\",\"content\":\"hello\"}"],
+  ["{\"type\":\"chat\",\"from\":\"<A>\",\"content\":\"again\"}", "{\"type\":\"chat\",\"from\":\"\u00010\u0001\",\"content\":\"again\"}"],
+  ["{\"type\":\"system\",\"message\":\"nobody's key\"}", "{\"type\":\"system\",\"message\":\"nobody's key\"}"],
+  ["{\"message\":\"__game__:{\\\"to\\\":\\\"<B>\\\",\\\"by\\\":\\\"<A>\\\"}\"}", "{\"message\":\"__game__:{\\\"to\\\":\\\"\u00011=<B>\u0001\\\",\\\"by\\\":\\\"\u00010\u0001\\\"}\"}"],
+  ["[\"<B>\",\"<B>\",\"né\",\"<A>\"]", "[\"\u00011\u0001\",\"\u00011\u0001\",\"né\",\"\u00010\u0001\"]"]
+]

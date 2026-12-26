@@ -625,6 +625,8 @@ fn run_connection(
     // IDLE_MOST), and a message that came while waiting, sent first on the next turn.
     let mut idle = IDLE_FIRST;
     let mut queued: Option<String> = None;
+    // The keys this connection has brought: each comes whole once (humanity_protocol::keys_once).
+    let mut keys = humanity_protocol::keys_once::Brought::default();
     loop {
         // ── Send outbound messages ──
         loop {
@@ -682,7 +684,11 @@ fn run_connection(
         match socket.read() {
             Ok(tungstenite::Message::Text(text)) => {
                 idle = IDLE_FIRST;
-                if tx_to_game.send(text.to_string()).is_err() {
+                let Some(text) = keys.whole(text.to_string()) else {
+                    log::warn!("WsClient: a message that names somebody by a number this connection never brought; not read");
+                    continue;
+                };
+                if tx_to_game.send(text).is_err() {
                     return; // game thread dropped the receiver
                 }
             }
@@ -738,6 +744,7 @@ pub fn identify_frame(pubkey: &str, name: &str, key_card_json: &str, sign_up_aga
     let mut identify = serde_json::json!({
         "type": "identify",
         "public_key": pubkey,
+        "keys_once": true, // read with keys_once::Brought, below
     });
     if !name.is_empty() {
         identify["display_name"] = serde_json::json!(name);
@@ -812,7 +819,7 @@ mod tests {
     #[test]
     fn only_the_connect_after_an_erase_says_sign_up_again() {
         let plain = identify_frame("ab12", "Ada", "", false);
-        assert_eq!(plain, serde_json::json!({ "type": "identify", "public_key": "ab12", "display_name": "Ada" }));
+        assert_eq!(plain, serde_json::json!({ "type": "identify", "public_key": "ab12", "keys_once": true, "display_name": "Ada" }));
         let card = r#"{"v":1,"key":"ab12","kyber":"S3k=","at":5,"sig":"c2ln"}"#;
         let with_card = identify_frame("ab12", "Ada", card, false);
         assert_eq!(with_card["key_card"]["kyber"], "S3k=", "the key card rides the identify as JSON");

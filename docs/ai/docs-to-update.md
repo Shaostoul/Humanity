@@ -27,6 +27,12 @@ make sure you inform the duet to update docs as you develop them."
 
 ## To update
 
+### 2026-12-26, a person's whole key goes over a connection once (docs/design/flood-defense.md section 23)
+
+What a person sees: nothing. A chat line to somebody who has heard from its writer before is about 200 letters and no longer 4,100.
+- Done in the same change: flood-defense.md 23, onboarding.md (the `identify` row), FEATURES.md.
+- Out of date: nothing known.
+
 ### 2026-12-26, the server finds its own limit (docs/design/flood-defense.md section 22)
 
 What a person sees: nothing new; they stand in the line only when the server is really full. What an owner sees: Server Settings, The line
