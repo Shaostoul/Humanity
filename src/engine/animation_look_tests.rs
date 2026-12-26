@@ -1822,7 +1822,7 @@ fn hair_is_told_how_much_light_reaches_it() {
             let of = |i: &u32| (deep[*i as usize], half_to_f32((scalp.vertices[*i as usize].normal[1].to_bits() & 0xffff) as u16));
             let (mut least, mut most) = (f32::MAX, f32::MIN);
             for (d, n) in scalp.indices.iter().map(of) {
-                assert!((n - 2.0 - d.max(0.0) * 10.0).abs() < 0.01, "{d} m is told as {n}");
+                assert!((n - 2.0 - d.clamp(0.0, 0.15) * 10.0).abs() < 0.01, "{d} m is told as {n}");
                 (least, most) = (least.min(d), most.max(d));
             }
             assert!((-1.0e-4..1.0e-4).contains(&least) && most > 0.05, "{hair}: from {least} to {most} m inside the line");
@@ -1850,8 +1850,8 @@ fn hair_is_told_how_much_light_reaches_it() {
             }
         }
         assert!(points > 500, "{hair}: {points} points of hair");
-        let [all, _, up, _] = top.1;
-        assert!(all + up > 0.7 && all - up < 0.15, "{hair}: the crown gets {:.2} from above and {:.2} from below", all + up, all - up);
+        let [above, below] = [Vec3::Y, Vec3::NEG_Y].map(|l| humanity_animation::hair_light::from(top.1, l));
+        assert!(above > 0.7 && below < 0.15, "{hair}: the crown gets {above:.2} from above and {below:.2} from below");
     }
     let shader = include_str!(concat!(env!("HUMANITY_REPO_ROOT"), "/assets/shaders/pbr/88-surface-finishes.wgsl"));
     assert!(shader.contains(&format!("const HAIR_TAKES: f32 = {};", humanity_animation::hair_light::TAKES)));

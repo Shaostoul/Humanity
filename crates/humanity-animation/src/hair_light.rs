@@ -3,8 +3,8 @@
 //! Hair is no wall: each hair a ray meets takes a part of it and passes the rest on, much of it in fair hair and little in black.
 //! A shadow picture knows only walls, so hair lay in its own hard shade. Here the hair is counted into a coarse grid, and from
 //! each of its points rays go out every way: past how many hairs, and does the head stand in between? What comes of it is kept
-//! as four numbers a point, a share of light from all round and which way more of it comes from, which every lamp is then
-//! multiplied by in the shader (`hair_lets` in pbr/88-surface-finishes.wgsl). It is worked out once, when somebody is dressed.
+//! as four numbers a point, the way it is most open and how much of the light comes from there and from the other side, which every
+//! lamp is then multiplied by in the shader (`hair_lets` in pbr/88-surface-finishes.wgsl). It is worked out once, when somebody is dressed.
 //!
 //! That light among hairs can be counted by how many of them it has passed is Zinke, Yuksel, Weber and Keyser's "Dual
 //! Scattering Approximation for Fast Multiple Scattering in Hair" (2008).
@@ -173,24 +173,36 @@ fn ways() -> [Vec3; WAYS] {
     })
 }
 
-/// For each point: `[all, x, y, z]`. Of the light from the way `l`, `all + (x, y, z) . l` arrives, no less than 0 and no more
-/// than 1. Nothing for hair that is not there.
+/// For each point: `[least, x, y, z]`. (x, y, z) is the way it is most open, as long as how much more of the light arrives from
+/// there than the `least` that comes from the other side (`from`). Nothing for hair that is not there.
 pub fn reaches(points: &[Vec3], hair: &[(Triangle, f32)], solid: &[Triangle]) -> Vec<[f32; 4]> {
     let Some(grid) = Grid::new(hair, solid) else { return Vec::new() };
     let ways = ways();
     points
         .iter()
         .map(|&p| {
-            let (mut all, mut more) = (0.0, Vec3::ZERO);
-            for way in ways {
-                let left = grid.left(p, way);
-                all += left;
-                more += way * left;
+            let left = ways.map(|way| grid.left(p, way));
+            let open = ways.iter().zip(left).map(|(w, l)| *w * l).sum::<Vec3>().normalize_or(Vec3::Y);
+            // What comes from that side and from the other, the middle of each counting most.
+            let mut sides = [(0.0, 0.0); 2];
+            for (way, left) in ways.iter().zip(left) {
+                let c = way.dot(open);
+                let side = &mut sides[usize::from(c < 0.0)];
+                *side = (side.0 + left * c * c, side.1 + c * c);
             }
-            let more = more * (3.0 / WAYS as f32);
-            [all / WAYS as f32, more.x, more.y, more.z]
+            let [most, least] = sides.map(|(sum, n)| sum / n.max(1.0e-6));
+            let more = open * (most - least).max(0.0);
+            [least, more.x, more.y, more.z]
         })
         .collect()
+}
+
+/// How much of the light from the way `l` arrives. LOCKSTEP with `hair_reached` in pbr/88-surface-finishes.wgsl.
+pub fn from(t: [f32; 4], l: Vec3) -> f32 {
+    let more = Vec3::new(t[1], t[2], t[3]);
+    let c = more.dot(l) / more.length().max(1.0e-4);
+    let x = (c + 0.5).clamp(0.0, 1.0);
+    t[0] + more.length() * x * x * (3.0 - 2.0 * x)
 }
 
 /// The same for every point of the hair somebody wears, by primitive of their mesh.
@@ -240,10 +252,6 @@ mod tests {
         (0..layers).flat_map(|k| ball(0.085 + 0.055 * k as f32 / (layers - 1) as f32)).map(|t| (t, 1.0)).collect()
     }
 
-    fn from(t: [f32; 4], l: Vec3) -> f32 {
-        (t[0] + Vec3::new(t[1], t[2], t[3]).dot(l)).clamp(0.0, 1.0)
-    }
-
     /// THE OUTSIDE IS LIT, THE INSIDE LESS, AND NOTHING COMES THROUGH THE HEAD.
     #[test]
     fn light_reaches_the_outside_of_an_afro_and_not_through_the_head() {
@@ -263,10 +271,10 @@ mod tests {
             let at = |x: f32, y: f32| Vec3::new(x, y, z);
             vec![([at(-0.1, -0.2), at(0.1, -0.2), at(0.1, 0.2)], 1.0), ([at(-0.1, -0.2), at(0.1, 0.2), at(-0.1, 0.2)], 1.0)]
         };
-        let lock = |n: usize| (0..n).flat_map(|k| sheet(-0.004 * k as f32)).collect::<Vec<_>>();
-        let behind = [2, 5, 10].map(|n| from(reaches(&[Vec3::Z * 0.002], &lock(n), &[])[0], -Vec3::Z));
+        let lock = |n: usize| (0..n).flat_map(|k| sheet(-0.008 * k as f32)).collect::<Vec<_>>();
+        let behind = [2, 5, 10].map(|n| from(reaches(&[Vec3::Z * 0.004], &lock(n), &[])[0], -Vec3::Z));
         assert!(behind[0] > behind[1] + 0.05 && behind[1] > behind[2] + 0.05, "from behind, through 2, 5 and 10 layers: {behind:?}");
-        let front = from(reaches(&[Vec3::Z * 0.002], &lock(5), &[])[0], Vec3::Z);
+        let front = from(reaches(&[Vec3::Z * 0.004], &lock(5), &[])[0], Vec3::Z);
         assert!(front > behind[1] + 0.2, "from its own side {front:.2}");
     }
 
