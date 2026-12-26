@@ -119,6 +119,8 @@ struct Waiting {
 /// Somebody in the shared world.
 #[derive(Debug)]
 struct Inside {
+    /// Their key's, worked out once: it is looked at every second.
+    id: KeyId,
     /// None for whoever was in the world before this server started.
     address: Option<KeyId>,
     staff: bool,
@@ -361,7 +363,7 @@ impl WorldLine {
             *served = w.spot.1.max(*served);
         }
         self.leave_id(&id);
-        self.inside.insert(key.to_string(), Inside { address: Some(key_id(address)), staff, brought, at: Default::default(), there: now, asked: None, kept: None });
+        self.inside.insert(key.to_string(), Inside { id, address: Some(key_id(address)), staff, brought, at: Default::default(), there: now, asked: None, kept: None });
         Answer::In
     }
 
@@ -424,7 +426,7 @@ impl WorldLine {
     /// holds a place, or a turn.
     pub fn connections(&self) -> (usize, HashSet<KeyId>) {
         let kept = if self.waiting.is_empty() || self.people() == usize::MAX { 0 } else { self.people().saturating_sub(self.inside.len()) };
-        (kept, self.inside.keys().map(|k| key_id(k)).chain(self.turns.iter().copied()).collect())
+        (kept, self.inside.values().map(|i| i.id).chain(self.turns.iter().copied()).collect())
     }
 
     /// What Server Settings shows.
@@ -600,7 +602,7 @@ impl WorldLine {
         for (key, at) in present {
             let Some(i) = self.inside.get_mut(*key) else {
                 // In the world before this server started.
-                self.inside.insert(key.to_string(), Inside { address: None, staff: false, brought: false, at: *at, there: now, asked: None, kept: None });
+                self.inside.insert(key.to_string(), Inside { id: key_id(key), address: None, staff: false, brought: false, at: *at, there: now, asked: None, kept: None });
                 continue;
             };
             let far = |a: &[f32], b: &[f32], by: f32| a.iter().zip(b).any(|(a, b)| (a - b).abs() > by);

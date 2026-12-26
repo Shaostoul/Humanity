@@ -118,6 +118,19 @@ test("everyone comes from an address set aside for testing, and no two from one"
   assert.ok(all.every((a) => /^198\.18\.\d+\.\d+$/.test(a) && a.split(".").every((n) => Number(n) <= 255)));
 });
 
+// 2026-12-26, --homes (section 21 there): part of the crowd at home, all round the ring, the others in the square.
+// Seen red 2026-12-26 with the first so many given the homes, as they arrive: "the first half has half the homes".
+test("people at home: evenly among those who arrive, and where on the ring", () => {
+  assert.equal(LT.parseOptions(["1000", "--homes", "600"]).homes, 600);
+  const have = Array.from({ length: 1200 }, (_, i) => LT.hasHome(i, 1000, 600));
+  assert.equal(have.filter(Boolean).length, 600);
+  assert.equal(have.slice(0, 500).filter(Boolean).length, 300, "the first half has half the homes");
+  assert.ok(have.slice(1000).every((h) => !h), "whoever only chats has none");
+  assert.equal(Array.from({ length: 10 }, (_, i) => LT.hasHome(i, 10, 0)).some(Boolean), false);
+  assert.equal(LT.homesOf([{ home: false, z: 3 }]), null);
+  assert.deepEqual(LT.homesOf([{ home: false, z: 9000 }, { home: true, z: -310 }, { home: true, z: 20 }, { home: true, z: 250 }]), { people: 3, fromZ: -310, toZ: 250, stretches: 2 });
+});
+
 // 2026-12-24, --slow (docs/design/flood-defense.md section 20): a phone's line that stops.
 test("a line that stops reads nothing until it goes on, and then all of it", async () => {
   let peer = null;
@@ -153,4 +166,38 @@ test("what came of the lines that stopped is told by how long they did", () => {
   const slow = LT.slowLines([calmOne, { stalls: [{ s: 5, presentMs: 40 }, { s: 20, presentMs: 900 }], resyncs: 1, missed: 3, dropped: null }, { stalls: [{ s: 5, presentMs: 60 }], resyncs: 0, missed: 0, dropped: "gone" }]);
   assert.deepEqual([slow.people, slow.skips, slow.missed, slow.dropped], [2, 1, 3, 1]);
   assert.deepEqual(slow.stops.map((b) => [b.s, b.back, b.presentMs.most]), [[5, 2, 60], [10, 0, null], [20, 1, 900]]);
+});
+
+// Seen red 2026-12-26 with the first line's numbers not taken off the last's: "what came before the hold is not of it".
+test("the relay's times of its world are those between its first line and its last", () => {
+  const line = (s, rows) => `2026-12-25T10:00:${s}.000000Z  INFO humanity: world times ${JSON.stringify(rows)}\n`;
+  const log = "2026-12-25T10:00:01.0Z INFO other\n"
+    + line("10", { "holds a.rs:1 alone": [100, 50, 9, [100]] })
+    + line("15", { "holds a.rs:1 alone": [150, 90, 7, [130, 0, 0, 0, 0, 0, 0, 0, 0, 20]] })
+    + line("20", { "holds a.rs:1 alone": [200, 150, 3, [180, 0, 0, 0, 0, 0, 0, 0, 0, 20]], "waits a.rs:1 alone": [10, 1, 1, [10]] });
+  const w = LT.worldTimes(log);
+  assert.equal(w.seconds, 10);
+  const held = w.rows["holds a.rs:1 alone"];
+  assert.equal(held.aSecond, 10, "what came before the hold is not of it");
+  assert.equal(held.msASecond, 10);
+  assert.equal(held.most, 7, "the longest of the hold, not of what came before");
+  assert.ok(held.median < 0.01 && held.worst1 > 0.05 && held.worst1 < 0.06, `${held.median} ${held.worst1}`);
+  assert.equal(w.rows["waits a.rs:1 alone"].aSecond, 1);
+  assert.equal(LT.worldTimes("nothing here"), null);
+});
+
+test("the profile says whose the time is: ours, with what it called of others' code", () => {
+  const sample = (...frames) => frames.map((f, i) => `  ${(4096 + i).toString(16)} ${f}`).join("\n");
+  const hash = "<core::hash::sip::Hasher>::write+0x12 (/home/r/target/release/HumanityOS)";
+  const walker = "<humanity_engine::relay::crowd::Crowd>::walker+0x3 (/home/r/target/release/HumanityOS)";
+  const out = require("../load-test.js").whoseTime([
+    sample(hash, "<std::collections::hash::map::HashMap<humanity_ship::x::Y>>::get+0x1 (/home/r/target/release/HumanityOS)", walker, "humanity_engine::relay::relay::handle_connection+0x9 (/home/r/target/release/HumanityOS)"),
+    sample(hash, walker),
+    sample(walker),
+    sample("__tcp_transmit_skb+0x1 ([kernel.kallsyms])", "epoll_wait+0x4 (/usr/lib/x86_64-linux-gnu/libc.so.6)"),
+  ].join("\n\n"));
+  assert.match(out, /^4 samples/);
+  assert.match(out, / 75\.0% {2}<relay::crowd::Crowd>::walker\n +50\.0% <core::hash::sip::Hasher>::write/);
+  assert.match(out, / 25\.0% {2}\(none of ours/);
+  assert.match(out, /innermost alone:\n 50\.0% {2}<core::hash/);
 });

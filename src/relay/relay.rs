@@ -8,7 +8,7 @@ use std::collections::{HashMap, HashSet};
 use std::sync::Arc;
 use std::sync::atomic::{AtomicUsize, Ordering};
 use std::time::Instant;
-use tokio::sync::{broadcast, RwLock};
+use tokio::sync::RwLock;
 use tracing::info;
 
 use crate::relay::storage::Storage;
@@ -29,49 +29,9 @@ mod push_send;
 // normalized (FE0F stripped) before validation and storage, so the bare
 // native form and the FE0F web form of the same emoji count as one reaction.
 
-/// Default broadcast channel capacity (overridden by server-config.json "broadcast_capacity").
-const DEFAULT_BROADCAST_CAPACITY: usize = 256;
-
-/// Take the next broadcast message for one socket, SKIPPING ahead if that socket
-/// fell behind the ring buffer. Returns `None` only when the channel is closed
-/// (the relay is shutting down), which is the one case that should end a
-/// forwarding loop.
-///
-/// This exists as a named function, rather than inline in `handle_socket`, so the
-/// invariant is testable. The inline version was `while let Ok(msg) =
-/// broadcast_rx.recv().await`, which treats `RecvError::Lagged` exactly like a
-/// closed channel: the loop ended, `send_task` completed, the `tokio::select!`
-/// in `handle_socket` aborted `recv_task`, and the whole WebSocket was torn down
-/// -- so a client that fell behind was evicted from the game world AND chat
-/// instead of simply missing a few frames.
-///
-/// Why it stayed hidden: with 2 players the 256-slot default is about 8 seconds
-/// of slack, so nothing ever lagged that far. A dozen players streaming position
-/// at 15 Hz cuts the same buffer to roughly 1.4 seconds, which an ordinary TLS
-/// stall or a laptop lid-close will exceed. `live.rs` already had the right
-/// answer for video viewers ("skip to the present, not disconnect them"); this
-/// brings the main socket loop in line with it.
-///
-/// A skip hands this one socket `RelayMessage::Resync` first (BUG-466, 2026-12-08):
-/// what it missed may be a `dm_new` (the last one too), a mailbox page or a put's
-/// answer, gone for good, so the client fetches its mailbox again and counts every
-/// send waiting for an answer as unanswered. Each socket has its own receiver, so
-/// the notice reaches only the socket that skipped.
-async fn recv_skipping_lag(
-    rx: &mut broadcast::Receiver<RelayMessage>,
-) -> Option<RelayMessage> {
-    match rx.recv().await {
-        Ok(msg) => Some(msg),
-        Err(broadcast::error::RecvError::Lagged(skipped)) => {
-            tracing::warn!(
-                "socket fell {skipped} broadcast messages behind; skipping to the \
-                 present rather than disconnecting, and telling it so"
-            );
-            Some(RelayMessage::Resync)
-        }
-        Err(broadcast::error::RecvError::Closed) => None,
-    }
-}
+/// The most that waits for one connection (overridden by server-config.json "waiting_messages" and "waiting_mb"; post.rs).
+const DEFAULT_WAITING_MESSAGES: usize = 256;
+const DEFAULT_WAITING_MB: usize = 2;
 
 /// Default maximum concurrent WebSocket connections (overridden by server-config.json "max_connections").
 const DEFAULT_MAX_CONNECTIONS: usize = 500;
@@ -156,8 +116,8 @@ pub struct WebhookConfig {
 pub struct RelayState {
     /// Connected peers by public key hex.
     pub peers: RwLock<HashMap<String, Peer>>,
-    /// Broadcast channel for messages.
-    pub broadcast_tx: broadcast::Sender<RelayMessage>,
+    /// What the relay says, each message to whoever it is for (post.rs).
+    pub broadcast_tx: crate::relay::post::Post,
     /// Persistent storage (SQLite).
     pub db: Storage,
     /// Server start time (for uptime reporting).
@@ -264,7 +224,7 @@ pub struct RelayState {
     pub world_line: std::sync::Mutex<crate::relay::world_line::WorldLine>,
     /// What this server sends in a month (traffic.rs).
     pub traffic: crate::relay::traffic::Traffic,
-    /// Who fell too far behind the queue above (queue_watch.rs).
+    /// Who fell too far behind what was said to them (queue_watch.rs).
     pub queue_watch: crate::relay::queue_watch::QueueWatch,
     /// v0.280.0 anti-spam: per-source-IP tally of DISTINCT NEW pubkeys
     /// registered in the last hour. Returning identities (any pubkey
@@ -320,7 +280,7 @@ pub struct RelayState {
     /// The Solana servers the Wallet page's questions go to (api_v2_solana.rs).
     pub solana: crate::relay::api_v2_solana::Nodes,
     /// Server-authoritative game world state.
-    pub game_world: RwLock<GameWorld>,
+    pub game_world: crate::relay::world_lock::WorldLock,
     /// The attacks on the shared world's ship, once their task runs (handlers/attacks.rs). Never take the
     /// world's lock while holding this one.
     pub attacks: tokio::sync::Mutex<Option<super::handlers::attacks::ShipAttacks>>,
@@ -417,13 +377,12 @@ impl RelayState {
         let max_connections = server_config.get("max_connections")
             .and_then(|v| v.as_u64()).map(|v| v as usize)
             .unwrap_or(DEFAULT_MAX_CONNECTIONS);
-        let broadcast_capacity = server_config.get("broadcast_capacity")
-            .and_then(|v| v.as_u64()).map(|v| v as usize)
-            .unwrap_or(DEFAULT_BROADCAST_CAPACITY);
+        let number = |name: &str, shipped: usize| server_config.get(name).and_then(|v| v.as_u64()).map_or(shipped, |v| v as usize);
+        let waiting = crate::relay::post::Most { messages: number("waiting_messages", DEFAULT_WAITING_MESSAGES), bytes: number("waiting_mb", DEFAULT_WAITING_MB) << 20 };
         let reconnect_grace_secs = server_config.get("reconnect_grace_secs")
             .and_then(|v| v.as_u64())
             .unwrap_or(DEFAULT_RECONNECT_GRACE_SECS);
-        info!("Limits: max_connections={max_connections}, broadcast_capacity={broadcast_capacity}, reconnect_grace_secs={reconnect_grace_secs}");
+        info!("Limits: max_connections={max_connections}, {} messages waiting for a connection, reconnect_grace_secs={reconnect_grace_secs}", waiting.messages);
 
         // L-4: Restore lockdown state from DB.
         let persisted_lockdown = db.get_state("lockdown")
@@ -448,7 +407,6 @@ impl RelayState {
             info!("Restored lockdown state from database: locked");
         }
 
-        let (broadcast_tx, _) = broadcast::channel(broadcast_capacity);
         // The shared world's clock runs at the speed an admin set, its stores in the fleet
         // supply mode an admin set (server_settings; unlimited on a new server).
         let mut game_world = GameWorld::new();
@@ -463,7 +421,7 @@ impl RelayState {
         Self {
             peers: RwLock::new(HashMap::new()),
             live_conns: RwLock::new(Default::default()),
-            broadcast_tx,
+            broadcast_tx: crate::relay::post::Post::new(waiting),
             db,
             start_time: std::time::Instant::now(),
             webhook,
@@ -503,7 +461,7 @@ impl RelayState {
             flood,
             world_line,
             traffic,
-            queue_watch: crate::relay::queue_watch::QueueWatch::new(broadcast_capacity),
+            queue_watch: crate::relay::queue_watch::QueueWatch::new(waiting.messages),
             new_identity_per_ip: std::sync::Mutex::new(Default::default()),
             object_submit_rate: std::sync::Mutex::new(HashMap::new()),
             announce_rate: std::sync::Mutex::new(Vec::new()),
@@ -518,7 +476,7 @@ impl RelayState {
             server_config,
             features,
             solana: crate::relay::api_v2_solana::Nodes::from_env(),
-            game_world: RwLock::new(game_world),
+            game_world: crate::relay::world_lock::WorldLock::new(game_world),
             attacks: Default::default(),
             attack_pictures: Default::default(),
             lending: Default::default(),
@@ -853,8 +811,8 @@ pub enum RelayMessage {
         message: String,
     },
 
-    /// Many players' game messages, each person's own (handlers/game_interest.rs `send_all`; a beat of
-    /// movement, game_moves.rs). Made by the relay, never read from a client or written as is.
+    /// Many players' game messages, each person's own (handlers/game_interest.rs `send_all`).
+    /// Made by the relay, never read from a client or written as is.
     #[serde(skip)]
     GameEach(crate::relay::handlers::game_interest::Each),
 
@@ -1414,8 +1372,8 @@ pub enum RelayMessage {
     #[serde(rename = "dm_put_refused")]
     DmPutRefused { #[serde(skip)] sender: String, #[serde(rename = "ref")] put_ref: String, reason: String },
 
-    /// Server -> one socket (BUG-466): it fell behind the broadcast channel and what it missed was
-    /// skipped (`recv_skipping_lag`, which makes this for that socket alone): a `dm_new`, a mailbox
+    /// Server -> one socket (BUG-466): it fell too far behind and what it missed was
+    /// skipped (post.rs, which makes this for that socket alone): a `dm_new`, a mailbox
     /// page or a put's answer may be among it. The client fetches its mailbox from its read position
     /// and counts every send still waiting for an answer as unanswered. A client's own is ignored.
     #[serde(rename = "resync")]
@@ -2698,13 +2656,13 @@ fn system_frame(words: String) -> Message {
     Message::Text(notice_text(words))
 }
 
-/// A relay notice's text, for a frame that several sockets may be sent (handlers/game_moves.rs).
+/// A relay notice's text, for a frame that several sockets may be sent (relay/crowd/).
 pub fn notice_text(words: String) -> axum::extract::ws::Utf8Bytes {
     serde_json::to_string(&RelayMessage::System { message: words }).unwrap().into()
 }
 
 /// How many bytes of its own a frame has.
-fn frame_len(frame: &Message) -> usize {
+pub(crate) fn frame_len(frame: &Message) -> usize {
     match frame {
         Message::Text(t) => t.len(),
         Message::Binary(b) => b.len(),
@@ -2758,12 +2716,14 @@ pub async fn handle_connection(socket: WebSocket, state: Arc<RelayState>, client
         }
     };
     let mut identify_tries: u32 = 0;
-    let mut broadcast_rx = state.broadcast_tx.subscribe();
     // This socket's key, and its own upload token (removed when this socket closes whatever else
     // stays open, C, 2026-10-11: the registration in `peers` shows only the newest socket's token).
     // Both are set just before the identify loop below ends; every other way out of it returns.
     let peer_key: String;
     let my_upload_token: String;
+    // Its mailbox (post.rs), open from the moment its key is proven: before what it is told at sign-in is read, so
+    // nothing said meanwhile is missed.
+    let mail: crate::relay::post::Mail;
 
     // Inc3b — identify proof-of-possession. After receiving `Identify`
     // from a human (non-bot) client, we stash the unverified fields here
@@ -3204,6 +3164,7 @@ pub async fn handle_connection(socket: WebSocket, state: Arc<RelayState>, client
                 // Counted among the person's sockets: a second one is no new arrival (BUG-112).
                 crate::relay::handlers::live_conns::note_signed_in(&state, &public_key, my_conn_id).await;
 
+                let opened = state.broadcast_tx.open(crate::relay::flood::key_id(&public_key));
                 // Register peer and upload token mapping.
                 state.peers.write().await.insert(public_key.clone(), peer);
                 let final_name = crate::relay::handlers::names::once_listed(&state, &public_key, final_name).await;
@@ -3221,6 +3182,7 @@ pub async fn handle_connection(socket: WebSocket, state: Arc<RelayState>, client
                 state.upload_tokens.write().await.insert(upload_token.clone(), public_key.clone());
                 my_upload_token = upload_token.clone();
                 peer_key = public_key.clone();
+                mail = opened;
 
                 // Load persisted user status; with none stored, none is shown (2026-11-29: a status
                 // left in memory by the name's last holder showed as this person's).
@@ -3360,6 +3322,7 @@ pub async fn handle_connection(socket: WebSocket, state: Arc<RelayState>, client
     let state_for_broadcast = state.clone();
     let mut attack_pictures = state.attack_pictures.subscribe();
     let (ask_tx, mut asks) = tokio::sync::mpsc::channel(16);
+    let (crowd_lines, mut around) = crate::relay::crowd::lines();
     let mut send_task = tokio::spawn(async move {
         // Which members this socket is looking at (handlers/member_list.rs).
         let mut members = crate::relay::handlers::member_list::View::of(my_id);
@@ -3369,8 +3332,10 @@ pub async fn handle_connection(socket: WebSocket, state: Arc<RelayState>, client
             counted.traffic.sent(frame_len(&frame));
             futures::future::ready(Ok::<_, axum::Error>(frame))
         });
+        // What the crowd has for this person, until all that was said before it is sent.
+        let mut told: Option<crate::relay::crowd::Told> = None;
         loop {
-            let next = tokio::select! {
+            let msg = tokio::select! {
                 biased;
                 // Where the attackers near this person are (handlers/attacks.rs): the newest only, and before any word
                 // that was said after it. It comes ten times a second at the most, so the rest never waits long.
@@ -3391,10 +3356,24 @@ pub async fn handle_connection(socket: WebSocket, state: Arc<RelayState>, client
                     }
                     continue;
                 }
-                msg = recv_skipping_lag(&mut broadcast_rx) => msg,
-            };
-            let Some(msg) = next else {
-                break; // channel closed: the relay is shutting down
+                msg = mail.next() => msg,
+                // The people around them in the shared world (crowd/mod.rs), some 30 times a second, and never before what
+                // waited here already: a chat line, a private message, the welcome that it goes on from.
+                next = around.next(), if told.is_none() => {
+                    told = Some(next);
+                    continue;
+                }
+                _ = std::future::ready(()), if told.is_some() => {
+                    let Some(told) = told.take().filter(|_| !around.is_renewed()) else { continue };
+                    let mut open = true;
+                    for frame in told.frames {
+                        state_for_broadcast.traffic.sent_of_the_world(frame_len(&frame));
+                        open = open && ws_tx.send(frame).await.is_ok();
+                    }
+                    if !open { break; }
+                    state_for_broadcast.game_world.crowd.times.since("a beat, until its socket has it", told.made);
+                    continue;
+                }
             };
             // Check if this user has been kicked — if so, close the connection.
             if state_for_broadcast.kicked_keys.read().await.contains(&my_key_for_broadcast) {
@@ -3407,7 +3386,7 @@ pub async fn handle_connection(socket: WebSocket, state: Arc<RelayState>, client
                 break;
             }
 
-            // This person's part of what the crowd is sent, some 30 times a second: before the rest.
+            // This person's part of news about the shared world.
             if let RelayMessage::GameEach(each) = &msg {
                 let mut open = true;
                 for frame in each.for_key(&my_id) {
@@ -3438,163 +3417,16 @@ pub async fn handle_connection(socket: WebSocket, state: Arc<RelayState>, client
             // A channel's lines, reactions and pins only to a socket that may read it (chat_access.rs).
             if crate::relay::chat_access::line_channel(&msg).is_some_and(|ch| !crate::relay::chat_access::may_see(&state_for_broadcast.db, &my_key_for_broadcast, ch)) { continue; }
 
-            // DmNew: only deliver to sockets bound to the target mailbox key
-            // (covers the recipient AND, for self-copies, the sender's own
-            // other devices).
-            if let RelayMessage::DmNew { ref target, .. } = msg {
-                match target {
-                    Some(t) if t != &my_key_for_broadcast => continue,
-                    None => continue, // No target = never broadcast mail
-                    _ => {}
-                }
-            }
-
-            // VoiceCall, WebrtcSignal and a pass withdrawal's answer: only deliver to the target.
-            if let RelayMessage::VoiceCall { ref to, .. } | RelayMessage::WebrtcSignal { ref to, .. } | RelayMessage::CertRevoked { ref to, .. } | RelayMessage::CertRows { ref to, .. } | RelayMessage::CertRestored { ref to, .. } | RelayMessage::CertRefused { ref to, .. } = msg {
-                if to != &my_key_for_broadcast {
-                    continue;
-                }
-            }
-            // Their block list changed: this socket reads what is held now, or skips another person's.
+            // Their block list changed: this socket reads what is held now.
             if let RelayMessage::BlockList { to: ref who, failed } = msg {
-                if who != &my_key_for_broadcast { continue; }
                 use crate::relay::handlers::block_lists;
                 let blocks = if failed { block_lists::failed_frame() } else { block_lists::frame(&state_for_broadcast, who) };
                 if ws_tx.send(Message::Text(blocks.into())).await.is_err() { break; }
                 continue;
             }
-            // "Who can reach me": the settings to the person's own sockets, a refusal to its sender.
-            if let RelayMessage::ReachSettings { to: ref who, .. } | RelayMessage::ReachRefused { sender: ref who, .. } = msg {
-                if who != &my_key_for_broadcast { continue; }
-            }
-            // A dm_put's answer (spec 10l) to its sender alone: unrouted, every socket would be told
-            // each time anyone's private message was stored or refused.
-            if let RelayMessage::DmPutOk { sender: ref who, .. } | RelayMessage::DmPutRefused { sender: ref who, .. } = msg {
-                if who != &my_key_for_broadcast { continue; }
-            }
-            // Reports (handlers/reports.rs): the receipt to its reporter, the list to whoever asked for it;
-            // call forwarder credentials (call_credentials.rs) to whoever asked for them; an admin's
-            // erase receipt (handlers/account_erase.rs) to that admin.
-            if let RelayMessage::ReportReceived { to: ref who, .. } | RelayMessage::Reports { to: ref who, .. } | RelayMessage::HeldItems { to: ref who, .. } | RelayMessage::CallCredentials { to: ref who, .. } | RelayMessage::AdminEraseDone { to: ref who, .. } | RelayMessage::MyName { to: ref who, .. } | RelayMessage::KeyCards { to: ref who, .. }
-                | RelayMessage::OwnerReply { to: ref who, .. } | RelayMessage::OwnerChangeReady { to: ref who, .. } | RelayMessage::OwnerChangeCheck { to: ref who, .. } = msg {
-                if who != &my_key_for_broadcast { continue; }
-            }
-
-            // ProfileData: when target is set deliver only to that client; when None broadcast to all.
-            if let RelayMessage::ProfileData { ref target, .. } = msg {
-                match target {
-                    Some(t) if t != &my_key_for_broadcast => continue,
-                    None => {} // No target = broadcast to everyone, fall through
-                    _ => {}   // Target matches, fall through
-                }
-            }
-
-            // DmBatch: only deliver to the target client.
-            if let RelayMessage::DmBatch { ref target, .. } = msg {
-                match target {
-                    Some(t) if t != &my_key_for_broadcast => continue,
-                    None => continue, // No target = skip
-                    _ => {} // Target matches, fall through
-                }
-            }
-
-            // DmPurged: only deliver to the target client.
-            if let RelayMessage::DmPurged { ref target, .. } = msg {
-                match target {
-                    Some(t) if t != &my_key_for_broadcast => continue,
-                    None => continue,
-                    _ => {}
-                }
-            }
-
-            // SearchResults: only deliver to the target client.
-            if let RelayMessage::SearchResults { ref target, .. } = msg {
-                match target {
-                    Some(t) if t != &my_key_for_broadcast => continue,
-                    None => continue,
-                    _ => {}
-                }
-            }
-
-            // TaskListResponse: only deliver to the target client.
-            if let RelayMessage::TaskListResponse { ref target, .. } = msg {
-                match target {
-                    Some(t) if t != &my_key_for_broadcast => continue,
-                    None => continue,
-                    _ => {}
-                }
-            }
-
-            // TaskCommentsResponse: only deliver to the target client.
-            if let RelayMessage::TaskCommentsResponse { ref target, .. } = msg {
-                match target {
-                    Some(t) if t != &my_key_for_broadcast => continue,
-                    None => continue,
-                    _ => {}
-                }
-            }
-
-            // ProjectListResponse: only deliver to the target client.
-            if let RelayMessage::ProjectListResponse { ref target, .. } = msg {
-                match target {
-                    Some(t) if t != &my_key_for_broadcast => continue,
-                    None => continue,
-                    _ => {}
-                }
-            }
-
-            // BannedList: admin-only. Deliver only to the targeted admin;
-            // None never broadcasts (the ban list must not leak to
-            // non-admin clients).
-            if let RelayMessage::BannedList { ref target, .. } = msg {
-                match target {
-                    Some(t) if t != &my_key_for_broadcast => continue,
-                    None => continue,
-                    _ => {}
-                }
-            }
-
-            // BackupList: admin-only. Same targeted-delivery rule - backup
-            // file names/sizes are operator info, never broadcast.
-            if let RelayMessage::BackupList { ref target, .. } = msg {
-                match target {
-                    Some(t) if t != &my_key_for_broadcast => continue,
-                    None => continue,
-                    _ => {}
-                }
-            }
-
-            // MutedList: mod-only. Same targeted-delivery rule as the
-            // ban list — never broadcast to regular members.
-            if let RelayMessage::MutedList { ref target, .. } = msg {
-                match target {
-                    Some(t) if t != &my_key_for_broadcast => continue,
-                    None => continue,
-                    _ => {}
-                }
-            }
-
-            // ServiceState: admin-only. Same targeted-delivery rule —
-            // daemon/feature state must not leak to non-admin clients.
-            if let RelayMessage::ServiceState { ref target, .. } = msg {
-                match target {
-                    Some(t) if t != &my_key_for_broadcast => continue,
-                    None => continue,
-                    _ => {}
-                }
-            }
-
-            // Settings and role list: a targeted answer only to the client that asked; None
-            // (an admin's change) to everyone.
-            if let RelayMessage::ServerSettingsState { target: Some(ref t), .. } | RelayMessage::RoleList { target: Some(ref t), .. } = msg {
-                if t != &my_key_for_broadcast { continue; }
-            }
-
-            // AccountErased: only to the clients of the erased account, and the last thing each is
-            // sent: the socket closes after it (2026-11-29, the third critic's review: an erased
+            // AccountErased: the last thing each client of the erased account is sent: the socket closes after it (2026-11-29, the third critic's review: an erased
             // account's sockets stayed signed in under its name).
-            if let RelayMessage::AccountErased { ref to, .. } = msg {
-                if to != &my_key_for_broadcast { continue; }
+            if let RelayMessage::AccountErased { .. } = msg {
                 if let Ok(json) = serde_json::to_string(&msg) {
                     let _ = ws_tx.send(Message::Text(json.into())).await;
                 }
@@ -3602,101 +3434,8 @@ pub async fn handle_connection(socket: WebSocket, state: Arc<RelayState>, client
                 break;
             }
 
-            // VoiceRoomSignal: only deliver to the target peer.
-            if let RelayMessage::VoiceRoomSignal { ref to, .. } = msg {
-                if to != &my_key_for_broadcast {
-                    continue;
-                }
-            }
-
-            // FriendCodeResponse: only deliver to the target client.
-            if let RelayMessage::FriendCodeResponse { ref target, .. } = msg {
-                match target {
-                    Some(t) if t != &my_key_for_broadcast => continue,
-                    None => continue,
-                    _ => {}
-                }
-            }
-
-            // FriendCodeResult: only deliver to the target client.
-            if let RelayMessage::FriendCodeResult { ref target, .. } = msg {
-                match target {
-                    Some(t) if t != &my_key_for_broadcast => continue,
-                    None => continue,
-                    _ => {}
-                }
-            }
-
-            // ListingList: only deliver to the target client.
-            if let RelayMessage::ListingList { ref target, .. } = msg {
-                match target {
-                    Some(t) if t != &my_key_for_broadcast => continue,
-                    None => continue,
-                    _ => {}
-                }
-            }
-
-            // NotificationPrefsData: only deliver to the target client.
-            if let RelayMessage::NotificationPrefsData { ref target, .. } = msg {
-                match target {
-                    Some(t) if t != &my_key_for_broadcast => continue,
-                    None => continue,
-                    _ => {}
-                }
-            }
-
-            // TaskNotice (notifications rung 3): only to the person the task is given to.
-            if matches!(&msg, RelayMessage::TaskNotice { target, .. } if target.as_deref() != Some(my_key_for_broadcast.as_str())) { continue; }
-
-
-            // MemberListResponse: only deliver to the target client.
-            if let RelayMessage::MemberListResponse { ref target, .. } = msg {
-                match target {
-                    Some(t) if t != &my_key_for_broadcast => continue,
-                    None => continue,
-                    _ => {}
-                }
-            }
-
-
-            // ThreadResponse: only deliver to the target client.
-            if let RelayMessage::ThreadResponse { ref target, .. } = msg {
-                match target {
-                    Some(t) if t != &my_key_for_broadcast => continue,
-                    None => continue,
-                    _ => {}
-                }
-            }
-
-            // DeviceList: only deliver to the target client.
-            if let RelayMessage::DeviceList { ref target, .. } = msg {
-                match target {
-                    Some(t) if t != &my_key_for_broadcast => continue,
-                    None => continue,
-                    _ => {}
-                }
-            }
-
-            // A refused chat line, and someone's own line limit: only that person is told (`to` is
-            // never serialised).
-            if let RelayMessage::ChatRefused { ref to, .. } | RelayMessage::MyLimits { ref to, .. } = msg {
-                if to != &my_key_for_broadcast {
-                    continue;
-                }
-            }
-
-            // Private messages, and game messages for some players (GameTo): only deliver to the
-            // targeted peers.
-            let targeted = match &msg {
-                RelayMessage::Private { to, message } => Some((to == &my_key_for_broadcast, message)),
-                RelayMessage::GameTo { to, message } => Some((to.contains(&my_key_for_broadcast), message)),
-                _ => None,
-            };
-            if let Some((for_us, message)) = targeted {
-                if !for_us {
-                    continue; // Not for us
-                }
-                // Convert to a regular system message before sending.
+            // A private message, and a game message for some players (GameTo), is a system message to the app.
+            if let RelayMessage::Private { message, .. } | RelayMessage::GameTo { message, .. } = &msg {
                 let sys = RelayMessage::System { message: message.clone() };
                 let json = serde_json::to_string(&sys).unwrap();
                 if message.starts_with("__game__") {
@@ -3743,7 +3482,7 @@ pub async fn handle_connection(socket: WebSocket, state: Arc<RelayState>, client
             // The key's message allowance by its tier (flood.rs): over it, a message is dropped and
             // the person told once per wait; the socket stays open.
             if matches!(msg, Message::Text(_) | Message::Binary(_)) {
-                if let Err(told) = state_clone.flood.take_message(&my_key_for_recv, my_tier, Instant::now()) {
+                if let Err(told) = state_clone.flood.take_message(&my_id, my_tier, Instant::now()) {
                     if let Some(wait) = told {
                         let message = format!("You are sending faster than this server allows for your account; messages are dropped for the next {wait} second{}.", if wait == 1 { "" } else { "s" });
                         let _ = state_clone.broadcast_tx.send(RelayMessage::Private { to: my_key_for_recv.clone(), message });
@@ -3843,7 +3582,7 @@ pub async fn handle_connection(socket: WebSocket, state: Arc<RelayState>, client
                             }
                             // ── Game state messages ──
                             Some("game_join") => {
-                                handle_game_join(&state_clone, &my_key_for_recv, my_conn_id, &raw, (&client_ip, my_tier)).await;
+                                handle_game_join(&state_clone, &my_key_for_recv, (my_conn_id, &crowd_lines), &raw, (&client_ip, my_tier)).await;
                                 continue;
                             }
                             // "Are you still there?" answered (world_line.rs).
@@ -3853,7 +3592,7 @@ pub async fn handle_connection(socket: WebSocket, state: Arc<RelayState>, client
                             }
                             // Their connection missed messages: who is in their view now, against whom they draw.
                             Some("game_view_again") => {
-                                crate::relay::handlers::game_interest::view_again(&state_clone, &my_key_for_recv, &raw).await;
+                                crate::relay::handlers::game_interest::view_again(&state_clone, &my_id, &raw);
                                 continue;
                             }
                             Some("game_bring") => {
@@ -3871,7 +3610,7 @@ pub async fn handle_connection(socket: WebSocket, state: Arc<RelayState>, client
                                 continue;
                             }
                             Some("game_position_update") => {
-                                handle_game_position_update(&state_clone, &my_key_for_recv, &raw).await;
+                                handle_game_position_update(&state_clone, (&my_key_for_recv, &my_id), &raw).await;
                                 continue;
                             }
                             Some("game_look") => {

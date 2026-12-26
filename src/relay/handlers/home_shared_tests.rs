@@ -107,7 +107,7 @@ async fn whoever_lives_with_somebody_wakes_there() {
     assert_eq!(world.shut_home(me, pod, false, relay_now_s()).as_deref(), Some(ANNS), "a join that names her home lets nobody in by itself");
     at_home_there(&mut world, me, &asked(Some(ANNS)));
     assert_eq!(world.shut_home(me, pod, false, relay_now_s()), None);
-    world.home_doors.show_out(&two.bo, &plot_owner_id(&two.ann), ANNS, relay_now_s());
+    world.home_doors.change().show_out(&two.bo, &plot_owner_id(&two.ann), ANNS, relay_now_s());
     assert_eq!(two.bo_wakes(&world, live, at), (false, own_door), "she showed him out");
 }
 

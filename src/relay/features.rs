@@ -456,7 +456,7 @@ pub const WS_ALWAYS_ON: &[&str] = &[
     "name_taken", "name_held", "retry_later", "peer_list",
     "set_status", "online", "unreachable",
     // The relay's word to a socket that fell behind and skipped frames (BUG-466, relay.rs
-    // `recv_skipping_lag`): transport, whatever the owner offers. One a client sends is ignored.
+    // post.rs): transport, whatever the owner offers. One a client sends is ignored.
     "resync",
     // Who is here (handlers/member_list.rs), asked for a part at a time: the list was sent whole at sign-in
     // whatever the owner offers, and a page with none of the features still needs to know who somebody is.
@@ -837,6 +837,7 @@ mod tests {
         let listener = tokio::net::TcpListener::bind("127.0.0.1:0").await.unwrap();
         let port = listener.local_addr().unwrap().port();
         let _ = state.own_names.set(crate::relay::audience::OwnNames::loopback(listener.local_addr().unwrap())); // the names it answers to (audience.rs)
+        crate::relay::crowd::start(state.clone());
         tokio::spawn(async move {
             let _ = axum::serve(listener, app.into_make_service_with_connect_info::<std::net::SocketAddr>()).await;
         });
@@ -1372,6 +1373,21 @@ mod tests {
         assert_eq!((told["place"].as_u64(), told["friend"].as_bool()), (Some(1), Some(true)), "{told}");
     }
 
+    /// SIGNED OUT MEANS CLOSED, AT ONCE (2026-12-26): the connection of a device somebody took away ends by itself, with nobody else
+    /// saying a word. (When every connection still read everybody's messages, the next one to anybody woke it.)
+    #[tokio::test]
+    async fn a_signed_out_devices_connection_closes_by_itself() {
+        let (state, port) = spawn_relay("signed_out", Features::default()).await;
+        use futures::StreamExt;
+        let (mut ann, key) = bind_socket(&state, port, [65u8; 32], Some("OutAnn"), 1).await;
+        let quiet = std::time::Duration::from_millis(2_500);
+        while tokio::time::timeout(quiet, ann.next()).await.is_ok() {}
+        crate::relay::handlers::profile_gate::close_sockets_of(&state, &[key]).await;
+        let told = |v: &Value| v["message"].as_str().filter(|m| m.contains("kicked")).map(Value::from);
+        let soon = tokio::time::timeout(quiet / 2, next_frame_with(&mut ann, told)).await;
+        assert!(matches!(soon, Ok(Some(_))), "it stays open until something else is said");
+    }
+
     /// A SKIP IS MADE GOOD OVER A REAL SOCKET (2026-12-24, flood-defense.md section 20): the app is told that its connection
     /// missed messages, names whom it draws, and is told to take away the one who is not there any more.
     #[tokio::test]
@@ -1380,7 +1396,7 @@ mod tests {
         let (mut ann, _) = bind_socket(&state, port, [64u8; 32], Some("SkipAnn"), 1).await;
         welcome_after_join(&mut ann, "SkipAnn").await;
         // (Nothing else runs between these sends, so her socket falls behind.)
-        (0..2_000).for_each(|n| drop(state.broadcast_tx.send(crate::relay::relay::RelayMessage::System { message: format!("line {n}") })));
+        (0..2_000).for_each(|n| state.broadcast_tx.send(crate::relay::relay::RelayMessage::System { message: format!("line {n}") }));
         next_frame_with(&mut ann, |v| (v["type"] == "resync").then(|| v.clone())).await.expect("Ann's app is told that it skipped");
         assert!(wait_until(|| async { state.queue_watch.summary(0, std::time::Instant::now())["skips"] == 1 }).await, "and the owner sees that somebody did");
         send_json(&mut ann, serde_json::json!({ "type": "game_view_again", "drawn": [424_242] })).await;
@@ -1784,7 +1800,7 @@ mod tests {
 
         // A socket that falls behind skips messages, a list among them perhaps, so it is sent its own
         // again right after it is told so. (Nothing else runs between these sends, so it falls behind.)
-        let fall_behind = || (0..2_000).for_each(|n| drop(state.broadcast_tx.send(crate::relay::relay::RelayMessage::System { message: format!("line {n}") })));
+        let fall_behind = || (0..2_000).for_each(|n| state.broadcast_tx.send(crate::relay::relay::RelayMessage::System { message: format!("line {n}") }));
         fall_behind();
         next_frame_with(&mut mel, |v| (v["type"] == "resync").then(|| v.clone())).await.expect("Mel's socket is told it skipped");
         let next = next_frame_with(&mut mel, |v| Some(v.clone())).await.expect("a frame after it");
@@ -2033,7 +2049,7 @@ mod tests {
         let listener = tokio::net::TcpListener::bind("127.0.0.1:0").await.unwrap();
         let port = listener.local_addr().unwrap().port();
         let _ = state.own_names.set(crate::relay::audience::OwnNames::loopback(listener.local_addr().unwrap())); // the names it answers to (audience.rs)
-        crate::relay::handlers::game_moves::start(state.clone());
+        crate::relay::crowd::start(state.clone());
         let server = tokio::spawn(async move {
             let _ = axum::serve(listener, app.into_make_service_with_connect_info::<std::net::SocketAddr>()).await;
         });
@@ -3173,10 +3189,16 @@ mod tests {
         view(250.0, 300.0).await;
         let next = [door_b[0], door_b[1], door_b[2] + 1.0];
         step_applied(&mut b, next, 0).await;
-        let came = next_game_of(&mut a, &["game_in_view"]).await.expect("the mover came into view");
-        assert_eq!(came["entity"]["components"]["name"], "ViewB", "sent whole, with its name: {came}");
-        // And its identity key (2026-10-10), so a player who blocked them can leave them undrawn.
-        assert_eq!(came["entity"]["components"]["key"], serde_json::json!(b_key), "and with its key: {came}");
+        // (Some of the crew are in view now too.)
+        let came = loop {
+            let came = next_game_of(&mut a, &["game_in_view"]).await.expect("the mover came into view, whole, with its name");
+            if came["entity"]["components"]["name"] == "ViewB" {
+                break came;
+            }
+        };
+        // And who it is (2026-10-10), so a player who blocked them can leave them undrawn: some 60 letters, never the whole key.
+        assert_eq!(came["entity"]["components"]["who"], serde_json::json!(humanity_protocol::did::WhoIs::of(&b_key)), "and who it is: {came}");
+        assert!(!came.to_string().contains(&b_key), "the whole key goes to whoever asks for it: {came}");
         let moved = next_move(&mut a, next).await.expect("and its move followed");
         // To within what a row keeps (humanity_core::move_row).
         assert!(dist_v(&moved["position"], next) < ROW_M, "its move followed to {}, not {next:?}", moved["position"]);
@@ -3274,8 +3296,6 @@ mod tests {
             w.update_position(id, [at[0] + 1.0, at[1], at[2]], [0.0, 0.0, 0.0, 1.0]);
             let bid = w.find_player_entity(&b_key).expect("B in the world");
             w.update_position(bid, [at[0] + 20.0, at[1], at[2]], [0.0, 0.0, 0.0, 1.0]);
-            w.rejudge_view(id);
-            w.rejudge_view(bid);
             crew_id
         };
         let _ = game_messages_for(&mut chat, 200).await;
@@ -5027,7 +5047,7 @@ mod tests {
             let w = state.game_world.read().await;
             let p = w.ship_plots.plot("r0-32-0").cloned().expect("Ann's plot");
             let mid = glam::Vec3::from(p.origin) + glam::Vec3::new(p.size.0 * 0.5, 1.7, p.size.2 * 0.5);
-            let gate = glam::Vec3::from(w.outside_of("r0-32-0", mid));
+            let gate = glam::Vec3::from(w.ground().outside_of("r0-32-0", mid));
             (gate.to_array(), (gate + (mid - gate).normalize() * 12.0).to_array())
         };
         stand_at(&state, &bo_key, gate).await;
@@ -5436,8 +5456,9 @@ mod tests {
         // Along Main Street (z -0.5, just fore of the plots' ends) to 249 m from r0-18-0's floor.
         let p12_x = humanity_ship::ship_structure::ShipPlots::load(std::path::Path::new("data")).expect("the ship loads").plot("r0-18-0").expect("the ship has r0-18-0").origin.0;
         let there = [p12_x - 249.0, 1.7, -0.5];
-        // Half a metre out of its view, and one step into it.
-        stand_at(&state, &j_key, [there[0] - 1.5, 1.7, -0.5]).await;
+        // A metre out of its view, and one step into it (what is in view is looked at again ten metres from
+        // where it last was, shared_build.rs `LOOK_AGAIN_M`: she stands far from there).
+        stand_at(&state, &j_key, [there[0] - 2.2, 1.7, -0.5]).await;
         step_applied(&mut j, there, 0).await;
         let news = shared_build_messages_for(&mut j, 1000).await;
         let p12 = news.iter().find(|g| g["frame"] == "plot:r0-18-0").expect("r0-18-0 came into view");
@@ -5448,11 +5469,11 @@ mod tests {
         assert_eq!(seen(state.clone(), j_key.clone()).await, want, "the far end of the row behind is out of view");
         assert_eq!((frames_gone(&news), news.len()), (["plot:r0-30-0".to_string()].into(), 2), "of all that came and went, only these two have a piece on them: {news:?}");
 
-        // Back to 301 m from r0-18-0's floor.
-        stand_at(&state, &j_key, [p12_x - 299.0, 1.7, -0.5]).await;
-        step_applied(&mut j, [p12_x - 301.0, 1.7, -0.5], 0).await;
+        // Back to 311 m from r0-18-0's floor: out of view past 300 m, or up to ten metres later (`LOOK_AGAIN_M`).
+        stand_at(&state, &j_key, [p12_x - 309.0, 1.7, -0.5]).await;
+        step_applied(&mut j, [p12_x - 311.0, 1.7, -0.5], 0).await;
         let news = shared_build_messages_for(&mut j, 1000).await;
-        assert_eq!((frames_gone(&news), news.len()), (["plot:r0-18-0".to_string()].into(), 1), "r0-18-0 left the view at 301 m, and that is all they are told: {news:?}");
+        assert_eq!((frames_gone(&news), news.len()), (["plot:r0-18-0".to_string()].into(), 1), "r0-18-0 left the view by 311 m, and that is all they are told: {news:?}");
 
         j.close(None).await.ok();
         server.abort();

@@ -8,8 +8,12 @@
 //! headless clients) can perceive the world through structured data instead of
 //! rendered frames.
 
+use crate::relay::crowd::ground::Ground;
+use crate::relay::crowd::walker::Walker;
+use crate::relay::crowd::Crowd;
 use serde::{Deserialize, Serialize};
 use std::collections::HashMap;
+use std::sync::Arc;
 
 // ── Snapshot / entity types ──
 
@@ -357,9 +361,9 @@ pub struct GameWorld {
     pub tick_rate: f32,
     /// The ship's rooms: its shared zones and the labelled volumes in them, from the ship file
     /// (ship_world.rs `shared_rooms`; increment 3, until which these were the Pioneer's).
-    pub rooms: Vec<ShipRoom>,
+    pub rooms: Arc<Vec<ShipRoom>>,
     /// Where each of them is (ship_world.rs).
-    pub room_finder: super::ship_world::RoomFinder,
+    pub room_finder: Arc<super::ship_world::RoomFinder>,
     /// The ship file's id ("mothership-1").
     pub ship_name: String,
     /// Crew chore catalog from data/npc/chores.ron. Empty when the file is
@@ -402,33 +406,33 @@ pub struct GameWorld {
     /// a game, which names its ship, is then refused at the join with its own reason
     /// ("no_ship", home_plots.rs `refused_join`), and a join naming no ship (a scripted
     /// player) spawns where `default_spawn_position` says, with no plot.
-    pub ship_plots: humanity_ship::ship_structure::ShipPlots,
+    pub ship_plots: Arc<humanity_ship::ship_structure::ShipPlots>,
     /// How fast a person may move aboard and who is in view of whom (increment 4,
     /// data/ship/shared_world.ron; crates/humanity-ship/src/moves.rs).
     pub rules: humanity_ship::moves::SharedWorldRules,
-    /// Each player's allowance and corrections, by entity id (move_check.rs). Never saved.
-    pub moves: HashMap<u64, super::move_check::MoveState>,
+    /// Each player's own cell, by entity id (crowd/walker.rs): where they are, their allowance and corrections, their newest
+    /// move, whom they see. Never saved.
+    pub walkers: HashMap<u64, Arc<Walker>>,
+    /// Everybody who walks here, apart from the world's lock (crowd/mod.rs). Never saved.
+    pub crowd: Arc<Crowd>,
+    /// How many times somebody had stepped when `entities` were last brought up to date (`places_now`).
+    pub(crate) places_at: u64,
     /// Which homes each player was let into, by entity id (home_doors.rs). Never saved.
-    pub home_doors: super::home_doors::HomeDoors,
+    pub home_doors: super::home_doors::Doors,
     /// The ship file's transit links in its shared zones (crates/humanity-ship/src/transit.rs), what a declared
     /// jump there is checked against. Empty on today's ship, which has no teleporter aboard.
-    pub transit: Vec<humanity_ship::transit::TransitLink>,
+    pub transit: Arc<Vec<humanity_ship::transit::TransitLink>>,
     /// How far it is right round the ship's floor, metres (`Floor::round_m`): the speed check measures the shorter way.
     pub round_m: Option<f32>,
     /// The ship's tram tracks: by their timetable the relay knows a ride from a leap (move_check.rs).
-    pub tracks: Vec<humanity_ship::tram::KeptTrack>,
+    pub tracks: Arc<Vec<humanity_ship::tram::KeptTrack>>,
     /// Each vehicle's own speed, metres a second, by its item id (data/vehicles/kits.ron): what a
     /// move declared as driving may go at, when faster than on foot.
-    pub vehicle_speeds: HashMap<String, f32>,
+    pub vehicle_speeds: Arc<HashMap<String, f32>>,
     /// The bunks that stand on the ship for people no home is free for (data/ship/barracks.ron).
     pub bunks: u32,
     /// Which homes are lived in, as everyone is told it (home_plots.rs). Never saved.
     pub lived_in: super::home_plots::LivedIn,
-    /// Who is in view of whom (game_interest.rs): a player's moves go to the players in view of
-    /// them, not to every socket. Never saved.
-    pub interest: super::game_interest::Interest,
-    /// The newest move of each player, on its way to them (game_moves.rs). Never saved.
-    pub moves_out: super::game_moves::MovesOut,
     /// The building pieces kept in the shared world, and which frames each player has in view
     /// (ship homes increment 5, shared_build.rs). Each piece is its own database row.
     pub pieces: super::shared_build::PieceBook,
@@ -671,13 +675,14 @@ impl GameWorld {
     /// docs/design/ship-homes-and-logistics.md): its plots and rooms from the ship file, then
     /// the crew's chores, the ship's stores, and the crew, furniture and stores in the rooms.
     pub fn new() -> Self {
+        let rules = humanity_ship::moves::SharedWorldRules::load(std::path::Path::new("data"));
         let mut world = Self {
             entities: HashMap::new(),
             next_entity_id: 1,
             game_time: 0.0,
             time_scale: crate::relay::storage::default_world_time_scale(),
             tick_rate: 20.0,
-            rooms: Vec::new(),
+            rooms: Default::default(),
             room_finder: Default::default(),
             ship_name: String::new(),
             chores: Vec::new(),
@@ -692,13 +697,15 @@ impl GameWorld {
             air_holes: Vec::new(),
             unread_at_start: None,
             ship_plots: Default::default(),
-            rules: humanity_ship::moves::SharedWorldRules::load(std::path::Path::new("data")),
-            moves: HashMap::new(),
+            crowd: Arc::new(Crowd::new(Ground::bare(rules.clone()))),
+            rules,
+            walkers: HashMap::new(),
+            places_at: 0,
             home_doors: Default::default(),
-            transit: Vec::new(),
+            transit: Default::default(),
             round_m: None,
-            tracks: Vec::new(),
-            vehicle_speeds: super::move_check::vehicle_speeds(std::path::Path::new("data")),
+            tracks: Default::default(),
+            vehicle_speeds: Arc::new(super::move_check::vehicle_speeds(std::path::Path::new("data"))),
             bunks: humanity_ship::barracks::Barracks::load(std::path::Path::new("data")).map_or_else(
                 |e| {
                     tracing::error!("Game: no bunks to give: {e}");
@@ -707,8 +714,6 @@ impl GameWorld {
                 |b| b.bunks_standing(),
             ),
             lived_in: Default::default(),
-            interest: Default::default(),
-            moves_out: Default::default(),
             pieces: Default::default(),
             // Before the ship, whose load counts each start's plots (increment 6).
             starts: humanity_ship::starts::Starts::load(std::path::Path::new("data")),
@@ -716,6 +721,8 @@ impl GameWorld {
         world.load_ship();
         world.load_chores();
         world.populate_ship_entities();
+        world.crowd.follow(&world);
+        world.crowd.crew_is(world.crew());
         world
     }
 
@@ -781,13 +788,13 @@ impl GameWorld {
                         n => tracing::info!("Game: the {} start has {n} {} plot(s)", s.id, s.plot_kind),
                     }
                 }
-                self.home_doors = super::home_doors::HomeDoors::of(&p);
-                self.ship_plots = p;
+                self.home_doors = super::home_doors::Doors::of(&p);
+                self.ship_plots = Arc::new(p);
                 self.load_ship_rooms(&ship);
                 // Its transit links, by id (increment 4): a declared jump in a shared zone must be one.
-                self.transit = ship.transit_links();
+                self.transit = Arc::new(ship.transit_links());
                 self.round_m = ship.round_m();
-                self.tracks = ship.tram_tracks().iter().map(|t| t.kept()).collect();
+                self.tracks = Arc::new(ship.tram_tracks().iter().map(|t| t.kept()).collect());
                 // Where pieces may be built, and what they may be (increment 5, shared_build.rs).
                 self.pieces.set_ship(&ship);
             }
@@ -968,6 +975,7 @@ impl GameWorld {
             last_update: self.game_time,
         };
         self.entities.insert(id, entity);
+        self.walkers.insert(id, Arc::new(Walker::new(id, owner_key, spawn_pos, &self.rules.moving)));
         id
     }
 
@@ -1354,12 +1362,12 @@ impl GameWorld {
             .map(|(id, _)| *id);
         if let Some(id) = id {
             self.entities.remove(&id);
-            // Their allowance and who saw them go with them (increment 4), and the frames they
-            // had in view (increment 5).
-            self.moves.remove(&id);
-            self.home_doors.forget(id);
-            self.interest.forget(id);
-            self.moves_out.forget(id);
+            // Whoever saw them is told so with the next beat (crowd/mod.rs), and the frames they had in view are forgotten
+            // (increment 5).
+            if let Some(w) = self.walkers.remove(&id) {
+                self.crowd.leaves(&w);
+            }
+            self.home_doors.change().forget(id);
             self.pieces.forget(id);
         }
         id
@@ -1372,8 +1380,12 @@ impl GameWorld {
             .map(|(id, _)| *id)
     }
 
-    /// Update an entity's position and rotation. Returns false if entity not found.
+    /// Put an entity somewhere: a player stands there from now on, whatever their game last said (their steps go another
+    /// way, crowd/walker.rs). Returns false if entity not found.
     pub fn update_position(&mut self, id: u64, position: [f32; 3], rotation: [f32; 4]) -> bool {
+        if let Some(w) = self.walkers.get(&id) {
+            w.is_put(&self.crowd, &self.crowd.ground(), position, rotation);
+        }
         if let Some(entity) = self.entities.get_mut(&id) {
             entity.position = position;
             entity.rotation = rotation;
@@ -1466,6 +1478,7 @@ impl GameWorld {
             entity.position[2] = (entity.position[2] + dz).clamp(min_z, max_z);
             entity.last_update = self.game_time;
         }
+        self.crowd.crew_is(self.crew());
         events
     }
 
@@ -2002,7 +2015,7 @@ pub(crate) const SECOND_KIND: &str = "cottage";
 #[cfg(test)]
 pub(crate) fn with_a_second_kind(world: &mut GameWorld, n: usize) {
     let first = world.starts.default_start().plot_kind.clone();
-    let mut homes: Vec<_> = world.ship_plots.plots.iter_mut().filter(|p| p.kind == first).collect();
+    let mut homes: Vec<_> = Arc::make_mut(&mut world.ship_plots).plots.iter_mut().filter(|p| p.kind == first).collect();
     assert!(n < homes.len(), "a second kind of {n} plots leaves the homestead some of the {}", homes.len());
     for p in homes.iter_mut().rev().take(n) {
         p.kind = SECOND_KIND.to_string();
@@ -2084,7 +2097,7 @@ mod tests {
         let (ann_street, bo_street) = (street_of(&world, "r0-32-0"), street_of(&world, &second));
         assert_ne!(ann_street, bo_street, "every plot has a street of its own");
         let pod_eye = super::super::ship_world::room_point(world.rooms.iter().find(|r| r.id == bo_street).expect("Bo's street is a room"), None);
-        world.ship_plots.wake.push(humanity_ship::respawners::ShipWake { zone: bo_street.clone(), eye: glam::Vec3::from(pod_eye), residents: true });
+        Arc::make_mut(&mut world.ship_plots).wake.push(humanity_ship::respawners::ShipWake { zone: bo_street.clone(), eye: glam::Vec3::from(pod_eye), residents: true });
         let respawn = |key: &str, start: Option<&str>, wake: serde_json::Value| {
             let mut raw = serde_json::json!({ "type": "game_join", "ship_hash": world.ship_plots.ship_hash, "wake": wake });
             if let Some(s) = start {
@@ -2279,7 +2292,7 @@ mod tests {
     fn rooms_have_non_zero_size() {
         let world = GameWorld::new();
         assert!(!world.rooms.is_empty(), "the ship's rooms loaded");
-        for room in &world.rooms {
+        for room in world.rooms.iter() {
             assert!(room.size[0] > 0.0, "{} has zero width", room.id);
             assert!(room.size[1] > 0.0, "{} has zero height", room.id);
             assert!(room.size[2] > 0.0, "{} has zero depth", room.id);
@@ -2705,7 +2718,7 @@ mod tests {
                 assert!(!line.contains('—'), "{}'s line has an em dash: {line}", c.name);
             }
         }
-        for r in &world.rooms {
+        for r in world.rooms.iter() {
             let e = equip.iter().find(|e| e.room_type == r.room_type);
             assert!(e.is_some_and(|e| !e.items.is_empty()), "no equipment for room type {} ({})", r.room_type, r.id);
         }

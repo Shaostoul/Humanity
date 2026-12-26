@@ -56,13 +56,13 @@ desktop app (src/net/ws_client.rs)        website (web/chat/app.js)
           +-- /api/* ------> one handler function per route (api.rs, files.rs, chat_access.rs, ...)
           +-- /uploads, / -> static files
                          |
-          RelayState (relay.rs:158): Storage (SQLite), one broadcast channel, in-memory maps
+          RelayState (relay.rs:158): Storage (SQLite), a mailbox a connection, in-memory maps
                          |
           background tasks: expiry, backups, federation dialling, the game world, owner checks
 ```
 
 `RelayState` is the one shared object every socket and route holds (`Arc<RelayState>`). It owns the
-database (`db: Storage`), the broadcast channel every socket listens to (`broadcast_tx`), the list
+database (`db: Storage`), the mailboxes of everybody connected (`broadcast_tx`, post.rs), the list
 of signed-in people (`peers`), and the in-memory limits and memories (rate limits, the replay
 memory, the flood defense, who may reach whom). Everything in memory is rebuilt at start; only the
 database and a few key files outlive a restart.
@@ -86,7 +86,7 @@ own) call it. In order:
    then `ADMIN_KEYS` granted admin, unfinished uploads settled, the server's own Dilithium3
    key made or loaded, the default channels made.
 5. `RelayState::new` reads `data/server-config.json` (limits, feature switches), loads recent
-   history, and builds the broadcast channel. The relay's own names for signatures are read
+   history, and makes the post for the mailboxes. The relay's own names for signatures are read
    (`audience::from_env`), an interrupted owner handover is finished, and an owner claim code is
    minted when the server has no owner.
 6. The background tasks start (section 2.7), then the listener binds and `serve_on` serves the
@@ -148,20 +148,20 @@ plus `pq_signature`, a Dilithium3 signature over `content\ntimestamp`
 6. The relay builds a fresh `RelayMessage::Chat` whose `from` is the SOCKET's proven key, never
    the frame's own `from`, stores it (`store_message_in_channel`, src/relay/storage/channels.rs:306)
    and puts the row id on it as `message_id`.
-7. It sends it into the broadcast channel (relay.rs:5287), calls the webhook if one is set, sends a
+7. It puts it into every mailbox (`broadcast_tx.send`, post.rs), calls the webhook if one is set, sends a
    Web Push to each @mentioned person who is offline and wants it, and, for a federated channel,
    hands the line to the linked servers (`forward_to_federation`, handlers/federation.rs:81),
    awaited so an edit sent right after it is numbered after it (BUG-249).
 
-**Delivering** (the send task, relay.rs:3589). Every socket has its own receiver on the one
-broadcast channel and its own task that loops over it. For each message it skips what this socket
-must not get: a typing indicator from itself, a channel line its key may not read
-(`chat_access::may_see`), presence-hidden people in a peer list, and every unicast message not
-addressed to it (section 2.4). What is left is serialized to JSON and written to the socket. The
+**Delivering** (post.rs, then the send task in relay.rs). Every socket has its own mailbox. What is said to
+everybody goes into all of them, what is for one person into theirs alone; `whom` in post.rs is the one
+place that says whom each kind of message is for (section 2.4). The socket's own task empties its mailbox and
+skips what this socket must not get: a typing indicator from itself, a channel line its key may not read
+(`chat_access::may_see`), presence-hidden people in a peer list. What is left is serialized to JSON and written to the socket. The
 sender's own sockets get the line too (multi-device), and each app marks its own copy sent when it
 comes back (frame_ws_poll.rs:210 on the desktop; web/chat/app.js `case 'chat'` on the website). A
-socket that falls more than `broadcast_capacity` messages behind skips to the present and is sent
-`resync` (relay.rs `recv_skipping_lag`), so it fetches its mailbox and history again rather than
+socket that falls more than `waiting_messages` behind, or `waiting_mb` of what is for it alone, skips to the present and is sent
+`resync` (post.rs), so it fetches its mailbox and history again rather than
 being disconnected, and asks who is in view in the shared world (`game_view_again`). How far behind the
 slowest one is and how often one skipped in the last hour: `queue_watch.rs`, shown to the owner under System health.
 
@@ -182,13 +182,10 @@ needs two reads the first, lets it go, and then asks for the next (BUG-795). The
 
 ### 2.4 Broadcast and unicast
 
-There is one `tokio::sync::broadcast` channel, and a message meant for one person still goes
-through it: the message carries the recipient (`to`, `target`, `sender`), and every socket's send
-task drops it unless it names that socket's key (`RelayMessage::Private`, `DmNew`, `DmBatch`,
-`ProfileData` with a target, `CallCredentials`, `ChatRefused`: about fifty types in all). The house
-pattern, in [code-patterns.md](../ai/code-patterns.md) "Key patterns", is a `target:
-Option<String>` field and a `continue` in the send loop. A message with no target where one is
-required (a `DmNew`) goes to nobody.
+Every connection has a mailbox (`src/relay/post.rs`). `broadcast_tx.send` puts a message for everybody into all of them and a
+message for somebody into theirs alone; `whom` in that file says which is which for every kind that names a person in `to`,
+`target` or `sender` (about fifty). An answer that names nobody (a `DmNew` or a ban list with no `target`) goes to nobody. A new
+kind that names somebody is added to `whom`; the test `every_message_that_names_somebody_is_for_them` fails until it is.
 
 ### 2.5 Direct messages take another path
 
@@ -271,7 +268,7 @@ of Rust must also pass `cargo check --features relay --no-default-features`
 
 | File | Format | Read | What it holds |
 |---|---|---|---|
-| `data/server-config.json` | JSON | once at start (restart to change) | `server_name`, `server_description`, `owner_key`, `max_connections` (default 500), `broadcast_capacity` (default 256), `reconnect_grace_secs` (a dropped player keeps their place, default 90), `features` (3.2), `funding` |
+| `data/server-config.json` | JSON | once at start (restart to change) | `server_name`, `server_description`, `owner_key`, `max_connections` (default 500), `waiting_messages`, `waiting_mb` (default 256), `reconnect_grace_secs` (a dropped player keeps their place, default 90), `features` (3.2), `funding` |
 | `data/admin/actions.json` | JSON | compiled in (`include_str!`) | the admin action registry (section 4.2) |
 | `data/admin/ops_registry.json` | JSON | read by the apps | the Admin map: every owner task, in the app or not |
 | `data/server/default_channels.json` | JSON | compiled in | the channels every server makes (#global, #local, #announcements, #feedback) |
@@ -377,8 +374,8 @@ the website's Backups panel (`POST /api/admin/backups`); `HumanityOS --restore-b
   without a valid `pq_signature` is refused (relay.rs:5198).
 - **Every route has a per-address class**, and nothing under `/api/` is static
   (`every_route_has_a_class_and_no_api_route_is_static`, src/relay/ip_limit_tests.rs).
-- **A socket that falls behind skips, it is not dropped** (`recv_skipping_lag`, tests in
-  src/relay/relay_wire_tests.rs).
+- **A socket that falls behind skips, it is not dropped** (post.rs, tests in
+  src/relay/post_tests.rs).
 - **The relay listens on `BIND_ADDRESS`** (`run_relay_listens_on_the_bind_address_setting`,
   mod.rs); a dev relay binds 127.0.0.1.
 - **`/health` never reports a broken database as ok** (`an_unreadable_database_is_degraded_not_ok`).
@@ -399,9 +396,6 @@ the website's Backups panel (`POST /api/admin/backups`); `HumanityOS --restore-b
   `data/server-config.json` and a restart, and the Admin map (`data/admin/ops_registry.json`) has
   no entry for them, against the GUI-first rule. No code under `src/gui/` or `web/` reads the
   `features` object from `/api/server-info` either; apps learn of a switch when they are refused.
-- **Every message passes every socket.** Unicast frames ride the one broadcast channel and each
-  socket's task drops what is not its own, so the work per message grows with the number of
-  connected sockets. Fine at today's size; an observation for MMO scale, not a measured problem.
 - **Receivers trust the relay's signature check.** The relay verifies a line's `pq_signature` and
   does not pass it on (the `Chat` variant carries no person's signature), so another app cannot
   check a line itself.

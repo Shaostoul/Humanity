@@ -16,10 +16,10 @@ the relay rather than on top of it.
 <!-- generated: crate-cards.js; `just code-map` and `just brief` rewrite this block from scripts/crate-layers.json and the code, so never edit it by hand -->
 - **Owns** (from `scripts/crate-layers.json`; paths under `src/`), by the gate each compiles under:
   - `feature = "native"`: `net/`
-- **Size:** 44,344 lines in 84 files, 7,785 of them in 27 test files.
+- **Size:** 44,354 lines in 84 files, 7,785 of them in 27 test files.
 - **Gates inside its files** (`#[cfg]` attributes in non-test code, by the feature they name): `native` 58.
-- **May use** (the plan): core, protocol. **Uses today** (references in non-test code): core 122, protocol 80.
-- **May be used by** (the plan): gui, engine, base, app, big-part. **Used today by:** gui 707, engine 87, base 12.
+- **May use** (the plan): core, protocol. **Uses today** (references in non-test code): core 122, protocol 82.
+- **May be used by** (the plan): gui, engine, base, app, big-part. **Used today by:** gui 707, engine 88, base 12.
 - **Wrong-way references:** 0 in code; 0 in test code. `node scripts/check-crate-layers.js` fails on any that appears.
 - **Its lib tests:** 425 tests, and this runs exactly them, checked against every test's name (a libtest filter matches anywhere in a test's name, so each `--skip` drops another crate's module whose name holds a filter):
 
@@ -38,11 +38,11 @@ just test-lib --crate humanity-engine net:: --skip engine::frame_net:: --skip gu
 | `net::file_risk::file_type` | 18 | gui 18 |
 | `net::keys::Signing` | 17 | gui 17 |
 | `net::dm_pq::DmInner` | 16 | gui 16 |
+| `net::sync::RemotePlayer` | 15 | engine 14, gui 1 |
 | `net::dm_store::DmStore` | 14 | gui 14 |
 | `net::http::Failed` | 14 | gui 14 |
 | `net::http::header` | 14 | gui 14 |
 | `net::http::post` | 14 | gui 14 |
-| `net::sync::RemotePlayer` | 14 | engine 13, gui 1 |
 | `net::warnings::guard_line` | 13 | gui 12, engine 1 |
 | `net::http::refusal` | 12 | gui 12 |
 | `net::protected::ProtectedAction` | 12 | gui 12 |

@@ -632,15 +632,15 @@ fn the_message_allowance_is_by_key_and_told_once() {
     let t = Instant::now();
     // New: 1,800 a minute, a burst of 180.
     for i in 0..180 {
-        assert_eq!(flood.take_message("alice", Tier::New, t), Ok(()), "message {i}");
+        assert_eq!(flood.take_message(&key_id("alice"), Tier::New, t), Ok(()), "message {i}");
     }
-    let held = flood.take_message("alice", Tier::New, t);
+    let held = flood.take_message(&key_id("alice"), Tier::New, t);
     assert!(matches!(held, Err(Some(_))), "the 181st message is held, and the person told: {held:?}");
-    assert_eq!(flood.take_message("alice", Tier::New, t), Err(None), "told once per wait");
-    assert_eq!(flood.take_message("bob", Tier::New, t), Ok(()), "another key has its own");
-    assert_eq!(flood.take_message("alice", Tier::New, t + Duration::from_secs(1)), Ok(()), "it refills");
+    assert_eq!(flood.take_message(&key_id("alice"), Tier::New, t), Err(None), "told once per wait");
+    assert_eq!(flood.take_message(&key_id("bob"), Tier::New, t), Ok(()), "another key has its own");
+    assert_eq!(flood.take_message(&key_id("alice"), Tier::New, t + Duration::from_secs(1)), Ok(()), "it refills");
     for _ in 0..100_000 {
-        assert_eq!(flood.take_message("owner", Tier::Owner, t), Ok(()), "the owner is not limited");
+        assert_eq!(flood.take_message(&key_id("owner"), Tier::Owner, t), Ok(()), "the owner is not limited");
     }
 }
 

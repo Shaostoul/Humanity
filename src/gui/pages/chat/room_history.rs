@@ -5,7 +5,7 @@
 //! ([`read_room`], [`take_room`]).
 //!
 //! WHY (BUG-466 (1)). The relay sends everything through one broadcast channel, and a socket that
-//! falls behind it skips to the present (relay.rs `recv_skipping_lag`), so a room line, a reaction,
+//! falls behind it skips to the present (post.rs), so a room line, a reaction,
 //! an edit or a pin can be skipped on the way. Nothing is lost (the relay keeps them), but until
 //! this date the open room showed them only once it was opened again. Now the relay tells the
 //! socket it skipped (`{"type":"resync"}`), and [`on_resync`] reads the open room again through the

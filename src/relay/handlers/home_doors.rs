@@ -4,7 +4,7 @@
 //! straight through. So the server keeps its own list, by the permits it has checked itself
 //! (shared_build.rs `permit_check`), by what each home's person chose (home_guests.rs) and by whom they opened to
 //! after a knock (home_knocks.rs), less whom they showed out (home_show_out.rs), and the speed check asks it
-//! about every step (move_check.rs `judge_move`):
+//! about every step (move_check.rs `judge`):
 //! - a step INTO somebody else's home without leave is not taken: they stay where they stood, outside;
 //! - whoever is inside when their leave ends has [`LEAVE_S`] to go by themselves, and is then stood on the
 //!   street outside it, also when their game sends no step at all (home_watch.rs).
@@ -18,6 +18,8 @@
 
 use super::game_state::GameWorld;
 use super::move_check::relay_now_s;
+use crate::relay::crowd::ground::Ground;
+use crate::relay::crowd::walker::{Now, Walker};
 use crate::relay::storage::{plot_owner_id, Storage};
 use glam::Vec3;
 use humanity_core::build_permission::Permit;
@@ -26,6 +28,7 @@ use humanity_ship::ship_structure::{PlotArrival, ShipPlots};
 use humanity_ship::starts::{ANSWER_KNOCK_S, KNOCK_AGAIN_S, LET_IN_FOR_S, SHOWN_OUT_FOR_S};
 use humanity_ship::zone_finder::Near;
 use std::collections::{BTreeSet, HashMap};
+use std::sync::{Arc, PoisonError, RwLock, RwLockReadGuard, RwLockWriteGuard};
 
 /// How far inside a home's edge a step counts as in it, metres: nobody who leans on a fence is in the garden
 /// behind it.
@@ -105,12 +108,31 @@ struct ShownOut {
     known: bool,
 }
 
-impl HomeDoors {
+/// The doors, as the world and everybody who walks in it share them: a step asks them without the world
+/// (crowd/ground.rs).
+#[derive(Debug, Clone, Default)]
+pub struct Doors(Arc<RwLock<HomeDoors>>);
+
+impl Doors {
     pub fn of(ship: &ShipPlots) -> Self {
         let near = Near::of(ship.plots.iter().map(|p| [p.origin.0, p.origin.2, p.origin.0 + p.size.0, p.origin.2 + p.size.2]));
-        HomeDoors { near, ..Default::default() }
+        Doors(Arc::new(RwLock::new(HomeDoors { near, ..Default::default() })))
     }
 
+    pub fn now(&self) -> RwLockReadGuard<'_, HomeDoors> {
+        self.0.read().unwrap_or_else(PoisonError::into_inner)
+    }
+
+    pub fn change(&self) -> RwLockWriteGuard<'_, HomeDoors> {
+        self.0.write().unwrap_or_else(PoisonError::into_inner)
+    }
+
+    pub fn is(&self, other: &Doors) -> bool {
+        Arc::ptr_eq(&self.0, &other.0)
+    }
+}
+
+impl HomeDoors {
     /// Permit `p` of `player` works, the server has just read: it lets them into its home from now on.
     pub fn lets_in(&mut self, player: u64, p: &Permit, now_s: f64) {
         self.keep(player, LetIn { plot: p.plot.clone(), issuer: p.issuer.clone(), serial: p.serial.clone(), by: By::Permit { expiry: p.expiry }, read_s: now_s, ended_s: None });
@@ -282,7 +304,7 @@ impl HomeDoors {
     }
 }
 
-impl GameWorld {
+impl Ground {
     /// The home whose box holds `p`, more than [`EDGE_M`] in from its edge; `any_height`: over or under it too.
     fn home_at(&self, p: Vec3, any_height: bool) -> Option<&PlotArrival> {
         let holds = |h: &PlotArrival, q: Vec3| {
@@ -291,29 +313,28 @@ impl GameWorld {
             humanity_ship::build_frames::box_holds(origin + edge, size - 2.0 * edge, q)
         };
         counted_both_ways(p, HOME_LONG_M, self.round_m).find_map(|q| {
-            let homes = self.home_doors.near.around([q.x, q.z, q.x, q.z]).into_iter().filter_map(|i| self.ship_plots.plots.get(i));
+            let homes = self.home_doors.now().near.around([q.x, q.z, q.x, q.z]).into_iter().filter_map(|i| self.ship_plots.plots.get(i));
             homes.filter(|h| humanity_ship::ring_plots::shared_cell_plot(&h.id).is_none()).find(|h| holds(h, q))
         })
     }
 
-    /// Whether whoever this is was shown out of the home on `plot`.
-    pub(super) fn shown_out(&self, e: &super::game_state::GameEntity, plot: &str, now_s: f64) -> bool {
-        e.owner.as_deref().is_some_and(|key| self.home_doors.shown_out_of(key, now_s).contains(&plot))
+    /// Whether whoever has `key` was shown out of the home on `plot`.
+    pub(super) fn shown_out(&self, key: &str, plot: &str, now_s: f64) -> bool {
+        self.home_doors.now().shown_out_of(key, now_s).contains(&plot)
     }
 
-    /// The home at `p` that is shut to `player`, by its id. None: nobody's home is there, or it is their own,
+    /// The home at `p` that is shut to `who`, of whom `now` is so, by its id. None: nobody's home is there, or it is their own,
     /// or they were let in and not shown out, or it is the plot their own home has just left (`MoveState::left_home`).
     /// `inside`: they stand in it already.
-    pub(super) fn shut_home(&self, player: u64, p: Vec3, inside: bool, now_s: f64) -> Option<String> {
+    pub(crate) fn shut_home(&self, who: &Walker, now: &Now, p: Vec3, inside: bool, now_s: f64) -> Option<String> {
         let home = self.home_at(p, false)?;
-        let e = self.entities.get(&player)?;
-        let own = e.components.pointer("/home_plot/id").and_then(|v| v.as_str());
-        let theirs = own == Some(home.id.as_str()) || self.moves.get(&player).is_some_and(|m| m.left_home(p, now_s));
-        (!theirs && (self.shown_out(e, &home.id, now_s) || !self.home_doors.open_to(player, &home.id, inside, now_s))).then(|| home.id.clone())
+        let theirs = now.own_plot.as_ref().is_some_and(|(own, _)| *own == home.id) || now.moving.left_home(p, now_s);
+        let shut = || self.shown_out(&who.key, &home.id, now_s) || !self.home_doors.now().open_to(who.id, &home.id, inside, now_s);
+        (!theirs && shut()).then(|| home.id.clone())
     }
 
     /// Whether both places are at one home: `from` anywhere over or under it.
-    pub(super) fn at_home_of(&self, from: Vec3, to: Vec3) -> bool {
+    pub(crate) fn at_home_of(&self, from: Vec3, to: Vec3) -> bool {
         self.home_at(to, false).is_some_and(|h| self.home_at(from, true).is_some_and(|f| f.id == h.id))
     }
 
@@ -327,7 +348,7 @@ impl GameWorld {
     /// On the street outside home `plot`, as near to `from` as it gets, at eye height. With no such street (a
     /// ship made by hand) where a guest arrives.
     pub(crate) fn outside_of(&self, plot: &str, from: Vec3) -> [f32; 3] {
-        let street = self.ship_plots.door_zones.iter().find(|(p, _)| p == plot).and_then(|(_, zone)| self.room(zone));
+        let street = self.ship_plots.door_zones.iter().find(|(p, _)| p == plot).and_then(|(_, zone)| self.room_finder.room(&self.rooms, zone));
         let Some(r) = street else { return self.default_spawn_position() };
         let on = |v: f32, k: usize| {
             let off = OFF_THE_EDGE_M.min(r.size[k] * 0.5);
@@ -341,15 +362,20 @@ impl GameWorld {
     /// the pass still does, read again every [`REREAD_S`]: the list of those taken back, and a permit's end date and who
     /// holds the home now, or whether the pass's giver still lets friends in there. Its signature does not change. Whoever
     /// was let in after a knock has their time, as long as the one who opened lives there.
-    pub fn reread_let_in(&mut self, player: u64, to: [f32; 3], db: &Storage) {
-        if !self.home_doors.let_in.contains_key(&player) {
+    pub fn reread_let_in(&self, player: u64, to: [f32; 3], db: &Storage) {
+        if !self.home_doors.now().let_in.contains_key(&player) {
             return;
         }
         let Some(plot) = self.home_at(Vec3::from(to), false).map(|h| h.id.clone()) else { return };
         let now_s = relay_now_s();
         let due = |l: &&mut LetIn| l.plot == plot && l.ended_s.is_none() && now_s - l.read_s >= REREAD_S;
-        let Some(l) = self.home_doors.let_in.get_mut(&player).and_then(|list| list.iter_mut().find(due)) else { return };
-        l.read_s = now_s;
+        // Read from the database with the doors let go: nobody else's step waits for it.
+        let l = {
+            let mut doors = self.home_doors.change();
+            let Some(l) = doors.let_in.get_mut(&player).and_then(|list| list.iter_mut().find(due)) else { return };
+            l.read_s = now_s;
+            l.clone()
+        };
         let (ship, giver) = (&self.ship_plots.ship_id, plot_owner_id(&l.issuer));
         // A home that cannot be read just now says nothing: it is read again.
         let gone = || db.plot_holder(ship, &plot).is_ok_and(|h| h.as_deref() != Some(giver.as_str()));
@@ -363,8 +389,19 @@ impl GameWorld {
             By::Knock { until_s } => now_s >= until_s || gone(),
         };
         if over {
-            l.ended_s = Some(now_s);
+            // That one, when it still is what lets them in.
+            for l in self.home_doors.change().let_in.get_mut(&player).into_iter().flatten().filter(|now| **now == l) {
+                l.ended_s = Some(now_s);
+            }
         }
+    }
+}
+
+impl GameWorld {
+    /// [`Ground::shut_home`] for `player`.
+    pub(crate) fn shut_home(&self, player: u64, p: Vec3, inside: bool, now_s: f64) -> Option<String> {
+        let who = self.walkers.get(&player)?;
+        self.ground().shut_home(who, &who.now(), p, inside, now_s)
     }
 }
 

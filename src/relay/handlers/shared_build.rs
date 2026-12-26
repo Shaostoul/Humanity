@@ -50,7 +50,7 @@
 //! relay's 256-message send queue (relay.rs `DEFAULT_BROADCAST_CAPACITY`).
 //!
 //! WHAT A GAME MISSED (the review of increment 5, findings 1, 2 and 5). A socket that falls
-//! behind that queue skips what it missed and stays open (relay.rs `recv_skipping_lag`), so a game
+//! behind that queue skips what it missed and stays open (post.rs), so a game
 //! can lose any of these messages without a word. Every 5 s, with the `game_time_sync`, each
 //! player is sent a check ([`send_checks`], `game_pieces_check`): each frame in their view that was ever built in, with
 //! its `seq`, and their ranks as they stand now. Their game asks again for the list of any frame
@@ -127,13 +127,18 @@ struct Viewer {
     key: String,
     /// Their id as plots are held under it (`plot_owner_id`): what tells their own pieces apart.
     did: String,
-    /// The frames in their view.
+    /// The frames in their view, and where they were when that was last worked out.
     frames: BTreeSet<String>,
+    judged_at: Option<Vec3>,
 }
+
+/// Whoever walked less since is not looked at again, metres: a frame comes into view at 250 m or up to this much later, and goes out of
+/// it 50 m further off. (Every 2 m, a thousand people walking among their homes took a tenth of a processor core, 2026-12-26.)
+const LOOK_AGAIN_M: f32 = 10.0;
 
 impl Viewer {
     fn new(key: &str) -> Viewer {
-        Viewer { key: key.to_string(), did: plot_owner_id(key), frames: BTreeSet::new() }
+        Viewer { key: key.to_string(), did: plot_owner_id(key), frames: BTreeSet::new(), judged_at: None }
     }
 }
 
@@ -217,6 +222,7 @@ impl PieceBook {
     /// Returns the frames that came into view and those that left it, in the ship's order.
     pub fn rejudge(&mut self, player: u64, at: Vec3, in_m: f32, out_m: f32) -> (Vec<String>, Vec<String>) {
         let Some(v) = self.views.get_mut(&player) else { return (Vec::new(), Vec::new()) };
+        v.judged_at = Some(at);
         let (mut came, mut went) = (Vec::new(), Vec::new());
         // Those near enough to come into view, and those in view now however far off they are since.
         let mut look = self.frames.around(at, out_m.max(in_m));
@@ -739,20 +745,21 @@ pub fn on_join(state: &RelayState, world: &mut GameWorld, player: u64, key: &str
     send_view_changes(state, &world.pieces, player, &came, &went);
 }
 
-/// A player's move was accepted (msg_handlers.rs `handle_game_position_update`): a frame that
+/// People moved (crowd/mod.rs `after_steps`): for whoever is some steps from where they were last looked at, a frame that
 /// came into their view is sent whole, one that left it is said to have gone. Called with the
 /// world's lock held, before it is let go (increment 4's P4 rule).
-pub fn on_move(state: &RelayState, world: &mut GameWorld, player: u64) {
-    let Some(e) = world.entities.get(&player) else { return };
-    let at = Vec3::from_array(e.position);
-    if !world.pieces.views.contains_key(&player) {
-        // In the world without a join this relay saw (none today): their view starts now.
-        let Some(key) = e.owner.clone() else { return };
-        world.pieces.views.insert(player, Viewer::new(&key));
-    }
+pub fn on_moves(state: &RelayState, world: &mut GameWorld) {
+    let far = |v: &Viewer, at: Vec3| v.judged_at.is_none_or(|was| was.distance(at) >= LOOK_AGAIN_M);
+    let moved = |(id, v): (&u64, &Viewer)| {
+        let at = Vec3::from_array(world.entities.get(id)?.position);
+        far(v, at).then_some((*id, at))
+    };
+    let moved: Vec<(u64, Vec3)> = world.pieces.views.iter().filter_map(moved).collect();
     let (in_m, out_m) = (world.rules.delivery.in_view_m, world.rules.delivery.out_of_view_m);
-    let (came, went) = world.pieces.rejudge(player, at, in_m, out_m);
-    send_view_changes(state, &world.pieces, player, &came, &went);
+    for (player, at) in moved {
+        let (came, went) = world.pieces.rejudge(player, at, in_m, out_m);
+        send_view_changes(state, &world.pieces, player, &came, &went);
+    }
 }
 
 /// Take down every piece in `frame`, whoever built it: a plot given back (decision 2 of the
@@ -1235,15 +1242,15 @@ async fn permit_check(state: &Arc<RelayState>, key: &str, raw: &serde_json::Valu
 /// permit for the asker's own home, which works unread ([`judge_permit_check`]): kept, it would let them back in once
 /// somebody else lives there, whoever it says it is from.
 async fn let_in_or_out(state: &Arc<RelayState>, key: &str, p: &Permit, verdict: &Result<(), Refusal>) {
-    let mut world = state.game_world.write().await;
+    let world = state.game_world.read().await;
     let Some(player_id) = world.find_player_entity(key) else { return };
     if super::home_knocks::home_of(&world, key) == Some(p.plot.as_str()) {
         return;
     }
     let now_s = super::move_check::relay_now_s();
     match verdict {
-        Ok(()) => world.home_doors.lets_in(player_id, p, now_s),
-        Err(r) if r.reason == Reason::NotAllowed => world.home_doors.stopped(player_id, p, now_s),
+        Ok(()) => world.home_doors.change().lets_in(player_id, p, now_s),
+        Err(r) if r.reason == Reason::NotAllowed => world.home_doors.change().stopped(player_id, p, now_s),
         Err(_) => {}
     }
 }

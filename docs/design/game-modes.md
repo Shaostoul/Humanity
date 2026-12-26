@@ -590,7 +590,7 @@ shared-household framing implied. What that changes:
   `tokio::select!` aborted the read task, and the socket was torn down, evicting
   the user from the game world AND chat. At 2 players the 256-slot buffer is ~8
   seconds of slack so it never fired; at a dozen it is ~1.4 seconds, which an
-  ordinary TLS stall exceeds. Fixed 2026-09-15 (`recv_skipping_lag`, with three
+  ordinary TLS stall exceeds. Fixed 2026-09-15 (post.rs, with three
   tests, the first of which proves the lag condition is real).
 - **Still open before a dozen people log in:** game broadcasts go to every
   connected socket including chat-only users, because `RelayMessage::System` has

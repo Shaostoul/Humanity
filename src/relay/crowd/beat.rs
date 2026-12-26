@@ -1,0 +1,311 @@
+//! One beat of one stretch: what each person in it is sent now (docs/design/flood-defense.md sections 14, 16 and 21).
+//!
+//! It copies where everybody near is, once, into rows of numbers beside each other, and works from the copy: no lock is held but
+//! that of the person who is looked at, which nobody else wants. In ONE message for each person, in this order:
+//! - who came into their view, whole (`game_player_joined` when they have just joined the world, else `game_in_view`), and
+//!   who left it (`game_player_left`, `game_out_of_view`): within `in_view_m`, and out again past `out_of_view_m`, the gap
+//!   keeping somebody at the edge from flickering;
+//! - the news about whom they see ([`super::Crowd::tell`]);
+//! - the rows that are due (humanity_core::move_row): the few nearest whenever they move, the next ones several times a second,
+//!   everybody else in view once or twice (`paces`, `others_every_s`). Each row says how soon the next may be expected, and the
+//!   game draws people that much later, on a smooth curve (net/sync.rs), so nobody is seen to stop and start. A row that waits is never
+//!   lost: the newest goes when its time comes, with the moment it was true, so whoever stops is seen to stop there and
+//!   then. Of somebody who does not move only their place is said again now and then (`still_every_s`).
+//!
+//! The numbers are the ship's rules (data/ship/shared_world.ron `delivery`).
+
+use std::sync::atomic::{AtomicUsize, Ordering};
+use std::sync::{Arc, OnceLock, PoisonError};
+use std::time::Instant;
+
+use axum::extract::ws::Message;
+use glam::Vec3;
+use humanity_core::move_row;
+use humanity_core::round_the_ring::counted_near;
+use humanity_ship::moves::Pace;
+
+use super::ground::Ground;
+use super::walker::{Card, Seen, View, Walker};
+use super::{frame, held, Crowd, News, Stretch, Told};
+
+/// So many people are looked at in one piece of work: some tenths of a millisecond.
+pub const PIECE: usize = 32;
+/// The most news kept for somebody whose line has no room.
+const NEWS_KEPT: usize = 100;
+
+/// Everybody near the stretch, as they were when the beat began. The lists beside each other, sorted by `ids`.
+#[derive(Default)]
+struct Near {
+    ids: Vec<u64>,
+    x: Vec<f32>,
+    y: Vec<f32>,
+    /// Along the ring, never more than half way round either way.
+    z: Vec<f32>,
+    /// Which move it is (0: none to send) and where in `rows` it stands.
+    moves: Vec<(u64, u32, u32)>,
+    rows: Vec<u8>,
+    bodies: Vec<Body>,
+}
+
+struct Body {
+    player: bool,
+    card: Arc<Card>,
+    at: [f32; 3],
+    rotation: [f32; 4],
+    came: u64,
+    /// What whoever they come into view of is sent, and whoever they joined in view of: the same for all of them, so written
+    /// once.
+    comes: OnceLock<Message>,
+    joins: OnceLock<Message>,
+}
+
+pub struct Beat {
+    stretch: Arc<Stretch>,
+    nth: u64,
+    ground: Arc<Ground>,
+    near: Near,
+    people: Vec<Arc<Walker>>,
+    news: Vec<News>,
+    /// Seconds between two rows, the same in beats, for each pace, the others last.
+    paces: Vec<(f32, u64)>,
+    still: u64,
+    /// Pieces not done yet.
+    left: AtomicUsize,
+    asked: Option<Instant>,
+}
+
+/// What a worker keeps between two people, so that nothing is made anew for each.
+#[derive(Default)]
+pub struct Scratch {
+    seen: Vec<Seen>,
+    /// Those in view who have a move: how far (squared), which of `Near`, which of `seen`.
+    moving: Vec<(f32, u32, u32)>,
+    away: Vec<f32>,
+    rows: Vec<(f32, Vec<u8>)>,
+}
+
+/// How far each pace reaches for somebody with players at these distances (squared, in any order): the first that
+/// reaches past a player is theirs.
+fn reaches(paces: &[Pace], away: &mut [f32]) -> Vec<f32> {
+    let reach = |p: &Pace| {
+        let within = p.within_m * p.within_m;
+        if away.len() > p.nearest { within.min(*away.select_nth_unstable_by(p.nearest, f32::total_cmp).1) } else { within }
+    };
+    paces.iter().map(reach).collect()
+}
+
+/// A stretch whose beat is done may have its next.
+struct Done<'a>(&'a Beat, &'a Crowd);
+
+impl Drop for Done<'_> {
+    fn drop(&mut self) {
+        if self.0.left.fetch_sub(1, Ordering::AcqRel) == 1 {
+            self.0.stretch.busy.store(false, Ordering::Release);
+            self.1.times.since("a beat, from its tick until the last of a stretch is looked at", self.0.asked);
+        }
+    }
+}
+
+impl Beat {
+    /// Copy where everybody near `stretch` is. None when nobody is in it any more.
+    pub fn of(crowd: &Crowd, stretch: Arc<Stretch>, nth: u64, asked: Option<Instant>) -> Option<Beat> {
+        let step = crowd.times.step("a beat: copies who is near");
+        let ground = crowd.ground();
+        let (people, mut walkers) = {
+            let here = crowd.here();
+            let of = |at: i32| here.stretches.get(&at).map(|(_, people)| people.as_slice()).unwrap_or_default();
+            let near: Vec<Arc<Walker>> = ground.cut.beside(stretch.at).flat_map(of).cloned().collect();
+            (of(stretch.at).to_vec(), near)
+        };
+        let news = std::mem::take(&mut *held(&stretch.news));
+        if people.is_empty() {
+            stretch.busy.store(false, Ordering::Release);
+            return None;
+        }
+        walkers.sort_unstable_by_key(|w| w.id);
+        let crew = crowd.crew.read().unwrap_or_else(PoisonError::into_inner).clone();
+        let mut near = Near::default();
+        let mut crew = crew.iter().peekable();
+        let puts = |near: &mut Near, id: u64, at: [f32; 3], body: Body| {
+            near.ids.push(id);
+            near.x.push(at[0]);
+            near.y.push(at[1]);
+            near.z.push(counted_near(at.into(), Vec3::ZERO, ground.round_m).z);
+            near.bodies.push(body);
+        };
+        let of_crew = |c: &super::Crew| Body { player: false, card: c.card.clone(), at: c.at, rotation: c.rotation, came: 0, comes: OnceLock::new(), joins: OnceLock::new() };
+        for w in &walkers {
+            while let Some(c) = crew.next_if(|c| c.id < w.id) {
+                near.moves.push((0, 0, 0));
+                puts(&mut near, c.id, c.at, of_crew(c));
+            }
+            let now = w.now();
+            let from = near.rows.len() as u32;
+            let which = now.newest().map_or(0, |(which, row)| {
+                near.rows.extend_from_slice(row);
+                which
+            });
+            near.moves.push((which, from, near.rows.len() as u32));
+            let body = Body { player: true, card: now.card.clone(), at: now.at, rotation: now.rotation, came: now.came, comes: OnceLock::new(), joins: OnceLock::new() };
+            puts(&mut near, w.id, now.at, body);
+        }
+        for c in crew {
+            near.moves.push((0, 0, 0));
+            puts(&mut near, c.id, c.at, of_crew(c));
+        }
+        drop(step);
+        let rules = &ground.rules.delivery;
+        let beats = |s: f32| (s / rules.batch_every_s).round() as u64;
+        let paces = rules.paces.iter().map(|p| p.every_s).chain([rules.others_every_s]).map(|s| (s, beats(s))).collect();
+        let still = beats(rules.still_every_s);
+        let left = AtomicUsize::new(people.len().div_ceil(PIECE));
+        Some(Beat { stretch, nth, near, people, news, paces, still, left, asked, ground })
+    }
+
+    /// Whose beat it is.
+    #[cfg(test)]
+    pub fn at(&self) -> i32 {
+        self.stretch.at
+    }
+
+    /// In how many pieces the people are looked at.
+    pub fn pieces(&self) -> usize {
+        self.people.len().div_ceil(PIECE)
+    }
+
+    /// Look at the people of piece `nth`.
+    pub fn looks_at(&self, crowd: &Crowd, nth: usize, scratch: &mut Scratch) {
+        let _done = Done(self, crowd);
+        let _step = crowd.times.step("a beat: a piece of its people");
+        for w in self.people.iter().skip(nth * PIECE).take(PIECE) {
+            self.looks_at_one(crowd, w, scratch);
+        }
+    }
+
+    fn looks_at_one(&self, crowd: &Crowd, w: &Walker, s: &mut Scratch) {
+        let mut view = w.view();
+        let View { line, seen, kept, looked, heard, .. } = &mut *view;
+        let Some(to) = line.as_ref().filter(|to| !to.is_closed()) else {
+            *line = None;
+            return;
+        };
+        let sees = |seen: &[Seen], id: u64| seen.binary_search_by_key(&id, |s| s.id).is_ok();
+        let had_heard = std::mem::replace(heard, self.news.last().map_or(*heard, |n| n.nth.max(*heard)));
+        let new = || self.news.iter().filter(move |n| n.nth > had_heard);
+        let no_room = to.capacity() == 0;
+        // The beat of the stretch they have walked into was quicker than this one of the stretch they came from, and what this
+        // one knows is older than what they were told.
+        if no_room || self.nth <= *looked {
+            // They are looked at with the next one that has room, and what was said meanwhile of those they see waits.
+            kept.extend(new().filter(|n| sees(seen, n.about)).map(|n| n.frame.clone()));
+            let over = kept.len().saturating_sub(NEWS_KEPT);
+            kept.drain(..over);
+            if no_room {
+                crowd.times.count("a beat: somebody left out, their line has no room");
+            }
+            return;
+        }
+        let last = std::mem::replace(looked, self.nth);
+        let near = &self.near;
+        let Ok(me) = near.ids.binary_search(&w.id) else { return };
+        let (x, y, z) = (near.x[me], near.y[me], near.z[me]);
+        let rules = &self.ground.rules.delivery;
+        let (in_view, out_of_view) = (rules.in_view_m * rules.in_view_m, rules.out_of_view_m * rules.out_of_view_m);
+        // (The shorter way round, as round_the_ring.rs `apart` has it.)
+        let round = self.ground.round_m.filter(|r| *r > 0.0).unwrap_or(f32::INFINITY);
+        let mut frames = std::mem::take(kept);
+        s.seen.clear();
+        s.moving.clear();
+        s.away.clear();
+        let mut had = seen.iter().peekable();
+        for (i, id) in near.ids.iter().enumerate() {
+            while let Some(gone) = had.next_if(|h| h.id < *id) {
+                frames.push(goes(crowd, gone));
+            }
+            let before = had.next_if(|h| h.id == *id);
+            if i == me {
+                continue;
+            }
+            let (dx, dy, dz) = (near.x[i] - x, near.y[i] - y, (near.z[i] - z).abs());
+            let dz = if dz > round / 2.0 { round - dz } else { dz };
+            let away = dx * dx + dy * dy + dz * dz;
+            let one = match before {
+                Some(one) if away > out_of_view => {
+                    frames.push(frame(&serde_json::json!({ "type": "game_out_of_view", "entity_id": one.id })));
+                    continue;
+                }
+                Some(one) => *one,
+                None if away <= in_view => {
+                    frames.push(self.comes(i, last));
+                    Seen::new(*id, near.bodies[i].player)
+                }
+                None => continue,
+            };
+            if near.moves[i].0 > 0 {
+                s.moving.push((away, i as u32, s.seen.len() as u32));
+                s.away.push(away);
+            }
+            s.seen.push(one);
+        }
+        frames.extend(had.map(|gone| goes(crowd, gone)));
+        frames.extend(new().filter(|n| sees(&s.seen, n.about)).map(|n| n.frame.clone()));
+
+        let reaches = reaches(&rules.paces, &mut s.away);
+        s.rows.resize_with(self.paces.len(), Default::default);
+        for (rows, (every_s, _)) in s.rows.iter_mut().zip(&self.paces) {
+            rows.0 = *every_s;
+            rows.1.clear();
+        }
+        for &(away, i, at) in &s.moving {
+            let (which, from, to) = near.moves[i as usize];
+            let sent = &mut s.seen[at as usize];
+            let pace = reaches.iter().position(|reach| away < *reach).unwrap_or(reaches.len());
+            let wait = if which == sent.nth { self.still } else { self.paces[pace].1 };
+            if self.nth.saturating_sub(sent.beat) < wait {
+                continue;
+            }
+            (sent.nth, sent.beat) = (which, self.nth);
+            s.rows[pace].1.extend_from_slice(&near.rows[from as usize..to as usize]);
+        }
+        frames.extend(move_row::message(self.ground.round_m, &s.rows).map(|bytes| Message::Binary(bytes.into())));
+        std::mem::swap(seen, &mut s.seen);
+        if !frames.is_empty() {
+            // There is room: nobody else puts anything into it.
+            let _ = to.try_send(Told { frames, made: crowd.times.now() });
+        }
+    }
+
+    /// What somebody is sent `i` came into view of, who was looked at `last` in that beat: whether they joined since, or are met.
+    fn comes(&self, i: usize, last: u64) -> Message {
+        let (id, body) = (self.near.ids[i], &self.near.bodies[i]);
+        let seen = &body.card.components;
+        let joins = || {
+            frame(&serde_json::json!({
+                "type": "game_player_joined",
+                "player_id": id,
+                "name": seen["name"],
+                "who": seen["who"],
+                "position": body.at,
+                "appearance": seen["appearance"],
+            }))
+        };
+        let comes = || {
+            frame(&serde_json::json!({ "type": "game_in_view", "entity": {
+                "entity_id": id,
+                "entity_type": body.card.kind,
+                "position": body.at,
+                "rotation": body.rotation,
+                "components": seen,
+            }}))
+        };
+        if body.player && body.came >= last { body.joins.get_or_init(joins).clone() } else { body.comes.get_or_init(comes).clone() }
+    }
+}
+
+/// What is said of somebody who is nowhere near any more: that they left the world, when they did.
+fn goes(crowd: &Crowd, gone: &Seen) -> Message {
+    if gone.player && !crowd.is_here(gone.id) {
+        return frame(&serde_json::json!({ "type": "game_player_left", "player_id": gone.id }));
+    }
+    frame(&serde_json::json!({ "type": "game_out_of_view", "entity_id": gone.id }))
+}

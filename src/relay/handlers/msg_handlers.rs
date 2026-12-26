@@ -417,7 +417,7 @@ const DM_FETCH_PAGE: usize = 200;
 /// A page stops before this many envelope bytes (always carrying at least one envelope) and says
 /// more remain; every client already pages on `done: false`. 1 MiB rather than more: one page is
 /// one write to a socket, and a slow phone's socket that stalls on a large write falls behind the
-/// relay's broadcast channel (relay.rs `recv_skipping_lag`). About 200 ordinary DMs still fit.
+/// relay's broadcast channel (post.rs). About 200 ordinary DMs still fit.
 const DM_BATCH_BYTES: usize = 1024 * 1024;
 
 /// Wire-shape gate: the relay can't see inside a sealed envelope, but it
@@ -2400,11 +2400,12 @@ pub async fn handle_project_delete(
 /// `conn_id` is the socket the join arrived on: it takes the identity's game
 /// seat, so that socket's close starts the game departure even while another
 /// socket of theirs (a web tab) stays open (2026-10-02, `live_conns`). `from` is
-/// their address and tier, for the line when the world is full (world_line.rs).
+/// their address and tier, for the line when the world is full (world_line.rs). `lines` takes the way from the crowd to that
+/// socket (crowd/mod.rs).
 pub async fn handle_game_join(
     state: &Arc<RelayState>,
     my_key: &str,
-    conn_id: u64,
+    (conn_id, lines): (u64, &crate::relay::crowd::Lines),
     raw: &serde_json::Value,
     from: (&str, crate::relay::flood::Tier),
 ) {
@@ -2534,10 +2535,10 @@ pub async fn handle_game_join(
     if let Some(e) = world.entities.get_mut(&player_id) {
         if let Some(obj) = e.components.as_object_mut() {
             obj.insert("name".to_string(), serde_json::json!(player_name));
-            // Their identity key, like the name, so a player who blocked them can leave their
-            // figure and name undrawn (blocking-and-safe-mode.md 4.5). The members list already
-            // shows every key beside its name, so this tells nobody anything new.
-            obj.insert("key".to_string(), serde_json::json!(my_key));
+            // Who they are, like the name, so a player who blocked them can leave their figure and name
+            // undrawn (blocking-and-safe-mode.md 4.5). The members list already gives everybody's id
+            // beside their name, and their key to whoever asks for it by that, so this tells nobody anything new.
+            obj.insert("who".to_string(), serde_json::json!(humanity_protocol::did::WhoIs::of(my_key)));
             if let Some(l) = &look {
                 obj.insert("appearance".to_string(), l.to_json());
             }
@@ -2557,14 +2558,12 @@ pub async fn handle_game_join(
     let seat_was = crate::relay::handlers::live_conns::take_game_seat(state, my_key, conn_id).await;
 
     // Increment 4: a fresh allowance for a spawn, one move's grant for a reconnect, nothing for
-    // a join repeated on the same socket (move_check.rs `JoinKind`); who they see and who sees
-    // them (game_interest.rs). Their welcome lists the movers in their view; the others who see
-    // them are told of them below, before the world is let go (game_interest.rs, P4).
+    // a join repeated on the same socket (move_check.rs `JoinKind`). Their welcome lists the movers in their view
+    // (game_interest.rs).
     world.moves_on_join(player_id, super::move_check::JoinKind::of(is_rejoin, held_for_grace, seat_was, conn_id));
-    let changes = world.rejudge_view(player_id);
-    let seen_by = world.viewer_keys(player_id);
-    let view_msgs = if is_rejoin { world.view_messages(&changes, Some(player_id)) } else { Vec::new() };
-    let snapshot = world.snapshot_for(player_id);
+    world.shown_now(player_id);
+    let movers = world.movers_in_view(player_id);
+    let snapshot = world.snapshot_for(player_id, &movers);
     let game_time = world.game_time;
     let ship = serde_json::json!({ "id": world.ship_plots.ship_id, "hash": world.ship_plots.ship_hash });
     // Surface the starter quest in the welcome payload so AI agents
@@ -2625,9 +2624,9 @@ pub async fn handle_game_join(
         "friends_ahead": crate::relay::world_line::friends_ahead(state), // whether they may bring a friend ahead of the line (2026-12-24)
         "loans": super::lending::welcome_field(state, my_key), // what they have borrowed or lent there, before what lies there (2026-12-23)
         "lying": super::lying::welcome_field(state), // what people put down there, for whoever wants it (2026-12-23)
-        "open_homes": world.home_doors.open_homes(), // the homes everybody may come into, by their plots (home_guests.rs, 2026-12-25)
+        "open_homes": world.home_doors.now().open_homes(), // the homes everybody may come into, by their plots (home_guests.rs, 2026-12-25)
         "lives_in": join_home.lives_in, // the home of a friend they live in and asked to stand in, their permit just read (home_shared.rs)
-        "shown_out": world.home_doors.known_shown_out_of(my_key, super::move_check::relay_now_s()), // the homes they were shown out of, the same (home_show_out.rs)
+        "shown_out": world.home_doors.now().known_shown_out_of(my_key, super::move_check::relay_now_s()), // the homes they were shown out of, the same (home_show_out.rs)
         "attack": super::attacks::welcome_field(state).await, // the attack on the ship, if one is under way, and what the last one broke (2026-12-23)
     });
     home.add_to_welcome(&mut welcome); // a guest: which kind was full, how many of each are free (increment 6, game_state.rs)
@@ -2641,27 +2640,17 @@ pub async fn handle_game_join(
         to: my_key.to_string(),
         message: format!("__game__:{}", welcome),
     };
+    // Their way from the crowd is a new one from here on: what waited in an old one was about the view before this welcome.
+    let line = lines.renewed();
     let _ = state.broadcast_tx.send(private);
     super::shared_build::on_join(state, &mut world, player_id, my_key); // the building pieces in their view, after the welcome (increment 5)
-
-    // PlayerJoined to the players who have them in view (increment 4; it went to every socket)
-    // -- only for a FRESH join (v0.779): on a rejoin everyone else still has the entity, and
-    // one who lost it while they were away is sent it whole. Position comes from the entity
-    // (its live spot on a rejoin, the spawn point on a fresh join).
-    super::game_interest::send_each(state, view_msgs);
-    if !is_rejoin {
-        let joined = serde_json::json!({
-            "type": "game_player_joined",
-            "player_id": player_id,
-            "name": player_name,
-            "key": my_key,
-            "position": entity_pos,
-            "appearance": look.map(|l| l.to_json()),
-        });
-        super::game_interest::send_to(state, seen_by, &joined);
+    // With the next beat whoever has them in view is told of them (as having joined, when they did), and they of what changes
+    // from this welcome on (crowd/beat.rs).
+    if let Some(w) = world.walkers.get(&player_id) {
+        state.game_world.crowd.comes(w, line, &movers);
     }
     // Only now let the world go: every message above went out in the order of the world it
-    // describes, so no later move can be sent ahead of it (increment 4 review, P4).
+    // describes (increment 4 review, P4).
     drop(world);
 
     tracing::info!("Game: a player joined as entity {}", player_id);
@@ -2792,8 +2781,8 @@ fn look_clock() -> f64 {
 /// ranges clamped, unknown sliders, garments and cosmetics dropped, the counts capped), refused when
 /// their last one was accepted under `LOOK_EVERY_S` ago (the app collapses its changes to the latest
 /// and waits; a modified client is held to it here), kept on their entity so a later joiner's
-/// snapshot shows it, and returned with who sees them now. None when refused.
-pub(crate) fn take_look(world: &mut crate::relay::handlers::game_state::GameWorld, key: &str, raw: &serde_json::Value, now: f64) -> Option<(u64, serde_json::Value, std::collections::HashSet<String>)> {
+/// snapshot shows it, and returned. None when refused.
+pub(crate) fn take_look(world: &mut crate::relay::handlers::game_state::GameWorld, key: &str, raw: &serde_json::Value, now: f64) -> Option<(u64, serde_json::Value)> {
     let player_id = world.find_player_entity(key)?;
     if !humanity_core::player_look::look_due(world.look_accepted.get(key).copied(), now) {
         return None;
@@ -2804,14 +2793,15 @@ pub(crate) fn take_look(world: &mut crate::relay::handlers::game_state::GameWorl
     if let Some(obj) = world.entities.get_mut(&player_id).and_then(|e| e.components.as_object_mut()) {
         obj.insert("appearance".to_string(), wire.clone());
     }
-    Some((player_id, wire, world.viewer_keys(player_id)))
+    world.shown_now(player_id);
+    Some((player_id, wire))
 }
 
 pub async fn handle_game_look(state: &Arc<RelayState>, my_key: &str, raw: &serde_json::Value) {
     let mut world = state.game_world.write().await;
-    let Some((player_id, appearance, viewers)) = take_look(&mut world, my_key, raw, look_clock()) else { return };
+    let Some((player_id, appearance)) = take_look(&mut world, my_key, raw, look_clock()) else { return };
     let msg = serde_json::json!({ "type": "game_player_look", "player_id": player_id, "appearance": appearance });
-    super::game_interest::send_to(state, viewers, &msg);
+    world.crowd.tell(player_id, &msg);
 }
 
 /// `N` numbers a game sent, each of them finite: JSON's 1e39 is a number, and infinite as the 32 bits a place is kept in. One
@@ -2822,27 +2812,12 @@ fn finite_numbers<const N: usize>(v: Option<&serde_json::Value>) -> Option<[f32;
     read?.try_into().ok()
 }
 
-/// The relay holds a player at a new place: work out who sees them now, and tell those.
-pub(super) fn tell_where(state: &Arc<RelayState>, world: &mut super::game_state::GameWorld, row: humanity_core::move_row::MoveRow) {
-    let player_id = row.player_id;
-    // Who sees them now, and who just came into or went out of their view (game_interest.rs).
-    let changes = world.rejudge_view(player_id);
-    let view_msgs = world.view_messages(&changes, None);
-    let round_m = world.round_m;
-    world.moves_out.note(row, round_m);
-    // Whoever just came into view is sent whole first, so their game draws them before the move:
-    // before the world is let go, as a beat is too (increment 4 review, P4). Sent after it, another
-    // player's move could take this one out of a viewer's view in between, and this would reach
-    // them after their `game_out_of_view` and stand a figure there for good.
-    super::game_interest::send_each(state, view_msgs);
-    super::shared_build::on_move(state, world, player_id); // building pieces in frames that came into or left their view (increment 5)
-}
-
-/// Handle a position update from a game client.
-/// Validates the update, applies it server-side, and relays to other clients.
+/// Handle a position update from a game client: judged, and taken or corrected, in that player's own cell, without
+/// the world's lock (crowd/walker.rs). Whoever sees them hears of it with the next beat; what it sets off in the world, a
+/// quest's room visited, comes a moment later (crowd/mod.rs `after_steps`).
 pub async fn handle_game_position_update(
     state: &Arc<RelayState>,
-    my_key: &str,
+    (my_key, my_id): (&str, &crate::relay::flood::KeyId),
     raw: &serde_json::Value,
 ) {
     let Some(position) = finite_numbers::<3>(raw.get("position")) else { return };
@@ -2853,25 +2828,20 @@ pub async fn handle_game_position_update(
         .and_then(|v| v.as_f64())
         .unwrap_or(0.0);
 
-    let mut world = state.game_world.write().await;
-    let player_id = match world.find_player_entity(my_key) {
-        Some(id) => id,
-        None => return, // Not in the game world
-    };
-
+    let crowd = &state.game_world.crowd;
+    let Some(me) = crowd.walker(my_id) else { return }; // not in the game world
+    let step = crowd.times.step("a move");
+    // How they stand (rung 2a: crouching, off the ground), where they look and what
+    // they are using (rung 2b) are each clamped by their one reader (humanity_core::stance).
+    use humanity_core::stance::{AnchorIds, Doing, Posture};
+    let (stance, doing) = (Posture::from_json(raw.get("stance")), Doing::from_json(raw, AnchorIds::shipped()));
     // The speed check (ship homes increment 4, move_check.rs): a move faster than anyone can go
     // is answered with a correction to where the relay holds them, never a freeze. So is a step into a home they
     // were not let into (home_doors.rs).
-    world.reread_let_in(player_id, position, &state.db);
-    let was = world.entities.get(&player_id).map(|e| e.position);
-    let (verdict, correction) = world.judge_move(player_id, position, raw);
+    let row = humanity_core::move_row::MoveRow { player_id: me.id, position, rotation, velocity, timestamp, stance, doing };
+    let (verdict, correction) = me.steps(crowd, &state.db, row, raw);
+    drop(step);
     if verdict != super::move_check::Verdict::Accept {
-        // Stood on the street outside a home: whoever sees them sees that.
-        if let Some(at) = world.entities.get(&player_id).map(|e| e.position).filter(|at| Some(*at) != was) {
-            let row = humanity_core::move_row::MoveRow { player_id, position: at, rotation, velocity: [0.0; 3], timestamp, stance: Default::default(), doing: Default::default() };
-            tell_where(state, &mut world, row);
-        }
-        drop(world);
         if let Some(c) = correction {
             // One line per correction sent, with its number, and " sent again" on a resend: the rig
             // counts the new ones against the corrections the game applied (copresence-judge.js
@@ -2888,23 +2858,19 @@ pub async fn handle_game_position_update(
             tracing::warn!("Game: corrected {}.. (correction {}{}, {}): {}", my_key.get(..16).unwrap_or(my_key), c["seq"], if verdict == super::move_check::Verdict::Resend { " sent again" } else { "" }, c["reason"].as_str().unwrap_or("?"), c["position"]);
             send_game_private(state, my_key, &c).await;
         }
-        return;
     }
-    world.update_position(player_id, position, rotation);
+}
 
-    // Quest progress on the explore_ship quest: a first visit to a room of the ship (with its
-    // crew member's greeting), or, once every room is visited, stepping onto their own plot
-    // ("find your home", increment 3). Some(progress) only when something actually changed.
-    let (quest_progress, greeting) = world.quest_step_at(player_id, position);
-
-    // To the players who have them in view, and nobody else (increment 4), with the next beat
-    // (game_moves.rs). How they stand (rung 2a: crouching, off the ground), where they look and what
-    // they are using (rung 2b) are each clamped by their one reader (humanity_core::stance).
-    use humanity_core::stance::{AnchorIds, Doing, Posture};
-    let (stance, doing) = (Posture::from_json(raw.get("stance")), Doing::from_json(raw, AnchorIds::shipped()));
-    tell_where(state, &mut world, humanity_core::move_row::MoveRow { player_id, position, rotation, velocity, timestamp, stance, doing });
-    drop(world);
-
+/// What a step did for `my_key`'s quest (ship_world.rs `quest_step_at`): a first visit to a room of the ship (with its
+/// crew member's greeting), or, once every room is visited, stepping onto their own plot ("find your home", increment
+/// 3). Some(progress) only when something actually changed.
+pub async fn quest_news(
+    state: &Arc<RelayState>,
+    my_key: &str,
+    player_id: u64,
+    quest_progress: Option<super::game_state::QuestProgress>,
+    greeting: Option<(String, String)>,
+) {
     // If the position update advanced a quest, send a private update to the
     // player and broadcast a public completion event when they finish.
     if let Some(progress) = quest_progress {
@@ -3051,11 +3017,8 @@ pub async fn despawn_player_now(
     let progress = world
         .find_player_entity(player_key)
         .and_then(|id| world.extract_player_progress(id));
-    let seen_by = world.find_player_entity(player_key).map(|id| world.viewer_keys(id)).unwrap_or_default();
     if let Some(entity_id) = world.despawn_player(player_key) {
-        // To the players who had them in view (increment 4), found before the despawn forgot them,
-        // and sent before the world is let go, in order with every other move (review P4).
-        super::game_interest::send_to(state, seen_by, &serde_json::json!({ "type": "game_player_left", "player_id": entity_id }));
+        // (Whoever has them in view is told with the next beat, crowd/mod.rs `leaves`.)
         drop(world);
 
         // Durably persist the leaving player's progress so a returning player
@@ -3353,9 +3316,6 @@ pub async fn handle_game_interact(
     }
     // Who is told of it: the players who have the actor in view, and the actor (increment 4
     // review, P5: it went to every socket, chat-only ones included, and it says where they stand).
-    let mut told = world.viewer_keys(player_id);
-    told.insert(my_key.to_string());
-
     drop(world);
     send_game_private(state, my_key, &response).await;
 
@@ -3364,7 +3324,7 @@ pub async fn handle_game_interact(
     let mut broadcast = serde_json::json!({
         "type": "game_entity_interacted",
         "entity_id": entity_id,
-        "player_key": my_key,
+        "player_id": player_id,
         "action": action,
     });
     if let Some(line) = dialog_line {
@@ -3373,7 +3333,8 @@ pub async fn handle_game_interact(
     if let Some(ref name) = speaker_name {
         broadcast["speaker"] = serde_json::Value::String(name.clone());
     }
-    super::game_interest::send_to(state, told, &broadcast);
+    super::game_interest::send_to(state, std::collections::HashSet::from([my_key.to_string()]), &broadcast);
+    state.game_world.crowd.tell(player_id, &broadcast);
 
     // Quest progress for the meet_the_crew (a crew member) AND survey_storage (a storage
     // entity) flows: game_state.rs record_interaction_quest.
@@ -3620,6 +3581,7 @@ mod number_tests {
 #[cfg(test)]
 mod look_tests {
     use super::*;
+    use crate::relay::crowd::tests::Eyes;
     use crate::relay::handlers::game_state::GameWorld;
 
     /// A CHANGED LOOK IS CAPPED AND CLEANED AT THE RELAY: the first is accepted, kept on the
@@ -3633,17 +3595,18 @@ mod look_tests {
         let mut world = GameWorld::new();
         let a = world.spawn_player("e11e0100", [53.5, 1.7, 40.5]);
         let b = world.spawn_player("e11e0101", [54.5, 1.7, 40.5]);
-        world.rejudge_view(a);
-        world.rejudge_view(b);
+        let mut beside = Eyes::of(&mut world, b);
+        beside.told(&world);
         let look = |nose: f64| serde_json::json!({ "appearance": { "skin": [0.5, 0.4, 0.3], "hair": [0.1, 0.1, 0.1], "height": 1.0, "body": "female", "detail": { "nose_hump": nose, "../bad": 0.5 } } });
-        let (id, wire, viewers) = take_look(&mut world, "e11e0100", &look(4.0), 100.0).expect("the first look is accepted");
+        let (id, wire) = take_look(&mut world, "e11e0100", &look(4.0), 100.0).expect("the first look is accepted");
         assert_eq!(id, a);
         assert_eq!(wire["detail"], serde_json::json!({ "nose_hump": 1.0 }), "clamped, the unknown slider dropped");
-        assert!(viewers.contains("e11e0101"), "the player beside them sees it: {viewers:?}");
+        assert_eq!(world.walkers[&a].now().card.components["appearance"], wire, "and shown to whoever they come near");
+        assert!(beside.told(&world).is_empty(), "that is the handler's to say");
         assert_eq!(world.entities[&a].components["appearance"], wire, "kept on the entity for later joiners");
         assert!(take_look(&mut world, "e11e0100", &look(0.2), 103.0).is_none(), "a second look 3 s later is refused");
         assert_eq!(world.entities[&a].components["appearance"]["detail"]["nose_hump"], serde_json::json!(1.0), "the refused look changed nothing");
-        let (_, wire, _) = take_look(&mut world, "e11e0100", &look(0.2), 110.5).expect("ten seconds on, accepted");
+        let (_, wire) = take_look(&mut world, "e11e0100", &look(0.2), 110.5).expect("ten seconds on, accepted");
         assert_eq!(wire["detail"]["nose_hump"], serde_json::json!(0.2));
         assert!(take_look(&mut world, "e11e09ff", &look(0.2), 200.0).is_none(), "nobody in the world: refused");
     }

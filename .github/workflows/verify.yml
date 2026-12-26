@@ -98,6 +98,10 @@ jobs:
       - name: BUG numbers (no placeholder on main, no number used twice)
         run: node scripts/bug-numbers.js --check
 
+      # 2026-12-26: no two of the relay's locks are waited for in two orders. Read from the text: scripts/relay-locks.js.
+      - name: The relay takes its locks in one order
+        run: node scripts/relay-locks.js
+
       # 2026-11-30: five merges in one day changed docs the in-app Library copies (SELF-HOSTING,
       # content-policy, CREDITS, admin-README, ui-system) and no gate noticed: the check lived only
       # in `just preflight`. The Library ships with the exe, so a stale copy reaches people.

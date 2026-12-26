@@ -28,8 +28,13 @@ pub mod flood;
 /// Who may be in the shared world, and the line for the rest (docs/design/flood-defense.md section 15).
 pub mod world_line;
 /// What this server sends in a month, and how that lasts (docs/design/flood-defense.md section 17).
+pub mod post;
 pub mod queue_watch;
 pub mod traffic;
+/// The shared world's lock, and who holds it for how long (docs/design/flood-defense.md section 21).
+pub mod cores;
+pub mod crowd;
+pub mod world_lock;
 /// Numbers an owner sets in a data file and in Server Settings.
 pub mod owner_rules;
 pub mod world_line_api;
@@ -1133,21 +1138,17 @@ pub async fn run_relay() {
                 crate::relay::handlers::msg_handlers::sweep_link_dead(&game_state).await;
                 let mut world = game_state.game_world.write().await;
                 let npc_events = world.tick(0.05); // 50ms = 0.05 seconds
-                // Each crew member's news to the players who have it in view (ship homes
-                // increment 4, handlers/game_interest.rs); with nobody in the world, to no one.
-                // Sent before the world is let go, in order with every move a player makes
-                // (increment 4 review, P4): a crew update sent after it could reach a player after
-                // their `game_out_of_view` for that crew member, and stand it there for good.
-                let deliveries = if world.player_count() > 0 { world.npc_deliveries(npc_events) } else { Vec::new() };
-                crate::relay::handlers::game_interest::send_all(&game_state, deliveries);
+                // Each crew member's news to the players who have it in view, with the next beat (handlers/game_interest.rs).
+                world.crew_news(npc_events);
                 drop(world);
             }
         });
     }
 
-    // Players' movement, one message a beat to each of them (handlers/game_moves.rs).
+    // Who walks there and what each of them is sent, on every core (crowd/mod.rs).
     if game_enabled {
-        crate::relay::handlers::game_moves::start(state.clone());
+        crate::relay::crowd::start(state.clone());
+        crate::relay::world_lock::start(state.clone()); // who holds the world for how long, when asked for
         crate::relay::handlers::home_watch::start(state.clone()); // who may still be in whose home
     }
 
@@ -1250,8 +1251,7 @@ pub async fn run_relay() {
                     "line": line,
                 });
                 // To the players who have the speaker in view (increment 4).
-                let hearers = game_state.game_world.read().await.viewer_keys(*entity_id);
-                crate::relay::handlers::game_interest::send_to(&game_state, hearers, &chatter);
+                game_state.game_world.crowd.tell(*entity_id, &chatter);
                 tracing::debug!("Ambient chatter from {speaker}: {line}");
             }
         });
@@ -1930,6 +1930,9 @@ async fn ws_handler(
     // message could already reach 128 KB in several frames.
     ws.max_frame_size(131_072)      // 128KB max frame
       .max_message_size(131_072)    // 128KB max message
+      // The library keeps a buffer of this size for each connection and clears all of it before every read. At its own 128 KB
+      // that was a third of what receiving cost, and 128 MB for a thousand people (2026-12-26). It grows for a longer message.
+      .read_buffer_size(4_096)
       .on_upgrade(move |socket| handle_socket(socket, state.0, client_ip, arrival))
       .into_response()
 }

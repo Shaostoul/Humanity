@@ -1021,7 +1021,7 @@ test("10o O1: a live DM during a fetch of more than one page makes it skip no ro
 
 // ── BUG-466: a live DM past the next number ─────────────────────────────
 // A socket that falls behind the relay's broadcast channel skips the live DMs it missed
-// (src/relay/relay.rs recv_skipping_lag). Until 2026-12-08 handleDmNew moved the read position to a
+// (src/relay/post.rs). Until 2026-12-08 handleDmNew moved the read position to a
 // live DM's own number once the page's fetch was done, so when row N was skipped and N+1 came, N was
 // never fetched, not even on the next connection. Now a live DM moves it only to the very next
 // number, and one past that fetches the mailbox again from the read position (the desktop's

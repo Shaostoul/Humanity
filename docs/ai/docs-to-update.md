@@ -27,6 +27,19 @@ make sure you inform the duet to update docs as you develop them."
 
 ## To update
 
+### 2026-12-26, a crowd on every core (docs/design/flood-defense.md section 21, with the numbers)
+
+What a person sees: people beside them move without delay in a far larger crowd. What an owner sees: the server uses every
+processor core of its computer. Whoever runs one on the computer they also use can hold some back: `cores_held_back` in
+`data/server-config.json`, read when the server starts.
+- Done in the same change: flood-defense.md, blocking-and-safe-mode.md 4.5, crowd-simulation.md, in-app-ops.md, FEATURES.md, BUGS.md.
+- Two settings in the same file took the place of `broadcast_capacity`: `waiting_messages` (256) and `waiting_mb` (2), the most that
+  waits for one person whose connection is slow for a moment. Everybody has a mailbox of their own now, so nobody's welcome, answer
+  or private message is lost because others are being told things (section 20).
+- Out of date: the Chinese `data/i18n/zh/admin/ops_registry.json` still names `broadcast_capacity` in two places;
+  docs/admin/SELF-HOSTING.md does not name `cores_held_back`; any text that says a server holds about 200 people in
+  one place because of its processor, or that a person coming into view brings their whole key.
+
 ### 2026-12-24, Settings has a search, and Font Size is Size of everything (docs/design/settings-page.md 2.1b)
 
 What a person sees: "Find a setting" over the list of sections, in the app and on the website. A word people use for a

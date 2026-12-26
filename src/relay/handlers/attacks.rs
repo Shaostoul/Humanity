@@ -88,7 +88,7 @@ const HEALTH: f32 = 100.0;
 /// whether their line has dropped, so that their body only stands there until they are back.
 #[derive(Debug, Clone, PartialEq)]
 pub struct Here {
-    pub key: String,
+    pub key: Arc<str>,
     pub who: Who,
     pub eye: Vec3,
     pub away: bool,
@@ -112,7 +112,7 @@ fn feet(eye: Vec3) -> Vec3 {
 /// Something to send: to everybody in the world, or to one of them.
 #[derive(Debug, Clone, PartialEq)]
 pub struct Word {
-    pub to: Option<String>,
+    pub to: Option<Arc<str>>,
     pub message: Value,
 }
 
@@ -121,8 +121,8 @@ pub struct ShipAttacks {
     data: DataStore,
     world: hecs::World,
     systems: Vec<Box<dyn System>>,
-    /// Everybody who is on, by key.
-    people: HashMap<String, Aboard>,
+    /// Everybody who is on, by their number: a key is some 3,900 letters, and this is gone through ten times a second.
+    people: HashMap<Who, Aboard>,
     places: BTreeMap<String, Vec3>,
     /// What the attackers walk on, and the walls and doors in their way.
     ship: ShipGround,
@@ -135,9 +135,9 @@ pub struct ShipAttacks {
     /// What everybody was last told, how long ago, and what each was last told of their own part.
     sent: Told,
     since_s: f32,
-    yours: HashMap<String, Yours>,
+    yours: HashMap<Who, Yours>,
     /// Whoever asked for something, and has to be answered whatever came of it.
-    asked: HashSet<String>,
+    asked: HashSet<Who>,
     /// The attackers' own clock, seconds, and how many steps they have been about: what everybody's pictures of them go by.
     clock_s: f64,
     steps: u32,
@@ -148,13 +148,14 @@ pub struct ShipAttacks {
     rules: Rules,
     struck: Vec<people_blows::Blow>,
     doors_now: bool,
-    /// What each person near is sent of them after this step, by key.
-    pictures: HashMap<String, Vec<u8>>,
+    /// What each person near is sent of them after this step, with their key.
+    pictures: Vec<(Arc<str>, Vec<u8>)>,
 }
 
-/// Somebody who is on: their number, their body in the attack's world, their eye, whether they have died (their own
+/// Somebody who is on: their key and number, their body in the attack's world, their eye, whether they have died (their own
 /// game says so) or their line has dropped, and what they have their hands on, if that is a gun.
 struct Aboard {
+    key: Arc<str>,
     who: Who,
     body: hecs::Entity,
     eye: Vec3,
@@ -239,7 +240,7 @@ impl ShipAttacks {
             }),
             struck: Vec::new(),
             doors_now: false,
-            pictures: HashMap::new(),
+            pictures: Vec::new(),
         }
     }
 
@@ -283,19 +284,20 @@ impl ShipAttacks {
 
     /// Everybody's body here is where they are now; whoever has gone has none, and no part in it.
     fn stand(&mut self, here: &[Here]) {
-        let gone: Vec<String> = self.people.iter().filter(|(key, p)| !here.iter().any(|h| h.key == **key && h.who == p.who)).map(|(key, _)| key.clone()).collect();
-        for key in gone {
-            if let Some(p) = self.people.remove(&key) {
+        let on: HashSet<Who> = here.iter().map(|h| h.who).collect();
+        let gone: Vec<Who> = self.people.keys().filter(|who| !on.contains(who)).copied().collect();
+        for who in gone {
+            if let Some(p) = self.people.remove(&who) {
                 let _ = self.world.despawn(p.body);
-                self.with(|a| a.people.remove(&p.who));
+                self.with(|a| a.people.remove(&who));
             }
-            self.yours.remove(&key);
-            self.asked.remove(&key);
+            self.yours.remove(&who);
+            self.asked.remove(&who);
         }
         for h in here {
             let t = Transform { position: h.eye, ..Default::default() };
             let whole = Health { current: HEALTH, max: HEALTH };
-            match self.people.get_mut(&h.key) {
+            match self.people.get_mut(&h.who) {
                 Some(p) => {
                     (p.eye, p.away) = (h.eye, h.away);
                     // Their game says it again when it is back, if they are still dead by then.
@@ -307,10 +309,19 @@ impl ShipAttacks {
                 }
                 None => {
                     let body = self.world.spawn((Controllable, Person(h.who), t, whole));
-                    self.people.insert(h.key.clone(), Aboard { who: h.who, body, eye: h.eye, down: false, away: h.away, hand: None });
+                    self.people.insert(h.who, Aboard { key: h.key.clone(), who: h.who, body, eye: h.eye, down: false, away: h.away, hand: None });
                 }
             }
         }
+    }
+
+    /// Whose `key` is, of those who are on.
+    fn by_key(&self, key: &str) -> Option<&Aboard> {
+        self.people.values().find(|p| *p.key == *key)
+    }
+
+    fn by_key_mut(&mut self, key: &str) -> Option<&mut Aboard> {
+        self.people.values_mut().find(|p| *p.key == *key)
     }
 
     /// Where attacks can happen now, and with whom.
@@ -392,7 +403,7 @@ impl ShipAttacks {
 
     /// `key` says they struck another person.
     pub fn strike_person(&mut self, key: &str, asked: &people_blows::Strike) -> Result<(), No> {
-        let by = self.people.get(key).filter(|p| !p.down).ok_or(No::Nobody)?.who;
+        let by = self.by_key(key).filter(|p| !p.down).ok_or(No::Nobody)?.who;
         // Nobody keeps the doors while there are no attackers: they are where people have stood long enough to open them.
         if !self.doors_now {
             let ground = self.places();
@@ -452,22 +463,22 @@ impl ShipAttacks {
         });
         let Some(all) = all.flatten().filter(|p| !p.is_empty()) else { return Vec::new() };
         self.steps = self.steps.wrapping_add(1);
-        for (key, p) in &self.people {
+        for p in self.people.values() {
             if let Some(seen) = all.to(p.who, p.eye, self.steps) {
-                self.pictures.insert(key.clone(), seen.bytes());
+                self.pictures.push((p.key.clone(), seen.bytes()));
             }
         }
         all.blows
     }
 
-    /// What each person near is sent of the attackers after the last step, by key (`attack_seen::Seen`).
-    pub fn pictures(&self) -> &HashMap<String, Vec<u8>> {
+    /// What each person near is sent of the attackers after the last step, with their key (`attack_seen::Seen`).
+    pub fn pictures(&self) -> &[(Arc<str>, Vec<u8>)] {
         &self.pictures
     }
 
     /// `key` says they struck one.
     pub fn strike(&mut self, key: &str, asked: &Strike) -> Result<(), No> {
-        let p = self.people.get(key).filter(|p| !p.down).ok_or(No::Nobody)?;
+        let p = self.people.values().find(|p| *p.key == *key && !p.down).ok_or(No::Nobody)?;
         let striker = Striker { who: p.who, body: p.body, feet: feet(p.eye) };
         let (world, data, judge) = (&self.world, &self.data, &mut self.judge);
         attacks::with(data, |a| {
@@ -482,7 +493,7 @@ impl ShipAttacks {
 
     /// `key` has their hands on a gun, and wants it so; or has let go of it.
     pub fn aim(&mut self, key: &str, asked: Option<Aim>) {
-        let Some(p) = self.people.get_mut(key) else { return };
+        let Some(p) = self.by_key_mut(key) else { return };
         p.hand = asked.filter(|a| a.yaw.is_finite() && a.pitch.is_finite()).map(|a| {
             // A burst that was asked for between two steps is not lost to the next word.
             let fire = a.fire || p.hand.as_ref().is_some_and(|h| h.gun == a.gun && h.hand.fire);
@@ -497,7 +508,7 @@ impl ShipAttacks {
 
     /// `key` has died, or is up again.
     pub fn down(&mut self, key: &str, down: bool) {
-        let Some(p) = self.people.get_mut(key) else { return };
+        let Some(p) = self.by_key_mut(key) else { return };
         p.down = down;
         let who = p.who;
         if down {
@@ -507,9 +518,9 @@ impl ShipAttacks {
 
     /// `key` wants to be at work at `at`, or has stopped. Told again either way in the next step.
     pub fn work(&mut self, key: &str, at: Option<&Target>) {
-        let Some(p) = self.people.get(key) else { return };
+        let Some(p) = self.by_key(key) else { return };
         let (who, at) = (p.who, at.filter(|_| !p.down));
-        self.asked.insert(key.to_string());
+        self.asked.insert(who);
         let ground = self.places();
         let (Some(ways), Some(jobs)) = (self.data.get::<Ways>(attacks::WAYS_KEY), self.data.get::<Jobs>(attack_jobs::KEY)) else { return };
         let guns = self.data.get::<Guns>(attack_guns::KEY);
@@ -530,7 +541,7 @@ impl ShipAttacks {
             (Told::of(a), std::mem::take(&mut a.news))
         });
         let mut words = Vec::new();
-        let mut say = |to: Option<String>, what: (&str, Option<Value>), news: Vec<&News>, blows: Vec<(usize, f32)>| {
+        let mut say = |to: Option<Arc<str>>, what: (&str, Option<Value>), news: Vec<&News>, blows: Vec<(usize, f32)>| {
             let mut message = json!({ "type": "game_attack" });
             if let Some(v) = &what.1 {
                 message[what.0] = v.clone();
@@ -554,18 +565,18 @@ impl ShipAttacks {
         if send {
             (self.sent, self.since_s) = (told, 0.0);
         }
-        for (key, Aboard { who, .. }) in &self.people {
+        for (who, Aboard { key, .. }) in &self.people {
             let yours = self.with(|a| Yours::of(a, *who));
-            let new = yours.is_new(self.yours.get(key).unwrap_or(&Yours::default())) || self.asked.remove(key);
+            let new = yours.is_new(self.yours.get(who).unwrap_or(&Yours::default())) || self.asked.remove(who);
             say(Some(key.clone()), ("you", new.then(|| json!(yours))), news.iter().filter(|(whom, _)| *whom == Some(*who)).map(|(_, n)| n).collect(), blows.iter().filter(|b| b.on == *who).map(|b| (b.by, b.share)).collect());
-            self.yours.insert(key.clone(), yours);
+            self.yours.insert(*who, yours);
         }
         // Then people's blows on each other, to whoever is near.
         let struck = std::mem::take(&mut self.struck);
-        for (key, p) in self.people.iter().filter(|_| !struck.is_empty()) {
+        for p in self.people.values().filter(|_| !struck.is_empty()) {
             let near = self.folk.near(p.who, &struck, &self.rules);
             if !near.is_empty() {
-                words.push(Word { to: Some(key.clone()), message: json!({ "type": "game_struck", "blows": near }) });
+                words.push(Word { to: Some(p.key.clone()), message: json!({ "type": "game_struck", "blows": near }) });
             }
         }
         words
@@ -622,10 +633,23 @@ fn run_speeds(csv: &[u8]) -> Result<BTreeMap<String, f32>, String> {
     Ok(text.lines().filter_map(row).collect())
 }
 
-/// Everybody in the shared world, and whether their line has dropped (`away` holds those by key).
-fn everybody<T>(world: &GameWorld, away: &HashMap<String, T>) -> Vec<Here> {
+/// Everybody in the shared world, and whether their line has dropped (`away` holds those by key). `keys` keeps everybody's key from
+/// one step to the next, so that it is copied when they come in and not ten times a second.
+fn everybody<T>(world: &GameWorld, away: &HashMap<String, T>, keys: &mut HashMap<Who, Arc<str>>) -> Vec<Here> {
     let people = world.entities.iter().filter(|(_, e)| e.entity_type == "player");
-    people.filter_map(|(id, e)| Some(Here { away: away.contains_key(e.owner.as_ref()?), key: e.owner.clone()?, who: *id, eye: Vec3::from_array(e.position) })).collect()
+    let here: Vec<Here> = people
+        .filter_map(|(id, e)| {
+            let owner = e.owner.as_ref()?;
+            let key = keys.entry(*id).or_insert_with(|| owner.as_str().into()).clone();
+            // (Two keys differ in their first letters: comparing is quicker than hashing a whole one.)
+            Some(Here { away: away.keys().any(|a| a == owner), key, who: *id, eye: Vec3::from_array(e.position) })
+        })
+        .collect();
+    if keys.len() > here.len() {
+        let on: HashSet<Who> = here.iter().map(|h| h.who).collect();
+        keys.retain(|who, _| on.contains(who));
+    }
+    here
 }
 
 /// Run them for as long as the server runs: a step ten times a second, in a task of its own, so an attack never
@@ -647,10 +671,11 @@ pub async fn run(state: Arc<RelayState>) {
     let mut every = tokio::time::interval(std::time::Duration::from_secs_f32(STEP_S));
     every.set_missed_tick_behavior(tokio::time::MissedTickBehavior::Skip);
     let (mut rules_in_s, mut save_in_s) = (0.0, SAVED_EVERY_S);
+    let mut keys = HashMap::new();
     loop {
         every.tick().await;
         let away = state.link_dead.read().await.clone();
-        let here = everybody(&*state.game_world.read().await, &away);
+        let here = everybody(&*state.game_world.read().await, &away, &mut keys);
         let mut attacks = state.attacks.lock().await;
         let Some(ship) = attacks.as_mut() else { return };
         if here.is_empty() && ship.idle() {
@@ -668,12 +693,12 @@ pub async fn run(state: Arc<RelayState>) {
                 tracing::warn!("Attacks: not saved: {e}");
             }
         }
-        let pictures = ship.pictures().clone();
+        let pictures = ship.pictures().to_vec();
         drop(attacks);
         if !pictures.is_empty() {
             // To the one connection of each person that is in the world, whatever else they have open.
             let conns = state.live_conns.read().await;
-            let all = pictures.into_iter().filter_map(|(key, bytes)| Some((*conns.game_seat.get(&key)?, bytes))).collect();
+            let all = pictures.into_iter().filter_map(|(key, bytes)| Some((*conns.game_seat.get(&*key)?, bytes))).collect();
             drop(conns);
             state.attack_pictures.send_replace(Arc::new(all));
         }
@@ -684,8 +709,8 @@ pub async fn run(state: Arc<RelayState>) {
 /// Send a step's words, all of them as one message in the relay's queue: in a wave everybody may have one of their
 /// own, and a message a person is more than the queue holds once 256 are on (game_interest.rs `send_all`, 2026-12-23).
 fn tell(state: &RelayState, here: &[Here], words: Vec<Word>) {
-    let all = || -> HashSet<String> { here.iter().map(|h| h.key.clone()).collect() };
-    send_all(state, words.into_iter().map(|w| (w.to.map_or_else(all, |key| HashSet::from([key])), w.message)).collect());
+    let all = || -> HashSet<String> { here.iter().map(|h| h.key.to_string()).collect() };
+    send_all(state, words.into_iter().map(|w| (w.to.map_or_else(all, |key| HashSet::from([key.to_string()])), w.message)).collect());
 }
 
 /// The welcome's `attack`: how it stands, null on a server that has none.

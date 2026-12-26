@@ -6118,6 +6118,7 @@ mod remote_player_recorder_tests {
                 name: "TestBotWalker".to_string(),
                 look: None,
                 key: None,
+                who: None,
                 last_position: drawn,
                 target_position: target,
                 last_rotation: Quat::IDENTITY,
