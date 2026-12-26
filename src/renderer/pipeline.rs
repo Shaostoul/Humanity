@@ -3211,11 +3211,11 @@ pub const OPAQUE_CLASS_ORDER: [ShaderClass; 5] =
     [ShaderClass::People, ShaderClass::Surface, ShaderClass::Vegetation, ShaderClass::Grass, ShaderClass::Terrain];
 
 /// Whether an opaque thing of this material type is a surface or a plant that leaves no dot out, whatever it shows: none of the kinds whose
-/// blocks in `fs_surface` and `fs_vegetation` come to a `discard` (the Sun, photographed leaves, hair, a film; a card of leaves), held to the
+/// blocks in `fs_surface` and `fs_vegetation` come to a `discard` (the Sun, photographed leaves, a film; a card of leaves), held to the
 /// shader by `nothing_the_grass_reaches_drops_a_pixel`. One that comes or goes (`RenderObject::fade`) leaves dots out too: the caller asks for that.
 pub fn is_solid(material_type: f32) -> bool {
     let has_holes = |kind: f32| (kind - 0.5..kind + 0.5).contains(&material_type);
-    matches!(shader_class(material_type), ShaderClass::Surface | ShaderClass::Vegetation) && ![17.0, 19.0, 21.0, 26.0, 27.0].into_iter().any(has_holes)
+    matches!(shader_class(material_type), ShaderClass::Surface | ShaderClass::Vegetation) && ![17.0, 19.0, 21.0, 27.0].into_iter().any(has_holes)
 }
 
 /// The class of a material, from its `material.params.z` type value, using
@@ -3602,7 +3602,6 @@ mod shadow_cutout_tests {
             let (_, rest) = body[p + lead.len()..].split_once(" && material_type < ")?;
             let high: String = rest.chars().take_while(|c| c.is_ascii_digit() || *c == '.').collect();
             let open = p + body[p..].find('{')?;
-            // The highest kind of its block: cloth and hair share one, and the cloth's part ends before the hair's begins (below).
             Some((p, matching_brace(body, open), high.parse::<f32>().ok()? - 0.5))
         }).collect();
         let mut kinds: Vec<i32> = Vec::new();
@@ -3615,12 +3614,11 @@ mod shadow_cutout_tests {
                 None => assert!(body[..p].trim_end().ends_with("(film_mode == 1u)) {"), "a discard outside every kind's block"),
             }
         }
-        let cloth = body.find("if (material_type < 25.5) {").expect("the cloth's part of the block it shares with hair");
-        assert!(!body[cloth..matching_brace(body, cloth + body[cloth..].find('{').expect("a block"))].contains("discard"), "cloth drops pixels too");
         kinds.dedup();
-        assert_eq!(kinds, [19, 26, 17], "the kinds that drop pixels, as they stand in the entry");
-        assert!(!super::is_solid(27.0), "a film");
-        for kind in [0.0, 1.0, 4.0, 11.0, 18.0, 20.0, 22.0, 24.0, 25.0, 28.0, 29.0, 30.0] {
+        assert_eq!(kinds, [19, 17], "the kinds that drop pixels, as they stand in the entry");
+        // Cloth and hair have an entry of their own, `fs_people`, which leaves hair's holes out.
+        assert!([25.0, 26.0, 27.0].into_iter().all(|kind| !super::is_solid(kind)), "people, and a film");
+        for kind in [0.0, 1.0, 4.0, 11.0, 18.0, 20.0, 22.0, 24.0, 28.0, 29.0, 30.0] {
             assert!(super::is_solid(kind), "type {kind} is solid");
         }
         for kind in [12.0, 13.0, 15.0, 16.0, 21.0, 23.0] {

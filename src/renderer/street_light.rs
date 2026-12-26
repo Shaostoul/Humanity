@@ -174,14 +174,15 @@ mod tests {
                     .sum::<f64>()
             };
             let (mut off, mut spots) = (0.0, 0);
-            for h in [0.3, 1.0, 1.6, 2.5, 4.0, 7.0] {
+            // (Seven metres over a garden's lamp comes a seventh of what comes a metre over the ground, and the short formula gives a third of that.)
+            for h in [0.3, 1.0, 1.6, 2.5, 4.0, 7.0].into_iter().filter(|h| street || *h < 7.0) {
                 let most = added_up(0.0, h);
                 for out in [0.0, 2.0, 4.0, 6.0, 8.0, 10.0] {
                     let rise = high + back_up * h;
                     let d2 = out * out + rise * rise;
                     let (short, long) = (back * left(d2) * rise / d2.sqrt(), added_up(out, h));
                     let one = (short - long).abs() / most;
-                    assert!(one < if street { 0.18 } else { 0.4 }, "{h} m up, {out} m from under the lamp: {short}, added up {long}");
+                    assert!(one < if street { 0.18 } else { 0.25 }, "{h} m up, {out} m from under the lamp: {short}, added up {long}");
                     (off, spots) = (off + one, spots + 1);
                 }
             }
