@@ -61,6 +61,7 @@ use crate::fibonacci::{HomesteadMeshes, TrimGroup};
 use crate::home_structure::{glass_slab_face_alpha, PlacedLight, ShellBake, ShellCut, ShellGroup, ShellPart, GLASS_ROOF_RGBA, GLASS_ROOF_TYPE};
 use crate::home_fence::{moved, Lines, Stretch};
 use crate::home_variety::Finishing;
+use crate::shown_home::{House, ShownHome};
 use crate::ship_structure::{
     design_fits_plot, end_mouth_cut, push_corridor_tube, CorridorGeom, CorridorMouth, HomeDesign, Plot, ShipStructure,
 };
@@ -76,7 +77,7 @@ use std::sync::Arc;
 pub struct Neighbour {
     pub plot: Plot,
     pub design_id: &'static str,
-    pub design: &'static HomeDesign,
+    pub design: House,
     pub tube: Option<CorridorGeom>,
 }
 
@@ -101,6 +102,11 @@ struct Asked {
     stand: Option<crate::home_cells::Stand>,
     around: Option<(f32, f32)>,
     open: BTreeSet<String>,
+}
+
+/// The home shown as its owner built it (`ShownHome::n`).
+fn shown_of(ship: &ShipStructure) -> Option<u64> {
+    ship.shown.as_ref().map(|s| s.n)
 }
 
 impl Asked {
@@ -132,6 +138,7 @@ struct NeighbourKey {
     finish_edits: u64,
     /// The player's own half of the room shared with the home behind, whose other half that one is drawn with (joined.rs).
     shares: Option<crate::joined::Half>,
+    shown: Option<u64>,
     /// Where the player's own house stands on its plot's edges: a neighbour's hedge leaves that out (home_fence.rs).
     own_walls: Vec<Stretch>,
 }
@@ -153,6 +160,7 @@ impl NeighbourKey {
             trim: crate::room_trim::trim_drawn(),
             finish_edits: crate::home_variety::finish_edits(),
             shares: crate::joined::own_half(ship),
+            shown: shown_of(ship),
             own_walls: crate::home_fence::own_walls(ship).collect(),
         }
     }
@@ -171,6 +179,7 @@ impl NeighbourKey {
             && (self.glass, self.trim) == (glass_drawn(), crate::room_trim::trim_drawn())
             && self.finish_edits == crate::home_variety::finish_edits()
             && crate::joined::own_half_is(ship, &self.shares)
+            && self.shown == shown_of(ship)
             && self.own_walls.iter().copied().eq(crate::home_fence::own_walls(ship))
     }
 }
@@ -304,7 +313,11 @@ impl MadeView {
 fn make_view(ship: &ShipStructure, level: Option<f32>, glass: bool) -> NeighbourView {
     let dir = humanity_core::storage::data_dir();
     let standing = ship.standing_neighbours();
-    let looks = looks_of(&dir, &ship.id, &standing);
+    let mut looks = looks_of(&dir, &ship.id, &standing);
+    // A home that is shown wears what its owner chose, and not what its plot was dealt.
+    if let Some(shown) = &ship.shown {
+        looks.remove(&shown.plot);
+    }
     let (neighbours, zone_cuts) = on_plots(&ship.into(), standing, &looks);
     let finishing = Finishing::of_picks(&dir, looks);
     let lines = Lines::of(ship);
@@ -336,22 +349,26 @@ fn on_plots(at: &crate::zone_finder::Zones, plots: Vec<&Plot>, looks: &Looks) ->
         let shares = joined.as_ref().filter(|j| j.plot == plot.id);
         let look = looks.get(&plot.id).filter(|_| shares.is_none());
         let Some((design_id, design)) = crate::home_variety::design_of(&plot.kind, look) else { continue };
+        let shown = ShownHome::at(ship, &plot.id).filter(|_| shares.is_none());
         let design = shares.map_or(design, |j| j.design);
         if let Err(e) = design_fits_plot(design, plot) {
             log::warn!("Neighbours: plot {} is not drawn: {e}", plot.id);
             continue;
         }
-        let tube = ship.plot_door_tube_by(at, plot, Some(design)).ok();
+        // Its way in runs from its own house, which `plot_door_tube_by` turns itself: turned again it is as its file has it.
+        let own = shown.map(|s| s.design.on(plot).into_owned());
+        let tube = ship.plot_door_tube_by(at, plot, Some(own.as_ref().unwrap_or(design))).ok();
         if let Some(g) = &tube {
             let z = &ship.zones[g.to_zone_idx];
             let cut = end_mouth_cut(z.origin_vec(), z.body.width, z.body.depth, z.body.height, g, g.end_to, g.end_from);
             zone_cuts.push((g.to_zone_idx, cut, neighbours.len()));
         }
         // As it stands: turned half round in an odd row.
-        let design = match shares {
-            Some(j) if plot.half_turn() => j.turned,
-            Some(j) => j.design,
-            None => HomeDesign::built_in_on(design_id, plot).unwrap_or(design),
+        let design = match (shares, shown) {
+            (Some(j), _) if plot.half_turn() => House::Shipped(j.turned),
+            (Some(j), _) => House::Shipped(j.design),
+            (None, Some(own)) => House::Shown(own.clone()),
+            (None, None) => House::Shipped(HomeDesign::built_in_on(design_id, plot).unwrap_or(design)),
         };
         neighbours.push(Neighbour { plot: plot.clone(), design_id, design, tube });
     }
@@ -366,14 +383,15 @@ fn looks_of(dir: &std::path::Path, ship_id: &str, plots: &[&Plot]) -> Looks {
 }
 
 /// Every other home of `ship`, those drawn as copies too, with its design as it stands on its plot: turned half round in
-/// an odd row, with the other half of the room it shares with the player's own.
-pub(crate) fn designs_as_they_stand(ship: &ShipStructure) -> Vec<(&Plot, &'static HomeDesign)> {
+/// an odd row, with the other half of the room it shares with the player's own, or as its owner built it where it is shown.
+pub(crate) fn designs_as_they_stand(ship: &ShipStructure) -> Vec<(&Plot, &HomeDesign)> {
     let plots: Vec<&Plot> = ship.neighbour_plots().collect();
     let looks = looks_of(&humanity_core::storage::data_dir(), &ship.id, &plots);
     let joined = crate::joined::behind(ship);
-    let stands = |plot: &Plot| match joined.as_ref().filter(|j| j.plot == plot.id) {
-        Some(j) => Some(if plot.half_turn() { j.turned } else { j.design }),
-        None => {
+    let stands = |plot: &Plot| match (joined.as_ref().filter(|j| j.plot == plot.id), ShownHome::at(ship, &plot.id)) {
+        (Some(j), _) => Some(if plot.half_turn() { j.turned } else { j.design }),
+        (None, Some(shown)) => Some(&shown.design),
+        (None, None) => {
             let (id, design) = crate::home_variety::design_of(&plot.kind, looks.get(&plot.id))?;
             Some(HomeDesign::built_in_on(id, plot).unwrap_or(design))
         }
@@ -402,19 +420,25 @@ fn own_cut(n: &Neighbour) -> Option<ShellCut> {
 
 /// Append index-offset copies of `from`, moved by `o`, onto `into`.
 fn append_moved(into: &mut (Vec<Vertex>, Vec<u32>), from: &(Vec<Vertex>, Vec<u32>), o: (f32, f32, f32)) {
-    let base = into.0.len() as u32;
-    into.0.extend(from.0.iter().map(|v| {
+    append_to(&mut into.0, &mut into.1, (&from.0, &from.1), o);
+}
+
+/// The same, onto corners and triangles that are kept apart.
+fn append_to(verts: &mut Vec<Vertex>, indices: &mut Vec<u32>, from: (&[Vertex], &[u32]), o: (f32, f32, f32)) {
+    let base = verts.len() as u32;
+    verts.extend(from.0.iter().map(|v| {
         let mut v = *v;
         v.position[0] += o.0;
         v.position[1] += o.1;
         v.position[2] += o.2;
         v
     }));
-    into.1.extend(from.1.iter().map(|i| i + base));
+    indices.extend(from.1.iter().map(|i| i + base));
 }
 
 /// Every neighbour's shell (`HomeStructure::bake_shell`, its door cut through it) at its plot's
-/// origin: the opaque parts merged into colour groups the way the district fillers are, and, with
+/// origin: the opaque parts merged into colour groups the way the district fillers are, its floors and
+/// ceilings a mesh a material, and, with
 /// `glass`, its glass roof into the ceilings (the transparent ceiling pass the zones' glass roofs
 /// are drawn in, so the near sun view's partial casters dim the sun through it as through your own
 /// roof) and its glass slabs into one see-through floor in the glass roof's look (the glass floors
@@ -427,28 +451,31 @@ fn append_moved(into: &mut (Vec<Vertex>, Vec<u32>), from: &(Vec<Vertex>, Vec<u32
 /// the houses of the homes beside it stand on its plot's edges.
 fn bake(neighbours: &[Neighbour], walled: &[Vec<Stretch>], level: Option<f32>, glass: bool, finishing: Option<&Finishing>) -> (HomesteadMeshes, usize) {
     let mut out = empty_meshes();
-    let mut shells: Vec<(&'static HomeDesign, Option<ShellCut>, Option<usize>, ShellBake)> = Vec::new();
+    let mut shells: Vec<(&HomeDesign, Option<ShellCut>, Option<usize>, ShellBake)> = Vec::new();
     let mut groups: std::collections::HashMap<[i32; 3], (Vec<Vertex>, Vec<u32>, [f32; 3])> = std::collections::HashMap::new();
     let mut glass_slabs: (Vec<Vertex>, Vec<u32>) = (Vec::new(), Vec::new());
     // The see-through walls and the greenhouses' roofs, a mesh a glass (its rgba) across every home.
     let mut panes: Vec<([f32; 4], (Vec<Vertex>, Vec<u32>))> = Vec::new();
-    let mut roofs: Vec<(&'static HomeDesign, String, Vec<ShellGroup>)> = Vec::new();
-    let mut fences: Vec<(&'static HomeDesign, String, Option<ShellCut>, &[Stretch], Vec<ShellGroup>)> = Vec::new();
-    let mut flowers: Vec<(&'static HomeDesign, String, Vec<ShellGroup>)> = Vec::new();
+    let mut roofs: Vec<(&HomeDesign, String, Vec<ShellGroup>)> = Vec::new();
+    let mut fences: Vec<(&HomeDesign, String, Option<ShellCut>, &[Stretch], Vec<ShellGroup>)> = Vec::new();
+    let mut flowers: Vec<(&HomeDesign, String, Vec<ShellGroup>)> = Vec::new();
     for (n, walled) in neighbours.iter().zip(walled) {
         let cut = own_cut(n);
         let storey = storey_cut(n, level);
-        let at = match shells.iter().position(|(d, c, k, _)| std::ptr::eq(*d, n.design) && *c == cut && *k == storey) {
+        let at = match shells.iter().position(|(d, c, k, _)| std::ptr::eq(*d, &*n.design) && *c == cut && *k == storey) {
             Some(at) => at,
             None => {
                 let cuts: Vec<ShellCut> = cut.into_iter().collect();
                 let body = storey.and_then(|k| n.design.body.cut_away(k));
-                let mut shell = body.as_ref().unwrap_or(&n.design.body).bake_shell(&cuts, glass);
-                // The player walks about in a room they share: its walls wear the house's finish outside only.
-                if crate::joined::line_cut(&n.design.body).is_some() {
+                let body = body.as_ref().unwrap_or(&n.design.body);
+                let mut shell = body.bake_shell(&cuts, glass);
+                // The player walks about in a room they share, and in a home that is shown: its walls wear the house's finish
+                // outside only, and its trim is whole, as in their own home.
+                if crate::joined::line_cut(&n.design.body).is_some() || matches!(n.design, House::Shown(_)) {
                     shell.opaque = crate::home_exterior::finished_outside(shell.opaque, &n.design.body);
+                    shell.trim = crate::room_trim::bake_trim(body, &cuts, crate::room_trim::TrimDetail::Full);
                 }
-                shells.push((n.design, cut, storey, shell));
+                shells.push((&n.design, cut, storey, shell));
                 shells.len() - 1
             }
         };
@@ -462,29 +489,33 @@ fn bake(neighbours: &[Neighbour], walled: &[Vec<Stretch>], level: Option<f32>, g
                 TrimGroup::merge_into(&mut out.trim, vec![group], glam::Vec3::new(o.0, o.1, o.2));
                 return;
             }
-            let (verts, idx, rgb) = (&g.vertices, &g.indices, &g.colour);
+            let (faces, rgb) = ((g.vertices.as_slice(), g.indices.as_slice()), &g.colour);
+            // A floor and a ceiling in their material's pattern, a mesh a look across every home, as your own home's are: the two
+            // halves of a shared room meet in the middle of its floor.
+            if let Some(kind) = g.floor {
+                let look = [rgb[0], rgb[1], rgb[2], 1.0];
+                let at = out.floors.iter().position(|(_, _, c, k)| (*c, *k) == (look, kind)).unwrap_or_else(|| {
+                    out.floors.push((Vec::new(), Vec::new(), look, kind));
+                    out.floors.len() - 1
+                });
+                let (verts, indices, ..) = &mut out.floors[at];
+                append_to(verts, indices, faces, o);
+                return;
+            }
             let key = [(rgb[0] * 64.0) as i32, (rgb[1] * 64.0) as i32, (rgb[2] * 64.0) as i32];
-            let g = groups.entry(key).or_insert_with(|| (Vec::new(), Vec::new(), *rgb));
-            let base = g.0.len() as u32;
-            g.0.extend(verts.iter().map(|v| {
-                let mut v = *v;
-                v.position[0] += o.0;
-                v.position[1] += o.1;
-                v.position[2] += o.2;
-                v
-            }));
-            g.1.extend(idx.iter().map(|i| i + base));
+            let (verts, indices, _) = groups.entry(key).or_insert_with(|| (Vec::new(), Vec::new(), *rgb));
+            append_to(verts, indices, faces, o);
         };
         if let Some((shape, false)) = finished.as_ref().and_then(|(f, finish)| Some((f.roof(finish)?, storey.is_some()))) {
-            let at = roofs.iter().position(|(d, s, _)| std::ptr::eq(*d, n.design) && *s == shape.id).unwrap_or_else(|| {
-                roofs.push((n.design, shape.id.clone(), n.design.body.bake_roof(shape)));
+            let at = roofs.iter().position(|(d, s, _)| std::ptr::eq(*d, &*n.design) && *s == shape.id).unwrap_or_else(|| {
+                roofs.push((&n.design, shape.id.clone(), n.design.body.bake_roof(shape)));
                 roofs.len() - 1
             });
             roofs[at].2.iter().for_each(&mut draw);
         }
         if let Some((row, false)) = finished.as_ref().and_then(|(f, finish)| Some((f.flowers(finish)?, storey.is_some()))) {
-            let at = flowers.iter().position(|(d, id, _)| std::ptr::eq(*d, n.design) && *id == row.id).unwrap_or_else(|| {
-                flowers.push((n.design, row.id.clone(), n.design.body.bake_flowers(row, true)));
+            let at = flowers.iter().position(|(d, id, _)| std::ptr::eq(*d, &*n.design) && *id == row.id).unwrap_or_else(|| {
+                flowers.push((&n.design, row.id.clone(), n.design.body.bake_flowers(row, true)));
                 flowers.len() - 1
             });
             flowers[at].2.iter().for_each(&mut draw);
@@ -492,8 +523,8 @@ fn bake(neighbours: &[Neighbour], walled: &[Vec<Stretch>], level: Option<f32>, g
         // A hedge or a wall on the plot's edges stands in place of the shell's boards there.
         let thick = finished.as_ref().and_then(|(f, finish)| f.fence(finish));
         if let Some(shape) = thick {
-            let at = fences.iter().position(|(d, s, c, w, _)| std::ptr::eq(*d, n.design) && *s == shape.id && *c == cut && *w == walled.as_slice()).unwrap_or_else(|| {
-                fences.push((n.design, shape.id.clone(), cut, walled.as_slice(), n.design.body.bake_fence(shape, cut.as_slice(), walled, true)));
+            let at = fences.iter().position(|(d, s, c, w, _)| std::ptr::eq(*d, &*n.design) && *s == shape.id && *c == cut && *w == walled.as_slice()).unwrap_or_else(|| {
+                fences.push((&n.design, shape.id.clone(), cut, walled.as_slice(), n.design.body.bake_fence(shape, cut.as_slice(), walled, true)));
                 fences.len() - 1
             });
             fences[at].4.iter().for_each(&mut draw);
@@ -571,10 +602,9 @@ impl NeighbourView {
     /// there. For the open plot this player stands in (ship homes 5b, `OpenPlots::lit`): those
     /// lights are drawn and never added to a zone, so no meter counts them (`lighting_watts`
     /// reads the zones only).
-    pub fn design_lights_of(&self, plot: &str) -> Option<(&'static [PlacedLight], glam::Vec3)> {
+    pub fn design_lights_of(&self, plot: &str) -> Option<(&[PlacedLight], glam::Vec3)> {
         let n = self.on_plot(plot)?;
-        let design: &'static HomeDesign = n.design;
-        Some((design.body.lights.as_slice(), glam::Vec3::new(n.plot.origin.0, n.plot.origin.1, n.plot.origin.2)))
+        Some((n.design.body.lights.as_slice(), glam::Vec3::new(n.plot.origin.0, n.plot.origin.1, n.plot.origin.2)))
     }
 
     /// Everything the neighbours draw, baked when the view was made (`bake`).

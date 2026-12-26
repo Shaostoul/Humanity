@@ -75,6 +75,7 @@ pub(crate) fn poll_and_apply(state: &mut crate::engine::state::EngineState) {
     // (a pages-only start, a phone: engine/renderer_slot.rs), which rebuilds them once it is.
     if state.gpu.as_ref().is_some_and(|g| g.renderer.world_built()) {
         // First which homes stand round you, whose gardens the plants are planned for.
+        crate::engine::shown_home::step(state);
         crate::engine::surroundings::step(state);
         crate::engine::home_meshes::rebuild_plant_meshes(state);
     }

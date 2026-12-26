@@ -32,15 +32,18 @@ pub const PATCH_M: f32 = 0.5;
 pub const VARIANTS: u32 = 3;
 /// How full a patch may be where a lawn grows in clumps: times as many blades as its row says.
 pub const FULL: [f32; 5] = [0.3, 0.65, 1.0, 1.4, 1.9];
-/// How much lighter a patch is made than the ground's colour (src/engine/lawns.rs multiplies by it and by `Lawn::lightest`),
-/// since a blade's foot is darker (`LAWN_FOOT` in the shader) and each is a little darker than its tint (`Lawn::patch`): worked
-/// out so that a lawn is about as light near as far.
-pub const LIGHTER: f32 = 1.38;
+/// The thinnest patch (`FULL`'s first) is the short turf between the clumps, half as high as the rest (src/engine/lawns.rs), and has
+/// this many times the blades that its fullness says: with fewer and nothing else it was a flat sheet with a few long hairs.
+pub const TURF: f32 = 3.0;
+/// How much lighter than the ground's colour a row's blades are where it does not say (`Blades::light`).
+const LIGHTER: f32 = 1.38;
 /// Which of `FULL` is a lawn's own thickness.
 pub const EVEN: usize = 2;
 /// A blade that bends has as much more leaf as this than one triangle as wide and as high: 0.55 of its height at nine
 /// tenths of its width, and the rest at four (`Blade::stand`).
 const BENT_LEAF: f32 = 1.35;
+/// The same of a blade with a cut tip: 0.55 of its height at 0.85 of its width, and the rest at 0.8.
+const BENT_CUT_LEAF: f32 = 1.655;
 /// The bit of a vertex's packed colour by which the shader knows living leaf, which light shines through
 /// (humanity-terrain's `PlantOrgan::Leaf`).
 const LEAF: f32 = 524_288.0;
@@ -65,6 +68,9 @@ pub struct Lawn {
     pub tall_cm: (f32, f32),
     /// How far a blade's tip falls over, at most: a share of its height.
     pub lean: f32,
+    /// Whether a mower goes over it: its blades are cut off, and so as wide at the top as below. Left out, they end in a point.
+    #[serde(default)]
+    pub cut: bool,
     /// What a blade's colour is multiplied by, each blade dealt one. (1, 1, 1) is the ground's own.
     pub tints: Vec<(f32, f32, f32)>,
     /// The dead part of a blade; left out, none is.
@@ -114,6 +120,15 @@ pub struct Blades {
     /// How dark the ground between them is, 0 black to 1 as it is; left out, the ground's own shows.
     #[serde(default)]
     pub between: Option<f32>,
+    /// How much lighter its blades are than the ground's colour (src/engine/lawns.rs multiplies by it and by `Lawn::lightest`),
+    /// since a blade's foot is darker (`LAWN_FOOT` in the shader), each is a little darker than its tint (`Lawn::patch`) and it is
+    /// dark between them: worked out so that a lawn is about as light near as far.
+    #[serde(default = "lighter")]
+    pub light: f32,
+}
+
+fn lighter() -> f32 {
+    LIGHTER
 }
 
 /// A flower that grows in a lawn.
@@ -242,6 +257,7 @@ impl Lawn {
                 within("per_m2", b.per_m2 as f32, 0.0, MOST_BLADES as f32),
                 within("wide_mm", b.wide_mm, 0.5, 300.0),
                 within("between", b.between.unwrap_or(1.0), 0.0, 1.0),
+                within("light", b.light, 0.2, 3.0),
             ]
         });
         let flowers = self.flowers.iter().flat_map(|g| {
@@ -274,7 +290,8 @@ impl Lawn {
     /// How many blades a patch of its row `row` has, `full` of `FULL`.
     pub fn count(&self, row: usize, full: usize, how: &Making) -> usize {
         let of = &self.blades[row];
-        (of.per_m2 as f32 * of.patch_m() * of.patch_m() * FULL[full] * how.blades).round() as usize
+        let turf = if full == 0 { TURF } else { 1.0 };
+        (of.per_m2 as f32 * of.patch_m() * of.patch_m() * FULL[full] * turf * how.blades).round() as usize
     }
 
     /// The lightest colour a blade of it may have, as a share of the ground's: what its patches' own colours are a
@@ -294,18 +311,19 @@ impl Lawn {
     }
 
     /// Patch `variant` of its row `row` of blades, `full` of `FULL`, middle at the origin and one high. Its colours are
-    /// shares of `lightest`, and the dark between the blades of `LIGHTER` besides, so that it is as dark as it says.
+    /// shares of `lightest`, and the dark between the blades of `Blades::light` besides, so that it is as dark as it says.
     pub fn patch(&self, row: usize, full: usize, variant: u32, how: &Making) -> Mesh {
         let of = &self.blades[row];
         let side = of.patch_m();
         let mut out: Mesh = (Vec::new(), Vec::new());
         let most = self.lightest();
         if let Some(darks) = self.darks(row) {
-            ground(&mut out, side, darks.map(|d| d / (LIGHTER * most)));
+            ground(&mut out, side, darks.map(|d| d / (of.light * most)));
         }
         let count = self.count(row, full, how);
         // One that would bend and does not is wider, so that there is as much leaf.
-        let wide = of.wide_mm * 0.001 * how.wide * if of.bent && !how.bent { BENT_LEAF } else { 1.0 };
+        let straight = if self.cut { BENT_CUT_LEAF } else { BENT_LEAF };
+        let wide = of.wide_mm * 0.001 * how.wide * if of.bent && !how.bent { straight } else { 1.0 };
         // Its own dice: the look's name, the row and the variant, mixed (FNV-1a).
         let name = format!("{}/{row}/{variant}", self.look);
         let mut chance = Chance(name.bytes().fold(0x811c_9dc5, |h, b| (h ^ u32::from(b)).wrapping_mul(0x0100_0193)));
@@ -325,7 +343,7 @@ impl Lawn {
             }
             // Each a little lighter or darker than its tint.
             let light = (0.8 + 0.2 * chance.next()) / most;
-            let blade = Blade { root, way, high, over, wide, bent: of.bent && how.bent, uv: packed((tint * light).to_array(), true) };
+            let blade = Blade { root, way, high, over, wide, bent: of.bent && how.bent, cut: self.cut, uv: packed((tint * light).to_array(), true) };
             blade.stand(&mut out, self.tall_m());
         }
         out
@@ -333,7 +351,7 @@ impl Lawn {
 }
 
 /// One blade of a patch: where its foot is, the way it leans, how high it is (a share of the patch's height),
-/// how far over its tip is and how wide its foot, metres.
+/// how far over its tip is and how wide it is, metres.
 struct Blade {
     root: Vec3,
     way: f32,
@@ -341,6 +359,7 @@ struct Blade {
     over: f32,
     wide: f32,
     bent: bool,
+    cut: bool,
     uv: [f32; 2],
 }
 
@@ -354,14 +373,30 @@ impl Blade {
         let at = |up: f32, over: f32| self.root + leans * (self.over * over) + Vec3::Y * (self.high * up);
         let first = vs.len() as u32;
         let mut put = |p: Vec3| vs.push(Vertex { position: p.to_array(), normal, uv: self.uv });
-        put(at(0.0, 0.0) - across);
-        put(at(0.0, 0.0) + across);
-        if self.bent {
-            put(at(0.55, 0.3) - across * 0.8);
-            put(at(0.55, 0.3) + across * 0.8);
+        // How wide it is at its foot, halfway up and at its tip. A cut one that does not bend stands on a point, so that its one
+        // triangle is widest where it is lightest.
+        let [foot, middle, tip] = match (self.cut, self.bent) {
+            (true, true) => [0.7, 1.0, 0.6],
+            (true, false) => [0.0, 0.0, 1.0],
+            (false, _) => [1.0, 0.8, 0.0],
+        };
+        put(at(0.0, 0.0) - across * foot);
+        if foot > 0.0 {
+            put(at(0.0, 0.0) + across * foot);
         }
-        put(at(1.0, 1.0));
-        let faces: &[u32] = if self.bent { &[0, 1, 3, 2, 0, 3, 4, 2, 3] } else { &[0, 1, 2] };
+        if self.bent {
+            put(at(0.55, 0.3) - across * middle);
+            put(at(0.55, 0.3) + across * middle);
+        }
+        if tip > 0.0 {
+            put(at(1.0, 1.0) + across * tip);
+        }
+        put(at(1.0, 1.0) - across * tip);
+        let faces: &[u32] = match (self.cut, self.bent) {
+            (true, true) => &[0, 1, 3, 2, 0, 3, 5, 2, 3, 5, 3, 4],
+            (false, true) => &[0, 1, 3, 2, 0, 3, 4, 2, 3],
+            (_, false) => &[0, 1, 2],
+        };
         is.extend(faces.iter().map(|k| first + k));
     }
 }

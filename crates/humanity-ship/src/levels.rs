@@ -89,10 +89,7 @@ pub fn standing_bodies(ship: &ShipStructure) -> Vec<(Vec3, &HomeStructure)> {
         .map(|(_, z)| (z.origin_vec(), &z.body))
         .collect();
     let view = crate::neighbours::neighbour_view(ship);
-    for n in &view.neighbours {
-        let design: &'static crate::ship_structure::HomeDesign = n.design;
-        out.push((Vec3::new(n.plot.origin.0, n.plot.origin.1, n.plot.origin.2), &design.body));
-    }
+    out.extend(view.neighbours.iter().filter_map(|n| Some((n.plot.origin.into(), &n.design.of(ship)?.body))));
     out
 }
 

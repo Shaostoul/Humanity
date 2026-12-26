@@ -21,7 +21,7 @@
     ],
     plants: [
         (plant: "banana", at: (1.4, 6.9), growth: Some(0.9)),
-        (plant: "banana", at: (4.0, 6.9), growth: Some(0.75)),
+        (plant: "banana", at: (4.0, 6.9), growth: Some(0.85)),
         (plant: "banana", at: (6.6, 6.9), growth: Some(0.9)),
         (plant: "coffee", at: (2.7, 6.5), growth: Some(0.9)),
         (plant: "coffee", at: (5.3, 6.5), growth: Some(0.75)),

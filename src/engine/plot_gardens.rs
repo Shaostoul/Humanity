@@ -31,7 +31,7 @@
 //! A SHARED PLACE'S GARDEN (2026-12-22, home-grid.md section 11 and its rung 6). A plan whose `place`
 //! names a shared place (the town centre's square, data/homes/gardens/town_square.ron) is drawn there
 //! by the same path as a plot's: its rooms are the ship's own, and it stands where the place does
-//! (`sites`).
+//! (`sites`). A plan for the towns' streets (humanity_ship::street_trees) stands on every stretch of them the same way.
 //!
 //! WHICH PLOTS. Every neighbour plot, and the player's own plot while nobody gardens it: while the
 //! household has no soil bed of its own standing in the plan's zone (`own_unworked`). A player who
@@ -75,13 +75,15 @@ use std::sync::Arc;
 use glam::{Mat3, Quat, Vec3};
 use humanity_core::cores;
 use humanity_core::vertex::Vertex;
-use humanity_ship::gardens::{GardenPlan, COPY_PLANTS_M, FADE_SHARE, FAR_M, FAR_SHARE, NEAR_M, PICTURE_M};
+use humanity_ship::gardens::{GardenPlan, GroundArea, COPY_PLANTS_M, FADE_SHARE, FAR_M, FAR_SHARE, NEAR_M, PICTURE_M};
 use humanity_ship::home_structure::{rect_without, Zone, SLAB_DRAW_LIFT_M};
 use humanity_ship::home_variety::{design_of, looks_of_plots, models, Recipe, GARDEN_CHOICE};
 use humanity_ship::neighbours::NeighbourView;
 use humanity_ship::ring_plots::centre_of;
 use humanity_ship::ship_looks::ShipLooks;
 use humanity_ship::ship_structure::{Plot, ShipStructure, HOME_ZONE_ID};
+use humanity_ship::shown_home::House;
+use humanity_ship::street_trees::{stretches, Stretch, TOWN_STREET};
 use humanity_ship::streets::Streets;
 use humanity_ship::zone_finder::Zones;
 use humanity_terrain::plant_mesh::PlantVisualRegistry;
@@ -113,6 +115,13 @@ pub type SitePlans = BTreeMap<String, Vec<(Garden, Vec3)>>;
 /// What a shared place is called where a plot's id would be: this and the place's zone id, so no
 /// place is ever taken for a plot.
 const PLACE: &str = "place:";
+/// The same for a stretch of a town's street, by its name (`Stretch::name`).
+const STREET: &str = "street:";
+
+/// A garden whose room's floor is higher than this over its site's stands on a roof, metres (`Site::garden_away`).
+const UPSTAIRS_M: f32 = 1.0;
+/// How much farther off a roof's garden counts for each metre the eye is below its floor.
+const BELOW: f32 = 18.0;
 
 /// Where a garden stands on the ship: a plot, or a shared place with a plan (`PLACE`), its corner and
 /// size in ship metres, whether what stands on it is turned half round (humanity_ship::half_turn), and its rooms
@@ -145,13 +154,30 @@ impl<'a> Site<'a> {
         (self.origin - eye).max(eye - (self.origin + self.size)).max(Vec3::ZERO).length()
     }
 
+    /// How far `eye` is from the garden whose room's low corner is `at` in that file, metres, and None where nothing of it can be
+    /// seen. One on the ground is as far as its site. One on a roof (its floor over `UPSTAIRS_M`) is as far as its own room,
+    /// and `BELOW` metres farther for each metre the eye is under its floor: from the ground no more than the tops of it shows
+    /// over the roof's edge, and as you climb to it the near garden comes in. Right under that floor, nothing of it shows.
+    fn garden_away(&self, at: Vec3, eye: Vec3) -> Option<f32> {
+        if at.y < UPSTAIRS_M {
+            return Some(self.away(eye));
+        }
+        let Some(room) = self.rooms().iter().find(|z| Vec3::from(z.origin) == at).map(|z| Vec3::from(z.size)) else { return Some(self.away(eye)) };
+        let (a, b) = (self.at(at), self.at(at + room));
+        let (lo, hi) = (a.min(b), a.max(b));
+        let off = (lo - eye).max(eye - hi).max(Vec3::ZERO);
+        let below = (lo.y - eye.y).max(0.0);
+        let aside = Vec3::new(off.x, 0.0, off.z).length();
+        (below == 0.0 || aside > 0.0).then_some(off.length() + BELOW * below)
+    }
+
     /// How what that file holds stands.
     fn turn(&self) -> Quat {
         if self.half_turn { Quat::from_xyzw(0.0, 1.0, 0.0, 0.0) } else { Quat::IDENTITY }
     }
 }
 
-/// Every site but the player's own plot: each neighbour's, and each shared place `plans` names.
+/// Every site but the player's own plot: each neighbour's, and each shared place and each stretch of a town's street `plans` names.
 fn sites<'a>(ship: impl Into<Zones<'a>>, view: &'a NeighbourView, plans: &'a SitePlans) -> impl Iterator<Item = Site<'a>> {
     let zones: Zones<'a> = ship.into();
     let places = plans.keys().filter_map(move |key| {
@@ -159,7 +185,12 @@ fn sites<'a>(ship: impl Into<Zones<'a>>, view: &'a NeighbourView, plans: &'a Sit
         let size = Vec3::new(z.body.width, z.body.height, z.body.depth);
         Some(Site { id: key, origin: z.origin.into(), size, half_turn: false, zones: &z.body.zones })
     });
-    view.neighbours.iter().map(|n| Site::of_plot(&n.plot, &n.design.body.zones)).chain(places)
+    let along = plans.range(STREET.to_string()..).map_while(|(key, _)| Some((key, key.strip_prefix(STREET)?))).filter_map(move |(key, name)| {
+        let s = Stretch::of_name(zones.ship.floor.as_ref()?, name)?;
+        // As tall as a street tree, so that an eye among the branches is still in it.
+        Some(Site { id: key, origin: s.corner.into(), size: Vec3::new(s.size.0, 6.0, s.size.1), half_turn: false, zones: &[] })
+    });
+    view.neighbours.iter().map(|n| Site::of_plot(&n.plot, &n.design.body.zones)).chain(places).chain(along)
 }
 
 /// The low corner of room `id` of `zones`, on its floor, in their body's metres: where the plan that
@@ -301,11 +332,24 @@ pub fn own_unworked<'a>(ship: &'a ShipStructure, garden_zone: &str, grow: &[(Str
     let zone = home.body.zones.iter().find(|z| z.id == garden_zone)?;
     let lo = Vec3::from(home.origin) + Vec3::from(zone.origin);
     let hi = lo + Vec3::new(zone.size.0, zone.size.1, zone.size.2);
-    let gardened = grow.iter().any(|(ty, p)| {
+    (!gardened(lo, hi, grow.iter().map(|(ty, p)| (ty.as_str(), *p)), media)).then_some(plot)
+}
+
+/// Whether a soil bed stands between `lo` and `hi`, among the grow machines `grow`, each by its type and where it is.
+fn gardened<'a>(lo: Vec3, hi: Vec3, mut grow: impl Iterator<Item = (&'a str, Vec3)>, media: &[humanity_systems::grow_machines::GrowMedium]) -> bool {
+    grow.any(|(ty, p)| {
         let soil = media.iter().find(|m| m.matches(ty)).is_some_and(|m| m.soil);
         soil && p.x >= lo.x && p.x <= hi.x && p.z >= lo.z && p.z <= hi.z
-    });
-    (!gardened).then_some(plot)
+    })
+}
+
+/// Whether whoever built the home shown on `plot` (engine/shown_home.rs) gardens the room `zone` of it.
+fn theirs_gardened(ship: &ShipStructure, plot: &Plot, zone: &str, data_dir: &std::path::Path) -> bool {
+    let Some(shown) = humanity_ship::shown_home::ShownHome::at(ship, &plot.id) else { return false };
+    let Some(room) = shown.design.body.zones.iter().find(|z| z.id == zone) else { return false };
+    let lo = Vec3::from(plot.origin) + Vec3::from(room.origin);
+    let grow = shown.furniture.iter().map(|f| (f.kind.as_str(), Vec3::from(f.placed.pos)));
+    gardened(lo, lo + Vec3::from(room.size), grow, &humanity_systems::grow_machines::load_grow_media(data_dir))
 }
 
 /// The own plot the game draws a planned garden on this frame (`own_unworked` on the game's own
@@ -321,7 +365,7 @@ fn own_plot<'a>(state: &'a EngineState) -> Option<&'a Plot> {
 /// (data/homes/variety/<kind>.ron, the model home it is by `home_variety::model_of`), else its kind's by default, and its greenhouses', its grass's and its run's; a plot whose kind
 /// has none has none, and a plan whose room the design standing there does not have is left out. The
 /// player's own plot has none of the greenhouses': they hold their own machines and crops. And
-/// each shared place's that a plan names (`GardenPlan::place`), by `PLACE` and its zone id. Reads
+/// each shared place's that a plan names (`GardenPlan::place`), by `PLACE` and its zone id, and the towns' streets' (`STREET`). Reads
 /// the recipes and plans from disk, so it is asked when the plots change (`prepare_planted`), never
 /// every frame.
 pub fn plot_plans(ship: &ShipStructure, data_dir: &std::path::Path) -> SitePlans {
@@ -331,7 +375,8 @@ pub fn plot_plans(ship: &ShipStructure, data_dir: &std::path::Path) -> SitePlans
     let mut dealt: BTreeMap<(&str, Option<&str>), Vec<(String, GardenPlan)>> = BTreeMap::new();
     let mut out = SitePlans::new();
     let view = humanity_ship::neighbours::neighbour_view(ship);
-    let theirs = view.neighbours.iter().map(|n| (&n.plot, n.design_id, n.design.body.zones.as_slice(), false));
+    // A home shown as its owner built it has its owner's machines and crops in its greenhouses, as your own has.
+    let theirs = view.neighbours.iter().map(|n| (&n.plot, n.design_id, n.design.body.zones.as_slice(), matches!(n.design, House::Shown(_))));
     let own = own_rooms(ship).map(|(p, home)| (p, p.kind.as_str(), home.body.zones.as_slice(), true));
     for (p, design, zones, own) in theirs.chain(own) {
         let rooms = Site::of_plot(p, zones).rooms();
@@ -342,17 +387,24 @@ pub fn plot_plans(ship: &ShipStructure, data_dir: &std::path::Path) -> SitePlans
             plans = plans_of(None);
         }
         let drawn = plans.iter().enumerate().filter(|(k, (_, plan))| !own || *k == 0 || !plan.grows());
+        let drawn = drawn.filter(|(k, (_, plan))| *k != 0 || !theirs_gardened(ship, p, &plan.zone, data_dir));
         let here: Vec<(Garden, Vec3)> = drawn.filter_map(|(_, (id, plan))| Some((id.clone(), room_corner(&rooms, &plan.zone)?))).collect();
         if !here.is_empty() {
             out.insert(p.id.clone(), here);
         }
     }
-    for (id, plan) in GardenPlan::load_all(data_dir) {
+    let all = GardenPlan::load_all(data_dir);
+    for (id, plan) in &all {
         // In every town centre that stands.
         for place in ship.zones.iter().filter(|z| plan.place.as_deref() == Some(centre_of(&z.id).0)) {
             let Some(at) = room_corner(&place.body.zones, &plan.zone) else { continue };
-            out.entry(format!("{PLACE}{}", place.id)).or_insert_with(|| vec![(id.clone(), at)]);
+            out.entry(format!("{PLACE}{}", place.id)).or_default().push((id.clone(), at));
         }
+    }
+    // Along the towns' streets, the plans for them in turn.
+    let along: Vec<&Garden> = all.iter().filter(|(_, p)| p.place.as_deref() == Some(TOWN_STREET)).map(|(id, _)| id).collect();
+    if let Some(floor) = ship.floor.as_ref().filter(|_| !along.is_empty()) {
+        out.extend(stretches(floor).into_iter().map(|(town, s)| (format!("{STREET}{}", s.name()), vec![(along[town % along.len()].clone(), Vec3::ZERO)])));
     }
     out
 }
@@ -501,8 +553,8 @@ pub fn bed_key(plan: &str) -> String {
 /// vertical, degrees, and its size along its own length, up and across, design metres.
 pub type TurnedBox = (Vec3, f32, (f32, f32, f32));
 
-/// The boxes of `beds`, each its machine's footprint and height. A lone plant stands in the ground
-/// and has none.
+/// The boxes of `beds` seen from far off, each its machine's footprint and height; near you each is its boards
+/// (`bed_frame`). A lone plant stands in the ground and has none.
 pub fn bed_boxes(beds: &[Bed]) -> Vec<TurnedBox> {
     beds.iter().filter(|b| b.machine.is_some()).map(|b| (b.pos, b.yaw_deg, b.size)).collect()
 }
@@ -518,8 +570,57 @@ pub fn row_boxes(data_dir: &std::path::Path, plan: &str) -> (Vec<TurnedBox>, Vec
 
 /// The look of the soil in a bed, a row of data/ship/looks.ron.
 pub(crate) const BED_SOIL: &str = "bed_soil";
+/// The look of the boards round a bed and of a trained row's posts, a row of data/ship/looks.ron.
+pub(crate) const BED_BOARDS: &str = "bed_boards";
 /// How thick the boards round a bed are, metres (a 38 mm plank, the common raised bed's).
 const BED_BOARD_M: f32 = 0.04;
+/// How high one of its boards is, metres: `BED_BOARDS`' own.
+const BED_COURSE_M: f32 = 0.2;
+/// How far the boards stand over the soil, metres: a bed is filled to a little under its rim.
+const BED_RIM_M: f32 = 0.03;
+/// The posts its boards are nailed to, inside its corners: how thick, and how far they stand over the boards, metres.
+const BED_POST_M: f32 = 0.07;
+const BED_POST_OVER_M: f32 = 0.02;
+
+/// What stands round the soil of a bed of `size` at `pos`: its two long sides, its two ends between them, and a post in
+/// each corner. No plain block (2026-12-25).
+pub fn bed_frame(pos: Vec3, yaw_deg: f32, size: (f32, f32, f32)) -> Vec<TurnedBox> {
+    let (w, h, d) = size;
+    let turn = Quat::from_rotation_y(yaw_deg.to_radians());
+    let at = |x: f32, z: f32| pos + turn * Vec3::new(x, 0.0, z);
+    let (high, t) = (h + BED_RIM_M, BED_BOARD_M);
+    let (side, end) = ((d - t) * 0.5, (w - t) * 0.5);
+    let post = (w * 0.5 - t - BED_POST_M * 0.5, d * 0.5 - t - BED_POST_M * 0.5);
+    let mut out = Vec::with_capacity(8);
+    for s in [-1.0f32, 1.0] {
+        out.push((at(0.0, s * side), yaw_deg, (w, high, t)));
+        out.push((at(s * end, 0.0), yaw_deg + 90.0, (d - 2.0 * t, high, t)));
+        out.extend([-1.0f32, 1.0].map(|e| (at(s * post.0, e * post.1), yaw_deg, (BED_POST_M, high + BED_POST_OVER_M, BED_POST_M))));
+    }
+    out
+}
+
+/// Pieces of wood as one mesh in the `BED_BOARDS` look: `box_mesh`, its uv metres of board, the first way along the
+/// grain, which runs along the longer side of each face. A face as high as a board or higher is a whole number of them, a
+/// narrower one the middle of one board, and each piece is of other boards than the next.
+pub fn boards_mesh(pieces: &[TurnedBox]) -> (Vec<Vertex>, Vec<u32>) {
+    let (mut vs, is) = box_mesh(pieces);
+    for (face, corners) in vs.chunks_exact_mut(4).enumerate() {
+        let p = [0, 1, 2, 3].map(|k| Vec3::from(corners[k].position));
+        let (a, b) = (p[1] - p[0], p[3] - p[0]);
+        let (long, short, swapped) = if a.length() >= b.length() { (a.length(), b.length(), false) } else { (b.length(), a.length(), true) };
+        let boards = (short / BED_COURSE_M).round();
+        let across = |v: f32| if boards >= 1.0 { v * boards * BED_COURSE_M } else { BED_COURSE_M * 0.5 + (v - 0.5) * short };
+        // Whole boards along and pairs of them up, so that the ends stay where they are (every other row is half a board on).
+        let piece = (face / 6) as f32;
+        let from = (0.2 + 3.0 * (piece % 7.0), 2.0 * BED_COURSE_M * (piece % 5.0));
+        for (k, (x, y)) in [(0.0, 0.0), (1.0, 0.0), (1.0, 1.0), (0.0, 1.0)].into_iter().enumerate() {
+            let (u, v) = if swapped { (y, x) } else { (x, y) };
+            corners[k].uv = [from.0 + u * long, from.1 + across(v)];
+        }
+    }
+    (vs, is)
+}
 
 /// The soil that fills `beds` (each a machine's; a lone plant has none), one quad a bed inside its
 /// boards, `SLAB_DRAW_LIFT_M` over its top, where its plants stand (`plant_layout::plot_rects`), its
@@ -589,7 +690,7 @@ thread_local! {
 fn placed_beds(placed: &[crate::engine::state::GrowSpot], media: &[humanity_systems::grow_machines::GrowMedium], cut: &crate::engine::editor::Cuts) -> Vec<Bed> {
     placed
         .iter()
-        .filter(|g| media.iter().find(|m| m.matches(&g.ty)).is_some_and(|m| m.soil) && !cut.hides(g.pos))
+        .filter(|g| is_boards(media, &g.ty) && !cut.hides(g.pos))
         .map(|g| Bed { machine: Some(g.ty.clone()), crop: None, pos: g.pos, yaw_deg: g.yaw, size: g.size, growth: None })
         .collect()
 }
@@ -639,6 +740,31 @@ fn prepare_placed_soil(state: &mut EngineState) {
     }
 }
 
+/// The material every bed's boards are drawn in (`BED_BOARDS`), a bed you place too, made at the first call; None when the
+/// looks do not read, and the bed keeps its row's flat colour.
+pub(crate) fn boards_material(renderer: &mut crate::renderer::Renderer) -> Option<usize> {
+    let have = PLANTED.with(|p| p.borrow().boards);
+    if have.is_some() {
+        return have;
+    }
+    match ShipLooks::load(&humanity_core::storage::data_dir()) {
+        Ok(looks) => {
+            let m = in_look(renderer, None, looks.of(BED_BOARDS));
+            PLANTED.with(|p| p.borrow_mut().boards = Some(m));
+            Some(m)
+        }
+        Err(e) => {
+            log::warn!("plot gardens: the beds' boards have no look: {e}");
+            None
+        }
+    }
+}
+
+/// Whether a machine of type `ty` is boards round soil.
+pub(crate) fn is_boards(media: &[humanity_systems::grow_machines::GrowMedium], ty: &str) -> bool {
+    media.iter().find(|m| m.matches(ty)).is_some_and(|m| m.soil)
+}
+
 /// Work out the plots' plans and ground (`prepare_planted`), then make (or, with the reuse switch
 /// off, make again) each planted garden's bed mesh and its material, once a frame before the plants
 /// are planned and drawn (`home_meshes::rebuild_plant_meshes`).
@@ -659,44 +785,31 @@ pub(crate) fn prepare(state: &mut EngineState) {
         }
         let beds = plan_beds(&data_dir, plan, &state.gui_state.homes.grow_media);
         let (posts, wires) = row_boxes(&data_dir, plan);
-        let mut timber = bed_boxes(&beds);
-        timber.extend(posts);
-        // The machine's own colour, as a bed you place is drawn (home_meshes, the machines), on the
-        // beds and the posts; the wires are bright steel.
-        let c = bed_colour(&data_dir, &beds);
-        let BedMeshes { boxes: have, soil } = have.unwrap_or_default();
-        let mut have = have.into_iter();
-        let mut slots = Vec::new();
-        for (boxes, rgb, metallic, roughness) in [(timber, c, 0.1, 0.7), (wires, WIRE_RGB, 0.8, 0.4)] {
-            if boxes.is_empty() {
-                continue;
-            }
-            let (v, i) = box_mesh(&boxes);
-            let mesh = crate::renderer::mesh::Mesh::soft_edged(&gpu!(state).renderer.device, &v, &i);
-            slots.push(match have.next() {
-                Some((mi, ma)) => {
-                    gpu!(state).renderer.replace_mesh(mi, mesh);
-                    gpu!(state).renderer.update_material_typed(ma, [rgb[0], rgb[1], rgb[2], 1.0], metallic, roughness, 0.0);
-                    (mi, ma)
+        let mut boards: Vec<TurnedBox> = beds.iter().filter(|b| b.machine.is_some()).flat_map(|b| bed_frame(b.pos, b.yaw_deg, b.size)).collect();
+        boards.extend(posts);
+        let have = have.unwrap_or_default();
+        let renderer = &mut gpu!(state).renderer;
+        boards_material(renderer);
+        let (soft, plain) = (crate::renderer::mesh::Mesh::soft_edged, crate::renderer::mesh::Mesh::from_vertices);
+        let mut lay = |(v, i): (Vec<Vertex>, Vec<u32>), make: fn(&wgpu::Device, &[Vertex], &[u32]) -> crate::renderer::mesh::Mesh, had: Option<usize>| {
+            (!i.is_empty()).then(|| {
+                let mesh = make(&renderer.device, &v, &i);
+                match had {
+                    Some(m) => {
+                        renderer.replace_mesh(m, mesh);
+                        m
+                    }
+                    None => renderer.add_mesh(mesh),
                 }
-                None => {
-                    let ma = gpu!(state).renderer.add_material_typed([rgb[0], rgb[1], rgb[2], 1.0], metallic, roughness, 0.0);
-                    (gpu!(state).renderer.add_mesh(mesh), ma)
-                }
-            });
-        }
-        let (v, i) = bed_soil(&beds);
-        let soil = (!i.is_empty()).then(|| {
-            let mesh = crate::renderer::mesh::Mesh::from_vertices(&gpu!(state).renderer.device, &v, &i);
-            match soil {
-                Some(m) => {
-                    gpu!(state).renderer.replace_mesh(m, mesh);
-                    m
-                }
-                None => gpu!(state).renderer.add_mesh(mesh),
-            }
+            })
+        };
+        let boards = lay(boards_mesh(&boards), soft, have.boards);
+        let soil = lay(bed_soil(&beds), plain, have.soil);
+        let wires = lay(box_mesh(&wires), soft, have.wires.map(|w| w.0)).map(|mesh| {
+            let [r, g, b] = WIRE_RGB;
+            (mesh, have.wires.map_or_else(|| renderer.add_material_typed([r, g, b, 1.0], 0.8, 0.4, 0.0), |w| w.1))
         });
-        BEDS.with(|b| b.borrow_mut().insert(bk, BedMeshes { boxes: slots, soil }));
+        BEDS.with(|b| b.borrow_mut().insert(bk, BedMeshes { boards, wires, soil }));
     }
     let far = far_gardens(state);
     prepare_far(state, &far);
@@ -706,12 +819,13 @@ pub(crate) fn prepare(state: &mut EngineState) {
 /// Galvanized wire's grey.
 const WIRE_RGB: [f32; 3] = [0.62, 0.64, 0.66];
 
-/// What a garden's beds are drawn as: the meshes and materials of its timber and then its wires, none
-/// for a garden with neither, and the mesh of the soil in its beds, drawn in the `BED_SOIL` look's
-/// one material (`Planted::soil`).
+/// What a garden's beds are drawn as, each part None in a garden without it: the mesh of their boards and its trained rows'
+/// posts, in the `BED_BOARDS` look's one material (`Planted::boards`); the mesh and material of those rows' wires, bright
+/// steel; and the mesh of the soil in the beds, in the `BED_SOIL` look's (`Planted::soil`).
 #[derive(Debug, Clone, Default)]
 struct BedMeshes {
-    boxes: Vec<(usize, usize)>,
+    boards: Option<usize>,
+    wires: Option<(usize, usize)>,
     soil: Option<usize>,
 }
 
@@ -720,13 +834,9 @@ thread_local! {
     static BEDS: std::cell::RefCell<std::collections::HashMap<String, BedMeshes>> = std::cell::RefCell::new(std::collections::HashMap::new());
 }
 
-/// The colour of the first bed's machine in the catalog, else a timber brown.
-pub(crate) fn bed_colour(data_dir: &std::path::Path, beds: &[Bed]) -> [f32; 3] {
-    let defs = humanity_ship::machines::catalog::MachineCatalog::load(Some(&data_dir.join("machines"))).defs();
-    beds.iter()
-        .find_map(|b| defs.get(b.machine.as_ref()?))
-        .map(|d| [d.color.0, d.color.1, d.color.2])
-        .unwrap_or([0.55, 0.42, 0.25])
+/// The colour of a bed's boards from far off (`BED_BOARDS`), linear.
+pub(crate) fn boards_colour(data_dir: &std::path::Path) -> [f32; 3] {
+    ShipLooks::load(data_dir).map_or([0.33, 0.2, 0.11], |looks| crate::engine::far_plots::from_afar(looks.of(BED_BOARDS)).0)
 }
 
 /// THE GROUND of every planted plot in the home frame, one mesh a look (data/ship/looks.ron's
@@ -754,6 +864,10 @@ pub fn ground_meshes(ship: &ShipStructure, plans: &[(String, GardenPlan)], plot_
         let zones: Zones = ship.into();
         let holes = site.id.strip_prefix(PLACE).and_then(|p| zones.index_of(p)).map_or_else(Vec::new, |zi| humanity_ship::lifts::floor_openings(zones, zi));
         for (g, floor) in plans_of(site.id).flat_map(|plan| plan.ground_on(&rooms)) {
+            if !g.shape.whole() {
+                lay_area(out.entry(g.look.clone()).or_default(), &g, |(x, z)| site.at(Vec3::new(x, floor, z)));
+                continue;
+            }
             for (x0, z0, x1, z1) in rect_without(g.rect(), if g.height == 0.0 { &holes } else { &[] }) {
                 let (a, b) = (site.at(Vec3::new(x0, floor, z0)), site.at(Vec3::new(x1, floor, z1)));
                 lay_ground(out.entry(g.look.clone()).or_default(), a.min(b), a.max(b));
@@ -771,12 +885,21 @@ pub fn ground_meshes(ship: &ShipStructure, plans: &[(String, GardenPlan)], plot_
 }
 
 /// Add a ground area to its look's mesh: the floor from its low corner to its high one.
-pub(crate) fn lay_ground((vs, is): &mut (Vec<Vertex>, Vec<u32>), lo: Vec3, hi: Vec3) {
-    let (x0, z0, x1, z1) = (lo.x, lo.z, hi.x, hi.z);
-    let y = lo.y + SLAB_DRAW_LIFT_M;
-    let v = |x: f32, z: f32| Vertex { position: [x, y, z], normal: [0.0, 1.0, 0.0], uv: [x, z] };
+pub(crate) fn lay_ground(mesh: &mut (Vec<Vertex>, Vec<u32>), lo: Vec3, hi: Vec3) {
+    lay_face(mesh, [lo, Vec3::new(hi.x, lo.y, lo.z), Vec3::new(hi.x, lo.y, hi.z), Vec3::new(lo.x, lo.y, hi.z)]);
+}
+
+/// Add a garden's ground area, its rounds and all, `at` telling where a spot of it lies.
+pub(crate) fn lay_area(mesh: &mut (Vec<Vertex>, Vec<u32>), area: &GroundArea, at: impl Fn((f32, f32)) -> Vec3) {
+    for face in area.faces() {
+        lay_face(mesh, face.map(&at));
+    }
+}
+
+/// Add one face of the ground, its corners in the order `GroundArea::faces` has them.
+fn lay_face((vs, is): &mut (Vec<Vertex>, Vec<u32>), corners: [Vec3; 4]) {
     let base = vs.len() as u32;
-    vs.extend([v(x0, z0), v(x1, z0), v(x1, z1), v(x0, z1)]);
+    vs.extend(corners.map(|c| Vertex { position: [c.x, c.y + SLAB_DRAW_LIFT_M, c.z], normal: [0.0, 1.0, 0.0], uv: [c.x, c.z] }));
     // Facing up, as the floor's own quad (`fibonacci::floor_quad`).
     is.extend([0u32, 2, 1, 0, 3, 2].map(|k| base + k));
 }
@@ -802,6 +925,8 @@ struct Planted {
     slots: BTreeMap<String, (usize, usize)>,
     /// The material the soil in the beds is drawn in (`BED_SOIL`), once the looks have read.
     soil: Option<usize>,
+    /// And the boards round them (`BED_BOARDS`, `boards_material`).
+    boards: Option<usize>,
     /// This frame's draws: each look with ground, its (mesh, material).
     drawn: Vec<(usize, usize)>,
 }
@@ -965,6 +1090,7 @@ pub(crate) fn plant(state: &mut EngineState, made: WorkedOut, again: bool) {
             g.drawn.push((mesh, material));
         }
         g.soil = Some(in_look(renderer, g.soil, looks.of(BED_SOIL)));
+        g.boards = Some(in_look(renderer, g.boards, looks.of(BED_BOARDS)));
         g.built_from = Some(built_from);
     });
 }
@@ -1046,13 +1172,14 @@ pub fn draws<'a>(ship: impl Into<Zones<'a>>, view: &'a NeighbourView, plans: &'a
     for site in sites(ship, view, plans).chain(own.map(|p| Site::of_plot(p, &[]))) {
         let Some(plans) = plans.get(site.id) else { continue };
         let turn = site.turn();
-        let levels = levels_at(site.away(eye), pictures);
-        let beds_fade = match levels {
-            [None, None] => continue,
-            [Some((Level::Far | Level::Picture, fade)), None] => fade,
-            _ => 0.0,
-        };
         for (plan, at) in plans {
+            let Some(away) = site.garden_away(*at, eye) else { continue };
+            let levels = levels_at(away, pictures);
+            let beds_fade = match levels {
+                [None, None] => continue,
+                [Some((Level::Far | Level::Picture, fade)), None] => fade,
+                _ => 0.0,
+            };
             let corner = site.at(*at);
             let obj = |(mesh, material): (usize, usize), fade: f32| RenderObject {
                 fade,
@@ -1106,11 +1233,11 @@ pub(crate) fn push_draws(state: &EngineState, out: &mut Vec<RenderObject>) {
     });
     let eye = state.home_frame().to_home(state.camera.effective_position());
     let pass = &state.garden_draw.plants;
-    let soil_material = PLANTED.with(|p| p.borrow().soil);
+    let (soil_material, boards_material) = PLANTED.with(|p| (p.borrow().soil, p.borrow().boards));
     let slots = |k: &str| -> Option<Vec<(usize, usize)>> {
         if k.ends_with(":beds") {
-            let BedMeshes { boxes, soil } = BEDS.with(|b| b.borrow().get(k).cloned())?;
-            Some(boxes.into_iter().chain(soil.zip(soil_material)).collect())
+            let BedMeshes { boards, wires, soil } = BEDS.with(|b| b.borrow().get(k).cloned())?;
+            Some(boards.zip(boards_material).into_iter().chain(wires).chain(soil.zip(soil_material)).collect())
         } else {
             pass.slots_of(k)
         }
@@ -1126,12 +1253,13 @@ pub(crate) fn push_draws(state: &EngineState, out: &mut Vec<RenderObject>) {
 /// How far off a tree with a full crown is drawn whole, metres; past it, and in a garden's far mesh, plain
 /// (`tree_mesh::Detail`).
 ///
-/// THE BUDGET, stated before it was built (2026-12-25) and not measured yet: under 10,000 triangles a tree within this,
-/// and in an orchard set five metres apart some two dozen of them stand there; under 3,000 each beyond it, to the end
-/// of the near gardens (`NEAR_M`). So 0.3 million triangles in view at most, 0.7 ms at the 2.3 ns a triangle that the
-/// planet's grass was measured at, and their shadows; one draw a tree; two meshes a kind of tree, 1.3 MB. A bush is half
-/// a tree, and a home has thirteen along its walk: 60,000 triangles close by, 0.14 ms. One of the planet's trees keeps to
-/// the same: 8,600 triangles at most within this and 3,000 beyond, in four draws and three. The leaves in its pictures of
+/// THE BUDGET, stated before it was built (2026-12-25) and not measured yet: under 28,000 triangles a tree within this (10,000
+/// until its leaves got a leaf's shape),
+/// and in an orchard set five metres apart some two dozen of them stand there; under 4,500 each beyond it, to the end
+/// of the near gardens (`NEAR_M`). So 0.7 million triangles in view at most, 1.6 ms at the 2.3 ns a triangle that the
+/// planet's grass was measured at, and their shadows; one draw a tree; two meshes a kind of tree, 3 MB. A bush is half
+/// a tree, and a home has thirteen along its walk: 160,000 triangles close by, 0.4 ms. One of the planet's trees has
+/// 8,600 triangles at most within this and 3,000 beyond, in four draws and three. The leaves in its pictures of
 /// twigs are cut out a pixel at a time, which no count of triangles tells: only the measured frame does.
 const TREE_NEAR_M: f32 = 14.0;
 
@@ -1142,10 +1270,10 @@ const TREE_NEAR_M: f32 = 14.0;
 fn tree_draws<'a>(ship: impl Into<Zones<'a>>, view: &'a NeighbourView, plans: &'a SitePlans, own: Option<&'a Plot>, eye: Vec3, lone: &BTreeMap<Garden, Vec<LonePlant>>, visuals: &PlantVisualRegistry, slots: &dyn Fn(&str) -> Option<Vec<(usize, usize)>>, out: &mut Vec<RenderObject>) {
     for site in sites(ship, view, plans).chain(own.map(|p| Site::of_plot(p, &[]))) {
         let Some(plans) = plans.get(site.id) else { continue };
-        let near = levels_at(site.away(eye), false).into_iter().flatten().find(|(level, _)| *level == Level::Near);
-        let Some((_, fade)) = near else { continue };
         let turn = site.turn();
         for (plan, at) in plans {
+            let near = site.garden_away(*at, eye).and_then(|away| levels_at(away, false).into_iter().flatten().find(|(level, _)| *level == Level::Near));
+            let Some((_, fade)) = near else { continue };
             let corner = site.at(*at);
             for plant in lone.get(plan).into_iter().flatten().filter(|p| crowned(visuals, &p.crop)) {
                 let (spot, yaw, tall) = far_placement(plant, true);
@@ -1197,6 +1325,10 @@ pub fn picture_key(crop: &str, t: f32) -> String {
 pub(crate) fn picture_look(crop: &str, t: f32, visuals: &PlantVisualRegistry, has_model: &dyn Fn(&str) -> Option<bool>) -> Option<(String, bool)> {
     if crowned(visuals, crop) {
         return Some((format!("{crop}^{}", garden_tree_stage(t)), true));
+    }
+    // Built from its parts, it has no stage model to look for (`plant_pass::stand_crop`).
+    if visuals.crop(crop).is_some() {
+        return Some((picture_key(crop, t), false));
     }
     let name = crate::engine::plant_pass::stage_model_name(crop, t, visuals);
     Some(if has_model(&name)? { (name, true) } else { (picture_key(crop, t), false) })
@@ -1492,6 +1624,10 @@ fn prepare_pictures(state: &mut EngineState, gardens: BTreeSet<Garden>) {
 }
 
 #[cfg(test)]
+#[path = "street_trees_tests.rs"]
+mod street_trees_tests;
+
+#[cfg(test)]
 mod tests {
     /// A far home's trees stand where its home does: each turned and moved with it, upright on its floor, in the size, the dissolve
     /// and the picture of its own.
@@ -1522,7 +1658,7 @@ mod tests {
     const KITCHEN: &str = "kitchen_garden";
 
     /// The shipped ship with this game's home on r0-32-0: its neighbours are the other homestead plots.
-    fn ship_on_p1() -> ShipStructure {
+    pub(super) fn ship_on_p1() -> ShipStructure {
         let ship = ShipStructure::load_ship_file(&data()).expect("the shipped ship file");
         let design = HomeDesign::built_in("homestead").expect("the shipped homestead");
         ship.assemble(design, "r0-32-0").expect("it assembles at r0-32-0")
@@ -1557,13 +1693,56 @@ mod tests {
             let crop = b.crop.as_deref().expect("the plan sows every bed");
             let set = visuals.stage_model_for(crop);
             let modelled = models.join(format!("{set}_4")).is_dir();
-            assert!(visuals.get(crop).is_some() || modelled, "{crop} is drawn as the generic herb: no recipe in data/plants_visual.ron and no stage model {set}_1..4");
+            assert!(visuals.crop(crop).is_some() || visuals.get(crop).is_some() || modelled, "{crop} is drawn as the generic herb: no recipe in data/plants_visual.ron and no stage model {set}_1..4");
         }
         let scratch = humanity_core::test_temp::dir("plot_garden_no_plans");
         assert!(plan_beds(&scratch, KITCHEN, &media).is_empty(), "with no plans, a kind has no garden");
     }
 
-    /// A BED IS A CLOSED BOX WITH SOIL IN IT (2026-12-22): every face of a bed is wound to face out,
+    /// A BED NEAR YOU IS BOARDS ROUND SOIL (2026-12-25), turned or not: no wider than its machine, open above, its soil a
+    /// little under its rim and reaching the boards on every side, a post in each corner; each face is wound to face out;
+    /// and the boards' look lies on it as wood does, the grain along the longer side, each face as many whole boards as fit.
+    #[test]
+    fn a_bed_near_you_is_boards_round_soil() {
+        for yaw in [0.0f32, 30.0, 90.0] {
+            let b = Bed { machine: Some("grow_bed".into()), crop: None, pos: Vec3::new(6.0, 0.5, 12.0), yaw_deg: yaw, size: (2.0, 0.4, 1.0), growth: None };
+            let back = Quat::from_rotation_y(-yaw.to_radians());
+            let own = |v: &Vertex| back * (Vec3::from(v.position) - b.pos);
+            let frame = bed_frame(b.pos, b.yaw_deg, b.size);
+            let (vs, is) = boards_mesh(&frame);
+            assert_eq!(is.len() / 3, 8 * 12, "four boards and four posts");
+            for t in is.chunks(3) {
+                let [p, q, r] = [t[0], t[1], t[2]].map(|k| Vec3::from(vs[k as usize].position));
+                assert!((q - p).cross(r - p).dot(Vec3::from(vs[t[0] as usize].normal)) > 0.0, "turned {yaw}: a face is wound away");
+            }
+            let (lo, hi) = vs.iter().map(own).fold((Vec3::MAX, Vec3::MIN), |(lo, hi), p| (lo.min(p), hi.max(p)));
+            assert!((lo - Vec3::new(-1.0, 0.0, -0.5)).length() < 1.0e-4 && (hi - Vec3::new(1.0, 0.45, 0.5)).length() < 1.0e-4, "turned {yaw}: from {lo} to {hi}");
+            // Nothing lies over the soil but the posts in its corners.
+            let (soil, _) = bed_soil(std::slice::from_ref(&b));
+            let edge = soil.iter().map(own).fold(Vec3::ZERO, |m, p| m.max(p.abs()));
+            assert!((edge - Vec3::new(0.96, 0.4 + SLAB_DRAW_LIFT_M, 0.46)).length() < 1.0e-4, "the soil reaches {edge}");
+            let over = |p: Vec3| p.x.abs() < 0.96 - BED_POST_M - 1.0e-4 && p.z.abs() < 0.46 - BED_POST_M - 1.0e-4;
+            assert!(!vs.iter().map(own).any(over), "turned {yaw}: wood stands in the middle of the soil");
+            for face in vs.chunks_exact(4) {
+                let p = [0, 1, 2, 3].map(|k| Vec3::from(face[k].position));
+                let uv = [0, 1, 2, 3].map(|k| glam::Vec2::from(face[k].uv));
+                let (lo, hi) = uv.iter().fold((uv[0], uv[0]), |(lo, hi), v| (lo.min(*v), hi.max(*v)));
+                let sides = [(p[1] - p[0]).length(), (p[3] - p[0]).length()];
+                let (long, short) = (sides[0].max(sides[1]), sides[0].min(sides[1]));
+                assert!((hi.x - lo.x - long).abs() < 1.0e-3, "{long} m of grain and not {}", hi.x - lo.x);
+                let (first, last) = (lo.y / BED_COURSE_M, hi.y / BED_COURSE_M);
+                if short < BED_COURSE_M * 0.5 {
+                    assert!((hi.y - lo.y - short).abs() < 1.0e-3 && (first + 1.0e-3).floor() == (last - 1.0e-3).floor(), "a narrow piece of one board: {first} to {last}");
+                } else {
+                    assert!((first - first.round()).abs() < 1.0e-3 && (last - last.round()).abs() < 1.0e-3 && last - first > 0.99, "whole boards: {first} to {last}");
+                }
+            }
+        }
+        let looks = ShipLooks::load(&data()).expect("data/ship/looks.ron");
+        assert_eq!(looks.of(BED_BOARDS).size_m.1 as f32, BED_COURSE_M, "a board of the look is a board of the bed");
+    }
+
+    /// FROM FAR OFF A BED IS A CLOSED BOX WITH SOIL IN IT (2026-12-22): every face of a bed is wound to face out,
     /// so its lid is drawn; the soil lies inside its boards on every side, over the lid and no more
     /// than 2 cm over it, faces up, and covers most of the bed, a turned bed's too; and a lone plant
     /// brings neither.
@@ -1966,7 +2145,10 @@ mod tests {
         }
         let one: BTreeSet<Garden> = set.stands.keys().take(1).cloned().collect();
         assert!(pictures_of(&lone_of, &one, &visuals, &has_model).expect("known").stands.keys().eq(one.iter()), "only the gardens asked for");
-        assert!(pictures_of(&lone_of, &gardens, &visuals, &|_: &str| None).is_none(), "nothing is worked out until every stage model is known");
+        // No plant that stands alone in the gardens has a stage model any more, so one is set beside them.
+        let mut with_a_pear = lone_of.clone();
+        with_a_pear.values_mut().next().expect("a garden").push(LonePlant { crop: "prickly_pear".into(), t: 0.55, pos: Vec3::ZERO, seed: 1 });
+        assert!(pictures_of(&with_a_pear, &gardens, &visuals, &|_: &str| None).is_none(), "nothing is worked out until every stage model is known");
         assert_eq!(look("prickly_pear", 0.55), ("cactus_3".to_string(), true), "a prickly pear at 0.55 is pictured as the model it is drawn with");
         assert_eq!(look("prickly_pear", 0.55), look("prickly_pear", 0.75), "two growths one stage model draws share its picture");
         assert_ne!(look("prickly_pear", 0.75), look("prickly_pear", 0.9), "the next quartile's model is another picture");
@@ -2125,7 +2307,8 @@ mod tests {
         let ship = ship_on_p1();
         let plans = plot_plans(&ship, &data());
         let site = format!("{PLACE}town-centre");
-        assert_eq!(plans.get(&site).and_then(|l| l.first()).map(|(plan, _)| plan.as_str()), Some("town_square"), "the town centre is dealt its plan: {:?}", plans.keys().collect::<Vec<_>>());
+        let dealt: Vec<&str> = plans.get(&site).into_iter().flatten().map(|(plan, _)| plan.as_str()).collect();
+        assert_eq!(dealt, ["town_back", "town_roof", "town_square"], "the town centre is dealt every plan of its own");
         let garden: Garden = "town_square".to_string();
         let view = humanity_ship::neighbours::neighbour_view(&ship);
         assert!(planted_gardens(&ship, &view, None, &plans).contains(&garden), "its garden is built");
@@ -2156,6 +2339,31 @@ mod tests {
             });
             assert!(under, "the {:?} at {:?} stands on no soil drawn there", t.crop, t.pos);
         }
+    }
+
+    /// A GARDEN ON A ROOF IS SEEN FROM THE ROOF (2026-12-25, home-grid.md 11.11). Standing among the beds on the town hall you have
+    /// its near garden, its trees one by one; from the square below, the light one, whose tops show over the edge; in the hall
+    /// under it, nothing of it; and on the way up its stair the near garden comes in before your eye is over the edge.
+    /// The square's own garden is near from all four.
+    #[test]
+    fn a_roofs_garden_is_near_only_from_the_roof() {
+        let ship = ship_on_p1();
+        let plans = plot_plans(&ship, &data());
+        let view = humanity_ship::neighbours::neighbour_view(&ship);
+        let o = Vec3::from(ship.zones.iter().find(|z| z.id == "town-centre").expect("the town centre").origin);
+        let key_of = |i: usize| key(["town_roof", "town_square"][i / 2], i % 2 == 1);
+        let slots = |k: &str| (0..4).find(|&i| k == key_of(i)).map(|i| vec![(i, 1)]);
+        let drawn = |x: f32, y: f32, z: f32| {
+            let mut out = Vec::new();
+            draws(&ship, &view, &plans, None, o + Vec3::new(x, y, z), true, &slots, &mut out);
+            [0, 1, 2, 3].map(|i| out.iter().find(|r| r.mesh == i && (r.position - o).length() < 60.0).map(|r| r.fade))
+        };
+        let whole = Some(0.0);
+        assert_eq!(drawn(21.3, 5.2, 26.5), [whole, None, whole, None], "among its beds: roof near, roof far, square near, square far");
+        assert_eq!(drawn(51.0, 1.7, 27.5), [None, whole, whole, None], "from the square");
+        assert_eq!(drawn(26.0, 1.7, 41.0), [None, None, whole, None], "in the hall under it");
+        assert_eq!(drawn(10.8, 1.7, 54.2), [None, whole, whole, None], "at the foot of its stair");
+        assert_eq!(drawn(10.8, 3.2, 52.0), [whole, None, whole, None], "half way up it");
     }
 
     /// THE PLANET'S TREES STAND CLEAR (2026-12-25). The orchestrator, for the operator: "branches stay clear of the roads, the lamps and people's
@@ -2250,14 +2458,14 @@ mod tests {
         let own_design = HomeDesign::built_in_ref("homestead").expect("the shipped homestead");
         let all = quads(&ship);
         for p in &homesteads {
-            let design = view.neighbours.iter().find(|n| n.plot.id == p.id).map_or(own_design, |n| n.design);
+            let design = view.neighbours.iter().find(|n| n.plot.id == p.id).map_or(own_design, |n| &*n.design);
             for room in design.body.zones.iter().filter(|z| ["room-garden", "room-grass", "room-grass-part-2", "room-coop"].contains(&z.id.as_str())) {
                 let share = covered(&all, p, (room.origin.0, room.origin.2, room.origin.0 + room.size.0, room.origin.2 + room.size.2));
                 assert!(whole(share), "plot {}'s {} stands on the bare deck: {share} of it is covered", p.id, room.id);
             }
         }
         // Each planted room of a shared place, every part of it.
-        let planted = [("town-centre", "town-square"), ("mall", "mall-arcade"), ("fore-green", "room_lawns"), ("hub-green", "room_lawns"), ("commons", "commons-green"), ("commons-2", "south-green")];
+        let planted = [("town-centre", "town-square"), ("town-centre", "town-roof"), ("town-centre", "town-back"), ("mall", "mall-arcade"), ("fore-green", "room_lawns"), ("hub-green", "room_lawns"), ("commons", "commons-green"), ("commons-2", "south-green")];
         let rooms = planted.into_iter().flat_map(|(place, room)| {
             let place = ship.zones.iter().find(|z| z.id == place).unwrap_or_else(|| panic!("no shared place {place}"));
             let parts: Vec<_> = place.body.zones.iter().filter(|z| z.id.starts_with(room)).collect();

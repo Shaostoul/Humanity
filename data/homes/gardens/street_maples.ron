@@ -1,0 +1,22 @@
+// HumanityOS GARDEN PLAN: the maples along every other town's street (docs/design/home-grid.md section 12.2).
+//
+// One stretch of a street with a town centre, planted over and over: what the metres are, where a tree may stand and how
+// the towns take turns is told at the top of street_cherries.ron beside this file. The trees stand where the cherries do.
+//
+// WHY THESE. The Japanese maple of the planet's own woods, lower and finer than the cherry, so that one town's street does
+// not look like the next's.
+(
+    name: "The maples along a town's street",
+    place: Some("town-street"),
+    zone: "street",
+    plants: [
+        (plant: "maple", at: (14.4, 2.43), growth: Some(0.95)),
+        (plant: "maple", at: (32.0, 2.43), growth: Some(0.95)),
+        (plant: "maple", at: (50.6, 2.43), growth: Some(0.95)),
+        (plant: "maple", at: (67.2, 2.43), growth: Some(0.95)),
+        (plant: "maple", at: (12.2, 9.07), growth: Some(0.95)),
+        (plant: "maple", at: (30.8, 9.07), growth: Some(0.95)),
+        (plant: "maple", at: (49.2, 9.07), growth: Some(0.95)),
+        (plant: "maple", at: (65.4, 9.07), growth: Some(0.95)),
+    ],
+)

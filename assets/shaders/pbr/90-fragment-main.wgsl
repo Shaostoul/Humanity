@@ -3062,7 +3062,7 @@ fn fs_vegetation(in: VertexOutput) -> FragOut {
     return frag_out(in, frag_tail(in, s), 0.0);
 }
 
-// How light the foot of a lawn's blade is beside its tip (engine/lawns.rs `LIGHTER` makes up for it).
+// How light the foot of a lawn's blade is beside its tip (`light` in data/ship/lawns.ron makes up for it).
 const LAWN_FOOT: f32 = 0.35;
 
 // GRASS (2026-12-25), in an entry of its own because NOT ONE PIXEL OF IT IS EVER DROPPED: no `dissolve`, and nothing cut out

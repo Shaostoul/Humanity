@@ -27,6 +27,7 @@ use crate::engine::grow_tower::Helix;
 use crate::engine::plant_layout::{bake_copy, plot_draw_cap, plot_plants, PlotRect};
 use crate::renderer::model_materials::{picture_levels, Levels, Picture};
 use crate::renderer::tree_mesh::{garden_tree_stage, grown_tree, stands_as_a_tree, Detail, GrownTree, PlanetTree};
+use humanity_terrain::crop_mesh::{build_crop, CropLook, Growing, OPEN_GROUND};
 use humanity_terrain::plant_mesh::{build_plant, generic_visual, PlantMeshBuilder, PlantVisualRegistry};
 
 /// Where one machine's crops stand.
@@ -366,6 +367,14 @@ pub(crate) fn build_group(
             meant += u64::from(holds);
             continue;
         }
+        // A bed's crop with a look of its own is built from its parts (2026-12-25, `crop_mesh`), never from a
+        // general recipe or a stage model, so no model is asked for.
+        if let Some(look) = visuals.crop(&c.def_id) {
+            let (one, held) = stand_crop(&mut b, look, c, job, visuals);
+            drawn += one;
+            meant += held;
+            continue;
+        }
         // v0.903 (operator: "the potato garden is just a plain slab of
         // brown"): only 10 of ~134 crops had visual recipes, and every crop
         // WITHOUT one silently skipped mesh generation, leaving bare beds
@@ -468,13 +477,7 @@ pub(crate) fn build_group(
                         probe.vertices.len()
                     }
                 };
-                let mut draw_cap = plot_draw_cap(visuals.plot_visual_cap, visuals.plot_vertex_budget, per_plant);
-                if job.cap_share < 1.0 {
-                    // Fewer clumps over the same plot (0 is no cap: the plants it holds).
-                    let full = if draw_cap == 0 { c.holds } else { draw_cap.min(c.holds) };
-                    draw_cap = ((full as f32 * job.cap_share.max(0.0)).round() as u32).max(1);
-                }
-                let layout = plot_plants(rect.size, c.holds, draw_cap, seed);
+                let layout = plot_plants(rect.size, c.holds, clumps(visuals, job, c.holds, per_plant), seed);
                 // A clump is its plants' floor wide at one plant's height.
                 let mut vis_clump = vis.clone();
                 vis_clump.spread_m *= layout.widen;
@@ -507,6 +510,65 @@ pub(crate) fn build_group(
         hero.into_iter().filter(|(_, m)| !m.vertices.is_empty()).collect();
     models.sort_by(|x, y| x.0.cmp(&y.0));
     BuiltGroup { key: job.key.clone(), sig: job.sig, procedural: b, rigid, models, trees: planet, drawn, meant, checksum: None }
+}
+
+/// The most plants or clumps a plot of `holds` plants of `per_plant` corners is drawn with (`plot_draw_cap`); a garden
+/// farther off has fewer over the same plot (`GroupJob::cap_share`).
+fn clumps(visuals: &PlantVisualRegistry, job: &GroupJob, holds: u32, per_plant: usize) -> u32 {
+    let cap = plot_draw_cap(visuals.plot_visual_cap, visuals.plot_vertex_budget, per_plant);
+    if job.cap_share >= 1.0 {
+        return cap;
+    }
+    // 0 is no cap: the plants it holds.
+    let full = if cap == 0 { holds } else { cap.min(holds) };
+    ((full as f32 * job.cap_share.max(0.0)).round() as u32).max(1)
+}
+
+/// How wide a crop built from its parts may be in a tower's net cup, metres: wider, it is drawn smaller, as one too
+/// tall is (`TOWER_PLANT_MAX_M`). A game choice: the cups stand 6 cm apart up the helix, so their leaves mingle.
+const TOWER_CROP_WIDE_M: f32 = 0.45;
+/// What a runner has to lie on in a net cup: it curls up close to its stem.
+const CUP_SOIL: ([f32; 2], [f32; 2]) = ([-0.12; 2], [0.12; 2]);
+
+/// Crop `c` built from its parts, each plant its own, into `b`: every one its plot holds, or as many as the budget
+/// allows, broader; or the one in its net cup. How many were drawn, and how many it holds.
+fn stand_crop(b: &mut PlantMeshBuilder, look: &CropLook, c: &CropDraw, job: &GroupJob, visuals: &PlantVisualRegistry) -> (usize, u64) {
+    let seed = slot_seed(&job.key, c.slot);
+    let mut growing = Growing { t: c.t, wilt: c.wilt, fine: job.cap_share >= 1.0, soil: OPEN_GROUND };
+    let mut one = PlantMeshBuilder::new();
+    build_crop(&mut one, look, growing, seed);
+    match &job.layout {
+        // Only a tree is drawn by itself.
+        GroupLayout::Alone => (0, 0),
+        GroupLayout::Tower { helix, base } => {
+            growing.soil = CUP_SOIL;
+            // A tower is budgeted like one plot.
+            let budget = visuals.plot_vertex_budget as usize;
+            growing.fine &= budget == 0 || one.vertices.len() * job.crops.len() <= budget;
+            one = PlantMeshBuilder::new();
+            build_crop(&mut one, look, growing, seed);
+            let (lo, hi) = one.vertices.iter().fold((Vec3::INFINITY, Vec3::NEG_INFINITY), |(lo, hi), v| (lo.min(v.position.into()), hi.max(v.position.into())));
+            let k = tower_model_scale(hi.y, (hi.x - lo.x).max(hi.z - lo.z), TOWER_CROP_WIDE_M);
+            bake_copy(&mut b.vertices, &mut b.indices, &one.vertices, &one.indices, *base + helix.cup(c.slot), net_cup_turn(helix.angle(c.slot)), k, k);
+            (1, 1)
+        }
+        GroupLayout::Plots { rects, .. } if rects.is_empty() => (0, 0),
+        GroupLayout::Plots { pos, yaw_deg, rects } => {
+            let rect = rects[c.slot as usize % rects.len()];
+            let turn = Quat::from_rotation_y(yaw_deg.to_radians());
+            let layout = plot_plants(rect.size, c.holds, clumps(visuals, job, c.holds, one.vertices.len()), seed);
+            for (k, spot) in layout.spots.iter().enumerate() {
+                let local = Vec3::new(rect.center[0] + spot[0], rect.floor, rect.center[1] + spot[1]);
+                // The plot's edges from where this one stands, as it is before it is drawn broader.
+                let edge = |side: f32| -> [f32; 2] { std::array::from_fn(|i| (side * rect.size[i] * 0.5 - spot[i]) / layout.widen) };
+                growing.soil = (edge(-1.0), edge(1.0));
+                one = PlantMeshBuilder::new();
+                build_crop(&mut one, look, growing, spot_seed(seed, k));
+                bake_copy(&mut b.vertices, &mut b.indices, &one.vertices, &one.indices, *pos + turn * local, turn, layout.widen, 1.0);
+            }
+            (layout.spots.len(), u64::from(c.holds))
+        }
+    }
 }
 
 /// `tree` at `at`, turned and drawn out across and up: what of it is in packed colours into `packed`, the wood and the twigs of one of
@@ -610,7 +672,7 @@ mod tests {
             key: "trees".into(),
             sig: 1,
             layout: GroupLayout::Plots { pos: Vec3::ZERO, yaw_deg: 0.0, rects: vec![rect(0.0), rect(9.0), rect(18.0)] },
-            crops: vec![CropDraw { apart, ..crop("apple", 0, 0.9, 1) }, CropDraw { apart, ..crop("apple", 1, 0.8, 1) }, CropDraw { apart, ..crop("potato", 2, 0.9, 1) }],
+            crops: vec![CropDraw { apart, ..crop("apple", 0, 0.9, 1) }, CropDraw { apart, ..crop("apple", 1, 0.8, 1) }, CropDraw { apart, ..crop("wheat", 2, 0.9, 1) }],
             cap_share,
         };
         let build = |job: &GroupJob| {
@@ -619,13 +681,13 @@ mod tests {
                 asked.push(name.to_string());
                 None
             });
-            assert_eq!(asked, if matches!(job.layout, GroupLayout::Alone) { vec![] } else { vec!["potato_4".to_string()] }, "only the potato has a stage model to ask for");
+            assert_eq!(asked, if matches!(job.layout, GroupLayout::Alone) { vec![] } else { vec!["wheat_4".to_string()] }, "only the wheat has a stage model to ask for");
             got.procedural
         };
         let alone = build(&GroupJob { key: "one".into(), sig: 1, layout: GroupLayout::Alone, crops: vec![crop("apple", 0, 0.9, 1)], cap_share: 1.0 });
         let (whole, apart, far) = (build(&job(false, 1.0)), build(&job(true, 1.0)), build(&job(false, 0.25)));
-        assert!(!apart.vertices.is_empty() && apart.vertices.iter().all(|v| v.position[0] > 15.0), "apart from its trees the potato stands alone");
-        assert_eq!(whole.vertices.len(), apart.vertices.len() + 2 * alone.vertices.len(), "two apple trees and the potato");
+        assert!(!apart.vertices.is_empty() && apart.vertices.iter().all(|v| v.position[0] > 15.0), "apart from its trees the wheat stands alone");
+        assert_eq!(whole.vertices.len(), apart.vertices.len() + 2 * alone.vertices.len(), "two apple trees and the wheat");
         assert!(far.vertices.len() * 2 < whole.vertices.len(), "a far garden's trees are plain ones: {} of {}", far.vertices.len(), whole.vertices.len());
         let foot = |m: &PlantMeshBuilder| m.vertices.iter().filter(|v| v.position[0] < 15.0).map(|v| v.position[1]).fold(f32::MAX, f32::min);
         assert!((foot(&whole) - foot(&alone) - 0.5).abs() < 0.05, "the trees stand on the ground at 0.5 m: {} against {}", foot(&whole), foot(&alone));
@@ -657,6 +719,54 @@ mod tests {
             },
             crops: vec![crop("potato", 0, 0.5, 4), crop(model_crop, 1, 1.0, 6)],
             cap_share: 1.0,
+        }
+    }
+
+    /// THE BEDS' CROPS ARE DRAWN ONE BY ONE FROM THEIR PARTS (2026-12-25): every crop of `crops` in data/plants_visual.ron is a plant
+    /// of data/plants.csv with no other look; it asks for no stage model; and full grown, a square metre of it is drawn with every plant
+    /// that stands there (flax, hundreds of them, with as many as `plot_visual_cap` says; peas, carrots and radishes, which stand close,
+    /// with as many as `plot_vertex_budget` allows, two in five of them or more), within that budget. Every one of them stands on the
+    /// bed's top. A far garden's costs less than half. A tower holds one a cup, and full of ripe ones costs at most two plots.
+    /// Seen red 2026-12-25 with the corners of a plant not counted: "potato: a tower of 50 is 169500 corners".
+    #[test]
+    fn the_beds_crops_are_drawn_one_by_one() {
+        let root = std::path::Path::new(env!("HUMANITY_REPO_ROOT"));
+        let vis = PlantVisualRegistry::from_ron(&std::fs::read_to_string(root.join("data/plants_visual.ron")).expect("plants_visual.ron")).expect("it parses");
+        let plants = humanity_systems::farming::PlantRegistry::from_csv(&std::fs::read(root.join("data/plants.csv")).expect("plants.csv")).expect("it parses");
+        let budget = vis.plot_vertex_budget as usize;
+        for id in vis.crops.keys() {
+            let def = plants.get(id).unwrap_or_else(|| panic!("{id} is no plant of data/plants.csv"));
+            assert!(vis.get(id).is_none() && vis.fungus(id).is_none() && !vis.stage_models.contains_key(id), "{id} has another look, which is never drawn");
+            let holds = def.area_per_plant_m2.map_or(1, |m2| ((1.0 / m2) as u32).max(1));
+            let job = |cap_share: f32| GroupJob {
+                key: id.clone(),
+                sig: 1,
+                layout: GroupLayout::Plots { pos: Vec3::new(3.0, 0.0, 5.0), yaw_deg: 90.0, rects: vec![PlotRect { center: [0.5, 0.0], size: [1.0, 1.0], floor: 0.4 }] },
+                crops: vec![crop(id, 0, 1.0, holds)],
+                cap_share,
+            };
+            let build = |job: &GroupJob| build_group(job, &vis, &mut |name| panic!("{id} asks for the stage model {name}"));
+            let (near, far) = (build(&job(1.0)), build(&job(0.25)));
+            let most = holds.min(vis.plot_visual_cap) as usize;
+            assert!(near.drawn <= most && near.drawn * 5 >= most * 2 && near.meant == u64::from(holds), "{id}: {} of {holds} drawn", near.drawn);
+            let corners = near.procedural.vertices.len();
+            // A fruit is a corner or two more or less than another.
+            assert!(corners <= budget + budget / 50, "{id}: a plot of {holds} is {corners} corners");
+            assert!(holds == 1 || far.procedural.vertices.len() * 2 < corners, "{id}: {} corners far off, {corners} near", far.procedural.vertices.len());
+            // The plot, half a metre along a bed turned a quarter: x 2.5 to 3.5, z 4 to 5. Leaves hang over its edges, a banana's
+            // and a palm's far over.
+            let over = if ["banana", "palm"].contains(&id.as_str()) { 1.6 } else { 0.9 };
+            for v in &near.procedural.vertices {
+                let [x, y, z] = v.position;
+                let on = (2.5..3.5).contains(&x) && (4.0..5.0).contains(&z);
+                assert!(!on || y > 0.35, "{id} goes into the bed at {x} {y} {z}");
+                assert!((2.5 - over..=3.5 + over).contains(&x) && (4.0 - over..=5.0 + over).contains(&z), "{id} is off its plot: {x} {z}");
+            }
+            let cups = GroupJob { crops: (0..50).map(|s| crop(id, s, 1.0, 1)).collect(), ..tower(0) };
+            let got = build(&cups);
+            assert_eq!((got.drawn, got.meant), (50, 50), "{id}");
+            let corners = got.procedural.vertices.len();
+            assert!(corners <= 2 * budget, "{id}: a tower of 50 is {corners} corners");
         }
     }
 

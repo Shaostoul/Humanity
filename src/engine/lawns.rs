@@ -26,8 +26,9 @@
 //!
 //! THE BUDGET, stated before it was built (2026-12-25), at the 2.3 ns a triangle that the
 //! planet's grass was measured at (docs/design/frame-cost-arc.md), in the middle of a lawn that goes on past the reach
-//! all round: with the settings as shipped, 330,000 triangles in view at most, 0.8 ms a frame; at Ultra (80 m) 640,000,
-//! 1.5 ms; with three times the ground cover besides, the most the settings allow at that distance, 1,750,000, 4 ms.
+//! all round: with the settings as shipped, 480,000 triangles in view at most, 1.1 ms a frame; at Ultra (80 m) 870,000,
+//! 2 ms; with three times the ground cover besides, the most the settings allow at that distance, 2,600,000, 6 ms. (330,000,
+//! 640,000 and 1,750,000 until the mown lawn's blades were made closer and thinner that afternoon.)
 //! Its patches and flowers at most 8,000 places of 48 bytes a frame, chosen in under 0.3 ms of processor time; 10 MB of
 //! meshes at the most. Nothing of it is simulated, saved or sent. {"lawns":"0"} (ipc.rs) leaves it out, to measure it,
 //! and so do Grass: ground cover or Grass: blade detail at 0.
@@ -46,7 +47,7 @@ use std::path::Path;
 use glam::{Quat, Vec3};
 use humanity_core::vertex::Vertex;
 use humanity_ship::gardens::FADE_SHARE;
-use humanity_ship::lawns::{Lawn, Lawns, Making, EVEN, FULL, LIGHTER, PATCH_M, VARIANTS};
+use humanity_ship::lawns::{Lawn, Lawns, Making, EVEN, FULL, PATCH_M, VARIANTS};
 use humanity_ship::ship_looks::{Look, ShipLooks};
 use humanity_terrain::grass::{
     grass_clump_gain, grass_detail_for, grass_height_field, grass_layer_on, GRASS_BLADES_PER_TILLER, GRASS_COVER_MAX, GRASS_COVER_MIN, GRASS_FIELD_RAD,
@@ -506,7 +507,7 @@ impl Cell {
         let tall = of.tall_m() * stand / HIGHEST * stubble;
         let dry = of.dry.map_or(Vec3::ONE, |d| Vec3::ONE.lerp(d.tint.into(), ((1.0 - stand) * 0.8).max(0.0)));
         let stretch = if quarters % 2 == 0 { Vec3::new(wide, tall, deep) } else { Vec3::new(deep, tall, wide) };
-        let tint = area.ground.at(self.at.x, self.at.z) * dry * (LIGHTER * of.lightest() * (0.94 + 0.12 * self.dice(1)));
+        let tint = area.ground.at(self.at.x, self.at.z) * dry * (of.blades[row].light * of.lightest() * (0.94 + 0.12 * self.dice(1)));
         let turn = Quat::from_rotation_y(quarters as f32 * std::f32::consts::FRAC_PI_2);
         (full, ((self.dice(2) * VARIANTS as f32) as u32).min(VARIANTS - 1), Copied { at: self.at, turn, stretch, tint })
     }

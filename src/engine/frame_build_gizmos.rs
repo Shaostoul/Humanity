@@ -107,11 +107,12 @@ pub(crate) fn run(state: &mut EngineState, f: &mut FrameVars) {
             for (zi, z) in s.zones.iter().enumerate() {
                 fixtures.extend(z.body.lights.iter().enumerate().filter_map(|(li, l)| fixture(z.origin_vec(), (zi, li), l)));
             }
-            // The open home you are in, whose lamps light it as yours do your own (`home_meshes::open_plot_lights`): without
+            // The open home you are in, as its owner built it where that is shown, whose lamps light it as yours do your own
+            // (`home_meshes::open_plot_lights`): without
             // their panels its rooms had bright spots under a bare ceiling, the far half of a shared room among them.
             let lit = s.open.lit.as_deref().filter(|p| s.open.plots.contains(*p));
-            let theirs = lit.and_then(|p| state.surroundings.view(build)?.design_lights_of(p));
-            if let Some((lights, o)) = theirs {
+            let view = lit.and_then(|_| state.surroundings.view(build));
+            if let Some((lights, o)) = view.as_ref().and_then(|v| v.design_lights_of(lit?)) {
                 fixtures.extend(lights.iter().enumerate().filter_map(|(li, l)| fixture(o, (usize::MAX, li), l)));
             }
         }

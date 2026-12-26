@@ -198,7 +198,8 @@ fn the_garden_is_walked_onto_from_its_streets() {
         } else if let Some(place) = beside {
             // What stands there itself, such as the back of the town hall.
             let built: Vec<[f32; 4]> = place.body.walls.iter().map(|w| [place.origin.0 + w.a.0, place.origin.2 + w.a.1, place.origin.0 + w.b.0, place.origin.2 + w.b.1]).collect();
-            let (shut, clear): (Vec<f32>, Vec<f32>) = [0.4, 10.0, 21.0, 33.0].into_iter().partition(|&x| {
+            // (Not 10 m along it, where the stair to the town hall's planted roof stands.)
+            let (shut, clear): (Vec<f32>, Vec<f32>) = [0.4, 14.0, 21.0, 33.0].into_iter().partition(|&x| {
                 let (a, b) = (at((x, -3.0)), at((x, 3.0)));
                 crate::wall_collision::sight_blocked((a.x, a.z), (b.x, b.z), &built)
             });

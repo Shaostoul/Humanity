@@ -249,7 +249,7 @@ pub(super) fn broadleaf(
     // branch low; a forest oak higher. Kept at the low end of the v0.1095 band
     // because live crown ratio is measured from HERE.
     let tall = rng.range(0.24, 0.32);
-    let bole_frac = def.bole.unwrap_or(tall);
+    let bole_frac = def.bole.or(def.pruned).unwrap_or(tall);
     // Where the leader stops and hands over to its terminal limb. A decurrent
     // broadleaf loses apical dominance in the crown, so the leader thins hard
     // and the topmost laterals close over it.

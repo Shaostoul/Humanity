@@ -244,7 +244,7 @@ pub fn walk_through(state: &mut GuiState, item: &Item) {
     state.shell.pending_notices.push(tf("home_look.coming", &[("name", &title)]));
     let fetch = move || {
         let header = header.as_ref().map(|(n, v)| (*n, v.as_str()));
-        let bytes = crate::gui::model_view::fetch_at_most(&url, header, MOST_BYTES, |_| refused(Refused::TooLarge), |why| tf("home_look.not_fetched", &[("why", &why)]));
+        let bytes = crate::net::http::fetch_at_most(&url, header, MOST_BYTES, |_| refused(Refused::TooLarge), |why| tf("home_look.not_fetched", &[("why", &why)]));
         let _ = done.send(bytes.and_then(|b| HomeCopy::read(&b).map_err(refused)).map(|copy| copy.called(&title)));
     };
     // A thread that does not start drops its end, and the wait says so.

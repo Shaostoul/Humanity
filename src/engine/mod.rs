@@ -281,10 +281,14 @@ pub mod wake;
 /// Knocking at a home (docs/design/who-may-come-in.md, section 3): the gate before the player, the E press, the messages.
 pub(crate) mod home_door;
 pub(crate) mod home_sign;
+/// The real rooms of the open home near you: its copy fetched, its furniture made ready and drawn.
+pub(crate) mod shown_home;
 /// Waiting for a place in a server's shared world (docs/design/flood-defense.md section 15).
 pub(crate) mod world_line;
 /// Looking round a copy of a home, and back (the home showcase; what the person sees: gui/home_look.rs).
 pub(crate) mod home_look;
+/// My real rooms go to the server while my home there is open to everybody (when and how: net/open_rooms.rs).
+pub(crate) mod open_rooms;
 /// The world's systems held still and quiet until the person enters a world (BUG-253): the frame's
 /// one tick of the systems and its notices (the rule: gui/world_entry.rs).
 pub(crate) mod world_hold;

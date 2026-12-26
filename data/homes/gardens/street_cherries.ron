@@ -1,0 +1,34 @@
+// HumanityOS GARDEN PLAN: the cherries along Main Street (docs/design/home-grid.md section 12.2; read by
+// crates/humanity-ship/src/gardens.rs, stood along the streets by crates/humanity-ship/src/street_trees.rs and drawn by
+// src/engine/plot_gardens.rs).
+//
+// Edit it in Notepad: a tree is one line. `place: Some("town-street")` plants it along the eight streets with a town
+// centre, which run along the ship. The file is ONE STRETCH, from one street that crosses to the next, and it is planted
+// over and over all along. With several such files the towns take them in turn by file name: Main Street, the second
+// town, and so on round the ring.
+//
+// WHERE. Metres: x along the ship, 0 to 74 from the fore edge of the crossing street; z across the street, 0 to 11.5. The
+// trees stand in the two planted strips (data/ship/streets.ron), whose middles are z 2.43 and 9.07. Leave free: the
+// strips' openings (x 0 to 8, 20.5 to 25.5, 36 to 44.5, 54.5 to 61 and 69.5 to 74), and three metres round each lamp
+// (data/ship/street_lamps.ron: x 8.25, 26.75, 45.25 and 63.75 in the first strip, 17.5, 36, 54.5 and 73 in the second).
+// A test says which tree stands in the way (src/engine/street_trees_tests.rs).
+//
+// WHY THESE. Cherries in blossom on both sides, one across from the other, so that their crowns stand over the road like
+// an arch and leave its middle open to the light. All of one growth: one near shape and one picture do for the whole street.
+(
+    name: "The cherries along Main Street",
+    place: Some("town-street"),
+    zone: "street",
+    plants: [
+        // How a tree is turned goes by its place in this list. The last one here has a branch longer than the rest, and it reaches over
+        // the road; on the other side it hung over the homes' line. If the test finds one in the way, swap its line with another's.
+        (plant: "cherry_blossom", at: (14.4, 2.43), growth: Some(0.95)),
+        (plant: "cherry_blossom", at: (32.0, 2.43), growth: Some(0.95)),
+        (plant: "cherry_blossom", at: (50.6, 2.43), growth: Some(0.95)),
+        (plant: "cherry_blossom", at: (65.4, 9.07), growth: Some(0.95)),
+        (plant: "cherry_blossom", at: (12.2, 9.07), growth: Some(0.95)),
+        (plant: "cherry_blossom", at: (30.8, 9.07), growth: Some(0.95)),
+        (plant: "cherry_blossom", at: (49.2, 9.07), growth: Some(0.95)),
+        (plant: "cherry_blossom", at: (67.2, 2.43), growth: Some(0.95)),
+    ],
+)

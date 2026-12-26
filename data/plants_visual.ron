@@ -3,7 +3,10 @@
 // into a 3D model at any growth stage. Edit this file while the game runs and
 // the plants regenerate live (hot reload). Colors are linear RGB 0..1.
 //
-// forms: rosette | herb | vine | tree | bulb | bromeliad (unknown -> rosette)
+// A bed's crop is built from its parts, real leaves on real stems: see `crops` further down, and add a new
+// crop there. `plants` is for the trees and bushes, and for a few crops that still have only a general form.
+//
+// forms: rosette | herb | tree (unknown -> rosette)
 // flower_at / fruit_at: growth fraction (0..1) where flowers/fruit appear.
 //
 // crown: a tree with a full crown (2026-12-25, src/renderer/tree_garden.rs). Wherever such a plant stands in
@@ -12,7 +15,7 @@
 // still drawn by its form. Its own numbers, all for the full-grown tree:
 //   leaf     how long one leaf is, in metres, and how wide as a share of that
 //   leaves   how many are drawn. Far fewer than a real tree has, so each is drawn as large as the largest of
-//            its kind, and some larger: a likeness, not a count. A leaf is 2 triangles; under 4,000 leaves
+//            its kind, and some larger: a likeness, not a count. A leaf is 8 triangles; under 3,300 leaves
 //            a tree is within its budget.
 //   blossom  the share of its twigs in flower from flower_at until fruit_at, 0 to 1
 //   fruit    how many fruits hang in it from fruit_at on
@@ -20,7 +23,8 @@
 // planet_tree: one of the planet's own trees instead of a crown (2026-12-25), by its id in data/vegetation/trees.ron:
 // sakura, momiji, birch, oak, acacia, fir, pine, palm. It stands in the ground as it does in a wood there, with its own bark,
 // leaves and flowers, grown to height_m; make height_m small for a street or a square, and set spread_m to how wide it
-// comes out (a test tells). It costs what a tree with a crown may: up to 8,600 triangles close by and 3,000 farther off.
+// comes out (a test tells). It costs up to 8,600 triangles close by and 3,000 farther off; a tree with a crown 28,000 and 4,500.
+// pruned: how much of such a tree's height is bare trunk, 0 to 1: a street's or a square's, so that people and carts pass under it.
 (
     // Plants drawn per garden plot (2026-09-26). A bed, tray or field plot
     // holds as many plants as its floor fits at the crop's spacing
@@ -50,28 +54,6 @@
     // 0 turns it off.
     plot_vertex_budget: 65536,
     plants: {
-        // Strawberry: low leafy rosette, white 5-petal flowers, red hanging cones.
-        "strawberry": (
-            form: "rosette", height_m: 0.22, spread_m: 0.35, stem_radius: 0.006,
-            stem_color: (0.35, 0.5, 0.25),
-            leaf_count: 8, leaf_color: (0.16, 0.45, 0.18), leaf_droop_deg: 15.0,
-            petal_count: 5, flower_color: (0.95, 0.95, 0.9), flower_center_color: (0.95, 0.8, 0.2),
-            flower_at: 0.55, fruit_at: 0.75,
-            fruit_kind: "cone", fruit_size: 0.035, fruit_count: 4,
-            fruit_color_unripe: (0.55, 0.7, 0.4), fruit_color_ripe: (0.85, 0.12, 0.15),
-            show_roots: true,
-        ),
-        // Tomato: leaning vine, yellow flowers, red fruit clusters.
-        "tomato": (
-            form: "vine", height_m: 0.9, spread_m: 0.5, stem_radius: 0.01,
-            stem_color: (0.3, 0.48, 0.22),
-            leaf_count: 10, leaf_color: (0.18, 0.42, 0.16), leaf_droop_deg: 20.0,
-            petal_count: 5, flower_color: (0.95, 0.85, 0.2), flower_center_color: (0.9, 0.7, 0.1),
-            flower_at: 0.5, fruit_at: 0.65,
-            fruit_kind: "sphere", fruit_size: 0.06, fruit_count: 6,
-            fruit_color_unripe: (0.5, 0.65, 0.3), fruit_color_ripe: (0.85, 0.18, 0.1),
-            show_roots: true,
-        ),
         // Amaranth: tall upright herb with a deep-red seed plume.
         "amaranth": (
             form: "herb", height_m: 1.4, spread_m: 0.5, stem_radius: 0.012,
@@ -81,7 +63,6 @@
             flower_at: 0.6, fruit_at: 0.95,
             fruit_kind: "none", fruit_size: 0.02, fruit_count: 0,
             fruit_color_unripe: (0.5, 0.5, 0.3), fruit_color_ripe: (0.55, 0.3, 0.2),
-            show_roots: false,
         ),
         // Apple: small trunked tree, white blossom, red spheres.
         "apple": (
@@ -92,7 +73,6 @@
             flower_at: 0.45, fruit_at: 0.7,
             fruit_kind: "sphere", fruit_size: 0.08, fruit_count: 4,
             fruit_color_unripe: (0.5, 0.65, 0.3), fruit_color_ripe: (0.8, 0.15, 0.12),
-            show_roots: false,
             crown: Some((leaf: (0.11, 0.65), leaves: 2800, blossom: 0.7, fruit: 26)),
         ),
         // Orange: rounder evergreen crown, orange spheres.
@@ -104,7 +84,6 @@
             flower_at: 0.45, fruit_at: 0.7,
             fruit_kind: "sphere", fruit_size: 0.075, fruit_count: 5,
             fruit_color_unripe: (0.35, 0.55, 0.25), fruit_color_ripe: (0.95, 0.55, 0.1),
-            show_roots: false,
             crown: Some((leaf: (0.1, 0.6), leaves: 2800, blossom: 0.4, fruit: 24)),
         ),
         // Lemon: like orange but lighter foliage and yellow fruit.
@@ -116,7 +95,6 @@
             flower_at: 0.45, fruit_at: 0.7,
             fruit_kind: "sphere", fruit_size: 0.06, fruit_count: 5,
             fruit_color_unripe: (0.4, 0.58, 0.25), fruit_color_ripe: (0.95, 0.85, 0.15),
-            show_roots: false,
             crown: Some((leaf: (0.09, 0.55), leaves: 2600, blossom: 0.4, fruit: 24)),
         ),
         // Olive: an evergreen kept low enough to pick by hand, its crown airy and grey-green, the leaves narrow and drawn
@@ -129,22 +107,20 @@
             flower_at: 0.45, fruit_at: 0.7,
             fruit_kind: "sphere", fruit_size: 0.022, fruit_count: 12,
             fruit_color_unripe: (0.38, 0.45, 0.18), fruit_color_ripe: (0.12, 0.07, 0.12),
-            show_roots: false,
             crown: Some((leaf: (0.115, 0.5), leaves: 2500, blossom: 0.4, fruit: 40)),
         ),
         // Cherry blossom: the flowering cherry of the planet's own woods (`planet_tree`), a young one of a street's size: tall enough to walk under, in
         // flower whenever it is grown. It is planted for its blossom and bears nothing to pick. Its leaves, its flowers
         // and its bark are that tree's; the sizes and the colours here, but for its height, are for a net cup.
         "cherry_blossom": (
-            form: "tree", height_m: 6.5, spread_m: 4.4, stem_radius: 0.075,
+            form: "tree", height_m: 6.5, spread_m: 3.3, stem_radius: 0.075,
             stem_color: (0.27, 0.19, 0.17),
             leaf_count: 24, leaf_color: (0.24, 0.4, 0.2), leaf_droop_deg: 10.0,
             petal_count: 5, flower_color: (0.96, 0.7, 0.78), flower_center_color: (0.85, 0.45, 0.5),
             flower_at: 0.4, fruit_at: 2.0,
             fruit_kind: "none", fruit_size: 0.02, fruit_count: 0,
             fruit_color_unripe: (0.5, 0.6, 0.3), fruit_color_ripe: (0.5, 0.1, 0.15),
-            show_roots: false,
-            planet_tree: Some("sakura"),
+            planet_tree: Some("sakura"), pruned: Some(0.5),
         ),
         // Birch: the birch of the planet's own woods, a young one, slim and tall, for the shade of a walk. The deck's 1.2 m of
         // soil is enough: a paper birch keeps most of its roots in the top 60 cm and grows no taproot (British Columbia's Tree
@@ -158,22 +134,20 @@
             flower_at: 2.0, fruit_at: 2.0,
             fruit_kind: "none", fruit_size: 0.02, fruit_count: 0,
             fruit_color_unripe: (0.5, 0.6, 0.3), fruit_color_ripe: (0.5, 0.5, 0.3),
-            show_roots: false,
             planet_tree: Some("birch"),
         ),
-        // Maple: the Japanese maple of the planet's own woods, low and wide, for the shade on a park's lawn. How deep its roots go we
+        // Maple: the Japanese maple of the planet's own woods, for the shade on a park's lawn and along the streets, its lower branches taken off. How deep its roots go we
         // found no measured figure for; the University of Florida's sheet on it calls roots at the surface rarely a problem
         // (ST-23, looked up 2026-12-25). The numbers here, but for its height and its width, are for a net cup, and judgement.
         "maple": (
-            form: "tree", height_m: 5.5, spread_m: 3.9, stem_radius: 0.07,
+            form: "tree", height_m: 5.5, spread_m: 2.6, stem_radius: 0.07,
             stem_color: (0.3, 0.25, 0.21),
             leaf_count: 24, leaf_color: (0.3, 0.34, 0.12), leaf_droop_deg: 12.0,
             petal_count: 0, flower_color: (0.6, 0.3, 0.2), flower_center_color: (0.6, 0.3, 0.2),
             flower_at: 2.0, fruit_at: 2.0,
             fruit_kind: "none", fruit_size: 0.02, fruit_count: 0,
             fruit_color_unripe: (0.5, 0.6, 0.3), fruit_color_ripe: (0.6, 0.35, 0.2),
-            show_roots: false,
-            planet_tree: Some("momiji"),
+            planet_tree: Some("momiji"), pruned: Some(0.52),
         ),
         // THE BUSHES (2026-12-25): the same as a tree with a crown, in leaf from the ground up (`bush`, at the end of each line
         // of its crown). The sizes are a garden's, the colours judgement.
@@ -187,7 +161,6 @@
             flower_at: 0.4, fruit_at: 2.0,
             fruit_kind: "none", fruit_size: 0.015, fruit_count: 0,
             fruit_color_unripe: (0.4, 0.5, 0.2), fruit_color_ripe: (0.8, 0.2, 0.08),
-            show_roots: false,
             crown: Some((leaf: (0.07, 0.7), leaves: 2300, blossom: 0.4, bush: Some(0.05))),
         ),
         // Lavender: a low grey-green mound with narrow leaves, half its shoots in purple flower.
@@ -199,7 +172,6 @@
             flower_at: 0.4, fruit_at: 2.0,
             fruit_kind: "none", fruit_size: 0.005, fruit_count: 0,
             fruit_color_unripe: (0.4, 0.4, 0.3), fruit_color_ripe: (0.4, 0.35, 0.3),
-            show_roots: false,
             crown: Some((leaf: (0.09, 0.22), leaves: 2000, blossom: 0.55, bush: Some(0.05))),
         ),
         // Raspberry: a clump of leafy canes, taller than wide, red berries at its outside.
@@ -211,7 +183,6 @@
             flower_at: 0.45, fruit_at: 0.65,
             fruit_kind: "sphere", fruit_size: 0.022, fruit_count: 12,
             fruit_color_unripe: (0.6, 0.62, 0.35), fruit_color_ripe: (0.72, 0.07, 0.14),
-            show_roots: false,
             crown: Some((leaf: (0.1, 0.7), leaves: 1400, blossom: 0.3, fruit: 40, bush: Some(0.06))),
         ),
         // Gooseberry: a wide thorny bush with small round leaves, the berries of a red kind.
@@ -223,7 +194,6 @@
             flower_at: 0.4, fruit_at: 0.6,
             fruit_kind: "sphere", fruit_size: 0.022, fruit_count: 12,
             fruit_color_unripe: (0.5, 0.62, 0.25), fruit_color_ripe: (0.48, 0.12, 0.14),
-            show_roots: false,
             crown: Some((leaf: (0.07, 0.9), leaves: 2200, blossom: 0.2, fruit: 36, bush: Some(0.05))),
         ),
         // Coffee: an evergreen shrub kept low enough to pick, long dark glossy leaves, its cherries along the shoots.
@@ -235,7 +205,6 @@
             flower_at: 0.45, fruit_at: 0.65,
             fruit_kind: "sphere", fruit_size: 0.018, fruit_count: 12,
             fruit_color_unripe: (0.25, 0.42, 0.14), fruit_color_ripe: (0.62, 0.07, 0.07),
-            show_roots: false,
             crown: Some((leaf: (0.17, 0.48), leaves: 2000, blossom: 0.35, fruit: 48, bush: Some(0.08))),
         ),
         // Fig: a dwarf fig grown in the ground, 'Petite Negri', the garden
@@ -276,107 +245,7 @@
             flower_at: 0.65, fruit_at: 0.8,
             fruit_kind: "sphere", fruit_size: 0.05, fruit_count: 5,
             fruit_color_unripe: (0.42, 0.55, 0.28), fruit_color_ripe: (0.28, 0.12, 0.16),
-            show_roots: false,
             crown: Some((leaf: (0.17, 0.8), leaves: 1100, blossom: 0, fruit: 16)),
-        ),
-        // Banana: a Dwarf Cavendish grown in the ground, the garden square's
-        // banana (docs/design/minimum-home.md, section 11). The RHS: "An
-        // evergreen perennial to 3m tall, with oblong leaves to 1.2m long",
-        // a maximum spread of "1.5-2.5 metres", "very large, paddle-shaped leaves whose
-        // stalk-bases form a false stem". So 3.0 m tall (NParks: "about 1-3 m
-        // tall") and 2.0 m across, the middle of the RHS's spread. The false
-        // stem (pseudostem): a 'Williams', a taller Cavendish, measured 61.0
-        // cm round at 30 cm above the ground when it bunched (Langdon 2008,
-        // Table 2), a radius of 0.097 m; the dwarf takes 0.09 (judgement).
-        // The colours are judgement.
-        // Form: "tree", for the silhouette, a bare false stem under a crown
-        // of leaves. "herb" sets its leaves all the way up the stem from the
-        // ground (a corn stalk) and "bromeliad" fans them out of the ground.
-        // What the likeness gets wrong: the crown is the tree form's five
-        // branches standing in for the leaf stalks and midribs, each carrying
-        // small blades (spread x 0.2, 0.4 m long, a third of a real 1.2 m
-        // leaf), so it reads as wind-torn leaves rather than whole paddles;
-        // the false stem is drawn to 0.45 of the height, where a real one
-        // carries the crown at its top; and the form tops out at about 0.8 x
-        // height_m, about 2.3 m. The bunch is NOT drawn (fruit_kind "none"):
-        // the tree form hangs fruit from its branch tips, which would put a
-        // bunch at the end of a leaf, where a real one hangs on its stalk from
-        // the top of the false stem. A true banana needs a form of its own in
-        // crates/humanity-terrain/src/plant_mesh.rs.
-        // Sources, read 2026-12-20:
-        //   RHS, Musa acuminata 'Dwarf Cavendish' (AAA Group),
-        //     https://www.rhs.org.uk/plants/56394/musa-acuminata-dwarf-cavendish-aaa-group-f/details
-        //   NParks Flora & Fauna Web, Musa 'Dwarf Cavendish',
-        //     https://www.nparks.gov.sg/florafaunaweb/flora/8/0/8036
-        //   Langdon, Whiley, Mayer, Pegg and Smith, "The influence of planting
-        //     density on the production of 'Goldfinger' (Musa spp., AAAB) in
-        //     the subtropics", Scientia Horticulturae 115 (2008),
-        //     https://era.dpi.qld.gov.au/id/eprint/932/1/1-s2.0-S0304423807003366-main.pdf
-        "banana": (
-            form: "tree", height_m: 3.0, spread_m: 2.0, stem_radius: 0.09,
-            stem_color: (0.36, 0.44, 0.22),
-            leaf_count: 6, leaf_color: (0.2, 0.48, 0.18), leaf_droop_deg: 25.0,
-            petal_count: 0, flower_color: (0.45, 0.15, 0.25), flower_center_color: (0.9, 0.85, 0.6),
-            flower_at: 0.65, fruit_at: 0.8,
-            fruit_kind: "none", fruit_size: 0.2, fruit_count: 0,
-            fruit_color_unripe: (0.35, 0.55, 0.2), fruit_color_ripe: (0.92, 0.82, 0.25),
-            show_roots: false,
-        ),
-        // Garlic: strap leaves from a pale bulb.
-        "garlic": (
-            form: "bulb", height_m: 0.5, spread_m: 0.25, stem_radius: 0.005,
-            stem_color: (0.4, 0.55, 0.3),
-            leaf_count: 7, leaf_color: (0.3, 0.5, 0.28), leaf_droop_deg: 18.0,
-            petal_count: 0, flower_color: (0.9, 0.9, 0.85), flower_center_color: (0.9, 0.9, 0.85),
-            flower_at: 0.8, fruit_at: 0.99,
-            fruit_kind: "none", fruit_size: 0.02, fruit_count: 0,
-            fruit_color_unripe: (0.9, 0.88, 0.8), fruit_color_ripe: (0.92, 0.9, 0.82),
-            show_roots: true,
-        ),
-        // Carrot: feathery rosette; the prize is underground.
-        "carrot": (
-            form: "rosette", height_m: 0.3, spread_m: 0.3, stem_radius: 0.004,
-            stem_color: (0.3, 0.5, 0.25),
-            leaf_count: 10, leaf_color: (0.2, 0.5, 0.2), leaf_droop_deg: 12.0,
-            petal_count: 0, flower_color: (0.95, 0.95, 0.9), flower_center_color: (0.9, 0.9, 0.8),
-            flower_at: 0.95, fruit_at: 0.99,
-            fruit_kind: "none", fruit_size: 0.02, fruit_count: 0,
-            fruit_color_unripe: (0.9, 0.5, 0.1), fruit_color_ripe: (0.95, 0.55, 0.1),
-            show_roots: true,
-        ),
-        // Dandelion: toothed rosette, yellow disc flower, then a seed puff.
-        "dandelion": (
-            form: "rosette", height_m: 0.25, spread_m: 0.22, stem_radius: 0.003,
-            stem_color: (0.35, 0.5, 0.28),
-            leaf_count: 9, leaf_color: (0.22, 0.48, 0.2), leaf_droop_deg: 20.0,
-            petal_count: 10, flower_color: (0.98, 0.85, 0.1), flower_center_color: (0.9, 0.7, 0.1),
-            flower_at: 0.5, fruit_at: 0.85,
-            fruit_kind: "sphere", fruit_size: 0.03, fruit_count: 2,
-            fruit_color_unripe: (0.92, 0.92, 0.9), fruit_color_ripe: (0.96, 0.96, 0.95),
-            show_roots: false,
-        ),
-        // Pineapple: stiff spiky rosette with the crowned fruit on a stalk.
-        "pineapple": (
-            form: "bromeliad", height_m: 0.9, spread_m: 0.9, stem_radius: 0.02,
-            stem_color: (0.35, 0.45, 0.25),
-            leaf_count: 16, leaf_color: (0.2, 0.42, 0.25), leaf_droop_deg: 5.0,
-            petal_count: 0, flower_color: (0.7, 0.2, 0.4), flower_center_color: (0.7, 0.2, 0.4),
-            flower_at: 0.55, fruit_at: 0.65,
-            fruit_kind: "sphere", fruit_size: 0.16, fruit_count: 1,
-            fruit_color_unripe: (0.35, 0.5, 0.25), fruit_color_ripe: (0.85, 0.65, 0.15),
-            show_roots: false,
-        ),
-        // ── v0.903 staples (operator: the potato garden needed plants) ──
-        // Potato: low leafy mound; the crop is underground, so no fruit.
-        "potato": (
-            form: "rosette", height_m: 0.35, spread_m: 0.5, stem_radius: 0.01,
-            stem_color: (0.3, 0.42, 0.2),
-            leaf_count: 11, leaf_color: (0.16, 0.4, 0.15), leaf_droop_deg: 22.0,
-            petal_count: 5, flower_color: (0.9, 0.88, 0.95), flower_center_color: (0.9, 0.8, 0.3),
-            flower_at: 0.65, fruit_at: 0.98,
-            fruit_kind: "none", fruit_size: 0.02, fruit_count: 0,
-            fruit_color_unripe: (0.5, 0.6, 0.3), fruit_color_ripe: (0.6, 0.5, 0.3),
-            show_roots: false,
         ),
         // Wheat: tall thin golden-plumed grass (amaranth's build, gold).
         "wheat": (
@@ -387,7 +256,6 @@
             flower_at: 0.55, fruit_at: 0.95,
             fruit_kind: "none", fruit_size: 0.02, fruit_count: 0,
             fruit_color_unripe: (0.55, 0.55, 0.3), fruit_color_ripe: (0.75, 0.65, 0.3),
-            show_roots: false,
         ),
         // Rice: shorter greener grass, drooping seed heads.
         "rice": (
@@ -398,66 +266,776 @@
             flower_at: 0.55, fruit_at: 0.95,
             fruit_kind: "none", fruit_size: 0.02, fruit_count: 0,
             fruit_color_unripe: (0.5, 0.55, 0.35), fruit_color_ripe: (0.7, 0.65, 0.4),
-            show_roots: false,
-        ),
-        // Corn: the tallest stalk in the garden, broad leaves.
-        "corn": (
-            form: "herb", height_m: 1.9, spread_m: 0.5, stem_radius: 0.016,
-            stem_color: (0.35, 0.48, 0.22),
-            leaf_count: 9, leaf_color: (0.2, 0.45, 0.18), leaf_droop_deg: 35.0,
-            petal_count: 1, flower_color: (0.85, 0.8, 0.45), flower_center_color: (0.85, 0.8, 0.45),
-            flower_at: 0.6, fruit_at: 0.75,
-            fruit_kind: "cone", fruit_size: 0.09, fruit_count: 2,
-            fruit_color_unripe: (0.4, 0.55, 0.25), fruit_color_ripe: (0.9, 0.78, 0.3),
-            show_roots: false,
-        ),
-        // Bean: climbing vine with hanging green pods.
-        "bean": (
-            form: "vine", height_m: 1.1, spread_m: 0.35, stem_radius: 0.006,
-            stem_color: (0.3, 0.45, 0.2),
-            leaf_count: 12, leaf_color: (0.18, 0.42, 0.16), leaf_droop_deg: 18.0,
-            petal_count: 5, flower_color: (0.95, 0.9, 0.95), flower_center_color: (0.9, 0.8, 0.4),
-            flower_at: 0.5, fruit_at: 0.7,
-            fruit_kind: "cone", fruit_size: 0.05, fruit_count: 8,
-            fruit_color_unripe: (0.35, 0.55, 0.25), fruit_color_ripe: (0.3, 0.5, 0.22),
-            show_roots: false,
-        ),
-        // Sunflower: tall stem, one huge golden head.
-        "sunflower": (
-            form: "herb", height_m: 1.7, spread_m: 0.4, stem_radius: 0.014,
-            stem_color: (0.35, 0.45, 0.2),
-            leaf_count: 8, leaf_color: (0.22, 0.42, 0.18), leaf_droop_deg: 15.0,
-            petal_count: 16, flower_color: (0.97, 0.8, 0.12), flower_center_color: (0.4, 0.28, 0.12),
-            flower_at: 0.55, fruit_at: 0.99,
-            fruit_kind: "none", fruit_size: 0.02, fruit_count: 0,
-            fruit_color_unripe: (0.5, 0.5, 0.3), fruit_color_ripe: (0.45, 0.35, 0.2),
-            show_roots: false,
-        ),
-        // Flax: slender blue-flowered stems.
-        "flax": (
-            form: "herb", height_m: 0.8, spread_m: 0.2, stem_radius: 0.003,
-            stem_color: (0.4, 0.5, 0.3),
-            leaf_count: 8, leaf_color: (0.3, 0.48, 0.28), leaf_droop_deg: 12.0,
-            petal_count: 5, flower_color: (0.45, 0.55, 0.9), flower_center_color: (0.9, 0.9, 0.6),
-            flower_at: 0.5, fruit_at: 0.95,
-            fruit_kind: "none", fruit_size: 0.015, fruit_count: 0,
-            fruit_color_unripe: (0.5, 0.55, 0.35), fruit_color_ripe: (0.6, 0.55, 0.35),
-            show_roots: false,
-        ),
-        // Lettuce: bright loose leafy head.
-        "lettuce": (
-            form: "rosette", height_m: 0.22, spread_m: 0.34, stem_radius: 0.008,
-            stem_color: (0.5, 0.65, 0.35),
-            leaf_count: 12, leaf_color: (0.35, 0.62, 0.22), leaf_droop_deg: 26.0,
-            petal_count: 0, flower_color: (0.9, 0.9, 0.7), flower_center_color: (0.9, 0.9, 0.7),
-            flower_at: 0.95, fruit_at: 0.99,
-            fruit_kind: "none", fruit_size: 0.01, fruit_count: 0,
-            fruit_color_unripe: (0.5, 0.6, 0.3), fruit_color_ripe: (0.5, 0.6, 0.3),
-            show_roots: true,
         ),
         // (oyster_mushroom had a "bulb" recipe here until 2026-09-27: a speck
         // of caps floating on the shelf. The mushrooms are drawn from `fungi`
         // below now, as the blocks and beds they grow from.)
+    },
+    // THE CROPS OF THE BEDS (2026-12-25), each built from its parts by crates/humanity-terrain/src/crop_mesh.rs. The
+    // numbers are the full-grown plant's: lengths in metres, turns in degrees, everything else a share of something.
+    // The sizes are those of an ordinary garden plant and the colours a leaf's own, both by eye and judgement.
+    // An entry may have, each left out when the plant has none:
+    //   stake    the stick it is tied to: (how tall, half how thick)
+    //   stem     how many upright stems, how tall, half how thick at the foot, how far from upright they lean
+    //   runner   stems along the ground: how many, how long, half how thick, how far they turn on their way. They
+    //            stay on the soil of their own plot.
+    //   leaves   sets of leaves. on: Crown(m) out of the ground, that far from the middle; Stem(from, to) up the
+    //            stems between those shares of their height (opposite: true puts them to two sides); Runner.
+    //            count, length (stalk included), width as a share of the length, and outline: how wide the blade is
+    //            at even steps from its foot to its tip. steps: of how many pieces it is built. rise: how steeply
+    //            the first and the last leave the plant. bend: how far it bows down. cup: how far its halves fold
+    //            up. ruffle: a wavy edge. notch: a toothed one. torn: how often the wind has split it to its rib.
+    //            sizes: the first leaf to the last beside each other. stalk: its bare part. leaflets: small blades in pairs along the stalk instead of one blade;
+    //            width and length are then still shares of the whole leaf. colour: at its foot and at its tip
+    //            (the same twice costs half as much). heart: what the innermost leaves turn towards.
+    //   flowers  on: Crown(reach, height), Stem(from, to, reach), Runner(height), Top(how far they nod). from, to:
+    //            the growth they open at and are over by. petals, rows, size, petal_width, open, colour, eye.
+    //   fruit    on: Ground(how high its foot is), Stalk(height, radius, colour), Crown(rise), Around(reach, height,
+    //            colour), Runner(lying), Stem(from, to, rise), Hanging(from, to, reach, drop, bunch), Top,
+    //            Bunch(hands, drop, colour, bud), a banana's, with count fruits in each hand. from: the
+    //            growth it shows at. outline: how thick it is at even steps along it. ribs, uneven (ripening),
+    //            stripe, stub (its bit of stem), plume (leaves on top). unripe and ripe: its colour at both ends.
+    //   tassel   thin branches on top of the first stem.
+    // WHAT ONE MAY COST: a plot's plants together stay under `plot_vertex_budget`, or it is drawn with fewer and
+    // broader ones; a test tells (src/engine/plant_pass.rs, `the_beds_crops_are_drawn_one_by_one`).
+    crops: {
+        // Arugula: a flat tuft of deeply toothed leaves.
+        "arugula": (
+            leaves: [(
+                on: Crown(0.005), count: 13, length: 0.17, width: 0.3, outline: [0.35, 0.6, 0.7, 0.8, 1.0, 0.95, 0.2], steps: 6,
+                rise: (26.0, 76.0), bend: 36.0, cup: 7.0, notch: 0.5,
+                stalk: Some((share: 0.28, radius: 0.0016, bend: 14.0, colour: (0.18, 0.28, 0.09))),
+                colour: ((0.075, 0.18, 0.038), (0.065, 0.17, 0.034)),
+            )],
+        ),
+        // Basil: a dense little bush of glossy leaves, white flowers if it is let go.
+        "basil": (
+            stem: Some((count: 3, height: 0.3, radius: 0.004, lean: 14.0, colour: (0.14, 0.22, 0.07))),
+            leaves: [(
+                on: Stem(from: 0.2, to: 1.0), count: 34, length: 0.1, width: 0.5, outline: [0.3, 0.95, 1.0, 0.7, 0.03], steps: 4,
+                rise: (15.0, 55.0), bend: 46.0, cup: 17.0, sizes: [1.0, 1.1, 1.0, 0.6],
+                stalk: Some((share: 0.2, radius: 0.0015, nod: 16.0, colour: (0.14, 0.24, 0.07))),
+                colour: ((0.075, 0.2, 0.034), (0.075, 0.2, 0.034)),
+            )],
+            flowers: [(
+                on: Top(0.0), count: 3, from: 0.85, to: 2.0, petals: 5, size: 0.022, petal_width: 0.6, open: 0.4,
+                colour: (0.8, 0.78, 0.8), eye: (0.2, 0.6), eye_colour: (0.4, 0.45, 0.25),
+            )],
+        ),
+        // Bush bean: leaves in threes, thin pods hanging among them.
+        "bean": (
+            stem: Some((count: 3, height: 0.42, radius: 0.004, lean: 14.0, colour: (0.12, 0.2, 0.06))),
+            leaves: [(
+                on: Stem(from: 0.25, to: 1.0), count: 17, length: 0.19, width: 0.34, outline: [0.45, 1.0, 0.8, 0.35, 0.02], steps: 3,
+                rise: (22.0, 50.0), bend: 30.0, cup: 7.0,
+                stalk: Some((share: 0.42, radius: 0.0019, bend: 10.0, nod: 34.0, colour: (0.13, 0.23, 0.07))),
+                leaflets: Some((pairs: 1, length: 0.46, splay: 82.0, end: 1.15)),
+                colour: ((0.065, 0.165, 0.037), (0.065, 0.165, 0.037)),
+            )],
+            fruit: [(
+                on: Hanging(from: 0.35, to: 0.85, reach: 0.02, drop: 0.012, bunch: 1), count: 9, from: 0.68, length: 0.12, across: 0.012, outline: [0.4, 1.0, 0.9, 1.0, 0.9, 0.1], sides: 5,
+                unripe: ((0.1, 0.24, 0.05), (0.1, 0.24, 0.05)), ripe: ((0.13, 0.27, 0.05), (0.13, 0.27, 0.05)),
+            )],
+        ),
+        // Banana: a Dwarf Cavendish grown in the ground, the garden square's
+        // banana (docs/design/minimum-home.md, section 11). The RHS: "An
+        // evergreen perennial to 3m tall, with oblong leaves to 1.2m long",
+        // a maximum spread of "1.5-2.5 metres", "very large, paddle-shaped leaves whose
+        // stalk-bases form a false stem"; NParks: "about 1-3 m tall".
+        // Drawn about 2.3 m tall and 2.4 m across, blades of 1.2 m. The false
+        // stem (pseudostem): a 'Williams', a taller Cavendish, measured 61.0
+        // cm round at 30 cm above the ground when it bunched (Langdon 2008,
+        // Table 2), a radius of 0.097 m; the dwarf takes 0.09 (judgement).
+        // The colours are judgement.
+        // Built from its parts since 2026-12-25: a false stem of 1.55 m, twelve leaves with a blade of 1.2 m that the
+        // wind has split along their veins, and one bunch of seven hands on its bent stalk, a purple bud at its end.
+        // A garden's stand at 0.8 to 0.9 of their growth, so their fruit is green and only begins to turn.
+        // Sources, read 2026-12-20:
+        //   RHS, Musa acuminata 'Dwarf Cavendish' (AAA Group),
+        //     https://www.rhs.org.uk/plants/56394/musa-acuminata-dwarf-cavendish-aaa-group-f/details
+        //   NParks Flora & Fauna Web, Musa 'Dwarf Cavendish',
+        //     https://www.nparks.gov.sg/florafaunaweb/flora/8/0/8036
+        //   Langdon, Whiley, Mayer, Pegg and Smith, "The influence of planting
+        //     density on the production of 'Goldfinger' (Musa spp., AAAB) in
+        //     the subtropics", Scientia Horticulturae 115 (2008),
+        //     https://era.dpi.qld.gov.au/id/eprint/932/1/1-s2.0-S0304423807003366-main.pdf
+        "banana": (
+            stem: Some((count: 1, height: 1.55, radius: 0.09, lean: 3.0, colour: (0.2, 0.21, 0.08))),
+            leaves: [(
+                on: Stem(from: 0.9, to: 1.0), count: 12, length: 1.42, width: 0.3, outline: [0.3, 0.85, 1.0, 1.0, 0.97, 0.88, 0.65, 0.1], steps: 14,
+                rise: (18.0, 84.0), bend: 78.0, cup: -9.0, torn: 0.42, sizes: [0.9, 1.0, 1.0, 1.0, 0.75],
+                stalk: Some((share: 0.16, radius: 0.017, bend: 4.0, colour: (0.2, 0.31, 0.09))),
+                colour: ((0.07, 0.19, 0.036), (0.08, 0.2, 0.038)), heart: Some((0.13, 0.28, 0.05)),
+            )],
+            fruit: [(
+                on: Bunch(hands: 7, drop: 0.5, colour: (0.17, 0.25, 0.08), bud: (0.12, 0.022, 0.04)), count: 14, from: 0.7,
+                length: 0.17, across: 0.036, outline: [0.4, 0.95, 1.0, 0.9, 0.45, 0.2], sides: 5, uneven: 0.9,
+                unripe: ((0.19, 0.36, 0.055), (0.19, 0.36, 0.055)), ripe: ((0.82, 0.62, 0.05), (0.82, 0.62, 0.05)),
+            )],
+        ),
+        // Beet: glossy leaves on red stalks, the shoulder of the root showing over the soil as it swells.
+        "beet": (
+            leaves: [(
+                on: Crown(0.014), count: 10, length: 0.3, width: 0.36, outline: [0.3, 0.85, 1.0, 0.9, 0.6, 0.05], steps: 5,
+                rise: (42.0, 80.0), bend: 40.0, cup: 9.0, ruffle: 0.07,
+                stalk: Some((share: 0.42, radius: 0.0036, bend: 12.0, nod: 10.0, colour: (0.3, 0.016, 0.055))),
+                colour: ((0.075, 0.07, 0.03), (0.05, 0.125, 0.034)),
+            )],
+            fruit: [(
+                on: Ground(-0.028), count: 1, from: 0.55, length: 0.05, across: 0.07, outline: [0.6, 0.95, 1.0, 0.75, 0.3], sides: 8,
+                unripe: ((0.16, 0.02, 0.04), (0.22, 0.05, 0.05)), ripe: ((0.14, 0.012, 0.03), (0.2, 0.05, 0.05)),
+            )],
+        ),
+        // Bok choy: thick white stalks set close together, dark spoon-shaped leaves.
+        "bok_choy": (
+            leaves: [(
+                on: Crown(0.024), count: 12, length: 0.27, width: 0.46, outline: [0.45, 0.85, 1.0, 0.95, 0.6], steps: 4,
+                rise: (44.0, 84.0), bend: 44.0, cup: 17.0, ruffle: 0.03, sizes: [1.0, 1.0, 0.9, 0.7],
+                stalk: Some((share: 0.44, radius: 0.012, bend: -6.0, colour: (0.6, 0.66, 0.48))),
+                colour: ((0.1, 0.21, 0.05), (0.05, 0.15, 0.032)),
+            )],
+        ),
+        // Broccoli: large grey-green leaves up a thick stem, one domed head on top.
+        "broccoli": (
+            stem: Some((count: 1, height: 0.42, radius: 0.021, lean: 2.0, colour: (0.18, 0.27, 0.14))),
+            leaves: [(
+                on: Stem(from: 0.12, to: 0.86), count: 14, length: 0.37, width: 0.42, outline: [0.35, 0.8, 1.0, 0.95, 0.7, 0.15], steps: 6,
+                rise: (14.0, 62.0), bend: 36.0, cup: 13.0, ruffle: 0.07, notch: 0.12,
+                stalk: Some((share: 0.32, radius: 0.005, bend: 10.0, colour: (0.22, 0.31, 0.19))),
+                colour: ((0.06, 0.125, 0.07), (0.055, 0.13, 0.07)),
+            )],
+            fruit: [(
+                on: Top, count: 1, from: 0.55, length: 0.13, across: 0.24, outline: [0.22, 0.7, 0.97, 1.0, 0.92, 0.7, 0.36, 0.04], sides: 22, ribs: 0.14,
+                unripe: ((0.05, 0.12, 0.045), (0.05, 0.12, 0.05)), ripe: ((0.045, 0.105, 0.045), (0.045, 0.1, 0.055)),
+            )],
+        ),
+        // Cabbage: wide outer leaves lying open round a tight round head.
+        "cabbage": (
+            leaves: [(
+                on: Crown(0.02), count: 13, length: 0.27, width: 0.95, outline: [0.3, 0.65, 0.95, 1.0, 0.9, 0.45], steps: 5,
+                rise: (10.0, 58.0), bend: 14.0, cup: 17.0, ruffle: 0.05, sizes: [1.1, 1.05, 0.95, 0.8],
+                colour: ((0.16, 0.25, 0.13), (0.075, 0.16, 0.085)),
+            )],
+            fruit: [(
+                on: Ground(0.012), count: 1, from: 0.4, length: 0.18, across: 0.2, outline: [0.45, 0.86, 1.0, 0.97, 0.78, 0.42, 0.06], sides: 14, ribs: 0.03,
+                unripe: ((0.18, 0.3, 0.12), (0.16, 0.28, 0.11)), ripe: ((0.24, 0.36, 0.16), (0.2, 0.33, 0.14)),
+            )],
+        ),
+        // Calendula: soft long leaves, orange flowers with two rows of petals.
+        "calendula": (
+            stem: Some((count: 6, height: 0.42, radius: 0.0036, lean: 22.0, colour: (0.14, 0.23, 0.07))),
+            leaves: [(
+                on: Stem(from: 0.05, to: 0.92), count: 34, length: 0.13, width: 0.23, outline: [0.5, 0.7, 1.0, 0.9, 0.2], steps: 4,
+                rise: (14.0, 52.0), bend: 30.0, cup: 8.0, sizes: [1.15, 1.0, 0.8, 0.5],
+                colour: ((0.085, 0.19, 0.045), (0.095, 0.205, 0.05)),
+            )],
+            flowers: [(
+                on: Top(0.0), count: 6, from: 0.5, to: 2.0, petals: 19, rows: 2, size: 0.065, petal_width: 0.2, open: 0.14,
+                colour: (0.88, 0.3, 0.008), eye: (0.18, 0.1), eye_colour: (0.35, 0.12, 0.02),
+            )],
+        ),
+        // Carrot: feathery tops, each leaf six pairs of cut leaflets; the root's shoulder shows when it is ready.
+        "carrot": (
+            leaves: [(
+                on: Crown(0.004), count: 7, length: 0.3, width: 0.045, outline: [0.05, 1.0, 0.02], steps: 1,
+                rise: (46.0, 86.0), bend: 48.0, cup: 11.0,
+                stalk: Some((share: 0.36, radius: 0.0019, bend: 6.0, colour: (0.13, 0.24, 0.06))),
+                leaflets: Some((pairs: 6, length: 0.2, sizes: [0.9, 1.0, 0.8, 0.5], splay: 52.0, end: 0.6)),
+                colour: ((0.075, 0.185, 0.038), (0.075, 0.185, 0.038)),
+            )],
+            fruit: [(
+                on: Ground(-0.012), count: 1, from: 0.6, length: 0.02, across: 0.03, outline: [1.0, 1.0, 0.8, 0.35], sides: 7,
+                unripe: ((0.6, 0.2, 0.03), (0.3, 0.2, 0.05)), ripe: ((0.75, 0.17, 0.012), (0.35, 0.16, 0.03)),
+            )],
+        ),
+        // Cauliflower: upright leaves round a white head.
+        "cauliflower": (
+            leaves: [(
+                on: Crown(0.03), count: 14, length: 0.46, width: 0.36, outline: [0.4, 0.85, 1.0, 0.95, 0.75, 0.25], steps: 6,
+                rise: (22.0, 58.0), bend: 20.0, cup: 17.0, ruffle: 0.06, sizes: [1.0, 1.0, 0.9, 0.55],
+                stalk: Some((share: 0.2, radius: 0.006, bend: 6.0, colour: (0.4, 0.48, 0.32))),
+                colour: ((0.09, 0.17, 0.08), (0.07, 0.16, 0.075)),
+            )],
+            fruit: [(
+                on: Ground(0.06), count: 1, from: 0.5, length: 0.17, across: 0.23, outline: [0.35, 0.75, 0.97, 1.0, 0.93, 0.72, 0.38, 0.04], sides: 22, ribs: 0.12,
+                unripe: ((0.6, 0.62, 0.4), (0.65, 0.65, 0.45)), ripe: ((0.66, 0.62, 0.44), (0.78, 0.74, 0.58)),
+            )],
+        ),
+        // Celery: tall pale stalks standing close together, their leaves at the top.
+        "celery": (
+            leaves: [(
+                on: Crown(0.022), count: 12, length: 0.48, width: 0.13, outline: [0.35, 1.0, 0.8, 0.55, 0.05], steps: 4,
+                rise: (58.0, 86.0), bend: 26.0, cup: 11.0,
+                stalk: Some((share: 0.62, radius: 0.0075, bend: 6.0, colour: (0.3, 0.43, 0.16))),
+                leaflets: Some((pairs: 2, length: 0.2, sizes: [1.0, 1.0], splay: 62.0, end: 1.15)),
+                colour: ((0.085, 0.2, 0.04), (0.085, 0.2, 0.04)),
+            )],
+        ),
+        // Chamomile: feathery leaves on thin stems, small white daisies whose petals hang a little.
+        "chamomile": (
+            stem: Some((count: 9, height: 0.42, radius: 0.0018, lean: 18.0, colour: (0.13, 0.22, 0.07))),
+            leaves: [(
+                on: Stem(from: 0.05, to: 0.8), count: 27, length: 0.07, width: 0.03, outline: [0.3, 1.0, 0.05], steps: 1,
+                rise: (24.0, 58.0), bend: 24.0, cup: 6.0,
+                stalk: Some((share: 0.15, radius: 0.0009, colour: (0.1, 0.2, 0.06))),
+                leaflets: Some((pairs: 4, length: 0.34, sizes: [0.8, 1.0, 0.7], splay: 48.0, end: 0.7)),
+                colour: ((0.085, 0.18, 0.05), (0.085, 0.18, 0.05)),
+            )],
+            flowers: [(
+                on: Top(0.0), count: 9, from: 0.5, to: 2.0, petals: 13, size: 0.03, petal_width: 0.28, open: -0.12,
+                colour: (0.85, 0.85, 0.8), eye: (0.2, 0.34), eye_colour: (0.78, 0.42, 0.02),
+            )],
+        ),
+        // Chard: large glossy leaves on broad white stalks.
+        "chard": (
+            leaves: [(
+                on: Crown(0.018), count: 10, length: 0.44, width: 0.36, outline: [0.35, 0.85, 1.0, 0.95, 0.7, 0.15], steps: 6,
+                rise: (46.0, 82.0), bend: 36.0, cup: 9.0, ruffle: 0.09,
+                stalk: Some((share: 0.38, radius: 0.0085, bend: 10.0, nod: 4.0, colour: (0.68, 0.66, 0.52))),
+                colour: ((0.07, 0.15, 0.035), (0.045, 0.13, 0.028)),
+            )],
+        ),
+        // Chive: a clump of thin round leaves, purple flowers like small balls.
+        "chive": (
+            leaves: [(
+                on: Crown(0.024), count: 44, length: 0.3, width: 0.012, outline: [1.0, 1.0, 0.7, 0.05], steps: 3,
+                rise: (62.0, 88.0), bend: 24.0, cup: 34.0, sizes: [0.85, 1.0, 1.0, 0.95],
+                colour: ((0.07, 0.18, 0.05), (0.055, 0.155, 0.045)),
+            )],
+            flowers: [(
+                on: Crown(reach: 0.05, height: 0.31), count: 7, from: 0.5, to: 0.95, petals: 11, rows: 3, size: 0.032, petal_width: 0.3, open: 1.0,
+                colour: (0.5, 0.24, 0.56), eye: (0.3, 0.5), eye_colour: (0.4, 0.18, 0.45),
+            )],
+        ),
+        // Corn: long arching leaves to one side and the other, an ear or two at half height, a tassel on top.
+        "corn": (
+            stem: Some((count: 1, height: 1.75, radius: 0.0125, lean: 1.2, colour: (0.15, 0.24, 0.07))),
+            leaves: [(
+                on: Stem(from: 0.06, to: 0.9, opposite: true), count: 12, length: 0.72, width: 0.105, outline: [0.75, 1.0, 1.0, 0.9, 0.75, 0.5, 0.05], steps: 7,
+                rise: (40.0, 66.0), bend: 115.0, cup: 20.0, ruffle: 0.12, sizes: [0.65, 1.0, 1.0, 0.95, 0.6],
+                colour: ((0.075, 0.17, 0.04), (0.085, 0.2, 0.045)),
+            )],
+            fruit: [(
+                on: Stem(from: 0.42, to: 0.52, rise: 68.0), count: 2, from: 0.7, length: 0.24, across: 0.058, outline: [0.5, 0.95, 1.0, 0.9, 0.6, 0.2], sides: 8,
+                unripe: ((0.13, 0.25, 0.06), (0.2, 0.33, 0.09)), ripe: ((0.17, 0.27, 0.07), (0.3, 0.36, 0.12)),
+                stub: Some((0.28, 0.13, 0.04)),
+            )],
+            tassel: Some((from: 0.55, count: 9, length: 0.24, colour: (0.42, 0.34, 0.13))),
+        ),
+        // Cucumber: vines along the ground, the fruit on its side among the leaves.
+        "cucumber": (
+            runner: Some((count: 2, length: 0.8, radius: 0.0045, curl: 110.0, colour: (0.14, 0.22, 0.07))),
+            leaves: [(
+                on: Runner, count: 18, length: 0.3, width: 0.62, outline: [0.6, 1.0, 0.95, 0.7, 0.35, 0.05], steps: 5,
+                rise: (60.0, 82.0), bend: 24.0, cup: -6.0, ruffle: 0.04, notch: 0.16,
+                stalk: Some((share: 0.45, radius: 0.003, bend: 10.0, nod: 66.0, colour: (0.16, 0.25, 0.08))),
+                colour: ((0.06, 0.15, 0.036), (0.06, 0.15, 0.036)),
+            )],
+            flowers: [(
+                on: Runner(0.1), count: 4, from: 0.4, to: 0.98, petals: 5, size: 0.045, petal_width: 0.55, open: 0.3,
+                colour: (0.85, 0.5, 0.02), eye: (0.12, 0.2), eye_colour: (0.8, 0.5, 0.03),
+            )],
+            fruit: [(
+                on: Runner(lying: true), count: 4, from: 0.6, length: 0.2, across: 0.045, outline: [0.35, 0.85, 1.0, 1.0, 0.95, 0.4], sides: 8, uneven: 0.5,
+                unripe: ((0.08, 0.18, 0.035), (0.12, 0.24, 0.05)), ripe: ((0.04, 0.11, 0.02), (0.07, 0.16, 0.03)),
+            )],
+        ),
+        // Dandelion: a flat rosette of leaves toothed like a saw, yellow flowers on hollow stalks.
+        "dandelion": (
+            leaves: [(
+                on: Crown(0.006), count: 14, length: 0.17, width: 0.2, outline: [0.25, 0.45, 0.6, 0.75, 0.9, 1.0, 0.85, 0.1], steps: 7,
+                rise: (8.0, 58.0), bend: 30.0, cup: 8.0, notch: 0.55,
+                colour: ((0.12, 0.2, 0.06), (0.06, 0.16, 0.034)),
+            )],
+            flowers: [(
+                on: Crown(reach: 0.05, height: 0.15), count: 4, from: 0.5, to: 2.0, petals: 14, rows: 2, size: 0.04, petal_width: 0.2, open: 0.25,
+                colour: (0.9, 0.55, 0.01), eye: (0.16, 0.14), eye_colour: (0.85, 0.42, 0.01),
+            )],
+        ),
+        // Dill: one stem with thread-like leaves, a flat yellow umbel on top.
+        "dill": (
+            stem: Some((count: 1, height: 0.8, radius: 0.0038, lean: 2.0, colour: (0.13, 0.22, 0.1))),
+            leaves: [(
+                on: Stem(from: 0.03, to: 0.88), count: 12, length: 0.24, width: 0.02, outline: [0.3, 1.0, 0.05], steps: 1,
+                rise: (24.0, 62.0), bend: 26.0, cup: 6.0, sizes: [0.9, 1.1, 0.9, 0.5],
+                stalk: Some((share: 0.24, radius: 0.0013, colour: (0.12, 0.22, 0.1))),
+                leaflets: Some((pairs: 7, length: 0.36, sizes: [1.0, 1.0, 0.7, 0.4], splay: 44.0, end: 0.7)),
+                colour: ((0.08, 0.17, 0.075), (0.08, 0.17, 0.075)),
+            )],
+            flowers: [(
+                on: Top(0.0), count: 1, from: 0.7, to: 2.0, petals: 17, rows: 2, size: 0.11, petal_width: 0.035, open: 0.7,
+                colour: (0.36, 0.4, 0.05), eye: (0.05, 0.05), eye_colour: (0.4, 0.42, 0.06),
+            )],
+        ),
+        // Eggplant: a dark-stemmed bush with soft grey-green leaves, lilac flowers and hanging purple fruit.
+        "eggplant": (
+            stem: Some((count: 3, height: 0.68, radius: 0.0075, lean: 17.0, colour: (0.075, 0.085, 0.05))),
+            leaves: [(
+                on: Stem(from: 0.22, to: 1.0), count: 33, length: 0.27, width: 0.5, outline: [0.45, 0.95, 1.0, 0.75, 0.45, 0.05], steps: 5,
+                rise: (12.0, 46.0), bend: 34.0, cup: 9.0, ruffle: 0.04, notch: 0.1, sizes: [1.0, 1.05, 0.95, 0.6],
+                stalk: Some((share: 0.26, radius: 0.003, nod: 16.0, colour: (0.09, 0.09, 0.07))),
+                colour: ((0.075, 0.145, 0.06), (0.085, 0.165, 0.065)),
+            )],
+            flowers: [(
+                on: Stem(from: 0.6, to: 0.95, reach: 0.05), count: 4, from: 0.45, to: 0.97, petals: 5, size: 0.042, petal_width: 0.55, open: 0.15,
+                colour: (0.32, 0.14, 0.5), eye: (0.13, 0.4), eye_colour: (0.8, 0.5, 0.03),
+            )],
+            fruit: [(
+                on: Hanging(from: 0.35, to: 0.8, reach: 0.06, drop: 0.03, bunch: 1), count: 4, from: 0.62, length: 0.19, across: 0.085, outline: [0.35, 0.62, 0.85, 1.0, 0.92, 0.3], sides: 9, uneven: 0.4,
+                unripe: ((0.09, 0.12, 0.05), (0.05, 0.015, 0.05)), ripe: ((0.03, 0.006, 0.03), (0.022, 0.004, 0.024)),
+            )],
+        ),
+        // Flax: thin stems, a blue flower on each, then a seed boll. It stands hundreds to the square metre, so
+        // three stems are drawn as one plant.
+        "flax": (
+            stem: Some((count: 3, height: 0.7, radius: 0.0016, lean: 4.0, colour: (0.14, 0.24, 0.09))),
+            leaves: [(
+                on: Stem(from: 0.1, to: 0.95), count: 24, length: 0.034, width: 0.14, outline: [0.3, 1.0, 0.05], steps: 1,
+                rise: (35.0, 60.0), bend: 10.0, cup: 11.0,
+                colour: ((0.11, 0.21, 0.08), (0.11, 0.21, 0.08)),
+            )],
+            flowers: [(
+                on: Top(0.0), count: 1, from: 0.55, to: 0.92, petals: 5, size: 0.028, petal_width: 0.7, open: 0.35,
+                colour: (0.12, 0.2, 0.62), eye: (0.12, 0.2), eye_colour: (0.5, 0.55, 0.6),
+            )],
+            fruit: [(
+                on: Top, count: 1, from: 0.85, length: 0.009, across: 0.008, outline: [0.5, 1.0, 0.9, 0.1], sides: 5,
+                unripe: ((0.2, 0.28, 0.08), (0.2, 0.28, 0.08)), ripe: ((0.4, 0.26, 0.09), (0.4, 0.26, 0.09)),
+            )],
+        ),
+        // Garlic: strap leaves folded along the middle, the neck of the bulb at the soil.
+        "garlic": (
+            leaves: [(
+                on: Crown(0.008), count: 8, length: 0.5, width: 0.045, outline: [1.0, 1.0, 0.85, 0.65, 0.35, 0.02], steps: 5,
+                rise: (38.0, 84.0), bend: 62.0, cup: 26.0,
+                colour: ((0.16, 0.24, 0.12), (0.1, 0.2, 0.09)),
+            )],
+            fruit: [(
+                on: Ground(-0.02), count: 1, from: 0.0, length: 0.07, across: 0.03, outline: [1.0, 0.85, 0.6, 0.5], sides: 6,
+                unripe: ((0.6, 0.55, 0.5), (0.3, 0.38, 0.2)), ripe: ((0.62, 0.55, 0.52), (0.3, 0.38, 0.2)),
+            )],
+        ),
+        // Kale: long ruffled grey-green leaves up a short thick stem.
+        "kale": (
+            stem: Some((count: 1, height: 0.22, radius: 0.012, lean: 5.0, colour: (0.22, 0.3, 0.14))),
+            leaves: [(
+                on: Stem(from: 0.15, to: 1.0), count: 17, length: 0.34, width: 0.36, outline: [0.25, 0.7, 0.95, 1.0, 0.9, 0.65, 0.15], steps: 9,
+                rise: (14.0, 78.0), bend: 44.0, cup: 17.0, ruffle: 0.12, notch: 0.22,
+                stalk: Some((share: 0.32, radius: 0.004, bend: 14.0, nod: 4.0, colour: (0.25, 0.34, 0.18))),
+                colour: ((0.055, 0.115, 0.055), (0.05, 0.12, 0.05)),
+            )],
+        ),
+        // Leek: a white shaft, its blue-green leaves folded and fanned to two sides.
+        "leek": (
+            stem: Some((count: 1, height: 0.2, radius: 0.017, lean: 1.0, colour: (0.45, 0.5, 0.3))),
+            leaves: [(
+                on: Stem(from: 0.55, to: 1.0, opposite: true), count: 10, length: 0.46, width: 0.085, outline: [0.8, 1.0, 0.95, 0.75, 0.45, 0.03], steps: 6,
+                rise: (30.0, 80.0), bend: 66.0, cup: 29.0, sizes: [0.85, 1.0, 1.0, 0.8],
+                colour: ((0.13, 0.21, 0.11), (0.06, 0.135, 0.085)),
+            )],
+        ),
+        // Lemongrass: a dense clump of long narrow leaves arching over.
+        "lemongrass": (
+            leaves: [(
+                on: Crown(0.055), count: 46, length: 0.95, width: 0.016, outline: [1.0, 1.0, 0.9, 0.7, 0.4, 0.02], steps: 5,
+                rise: (44.0, 86.0), bend: 88.0, cup: 23.0, sizes: [0.8, 1.0, 1.0, 0.9],
+                colour: ((0.21, 0.27, 0.12), (0.13, 0.23, 0.07)),
+            )],
+        ),
+        // Lentil: thin stems, leaves of five small pairs, flat pods that dry brown.
+        "lentil": (
+            stem: Some((count: 2, height: 0.36, radius: 0.002, lean: 17.0, colour: (0.14, 0.22, 0.08))),
+            leaves: [(
+                on: Stem(from: 0.1, to: 1.0), count: 10, length: 0.09, width: 0.12, outline: [0.4, 1.0, 0.1], steps: 1,
+                rise: (20.0, 58.0), bend: 16.0, cup: 9.0,
+                stalk: Some((share: 0.1, radius: 0.0008, colour: (0.13, 0.22, 0.08))),
+                leaflets: Some((pairs: 4, length: 0.28, sizes: [1.0, 1.0, 0.8], splay: 62.0, end: 0.6)),
+                colour: ((0.085, 0.18, 0.055), (0.085, 0.18, 0.055)),
+            )],
+            flowers: [(
+                on: Stem(from: 0.4, to: 0.95, reach: 0.016), count: 2, from: 0.42, to: 0.85, petals: 4, size: 0.012, petal_width: 0.7, open: 0.8,
+                colour: (0.75, 0.75, 0.85), eye: (0.12, 0.2), eye_colour: (0.4, 0.4, 0.6),
+            )],
+            fruit: [(
+                on: Hanging(from: 0.35, to: 0.9, reach: 0.014, drop: 0.006, bunch: 1), count: 3, from: 0.62, length: 0.015, across: 0.01, outline: [0.3, 1.0, 0.9, 0.1], sides: 5, uneven: 0.3,
+                unripe: ((0.12, 0.24, 0.07), (0.12, 0.24, 0.07)), ripe: ((0.42, 0.3, 0.13), (0.42, 0.3, 0.13)),
+            )],
+        ),
+        // Lettuce: an open head, its heart paler than its outer leaves.
+        "lettuce": (
+            leaves: [(
+                on: Crown(0.014), count: 21, length: 0.2, width: 0.82, outline: [0.2, 0.45, 0.75, 0.97, 1.0, 0.92, 0.45], steps: 6,
+                rise: (24.0, 86.0), bend: 34.0, cup: 23.0, ruffle: 0.1, sizes: [1.0, 1.05, 1.0, 0.85, 0.65],
+                colour: ((0.27, 0.35, 0.13), (0.115, 0.25, 0.04)), heart: Some((0.3, 0.4, 0.1)),
+            )],
+        ),
+        // Mint: many upright stems with toothed leaves all the way up, lilac flowers at their ends.
+        "mint": (
+            stem: Some((count: 9, height: 0.38, radius: 0.0026, lean: 15.0, colour: (0.16, 0.13, 0.07))),
+            leaves: [(
+                on: Stem(from: 0.12, to: 1.0), count: 76, length: 0.072, width: 0.56, outline: [0.45, 1.0, 0.85, 0.03], steps: 3,
+                rise: (8.0, 44.0), bend: 30.0, cup: 9.0, ruffle: 0.05, sizes: [1.0, 1.1, 1.0, 0.45],
+                colour: ((0.06, 0.17, 0.045), (0.07, 0.19, 0.05)),
+            )],
+            flowers: [(
+                on: Top(0.0), count: 4, from: 0.88, to: 2.0, petals: 9, rows: 2, size: 0.026, petal_width: 0.4, open: 0.9,
+                colour: (0.48, 0.34, 0.6), eye: (0.2, 0.9), eye_colour: (0.35, 0.25, 0.42),
+            )],
+        ),
+        // Okra: a tall stem with leaves like hands, pale yellow flowers with a dark eye, pods that point up.
+        "okra": (
+            stem: Some((count: 1, height: 1.25, radius: 0.012, lean: 2.0, colour: (0.17, 0.2, 0.07))),
+            leaves: [(
+                on: Stem(from: 0.12, to: 0.98), count: 13, length: 0.42, width: 0.5, outline: [0.7, 1.0, 1.0, 0.9, 0.75, 0.5, 0.05], steps: 7,
+                rise: (18.0, 55.0), bend: 26.0, cup: 7.0, notch: 0.42, sizes: [0.9, 1.1, 1.0, 0.55],
+                stalk: Some((share: 0.46, radius: 0.0038, bend: 4.0, nod: 34.0, colour: (0.17, 0.22, 0.08))),
+                colour: ((0.07, 0.155, 0.04), (0.08, 0.175, 0.045)),
+            )],
+            flowers: [(
+                on: Stem(from: 0.78, to: 0.98, reach: 0.05), count: 2, from: 0.5, to: 1.1, petals: 5, size: 0.085, petal_width: 0.6, open: 0.5,
+                colour: (0.85, 0.7, 0.25), eye: (0.14, 0.3), eye_colour: (0.25, 0.015, 0.03),
+            )],
+            fruit: [(
+                on: Stem(from: 0.4, to: 0.9, rise: 66.0), count: 6, from: 0.6, length: 0.13, across: 0.024, outline: [0.85, 1.0, 0.9, 0.65, 0.35, 0.06], sides: 10, ribs: 0.12, uneven: 0.4,
+                unripe: ((0.13, 0.26, 0.06), (0.15, 0.28, 0.07)), ripe: ((0.14, 0.27, 0.06), (0.17, 0.3, 0.08)),
+            )],
+        ),
+        // Onion: hollow upright leaves, the bulb swelling half out of the soil.
+        "onion": (
+            leaves: [(
+                on: Crown(0.006), count: 8, length: 0.46, width: 0.024, outline: [1.0, 1.0, 0.95, 0.8, 0.5, 0.04], steps: 5,
+                rise: (58.0, 86.0), bend: 30.0, cup: 40.0,
+                colour: ((0.16, 0.25, 0.11), (0.07, 0.17, 0.075)),
+            )],
+            fruit: [(
+                on: Ground(-0.035), count: 1, from: 0.35, length: 0.07, across: 0.075, outline: [0.3, 0.85, 1.0, 0.8, 0.32, 0.16], sides: 9,
+                unripe: ((0.5, 0.42, 0.24), (0.24, 0.32, 0.13)), ripe: ((0.5, 0.22, 0.055), (0.5, 0.27, 0.09)),
+            )],
+        ),
+        // Palm: a young one under a crown of feather fronds; the trunk with the feet of the old ones.
+        "palm": (
+            stem: Some((count: 1, height: 1.5, radius: 0.12, lean: 6.0, colour: (0.17, 0.12, 0.07))),
+            leaves: [(
+                on: Stem(from: 0.94, to: 1.0), count: 15, length: 1.75, width: 0.028, outline: [0.6, 1.0, 0.8, 0.45, 0.03], steps: 1,
+                rise: (2.0, 82.0), bend: 84.0, cup: 6.0, sizes: [0.9, 1.0, 1.0, 1.0, 0.75],
+                stalk: Some((share: 0.18, radius: 0.012, bend: 3.0, colour: (0.2, 0.26, 0.08))),
+                leaflets: Some((pairs: 24, length: 0.27, sizes: [0.55, 1.0, 1.0, 0.9, 0.5], splay: 58.0, end: 0.6)),
+                colour: ((0.06, 0.16, 0.034), (0.07, 0.18, 0.036)),
+            )],
+        ),
+        // Parsley: a dense tuft of curled leaves on long stalks.
+        "parsley": (
+            leaves: [(
+                on: Crown(0.01), count: 15, length: 0.26, width: 0.19, outline: [0.15, 0.9, 0.55, 1.0, 0.3], steps: 4,
+                rise: (34.0, 82.0), bend: 26.0, cup: 17.0, ruffle: 0.12,
+                stalk: Some((share: 0.5, radius: 0.0016, bend: 14.0, colour: (0.13, 0.27, 0.06))),
+                leaflets: Some((pairs: 2, length: 0.27, sizes: [1.0, 0.9], splay: 62.0, end: 1.1)),
+                colour: ((0.055, 0.165, 0.03), (0.055, 0.165, 0.03)),
+            )],
+        ),
+        // Parsnip: tall leaves of four broad pairs, the root's pale shoulder at the soil.
+        "parsnip": (
+            leaves: [(
+                on: Crown(0.008), count: 8, length: 0.44, width: 0.13, outline: [0.4, 1.0, 0.85, 0.5, 0.05], steps: 3,
+                rise: (46.0, 84.0), bend: 34.0, cup: 9.0,
+                stalk: Some((share: 0.36, radius: 0.0035, bend: 8.0, colour: (0.2, 0.31, 0.1))),
+                leaflets: Some((pairs: 4, length: 0.24, sizes: [0.95, 1.0, 0.85], splay: 66.0, end: 1.05)),
+                colour: ((0.07, 0.175, 0.035), (0.07, 0.175, 0.035)),
+            )],
+            fruit: [(
+                on: Ground(-0.018), count: 1, from: 0.6, length: 0.03, across: 0.055, outline: [1.0, 1.0, 0.85, 0.4], sides: 8,
+                unripe: ((0.55, 0.47, 0.28), (0.4, 0.4, 0.2)), ripe: ((0.62, 0.52, 0.32), (0.45, 0.42, 0.22)),
+            )],
+        ),
+        // Pea: thin stems up a stick, leaves in pairs, white flowers, pods.
+        "pea": (
+            stake: Some((0.85, 0.0035)),
+            stem: Some((count: 1, height: 0.8, radius: 0.003, lean: 4.0, colour: (0.12, 0.22, 0.08))),
+            leaves: [(
+                on: Stem(from: 0.08, to: 1.0), count: 11, length: 0.17, width: 0.2, outline: [0.5, 1.0, 0.85, 0.1], steps: 2,
+                rise: (14.0, 48.0), bend: 36.0, cup: 10.0,
+                stalk: Some((share: 0.18, radius: 0.0015, colour: (0.13, 0.23, 0.09))),
+                leaflets: Some((pairs: 2, length: 0.36, sizes: [1.0, 0.9], splay: 64.0, end: 0.55)),
+                colour: ((0.085, 0.19, 0.07), (0.085, 0.19, 0.07)),
+            )],
+            flowers: [(
+                on: Stem(from: 0.55, to: 0.95, reach: 0.04), count: 3, from: 0.45, to: 0.9, petals: 4, size: 0.026, petal_width: 0.7, open: 0.9,
+                colour: (0.85, 0.85, 0.8), eye: (0.12, 0.2), eye_colour: (0.6, 0.7, 0.4),
+            )],
+            fruit: [(
+                on: Hanging(from: 0.4, to: 0.85, reach: 0.03, drop: 0.01, bunch: 1), count: 4, from: 0.65, length: 0.07, across: 0.014, outline: [0.3, 0.9, 1.0, 0.95, 0.2], sides: 5,
+                unripe: ((0.12, 0.26, 0.07), (0.12, 0.26, 0.07)), ripe: ((0.14, 0.29, 0.07), (0.14, 0.29, 0.07)),
+            )],
+        ),
+        // Peanut: a low spreading bush, leaves of two pairs, small yellow flowers near the ground; its pods are under it.
+        "peanut": (
+            stem: Some((count: 6, height: 0.34, radius: 0.0035, lean: 38.0, colour: (0.14, 0.19, 0.07))),
+            leaves: [(
+                on: Stem(from: 0.15, to: 1.0), count: 38, length: 0.13, width: 0.2, outline: [0.45, 0.95, 1.0, 0.7, 0.1], steps: 2,
+                rise: (28.0, 60.0), bend: 16.0, cup: 9.0,
+                stalk: Some((share: 0.45, radius: 0.0014, nod: 14.0, colour: (0.14, 0.22, 0.07))),
+                leaflets: Some((pairs: 2, length: 0.42, sizes: [1.0, 1.0], splay: 58.0, end: 0.12)),
+                colour: ((0.07, 0.17, 0.037), (0.07, 0.17, 0.037)),
+            )],
+            flowers: [(
+                on: Stem(from: 0.1, to: 0.45, reach: 0.025), count: 6, from: 0.35, to: 0.9, petals: 4, size: 0.024, petal_width: 0.7, open: 0.6,
+                colour: (0.85, 0.5, 0.015), eye: (0.12, 0.2), eye_colour: (0.8, 0.4, 0.02),
+            )],
+        ),
+        // Pepper: a small branching bush, its blocky fruit going from green to red.
+        "pepper": (
+            stem: Some((count: 3, height: 0.55, radius: 0.006, lean: 16.0, colour: (0.11, 0.19, 0.06))),
+            leaves: [(
+                on: Stem(from: 0.3, to: 1.0), count: 26, length: 0.16, width: 0.42, outline: [0.2, 0.9, 1.0, 0.6, 0.02], steps: 4,
+                rise: (15.0, 45.0), bend: 35.0, cup: 10.0,
+                stalk: Some((share: 0.25, radius: 0.002, nod: 20.0, colour: (0.12, 0.2, 0.06))),
+                colour: ((0.045, 0.125, 0.03), (0.055, 0.15, 0.035)),
+            )],
+            fruit: [(
+                on: Hanging(from: 0.45, to: 0.9, reach: 0.04, drop: 0.02, bunch: 1), count: 6, from: 0.65, length: 0.09, across: 0.07, outline: [0.55, 1.0, 0.98, 0.85, 0.65, 0.15], sides: 8, ribs: 0.1, uneven: 0.7,
+                unripe: ((0.07, 0.2, 0.03), (0.07, 0.2, 0.03)), ripe: ((0.55, 0.03, 0.015), (0.6, 0.05, 0.015)),
+            )],
+        ),
+        // Pineapple: a rosette of stiff folded leaves, the fruit on a stalk out of its middle with its own tuft of leaves.
+        "pineapple": (
+            leaves: [(
+                on: Crown(0.03), count: 32, length: 0.62, width: 0.075, outline: [1.0, 1.0, 0.85, 0.6, 0.3, 0.02], steps: 5,
+                rise: (16.0, 80.0), bend: 34.0, cup: 32.0, sizes: [0.8, 1.0, 1.0, 0.75],
+                colour: ((0.13, 0.2, 0.09), (0.08, 0.17, 0.07)),
+            )],
+            fruit: [(
+                on: Stalk(height: 0.3, radius: 0.012, colour: (0.13, 0.2, 0.09)), count: 1, from: 0.7, length: 0.19, across: 0.12, outline: [0.72, 0.95, 1.0, 0.98, 0.85, 0.55], sides: 12,
+                unripe: ((0.16, 0.22, 0.07), (0.14, 0.24, 0.08)), ripe: ((0.62, 0.32, 0.04), (0.42, 0.3, 0.05)),
+                plume: Some((14, 0.14, 0.14, (0.1, 0.2, 0.08))),
+            )],
+        ),
+        // Potato: a sprawling bush of leaves in leaflets, with white and lilac flowers before the tops die back.
+        "potato": (
+            stem: Some((count: 5, height: 0.42, radius: 0.0055, lean: 26.0, colour: (0.13, 0.2, 0.07))),
+            leaves: [(
+                on: Stem(from: 0.12, to: 1.0), count: 32, length: 0.21, width: 0.3, outline: [0.35, 1.0, 0.75, 0.04], steps: 3,
+                rise: (18.0, 45.0), bend: 45.0, cup: 10.0, sizes: [1.0, 1.05, 1.0, 0.75],
+                stalk: Some((share: 0.22, radius: 0.002, colour: (0.12, 0.2, 0.06))),
+                leaflets: Some((pairs: 3, length: 0.36, sizes: [0.65, 0.85, 1.0], splay: 72.0, end: 1.25)),
+                colour: ((0.06, 0.138, 0.034), (0.06, 0.138, 0.034)),
+            )],
+            flowers: [(
+                on: Top(0.0), count: 3, from: 0.55, to: 0.93, petals: 5, size: 0.032, petal_width: 0.6, open: 0.1,
+                colour: (0.75, 0.68, 0.82), eye: (0.12, 0.25), eye_colour: (0.8, 0.45, 0.03),
+            )],
+        ),
+        // Pumpkin: vines over the ground, broad leaves held up on stalks, large yellow flowers, ribbed fruit.
+        "pumpkin": (
+            runner: Some((count: 3, length: 0.95, radius: 0.007, curl: 130.0, colour: (0.14, 0.22, 0.07))),
+            leaves: [(
+                on: Runner, count: 20, length: 0.44, width: 0.6, outline: [0.55, 0.95, 1.0, 0.75, 0.3], steps: 5,
+                rise: (66.0, 82.0), bend: 26.0, cup: -7.0, ruffle: 0.05,
+                stalk: Some((share: 0.52, radius: 0.0045, bend: 10.0, nod: 74.0, colour: (0.17, 0.25, 0.09))),
+                colour: ((0.07, 0.155, 0.04), (0.075, 0.17, 0.042)),
+            )],
+            flowers: [(
+                on: Runner(0.16), count: 3, from: 0.45, to: 0.92, petals: 5, size: 0.13, petal_width: 0.55, open: 0.7,
+                colour: (0.85, 0.4, 0.01), eye: (0.08, 0.2), eye_colour: (0.8, 0.45, 0.02),
+            )],
+            fruit: [(
+                on: Runner(lying: false), count: 2, from: 0.7, length: 0.21, across: 0.3, outline: [0.35, 0.86, 1.0, 0.98, 0.78, 0.22], sides: 20, ribs: 0.07, uneven: 0.4,
+                unripe: ((0.12, 0.2, 0.04), (0.16, 0.24, 0.05)), ripe: ((0.62, 0.2, 0.02), (0.72, 0.24, 0.025)),
+                stub: Some((0.2, 0.2, 0.08)),
+            )],
+        ),
+        // Radish: a small tuft of toothed leaves over a red root no larger than a marble.
+        "radish": (
+            leaves: [(
+                on: Crown(0.01), count: 7, length: 0.15, width: 0.34, outline: [0.3, 0.55, 0.7, 1.0, 0.9, 0.1], steps: 5,
+                rise: (35.0, 75.0), bend: 45.0, cup: 7.0, ruffle: 0.05, notch: 0.3,
+                stalk: Some((share: 0.25, radius: 0.002, bend: 10.0, colour: (0.3, 0.28, 0.16))),
+                colour: ((0.1, 0.17, 0.05), (0.09, 0.2, 0.045)),
+            )],
+            fruit: [(
+                on: Ground(-0.012), count: 1, from: 0.5, length: 0.026, across: 0.028, outline: [0.6, 1.0, 0.95, 0.35], sides: 7,
+                unripe: ((0.5, 0.05, 0.1), (0.5, 0.05, 0.1)), ripe: ((0.55, 0.02, 0.07), (0.55, 0.02, 0.07)),
+            )],
+        ),
+        // Rosemary: woody stems with sprigs of narrow dark needles, small pale blue flowers.
+        "rosemary": (
+            stem: Some((count: 9, height: 0.62, radius: 0.004, lean: 21.0, colour: (0.17, 0.13, 0.08))),
+            leaves: [(
+                on: Stem(from: 0.16, to: 1.0), count: 48, length: 0.2, width: 0.05, outline: [0.8, 1.0, 0.1], steps: 1,
+                rise: (34.0, 70.0), bend: 6.0, cup: 17.0, sizes: [1.1, 1.0, 0.8, 0.55],
+                stalk: Some((share: 0.06, radius: 0.0022, colour: (0.16, 0.17, 0.09))),
+                leaflets: Some((pairs: 6, length: 0.24, sizes: [1.0, 1.0, 0.9, 0.6], splay: 46.0, end: 0.5)),
+                colour: ((0.07, 0.14, 0.068), (0.07, 0.14, 0.068)),
+            )],
+            flowers: [(
+                on: Stem(from: 0.45, to: 0.92, reach: 0.014), count: 8, from: 0.5, to: 0.95, petals: 4, size: 0.016, petal_width: 0.6, open: 0.5,
+                colour: (0.25, 0.3, 0.68), eye: (0.15, 0.3), eye_colour: (0.5, 0.5, 0.75),
+            )],
+        ),
+        // Sage: a low bush of long grey-green leaves, violet flowers.
+        "sage": (
+            stem: Some((count: 9, height: 0.42, radius: 0.0034, lean: 25.0, colour: (0.17, 0.15, 0.1))),
+            leaves: [(
+                on: Stem(from: 0.2, to: 1.0), count: 78, length: 0.1, width: 0.35, outline: [0.5, 1.0, 0.95, 0.6, 0.08], steps: 3,
+                rise: (12.0, 58.0), bend: 26.0, cup: 11.0, sizes: [1.0, 1.1, 1.0, 0.6],
+                stalk: Some((share: 0.16, radius: 0.0012, colour: (0.2, 0.24, 0.16))),
+                colour: ((0.165, 0.22, 0.135), (0.165, 0.22, 0.135)),
+            )],
+            flowers: [(
+                on: Top(0.0), count: 4, from: 0.7, to: 0.93, petals: 7, rows: 2, size: 0.03, petal_width: 0.45, open: 0.9,
+                colour: (0.2, 0.12, 0.5), eye: (0.2, 0.9), eye_colour: (0.14, 0.1, 0.25),
+            )],
+        ),
+        // Soybean: one upright stem, leaves in threes, pods in bunches that dry brown.
+        "soybean": (
+            stem: Some((count: 1, height: 0.72, radius: 0.0045, lean: 3.0, colour: (0.16, 0.2, 0.08))),
+            leaves: [(
+                on: Stem(from: 0.12, to: 1.0), count: 15, length: 0.22, width: 0.27, outline: [0.5, 1.0, 0.85, 0.5, 0.03], steps: 3,
+                rise: (24.0, 58.0), bend: 24.0, cup: 7.0, sizes: [1.0, 1.05, 0.95, 0.6],
+                stalk: Some((share: 0.5, radius: 0.0019, bend: 4.0, nod: 30.0, colour: (0.14, 0.21, 0.07))),
+                leaflets: Some((pairs: 1, length: 0.42, splay: 78.0, end: 1.05)),
+                colour: ((0.06, 0.155, 0.036), (0.06, 0.155, 0.036)),
+            )],
+            fruit: [(
+                on: Hanging(from: 0.2, to: 0.9, reach: 0.016, drop: 0.008, bunch: 3), count: 8, from: 0.6, length: 0.05, across: 0.011, outline: [0.35, 1.0, 0.8, 1.0, 0.75, 0.1], sides: 5, uneven: 0.2,
+                unripe: ((0.13, 0.24, 0.06), (0.13, 0.24, 0.06)), ripe: ((0.3, 0.21, 0.09), (0.32, 0.22, 0.1)),
+            )],
+        ),
+        // Spinach: a flat rosette of smooth dark leaves on short stalks.
+        "spinach": (
+            leaves: [(
+                on: Crown(0.01), count: 11, length: 0.2, width: 0.42, outline: [0.35, 0.95, 1.0, 0.75, 0.05], steps: 4,
+                rise: (28.0, 78.0), bend: 30.0, cup: 10.0, ruffle: 0.05,
+                stalk: Some((share: 0.42, radius: 0.0026, bend: 20.0, nod: 12.0, colour: (0.16, 0.26, 0.09))),
+                colour: ((0.05, 0.13, 0.035), (0.05, 0.14, 0.035)),
+            )],
+        ),
+        // Squash (courgette): one crown of very large leaves, the fruit lying round its middle.
+        "squash": (
+            leaves: [(
+                on: Crown(0.03), count: 15, length: 0.62, width: 0.42, outline: [0.55, 0.95, 1.0, 0.85, 0.6, 0.15], steps: 6,
+                rise: (40.0, 84.0), bend: 26.0, cup: -6.0, ruffle: 0.05, notch: 0.16, sizes: [1.0, 1.0, 0.9, 0.6],
+                stalk: Some((share: 0.55, radius: 0.0065, bend: 14.0, nod: 52.0, colour: (0.17, 0.25, 0.09))),
+                colour: ((0.055, 0.13, 0.036), (0.06, 0.145, 0.038)),
+            )],
+            flowers: [(
+                on: Crown(reach: 0.16, height: 0.2), count: 3, from: 0.4, to: 0.98, petals: 5, size: 0.13, petal_width: 0.55, open: 0.7,
+                colour: (0.85, 0.4, 0.01), eye: (0.08, 0.2), eye_colour: (0.8, 0.45, 0.02),
+            )],
+            fruit: [(
+                on: Crown(12.0), count: 4, from: 0.6, length: 0.24, across: 0.055, outline: [0.55, 0.8, 0.95, 1.0, 0.95, 0.4], sides: 9, uneven: 0.5,
+                unripe: ((0.05, 0.13, 0.025), (0.06, 0.15, 0.03)), ripe: ((0.045, 0.11, 0.02), (0.055, 0.13, 0.025)),
+            )],
+        ),
+        // Strawberry: leaves in threes on long stalks, white flowers, berries on arching stalks lying round the plant.
+        "strawberry": (
+            leaves: [(
+                on: Crown(0.012), count: 15, length: 0.22, width: 0.26, outline: [0.2, 0.85, 1.0, 0.75, 0.15], steps: 4,
+                rise: (35.0, 80.0), bend: 25.0, cup: 16.0,
+                stalk: Some((share: 0.6, radius: 0.0019, bend: 26.0, nod: 26.0, colour: (0.17, 0.24, 0.09))),
+                leaflets: Some((pairs: 1, length: 0.38, splay: 74.0, end: 1.1)),
+                colour: ((0.062, 0.152, 0.037), (0.062, 0.152, 0.037)),
+            )],
+            flowers: [(
+                on: Crown(reach: 0.09, height: 0.17), count: 4, from: 0.45, to: 0.97, petals: 5, size: 0.03, petal_width: 0.6, open: 0.2,
+                colour: (0.85, 0.85, 0.8), eye: (0.18, 0.2), eye_colour: (0.8, 0.55, 0.04),
+            )],
+            fruit: [(
+                on: Around(reach: 0.17, height: 0.09, colour: (0.17, 0.24, 0.09)), count: 5, from: 0.68, length: 0.04, across: 0.032, outline: [0.5, 1.0, 0.92, 0.6, 0.1], sides: 7, uneven: 1.0,
+                unripe: ((0.35, 0.42, 0.16), (0.45, 0.45, 0.2)), ripe: ((0.55, 0.015, 0.012), (0.6, 0.02, 0.015)),
+            )],
+        ),
+        // Sunflower: heart-shaped leaves up one thick stem, one head that nods.
+        "sunflower": (
+            stem: Some((count: 1, height: 1.6, radius: 0.0125, lean: 1.5, colour: (0.14, 0.23, 0.07))),
+            leaves: [(
+                on: Stem(from: 0.1, to: 0.93), count: 15, length: 0.34, width: 0.6, outline: [0.6, 1.0, 0.85, 0.5, 0.03], steps: 4,
+                rise: (18.0, 46.0), bend: 34.0, cup: 7.0, sizes: [0.8, 1.1, 1.0, 0.6],
+                stalk: Some((share: 0.34, radius: 0.0038, bend: 6.0, nod: 30.0, colour: (0.14, 0.23, 0.07))),
+                colour: ((0.065, 0.15, 0.036), (0.075, 0.175, 0.04)),
+            )],
+            flowers: [(
+                on: Top(62.0), count: 1, from: 0.6, to: 2.0, petals: 21, rows: 2, size: 0.3, petal_width: 0.2, open: 0.16,
+                colour: (0.86, 0.42, 0.01), eye: (0.3, 0.1), eye_colour: (0.055, 0.028, 0.012),
+            )],
+        ),
+        // Sweet potato: long vines with heart-shaped leaves held up on stalks.
+        "sweet_potato": (
+            runner: Some((count: 4, length: 0.85, radius: 0.0035, curl: 90.0, colour: (0.16, 0.12, 0.07))),
+            leaves: [(
+                on: Runner, count: 60, length: 0.22, width: 0.42, outline: [0.75, 1.0, 0.85, 0.5, 0.04], steps: 4,
+                rise: (52.0, 80.0), bend: 22.0, cup: 6.0,
+                stalk: Some((share: 0.5, radius: 0.0022, bend: 10.0, nod: 62.0, colour: (0.17, 0.12, 0.08))),
+                colour: ((0.06, 0.145, 0.04), (0.07, 0.165, 0.042)),
+            )],
+            flowers: [(
+                on: Runner(0.09), count: 2, from: 0.6, to: 0.95, petals: 5, size: 0.055, petal_width: 0.75, open: 0.6,
+                colour: (0.6, 0.42, 0.62), eye: (0.12, 0.1), eye_colour: (0.28, 0.05, 0.25),
+            )],
+        ),
+        // Thyme: thin woody stems lying outwards, tiny leaves, small lilac flowers.
+        "thyme": (
+            stem: Some((count: 11, height: 0.2, radius: 0.0013, lean: 40.0, colour: (0.17, 0.12, 0.07))),
+            leaves: [(
+                on: Stem(from: 0.12, to: 1.0), count: 27, length: 0.1, width: 0.14, outline: [0.6, 1.0, 0.1], steps: 1,
+                rise: (24.0, 72.0), bend: 10.0, cup: 11.0,
+                stalk: Some((share: 0.08, radius: 0.0009, colour: (0.17, 0.14, 0.08))),
+                leaflets: Some((pairs: 4, length: 0.19, sizes: [1.0, 1.0, 0.8], splay: 62.0, end: 0.9)),
+                colour: ((0.1, 0.17, 0.075), (0.1, 0.17, 0.075)),
+            )],
+            flowers: [(
+                on: Top(0.0), count: 7, from: 0.6, to: 0.92, petals: 5, size: 0.015, petal_width: 0.5, open: 0.7,
+                colour: (0.55, 0.28, 0.5), eye: (0.2, 0.5), eye_colour: (0.4, 0.2, 0.35),
+            )],
+        ),
+        // Tomato: tied to a stake, leaves in leaflets, trusses of four that ripen one after another.
+        "tomato": (
+            stake: Some((1.45, 0.009)),
+            stem: Some((count: 1, height: 1.35, radius: 0.0085, lean: 1.5, colour: (0.13, 0.22, 0.07))),
+            leaves: [(
+                on: Stem(from: 0.1, to: 1.0), count: 17, length: 0.34, width: 0.24, outline: [0.3, 1.0, 0.55, 0.5, 0.03], steps: 4,
+                rise: (2.0, 46.0), bend: 42.0, cup: 11.0, sizes: [0.9, 1.1, 1.0, 0.6],
+                stalk: Some((share: 0.2, radius: 0.0032, colour: (0.12, 0.2, 0.06))),
+                leaflets: Some((pairs: 3, length: 0.34, sizes: [0.7, 0.95, 1.0], splay: 66.0, end: 1.2)),
+                colour: ((0.055, 0.132, 0.034), (0.055, 0.132, 0.034)),
+            )],
+            fruit: [(
+                on: Hanging(from: 0.2, to: 0.75, reach: 0.07, drop: 0.05, bunch: 4), count: 4, from: 0.62, length: 0.055, across: 0.065, outline: [0.25, 0.8, 1.0, 0.95, 0.65, 0.1], sides: 8, uneven: 1.2,
+                unripe: ((0.16, 0.3, 0.06), (0.2, 0.34, 0.08)), ripe: ((0.55, 0.03, 0.015), (0.6, 0.035, 0.015)),
+            )],
+        ),
+        // Turnip: long lobed leaves, the root purple where it stands out of the soil.
+        "turnip": (
+            leaves: [(
+                on: Crown(0.01), count: 9, length: 0.32, width: 0.3, outline: [0.25, 0.45, 0.6, 0.95, 1.0, 0.6, 0.08], steps: 6,
+                rise: (38.0, 80.0), bend: 38.0, cup: 9.0, ruffle: 0.07, notch: 0.22,
+                stalk: Some((share: 0.34, radius: 0.0032, bend: 10.0, colour: (0.24, 0.33, 0.13))),
+                colour: ((0.08, 0.175, 0.045), (0.075, 0.18, 0.04)),
+            )],
+            fruit: [(
+                on: Ground(-0.035), count: 1, from: 0.45, length: 0.07, across: 0.085, outline: [0.4, 0.9, 1.0, 0.85, 0.3], sides: 9,
+                unripe: ((0.62, 0.6, 0.52), (0.36, 0.12, 0.22)), ripe: ((0.72, 0.68, 0.6), (0.3, 0.035, 0.14)),
+            )],
+        ),
+        // Watermelon: long vines with deeply cut leaves, one striped fruit.
+        "watermelon": (
+            runner: Some((count: 3, length: 1.0, radius: 0.0055, curl: 120.0, colour: (0.14, 0.22, 0.08))),
+            leaves: [(
+                on: Runner, count: 26, length: 0.3, width: 0.5, outline: [0.2, 0.6, 1.0, 0.75, 0.3], steps: 3,
+                rise: (58.0, 82.0), bend: 24.0, cup: -3.0,
+                stalk: Some((share: 0.4, radius: 0.003, bend: 10.0, nod: 62.0, colour: (0.16, 0.25, 0.09))),
+                leaflets: Some((pairs: 2, length: 0.36, sizes: [0.9, 1.0], splay: 58.0, end: 1.5)),
+                colour: ((0.07, 0.15, 0.05), (0.07, 0.15, 0.05)),
+            )],
+            flowers: [(
+                on: Runner(0.08), count: 3, from: 0.4, to: 0.9, petals: 5, size: 0.03, petal_width: 0.55, open: 0.3,
+                colour: (0.85, 0.55, 0.05), eye: (0.12, 0.2), eye_colour: (0.8, 0.5, 0.03),
+            )],
+            fruit: [(
+                on: Runner(lying: true), count: 1, from: 0.65, length: 0.34, across: 0.25, outline: [0.12, 0.62, 0.9, 1.0, 0.9, 0.62, 0.12], sides: 20,
+                unripe: ((0.14, 0.26, 0.07), (0.14, 0.26, 0.07)), ripe: ((0.13, 0.25, 0.06), (0.13, 0.25, 0.06)),
+                stripe: Some((0.035, 0.09, 0.018)),
+            )],
+        ),
     },
     // Mushroom crops (2026-09-27), drawn by src/engine/fungus_mesh.rs. A
     // mushroom's "plant" is its unit of substrate (data/garden/yields.ron,
@@ -688,7 +1266,6 @@
         // a fruit cluster at the top by stage 4 (3.2 m, a young palm).
         "coconut": "palmtree",
         "date_palm": "palmtree",
-        "palm": "palmtree",
         // Flower: one bloom on one upright stem. A tulip's habit (the colour
         // is not a tulip's), and the fictional flowers.
         "tulip": "flower",
@@ -698,7 +1275,6 @@
         "void_orchid": "flower",
         // Grass: a clump of long blades about 1 m tall, no seed head. The
         // grasses and grass-like cereals without a closer model.
-        "lemongrass": "grass",
         "oat": "grass",
         "millet": "grass",
         "finger_millet": "grass",

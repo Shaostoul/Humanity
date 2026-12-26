@@ -150,6 +150,8 @@ pub mod owner_only;
 /// A file posted in a members-only room, served to that room's readers alone; room tickets for
 /// the website (BUG-282, 2026-11-07).
 pub mod upload_rooms;
+/// The real rooms of a home that is open to everybody, kept while it is.
+pub mod home_copies;
 /// The website, when this server serves it itself.
 mod website;
 /// Server→Services privilege bridge (v0.262.16). Tightly-allowlisted
@@ -1727,6 +1729,8 @@ pub fn build_router(state: Arc<RelayState>) -> Router {
                 .layer(middleware::from_fn_with_state(state.clone(), upload_rooms::gate)),
         )
         .route("/api/uploads/room-ticket", post(upload_rooms::room_ticket))
+        .route(humanity_protocol::home_seal::PATH, post(home_copies::keep).delete(home_copies::forget).layer(axum::extract::DefaultBodyLimit::max(humanity_protocol::home_seal::MOST_SENT)))
+        .route(&format!("{}/{{plot}}", humanity_protocol::home_seal::PATH), get(home_copies::show))
         .fallback_service(website::website("client"))
         // The capability gate sits INSIDE security_headers on purpose: layers
         // added later wrap earlier ones, so security_headers is the outer one

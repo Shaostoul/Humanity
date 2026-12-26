@@ -866,6 +866,12 @@ How many are on the square at once, "as in life", by the hour aboard:
   that stop a body make the walking map, and the places to stop at are found on it: beside any low wall (a
   planter's), beside any tall thin one (a lamp post), round anything called `fountain`, and on open ground.
   When the fountain is built, people stand round it with nothing changed here.
+- **Rounds written out** (2026-12-25, `written.rs`). The walking map is of one floor, so where it does not reach, first on the town
+  hall's planted roof, a round is a list of points and stops in the same file (`elsewhere`): walk to, stand and look, sit on that
+  seat, hands in that bush. All of them begin again and again on one beat, the longest of them and a break, each time with somebody else.
+  Nobody up there walks round anybody, so a test walks the whole beat at five speeds of the clock and finds nobody nearer than 0.55 m to
+  another (0.70 m is the least there is). They sit on the ship's own benches, found where they stand, and are as many at every level but
+  "Nobody". A round takes nine minutes at least, so with the clock 72 times as fast as life the roof is empty some of the day.
 - **Room for shoulders** (2026-12-25). Beside a wall as high as a shoulder a body's middle keeps 0.46 m, the width
   of a person's shoulders; beside a planter's rim or a table 0.25 m, as on the crowd's map, and in a doorway as
   much as it is wide enough for. **A door on hinges stands open in the room**, on the side away from whoever opened it, so
@@ -905,7 +911,8 @@ run, the middle one of each three. The frame's length swings more than the diffe
 - A door that somebody opens from the other side can still brush past a person who is walking up to it, for the
   moment it takes to swing. Once it stands open they walk round it.
 - Everybody in a shared world needs the same `town_day.ron`. With another, a player sees other people.
-- They stand, walk and look about. Sitting, talking with their hands and carrying things are rung 2.
+- On the square they stand, walk and look about. Sitting there, talking with their hands and carrying things are rung 2. On a round
+  written out they sit and tend plants already, and do not step aside for a player.
 
 ### The rungs
 

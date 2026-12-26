@@ -795,6 +795,7 @@ pub(crate) fn on_game_message(state: &mut EngineState, v: &serde_json::Value) ->
 /// ship the game runs. A refusal that says nothing of the home or the starts (the server too busy) keeps
 /// what this server said before, so the page does not empty under it (web/chat/chat-home.js `merged`).
 pub fn take_answer(gui: &mut GuiState, mut answer: HomeAnswer) -> Option<(SaveSlot, Choice)> {
+    let door = gui.homes.home_answer.as_ref().and_then(|a| a.guests);
     let from = gui.active_server_key();
     let same_server = ANSWER_FROM.with(|a| std::mem::replace(&mut *a.borrow_mut(), from.clone()) == from);
     if answer.refused.is_some() && answer.plot.is_none() && answer.starts.is_empty() {
@@ -812,6 +813,11 @@ pub fn take_answer(gui: &mut GuiState, mut answer: HomeAnswer) -> Option<(SaveSl
         }
         _ => None,
     };
+    // Others may come in than before: the server has let go of the copy of my home it showed them, and the next goes at once. Here, for
+    // two answers may come in one frame.
+    if door != answer.guests {
+        gui.homes.open_rooms.shut();
+    }
     gui.homes.home_answer = Some(answer);
     taken
 }

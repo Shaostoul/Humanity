@@ -51,7 +51,7 @@ fn the_open_plot_you_stand_in_is_lit_and_on_nobodys_meter() {
     let after = home_lights(Some(&lit), Vec::new, true);
     // The model home drawn there.
     let view = humanity_ship::neighbours::neighbour_view(&lit);
-    let design = view.neighbours.iter().find(|n| n.plot.id == "r0-32-0").expect("r0-32-0 stands beside r0-30-0").design;
+    let design = &view.neighbours.iter().find(|n| n.plot.id == "r0-32-0").expect("r0-32-0 stands beside r0-30-0").design;
     let p1 = lit.plots.iter().find(|p| p.id == "r0-32-0").expect("r0-32-0");
     let want = placed_room_lights(&design.body.lights, Vec3::new(p1.origin.0, p1.origin.1, p1.origin.2));
     let switched_on = design.body.lights.iter().filter(|l| l.on).count();
@@ -260,6 +260,35 @@ fn the_cut_away_toggled_again_and_again_keeps_the_shells_slots() {
         made_by_round[5], made_by_round[1]
     );
     assert!(problems.is_empty(), "{problems:#?}");
+}
+
+/// THE DOORS INSIDE A HOME SHOWN COME AND GO, AND NO OTHER DOOR NOTICES (engine/shown_home.rs): one that stands open stays so when a
+/// visitor comes to an open home and when they leave it, and so does one inside it while they walk about in it.
+/// Seen red 2026-12-25 with the last home's doors kept: "left: (232, 1.0), right: (213, 1.0)".
+#[test]
+fn the_doors_inside_a_shown_home_come_and_go() {
+    use humanity_ship::door_panels::ship_panel_placements;
+    let mut s = opened(ship("r0-30-0"), &["r0-32-0"], None);
+    let mut doors: Vec<_> = ship_panel_placements(&s).into_iter().map(|p| (p, 0.0)).collect();
+    let aboard = doors.len();
+    doors[0].1 = 1.0;
+    let design = humanity_ship::ship_structure::HomeDesign::built_in("homestead").expect("the homestead");
+    let mine = humanity_ship::machines::MachineHome::load(&data_dir().join("machines/home.ron")).expect("the household's machines");
+    let shown = humanity_ship::shown_home::ShownHome::on(&s, "r0-32-0", &design, Default::default(), &mine).expect("it fits");
+    s.shown = Some(std::sync::Arc::new(shown));
+    let inside = ship_panel_placements(&s).len() - aboard;
+    assert!(inside > 0, "a homestead has doors");
+    assert_eq!(swap_door_placements(&mut doors, ship_panel_placements(&s), inside), Some(aboard));
+    assert_eq!((doors.len(), doors[0].1, doors[aboard].1), (aboard + inside, 1.0, 0.0));
+    doors[aboard].1 = 0.5;
+    assert_eq!(swap_door_placements(&mut doors, ship_panel_placements(&s), inside), Some(aboard + inside), "they step onto the plot");
+    assert_eq!(doors[aboard].1, 0.5);
+    s.shown = None;
+    assert_eq!(swap_door_placements(&mut doors, ship_panel_placements(&s), 0), Some(aboard), "they are gone");
+    assert_eq!((doors.len(), doors[0].1), (aboard, 1.0));
+    doors.remove(1);
+    assert_eq!(swap_door_placements(&mut doors, ship_panel_placements(&s), 0), None, "another ship");
+    assert_eq!(doors.len(), aboard - 1);
 }
 
 /// AN ELEVATOR'S LANDING DOOR OPENS ONLY WITH THE CAR THERE (ship homes increment 7 review,

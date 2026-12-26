@@ -57,6 +57,9 @@ pub mod key_card;
 /// The seal on a held copy (2026-11-20, docs/design/hide-and-keep.md): a reported post's words
 /// and files sealed to the server owner's key card, the DM seal's construction in pieces.
 pub mod held_seal;
+/// The seal on a home that only some people may come into (2026-12-25, docs/design/who-may-come-in.md): the copy visitors are
+/// shown, sealed to their key cards by its person's app.
+pub mod home_seal;
 /// What a name on a server may be made of, in any alphabet, and when two names are the same or look
 /// alike (2026-12-22, docs/design/names.md). web/shared/names.js is its twin.
 pub mod names;

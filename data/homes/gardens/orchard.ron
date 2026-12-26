@@ -53,11 +53,11 @@
         // The third row: bananas, a mat.
         (plant: "banana", at: (3.0, 12.5), growth: Some(0.9)),
         (plant: "banana", at: (7.5, 12.5), growth: Some(0.85)),
-        (plant: "banana", at: (12.0, 12.5), growth: Some(0.8)),
+        (plant: "banana", at: (12.0, 12.5), growth: Some(0.85)),
         (plant: "banana", at: (16.5, 12.5), growth: Some(0.9)),
         (plant: "banana", at: (21.0, 12.5), growth: Some(0.85)),
         (plant: "banana", at: (25.5, 12.5), growth: Some(0.9)),
-        (plant: "banana", at: (30.0, 12.5), growth: Some(0.8)),
+        (plant: "banana", at: (30.0, 12.5), growth: Some(0.85)),
         // The fourth row: lemons.
         (plant: "lemon", at: (5.25, 17.5), growth: Some(0.9)),
         (plant: "lemon", at: (9.75, 17.5), growth: Some(0.85)),

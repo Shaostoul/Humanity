@@ -45,8 +45,9 @@ It is the one choice of the three that tells strangers where somebody lives, so 
 
 And under it, for all three, once your real rooms are shown (rung 3):
 
-- **Rooms that stay shut.** A tick for each room, the bedroom and the bathroom ticked to begin with. A shut room's door stays
-  shut for guests, and what is in it never leaves your computer (section 5).
+- **Closed rooms.** The ticks the home showcase has (`home_look::draw_closed`), one list for both: a tick for each room, the bedroom
+  and the bathroom ticked to begin with. A closed room's door stays closed for guests, and what is in it never leaves your computer
+  (section 5).
 - **Garden.** "People may walk in the garden": with it off, the gate is where a guest stops.
 
 Every home starts with "Nobody", because safe is the default. With the protected setup on, that is the only
@@ -107,24 +108,33 @@ The rule of the house stays: no server keeps a list of who your friends are.
 
 They should stand in your real home. So your app makes a **copy to show**: the walls, the finishes, the furniture, the machines, the plants
 and the animals, as they are. It is the same copy the home showcase needs ("Walk through" on a card in #showcase, the Your home lane),
-made in one place for both: `HomeCopy` (planned), written by that lane on 2026-12-25 and not on main yet. It holds the house, its machines and
-its plants; shut rooms are built, the animals are still to come.
+made in one place for both: `HomeCopy` (`crates/humanity-systems/src/home_copy.rs`). It holds the house, its machines and
+its plants, without the closed rooms; the animals are still to come.
 
 - **It is built from a list of what may go in**, never by taking things out of a save, so a thing added to the save later stays out by itself.
   Not in it: your name, your key, your home's number, what is in your cupboards, what your screens show, words you typed on a sign, your
   health, your skills, your backpack.
-- **A shut room is not in it at all.** Its door is there, and behind the door there is nothing to find.
-- **An open house comes first.** Everybody may see it, so its parcel needs no key: the smallest thing that is worth having, and what home
-  number 1 needs. Friends' homes follow, sealed.
-- **For friends it is sealed.** The server keeps a parcel it cannot open, and the key comes with the permit. Take a permit back and the next
-  copy has a new key. For an open house the parcel is open, since everybody may see it.
+- **A closed room is not in it at all.** Its door is there, and behind the door there is nothing to find.
+- **An open house's parcel is open**, since everybody may see it. Nothing in it says whose it is, so nothing in it can prove that its rooms
+  are as their owner built them: there a visitor takes the server's word, also in a friend's house that is open to everybody.
+- **The server's word alone opens nothing.** The server keeps your choice, and a dishonest one could say "Everybody" where you chose
+  "Friends", to be sent your rooms open. So your app also keeps what you chose, on this computer, and sends no more than that. When the choice
+  was made elsewhere, on the website or on another computer, the card says that nothing goes from here, with one button to change that.
+- **For friends it is sealed** (written 2026-12-25, not on main). The server keeps a parcel it cannot open (`crates/humanity-protocol/src/home_seal.rs`). Each
+  parcel has a key of its own, wrapped inside it once for each person who may come in without knocking: whoever holds a friendship pass
+  of yours while the home is open to friends, and whoever holds a permit for it, up to 256 people. So nothing has to be sent to them, and
+  whoever may no longer come in is not in the next one. It is signed inside, for this server and this address, so that a friend is shown your
+  rooms and none that somebody else made up. The server hands it only to somebody whose pass or permit opens the gate at that moment, and
+  answers everybody else as if there were none; it goes whenever you choose anew who may come in, and once nobody is left whom it is for. The server
+  can tell how large it is and that it is for up to 4, 8, 16 or so people, no more. (Planned at first: a key sent with each permit. This needs no
+  sending, and nothing to keep in step.) Somebody let in after a knock sees a plain home of its kind.
 - **How big**: a furnished homestead's file is 172 KB as text and packs to a tenth of that or so; 256 KB at most. Sent again when you changed
-  something and a minute has passed, and not at all for "Nobody" until you gave a permit.
+  something, or when others may come in, and a minute has passed; and not at all for "Nobody" until you gave a permit.
 - **A machine in the copy only looks as if it ran.** It makes nothing, holds nothing and gives nothing. Nobody takes anything: that is a rule for
   every server, not a choice.
 
-**What a guest can do**: walk, look, sit, use the doors, the lift and the lamps. A lamp they switch and a lift they call are seen by
-everybody there and are as they were when the last guest has gone. **What they cannot**: build, move or take anything, open a
+**What a guest can do**: walk, look, sit, use the doors, the stairs and the lift, and the lamps once a lamp in the game has a switch (none has
+yet, at home either). A lamp they switch and a lift they call are seen by everybody there and are as they were when the last guest has gone. **What they cannot**: build, move or take anything, open a
 cupboard, or run a machine. Nothing they do is in your home when you come back.
 
 ## 6. Asking somebody to go
@@ -180,20 +190,23 @@ They are told: "You were shown out. That home is shut to you for a day." Not why
    lets it into the house, and a home shut again puts it on the street a minute later.
 3. **Your real rooms**, with the home showcase's copy, an open house first and friends' homes after it. How, from the code as it stands on
    2026-12-25:
-   - **Sending.** The owner's app makes the copy with an empty name and sends it, packed, a minute after the last change and when the home opens
-     to everybody. The server reads it by the copy's own rules and keeps what it read, written anew, beside the home's row; it goes
-     when the home is shut or let go. Anybody aboard may ask for it by plot, and the answer names nobody.
-   - **The walls.** `neighbours.rs` draws every neighbour from its kind's shipped design (`home_variety::design_of`). For the one plot whose copy is
-     here it takes the copy's design, if that fits the plot, and the colliders, doors and placed lights follow, for they are read from the
-     same view. The copy joins what the view is made again for (`NeighbourKey`).
-   - **The things in it** are a second list of machines beside your own: drawn, walked against, sat on, and never given to the world's systems
+   - **Sending** (written 2026-12-25, not on main). The owner's app makes the copy with an empty name when the home opens to everybody, looks at
+     the home once a minute after that, and sends it, packed, when it changed (`src/net/open_rooms.rs`). The server reads it by the copy's
+     own rules and keeps what it read, written anew (`src/relay/home_copies.rs`, `game_home_copies`); it goes when the home is shut or let go,
+     by a trigger on the table of homes, so that no way of losing a home can leave it behind. Anybody signed in may ask for it by plot, and
+     the answer names nobody. While it is not open to everybody the same copy goes sealed (section 5), and is kept as it came. By web request: the game's line takes 128 KB a message, and a full home may be more.
+   - **The walls** (written the same day, not on main). `neighbours.rs` draws every neighbour from its kind's shipped design (`home_variety::design_of`). For the one plot whose copy is
+     here (`ShipStructure::shown`) it takes the copy's design, if that fits the plot (`crates/humanity-ship/src/shown_home.rs`), and the colliders and placed lights follow, for they are read from the
+     same view. Its own doors join the end of the ship's list of doors, so no other door changes its place in it.
+   - **The things in it** (written the same day, not on main) are a second list of machines beside your own (`src/engine/shown_home.rs`): drawn, walked against, and never given to the world's systems
      (no `spawn_home_machine_entity`), so nothing in them runs, holds or gives, by how it is built and not by a rule. Its plants
-     are drawn as yours are, from the copy, and grow no further.
-   - **At the gate**: asked for within 30 m, read and built off the frame's thread, handed to the card a few pieces a frame. Until it is there the
-     home stands as it does today.
+     are drawn as yours are, from the copy, and grow no further. Its stairs are climbed, and its chairs sat on, as your own are; the chairs stay where they stand. A door its owner locked, and the door of a closed room, stay locked. Its lower deck is not built in a visitor's game, so its lift stands still.
+   - **At the gate** (written the same day, not on main): asked for within 30 m, read on a thread, its furniture handed to the card for 2 ms a frame, and its walls made with the homes round you on
+     their thread. All of it is put in place in one frame; until then the plain home stands. It stays until you are 90 m away or come near another.
+     `just verify-open-house` has the game send its own home, a scripted neighbour show it as hers, and the game walk about in it. To see it without a server: the showcase's `{"shown_home":"r0-34-0"}` puts your own home, but for its closed rooms, on that plot.
 
    Proof: a home with a marker word in every private place, copied, and the bytes searched for
-   the markers; a shut room's things absent from it. And home number 1, once its owner switches it on: a stranger walks in from the
+   the markers; a closed room's things absent from it. And home number 1, once its owner switches it on: a stranger walks in from the
    street and through every room but the shut ones, with the frame rate read outside, at the gate and inside.
 4. **Showing somebody out** (written 2026-12-25, ahead of its turn: a door open to strangers needs it), the sign at the gate and your own count of visitors
    (both written the same day), and the mark on the map.

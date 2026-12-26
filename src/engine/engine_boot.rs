@@ -595,6 +595,7 @@ impl EngineState {
             death_packs: Default::default(),
             giving: Default::default(),
             home_signs: Default::default(),
+            shown_homes: Default::default(),
             screenshot_counter: 0,
             ship_world_pos: glam::DVec3::ZERO,
             cheat_travel_home: None,

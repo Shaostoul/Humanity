@@ -45,10 +45,11 @@ pub(crate) fn run(state: &mut EngineState) {
         let home = state.home_frame();
         let crew: Vec<Vec3> = state.gui_state.world.crew_labels.iter().map(|l| home.to_home(l.pos)).collect();
         let eye = state.eye_home();
+        let theirs: Vec<Vec3> = crate::engine::shown_home::furniture(state).iter().map(|f| f.placed.label_at()).collect();
         let blockers = &mut state.gui_state.world.sight_blockers;
         // Between the eye and the labels there are: a wall anywhere else hides nothing.
         let machines = state.gui_state.build.machine_labels.iter().map(|l| l.pos);
-        let labels = machines.chain(crew.iter().copied()).chain([eye]);
+        let labels = machines.chain(theirs).chain(crew.iter().copied()).chain([eye]);
         blockers.walls.extend(humanity_ship::sight::walls_between(&state.sight_colliders, labels).cloned());
         if let Some(ship) = state.gui_state.build.ship_zones() {
             blockers.slabs.extend(humanity_ship::sight::ship_solid_slabs(ship));
@@ -90,6 +91,8 @@ pub(crate) fn run(state: &mut EngineState) {
             |p, foot| ship.and_then(|s| humanity_ship::sight::storey_floor(s, p, foot)),
         );
     }
+    // Or a seat in the open home you are in.
+    crate::engine::shown_home::look(state);
 
     // Walk-up to a VEHICLE (Stage 3 take-over, v0.690): the nearest
     // Vehicle entity within reach inside the look cone. Drives the
@@ -280,7 +283,9 @@ pub(crate) fn run(state: &mut EngineState) {
                     .get(i)
                     .map_or(false, |p| door_locked_now(&p.0, state.door_locks.get(i)));
                 let open = state.door_manual_open.get(i).copied().unwrap_or(false);
-                let key = if locked {
+                let key = if locked && crate::engine::shown_home::has_door(state, i) {
+                    "hud.door_stays_locked"
+                } else if locked {
                     "hud.door_unlock"
                 } else if open {
                     "hud.door_close"

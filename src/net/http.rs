@@ -150,6 +150,31 @@ pub fn delete(url: &str) -> ureq::RequestBuilder<ureq::typestate::WithBody> {
     agent().delete(url).force_send_body()
 }
 
+/// A file of any kind from `url`, with `header` or else the token its members' room wants: at most `max` bytes, with the words for a larger
+/// one (told its size) and for a fetch that did not work (told why). It takes as long as it needs while bytes keep coming: only a connection
+/// that will not open, or a minute of silence, ends it.
+pub fn fetch_at_most(url: &str, header: Option<(&str, &str)>, max: usize, too_large: impl Fn(i64) -> String, failed: impl Fn(String) -> String) -> Result<Vec<u8>, String> {
+    let mut req = idle_agent(Duration::from_secs(30), Duration::from_secs(60)).get(url);
+    if let Some((name, value)) = header {
+        req = req.header(name, value);
+    } else if let Some(token) = crate::net::upload_auth::token_for(url) {
+        // A members-only room's file answers its readers alone (BUG-282).
+        req = req.header(crate::net::upload_auth::HEADER, &token);
+    }
+    let resp = req.call().map_err(|e| failed(e.to_string()))?;
+    if let Some(declared) = self::header(&resp, "Content-Length").and_then(|v| v.trim().parse::<usize>().ok()) {
+        if declared > max {
+            return Err(too_large(declared as i64));
+        }
+    }
+    let mut bytes = Vec::new();
+    std::io::Read::read_to_end(&mut std::io::Read::take(resp.into_body().into_reader(), max as u64 + 1), &mut bytes).map_err(|e| failed(e.to_string()))?;
+    if bytes.len() > max {
+        return Err(too_large(bytes.len() as i64));
+    }
+    Ok(bytes)
+}
+
 /// The settings a single request here changes on its own.
 pub trait RequestExt: Sized {
     /// This request with a limit on the whole of it (ureq 2's per-request `timeout`).
