@@ -2093,9 +2093,13 @@ fn cloud_synoptic_warp(dir: vec3<f32>, drift_ang: f32, seed: f32) -> vec3<f32> {
 // the High path want the two parts windowed DIFFERENTLY (cloud_weather_alpha);
 // everything else wants them mixed first (cloud_weather_adv).
 fn cloud_weather_parts(dir: vec3<f32>, t: f32, seed: f32, drift_ang: f32, wlod: f32) -> vec3<f32> {
-    // The procedural octaves read the storm-wound direction; the live MODIS
-    // lookup below keeps `dir`, because real cloud is already where it is.
     let dw = cloud_synoptic_warp(dir, drift_ang, seed);
+    return cloud_weather_wound(dir, dw, t, seed, drift_ang, wlod);
+}
+
+// The same for a direction wound already, `dw`. The procedural octaves read the storm-wound direction; the live MODIS lookup
+// below keeps `dir`, because real cloud is already where it is.
+fn cloud_weather_wound(dir: vec3<f32>, dw: vec3<f32>, t: f32, seed: f32, drift_ang: f32, wlod: f32) -> vec3<f32> {
     let da0 = cloud_rot_y(dw, drift_ang);
     let da = normalize(vec3<f32>(da0.x, da0.y * CLOUD_BAND_STRETCH, da0.z));
     let db = cloud_rot_x(dw, t * CLOUD_DRIFT_CROSS);
@@ -2196,6 +2200,21 @@ fn cloud_weather_adv(dir: vec3<f32>, t: f32, seed: f32, drift_ang: f32, wlod: f3
 fn cloud_weather_alpha(dir: vec3<f32>, t: f32, seed: f32, drift_ang: f32, wlod: f32, coverage: f32) -> f32 {
     let w = cloud_weather_parts(dir, t, seed, drift_ang, wlod);
     return mix(cloud_weather_window(w.x, coverage), cloud_alpha_from_field(w.y, coverage), w.z);
+}
+
+// Both change over a hundred kilometres and more, and a ray takes a step of metres inside a cloud. So a ray asks for them at
+// places this far apart along its way and joins the answers by straight lines (off by less than 1 part in 100).
+const CLOUD_WEATHER_KNOT_KM: f32 = 6.0;
+// The family where the ray is now, for whatever is looked at from there (a made cloud, and its Sun's march). Below 0: ask.
+var<private> g_type_here: f32 = -1.0;
+
+// x: `cloud_weather_alpha`, y: `cloud_type_coord`, for one winding of the direction.
+fn cloud_weather_and_type(dir: vec3<f32>, t: f32, seed: f32, wlod: f32, coverage: f32) -> vec2<f32> {
+    let ang = cloud_place_ang(t);
+    let dw = cloud_synoptic_warp(dir, ang, seed);
+    let w = cloud_weather_wound(dir, dw, t, seed, ang, wlod);
+    return vec2<f32>(mix(cloud_weather_window(w.x, coverage), cloud_alpha_from_field(w.y, coverage), w.z),
+        cloud_type_wound(cloud_rot_y(dw, ang), seed));
 }
 
 // ── Cloud-TYPE regimes (v0.828: the four real-Earth cloud families) ──
@@ -2349,7 +2368,15 @@ fn cloud_type_coord(dir: vec3<f32>, t: f32, seed: f32) -> f32 {
     }
     // Wound by the same storms as the placement, so a spiral arm keeps one
     // family along its length instead of cutting across the type field.
-    let d = cloud_rot_y(cloud_synoptic_warp(dir, cloud_place_ang(t), seed), cloud_place_ang(t));
+    return cloud_type_wound(cloud_rot_y(cloud_synoptic_warp(dir, cloud_place_ang(t), seed), cloud_place_ang(t)), seed);
+}
+
+// The same for a direction wound and drifted already.
+fn cloud_type_wound(d: vec3<f32>, seed: f32) -> f32 {
+    let pin = cloud_pin_base();
+    if (pin >= 1.5) {
+        return clamp(pin - 2.0, 0.0, 1.0);
+    }
     let a = cloud_noise(d, CLOUD_TYPE_FREQ, seed + 211.0);
     let b = cloud_noise(d, CLOUD_TYPE_FREQ2, seed + 331.0);
     return clamp(0.62 * a + 0.38 * b, 0.0, 1.0);
@@ -2693,7 +2720,10 @@ fn cloud_carve(
     let band = cloud_height_band(h, reg.h_lo, h_hi_eff);
     let lodf = lodb + g_lod_jitter * 0.35;
     if (made && lodf < CLOUD_V2_FADE_HI) {
-        let tc_v2 = cloud_type_coord(normalize(p), t, seed);
+        var tc_v2 = g_type_here;
+        if (tc_v2 < 0.0) {
+            tc_v2 = cloud_type_coord(normalize(p), t, seed);
+        }
         // THIN-GENUS BLEND (increment 6, the promised-but-missing half):
         // grape clusters cannot be wisps, so cirrus/altocumulus keep the
         // noise body and the built body fades in across the boundary of
@@ -5357,6 +5387,12 @@ fn cloud_march_core(
     var rel_prev = vec2<f32>(0.0, 1.0);
     var rel_prev_t = -1.0;
     g_march_first_depth_m = 0.0;
+    // The weather and the family at the two places the ray is between (CLOUD_WEATHER_KNOT_KM).
+    let wx_step = CLOUD_WEATHER_KNOT_KM * g_cloud_upkm;
+    var wx_knot = -9.0;
+    var wx_a = vec2<f32>(0.0);
+    var wx_b = vec2<f32>(0.0);
+    g_type_here = -1.0;
     if (est && m0 <= 1.0e-6) {
         // The eye is inside the slab: one tap AT the eye primes the state so
         // the first step is already MFP-refined and no entry ever fires at
@@ -5745,10 +5781,19 @@ fn cloud_march_core(
         // taps overwrite g_v2_top_m and nothing restored it).
         var s_top = 1.0;
         if (full) {
-            weather_a = clamp(
-                cloud_weather_alpha(
-                    dirp, t, seed, wind_ang, wlod, coverage)
-                    + reg.cover_bias, 0.0, 1.0);
+            let wx_at = floor(tm / wx_step);
+            if (wx_at != wx_knot) {
+                if (wx_at == wx_knot + 1.0) {
+                    wx_a = wx_b;
+                } else {
+                    wx_a = cloud_weather_and_type(normalize(ro + rd * (wx_at * wx_step)), t, seed, wlod, coverage);
+                }
+                wx_b = cloud_weather_and_type(normalize(ro + rd * ((wx_at + 1.0) * wx_step)), t, seed, wlod, coverage);
+                wx_knot = wx_at;
+            }
+            let wx = mix(wx_a, wx_b, tm / wx_step - wx_at);
+            weather_a = clamp(wx.x + reg.cover_bias, 0.0, 1.0);
+            g_type_here = wx.y;
             dc = cloud_density_hi(
                 p, t, seed, weather_a, reg, detail_amt, puff_amt, cell_amt, lodb);
             dens = dc.x;
