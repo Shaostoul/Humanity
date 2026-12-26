@@ -201,6 +201,7 @@ fn nothing_in_the_panel_moves_while_the_size_changes() {
 /// back: the button and its panel stay on the screen and usable at the largest size, on a phone too"): at
 /// 200%, on the TV, a small laptop, a low window, one too low for the panel at that size, a phone and a
 /// small phone, the button and every part of the panel are whole on the window, and 100% is one press away.
+/// Seen red 2026-12-25 with the panel not drawn smaller in a window lower than it.
 #[test]
 fn at_the_largest_size_the_way_back_is_on_every_window() {
     for (what, phone, px) in [

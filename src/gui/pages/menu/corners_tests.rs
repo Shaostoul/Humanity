@@ -1654,6 +1654,7 @@ fn on_notes_from_apps() -> GuiState {
 /// before corners.rs `draw_first`): the four corners after the door, "back, menu, crumb_home,
 /// crumb_parent, clock, wip, door, life, system, play, society, bell". Each realm's
 /// pages follow its corner in the file's order, System's ending in More.
+/// Seen red 2026-12-25 with the size drawn before the language.
 #[test]
 fn tab_reads_each_corner_then_its_pages() {
     let _pin = Pinned::at(PINNED);
