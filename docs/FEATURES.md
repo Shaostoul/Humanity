@@ -3549,6 +3549,19 @@ keeps text size, Reduce motion, hints, language, times and Developer mode, under
   `src/gui/theme/eyes_tests.rs`, `src/gui/pages/hud_look_tests.rs`, `scripts/tests/theme-page-web.test.js`,
   `scripts/tests/theme-share-web.test.js`
 
+### The size of everything, the language and the bell's two numbers in the top right corner (2026-12-25, both apps; navigation-redesign.md 13.32)
+The operator: "Let's add the UI scale button to the right of the language button at the to right to the left of wip."
+Four narrow bands of one width beside System, everything on them along the slant: the bell, the language in short
+("EN"), the size of everything ("100%") and WIP. The size opens a small panel (minus, plus, four sizes) that changes the
+one setting at once, stays where it is while everything else grows, and can always be reached to go back. The bell has a
+number above it for what comes from people and one below it for the game's, and the Notices in the chat stand under the
+same two headings; which group a kind is in is a field of its row in `data/notifications/notifications.json`. The
+website's text size is the app's percent now.
+- Native: `src/gui/pages/menu/size_button.rs`, `word_button.rs`, `bell.rs`, `language_button.rs`, `src/notifications/data.rs`
+- Web: `web/shared/shell.js` (`navSizeButton`), `web/shared/settings.js` (`sizePercent`), `web/shared/notify-rules.js`
+- Data: `data/gui/navigation.json` (`sizes`), `data/notifications/notifications.json` (`groups`), `meta.short` in `data/i18n/`
+- Tests: `size_button_tests.rs`, `scripts/tests/size-button-web.test.js`
+
 ### The page's tabs, the bell and the language button in the top bar (2026-12-23, both apps; navigation-redesign.md 13.28)
 The operator: "Let's move the other pages to the top to the right of the back/forward arrows. Make sure to put a
 diagnol border between those." and "add the language selector to the left of the WIP button with a darker yellow

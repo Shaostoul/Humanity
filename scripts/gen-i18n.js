@@ -86,7 +86,7 @@ function thingsTables(dataDir) {
   return [...files];
 }
 
-/** Every language file's code and own name, English first, then by code. */
+/** Every language file's code, own name and short name ("EN"), English first, then by code. */
 function languageList(dir) {
   dir = dir || I18N_DIR;
   const out = [];
@@ -94,7 +94,7 @@ function languageList(dir) {
     let meta;
     try { meta = JSON.parse(fs.readFileSync(path.join(dir, file), 'utf8')).meta || {}; } catch (_) { continue; }
     const code = file.slice(0, -'.json'.length);
-    const row = { code, name: meta.language || code };
+    const row = { code, name: meta.language || code, short: meta.short || code.toUpperCase() };
     // The game's own tables are the desktop app's, but for those the website names things from
     // (web/shared/i18n.js `table`): its recipe book's six, the homes a server offers, and the lists
     // the Library's catalog of things shows.

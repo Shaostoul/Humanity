@@ -11,11 +11,12 @@
 //! - **Kept in memory for the run only, never written to disk** (rung 4 adds the encrypted local
 //!   store beside the DMs). What was said is kept only when the person's "What a notice shows"
 //!   setting shows the message at the time it arrives; otherwise only who, where and when.
-//! - The unseen count is kept as it changes, so the header's bell reads it in constant time each
-//!   frame.
+//! - The unseen counts, one for each of the two groups (data.rs `Group`: from people, from the game),
+//!   are kept as they change, so the bell reads them in constant time each frame.
 
 use std::collections::VecDeque;
 
+use super::data::{self, GROUPS};
 use super::decide::Candidate;
 use super::settings::Show;
 
@@ -96,7 +97,8 @@ impl Entry {
 #[derive(Debug, Default)]
 pub struct List {
     entries: VecDeque<Entry>,
-    unseen: usize,
+    /// For each group, in the data file's order.
+    unseen: [usize; GROUPS],
 }
 
 impl List {
@@ -121,28 +123,33 @@ impl List {
             return;
         }
         self.entries.push_front(Entry::of(c, text, now));
-        self.unseen += 1;
+        self.unseen[data::get().group_of(&c.kind)] += 1;
         while self.entries.len() > KEPT {
-            if self.entries.pop_back().is_some_and(|old| !old.seen) {
-                self.unseen -= 1;
+            if let Some(old) = self.entries.pop_back().filter(|old| !old.seen) {
+                self.unseen[data::get().group_of(&old.kind)] -= 1;
             }
         }
     }
 
-    /// How many notices the person has not seen yet (the number on the bell).
+    /// How many notices the person has not seen yet (the number on the chat button, where there is no bell).
     pub fn unseen(&self) -> usize {
+        self.unseen.iter().sum()
+    }
+
+    /// The same for each group: the bell's two numbers.
+    pub fn unseen_by_group(&self) -> [usize; GROUPS] {
         self.unseen
     }
 
     /// The panel was opened: every notice in it is seen.
     pub fn mark_seen(&mut self) {
-        if self.unseen == 0 {
+        if self.unseen() == 0 {
             return;
         }
         for e in self.entries.iter_mut() {
             e.seen = true;
         }
-        self.unseen = 0;
+        self.unseen = [0; GROUPS];
     }
 
     /// Every notice, newest first.
@@ -161,6 +168,6 @@ impl List {
     /// Empty the list (the panel's Clear).
     pub fn clear(&mut self) {
         self.entries.clear();
-        self.unseen = 0;
+        self.unseen = [0; GROUPS];
     }
 }

@@ -79,6 +79,19 @@ impl RealmShades {
     }
 }
 
+/// The yellows beside the WIP badge, each darker than the one before ([`Theme::warning_steps`]).
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub struct WarningSteps {
+    /// The size button's: half a step from the badge's to the language button's.
+    pub gold: Color32,
+    /// The language button's.
+    pub dark: Color32,
+    /// The line round the bell.
+    pub deep: Color32,
+    /// The bell's ground while something new waits.
+    pub low: Color32,
+}
+
 /// `c`, a twentieth at a time toward `end` until it `fits`; `end` itself when nothing before it does.
 fn toward(c: Color32, end: Color32, fits: impl Fn(Color32) -> bool) -> Color32 {
     (0..20).map(|k| c.lerp_to_gamma(end, k as f32 / 20.0)).find(|&c| fits(c)).unwrap_or(end)
@@ -105,14 +118,27 @@ impl Theme {
         if Self::contrast(ink, fill) >= READS { ink } else { Self::ink_on(fill) }
     }
 
-    /// The two darker yellows beside the WIP badge (13.28, 2026-12-23, the operator: "a darker yellow
+    /// The darker yellows beside the WIP badge (13.28, 2026-12-23, the operator: "a darker yellow
     /// background" for the language button, "an even dark yellow background while there's a new
-    /// notification" for the bell): the theme's `warning`, taken down one step, then another, so
-    /// whatever yellow is chosen the three stay in his order.
-    pub fn warning_steps(&self) -> [Color32; 2] {
-        let below = |c: Color32| toward(c, Color32::BLACK, |d| Self::contrast(c, d) >= RealmShades::STEP);
-        let dark = below(self.warning());
-        [dark, below(dark)]
+    /// notification" for the bell; the size button's between the first and the badge's, 13.32,
+    /// 2026-12-25): the theme's `warning`, taken down a step at a time, so whatever yellow is chosen
+    /// they stay in this order.
+    pub fn warning_steps(&self) -> WarningSteps {
+        let step = |c: Color32, by: f32| toward(c, Color32::BLACK, |d| Self::contrast(c, d) >= by);
+        let whole = |c: Color32| step(c, RealmShades::STEP);
+        let badge = self.warning();
+        let dark = whole(badge);
+        let deep = whole(dark);
+        WarningSteps { gold: step(badge, RealmShades::STEP.sqrt()), dark, deep, low: whole(deep) }
+    }
+
+    /// A small number in a corner's colour `c` on `ground` (the bell's two, 13.32): the colour at its
+    /// brightest and a quarter of the way to white, then as much lighter as it takes to be read there.
+    pub fn number_on(&self, c: Color32, ground: Color32) -> Color32 {
+        let most = f32::from(c.r().max(c.g()).max(c.b())).max(1.0);
+        let full = |v: u8| (f32::from(v) * 255.0 / most).round() as u8;
+        let lit = Color32::from_rgb(full(c.r()), full(c.g()), full(c.b())).lerp_to_gamma(Color32::WHITE, QUIET);
+        toward(lit, Self::ink_on(ground), |d| Self::contrast(d, ground) >= READS)
     }
 
     /// The ink of an icon and a name at rest there: [`Self::realm_ink_on`], stepped back a quarter of the

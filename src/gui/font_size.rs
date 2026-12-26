@@ -41,6 +41,9 @@
 //! keys are the keymap's (`font_larger`, `font_smaller`, `font_reset` in data/keybinds.toml since
 //! 2026-12-08), so a person changes them on Settings > Controls or in their key file.
 //!
+//! THE BUTTON. The top bar shows the size beside the language and opens a small panel for it
+//! (pages/menu/size_button.rs, 2026-12-25): the same setting, by the same steps.
+//!
 //! DRAGGING THE SLIDER. The new size is applied when the slider is let go, not while it is
 //! dragged: the slider's place under the pointer moves when the size changes, so a size applied
 //! during the drag would feed back into the drag. While the button is held the value beside the
@@ -74,16 +77,30 @@ pub fn zoom_for(percent: f32) -> f32 {
     checked(percent) / 100.0
 }
 
+/// The next larger size by one step of the keys: 137% goes to 140%, then on by tens.
+pub fn larger(percent: f32) -> f32 {
+    checked(((checked(percent) / KEY_STEP_PERCENT).floor() + 1.0) * KEY_STEP_PERCENT)
+}
+
+/// The next smaller size by one step of the keys: 137% goes to 130%.
+pub fn smaller(percent: f32) -> f32 {
+    checked(((checked(percent) / KEY_STEP_PERCENT).ceil() - 1.0) * KEY_STEP_PERCENT)
+}
+
+/// A size as it is written everywhere: "150%".
+pub fn written(percent: f32) -> String {
+    format!("{:.0}%", checked(percent))
+}
+
 /// What a press of one of the size keys does to the size, or `None` for any other event. The keys
 /// are the keymap's; as shipped each is a Ctrl chord, never Ctrl and Alt (AltGr on many keyboards,
 /// which types characters), and Ctrl, Shift and = counts as Ctrl and + (+ is Shift and = on most
 /// keyboards).
 fn key_step(event: &Event, keys: &Keybinds) -> Option<fn(f32) -> f32> {
     if keys.egui_pressed(GameAction::FontLarger, event) {
-        // To the next step up or down, so 137% goes to 140% or 130%, then on by tens.
-        Some(|p| ((checked(p) / KEY_STEP_PERCENT).floor() + 1.0) * KEY_STEP_PERCENT)
+        Some(larger)
     } else if keys.egui_pressed(GameAction::FontSmaller, event) {
-        Some(|p| ((checked(p) / KEY_STEP_PERCENT).ceil() - 1.0) * KEY_STEP_PERCENT)
+        Some(smaller)
     } else if keys.egui_pressed(GameAction::FontReset, event) {
         Some(|_| DEFAULT_PERCENT)
     } else {

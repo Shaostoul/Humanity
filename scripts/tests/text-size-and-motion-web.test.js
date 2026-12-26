@@ -42,15 +42,15 @@ const still = () => document.documentElement.hasAttribute('data-reduced-motion')
 test('a text size chosen on the Theme page holds on the page and on the next one', { skip }, async () => {
   const run = await open('/theme#text');
   assert.equal(await run(size), '16px', 'as the browser has it');
-  const chosen = await run(() => { const e = document.getElementById('look-fontSizePx'); e.value = 22; e.dispatchEvent(new Event('input', { bubbles: true })); return getComputedStyle(document.documentElement).fontSize; });
-  assert.equal(chosen, '22px', 'at once');
+  const chosen = await run(() => { const e = document.getElementById('look-sizePercent'); e.value = 140; e.dispatchEvent(new Event('input', { bubbles: true })); return getComputedStyle(document.documentElement).fontSize; });
+  assert.equal(chosen, '22.4px', 'at once');
   await run.goTo('/tasks');
-  assert.equal(await run(size), '22px', 'on another page');
+  assert.equal(await run(size), '22.4px', 'on another page');
   await run.goTo('/theme#text');
-  assert.deepEqual([await run(size), await run(() => document.getElementById('look-fontSizePx').value)], ['22px', '22'], 'and back here');
-  await run(() => { const e = document.getElementById('look-fontSizePx'); e.value = 16; e.dispatchEvent(new Event('input', { bubbles: true })); });
+  assert.deepEqual([await run(size), await run(() => document.getElementById('look-sizePercent').value)], ['22.4px', '140'], 'and back here');
+  await run(() => { const e = document.getElementById('look-sizePercent'); e.value = 100; e.dispatchEvent(new Event('input', { bubbles: true })); });
   await run.goTo('/tasks');
-  assert.equal(await run(() => document.documentElement.style.fontSize), '', "back at 16 nothing is written over the browser's own size");
+  assert.equal(await run(() => document.documentElement.style.fontSize), '', "back at 100% nothing is written over the browser's own size");
 });
 
 // Seven pages with the menu, Settings among them, did not load the script that puts the choices on a page.

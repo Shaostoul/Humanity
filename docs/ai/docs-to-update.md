@@ -71,6 +71,21 @@ page. What can't be undone asks first and says what is lost. The website's page 
   (now "Try whether it works"), of "Change where the copies go" (now "Where the second copy is kept") or of Services
   (now Helper programs, for experts, under Health).
 
+### 2026-12-25, the top right corner is four slanted bands: bell, language, size, WIP (docs/design/navigation-redesign.md 13.32)
+
+What a person sees, in the app and on the website: before System, four narrow bands of one width, everything on them along
+the slant. The bell has two numbers, above it what came from people and real life, below it what came from the game; none
+for nothing, 9+ past nine. The Notices in the chat stand in the same two groups. The language's band shows its short name
+(EN, 中文, ES); the list still names every language in its own words. The new band shows how large everything is ("150%"): a
+press opens a small panel with four sizes, plus and minus, the same setting as Settings, Basics, Size of everything. It
+stays on the screen and usable at the largest size, on a phone too. The website keeps that size in percent now, as the app
+does, not in pixels.
+- Done in the same change: navigation-redesign.md, notifications.md, ui-system.md, FEATURES.md, and the guides top-menu.md,
+  translations.md and getting-started.md in English.
+- Out of date: the Chinese and Spanish copies of those three guides; any guide, post draft or picture that shows the corner
+  with three bands, the language as a symbol, or the bell with one number; any that tells a person to change the website's
+  text size in pixels.
+
 ### 2026-12-25, people's names in the chat are in color (docs/design/chat-layout.md, "Each person's own color")
 
 What a person sees: every name and round picture in the chat has a color of its own, the same in the app and on the

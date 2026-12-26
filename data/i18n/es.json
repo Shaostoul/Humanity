@@ -1,6 +1,7 @@
 {
   "meta": {
     "language": "Español",
+    "short": "ES",
     "code": "es",
     "direction": "ltr",
     "made_by": "ai",
@@ -7168,6 +7169,8 @@
   "notifications": {
     "device_heading": "En esta computadora",
     "device_note": "Estas opciones se quedan en este dispositivo.",
+    "count_game": "{{count}} del juego",
+    "count_people": "{{count}} de personas",
     "desktop": "Notificaciones de escritorio",
     "desktop_hint": "Muestra un aviso en una esquina de la pantalla cuando llega un mensaje mientras HumanityOS está en segundo plano.",
     "show": "Un aviso muestra",
@@ -7210,6 +7213,8 @@
     "kind_contact_request_hint": "Te avisa cuando alguien pide contacto contigo.",
     "kind_task": "Cambios en tareas",
     "kind_task_hint": "Te avisa cuando te dan una tarea o cuando cambia una tarea tuya.",
+    "group_game": "El juego",
+    "group_people": "Personas y vida real",
     "ios_home_dismiss": "Entendido",
     "ios_home_dismiss_hint": "Oculta esta tarjeta. No volverá a aparecer en este navegador.",
     "ios_home_step1": "En Safari, toca el botón Compartir (el cuadrado con una flecha hacia arriba).",
@@ -7267,7 +7272,7 @@
     "web_ios_note": "En un iPhone o iPad, los avisos solo llegan de un sitio agregado a la pantalla principal: es una regla de Apple.",
     "dm_title": "Mensaje de {{name}}",
     "dm_title_hidden": "Mensaje nuevo",
-    "bell_hint": "Abre tus avisos en el chat: mensajes para ti, menciones y respuestas. Amarillo con un número mientras hay algunos esperando, negro cuando no hay ninguno.",
+    "bell_hint": "Abre tus avisos en el chat. El número de arriba de la campana es lo que llegó de personas y de tu vida real: mensajes, menciones, respuestas, llamadas, tareas y recordatorios. El de abajo es lo que llegó del juego. Amarillo mientras algo espera, negro cuando no hay nada.",
     "body_hidden": "Abre HumanityOS para leerlo.",
     "lock_screen_line": "Mostrar una línea en la pantalla bloqueada",
     "lock_screen_line_hint": "Activado, a menos que lo desactives. Activado: en un teléfono con bloqueo de pantalla (un PIN, un patrón o una contraseña), la pantalla bloqueada muestra solo que llegó algo nuevo a HumanityOS, no de quién es ni el mensaje, si tu teléfono oculta el contenido sensible en la pantalla de bloqueo (“Ocultar contenido sensible” o, en Android más nuevos, “Mostrar contenido sensible cuando está bloqueado” desactivado). Si tu teléfono muestra allí el contenido sensible, la pantalla bloqueada muestra el aviso completo, hasta donde lo permite “Un aviso muestra”, más arriba. Desactivado: la pantalla bloqueada no muestra nada de un aviso de mensaje, y lo ves cuando desbloqueas. Para Android, un teléfono que se abre con solo deslizar no está bloqueado, así que su pantalla de bloqueo muestra el aviso completo, elijas lo que elijas aquí.",
@@ -9499,6 +9504,16 @@
     "try_again": "Reintentar",
     "try_again_hint": "Vuelve a iniciar la sesión de esta página en el servidor."
   },
+  "size_button": {
+    "at_once": "Cambia al momento, en todas las páginas.",
+    "hint": "Hace todo más grande o más pequeño: las palabras, los botones y las imágenes. El número es el tamaño de ahora, el mismo que en Ajustes.",
+    "larger": "Más grande",
+    "larger_hint": "Hace todo un paso más grande, para que se lea mejor.",
+    "sample": "Aa",
+    "size_hint": "Pone todo de este tamaño, en todas las páginas.",
+    "smaller": "Más pequeño",
+    "smaller_hint": "Hace todo un paso más pequeño, para que quepa más en la pantalla."
+  },
   "sleep": {
     "lie_down": "Te acuestas en {{place}} y te duermes.",
     "nap_done": "Te sientas y dormitas diez minutos: eso te despeja por unas dos horas y media. Solo una noche en una cama recupera tu energía.",
@@ -11113,6 +11128,9 @@
     "undo": "Deshacer",
     "movement": {
       "camera_shake": "Sacudida de la cámara"
+    },
+    "web": {
+      "font_size_hint": "Qué tan grande es todo en el sitio web: las palabras, los botones y el espacio entre ellos. 100 % es el tamaño con el que viene."
     }
   },
   "home_door": {
@@ -18400,6 +18418,8 @@
     "notifications": {
       "device_heading": "238db9",
       "device_note": "1ab816",
+      "count_game": "dd878f",
+      "count_people": "182614",
       "desktop": "a81289",
       "desktop_hint": "ef2c6f",
       "show": "6d9551",
@@ -18442,6 +18462,8 @@
       "kind_contact_request_hint": "62ce8b",
       "kind_task": "6e79ce",
       "kind_task_hint": "5bb1c8",
+      "group_game": "40e936",
+      "group_people": "1b5ee2",
       "ios_home_dismiss": "891c26",
       "ios_home_dismiss_hint": "545da1",
       "ios_home_step1": "750cdf",
@@ -18499,7 +18521,7 @@
       "web_ios_note": "3b708b",
       "dm_title": "fe03af",
       "dm_title_hidden": "7f0fca",
-      "bell_hint": "f94c16",
+      "bell_hint": "7a4af7",
       "body_hidden": "e518bf",
       "lock_screen_line": "9d5daa",
       "lock_screen_line_hint": "c09c55",
@@ -20731,6 +20753,16 @@
       "try_again": "3e90db",
       "try_again_hint": "e11578"
     },
+    "size_button": {
+      "at_once": "7a8cf2",
+      "hint": "57c45a",
+      "larger": "cb88b6",
+      "larger_hint": "7ce89d",
+      "sample": "d5521c",
+      "size_hint": "ec682d",
+      "smaller": "fa3ce6",
+      "smaller_hint": "5028a7"
+    },
     "sleep": {
       "lie_down": "3e6f74",
       "nap_done": "e3a55e",
@@ -22345,6 +22377,9 @@
       "undo": "fd4abe",
       "movement": {
         "camera_shake": "e02d96"
+      },
+      "web": {
+        "font_size_hint": "6c7462"
       }
     },
     "home_door": {

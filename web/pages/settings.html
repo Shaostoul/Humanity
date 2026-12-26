@@ -559,12 +559,12 @@
         <div class="setting-row">
           <div class="setting-label">
             <strong id="lbl-font-size" data-i18n="settings.font_size">Size of everything</strong>
-            <span data-i18n="theme_page.web.font_size_hint">How large everything on the website is: words, buttons and the space between them. The number is the height of the words, from 10 to 55 pixels.</span>
+            <span data-i18n="theme_page.web.font_size_hint">How large everything on the website is: words, buttons and the space between them. 100% is the size it comes in.</span>
           </div>
           <div style="display:flex;align-items:center;gap:10px">
-            <input type="range" class="hos-slider" id="pref-fontSizePx" aria-labelledby="lbl-font-size" min="10" max="55" step="1" value="16"
+            <input type="range" class="hos-slider" id="pref-sizePercent" aria-labelledby="lbl-font-size" min="100" max="200" step="10" value="100"
               data-on-input="saveTextSize()">
-            <span id="font-size-val" class="setting-value">16px</span>
+            <span id="font-size-val" class="setting-value">100%</span>
           </div>
         </div>
         <div class="setting-row">
@@ -1981,7 +1981,7 @@
 <!-- Audio & Video > Sound levels (2026-11-06): each notification sound's level, kept in this browser. -->
 <script src="/shared/sound-levels.js?v=2"></script>
 <script src="/shared/widgets.js?v=1"></script>
-<script src="/pages/settings-app.js?v=2026122325"></script>
+<script src="/pages/settings-app.js?v=2026122501"></script>
 <script src="/pages/settings-find.js?v=3"></script>
 </body>
 </html>

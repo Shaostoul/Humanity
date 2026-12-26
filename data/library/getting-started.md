@@ -8,8 +8,8 @@ Settings > Account's Recovery through trusted people, Settings > Privacy's Pictu
 Settings > Notifications' Stay connected while HumanityOS is closed) are where it says.*
 
 (Finding your way around and the icon beside the clock checked against the code on 2026-12-16, and
-the four corners again on 2026-12-23: the page each corner opens, the icons in a column down the
-side from it, the tabs of the pages that share a button, the language button and the bell beside the
+the four corners again on 2026-12-25: the page each corner opens, the icons in a column down the
+side from it, the tabs of the pages that share a button, the size, the language and the bell beside the
 WIP badge, and System's **More** with each page's help and the choice of top bar in it (`data/gui/navigation.json`, `src/gui/pages/menu/`,
 `web/shared/shell.js`). The words come from the app's own word list, `data/i18n/en.json`.)
 
@@ -154,18 +154,22 @@ the end of the list that opens):
   into the world, as the character you played last (on the website it opens the Download page).
   Beside Society, the chat button opens the chat in a box at the bottom right of whatever page you
   are on (Alt+C does the same), and a small dot on it means a conversation is unread. The **bell**, at
-  the top right, is yellow with a number while there are notices you have not opened, and black when
-  there are none: press it to read them in the chat. Buttons light up with an outline under the pointer, and Tab
+  the top right, is yellow while there are notices you have not opened, and black when
+  there are none. The number above it counts those from people, the number below it those from the game.
+  Press it to read them in the chat. Buttons light up with an outline under the pointer, and Tab
   goes from each corner along its column. The small yellow **WIP** band beside
-  System is the unfinished-software warning: press it to read what that means. Beside it, on a darker
-  yellow, stands the language button (below). System's column always ends in **More**: its list closes with **Help**
+  System is the unfinished-software warning: press it to read what that means. Beside it stand
+  how large everything is and the language in use (both below). System's column always ends in **More**: its list closes with **Help**
   for the page you were on and
   **How buttons show**, where you can choose another top bar. On a phone (the app or the website) the bar stays one row, but each part keeps its colour: the Menu opens on four big buttons, Life, System, Play and Society, placed as the corners stand on a computer, and each page shows its part's colour at the screen's edges.
 
-**To change the language**, press the button that shows two scripts side by side. With the four
-corners it is on the dark yellow beside the WIP band, top right; with the two rows it stands near the right end
-of the bar; on a phone, or with Menu and path, it is at the top right of the Menu page. Its list
-gives every language by its own name, and the words change as soon as you choose one. The same choice
+**To make everything larger or smaller**, press the button that shows a number like **100%**. With the four
+corners it is beside the WIP band, top right; with the two rows it stands near the right end of the bar; on a
+phone, or with Menu and path, it is at the top right of the Menu page. Press minus, plus or one of the
+sizes: the change shows at once, on every page. The same choice is in Settings > Basics > Size of everything.
+
+**To change the language**, press the button just left of it, which shows the language in use in short
+(**EN** for English). Its list gives every language by its own name, and the words change as soon as you choose one. The same choice
 is in Settings > Basics > Language (on the website, Settings > App).
 
 ## The icon beside the clock (computers)

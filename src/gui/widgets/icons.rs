@@ -35,6 +35,17 @@ impl Icon {
             own(painter, rect, color);
         }
     }
+
+    /// [`Self::paint`], turned by `angle` (radians, clockwise) round the middle of `rect`: the bell on its
+    /// slanted band. The app's own shapes, which stand in without the icon's file, stay upright.
+    pub fn paint_turned(&self, painter: &egui::Painter, rect: Rect, color: Color32, angle: f32) {
+        if self.file.as_deref().is_some_and(|name| pictures::paint_turned(painter, rect, color, name, angle)) {
+            return;
+        }
+        if let Some(own) = self.painted {
+            own(painter, rect, color);
+        }
+    }
 }
 
 impl From<Painter> for Icon {

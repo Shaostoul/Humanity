@@ -1,6 +1,7 @@
 {
   "meta": {
     "language": "简体中文",
+    "short": "中文",
     "code": "zh",
     "tag": "zh-Hans",
     "direction": "ltr",
@@ -13145,6 +13146,8 @@
   "notifications": {
     "device_heading": "在这台电脑上",
     "device_note": "这些选择保存在这台设备上。",
+    "count_game": "{{count}} 条来自游戏",
+    "count_people": "{{count}} 条来自他人",
     "desktop": "桌面通知",
     "desktop_hint": "HumanityOS 在后台时，有消息到达就在屏幕角落显示一条通知。",
     "show": "通知显示的内容",
@@ -13187,6 +13190,8 @@
     "kind_contact_request_hint": "有人请求联系你时通知你。",
     "kind_task": "任务更新",
     "kind_task_hint": "有人把任务交给你，或你的任务有变动时通知你。",
+    "group_game": "游戏",
+    "group_people": "他人与现实生活",
     "ios_home_dismiss": "知道了",
     "ios_home_dismiss_hint": "隐藏这张卡片。它不会在这个浏览器中再次显示。",
     "ios_home_step1": "在 Safari 中，点“共享”按钮（带向上箭头的方框）。",
@@ -13244,7 +13249,7 @@
     "web_ios_note": "在 iPhone 或 iPad 上，只有添加到主屏幕的网站才能收到通知：这是苹果的规定。",
     "dm_title": "{{name}} 发来的消息",
     "dm_title_hidden": "新消息",
-    "bell_hint": "在聊天里打开你的通知：发给你的消息、提到你的内容和回复。有通知在等着时是黄色并显示数量，没有时是黑色。",
+    "bell_hint": "在聊天里打开你的通知。铃铛上方的数字来自他人和你的现实生活：消息、提及、回复、通话、任务和提醒。下方的数字来自游戏。有通知在等着时是黄色，没有时是黑色。",
     "body_hidden": "打开 HumanityOS 阅读。",
     "lock_screen_line": "在锁屏上显示一行提示",
     "lock_screen_line_hint": "默认打开，除非你关掉它。打开时：如果手机设有屏幕锁（PIN 码、图案或密码），并且设为在锁屏上隐藏敏感内容（“隐藏敏感内容”，或在较新的 Android 上关闭了“锁定时显示敏感内容”），锁屏上只显示 HumanityOS 有新内容到达，不显示是谁发的，也不显示消息。如果你的手机会在锁屏上显示敏感内容，锁屏上就会显示完整的通知，内容多少以上面“通知显示的内容”允许的为准。关闭时：锁屏上完全不显示消息通知，解锁后才能看到。只靠滑动解锁的手机，在 Android 看来并没有上锁，所以无论你在这里怎么选，它的锁屏都会显示完整的通知。",
@@ -20816,6 +20821,16 @@
     "try_again": "重试",
     "try_again_hint": "让这个页面重新登录服务器。"
   },
+  "size_button": {
+    "at_once": "立刻改变，每个页面都一样。",
+    "hint": "让所有内容变大或变小：文字、按钮和图片。数字是现在的大小，和设置里的是同一个。",
+    "larger": "大一些",
+    "larger_hint": "把所有内容放大一级，更容易看清。",
+    "sample": "字",
+    "size_hint": "把每个页面上的所有内容都变成这个大小。",
+    "smaller": "小一些",
+    "smaller_hint": "把所有内容缩小一级，屏幕上能放下更多。"
+  },
   "skill_families": {
     "arts": {
       "desc": "音乐、舞蹈、绘画、影像和写作",
@@ -27935,7 +27950,7 @@
       "font_hint": "输入这台设备上安装的任何字体的名称，或者从列表里选一个。留空就用网站自带的字体。",
       "font_not_here": "这台设备上没有叫 {{font}} 的字体，所以文字使用网站自带的字体。",
       "font_own": "网站自带的字体",
-      "font_size_hint": "网站上所有内容显示得多大：文字、按钮和它们之间的空隙。数字是文字的高度，从 10 到 55 像素。",
+      "font_size_hint": "网站上所有内容显示得多大：文字、按钮和它们之间的空隙。100% 是一开始的大小。",
       "icon_file": "它的文件是桌面应用文件夹里的 {{file}}。用绘图程序或文本编辑器在那里修改它，应用会立刻显示出来。",
       "icon_size": "在顶栏里的大小",
       "icon_size_hint": "顶栏的图标有多大，以像素为单位。",
@@ -41435,6 +41450,8 @@
     "notifications": {
       "device_heading": "238db9",
       "device_note": "1ab816",
+      "count_game": "dd878f",
+      "count_people": "182614",
       "desktop": "a81289",
       "desktop_hint": "ef2c6f",
       "show": "6d9551",
@@ -41477,6 +41494,8 @@
       "kind_contact_request_hint": "62ce8b",
       "kind_task": "6e79ce",
       "kind_task_hint": "5bb1c8",
+      "group_game": "40e936",
+      "group_people": "1b5ee2",
       "ios_home_dismiss": "891c26",
       "ios_home_dismiss_hint": "545da1",
       "ios_home_step1": "750cdf",
@@ -41534,7 +41553,7 @@
       "web_ios_note": "3b708b",
       "dm_title": "fe03af",
       "dm_title_hidden": "7f0fca",
-      "bell_hint": "f94c16",
+      "bell_hint": "7a4af7",
       "body_hidden": "e518bf",
       "lock_screen_line": "9d5daa",
       "lock_screen_line_hint": "c09c55",
@@ -49106,6 +49125,16 @@
       "try_again": "3e90db",
       "try_again_hint": "e11578"
     },
+    "size_button": {
+      "at_once": "7a8cf2",
+      "hint": "57c45a",
+      "larger": "cb88b6",
+      "larger_hint": "7ce89d",
+      "sample": "d5521c",
+      "size_hint": "ec682d",
+      "smaller": "fa3ce6",
+      "smaller_hint": "5028a7"
+    },
     "skill_families": {
       "arts": {
         "desc": "386168",
@@ -56225,7 +56254,7 @@
         "font_hint": "413c11",
         "font_not_here": "d4235a",
         "font_own": "a1b7b6",
-        "font_size_hint": "5cba3e",
+        "font_size_hint": "6c7462",
         "icon_file": "6c2277",
         "icon_size": "977a34",
         "icon_size_hint": "0c011c",

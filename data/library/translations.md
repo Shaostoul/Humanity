@@ -92,7 +92,7 @@ Say you want Portuguese.
 
    ```json
    {
-     "meta": { "language": "Português", "code": "pt", "direction": "ltr" },
+     "meta": { "language": "Português", "code": "pt", "short": "PT", "direction": "ltr" },
      "common": { "save": "Guardar", "cancel": "Cancelar" },
      "settings": {
        "language": "Idioma",
@@ -105,8 +105,9 @@ Say you want Portuguese.
    Choose plain UTF-8, not "UTF-8 with BOM": the app's JSON reader does not skip the extra
    mark that choice puts at the start of the file.
 4. Restart the app.
-5. Press the language button, the one that shows two scripts side by side: with the four corners it
-   is on the dark yellow beside the WIP badge, top right; with the two rows, near the right end of the bar; with
+5. Press the language button, the one that shows the language in use in short ("EN"; yours will say
+   what you wrote after `short`): with the four corners it
+   is on the dark yellow at the top right; with the two rows, near the right end of the bar; with
    the one-row bar, at the top right of the Menu page. Your language is in its list by its own name.
    Choose it: the app changes language at once. **Settings**, then **Basics**, then **Language**
    has the same list with a count beside each, such as "Português (4 of ... words translated)": how

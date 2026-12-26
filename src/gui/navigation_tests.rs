@@ -175,6 +175,7 @@ fn entry<'a>(v: &'a mut serde_json::Value, id: &str) -> &'a mut serde_json::Valu
 /// no desktop picture: was read", both timings and web_label "was read", and "a category with no
 /// page: refused, but saying \"the category `library` has no desktop page\"" (the rows' own
 /// resolving, not the rule).
+/// Seen red 2026-12-25 with a size past the largest read without a word.
 #[test]
 fn a_malformed_row_fails_loudly() {
     type Break = fn(&mut serde_json::Value);
@@ -204,6 +205,9 @@ fn a_malformed_row_fails_loudly() {
         ("a category with no page", |v| entry(v, "library")["page"] = serde_json::Value::Null, "the category `library` opens no whole desktop page"),
         // A name no picture will ever have: "grid" stood here until a grid picture was drawn (2026-12-10).
         ("a category with no desktop picture", |v| entry(v, "apps")["icon"] = "no_such_picture".into(), "the category `apps`: its icon `no_such_picture` has no desktop picture"),
+        ("a size of everything past the largest", |v| v["sizes"]["offered"] = serde_json::json!([100, 300]), "sizes: one to six, the smallest first, each from 100 to 200"),
+        ("the sizes the wrong way round", |v| v["sizes"]["offered"] = serde_json::json!([200, 100]), "sizes: one to six, the smallest first"),
+        ("no size to press", |v| v["sizes"]["offered"] = serde_json::json!([]), "sizes: one to six"),
         ("a preview that waits a minute", |v| v["timings"]["preview_rest_ms"] = 60000.into(), "timings: `preview_rest_ms` is 60000 ms"),
         // Play's press and hold was taken out on 2026-11-11 (a press on Play only opens its hub):
         // a file still giving it a length is refused, not quietly read.

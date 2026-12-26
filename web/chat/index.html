@@ -27,9 +27,9 @@
   <link rel="icon" type="image/svg+xml" href="/favicon.svg">
   <link rel="icon" type="image/png" href="/favicon.png">
   <link rel="icon" type="image/x-icon" href="/favicon.ico">
-  <link rel="stylesheet" href="/shared/theme.css?v=2026122510">
+  <link rel="stylesheet" href="/shared/theme.css?v=2026122512">
   <link rel="stylesheet" href="/chat/base.css?v=5">
-  <link rel="stylesheet" href="/chat/layout.css?v=13">
+  <link rel="stylesheet" href="/chat/layout.css?v=14">
   <link rel="stylesheet" href="/chat/sidebar.css?v=14">
   <link rel="stylesheet" href="/chat/messages.css?v=2026122501">
   <!-- A file's type, always shown just before its name (2026-10-17): the badge /shared/file-risk.js draws. -->
@@ -85,13 +85,13 @@
   <script src="/shared/notices.js?v=3"></script>
   <script src="/shared/events.js?v=1"></script>
   <script src="/shared/hold-confirm.js?v=2026122451"></script>
-  <script src="/shared/shell.js?v=2026122421" data-active="chat"></script>
+  <script src="/shared/shell.js?v=2026122502" data-active="chat"></script>
   <!-- Which server this page is on, held under the nav (media-round-5-plan.md 3.11). Needs nothing
        from the chat scripts; asks Chat's protectedHidesRooms only when Switch opens, long after load. -->
   <script src="/shared/server-strip.js?v=2026122306"></script>
   <script src="/shared/defaults.js"></script>
-  <script src="/shared/theme-values.js?v=2026122510"></script>
-  <script src="/shared/settings.js?v=25"></script>
+  <script src="/shared/theme-values.js?v=2026122511"></script>
+  <script src="/shared/settings.js?v=26"></script>
   <!-- What volume a video posted in chat starts at (Settings > Audio & Video > Videos, 2026-11-06). -->
   <script src="/shared/video-volume.js?v=1"></script>
   <!-- No video or moving picture flashes more than about once in a second (2026-12-23). -->
@@ -891,13 +891,13 @@
        src/notifications/decide.rs (2026-10-30, docs/design/notifications.md); chat-notify.js: the
        chat's use of it and the server row's Mute bell. Both before chat-ui.js, whose
        notifyNewMessage and renderServerList ask them. -->
-  <script src="/shared/notify-rules.js?v=2026122251"></script>
+  <script src="/shared/notify-rules.js?v=2026122501"></script>
   <!-- sound-levels.js (2026-11-06): each notification sound at the person's level for it, set in
        Settings > Audio & Video > Sound levels; chat-notify.js plays through it. -->
   <!-- widgets.js (2026-12-20): the shared sliders' filled part (the sound levels' sliders). -->
   <script src="/shared/widgets.js?v=1"></script>
   <script src="/shared/sound-levels.js?v=2"></script>
-  <script src="/chat/chat-notify.js?v=2026122506"></script>
+  <script src="/chat/chat-notify.js?v=2026122507"></script>
   <!-- The Calendar's reminders (organisations rung 3f, 2026-12-14): this tab rings them, one Chat tab
        at a time (chat-reminders.js). My events' sealed record (calendar-event.js, calendar-remind.js,
        calendar-mine.js); the identity's keys as the Calendar page reads them (pq-relay-auth.js) and the

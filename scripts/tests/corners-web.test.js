@@ -333,7 +333,7 @@ test('every realm\'s pages stand as icons in a column from its corner, More afte
   const css = require('node:fs').readFileSync(path.join(WEB, 'shared', 'shell.js'), 'utf8').replace(/\r\n/g, '\n');
   const back = 'polygon(0 0, calc(100% - var(--hos-sh)) 0, 100% 100%, var(--hos-sh) 100%)';
   assert.ok(css.includes('.hos-sec[data-corner="bottom_left"] { flex: none; padding-right: var(--hos-sh); clip-path: polygon(0 0, calc(100% - var(--hos-sh)) 0, 100% 100%, 0 100%); }'), 'Play\'s section ends leaning "\\", its slant as long as it is tall');
-  assert.ok(css.includes('.hos-band-wip, .hos-band-lang, .hos-band-bell, .hos-band-door { clip-path: ' + back + '; }'), 'the door leans the same way: ' + back);
+  assert.ok(css.includes('.hos-band-wip, .hos-band-size, .hos-band-lang, .hos-band-bell, .hos-band-door { clip-path: ' + back + '; }'), 'the door leans the same way: ' + back);
   // A top corner's column runs down from it, a bottom one's up, the first page nearest the corner.
   assert.match(css, /\.hos-col\[data-corner\^="top"\] \{ top: [^}]*\}/, 'down from a top corner');
   assert.match(css, /\.hos-col\[data-corner\^="bottom"\] \{ bottom: [^}]*flex-direction: column-reverse; \}/, 'up from a bottom one');
@@ -411,20 +411,23 @@ test('a side\'s two columns share the window\'s height, then end in More', () =>
   assert.deepStrictEqual(side(life, null, 280), { row: 31, shown: [9, 0] }, 'a side with one column gives it all');
 });
 
-test('the bar goes on from Life with the clock, Back and Forward, then the bell, the language button and WIP before System, which holds the Menu\'s chapters', () => {
+test('the bar goes on from Life with the clock, Back and Forward, then the bell, the language, the size and WIP before System, which holds the Menu\'s chapters', () => {
   const shell = cornersOn({ path: '/notes' });
   const at = (cls) => made(shell, cls).map((e) => shell.appended.indexOf(e));
   const [life] = made(shell, 'hos-corner').filter((c) => c.attrs['data-corner'] === 'top_left').map((c) => shell.appended.indexOf(c));
   assert.deepStrictEqual([at('hos-band-clock').length, at('hos-bar-back').length, at('hos-bar-forward').length], [1, 1, 1], 'the clock, Back and Forward, once each');
   assert.ok(life < at('hos-band-clock')[0] && at('hos-band-clock')[0] < at('hos-bar-back')[0] && at('hos-bar-back')[0] < at('hos-bar-forward')[0], 'Life, then the clock, then Back and Forward');
   // 13.28: the operator, 2026-12-23: "add the language selector to the left of the WIP button ... Then to
-  // the left of that the notifcation bell".
+  // the left of that the notifcation bell". 13.32, 2026-12-25: "add the UI scale button to the right of the
+  // language button at the to right to the left of wip".
   const [sys] = made(shell, 'hos-corner').filter((c) => c.attrs['data-corner'] === 'top_right').map((c) => shell.appended.indexOf(c));
-  const [tabs, gap, bell, lang, wip] = ['hos-bar-tabs', 'hos-bar-gap', 'hos-band-bell', 'hos-band-lang', 'hos-band-wip'].map((c) => at(c)[0]);
-  assert.ok(at('hos-bar-forward')[0] < tabs && tabs < gap && gap < bell && bell < lang && lang < wip && wip < sys, 'the tabs, the free middle, the bell, the language button, WIP, System');
+  const [tabs, gap, bell, lang, size, wip] = ['hos-bar-tabs', 'hos-bar-gap', 'hos-band-bell', 'hos-band-lang', 'hos-band-size', 'hos-band-wip'].map((c) => at(c)[0]);
+  assert.ok(at('hos-bar-forward')[0] < tabs && tabs < gap && gap < bell && bell < lang && lang < size && size < wip && wip < sys, 'the tabs, the free middle, the bell, the language, the size, WIP, System');
   const said = (cls) => { const e = made(shell, cls)[0]; return [e.attrs['aria-label'], e.attrs['data-tip'], e.attrs['data-tip-desc']]; };
   assert.deepStrictEqual(said('hos-band-bell'), [t('notifications.channel'), t('notifications.channel'), t('notifications.bell_hint')], 'the bell by its name and its hint');
-  assert.deepStrictEqual(said('hos-band-lang'), [t('nav.language'), t('nav.language'), t('nav.language_hint')], 'the language button too');
+  const lone = (key, value) => t('common.label_value', { label: t(key), value });
+  assert.deepStrictEqual(said('hos-band-lang'), [lone('nav.language', 'English'), lone('nav.language', 'English'), t('nav.language_hint')], 'the language says which');
+  assert.deepStrictEqual(said('hos-band-size'), [lone('settings.font_size', '100%'), lone('settings.font_size', '100%'), t('size_button.hint')], 'the size says how much');
   assert.strictEqual(made(shell, 'hos-lang').filter((b) => shell.appended.indexOf(b) > tabs && shell.appended.indexOf(b) < sys).length, 0, 'once in the bar');
   assert.strictEqual(made(shell, 'hos-bar-menu').length, 0, 'no Menu button with the corners');
   assert.strictEqual(made(shell, 'hos-crumbs').length, 0, 'no path with the corners');

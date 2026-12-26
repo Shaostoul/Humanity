@@ -7,7 +7,9 @@
     // Core UI
     // Dark pages, light ones, or 'system': as the device is set.
     theme: 'dark',
-    fontSizePx: 16,
+    // The size of everything, in percent of the browser's own text size, 100 to 200, as the app's (the top
+    // bar's size button, shell.js; Settings > Basics; the Theme page).
+    sizePercent: 100,
     // The Theme page (/theme)
     menuIconSize: 20,
     // How the icons are drawn (icon_line, icon_border, ...) starts from the look they come with, which

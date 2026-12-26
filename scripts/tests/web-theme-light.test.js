@@ -227,6 +227,9 @@ function runPage(scripts, { stored = {}, systemLight = false } = {}) {
       addEventListener: (_t, fn) => mqListeners.push(fn),
     }),
     addEventListener: (t, fn) => listeners.push([t, fn]),
+    // What settings.js tells the page's other controls: how large everything is now (hos-size).
+    dispatchEvent: () => true,
+    CustomEvent: function (type, init) { this.type = type; this.detail = (init || {}).detail; },
     document: {
       documentElement: root,
       readyState: 'complete',

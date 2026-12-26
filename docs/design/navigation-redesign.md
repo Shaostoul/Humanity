@@ -1989,8 +1989,9 @@ under words a person who needs them may not read.
   then the first icon in System's column, over the lock, and before 13.25 between the two in a row). With the
   two rows it stands left of the button style; with the one-row bar and on a phone, at the right end
   of the Menu page's header, left of the chat button, a tap away under the bar's Menu button.
-- **What it shows**: two scripts side by side, the usual sign for a choice of language. Its list
-  holds every language file by its own name in its own script (`i18n::languages`,
+- **What it shows**: since 2026-12-25 the language in use by its short name, "EN" (13.32); before it, two
+  scripts side by side, the usual sign for a choice of language, which now stands at the top of its list.
+  The list holds every language file by its own name in its own script (`i18n::languages`,
   `i18n.languages()`), the one in use marked, and nothing else to read. A new `data/i18n/<code>.json`
   is in it with no change to either.
 - **A choice** does what the Settings row does and shows there too: it is kept, and the person stays
@@ -2002,7 +2003,7 @@ Code: `src/gui/pages/menu/language_button.rs` (placed by `corners.rs`, `escape_m
 `menu/mod.rs`), `src/gui/widgets/icons.rs` (`paint_translate`); `web/shared/shell.js`
 (`navLanguageButton`, `navLanguageList`), `web/shared/icons.js` (`translate`), `web/pages/menu-app.js`.
 Tests: `language_button_tests.rs`, `scripts/tests/corners-web.test.js`. Checked against the code
-2026-12-22.
+2026-12-25.
 
 With the same words he asked for each icon's name to be spelled downwards from it. That was built and
 shown to him, and 13.25 is what he chose instead; it never landed.
@@ -2154,6 +2155,9 @@ Code: `src/gui/widgets/toasts.rs`; `src/gui/pages/menu/bar.rs` (`corners_bar` ma
 
 ### 13.28 The top bar holds the page's tabs, the bell and the language button (operator, 2026-12-23)
 
+(Since 2026-12-25 a fourth band, the size, stands between the language and WIP, all four are as narrow as WIP with
+their words along the slant, the bell has two numbers, and items 3 to 5 below are as 13.32 says.)
+
 Two messages, each with a picture of the live website:
 
 > Let's move the other pages to the top to the right of the back/forward arrows. Make sure to put a
@@ -2293,3 +2297,72 @@ screen, each drawn since, listed the Dev pages whatever it said.
 Code: `src/gui/navigation/developer.rs` (`show_developer`, `without`, `check`, and the tests),
 `src/gui/navigation.rs` (`menu`, `Menu::whole`), `src/engine/frame_ui_run.rs` (told once a frame).
 Checked against the code 2026-12-25.
+
+### 13.32 Four slanted bands: the bell with two numbers, the language, the size, WIP (operator, 2026-12-25)
+
+One evening's messages, each to a drawing of the corner:
+
+> Let's add the UI scale button to the right of the language button at the to right to the left of wip.
+
+> We can just show a percentage number or like scale 1.5x or something like that
+
+> That works, what you showed
+
+> Can we angle the percentage like WIP?
+
+> Let's do the bell and language one too
+
+Of the language's sign: "Let's go with the code like en". And of the bell:
+
+> Then for the notification bell we can now have two numbers. One above and below which could symbolize
+> different types of notifications? Real vs game? Or some other combo?
+
+So, beside System, from the left: **the bell, the language, the size, WIP**.
+
+1. **Four narrow bands, as wide as each other**, each as wide as a line of words lying along the slant needs
+   (WIP's own measure, 13.13), and everything on them lies along it: the letters, the numbers and the bell
+   itself, turned 45 degrees.
+2. **Four yellows from the warning's color**: WIP the color itself, the size half a step darker, the language a
+   step darker (as in 13.28), the bell the darkest while a notice waits and the bar's own near-black when none
+   does, inside a line of the yellow between. The words on each are black or white, whichever reads better.
+3. **The bell's two numbers.** Above it what comes from people and real life (direct messages, mentions,
+   replies, contact requests, calls, organisations, tasks, reminders), in Life's pink; below it what comes from
+   the game (Your home), in Play's green. Each is as light as it takes to read on both of the bell's grounds
+   (4.5 to 1), and stands in the middle of what the slant leaves between the bell and the band's end, so its
+   place tells them apart without the color. A zero is not drawn; past nine it says 9+.
+   - **Which number a kind counts to is data**: `group` on its row in
+     `data/notifications/notifications.json`, whose `groups` name the two, their color and their words. A new
+     kind brings its own.
+   - The hint and a screen reader say it in words: "Notices: 3 from people, 2 from the game". The Notices in
+     the chat stand under the same two headings.
+   - The chat button keeps its dot for a conversation unread (13.28). The other top bars and a phone keep one
+     number on the chat button, the two together.
+4. **The language** shows its short name, `meta.short` in its own file (EN, ES, 中文, FR, 日本語), else its code
+   in capitals. Its name and hint say it whole, in the language's own word: "Language: English".
+5. **The size** shows how large everything is, "150%", the setting of Settings > Basics and the Theme page and
+   no second one. A press opens a small panel under it: minus, the number, plus, and the sizes of `sizes` in
+   `data/gui/navigation.json` (100, 125, 150 and 200%), each shown as "Aa" at its own size.
+   - **A change is seen at once, and nothing in the panel moves**: where it stands and how large it is are
+     worked out in pixels as it opens and kept until it closes, while everything round it grows or shrinks.
+   - **The way back is always there**: at 200% on the smallest window the panel is whole on the window (as much
+     smaller as that takes) and every control in it can be pressed; on a phone each is a finger wide. Escape
+     or a press outside closes it.
+   - In the two rows both stand left of the button style, on a phone and with the one-row bar in the Menu page's
+     header, which puts its title under them where the words are too large for one row.
+6. **The website's text size is this percent too**, 100 to 200 in tens, of the browser's own text size
+   (`sizePercent`; until this day a number of pixels, 10 to 55, on the website alone: the question BUG-225 left
+   open). The website's bars keep their height; its pages grow.
+
+Code: `src/gui/pages/menu/word_button.rs`, `size_button.rs`, `language_button.rs`, `bell.rs`, `wip_badge.rs`,
+`corners.rs` (`TopRightBands`, `paint_along`, `paint_word_band`), `src/gui/theme/realm_shades.rs`
+(`warning_steps`, `number_on`), `src/gui/font_size.rs`, `src/notifications/data.rs` (`group_of`),
+`src/notifications/list.rs` (`unseen_by_group`), `src/gui/pages/chat/notices.rs`; `web/shared/shell.js`
+(`navWordButton`, `navLanguageButton`, `navSizeButton`, `navSizePlace`, `chatPaint`), `web/shared/theme-values.js`
+(`warningSteps`, `numberOn`), `web/shared/settings.js` (the `hos-size` event), `web/shared/notify-rules.js`
+(`groupOf`), `web/chat/chat-notify.js`. Checked against the code 2026-12-25.
+
+Tests: `size_button_tests.rs`, `bell_tests.rs`, `language_button_tests.rs`, `corners_tests.rs`,
+`realm_shades_tests.rs`, `notices_tests.rs`; `scripts/tests/size-button-web.test.js` and `top-bar-web.test.js` (a
+browser), `corners-web.test.js`, `corner-shades-web.test.js`, `chat-box-web.test.js`, `notify-list-web.test.js`.
+Pictures: `corners`, `corners_size`, `corners_size_200`, `corners_size_rows`, `corners_size_phone`,
+`corners_size_phone_200`, `corners_bell_hint`, `corners_language`.

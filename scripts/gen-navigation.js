@@ -42,6 +42,7 @@ const ROOT = path.resolve(__dirname, '..');
 const NAV_PATH = path.join(ROOT, 'data', 'gui', 'navigation.json');
 const EN_PATH = path.join(ROOT, 'data', 'i18n', 'en.json');
 const WEB = process.env.HOS_WEB_DIR || path.join(ROOT, 'web');
+const NOTICES_PATH = path.join(ROOT, 'data', 'notifications', 'notifications.json');
 const SHELL_PATH = path.join(WEB, 'shared', 'shell.js');
 const ICONS_PATH = path.join(WEB, 'shared', 'icons.js');
 
@@ -152,7 +153,10 @@ const BAR_KEYS = [
   'nav.breadcrumb_more', 'nav.breadcrumb_more_hint', 'nav.breadcrumb_current',
   'nav.in_desktop_app', 'nav.in_desktop_app_hint',
   // The language button (shell.js navLanguageButton, 13.24, 2026-12-22).
-  'nav.language', 'nav.language_hint',
+  'nav.language', 'nav.language_hint', 'common.label_value', 'common.clause_separator',
+  // The size button and its panel (shell.js navSizeButton, 13.32, 2026-12-25).
+  'settings.font_size', 'size_button.hint', 'size_button.smaller', 'size_button.smaller_hint', 'size_button.larger',
+  'size_button.larger_hint', 'size_button.size_hint', 'size_button.at_once', 'size_button.sample',
   // The four corners' (web/shared/shell.js navCorners, 2026-12-17): the clock, the door, the bottom
   // bar's name, the Menu's realm notes and the WIP badge with the warning it opens.
   'realm.clock_format', 'realm.clock_utc', 'realm.clock_label', 'realm.clock_hint', 'realm.door_label', 'realm.door_hint_web',
@@ -191,13 +195,14 @@ const BAR_KEYS = [
  *    lists it dimmed with "In the desktop app" (nav.in_desktop_app), and no path ever names it.
  *  - outside: the entries outside the rows that have a website address and words (the Menu page,
  *    Onboarding), so the path can name them.
+ *  - sizes (what the size button's panel offers) and groups (what the bell counts apart).
  *  - separators, home (the category the H opens), sep (the default separator's id), chapters
  *    (the Menu's chapters after the categories) and words (BAR_KEYS' English).
  * An entry's words are the website's (today_row.web_label, as the tab row shows them,
  * with `<web_label>_hint` where en.json has it), except where those words are the path's own Home
  * (nav.breadcrumb_home): then its own, so the path never says Home for two places.
  */
-function webNav(navText, enText) {
+function webNav(navText, enText, noticesText) {
   const nav = JSON.parse(navText);
   const en = JSON.parse(enText);
   const today = nav.today_row || {};
@@ -259,7 +264,22 @@ function webNav(navText, enText) {
   });
   const words = {};
   for (const k of BAR_KEYS) words[k] = need(k, 'the bar');
-  return { tree, outside, separators, home: b.home, sep: b.default_separator, chapters, words, realms: webRealms(nav, en, entry, need) };
+  const groups = noticeGroups(noticesText || read(NOTICES_PATH));
+  for (const g of groups) words[g.count] = need(g.count, 'the notices\' group `' + g.id + '`');
+  const sizes = (nav.sizes && nav.sizes.offered) || [];
+  if (!sizes.length || !sizes.every((s, i) => s >= 100 && s <= 200 && (!i || s > sizes[i - 1]))) throw new Error('sizes: the smallest first, each from 100 to 200: ' + JSON.stringify(sizes));
+  return { tree, outside, separators, home: b.home, sep: b.default_separator, chapters, words, sizes, groups, realms: webRealms(nav, en, entry, need) };
+}
+
+/** The two groups the bell counts apart (data/notifications/notifications.json `groups`; 13.32): the first one's
+ *  number stands above the bell, the second's below, each in its corner's colour. */
+function noticeGroups(noticesText) {
+  const groups = JSON.parse(noticesText).groups || [];
+  if (groups.length !== 2) throw new Error('the notices have two groups, one above the bell and one below: ' + groups.length);
+  return groups.map((g) => {
+    if (!REALM_COLOURS.includes(g.colour)) throw new Error('the notices\' group `' + g.id + '`: the colour `' + g.colour + '` is none of ' + REALM_COLOURS.join(', '));
+    return { id: g.id, colour: '--' + g.colour.replace(/_/g, '-'), count: g.count };
+  });
 }
 
 /** The corners a realm may stand in, and the theme tokens a realm's colour may name (theme.css's --realm-*). */
@@ -388,6 +408,9 @@ function block(row, web) {
     const keys = Object.keys(web.words);
     keys.forEach((k, i) => lines.push('    ' + q(k) + ': ' + q(web.words[k]) + (i < keys.length - 1 ? ',' : '') + EX));
     lines.push('  };');
+    lines.push('  // The size button\'s panel and the bell\'s two numbers (docs/design/navigation-redesign.md 13.32).');
+    lines.push('  var NAV_SIZES = ' + JSON.stringify(web.sizes) + ';');
+    lines.push('  var NAV_NOTICE_GROUPS = [' + web.groups.map((g) => '{ id: ' + q(g.id) + ', colour: ' + q(g.colour) + ', count: ' + q(g.count) + ' }').join(', ') + '];');
     const realms = web.realms || { style: 'level', list: [], iconHeight: 44 };
     lines.push('  // The four corners (docs/design/navigation-redesign.md 13.8, rung 8): each realm, its corner, colour and groups.');
     lines.push('  var NAV_REALM_STYLE = ' + q(realms.style) + ';');

@@ -131,9 +131,11 @@ test('each part of a corner is painted in its own shade', () => {
   const open = rule('.hos-corner-page[aria-current]');
   assert.match(open, /background: var\(--realm\); box-shadow: inset 4px 0 0 var\(--realm-bright\); color: var\(--realm-on\);/, 'the open page: filled, with a bright bar at the window\'s side');
   assert.match(rule('.hos-band-wip'), /--hos-band: var\(--warning\);/, 'the WIP badge stays yellow');
+  assert.match(rule('.hos-band-size'), /--hos-band: var\(--warning-gold\); color: var\(--warning-gold-on\);/, 'the size a gold');
   assert.match(rule('.hos-band-lang'), /--hos-band: var\(--warning-dark\); color: var\(--warning-dark-on\);/, 'the language button a darker yellow');
   assert.match(rule('.hos-band-bell'), /--hos-band: var\(--bg\);/, 'the bell black while nothing waits');
-  assert.match(rule('.hos-band-bell.hos-chat-waiting'), /--hos-band: var\(--warning-deep\); color: var\(--warning-deep-on\);/, 'and a darker one still while a notice does');
+  assert.match(rule('.hos-band-bell:not(:hover):not(:focus-visible):not([aria-expanded="true"])'), /background: var\(--warning-deep\);/, 'inside a line of a darker one still');
+  assert.match(rule('.hos-band-bell.hos-chat-waiting'), /--hos-band: var\(--warning-low\); color: var\(--warning-low-on\);/, 'and the darkest while a notice does');
 });
 
 test('the fade along the top bar is the same in the app, theme-values.js and shell.js', () => {
@@ -150,16 +152,24 @@ test('the fade along the top bar is the same in the app, theme-values.js and she
   for (let n = 1; n <= 9; n++) for (let k = 0; k < n; k++) assert.ok(Math.abs(parseFloat(fade(k, n)) / 100 - S.tab(k, n)) < 1e-4, `tab ${k} of ${n}: ${fade(k, n)}`);
 });
 
-// The app's realm_shades.rs `warning_steps` and its test, the_two_darker_yellows_step_down_from_the_badges.
-test('the two darker yellows step down from the badge\'s, each with an ink that reads', () => {
+// The app's realm_shades.rs `warning_steps` and `number_on` and their test, the_darker_yellows_step_down_from_the_badges.
+// Seen red 2026-12-25 with the corners' own colors for the numbers (2.5 to 1 for Life's) and with the size as light as WIP.
+test('the darker yellows step down from the badge\'s, each with an ink that reads, and the bell\'s numbers read on both its grounds', () => {
   const T = require(path.join(WEB, 'shared', 'theme-values.js'));
   const { STEP, contrast, luminance } = T.shades;
+  const shipped = GEN.themeValues(GEN.parseTheme(fs.readFileSync(path.join(ROOT, 'data', 'gui', 'theme.ron'), 'utf8')));
   for (const warning of ['#f0c020', '#8a6100', '#ffffff', '#3355cc', '#8c6b00']) {
-    const v = T.css({ warning }, () => { throw new Error('no other value is asked for'); });
-    const [w, dark, deep] = [warning, v['--warning-dark'], v['--warning-deep']].map((c) => T.parts(c).slice(0, 3));
-    for (const [a, b] of [[w, dark], [dark, deep]]) assert.ok(luminance(a) > luminance(b), warning + ': darker each time');
-    assert.ok(contrast(w, dark) >= STEP, warning + ': the language button stands off the badge');
-    for (const part of ['dark', 'deep']) {
+    const v = T.css({ warning }, (name) => shipped[name]);
+    const [w, gold, dark, deep, low] = [warning, v['--warning-gold'], v['--warning-dark'], v['--warning-deep'], v['--warning-low']].map((c) => T.parts(c).slice(0, 3));
+    // A yellow already near black has nowhere to go: the last steps may both be black.
+    for (const [a, b] of [[w, gold], [gold, dark], [dark, deep], [deep, low]]) assert.ok(luminance(a) > luminance(b) || luminance(a) === 0, warning + ': darker each time');
+    assert.ok(contrast(w, gold) >= Math.sqrt(STEP), warning + ': the size stands off the badge');
+    assert.ok(contrast(w, dark) >= STEP, warning + ': the language button a whole step');
+    for (const r of ['life', 'play', 'system', 'society']) {
+      const n = T.parts(v[`--realm-${r}-number`]).slice(0, 3);
+      for (const [on, ground] of [['the bell with something new', low], ['the bell with nothing new', T.parts(shipped.bg_primary).slice(0, 3)]]) assert.ok(contrast(n, ground) >= 4.5, `${warning} ${r}: its number reads on ${on}: ${contrast(n, ground)}`);
+    }
+    for (const part of ['gold', 'dark', 'deep', 'low']) {
       const ground = T.parts(v['--warning-' + part]).slice(0, 3), ink = T.parts(v[`--warning-${part}-on`]).slice(0, 3);
       assert.ok(contrast(ink, ground) >= 4.5, warning + ' ' + part + ': its icon reads: ' + contrast(ink, ground));
     }
