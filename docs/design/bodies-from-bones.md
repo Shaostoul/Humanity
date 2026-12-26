@@ -307,6 +307,11 @@ in runs), `src/engine/single_hairs.rs` (who, and how much), `src/renderer/strand
 
 Next: brows from the same hairs, a picture of twice the size for the strips further off.
 
+**Long hair falls in locks** (written 2026-12-26, not yet seen in the game). Hung strip by strip, long straight hair made two
+smooth curtains beside the face, cut at one height. Now what grows within 3 cm belongs to one lock: its hairs come together the
+further down they are, locks differ in length by up to 30 percent, and at a shoulder a lock from the front may slide behind it
+and one from the back before it. Each style says how much (`locks` in `hair.ron`; the bob and the fringe, cut straight, have none).
+
 ## Hair that moves (written 2026-12-25)
 
 A strip of hair stood where it was combed, as part of the skull. Files: `crates/humanity-animation/src/hair_moves.rs`, and

@@ -298,6 +298,59 @@ struct Strip {
     stands: f32,
 }
 
+/// Which lock hair rooted here falls in, and three numbers of that lock, 0 to 1.
+fn lock_of(raw: Vec3, wide: f32) -> (IVec3, [f32; 3]) {
+    let cell = (raw / wide).floor().as_ivec3();
+    let mut dice = Dice((cell.x.wrapping_mul(73_856_093) ^ cell.y.wrapping_mul(19_349_663) ^ cell.z.wrapping_mul(83_492_791)) as u32);
+    (cell, [dice.next(), dice.next(), dice.next()])
+}
+
+/// Where a line is after this much of its length.
+fn along(line: &[(Vec3, Vec3, f32)], s: f32) -> Vec3 {
+    let k = line.partition_point(|x| x.2 < s).clamp(1, line.len() - 1);
+    let (a, b) = (line[k - 1], line[k]);
+    a.0.lerp(b.0, ((s - a.2) / (b.2 - a.2).max(1.0e-6)).clamp(0.0, 1.0))
+}
+
+/// Long hair falls in locks: below the ears the hairs of each come together, the further down the more (`gather`), so that
+/// one sees between them. Hung each by itself they made one smooth sheet, a curtain either side of the face.
+fn gather_locks(strips: &mut [Strip], locks: &[Option<IVec3>], gather: f32, under: &Under, size: f32) {
+    let mut each: std::collections::BTreeMap<[i32; 3], Vec<usize>> = std::collections::BTreeMap::new();
+    for (k, l) in locks.iter().enumerate() {
+        if let Some(l) = l {
+            each.entry(l.to_array()).or_default().push(k);
+        }
+    }
+    for all in each.values().filter(|x| x.len() > 1) {
+        let was: Vec<Vec<(Vec3, Vec3, f32)>> = all.iter().map(|&k| strips[k].line.clone()).collect();
+        for (&k, own) in all.iter().zip(&was) {
+            for (at, before) in strips[k].line.iter_mut().zip(own) {
+                let share = gather * smooth((before.2 / size - 0.10) / 0.25);
+                if share <= 0.0 {
+                    continue;
+                }
+                let (mut sum, mut n) = (Vec3::ZERO, 0.0);
+                for other in was.iter().filter(|o| o[o.len() - 1].2 >= before.2) {
+                    let there = along(other, before.2);
+                    // (One that went round the other side of the neck is no neighbour.)
+                    if there.distance(before.0) < 0.06 * size {
+                        (sum, n) = (sum + there, n + 1.0);
+                    }
+                }
+                if n < 1.5 {
+                    continue;
+                }
+                let mut to = before.0.lerp(sum / n, share);
+                if let Some((high, faces)) = under.below(to) {
+                    let had = under.below(before.0).map_or(0.004, |x| x.0).min(0.004);
+                    to += faces * (had - high).max(0.0);
+                }
+                at.0 = to;
+            }
+        }
+    }
+}
+
 /// Grow a style on a head.
 pub fn grow(r: &HairRecipe, style: &HairStyle, v: &HairValues, who: &Wearer) -> Hair {
     let reach = &r.sliders;
@@ -315,6 +368,7 @@ pub fn grow(r: &HairRecipe, style: &HairStyle, v: &HairValues, who: &Wearer) -> 
     let level = style.level_m.map(|l| (l - v.length * 0.07) * size);
 
     let mut strips: Vec<Strip> = Vec::with_capacity(roots.len());
+    let mut locks: Vec<Option<IVec3>> = Vec::with_capacity(roots.len());
     for root in &roots {
         let (coat, fine) = (root.kind == Kind::Coat, root.kind == Kind::Fine);
         let Some((_, n)) = who.under.below(root.at) else { continue };
@@ -328,7 +382,11 @@ pub fn grow(r: &HairRecipe, style: &HairStyle, v: &HairValues, who: &Wearer) -> 
         let mut length = style.sides_cm + (style.top_cm - style.sides_cm) * top;
         length += (style.nape_cm - length) * smooth((0.35 - y) / 0.3) * smooth((0.5 - z) / 0.3);
         length += (style.fringe_cm.unwrap_or(0.0) - length) * brow;
-        length *= cm * long * (1.0 - 0.12 * dice.next());
+        let lock = style.locks.filter(|_| root.kind == Kind::Hair && brow == 0.0).map(|l| (l, lock_of(root.raw, l.wide_cm * 0.01)));
+        let u = dice.next();
+        length *= cm * long * lock.map_or(1.0 - 0.12 * u, |(l, (_, own))| 1.0 - l.uneven * (0.65 * own[0] + 0.35 * u));
+        // (Metres on the base body: how far forward this lock counts as rooted, when it comes to a shoulder.)
+        let before = lock.map_or(0.0, |(l, (_, own))| (own[1] - 0.5) * 2.0 * l.mixed_cm * cm);
         let (coil, pitch) = (if coat { 0.0 } else { k.coil * 0.001 }, k.pitch * 0.001);
         // (Hair wound up reaches less far than it is long.)
         let wound = (1.0 + (std::f32::consts::TAU * coil / pitch).powi(2)).sqrt() * if coat { 1.0 } else { k.wound };
@@ -385,7 +443,7 @@ pub fn grow(r: &HairRecipe, style: &HairStyle, v: &HairValues, who: &Wearer) -> 
                 out = out.lerp(faces, 0.6).normalize_or_zero();
                 // On a shoulder it slides to the front or to the back.
                 if high < want * 1.5 && to.y < who.head.y - 0.03 * size && faces.y > 0.25 {
-                    let to_front = if faces.z + (root.at.z - middle.z) * 3.0 < 0.0 { -1.0 } else { 1.0 };
+                    let to_front = if faces.z + (root.at.z - middle.z + before) * 3.0 < 0.0 { -1.0 } else { 1.0 };
                     to += Vec3::new(-(to.x - middle.x).signum() * step * 0.35, 0.0, to_front * step * 0.7) * faces.y;
                 }
                 if high < 0.05 && stand < 0.5 {
@@ -442,8 +500,13 @@ pub fn grow(r: &HairRecipe, style: &HairStyle, v: &HairValues, who: &Wearer) -> 
         let tall = if springs > 0 { r.single.springs.tall_mm * 0.001 * size } else { 0.0 };
         // A strip wider than it is long shows as a block at the hairline: short hair is narrow too. (Not springs: how wide
         // those wind goes by their strip.)
+        locks.push(lock.map(|x| x.1 .0));
         let widest = if springs > 0 { f32::MAX } else { line[line.len() - 1].2 * if coat { NARROW.1 } else { NARROW.0 } };
         strips.push(Strip { line, column, coil, turns, start, waves, turn: k.turn, lean, width: (width * size).min(widest), root: if coat { COAT_ROOT } else { ROOT }, tip, pieces, coat, springs, tall, stands: k.stand });
+    }
+
+    if let Some(l) = style.locks {
+        gather_locks(&mut strips, &locks, l.gather, who.under, size);
     }
 
     // The coat behind the rest: it is a mesh of its own, there however near one stands (`strands`).
@@ -578,6 +641,11 @@ mod tests {
 
     fn on_dummy(style: &str, v: &HairValues) -> (Hair, Under) {
         let r = recipe();
+        let style = r.styles.iter().find(|s| s.id == style).unwrap();
+        grown_on_dummy(&r, style, v)
+    }
+
+    fn grown_on_dummy(r: &HairRecipe, style: &HairStyle, v: &HairValues) -> (Hair, Under) {
         let (raw, tris) = dummy();
         let at: Vec<Vec3> = raw.iter().map(|&p| Vec3::from(p)).collect();
         let mut n = vec![Vec3::ZERO; at.len()];
@@ -587,8 +655,7 @@ mod tests {
         }
         let under = Under::new(at.iter().zip(&n).map(|(&p, &n)| (p, n.normalize_or_zero())).collect());
         let scalp: Vec<[u32; 3]> = tris.into_iter().filter(|t| raw[t[0] as usize][1] > 1.47).collect();
-        let style = r.styles.iter().find(|s| s.id == style).unwrap();
-        let hair = grow(&r, style, v, &Wearer { raw: &raw, at: &at, scalp: &scalp, under: &under, head: Vec3::new(0.0, 1.52, 0.03), scale: 1.0 });
+        let hair = grow(r, style, v, &Wearer { raw: &raw, at: &at, scalp: &scalp, under: &under, head: Vec3::new(0.0, 1.52, 0.03), scale: 1.0 });
         (hair, under)
     }
 
@@ -612,6 +679,47 @@ mod tests {
             let deep = h.points.iter().filter(|p| under.below(p.at).is_some_and(|(high, _)| high < -0.016)).count();
             assert!(deep * 50 <= h.points.len(), "{what}: {deep} of {} points inside the head or the shoulders", h.points.len());
         }
+    }
+
+    /// LONG HAIR FALLS IN LOCKS (2026-12-26): their tips are not all at one height, hair that grows at the front does not all
+    /// fall before the shoulder, and hairs of one lock end closer together than they would by themselves. Each against the same
+    /// style without them, whose hair hung beside the face like two curtains.
+    #[test]
+    fn long_hair_falls_in_locks() {
+        let r = recipe();
+        let style = r.styles.iter().find(|s| s.id == "hair_long_straight").unwrap();
+        let wide = style.locks.expect("has locks").wide_cm * 0.01;
+        let look = |style: &HairStyle| {
+            let (hair, _) = grown_on_dummy(&r, style, &Default::default());
+            let mut ends: Vec<(Vec3, Vec3)> = Vec::new();
+            for s in hair.strips.iter().filter(|s| !s.coat) {
+                let ring = s.first as usize / 2;
+                let (root, (tip, long)) = (hair.lines[ring].0, hair.lines[ring + s.pieces as usize]);
+                if long > 0.25 {
+                    ends.push((root, tip));
+                }
+            }
+            let mut low: Vec<f32> = ends.iter().map(|e| e.1.y).collect();
+            low.sort_by(f32::total_cmp);
+            let spread = low[low.len() * 9 / 10] - low[low.len() / 10];
+            let front: Vec<_> = ends.iter().filter(|e| (0.065..0.11).contains(&e.0.z)).collect();
+            let behind = front.iter().filter(|e| e.1.z < 0.045).count() as f32 / front.len() as f32;
+            let (mut apart, mut pairs) = (0.0, 0.0);
+            for (i, a) in ends.iter().enumerate() {
+                for b in &ends[..i] {
+                    if lock_of(a.0, wide).0 == lock_of(b.0, wide).0 && (a.1.z - 0.045) * (b.1.z - 0.045) > 0.0 && a.1.x * b.1.x > 0.0 {
+                        (apart, pairs) = (apart + Vec3::new(a.1.x - b.1.x, 0.0, a.1.z - b.1.z).length(), pairs + 1.0);
+                    }
+                }
+            }
+            (spread, behind, apart / pairs)
+        };
+        let (with, without) = (look(style), look(&HairStyle { locks: None, ..style.clone() }));
+        let said = format!("with locks the tips are {:.3} m apart in height, {:.2} of the front falls behind, neighbours end {:.4} m apart; without {:.3}, {:.2}, {:.4}", with.0, with.1, with.2, without.0, without.1, without.2);
+        eprintln!("{said}");
+        assert!(with.0 > without.0 + 0.03 && with.0 > 0.10, "{said}");
+        assert!((0.08..0.6).contains(&with.1) && with.1 > without.1 + 0.05, "{said}");
+        assert!(with.2 < without.2 * 0.8, "{said}");
     }
 
     /// EVERY STYLE AT EVERY SLIDER'S ENDS IS WITHIN WHAT A HEAD OF HAIR MAY HAVE, whole and the same each time.
