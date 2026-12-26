@@ -211,6 +211,8 @@ pub(crate) fn shape_of(lib: &CharacterLibrary, body: &humanity_animation::Loaded
 pub(crate) enum CrowdMotion {
     Circle { centre: Vec3, radius: f32, speed: f32 },
     Turn { at: Vec3, rate: f32 },
+    /// Turning to and fro where they stand, `by` radians to each side, once in two seconds: for what swings.
+    Sway { at: Vec3, by: f32 },
     Path { points: Vec<Vec3>, speed: f32 },
     /// Walking somewhere on the navigation mesh, through doors, round furniture and the others
     /// (crowd navigation rung 1, engine/crowd_walk.rs): its place is the walker's, stepped each
@@ -330,6 +332,9 @@ struct Figure {
     /// same (a value keyed by its own inputs, so it cannot be stale) and made again every frame
     /// with the reuse switch off.
     shape: Option<(usize, Vec<(usize, f32)>, humanity_animation::Skeleton, Option<humanity_animation::FootRig>)>,
+    /// Their hair from frame to frame, where it moves by itself (humanity_animation::hair_moves; state, like a position).
+    hair: humanity_animation::hair_moves::HairState,
+    cloth: humanity_animation::cloth_moves::ClothState,
     /// Their feet from frame to frame: the pelvis offset and each foot's lock (rung 2a; state,
     /// like a position).
     feet: humanity_animation::FootPlacer,
@@ -1001,6 +1006,7 @@ pub(crate) fn crowd_place(fig: &CrowdFigure, clock: f32) -> (Vec3, f32) {
             (at, facing)
         }
         CrowdMotion::Turn { at, rate } => (*at, fig.phase * std::f32::consts::TAU + clock * rate),
+        CrowdMotion::Sway { at, by } => (*at, fig.phase * std::f32::consts::TAU + by * (clock * std::f32::consts::PI).sin()),
         CrowdMotion::Path { points, speed } => path_place(points, *speed, fig.phase, clock),
         CrowdMotion::Nav(w) => (w.feet(), w.agent.facing),
     }
@@ -1078,7 +1084,8 @@ pub(crate) fn parse_crowd(spec: &str, origin: Vec3) -> Option<Vec<CrowdFigure>> 
 /// `forward` (flat), `gap_m` apart, each facing back toward the camera at idle, drawn with `body`
 /// and the spec's slider values: `"muscle=0,weight=1"`, or `"-"` for the body as made. It also takes what they
 /// wear (`hair=bob01,skin=old,wear:chest=none`) and whose colours they have (`colours=african/0`), or somebody whole
-/// from the wall of faces (`face=east_asia_2`, what follows it changing them). Values are clamped to 0 to 1 when
+/// from the wall of faces (`face=east_asia_2`, what follows it changing them), and whether they turn to and fro
+/// (`sways=60`, degrees to each side) or walk round their place (`walks=1.4`, metres a second). Values are clamped to 0 to 1 when
 /// drawn, as a look's are.
 pub(crate) fn parse_lineup(spec: &str, faces: Option<&humanity_core::faces::Faces>, feet: Vec3, forward: Vec3) -> Option<Vec<CrowdFigure>> {
     let mut parts = spec.split('|').map(str::trim);
@@ -1108,6 +1115,7 @@ pub(crate) fn parse_lineup(spec: &str, faces: Option<&humanity_core::faces::Face
             let mut dress = humanity_animation::DressChoice::default();
             let mut colours = None;
             let mut body = body.clone();
+            let (mut sways, mut walks) = (0.0f32, 0.0f32);
             if *s != "-" {
                 for kv in s.split(',') {
                     let (k, v) = kv.split_once('=')?;
@@ -1119,6 +1127,8 @@ pub(crate) fn parse_lineup(spec: &str, faces: Option<&humanity_core::faces::Face
                         "brows" => dress.brows = Some(plain(v)),
                         "lashes" => dress.lashes = Some(plain(v)),
                         "skin" => dress.skin = Some(plain(v)),
+                        "sways" => sways = v.parse().ok().filter(|x: &f32| x.is_finite())?,
+                        "walks" => walks = v.parse().ok().filter(|x: &f32| x.is_finite())?,
                         "colours" => {
                             let (list, n) = v.split_once('/')?;
                             colours = Some(CrowdColours::Row(plain(list), n.parse().ok()?));
@@ -1153,7 +1163,14 @@ pub(crate) fn parse_lineup(spec: &str, faces: Option<&humanity_core::faces::Face
                 }
             }
             let at = feet + fwd * ahead + right * ((i as f32 - (n - 1.0) * 0.5) * gap);
-            Some(CrowdFigure { motion: CrowdMotion::Turn { at, rate: 0.0 }, phase, born: 0.0, look: Some(CrowdLook { body, shape, detail, dress, colours }), crouch: false, act: None })
+            let motion = if walks != 0.0 {
+                CrowdMotion::Circle { centre: at, radius: 1.2, speed: walks.clamp(-6.0, 6.0) }
+            } else if sways != 0.0 {
+                CrowdMotion::Sway { at, by: sways.clamp(-180.0, 180.0).to_radians() }
+            } else {
+                CrowdMotion::Turn { at, rate: 0.0 }
+            };
+            Some(CrowdFigure { motion, phase, born: 0.0, look: Some(CrowdLook { body, shape, detail, dress, colours }), crouch: false, act: None })
         })
         .collect()
 }
@@ -2666,6 +2683,8 @@ pub(crate) fn draw_people(
             motion: MotionTracker::default(),
             seen: 0,
             shape: None,
+            hair: Default::default(),
+            cloth: Default::default(),
             feet: humanity_animation::FootPlacer::default(),
             air_s: 0.0,
             own: None,
@@ -2680,7 +2699,7 @@ pub(crate) fn draw_people(
             struck: None,
         });
         fig.seen = rt.frame;
-        let Figure { animator, motion, shape, feet, air_s, own, away_s, building, pending, too_big, track, look, seat_drop, struck, .. } = &mut fig;
+        let Figure { animator, motion, shape, hair, cloth, feet, air_s, own, away_s, building, pending, too_big, track, look, seat_drop, struck, .. } = &mut fig;
         // THE LOOK (2026-11-09; humanity_animation::look): a near person, the player and the
         // showroom's figure are drawn with their OWN mesh, built once when their look changes (a
         // version made from everything it is built from), on a worker thread off the frame (at most
@@ -3172,6 +3191,33 @@ pub(crate) fn draw_people(
                 f.rows(&(model[f.head()] * skel.inverse_bind[f.head()]), &face_now, &lib.characters.face, rows);
             }
         };
+        // And their hair's after those, moved on by this frame.
+        let hair_rig = mine.and_then(|o| o.mesh.hair.as_ref().map(|rig| (rig, o.mesh.key)));
+        let hair_frame = hair_rig.map(|(rig, key)| {
+            let frame = humanity_animation::hair_moves::HairFrame { key, world, by: rig.joints.map(|j| rt.model[j] * skel.inverse_bind[j]), wind: Vec3::ZERO, dt };
+            if let Some(look) = lib.look.as_ref() {
+                hair.step(rig, &look.hair.moves, &frame);
+            }
+            frame
+        });
+        let hair_state = &*hair;
+        let with_hair = |rows: &mut Vec<[f32; 4]>| {
+            if let (Some((rig, _)), Some(frame)) = (hair_rig, &hair_frame) {
+                hair_state.rows(rig, frame, rows);
+            }
+        };
+        // And their clothes', last.
+        let cloth_rig = mine.and_then(|o| o.mesh.cloth.as_ref().map(|rig| (rig, o.mesh.key)));
+        let skins = |model: &[Mat4]| -> Vec<Mat4> { model.iter().zip(&skel.inverse_bind).map(|(m, b)| *m * *b).collect() };
+        if let (Some((rig, key)), Some(look)) = (cloth_rig, lib.look.as_ref()) {
+            cloth.step(rig, &look.cloth, key, &world, &skins(&rt.model), dt);
+        }
+        let cloth_state = &*cloth;
+        let with_cloth = |model: &[Mat4], rows: &mut Vec<[f32; 4]>| {
+            if let Some((rig, _)) = cloth_rig {
+                cloth_state.rows(rig, &skins(model), rows);
+            }
+        };
         if let (Some(h), true) = (hand_rig, posed.is_some()) {
             posing.hold(p.key, humanity_animation::poses::palms(h, skel, &rt.model).map(|at| world.transform_point3(at)), rotation);
         }
@@ -3202,6 +3248,8 @@ pub(crate) fn draw_people(
                             let mut whole = Vec::new();
                             pose::palette_rows(skel, &rt.model, &mut whole);
                             with_face(&rt.model, &mut whole);
+                            with_hair(&mut whole);
+                            with_cloth(&rt.model, &mut whole);
                             shadow_rows = Some(whole);
                         }
                         humanity_animation::interact::collapse_subtree(skel, &mut rt.model, neck);
@@ -3212,6 +3260,12 @@ pub(crate) fn draw_people(
         rt.rows.clear();
         pose::palette_rows(skel, &rt.model, &mut rt.rows);
         with_face(&rt.model, &mut rt.rows);
+        match hair_rig {
+            // (Folded away with the head for the eye that looks out of it.)
+            Some((rig, _)) if p.first_person && fp_head_hidden => rig.still(rig.joints.map(|j| rt.model[j] * skel.inverse_bind[j]), &mut rt.rows),
+            _ => with_hair(&mut rt.rows),
+        }
+        with_cloth(&rt.model, &mut rt.rows);
         let morph = pose::morph_rows(gpu_weights, crate::renderer::skinning::morph_targets(&body.model) as u32);
         // The person's key lets the renderer find their rows on the last frame, for the motion target
         // of temporal anti-aliasing (renderer/taa.rs; the previous palette, renderer/skinning.rs).

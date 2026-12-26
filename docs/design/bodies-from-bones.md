@@ -305,6 +305,40 @@ in runs), `src/engine/single_hairs.rs` (who, and how much), `src/renderer/strand
 
 Next: brows from the same hairs, a picture of twice the size for the strips further off.
 
+## Hair that moves (written 2026-12-25)
+
+A strip of hair stood where it was combed, as part of the skull. Files: `crates/humanity-animation/src/hair_moves.rs`, and
+`moves` in `data/characters/hair.ron`, where every number is.
+
+- **A hundred or so strips of a head are guides**, chosen as far from one another as they can be. Each is a row of points 3 cm
+  apart that swings, falls, trails behind a walk and comes to rest. Every other strip goes with the two guides most like it, and
+  every single hair with its strip. So the whole head moves for the price of a hundred threads.
+- **What holds a point**: hair that lies on the head goes with it, held by the hair round it. Hair that hangs free swings as a
+  pendulum of its length would, and hair that stands by itself, as tight coils do, is stiffer. A bowed head lets it hang straight
+  down. The air slows it, and stirs it a little when all is still.
+- **It goes round the head and the shoulders**, not through them: how far each reaches, by direction, is measured on that
+  person's own skin and clothes. (The arms are left out: they hang lower than the body is made with.)
+- **The graphics card knows the points as joints**, after the body's own and the face's. So shadows, mirrors, the light through
+  the hair and the smoothing from frame to frame needed nothing new.
+- **Who**: everybody with a mesh of their own (the nearest sixteen, and you in a mirror). Hair shorter than 7 cm stands still.
+
+Not yet: wind, a hand that strokes it, and hair that catches on a collar.
+
+## Clothes that move (written 2026-12-25)
+
+Cloth went with the bones under it as if it were painted on. Files: `crates/humanity-animation/src/cloth_moves.rs` and
+`data/characters/cloth.ron`.
+
+- **Where cloth stands off the skin it moves by itself**: up to 280 points of what somebody wears, 5 cm apart, each pulled to
+  where the body would have it, a little late and a little past it, and held by its neighbours. The cloth between goes with the
+  nearest four. Where it lies on the skin (nearer than 11 mm) nothing changed.
+- **It never goes into the body**: a point may swing as far as it stands off the skin, half as far again outward, and no further
+  in than the skin. So nothing has to look for places where cloth and body meet.
+- **The further off the slower**: a wide hem swings slowly, a loose sleeve quickly.
+- Its points are joints to the graphics card, after the hair's.
+
+Next: a skirt that a raised knee pushes, folds that come and go with the movement, wind.
+
 ## Light through hair (written 2026-12-25)
 
 Fair hair went dark and striped in the Sun and dark hair was one flat black at night. A shadow picture knows walls only, so each

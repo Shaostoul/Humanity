@@ -90,6 +90,32 @@ fn strand_apply_prev(m: u32, p: vec4<f32>) -> vec3<f32> {
     return vec3<f32>(dot(strand_prev_palette[b], p), dot(strand_prev_palette[b + 1u], p), dot(strand_prev_palette[b + 2u], p));
 }
 
+// The matrix that a point of a strip moves by (its four joints', by their shares), and last frame's.
+struct StrandBend { now: array<vec4<f32>, 3>, prev: array<vec4<f32>, 3> };
+fn strand_bend(a: u32, f: f32) -> StrandBend {
+    var m: StrandBend;
+    for (var e = 0u; e < 2u; e = e + 1u) {
+        let q = a + e * 2u;
+        let part = select(1.0 - f, f, e == 1u);
+        for (var k = 0u; k < 4u; k = k + 1u) {
+            let joints = strand_word(q, 8u + k / 2u);
+            let shares = strand_word(q, 10u + k / 2u);
+            let by = part * f32((shares >> ((k & 1u) * 16u)) & 0xffffu) / 65535.0;
+            if (by > 0.0) {
+                let b = (strand_draw.at.w + 3u + ((joints >> ((k & 1u) * 16u)) & 0xffffu)) * 3u;
+                for (var r = 0u; r < 3u; r = r + 1u) {
+                    m.now[r] = m.now[r] + strand_palette[b + r] * by;
+                    m.prev[r] = m.prev[r] + strand_prev_palette[b + r] * by;
+                }
+            }
+        }
+    }
+    return m;
+}
+fn strand_by(m: array<vec4<f32>, 3>, p: vec4<f32>) -> vec4<f32> {
+    return vec4<f32>(dot(m[0], p), dot(m[1], p), dot(m[2], p), p.w);
+}
+
 @vertex
 fn vs_strand(@builtin(vertex_index) corner: u32, @builtin(instance_index) instance: u32) -> StrandOutput {
     let run = strand_runs[strand_draw.at.y + instance % strand_draw.at.z];
@@ -182,25 +208,16 @@ fn vs_strand(@builtin(vertex_index) corner: u32, @builtin(instance_index) instan
         at = at + up * (deep * strand_draw.locks.z * ease) + (side * s1 + up * s2) * stray + head_out * (0.5 * stray * (1.0 - 1.0 / more));
     }
 
-    // Bent as the strip is: the head's joint, and the chest's further down.
-    let joints = strand_word(a, 8u);
-    let head_m = strand_draw.at.w + 3u + (joints & 0xffffu);
-    let chest_m = strand_draw.at.w + 3u + (joints >> 16u);
-    let chest = f32(mix(f32(strand_word(a, 10u) >> 16u), f32(strand_word(a + 2u, 10u) >> 16u), f)) / 65535.0;
-    let at1 = vec4<f32>(at, 1.0);
-    let bent = mix(strand_apply(head_m, at1), strand_apply(chest_m, at1), chest);
-    let world = strand_apply(strand_draw.at.w, vec4<f32>(bent, 1.0));
-    let bent_prev = mix(strand_apply_prev(head_m, at1), strand_apply_prev(chest_m, at1), chest);
-    let world_prev = strand_apply_prev(strand_draw.at.w, vec4<f32>(bent_prev, 1.0));
-    let turned = vec4<f32>(along, 0.0);
-    let runs_to = normalize(strand_apply(strand_draw.at.w, vec4<f32>(mix(strand_apply(head_m, turned), strand_apply(chest_m, turned), chest), 0.0)));
-    let n0 = vec4<f32>(head_out, 0.0);
+    // Bent as the strip is.
+    let bend = strand_bend(a, f);
+    let world = strand_apply(strand_draw.at.w, strand_by(bend.now, vec4<f32>(at, 1.0)));
+    let world_prev = strand_apply_prev(strand_draw.at.w, strand_by(bend.prev, vec4<f32>(at, 1.0)));
+    let runs_to = normalize(strand_apply(strand_draw.at.w, strand_by(bend.now, vec4<f32>(along, 0.0))));
     if (light.x > 0.25) {
-        let lit = vec4<f32>(light.yzw - 2.0, 0.0);
-        let way = strand_apply(strand_draw.at.w, vec4<f32>(mix(strand_apply(head_m, lit), strand_apply(chest_m, lit), chest), 0.0));
+        let way = strand_apply(strand_draw.at.w, strand_by(bend.now, vec4<f32>(light.yzw - 2.0, 0.0)));
         out.edges = vec4<f32>(light.x, way + 2.0);
     }
-    let faces = strand_apply(strand_draw.at.w, vec4<f32>(mix(strand_apply(head_m, n0), strand_apply(chest_m, n0), chest), 0.0));
+    let faces = strand_apply(strand_draw.at.w, strand_by(bend.now, vec4<f32>(head_out, 0.0)));
 
     // A pixel's width there, from the camera's own numbers: its second row is as long as one over half the view's height
     // a metre off.

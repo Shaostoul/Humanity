@@ -145,11 +145,16 @@ fn cs_skin(@builtin(global_invocation_id) gid: vec3<u32>) {
         n = n + joint_apply(j23 >> 16u, nrm) * w23.y;
     }
     if (told) {
-        // (A place in the hair is bound to the head and the chest at the most.)
         let lit = vec4<f32>(light.yzw, 0.0);
         var way = joint_apply(j01 & 0xffffu, lit) * w01.x;
         if (w01.y > 0.0) {
             way = way + joint_apply(j01 >> 16u, lit) * w01.y;
+        }
+        if (w23.x > 0.0) {
+            way = way + joint_apply(j23 & 0xffffu, lit) * w23.x;
+        }
+        if (w23.y > 0.0) {
+            way = way + joint_apply(j23 >> 16u, lit) * w23.y;
         }
         light = vec4<f32>(light.x, way);
     }

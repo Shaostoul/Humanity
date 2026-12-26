@@ -19,7 +19,7 @@ fn the_numbers_are_the_shaders() {
     let words: &[u32] = bytemuck::cast_slice(std::slice::from_ref(&v));
     assert_eq!((f32::from_bits(words[0]), f32::from_bits(words[3]), f32::from_bits(words[7])), (1.0, 2.0, 4.0));
     assert_eq!((words[8], words[10]), (5 | 6 << 16, 7 | 8 << 16));
-    assert_eq!(WGSL.matches(&format!("strand_draw.at.w + {JOINTS_AT}u")).count(), 2, "the head's and the chest's matrices");
+    assert_eq!(WGSL.matches(&format!("strand_draw.at.w + {JOINTS_AT}u")).count(), 1, "where the joints' matrices begin");
     assert!(std::mem::size_of::<ObjectUniforms>() <= 256 && std::mem::size_of::<StrandDraw>() <= 256 && STEP == 512);
 }
 

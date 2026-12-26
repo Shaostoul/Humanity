@@ -1,0 +1,514 @@
+//! HAIR THAT MOVES (docs/design/bodies-from-bones.md, "Hair that moves").
+//!
+//! A head has some seven hundred strips of hair, and each is drawn as dozens of single hairs up close. What moves is a hundred
+//! or so GUIDES among them, each a row of points a few centimetres apart: they swing, fall, trail behind a walk and lie on the
+//! head and the shoulders. Every strip follows its two nearest guides, and every hair its strip. (Guides with the rest of the
+//! hair between them, held to the way they were combed, is how films and games move hair: Han and Harada, "Real-time Hair
+//! Simulation with Efficient Hair Style Preservation", 2012.)
+//!
+//! To the graphics card a guide's points are joints like a finger's, after the body's and the face's own, so shadows,
+//! mirrors and the picture's smoothing see hair move with nothing added for it.
+
+use glam::{Mat3, Mat4, Quat, Vec3};
+use humanity_core::hair_recipe::HairMoves;
+
+use crate::hair::Hair;
+
+/// Earth's pull, metres a second, each second. (Aboard, the ring's spin is as strong.)
+const PULL: f32 = 9.81;
+/// A step of time is no longer than this, seconds, and no frame is worth more than so many.
+const STEP_S: f32 = 1.0 / 90.0;
+const MOST_STEPS: u32 = 9;
+/// A root that jumps further than this in a frame was moved, not carried, metres.
+const JUMP_M: f32 = 0.6;
+/// A hair this near the skin lies on it, metres.
+const LIES_M: f32 = 0.018;
+
+const ROUND: usize = 32;
+const UP: usize = 16;
+
+/// How far out a body reaches from a point inside it, by the way one goes: what hair stays out of.
+#[derive(Debug, Clone)]
+struct Shell {
+    middle: Vec3,
+    reach: Vec<f32>,
+}
+
+fn way_at(d: Vec3) -> (f32, f32) {
+    let round = d.x.atan2(d.z) / std::f32::consts::TAU + 0.5;
+    (round * ROUND as f32, (d.y.clamp(-1.0, 1.0).asin() / std::f32::consts::PI + 0.5) * UP as f32)
+}
+
+impl Shell {
+    fn new(middle: Vec3, skin: impl Iterator<Item = Vec3>, most: f32) -> Self {
+        let mut reach = vec![0.0_f32; ROUND * UP];
+        for p in skin {
+            let d = p - middle;
+            let r = d.length();
+            if r < 1.0e-4 || r > most {
+                continue;
+            }
+            let (a, b) = way_at(d / r);
+            let k = (a as usize % ROUND) + ROUND * (b as usize).min(UP - 1);
+            reach[k] = reach[k].max(r);
+        }
+        // Where no point of the skin fell, what is round it.
+        for _ in 0..UP {
+            let was = reach.clone();
+            for k in (0..reach.len()).filter(|&k| was[k] == 0.0) {
+                let (a, b) = (k % ROUND, k / ROUND);
+                let near = [((a + 1) % ROUND, b), ((a + ROUND - 1) % ROUND, b), (a, b.saturating_sub(1)), (a, (b + 1).min(UP - 1))];
+                let (sum, n) = near.iter().map(|&(a, b)| was[a + ROUND * b]).filter(|r| *r > 0.0).fold((0.0, 0), |(s, n), r| (s + r, n + 1));
+                if n > 0 {
+                    reach[k] = sum / n as f32;
+                }
+            }
+        }
+        Self { middle, reach }
+    }
+
+    /// How far it reaches that way (a direction), smoothly.
+    fn at(&self, d: Vec3) -> f32 {
+        let (a, b) = way_at(d);
+        let (a, b) = (a - 0.5 + ROUND as f32, (b - 0.5).clamp(0.0, (UP - 1) as f32));
+        let (i, j) = (a as usize, b as usize);
+        let (f, g) = (a.fract(), b.fract());
+        let of = |i: usize, j: usize| self.reach[i % ROUND + ROUND * j.min(UP - 1)];
+        (of(i, j) * (1.0 - f) + of(i + 1, j) * f) * (1.0 - g) + (of(i, j + 1) * (1.0 - f) + of(i + 1, j + 1) * f) * g
+    }
+
+    /// How far out of it a place is, metres; below 0 is inside.
+    fn above(&self, p: Vec3) -> f32 {
+        let d = p - self.middle;
+        let r = d.length();
+        r - self.at(d / r.max(1.0e-4))
+    }
+
+    /// `p` pushed out of it, but no further than `least` times its reach.
+    fn out_of(&self, p: Vec3, least: f32) -> Option<Vec3> {
+        let d = p - self.middle;
+        let r = d.length().max(1.0e-4);
+        let reach = self.at(d / r) * least;
+        (r < reach).then(|| self.middle + d * (reach / r))
+    }
+}
+
+/// One guide at rest, from its root on.
+#[derive(Debug, Clone)]
+struct Guide {
+    first: usize,
+    points: usize,
+}
+
+/// A guide's point at rest.
+#[derive(Debug, Clone, Copy)]
+struct Rest {
+    at: Vec3,
+    /// Which way the hair runs there, and how long the piece that comes to it is.
+    along: Vec3,
+    long: f32,
+    /// How much it goes with the chest and not the head.
+    chest: f32,
+    /// How strongly it is held to where it was combed, 1 over seconds squared.
+    held: f32,
+    /// How much of the head's and the chest's reach it stays out of (hair that lay a little within it stays there).
+    out: [f32; 2],
+}
+
+/// What of a person's hair moves, made with their mesh.
+#[derive(Debug, Clone)]
+pub struct HairRig {
+    guides: Vec<Guide>,
+    rest: Vec<Rest>,
+    shells: [Shell; 2],
+    /// The head's and the chest's joints.
+    pub joints: [usize; 2],
+    /// The first of its own.
+    pub first: usize,
+}
+
+/// What a point of hair hangs on: joints of the rig, and shares.
+pub type Hangs = ([u16; 4], [u16; 4]);
+
+impl HairRig {
+    /// The guides of a head of hair, and what each of its points hangs on (none: the head and the chest, as before). `skin` is
+    /// what it lies on; `chest` says how much of a place goes with the chest.
+    pub fn new(hair: &Hair, def: &HairMoves, joints: [usize; 2], first: usize, middles: [Vec3; 2], size: f32, skin: &[Vec3], chest: impl Fn(Vec3) -> f32) -> Option<(Self, Vec<Option<Hangs>>)> {
+        // Each strip's middle line, with how far along it each ring lies.
+        let line = |k: usize| -> Vec<(Vec3, f32)> {
+            let s = &hair.strips[k];
+            (0..=s.pieces as usize).map(|i| (hair.lines[s.first as usize / 2 + i].0, hair.lines[s.first as usize / 2 + i].1)).collect()
+        };
+        let long = |k: usize| hair.lines[(hair.strips[k].first / 2 + hair.strips[k].pieces) as usize].1;
+        let moving: Vec<usize> = (0..hair.strips.len()).filter(|&k| !hair.strips[k].coat && long(k) >= def.from_cm * 0.01 * size).collect();
+        if moving.is_empty() || def.guides == 0 {
+            return None;
+        }
+        let along = |line: &[(Vec3, f32)], s: f32| -> Vec3 {
+            let i = line.partition_point(|p| p.1 < s).clamp(1, line.len() - 1);
+            let (a, b) = (line[i - 1], line[i]);
+            a.0.lerp(b.0, ((s - a.1) / (b.1 - a.1).max(1.0e-6)).clamp(0.0, 1.0))
+        };
+        // Which strips are guides: the longest, then each time the one furthest from all that are.
+        let lines: Vec<Vec<(Vec3, f32)>> = moving.iter().map(|&k| line(k)).collect();
+        let marks: Vec<[Vec3; 3]> = lines.iter().map(|l| [0.0, 0.5, 1.0].map(|t| along(l, t * l[l.len() - 1].1))).collect();
+        let apart = |a: usize, b: usize| marks[a][0].distance_squared(marks[b][0]) + 0.5 * marks[a][1].distance_squared(marks[b][1]) + 0.25 * marks[a][2].distance_squared(marks[b][2]);
+        let whole = |k: usize| lines[k][lines[k].len() - 1].1;
+        let mut chosen = vec![(0..moving.len()).max_by(|&a, &b| whole(a).total_cmp(&whole(b)))?];
+        let mut off: Vec<f32> = (0..moving.len()).map(|k| apart(k, chosen[0])).collect();
+        while chosen.len() < (def.guides as usize).min(moving.len()) {
+            let next = (0..moving.len()).max_by(|&a, &b| off[a].total_cmp(&off[b]))?;
+            if off[next] <= 0.0 {
+                break;
+            }
+            chosen.push(next);
+            for (k, o) in off.iter_mut().enumerate() {
+                *o = o.min(apart(k, next));
+            }
+        }
+        // (The arms hang lower than they are made: what of them stands out sideways is left out.)
+        let shells = [Shell::new(middles[0], skin.iter().copied().filter(|p| p.y > middles[0].y - 0.13 * size), 0.2 * size), Shell::new(middles[1], skin.iter().copied().filter(|p| p.y < middles[0].y - 0.06 * size), 0.24 * size)];
+        let (mut guides, mut rest) = (Vec::new(), Vec::new());
+        for &c in &chosen {
+            let l = &lines[c];
+            let pieces = ((whole(c) / (def.piece_mm * 0.001 * size)).round() as usize).clamp(2, def.most.max(2) as usize);
+            let first = rest.len();
+            let mut free = 0.0;
+            let at = |i: usize| along(l, whole(c) * i as f32 / pieces as f32);
+            for i in 0..=pieces {
+                let p = at(i);
+                let step = if i > 0 { p.distance(at(i - 1)) } else { 0.0 };
+                let above = shells.each_ref().map(|s| s.above(p));
+                // (On the shoulders it slides: only the head holds it.)
+                free = if above[0] < LIES_M * size { 0.0 } else { free + step };
+                // On the head it is held by the hair round it; hanging free it swings as a pendulum of its length does, and the
+                // more it stands by itself the stiffer.
+                let stands = hair.strips[moving[c]].stands;
+                let swings = PULL / free.max(0.03 * size) * (1.0 + def.stiff * stands);
+                let held = if free == 0.0 { (def.held * def.held).max(swings) } else { swings };
+                let out = [0, 1].map(|k| (1.0 + above[k].min(0.0) / (p.distance(middles[k]) - above[k]).max(0.01)).clamp(0.5, 1.0));
+                let runs = (at((i + 1).min(pieces)) - at(i.saturating_sub(1))).normalize_or(Vec3::NEG_Y);
+                rest.push(Rest { at: p, along: runs, long: step, chest: chest(p), held, out });
+            }
+            guides.push(Guide { first, points: pieces + 1 });
+        }
+        // Each strip hangs on the two guides most like it, one that is long enough for it before one that is not.
+        let mut hangs: Vec<Option<Hangs>> = vec![None; hair.points.len()];
+        for (m, &k) in moving.iter().enumerate() {
+            let mut near: Vec<(f32, usize)> = chosen.iter().enumerate().map(|(g, &c)| (apart(m, c) + (whole(m) - whole(c)).max(0.0).powi(2) + 1.0e-6, g)).collect();
+            near.sort_by(|a, b| a.0.total_cmp(&b.0));
+            let far = near.get(2).map_or(f32::MAX, |n| n.0);
+            // (A guide loses its hold as a third comes as near as it is, so that no strip stands alone between two.)
+            let hold = |d: f32| (1.0 / d - 1.0 / far).max(0.0);
+            let (a, b) = (near[0], near.get(1).copied().unwrap_or(near[0]));
+            let (wa, wb) = if b.1 == a.1 { (1.0, 0.0) } else { (hold(a.0) + 1.0e-9, hold(b.0)) };
+            let share = wa / (wa + wb);
+            let s = &hair.strips[k];
+            for i in 0..=s.pieces as usize {
+                let down = lines[m][i].1;
+                let (mut j4, mut w4) = ([0u16; 4], [0u16; 4]);
+                let mut left = u16::MAX;
+                for (n, (g, w)) in [(a.1, share), (b.1, 1.0 - share)].into_iter().enumerate() {
+                    let guide = &guides[g];
+                    let step = whole(chosen[g]) / (guide.points - 1) as f32;
+                    let x = (down / step).min((guide.points - 1) as f32 - 1.0e-3);
+                    let at = x as usize;
+                    for (h, w) in [(0, w * (1.0 - x.fract())), (1, w * x.fract())] {
+                        j4[n * 2 + h] = (first + guide.first + at + h) as u16;
+                        let given = ((w * u16::MAX as f32).round() as u16).min(left);
+                        w4[n * 2 + h] = given;
+                        left -= given;
+                    }
+                }
+                w4[0] += left;
+                hangs[s.first as usize + i * 2] = Some((j4, w4));
+                hangs[s.first as usize + i * 2 + 1] = Some((j4, w4));
+            }
+        }
+        Some((Self { guides, rest, shells, joints, first }, hangs))
+    }
+
+    /// How many joints it has.
+    pub fn joints(&self) -> usize {
+        self.rest.len()
+    }
+
+    /// Where its joints stand at rest.
+    pub fn at_rest(&self) -> impl Iterator<Item = Vec3> + '_ {
+        self.rest.iter().map(|r| r.at)
+    }
+
+    /// Its joints when nothing of it moves by itself: with the head and the chest.
+    pub fn still(&self, by: [Mat4; 2], out: &mut Vec<[f32; 4]>) {
+        for r in &self.rest {
+            out.extend_from_slice(&crate::pose::affine_rows(&mixed(by, r.chest)));
+        }
+    }
+}
+
+fn mixed(by: [Mat4; 2], chest: f32) -> Mat4 {
+    by[0] * (1.0 - chest) + by[1] * chest
+}
+
+/// Somebody's hair from frame to frame.
+#[derive(Debug, Clone, Default)]
+pub struct HairState {
+    /// The mesh it is of.
+    key: u64,
+    at: Vec<Vec3>,
+    speed: Vec<Vec3>,
+    /// Where each was combed to, on the last frame.
+    goal: Vec<Vec3>,
+    clock: f32,
+}
+
+/// The frame, for one head of hair.
+#[derive(Debug, Clone, Copy)]
+pub struct HairFrame {
+    /// Which mesh this is.
+    pub key: u64,
+    /// The body's own space to the world.
+    pub world: Mat4,
+    /// How the head and the chest moved from where they rest, in the body's own space.
+    pub by: [Mat4; 2],
+    /// The air's speed there, metres a second.
+    pub wind: Vec3,
+    pub dt: f32,
+}
+
+impl HairState {
+    /// Move the hair on by a frame.
+    pub fn step(&mut self, rig: &HairRig, def: &HairMoves, f: &HairFrame) {
+        let by = f.by.map(|m| f.world * m);
+        let goals: Vec<Vec3> = rig.rest.iter().map(|r| by[0].transform_point3(r.at).lerp(by[1].transform_point3(r.at), r.chest)).collect();
+        let new = self.key != f.key || self.at.len() != rig.rest.len() || !self.at.iter().all(|p| p.is_finite());
+        if new || rig.guides.iter().any(|g| goals[g.first].distance(self.goal[g.first]) > JUMP_M) {
+            *self = Self { key: f.key, at: goals.clone(), speed: vec![Vec3::ZERO; goals.len()], goal: goals, clock: self.clock };
+            return;
+        }
+        if f.dt <= 0.0 {
+            return;
+        }
+        let dt = f.dt.min(STEP_S * MOST_STEPS as f32);
+        let steps = (dt / STEP_S).ceil().max(1.0) as u32;
+        let h = dt / steps as f32;
+        // The way down, and how a hair that hung down when it was combed is turned from it now: the difference pulls.
+        let down = -f.world.transform_vector3(Vec3::Y).normalize_or(Vec3::Y);
+        let hung = by.map(|m| -m.transform_vector3(Vec3::Y).normalize_or(Vec3::Y));
+        let back = by.map(|m| m.inverse());
+        let size = f.world.transform_vector3(Vec3::Y).length();
+        let drag = 1.0 - (-def.air * h).exp();
+        let rubs: Vec<f32> = rig.rest.iter().map(|r| 1.0 - (-2.0 * def.rub * r.held.sqrt() * h).exp()).collect();
+        let was = std::mem::replace(&mut self.goal, goals);
+        for n in 1..=steps {
+            self.clock = (self.clock + h).rem_euclid(3600.0);
+            let t = n as f32 / steps as f32;
+            for (gi, g) in rig.guides.iter().enumerate() {
+                // The air is never quite still.
+                let turn = self.clock * 1.3 + gi as f32 * 2.4;
+                let stir = Vec3::new(turn.sin() + (turn * 2.3).cos(), 0.4 * (turn * 1.7).sin(), (turn * 0.8).cos()) * def.stir;
+                let k = g.first;
+                self.at[k] = was[k].lerp(self.goal[k], t);
+                self.speed[k] = (self.goal[k] - was[k]) / dt;
+                for i in k + 1..k + g.points {
+                    let r = &rig.rest[i];
+                    let goal = was[i].lerp(self.goal[i], t);
+                    let moves = (self.goal[i] - was[i]) / dt;
+                    let mut v = self.speed[i];
+                    // The hair round it takes its speed toward their common one, and the air toward its own.
+                    v += (moves - v) * rubs[i];
+                    v += (f.wind - v) * drag;
+                    v += ((down - hung[0].lerp(hung[1], r.chest)) * PULL + stir) * h;
+                    // Held to where it was combed, worked out so that no stiffness can shake it apart.
+                    let old = self.at[i];
+                    self.speed[i] = (v + (goal - old) * (r.held * h)) / (1.0 + r.held * h * h);
+                    self.at[i] = old + self.speed[i] * h;
+                }
+                // Hair does not stretch, and it goes round the head and the shoulders.
+                let before: [Vec3; 32] = std::array::from_fn(|i| if i < g.points { self.at[k + i] } else { Vec3::ZERO });
+                for _ in 0..3 {
+                    for i in k + 1..k + g.points {
+                        let (a, b, long) = (self.at[i - 1], self.at[i], rig.rest[i].long * size);
+                        let d = b - a;
+                        let far = d.length().max(1.0e-6);
+                        let too = d * ((far - long) / far);
+                        let share = if i == k + 1 { 0.0 } else { 0.4 };
+                        self.at[i - 1] += too * share;
+                        self.at[i] -= too * (1.0 - share);
+                    }
+                    for i in k + 1..k + g.points {
+                        for (s, shell) in rig.shells.iter().enumerate() {
+                            if let Some(out) = shell.out_of(back[s].transform_point3(self.at[i]), rig.rest[i].out[s]) {
+                                self.at[i] = by[s].transform_point3(out);
+                            }
+                        }
+                    }
+                }
+                for i in 1..g.points.min(32) {
+                    self.speed[k + i] += (self.at[k + i] - before[i]) / h;
+                }
+            }
+        }
+    }
+
+    /// Its joints as it lies now, in the body's own space, as the palette stores them.
+    pub fn rows(&self, rig: &HairRig, f: &HairFrame, out: &mut Vec<[f32; 4]>) {
+        if self.at.len() != rig.rest.len() {
+            return rig.still(f.by, out);
+        }
+        let home = f.world.inverse();
+        let turns = f.by.map(|m| Quat::from_mat3(&Mat3::from_cols(m.x_axis.truncate().normalize_or(Vec3::X), m.y_axis.truncate().normalize_or(Vec3::Y), m.z_axis.truncate().normalize_or(Vec3::Z))).normalize());
+        for g in &rig.guides {
+            let at = |i: usize| home.transform_point3(self.at[g.first + i]);
+            for i in 0..g.points {
+                let r = &rig.rest[g.first + i];
+                let turn = turns[0].slerp(turns[1], r.chest);
+                let runs = (at((i + 1).min(g.points - 1)) - at(i.saturating_sub(1))).normalize_or(turn * r.along);
+                let turn = Quat::from_rotation_arc(turn * r.along, runs) * turn;
+                out.extend_from_slice(&crate::pose::affine_rows(&(Mat4::from_rotation_translation(turn, at(i)) * Mat4::from_translation(-r.at))));
+            }
+        }
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use crate::hair::{HairPoint, HairStrip};
+
+    const HEAD: Vec3 = Vec3::new(0.0, 1.62, 0.0);
+    const CHEST: Vec3 = Vec3::new(0.0, 1.24, 0.0);
+
+    fn def() -> HairMoves {
+        let file = include_str!(concat!(env!("HUMANITY_REPO_ROOT"), "/data/characters/hair.ron"));
+        HairMoves { stir: 0.0, ..humanity_core::hair_recipe::HairRecipe::parse(file).unwrap().moves }
+    }
+
+    /// A round head on round shoulders, with strips of hair 40 cm long that lie on it and hang from its widest.
+    fn long_hair() -> (Hair, Vec<Vec3>) {
+        let mut hair = Hair::default();
+        for k in 0..60 {
+            let a = std::f32::consts::PI * (0.25 + 1.5 * k as f32 / 59.0);
+            let way = Vec3::new(a.sin(), 0.0, a.cos());
+            let at = |s: f32| {
+                let turn = (s / 0.11 + 0.3).min(std::f32::consts::FRAC_PI_2);
+                let over = HEAD + Vec3::Y * (0.105 * turn.cos()) + way * (0.105 * turn.sin());
+                over - Vec3::Y * (s - (std::f32::consts::FRAC_PI_2 - 0.3) * 0.11).max(0.0)
+            };
+            let first = hair.points.len() as u32;
+            for i in 0..=16 {
+                let s = 0.4 * i as f32 / 16.0;
+                hair.lines.push((at(s), s));
+                for side in [-0.01, 0.01] {
+                    hair.points.push(HairPoint { at: at(s) + Vec3::Y.cross(way) * side, out: way, uv: [0.0; 2] });
+                }
+            }
+            hair.strips.push(HairStrip { first, pieces: 16, column: 0, coat: false, springs: 0, blunt: false, stands: 0.0 });
+        }
+        let ball = |c: Vec3, r: f32| (0..2000).map(move |i| {
+            let y = 1.0 - (2.0 * i as f32 + 1.0) / 2000.0;
+            let (s, k) = (i as f32 * 2.399_963).sin_cos();
+            c + Vec3::new(k * (1.0 - y * y).sqrt(), y, s * (1.0 - y * y).sqrt()) * r
+        });
+        (hair, ball(HEAD, 0.095).chain(ball(CHEST, 0.13)).collect())
+    }
+
+    fn rig() -> (HairRig, Vec<Option<Hangs>>, Hair) {
+        let (hair, skin) = long_hair();
+        let (rig, hangs) = HairRig::new(&hair, &def(), [3, 2], 10, [HEAD, CHEST], 1.0, &skin, |_| 0.0).expect("long hair moves");
+        (rig, hangs, hair)
+    }
+
+    fn frame(head: Quat, at: Vec3, dt: f32) -> HairFrame {
+        let by = Mat4::from_translation(HEAD) * Mat4::from_quat(head) * Mat4::from_translation(-HEAD);
+        HairFrame { key: 1, world: Mat4::from_translation(at), by: [by, Mat4::IDENTITY], wind: Vec3::ZERO, dt }
+    }
+
+    fn tips(rig: &HairRig, s: &HairState) -> Vec<Vec3> {
+        rig.guides.iter().map(|g| s.at[g.first + g.points - 1]).collect()
+    }
+
+    /// HAIR AT REST LIES AS IT WAS COMBED: each point of it, moved by its joints, is where it was made, however long one waits.
+    #[test]
+    fn hair_at_rest_stays_as_it_was_combed() {
+        let (rig, hangs, hair) = rig();
+        let mut s = HairState::default();
+        for _ in 0..240 {
+            s.step(&rig, &def(), &frame(Quat::IDENTITY, Vec3::ZERO, 1.0 / 60.0));
+        }
+        let mut rows = Vec::new();
+        s.rows(&rig, &frame(Quat::IDENTITY, Vec3::ZERO, 0.0), &mut rows);
+        assert_eq!(rows.len(), rig.joints() * 3);
+        for (p, h) in hair.points.iter().zip(&hangs) {
+            let (joints, weights) = h.expect("a strip this long moves");
+            assert_eq!(weights.iter().map(|&w| u32::from(w)).sum::<u32>(), 65535);
+            let at: Vec3 = (0..4)
+                .map(|k| {
+                    let r = (joints[k] as usize - rig.first) * 3;
+                    crate::pose::apply_rows(&[rows[r], rows[r + 1], rows[r + 2]], p.at) * (f32::from(weights[k]) / 65535.0)
+                })
+                .sum();
+            assert!(at.distance(p.at) < 0.004, "{} mm off", at.distance(p.at) * 1000.0);
+        }
+    }
+
+    /// A HEAD THAT TURNS LEAVES THE ENDS OF ITS HAIR BEHIND, and they come after it and to rest; none goes into the head or
+    /// the shoulders, and none stretches.
+    #[test]
+    fn hair_follows_a_turning_head_late_and_goes_round_it() {
+        let (rig, _, _) = rig();
+        let mut s = HairState::default();
+        let turn = |t: f32| Quat::from_rotation_y(1.0 * (t / 0.25).clamp(0.0, 1.0));
+        let mut late = 0.0_f32;
+        for n in 0..240 {
+            let t = n as f32 / 60.0;
+            let f = frame(turn(t), Vec3::ZERO, 1.0 / 60.0);
+            s.step(&rig, &def(), &f);
+            let off = |k: usize| f.by[0].transform_point3(rig.rest[k].at).distance(s.at[k]);
+            for g in &rig.guides {
+                if (0.2..0.3).contains(&t) {
+                    late = late.max(off(g.first + g.points - 1));
+                }
+                for k in g.first + 1..g.first + g.points {
+                    let long = s.at[k].distance(s.at[k - 1]);
+                    assert!((long / rig.rest[k].long - 1.0).abs() < 0.12, "{t} s: a piece of {} is {long}", rig.rest[k].long);
+                    assert!(s.at[k].distance(HEAD) > 0.090 && s.at[k].distance(CHEST) > 0.118, "{t} s: it goes into the body");
+                }
+            }
+            if t > 3.8 {
+                let most = (0..s.at.len()).map(off).fold(0.0, f32::max);
+                assert!(most < 0.03, "{t} s: {most} m from where it was combed");
+            }
+        }
+        assert!(late > 0.05, "the ends were only {late} m behind");
+    }
+
+    /// HAIR HANGS DOWN AND NOT ALONG THE HEAD: of a head bowed forward the ends swing out from its back.
+    #[test]
+    fn hair_of_a_bowed_head_hangs_down() {
+        let (rig, _, _) = rig();
+        let mut s = HairState::default();
+        let bow = |t: f32| Quat::from_rotation_x(1.2 * t.min(1.0));
+        for n in 0..300 {
+            s.step(&rig, &def(), &frame(bow(n as f32 / 60.0), Vec3::ZERO, 1.0 / 60.0));
+        }
+        let f = frame(bow(9.0), Vec3::ZERO, 0.0);
+        let stiff: f32 = rig.guides.iter().map(|g| f.by[0].transform_point3(rig.rest[g.first + g.points - 1].at).y).sum::<f32>() / rig.guides.len() as f32;
+        let hangs = tips(&rig, &s).iter().map(|p| p.y).sum::<f32>() / rig.guides.len() as f32;
+        assert!(hangs < stiff - 0.04, "the ends hang at {hangs}, a stiff wig's stand at {stiff}");
+    }
+
+    /// WHO IS PUT SOMEWHERE ELSE HAS THEIR HAIR WITH THEM, and a frame of a second and a half does it no harm.
+    #[test]
+    fn a_jump_and_a_long_frame_do_no_harm() {
+        let (rig, _, _) = rig();
+        let mut s = HairState::default();
+        for (n, at) in [(0.0, 0.0), (1.0, 0.1), (2.0, 50.0), (3.0, 50.1)] {
+            for dt in [1.0 / 60.0, 1.5] {
+                let f = frame(Quat::from_rotation_y(n), Vec3::X * at, dt);
+                s.step(&rig, &def(), &f);
+                assert!(s.at.iter().zip(&rig.rest).all(|(p, r)| p.is_finite() && p.distance(Vec3::X * at + r.at) < 0.6), "{n}, {dt} s");
+            }
+        }
+    }
+}
