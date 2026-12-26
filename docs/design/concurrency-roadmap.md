@@ -44,6 +44,22 @@ in the main thread's own work: 8.3 and 7.2 ms, taken off above), in the garden a
 Since then the cost file also says what a picture usually costs, over the last 120 without the slowest and the fastest tenth
 (`usual`, `crates/humanity-core/src/frame_costs/usual.rs`): read that one.
 
+**Measured 2026-12-26** (i7-8700K and RTX 4070, 2560x1387, everything at its best, five runs each, nothing else running), one core and all of
+it sent against the cores and only what is in view; the solid things' depth did not go first yet:
+
+| Place | Main thread's own work, ms | The scene on the processor, ms | A picture, ms | Things sent |
+|---|---|---|---|---|
+| Commons, 20:00 | 48.4, now 29.5 | 11.8, now 4.6 | 58.5, now 52.0 | 1,388 of 3,510 |
+| Home 1's garden, 20:00 | 51.4, now 36.1 | 12.3, now 6.2 | 61.4, now 59.1 | 2,462 of 3,552 |
+| The garden looking back, 20:00 | 50.1, now 36.9 | 11.7, now 5.9 | 53.1, now 50.9 | 1,575 of 3,217 |
+| Main Street, 20:00 | 43.7, now 33.3 | 10.9, now 6.0 | 45.3, now 41.7 | 1,995 of 3,157 |
+| Town square, 20:00 | 53.0, now 36.4 | 12.5, now 6.5 | 57.7, now 57.8 | 2,214 of 3,488 |
+| Town square, noon | 53.6, now 40.1 | 11.5, now 5.8 | 55.4, now 54.1 | 2,309 of 3,584 |
+
+The pictures gained less than the main thread because the graphics card was the slower of the two (41 to 59 ms). Its hidden things
+stay unlit since that day (render-frame.md, row 11). The same moment drawn each way was the same picture byte for byte in 48 directions at all
+six places.
+
 The next largest parts of the processor's work on the balcony, by the clock: far trees 4.9, the ship with its far homes and lamp posts 3.8
 (`cpu.zone_view`, which was two things: choosing the ship's own patches, and placing what stands on its floors), people's movements 3.8,
 screens 3.4, lamp shadows 3.1. Since the same day what stands on the floors has times of its own, one after another: `cpu.standing.lawns` (walls'
