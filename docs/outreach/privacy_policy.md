@@ -1,6 +1,6 @@
 # Privacy: what this server keeps about you
 
-*Last changed 24 December 2026. This page covers the server at united-humanity.us and its website.*
+*Last changed 26 December 2026. This page covers the server at united-humanity.us and its website.*
 
 HumanityOS is free, open-source software. Anyone can run a server of their own, and each server's
 operator decides for that server; this page is about the one at **united-humanity.us**, run by the
@@ -9,8 +9,8 @@ company. There are no ads, nothing is sold, nobody is paid for your data, and th
 analytics or tracking scripts.
 
 What you read here was checked against the server's code and its settings on 7 November 2026, and
-the fixes since against the code on 8 November, 1 December, 8 December and 24 December, not written
-from memory.
+the fixes since against the code on 8 November, 1 December, 8 December, 24 December and 26 December,
+not written from memory.
 Where the server does something we would rather it did not, this page says so
 (see "What is not right yet").
 
@@ -78,9 +78,11 @@ None of it is sent to the server. Please do not post health details in public ro
   (on 7 November 2026, public.guide, run by the same maintainer) gets copies of the public parts:
   messages in shared rooms, public profiles, key cards, bans, and our sealed backups. When you erase
   your account, linked servers are asked to remove your messages and profile.
-- **Services your browser contacts for some pages:** the wallet asks a Solana server and CoinGecko
-  for balances and prices; the download buttons fetch the app from GitHub, only when you press one.
-  Each of them sees your IP address when your browser asks. Emoji pictures come from this server
+- **Services your browser contacts for some pages:** the wallet asks CoinGecko for the price of
+  SOL; the download buttons fetch the app from GitHub, only when you press one.
+  Each of them sees your IP address when your browser asks. The wallet's other questions, such as your
+  balance, go to this server, which asks a Solana server: Solana sees this server's address and not
+  yours, and this server keeps no record of what was asked. Emoji pictures come from this server
   itself, so no other service sees you load them. If you turn on notifications, your browser's
   maker (Google, Mozilla or Apple) carries them sealed: it sees when one arrives, not what it says.
   The Android app, if you turn on "Stay connected while HumanityOS is closed", keeps its own
