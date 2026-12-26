@@ -469,7 +469,8 @@ veils drifting inside, a little light past the skin and sparks that come off it.
 - To look at it without a flight: the showcase's `{"ghost":"enter=0,touch=4@5.2"}`, with `ghost_away` (metres ahead of the camera)
   and `ghost_glass` (a pane before its hands); `{"ghost":"off"}` takes it away.
 
-The ghost costs 0.03 ms a picture at 2560x1440, its star smoke 1.6 ms (measured 2026-12-26).
+What the ghost costs (2026-12-26, 2560x1440, one reading each): its own pass 0.03 ms, its star smoke's two 1.6 ms; the whole
+picture took 79.4 ms with both and 68.4 ms without. Where the other 9 ms go is not known yet.
 
 Limits: patterns are only the stripes the pictures have; there is no dress among the garments, only a skirt and a blouse; and a
 player cannot choose a dye yet.
