@@ -6,7 +6,7 @@
 > `grep -i <word> docs/ai/code-map.md` before searching the source. Features (what a person can do)
 > are in `docs/FEATURES.md`; pages in `docs/PAGES.md`.
 
-2697 Rust files (1,190,833 lines) under `src/` and `crates/*/src/`; 259 JavaScript files (151,554 lines) under `web/`.
+2700 Rust files (1,191,722 lines) under `src/` and `crates/*/src/`; 259 JavaScript files (151,554 lines) under `web/`.
 
 ## Folders
 
@@ -31,6 +31,7 @@
 - `crates/humanity-protocol/src/coin_facts/` (4 files): What the Solana blockchain says about who can change a coin (2026-12-22, step 4 of docs/design/money-page.md; docs/design/wallet.md, "Che...
 - `crates/humanity-ship/src/` (113 files)
 - `crates/humanity-ship/src/crowd_nav/` (7 files): CROWD NAVIGATION (rung 1, 2026-11-13; the whole plan is docs/design/crowd-navigation.md): people who walk somewhere, through doors, round...
+- `crates/humanity-ship/src/fleet/` (3 files): A SKY FULL OF SHIPS (docs/design/ship-generator.md section 12): every ship out there as one record of 32 bytes, and the made-up ones that...
 - `crates/humanity-ship/src/machines/` (6 files): Data-driven machine layout for the 3D home (First-Playable groundwork, v0.427).
 - `crates/humanity-ship/src/ship_gen/` (8 files): The SHIP GENERATOR: every size of colony ship from one short order (docs/design/ship-generator.md).
 - `crates/humanity-ship/src/station/` (5 files): Crewed stations: the player's homestead as a real orbiting, pointed object.
@@ -465,7 +466,7 @@
 - `lawns.rs` (482): LAWNS: THE GRASS AND THE FLOWERS THAT GROW ON A GROUND (2026-12-24; docs/design/home-grid.md section 13.7). Main items: Lawns, Lawn, Dry, Making, Blades, Growing, Flower, LAWNS_FILE (+5 more).
 - `layout.rs` (186): Ship layout, data-driven definitions loaded from RON files. Main items: Direction, RoomType, ShipClass, DoorDef, RoomDef, DeckDef, ShipDef, ShipLayout.
 - `levels.rs` (200): The LEVELS of a ship (Maps increment 3, "into the ship, deck by deck", docs/design/maps-zoom-to-anything.md section 5.7): the floors a person can be on aboard, from the bodies standing in it, so th... Main items: ShipLevel, level_name, standing_bodies, body_on_level, ship_levels, levels_of, level_at, by_ordinal (+3 more).
-- `lib.rs` (241): humanity-ship: the home and the ship as places a person stands in (the crate split, docs/design/crate-split.md; its card is docs/crates/humanity-ship.md).
+- `lib.rs` (244): humanity-ship: the home and the ship as places a person stands in (the crate split, docs/design/crate-split.md; its card is docs/crates/humanity-ship.md).
 - `lifts.rs` (269): The ship's ELEVATORS as plain data (v0.590, ship homes increment 7): each one aboard with its key, its base, its turn, its type and the STOPS its shaft spans, read from the ship's zones. Main items: LiftKey, Lift, WayUp, ways_up, floor_openings, lifts, LANDING_DOOR_REACH_M, ELEVATOR_SPEED_M_S.
 - `lock_types.rs` (120): Lock TYPES registry (v0.570): the data-driven catalog of locks a door (or wall) can carry, loaded from `data/blueprints/lock_types.ron`. Main items: LockType, LockInteraction, DefeatMethod, LockState, lock_types, lock_type.
 - `machines.rs` (6502): Data-driven machine layout for the 3D home (First-Playable groundwork, v0.427). Main items: MachineStat, MachinePower, MachineDef, MirrorDef, FuelBurn, CameraPose, ScreenDef, MachineStorage (+55 more).
@@ -526,6 +527,12 @@
 - `mesh.rs` (679): The navigation mesh (crowd navigation rung 1; docs/design/crowd-navigation.md, section 3). Main items: Footprint, FloorRect, NavInput, Poly, Link, NavMesh, NavCache.
 - `mod.rs` (53): CROWD NAVIGATION (rung 1, 2026-11-13; the whole plan is docs/design/crowd-navigation.md): people who walk somewhere, through doors, round furniture and each other. Main items: BODY_RADIUS_M, CELL_M, MAX_CELLS.
 - `path.rs` (246): The path over the navigation mesh (crowd navigation rung 1; docs/design/crowd-navigation.md, section 4): the shortest walk there is, found in one search over the rectangles. Main items: find_path.
+- tests: `tests.rs`
+
+## crates/humanity-ship/src/fleet/
+
+- `cloud.rs` (147): WHERE THE SHIPS OUT THERE FLY (docs/design/ship-generator.md section 12.1): a cloud round our own ship that stays together, because every orbit in it takes exactly as long as ours. Main items: Cloud, Moving, closest, moving.
+- `mod.rs` (518): A SKY FULL OF SHIPS (docs/design/ship-generator.md section 12): every ship out there as one record of 32 bytes, and the made-up ones that fill the sky for our own tests until real servers do (`data... Main items: ShipRecord, Facing, TestFleet, SizeRow, Design, Sail, Hull, FacingShares (+6 more).
 - tests: `tests.rs`
 
 ## crates/humanity-ship/src/machines/

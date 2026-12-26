@@ -139,6 +139,9 @@ pub mod ship_structure;
 /// The ship generator (docs/design/ship-generator.md): every size of colony ship from one short order
 /// in data/ship/orders/, as a plan of named parts with zone kinds and the plan's figures.
 pub mod ship_gen;
+/// A sky full of ships (docs/design/ship-generator.md section 12): each one a record of 32 bytes, the made-up ones of
+/// data/ship/test_fleet.ron, and where they fly.
+pub mod fleet;
 /// data/ship/drums.ron: the generated ship the world shows, where it stands in the ship's frame, and
 /// the patch tree's settings for drawing its shell (ship-geometry.md section 9, rung 1).
 pub mod drums;
