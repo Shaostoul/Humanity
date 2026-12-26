@@ -422,7 +422,8 @@ fn nothing_of_a_lawn_grows_through_a_bed() {
     let bed = Block { at: Vec3::new(10.0, 0.0, 12.0), turn: Quat::from_rotation_y(0.5), size: Vec3::new(2.0, 0.4, 1.0) };
     let feet = |g: &Grown| -> Vec<(Part, Vec3)> {
         let seen = g.groups(Vec3::new(10.0, 1.7, 9.0), AS_IT_IS, &|_, _| true);
-        let what = seen.into_iter().filter(|(p, _)| matches!(p, Part::Plant { .. } | Part::Patch { row: 0, .. }));
+        // The blades of an arm's length are the first row's, and the next begin before the bed does.
+        let what = seen.into_iter().filter(|(p, _)| matches!(p, Part::Plant { .. } | Part::Patch { row: 0 | 1, .. }));
         what.flat_map(|(p, group)| group.into_iter().map(move |c| (p, Vec3::new(c.pos_fade[0], 0.0, c.pos_fade[2])))).collect()
     };
     let free = feet(&g);

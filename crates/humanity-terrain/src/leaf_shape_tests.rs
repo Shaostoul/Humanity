@@ -26,6 +26,12 @@ fn every_shape_is_sound_and_some_plant_s() {
         let bare = |l: &&LeafLook| l.shape.is_none() && l.outline.is_empty();
         assert!(crop.leaves.iter().find(bare).is_none(), "{id} has leaves of no shape and no outline");
     }
+    // The trees' and the bushes' crowns name theirs too.
+    for (id, crown) in all.plants.iter().filter_map(|(id, p)| Some((id, p.crown.as_ref()?))) {
+        let kind = all.leaf_shapes.keys().position(|k| *k == crown.shape).unwrap_or_else(|| panic!("{id}'s crown has leaves of the shape {}, which is none", crown.shape));
+        assert_eq!(crown.shaped.as_ref().map(|s| s.kind as usize), Some(kind + 1), "{id}'s {}", crown.shape);
+        named.insert(crown.shape.clone());
+    }
     let unused: Vec<&String> = all.leaf_shapes.keys().filter(|k| !named.contains(*k)).collect();
     assert!(unused.is_empty(), "no plant has {unused:?}");
 }
