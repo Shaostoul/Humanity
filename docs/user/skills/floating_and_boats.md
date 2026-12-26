@@ -629,8 +629,8 @@ buoyancy and no boating.
 
 What the game leaves out, so you do not learn it from the game: weight
 and displacement, capacity, stability, capsizing, swamping, cold shock,
-lightning and drowning. All of the lessons in this guide have to be
-learned on real water, carefully.
+the danger of lightning, and drowning. All of the lessons in this guide
+have to be learned on real water, carefully.
 
 ## You own this when
 

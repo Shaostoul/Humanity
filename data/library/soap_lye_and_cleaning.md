@@ -45,7 +45,8 @@ the ambulance, the fire service or the police, and your own poison line,
 or the ambulance if there is none. In mainland China, call 120 for any
 poisoning, lye on the skin or in an eye included. [First Aid Until Help
 Arrives](/library#first-aid-until-help-arrives) lists the ones we could confirm
-for Hong Kong, Macao, mainland China, Singapore and Taiwan.
+for Hong Kong, Macao, mainland China, Singapore, Taiwan and most
+Spanish-speaking countries.
 
 ## First: lye, and the other cleaners that burn
 

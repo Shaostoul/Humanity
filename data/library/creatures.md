@@ -238,7 +238,7 @@ and press **Hold a drill now**. An attack only comes in your own world, not on a
 ## When your change shows up
 
 **These files are read again a moment after you save** them: they are among the game's lists
-([Modding basics](/library#modding-basics), section 3), and a message at the corner of the screen says
+([Modding basics](/library#modding-basics), section 3), and a message on the screen says
 "Data files read again:" with the file names. But a creature copies what it needs from
 `creatures.csv` when it appears (its name, health, speed, size, loot, yield and behaviour), and the
 two spawn files are used only when the game builds your home's world. So:
@@ -289,6 +289,6 @@ reads.
 `LivestockSpawnList` and `WildSpawnList`, all in `crates/humanity-systems/src/livestock.rs` (which
 also holds `behavior_type_for`, the table above in code). They are loaded by `load_data_registries`
 in `src/engine/registries.rs`, at start and again after each save (`src/engine/registry_reload.rs`),
-and the creatures are placed by `spawn_wilds` and `spawn_herd` in `src/engine/world_sim.rs` (the Dev
+and the creatures are placed by `spawn_wilds` and `spawn_herd` in `src/engine/world_sim.rs` (the Cheats
 page's by `spawn_creature_at` in `livestock.rs`); each copies the creature's numbers as it places it.
 How creatures behave is `crates/humanity-systems/src/ai/mod.rs`.

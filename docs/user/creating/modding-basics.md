@@ -6,7 +6,8 @@ lists are now read again when you save one, or refused with the reason on screen
 2026-12-19: `gui/your_home.ron`'s graph spans (`src/gui/pages/your_home/layout.rs`) and the
 generated ship's files, which the world draws again when saved (`src/engine/zone_view.rs`); again
 2026-12-21: the files of Play's pages, Avatar, Your home, Colony and Market; again 2026-12-23: what
-the screen says when a file does not read.** Start here:
+the screen says when a file does not read; again 2026-12-26: the files of the picture's light, weather, water and
+marks (`src/engine/hot_reload_gates.rs`), the ship's lamps and its day, its spec sheet and the town square's people.** Start here:
 every other guide in this folder assumes what this page explains.
 
 HumanityOS keeps almost everything that makes up its world in plain text files: the items, the
@@ -234,6 +235,7 @@ changed since it last read them. With nothing changed, it reads nothing.
 | `game.csv`, only the gravity row and the walking, running and crouching speeds | gravity aboard your home, how fast you move | [tuning-numbers.md](tuning-numbers.md) |
 | `planets/<name>.ron` | a planet's colours, terrain and sea level | [planet.md](planet.md) |
 | `plants_visual.ron` | how the grown plants look | [plant.md](plant.md) |
+| `gui/theme.ron` and the pictures in `gui/icons/` | the colours, sizes and icons of every page | [themes.md](themes.md) |
 | `gui/navigation.json` | the app's top menu | [top-menu.md](top-menu.md) |
 | `gui/avatar.ron` | the Avatar page: which column each section stands in, and in what order (the page's Arrange button writes the same file) | |
 | `gui/workshop.json` | the Workshop page: its columns' order, and how narrow each may get | |
@@ -241,14 +243,19 @@ changed since it last read them. With nothing changed, it reads nothing.
 | `gui/your_home.ron` | the Your home page: which widgets show, their order and pictures, which sections Your things holds, the tile and card sizes, each air reading's good range (with its source), and how far back the power, water and air graphs can go | [tuning-numbers.md](tuning-numbers.md) |
 | `garden/plant_icons.json` | the picture each plant's tile shows on Your home | |
 | `ship/gen_rules.ron`, `ship/drums.ron`, `ship/looks.ron` and the orders in `ship/orders/` | the generated ship's shape and look, drawn again about a second after you save (where the plots and homes stand waits for the next time the world is built) | [ship-and-home.md](ship-and-home.md) |
+| `ship/street_lamps.ron`, `ship/lamps.ron` and `ship/sunline.ron` | the lamps along the ship's streets, the lamps that make its day between two stars, and its day itself | [ship-and-home.md](ship-and-home.md) |
+| `sheets/ship.ron` | the rows of the ship's spec sheet, which opens from the Colony page. The game works out every number itself: a row says only which one it is | |
+| `crowd/town_day.ron` and `crowd/townspeople.ron` | the people on the town square through the day, and their names | [tuning-numbers.md](tuning-numbers.md) |
 | `social/sites.json` | the websites your Profile's links recognise | |
 | `effects/<name>.ron`, `particles.ron`, `effects_when.ron`, `looks.ron`, the pictures in `effects/pictures/` and `gui/effect_levels.json` | how fire, welding, spells and every other effect look, what starts each, and the looks for the whole picture | [effects.md](effects.md) |
-| anything under `characters/` | bodies, the way they walk, their colours | [characters.md](characters.md) |
+| the files in `lighting/`, `water/`, `marks/`, `air/` and `materials/` | how light, water, stains, dust and surfaces look | [tuning-numbers.md](tuning-numbers.md), "How the picture looks", with the few that need a restart |
+| `weather/lightning.ron`, `weather/ground_cover.ron` | lightning and thunder, and what rain and snow leave on the ground | [weather-and-climate.md](weather-and-climate.md) |
+| anything under `characters/` | bodies, the way they walk, their colours, the poses of photo mode | [characters.md](characters.md) |
 | pictures in `assets/emoji/` and `assets/icons/brands/` (beside the data folder) | the emoji and the website logos | |
 
-If you save one of these with a mistake in it, the key files say so on screen (section 4); the
-others say so only in the log. The top menu and the key files keep what they had until the file
-reads again.
+If you save one of these with a mistake in it, the key files say so on screen (section 4), and keep what they had until
+the file reads again. The files of light, weather, water, marks, air and materials say so on screen too, and the game uses
+its own copy of the file until then. The others say so only in the log; the top menu keeps what it had.
 
 **For programmers:** the parts of the main 3D shader in `assets/shaders/pbr/` also reload live,
 checked once a second. Every start uses the shader built into the program, though, so a shader edit
@@ -260,8 +267,6 @@ Everything else is read once, when the app starts. Among the files people change
 
 - `i18n/<language>.json`: every word on screen (a new language file also appears in the language
   choice);
-- `gui/theme.ron`: the colours and sizes ([themes.md](themes.md)), and `gui/icons/`: the icons, a file
-  each;
 - `keymaps.ron`: the list of keys that F1 shows;
 - `sounds.toml`: which sound plays when ([audio-file.md](audio-file.md));
 - `gameplay/levels.json`: the choices Settings > Gameplay offers;

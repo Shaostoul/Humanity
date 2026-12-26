@@ -8,7 +8,8 @@ and each says so), and the design document is where to go for detail. How it was
 `GuiPage` count against `src/gui/mod.rs`, the website's page count against `web/pages/*.html`, the
 version against `Cargo.toml`, every other line against the named design document. The page counts,
 the Market and Play's pages were checked against the code again on 2026-12-21, and the ore, mining
-and ship's air lines on 2026-12-22. Nothing here
+and ship's air lines on 2026-12-22; Files, the ship and its homes, the home showcase and the characters on
+2026-12-26. Nothing here
 was booted from the cloud thread that wrote it.
 
 **Where the other answers live.** What exists, feature by feature, with its files:
@@ -23,12 +24,14 @@ here.
 
 ## The app in numbers
 
-- **The desktop app** (native egui): 43 `GuiPage` variants, 42 pages plus `None` (the world with no
+- **The desktop app** (native egui): 44 `GuiPage` variants, 43 pages plus `None` (the world with no
   page open). The list is [PAGES.md](PAGES.md); the source is `src/gui/mod.rs`.
-- **The website**: 49 standalone pages under `web/pages/`, each mirroring a page of the desktop app
+- **The website**: 50 standalone pages under `web/pages/`, each mirroring a page of the desktop app
   or saying why it does not ([design/web-native-parity.md](design/web-native-parity.md)).
 - **Platforms**: the desktop app on Windows, Linux and macOS, and an Android app (its APK built by
-  `.github/workflows/build-android.yml`); the website as an installable web app. Not built: iOS and
+  `.github/workflows/build-android.yml`); the website as an installable web app. The app updates itself, and on
+  Windows a small program starts first, which can go back to the version before (2026-12-23,
+  [design/updater.md](design/updater.md)). Not built: iOS and
   any store listing ([design/platforms.md](design/platforms.md)).
 
 ## Your real life: the app's pages
@@ -45,10 +48,10 @@ here.
 | Tasks | Rung 1, Mine, in both apps (2026-11-02) | Later rungs | [tasks.md](design/tasks.md) |
 | Stuff | Rung 1 (2026-12-10): your things, kept encrypted on the device | Later rungs | [stuff.md](design/stuff.md) |
 | Market | Real listings, in the Directory and the Classifieds; nothing in the game is bought or sold (2026-12-24) | The federated directory of providers | [market-directory.md](design/market-directory.md) |
-| Wallet | A wallet key under its own label from the same seed, never the identity's root (since 2026-11-19) | The phases its design lists | [wallet.md](design/wallet.md) |
+| Wallet | A wallet key under its own label from the same seed, never the identity's root (since 2026-11-19); Check a coin, what the Solana blockchain says about any coin, in both apps (2026-12-23) | The phases its design lists | [wallet.md](design/wallet.md) |
 | Organisations | Rung 1 (members, roles, invitations, the directory, the audit log) and rung 2, both apps | Organisation votes (rung 6), not built | [organisations.md](design/organisations.md) |
 | Laws | The page, the data model and nested jurisdictions (v0.496); the web mirror (2026-07-01) | More content, location auto-detect | [laws.md](design/laws.md) |
-| Files | Built on both apps: one page for this computer, a server and in between (since 2026-10-19) | Tiles and Content views; sealed private files on a server | [files-page.md](design/files-page.md) |
+| Files | Built on both apps: one page for this computer, a server and in between (since 2026-10-19), with homes as a fifth kind of item (2026-12-25) | Tiles and Content views; sealed private files on a server | [files-page.md](design/files-page.md) |
 | Library | Documents, the dictionary, the curriculum; the catalog of things rung 1 (2026-12-08) | Catalog rungs 2 to 7 | [library-catalog.md](design/library-catalog.md) |
 | How-to | Increment 1 built (2026-10-23); real life, the game and this platform | Later increments | [how-to.md](design/how-to.md) |
 | Apps | Built: the Games library (v0.1517.0) and HumanityOS's tools | No written plan beyond its open items | [apps-page.md](design/apps-page.md) |
@@ -64,10 +67,10 @@ here.
 
 | Area | Works today | Next | Design |
 |---|---|---|---|
-| Game modes | Powers and difficulty shipped (18 settings, server presets); offline worlds shipped | A shared world live-tested; a named solo preset | [game-modes.md](design/game-modes.md) |
+| Game modes | Powers and difficulty shipped (23 settings, server presets); offline worlds shipped; Peaceful or Combat, for your own world and for a server, and nobody steals; putting a thing down, picking it up, holding it out to somebody, and borrowing what a downed player held (2026-12-23) | A shared world live-tested; a named solo preset; handing a thing over in VR | [game-modes.md](design/game-modes.md) |
 | Multiplayer | Wired, never live-tested as a whole | The first-playable gap list | [first-playable.md](design/first-playable.md) |
-| Ship homes | Increments 1 to 7 built (stacked homes and decks, v0.1537.0) | Increments 8 onward | [ship-homes-and-logistics.md](design/ship-homes-and-logistics.md) |
-| The ship generator | Rungs 0 and 1 built 2026-12-17/18: every colony ship size from one order file, its figures tested against the master plan, side by side on Maps > Compare ships and at full size in the world's zone view (Z, F9 to fly round); goal 2 built 2026-12-18: the ships in their materials (X), from data/ship/looks.ron; goal 3 built 2026-12-18: the hand-built seed ship deleted, twelve plots and the shared places made from the plan (ring_plots.rs); 2026-12-19 and 20: the steel ship is your ship (two bare steel rings, 16,577 homes a ring since the herds' pasture took one row pair, the 34 x 55 m plot, the hangars underneath, one dry disc at the stern), the colony orders removed; 2026-12-20 and 21: the gardens beside the homes planted, three kinds dealt plot by plot, and four parks across Main Street | Walking the curved floor and the underside, the refuge under each home, the home's water, air and nutrient machines in its pod, the odd rows, furnishing; the plot's ground is still level | [ship-generator.md](design/ship-generator.md) |
+| Ship homes | Increments 1 to 7 built (stacked homes and decks, v0.1537.0); a map of the ship's homes to pick yours on, moving house, and a bunk or a place on a list when the ship is full, in the app and on the website (2026-12-23 and 24). A server gives out homes only once its owner opens them | Increments 8 onward; the map on the town square's floor | [ship-homes-and-logistics.md](design/ship-homes-and-logistics.md) |
+| The ship generator | Rungs 0 and 1 built 2026-12-17/18: every colony ship size from one order file, its figures tested against the master plan, side by side on Maps > Compare ships and at full size in the world's zone view (Z, F9 to fly round); goal 2 built 2026-12-18: the ships in their materials (X), from data/ship/looks.ron; goal 3 built 2026-12-18: the hand-built seed ship deleted, twelve plots and the shared places made from the plan (ring_plots.rs); 2026-12-19 and 20: the steel ship is your ship (two bare steel rings, 16,577 homes a ring since the herds' pasture took one row pair, the 34 x 55 m plot, the hangars underneath, one dry disc at the stern), the colony orders removed; 2026-12-20 and 21: the gardens beside the homes planted, three kinds dealt plot by plot (five by now), and four parks across Main Street; 2026-12-23: the floor curves up and right round the ring and can be walked, homes on both sides of every street (112 open), the spine and the bow mast; 2026-12-24: lamps along the streets | Walking the underside, the home's water, air and nutrient machines in its pod, furnishing | [ship-generator.md](design/ship-generator.md) |
 | The homestead | Built (v0.1023 to v0.1028): the shipped home with power, water and plumbing | The minimum home | [home-grid.md](design/home-grid.md) (section 17 holds the earlier home docs' decisions) |
 | The minimum home | Direction approved 2026-12-11; rung 1, the data model, built 2026-12-12 | The rest of its section 15 | [minimum-home.md](design/minimum-home.md), [home-grid.md](design/home-grid.md) |
 | Play's pages | Four, in both apps (2026-12-24): Avatar (you, your pack, quests, skills), Your home, the Workshop (everything you make) and Colony (the place your home stands in, and what things cost on Earth) | People and hangars on Colony | [top-menu-and-game-pages.md](design/top-menu-and-game-pages.md) |
@@ -84,7 +87,8 @@ here.
 | Ore to parts (real amounts, the refinery, 3D printers) | All seven rungs (2026-12-22): materials by weight, and every recipe weighed by a check; real rock and the refinery; the home's three printers, which with the workbench make every weapon and piece of armor; the recycler and the rolling mill; the bead pipe and the freight door; the mining tug, the dock's printer and a share of the ship's hauler; the yard, on Colony | What each rung left for later (its section 9) | [ore-to-parts.md](design/ore-to-parts.md) |
 | The ship's air | Each ring's air worked out from its plants, soil, people, animals and machines, the same for everyone on a server; breathed in the streets, the Commons and your garden, and shown on Colony; a server's admin can start and end a drill (2026-12-22) | A hole in the hull; sections that seal | [ship-life-support.md](design/ship-life-support.md) |
 | Drone mining | The home's drone and tug fetch rock by weight ([ore-to-parts.md](design/ore-to-parts.md)); the flight itself is design only (2026-11-06) | Its first rung | [drone-mining.md](design/drone-mining.md) |
-| Characters | Rungs 0 and 1 of animation (2026-11-08) with real bodies; body shape sliders | Later rungs | [character-animation.md](design/character-animation.md) |
+| The home showcase | Built (2026-12-25): walk through a copy of your home or the example home, and post a copy in #showcase, which others walk through in the desktop app | | [home-showcase.md](design/home-showcase.md) |
+| Characters | Real bodies with photographed skin, a slider for each muscle, hair grown from a recipe, a space suit under everybody's clothes, 63 made-up people to start from, and people who each stand in their own way (2026-12-24 and 25); animation rungs 0, 1 and 2. A town square has people on it all day (2026-12-24) | Creatures from the same recipe; animation rung 3; talking to the people of a town | [character-animation.md](design/character-animation.md), [bodies-from-bones.md](design/bodies-from-bones.md), [crowd-simulation.md](design/crowd-simulation.md) |
 | Saves | Built: a home's save with its backpack and systems | A saved position and a save version | [world-save-format.md](design/world-save-format.md) |
 
 ## How the world looks
