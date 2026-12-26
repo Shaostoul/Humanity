@@ -7,24 +7,28 @@ use crate::renderer::particle_pool::tests::on_the_card::{half, read, scene_forma
 use crate::renderer::test_gpu::{open, Ask, Gpu};
 use crate::renderer::tone_curve::tone_curve;
 
-const FEET: Vec3 = Vec3::new(0.0, -1.25, 0.0);
+const FEET: Vec3 = Vec3::new(0.0, -CHEST_M, 0.0);
 
-fn flight(pace: f32) -> Flight {
-    // Flying, the stand-in's arms are ahead of it; standing, they hang.
-    let hands = [1.0, -1.0].map(|side| Vec3::new(0.08, -0.38, 0.27 * side).lerp(Vec3::new(0.82, 0.14, 0.20 * side), pace));
-    // Its feet are behind it as it flies.
-    Flight { way: Vec3::X, pace, up: Vec3::Y, feet: FEET.lerp(Vec3::new(-1.1, -0.42, 0.0), pace), hands }
+/// Where its eyes are as it flies.
+const EYES: Vec3 = Vec3::new(0.22, 0.25, 0.0);
+
+/// The plain body, as it flies to the right at that pace, and its skin.
+fn flight(pace: f32) -> (Flight, Vec<Skin>) {
+    let (feet, skin) = plain_body(Vec3::X, Vec3::Y, pace);
+    (Flight { way: Vec3::X, pace, up: Vec3::Y, feet }, skin)
 }
 
 /// Fly for so many seconds at a pace.
 fn fly(trail: &mut Trail, look: &SmokeLook, pace: f32, s: f32) {
+    let (flight, skin) = flight(pace);
     for _ in 0..(s * 60.0) as usize {
-        trail.step(1.0 / 60.0, look, &flight(pace), None, true);
+        trail.step(1.0 / 60.0, look, &flight, &skin, None, true);
     }
 }
 
 /// IT HANGS ON THE MOVEMENT: strung out behind while it flies, all of it nearer once it has slowed, and round the feet when it stands.
-/// Seen red (2026-12-26), with nothing sinking: "1.2 seconds after it stopped the 45 puffs of its flight are -0.11770115 m high from its chest".
+/// Seen red (2026-12-26), with nothing sinking: "1.2 seconds after it stopped the 45 puffs of its flight are -0.11770115 m high from its chest";
+/// and with nothing turning: "it goes round at -0.0007447007 radians a second, and lies 0.99449944".
 #[test]
 fn the_smoke_trails_catches_up_and_sinks() {
     let look = SmokeLook::default();
@@ -45,8 +49,10 @@ fn the_smoke_trails_catches_up_and_sinks() {
     fly(&mut t, &look, 0.0, 5.0);
     let stands = t.middle();
     assert!(stands.x.hypot(stands.z) < 0.2, "standing, its middle is at {stands}");
-    let low = t.left.iter().filter(|p| (0.0..0.5).contains(&(p.at.y - FEET.y))).count();
-    assert!(low * 10 > t.left.len() * 9, "standing, {low} of {} puffs are between its feet and its knees", t.left.len());
+    // What came off higher up has run down the body within a second and a half.
+    let down: Vec<f32> = t.left.iter().filter(|p| p.old > 1.5).map(|p| p.at.y - FEET.y).collect();
+    let low = down.iter().filter(|h| (0.0..0.55).contains(*h)).count();
+    assert!(down.len() > 25 && low * 10 > down.len() * 9, "standing, {low} of {} puffs are between its feet and its knees", down.len());
     // It goes round slowly, and its billows with it.
     let round = t.left.iter().filter(|p| p.old > 1.0).map(|p| p.at.with_y(0.0).cross(p.speed).y / p.at.with_y(0.0).length_squared().max(0.04));
     let round = round.clone().sum::<f32>() / round.count() as f32;
@@ -55,9 +61,37 @@ fn the_smoke_trails_catches_up_and_sinks() {
     assert!(farthest < 3.0, "and none is further than {farthest} m");
     // It leaves no more, and is gone when the last has lived its life.
     for _ in 0..(look.lasts_s * 60.0) as usize + 2 {
-        t.step(1.0 / 60.0, &look, &flight(0.0), None, false);
+        t.step(1.0 / 60.0, &look, &flight(0.0).0, &[], None, false);
     }
     assert!(t.is_empty());
+}
+
+/// IT COMES OFF ALL OF THE SKIN: every spot of it gives off as much as another, close to it, and where nothing comes off, nothing does.
+#[test]
+fn it_comes_off_all_of_the_skin() {
+    for pace in [0.0, 1.0] {
+        let (flight, mut skin) = flight(pace);
+        let (look, mut t) = (SmokeLook::default(), Trail::default());
+        let born = |t: &mut Trail, skin: &[Skin]| -> Vec<Vec3> {
+            (0..60 * 60).flat_map(|_| {
+                t.step(1.0 / 60.0, &look, &flight, skin, None, true);
+                t.left.iter().filter(|p| p.old == 0.0).map(|p| p.at).collect::<Vec<_>>()
+            }).collect()
+        };
+        let all = born(&mut t, &skin);
+        let far = all.iter().map(|b| skin.iter().map(|s| s.at.distance(*b)).fold(f32::MAX, f32::min)).fold(0.0, f32::max);
+        assert!(all.len() > 2000 && far < 0.06, "{} puffs, and one began {far} m from the skin", all.len());
+        // The body in six pieces from its feet to its head: each gives off its share.
+        let along = (FEET.lerp(flight.feet, pace)).normalize();
+        let share = |of: &[Vec3]| (0..6).map(|k| of.iter().filter(|p| ((p.dot(along) + 1.0) / 0.4).floor().clamp(0.0, 5.0) == k as f32).count() as f32 / of.len() as f32).collect::<Vec<_>>();
+        let (has, gives) = (share(&skin.iter().map(|s| s.at).collect::<Vec<_>>()), share(&all));
+        assert!(has.iter().zip(&gives).all(|(a, b)| (a - b).abs() < 0.04), "the skin lies {has:?} and gives {gives:?}");
+        // Only its left half.
+        skin.iter_mut().for_each(|s| s.gives = [f32::from(u8::from(s.at.z > 0.0)), 0.0]);
+        let half = born(&mut t, &skin);
+        assert!(half.len() > 1500 && half.iter().all(|p| p.z > -0.06), "{} puffs, some from where nothing comes off", half.len());
+        assert!(born(&mut Trail::of_wisps(), &skin).is_empty(), "wisps where there are none");
+    }
 }
 
 /// THE WAVE is 1 at its edge, falls off ahead over one width and behind over another, has softer ripples after it, and shoves the smoke outward.
@@ -77,7 +111,7 @@ fn the_wave_is_one_number_and_pushes() {
         fly(&mut t, &look, 0.0, 3.0);
         for i in 0..40 {
             let w = Wave { from: Vec3::new(0.0, -0.6, 0.0), edge_m: i as f32 * 0.1, ..w };
-            t.step(1.0 / 60.0, &look, &flight(0.0), push.then_some(&w), false);
+            t.step(1.0 / 60.0, &look, &flight(0.0).0, &[], push.then_some(&w), false);
         }
         t.left.iter().map(|p| p.at.distance(Vec3::new(0.0, -0.6, 0.0))).sum::<f32>() / t.left.len() as f32
     };
@@ -226,24 +260,29 @@ fn wave_at(t: f32) -> Wave {
 /// A ghost and its smoke as they are now.
 struct Now {
     body: Trail,
-    hands: Trail,
+    wisps: Trail,
     pace: f32,
     /// How long ago the wave set out.
     wave_s: Option<f32>,
     /// It is back in its body.
     home: bool,
+    own_eyes: bool,
 }
 
 impl Now {
     fn new() -> Self {
-        Self { body: Trail::default(), hands: Trail::of_hands(), pace: 0.0, wave_s: None, home: false }
+        Self { body: Trail::default(), wisps: Trail::of_wisps(), pace: 0.0, wave_s: None, home: false, own_eyes: false }
     }
 
     fn step(&mut self, look: &SmokeLook, to: f32, dt: f32) {
         let wave = self.wave_s.map(wave_at);
         self.pace += (to - self.pace) * (dt / 0.18).min(1.0);
-        self.body.step(dt, look, &flight(self.pace), wave.as_ref(), wave.is_none());
-        self.hands.step(dt, &look.of_hands(), &flight(self.pace), wave.as_ref(), wave.is_none());
+        let (flight, mut skin) = flight(self.pace);
+        if self.own_eyes {
+            skin.iter_mut().for_each(|s| s.gives = from_own_eyes(s.at - EYES, f32::from(u8::from(s.at.x > EYES.x + 0.1 && s.at.z.abs() > 0.12))));
+        }
+        self.body.step(dt, look, &flight, &skin, wave.as_ref(), wave.is_none());
+        self.wisps.step(dt, &look.of_wisps(), &flight, &skin, wave.as_ref(), wave.is_none());
         if let Some(t) = &mut self.wave_s {
             *t += dt;
         }
@@ -251,7 +290,7 @@ impl Now {
 }
 
 fn picture(gpu: &Gpu, pass: &mut SmokePass, look: &SmokeLook, shot: &Shot) {
-    let mut now = Now::new();
+    let mut now = Now { own_eyes: shot.eye == EYES, ..Now::new() };
     for &(to, s) in shot.went {
         for _ in 0..(s * 60.0) as usize {
             now.step(look, to, 1.0 / 60.0);
@@ -347,9 +386,9 @@ fn paint(gpu: &Gpu, pass: &mut SmokePass, look: &SmokeLook, now: &Now, place: f3
         pass.draw(0..3, 0..1);
     };
     stage(&mut enc, "fs", true);
-    let (flight, fine) = (flight(pace), look.of_hands());
+    let (flight, fine) = (flight(pace).0, look.of_wisps());
     pass.rooms(device, 2);
-    for (k, (trail, look)) in [(&now.body, look), (&now.hands, &fine)].into_iter().enumerate() {
+    for (k, (trail, look)) in [(&now.body, look), (&now.wisps, &fine)].into_iter().enumerate() {
         let smoke = Smoke { trail: trail.clone(), look: look.clone(), flight, wave, at: Vec3::ZERO, turn: Quat::IDENTITY, size: 1.0, away: 0.0 };
         pass.one(device, queue, &mut enc, &color_view, &depth_view, &smoke, &seen, k, (None, None));
     }
@@ -419,9 +458,11 @@ fn snapshot_star_smoke() {
         Shot { name: "side_planet", place: 1.0, eye: side, at: Vec3::new(-2.0, -0.1, 0.0), went: FLIES, wave_s: None },
         Shot { name: "behind_planet", place: 1.0, eye: Vec3::new(-6.0, 1.3, 2.4), at: Vec3::new(0.0, 0.0, -0.3), went: FLIES, wave_s: None },
         Shot { name: "slowing_planet", place: 1.0, eye: Vec3::new(-0.8, 0.4, 4.6), at: Vec3::new(-0.5, -0.2, 0.0), went: SLOWS, wave_s: None },
-        Shot { name: "own_eyes", place: 1.0, eye: Vec3::new(0.22, 0.25, 0.0), at: Vec3::new(3.0, 0.10, -0.25), went: FLIES, wave_s: None },
+        Shot { name: "own_eyes", place: 1.0, eye: EYES, at: Vec3::new(3.0, 0.10, -0.25), went: FLIES, wave_s: None },
         Shot { name: "close_ship", place: 3.0, eye: Vec3::new(-1.6, 0.35, 2.4), at: Vec3::new(-0.9, 0.0, 0.0), went: FLIES, wave_s: None },
         Shot { name: "side_ship", place: 3.0, eye: side, at: Vec3::new(-2.0, -0.1, 0.0), went: FLIES, wave_s: None },
+        Shot { name: "front_planet", place: 1.0, eye: Vec3::new(2.6, 0.5, 1.7), at: Vec3::new(-0.2, 0.0, 0.0), went: FLIES, wave_s: None },
+        Shot { name: "stands_close", place: 0.0, eye: Vec3::new(0.9, 0.35, 2.3), at: Vec3::new(0.0, -0.3, 0.0), went: STANDS, wave_s: None },
         Shot { name: "stands_space", place: 0.0, eye: Vec3::new(0.6, 0.2, 4.0), at: Vec3::new(0.0, -0.4, 0.0), went: STANDS, wave_s: None },
         Shot { name: "stands_room", place: 2.0, eye: Vec3::new(1.2, 0.3, 3.8), at: Vec3::new(0.0, -0.4, 0.0), went: STANDS, wave_s: None },
         Shot { name: "wave_1", place: 2.0, eye: bed, at: Vec3::new(0.0, -0.4, 0.0), went: STANDS, wave_s: Some(0.02) },

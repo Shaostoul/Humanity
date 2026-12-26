@@ -49,7 +49,7 @@ pub struct SmokeLook {
     pub curls: f32,
     /// How fast it goes round one who stands, 0 to 3.
     pub turns: f32,
-    /// How many times finer its billows are than a big smoke's, 1 to 6, and how much streams off its hands and forearms, 0 to 4.
+    /// How many times finer its billows are than a big smoke's, 1 to 6, and how much in thin wisps comes off its skin, 0 to 4.
     pub finer: u32,
     pub wisps: f32,
     /// How wide a puff is when it leaves and how much wider it gets, metres, and how long it lasts.
@@ -100,13 +100,13 @@ impl Default for SmokeLook {
 }
 
 impl SmokeLook {
-    /// The thin smoke that streams off its hands and its forearms: the same one, smaller and finer.
-    pub fn of_hands(&self) -> Self {
+    /// The thin wisps that come off its skin: the same smoke, smaller and finer.
+    pub fn of_wisps(&self) -> Self {
         Self {
-            thick: self.thick * 5.0 * self.wisps,
+            thick: self.thick * 3.5 * self.wisps,
             finer: self.finer * 5,
-            wide_m: self.wide_m * 0.14,
-            widens_m: self.widens_m * 0.17,
+            wide_m: self.wide_m * 0.34,
+            widens_m: self.widens_m * 0.27,
             lasts_s: self.lasts_s * 0.36,
             carried: 1.0 - (1.0 - self.carried) * 0.5,
             stars: self.stars / 8,
@@ -176,9 +176,69 @@ pub struct Flight {
     pub way: Vec3,
     pub pace: f32,
     pub up: Vec3,
-    /// Its feet and its two hands, from the point.
+    /// Its feet, from the point.
     pub feet: Vec3,
-    pub hands: [Vec3; 2],
+}
+
+/// A spot of the skin, or of what is worn on it, that smoke comes off: metres from the point.
+#[derive(Debug, Clone, Copy, PartialEq)]
+pub struct Skin {
+    pub at: Vec3,
+    /// Away from the body, of length 1.
+    pub out: Vec3,
+    /// How its limb moves, metres a second, without the flight.
+    pub moves: Vec3,
+    /// How much of the smoke and of the wisps comes off there, 0 to 1 each.
+    pub gives: [f32; 2],
+}
+
+/// What comes off a spot of the skin for who sees with its eyes, `at` from them; `there`: how much of the ghost they see there, which is only its
+/// hands and forearms. Those give off the wisps, and the rest of the body the smoke, but not right at the eyes: it would hide everything.
+pub fn from_own_eyes(at: Vec3, there: f32) -> [f32; 2] {
+    if there > 0.0 { [0.0, there] } else { [f32::from(u8::from(at.length() > 0.35)), 0.0] }
+}
+
+/// How high the chest of the plain body is over its soles, metres.
+pub const CHEST_M: f32 = 1.25;
+
+/// A PLAIN BODY, for whoever smokes without one the game knows: its feet and its skin from its chest. It stands, or lies along its way
+/// with its arms ahead, by its pace.
+pub fn plain_body(way: Vec3, up: Vec3, pace: f32) -> (Vec3, Vec<Skin>) {
+    let side = way.cross(up).normalize_or(up.any_orthonormal_vector());
+    let ahead = up.cross(side);
+    let turn = Quat::from_axis_angle(side, -way.angle_between(up) * 0.8 * pace.clamp(0.0, 1.0));
+    let place = |v: Vec3| turn * (ahead * v.x + up * v.y + side * v.z);
+    let v = Vec3::new;
+    let (elbow, wrist) = (v(0.0, -0.12, 0.25).lerp(v(0.14, 0.50, 0.25), pace), v(0.08, -0.38, 0.27).lerp(v(0.12, 0.82, 0.20), pace));
+    // Ahead, up and to its side: from where to where a limb goes, and how thick it is. The other half is the mirror of this one.
+    let limbs = [
+        (v(0.0, 0.40, 0.0), v(0.02, 0.56, 0.0), 0.095),
+        (v(0.0, 0.17, 0.0), v(0.0, -0.40, 0.0), 0.135),
+        (v(0.0, 0.17, 0.0), v(0.0, 0.16, 0.19), 0.06),
+        (v(0.0, 0.16, 0.19), elbow, 0.042),
+        (elbow, wrist, 0.034),
+        (v(0.0, -0.36, 0.09), v(0.03, -0.80, 0.11), 0.068),
+        (v(0.03, -0.80, 0.11), v(-0.03, -1.2, 0.11), 0.045),
+    ];
+    const SPOTS: usize = 300;
+    let all: f32 = limbs.iter().map(|(a, b, r)| a.distance(*b) * r).sum();
+    let mut before = 0.0;
+    let mut skin = Vec::with_capacity(SPOTS);
+    for (a, b, r) in limbs {
+        let share = a.distance(b) * r / all;
+        let (from, to) = (before, before + share);
+        before = to;
+        let (one, two) = (b - a).normalize().any_orthonormal_pair();
+        for i in (from * SPOTS as f32).ceil() as usize..(to * SPOTS as f32).ceil() as usize {
+            let along = (i as f32 / SPOTS as f32 - from) / share;
+            // The golden angle: evenly round it.
+            let (s, c) = (i as f32 * 2.399_963).sin_cos();
+            let out = one * c + two * s;
+            let mirror = v(1.0, 1.0, if i % 2 == 0 { 1.0 } else { -1.0 });
+            skin.push(Skin { at: place((a.lerp(b, along) + out * r) * mirror), out: place(out * mirror), moves: Vec3::ZERO, gives: [1.0; 2] });
+        }
+    }
+    (place(v(0.0, -CHEST_M, 0.0)), skin)
 }
 
 /// A shell that grows: a wave of pressure, one number from 0 to 1 for any place.
@@ -270,25 +330,19 @@ impl Wave {
     }
 }
 
-/// What of a body leaves a smoke.
-#[derive(Debug, Clone, Copy, Default, PartialEq, Eq)]
-pub enum Off {
-    /// Its back while it flies, its legs while it stands.
-    #[default]
-    Body,
-    Hands,
-}
-
-/// The smoke one body, or its hands, left behind.
+/// The smoke that came off one body's skin, or the thin wisps that did.
 #[derive(Debug, Clone, Default)]
 pub struct Trail {
-    pub off: Off,
+    pub wisps: bool,
     left: Vec<Left>,
     /// How far the point has come through its air, metres, round and round the noise's period.
     air: Vec3,
     /// How that air has turned round one who stands, and how much it lies there: 0 streams behind, 1 is a low cloud round the feet.
     spun: Quat,
     lies: f32,
+    /// What is up, and how high its feet are that way.
+    up: Vec3,
+    floor: f32,
     due: f32,
     seq: u32,
     t: f32,
@@ -302,6 +356,12 @@ fn die(n: u32, k: u32) -> f32 {
     ((h ^ (h >> 15)) >> 8) as f32 / 16_777_216.0
 }
 
+/// How far over the knees a height over the soles is, metres: 0 under them, 1 a hand's breadth higher.
+fn over_the_knees(height: f32) -> f32 {
+    let t = ((height - 0.38) / 0.27).clamp(0.0, 1.0);
+    t * t * (3.0 - 2.0 * t)
+}
+
 fn ball(n: u32) -> Vec3 {
     let (up, turn) = (die(n, 11) * 2.0 - 1.0, die(n, 12) * std::f32::consts::TAU);
     let flat = (1.0 - up * up).sqrt();
@@ -310,16 +370,17 @@ fn ball(n: u32) -> Vec3 {
 
 impl Trail {
     /// So many seconds on. With `leaves` false it leaves no more, and what is there goes.
-    pub fn step(&mut self, dt: f32, look: &SmokeLook, flight: &Flight, wave: Option<&Wave>, leaves: bool) {
+    pub fn step(&mut self, dt: f32, look: &SmokeLook, flight: &Flight, skin: &[Skin], wave: Option<&Wave>, leaves: bool) {
         // Never in steps so large that a puff jumps.
         let steps = (dt / 0.02).ceil().clamp(1.0, 50.0);
         for _ in 0..steps as usize {
-            self.small_step(dt / steps, look, flight, wave, leaves);
+            self.small_step(dt / steps, look, flight, skin, wave, leaves);
         }
     }
 
-    fn small_step(&mut self, dt: f32, look: &SmokeLook, flight: &Flight, wave: Option<&Wave>, leaves: bool) {
+    fn small_step(&mut self, dt: f32, look: &SmokeLook, flight: &Flight, skin: &[Skin], wave: Option<&Wave>, leaves: bool) {
         self.t += dt;
+        (self.up, self.floor) = (flight.up, flight.feet.dot(flight.up));
         let pace = flight.pace.clamp(0.0, 1.0);
         let goes = flight.way * (pace * look.streams);
         self.air = (self.air + self.spun * goes * dt).map(|v| v.rem_euclid(PERIOD_M));
@@ -333,10 +394,11 @@ impl Trail {
             let away = from_axis.length().max(0.05);
             let out = from_axis / away;
             let round = flight.up.cross(out) * (TURNS * look.turns * away.min(1.0 / away));
-            let height = p.at.dot(flight.up) - flight.feet.dot(flight.up);
-            // Each has its own place in what lies there: a low round cloud, up to the knees.
-            let sinks = flight.up * -(0.9 * (height - 0.06 - 0.28 * p.seed)).clamp(-0.3, 0.7);
-            let gathers = out * (0.15 + 0.75 * (p.seed * 7.3).fract().sqrt() - away).clamp(-0.8, 0.4) * 0.6;
+            let height = p.at.dot(flight.up) - self.floor;
+            // Each has its own place in what lies there, a low round cloud up to the knees. What comes off higher up runs down the body first.
+            let runs = over_the_knees(height);
+            let sinks = flight.up * -((0.9 + 1.1 * runs) * (height - 0.06 - 0.28 * p.seed)).clamp(-0.3, 0.7 + 0.9 * runs);
+            let gathers = out * (0.15 + 0.75 * (p.seed * 7.3).fract().sqrt() * (1.0 - runs) - away).clamp(-0.8, 0.4) * 0.6;
             let wants = (round + sinks + gathers) * still;
             p.speed += (wants - p.speed) * (dt / look.slows_s).min(1.0);
             if let Some(w) = wave {
@@ -350,7 +412,7 @@ impl Trail {
             p.old += dt;
         }
         self.left.retain(|p| p.old < p.lasts);
-        if !leaves {
+        if !leaves || skin.is_empty() {
             return;
         }
         // As many as fill their lives: the shader's list is never too short.
@@ -360,19 +422,13 @@ impl Trail {
             self.due -= every;
             self.seq = self.seq.wrapping_add(1);
             let n = self.seq;
-            let (at, wide, lasts) = match self.off {
-                // Along the forearm, most of it at the fingers.
-                Off::Hands => (flight.hands[(n % 2) as usize] * (1.0 - 0.45 * die(n, 5) * die(n, 6)) + ball(n) * 0.035, 0.6 + 0.8 * die(n, 3), 0.5 + 0.5 * die(n, 2)),
-                // Fast, it leaves all along the back, from the shoulders to the knees; standing, all round the feet.
-                Off::Body => {
-                    let (a, turn) = (flight.up.any_orthonormal_vector(), die(n, 14) * std::f32::consts::TAU);
-                    let round = (a * turn.cos() + flight.up.cross(a) * turn.sin()) * (0.85 * die(n, 15).sqrt());
-                    let low = flight.feet + round + flight.up * (0.05 + 0.35 * die(n, 16));
-                    let back = flight.feet * (0.65 * die(n, 1)) + flight.way * (0.15 * pace) + ball(n) * 0.10;
-                    (back.lerp(low, still), (0.65 + 0.7 * die(n, 3)) * (1.0 - 0.25 * still), 0.75 + 0.25 * die(n, 2))
-                }
-            };
-            let speed = goes * look.carried + ball(n ^ 0x5555) * (0.25 + 0.35 * pace) * if self.off == Off::Hands { 0.35 } else { 1.0 };
+            // Any spot of the skin, by how much comes off there.
+            let kind = usize::from(self.wisps);
+            let spot = (0..12).map(|k| (&skin[(die(n, 20 + k) * skin.len() as f32) as usize % skin.len()], die(n, 40 + k))).find(|(s, luck)| *luck < s.gives[kind]);
+            let Some((spot, _)) = spot else { continue };
+            let (off, wide, lasts) = if self.wisps { (0.01, 0.6 + 0.8 * die(n, 3), 0.5 + 0.5 * die(n, 2)) } else { (0.05, 0.65 + 0.7 * die(n, 3), 0.75 + 0.25 * die(n, 2)) };
+            let at = spot.at + spot.out * off;
+            let speed = goes * look.carried + spot.out * (0.25 - 0.15 * still) + spot.moves * 0.5 + ball(n ^ 0x5555) * (0.10 + 0.35 * pace) * if self.wisps { 0.35 } else { 1.0 };
             self.left.push(Left { at, speed, old: 0.0, lasts: look.lasts_s * lasts, wide, seed: die(n, 4) });
             if self.left.len() > PUFFS {
                 self.left.remove(0);
@@ -384,8 +440,8 @@ impl Trail {
         self.left.is_empty()
     }
 
-    pub fn of_hands() -> Self {
-        Self { off: Off::Hands, ..Default::default() }
+    pub fn of_wisps() -> Self {
+        Self { wisps: true, ..Default::default() }
     }
 
     /// Where most of it is, from the point.
@@ -397,9 +453,11 @@ impl Trail {
     pub fn puffs(&self, look: &SmokeLook) -> Vec<Puff> {
         self.left.iter().map(|p| {
             let age = (p.old / p.lasts).clamp(0.0, 1.0);
-            let fades = (age / 0.03).min(1.0) * (1.0 - age * age * age);
+            // Where somebody stands it runs down their body in thin veils, to what lies round their feet.
+            let veil = self.lies * over_the_knees(p.at.dot(self.up) - self.floor);
+            let fades = (age / 0.03).min(1.0) * (1.0 - age * age * age) * (1.0 - 0.8 * veil);
             Puff { at: p.at.to_array(), // Thin where it leaves, and wider the longer it is out.
-                r: (look.wide_m * (0.38 + 0.62 * (age * 5.0).min(1.0)) + look.widens_m * age.sqrt()) * p.wide, thick: 0.92 * fades, age, seed: p.seed, spin: 1.5 + 2.0 * p.seed }
+                r: (look.wide_m * (0.38 + 0.62 * (age * 5.0).min(1.0)) + look.widens_m * age.sqrt()) * p.wide * (1.0 - 0.6 * veil), thick: 0.92 * fades, age, seed: p.seed, spin: 1.5 + 2.0 * p.seed }
         }).collect()
     }
 
@@ -745,8 +803,7 @@ impl SmokePass {
         let c = |c: (f32, f32, f32), by: f32, w: f32| [c.0 * by, c.1 * by, c.2 * by, w];
         let none = Wave { from: Vec3::ZERO, edge_m: 0.0, ahead_m: 1.0, behind_m: 1.0, strong: 0.0, ripples: 0, light: Vec3::ZERO };
         let w = wave.unwrap_or(none);
-        // Nothing streams off hands that hang: what is left there is next to nothing.
-        let thick = look.thick * if trail.off == Off::Hands { 1.0 - 0.9 * trail.lies } else { 1.0 };
+        let thick = look.thick * if trail.wisps { 1.0 - 0.5 * trail.lies } else { 1.0 };
         let (behind_way, behind) = seen.from_behind(trail.middle(), look.behind_light);
         let spun = Mat3::from_quat(trail.spun);
         let told = Told {
