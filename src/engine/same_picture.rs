@@ -223,7 +223,7 @@ fn verdict(totals: &[(u32, u32); WAYS.len()]) -> &'static str {
     let looks = |name: &str| WAYS.iter().position(|w| w.name == name).map_or(0, |i| totals[i].0);
     if looks("again") > 0 {
         "not steady: the same way drawn twice differs"
-    } else if looks("one_core") + looks("all_drawn") + looks("before") + looks("depth_first") > 0 {
+    } else if looks("one_core") + looks("all_drawn") + looks("before") > 0 {
         "different"
     } else if looks("points") == 0 {
         "blind: nothing here reaches into the picture from its edge, so no fault could show"

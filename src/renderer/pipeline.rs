@@ -3162,7 +3162,7 @@ pub fn pso_constants(label: &str) -> Vec<(&'static str, f64)> {
     if twin_base(with_holes(label)).is_some() {
         list.push((FEATURE_SHADOW_ATLAS, 0.0));
     }
-    if SOLID.contains(&label) {
+    if SOLID[0] == label {
         list.push((HOLES, 0.0));
     }
     list

@@ -1699,7 +1699,7 @@ fn fs_surface(in: VertexOutput) -> FragOut {
                         if (HAS_HOLES) { discard; }
                     }
                 } else if (ch_col.a < ch_cut) {
-                    if (HAS_HOLES) { discard; }
+                    discard;
                 }
                 out_alpha = 1.0;
             } else {

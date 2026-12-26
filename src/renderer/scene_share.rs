@@ -68,7 +68,7 @@ pub(crate) fn first() -> u8 {
 
 /// Whether a thing of this size is drawn for its depth first; `solid`: no dot of it is ever left out.
 fn goes_first(which: u8, solid: bool, radius_m: f32) -> bool {
-    solid && match which {
+    (solid || radius_m > 40.0) && match which {
         NONE_FIRST | SOLID_ALONE => false,
         LARGE_FIRST => !(radius_m < LARGE_M),
         _ => true,
@@ -156,7 +156,7 @@ enum Part {
 /// The solid things' depth, cut up for `hands` threads.
 fn first_parts(solid: usize, hands: usize) -> Vec<Part> {
     let pieces = (solid / LEAST).clamp(1, hands.max(1));
-    (0..pieces).map(|k| solid * k / pieces..solid * (k + 1) / pieces).filter(|r| !r.is_empty()).map(Part::First).collect()
+    (0..pieces).map(|k| solid * k / pieces..(solid * (k + 1) / pieces).max(1) - 1).filter(|r| !r.is_empty()).map(Part::First).collect()
 }
 
 /// The pass in its order, cut up for `hands` threads: `things` of them, the copies after the first so many (None: there are none)
