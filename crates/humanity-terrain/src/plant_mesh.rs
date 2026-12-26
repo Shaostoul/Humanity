@@ -94,6 +94,12 @@ pub struct PlantVisualDef {
 pub struct Crown {
     /// One leaf's length in metres, and its width as a share of that.
     pub leaf: (f32, f32),
+    /// Its shape: a row of `leaf_shapes`, as a crop's leaves have one.
+    pub shape: String,
+    /// That row, once the file is read (`PlantVisualRegistry::from_ron`). None for a name the list does not have: its leaves are
+    /// triangles then.
+    #[serde(skip)]
+    pub shaped: Option<Arc<Shaped>>,
     /// How many leaves are drawn. Each is a triangle seen from both sides, so two triangles a leaf.
     pub leaves: u32,
     /// The share of its twigs in flower while it flowers (`flower_at` to `fruit_at`), 0 to 1.
@@ -318,6 +324,12 @@ impl PlantVisualRegistry {
         for (id, crop) in &mut all.crops {
             for name in crop.take_shapes(&shapes) {
                 log::warn!("plants_visual.ron: {id} has leaves of the shape {name}, and leaf_shapes has none of that name");
+            }
+        }
+        for (id, crown) in all.plants.iter_mut().filter_map(|(id, p)| Some((id, p.crown.as_mut()?))) {
+            crown.shaped = shapes.get(&crown.shape).cloned();
+            if crown.shaped.is_none() {
+                log::warn!("plants_visual.ron: {id}'s crown has leaves of the shape {}, and leaf_shapes has none of that name", crown.shape);
             }
         }
         Ok(all)

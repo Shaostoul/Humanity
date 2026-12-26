@@ -1795,6 +1795,10 @@ Hence all the plants and art and animals."
   a row of `crops` in `data/plants_visual.ron`, as a vegetable is: petals with a shape, a curl and another colour at their tip, a
   middle with depth, buds and half open ones, leaves on its stem, each kind as tall as it grows. Whole to 3.5 m, plain to 11 m, a dot
   of its colour to 30 m (`flowers_to_m`).
+- **A tree's leaves are leaves too (2026-12-25).** Each crown in `data/plants_visual.ron` names the shape of its leaves (`shape`, a row of `leaf_shapes`): an
+  apple's is a toothed oval, a fig's cut into lobes. Until then every tree and bush had the same six-cornered leaf. With your eye within 3.2 m of
+  its foot they have up to eight pieces and a middle rib that bows, no two alike; a lavender, a rose or a sage that stands alone is as fine within
+  2.4 m (`Finely` in `src/engine/plot_gardens.rs`).
 - **A round bed under a tree (2026-12-25).** A ground area on a garden's floor may be a round, `shape: Round((x, z), r)`, in the plan's file: then it is
   a bed heaped on the lawn by a hand's breadth (`Mound` in `crates/humanity-ship/src/gardens.rs`). The lawn goes on under it and its own blades
   close over the edge; what is planted stands on its soil, tall in the middle and low all round. The first is under home 1's apple tree.

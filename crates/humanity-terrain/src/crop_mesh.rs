@@ -387,6 +387,11 @@ impl CropLook {
         }
         unknown
     }
+
+    /// Whether it is built finer still right before your eyes (`Detail::Close`): it has leaves or petals of a shape.
+    pub fn finer_close_by(&self) -> bool {
+        self.leaves.iter().any(|l| l.shaped.is_some() && l.torn == 0.0) || self.flowers.iter().any(|f| f.shaped.is_some() && !f.ball)
+    }
 }
 
 /// How much of a plant is built.

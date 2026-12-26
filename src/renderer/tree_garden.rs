@@ -13,14 +13,16 @@
 //! into the ground lies on it.
 //!
 //! LEAVES, NOT CARDS. A forest tree's leaf area needs pictures of twigs (`emit_cluster_cards`); a crown
-//! of a metre and a half is covered by its own leaves. `Detail::Plain` is the
+//! of a metre and a half is covered by its own leaves. `Detail::Close` is the tree right in front of you, each leaf of several pieces along a
+//! middle rib that bows. `Detail::Plain` is the
 //! same tree for farther off: one leaf in `ONE_IN` of as many as its recipe says, each as much larger, so that the
 //! crown stays as full, and no wood thinner than `THIN_M`, a line or two of pixels in among the leaves there.
 //!
 //! THE SHAPE OF A LEAF (2026-12-25). The planet's leaves are triangles (`blade`), and you stand under those trees; a garden's
 //! crown is at eye height, where a triangle a hand long is a splinter and not a leaf ("low polygon trees behind a photographed
-//! face", of the operator's own picture). So here each gets a leaf's outline (`shaped`): a foot, a widest part, a tip, its halves
-//! folded up a little from the midrib, and light that goes round the crown as well as over the leaf.
+//! face", of the operator's own picture). So here each gets the outline of its recipe's row of `leaf_shapes` (`shaped`): a foot, a widest
+//! part, a tip, its halves folded up a little from the midrib, and light that goes round the crown as well as over the leaf; and its corners
+//! say where on that leaf they lie, by which the light finds its ribs (leaf_pictures.rs).
 //!
 //! ONE OF THE PLANET'S OWN TREES (`PlantVisualDef::planet_tree`): a recipe can name a species of
 //! data/vegetation/trees.ron instead of a crown. It is that tree as it stands on the planet, at the height the recipe gives
@@ -31,11 +33,16 @@
 //! A CHILD of `tree_mesh`, as `tree_species` is and for the same reason.
 
 use super::*;
+use humanity_core::vertex::LeafSpot;
+use humanity_terrain::leaf_shape::Shaped;
 use humanity_terrain::plant_mesh::{wilted, Crown, PlantVisualDef};
+use humanity_terrain::planet_surface::unpack_uv_to_color;
 
-/// How a garden tree is built: whole, or for farther off (see the top of the file).
+/// How a garden tree is built: right before your eyes, whole, or for farther off (see the top of the file). One of the planet's trees
+/// close by is the whole one.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Hash, PartialOrd, Ord)]
 pub enum Detail {
+    Close,
     Full,
     Plain,
 }
@@ -55,10 +62,19 @@ const PLAIN_CARDS: usize = 450;
 const THIN_IN_A_BUSH_M: f32 = 0.005;
 /// A leaf is a triangle seen from both sides (`blade`): so many vertices.
 const LEAF_VERTICES: usize = 6;
-/// The outline a leaf gets close by and farther off (`shaped`): one side's corners from its foot to its tip, each how far along
-/// it and how much of its half width. A corner more is two triangles a side of the leaf more.
-const OUTLINE: [(f32, f32); 2] = [(0.3, 1.0), (0.7, 0.76)];
-const OUTLINE_FAR: [(f32, f32); 1] = [(0.42, 1.0)];
+/// Of how many pieces along it a leaf is whole and farther off: one more is two triangles a side of the leaf more.
+const PIECES: usize = 3;
+const PIECES_FAR: usize = 2;
+/// Close by it has one for so many metres of it, at most `PIECES_CLOSE`, and no more than keep the whole crown's leaves under
+/// `CLOSE_TRIANGLES`.
+const PIECE_CLOSE_M: f32 = 0.028;
+const PIECES_CLOSE: usize = 8;
+const CLOSE_TRIANGLES: usize = 90_000;
+/// How high a leaf's middle rib bows over the line from its foot to its tip close by, as a share of its length: from leaf to leaf 0.4 to
+/// 1.6 times this.
+const BOW: f32 = 0.06;
+/// And how far to one side, as a share of its half width, at most.
+const ASIDE: f32 = 0.2;
 /// How far the edges stand over the midrib, as a share of the half width.
 const FOLD: f32 = 0.35;
 /// How much of the way a leaf's light is taken from the round of the crown and not from the leaf, 0 to 1: with none of it a
@@ -225,8 +241,8 @@ fn garden_tree(id: &str, def: &PlantVisualDef, crown: &Crown, stage: u32, wilt: 
     let mut wood = parts.wood_packed;
     let thinnest = match detail {
         Detail::Plain => THIN_M,
-        Detail::Full if crown.bush.is_some() => THIN_IN_A_BUSH_M,
-        Detail::Full => 0.0,
+        _ if crown.bush.is_some() => THIN_IN_A_BUSH_M,
+        _ => 0.0,
     };
     if thinnest > 0.0 {
         let mut thick = TreeParts::new(&tree, h);
@@ -237,8 +253,12 @@ fn garden_tree(id: &str, def: &PlantVisualDef, crown: &Crown, stage: u32, wilt: 
         let keep = (crown.leaves as f32 * g * g) as usize / ONE_IN;
         leaves = fewer_larger(&leaves, LEAF_VERTICES, keep.min(leaves.vertices.len() / LEAF_VERTICES / ONE_IN));
     }
-    let outline: &[(f32, f32)] = if detail == Detail::Plain { &OUTLINE_FAR } else { &OUTLINE };
-    leaves = shaped(&leaves, outline, crown_of(&twigs).centre);
+    if let Some(shape) = &crown.shaped {
+        // While it flowers its petals hang among its leaves, five small faces to a flower: those stay what they are.
+        let petal = |uv: [f32; 2]| in_flower && dist(unpack_uv_to_color(uv).0, tree.blossom_color) < dist(unpack_uv_to_color(uv).0, tree.leaf_color);
+        let count = leaves.vertices.len() / LEAF_VERTICES;
+        leaves = shaped(&leaves, shape, pieces(detail, crown.leaf.0, count), detail == Detail::Close, &petal, crown_of(&twigs).centre);
+    }
 
     // As tall as the recipe says: its top twigs and their leaves grow past the trunk's end. And as wide: the crown's own reach,
     // both ways across, drawn out or in to it.
@@ -292,12 +312,62 @@ fn fewer_larger(leaves: &PlantMeshBuilder, corners: usize, keep: usize) -> Plant
     out
 }
 
-/// The same leaves, each with `outline` in place of its triangle, as long and as wide, seen from both sides; `middle` is the
-/// crown's.
-fn shaped(leaves: &PlantMeshBuilder, outline: &[(f32, f32)], middle: [f32; 3]) -> PlantMeshBuilder {
+/// Of how many pieces along it a leaf `long` metres is built, one of `count`.
+fn pieces(detail: Detail, long: f32, count: usize) -> usize {
+    match detail {
+        Detail::Plain => PIECES_FAR,
+        Detail::Full => PIECES,
+        // Two sides of four triangles a piece, less two at each end.
+        Detail::Close => ((long / PIECE_CLOSE_M).ceil() as usize).min(CLOSE_TRIANGLES / (8 * count.max(1)) + 1).clamp(PIECES, PIECES_CLOSE),
+    }
+}
+
+/// The same leaves, each with the outline of `shape` in `pieces` in place of its triangle, as long and as wide, seen from both sides;
+/// `middle` is the crown's. With `bowed` it has corners along its middle rib too, which bows. What `petal` says of a colour is no leaf of the
+/// tree's and stays its triangle.
+fn shaped(leaves: &PlantMeshBuilder, shape: &Shaped, pieces: usize, bowed: bool, petal: &dyn Fn([f32; 2]) -> bool, middle: [f32; 3]) -> PlantMeshBuilder {
     let mut out = PlantMeshBuilder::new();
     let nought = [0.0; 3];
-    for leaf in leaves.vertices.chunks_exact(LEAF_VERTICES) {
+    let outline = &shape.outline;
+    // A corner `side` of its middle at `t` along it, -1 its right edge seen from above and 1 its left, as `tri2` goes round it: how far
+    // along the leaf, how much of its half width to the side, and its place on it.
+    let corner = |t: f32, side: f32| {
+        let (along, across) = outline.spot(t, -side, pieces);
+        (t - side.abs() * outline.back(t), side * outline.wide(t, pieces), LeafSpot { kind: shape.kind, along, across })
+    };
+    let rows = &outline.rows(pieces)[1..pieces];
+    let edge = |side: f32| rows.iter().map(move |&t| (t, side));
+    // Once round: the foot, one edge, the tip, the other edge; and then the middle rib.
+    let mut corners: Vec<(f32, f32)> = std::iter::once((0.0, 0.0)).chain(edge(-1.0)).chain([(1.0, 0.0)]).chain(edge(1.0).rev()).collect();
+    let (n, tip) = (rows.len() as u32, rows.len() as u32 + 1);
+    let mut faces: Vec<[u32; 3]> = Vec::new();
+    if bowed {
+        let rib = corners.len() as u32;
+        corners.extend(edge(0.0));
+        // Row by row, each by its corners on the one edge, the rib and the other edge.
+        let row = |r: u32| (1 + r, rib + r, tip + n - r);
+        let (l, m, r) = row(0);
+        faces.extend([[0, l, m], [0, m, r]]);
+        for k in 1..n {
+            let ((l, m, r), (l2, m2, r2)) = (row(k - 1), row(k));
+            faces.extend([[m, l, l2], [m, l2, m2], [m, m2, r2], [m, r2, r]]);
+        }
+        let (l, m, r) = row(n - 1);
+        faces.extend([[m, l, tip], [m, tip, r]]);
+    } else {
+        faces.extend((1..corners.len() as u32 - 1).map(|k| [0, k, k + 1]));
+    }
+    let corners: Vec<(f32, f32, LeafSpot)> = corners.into_iter().map(|(t, side)| corner(t, side)).collect();
+    for (nth, leaf) in leaves.vertices.chunks_exact(LEAF_VERTICES).enumerate() {
+        if petal(leaf[0].uv) {
+            let base = out.vertices.len() as u32;
+            out.vertices.extend_from_slice(leaf);
+            out.indices.extend((0..LEAF_VERTICES as u32).map(|k| base + k));
+            continue;
+        }
+        // Two numbers of its own, 0 to 1.
+        let [high, aside] = [0.618_034f32, 0.754_878].map(|step| (nth as f32 * step).fract());
+        let (bow, aside) = if bowed { (BOW * (0.4 + 1.2 * high), ASIDE * (aside * 2.0 - 1.0)) } else { (0.0, 0.0) };
         // `tri2`: an edge's end, the tip, the other edge's end, then the same from behind.
         let [l, tip, r] = [0, 1, 2].map(|k| leaf[k].position);
         let foot = add(add(nought, l, 0.5), r, 0.5);
@@ -306,23 +376,23 @@ fn shaped(leaves: &PlantMeshBuilder, outline: &[(f32, f32)], middle: [f32; 3]) -
         let up = leaf[0].normal;
         let fold = dist(half, nought) * FOLD;
         let away = norm(sub(add(foot, along, 0.5), middle));
-        // Once round, with each corner's lean from the leaf's own plane: the foot, one edge, the tip, the other edge.
-        let edge = |side: f32| outline.iter().map(move |&(at, wide)| (at, wide * side));
-        let round: Vec<(f32, f32)> = std::iter::once((0.0, 0.0)).chain(edge(-1.0)).chain([(1.0, 0.0)]).chain(edge(1.0).rev()).collect();
+        let (long, ahead) = (dist(along, nought), norm(along));
         for (face, uv) in [(1.0, leaf[0].uv), (-1.0, leaf[LEAF_VERTICES / 2].uv)] {
             let base = out.vertices.len() as u32;
-            for &(at, wide) in &round {
-                let position = add(add(add(foot, along, at), half, wide), up, fold * wide.abs());
-                let leaf_s = norm(add(up, across, -FOLD * wide.signum() * wide.abs().min(1.0)));
+            for &(at, wide, spot) in &corners {
+                // How far its rib has risen there: highest half way along.
+                let arch = 4.0 * at * (1.0 - at);
+                let position = add(add(add(foot, along, at), half, wide + aside * arch), up, fold * wide.abs() + bow * long * arch);
+                let leaf_s = norm(add(add(up, across, -FOLD * wide.signum() * wide.abs().min(1.0)), ahead, -bow * 4.0 * (1.0 - 2.0 * at)));
                 let mut v = leaf[0];
                 v.position = position;
                 v.normal = norm(add(add(nought, leaf_s, face * (1.0 - ROUND)), away, ROUND));
                 v.uv = uv;
-                out.vertices.push(v);
+                out.vertices.push(v.on_leaf(spot));
             }
-            for k in 1..round.len() as u32 - 1 {
-                let (a, b) = if face > 0.0 { (k, k + 1) } else { (k + 1, k) };
-                out.indices.extend([base, base + a, base + b]);
+            for &[a, b, c] in &faces {
+                let (b, c) = if face > 0.0 { (b, c) } else { (c, b) };
+                out.indices.extend([base + a, base + b, base + c]);
             }
         }
     }
@@ -349,7 +419,7 @@ fn hang_fruit(b: &mut PlantMeshBuilder, def: &PlantVisualDef, twigs: &[Twig], co
         let at = [at[0] * drawn.0, (at[1] * drawn.1 - r).max(r), at[2] * drawn.0];
         let colour = wilted(mix3(def.fruit_color_unripe, def.fruit_color_ripe, own), wilt);
         match detail {
-            Detail::Full => b.fruit_sphere(at, r, 1.0, colour),
+            Detail::Close | Detail::Full => b.fruit_sphere(at, r, 1.0, colour),
             Detail::Plain if r < SMALL_M => four_sides(b, at, r, colour),
             Detail::Plain => eight_sides(b, at, r, colour),
         }
@@ -480,19 +550,31 @@ mod tests {
             });
             faces.filter(|a| (*a > 0.0) == up).map(f32::abs).sum()
         };
-        for (outline, faces) in [(&OUTLINE[..], 8), (&OUTLINE_FAR[..], 4)] {
-            let leaf = shaped(&one, outline, [0.05, 1.0, -5.0]);
+        let apple = crowned().into_iter().find(|(id, _, _)| id == "apple").expect("an apple tree").2.shaped.expect("its leaves have a shape");
+        for (detail, faces) in [(Detail::Close, 24), (Detail::Full, 8), (Detail::Plain, 4)] {
+            let leaf = shaped(&one, &apple, pieces(detail, 0.1, 2800), detail == Detail::Close, &|_| false, [0.05, 1.0, -5.0]);
             assert_eq!(leaf.indices.len() / 3, faces);
             let (lo, hi) = bounds(&leaf);
-            assert!((hi[0] - lo[0] - 0.1).abs() < 1.0e-4 && (hi[2] - lo[2] - 0.06).abs() < 1.0e-4, "{lo:?} to {hi:?}");
-            assert!(lo[1] > 0.9999 && hi[1] > 1.005 && hi[1] < 1.02, "folded up from its midrib: {lo:?} to {hi:?}");
+            assert!((hi[0] - lo[0] - 0.1).abs() < 1.0e-4 && (0.054..0.0601).contains(&(hi[2] - lo[2])), "{lo:?} to {hi:?}");
+            assert!(lo[1] > 0.9999 && hi[1] > 1.005 && hi[1] < 1.03, "folded up from its midrib: {lo:?} to {hi:?}");
+            // As much of it from below as from above, and every one of its faces looks away from the leaf.
             let (over, under) = (area(&leaf, true), area(&leaf, false));
-            assert!((over - under).abs() < 1.0e-6 && over >= area(&one, true) * 0.999, "{over} m2 from over it, {under} from under it");
+            assert!((over - under).abs() < 1.0e-6 && over >= area(&one, true) * 0.95, "{over} m2 from over it, {under} from under it");
+            for t in leaf.indices.chunks_exact(3) {
+                let [a, p, q] = [0, 1, 2].map(|k| &leaf.vertices[t[k] as usize]);
+                let way = cross(sub(p.position, a.position), sub(q.position, a.position))[1];
+                assert!((way > 0.0) == (t[0] < leaf.vertices.len() as u32 / 2), "{detail:?}: a face of the wrong side");
+            }
+            // Its corners say where on it they are: its foot, its tip, and its two edges on either side of the rib.
+            for v in &leaf.vertices {
+                let (is, [x, _, z]) = (v.leaf_spot(), v.position);
+                assert!(is.kind == apple.kind && (is.along - x * 10.0).abs() < 0.02 && (is.across > 0.501) == (z > 0.008), "{detail:?}: {is:?} at {x} {z}");
+            }
             let widest = leaf.vertices.iter().max_by(|a, b| a.position[2].total_cmp(&b.position[2])).expect("corners").position[0];
-            assert!(widest > 0.02 && widest < 0.05, "widest {widest} m along it");
+            assert!(widest > 0.02 && widest < 0.06, "widest {widest} m along it");
             assert!(leaf.vertices.iter().all(|v| v.uv == one.vertices[0].uv), "its colour is the triangle's");
             // The middle of the crown is far off along -z, so the light on both sides leans to +z.
-            assert!(leaf.vertices.iter().all(|v| v.normal[2] > 0.1), "{:?}", leaf.vertices.iter().map(|v| v.normal).collect::<Vec<_>>());
+            assert!(leaf.vertices.iter().all(|v| v.direction().z > 0.1), "{:?}", leaf.vertices.iter().map(|v| v.direction()).collect::<Vec<_>>());
         }
     }
 
