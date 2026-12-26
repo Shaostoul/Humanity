@@ -79,7 +79,7 @@
             tall_cm: (24, 52),
             lean: 0.7,
             tints: [(1.0, 1.0, 1.0), (0.84, 0.96, 0.8), (1.16, 1.08, 0.86), (0.94, 1.04, 0.78)],
-            dry: Some((tint: (1.6, 0.94, 1.65), share: (-0.25, 0.32))),
+            dry: Some((tint: (1.5, 0.98, 1.5), share: (-0.42, 0.24))),
             clumps: 1,
             ears: Some((per_m2: 70, long_cm: 6.5, wide_cm: 0.9, tints: [(1.75, 1.2, 1.7), (1.5, 1.1, 1.9), (1.95, 1.35, 1.6), (1.25, 1.12, 1.2)])),
             blades: [
@@ -186,7 +186,7 @@
             // there is hollyhock at the back and not foxglove, whose leaves are deadly and look like comfrey's.
             look: "garden_border",
             planted: Some((
-                apart_cm: 34,
+                apart_cm: 29,
                 group_m: 1.1,
                 kinds: [
                     (plant: "thyme", depth: (0.0, 0.24), share: 1.0),

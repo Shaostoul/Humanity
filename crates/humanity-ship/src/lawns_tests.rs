@@ -209,7 +209,7 @@ fn a_slip_in_the_file_is_said() {
         ("to_m: 9,", "to_m: 3,", "nearest to the farthest"),
         ("(0.86, 0.96, 0.84)", "(0.0, 0.96, 0.84)", "a tint"),
         ("per_m2: 3800", "per_m2: 380000", "per_m2"),
-        ("share: (-0.2, 0.35)", "share: (0.35, -0.2)", "dry's share"),
+        ("share: (-0.42, 0.24)", "share: (0.24, -0.42)", "dry's share"),
         ("clumps: 1,", "clumps: 4,", "clumps"),
         ("look: \"meadow\"", "look: \"mown_lawn\"", "two lawns"),
         ("tall_cm: (4.5, 8)", "tall_cm: (8, 4.5)", "less to more"),

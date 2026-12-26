@@ -163,7 +163,7 @@ impl Ground {
 }
 
 /// A ground something grows on: which row of the file, and from where to where, ship metres.
-#[derive(Debug, Clone, Copy, PartialEq)]
+#[derive(Debug, Clone, PartialEq)]
 struct Area {
     lawn: usize,
     lo: Vec3,
@@ -171,13 +171,49 @@ struct Area {
     ground: Ground,
     /// The way from its front edge to its back, where it is planted: one of the four ways along the axes.
     back: Vec3,
+    /// Where the same lawn goes on past its low x, low z, high x and high z side: from where to where along that side, in
+    /// ship metres. A floor laid round a bed is several areas and one lawn, and shows no edge where two of them meet.
+    goes_on: [Vec<(f32, f32)>; 4],
 }
 
 impl Area {
     /// The ground of `quad`, a face `plot_gardens::lay_face` laid: its first two corners are its front edge.
     fn of(lawn: usize, ground: Ground, quad: &[Vertex]) -> Self {
         let at = |n: usize| Vec3::from(quad[n].position);
-        Area { lawn, lo: at(0).min(at(2)), hi: at(0).max(at(2)), ground, back: (at(3) - at(0)).normalize_or(Vec3::Z) }
+        Area { lawn, lo: at(0).min(at(2)), hi: at(0).max(at(2)), ground, back: (at(3) - at(0)).normalize_or(Vec3::Z), goes_on: Default::default() }
+    }
+
+    /// Where each of `areas` goes on in another of them (`goes_on`).
+    fn joined(areas: &mut [Area]) {
+        for n in 0..areas.len() {
+            let own = &areas[n];
+            let beside = areas.iter().enumerate().filter(|(k, a)| *k != n && a.lawn == own.lawn && (a.lo.y - own.lo.y).abs() < 0.05);
+            let mut on: [Vec<(f32, f32)>; 4] = Default::default();
+            for (_, a) in beside {
+                let along_z = (a.lo.z.max(own.lo.z), a.hi.z.min(own.hi.z));
+                let along_x = (a.lo.x.max(own.lo.x), a.hi.x.min(own.hi.x));
+                let sides = [(a.hi.x - own.lo.x, along_z), (a.hi.z - own.lo.z, along_x), (a.lo.x - own.hi.x, along_z), (a.lo.z - own.hi.z, along_x)];
+                for (side, (gap, along)) in sides.into_iter().enumerate() {
+                    if gap.abs() < 0.02 && along.1 - along.0 > 0.05 {
+                        on[side].push(along);
+                    }
+                }
+            }
+            areas[n].goes_on = on;
+        }
+    }
+
+    /// How far `at` is from each of its edges: low x, low z, high x, high z. Without end where the lawn goes on beyond there.
+    fn to_edges(&self, at: Vec3) -> [f32; 4] {
+        let away = [at.x - self.lo.x, at.z - self.lo.z, self.hi.x - at.x, self.hi.z - at.z];
+        std::array::from_fn(|side| {
+            let along = if side % 2 == 0 { at.z } else { at.x };
+            if self.goes_on[side].iter().any(|(from, to)| (*from..=*to).contains(&along)) {
+                f32::INFINITY
+            } else {
+                away[side]
+            }
+        })
     }
 
     /// How deep in it `at` stands: 0 at its front edge, 1 at its back.
@@ -189,6 +225,8 @@ impl Area {
 
 /// A plant or a flower as it is drawn: each of its variants at each of the three distances, one high (`one_high`), and how high that is.
 struct Plant {
+    /// What it was made from.
+    recipe: CropLook,
     looks: Vec<[(PlantMesh, f32); 3]>,
     /// Where the highest point of each variant is over its foot, across: a flower's head. None for a plant without flowers.
     heads: Option<Vec<(f32, f32)>>,
@@ -212,7 +250,7 @@ impl Plant {
             top.map_or((0.0, 0.0), |v| (v.position[0], v.position[2]))
         };
         let heads = (!look.flowers.is_empty()).then(|| looks.iter().map(head).collect());
-        Plant { looks, heads }
+        Plant { recipe: look.clone(), looks, heads }
     }
 
     /// Its tallest, metres.
@@ -236,8 +274,16 @@ fn one_high(mut vs: Vec<Vertex>, is: Vec<u32>) -> (PlantMesh, f32) {
 pub(crate) struct Lay {
     lawns: Lawns,
     areas: Vec<Area>,
-    /// Those that grow on these grounds, by their row of `crops` in data/plants_visual.ron.
+    /// Every plant the file names, by its row of `crops` in data/plants_visual.ron.
     plants: BTreeMap<String, Plant>,
+}
+
+impl Lay {
+    /// Whether every mesh `other` draws with is one of this one's: the same rows of the same file, and plants of the same recipes. On
+    /// which grounds it grows is not asked, since no mesh depends on that.
+    fn same_meshes(&self, other: &Lay) -> bool {
+        self.lawns == other.lawns && self.plants.iter().map(|(id, p)| (id, &p.recipe)).eq(other.plants.iter().map(|(id, p)| (id, &p.recipe)))
+    }
 }
 
 /// The file of what each plant is made of, under data/.
@@ -249,7 +295,8 @@ pub(crate) fn growing(ground: &BTreeMap<String, (Vec<Vertex>, Vec<u32>)>, looks:
     let lawns = Lawns::load(data_dir).map_err(|e| log::warn!("lawns: nothing grows: {e}")).ok()?;
     let looks = looks?;
     let areas = ground.iter().filter_map(|(look, (quads, _))| Some((lawns.on(look)?, Ground::of(looks.of(look)), quads)));
-    let areas: Vec<Area> = areas.flat_map(|(lawn, ground, quads)| quads.chunks_exact(4).map(move |q| Area::of(lawn, ground, q))).collect();
+    let mut areas: Vec<Area> = areas.flat_map(|(lawn, ground, quads)| quads.chunks_exact(4).map(move |q| Area::of(lawn, ground, q))).collect();
+    Area::joined(&mut areas);
     let made_of = |t: &str| PlantVisualRegistry::from_ron(t).map_err(|e| e.to_string());
     let made_of = humanity_core::embedded_data::load_text_or_embedded(data_dir, PLANTS_FILE, made_of).map_err(|e| log::warn!("lawns: no flower grows: {e}")).unwrap_or_default();
     let grown = |id: &str| match made_of.crop(id) {
@@ -267,8 +314,13 @@ pub(crate) fn growing(ground: &BTreeMap<String, (Vec<Vertex>, Vec<u32>)>, looks:
 pub(crate) fn lay(what: Option<Lay>) {
     GROWN.with(|g| {
         let mut g = g.borrow_mut();
+        // Another home comes near at every few steps along a street, and what grows is laid again with it: then the meshes stay, or
+        // every blade would be gone until they are made anew.
+        let kept = matches!((&g.lay, &what), (Some(was), Some(is)) if was.same_meshes(is));
         g.lay = what;
-        g.count += 1;
+        if !kept {
+            g.count += 1;
+        }
     });
 }
 
@@ -287,12 +339,12 @@ enum Part {
 }
 
 /// What is kept from frame to frame.
-/// reuse: site: the patches' and flowers' meshes: made again when what grows is laid again (which an edit of its
-/// file or of a garden does) or the grass settings change, and every frame with the switch off.
+/// reuse: site: the patches' and flowers' meshes: made again when data/ship/lawns.ron or a plant's recipe changed
+/// (`Lay::same_meshes`) or the grass settings did, and every frame with the switch off.
 #[derive(Default)]
 struct Grown {
     lay: Option<Lay>,
-    /// How often it was laid.
+    /// How often it was laid with other meshes than before.
     count: u64,
     /// The count when the meshes were made.
     made_at: u64,
@@ -543,7 +595,7 @@ impl Grown {
             }
             let of = &lay.lawns.lawns[area.lawn];
             let over = if of.blades.is_empty() { 0.01 } else { of.tall_cm.0 * 0.009 };
-            let part = Area { lo: Vec3::new(lo.x, area.lo.y, lo.z), hi: Vec3::new(hi.x, area.hi.y, hi.z), ..*area };
+            let part = Area { lo: Vec3::new(lo.x, area.lo.y, lo.z), hi: Vec3::new(hi.x, area.hi.y, hi.z), ..area.clone() };
             let Some(walk) = Walk::on(&part, 0.3, from, stands, in_view, petals::TO_M) else { continue };
             walk.over(PATCH_M, (0.0, petals::TO_M), &mut |cell, away, put| {
                 let flat = Vec3::new(cell.at.x - tree.foot.x, 0.0, cell.at.z - tree.foot.z).length();
@@ -720,8 +772,8 @@ impl Cell {
 
     /// At which of its ground's edges it lies: low x, low z, high x, high z.
     fn at_the_edge(&self, area: &Area) -> [bool; 4] {
-        let half = (self.size.0 * 0.6, self.size.1 * 0.6);
-        [self.at.x - half.0 < area.lo.x, self.at.z - half.1 < area.lo.z, self.at.x + half.0 > area.hi.x, self.at.z + half.1 > area.hi.z]
+        let away = area.to_edges(self.at);
+        [away[0] < self.size.0 * 0.6, away[1] < self.size.1 * 0.6, away[2] < self.size.0 * 0.6, away[3] < self.size.1 * 0.6]
     }
 
     /// What is planted in it (`Planted`): which kind, and which variant of it, where, with a number of its own from 0 to 1.
@@ -754,7 +806,7 @@ impl Cell {
         // Where its drifts are: none on half of the ground, and as much more on the rest. Its own place in the noise.
         let lies = value_noise(self.at.x / g.drift_m + b.n as f32 * 37.3 + 13.7, self.at.z / g.drift_m + b.n as f32 * 91.7 + 5.1);
         let drift = ((lies - 0.42) * 8.0).clamp(0.0, 4.5);
-        let edge = (self.at.x - area.lo.x).min(area.hi.x - self.at.x).min(self.at.z - area.lo.z).min(area.hi.z - self.at.z);
+        let edge = area.to_edges(self.at).into_iter().fold(f32::INFINITY, f32::min);
         let more = if edge < 1.0 { g.at_edge * drift.clamp(0.3, 2.0) } else { 0.0 };
         let count = (g.per_m2 * drift + more) * self.size.0 * self.size.1;
         let count = ((count + self.dice(own + 3)) as usize).min(MOST_FLOWERS);

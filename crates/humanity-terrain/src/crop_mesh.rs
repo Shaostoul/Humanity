@@ -205,6 +205,9 @@ pub struct FlowerLook {
     /// The colour of the middle's top. Left out: as its foot.
     #[serde(default)]
     pub eye_top: Option<Colour>,
+    /// Its middle is a ball and its petals stand all over it: an allium's head, a clover's.
+    #[serde(default)]
+    pub ball: bool,
 }
 
 fn one_row() -> u32 {
@@ -522,7 +525,10 @@ impl Plant<'_> {
             let share = if look.count > 1 { self.rng.range(0.5, 1.2) } else { self.rng.range(0.0, 1.2) };
             let lean = (look.lean * share).to_radians() + self.wilt * 0.3;
             let height = look.height * self.g * self.rng.range(0.88, 1.08);
-            let mut points = vec![level(towards) * (0.01 * look.count.saturating_sub(1).min(6) as f32)];
+            // A clump's stems stand all over its foot, the outer ones leaning farthest.
+            let out = if look.count > 1 { ((i as f32 + 0.5) / look.count as f32).sqrt() } else { 1.0 };
+            let lean = lean * (0.4 + 0.8 * out).min(1.0);
+            let mut points = vec![level(towards) * (0.011 * look.count.saturating_sub(1).min(6) as f32 * out)];
             for j in 0..PIECES {
                 let rise = FRAC_PI_2 - lean * (0.6 + 0.8 * j as f32 / PIECES as f32) + self.off(0.03);
                 let step = way(towards + self.off(0.12), rise) * (height / PIECES as f32);
@@ -1148,7 +1154,10 @@ impl Plant<'_> {
         let first = self.b.vertices.len();
         let (rows, petals) = if self.fine { (look.rows, look.petals) } else { (1, look.petals.min(8)) };
         let kite = [0.45, 1.0, 0.1];
-        for row in 0..rows {
+        if look.ball {
+            self.ball(look, k, size, HIGH);
+        }
+        for row in 0..if look.ball { 0 } else { rows } {
             // The rows inside are shorter and stand up more.
             let inner = row as f32 / rows.max(1) as f32;
             let long = size * 0.5 * (1.0 - 0.45 * inner);
@@ -1172,7 +1181,11 @@ impl Plant<'_> {
         let foot = self.tint(look.eye_colour, 1.0);
         let top = self.tint(look.eye_top.unwrap_or(look.eye_colour), 1.0);
         self.b.set_organ(Organ::Plain);
-        let dome: &[f32] = if outlined { &[0.8, 1.0, 0.8, 0.04] } else { &[1.0, 0.9, 0.05] };
+        let dome: &[f32] = match (look.ball, outlined) {
+            (true, _) => &[0.25, 0.87, 1.0, 0.87, 0.04],
+            (false, true) => &[0.8, 1.0, 0.8, 0.04],
+            (false, false) => &[1.0, 0.9, 0.05],
+        };
         let dome: Vec<f32> = dome.iter().map(|w| w * wide).collect();
         let sides = if !self.fine { 4 } else if wide > 0.03 { 10 } else { 6 };
         self.turned(HIGH - Vec3::Y * (size * 0.02), Vec3::Y, high, &dome, sides, 0.0, (foot, top), None, false);
@@ -1181,6 +1194,33 @@ impl Plant<'_> {
         for v in &mut self.b.vertices[first..] {
             v.position = (k.at + turn * (Vec3::from(v.position) - HIGH)).to_array();
             v.normal = (turn * Vec3::from(v.normal)).to_array();
+        }
+    }
+
+    /// The petals all over a ball, one row round about after the other as the seeds of a sunflower lie: each from its own place on the
+    /// ball, half laid down on it, so that the edge is rough and the ball shows between.
+    fn ball(&mut self, look: &FlowerLook, k: &Bloom, size: f32, middle: Vec3) {
+        /// How far under the ball's own middle they begin, as a share of its half: the stem comes in below.
+        const FROM: f32 = -0.75;
+        let (round, high) = (look.eye.0 * size, look.eye.1 * size);
+        let all = look.rows * look.petals;
+        let (count, broad) = if self.fine { (all, 1.0) } else { (all.div_ceil(4), 2.0) };
+        let outline = [0.5, 1.0, 0.1];
+        for n in 0..count {
+            let up = FROM + (1.0 - FROM) * (n as f32 + 0.5) / count as f32;
+            let out = level(n as f32 * GOLDEN) * (1.0 - up * up).max(0.0).sqrt() + Vec3::Y * up;
+            let long = size * 0.5 - round * 0.7;
+            let shade = self.rng.range(0.85, 1.08);
+            let light = |c: Colour| c.map(|v| (v * shade).min(1.0));
+            let petal = Blade { length: long, width: look.petal_width * 2.0 * long * broad, outline: &outline, steps: 1, bend: 0.0, cup: 0.1, ruffle: 0.0, notch: 0.0, torn: 0.0, rib: None, colour: (light(k.colour.0), light(k.colour.1)) };
+            let first = self.b.vertices.len();
+            self.blade(middle, n as f32 * 1.7, crate::det_math::atan2(look.open, 1.0), &petal);
+            let turn = glam::Quat::from_rotation_arc(Vec3::Y, out);
+            let at = middle + Vec3::Y * (high * 0.5) + out * Vec3::new(round, high * 0.5, round) * 0.92;
+            for v in &mut self.b.vertices[first..] {
+                v.position = (at + turn * (Vec3::from(v.position) - middle)).to_array();
+                v.normal = (turn * Vec3::from(v.normal)).to_array();
+            }
         }
     }
 

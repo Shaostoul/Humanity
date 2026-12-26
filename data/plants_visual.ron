@@ -269,6 +269,7 @@
     //            (the same twice costs half as much). heart: what the innermost leaves turn towards.
     //   flowers  on: Crown(reach, height), Stem(from, to, reach), Runner(height), Top(how far they nod). from, to:
     //            the growth they open at and are over by. petals, rows, size, petal_width, open, colour, eye.
+    //            ball: a round head with its petals all over it.
     //   fruit    on: Ground(how high its foot is), Stalk(height, radius, colour), Crown(rise), Around(reach, height,
     //            colour), Runner(lying), Stem(from, to, rise), Hanging(from, to, reach, drop, bunch), Top,
     //            Bunch(hands, drop, colour, bud), a banana's, with count fruits in each hand. from: the
@@ -287,9 +288,9 @@
                 colour: ((0.11, 0.23, 0.08), (0.16, 0.3, 0.098)),
             )],
             flowers: [(
-                on: Top(0.0), count: 1, from: 0.6, to: 2.0, petals: 18, rows: 4, size: 0.09, petal_width: 0.16, open: 0.35,
-                petal: [0.5, 1.0, 0.1], curl: 6.0, colour: (0.21, 0.05, 0.33), tip: Some((0.49, 0.25, 0.64)),
-                eye: (0.37, 0.72), eye_colour: (0.19, 0.047, 0.31), eye_top: Some((0.38, 0.16, 0.55)),
+                on: Top(0.0), count: 1, from: 0.6, to: 2.0, petals: 18, rows: 4, size: 0.09, petal_width: 0.24, open: 0.75, ball: true,
+                colour: (0.21, 0.05, 0.33), tip: Some((0.52, 0.28, 0.66)),
+                eye: (0.38, 0.76), eye_colour: (0.12, 0.035, 0.2), eye_top: Some((0.27, 0.1, 0.42)),
             )],
         ),
         // Arugula: a flat tuft of deeply toothed leaves.
@@ -511,8 +512,8 @@
                 colour: ((0.07, 0.18, 0.05), (0.055, 0.155, 0.045)),
             )],
             flowers: [(
-                on: Crown(reach: 0.05, height: 0.31), count: 7, from: 0.5, to: 0.95, petals: 11, rows: 3, size: 0.032, petal_width: 0.3, open: 1.0,
-                colour: (0.5, 0.24, 0.56), eye: (0.3, 0.5), eye_colour: (0.4, 0.18, 0.45),
+                on: Crown(reach: 0.05, height: 0.31), count: 7, from: 0.5, to: 0.95, petals: 11, rows: 3, size: 0.032, petal_width: 0.3, open: 0.9, ball: true,
+                colour: (0.36, 0.14, 0.42), tip: Some((0.6, 0.34, 0.66)), eye: (0.34, 0.68), eye_colour: (0.24, 0.08, 0.28), eye_top: Some((0.42, 0.2, 0.47)),
             )],
         ),
         // Climbing rose: long canes up a wall or a fence, in flower from its foot to its top.
@@ -541,8 +542,8 @@
                 colour: ((0.11, 0.25, 0.048), (0.11, 0.25, 0.048)),
             )],
             flowers: [(
-                on: Crown(reach: 0.03, height: 0.085), count: 2, from: 0.5, to: 2.0, petals: 9, rows: 2, size: 0.021, petal_width: 0.3, open: 0.9,
-                colour: (0.81, 0.62, 0.64), tip: Some((0.96, 0.92, 0.88)), eye: (0.34, 0.62), eye_colour: (0.62, 0.4, 0.37), eye_top: Some((0.96, 0.91, 0.85)),
+                on: Crown(reach: 0.03, height: 0.085), count: 2, from: 0.5, to: 2.0, petals: 9, rows: 2, size: 0.021, petal_width: 0.3, open: 0.9, ball: true,
+                colour: (0.81, 0.62, 0.64), tip: Some((0.96, 0.92, 0.88)), eye: (0.34, 0.68), eye_colour: (0.62, 0.4, 0.37), eye_top: Some((0.96, 0.91, 0.85)),
             )],
         ),
         // Corn: long arching leaves to one side and the other, an ear or two at half height, a tassel on top.
@@ -803,14 +804,18 @@
         ),
         // Lavender: a round grey tuft, a violet spike on every thin bare stalk. Lavandula angustifolia, half a metre and no more.
         "lavender": (
-            stem: Some((count: 30, height: 0.5, radius: 0.0011, lean: 32.0, colour: (0.26, 0.33, 0.2))),
+            stem: Some((count: 42, height: 0.48, radius: 0.0014, lean: 27.0, colour: (0.26, 0.33, 0.2))),
             leaves: [(
-                on: Stem(from: 0.03, to: 0.5), count: 110, length: 0.065, width: 0.09, outline: [0.7, 1.0, 0.1], steps: 1,
+                on: Stem(from: 0.03, to: 0.5), count: 90, length: 0.065, width: 0.09, outline: [0.7, 1.0, 0.1], steps: 1,
                 rise: (30.0, 66.0), bend: 10.0, sizes: [1.1, 1.0, 0.8],
                 colour: ((0.27, 0.35, 0.22), (0.27, 0.35, 0.22)),
+            ), (
+                on: Crown(0.09), count: 60, length: 0.17, width: 0.075, outline: [0.7, 1.0, 0.1], steps: 1,
+                rise: (16.0, 84.0), bend: 14.0, sizes: [0.85, 1.0, 1.15],
+                colour: ((0.31, 0.4, 0.26), (0.31, 0.4, 0.26)),
             )],
             fruit: [(
-                on: Top, count: 30, from: 0.45, length: 0.075, across: 0.015, outline: [0.45, 0.95, 0.7, 1.0, 0.75, 0.25], sides: 5, ribs: 0.25,
+                on: Top, count: 42, from: 0.45, length: 0.06, across: 0.0115, outline: [0.55, 1.0, 0.5, 0.95, 0.45, 0.8, 0.2], sides: 5, ribs: 0.45,
                 unripe: ((0.14, 0.14, 0.26), (0.15, 0.11, 0.38)), ripe: ((0.11, 0.068, 0.3), (0.25, 0.16, 0.63)),
             )],
         ),
@@ -875,14 +880,14 @@
         ),
         // Meadow sage: dark stems crowded with small violet flowers, for the middle of a border.
         "meadow_sage": (
-            stem: Some((count: 20, height: 0.56, radius: 0.0018, lean: 14.0, colour: (0.072, 0.042, 0.091))),
+            stem: Some((count: 28, height: 0.56, radius: 0.0018, lean: 17.0, colour: (0.072, 0.042, 0.091))),
             leaves: [(
                 on: Stem(from: 0.03, to: 0.6), count: 48, length: 0.12, width: 0.3, outline: [0.6, 1.0, 0.6, 0.05], steps: 2,
                 rise: (4.0, 44.0), bend: 26.0, cup: 9.0, sizes: [1.2, 0.9, 0.5],
                 colour: ((0.1, 0.19, 0.065), (0.1, 0.19, 0.065)),
             )],
             fruit: [(
-                on: Top, count: 20, from: 0.45, length: 0.2, across: 0.024, outline: [0.6, 1.0, 0.65, 0.95, 0.6, 0.8, 0.45, 0.55, 0.12], sides: 5, ribs: 0.3,
+                on: Top, count: 28, from: 0.45, length: 0.17, across: 0.0145, outline: [0.45, 1.0, 0.4, 1.0, 0.38, 0.9, 0.34, 0.75, 0.28, 0.5, 0.12], sides: 5, ribs: 0.5,
                 unripe: ((0.1, 0.068, 0.26), (0.11, 0.068, 0.3)), ripe: ((0.072, 0.036, 0.35), (0.19, 0.11, 0.67)),
             )],
         ),
@@ -1110,14 +1115,14 @@
         ),
         // Reed grass: a narrow sheaf of thin leaves, its plumes standing over it from June until winter.
         "reed_grass": (
-            stem: Some((count: 26, height: 1.28, radius: 0.0013, lean: 8.0, colour: (0.49, 0.37, 0.14))),
+            stem: Some((count: 34, height: 1.28, radius: 0.0013, lean: 9.0, colour: (0.49, 0.37, 0.14))),
             leaves: [(
                 on: Crown(0.07), count: 62, length: 0.86, width: 0.011, outline: [1.0, 1.0, 0.8, 0.05], steps: 4,
                 rise: (66.0, 88.0), bend: 70.0, cup: 20.0,
                 colour: ((0.15, 0.28, 0.065), (0.24, 0.36, 0.089)),
             )],
             fruit: [(
-                on: Top, count: 26, from: 0.5, length: 0.24, across: 0.024, outline: [0.2, 0.8, 1.0, 0.75, 0.1], sides: 4, ribs: 0.2,
+                on: Top, count: 34, from: 0.5, length: 0.23, across: 0.013, outline: [0.25, 0.85, 0.7, 1.0, 0.75, 0.6, 0.1], sides: 4, ribs: 0.4,
                 unripe: ((0.27, 0.25, 0.13), (0.35, 0.25, 0.16)), ripe: ((0.54, 0.37, 0.14), (0.69, 0.51, 0.24)),
             )],
         ),
@@ -1256,13 +1261,13 @@
         ),
         // Thyme: thin woody stems lying outwards, tiny leaves, small lilac flowers.
         "thyme": (
-            stem: Some((count: 11, height: 0.2, radius: 0.0013, lean: 40.0, colour: (0.17, 0.12, 0.07))),
+            stem: Some((count: 14, height: 0.16, radius: 0.0013, lean: 52.0, colour: (0.17, 0.12, 0.07))),
             leaves: [(
-                on: Stem(from: 0.12, to: 1.0), count: 27, length: 0.1, width: 0.14, outline: [0.6, 1.0, 0.1], steps: 1,
+                on: Stem(from: 0.12, to: 1.0), count: 46, length: 0.07, width: 0.2, outline: [0.6, 1.0, 0.1], steps: 1,
                 rise: (24.0, 72.0), bend: 10.0, cup: 11.0,
                 stalk: Some((share: 0.08, radius: 0.0009, colour: (0.17, 0.14, 0.08))),
-                leaflets: Some((pairs: 4, length: 0.19, sizes: [1.0, 1.0, 0.8], splay: 62.0, end: 0.9)),
-                colour: ((0.1, 0.17, 0.075), (0.1, 0.17, 0.075)),
+                leaflets: Some((pairs: 4, length: 0.24, sizes: [1.0, 1.0, 0.8], splay: 62.0, end: 0.9)),
+                colour: ((0.11, 0.2, 0.08), (0.14, 0.24, 0.095)),
             )],
             flowers: [(
                 on: Top(0.0), count: 7, from: 0.6, to: 0.92, petals: 5, size: 0.015, petal_width: 0.5, open: 0.7,
