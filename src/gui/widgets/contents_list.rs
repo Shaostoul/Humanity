@@ -338,7 +338,7 @@ mod tests {
             assert!(ys.iter().all(|y| *y >= from - 0.01 && *y + head <= from + tall + 0.01), "scrolled to {from}: {ys:?}");
             assert!(ys.windows(2).all(|w| w[1] - w[0] >= head - 0.01), "none over another at {from}: {ys:?}");
         }
-        assert_eq!(heading_at(tops[1], 1, 4, 0.0, tall, head), tops[1], "one whose place is in sight stands at it");
+        assert_eq!(heading_at(tops[1], 1, &heads, 0.0, tall), tops[1], "one whose place is in sight stands at it");
     }
 
     /// A DRAGGED ROW GOES TO THE PLACE NEAREST THE POINTER: between two rows, to a group's end, under a heading
