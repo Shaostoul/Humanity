@@ -11,6 +11,7 @@
 //!   (`Egg::room`). The lower limbs are the longer ones because the egg is wider there.
 //! - Its trunk goes on to the top, or its middle is open (`Wood::open`): a fruit tree's leader is taken out, and its limbs stand round an
 //!   empty middle that the light falls into. No branch grows in there then.
+//! - Or it has no trunk at all (`Wood::bare` 0): its limbs come out of the soil side by side, as a raspberry's canes do.
 //! - How far apart leaves and branches stand goes by how large the leaves are: large leaves, few stout twigs.
 //!
 //! KEPT, OR LEFT TO ITSELF. `suckers` (shoots from the root) and `sprouts` (straight shoots from the limbs) are what a gardener cuts away
@@ -31,7 +32,7 @@ const LEAVES_OVER_THE_FORK: f32 = 0.03;
 #[derive(Debug, Clone, PartialEq, Deserialize)]
 pub struct Wood {
     pub buds: Buds,
-    /// How much of its height is bare trunk under its lowest limb, 0 to 1.
+    /// How much of its height is bare trunk under its lowest limb, 0 to 1. At 0 it has no trunk, and each limb comes out of the soil.
     pub bare: f32,
     /// How many limbs leave the trunk.
     pub limbs: u32,
@@ -151,7 +152,7 @@ pub struct Cut {
 /// A whole tree, its foot at the origin and +y up.
 #[derive(Debug, Clone)]
 pub struct Limbs {
-    /// The trunk first, and each stem after the one it stands on.
+    /// The trunk first, if it has one, and each stem after the one it stands on.
     pub stems: Vec<Stem>,
     pub leaves: Vec<LeafPlace>,
     pub cuts: Vec<Cut>,
@@ -184,7 +185,7 @@ pub struct Size {
     pub tall: f32,
     /// Its crown across.
     pub wide: f32,
-    /// Half its trunk's width over its roots.
+    /// Half its trunk's width over its roots, or its first cane's.
     pub foot: f32,
     /// How many leaves, and how long one is.
     pub leaves: u32,
@@ -361,13 +362,27 @@ pub fn grow(wood: &Wood, size: Size, seed: u32) -> Limbs {
     let mut g = Growing { wood, size, egg, apart: size.leaf * 1.05, rng: Rng::new(seed as u64), stems: Vec::new() };
     let first = size.tall * wood.bare;
     let trunk = if wood.open { first + size.tall * 0.1 } else { size.tall * 0.93 };
-    let way = Vec3::new(g.rng.range(-0.05, 0.05), 1.0, g.rng.range(-0.05, 0.05)).normalize();
-    g.lay(Vec3::ZERO, way, trunk, Part::Trunk, 0.3, None);
+    let canes = wood.bare == 0.0;
+    if !canes {
+        let way = Vec3::new(g.rng.range(-0.05, 0.05), 1.0, g.rng.range(-0.05, 0.05)).normalize();
+        g.lay(Vec3::ZERO, way, trunk, Part::Trunk, 0.3, None);
+    }
 
     let (round, count) = (g.rng.range(0.0, TAU), wood.limbs.max(1));
     let mut limbs = Vec::new();
     for k in 0..count {
         let u = k as f32 / (count - 1).max(1) as f32;
+        if canes {
+            // Out of the soil evenly over a small round, and the farther out the more it leans.
+            let (out, side) = (((k as f32 + 0.5) / count as f32).sqrt(), round + wood.buds.round(k));
+            let p = lean(Vec3::Y, FRAC_PI_2, side) * (size.wide * 0.09 * out);
+            let way = lean(Vec3::Y, wood.limb_deg.to_radians() * (0.35 + 0.75 * out) * g.rng.range(0.9, 1.1), side);
+            let long = g.egg.room(p, (way + Vec3::Y * 0.3).normalize()) * g.rng.range(0.8, 0.98);
+            let cane = g.lay(p, way, long, Part::Limb, 0.3, None);
+            limbs.push(cane);
+            g.branches(cane, 0.45);
+            continue;
+        }
         let (t, way, reach, up, share) = if wood.open {
             // Evenly round the middle, and not each beside the last.
             let t = (first + (trunk - first) * u * 0.94) / trunk;
@@ -389,7 +404,7 @@ pub fn grow(wood: &Wood, size: Size, seed: u32) -> Limbs {
             g.branches(limb, share);
         }
     }
-    if !wood.open {
+    if !wood.open && !canes {
         g.shoots(0, 0.72);
     }
     for k in 0..wood.sprouts as usize {
@@ -411,6 +426,9 @@ pub fn grow(wood: &Wood, size: Size, seed: u32) -> Limbs {
     g.thickness();
 
     let mut cuts = Vec::new();
+    if canes {
+        return Limbs { stems: g.stems, leaves, cuts };
+    }
     if let (true, Some(&top)) = (wood.open, limbs.last()) {
         let thick = g.stems[top].thick[0] * 0.8;
         let trunk = &mut g.stems[0];

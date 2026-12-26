@@ -115,7 +115,7 @@ drawn, how much of the tree flowers, and how many fruits hang in it. The game
 then grows the tree branch by branch, wherever it stands in the ground, as
 tall and as wide as `height_m` and `spread_m` say.
 
-Inside the crown, a `wood` line says how the trunk and the branches grow: whether
+Inside the crown, the `wood` line says how the trunk and the branches grow: whether
 the leaves sit in turn or facing each other, how high the lowest branch is, how
 many main branches there are and how far they lean, and whether the middle is
 kept open, as an apple's is pruned. How thick each branch is follows from what

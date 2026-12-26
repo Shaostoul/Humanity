@@ -6,7 +6,7 @@
 > `grep -i <word> docs/ai/code-map.md` before searching the source. Features (what a person can do)
 > are in `docs/FEATURES.md`; pages in `docs/PAGES.md`.
 
-2738 Rust files (1,205,650 lines) under `src/` and `crates/*/src/`; 259 JavaScript files (151,583 lines) under `web/`.
+2738 Rust files (1,205,552 lines) under `src/` and `crates/*/src/`; 259 JavaScript files (151,583 lines) under `web/`.
 
 ## Folders
 
@@ -834,14 +834,14 @@
 - `planet_heightmap.rs` (579): Real-elevation heightmaps for sky planets (Earth ships with one). Main items: BilinearTap, PlanetHeightmap, dir_to_latlon_deg, dir_to_latlon_deg_f64, latlon_to_dir, latlon_bilinear_tap, quantize_meters, HEIGHTMAP_MAGIC.
 - `planet_surface.rs` (1369): Procedural fractal planet surfaces for the sky renderer (v0.763). Main items: SurfaceVertexData, SurfaceMeshData, SurfaceSampler, displaced_radius, displaced_radius_f64, displaced_radius_f64_true, classify_color, surface_color (+17 more).
 - `planet.rs` (523): Planet definitions + icosphere LOD selection. Main items: PlanetDef, projected_pixel_diameter, lod_level_for_pixels, EARTH_SCALE_HEIGHT_RATIO, MAX_SKY_SUBDIVISION.
-- `plant_mesh.rs` (1185): Procedural plant mesh generation (v0.862, 2026-07-16). Main items: PlantVisualDef, Crown, PlantVisualRegistry, FungusVisualDef, FungusSubstrate, BagCut, FungusFruit, FruitHabit (+10 more).
+- `plant_mesh.rs` (1181): Procedural plant mesh generation (v0.862, 2026-07-16). Main items: PlantVisualDef, Crown, PlantVisualRegistry, FungusVisualDef, FungusSubstrate, BagCut, FungusFruit, FruitHabit (+10 more).
 - `procedural_heightmap.rs` (260): Synthesized elevation grids for bodies that ship NO measured heightmap file (Moon, Mars, Pluto, and any modded world), v0.919, the fix for the operator's "icosphere stepping": without a `PlanetHeig... Main items: synthesize, GRID_W, GRID_H.
 - `sea_borders.rs` (231): WHERE TWO PIECES OF THE SEA MEET (2026-12-23, BUG-727). Main items: Borders, list_edges, mark, triangles, borders, MOST_LEVELS, LISTS, POINTS.
 - `sea_waves.rs` (528): THE SEA'S WAVES (2026-12-23; docs/design/sea-waves.md): a sea with the spread of heights, lengths and directions that a wind raises on real water, which leans and turns with that wind. Main items: Look, Swell, Size, Sea, Sheet, SeaWaves, white_share, N (+3 more).
 - `terrain_tiles.rs` (468): Streamed high-detail terrain tiles (the downloadable terrain tier). Main items: TileKey, TerrainTiles, key_for, file_name, TILE_DEG, TILE_PX, GLOBAL_W, GLOBAL_H (+1 more).
 - `tree_card_stage.rs` (297): THE TREE CARD STAGE: its supply and its counter (BUG-301, 2026-11-14). Main items: CardFloor, CardTally, tally, tally_from.
-- `tree_registry.rs` (463): The tree species list (`data/vegetation/trees.ron`) and the two tables the card atlas is drawn from: which atlas tile each (species, variant) owns, and how each tile was framed. Main items: TreeDef, ClusterLayerDef, ClusterDef, TreeRegistry, CardFootprint, ClusterLayer, registry, tiles_in_use (+6 more).
-- `tree_wood.rs` (433): A TREE'S WOOD FROM A FEW NUMBERS (2026-12-25, docs/design/home-grid.md section 13.7): its trunk, its limbs, the branches on them and the shoots on those, where every leaf sits, and where a gardener... Main items: Wood, Buds, Part, Stem, LeafPlace, Cut, Limbs, Size (+1 more).
+- `tree_registry.rs` (455): The tree species list (`data/vegetation/trees.ron`) and the two tables the card atlas is drawn from: which atlas tile each (species, variant) owns, and how each tile was framed. Main items: TreeDef, ClusterLayerDef, ClusterDef, TreeRegistry, CardFootprint, ClusterLayer, registry, tiles_in_use (+6 more).
+- `tree_wood.rs` (451): A TREE'S WOOD FROM A FEW NUMBERS (2026-12-25, docs/design/home-grid.md section 13.7): its trunk, its limbs, the branches on them and the shoots on those, where every leaf sits, and where a gardener... Main items: Wood, Buds, Part, Stem, LeafPlace, Cut, Limbs, Size (+1 more).
 - `water_patches.rs` (245): THE WATER SHELL's own patch meshes: the sea sphere, tessellated and skirted by the same quadtree the ground uses, but built by different rules. Main items: water_band, build_water_patch_mesh, build_water_patch_mesh_at, WATER_MAX_PATCH_DEPTH, WATER_CELL_CODE_SCALE, WATER_MAX_LEAVES, WATER_PATCH_BYTES.
 - tests: `card_hull_tests.rs`, `crop_mesh_tests.rs`, `crossing_tests.rs`, `drawn_surface_pack_tests.rs`, `leaf_shape_tests.rs`, `map_beds_tests.rs`, `map_ground_tests.rs`, `map_pack_tests.rs`, `map_tiles_tests.rs`, `planet_chunks_reuse_tests.rs`, `sea_borders_tests.rs`, `sea_waves_tests.rs`, `tree_wood_tests.rs`
 
@@ -2545,10 +2545,10 @@
 - `tree_allometry.rs` (541): HOW THICK IS WOOD: the generator's radius and taper model (v0.1103). Main items: stem_butt_slenderness_band, stem_base_radius, generations_for, limb_tip_radius, limb_base_radius_at, fork_child_radius, lateral_branch_radius, TRUNK_FLARE_PEAK (+4 more).
 - `tree_card_cull.rs` (577): THE TREE CARD CULL (2026-11-14): the far tree cards are drawn only where they can show. Main items: CardTail, CardRecords, CullJob, Plan, Inputs, CardCull, last_culled, set_pinned_on (+13 more).
 - `tree_cards.rs` (451): FOLIAGE CARD ARRANGEMENT: how the cards of one tuft sit around a twig.
-- `tree_garden.rs` (787): A GARDEN'S TREE WITH A FULL CROWN (2026-12-25, docs/design/home-grid.md section 13.7): the small fruit trees and the blossoming ones of the homes, squares and greens, two or three metres tall, grow... Main items: Detail, GrownTree, PlanetTree, stage, planet_species, stands_as_a_tree, grown_tree, planet_tree_to_picture.
-- `tree_limbs.rs` (230): A GARDEN TREE'S WOOD, DRAWN (2026-12-25, docs/design/home-grid.md section 13.7): the lines and thicknesses of `humanity_terrain::tree_wood` as bark you can stand in front of.
+- `tree_garden.rs` (674): A GARDEN'S TREE WITH A FULL CROWN (2026-12-25, docs/design/home-grid.md section 13.7): the small fruit trees and the bushes of the homes, squares and greens, one to three metres tall, hung with the... Main items: Detail, GrownTree, PlanetTree, stage, planet_species, stands_as_a_tree, grown_tree, planet_tree_to_picture.
+- `tree_limbs.rs` (240): A GARDEN TREE'S WOOD, DRAWN (2026-12-25, docs/design/home-grid.md section 13.7): the lines and thicknesses of `humanity_terrain::tree_wood` as bark you can stand in front of.
 - `tree_mesh.rs` (5999): Procedural planet-surface trees (v0.1066). Main items: TreeParts, BarkRun, BarkSeg, TreeBuild, ClusterCards, CrownEnvelope, Junction, LimbShape (+14 more).
-- `tree_species.rs` (749): The SPECIES ARCHITECTURE: how each `form` lays out a crown (v0.1102).
+- `tree_species.rs` (745): The SPECIES ARCHITECTURE: how each `form` lays out a crown (v0.1102).
 - `view_depth.rs` (156): The OFF-SCREEN VIEW depth buffer: which depth texture is current, the window's or a view's.
 - `view_distance.rs` (236): HOW FAR OFF THE THING IN EACH PIXEL IS (2026-12-23): one picture of metres ahead of the eye, for the passes that work on the finished picture: the near shade (near_shade.rs) and the light in the ai... Main items: ViewDistance, FORMAT, LEVELS.
 - `water.rs` (1046): Planet ocean waves + land close-range detail: the Rust mirror of the WGSL math (v0.816). Main items: WaveOctave, water_footprint, detail_octave_fade, wave_presence, detail_octave_fade_aa, wave_warp, wave_octave, water_wave_gradient (+26 more).

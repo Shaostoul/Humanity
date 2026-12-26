@@ -1,28 +1,24 @@
 //! A GARDEN'S TREE WITH A FULL CROWN (2026-12-25, docs/design/home-grid.md section 13.7): the small fruit
-//! trees and the blossoming ones of the homes, squares and greens, two or three metres tall, grown by the
-//! same trunk and branches as the planet's trees (`tree_species::broadleaf`) and hung with their leaves,
-//! their flowers and their fruit.
+//! trees and the bushes of the homes, squares and greens, one to three metres tall, hung with their leaves, their flowers and their fruit.
 //!
-//! WOOD OF ITS OWN (2026-12-25). A crown with a `wood` grows by the rules of `humanity_terrain::tree_wood` instead: limbs, branches and
-//! shoots in the order of its buds, each as thick as what it carries, its leaves on its shoots and not in clouds about their ends, its
-//! flowers at the shoots' tips and its fruit hanging from their feet, as an apple's do. `tree_limbs` draws the bark.
+//! ITS WOOD grows by the rules of `humanity_terrain::tree_wood`: limbs, branches and shoots in the order of its buds, each as thick as
+//! what it carries. Its leaves sit on its shoots, its flowers along them and its fruit hangs from their feet, as an apple's does.
+//! `tree_limbs` draws the bark.
 //!
 //! WHAT IT REPLACES: `plant_mesh::build_plant`'s form "tree", five straight sticks with a dozen leaves,
 //! and for apples and oranges the low-polygon stage models. A recipe of data/plants_visual.ron with a
 //! `crown` is drawn by this instead, wherever a plant stands in the ground; in a tower's net cup it stays
 //! the little plant it was.
 //!
-//! A BUSH IS THE SAME TREE WITHOUT A TRUNK (`Crown::bush`): its lowest branches leave the ground, so that it is a round
-//! heap of leaves. Its thinnest wood is left out close by too, since nobody sees it in there; and a leaf that would hang
-//! into the ground lies on it.
+//! A BUSH IS THE SAME TREE WITH LITTLE TRUNK OR NONE (`Wood::bare`), in leaf nearly from the ground up.
 //!
 //! LEAVES, NOT CARDS. A forest tree's leaf area needs pictures of twigs (`emit_cluster_cards`); a crown
 //! of a metre and a half is covered by its own leaves. `Detail::Close` is the tree right in front of you, each leaf of several pieces along a
 //! middle rib that bows. `Detail::Plain` is the
 //! same tree for farther off: one leaf in `ONE_IN` of as many as its recipe says, each as much larger, so that the
-//! crown stays as full, and no wood thinner than `THIN_M`, a line or two of pixels in among the leaves there.
+//! crown stays as full, and no wood thinner than `tree_limbs::thinnest`, a line or two of pixels in among the leaves there.
 //!
-//! THE SHAPE OF A LEAF (2026-12-25). The planet's leaves are triangles (`blade`), and you stand under those trees; a garden's
+//! THE SHAPE OF A LEAF. The planet's leaves are triangles (`blade`), and you stand under those trees; a garden's
 //! crown is at eye height, where a triangle a hand long is a splinter and not a leaf ("low polygon trees behind a photographed
 //! face", of the operator's own picture). So here each gets the outline of its recipe's row of `leaf_shapes` (`shaped`): a foot, a widest
 //! part, a tip, its halves folded up a little from the midrib, and light that goes round the crown as well as over the leaf; and its corners
@@ -41,8 +37,7 @@ use super::*;
 use humanity_core::vertex::LeafSpot;
 use humanity_terrain::leaf_shape::Shaped;
 use humanity_terrain::plant_mesh::{wilted, Crown, PlantVisualDef};
-use humanity_terrain::planet_surface::unpack_uv_to_color;
-use humanity_terrain::tree_wood::{self, Limbs, Part, Wood};
+use humanity_terrain::tree_wood::{self, Limbs, Part};
 
 /// How a garden tree is built: right before your eyes, whole, or for farther off (see the top of the file). One of the planet's trees
 /// close by is the whole one.
@@ -53,20 +48,17 @@ pub enum Detail {
     Plain,
 }
 
-/// Of how many leaves of its recipe's a plain tree has one. A tree of many twigs has more of them than its recipe says,
-/// one tuft a twig at least.
+/// Of how many leaves a plain tree has one.
 const ONE_IN: usize = 4;
 /// Wood thinner than this across its half is left out of a plain tree, metres: two pixels wide 14 m off, and hung with
 /// leaves.
-const THIN_M: f32 = 0.01;
+pub(super) const THIN_M: f32 = 0.01;
 /// A fruit no thicker than this across its half is a dot on a plain tree, two pixels wide or three: an olive, a berry.
 const SMALL_M: f32 = 0.0125;
 /// How many pictures of twigs one of the planet's trees keeps when it is plain: with its wood it is to stay within the triangles
 /// of a plain tree of leaves, so that a row of them costs no more than a row of fruit trees.
 const PLAIN_CARDS: usize = 450;
-/// The thinnest wood of a bush close by.
-const THIN_IN_A_BUSH_M: f32 = 0.005;
-/// A leaf is a triangle seen from both sides (`blade`): so many vertices.
+/// A leaf is a triangle seen from both sides before it gets its shape: so many vertices.
 const LEAF_VERTICES: usize = 6;
 /// Of how many pieces along it a leaf is whole and farther off: one more is two triangles a side of the leaf more.
 const PIECES: usize = 3;
@@ -222,84 +214,12 @@ fn garden_tree(id: &str, def: &PlantVisualDef, crown: &Crown, stage: u32, wilt: 
     let in_flower = def.petal_count > 0 && t >= def.flower_at && t < def.fruit_at;
     let ripe = (t >= def.fruit_at && def.fruit_kind != "none").then(|| ((t - def.fruit_at) / (1.0 - def.fruit_at).max(0.05)).clamp(0.0, 1.0));
     let fruits = (crown.fruit as f32 * g * g).round() as usize;
-    if let Some(wood) = &crown.wood {
-        return tree_with_wood(id, def, crown, wood, Look { grown: g, seed, in_flower, ripe, fruits, wilt, detail });
-    }
-    let tree = TreeDef {
-        form: "broadleaf".into(),
-        height_m: def.height_m,
-        slenderness: def.height_m / (2.0 * def.stem_radius).max(1.0e-3),
-        trunk_color: wilted(def.stem_color, wilt),
-        leaf_color: wilted(def.leaf_color, wilt),
-        blossom_color: wilted(def.flower_color, wilt),
-        // Never quite none: a tree that may flower throws a coin a twig, and its branches are to be the same in every
-        // stage.
-        blossom_frac: if in_flower { crown.blossom.max(1.0e-6) } else { 1.0e-6 },
-        leaf: Some(crown.leaf),
-        bole: crown.bush,
-        ..TreeDef::default()
-    };
-
-    // As many leaves as the recipe says: how many there are is in proportion to the density, and the wood the
-    // same at every density (`build_tree`), so one build tells it.
-    let mut twigs = Vec::new();
-    let first = build_at_density(&tree, h, seed, 1.0, &mut twigs);
-    let want = crown.leaves as f32 * g * g * 2.0;
-    let density = (want / leaf_tri_count(&first.foliage).max(1) as f32).clamp(0.34, 8.0);
-    twigs.clear();
-    let mut parts = build_at_density(&tree, h, seed, density, &mut twigs);
-    let mut leaves = std::mem::replace(&mut parts.foliage, PlantMeshBuilder::new());
-    let mut wood = parts.wood_packed;
-    let thinnest = match detail {
-        Detail::Plain => THIN_M,
-        _ if crown.bush.is_some() => THIN_IN_A_BUSH_M,
-        _ => 0.0,
-    };
-    if thinnest > 0.0 {
-        let mut thick = TreeParts::new(&tree, h);
-        thick.leave_out_m = thinnest;
-        wood = build_parts(thick, &tree, h, seed, 0.34, &mut Vec::new()).wood_packed;
-    }
-    if detail == Detail::Plain {
-        let keep = (crown.leaves as f32 * g * g) as usize / ONE_IN;
-        leaves = fewer_larger(&leaves, LEAF_VERTICES, keep.min(leaves.vertices.len() / LEAF_VERTICES / ONE_IN));
-    }
-    if let Some(shape) = &crown.shaped {
-        // While it flowers its petals hang among its leaves, five small faces to a flower: those stay what they are.
-        let petal = |uv: [f32; 2]| in_flower && dist(unpack_uv_to_color(uv).0, tree.blossom_color) < dist(unpack_uv_to_color(uv).0, tree.leaf_color);
-        let count = leaves.vertices.len() / LEAF_VERTICES;
-        leaves = shaped(&leaves, shape, pieces(detail, crown.leaf.0, count), detail == Detail::Close, &petal, crown_of(&twigs).centre);
-    }
-
-    let (mut out, drawn) = as_large(&[wood, leaves], (h, def.spread_m * g), crown.bush.is_some());
-    if let Some(ripe) = ripe {
-        hang_fruit(&mut out, def, &twigs, fruits, ripe, wilt, h * 0.05, drawn, seed, detail);
-    }
-    out
-}
-
-/// How old a tree of its own wood is, and how it is looked at.
-struct Look {
-    /// How far it has grown, of its full height.
-    grown: f32,
-    seed: u32,
-    in_flower: bool,
-    /// How ripe its fruit is, 0 to 1, once it bears.
-    ripe: Option<f32>,
-    fruits: usize,
-    wilt: f32,
-    detail: Detail,
-}
-
-/// A tree whose crown has a `wood`: the same tree at every stage, smaller and with fewer leaves.
-fn tree_with_wood(id: &str, def: &PlantVisualDef, crown: &Crown, wood: &Wood, look: Look) -> PlantMeshBuilder {
-    let g = look.grown;
     let size = tree_wood::Size { tall: def.height_m, wide: def.spread_m, foot: def.stem_radius, leaves: crown.leaves, leaf: crown.leaf.0 };
-    let limbs = tree_wood::grow(wood, size, look.seed).scaled(g);
-    let (stem, leaf) = (wilted(def.stem_color, look.wilt), wilted(def.leaf_color, look.wilt));
+    let limbs = tree_wood::grow(&crown.wood, size, seed).scaled(g);
+    let (stem, leaf) = (wilted(def.stem_color, wilt), wilted(def.leaf_color, wilt));
     // This year's wood is half green still; a cut's face is paler than its bark.
     let barks = Barks { old: stem, young: mix3(stem, leaf, 0.25), cut: stem.map(|c| (c * 1.4).min(1.0)) };
-    let bark = wood_of(&limbs, wood.roots, &barks, look.detail, if look.detail == Detail::Plain { THIN_M } else { 0.0 });
+    let bark = wood_of(&limbs, crown.wood.roots, &barks, detail);
 
     let mut leaves = PlantMeshBuilder::new();
     leaves.set_organ(Organ::Leaf);
@@ -310,24 +230,24 @@ fn tree_with_wood(id: &str, def: &PlantVisualDef, crown: &Crown, wood: &Wood, lo
         let side = l.way.cross(glam::Vec3::Y).normalize_or(glam::Vec3::X);
         let turn = ((n as f32 * 0.618_034).fract() - 0.5) * 1.1;
         let side = side * turn.cos() + side.cross(l.way) * turn.sin();
-        let long = crown.leaf.0 * l.size * if look.in_flower { crown.leaf_in_flower } else { 1.0 };
+        let long = crown.leaf.0 * l.size * if in_flower { crown.leaf_in_flower } else { 1.0 };
         let half = side * (long * crown.leaf.1 * 0.5);
         let colour = leaf_colour::jitter(leaf, spread, leaf_colour::key_at(l.foot.to_array(), n as u64));
         leaves.tri2((l.foot + half).to_array(), (l.foot + l.way * long).to_array(), (l.foot - half).to_array(), colour);
     }
-    let mut flowers = if look.in_flower { blossoms(&limbs, def, crown, look.wilt) } else { PlantMeshBuilder::new() };
-    if look.detail == Detail::Plain {
+    let mut flowers = if in_flower { blossoms(&limbs, def, crown, wilt) } else { PlantMeshBuilder::new() };
+    if detail == Detail::Plain {
         let count = |b: &PlantMeshBuilder| b.vertices.len() / LEAF_VERTICES / ONE_IN;
         leaves = fewer_larger(&leaves, LEAF_VERTICES, count(&leaves));
         flowers = fewer_larger(&flowers, LEAF_VERTICES, count(&flowers));
     }
     if let Some(shape) = &crown.shaped {
         let count = leaves.vertices.len() / LEAF_VERTICES;
-        leaves = shaped(&leaves, shape, pieces(look.detail, crown.leaf.0, count), look.detail == Detail::Close, &|_| false, limbs.middle().to_array());
+        leaves = shaped(&leaves, shape, pieces(detail, crown.leaf.0, count), detail == Detail::Close, limbs.middle().to_array());
     }
-    let (mut out, drawn) = as_large(&[bark, flowers, leaves], (def.height_m * g, def.spread_m * g), false);
-    if let Some(ripe) = look.ripe {
-        hang_on_shoots(&mut out, def, &limbs, look.fruits, ripe, look.wilt, drawn, &barks, look.seed, look.detail);
+    let (mut out, drawn) = as_large(&[bark, flowers, leaves], (h, def.spread_m * g));
+    if let Some(ripe) = ripe {
+        hang_on_shoots(&mut out, def, &limbs, fruits, ripe, wilt, drawn, &barks, seed, detail);
     }
     out
 }
@@ -390,9 +310,8 @@ fn hang_on_shoots(b: &mut PlantMeshBuilder, def: &PlantVisualDef, limbs: &Limbs,
 }
 
 /// The `parts` of a tree in one, as tall and as wide as `size` says: its top twigs and their leaves grow past its trunk's end, and its crown's
-/// own reach, both ways across, is drawn out or in. How much it was, across and up. `on_the_ground`: nothing hangs into the soil. The first of
-/// the parts is the wood, the last the leaves.
-fn as_large(parts: &[PlantMeshBuilder], size: (f32, f32), on_the_ground: bool) -> (PlantMeshBuilder, (f32, f32)) {
+/// own reach, both ways across, is drawn out or in. How much it was, across and up. The last of the parts is the leaves.
+fn as_large(parts: &[PlantMeshBuilder], size: (f32, f32)) -> (PlantMeshBuilder, (f32, f32)) {
     let top = parts.iter().flat_map(|p| &p.vertices).fold(0.1f32, |top, v| top.max(v.position[1]));
     let tall = (size.0 / top).clamp(0.5, 1.5);
     let across = |axis: usize| {
@@ -409,9 +328,6 @@ fn as_large(parts: &[PlantMeshBuilder], size: (f32, f32), on_the_ground: bool) -
             v.position[0] *= widen;
             v.position[2] *= widen;
             v.position[1] *= tall;
-            if on_the_ground {
-                v.position[1] = v.position[1].max(0.0);
-            }
             v
         }));
         out.indices.extend(part.indices.iter().map(|i| i + base));
@@ -449,9 +365,8 @@ fn pieces(detail: Detail, long: f32, count: usize) -> usize {
 }
 
 /// The same leaves, each with the outline of `shape` in `pieces` in place of its triangle, as long and as wide, seen from both sides;
-/// `middle` is the crown's. With `bowed` it has corners along its middle rib too, which bows. What `petal` says of a colour is no leaf of the
-/// tree's and stays its triangle.
-fn shaped(leaves: &PlantMeshBuilder, shape: &Shaped, pieces: usize, bowed: bool, petal: &dyn Fn([f32; 2]) -> bool, middle: [f32; 3]) -> PlantMeshBuilder {
+/// `middle` is the crown's. With `bowed` it has corners along its middle rib too, which bows.
+fn shaped(leaves: &PlantMeshBuilder, shape: &Shaped, pieces: usize, bowed: bool, middle: [f32; 3]) -> PlantMeshBuilder {
     let mut out = PlantMeshBuilder::new();
     let nought = [0.0; 3];
     let outline = &shape.outline;
@@ -485,12 +400,6 @@ fn shaped(leaves: &PlantMeshBuilder, shape: &Shaped, pieces: usize, bowed: bool,
     }
     let corners: Vec<(f32, f32, LeafSpot)> = corners.into_iter().map(|(t, side)| corner(t, side)).collect();
     for (nth, leaf) in leaves.vertices.chunks_exact(LEAF_VERTICES).enumerate() {
-        if petal(leaf[0].uv) {
-            let base = out.vertices.len() as u32;
-            out.vertices.extend_from_slice(leaf);
-            out.indices.extend((0..LEAF_VERTICES as u32).map(|k| base + k));
-            continue;
-        }
         // Two numbers of its own, 0 to 1.
         let [high, aside] = [0.618_034f32, 0.754_878].map(|step| (nth as f32 * step).fract());
         let (bow, aside) = if bowed { (BOW * (0.4 + 1.2 * high), ASIDE * (aside * 2.0 - 1.0)) } else { (0.0, 0.0) };
@@ -523,28 +432,6 @@ fn shaped(leaves: &PlantMeshBuilder, shape: &Shaped, pieces: usize, bowed: bool,
         }
     }
     out
-}
-
-/// `count` fruits at the crown's outside, each under the end of a twig and `past` metres out from it, where they are
-/// seen. `drawn`: how much the crown is drawn out across and up.
-#[allow(clippy::too_many_arguments)]
-fn hang_fruit(b: &mut PlantMeshBuilder, def: &PlantVisualDef, twigs: &[Twig], count: usize, ripe: f32, wilt: f32, past: f32, drawn: (f32, f32), seed: u32, detail: Detail) {
-    let tips: Vec<&Twig> = twigs.iter().filter(|t| t.tip).collect();
-    if tips.is_empty() {
-        return;
-    }
-    let middle = crown_of(twigs).centre;
-    let mut rng = Rng::new(seed as u64 ^ 0xF2_017);
-    // Round the tips in steps that share no factor with most counts, so that they hang all over the crown.
-    for i in 0..count {
-        let end = tips[(i * 7) % tips.len()].end;
-        let out = norm(sub(end, middle));
-        let own = (ripe + rng.range(-0.25, 0.15)).clamp(0.0, 1.0);
-        let r = def.fruit_size * 0.5 * (0.6 + 0.4 * own);
-        let at = add(end, [out[0], out[1] * 0.4, out[2]], past * rng.range(0.8, 1.6));
-        let at = [at[0] * drawn.0, (at[1] * drawn.1 - r).max(r), at[2] * drawn.0];
-        one_fruit(b, at, r, wilted(mix3(def.fruit_color_unripe, def.fruit_color_ripe, own), wilt), detail);
-    }
 }
 
 fn one_fruit(b: &mut PlantMeshBuilder, at: [f32; 3], r: f32, colour: [f32; 3], detail: Detail) {
@@ -638,7 +525,7 @@ mod tests {
             let plain = garden_tree(&id, &def, &crown, 4, 0.0, Detail::Plain);
             let tris = |b: &PlantMeshBuilder| b.indices.len() / 3;
             let mut good = (8_000..=28_000).contains(&tris(&full)) && (1_000..=4_500).contains(&tris(&plain));
-            if crown.bush.is_some() {
+            if crown.wood.bare < 0.1 {
                 // Leaves from the ground up: the lowest part of a bush is as full as its middle.
                 let low = covered(&full, def.spread_m, def.height_m * 0.12, def.height_m * 0.45);
                 good &= low > 0.5;
@@ -681,7 +568,7 @@ mod tests {
         };
         let apple = crowned().into_iter().find(|(id, _, _)| id == "apple").expect("an apple tree").2.shaped.expect("its leaves have a shape");
         for (detail, faces) in [(Detail::Close, 24), (Detail::Full, 8), (Detail::Plain, 4)] {
-            let leaf = shaped(&one, &apple, pieces(detail, 0.1, 2800), detail == Detail::Close, &|_| false, [0.05, 1.0, -5.0]);
+            let leaf = shaped(&one, &apple, pieces(detail, 0.1, 2800), detail == Detail::Close, [0.05, 1.0, -5.0]);
             assert_eq!(leaf.indices.len() / 3, faces);
             let (lo, hi) = bounds(&leaf);
             assert!((hi[0] - lo[0] - 0.1).abs() < 1.0e-4 && (0.054..0.0601).contains(&(hi[2] - lo[2])), "{lo:?} to {hi:?}");

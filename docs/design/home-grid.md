@@ -1864,7 +1864,7 @@ Hence all the plants and art and animals."
 **The trees have full crowns (2026-12-25).** They were five sticks with a dozen leaves, or a low-polygon apple;
 the orchestrator's note on the Commons at noon: "thin small trees". Now:
 
-- **They grow as the planet's trees do** (`src/renderer/tree_garden.rs`, on `tree_species.rs`'s trunk and branches),
+- **They grow branch by branch** (`src/renderer/tree_garden.rs`),
   two to three metres tall, with leaves of their own size instead of a forest tree's pictures of twigs, flowers while
   they flower and fruit once they bear. Which trees, and how many leaves and fruits, is `crown` in
   `data/plants_visual.ron`: apple, orange, lemon, fig and olive (which had no look at all and was drawn as a herb).
@@ -1893,7 +1893,7 @@ the orchestrator's note on the Commons at noon: "thin small trees". Now:
   It was of an older version, with the old crowns; but in the newer ones each leaf was still a triangle, a splinter at eye height. Now it has
   a foot, a widest part and a tip, its halves folded up from the midrib, and its light goes round the crown as well as over the leaf, so
   that a crown is round and not a heap of bright and dark flakes (`shaped`, `OUTLINE`, `ROUND` in `src/renderer/tree_garden.rs`).
-- **A fruit tree's wood grows by a few numbers (2026-12-25; not seen in the game yet).** The operator: "we need to think about the roots,
+- **Their wood grows by a few numbers (2026-12-25; not seen in the game yet).** The operator: "we need to think about the roots,
   stems, trunks, how the branches come off in predictable pattern, things like suckers, and trimming." An apple was a thin straight stem with
   three bare arms and its fruit in the air beside them. Now `wood` in a crown's line says how its kind grows
   (`crates/humanity-terrain/src/tree_wood.rs` reckons the lines, `src/renderer/tree_limbs.rs` draws the bark). Branches come from where
@@ -1902,7 +1902,7 @@ the orchestrator's note on the Commons at noon: "thin small trees". Now:
   their leader, with the longer limbs below; the foot runs out into its roots, a branch has a collar where it leaves the bark, and the bare
   trunk shows its healed cuts. Leaves sit on this year's shoots and fruit hangs from the shoots' feet on a stalk. An apple flowers as its leaves unfold.
   **For the pruning game** (later): `suckers` and `sprouts` are what a gardener cuts away each winter. No tree aboard has any; with 5 and 8
-  the same apple is a neglected one. The bushes and the planet's own trees grow as before.
+  the same apple is a neglected one. The planet's own trees grow as before.
 - **What it costs, stated before it was built** and not measured yet: 0.7 million triangles at most in an orchard
   set five metres apart, 1.6 ms a frame and their shadows; 3 MB a kind of tree. One of the planet's has 8,600
   triangles at most within 14 m and 3,000 beyond; its leaves are cut out of pictures a pixel at a time, which only a
@@ -1916,16 +1916,16 @@ the orchestrator's note on the Commons at noon: "thin small trees". Now:
 **The bushes are round (2026-12-25).** A raspberry, a gooseberry and a coffee bush were one low-polygon lump with
 red berries. Now each has a look of its own, and there are two more to plant for their flowers:
 
-- **A bush is the same tree without a trunk** (`bush` in a crown's line, how much of its height is bare): twelve
-  branches from the ground up, the lowest nearly along it, so that it is in leaf to its foot. Raspberry, gooseberry and
-  coffee bear their own fruit; a rose and a lavender flower whenever they are grown.
+- **A bush is the same tree with little trunk or none** (`bare` in its `wood`), each kind as it is grown: a gooseberry's nine
+  branches leave a short leg, a coffee bush keeps its leader with pairs of level branches facing each other, and a raspberry's
+  canes come out of the soil side by side. They bear their own fruit; a rose and a lavender flower whenever they are grown.
 - **A garden plan may have `borders`**: a line of small plants from one point to another, its kinds in turn. Every
   home's walk from the gate to the door has one on each side, roses with lavender between them.
 - **Flower beds along the lawns**, with roses and lavender in them: beside the walks of the Commons' court and round its
   playing field, open in the middle of each side so that people can walk on; and along the street before every
   neighbourhood's commons and park. A plan's `floor` now lies round the areas on it, so no grass grows through them.
-- **What it costs, stated before it was built** and not measured yet: 4,000 to 5,000 triangles a bush within 14 m, about
-  1,200 beyond; a home's thirteen by its walk 60,000 close by, 0.14 ms.
+- **What it costs, stated before it was built** and not measured yet: 17,000 to 23,000 triangles a bush within 14 m since its leaves have
+  a leaf's shape, about 2,500 beyond.
 
 **Flowers at the windows (2026-12-25).** By day a home was a bare wall over its garden. The operator: "fun lively
 beautiful and morale boosting". Now a box of flowers hangs under every window that looks out, a tub stands on each side

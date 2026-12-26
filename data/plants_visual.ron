@@ -10,7 +10,7 @@
 // flower_at / fruit_at: growth fraction (0..1) where flowers/fruit appear.
 //
 // crown: a tree with a full crown (2026-12-25, src/renderer/tree_garden.rs). Wherever such a plant stands in
-// the ground it is grown branch by branch, as the planet's trees are, to height_m and spread_m, in four sizes
+// the ground it is grown branch by branch to height_m and spread_m, in four sizes
 // from a sapling to the full tree, and neither its form nor a stage model is used; in a tower's net cup it is
 // still drawn by its form. Its own numbers, all for the full-grown tree:
 //   leaf     how long one leaf is, in metres, and how wide as a share of that
@@ -22,11 +22,11 @@
 //   flower_m how wide one flower is, in metres
 //   leaf_in_flower   how large the leaves are while it flowers, 0 to 1 of their full size: an apple flowers as they unfold
 //   wood     how its trunk and its branches grow (crates/humanity-terrain/src/tree_wood.rs). stem_radius is half the trunk's
-//            width over its roots; every branch is as thick as what it carries, so nothing else is said about that. A crown
-//            without it has the branches of one of the planet's trees.
+//            width over its roots; every branch is as thick as what it carries, so nothing else is said about that.
 //     buds     InTurn: its leaves, and so its branches, come one after the other round the stem (apple, orange, fig);
 //              Facing: always two across from each other (olive, maple)
-//     bare     how much of its height is bare trunk under the lowest branch, 0 to 1
+//     bare     how much of its height is bare trunk under the lowest branch, 0 to 1; near 0 it is a bush. At 0 it has no trunk:
+//              each main branch comes out of the soil by itself, as a raspberry's canes do, and stem_radius is half a cane's width
 //     limbs    how many main branches leave the trunk
 //     open     true: the trunk ends there and the middle of the crown is kept empty, as most fruit trees are pruned, so that
 //              light falls on the fruit inside; false: the trunk goes on to the top
@@ -91,7 +91,7 @@
             fruit_color_unripe: (0.5, 0.65, 0.3), fruit_color_ripe: (0.8, 0.15, 0.12),
             crown: Some((
                 leaf: (0.11, 0.65), shape: "apple_leaf", leaves: 2800, blossom: 0.7, fruit: 26, flower_m: 0.045, leaf_in_flower: 0.5,
-                wood: Some((buds: InTurn, bare: 0.24, limbs: 5, open: true, limb_deg: 50, roots: 4, cuts: 3)),
+                wood: (buds: InTurn, bare: 0.24, limbs: 5, open: true, limb_deg: 50, roots: 4, cuts: 3),
             )),
         ),
         // Orange: rounder evergreen crown, orange spheres.
@@ -105,7 +105,7 @@
             fruit_color_unripe: (0.35, 0.55, 0.25), fruit_color_ripe: (0.95, 0.55, 0.1),
             crown: Some((
                 leaf: (0.1, 0.6), shape: "citrus_leaf", leaves: 2650, blossom: 0.4, fruit: 24,
-                wood: Some((buds: InTurn, bare: 0.17, limbs: 13, open: false, limb_deg: 62, roots: 4, cuts: 3)),
+                wood: (buds: InTurn, bare: 0.17, limbs: 13, open: false, limb_deg: 62, roots: 4, cuts: 3),
             )),
         ),
         // Lemon: like orange but lighter foliage and yellow fruit.
@@ -119,7 +119,7 @@
             fruit_color_unripe: (0.4, 0.58, 0.25), fruit_color_ripe: (0.95, 0.85, 0.15),
             crown: Some((
                 leaf: (0.09, 0.55), shape: "citrus_leaf", leaves: 2600, blossom: 0.4, fruit: 24, flower_m: 0.04,
-                wood: Some((buds: InTurn, bare: 0.18, limbs: 11, open: false, limb_deg: 58, roots: 4, cuts: 2)),
+                wood: (buds: InTurn, bare: 0.18, limbs: 11, open: false, limb_deg: 58, roots: 4, cuts: 2),
             )),
         ),
         // Olive: an evergreen kept low enough to pick by hand, its crown airy and grey-green, the leaves narrow and drawn
@@ -134,7 +134,7 @@
             fruit_color_unripe: (0.38, 0.45, 0.18), fruit_color_ripe: (0.12, 0.07, 0.12),
             crown: Some((
                 leaf: (0.115, 0.5), shape: "olive_leaf", leaves: 2500, blossom: 0.4, fruit: 40, flower_m: 0.012,
-                wood: Some((buds: Facing, bare: 0.26, limbs: 4, open: true, limb_deg: 50, roots: 5, cuts: 3)),
+                wood: (buds: Facing, bare: 0.26, limbs: 4, open: true, limb_deg: 50, roots: 5, cuts: 3),
             )),
         ),
         // Cherry blossom: the flowering cherry of the planet's own woods (`planet_tree`), a young one of a street's size: tall enough to walk under, in
@@ -177,20 +177,23 @@
             fruit_color_unripe: (0.5, 0.6, 0.3), fruit_color_ripe: (0.6, 0.35, 0.2),
             planet_tree: Some("momiji"), pruned: Some(0.52),
         ),
-        // THE BUSHES (2026-12-25): the same as a tree with a crown, in leaf from the ground up (`bush`, at the end of each line
-        // of its crown). The sizes are a garden's, the colours judgement. The rose and the lavender are built from their parts, under
+        // THE BUSHES (2026-12-25): the same as a tree with a crown, in leaf nearly from the ground up (`bare` in its
+        // wood). The sizes are a garden's, the colours judgement. The rose and the lavender are built from their parts, under
         // `crops`.
         //
         // Raspberry: a clump of leafy canes, taller than wide, red berries at its outside.
         "raspberry": (
-            form: "tree", height_m: 1.3, spread_m: 1.0, stem_radius: 0.014,
+            form: "tree", height_m: 1.3, spread_m: 1.0, stem_radius: 0.006,
             stem_color: (0.42, 0.3, 0.2),
             leaf_count: 14, leaf_color: (0.24, 0.42, 0.16), leaf_droop_deg: 15.0,
             petal_count: 5, flower_color: (0.94, 0.93, 0.88), flower_center_color: (0.8, 0.8, 0.4),
             flower_at: 0.45, fruit_at: 0.65,
             fruit_kind: "sphere", fruit_size: 0.022, fruit_count: 12,
             fruit_color_unripe: (0.6, 0.62, 0.35), fruit_color_ripe: (0.72, 0.07, 0.14),
-            crown: Some((leaf: (0.1, 0.7), shape: "rose_leaf", leaves: 1400, blossom: 0.3, fruit: 40, bush: Some(0.06))),
+            crown: Some((
+                leaf: (0.1, 0.7), shape: "rose_leaf", leaves: 1400, blossom: 0.3, fruit: 40, flower_m: 0.012,
+                wood: (buds: InTurn, bare: 0, limbs: 11, open: true, limb_deg: 26, roots: 0),
+            )),
         ),
         // Gooseberry: a wide thorny bush with small round leaves, the berries of a red kind.
         "gooseberry": (
@@ -201,7 +204,10 @@
             flower_at: 0.4, fruit_at: 0.6,
             fruit_kind: "sphere", fruit_size: 0.022, fruit_count: 12,
             fruit_color_unripe: (0.5, 0.62, 0.25), fruit_color_ripe: (0.48, 0.12, 0.14),
-            crown: Some((leaf: (0.07, 0.9), shape: "gooseberry_leaf", leaves: 2200, blossom: 0.2, fruit: 36, bush: Some(0.05))),
+            crown: Some((
+                leaf: (0.07, 0.9), shape: "gooseberry_leaf", leaves: 2200, blossom: 0.2, fruit: 36, flower_m: 0.01,
+                wood: (buds: InTurn, bare: 0.07, limbs: 9, open: true, limb_deg: 48, roots: 5),
+            )),
         ),
         // Coffee: an evergreen shrub kept low enough to pick, long dark glossy leaves, its cherries along the shoots.
         "coffee": (
@@ -212,7 +218,10 @@
             flower_at: 0.45, fruit_at: 0.65,
             fruit_kind: "sphere", fruit_size: 0.018, fruit_count: 12,
             fruit_color_unripe: (0.25, 0.42, 0.14), fruit_color_ripe: (0.62, 0.07, 0.07),
-            crown: Some((leaf: (0.17, 0.48), shape: "coffee_leaf", leaves: 2000, blossom: 0.35, fruit: 48, bush: Some(0.08))),
+            crown: Some((
+                leaf: (0.17, 0.48), shape: "coffee_leaf", leaves: 2000, blossom: 0.35, fruit: 48, flower_m: 0.03,
+                wood: (buds: Facing, bare: 0.06, limbs: 20, open: false, limb_deg: 72, roots: 4),
+            )),
         ),
         // Fig: a dwarf fig grown in the ground, 'Petite Negri', the garden
         // square's fig (docs/design/minimum-home.md, section 11). It "grows to
@@ -254,7 +263,7 @@
             fruit_color_unripe: (0.42, 0.55, 0.28), fruit_color_ripe: (0.28, 0.12, 0.16),
             crown: Some((
                 leaf: (0.17, 0.8), shape: "fig_leaf", leaves: 1100, blossom: 0, fruit: 16,
-                wood: Some((buds: InTurn, bare: 0.16, limbs: 5, open: true, limb_deg: 52, roots: 4, cuts: 2)),
+                wood: (buds: InTurn, bare: 0.16, limbs: 5, open: true, limb_deg: 52, roots: 4, cuts: 2),
             )),
         ),
         // Wheat: tall thin golden-plumed grass (amaranth's build, gold).

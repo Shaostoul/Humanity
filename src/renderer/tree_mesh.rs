@@ -2021,8 +2021,8 @@ fn foliage_of(def: &TreeDef, h: f32, density: f32) -> Foliage {
         },
         _ => Foliage {
             clump: h * 0.092,
-            leaf: def.leaf.map_or((h * 0.011).clamp(0.09, 0.22), |(long_m, _)| long_m),
-            wid: def.leaf.map_or(0.70, |(_, wide)| wide),
+            leaf: (h * 0.011).clamp(0.09, 0.22),
+            wid: 0.70,
             per_sprig: 3,
             density,
             var,

@@ -101,7 +101,7 @@ pub struct Crown {
     /// triangles then.
     #[serde(skip)]
     pub shaped: Option<Arc<Shaped>>,
-    /// How many leaves are drawn. Each is a triangle seen from both sides, so two triangles a leaf.
+    /// How many leaves are drawn, each of 8 triangles (`tree_garden::PIECES`).
     pub leaves: u32,
     /// The share of its twigs in flower while it flowers (`flower_at` to `fruit_at`), 0 to 1.
     #[serde(default)]
@@ -115,12 +115,8 @@ pub struct Crown {
     /// How large its leaves are while it flowers, of their full size: an apple flowers as they unfold, an evergreen among full-grown ones.
     #[serde(default = "full_grown")]
     pub leaf_in_flower: f32,
-    /// A bush: how much of its height is bare under its lowest branch, 0 to 1 (`TreeDef::bole`). Left out for a tree.
-    #[serde(default)]
-    pub bush: Option<f32>,
-    /// How its trunk, its limbs and its shoots grow (`tree_wood`). Left out, they are a planet's tree's.
-    #[serde(default)]
-    pub wood: Option<Wood>,
+    /// How its trunk, its limbs and its shoots grow (`tree_wood`).
+    pub wood: Wood,
 }
 
 /// An apple's or a cherry's.

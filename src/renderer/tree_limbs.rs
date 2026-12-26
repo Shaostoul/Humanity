@@ -11,7 +11,7 @@
 //!
 //! A CHILD of `tree_mesh`, as `tree_garden` is and for the same reason.
 
-use super::tree_garden::Detail;
+use super::tree_garden::{Detail, THIN_M};
 use super::*;
 use glam::Vec3;
 use humanity_terrain::tree_wood::{Cut, Limbs, Part, Stem};
@@ -36,10 +36,19 @@ fn sides(detail: Detail, part: Part) -> usize {
     }[part as usize]
 }
 
-/// The wood of `tree` whose foot has so many `roots`. What is thinner than `thinnest` across its half is left out.
-pub(super) fn wood_of(tree: &Limbs, roots: u32, barks: &Barks, detail: Detail, thinnest: f32) -> PlantMeshBuilder {
+/// The thinnest wood that is drawn, half as wide as it is, in metres: narrower than a pixel it is left out.
+fn thinnest(detail: Detail) -> f32 {
+    match detail {
+        Detail::Close => 0.0,
+        Detail::Full => 0.0015,
+        Detail::Plain => THIN_M,
+    }
+}
+
+/// The wood of `tree` whose foot has so many `roots`. What comes out of the soil is drawn however thin it is, for the leaves to stand on.
+pub(super) fn wood_of(tree: &Limbs, roots: u32, barks: &Barks, detail: Detail) -> PlantMeshBuilder {
     let mut b = PlantMeshBuilder::new();
-    for s in tree.stems.iter().filter(|s| s.thick[0] >= thinnest) {
+    for s in tree.stems.iter().filter(|s| s.on.is_none() || s.thick[0] >= thinnest(detail)) {
         let colour = if s.part == Part::Shoot { barks.young } else { barks.old };
         let n = sides(detail, s.part);
         if s.part == Part::Trunk && detail != Detail::Plain {
@@ -98,10 +107,11 @@ fn way_at(s: &Stem, t: f32) -> Vec3 {
 /// The rings of a limb, a branch or a shoot, and with a `parent` (how thick that is there) its collar.
 fn rings(s: &Stem, parent: Option<f32>, n: usize, detail: Detail) -> Vec<Vec<Corner>> {
     let last = s.line.len() - 1;
-    // From an arm's length on, a branch does with every second point, and a shoot, a pixel or two thick there, is straight.
+    // From an arm's length on, a branch does with every second point, and a shoot, a pixel or two thick there, is straight; far off so does
+    // a limb.
     let keeps = |k: usize| k == 0 || k == last || match (detail, s.part) {
-        (Detail::Close, _) | (_, Part::Trunk | Part::Limb) => true,
-        (_, Part::Branch) => k % 2 == 0,
+        (Detail::Close, _) | (_, Part::Trunk) | (Detail::Full, Part::Limb) => true,
+        (_, Part::Limb | Part::Branch) => k % 2 == 0,
         (_, Part::Shoot) => false,
     };
     let mut along: Vec<f32> = (0..=last).filter(|k| keeps(*k)).map(|k| k as f32 / last as f32 * s.long).collect();
@@ -191,11 +201,11 @@ mod tests {
         let mut said = String::new();
         let mut wrong = 0;
         for (id, def) in &all.plants {
-            let Some((crown, wood)) = def.crown.as_ref().and_then(|c| Some((c, c.wood.as_ref()?))) else { continue };
+            let Some(crown) = &def.crown else { continue };
             let size = Size { tall: def.height_m, wide: def.spread_m, foot: def.stem_radius, leaves: crown.leaves, leaf: crown.leaf.0 };
-            let tree = grow(wood, size, 3);
-            for (detail, thinnest, most) in [(Detail::Close, 0.0, 17_000), (Detail::Full, 0.0, 6_500), (Detail::Plain, 0.01, 1_500)] {
-                let mesh = wood_of(&tree, wood.roots, &barks, detail, thinnest);
+            let tree = grow(&crown.wood, size, 3);
+            for (detail, most) in [(Detail::Close, 17_000), (Detail::Full, 6_500), (Detail::Plain, 1_500)] {
+                let mesh = wood_of(&tree, crown.wood.roots, &barks, detail);
                 let place = |i: u32| Vec3::from(mesh.vertices[i as usize].position);
                 let inward = mesh.indices.chunks_exact(3).filter(|t| {
                     let face = (place(t[1]) - place(t[0])).cross(place(t[2]) - place(t[0]));
@@ -209,8 +219,8 @@ mod tests {
                     at.fold((f32::MAX, 0.0f32), |(a, b), r| (a.min(r), b.max(r)))
                 };
                 let (low, soil) = (mesh.vertices.iter().map(|v| v.position[1]).fold(f32::MAX, f32::min), far_out(-0.004, 0.004));
-                let rooted = detail == Detail::Plain || (low < -0.5 * def.stem_radius && soil.1 > 2.0 * def.stem_radius && soil.0 < 1.6 * def.stem_radius);
-                let good = inward * 200 < count && count <= most && rooted;
+                let rooted = detail == Detail::Plain || crown.wood.bare == 0.0 || (low < -0.5 * def.stem_radius && soil.1 > 2.0 * def.stem_radius && soil.0 < 1.6 * def.stem_radius);
+                let good = count > 0 && inward * 200 < count && count <= most && rooted;
                 wrong += !good as usize;
                 said += &format!("\n{} {id} {detail:?}: {count} triangles of {most}, {inward} of them inside out; from {low:.3} m, at the soil {:.3} to {:.3} m out", if good { "good " } else { "WRONG" }, soil.0, soil.1);
             }
