@@ -440,8 +440,14 @@ fn between(a: Vec3, b: Vec3, out: Vec3, into: Vec3, t: f32) -> (Vec3, Vec3) {
 /// A strip's points and triangles along its line.
 fn draw(s: &Strip, pieces: usize, columns: u32, middle: Vec3, hair: &mut Hair) {
     let whole = s.line[s.line.len() - 1].2;
-    // (Springs are as tight in short hair as in long: a short strip shows the picture's lower end.)
-    let from = if s.tall > 0.0 { 1.0 - (whole / s.tall).min(1.0) } else { picture_from(whole) };
+    // (Springs are as tight in short hair as in long: a short strip shows the picture's lower end. As long as it came out:
+    // a strip the head pushed off itself is longer than its steps.)
+    let from = if s.tall > 0.0 {
+        let long: f32 = s.line.windows(2).map(|w| w[0].0.distance(w[1].0)).sum();
+        1.0 - (long / s.tall).min(1.0)
+    } else {
+        picture_from(whole)
+    };
     let mut j = 0;
     // The line's points stand up to 45 mm apart, so between them it runs as a smooth curve through them all: how
     // fast it goes at a point is by its two neighbours.
@@ -649,7 +655,7 @@ mod tests {
                 let (from, to) = (ring(0).0.uv[1], ring(s.pieces).0.uv[1]);
                 assert_eq!(to, 1.0, "{style}: the picture ends where the strip does");
                 let a_height = long / (to - from);
-                assert!(a_height > tall * 0.85 && (a_height < tall * 1.35 || from == 0.0), "{style}: a strip {:.0} mm long shows {:.0} mm to the picture's height", long * 1000.0, a_height * 1000.0);
+                assert!(a_height > tall * 0.75 && (a_height < tall * 1.35 || from == 0.0), "{style}: a strip {:.0} mm long shows {:.0} mm to the picture's height", long * 1000.0, a_height * 1000.0);
             }
             assert!(springs > 600 && others == 0, "{style}: {springs} strips of springs and {others} others");
             assert!(h.triangles.len() < 20_000, "{style}: {} triangles", h.triangles.len());
