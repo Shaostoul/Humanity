@@ -448,4 +448,4 @@ impl ParticlePool {
 
 #[cfg(test)]
 #[path = "particle_pool_tests.rs"]
-pub(in crate::renderer) mod tests;
+pub(crate) mod tests;

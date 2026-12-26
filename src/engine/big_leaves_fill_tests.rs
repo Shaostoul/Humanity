@@ -1,7 +1,9 @@
-//! The big leaves (renderer/big_leaves.rs): the shader reads and agrees with this file, a leaf out of view is not drawn, and a
+//! The big leaves (renderer/big_leaves.rs, engine/big_leaves_fill.rs): the shader reads and agrees with them, a leaf out of view is not drawn, and a
 //! nearer one is drawn finer.
 
 use super::*;
+use crate::renderer::big_leaves::{source, ACROSS, BODY, TOLD};
+use crate::renderer::{scene_target::SCENE_FORMAT, taa};
 use glam::Vec3;
 use std::path::Path;
 
@@ -42,7 +44,7 @@ fn seen_from(eye: Vec3, open: f64) -> BigLeaves {
     (camera.yaw, camera.pitch) = (0.0, 0.0);
     let mut b = BigLeaves::default();
     let parts = parts();
-    b.set(&camera, 0.5 / 1400.0, &Stand { parts: &parts, ring_x: 0.0, to_render: Pose::NONE, crowns: &parts.flower.opened(open, 2.0), lit: 1.0, clock_s: 1.8e9 });
+    fill(&mut b, &camera, 0.5 / 1400.0, &Stand { parts: &parts, ring_x: 0.0, to_render: Pose::NONE, crowns: &parts.flower.opened(open, 2.0), lit: 1.0, clock_s: 1.8e9 });
     b
 }
 
@@ -141,7 +143,7 @@ fn snapshot_big_leaves() {
         let group = device.create_bind_group(&wgpu::BindGroupDescriptor { label: None, layout: &layout, entries: &[wgpu::BindGroupEntry { binding: 0, resource: held.as_entire_binding() }] });
         let mut b = BigLeaves::default();
         let half_pixel = f64::from((lens.to_radians() / 2.0).tan()) / f64::from(TALL);
-        b.set(&camera, half_pixel, &Stand { parts: &parts, ring_x: 0.0, to_render: Pose::NONE, crowns: &parts.flower.opened(open, to), lit, clock_s: 5.0 });
+        fill(&mut b, &camera, half_pixel, &Stand { parts: &parts, ring_x: 0.0, to_render: Pose::NONE, crowns: &parts.flower.opened(open, to), lit, clock_s: 5.0 });
         b.send(device, queue, &layout);
         let mut enc = device.create_command_encoder(&Default::default());
         {

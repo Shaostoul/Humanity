@@ -11,7 +11,7 @@ use glam::DVec3;
 use humanity_ship::leaves_and_armor::LeavesAndArmor;
 
 use crate::engine::state::EngineState;
-use crate::renderer::big_leaves::Stand;
+use crate::engine::big_leaves_fill::{fill, Stand};
 
 #[derive(Default)]
 pub(crate) struct State {
@@ -83,7 +83,7 @@ pub(crate) fn before_scene(state: &mut EngineState, shut_in: bool) {
     if let Some(gpu) = state.gpu.as_mut() {
         match stands {
             Some((ring_x, to_render)) if !hidden => {
-                gpu.renderer.big_leaves.set(&state.camera, half_pixel, &Stand { parts: &parts, ring_x, to_render, crowns: &crowns, lit, clock_s })
+                fill(&mut gpu.renderer.big_leaves, &state.camera, half_pixel, &Stand { parts: &parts, ring_x, to_render, crowns: &crowns, lit, clock_s })
             }
             _ => gpu.renderer.big_leaves.none(),
         }
