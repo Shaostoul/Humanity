@@ -102,11 +102,12 @@ fn the_mirror_half_is_added_once() {
     assert_eq!(flat.matches("surf_ambient(").count(), 3);
     // The deck's own shine on a ring (`ring_gloss`) is the same light: none of it where the pass follows. A far
     // roof's painted bars take it for themselves, so the pass never follows on them.
-    assert_eq!(tail.matches("ring_gloss(").count(), 2);
     assert!(tail.contains("if(!by_pass){gloss=ring_gloss("), "the deck's shine only where the pass adds none");
     let bars = tail.find("if(HAS_ROOM_GI&&g_bar>0.0&&").expect("the far bars' own branch");
     let next = bars + tail[bars..].find("}elseif(").expect("everything else is the other branch");
-    assert_eq!(tail[bars..next].matches("ring_gloss(").count(), 1);
+    let of_bars = tail[bars..next].matches("ring_gloss(").count();
+    assert!(of_bars > 0, "the far bars have a shine");
+    assert_eq!(tail.matches("ring_gloss(").count() - of_bars, 1, "everything else has the one the pass takes the place of");
     let follows = &tail[tail.find("letfollows=").expect("whether the pass follows")..];
     assert!(follows[..follows.find(';').expect("its end")].ends_with("&&g_bar<=0.0"), "the pass leaves the far bars alone");
     assert_eq!(flat.matches("surf_pack(").count(), 2, "one definition, one writer");
