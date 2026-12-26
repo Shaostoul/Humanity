@@ -19,6 +19,8 @@ const PI: f32 = 3.14159265;
 const PIECES: u32 = 64u;
 const LINES: u32 = 65u;
 const CROWNS: u32 = 3u;
+// The lines of a sleeve, after all those of the leaves.
+const SLEEVE: u32 = 5u;
 // The pieces across a leaf, half on each side of its keel.
 const ACROSS: u32 = 24u;
 // LOCKSTEP with flower.rs `ROWS_BUNCH`: the lines stand at this power of their share of the length.
@@ -28,8 +30,11 @@ struct Line {
     // Aft and out, metres, and the sine and cosine of how it leans: now, and in the last picture.
     now: vec4<f32>,
     before: vec4<f32>,
-    // Half as wide as the leaf, how high its edge curls, how far from the foot, and how much of it carries cells.
+    // Half as wide as the leaf is now, how high its edge curls, how far along the whole leaf this is, and how much of it carries
+    // cells.
     size: vec4<f32>,
+    // The first two in the last picture; half as wide as the leaf is with its film unfolded.
+    film: vec4<f32>,
     // The keel: how deep, half as wide, how many of its bays lie before this line; the share of the leaf's width at
     // which the drawing of the fields counts its columns.
     keel: vec4<f32>,
@@ -42,6 +47,8 @@ struct Crown {
     afar: vec4<f32>,
     // The light of its glowing lines, for one of brightness 1; w = how long a leaf is.
     glows: vec4<f32>,
+    // How long its keels are now, with what is still in the sleeves.
+    out: vec4<f32>,
 };
 
 struct Leaves {
@@ -62,7 +69,7 @@ struct Leaves {
     stripe_b: vec4<f32>,
     number: vec4<f32>,
     crowns: array<Crown, 3>,
-    lines: array<Line, 195>,
+    lines: array<Line, 210>,
 };
 @group(1) @binding(0) var<uniform> leaves: Leaves;
 
@@ -85,6 +92,8 @@ struct Seen {
     @location(3) now: vec3<f32>,
     @location(4) before: vec3<f32>,
     @location(5) @interpolate(flat) which: vec2<u32>,
+    // How many layers of film lie on each other while it is folded; 1 when it is spread.
+    @location(6) layers: f32,
 };
 
 // A place of a leaf, `across` from -1 to 1: aft, out, and to the side. LOCKSTEP: flower.rs `Row::place`.
@@ -125,16 +134,17 @@ fn vs_leaf(@builtin(vertex_index) i: u32, leaf: Leaf) -> Seen {
     let first = crown * LINES;
     let line = leaves.lines[first + c.x];
     let across = f32(c.y) / f32(ACROSS) * 2.0 - 1.0;
-    var s = seen_at(round_the_ship(leaf_place(line.now, line.size, across), leaf.place.xy), round_the_ship(leaf_place(line.before, line.size, across), leaf.place.xy));
+    var s = seen_at(round_the_ship(leaf_place(line.now, line.size, across), leaf.place.xy), round_the_ship(leaf_place(line.before, line.film, across), leaf.place.xy));
     // The way out, from the places beside this one.
     let up = leaves.lines[first + min(c.x + 1u, PIECES)];
     let down = leaves.lines[first + max(c.x, 1u) - 1u];
     let e = 1.0 / f32(ACROSS);
     let along = leaf_place(up.now, up.size, across) - leaf_place(down.now, down.size, across);
     let aside = leaf_place(line.now, line.size, min(across + e, 1.0)) - leaf_place(line.now, line.size, max(across - e, -1.0));
-    s.out = (leaves.now * vec4<f32>(round_the_ship(cross(along, aside), leaf.place.xy), 0.0)).xyz;
-    s.on = vec4<f32>(line.size.z, across * line.size.x, line.size.x, line.size.w);
+    s.out = (leaves.now * vec4<f32>(round_the_ship(cross(aside, along), leaf.place.xy), 0.0)).xyz;
+    s.on = vec4<f32>(line.size.z, across * line.film.z, line.film.z, line.size.w);
     s.which = vec2<u32>(crown, u32(leaf.place.w));
+    s.layers = line.film.z / max(line.size.x, 0.01);
     return s;
 }
 
@@ -142,17 +152,27 @@ fn vs_leaf(@builtin(vertex_index) i: u32, leaf: Leaf) -> Seen {
 // sides of a box with holes.
 @vertex
 fn vs_keel(@builtin(vertex_index) i: u32, leaf: Leaf) -> Seen {
+    return box_side(i, leaf, leaves.lines[u32(leaf.place.z) * LINES + corner_of(i, 4u).x], 0.5);
+}
+
+// The sleeve it slides out of, a closed box round its foot, open at its end.
+@vertex
+fn vs_sleeve(@builtin(vertex_index) i: u32, leaf: Leaf) -> Seen {
+    return box_side(i, leaf, leaves.lines[CROWNS * LINES + u32(leaf.place.z) * SLEEVE + corner_of(i, 4u).x], 4.0);
+}
+
+// A corner of a box round the keel's line, its near side `behind` metres behind the film.
+fn box_side(i: u32, leaf: Leaf, line: Line, behind: f32) -> Seen {
     let crown = u32(leaf.place.z);
     let c = corner_of(i, 4u);
-    let line = leaves.lines[crown * LINES + c.x];
     // Round the box: on the film to the one side, on the star's side, and back. A side's own two corners.
     let side = (i / 6u) % 4u;
     let corner = side + (c.y - (i / 6u) % 4u);
     var ring = array<vec2<f32>, 5>(vec2<f32>(-1.0, 0.0), vec2<f32>(1.0, 0.0), vec2<f32>(1.0, 1.0), vec2<f32>(-1.0, 1.0), vec2<f32>(-1.0, 0.0));
     var outs = array<vec2<f32>, 4>(vec2<f32>(0.0, -1.0), vec2<f32>(1.0, 0.0), vec2<f32>(0.0, 1.0), vec2<f32>(-1.0, 0.0));
     let q = ring[corner];
-    // Half a metre behind the film, so that the two never fight for a pixel.
-    let deep = 0.5 + q.y * line.keel.x;
+    // A little behind the film, so that the two never fight for a pixel.
+    let deep = behind + q.y * line.keel.x;
     let to_star = vec2<f32>(line.now.w, -line.now.z);
     let to_star_before = vec2<f32>(line.before.w, -line.before.z);
     let at = vec3<f32>(line.now.xy + to_star * deep, q.x * line.keel.y);
@@ -163,6 +183,7 @@ fn vs_keel(@builtin(vertex_index) i: u32, leaf: Leaf) -> Seen {
     let wide = select(line.keel.x, 2.0 * line.keel.y, side % 2u == 0u);
     s.on = vec4<f32>(line.keel.z, f32(corner - side) * wide, wide, line.size.z);
     s.which = vec2<u32>(crown, side);
+    s.layers = 1.0;
     return s;
 }
 
@@ -192,9 +213,10 @@ fn any_of(a: i32, b: i32, c: i32) -> vec3<f32> {
     return vec3<f32>(v >> vec3<u32>(8u)) / 16777216.0;
 }
 
-// Half as wide as the leaf is `along` metres from its foot, for the drawing of the fields.
+// Half as wide as the whole leaf is `along` metres from its foot, for the drawing of the fields.
 fn half_wide(crown: u32, along: f32) -> f32 {
-    let x = pow(clamp(along / leaves.crowns[crown].glows.w, 0.0, 1.0), 1.0 / ROWS_BUNCH) * f32(PIECES);
+    let c = leaves.crowns[crown];
+    let x = pow(clamp((along - c.glows.w) / c.out.x + 1.0, 0.0, 1.0), 1.0 / ROWS_BUNCH) * f32(PIECES);
     let i = min(u32(x), PIECES - 1u);
     return mix(leaves.lines[crown * LINES + i].keel.w, leaves.lines[crown * LINES + i + 1u].keel.w, x - f32(i));
 }
@@ -277,6 +299,10 @@ fn fs_leaf(s: Seen) -> FragOut {
     let foot = max(foot_along, foot_across);
     let rise = own - 0.95 * d + 0.00016 * d * d;
     let foot_rise = max(fwidth(rise), 1.0e-4);
+    // Which way across the leaf is, for the folds; and how far a place is really from its keel and its edge while it is folded.
+    let across = cross(dpdy(s.at), s.out) * dpdx(s.on.y) + cross(s.out, dpdx(s.at)) * dpdy(s.on.y);
+    let layers = max(s.layers, 1.0);
+    let foot_real = foot_across / layers;
 
     // THE FIELDS: rows that rise like a feather's from the keel, each parted into one to four columns.
     let field = c.afar.w;
@@ -332,11 +358,11 @@ fn fs_leaf(s: Seen) -> FragOut {
     let cells = s.on.w * mix(covered, strips, 1.0 - smoothstep(0.02, 0.12, foot_across));
 
     // ITS EDGE wears slanted stripes, for it moves. The keel stands behind its middle, and at the foot it is all stem.
-    let rim = covers(half - d, leaves.parts.z, foot_across);
+    let rim = covers((half - d) / layers, leaves.parts.z, foot_real);
     let slant = fract((own + d) / leaves.parts.w);
     let stripes = mix(select(leaves.stripe_b.rgb, leaves.stripe_a.rgb, slant < 0.5), 0.5 * (leaves.stripe_a.rgb + leaves.stripe_b.rgb), smoothstep(0.2, 0.7, foot / leaves.parts.w));
     let stem = 1.0 - smoothstep(60.0, 260.0, 2.0 * half);
-    let keel = covers(d, 16.0 + 20.0 * (1.0 - clamp(own / c.glows.w, 0.0, 1.0)), foot_across);
+    let keel = covers(d / layers, 16.0 + 20.0 * (1.0 - clamp(own / c.glows.w, 0.0, 1.0)), foot_real);
     let open = (1.0 - 0.95 * lead) * (1.0 - 0.75 * tape) * (1.0 - 0.8 * keel) * clear * (1.0 - stem);
 
     // WHICH SIDE of it the eye is on, and which the star.
@@ -346,6 +372,12 @@ fn fs_leaf(s: Seen) -> FragOut {
     var n = select(-out, out, bow_side);
     let aside = normalize(cross(n, vec3<f32>(0.291, 0.732, 0.616)));
     n = normalize(n + aside * bulge.x + cross(n, aside) * bulge.y);
+    // Folded, it lies to and fro in lanes of a strong tape's width, each leaning against the next as far as the folding goes.
+    let folded = 1.0 - 1.0 / layers;
+    if (folded > 0.001) {
+        let lean = select(-1.0, 1.0, fract(s.on.y / (2.0 * leaves.film.y)) < 0.5) * (1.0 - smoothstep(0.3, 1.0, foot_across / leaves.film.y));
+        n = normalize(n * (1.0 - 0.8 * folded) + normalize(across + n * 1.0e-6) * lean * folded);
+    }
     let star = camera.true_sun.xyz;
     let light = star_light() / PI;
     let falls = dot(n, star);
@@ -356,16 +388,18 @@ fn fs_leaf(s: Seen) -> FragOut {
     // glows as a church window does.
     let ahead = max(dot(-to_eye, star), 0.0);
     let lets = film_t * (1.0 - cells);
+    // Through several layers the color is deeper and the light less.
+    let deeper = pow(max(glass, vec3<f32>(0.02)), vec3<f32>(0.5 * (min(layers, 8.0) - 1.0)));
     let through = max(-falls, 0.0) * lets * open * (0.55 + 1.6 * pow(ahead, 14.0) + 5.0 * pow(ahead, 190.0)) * (0.35 + 0.65 * face) * 1.6;
     // LIGHT ON IT: the film's own color, darker where cells are, and the star in its skin.
     let halfway = normalize(star + to_eye);
     let mirrored = pow(max(dot(n, halfway), 0.0), 160.0) * 6.0 * (0.04 + 0.96 * pow(1.0 - max(dot(halfway, to_eye), 0.0), 5.0));
     let dark_cells = vec3<f32>(0.015, 0.02, 0.05);
     let skin = mix(0.34 * glass + 0.03, dark_cells, 0.85 * cells) * open + vec3<f32>(0.05) * (1.0 - open);
-    var seen = light * (glass * through + max(falls, 0.0) * (skin + vec3<f32>(mirrored * open)));
+    var seen = light * (glass * deeper * through + max(falls, 0.0) * (skin + vec3<f32>(mirrored * open)));
     // Its own paint: the stripes, the number, the stem.
     let tall = leaves.stripe_a.w;
-    let mark = number_on(vec2<f32>(select(s.on.y, -s.on.y, bow_side), own - leaves.stripe_b.w * c.glows.w), u32(leaf) + 1u, tall, foot);
+    let mark = number_on(vec2<f32>(select(-s.on.y, s.on.y, bow_side), own - leaves.stripe_b.w * c.glows.w), u32(leaf) + 1u, tall, foot);
     let painted = light * (max(falls, 0.0) + 0.12 * max(-falls, 0.0));
     let steel = vec3<f32>(0.55, 0.41, 0.22);
     seen = mix(seen, painted * steel, stem);
@@ -415,4 +449,17 @@ fn fs_keel(s: Seen) -> FragOut {
     // A round tube shows the star some of its skin whichever way its side of the truss looks.
     let falls = 0.35 + 0.65 * max(dot(select(-n, n, dot(n, to_eye) > 0.0), star), 0.0);
     return drawn(star_light() / PI * falls * vec3<f32>(0.62, 0.60, 0.56), s);
+}
+
+@fragment
+fn fs_sleeve(s: Seen) -> FragOut {
+    // Bands of bronze and of bright steel, eight along it.
+    let band = fract(0.5 * s.on.x);
+    let foot = max(fwidth(0.5 * s.on.x), 1.0e-4);
+    let bronze = mix(select(0.0, 1.0, band < 0.5), 0.5, smoothstep(0.3, 1.0, foot));
+    let paint = mix(vec3<f32>(0.62, 0.60, 0.56), vec3<f32>(0.55, 0.41, 0.22), bronze);
+    let to_eye = -normalize(s.at);
+    let n = normalize(s.out);
+    let falls = max(dot(select(-n, n, dot(n, to_eye) > 0.0), camera.true_sun.xyz), 0.0);
+    return drawn(star_light() / PI * (0.04 + falls) * paint, s);
 }

@@ -6,7 +6,7 @@
 > `grep -i <word> docs/ai/code-map.md` before searching the source. Features (what a person can do)
 > are in `docs/FEATURES.md`; pages in `docs/PAGES.md`.
 
-2711 Rust files (1,194,410 lines) under `src/` and `crates/*/src/`; 259 JavaScript files (151,579 lines) under `web/`.
+2711 Rust files (1,194,561 lines) under `src/` and `crates/*/src/`; 259 JavaScript files (151,579 lines) under `web/`.
 
 ## Folders
 
@@ -449,7 +449,7 @@
 - `drums.rs` (544): `data/ship/drums.ron`: the generated ship the world shows, where it stands in the ship's frame, and the patch tree's settings for drawing its shell (docs/design/ship-geometry.md section 9, rung 1;... Main items: PatchSettings, FarPlots, DrawnMember, Lineup, RoleMaterial, Drums, DRUMS_FILE, PATCH_IDLE_FRAMES.
 - `fibonacci.rs` (2029): Room layout generator. Main items: LayoutStyle, WallKind, WallSet, OpeningKind, Opening, RoomConfig, HomesteadLayout, TrimProfiles (+16 more).
 - `finds.rs` (531): FIND ABOARD (Maps increment 4, rungs 1 and 2, 2026-12-20; docs/design/maps-zoom-to-anything.md, "Increment 4: finding your way aboard"). Main items: FindKind, Find, Thing, Hangar, FindInputs, ship_things, things_of, hangars (+11 more).
-- `flights.rs` (491): CAMERA FLIGHTS ROUND THE SHIP (2026-12-26, master plan 1.33 rung 1): `data/cinema/`, one file a flight, for a text editor. Main items: Flight, Leg, Way, Row, Around, Shot, DIR.
+- `flights.rs` (502): CAMERA FLIGHTS ROUND THE SHIP (2026-12-26, master plan 1.33 rung 1): `data/cinema/`, one file a flight, for a text editor. Main items: Flight, Opens, Leg, Way, Row, Around, Shot, DIR.
 - `floor.rs` (521): THE FLOOR LAID FLAT (2026-12-23, docs/design/ship-generator.md section 11; the operator: "Let's make every plot assignable."): the whole floor of a ring as one level plane, and the ring it really is. Main items: Plate, Pose, Floor, round_the_axis, HOME.
 - `gardens.rs` (1200): GARDEN PLANS: what fills a home's garden, as data (2026-12-20; docs/design/home-grid.md section 13, "Homes that differ", and its rung 9, "Real plants on the topside"). Main items: GardenPlan, GroundArea, BedBlock, Planting, TrainedRow, Border, Piece, Placed (+12 more).
 - `greenhouse.rs` (543): REAL GREENHOUSES (2026-12-22; docs/design/home-grid.md section 13.1): a glass roof pitched on bars over a slab that says it is a greenhouse's (`FloorSlab::greenhouse`), and glass walls that stand o... Main items: Builds, Build, Ridge, GreenhouseRoof, House, WallLine, Gap, roofs (+4 more).
@@ -534,7 +534,7 @@
 ## crates/humanity-ship/src/leaves_and_armor/
 
 - `armor.rs` (132): `data/ship/armor_lotus.ron`: the petals of steel round the open bow. Main items: ArmorLotus, PetalRow, PetalOutline.
-- `flower.rs` (285): `data/ship/flower.ron`: the big leaves of colored film before the disc. Main items: Flower, Hinge, Crown, Outline, Spoon, Position, Keel, Film (+3 more).
+- `flower.rs` (364): `data/ship/flower.ron`: the big leaves of colored film before the disc. Main items: Flower, Hinge, Crown, Outline, Spoon, Position, Keel, Film (+5 more).
 - `lamps.rs` (229): `data/ship/outside_lamps.ron`: the lamps on the ship's outside. Main items: OutsideLamps, LampKind, LampLook, LampString, Edge, ShipEdges, Hangs, Lamp.
 - `look.rs` (158): `data/ship/outside_look.ron`: the colors of the leaves and the armor by day, and what they glow in on the dark side. Main items: Color, OutsideLook, LeafLook, ArmorLook, Glow, Waves, Stripes, MovingStripes (+3 more).
 - `mod.rs` (151): THE LEAVES AND THE ARMOR: what stands on a ship's three still rings, and what it wears (master plan 1.31, chosen 2026-12-26; docs/design/outside-spec-sheet.md). Main items: LeavesAndArmor, Skin, FILES.
@@ -927,7 +927,7 @@
 - `base_line.rs` (295): The game's line to its base service (docs/design/base-service.md, rung 1 piece 1a, 2026-12-15). Main items: start, pump.
 - `bed_probe.rs` (204): THE BED PROBE: a road's cross-section and a building's footing, read out for the rig (whole-Earth maps, the rung between 2 and 3, 2026-11-09; docs/design/whole-earth-maps.md 6.1 and 6.2). Main items: parse, report, write_report, REPORT_PATH.
 - `bg_connections.rs` (1045): Background relay connections pump (multi-connection stage 3). Main items: pump_background_connections, link_frame, redial_due, erased_link, given_at, bg_begin_fetch, bg_resync, bg_dm_new (+2 more).
-- `big_leaves.rs` (107): THE BIG LEAVES, the engine's half (master plan 1.31 and 1.33 rung 4): where the 39 leaves of the world ship stand this frame. Main items: State, Pin, before_scene, reach_m, json.
+- `big_leaves.rs` (117): THE BIG LEAVES, the engine's half (master plan 1.31 and 1.33 rung 4): where the 39 leaves of the world ship stand this frame. Main items: State, Pin, before_scene, reach_m, json.
 - `block.rs` (1141): Block (step C of docs/design/blocking-and-safe-mode.md, section 10d, 2026-10-09): the native client's half that touches the app state and the socket. Main items: blocked_line, unblocked_line, ensure_block_list, is_blocked, blocked_since, date_for, hides_player, blockable (+18 more).
 - `body_probe.rs` (253): What the dev IPC reports of the player's body (2026-10-20): health, the wounds on it, and the landings the walk handed to it. Main items: health, wounds, vitals_json, falls_core, planet_climb_m_s, planet_walk, falls_json, parse_illness_mode.
 - `boot_ledger.rs` (177): The machine-wide boot ledger, the game's own half (2026-11-14). Main items: EngineBoot, ledger_path, worktree_name, checkout_of, iso_utc, append, engine_writes, LEDGER_OWNER_ENV (+3 more).
@@ -2417,7 +2417,7 @@
 - `atmo_luts.rs` (450): The light of the air: what the sky looks like, worked out from where the Sun stands (Hillaire, "A Scalable and Production Ready Sky and Atmosphere Rendering Technique", 2020; the curved air and ozo... Main items: AirParams, SkyLight, sun_share, edge_mu, ms_u_to_mu, ms_mu_to_u, to_table, from_table (+18 more).
 - `atmosphere.rs` (413): Analytic atmosphere scattering: the Rust mirror of the WGSL math. Main items: near_haze_scale, shell_packing, erfcx, chapman, od_to_space, rayleigh_phase, hg_phase, rayleigh_beta (+6 more).
 - `bc7.rs` (497): BC7 TEXTURES (2026-11-10, the look's garment textures; docs/design/character-animation.md section 16): the DDS files our converter writes (`scripts/gen-makehuman-look.js` through `scripts/lib/bc7.j... Main items: Bc7File, decode_block, decode_level, level_bytes, read_dds, PARTITIONS2, ANCHORS2.
-- `big_leaves.rs` (394): THE BIG LEAVES (master plan 1.31 and 1.33 rung 4): the 39 leaves of colored solar film round the ship, and their keels. Main items: BigLeaves, Stand, CROWNS.
+- `big_leaves.rs` (414): THE BIG LEAVES (master plan 1.31 and 1.33 rung 4): the 39 leaves of colored solar film round the ship, and their keels. Main items: BigLeaves, Stand, CROWNS.
 - `billboard_bake.rs` (4913): Automated billboard sprite baker (v0.959, operator call 2026-07-25: "bake our own... Main items: BakeMode, BakePart, BakeCpuModel, ClusterSpriteImage, BakeReport, CpuSprite, proc_key, crown_depth_extinction (+16 more).
 - `bloom.rs` (359): GLOW AROUND BRIGHT LIGHTS (bloom, rebuilt 2026-12-22; docs/design/renderer-roadmap.md rung 5b). Main items: BloomLook, BloomPass, BloomChain, Bloom, base_size, levels_for, chain_bytes, level_weights (+3 more).
 - `bounced_light_detail.rs` (563): BOUNCED LIGHT DETAIL (2026-10-20): Settings > Graphics > Light and sky. Main items: DetailLevel, AdapterMemory, probe_memory_bytes, memory_words, mb_words, atlas_max_probes, parse_detail_levels, detail_levels (+12 more).

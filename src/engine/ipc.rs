@@ -2402,8 +2402,8 @@ pub(crate) fn poll_showcase_request(state: &mut EngineState) {
         };
         log::info!("Showcase: clear_vessels -> {t}");
     }
-    // {"big_leaves":"1.5"}: the ship's leaves in that position (0 back, 1 straight out, 2 cupped), "off" none, "auto" as they
-    // stand by themselves (engine/big_leaves.rs).
+    // {"big_leaves":"0.4"}: the ship's leaves so far open, 0 in their sleeves to 1 cupped; "out", "back" or "cup" in that
+    // position, "off" none, "auto" as they stand by themselves (engine/big_leaves.rs).
     if let Some(t) = grab("big_leaves") {
         state.big_leaves.pin = crate::engine::big_leaves::Pin::of(&t);
         log::info!("Showcase: big_leaves -> {t}");

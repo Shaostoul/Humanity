@@ -2,8 +2,8 @@
 //! Their shape is data/ship/flower.ron (humanity_ship's leaves_and_armor/), their colors data/ship/outside_look.ron, how they
 //! are drawn renderer/big_leaves.rs.
 //!
-//! WHICH POSITION: the everyday one of the file, cupped round the rings; a camera flight has its own along the way
-//! (data/cinema/, `leaves`); a rig's {"big_leaves":"1.5"} stands over both, and "off" draws none.
+//! HOW THEY STAND: in the everyday position of the file, cupped round the rings; on a camera flight that has them open, as far
+//! open as the flight says at that second (data/cinema/, `leaves`); and a rig's {"big_leaves":"0.4"} stands over both.
 //!
 //! Only for the eye: nothing collides with a leaf, nothing is saved, and nothing of them is sent.
 
@@ -17,24 +17,28 @@ use crate::renderer::big_leaves::Stand;
 pub(crate) struct State {
     /// The files as read; None until they are asked for, and again when one was saved.
     parts: Option<LeavesAndArmor>,
-    /// A rig's position, or none of them at all.
+    /// What a rig wants of them.
     pub pin: Pin,
 }
 
-#[derive(Debug, Clone, Copy, PartialEq, Default)]
+#[derive(Debug, Clone, PartialEq, Default)]
 pub(crate) enum Pin {
     #[default]
     Free,
-    At(f64),
+    /// So far open on the way to the everyday position.
+    Open(f64),
+    /// In the position of this name.
+    At(String),
     Off,
 }
 
 impl Pin {
-    /// "off", a position of data/ship/flower.ron (0 back, 1 straight out, 2 cupped, and between), or anything else for free.
+    /// "off"; how far they are open, 0 to 1; a position's name in data/ship/flower.ron; or "auto" for free.
     pub(crate) fn of(word: &str) -> Self {
         match word.trim() {
             "off" => Pin::Off,
-            w => w.parse::<f64>().ok().filter(|p| p.is_finite()).map_or(Pin::Free, Pin::At),
+            "auto" | "" => Pin::Free,
+            w => w.parse::<f64>().ok().filter(|p| p.is_finite()).map_or_else(|| Pin::At(w.into()), |p| Pin::Open(p.clamp(0.0, 1.0))),
         }
     }
 }
@@ -61,19 +65,25 @@ pub(crate) fn before_scene(state: &mut EngineState, shut_in: bool) {
     }
     let Some(parts) = state.big_leaves.parts.take() else { return };
     let stands = ring_x(state, &parts).zip(crate::engine::zone_view::plan_to_render(state, None));
-    let position = match state.big_leaves.pin {
-        Pin::Off => None,
-        Pin::At(p) => Some(p),
-        Pin::Free => state.flying.as_ref().and_then(|f| f.leaves_at()).or_else(|| parts.flower.position(&parts.flower.every_day)),
+    let flower = &parts.flower;
+    let every_day = (1.0, flower.every_day.as_str());
+    let (open, to) = match &state.big_leaves.pin {
+        Pin::Open(open) => (*open, flower.every_day.as_str()),
+        Pin::At(to) => (1.0, to.as_str()),
+        _ => state.flying.as_ref().and_then(|f| f.leaves_at()).unwrap_or(every_day),
     };
+    // A name that is none of the file's positions leaves them as they are every day.
+    let to = flower.position(to).or_else(|| flower.position(&flower.every_day)).unwrap_or(0.0);
+    let crowns = flower.opened(open, to);
+    let hidden = shut_in || state.big_leaves.pin == Pin::Off;
     let lit = crate::engine::frame_lock::sun_occlusion_factor(state);
     let clock_s = if state.gui_state.prefs.settings.reduce_motion { 0.0 } else { crate::engine::eye_plate::ring_seconds(state) };
     // How many metres half a pixel is for each metre of distance.
     let half_pixel = 0.5 / crate::engine::zone_view::px_per_rad(state).max(1.0);
     if let Some(gpu) = state.gpu.as_mut() {
-        match (stands, position) {
-            (Some((ring_x, to_render)), Some(position)) if !shut_in => {
-                gpu.renderer.big_leaves.set(&state.camera, half_pixel, &Stand { parts: &parts, ring_x, to_render, position, lit, clock_s })
+        match stands {
+            Some((ring_x, to_render)) if !hidden => {
+                gpu.renderer.big_leaves.set(&state.camera, half_pixel, &Stand { parts: &parts, ring_x, to_render, crowns: &crowns, lit, clock_s })
             }
             _ => gpu.renderer.big_leaves.none(),
         }
@@ -101,6 +111,6 @@ mod tests {
 
     #[test]
     fn a_rigs_word_for_the_leaves() {
-        assert_eq!([Pin::of("off"), Pin::of("1.5"), Pin::of("auto"), Pin::of("nan")], [Pin::Off, Pin::At(1.5), Pin::Free, Pin::Free]);
+        assert_eq!([Pin::of("off"), Pin::of("0.4"), Pin::of("auto"), Pin::of("out")], [Pin::Off, Pin::Open(0.4), Pin::Free, Pin::At("out".into())]);
     }
 }

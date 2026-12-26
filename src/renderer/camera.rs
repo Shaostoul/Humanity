@@ -2093,10 +2093,10 @@ mod uniform_layout_tests {
         // + the TAA tail (2026-11-13): the previous view-projection (64), the jitter row (16) and
         // the hashed-alpha row (16, rung 1b); + the sunline's two rows (32, 2026-12-19); + the
         // lamps' reach (32, 2026-12-22); + the ring's shade (48, 2026-12-22); + the streets' lamps
-        // (128, 2026-12-23, their last two rows 2026-12-24); + the roof's far bars (64, 2026-12-23); + the exposure (16, 2026-12-22); + the wet ground
+        // (128, 2026-12-23, their last two rows 2026-12-24); + the roof's far bars (64, 2026-12-23) and how far each ring has turned (16, 2026-12-26); + the exposure (16, 2026-12-22); + the wet ground
         // and the snow (48, 2026-12-22); + the raised surfaces (48, 2026-12-23); + the sea (32, 2026-12-23) and its waves
         // (128, 2026-12-23); + whose light a place has (32, 2026-12-23).
-        assert_eq!(std::mem::size_of::<CameraUniforms>(), 672 + 14 * 16 + 64 + 16 + 16 + 32 + 32 + 48 + 128 + 64 + 16 + 48 + 48 + 32 + 128 + 32);
+        assert_eq!(std::mem::size_of::<CameraUniforms>(), 672 + 14 * 16 + 64 + 16 + 16 + 32 + 32 + 48 + 128 + 80 + 16 + 48 + 48 + 32 + 128 + 32);
     }
 }
 

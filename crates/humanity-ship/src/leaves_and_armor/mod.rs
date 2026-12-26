@@ -27,7 +27,7 @@ mod still_ring;
 mod tests;
 
 pub use armor::{ArmorLotus, PetalRow};
-pub use flower::{Crown, Flower, Position, Row, ROWS_BUNCH};
+pub use flower::{Crown, Flower, Position, Row, Stands, ROWS_BUNCH};
 pub use lamps::{Edge, Hangs, Lamp, LampKind, OutsideLamps, ShipEdges};
 pub use look::{Color, OutsideLook};
 pub use still_ring::{Carries, Piece, ShipList, Size, StillRing, Turns};

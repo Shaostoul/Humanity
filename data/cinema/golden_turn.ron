@@ -5,9 +5,10 @@
     name: "flight.golden_turn",
     about: "flight.golden_turn_about",
     seconds: 22.0,
-    // The big leaves fan out from all the way back, past the disc, to the cup round the rings: rows of second and position
-    // (data/ship/flower.ron: 0 back, 1 straight out, 2 cupped). The turn goes through a gap between two of them.
-    leaves: [(0.5, 0.0), (18.0, 2.0)],
+    // The big leaves open, one movement along the turn: their keels slide out straight back past the disc until 0.4, then they fan
+    // round to the position `to` of data/ship/flower.ron. Rows of second and how far they are open. Behind the ship the camera looks
+    // into the opening bud; then the leaves sweep past it on both sides.
+    leaves: (to: "cup", rows: [(0.5, 0.0), (7.8, 0.4), (20.5, 1.0)]),
     legs: [
         (from_s: 0.0, takes_over_s: 0.0, way: GoldenSpiral(
             // Degrees round the ship, 0 straight over the first home: which way is up in the picture, and which way the turn goes

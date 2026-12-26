@@ -16,7 +16,8 @@
     first_deg: 6.8755,
 
     // THE HINGE: how far from the ship's middle line, and how far behind the middle of the still ring.
-    hinge: (out_m: 2480.0, behind_ring_m: 20.0),
+    // The hinges stand so far out that a sleeve can lie straight back past the disc's rim, with 35 m between them.
+    hinge: (out_m: 2570.0, behind_ring_m: 20.0),
 
     // THE CROWNS. A leaf is an arc. `leans_deg`: how far it leans at its foot and at its end when it is all the way back,
     // measured from straight out toward the stern. `long_m`: along the arc. `wide_m`: at its widest.
@@ -48,6 +49,15 @@
     every_day: "cup",
     // For a jump they are put away: the film folds up, and the keels slide into their sleeves.
     put_away_hours: 2.5,
+
+    // HOW THEY OPEN, one movement from 0, in their sleeves, to 1, in the position they go to. Until `slid_at` the keels slide
+    // out of sleeves whose feet lean `foot_leans_deg` toward the stern: 90 is straight back along the ship, past the disc. Then
+    // the crowns swing round, the one that stands farthest toward the bow first and each next one `each_later` of the swing's
+    // time after it, so that it runs through the flower as a wave and none passes through another. `film_spreads`: between these
+    // shares of a leaf's own swing its film unfolds; folded it is a strip `folded_half_m` wide on each side of the keel.
+    // `hours`: to slide out, and to swing as far as the cup.
+    // `node opening.js`, beside cup.js, looks whether two leaves meet on the way.
+    opening: (slid_at: 0.4, foot_leans_deg: 90.0, each_later: 0.15, film_spreads: (0.25, 0.9), folded_half_m: 36.0, hours: (2.5, 4.3)),
 
     // THE KEEL on the leaf's star side: a truss of four tubes, this deep at its foot and at its end, half as wide as
     // `half_wide_m` at most and `half_wide_share` of its depth. The sleeve it slides into is this long, one for each crown.

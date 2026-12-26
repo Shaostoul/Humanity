@@ -40,11 +40,19 @@ pub struct Flight {
     /// from there, so a flight looks the same every time.
     #[serde(default)]
     pub ring_deg: f64,
-    /// Where the big leaves stand along the way: rows of second and position (data/ship/flower.ron `positions`: 0 back, 1 straight
-    /// out, 2 cupped). Empty: as they stand every day.
+    /// How the big leaves open along the way. Without it they stand as they do every day.
     #[serde(default)]
-    pub leaves: Vec<(f64, f64)>,
+    pub leaves: Option<Opens>,
     pub legs: Vec<Leg>,
+}
+
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct Opens {
+    /// The position they open to, one of data/ship/flower.ron `positions`.
+    pub to: String,
+    /// Second, and how far they are of the whole movement: 0 in their sleeves, 1 in that position.
+    pub rows: Vec<(f64, f64)>,
 }
 
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
@@ -262,12 +270,12 @@ impl Flight {
         t + self.ring_deg / 360.0 * round_s
     }
 
-    /// Where the big leaves stand at second `t`, never past a row's; None when the file says nothing of them.
+    /// How far the big leaves have opened at second `t`; None when the file says nothing of them.
     pub fn leaves_at(&self, t: f64) -> Option<f64> {
-        let (first, last) = (self.leaves.first()?, self.leaves.last()?);
-        let Some(w) = self.leaves.windows(2).find(|w| t >= w[0].0 && t < w[1].0) else { return Some(if t < first.0 { first.1 } else { last.1 }) };
-        let s = (t - w[0].0) / (w[1].0 - w[0].0);
-        Some(w[0].1 + (w[1].1 - w[0].1) * s * s * (3.0 - 2.0 * s))
+        let rows = &self.leaves.as_ref()?.rows;
+        let (first, last) = (rows.first()?, rows.last()?);
+        let Some(w) = rows.windows(2).find(|w| t >= w[0].0 && t < w[1].0) else { return Some(if t < first.0 { first.1 } else { last.1 }) };
+        Some(w[0].1 + (w[1].1 - w[0].1) * (t - w[0].0) / (w[1].0 - w[0].0))
     }
 
     /// The picture at second `t`.
@@ -303,8 +311,8 @@ impl Flight {
         if !(0.5..=600.0).contains(&self.seconds) {
             return Err("a flight takes half a second to 600".into());
         }
-        if self.leaves.windows(2).any(|w| !(w[0].0 < w[1].0)) || self.leaves.iter().any(|(t, p)| !t.is_finite() || !(0.0..=9.0).contains(p)) {
-            return Err("leaves are rows of a second and a position of data/ship/flower.ron, each second later than the one before".into());
+        if self.leaves.as_ref().is_some_and(|l| l.rows.is_empty() || l.rows.windows(2).any(|w| !(w[0].0 < w[1].0)) || l.rows.iter().any(|(t, p)| !t.is_finite() || !(0.0..=1.0).contains(p))) {
+            return Err("leaves need rows of a second and of how far they are open, 0 to 1, each second later than the one before".into());
         }
         if !self.ring_deg.is_finite() {
             return Err("ring_deg is a number of degrees".into());
@@ -370,7 +378,10 @@ mod tests {
                         let t = i as f64 * step;
                         let (a, b) = (f.shot(t, &at(&f, t)), f.shot(t + step, &at(&f, t + step)));
                         assert!(a.at.is_finite() && a.turn.is_finite() && a.lens_deg.is_finite(), "{} at {t}", f.id);
-                        (b.turn * a.turn.inverse()).to_scaled_axis() / step
+                        // The short way round: a turn and its opposite are the same.
+                        let d = b.turn * a.turn.inverse();
+                        let short = if d.w < 0.0 { -d } else { d };
+                        short.to_scaled_axis() / step
                     })
                     .collect();
                 let most = turns.iter().map(|w| w.length().to_degrees()).fold(0.0, f64::max);
@@ -388,7 +399,6 @@ mod tests {
     fn no_flight_goes_through_a_leaf() {
         use crate::leaves_and_armor::LeavesAndArmor;
         let flower = LeavesAndArmor::load(data()).0.flower;
-        let every_day = flower.position(&flower.every_day).expect("a position there is");
         let (plan, ..) = crate::ring_plots::world_plan(data()).expect("the world ship");
         let ring_x = plan.rings.last().unwrap().x1 + LeavesAndArmor::load(data()).0.ring.gap_m / 2.0;
         around(|at| {
@@ -397,12 +407,13 @@ mod tests {
                 for i in 0..(f.seconds * 20.0) as usize {
                     let t = i as f64 / 20.0;
                     let eye = f.shot(t, &at(&f, t)).at;
-                    let deg = flower.turn_deg(f.leaves_at(t).unwrap_or(every_day));
+                    let to = f.leaves.as_ref().map_or(&flower.every_day, |l| &l.to);
+                    let stands = flower.opened(f.leaves_at(t).unwrap_or(1.0), flower.position(to).expect("a position there is"));
                     let mut near: Option<(f64, (usize, usize), f64, bool)> = None;
                     for crown in 0..flower.crowns.len() {
                         // The corners of one leaf, each with the way toward the bow there, and whether it is no edge.
                         let mut corners = Vec::new();
-                        for (i, row) in flower.rows(crown, deg, 48).enumerate() {
+                        for (i, row) in flower.rows(crown, stands[crown], 48).enumerate() {
                             let (sl, cl) = det_math::sin_cos(row.on.lean);
                             corners.extend((-8..=8).map(|j: i32| (DVec3::from(row.place(f64::from(j) / 8.0)), DVec3::new(-cl, sl, 0.0), i > 0 && i < 48 && j.abs() < 8)));
                         }

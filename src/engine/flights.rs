@@ -79,9 +79,9 @@ pub(crate) fn start(state: &mut EngineState, id: &str) -> Result<f64, String> {
 }
 
 impl Flying {
-    /// Where the big leaves stand in this picture; None when the flight says nothing of them.
-    pub(crate) fn leaves_at(&self) -> Option<f64> {
-        self.flight.leaves_at(self.shown_s)
+    /// How far the big leaves have opened in this picture, and to which position; None when the flight says nothing of them.
+    pub(crate) fn leaves_at(&self) -> Option<(f64, &str)> {
+        Some((self.flight.leaves_at(self.shown_s)?, &self.flight.leaves.as_ref()?.to))
     }
 }
 

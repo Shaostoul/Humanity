@@ -22,7 +22,8 @@ fn big_leaves_the_shader_reads_and_counts_as_this_file_does() {
         format!("const ACROSS: u32 = {ACROSS}u;"),
         format!("const CROWNS: u32 = {CROWNS}u;"),
         format!("const ROWS_BUNCH: f32 = {};", humanity_ship::leaves_and_armor::ROWS_BUNCH),
-        format!("lines: array<Line, {}>", CROWNS * LINES),
+        format!("const SLEEVE: u32 = {SLEEVE}u;"),
+        format!("lines: array<Line, {ALL_LINES}>"),
         format!("glass: array<vec4<f32>, {GLASS}>"),
         "0.75 * pow(max(a, 1.0e-6), 1.35) + 0.25 * a * a".into(),
     ] {
@@ -34,14 +35,14 @@ fn big_leaves_the_shader_reads_and_counts_as_this_file_does() {
     assert_eq!(span as usize, TOLD);
 }
 
-/// The leaves of the ship lying along x, looked at from `eye` along -z.
-fn seen_from(eye: Vec3, position: f64) -> BigLeaves {
+/// The leaves of the ship lying along x, so far open, looked at from `eye` along -z.
+fn seen_from(eye: Vec3, open: f64) -> BigLeaves {
     let mut camera = Camera::new();
     camera.position = eye;
     (camera.yaw, camera.pitch) = (0.0, 0.0);
     let mut b = BigLeaves::default();
     let parts = parts();
-    b.set(&camera, 0.5 / 1400.0, &Stand { parts: &parts, ring_x: 0.0, to_render: Pose::NONE, position, lit: 1.0, clock_s: 1.8e9 });
+    b.set(&camera, 0.5 / 1400.0, &Stand { parts: &parts, ring_x: 0.0, to_render: Pose::NONE, crowns: &parts.flower.opened(open, 2.0), lit: 1.0, clock_s: 1.8e9 });
     b
 }
 
@@ -54,15 +55,15 @@ fn big_leaves_are_drawn_when_seen_and_finer_when_near() {
     let near = seen_from(Vec3::new(0.0, 0.0, 17_000.0), 1.0);
     assert!(!near.levels[0].is_empty() && !near.keels.is_empty() && near.drawn().0 <= 39);
     let told = near.told.expect("something to draw");
-    assert!(near.lines.len() == CROWNS * LINES && near.lines.iter().all(|l| [l.now, l.before, l.size, l.keel].iter().flatten().all(|v| v.is_finite())), "every number is one");
+    assert!(near.lines.len() == ALL_LINES && near.lines.iter().all(|l| [l.now, l.before, l.size, l.film, l.keel].iter().flatten().all(|v| v.is_finite())), "every number is one");
     assert!((told.waves[3] as f64) < told.waves[0] as f64 * 1000.0, "the waves' clock is wrapped");
     assert!(told.crowns.iter().all(|c| (c.glass[GLASS - 1][3] - 1.0).abs() < 1.0e-5), "the colors' shares are all of it");
 }
 
 /// PICTURES OF THE LEAVES WITHOUT THE GAME: no ship between them, no planet, no stars, only the glass and its keels in the light
 /// of space, as the game's own pass draws them, through its tone curve. In reading order: cupped from the side; cupped from ahead
-/// with the star behind them; straight out from behind; all the way back; 45 m from the glass; the number; the star's side with
-/// its keel; ahead of them in a planet's shadow.
+/// with the star behind them; straight out from behind; half slid out of their sleeves; fanning out, seen from behind and from
+/// beside; 45 m from the glass; the number; the star's side with its keel; ahead of them in a planet's shadow.
 ///
 ///     gh workflow run pictures.yml --ref <branch> -f names="big_leaves"      tests/snapshots/big_leaves.png
 #[test]
@@ -87,16 +88,20 @@ fn snapshot_big_leaves() {
     let number_at = f64::from(parts.look.numbers.on_leaf.at);
     let (glass, number, keel) = (on(0, 3, 0.5, 0.35, 1.0), on(0, 3, number_at, 0.0, 1.0), on(0, 3, 0.45, 0.0, 1.0));
     let ship = Vec3::new(-3000.0, 0.0, 0.0);
-    // The eye, what it looks at, the leaves' position, the lens, how much of the star there is, what light is multiplied by.
+    let (out, cup) = (1.0, 2.0);
+    // The eye, what it looks at, how far open the leaves are to which position, the lens, how much of the star there is, what light
+    // is multiplied by.
     let views = [
-        (Vec3::new(-3000.0, 5000.0, 30_000.0), ship, 2.0, 50.0, 1.0, 1.0),
-        (Vec3::new(-30_000.0, 6000.0, 11_000.0), ship, 2.0, 50.0, 1.0, 1.0),
-        (Vec3::new(26_000.0, 9000.0, 14_000.0), Vec3::ZERO, 1.0, 60.0, 1.0, 1.0),
-        (Vec3::new(4000.0, 5000.0, 30_000.0), Vec3::new(4000.0, 0.0, 0.0), 0.0, 50.0, 1.0, 1.0),
-        (glass.0 + glass.1 * 45.0 - glass.2 * 60.0, glass.0, 1.0, 55.0, 1.0, 1.0),
-        (number.0 + number.1 * 900.0 - number.2 * 300.0, number.0, 1.0, 55.0, 1.0, 1.0),
-        (keel.0 - keel.1 * 420.0 - keel.2 * 500.0, keel.0, 1.0, 55.0, 1.0, 1.0),
-        (Vec3::new(-24_000.0, 6000.0, 14_000.0), ship, 1.5, 60.0, 0.0, 2500.0),
+        (Vec3::new(-3000.0, 5000.0, 30_000.0), ship, (1.0, cup), 50.0, 1.0, 1.0),
+        (Vec3::new(-30_000.0, 6000.0, 11_000.0), ship, (1.0, cup), 50.0, 1.0, 1.0),
+        (Vec3::new(26_000.0, 9000.0, 14_000.0), Vec3::ZERO, (1.0, out), 60.0, 1.0, 1.0),
+        (Vec3::new(9000.0, 4000.0, 16_000.0), Vec3::new(4000.0, 0.0, 0.0), (0.22, cup), 50.0, 1.0, 1.0),
+        (Vec3::new(21_000.0, 3000.0, 3000.0), Vec3::ZERO, (0.66, cup), 70.0, 1.0, 1.0),
+        (Vec3::new(3000.0, 5000.0, 27_000.0), Vec3::new(3000.0, 0.0, 0.0), (0.76, cup), 60.0, 1.0, 1.0),
+        (glass.0 + glass.1 * 45.0 - glass.2 * 60.0, glass.0, (1.0, out), 55.0, 1.0, 1.0),
+        (number.0 + number.1 * 900.0 - number.2 * 300.0, number.0, (1.0, out), 55.0, 1.0, 1.0),
+        (keel.0 - keel.1 * 420.0 - keel.2 * 500.0, keel.0, (1.0, out), 55.0, 1.0, 1.0),
+        (Vec3::new(-24_000.0, 6000.0, 14_000.0), ship, (1.0, cup), 60.0, 0.0, 2500.0),
     ];
     let size = wgpu::Extent3d { width: WIDE, height: TALL, depth_or_array_layers: 1 };
     let target = |format| {
@@ -114,7 +119,7 @@ fn snapshot_big_leaves() {
     let targets = [SCENE_FORMAT, taa::MOTION_FORMAT, crate::renderer::near_shade::SHARE_FORMAT, wgpu::TextureFormat::Depth32Float].map(target);
     let seen = targets.each_ref().map(|t| t.create_view(&Default::default()));
     let mut out = image::RgbImage::new(WIDE * 2, TALL * views.len().div_ceil(2) as u32);
-    for (n, (eye, at, position, lens, lit, exposure)) in views.into_iter().enumerate() {
+    for (n, (eye, at, (open, to), lens, lit, exposure)) in views.into_iter().enumerate() {
         let mut camera = Camera::new();
         let look = (at - eye).normalize();
         (camera.position, camera.yaw, camera.pitch) = (eye, look.x.atan2(-look.z), look.y.asin());
@@ -136,7 +141,7 @@ fn snapshot_big_leaves() {
         let group = device.create_bind_group(&wgpu::BindGroupDescriptor { label: None, layout: &layout, entries: &[wgpu::BindGroupEntry { binding: 0, resource: held.as_entire_binding() }] });
         let mut b = BigLeaves::default();
         let half_pixel = f64::from((lens.to_radians() / 2.0).tan()) / f64::from(TALL);
-        b.set(&camera, half_pixel, &Stand { parts: &parts, ring_x: 0.0, to_render: Pose::NONE, position, lit, clock_s: 5.0 });
+        b.set(&camera, half_pixel, &Stand { parts: &parts, ring_x: 0.0, to_render: Pose::NONE, crowns: &parts.flower.opened(open, to), lit, clock_s: 5.0 });
         b.send(device, queue, &layout);
         let mut enc = device.create_command_encoder(&Default::default());
         {

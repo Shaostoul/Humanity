@@ -14,7 +14,7 @@
 
 use glam::{DVec3, Mat4};
 use humanity_ship::floor::Pose;
-use humanity_ship::leaves_and_armor::LeavesAndArmor;
+use humanity_ship::leaves_and_armor::{LeavesAndArmor, Stands};
 
 use super::camera::Camera;
 use super::light::{luminance, LUX_PER_UNIT};
@@ -31,6 +31,11 @@ const LINES: usize = PIECES + 1;
 const ACROSS: usize = 24;
 pub const CROWNS: usize = 3;
 const GLASS: usize = 7;
+/// The lines of a sleeve, how wide and deep it is, metres (study: flower.js), and its bands.
+const SLEEVE: usize = 5;
+const SLEEVE_HALF_M: f64 = 42.0;
+const SLEEVE_DEEP_M: f64 = 154.0;
+const SLEEVE_BANDS: f64 = 8.0;
 /// From how far away its whole keel is less than a hundredth of a pixel's shade, metres.
 const KEEL_TO_M: f64 = 60_000.0;
 /// How far a flat piece of each level is from the round leaf at most, metres: 1080 m of curl over 1500 m, in 12 pieces, 6 and 3.
@@ -42,6 +47,7 @@ struct Line {
     now: [f32; 4],
     before: [f32; 4],
     size: [f32; 4],
+    film: [f32; 4],
     keel: [f32; 4],
 }
 
@@ -51,6 +57,7 @@ struct Crown {
     glass: [[f32; 4]; GLASS],
     afar: [f32; 4],
     glows: [f32; 4],
+    out: [f32; 4],
 }
 
 /// The shader's `Leaves`, all but its lines, which come after it.
@@ -70,7 +77,8 @@ struct Told {
 }
 
 /// All of the shader's `Leaves`, bytes.
-const TOLD: usize = std::mem::size_of::<Told>() + CROWNS * LINES * std::mem::size_of::<Line>();
+const TOLD: usize = std::mem::size_of::<Told>() + ALL_LINES * std::mem::size_of::<Line>();
+const ALL_LINES: usize = CROWNS * (LINES + SLEEVE);
 
 /// One leaf: the sine and cosine of its place round the ship, its crown and number; how coarse it is drawn.
 type Leaf = [f32; 8];
@@ -78,6 +86,7 @@ type Leaf = [f32; 8];
 struct Step {
     leaf: wgpu::RenderPipeline,
     keel: wgpu::RenderPipeline,
+    sleeve: wgpu::RenderPipeline,
     group: wgpu::BindGroup,
     told: wgpu::Buffer,
     leaves: wgpu::Buffer,
@@ -87,7 +96,7 @@ struct Step {
 #[derive(Default)]
 pub struct BigLeaves {
     told: Option<Told>,
-    /// `LINES` for each crown.
+    /// `LINES` for each crown, then `SLEEVE` for each.
     lines: Vec<Line>,
     /// This frame's leaves in view, each level's after the other's, and then the keels.
     leaves: Vec<Leaf>,
@@ -102,8 +111,8 @@ pub struct Stand<'a> {
     /// How far aft the middle of their still ring is in the plan, and the plan of what does not turn in render space.
     pub ring_x: f64,
     pub to_render: Pose,
-    /// Which position they are in (`Flower::turn_deg`).
-    pub position: f64,
+    /// How each crown stands (`Flower::opened`).
+    pub crowns: &'a [Stands],
     /// How much of the star is seen from here, 0 to 1: a planet may stand before it.
     pub lit: f32,
     /// The clock of the glow's waves, seconds.
@@ -191,7 +200,7 @@ fn build(device: &wgpu::Device, camera: &wgpu::BindGroupLayout, most: usize) -> 
             cache: None,
         })
     };
-    Step { leaf: pipeline("vs_leaf", "fs_leaf"), keel: pipeline("vs_keel", "fs_keel"), group, told, leaves }
+    Step { leaf: pipeline("vs_leaf", "fs_leaf"), keel: pipeline("vs_keel", "fs_keel"), sleeve: pipeline("vs_sleeve", "fs_sleeve"), group, told, leaves }
 }
 
 fn four(c: [f32; 3], w: f32) -> [f32; 4] {
@@ -227,6 +236,8 @@ impl BigLeaves {
         if !self.keels.is_empty() {
             pass.set_pipeline(&step.keel);
             pass.draw(0..KEEL_CORNERS, self.keels.clone());
+            pass.set_pipeline(&step.sleeve);
+            pass.draw(0..SLEEVE_CORNERS, self.keels.clone());
         }
     }
 
@@ -241,36 +252,44 @@ impl BigLeaves {
     /// pixel is for each metre of distance.
     pub fn set(&mut self, camera: &Camera, half_pixel: f64, s: &Stand) {
         let (flower, look) = (&s.parts.flower, &s.parts.look);
-        let turn_deg = flower.turn_deg(s.position);
-        let crowns = flower.crowns.len().min(look.leaves.len()).min(CROWNS);
+        let crowns = flower.crowns.len().min(look.leaves.len()).min(s.crowns.len()).min(CROWNS);
         self.leaves.clear();
         self.levels = Default::default();
         self.keels = 0..0;
 
-        let last = std::mem::replace(&mut self.lines, vec![Line::default(); CROWNS * LINES]);
+        let last = std::mem::replace(&mut self.lines, vec![Line::default(); ALL_LINES]);
         let mut told = Told::default();
         let mut lines = Vec::with_capacity(crowns);
         for crown in 0..crowns {
-            let (mut bays, mut from) = (0.0, 0.0);
-            let rows: Vec<_> = flower.rows(crown, turn_deg, PIECES).collect();
+            let stands = s.crowns[crown];
+            let rows: Vec<_> = flower.rows(crown, stands, PIECES).collect();
             let long = flower.crowns[crown].long_m;
             for (i, row) in rows.iter().enumerate() {
                 let deep = flower.keel_deep_m(crown, row.along);
-                bays += (row.along - from) / deep;
-                from = row.along;
                 let (sin, cos) = humanity_core::det_math::sin_cos(row.on.lean);
                 let now = [(s.ring_x + row.on.x) as f32, row.on.r as f32, sin as f32, cos as f32];
+                let (half, curl) = (row.half_m as f32, row.curl_m as f32);
                 let cells = (1.0 - (flower.drawn_out(crown, row.along) - flower.film.cells_to_m) / 260.0 - 0.5).clamp(0.0, 1.0);
                 // Where the drawing counts its columns the stem and the last tip count as the blade beside them.
                 let counted = flower.wide_m(crown, row.along.clamp(0.12 * long, 0.998 * long)) / 2.0;
                 let k = crown * LINES + i;
+                let before = last.get(k).map_or((now, [half, curl]), |l| (l.now, [l.size[0], l.size[1]]));
                 self.lines[k] = Line {
                     now,
-                    before: last.get(k).map_or(now, |l| l.now),
-                    size: [row.half_m as f32, row.curl_m as f32, row.along as f32, cells as f32],
-                    keel: [deep as f32, flower.keel_half_m(crown, row.along) as f32, bays as f32, counted as f32],
+                    before: before.0,
+                    size: [half, curl, row.along as f32, cells as f32],
+                    film: [before.1[0], before.1[1], row.whole_half_m as f32, 0.0],
+                    keel: [deep as f32, flower.keel_half_m(crown, row.along) as f32, flower.keel_bays(crown, row.along) as f32, counted as f32],
                 };
             }
+            for i in 0..SLEEVE {
+                let share = i as f64 / (SLEEVE - 1) as f64;
+                let on = flower.arc(crown, flower.keel.sleeve_m[crown] * share, stands.turn_deg);
+                let (sin, cos) = humanity_core::det_math::sin_cos(on.lean);
+                let (now, k) = ([(s.ring_x + on.x) as f32, on.r as f32, sin as f32, cos as f32], CROWNS * LINES + crown * SLEEVE + i);
+                self.lines[k] = Line { now, before: last.get(k).map_or(now, |l| l.now), keel: [SLEEVE_DEEP_M, SLEEVE_HALF_M, SLEEVE_BANDS * share, 0.0].map(|v| v as f32), ..Default::default() };
+            }
+            told.crowns[crown].out = [stands.out_m as f32, 0.0, 0.0, 0.0];
             let (l, all) = (&look.leaves[crown], look.shares.iter().take(GLASS).sum::<f32>().max(f32::MIN_POSITIVE));
             let mut sum = 0.0;
             for (k, to) in told.crowns[crown].glass.iter_mut().enumerate() {
@@ -335,7 +354,7 @@ impl BigLeaves {
     pub fn drawn(&self) -> (usize, usize) {
         let leaves: usize = self.levels.iter().map(|r| r.len()).sum();
         let film: usize = self.levels.iter().zip(LEVELS).map(|(r, (step, _))| r.len() * corners(step) as usize / 3).sum();
-        (leaves, film + self.keels.len() * KEEL_CORNERS as usize / 3)
+        (leaves, film + self.keels.len() * (KEEL_CORNERS + SLEEVE_CORNERS) as usize / 3)
     }
 }
 
@@ -344,6 +363,7 @@ const fn corners(step: u32) -> u32 {
     (PIECES as u32 / step) * (ACROSS as u32 / step) * 6
 }
 const KEEL_CORNERS: u32 = PIECES as u32 * 4 * 6;
+const SLEEVE_CORNERS: u32 = (SLEEVE as u32 - 1) * 4 * 6;
 
 impl Renderer {
     /// Draw the leaves over `view`. Call when everything solid of the scene is drawn, before its distances are read.

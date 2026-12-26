@@ -30,10 +30,10 @@ const STERN: f64 = 5460.0;
 fn a_leaf_stands_where_the_sums_have_it_in_every_position() {
     let f = shipped().flower;
     let turn = |id: &str| f.turn_deg(f.position(id).unwrap());
-    near("the end of a gold leaf, cupped", f.point(0, 0, f.crowns[0].long_m, 0.0, turn("cup")), [694.410 - STERN, 15515.911, 1870.898]);
-    near("a gold leaf's edge, cupped", f.point(0, 2, 5000.0, 0.7, turn("cup")), [4602.898 - STERN, 2546.322, 6980.290]);
-    near("a violet leaf's edge, straight out", f.point(1, 5, 3000.0, -0.9, turn("out")), [6269.045 - STERN, -4447.876, 3126.003]);
-    near("a rose leaf's edge, back", f.point(2, 12, 6000.0, 1.0, turn("back")), [7570.011 - STERN, 7983.980, 367.952]);
+    near("the end of a gold leaf, cupped", f.point(0, 0, f.crowns[0].long_m, 0.0, turn("cup")), [694.410 - STERN, 15605.264, 1881.672]);
+    near("a gold leaf's edge, cupped", f.point(0, 2, 5000.0, 0.7, turn("cup")), [4602.898 - STERN, 2588.213, 7059.946]);
+    near("a violet leaf's edge, straight out", f.point(1, 5, 3000.0, -0.9, turn("out")), [6269.045 - STERN, -4529.155, 3164.653]);
+    near("a rose leaf's edge, back", f.point(2, 12, 6000.0, 1.0, turn("back")), [7570.011 - STERN, 8073.904, 364.253]);
     for (crown, wide) in [(0, [44.0, 2057.469, 2843.891, 3019.610]), (1, [44.0, 2028.815, 2451.141, 2203.436]), (2, [44.0, 1726.308, 1696.605, 915.107])] {
         for (along, want) in [1000.0, 3000.0, 5000.0, 7000.0].into_iter().zip(wide) {
             assert!((f.wide_m(crown, along) - want).abs() < 0.05, "crown {crown} at {along}: {} for {want}", f.wide_m(crown, along));
@@ -46,7 +46,7 @@ fn a_leaf_stands_where_the_sums_have_it_in_every_position() {
 fn the_lines_across_a_leaf_are_its_shape() {
     let f = shipped().flower;
     for crown in 0..f.crowns.len() {
-        let rows: Vec<_> = f.rows(crown, -31.0, 64).collect();
+        let rows: Vec<_> = f.rows(crown, f.whole(crown, -31.0), 64).collect();
         assert_eq!((rows.len(), rows[0].along), (65, 0.0));
         assert!((rows[64].along - f.crowns[crown].long_m).abs() < 1.0e-6 && rows.windows(2).all(|w| w[1].along > w[0].along));
         for row in &rows {
@@ -56,6 +56,32 @@ fn the_lines_across_a_leaf_are_its_shape() {
             }
         }
     }
+}
+
+/// The opening is the one of opening.js: the keels slide straight back past the disc, their ends first, and then the crown that
+/// ends farthest toward the bow swings first.
+#[test]
+fn the_leaves_open_as_the_sums_have_it() {
+    let f = shipped().flower;
+    let cup = f.position("cup").unwrap();
+    let same = |open: f64, want: [[f64; 3]; 3]| {
+        for (got, want) in f.opened(open, cup).iter().zip(want) {
+            assert!((got.turn_deg - want[0]).abs() < 0.001 && (got.out_m - want[1]).abs() < 0.01 && (got.film - want[2]).abs() < 0.0001, "at {open}: {got:?} for {want:?}");
+        }
+    };
+    same(0.0, [[36.0, 1048.0, 0.0], [44.0, 1011.0, 0.0], [52.0, 1011.0, 0.0]]);
+    same(0.65, [[29.333, 14280.37, 0.0], [12.169, 11013.236, 0.0367], [-15.960, 8261.384, 0.6505]]);
+    same(1.0, [[-54.0, 14280.37, 1.0], [-54.0, 11013.236, 1.0], [-54.0, 8261.384, 1.0]]);
+    let at = |open: f64, crown: usize, leaf: usize, from_foot: f64, across: f64| {
+        let (x, r, side) = f.row(crown, from_foot, &f.opened(open, cup)[crown]).place(across);
+        round(x, r, side, f.theta(crown, leaf))
+    };
+    near("a violet leaf's edge on its way", at(0.8, 1, 3, 4000.0, 0.8), [5366.209 - STERN, -1939.950, 6309.056]);
+    near("a gold leaf's edge, half unfolded", at(0.8, 0, 2, 5000.0, -0.6), [8146.061 - STERN, 3467.520, 5815.100]);
+    // Folded film, straight back beside the others, and the leaf's own end is the first of it to come out.
+    near("a gold keel's side, half out", at(0.2, 0, 6, 3000.0, -1.0), [8465.469 - STERN, -2790.063, 377.395]);
+    let end = f.opened(0.2, cup)[0].out_m;
+    assert!((f.row(0, end, &f.opened(0.2, cup)[0]).along - f.crowns[0].long_m).abs() < 1.0e-6);
 }
 
 #[test]
