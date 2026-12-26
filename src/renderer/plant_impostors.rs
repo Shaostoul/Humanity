@@ -968,9 +968,9 @@ mod tests {
     fn the_copies_are_the_megashaders() {
         let pbr = pbr();
         let mine = DRAW_WGSL.replace("\r\n", "\n");
-        let structs = [("struct CameraUniforms {", "\n};\n")];
+        let structs = [("struct CameraUniforms {", "\n};\n"), ("struct LeafShares {", "\n};\n")];
         let lines = ["const PI: f32 = ", "const AMBIENT_FLOOR: vec3<f32> = ", "const RING_PLANT_SEEN: f32 = ", "const LEAF_THROUGH: u32 = ", "var<private> g_gsaa_kernel: f32 = "];
-        let fns = ["taa_jitter", "taa_hashed", "taa_hash_threshold", "taa_motion", "sun_shown", "ring_up", "key_light_dir", "key_light", "ring_env", "ring_along", "leaves_have", "leaf_passes", "gsaa_roughness", "evaluate_light", "distribution_ggx", "geometry_schlick_ggx", "geometry_smith", "fresnel_schlick"];
+        let fns = ["taa_jitter", "taa_hashed", "taa_hash_threshold", "taa_motion", "sun_shown", "ring_up", "key_light_dir", "key_light", "ring_env", "ring_along", "leaves_have", "leaf_green", "leaf_shares", "gsaa_roughness", "evaluate_light", "distribution_ggx", "geometry_schlick_ggx", "geometry_smith", "fresnel_schlick"];
         for (s, e) in structs {
             assert_eq!(block(&mine, s, e), block(&pbr, s, e), "the impostor's {s} is the megashader's");
         }
@@ -1000,7 +1000,7 @@ mod tests {
             assert!(pbr.contains(&line.replace("in.uv", "in.pack")), "the megashader decodes it the same way: {line:?}");
         }
         // A twig's picture is as dark in the crown as the twig itself, and the bake reads what a corner is told as the near mesh does.
-        for s in ["fn crown_depth_shade(", "struct Corner {", "fn corner_of("] {
+        for s in ["fn crown_depth_shade(", "struct Corner {", "fn corner_of(", "struct LeafCorner {", "fn leaf_corner_of("] {
             assert_eq!(block(&bake, s, "\n}"), block(&pbr, s, "\n}"), "the bake's {s} is the megashader's");
         }
     }
@@ -1160,14 +1160,14 @@ mod tests {
                     let mut normal = [0.0f32; 3];
                     normal[axis] = sign;
                     let (u, v) = ((axis + 1) % 3, (axis + 2) % 3);
-                    let open = crate::renderer::soft_edges::pack_two(0.6, 0.6);
-                    let normal = [crate::renderer::soft_edges::pack_normal(normal.into()), open, open];
                     let base = vs.len() as u32;
                     for (a, b) in [(lo, lo), (hi, lo), (hi, hi), (lo, hi)] {
                         let mut position = face;
                         position[u] = a[u];
                         position[v] = b[v];
-                        vs.push(Vertex { position, normal, uv });
+                        let mut v = Vertex { position, normal, uv };
+                        v.tell_plant([0.6; 4], Default::default());
+                        vs.push(v);
                     }
                     is.extend([0, 1, 2, 0, 2, 3].map(|k| base + k));
                 }

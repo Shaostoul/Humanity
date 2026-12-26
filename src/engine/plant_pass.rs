@@ -720,10 +720,10 @@ mod tests {
         let mut light = [(0.0f32, 0.0f32); 2];
         for (b, a) in before.iter().zip(after) {
             assert_eq!((b.position, b.uv), (a.position, a.uv));
-            let (was, is) = (Vec3::from(b.normal).normalize(), crate::renderer::soft_edges::direction(a));
+            let (was, is) = (Vec3::from(b.normal).normalize(), a.direction());
             assert!(was.dot(is) > 0.9999, "a leaf that looked {was} looks {is}");
             // Open to above, in front of the corner.
-            let open = crate::renderer::leaf_depth::told(a)[0];
+            let open = a.leaf_open()[0];
             let part = (b.position[1] / high * 3.0) as usize;
             if part != 1 {
                 let l = &mut light[usize::from(part > 1)];

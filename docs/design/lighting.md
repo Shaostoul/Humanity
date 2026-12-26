@@ -186,9 +186,9 @@ Not yet: the street lamps cast no shadows, so a person under one has no shadow o
 
 ### 2.4e Leaves and grass (2026-12-25)
 
-A leaf is a thin sheet: what falls on its near side it sends back, and what falls on its far side comes through it. Three things a
+A leaf is a thin sheet: what falls on its near side it sends back, and what falls on its far side comes through it. Four things a
 plant's light was without, each with a switch of its own (`data/lighting/leaves.ron`, `renderer/leaves.rs`; Settings > Graphics >
-Leaves and grass in the light, whose Simplified has none of them; showcase `leaf_light`: `none`, `through`, `shade`, `sheen`, `shade+sheen`):
+Leaves and grass in the light, whose Simplified has none of them; showcase `leaf_light`: `none`, `through`, `shade`, `sheen`, `veins`, `shade+sheen`):
 
 - **Light through a leaf** (`pbr/81-leaves.wgsl`, `g_through`). Until now only a little of the Sun's or the strip's came through, by
   a lobe looked up along one direction, so with the strip overhead a leaf seen from its shaded side had next to nothing. Now the key
@@ -196,7 +196,8 @@ Leaves and grass in the light, whose Simplified has none of them; showcase `leaf
   them: a fresh poplar leaf sends back 0.065, 0.104 and 0.056 of red, green and blue and passes on 0.073, 0.145 and 0.021 (S. Jacquemoud
   and S. L. Ustin, "Modeling leaf optical properties", Figure 1). So a leaf with the light behind it is about as bright as one with the
   light on it, and yellower. That is one kind of leaf: no numbers were found for grass, which is given the same, and for petals 0.8 of
-  their own colour is a choice. The shade of a leaf is looked up once, from the side the light is on, where it was twice.
+  their own colour is a choice. The two sides never give more than the light there is (`leaf_shares`): a petal of a white that would
+  send back 0.83 sends back 0.53 and passes on 0.42. The shade of a leaf is looked up once, from the side the light is on, where it was twice.
 - **Shade inside a plant** (`renderer/leaf_depth.rs`). Every plant was lit as if it saw six tenths of what is round it. Now, when a
   plant's mesh is built, on its worker, the leaves are counted in cells of 6 cm (`inside.cell_m`; coarser in a garden of more than a million
   of them) and the light walked through them along nine directions, from above and then from the ground up, by Beer and Lambert's
@@ -207,6 +208,16 @@ Leaves and grass in the light, whose Simplified has none of them; showcase `leaf
   others 2005). Each blade of a lawn is told the way its own face looks, turned to its two sides so that it shines as a hollow one
   does; it is still lit by mostly the sky's direction, as the ground under it is, so a lawn stays as light where its blades end. The
   wind turns the shine as it bends the blade (`blade_ways`), so a gust runs over a lawn as light.
+- **Ribs and veins** (`renderer/leaf_pictures.rs`, `leaf_look`). The operator, 2026-12-25: "Then leafs have veins and stuff in them. They're
+  not all perfectly opaque, many are translucent." Each kind of leaf or petal can have one picture of 256 by 256 dots, shared by all of its
+  leaves: how thick it is at each place, against an ordinary leaf, and how its upper face rises and falls. Light comes through by
+  Beer and Lambert's law, so twice as thick passes on what a second leaf lets through of the first one's light, a tenth or so: ribs
+  are dark with the light behind them, what lies between is bright and yellower, and with the light on it a rib is the paler one.
+  The ribs stand out by the same picture, sunk on one side and raised on the other (Mikkelsen, "Bump Mapping Unparametrized
+  Surfaces on the GPU", 2010: no corner carries a tangent). A corner says which kind its leaf is and where on it it lies in what is
+  left of its direction's three numbers (`humanity_core::vertex::LeafSpot`), so a corner is as large as it was. All kinds lie side by
+  side in one texture, where a plant's material has no colours of its own to keep, with smaller copies down to a dot a kind. A leaf that
+  names no kind keeps the net of veins worked out in the shader, which now also holds light back, about as much as a second leaf.
 
 The far plants' pictures (`plant_impostor.wgsl`) have the shade in their colours and the light from all round through their green.
 

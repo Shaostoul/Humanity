@@ -24688,9 +24688,9 @@ window.HOS_I18N_EN = {
       "full": "Full",
       "simplified": "Simplified"
     },
-    "leaf_light_hint": "Light comes through a leaf from behind it, from the sky and from lamps too. The leaves deep in a bush are darker than the ones outside, and a lawn is darker under a tree or beside a wall. Leaves and blades of grass shine, so that a gust runs over a lawn as light.",
+    "leaf_light_hint": "Light comes through a leaf from behind it, from the sky and from lamps too, more between its veins than through its ribs. The leaves deep in a bush are darker than the ones outside, and a lawn is darker under a tree or beside a wall. Leaves and blades of grass shine, so that a gust runs over a lawn as light.",
     "leaf_light_level": {
-      "full": "All three: light through the leaves, shade inside a plant, and their shine.",
+      "full": "All of it: light through the leaves, their veins, shade inside a plant, and their shine.",
       "simplified": "Every leaf and blade is lit as if it saw a little more than half of what is round it, with no shine. Faster, and flatter."
     },
     "leaf_light_level_hint": "Choose how plants take the light. The line below says what it takes on this computer now.",

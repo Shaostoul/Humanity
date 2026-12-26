@@ -1469,7 +1469,7 @@ fn fs_surface(in: VertexOutput) -> FragOut {
         // below - see the BUG-060 note there for why the coefficients are
         // what they are and why NO sun-derived term may skip the shadow map.
         if (abs(material.params.w) > 0.5) {
-            leaf_is(normal, albedo, vec4<f32>(0.0));
+            albedo = leaf_is(normal, albedo, 1.0, vec4<f32>(0.0));
             if (!leaves_have(LEAF_THROUGH)) {
                 proc_emissive = proc_emissive + leaf_glow(in.world_position, normal, view_dir, albedo, 0.15, 0.06);
             }
@@ -2686,7 +2686,7 @@ fn fs_vegetation(in: VertexOutput) -> FragOut {
         // (With 81-leaves.wgsl's LEAF_THROUGH the same rule holds: the key light through a card asks its shade.)
         // A card stands for a cluster of leaves and looks outward from it, so what comes through one leaf falls on the next: three
         // tenths of a single leaf's, and less in the core, as it always was.
-        leaf_is(normal, albedo, vec4<f32>(0.0));
+        albedo = leaf_is(normal, albedo, 1.0, vec4<f32>(0.0));
         let cc_through = 0.30 * (0.3 + 0.7 * cc_ao);
         g_through = g_through * cc_through;
         if (!leaves_have(LEAF_THROUGH)) {
@@ -2858,7 +2858,19 @@ fn fs_vegetation(in: VertexOutput) -> FragOut {
             * vec4<f32>(in.world_position - in.wind_offset - obj_model()[3].xyz, 0.0)).xyz;
         let obj_n = normalize((obj_inv * vec4<f32>(normal, 0.0)).xyz);
 
-        if (is_leaf && detail > 0.001) {
+        // Its kind's own ribs and veins, where its corners were told a kind (81-leaves.wgsl); until then the net below.
+        let look = leaf_look(in.own, in.world_position, normal);
+        var thick = look.thick;
+
+        if (is_leaf && look.told) {
+            normal = look.n;
+            albedo = leaf_vein(albedo, thick);
+            // What lies between the veins is never one flat green, and smoother than they are: the wax is scuffed along them.
+            if (detail > 0.001) {
+                albedo = albedo * (1.0 + (fbm(triplanar_uv(obj_p, obj_n) * 70.0) - 0.5) * 0.26 * detail);
+            }
+            roughness = mix(0.9, mix(0.30, 0.55, leaf_rib(thick)), detail);
+        } else if (is_leaf && detail > 0.001) {
             // A leaf-plane coordinate. There is no per-leaf UV to sample, so
             // this projects world position onto the face's dominant axis pair.
             // It is NOT aligned to the midrib -- which is precisely why the
@@ -2879,6 +2891,11 @@ fn fs_vegetation(in: VertexOutput) -> FragOut {
                 vein = vein + smoothstep(0.10, 0.015, voronoi_edge(lp * 170.0)) * 0.45 * micro;
             }
             vein = clamp(vein, 0.0, 1.0);
+
+            // A vein lets less light through than what lies between: about as much as two leaves, one on the other.
+            if (leaves_have(LEAF_VEINS)) {
+                thick = 1.0 + vein * detail;
+            }
 
             // Veins are paler and a little yellower than the lamina between
             // them, and the lamina itself is never one flat green.
@@ -3032,7 +3049,7 @@ fn fs_vegetation(in: VertexOutput) -> FragOut {
         // (~0.19x peak diffuse), and MULTIPLIED BY THE SHADOW MAP - a
         // blade in shadow receives no sun to transmit.
         if (is_leaf) {
-            leaf_is(normal, albedo, in.edges);
+            albedo = leaf_is(normal, albedo, thick, in.edges);
             if (leaves_have(LEAF_SHEEN)) {
                 roughness = min(roughness, camera.leaves[1].x);
             }
@@ -3109,6 +3126,11 @@ fn fs_grass(in: VertexOutput) -> FragOut {
             }
         }
         albedo = clamp(in.inst_data.rgb, vec3<f32>(0.0), vec3<f32>(1.0)) * shade;
+        // A flower of a bed has its kind's ribs and veins, on the way its own face looks.
+        var look = LeafLook(1.0, normal, false);
+        if (is_lawn()) {
+            look = leaf_look(in.own, in.world_position, select(normal, normalize(in.edges.xyz), in.edges.w > 0.5));
+        }
         metallic = 0.0;
         roughness = 0.92;
         emissive_strength = 0.0;
@@ -3126,7 +3148,7 @@ fn fs_grass(in: VertexOutput) -> FragOut {
             // (The planet's grass keeps that glow: nothing yet says how much light comes down between its blades when the Sun is low,
             // and a sward that let all of it through would glow over a dark ground again.)
             if (is_lawn()) {
-                blade_is(normal, in.edges, albedo);
+                albedo = blade_is(normal, vec4<f32>(look.n, in.edges.w), leaf_vein(albedo, look.thick), look.thick);
             }
             if (!is_lawn() || !leaves_have(LEAF_THROUGH)) {
                 proc_emissive = leaf_glow(in.world_position, normal, view_dir, albedo, 0.15, 0.06);

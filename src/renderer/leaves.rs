@@ -1,6 +1,6 @@
-//! LEAVES AND GRASS IN THE LIGHT (2026-12-25, docs/design/lighting.md section 2.4e), three things a plant's light was without:
-//! light that comes THROUGH a leaf, from the sky and the lamps too; the SHADE inside a plant and on a lawn under a tree; and the
-//! SHEEN of leaves and blades. data/lighting/leaves.ron says how much of each and which level of Settings has which.
+//! LEAVES AND GRASS IN THE LIGHT (2026-12-25, docs/design/lighting.md section 2.4e), four things a plant's light was without:
+//! light that comes THROUGH a leaf, from the sky and the lamps too; the SHADE inside a plant and on a lawn under a tree; the
+//! SHEEN of leaves and blades; and the VEINS in a leaf, which let less light through than what lies between (leaf_pictures.rs). data/lighting/leaves.ron says how much of each and which level of Settings has which.
 //!
 //! The light is worked out in assets/shaders/pbr/81-leaves.wgsl and the tail every surface shares; how deep a leaf sits in its
 //! plant, once when the plant is built, in leaf_depth.rs. The far plants' pictures (plant_impostor.wgsl) are lit the same way.
@@ -21,12 +21,13 @@ pub struct Level {
     pub through: bool,
     pub shade: bool,
     pub sheen: bool,
+    pub veins: bool,
 }
 
 impl Level {
-    /// Which of the three it has, one bit each, as 81-leaves.wgsl reads them (`LEAF_THROUGH`, `LEAF_SHADE`, `LEAF_SHEEN`).
+    /// Which of the four it has, one bit each, as 81-leaves.wgsl reads them (`LEAF_THROUGH`, `LEAF_SHADE`, `LEAF_SHEEN`, `LEAF_VEINS`).
     pub fn parts(&self) -> u32 {
-        u32::from(self.through) | u32::from(self.shade) << 1 | u32::from(self.sheen) << 2
+        u32::from(self.through) | u32::from(self.shade) << 1 | u32::from(self.sheen) << 2 | u32::from(self.veins) << 3
     }
 }
 
@@ -101,7 +102,7 @@ pub struct LeafLight {
     pub pin: Option<Pin>,
 }
 
-/// What the showcase pin asks for: a level, or some of the three by themselves, to measure each alone.
+/// What the showcase pin asks for: a level, or some of the four by themselves, to measure each alone.
 #[derive(Debug, Clone, PartialEq)]
 pub enum Pin {
     Level(String),
@@ -109,13 +110,14 @@ pub enum Pin {
 }
 
 impl Pin {
-    /// "auto" is Settings; a level's id; "none"; or one or more of "through", "shade" and "sheen" with a + between.
+    /// "auto" is Settings; a level's id; "none"; or one or more of "through", "shade", "sheen" and "veins" with a + between.
     pub fn parse(text: &str) -> Option<Self> {
         let part = |t: &str| match t {
             "none" => Some(0),
             "through" => Some(1),
             "shade" => Some(2),
             "sheen" => Some(4),
+            "veins" => Some(8),
             _ => None,
         };
         match text {
@@ -132,7 +134,7 @@ impl Default for LeafLight {
 }
 
 impl LeafLight {
-    /// Which of the three parts are on (`Level::parts`).
+    /// Which of the four parts are on (`Level::parts`).
     fn parts(&self) -> u32 {
         match &self.pin {
             Some(Pin::Parts(p)) => *p,

@@ -1165,7 +1165,8 @@ struct VertexOutput {
     // How far this place is from its flat face's hard edges, metres (renderer/soft_edges.rs); 0: not told. A plant's leaf has how
     // open it stands here (renderer/leaf_depth.rs), and a lawn's blade the way its own face looks, w = 1.
     @location(8) edges: vec4<f32>,
-    // Where it is on its own mesh, metres: what its bumps go by, so that they stay on it when it moves.
+    // Where it is on its own mesh, metres: what its bumps go by, so that they stay on it when it moves. A plant's has where on its
+    // leaf it lies here (`LeafCorner`).
     @location(9) own: vec3<f32>,
 };
 
@@ -1185,6 +1186,22 @@ fn corner_of(n: vec3<f32>) -> Corner {
     let t = max(-z, 0.0);
     let way = normalize(vec3<f32>(o - select(vec2<f32>(-t), vec2<f32>(t), o >= vec2<f32>(0.0)), z));
     return Corner(way, vec4<f32>(unpack2x16float(bitcast<u32>(n.y)), unpack2x16float(bitcast<u32>(n.z))));
+}
+
+// What a plant's corner is told (humanity-core's vertex.rs `Vertex::tell_plant`): its direction, how open it stands (to above and to
+// below in front of it, then both behind it; 0: not told), and where on its leaf it lies: along it, across it, and which kind of leaf (0: none).
+struct LeafCorner {
+    way: vec3<f32>,
+    open: vec4<f32>,
+    spot: vec3<f32>,
+};
+fn leaf_corner_of(n: vec3<f32>) -> LeafCorner {
+    if (n.x < 1.5) {
+        return LeafCorner(n, vec4<f32>(0.0), vec3<f32>(0.0));
+    }
+    let open = (vec4<u32>(bitcast<u32>(n.y)) >> vec4<u32>(0u, 7u, 14u, 21u)) & vec4<u32>(127u);
+    let spot = (vec3<u32>(bitcast<u32>(n.z)) >> vec3<u32>(0u, 10u, 20u)) & vec3<u32>(1023u, 1023u, 255u);
+    return LeafCorner(corner_of(n).way, vec4<f32>(open) / 127.0, vec3<f32>(spot) / vec3<f32>(1023.0, 1023.0, 1.0));
 }
 
 // The jitter (renderer/taa.rs): this frame's sub-pixel offset, added in clip space so it is the
@@ -2137,15 +2154,21 @@ fn vs_main(vertex: VertexInput) -> VertexOutput {
     // from position anyway - this keeps the interpolated value sane.
     if (is_sea) {
         out.world_normal = normalize(world_pos.xyz - material.base_color.xyz);
-    } else {
-        let corner = corner_of(vertex.normal);
+    } else if (is_lawn() || (material.params.z >= 19.5 && material.params.z < 20.5)) {
+        // A PLANT. Its corners carry where on their leaf they lie in the place of where they are on the mesh (81-leaves.wgsl).
+        let corner = leaf_corner_of(vertex.normal);
         out.world_normal = normalize((vs_rot() * vec4<f32>(corner.way, 0.0)).xyz);
-        out.edges = corner.edges;
-        if (is_lawn() && corner.edges.x > 0.0) {
+        out.edges = corner.open;
+        out.own = corner.spot;
+        if (is_lawn() && corner.open.x > 0.0) {
             let ways = blade_ways(vertex.position, out.world_normal, camera.sun_color.w);
             out.world_normal = ways.lit;
             out.edges = vec4<f32>(ways.own, 1.0);
         }
+    } else {
+        let corner = corner_of(vertex.normal);
+        out.world_normal = normalize((vs_rot() * vec4<f32>(corner.way, 0.0)).xyz);
+        out.edges = corner.edges;
         let m = vs_model();
         out.own = vertex.position * vec3<f32>(length(m[0].xyz), length(m[1].xyz), length(m[2].xyz));
         if (is_copy) {

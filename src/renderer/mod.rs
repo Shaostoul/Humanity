@@ -104,6 +104,7 @@ mod scene_copy;
 pub mod surface_relief;
 pub mod soft_edges;
 pub mod leaf_depth;
+pub mod leaf_pictures;
 pub mod leaves;
 pub mod open_sky;
 /// The light in the shade on a ring's open deck (ship generator rung 3f).

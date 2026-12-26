@@ -48,13 +48,29 @@ fn corner_of(n: vec3<f32>) -> Corner {
     return Corner(way, vec4<f32>(unpack2x16float(bitcast<u32>(n.y)), unpack2x16float(bitcast<u32>(n.z))));
 }
 
+// What a plant's corner is told (humanity-core's vertex.rs `Vertex::tell_plant`): its direction, how open it stands (to above and to
+// below in front of it, then both behind it; 0: not told), and where on its leaf it lies: along it, across it, and which kind of leaf (0: none).
+struct LeafCorner {
+    way: vec3<f32>,
+    open: vec4<f32>,
+    spot: vec3<f32>,
+};
+fn leaf_corner_of(n: vec3<f32>) -> LeafCorner {
+    if (n.x < 1.5) {
+        return LeafCorner(n, vec4<f32>(0.0), vec3<f32>(0.0));
+    }
+    let open = (vec4<u32>(bitcast<u32>(n.y)) >> vec4<u32>(0u, 7u, 14u, 21u)) & vec4<u32>(127u);
+    let spot = (vec3<u32>(bitcast<u32>(n.z)) >> vec3<u32>(0u, 10u, 20u)) & vec3<u32>(1023u, 1023u, 255u);
+    return LeafCorner(corner_of(n).way, vec4<f32>(open) / 127.0, vec3<f32>(spot) / vec3<f32>(1023.0, 1023.0, 1.0));
+}
+
 @vertex
 fn vs_bake(@location(0) pos: vec3<f32>, @location(1) nrm: vec3<f32>, @location(2) uv: vec2<f32>) -> VsOut {
     var out: VsOut;
     out.pos = frame.mvp * vec4<f32>(pos, 1.0);
-    let corner = corner_of(nrm);
+    let corner = leaf_corner_of(nrm);
     out.normal = corner.way;
-    out.open = corner.edges;
+    out.open = corner.open;
     out.uv = uv;
     out.local = pos;
     return out;

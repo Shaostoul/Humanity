@@ -71,7 +71,7 @@ is out of view too", with a line that says how many solid things were sent. Out 
 ### 2026-12-25, leaves and grass in the light (lighting.md 2.4e)
 
 Light comes through leaves from behind, leaves deep in a plant are darker, and leaves and lawns shine; a new choice in Settings >
-Graphics, "Leaves and grass in the light": Full or Simplified. For modders: `data/lighting/leaves.ron`. Updated in the commit: FEATURES.md,
+Graphics, "Leaves and grass in the light": Full or Simplified. A leaf's veins hold light back. For modders: `data/lighting/leaves.ron`. Updated in the commit: FEATURES.md,
 lighting.md, ship-generator.md, plant-impostors.md. Still to update: `docs/user/` where it lists the graphics settings, and
 `docs/user/creating/` where it lists the files under `data/lighting/`.
 

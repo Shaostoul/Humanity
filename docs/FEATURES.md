@@ -5522,7 +5522,7 @@ Near the sea you see the bottom through the water, bent as water bends it, with 
 - Design: docs/design/water-rendering.md 2.5 and 2.7
 
 ### Leaves and Grass in the Light (2026-12-25)
-Light comes through a leaf from behind it: from the ship's strip of light or the Sun, from the sky, and from every lamp. The leaves deep in a bush are darker than the ones outside, worked out once when the plant grows, and a lawn is darker under a tree or beside a wall. Leaves shine, and each blade of a lawn shines by the way it stands, so a gust runs over the grass as light. Settings > Graphics > Leaves and grass in the light: Full or Simplified. Not yet: hedges, and the planets' own grass.
+Light comes through a leaf from behind it: from the ship's strip of light or the Sun, from the sky, and from every lamp, more between its veins than through its ribs. Each kind of leaf and petal can have a picture of its own ribs and veins, shared by all of its leaves (the pictures themselves are still to come). The leaves deep in a bush are darker than the ones outside, worked out once when the plant grows, and a lawn is darker under a tree or beside a wall. Leaves shine, and each blade of a lawn shines by the way it stands, so a gust runs over the grass as light. Settings > Graphics > Leaves and grass in the light: Full or Simplified. Not yet: hedges, and the planets' own grass.
 - Native: `src/renderer/leaves.rs`, `src/renderer/leaf_depth.rs`
 - Shaders: `assets/shaders/pbr/81-leaves.wgsl`
 - Data: `data/lighting/leaves.ron` (reloads live)

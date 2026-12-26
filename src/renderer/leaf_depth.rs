@@ -12,16 +12,14 @@
 //! EVERY PLANT OF A BED IS COUNTED TOGETHER, so the middle of a full bed is darker than its rim, and a plant beside another
 //! darker on that side.
 //!
-//! WHERE IT GOES. Into the corner's own direction, as a wall's edges do (`soft_edges.rs`: the packing is the same, and
-//! 00-bindings-vertex.wgsl `corner_of` reads both): four numbers, how open to above and to below in front of the corner, then
-//! both behind it, because light that comes through a leaf fell on its far side. The far plants' pictures read them too
-//! (plant_impostor_bake.wgsl).
+//! WHERE IT GOES. Into the corner's own direction (`Vertex::tell_plant`, beside where on its leaf it lies): four numbers, how open
+//! to above and to below in front of the corner, then both behind it, because light that comes through a leaf fell on its far
+//! side. 00-bindings-vertex.wgsl `leaf_corner_of` reads them, and the far plants' pictures do too (plant_impostor_bake.wgsl).
 
 use glam::Vec3;
 use humanity_core::vertex::Vertex;
 
 use super::leaves::Inside;
-use super::soft_edges::{pack_normal, pack_two};
 
 /// The most cells the plants of one garden are counted in: a larger one is counted more coarsely.
 const MOST_CELLS: f32 = 1_000_000.0;
@@ -160,7 +158,7 @@ pub fn openness(vertices: &[Vertex], indices: &[u32], how: &Inside) -> Vec<[f32;
     vertices
         .iter()
         .map(|v| {
-            let (p, out) = (Vec3::from(v.position), Vec3::from(v.normal) * (cells.side * 0.5));
+            let (p, out) = (Vec3::from(v.position), v.direction() * (cells.side * 0.5));
             let (front, back) = (cells.open_at(p + out, how.least), cells.open_at(p - out, how.least));
             [front[0], front[1], back[0], back[1]]
         })
@@ -171,7 +169,7 @@ pub fn openness(vertices: &[Vertex], indices: &[u32], how: &Inside) -> Vec<[f32;
 pub fn tell(vertices: &mut [Vertex], indices: &[u32], how: &Inside) {
     let open = openness(vertices, indices, how);
     for (v, o) in vertices.iter_mut().zip(open) {
-        v.normal = [pack_normal(v.normal.into()), pack_two(o[0], o[1]), pack_two(o[2], o[3])];
+        v.tell_plant(o, v.leaf_spot());
     }
 }
 
@@ -182,18 +180,10 @@ const LEAF: u32 = 524_288;
 /// what they are lit by (00-bindings-vertex.wgsl, type 23). The ground between them and a flower stay as they are.
 pub fn tell_blades(vertices: &mut [Vertex]) {
     for v in vertices.iter_mut().filter(|v| v.uv[0].max(0.0).round() as u32 & LEAF != 0) {
-        v.normal = [pack_normal(v.normal.into()), pack_two(1.0, 1.0), pack_two(1.0, 1.0)];
+        v.tell_plant([1.0; 4], v.leaf_spot());
     }
 }
 
-/// What a corner was told, read back: the four shares of `openness`.
-#[cfg(all(test, feature = "native"))]
-pub(crate) fn told(v: &Vertex) -> [f32; 4] {
-    let half = |b: u32| if b == 0 { 0.0 } else { (1.0 + (b & 1023) as f32 / 1024.0) * 2f32.powi((b >> 10 & 31) as i32 - 15) };
-    let [a, b] = [v.normal[1].to_bits(), v.normal[2].to_bits()];
-    [half(a & 0xffff), half(a >> 16), half(b & 0xffff), half(b >> 16)]
-}
-
-#[cfg(all(test, feature = "native"))]
+#[cfg(test)]
 #[path = "leaf_depth_tests.rs"]
 mod tests;

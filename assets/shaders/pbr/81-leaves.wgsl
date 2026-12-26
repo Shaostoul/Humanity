@@ -8,11 +8,14 @@
 //   LEAF_SHADE    a leaf deep in a plant sees less of the sky and of the ground (renderer/leaf_depth.rs told its corners how much),
 //                 and grass beside a wall or under a tree less than grass in the open
 //   LEAF_SHEEN    leaves shine as their skin does, and each blade of a lawn by the way its own face looks
+//   LEAF_VEINS    a leaf and a petal have their kind's own ribs and veins (renderer/leaf_pictures.rs): less light comes through a
+//                 rib, more through what lies between, and they stand out
 // The class entries (90-fragment-main.wgsl) say what a fragment is with `leaf_is` and `blade_is`, and frag_tail
 // (80-fragment-shared.wgsl) and the streets' lamps (87) light it so.
 const LEAF_THROUGH: u32 = 1u;
 const LEAF_SHADE: u32 = 2u;
 const LEAF_SHEEN: u32 = 4u;
+const LEAF_VEINS: u32 = 8u;
 fn leaves_have(part: u32) -> bool {
     return (u32(camera.leaves[0].w) & part) != 0u;
 }
@@ -34,35 +37,112 @@ var<private> g_deep: vec2<f32> = vec2<f32>(1.0);
 // How rough the skin is that shines by g_leaf_n and not by the direction it is lit by (0: none, all shine by that one).
 var<private> g_blade: f32 = 0.0;
 
-// What a leaf or a petal of this colour passes on. A green leaf's green comes from what it takes out of the light, twice as much
-// out of what goes through it, so that is yellower; a petal is the same from both sides. Never more than is left of the light.
-fn leaf_passes(albedo: vec3<f32>) -> vec3<f32> {
-    let green = clamp((albedo.g / max(max(albedo.r, albedo.b), 1.0e-4) - 1.0) * 5.0, 0.0, 1.0);
-    return min(albedo * mix(vec3<f32>(camera.leaves[1].z), camera.leaves[0].rgb, green), max(vec3<f32>(0.95) - albedo, vec3<f32>(0.0)));
+// How green a leaf of this colour is: 1 a leaf, 0 a petal or a leaf of another colour.
+fn leaf_green(albedo: vec3<f32>) -> f32 {
+    return clamp((albedo.g / max(max(albedo.r, albedo.b), 1.0e-4) - 1.0) * 5.0, 0.0, 1.0);
 }
 
-// This fragment is a leaf, its near side looking along `n`; `told` are its corners' four numbers (`leaf_depth::tell`; 0: not told).
-fn leaf_is(n: vec3<f32>, albedo: vec3<f32>, told: vec4<f32>) {
+// WHAT A LEAF SENDS BACK AND PASSES ON of the light that falls on one side of it, where it is `thick` (1: an ordinary leaf, an
+// ordinary petal). A green leaf's green comes from what it takes out of the light, twice as much out of what goes through it,
+// so that is yellower; a petal is the same from both sides. The two never come to more than the light there is: a white petal
+// that lets much through sends less back. Each layer more takes the same share again (Beer and Lambert's law), so a rib is
+// dark with the light behind it, and what lies between bright.
+struct LeafShares {
+    sends: vec3<f32>,
+    passes: vec3<f32>,
+};
+fn leaf_shares(albedo: vec3<f32>, thick: f32) -> LeafShares {
+    let one = albedo * mix(vec3<f32>(camera.leaves[1].z), camera.leaves[0].rgb, leaf_green(albedo));
+    let both = albedo + one;
+    let share = min(1.0, 0.95 / max(max(both.r, max(both.g, both.b)), 1.0e-4));
+    let passes = one * share * pow(clamp(one, vec3<f32>(1.0e-3), vec3<f32>(0.9)), vec3<f32>(thick - 1.0));
+    return LeafShares(albedo * share, min(passes, vec3<f32>(0.95) - albedo * share));
+}
+
+// ── ITS KIND'S PICTURE ── All kinds lie side by side in one picture, each LEAF_PX a side (renderer/leaf_pictures.rs): r how thick it is
+// there, a quarter of it; g and b how steep its upper face is along and across, 0 to 1 for -1 to 1 of its lengths on the whole of
+// it. It is bound where a textured material has its colours.
+const LEAF_PX: f32 = 256.0;
+struct LeafLook {
+    // How thick it is here, 1 an ordinary leaf.
+    thick: f32,
+    // The way its skin looks here, ribs and all.
+    n: vec3<f32>,
+    // Whether its kind has a picture; if not, the two above are 1 and the way its face looks.
+    told: bool,
+};
+// `spot` as `LeafCorner` has it, `p` where it is and `n` the way its face looks. The slopes go on in the mesh's own directions, worked out from
+// how the place on the leaf changes from pixel to pixel (Mikkelsen, "Bump Mapping Unparametrized Surfaces on the GPU", 2010), so
+// no corner carries them.
+fn leaf_look(spot: vec3<f32>, p: vec3<f32>, n: vec3<f32>) -> LeafLook {
+    let px = dpdx(p);
+    let py = dpdy(p);
+    let sx = dpdx(spot.xy);
+    let sy = dpdy(spot.xy);
+    let kinds = vec2<f32>(textureDimensions(albedo_texture)) / LEAF_PX;
+    if (spot.z < 0.5 || kinds.x < 1.0 || !leaves_have(LEAF_VEINS)) {
+        return LeafLook(1.0, n, false);
+    }
+    let k = round(spot.z) - 1.0;
+    let row = floor(k / kinds.x);
+    // The smaller copy whose dots are as large as the screen's, and half a dot of the next one from the kind's edge, so that no
+    // neighbour shows; the smallest is one dot a kind.
+    let lod = clamp(0.5 * log2(max(max(dot(sx, sx), dot(sy, sy)) * LEAF_PX * LEAF_PX, 1.0e-6)), 0.0, 8.0);
+    let edge = 0.5 * exp2(ceil(lod)) / LEAF_PX;
+    let at = (vec2<f32>(k - row * kinds.x, row) + clamp(spot.yx, vec2<f32>(edge), vec2<f32>(1.0 - edge))) / kinds;
+    let c = textureSampleLevel(albedo_texture, albedo_sampler, at, lod).rgb;
+    // The ways along and across it, by how fast each grows.
+    let r1 = cross(py, n);
+    let r2 = cross(n, px);
+    let det = dot(px, r1);
+    let along = sx.x * r1 + sy.x * r2;
+    let across = sx.y * r1 + sy.y * r2;
+    let steep = length(along);
+    if (steep <= 0.0 || abs(det) <= 0.0) {
+        return LeafLook(c.r * 4.0, n, true);
+    }
+    // Its underside is turned over: a rib that is sunk above stands out below. From above, across is to the right of along.
+    let over = sign(dot(cross(across, along), n));
+    let slope = (along * (c.g * 2.0 - 1.0) + across * (c.b * 2.0 - 1.0)) * (sign(det) / steep);
+    return LeafLook(c.r * 4.0, normalize(n - slope * over), true);
+}
+// A rib's own colour: paler and a little yellower than the leaf it runs through, which has more green in it; a petal's veins are
+// deeper in the petal's colour.
+fn leaf_vein(albedo: vec3<f32>, thick: f32) -> vec3<f32> {
+    return mix(albedo, mix(albedo * albedo, albedo * 1.45 + vec3<f32>(0.03, 0.05, 0.01), leaf_green(albedo)), leaf_rib(thick) * 0.6);
+}
+// How much of a rib it is there, by how thick it is: 1 the middle rib.
+fn leaf_rib(thick: f32) -> f32 {
+    return clamp((thick - 1.2) * 0.5, 0.0, 1.0);
+}
+// This fragment is a leaf `thick` here, its near side looking along `n`; `told` are its corners' four numbers (`leaf_depth::tell`; 0: not
+// told). Gives the colour it sends back.
+fn leaf_is(n: vec3<f32>, albedo: vec3<f32>, thick: f32, told: vec4<f32>) -> vec3<f32> {
     g_leaf_n = n;
+    var sends = albedo;
     if (leaves_have(LEAF_THROUGH)) {
-        g_through = leaf_passes(albedo);
+        let shares = leaf_shares(albedo, thick);
+        g_through = shares.passes;
+        sends = shares.sends;
     }
     if (told.x > 0.0 && leaves_have(LEAF_SHADE)) {
         g_open = told.xyyy;
         g_open_back = told.zwww;
         g_deep = told.xy;
     }
+    return sends;
 }
 
-// This fragment is a blade of a lawn, lit by `n` as the ground is; `own` is its own direction, w = 1 where it was told.
-fn blade_is(n: vec3<f32>, own: vec4<f32>, albedo: vec3<f32>) {
-    leaf_is(n, albedo, vec4<f32>(0.0));
+// This fragment is a blade of a lawn, lit by `n` as the ground is; `own` is its own direction (unit), w = 1 where it was told.
+fn blade_is(n: vec3<f32>, own: vec4<f32>, albedo: vec3<f32>, thick: f32) -> vec3<f32> {
+    let sends = leaf_is(n, albedo, thick, vec4<f32>(0.0));
     if (own.w > 0.5) {
-        g_leaf_n = normalize(own.xyz);
+        g_leaf_n = own.xyz;
         if (leaves_have(LEAF_SHEEN)) {
             g_blade = camera.leaves[1].y;
         }
     }
+    return sends;
 }
 
 // The key light through a leaf where LEAF_THROUGH is off: a lobe about the light's own way, a part of it from square behind,

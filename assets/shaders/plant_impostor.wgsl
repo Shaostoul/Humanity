@@ -387,7 +387,7 @@ fn fs_impostor(in: VsOut) -> ImpostorOut {
     // What of the light round it comes through the leaves from behind, as frag_tail has it; of the green only, for a picture does
     // not say which of it is a leaf. The key light's is left out: in a plant that far off nearly all of it falls in its own shade.
     if (leaves_have(LEAF_THROUGH) && albedo.g > max(albedo.r, albedo.b)) {
-        color = color + leaf_passes(albedo) * ring_env(surface, -normal, vec4<f32>(RING_PLANT_SEEN));
+        color = color + leaf_shares(albedo, 1.0).passes * ring_env(surface, -normal, vec4<f32>(RING_PLANT_SEEN));
     }
     // Light, as frag_tail writes it (07-tone-curve.wgsl, compiled in front of this file).
     var out: ImpostorOut;
@@ -407,9 +407,19 @@ const LEAF_THROUGH: u32 = 1u;
 fn leaves_have(part: u32) -> bool {
     return (u32(camera.leaves[0].w) & part) != 0u;
 }
-fn leaf_passes(albedo: vec3<f32>) -> vec3<f32> {
-    let green = clamp((albedo.g / max(max(albedo.r, albedo.b), 1.0e-4) - 1.0) * 5.0, 0.0, 1.0);
-    return min(albedo * mix(vec3<f32>(camera.leaves[1].z), camera.leaves[0].rgb, green), max(vec3<f32>(0.95) - albedo, vec3<f32>(0.0)));
+fn leaf_green(albedo: vec3<f32>) -> f32 {
+    return clamp((albedo.g / max(max(albedo.r, albedo.b), 1.0e-4) - 1.0) * 5.0, 0.0, 1.0);
+}
+struct LeafShares {
+    sends: vec3<f32>,
+    passes: vec3<f32>,
+};
+fn leaf_shares(albedo: vec3<f32>, thick: f32) -> LeafShares {
+    let one = albedo * mix(vec3<f32>(camera.leaves[1].z), camera.leaves[0].rgb, leaf_green(albedo));
+    let both = albedo + one;
+    let share = min(1.0, 0.95 / max(max(both.r, max(both.g, both.b)), 1.0e-4));
+    let passes = one * share * pow(clamp(one, vec3<f32>(1.0e-3), vec3<f32>(0.9)), vec3<f32>(thick - 1.0));
+    return LeafShares(albedo * share, min(passes, vec3<f32>(0.95) - albedo * share));
 }
 const AMBIENT_FLOOR: vec3<f32> = vec3<f32>(0.005, 0.005, 0.006);
 const RING_PLANT_SEEN: f32 = 0.6;

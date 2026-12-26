@@ -1,5 +1,4 @@
 //! How open a leaf stands, against leaves strewn evenly in a box, whose light can be added up by hand.
-use super::super::soft_edges::direction;
 use super::*;
 
 const HOW: Inside = Inside { shades: 0.5, cell_m: 0.06, least: 0.01 };
@@ -128,9 +127,9 @@ fn a_corner_keeps_its_direction() {
     let mut after = vs.clone();
     tell(&mut after, &is, &HOW);
     for ((was, is), open) in vs.iter().zip(&after).zip(openness(&vs, &is, &HOW)) {
-        assert!((Vec3::from(was.normal) - direction(is)).length() < 1.0e-3, "{:?} is {:?}", was.normal, direction(is));
-        for (read, says) in told(is).into_iter().zip(open) {
-            assert!(read > 0.0 && (read - says).abs() < 2.0e-3, "{read}, told {says}");
+        assert!((Vec3::from(was.normal) - is.direction()).length() < 1.0e-3, "{:?} is {:?}", was.normal, is.direction());
+        for (read, says) in is.leaf_open().into_iter().zip(open) {
+            assert!(read > 0.0 && (read - says).abs() < 4.1e-3, "{read}, told {says}");
         }
         assert_eq!((was.position, was.uv), (is.position, is.uv));
     }
@@ -143,5 +142,5 @@ fn the_ground_of_a_lawn_is_no_blade() {
     let mut vs = [v(25_700.0), v(25_700.0 + 524_288.0)];
     tell_blades(&mut vs);
     assert_eq!(vs[0].normal, [0.6, 0.8, 0.0]);
-    assert!(vs[1].normal[0] > 1.5 && (direction(&vs[1]) - Vec3::new(0.6, 0.8, 0.0)).length() < 1.0e-3);
+    assert!(vs[1].normal[0] > 1.5 && (vs[1].direction() - Vec3::new(0.6, 0.8, 0.0)).length() < 1.0e-3);
 }

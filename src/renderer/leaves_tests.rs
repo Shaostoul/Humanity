@@ -17,7 +17,7 @@ const PASSES_ON: Vec3 = Vec3::new(0.073, 0.145, 0.021);
 #[test]
 fn the_shipped_file_reads_and_a_broken_one_says_why() {
     let l = Leaves::parse(SHIPPED).expect("the shipped file reads");
-    assert_eq!(l.levels.iter().map(|v| (v.id.as_str(), v.parts())).collect::<Vec<_>>(), [("simplified", 0), ("full", 7)]);
+    assert_eq!(l.levels.iter().map(|v| (v.id.as_str(), v.parts())).collect::<Vec<_>>(), [("simplified", 0), ("full", 15)]);
     assert_eq!(l.level("no such level").id, DEFAULT_LEVEL);
     let green = Vec3::from(l.green_passes);
     assert!((green - PASSES_ON / SENDS_BACK).abs().max_element() < 0.02, "{green} is not the measured leaf's {}", PASSES_ON / SENDS_BACK);
@@ -34,11 +34,11 @@ fn the_shipped_file_reads_and_a_broken_one_says_why() {
 /// Each part has its bit in the shader, a pin asks for the level or the parts it names, and Settings has the say without one.
 #[test]
 fn a_pin_asks_for_each_part_alone() {
-    for (part, bit) in [("THROUGH", 1), ("SHADE", 2), ("SHEEN", 4)] {
+    for (part, bit) in [("THROUGH", 1), ("SHADE", 2), ("SHEEN", 4), ("VEINS", 8)] {
         assert!(LEAVES_WGSL.contains(&format!("const LEAF_{part}: u32 = {bit}u;")), "the shader's {part} is {bit}");
     }
     let mut light = LeafLight { leaves: Leaves::parse(SHIPPED).expect("it reads"), level: "full".into(), pin: None };
-    for (pin, parts) in [("auto", 7.0), ("none", 0.0), ("through", 1.0), ("shade", 2.0), ("sheen", 4.0), ("shade+sheen", 6.0), ("simplified", 0.0), ("full", 7.0)] {
+    for (pin, parts) in [("auto", 15.0), ("none", 0.0), ("through", 1.0), ("shade", 2.0), ("sheen", 4.0), ("veins", 8.0), ("shade+sheen", 6.0), ("simplified", 0.0), ("full", 15.0)] {
         light.pin = Pin::parse(pin);
         assert_eq!(light.camera_rows()[0][3], parts, "{pin}");
         assert_eq!(light.inside().is_some(), parts as u32 & 2 != 0, "{pin}: the shade inside a plant");
@@ -49,8 +49,8 @@ fn a_pin_asks_for_each_part_alone() {
 
 /// The shader's own functions, asked on a graphics card: for each of `blades`, a place in a patch and the way a face there looks in
 /// still air, the way it is lit by, the way it looks in the wind and where the wind puts the place; then what a leaf of
-/// each of `colours` passes on.
-fn ask(wind: [f32; 4], t: f32, tall: f32, turn: Mat4, blades: &[(Vec3, Vec3)], colours: &[Vec3]) -> Option<(Vec<[Vec3; 3]>, Vec<Vec3>)> {
+/// each of `leaves`, a colour and how thick it is, sends back and passes on.
+fn ask(wind: [f32; 4], t: f32, tall: f32, turn: Mat4, blades: &[(Vec3, Vec3)], leaves: &[(Vec3, f32)]) -> Option<(Vec<[Vec3; 3]>, Vec<[Vec3; 2]>)> {
     use wgpu::util::DeviceExt;
     let gpu = crate::renderer::test_gpu::open(crate::renderer::test_gpu::Ask::new("leaves test"))?;
     let part = |text: &str, start: &str| {
@@ -77,9 +77,13 @@ fn ask(@builtin(global_invocation_id) id: vec3<u32>) {{
     told[id.x * 4u] = vec4<f32>(ways.lit, 0.0);
     told[id.x * 4u + 1u] = vec4<f32>(ways.own, 0.0);
     told[id.x * 4u + 2u] = camera.model * vec4<f32>(lawn_sway(p, camera.t.x), 1.0);
-    told[id.x * 4u + 3u] = vec4<f32>(leaf_passes(p), 0.0);
+    if (n.y > 1.5) {{
+        let shares = leaf_shares(p, n.x);
+        told[id.x * 4u] = vec4<f32>(shares.sends, 0.0);
+        told[id.x * 4u + 1u] = vec4<f32>(shares.passes, 0.0);
+    }}
 }}",
-        part(LEAVES_WGSL, "fn leaf_passes("),
+        ["fn leaf_green(", "struct LeafShares", "fn leaf_shares("].map(|p| part(LEAVES_WGSL, p)).join("\n"),
     );
     // A patch is one high and stretched to its height; its directions go by the inverse.
     let model = turn * Mat4::from_scale(Vec3::new(1.0, tall, 1.0));
@@ -90,8 +94,8 @@ fn ask(@builtin(global_invocation_id) id: vec3<u32>) {{
     camera.extend(model.to_cols_array_2d());
     camera.extend(rot.to_cols_array_2d());
     camera.push([t, 0.0, 0.0, 0.0]);
-    let asked: Vec<[f32; 4]> = blades.iter().copied().chain(colours.iter().map(|c| (*c, Vec3::Y))).flat_map(|(p, n)| [p.extend(1.0).to_array(), n.extend(0.0).to_array()]).collect();
-    let many = blades.len() + colours.len();
+    let asked: Vec<[f32; 4]> = blades.iter().copied().chain(leaves.iter().map(|(c, thick)| (*c, Vec3::new(*thick, 2.0, 0.0)))).flat_map(|(p, n)| [p.extend(1.0).to_array(), n.extend(0.0).to_array()]).collect();
+    let many = blades.len() + leaves.len();
     let size = (many * 4 * 16) as u64;
     let (device, queue) = (&gpu.device, &gpu.queue);
     let init = |usage, rows: &[[f32; 4]]| device.create_buffer_init(&wgpu::util::BufferInitDescriptor { label: Some("leaves test"), contents: bytemuck::cast_slice(rows), usage });
@@ -133,7 +137,7 @@ fn ask(@builtin(global_invocation_id) id: vec3<u32>) {{
     let rows: Vec<[f32; 4]> = bytemuck::cast_slice(&bytes).to_vec();
     let (first, rest) = rows.split_at(blades.len() * 4);
     let blades = first.chunks(4).map(|r| [0, 1, 2].map(|k| Vec3::from_slice(&r[k]))).collect();
-    Some((blades, rest.chunks(4).map(|r| Vec3::from_slice(&r[3])).collect()))
+    Some((blades, rest.chunks(4).map(|r| [Vec3::from_slice(&r[0]), Vec3::from_slice(&r[1])]).collect()))
 }
 
 /// A BLADE SHINES BY THE WAY THE WIND HAS TURNED IT, and is lit as the ground under it is whatever the wind. Blades leaning every way
@@ -173,13 +177,22 @@ fn a_blade_turns_as_the_wind_bends_it() {
     }
 }
 
-/// WHAT A LEAF PASSES ON is the measured leaf's for one of its colour; a white petal passes on as much as is left of the light and no
-/// more; and one that is not green the petal's share of its own colour.
+/// WHAT A LEAF SENDS BACK AND PASSES ON is what the measured leaf of its colour does, and where it is twice as thick it passes on what a
+/// second such leaf lets through of the first one's light: a sixth or less, so its ribs are dark with the light behind them. A
+/// petal passes on its share of its own colour; a white one, which could not send back most of the light and pass on most of it
+/// too, shares what there is between its sides.
 #[test]
 fn a_leaf_passes_on_what_the_measured_one_did() {
-    let red = Vec3::new(0.5, 0.05, 0.05);
-    let Some((_, passes)) = ask([0.0; 4], 0.0, 1.0, Mat4::IDENTITY, &[], &[SENDS_BACK, Vec3::splat(0.8), red]) else { return };
-    assert!((passes[0] - PASSES_ON).abs().max_element() < 0.003, "{} for {PASSES_ON}", passes[0]);
-    assert!((passes[1] - Vec3::splat(0.15)).abs().max_element() < 1.0e-3, "a white petal sends back 0.8 and passes on {}", passes[1]);
-    assert!((passes[2] - red * 0.8).abs().max_element() < 1.0e-3, "a red petal passes on {}", passes[2]);
+    let (red, white) = (Vec3::new(0.5, 0.05, 0.05), Vec3::splat(0.8));
+    let leaves = [(SENDS_BACK, 1.0), (SENDS_BACK, 2.0), (SENDS_BACK, 0.8), (red, 1.0), (white, 1.0), (white, 0.5)];
+    let Some((_, told)) = ask([0.0; 4], 0.0, 1.0, Mat4::IDENTITY, &[], &leaves) else { return };
+    let near = |a: Vec3, b: Vec3, by: f32| (a - b).abs().max_element() < by;
+    assert!(told[..3].iter().all(|t| near(t[0], SENDS_BACK, 1.0e-4)), "it sends back what its colour says: {told:?}");
+    assert!(near(told[0][1], PASSES_ON, 0.003), "{} for {PASSES_ON}", told[0][1]);
+    assert!(near(told[1][1], PASSES_ON * PASSES_ON, 0.002), "twice as thick: {}", told[1][1]);
+    let thin = told[2][1] / told[0][1];
+    assert!(thin.min_element() > 1.4 && thin.max_element() < 2.3, "between the veins it passes on {thin} times as much");
+    assert!(near(told[3][0], red, 1.0e-3) && near(told[3][1], red * 0.8, 1.0e-3), "a red petal: {:?}", told[3]);
+    assert!(near(told[4][0], white * (0.95 / 1.44), 1.0e-3) && near(told[4][1], white * (0.8 * 0.95 / 1.44), 1.0e-3), "a white petal: {:?}", told[4]);
+    assert!((told[5][0] + told[5][1]).max_element() < 0.951, "a thin white petal gives no more light than there is: {:?}", told[5]);
 }
