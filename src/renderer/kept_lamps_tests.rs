@@ -72,10 +72,11 @@ fn a_map_is_drawn_again_when_something_round_its_lamp_moved() {
     let mut run = |frames: usize| -> Vec<Vec<usize>> { (0..frames).map(|_| kept.choose(&lights, Vec3::ZERO, &level, true, look).iter().map(|f| at(&lights, f)).collect()).collect() };
     let quiet = run(16);
     assert!(quiet.iter().all(|f| f.len() == 1), "nothing moves, so one map a frame: {quiet:?}");
+    // Its own turn has just been, so what draws it now is the door.
+    assert!((0..8).any(|_| run(1) == [[4]]), "its turn comes");
     door.set(0.8);
     let shut = run(2);
-    let extra: Vec<usize> = shut.iter().flat_map(|f| f.iter().skip(1)).copied().collect();
-    assert!(extra == [4] || (extra.is_empty() && shut.iter().any(|f| f[0] == 4)), "the lamp by the door, once, within two frames: {shut:?}");
+    assert!(shut[0].len() == 2 && shut[0][1] == 4 && shut[1].len() == 1, "the lamp by the door, at once and once: {shut:?}");
     assert!(run(8).iter().all(|f| f.len() == 1), "and it is quiet again");
     // The kept maps drawn in turn, as they were.
     kept.in_turn = true;
@@ -84,12 +85,12 @@ fn a_map_is_drawn_again_when_something_round_its_lamp_moved() {
     // A lamp whose light goes less far has another map; and never more are drawn than may be.
     let shorter: Vec<RoomLight> = lights.iter().map(|l| RoomLight { range: l.range * 0.5, ..*l }).collect();
     let mut seen = std::collections::HashSet::new();
-    for _ in 0..8 {
+    for _ in 0..4 {
         let now = kept.choose(&shorter, Vec3::ZERO, &level, true, look);
         assert!(now.len() <= 2, "{} drawn", now.len());
         seen.extend(now.iter().map(|f| at(&shorter, f)));
     }
-    assert_eq!(seen.len(), 8, "all of them within eight frames");
+    assert_eq!(seen.len(), 8, "all of them, two a frame");
 }
 
 /// WHAT STANDS ROUND A LAMP is the same in any order and with rough numbers, and another when a thing moved, turned about its own
