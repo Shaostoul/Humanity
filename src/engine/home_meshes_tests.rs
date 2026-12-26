@@ -273,7 +273,7 @@ fn the_doors_inside_a_shown_home_come_and_go() {
     let aboard = doors.len();
     doors[0].1 = 1.0;
     let design = humanity_ship::ship_structure::HomeDesign::built_in("homestead").expect("the homestead");
-    let mine = humanity_ship::machines::MachineHome::load(&data_dir().join("machines/home.ron")).expect("the household's machines");
+    let mine = humanity_systems::grow_machines::load_home(&data_dir().join("machines/home.ron")).expect("the household's machines");
     let shown = humanity_ship::shown_home::ShownHome::on(&s, "r0-32-0", &design, Default::default(), &mine).expect("it fits");
     s.shown = Some(std::sync::Arc::new(shown));
     let inside = ship_panel_placements(&s).len() - aboard;

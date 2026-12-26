@@ -34,7 +34,7 @@ fn a_visitor_comes_back_to_its_flower_and_stays_over_its_ground() {
 /// Each kind is as large as its row says and small enough to have forty of, and both halves of a butterfly together are even.
 #[test]
 fn each_visitor_is_as_large_as_its_row_says() {
-    let lawns = humanity_ship::lawns::Lawns::load(&humanity_core::storage::data_dir()).expect("data/ship/lawns.ron");
+    let lawns = humanity_ship::lawns::Lawns::load(&std::path::Path::new(env!("HUMANITY_REPO_ROOT")).join("data")).expect("data/ship/lawns.ron");
     let comes = lawns.visitors.expect("visitors");
     assert!(comes.kinds.iter().any(|k| k.is == Flier::Butterfly) && comes.kinds.iter().any(|k| k.is == Flier::Bee));
     for k in &comes.kinds {
