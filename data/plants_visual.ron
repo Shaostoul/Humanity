@@ -718,12 +718,12 @@
     // the United States that carries a mushroom's genes and shines a dim green all night. These colors, this brightness and
     // the answer to a foot are the ship's own breeding.
     //   color      linear red, green and blue
-    //   nits       how bright the tips are with nobody near (a phone screen is about 500)
+    //   nits       how bright the edges and the rib of the brightest blades are with nobody near (a phone screen is about 500)
     //   wakes_h    how many hours after the daylight starts to go until they are fully awake; the dawn puts them out
     //   step       how many times as bright they are where a foot came down, within step_m metres of it. It swells up in
     //              rises_s seconds and is half gone every halves_s once the foot lifts: slow, so that it never flashes
     glows: {
         // The grass beside the ship's streets (data/marks/paths.ron).
-        "street_grass": ( color: (0.10, 0.92, 0.55), nits: 4.0, wakes_h: 1.5, step: 5.0, step_m: 0.75, rises_s: 0.6, halves_s: 1.6 ),
+        "street_grass": ( color: (0.10, 0.92, 0.55), nits: 9.0, wakes_h: 1.5, step: 3.0, step_m: 0.75, rises_s: 0.6, halves_s: 1.6 ),
     },
 )

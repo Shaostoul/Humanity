@@ -3,13 +3,14 @@
 Code: `src/renderer/surface_marks.rs`, `assets/shaders/pbr/87-marks.wgsl`, `src/engine/marks.rs`,
 `src/engine/tread.rs` (grass), `grass_leans` in `assets/shaders/pbr/00-bindings-vertex.wgsl`;
 `src/engine/path_stones.rs`, `assets/shaders/pbr/87-path-stones.wgsl` (glowing stones);
+`src/engine/path_art.rs`, `assets/shaders/pbr/87-path-art.wgsl` (what else lies among them);
 `src/engine/way_lines.rs`, `src/engine/street_ways.rs`, `src/engine/street_names.rs`, `assets/shaders/pbr/87-way-lines.wgsl`
 (lines that show the way);
 `crates/humanity-art/` ([card](../crates/humanity-art.md)), `src/renderer/surface_art.rs`, `src/engine/street_art.rs`,
 `assets/shaders/pbr/87-art.wgsl` (chalk and paint).
 Data: `data/marks/` (`kinds.ron`, `feet.ron`, `placed.ron`, `paths.ron`, `levels.ron`), `data/art/` (`drawings.ron`,
 `letters.ron`).
-Checked against the code: 2026-12-24.
+Checked against the code: 2026-12-26.
 
 A place people live in is marked by them: mud by the door, a ring where a cup stood, prints across fresh
 snow, black ground where a fire burned. Before this every floor was as clean as the day it was made.
@@ -88,13 +89,52 @@ everything looks stunning."
 - **By day** they are what the street is bright with (the operator, 2026-12-24: "I don't want daylight to be boring"): each
   color has one for the day and one for the night, and one stone in twenty is polished and glints as you pass. The sand has
   grains and is darker right beside a stone, so that the stones sit in it.
+- **Each bed is framed**, as masons finish a mosaic: a row of plain dark stones that do not glow goes round it (`border` in the file),
+  and the patterns end inside. The whorls are a vine that sways down the bed, with a tendril that curls up round a bud in
+  each bend, as Roman floors have it; the waves sway less the nearer they are to the edge.
+- **Orange stays orange at night.** Light with more than a little of all three colors looks pale, so an orange or yellow glow has
+  next to no blue in the file. A test holds each glow to the hue of the same stone by day.
 - **No strong stripes.** Swirls, waves and rows of flowers are light and dark bands, and more than five clear pairs over
   more than 40% of the view can harm some people ([the finding](../reference/findings/2026-12-23-flash-and-pattern-limits.md), B5). So
-  whorls stand apart with a ribbon from each one's arm to the next, the waves are 1.1 m wide and the flowers 4.8 m apart. By day and by
+  the vine's bends lie 2.6 m apart, the waves' two ribbons 1 m and the flowers 4.4 m. By day and by
   night, with one sidewalk in view or both of a street, they then stay under the limit from every height, also on a wide
-  screen (33% at the worst, which is both sidewalks from 9 m up); over a whole street they would not. A test looks, and nothing
+  screen (about 30% at the worst, which is both sidewalks from 9 m up); over a whole street they would not. A test looks, and nothing
   flashes or moves. From high up the streets are thin lines far apart, a fiftieth of the ground, and uneven.
 - **Kept off the road.** Roads get lines and reflectors, and chalk only where it wears off again.
+
+### Layers of the mosaic
+
+The operator, 2026-12-26: "could they each have special detail to themselves? We could even do metallic rocks to show off the shaders", and
+"add another layer of art to it. There's a lot of empty space. That extra layer can be toggleable as max graphics." Three layers are
+always there: the pattern in its border, the stones strewn loose over it, and the lines that show the way. Five more are `among` in
+`data/marks/paths.ron`, and `art` in `data/marks/levels.ron` says which of them a level of the setting draws:
+
+| Layer | What it is | Detailed | Full |
+|---|---|---|---|
+| Gold | thin strips of metal along the pattern: beside the vine's stem and the waves, and in arcs from flower to flower | yes | yes |
+| Pieces | leaves, flowers, stars, fish, butterflies and jewels cut from glass, in the empty places of each pattern | yes | yes |
+| Tiles | a ground of tiles a centimetre and a half large, in place of the sand, one in 36 gold | yes | yes |
+| Looks | what each stone is made of: glass, agate, a cut gem, hammered gold, copper or silver, pearl, speckled stone, or a dark crust with light in its cracks | | yes |
+| Detail | the fine drawing inside: swirls and bubbles, bands, facets, dents, veins of a leaf, scales of a fish | | yes |
+
+- **How it is done.** Nothing is a picture. A stone's drawing is worked out from where in the stone a spot is and from the stone's own
+  numbers, so it is sharp however near you are. A piece is a shape in formulas (`art_shape`), which stands in a list with its
+  place, turn, size and color; the list comes again along the bed and is mirrored every other time. The strips follow from how far a
+  spot is from the pattern, which the pattern knows (`path_vine`).
+- **No stripes.** Two gold lines side by side, as first drawn, made strong stripes over up to 63% of a view; one of 8 mm stays at 35%, with
+  the test that counts them. The pieces lie one by one and differ, and a view of five rounds of them is mostly road; a test holds the
+  file to that.
+- **As bright as before.** The kinds of stone differ in how much light they send (metal almost none), so all of them are raised by what
+  their mix lacks. The pieces add light of their own, up to half as much again where a pattern has much empty room. A test holds
+  both: near against far, and with the layers against without.
+- **Gone before they flicker.** Each drawing fades to its average before a pixel is as large as its parts, from 2 cm stones at about
+  3 m to the pieces at some 40 m. From there on the pieces are one even color, as much of it as there is of them.
+- **Off is free.** A layer that is left out sends no rows, and the shader skips it.
+- **Adding one.** A piece, a kind of stone with a color, or a tile is a row in the file; a new shape or a new material is code (`Shape` and
+  `art_shape`, `Made` and `stone_look`).
+
+Room for more: a bed is only about 45 stones wide, so past these eight a new layer would cover another. What is left is depth (light that
+moves inside the glass as you pass) and art for more patterns.
 
 The idea of counting how many small lights share a pixel is from Zirr and Kaplanyan 2016, "Real-time Rendering of
 Procedural Multiscale Materials". `just snapshot glow_stones` draws a ring's streets with the shader itself, without the
@@ -120,8 +160,8 @@ itself is the ship's.
 ## Glowing grass
 
 Real blades stand on the planted strips of every street of the ship: between sidewalk and curb, which leaves them out where
-people cross to a door, and on both sides of the lanes round the ring. After dark their tips glow, and where a foot comes down
-they swell brighter and fade again over a few seconds.
+people cross to a door, and on both sides of the lanes round the ring. After dark their edges and ribs glow, and where a foot comes
+down they swell brighter and fade again over a few seconds.
 
 - **Where they stand**: `grass` in `data/marks/paths.ron` (which strips, how many tufts, how tall, what color). Each tuft's
   place comes from its own square of ground, so everybody sees the same ones and nothing is sent
@@ -130,6 +170,10 @@ they swell brighter and fade again over a few seconds.
 - **How they glow**: a row of `glows` in `data/plants_visual.ron`: color, brightness, how long after dusk they are awake,
   how much brighter a step makes them, how far from the sole, how fast it rises and fades. The dawn puts them out.
   Garden plants that glow get a row of their own there later.
+- **Only along the lines of a blade**: its two edges, soft toward the inside, and a thin line along its rib, stronger the higher up the
+  tuft. Between them it stays dark. And not everywhere alike: some patches a step or two across shine strongly and others hardly at all
+  (`grass_patches` in `87-road-paint.wgsl`, `Grass::patches` for the tufts). The ground sends the same light, patch for
+  patch, for the tufts too far off to be drawn, so the strips are uneven from above as well.
 - **It is brighter than life, on purpose.** Some mushrooms glow, and since 2024 a petunia on sale in the United States
   shines a faint green with a mushroom's genes. These colors and this brightness are the ship's own breeding.
 - **Feet** are the ones that bend the grass (above), now remembered aboard too, by where they are in the ship.
@@ -162,8 +206,10 @@ follow yours and you get there. They are `ways` in `data/marks/paths.ron`, at mo
   proper layout first and are left out until then.
 - **How it is drawn.** Every piece of street between two crossings has two numbers that say which lines lie on it and which
   way they lead. The shader reads them where a spot lies, and in a crossing those of the four pieces that meet there, so a
-  line rounds a corner in one bend (`87-way-lines.wgsl`). From some 20 m on a line is a plain band, as bright as its look is on
-  average, and where a pixel takes in half a metre it is gone.
+  line rounds a corner in one bend (`87-way-lines.wgsl`).
+- **From higher up each grows bolder**: a few metres off its look fades into one nearly twice as large with wider strokes and no
+  name, so that from 30 m up a vine is still a vine and a bolt a bolt. From some 100 m on a line is a plain band as bright as that is on average, and
+  where a pixel takes in half a metre it is gone.
 - **No flashing and no strong stripes.** One soft swell of light runs along the reactors' line toward them, one in six seconds
   at a walker's pace of 2 m a second, and none with Reduce motion. The file refuses more than one in three seconds, and a
   sixth line (more than five pairs of light and dark, the finding above).
@@ -192,14 +238,17 @@ the dark chalk and graffiti."
 
 ## Settings and modes
 
-Settings > Graphics > Surface marks: Full (512 marks to 60 m), Simplified (128 to 20 m), Off (nothing is worked
-out, and grass on a planet stands still). Glowing stones, the lines over them, the drawings and the grass beside the streets are the same in
-Full and Simplified, and gone in Off. The dev request `{"marks":"off"}` is the red twin.
+Settings > Graphics > Surface marks: Full (512 marks to 60 m, and all eight layers of the mosaic), Detailed (256 to 40 m, six layers),
+Simplified (128 to 20 m, three), Off (nothing is worked out, and grass on a planet stands still). The page names the layers of the level you are on. The
+lines over the stones, the drawings and the grass beside the streets are the same on every level but Off. The dev request `{"marks":"off"}` is the red twin.
 
 ## What it costs
 
 On the RTX 4070 at 2560 x 1440, off, on and off again in one running game with a few dozen marks in view: 0.0 to 0.2 ms, which
 is no more than the readings differ by themselves. (Measured 2026-12-23; not yet with all 512.)
+
+The five layers among the stones (2026-12-26) are not measured yet. The guess is 1 to 3 ms, over the 4.7 ms of the stones and
+the roads' paint.
 
 The drawings take 8 MB of video memory for good (`ART_BYTES`), written once. A pixel on a drawing reads four to sixteen dots of it.
 

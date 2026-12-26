@@ -96,6 +96,7 @@ pub const PBR_PARTS: &[(&str, &str)] = &[
     // engine/path_stones.rs and way_lines.rs).
     ("87-road-paint.wgsl", include_str!(concat!(env!("HUMANITY_REPO_ROOT"), "/assets/shaders/pbr/87-road-paint.wgsl"))),
     ("87-path-stones.wgsl", include_str!(concat!(env!("HUMANITY_REPO_ROOT"), "/assets/shaders/pbr/87-path-stones.wgsl"))),
+    ("87-path-art.wgsl", include_str!(concat!(env!("HUMANITY_REPO_ROOT"), "/assets/shaders/pbr/87-path-art.wgsl"))),
     ("87-way-lines.wgsl", include_str!(concat!(env!("HUMANITY_REPO_ROOT"), "/assets/shaders/pbr/87-way-lines.wgsl"))),
     // Skin, cloth, clear coats and eyes (2026-12-23, renderer/surface_finishes.rs).
     ("88-surface-finishes.wgsl", include_str!(concat!(env!("HUMANITY_REPO_ROOT"), "/assets/shaders/pbr/88-surface-finishes.wgsl"))),

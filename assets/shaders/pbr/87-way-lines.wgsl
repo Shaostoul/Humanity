@@ -18,9 +18,14 @@ const WAY_DOORS: u32 = 84u;
 
 // The looks are drawn on a band 12.4 cm wide and laid so many times as large, with a dark outline this wide, which tells
 // them from the stones round them. How far from its middle anything of a line reaches: its names on their dark plates do.
+// Seen from higher up or further off, where a pixel takes in WAY_FROM.x to WAY_FROM.y of the ground, each grows into a bolder one
+// that can still be told from the others: so many times as large, every stroke of it that much wider on both sides
+// (WAY_BOLD), and that far does it reach.
 const WAY_SCALE: f32 = 0.62;
 const WAY_RIM: f32 = 0.011;
 const WAY_REACH: f32 = 0.07;
+const WAY_BOLD: vec3<f32> = vec3<f32>(1.12, 0.009, 0.115);
+const WAY_FROM: vec2<f32> = vec2<f32>(0.008, 0.018);
 // How large the dot is that a line ends with at its door.
 const WAY_END: f32 = 0.05;
 
@@ -109,9 +114,9 @@ fn way_shape(look: u32, u: f32, s: f32, long: f32) -> f32 {
     return min(abs(u) - 0.018, max(-a, (abs(u) - 0.062 * (1.0 - a / 0.17)) * 0.94));
 }
 
-// Half as wide as a plain band would be that covers as much as that look does.
+// Half as wide as a plain band would be that covers as much as that look does where it is bold.
 fn way_half(look: u32) -> f32 {
-    var half = array<f32, 5>(0.0197, 0.013, 0.0157, 0.0216, 0.0154);
+    var half = array<f32, 5>(0.0317, 0.0294, 0.0313, 0.0457, 0.0286);
     return half[min(look, 4u)];
 }
 
@@ -151,13 +156,23 @@ fn way_draw(ways: u32, n: u32, u: f32, s: f32, long: f32, wide: vec2<f32>, off: 
     let night = path_row(ways + 1u + 4u * n);
     let day = path_row(ways + 2u + 4u * n);
     let look = u32(night.w);
-    // From far off a line is a band as wide as its look is on average, and its outline.
-    let half = way_half(look) * WAY_SCALE;
     let px = max(wide.x, 0.6 * wide.y);
-    let near = 1.0 - smoothstep(0.012, 0.05, px / WAY_SCALE);
-    var cover = road_box(u, -half, half, wide.x);
-    var dark = road_box(u, -half - 1.6 * WAY_RIM, half + 1.6 * WAY_RIM, wide.x);
-    if (near > 0.0) {
+    let bold = smoothstep(WAY_FROM.x, WAY_FROM.y, px);
+    var cover = 0.0;
+    var dark = 0.0;
+    if (bold > 0.0) {
+        // Still further off even that is a band as wide as it is on average, and its outline.
+        let plain = smoothstep(0.03, 0.09, px);
+        let half = way_half(look);
+        if (plain < 1.0) {
+            let shape = min(way_shape(look, u / WAY_BOLD.x, s / WAY_BOLD.x, long / WAY_BOLD.x) * WAY_BOLD.x - WAY_BOLD.y, off - WAY_END);
+            cover = clamp(0.5 - shape / px, 0.0, 1.0);
+            dark = clamp(0.5 - (shape - WAY_RIM) / px, 0.0, 1.0);
+        }
+        cover = mix(cover, road_box(u, -half, half, wide.x), plain);
+        dark = mix(dark, road_box(u, -half - 1.6 * WAY_RIM, half + 1.6 * WAY_RIM, wide.x), plain);
+    }
+    if (bold < 1.0) {
         let shape = min(way_shape(look, u / WAY_SCALE, s / WAY_SCALE, long / WAY_SCALE) * WAY_SCALE, off - WAY_END);
         var drawn = clamp(0.5 - shape / px, 0.0, 1.0);
         var round_it = clamp(0.5 - (shape - WAY_RIM) / px, 0.0, 1.0);
@@ -175,8 +190,8 @@ fn way_draw(ways: u32, n: u32, u: f32, s: f32, long: f32, wide: vec2<f32>, off: 
                 round_it = clamp(0.5 - (length(past) - WAY_REACH + 0.5 * px) / px, 0.0, 1.0);
             }
         }
-        cover = mix(cover, drawn, near);
-        dark = mix(dark, round_it, near);
+        cover = mix(drawn, cover, bold);
+        dark = mix(round_it, dark, bold);
     }
     let gone = part * (1.0 - smoothstep(0.12, 0.5, max(wide.x, 0.3 * wide.y)));
     let rim = dark * 0.9 * gone;
@@ -249,7 +264,7 @@ fn way_lines(ways: u32, table: u32, kind: u32, own: bool, at: vec2<f32>, size: v
         for (var n = 0u; n < u32(head.x); n = n + 1u) {
             let code = way_code(lies, n);
             let u = at.x - way_lane(ways, n, select(2u, select(1u, 0u, own), kind == 0u));
-            if (code == 0u || abs(u) > WAY_REACH + wide.x) {
+            if (code == 0u || abs(u) > WAY_BOLD.z + wide.x) {
                 continue;
             }
             let leads = way_leads(code, at.y / size.y);
@@ -309,7 +324,7 @@ fn way_lines(ways: u32, table: u32, kind: u32, own: bool, at: vec2<f32>, size: v
         // A pixel reaches further along the street than across it: this far to the line's side, and along the line.
         let turned = vec2<f32>(sqrt(1.0 - best.w * best.w), best.w);
         let px = vec2<f32>(length(turned * wide), length(turned.yx * wide));
-        if (abs(best.x) < WAY_REACH + px.x) {
+        if (abs(best.x) < WAY_BOLD.z + px.x) {
             out = way_draw(ways, n, best.x, best.y, best.z, px, 9.0, 0.0, 0.0, part, out);
         }
     }

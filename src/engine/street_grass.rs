@@ -157,7 +157,7 @@ fn gather((grass, shines, open): (&Grass, &Shines, &[(f32, f32)]), rings: &[(&Ri
                             yaw: d(7) * 6.283,
                             phase: d(8) * std::f32::consts::TAU,
                             color: GrassInstance::pack_color([(g[0] + dry * g[1]) * tone, g[1] * tone, g[2] * tone]),
-                            bright: (Grass::DIMMEST + (1.0 - Grass::DIMMEST) * d(9)) * lively(y),
+                            bright: (Grass::DIMMEST + (1.0 - Grass::DIMMEST) * d(9)) * lively(y) * Grass::patches((across, (y as f64 + f64::from(d(1))) * side), (street.row, street.block)),
                         });
                         if out.len() >= MOST {
                             return out;

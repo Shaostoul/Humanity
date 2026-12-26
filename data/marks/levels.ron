@@ -1,7 +1,11 @@
 // SETTINGS > GRAPHICS > SURFACE MARKS (2026-12-23, src/renderer/surface_marks.rs): how far from you marks
 // are drawn, metres, and how many at most, the nearest first. 0 of them is Off: nothing is worked out.
+// art: which layers the ship's sidewalks have beside the pattern, its border and the lines that show the way
+// (data/marks/paths.ron, `among`): Gold (strips round the pattern), Pieces (leaves, flowers and fish cut from glass), Tiles (small
+// ones for the ground), Looks (stones of glass, agate, gems, gold and pearl) and Detail (a drawing inside each of them).
 [
-    ( id: "off", reach_m: 0.0, most: 0 ),
-    ( id: "simplified", reach_m: 20.0, most: 128 ),
-    ( id: "full", reach_m: 60.0, most: 512 ),
+    ( id: "off", reach_m: 0.0, most: 0, art: [] ),
+    ( id: "simplified", reach_m: 20.0, most: 128, art: [] ),
+    ( id: "detailed", reach_m: 40.0, most: 256, art: [Gold, Pieces, Tiles] ),
+    ( id: "full", reach_m: 60.0, most: 512, art: [Gold, Pieces, Tiles, Looks, Detail] ),
 ]

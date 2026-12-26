@@ -35,8 +35,11 @@ make sure you inform the duet to update docs as you develop them."
   next town's, and Off takes them away.
 - The modder guides (docs/user/creating/): `data/marks/paths.ron` is a new file to change in Notepad (kinds of stones,
   which side of which street, what a town may be dealt; how brightly which streets shine, `shines`; the roads' lines, crossings and reflectors; where the grass
-  stands). It reloads live. `data/plants_visual.ron` has a new part, `glows`: how a plant glows after dark.
-- The guide to the graphics settings, where there is one: a new slider, Glowing plants.
+  stands; `border`, the row of plain stones round every bed). It reloads live. `data/plants_visual.ron` has a new part, `glows`: how a plant glows after dark.
+- The guide to the graphics settings, where there is one: a new slider, Glowing plants. Surface marks has a new level, Detailed, between
+  Simplified and Full, and the levels now also say how many layers of art the ship's streets have (3, 6 and 8).
+- The modder guides, again: `among` in `data/marks/paths.ron` (what stones are made of, gold lines, small tiles, and the leaves, flowers
+  and fish of every pattern, one row a piece), and `art` in `data/marks/levels.ron` (which level shows which of them).
 - Player guides on finding your way aboard: colored lines on the sidewalks lead to the park, the town hall, the tram, the reactors
   and your own home (only you see that one). The modder guides: `ways` in `data/marks/paths.ron`.
 

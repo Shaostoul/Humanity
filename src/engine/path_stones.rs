@@ -19,7 +19,9 @@ use humanity_ship::sunline::Sunline;
 use humanity_terrain::planet_chunks::{grass_far_m, grass_layer_on};
 use serde::Deserialize;
 
-use crate::renderer::lattice_noise::lattice_hash;
+use crate::engine::path_art::{self, Among};
+use crate::renderer::surface_marks::Layer;
+use crate::renderer::lattice_noise::{lattice_hash, value_noise};
 use crate::renderer::light;
 use crate::engine::way_lines::{Name, Net, Places, Ways};
 
@@ -129,6 +131,14 @@ pub enum Street {
     Round,
     MainCrossing,
     Crossing,
+}
+
+/// A row of plain stones that frames a bed, as masons finish a mosaic: how wide, metres, and their color, which does not glow.
+#[derive(Debug, Clone, Copy, PartialEq, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct Border {
+    pub wide_m: f32,
+    pub by_day: [f32; 3],
 }
 
 /// One sidewalk of every street of its kind, a row of the file's `sidewalks`: how far across the street its middle
@@ -282,6 +292,12 @@ pub struct Deal {
 pub struct Paths {
     pub stones: Vec<Stones>,
     pub sidewalks: Vec<Sidewalk>,
+    /// The row of plain stones set round every bed. Without it the pattern goes to the edge.
+    #[serde(default)]
+    pub border: Option<Border>,
+    /// What else lies among the stones, and what they are made of (engine/path_art.rs).
+    #[serde(default)]
+    pub among: Option<Among>,
     pub shines: Shines,
     #[serde(default)]
     pub roads: Vec<Paint>,
@@ -317,6 +333,8 @@ pub struct Here<'a> {
     pub rings: Vec<RingHere<'a>>,
     pub day: &'a Sunline,
     pub hour: f32,
+    /// Which layers of the mosaic the person's graphics settings draw.
+    pub layers: &'a [Layer],
     /// Where along the avenues the planted strips are paved instead (`openings_m` in data/ship/streets.ron): metres from the fore
     /// edge of the last street that crossed.
     pub open: &'a [(f32, f32)],
@@ -338,9 +356,11 @@ const OPEN_ROWS: usize = humanity_ship::streets::MOST_OPENINGS.div_ceil(2);
 /// How many colors the pattern can have, and what is strewn over it; and how many rows of the buffer a kind takes.
 const COLORS: usize = 2;
 const KIND_ROWS: usize = 4 + 4 * COLORS;
-/// The glowing part of a tuft a metre tall, square metres of one side of its blades, each as bright as `grass_tip` of the
-/// shader makes it at its height: a test adds it up from the tuft that is drawn.
-const TIP_AREA: f32 = 0.09;
+/// What the edges and ribs of a tuft a metre tall send, as square metres of one side of its blades that shone all over, each spot as
+/// bright as `grass_glow` of the shader makes it: a test adds it up from the tuft that is drawn.
+const GLOW_AREA: f32 = 0.0436;
+/// The rows for the shader before the rings': the eye, the ways along and down, the beds' border, and what else lies in them.
+const HEAD_ROWS: usize = 4 + path_art::ROWS;
 /// The shader's PATH_HALO, PATH_HALO_WIDE, PATH_BED (which only tests ask), PATH_DIM, PATH_GAPS and PATH_LOOSE: a test compares
 /// the light the shader makes with what these add up to.
 const HALO: f32 = 0.3;
@@ -506,8 +526,17 @@ impl Paths {
         if p.sidewalks.len() > MOST_SIDEWALKS {
             return Err(format!("{} sidewalks: there can be {MOST_SIDEWALKS}", p.sidewalks.len()));
         }
+        if let Some(b) = p.border {
+            if !(0.02..=0.2).contains(&b.wide_m) || b.by_day.iter().any(|v| !(0.0..=1.0).contains(v)) {
+                return Err("border: wide_m goes from 0.02 to 0.2, and by_day from 0 to 1".into());
+            }
+        }
         if p.sidewalks.iter().any(|s| !(0.1..=8.0).contains(&s.wide_m) || !(0.0..=20.0).contains(&s.middle_m)) {
             return Err("a sidewalk's wide_m goes from 0.1 to 8, and its middle_m from 0 to 20".into());
+        }
+        let within = p.border.map_or(0.0, |b| 2.0 * b.wide_m + 0.1);
+        if let Some(s) = p.sidewalks.iter().find(|s| s.wide_m < within) {
+            return Err(format!("border: a bed {} m wide has no room inside one so wide", s.wide_m));
         }
         if p.roads.len() > MOST_PAINTS {
             return Err(format!("{} rows of roads: there can be {MOST_PAINTS}", p.roads.len()));
@@ -520,6 +549,9 @@ impl Paths {
         }
         if let Some(a) = &p.art {
             a.check().map_err(|e| format!("art: {e}"))?;
+        }
+        if let Some(a) = &p.among {
+            a.check().map_err(|e| format!("among: {e}"))?;
         }
         for r in &p.roads {
             r.check().map_err(|e| format!("the paint from {} to {} m across a {:?} street: {e}", r.across.0, r.across.1, r.street))?;
@@ -567,7 +599,7 @@ impl Paths {
             return Vec::new();
         }
         let rings = here.rings.len();
-        let streets_at = 3 + RING_ROWS * rings;
+        let streets_at = HEAD_ROWS + RING_ROWS * rings;
         let walks_at = streets_at + STREET_ROWS * STREETS.len() * rings;
         let paints_at = walks_at + self.sidewalks.len();
         // What the strips of grass shine lies with the paints.
@@ -581,10 +613,17 @@ impl Paths {
         let ways = self.ways.as_ref().and_then(|w| nearest.and_then(|i| Some((i, w.rows(here.day, here.hour, here.now_s, names), nets.get(i)?.rows()))));
         let table_at = ways.as_ref().map_or(0, |(_, w, _)| ways_at + w.len());
         let open_at = ways.as_ref().map_or(ways_at, |(_, _, table)| table_at + table.len());
-        let mut out = Vec::with_capacity(open_at + OPEN_ROWS);
+        // What the stones are made of, and the pieces among them.
+        let made_at = open_at + OPEN_ROWS;
+        let made = self.among.as_ref().map_or_else(Vec::new, |a| a.made(here.layers));
+        let tables_at = made_at + made.len();
+        let mut out = Vec::with_capacity(tables_at + 128);
         out.push(here.eye.extend(here.out_m as f32).to_array());
         out.push(here.along.extend(rings as f32).to_array());
         out.push(here.down.extend(if ways.is_some() { ways_at as f32 } else { 0.0 }).to_array());
+        out.push(self.border.map_or([0.0; 4], |b| [b.by_day[0], b.by_day[1], b.by_day[2], b.wide_m]));
+        let left = self.stones.first().map_or(0.0, |s| s.glow_left(here.day, here.hour));
+        out.extend(self.among.as_ref().map_or([[0.0; 4]; path_art::ROWS], |a| a.head(here.layers, left, tables_at)));
         for (i, r) in here.rings.iter().enumerate() {
             let g = r.grid;
             let ends = [r.from_m + g.margin_m, r.from_m + g.length_m - g.margin_m].map(|m| m as f32);
@@ -620,12 +659,19 @@ impl Paths {
                 [kind as f32, d.pattern as u32 as f32, d.thick.0, d.thick.1]
             }));
         }
-        out.extend(self.stones.iter().flat_map(|s| s.rows(s.glow_left(here.day, here.hour))));
+        out.extend(self.stones.iter().enumerate().flat_map(|(i, s)| {
+            let mut rows = s.rows(s.glow_left(here.day, here.hour));
+            // How far on from here the table is.
+            rows[0][3] = if made.is_empty() { 0.0 } else { (made_at - kinds_at - KIND_ROWS * i) as f32 };
+            rows
+        }));
         out.extend(ways.into_iter().flat_map(|(_, w, table)| w.into_iter().chain(table)));
         // From where a stretch of street starts, past the crossing.
         let past = here.rings[0].grid.round_path_m as f32;
         let open = |i: usize| here.open.get(i).map_or((0.0, 0.0), |o| (o.0 - past, o.1 - past));
         out.extend((0..OPEN_ROWS).map(|i| (open(2 * i), open(2 * i + 1))).map(|(a, b)| [a.0, a.1, b.0, b.1]));
+        out.extend(made);
+        out.extend(self.among.iter().flat_map(|a| a.tables(here.layers, tables_at)));
         out
     }
 }
@@ -685,12 +731,22 @@ impl Grass {
     /// How bright the tufts are beside the brightest: from 1 down to this, evenly.
     pub const DIMMEST: f32 = 0.55;
 
+    /// How bright the tufts of a stretch of street (its row and its path) are so far across it and along it, metres from its
+    /// start, 0 to 1: strong in some patches and hardly at all in others. `grass_patches` of the shader is the same.
+    pub fn patches((across, along): (f64, f64), (row, path): (i64, i64)) -> f32 {
+        let (seed, across, along) = (lattice_hash(row as i32, path as i32), across as f32, along as f32);
+        let large = value_noise(along * 0.55 + 311.0 * seed, across * 1.1 + 7.0);
+        let small = value_noise(along * 2.3 + 97.0 * seed, across * 2.9 + 41.0);
+        let t = ((0.6 * large + 0.4 * small - 0.38) / 0.34).clamp(0.0, 1.0);
+        0.08 + 0.92 * t * t * (3.0 - 2.0 * t)
+    }
+
     /// The glowing leaf over a square metre of ground, half of it facing any one way, as bright as the brightest.
     fn leaf(&self) -> f32 {
         let (a, b) = self.height_m;
         // A height is a + (b - a) times the square of a die (street_grass.rs): the mean of its square.
         let squared = a * a + a * (b - a) * (2.0 / 3.0) + (b - a) * (b - a) * 0.2;
-        0.5 * self.per_m2 * squared * TIP_AREA * (1.0 + Self::DIMMEST) * 0.5
+        0.5 * self.per_m2 * squared * GLOW_AREA * (1.0 + Self::DIMMEST) * 0.5
     }
 
     /// A strip's rows for the shader: as a paint's, with what the ground sends in for the tufts that are not drawn.

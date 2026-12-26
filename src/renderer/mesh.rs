@@ -1118,11 +1118,12 @@ mod tests {
             "min(6.0e-3 * v2, 0.85)",
             // fragment: the type-23 branch
             "material_type >= 22.5 && material_type < 23.5",
-            // vertex: the tips' glow comes off the yaw as `glowing` puts it there
+            // vertex: the glow comes off the yaw as `glowing` puts it there, and where on the blade a spot is off the mesh
             "let yaw = vertex.inst_grass.x - 8.0 * floor(vertex.inst_grass.x / 8.0);",
-            "out.uv = vec2<f32>(floor(vertex.inst_grass.x / 8.0) / 255.0, vertex.position.y);",
-            // fragment: and lights them
-            "material.base_color.rgb * grass_glow(is_lawn(), in.uv)",
+            "out.pack.y = floor(vertex.inst_grass.x / 8.0) / 255.0;",
+            "out.uv = vec2<f32>(vertex.uv.y, vertex.position.y);",
+            // fragment: and lights its edges and its rib
+            "material.base_color.rgb * grass_glow(is_lawn(), in.pack.y, in.uv, abs(s.uv_dx.x) + abs(s.uv_dy.x))",
         ] {
             assert!(
                 wgsl.contains(want),

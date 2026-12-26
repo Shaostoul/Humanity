@@ -178,6 +178,8 @@ fn every_look_is_its_own_and_keeps_its_light() {
     let number = |f: &str, args: Vec<Value>| ev.call(f, args).unwrap_or_else(|e| panic!("{f}: {e:?}")).floats().unwrap()[0];
     let shape = |look: u32, u: f32, s: f32, long: f32| number("way_shape", vec![Value::U32(look), Value::F32(u), Value::F32(s), Value::F32(long)]);
     let mut seen: Vec<Vec<bool>> = Vec::new();
+    // As large as it is laid close by, and as it is from high up, where each stroke is wider too.
+    const BOLD: (f32, f32) = (1.12, 0.009);
     for look in 0..5 {
         let long = 68.0;
         // Whole laps of all but the vine's slow sway: 6.8 m of the 68.
@@ -190,7 +192,12 @@ fn every_look_is_its_own_and_keeps_its_light() {
             assert!(d > 0.0 || u.abs() * 0.62 + 0.011 < 0.07, "look {look} reaches {u} m to the side");
             inside.push(d < 0.0);
         }
-        let covers = inside.iter().filter(|i| **i).count() as f32 / inside.len() as f32 * 0.1;
+        let bold = (0..across * along).filter(|i| {
+            let u = ((i % across) as f32 + 0.5) / across as f32 * 0.24 - 0.12;
+            let s = ((i / across) as f32 + 0.5) / along as f32 * 6.8 * BOLD.0;
+            shape(look, u / BOLD.0, s / BOLD.0, long) * BOLD.0 < BOLD.1
+        });
+        let covers = bold.count() as f32 / inside.len() as f32 * 0.12;
         let half = number("way_half", vec![Value::U32(look)]);
         assert!((covers / half - 1.0).abs() < 0.14, "look {look}: it covers {covers} m to each side, and {half} from far off");
         for k in 0..12 {
@@ -204,6 +211,46 @@ fn every_look_is_its_own_and_keeps_its_light() {
             assert!(same < 0.85, "look {look} lies {:.0}% on look {other}", same * 100.0);
         }
         seen.push(inside);
+    }
+}
+
+/// FROM 30 M UP A LINE STILL IS A SHAPE: arrowheads, leaves and houses, not an even band. Along each line at least a sixth of what
+/// a pixel there sees of it comes and goes, and no two lines come and go alike; as close as you stand to one it is as thin as before.
+/// Seen red (2026-12-26), when a plain band took over from 2 cm a pixel: "line 0 is an even band from 30 m up:
+/// 0.00000016421635".
+#[test]
+fn a_line_is_still_a_shape_from_thirty_metres() {
+    let rows = shipped().rows_with(1.0, None, &[]);
+    let module = Evaluator::parse(&shader(Some(&rows))).expect("the part parses");
+    let ev = Evaluator::new(&module);
+    let zero = || Value::vec(&[0.0; 3]);
+    let laid = || Value::Composite(vec![Value::Composite(vec![zero(), Value::vec(&[0.0, 1.0, 0.0]), Value::F32(0.0), Value::F32(0.8), Value::F32(1.0), zero()]), zero(), zero(), Value::F32(0.0)]);
+    let sends = |n: u32, u: f32, s: f32, px: f32| {
+        let f = Value::F32;
+        let args = vec![Value::U32(0), Value::U32(n), f(u), f(s), f(68.0), Value::vec(&[px, px]), f(10.0), f(0.0), f(0.0), f(1.0), laid()];
+        let Value::Composite(out) = ev.call("way_draw", args).expect("way_draw runs") else { panic!("a struct") };
+        out[1].floats().unwrap()[..3].iter().sum::<f32>()
+    };
+    // Of a line's light, how much of each pixel: across the line and along it, by pixels as wide as 30 m up.
+    let seen = |n: u32, px: f32| -> Vec<f32> {
+        let of: Vec<f32> = (0..9 * 90).map(|i| sends(n, ((i % 9) as f32 - 4.0) * px, (i / 9) as f32 * px + 20.0, px)).collect();
+        let most = of.iter().copied().fold(0.0, f32::max);
+        of.iter().map(|v| v / most).collect()
+    };
+    let shapes: Vec<Vec<f32>> = (0..5).map(|n| seen(n, 0.027)).collect();
+    // How far a line is from being the same all along, and from another line.
+    let apart = |a: &[f32], b: &[f32]| (a.iter().zip(b).map(|(a, b)| (a - b).abs()).sum::<f32>()) / a.iter().sum::<f32>();
+    for (n, a) in shapes.iter().enumerate() {
+        let even: Vec<f32> = (0..a.len()).map(|i| (0..90).map(|k| a[k * 9 + i % 9]).sum::<f32>() / 90.0).collect();
+        assert!(apart(a, &even) > 0.16, "line {n} is an even band from 30 m up: {}", apart(a, &even));
+        for (m, b) in shapes.iter().enumerate().skip(n + 1) {
+            assert!(apart(a, b) > 0.3, "lines {n} and {m} look alike from 30 m up: {}", apart(a, b));
+        }
+    }
+    let covers = |n: u32, px: f32| (0..48 * 90).map(|i| sends(n, ((i % 48) as f32 - 23.5) * 0.005, (i / 48) as f32 * 0.025 + 20.0, px)).sum::<f32>();
+    for n in 0..5 {
+        let grows = covers(n, 0.027) / covers(n, 0.004);
+        assert!((1.6..5.0).contains(&grows), "line {n} is {grows} times as much from 30 m up as at your feet");
     }
 }
 

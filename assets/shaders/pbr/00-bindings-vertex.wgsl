@@ -2132,8 +2132,10 @@ fn vs_main(vertex: VertexInput) -> VertexOutput {
     // carries the per-tiller ALBEDO instead - which is the only per-instance
     // thing the fragment stage needs and costs no new interpolant.
     if (is_grass) {
-        // How much its tips glow, and how high up the tuft this is (1 is its full height).
-        out.uv = vec2<f32>(floor(vertex.inst_grass.x / 8.0) / 255.0, vertex.position.y);
+        // How far from the blade's rib this is toward its edges (-1 and 1), and how high up the tuft (1 is its full height).
+        out.uv = vec2<f32>(vertex.uv.y, vertex.position.y);
+        // And how brightly the tuft glows. (Not in inst_data.w, which is a fade: obj_lod_fade.)
+        out.pack.y = floor(vertex.inst_grass.x / 8.0) / 255.0;
         let cpk = u32(round(max(vertex.inst_grass.z, 0.0)));
         out.inst_data = vec4<f32>(
             f32((cpk >> 16u) & 255u) / 255.0,

@@ -111,6 +111,7 @@ pub mod geom;
 pub mod held_light;
 pub mod marks;
 pub(crate) mod tread;
+pub mod path_art;
 pub mod path_stones;
 pub mod way_lines;
 pub(crate) mod street_grass;

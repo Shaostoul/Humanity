@@ -118,7 +118,34 @@ pub struct MarksLevel {
     pub id: String,
     pub reach_m: f32,
     pub most: usize,
+    /// What the ship's sidewalks have beside their pattern, its border and the lines that show the way.
+    pub art: Vec<Layer>,
 }
+
+/// A layer of the mosaic in the sidewalks (engine/path_art.rs), in the order in which they lie: strips of gold round the pattern;
+/// leaves, flowers and fish cut from glass; small tiles for the ground; stones of glass, agate, gold and pearl; and the fine
+/// drawing inside each stone and piece.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Deserialize)]
+pub enum Layer {
+    Gold,
+    Pieces,
+    Tiles,
+    Looks,
+    Detail,
+}
+
+impl Layer {
+    #[cfg(test)]
+    pub const ALL: [Self; 5] = [Self::Gold, Self::Pieces, Self::Tiles, Self::Looks, Self::Detail];
+
+    /// The end of its words' key, `graphics.surface_marks_layer`.
+    pub fn id(self) -> &'static str {
+        ["gold", "pieces", "tiles", "looks", "detail"][self as usize]
+    }
+}
+
+/// The layers that every level but Off has: the pattern and its border, and the lines that show the way.
+pub const LAYERS_ALWAYS: usize = 3;
 
 /// The level a new player gets, and the one an unknown id falls back to.
 pub const DEFAULT_LEVEL: &str = "full";

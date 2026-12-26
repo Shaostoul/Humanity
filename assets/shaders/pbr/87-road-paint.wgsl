@@ -57,7 +57,7 @@ fn road_paint(row: u32, at: vec2<f32>, long: f32, wide: vec2<f32>, seed: f32, aw
             let paved = path_row(row + u32(how.y) + k);
             grows = grows - road_box(at.y, paved.x, paved.y, wide.y) - road_box(at.y, paved.z, paved.w, wide.y);
         }
-        out.sends = out.sends + color.rgb * (part * max(grows, 0.0) * (1.0 - there) * (1.0 - exp(-how.w / max(steep, 0.05))));
+        out.sends = out.sends + color.rgb * (part * max(grows, 0.0) * (1.0 - there) * (1.0 - exp(-how.w / max(steep, 0.05))) * grass_patches(at, seed, max(wide.x, wide.y)) * grass_tufts(at, seed, max(wide.x, wide.y)));
         return out;
     }
     let patches = mix(value_noise(vec2<f32>(at.x * 6.0 + 531.0 * seed, at.y * 1.7)), 0.5, smoothstep(0.08, 0.5, max(wide.x, wide.y)));
@@ -70,17 +70,52 @@ fn road_paint(row: u32, at: vec2<f32>, long: f32, wide: vec2<f32>, seed: f32, aw
     return out;
 }
 
-// How much of the brightest light a spot of a blade sends, by what the vertex stage wrote there: how bright its tuft is, and how
-// high up it. A lawn's blades (engine/lawns.rs) have how far their patch has come or gone there instead, and never glow: else
-// whole patches would light up as you walk.
-fn grass_glow(lawn: bool, uv: vec2<f32>) -> f32 {
-    return select(max(uv.x, 0.0) * grass_tip(uv.y), 0.0, lawn);
+// How brightly the grass beside a street shines at `at` (across the street and along it, from its start), 0 to 1: in some patches
+// strong, in others hardly at all. `seed` tells one street from the next. A pixel `wide` metres wide that takes in whole
+// patches has their average. The tufts ask `Grass::patches` in src/engine/path_stones.rs, which a test compares.
+fn grass_patches(at: vec2<f32>, seed: f32, wide: f32) -> f32 {
+    if (wide >= 2.4) {
+        return GRASS_PATCHES;
+    }
+    let large = value_noise(vec2<f32>(at.y * 0.55 + 311.0 * seed, at.x * 1.1 + 7.0));
+    let small = value_noise(vec2<f32>(at.y * 2.3 + 97.0 * seed, at.x * 2.9 + 41.0));
+    return mix(mix(0.08, 1.0, smoothstep(0.38, 0.72, 0.6 * large + 0.4 * small)), GRASS_PATCHES, smoothstep(0.6, 2.4, wide));
+}
+const GRASS_PATCHES: f32 = 0.4407;
+
+// Tuft by tuft it is uneven too, while a pixel is finer than one: brighter and darker by turns, 1 on average.
+fn grass_tufts(at: vec2<f32>, seed: f32, wide: f32) -> f32 {
+    let fine = 1.0 - smoothstep(0.03, 0.1, wide);
+    if (fine <= 0.0) {
+        return 1.0;
+    }
+    let tuft = value_noise(vec2<f32>(at.y * 11.0 + 53.0 * seed, at.x * 11.0));
+    let blade = value_noise(vec2<f32>(at.y * 47.0 + 29.0 * seed, at.x * 47.0));
+    return max(1.0 + fine * (2.6 * (tuft - 0.5) + 1.4 * (blade - 0.5)), 0.0);
 }
 
-// How much of a glowing tuft's light comes from this height of it: the tips' alone, coming up softly.
-fn grass_tip(high: f32) -> f32 {
-    let t = clamp((high - 0.2) / 0.7, 0.0, 1.0);
-    return t * t;
+// How much of the brightest light a spot of a blade sends: `bright` is its tuft's, `on` what the vertex stage wrote there: how far
+// from its rib it is (0) toward its two edges (-1 and 1), and how high up the tuft. `wide`: how much of the first a pixel takes in. A
+// lawn's blades (engine/lawns.rs) have how far their patch has come or gone there instead, and never glow: else whole patches
+// would light up as you walk.
+fn grass_glow(lawn: bool, bright: f32, on: vec2<f32>, wide: f32) -> f32 {
+    return select(max(bright, 0.0) * grass_lines(on.x, wide) * grass_rise(on.y), 0.0, lawn);
+}
+
+// Light along a blade's two edges, which fades toward the rib, and a thin line of it along the rib. Never the whole blade:
+// between them it stays dark. Where it is thinner than a pixel or two it has the average.
+fn grass_lines(across: f32, wide: f32) -> f32 {
+    let off = min(abs(across), 1.0);
+    let edge = smoothstep(0.5, 1.0, off);
+    let rib = 0.6 * (1.0 - smoothstep(0.03, 0.2, off));
+    return mix(max(edge * edge, rib), GRASS_LINES, smoothstep(0.5, 1.4, wide));
+}
+const GRASS_LINES: f32 = 0.2547;
+
+// How much of a glowing tuft's light comes from this height of it: little from its foot, more and more toward the tips.
+fn grass_rise(high: f32) -> f32 {
+    let t = clamp((high - 0.05) / 0.85, 0.0, 1.0);
+    return t * (0.35 + 0.65 * t);
 }
 
 // The share of the tufts that are drawn `away` metres off, when none are past `far_m`: `grass_ramp_at` in

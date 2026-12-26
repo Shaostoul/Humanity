@@ -409,6 +409,7 @@ pub(crate) fn run(state: &mut EngineState) {
     let s = &state.gui_state.prefs.settings;
     let grass = here.as_ref().map(|h| GrassNow::at(files.glow.as_ref(), h.day, h.hour, s.plant_glow, (s.grass_density, s.grass_detail)));
     let paths = here.map_or_else(Vec::new, |h| {
+        let h = Here { layers: &l.art, ..h };
         ways.lay(&*state, &h, files.paths.ways.as_ref(), files.paths.towns);
         files.paths.rows(&h, grass.as_ref(), &ways.nets, &ways.names)
     });

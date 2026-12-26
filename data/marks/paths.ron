@@ -9,6 +9,7 @@
     //   pattern    1 or 2 colors that the town's pattern is laid in: what each glows, what it is by day (glass and glaze), and
     //              how many of the stones have it (together 1). The second is a sunflower's heart and a mandala's star
     //   strewn     1 or 2 more, for the few that lie loose over everything
+    //              A color that is to look orange or yellow at night too has next to no blue here: light mixes paler than paint
     //   nits       how bright the brightest glow at dusk (a phone screen is about 500). Real glow stones are far
     //              fainter and fade faster: a street lamp drowns them.
     //   halves_h, held   the glow falls to `held` of that and stays there until morning, half of the way every
@@ -24,8 +25,8 @@
                 ( glow: (0.01, 0.27, 0.95), by_day: (0.015, 0.07, 0.36), share: 0.26 ),
             ],
             strewn: [
-                ( glow: (0.02, 0.90, 0.50), by_day: (0.72, 0.13, 0.055), share: 0.70 ),
-                ( glow: (0.45, 0.95, 0.90), by_day: (0.80, 0.42, 0.03), share: 0.30 ),
+                ( glow: (1.00, 0.17, 0.01), by_day: (0.72, 0.13, 0.055), share: 0.70 ),
+                ( glow: (1.00, 0.55, 0.015), by_day: (0.80, 0.42, 0.03), share: 0.30 ),
             ],
             nits: 11.0, halves_h: 2.0, held: 0.35,
             bed: (0.34, 0.275, 0.18), bed_hides: 0.92, bed_takes: 0.7, proud: 0.22,
@@ -34,11 +35,11 @@
             id: "meadow", cell_m: 0.038, stone_m: (0.015, 0.045),
             pattern: [
                 ( glow: (0.05, 0.85, 0.22), by_day: (0.05, 0.26, 0.05), share: 0.70 ),
-                ( glow: (0.32, 0.88, 0.05), by_day: (0.34, 0.46, 0.03), share: 0.30 ),
+                ( glow: (0.50, 0.88, 0.04), by_day: (0.34, 0.46, 0.03), share: 0.30 ),
             ],
             strewn: [
-                ( glow: (0.00, 0.62, 0.45), by_day: (0.72, 0.10, 0.16), share: 0.60 ),
-                ( glow: (0.75, 0.95, 0.45), by_day: (0.86, 0.80, 0.62), share: 0.40 ),
+                ( glow: (1.00, 0.12, 0.22), by_day: (0.72, 0.10, 0.16), share: 0.60 ),
+                ( glow: (0.95, 0.80, 0.45), by_day: (0.86, 0.80, 0.62), share: 0.40 ),
             ],
             nits: 11.0, halves_h: 2.0, held: 0.35,
             bed: (0.35, 0.285, 0.185), bed_hides: 0.92, bed_takes: 0.7, proud: 0.22,
@@ -47,11 +48,11 @@
             id: "violet", cell_m: 0.038, stone_m: (0.015, 0.045),
             pattern: [
                 ( glow: (0.30, 0.10, 0.95), by_day: (0.20, 0.06, 0.42), share: 0.70 ),
-                ( glow: (0.62, 0.12, 0.80), by_day: (0.42, 0.05, 0.26), share: 0.30 ),
+                ( glow: (0.80, 0.08, 0.60), by_day: (0.42, 0.05, 0.26), share: 0.30 ),
             ],
             strewn: [
-                ( glow: (0.05, 0.28, 0.95), by_day: (0.03, 0.30, 0.40), share: 0.60 ),
-                ( glow: (0.85, 0.70, 0.98), by_day: (0.88, 0.84, 0.74), share: 0.40 ),
+                ( glow: (0.03, 0.60, 0.85), by_day: (0.03, 0.30, 0.40), share: 0.60 ),
+                ( glow: (0.95, 0.82, 0.55), by_day: (0.88, 0.84, 0.74), share: 0.40 ),
             ],
             nits: 11.0, halves_h: 2.0, held: 0.35,
             bed: (0.35, 0.285, 0.19), bed_hides: 0.92, bed_takes: 0.7, proud: 0.22,
@@ -59,12 +60,12 @@
         (
             id: "ember", cell_m: 0.038, stone_m: (0.015, 0.045),
             pattern: [
-                ( glow: (0.95, 0.60, 0.08), by_day: (0.82, 0.44, 0.03), share: 0.66 ),
-                ( glow: (0.95, 0.30, 0.03), by_day: (0.52, 0.10, 0.03), share: 0.34 ),
+                ( glow: (1.00, 0.50, 0.02), by_day: (0.82, 0.44, 0.03), share: 0.66 ),
+                ( glow: (1.00, 0.18, 0.015), by_day: (0.52, 0.10, 0.03), share: 0.34 ),
             ],
             strewn: [
-                ( glow: (0.90, 0.16, 0.10), by_day: (0.03, 0.22, 0.30), share: 0.60 ),
-                ( glow: (0.98, 0.88, 0.60), by_day: (0.88, 0.82, 0.66), share: 0.40 ),
+                ( glow: (0.03, 0.55, 0.80), by_day: (0.03, 0.22, 0.30), share: 0.60 ),
+                ( glow: (0.95, 0.80, 0.45), by_day: (0.88, 0.82, 0.66), share: 0.40 ),
             ],
             nits: 11.0, halves_h: 2.0, held: 0.35,
             bed: (0.36, 0.285, 0.18), bed_hides: 0.92, bed_takes: 0.7, proud: 0.22,
@@ -91,6 +92,86 @@
         ( street: Round, middle_m: 1.4, wide_m: 0.7, pattern: Some(Drifts) ),
         ( street: Round, middle_m: 4.6, wide_m: 0.7, pattern: Some(Drifts) ),
     ],
+    // Round every bed goes a row of plain dark stones that do not glow, as masons finish a mosaic: how wide it is, 0.02 to 0.2 m,
+    // and its color. The patterns end inside it. Without this line they go to the bed's edge.
+    border: Some(( wide_m: 0.08, by_day: (0.115, 0.113, 0.11) )),
+    // WHAT ELSE LIES AMONG THE STONES, layer by layer. Settings > Graphics > Surface marks says which of them a computer draws
+    // (data/marks/levels.ron); without this whole part there are none.
+    //   looks    what the stones are made of, how many of them (together 1), and a color to it:
+    //            Glass (swirls and bubbles), Agate (in bands; color: the bands between), Gem (cut in facets), Metal (hammered; its
+    //            color), Pearl (every color a little; color: its ground), Speckled (color: the flecks), Cracked (a dark crust with
+    //            light in its cracks)
+    //   gold     thin strips of metal along the pattern: how wide, their color, and the faint light they give at night. Broader or
+    //            brighter ones make strong stripes of a bed, which can harm people: a test counts them
+    //   tiles    small ones for the ground, in place of the sand: how large, how many are gold, and up to four colors
+    //   inlays   pieces cut from glass, by pattern, which come again after `every` and are mirrored every other time. Both that
+    //            and the places are in halves of the bed's width: 0 is the middle, 1 the edge. `starts` moves them all along.
+    //            Each: its shape (Round, Leaf, Flower, Star, Fish or Butterfly), (where across, where along), how far it is turned in
+    //            degrees, how large, and which of the town's four colors it has: 0 and 1 the pattern's, 2 and 3 the strewn ones
+    among: Some((
+        looks: [
+            ( made: Glass, share: 0.32 ),
+            ( made: Agate, share: 0.18, color: (0.80, 0.72, 0.58) ),
+            ( made: Gem, share: 0.14 ),
+            ( made: Metal, share: 0.07, color: (1.00, 0.71, 0.29) ),
+            ( made: Metal, share: 0.03, color: (0.95, 0.64, 0.54) ),
+            ( made: Metal, share: 0.03, color: (0.95, 0.93, 0.88) ),
+            ( made: Pearl, share: 0.10, color: (0.80, 0.78, 0.74) ),
+            ( made: Speckled, share: 0.06, color: (0.03, 0.03, 0.035) ),
+            ( made: Cracked, share: 0.07 ),
+        ],
+        gold: ( wide_m: 0.008, by_day: (1.00, 0.71, 0.29), glow: (1.00, 0.55, 0.12), nits: 1.5 ),
+        tiles: ( size_m: 0.0145, gold: 0.028, colors: [
+            ( by_day: (0.44, 0.38, 0.27), share: 0.45 ),
+            ( by_day: (0.33, 0.25, 0.155), share: 0.27 ),
+            ( by_day: (0.25, 0.20, 0.15), share: 0.16 ),
+            ( by_day: (0.38, 0.20, 0.115), share: 0.12 ),
+        ] ),
+        inlays: [
+            ( pattern: Swirls, every: 3.0, starts: 0.0, pieces: [
+                (Flower, (-0.70, 0.27), 17.0, 0.205, 2), (Leaf, (-0.40, 0.10), 308.0, 0.095, 0), (Leaf, (-0.90, 0.60), 14.0, 0.085, 1),
+                (Flower, (0.76, 2.80), 6.0, 0.15, 3), (Leaf, (0.90, 2.52), 349.0, 0.085, 1), (Leaf, (0.55, 2.90), 63.0, 0.085, 0),
+                (Leaf, (0.90, 0.16), 6.0, 0.10, 0), (Leaf, (0.66, 0.09), 291.0, 0.08, 1), (Leaf, (-0.08, 0.62), 328.0, 0.13, 1),
+                (Leaf, (0.14, 0.92), 20.0, 0.085, 0), (Leaf, (-0.05, 2.66), 52.0, 0.10, 1), (Leaf, (-0.30, 2.10), 126.0, 0.085, 0),
+                (Leaf, (0.26, 2.02), 320.0, 0.085, 1), (Round, (-0.92, 0.98), 0.0, 0.042, 3), (Round, (-0.95, 1.50), 0.0, 0.036, 2),
+                (Round, (-0.93, 2.06), 0.0, 0.042, 3), (Round, (0.95, 1.28), 0.0, 0.032, 2), (Round, (0.95, 1.74), 0.0, 0.032, 2),
+                (Leaf, (0.36, 1.28), 349.0, 0.07, 0), (Leaf, (-0.36, 1.36), 6.0, 0.07, 0),
+            ] ),
+            ( pattern: Waves, every: 4.0, starts: 0.0, pieces: [
+                (Fish, (0.00, 0.62), 4.0, 0.34, 2), (Round, (-0.10, 1.10), 0.0, 0.04, 3), (Round, (0.06, 1.26), 0.0, 0.03, 3),
+                (Star, (0.00, 1.62), 12.0, 0.15, 3), (Fish, (0.03, 2.42), 186.0, 0.28, 2), (Fish, (-0.10, 3.12), 176.0, 0.20, 3),
+                (Round, (0.12, 2.95), 0.0, 0.03, 3), (Leaf, (0.02, 3.62), 20.0, 0.15, 1), (Round, (0.94, 0.40), 0.0, 0.028, 3),
+                (Round, (0.94, 1.50), 0.0, 0.028, 3), (Round, (0.94, 2.60), 0.0, 0.028, 3), (Round, (-0.94, 0.95), 0.0, 0.028, 3),
+                (Round, (-0.94, 2.05), 0.0, 0.028, 3), (Round, (-0.94, 3.20), 0.0, 0.028, 3),
+            ] ),
+            ( pattern: Sunflowers, every: 5.0, starts: 2.5, pieces: [
+                (Flower, (0.00, 2.50), 0.0, 0.30, 2), (Round, (0.00, 2.08), 0.0, 0.045, 3), (Round, (0.00, 2.92), 0.0, 0.045, 3),
+                (Leaf, (0.40, 2.50), 90.0, 0.16, 1), (Leaf, (-0.40, 2.50), 270.0, 0.16, 1), (Leaf, (0.27, 2.86), 45.0, 0.13, 0),
+                (Leaf, (-0.27, 2.86), 315.0, 0.13, 0), (Leaf, (0.27, 2.14), 135.0, 0.13, 0), (Leaf, (-0.27, 2.14), 225.0, 0.13, 0),
+                (Star, (0.00, 1.70), 0.0, 0.13, 3), (Star, (0.00, 3.30), 0.0, 0.13, 3), (Butterfly, (0.72, 1.42), 40.0, 0.20, 2),
+                (Butterfly, (-0.72, 3.58), 220.0, 0.20, 2), (Leaf, (-0.74, 1.32), 330.0, 0.17, 1), (Leaf, (-0.84, 1.66), 10.0, 0.12, 0),
+                (Leaf, (0.74, 3.68), 150.0, 0.17, 1), (Leaf, (0.84, 3.34), 190.0, 0.12, 0), (Round, (0.92, 1.95), 0.0, 0.04, 3),
+                (Round, (-0.92, 3.05), 0.0, 0.04, 3), (Round, (0.92, 2.50), 0.0, 0.03, 2), (Round, (-0.92, 2.50), 0.0, 0.03, 2),
+            ] ),
+            ( pattern: Mandalas, every: 5.0, starts: 2.5, pieces: [
+                (Flower, (0.00, 2.50), 0.0, 0.30, 2), (Round, (0.00, 2.08), 0.0, 0.045, 3), (Round, (0.00, 2.92), 0.0, 0.045, 3),
+                (Leaf, (0.40, 2.50), 90.0, 0.16, 1), (Leaf, (-0.40, 2.50), 270.0, 0.16, 1), (Leaf, (0.27, 2.86), 45.0, 0.13, 0),
+                (Leaf, (-0.27, 2.86), 315.0, 0.13, 0), (Leaf, (0.27, 2.14), 135.0, 0.13, 0), (Leaf, (-0.27, 2.14), 225.0, 0.13, 0),
+                (Star, (0.00, 1.70), 0.0, 0.13, 3), (Star, (0.00, 3.30), 0.0, 0.13, 3), (Butterfly, (0.72, 1.42), 40.0, 0.20, 2),
+                (Butterfly, (-0.72, 3.58), 220.0, 0.20, 2), (Leaf, (-0.74, 1.32), 330.0, 0.17, 1), (Leaf, (-0.84, 1.66), 10.0, 0.12, 0),
+                (Leaf, (0.74, 3.68), 150.0, 0.17, 1), (Leaf, (0.84, 3.34), 190.0, 0.12, 0), (Round, (0.92, 1.95), 0.0, 0.04, 3),
+                (Round, (-0.92, 3.05), 0.0, 0.04, 3), (Round, (0.92, 2.50), 0.0, 0.03, 2), (Round, (-0.92, 2.50), 0.0, 0.03, 2),
+            ] ),
+            ( pattern: Drifts, every: 4.0, starts: 0.0, pieces: [
+                (Leaf, (-0.72, 0.35), 35.0, 0.17, 1), (Leaf, (-0.45, 0.62), 140.0, 0.12, 0), (Flower, (0.66, 0.70), 10.0, 0.19, 2),
+                (Leaf, (0.86, 1.02), 60.0, 0.10, 1), (Round, (0.40, 1.05), 0.0, 0.04, 3), (Leaf, (0.05, 1.30), 250.0, 0.15, 1),
+                (Star, (-0.74, 1.55), 20.0, 0.13, 3), (Leaf, (0.72, 1.80), 200.0, 0.15, 0), (Butterfly, (-0.30, 2.15), 30.0, 0.19, 2),
+                (Leaf, (-0.80, 2.45), 80.0, 0.12, 1), (Round, (0.88, 2.42), 0.0, 0.035, 2), (Flower, (0.30, 2.75), 0.0, 0.15, 3),
+                (Leaf, (0.62, 3.05), 120.0, 0.13, 1), (Leaf, (-0.55, 3.10), 300.0, 0.16, 0), (Round, (-0.10, 3.40), 0.0, 0.04, 3),
+                (Leaf, (0.80, 3.62), 20.0, 0.12, 0), (Leaf, (-0.85, 3.70), 170.0, 0.11, 1),
+            ] ),
+        ],
+    )),
     // THE ROADS, by the same kinds of street, and MainCrossing and Crossing: the squares where a Main street or another avenue
     // crosses one round the ring, seen as the avenue is (as wide as it, 6 m along). Each row is a color laid on the paving,
     // later ones over earlier ones. Keep a crossing to five bars: more, close together, can harm people who cannot bear
@@ -156,9 +237,9 @@
             ( to: Place("park"), name: "ship_gen.shared.park", look: Vine, glow: (0.20, 0.83, 0.17), by_day: (0.10, 0.42, 0.09) ),
             ( to: Place("town-centre"), name: "ship_rooms.town_centre.town_foyer", look: Arrows, glow: (0.08, 0.75, 0.87), by_day: (0.04, 0.42, 0.52) ),
             // The reactors are in the ship's spine, and the way there from a ring goes by the tram's stop at the hub end.
-            ( to: Place("hub-green"), name: "ways.reactor", look: Bolt, glow: (1.0, 0.76, 0.08), by_day: (0.80, 0.52, 0.03), swell: 0.8 ),
-            ( to: Place("tram"), name: "maps.find.tram_stop", look: Rails, glow: (1.0, 0.20, 0.55), by_day: (0.62, 0.09, 0.30) ),
-            ( to: Home, name: "nav.home", look: House, glow: (1.0, 0.33, 0.09), by_day: (0.74, 0.19, 0.04) ),
+            ( to: Place("hub-green"), name: "ways.reactor", look: Bolt, glow: (1.0, 0.60, 0.02), by_day: (0.80, 0.52, 0.03), swell: 0.8 ),
+            ( to: Place("tram"), name: "maps.find.tram_stop", look: Rails, glow: (1.0, 0.12, 0.42), by_day: (0.62, 0.09, 0.30) ),
+            ( to: Home, name: "nav.home", look: House, glow: (1.0, 0.19, 0.01), by_day: (0.74, 0.19, 0.04) ),
         ],
         main_m: [10.14, 10.32, 10.50, 10.68, 10.86],
         avenue_m: [6.39, 6.57, 6.75, 6.93, 7.11],

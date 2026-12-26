@@ -697,12 +697,20 @@ fn draw_surface_marks(ui: &mut egui::Ui, theme: &Theme, state: &mut GuiState, hi
             let words = if level.most == 0 {
                 t("graphics.surface_marks_level_off").to_string()
             } else {
-                tf("graphics.surface_marks_level", &[("most", &level.most.to_string()), ("reach", &format!("{:.0}", level.reach_m))])
+                let layers = crate::renderer::surface_marks::LAYERS_ALWAYS + level.art.len();
+                tf("graphics.surface_marks_level", &[("most", &level.most.to_string()), ("reach", &format!("{:.0}", level.reach_m)), ("layers", &layers.to_string())])
             };
             muted(ui, theme, words);
             ui.end_row();
         }
     });
+    // What the streets have at the level you are on, layer by layer.
+    let level = crate::renderer::surface_marks::level(&state.prefs.settings.surface_marks);
+    if level.most > 0 {
+        let more = level.art.iter().map(|a| t_dyn(&format!("graphics.surface_marks_layer.{}", a.id())).to_string());
+        let all: Vec<String> = std::iter::once(t("graphics.surface_marks_layer.always").to_string()).chain(more).collect();
+        muted(ui, theme, tf("graphics.surface_marks_streets", &[("layers", &all.join(", "))]));
+    }
     graphics_hint(ui, theme, hint, "surface_marks");
 }
 

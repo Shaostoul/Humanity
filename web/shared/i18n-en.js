@@ -24596,14 +24596,24 @@ window.HOS_I18N_EN = {
     "surface_finishes_hint": "On: light soaks into skin, so faces have soft shade and ears glow with the Sun behind them. Cloth shines along its edges, paint and polished shoes have a clear shine over their colour, and eyes are wet, with pupils that open in the dark. Off: each is only its colour and its gloss.",
     "surface_marks": "Surface marks",
     "surface_marks_choice": {
+      "detailed": "Detailed",
       "full": "Full",
       "off": "Off",
       "simplified": "Simplified"
     },
-    "surface_marks_hint": "Stains, scorch marks, footprints and mud, drawn onto floors and ground, and the glowing stones, chalk and paint on the ship's streets. Your feet leave prints in snow and wet ground, and carry the wet and the mud indoors until they are clean. Grass leans away from them and leaves a path.",
-    "surface_marks_level": "Draws the nearest {{most}} marks, up to {{reach}} m from you.",
-    "surface_marks_level_hint": "Choose how many marks are drawn. The line beside each level says how many and how far.",
+    "surface_marks_hint": "Stains, scorch marks, footprints and mud, drawn onto floors and ground, and the glowing mosaics, chalk and paint on the ship's streets, in up to eight layers. Your feet leave prints in snow and wet ground, and carry the wet and the mud indoors until they are clean. Grass leans away from them and leaves a path.",
+    "surface_marks_layer": {
+      "always": "patterns of glowing stones, a border round them, lines that show the way",
+      "detail": "a drawing inside every stone",
+      "gold": "thin gold lines",
+      "looks": "stones of glass, agate, gems, metal and pearl",
+      "pieces": "leaves, flowers and fish cut from glass",
+      "tiles": "a ground of small tiles"
+    },
+    "surface_marks_level": "Draws the nearest {{most}} marks, up to {{reach}} m from you, and {{layers}} layers of street art.",
+    "surface_marks_level_hint": "Choose how many marks are drawn, and how rich the mosaics in the streets are. The line beside each level says how much.",
     "surface_marks_level_off": "No marks, no prints, no glowing stones, no chalk or paint and no paths through grass: no time at all.",
+    "surface_marks_streets": "The ship's streets on this level: {{layers}}.",
     "surface_relief": "Surface relief",
     "surface_relief_choice": {
       "full": "Full",
