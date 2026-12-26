@@ -58,6 +58,8 @@ const LEAF: f32 = 524_288.0;
 #[serde(deny_unknown_fields)]
 pub struct Lawns {
     pub lawns: Vec<Lawn>,
+    /// Nearer the eye than this (to its foot) a flower or a plant is drawn at its finest, metres: its leaves and petals of many small pieces.
+    pub close_to_m: f32,
     /// How far from the eye a flower among the blades is drawn whole, plain, and as a dot of its colour, metres.
     pub flowers_to_m: (f32, f32, f32),
     /// The same of what is planted.
@@ -318,6 +320,9 @@ impl Lawns {
             }
         }
         for (what, to) in [("flowers_to_m", l.flowers_to_m), ("plants_to_m", l.plants_to_m)] {
+            if !(0.0 < l.close_to_m && l.close_to_m < to.0) {
+                return Err(format!("close_to_m must be over 0 and under the first of {what}, not {}", l.close_to_m));
+            }
             if !(0.0 < to.0 && to.0 < to.1 && to.1 < to.2 && to.2 <= FAR_M) {
                 return Err(format!("{what} must go from near to far, {FAR_M} m at most, not {to:?}"));
             }

@@ -1503,6 +1503,7 @@ pub(crate) fn rebuild_plant_meshes(state: &mut EngineState) {
     crate::engine::plot_gardens::prepare(state);
     crate::engine::stones::prepare(state);
     crate::engine::lawns::prepare(state);
+    crate::engine::leaf_kinds::prepare(state);
     crate::engine::hedges::prepare(state);
     crate::engine::plot_gardens::planted_gardens_now(state).hash(&mut h);
     crate::engine::plot_gardens::far_gardens(state).hash(&mut h);
@@ -2347,6 +2348,11 @@ impl PlantPass {
         let looks: TreeLooks = (bark, sprites.iter().map(|s| (s.layer, r.cluster_sprite_material(s))).collect());
         self.tree_looks.insert(species.id.clone(), looks.clone());
         looks
+    }
+
+    /// The materials that draw plants built from their parts, those there are so far.
+    pub(crate) fn materials(&self) -> impl Iterator<Item = usize> {
+        [self.material, self.rigid_material].into_iter().flatten()
     }
 
     /// A stage model loaded so far ("fig_4"), with its material.

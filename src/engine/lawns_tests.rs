@@ -42,7 +42,7 @@ fn a_lawn_keeps_to_its_budget() {
         let to = Vec3::new(1.0, -0.35, 0.2).normalize();
         let planted = g.lay.as_ref().is_some_and(|l| l.lawns.lawns.iter().any(|l| l.look == look && l.planted.is_some()));
         for (grass, most) in [(SHIPPED, 530_000), (ULTRA, 900_000), (THREEFOLD, 2_600_000)] {
-            let most = if planted { 700_000 } else { most };
+            let most = if planted { 800_000 } else { most };
             g.grass = Some(grass);
             let seen = g.groups(eye, AS_IT_IS, &|p, r| (p - eye).dot(to) > (p - eye).length() * 0.64 - r);
             let lay = g.lay.as_ref().expect("the lawn");
@@ -50,8 +50,8 @@ fn a_lawn_keeps_to_its_budget() {
             let places: usize = seen.values().map(Vec::len).sum();
             eprintln!("{look} to {} m, cover {}: {triangles} triangles in view, {places} places in {} draws", grass.far_m, grass.cover, seen.len());
             assert!((20_000..most).contains(&triangles), "{look}: {triangles} triangles in view at {grass:?}");
-            // A border's kinds and a lawn's flowers, each in three variants at three distances, are a draw each where they are in view.
-            assert!(places < 8_000 && seen.len() <= 80, "{look}: {places} places in {} draws at {grass:?}", seen.len());
+            // A border's kinds and a lawn's flowers, each in three variants at four distances, are a draw each where they are in view.
+            assert!(places < 8_000 && seen.len() <= 110, "{look}: {places} places in {} draws at {grass:?}", seen.len());
             let made: BTreeSet<Part> = lay.parts().into_iter().collect();
             assert!(seen.keys().all(|p| made.contains(p)), "{look} is drawn with a mesh nobody makes");
         }

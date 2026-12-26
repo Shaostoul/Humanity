@@ -41,7 +41,9 @@
 //     share    how many of the groups there are its, beside the others
 //     fill     how many of its group's places have one: fewer, the wider the plant is
 //     size     as a flower's
-// `flowers_to_m` and `plants_to_m`: how far from the eye one is drawn whole, plain, and as a few leaves and dots.
+// `flowers_to_m` and `plants_to_m`: how far from the eye one is drawn whole, plain, and as a few leaves and dots; nearer than
+// `close_to_m` its leaves and petals are of many small pieces, so that they bow instead of folding. All are from your eye to
+// its foot, so 2.6 is two steps ahead of you.
 // `visitors`: the butterflies and bees at the flowers. `hours`: from when to when, by the ship's clock; `to_m`: how near you;
 // `in_a_lawn` and `in_a_bed`: how many of the flowers there have one, 0 to 1; `most`: the most at once; and each kind's size in
 // millimetres (a butterfly across its open wings, a bee from head to tail) and its colours: a butterfly's wings, their
@@ -188,7 +190,7 @@
             // there is hollyhock at the back and not foxglove, whose leaves are deadly and look like comfrey's.
             look: "garden_border",
             planted: Some((
-                apart_cm: 29,
+                apart_cm: 26,
                 group_m: 1.1,
                 under: Some("violet"),
                 kinds: [
@@ -215,7 +217,7 @@
             // In the shade of a tree: broad leaves, ferns, and violets close to the ground.
             look: "under_a_tree",
             planted: Some((
-                apart_cm: 30,
+                apart_cm: 27,
                 group_m: 0.9,
                 kinds: [
                     (plant: "fern", depth: (0.0, 1.0), share: 0.8, fill: 0.3),
@@ -226,6 +228,7 @@
             )),
         ),
     ],
+    close_to_m: 2.6,
     flowers_to_m: (3.5, 11, 30),
     plants_to_m: (3.6, 11, 60),
     // Butterflies and bees at the flowers, by day. Sizes and colours are those of the living animals: the butterflies' from

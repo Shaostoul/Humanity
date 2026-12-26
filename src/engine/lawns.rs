@@ -24,7 +24,7 @@
 //! lean over no edge (`AT_THE_EDGE`), and a mown lawn's are lighter and darker by the mower's stripes.
 //!
 //! THE FLOWERS, AND WHAT IS PLANTED IN A BED (`Planted`), are dealt the same way, by cells of their own, each plant a copy of one of
-//! three variants of its kind at one of three distances (`Plant`), and each changes and goes at a distance of its own. By day some of
+//! three variants of its kind at one of four distances (`Plant`), and each changes and goes at a distance of its own. By day some of
 //! the flowers have a butterfly or a bee (small_life.rs). Nothing grows where a raised bed stands (`Block`). What is outside the view,
 //! and every lawn while you are under the floor, is left out.
 //!
@@ -33,7 +33,7 @@
 //! all round: with the settings as shipped, 530,000 triangles in view at most, 1.2 ms a frame; at Ultra (80 m) 900,000,
 //! 2.1 ms; with three times the ground cover besides, the most the settings allow at that distance, 2,600,000, 6 ms. (330,000,
 //! 640,000 and 1,750,000 until the mown lawn's blades were made closer and thinner that afternoon, and 50,000 fewer until its
-//! daisies and clover had real petals and leaves.) A planted border, 700,000 for 8 by 8 m of it: 1.6 ms.
+//! daisies and clover had real petals and leaves.) A planted border, 800,000 for 8 by 8 m of it: 1.8 ms.
 //! Its patches and flowers at most 8,000 places of 48 bytes a frame, chosen in under 0.3 ms of processor time; 22 MB of
 //! meshes at the most, 16 of them the plants. Nothing of it is simulated, saved or sent. {"lawns":"0"} (ipc.rs) leaves it out, to measure it,
 //! and so do Grass: ground cover or Grass: blade detail at 0.
@@ -223,11 +223,11 @@ impl Area {
     }
 }
 
-/// A plant or a flower as it is drawn: each of its variants at each of the three distances, one high (`one_high`), and how high that is.
+/// A plant or a flower as it is drawn: each of its variants at each of the distances of `DETAILS`, one high (`one_high`), and how high that is.
 struct Plant {
     /// What it was made from.
     recipe: CropLook,
-    looks: Vec<[(PlantMesh, f32); 3]>,
+    looks: Vec<[(PlantMesh, f32); DETAILS.len()]>,
     /// Where the highest point of each variant is over its foot, across: a flower's head. None for a plant without flowers.
     heads: Option<Vec<(f32, f32)>>,
     /// How far it reaches to the side of its foot, metres.
@@ -236,8 +236,8 @@ struct Plant {
 
 type PlantMesh = (Vec<Vertex>, Vec<u32>);
 
-/// The three distances a plant is drawn at, nearest first (`Lawns::plants_to_m`).
-const DETAILS: [Detail; 3] = [Detail::Whole, Detail::Plain, Detail::Coarse];
+/// What a plant is built as at each of its distances, nearest first (`Lawns::close_to_m` and `Lawns::plants_to_m`).
+const DETAILS: [Detail; 4] = [Detail::Close, Detail::Whole, Detail::Plain, Detail::Coarse];
 
 impl Plant {
     fn grown(look: &CropLook) -> Self {
@@ -247,7 +247,7 @@ impl Plant {
             one_high(b.vertices, b.indices)
         };
         let looks: Vec<_> = (0..VARIANTS).map(|v| DETAILS.map(|d| one(v, d))).collect();
-        let head = |l: &[(PlantMesh, f32); 3]| {
+        let head = |l: &[(PlantMesh, f32); DETAILS.len()]| {
             let top = l[0].0 .0.iter().max_by(|a, b| a.position[1].total_cmp(&b.position[1]));
             top.map_or((0.0, 0.0), |v| (v.position[0], v.position[2]))
         };
@@ -373,6 +373,11 @@ struct Grown {
 
 thread_local! {
     static GROWN: RefCell<Grown> = RefCell::new(Grown::default());
+}
+
+/// The materials that draw what grows here, those there are so far.
+pub(crate) fn materials() -> impl Iterator<Item = usize> {
+    GROWN.with(|g| [g.borrow().material, g.borrow().still]).into_iter().flatten()
 }
 
 /// What stands on the lawns near the eye this frame: the trees in flower, whose petals lie in the grass, and the beds.
@@ -544,7 +549,7 @@ impl Grown {
             let Some(walk) = Walk::on(area, tallest, from, stands, in_view, farthest) else { continue };
             // Stood as high as its variant is, somewhere in the closing band of each distance the next one's (`levels_in`).
             let stand = |plant: usize, (variant, copy, dice): (u32, Copied, f32), away: f32, to_m: (f32, f32, f32)| -> Option<(Part, Copied)> {
-                let row = [to_m.0, to_m.1, to_m.2].into_iter().position(|m| away <= m * (1.0 - FADE_SHARE * dice))?;
+                let row = [lay.lawns.close_to_m, to_m.0, to_m.1, to_m.2].into_iter().position(|m| away <= m * (1.0 - FADE_SHARE * dice))?;
                 let tall = lay.nth(plant)?.looks[variant as usize][row].1;
                 Some((Part::Plant { row, plant, variant }, Copied { stretch: copy.stretch * Vec3::new(1.0, tall, 1.0), ..copy }))
             };

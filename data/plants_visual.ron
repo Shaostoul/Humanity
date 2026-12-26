@@ -250,6 +250,73 @@
         // of caps floating on the shelf. The mushrooms are drawn from `fungi`
         // below now, as the blocks and beds they grow from.)
     },
+    // THE SHAPES OF LEAVES AND PETALS (2026-12-25), by name; a crop's leaves and petals name one (`shape`). Lengths are shares of the
+    // leaf's own length, crates/humanity-terrain/src/leaf_shape.rs. Left out, a number is 0, `foot` as `point`, `rib` 1, `puff` 0.008.
+    //   wide    how wide it usually is; a plant's own leaves may be wider or narrower (`width`, `petal_width`)
+    //   at      where along it is widest: 0 its foot, 1 its tip
+    //   point   how sharp its tip is, 1 pointed, 0.4 round; foot: the same for its foot
+    //   heart   how far its foot reaches back beside the stalk; notch: how deep the bay in its tip is
+    //   lobes   how many on each side, and deep: how far in between them, 0 to 1 to the rib; teeth: how many on each side
+    //   veins   how many ribs leave the middle rib on each side, and rise: how far up each climbs on its way to the edge
+    //   lines   instead of veins: how many fine ribs from foot to tip on each side
+    //   rib     how stout the middle rib is; puff: how far it swells between its ribs; petal: thicker at its foot
+    // The ribs, the teeth and how thick it is are one small picture for each shape, worked out when the game starts.
+    leaf_shapes: {
+        // A daisy's, an echinacea's, a calendula's petal.
+        "aster_ray": (at: 0.66, wide: 0.24, point: 0.4, foot: Some(0.7), notch: 0.02, lines: 3, rib: 0.0, puff: 0.007, petal: true),
+        // Hosta: narrow, with a point.
+        "bellflower_petal": (at: 0.5, wide: 0.42, point: 0.75, foot: Some(0.6), lines: 3, rib: 0.0, puff: 0.005, petal: true),
+        // Tulip: broad, its ribs side by side.
+        "broad_strap": (at: 0.4, wide: 0.3, point: 0.85, foot: Some(0.35), lines: 6, rib: 0.5, puff: 0.004),
+        // One of three, with a small bay at its tip.
+        "clover_leaf": (at: 0.6, wide: 0.8, point: 0.42, foot: Some(0.75), notch: 0.04, teeth: 18, veins: 9, rise: 0.12, puff: 0.004),
+        // Of a bean's three: a broad oval drawn out to a point.
+        "bean_leaf": (at: 0.34, wide: 0.78, point: 0.9, foot: Some(0.45), veins: 5, rise: 0.26, puff: 0.012),
+        // A trumpet, wide at its mouth, cut in at the end.
+        "cornflower_petal": (at: 0.82, wide: 0.55, point: 0.4, foot: Some(1.1), notch: 0.1, lines: 4, rib: 0.0, puff: 0.007, petal: true),
+        // Broad, folded along its lines.
+        "dahlia_petal": (at: 0.6, wide: 0.45, point: 0.52, foot: Some(0.8), lines: 4, rib: 0.0, puff: 0.008, petal: true),
+        // Toothed deep all along.
+        "fern_leaflet": (at: 0.24, wide: 0.3, point: 0.8, foot: Some(0.35), lobes: 9, deep: 0.3, veins: 9, rise: 0.07),
+        // A wide heart of shallow lobes.
+        "hollyhock_leaf": (at: 0.46, wide: 1.0, point: 0.55, foot: Some(0.42), heart: 0.24, lobes: 3, deep: 0.13, teeth: 18, veins: 5, rise: 0.34, puff: 0.014),
+        // A smooth heart, its ribs bowed side by side.
+        "hosta_leaf": (at: 0.4, wide: 0.66, point: 0.95, foot: Some(0.5), heart: 0.12, lines: 8, puff: 0.009),
+        // Broad and round at its end, blistered between its ribs.
+        "lettuce_leaf": (at: 0.62, wide: 1.6, point: 0.42, foot: Some(0.75), teeth: 16, veins: 7, rise: 0.2, puff: 0.022),
+        // Long and pointed, a smooth edge.
+        "lance_leaf": (at: 0.36, wide: 0.28, point: 0.85, foot: Some(0.7), veins: 9, rise: 0.13, puff: 0.006),
+        // Bowed back, a rib down its middle.
+        "lily_petal": (at: 0.52, wide: 0.5, point: 0.75, foot: Some(0.7), lines: 3, rib: 0.35, puff: 0.006, petal: true),
+        // Round, of shallow lobes, open at the stalk.
+        "mantle_leaf": (at: 0.52, wide: 1.1, point: 0.42, foot: Some(0.4), heart: 0.3, lobes: 5, deep: 0.1, teeth: 25, veins: 5, rise: 0.42, puff: 0.013),
+        // Cut deep into lobes.
+        "parted_leaf": (at: 0.45, wide: 0.7, point: 0.7, foot: Some(0.6), lobes: 3, deep: 0.5, veins: 3, rise: 0.2),
+        // As wide as it is long, creased like paper.
+        "poppy_petal": (at: 0.62, wide: 1.2, point: 0.36, foot: Some(0.5), lines: 9, rib: 0.0, puff: 0.008, petal: true),
+        // Oval, toothed all round.
+        "rose_leaf": (at: 0.48, wide: 0.72, point: 0.72, foot: Some(0.5), teeth: 24, veins: 7, rise: 0.16),
+        // A bay at its tip: a rose's, a hollyhock's, a buttercup's.
+        "round_petal": (at: 0.62, wide: 0.9, point: 0.42, foot: Some(0.62), notch: 0.08, lines: 5, rib: 0.0, puff: 0.005, petal: true),
+        // Thyme: a plain oval.
+        "small_leaf": (at: 0.5, wide: 0.5, point: 0.65, veins: 4, rise: 0.14, puff: 0.006),
+        // Of a strawberry's three: round, coarse teeth, a rib to each.
+        "strawberry_leaf": (at: 0.56, wide: 0.86, point: 0.45, foot: Some(0.6), teeth: 18, veins: 9, rise: 0.14, puff: 0.012),
+        // A broad heart on a stiff stalk, two strong ribs from its foot.
+        "sunflower_leaf": (at: 0.34, wide: 0.8, point: 0.85, foot: Some(0.4), heart: 0.1, teeth: 20, veins: 6, rise: 0.3, puff: 0.01),
+        // Of a tomato's: cut in along its sides.
+        "tomato_leaf": (at: 0.42, wide: 0.62, point: 0.85, foot: Some(0.5), lobes: 3, deep: 0.3, teeth: 8, veins: 5, rise: 0.2, puff: 0.01),
+        // A daisy's: narrow at the foot, round at the end.
+        "spoon_leaf": (at: 0.7, wide: 0.5, point: 0.45, foot: Some(1.4), teeth: 7, veins: 5, rise: 0.2, puff: 0.009),
+        // A grass's, a daylily's: long, its ribs side by side.
+        "strap_leaf": (at: 0.4, wide: 0.07, point: 0.6, foot: Some(0.3), lines: 4, rib: 0.8, puff: 0.004),
+        // Long, pointed, toothed.
+        "toothed_leaf": (at: 0.38, wide: 0.42, point: 0.8, foot: Some(0.6), teeth: 14, veins: 8, rise: 0.16),
+        // A cup's side.
+        "tulip_petal": (at: 0.46, wide: 0.75, point: 0.55, foot: Some(0.5), lines: 5, rib: 0.3, puff: 0.004, petal: true),
+        // A heart.
+        "violet_leaf": (at: 0.4, wide: 0.9, point: 0.8, foot: Some(0.45), heart: 0.22, teeth: 20, veins: 5, rise: 0.3),
+    },
     // THE CROPS OF THE BEDS (2026-12-25), each built from its parts by crates/humanity-terrain/src/crop_mesh.rs. The
     // numbers are the full-grown plant's: lengths in metres, turns in degrees, everything else a share of something.
     // The sizes are those of an ordinary garden plant and the colours a leaf's own, both by eye and judgement.
@@ -260,21 +327,27 @@
     //            stay on the soil of their own plot.
     //   leaves   sets of leaves. on: Crown(m) out of the ground, that far from the middle; Stem(from, to) up the
     //            stems between those shares of their height (opposite: true puts them to two sides); Runner.
-    //            count, length (stalk included), width as a share of the length, and outline: how wide the blade is
-    //            at even steps from its foot to its tip. steps: of how many pieces it is built. rise: how steeply
+    //            count, length (stalk included), width as a share of the length, and shape: a row of `leaf_shapes`, or
+    //            instead outline: how wide the blade is at even steps from its foot to its tip. steps: of how many pieces
+    //            it is built a few steps from you; right before you one with a shape has as many as show. rise: how steeply
     //            the first and the last leave the plant. bend: how far it bows down. cup: how far its halves fold
     //            up. ruffle: a wavy edge. notch: a toothed one. torn: how often the wind has split it to its rib.
     //            sizes: the first leaf to the last beside each other. stalk: its bare part. leaflets: small blades in pairs along the stalk instead of one blade;
     //            width and length are then still shares of the whole leaf. colour: at its foot and at its tip
     //            (the same twice costs half as much). heart: what the innermost leaves turn towards.
     //   flowers  on: Crown(reach, height), Stem(from, to, reach), Runner(height), Top(how far they nod). from, to:
-    //            the growth they open at and are over by. petals, rows, size, petal_width, open, colour, eye.
+    //            the growth they open at and are over by. petals, rows, size, petal_width, open, colour, eye. inner: how
+    //            much more the inner rows stand up, which closes a double flower over its middle. cup: how far a petal's
+    //            halves fold up round its middle, as a tulip's do to close its cup. shape: a row of
+    //            `leaf_shapes` for each petal, or instead petal: how wide it is at even steps.
     //            ball: a round head with its petals all over it.
     //   fruit    on: Ground(how high its foot is), Stalk(height, radius, colour), Crown(rise), Around(reach, height,
     //            colour), Runner(lying), Stem(from, to, rise), Hanging(from, to, reach, drop, bunch), Top,
     //            Bunch(hands, drop, colour, bud), a banana's, with count fruits in each hand. from: the
     //            growth it shows at. outline: how thick it is at even steps along it. ribs, uneven (ripening),
     //            stripe, stub (its bit of stem), plume (leaves on top). unripe and ripe: its colour at both ends.
+    //            florets: a spike's small flowers, each drawn a few steps from you: how many, how long and how wide one is,
+    //            how far the lowest and the topmost point up along the spike (0: straight out from it).
     //   tassel   thin branches on top of the first stem.
     // WHAT ONE MAY COST: a plot's plants together stay under `plot_vertex_budget`, or it is drawn with fewer and
     // broader ones; a test tells (src/engine/plant_pass.rs, `the_beds_crops_are_drawn_one_by_one`).
@@ -283,7 +356,7 @@
         "allium": (
             stem: Some((count: 1, height: 0.62, radius: 0.0032, lean: 3.0, colour: (0.16, 0.27, 0.084))),
             leaves: [(
-                on: Crown(0.012), count: 6, length: 0.32, width: 0.07, outline: [0.7, 1.0, 0.8, 0.45, 0.05], steps: 4,
+                on: Crown(0.012), count: 6, length: 0.32, width: 0.07, shape: Some("strap_leaf"), steps: 4,
                 rise: (24.0, 58.0), bend: 70.0, cup: 14.0,
                 colour: ((0.11, 0.23, 0.08), (0.16, 0.3, 0.098)),
             )],
@@ -320,7 +393,7 @@
         "bean": (
             stem: Some((count: 3, height: 0.42, radius: 0.004, lean: 14.0, colour: (0.12, 0.2, 0.06))),
             leaves: [(
-                on: Stem(from: 0.25, to: 1.0), count: 17, length: 0.19, width: 0.34, outline: [0.45, 1.0, 0.8, 0.35, 0.02], steps: 3,
+                on: Stem(from: 0.25, to: 1.0), count: 17, length: 0.19, width: 0.34, shape: Some("bean_leaf"), steps: 3,
                 rise: (22.0, 50.0), bend: 30.0, cup: 7.0,
                 stalk: Some((share: 0.42, radius: 0.0019, bend: 10.0, nod: 34.0, colour: (0.13, 0.23, 0.07))),
                 leaflets: Some((pairs: 1, length: 0.46, splay: 82.0, end: 1.15)),
@@ -407,14 +480,14 @@
         "buttercup": (
             stem: Some((count: 4, height: 0.46, radius: 0.0011, lean: 13.0, colour: (0.11, 0.21, 0.045))),
             leaves: [(
-                on: Crown(0.012), count: 6, length: 0.17, width: 0.14, outline: [0.2, 0.8, 1.0, 0.3], steps: 1,
+                on: Crown(0.012), count: 6, length: 0.17, width: 0.14, shape: Some("parted_leaf"), steps: 1,
                 rise: (22.0, 58.0), bend: 20.0,
                 stalk: Some((share: 0.6, radius: 0.0009, bend: 10.0, nod: 24.0, colour: (0.11, 0.21, 0.045))),
                 leaflets: Some((pairs: 1, length: 0.4, splay: 70.0, end: 1.1)),
                 colour: ((0.091, 0.21, 0.034), (0.091, 0.21, 0.034)),
             )],
             flowers: [(
-                on: Top(0.0), count: 4, from: 0.5, to: 2.0, petals: 5, size: 0.024, petal_width: 0.5, open: 0.55, shut: 0.2,
+                on: Top(0.0), count: 4, from: 0.5, to: 2.0, petals: 5, size: 0.024, petal_width: 0.5, shape: Some("round_petal"), open: 0.55, shut: 0.2,
                 colour: (0.91, 0.58, 0.0044), tip: Some((1.0, 0.76, 0.045)), eye: (0.15, 0.2), eye_colour: (0.49, 0.36, 0.012), eye_top: Some((0.81, 0.62, 0.03)),
             )],
         ),
@@ -434,12 +507,12 @@
         "calendula": (
             stem: Some((count: 6, height: 0.42, radius: 0.0036, lean: 22.0, colour: (0.14, 0.23, 0.07))),
             leaves: [(
-                on: Stem(from: 0.05, to: 0.92), count: 34, length: 0.13, width: 0.23, outline: [0.5, 0.7, 1.0, 0.9, 0.2], steps: 4,
+                on: Stem(from: 0.05, to: 0.92), count: 34, length: 0.13, width: 0.23, shape: Some("spoon_leaf"), steps: 4,
                 rise: (14.0, 52.0), bend: 30.0, cup: 8.0, sizes: [1.15, 1.0, 0.8, 0.5],
                 colour: ((0.085, 0.19, 0.045), (0.095, 0.205, 0.05)),
             )],
             flowers: [(
-                on: Top(0.0), count: 6, from: 0.5, to: 2.0, petals: 19, rows: 2, size: 0.065, petal_width: 0.2, open: 0.14,
+                on: Top(0.0), count: 6, from: 0.5, to: 2.0, petals: 19, rows: 2, size: 0.065, petal_width: 0.2, shape: Some("aster_ray"), open: 0.1, inner: 0.9,
                 colour: (0.88, 0.3, 0.008), eye: (0.18, 0.1), eye_colour: (0.35, 0.12, 0.02),
             )],
         ),
@@ -520,22 +593,22 @@
         "climbing_rose": (
             stem: Some((count: 6, height: 1.75, radius: 0.0062, lean: 13.0, colour: (0.14, 0.13, 0.034))),
             leaves: [(
-                on: Stem(from: 0.06, to: 1.0), count: 72, length: 0.17, width: 0.24, outline: [0.45, 1.0, 0.8, 0.05], steps: 1,
+                on: Stem(from: 0.06, to: 1.0), count: 72, length: 0.17, width: 0.24, shape: Some("rose_leaf"), steps: 1,
                 rise: (6.0, 48.0), bend: 22.0, cup: 10.0,
                 stalk: Some((share: 0.28, radius: 0.0011, bend: 6.0, colour: (0.1, 0.14, 0.034))),
                 leaflets: Some((pairs: 2, length: 0.36, sizes: [0.85, 1.0], splay: 72.0, end: 1.1)),
                 colour: ((0.061, 0.16, 0.042), (0.061, 0.16, 0.042)),
             )],
             flowers: [(
-                on: Stem(from: 0.25, to: 1.0, reach: 0.08), count: 36, from: 0.5, to: 2.0, petals: 6, rows: 2, size: 0.07, petal_width: 0.52, open: 0.4, shut: 0.15,
-                petal: [0.45, 1.0, 0.85], curl: 30.0, colour: (0.9, 0.55, 0.58), tip: Some((1.0, 0.88, 0.85)), others: [((0.56, 0.027, 0.098), (0.87, 0.22, 0.33))],
-                eye: (0.11, 0.3), eye_colour: (0.69, 0.36, 0.045), eye_top: Some((0.87, 0.6, 0.08)),
+                on: Stem(from: 0.25, to: 1.0, reach: 0.08), count: 36, from: 0.5, to: 2.0, petals: 6, rows: 3, size: 0.07, petal_width: 0.52, shape: Some("round_petal"), open: 0.3, inner: 2.2, shut: 0.15,
+                curl: 30.0, colour: (0.9, 0.55, 0.58), tip: Some((1.0, 0.88, 0.85)), others: [((0.56, 0.027, 0.098), (0.87, 0.22, 0.33))],
+                eye: (0.07, 0.14), eye_colour: (0.69, 0.36, 0.045), eye_top: Some((0.87, 0.6, 0.08)),
             )],
         ),
         // Clover, the white kind of lawns: leaves of three with a pale mark, round heads that brown from below.
         "clover": (
             leaves: [(
-                on: Crown(0.05), count: 9, length: 0.08, width: 0.24, outline: [0.2, 0.9, 1.0, 0.5], steps: 1,
+                on: Crown(0.05), count: 9, length: 0.08, width: 0.24, shape: Some("clover_leaf"), steps: 1,
                 rise: (40.0, 78.0), bend: 8.0,
                 stalk: Some((share: 0.72, radius: 0.0007, bend: 8.0, nod: 60.0, colour: (0.16, 0.27, 0.072))),
                 leaflets: Some((pairs: 1, length: 0.27, splay: 100.0, end: 1.0)),
@@ -550,7 +623,7 @@
         "corn": (
             stem: Some((count: 1, height: 1.75, radius: 0.0125, lean: 1.2, colour: (0.15, 0.24, 0.07))),
             leaves: [(
-                on: Stem(from: 0.06, to: 0.9, opposite: true), count: 12, length: 0.72, width: 0.105, outline: [0.75, 1.0, 1.0, 0.9, 0.75, 0.5, 0.05], steps: 7,
+                on: Stem(from: 0.06, to: 0.9, opposite: true), count: 12, length: 0.72, width: 0.105, shape: Some("broad_strap"), steps: 7,
                 rise: (40.0, 66.0), bend: 115.0, cup: 20.0, ruffle: 0.12, sizes: [0.65, 1.0, 1.0, 0.95, 0.6],
                 colour: ((0.075, 0.17, 0.04), (0.085, 0.2, 0.045)),
             )],
@@ -565,13 +638,13 @@
         "cornflower": (
             stem: Some((count: 3, height: 0.54, radius: 0.0012, lean: 9.0, colour: (0.21, 0.3, 0.16))),
             leaves: [(
-                on: Stem(from: 0.05, to: 0.85), count: 15, length: 0.11, width: 0.05, outline: [0.6, 1.0, 0.05], steps: 1,
+                on: Stem(from: 0.05, to: 0.85), count: 15, length: 0.11, width: 0.05, shape: Some("lance_leaf"), steps: 1,
                 rise: (40.0, 66.0), bend: 14.0, sizes: [1.2, 0.9, 0.6],
                 colour: ((0.19, 0.29, 0.15), (0.19, 0.29, 0.15)),
             )],
             flowers: [(
-                on: Top(0.0), count: 3, from: 0.5, to: 2.0, petals: 10, rows: 2, size: 0.042, petal_width: 0.28, open: 0.45, shut: 0.17,
-                petal: [0.2, 0.55, 1.0], curl: 30.0, colour: (0.025, 0.067, 0.55), tip: Some((0.1, 0.24, 0.89)), others: [((0.042, 0.091, 0.58), (0.21, 0.34, 0.91))],
+                on: Top(0.0), count: 3, from: 0.5, to: 2.0, petals: 10, rows: 2, size: 0.042, petal_width: 0.28, shape: Some("cornflower_petal"), open: 0.45, shut: 0.17,
+                curl: 30.0, colour: (0.025, 0.067, 0.55), tip: Some((0.1, 0.24, 0.89)), others: [((0.042, 0.091, 0.58), (0.21, 0.34, 0.91))],
                 eye: (0.14, 0.24), eye_colour: (0.036, 0.016, 0.16), eye_top: Some((0.19, 0.078, 0.48)),
             )],
         ),
@@ -597,28 +670,28 @@
         "dahlia": (
             stem: Some((count: 6, height: 0.72, radius: 0.0052, lean: 15.0, colour: (0.11, 0.17, 0.051))),
             leaves: [(
-                on: Stem(from: 0.08, to: 0.86), count: 24, length: 0.24, width: 0.21, outline: [0.35, 1.0, 0.85, 0.05], steps: 2,
+                on: Stem(from: 0.08, to: 0.86), count: 24, length: 0.24, width: 0.21, shape: Some("toothed_leaf"), steps: 2,
                 rise: (8.0, 44.0), bend: 30.0, cup: 8.0, sizes: [1.1, 1.0, 0.65],
                 stalk: Some((share: 0.26, radius: 0.0018, bend: 6.0, colour: (0.11, 0.17, 0.051))),
                 leaflets: Some((pairs: 1, length: 0.5, splay: 58.0, end: 1.2)),
                 colour: ((0.05, 0.14, 0.03), (0.05, 0.14, 0.03)),
             )],
             flowers: [(
-                on: Top(14.0), count: 6, from: 0.5, to: 2.0, petals: 13, rows: 3, size: 0.115, petal_width: 0.25, open: 0.22, shut: 0.17,
-                petal: [0.4, 1.0, 0.3], curl: 22.0, colour: (0.45, 0.006, 0.045), tip: Some((0.84, 0.068, 0.13)),
+                on: Top(14.0), count: 6, from: 0.5, to: 2.0, petals: 13, rows: 4, size: 0.115, petal_width: 0.25, shape: Some("dahlia_petal"), open: 0.1, inner: 2.2, shut: 0.17,
+                curl: 22.0, colour: (0.45, 0.006, 0.045), tip: Some((0.84, 0.068, 0.13)),
                 others: [((0.69, 0.089, 0.013), (1.0, 0.43, 0.089)), ((0.54, 0.044, 0.25), (0.92, 0.49, 0.72)), ((0.9, 0.72, 0.32), (1.0, 0.92, 0.72))],
-                eye: (0.09, 0.16), eye_colour: (0.26, 0.068, 0.0052), eye_top: Some((0.81, 0.46, 0.03)),
+                eye: (0.05, 0.08), eye_colour: (0.26, 0.068, 0.0052), eye_top: Some((0.81, 0.46, 0.03)),
             )],
         ),
         // Daisy: the lawn's own, a flat rosette and one white head tipped with pink.
         "daisy": (
             leaves: [(
-                on: Crown(0.004), count: 8, length: 0.042, width: 0.4, outline: [0.3, 0.6, 1.0, 0.5], steps: 1,
+                on: Crown(0.004), count: 8, length: 0.042, width: 0.4, shape: Some("spoon_leaf"), steps: 1,
                 rise: (6.0, 30.0), bend: 10.0,
                 colour: ((0.1, 0.23, 0.051), (0.1, 0.23, 0.051)),
             )],
             flowers: [(
-                on: Crown(reach: 0.018, height: 0.088), count: 2, from: 0.4, to: 2.0, petals: 16, size: 0.025, petal_width: 0.17, open: 0.14, shut: 0.12,
+                on: Crown(reach: 0.018, height: 0.088), count: 2, from: 0.4, to: 2.0, petals: 16, size: 0.025, petal_width: 0.17, shape: Some("aster_ray"), open: 0.14, shut: 0.12,
                 colour: (1.0, 0.98, 0.92), tip: Some((0.96, 0.85, 0.87)), others: [((1.0, 0.98, 0.92), (0.92, 0.58, 0.67))], eye: (0.19, 0.17), eye_colour: (0.69, 0.3, 0.0048), eye_top: Some((1.0, 0.72, 0.033)),
             )],
         ),
@@ -637,13 +710,13 @@
         // Daylily: a fountain of strap leaves, trumpets that open one a day on bare stalks.
         "daylily": (
             leaves: [(
-                on: Crown(0.05), count: 34, length: 0.62, width: 0.034, outline: [0.8, 1.0, 0.95, 0.7, 0.35, 0.03], steps: 5,
+                on: Crown(0.05), count: 34, length: 0.62, width: 0.034, shape: Some("strap_leaf"), steps: 5,
                 rise: (52.0, 84.0), bend: 118.0, cup: 22.0,
                 colour: ((0.15, 0.3, 0.051), (0.11, 0.26, 0.042)),
             )],
             flowers: [(
-                on: Crown(reach: 0.13, height: 0.72), count: 9, from: 0.5, to: 2.0, petals: 6, size: 0.12, petal_width: 0.27, open: 1.0, shut: 0.24,
-                petal: [0.25, 0.8, 1.0, 0.7, 0.05], curl: 64.0, colour: (0.87, 0.46, 0.007), tip: Some((0.9, 0.19, 0.012)),
+                on: Crown(reach: 0.13, height: 0.72), count: 9, from: 0.5, to: 2.0, petals: 6, size: 0.12, petal_width: 0.27, shape: Some("lily_petal"), open: 1.0, shut: 0.24,
+                curl: 64.0, colour: (0.87, 0.46, 0.007), tip: Some((0.9, 0.19, 0.012)),
                 others: [((0.9, 0.67, 0.068), (0.96, 0.81, 0.25)), ((0.81, 0.39, 0.013), (0.48, 0.032, 0.023))], eye: (0.03, 0.5), eye_colour: (0.89, 0.63, 0.068), eye_top: Some((0.25, 0.068, 0.006)),
             )],
         ),
@@ -667,20 +740,20 @@
             stem: Some((count: 7, height: 0.8, radius: 0.003, lean: 10.0, colour: (0.11, 0.16, 0.045))),
             leaves: [
             (
-                on: Crown(0.03), count: 9, length: 0.3, width: 0.24, outline: [0.4, 0.95, 1.0, 0.7, 0.05], steps: 3,
+                on: Crown(0.03), count: 9, length: 0.3, width: 0.24, shape: Some("toothed_leaf"), steps: 3,
                 rise: (24.0, 66.0), bend: 38.0, cup: 9.0,
                 stalk: Some((share: 0.38, radius: 0.0018, bend: 6.0, colour: (0.11, 0.16, 0.045))),
                 colour: ((0.07, 0.17, 0.034), (0.07, 0.17, 0.034)),
             ),
             (
-                on: Stem(from: 0.12, to: 0.72), count: 21, length: 0.15, width: 0.25, outline: [0.5, 1.0, 0.7, 0.05], steps: 2,
+                on: Stem(from: 0.12, to: 0.72), count: 21, length: 0.15, width: 0.25, shape: Some("toothed_leaf"), steps: 2,
                 rise: (18.0, 44.0), bend: 32.0, cup: 9.0, sizes: [1.2, 1.0, 0.55],
                 colour: ((0.07, 0.17, 0.034), (0.07, 0.17, 0.034)),
             ),
             ],
             flowers: [(
-                on: Top(0.0), count: 7, from: 0.5, to: 2.0, petals: 14, size: 0.1, petal_width: 0.17, open: -0.22, shut: 0.14,
-                petal: [0.6, 1.0, 0.95, 0.5], curl: 24.0, colour: (0.45, 0.05, 0.24), tip: Some((0.78, 0.27, 0.53)), others: [((0.56, 0.078, 0.29), (0.87, 0.4, 0.62)), ((0.89, 0.82, 0.66), (1.0, 0.96, 0.87))],
+                on: Top(0.0), count: 7, from: 0.5, to: 2.0, petals: 14, size: 0.1, petal_width: 0.17, shape: Some("aster_ray"), open: -0.22, shut: 0.14,
+                curl: 24.0, colour: (0.45, 0.05, 0.24), tip: Some((0.78, 0.27, 0.53)), others: [((0.56, 0.078, 0.29), (0.87, 0.4, 0.62)), ((0.89, 0.82, 0.66), (1.0, 0.96, 0.87))],
                 eye: (0.17, 0.26), eye_colour: (0.15, 0.023, 0.007), eye_top: Some((0.69, 0.16, 0.012)),
             )],
         ),
@@ -705,7 +778,7 @@
         // Male fern: a shuttlecock of fronds from one crown.
         "fern": (
             leaves: [(
-                on: Crown(0.05), count: 15, length: 0.72, width: 0.055, outline: [0.6, 1.0, 0.05], steps: 1,
+                on: Crown(0.05), count: 15, length: 0.72, width: 0.055, shape: Some("fern_leaflet"), steps: 1,
                 rise: (44.0, 76.0), bend: 74.0,
                 stalk: Some((share: 0.14, radius: 0.0022, bend: 4.0, colour: (0.21, 0.19, 0.06))),
                 leaflets: Some((pairs: 13, length: 0.21, sizes: [0.55, 0.95, 1.0, 0.85, 0.55, 0.25], splay: 78.0, end: 0.35)),
@@ -715,15 +788,17 @@
         // Flax: thin stems, a blue flower on each, then a seed boll. It stands hundreds to the square metre, so
         // three stems are drawn as one plant.
         "flax": (
-            stem: Some((count: 3, height: 0.7, radius: 0.0016, lean: 4.0, colour: (0.14, 0.24, 0.09))),
+            stem: Some((count: 3, height: 0.7, radius: 0.0012, lean: 9.0, colour: (0.14, 0.24, 0.09))),
             leaves: [(
-                on: Stem(from: 0.1, to: 0.95), count: 24, length: 0.034, width: 0.14, outline: [0.3, 1.0, 0.05], steps: 1,
+                on: Stem(from: 0.1, to: 0.95), count: 24, length: 0.034, width: 0.14, shape: Some("lance_leaf"), steps: 1,
                 rise: (35.0, 60.0), bend: 10.0, cup: 11.0,
                 colour: ((0.11, 0.21, 0.08), (0.11, 0.21, 0.08)),
             )],
             flowers: [(
-                on: Top(0.0), count: 1, from: 0.55, to: 0.92, petals: 5, size: 0.028, petal_width: 0.7, open: 0.35,
-                colour: (0.12, 0.2, 0.62), eye: (0.12, 0.2), eye_colour: (0.5, 0.55, 0.6),
+                // Each is open for one morning, so among those open there are always as many shut and half open.
+                on: Top(24.0), count: 2, from: 0.55, to: 0.92, petals: 5, size: 0.025, petal_width: 0.6, shape: Some("round_petal"), open: 0.4, shut: 0.34,
+                curl: 12.0, colour: (0.07, 0.12, 0.5), tip: Some((0.2, 0.33, 0.76)), others: [((0.09, 0.15, 0.54), (0.3, 0.42, 0.8))],
+                eye: (0.1, 0.24), eye_colour: (0.12, 0.2, 0.1), eye_top: Some((0.42, 0.5, 0.62)),
             )],
             fruit: [(
                 on: Top, count: 1, from: 0.85, length: 0.009, across: 0.008, outline: [0.5, 1.0, 0.9, 0.1], sides: 5,
@@ -733,7 +808,7 @@
         // Garlic: strap leaves folded along the middle, the neck of the bulb at the soil.
         "garlic": (
             leaves: [(
-                on: Crown(0.008), count: 8, length: 0.5, width: 0.045, outline: [1.0, 1.0, 0.85, 0.65, 0.35, 0.02], steps: 5,
+                on: Crown(0.008), count: 8, length: 0.5, width: 0.045, shape: Some("strap_leaf"), steps: 5,
                 rise: (38.0, 84.0), bend: 62.0, cup: 26.0,
                 colour: ((0.16, 0.24, 0.12), (0.1, 0.2, 0.09)),
             )],
@@ -747,21 +822,21 @@
             stem: Some((count: 2, height: 1.78, radius: 0.009, lean: 3.5, colour: (0.16, 0.25, 0.072))),
             leaves: [
             (
-                on: Crown(0.05), count: 9, length: 0.4, width: 0.44, outline: [0.55, 0.95, 1.0, 0.8, 0.35], steps: 3,
+                on: Crown(0.05), count: 9, length: 0.4, width: 0.44, shape: Some("hollyhock_leaf"), steps: 4,
                 rise: (12.0, 52.0), bend: 26.0, cup: 7.0, ruffle: 0.05, notch: 0.14,
                 stalk: Some((share: 0.5, radius: 0.0032, bend: 8.0, nod: 22.0, colour: (0.16, 0.25, 0.072))),
                 colour: ((0.11, 0.25, 0.054), (0.11, 0.25, 0.054)),
             ),
             (
-                on: Stem(from: 0.14, to: 0.94), count: 22, length: 0.24, width: 0.4, outline: [0.55, 1.0, 0.85, 0.25], steps: 3,
+                on: Stem(from: 0.14, to: 0.94), count: 22, length: 0.24, width: 0.4, shape: Some("hollyhock_leaf"), steps: 4,
                 rise: (8.0, 40.0), bend: 24.0, cup: 6.0, notch: 0.12, sizes: [1.15, 0.9, 0.6, 0.3],
                 stalk: Some((share: 0.44, radius: 0.002, bend: 6.0, nod: 20.0, colour: (0.16, 0.25, 0.072))),
                 colour: ((0.11, 0.25, 0.054), (0.11, 0.25, 0.054)),
             ),
             ],
             flowers: [(
-                on: Stem(from: 0.36, to: 0.99, reach: 0.04), count: 34, from: 0.5, to: 2.0, petals: 5, size: 0.105, petal_width: 0.56, open: 0.5, shut: 0.22,
-                petal: [0.35, 1.0, 0.75], curl: 30.0, sizes: [1.0, 1.0, 0.9, 0.7, 0.4], colour: (0.21, 0.0086, 0.051), tip: Some((0.8, 0.19, 0.37)),
+                on: Stem(from: 0.36, to: 0.99, reach: 0.04), count: 34, from: 0.5, to: 2.0, petals: 5, size: 0.105, petal_width: 0.56, shape: Some("round_petal"), open: 0.5, shut: 0.22,
+                curl: 30.0, sizes: [1.0, 1.0, 0.9, 0.7, 0.4], colour: (0.21, 0.0086, 0.051), tip: Some((0.8, 0.19, 0.37)),
                 others: [((0.87, 0.72, 0.33), (0.98, 0.9, 0.72)), ((0.1, 0.0048, 0.018), (0.39, 0.018, 0.058)), ((0.69, 0.25, 0.1), (0.96, 0.63, 0.43))],
                 eye: (0.055, 0.32), eye_colour: (0.77, 0.62, 0.1), eye_top: Some((0.92, 0.84, 0.43)),
             )],
@@ -769,13 +844,13 @@
         // Hosta: wide blue-green leaves lying over one another, pale bells above; it grows in the shade of a tree.
         "hosta": (
             leaves: [(
-                on: Crown(0.05), count: 26, length: 0.42, width: 0.4, outline: [0.45, 0.95, 1.0, 0.75, 0.05], steps: 4,
+                on: Crown(0.05), count: 26, length: 0.42, width: 0.4, shape: Some("hosta_leaf"), steps: 4,
                 rise: (12.0, 66.0), bend: 40.0, cup: 13.0, ruffle: 0.03, sizes: [1.0, 1.0, 0.85, 0.65],
                 stalk: Some((share: 0.46, radius: 0.003, bend: 12.0, nod: 14.0, colour: (0.21, 0.33, 0.12))),
                 colour: ((0.11, 0.25, 0.13), (0.16, 0.32, 0.17)), heart: Some((0.27, 0.48, 0.19)),
             )],
             flowers: [(
-                on: Crown(reach: 0.12, height: 0.6), count: 5, from: 0.6, to: 2.0, petals: 6, rows: 2, size: 0.05, petal_width: 0.3, open: -1.2,
+                on: Crown(reach: 0.12, height: 0.6), count: 5, from: 0.6, to: 2.0, petals: 6, rows: 2, size: 0.05, petal_width: 0.3, shape: Some("bellflower_petal"), open: -1.2,
                 colour: (0.58, 0.46, 0.73), tip: Some((0.79, 0.7, 0.89)), eye: (0.1, 0.9), eye_colour: (0.39, 0.26, 0.55),
             )],
         ),
@@ -792,13 +867,13 @@
         // Lady's mantle: round pleated leaves under a froth of lime-green flowers, for a border's front edge.
         "ladys_mantle": (
             leaves: [(
-                on: Crown(0.04), count: 18, length: 0.25, width: 0.46, outline: [0.6, 1.0, 1.0, 0.65], steps: 2,
+                on: Crown(0.04), count: 18, length: 0.25, width: 0.46, shape: Some("mantle_leaf"), steps: 4,
                 rise: (14.0, 62.0), bend: 14.0, cup: 13.0, ruffle: 0.05, notch: 0.08,
                 stalk: Some((share: 0.52, radius: 0.0013, bend: 10.0, nod: 28.0, colour: (0.21, 0.31, 0.08))),
                 colour: ((0.19, 0.33, 0.093), (0.19, 0.33, 0.093)),
             )],
             flowers: [(
-                on: Crown(reach: 0.17, height: 0.31), count: 26, from: 0.5, to: 2.0, petals: 6, size: 0.05, petal_width: 0.22, open: 0.5,
+                on: Crown(reach: 0.17, height: 0.31), count: 26, from: 0.5, to: 2.0, petals: 6, size: 0.05, petal_width: 0.22, shape: Some("round_petal"), open: 0.5,
                 colour: (0.49, 0.58, 0.048), tip: Some((0.67, 0.73, 0.12)), eye: (0.12, 0.12), eye_colour: (0.4, 0.48, 0.032),
             )],
         ),
@@ -815,8 +890,9 @@
                 colour: ((0.31, 0.4, 0.26), (0.31, 0.4, 0.26)),
             )],
             fruit: [(
-                on: Top, count: 42, from: 0.45, length: 0.06, across: 0.0115, outline: [0.55, 1.0, 0.5, 0.95, 0.45, 0.8, 0.2], sides: 5, ribs: 0.45,
-                unripe: ((0.14, 0.14, 0.26), (0.15, 0.11, 0.38)), ripe: ((0.11, 0.068, 0.3), (0.25, 0.16, 0.63)),
+                on: Top, count: 42, from: 0.45, length: 0.06, across: 0.0115, outline: [0.7, 1.0, 1.0, 0.95, 0.85, 0.7, 0.45], sides: 5, ribs: 0.45,
+                unripe: ((0.14, 0.14, 0.26), (0.15, 0.11, 0.38)), ripe: ((0.14, 0.09, 0.38), (0.26, 0.17, 0.64)),
+                florets: Some((count: 15, length: 0.0095, width: 0.62, rise: (8.0, 58.0))),
             )],
         ),
         // Leek: a white shaft, its blue-green leaves folded and fanned to two sides.
@@ -858,7 +934,7 @@
         // Lettuce: an open head, its heart paler than its outer leaves.
         "lettuce": (
             leaves: [(
-                on: Crown(0.014), count: 21, length: 0.2, width: 0.82, outline: [0.2, 0.45, 0.75, 0.97, 1.0, 0.92, 0.45], steps: 6,
+                on: Crown(0.014), count: 21, length: 0.2, width: 0.82, shape: Some("lettuce_leaf"), steps: 6,
                 rise: (24.0, 86.0), bend: 34.0, cup: 23.0, ruffle: 0.1, sizes: [1.0, 1.05, 1.0, 0.85, 0.65],
                 colour: ((0.27, 0.35, 0.13), (0.115, 0.25, 0.04)), heart: Some((0.3, 0.4, 0.1)),
             )],
@@ -867,28 +943,29 @@
         "marigold": (
             stem: Some((count: 9, height: 0.23, radius: 0.0021, lean: 27.0, colour: (0.14, 0.19, 0.045))),
             leaves: [(
-                on: Stem(from: 0.05, to: 0.95), count: 36, length: 0.085, width: 0.07, outline: [0.4, 1.0, 0.05], steps: 1,
+                on: Stem(from: 0.05, to: 0.95), count: 36, length: 0.085, width: 0.07, shape: Some("toothed_leaf"), steps: 1,
                 rise: (12.0, 52.0), bend: 18.0,
                 leaflets: Some((pairs: 3, length: 0.36, sizes: [0.8, 1.0, 0.8], splay: 56.0, end: 0.9)),
                 colour: ((0.053, 0.14, 0.025), (0.053, 0.14, 0.025)),
             )],
             flowers: [(
-                on: Top(0.0), count: 9, from: 0.45, to: 2.0, petals: 10, rows: 3, size: 0.05, petal_width: 0.34, open: 0.3, shut: 0.11,
-                petal: [0.4, 0.9, 1.0], curl: 20.0, colour: (0.48, 0.04, 0.0037), tip: Some((1.0, 0.32, 0.012)), others: [((0.87, 0.25, 0.0052), (1.0, 0.58, 0.045)), ((0.26, 0.014, 0.0037), (0.87, 0.16, 0.012))],
-                eye: (0.1, 0.2), eye_colour: (0.54, 0.1, 0.0037), eye_top: Some((0.92, 0.38, 0.012)),
+                on: Top(0.0), count: 9, from: 0.45, to: 2.0, petals: 10, rows: 3, size: 0.05, petal_width: 0.34, shape: Some("round_petal"), open: 0.15, inner: 1.8, shut: 0.11,
+                curl: 20.0, colour: (0.48, 0.04, 0.0037), tip: Some((1.0, 0.32, 0.012)), others: [((0.87, 0.25, 0.0052), (1.0, 0.58, 0.045)), ((0.26, 0.014, 0.0037), (0.87, 0.16, 0.012))],
+                eye: (0.06, 0.1), eye_colour: (0.54, 0.1, 0.0037), eye_top: Some((0.92, 0.38, 0.012)),
             )],
         ),
         // Meadow sage: dark stems crowded with small violet flowers, for the middle of a border.
         "meadow_sage": (
             stem: Some((count: 28, height: 0.56, radius: 0.0018, lean: 17.0, colour: (0.072, 0.042, 0.091))),
             leaves: [(
-                on: Stem(from: 0.03, to: 0.6), count: 48, length: 0.12, width: 0.3, outline: [0.6, 1.0, 0.6, 0.05], steps: 2,
+                on: Stem(from: 0.03, to: 0.6), count: 48, length: 0.12, width: 0.3, shape: Some("toothed_leaf"), steps: 2,
                 rise: (4.0, 44.0), bend: 26.0, cup: 9.0, sizes: [1.2, 0.9, 0.5],
                 colour: ((0.1, 0.19, 0.065), (0.1, 0.19, 0.065)),
             )],
             fruit: [(
-                on: Top, count: 28, from: 0.45, length: 0.17, across: 0.0145, outline: [0.45, 1.0, 0.4, 1.0, 0.38, 0.9, 0.34, 0.75, 0.28, 0.5, 0.12], sides: 5, ribs: 0.5,
-                unripe: ((0.1, 0.068, 0.26), (0.11, 0.068, 0.3)), ripe: ((0.072, 0.036, 0.35), (0.19, 0.11, 0.67)),
+                on: Top, count: 28, from: 0.45, length: 0.17, across: 0.0155, outline: [0.6, 1.0, 1.0, 0.95, 0.9, 0.8, 0.7, 0.55, 0.3], sides: 5, ribs: 0.5,
+                unripe: ((0.1, 0.068, 0.26), (0.11, 0.068, 0.3)), ripe: ((0.095, 0.05, 0.42), (0.19, 0.11, 0.67)),
+                florets: Some((count: 27, length: 0.0125, width: 0.62, rise: (0.0, 48.0))),
             )],
         ),
         // Mint: many upright stems with toothed leaves all the way up, lilac flowers at their ends.
@@ -939,19 +1016,19 @@
             stem: Some((count: 4, height: 0.52, radius: 0.0014, lean: 9.0, colour: (0.11, 0.21, 0.045))),
             leaves: [
             (
-                on: Crown(0.012), count: 7, length: 0.1, width: 0.26, outline: [0.2, 0.4, 1.0, 0.5], steps: 1,
+                on: Crown(0.012), count: 7, length: 0.1, width: 0.26, shape: Some("spoon_leaf"), steps: 1,
                 rise: (18.0, 50.0), bend: 14.0,
                 colour: ((0.078, 0.19, 0.034), (0.078, 0.19, 0.034)),
             ),
             (
-                on: Stem(from: 0.08, to: 0.7), count: 12, length: 0.06, width: 0.2, outline: [0.6, 1.0, 0.2], steps: 1,
+                on: Stem(from: 0.08, to: 0.7), count: 12, length: 0.06, width: 0.2, shape: Some("toothed_leaf"), steps: 1,
                 rise: (30.0, 56.0), bend: 10.0,
                 colour: ((0.078, 0.19, 0.034), (0.078, 0.19, 0.034)),
             ),
             ],
             flowers: [(
-                on: Top(0.0), count: 4, from: 0.5, to: 2.0, petals: 18, size: 0.05, petal_width: 0.17, open: 0.08, shut: 0.12,
-                petal: [0.5, 1.0, 0.7], curl: 16.0, colour: (0.96, 0.94, 0.86), tip: Some((1.0, 1.0, 1.0)), eye: (0.2, 0.13), eye_colour: (0.58, 0.25, 0.0052), eye_top: Some((1.0, 0.63, 0.025)),
+                on: Top(0.0), count: 4, from: 0.5, to: 2.0, petals: 18, size: 0.05, petal_width: 0.17, shape: Some("aster_ray"), open: 0.08, shut: 0.12,
+                curl: 16.0, colour: (0.96, 0.94, 0.86), tip: Some((1.0, 1.0, 1.0)), eye: (0.2, 0.13), eye_colour: (0.58, 0.25, 0.0052), eye_top: Some((1.0, 0.63, 0.025)),
             )],
         ),
         // Palm: a young one under a crown of feather fronds; the trunk with the feet of the old ones.
@@ -1055,14 +1132,14 @@
         "poppy": (
             stem: Some((count: 4, height: 0.52, radius: 0.0012, lean: 10.0, colour: (0.16, 0.25, 0.08))),
             leaves: [(
-                on: Crown(0.014), count: 9, length: 0.17, width: 0.1, outline: [0.4, 1.0, 0.05], steps: 1,
+                on: Crown(0.014), count: 9, length: 0.17, width: 0.1, shape: Some("parted_leaf"), steps: 1,
                 rise: (22.0, 60.0), bend: 26.0,
                 leaflets: Some((pairs: 3, length: 0.3, sizes: [0.7, 1.0, 0.8], splay: 52.0, end: 0.9)),
                 colour: ((0.11, 0.22, 0.065), (0.11, 0.22, 0.065)),
             )],
             flowers: [(
-                on: Top(12.0), count: 4, from: 0.5, to: 2.0, petals: 4, size: 0.075, petal_width: 0.72, open: 0.55, shut: 0.2,
-                petal: [0.35, 0.95, 1.0, 0.8], curl: 14.0, colour: (0.19, 0.004, 0.0037), tip: Some((0.82, 0.042, 0.013)), others: [((0.26, 0.007, 0.0052), (0.89, 0.1, 0.034))],
+                on: Top(12.0), count: 4, from: 0.5, to: 2.0, petals: 4, size: 0.075, petal_width: 0.72, shape: Some("poppy_petal"), open: 0.55, shut: 0.2,
+                curl: 14.0, colour: (0.19, 0.004, 0.0037), tip: Some((0.82, 0.042, 0.013)), others: [((0.26, 0.007, 0.0052), (0.89, 0.1, 0.034))],
                 eye: (0.09, 0.2), eye_colour: (0.012, 0.01, 0.013), eye_top: Some((0.16, 0.19, 0.072)),
             )],
         ),
@@ -1115,32 +1192,33 @@
         ),
         // Reed grass: a narrow sheaf of thin leaves, its plumes standing over it from June until winter.
         "reed_grass": (
-            stem: Some((count: 34, height: 1.28, radius: 0.0013, lean: 9.0, colour: (0.49, 0.37, 0.14))),
+            stem: Some((count: 13, height: 1.28, radius: 0.0013, lean: 10.0, colour: (0.42, 0.34, 0.14))),
             leaves: [(
-                on: Crown(0.07), count: 62, length: 0.86, width: 0.011, outline: [1.0, 1.0, 0.8, 0.05], steps: 4,
+                on: Crown(0.07), count: 62, length: 0.86, width: 0.011, shape: Some("strap_leaf"), steps: 4,
                 rise: (66.0, 88.0), bend: 70.0, cup: 20.0,
                 colour: ((0.15, 0.28, 0.065), (0.24, 0.36, 0.089)),
             )],
             fruit: [(
-                on: Top, count: 34, from: 0.5, length: 0.23, across: 0.013, outline: [0.25, 0.85, 0.7, 1.0, 0.75, 0.6, 0.1], sides: 4, ribs: 0.4,
-                unripe: ((0.27, 0.25, 0.13), (0.35, 0.25, 0.16)), ripe: ((0.54, 0.37, 0.14), (0.69, 0.51, 0.24)),
+                on: Top, count: 13, from: 0.5, length: 0.24, across: 0.012, outline: [0.3, 0.75, 0.95, 1.0, 0.9, 0.7, 0.5, 0.2], sides: 5, ribs: 0.25,
+                unripe: ((0.27, 0.25, 0.13), (0.35, 0.25, 0.16)), ripe: ((0.42, 0.3, 0.14), (0.56, 0.42, 0.23)),
+                florets: Some((count: 46, length: 0.026, width: 0.15, rise: (52.0, 72.0))),
             )],
         ),
         // Rose: a shrub with full heads, every plant in a colour of its own.
         "rose": (
             stem: Some((count: 8, height: 0.95, radius: 0.0052, lean: 22.0, colour: (0.1, 0.14, 0.034))),
             leaves: [(
-                on: Stem(from: 0.12, to: 0.96), count: 48, length: 0.16, width: 0.24, outline: [0.45, 1.0, 0.8, 0.05], steps: 2,
+                on: Stem(from: 0.12, to: 0.96), count: 48, length: 0.16, width: 0.24, shape: Some("rose_leaf"), steps: 2,
                 rise: (10.0, 48.0), bend: 22.0, cup: 10.0, sizes: [0.9, 1.0, 0.8],
                 stalk: Some((share: 0.28, radius: 0.0011, bend: 6.0, colour: (0.1, 0.14, 0.034))),
                 leaflets: Some((pairs: 2, length: 0.36, sizes: [0.85, 1.0], splay: 72.0, end: 1.1)),
                 colour: ((0.05, 0.14, 0.03), (0.068, 0.18, 0.037)),
             )],
             flowers: [(
-                on: Stem(from: 0.62, to: 1.0, reach: 0.05), count: 18, from: 0.5, to: 2.0, petals: 7, rows: 3, size: 0.085, petal_width: 0.52, open: 0.45, shut: 0.16,
-                petal: [0.45, 1.0, 0.85], curl: 34.0, colour: (0.63, 0.093, 0.2), tip: Some((0.9, 0.4, 0.52)),
+                on: Stem(from: 0.62, to: 1.0, reach: 0.05), count: 18, from: 0.5, to: 2.0, petals: 6, rows: 4, size: 0.085, petal_width: 0.56, shape: Some("round_petal"), open: 0.3, inner: 2.6, shut: 0.16,
+                curl: 34.0, colour: (0.63, 0.093, 0.2), tip: Some((0.9, 0.4, 0.52)),
                 others: [((0.37, 0.0048, 0.023), (0.69, 0.03, 0.068)), ((0.87, 0.58, 0.28), (0.98, 0.83, 0.63)), ((0.81, 0.25, 0.068), (0.96, 0.57, 0.32))],
-                eye: (0.11, 0.4), eye_colour: (0.53, 0.065, 0.15), eye_top: Some((0.81, 0.35, 0.045)),
+                eye: (0.06, 0.12), eye_colour: (0.38, 0.03, 0.09), eye_top: Some((0.6, 0.12, 0.12)),
             )],
         ),
         // Rosemary: woody stems with sprigs of narrow dark needles, small pale blue flowers.
@@ -1216,7 +1294,7 @@
         // Strawberry: leaves in threes on long stalks, white flowers, berries on arching stalks lying round the plant.
         "strawberry": (
             leaves: [(
-                on: Crown(0.012), count: 15, length: 0.22, width: 0.26, outline: [0.2, 0.85, 1.0, 0.75, 0.15], steps: 4,
+                on: Crown(0.012), count: 15, length: 0.22, width: 0.26, shape: Some("strawberry_leaf"), steps: 4,
                 rise: (35.0, 80.0), bend: 25.0, cup: 16.0,
                 stalk: Some((share: 0.6, radius: 0.0019, bend: 26.0, nod: 26.0, colour: (0.17, 0.24, 0.09))),
                 leaflets: Some((pairs: 1, length: 0.38, splay: 74.0, end: 1.1)),
@@ -1235,7 +1313,7 @@
         "sunflower": (
             stem: Some((count: 1, height: 1.6, radius: 0.0125, lean: 1.5, colour: (0.14, 0.23, 0.07))),
             leaves: [(
-                on: Stem(from: 0.1, to: 0.93), count: 15, length: 0.34, width: 0.6, outline: [0.6, 1.0, 0.85, 0.5, 0.03], steps: 4,
+                on: Stem(from: 0.1, to: 0.93), count: 15, length: 0.34, width: 0.6, shape: Some("sunflower_leaf"), steps: 4,
                 rise: (18.0, 46.0), bend: 34.0, cup: 7.0, sizes: [0.8, 1.1, 1.0, 0.6],
                 stalk: Some((share: 0.34, radius: 0.0038, bend: 6.0, nod: 30.0, colour: (0.14, 0.23, 0.07))),
                 colour: ((0.065, 0.15, 0.036), (0.075, 0.175, 0.04)),
@@ -1263,14 +1341,14 @@
         "thyme": (
             stem: Some((count: 14, height: 0.16, radius: 0.0013, lean: 52.0, colour: (0.17, 0.12, 0.07))),
             leaves: [(
-                on: Stem(from: 0.12, to: 1.0), count: 46, length: 0.07, width: 0.2, outline: [0.6, 1.0, 0.1], steps: 1,
+                on: Stem(from: 0.12, to: 1.0), count: 46, length: 0.07, width: 0.2, shape: Some("small_leaf"), steps: 1,
                 rise: (24.0, 72.0), bend: 10.0, cup: 11.0,
                 stalk: Some((share: 0.08, radius: 0.0009, colour: (0.17, 0.14, 0.08))),
                 leaflets: Some((pairs: 4, length: 0.24, sizes: [1.0, 1.0, 0.8], splay: 62.0, end: 0.9)),
                 colour: ((0.11, 0.2, 0.08), (0.14, 0.24, 0.095)),
             )],
             flowers: [(
-                on: Top(0.0), count: 7, from: 0.6, to: 0.92, petals: 5, size: 0.015, petal_width: 0.5, open: 0.7,
+                on: Top(0.0), count: 7, from: 0.6, to: 0.92, petals: 5, size: 0.015, petal_width: 0.5, shape: Some("round_petal"), open: 0.7,
                 colour: (0.55, 0.28, 0.5), eye: (0.2, 0.5), eye_colour: (0.4, 0.2, 0.35),
             )],
         ),
@@ -1279,7 +1357,7 @@
             stake: Some((1.45, 0.009)),
             stem: Some((count: 1, height: 1.35, radius: 0.0085, lean: 1.5, colour: (0.13, 0.22, 0.07))),
             leaves: [(
-                on: Stem(from: 0.1, to: 1.0), count: 17, length: 0.34, width: 0.24, outline: [0.3, 1.0, 0.55, 0.5, 0.03], steps: 4,
+                on: Stem(from: 0.1, to: 1.0), count: 17, length: 0.34, width: 0.24, shape: Some("tomato_leaf"), steps: 4,
                 rise: (2.0, 46.0), bend: 42.0, cup: 11.0, sizes: [0.9, 1.1, 1.0, 0.6],
                 stalk: Some((share: 0.2, radius: 0.0032, colour: (0.12, 0.2, 0.06))),
                 leaflets: Some((pairs: 3, length: 0.34, sizes: [0.7, 0.95, 1.0], splay: 66.0, end: 1.2)),
@@ -1294,15 +1372,15 @@
         "tulip": (
             stem: Some((count: 1, height: 0.36, radius: 0.0036, lean: 3.0, colour: (0.21, 0.33, 0.13))),
             leaves: [(
-                on: Crown(0.008), count: 3, length: 0.3, width: 0.17, outline: [0.6, 1.0, 0.85, 0.5, 0.04], steps: 4,
+                on: Crown(0.008), count: 3, length: 0.3, width: 0.17, shape: Some("broad_strap"), steps: 4,
                 rise: (48.0, 74.0), bend: 44.0, cup: 26.0, ruffle: 0.03,
                 colour: ((0.16, 0.3, 0.16), (0.19, 0.33, 0.17)),
             )],
             flowers: [(
-                on: Top(0.0), count: 1, from: 0.4, to: 2.0, petals: 6, rows: 1, size: 0.085, petal_width: 0.4, open: 2.4,
-                petal: [0.55, 1.0, 0.95, 0.6, 0.12], curl: -34.0, colour: (0.87, 0.58, 0.065), tip: Some((0.69, 0.019, 0.072)),
+                on: Top(0.0), count: 1, from: 0.4, to: 2.0, petals: 3, rows: 2, size: 0.085, petal_width: 0.68, shape: Some("tulip_petal"), open: 2.1, inner: 0.4, cup: 42.0,
+                curl: -34.0, colour: (0.87, 0.58, 0.065), tip: Some((0.69, 0.019, 0.072)),
                 others: [((0.89, 0.72, 0.14), (0.96, 0.58, 0.019)), ((0.19, 0.023, 0.19), (0.33, 0.068, 0.46)), ((0.92, 0.79, 0.66), (0.96, 0.46, 0.5))],
-                eye: (0.07, 0.3), eye_colour: (0.042, 0.042, 0.018), eye_top: Some((0.58, 0.53, 0.12)),
+                eye: (0.045, 0.3), eye_colour: (0.042, 0.042, 0.018), eye_top: Some((0.58, 0.53, 0.12)),
             )],
         ),
         // Turnip: long lobed leaves, the root purple where it stands out of the soil.
@@ -1321,14 +1399,14 @@
         // Violet: heart-shaped leaves close to the ground, small flowers over them; a ground cover under trees and at a border's edge.
         "violet": (
             leaves: [(
-                on: Crown(0.05), count: 14, length: 0.125, width: 0.42, outline: [0.6, 1.0, 0.8, 0.05], steps: 2,
+                on: Crown(0.05), count: 14, length: 0.125, width: 0.42, shape: Some("violet_leaf"), steps: 3,
                 rise: (22.0, 66.0), bend: 22.0, cup: 9.0,
                 stalk: Some((share: 0.52, radius: 0.0009, bend: 10.0, nod: 30.0, colour: (0.11, 0.21, 0.045))),
                 colour: ((0.068, 0.19, 0.04), (0.068, 0.19, 0.04)),
             )],
             flowers: [(
-                on: Crown(reach: 0.075, height: 0.12), count: 7, from: 0.4, to: 2.0, petals: 5, size: 0.028, petal_width: 0.42, open: 0.12,
-                colour: (0.091, 0.03, 0.33), tip: Some((0.25, 0.11, 0.67)), others: [((0.81, 0.56, 0.042), (0.14, 0.05, 0.48))], eye: (0.1, 0.14), eye_colour: (0.87, 0.53, 0.025),
+                on: Crown(reach: 0.075, height: 0.12), count: 7, from: 0.4, to: 2.0, petals: 5, size: 0.028, petal_width: 0.42, shape: Some("round_petal"), open: 0.12,
+                colour: (0.091, 0.03, 0.33), tip: Some((0.25, 0.11, 0.67)), others: [((0.81, 0.56, 0.042), (0.14, 0.05, 0.48))], eye: (0.05, 0.1), eye_colour: (0.87, 0.53, 0.025),
             )],
         ),
         // Watermelon: long vines with deeply cut leaves, one striped fruit.
