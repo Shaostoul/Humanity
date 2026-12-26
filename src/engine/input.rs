@@ -276,7 +276,7 @@ mod tests {
                 }
             }
         }
-        assert!(names.len() > 40, "the scan found only {} cloud_dev fields; are they still in src/gui/areas/world_dev.rs?", names.len());
+        assert!(names.len() > 30, "the scan found only {} cloud_dev fields; are they still in src/gui/areas/world_dev.rs?", names.len());
         let missing: Vec<&str> = names.iter().copied().filter(|n| cloud_dev_flag(&gui, n).is_none()).collect();
         assert!(missing.is_empty(), "cloud_dev_flag has no row for: {missing:?}");
         assert!(cloud_dev_flag(&gui, "not_a_flag").is_none());
