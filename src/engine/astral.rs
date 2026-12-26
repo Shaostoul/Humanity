@@ -12,6 +12,7 @@ use humanity_core::i18n::t;
 use humanity_core::input::bindings::GameAction as GA;
 use serde::Deserialize;
 
+use crate::engine::astral_thread::{Thread, CHEST_M};
 use crate::engine::frame_prelude::*;
 use crate::engine::ghost::Told;
 use crate::engine::photo_mode::{possible, turned, wish};
@@ -46,6 +47,7 @@ pub(crate) struct Tuning {
     rises: Rises,
     back_s: f32,
     dims_s: f32,
+    thread: Thread,
     hurt: f32,
     air_left: f32,
     moved_m: f32,
@@ -75,6 +77,7 @@ impl Tuning {
         if !(v.hurt > 0.0 && v.hurt <= 100.0) || !(0.0..=1.0).contains(&v.air_left) || !(0.5..=1000.0).contains(&v.moved_m) {
             return Err("hurt: over 0 to 100, air_left: from 0 to 1, moved_m: from 0.5 to 1000".into());
         }
+        v.thread.check()?;
         Ok(v)
     }
 
@@ -430,10 +433,13 @@ pub(crate) fn run(state: &mut EngineState) {
     if let Some((Home::Glides { .. }, s)) = out.home {
         marks.push(("sink".to_string(), out.t - s));
     }
+    // From chest to chest; with "Reduce motion" it hangs still.
+    let seen_up = state.camera.view_matrix().row(1).truncate();
+    let thread = out.tuning.thread.lights(-view.offset - state.camera.up * CHEST_M, seen_up, if still { 0.0 } else { out.t });
     state.ghost.told = Some(Told {
         from_camera: Vec3::ZERO,
         ahead,
-        up: state.camera.view_matrix().row(1).truncate(),
+        up: seen_up,
         way: out.v.normalize_or(ahead),
         pace: (out.v.length() / (out.tuning.speed_mps * out.tuning.fast)).min(1.0),
         marks,
@@ -442,6 +448,7 @@ pub(crate) fn run(state: &mut EngineState) {
         sleeper: out.home.is_some().then_some(-view.offset),
         color: None,
         there,
+        thread,
     });
     state.astral = Some(out);
 }
