@@ -3,7 +3,7 @@
 use super::*;
 use crate::renderer::test_gpu::{self, Ask};
 use glam::DVec3;
-use humanity_terrain::sea_waves::Look;
+use humanity_terrain::sea_waves::{Look, GATHERED, GATHERS};
 
 struct Sheets {
     /// One level's texels of all twelve layers.
@@ -125,6 +125,91 @@ fn the_slopes_are_those_of_the_water() {
     }
 }
 
+/// The numbers of `sea_gathered`, held to the shader's own words.
+const MORE: f32 = 1.6;
+
+/// How white the sea is at a place, metres from the squares' corner, as `sea_slope` adds it up near by.
+fn white_at(drawn: &Sheets, sea: &SeaWaves, (x, y): (f64, f64)) -> f32 {
+    let one_over = sea.rows(DVec3::X * 6_371_000.0, 0)[4][3];
+    let (mut long, mut white) = (0.0, 0.0);
+    for (c, size) in sea.look.sizes.iter().enumerate() {
+        let every = f64::from(size.every_m);
+        let of = |layer: usize| drawn.between(layer, (x / every).fract() as f32, (y / every).fract() as f32);
+        let there = match c {
+            0 => 1.0,
+            _ => {
+                let t = ((-long * one_over / if c == 1 { 1.0 } else { MORE } - GATHERS.0) / (GATHERS.1 - GATHERS.0)).clamp(0.0, 1.0);
+                t * t * (3.0 - 2.0 * t)
+            }
+        };
+        white += of(c)[3] * there;
+        if c < 2 {
+            let s = of(8 + c);
+            long += s[2] + s[3];
+        }
+    }
+    white.min(1.0)
+}
+
+/// Places all over 12 km of sea, the same ones every time.
+fn scattered(many: usize) -> impl Iterator<Item = (f64, f64)> {
+    (0..many).map(|n| ((n as f64 * 0.754_877_666).fract() * 12_000.0, (n as f64 * 0.569_840_291).fract() * 12_000.0))
+}
+
+/// ITS WHITE STANDS IN NO ROWS (the tour of 2026-12-25 found it from 0.9 km): the sea is not white again where a square repeats, 61 and
+/// 311 m on. And the shader has the numbers the squares are made by.
+/// Seen red (2026-12-26) with every square's white shown wherever it is, as it was: "10 m/s: 61 m on the sea is white again, 0.57 and 0.57 alike"
+#[test]
+fn the_white_of_the_sea_stands_in_no_rows() {
+    let shader = include_str!(concat!(env!("HUMANITY_REPO_ROOT"), "/assets/shaders/pbr/94-sea-waves.wgsl"));
+    for own in [format!("SEA_GATHERS: vec2<f32> = vec2<f32>({:?}, {:?});", GATHERS.0, GATHERS.1), format!("SEA_GATHERED: f32 = {GATHERED:?};"), format!("mix({MORE:?}, 1.0, ")] {
+        assert!(shader.contains(&own), "the shader has not {own}");
+    }
+    let Some(gpu) = test_gpu::open(Ask::new("sea rows test")) else {
+        println!("no graphics card here: skipped");
+        return;
+    };
+    for wind in [10.0f32, 18.0] {
+        let (mut s, _) = sea((wind, 0.0));
+        let drawn = run(&gpu, &mut s, 50.0, 200, 0.05);
+        for size in 1..3 {
+            let every = f64::from(s.look.sizes[size].every_m);
+            // How alike the white is there and one repeat on: 1 when it is the same, 0 when the one says nothing of the other.
+            let alike = |along: bool| {
+                let both: Vec<(f32, f32)> = scattered(60_000).map(|p| (white_at(&drawn, &s, p), white_at(&drawn, &s, if along { (p.0 + every, p.1) } else { (p.0, p.1 + every) }))).collect();
+                let mean = both.iter().map(|b| b.0 + b.1).sum::<f32>() / (2 * both.len()) as f32;
+                let sum = |f: &dyn Fn(&(f32, f32)) -> f32| both.iter().map(f).sum::<f32>();
+                sum(&|b| (b.0 - mean) * (b.1 - mean)) / (0.5 * sum(&|b| (b.0 - mean).powi(2) + (b.1 - mean).powi(2))).max(1.0e-9)
+            };
+            let (east, north) = (alike(true), alike(false));
+            println!("{wind} m/s, {every} m on: {east:.2} and {north:.2} alike");
+            assert!(east.max(north) < 0.4, "{wind} m/s: {every} m on the sea is white again, {east:.2} and {north:.2} alike");
+        }
+    }
+}
+
+/// THE PICTURE: 1.4 km of sea from straight above, in a breeze and in a gale.
+#[test]
+#[ignore = "draws pictures: just snapshot sea_white"]
+fn snapshot_sea_white_from_above() {
+    let Some(gpu) = test_gpu::open(Ask::new("sea from above")) else {
+        println!("no graphics card here: skipped");
+        return;
+    };
+    let look = crate::renderer::exposure::curve::Look::parse(humanity_core::embedded_data::LIGHTING_EXPOSURE_RON).expect("the eye's file reads");
+    let light = crate::renderer::light::units(30_000.0, [1.0; 3]) / std::f32::consts::PI;
+    for wind in [10.0f32, 18.0] {
+        let (mut s, _) = sea((wind, 0.0));
+        let drawn = run(&gpu, &mut s, 50.0, 200, 0.05);
+        let dot = |x: usize, y: usize| {
+            let white = (0..4).map(|k| white_at(&drawn, &s, ((x as f64 + 0.5 * f64::from(k % 2)) * 1.4, (y as f64 + 0.5 * f64::from(k / 2)) * 1.4))).sum::<f32>() / 4.0;
+            (glam::Vec3::new(0.02, 0.05, 0.09).lerp(glam::Vec3::splat(0.8), white) * light).extend(1.0).to_array()
+        };
+        let seen: Vec<[f32; 4]> = (0..1000 * 700).map(|i| dot(i % 1000, i / 1000)).collect();
+        crate::renderer::test_pictures::save(&format!("sea_white_{wind}"), &seen, &look, (1000, 700));
+    }
+}
+
 /// As much of the sea is white as was measured at sea. (Red: `FOAM_NOW` at 1; `breaks` compared with the room.)
 #[test]
 fn as_much_of_the_sea_is_white_as_the_wind_makes() {
@@ -135,7 +220,7 @@ fn as_much_of_the_sea_is_white_as_the_wind_makes() {
     for wind in [10.0f32, 18.0] {
         let (mut s, _) = sea((wind, 0.0));
         let drawn = run(&gpu, &mut s, 50.0, 400, 0.05);
-        let white: f32 = (0..SIZES).map(|c| (0..N * N).map(|i| drawn.at(c, i % N, i / N)[3].min(1.0)).sum::<f32>() / (N * N) as f32).sum();
+        let white = scattered(40_000).map(|p| white_at(&drawn, &s, p)).sum::<f32>() / 40_000.0;
         let wanted = humanity_terrain::sea_waves::white_share(wind);
         println!("{wind} m/s: {:.2}% white, measured at sea {:.2}%", white * 100.0, wanted * 100.0);
         assert!(white > 0.5 * wanted && white < 2.0 * wanted, "{wind} m/s: {white} against {wanted}");

@@ -37,7 +37,10 @@ processor's time in every frame.
   steepness of waves finer than a pixel.
 - **Sideways too.** Water in a wave goes round, not up and down, which draws crests sharp and leaves troughs wide.
 - **Foam** is where that draws the water together until it breaks. How much of the sea is white follows
-  what was measured at sea (Monahan and O'Muircheartaigh 1980): 1% at 10 m/s, 7% at 18.
+  what was measured at sea (Monahan and O'Muircheartaigh 1980): 1% at 10 m/s, 7% at 18. Short waves break on the crests of the long
+  ones (2026-12-26): a smaller square's white is there only where the larger squares draw the water together, and is so much more there.
+  Without that a square was white in the same places every time it repeats, and from the air the white stood in straight rows, 61 and
+  311 m apart (`the_white_of_the_sea_stands_in_no_rows`). It costs no more pictures read: a few sums a pixel.
 - **On a round planet** the squares lie on a flat sheet with its own two directions, touching the planet under you. After 190 km
   a new sheet is laid there with every wave left in its place.
 

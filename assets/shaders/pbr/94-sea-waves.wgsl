@@ -34,6 +34,23 @@ fn sea_moved(from_eye: vec3<f32>, cell_m: f32, last: bool) -> vec3<f32> {
     return sum;
 }
 
+// SHORT WAVES BREAK ON THE CRESTS OF THE LONG ONES (2026-12-26): how much of a smaller square's white is there, where the larger ones
+// squeeze the water by `long` (below nothing where they draw it together). Each square has its white in the same places every time it
+// repeats, which from the air stood in straight rows, 61 and 311 m apart. `wide`: how wide a pixel is on the water, metres.
+// `camera.waves[4].w` is one over how much the first size squeezes it (root mean square). The two numbers are
+// humanity_terrain::sea_waves's, which makes the smaller squares so much whiter: the sea has as much white as before.
+const SEA_GATHERS: vec2<f32> = vec2<f32>(0.6, 1.6);
+const SEA_GATHERED: f32 = 0.142;
+fn sea_gathered(size: u32, long: f32, wide: f32) -> f32 {
+    if (size == 0u) {
+        return 1.0;
+    }
+    // The first two sizes together squeeze it 1.6 times as much, until a pixel is wider than the second one's waves.
+    let more = select(mix(1.6, 1.0, smoothstep(3.0, 15.0, wide)), 1.0, size == 1u);
+    let there = smoothstep(SEA_GATHERS.x, SEA_GATHERS.y, -long * camera.waves[4].w / more);
+    return mix(there, SEA_GATHERED, smoothstep(15.0, 50.0, wide));
+}
+
 struct SeaSlope {
     // The way uphill in the planet's frame, metres up a metre along.
     grad: vec3<f32>,
@@ -54,13 +71,19 @@ fn sea_slope(from_eye: vec3<f32>, radial: vec3<f32>, across_m: f32, along: vec3<
     var slope = vec2<f32>(0.0);
     var squeeze = vec2<f32>(0.0);
     var foam = 0.0;
+    var long = 0.0;
+    let wide = across_m / sqrt(max(graze, 0.05));
     for (var c = 0u; c < 4u; c = c + 1u) {
         let row = camera.waves[c];
         let uv = row.xy + on * row.z;
         let s = textureSampleGrad(sea_waves_tex, ground_samp, uv, i32(8u + c), side * row.z, far * row.z);
         slope = slope + s.xy;
         squeeze = squeeze + s.zw;
-        foam = foam + textureSampleGrad(sea_waves_tex, ground_samp, uv, i32(c + 4u * u32(camera.waves[5].w)), side * row.z, far * row.z).w;
+        let white = textureSampleGrad(sea_waves_tex, ground_samp, uv, i32(c + 4u * u32(camera.waves[5].w)), side * row.z, far * row.z).w;
+        foam = foam + white * sea_gathered(c, long, wide);
+        if (c < 2u) {
+            long = long + s.z + s.w;
+        }
     }
     // The water there has been moved sideways, which steepens a crest's sides.
     let real = slope / max(vec2<f32>(1.0) + squeeze, vec2<f32>(0.35));
@@ -68,7 +91,7 @@ fn sea_slope(from_eye: vec3<f32>, radial: vec3<f32>, across_m: f32, along: vec3<
     out.grad = sea_flat(e, radial) * real.x + sea_flat(n, radial) * real.y;
     out.foam = clamp(foam, 0.0, 1.0);
     // The waves longer than two pixels, by the table in rows 6 and 7: each number four times the length of the last.
-    let step = clamp(log2(max(2.0 * across_m / sqrt(max(graze, 0.05)), 0.125) * 8.0) * 0.5, 0.0, 6.999);
+    let step = clamp(log2(max(2.0 * wide, 0.125) * 8.0) * 0.5, 0.0, 6.999);
     let i = u32(step);
     let a = camera.waves[6u + i / 4u][i % 4u];
     let b = camera.waves[6u + (i + 1u) / 4u][(i + 1u) % 4u];
