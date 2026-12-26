@@ -2480,6 +2480,9 @@ mod tests {
         let holes = humanity_ship::lifts::floor_openings(zones, zi);
         let open: f32 = holes.iter().map(|h| (h.2 - h.0) * (h.3 - h.1)).sum();
         assert!(open > 4.0 && (paved + open - square.size.0 * square.size.2).abs() < 0.1, "{paved} m2 are paved and {open} open of {}", square.size.0 * square.size.2);
+        // The town hall's roof: its paths lie over the slab as that is drawn, not in its plane, where they flickered.
+        let up_there = |over: f32| all.iter().filter(|q| q.0 >= o.0 - 1e-3 && q.2 <= o.0 + 34.001 && q.1 >= o.2 - 1e-3 && q.3 <= o.2 + 55.001 && (q.4 - o.1 - 3.5 - over).abs() < 1e-3).count();
+        assert_eq!((up_there(SLAB_DRAW_LIFT_M), up_there(2.0 * SLAB_DRAW_LIFT_M) > 0), (0, true), "the roof's paths lie in the slab's own plane");
         let ways = humanity_ship::paved_ways::paved_ways(&ship, &view, Some(&streets));
         let beside = verges(&ship, &view);
         let of_a_verge = |q: &(f32, f32, f32, f32, f32)| beside.iter().any(|(lo, hi)| [lo.x - q.0, lo.z - q.1, hi.x - q.2, hi.z - q.3].iter().all(|d| d.abs() < 1e-3));

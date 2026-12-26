@@ -46,7 +46,7 @@ use std::path::Path;
 
 use serde::{Deserialize, Serialize};
 
-use crate::home_structure::Zone;
+use crate::home_structure::{Zone, SLAB_DRAW_LIFT_M};
 
 /// The garden plans' folder, relative to the data dir.
 pub const GARDENS_DIR: &str = "homes/gardens";
@@ -633,11 +633,12 @@ impl GardenPlan {
 
     /// The plan's ground on a design, or a shared place, with `zones`, in that body's metres: each area
     /// that lies where it may (`ground_zone`), with the height it is drawn at (its zone's floor and its
-    /// own height), in the plan's order. An area that lies in none is left out: on a player's own
+    /// own height; upstairs over the slab as that is drawn, since two faces in one plane flicker), in the plan's order. An area that lies in none is left out: on a player's own
     /// design, a room built where the garden was keeps its own floor.
     pub fn ground_on(&self, zones: &[Zone]) -> Vec<(GroundArea, f32)> {
         let Some(here) = self.stood(zones) else { return Vec::new() };
-        let laid = |g: &GroundArea| here.ground_zone(g, zones).map(|z| (g.clone(), z.origin.1 + g.height));
+        let over = |g: &GroundArea, z: &Zone| if g.height == 0.0 && z.origin.1 > 1.0 { SLAB_DRAW_LIFT_M } else { 0.0 };
+        let laid = |g: &GroundArea| here.ground_zone(g, zones).map(|z| (g.clone(), z.origin.1 + g.height + over(g, z)));
         here.ground.iter().filter_map(laid).collect()
     }
 
