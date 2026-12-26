@@ -734,7 +734,7 @@ var<private> g_deck_open: vec2<f32> = vec2<f32>(1.0);
 // reflections pass asks here too: it had the old place of its own, and mirrored whatever numbers lay there in bright red
 // (2026-12-25).
 fn ring_wide_view() -> u32 {
-    if (!HAS_SHADOW_ATLAS || shadow_table[0].z <= 0.5 || shadow_table[1].x < 0.5) {
+    if (!(HAS_SHADOW_ATLAS && shadow_table[0].z > 0.5) || shadow_table[1].x < 0.5) {
         return 0u;
     }
     return u32(shadow_table[0].y + 0.5) + (u32(shadow_table[1].x + 0.5) - 1u) * SHADOW_VIEW_ROWS;

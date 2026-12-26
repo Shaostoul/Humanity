@@ -2288,7 +2288,7 @@ impl Pipeline {
             let people_transparent = spawn_compile(s, "PBR-lite People Transparent Pipeline", || {
                 timed(at("PBR-lite People Transparent Pipeline"), |l| pbr(l, TRANSPARENT_STATE))
             });
-            let hair_depth = spawn_compile(s, HAIR_DEPTH, || timed(HAIR_DEPTH, |l| pbr(l, OPAQUE_STATE)));
+            let hair_depth = spawn_compile(s, "PBR-lite Hair Depth Pipeline", || timed("PBR-lite Hair Depth Pipeline", |l| pbr(l, OPAQUE_STATE)));
             let water_transparent = spawn_compile(s, "PBR-lite Water Transparent Pipeline", || {
                 timed("PBR-lite Water Transparent Pipeline", |l| pbr(l, TRANSPARENT_STATE))
             });
@@ -4127,7 +4127,7 @@ mod permutation_tests {
         out
     }
 
-    /// The module's fragment entries are EXACTLY the class entries, the grass's depth, the
+    /// The module's fragment entries are EXACTLY the class entries, the grass's and the hair's depth, the
     /// shadow twin and the exempt cloud passes: no fs_main lingering
     /// (a pipeline could compile it and silently pay the whole-fragment
     /// floor again), and no new colour entry without a class row.
@@ -4139,6 +4139,7 @@ mod permutation_tests {
             let mut expected: Vec<String> = ShaderClass::ALL.iter().map(|c| c.fragment_entry().to_string()).collect();
             expected.push(SHADOW_FRAGMENT_ENTRY.to_string());
             expected.push(GRASS_DEPTH_ENTRY.to_string());
+            expected.push(HAIR_DEPTH_ENTRY.to_string());
             expected.extend(REGISTRY_EXEMPT_FRAGMENT_ENTRIES.iter().map(|s| s.to_string()));
             expected.sort();
             assert_eq!(

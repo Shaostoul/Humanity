@@ -113,7 +113,7 @@ pub const PBR_PARTS: &[(&str, &str)] = &[
 ];
 
 /// Every entry point the megashader must declare: the vertex entry, the
-/// class colour entries, the grass's depth and the union shadow twin. `validate_wgsl`
+/// class colour entries, the grass's and the hair's depth and the union shadow twin. `validate_wgsl`
 /// refuses a module lacking any of them, so a class PSO can never be
 /// created against a module that dropped its entry (wgpu would refuse the
 /// pipeline at boot with "Unable to find entry point"; this names it
@@ -123,6 +123,7 @@ pub fn required_entry_points() -> Vec<&'static str> {
     let mut out = vec!["vs_main"];
     out.extend(super::pipeline::ShaderClass::ALL.iter().map(|c| c.fragment_entry()));
     out.push(super::pipeline::GRASS_DEPTH_ENTRY);
+    out.push(super::pipeline::HAIR_DEPTH_ENTRY);
     out.push(super::pipeline::SHADOW_FRAGMENT_ENTRY);
     out
 }
