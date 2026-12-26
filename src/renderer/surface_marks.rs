@@ -265,7 +265,7 @@ pub(super) const BYTES: u64 = 256 * 1024;
 pub const ART_BYTES: u64 = 8 * 1024 * 1024;
 /// After those, the leaves that glow (engine/leaf_lights.rs): so many rows. LOCKSTEP with 88-leaf-light.wgsl `LEAF_LIGHTS_AT`.
 pub const LEAF_LIGHT_ROWS: usize = 256;
-#[cfg(test)]
+#[cfg(all(test, feature = "native"))]
 pub(crate) const LEAF_LIGHTS_AT: u64 = (BYTES + ART_BYTES) / 16;
 
 impl SurfaceMarks {
