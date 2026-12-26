@@ -98,35 +98,6 @@ edits `docs/ROADMAP.md`: every item has an id and an icon after its status and i
 (roadmap-flight.md, 6). Updated in the commit: roadmap-flight.md, PAGES.md, FEATURES.md, navigation.md, the page's guide. Left: any guide that
 tells how to read the Roadmap. Its Chinese was done the same day.
 
-### 2026-12-25, the Spanish starter set is complete (words-i18n.md 11, translations.md)
-
-What a person sees: with Español chosen, the home and the garden, crafting, the names of items, recipes, plants and creatures,
-and the guides on first aid, safe water, rehydration and what is protected are in Spanish too. Each guide on first aid says at
-its top, in Spanish and in Chinese, that no person who speaks the language has checked it yet. In the backpack a name is shown whole, on up to three lines.
-
-- Done in the same change: translations.md, words-i18n.md, FEATURES.md.
-- Out of date: the overview and the outreach notes, where they say which languages there are (as in the entry below).
-
-### 2026-12-25, emergency numbers for the Spanish-speaking countries (findings/2026-12-25-emergency-numbers-spanish-speaking-countries.md)
-
-What a person sees: *First Aid Until Help Arrives* opens with a table that has Spain and 15 Spanish-speaking countries of the
-Americas beside the United States and East Asia, and the report window offers those countries when somebody is in danger.
-
-- Done in the same change: the guide, `data/safety/outside_help.json`, the finding, both translations.
-- Out of date: the eight guides in `docs/user/skills/` that say which places the table has ("Hong Kong, Macao, mainland China,
-  Singapore and Taiwan"): bleeding_and_wounds, fuels_and_their_hazards, helping_your_neighbours_after_a_disaster,
-  how_your_body_works, invasive_species, soap_lye_and_cleaning, when_food_or_water_makes_you_sick,
-  where_your_electrical_work_stops. Add "and most Spanish-speaking countries".
-
-### 2026-12-25, translating costs less, and the plan for a dictionary and a language game (words-i18n.md 11 and 12, languages.md)
-
-What a person sees: with Español chosen, the market, voting and organisations are in Spanish too. For people who translate:
-a new language begins with a starter set, and each batch comes with one page to read. Planned, not built: people translating
-the app on their phone, a language game, and a dictionary to download (docs/design/languages.md).
-
-- Done in the same change: translations.md, words-i18n.md, languages.md, FEATURES.md.
-- Out of date: nothing else known.
-
 ### 2026-12-25, pages at the largest text size, the night sky's constellations, and Developer mode (BUG-759 to BUG-764)
 
 What a person sees in the app: with Font Size at 200% the Market's Classifieds, Music, the title screen, the Calendar and the Solar System
@@ -160,16 +131,6 @@ the evening and the crew at work at night. Settings > Graphics > Townspeople has
 Busy, which is the start. They step round you when you are in their way. A name and what brings somebody show when you come
 near; you cannot talk to them yet. Out of date: the settings guide's Graphics list; the modding guides under `docs/user/creating/`
 could show `data/crowd/town_day.ron` and `data/crowd/townspeople.ron`, which are made for Notepad and read again when saved.
-
-### 2026-12-25, HumanityOS speaks Spanish where somebody new starts (docs/user/creating/translations.md, front-door.md 7.4)
-
-What a person sees: with Español chosen, the front page, the first start, the account and recovery phrase, the menus, chat, people,
-safety and privacy, settings, the download pages and the help beside each page are in Spanish; the rest still shows in English,
-line by line, until it is done. It says beside the language choice that AI made the translation, and the Bugs page's "Correct a
-translation" is where a speaker says what is wrong. The front page's search takes Spanish words, with or without accents.
-
-- Done in the same change: translations.md, front-door.md, FEATURES.md.
-- Out of date: the overview and the outreach notes, where they say which languages there are.
 
 ### 2026-12-24, one block list for all your devices (blocking-and-safe-mode.md 10d, BUG-437)
 
@@ -281,24 +242,6 @@ people waiting there are and how many were added in the last seven days.
 
 - Then out of date: `docs/user/` and `data/help/` wherever they say how a home on a server is chosen, or that
   moving house comes later.
-
-### 2026-12-23, HumanityOS starts with a small program first, on Windows (updater.md, "Two parts on Windows")
-
-What a person sees: nothing new on a good day, besides an update of about 45 MB where it was 175. When the new version is
-missing or damaged, HumanityOS itself asks in a plain window whether to go back to the version before; with none to go
-back to, it says where to download it again. The first start after a download takes a few seconds longer and says
-"HumanityOS is getting ready". A version downloaded by hand is the one that runs, also an older one. With this the entry
-about going back to the version before (BUG-713 to BUG-715) is done, its Chinese included.
-**What the download page and the help should say**, on Windows only:
-- Size, on the download page: "About 45 MB to download (it was 175). HumanityOS unpacks itself the first time it
-  starts, and keeps the version before each update, so it takes about 230 MB on the disk and about 400 later."
-- The question, in the help: "If HumanityOS asks whether to go back to the version before, the new version has stopped
-  several times in a row or its file is damaged. Going back first makes a copy of your files, saves and messages, then
-  opens the version you had before. Keeping the new one changes nothing, and it asks again next time."
-Updated in the commit, English and Chinese: getting-started.md. English: updater.md, config-and-data-folders.md, platforms.md,
-release.md, updater-testing.md, FEATURES.md, the crate card. Left: the how-tos and data/help/, if one says that the
-program is one file or names `HumanityOS.exe.old`; docs/OVERVIEW.md ("One program") may stay as it is, since both parts
-are one program once it runs; docs/STATUS.md.
 
 ### 2026-12-23, the ring's floor goes all the way round, and homes stand on both sides of a street (ship-generator.md 11.3)
 
@@ -692,23 +635,6 @@ SELF-HOSTING.md, FEATURES.md. Left: docs/user/ and data/help/ (nothing there say
 the how-to "Trade game items with another player" (its "look" step can say that wear, grade and food safety are shown),
 docs/STATUS.md. Chinese: the words that start `gameplay.harm`, `attack.card_rest`, `attack.card_taken`, `attack.card_peaceful`,
 `attack.you_rest`, `server_rules.now_`, `characters.rules`, and the new ones under `market.trades`.
-
-### 2026-12-23, the Wallet checks coins (money-page.md step 4)
-
-What a person sees: the Wallet page has "Check a coin", in the desktop app beside "Wallet" and on the website as the
-last tab (and there without a wallet too). Paste any coin's address and read what the Solana blockchain says about who
-can change it: make more, freeze it, rename it, take it back, charge a fee on transfers, stop them, and who gets the
-creator fee. It opens on an example, the coin HOS, with the full notice of who earns from it; "Check another coin"
-empties the box. The coin's short name ("$HOS") stands over its address. The last answer is what it trades for
-(2026-12-23): SOL and dollars, always with the money really in the pool, the time and the pool's address to copy, read
-again about once a minute while the page is seen. There is no score. The word for what Shaostoul earns from HOS is
-"commission", and for what people give on the Donate page "tip". Updated in the commit: wallet.md, money-page.md,
-ui-system.md, SELF-HOSTING.md, PAGES.md, FEATURES.md. Out of date: the wallet's help topic in `data/help/topics.json`
-(nothing on checking a coin, and it still says that the website swaps and stakes, which it does not); the website's
-`/wallet-guide`; the glossary, which could explain "creator fee" and "trading pool". The rules for any text about
-this: facts only, never "safe", "risky", "verified" or "scam", and never that a coin funds or supports HumanityOS.
-Chinese: all of `coin_check.*` and `coin_facts.*` (168 lines), with the independent check that words about money get.
-The finding on a price chart (2026-12-23) recommends one source and nothing is built from it.
 
 ### 2026-12-23, the website keeps the text size you choose, and follows a device set to reduce motion
 

@@ -118,7 +118,7 @@ is federated, meaning many independent servers run by ordinary people,
 all talking to each other, with no single owner and no single point of
 failure, so it cannot be bought, censored, or switched off.
 
-**Built to be remade by anyone.** Every plant, recipe, quest, and price
+**Built to be remade by anyone.** Every plant, recipe, and quest
 is a plain data file, not locked-up code. A teacher in a remote village
 can add the crops that grow in their soil and the lessons their people
 need, with no programming, and pass it on as a single file. The tool
@@ -218,9 +218,10 @@ modes, keyboard-only navigation, and a plain-language glossary for every
 term. It runs on cheap, old, low-power hardware, not just new machines.
 Language is the honest gap. The app and the website are in English and,
 since December 2026, in Simplified Chinese, which AI translated and no
-native speaker has checked yet. Spanish, French and Japanese are only
-begun: a few dozen words each, and the rest shows in English. Anyone can
-send a translation or a correction.
+native speaker has checked yet. Spanish, by AI too, has what somebody new
+meets first. French and Japanese are only begun: a few dozen words each.
+Whatever a language does not have yet shows in English. Anyone can send a
+translation or a correction.
 
 **When disaster strikes.** Off-site backups survive a fire, a flood, or
 a seizure, so a community can rebuild from nothing. Radio links that
