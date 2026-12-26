@@ -1433,7 +1433,7 @@ fn fs_surface(in: VertexOutput) -> FragOut {
         let mesh_tex = textureSampleGrad(
             albedo_texture, albedo_sampler, in.uv, uv_dx, uv_dy);
         if (mesh_tex.a < 0.35) {
-            discard;
+            if (HAS_HOLES) { discard; }
         }
         albedo = albedo * mesh_tex.rgb;
         emissive_strength = 0.0;
@@ -1690,15 +1690,15 @@ fn fs_surface(in: VertexOutput) -> FragOut {
                 // The fringe pass below is left out of that view (`Renderer::hashed_skips`).
                 if (taa_hashed()) {
                     if (ch_col.a < ch_cut && (ch_col.a < 0.03 || ch_col.a <= taa_hash_threshold(in.clip_position.xy))) {
-                        discard;
+                        if (HAS_HOLES) { discard; }
                     }
                 } else if (ch_col.a < ch_cut) {
-                    discard;
+                    if (HAS_HOLES) { discard; }
                 }
                 out_alpha = 1.0;
             } else {
                 if (ch_col.a >= -ch_cut || ch_col.a < 0.03 || dot(normal, view_dir) < 0.0) {
-                    discard;
+                    if (HAS_HOLES) { discard; }
                 }
                 out_alpha = ch_col.a;
             }
@@ -1822,7 +1822,7 @@ fn fs_surface(in: VertexOutput) -> FragOut {
         // not cull); keep the hemisphere facing the camera so no ray is
         // blended twice.
         if (dot(in.world_position - center, cam - center) < 0.0) {
-            discard;
+            if (HAS_HOLES) { discard; }
         }
         let vdir = normalize(in.world_position - cam);
         let air = material.base_color.rgb;
@@ -1837,7 +1837,7 @@ fn fs_surface(in: VertexOutput) -> FragOut {
         let a = max(d.a, 0.002);
         let rgb = light_seen((disc * d.a + corona * (1.0 - d.a)) / a);
         if (d.a <= 0.0 && max(corona.r, max(corona.g, corona.b)) < 5.0e-5) {
-            discard;
+            if (HAS_HOLES) { discard; }
         }
         let fo_c = vec4<f32>(rgb, a);
         return frag_out(in, fo_c, surface_cover(fo_c.a));
@@ -1866,7 +1866,7 @@ fn fs_surface(in: VertexOutput) -> FragOut {
     // drops the other half here; mode 0 draws the whole film as before.
     let film_mode = film_blur_mode(material_type, out_alpha);
     if (film_mode > 0u && (dot(normal, view_dir) >= 0.0) == (film_mode == 1u)) {
-        discard;
+        if (HAS_HOLES) { discard; }
     }
     if ((material_type < 11.5 || is_film(material_type)) && out_alpha < 0.999 && dot(normal, view_dir) < 0.0) {
         normal = -normal;

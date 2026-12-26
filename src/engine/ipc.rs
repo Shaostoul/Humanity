@@ -1983,6 +1983,25 @@ pub(crate) fn poll_showcase_request(state: &mut EngineState) {
         state.closed_rooms_off = t.trim() == "0";
         log::info!("Showcase: closed_rooms -> {}", !state.closed_rooms_off);
     }
+    // {"depth_first":"1"} draws every solid thing for its depth before anything is lit, "2" the large ones alone, "3" none but lights
+    // what is solid by the pipeline that leaves no dot out, as the first two do; anything else none of it
+    // (renderer/scene_share.rs `hold_first`).
+    if let Some(t) = grab("depth_first") {
+        crate::renderer::scene_share::hold_first(t.trim().parse().unwrap_or(0), false);
+        log::info!("Showcase: depth_first -> {}", crate::renderer::scene_share::first());
+    }
+    // MEASURING ONLY: {"cores_off":"0".."7"} (humanity_core::cores::off).
+    if let Some(t) = grab("cores_off") {
+        humanity_core::cores::OFF.store(t.trim().parse().unwrap_or(0), std::sync::atomic::Ordering::Relaxed);
+    }
+    // MEASURING ONLY: {"by_kind":"0"|"1"} (renderer/scene_share.rs).
+    if let Some(t) = grab("by_kind") {
+        crate::renderer::scene_share::set_by_kind(t.trim() == "1");
+    }
+    // MEASURING ONLY: {"nearest":"0"|"1"|"2"} (renderer/scene_share.rs).
+    if let Some(t) = grab("nearest") {
+        crate::renderer::scene_share::set_nearest(t.trim().parse().unwrap_or(0));
+    }
     // {"one_core":"1"} shares nothing with another core (humanity_core::cores, the twin a picture and a time are held against);
     // anything else uses them all.
     if let Some(t) = grab("one_core") {

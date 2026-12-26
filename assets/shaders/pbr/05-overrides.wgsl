@@ -100,6 +100,11 @@ override HAS_SHADOW_ATLAS: bool = true;
 // class that draws such a model.
 override HAS_ROOM_SPECULAR: bool = true;
 
+// HAS_HOLES (2026-12-25): whether a surface may leave a dot out. Off in the pipeline that draws what is solid (`pipeline::SOLID`),
+// and every `discard` a surface can come to asks it: a graphics card that may still drop a dot cannot leave the hidden ones out before
+// they are worked out, and most of the scene drops none. Neither a branch nor a feature: every other pipeline keeps it on.
+override HAS_HOLES: bool = true;
+
 // HAS_FINISHES (2026-12-23, 88-surface-finishes.wgsl): skin, cloth, clear coats and eyes. Guards in frag_tail, each
 // also behind the material's own word that it has one. Live in the surface PSOs only, the one class that
 // draws people and what they wear.

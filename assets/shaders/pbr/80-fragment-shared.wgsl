@@ -223,6 +223,7 @@ fn frag_setup(in: VertexOutput) -> FragSetup {
 
 // Leaves out of a fragment's mesh what its fade says. Asks `g_inst_data`, which `frag_setup` sets.
 fn dissolve(in: VertexOutput) {
+    if (!HAS_HOLES) { return; }
     // LOD crossfade (v0.920): model[0].w carries the per-object fade (see
     // RenderObject::fade). 0 = normal. Positive f = fading IN: keep pixels
     // whose 4x4 Bayer threshold is below f. Negative -f = fading OUT: keep

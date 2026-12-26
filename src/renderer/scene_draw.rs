@@ -236,7 +236,10 @@ impl Renderer {
         let behind = if copies { self.copies.before.min(objects.len()) } else { objects.len() };
         let mut things = self.things_in_order(objects, |i| i < behind && seen.has(i), "scene opaque pass");
         let near = things.len();
+        let eye = glam::Vec3::new(uniform.view_pos[0], uniform.view_pos[1], uniform.view_pos[2]);
+        self.nearest_first(&mut things, objects, eye);
         things.append(&mut self.things_in_order(objects, |i| i >= behind && seen.has(i), "scene opaque pass"));
+        self.nearest_first(&mut things[near..], objects, eye);
         // Written down and finished on as many cores as are given, in the row's order (scene_share.rs).
         self.hand_over_scene(view, &things, copies.then_some((near, objects.len())), gpu_id);
         // A mirror's reflection pass, counted where it is drawn (renderer/mirror.rs; the mirror

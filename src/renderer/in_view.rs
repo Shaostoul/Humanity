@@ -108,6 +108,11 @@ fn may_show(sides: &[Vec4; 6], bounds: [f32; 4], sways: bool, o: &RenderObject) 
     held_in(bounds, sways, o).is_none_or(|(c, r)| !c.is_finite() || local_shadows::sphere_in(sides, c, r))
 }
 
+/// MEASURING ONLY: how far the object's nearest point can be, metres; 0 for one of unknown size.
+pub(super) fn nearest_m(bounds: [f32; 4], o: &RenderObject, eye: Vec3) -> f32 {
+    held_in(bounds, false, o).map_or(0.0, |(c, r)| (c.distance(eye) - r).max(0.0))
+}
+
 /// Which objects of a list one view draws.
 pub(super) struct InView(Option<Vec<bool>>);
 

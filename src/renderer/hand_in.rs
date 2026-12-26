@@ -182,7 +182,7 @@ impl FrameQueue {
     /// Whether all is done here and now, in the order it comes: one core only, or a web page, whose
     /// passes cannot leave their thread.
     fn at_once() -> bool {
-        cfg!(target_arch = "wasm32") || cores::one_core()
+        cfg!(target_arch = "wasm32") || cores::one_core() || cores::off(2)
     }
 
     fn lock(&self) -> MutexGuard<'_, Held> {
