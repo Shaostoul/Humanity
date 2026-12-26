@@ -398,6 +398,15 @@ impl FootRig {
         (self, lift)
     }
 
+    /// This rig in shoes: each foot's ankle and ball stand this much higher over the sole.
+    pub fn in_shoes(mut self, heel: [f32; 2], ball: [f32; 2]) -> Self {
+        for i in 0..2 {
+            self.heel_h[i] += heel[i];
+            self.ball_h[i] += ball[i];
+        }
+        self
+    }
+
     /// This rig (a person's own, on their reshaped skeleton) with what `with_extents` measured from
     /// the body's mesh copied from `body`'s rig: the feet's reach, toe cap and heel counter. Every
     /// field measured from the mesh is copied here, so a new one cannot be forgotten at a call site

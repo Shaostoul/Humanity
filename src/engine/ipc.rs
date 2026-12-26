@@ -1292,7 +1292,8 @@ pub(crate) fn poll_showcase_request(state: &mut EngineState) {
     // {"covers":"0"}: garments hide nothing under them (the poke-through check's red arm).
     // {"soles":"0"}: a shod person's soles measured as the body as made (the foot probe's red arm).
     // {"garment_textures":"0"}: garments in their mean colour (the textures' cost A/B).
-    for (verb, slot) in [("own_mesh", 0usize), ("covers", 1), ("soles", 2), ("garment_textures", 3)] {
+    // {"shared_clothes":"0"}: past the near tier clothes painted on the shared body, as until 2026-12-25.
+    for (verb, slot) in [("own_mesh", 0usize), ("covers", 1), ("soles", 2), ("garment_textures", 3), ("shared_clothes", 4)] {
         if let Some(v) = grab(verb) {
             let on = v != "0";
             let rt = &mut state.animation;
@@ -1300,10 +1301,16 @@ pub(crate) fn poll_showcase_request(state: &mut EngineState) {
                 0 => rt.look_on = on,
                 1 => rt.covers_on = on,
                 2 => rt.soles_on = on,
-                _ => rt.textures_on = on,
+                3 => rt.textures_on = on,
+                _ => rt.clothes_on = on,
             }
             log::info!("Showcase: {verb} -> {on}");
         }
+    }
+    // {"single_hairs":"off"}: a level's id pins it, "auto" is Settings (engine/single_hairs.rs).
+    if let Some(t) = grab("single_hairs") {
+        log::info!("Showcase: single_hairs -> {t}");
+        state.animation.hairs_pin = (t != "auto").then(|| t.to_string());
     }
     // {"look_detail":"nose_hump=1,chin_width=-0.5"} (or "-" for none): the player's own detail
     // sliders, as the character page sets them; {"look_wear":"hair=bob01,brows=eyebrow002,
@@ -1444,13 +1451,13 @@ pub(crate) fn poll_showcase_request(state: &mut EngineState) {
             log::info!("Showcase: {verb} -> {on}");
         }
     }
-    // {"fp_body":"0"} / {"reduce_motion":"1"}: Settings' "Show my body in first person" and "Reduce
-    // motion" (rung 2b).
-    for (verb, slot) in [("fp_body", 0usize), ("reduce_motion", 1)] {
+    // {"fp_body":"0"} / {"reduce_motion":"1"} / {"soft_flashes":"1"}: Settings' "Show my body in first
+    // person", "Reduce motion" (rung 2b) and "Soften flashes".
+    for (verb, slot) in [("fp_body", 0usize), ("reduce_motion", 1), ("soft_flashes", 2)] {
         if let Some(v) = grab(verb) {
             let on = v != "0";
             let s = &mut state.gui_state.prefs.settings;
-            let field = if slot == 0 { &mut s.fp_body } else { &mut s.reduce_motion };
+            let field = [&mut s.fp_body, &mut s.reduce_motion, &mut s.soft_flashes].into_iter().nth(slot).expect("three of them");
             if *field != on {
                 *field = on;
                 state.gui_state.prefs.settings_dirty = true;
@@ -2040,6 +2047,17 @@ pub(crate) fn poll_showcase_request(state: &mut EngineState) {
         };
         log::info!("Showcase: taa -> {:?} (None = Settings > Graphics)", gpu!(state).renderer.taa.pin);
     }
+    // {"reflections":"off"} draws without the reflections pass (2026-12-22, renderer/reflect.rs), the red
+    // twin; another level's id (data/gui/reflection_levels.json) pins that one, "auto" hands it back to
+    // Settings > Graphics > Surface reflections.
+    if let Some(r) = grab("reflections") {
+        if r == "auto" || crate::renderer::reflect::is_level(&r) {
+            gpu!(state).renderer.reflect.pin = (r != "auto").then_some(r);
+        } else {
+            log::warn!("Showcase: no surface reflections level {r:?}");
+        }
+        log::info!("Showcase: reflections -> {:?} (None = Settings > Graphics)", gpu!(state).renderer.reflect.pin);
+    }
     if let Some(t) = grab("taa_view") {
         crate::renderer::taa::set_dev_view(t.parse().unwrap_or(0));
         log::info!("Showcase: taa_view -> {}", crate::renderer::taa::dev_view());
@@ -2344,6 +2362,16 @@ pub(crate) fn poll_showcase_request(state: &mut EngineState) {
         };
         log::info!("Showcase: surface_finishes -> {t}");
     }
+    // {"skin_pores":"0"}: faces without pores, fine lines and creases; {"own_eyes":"0"}: eyes in one colour, as with no
+    // finish; "1" is both as they are. Each alone, to see it and to time it.
+    if let Some(t) = grab("skin_pores") {
+        gpu!(state).renderer.leave_out(|l| l.pores = t == "0");
+        log::info!("Showcase: skin_pores -> {t}");
+    }
+    if let Some(t) = grab("own_eyes") {
+        gpu!(state).renderer.leave_out(|l| l.eyes = t == "0");
+        log::info!("Showcase: own_eyes -> {t}");
+    }
     // {"see_through":"listed"}: glass and film drawn in the order they were listed, the red twin of farthest
     // first (renderer/see_through.rs); "auto" is farthest first.
     if let Some(t) = grab("see_through") {
@@ -2445,6 +2473,19 @@ pub(crate) fn poll_showcase_request(state: &mut EngineState) {
     if let Some(t) = grab("screen_light") {
         gpu!(state).renderer.screen_light.pin = match t.trim() { "0" => Some(false), "1" => Some(true), _ => None };
         log::info!("Showcase: screen_light -> {t}");
+    }
+    // {"ghost":"enter=0,touch=4@5.2"}: your own see-through body, its marks at their seconds, held at 5.2 s (without the @
+    // it runs on); "off" takes it away. {"ghost_away":"3"} sees it from outside, {"ghost_glass":"0.5"} puts a pane before
+    // its hands (engine/ghost.rs).
+    if let Some(t) = grab("ghost") {
+        state.ghost.try_marks(&t);
+        log::info!("Showcase: ghost -> {t}");
+    }
+    if let Some(m) = grab("ghost_away").and_then(|t| t.trim().parse().ok()) {
+        state.ghost.try_away(m);
+    }
+    if let Some(m) = grab("ghost_glass").and_then(|t| t.trim().parse().ok()) {
+        state.ghost.try_glass(m);
     }
     // {"near_shade":"off"}: a level's id pins it, "auto" is Settings (renderer/near_shade.rs).
     if let Some(t) = grab("near_shade") {
@@ -3669,6 +3710,13 @@ pub(crate) fn render_view_onto_kept(
         gpu!(state).renderer.queue.submit(std::iter::once(encoder.finish()));
     }
 
+    // The view the player sees, drawn big or sent out, reflects as the window does (renderer/reflect.rs);
+    // a camera screen and a map tile draw without the pass.
+    let reflecting = (passes == ViewPasses::Everything).then(|| celestial_sun_dir(state));
+    if reflecting.is_some() {
+        gpu!(state).renderer.reflect_begin_view();
+    }
+
     if passes == ViewPasses::Everything {
         // Passes 1.5 .. 2.7: identical order + inputs to the live frame
         // render (see the in-game branch above `match scene_result`). The
@@ -3710,6 +3758,9 @@ pub(crate) fn render_view_onto_kept(
         if passes == ViewPasses::Everything {
             gpu!(state).renderer.view_distance_scene(camera);
             gpu!(state).renderer.render_near_shade_onto(camera, target);
+        }
+        if let Some(sun_dir) = reflecting {
+            gpu!(state).renderer.render_reflections_onto(camera, sun_dir, target);
         }
         gpu!(state).renderer.render_transparent_onto(camera, lists.transparent, target, who);
         if passes == ViewPasses::Everything {

@@ -431,7 +431,7 @@ fn now(state: &EngineState, id: &str) -> Option<(Now, Now)> {
 fn at_once(state: &EngineState, plan: &Plan, s: &Stand) -> usize {
     match s.plays {
         Plays::Particles(id) => state.particle_system.emitters.iter().find(|e| e.id() == id).and_then(|e| e.own.as_ref()).map_or(0, |d| d.at_once()),
-        Plays::File(_) => state.effects.player.at_once(&s.effect, plan.scale(&s.effect, s.row), state.gui_state.prefs.settings.reduce_motion, &state.particle_system),
+        Plays::File(_) => state.effects.player.at_once(&s.effect, plan.scale(&s.effect, s.row), state.gui_state.prefs.settings.soft_light(), &state.particle_system),
     }
 }
 
@@ -775,7 +775,7 @@ fn turns(state: &EngineState, eye: Vec3) -> Vec<usize> {
 /// The bursts take turns: one stand at a time, and each only when nothing flashes on the screen any more, so that it is
 /// seen whole (renderer/flash_guard.rs).
 fn bursts(state: &mut EngineState, dt: f32, turns: &[usize]) {
-    let still = state.gui_state.prefs.settings.reduce_motion;
+    let still = state.gui_state.prefs.settings.soft_light();
     let row = &mut state.effects_row;
     row.burst_wait_s -= dt;
     if row.burst_wait_s > 0.0 || state.gui_state.world_dev.effects_row.stopped || !flash_guard::is_quiet() {
@@ -811,7 +811,7 @@ fn bursts(state: &mut EngineState, dt: f32, turns: &[usize]) {
 
 /// What a shield does when it is struck, shown at its stands: one after another, from all sides, in turn with the bursts.
 fn strikes(state: &mut EngineState, dt: f32, turns: &[usize]) {
-    let still = state.gui_state.prefs.settings.reduce_motion;
+    let still = state.gui_state.prefs.settings.soft_light();
     let row = &mut state.effects_row;
     let Some(plan) = &row.plan else { return };
     let theirs = || turns.iter().map(|i| (*i, &row.stands[*i]));

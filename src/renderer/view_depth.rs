@@ -91,7 +91,7 @@ impl Renderer {
         let window_tex = std::mem::replace(&mut self.depth_texture, spare.0);
         let window_view = std::mem::replace(&mut self.depth_view, spare.1);
         self.view_depth = ViewDepth::Active(window_tex, window_view);
-        // The motion and near shade targets go with the depth buffer: the view's passes write a pair of its size
+        // What goes beside the colour goes with the depth buffer: the view's passes write a set of its size
         // (every scene PSO has them, renderer/taa.rs).
         let spare = match self.view_beside.take() {
             Some(b) if b.fits(width, height) => b,
@@ -109,7 +109,7 @@ impl Renderer {
     pub fn release_view_buffers(&mut self) {
         if matches!(self.view_depth, ViewDepth::Parked(..)) {
             self.view_depth = ViewDepth::None;
-            // The parked pair goes with it (an active view holds the window's here).
+            // The parked set goes with it (an active view holds the window's here).
             self.view_beside = None;
         }
         self.release_view_scratch();

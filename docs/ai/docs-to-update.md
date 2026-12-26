@@ -43,6 +43,18 @@ make sure you inform the duet to update docs as you develop them."
 - Player guides on finding your way aboard: colored lines on the sidewalks lead to the park, the town hall, the tram, the reactors
   and your own home (only you see that one). The modder guides: `ways` in `data/marks/paths.ron`.
 
+### 2026-12-25, waking in a burst of light, and Soften flashes (docs/design/game-setting-and-intro.md 2.1)
+
+What a person sees: when they die the picture dims slowly instead of going dark at once; on waking it is white for a moment and clears
+into the room. Others near by see them flare. Settings, Basics has a new switch, Soften flashes: the burst, lightning and the
+flashes of magic and blasts come up gently.
+
+- Done in the same change: game-setting-and-intro.md, respawn-and-revival.md, visual-effects.md, lightning.md, settings-page.md,
+  FEATURES.md, the guide to making effects.
+- Out of date: any guide on dying and waking, or on comfort settings (motion sickness, bright flashes), says nothing of it.
+- Its four words are in English only (`settings.soft_flashes`, `settings.soft_flashes_hint`, `settings.find.words.flashes`,
+  `effects_row.name.asleep`).
+
 ### 2026-12-24, Settings has a search, and Font Size is Size of everything (docs/design/settings-page.md 2.1b)
 
 What a person sees: "Find a setting" over the list of sections, in the app and on the website. A word people use for a
@@ -66,6 +78,14 @@ use daily joined the catalog by name (Steam, Discord, Firefox and others).
 - Done in the same change: apps-page.md, FEATURES.md, PAGES.md, the page's help topic, and the Chinese for the page, its help and
   the catalog's new entries.
 - Out of date: any guide that says "the six parts" of the Apps page or starts at its Grid. No how-to yet for finding out whether a computer can run a program.
+
+### 2026-12-25, people under the ship's street lamps (lighting.md 2.4d, surface-finishes.md)
+
+What a person sees: at night on the ship's streets a face has a soft edge to its shade and a glint in its eyes, and the lit paving
+throws some light back up, so chins, benches and the undersides of things are no longer black. No new setting.
+
+- Done in the same change: lighting.md, surface-finishes.md, FEATURES.md, BUGS.md.
+- Out of date: pictures of people on the ship's streets at night.
 
 ### 2026-12-25, daylight on the ship, and paints that keep their colour at night (lighting.md 2.8b and 2.9, ship-generator.md section 9)
 
@@ -228,7 +248,8 @@ and while one is worn a Hair group has sliders for its length, curl, fullness, f
 opens with Start from somebody: 63 made-up people from all over the world, one or up to four mixed like a family, taking
 their face, skin, hair or body each on its own; a new character starts as anybody of them. In the wardrobe, "Armor on the
 suit" puts plates on the suit's mounts, over any clothes; it is looks only so far, and the page says so. The crew and the
-people of a town wear the grown hair too. Out of date:
+people of a town wear the grown hair too. In a crowd everybody wears their real clothes and shoes however far off, not
+clothes painted on. Out of date:
 - `docs/user/getting-started.md`, where it lists what the look editor changes;
 - `docs/user/skills/how_your_body_works.md` could point to the Muscles sliders, whose hints say what each muscle does;
 - `docs/STATUS.md`, the people's row.
@@ -411,6 +432,17 @@ and reads every file in its data folder, edits included. A choice in the setting
 version does not know is drawn as the usual one and stays chosen. Whoever had clothes, mirrors, shadows, bounced light or
 furniture detail lowered by v0.1598.0 or before chooses it once more. Out of date: nothing known; a line in the guides about
 modding that says to start the app from its own folder can go, if there is one.
+
+### 2026-12-22, "Everything glossy mirrors its room" (renderer-roadmap.md rungs 3a and 3b)
+
+What a person sees: every surface in the world, as much as it is smooth, mirrors what is round it. Indoors that is
+the room with its furniture; on the ship's deck the land overhead; on a planet the sky. People do not show in it yet,
+only in a mirror. New setting: Settings > Graphics > Light and sky > Surface reflections (Off, Low, Medium, High; High
+as it ships), its levels in `data/gui/reflection_levels.json`. Updated in the commit: renderer-roadmap.md,
+render-frame.md, materials-and-pipelines.md, mirrors.md, blender-models.md, docs/ai/renderer.md, FEATURES.md. To check:
+any list of the graphics settings, and the modder guides' list of files under `data/gui`. Its Chinese is in, to be
+read by somebody who speaks it (`graphics.surface_reflections*`, `graphics.pass.reflect*`, `graphics.pass.room_pictures*`,
+and the Performance page's "Screen effects" line, 反射 for reflections). Since 2026-12-25 skin, lacquer and eyes take part.
 
 ### 2026-12-23, lightning and thunder in storms
 
@@ -968,6 +1000,20 @@ player guides in `docs/user/` are content, not agent reading. One pull request p
 smallest first, keeps each reviewable.
 
 ## Coming (still on a branch: leave these docs alone)
+
+### 2026-12-25, people as real as the ship (docs/design/bodies-from-bones.md, character-animation.md, surface-finishes.md)
+
+What a person sees, up close: hair shines by every lamp and in the shade, waves and ringlets are round, an afro and short
+coils are made of small springs, and within about two metres hair and lashes are drawn hair by hair. Everybody has an iris of
+their own with fibres and a dark rim, and the wet of the eye mirrors the room. People near you blink, look about, now and then
+meet your eye, and their mouths move a little. Skin has pores and fine lines, and lips have creases. Hair shades the forehead,
+a chin the neck, a collar the shirt. T-shirts, joggers and the business suit have folds. New setting: Settings > Graphics >
+Single hairs (Off, Some, Full; Full as it ships).
+
+- Done in the same change: bodies-from-bones.md, surface-finishes.md, near-shade.md, character-animation.md, FEATURES.md, the
+  notes at the top of `hair.ron` and `characters.ron`, and the Chinese of the new words.
+- Out of date: the player guide of the character page (eyes, hair), any list of the graphics settings, and pictures of people
+  from before.
 
 - **Bug fixes**: each fix adds its own entry when it lands.
 - **Four corners, the rest**: the "You are here" line naming a corner's realm, a realm holding one

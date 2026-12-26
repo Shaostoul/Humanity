@@ -60,7 +60,15 @@ pub(crate) struct When {
     working: Starts,
     moving: Starts,
     open: Starts,
+    you: Starts,
     once: Starts,
+}
+
+impl Effects {
+    /// The effect the file has for you while you are like this.
+    pub(crate) fn while_you_are(&self, what: &str) -> Option<String> {
+        self.when.you.get(what).map(|s| s.effect.clone())
+    }
 }
 
 impl When {
@@ -69,7 +77,7 @@ impl When {
         if !(1.0..=1000.0).contains(&w.seen_m) {
             return Err("seen_m must be 1 to 1000 metres".into());
         }
-        let starts = [&w.burning, &w.building, &w.running, &w.working, &w.moving, &w.open, &w.once].into_iter().flat_map(|s| s.iter());
+        let starts = [&w.burning, &w.building, &w.running, &w.working, &w.moving, &w.open, &w.you, &w.once].into_iter().flat_map(|s| s.iter());
         for (thing, s) in starts {
             let numbers = [s.from.0, s.from.1, s.from.2, s.along.0, s.along.1, s.along.2];
             if numbers.iter().any(|n| !n.is_finite() || n.abs() > 100.0) {
@@ -95,17 +103,22 @@ pub(crate) struct Ground {
     pub turn: Quat,
 }
 
-/// What has an effect for as long as it is at it: a thing of the world, a portal by its name, or the
-/// broken door the player is mending.
+/// What has an effect for as long as it is at it: a thing of the world, a portal by its name, the
+/// broken door the player is mending, or the player.
 #[derive(Clone, Debug, PartialEq, Eq, Hash)]
 enum Who {
     Thing(hecs::Entity),
     Door(String),
     Mended,
+    You,
 }
 
 /// A door broken in an attack, in the file's `building` (engine/attack_jobs.rs).
 const BROKEN_DOOR: &str = "broken_door";
+
+/// The player from a death until they wake, in the file's `you`: the picture dims, as at the edge of sleep
+/// (docs/design/game-setting-and-intro.md 2.1, "never a gap").
+const ASLEEP: &str = "asleep";
 
 /// Whom something happened to, or where, when it was nobody.
 #[derive(Clone, Copy, Debug, PartialEq)]
@@ -139,10 +152,19 @@ pub(crate) struct Effects {
     lasting: HashMap<Who, (String, PlayId)>,
     /// What happened, still being seen, and on whom: it goes with them.
     on: Vec<Seen>,
+    /// What is played for your ghost (engine/ghost_smoke.rs): its name, and it.
+    pub(crate) of_ghost: Option<(String, PlayId)>,
     /// The ground's frame: the body, and the point of it that is its middle, in the body's own metres.
     ground: Option<(String, DVec3)>,
     /// Where the terrain of the body the player stands on was last placed: its centre and its turn.
     placed: Option<(String, DVec3, DQuat)>,
+}
+
+impl Effects {
+    /// Does this one happen to another player or a creature, and not to the player?
+    pub(crate) fn is_anothers(&self, play: PlayId) -> bool {
+        self.on.iter().any(|s| s.play == play && matches!(s.on, On::Thing(_)))
+    }
 }
 
 /// Read the files, at the start and whenever one was saved. What does not read stays as it was, loudly in
@@ -153,7 +175,7 @@ pub(crate) fn reload(state: &mut EngineState) {
     state.effects.player.read(&state.data_dir, &|row| defs.get(row).is_some(), &|sound| catalog.get(sound).is_some());
     match read_when(&state.data_dir) {
         Ok(w) => {
-            for (_, s) in [&w.burning, &w.building, &w.running, &w.working, &w.moving, &w.open, &w.once].into_iter().flatten() {
+            for (_, s) in [&w.burning, &w.building, &w.running, &w.working, &w.moving, &w.open, &w.you, &w.once].into_iter().flatten() {
                 if state.effects.player.get(&s.effect).is_none() {
                     log::warn!("[Effects] data/{FILE} starts {:?}, and there is no data/{DIR}/{}.ron", s.effect, s.effect);
                 }
@@ -236,6 +258,21 @@ impl Stand {
         Some(Self { foot: (site.to_body(tf.position) - *middle).as_vec3(), turn: site.basis().as_quat() * tf.rotation, space: Space::Ground })
     }
 
+    /// The player, on the home or on the ground under them.
+    fn you(state: &EngineState, ground: Option<Ground>) -> Self {
+        match ground {
+            Some(g) => Self { foot: g.eye - g.up * state.controller.eye_height(), turn: Quat::from_rotation_arc(Vec3::Y, g.up), space: Space::Ground },
+            None => Self { foot: crate::engine::creature_ground::player_feet(state), turn: Quat::IDENTITY, space: Space::Home },
+        }
+    }
+
+    /// Another player: their figure is kept at their eyes, and an effect stands at their feet, upright.
+    fn of_player(tf: &Transform) -> Self {
+        let yaw = 2.0 * tf.rotation.y.atan2(tf.rotation.w);
+        let foot = tf.position - Vec3::Y * humanity_core::ecs::components::EYE_HEIGHT_M as f32;
+        Self { foot, turn: Quat::from_rotation_y(yaw), space: Space::Home }
+    }
+
     fn place(&self, s: &Start) -> Place {
         Place { at: self.foot + self.turn * Vec3::from(s.from), along: self.turn * Vec3::from(s.along), up: self.turn * Vec3::Y, to: None, flies: None, space: self.space }
     }
@@ -256,7 +293,7 @@ pub(crate) fn frame(state: &mut EngineState, dt: f32, ground: Option<Ground>) {
     }
     lasting(state, ground);
     once(state, ground, dt);
-    let still = state.gui_state.prefs.settings.reduce_motion;
+    let still = state.gui_state.prefs.settings.soft_light();
     let (seen_from, eye) = (frames(state), state.camera.position);
     let lamps = crate::renderer::effect_levels::level(&state.gui_state.prefs.settings.effects).lamps;
     state.effects.player.keep_lamps(still, &seen_from, eye, lamps);
@@ -310,9 +347,13 @@ fn lasting(state: &mut EngineState, ground: Option<Ground>) {
     let eyes = eyes(state, ground);
     let openings = if state.effects.when.open.contains_key(crate::engine::portals::KIND) { crate::engine::portals::openings(state) } else { Vec::new() };
     let mended = crate::engine::attack_jobs::sparks(state).map(|at| state.home_frame().to_home(at));
+    let asleep = state.gui_state.world.player_death_cause.is_some().then(|| Stand::you(state, ground));
     let fx = &mut state.effects;
     let when = &fx.when;
     let mut wanted: Vec<(Who, &Start, Place)> = Vec::new();
+    if let Some((start, stand)) = when.you.get(ASLEEP).zip(asleep) {
+        wanted.push((Who::You, start, stand.place(start)));
+    }
     if let Some((start, at)) = when.building.get(BROKEN_DOOR).zip(mended) {
         // The sparks fly back at whoever holds the torch.
         let back = eyes(Space::Home).map_or(Vec3::Z, |eye| Vec3::new(eye.x - at.x, 0.0, eye.z - at.z).normalize_or(Vec3::Z));
@@ -391,10 +432,7 @@ fn once(state: &mut EngineState, ground: Option<Ground>, dt: f32) {
     if happened.is_empty() && state.effects.on.is_empty() {
         return;
     }
-    let you = match ground {
-        Some(g) => Stand { foot: g.eye - g.up * state.controller.eye_height(), turn: Quat::from_rotation_arc(Vec3::Y, g.up), space: Space::Ground },
-        None => Stand { foot: crate::engine::creature_ground::player_feet(state), turn: Quat::IDENTITY, space: Space::Home },
-    };
+    let you = Stand::you(state, ground);
     let fx = &mut state.effects;
     let world = &state.game_world.world;
     let under = fx.ground.as_ref();
@@ -402,6 +440,9 @@ fn once(state: &mut EngineState, ground: Option<Ground>, dt: f32) {
         On::You => Some(you),
         On::Thing(e) => {
             let (tf, site) = (world.get::<&Transform>(e).ok()?, world.get::<&PlanetSite>(e).ok());
+            if world.get::<&crate::net::sync::RemotePlayer>(e).is_ok() {
+                return Some(Stand::of_player(&tf));
+            }
             Stand::of(&tf, site.as_deref(), under)
         }
         On::There(s) => Some(s),
@@ -451,6 +492,11 @@ pub(crate) fn at_place(state: &mut EngineState, what: &str, foot: Vec3) {
 /// Something happened to the player: what the file has for it goes with them.
 pub(crate) fn on_you(state: &EngineState, what: &str) {
     humanity_systems::push_effect_event(&state.data_store, vec![what.to_string()], None, 0.0);
+}
+
+/// The same on somebody or something else.
+pub(crate) fn on_them(state: &EngineState, what: &str, e: hecs::Entity) {
+    humanity_systems::push_effect_event(&state.data_store, vec![what.to_string()], Some(e.to_bits().get()), 0.0);
 }
 
 /// An effect in its full size on the player, from its stand's panel: how it looks from inside. One that

@@ -1,0 +1,253 @@
+//! THE CLOTHES OF EVERYBODY PAST THE NEAR TIER, ON THE SHIPPED BODIES AND GARMENTS (2026-12-25;
+//! `humanity_animation::look::wardrobe`, engine::shared_clothes). What is drawn there is the shared body's triangles that
+//! show and each garment's, shaped by the person's numbers on the graphics card; these tests work the same sums out on
+//! the CPU and hold them against the mesh a near person has.
+
+use std::collections::BTreeSet;
+
+use glam::Vec3;
+use humanity_animation::look::{build_person, look_key, wardrobe, PersonInputs};
+use humanity_animation::{GarmentKind, Part, PersonMesh};
+use humanity_core::skin_data::SkinnedModelData;
+
+use super::tests::half_to_f32;
+use super::*;
+use crate::engine::shared_clothes;
+use crate::renderer::skinning::packed_deltas;
+
+fn library() -> CharacterLibrary {
+    read_library(&Path::new(env!("HUMANITY_REPO_ROOT")).join("data")).expect("the shipped character data reads")
+}
+
+/// Every outfit somebody of the ship can come in: each wearer kind's tops with each of its shoes, by body.
+fn outfits(lib: &CharacterLibrary) -> BTreeSet<(usize, Vec<usize>)> {
+    let cosmetics = humanity_core::cosmetics::load_cosmetics(&Path::new(env!("HUMANITY_REPO_ROOT")).join("data"));
+    let look = lib.look.as_ref().unwrap();
+    let garment = |id: &String| cosmetics.iter().find(|c| c.id == *id).and_then(|c| c.model.as_deref()).and_then(|m| look.garment(m)).unwrap_or_else(|| panic!("{id} has no garment"));
+    let mut out = BTreeSet::new();
+    for w in lib.characters.wearers.values() {
+        for (choice, dress) in &w.dress {
+            let of = |slot: &str| dress.outfit.get(slot).cloned().unwrap_or_default();
+            for top in &of("chest") {
+                for shoes in &of("feet") {
+                    out.insert((lib.body_index(choice).unwrap(), vec![garment(top), garment(shoes)]));
+                }
+            }
+        }
+    }
+    assert!(out.len() > 20, "{} outfits", out.len());
+    out
+}
+
+fn near(lib: &CharacterLibrary, bi: usize, shape: &[(usize, f32)], worn: &[usize]) -> PersonMesh {
+    let b = &lib.bodies[bi];
+    let none = Default::default();
+    let inputs = PersonInputs { shape, detail: &none, garments: worn, plates: &[], covers: true, soles: true };
+    build_person(b, b.base.as_ref().unwrap(), lib.look.as_ref().unwrap(), &lib.humanoid, &inputs, look_key(bi, &inputs))
+}
+
+/// The joints of both feet and their toes.
+fn feet(lib: &CharacterLibrary, bi: usize) -> Vec<u16> {
+    lib.bodies[bi].feet.as_ref().unwrap().legs.iter().flat_map(|l| [l.foot as u16, l.toes as u16]).collect()
+}
+
+/// How many of these triangles stand on the feet: every corner moved mostly by a foot or its toes.
+fn on_the_feet(model: &SkinnedModelData, k: usize, shows: &[u32], feet: &[u16]) -> usize {
+    let on = |&i: &u32| {
+        let v = &model.primitives[k].vertices[i as usize];
+        feet.contains(&v.joints[(0..4).max_by_key(|&n| v.weights[n]).unwrap()])
+    };
+    shows.chunks_exact(3).filter(|t| t.iter().all(on)).count()
+}
+
+/// NOBODY IN SHOES IS BAREFOOT (2026-12-25; the crowd on the town square past the sixteenth person was, in feet painted
+/// the colour of their shoes): in every outfit of the ship nothing of the body's feet shows, and the shoes do.
+/// Seen red with nothing hidden, as the painted body was: "4228 of 4228 triangles of bare feet".
+#[test]
+fn nobody_in_shoes_is_barefoot_however_far_off() {
+    let lib = library();
+    let look = lib.look.as_ref().unwrap();
+    for (bi, worn) in outfits(&lib) {
+        let b = &lib.bodies[bi];
+        let feet = feet(&lib, bi);
+        let made = wardrobe::outfit(b, b.base.as_ref().unwrap(), look, &lib.humanoid, &worn);
+        let names: Vec<&str> = worn.iter().map(|&g| look.garments[g].def.id.as_str()).collect();
+        let (mut bare, mut painted) = (0, 0);
+        for (k, prim) in b.model.primitives.iter().enumerate() {
+            painted += on_the_feet(&b.model, k, &prim.indices, &feet);
+            bare += on_the_feet(&b.model, k, made.body[k].as_ref().unwrap_or(&prim.indices), &feet);
+        }
+        assert!(painted > 1000, "the body as made has feet: {painted} triangles");
+        assert_eq!(bare, 0, "{names:?} on {}: {bare} of {painted} triangles of bare feet", b.choice);
+        for (g, shows) in &made.worn {
+            let all = look.garments[*g].data.indices.len();
+            assert!(shows.len() * 2 > all, "{} of {names:?}: {} of {all} indices show", look.garments[*g].def.id, shows.len());
+        }
+        assert!((0.0..0.12).contains(&made.lift), "{names:?} lift {:.3} m", made.lift);
+    }
+}
+
+/// THE SAME CLOTHES ON EITHER SIDE OF THE NEAR LINE: a garment of the wardrobe shaped by the shaders' own sum (its points
+/// and each target's packed movement times how much of it the person has) stands where the near person's does, 4 mm at
+/// the most, on the body as made and on people of every build; and all but a few of its normals lean the same way (at a
+/// sharp fold a sum of normals is not the normal of the sum).
+/// Seen red with the movements laid out target by target: 79 to 1,124 mm for clothes, 15 to 180 mm for shoes.
+#[test]
+fn the_shared_clothes_stand_where_a_near_persons_do() {
+    let mut lib = library();
+    // (Cloth that swings hangs on joints of its own, for near people only.)
+    lib.look.as_mut().unwrap().cloth.on = false;
+    let lib = lib;
+    let look = lib.look.as_ref().unwrap();
+    let (mut done, mut wrong) = (BTreeSet::new(), Vec::new());
+    for (bi, worn) in outfits(&lib) {
+        let b = &lib.bodies[bi];
+        let shapes: Vec<Vec<(usize, f32)>> = [&[][..], &[("weight", 0.9), ("muscle", 0.2)], &[("weight", 0.15), ("proportions", 0.8), ("african", 1.0)]]
+            .iter()
+            .map(|sliders| b.shape_for(1.04, &|id| sliders.iter().find(|(k, _)| *k == id).map(|(_, v)| *v)).0)
+            .collect();
+        for &g in &worn {
+            if !done.insert((bi, g)) {
+                continue;
+            }
+            let made = wardrobe::shared_garment(b, b.base.as_ref().unwrap(), look, &lib.humanoid, g).unwrap();
+            let targets = made.morphs.len();
+            assert_eq!(targets, crate::renderer::skinning::morph_targets(&b.model), "the body's targets, all of them");
+            let packed = packed_deltas(&made.morphs, targets, made.vertices.len());
+            for shape in &shapes {
+                let mesh = near(&lib, bi, shape, &[g]);
+                // An outfit's top and legs are two parts, each with the points its triangles use, in their order.
+                let mut places: std::collections::HashMap<[u32; 2], Vec<&humanity_core::vertex::SkinnedVertex>> = Default::default();
+                for (_, q) in mesh.parts.iter().zip(&mesh.model.primitives).filter(|(p, _)| matches!(p, Part::Garment(x) | Part::Legs(x) if *x == g)) {
+                    q.vertices.iter().for_each(|v| places.entry(v.uv.map(f32::to_bits)).or_default().push(v));
+                }
+                assert!(!places.is_empty(), "the garment is drawn");
+                // Where each point stands on this person, and the way it faces.
+                let shaped: Vec<(Vec3, Vec3)> = made
+                    .vertices
+                    .iter()
+                    .enumerate()
+                    .map(|(i, v)| {
+                        let (mut p, mut n) = (Vec3::from(v.position), Vec3::from(v.normal));
+                        for &(t, w) in shape {
+                            let d: Vec<f32> = packed[i * targets + t].iter().flat_map(|x| [x & 0xffff, x >> 16]).map(|h| half_to_f32(h as u16)).collect();
+                            p += Vec3::new(d[0], d[1], d[2]) * w;
+                            n += Vec3::new(d[3], d[4], d[5]) * w;
+                        }
+                        (p, n)
+                    })
+                    .collect();
+                // (Two rows of a lengthened shirt show the same place of its picture, so of those the one that stands there.)
+                let theirs: Vec<_> = made
+                    .vertices
+                    .iter()
+                    .zip(&shaped)
+                    .map(|(v, (p, _))| {
+                        let far = |w: &&&humanity_core::vertex::SkinnedVertex| Vec3::from(w.position).distance(*p) + if w.joints == v.joints { 0.0 } else { 1.0 };
+                        **places[&v.uv.map(f32::to_bits)].iter().min_by(|a, b| far(a).total_cmp(&far(b))).expect("one at least")
+                    })
+                    .collect();
+                let (mut worst, mut turned, mut turned_y) = (0.0_f32, 0, Vec::new());
+                for ((v, near), (p, n)) in made.vertices.iter().zip(&theirs).zip(&shaped) {
+                    worst = worst.max(p.distance(Vec3::from(near.position)));
+                    if n.normalize_or_zero().dot(Vec3::from(near.normal)) < 0.9 {
+                        turned += 1;
+                        turned_y.push((p.y * 100.0) as i32);
+                    }
+                    assert_eq!((v.joints, v.weights, v.uv), (near.joints, near.weights, near.uv));
+                }
+                let said = format!("{} on {} {shape:?}: {:.1} mm, {turned} of {} normals over 26 degrees away", look.garments[g].def.id, b.choice, worst * 1000.0, theirs.len());
+                println!("{said}");
+                // (Three in a hundred: a hem's edge and a collar's are strips a few millimetres wide, and the normals of four
+                // shapes added up turn the most there. Two in a hundred were for shirts that ended at the ribs.)
+                if worst >= 0.004 || turned * 100 > theirs.len() * 3 {
+                    turned_y.sort_unstable();
+                    wrong.push(format!("{said}, at these heights in cm: {turned_y:?}"));
+                }
+            }
+        }
+    }
+    assert!(wrong.is_empty(), "{}", wrong.join("\n"));
+}
+
+/// THE SOLES MEET THE FLOOR: the shared shoes raise their wearer as much as the near person's own do, and the legs end
+/// in the same soles, so nobody sinks or jumps as they cross the near line.
+/// Seen red with `Outfit::lift` left at 0: "shoes05 on female: lift 0.0000 m, the near person's 0.0109".
+#[test]
+fn the_shared_shoes_stand_their_wearer_as_high_as_their_own() {
+    let lib = library();
+    let look = lib.look.as_ref().unwrap();
+    let mut wrong = Vec::new();
+    for (bi, worn) in outfits(&lib) {
+        let b = &lib.bodies[bi];
+        let made = wardrobe::outfit(b, b.base.as_ref().unwrap(), look, &lib.humanoid, &worn);
+        let mesh = near(&lib, bi, &[], &worn);
+        let rig = b.feet.clone().unwrap().in_shoes(made.heel, made.ball);
+        let theirs = mesh.feet.as_ref().unwrap();
+        for (what, a, z) in [("lift", made.lift, mesh.lift), ("heel", rig.heel_h[0], theirs.heel_h[0]), ("ball", rig.ball_h[1], theirs.ball_h[1])] {
+            let said = format!("{} under {} on {}: {what} {a:.4} m, the near person's {z:.4}", look.garments[worn[1]].def.id, look.garments[worn[0]].def.id, b.choice);
+            println!("{said}");
+            if (a - z).abs() >= 0.003 {
+                // (What of the near person stands lowest behind the middle of the left foot, and where.)
+                let leg = &theirs.legs[0];
+                let mid = 0.5 * (mesh.skeleton.rest_position(leg.foot).z + mesh.skeleton.rest_position(leg.toes).z);
+                let at = |&(p, k): &(usize, usize)| (mesh.model.primitives[p].vertices[k].position, mesh.parts[p]);
+                let low = mesh.foot_vertices[0].iter().map(at).filter(|(v, _)| v[2] <= mid).min_by(|a, b| a.0[1].total_cmp(&b.0[1]));
+                wrong.push(format!("{said}; the middle of the foot is at {mid:.4}, the lowest behind it {low:?}"));
+            }
+        }
+    }
+    assert!(wrong.is_empty(), "{}", wrong.join("\n"));
+}
+
+/// EVERYTHING FITS: the room a body's wardrobe is given holds every garment of the library and every outfit of the ship
+/// at once, so it is never emptied while the town walks by, and it stays small beside the near people's own meshes.
+/// Seen red with an eighth of the room for indices: "room for (59638, 164271), wanted 59638 points and 334899 indices".
+#[test]
+fn a_bodys_wardrobe_holds_the_whole_towns_clothes() {
+    let lib = library();
+    let look = lib.look.as_ref().unwrap();
+    let shared = |g: &humanity_animation::look::Garment| matches!(g.def.kind, GarmentKind::Clothes | GarmentKind::Shoes | GarmentKind::Hat);
+    let all: usize = look.garments.iter().filter(|g| shared(g)).map(|g| g.built_size().0).sum();
+    let mut bytes = 0;
+    for bi in 0..lib.bodies.len() {
+        let b = &lib.bodies[bi];
+        let room = shared_clothes::room(&lib, bi);
+        if b.base.is_none() {
+            assert_eq!(room, (0, 0), "a body without the look wears none of it");
+            continue;
+        }
+        let mut lists: BTreeSet<(usize, Vec<u32>)> = BTreeSet::new();
+        let (mut most, mut skinned) = (0, 0);
+        for (_, worn) in outfits(&lib).into_iter().filter(|(x, _)| *x == bi) {
+            let made = wardrobe::outfit(b, b.base.as_ref().unwrap(), look, &lib.humanoid, &worn);
+            let drawn: usize = made.body.iter().zip(&b.model.primitives).map(|(s, p)| s.as_ref().map_or(p.indices.len(), Vec::len)).sum::<usize>() + made.worn.iter().map(|(_, s)| s.len()).sum::<usize>();
+            most = most.max(drawn / 3);
+            skinned = skinned.max(b.model.vertex_count() + made.worn.iter().map(|(g, _)| look.garments[*g].built_size().0).sum::<usize>());
+            lists.extend(made.body.into_iter().enumerate().filter_map(|(k, s)| Some((k, s?))));
+            lists.extend(made.worn.into_iter().map(|(g, s)| (1000 + g, s)));
+        }
+        let indices: usize = lists.iter().map(|(_, s)| s.len()).sum();
+        let a_vertex = 48 + crate::renderer::skinning::MORPH_DELTA_BYTES * crate::renderer::skinning::morph_targets(&b.model);
+        bytes += room.0 * a_vertex + room.1 * 4;
+        println!("{}: room for {} points and {} indices, {:.1} MB; every garment {all}, the town's outfits {indices} indices in {} lists; at the most {most} triangles a person, {skinned} points in the shadow pool", b.choice, room.0, room.1, (room.0 * a_vertex + room.1 * 4) as f64 / 1_048_576.0, lists.len());
+        assert!(room.0 >= all && room.1 >= indices, "{}: room for {room:?}, wanted {all} points and {indices} indices", b.choice);
+    }
+    assert!(bytes < 48 << 20, "the wardrobes take {:.1} MB", bytes as f64 / 1_048_576.0);
+}
+
+/// Clothes past the near tier have their pictures at every level the setting offers, with and without the graphics card's
+/// own compression: the pools planned for the people near hold every garment's at once.
+/// Seen red with the pools of an eighth as many people: "512 texels, compressed: true".
+#[test]
+fn everybodys_clothes_have_their_pictures_at_every_level() {
+    let lib = library();
+    let look = lib.look.as_ref().unwrap();
+    let arts = garment_arts(look.garments.iter().map(|g| g.def.clone()));
+    for level_px in [512, 1024, 2048] {
+        for compressed in [true, false] {
+            assert!(every_picture_fits(&arts, lib.characters.tiers.near_cap, TexSize { level_px, compressed, packs: 0 }), "{level_px} texels, compressed: {compressed}");
+        }
+    }
+    assert!(!every_picture_fits(&arts, 1, TexSize { level_px: 1024, compressed: true, packs: 0 }), "two people near do not have room for everybody's");
+}

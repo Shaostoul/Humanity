@@ -152,7 +152,10 @@ just merge chores (`docs/ai/orchestrator.md`, section 4).
 
 ## Temporal anti-aliasing: the motion target and the jitter (rung 1a, 2026-11-13)
 
-- **Every scene pass carries TWO colour attachments**: the scene colour and the MOTION target
+- **Every scene pass carries FOUR colour attachments** (28 of the 32 bytes a pixel a pass may write): the scene
+  colour, the motion target, each surface's word on its light (`near_shade::SHARE_FORMAT`, `@location(2)`) and the
+  surface target (`reflect::SURF_FORMAT`, `@location(3)`); `Renderer::motion_attachments` gives the last three in that
+  order. The MOTION target
   (`taa::MOTION_FORMAT`, Rgba16Float: xy = UV offset from last frame, z = the responsive mask, w = 1
   where a surface was drawn, 0 = the sky sentinel). The celestial opaque pass clears it
   (`Renderer::motion_attachment(MotionLoad::Clear)`), the scene opaque pass clears it only when no
@@ -220,11 +223,12 @@ just merge chores (`docs/ai/orchestrator.md`, section 4).
 ## Mirrors: a second view of the scene each frame one is in view (2026-11-21)
 
 - **A mirror's reflection is an off-screen view with textures of its own** (`renderer/mirror.rs`,
-  design `docs/design/mirrors.md`): `Renderer::mirror_begin` swaps the mirror's depth buffer and
-  motion target in for the window's (as `begin_view_depth` does for the camera screens, but not the
+  design `docs/design/mirrors.md`), as a room's picture is (`renderer/room_capture.rs`); both go through
+  `renderer/side_view.rs`: `side_view_begin` swaps its depth buffer and what goes beside the colour in for
+  the window's (as `begin_view_depth` does for the camera screens, but not the
   shared spare, which a 10 Hz camera and an every-frame mirror would reallocate in turn), clears its
   colour and sets the shadow uniform's light-tile size to 0 (the tiles are binned for the main
-  view's screen; the reflection loops the whole light list); `mirror_end` puts all three back.
+  view's screen; the reflection loops the whole light list); `side_view_end` puts all back.
   `offscreen_view_active` and `film_blur_ready` count it as an off-screen view (no jitter, no motion
   anything reads, no film blur). Its passes publish under `SceneView::Mirror` (`gpu.mirror_*`).
 - **The reflection camera is off-axis** (`Camera::off_axis`: when set, `view_matrix`,

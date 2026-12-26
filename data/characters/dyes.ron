@@ -1,0 +1,101 @@
+// WHAT COLOURS CLOTHES COME IN (docs/design/bodies-from-bones.md, "Colours of clothes"; for your own:
+// docs/user/creating/characters.md). The outfits' pictures show one colour each, most of them the same blue. People aboard who
+// have not chosen their clothes are dealt one of `tops` and one of `legs` here, always the same for the same person.
+//
+// A colour is written as web pages write it, "#rrggbb". "as made" leaves the picture's own. A colour that stands in a list twice
+// is worn twice as often. A set without `legs` dyes the legs as its top. `own` is the colour the top's cloth has in the picture,
+// needed where most of the picture is something else (a white shirt under blue overalls). Change the file while the game runs and look at the next person who comes near.
+(
+    // The space suit under clothes, for whoever has not chosen its colour on the character page: how light it is (0 black, 1
+    // white) and how much of the clothes' colour it takes (0 grey, 1 all of it).
+    under: (light: 0.05, tint: 0.35),
+    sets: [
+        // Shirts with a trim in another colour and a badge on the chest, over jeans or shorts. A top is the shirt's colour and
+        // its trim's; a trim close to the shirt's colour makes a plain shirt of it, and the badge goes with it.
+        (
+            garments: ["female_casualsuit01", "female_casualsuit02", "male_casualsuit02", "male_casualsuit04", "male_casualsuit06"],
+            tops: [
+                ("#f2efe6", "#e6e2d6"), // white
+                ("#f2efe6", "#b3372c"), // white, red trim
+                ("#e4d5b7", "#cdb98f"), // cream
+                ("#d9a441", "#c18f33"), // mustard
+                ("#c4622d", "#a94f22"), // rust
+                ("#b23a2e", "#f0e6d2"), // red, cream trim
+                ("#7c2233", "#671a29"), // burgundy
+                ("#d98f8a", "#c67b77"), // dusty pink
+                ("#8a6f9e", "#765c89"), // mauve
+                ("#6f8f5f", "#5d7b4e"), // sage
+                ("#4b5a34", "#d9a441"), // olive, mustard trim
+                ("#2f6b4f", "#26583f"), // forest green
+                ("#3f8f8c", "#e8dfc8"), // teal, cream trim
+                ("#9fc3d9", "#88aec6"), // sky blue
+                ("#2b3a55", "#212d43"), // navy
+                ("#8c8f94", "#76797e"), // grey
+                ("#2a2a2c", "#1f1f21"), // black
+                "as made",
+            ],
+            legs: [
+                "as made", "as made", "as made", // blue jeans
+                "#23272e", "#23272e", // black denim
+                "#5f6368", // grey
+                "#b79f78", "#b79f78", // sand
+                "#5a5236", // olive
+                "#5b4030", // brown
+                "#d8ccb4", // stone
+                "#4f2430", // wine
+            ],
+        ),
+        // Striped shirts: the dark stripes and the light ones.
+        (
+            garments: ["male_casualsuit03", "male_casualsuit05", "female_elegantsuit01"],
+            stripes: true,
+            tops: [
+                ("#2b3a55", "#e9e4d8"), // navy and white
+                ("#7c2233", "#e8d3c0"), // burgundy and cream
+                ("#2f6b4f", "#dfe6d2"), // green and white
+                ("#c4622d", "#f0ddc0"), // rust and cream
+                ("#3b3b3e", "#c9c6bf"), // black and grey
+                ("#8a6f9e", "#ece3ee"), // mauve and white
+                ("#b8862f", "#f1e3bd"), // ochre and cream
+                "as made",
+            ],
+            legs: ["as made", "as made", "#23272e", "#5f6368", "#b79f78", "#5a5236", "#5b4030", "#4f2430"],
+        ),
+        // What people train in.
+        (
+            garments: ["female_sportsuit01", "female_sportsuit01_cropped"],
+            tops: [
+                ("#d8436b", "#f0e6e0"), ("#2f9c95", "#23736e"), ("#e2703a", "#2a2a2c"), ("#6a4c93", "#d9c7ea"), ("#f0c541", "#2a2a2c"),
+                ("#e8e6e1", "#8c8f94"), ("#3a3d44", "#d8436b"), "as made",
+            ],
+            legs: ["as made", "#3b3f58", "#4a3140", "#2e4a45", "#5f6368"],
+        ),
+        // The crew's overalls over a shirt: each trade its own.
+        (
+            garments: ["male_worksuit01"],
+            own: "#6791cb",
+            tops: [
+                ("#c4622d", "#f2efe6"), // rust, white shirt
+                ("#c4622d", "#2a2a2c"),
+                ("#5a5236", "#e4d5b7"), // olive, cream shirt
+                ("#5a5236", "#c4622d"),
+                ("#b79f78", "#7c2233"), // sand, burgundy shirt
+                ("#5f6368", "#d9a441"), // grey, mustard shirt
+                ("#2f6b4f", "#f2efe6"), // green
+                ("#5b4030", "#9fc3d9"), // brown, sky blue shirt
+                ("#2b3a55", "#b23a2e"), // navy, red shirt
+                "as made",
+            ],
+        ),
+        // Suits: the cloth; the shirt and the tie stay.
+        (
+            garments: ["male_elegantsuit01"],
+            own: "#282828",
+            tops: ["as made", "#26304a", "#4a4d52", "#4b3527", "#4c1f2a", "#8a8172", "#30463b"],
+        ),
+        // Hats.
+        (garments: ["fedora01", "fedora_cocked"], tops: ["as made", "#8a6a45", "#5f6368", "#26304a", "#c9b48a", "#4c1f2a"]),
+        // Leather shoes. (The others' pictures have shoe and sock in one colour, so a dye would take both.)
+        (garments: ["shoes01"], tops: ["as made", "#6b4a30", "#3a2f2a", "#8a8172", "#7c2233", "#e4ddcf"]),
+    ],
+)

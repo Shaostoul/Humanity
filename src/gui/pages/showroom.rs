@@ -1541,7 +1541,7 @@ pub(crate) fn rebalance_shares(shares: &mut [f32], k: usize, v: f32) {
 fn draw_wardrobe(ui: &mut egui::Ui, theme: &Theme, state: &mut GuiState) {
     ui.label(RichText::new(t("characters.wardrobe")).strong().color(theme.text_primary()));
     let slot_ids: Vec<String> = state.prefs.equipment_slots.iter().map(|(id, _)| id.clone()).collect();
-    // Then the space suit's mounts for armor (data/characters/layers.ron), in the catalog's order.
+    // Then the space suit's colour, and its mounts for armor (data/characters/layers.ron), in the catalog's order.
     let mut slots: Vec<(&str, bool)> = slot_ids.iter().map(|s| (s.as_str(), false)).collect();
     let list = state.player.cosmetics_list.clone();
     for (_, _, s) in &list {
@@ -1561,7 +1561,7 @@ fn draw_wardrobe(ui: &mut egui::Ui, theme: &Theme, state: &mut GuiState) {
         if items.is_empty() {
             continue;
         }
-        if mount && !armor {
+        if mount && !armor && slot != humanity_core::cosmetics::UNDERSUIT {
             armor = true;
             ui.add_space(theme.spacing_sm);
             ui.label(RichText::new(t("characters.armor")).strong().color(theme.text_primary()));

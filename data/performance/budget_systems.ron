@@ -156,11 +156,11 @@
         id: "characters",
         display: "Characters",
         category: "gpu",
-        sources: ["gpu.skinning"],
+        sources: ["gpu.skinning", "gpu.ghost"],
         locked: false,
         base_frac: 0.03,
         color: "chart_7",
-        note: "Skinning the nearest people's bodies each frame (their drawing is in the ship and homestead slice).",
+        note: "Skinning the nearest people's bodies each frame (their drawing is in the ship and homestead slice), and drawing your own see-through body while you are outside yours.",
     ),
     (
         id: "particles",
@@ -207,13 +207,14 @@
     ),
     (
         // Temporal anti-aliasing (2026-11-13, renderer/taa.rs): the resolve and the sharpen. And the
-        // blur behind a frosted film (2026-11-13, renderer/film_blur.rs): its colour pyramid.
+        // blur behind a frosted film (2026-11-13, renderer/film_blur.rs): its colour pyramid. And what
+        // glossy surfaces mirror (2026-12-22, renderer/reflect.rs), with the sky cube it reads.
         id: "post_process",
-        display: "Screen effects (shade, glow, rays, anti-aliasing, looks)",
+        display: "Screen effects (shade, glow, reflections, anti-aliasing)",
         category: "gpu",
         // bends, look, outline (2026-12-22, renderer/effect_bend.rs, renderer/effect_looks.rs): hot air and
         // shockwaves, the whole picture's look, and the line round what the use key would work on.
-        sources: ["gpu.godrays", "gpu.view_distance", "gpu.near_shade", "gpu.near_shade_over", "gpu.bloom", "gpu.depth_of_field", "gpu.motion_blur", "gpu.exposure", "gpu.lit_air", "gpu.lit_air_sums", "gpu.lit_air_over", "gpu.sun_vis", "gpu.taa", "gpu.edges_only", "gpu.film_blur", "gpu.bends", "gpu.look", "gpu.outline"],
+        sources: ["gpu.godrays", "gpu.view_distance", "gpu.near_shade", "gpu.near_shade_over", "gpu.bloom", "gpu.depth_of_field", "gpu.motion_blur", "gpu.exposure", "gpu.lit_air", "gpu.lit_air_sums", "gpu.lit_air_over", "gpu.sun_vis", "gpu.taa", "gpu.edges_only", "gpu.film_blur", "gpu.reflect", "gpu.sky_cube", "gpu.room_pictures", "gpu.room_pictures_filter", "gpu.bends", "gpu.look", "gpu.outline"],
         locked: false,
         base_frac: 0.10,
         color: "chart_4",
@@ -247,9 +248,9 @@
         // submission twin (renderer/scene_target.rs, 2026-09-27).
         sources: [
             "cpu.stars", "cpu.celestial", "cpu.scene", "cpu.transparent",
-            "cpu.overlay", "cpu.lines", "cpu.celestial_lines", "cpu.particles",
+            "cpu.overlay", "cpu.lines", "cpu.celestial_lines", "cpu.particles", "cpu.ghost",
             "cpu.present",
-            "cpu.shadow_near", "cpu.shadow_local", "cpu.film_blur", "cpu.impostors",
+            "cpu.shadow_near", "cpu.shadow_local", "cpu.film_blur", "cpu.impostors", "cpu.reflect", "cpu.room_pictures", "cpu.room_pictures_pass",
             "cpu.look",
         ],
         locked: true,
@@ -544,7 +545,8 @@
         display: "Render targets",
         category: "vram",
         // vram.mirror: a mirror's reflection (colour, depth, motion; 2026-11-21, renderer/mirror.rs).
-        sources: ["vram.render_targets", "vram.mirror"],
+        // vram.room_pictures: the rooms' pictures glossy things mirror (renderer/room_capture.rs).
+        sources: ["vram.render_targets", "vram.mirror", "vram.room_pictures"],
         locked: true,
         base_frac: 0.08,
         color: "chart_5",

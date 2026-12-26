@@ -1019,17 +1019,19 @@ mod tests {
 
         // The `on_surface` flag is a per-CALL-SITE claim, so a constant check
         // cannot protect it: the whole defect was the ocean shell passing its
-        // own surface fragments down the submerged path. Pin the seven sites -
+        // own surface fragments down the submerged path. Pin the nine sites -
         // the two ocean_shell ones say TRUE (this fragment is the interface),
         // the shared frag_tail's two say FALSE (terrain, seabed, props are seen
         // THROUGH the water; the second time is for the light the water adds by
-        // itself, which the near shade must not take: renderer/near_shade.rs),
+        // itself, which the near shade must not take: renderer/near_shade.rs), and
+        // so do the two of `surf_ambient` (86-shiny.wgsl), which ask how much of a
+        // reflection comes through the same water,
         // and the three of the surface seen from below (92-clear-water.wgsl)
         // say TRUE. A new call site fails this until it is classified.
         let defs = wgsl.matches("fn underwater_apply(").count();
         let calls = wgsl.matches("underwater_apply(").count() - defs;
         assert_eq!(defs, 1, "underwater_apply should be defined exactly once");
-        assert_eq!(calls, 7, "underwater_apply call-site count changed: {calls}");
+        assert_eq!(calls, 9, "underwater_apply call-site count changed: {calls}");
         assert_eq!(wgsl.matches(", p, true)").count(), 3, "the surface from below must pass on_surface = true");
         assert_eq!(
             wgsl.matches("in.world_position, true)").count(),
@@ -1041,5 +1043,6 @@ mod tests {
             2,
             "the shared frag_tail must pass on_surface = false"
         );
+        assert_eq!(wgsl.matches(", p), p, false)").count(), 2, "surf_ambient's two must pass on_surface = false");
     }
 }

@@ -870,7 +870,12 @@ struct GpuPick {
 /// classes (material types 19 to 23) and the water shell (16) displace their vertices there, and a
 /// cutout's shape is its texture, so those keep the classic path and their shadows match them.
 pub fn takes_fast_path(material_type: f32, cutout: bool) -> bool {
-    !cutout && pipeline::shader_class(material_type) == ShaderClass::Surface && !(18.5..19.5).contains(&material_type)
+    !cutout && is_plain(pipeline::shader_class(material_type)) && !(18.5..19.5).contains(&material_type)
+}
+
+/// The classes whose vertices stay where the mesh has them.
+fn is_plain(class: ShaderClass) -> bool {
+    matches!(class, ShaderClass::Surface | ShaderClass::People)
 }
 
 /// One draw of the fast path: a mesh and its casters' instance range in this frame's instance buffer.
@@ -1519,7 +1524,7 @@ impl Renderer {
                     }
                 };
                 let class = pipeline::shader_class(mat.material_type);
-                if !class.draws_opaque() || (sun_only && class != ShaderClass::Surface) {
+                if !class.draws_opaque() || (sun_only && !is_plain(class)) {
                     continue;
                 }
                 let mut obj = o.clone();

@@ -12564,6 +12564,20 @@ as a direction, so a face went with a plate of the ring's floor that could be an
 **Fix:** `soft_edges::direction` gives the way a corner looks whether it has been told of its edges or not, and `by_plate` asks that. Test:
 `frame_floor_a_house_told_of_its_edges_stays_where_it_is`.
 
+## BUG-NEW-31: at night people on the ship's streets looked like painted plaster, black under the chin (FIXED 2026-12-25, found 2026-12-25)
+
+**Symptom:** under the street lamps a face had a hard edge between light and black, eyes had no glint, and everything that faces down (a
+chin, the underside of a bench or a table) was black over brightly lit paving.
+
+**Cause:** two. The street lamps stand in no list, so their shader file has a loop of its own, and that loop lit every surface as plain
+paint: the soft edge of skin, the shine of cloth and the wet front of an eye were only in the loop for a room's lamps. And the
+light the ground sends up on a ring (`ring_env`) is worked out from the strip of light under the roof, which at night is all but out. The
+lamps' light on the paving was never sent back.
+
+**Fix:** a surface with a finish takes the street lamps through `finish_light`, as it takes a room's; and each lamp's pool of light on the
+ground sends one bounce back up, in the ground's own colour (87-street-lamps.wgsl, docs/design/lighting.md 2.4d). Tests:
+`the_light_a_lit_street_sends_back_is_its_pool_added_up`, `a_colour_in_one_number_comes_back`. Not seen in the game yet.
+
 ## BUG-NEW-27: the game ended at start without a word, its first thread out of stack (FIXED 2026-12-25, found 2026-12-25)
 
 A release build of the new ship joined with this branch ended about a second after it began, before its window showed anything: exit code
@@ -12575,3 +12589,49 @@ their own, and GitHub starts the program on Linux only.
 
 Fixed: build.rs asks for 8 MB, as the other two have, and `the_first_thread_has_room_for_the_app` keeps it at sixteen times the state's
 size. The same program, with only that number changed in its header, started and reached the world.
+
+## BUG-NEW-32: short hair left a bald arch over and behind the ear (FIXED 2026-12-25, found 2026-12-25)
+
+- **Found**: by the operator, of a man in short coils on the town square: "Do you see what's wrong with the man's hair? His
+  ears? Looks like things aren't lined up right."
+- **Cause**: the hairline in `data/characters/hair.ron` passed 48 mm over the ear's top: the widest place of the skull had been
+  taken for the ear. The hair's tests grow it on a round head without ears, so none could see it. The body's painted scalp
+  ends two centimetres over the ears as well, so with the line alone mended, bare skin would have shown between the hairs.
+- **Fix**: the line passes 8 mm over the ear and comes down before and behind it; the head is painted in the hair's colour up to
+  that line, skin or painted scalp alike (`build_person`); short hair is trimmed at the line (`past_mm`), and a strip is never
+  wider than it is long.
+- **Test**: `the_hairline_goes_round_the_ear`, on the head people have, `the_head_is_painted_up_to_grown_hairs_line`
+  (src/engine/animation_look_tests.rs) and `short_hair_is_trimmed_at_the_hairline` (crates/humanity-animation/src/hair.rs).
+
+## BUG-NEW-33: with more than 40 near people allowed, the game ended (FIXED 2026-12-25, found 2026-12-25)
+
+- **Found**: by measuring a crowd with `near_cap: 48` in `data/characters/characters.ron` (the game ships with 16).
+- **Cause**: all near bodies lie in one buffer, bound whole. 48 of them are 159 MB; the graphics card binds 128 MB at a time
+  ("Buffer binding 1 range 158929344 exceeds `max_*_buffer_binding_size` limit 134217728"), and that ends the game.
+- **Fix**: `near_cap_that_fits` (src/engine/animation.rs) holds the number to what the card binds; the log says so.
+- **Test**: `as_many_near_people_as_the_card_binds` (src/engine/animation_look_tests.rs).
+
+## BUG-NEW-34: fair hair was dark and striped at noon (FIXED 2026-12-25, found 2026-12-25)
+
+- **Found**: by turning the shade up close off beside a man with fair hair: his hair was fair without it and dark brown with it.
+- **Cause**: that pass (`assets/shaders/near_shade.wgsl`) sees the single hairs beside a hair as solid walls and took up to all of
+  the light from everywhere away between them. Light passes between hairs and through them, and a hair deep in its lock was
+  darkened already.
+- **Fix**: hair hands the pass less of its light to dim, the less the fairer it is (80-fragment-shared.wgsl).
+
+## BUG-NEW-35: the ship's roof mirrored red, and single hairs were gone, once the lamps' shadows were joined (FIXED 2026-12-25, found 2026-12-25)
+
+- **Found**: in the first pictures of people joined with the ship.
+- **Cause**: two readers of tables that the join had moved. The reflections looked the ground up in the shadow table's old row for
+  the ring; and a hair's vertex shader did not hand on two values that the shared surface shader had begun to read.
+- **Fix**: one function says which row is the ring's (`ring_wide_view`, 80-fragment-shared.wgsl), used by the reflections too;
+  `strands_vs.wgsl` hands on both values.
+- **Test**: `the_ground_it_mirrors_is_found_in_one_place` (src/renderer/reflect_tests.rs) and
+  `a_hair_hands_on_all_a_surface_reads` (src/renderer/strands_tests.rs).
+
+## BUG-NEW-36: skin glittered from a few steps away (FIXED 2026-12-25, found 2026-12-25)
+
+- **Found**: in the same pictures: bright dots on foreheads and noses that changed with every picture.
+- **Cause**: a pore narrower than a pixel was drawn at its full depth in whichever pixel it fell into.
+- **Fix**: one smaller than two pixels is drawn wider and shallower by as much (88-skin-relief.wgsl).
+- **Test**: `a_pore_smaller_than_a_pixel_is_wider_and_shallower`.

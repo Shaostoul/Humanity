@@ -150,6 +150,7 @@ pub(crate) fn stand(list: &[PhotoPerson], me: (Vec3, Vec3, f32), eye: Vec3, lib:
             skin: colours.map(|c| c.skin),
             hair: colours.map(|c| c.hair),
             eyes: colours.map(|c| c.eyes),
+            iris: None,
             outfit: None,
             up,
             crouch: false,

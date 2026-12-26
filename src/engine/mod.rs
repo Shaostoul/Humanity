@@ -160,6 +160,8 @@ pub mod music;
 /// Characters on screen: every humanoid as one skinned, animated body (character animation rung
 /// 1, 2026-11-08, crates/humanity-animation and renderer/skinning.rs).
 pub mod animation;
+pub(crate) mod eyes;
+pub(crate) mod single_hairs;
 /// The dev crowd walking somewhere on the navigation mesh, through doors, round furniture and each
 /// other (crowd navigation rung 1, 2026-11-13, docs/design/crowd-navigation.md).
 pub mod crowd_walk;
@@ -200,6 +202,7 @@ pub mod talk;
 /// The garments' textures read off the frame and packed for the character materials (the look,
 /// 2026-11-09).
 pub mod look_textures;
+pub mod shared_clothes;
 /// The game's one-shot sounds on the volume slider each belongs to, and the volumes' push (BUG-265).
 pub mod sfx;
 pub mod home_spawn;
@@ -258,6 +261,10 @@ pub(crate) mod photo_mode;
 /// Moving house: the home goes to another address on the ship (2026-12-23).
 pub(crate) mod home_address;
 pub(crate) mod photo_people;
+/// Your own see-through body, while you are outside yours (2026-12-26).
+pub mod ghost;
+pub mod ghost_skin;
+pub mod ghost_smoke;
 /// The pictures a person takes: their folder, their names, the screenshot key (2026-12-24).
 pub(crate) mod pictures;
 /// The play journal's frame half (2026-10-24): a mark's picture through the renderer, and what the

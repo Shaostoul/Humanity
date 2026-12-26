@@ -5301,6 +5301,14 @@ Before this the 3D world had no anti-aliasing at all: every edge stair-stepped a
 - Dev page > Image: the motion target, the history's weight and the responsive mask drawn in place of the picture. Showcase: `taa` ("off", "temporal", "auto"; "off" is the red twin), `taa_view` (0 to 3), `taa_reset`. A rig window capture resets the history and waits `taa::SETTLE_FRAMES` resolved frames (the deterministic capture mode).
 - Design: `docs/design/renderer-roadmap.md` sections 2, 3 and 12 (rung 1a as built); engine rules: `docs/ai/renderer.md` (Temporal anti-aliasing)
 
+### Reflections on every glossy surface (renderer roadmap rungs 3a and 3b, 2026-12-22)
+Before this a tiled floor, a painted panel, a chrome tap or a wet rock was lit as chalk: lamps and the Sun left bright spots on it and nothing else showed in it. Now every opaque surface mirrors what is round it, as much as it is smooth.
+- What shows: indoors the room with the furniture in it, from a picture taken again and again from its middle; on the ship's open deck the land overhead and the ground; on a planet the sky, its bright side toward the Sun, and the ground's light from below
+- How: the opaque passes write one more target (`Rg32Uint`: normal, roughness, mirror colour, openness), and one full-screen pass adds the light; the sky comes from a small cube made each frame from the sky's picture. `renderer/reflect.rs`, `renderer/sky_cube.rs`, `renderer/room_capture.rs`, `96-reflect.wgsl`, `sky_cube.wgsl`, `room_capture.wgsl`
+- Settings > Graphics > Light and sky > **Surface reflections** (Off, Low, Medium, High; `data/gui/reflection_levels.json`), each level's rooms, sharpness and video memory beside it and the measured time; showcase `reflections` with a level's id, or "auto"
+- Not yet: people and hills in a reflection (rung 3c), and see-through glass and water, which keep their own
+- Design: `docs/design/renderer-roadmap.md` (rungs 3a and 3b as built); the frame: `docs/design/render-frame.md`
+
 ### Mirrors: a real planar reflection, you included (2026-11-21)
 The operator asked whether a player running in front of the bedroom's mirror would see their model; it was a wall screen showing the Profile page. A machine def with a `mirror` (data: `MachineDef::mirror`, any piece in any catalog; face, frame inset, the glass's tint) is now real glass. While a mirror is in view the scene is drawn a second time from the eye reflected in the glass's plane, through Kooima's generalized perspective projection whose near plane is the glass (everything behind the glass clipped, the glass's corners on the texture's corners, the view a proper rotation so every pipeline draws it unchanged), into a texture sized to the glass on screen; the glass turns the reflection's tone-mapped colour back into light and tints it. One mirror reflects at a time, the nearest in view (in front of its glass, in the frustum, within 15 m, not hidden by the home's walls and floors); others show plain silvered glass; nothing is drawn while none is in view. The reflection shows the room, other players and the crew, and the player's own body whole in first person (the unfolded twin the shadow maps use, the eye's folded copy left out; with "Show my body in first person" off, the body is posed for the glass alone).
 - The bedroom (both homestead households): `standing_mirror_1` is a mirror in a walnut frame (E still opens the look editor); the Profile page moved to its own wall screen beside it, `profile_screen_1` (the east wall south of the mirror, 1.2 m up).
@@ -5404,11 +5412,17 @@ An effect either streams (`spawn_rate`) or goes off all at once (`burst`: the ex
 
 ### Effect files (2026-12-22)
 An effect is a text file, `data/effects/<name>.ron`: layers on a timeline, each one particles, a glowing surface (ball, dome, tube, box, sheet, disc or ring), a beam or a bolt of lightning, a trail, a bend of the picture behind it (a shockwave, hot air, a pull), a thick smoke with tiny stars that comes off all of the skin, trails who moves and runs down to the feet of who stands (`star_smoke`), a wave of pressure that pushes smoke away, a look for whoever stands in it, a light, or a sound. Save the file and the effect changes on the spot. `data/effects_when.ron` says what in the game starts which: a burning campfire, a machine being welded together, a door broken in an attack being mended, a running air stone, a car driving, an explosion, eating, waking after a death, a teleporter's two ends, and every ability by its own name, by the harm it does or by its kind.
-- Safety no file can get round: at most three flashes a second on the whole screen, all effects counted together (`src/renderer/flash_guard.rs`); every file names what it is with Reduce motion on, and one that does not is refused.
+- Safety no file can get round: at most three flashes a second on the whole screen, all effects counted together (`src/renderer/flash_guard.rs`); every file names what it is with Reduce motion or Soften flashes on, and one that does not is refused.
 - Never sent over the network: each computer draws what it knows happened.
 - Native: `src/renderer/effect_player.rs`, `src/renderer/effect_shapes.rs`, `src/renderer/effect_bend.rs`, `src/renderer/smoke.rs`, `src/engine/effects.rs`. Native only: the website has no 3D world.
 - Data: `data/effects/` (README.md there says what each line means), `data/effects_when.ron`
 - Not yet: abilities that neither harm, heal nor build are refused by the ability system, so shields, summonings and blinks are seen on the row only; nothing in the game makes the ship jump, so `ship_jump` is too.
+
+### Waking in a burst of light, and Soften flashes (2026-12-25)
+From a death until you wake, what you see dims as at the edge of sleep and never goes out. You wake in a burst of white light that clears into the room, and whoever stands near by sees you flare at the respawner. Settings, Basics, Soften flashes makes that burst, lightning and every other bright flash of the game come up slowly and gently (Reduce motion does so too).
+- Data, read live: `data/effects/asleep.ron`, `data/effects/awakening.ron`, and the looks `asleep` and `waking` in `data/looks.ron`
+- Native: `src/engine/effects.rs`, `src/gui/settings_state.rs` (`soft_light`), `src/gui/pages/hud.rs` (`draw_death_screen`); the relay only says `woke` in the join it already sends. Native only: the website has no 3D world.
+- Design: docs/design/game-setting-and-intro.md, section 2.1
 
 ### Looks, and a line round what you can use (2026-12-22)
 Settings, Graphics, Look shows the whole world as a cartoon, a comic, a pencil sketch, a painting, a blueprint, big pixels, an old film or screen, in black and white, through night glasses, or by warmth (people, animals, fires and running machines glow, in the dark too). The menus stay as they are. Outline what you can use draws a line round the thing the use key would work on, and round everything in reach while Tab is held.
@@ -5493,7 +5507,7 @@ A lake on the map is water you can look into, like the sea: its bottom shows nea
 - Design: docs/design/water-rendering.md 2.8
 
 ### Lightning and Thunder (2026-12-23)
-In a storm the clouds light up from inside, a bolt strikes now and then, and for a moment the land, the sea and the rain are lit. The thunder comes three seconds later for every kilometre: a crack from near by, a long roll from far off, made from the very channel that flashed. Never more than three flashes a second; with Reduce motion on the clouds only glow and fade. Settings > Graphics > Lightning in storms.
+In a storm the clouds light up from inside, a bolt strikes now and then, and for a moment the land, the sea and the rain are lit. The thunder comes three seconds later for every kilometre: a crack from near by, a long roll from far off, made from the very channel that flashed. Never more than three flashes a second; with Reduce motion or Soften flashes on the clouds only glow and fade. Settings > Graphics > Lightning in storms.
 - Native: `src/engine/lightning.rs`, `src/renderer/lightning.rs`, `crates/humanity-core/src/audio/thunder.rs`
 - Shaders: `assets/shaders/lightning.wgsl`; `flash_on` in `assets/shaders/pbr/08-sky-light.wgsl`
 - Data: `data/weather/lightning.ron` (reloads live)
@@ -5535,9 +5549,9 @@ The soft dark that says where a thing stands: in corners, under furniture, along
 - Design: docs/design/near-shade.md
 
 ### Skin, Cloth, Paint and Eyes (2026-12-23)
-People stop looking like painted plaster. Light soaks into skin, so shade on a face has a soft red edge and an ear glows with the Sun behind it. Cloth catches light along its edges, polished shoes and a car's paint have a clear shine over their colour, and an eye has an iris set back behind a clear, wet front, with a pupil that opens in the dark. A material names a row in a data file. Settings > Graphics > Skin, cloth and paint turns it off.
+People stop looking like painted plaster. Light soaks into skin, so shade on a face has a soft red edge and an ear glows with the Sun behind it. Cloth catches light along its edges, polished shoes and a car's paint have a clear shine over their colour, and an eye has an iris set back behind a clear, wet front, with a pupil that opens in the dark. A material names a row in a data file. Under the ship's street lamps too, where the lit paving also sends its light back up onto a chin and the underside of things. Settings > Graphics > Skin, cloth and paint turns it off.
 - Native: `src/renderer/surface_finishes.rs`
-- Shaders: `assets/shaders/pbr/88-surface-finishes.wgsl`
+- Shaders: `assets/shaders/pbr/88-surface-finishes.wgsl`, `87-street-lamps.wgsl`
 - Data: `data/materials/surface_finishes.ron` (reloads live)
 - Design: docs/design/surface-finishes.md
 
@@ -6804,9 +6818,11 @@ for hair style, brows and lashes; the wardrobe lists the MakeHuman garments. The
 players when Done is pressed, at most once every 10 seconds, read through one clamping reader at
 the relay and in the app (unknown sliders, garments and cosmetics dropped, values clamped, counts
 capped), and passed only to players who can see you. Middle bodies keep the shared body with its shape
-on the GPU. Settings > Controls > Crouch: Hold or Toggle. **Garment textures (2026-11-10)**: each garment's
+on the GPU, in the same clothes and shoes since 2026-12-25 (the shared wardrobe, below). Settings > Controls > Crouch: Hold or Toggle. **Garment textures (2026-11-10)**: each garment's
 texture is packed and BC7-encoded at conversion time by our own encoder (a DDS beside its source
-PNGs, a quarter of the uncompressed memory), and lives in a slot of a GARMENT TEXTURE POOL (one array
+PNGs, a quarter of the uncompressed memory; since 2026-12-25 the T-shirts, joggers and business suit, which had no folds in
+their relief, have folds worked out by letting their cloth hang: `scripts/gen-cloth-folds.js`, `scripts/lib/cloth-folds.js`,
+`scripts/cloth-folds.json`, tests `scripts/tests/cloth-folds.test.js`), and lives in a slot of a GARMENT TEXTURE POOL (one array
 texture per slot shape, allocated once, slots handed from garment to garment as people come and go,
 sized from the near tier's cap; a full pool makes a newcomer wait in its mean colour, never an
 allocation on the frame). Settings > Graphics > Garment textures (levels as data since 2026-11-10,
@@ -6827,6 +6843,11 @@ newcomer takes the room of a person out of the near tier (one whose room alone f
 longest out), and when the free room is in
 pieces the people near are packed down one a frame; a mesh past the plan is drawn with the shared
 body and logged. Its memory shows under the garment textures in Settings > Graphics.
+**The shared wardrobe (2026-12-25; `docs/design/character-animation.md` section 16)**: everybody past the near tier wears real
+clothes and shoes too, where until then they were painted on the body: each garment is sewn once for a body with the body's own
+shape targets, and all who wear it draw the same points; the body under the clothes is not drawn. Code:
+`crates/humanity-animation/src/wardrobe.rs`, `src/engine/shared_clothes.rs`, `src/renderer/skin_wardrobe.rs`; showcase verb
+`shared_clothes` 0 paints them again.
 **Muscles and photographed skin (2026-12-24; `docs/design/bodies-from-bones.md`)**: the character page's Muscles
 group has a slider for each of thirteen muscle groups (neck, neck to shoulders, shoulders, chest, back, belly, front
 and back of the upper arms, forearms, bottom, front and back of the thighs, calves), both sides together or each side
@@ -6841,8 +6862,19 @@ sliders are on both bodies. Data: `data/characters/suit.ron`, `assets/models/cha
 (`scripts/lib/suit-shape.js`, `scripts/lib/suit-picture.js`).
 **Hair from a recipe (2026-12-25; `docs/design/bodies-from-bones.md`)**: eight hairstyles grown on the wearer's own head, over their
 collar and shoulders, from a text file (`data/characters/hair.ron`): long and straight, long waves, ringlets, afro, short coils, side
-parting, bob, fringe; the character page's Hair group changes length, curl, fullness, frizz, parting and hairline. Code:
+parting, bob, fringe; the character page's Hair group changes length, curl, fullness, frizz, parting and hairline. An afro and short coils are made of
+springs a few millimetres wide, in the picture and, for whoever stands close, hair by hair. Code:
 `crates/humanity-core/src/hair_recipe.rs`, `crates/humanity-animation/src/hair.rs`, `scripts/gen-hair-sheet.js`.
+**Hair and lashes hair by hair (2026-12-25; `docs/design/bodies-from-bones.md`, "Single hairs up close")**: whoever stands within about
+two metres has them drawn as thin ribbons the graphics card makes from the hair's strips; Settings > Graphics > Single hairs (Off,
+Some, Full), showcase verb `single_hairs`. Code: `crates/humanity-animation/src/strands.rs`, `lashes.rs`,
+`src/engine/single_hairs.rs`, `src/renderer/strands.rs`, `assets/shaders/strands_vs.wgsl`; data: `single` and `lashes` in `hair.ron`.
+**A face that lives (2026-12-25; `docs/design/character-animation.md` section 20)**: people near you blink, look about, now and then meet your eye,
+and the corners of their mouths move; worked out on each computer, nothing over the network. Eyes have an iris of fibres with a
+dark rim, a pupil that opens in the dark, and a wet front that mirrors the room. Code: `crates/humanity-animation/src/face.rs`,
+`eyes.rs`, `src/engine/eyes.rs`; data: `face` in `characters.ron`.
+**Skin from close (2026-12-25; `docs/design/surface-finishes.md`)**: pores, fine lines and creased lips within about a metre, no picture
+needed. Code: `assets/shaders/pbr/88-skin-relief.wgsl`; data: `relief` in `surface_finishes.ron`.
 **A wall of faces to start from (2026-12-25; `docs/design/bodies-from-bones.md`)**: the look editor offers 63 made-up people from 18
 parts of the world, in a new order each time; one click starts from somebody, up to four are mixed like a family ("Another mix"
 gives a sibling), and face, skin, hair and body are taken each on its own. A new character starts as anybody of them. From a text
@@ -6871,7 +6903,7 @@ talking with small gestures when somebody faces them. The fighter's stance is fo
   `assets/models/characters/makehuman/` (base files, details, garments with their source textures and
   their BC7 `<id>.dds`, `LOOK-SOURCE.md` with each texture's quality), the encoder scan
   `docs/reference/research/2026-11-10-bc7-encoders/`
-- Dev: showcase verbs `own_mesh`, `covers`, `soles`, `garment_textures`, `look_detail`, `look_wear`,
+- Dev: showcase verbs `own_mesh`, `covers`, `soles`, `garment_textures`, `shared_clothes`, `look_detail`, `look_wear`,
   the `lineup` verb's `d:`, `hair=`, `wear:`; vantages `anim-look-face-{female,male}`,
   `anim-look-covers-off`, `anim-shoes` and `anim-shoes-soles-off` (the shod foot probe and its red
   twin), `anim-stairs-soles-off`, `anim-crowd-near-look-off`; costs

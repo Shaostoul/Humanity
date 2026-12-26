@@ -1623,8 +1623,7 @@ fn carry_with_home(state: &mut EngineState, mv: HomeMove) {
         // Its figure keeps facing the way it did: every part goes as far as the stage does.
         let delta = mv.point(b) - b;
         state.avatar_base += delta;
-        let start = state.avatar_obj_start.min(state.placeholder_objects.len());
-        for o in state.placeholder_objects[start..].iter_mut() {
+        for o in state.avatar_objects.iter_mut() {
             o.2 += delta;
         }
     }

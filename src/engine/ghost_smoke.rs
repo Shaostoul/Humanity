@@ -1,0 +1,57 @@
+//! THE SMOKE OF A GHOST (2026-12-26, docs/design/visual-effects.md, section 3b; the operator: "Let's have all the skin surface be the
+//! emitters"): what `you` in data/effects_when.ron has for "ghost" is played for as long as there is one, and comes off the
+//! thousand points of its skin.
+//!
+//! It hangs on the ghost's eyes, in the scene's own metres, and is told the ghost's own way and pace, never how fast it truly goes.
+//! When the ghost has gone no more comes off, and what hangs in the air lives its life: the wave of waking finds it there.
+
+use crate::engine::ghost::{SkinPoint, IN_ITS_HEAD_M};
+use crate::engine::state::EngineState;
+use crate::renderer::effect_player::Place;
+use crate::renderer::smoke::{from_own_eyes, Flight, Skin};
+
+/// Less of the ghost than this gives off none.
+const THERE: f32 = 0.05;
+
+/// What comes off each point of it: seen with its own eyes, not the thick smoke right before them.
+fn skin(points: &[SkinPoint], own_eyes: bool) -> Vec<Skin> {
+    let gives = |p: &SkinPoint| if own_eyes { from_own_eyes(p.at, p.there) } else { [p.there; 2] };
+    points.iter().map(|p| Skin { at: p.at, out: p.out, moves: p.moves, gives: gives(p) }).collect()
+}
+
+/// After the ghost stands in this frame.
+pub(crate) fn follow(state: &mut EngineState) {
+    let (seen, points, fx) = (state.ghost.seen, &state.ghost.skin, &mut state.effects);
+    let seen = seen.filter(|s| s.there > THERE && !points.is_empty());
+    let effect = fx.while_you_are("ghost").filter(|_| seen.is_some());
+    let was = fx.of_ghost.take().filter(|(_, id)| fx.player.is_playing(*id));
+    let same = was.is_some() && was.as_ref().map(|w| &w.0) == effect.as_ref();
+    if let Some((_, id)) = was.as_ref().filter(|_| !same) {
+        fx.player.end(*id);
+    }
+    let (Some(seen), Some(effect)) = (seen, effect) else { return };
+    let flies = Flight { way: seen.way, pace: seen.pace, up: seen.up, feet: seen.feet };
+    let place = Place { flies: Some(flies), ..Place::render(state.camera.position + seen.eyes_from_camera, seen.up) };
+    let Some(id) = was.filter(|_| same).map(|w| w.1).or_else(|| fx.player.play(&effect, place)) else { return };
+    fx.player.move_to(id, place);
+    fx.player.comes_off(id, skin(points, seen.eyes_from_camera.length() < IN_ITS_HEAD_M));
+    fx.of_ghost = Some((effect, id));
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use glam::Vec3;
+
+    /// From outside all of its skin smokes, as much as it is there; from its own eyes the wisps come off what is seen of its arms and
+    /// the thick smoke off the rest, but none right at the eyes.
+    #[test]
+    fn its_skin_smokes_from_outside_and_from_within() {
+        let point = |x: f32, y: f32, z: f32, there: f32| SkinPoint { at: Vec3::new(x, y, z), out: Vec3::Y, moves: Vec3::ZERO, there };
+        assert_eq!(skin(&[point(0.0, -0.5, 0.0, 0.6)], false)[0].gives, [0.6, 0.6]);
+        let points = [point(0.1, -0.2, -0.6, 1.0), point(0.0, -0.6, 0.1, 0.0), point(0.0, -0.1, 0.0, 0.0)];
+        let within: Vec<_> = skin(&points, true).iter().map(|s| s.gives).collect();
+        assert!(within[0][1] == 1.0 && within[0][0] == 0.0, "the hand gives {:?}", within[0]);
+        assert_eq!(within[1..], [[1.0, 0.0], [0.0, 0.0]], "the belly, and what is at the eyes");
+    }
+}

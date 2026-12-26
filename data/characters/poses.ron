@@ -50,7 +50,7 @@
         left_hand: (palm: (0.0, 1.0, 0.0), fingers: (-0.3, 0.0, 1.0), grip: "flat"),
         right_hand: (palm: (0.0, 1.0, 0.0), fingers: (0.3, 0.0, 1.0), grip: "flat"),
         rests: Lowest(0.0), stands_on: [Left, Right], looks_at_you: true,
-        holds: (thing: "plywood_crate", wide_m: 0.36, at: (0.0, 0.205, 0.12))),
+        holds: (thing: "plywood_crate", wide_m: 0.36, at: (0.0, 0.205, 0.145))),
 
     (id: "sit_on_a_step", from: (clip: "sit_idle"),
         bends: { "spine": (22.0, 0.0, 0.0), "chest": (8.0, 0.0, 0.0), "neck": (-16.0, 0.0, 0.0) },

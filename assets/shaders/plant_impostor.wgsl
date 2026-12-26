@@ -86,7 +86,9 @@ struct CameraUniforms {
     // HASHED ALPHA (renderer roadmap rung 1b, renderer/hashed_alpha.rs): x = the jitter phase (0 to
     // 7), y = 1 while hashed alpha replaces the hard cutouts and the hair's blended fringe (the
     // main view's colour passes under Temporal; 0 in the shadow passes and the off-screen views),
-    // z = how much finer than the pixels it is drawn in the world is shown (render_scale.rs; 0 at Native).
+    // z = how much finer than the pixels it is drawn in the world is shown (render_scale.rs; 0 at Native),
+    // w = 1 while the reflections pass follows this one (renderer/reflect.rs): the main view with
+    // Reflections on, under every Anti-aliasing choice.
     taa_hash: vec4<f32>,
     // THE SUNLINE (ship generator rung 3, 2026-12-19; renderer/camera.rs `ring_light`): row 0 = the
     // point of a ring's axis nearest the camera (render frame), w = 1 while the camera is inside a
@@ -289,6 +291,8 @@ struct ImpostorOut {
     @location(1) motion: vec4<f32>,
     // Too far off for the near shade (near_shade.wgsl).
     @location(2) near: vec2<u32>,
+    // The surface target (00-bindings-vertex.wgsl `Surf`): a leaf leaves the reflections nothing to add.
+    @location(3) surf: vec2<u32>,
     @builtin(frag_depth) depth: f32,
 };
 
@@ -388,6 +392,7 @@ fn fs_impostor(in: VsOut) -> ImpostorOut {
     // The mark, as frag_tail sets it: 5 where the sunlight was held back.
     let held = sun_shown(key.w) < key.w && dot(lo, vec3<f32>(1.0)) > dot(color - lo, vec3<f32>(1.0));
     out.motion = vec4<f32>(taa_motion(cur.xyw, prev.xyw), 0.0, select(1.0, 5.0, held));
+    out.surf = vec2<u32>(0u);
     out.depth = clamp(cur.z / max(cur.w, 1.0e-6), 0.0, 1.0);
     return out;
 }

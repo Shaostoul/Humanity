@@ -11,6 +11,6 @@ Our own drawing, under **CC0 1.0 Universal** (https://creativecommons.org/public
 
 8 columns of hairs, 1024 texels a half (the strands with their cover, and how far they wind), every level down to 4,
 BC7 (sRGB) by our own encoder. Level 0 against its source, peak signal-to-noise ratio in dB (about 40 and over is
-hard to tell apart): colour 40.26, cover 37.89.
+hard to tell apart): colour 38.73, cover 36.34.
 
-- `assets/models/characters/hair/strands.dds` SHA-256 `b328c728619cdc26e61808b43ff97bf6f3dd077b82aa410685bb626376063212`
+- `assets/models/characters/hair/strands.dds` SHA-256 `33260b021e35420d870a8bd756f305b78b2bf6b5b2066c632b9b3ca7392fed42`

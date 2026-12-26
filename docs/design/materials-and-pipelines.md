@@ -97,8 +97,8 @@ A material's type is `material.params.z` (group 2), tested in half-open bands at
 | 22 | baked bark | Vegetation | |
 | 23 | grass strand (instanced) | Grass | per-instance data on vertex slot 1; `params.w` 1: a patch of a lawn aboard, a copy (`is_lawn`, `src/engine/lawns.rs`) |
 | 24 | in-world screen | Surface | `params.w` brightness; `params2.y = 1` is a mirror's glass |
-| 25 | character clothes, shoes, hats | Surface | `params2.x > 0.5`: a character pack texture (colour left, normal map right); `params2.y` the normal map on |
-| 26 | card hair, brows, lashes | Surface | as 25, plus `params2.z` the alpha cut (its sign picks the opaque core or the blended fringe) and `params2.w` the texture's mean luminance |
+| 25 | character clothes, shoes, hats | People | `params2.x > 0.5`: a character pack texture (colour left, normal map right); `params2.y` the normal map on |
+| 26 | card hair, brows, lashes | People | as 25, plus `params2.z` the alpha cut (its sign picks the opaque core or the blended fringe) and `params2.w` the texture's mean luminance |
 | 27 | frosted film (a fruiting tent's cover) | Surface | `params2`: diffuse transmission, light transmittance, scatter spread, blur reach |
 | 28, 29 | the ship seen from outside: flat zone colours, and its look | Surface | [ship-generator.md](ship-generator.md), `src/engine/zone_view.rs` |
 | 30 | a model with its own metal, gloss and relief (2026-12-22) | Surface | the colour picture's alpha is how open the spot is; binding 11 holds relief x, relief y, roughness, metal, and where it glows in a second layer; `params2.x = 1` with a relief, `params2.yzw` the light it gives off; `base_color.a` under 1 is clear glass. [blender-models.md](blender-models.md) section 3 |
@@ -120,7 +120,8 @@ So the type space is cut into **classes** (`pipeline.rs:2714` `ShaderClass`), ea
 
 | Class | Entry | Types | Opaque? |
 |---|---|---|---|
-| Surface | `fs_surface` | 0 to 11, 17, 18, 19, 24 to 27, and any type no other class claims | yes |
+| People | `fs_people` | 25, 26 (since 2026-12-25; the only entry that keeps `HAS_FINISHES`: in the walls' entry it cost 2.4 ms with nobody in sight) | yes, and the fringe of card hair blended |
+| Surface | `fs_surface` | 0 to 11, 17, 18, 19, 24, 27 to 30, and any type no other class claims | yes |
 | Terrain | `fs_terrain` | 12 | yes |
 | Vegetation | `fs_vegetation` | 20 to 22 | yes |
 | Grass | `fs_grass` | 23 | yes |
@@ -167,7 +168,7 @@ defaulting to `true` (`check_permutation_switches`).
 
 `PSO_REGISTRY` (`pipeline.rs:2938`) names every pipeline compiled from a class entry or `fs_shadow`:
 its label, class, entry and dead switches. A builder asks the registry for its constants and entry by
-label, and an unregistered label panics at start. The 18 rows:
+label, and an unregistered label panics at start. The 23 rows:
 
 | Label | Class | Entry | State | Built by |
 |---|---|---|---|---|
@@ -178,6 +179,9 @@ label, and an unregistered label panics at start. The 18 rows:
 | PBR-lite Vegetation Render | Vegetation | `fs_vegetation` | opaque | same |
 | PBR-lite Grass Render | Grass | `fs_grass` | opaque | same |
 | PBR-lite Grass Depth | none | `fs_grass_depth` | opaque, every colour write off, a hair farther off (`GRASS_BIAS`): the lawns' blades for their depth, before they are lit | same |
+| PBR-lite People Render | People | `fs_people` | opaque: skin, eyes, clothes, hair | same |
+| PBR-lite People Transparent | People | `fs_people` | transparent: the fringe of card hair where no smoothing over time draws it | same |
+| PBR-lite Hair Depth | none | `fs_hair_depth` | opaque, every colour write off, a hair farther off (`HAIR_BIAS`): hair's strips and cards for their depth, before people are lit | same |
 | PBR-lite Water Transparent | Water | `fs_water` | transparent (the sea from orbit) | same |
 | PBR-lite Water Overlay | Water | `fs_water` | overlay (the sea while `water_depth_write` holds) | same |
 | PBR-lite Shell Transparent | Shell | `fs_shell` | premultiplied blend | same |
@@ -186,13 +190,15 @@ label, and an unregistered label panics at start. The 18 rows:
 | Sun Shadow Alpha | none | `fs_shadow` | as above, with cutouts | same |
 | Patch Batch Render | Terrain | `fs_terrain` | opaque, batch module | same |
 | Patch Batch Shadow | none | `fs_shadow` | sun shadow, batch module | same |
-| PBR-lite Skinned Surface Render | Surface | `fs_surface` | opaque, skinned module | `build_skinned_surface_pso` (`pipeline.rs:1758`, from `skinning.rs` `spawn_vs_pso`) |
+| PBR-lite Skinned Surface Render | People | `fs_people` | opaque, skinned module | `build_skinned_surface_pso` (`pipeline.rs:1758`, from `skinning.rs` `spawn_vs_pso`) |
 | Skinned Shadow | none | none | depth only, into the shadow maps | beside it |
 | Skinned Shadow Alpha | none | `fs_shadow` | cutouts | beside it |
+| Single Hairs Depth | none | `fs_strand_depth` | depth only, single hairs of somebody close | `build_single_hairs_pso` (from `strands.rs`) |
+| PBR-lite Single Hairs Render | People | `fs_people` | where that depth stands, no depth write | beside it |
 
 (Every label ends in " Pipeline" in the code.) Beside the registry:
 
-- **The shadow atlas twins** (`ATLAS_TWINS`, `pipeline.rs:2503`): the eight rows that keep
+- **The shadow atlas twins** (`ATLAS_TWINS`, `pipeline.rs:2503`): the eleven rows that keep
   `HAS_SHADOW_ATLAS` live each have a twin with it compiled out, installed while Room light shadows
   is Off and built on a background thread when the level crosses Off (`Pipeline::want_shadow_atlas`).
   A start builds only the variant asked for.
@@ -200,7 +206,7 @@ label, and an unregistered label panics at start. The 18 rows:
   pipelines (`fs_cloud_screen`, `fs_cloud_light_bake`, `fs_cloud_profile_bake`,
   `fs_cloud_profile_mip`, `fs_cloud_profile_calib`, `fs_cloud_profile_calib_reduce`) and the emission
   pass (`fs_emission_pass`). The test `every_megashader_pso_builder_asks_the_registry` lists them.
-- **At start**, `Pipeline::new` compiles 20 pipelines side by side on threads with 64 MiB stacks
+- **At start**, `Pipeline::new` compiles 23 pipelines side by side on threads with 64 MiB stacks
   (`COMPILE_STACK_BYTES`) and leaves the cloud pair (Cloud Transparent and the cloud march) to a
   background thread; the frame draws no clouds until `poll_deferred_pipelines` installs them.
 
@@ -225,7 +231,9 @@ binding slot by necessity. The layouts are made once in `Pipeline::new` (`pipeli
 **Group 1, the object.** For the classic module, one `ObjectUniforms` (model, normal matrix, last
 frame's model: 192 bytes) at a dynamic offset in a buffer of 256-byte slots (`MAX_OBJECTS` 16,384).
 The terrain-batch module binds one 64-byte rotation instead (`patch_bind_group_layout`), the skinned
-pipelines their own group 1, and the emission pass its own (uniform plus scene depth).
+pipelines their own group 1, the emission pass its own (uniform plus scene depth), and the reflections
+pass its own (bindings 3 to 10: uniform, scene depth, surface target, motion, sky cube, sampler, which
+room has which picture, the rooms' pictures).
 
 **Group 2, the material:** one `MaterialUniforms` (`base_color`, `params` = metallic, roughness,
 type, emissive or per-type data, `params2` = per-type data), vertex and fragment.
@@ -284,6 +292,8 @@ Besides the 22 parts, these files under `assets/shaders/` are loaded, each by th
 | `cloud_resolve.wgsl` | `cloud_resolve.rs` | cloud accumulation |
 | `cloud_composite.wgsl` | `cloud_composite.rs` | cloud composite |
 | `sky_view_lut.wgsl` | `sky_view.rs` | the sky-view table |
+| `sky_cube.wgsl` | `sky_cube.rs` | the sky as a cube with a mip for each roughness (compute) |
+| `room_capture.wgsl` | `room_capture.rs` | a room's picture filtered for each roughness (compute) |
 | `film_blur.wgsl` | `film_blur.rs` | the colour pyramid behind a film (compute) |
 | `shadow_atlas_instanced.wgsl` | `local_shadows.rs`, `shadow_gpu.rs` | the atlas fast path and plain draw sets |
 | `shadow_atlas_cutout.wgsl`, `shadow_atlas_sway.wgsl` | `shadow_gpu.rs` | card-hair and swaying draw sets |

@@ -19,6 +19,9 @@ pub const SLIDERS: [(&str, &str, &str); 6] =
 pub struct HairRecipe {
     pub sheet: Sheet,
     pub head: Head,
+    pub single: Single,
+    pub lashes: Lashes,
+    pub moves: HairMoves,
     pub sliders: Reach,
     pub curls: Vec<Curl>,
     pub styles: Vec<HairStyle>,
@@ -37,6 +40,126 @@ pub struct Sheet {
     pub colour: (f32, f32, f32),
 }
 
+/// Single hairs, for whoever stands close (docs/design/bodies-from-bones.md, "Single hairs up close"): the file says
+/// what each number does.
+#[derive(Debug, Clone, PartialEq, Deserialize)]
+pub struct Single {
+    pub near_m: f32,
+    pub gone_m: f32,
+    pub hair: Strand,
+    pub lashes: Strand,
+    /// One for each column of the picture.
+    pub full: Vec<f32>,
+    pub springs: Springs,
+    pub levels: Vec<SingleLevel>,
+}
+
+/// What the hairs drawn from a strip are like.
+#[derive(Debug, Clone, PartialEq, Deserialize)]
+pub struct Strand {
+    pub cover: f32,
+    pub thick_mm: f32,
+    pub locks: f32,
+    pub gather: f32,
+    pub deep_mm: f32,
+    pub stray_mm: f32,
+    /// (their share, how many times as much they stray).
+    pub loose: (f32, f32),
+    pub ends: f32,
+    pub point: f32,
+}
+
+/// Hair that moves (docs/design/bodies-from-bones.md, "Hair that moves"): the file says what each number does.
+#[derive(Debug, Clone, PartialEq, Deserialize)]
+pub struct HairMoves {
+    pub on: bool,
+    pub from_cm: f32,
+    pub guides: u32,
+    pub piece_mm: f32,
+    pub most: u32,
+    pub held: f32,
+    pub stiff: f32,
+    pub rub: f32,
+    pub air: f32,
+    pub stir: f32,
+}
+
+/// Lashes grown out of the lids' edges.
+#[derive(Debug, Clone, PartialEq, Deserialize)]
+pub struct Lashes {
+    /// (a lashes garment, the longest upper ones, the longest lower ones).
+    pub long_mm: Vec<(String, f32, f32)>,
+    pub upper: LidLashes,
+    pub lower: LidLashes,
+}
+
+/// One lid's row of them.
+#[derive(Debug, Clone, PartialEq, Deserialize)]
+pub struct LidLashes {
+    pub strips: u32,
+    pub from: f32,
+    pub to: f32,
+    pub in_lid: f32,
+    pub turn: (f32, f32),
+    pub short: f32,
+    pub fan: f32,
+}
+
+impl Lashes {
+    /// The most strips the lids of both eyes may have together.
+    pub const MOST_STRIPS: u32 = 64;
+
+    /// How long the longest upper and lower ones of `id` are, metres; one the file does not name is like the first.
+    pub fn long(&self, id: &str) -> (f32, f32) {
+        let (_, up, low) = self.long_mm.iter().find(|l| l.0 == id).unwrap_or(&self.long_mm[0]);
+        (up * 0.001, low * 0.001)
+    }
+}
+
+/// A choice in Settings; its words are `graphics.single_hairs_choice.<id>` and `graphics.single_hairs_level.<id>`.
+#[derive(Debug, Clone, PartialEq, Deserialize)]
+pub struct SingleLevel {
+    pub id: String,
+    /// The most hairs in a strip; 0: no single hairs.
+    pub most: f32,
+    /// The most triangles of all heads in view together, in thousands.
+    pub thousand: u32,
+}
+
+/// What Settings starts with (a level of the file's; one it does not have is its last).
+pub const DEFAULT_SINGLE: &str = "full";
+
+impl Single {
+    /// The level `id` names, or the last, which has the most.
+    pub fn level(&self, id: &str) -> &SingleLevel {
+        self.levels.iter().find(|l| l.id == id).unwrap_or(&self.levels[self.levels.len() - 1])
+    }
+
+    /// How much of somebody's hair is single hairs when their head is `m` metres from the eye, as far as a plain view
+    /// shows it: all of it near, none far.
+    pub fn share(&self, m: f32) -> f32 {
+        let t = ((self.gone_m - m) / (self.gone_m - self.near_m).max(1.0e-3)).clamp(0.0, 1.0);
+        t * t * (3.0 - 2.0 * t)
+    }
+}
+
+impl Strand {
+    /// How many hairs a strip `wide_m` metres wide gets where a pixel is `pixel_m` metres wide: as many as cover it when
+    /// none is thinner than a pixel, up to `most` (a level's). Not a whole number: the last hair comes in by its width.
+    pub fn hairs(&self, most: f32, wide_m: f32, pixel_m: f32) -> f32 {
+        (self.cover * wide_m / (self.thick_mm * 0.001).max(pixel_m).max(1.0e-6)).min(most).max(1.0)
+    }
+}
+
+/// The levels Settings offers, as `data/characters/hair.ron` has them, read once a run; none when it cannot be read.
+pub fn single_levels() -> &'static [SingleLevel] {
+    static LEVELS: std::sync::OnceLock<Vec<SingleLevel>> = std::sync::OnceLock::new();
+    LEVELS.get_or_init(|| {
+        let text = std::fs::read_to_string(crate::storage::data_dir().join("characters/hair.ron")).ok();
+        text.and_then(|t| HairRecipe::parse(&t).ok()).map(|r| r.single.levels).unwrap_or_default()
+    })
+}
+
 /// Where hair grows on the base body, metres.
 #[derive(Debug, Clone, PartialEq, Deserialize)]
 pub struct Head {
@@ -47,15 +170,6 @@ pub struct Head {
     pub nape: f32,
     pub front: f32,
     pub back: f32,
-    pub ears: Ears,
-}
-
-#[derive(Debug, Clone, PartialEq, Deserialize)]
-pub struct Ears {
-    pub out: f32,
-    pub below: f32,
-    pub from: f32,
-    pub to: f32,
 }
 
 /// What the sliders do at their ends.
@@ -68,6 +182,32 @@ pub struct Reach {
     pub frizzier: f32,
     pub line_cm: f32,
     pub part_cm: f32,
+}
+
+/// Tight coils: springs too small for a strip's own line, in the picture and in the single hairs (the file says what each
+/// number does).
+#[derive(Debug, Clone, PartialEq, Deserialize)]
+pub struct Springs {
+    pub from: u32,
+    pub tall_mm: f32,
+    pub turns: f32,
+    pub round: f32,
+    pub side: Vec<u32>,
+    pub each: u32,
+    pub thick_mm: f32,
+    pub tip_mm: f32,
+}
+
+impl Springs {
+    /// How many springs lie side by side in a strip that shows `column` of the picture; 0: that column has none.
+    pub fn side(&self, column: u32) -> u32 {
+        column.checked_sub(self.from).and_then(|k| self.side.get(k as usize)).copied().unwrap_or(0)
+    }
+
+    /// The most hairs any strip of them has.
+    pub fn hairs(&self) -> f32 {
+        (self.side.iter().copied().max().unwrap_or(1) * self.each) as f32
+    }
 }
 
 /// How hair of one curl behaves; millimetres, but for `soft` in metres.
@@ -88,6 +228,12 @@ pub struct Curl {
     pub columns: Vec<u32>,
     pub coat: u32,
     pub fine: u32,
+    #[serde(default = "one")]
+    pub wound: f32,
+}
+
+fn one() -> f32 {
+    1.0
 }
 
 impl Curl {
@@ -111,12 +257,27 @@ impl Curl {
             columns: near.columns.clone(),
             coat: near.coat,
             fine: near.fine,
+            wound: m(self.wound, o.wound),
         }
     }
 }
 
 fn coat() -> u32 {
     170
+}
+
+/// How long hair parts into locks.
+#[derive(Debug, Clone, Copy, PartialEq, Deserialize)]
+pub struct Locks {
+    /// How wide one is where it grows.
+    pub wide_cm: f32,
+    /// How far its hairs come together toward the tips, 0 to 1.
+    pub gather: f32,
+    /// How much shorter than the longest the shortest is, as a share.
+    pub uneven: f32,
+    /// How many of the locks that grow in the front half fall behind the shoulder, and of those behind it before it: shares.
+    pub behind: f32,
+    pub before: f32,
 }
 
 /// A style.
@@ -137,6 +298,12 @@ pub struct HairStyle {
     pub round_cm: Option<(f32, f32, f32)>,
     #[serde(default)]
     pub level_m: Option<f32>,
+    /// How far past the hairline it is trimmed; None: it is not.
+    #[serde(default)]
+    pub past_mm: Option<f32>,
+    /// Long hair falls in locks; None: each strip by itself.
+    #[serde(default)]
+    pub locks: Option<Locks>,
     pub strips: u32,
     #[serde(default = "coat")]
     pub coat: u32,
@@ -169,6 +336,79 @@ impl HairRecipe {
             return Err("sheet: it has at least one column, and px is a power of two".into());
         }
         within("sheet: luma", r.sheet.luma, 0.02, 1.0)?;
+        let h = &r.single;
+        within("single: near_m", h.near_m, 0.2, 10.0)?;
+        within("single: gone_m", h.gone_m, h.near_m + 0.1, 20.0)?;
+        for (whose, s) in [("hair", &h.hair), ("lashes", &h.lashes)] {
+            for (what, v, lo, hi) in [
+                ("cover", s.cover, 0.1, 3.0),
+                ("thick_mm", s.thick_mm, 0.02, 1.0),
+                ("locks", s.locks, 1.0, 16.0),
+                ("gather", s.gather, 0.0, 1.0),
+                ("deep_mm", s.deep_mm, 0.0, 20.0),
+                ("stray_mm", s.stray_mm, 0.0, 20.0),
+                ("loose: their share", s.loose.0, 0.0, 1.0),
+                ("loose: how much more", s.loose.1, 1.0, 20.0),
+                ("ends", s.ends, 0.0, 0.9),
+                ("point", s.point, 0.01, 1.0),
+            ] {
+                within(&format!("single: {whose}: {what}"), v, lo, hi)?;
+            }
+        }
+        let s = &h.springs;
+        for (what, v, lo, hi) in [
+            ("tall_mm", s.tall_mm, 20.0, 1000.0),
+            ("turns", s.turns, 1.0, 100.0),
+            ("round", s.round, 0.0, 0.5),
+            ("each", s.each as f32, 1.0, 16.0),
+            ("thick_mm", s.thick_mm, 0.02, 1.0),
+            ("tip_mm", s.tip_mm, 1.0, s.tall_mm),
+        ] {
+            within(&format!("single: springs: {what}"), v, lo, hi)?;
+        }
+        if s.from + s.side.len() as u32 != r.sheet.columns || s.side.iter().any(|n| !(1..=15).contains(n)) {
+            return Err("single: springs: side has a number from 1 to 15 for each of the sheet's columns from `from` on".into());
+        }
+        for (id, up, low) in &r.lashes.long_mm {
+            within(&format!("lashes: long_mm of {id}"), up.min(*low), 0.5, 30.0)?;
+            within(&format!("lashes: long_mm of {id}"), up.max(*low), 0.5, 30.0)?;
+        }
+        for (lid, l) in [("upper", &r.lashes.upper), ("lower", &r.lashes.lower)] {
+            for (what, v, lo, hi) in [
+                ("strips", l.strips as f32, 1.0, 64.0),
+                ("from", l.from, 0.1, 1.0),
+                ("to", l.to, 0.1, 1.0),
+                ("in_lid", l.in_lid, 0.0, 0.3),
+                ("turn at the root", l.turn.0, -80.0, 80.0),
+                ("turn at the tip", l.turn.1, -80.0, 80.0),
+                ("short", l.short, 0.0, 0.95),
+                ("fan", l.fan, 0.0, 2.0),
+            ] {
+                within(&format!("lashes: {lid}: {what}"), v, lo, hi)?;
+            }
+        }
+        for (what, v, lo, hi) in [
+            ("from_cm", r.moves.from_cm, 1.0, 100.0),
+            ("guides", r.moves.guides as f32, 0.0, 400.0),
+            ("piece_mm", r.moves.piece_mm, 5.0, 200.0),
+            ("most", r.moves.most as f32, 2.0, 30.0),
+            ("held", r.moves.held, 1.0, 200.0),
+            ("stiff", r.moves.stiff, 0.0, 100.0),
+            ("rub", r.moves.rub, 0.0, 3.0),
+            ("air", r.moves.air, 0.0, 20.0),
+            ("stir", r.moves.stir, 0.0, 5.0),
+        ] {
+            within(&format!("moves: {what}"), v, lo, hi)?;
+        }
+        if r.lashes.long_mm.is_empty() || 2 * (r.lashes.upper.strips + r.lashes.lower.strips) > Lashes::MOST_STRIPS {
+            return Err(format!("lashes: long_mm names a kind, and the lids of both eyes have no more than {} strips together", Lashes::MOST_STRIPS));
+        }
+        if h.full.len() != r.sheet.columns as usize || h.full.iter().any(|f| !(0.0..=1.0).contains(f)) {
+            return Err(format!("single: full has a number from 0 to 1 for each of the sheet's {} columns", r.sheet.columns));
+        }
+        if h.levels.is_empty() || h.levels.iter().any(|l| !(0.0..=128.0).contains(&l.most)) {
+            return Err("single: there is a level, and none has more than 128 hairs in a strip".into());
+        }
         if r.head.line.len() < 2 || r.head.line[0].0 != 0.0 || r.head.line[r.head.line.len() - 1].0 != 180.0 || r.head.line.windows(2).any(|w| w[1].0 <= w[0].0) {
             return Err("head: line goes from 0 degrees to 180, each further round than the one before".into());
         }
@@ -196,6 +436,7 @@ impl HairRecipe {
                 ("width", c.width, 1.0, 100.0),
                 ("turn", c.turn, 0.0, 1.0),
                 ("per", c.per, 2.0, 16.0),
+                ("wound", c.wound, 1.0, 10.0),
             ] {
                 within(&of(what), v, lo, hi)?;
             }
@@ -219,6 +460,12 @@ impl HairRecipe {
                 ("flat", h.flat, 0.0, 1.0),
                 ("round_cm", h.round_cm.map_or(10.0, |b| b.0), 5.0, 60.0),
                 ("level_m", h.level_m.unwrap_or(1.0), 0.3, 1.7),
+                ("past_mm", h.past_mm.unwrap_or(0.0), 0.0, 100.0),
+                ("locks: wide_cm", h.locks.map_or(1.0, |l| l.wide_cm), 0.5, 10.0),
+                ("locks: gather", h.locks.map_or(0.0, |l| l.gather), 0.0, 1.0),
+                ("locks: uneven", h.locks.map_or(0.0, |l| l.uneven), 0.0, 0.9),
+                ("locks: behind", h.locks.map_or(0.0, |l| l.behind), 0.0, 1.0),
+                ("locks: before", h.locks.map_or(0.0, |l| l.before), 0.0, 1.0),
                 ("strips", h.strips as f32, 1.0, 1000.0),
                 ("coat", h.coat as f32, 0.0, 600.0),
             ] {
@@ -262,6 +509,11 @@ mod tests {
             for (id, low, high) in SLIDERS {
                 [format!("detail_{id}"), format!("detail_end_{low}"), format!("detail_end_{high}")].into_iter().for_each(&has);
             }
+            for l in &r.single.levels {
+                for k in ["single_hairs_choice", "single_hairs_level"] {
+                    assert!(words["graphics"][k][&l.id].as_str().is_some_and(|s| !s.is_empty()), "{lang}: graphics.{k}.{}", l.id);
+                }
+            }
         }
     }
 
@@ -271,10 +523,18 @@ mod tests {
     fn a_bad_hair_file_is_refused_by_name() {
         for (from, to, want) in [
             ("id: \"hair_afro\", top_cm: 32", "id: \"hair_afro\", top_cm: 0", "style hair_afro: top_cm"),
+            ("side: [5, 3]", "side: [5]", "springs: side"),
+            ("past_mm: Some(4)", "past_mm: Some(-4)", "style hair_side_part: past_mm"),
+            ("tip_mm: 40", "tip_mm: 400", "springs: tip_mm"),
             ("id: \"hair_wavy\"", "id: \"hair_afro\"", "style \"hair_afro\""),
             ("columns: [6, 6, 7], coat: 6", "columns: [6, 6, 8], coat: 6", "curl 1: its columns"),
             ("(at: 0.15,", "(at: 0.95,", "curls go from"),
             ("line: [(0, ", "line: [(9, ", "head: line"),
+            ("gone_m: 2.4", "gone_m: 1.2", "single: gone_m"),
+            ("full: [1, 1, 0.6", "full: [1, 0.6", "single: full"),
+            ("point: 0.65", "point: 0", "single: lashes: point"),
+            ("(\"eyelashes03\", 10.0,", "(\"eyelashes03\", 100.0,", "long_mm of eyelashes03"),
+            ("upper: (strips: 14", "upper: (strips: 40", "lashes: long_mm names a kind, and the lids"),
         ] {
             assert_eq!(HAIR.matches(from).count(), 1, "{from} is in the file once");
             let e = HairRecipe::parse(&HAIR.replace(from, to)).expect_err(to);
@@ -288,5 +548,23 @@ mod tests {
     fn a_looks_hair_values_stay_within_their_ends() {
         let v = HairValues::of(&BTreeMap::from([("hair_length".into(), 7.0), ("hair_curl".into(), f32::NAN), ("hair_line".into(), -0.25)]));
         assert_eq!(v, HairValues { length: 1.0, line: -0.25, ..Default::default() });
+    }
+
+    /// NEAR ALL OF IT, FAR NONE, AND ALWAYS ENOUGH: walking up to somebody the share only grows, and the hairs of a
+    /// strip cover what the file says at every distance until the most is reached.
+    #[test]
+    fn hairs_come_as_one_walks_up() {
+        let def = HairRecipe::parse(HAIR).unwrap().single;
+        assert!(def.levels.iter().any(|l| l.id == DEFAULT_SINGLE) && def.levels.iter().any(|l| l.most == 0.0), "a level to start with, and one without");
+        assert_eq!((def.share(def.near_m), def.share(def.gone_m), def.share(50.0)), (1.0, 0.0, 0.0));
+        let pixel = 2.0 * 32.5_f32.to_radians().tan() / 1440.0;
+        let mut last = (2.0, f32::MAX);
+        for k in 1..60 {
+            let m = k as f32 * 0.05;
+            let now = (def.share(m), def.hair.hairs(64.0, 0.025, pixel * m));
+            assert!(now.0 <= last.0 && now.1 <= last.1, "{m} m: {now:?} after {last:?}");
+            assert!(now.1 >= 64.0 || (now.1 * (pixel * m).max(def.hair.thick_mm * 0.001) / 0.025 - def.hair.cover).abs() < 1.0e-3, "{m} m: {} hairs", now.1);
+            last = now;
+        }
     }
 }

@@ -88,7 +88,11 @@ fn ns_free(at: vec2<f32>, p: vec3<f32>, n: vec3<f32>, turn: f32, grain: f32) -> 
         return 1.0;
     }
     let lines = i32(ns.up.w);
-    let steps = i32(ns.right.w);
+    // Seen from close, what shades a place is small and beside it: a lock of hair on a forehead, a lid, a collar.
+    // The steps crowd towards the place then and there are up to two thirds more of them, or all but one would
+    // pass over it (within two metres only, so a room costs what it did).
+    let steps = i32(ns.right.w + clamp(floor(log2(wide / 320.0) * 1.5), 0.0, floor(ns.right.w * 0.7)));
+    let crowd = 2.0 + 0.8 * clamp(log2(wide / 128.0), 0.0, 4.0);
     var free = 0.0;
     var all = 0.0;
     for (var l = 0; l < lines; l = l + 1) {
@@ -107,7 +111,7 @@ fn ns_free(at: vec2<f32>, p: vec3<f32>, n: vec3<f32>, turn: f32, grain: f32) -> 
         var bits = 0u;
         for (var k = 0; k < steps; k = k + 1) {
             let t = (f32(k) + grain) / f32(steps);
-            let off = t * t * wide + 1.0;
+            let off = pow(t, crowd) * wide + 1.0;
             let level = clamp(i32(log2(off) - 3.3), 0, i32(textureNumLevels(ns_far)) - 1);
             for (var s = -1.0; s < 1.5; s = s + 2.0) {
                 let to = at + way * (off * s);
@@ -155,10 +159,11 @@ fn ns_contact(p: vec3<f32>, n: vec3<f32>, l: vec3<f32>, far: f32, grain: f32) ->
     let len = min(ns.reach.z, far);
     let steps = i32(ns.reach.w);
     // Off the surface by a pixel's width, or it would shade itself where it is seen at a slant.
-    let start = p + n * (one_px * 1.5 + 0.001);
+    let start = p + n * (one_px + 0.0002);
     for (var k = 0; k < steps; k = k + 1) {
         let t = (f32(k) + grain) / f32(steps);
-        let q = start + l * (t * len);
+        // Short steps first: a lid stands two millimetres off the eye.
+        let q = start + l * (pow(t, 2.2) * len);
         if (q.z > -0.02) {
             break;
         }

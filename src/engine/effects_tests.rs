@@ -23,13 +23,14 @@ fn the_shipped_file_starts_what_there_is() {
     let ability = |id: &str| abilities.lines().any(|l| l.split(',').next() == Some(id));
     // What it is for, and what it is made of.
     let kind = |id: &str| abilities.lines().filter(|l| !l.starts_with('#')).any(|l| l.split(',').nth(3) == Some(id) || l.split(',').nth(18).is_some_and(|t| t.split('|').any(|t| t == id)));
-    let known: [(&str, &Starts, &dyn Fn(&str) -> bool); 7] = [
+    let known: [(&str, &Starts, &dyn Fn(&str) -> bool); 8] = [
         ("burning", &when.burning, &|id| quoted(&blueprints, id)),
         ("building", &when.building, &|id| id == BROKEN_DOOR || quoted(&blueprints, id)),
         ("running", &when.running, &|id| quoted(&machines, id)),
         ("working", &when.working, &|id| quoted(&machines, id)),
         ("moving", &when.moving, &|id| quoted(&kits, id)),
         ("open", &when.open, &|id| id == crate::engine::portals::KIND),
+        ("you", &when.you, &|id| [ASLEEP, "ghost"].contains(&id)),
         ("once", &when.once, &|id| ["heal", "ability", "wake", "leave", "arrive"].contains(&id) || harm(id) || kind(id) || ability(id)),
     ];
     // And every ability finds a line, and every line an ability: one that comes behind another it always has too
@@ -51,8 +52,8 @@ fn the_shipped_file_starts_what_there_is() {
         }
     }
     let say = |t: &str| When::parse(t).unwrap_err();
-    assert!(say("(seen_m: 0.0, burning: {}, building: {}, running: {}, working: {}, moving: {}, open: {}, once: {})").contains("seen_m"));
-    assert!(say("(seen_m: 9.0, burning: {\"a\": (effect: \"b\", from: (0.0, 900.0, 0.0))}, building: {}, running: {}, working: {}, moving: {}, open: {}, once: {})").contains("100 metres"));
+    assert!(say("(seen_m: 0.0, burning: {}, building: {}, running: {}, working: {}, moving: {}, open: {}, you: {}, once: {})").contains("seen_m"));
+    assert!(say("(seen_m: 9.0, burning: {\"a\": (effect: \"b\", from: (0.0, 900.0, 0.0))}, building: {}, running: {}, working: {}, moving: {}, open: {}, you: {}, once: {})").contains("100 metres"));
 }
 
 /// AN EVENT STARTS THE FIRST OF ITS NAMES THAT HAS A LINE: an ability with a line of its own has that
@@ -96,6 +97,27 @@ fn a_campfires_effect_stands_on_the_campfire() {
     assert!(up.distance((turn * origin.normalize()).as_vec3()) < 1e-4, "up is away from the planet's middle");
     assert!(Stand::of(&tf, Some(&PlanetSite { body: "moon".into(), origin }), Some(&ground)).is_none());
     assert_eq!(Stand::of(&tf, None, None).unwrap().space, Space::Home);
+}
+
+/// WHAT HAPPENS TO SOMEBODY ELSE IS TOLD FROM WHAT HAPPENS TO YOU, so that their waking does not make your picture white.
+#[test]
+fn what_happens_to_another_is_not_yours() {
+    let mut world = hecs::World::new();
+    let them = world.spawn(());
+    let seen = |play: u64, on: On| Seen { play, on, start: Start::default(), left_s: None };
+    let fx = Effects { on: vec![seen(1, On::You), seen(2, On::Thing(them))], ..Default::default() };
+    assert_eq!([1, 2, 3].map(|play| fx.is_anothers(play)), [false, true, false]);
+}
+
+/// AN EFFECT ON ANOTHER PLAYER STANDS AT THEIR FEET AND UPRIGHT: their figure is kept at their eyes, looking up or down.
+#[test]
+fn an_effect_on_another_player_stands_at_their_feet() {
+    let tf = Transform { position: Vec3::new(4.0, 11.7, -2.0), rotation: Quat::from_rotation_y(0.8), ..Default::default() };
+    let s = Stand::of_player(&tf);
+    let eyes = humanity_core::ecs::components::EYE_HEIGHT_M as f32;
+    assert!(s.foot.distance(Vec3::new(4.0, 11.7 - eyes, -2.0)) < 1e-4, "{:?}", s.foot);
+    assert!((s.turn * Vec3::Y).distance(Vec3::Y) < 1e-5 && (s.turn * Vec3::Z).distance(tf.rotation * Vec3::Z) < 1e-4);
+    assert_eq!(s.space, Space::Home);
 }
 
 /// THE WELDER GOES ROUND THE PIECE AND UP IT: always on its outside, never inside it, from its foot to

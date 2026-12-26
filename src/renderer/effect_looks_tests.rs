@@ -50,6 +50,7 @@ fn a_moment_comes_over_the_chosen_look_and_goes_again() {
     assert_eq!((still[bright], still[STREAKS]), (2.0, 0.0));
     assert_eq!(Look { heat: 0.7, ..Default::default() }.numbers()[HEAT], 0.7);
     assert_eq!(Look { streaks: 0.7, ..Default::default() }.numbers()[STREAKS], 0.7);
+    assert_eq!(Look { veil: 0.7, ..Default::default() }.numbers()[27], 0.7);
 }
 
 /// On a real card (never on GitHub's, which has none).
@@ -134,6 +135,8 @@ mod on_the_card {
         let heat = looked(&gpu, &Look { heat: 1.0, ..Default::default() }, &hot, |_, _| [90, 90, 90, 255]);
         let (there, beside) = (at(&heat, SIDE / 2, SIDE / 2), at(&heat, 2, SIDE / 2));
         assert!(there[0] > 200 && beside[0] < 100 && beside[2] > beside[1], "{there:?} {beside:?}");
+        let white = looked(&gpu, &Look { veil: 0.9, ..Default::default() }, &[], |x, _| if x < SIDE / 2 { [0, 0, 0, 255] } else { [90, 90, 90, 255] });
+        assert!(at(&white, 5, 5)[0] > 225 && at(&white, 60, 5)[1] > at(&white, 5, 5)[1], "{:?}", at(&white, 5, 5));
     }
 
     /// THE LINE IS ROUND THE THING: beside it and not on it, only where the thing is seen, and nothing at

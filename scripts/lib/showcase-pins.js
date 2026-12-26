@@ -89,6 +89,8 @@ const STICKY_PIN_RESETS = Object.freeze({
   screen_light: "auto",
   // The near shade (2026-12-23, renderer/near_shade.rs): "off" is the red twin.
   near_shade: "auto",
+  // Single hairs for whoever stands close (2026-12-25, engine/single_hairs.rs): "off" is the red twin.
+  single_hairs: "auto",
   // The order see-through things are drawn in (2026-12-23, renderer/see_through.rs): "listed" is the red twin.
   see_through: "auto",
   // The display the picture is made for (2026-12-23, renderer/hdr_display.rs): "1000:200" in nits, "auto" is Windows' word.
@@ -247,12 +249,13 @@ const STICKY_PIN_RESETS = Object.freeze({
   animation_mode: "realistic",
   // The look (2026-11-09, docs/design/character-animation.md section 16): each near person's own
   // mesh, garments hiding the body under them, soles measured with the shoes on, the garments'
-  // textures (each a same-boot A/B), and the player's detail sliders and what they wear ("-": none;
+  // textures, the shared clothes past the near tier (each a same-boot A/B), and the player's detail sliders and what they wear ("-": none;
   // the look_wear default puts back the wearer kind's defaults).
   own_mesh: "1",
   covers: "1",
   soles: "1",
   garment_textures: "1",
+  shared_clothes: "1",
   look_detail: "-",
   look_wear: "hair=,brows=,lashes=,wear:chest=,wear:feet=,wear:head=",
   // Interactions (2026-11-10, character animation rung 2b, engine/interact.rs): the player's grant
@@ -267,6 +270,8 @@ const STICKY_PIN_RESETS = Object.freeze({
   seat_plant: "0",
   fp_body: "1",
   reduce_motion: "0",
+  // Soften flashes (2026-12-25): "1" plays the calm version of every effect and of lightning.
+  soft_flashes: "0",
   // How deep, and how near the camera, the terrain refines inside an installed map pack (2026-11-09,
   // whole-Earth maps, the rung between 2 and 3): a vantage pins {"pack_depth":"13"} to see a pack at
   // the planet's depth, or {"pack_within_m":"100"} to bound its reach.

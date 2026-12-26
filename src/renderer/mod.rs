@@ -33,6 +33,10 @@ pub mod atmo_luts;
 /// Sky-view LUT offscreen pass (sky arc stage 3b-2).
 pub mod cloud_shade;
 pub mod sky_view;
+pub mod sky_cube;
+pub mod reflect;
+pub mod room_capture;
+pub mod side_view;
 /// CPU twin + calibration of the megashader's indirect-light terms (v0.1104).
 /// Pure math, no wgpu, so it compiles and tests under the relay feature too.
 pub mod sky_ambient;
@@ -107,7 +111,7 @@ pub mod soft_edges;
 pub mod open_sky;
 /// The light in the shade on a ring's open deck (ship generator rung 3f).
 pub mod ring_shade;
-mod street_light;
+pub(crate) mod street_light;
 pub mod line;
 pub mod material_bind_groups;
 /// A model's own colour, metal, gloss and relief on the GPU: material type 30 (2026-12-22).
@@ -132,6 +136,7 @@ pub mod effect_looks;
 pub mod effect_player;
 pub mod effect_pictures;
 pub mod effect_shapes;
+pub mod ghost_pass;
 pub mod flash_guard;
 pub mod particle_defs;
 pub mod particle_pool;
@@ -161,6 +166,8 @@ pub mod bounced_light_detail;
 /// The near-world draw loops: opaque, transparent, overlay, god rays, and the whole-frame
 /// wrappers around them. Extracted from mod.rs in v0.1319 - see the file's header for why this cluster.
 pub mod scene_draw;
+/// The clothes of everybody past the near tier, each once behind the shared body (2026-12-25).
+pub mod skin_wardrobe;
 /// Skinned bodies (character animation rung 1, 2026-11-08): compute skinning for near bodies,
 /// vertex-shader skinning for middle ones, and the pose palette both read.
 pub mod skinning;
@@ -372,6 +379,11 @@ impl Material {
     fn casts_cutout_shadow(&self) -> bool {
         shadow_cutout::type_casts_cutout_shadow(self.material_type)
     }
+
+    /// Whether it is somebody's hair, brows or lashes, on strips or cards.
+    fn is_hair(&self) -> bool {
+        (self.material_type - materials::MATERIAL_TYPE_HAIR).abs() < 0.5
+    }
 }
 
 /// Core renderer state wrapping wgpu device, queue, and surface.
@@ -400,11 +412,17 @@ pub struct Renderer {
     /// `view_depth::ViewDepth` and `begin_view_depth` / `end_view_depth`.
     view_depth: view_depth::ViewDepth,
     /// What every scene pass writes beside the colour (renderer/taa.rs): where each surface was on screen last
-    /// frame, and how much of its light the near shade may dim; at the size of the current depth buffer (swapped
-    /// with it for an off-screen view, `begin_view_depth`).
+    /// frame, how much of its light the near shade may dim, and its normal, gloss and mirror colour for the
+    /// reflections; at the size of the current depth buffer (swapped with it for an off-screen view,
+    /// `begin_view_depth`).
     beside: taa::SceneBuffers,
-    /// The off-screen views' pair, parked or active exactly as `view_depth` is.
+    /// The off-screen views' three, parked or active exactly as `view_depth` is.
     view_beside: Option<taa::SceneBuffers>,
+    /// What glossy surfaces reflect (renderer/reflect.rs): the setting, the sky cube, the rooms' pictures,
+    /// the pass.
+    pub reflect: reflect::Reflect,
+    /// The window's depth buffer and what goes beside it while a side view is drawn (renderer/side_view.rs).
+    side_parked: Option<side_view::SideBuffers>,
     /// Temporal anti-aliasing (renderer/taa.rs): the setting, the history, this frame's jitter.
     pub taa: taa::Taa,
     pipeline: Pipeline,
@@ -423,6 +441,8 @@ pub struct Renderer {
     particle_pool: particle_pool::ParticlePool,
     /// Its surfaces, beams and trails, drawn among them (renderer/effect_shapes.rs).
     shape_pass: effect_shapes::ShapePass,
+    /// Your own see-through body, drawn after everything that glows (renderer/ghost_pass.rs).
+    ghost_pass: ghost_pass::GhostPass,
     /// What bends the picture behind it (renderer/effect_bend.rs).
     bend_pass: effect_bend::BendPass,
     /// The finished picture's look and the line round what can be used, made when first wanted
@@ -1386,6 +1406,7 @@ impl Renderer {
         let t_unit = std::time::Instant::now();
         let sky_view_pass = sky_view::SkyViewPass::new(&device);
         let particle_pool = particle_pool::ParticlePool::new(&device, &queue, scene_format, &pipeline.camera_bind_group_layout, &sky_view_pass.target_view);
+        let ghost_pass = ghost_pass::GhostPass::new(&device, scene_format, &pipeline.texture_bind_group_layout);
         let shape_pass = effect_shapes::ShapePass::new(&device, &queue, scene_format, &pipeline.camera_bind_group_layout, particle_pool.seen_layout());
         let bend_pass = effect_bend::BendPass::new(&device, scene_format, &pipeline.camera_bind_group_layout, particle_pool.seen_layout());
         // The far gardens' impostors (renderer/plant_impostors.rs): their own pipeline over the same
@@ -1745,7 +1766,7 @@ impl Renderer {
         log::info!("[BootPhase] ground_textures_upload: {:.0} ms", t_phase.elapsed().as_secs_f32() * 1000.0);
         let t_phase = std::time::Instant::now();
         progress.mark(world_build::Step::Sky);
-
+        let reflect = reflect::Reflect::new(&device, &sky_view_pass.target_view);
         // Tree-card sprite atlas (v0.961): fixed-size, zero-filled (alpha 0 =
         // sprite branch discards until the bake lands), swapchain format so
         // bake targets copy_texture_to_texture straight in.
@@ -1951,6 +1972,8 @@ impl Renderer {
             view_depth: view_depth::ViewDepth::None,
             beside,
             view_beside: None,
+            reflect,
+            side_parked: None,
             taa: taa::Taa::default(),
             pipeline,
             #[cfg(feature = "native")]
@@ -1960,6 +1983,7 @@ impl Renderer {
             line_pipeline,
             particle_pool,
             shape_pass,
+            ghost_pass,
             bend_pass,
             look_pass: None,
             camera_buffer,
@@ -2224,7 +2248,7 @@ impl Renderer {
             .device
             .create_shader_module(wgpu::ShaderModuleDescriptor {
                 label: Some("pbr megashader (hot-reload)"),
-                source: wgpu::ShaderSource::Wgsl(source.into()),
+                source: wgpu::ShaderSource::Wgsl(source.as_str().into()),
             });
         let batch_module = self
             .device
@@ -2241,12 +2265,14 @@ impl Renderer {
         let rebuilt = self
             .pipeline
             .recreate_pipelines(&self.device, scene_format, &module, &batch_module);
+        self.strands_reread(source);
         log::info!(
-            "[HotReload] megashader reassembled + {} PSOs rebuilt ({} megashader + {} cloud + {} emission) in {:.1}s",
+            "[HotReload] megashader reassembled + {} PSOs rebuilt ({} megashader + {} cloud + {} emission + {} reflections) in {:.1}s",
             rebuilt.total(),
             rebuilt.megashader,
             rebuilt.cloud,
             rebuilt.emission,
+            rebuilt.reflect,
             t0.elapsed().as_secs_f32()
         );
     }

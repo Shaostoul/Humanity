@@ -67,6 +67,8 @@
         "gpu.smoke": "graphics.pass.smoke",
         "gpu.smoke_cells": "graphics.pass.smoke",
         "gpu.bends": "graphics.pass.bends",
+        "gpu.ghost": "graphics.pass.ghost",
+        "cpu.ghost": "graphics.pass.ghost",
         "gpu.look": "graphics.pass.look",
         "gpu.outline": "graphics.pass.outline",
         "vram.patch_arena": "graphics.pass.patch_arena",
@@ -75,6 +77,13 @@
         "vram.meshes": "graphics.pass.meshes",
         "vram.grass": "graphics.pass.grass",
         "vram.particles": "graphics.pass.particles_memory",
+        "gpu.reflect": "graphics.pass.reflect",
+        "cpu.reflect": "graphics.pass.reflect_cpu",
+        "gpu.sky_cube": "graphics.pass.sky_cube",
+        "gpu.room_pictures": "graphics.pass.room_pictures",
+        "gpu.room_pictures_filter": "graphics.pass.room_pictures_filter",
+        "cpu.room_pictures": "graphics.pass.room_pictures_cpu",
+        "vram.room_pictures": "graphics.pass.room_pictures_memory",
         "gpu.taa": "graphics.pass.taa",
         "vram.taa_history": "graphics.pass.taa_history",
         "vram.render_scale": "graphics.pass.render_scale",
@@ -209,6 +218,12 @@
         (id: "local_shadows", cost: [Gpu(["gpu.shadow_local", "gpu.shadow_kept", "gpu.shadow_near", "gpu.shadow_partial", "gpu.shadow_wide"]), Cpu(["cpu.shadow_local", "cpu.shadow_near"]), Memory(["vram.shadow_atlas"]), Shares(["gpu.scene"]), Computed]),
         (id: "lights_tiled", cost: [Cpu(["cpu.light_tiles"]), Shares(["gpu.scene"])]),
         (id: "bounced_light_detail", cost: [Computed, Gpu(["gpu.room_probes"])]),
+        // Surface reflections (2026-12-22, renderer/reflect.rs): the pass that adds what glossy surfaces
+        // mirror (gpu.reflect) and the sky they mirror outdoors (gpu.sky_cube), both measured, and
+        // sending them (cpu.reflect). The surface target the scene passes write is there either way. And
+        // the rooms' pictures (renderer/room_capture.rs): a face in turn, its filter, and their memory,
+        // each level's most worked out beside it.
+        (id: "surface_reflections", cost: [Gpu(["gpu.reflect", "gpu.sky_cube", "gpu.room_pictures", "gpu.room_pictures_filter"]), Cpu(["cpu.reflect", "cpu.room_pictures"]), Memory(["vram.room_pictures"]), Computed]),
         // Mirror reflections (2026-11-21, renderer/mirror.rs, docs/design/mirrors.md): the room drawn
         // again for the nearest mirror in view (gpu.mirror_scene, gpu.mirror_transparent, measured,
         // nothing while no mirror is in view), preparing it (cpu.mirror_scene), the reflection's
@@ -268,6 +283,8 @@
         // Townspeople (2026-12-24, engine/town_life.rs): who is on a town square and drawing them. Planning
         // their day is a thread's own work, a moment every half hour.
         (id: "townspeople", cost: [Cpu(["cpu.animation"]), Shares(["gpu.scene"])]),
+        // Single hairs (2026-12-25, renderer/strands.rs): drawn with everything solid; where each lies is 1 MB.
+        (id: "single_hairs", cost: [Shares(["gpu.scene", "gpu.mirror_scene"])]),
         // Look (2026-12-22, renderer/effect_looks.rs): one pass over the finished picture, none with no
         // look chosen; and the mask and the line round what can be used, none while nothing is.
         (id: "look", cost: [Gpu(["gpu.look"])]),

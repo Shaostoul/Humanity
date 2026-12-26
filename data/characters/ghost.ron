@@ -1,0 +1,100 @@
+// YOUR GHOST: the body you have while you are outside your body (2026-12-26; docs/design/bodies-from-bones.md; read by
+// crates/humanity-animation/src/ghost.rs, drawn by src/renderer/ghost_pass.rs). It is your own body in your own
+// clothes, see-through, with a soft rim of light, and sparks that come off the skin. Change a number,
+// save, and it changes at once. To look at it: the showcase's `ghost` (docs/design/bodies-from-bones.md).
+//
+// Lengths are metres, times seconds, angles degrees. A brightness is what the screen shows, from 0 to 1.
+#![enable(implicit_some)]
+(
+    // THE SKIN. `color` is for whoever has not chosen one. `hides`: how much of what is behind it it covers, seen
+    // straight on, and `rim_hides` how much more where it curves away from you; `glows`, `rim_glows` and `top_glows`
+    // the same for its light, the last on what faces up. A larger `rim` makes the bright edge narrower. `veils` drift
+    // inside it, `veil_m` large, at `veil_mps`. `halo` is the light that reaches `halo_m` out past the skin.
+    skin: (
+        color: (0.62, 0.86, 1.0),
+        hides: 0.14, rim_hides: 0.45,
+        glows: 0.07, rim_glows: 0.72, top_glows: 0.08,
+        rim: 1.8,
+        veils: 0.12, veil_m: 0.045, veil_mps: 0.03,
+        halo_m: 0.014, halo: 0.2,
+    ),
+
+    // THE SPARKS: how many a second from each hand (when you look out of its eyes) and from the whole body (seen from
+    // outside), how long each lives, how wide they are, and the second colour `other_of_100` of a hundred have. They
+    // leave `up` and `out` from the skin this fast, and fall `back` this fast when the ghost flies its fastest.
+    sparks: (
+        from_a_hand: 70.0, from_the_body: 190.0, lives_s: 1.15, wide_m: (0.0018, 0.005),
+        other: (1.0, 0.86, 0.56), other_of_100: 55.0,
+        up: 0.09, out: 0.05, back: 0.22,
+    ),
+
+    // THE WHOLE OF IT, SEEN FROM OUTSIDE. The pose is written as in poses.ron, as if it stood upright; it lies along its
+    // flight, head first. Its chest faces straight down at 0 and the way it looks at 1. It fades from the first
+    // distance to the second as the camera comes near, so the camera can glide into the back of its head.
+    outside: (
+        pose: (id: "ghost_flies",
+            bends: { "spine": (-5.0, 0.0, 0.0), "chest": (-6.0, 0.0, 0.0), "neck": (-6.0, 0.0, 0.0) },
+            points: {
+                "leftUpperArm": (0.42, -1.0, -0.12), "leftLowerArm": (0.22, -1.0, 0.22),
+                "rightUpperArm": (-0.36, -1.0, 0.05), "rightLowerArm": (-0.14, -1.0, 0.34),
+                "leftUpperLeg": (0.09, -1.0, 0.1), "leftLowerLeg": (0.03, -1.0, -0.2), "leftFoot": (0.05, -1.0, 0.1),
+                "rightUpperLeg": (-0.06, -1.0, 0.02), "rightLowerLeg": (-0.02, -1.0, -0.36), "rightFoot": (-0.05, -1.0, 0.0),
+            },
+            left_hand: (grip: "relaxed"), right_hand: (grip: "relaxed"),
+            rests: Lowest(0.0)),
+        chest_turned: 0.5,
+        fades_m: (1.2, 0.4),
+    ),
+
+    // Hands are never quite still.
+    sway: (m: 0.012, every_s: 3.3, fingers_deg: 3.0, fingers_every_s: 4.8),
+
+    // The forearm fades from this far behind the wrist to this far.
+    forearm_m: (0.1, 0.24),
+
+    // THE PLACES A HAND CAN BE, counted from the middle between the eyes: `aside` is away from the middle, for either hand.
+    //   wrist         where it is: (aside, up, ahead)
+    //   elbow         which way the elbow lies from the wrist: (aside, up, ahead)
+    //   fingers_up    how far the fingers point up from straight ahead; 90 has the palm facing ahead
+    //   fingers_in    how far they point toward the other hand
+    //   roll          how far the palm is turned toward the other hand; 0 has it flat, facing down
+    //   bend          how far the fingers are bent; 0 is straight
+    //   together      0 spreads the fingers, 1 lays them side by side
+    //   there, gone   how much of the hand has come (0 to 1), and how much has gone into sparks, fingertips first
+    places: {
+        // Not there yet.
+        "away": (wrist: (0.555, -0.235, 0.51), elbow: (0.09, -0.17, -0.24), fingers_up: 26.0, fingers_in: 3.0, roll: 15.0, bend: 11.0, together: 0.35, there: 0.0, gone: 0.0),
+        // At the picture's edge, as one flies.
+        "rest": (wrist: (0.355, -0.135, 0.56), elbow: (0.09, -0.17, -0.24), fingers_up: 26.0, fingers_in: 3.0, roll: 15.0, bend: 11.0, together: 0.35, there: 1.0, gone: 0.0),
+        // Sunk to the lower edge, out of the way.
+        "low": (wrist: (0.36, -0.25, 0.56), elbow: (0.09, -0.17, -0.24), fingers_up: 20.0, fingers_in: 5.0, roll: 17.0, bend: 14.0, together: 0.45, there: 1.0, gone: 0.0),
+        // Reaching for something, the arm nearly straight.
+        "reaching": (wrist: (0.2, -0.1, 0.68), elbow: (0.07, -0.1, -0.27), fingers_up: 34.0, fingers_in: 4.0, roll: 8.0, bend: 7.0, together: 0.2, there: 1.0, gone: 0.0),
+        // The palm laid flat on what is ahead (it stops at it: the flight says how far that is).
+        "flat": (wrist: (0.15, -0.12, 0.6), elbow: (0.07, -0.19, -0.19), fingers_up: 84.0, fingers_in: 5.0, roll: 0.0, bend: 2.0, together: 0.1, there: 1.0, gone: 0.0),
+        // Both spread wide, falling forward.
+        "wide": (wrist: (0.46, -0.1, 0.66), elbow: (0.05, -0.12, -0.26), fingers_up: 30.0, fingers_in: 8.0, roll: 6.0, bend: 4.0, together: 0.0, there: 1.0, gone: 0.0),
+        // Drawn in a little.
+        "in": (wrist: (0.3, -0.14, 0.58), elbow: (0.09, -0.17, -0.24), fingers_up: 24.0, fingers_in: 4.0, roll: 15.0, bend: 10.0, together: 0.35, there: 1.0, gone: 0.0),
+        // Sinking into the sleeper, and gone.
+        "sunk": (wrist: (0.35, -0.21, 0.61), elbow: (0.09, -0.17, -0.24), fingers_up: -3.0, fingers_in: 12.0, roll: 15.0, bend: 20.0, together: 0.45, there: 1.0, gone: 1.0),
+    },
+    starts: "away",
+
+    // WHAT THE HANDS DO AT EACH MARK of a flight: which hand, where to, how long after the mark, and how long it takes.
+    marks: {
+        "behind": [],
+        "enter": [
+            (hand: Left, to: "rest", after_s: 1.5, over_s: 1.2),
+            (hand: Right, to: "rest", after_s: 2.0, over_s: 1.2),
+            (hand: Left, to: "low", after_s: 5.7, over_s: 1.6),
+            (hand: Right, to: "low", after_s: 5.9, over_s: 1.6),
+        ],
+        "slow": [(hand: Right, to: "reaching", after_s: 0.0, over_s: 1.2)],
+        "touch": [(hand: Right, to: "flat", after_s: 0.0, over_s: 1.5)],
+        "dive": [(hand: Left, to: "wide", after_s: 0.0, over_s: 1.2), (hand: Right, to: "wide", after_s: 0.12, over_s: 1.2)],
+        "roof": [(hand: Left, to: "in", after_s: 0.0, over_s: 1.0), (hand: Right, to: "in", after_s: 0.0, over_s: 1.0)],
+        "sink": [(hand: Left, to: "sunk", after_s: 0.0, over_s: 0.95), (hand: Right, to: "sunk", after_s: 0.0, over_s: 0.95)],
+        "wake": [],
+    },
+)

@@ -539,6 +539,41 @@ fn the_death_screen_says_what_each_mode_costs() {
     assert!(find_text_in_shapes(&shapes, "stays behind in your pack").is_none());
 }
 
+/// NEVER A GAP (docs/design/game-setting-and-intro.md 2.1): the shade behind the death card comes over the world from clear,
+/// slowly, at every death, and never hides it.
+#[test]
+fn the_shade_of_a_death_comes_slowly_and_every_time() {
+    let theme = crate::gui::theme::load_theme();
+    let ctx = crate::gui::headless::context();
+    theme.apply_to_egui(&ctx);
+    let mut state = crate::gui::GuiState::default();
+    let screen = egui::Rect::from_min_size(egui::pos2(0.0, 0.0), egui::vec2(1280.0, 900.0));
+    let mut now = 0.0;
+    // How dark the shade is, 0 to 255, so many seconds later; None with nothing over the world.
+    let mut after = |state: &mut crate::gui::GuiState, seconds: f64| {
+        let mut dark = None;
+        for _ in 0..(seconds * 60.0).round() as usize {
+            now += 1.0 / 60.0;
+            let input = egui::RawInput { screen_rect: Some(screen), time: Some(now), predicted_dt: 1.0 / 60.0, ..Default::default() };
+            let shapes = ctx.run_pass(input, |ctx| crate::gui::pages::hud::draw_death_screen(ctx, &theme, state)).shapes;
+            dark = shapes.iter().find_map(|s| match &s.shape {
+                egui::Shape::Rect(r) if r.rect.contains_rect(screen) => Some(r.fill.a()),
+                _ => None,
+            });
+        }
+        dark
+    };
+    for death in 1..=2 {
+        assert_eq!(after(&mut state, 3.0), None, "nothing over the world of the living");
+        state.world.player_death_cause = Some("dehydration".into());
+        let (first, soon, late) = (after(&mut state, 0.05), after(&mut state, 0.75), after(&mut state, 5.0));
+        assert!(first.is_none_or(|a| a < 12), "death {death}: at first {first:?}");
+        assert!(soon.is_some_and(|a| (30..70).contains(&a)), "death {death}: half way {soon:?}");
+        assert!(late.is_some_and(|a| (80..130).contains(&a)), "death {death}: and the world is still seen, {late:?}");
+        state.world.player_death_cause = None;
+    }
+}
+
 /// The Settings hint says exactly what each mode does, with the data file's time.
 /// Seen red 2026-10-04 with the hint's time written in as "60 minutes": "the time is the
 /// file's".

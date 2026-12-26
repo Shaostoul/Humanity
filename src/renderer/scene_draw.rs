@@ -144,7 +144,7 @@ impl Renderer {
             });
 
         {
-            let [motion, near] = self.motion_attachments(taa::MotionLoad::Clear);
+            let [motion, near, surf] = self.motion_attachments(taa::MotionLoad::Clear);
             let mut render_pass = encoder.begin_render_pass(&wgpu::RenderPassDescriptor {
                 label: Some("Main Render Pass"),
                 timestamp_writes: self.pass_timer("gpu.scene"),
@@ -161,7 +161,7 @@ impl Renderer {
                         }),
                         store: wgpu::StoreOp::Store,
                     },
-                }), motion, near],
+                }), motion, near, surf],
                 depth_stencil_attachment: Some(wgpu::RenderPassDepthStencilAttachment {
                     view: &self.depth_view,
                     depth_ops: Some(wgpu::Operations {
@@ -244,7 +244,9 @@ impl Renderer {
         // should never be here, so it is drawn (wrongly, visibly) rather
         // than dropped.
         let stray = ShaderClass::ALL.iter().copied().filter(|c| !c.draws_opaque());
-        for class in pipeline::OPAQUE_CLASS_ORDER.into_iter().chain(stray) {
+        // Hair for its depth alone comes before all of them (pipeline.rs HAIR_DEPTH), so that hair is lit once a pixel.
+        let walks = pipeline::OPAQUE_CLASS_ORDER.into_iter().chain(stray).map(|class| (class, false));
+        for (class, hair_depth) in std::iter::once((ShaderClass::People, true)).chain(walks) {
             if !present[class as usize] {
                 continue;
             }
@@ -253,7 +255,7 @@ impl Renderer {
                 "{site}: a {class:?}-class material is in an OPAQUE draw list; shells, clouds \
                  and water must be pushed to the transparent list (lib.rs celestial_transparent)"
             );
-            pass.set_pipeline(self.pipeline.opaque_for(class));
+            pass.set_pipeline(if hair_depth { &self.pipeline.hair_depth_pipeline } else { self.pipeline.opaque_for(class) });
             pass.set_vertex_buffer(1, self.dummy_instance_buf.slice(..));
             let mut bound_material = usize::MAX;
             for (i, obj) in objects.iter().enumerate() {
@@ -265,9 +267,13 @@ impl Renderer {
                 if colour_skip.contains(&i) {
                     continue;
                 }
+                // Wholly dissolved (`RenderObject::fade`): not a pixel of it would stay. It casts its shadow still.
+                if obj.fade <= -1.0 {
+                    continue;
+                }
                 let Some(mesh) = self.meshes.get(obj.mesh) else { continue };
                 let Some(material) = self.materials.get(obj.material) else { continue };
-                if pipeline::shader_class(material.material_type) != class {
+                if pipeline::shader_class(material.material_type) != class || (hair_depth && !material.is_hair()) {
                     continue;
                 }
                 let dynamic_offset = (uniform_align as u32) * (i as u32);
@@ -328,7 +334,7 @@ impl Renderer {
         self.encode_skinning(&mut encoder);
 
         {
-            let [motion, near] = self.motion_attachments(taa::MotionLoad::ClearIfFirst);
+            let [motion, near, surf] = self.motion_attachments(taa::MotionLoad::ClearIfFirst);
             let mut render_pass = encoder.begin_render_pass(&wgpu::RenderPassDescriptor {
                 label: Some("Scene Overlay Pass"),
                 timestamp_writes: self.pass_timer(gpu_id),
@@ -339,7 +345,7 @@ impl Renderer {
                         load: wgpu::LoadOp::Load, // preserve star background
                         store: wgpu::StoreOp::Store,
                     },
-                }), motion, near],
+                }), motion, near, surf],
                 depth_stencil_attachment: Some(wgpu::RenderPassDepthStencilAttachment {
                     view: &self.depth_view,
                     depth_ops: Some(wgpu::Operations {
@@ -360,6 +366,7 @@ impl Renderer {
             let live = who == crate::renderer::gpu_costs::SceneView::Main;
             let (copies, grass) = (live && self.copies.any(false), live && self.grass_aboard);
             self.upload_object_uniforms_motion(objects.iter().chain((copies || grass).then_some(&copies::COPY_SLOT)), Some((false, objects.len())));
+            let strands = self.strands_upload(Mat4::from_cols_array_2d(&camera.uniforms().view_proj));
 
             // The list may carry surfaces, vegetation and terrain (P3): one
             // pass per class present, each through its own class PSO.
@@ -381,6 +388,8 @@ impl Renderer {
             // animation rung 1, renderer/skinning.rs); near bodies are already
             // in the list as ordinary meshes over their compute-skinned vertices.
             self.draw_skinned_middle(&mut render_pass);
+            // Last, whoever stands close, hair by hair (renderer/strands.rs).
+            self.draw_strands(&mut render_pass, &strands);
         }
 
         self.queue.submit(std::iter::once(encoder.finish()));
@@ -434,7 +443,7 @@ impl Renderer {
         );
 
         {
-            let [motion, near] = self.motion_attachments(taa::MotionLoad::Load);
+            let [motion, near, surf] = self.motion_attachments(taa::MotionLoad::Load);
             let mut render_pass = encoder.begin_render_pass(&wgpu::RenderPassDescriptor {
                 label: Some("Transparent Pass"),
                 timestamp_writes: self.pass_timer(gpu_id),
@@ -445,7 +454,7 @@ impl Renderer {
                         load: wgpu::LoadOp::Load, // blend over the scene
                         store: wgpu::StoreOp::Store,
                     },
-                }), motion, near],
+                }), motion, near, surf],
                 depth_stencil_attachment: Some(wgpu::RenderPassDepthStencilAttachment {
                     view: &self.depth_view,
                     depth_ops: Some(wgpu::Operations {
@@ -552,7 +561,7 @@ impl Renderer {
             .device
             .create_command_encoder(&wgpu::CommandEncoderDescriptor { label: Some("Overlay Encoder") });
         {
-            let [motion, near] = self.motion_attachments(taa::MotionLoad::Load);
+            let [motion, near, surf] = self.motion_attachments(taa::MotionLoad::Load);
             let mut render_pass = encoder.begin_render_pass(&wgpu::RenderPassDescriptor {
                 label: Some("Overlay Pass"),
                 timestamp_writes: self.pass_timer(gpu_id),
@@ -560,7 +569,7 @@ impl Renderer {
                     view, depth_slice: None,
                     resolve_target: None,
                     ops: wgpu::Operations { load: wgpu::LoadOp::Load, store: wgpu::StoreOp::Store },
-                }), motion, near],
+                }), motion, near, surf],
                 depth_stencil_attachment: Some(wgpu::RenderPassDepthStencilAttachment {
                     view: &self.depth_view,
                     // CLEAR depth (reverse-Z far = 0.0) so gizmos ignore the world but still depth-sort

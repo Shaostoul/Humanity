@@ -78,14 +78,14 @@ Each effect is a file that names blocks, so a new one is a text file and no new 
 
 | Effect | Now (2026-12-22) | Blocks (1 drives all) |
 |---|---|---|
-| Teleport, and the respawn's burst of light (decided 2026-12-19) | `teleport`: a column of light, sparkle, and the picture itself for whoever is in it. `awakening`: a wave that pushes smoke away and one slow rise of light | 2, 4, 5, 7, 10 |
+| Teleport, and the respawn's burst of light (decided 2026-12-19) | `teleport`: a column of light, sparkle, and the picture itself for whoever is in it. `asleep`: the picture dims from a death until you wake. `awakening`: a white burst for whoever wakes, which clears as a wave runs out and pushes smoke away, and one rise of light that others near by see too (game-setting-and-intro.md 2.1) | 2, 4, 5, 7, 10 |
 | Abilities and magic | An effect for each kind of harm and for healing, and one of their own for some (`bolt`, `gravity_well`, `singularity`) | 2, 3, 4, 5 |
 | Outlines on things you can use | Built; Settings, Graphics turns them off | 6 |
 | Dissolve and appear | `dissolve` on the row; nothing in the game dissolves yet | 4, 2 |
 | Beams, lightning, trails | `beam`, `lightning`, `electric_arc`, `orbit` | 3 |
 | Shields with ripples where they are hit | `shield`; seen on the row, as shields cannot be used in play yet | 4 |
 | Holograms | `hologram` | 4 |
-| The smoke of who dreams or has left their body | `star_smoke`, on the row; a ghost gets it when ghosts are in | 9 |
+| The smoke of who dreams or has left their body | `star_smoke`, on the row, and on your ghost (`src/engine/ghost_smoke.rs`; the line `ghost` in `data/effects_when.ron`) | 9 |
 | Shockwaves, heat haze | In `blast`, `force_push`, `campfire`, `thruster`, `tailpipe` | 5 |
 | Cartoon, sketch, big pixels, night and heat views | Settings, Graphics, Look | 7, 6 |
 | The ship's jump | `ship_jump`: what it looks like from aboard. Nothing in the game makes the ship jump yet; it is on the row, and "Try it on me" there shows it full size | 4, 5, 7 |
@@ -180,7 +180,8 @@ and lies round their feet when they stand. Its look is our own.
 - **At most three flashes in any one second, on the whole screen,** because faster flashing can cause
   seizures (WCAG 2.3.1). Bursts, lightning, shield hits, explosions, the jump and strobing styles all count,
   and overlapping effects count together.
-  **Two are let through in a second, and one with Reduce motion on** (`LET_THROUGH`); the next is not drawn, while its
+  **Two are let through in a second, and one with Reduce motion or Soften flashes on** (`LET_THROUGH`,
+  `SettingsState::soft_light`; both are in Settings, Basics, and play the version of an effect its `still` line names); the next is not drawn, while its
   sound and its words still come. It is not three, because the light itself makes more of them than were asked for: one
   effect fades while another still comes up, and lines and patches move on by.
   The attack alert broke this rule until BUG-686; its test,
