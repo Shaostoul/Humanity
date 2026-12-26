@@ -297,7 +297,7 @@ fn a_file_that_asks_for_nonsense_says_so() {
         assert!(text.contains(from), "the shipped file has no \"{from}\"");
         TestFleet::from_ron(&text.replacen(from, to, 1), &gen.rules).expect_err(to)
     };
-    assert!(bad("closest_m: 130000.0", "closest_m: 200000.0").contains("at most half"));
+    assert!(bad("closest_m: 140000.0", "closest_m: 200000.0").contains("at most half"));
     assert!(bad("reach_m: 3.2e7", "reach_m: 5.0e7").contains("may reach"));
     assert!(bad("people: 8.0e9", "people: 8.0e11").contains("hold only"));
     assert!(bad("counts: [10, 1000]", "counts: [0]").contains("counts"));

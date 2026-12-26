@@ -149,7 +149,8 @@ impl Now {
 
 /// The leaves of the ships out there: our own ship's, from the same data (`data/ship/flower.ron`), as they stand every day,
 /// each in the axes a ship out there has (x to the bow). Coarse: a ship is a few hundred pixels wide at most.
-fn cup_of(data_dir: &std::path::Path, file: &TestFleet) -> Cup {
+/// `long`: how long ships of the three lengths are from end to end, in radii of their widest ring.
+fn cup_of(data_dir: &std::path::Path, file: &TestFleet, long: [f32; 3]) -> Cup {
     const ALONG: usize = 12;
     const ACROSS: usize = 6;
     let (all, wrong) = LeavesAndArmor::load(data_dir);
@@ -167,7 +168,7 @@ fn cup_of(data_dir: &std::path::Path, file: &TestFleet) -> Cup {
         })
         .collect();
     let size = &file.tiers[0];
-    Cup::of(&leaves, (size.radius_m / f64::from(size.blocks) * f64::from(flower.for_blocks)) as f32)
+    Cup::of(&leaves, (size.radius_m / f64::from(size.blocks) * f64::from(flower.for_blocks)) as f32, long)
 }
 
 impl FarFleet {
@@ -187,7 +188,6 @@ impl FarFleet {
         });
         let rgb = |c: &(f32, f32, f32)| [c.0, c.1, c.2];
         let sails: Vec<[[f32; 3]; 3]> = file.sail.colors.iter().map(|crowns| crowns.each_ref().map(rgb)).collect();
-        let cup = cup_of(data_dir, file);
         let paints: Vec<[f32; 3]> = file.paints.iter().map(|p| rgb(&p.color)).collect();
         let tiers: Vec<[f32; 4]> = (0..file.tiers.len())
             .map(|tier| {
@@ -195,6 +195,8 @@ impl FarFleet {
                 [file.tiers[tier].radius_m as f32, long(1), long(2), long(3)]
             })
             .collect();
+        let [radius, long @ ..] = tiers[tiers.len() - 1];
+        let cup = cup_of(data_dir, file, long.map(|m| 2.0 * m / radius));
         // The floor there is for a home, streets, parks and farms and all: a ring of our own ship's.
         let ours = file.kind(OUR_NUMBER);
         let radius = file.radius_m(ours);

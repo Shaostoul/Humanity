@@ -15,7 +15,7 @@
 
 use std::f32::consts::{PI, TAU};
 
-use glam::{Vec2, Vec3};
+use glam::{Vec2, Vec3, Vec4};
 
 use super::far_ships::Corner;
 
@@ -26,9 +26,9 @@ pub const WAYS: usize = 24;
 pub const THROUGH: f32 = 0.3;
 /// How many crowns of leaves there may be, each in a colour of its own.
 pub const CROWNS: usize = 3;
-/// The table's rows: three for each way (the near side's light and how much of the ship shows through it; the far side's
-/// light through that; what of it is right behind the ship), and one for the light on the ship.
-pub const ROWS: usize = WAYS * 3 + 1;
+/// Rows of sums for each way (see `sums`), and of all, with one last for the light on the ship.
+pub const A_WAY: usize = 7;
+pub const ROWS: usize = WAYS * A_WAY + 1;
 /// How many looks a point of a picture takes each way.
 const LOOKS: usize = 4;
 
@@ -240,24 +240,41 @@ fn angle(way: usize) -> f32 {
     way as f32 / (WAYS - 1) as f32 * PI
 }
 
-/// A way's three rows, light in shares of the square of `reach`.
-fn sums([near, far]: &[Vec<[f32; 4]>; 2], way: usize, reach: f32, ahead: f32) -> [[f32; 4]; 3] {
-    let a_point = (2.0 / SIDE as f32).powi(2);
-    // The far side as it comes through the near one.
-    let far: Vec<[f32; 4]> = near.iter().zip(far).map(|(n, f)| f.map(|v| v * (1.0 - n[3]))).collect();
-    let all = |side: &[[f32; 4]]| side.iter().fold([0.0; 3], |sum: [f32; 3], p| std::array::from_fn(|c| sum[c] + p[c] * a_point));
-    // Where the ship is in the picture: its rings, a radius all round their middle.
-    let middle = Vec2::new((0.4 - ahead) * angle(way).sin(), 0.0);
-    let there = |i: &usize| (((Vec2::new((i % SIDE) as f32, (i / SIDE) as f32) + 0.5) / SIDE as f32 * 2.0 - 1.0) * reach).distance(middle) < 1.0;
-    let ship: Vec<usize> = (0..SIDE * SIDE).filter(there).collect();
-    let mean = |side: &[[f32; 4]], c: usize| ship.iter().map(|i| side[*i][c]).sum::<f32>() / ship.len().max(1) as f32;
-    let ([a, b, c], [d, e, f]) = (all(near), all(&far));
-    [[a, b, c, 1.0 - mean(near, 3)], [d, e, f, 0.0], [mean(&far, 0), mean(&far, 1), mean(&far, 2), 0.0]]
+/// A way's rows: the light of the near side's leaves, and of the far side's as it comes through them; for a ship of each length
+/// (none for a disc alone, then `long`, in ring radii) what of the far side's it hides, and how much of its side shows; and how
+/// much shows of the end turned this way. Light in shares of the square of `reach`.
+fn sums([near, far]: &[Vec<[f32; 4]>; 2], way: usize, reach: f32, ahead: f32, long: [f32; 3]) -> [[f32; 4]; A_WAY] {
+    const N: usize = 8;
+    let (s, c) = angle(way).sin_cos();
+    // The far side as it comes through the near one, and how much of the ship does.
+    let through: Vec<Vec4> = near.iter().zip(far).map(|(n, f)| (Vec4::from(*f) * (1.0 - n[3])).truncate().extend(1.0 - n[3])).collect();
+    let all = |side: &mut dyn Iterator<Item = Vec4>| (side.sum::<Vec4>() * (2.0 / SIDE as f32).powi(2)).truncate().extend(0.0).to_array();
+    // The picture before a place of the ship, between its four points.
+    let at = |x: f32, y: f32, z: f32| {
+        let q = ((Vec2::new((x - ahead) * s - y * c, -z) / reach * 0.5 + 0.5) * SIDE as f32 - 0.5).clamp(Vec2::ZERO, Vec2::splat(SIDE as f32 - 1.001));
+        let (i, part) = (q.x as usize + q.y as usize * SIDE, q.fract());
+        through[i].lerp(through[i + 1], part.x).lerp(through[i + SIDE].lerp(through[i + SIDE + 1], part.x), part.y)
+    };
+    let mean = |place: &dyn Fn(f32, f32) -> Vec4| {
+        let step = |i: usize| (i as f32 + 0.5) / N as f32;
+        (0..N * N).map(|i| place(step(i / N), step(i % N))).sum::<Vec4>() / (N * N) as f32
+    };
+    let mut rows = [[0.0; 4]; A_WAY];
+    rows[0] = all(&mut near.iter().map(|p| Vec4::from(*p)));
+    rows[1] = all(&mut through.iter().copied());
+    for (l, long) in [0.0, long[0], long[1], long[2]].into_iter().enumerate() {
+        let side = mean(&|a, b| at(a * long, (1.0 - (b * 2.0 - 1.0).powi(2)).sqrt(), b * 2.0 - 1.0));
+        let end = mean(&|a, b| at(if c > 0.0 { long } else { 0.0 }, a.sqrt() * (b * TAU).cos(), a.sqrt() * (b * TAU).sin()));
+        rows[2 + l] = ((side * (2.0 * long * s) + end * (PI * c.abs())) / (reach * reach)).truncate().extend(side.w).to_array();
+        rows[A_WAY - 1][l] = end.w;
+    }
+    rows
 }
 
 impl Cup {
-    /// `ring_m`: the radius of the widest ring of the ship these leaves are for.
-    pub fn of(leaves: &[Leaf], ring_m: f32) -> Cup {
+    /// `ring_m`: the radius of the widest ring of the ship these leaves are for. `long`: how long ships of the three lengths are
+    /// from end to end, in radii of their own.
+    pub fn of(leaves: &[Leaf], ring_m: f32, long: [f32; 3]) -> Cup {
         let all = Leaves::of(leaves, ring_m);
         let shade = all.shade();
         let light: Vec<f32> = shade.iter().zip(&all.out).map(|(s, out)| s * out.x.abs()).collect();
@@ -280,7 +297,7 @@ impl Cup {
             for line in (0..SIDE).flat_map(|y| sides.iter().map(move |side| &side[y * SIDE..][..SIDE])) {
                 pictures.extend(line.iter().map(|p| p.map(|v| (v.clamp(0.0, 1.0) * 255.0).round() as u8)));
             }
-            rows.extend(sums(&sides, way, reach, ahead));
+            rows.extend(sums(&sides, way, reach, ahead, long));
         }
         let [a, b, c] = all.on_the_ship(&light);
         rows.push([a, b, c, 0.0]);

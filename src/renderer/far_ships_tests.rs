@@ -4,7 +4,7 @@
 
 use super::twin::*;
 use super::*;
-use crate::renderer::far_cup::{tests::some_leaves, Cup, WAYS};
+use crate::renderer::far_cup::{tests::{some_leaves, LONG}, Cup, A_WAY, WAYS};
 use crate::renderer::test_gpu::{self, Ask};
 use glam::{Mat3, Mat4, Vec3, Vec4};
 
@@ -13,7 +13,7 @@ const PX: u32 = 256;
 /// A flower simple enough to follow, for the ships of these tests.
 fn some_cup() -> &'static Cup {
     static CUP: std::sync::OnceLock<Cup> = std::sync::OnceLock::new();
-    CUP.get_or_init(|| Cup::of(&some_leaves(), 1000.0))
+    CUP.get_or_init(|| Cup::of(&some_leaves(), 1000.0, LONG))
 }
 
 /// A frame with the eye at the origin looking along +y (ahead along the path), the planet far below and the star at `sun`.
@@ -204,6 +204,7 @@ fn the_shader_and_this_file_say_the_same_numbers() {
         format!("const CROWNS: u32 = {CROWNS}u;"),
         format!("const CUP_AT: u32 = {CUP_AT}u;"),
         format!("const WAYS: u32 = {WAYS}u;"),
+        format!("const A_WAY: u32 = {A_WAY}u;"),
         format!("const THROUGH: f32 = {};", far_cup::THROUGH),
         format!("array<atomic<u32>, {}>", none_yet(0).len()),
         format!("const SEEN: vec3<f32> = vec3<f32>({:.1}, {:.1}, {});", SEEN[0], SEEN[1], SEEN[2]),

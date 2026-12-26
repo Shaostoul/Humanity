@@ -2,6 +2,9 @@
 
 use super::*;
 
+/// How long the tests' ships are from end to end, of each length, in ring radii.
+pub(crate) const LONG: [f32; 3] = [0.8, 1.57, 2.33];
+
 /// Three crowns of five flat leaves on a ring of 1,000 m: each a strip from the ring to its end, as far ahead as its lean says.
 pub(crate) fn some_leaves() -> Vec<Leaf> {
     let leaf = |crown: usize, n: usize| {
@@ -27,27 +30,30 @@ pub(crate) fn some_leaves() -> Vec<Leaf> {
 #[test]
 fn a_picture_holds_the_light_its_leaves_send() {
     let leaves = some_leaves();
-    let one = Cup::of(&leaves[..1], 1000.0);
+    let one = Cup::of(&leaves[..1], 1000.0, LONG);
     let lean = 0.2f32;
     // The strip narrows evenly, from 900 m each side to a seventh of it.
     let size = 6.0 * 2.0 * 0.9 * (1.0 - 3.0 / 7.0);
-    for (way, row) in [(0, 0), (WAYS - 1, 3 * (WAYS - 1))] {
+    for (way, row) in [(0, 0), (WAYS - 1, A_WAY * (WAYS - 1))] {
         let sent: f32 = one.rows[row][0] + one.rows[row + 1][0];
         let want = size * lean.cos() * lean.cos() / (one.reach * one.reach);
         assert!((sent / want - 1.0).abs() < 0.04, "way {way}: {sent} against {want}");
     }
-    let all = Cup::of(&leaves, 1000.0);
+    let all = Cup::of(&leaves, 1000.0, LONG);
     assert_eq!((all.pictures.len(), all.rows.len()), (2 * SIDE * SIDE * WAYS, ROWS));
     assert_eq!((all.corners.len(), all.indices.len()), (15 * 21, 2 * 15 * 12 * 2 * 3));
     let light = |row: usize| all.rows[row][..3].iter().sum::<f32>();
-    let side = 3 * (WAYS / 2);
+    let side = A_WAY * (WAYS / 2 - 1);
     assert!((0.1..1.0).contains(&(light(side + 1) / light(side))), "{} near, {} far", light(side), light(side + 1));
-    // The ship shows whole from ahead, and behind a leaf or two from the side.
-    assert!(all.rows[0][3] > 0.85, "{:?}", all.rows[0]);
-    assert!((0.05..1.0).contains(&all.rows[side][3]), "{:?}", all.rows[side]);
+    // The ship's end shows whole from ahead, its side behind a leaf or two. The longer the ship, the more of it stands past
+    // the leaves, and the more it hides of those behind it.
+    assert!(all.rows[A_WAY - 1].iter().all(|v| *v > 0.85), "{:?}", all.rows[A_WAY - 1]);
+    let long: Vec<(f32, f32)> = (1..4).map(|l| (all.rows[side + 2 + l][3], light(side + 2 + l))).collect();
+    assert!(long.windows(2).all(|w| w[0].0 < w[1].0 && w[0].1 < w[1].1) && long[0].0 > 0.05 && long[2].0 < 0.95, "{long:?}");
+    assert!(all.rows[side + A_WAY - 1][3] > long[2].0 && light(side + 5) < light(side + 1), "{:?}", all.rows[side + A_WAY - 1]);
     // No light comes from nothing: no way sends more than all leaves would, square to the star.
     let most: f32 = [6.0f32, 5.0, 4.0].iter().map(|long| 5.0 * long * 2.0 * 0.9 * (1.0 - 3.0 / 7.0)).sum::<f32>() / (all.reach * all.reach);
-    assert!((0..WAYS).all(|w| (0.0..most).contains(&(light(3 * w) + light(3 * w + 1)))), "at most {most}");
+    assert!((0..WAYS).all(|w| (0.0..most).contains(&(light(A_WAY * w) + light(A_WAY * w + 1)))), "at most {most}");
     let on = all.rows[ROWS - 1];
     assert!(on[..3].iter().all(|v| (0.005..0.5).contains(v)), "on the ship {on:?}");
 }
@@ -56,7 +62,7 @@ fn a_picture_holds_the_light_its_leaves_send() {
 /// half of the list goes from the outermost crown inward, the second half back.
 #[test]
 fn the_leaves_are_drawn_from_the_far_ones_to_the_near() {
-    let cup = Cup::of(&some_leaves(), 1000.0);
+    let cup = Cup::of(&some_leaves(), 1000.0, LONG);
     let crowns: Vec<u8> = cup.indices.chunks(3).map(|t| cup.corners[t[0] as usize].what[0]).collect();
     let (inside, outside) = crowns.split_at(crowns.len() / 2);
     assert!(inside.windows(2).all(|w| w[0] <= w[1]) && outside.windows(2).all(|w| w[0] >= w[1]));
@@ -71,7 +77,7 @@ fn the_leaves_are_drawn_from_the_far_ones_to_the_near() {
 /// A leaf behind another gets what that one leaves; the outermost crown, which the star meets first, gets all.
 #[test]
 fn leaves_stand_in_each_others_shade() {
-    let cup = Cup::of(&some_leaves(), 1000.0);
+    let cup = Cup::of(&some_leaves(), 1000.0, LONG);
     let mean = |crown: u8| {
         let of: Vec<f32> = cup.corners.iter().filter(|c| c.what[0] == crown).map(|c| f32::from(c.what[1]) / 255.0).collect();
         of.iter().sum::<f32>() / of.len() as f32

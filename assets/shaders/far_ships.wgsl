@@ -103,10 +103,11 @@ const HOURS: u32 = 64u;
 const SAILS_AT: u32 = 64u;
 const CROWNS: u32 = 3u;
 const TIERS_AT: u32 = 112u;
-// The leaves' sums (src/renderer/far_cup.rs): three rows for each of WAYS ways to look, and one for the light on the ship.
+// The leaves' sums (src/renderer/far_cup.rs): A_WAY rows for each of WAYS ways to look, and one for the light on the ship.
 const CUP_AT: u32 = 116u;
 const WAYS: u32 = 24u;
-const PAINTS_AT: u32 = 189u;
+const A_WAY: u32 = 7u;
+const PAINTS_AT: u32 = 285u;
 const TIERS: u32 = 4u;
 // The clock the rings turn by starts over after this many seconds.
 const TURNS_S: f32 = 4096.0;
@@ -305,7 +306,7 @@ fn shape_of(s: Ship, sun: vec3<f32>, lit: f32) -> Shape {
     o.pictured = 1.0;
     o.glow = vec4<f32>(0.0, 0.0, 0.0, 1.0);
     if (has_leaves) {
-        o.glow = vec4<f32>(film_light(o, tables[CUP_AT + 3u * WAYS].rgb), 0.0);
+        o.glow = vec4<f32>(film_light(o, tables[CUP_AT + A_WAY * WAYS].rgb), 0.0);
     }
     let day = aboard(s);
     o.lamps = frame.lamps.rgb * (day.w / PI);
@@ -408,34 +409,35 @@ fn light_of(o: Shape, eye: vec3<f32>) -> vec3<f32> {
     let long = select(0.0, max(2.0 * o.half - frame.train.y - hidden, 0.0), has_rings);
 
     // The star's light on the hull and the lamps on it, then the end that is turned this way.
-    var all = o.hull * (side * o.glow.w * o.outer * long) + (o.lamps + o.hull * o.glow.rgb) * (2.0 * o.outer * long * vs);
+    var sides = o.hull * (side * o.glow.w * o.outer * long) + (o.lamps + o.hull * o.glow.rgb) * (2.0 * o.outer * long * vs);
+    var ends = vec3<f32>(0.0);
     let face = max(sa * sign(va), 0.0) * o.sun.w;
     if (has_disc) {
-        all += o.hull * (side * o.disc * frame.train.w);
+        sides += o.hull * (side * o.disc * frame.train.w);
         // Its back whole, or from ahead what stands out round the rings.
         let hides = select(o.outer * o.outer, 0.0, by_stern);
-        all += o.hull * (PI * max(o.disc * o.disc - hides, 0.0) * abs(va) * face);
+        ends += o.hull * (PI * max(o.disc * o.disc - hides, 0.0) * abs(va) * face);
     }
     if (has_rings && !(by_stern && has_disc)) {
         let end = o.hull * (face * o.glow.w + o.glow.rgb) + o.lamps;
         let far = select(vec3<f32>(0.0), o.inner, has_disc);
         let way_in = o.hole - select(0.0, frame.core.w, by_stern);
         let hole = way_in * way_in;
-        all += (end * (o.outer * o.outer - hole) + open_end(o, vs / max(abs(va), 1e-4), by_stern, end, far) * hole) * (PI * abs(va));
+        ends += (end * (o.outer * o.outer - hole) + open_end(o, vs / max(abs(va), 1e-4), by_stern, end, far) * hole) * (PI * abs(va));
     }
     if (o.sail > 0.0) {
         // The ship shows through the leaves on this side of it, and stands before those on the other.
         let at = acos(clamp(va, -1.0, 1.0)) / PI * f32(WAYS - 1u);
         let way = min(u32(at), WAYS - 2u);
-        let a = CUP_AT + 3u * way;
-        let near = mix(tables[a], tables[a + 3u], at - f32(way));
-        let past = mix(tables[a + 1u], tables[a + 4u], at - f32(way));
-        let behind = mix(tables[a + 2u], tables[a + 5u], at - f32(way));
-        let wide = max(o.outer, o.disc);
-        let hides = wide * (PI * wide * abs(va) + 2.0 * select(0.0, 2.0 * o.half, has_rings) * vs);
-        all = all * near.w + max(film_light(o, near.rgb + past.rgb) * (o.sail * o.sail) - film_light(o, behind.rgb) * hides, vec3<f32>(0.0));
+        let a = CUP_AT + A_WAY * way;
+        let part = at - f32(way);
+        let long_as = select(0u, o.length, has_rings);
+        let film = mix(tables[a] + tables[a + 1u], tables[a + A_WAY] + tables[a + A_WAY + 1u], part);
+        let behind = mix(tables[a + 2u + long_as], tables[a + A_WAY + 2u + long_as], part);
+        let end_shows = mix(tables[a + A_WAY - 1u][long_as], tables[a + 2u * A_WAY - 1u][long_as], part);
+        return sides * behind.w + ends * end_shows + film_light(o, max(film.rgb - behind.rgb, vec3<f32>(0.0))) * (o.sail * o.sail);
     }
-    return all;
+    return sides + ends;
 }
 
 // Where a line of sight from `p` along `d` goes into a round thing of radius `r` about the axis (x) and where it comes out,

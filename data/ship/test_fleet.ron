@@ -17,7 +17,7 @@
         reach_m: 3.2e7,
         along: 1.6,
         // No two come closer than this in a day by the straight-line rule; by their true orbits, 100 km. Metres.
-        closest_m: 130000.0,
+        closest_m: 140000.0,
     ),
 
     // THE FOUR SIZES OF RING, each so many blocks of homes round, that stand one inside another with the same room between

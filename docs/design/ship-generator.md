@@ -1357,7 +1357,7 @@ path by up to twice its distance from the middle.
   tried on paper first, and one laid out like a sunflower's seeds: seen from their own middle both show rows.)
 - **Nobody meets anybody, by one rule.** Two ships `d` apart on the wheel and `s` apart along the path come as close
   as the root of `d` squared plus (`s` less twice `d`, if that is more than nothing) squared, once a day. A place where
-  that is under 130 km to any earlier one is thrown again. By true orbits (Kepler's equation solved, not the
+  that is under 140 km to any earlier one is thrown again. By true orbits (Kepler's equation solved, not the
   straight-line rule the wheel comes from) a test holds every pair of the list to 100 km over a whole day.
 - **How it looks:** a long, flat, tilted lens that thins out toward its edge, 12,500 km to each side and 32,000 ahead
   and behind; half the ships are within 9,800 km. From inside it is a band across the sky, most ships ahead or astern, as the Milky Way is.
@@ -1464,7 +1464,8 @@ is made:
 - **Pictures** for ships of 3 to 24 pixels. A flower looks the same from every side round its ship, so 24 pictures from
   straight ahead to straight behind are all there is, 32 points wide, each twice: the near side's leaves and the far
   side's. 0.2 MB in all.
-- **Sums** for a spot: how much light the leaves send each of the 24 ways, and how much of the ship shows through.
+- **Sums** for a spot: how much light the leaves send each of the 24 ways, and, for each length of ship, how much of its side
+  and of its end shows between them and how much of the far leaves it hides.
 - **The light they throw on the rings inside them.** The disc and the leaves keep the star itself off the rings, which
   shine by their leaves' light instead, in its color.
 - **Colors:** `sail.colors` in `data/ship/test_fleet.ron`, a row of three for each kind of flower, one for each crown. The

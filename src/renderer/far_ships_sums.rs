@@ -5,7 +5,7 @@
 use glam::{Mat3, Mat4, Vec3, Vec4};
 
 use super::{FarFrame, Look, CUP_AT, HOURS, PAINTS_AT, TIERS, TIERS_AT};
-use crate::renderer::far_cup::{CROWNS, WAYS};
+use crate::renderer::far_cup::{A_WAY, CROWNS, WAYS};
 
 /// The bits of a ship's parts, and the state of our own (`humanity_ship::fleet`).
 pub const SPINE: u32 = 1;
@@ -123,6 +123,8 @@ pub struct Shape {
     pub outer: f32,
     pub hole: f32,
     pub half: f32,
+    /// Which of the three lengths its rings have; 0 for a disc alone.
+    pub length: usize,
     pub stern: f32,
     pub disc: f32,
     pub sail: f32,
@@ -184,6 +186,7 @@ pub fn shape_of(f: &FarFrame, tables: &[[f32; 4]], s: &Ship, sun: Vec3, lit: f32
         outer,
         hole,
         half,
+        length: if widest.is_some() { s.length as usize } else { 0 },
         stern,
         disc,
         sail,
@@ -200,7 +203,7 @@ pub fn shape_of(f: &FarFrame, tables: &[[f32; 4]], s: &Ship, sun: Vec3, lit: f32
         lamps,
     };
     if sail > 0.0 {
-        shape.glow = shape.film_light(tables[CUP_AT + 3 * WAYS]).extend(0.0);
+        shape.glow = shape.film_light(tables[CUP_AT + A_WAY * WAYS]).extend(0.0);
     }
     shape
 }
@@ -271,28 +274,30 @@ pub fn light_of(f: &FarFrame, tables: &[[f32; 4]], o: &Shape, eye: Vec3) -> Vec3
     let hidden = if by_stern && has_disc { (o.disc - o.outer) * va.abs() / vs.max(1e-4) } else { 0.0 };
     let long = if has_rings { (2.0 * o.half - f.train[1] - hidden).max(0.0) } else { 0.0 };
     let glow = o.glow.truncate();
-    let mut all = o.hull * (side * o.glow.w * o.outer * long) + (o.lamps + o.hull * glow) * (2.0 * o.outer * long * vs);
+    let mut sides = o.hull * (side * o.glow.w * o.outer * long) + (o.lamps + o.hull * glow) * (2.0 * o.outer * long * vs);
+    let mut ends = Vec3::ZERO;
     let face = (sa * va.signum()).max(0.0) * o.sun.w;
     if has_disc {
         let hides = if by_stern { 0.0 } else { o.outer * o.outer };
-        all += o.hull * (side * o.disc * f.train[3]) + o.hull * (PI * (o.disc * o.disc - hides).max(0.0) * va.abs() * face);
+        sides += o.hull * (side * o.disc * f.train[3]);
+        ends += o.hull * (PI * (o.disc * o.disc - hides).max(0.0) * va.abs() * face);
     }
     if has_rings && !(by_stern && has_disc) {
         let end = o.hull * (Vec3::splat(face * o.glow.w) + glow) + o.lamps;
         let far = if has_disc { o.inner } else { Vec3::ZERO };
         let hole = (o.hole - if by_stern { f.core[3] } else { 0.0 }).powi(2);
-        all += (end * (o.outer * o.outer - hole) + open_end(f, o, vs / va.abs().max(1e-4), by_stern, end, far) * hole) * (PI * va.abs());
+        ends += (end * (o.outer * o.outer - hole) + open_end(f, o, vs / va.abs().max(1e-4), by_stern, end, far) * hole) * (PI * va.abs());
     }
     if o.sail > 0.0 {
         let at = va.clamp(-1.0, 1.0).acos() / PI * (WAYS - 1) as f32;
         let way = (at as usize).min(WAYS - 2);
-        let row = |k: usize| -> [f32; 4] { Vec4::from(tables[CUP_AT + 3 * way + k]).lerp(Vec4::from(tables[CUP_AT + 3 * way + 3 + k]), at - way as f32).to_array() };
-        let wide = o.outer.max(o.disc);
-        let hides = wide * (PI * wide * va.abs() + 2.0 * (if has_rings { 2.0 * o.half } else { 0.0 }) * vs);
-        let leaves = (o.film_light(row(0)) + o.film_light(row(1))) * (o.sail * o.sail) - o.film_light(row(2)) * hides;
-        all = all * row(0)[3] + leaves.max(Vec3::ZERO);
+        let first = CUP_AT + A_WAY * way;
+        let row = |k: usize| Vec4::from(tables[first + k]).lerp(Vec4::from(tables[first + A_WAY + k]), at - way as f32);
+        let behind = row(2 + o.length);
+        let leaves = o.film_light((row(0) + row(1) - behind).max(Vec4::ZERO).to_array()) * (o.sail * o.sail);
+        return sides * behind.w + ends * row(A_WAY - 1)[o.length] + leaves;
     }
-    all
+    sides + ends
 }
 
 /// What a ship at `at` (metres from us) sends here, on a surface that faces it: irradiance, light units.
