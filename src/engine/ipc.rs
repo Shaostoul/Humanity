@@ -2508,6 +2508,14 @@ pub(crate) fn poll_showcase_request(state: &mut EngineState) {
         state.carried_light.on = t.trim() == "1";
         log::info!("Showcase: held_light -> {}", state.carried_light.on);
     }
+    // {"try_lamps":"x,y,z,lumens,reach,r,g,b;..."}: lamps to see and to measure, "0" none (engine/tried_lamps.rs).
+    if let Some(t) = grab("try_lamps") {
+        match crate::engine::tried_lamps::read(&t) {
+            Ok(lamps) => state.tried_lamps = lamps,
+            Err(e) => log::warn!("Showcase: try_lamps: {e}"),
+        }
+        log::info!("Showcase: try_lamps -> {}", state.tried_lamps.len());
+    }
     if let Some(t) = grab("windows_light") {
         gpu!(state).renderer.room_gi.openings_off = t.trim() == "0";
         log::info!("Showcase: windows_light off -> {}", gpu!(state).renderer.room_gi.openings_off);

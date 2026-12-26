@@ -76,6 +76,8 @@ const STICKY_PIN_RESETS = Object.freeze({
   eye_own: "auto",
   // Daylight through windows and doorways (2026-12-23, renderer/room_openings.rs): "0" is its red twin.
   windows_light: "1",
+  // Lamps to try at places of the ship (2026-12-25, engine/tried_lamps.rs): "0" none.
+  try_lamps: "0",
   // The light you carry (2026-12-23, engine/held_light.rs): "1" is on.
   held_light: "0",
   // Light in the air, and a fire's smoke to see it by (2026-12-23, engine/air.rs): "off" is the red twin.

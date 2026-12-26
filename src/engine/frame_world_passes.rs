@@ -124,6 +124,7 @@ pub(crate) fn run(state: &mut EngineState, f: &mut FrameVars) -> Result<(wgpu::S
                 // Update point lights (up to 8 nearest to camera)
                 {
                     let mut lights = state.room_lights.clone();
+                    crate::engine::tried_lamps::put_among(&mut lights, &state.tried_lamps);
                     // The lamps over a door under attack (engine/attacks.rs).
                     lights.extend(crate::engine::attacks::lamps(state));
                     lights.extend(crate::engine::trams::lamps(state));

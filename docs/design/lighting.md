@@ -128,6 +128,10 @@ v0.951), and each pixel loops only its tile's list. That setting is for a scene 
 lamps; with fewer it saves no time. The tiled loop skips indices at or past the
 pass's declared light count (v0.1155), which fixed interior lights glowing on the night terrain.
 
+**Trying a lamp** (2026-12-25, `src/engine/tried_lamps.rs`). The dev verb `{"try_lamps":"x,y,z,lumens,reach,r,g,b;..."}` hangs lamps at places
+of the ship in a running game, with `,down` at the end shaded ones, and one that is put where a lamp hangs takes its place; `"0"`
+takes them away. So a lamp is seen, and its cost measured on, off and on again, before anybody builds it.
+
 ### 2.4b A light you carry (2026-12-23)
 
 The light key (L as shipped, Settings > Controls) turns on the light you carry
