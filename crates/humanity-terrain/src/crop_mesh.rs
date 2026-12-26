@@ -415,6 +415,7 @@ pub const OPEN_GROUND: ([f32; 2], [f32; 2]) = ([-1.0e3; 2], [1.0e3; 2]);
 /// Builds one plant of `look` with its foot at the origin. The same `seed` gives the same plant.
 pub fn build_crop(b: &mut PlantMeshBuilder, look: &CropLook, growing: Growing, seed: u64) {
     let t = growing.t.clamp(0.02, 1.0);
+    b.next_plant(growing.wilt);
     let mut p = Plant { b, rng: Rng::new(seed), t, g: t.sqrt(), wilt: growing.wilt.clamp(0.0, 1.0), fine: matches!(growing.detail, Detail::Close | Detail::Whole), close: growing.detail == Detail::Close, coarse: growing.detail == Detail::Coarse, own: seed as usize, soil: growing.soil, turn: 0.0, stems: Vec::new(), runners: Vec::new() };
     p.turn = p.rng.range(0.0, TAU);
     if let Some((height, radius)) = look.stake {
@@ -833,7 +834,7 @@ impl Plant<'_> {
     /// A blade from `foot`, starting `rise` radians above level towards `towards` and bowing down on its way: a
     /// middle and two edges, seen from both sides.
     fn blade(&mut self, foot: Vec3, towards: f32, rise: f32, k: &Blade) {
-        self.b.set_organ(Organ::Leaf);
+        self.b.next_leaf();
         let across = level(towards).cross(Vec3::Y);
         // The same for a plant however finely it is built.
         let ruffled = if k.ruffle > 0.0 { self.rng.range(0.0, TAU) } else { 0.0 };

@@ -263,13 +263,17 @@ const MOST: usize = 1024;
 pub(super) const BYTES: u64 = 256 * 1024;
 /// The room after them for the pictures marks can be (surface_art.rs).
 pub const ART_BYTES: u64 = 8 * 1024 * 1024;
+/// After those, the leaves that glow (engine/leaf_lights.rs): so many rows. LOCKSTEP with 88-leaf-light.wgsl `LEAF_LIGHTS_AT`.
+pub const LEAF_LIGHT_ROWS: usize = 256;
+#[cfg(test)]
+pub(crate) const LEAF_LIGHTS_AT: u64 = (BYTES + ART_BYTES) / 16;
 
 impl SurfaceMarks {
     pub fn new(device: &wgpu::Device) -> Self {
         // Zeroed at creation: no marks.
         let buffer = device.create_buffer(&wgpu::BufferDescriptor {
             label: Some("Surface Marks"),
-            size: BYTES + ART_BYTES,
+            size: BYTES + ART_BYTES + LEAF_LIGHT_ROWS as u64 * 16,
             usage: wgpu::BufferUsages::STORAGE | wgpu::BufferUsages::COPY_DST,
             mapped_at_creation: false,
         });
@@ -305,6 +309,12 @@ impl super::Renderer {
     pub fn set_surface_art(&mut self, rows: &[[u32; 4]]) {
         self.queue.write_buffer(&self.surface_marks.buffer, BYTES, bytemuck::cast_slice(rows));
         self.surface_marks.has_art = true;
+    }
+
+    /// Which leaves glow, and how (engine/leaf_lights.rs `table`).
+    pub fn set_leaf_lights(&mut self, rows: &[[f32; 4]]) {
+        debug_assert!(rows.len() <= LEAF_LIGHT_ROWS);
+        self.queue.write_buffer(&self.surface_marks.buffer, BYTES + ART_BYTES, bytemuck::cast_slice(rows));
     }
 
     /// This frame's marks (engine/marks.rs), oldest first, and its sidewalks' stones (engine/path_stones.rs `rows`).

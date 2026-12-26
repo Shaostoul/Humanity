@@ -15,6 +15,7 @@ use serde::Deserialize;
 use crate::engine::animation::FigureKey;
 use crate::engine::state::EngineState;
 use crate::engine::street_art::StreetArt;
+use crate::engine::leaf_lights;
 use crate::engine::living_lines::{self, Living, LivingLines, OnRing};
 use crate::engine::street_grass::StreetGrass;
 use crate::engine::street_ways::WayNets;
@@ -82,6 +83,8 @@ struct Files {
     paths: Paths,
     /// How the grass beside the streets glows, when its plant does.
     glow: Option<PlantGlow>,
+    /// Which leaves and petals glow, and how (engine/leaf_lights.rs).
+    leaves: Vec<[f32; 4]>,
 }
 
 fn known(kinds: &[MarkKind], id: &str) -> Result<(), String> {
@@ -126,7 +129,11 @@ impl Files {
             log::warn!("[Marks] {PLANTS}: {e}: the grass beside the streets does not glow");
             None
         });
-        Self { feet, placed: placed.unwrap_or_default(), kinds, paths, glow }
+        let leaves = PlantVisualRegistry::from_ron(&plants).map_err(|e| e.to_string()).and_then(|p| leaf_lights::table(&p)).unwrap_or_else(|e| {
+            log::warn!("[Marks] {PLANTS}: {e}: no leaves glow");
+            Vec::new()
+        });
+        Self { feet, placed: placed.unwrap_or_default(), kinds, paths, glow, leaves }
     }
 
     /// The row of the plants' file that the grass of `paths` names.
@@ -396,6 +403,8 @@ pub(crate) fn run(state: &mut EngineState) {
     }
     let mut ways = std::mem::take(&mut state.marks.ways);
     let mut drawings = std::mem::take(&mut state.marks.art);
+    let Some(files) = &mut state.marks.files else { return };
+    leaf_lights::lit(&mut files.leaves, state.gui_state.prefs.settings.plant_glow);
     let Some(files) = &state.marks.files else { return };
     let here = if ship.is_some() { crate::engine::zone_view::sidewalks_here(state) } else { None };
     // The drawings on the streets lie under all that came after them.
@@ -425,6 +434,9 @@ pub(crate) fn run(state: &mut EngineState) {
             }
         }
         g.renderer.set_surface_marks(&out, &files.kinds, &paths);
+        if !paths.is_empty() && !files.leaves.is_empty() {
+            g.renderer.set_leaf_lights(&files.leaves);
+        }
     }
     state.marks.ways = ways;
     state.marks.art = drawings;
@@ -513,7 +525,7 @@ mod tests {
 
     fn shipped() -> Files {
         let kinds = MarkKind::parse(MARKS_KINDS_RON).unwrap();
-        Files { feet: Some(Files::feet(MARKS_FEET_RON, &kinds).unwrap()), placed: Files::placed(MARKS_PLACED_RON, &kinds).unwrap(), kinds, paths: Paths::parse(MARKS_PATHS_RON).unwrap(), glow: None }
+        Files { feet: Some(Files::feet(MARKS_FEET_RON, &kinds).unwrap()), placed: Files::placed(MARKS_PLACED_RON, &kinds).unwrap(), kinds, paths: Paths::parse(MARKS_PATHS_RON).unwrap(), glow: None, leaves: Vec::new() }
     }
 
     /// Someone walks through snow, over wet soil and in at the door: prints of each, then muddy ones on

@@ -530,6 +530,8 @@ pub mod lawns;
 mod small_life;
 /// The pictures of every kind of leaf, from the numbers of its shape to the card.
 mod leaf_kinds;
+/// Which of them glow after dark, for the shader.
+mod leaf_lights;
 /// The petals under a tree in flower.
 mod petals;
 mod brushed;

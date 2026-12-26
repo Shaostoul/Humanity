@@ -113,12 +113,7 @@ pub struct Lively {
     pub speed: f64,
 }
 
-/// Which of the two sets of numbers is used.
-#[derive(Debug, Clone, Copy, PartialEq, Eq, Deserialize)]
-pub enum Uses {
-    Real,
-    Show,
-}
+pub use humanity_core::uses::Uses;
 
 /// A railroad on a line.
 #[derive(Debug, Clone, PartialEq, Deserialize)]

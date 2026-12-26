@@ -36,7 +36,10 @@ make sure you inform the duet to update docs as you develop them."
 - The modder guides (docs/user/creating/): `data/marks/paths.ron` is a new file to change in Notepad (the colors by name, the palettes and what they glow: `Same`, `Inverse` or `Named`,
   which side of which street, what a town may be dealt; how brightly which streets shine, `shines`; the roads' lines, crossings and reflectors; where the grass
   stands and its up to five plants; `border`, the row of plain stones round every bed). It reloads live. `data/plants_visual.ron` has a new part, `glows`: how strongly a plant glows.
-- The guide to the graphics settings, where there is one: a new slider, Glowing plants. Surface marks has a new level, Detailed, between
+- The same guides, and `docs/user/creating/plant.md` (2026-12-26): `data/plants_visual.ron` also has `leaf_lights`, which leaves and petals glow after dark
+  near the town centres and by which of six patterns, with two sets of numbers (`uses: Show` or `Real`). `docs/user/story/what_is_made_up_in_this_game.md`:
+  the brightness and colors are made up; a petunia that glows a faint green is real and on sale since 2024.
+- The guide to the graphics settings, where there is one: a new slider, Glowing plants (the streets' grass, and leaves and flowers near the town centres). Surface marks has a new level, Detailed, between
   Simplified and Full, and the levels now also say how many layers of art the ship's streets have (3, 6 and 8).
 - The modder guides, again: `among` in `data/marks/paths.ron` (what stones are made of, gold lines, small tiles, and the leaves, flowers
   and fish of every pattern, one row a piece), and `art` in `data/marks/levels.ron` (which level shows which of them).
