@@ -1,0 +1,30 @@
+# Throwaway, on its own branch only: works out cloud bodies on GitHub's machine and prints them, so nobody's PC is busy with it.
+name: Cloud bodies
+on:
+  push:
+    branches: [claude/cloud-bodies-run]
+permissions:
+  contents: read
+jobs:
+  make:
+    runs-on: ubuntu-latest
+    timeout-minutes: 200
+    strategy:
+      fail-fast: false
+      max-parallel: 5
+      matrix:
+        body: [stratocumulus-1, stratocumulus-2, stratocumulus-3]
+    steps:
+      - uses: actions/checkout@v4
+        with: { sparse-checkout: "tools/cloud-bodies\ndata/clouds" }
+      - run: |
+          rustup toolchain install
+          cd tools/cloud-bodies
+          RUSTFLAGS="-C target-cpu=native" cargo build --release
+          cargo test --release 2>&1 | tail -15
+          cp src/air.rs /tmp/air.rs; sed -i "s/if kk == 0 || kk >= nz + low {/if kk <= low || kk >= nz {/" src/air.rs; cmp -s src/air.rs /tmp/air.rs && echo "THE FAULT DID NOT GO IN"
+          echo "== with the old fault, must be red"; cargo test --release wind 2>&1 | grep -E "panicked|out of nothing|test result" || true; cp /tmp/air.rs src/air.rs; touch src/air.rs
+          RUSTFLAGS="-C target-cpu=native" cargo build --release
+          timeout 170m ./target/release/cloud-bodies ${{ matrix.body }} threads=4 || echo "FAILED ${{ matrix.body }}"
+          cd ../../data/clouds/bodies
+          for f in *.png; do echo "FILE $f $(sha256sum < $f | cut -c1-16)"; base64 -w 4000 "$f" | sed 's/^/B64 /'; done

@@ -1,0 +1,7 @@
+humilis-7 coarse=2
+humilis-8 coarse=2
+humilis-9 coarse=2
+cumulonimbus-1 coarse=2
+cumulonimbus-2 coarse=2
+cumulonimbus-4 coarse=2
+cumulonimbus-5 coarse=2
