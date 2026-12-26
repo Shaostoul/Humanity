@@ -1729,6 +1729,11 @@
     }
   },
   "settings": {
+    "language_hint": "Ti pagsasao a pakaiparangan dagiti balikas ti app. Maisursurat pay laeng dagiti patarus: agparang iti Ingles ti aniaman a balikas nga awan pay iti maysa a pagsasao.",
+    "language_by_ai": "AI ti nangipatarus kadagitoy a balikas, ken awan pay ti nayanak nga agsasao iti daytoy a pagsasao a nangbasa kadagitoy amin. No adda linia a dakes ti pannakaisuratna, ibagam kadakami iti panid a Dagiti Biddut: dagiti balikas a makitam, ken dagiti nasaysayaat.",
+    "language_correct": "Korehiren ti patarus",
+    "language_correct_hint": "Lukatanna ti panid a Dagiti Biddut. Sadiay, mabalinmo nga ipatulod ti linia a dakes ti pannakaisuratna ken dagiti nasaysayaat a balikas.",
+    "language_coverage": "{{name}} ({{done}} iti {{total}} a balikas ti naipatarus)",
     "sections": {
       "account": "Account",
       "ai": "AI",
@@ -4864,6 +4869,11 @@
     "you": "{{level}}  · sika",
     "you_hint": "{{level}} (addaka iti daytoy a level)"
   },
+  "library": {
+    "not_translated": "Awan pay daytoy a dokumento iti pagsasaom, isu nga agparang iti Ingles.",
+    "translated_by_ai": "AI ti nangipatarus iti daytoy a dokumento, ken awan pay ti nayanak nga agsasao iti Ilokano a nangbasa iti amin a linaonna. No adda paggidiatanna iti orihinal nga Ingles, ti Ingles ti surotem.",
+    "translation_not_loaded": "Adda met daytoy a dokumento iti pagsasaom, ngem saan a naluktan ti patarus, isu a daytoy ti Ingles. I-reload ti panid tapno padasem manen."
+  },
   "unavailable": {
     "playground_button_hint": "Saan a mabalin nga usaren ditoy. Itudom ti mouse, pindutem wenno danonem babaen ti keyboard tapno mabasam no apay, ken no ania ketdi ti agandar.",
     "playground_title": "Nakusnaw a buton a mangibaga no apay",
@@ -7970,6 +7980,11 @@
       }
     },
     "settings": {
+      "language_hint": "17a6e3",
+      "language_by_ai": "df181d",
+      "language_correct": "4bb12b",
+      "language_correct_hint": "484c32",
+      "language_coverage": "278e80",
       "sections": {
         "account": "f8a2a5",
         "ai": "d5137c",
@@ -11104,6 +11119,11 @@
       "whole_hint": "6350a6",
       "you": "3d14d0",
       "you_hint": "bb5280"
+    },
+    "library": {
+      "not_translated": "d78579",
+      "translated_by_ai": "0e645e",
+      "translation_not_loaded": "362854"
     },
     "unavailable": {
       "playground_button_hint": "53a641",
