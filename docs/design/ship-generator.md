@@ -1511,7 +1511,19 @@ records on the same lists:
 2. **Points for the whole list,** the Dev page's switch, the mark in the view, the name of the ship you look at.
 3. **Shapes.**
 4. **The real plan for the nearest,** and small craft flying from ship to ship.
-5. **The leaves** (12.6): written, not looked at yet.
+5. **The leaves** (12.6), and panes that darken at night (`panes` in `data/ship/sunline.ron`).
 
 The first four had their first look in the game on 2026-12-26: all 120,356 ships cost the graphics card 0.4 ms of a
 frame, 0.14 seen from the Earth, and the processor 1.6 (1.3 of it working out places), four times what 12.7 allows it.
+
+The second look, the same day, with the leaves: 0.65 ms on the card aboard and outside, 0.1 from the Earth, up to 1.8 with one
+ship filling the view; the processor 0.7 to 0.8, still twice what 12.7 allows. Main Street at 1 in the morning is as dark
+with all ships as with none. What that look left to do:
+
+- **Ships pale where nothing bright is in view.** The eye's meter counts only what writes the picture's alpha, and the ships
+  write none, so it stays open for the dark and takes their colors for night colors (`by_night` in `present.wgsl`). Beside
+  our own sunlit leaves the same ship keeps its colors. To try: let shapes, leaves and near ships write alpha, and look at
+  what that does to the points round them and to the view from a street.
+- **Our own leaves, seen through the bow at night,** are as bright as by day: the panes hold back the light of the other
+  ships only, and neither our own leaves nor the Earth.
+- **The cloud from the Earth** keeps the outline of a lens in a wide view, though its edge thins out.
