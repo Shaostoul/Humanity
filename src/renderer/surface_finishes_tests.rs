@@ -192,7 +192,7 @@ fn hair_shines_by_every_light() {
     assert!(round.contains("} else if (g_strand_wide.x > 0.0) {"), "and what comes from all round");
     let main = include_str!(concat!(env!("HUMANITY_REPO_ROOT"), "/assets/shaders/pbr/90-fragment-main.wgsl"));
     let hair = &main[main.find("// Type 26: CARD HAIR, brows and lashes").expect("hair")..];
-    let hair = &hair[..hair.find("material_type >= 17.5").expect("what comes after it")];
+    let hair = &hair[..hair.find("// Without a pack: the plain look").expect("what comes after it")];
     assert!(hair.contains("g_strand = ") && hair.contains("g_finish = true;"));
     assert!(!hair.contains("body_sun") && !hair.contains("proc_emissive"), "hair lights itself by the Sun alone again");
 }

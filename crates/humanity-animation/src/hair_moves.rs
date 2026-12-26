@@ -179,7 +179,8 @@ impl HairRig {
                 let p = at(i);
                 let step = if i > 0 { p.distance(at(i - 1)) } else { 0.0 };
                 let above = shells.each_ref().map(|s| s.above(p));
-                free = if above[0].min(above[1]) < LIES_M * size { 0.0 } else { free + step };
+                // (On the shoulders it slides: only the head holds it.)
+                free = if above[0] < LIES_M * size { 0.0 } else { free + step };
                 // On the head it is held by the hair round it; hanging free it swings as a pendulum of its length does, and the
                 // more it stands by itself the stiffer.
                 let stands = hair.strips[moving[c]].stands;
@@ -376,7 +377,7 @@ mod tests {
     use crate::hair::{HairPoint, HairStrip};
 
     const HEAD: Vec3 = Vec3::new(0.0, 1.62, 0.0);
-    const CHEST: Vec3 = Vec3::new(0.0, 1.30, 0.0);
+    const CHEST: Vec3 = Vec3::new(0.0, 1.24, 0.0);
 
     fn def() -> HairMoves {
         let file = include_str!(concat!(env!("HUMANITY_REPO_ROOT"), "/data/characters/hair.ron"));
@@ -409,7 +410,7 @@ mod tests {
             let (s, k) = (i as f32 * 2.399_963).sin_cos();
             c + Vec3::new(k * (1.0 - y * y).sqrt(), y, s * (1.0 - y * y).sqrt()) * r
         });
-        (hair, ball(HEAD, 0.095).chain(ball(CHEST, 0.14)).collect())
+        (hair, ball(HEAD, 0.095).chain(ball(CHEST, 0.13)).collect())
     }
 
     fn rig() -> (HairRig, Vec<Option<Hangs>>, Hair) {
@@ -471,7 +472,7 @@ mod tests {
                 for k in g.first + 1..g.first + g.points {
                     let long = s.at[k].distance(s.at[k - 1]);
                     assert!((long / rig.rest[k].long - 1.0).abs() < 0.12, "{t} s: a piece of {} is {long}", rig.rest[k].long);
-                    assert!(s.at[k].distance(HEAD) > 0.090 && s.at[k].distance(CHEST) > 0.128, "{t} s: it goes into the body");
+                    assert!(s.at[k].distance(HEAD) > 0.090 && s.at[k].distance(CHEST) > 0.118, "{t} s: it goes into the body");
                 }
             }
             if t > 3.8 {
