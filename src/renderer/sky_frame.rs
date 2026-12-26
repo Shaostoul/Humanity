@@ -219,6 +219,7 @@ mod tests {
 
     /// Beside a sunlit hull an eye sees no star, in the dark every one, and the setting leaves as much as it says; from the ground
     /// nothing changes.
+    /// Seen red 2026-12-26 with the eye's level ignored: "beside the hull: SkyFades { glow: 1.0, figures: 1.0, halos: 1.0, air: 0.0 }".
     #[test]
     fn beside_a_sunlit_hull_space_is_black() {
         let hull = SkyFades::FULL.beside_light(5000.0, 0.0);

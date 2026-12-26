@@ -65,10 +65,10 @@ the machinery below exists to get a converged, stable picture without paying for
   wind of its own, and hours of play tore them apart). After the storms and the jet, a flow of four
   curls, coarse to fine, draws the pattern out into bands and winds their ends in (`cloud_flow`); a step
   along a curl neither bunches nor thins, so the amount of cloud stays.
-- **From far away.** From 1,200 km on a cloud is smaller than a pixel, and nothing is marched: the
+- **From far away.** From 700 km on most clouds are smaller than a pixel or two, and nothing is marched: the
   cover is worked out for one place a ray, how thick it is and how high its top stands, and lit as the
   thin sheet it is (`42-cloud-far.wgsl`). Grain down to a pixel follows the same flow, streaked in high
-  thin cloud, broken in low cloud. Between 1,200 and 500 km the march takes over by degrees. Every
+  thin cloud, broken in low cloud. Between 700 and 250 km the march takes over by degrees. Every
   quality uses it, and so do Low and planets smaller than 160 px at any distance. The clouds' shadows
   on far ground read the same cover, moved aside by the slant of the Sun.
 - **Seven families, blended.** A low-frequency type field picks the family at each place. Seven
@@ -285,7 +285,7 @@ The march resolution is the largest single lever: half resolution costs about fo
 ## 6. Limits and known gaps
 
 - **BUG-079 (reopened 2026-09-20):** from orbit the deck could read as black-and-white static. Since
-  2026-12-26 nothing is marched from 1,200 km on, so there is no static there; below that the edges
+  2026-12-26 nothing is marched from 700 km on, so there is no static there; below that the edges
   widened in v0.1326 are what there is, and the far rung is off. Not seen in the game yet.
 - **Medium may cost what High costs on a planet you are near.** With the screen march armed, the
   shell fragment discards for both, and the screen march calls `cloud_march_core`, whose only quality

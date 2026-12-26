@@ -843,6 +843,7 @@ pub fn cloud_pass_for(quality: f32, px: f32, taken: bool) -> (bool, bool) {
 mod tests {
     use super::*;
 
+    /// Seen red 2026-12-26 with every planet writing the state, taken or not: "left: (false, true), right: (false, false)".
     #[test]
     fn a_dot_of_a_planet_leaves_the_near_ones_clouds_alone() {
         // Earth fills the picture and takes the pass; the dot drawn after it draws its own and writes nothing.
@@ -1418,7 +1419,7 @@ mod tests {
         }
     }
 
-    /// From 1,200 km and more a cloud is smaller than a pixel: the march is not asked there, or its largest cells are seen, white balls 45 km
+    /// From 700 km and more most clouds are smaller than a pixel or two: the march is not asked there, or its largest cells are seen, white balls 45 km
     /// wide. Shadows on far ground read the same cover, or they lie where no cloud is.
     #[test]
     fn from_far_away_clouds_are_a_cover_and_not_a_march() {

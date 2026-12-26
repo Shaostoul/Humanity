@@ -1,15 +1,15 @@
 // ── Clouds from far away ──
 //
-// From 1,200 km and more a cloud is smaller than a pixel. What is seen then is how thick the cover is from place to place: veils,
+// From hundreds of kilometres most clouds are smaller than a pixel or two. What is seen then is how thick the cover is from place to place: veils,
 // bands and swirls, thin at their edges. Marching the clouds' noise from there showed its largest cells instead, white balls 45 km
-// wide with hard edges (2026-12-26). So beyond that the cover is worked out for one place a ray and lit as the thin sheet it is; from
-// 1,200 to 500 km it gives way to the march. Both read one weather (`cloud_weather_wound`), so nothing moves on the way down.
+// wide with hard edges (2026-12-26). So from 700 km on the cover is worked out for one place a ray and lit as the thin sheet it
+// is; from there down to 250 km it gives way to the march. Both read one weather (`cloud_weather_wound`), so nothing moves on the way down.
 // Published methods: curl noise (Bridson, Hourihan and Nordenstam 2007) and the two-stream law of how much a cloud sends back.
 // The drawing was tried out on the processor first; twins of the flow: clouds::cloud_flow.
 
 // Kilometres from the eye to the clouds: from the first on, the far view comes in, and from the second on it is alone.
-const CLOUD_FAR_FROM_KM: f32 = 500.0;
-const CLOUD_FAR_ALONE_KM: f32 = 1200.0;
+const CLOUD_FAR_FROM_KM: f32 = 250.0;
+const CLOUD_FAR_ALONE_KM: f32 = 700.0;
 // How thick the cover is where the weather is even, and how fast that grows with the weather, in optical depth.
 const CLOUD_FAR_TAU: f32 = 6.0;
 const CLOUD_FAR_GROWS: f32 = 1.2;
@@ -52,7 +52,9 @@ fn cloud_far_at(dir: vec3<f32>, t: f32, seed: f32, coverage: f32, foot_km: f32, 
         + cloud_far_grain(d, 450.0, 0.20, seed + 655.0, foot_km, planet_km)
         + cloud_far_grain(d, 930.0, 0.15, seed + 677.0, foot_km, planet_km)
         + cloud_far_grain(d, 1900.0, 0.11, seed + 699.0, foot_km, planet_km)
-        + cloud_far_grain(d, 3900.0, 0.08, seed + 721.0, foot_km, planet_km);
+        + cloud_far_grain(d, 3900.0, 0.09, seed + 721.0, foot_km, planet_km)
+        + cloud_far_grain(d, 8100.0, 0.08, seed + 743.0, foot_km, planet_km)
+        + cloud_far_grain(d, 17000.0, 0.07, seed + 765.0, foot_km, planet_km);
     let x = min((here - 0.57) / 0.36 + grain * CLOUD_FAR_GRAIN * mix(0.7, 1.25, reg.fine), 2.6);
     let tau = CLOUD_FAR_TAU * exp(CLOUD_FAR_GROWS * x) * smoothstep(-1.7, 0.1, x) * mix(0.35, 1.10, reg.opacity)
         * smoothstep(0.0, 0.08, c);
