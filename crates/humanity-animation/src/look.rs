@@ -177,7 +177,8 @@ pub fn read_garment_defs(text: &str, cuts: &crate::cuts::Cuts) -> Result<Vec<Gar
     let mut all = crate::parse_ron::<GarmentsFile>(text, "data/characters/garments.ron")?.garments;
     for c in &cuts.as_made {
         let of = all.iter().find(|d| d.id == c.of).ok_or_else(|| format!("data/characters/cuts.ron: {} is a cut of {}, which is not a garment", c.id, c.of))?;
-        all.push(GarmentDef { id: c.id.clone(), ..of.clone() });
+        // (It is drawn with the first cut's picture, `LookLibrary::picture_of`: none of its own is ever read, at any size.)
+        all.push(GarmentDef { id: c.id.clone(), art_px: of.texture_px, ..of.clone() });
     }
     Ok(all)
 }

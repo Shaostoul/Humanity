@@ -123,7 +123,7 @@ fn buffer(device: &wgpu::Device, label: &str, size: u64, usage: wgpu::BufferUsag
     device.create_buffer(&wgpu::BufferDescriptor { label: Some(label), size, usage: usage | wgpu::BufferUsages::COPY_DST, mapped_at_creation: false })
 }
 
-fn group(device: &wgpu::Device, layout: &wgpu::BindGroupLayout, told: &wgpu::Buffer) -> wgpu::BindGroup {
+fn ghost_rows_group(device: &wgpu::Device, layout: &wgpu::BindGroupLayout, told: &wgpu::Buffer) -> wgpu::BindGroup {
     let one = wgpu::BufferBinding { buffer: told, offset: 0, size: std::num::NonZeroU64::new(std::mem::size_of::<Rows>() as u64) };
     device.create_bind_group(&wgpu::BindGroupDescriptor { label: Some("Ghost"), layout, entries: &[wgpu::BindGroupEntry { binding: 0, resource: wgpu::BindingResource::Buffer(one) }] })
 }
@@ -177,7 +177,7 @@ impl GhostPass {
             skin_cut: pipeline("Ghost hair", &pictured, ("vs_skin", "fs_skin_cut"), false, GreaterEqual),
             halo: pipeline("Ghost halo", &bare, ("vs_halo", "fs_halo"), false, Greater),
             dots: pipeline("Ghost sparks", &bare, ("vs_dot", "fs_dot"), false, Greater),
-            group: group(device, &layout, &told),
+            group: ghost_rows_group(device, &layout, &told),
             flying: buffer(device, "Ghost sparks", 512 * std::mem::size_of::<Dot>() as u64, wgpu::BufferUsages::VERTEX),
             layout,
             told,
@@ -206,7 +206,7 @@ impl Renderer {
         let pass = &mut self.ghost_pass;
         if pass.told.size() < told.len() as u64 {
             pass.told = buffer(&self.device, "Ghosts", told.len() as u64 * 2, wgpu::BufferUsages::UNIFORM);
-            pass.group = group(&self.device, &pass.layout, &pass.told);
+            pass.group = ghost_rows_group(&self.device, &pass.layout, &pass.told);
         }
         let bytes: &[u8] = bytemuck::cast_slice(&dots);
         if pass.flying.size() < bytes.len() as u64 {

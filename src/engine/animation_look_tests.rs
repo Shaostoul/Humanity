@@ -1328,7 +1328,9 @@ fn a_skirt_hangs_smoothly_when_one_stands() {
         eprintln!("standing creases the skirt by {is:.0} degrees at most, {was:.0} as it was stored before");
     }
     assert!(is < 45.0, "standing creases the skirt by {is:.0} degrees ({was:.0} as it was stored before)");
-    assert!(was > 60.0, "the red arm creases by {was:.0} degrees only");
+    // (97 degrees until the clothes moved, 2026-12-25: since then the skirt's points hang on the four moving points round
+    // them, which evens the old way out as well.)
+    assert!(was > 50.0, "the red arm creases by {was:.0} degrees only");
 }
 
 /// NO PAINTED HAIR THROUGH REAL HAIR (2026-12-24): a head without hair wears a painted shell 6 mm off its scalp;
@@ -1481,8 +1483,8 @@ fn the_hairline_goes_round_the_ear() {
 /// EVERYBODY WEARS THE SPACE SUIT, ALWAYS (2026-12-24, docs/design/bodies-from-bones.md, the suit; the operator:
 /// everybody wears it as the lowest layer): every kind of person on either body, wearing their kind's own
 /// clothes or none at all, is dressed in it first; and in nothing but it, at the biggest and the smallest
-/// muscles as well, no skin of the trunk, the upper arms, the hips or the thighs is drawn, the suit's two parts
-/// are, and what skin stays drawn near its hems (neck, wrists, ankles) does not come through it in a pose.
+/// muscles as well, no skin of the trunk below the collarbones, the upper arms, the hips or the thighs is drawn, the suit's
+/// two parts are, and what skin stays drawn near its hems (neck, wrists, ankles) does not come through it in a pose.
 /// Seen red 2026-12-25 with the suit left out of what they put on: "female crew 0 wears [5, 18, 25, 34, 42]".
 #[test]
 fn everybody_wears_the_space_suit_and_no_body_is_bare_under_it() {
@@ -1523,7 +1525,8 @@ fn everybody_wears_the_space_suit_and_no_body_is_bare_under_it() {
             let base = b.base.as_ref().unwrap();
             let bare = m.parts.iter().zip(&m.model.primitives).filter_map(|(part, p)| if let Part::Region(r) = part { firsts.iter().find(|f| f.0 == *r).map(|f| (f.1, p)) } else { None })
                 .flat_map(|(g0, p)| p.indices.iter().filter_map(move |&k| base.sole(g0 + k as usize)))
-                .filter(|&bv| kept.contains(&look.shared.regions[bv as usize]))
+                // (Within the neckline there is skin: from the collarbones up, 11.5 cm to either side, on the body as made.)
+                .filter(|&bv| kept.contains(&look.shared.regions[bv as usize]) && (look.shared.raw[bv as usize][1] < 1.325 || look.shared.raw[bv as usize][0].abs() > 0.12))
                 .count();
             assert_eq!(bare, 0, "{choice}, muscles at {v}: skin of the trunk or the limbs is drawn");
             for (clip, t) in [("walk", 0.3), ("crouch_walk", 0.4), ("sit_idle", 1.0)] {
