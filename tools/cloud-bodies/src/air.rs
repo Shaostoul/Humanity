@@ -156,6 +156,11 @@ pub fn run(minutes: f32, threads: usize, get: impl Fn(&str, f32) -> f32) -> Air 
         if t >= said + 60.0 { said = t; let q = liq.iter().cloned().fold(0.0f32, f32::max); let cells = liq.iter().filter(|q| **q > 1.0e-5).count(); let (mut lo, mut hi) = (nz, 0); for k in 0..nz { if liq[nn * k..nn * (k + 1)].iter().any(|q| *q > 1.0e-5) { lo = lo.min(k); hi = hi.max(k) } }
             println!("{:5.1} min  step {step}  dt {dt:.2}  fastest rise {:.1} m/s  water {:.2} g/kg in {cells} cells, {:.0} to {:.0} m  ({:.0} s)", t / 60.0, w.iter().cloned().fold(0.0f32, f32::max), q * 1000.0, lo as f32 * h, hi as f32 * h, began.elapsed().as_secs_f32());  }
     }
+    // A cloud that has reached the slowed air under the lid is a cloud pressed flat against a ceiling the real sky has not got (the
+    // three towers of 2026-12-26: flat tops, and drawn on above the box as a square post). Fewer minutes, or more levels.
+    let lid = (0.86 * nz as f32) as usize;
+    let up = liq[nn * lid..].iter().filter(|q| **q > 1.0e-5).count();
+    assert!(up == 0, "the cloud reached the lid: {up} wet cells above {:.0} m", lid as f32 * h);
     for k in 0..nz { for q in &mut liq[nn * k..nn * (k + 1)] { *q *= rc[k]; } }
     Air { n, nz, h, water: liq }
 }

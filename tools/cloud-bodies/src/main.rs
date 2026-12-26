@@ -51,7 +51,7 @@ fn main() {
             light::follow(&out.join(format!("{name}.png")), &out.join(format!("{name}-light.png")), wide, wide * aspect, said("paths=", 96), threads);
             continue;
         }
-        let cloud = Cloud::biggest(air::run(minutes, threads, get));
+        let cloud = Cloud::biggest(air::run(get("minutes", minutes), threads, get));
         cloud.write(aspect, &out.join(format!("{name}.png")));
     }
 }
