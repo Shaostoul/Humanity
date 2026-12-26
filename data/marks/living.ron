@@ -2,6 +2,7 @@
 // hall, lightning to the reactors, little houses on the way home. Change it in Notepad and save it: the streets change on the spot. Settings > Graphics > Surface marks shows it on Detailed and Full.
 //
 //   uses       which numbers are used: Show (more trains, and faster) or Real (calm)
+//   fine_m     how far off things have all their corners, metres: beyond, simpler shapes do
 //   finishes   what parts are painted with. color: red, green and blue, 0 to 1; metal: 0 paint to 1 metal; rough: 0.02 a mirror to
 //              1 dull; glows: how brightly it shines after dark, nits, and by_day: by day, when it is not the same
 //   railroads  on        the look of the lines it lies on (`ways` in paths.ron)
@@ -25,6 +26,7 @@
 //     both     another on the right; times and step: so many in a row, each so much further on
 (
     uses: Show,
+    fine_m: 4.5,
     finishes: {
         "ballast": ( color: (0.115, 0.105, 0.100), rough: 0.95 ),
         "stones": ( color: (0.27, 0.25, 0.235), rough: 0.9 ),
@@ -317,7 +319,7 @@
             )),
             stands: [
                 ( what: ["spray", "spray_young", "spray_long"], every_cm: 4.6, both: true, aside_cm: (0.3, 0.9), up_cm: (1.3, 2.2), turned: (24.0, 62.0), size: (0.75, 1.1) ),
-                ( what: ["flower_violet", "flower_pink", "flower_white"], every_cm: 19.0, aside_cm: (-3.2, 3.2), up_cm: (2.2, 3.4), turned: (0.0, 360.0), size: (0.75, 1.2) ),
+                ( what: ["flower_violet", "flower_pink", "flower_white"], every_cm: 19.0, aside_cm: (-3.2, 3.2), up_cm: (2.2, 3.4), turned: (0.0, 360.0), size: (0.75, 1.2), near_m: Some(13.0) ),
             ],
             goes: [
                 ( what: ["butterfly_blue", "butterfly_orange"], real: ( apart_m: 3.0, speed: 0.12 ), show: ( apart_m: 1.1, speed: 0.17 ), aside_cm: (-2.5, 2.5), up_cm: (6.5, 12.0), size: (0.8, 1.2), weaves: Some((4.0, 2.0, 55.0)) ),
@@ -344,12 +346,12 @@
                 ] ),
             )),
             stands: [
-                ( what: ["reeds", "reeds", "reeds_tall"], every_cm: 21.0, both: true, aside_cm: (3.7, 4.3), up_cm: (0.3, 0.6), turned: (0.0, 360.0), size: (0.7, 1.1) ),
+                ( what: ["reeds", "reeds", "reeds_tall"], every_cm: 21.0, both: true, near_m: Some(14.0), aside_cm: (3.7, 4.3), up_cm: (0.3, 0.6), turned: (0.0, 360.0), size: (0.7, 1.1) ),
                 ( what: ["lily", "lily_flower"], every_cm: 37.0, both: true, aside_cm: (2.2, 2.8), up_cm: (0.58, 0.60), turned: (0.0, 360.0), size: (0.7, 1.1) ),
             ],
             goes: [
                 // The water's own way: long ripples that drift with it.
-                ( what: ["ripple", "ripple_long", "ripple_long"], real: ( apart_m: 0.05, speed: 0.10 ), show: ( apart_m: 0.05, speed: 0.16 ), aside_cm: (-2.3, 2.3), up_cm: (0.60, 0.62), size: (0.5, 1.2) ),
+                ( what: ["ripple", "ripple_long", "ripple_long"], real: ( apart_m: 0.05, speed: 0.10 ), show: ( apart_m: 0.05, speed: 0.16 ), aside_cm: (-2.3, 2.3), up_cm: (0.60, 0.62), size: (0.5, 1.2), near_m: Some(9.0) ),
                 ( what: ["koi_red", "koi_gold", "koi_white", "koi_red"], real: ( apart_m: 1.4, speed: 0.07 ), show: ( apart_m: 0.45, speed: 0.12 ), aside_cm: (-1.3, 1.3), up_cm: (0.55, 0.60), size: (0.7, 1.1), weaves: Some((0.8, 0.0, 42.0)) ),
             ],
         ),
@@ -398,7 +400,7 @@
                 ( what: ["tree", "tree", "tree_round"], every_cm: 47.0, shift_cm: 19.0, both: true, aside_cm: (4.6, 6.6), turned: (0.0, 360.0), size: (0.7, 1.2) ),
             ],
             goes: [
-                ( what: ["firefly"], real: ( apart_m: 0.9, speed: 0.03 ), show: ( apart_m: 0.22, speed: 0.05 ), aside_cm: (-6.0, 6.0), up_cm: (3.0, 13.0), weaves: Some((2.5, 1.5, 35.0)) ),
+                ( what: ["firefly"], real: ( apart_m: 0.9, speed: 0.03 ), show: ( apart_m: 0.22, speed: 0.05 ), aside_cm: (-6.0, 6.0), up_cm: (3.0, 13.0), near_m: Some(12.0), weaves: Some((2.5, 1.5, 35.0)) ),
                 ( what: ["cat", "cat_ginger"], real: ( apart_m: 9.0, speed: 0.08 ), show: ( apart_m: 3.4, speed: 0.12 ), up_cm: (0.6, 0.6) ),
             ],
         ),

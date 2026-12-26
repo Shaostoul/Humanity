@@ -316,7 +316,8 @@ The five layers among the stones (2026-12-26) are not measured yet. The guess is
 the roads' paint.
 
 The living lines' budget, stated before they were built: 0.5 ms of processor time and 1.0 ms of graphics time with all five in view,
-5 MB of shapes. Not measured yet.
+5 MB of shapes. Not measured yet. Everything has a second, simpler shape for more than `fine_m` (4.5 m) away: fewer sides, a third of
+the pebbles, no veins. That took a street with all five lines from 8.9 million triangles to under 2 million, which a test holds.
 
 The drawings take 8 MB of video memory for good (`ART_BYTES`), written once. A pixel on a drawing reads four to sixteen dots of it.
 

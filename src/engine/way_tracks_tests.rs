@@ -32,6 +32,8 @@ pub(in crate::engine) fn eye_at(g: &RingGrid, f: &Floor, along: f64, round: f64,
 
 /// THE SHADER DRAWS THE SAME LINE: over a crossing, from every arm to every other, what stands so far along the track stands so
 /// far along the shader's line and in its middle, and both are as long.
+/// Seen red (2026-12-26), with a bend a little off its round: "0 to 2, 1.1749778714378212 m along: [-0.0040863752, 1.1633782, 11.749779,
+/// 0.31830204]".
 #[test]
 fn a_turn_is_the_shaders() {
     let module = Evaluator::parse(&shader(Some(&[[0.0; 4]]))).expect("the part parses");
@@ -57,6 +59,7 @@ fn a_turn_is_the_shaders() {
 
 /// THE METRES LEFT ARE THE WAY TO THE DOOR: from anywhere near a town centre, on every line, whoever goes on step by step comes nearer by
 /// each step, never jumps, and is at a door when none are left.
+/// Seen red (2026-12-26), with the same bend: "line 1: 0.061375199577382716 m in a step of 0.04998456584800384".
 #[test]
 fn the_metres_left_lead_to_the_door() {
     let (plan, ways, net, left) = laid();

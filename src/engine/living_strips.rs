@@ -100,6 +100,9 @@ pub struct Goes {
     pub up_cm: (f32, f32),
     #[serde(default = "whole")]
     pub size: (f32, f32),
+    /// Only near you, as with what stands.
+    #[serde(default)]
+    pub near_m: Option<f64>,
     /// Its way weaves: so far to each side and up and down, once in so many centimeters.
     #[serde(default)]
     pub weaves: Option<(f32, f32, f32)>,
@@ -231,7 +234,7 @@ pub(super) fn standing(strip: &Strip, things: &[&String], tracks: &Tracks, names
 }
 
 /// What goes along these tracks, `now_s` on the ship's clock.
-pub(super) fn going(strip: &Strip, things: &[&String], tracks: &Tracks, uses: Uses, now_s: f64) -> Vec<Put> {
+pub(super) fn going(strip: &Strip, things: &[&String], tracks: &Tracks, uses: Uses, now_s: f64, eye: glam::DVec3) -> Vec<Put> {
     let mut out = Vec::new();
     let cm = f64::from(CM);
     let tau = std::f64::consts::TAU;
@@ -241,7 +244,8 @@ pub(super) fn going(strip: &Strip, things: &[&String], tracks: &Tracks, uses: Us
         // The place in the row where the first one stands moves toward the door, and each keeps its number.
         let whole = (-went / lively.apart_m).floor();
         for (i, s, number, left) in tracks.each(lively.apart_m, -went - whole * lively.apart_m) {
-            let Some(mut on) = tracks.at(i, s) else { continue };
+            let reach = g.near_m.unwrap_or(strip.seen_m).min(strip.seen_m);
+            let Some(mut on) = tracks.at(i, s).filter(|on| on.at.distance_squared(eye) < reach * reach) else { continue };
             let d = |k: u32| dice([number - whole as i64, row as i64, 0, 4], k);
             let (mut aside, mut up) = (between(g.aside_cm, d(0)) * cm, between(g.up_cm, d(1)) * cm);
             if let Some((wide, high, every)) = g.weaves {
@@ -259,7 +263,7 @@ pub(super) fn going(strip: &Strip, things: &[&String], tracks: &Tracks, uses: Us
             }
             let thing = &g.what[((d(4) * g.what.len() as f32) as usize).min(g.what.len() - 1)];
             let thing = things.iter().position(|t| *t == thing).expect("checked when it was read");
-            out.push(Put { thing, on, size: between(g.size, d(5)) as f32, long: 1.0, there: there(tracks, i, s, left), off: d(6), went_m: went, near_m: None });
+            out.push(Put { thing, on, size: between(g.size, d(5)) as f32, long: 1.0, there: there(tracks, i, s, left), off: d(6), went_m: went, near_m: g.near_m });
         }
     }
     out

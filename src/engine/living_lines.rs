@@ -157,6 +157,8 @@ pub struct Piece {
 #[serde(deny_unknown_fields)]
 pub struct Living {
     pub uses: Uses,
+    /// How far off things have all their corners, metres: beyond, simpler ones do.
+    pub fine_m: f64,
     pub finishes: BTreeMap<String, Finish>,
     pub railroads: Vec<Railroad>,
     /// The other lines, and what lives there by its name (engine/living_strips.rs).
@@ -180,6 +182,9 @@ impl Living {
         }
         if l.finishes.values().any(|f| ![f.glows, f.shines(0.0)].iter().all(|n| (0.0..=8000.0).contains(n)) || !(0.0..=1.0).contains(&f.metal) || !(0.02..=1.0).contains(&f.rough)) {
             return Err("glows goes from 0 to 8000 nits, metal from 0 to 1 and rough from 0.02 to 1".into());
+        }
+        if !(0.0..=60.0).contains(&l.fine_m) {
+            return Err("fine_m goes from 0 to 60".into());
         }
         Ok(l)
     }
@@ -296,6 +301,8 @@ impl Moves {
 #[derive(Debug, Clone, Copy)]
 struct Piecework {
     mesh: usize,
+    /// The same a few steps off (`Living::fine_m`), with fewer corners: none for what is too fine to be seen from there.
+    coarse: Option<usize>,
     moves: Moves,
 }
 
@@ -332,7 +339,7 @@ pub(crate) struct Built {
 }
 
 /// A pair of wheels, turned about their own axle: the right one a quarter of a turn on.
-fn wheels(w: &Wheels, scale: f32) -> Shapes {
+fn wheels(w: &Wheels, scale: f32, coarse: bool) -> Shapes {
     let mut out = Shapes::new();
     let (r, inner) = (w.radius, w.radius * 0.84);
     for side in [1.0f32, -1.0] {
@@ -340,11 +347,11 @@ fn wheels(w: &Wheels, scale: f32) -> Shapes {
         let ring = |rings: Vec<(f32, f32)>, of: &str, sides: u32| Part::Turned { of: of.into(), at: (at, 0.0, 0.0), axis: Axis::X, rings: rings.into_iter().map(|(s, r)| (s * side, r)).collect(), both: false, times: 1, step: (0.0, 0.0, 0.0), flat: 1.0, sides };
         // The tire, with its flange on the inner side.
         let (a, b, f) = (-0.5 * w.wide, 0.5 * w.wide, -0.3 * w.wide);
-        ring(vec![(a, inner), (a, r * 1.06), (f, r * 1.06), (f, r), (b, r), (b, inner), (a, inner)], &w.of, 20).add(&mut out, scale);
+        ring(vec![(a, inner), (a, r * 1.06), (f, r * 1.06), (f, r), (b, r), (b, inner), (a, inner)], &w.of, 20).add(&mut out, scale, coarse);
         let hub = r * if w.crank > 0.0 { 0.26 } else { 0.2 };
-        ring(vec![(a, hub), (b * 1.1, hub)], &w.with, 10).add(&mut out, scale);
+        ring(vec![(a, hub), (b * 1.1, hub)], &w.with, 10).add(&mut out, scale, coarse);
         if w.spokes == 0 {
-            ring(vec![(a * 0.5, inner), (b * 0.5, inner)], &w.with, 20).add(&mut out, scale);
+            ring(vec![(a * 0.5, inner), (b * 0.5, inner)], &w.with, 20).add(&mut out, scale, coarse);
         }
         let quarter = if side < 0.0 { std::f32::consts::FRAC_PI_2 } else { 0.0 };
         for k in 0..w.spokes {
@@ -366,7 +373,7 @@ fn wheels(w: &Wheels, scale: f32) -> Shapes {
         }
     }
     let axle = Part::Turned { of: w.with.clone(), at: (-w.x, 0.0, 0.0), axis: Axis::X, rings: vec![(0.0, 0.07), (2.0 * w.x, 0.07)], both: false, times: 1, step: (0.0, 0.0, 0.0), flat: 1.0, sides: 6 };
-    axle.add(&mut out, scale);
+    axle.add(&mut out, scale, coarse);
     out
 }
 
@@ -374,72 +381,84 @@ impl Built {
     pub(crate) fn of(living: Living) -> Self {
         let names: Vec<&String> = living.finishes.keys().collect();
         let (mut meshes, mut parts) = (Vec::<(usize, Shape)>::new(), Vec::new());
-        let mut add = |all: Shapes, moves: Moves| {
-            for (of, shape) in all {
-                let finish = names.iter().position(|n| **n == of).expect("checked when it was read");
-                let mesh = meshes.iter().position(|(f, s)| *f == finish && *s == shape).unwrap_or_else(|| {
-                    meshes.push((finish, shape));
-                    meshes.len() - 1
-                });
-                parts.push(Piecework { mesh, moves });
+        let mut mesh = |of: &str, shape: Shape| {
+            let finish = names.iter().position(|n| **n == of).expect("checked when it was read");
+            meshes.iter().position(|(f, s)| *f == finish && *s == shape).unwrap_or_else(|| {
+                meshes.push((finish, shape));
+                meshes.len() - 1
+            })
+        };
+        // Both hold the same finishes in the same order.
+        let mut add = |make: &dyn Fn(bool) -> Shapes, moves: Moves| {
+            for ((of, fine), coarse) in make(false).into_iter().zip(make(true).into_values()) {
+                let coarse = (!coarse.corners.is_empty()).then(|| mesh(&of, coarse));
+                parts.push(Piecework { mesh: mesh(&of, fine), coarse, moves });
             }
             parts.len()
         };
+        let nothing = |_: bool| Shapes::new();
         let mut roads = Vec::new();
         for r in &living.railroads {
             let k = r.scale;
-            let mut first = add(Shapes::new(), Moves::No);
+            let mut first = add(&nothing, Moves::No);
             let mut cars = Vec::new();
             for c in r.cars.values() {
-                add(shapes(&c.parts, k), Moves::No);
+                add(&|coarse| shapes(&c.parts, k, coarse), Moves::No);
                 for w in &c.wheels {
-                    add(wheels(w, k), Moves::Rolls { z: w.z * k, radius: w.radius * k });
+                    add(&|coarse| wheels(w, k, coarse), Moves::Rolls { z: w.z * k, radius: w.radius * k });
                 }
                 if let Some(d) = &c.rods {
                     let (a, b) = (&c.wheels[d.joins.0], &c.wheels[d.joins.1]);
                     let w = &c.wheels[d.drives];
-                    let bar = |from: f32, to: f32, thick: f32, boss: f32| {
+                    let bar = |from: f32, to: f32, thick: f32, boss: f32, coarse: bool| {
                         let mut parts = vec![Part::Block { of: d.of.clone(), at: (0.0, 0.0, 0.5 * (from + to)), size: (d.thick * 0.5, thick, to - from), both: false, times: 1, step: (0.0, 0.0, 0.0), leans: (0.0, 0.0) }];
                         for z in [from, to] {
                             parts.push(Part::Turned { of: d.of.clone(), at: (-0.5 * d.thick, 0.0, z), axis: Axis::X, rings: vec![(0.0, boss), (d.thick, boss)], both: false, times: 1, step: (0.0, 0.0, 0.0), flat: 1.0, sides: 10 });
                         }
-                        shapes(&parts, k)
+                        shapes(&parts, k, coarse)
                     };
                     for x in [d.x, -d.x] {
-                        add(bar(b.z - a.z, 0.0, d.thick, d.thick * 0.9), Moves::Round { z: a.z * k, radius: a.radius * k, crank: a.crank * k, x: x * k });
+                        add(&|coarse| bar(b.z - a.z, 0.0, d.thick, d.thick * 0.9, coarse), Moves::Round { z: a.z * k, radius: a.radius * k, crank: a.crank * k, x: x * k });
                         // The rod to the piston runs outside the other.
                         let out = x + d.thick * 1.2 * x.signum();
                         let drives = |slides: bool| Moves::Drives { z: w.z * k, radius: w.radius * k, crank: w.crank * k, x: out * k, long: d.long * k, height: d.height * k, slides };
-                        add(bar(0.0, d.long, d.thick, d.thick * 0.9), drives(false));
-                        add(bar(0.0, d.piston, d.thick * 0.6, d.thick * 0.8), drives(true));
+                        add(&|coarse| bar(0.0, d.long, d.thick, d.thick * 0.9, coarse), drives(false));
+                        add(&|coarse| bar(0.0, d.piston, d.thick * 0.6, d.thick * 0.8, coarse), drives(true));
                     }
                 }
-                let last = add(Shapes::new(), Moves::No);
+                let last = add(&nothing, Moves::No);
                 cars.push(first..last);
                 first = last;
             }
-            let track = first..add(shapes(&r.track.parts, k), Moves::No);
-            let bend = track.end..add(shapes(&r.bend.parts, k), Moves::No);
+            let track = first..add(&|coarse| shapes(&r.track.parts, k, coarse), Moves::No);
+            let bend = track.end..add(&|coarse| shapes(&r.bend.parts, k, coarse), Moves::No);
             roads.push(Made { cars, names: r.cars.keys().cloned().collect(), laid: Laid { piece: (track, r.track.long * k), bend: (bend, r.bend.long * k), seen_m: r.track_m } });
         }
         let mut strips = Vec::new();
         for s in &living.strips {
             let mut piece = |p: Option<&Piece>| {
-                let first = add(Shapes::new(), Moves::No);
-                p.map_or((first..first, 1.0), |p| (first..add(shapes(&p.parts, CM), Moves::No), p.long * CM))
+                let first = add(&nothing, Moves::No);
+                p.map_or((first..first, 1.0), |p| (first..add(&|coarse| shapes(&p.parts, CM, coarse), Moves::No), p.long * CM))
             };
             strips.push(Laid { piece: piece(s.laid.as_ref().map(|l| &l.0)), bend: piece(s.laid.as_ref().map(|l| &l.1)), seen_m: s.laid_m });
         }
         let mut things = Vec::new();
         for t in living.things.values() {
-            let first = add(shapes(&t.parts, CM), Moves::No) - shapes(&t.parts, CM).len();
+            let first = add(&nothing, Moves::No);
+            add(&|coarse| shapes(&t.parts, CM, coarse), Moves::No);
             for m in &t.moving {
-                add(shapes(&m.parts, CM), Moves::Itself { at: Vec3::from(m.at) * CM, how: m.how });
+                add(&|coarse| shapes(&m.parts, CM, coarse), Moves::Itself { at: Vec3::from(m.at) * CM, how: m.how });
             }
-            things.push(first..add(Shapes::new(), Moves::No));
+            things.push(first..add(&nothing, Moves::No));
         }
         let finishes = living.finishes.values().copied().collect();
         Self { living, finishes, meshes, parts, roads, strips, things }
+    }
+
+    /// A part's mesh as it is drawn so many metres off.
+    fn mesh(&self, part: usize, off_m: f64) -> Option<usize> {
+        let p = &self.parts[part];
+        if off_m > self.living.fine_m { p.coarse } else { Some(p.mesh) }
     }
 }
 
@@ -601,9 +620,9 @@ impl LivingLines {
                     let Some(left) = ring.left.get(line) else { continue };
                     let tracks = Tracks::near(ring.on, ring.net, ways, left, seen.eye, r.seen_m);
                     let names = named(&tracks, line, names.get(line).and_then(Option::as_ref), f64::from(ways.names_m));
-                    self.lay(&made.laid, &built.parts, &tracks, &names, seen);
+                    self.lay(&made.laid, &built, &tracks, &names, seen);
                     for c in riding(r, made, lively, &tracks, run_m) {
-                        self.ride(r, made, &built.parts, &c, run_m, seen, &mut engines);
+                        self.ride(r, made, &built, &c, run_m, seen, &mut engines);
                     }
                 }
             }
@@ -618,13 +637,20 @@ impl LivingLines {
                     let Some(left) = ring.left.get(line) else { continue };
                     let tracks = Tracks::near(ring.on, ring.net, ways, left, seen.eye, strip.seen_m);
                     let names = named(&tracks, line, names.get(line).and_then(Option::as_ref), f64::from(ways.names_m));
-                    self.lay(laid, &built.parts, &tracks, &names, seen);
+                    self.lay(laid, &built, &tracks, &names, seen);
                     let now_s = seen.now_s.unwrap_or(0.0);
-                    for p in standing(strip, &things, &tracks, &names, seen.eye).iter().chain(&going(strip, &things, &tracks, built.living.uses, now_s)) {
+                    for p in standing(strip, &things, &tracks, &names, seen.eye).iter().chain(&going(strip, &things, &tracks, built.living.uses, now_s, seen.eye)) {
                         self.put(&built, p, now_s, strip.seen_m, seen);
                     }
                 }
             }
+        }
+    }
+
+    /// One part more: with all its corners near, and fewer a few steps off.
+    fn part(&mut self, built: &Built, n: usize, off_m: f64, one: CopyInstance) {
+        if let Some(mesh) = built.mesh(n, off_m) {
+            self.groups[mesh].push(one);
         }
     }
 
@@ -637,7 +663,7 @@ impl LivingLines {
         let (turn, size) = (looks(up, ahead), Vec3::new(p.size, p.size, p.size * p.long));
         for n in built.things[p.thing].clone() {
             let (moved, turned) = built.parts[n].moves.by_itself(p, now_s);
-            self.groups[built.parts[n].mesh].push(CopyInstance::new(at + turn * (moved * size), turn * turned, [1.0; 3], there).stretched(size));
+            self.part(built, n, off, CopyInstance::new(at + turn * (moved * size), turn * turned, [1.0; 3], there).stretched(size));
         }
     }
 
@@ -652,7 +678,7 @@ impl LivingLines {
         (there > 0.01).then(|| if there > 0.99 { 0.0 } else { there })
     }
 
-    fn lay(&mut self, ground: &Laid, parts: &[Piecework], tracks: &Tracks, names: &[Vec<(f64, f64)>], seen: &Seen) {
+    fn lay(&mut self, ground: &Laid, built: &Built, tracks: &Tracks, names: &[Vec<(f64, f64)>], seen: &Seen) {
         if ground.piece.0.is_empty() {
             return;
         }
@@ -669,14 +695,14 @@ impl LivingLines {
                 let (which, long) = if bends { &ground.bend } else { &ground.piece };
                 let one = CopyInstance::new(at, looks(up, ahead), [1.0; 3], there).stretched(Vec3::new(1.0, 1.0, (to - from) as f32 / long + 0.005));
                 for n in which.clone() {
-                    self.groups[parts[n].mesh].push(one);
+                    self.part(built, n, off, one);
                 }
             }
         }
     }
 
     #[allow(clippy::too_many_arguments)]
-    fn ride(&mut self, r: &Railroad, made: &Made, parts: &[Piecework], c: &Rides, run_m: f64, seen: &Seen, engines: &mut Vec<(f64, i64, DVec3, Place, String)>) {
+    fn ride(&mut self, r: &Railroad, made: &Made, built: &Built, c: &Rides, run_m: f64, seen: &Seen, engines: &mut Vec<(f64, i64, DVec3, Place, String)>) {
         let off = c.on.at.distance(seen.eye);
         let top = c.on.at + c.on.up * f64::from(r.rails_m * r.scale);
         let (at, up, ahead) = (seen.to_render.point(top).as_vec3(), (seen.to_render.turn * c.on.up).as_vec3(), (seen.to_render.turn * c.on.ahead).as_vec3());
@@ -685,11 +711,11 @@ impl LivingLines {
         for n in made.cars[c.car].clone() {
             // It turns once in so many metres: what is left over a turn is small enough for an f32.
             let run = |radius: f32| run_m.rem_euclid(f64::from(radius) * std::f64::consts::TAU) as f32;
-            let (moved, turned) = match parts[n].moves {
+            let (moved, turned) = match built.parts[n].moves {
                 m @ (Moves::Rolls { radius, .. } | Moves::Round { radius, .. } | Moves::Drives { radius, .. }) => m.stands(run(radius)),
                 Moves::No | Moves::Itself { .. } => (Vec3::ZERO, Quat::IDENTITY),
             };
-            self.groups[parts[n].mesh].push(CopyInstance::new(at + turn * moved, turn * turned, [1.0; 3], there));
+            self.part(built, n, off, CopyInstance::new(at + turn * moved, turn * turned, [1.0; 3], there));
         }
         if let Some(effect) = r.cars[&made.names[c.car]].steam.as_ref().filter(|_| there == 0.0) {
             engines.push((off, c.train, c.on.at, Place::render(at, up).facing(ahead), effect.clone()));

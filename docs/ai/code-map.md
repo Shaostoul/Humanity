@@ -6,7 +6,7 @@
 > `grep -i <word> docs/ai/code-map.md` before searching the source. Features (what a person can do)
 > are in `docs/FEATURES.md`; pages in `docs/PAGES.md`.
 
-2756 Rust files (1,211,869 lines) under `src/` and `crates/*/src/`; 259 JavaScript files (151,636 lines) under `web/`.
+2756 Rust files (1,211,925 lines) under `src/` and `crates/*/src/`; 259 JavaScript files (151,636 lines) under `web/`.
 
 ## Folders
 
@@ -1067,8 +1067,8 @@
 - `lawns.rs` (540): THE GRASS AND THE FLOWERS ROUND THE EYE (2026-12-24; docs/design/home-grid.md section 13.7). Main items: Lay, growing, lay, set_off, prepare, place.
 - `lending.rs` (335): BORROWING WHAT SOMEBODY HAD IN THEIR HANDS WHEN THEY WENT DOWN, IN THE GAME (2026-12-23; docs/design/game-modes.md, section 7.7, rung G3). Main items: Over, Mine, Says, two_hand_grips, goes_to, hands_word, could_take, on_game_message (+4 more).
 - `lightning.rs` (425): LIGHTNING AND THUNDER IN A STORM (2026-12-23, docs/design/lightning.md; the numbers: data/weather/lightning.ron). Main items: Pin, Lightning, frame, FILE.
-- `living_lines.rs` (760): THE LINES ON THE SIDEWALKS COME ALIVE (2026-12-26, docs/design/surface-marks.md, "Living lines"; the operator: "I'd love to see real trains as tiny versions on that tiny track in game. Main items: Finish, Wheels, Rods, Car, Lively, Uses, Railroad, Piece (+5 more).
-- `living_strips.rs` (276): WHAT LIVES ALONG THE OTHER LINES (2026-12-26, docs/design/surface-marks.md, "Living lines"): a vine with leaves and butterflies to the park, a stream with fish to the town hall, lightning from coil... Main items: Thing, Moving, How, Stands, Goes, Strip, CM.
+- `living_lines.rs` (786): THE LINES ON THE SIDEWALKS COME ALIVE (2026-12-26, docs/design/surface-marks.md, "Living lines"; the operator: "I'd love to see real trains as tiny versions on that tiny track in game. Main items: Finish, Wheels, Rods, Car, Lively, Uses, Railroad, Piece (+5 more).
+- `living_strips.rs` (280): WHAT LIVES ALONG THE OTHER LINES (2026-12-26, docs/design/surface-marks.md, "Living lines"): a vine with leaves and butterflies to the park, a stream with fish to the town hall, lightning from coil... Main items: Thing, Moving, How, Stands, Goes, Strip, CM.
 - `look_textures.rs` (133): THE GARMENTS' TEXTURES (character animation's "the look", 2026-11-09; BC7 and the slot pool 2026-11-10; docs/design/character-animation.md section 16): each worn garment's texture read off the fram... Main items: Loaded, tick, class_for, read.
 - `looks.rs` (110): What is done to the finished picture this frame (2026-12-22, docs/design/visual-effects.md, blocks 6 and 7): the look a person chose or an effect puts on it for a moment, what is warm for the heat... Main items: finish, dev_verb.
 - `low_impact.rs` (556): LOW IMPACT: the game a verification rig boots while the operator is using his PC (2026-10-22). Main items: Spec, simplest, parse, spec, both, on, window, holds_pin (+17 more).
@@ -1088,7 +1088,7 @@
 - `member_rows.rs` (736): Who is on the server, as far as this app asked (2026-12-24, relay/handlers/member_list.rs, docs/design/flood-defense.md section 19). Main items: Row, For, Members, Unnamed, id_of, signed_in, on_members, on_members_of (+20 more).
 - `mess_hall.rs` (216): THE MESS HALL SERVES (ship homes increment 6, lane 1D, docs/design/ship-homes-increment-6-plan.md 3.8): E at the mess hall's serving counter opens its card, which offers a free crew meal and drinki... Main items: Counter, Meal, walk_to_counter, card_offers_meal, nearest_counter_m, take_meal, fill_bottles, take_meal_at (+3 more).
 - `mine_tasks.rs` (152): Tasks of my own: the desktop's half that touches the app and the sockets (docs/design/tasks.md rung 1, 2026-11-02, fixing BUG-217). Main items: ensure, add, change, delete, flush, screens_dm.
-- `miniatures.rs` (520): SMALL THINGS MADE OF PARTS (2026-12-26, docs/design/surface-marks.md, "Living lines"): an engine, a coach or a piece of track, as boxes and turned shapes in data/marks/living.ron, and the meshes th... Main items: Axis, Part, Shape, Shapes, shapes.
+- `miniatures.rs` (525): SMALL THINGS MADE OF PARTS (2026-12-26, docs/design/surface-marks.md, "Living lines"): an engine, a coach or a piece of track, as boxes and turned shapes in data/marks/living.ron, and the meshes th... Main items: Axis, Part, Shape, Shapes, shapes.
 - `mirrors.rs` (461): MIRRORS: the engine's side of the planar reflection (2026-11-21, docs/design/mirrors.md). Main items: MirrorQuad, Active, Pane, Mirrors, Probe, start_probe, glass_box, eye_home (+12 more).
 - `mod.rs` (618): Satellites of the native app's main module, extracted from lib.rs (v0.932, tiers A+B of docs/dev/code-structure-plan.md).
 - `move_check.rs` (738): The game's half of the relay's speed check (increment 4 of docs/design/ship-homes-and-logistics.md, "getting around at ship scale"; the relay's half is src/relay/handlers/move_check.rs). Main items: Correction, ScriptedWalk, WalkPose, ClientMoves, declare, teleport_rearm, teleporter_tick, teleport_landing (+13 more).
