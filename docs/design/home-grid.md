@@ -1799,6 +1799,9 @@ Hence all the plants and art and animals."
   apple's is a toothed oval, a fig's cut into lobes. Until then every tree and bush had the same six-cornered leaf. With your eye within 3.2 m of
   its foot they have up to eight pieces and a middle rib that bows, no two alike; a lavender, a rose or a sage that stands alone is as fine within
   2.4 m (`Finely` in `src/engine/plot_gardens.rs`).
+- **Grass that bows (2026-12-25).** A blade is of as many pieces as its row in `data/ship/lawns.ron` says (`pieces`, where it bent once or not at all
+  before): the meadow's within 2.6 m of your eye have four, along one curve that falls over more and more. Reckoned, not measured: 25,000
+  triangles more in view in the middle of a meadow, 0.06 ms.
 - **A round bed under a tree (2026-12-25).** A ground area on a garden's floor may be a round, `shape: Round((x, z), r)`, in the plan's file: then it is
   a bed heaped on the lawn by a hand's breadth (`Mound` in `crates/humanity-ship/src/gardens.rs`). The lawn goes on under it and its own blades
   close over the edge; what is planted stands on its soil, tall in the middle and low all round. The first is under home 1's apple tree.

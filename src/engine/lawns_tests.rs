@@ -572,13 +572,17 @@ fn blades_come_and_go_one_by_one() {
     };
     let lawns = Lawns::load(&data()).expect("data/ship/lawns.ron");
     for lawn in lawns.lawns.iter().filter(|l| !l.blades.is_empty()) {
-        // The nearest row's patch goes, the next row's comes: the blades' tips, the last of a bent blade's five corners (six when
-        // it is cut off) and of a straight one's three, past the four corners of the dark ground.
-        let bent = if lawn.cut { 6 } else { 5 };
+        // The nearest row's patch goes, the next row's comes: the blades' tips, the last corner of each, past the four corners of the dark
+        // ground.
+        let corners = |row: usize| match lawn.blades[row].pieces as usize {
+            1 => 3,
+            n => 2 * n + if lawn.cut { 2 } else { 1 },
+        };
+        let bent = corners(0);
         let patch = |row: usize| lawn.patch(row, EVEN, 0, &Making { blades: 1.0, wide: 1.0, bent: true }).0;
         let (goes, comes) = (patch(0), patch(1));
         let tips = |vs: &[Vertex], each: usize| -> Vec<Vertex> { vs[4..].chunks_exact(each).map(|b| b[each - 1]).collect() };
-        let (going, coming) = (tips(&goes, bent), tips(&comes, 3));
+        let (going, coming) = (tips(&goes, bent), tips(&comes, corners(1)));
         let left = |tips: &[Vertex], fade: f32| tips.iter().map(|v| stands(v, fade)[1]).sum::<f32>() / tips.iter().map(|v| v.position[1]).sum::<f32>();
         for t in [0.1, 0.25, 0.5, 0.75, 0.9] {
             let both = left(&going, -t) + left(&coming, t);

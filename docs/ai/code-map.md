@@ -6,7 +6,7 @@
 > `grep -i <word> docs/ai/code-map.md` before searching the source. Features (what a person can do)
 > are in `docs/FEATURES.md`; pages in `docs/PAGES.md`.
 
-2734 Rust files (1,204,059 lines) under `src/` and `crates/*/src/`; 259 JavaScript files (151,583 lines) under `web/`.
+2734 Rust files (1,204,250 lines) under `src/` and `crates/*/src/`; 259 JavaScript files (151,583 lines) under `web/`.
 
 ## Folders
 
@@ -470,7 +470,7 @@
 - `house_move.rs` (384): MOVING HOUSE (2026-12-22, docs/design/home-grid.md section 13.6, rung 6): what stands in a home, stood in another house of its kind. Main items: HouseSpot, HouseMove, Moved, room_of, room_at, set_out, furnish, local (+1 more).
 - `house_sign.rs` (290): A HOUSE NUMBER BY EVERY GATE (2026-12-25, docs/design/ship-homes-and-logistics.md question 19, 9): a small board on a post beside each home's front walk, with the home's number and its address on it. Main items: HouseSign, Line, Letter, Stroke, Standing, Set, Signs, HOUSE_SIGN_FILE (+1 more).
 - `joined.rs` (492): A HOME FOR TWO (2026-12-25, docs/design/joined-homes.md, rung 2): the room two homes back to back share. Main items: Joined, SharedRoom, Roof, Lamp, Piece, Half, FloorBox, Behind (+19 more).
-- `lawns.rs` (687): LAWNS: THE GRASS AND THE FLOWERS THAT GROW ON A GROUND (2026-12-24; docs/design/home-grid.md section 13.7). Main items: Lawns, Visitors, Visitor, Flier, Lawn, Stripes, Ears, Planted (+12 more).
+- `lawns.rs` (696): LAWNS: THE GRASS AND THE FLOWERS THAT GROW ON A GROUND (2026-12-24; docs/design/home-grid.md section 13.7). Main items: Lawns, Visitors, Visitor, Flier, Lawn, Stripes, Ears, Planted (+12 more).
 - `layout.rs` (186): Ship layout, data-driven definitions loaded from RON files. Main items: Direction, RoomType, ShipClass, DoorDef, RoomDef, DeckDef, ShipDef, ShipLayout.
 - `levels.rs` (197): The LEVELS of a ship (Maps increment 3, "into the ship, deck by deck", docs/design/maps-zoom-to-anything.md section 5.7): the floors a person can be on aboard, from the bodies standing in it, so th... Main items: ShipLevel, level_name, standing_bodies, body_on_level, ship_levels, levels_of, level_at, by_ordinal (+3 more).
 - `lib.rs` (245): humanity-ship: the home and the ship as places a person stands in (the crate split, docs/design/crate-split.md; its card is docs/crates/humanity-ship.md).
@@ -807,7 +807,7 @@
 - `asteroid.rs` (660): Sparse octree voxel volume for asteroids. Main items: VoxelType, Octree, AsteroidClass, AsteroidDef, Asteroid, VOXEL_SIZE.
 - `card_hull.rs` (414): TIGHT TREE CARD OUTLINES (2026-11-14, the far tree cards' performance rung 2). Main items: CardHull, fit, face_indices, set_pin, pin, set_tile_alpha, hull_table, mean_area (+5 more).
 - `celestial_projection.rs` (179): The celestial pass's projection: the one reverse-Z matrix, its near and far planes and the sky threshold that every planet-scale view is built from. Main items: celestial_projection, celestial_projection_f64, celestial_depth_at, CELESTIAL_NEAR_M, CELESTIAL_FAR_M, CELESTIAL_SKY_M.
-- `crop_mesh.rs` (1432): A BED'S CROP, GROWN FROM ITS PARTS (2026-12-25). Main items: CropLook, StemLook, RunnerLook, LeafLook, LeafAt, StalkLook, LeafletsLook, FlowerLook (+9 more).
+- `crop_mesh.rs` (1437): A BED'S CROP, GROWN FROM ITS PARTS (2026-12-25). Main items: CropLook, StemLook, RunnerLook, LeafLook, LeafAt, StalkLook, LeafletsLook, FlowerLook (+9 more).
 - `drawn_surface_fixtures.rs` (126): The Silverdale fixtures of the map pack tests (BUG-156, drawn_surface_pack_tests.rs), which the simulation's walk test uses too (systems::crossing_tests::drawn_surface_pack): the shipped Earth, the... Main items: Meshes, real_earth, silverdale_map, near_stand, patch_containing, drawn_radius_along, probe_grid, STAND_LAT (+1 more).
 - `drawn_surface.rs` (1005): The DRAWN patch surface: the ground you can actually SEE. Main items: DrawnPatchSurface, patch_lattice_radius, drawn_leaf_containing.
 - `far_trees.rs` (817): Far-tree card sheet (vegetation instancing arc increment 1, v0.1022). Main items: far_card_shade, encode_canopy_card_uv, decode_canopy_card_uv, build_far_tree_sheet, publish_card_reach_m, measured_card_reach_m, effective_card_far_m, FAR_TREE_NEAR_M (+9 more).
@@ -834,7 +834,7 @@
 - `planet_heightmap.rs` (579): Real-elevation heightmaps for sky planets (Earth ships with one). Main items: BilinearTap, PlanetHeightmap, dir_to_latlon_deg, dir_to_latlon_deg_f64, latlon_to_dir, latlon_bilinear_tap, quantize_meters, HEIGHTMAP_MAGIC.
 - `planet_surface.rs` (1369): Procedural fractal planet surfaces for the sky renderer (v0.763). Main items: SurfaceVertexData, SurfaceMeshData, SurfaceSampler, displaced_radius, displaced_radius_f64, displaced_radius_f64_true, classify_color, surface_color (+17 more).
 - `planet.rs` (523): Planet definitions + icosphere LOD selection. Main items: PlanetDef, projected_pixel_diameter, lod_level_for_pixels, EARTH_SCALE_HEIGHT_RATIO, MAX_SKY_SUBDIVISION.
-- `plant_mesh.rs` (1154): Procedural plant mesh generation (v0.862, 2026-07-16). Main items: PlantVisualDef, Crown, PlantVisualRegistry, FungusVisualDef, FungusSubstrate, BagCut, FungusFruit, FruitHabit (+10 more).
+- `plant_mesh.rs` (1166): Procedural plant mesh generation (v0.862, 2026-07-16). Main items: PlantVisualDef, Crown, PlantVisualRegistry, FungusVisualDef, FungusSubstrate, BagCut, FungusFruit, FruitHabit (+10 more).
 - `procedural_heightmap.rs` (260): Synthesized elevation grids for bodies that ship NO measured heightmap file (Moon, Mars, Pluto, and any modded world), v0.919, the fix for the operator's "icosphere stepping": without a `PlanetHeig... Main items: synthesize, GRID_W, GRID_H.
 - `sea_borders.rs` (231): WHERE TWO PIECES OF THE SEA MEET (2026-12-23, BUG-727). Main items: Borders, list_edges, mark, triangles, borders, MOST_LEVELS, LISTS, POINTS.
 - `sea_waves.rs` (528): THE SEA'S WAVES (2026-12-23; docs/design/sea-waves.md): a sea with the spread of heights, lengths and directions that a wind raises on real water, which leans and turns with that wind. Main items: Look, Swell, Size, Sea, Sheet, SeaWaves, white_share, N (+3 more).
@@ -1108,10 +1108,10 @@
 - `pipe_markers.rs` (190): The pipes' marker bands in the 3D home (2026-10-04). Main items: PipeMarkerState, BandBatch, wanted_mode, rebuild_if_mode_changed.
 - `planet_build.rs` (1432): Building where you stand, on the ship or on a planet (2026-09-27, the real fix for BUG-102). Main items: BodyFrame, PlayerView, Ground, GroundSources, CannotBuild, Ghost, PlayerFrame, note_body (+21 more).
 - `plant_layout.rs` (609): Where a grow machine's plants stand (2026-09-26). Main items: PlotRect, PlotPlants, plot_rects, plot_plants, plot_draw_cap, bake_copy, shelf_rack_geometry, push_box (+2 more).
-- `plant_pass.rs` (1034): The garden's plant geometry, built off the main thread (2026-09-27). Main items: GroupLayout, CropDraw, GroupJob, BuiltGroup, WorkerMsg, Job, spawn, stage_model_name (+5 more).
+- `plant_pass.rs` (1044): The garden's plant geometry, built off the main thread (2026-09-27). Main items: GroupLayout, CropDraw, GroupJob, BuiltGroup, WorkerMsg, Job, spawn, stage_model_name (+5 more).
 - `play_journal_frame.rs` (112): The play journal's frame half (docs/design/play-journal.md): what only the running game can give it. Main items: take_mark, note_frame.
 - `plot_copies.rs` (560): THE HOMES THAT STAND ON THE FAR PLOTS (ship generator rung 3c, 2026-12-22, docs/design/ship-generator.md section 9): past the dozen homes drawn as themselves, every plot near enough stands its own... Main items: Made, PlotCopies, Grove, CopiesReport, make, probe_json, place, check_made.
-- `plot_gardens.rs` (2786): PLOT GARDENS DRAWN: every plot's garden from its garden plan, wherever nobody gardens it (2026-12-20, docs/design/home-grid.md section 13 and its rung 9, "Real plants on the topside"; the neighbour... Main items: Garden, SitePlans, Bed, TurnedBox, WorkedOut, Level, Pictured, LonePlant (+41 more).
+- `plot_gardens.rs` (2829): PLOT GARDENS DRAWN: every plot's garden from its garden plan, wherever nobody gardens it (2026-12-20, docs/design/home-grid.md section 13 and its rung 9, "Real plants on the topside"; the neighbour... Main items: Garden, SitePlans, Bed, TurnedBox, WorkedOut, Level, Pictured, LonePlant (+41 more).
 - `portals.rs` (140): PORTALS (2026-12-22, docs/design/visual-effects.md, block 8): a doorway that shows the place it leads to. Main items: Opening, Door, openings, row_leads_to, KIND.
 - `practice_view.rs` (144): Practice quality between the skills and the screen (skills rung 2, 2026-11-15, docs/design/skills.md section 3, points 3 and 4). Main items: run.
 - `protected.rs` (574): The protected setup (step G of docs/design/blocking-and-safe-mode.md, section 10h, 2026-10-10): the native client's half that touches the app state and the socket. Main items: now_secs, ensure_preset, is_on, allows, allows_typed, forget, pass_allowed, try_pin (+21 more).
@@ -2543,7 +2543,7 @@
 - `tree_allometry.rs` (541): HOW THICK IS WOOD: the generator's radius and taper model (v0.1103). Main items: stem_butt_slenderness_band, stem_base_radius, generations_for, limb_tip_radius, limb_base_radius_at, fork_child_radius, lateral_branch_radius, TRUNK_FLARE_PEAK (+4 more).
 - `tree_card_cull.rs` (577): THE TREE CARD CULL (2026-11-14): the far tree cards are drawn only where they can show. Main items: CardTail, CardRecords, CullJob, Plan, Inputs, CardCull, last_culled, set_pinned_on (+13 more).
 - `tree_cards.rs` (451): FOLIAGE CARD ARRANGEMENT: how the cards of one tuft sit around a twig.
-- `tree_garden.rs` (576): A GARDEN'S TREE WITH A FULL CROWN (2026-12-25, docs/design/home-grid.md section 13.7): the small fruit trees and the blossoming ones of the homes, squares and greens, two or three metres tall, grow... Main items: Detail, GrownTree, PlanetTree, stage, planet_species, stands_as_a_tree, grown_tree, planet_tree_to_picture.
+- `tree_garden.rs` (658): A GARDEN'S TREE WITH A FULL CROWN (2026-12-25, docs/design/home-grid.md section 13.7): the small fruit trees and the blossoming ones of the homes, squares and greens, two or three metres tall, grow... Main items: Detail, GrownTree, PlanetTree, stage, planet_species, stands_as_a_tree, grown_tree, planet_tree_to_picture.
 - `tree_mesh.rs` (5996): Procedural planet-surface trees (v0.1066). Main items: TreeParts, BarkRun, BarkSeg, TreeBuild, ClusterCards, CrownEnvelope, Junction, LimbShape (+14 more).
 - `tree_species.rs` (749): The SPECIES ARCHITECTURE: how each `form` lays out a crown (v0.1102).
 - `view_depth.rs` (156): The OFF-SCREEN VIEW depth buffer: which depth texture is current, the window's or a view's.
