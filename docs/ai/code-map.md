@@ -6,7 +6,7 @@
 > `grep -i <word> docs/ai/code-map.md` before searching the source. Features (what a person can do)
 > are in `docs/FEATURES.md`; pages in `docs/PAGES.md`.
 
-2709 Rust files (1,194,759 lines) under `src/` and `crates/*/src/`; 259 JavaScript files (151,570 lines) under `web/`.
+2709 Rust files (1,194,786 lines) under `src/` and `crates/*/src/`; 259 JavaScript files (151,570 lines) under `web/`.
 
 ## Folders
 
@@ -952,7 +952,7 @@
 - `event_loop.rs` (305): The app's event loop and what wakes it (base service piece 1e, 2026-12-15: split from the tray's window code, notifications rung 2 part 2, when the game stopped hiding in the tray: its close button... Main items: Hidden, Posted, event_loop, event_loop_android, wake, posted, closed_by_another_program, show (+2 more).
 - `eye_plate.rs` (202): THE PLATE UNDER THE EYE (docs/design/ship-generator.md section 11, 2026-12-23; the operator: "Let's make every plot assignable."): the ring's floor is flat plates, each turned a little from the nex... Main items: step, over, of_station.
 - `far_plots.rs` (762): THE FAR HOMES (ship generator rung 3b, 2026-12-22, docs/design/ship-generator.md section 9): every plot of the world ship too far away to be drawn as itself shows its home and garden from straight... Main items: FarPlots, FarReport, Worn, probe_json, ring_floor_id, look_of, step, bind (+7 more).
-- `far_ships.rs` (599): THE SHIPS OUT THERE, the engine's half (docs/design/ship-generator.md section 12): it makes the test fleet when the Dev page asks for one, works out where a slice of the ships is each frame, and ha... Main items: FarSky, FarView, step, face, view.
+- `far_ships.rs` (600): THE SHIPS OUT THERE, the engine's half (docs/design/ship-generator.md section 12): it makes the test fleet when the Dev page asks for one, works out where a slice of the ships is each frame, and ha... Main items: FarSky, FarView, step, face, view.
 - `feet_ground.rs` (179): THE GROUND UNDER A PERSON'S FEET (character animation rung 2a, 2026-11-09; docs/design/character-animation.md section 4). Main items: ShipGround, PlanetGround, WorldGround, PersonGround, TestGround.
 - `file_transfer.rs` (1280): Device-to-device big files, the app's half (docs/design/files-showcase.md, "Device-to-device big files, exact" and "...: the shapes, exact", parts 3, 4 and 6; the operator's answer 10 of 2026-10-11... Main items: Phase, Pair, Live, Preparing, Prepared, Transfers, not_set_up, ran_out (+29 more).
 - `fleet.rs` (485): The fleet ledger's engine half (2026-10-04): the server's answers into the Avatar page's fleet panel, a give's items out of the backpack, a meal eaten, and the home's reactor power reported while t... Main items: settled_id, player, player_with_gifts, home_id, on_game_message, on_meal, feed, meal_sentence (+14 more).
@@ -1324,7 +1324,7 @@
 - `updates.rs` (28): Updates and notices: one area of `GuiState`, the base service's (docs/design/base-service.md, prep B). Main items: UpdatesArea.
 - `world_dev.rs` (372): Dev tools and cheats for the world: one area of `GuiState`, the game's (docs/design/base-service.md, prep B). Main items: WorldDevArea.
 - `world_people.rs` (109): People, creatures and talk in the world: one area of `GuiState`, the game's (docs/design/base-service.md, prep B). Main items: WorldPeopleArea.
-- `world.rs` (623): The world's state mirrored each frame: one area of `GuiState`, the game's (docs/design/base-service.md, prep B). Main items: FarShipLabel, AttackView, GunView, HitMark, JobView, GivingView, Source, PutDownAsk (+6 more).
+- `world.rs` (625): The world's state mirrored each frame: one area of `GuiState`, the game's (docs/design/base-service.md, prep B). Main items: FarShipLabel, AttackView, GunView, HitMark, JobView, GivingView, Source, PutDownAsk (+6 more).
 
 ## src/gui/bottom_strip/
 
@@ -1421,7 +1421,7 @@
 - `household.rs` (786): Home > Household (ship homes increment 5b, lane 2B, 2026-10-12; docs/design/ship-homes-increment-5b-plan.md section 3.9, with the amendments in its section 8, which win where they differ): the card... Main items: days_words, give_question, take_back_question, draw_card, draw_card_from.
 - `how_to.rs` (394): The How-to page (docs/design/how-to.md, increment 1, 2026-10-23): step-by-step procedures for real life and for this app, from data/how_to/ (crate::how_to is the model, the checker and the runs; th... Main items: Sort, HowToState, app_pages, section_id, go, load_now, draw, hazard_word (+7 more).
 - `hud_attack.rs` (357): THE HUD'S ATTACK CARD (alien invasions rung 2, 2026-12-22): while an attack is on, what is known of it in plain words at the top of the screen, how long is left, and how much the door still stands;... Main items: lines, job_lines, paint_job, time_left, paint, UNDER_A_BANNER.
-- `hud_far_ships.rs` (68): THE SHIPS OUT THERE IN THE VIEW (docs/design/ship-generator.md section 12): the words that say the ships in the sky are made up, and the name of the one you look at.
+- `hud_far_ships.rs` (92): THE SHIPS OUT THERE IN THE VIEW (docs/design/ship-generator.md section 12): the words that say the ships in the sky are made up, and the name of the one you look at.
 - `hud_giving.rs` (88): AT THE CROSSHAIR FOR A THING THAT LIES THERE, AND WHILE ONE IS PUT DOWN (engine/giving.rs, 2026-12-23): what the Use key does at it, under the crosshair where every prompt is, and a ring round the... Main items: how_it_is.
 - `hud_hit.rs` (89): THE MARK AT THE EDGE OF THE SCREEN (how a hit feels, 2026-12-23; docs/design/alien-invasions.md, section 14): a short bar towards where a blow, a broken door or a heavy step came from, so nobody ne... Main items: place, paint.
 - `hud_labels.rs` (75): WHICH OF THE MACHINES' CARDS AND NAMES ARE SHOWN, AND WHERE (2026-12-22): none covers another.

@@ -24,6 +24,8 @@ pub struct FarShipLabel {
     pub km: f32,
     /// Where it is in the view, 0 to 1 from the left and from the top.
     pub place: [f32; 2],
+    /// How far its leaves reach round that, a share of the view's height.
+    pub reach: f32,
 }
 
 /// What the HUD says of an attack on the ship while one is on (alien invasions rung 2, 2026-12-22;

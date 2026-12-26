@@ -537,6 +537,7 @@ fn label(state: &EngineState, fleet: &mut FarFleet, now: &Now) -> Option<FarShip
         hour: ship.hour(f64::from(humanity_systems::time::ship_hour(&state.data_store))) as f32,
         km: at.length() / 1e3,
         place: [seen.x / seen.w * 0.5 + 0.5, 0.5 - seen.y / seen.w * 0.5],
+        reach: fleet.width_m(&ship) * 0.5 / at.length().max(1.0) / (pixel * gpu_ref!(state).renderer.world_size().1.max(1) as f32),
     })
 }
 
