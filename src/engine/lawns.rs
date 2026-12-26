@@ -206,8 +206,13 @@ impl Plant {
         let one = |variant: u32, detail: Detail| {
             let mut b = PlantMeshBuilder::new();
             build_crop(&mut b, look, Growing { t: 1.0, wilt: 0.0, detail, soil: OPEN_GROUND }, u64::from(variant));
-            leaf_depth::tell(&mut b.vertices, &b.indices, inside);
-            one_high(b.vertices, b.indices)
+            // Worked out at its own height, and told once it is one high: a corner's direction is rounded each time it is told.
+            let open = leaf_depth::openness(&b.vertices, &b.indices, inside);
+            let ((mut vs, is), tall) = one_high(b.vertices, b.indices);
+            for (v, open) in vs.iter_mut().zip(open) {
+                v.tell_plant(open, v.leaf_spot());
+            }
+            ((vs, is), tall)
         };
         let looks: Vec<_> = (0..VARIANTS).map(|v| DETAILS.map(|d| one(v, d))).collect();
         let head = |l: &[(PlantMesh, f32); 3]| {
