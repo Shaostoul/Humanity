@@ -6,7 +6,7 @@
 > `grep -i <word> docs/ai/code-map.md` before searching the source. Features (what a person can do)
 > are in `docs/FEATURES.md`; pages in `docs/PAGES.md`.
 
-2721 Rust files (1,199,281 lines) under `src/` and `crates/*/src/`; 259 JavaScript files (151,592 lines) under `web/`.
+2721 Rust files (1,199,291 lines) under `src/` and `crates/*/src/`; 259 JavaScript files (151,592 lines) under `web/`.
 
 ## Folders
 
@@ -170,8 +170,8 @@
 - `fixtures.rs` (124): Rigs built in code for the tests: a small T-pose humanoid, and a "foreign" rig with the same roles under other bone names, other proportions, an A-pose, every bone's local axes rolled a different w... Main items: humanoid, body_rig, foreign_rig, foreign_rest_rotation.
 - `gesture.rs` (225): GESTURES (how a hit feels, 2026-12-23; docs/design/alien-invasions.md section 14): a short clip laid over whatever the body is doing, such as a punch thrown while walking. Main items: Gestures, GestureDef, GestureClip, Part, Playing, lay_over.
 - `graph.rs` (511): The locomotion state machine with blend spaces (plan section 7's first column, rung 1, and the simplified mode for good: section 8.6). Main items: Param, Test, Condition, SampleDef, StrideDef, StateDef, TransitionDef, GraphDef (+5 more).
-- `hair_light.rs` (278): HOW MUCH LIGHT REACHES EACH PLACE IN A HEAD OF HAIR (docs/design/bodies-from-bones.md, "Light through hair"). Main items: Triangle, reaches, of, TAKES.
-- `hair_moves.rs` (514): HAIR THAT MOVES (docs/design/bodies-from-bones.md, "Hair that moves"). Main items: HairRig, Hangs, HairState, HairFrame.
+- `hair_light.rs` (286): HOW MUCH LIGHT REACHES EACH PLACE IN A HEAD OF HAIR (docs/design/bodies-from-bones.md, "Light through hair"). Main items: Triangle, reaches, from, of, TAKES.
+- `hair_moves.rs` (515): HAIR THAT MOVES (docs/design/bodies-from-bones.md, "Hair that moves"). Main items: HairRig, Hangs, HairState, HairFrame.
 - `hair.rs` (742): Hair grown from its recipe (docs/design/bodies-from-bones.md, "Hair"; `data/characters/hair.ron`, read by `humanity_core::hair_recipe`). Main items: HairPoint, Hair, HairStrip, Wearer, Under, inside, grow, MOST.
 - `humanoid.rs` (144): The humanoid skeleton standard: the roles a humanoid body's joints can play, read from `data/characters/skeletons/humanoid.ron` (plan section 2.1). Main items: Tier, Standard, TwistDef, RoleDef, SocketDef, HumanoidDef.
 - `interact.rs` (1102): INTERACTIONS ANCHORED TO THINGS (character animation rung 2b, 2026-11-10; docs/design/character-animation.md sections 3.3, 4 "Hands" and "Look-at", and 17). Main items: AnchorKind, ContactPart, ContactDef, TargetPose, PhaseDef, AnchorDef, Anchors, GripDef (+33 more).
@@ -2516,7 +2516,7 @@
 - `sky_view.rs` (333): The sky's pass (2026-08; three pictures since 2026-12-22, BUG-141): how bright the sky is in every direction from the camera, drawn again every frame the camera is near a planet with air. Main items: SkyViewUniform, SkyViewPass, SKY_VIEW_W, SKY_VIEW_H, PICTURE_W, PICTURE_H, MOON_ROW, SKY_LIGHT_TERMS.
 - `soft_edges.rs` (227): SOFT EDGES (2026-12-24, docs/design/surface-relief.md): a board's or a stone's hard edges catch the light as real ones do, without more triangles. Main items: pack_normal, direction, pack_two, takes, mark, NO_EDGE, EDGES.
 - `stars.rs` (3341): Star skybox renderer, draws the real star catalog as colored points. Main items: StarRenderer, StarCatalogTier, StarCatalog, star_light, dir_to_equirect_uv, equirect_uv_to_dir, ci_to_rgb, GALAXY_GLOW_ULTRA_FILE (+5 more).
-- `strands.rs` (396): SINGLE HAIRS UP CLOSE, on the graphics card (2026-12-25; docs/design/bodies-from-bones.md, "Single hairs up close"). Main items: Hairs, HairDraw, MOST_RUNS.
+- `strands.rs` (397): SINGLE HAIRS UP CLOSE, on the graphics card (2026-12-25; docs/design/bodies-from-bones.md, "Single hairs up close"). Main items: Hairs, HairDraw, MOST_RUNS.
 - `stream_capture.rs` (323): Non-blocking swapchain readback for live streaming (v0.853.0). Main items: StreamCapture.
 - `street_light.rs` (200): THE STREETS' LAMPS AT ONE SPOT, on the processor (2026-12-25): `street_lamps` of pbr/87-street-lamps.wgsl again, without a surface to fall on. Main items: packed.
 - `sun_cascades.rs` (24): Near sun cascades: the home and the planet build sites as sun casters. Main items: SunCascades.
