@@ -348,6 +348,7 @@ var<private> g_sun_profile: f32 = 0.0;
 var<private> g_v2_sdf_m: f32 = 1.0e9;
 // How deep the last place looked at lies under a made cloud's skin, metres; 0 outside.
 var<private> g_v2_deep_m: f32 = 0.0;
+var<private> g_v2_sun_m: f32 = 260.0;
 // ── INCREMENT A globals (v0.1280, the in-cloud light) ──
 // Sun optical depth over the first two ladder rungs only (87 m on-axis):
 // the local burial cue.
@@ -3290,6 +3291,8 @@ fn cloud_sun_tau(
         );
         // The PROFILE body (v0.1252.4; sub-MFP fields at their means).
         g_sun_profile = 1.0;
+        // Close by it reads a made cloud as sharp as its own step: its billows shade themselves.
+        g_v2_sun_m = clamp(seg / g_cloud_upkm * 500.0, 12.0, CLOUD_V2_SUN_SMOOTH_M);
         let dens = cloud_density_hi(
             lp, t, seed, weather_a, reg, detail_amt, puff_amt, cell_amt,
             lod_t).x;
@@ -3364,6 +3367,7 @@ fn cloud_sun_tau(
     // Flag hygiene: cloud_sun_tau's single exit. A leak would make the
     // EYE see the profile body - visible as lost close-up texture.
     g_sun_profile = 0.0;
+    g_v2_sun_m = CLOUD_V2_SUN_SMOOTH_M;
     if (w_split > 0.0) {
         tau = mix(tau, max(g_sun_tau01, g_sun_tau_col), w_split);
     }
@@ -3508,6 +3512,7 @@ fn cloud_sun_tau_far(
         // substitution preserves mean tau (the increment-10 bimodal bug
         // cannot return).
         g_sun_profile = 1.0;
+        g_v2_sun_m = CLOUD_V2_SUN_SMOOTH_M;
         let dens = cloud_density_hi(
             lp, t, seed, weather_a, reg, detail_amt, puff_amt, cell_amt,
             lod_t).x;
@@ -4712,6 +4717,19 @@ struct FrShade {
     amb_l: f32,         // luminance of the ambient term (map_diag amb channel)
     prof: f32,          // the burial profile (map_diag prof channel)
 };
+/// How much of the Sun a made cloud sends to the eye from a place inside it, in shares of its light (a sunlit white wall sends 1/pi).
+/// These clouds have an edge, so the light law above, tuned on clouds without one, gave their skin six times a white wall's. Light that
+/// was scattered once keeps its way (the bright rim against the Sun); light scattered many times spreads evenly, comes from the skin the
+/// Sun meets square on (`faces`, its depth under the skin over the way the Sun has to it) and thins out with that way as in any
+/// medium that swallows nothing, 1 / (1 + 0.75 (1 - g) tau).
+fn cloud_made_light(tau_n: f32, tau_f: f32, dtau: f32, cos_vs: f32, tau_built: f32) -> f32 {
+    let mid = 0.5 * (tau_n + tau_f);
+    let faces = clamp(2.0 * tau_built / max(tau_built + mid, 0.05), 0.0, 1.0);
+    let once = 0.0796 * cloud_phase(cos_vs) * cloud_step_avg(1.0, tau_n, tau_f, dtau);
+    let many = 0.3183 * (0.30 + 0.60 * faces) / (1.0 + 0.75 * (1.0 - CLOUD_HG_FWD) * mid);
+    return once + many;
+}
+
 fn cloud_fr_shade(a: FrShadeIn) -> FrShade {
     // BEER-POWDER, capped on the CONSTRUCTED path (2026-08-25).
     // At a thin edge tau -> 0 so this returns 1 - 0.92 = 0.08: a
@@ -4745,7 +4763,9 @@ fn cloud_fr_shade(a: FrShadeIn) -> FrShade {
     // (~1.5x too dark at mid sun) and read relief kilometres sideways from
     // where the eye sees it. Increment A: the column above the sample is
     // the cloud's own column (tau_above), not the regime band top 4 km up.
-    let tau_vert = select(a.tau_vert_env, a.tau_above, g_ms_on > 0.5);
+    // The sky's light comes in at the skin that is nearest: a made cloud knows how deep under it a place is.
+    let tau_sky = select(a.tau_vert_env, a.tau_above, g_ms_on > 0.5);
+    let tau_vert = mix(tau_sky, min(tau_sky, a.tau_built), a.s_v2_w);
     // A1 burial profile: 0 at the surface, 1 one transport MFP in.
     // Burial is the column AROUND the sample (above and below at the
     // envelope density), or the depth inside a built body. NOT the sun
@@ -4755,7 +4775,7 @@ fn cloud_fr_shade(a: FrShadeIn) -> FrShade {
     // (bm-12 masked mean 45 -> 51 instead of the predicted 135+).
     let tau_col = min(a.tau_above, a.tau_below);
     let tau_min = max(tau_col, a.tau_built * a.s_v2_w);
-    let prof = smoothstep(1.0, 4.0, tau_min) * g_ms_on;
+    let prof = smoothstep(1.0, 4.0, tau_min) * g_ms_on * (1.0 - a.s_v2_w);
     g_ms_prof = prof;
     // A4: powder is a rind effect.
     let pw_a = mix(pw, 1.0, prof);
@@ -4774,6 +4794,9 @@ fn cloud_fr_shade(a: FrShadeIn) -> FrShade {
         direct = cloud_scatter_energy_step(a.tau_n, a.tau, a.dtau, a.cos_vs, tau_vert, pk) + e_ms;
     } else {
         direct = cloud_scatter_energy(a.tau, a.cos_vs, tau_vert) * pw_a + e_ms;
+    }
+    if (a.s_v2_w > 0.0) {
+        direct = mix(direct, cloud_made_light(a.tau_n, a.tau, a.dtau, a.cos_vs, a.tau_built), a.s_v2_w);
     }
 
     // Ambient skylight (clouds depth increment): height across the slab

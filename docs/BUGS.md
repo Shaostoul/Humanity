@@ -12665,6 +12665,19 @@ spot. Black space counted as such a thing, so where the first of the twelve fell
 `the_sea_has_no_circle_inside_earths_edge`. Neither run nor seen in the game yet. What lies in the shade itself is lifted as before, so
 Earth's evening side is still a little brighter than a camera would show it.
 
+## BUG-NEW-49: the new clouds were flat white, with no shaded side (FIXED 2026-12-26, found 2026-12-26)
+
+**Symptom:** at Ultra the clouds had real shapes, but every one was paper white; at a quarter of the exposure they still were.
+
+**Cause:** the light law was tuned on clouds without an edge, where little cloud lies in front of the eye. A made cloud has a skin, and
+there it sent back up to six times what a white wall in the Sun does. The shares of sky light and of the Sun's way through the cloud read
+the body so smoothly that its billows never shaded each other.
+
+**Fix:** a light law of its own for made clouds (`cloud_made_light`): what is scattered once keeps its way, what is scattered many times
+comes from the skin the Sun meets, and thins out as in any medium that swallows no light. Near by the Sun's way reads the body as sharp
+as its own steps, and the sky's light comes in from the nearest skin. Seen in the game: white tops, blue-gray hollows. **Cost, still
+open:** 142 ms for the cloud pass at half resolution in the middle of large clouds, against 67 with the old law and 7 to 11 at High.
+
 ## BUG-NEW-46: after a jump from far off the ship back to a garden, two pictures a second (FIXED 2026-12-26, found 2026-12-26)
 
 **Seen** in the pictures of the night of 26 December: the camera had stood 60 km off the ship and came back to home 1's gate. The five

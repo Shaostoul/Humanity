@@ -306,6 +306,9 @@ Written plans:
   finest cells are 0.5 to 1.8 km, so from a few hundred metres one cell fills the view and is a ball. Next come bodies from our own simulation of
   rising moist air, light worked out ahead inside each, and a skin whose billows go down to about a metre. One cloud right first, then the family. It takes the
   place of increments 14 to 16 below.
+  Built at Ultra: the simulated bodies, and since 2026-12-26 a light law of their own (`cloud_made_light`), with shaded billows and
+  blue-gray hollows. Next is their cost, 142 ms for the pass among large clouds at half resolution on an RTX 4070 (aim: near High's 7
+  to 11), then High takes them over.
 - **Environment program increments 13 to 18** ([environment-program.md](environment-program.md)):
   cloud streets (13), the constructed-body segment march with a hard cost gate (14), the far-field
   crossfade and an operator acceptance sitting (15), promotion of constructed bodies to High and

@@ -407,7 +407,7 @@ fn cv2_skin(m: vec3<f32>, wide: f32, seed: f32) -> f32 {
     var shift = fract(vec3<f32>(seed * 0.8191725, seed * 0.6710436, seed * 0.5497005));
     var v = 0.0;
     // The Sun sees the biggest alone: light spreads sideways in a cloud over more than the others are wide.
-    let times = select(3, 1, g_sun_profile > 0.5);
+    let times = select(3, select(1, 2, g_v2_sun_m < 100.0), g_sun_profile > 0.5);
     for (var i = 0; i < times; i = i + 1) {
         let lod = log2(max(g_v2_pix_m, 0.01) * 256.0 / tile);
         if (lod > 5.0) {
@@ -425,7 +425,7 @@ fn cv2_skin(m: vec3<f32>, wide: f32, seed: f32) -> f32 {
 
 /// How far in a cloud is at its thickest, metres: twelve for an eye close by, as real ones, and never finer than a picture point.
 fn cv2_edge_m() -> f32 {
-    return select(clamp(g_v2_pix_m, 12.0, CLOUD_V2_RIND_M), CLOUD_V2_SUN_SMOOTH_M, g_sun_profile > 0.5);
+    return select(clamp(g_v2_pix_m, 12.0, CLOUD_V2_RIND_M), g_v2_sun_m, g_sun_profile > 0.5);
 }
 
 /// How thick the thin fringe round a cloud is from here, of the full: a cloud under a picture point's size twinkles without one (v0.1326).
