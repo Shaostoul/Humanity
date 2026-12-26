@@ -293,6 +293,36 @@ fn a_border_is_low_in_front_and_tall_at_the_back() {
     }
 }
 
+/// WHAT IS PLANTED STANDS IN ITS OWN SHADE: every corner of a border's plants is told how open it stands, near and far, and is no
+/// blade of grass; it looks the way it did before it was told; and low in the plants there is less light than in their upper halves.
+#[test]
+fn what_is_planted_stands_in_its_own_shade() {
+    let g = grown("garden_border", Vec3::ZERO, Vec3::new(12.0, 0.0, 2.0));
+    let lay = g.lay.as_ref().expect("a border grows");
+    let made_of = PlantVisualRegistry::from_ron(&std::fs::read_to_string(data().join(PLANTS_FILE)).expect("the plants' file")).expect("it reads");
+    assert!(lay.plants.len() > 5);
+    let (mut low, mut high) = ((0.0, 0), (0.0, 0));
+    for (id, plant) in &lay.plants {
+        for (variant, row) in plant.looks.iter().enumerate() {
+            for (((vs, _), _), detail) in row.iter().zip(DETAILS) {
+                let mut b = PlantMeshBuilder::new();
+                build_crop(&mut b, made_of.crop(id).expect("its row"), Growing { t: 1.0, wilt: 0.0, detail, soil: OPEN_GROUND }, variant as u64);
+                let ((untold, _), _) = one_high(b.vertices, b.indices);
+                assert_eq!(vs.len(), untold.len());
+                for (v, was) in vs.iter().zip(&untold) {
+                    let open = v.leaf_open();
+                    assert!(open.iter().all(|o| *o > 0.0) && v.leaf_spot().kind != 255, "{id}: {v:?}");
+                    assert!((v.direction() - Vec3::from(was.normal)).length() < 2.0e-3 && v.position == was.position, "{id}: {v:?} was {was:?}");
+                    let sum = if v.position[1] < 0.5 { &mut low } else { &mut high };
+                    *sum = (sum.0 + open[0], sum.1 + 1);
+                }
+            }
+        }
+    }
+    let mean = |s: (f32, i32)| s.0 / s.1 as f32;
+    assert!(mean(low) < mean(high) - 0.05, "low in the plants {} of the light from above, high in them {}", mean(low), mean(high));
+}
+
 /// BUTTERFLIES AND BEES COME BY DAY: to a border of 12 by 2 m in flower two at least, and never more than the file's most, however large
 /// the meadow; at night none.
 #[test]
