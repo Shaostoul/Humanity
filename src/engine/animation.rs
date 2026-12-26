@@ -1636,6 +1636,28 @@ pub(crate) fn garment_slots(kind: humanity_animation::GarmentKind) -> &'static [
     }
 }
 
+/// A person's own mesh, with every corner of their hair told how much light reaches it from where
+/// (`humanity_animation::hair_light`), in the place where a flat face's corner is told of its edges. (2 is added to each number:
+/// a half float too near 0 is one the card may drop.)
+fn person_mesh(
+    body: &humanity_animation::LoadedBody,
+    base: &humanity_core::look_data::BodyBase,
+    look: &humanity_animation::LookLibrary,
+    humanoid: &humanity_animation::HumanoidDef,
+    inputs: &humanity_animation::PersonInputs,
+    key: u64,
+) -> humanity_animation::PersonMesh {
+    use crate::renderer::soft_edges::{pack_normal, pack_two};
+    let mut mesh = humanity_animation::look::build_person(body, base, look, humanoid, inputs, key);
+    for (k, told) in humanity_animation::hair_light::of(&mesh, look) {
+        for (v, t) in mesh.model.primitives[k].vertices.iter_mut().zip(told) {
+            let n = Vec3::from(v.normal).try_normalize().unwrap_or(Vec3::Y);
+            v.normal = [pack_normal(n), pack_two(t[0] + 2.0, t[1] + 2.0), pack_two(t[2] + 2.0, t[3] + 2.0)];
+        }
+    }
+    mesh
+}
+
 /// A garment's colour for a person: hair, brows and lashes in their hair colour (lashes darker, as
 /// lashes read), anything else its texture's mean colour (`garments.ron`).
 pub(crate) fn garment_colour(lib: &CharacterLibrary, def: &humanity_animation::look::GarmentDef, p: &Person) -> [f32; 3] {
@@ -2654,7 +2676,7 @@ pub(crate) fn draw_people(
                 // older than this frame's look.
                 let _cost = humanity_core::frame_costs::stage("cpu.look_build");
                 let t0 = std::time::Instant::now();
-                let mesh = humanity_animation::look::build_person(body, base, look, &lib.humanoid, &inputs, key);
+                let mesh = person_mesh(body, base, look, &lib.humanoid, &inputs, key);
                 arrived = Some((mesh, t0.elapsed().as_secs_f32() * 1000.0, false));
             } else if due && building.is_none() && in_flight < lib.characters.look_threads.max(1) {
                 let (tx, rx) = std::sync::mpsc::channel();
@@ -2666,7 +2688,7 @@ pub(crate) fn draw_people(
                     let (Some(look), Some(base)) = (job_lib.look.as_ref(), body.base.as_ref()) else { return };
                     let inputs = humanity_animation::PersonInputs { shape: &job_shape, detail: &job_detail, garments: &job_garments, plates: &job_plates, covers, soles };
                     let t0 = std::time::Instant::now();
-                    let mesh = humanity_animation::look::build_person(body, base, look, &job_lib.humanoid, &inputs, key);
+                    let mesh = person_mesh(body, base, look, &job_lib.humanoid, &inputs, key);
                     let _ = tx.send((mesh, t0.elapsed().as_secs_f32() * 1000.0));
                 });
                 match spawned {
@@ -2679,7 +2701,7 @@ pub(crate) fn draw_people(
                         log::warn!("Characters: could not start a build worker ({e}); building {:?} on the frame", p.key);
                         let _cost = humanity_core::frame_costs::stage("cpu.look_build");
                         let t0 = std::time::Instant::now();
-                        let mesh = humanity_animation::look::build_person(body, base, look, &lib.humanoid, &inputs, key);
+                        let mesh = person_mesh(body, base, look, &lib.humanoid, &inputs, key);
                         arrived = Some((mesh, t0.elapsed().as_secs_f32() * 1000.0, false));
                     }
                 }

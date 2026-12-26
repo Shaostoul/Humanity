@@ -300,8 +300,29 @@ in runs), `src/engine/single_hairs.rs` (who, and how much), `src/renderer/strand
   their length, and in pairs of small locks. They hang on the lids' own joints, so they go with a blink, and take their colour
   from the hair. Each of the four kinds has its own length. From further off it is the card.
 
-Next: the light of lamps through hair one behind another (hair shading hair), brows from the same hairs, a picture of
-twice the size for the strips further off.
+Next: brows from the same hairs, a picture of twice the size for the strips further off.
+
+## Light through hair (written 2026-12-25)
+
+Fair hair went dark and striped in the Sun and dark hair was one flat black at night. A shadow picture knows walls only, so each
+strip put the next in full shade, and nothing at all came through a head of hair to the eye.
+
+- **Each hair takes a part of the light and passes the rest on.** Fair hair passes on most of it and black hair little, and each
+  hair on the way gives the light more of its colour: light through a blond lock is golden.
+- **How many hairs lie in the way is counted once**, when somebody is dressed (`crates/humanity-animation/src/hair_light.rs`): the
+  hair goes into a grid of 12 mm cells, and from each point of it 32 rays go out. The head, the neck and the clothes stop them. Each
+  point keeps four numbers: how much light reaches it from all round, and from which way more of it comes.
+- **Every light is let through by them**: the Sun, the lamps, the street's lamps and the light from all round (`hair_lets` in
+  `pbr/88-surface-finishes.wgsl`). Shine straight off a hair fades faster than the light passed on from hair to hair.
+- **The shadow pictures still count for everything else.** They are asked 30 cm nearer to the lamp, past the person's own hair and
+  head, so a roof or somebody beside you shades your hair as before.
+- The four numbers travel where a flat wall's corner is told of its hard edges, so no vertex grew.
+
+Limits: something within 30 cm of the hair that is not the person's own (a hand, a hat, a wall leaned on) shades only its
+outside; and the numbers are of the hair at rest, which is right as long as hair does not swing.
+
+This is the first step of Zinke, Yuksel, Weber and Keyser, "Dual Scattering Approximation for Fast Multiple Scattering in
+Hair" (2008): light counted by how many hairs it has passed.
 
 ## A wall of faces to start from (built 2026-12-25)
 

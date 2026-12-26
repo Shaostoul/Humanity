@@ -140,7 +140,13 @@ fn vs_strand(@builtin(vertex_index) corner: u32, @builtin(instance_index) instan
     let a = run.x + i * 2u;
     let wide = mix(strand_vec(a + 1u, 0u) - strand_vec(a, 0u), strand_vec(a + 3u, 0u) - strand_vec(a + 2u, 0u), f);
     let side = wide / max(length(wide), 1.0e-6);
-    let head_out = normalize(mix(strand_vec(a, 3u) + strand_vec(a + 1u, 3u), strand_vec(a + 2u, 3u) + strand_vec(a + 3u, 3u), f) + vec3<f32>(0.0, 1.0e-6, 0.0));
+    let c0 = corner_of(strand_vec(a, 3u));
+    let c1 = corner_of(strand_vec(a + 1u, 3u));
+    let c2 = corner_of(strand_vec(a + 2u, 3u));
+    let c3 = corner_of(strand_vec(a + 3u, 3u));
+    let head_out = normalize(mix(c0.way + c1.way, c2.way + c3.way, f) + vec3<f32>(0.0, 1.0e-6, 0.0));
+    // How much light reaches it from where (hair_light.rs; 0: not told, a lash).
+    let light = mix(mix(c0.edges, c1.edges, across), mix(c2.edges, c3.edges, across), f);
     let up_way = cross(along, side);
     let up = up_way / max(length(up_way), 1.0e-6);
 
@@ -189,6 +195,11 @@ fn vs_strand(@builtin(vertex_index) corner: u32, @builtin(instance_index) instan
     let turned = vec4<f32>(along, 0.0);
     let runs_to = normalize(strand_apply(strand_draw.at.w, vec4<f32>(mix(strand_apply(head_m, turned), strand_apply(chest_m, turned), chest), 0.0)));
     let n0 = vec4<f32>(head_out, 0.0);
+    if (light.x > 0.25) {
+        let lit = vec4<f32>(light.yzw - 2.0, 0.0);
+        let way = strand_apply(strand_draw.at.w, vec4<f32>(mix(strand_apply(head_m, lit), strand_apply(chest_m, lit), chest), 0.0));
+        out.edges = vec4<f32>(light.x, way + 2.0);
+    }
     let faces = strand_apply(strand_draw.at.w, vec4<f32>(mix(strand_apply(head_m, n0), strand_apply(chest_m, n0), chest), 0.0));
 
     // A pixel's width there, from the camera's own numbers: its second row is as long as one over half the view's height

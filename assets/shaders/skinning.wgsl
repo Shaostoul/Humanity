@@ -70,6 +70,25 @@ fn joint_apply(joint: u32, p: vec4<f32>) -> vec3<f32> {
     return vec3<f32>(dot(palette[b], p), dot(palette[b + 1u], p), dot(palette[b + 2u], p));
 }
 
+// A corner of somebody's hair is told how much light reaches it from where (engine/animation.rs `person_mesh`): its direction in
+// one number, and four half floats in the other two, the last three a direction that turns with it. Twins:
+// renderer/soft_edges.rs `pack_normal` and `direction`, and `corner_of` in pbr/00-bindings-vertex.wgsl.
+fn way_told(x: f32) -> vec3<f32> {
+    let p = u32(x - 2.0);
+    let o = vec2<f32>(f32(p >> 12u), f32(p & 4095u)) / 4094.0 * 2.0 - 1.0;
+    let z = 1.0 - abs(o.x) - abs(o.y);
+    let t = max(-z, 0.0);
+    return normalize(vec3<f32>(o - select(vec2<f32>(-t), vec2<f32>(t), o >= vec2<f32>(0.0)), z));
+}
+
+fn way_packed(way: vec3<f32>) -> f32 {
+    let n = way / (abs(way.x) + abs(way.y) + abs(way.z));
+    let turned = (vec2<f32>(1.0) - abs(n.yx)) * select(vec2<f32>(-1.0), vec2<f32>(1.0), n.xy >= vec2<f32>(0.0));
+    let o = select(turned, n.xy, n.z >= 0.0);
+    let q = floor((o * 0.5 + 0.5) * 4094.0 + 0.5);
+    return q.x * 4096.0 + q.y + 2.0;
+}
+
 @compute @workgroup_size(64)
 fn cs_skin(@builtin(global_invocation_id) gid: vec3<u32>) {
     let i = gid.x;
@@ -79,6 +98,12 @@ fn cs_skin(@builtin(global_invocation_id) gid: vec3<u32>) {
     let w = (params.vertex_base + i) * 12u;
     var shaped_p = vec3<f32>(bitcast<f32>(source[w]), bitcast<f32>(source[w + 1u]), bitcast<f32>(source[w + 2u]));
     var shaped_n = vec3<f32>(bitcast<f32>(source[w + 3u]), bitcast<f32>(source[w + 4u]), bitcast<f32>(source[w + 5u]));
+    let told = shaped_n.x > 1.5;
+    var light = vec4<f32>(0.0);
+    if (told) {
+        shaped_n = way_told(shaped_n.x);
+        light = vec4<f32>(unpack2x16float(source[w + 4u]), unpack2x16float(source[w + 5u])) - 2.0;
+    }
     let mb = params.morph_base * 3u;
     let head = palette[mb];
     let on = u32(head.x);
@@ -119,6 +144,15 @@ fn cs_skin(@builtin(global_invocation_id) gid: vec3<u32>) {
         p = p + joint_apply(j23 >> 16u, pos) * w23.y;
         n = n + joint_apply(j23 >> 16u, nrm) * w23.y;
     }
+    if (told) {
+        // (A place in the hair is bound to the head and the chest at the most.)
+        let lit = vec4<f32>(light.yzw, 0.0);
+        var way = joint_apply(j01 & 0xffffu, lit) * w01.x;
+        if (w01.y > 0.0) {
+            way = way + joint_apply(j01 >> 16u, lit) * w01.y;
+        }
+        light = vec4<f32>(light.x, way);
+    }
     let nl = length(n);
     if (nl > 1.0e-8) {
         n = n / nl;
@@ -148,6 +182,11 @@ fn cs_skin(@builtin(global_invocation_id) gid: vec3<u32>) {
     skinned[o + 3u] = n.x;
     skinned[o + 4u] = n.y;
     skinned[o + 5u] = n.z;
+    if (told) {
+        skinned[o + 3u] = way_packed(n);
+        skinned[o + 4u] = bitcast<f32>(pack2x16float(light.xy + 2.0));
+        skinned[o + 5u] = bitcast<f32>(pack2x16float(light.zw + 2.0));
+    }
     skinned[o + 6u] = bitcast<f32>(source[w + 6u]);
     skinned[o + 7u] = bitcast<f32>(source[w + 7u]);
 }

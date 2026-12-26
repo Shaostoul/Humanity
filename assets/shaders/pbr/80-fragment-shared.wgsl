@@ -904,7 +904,7 @@ fn frag_tail(in: VertexOutput, s: FragSetup) -> vec4<f32> {
     let sun_ndl = dot(normal, normalize(key_dir));
     // Where its shade is looked up: itself, but for what takes
     // light in past the edge of its own shade (g_soft_out, 88-surface-finishes.wgsl).
-    let shade_at = in.world_position + normalize(in.world_normal) * g_soft_out;
+    let shade_at = in.world_position + normalize(in.world_normal) * g_soft_out + normalize(key_dir) * g_through_out;
     // A body in the sky takes its own sun (body_sun above), never the
     // camera's, which is shut at night.
     let bsun = body_sun();
@@ -1108,7 +1108,7 @@ fn frag_tail(in: VertexOutput, s: FragSetup) -> vec4<f32> {
             // renderer/shadow_transmit.rs; the visibility carries how much).
             var shadowed_color = light_color;
             if (HAS_SHADOW_ATLAS && f32(i) < shadow_table[0].x) {
-                attenuation = attenuation * local_light_visibility(u32(i), in.world_position + normalize(in.world_normal) * g_soft_out,
+                attenuation = attenuation * local_light_visibility(u32(i), in.world_position + normalize(in.world_normal) * g_soft_out + light_dir * min(g_through_out, dist * 0.5),
                     normal, max(dot(normal, light_dir), g_soft_low));
                 shadowed_color = light_color * g_shadow_tint;
             }

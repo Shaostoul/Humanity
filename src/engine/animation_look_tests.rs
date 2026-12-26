@@ -1794,3 +1794,45 @@ fn pores_and_creases_lie_where_the_face_has_them() {
         }
     }
 }
+
+/// LIGHT THROUGH HAIR (docs/design/bodies-from-bones.md): every point of somebody's hair is told how much light reaches it, in the
+/// words the shaders read, with its own direction kept; the top of a head has the light from above and none through the
+/// head, and brows, lashes, skin and clothes are told nothing.
+#[test]
+fn hair_is_told_how_much_light_reaches_it() {
+    use crate::renderer::soft_edges::direction;
+    let lib = read_library(&repo_data()).unwrap();
+    let look = lib.look.as_ref().unwrap();
+    for (choice, hair) in [("female", "hair_afro"), ("male", "short02"), ("female", "hair_long_straight")] {
+        let bi = body_index(&lib, choice);
+        let b = &lib.bodies[bi];
+        let worn = garments(&lib, &["skinsuit", hair, "eyebrow001", "eyelashes01"]);
+        let inputs = humanity_animation::PersonInputs { shape: &[], detail: &Default::default(), garments: &worn, plates: &[], covers: true, soles: true };
+        let base = b.base.as_ref().unwrap();
+        let plain = humanity_animation::look::build_person(b, base, look, &lib.humanoid, &inputs, 1);
+        let told = super::person_mesh(b, base, look, &lib.humanoid, &inputs, 1);
+        let (mut top, mut points) = ((f32::MIN, [0.0; 4]), 0);
+        for (k, part) in told.parts.iter().enumerate() {
+            let is_hair = matches!(part, Part::Garment(g) if look.garments[*g].def.kind == GarmentKind::Hair);
+            for (v, was) in told.model.primitives[k].vertices.iter().zip(&plain.model.primitives[k].vertices) {
+                if !is_hair {
+                    assert_eq!(v.normal, was.normal, "{part:?} is told nothing");
+                    continue;
+                }
+                points += 1;
+                let as_drawn = humanity_core::vertex::Vertex { position: v.position, normal: v.normal, uv: v.uv };
+                assert!(direction(&as_drawn).dot(Vec3::from(was.normal).normalize()) > 0.9999);
+                let light: Vec<f32> = v.normal[1..].iter().flat_map(|w| [w.to_bits() & 0xffff, w.to_bits() >> 16]).map(|h| super::tests::half_to_f32(h as u16) - 2.0).collect();
+                assert!((-0.01..=1.01).contains(&light[0]) && light[1..].iter().all(|x| x.abs() < 1.5), "{light:?}");
+                if v.position[1] > top.0 {
+                    top = (v.position[1], [light[0], light[1], light[2], light[3]]);
+                }
+            }
+        }
+        assert!(points > 500, "{hair}: {points} points of hair");
+        let [all, _, up, _] = top.1;
+        assert!(all + up > 0.7 && all - up < 0.15, "{hair}: the crown gets {:.2} from above and {:.2} from below", all + up, all - up);
+    }
+    let shader = include_str!(concat!(env!("HUMANITY_REPO_ROOT"), "/assets/shaders/pbr/88-surface-finishes.wgsl"));
+    assert!(shader.contains(&format!("const HAIR_TAKES: f32 = {};", humanity_animation::hair_light::TAKES)));
+}
