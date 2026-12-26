@@ -1,5 +1,5 @@
 // HumanityOS RENDER SCALE (Settings > Graphics > Image > Render scale, with Temporal anti-aliasing).
-// docs/design/render-scale.md. Read by src/renderer/render_scale.rs when the game starts.
+// docs/design/render-scale.md. Read by src/renderer/render_scale.rs, again when you save it while the game runs.
 //
 // The world is drawn smaller than your window and built up to its size over the next frames, which saves graphics
 // time and costs some sharpness. share: how much of the window's width and height is drawn, from 0.33 to 1.
