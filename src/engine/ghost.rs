@@ -186,7 +186,8 @@ pub(crate) fn begin(state: &mut EngineState, dt: f32) {
             from_camera: ahead * g.tried_away_m,
             ahead,
             up,
-            way: left * s + ahead * c,
+            // Out of its own eyes it flies the way it looks.
+            way: if g.tried_away_m < IN_ITS_HEAD_M { ahead } else { left * s + ahead * c },
             pace: 0.7,
             marks: tried.marks.clone(),
             t: tried.at.unwrap_or(tried.t),

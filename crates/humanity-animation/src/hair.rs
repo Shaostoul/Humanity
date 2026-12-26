@@ -15,6 +15,10 @@ pub const MOST: (usize, usize) = (27_000, 25_000);
 
 /// The widest a strip is for its length, and one of the short coat.
 const NARROW: (f32, f32) = (0.6, 0.7);
+/// A stub at the hairline, one a barber's trimming has shortened or a fine hair shorter than `STUB_M`: a few hairs, no
+/// more. (As wide as the others they were loose dabs at the nape, seen 2026-12-26.)
+const STUB: f32 = 0.16;
+const STUB_M: f32 = 0.016;
 /// Short strips along the hairline, so that it does not start all at once.
 const FINE: u32 = 110;
 /// How many more stand where a parting meets the forehead. (Taken out of those, they left gaps at the nape, 2026-12-26.)
@@ -431,6 +435,7 @@ pub fn grow(r: &HairRecipe, style: &HairStyle, v: &HairValues, who: &Wearer) -> 
         let mut p = root.at + n * (0.003 * near - 0.002);
         let mut s = 0.0;
         let mut line = vec![(p, n, 0.0f32)];
+        let mut trimmed = false;
         while s < goes - 1.0e-6 {
             let step = (goes - s).min(if s < 0.12 { (goes / 4.0).clamp(0.012, 0.022) } else { 0.045 });
             let fall = (1.0 - stand) * (step / k.soft).min(1.0) * (1.0 + 0.6 * s / goes);
@@ -468,6 +473,7 @@ pub fn grow(r: &HairRecipe, style: &HairStyle, v: &HairValues, who: &Wearer) -> 
                     if t > 0.15 {
                         line.push((from.lerp(to, t), out, s - step + step * t));
                     }
+                    trimmed = true;
                     break;
                 }
             }
@@ -510,7 +516,9 @@ pub fn grow(r: &HairRecipe, style: &HairStyle, v: &HairValues, who: &Wearer) -> 
         // A strip wider than it is long shows as a block at the hairline: short hair is narrow too. (Not springs: how wide
         // those wind goes by their strip.)
         locks.push(lock.map(|x| x.1 .0));
-        let widest = if springs > 0 { f32::MAX } else { line[line.len() - 1].2 * if coat { NARROW.1 } else { NARROW.0 } };
+        let long = line[line.len() - 1].2;
+        let stub = trimmed || (fine && long < STUB_M);
+        let widest = if springs > 0 { f32::MAX } else { long * if coat { NARROW.1 } else if stub { STUB } else { NARROW.0 } };
         strips.push(Strip { line, column, coil, turns, start, waves, turn: k.turn, lean, width: (width * size).min(widest), root: if coat { COAT_ROOT } else { ROOT }, tip, pieces, coat, springs, tall, stands: k.stand });
     }
 

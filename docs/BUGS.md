@@ -12866,3 +12866,11 @@ inside the rings: 973 patches of the 2,000 a frame may draw, each all three dish
 - **Held by**: `snapshot_effects_through` (`src/renderer/effect_gallery.rs`: a fire and a beam seen through a portal, compared
   with what an eye standing there sees), `another_eye_sees_the_same_particles`, `a_view_moved_with_what_it_shows_shows_the_same`,
   `a_lamp_beyond_a_portal_is_near_to_the_eye_there`.
+
+## BUG-NEW-37: Looking straight down, one's own body hung in rags (2026-12-26)
+
+**Found**: by Light and sky in a picture 12 km over Earth; it was so on the ship's street too. The chest ended in a straight
+edge, the shoulders and sleeves were rags. **Cause**: the first-person eye sat between the drawn eyes, and the drawn head nods
+as far as the camera looks down, so the eye sank to 10 cm above the chest and the camera cut away what is nearer than that.
+**Fixed**: `interact::first_person_eye` stays where the eyes are with the head held straight. Test:
+`looking_down_cuts_nothing_of_ones_own_body`.
