@@ -175,7 +175,8 @@ and while one is worn a Hair group has sliders for its length, curl, fullness, f
 opens with Start from somebody: 63 made-up people from all over the world, one or up to four mixed like a family, taking
 their face, skin, hair or body each on its own; a new character starts as anybody of them. In the wardrobe, "Armor on the
 suit" puts plates on the suit's mounts, over any clothes; it is looks only so far, and the page says so. The crew and the
-people of a town wear the grown hair too. Out of date:
+people of a town wear the grown hair too. In a crowd everybody wears their real clothes and shoes however far off, not
+clothes painted on. Out of date:
 - `docs/user/getting-started.md`, where it lists what the look editor changes;
 - `docs/user/skills/how_your_body_works.md` could point to the Muscles sliders, whose hints say what each muscle does;
 - `docs/STATUS.md`, the people's row.
