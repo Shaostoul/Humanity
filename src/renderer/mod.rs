@@ -110,7 +110,7 @@ pub mod soft_edges;
 pub mod open_sky;
 /// The light in the shade on a ring's open deck (ship generator rung 3f).
 pub mod ring_shade;
-mod street_light;
+pub(crate) mod street_light;
 pub mod line;
 pub mod material_bind_groups;
 /// A model's own colour, metal, gloss and relief on the GPU: material type 30 (2026-12-22).

@@ -67,6 +67,14 @@ impl StreetLight {
     }
 }
 
+/// A colour in one number, 8 bits a channel as its square root: what the ground sends back of the lamps' light
+/// (`CameraUniforms::street_lamps` row 6 w; the shader's `street_back` takes it apart).
+#[cfg(feature = "native")]
+pub(crate) fn packed(c: [f32; 3]) -> f32 {
+    let [r, g, b] = c.map(|v| (v.clamp(0.0, 1.0).sqrt() * 255.0).round());
+    r * 65536.0 + g * 256.0 + b
+}
+
 impl super::Renderer {
     /// None by day, off a ring, and while the showcase pin holds the lamps off.
     pub(super) fn street_light(&self) -> Option<StreetLight> {
@@ -123,5 +131,69 @@ mod tests {
             "u - clamp(u, -evens.z, evens.z)", "at = at + camera.street_lamps[7][i - 4]", "at + sign(at) * evens.z - u"] {
             assert!(shader.contains(words), "the shader no longer says {words:?}: keep this file its copy");
         }
+    }
+
+    /// WHAT THE LIT GROUND SENDS BACK UP. One lamp's pool on level ground, each patch of it sending its light back as chalk does,
+    /// added up over the pool for a level patch that faces down: the shader's short formula says the same, at every height a body,
+    /// a table or a sill has and as far out as the lamp lights.
+    /// Seen red 2026-12-25 with the formula at the lamp's own light on the floor (nothing for the height).
+    #[test]
+    fn the_light_a_lit_street_sends_back_is_its_pool_added_up() {
+        let shader = include_str!(concat!(env!("HUMANITY_REPO_ROOT"), "/assets/shaders/pbr/87-street-lamps.wgsl"));
+        let number = |name: &str| -> f64 {
+            let words = format!("const {name}: f32 = ");
+            let at = shader.find(&words).unwrap_or_else(|| panic!("the shader has {name}")) + words.len();
+            shader[at..].split(';').next().and_then(|v| v.parse().ok()).expect("a number")
+        };
+        let (back, back_up) = (number("STREET_BACK"), number("STREET_BACK_UP"));
+        for words in ["let rise = down.w + STREET_BACK_UP * max(over, 0.0);", "back + back_left * back_left / (1.0 + far2) * rise * inverseSqrt(far2)", "lamp.rgb * (back * STREET_BACK / PI)"] {
+            assert!(shader.contains(words), "the shader no longer says {words:?}: change this test with it");
+        }
+        let (high, reach) = (4.0f64, 16.0f64);
+        let left = |d2: f64| (1.0 - (d2 / (reach * reach)).powi(2)).max(0.0).powi(2) / (1.0 + d2);
+        let on_floor = |r2: f64| {
+            let d2 = r2 + high * high;
+            let t = (high / d2.sqrt() / 0.25).min(1.0);
+            left(d2) * t * t * (3.0 - 2.0 * t) * high / d2.sqrt()
+        };
+        let added_up = |out: f64, h: f64| {
+            let (rings, far) = (300, 24.0);
+            (0..rings)
+                .map(|i| {
+                    let q = (f64::from(i) + 0.5) / f64::from(rings) * far;
+                    let round = (q * 8.0).ceil().max(12.0) as i32;
+                    let ring: f64 = (0..round).map(|j| (f64::from(j) + 0.5) / f64::from(round) * std::f64::consts::TAU).map(|a| on_floor((out + q * a.cos()).powi(2) + (q * a.sin()).powi(2))).sum();
+                    ring / f64::from(round) * h * h / (std::f64::consts::PI * (q * q + h * h).powi(2)) * std::f64::consts::TAU * q * far / f64::from(rings)
+                })
+                .sum::<f64>()
+        };
+        let (mut off, mut spots) = (0.0, 0);
+        for h in [0.3, 1.0, 1.6, 2.5, 4.0, 7.0] {
+            let most = added_up(0.0, h);
+            for out in [0.0, 2.0, 4.0, 6.0, 8.0, 10.0] {
+                let rise = high + back_up * h;
+                let d2 = out * out + rise * rise;
+                let (short, long) = (back * left(d2) * rise / d2.sqrt(), added_up(out, h));
+                let one = (short - long).abs() / most;
+                assert!(one < 0.18, "{h} m up, {out} m from under the lamp: {short}, added up {long}");
+                (off, spots) = (off + one, spots + 1);
+            }
+        }
+        assert!(off / f64::from(spots) < 0.06, "{} off on average", off / f64::from(spots));
+    }
+
+    /// The ground's colour comes back out of its one number, to an eighth-bit step of its square root; a colour out of range is held.
+    #[cfg(feature = "native")]
+    #[test]
+    fn a_colour_in_one_number_comes_back() {
+        for c in [[0.37f32, 0.33, 0.29], [0.0, 1.0, 0.04], [2.0, -1.0, 0.5]] {
+            let n = packed(c) as u32;
+            let back = [n >> 16, (n >> 8) & 255, n & 255].map(|v| (v as f32 / 255.0).powi(2));
+            for (a, b) in c.iter().zip(back) {
+                assert!((a.clamp(0.0, 1.0) - b).abs() < 5e-3, "{c:?} came back as {back:?}");
+            }
+        }
+        let shader = include_str!(concat!(env!("HUMANITY_REPO_ROOT"), "/assets/shaders/pbr/87-street-lamps.wgsl"));
+        assert!(shader.contains("vec3<u32>(packed >> 16u, (packed >> 8u) & 255u, packed & 255u)) / 255.0"), "the shader takes it apart another way");
     }
 }

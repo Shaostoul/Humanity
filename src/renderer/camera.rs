@@ -183,7 +183,8 @@ pub struct CameraUniforms {
     /// THE STREETS' LAMPS on a ring (ship generator rung 3g, 2026-12-23; `StreetLamps::rows` and
     /// engine/zone_view.rs `lamp_rows`): row 0 = colour times strength, w = the reach (0 by day and off
     /// the ring); row 1 = straight down at the camera, w = the lamps' height; rows 2 to 5 = the lines of
-    /// lamps; rows 6 and 7 = how the wider avenues lie among them. The camera fills zeros; `Renderer::lit_uniform` stamps `Renderer::street_lamps`.
+    /// lamps; rows 6 and 7 = how the wider avenues lie among them, with what the
+    /// ground sends back of the lamps' light (row 6 w) and half a side of one lamp's light (row 7 z). The camera fills zeros; `Renderer::lit_uniform` stamps `Renderer::street_lamps`.
     pub street_lamps: [[f32; 4]; 8],
     /// THE ROOF'S FRAME FROM AFAR (ship generator rung 3h, 2026-12-22): what the glass needs to paint the
     /// world ship's bars where they are too far off to be drawn: engine/zone_view.rs `ship_lines` says

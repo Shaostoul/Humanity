@@ -5549,9 +5549,9 @@ The soft dark that says where a thing stands: in corners, under furniture, along
 - Design: docs/design/near-shade.md
 
 ### Skin, Cloth, Paint and Eyes (2026-12-23)
-People stop looking like painted plaster. Light soaks into skin, so shade on a face has a soft red edge and an ear glows with the Sun behind it. Cloth catches light along its edges, polished shoes and a car's paint have a clear shine over their colour, and an eye has an iris set back behind a clear, wet front, with a pupil that opens in the dark. A material names a row in a data file. Settings > Graphics > Skin, cloth and paint turns it off.
+People stop looking like painted plaster. Light soaks into skin, so shade on a face has a soft red edge and an ear glows with the Sun behind it. Cloth catches light along its edges, polished shoes and a car's paint have a clear shine over their colour, and an eye has an iris set back behind a clear, wet front, with a pupil that opens in the dark. A material names a row in a data file. Under the ship's street lamps too, where the lit paving also sends its light back up onto a chin and the underside of things. Settings > Graphics > Skin, cloth and paint turns it off.
 - Native: `src/renderer/surface_finishes.rs`
-- Shaders: `assets/shaders/pbr/88-surface-finishes.wgsl`
+- Shaders: `assets/shaders/pbr/88-surface-finishes.wgsl`, `87-street-lamps.wgsl`
 - Data: `data/materials/surface_finishes.ron` (reloads live)
 - Design: docs/design/surface-finishes.md
 

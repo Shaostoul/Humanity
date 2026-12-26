@@ -1281,7 +1281,8 @@ fn frag_tail(in: VertexOutput, s: FragSetup) -> vec4<f32> {
             room_rgb = room_rgb + ring_env(in.world_position, normal, seen) + ring_along(in.world_position, normal, bsun_open) * seen.x;
         }
         if (open_air && camera.street_lamps[0].w > 0.0) {
-            lo = lo + street_lamps(in.world_position, normal, view_dir, albedo, metallic, roughness, f0);
+            lo = lo + street_lamps(in.world_position, normalize(in.world_normal), normal, view_dir, albedo, metallic, roughness, f0, ao);
+            room_rgb = room_rgb + street_back(in.world_position, normal, deck.yzw);
         }
         indirect = max(room_rgb, floor_light);
     }
