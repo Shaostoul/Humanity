@@ -78,7 +78,7 @@ async fn send(state: &Arc<RelayState>, d: &Dirs, token: &str, name: &str, ct: &s
 /// segment claims to run past the end of the file, as a damaged or cut-off photo's does), so the
 /// strip cannot walk it.
 fn broken_jpeg_with_location() -> Vec<u8> {
-    let exif = b"Exif\0\0GPS-LATITUDE-47.6553,-122.6870";
+    let exif = b"Exif\0\0GPS-LATITUDE-40.6892,-074.0445";
     let mut out = vec![0xFF, 0xD8, 0xFF, 0xE1];
     out.extend_from_slice(&0x7000u16.to_be_bytes());
     out.extend_from_slice(exif);
@@ -86,7 +86,7 @@ fn broken_jpeg_with_location() -> Vec<u8> {
     out
 }
 
-const PLACE: &[u8] = b"GPS-LATITUDE-47.6553,-122.6870";
+const PLACE: &[u8] = b"GPS-LATITUDE-40.6892,-074.0445";
 
 fn contains(hay: &[u8], needle: &[u8]) -> bool {
     hay.windows(needle.len()).any(|w| w == needle)

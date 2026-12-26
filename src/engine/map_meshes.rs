@@ -480,7 +480,7 @@ mod tests {
     fn a_silverdale_district_stands_on_the_drawn_ground() {
         let set = map_ground::home_set().expect("the home packs ship");
         let (hm, _om, def) = humanity_terrain::drawn_surface::fixtures::real_earth();
-        let id = map_tiles::tile_containing(47.6445, -122.6950, DISTRICT_LEVEL);
+        let id = map_tiles::tile_containing(47.6445, -122.6949, DISTRICT_LEVEL);
         let out = build_district(&def, &hm, &set, &Lakes::read(), id);
         let tris: usize = out.classes.iter().map(|c| c.indices.len() / 3).sum();
         println!("[district] {}/{}: {} classes, {tris} triangles, {} rings refused", id.depth, id.path, out.classes.len(), out.skipped_rings);

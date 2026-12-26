@@ -984,8 +984,8 @@ The three verbs a rig needs so it never guesses a pixel:
   an exact match wins, then a text that starts with the query, then one
   that contains it, first in drawing order within a tier; text clipped
   out of a scroll area is skipped. `found: false` is an answer, not an
-  error. On the inventory, `"Home"` lands on the container header "Home
-  (Silverdale, WA ...)", not the person row "You  (Home)".
+  error. On the inventory, `"Home"` lands on the container header "Home"
+  (with a chosen place after it, "Home  (<place>)"), not the person row "You  (Home)".
 - **`link`** clicks the Nth link the provider drew last frame: the rect is
   clipped to the surface, its centre becomes the uv, and the hover, press
   and release go through the surface on three frames like any click. No
@@ -1036,8 +1036,8 @@ the world through autopilot, parks facing `wall_screen_6`, and then:
    section 10): scroll until "Home" is drawn in the wall's upper half (until
    that day the wall showed the Avatar page, and the rig first collapsed its
    Status section, `find` "Status" and `click` its title, because the Status
-   cards pushed the container header below the fold). Then `find` "Home  ("
-   (the container header, by its words up to its place),
+   cards pushed the container header below the fold). Then `find` "Home"
+   (the container header, that word and no more: the rig's person chose no place),
    `hover` at the answer, `find` "Garage" (the child container that is
    drawn only while Home is open), snapshot, `click` at the answer, `find`
    "Garage" again, snapshot. The hover comes FIRST so both snapshots carry

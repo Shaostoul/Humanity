@@ -9,8 +9,8 @@ use std::collections::HashSet;
 /// The plan's levels (whole-earth-maps.md 3.1). Data in rung 2 (`data/maps/levels.ron`); a fixture here.
 const LEVELS: [u8; 4] = [3, 6, 9, 12];
 
-/// Silverdale's Dyes Inlet waterfront, the first local pack's home (whole-earth-maps.md 12).
-const SILVERDALE: (f64, f64) = (47.6445, -122.6950);
+/// Silverdale, the first local pack's home (whole-earth-maps.md 12): the town's published centre (data/locales/silverdale_wa/locale.json).
+const SILVERDALE: (f64, f64) = (47.6445, -122.6949);
 
 fn bits(v: DVec3) -> [u64; 3] {
     [v.x.to_bits(), v.y.to_bits(), v.z.to_bits()]

@@ -88,7 +88,7 @@ and proposing from the web on 2026-09-06 (6966e3bf0).
 Nested jurisdiction tree (Humanity -> Earth -> country -> state -> county -> locality); pick where you live and see the rules that apply, broadest first. Two kinds: HumanityOS base set (our framework, from the Humanity Accord) and real laws (plain-language summaries with a source, not legal advice). Condense, do not ingest. v0.661: the data file's own `categories` list (loaded since v0.496 but never surfaced) renders as clickable filter chips (Rights, Privacy, Work and money, ...), and the BASE/REAL kind badge is a real bordered chip instead of bare text.
 - Native: `src/gui/pages/laws.rs` (`GuiPage::Laws`, reached from the Humanity hub "Laws" section; `kind_chip` + category chip row), loader `src/gui/laws.rs`
 - Data: `data/laws/laws.json` (jurisdictions + rules + categories; read the first time it is needed and kept for the run, `gui::laws::install`, so an edit needs a restart: `docs/design/hot-reload.md`)
-- Your place (2026-12-25): one saved place for Laws and How-to, chosen on either page and kept on the device only; until it is chosen Laws shows the rules everyone shares and How-to says how to find the office to call. `src/gui/widgets/place_picker.rs`, `web/shared/place.js` (`humanity_place`), `place` in config.json; tests `scripts/tests/chosen-place-web.test.js` and the two pages' own
+- Your place (2026-12-25): one saved place for Laws, How-to and the Home storage's header, chosen on either page and kept on the device only; until it is chosen Laws shows the rules everyone shares, How-to says how to find the office to call and Home names no place (`where_you_live` in `data/places/seed.json`). `src/gui/widgets/place_picker.rs`, `web/shared/place.js` (`humanity_place`), `place` in config.json; tests `scripts/tests/chosen-place-web.test.js` and the two pages' own
 - Web mirror: `web/pages/laws.html` + `laws-app.js`, `web/shared/laws-logic.js`. Design: `docs/design/laws.md`
 
 ### How-to (step-by-step procedures, with runs) (increment 1, 2026-10-23)
@@ -4622,7 +4622,7 @@ tile refines to patch depth 20 within 100 m of the camera with or without the ti
 the whole view cost 16 to 65%; the dev showcase keys `pack_depth` and `pack_within_m` compare settings
 in one boot). THE GATE: src/engine/bed_probe.rs
 (the `bed_probe` verb), scripts/lib/bed-probe-check.js (road_on_bed, building_on_pad), the vantages
-silverdale-road-slope and silverdale-building-slope. Bench: examples/bench_map_patches.rs.
+map-road-slope and map-building-slope. Bench: examples/bench_map_patches.rs.
 - Native: crates/humanity-terrain/src/{map_beds.rs, map_beds_tests.rs, map_ground.rs, map_levels.rs, osm_region.rs (`road_edge_radius`, `building_levels`, `MeshGround`), planet_chunks.rs (`DeepTiles`)}, src/engine/{map_meshes.rs (`DistrictGround`, `deep_tiles`), bed_probe.rs, ipc.rs}
 - Data: data/maps/levels.ron's `beds` block; tests: map_beds_tests.rs (sloped streets flat, sloped footprints on their floor, a road across a tile border, coarse patches untouched, grades, the coast owning the waterfront street, each with a beds-off negative control), osm_region's mesher tests, scripts/tests/bed-probe-check.test.js
 

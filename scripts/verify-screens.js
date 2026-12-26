@@ -129,20 +129,18 @@ const SCREENS = { inventory: "wall_screen_1", tasks: "wall_screen_2", web: "wall
 // page is on this host, so a redirect elsewhere cannot pass.
 const WEB_HOST = "united-humanity.us";
 // The drawn text the inventory click targets: the Home container's header,
-// "Home  (Silverdale, WA ...)". Only a text that STARTS with it is the header
-// (`isHeader`): the engine's find also answers with a text that merely
-// contains the word, and the person row "You  (Home)" does, drawn above the
-// header, so on a wall where the header is still below the fold a bare
+// "Home" and no more, since the rig's person has chosen no place (with one it
+// reads "Home  (<place>)"; BUG-NEW-2: it named a real town for everybody).
+// Only that whole text is the header (`isHeader`): the engine's find also
+// answers with a text that merely starts with or contains the word, and the
+// person row "You  (Home)" and the heading "Home storage" do, both drawn above
+// the header, so on a wall where the header is still below the fold a bare
 // `found` named the wrong row (the 2026-11-28 runs' first probes found
-// "You  (Home)" and skipped the section collapse on its say-so). Since
-// Inventory stood in columns (2026-12-19) the section's heading "Home storage"
-// (in Your home's Your things since 2026-12-20) also starts with "Home" and is
-// drawn first, so the target is the header's own words up to its place:
-// "Home  (".
-const INVENTORY_TARGET = "Home  (";
+// "You  (Home)" and skipped the section collapse on its say-so).
+const INVENTORY_TARGET = "Home";
 function isHeader(find) {
   return !!(find && find.ok === true && find.found === true && Array.isArray(find.uv) &&
-    String(find.text || "").startsWith(INVENTORY_TARGET));
+    find.text === INVENTORY_TARGET);
 }
 // A drawn text that exists ONLY while that container is open: its child
 // container "Garage" (data/places/seed.json, the first of Home's rooms, with
@@ -239,7 +237,7 @@ function judge(m, dir) {
     find
       ? (find.error ||
         (find.found === true
-          ? `"${find.text}" at uv ${JSON.stringify(find.uv)} (${find.matches} match(es))${findOk ? "" : ` (not the header: its text must start with "${INVENTORY_TARGET}")`}`
+          ? `"${find.text}" at uv ${JSON.stringify(find.uv)} (${find.matches} match(es))${findOk ? "" : ` (not the header: its text must be "${INVENTORY_TARGET}")`}`
           : `no "${INVENTORY_TARGET}" drawn`))
       : "never ran"
   );

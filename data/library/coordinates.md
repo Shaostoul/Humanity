@@ -46,7 +46,7 @@ are the mistakes that matter most when someone is relying on you.
   signed-number style a phone uses, the minus sign does that job:
   negative latitude is south, negative longitude is west (general
   practice). Drop the minus from the longitude of a point in Washington
-  State, 47.6448, -122.6952, and you have named a point about 7,700
+  State, 47.6205, -122.3493, and you have named a point about 7,700
   kilometres away in Asia (arithmetic).
 - **The two numbers in the wrong order.** Latitude is usually written
   first and longitude second (general practice), but not every app or
@@ -157,25 +157,26 @@ arithmetic).
 
 ### Three ways to write the same place
 
-The same point can be written three ways (arithmetic):
+The same point, here the Space Needle in Seattle, can be written three
+ways (arithmetic):
 
 | Format | Example |
 |---|---|
-| Degrees, minutes and seconds (DMS) | 47 degrees 38' 41.3" N, 122 degrees 41' 42.7" W |
-| Degrees and decimal minutes (DDM) | 47 degrees 38.688' N, 122 degrees 41.712' W |
-| Decimal degrees (DD) | 47.6448, -122.6952 |
+| Degrees, minutes and seconds (DMS) | 47 degrees 37' 13.8" N, 122 degrees 20' 57.5" W |
+| Degrees and decimal minutes (DDM) | 47 degrees 37.230' N, 122 degrees 20.958' W |
+| Decimal degrees (DD) | 47.6205, -122.3493 |
 
 To convert DMS to decimal degrees, divide the minutes by 60 and the
 seconds by 3,600 and add them on. For the other direction, multiply the
 decimal part by 60 to get minutes, and the decimal part of that by 60 to
 get seconds (arithmetic).
 
-**Worked example.** An old map gives a spring at 47 degrees 39' 07" N,
-122 degrees 41' 20" W, and you want it in your phone.
+**Worked example.** An old map gives a spring at 47 degrees 51' 07" N,
+123 degrees 53' 20" W, and you want it in your phone.
 
-- Latitude: 47 + 39/60 + 7/3,600 = 47 + 0.65 + 0.00194 = 47.65194.
-- Longitude: 122 + 41/60 + 20/3,600 = 122.68889, west, so -122.68889.
-- Write it to the accuracy the map supports, say 47.6519, -122.6889, and
+- Latitude: 47 + 51/60 + 7/3,600 = 47 + 0.85 + 0.00194 = 47.85194.
+- Longitude: 123 + 53/60 + 20/3,600 = 123.88889, west, so -123.88889.
+- Write it to the accuracy the map supports, say 47.8519, -123.8889, and
   note the map's datum beside it.
 
 ### How the world keeps time by longitude
@@ -286,16 +287,17 @@ mistakes listed at the top):
 
 ## Worked example: recording a spring on your land
 
-An illustration with made-up numbers.
+An illustration with made-up numbers, set in the forest of Olympic
+National Park, where nobody lives.
 
 You find a spring in the woods and want to find it again, and to tell
 the family where it is.
 
 1. Stand at the spring under the most open sky you can find and let the
-   phone settle. It reads 47.652131, -122.689044.
-2. Keep five decimal places: **47.65213 N, 122.68904 W**. Rounding
+   phone settle. It reads 47.852131, -123.889044.
+2. Keep five decimal places: **47.85213 N, 123.88904 W**. Rounding
    there moves the point by half a metre at most, small beside the
-   phone's 5 metre radius. Rounding to four places, 47.6521 N, 122.6890
+   phone's 5 metre radius. Rounding to four places, 47.8521 N, 123.8890
    W, could move it by up to about 5.5 metres north-south, as much again
    as the phone's own error (arithmetic and GPS.gov).
 3. Add the words: "Spring, 30 paces downhill from the old cedar, on the
@@ -332,16 +334,14 @@ the lines are marked before you start (PHMSA).
 The game uses real latitude and longitude in a few places you can see,
 and in more that you cannot.
 
-- **Your home's coordinate.** On the Your home page, under Your
-  things, Home storage's Home card shows "Silverdale, WA" and the coordinate
-  47.645, -122.695: decimal degrees, latitude first, a minus sign for
-  west, three decimal places. By the table above, three places name a
-  spot to within about 55 metres north-south and 37 metres east-west
-  (half a step each way; arithmetic). The number comes from the stored
-  value 47.6448, -122.6952 in the game's places data.
+- **Your home has no coordinate.** On the Your home page, under Your
+  things, Home storage's Home card names the place you chose on How-to or
+  Laws, and no place until you choose one. It never shows a coordinate:
+  by the table above, four decimal places name one house, and a guide
+  only needs the town. Think of that before you post your own.
 - **The map's footer.** On the Maps page, the Planet view's footer names
   the place and its centre to four decimal places, for example
-  "Silverdale (47.6400, -122.6750)".
+  "Seattle Center (47.6165, -122.3420)".
 - **Metres per degree.** To lay a real place out flat around its centre,
   the game counts 110,540 metres to a degree of latitude, and 111,320
   metres times the cosine of the latitude to a degree of longitude: the

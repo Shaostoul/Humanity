@@ -12,7 +12,7 @@
     "find": {
       "ok": true, "screen": "wall_screen_1", "source": "page:your_home", "kind": "page", "action": "find",
       "wants_keyboard": false, "hover_widget": false, "cursor_icon": "Default", "focused": false,
-      "found": true, "text": "Home  (Silverdale, WA · 47.645, -122.695)", "matches": 2,
+      "found": true, "text": "Home", "matches": 2,
       "uv": [0.083, 0.146], "rect_px": [64.0, 240.0, 300.0, 18.0]
     },
     "hover": {
@@ -29,7 +29,7 @@
     "find_again": {
       "ok": true, "screen": "wall_screen_1", "source": "page:your_home", "kind": "page", "action": "find",
       "wants_keyboard": false, "hover_widget": true, "cursor_icon": "PointingHand", "focused": false,
-      "found": true, "text": "Home  (Silverdale, WA · 47.645, -122.695)", "matches": 2,
+      "found": true, "text": "Home", "matches": 2,
       "uv": [0.083, 0.146], "rect_px": [64.0, 240.0, 300.0, 18.0]
     },
     "click": {

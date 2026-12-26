@@ -1788,8 +1788,8 @@ mod field_map {
         // A ~1500 km patch around lat 47.6 lon -122.7 (2 km/px).
         for iy in 0..h {
             for ix in 0..w {
-                let lat = (47.645 + (iy as f32 - h as f32 / 2.0) * (2.0 / 111.0)).to_radians();
-                let lon = (-122.6925 + (ix as f32 - w as f32 / 2.0) * (2.0 / 78.0)).to_radians();
+                let lat = (47.6 + (iy as f32 - h as f32 / 2.0) * (2.0 / 111.0)).to_radians();
+                let lon = (-122.7 + (ix as f32 - w as f32 / 2.0) * (2.0 / 78.0)).to_radians();
                 let dir = [lat.cos() * lon.cos(), lat.sin(), -lat.cos() * lon.sin()];
                 let r = ctx.rb + (ctx.rt - ctx.rb) * 0.22;
                 let p = [dir[0] * r, dir[1] * r, dir[2] * r];

@@ -982,7 +982,7 @@ mod tests {
     /// and the first assertion fails by kilometres.
     #[test]
     fn a_planet_piece_keeps_its_planet_fixed_place_while_the_ship_frame_moves() {
-        let site = site_at(47.645, -122.6925);
+        let site = site_at(47.6205, -122.3493);
         let wall = Transform {
             position: Vec3::new(2.0, 0.31, -2.0),
             rotation: placement::quarter_turn(1),
@@ -1121,7 +1121,7 @@ mod tests {
         let body = &this[this.find("pub(crate) fn note_body").unwrap()..this.find("/// THE rotation taking").unwrap()];
         assert!(!body.contains("spin") && !body.contains("body_render_rot"), "note_body recomputes nothing: {body}");
         // What it stores draws a piece exactly where the terrain puts the point.
-        let site = site_at(47.645, -122.6925);
+        let site = site_at(47.6205, -122.3493);
         let rot_d = body_render_rot(true, DQuat::from_rotation_z(0.3), DQuat::from_rotation_y(1.234));
         let render_off = DVec3::new(-120.0, -6_371_010.0, 35.0);
         let base = Transform { position: Vec3::new(3.0, 0.2, -1.0), ..Transform::default() };

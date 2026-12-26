@@ -28,7 +28,7 @@ pub fn built_store_place(path: &str, label: &str) -> Place {
         label: label.to_string(),
         kind: "chest".to_string(),
         location: Some(humanity_core::i18n::t("inventory.built_by_you").to_string()),
-        coordinate: None,
+        where_you_live: false,
         items: Vec::new(),
         children: Vec::new(),
         item: None,

@@ -107,7 +107,7 @@ test("a dry harbour fails wet", () => {
 test("a drowned island fails dry, though it passes wet and shallow", () => {
   // The 2026-11-09 Norderney reading, in small: the coarse grid smears the island into a
   // sea-level flat sloping gently under the sea, so the shallow coast's own rules pass it.
-  const far = [47.6315, -122.695];
+  const far = [LAND[0] - 0.0135, LAND[1]]; // 1.5 km south
   const n = 600;
   const coast = 600;
   // Land a hand's breadth above the sea (0.25 m falling to 0.1 m), then under it offshore: a
@@ -179,7 +179,7 @@ test("kept_cliff: a ramp fails, a face passes", () => {
 
 test("shallow: a flat beach passes, a step or a steep bank fails", () => {
   // 1500 m transect so the 300 m window fits either side.
-  const far = [47.6315, -122.695];
+  const far = [LAND[0] - 0.0135, LAND[1]]; // 1.5 km south
   const n = 600;
   const coast = 600;
   const flat = (s) => ({ ground: (coast - s) / 200, cls: s < coast ? "land" : "sea" });

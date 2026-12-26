@@ -321,15 +321,15 @@ indicative; the rung fixes both from the data and the rig's current vantage sche
 [
   {"id": "coast-silverdale-waterfront",
    "desc": "On foot at noon on the Dyes Inlet shore in Silverdale, looking across the waterline. The waterfront the operator reported twice: dry in v0.1148, a sheer wall in v0.1149.",
-   "camera": {"body": "earth", "lat": 47.6445, "lon": -122.6950, "altitude_km": 0.3, "look_offset_deg": 80, "time": 12},
+   "camera": {"body": "earth", "lat": 47.6445, "lon": -122.6949, "altitude_km": 0.3, "look_offset_deg": 80, "time": 12},
    "settle_s": 14,
-   "shore_probe": {"land": [47.6450, -122.6950], "water": [47.6400, -122.6950], "rules": ["wet", "no_false_wall"]},
+   "shore_probe": {"land": [47.645, -122.695], "water": [47.64, -122.695], "rules": ["wet", "no_false_wall"]},
    "expect": "Water in the inlet right up to the shore; the ground walks down into it at a gentle slope; no wall, no dry flat where water should be; trees and houses stand on the ground."},
   {"id": "coast-silverdale-old-edge",
    "desc": "300 m above Dyes Inlet where the old Silverdale rectangle's southern edge (latitude 47.590) crossed open water, looking along the water across that line.",
-   "camera": {"body": "earth", "lat": 47.5960, "lon": -122.6650, "altitude_km": 0.3, "look_offset_deg": 60, "time": 12},
+   "camera": {"body": "earth", "lat": 47.596, "lon": -122.665, "altitude_km": 0.3, "look_offset_deg": 60, "time": 12},
    "settle_s": 14,
-   "shore_probe": {"along_water": [[47.5930, -122.6650], [47.5870, -122.6650]], "rules": ["no_seam"]},
+   "shore_probe": {"along_water": [[47.593, -122.665], [47.587, -122.665]], "rules": ["no_seam"]},
    "expect": "One continuous sheet of water with an even bed; no step, no shelf, no change of colour at the line."},
   {"id": "coast-dover-cliffs",
    "desc": "The White Cliffs east of Dover from 150 m over the Channel, 1 km offshore: a steep coast elsewhere, on the global sources only.",
@@ -352,7 +352,7 @@ above is the plan as written).** Four things changed against the data:
   inland. The Silverdale waterfront camera sits over the inlet (47.6405, 60 m up), the old-edge
   camera south of the line (47.5875), Norderney's over the island (53.7155); Dover's was right.
 - **The seam transect** at longitude -122.665 lay on the inlet's west shore at the box edge (the
-  region's sea begins at -122.66488 there). It moved to -122.658, the middle of the 1.1 km of
+  region's sea begins just east of it there). It moved to -122.658, the middle of the 1.1 km of
   water the edge crosses; OSM's coastline puts the water's south shore 145 m past its south end.
 - **Where the coast is.** The game's coastline outside a region is the 0.05-degree ocean mask
   (5.5 km cells), which cannot place a coast to the metre, so a vantage on it must declare the
@@ -461,7 +461,7 @@ of a patch of depth 15 or deeper; its numbers are the `beds` block of `data/maps
   same packs with the beds off): sloped streets flat across, sloped footprints on their floor, a road
   meeting itself across a tile border, coarse patches untouched, profiles within their grade, the
   coast owning the waterfront street. The rig: the `bed_probe` verb and its judge, and the vantages
-  `silverdale-road-slope` and `silverdale-building-slope`. Red run: `HUMANITY_GROUND_BEDS=0`.
+  `map-road-slope` and `map-building-slope`. Red run: `HUMANITY_GROUND_BEDS=0`.
 
 ## 7. Generalization per level, continents to doorsteps
 
@@ -682,7 +682,8 @@ No backwards compatibility before v1.0, so the regions are rebuilt, not converte
   the water-carve distance-field code (now per tile, true shorelines only), the BUILT vegetation
   channel (per tile), the Maps Planet view's drawing.
 - **Vantages:** `silverdale-osm-ground`, `silverdale-osm-2km`, `silverdale-osm-night`,
-  `seattle-osm-5km`, `silverdale-home-marker` and the BUG-156 ground probe keep their coordinates;
+  `seattle-osm-5km`, `silverdale-home-marker` (`park-home-marker` since 2026-12-25) and the BUG-156
+  ground probe keep their coordinates;
   their expectations change only where the region edge was visible.
 - **Words:** `data/credits.ron`'s OSM `used_for` says the whole Earth instead of two towns;
   LICENSES.md's OSM section stops naming the `.dem.bin` files (audit item 10) and describes packs.
@@ -886,18 +887,23 @@ Built: `crates/humanity-terrain/src/map_beds.rs` (road beds and building pads in
 formula, section 6.4 says how), the mesher's two shared rules (`osm_region::road_edge_radius`,
 `building_levels`), the per-patch depth cap (`planet_chunks::DeepTiles`, fed with the installed
 packs and `levels.ron`'s `pack_detail`), the `bed_probe` verb and its judge, the vantages
-`silverdale-road-slope` and `silverdale-building-slope`, and a release-mode bench of a patch build
+`map-road-slope` and `map-building-slope`, and a release-mode bench of a patch build
 (`crates/humanity-terrain/examples/bench_map_patches.rs`). **The pack format did not change** (section 6.4 says why), so the
 two home packs were not rebuilt: still 40.2 MB and 42.4 MB, rung 2's 112 s to build both twice.
 
 **The beds and pads, before and after** (the bed probe, from the game's own numbers; red is this
 build with `HUMANITY_GROUND_BEDS=0`, which restores rung 2's ground, lifts and skirt; both at walk
-depth 20; every number is in the vantage's `_red` and `_green` notes):
+depth 20; every number is in the vantage's `_red` and `_green` notes). **Checked against the code
+2026-12-25:** the two vantages stand on public ground since then and are named `map-road-slope` (the road
+through Golden Gardens Park, Seattle) and `map-building-slope` (a fire station on Mercer Island); the
+home marker's is `park-home-marker`, in Manchester State Park. The tables below keep the names and
+numbers of the day they were measured. `scripts/tests/exact-places.test.js` keeps exact points near a
+town out of the repository unless they are public:
 
 | Vantage | Rung 2's rules (red) | Rung 2b (green) |
 |---|---|---|
-| `silverdale-road-slope` (way 5915750, natural ground rising 1.375 m across its 6.5 m carriageway) | the ground across it spreads 1.408 m; the ribbon's uphill edge 0.533 m under the ground, its downhill edge 0.875 m over it | spread 0.001 m; the ribbon 0.039 m over its bed at both edges, never under |
-| `silverdale-building-slope` (way 1364377251, natural ground spreading 3.607 m under its corners) | floor at the lowest corner, the uphill corners 3.589 m above it; walls 2.500 m below the lowest ground | every corner on the floor (20.928 m) to 0.000 m; walls down to the lowest natural ground (19.403 m) and no deeper |
+| `silverdale-road-slope` (the street it stood by then, natural ground rising 1.375 m across its 6.5 m carriageway) | the ground across it spreads 1.408 m; the ribbon's uphill edge 0.533 m under the ground, its downhill edge 0.875 m over it | spread 0.001 m; the ribbon 0.039 m over its bed at both edges, never under |
+| `silverdale-building-slope` (the house it stood by then, natural ground spreading 3.607 m under its corners) | floor at the lowest corner, the uphill corners 3.589 m above it; walls 2.500 m below the lowest ground | every corner on the floor (20.928 m) to 0.000 m; walls down to the lowest natural ground (19.403 m) and no deeper |
 
 The unit tests (map_beds_tests.rs) say the same over the whole Silverdale tile, each against the
 same packs with the beds off: ten sloped streets with 0.32 to 0.75 m natural cross-falls drawn flat

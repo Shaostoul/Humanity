@@ -14,8 +14,8 @@ use crate::osm_region::{dir_to_latlon_f64, latlon_to_dir_f64};
 use crate::planet_chunks::{DetailNoise, ElevationSource};
 use std::sync::Arc;
 
-/// Downtown Silverdale, the waterfront vantage's shore (whole-earth-maps.md 5.5).
-const SILVERDALE: (f64, f64) = (47.6455, -122.6930);
+/// Downtown Silverdale (whole-earth-maps.md 5.5): the town's published centre (data/locales/silverdale_wa/locale.json).
+const SILVERDALE: (f64, f64) = (47.6445, -122.6949);
 
 fn beds_on() -> Arc<MapSet> {
     home_set().expect("the home map packs ship in data/maps/packs")
@@ -305,7 +305,12 @@ fn a_profile_keeps_to_its_grade() {
 fn the_coast_owns_the_waterfront_street() {
     let (on, off_set) = (beds_on(), beds_off());
     let (mut g_on, mut g_off) = (walk(&on, 20), walk(&off_set, 20));
-    let r = on.road_near(latlon_to_dir_f64(47.643706, -122.695275)).expect("a road there");
+    // The street itself, and its corner closest to the water: no point of ours to keep.
+    let street = silverdale_tile(&on).2.roads.iter().find(|q| q.osm_id == 1193428234).expect("the waterfront street").dirs.clone();
+    let shore_m = |d: &DVec3| on.ground(*d, 24).expect("the pack's ground").shore_m;
+    let corner = street.into_iter().min_by(|a, b| shore_m(a).total_cmp(&shore_m(b))).unwrap();
+    assert!((8.0..13.0).contains(&shore_m(&corner)), "the street passes {:.1} m from the water: the test is misconfigured", shore_m(&corner));
+    let r = on.road_near(corner).expect("a road there");
     assert_eq!(r.osm_id, 1193428234, "the waterfront street (Washington Avenue Northwest) is the road there");
     let sh = &on.levels.shore;
     let k = (sh.datum_m + sh.wet_depth_m) / sh.wet_offshore_m;

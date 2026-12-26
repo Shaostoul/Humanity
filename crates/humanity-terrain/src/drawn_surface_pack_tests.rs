@@ -8,7 +8,7 @@
 //! base grid at all: since whole-Earth maps rung 2 it is GEDTM30 on the pack's
 //! lattice, joined to the seabed by the shore band (until then, the region
 //! carve and its ~13 m survey DEM). BUG-156 was this surface missing that
-//! layer while `build_patch_mesh` applied it, so in Silverdale every tree,
+//! layer while `build_patch_mesh` applied it, so inside a pack every tree,
 //! blade and the player's feet stood on the ~5.5 km grid plus detail noise,
 //! metres from the ground they were drawn over.
 //!
@@ -40,7 +40,7 @@ fn the_drawn_surface_is_the_drawn_mesh_inside_a_map_pack() {
     let (hm, om, def) = real_earth();
     let dn = DetailNoise::new(def.terrain_seed);
     let src = ElevationSource::Heightmap { hm: &hm, detail: &dn, tiles: None, ocean: Some(&om) };
-    let _published = PublishedForTest::publish(silverdale_map());
+    let _published = PublishedForTest::publish(home_map());
     let mut meshes = Meshes { def: &def, src: &src, built: HashMap::new() };
     let (mut worst, mut control, mut n) = (0.0f64, 0.0f64, 0usize);
     for depth in [17u8, 20] {
@@ -58,7 +58,7 @@ fn the_drawn_surface_is_the_drawn_mesh_inside_a_map_pack() {
         }
     }
     println!(
-        "[pack ground] Silverdale: {n} probes, worst |drawn surface - mesh| {worst:.4} m, \
+        "[pack ground] {n} probes, worst |drawn surface - mesh| {worst:.4} m, \
          worst |formula without the pack - mesh| {control:.2} m"
     );
     assert!(n >= 150, "only {n} probes landed on a built patch");
@@ -69,7 +69,7 @@ fn the_drawn_surface_is_the_drawn_mesh_inside_a_map_pack() {
     );
     assert!(
         worst < 0.01,
-        "DrawnPatchSurface is {worst:.3} m off the patch mesh it reproduces inside the Silverdale \
+        "DrawnPatchSurface is {worst:.3} m off the patch mesh it reproduces inside the map \
          pack: it is not applying the map ground that build_patch_mesh applies \
          (map_ground::snapshot through drawn_elevation_at_depth)"
     );
@@ -80,11 +80,11 @@ fn the_drawn_surface_is_the_drawn_mesh_inside_a_map_pack() {
 /// and Amazon gate (`tree_bases_sit_on_the_drawn_surface`): no base floats
 /// more than 0.15 m, 95% within 0.30 m, none sunk past half its root flare.
 #[test]
-fn trees_stand_on_the_drawn_ground_beside_the_silverdale_waterfront() {
+fn trees_stand_on_the_drawn_ground_in_the_shore_park() {
     let (hm, om, def) = real_earth();
     let dn = DetailNoise::new(def.terrain_seed);
     let src = ElevationSource::Heightmap { hm: &hm, detail: &dn, tiles: None, ocean: Some(&om) };
-    let _published = PublishedForTest::publish(silverdale_map());
+    let _published = PublishedForTest::publish(home_map());
     let depth = 17u8;
     let trees = near_tree_instances_on_drawn(&def, &src, None, near_stand(0.0, 0.0), 220.0, depth, 600);
     assert!(trees.len() >= 30, "only {} trees harvested around the vantage", trees.len());
@@ -106,7 +106,7 @@ fn trees_stand_on_the_drawn_ground_beside_the_silverdale_waterfront() {
     let floating = offs.iter().filter(|o| **o > 0.15).count();
     let buried = offs.iter().zip(&flares).filter(|(o, f)| **o < -(*f * 0.5)).count();
     println!(
-        "[pack trees] Silverdale depth {depth}: n={n} min {:+.3} median {:+.3} max {:+.3} \
+        "[pack trees] depth {depth}: n={n} min {:+.3} median {:+.3} max {:+.3} \
          floating>0.15m {floating} buried-past-half-flare {buried}",
         sorted[0],
         sorted[n / 2],
@@ -115,7 +115,7 @@ fn trees_stand_on_the_drawn_ground_beside_the_silverdale_waterfront() {
     assert!(n >= 30, "only {n} trees landed on a built patch");
     assert_eq!(
         floating, 0,
-        "{floating} of {n} trees beside the Silverdale waterfront float more than 0.15 m above \
+        "{floating} of {n} trees of the shore park float more than 0.15 m above \
          the drawn ground (worst {:+.2} m): BUG-156, reproduced",
         sorted[n - 1]
     );

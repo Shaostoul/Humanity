@@ -1,25 +1,25 @@
-//! From terrain/drawn_surface_pack_tests.rs (BUG-156): the player's feet in Silverdale, stood by
+//! From terrain/drawn_surface_pack_tests.rs (BUG-156): the player's feet inside a map pack, stood by
 //! the simulation's walk clamp (`surface_walk`) on the ground the terrain draws, inside the home map
-//! pack (whole-Earth maps rung 2). The Silverdale fixtures stay with terrain's tests
+//! pack (whole-Earth maps rung 2). The fixtures stay with terrain's tests
 //! (`drawn_surface::pack_tests`), which share them.
 
 use humanity_core::ecs::components::EYE_HEIGHT_M;
 use crate::surface_walk::{rest_radius, walk_ground_radius, DRAWN_CLEARANCE_M};
-use humanity_terrain::drawn_surface::fixtures::{near_stand, probe_grid, real_earth, silverdale_map, Meshes};
+use humanity_terrain::drawn_surface::fixtures::{near_stand, probe_grid, real_earth, home_map, Meshes};
 use humanity_terrain::planet_chunks::{drawn_elevation_normalized, DetailNoise, ElevationSource};
 use humanity_terrain::map_ground::{self, PublishedForTest};
 use std::collections::HashMap;
 
 /// The player's feet, the third client of the same sampler: standing on the
-/// Silverdale slope, the eye rests one body height above the ground drawn
+/// park's slope, the eye rests one body height above the ground drawn
 /// under it (the walk clamp's own chain: walk_ground_radius, then
 /// rest_radius), not above the coarse grid the pack replaced.
 #[test]
-fn the_player_stands_on_the_drawn_ground_in_silverdale() {
+fn the_player_stands_on_the_drawn_ground_inside_a_map_pack() {
     let (hm, om, def) = real_earth();
     let dn = DetailNoise::new(def.terrain_seed);
     let src = ElevationSource::Heightmap { hm: &hm, detail: &dn, tiles: None, ocean: Some(&om) };
-    let _published = PublishedForTest::publish(silverdale_map());
+    let _published = PublishedForTest::publish(home_map());
     let mut meshes = Meshes { def: &def, src: &src, built: HashMap::new() };
     let want = EYE_HEIGHT_M + DRAWN_CLEARANCE_M;
     let (mut worst, mut n) = (0.0f64, 0usize);
@@ -37,11 +37,11 @@ fn the_player_stands_on_the_drawn_ground_in_silverdale() {
             n += 1;
         }
     }
-    println!("[pack eye] Silverdale: {n} stands, worst |eye above drawn ground - {want}| {worst:.3} m");
+    println!("[pack eye] {n} stands, worst |eye above drawn ground - {want}| {worst:.3} m");
     assert!(n >= 40, "only {n} stands landed on a built patch");
     assert!(
         worst < 0.02,
-        "standing in Silverdale the eye is {worst:.2} m away from one body height above the drawn \
+        "standing in the shore park the eye is {worst:.2} m away from one body height above the drawn \
          ground: the walk clamp stands the player on a surface the map pack replaced"
     );
     // The registry really is what moved it (a check that could not fail

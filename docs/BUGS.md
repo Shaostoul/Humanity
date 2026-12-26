@@ -12455,3 +12455,18 @@ on red, green and blue (`renderer/eye_white.rs`), and what is far brighter than 
   shares. Each office says which place it serves, so choosing the state does not name one county's office.
 - **Held by**: `scripts/tests/chosen-place-web.test.js`, `gui::pages::how_to::tests::an_office_shows_only_to_somebody_who_chose_its_place`
   and `gui::pages::laws::tests::no_place_is_anyones_until_they_choose_it`.
+
+## BUG-NEW-2: every new home said it stood in one real town (FIXED 2026-12-25, found 2026-12-25)
+
+- **Found**: beside BUG-NEW, looking for other places taken from the data. Your home's storage, on the desktop and in the
+  website's example, named a real town for every new player, and the desktop added a point on the map.
+- **Cause**: `data/places/seed.json` gave the starting home a `location` and a `coordinate`. Nothing but that label read the
+  coordinate.
+- **Fix**: the home says it stands where the person lives (`where_you_live`), and its header names the place they chose on
+  How-to or Laws, or no place. The `coordinate` field is gone (`src/gui/loaders.rs`, `src/gui/pages/inventory.rs`,
+  `web/shared/game-example.js`).
+- **With it**: tests, camera spots and guides no longer carry exact points near a town unless they are public ground, public
+  water or a published centre. Three camera spots moved and were renamed: `silverdale-home-marker` is `park-home-marker`,
+  `silverdale-road-slope` is `map-road-slope`, `silverdale-building-slope` is `map-building-slope`.
+- **Held by**: `scripts/tests/chosen-place-web.test.js`, `scripts/tests/exact-places.test.js` and
+  `gui::screen_surface::tests::find_text_locates_the_home_header_and_a_click_there_toggles_it`.

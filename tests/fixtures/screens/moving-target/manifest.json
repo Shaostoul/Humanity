@@ -31,7 +31,7 @@
       ],
       "screen": "wall_screen_1",
       "source": "page:your_home",
-      "text": "Home  (Silverdale, WA · 47.645, -122.695)",
+      "text": "Home",
       "uv": [
         0.16165772080421448,
         0.32565104961395264
@@ -94,7 +94,7 @@
       ],
       "screen": "wall_screen_1",
       "source": "page:your_home",
-      "text": "Home  (Silverdale, WA · 47.645, -122.695)",
+      "text": "Home",
       "uv": [
         0.16165772080421448,
         0.2743055555555556

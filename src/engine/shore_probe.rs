@@ -223,8 +223,8 @@ mod tests {
     #[test]
     fn transect_samples_the_great_circle_evenly() {
         let r = 6_371_000.0;
-        let a = humanity_terrain::osm_region::latlon_to_dir_f64(47.6450, -122.6950);
-        let b = humanity_terrain::osm_region::latlon_to_dir_f64(47.6400, -122.6950);
+        let a = humanity_terrain::osm_region::latlon_to_dir_f64(47.645, -122.695);
+        let b = humanity_terrain::osm_region::latlon_to_dir_f64(47.64, -122.695);
         let pts = transect(a, b, r, 2.5);
         let len = a.angle_between(b) * r;
         assert_eq!(pts.len(), (len / 2.5).ceil() as usize + 1);

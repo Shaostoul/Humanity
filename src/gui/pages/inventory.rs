@@ -607,16 +607,14 @@ fn draw_container(
     sel_slot: Option<usize>,
     sel_placed: Option<usize>,
     containers: &[(String, String)],
+    // The name of the place the person chose (`where_you_live`), "" when they chose none.
+    your_place: &str,
     out: &mut PlacesOut,
 ) {
     let depth = path.matches('/').count();
     let dot = kind_color(theme, &place.kind);
     let mut title = place.label.clone();
-    let mut loc = place.location.clone().unwrap_or_default();
-    if let Some([lat, lon]) = place.coordinate {
-        let coord = format!("{lat:.3}, {lon:.3}");
-        loc = if loc.is_empty() { coord } else { format!("{loc} · {coord}") };
-    }
+    let loc = if place.where_you_live { your_place } else { place.location.as_deref().unwrap_or_default() };
     if !loc.is_empty() {
         title = format!("{title}  ({loc})");
     }
@@ -645,8 +643,8 @@ fn draw_container(
         // Header: open triangle (a SHAPE, never a tofu glyph) + kind dot + label +
         // contents count. The WHOLE row toggles open (the trailing allocate claims the
         // remaining width so the click target is the full row, not just the label). Wrapped since
-        // the columns (2026-12-19): a column is about 320 points, and "Home  (Silverdale, WA ·
-        // 47.645, -122.695) · 3 items, 4 containers" on one line ran past it, under the next column.
+        // the columns (2026-12-19): a column is about 320 points, and a home with a long place name and
+        // its "3 items, 4 containers" on one line ran past it, under the next column.
         let header = ui.horizontal_wrapped(|ui| {
             let (tri, _) = ui.allocate_exact_size(Vec2::splat(12.0), egui::Sense::hover());
             if open {
@@ -852,7 +850,7 @@ fn draw_container(
                     continue;
                 }
                 ui.add_space(theme.spacing_xs);
-                draw_container(ui, theme, child, inv, placed, &format!("{path}/{i}"), sel_slot, sel_placed, containers, out);
+                draw_container(ui, theme, child, inv, placed, &format!("{path}/{i}"), sel_slot, sel_placed, containers, your_place, out);
             }
         }
     });
@@ -3361,6 +3359,11 @@ fn places_section(ui: &mut egui::Ui, theme: &Theme, state: &mut GuiState, tree_f
     let tree_containers = crate::gui::collect_containers(&state.homes.places);
     if !state.homes.places.is_empty() {
         let places = state.homes.places.clone();
+        let laws = crate::gui::laws::install();
+        let your_place = match laws.chosen(&state.prefs.settings.place) {
+            "" => String::new(),
+            id => laws.jurisdiction_name(id),
+        };
         for (i, place) in places.iter().enumerate().filter(|(_, p)| side.holds(p)) {
             draw_container(
                 ui,
@@ -3375,6 +3378,7 @@ fn places_section(ui: &mut egui::Ui, theme: &Theme, state: &mut GuiState, tree_f
                 state.acting.selected_slot,
                 placed_sel,
                 &tree_containers,
+                &your_place,
                 &mut places_out,
             );
             ui.add_space(theme.spacing_xs);

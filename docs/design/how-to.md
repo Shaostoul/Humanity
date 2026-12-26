@@ -466,7 +466,7 @@ already in the repo:
 
 **Checked against the code 2026-12-25 (the saved place, built that day; BUG-NEW):** the setting is a
 place's id from `data/laws/laws.json`: `place` in config.json (`prefs.settings.place`), and
-`humanity_place` in the browser. One picker for both pages, "Not chosen" first:
+`humanity_place` in the browser. The Home storage's header names it too (BUG-NEW-2). One picker for both pages, "Not chosen" first:
 `src/gui/widgets/place_picker.rs` and `web/shared/place.js`. Nothing is guessed, and a kept place that has
 left the file counts as none. The desktop finds the office with `Library::office` (`src/how_to/library.rs`),
 the website with `hosPlace.office` over the `places` and `offices` of the generated `index.json`;

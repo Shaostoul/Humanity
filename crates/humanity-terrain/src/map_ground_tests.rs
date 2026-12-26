@@ -66,7 +66,7 @@ fn shore_rules(samples: &[(f64, Option<WaterRingKind>)], step_m: f64) -> (f64, f
 #[test]
 fn the_silverdale_waterfront_is_wet_dry_and_walks_into_the_water() {
     for depth in [13u8, 20] {
-        let s = transect((47.6450, -122.6950), (47.6400, -122.6950), 2.5, depth);
+        let s = transect((47.645, -122.695), (47.64, -122.695), 2.5, depth);
         let (wet, dry, wall) = shore_rules(&s, 2.5);
         println!("[shore] Silverdale waterfront depth {depth}: wettest past 15 m out {wet:+.2} m, driest past 15 m in {dry:+.2} m, steepest 10 m near the coast {wall:.2} m");
         assert!(wet <= -0.3, "depth {depth}: a sample more than 15 m offshore stands at {wet:+.2} m (a dry harbour)");
@@ -92,10 +92,10 @@ fn the_old_box_edge_is_one_sheet_of_water() {
         let d = latlon_to_dir_f64(lat, -122.658);
         set.packs.iter().find(|p| p.holds(d)).map(|p| p.descend(d, 12).last().unwrap().0.path).unwrap()
     };
-    let crossing = (61..=480).find(|i| tile_at(47.6000 - 0.000025 * *i as f64) != tile_at(47.6000 - 0.000025 * (*i - 1) as f64));
+    let crossing = (61..=480).find(|i| tile_at(47.6 - 0.000025 * *i as f64) != tile_at(47.6 - 0.000025 * (*i - 1) as f64));
     assert!(crossing.is_some_and(|i| i > 60), "the transect crosses a level-12 tile border past 150 m ({crossing:?})");
     for depth in [13u8, 20] {
-        let s = transect((47.6000, -122.6580), (47.5880, -122.6580), 2.5, depth);
+        let s = transect((47.6, -122.658), (47.588, -122.658), 2.5, depth);
         assert!(s.iter().all(|x| x.1 == Some(WaterRingKind::Sea)), "depth {depth}: every sample is the sea");
         let step = s.windows(2).map(|w| (w[1].0 - w[0].0).abs()).fold(0.0, f64::max);
         let high = s.iter().skip(60).map(|x| x.0).fold(f64::MIN, f64::max);

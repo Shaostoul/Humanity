@@ -503,7 +503,7 @@ from them is restated here in our own words.
   first half of this guide depends on.
   https://www.ncei.noaa.gov/data/normals-annualseasonal/1991-2020/doc/Readme_By-Variable_By-Station_Normals_Files.txt
 - United States Naval Observatory, Astronomical Applications
-  Department. Sunrise and sunset data for 47.6448 N, 122.6949 W: the
+  Department. Sunrise and sunset data for 47.6445 N, 122.6949 W: the
   monthly daylight column, and the October 31 and February 10
   ten-hour crossings computed for this guide.
   https://aa.usno.navy.mil/

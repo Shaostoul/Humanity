@@ -397,8 +397,8 @@ pub struct FoundText {
 /// tiers, best first: an EXACT match (the galley's whole text equals
 /// `query`), then a text that STARTS WITH it, then one that merely
 /// CONTAINS it; within a tier the first in drawing order wins. So asking
-/// for "Home" on the Your home page finds the container header "Home  (Silverdale,
-/// WA ...)" before the person row "You  (Home)" that only mentions it.
+/// for "Home" on the Your home page finds the container header "Home" before the
+/// heading "Home storage" and the person row "You  (Home)" that only mentions it.
 /// Texts clipped entirely away (a label scrolled out of its scroll area)
 /// are skipped. This is the only per-widget text lookup egui affords:
 /// widget rects carry ids, not labels, so the drawn galleys are the honest
@@ -1586,17 +1586,26 @@ mod tests {
             .take_found_text()
             .expect("a run happened after the lookup")
             .expect("Your home's Your things draws a container named Home");
-        // The prefix tier must beat "You  (Home)", which is drawn first (in the You column) and
-        // only contains the word.
-        assert!(found.text.starts_with("Home"), "prefix match must win over a substring match: {:?}", found.text);
+        // The header is the whole word, so it must beat "You  (Home)" and "Home storage", which are
+        // drawn first and only contain or start with it.
+        assert_eq!(found.text, "Home", "the exact match must win over the others");
         assert!(found.matches >= 2, "both the Home header and the You row mention Home: {}", found.matches);
-        // The header reads "Home  (Silverdale, WA ...)". Other words that start with "Home" can be
-        // drawn before it, so the header is found by its own words up to its place, as the rig finds
-        // it (scripts/verify-screens.js INVENTORY_TARGET).
-        core.find_text("Home  (");
+        // BUG-NEW-2: the home names the place the person chose (`prefs.settings.place`), and no place
+        // at all until they choose one. The starting data once gave everybody's home a real town and a
+        // point on the map. With no place the header is exactly "Home", which is how the rig finds it
+        // (scripts/verify-screens.js INVENTORY_TARGET).
+        let laws = crate::gui::laws::install();
+        let theirs = laws.jurisdictions.iter().rfind(|j| j.parent.is_some()).expect("a place to choose");
+        for (chosen, header) in [(theirs.id.as_str(), format!("Home  ({})", theirs.name)), ("", "Home".to_string())] {
+            state.prefs.settings.place = chosen.to_string();
+            core.find_text(&header);
+            core.run(&mut theme, &mut state);
+            let found = core.take_found_text().expect("a run happened after the lookup").expect("the Home place's header is drawn");
+            assert_eq!(found.text, header, "the Home place's header with {chosen:?} chosen");
+        }
+        core.find_text("Home");
         core.run(&mut theme, &mut state);
         let found = core.take_found_text().expect("a run happened after the lookup").expect("the Home place's header is drawn");
-        assert!(found.text.starts_with("Home  ("), "the Home place's header: {:?}", found.text);
         // The found text is the header's label; the header's own recorded
         // click rect must contain it (same row), which ties the shape scan
         // to the widget the page actually made clickable.
@@ -1696,12 +1705,12 @@ mod tests {
         );
         // The Home container header is on Your home's wall (wall_screen_1 shows Your home since
         // 2026-12-20, its Your things the home's storage), with nothing clicked first. Found by its
-        // own words up to its place (scripts/verify-screens.js INVENTORY_TARGET).
+        // own word, no place being chosen (scripts/verify-screens.js INVENTORY_TARGET).
         let mut core = ScreenCore::new_headless("wall_screen_1", "your_home", w, h, &theme);
         core.run(&mut theme, &mut state);
         core.run(&mut theme, &mut state);
-        let home = find(&mut core, &mut theme, &mut state, "Home  (").expect("Home is drawn on Your home's wall");
-        assert!(home.text.starts_with("Home  ("), "{:?}", home.text);
+        let home = find(&mut core, &mut theme, &mut state, "Home").expect("Home is drawn on Your home's wall");
+        assert_eq!(home.text, "Home");
         let hc = home.rect.center();
         assert!(
             hc.x > 0.0 && hc.x < w as f32 && hc.y > 0.0 && hc.y < h as f32,
@@ -1740,8 +1749,8 @@ mod tests {
             .map(|i| Some(crate::gui::GuiItemSlot { item_id: format!("probe_{i}"), name: format!("Probe {i}"), quantity: 1, ..Default::default() }))
             .collect();
         // The header itself, never the person row "You  (Home)" that only mentions it.
-        const HOME: &str = "Home  (";
-        let header = |f: Option<FoundText>| f.filter(|f| f.text.starts_with(HOME));
+        const HOME: &str = "Home";
+        let header = |f: Option<FoundText>| f.filter(|f| f.text == HOME);
         // Home's header stands in the upper half of the rig's 1280 x 720 wall (on Your home since
         // 2026-12-20, near the top of its Your things). So the wall here is a short one, as tall as
         // starts Home's header 10 points under its middle: measured on a 720 wall first (the page

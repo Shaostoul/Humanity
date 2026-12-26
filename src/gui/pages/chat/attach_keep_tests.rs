@@ -14,7 +14,7 @@ use humanity_protocol::describe_metadata::describe;
 fn broken_photo() -> Vec<u8> {
     let mut out = vec![0xFF, 0xD8, 0xFF, 0xE1];
     out.extend_from_slice(&0x7000u16.to_be_bytes());
-    out.extend_from_slice(b"Exif\0\0GPS-LATITUDE-47.6553,-122.6870");
+    out.extend_from_slice(b"Exif\0\0GPS-LATITUDE-40.6892,-074.0445");
     out.extend(std::iter::repeat(0x55u8).take(300));
     out
 }

@@ -121,3 +121,42 @@ test('a kept place that has left the list counts as none chosen', async () => {
   assert.ok(!seen((await howTo('boil_water_safe', storage)).box()).includes('atlantis'));
   assert.equal((await laws(storage)).where().value, '');
 });
+
+const EXAMPLE = data('game_example.json');
+/** Your home's storage section as the website draws it from data/game_example.json. */
+async function homeStorage(storage) {
+  const doc = H.fakeDocument(), asked = [];
+  const fetch = (url) => { asked.push(url); return Promise.resolve({ ok: true, json: () => Promise.resolve(data(url.replace('/data/', ''))) }); };
+  const window = { i18n, hosPlace: web('shared', 'place.js'), localStorage: storage };
+  const src = fs.readFileSync(path.join(WEB, 'shared', 'game-example.js'), 'utf8');
+  const G = new Function('window', 'document', 'i18n', 'fetch', 'Amount', src + '\nreturn GameExample;')(window, doc, i18n, fetch, web('shared', 'amount.js'));
+  const section = G.build('storage', await G.load());
+  const home = all(section).find((e) => e.className === 'game-place').children[0];
+  assert.ok(seen(home).startsWith(EXAMPLE.storage.label), 'test setup: the home itself, not its section');
+  return { home: seen(home), asked };
+}
+
+// BUG-NEW-2: a new character's home was "Silverdale, WA" for everybody, with a point on the map in the app.
+test('the example home names the place the reader chose, and none until they choose one', async () => {
+  const storage = H.fakeStorage();
+  const before = await homeStorage(storage);
+  assert.deepEqual(LAWS.jurisdictions.filter((j) => before.home.includes(j.name)).map((j) => j.name), [], 'no place before they choose: ' + before.home);
+  assert.equal(before.asked.length, 1, 'and the list of places is not fetched for them');
+  const silverdale = LAWS.jurisdictions.find((j) => j.id === 'silverdale');
+  storage.setItem('humanity_place', silverdale.id);
+  assert.ok((await homeStorage(storage)).home.includes(silverdale.name), 'then the place they chose');
+});
+
+test('nothing a new home is filled from names a real town or a point on the map', () => {
+  const towns = LAWS.jurisdictions.filter((j) => j.parent).map((j) => j.name).filter((n) => n !== 'Earth');
+  for (const file of ['places/seed.json', 'game_example.json']) {
+    const walk = (n, at) => {
+      if (Array.isArray(n)) return n.forEach((c, i) => walk(c, at + '/' + i));
+      if (!n || typeof n !== 'object') return;
+      assert.ok(!('coordinate' in n), file + at + ' carries a map point');
+      assert.ok(!towns.some((town) => String(n.location || '').includes(town)), file + at + ' stands in ' + n.location);
+      Object.entries(n).forEach(([k, c]) => walk(c, at + '/' + k));
+    };
+    walk(data(file), '');
+  }
+});

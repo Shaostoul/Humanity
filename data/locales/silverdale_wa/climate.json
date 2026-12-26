@@ -143,8 +143,8 @@
       "url": "https://www.ncei.noaa.gov/pub/access/cebrequests/engineeringwx/ICAO_KPWT_EWD_SI.pdf"
     },
     {
-      "what": "US Naval Observatory Astronomical Applications Department API: sunrise and sunset times at 47.6448 N, -122.6949 W for the 15th of each month, fixed UTC-8, DST disabled; source of the daylight_hours column (example request shown is June)",
-      "url": "https://aa.usno.navy.mil/api/rstt/oneday?date=2025-06-15&coords=47.6448,-122.6949&tz=-8&dst=false"
+      "what": "US Naval Observatory Astronomical Applications Department API: sunrise and sunset times at 47.6445 N, -122.6949 W for the 15th of each month, fixed UTC-8, DST disabled; source of the daylight_hours column (example request shown is June)",
+      "url": "https://aa.usno.navy.mil/api/rstt/oneday?date=2025-06-15&coords=47.6445,-122.6949&tz=-8&dst=false"
     }
   ]
 }

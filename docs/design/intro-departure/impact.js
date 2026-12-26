@@ -75,7 +75,7 @@ const RHO_T = 2500;       // sedimentary rock at the site, kg/m3
 const SIZES = [150, 200, 250, 300, 350];
 const RECOMMENDED = 250;
 
-const SITE = { name: 'the strike (Silverdale, on the shore of Dyes Inlet)', ll: [47.6447, -122.6947] };
+const SITE = { name: 'the strike (Silverdale, on the shore of Dyes Inlet)', ll: [47.6445, -122.6949] };
 const PLACES = [
   ['Bremerton', 47.5673, -122.6326, 0],
   ['Poulsbo', 47.7359, -122.6465, 0],
@@ -105,7 +105,7 @@ const PLACES = [
 // about 19 degrees above level across the line to the strike and hides the whole fireball.
 // The highest ground on the pad's line of sight near the site: SRTM 30 m samples along the line
 // (opentopodata.org, dataset srtm30m, sampled 2026-12-09), the hills east of Dyes Inlet.
-const RIDGE = { ll: [47.60242, -122.6443], elevKm: 0.115 };
+const RIDGE = { ll: [47.602, -122.644], elevKm: 0.115 };
 // The skyline straight behind the strike: the Olympic Mountains' eastern front (SRTM samples on the
 // line beyond the site, 2026-12-09). The Brothers and Mount Constance are higher but stand 7 to 12
 // degrees to the left of the strike, outside the fireball's width, so they are not behind it.
