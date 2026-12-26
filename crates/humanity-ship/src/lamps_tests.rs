@@ -13,6 +13,9 @@ struct Lamp {
     watts: f32,
     lumens: f32,
     range: f32,
+    /// The side of a flat panel; 0: a round bulb.
+    #[serde(default)]
+    panel_m: f32,
 }
 
 fn data_dir() -> std::path::PathBuf {
@@ -47,6 +50,41 @@ fn a_home_pays_for_its_own_lamps_and_nobody_else_s() {
     assert!(own > 0.0 && all > own + 1000.0, "the ship's other places have lamps of their own: {own} W of {all} W");
     let billed = s.lighting_watts(watts_of);
     assert!((billed - own).abs() < 0.01, "the home's lamps draw {own} W and it is billed {billed} W");
+}
+
+/// NO LAMP FLOATS (BUG-791): a round lamp of a home, a park or a shared place stands on a post, hangs from the roof or the beams over it, or is on
+/// a wall. (A flat panel hangs in the air of a tall greenhouse: greenhouse.rs draws what it hangs from.)
+/// Seen red 2026-12-25 on the gardens as they were: "28 lamp(s) held by nothing", the first of them "homestead: a warm_lamp at
+/// (17.0, 2.4, 36.5)".
+#[test]
+fn every_round_lamp_is_held_by_something() {
+    use crate::home_structure::HomeStructure;
+    let types = light_types();
+    let homes = humanity_core::embedded_data::SHIPPED_HOMES.iter().map(|(kind, _)| {
+        (kind.to_string(), crate::ship_structure::HomeDesign::built_in(kind).unwrap_or_else(|| panic!("{kind} reads")).body)
+    });
+    let places = SharedPlaces::load(&data_dir()).expect("data/ship/shared_places.ron").places.into_iter().map(|p| (p.zone.id, p.zone.body));
+    let held = |b: &HomeStructure, at: Vec3| {
+        let wall = b.walls.iter().any(|w| {
+            let (a, to) = (Vec3::new(w.a.0, at.y, w.a.1), Vec3::new(w.b.0, at.y, w.b.1));
+            let s = ((at - a).dot(to - a) / (to - a).length_squared().max(1e-6)).clamp(0.0, 1.0);
+            let off = (at - a - (to - a) * s).length();
+            let post = (to - a).length() < 0.3 && off < 0.05 && (w.top() - at.y + 0.1).abs() < 0.05;
+            post || (off < w.resolved_thickness() * 0.5 + 0.15 && (w.base..w.top()).contains(&at.y))
+        });
+        wall || b.floors.iter().any(|s| s.contains(at.x, at.z) && (0.0..0.3).contains(&(s.underside() - at.y)))
+    };
+    let (mut round, mut floats) = (0, Vec::new());
+    for (id, body) in homes.chain(places) {
+        for l in body.lights.iter().filter(|l| light_type(&types, &l.type_id).panel_m == 0.0) {
+            round += 1;
+            if !held(&body, Vec3::new(l.pos.0, l.pos.1, l.pos.2)) {
+                floats.push(format!("{id}: a {} at {:?}", l.type_id, l.pos));
+            }
+        }
+    }
+    assert!(round > 60, "the round lamps are read: {round}");
+    assert!(floats.is_empty(), "{} lamp(s) held by nothing:\n{}", floats.len(), floats.join("\n"));
 }
 
 /// A placed lamp's own strength is written in lumens. A name the reader does not know is passed over in

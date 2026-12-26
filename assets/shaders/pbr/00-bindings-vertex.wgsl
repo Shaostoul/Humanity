@@ -1822,10 +1822,24 @@ fn lawn_sway(vpos: vec3<f32>, t: f32) -> vec3<f32> {
     return vpos + (transpose(vs_rot()) * vec4<f32>(moved, 0.0)).xyz;
 }
 
+// A patch's vertex while its patch is coming or going (`fade`, as `obj_lod_fade`; 0 is all of it). Each blade goes down into the
+// ground, or comes up out of it, at a time of its own, so that a patch and the one that takes its place are together as thick
+// as one of them, and no pixel is dropped for it (fs_grass). What is gone is all at one point, which is drawn nowhere. The dark
+// on the ground (no leaf) stays, and goes over from the one's to the other's in its colour (90-fragment-main.wgsl).
+fn lawn_stands(vpos: vec3<f32>, vuv_x: f32, fade: f32) -> vec3<f32> {
+    let packed = u32(round(max(vuv_x, 0.0)));
+    if (fade == 0.0 || (packed & 524288u) == 0u) { return vpos; }
+    let share = select(1.0 + fade, fade, fade > 0.0);
+    // A blade's own time, by its colour, which all of it has.
+    let own = f32((packed * 2654435769u) >> 20u) / 4096.0;
+    let high = clamp((share * 1.25 - own) * 4.0, 0.0, 1.0);
+    return select(vec3<f32>(0.0), vec3<f32>(vpos.x, vpos.y * high, vpos.z), high > 0.0);
+}
+
 // Where the wind has a vertex at clock `t`: a lawn's patch by its own rule, every other plant by `wind_displace`, which the
 // shadows' sway shader has word for word (shadow_atlas_sway.wgsl; a lawn's blades cast none).
 fn blown(vpos: vec3<f32>, vuv_x: f32, grass_phase: f32, is_grass: bool, wind_class: f32, t: f32) -> vec3<f32> {
-    if (is_lawn()) { return lawn_sway(vpos, t); }
+    if (is_lawn()) { return lawn_sway(lawn_stands(vpos, vuv_x, g_inst_data.w), t); }
     return wind_displace(vpos, vuv_x, grass_phase, is_grass, wind_class, t);
 }
 
@@ -2129,8 +2143,8 @@ fn vs_main(vertex: VertexInput) -> VertexOutput {
     }
     out.uv = vertex.uv;
     out.pack = vertex.uv;
-    // How far up its blade this is (90-fragment-main.wgsl, type 23).
-    if (is_lawn()) { out.uv = vec2<f32>(0.0, vertex.position.y); }
+    // How far its patch has come or gone, and how far up its blade this is (90-fragment-main.wgsl, type 23).
+    if (is_lawn()) { out.uv = vec2<f32>(vertex.inst_pos_fade.w, vertex.position.y); }
     // inst_data is the terrain-batch variant's per-patch transport. Grass is
     // never drawn through that variant, so for a grass instance the slot
     // carries the per-tiller ALBEDO instead - which is the only per-instance

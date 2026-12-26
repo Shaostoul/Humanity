@@ -823,8 +823,8 @@ const TERRAIN_TERMINATOR_HI: f32 = 0.004;
 //                  the default look for any type nothing else claims
 //   fs_terrain     12 planet surface: terrain patches, the sprite tree cards
 //                  baked into them, the far canopy sheet, orbital water
-//   fs_vegetation  20 procedural plant, 21 cluster card, 22 baked bark,
-//                  23 grass strand
+//   fs_vegetation  20 procedural plant, 21 cluster card, 22 baked bark
+//   fs_grass       23 grass strand
 //   fs_water       16 the ocean shell (HAS_OCEAN_BRANCH)
 //   fs_shell       13 the Fresnel atmosphere fallback, 14 the scattering
 //                  atmosphere (HAS_ATMOSPHERE_BRANCH)
@@ -2467,9 +2467,6 @@ fn fs_terrain(in: VertexOutput) -> FragOut {
     return frag_out(in, frag_tail(in, s), 0.0);
 }
 
-// How light the foot of a lawn's blade is beside its tip (engine/lawns.rs `LIGHTER` makes up for it).
-const LAWN_FOOT: f32 = 0.35;
-
 @fragment
 fn fs_vegetation(in: VertexOutput) -> FragOut {
     var s = frag_prologue(in);
@@ -2927,7 +2924,43 @@ fn fs_vegetation(in: VertexOutput) -> FragOut {
                 + albedo * g_key.rgb
                     * (trans * 0.15 + backlit * 0.06) * leaf_sun_day * leaf_shadow;
         }
-    } else if (material_type >= 22.5 && material_type < 23.5) {
+    }
+
+    // Hand the class's result to the shared tail.
+    s.normal = normal;
+    s.albedo = albedo;
+    s.metallic = metallic;
+    s.roughness = roughness;
+    s.sun_gate = sun_gate;
+    s.ao = ao;
+    s.frag_up = frag_up;
+    s.proc_emissive = proc_emissive;
+    s.screen_emitter = screen_emitter;
+    s.out_alpha = out_alpha;
+    s.emissive_strength = emissive_strength;
+    return frag_out(in, frag_tail(in, s), 0.0);
+}
+
+// How light the foot of a lawn's blade is beside its tip (engine/lawns.rs `LIGHTER` makes up for it).
+const LAWN_FOOT: f32 = 0.35;
+
+// GRASS (2026-12-25), in an entry of its own because NOT ONE PIXEL OF IT IS EVER DROPPED: no `dissolve`, and nothing cut out
+// by a picture. A graphics card that may still drop a pixel cannot say what is hidden until the pixel is worked out, and
+// blades stand one before another many times over; here it knows beforehand, and the hidden ones cost next to nothing.
+// (`pipeline.rs` tests that nothing this reaches discards.) A lawn's patches therefore come and go blade by blade in the
+// vertex stage (`lawn_stands`).
+@fragment
+fn fs_grass(in: VertexOutput) -> FragOut {
+    var s = frag_setup(in);
+    let normal = s.normal;
+    let view_dir = s.view_dir;
+    var albedo = s.albedo;
+    var metallic = s.metallic;
+    var roughness = s.roughness;
+    let material_type = s.material_type;
+    var proc_emissive = s.proc_emissive;
+    var emissive_strength = s.emissive_strength;
+    if (material_type >= 22.5 && material_type < 23.5) {
         // ── Type 23: GRASS STRAND (v0.1091) ──────────────────────────────
         // The shared tiller mesh carries NO colour of its own - it is drawn
         // once per tiller, so a baked tint would make it one mesh per tiller
@@ -2945,9 +2978,15 @@ fn fs_vegetation(in: VertexOutput) -> FragOut {
         var shade = vec3<f32>(f32((packed >> 8u) & 255u) / 255.0);
         if (is_lawn()) {
             // A patch's blades and petals have colours of their own, and are darker toward the foot, where less light
-            // comes down to them. The ground between them (no leaf) is as dark as it says.
+            // comes down to them.
             shade = vec3<f32>(shade.r, f32(packed & 255u) / 255.0, in.pack.y);
-            if ((packed & 524288u) != 0u) { shade = shade * mix(LAWN_FOOT, 1.0, clamp(in.uv.y, 0.0, 1.0)); }
+            if ((packed & 524288u) != 0u) {
+                shade = shade * mix(LAWN_FOOT, 1.0, clamp(in.uv.y, 0.0, 1.0));
+            } else {
+                // The ground between them (no leaf): how dark it is here, at the next distance and at the one before, from
+                // one to the other while the patch comes or goes (`lawn_stands`), so that two that overlap are alike.
+                shade = vec3<f32>(select(mix(shade.r, shade.g, -in.uv.x), mix(shade.b, shade.r, in.uv.x), in.uv.x > 0.0));
+            }
         }
         albedo = clamp(in.inst_data.rgb, vec3<f32>(0.0), vec3<f32>(1.0)) * shade;
         metallic = 0.0;
@@ -2969,27 +3008,27 @@ fn fs_vegetation(in: VertexOutput) -> FragOut {
             let trans = pow(max(dot(view_dir, -lt), 0.0), 1.6);
             let backlit = max(-dot(normal, sun_l), 0.0);
             let leaf_sun_day = clamp(body_sun().w * 0.4, 0.0, 1.0);
-            let g_sun_ndl = dot(normal, sun_l);
-            let g_shadow = sun_shadow(in.world_position, g_sun_ndl);
-            proc_emissive = proc_emissive
-                + albedo * g_key.rgb
-                    * (trans * 0.15 + backlit * 0.06) * leaf_sun_day * g_shadow;
+            let through = (trans * 0.15 + backlit * 0.06) * leaf_sun_day;
+            // Nothing comes through a blade with the sun behind the eye, so its shadow is not asked for.
+            if (through > 0.0) {
+                proc_emissive = albedo * g_key.rgb * through * sun_shadow(in.world_position, dot(normal, sun_l));
+            }
         }
     }
 
-    // Hand the class's result to the shared tail.
-    s.normal = normal;
     s.albedo = albedo;
     s.metallic = metallic;
     s.roughness = roughness;
-    s.sun_gate = sun_gate;
-    s.ao = ao;
-    s.frag_up = frag_up;
     s.proc_emissive = proc_emissive;
-    s.screen_emitter = screen_emitter;
-    s.out_alpha = out_alpha;
     s.emissive_strength = emissive_strength;
     return frag_out(in, frag_tail(in, s), 0.0);
+}
+
+// The same blades, drawn first for how near they are and nothing else (`Pipeline::grass_depth`): it writes no colour.
+@fragment
+fn fs_grass_depth(in: VertexOutput) -> FragOut {
+    var out: FragOut;
+    return out;
 }
 
 @fragment
