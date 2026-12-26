@@ -328,7 +328,8 @@ fn light_of(o: Shape, eye: vec3<f32>) -> vec3<f32> {
     let ls = sqrt(max(1.0 - sa * sa, 0.0));
     let vs = sqrt(max(1.0 - va * va, 0.0));
     let c = clamp((dot(o.sun.xyz, eye) - sa * va) / max(ls * vs, 1e-4), -1.0, 1.0);
-    let side = o.sun.w * ls * vs * 0.5 * ((PI - acos(c)) * c + sqrt(max(1.0 - c * c, 0.0)));
+    // (Seen from straight behind the light it is nothing, which rounding leaves a hair under.)
+    let side = o.sun.w * ls * vs * 0.5 * max((PI - acos(c)) * c + sqrt(max(1.0 - c * c, 0.0)), 0.0);
     let by_stern = va < 0.0;
     let has_disc = o.disc > 0.0;
     let has_rings = o.outer > 0.0;

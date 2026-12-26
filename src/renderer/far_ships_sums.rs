@@ -222,7 +222,7 @@ pub fn light_of(f: &FarFrame, o: &Shape, eye: Vec3) -> Vec3 {
     let (sa, va) = (o.sun.x, eye.x);
     let (ls, vs) = ((1.0 - sa * sa).max(0.0).sqrt(), (1.0 - va * va).max(0.0).sqrt());
     let c = ((o.sun.truncate().dot(eye) - sa * va) / (ls * vs).max(1e-4)).clamp(-1.0, 1.0);
-    let side = o.sun.w * ls * vs * 0.5 * ((PI - c.acos()) * c + (1.0 - c * c).max(0.0).sqrt());
+    let side = o.sun.w * ls * vs * 0.5 * ((PI - c.acos()) * c + (1.0 - c * c).max(0.0).sqrt()).max(0.0);
     let (by_stern, has_disc, has_rings) = (va < 0.0, o.disc > 0.0, o.outer > 0.0);
     let hidden = if by_stern && has_disc { (o.disc - o.outer) * va.abs() / vs.max(1e-4) } else { 0.0 };
     let long = if has_rings { (2.0 * o.half - f.train[1] - hidden).max(0.0) } else { 0.0 };
