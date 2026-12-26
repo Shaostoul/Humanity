@@ -186,7 +186,13 @@ fn in_a_day_no_two_ships_of_the_list_come_within_100_km() {
     assert_eq!(all.len(), file.ships() as usize);
     let slides = |p: &DVec3| p.z.abs() + 2.0 * p.x.hypot(p.y);
     let farthest = all.iter().map(slides).fold(0.0, f64::max);
-    assert!(farthest < file.cloud.reach_m && farthest > 0.95 * file.cloud.reach_m, "{farthest} m");
+    assert!(farthest < file.cloud.reach_m && farthest > 0.85 * file.cloud.reach_m, "{farthest} m");
+    // It thins out toward its edge (a cloud as full there as in the middle looked cut out, 2026-12-26): of a ball filled
+    // evenly 27 in 100 are in the last tenth of the way out, here at most 2; and half of all are as near as the file says.
+    let out = |p: &DVec3| (p.x.hypot(p.y)).hypot(p.z / file.cloud.along) * file.cloud.along.hypot(2.0) / file.cloud.reach_m;
+    let share = |n: usize| n as f64 / all.len() as f64;
+    let (rim, half) = (share(all.iter().filter(|p| out(p) > 0.9).count()), share(all.iter().filter(|p| p.length() < file.cloud.reach_m / 3.0).count()));
+    assert!(rim < 0.02 && (0.45..0.65).contains(&half), "{rim} at the rim, {half} within a third");
     let watched = 160_000.0;
     let mut boxes: HashMap<[i32; 3], Vec<usize>> = HashMap::new();
     let cell = |p: &DVec3| [(p.x / watched).floor() as i32, (p.y / watched).floor() as i32, (p.z / (3.0 * watched)).floor() as i32];

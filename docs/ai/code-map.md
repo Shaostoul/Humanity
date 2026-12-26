@@ -6,7 +6,7 @@
 > `grep -i <word> docs/ai/code-map.md` before searching the source. Features (what a person can do)
 > are in `docs/FEATURES.md`; pages in `docs/PAGES.md`.
 
-2709 Rust files (1,194,786 lines) under `src/` and `crates/*/src/`; 259 JavaScript files (151,570 lines) under `web/`.
+2709 Rust files (1,194,851 lines) under `src/` and `crates/*/src/`; 259 JavaScript files (151,570 lines) under `web/`.
 
 ## Folders
 
@@ -531,7 +531,7 @@
 
 ## crates/humanity-ship/src/fleet/
 
-- `cloud.rs` (158): WHERE THE SHIPS OUT THERE FLY (docs/design/ship-generator.md section 12.1): a cloud round our own ship that stays together, because every orbit in it takes exactly as long as ours. Main items: Cloud, Moving, closest, moving.
+- `cloud.rs` (180): WHERE THE SHIPS OUT THERE FLY (docs/design/ship-generator.md section 12.1): a cloud round our own ship that stays together, because every orbit in it takes exactly as long as ours. Main items: Cloud, Moving, closest, moving.
 - `mod.rs` (652): A SKY FULL OF SHIPS (docs/design/ship-generator.md section 12): every ship out there as one record of 32 bytes, and the made-up ones that fill the sky for our own tests until real servers do (`data... Main items: ShipRecord, Facing, TestFleet, Tier, Ours, RingsRow, Discs, Build (+17 more).
 - tests: `tests.rs`
 
@@ -2448,7 +2448,7 @@
 - `eye_own.rs` (156): WHAT AN EYE MAKES OF SOMETHING MUCH BRIGHTER THAN THE REST (2026-12-23, docs/design/lighting.md section 2.8b). Main items: Numbers, Dark.
 - `eye_white.rs` (203): WHAT AN EYE TAKES FOR WHITE (2026-12-23, docs/design/lighting.md section 2.9). Main items: Numbers, White, Shown.
 - `far_ships_sums.rs` (318): WHAT ONE SHIP OUT THERE SENDS TO THE EYE, worked out here as assets/shaders/far_ships.wgsl does (`shape_of`, `light_of`: the shader's words say what each part is), and what all of them together sen... Main items: Ship, Pair, Shape, LightRound, xyz, axis_of, axes_of, sunlit (+11 more).
-- `far_ships_twin.rs` (191): The sums of assets/shaders/far_ships.wgsl once more in Rust, for the tests: GitHub's machine has no graphics card, and the one here is held to these (`the_card_draws_a_ship_as_its_twin_does`). Main items: craft_at, trace, bounds, LEAF, LEAF_SHARE.
+- `far_ships_twin.rs` (199): The sums of assets/shaders/far_ships.wgsl once more in Rust, for the tests: GitHub's machine has no graphics card, and the one here is held to these (`the_card_draws_a_ship_as_its_twin_does`). Main items: craft_at, trace, rests_on, bounds, LEAF, LEAF_SHARE, SEEN.
 - `far_ships.rs` (452): THE SHIPS OUT THERE, more than 100,000 of them (docs/design/ship-generator.md section 12). Main items: Corner, Look, Place, FarFrame, FarShips, tables, slice_len, FAR_SHIPS_WGSL (+9 more).
 - `film_blur.rs` (977): THE BLUR BEHIND A FROSTED FILM (2026-11-13; docs/design/local-light-shadows.md section 10, "Built: the blur behind the film"). Main items: Rect, Pyramid, FilmBlur, blur_radius_texels, film_gap, blur_lod, haze, covered_mean (+16 more).
 - `flash_guard.rs` (202): At most three flashes in any one second, on the whole screen, whatever asks for them. Main items: Yes, Ask, FlashGuard, held, may_flash, may, is_quiet, MOST_IN_A_SECOND (+2 more).

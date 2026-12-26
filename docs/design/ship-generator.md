@@ -1348,8 +1348,10 @@ Using an Eccentricity/Inclination Vector Separation", Journal of Guidance, Contr
 along our path the whole fleet then turns like a wheel, once a day, and each ship slides forward and back along the
 path by up to twice its distance from the middle.
 
-- **How large it is** is one number in the file: 22,000 km ahead and behind. All ships fill it, however many there are;
-  120,356 have 336 km each.
+- **How large it is** is one number in the file: 32,000 km ahead and behind. All ships fill it, however many there are:
+  most in the middle, as many as the square of 1 less the square of how far out they are. In the middle 120,356 ships have
+  about 300 km each. The cloud was as full at its edge as in the middle until its first look (2026-12-26): from the
+  Earth it was an oval cut out of the sky. The numbers are chosen so that as much light falls on our ship as before.
 - **A place** is three numbers: two for where on the wheel, one for how far ahead. Places are thrown at random, as
   stars look, on shells counted outward from the middle, which is ours. The first ten are the ten nearest. (A grid was
   tried on paper first, and one laid out like a sunflower's seeds: seen from their own middle both show rows.)
@@ -1357,9 +1359,9 @@ path by up to twice its distance from the middle.
   as the root of `d` squared plus (`s` less twice `d`, if that is more than nothing) squared, once a day. A place where
   that is under 130 km to any earlier one is thrown again. By true orbits (Kepler's equation solved, not the
   straight-line rule the wheel comes from) a test holds every pair of the list to 100 km over a whole day.
-- **How it looks:** a long, flat, tilted lens, about 8,500 km up and down, 7,800 to each side and 22,000 ahead and
-  behind. From inside it is a band across the sky, most ships ahead or astern, as the Milky Way is.
-- **All of them are nearer to us than the Earth is**, and none comes closer to it than 34,000 km from its middle.
+- **How it looks:** a long, flat, tilted lens that thins out toward its edge, 12,500 km to each side and 32,000 ahead
+  and behind; half the ships are within 9,800 km. From inside it is a band across the sky, most ships ahead or astern, as the Milky Way is.
+- **All of them are nearer to us than the Earth is**, and none comes closer to it than 29,000 km from its middle.
 - **Fuel is left out** (operator, 2026-12-26: "We don't care about fuel usage yet."): holding the lens asks the outermost
   ships for about 125 m/s a year; our own ship's drives give 27.
 
@@ -1412,6 +1414,10 @@ mesh: `crates/humanity-ship/src/ship_gen/outside.rs`. (Checked against the code 
   the plan's faces beside the shape and compares what they cover. 27 of 100 ships have no disc and are open right
   through, so the shape has their spokes, too: 112 bars of 4 m and 37 lifts of 6 m on the largest ring, far too
   thin to draw, so they are a veil that covers as much as they do.
+- **An eye gets used to a ship it can see.** A sail in the star is a hundred times brighter than white paper by a street
+  lamp, so in the first look (2026-12-26) every near ship was a white patch with stepped edges. From 8 to 40 pixels wide a
+  ship is drawn darker, all its parts by as much, until its brightest part is a little over white paper at noon; a point
+  keeps all its light and dazzles (`rests_on` in the shader).
 - **What makes near ships beautiful is not built here.** Their sails, colors and lamps take what the flower's own rung
   brings (docs/design/mothership-master-plan.md 1.33).
 - **Small craft** (`craft` in the file) fly round every ship over 8 pixels wide, twelve each, a spot of light each: half

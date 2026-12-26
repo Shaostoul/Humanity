@@ -10,6 +10,8 @@ use super::{FarFrame, TURNS_S};
 /// A sail's leaves, as the shader's `LEAF` and `LEAF_SHARE`.
 pub const LEAF: [f32; 4] = [1.0, 0.0964, -0.143, -0.023];
 pub const LEAF_SHARE: f32 = 0.96;
+/// From how many pixels wide to how many an eye gets used to a ship, and how bright its brightest part is then.
+pub const SEEN: [f32; 3] = [8.0, 40.0, 1.6];
 
 const PI: f32 = std::f32::consts::PI;
 
@@ -177,6 +179,12 @@ pub fn trace(f: &FarFrame, o: &Shape, p: Vec3, d: Vec3, sharp: f32) -> Vec4 {
         seen = if dx > 0.0 { film + seen * (1.0 - film.w) } else { seen + film * (1.0 - seen.w) };
     }
     seen
+}
+
+/// How much of its light a ship `wide` pixels wide is drawn with.
+pub fn rests_on(f: &FarFrame, o: &Shape, wide: f32) -> f32 {
+    let shows = (o.film / LEAF_SHARE).max(o.hull * o.sun.w).max(o.ground).max_element() * f.eye[3];
+    (SEEN[2] / shows.max(SEEN[2])).powf(smoothstep(SEEN[0], SEEN[1], wide))
 }
 
 /// The round thing that holds all of a ship: where along its axis its middle is, and its radius.

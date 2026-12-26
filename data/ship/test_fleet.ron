@@ -12,9 +12,10 @@
     // WHERE THEY ARE. A ball of ships drifts apart within a day. These all take exactly one day round the Earth, as our own
     // ship does, so they stay together: a cloud `along` times as long along the path as it is wide.
     cloud: (
-        // How far ahead of us and behind us the farthest come. All of them fill it, however many there are. Metres.
-        reach_m: 2.2e7,
-        along: 2.0,
+        // How far ahead of us and behind us the farthest come. All of them fill it, however many there are: most in the
+        // middle, fewer and fewer toward the edge. Half of them are within a third of this. Metres.
+        reach_m: 3.2e7,
+        along: 1.6,
         // No two come closer than this in a day by the straight-line rule; by their true orbits, 100 km. Metres.
         closest_m: 130000.0,
     ),

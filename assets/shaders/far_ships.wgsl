@@ -104,6 +104,8 @@ const TURNS_S: f32 = 4096.0;
 // and what both change by for each crown after it; and how much film they are together, as a share of the whole round.
 const LEAF: vec4<f32> = vec4<f32>(1.0, 0.0964, -0.143, -0.023);
 const LEAF_SHARE: f32 = 0.96;
+// From how many pixels wide to how many an eye gets used to a ship, and how bright its brightest part is then (rests_on).
+const SEEN: vec3<f32> = vec3<f32>(8.0, 40.0, 1.6);
 
 @group(0) @binding(0) var<uniform> frame: Frame;
 @group(0) @binding(1) var<storage, read> looks: array<Look>;
@@ -591,6 +593,17 @@ fn as_shape(wide: f32) -> f32 {
     return smoothstep(frame.rules.y, frame.rules.z, wide);
 }
 
+// HOW MUCH OF ITS LIGHT A SHIP IS DRAWN WITH, `wide` pixels wide. A sail in the star is a hundred times brighter than white
+// paper by a street lamp, and an eye open for the street would see a white patch. But an eye that rests on a bright thing of
+// some size gets used to it there, and sees what is on it; a point only dazzles. So a spot keeps all its light, and a ship
+// is drawn darker the wider it is from SEEN.x to SEEN.y pixels, every part of it by as much, until its brightest part is no
+// brighter than SEEN.z, which is a little over white paper in the noon Sun. It never gets brighter by it.
+fn rests_on(o: Shape, wide: f32) -> f32 {
+    let brightest = max(max(o.film / LEAF_SHARE, o.hull * o.sun.w), o.ground);
+    let shows = max(max(brightest.r, brightest.g), brightest.b) * frame.eye.w;
+    return pow(SEEN.z / max(shows, SEEN.z), smoothstep(SEEN.x, SEEN.y, wide));
+}
+
 // How much of ship `i`'s own plan is there, 0 to 1.
 fn planned(i: u32) -> f32 {
     var there = 0.0;
@@ -779,6 +792,8 @@ struct Seen {
     @location(9) @interpolate(flat) lamps: vec3<f32>,
     // Which pairs of rings, and how long.
     @location(10) @interpolate(flat) rings: vec2<u32>,
+    // How far the eye is open for it.
+    @location(11) @interpolate(flat) open: f32,
 };
 
 @vertex
@@ -822,6 +837,7 @@ fn vs_shape(@builtin(vertex_index) corner: u32, @location(0) which: vec2<u32>) -
     out.film = vec4<f32>(o.film, select(0.0, 1.0, alone));
     out.lamps = o.lamps;
     out.rings = vec2<u32>(o.pairs, o.length);
+    out.open = frame.eye.w * rests_on(o, wide);
     return out;
 }
 
@@ -864,10 +880,10 @@ fn fs_shape(in: Seen) -> @location(0) vec4<f32> {
         // As much as makes it whole together with the shape that is still over it.
         sum /= n * n;
         sum *= (1.0 - in.hull.w) / max(1.0 - in.hull.w * sum.a, 1e-3);
-        return vec4<f32>(light_out(sum.rgb * frame.eye.w), sum.a);
+        return vec4<f32>(light_out(sum.rgb * in.open), sum.a);
     }
     sum *= in.hull.w / (n * n);
-    return vec4<f32>(light_out(sum.rgb * frame.eye.w), sum.a);
+    return vec4<f32>(light_out(sum.rgb * in.open), sum.a);
 }
 
 // ─────────────────────────────── The nearest ships, their own plan ───────────────────────────────
@@ -949,5 +965,6 @@ fn fs_near(in: Near) -> @location(0) vec4<f32> {
     }
     // It comes in under the shape, and what stands out from under that with it.
     let there = smoothstep(0.0, 0.5, planned(in.what.y));
-    return vec4<f32>(light_out(light * (frame.eye.w * there)), there);
+    let open = frame.eye.w * rests_on(o, 2.0 * bounds(o).y / (length(at) * frame.eye.z));
+    return vec4<f32>(light_out(light * (open * there)), there);
 }

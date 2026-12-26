@@ -4461,7 +4461,7 @@ Dev page > A sky full of ships puts the first 10, the first 1,000 or all ships o
 shipped, and the view says so while it is on). Ship 1 is ours; every other is made from its number alone, and the list goes
 on until 8 billion people have a place, about 120,000 ships. Each has rings of one to four sizes, one inside another, or is a
 disc on its own, with its own sail, hull color, clock, name and people, all as the ship generator can build it. They fly real
-orbits beside ours, 336 km apart on average, and never come within 100 km of each other. Their light falls on our own ship. Far off a ship is a point of light
+orbits beside ours in a long cloud that thins out toward its edge, and never come within 100 km of each other. Their light falls on our own ship. Far off a ship is a point of light
 as bright as its star, its lamps and the day inside it make it; from three pixels its shape, rings turning; the six nearest
 of 60 pixels and more the generator's own plan of them, with small craft flying about. Look at one to read its name, its
 people and how far off it is. One ship is 32 bytes, so a real server's ship can take a made-up one's place.

@@ -192,6 +192,7 @@ fn the_shader_and_this_file_say_the_same_numbers() {
         format!("const CRAFT_SHIPS: u32 = {CRAFT_SHIPS}u;"),
         format!("const LEAF: vec4<f32> = vec4<f32>({:.1}, {}, {}, {});", LEAF[0], LEAF[1], LEAF[2], LEAF[3]),
         format!("const LEAF_SHARE: f32 = {LEAF_SHARE};"),
+        format!("const SEEN: vec3<f32> = vec3<f32>({:.1}, {:.1}, {});", SEEN[0], SEEN[1], SEEN[2]),
     ];
     lines.extend([("SPINE", SPINE), ("MAST", MAST), ("HAS_SAIL", SAIL), ("OURS", OURS)].map(|(name, bit)| format!("const {name}: u32 = {bit}u;")));
     for line in lines {
@@ -387,6 +388,33 @@ fn the_card_lights_a_ship_as_its_twin_does() {
     assert!(drawn.x > inside.x * 0.99 && drawn.x < all.x * 1.01, "{} drawn; {} listed, {} of it well inside", drawn.x, all.x, inside.x);
 }
 
+/// AN EYE GETS USED TO A SHIP IT CAN SEE. In the first look (2026-12-26) every ship near by was a white patch: its sail was
+/// a hundred times brighter than white, with the eye open for the street. A ship 40 pixels wide now shows its brightest
+/// part a little over white paper; a spot keeps all its light; in between it goes down without a step; and a ship the eye is
+/// open enough for already, or one in the dark, stays as it is.
+#[test]
+fn a_ship_wide_enough_to_see_is_shown_by_its_brightest_part() {
+    let t = some_tables();
+    let mut f = frame(Vec3::new(0.6, -0.7, 0.4), 1);
+    for ship in kinds(0) {
+        let axes = axes_of(&f, &ship).transpose();
+        let sun = axes * xyz(f.sun);
+        let (lit, dark) = (shape_of(&f, &t, &ship, sun, 1.0), shape_of(&f, &t, &ship, sun, 0.0));
+        for open in [1e3, 3e4] {
+            f.eye[3] = open;
+            let brightest = |o: &Shape| (o.film / LEAF_SHARE).max(o.hull * o.sun.w).max(o.ground).max_element() * open;
+            assert!(brightest(&lit) > 2.0 * SEEN[2], "{}", brightest(&lit));
+            assert_eq!(rests_on(&f, &lit, SEEN[0]), 1.0);
+            assert!((brightest(&lit) * rests_on(&f, &lit, SEEN[1]) - SEEN[2]).abs() < 1e-3);
+            let steps: Vec<f32> = (0..=64).map(|i| rests_on(&f, &lit, i as f32)).collect();
+            assert!(steps.windows(2).all(|w| w[1] <= w[0] && w[1] > 0.5 * w[0]), "{steps:?}");
+            assert!((brightest(&dark) * rests_on(&f, &dark, 200.0) - brightest(&dark).min(SEEN[2])).abs() < 1e-3);
+        }
+        f.eye[3] = 0.1;
+        assert_eq!(rests_on(&f, &lit, 200.0), 1.0);
+    }
+}
+
 /// THE CARD'S SHAPE IS THE TWIN'S: each kind of ship in the middle of the picture, large and four pixels wide, gives it the
 /// light the twin adds up, and halfway between spot and shape the same.
 #[test]
@@ -399,8 +427,9 @@ fn the_card_draws_a_ship_as_its_twin_does() {
         let ship = Ship { facing: u32::from(ship.parts & SAIL == 0) | 20 << 2, ..ship };
         let look = ship.look();
         assert_eq!(Ship::of(look), ship);
-        for wide in [140.0f32, 12.0, 4.0] {
+        for (wide, open) in [(140.0f32, 1.0), (12.0, 1.0), (4.0, 1.0), (140.0, 100.0), (12.0, 100.0)] {
             let mut f = frame(sun, 1);
+            f.eye[3] = open;
             f.slices = [[0.0; 4]; SLICES];
             let axes = axes_of(&f, &ship).transpose();
             let shape = shape_of(&f, &t, &ship, axes * xyz(f.sun), 1.0);
@@ -408,7 +437,7 @@ fn the_card_draws_a_ship_as_its_twin_does() {
             let got = drawn_by_the_card(&gpu, &f, &t, &[look], &[[0.0, far, 0.0, 0.0, 0.0, 0.0]], None);
             assert_eq!((got.shapes, got.spots.len()), (1, usize::from(wide < 5.0)), "kind {kind}, {wide} pixels wide");
             let sky = (f.eye[2] * far).powi(2);
-            let want = added_up(&f, &shape, axes * -Vec3::Y, 300, smoothstep(10.0, 30.0, wide)) / sky;
+            let want = added_up(&f, &shape, axes * -Vec3::Y, 300, smoothstep(10.0, 30.0, wide)) * (open * rests_on(&f, &shape, wide) / sky);
             let drawn: Vec3 = got.pixels.iter().copied().sum();
             assert!((drawn - want).length() < 0.08 * want.length(), "kind {kind}, {wide} pixels wide: {drawn} against {want}");
         }

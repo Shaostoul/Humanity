@@ -28,6 +28,28 @@ pub struct Cloud {
     pub closest_m: f64,
 }
 
+/// How much of the cloud is within `r` of its middle, of 1 each: at every place it is as full as the square of 1 less the
+/// square of `r`, so it is fullest in the middle and has no edge one could see.
+fn within(r: f64) -> f64 {
+    let q = r * r;
+    r * q * (35.0 + q * (15.0 * q - 42.0)) / 8.0
+}
+
+/// The `r` that has the share `u` of the cloud within it.
+fn shell(u: f64) -> f64 {
+    let (mut low, mut high) = (0.0, 1.0);
+    // Thirty halvings of 12,500 km are a centimetre.
+    for _ in 0..30 {
+        let r = 0.5 * (low + high);
+        if within(r) < u {
+            low = r;
+        } else {
+            high = r;
+        }
+    }
+    0.5 * (low + high)
+}
+
 /// How far out a place may be: what 32-bit centimetres reach.
 const REACH_M: f64 = 2.0e7;
 /// A place that comes too close to an earlier one is thrown again, this often at most. A cloud of 160,000 with 312 km for
@@ -68,7 +90,7 @@ impl Cloud {
         self.reach_m / (self.along * self.along + 4.0).sqrt()
     }
 
-    /// How far apart `all` ships stand when each has as much room, in the densest even layers of a flat grid (cos 30 of a
+    /// How far apart `all` ships would stand if each had as much room, in the densest even layers of a flat grid (cos 30 of a
     /// cube).
     pub fn apart_m(&self, all: u32) -> f64 {
         let out = self.out_m();
@@ -91,7 +113,7 @@ impl Cloud {
             for throw in 0..THROWS {
                 let at = |k: u64| (mix(u64::from(i) + 1, &[PLACE, throw, k]) >> 11) as f64 / (1u64 << 53) as f64;
                 // A place on the shell of ship `i`: somewhere in its own share of the room, and any way from the middle.
-                let out = widest * cbrt((f64::from(i - 1) + at(1)) / f64::from(all.max(2) - 1));
+                let out = widest * shell((f64::from(i - 1) + at(1)) / f64::from(all.max(2) - 1));
                 let up = 2.0 * at(2) - 1.0;
                 let (s, c) = sin_cos(std::f64::consts::TAU * at(3));
                 let flat = (1.0 - up * up).max(0.0).sqrt();
