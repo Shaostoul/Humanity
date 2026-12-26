@@ -50,9 +50,17 @@ pub type Run = [u32; 4];
 pub fn strands(hair: &Hair, look: &Single, primitive: usize, from: usize) -> Strands {
     let mut runs = Vec::new();
     let springs = hair.strips.iter().any(|s| !s.coat && s.springs > 0);
-    let (mut wide, mut n) = (0.0, 0usize);
+    // A head's hairs are counted for its middle strip (`Strand::hairs`): a narrower one gets fewer, as many for its width.
+    // (With as many as the others, up to 64 hairs lay in the 2 mm of a stub: solid dabs at the nape, seen 2026-12-26.)
+    let width = |s: &crate::hair::HairStrip| {
+        let ring = (s.first + 2 * (s.pieces / 2)) as usize;
+        hair.points[ring].at.distance(hair.points[ring + 1].at)
+    };
+    let (wide, n) = hair.strips.iter().filter(|s| !s.coat && s.pieces > 0).fold((0.0, 0usize), |(w, n), s| (w + width(s), n + 1));
+    let wide_m = wide / n.max(1) as f32;
     for (seed, s) in hair.strips.iter().filter(|s| !s.coat && s.pieces > 0).enumerate() {
         let full = look.full.get(s.column as usize).copied().unwrap_or(1.0).clamp(0.0, 1.0);
+        let full = if s.springs == 0 { full * (width(s) / wide_m.max(1.0e-6)).min(1.0) } else { full };
         let kind = (full * 255.0).round() as u32 | if s.blunt { BLUNT } else { 0 } | s.springs.min(15) << SPRINGS_AT;
         let mut run = |a: u32, b: u32| {
             if b > a {
@@ -74,12 +82,9 @@ pub fn strands(hair: &Hair, look: &Single, primitive: usize, from: usize) -> Str
             let ends: Vec<u32> = (0..=many).map(|k| at(starts + (1.0 - starts) * k as f32 / many as f32)).collect();
             ends.windows(2).for_each(|w| run(w[0], w[1]));
         }
-        let ring = (s.first + 2 * (s.pieces / 2)) as usize;
-        wide += hair.points[ring].at.distance(hair.points[ring + 1].at);
-        n += 1;
     }
     runs.truncate(MOST_HAIR_RUNS);
-    Strands { lashes: false, primitive, springs, runs, wide_m: wide / n.max(1) as f32 }
+    Strands { lashes: false, primitive, springs, runs, wide_m }
 }
 
 #[cfg(test)]

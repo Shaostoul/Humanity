@@ -19,6 +19,8 @@ const NARROW: (f32, f32) = (0.6, 0.7);
 /// more. (As wide as the others they were loose dabs at the nape, seen 2026-12-26.)
 const STUB: f32 = 0.16;
 const STUB_M: f32 = 0.016;
+/// How far inside the hairline the coat of a trimmed style ends, millimetres.
+const COAT_ENDS_MM: f32 = 5.0;
 /// Short strips along the hairline, so that it does not start all at once.
 const FINE: u32 = 110;
 /// How many more stand where a parting meets the forehead. (Taken out of those, they left gaps at the nape, 2026-12-26.)
@@ -466,6 +468,8 @@ pub fn grow(r: &HairRecipe, style: &HairStyle, v: &HairValues, who: &Wearer) -> 
             }
             // Trimmed round the ears and at the nape: it ends where it would hang further past the hairline.
             if let Some(past) = style.past_mm {
+                // (The coat fills what lies behind the rest: past the line it is seen by itself, as solid dabs.)
+                let past = if coat { -COAT_ENDS_MM } else { past };
                 let left = |p: Vec3| within(&r.head, root.raw + (p - root.at) / size, up) + past * 0.001;
                 let (a, b) = (left(from), left(to));
                 if b < 0.0 {
@@ -852,6 +856,45 @@ mod tests {
                 let middle = |i: u32| (h.points[(s.first + i * 2) as usize].at + h.points[(s.first + i * 2 + 1) as usize].at) * 0.5;
                 let lowest = (0..=s.pieces).map(|i| inside(&r, middle(i), &plain)).fold(f32::MAX, f32::min);
                 assert!(lowest > -past - 0.003, "{}: hair hangs {:.1} mm past the hairline", style.id, -lowest * 1000.0);
+            }
+        }
+    }
+
+    /// THE COAT OF A TRIMMED STYLE ENDS UNDER THE REST (2026-12-26): it is dark and full, and up close it stays a strip where
+    /// the rest turns to single hairs; past the hairline it is seen by itself.
+    #[test]
+    fn a_trimmed_styles_coat_ends_inside_the_hairline() {
+        let (r, plain) = (recipe(), HairValues::default());
+        let mut coats = 0;
+        for style in r.styles.iter().filter(|s| s.past_mm.is_some()) {
+            let (h, _) = on_dummy(&style.id, &plain);
+            for s in h.strips.iter().filter(|s| s.coat) {
+                let middle = |i: u32| (h.points[(s.first + i * 2) as usize].at + h.points[(s.first + i * 2 + 1) as usize].at) * 0.5;
+                let lowest = (0..=s.pieces).map(|i| inside(&r, middle(i), &plain)).fold(f32::MAX, f32::min);
+                assert!(lowest > 0.0, "{}: the coat hangs {:.1} mm past the hairline", style.id, -lowest * 1000.0);
+                coats += 1;
+            }
+        }
+        assert!(coats > 100, "{coats} strips of coat looked at");
+    }
+
+    /// A NARROW STRIP HAS FEW HAIRS (2026-12-26): drawn as single hairs no strip is fuller of them for its width than the
+    /// middle one of its head, for which they are counted. As many in a stub 2 mm wide as in a strip of 25 are a solid dab.
+    #[test]
+    fn a_narrow_strip_has_few_single_hairs() {
+        let r = recipe();
+        for style in &r.styles {
+            let (h, _) = on_dummy(&style.id, &Default::default());
+            let s = crate::strands::strands(&h, &r.single, 0, 0);
+            let most = r.single.hair.hairs(r.single.levels.last().unwrap().most, s.wide_m, 0.0);
+            let covers = |hairs: f32, wide: f32| hairs * r.single.hair.thick_mm * 0.001 / wide;
+            for strip in h.strips.iter().filter(|s| !s.coat && s.springs == 0 && s.pieces > 0) {
+                let ring = (strip.first + 2 * (strip.pieces / 2)) as usize;
+                let wide = h.points[ring].at.distance(h.points[ring + 1].at);
+                let run = s.runs.iter().find(|r| r[0] == strip.first).expect("a run on every strip");
+                let hairs = most * (run[3] & 255) as f32 / 255.0;
+                let (own, middle) = (covers(hairs, wide), covers(most, s.wide_m));
+                assert!(hairs <= 1.0 || own < middle * 1.1, "{}: {hairs:.0} hairs in a strip {:.1} mm wide cover {own:.2} of it, in the middle strip {middle:.2}", style.id, wide * 1000.0);
             }
         }
     }
