@@ -12442,3 +12442,16 @@ on red, green and blue (`renderer/eye_white.rs`), and what is far brighter than 
   pixels each at 200%. Only the file picker counted the pixels itself.
 - **Fix**: the loader is told points and works out the pixels, for every page alike.
 - **Held by**: `gui::widgets::thumbnails::tests::a_picture_is_read_for_the_screens_own_pixels`.
+
+## BUG-NEW-32: short hair left a bald arch over and behind the ear (FIXED 2026-12-25, found 2026-12-25)
+
+- **Found**: by the operator, of a man in short coils on the town square: "Do you see what's wrong with the man's hair? His
+  ears? Looks like things aren't lined up right."
+- **Cause**: the hairline in `data/characters/hair.ron` passed 48 mm over the ear's top: the widest place of the skull had been
+  taken for the ear. The hair's tests grow it on a round head without ears, so none could see it. The body's painted scalp
+  ends two centimetres over the ears as well, so with the line alone mended, bare skin would have shown between the hairs.
+- **Fix**: the line passes 8 mm over the ear and comes down before and behind it; the head is painted in the hair's colour up to
+  that line, skin or painted scalp alike (`build_person`); short hair is trimmed at the line (`past_mm`), and a strip is never
+  wider than it is long.
+- **Test**: `the_hairline_goes_round_the_ear`, on the head people have, `the_head_is_painted_up_to_grown_hairs_line`
+  (src/engine/animation_look_tests.rs) and `short_hair_is_trimmed_at_the_hairline` (crates/humanity-animation/src/hair.rs).

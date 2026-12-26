@@ -222,7 +222,7 @@ it in all kinds of different ways super easily. Like long straight vs afro bushi
 A hairstyle was a finished model; there were ten, and nobody could change one. Now hair grows out of the head from a few
 numbers, so any style can be longer, curlier, fuller or parted elsewhere, and a new style is one line in a text file.
 
-- **The recipe** is `data/characters/hair.ron`: where hair grows on a head (the hairline, the ears), a table of how hair behaves
+- **The recipe** is `data/characters/hair.ron`: where hair grows on a head (the hairline), a table of how hair behaves
   from straight to tight coils (how wide a curl winds, how far it goes in one turn, whether it falls or stands, how it
   frizzes), and the styles. A style is its length on top, at the sides and at the nape, how curly it is, and where it has
   them, a parting, a fringe, a level cut or a cut to a ball. Eight so far: long and straight, long waves, ringlets, afro,
@@ -233,9 +233,14 @@ numbers, so any style can be longer, curlier, fuller or parted elsewhere, and a 
   short steps: out of the skin, the way the style combs it, bending down as fast as its curl lets it. It lies on whatever is
   under it, the head, a collar or a shoulder (which it slides off), so it fits every head, body and shirt. A strip of the
   strands' picture then follows each line and winds round it where the hair curls. Short dark strips close to the scalp
-  give the hair its depth, and small stray ones keep the hairline from starting all at once. The scalp's painted hair ends
-  in blocks, so it is cut along the recipe's own hairline and drawn as skin outside it. Between the hairs it is the
+  give the hair its depth, and small stray ones keep the hairline from starting all at once. The head is
+  painted in the hair's colour up to the recipe's own hairline and is skin outside it, whatever the body's own painted
+  scalp covers (it ends in blocks, two centimetres over the ears). Short hair is trimmed at the line, round the ears and at
+  the nape (`past_mm`). Between the hairs it is the
   skin's colour in the hair's shade, and beside a parting the hair lies close at first, so a parting is a fine line.
+- **The hairline goes round the ear** (2026-12-25): 8 mm over its top, a sideburn before it, and bare skin no further than
+  15 mm behind it. Until then it passed 48 mm over the ear, over the widest place of the skull, which left short hair with a
+  bald arch (BUG-NEW-32). The test takes the ear from the head itself: the points the ear's own slider moves.
 - **Six sliders** in the group Hair on the character page, shown while a style from the recipe is worn: length, curl, fullness,
   frizz, parting, hairline. Each is one more detail value, so others see it, and the relay clamps it.
 - **It moves** with the head, and lower down more and more with the chest, so long hair stays on the shoulders when the head

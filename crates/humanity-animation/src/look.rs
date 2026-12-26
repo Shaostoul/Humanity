@@ -1458,10 +1458,13 @@ pub fn build_person(body: &LoadedBody, base: &BodyBase, look: &LookLibrary, huma
         let size = skeleton.rest_position(head).y / body.skeleton.rest_position(head).y.max(0.1);
         crate::face::FaceRig::new(&balls, &near, corners, head, first, body.def.eyes_open_deg.to_radians(), size)
     });
-    // Grown hair has a hairline of its own: the painted scalp is cut along it, and what lies outside is drawn as skin.
+    // Grown hair has a hairline of its own, and the head is painted up to it: the painted scalp outside it is skin, and
+    // the skin inside it takes the hair's colour (the painted scalp ends in steps, two centimetres over the ears).
+    let region_of = |material: &str| body.def.regions.iter().position(|r| r.material == material);
     let line = inputs.garments.iter().any(|&g| look.garments.get(g).is_some_and(|x| x.grown.is_some())).then(|| hair_recipe::HairValues::of(inputs.detail));
-    let skin = body.def.regions.iter().position(|r| r.material == "skin").unwrap_or(0);
-    let mut bare: Vec<(Vec<SkinnedVertex>, Vec<u32>)> = Vec::new();
+    let line = line.and_then(|v| Some((v, region_of("skin")?, region_of("hair")?)));
+    let of_head: Vec<u8> = ["scalp", "head", "neck"].iter().filter_map(|r| look.shared.region(r)).collect();
+    let mut moved: Vec<(usize, Vec<SkinnedVertex>, Vec<u32>)> = Vec::new();
     g0 = 0;
     for (region, mut verts, mut indices) in prims {
         for (i, v) in verts.iter_mut().enumerate() {
@@ -1475,21 +1478,34 @@ pub fn build_person(body: &LoadedBody, base: &BodyBase, look: &LookLibrary, huma
             continue;
         }
         let material = body.def.regions.get(region).map_or_else(String::new, |r| r.material.clone());
-        if let Some(v) = line.as_ref().filter(|_| material == "hair") {
+        if let Some((v, skin, haired)) = line.as_ref().filter(|(_, skin, haired)| region == *skin || region == *haired) {
             let first = g0 - verts.len();
-            let deep: Vec<f32> = (0..verts.len()).map(|k| base.sole(first + k).map_or(1.0, |vi| crate::hair::inside(&look.hair, Vec3::from(look.shared.raw[vi as usize]), v) - HAIRED_M)).collect();
-            let (kept, out) = cut_along(&mut verts, &indices, &deep);
-            if !out.is_empty() {
-                bare.push(only_used(&verts, &out));
+            let painted = region == *haired;
+            // (Below the neck, and what follows no one point of the base, stays as it is.)
+            let on_head = |vi: &u32| painted || look.shared.regions.get(*vi as usize).is_some_and(|r| of_head.contains(r));
+            let stays = if painted { 1.0 } else { -1.0 };
+            let deep: Vec<f32> = (0..verts.len()).map(|k| base.sole(first + k).filter(on_head).map_or(stays, |vi| crate::hair::inside(&look.hair, Vec3::from(look.shared.raw[vi as usize]), v) - HAIRED_M)).collect();
+            let (inside, outside) = cut_along(&mut verts, &indices, &deep);
+            let (kept, goes, to) = if painted { (inside, outside, *skin) } else { (outside, inside, *haired) };
+            if !goes.is_empty() {
+                let (v, i) = only_used(&verts, &goes);
+                moved.push((to, v, i));
                 indices = kept;
             }
         }
         model.primitives.push(SkinnedPrimitiveData { material, vertices: verts, indices, morphs: Vec::new() });
         parts.push(Part::Region(region));
     }
-    for (vertices, indices) in bare {
-        model.primitives.push(SkinnedPrimitiveData { material: body.def.regions[skin].material.clone(), vertices, indices, morphs: Vec::new() });
-        parts.push(Part::Region(skin));
+    for (region, vertices, indices) in moved {
+        if let Some(at) = parts.iter().position(|p| *p == Part::Region(region)) {
+            let p = &mut model.primitives[at];
+            let first = p.vertices.len() as u32;
+            p.vertices.extend(vertices);
+            p.indices.extend(indices.iter().map(|k| k + first));
+        } else {
+            model.primitives.push(SkinnedPrimitiveData { material: body.def.regions[region].material.clone(), vertices, indices, morphs: Vec::new() });
+            parts.push(Part::Region(region));
+        }
     }
 
     // 4. The garments, placed on the shaped base mesh (above).
@@ -1777,8 +1793,8 @@ fn only_used(verts: &[SkinnedVertex], indices: &[u32]) -> (Vec<SkinnedVertex>, V
     (out, indices)
 }
 
-/// How far inside the hairline the scalp under grown hair takes the hair's colour (metres on the base head).
-const HAIRED_M: f32 = 0.006;
+/// How far inside the hairline the head under grown hair takes the hair's colour (metres on the base head).
+pub const HAIRED_M: f32 = 0.003;
 
 /// How far below the head joint hair begins to follow the chest, and over what length it does so altogether (metres
 /// on the base body): the ends of long hair stay on the shoulders when the head turns.

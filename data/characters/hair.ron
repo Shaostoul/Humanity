@@ -14,12 +14,11 @@
 
     // The head hair grows on, in metres on the base body (1.67 m to the crown).
     //   line     the hairline: degrees round the head (0 the middle of the forehead, 180 the nape) and its height there
+    //            (the ear is at 77 to 104 degrees and its top at 1.555: the line passes 8 mm over it, a test says so)
     //   axis_z   how far to the front the middle of the head is, for those degrees
-    //   ears     no hair where it is further out than `out`, below `below`, and between `from` and `to` front to back
     head: (
-        line: [(0, 1.619), (20, 1.622), (34, 1.621), (46, 1.608), (56, 1.592), (62, 1.572), (68, 1.552), (76, 1.556), (82, 1.603), (95, 1.608), (105, 1.600), (112, 1.572), (122, 1.538), (142, 1.508), (180, 1.492)],
+        line: [(0, 1.619), (20, 1.622), (34, 1.621), (46, 1.607), (54, 1.590), (60, 1.566), (64, 1.540), (69, 1.531), (73, 1.533), (79, 1.560), (85, 1.563), (95, 1.563), (101, 1.556), (105, 1.537), (110, 1.514), (117, 1.501), (130, 1.494), (180, 1.492)],
         axis_z: 0.045, crown: 1.667, nape: 1.492, front: 0.133, back: -0.039,
-        ears: (out: 0.074, below: 1.604, from: 0.028, to: 0.064),
     ),
 
     // SINGLE HAIRS, for whoever stands close: every strip is then drawn as hairs of their own (Settings, Graphics).
@@ -100,6 +99,7 @@
     //   flat         how close the sides are combed to the head, 0 to 1
     //   round_cm     cut to a ball instead: its radius, and its middle up and forward from the middle of the head
     //   level_m      cut straight across at this height on the base body
+    //   past_mm      trimmed as a barber does, this far past the hairline: round the ears and at the nape (left out: not)
     //   strips, coat how many strips of hair, and of the short coat close to the scalp
     styles: [
         (id: "hair_long_straight", top_cm: 52, sides_cm: 46, nape_cm: 40, part_cm: Some(0), curl: 0.0, strips: 330),
@@ -107,7 +107,7 @@
         (id: "hair_ringlets", top_cm: 34, sides_cm: 30, nape_cm: 26, part_cm: Some(-2.0), curl: 0.68, strips: 360),
         (id: "hair_afro", top_cm: 32, sides_cm: 30, nape_cm: 26, curl: 1.0, round_cm: Some((17.5, 1.5, -1.0)), strips: 1000),
         (id: "hair_short_coils", top_cm: 6.0, sides_cm: 2.6, nape_cm: 1.7, curl: 1.0, strips: 700, coat: 260),
-        (id: "hair_side_part", top_cm: 9.5, sides_cm: 3.2, nape_cm: 2.0, part_cm: Some(3.6), curl: 0.0, flat: 0.92, strips: 420, coat: 260),
+        (id: "hair_side_part", top_cm: 9.5, sides_cm: 3.2, nape_cm: 2.0, part_cm: Some(3.6), curl: 0.0, flat: 0.92, past_mm: Some(4), strips: 420, coat: 260),
         (id: "hair_bob", top_cm: 30, sides_cm: 25, nape_cm: 16, part_cm: Some(3.0), curl: 0.05, level_m: Some(1.44), strips: 320),
         (id: "hair_fringe", top_cm: 30, sides_cm: 24, nape_cm: 18, part_cm: Some(0), fringe_cm: Some(8.5), curl: 0.03, level_m: Some(1.44), strips: 340),
     ],

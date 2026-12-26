@@ -154,15 +154,6 @@ pub struct Head {
     pub nape: f32,
     pub front: f32,
     pub back: f32,
-    pub ears: Ears,
-}
-
-#[derive(Debug, Clone, PartialEq, Deserialize)]
-pub struct Ears {
-    pub out: f32,
-    pub below: f32,
-    pub from: f32,
-    pub to: f32,
 }
 
 /// What the sliders do at their ends.
@@ -277,6 +268,9 @@ pub struct HairStyle {
     pub round_cm: Option<(f32, f32, f32)>,
     #[serde(default)]
     pub level_m: Option<f32>,
+    /// How far past the hairline it is trimmed; None: it is not.
+    #[serde(default)]
+    pub past_mm: Option<f32>,
     pub strips: u32,
     #[serde(default = "coat")]
     pub coat: u32,
@@ -420,6 +414,7 @@ impl HairRecipe {
                 ("flat", h.flat, 0.0, 1.0),
                 ("round_cm", h.round_cm.map_or(10.0, |b| b.0), 5.0, 60.0),
                 ("level_m", h.level_m.unwrap_or(1.0), 0.3, 1.7),
+                ("past_mm", h.past_mm.unwrap_or(0.0), 0.0, 100.0),
                 ("strips", h.strips as f32, 1.0, 1000.0),
                 ("coat", h.coat as f32, 0.0, 600.0),
             ] {
@@ -478,6 +473,7 @@ mod tests {
         for (from, to, want) in [
             ("id: \"hair_afro\", top_cm: 32", "id: \"hair_afro\", top_cm: 0", "style hair_afro: top_cm"),
             ("side: [5, 3]", "side: [5]", "springs: side"),
+            ("past_mm: Some(4)", "past_mm: Some(-4)", "style hair_side_part: past_mm"),
             ("tip_mm: 40", "tip_mm: 400", "springs: tip_mm"),
             ("id: \"hair_wavy\"", "id: \"hair_afro\"", "style \"hair_afro\""),
             ("columns: [6, 6, 7], coat: 6", "columns: [6, 6, 8], coat: 6", "curl 1: its columns"),

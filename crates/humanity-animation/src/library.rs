@@ -882,14 +882,15 @@ impl CharacterLibrary {
     /// largest body that carries the look's base file, whole (covers hide triangles, never add
     /// any), and the largest garment of every kind, its vertices and its indices each the most any
     /// garment of that kind has (`Garment::built_size`: a two-sided garment's twice), and the largest
-    /// plate on every mount; and the painted scalp twice, which a hairline cuts in two. A person wears one garment of a kind (an outfit's slot each, then hair,
+    /// plate on every mount; and the painted scalp's points three times: a hairline cuts it and the skin round it in two (at
+    /// most 533 points more than the scalp's 514). A person wears one garment of a kind (an outfit's slot each, then hair,
     /// brows and lashes), so this is the largest dressed person; the engine plans the own-mesh pool for it, and a mesh past it
     /// (two garments of one kind, which nothing offers today) is drawn with the shared body and
     /// logged. (vertices, indices); None without the look.
     pub fn largest_own_mesh(&self) -> Option<(u32, u32)> {
         let look = self.look.as_ref()?;
         let scalp = |b: &LoadedBody| b.model.primitives.iter().filter(|p| p.material == "hair").fold((0, 0), |s, p| (s.0 + p.vertices.len(), s.1 + p.indices.len()));
-        let body = self.bodies.iter().filter(|b| b.base.is_some()).map(|b| (b.model.vertex_count() + scalp(b).0, b.model.primitives.iter().map(|p| p.indices.len()).sum::<usize>() + scalp(b).1)).fold(None, |m: Option<(usize, usize)>, (v, i)| Some(m.map_or((v, i), |(mv, mi)| (mv.max(v), mi.max(i)))))?;
+        let body = self.bodies.iter().filter(|b| b.base.is_some()).map(|b| (b.model.vertex_count() + 2 * scalp(b).0, b.model.primitives.iter().map(|p| p.indices.len()).sum::<usize>() + scalp(b).1)).fold(None, |m: Option<(usize, usize)>, (v, i)| Some(m.map_or((v, i), |(mv, mi)| (mv.max(v), mi.max(i)))))?;
         let mut kinds: Vec<(crate::look::GarmentKind, usize, usize)> = Vec::new();
         for g in &look.garments {
             let (v, i) = g.built_size();
