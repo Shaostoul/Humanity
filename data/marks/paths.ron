@@ -27,7 +27,7 @@
                 ( glow: (0.02, 0.90, 0.50), by_day: (0.72, 0.13, 0.055), share: 0.70 ),
                 ( glow: (0.45, 0.95, 0.90), by_day: (0.80, 0.42, 0.03), share: 0.30 ),
             ],
-            nits: 9.0, halves_h: 2.0, held: 0.35,
+            nits: 11.0, halves_h: 2.0, held: 0.35,
             bed: (0.34, 0.275, 0.18), bed_hides: 0.92, bed_takes: 0.7, proud: 0.22,
         ),
         (
@@ -40,7 +40,7 @@
                 ( glow: (0.00, 0.62, 0.45), by_day: (0.72, 0.10, 0.16), share: 0.60 ),
                 ( glow: (0.75, 0.95, 0.45), by_day: (0.86, 0.80, 0.62), share: 0.40 ),
             ],
-            nits: 9.0, halves_h: 2.0, held: 0.35,
+            nits: 11.0, halves_h: 2.0, held: 0.35,
             bed: (0.35, 0.285, 0.185), bed_hides: 0.92, bed_takes: 0.7, proud: 0.22,
         ),
         (
@@ -53,7 +53,7 @@
                 ( glow: (0.05, 0.28, 0.95), by_day: (0.03, 0.30, 0.40), share: 0.60 ),
                 ( glow: (0.85, 0.70, 0.98), by_day: (0.88, 0.84, 0.74), share: 0.40 ),
             ],
-            nits: 9.0, halves_h: 2.0, held: 0.35,
+            nits: 11.0, halves_h: 2.0, held: 0.35,
             bed: (0.35, 0.285, 0.19), bed_hides: 0.92, bed_takes: 0.7, proud: 0.22,
         ),
         (
@@ -66,16 +66,17 @@
                 ( glow: (0.90, 0.16, 0.10), by_day: (0.03, 0.22, 0.30), share: 0.60 ),
                 ( glow: (0.98, 0.88, 0.60), by_day: (0.88, 0.82, 0.66), share: 0.40 ),
             ],
-            nits: 9.0, halves_h: 2.0, held: 0.35,
+            nits: 11.0, halves_h: 2.0, held: 0.35,
             bed: (0.36, 0.285, 0.18), bed_hides: 0.92, bed_takes: 0.7, proud: 0.22,
         ),
     ],
     // HOW BRIGHTLY WHICH STREETS GLOW, stones and grass: all of it round the eight town centres of a ring, and softer the further off.
     //   quiet      how much of it is left far from any of them
-    //   reach_m    how far a centre's light reaches: so far off a good third of what is lost beyond is still there
-    //   differs    how much dimmer than that a street may be by its own number, so that no two are quite alike. A town's own
-    //              Main Street is not
-    shines: ( quiet: 0.35, reach_m: 350.0, differs: 0.4 ),
+    //   reach_m    how far a centre's light reaches: at this distance a good third of the difference is left. On a town's own Main
+    //              Street it reaches twice as far
+    //   differs    how much dimmer than that a street may be far from the centres, from one stretch between two crossings to
+    //              the next, so that no two are quite alike. A town's own Main Street is not
+    shines: ( quiet: 0.3, reach_m: 420.0, differs: 0.7 ),
     // THE SIDEWALKS, by the kind of street: Main (a town's own Main Street, 11.5 m across), Avenue (the others that run along
     // the ring, 7.5 m across) and Round (they run round it, 6 m across). What each is laid in, from edge to edge, is
     // data/ship/streets.ron: move a sidewalk or a road there and its rows here go with it. middle_m is how far across the

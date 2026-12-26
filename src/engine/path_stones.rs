@@ -66,7 +66,8 @@ pub struct Color {
 }
 
 /// How brightly the streets glow, the file's `shines`: all of it round a town's centre, and `quiet` of it far from one; `reach_m`
-/// off a good third of the way back is left; and a street that is no town's own is up to `differs` dimmer than that by its number.
+/// off a good third of the difference is left, on a town's own street twice as far; and far from the centres any other street is up to
+/// `differs` dimmer, from one stretch between two crossings to the next.
 #[derive(Debug, Clone, Copy, PartialEq, Deserialize)]
 #[serde(deny_unknown_fields)]
 pub struct Shines {
@@ -94,10 +95,22 @@ impl Shines {
     /// 0 to 1: `path_lively` of the shader.
     pub fn lively(&self, g: &RingGrid, street: Street, (row, path): (i64, i64), (along, round): (f64, f64)) -> f32 {
         let group = g.ways_round().group();
-        let off = [along - centre_m(g), round - (round / group).round() * group].map(|v| (v / f64::from(self.reach_m)) as f32);
-        let number = if street.runs_along() { (path.rem_euclid(g.blocks as i64) as i32, 29) } else { (row as i32, 53) };
-        let dimmer = if street == Street::Main { 0.0 } else { self.differs * lattice_hash(number.0, number.1) };
-        (self.quiet + (1.0 - self.quiet) * (-off[0] * off[0] - off[1] * off[1]).exp()) * (1.0 - dimmer)
+        // A town's own shines twice as far along it, and is as bright all the way as its number does not matter.
+        let own = street.runs_along() && g.ways_round().is_town(path);
+        let off = [(along - centre_m(g)) * if own { 0.5 } else { 1.0 }, round - (round / group).round() * group].map(|v| (v / f64::from(self.reach_m)) as f32);
+        let blocks = g.blocks as i64;
+        // Its number, how far along it in stretches (whole in the middle of one), and the kind of street.
+        let (number, at, kind) = if street.runs_along() {
+            (path.rem_euclid(blocks), (along - g.round_path_x(0) - g.round_path_m / 2.0) / g.pair_pitch_m, 29)
+        } else {
+            (row, g.ways_round().evened(round) / g.block_pitch_m, 53)
+        };
+        let at = at - 0.5;
+        let dim = |n: i64| lattice_hash((number * 1024 + if kind == 53 { n.rem_euclid(blocks) } else { n }) as i32, kind);
+        let (first, past) = (at.floor() as i64, (at - at.floor()) as f32);
+        let dim = dim(first) + (dim(first + 1) - dim(first)) * past * past * (3.0 - 2.0 * past);
+        let quiet = self.quiet * (1.0 - if own { 0.0 } else { self.differs * dim });
+        quiet + (1.0 - quiet) * (-off[0] * off[0] - off[1] * off[1]).exp()
     }
 }
 
@@ -328,13 +341,14 @@ const KIND_ROWS: usize = 4 + 4 * COLORS;
 /// The glowing part of a tuft a metre tall, square metres of one side of its blades, each as bright as `grass_tip` of the
 /// shader makes it at its height: a test adds it up from the tuft that is drawn.
 const TIP_AREA: f32 = 0.09;
-/// The shader's PATH_HALO, PATH_HALO_WIDE, PATH_BED, PATH_DIM and PATH_GAPS: a test compares the light the shader makes with what
+/// The shader's PATH_HALO, PATH_HALO_WIDE, PATH_BED, PATH_DIM, PATH_GAPS and PATH_LOOSE: a test compares the light the shader makes with what
 /// these add up to.
 const HALO: f32 = 0.3;
 const HALO_WIDE: f32 = 0.15;
 const BED: f32 = 0.18;
 const DIM: f32 = 0.14;
 const GAPS: f32 = 0.032;
+const LOOSE: f32 = 0.38;
 
 /// How much is left at `hour` (a 24-hour dial) of a glow that the day fills, 0 to 1: all while the day's light falls on it, then
 /// down to `held` of it, half of the way every `halves_h`, and there until the next day fills it.
@@ -398,9 +412,10 @@ impl Stones {
         let all: Vec<Stone> = (0..N * N).map(|i| {
             let c = ((i % N) as i32, (i / N) as i32);
             let (look, nudge, shape, corner, glows) = (two(c, (101, -37)), two(c, (3, 71)), two(c, (-59, 211)), two(c, (17, -9)), two(c, (13, 401)));
+            let r = 0.5 / self.cell_m * (self.stone_m.0 + (self.stone_m.1 - self.stone_m.0) * look[0].powf(0.65));
             Stone {
-                at: nudge.map(|v| 0.5 + (v - 0.5) * 0.5),
-                r: 0.5 / self.cell_m * (self.stone_m.0 + (self.stone_m.1 - self.stone_m.0) * look[0].powf(0.65)),
+                at: nudge.map(|v| 0.5 + (v - 0.5) * 2.0 * LOOSE.min(0.85 - r)),
+                r,
                 squash: 0.7 + 0.3 * shape[0],
                 turn: (shape[1] * std::f32::consts::TAU).sin_cos(),
                 corner: corner.map(|v| v - 0.5),

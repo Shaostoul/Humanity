@@ -33,7 +33,7 @@
 const PATH_HEAD: u32 = 3u;
 const PATH_RING: u32 = 5u;
 // The light a stone throws on the bed: how bright beside its own, how far it reaches (in squares), and how much
-// of all the light the bed takes up and spreads. path_stones.rs has these numbers too, down to PATH_GROUPS.
+// of all the light the bed takes up and spreads. path_stones.rs has these numbers too, down to PATH_LOOSE.
 const PATH_HALO: f32 = 0.3;
 const PATH_HALO_WIDE: f32 = 0.15;
 const PATH_BED: f32 = 0.18;
@@ -45,14 +45,16 @@ const PATH_EASE: f32 = 0.1;
 // Where two stones would lie over each other the ground is shared out between them, with this much sand on each side, in
 // squares; and so many take after the others in their square of two by two, so that they lie in twos, threes and fours.
 const PATH_GAPS: f32 = 0.032;
+// The smallest stones lie up to PATH_LOOSE from their squares' middles, both ways.
 const PATH_GROUPS: f32 = 0.6;
+const PATH_LOOSE: f32 = 0.38;
 // The regular patterns' bands lie 0.93 m times these apart: the swirls', the waves'. A whorl stands so many times the first
-// from the next and is gone from the one to the other of the last two. Closer together, a view would be full of strong stripes
+// from the next, and its arm's last turn ends over the last two's angle past its middle. Closer together, a view would be full of strong stripes
 // (a test looks at them, and denser ones failed it).
 const PATH_SIZE: f32 = 0.8;
 const PATH_WAVES: f32 = 1.2;
 const PATH_GAP: f32 = 6.6;
-const PATH_WHORL: vec2<f32> = vec2<f32>(1.3, 2.0);
+const PATH_WHORL: vec2<f32> = vec2<f32>(0.95, 1.5);
 // A sunflower or a mandala again every so many times half the sidewalk's width.
 const PATH_HEADS: f32 = 5.0;
 
@@ -158,14 +160,14 @@ fn path_pattern(pattern: u32, p: vec2<f32>, half: f32, wide: vec2<f32>, second: 
     let size = select(PATH_WAVES, PATH_SIZE, pattern == 1u);
     let q = p / size;
     // What is left between the bands' own, on average and where a whorl ends.
-    let mean = select(0.372, 0.36, pattern == 1u);
+    let mean = select(0.374, 0.385 + (0.95 - half) * 0.12, pattern == 1u);
     var loose = mean;
     var there = 1.0;
     var phase = 0.0;
     var fine = max(wide.x, wide.y);
     if (pattern == 1u) {
-        // Swirls: the nearest whorl's one arm, a turn further out each round, and not quite true. From each a ribbon runs to
-        // the next, with loose stones beside it.
+        // Swirls: the nearest whorl's one arm, a turn further out each round, and not quite true. It ends where a ribbon leaves
+        // it for the next whorl, with loose stones beside it.
         let j = floor(q.y / PATH_GAP);
         var near = 1.0e9;
         var d = vec2<f32>(0.0);
@@ -181,12 +183,14 @@ fn path_pattern(pattern: u32, p: vec2<f32>, half: f32, wide: vec2<f32>, second: 
             }
         }
         let waver = value_noise(vec2<f32>(q.x * 0.9 + 7.0, q.y * 0.55)) + value_noise(vec2<f32>(q.x * 2.1 + 3.0, q.y * 1.3)) * 0.5 - 0.75;
-        there = 1.0 - smoothstep(PATH_WHORL.x, PATH_WHORL.y, sqrt(near));
         let lap = q.y / PATH_GAP * 3.1415927;
         let bend = 1.05 * 3.1415927 / PATH_GAP * cos(lap);
         let aside = q.x - 1.05 * sin(lap) - 0.1 * (value_noise(vec2<f32>(q.y * 0.8 + 3.0, 1.5)) - 0.5);
         loose = max(1.0 - smoothstep(0.13, 0.3, abs(aside) / sqrt(1.0 + bend * bend)), 0.22 * (0.5 + value_noise(vec2<f32>(p.x / 0.45 + 31.7, p.y / 1.1))));
-        phase = sqrt(near) * 6.756 - atan2(d.y, d.x) * hand + 0.6 * waver;
+        let way = atan2(d.y, d.x) * hand;
+        phase = sqrt(near) * 6.756 - way + 0.6 * waver;
+        // The arm's last turn begins beside the sidewalk, where nobody sees it.
+        there = 1.0 - smoothstep(PATH_WHORL.x, PATH_WHORL.y, phase - select(1.0, 2.0, way < -0.6) * 6.2831853);
     } else {
         // Waves: long bands that sway from side to side.
         phase = (q.x + 0.45 * sin(q.y * 1.178) + 0.2 * sin(q.y * 2.88 + 1.0)) * 6.756;
@@ -257,8 +261,10 @@ fn path_light(m: PathMix, share: f32, at: vec2<f32>, dx_at: vec2<f32>, dy_at: ve
             let has = clamp((share + min(share, PATH_EASE * 0.5) - h) / PATH_EASE, 0.0, 1.0);
             let look = path_two(lattice_hash(c + vec2<i32>(101, -37)));
             let nudge = path_two(lattice_hash(c + vec2<i32>(3, 71))) - 0.5;
-            from_mid[k] = on - (vec2<f32>(here) + 0.5 + nudge * 0.5);
-            big[k] = 0.5 / cell * mix(size.y, size.z, pow(look.x, 0.65)) * sqrt(has);
+            // The smaller, the looser, and none reaches further than the four are looked up.
+            let r = 0.5 / cell * mix(size.y, size.z, pow(look.x, 0.65));
+            from_mid[k] = on - (vec2<f32>(here) + 0.5 + nudge * (2.0 * min(PATH_LOOSE, 0.85 - r)));
+            big[k] = r * sqrt(has);
             whole[k] = has;
             let strewn = h < m.thin + min(m.thin, PATH_EASE * 0.5) - PATH_EASE * 0.5;
             color[k] = path_color(m, strewn, path_two(lattice_hash(g + vec2<i32>(307, 17))));
@@ -438,10 +444,17 @@ fn path_streets(about: vec4<f32>, on: vec4<f32>, at: vec2<f32>) -> PathStreets {
 }
 
 // How brightly a street shines, 0 to 1, so far `off` the middle of its town's centre: all of it there, further off down to what
-// `how` leaves of it. `own`: a town's own, the others each a little less by its number `street`.
-fn path_lively(how: vec4<f32>, off: vec2<f32>, own: bool, street: vec2<i32>) -> f32 {
-    let far = off / how.z;
-    return mix(how.y, 1.0, exp(-dot(far, far))) * (1.0 - select(how.w * lattice_hash(street), 0.0, own));
+// `how` leaves of it, from stretch to stretch more or less. A town's `own` shines twice as far. `street`: its number; how far
+// along it, in stretches; and after how many it comes round again (0: never).
+fn path_lively(how: vec4<f32>, off: vec2<f32>, own: bool, street: vec3<f32>) -> f32 {
+    let far = off * select(vec2<f32>(1.0), vec2<f32>(0.5, 1.0), own) / how.z;
+    let first = floor(street.y);
+    let past = street.y - first;
+    let two = vec2<f32>(first, first + 1.0);
+    let n = vec2<i32>(select(two, two - floor(two / max(street.z, 1.0)) * street.z, street.z > 0.0)) + vec2<i32>(i32(street.x) * 1024);
+    let kind = select(29, 53, street.z > 0.0);
+    let dim = mix(lattice_hash(vec2<i32>(n.x, kind)), lattice_hash(vec2<i32>(n.y, kind)), past * past * (3.0 - 2.0 * past));
+    return mix(how.y * (1.0 - select(how.w * dim, 0.0, own)), 1.0, exp(-dot(far, far)));
 }
 
 // `base` with the sidewalk that lies here, what its stones send out and how they lean. `flat_n` is the mesh's own
@@ -514,7 +527,11 @@ fn path_stones(p: vec3<f32>, flat_n: vec3<f32>, view: vec3<f32>, dx: vec3<f32>, 
             var stones = PathMix(vec2<u32>(top) + vec2<u32>(vec2<f32>(town.x, beside.x)), 0.5 * smoothstep(0.2, 0.5, abs(place - t)), 0.0, town.z);
             let bed = mix(path_row(stones.kinds.x + 1u), path_row(stones.kinds.y + 1u), stones.next);
             let how = path_row(stones.kinds.x + 2u);
-            let lively = path_lively(shines, centre, near.own && runs_along, select(vec2<i32>(i32(which.x), 53), vec2<i32>(i32(block), 29), runs_along));
+            let lively = path_lively(shines, centre, near.own && runs_along, select(
+                vec3<f32>(which.x, near.nth.w + near.block / near.apart.y, more.x),
+                vec3<f32>(block, near.nth.z + near.stretch / near.apart.x, 0.0),
+                runs_along,
+            ));
             let sent_before = out.sends;
             let seed = vec2<i32>(i32(which.x), i32(block));
             for (var j = u32(paints.x); j < u32(paints.y); j = j + 4u) {

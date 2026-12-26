@@ -75,8 +75,8 @@ everything looks stunning."
 - **Towns differ, and run into each other.** Each ring has eight towns, and each is dealt a pattern and a tint by its number,
   never its neighbor's. Toward the next town more and more stones have that one's colors, half of them where the two meet.
 - **The town centres shine** (`shines`): from high up the streets glow unevenly, as a city does. All of the light is round the
-  eight centres, about a third far from them, and no two quiet streets have quite the same. The grass beside them does as the
-  stones do.
+  eight centres and along their own Main Streets, less than a third far from them, and there it differs from one stretch between
+  two crossings to the next. The grass beside them does as the stones do.
 - **Three distances, one light.** Near, each stone is drawn, never narrower than a pixel and as much dimmer. Further,
   where a square is smaller than a pixel, the pixel takes the average of its stones and a chance of being brighter or
   dimmer, less of it the more stones it holds, and none past about 100 m. Far, where a sidewalk is thinner than a pixel, the
@@ -90,7 +90,7 @@ everything looks stunning."
   grains and is darker right beside a stone, so that the stones sit in it.
 - **No strong stripes.** Swirls, waves and rows of flowers are light and dark bands, and more than five clear pairs over
   more than 40% of the view can harm some people ([the finding](../reference/findings/2026-12-23-flash-and-pattern-limits.md), B5). So
-  whorls stand apart with a ribbon from each to the next, the waves are 1.1 m wide and the flowers 4.8 m apart. By day and by
+  whorls stand apart with a ribbon from each one's arm to the next, the waves are 1.1 m wide and the flowers 4.8 m apart. By day and by
   night, with one sidewalk in view or both of a street, they then stay under the limit from every height, also on a wide
   screen (33% at the worst, which is both sidewalks from 9 m up); over a whole street they would not. A test looks, and nothing
   flashes or moves. From high up the streets are thin lines far apart, a fiftieth of the ground, and uneven.

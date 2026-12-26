@@ -123,7 +123,7 @@ fn the_shipped_file_reads_and_a_broken_one_says_why() {
         ("by_day: (0.80, 0.42, 0.03), share: 0.30", "by_day: (0.80, 0.42, 0.03), share: 0.60", "shares"),
         ("id: \"meadow\"", "id: \"aqua\"", "twice"),
         ("by_day: (0.80, 0.42, 0.03), share: 0.30", "by_day: (8.0, 0.42, 0.03), share: 0.30", "by_day"),
-        ("quiet: 0.35", "quiet: 1.35", "shines: quiet"),
+        ("quiet: 0.3,", "quiet: 1.3,", "shines: quiet"),
         ("middle_m: 10.5, wide_m: 1.9", "middle_m: 10.5, wide_m: 0.0", "wide_m"),
         ("    towns: 8,", "    towns: 0,", "towns"),
         ("stones: \"violet\", pattern: Drifts", "stones: \"gravel\", pattern: Drifts", "gravel"),
@@ -422,13 +422,17 @@ fn the_same_stones(plan: &ShipPlan, day: &Sunline, p: &Paths, kind: Street, path
         assert_eq!(floor_at(&ev, &here, along - a, to(round + f64::from(w.wide_m)), 0.004).0, [0.0; 3], "the road has none");
         (0..SPOTS).map(|i| floor_at(&ev, &here, along - a + 0.013 * f64::from(i), to(round + 0.007 * f64::from(i)), 0.004)).collect()
     }).collect();
+    // The brightest spot, and the furthest that two of them are from each other in color.
+    let most = |of: &dyn Fn(&([f32; 3], [f32; 3])) -> [f32; 3]| [0, 1, 2].map(|k| told[0].iter().map(|s| of(s)[k]).fold(0.0f32, f32::max));
+    let (bright, strong) = (most(&|s| s.0), most(&|s| s.1));
     for i in 0..SPOTS as usize {
         let near = told[0][i];
-        lit += u32::from(near.0[1] > 0.3 * p.stones[0].rows(1.0)[4][1] * 0.35 * p.shines.quiet);
-        // 431 m off, a number of 32 bits still tells a spot to a tenth of a millimetre.
+        lit += u32::from(near.0[1] > 0.3 * bright[1]);
+        // 431 m off, a number of 32 bits still tells a spot to a tenth or two of a millimetre: a tenth of the way over a stone's
+        // edge, which is as wide as a pixel is here.
         for k in 0..3 {
-            assert!((near.0[k] - told[1][i].0[k]).abs() < 0.12 * near.0[k].max(1.0e-4), "spot {i}: {near:?} and {:?}", told[1][i]);
-            assert!((near.1[k] - told[1][i].1[k]).abs() < 0.03, "spot {i}: {near:?} and {:?}", told[1][i]);
+            assert!((near.0[k] - told[1][i].0[k]).abs() < 0.15 * bright[k], "spot {i}: {near:?} and {:?}", told[1][i]);
+            assert!((near.1[k] - told[1][i].1[k]).abs() < 0.15 * strong[k], "spot {i}: {near:?} and {:?}", told[1][i]);
         }
     }
     assert!(lit > 3, "the spots have stones among them: {lit}");
@@ -493,9 +497,11 @@ fn the_ground_shines_as_the_tufts_do() {
     assert_eq!(sends(40.0, 12.0), [0.0; 3], "nothing glows at noon");
     let far = sends(40.0, 0.0);
     let nits = light::luminance(far) * light::LUX_PER_UNIT;
-    let want = glow.nits * (1.0 - (-grass.leaf()).exp());
+    // As much of it as the street has there, so far from its town's centre.
+    let lively = p.shines.lively(g, Street::Main, (5, 8), (planted, round));
+    let want = glow.nits * (1.0 - (-grass.leaf()).exp()) * lively;
     assert!((nits / want - 1.0).abs() < 0.02, "{nits} nits from far above, not {want}");
-    assert!(nits > 0.03 * glow.nits, "enough to be seen: {nits}");
+    assert!(nits > 0.03 * glow.nits * lively, "enough to be seen: {nits}");
 }
 
 /// A TUFT GLOWS AND A LAWN DOES NOT. What says how bright a tuft's tips are says of a lawn how far its patch has come or gone, so
@@ -818,7 +824,8 @@ fn no_pattern_fills_the_view_with_strong_stripes() {
 }
 
 /// THE TOWN CENTRES SHINE, and the quiet streets less: by the centre of a town its own street has all of the light, halfway to the
-/// next town another has little more than the file's `quiet` of it, and no two of those are quite alike.
+/// next town another has little more than the file's `quiet` of it, and no two stretches of those are quite alike. The grass, which
+/// asks Rust, and the stones, which ask the shader, agree.
 #[test]
 fn the_town_centres_shine() {
     let (plan, p) = (the_plan(), shipped());
@@ -828,21 +835,32 @@ fn the_town_centres_shine() {
     let how = [0.0, p.shines.quiet, p.shines.reach_m, p.shines.differs];
     let town = g.blocks as i64 / i64::from(p.towns);
     let mut quiet = Vec::new();
-    for (path, along) in [(0, 0.0), (0, 400.0), (1, 60.0), (3, 60.0), (4, -200.0), (5, 60.0), (60, 60.0)] {
+    for (path, along) in [(0, 0.0), (0, 400.0), (1, 60.0), (3, 60.0), (4, -200.0), (4, 0.0), (4, 200.0), (5, 60.0), (60, 60.0)] {
         let kind = if g.ways_round().is_town(path) { Street::Main } else { Street::Avenue };
         let at = (centre_m(g) + along, g.ways_round().path(path).0);
         let here = p.shines.lively(g, kind, (4, path), at);
-        let from = v2(along as f32, (at.1 - (path as f64 / town as f64).round() * g.ways_round().group()) as f32);
-        let args = vec![Value::vec(&how), from, Value::Bool(kind == Street::Main), Value::Vector(vec![Value::I32(path as i32), Value::I32(29)])];
+        let off = v2(along as f32, (at.1 - (path as f64 / town as f64).round() * g.ways_round().group()) as f32);
+        // How many stretches along it, whole in the middle of one.
+        let stretch = (at.0 - g.round_path_x(0) - g.round_path_m / 2.0) / g.pair_pitch_m - 0.5;
+        let args = vec![Value::vec(&how), off, Value::Bool(kind == Street::Main), Value::vec(&[path as f32, stretch as f32, 0.0])];
         let shown = ev.call("path_lively", args).expect("path_lively runs").floats().unwrap()[0];
         assert!((shown - here).abs() < 1.0e-3, "path {path}, {along} m from the centre: the shader has {shown}, not {here}");
         if (path, along) == (0, 0.0) {
             assert!(here > 0.99, "a town's own street by its centre: {here}");
         }
         if (3..=5).contains(&path) {
-            assert!((p.shines.quiet * (1.0 - p.shines.differs)..p.shines.quiet * 1.3).contains(&here), "path {path}, between two towns: {here}");
+            assert!((p.shines.quiet * (1.0 - p.shines.differs)..p.shines.quiet * 1.4).contains(&here), "path {path}, between two towns: {here}");
             quiet.push(here);
         }
+    }
+    // Streets round the ring, whose stretches come round again: the last goes over into the first.
+    for (row, blocks) in [(3, 2.5), (3, 3.2), (9, g.blocks as f64 - 0.3)] {
+        let round = g.ways_round().from_evened(blocks * g.block_pitch_m);
+        let here = p.shines.lively(g, Street::Round, (row, 0), (centre_m(g) + 900.0, round));
+        let off = v2(900.0, (round - (round / g.ways_round().group()).round() * g.ways_round().group()) as f32);
+        let args = vec![Value::vec(&how), off, Value::Bool(false), Value::vec(&[row as f32, blocks as f32 - 0.5, g.blocks as f32])];
+        let shown = ev.call("path_lively", args).expect("path_lively runs").floats().unwrap()[0];
+        assert!((shown - here).abs() < 1.0e-3, "street {row} round the ring, {blocks} blocks on: the shader has {shown}, not {here}");
     }
     assert!(quiet.iter().all(|a| quiet.iter().filter(|b| *a == **b).count() == 1), "{quiet:?}");
 }
