@@ -3,7 +3,8 @@
 **The whole project in one read: what it is, why it exists, every part and how the parts fit, and
 where it stands.** Written for anyone who wants the full picture before the detail: a newcomer, a
 partner, a reviewer, a contributor or an AI. Each section ends with the document that holds the
-detail. Checked against the repository on 2026-12-17; when a part changes enough that a line here is
+detail. Checked against the repository on 2026-12-17 (the ship's stores and the languages on
+2026-12-26); when a part changes enough that a line here is
 wrong, fix the line in the same change.
 
 ## In one paragraph
@@ -75,10 +76,12 @@ crew, and you help in whatever way you enjoy. More: [The Fleet](user/story/the_f
 [What Is Made Up in This Game](user/story/what_is_made_up_in_this_game.md).
 
 **What you do.** About ninety activities, each a hands-on way to meet a need: farming (one crop
-model grows every crop), keeping animals, cooking, crafting, trading, building, wiring and plumbing a
+model grows every crop), keeping animals, cooking, crafting, building, wiring and plumbing a
 home, driving ground vehicles, looking after your body (its vitals on real-scale meters), training
 90 skills in 11 families, and survival quests that teach the real procedure. None is compulsory: you
-can buy the result instead, automate it, share it with a group, or let it run in the background.
+can take what you need from the ship's stores instead, automate it, share it with a group, or let it
+run in the background. There is no money in the game: nothing has a price, and what you do not need
+you give back.
 More: [activities.md](design/activities.md).
 
 **The world.** A real solar system with every body at its true position, and Earth at true scale
@@ -152,7 +155,9 @@ More: [What Is Protected, and What Is Not](user/what_is_protected.md),
   there. More: [infinite-of-x.md](design/infinite-of-x.md).
 - **One source of words.** The words on every screen come from one file, `data/i18n/en.json`, and the
   longer texts (the dictionary, the how-tos, the Library) from data files beside it, so the app can
-  be translated. What a server answers ("You are muted") is still written in its own code. Every
+  be translated. AI has translated all of the app into Simplified Chinese, and into Spanish what
+  somebody new meets first (the first start, chat, settings, the home, first aid); a line a language
+  does not have yet shows in English. What a server answers ("You are muted") is still written in its own code. Every
   control explains itself in plain words, and jargon is linked to the dictionary.
 - **Open licences.** Code under the GNU AGPL 3.0 or later, the Library and documents under CC BY-SA
   4.0, the game data and the Accord in the public domain (CC0 1.0). More:

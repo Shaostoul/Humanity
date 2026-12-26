@@ -45,7 +45,7 @@ medicine (it names only what not to give).
 guide says 911, call your own number for the ambulance, the fire service
 or the police. [First Aid Until Help
 Arrives](first_aid_until_help_arrives.md) lists them for Hong Kong, Macao,
-mainland China, Singapore and Taiwan.
+mainland China, Singapore, Taiwan and most Spanish-speaking countries.
 
 ## The short version
 

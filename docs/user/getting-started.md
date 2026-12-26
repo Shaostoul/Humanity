@@ -7,7 +7,8 @@ questions, who, what, when, where, why, and how, so you can start with confidenc
 Settings > Account's Recovery through trusted people, Settings > Privacy's Pictures on mobile data,
 Settings > Notifications' Stay connected while HumanityOS is closed) are where it says.*
 
-(Finding your way around and the icon beside the clock checked against the code on 2026-12-16, and
+(Finding your way around and the icon beside the clock checked against the code on 2026-12-16, Play's
+pages on 2026-12-26, and
 the four corners again on 2026-12-23: the page each corner opens, the icons in a column down the
 side from it, the tabs of the pages that share a button, the language button and the bell beside the
 WIP badge, and System's **More** with each page's help and the choice of top bar in it (`data/gui/navigation.json`, `src/gui/pages/menu/`,
@@ -124,9 +125,9 @@ Everything in HumanityOS sits in one of four groups:
 - **Society**: you and other people. Chat, groups and organisations, rules and votes, and
   HumanityOS itself.
 - **Play**: the game, in four pages. **Avatar** is you: your character, the way into the world, what
-  you wear and carry, your skills, quests and crafting. **Your home** is your home there, with its
-  storage, garden, mining and vehicles. **Colony** is the place your home stands in, and **Market** is
-  where players trade game items.
+  you wear and carry, your skills and your quests. **Your home** is your home there, with its
+  storage, garden, mining and vehicles. **Workshop** is where you make things. **Colony** is the place
+  your home stands in.
 - **System**: how the app itself works. Its settings, the servers you run, and the developer's
   tools.
 

@@ -1062,10 +1062,12 @@ admins are volunteers, not police.", and the outside lines show too (10e-ii).
 
 ### 10e-ii. Help outside this server, in the report dialog (2026-10-10)
 
-The per-country lines (section 8.3) come from two dated findings:
-`docs/reference/findings/2026-10-09-outside-help-lines.md` (18 countries) and, since 2026-12-23,
+The per-country lines (section 8.3) come from three dated findings:
+`docs/reference/findings/2026-10-09-outside-help-lines.md` (18 countries), since 2026-12-23
 `docs/reference/findings/2026-12-23-emergency-and-crisis-lines.md` (Hong Kong, Macao, mainland China,
-Singapore and Taiwan: their emergency numbers only, so their `child_report` is null). The data is
+Singapore and Taiwan) and, since 2026-12-25,
+`docs/reference/findings/2026-12-25-emergency-numbers-spanish-speaking-countries.md` (Argentina to
+Venezuela, 14 countries). The last two have emergency numbers only, so their `child_report` is null. The data is
 `data/safety/outside_help.json`: `researched` (the date the oldest numbers were checked), `default` (for any country not listed:
 `emergency_text` instead of a number, and the INHOPE list for child reports), and `countries`, each
 `{code, name, emergency, also?, child_report (or null), note?, source}`. Both clients read it

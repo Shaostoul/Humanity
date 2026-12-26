@@ -878,7 +878,7 @@ quorums are not built.
 | Where it is deployed | United States: two servers, united-humanity.us and public.guide, both run by the maintainer, linked to each other. Desktop downloads for Windows, macOS and Linux, and an Android app, reach anyone. (The form asks for countries from a list; this is the note behind the choice.) |
 | Who else uses it | No organisation has adopted it yet. Say so. |
 | Designed for other languages? | Yes. Every word in both apps comes from a language file by key (`data/i18n/en.json`), and a missing word falls back to English. |
-| Available languages | English. Spanish, French, Chinese and Japanese files exist, with 37 phrases each against 8,836 in English (every key in `data/i18n/en.json`, counted 2026-11-27; the 7,492 of 2026-11-20 was counted another way, not recorded), so list English only. |
+| Available languages | English. Spanish, French, Chinese and Japanese files exist, with 37 phrases each against 8,836 in English (every key in `data/i18n/en.json`, counted 2026-11-27; the 7,492 of 2026-11-20 was counted another way, not recorded), so list English only. Since then (checked 2026-12-26): AI has translated all of the app into Simplified Chinese and, into Spanish, what somebody new meets first; no native speaker has checked either all through. A renewal can list Chinese, and Spanish as partly translated. |
 | Programmes | Yours to answer. |
 | Highlights | The devlog, one card per release: https://united-humanity.us/devlog. The Library: https://united-humanity.us/library. The releases: https://github.com/Shaostoul/Humanity/releases. The mission: https://united-humanity.us/mission. |
 
@@ -933,7 +933,8 @@ Update this file in the same piece of work when any of these lands: a change to 
 hide and keep or the owner role (9b); a report's retention for the child-danger reason (9b);
 forward secrecy for private messages, or an independent security audit (9a); a change to the code
 of conduct (9c); the phone app growing (the 3D world, an app store) or an iOS app (the general page
-and 4); a new release platform or a change to the Windows DLLs (3 and 4); or a second language.
+and 4); a new release platform or a change to the Windows DLLs (3 and 4); or a language finished or
+checked by a native speaker.
 Done and recorded above: the NIST conformance tests (8), the wallet key's own derivation (9a), the
 Windows DLLs' notice (3 and 4), the code of conduct (9c), the owner set in the app (9b) and the
 Android app (4). Before a renewal, re-read the standard and the form's questions: the DPGA changes
