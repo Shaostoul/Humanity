@@ -222,6 +222,8 @@ fn at_the_largest_size_the_way_back_is_on_every_window() {
             let least = if phone { 44.0 } else { 24.0 };
             assert!(r.width() >= least - 0.5 && r.height() >= least - 0.5, "{what}: large enough to press: {r:?}");
         }
+        let all = b.ctx.data(|d| d.get_temp::<Place>(Id::unique(PLACE_ID))).expect("the panel is open").all;
+        assert!(window.contains_rect(all), "{what}: the whole panel, its last line too: {all:?}");
         b.click(b.at(part_id("100%")).expect("100%").center());
         assert_eq!(b.percent(), 100.0, "{what}: one press back");
     }
