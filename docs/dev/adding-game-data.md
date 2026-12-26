@@ -135,13 +135,13 @@ an unsourced number is a bug.
    plant can be sown outside Creative. Model both on the turnip rows (`vegetable_turnip_0`,
    `seed_turnip_0`).
 
-3. **The visual recipe.** Add a `"kohlrabi"` entry to `data/plants_visual.ron`. This is the full 3D
-   appearance, no model file needed: `crates/humanity-terrain/src/plant_mesh.rs` turns the numbers
-   into a procedural mesh at any growth stage (forms: `rosette | herb | vine | tree | bulb |
-   bromeliad`; an unknown form falls back to rosette). Without an entry the plant still renders, as
-   a generic rosette or herb varied by its id (`generic_visual`, `plant_mesh.rs:84`). Copy a nearby
-   entry and tune `height_m`, colours, `flower_at`/`fruit_at`. This file reloads live: save it with
-   the game running and the plants regenerate.
+3. **Its look.** Add a `"kohlrabi"` entry to `crops` in `data/plants_visual.ron`. This is the full 3D
+   appearance, no model file needed: `crates/humanity-terrain/src/crop_mesh.rs` builds the plant from
+   its parts (stems, vines, leaves, flowers, fruit) at any growth stage. The comment above `crops`
+   explains every number. Copy the crop most like yours and tune it. Without an entry the plant still
+   renders, as a generic rosette or herb varied by its id (`generic_visual` in `plant_mesh.rs`).
+   Trees and bushes go under `plants`. This file reloads live: save it with the game running and the
+   plants regenerate.
 
 4. **Optional: its food value.** For the food loop to count its calories, add a row to
    `data/food/crop_nutrition.ron` with a sourced figure (the file's header explains its USDA

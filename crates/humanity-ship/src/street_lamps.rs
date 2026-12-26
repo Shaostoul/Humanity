@@ -233,6 +233,17 @@ impl StreetLamps {
     }
 }
 
+/// How far the light under the shade reaches out from its middle, in shares of the shade's width.
+const LIGHT_WIDE: f32 = 0.4;
+
+impl Post {
+    /// Half a side of the square as large as the light under the shade: what shows of a lamp in an eye or a wet street
+    /// (assets/shaders/pbr/86-shiny.wgsl `shiny_lamp` knows squares).
+    pub fn light_half_m(&self) -> f32 {
+        0.5 * LIGHT_WIDE * self.shade_m.0 * std::f32::consts::PI.sqrt()
+    }
+}
+
 /// The post's two meshes, its foot at the origin and up +y: the pole with its shade, and the light under
 /// the shade.
 pub fn post_meshes(post: &Post) -> [(Vec<Vertex>, Vec<u32>); 2] {
@@ -249,7 +260,7 @@ pub fn post_meshes(post: &Post) -> [(Vec<Vertex>, Vec<u32>); 2] {
     disc(&mut solid, ROUND, post.pole_m / 2.0, post.height_m + deep, true);
     disc(&mut solid, ROUND, wide / 2.0, post.height_m, false);
     // The light: a disc under it, a hand's breadth in from the rim.
-    disc(&mut light, ROUND, wide * 0.4, post.height_m - 0.015, false);
+    disc(&mut light, ROUND, wide * LIGHT_WIDE, post.height_m - 0.015, false);
     [solid, light]
 }
 

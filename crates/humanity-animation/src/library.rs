@@ -125,6 +125,9 @@ pub struct DressDef {
     pub skin: Vec<String>,
     #[serde(default)]
     pub outfit: BTreeMap<String, Vec<String>>,
+    /// Hairstyles no hat goes over: whoever has one is dealt none (one they chose they wear).
+    #[serde(default)]
+    pub hatless: Vec<String>,
 }
 
 /// What a person's look says they wear, by id (None: their wearer kind's default; the id
@@ -201,6 +204,9 @@ pub struct CharactersDef {
     /// the shipped values.
     #[serde(default)]
     pub feet: crate::feet::FeetDef,
+    /// What a near person's face does of its own (2026-12-25, `face`): blinks, glances, a small smile.
+    #[serde(default)]
+    pub face: crate::face::FaceDef,
     /// The look (2026-11-09): the base mesh both MakeHuman bodies share (`makehuman_base.bin`),
     /// beside which `details.ron` and `garments.ron` are read. None draws every body as made, with
     /// its shape on the GPU and its clothes as tinted regions.
@@ -379,6 +385,10 @@ pub struct BodyDef {
     /// body converter): what a person's own mesh is built from. None draws the body as made.
     #[serde(default)]
     pub base: Option<String>,
+    /// How much wider open the eyes of people with this body stand than its mesh has them, degrees round the eyeball (the
+    /// upper lid; a near person's own mesh, `face`).
+    #[serde(default)]
+    pub eyes_open_deg: f32,
 }
 
 /// One row of `data/characters/clips.ron`.
@@ -875,14 +885,15 @@ impl CharacterLibrary {
     /// largest body that carries the look's base file, whole (covers hide triangles, never add
     /// any), and the largest garment of every kind, its vertices and its indices each the most any
     /// garment of that kind has (`Garment::built_size`: a two-sided garment's twice), and the largest
-    /// plate on every mount; and the painted scalp twice, which a hairline cuts in two. A person wears one garment of a kind (an outfit's slot each, then hair,
+    /// plate on every mount; and the painted scalp's points three times: a hairline cuts it and the skin round it in two (at
+    /// most 533 points more than the scalp's 514). A person wears one garment of a kind (an outfit's slot each, then hair,
     /// brows and lashes), so this is the largest dressed person; the engine plans the own-mesh pool for it, and a mesh past it
     /// (two garments of one kind, which nothing offers today) is drawn with the shared body and
     /// logged. (vertices, indices); None without the look.
     pub fn largest_own_mesh(&self) -> Option<(u32, u32)> {
         let look = self.look.as_ref()?;
         let scalp = |b: &LoadedBody| b.model.primitives.iter().filter(|p| p.material == "hair").fold((0, 0), |s, p| (s.0 + p.vertices.len(), s.1 + p.indices.len()));
-        let body = self.bodies.iter().filter(|b| b.base.is_some()).map(|b| (b.model.vertex_count() + scalp(b).0, b.model.primitives.iter().map(|p| p.indices.len()).sum::<usize>() + scalp(b).1)).fold(None, |m: Option<(usize, usize)>, (v, i)| Some(m.map_or((v, i), |(mv, mi)| (mv.max(v), mi.max(i)))))?;
+        let body = self.bodies.iter().filter(|b| b.base.is_some()).map(|b| (b.model.vertex_count() + 2 * scalp(b).0, b.model.primitives.iter().map(|p| p.indices.len()).sum::<usize>() + scalp(b).1)).fold(None, |m: Option<(usize, usize)>, (v, i)| Some(m.map_or((v, i), |(mv, mi)| (mv.max(v), mi.max(i)))))?;
         let mut kinds: Vec<(crate::look::GarmentKind, usize, usize)> = Vec::new();
         for g in &look.garments {
             let (v, i) = g.built_size();
@@ -935,7 +946,10 @@ impl CharacterLibrary {
         let mut slots: Vec<&String> = def.outfit.keys().chain(choice.outfit.keys()).collect();
         slots.sort();
         slots.dedup();
-        for slot in slots {
+        // A hat somebody did not choose stays off hair it does not go over.
+        let hair = choice.hair.clone().or_else(|| pick(&def.hair, "hair"));
+        let hatless = hair.is_some_and(|h| def.hatless.contains(&h));
+        for slot in slots.into_iter().filter(|s| !(hatless && *s == "head" && !choice.outfit.contains_key("head"))) {
             // The look names this slot: its cosmetic's garment, or none when it has no model (or
             // reads "none"); an id nothing knows falls through to the default.
             let named = choice.outfit.get(slot).and_then(|id| if id == WEAR_NONE { Some(None) } else { model_of(id) });

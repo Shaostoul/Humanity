@@ -1623,8 +1623,7 @@ fn carry_with_home(state: &mut EngineState, mv: HomeMove) {
         // Its figure keeps facing the way it did: every part goes as far as the stage does.
         let delta = mv.point(b) - b;
         state.avatar_base += delta;
-        let start = state.avatar_obj_start.min(state.placeholder_objects.len());
-        for o in state.placeholder_objects[start..].iter_mut() {
+        for o in state.avatar_objects.iter_mut() {
             o.2 += delta;
         }
     }
@@ -1643,6 +1642,8 @@ fn carry_with_home(state: &mut EngineState, mv: HomeMove) {
 /// ground floor under a slab stands on the ground floor. Also what a relay's correction does
 /// (engine/move_check.rs).
 pub(crate) fn put_player_at(state: &mut EngineState, at: Vec3) {
+    // Up from a seat or a bed, which would hold them where it stands: a visitor shown out of a home while they sat in it.
+    state.interact.me = None;
     let camera_moves = !state.gui_state.build.showroom_active && !state.construction_cam_active;
     let standing = Standing {
         camera: &mut state.camera.position,

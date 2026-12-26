@@ -79,7 +79,9 @@ struct CameraUniforms {
     // HASHED ALPHA (renderer roadmap rung 1b, renderer/hashed_alpha.rs): x = the jitter phase (0 to
     // 7), y = 1 while hashed alpha replaces the hard cutouts and the hair's blended fringe (the
     // main view's colour passes under Temporal; 0 in the shadow passes and the off-screen views),
-    // z = how much finer than the pixels it is drawn in the world is shown (render_scale.rs; 0 at Native).
+    // z = how much finer than the pixels it is drawn in the world is shown (render_scale.rs; 0 at Native),
+    // w = 1 while the reflections pass follows this one (renderer/reflect.rs): the main view with
+    // Reflections on, under every Anti-aliasing choice.
     taa_hash: vec4<f32>,
     // THE SUNLINE (ship generator rung 3, 2026-12-19; renderer/camera.rs `ring_light`): row 0 = the
     // point of a ring's axis nearest the camera (render frame), w = 1 while the camera is inside a
@@ -138,6 +140,10 @@ struct CameraUniforms {
     // are the camera's own side's); row 1 = what of the ship its own light is on: the deck's radius (0: no ring near),
     // from where to where along the axis from ring_light's point, the hull's radius. 80-fragment-shared.wgsl `ring_up`.
     ring_key: array<vec4<f32>, 2>,
+    // LEAVES AND GRASS (2026-12-25, renderer/leaves.rs; 81-leaves.wgsl): what a green leaf passes on of the light behind it,
+    // by colour, w = which of the three parts of their light are on; the roughness of a leaf's skin and of a blade's, what a
+    // petal passes on.
+    leaves: array<vec4<f32>, 2>,
 };
 
 struct ObjectUniforms {
@@ -158,8 +164,8 @@ struct MaterialUniforms {
     // the live MODIS placement). Zero everywhere else - treat 0 as "absent".
     params2: vec4<f32>,
     // How it takes light past its colour and gloss: skin, cloth, a clear coat, an eye (renderer/surface_finishes.rs
-    // `Packed`, read by 88-surface-finishes.wgsl alone). finish[0].x says which; 0 = none.
-    finish: array<vec4<f32>, 5>,
+    // `Packed`, read by 88-surface-finishes.wgsl and 88-skin-relief.wgsl alone). finish[0].x says which; 0 = none.
+    finish: array<vec4<f32>, 10>,
     // How raised it is (renderer/surface_relief.rs, 89-surface-relief.wgsl), metres: a joint's depth, an edge's
     // width, how unevenly the plates lie, the grain's height. Then how fine it is up close: how wide its hard edges
     // are rounded, its widest bumps' height and width, how high each next size is; how worn their tops are, how much
@@ -549,6 +555,8 @@ fn obj_told() -> f32 { return object.model[1].w; }
 @group(3) @binding(2) var cloud_shape_tex: texture_3d<f32>;
 @group(3) @binding(3) var cloud_detail_tex: texture_3d<f32>;
 @group(3) @binding(4) var cloud_tile_sampler: sampler;
+// The made clouds (renderer/cloud_bodies.rs): how deep each place lies in its cloud, and its water; 41-cloud-bodies.wgsl reads it.
+@group(3) @binding(12) var cloud_bodies_tex: texture_3d<f32>;
 // Live weather map (v0.874): equirect RG8 from NASA GIBS MODIS cloud
 // fraction. R = real cloud fraction 0..1, G = validity (0 = no data ->
 // pure procedural coverage). Zero-filled until the fetcher delivers, so
@@ -1028,11 +1036,39 @@ fn local_light_visibility(i: u32, p: vec3<f32>, n: vec3<f32>, ndl: f32) -> f32 {
     return shadow_atlas_view(v, p, n, ndl);
 }
 
+// A HEAD CLOSE BY has a small view of its own (2026-12-26, renderer/head_shade.rs): those come first, before the near view. Which one
+// holds `p`: x its first row, y how far inside its edge (0 = in none), z how many metres under its top.
+fn head_view_at(p: vec3<f32>) -> vec3<f32> {
+    let heads = u32(shadow_table[0].z + 0.5);
+    for (var h = 1u; h < heads; h = h + 1u) {
+        let row = u32(shadow_table[0].y + 0.5) + (h - 1u) * SHADOW_VIEW_ROWS;
+        let at = shadow_table[row].xyz * p.x + shadow_table[row + 1u].xyz * p.y + shadow_table[row + 2u].xyz * p.z + shadow_table[row + 3u].xyz;
+        let edge = max(abs(at.x), abs(at.y));
+        if (edge < 0.99 && at.z > 0.0 && at.z < 1.0) {
+            return vec3<f32>(f32(row), 1.0 - smoothstep(0.87, 0.99, edge), at.z * shadow_table[row + 6u].w);
+        }
+    }
+    return vec3<f32>(0.0);
+}
+
 // The near sun view's visibility, softened by Settings' shadow strength as the
 // far map's is (sun_map_offset), so the two read as one shadow.
 // In a view past the near one a texel (12 cm and more) is wider than the Sun's own blur of a shadow, so four looks do.
 var<private> g_shadow_coarse: bool = false;
-fn near_sun_visibility(p: vec3<f32>, ndl: f32, n: vec3<f32>) -> f32 {
+fn near_sun_visibility(place: vec3<f32>, ndl: f32, n: vec3<f32>) -> f32 {
+    var p = place;
+    var face = 1.0;
+    var face_tint = vec3<f32>(1.0);
+    if (HAS_FINISHES && g_finish && g_strand_wide.x <= 0.0) {
+        // What is in a head's view it says itself; what stands over that, the near view, asked from its top.
+        let head = head_view_at(place);
+        if (head.y > 0.0) {
+            let row = u32(head.x);
+            face = shadow_atlas_view((row - u32(shadow_table[0].y + 0.5)) / SHADOW_VIEW_ROWS, place, n, ndl);
+            face_tint = g_shadow_tint;
+            p = place + shadow_table[row + 5u].xyz * (head.z * head.y);
+        }
+    }
     // Past its edge the near view's shadows are carried on, by its steps (2026-12-23, renderer/sun_steps.rs) and, on a
     // ring's deck, the wide view (local_shadows.rs): each place takes from the next what the last has faded by there.
     let first = u32(shadow_table[0].y + 0.5);
@@ -1059,8 +1095,8 @@ fn near_sun_visibility(p: vec3<f32>, ndl: f32, n: vec3<f32>) -> f32 {
         left = left * past;
         v = u32(shadow_table[row + 6u].z + 0.5);
     }
-    g_shadow_tint = tint;
-    return mix(1.0 - shadow_u.params.y, 1.0, max(1.0 - dark, 0.0));
+    g_shadow_tint = tint * face_tint;
+    return mix(1.0 - shadow_u.params.y, 1.0, max(1.0 - dark, 0.0) * face);
 }
 
 struct VertexInput {
@@ -1159,9 +1195,11 @@ struct VertexOutput {
     // to the motion target (`taa_motion`, `frag_out`).
     @location(6) motion_cur: vec3<f32>,
     @location(7) motion_prev: vec3<f32>,
-    // How far this place is from its flat face's hard edges, metres (renderer/soft_edges.rs); 0: not told.
+    // How far this place is from its flat face's hard edges, metres (renderer/soft_edges.rs); 0: not told. A plant's leaf has how
+    // open it stands here (renderer/leaf_depth.rs), and a lawn's blade the way its own face looks, w = 1.
     @location(8) edges: vec4<f32>,
-    // Where it is on its own mesh, metres: what its bumps go by, so that they stay on it when it moves.
+    // Where it is on its own mesh, metres: what its bumps go by, so that they stay on it when it moves. A plant's has where on its
+    // leaf it lies here (`LeafCorner`).
     @location(9) own: vec3<f32>,
 };
 
@@ -1181,6 +1219,23 @@ fn corner_of(n: vec3<f32>) -> Corner {
     let t = max(-z, 0.0);
     let way = normalize(vec3<f32>(o - select(vec2<f32>(-t), vec2<f32>(t), o >= vec2<f32>(0.0)), z));
     return Corner(way, vec4<f32>(unpack2x16float(bitcast<u32>(n.y)), unpack2x16float(bitcast<u32>(n.z))));
+}
+
+// What a plant's corner is told (humanity-core's vertex.rs `Vertex::tell_plant`): its direction, how open it stands (to above and to
+// below in front of it, then both behind it; 0: not told), and where on its leaf it lies: along it, across it, and which kind of leaf (0: none,
+// 255: a blade of grass, renderer/leaf_depth.rs `tell_blades`).
+struct LeafCorner {
+    way: vec3<f32>,
+    open: vec4<f32>,
+    spot: vec3<f32>,
+};
+fn leaf_corner_of(n: vec3<f32>) -> LeafCorner {
+    if (n.x < 1.5) {
+        return LeafCorner(n, vec4<f32>(0.0), vec3<f32>(0.0));
+    }
+    let open = (vec4<u32>(bitcast<u32>(n.y)) >> vec4<u32>(0u, 7u, 14u, 21u)) & vec4<u32>(127u);
+    let spot = (vec3<u32>(bitcast<u32>(n.z)) >> vec3<u32>(0u, 10u, 20u)) & vec3<u32>(1023u, 1023u, 255u);
+    return LeafCorner(corner_of(n).way, vec4<f32>(open) / 127.0, vec3<f32>(spot) / vec3<f32>(1023.0, 1023.0, 1.0));
 }
 
 // The jitter (renderer/taa.rs): this frame's sub-pixel offset, added in clip space so it is the
@@ -1229,9 +1284,17 @@ fn taa_motion(c: vec3<f32>, p: vec3<f32>) -> vec2<f32> {
 // motion, z the responsive mask (how much a BLENDED surface covers the pixel; an opaque one says
 // 0), w = g_mark (the clear value 0 is the sky sentinel): 1 a lit surface, 3 one whose colour was chosen
 // for the screen and is no light, 5 one mostly lit by sunlight that was held back (sun_shown), both for
-// exposure_meter.wgsl. Odd, so that a share from 0 to 1 can be added to any of them. An opaque PSO
-// writes all four; a blended one writes only z, as the larger of what is there and its own
+// exposure_meter.wgsl. Odd, so that a share from 0 to 1 can be added to any of them: how much of a shiny
+// surface's light gets to the eye through the haze (surf_seen reads it back). An opaque PSO writes all four; a blended one writes only z, as the larger of what is there and its own
 // (taa::scene_targets).
+//
+// THE SURFACE TARGET (2026-12-22, renderer/reflect.rs) is the fourth: what a full-screen pass needs to
+// know of the surface in a pixel, packed in 64 bits. Read it through `surf_unpack` alone.
+//   x: the shading normal (octahedral, 12 bits each way), the roughness (8 bits)
+//   y: the square root of the mirror's colour f0 (8 bits each), how open the spot is (6 bits), and
+//      WHERE it is (2 bits): 0 = nothing for the reflections to add, SURF_SKY = under a planet's sky
+//      (the celestial pass, whose depth the scene pass clears), SURF_SCENE = in the scene pass.
+// An opaque PSO writes it, a blended one never does.
 struct FragOut {
     @location(0) color: vec4<f32>,
     @location(1) motion: vec4<f32>,
@@ -1239,16 +1302,59 @@ struct FragOut {
     // from everywhere (the low 8 bits) and from the one lamp, or the Sun, that lights it most (the high 8);
     // and which that is: 0 none, 1 the key light, 2 and on the lamps in their order.
     @location(2) near: vec2<u32>,
+    @location(3) surf: vec2<u32>,
 };
 
 var<private> g_near: vec2<u32> = vec2<u32>(0u);
 var<private> g_mark: f32 = 1.0;
 
+const SURF_NONE: u32 = 0u;
+const SURF_SKY: u32 = 1u;
+const SURF_SCENE: u32 = 2u;
+
+// What frag_tail found of a shiny surface (86-shiny.wgsl `surf_ambient`); nothing, for every other.
+var<private> g_surf: vec2<u32> = vec2<u32>(0u);
+var<private> g_surf_seen: f32 = 0.0;
+
+struct Surf {
+    normal: vec3<f32>,
+    roughness: f32,
+    f0: vec3<f32>,
+    open: f32,
+    place: u32,
+};
+
+fn surf_pack(s: Surf) -> vec2<u32> {
+    let o = vec2<u32>(clamp(gi_oct_encode(s.normal) * 0.5 + 0.5, vec2<f32>(0.0), vec2<f32>(1.0)) * 4095.0 + 0.5);
+    let r = u32(clamp(s.roughness, 0.0, 1.0) * 255.0 + 0.5);
+    let f = vec3<u32>(sqrt(clamp(s.f0, vec3<f32>(0.0), vec3<f32>(1.0))) * 255.0 + 0.5);
+    let k = u32(clamp(s.open, 0.0, 1.0) * 63.0 + 0.5);
+    return vec2<u32>(o.x | (o.y << 12u) | (r << 24u), f.x | (f.y << 8u) | (f.z << 16u) | (k << 24u) | (s.place << 30u));
+}
+
+fn surf_unpack(p: vec2<u32>) -> Surf {
+    var s: Surf;
+    let o = vec2<f32>(vec2<u32>(p.x & 4095u, (p.x >> 12u) & 4095u)) / 4095.0;
+    s.normal = gi_oct_decode(o * 2.0 - 1.0);
+    s.roughness = f32(p.x >> 24u) / 255.0;
+    let f = vec3<f32>(vec3<u32>(p.y & 255u, (p.y >> 8u) & 255u, (p.y >> 16u) & 255u)) / 255.0;
+    s.f0 = f * f;
+    s.open = f32((p.y >> 24u) & 63u) / 63.0;
+    s.place = p.y >> 30u;
+    return s;
+}
+
+// The share a motion target's w carries on top of its mark (1, 3 or 5): how much of a reflection gets through.
+fn surf_seen(w: f32) -> f32 {
+    return clamp(w - 1.0 - 2.0 * clamp(floor((w - 1.0) * 0.5), 0.0, 2.0), 0.0, 1.0);
+}
+
 fn frag_out(in: VertexOutput, c: vec4<f32>, responsive: f32) -> FragOut {
     var o: FragOut;
     o.color = c;
-    o.motion = vec4<f32>(taa_motion(in.motion_cur, in.motion_prev), clamp(responsive, 0.0, 1.0), g_mark);
+    o.motion = vec4<f32>(taa_motion(in.motion_cur, in.motion_prev), clamp(responsive, 0.0, 1.0), g_mark + g_surf_seen);
     o.near = g_near;
+    o.surf = g_surf;
     return o;
 }
 
@@ -1773,10 +1879,12 @@ fn is_lawn() -> bool {
     return material.params.z >= 22.5 && material.params.z < 23.5 && material.params.w > 0.5;
 }
 
-// Where the wind bends a patch's vertex to at clock `t`, in the patch's own measures. The patch stands one high and is
-// stretched to its height, so a vertex's own height says how far up its blade it is: the tip goes the farthest, the
-// foot stays. The gusts run over the lawn as they do over the planet's grass (`wind_displace`, whose numbers these are).
-fn lawn_sway(vpos: vec3<f32>, t: f32) -> vec3<f32> {
+// How far the wind bends a patch's vertex over at clock `t`: the way it blows, straight up, how far over for each unit of the
+// patch's height, and that height in metres. The patch stands one high and is stretched to its height, so a vertex's own height
+// says how far up its blade it is: the tip goes the farthest, the foot stays. The gusts run over the lawn as they do over the
+// planet's grass (`wind_displace`, whose numbers these are).
+struct LawnWind { way: vec3<f32>, up: vec3<f32>, over: f32, tall: f32 };
+fn lawn_wind(vpos: vec3<f32>, t: f32) -> LawnWind {
     var wind = camera.light7_cone_inner;
     if (dot(wind.xyz, wind.xyz) < 0.25 || wind.w <= 0.0) { wind = vec4<f32>(0.86, 0.0, 0.32, 4.0); }
     let up_m = vs_model()[1].xyz;
@@ -1790,10 +1898,34 @@ fn lawn_sway(vpos: vec3<f32>, t: f32) -> vec3<f32> {
     let ripple = sin(t * (1.9 + 0.06 * wind.w) + k * (at.x * 37.0 + at.z * 29.0));
     let lean = min(6.0e-3 * wind.w * wind.w, 0.7);
     let over = (lean + (0.05 + 0.5 * lean) * ripple) * gust * vpos.y * vpos.y;
-    let moved = (way * over - up * (0.5 * over * over)) * tall;
+    return LawnWind(way, up, over, tall);
+}
+
+// Where that puts it, in the patch's own measures.
+fn lawn_sway(vpos: vec3<f32>, t: f32) -> vec3<f32> {
+    let w = lawn_wind(vpos, t);
+    let moved = (w.way * w.over - w.up * (0.5 * w.over * w.over)) * w.tall;
     // The rotation of a copy goes by the inverse of its stretch, so turned round it takes the world back to the patch.
     return vpos + (transpose(vs_rot()) * vec4<f32>(moved, 0.0)).xyz;
 }
+
+// A BLADE OF A LAWN is told which way its own face looks (renderer/leaf_depth.rs `tell_blades`; what is planted in a bed is not): `face` in the still
+// air. It is `lit` by mostly the sky's direction, as the ground under it is, so that a lawn is as light where its blades end as
+// where they stand; its shine and the light that comes through it go by its `own`, which the wind turns as it bends the blade.
+struct BladeWays { lit: vec3<f32>, own: vec3<f32> };
+fn blade_ways(vpos: vec3<f32>, face: vec3<f32>, t: f32) -> BladeWays {
+    let w = lawn_wind(vpos, t);
+    let level = face - w.up * dot(face, w.up);
+    // How far over it goes for each step up, and how far that takes it down (`lawn_sway`): `over` grows with the square of the height.
+    let bends = 2.0 * w.over / max(vpos.y, 0.05);
+    let drops = w.over * bends;
+    let own = face * (1.0 - drops) - w.up * (bends * dot(face, w.way) - drops * dot(face, w.up));
+    return BladeWays(normalize(w.up + level * (0.45 / max(length(level), 1.0e-3))), own / max(length(own), 1.0e-4));
+}
+
+// What marks a part of a living thing in its packed colour: a leaf, a fruit, or plain tissue as a stem and a flower's middle
+// are (plant_mesh.rs `Organ`). The dark ground between a lawn's blades has none of them.
+const GROWS: u32 = 3670016u;
 
 // A patch's vertex while its patch is coming or going (`fade`, as `obj_lod_fade`; 0 is all of it). Each blade goes down into the
 // ground, or comes up out of it, at a time of its own, so that a patch and the one that takes its place are together as thick
@@ -1801,7 +1933,7 @@ fn lawn_sway(vpos: vec3<f32>, t: f32) -> vec3<f32> {
 // on the ground (no leaf) stays, and goes over from the one's to the other's in its colour (90-fragment-main.wgsl).
 fn lawn_stands(vpos: vec3<f32>, vuv_x: f32, fade: f32) -> vec3<f32> {
     let packed = u32(round(max(vuv_x, 0.0)));
-    if (fade == 0.0 || (packed & 524288u) == 0u) { return vpos; }
+    if (fade == 0.0 || (packed & GROWS) == 0u) { return vpos; }
     let share = select(1.0 + fade, fade, fade > 0.0);
     // A blade's own time, by its colour, which all of it has.
     let own = f32((packed * 2654435769u) >> 20u) / 4096.0;
@@ -2111,6 +2243,17 @@ fn vs_main(vertex: VertexInput) -> VertexOutput {
     // from position anyway - this keeps the interpolated value sane.
     if (is_sea) {
         out.world_normal = normalize(world_pos.xyz - material.base_color.xyz);
+    } else if (is_lawn() || (material.params.z >= 19.5 && material.params.z < 20.5)) {
+        // A PLANT. Its corners carry where on their leaf they lie in the place of where they are on the mesh (81-leaves.wgsl).
+        let corner = leaf_corner_of(vertex.normal);
+        out.world_normal = normalize((vs_rot() * vec4<f32>(corner.way, 0.0)).xyz);
+        out.edges = corner.open;
+        out.own = corner.spot;
+        if (is_lawn() && corner.spot.z > 254.5) {
+            let ways = blade_ways(vertex.position, out.world_normal, camera.sun_color.w);
+            out.world_normal = ways.lit;
+            out.edges = vec4<f32>(ways.own, 1.0);
+        }
     } else {
         let corner = corner_of(vertex.normal);
         out.world_normal = normalize((vs_rot() * vec4<f32>(corner.way, 0.0)).xyz);

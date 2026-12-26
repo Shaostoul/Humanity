@@ -890,6 +890,10 @@ pub struct ShipStructure {
     /// so opening one rebakes nothing.
     #[serde(skip)]
     pub open: OpenPlots,
+    /// The one home of somebody else that stands here as they built it, while they show it (shown_home.rs): put in place with the
+    /// homes round you (engine/surroundings.rs). Never saved, never in the hash.
+    #[serde(skip)]
+    pub shown: Option<std::sync::Arc<crate::shown_home::ShownHome>>,
     /// Where these metres are in the ring they are the floor of (`ring_plots`, which makes it from the
     /// plan each time; None for a ship made by hand, whose metres are its own).
     #[serde(skip)]
@@ -1861,7 +1865,7 @@ impl ShipStructure {
     /// way round (`floor`): both ends of every street and of Main Street are open to the walk. Until 2026-12-23 a
     /// wall nobody could see stood there. And so is the long side of a cross path that no open street comes to (`joins`:
     /// where other zones open this one): the streets come to the last one from the homes' side alone, and go on past it
-    /// on the paving (BUG-NEW-11).
+    /// on the paving (BUG-797).
     fn way_onward_cuts(&self, zi: usize, joins: &[ShellCut]) -> Vec<ShellCut> {
         let Some(b) = self.floor.and(self.zones.get(zi)).filter(|z| z.purpose == crate::ring_plots::STREET_PURPOSE).map(|z| &z.body) else { return Vec::new() };
         let (ends, width) = if b.depth > b.width { ([0, 2], b.width) } else { ([1, 3], b.depth) };

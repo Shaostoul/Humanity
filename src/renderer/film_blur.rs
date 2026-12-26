@@ -72,6 +72,7 @@
 //! same ones, and with the reuse switch off (`humanity_core::reuse::enabled()`) every one of them is
 //! made again every frame.
 
+use super::hand_in::TakesWork;
 use super::*;
 
 /// The pyramid's texels: layer 0 rgb the covered scene behind the films times its coverage and a the
@@ -605,7 +606,7 @@ impl FilmBlur {
     }
 
     /// Every level's numbers in one upload (one 256-byte slot each).
-    fn write_params(&self, queue: &wgpu::Queue, pyr: &Pyramid, proj: &Mat4, rect: Rect, all_count: bool) {
+    fn write_params(&self, queue: &impl TakesWork, pyr: &Pyramid, proj: &Mat4, rect: Rect, all_count: bool) {
         let (w, h) = pyr.size;
         let mut bytes = vec![0u8; pyr.levels.len() * PARAMS_SLOT as usize];
         let mut src = (w, h);
@@ -642,7 +643,7 @@ impl FilmBlur {
     /// while the scene and depth views are the same ones (all made again every frame with the reuse
     /// switch off). `timer` is the pass's timestamps.
     #[allow(clippy::too_many_arguments)]
-    pub(crate) fn encode_pyramid(&self, device: &wgpu::Device, queue: &wgpu::Queue, encoder: &mut wgpu::CommandEncoder, pyr: &Pyramid, scene: &wgpu::TextureView, depth: &wgpu::TextureView, proj: &Mat4, rect: Rect, all_count: bool, timer: Option<wgpu::ComputePassTimestampWrites<'_>>) {
+    pub(crate) fn encode_pyramid(&self, device: &wgpu::Device, queue: &impl TakesWork, encoder: &mut wgpu::CommandEncoder, pyr: &Pyramid, scene: &wgpu::TextureView, depth: &wgpu::TextureView, proj: &Mat4, rect: Rect, all_count: bool, timer: Option<wgpu::ComputePassTimestampWrites<'_>>) {
         let reuse = humanity_core::reuse::enabled();
         self.write_params(queue, pyr, proj, rect, all_count);
         let fresh_down = (!reuse).then(|| self.down_groups(device, pyr));
@@ -674,7 +675,7 @@ impl FilmBlur {
     /// passes, each with a bind group made and an upload of its own, every level cleared whole and
     /// shaded only over `rect` carried to it. `timer` names the passes' timestamps.
     #[allow(clippy::too_many_arguments)]
-    pub(crate) fn encode_pyramid_passes<'t>(&self, device: &wgpu::Device, queue: &wgpu::Queue, encoder: &mut wgpu::CommandEncoder, pyr: &Pyramid, scene: &wgpu::TextureView, depth: &wgpu::TextureView, proj: &Mat4, rect: Rect, all_count: bool, timer: &dyn Fn() -> Option<wgpu::RenderPassTimestampWrites<'t>>) {
+    pub(crate) fn encode_pyramid_passes<'t>(&self, device: &wgpu::Device, queue: &impl TakesWork, encoder: &mut wgpu::CommandEncoder, pyr: &Pyramid, scene: &wgpu::TextureView, depth: &wgpu::TextureView, proj: &Mat4, rect: Rect, all_count: bool, timer: &dyn Fn() -> Option<wgpu::RenderPassTimestampWrites<'t>>) {
         let (w, h) = pyr.size;
         let mut src_size = (w, h);
         for (lvl, target) in pyr.levels.iter().enumerate() {
@@ -731,7 +732,7 @@ impl FilmBlur {
     /// `MAX_COVER_FILMS`). Records nothing and returns false when the depth is not the mark's size
     /// (`blur_fits`: an off-screen view's depth), which `film_blur_ready` has already refused.
     #[allow(clippy::too_many_arguments)]
-    pub(crate) fn encode_coverage<'t>(&self, queue: &wgpu::Queue, encoder: &mut wgpu::CommandEncoder, pyr: &Pyramid, depth: &wgpu::TextureView, depth_size: (u32, u32), view_proj: &[[f32; 4]; 4], films: &[(&mesh::Mesh, Mat4)], timer: Option<wgpu::RenderPassTimestampWrites<'t>>) -> bool {
+    pub(crate) fn encode_coverage<'t>(&self, queue: &impl TakesWork, encoder: &mut wgpu::CommandEncoder, pyr: &Pyramid, depth: &wgpu::TextureView, depth_size: (u32, u32), view_proj: &[[f32; 4]; 4], films: &[(&mesh::Mesh, Mat4)], timer: Option<wgpu::RenderPassTimestampWrites<'t>>) -> bool {
         if !blur_fits(pyr.size, depth_size, false) {
             return false;
         }
@@ -765,7 +766,7 @@ impl Renderer {
     fn film_blur_ready(&self, camera: &Camera) -> bool {
         let size = self.world_size();
         let depth = (self.depth_texture.width(), self.depth_texture.height());
-        let off_screen = matches!(self.view_depth, super::view_depth::ViewDepth::Active(..)) || self.mirror_view_active();
+        let off_screen = matches!(self.view_depth, super::view_depth::ViewDepth::Active(..)) || self.side_view_active();
         self.film_blur.wanted()
             && self.film_blur.pyramid.as_ref().is_some_and(|p| p.size == size && blur_fits(p.size, depth, off_screen))
             && matches!(camera.projection, camera::Projection::Perspective)
@@ -881,13 +882,13 @@ impl Renderer {
         self.queue.write_buffer(&fb.far_camera, 0, bytemuck::bytes_of(&u));
         lap(0);
         {
-            let [motion, near] = self.motion_attachments(taa::MotionLoad::Load);
+            let [motion, near, surf] = self.motion_attachments(taa::MotionLoad::Load);
             let mut pass = encoder.begin_render_pass(&wgpu::RenderPassDescriptor {
                 label: Some("Film Far Side Pass"),
                 timestamp_writes: self.pass_timer("gpu.film_far"),
                 color_attachments: &[
                     Some(wgpu::RenderPassColorAttachment { view, depth_slice: None, resolve_target: None, ops: wgpu::Operations { load: wgpu::LoadOp::Load, store: wgpu::StoreOp::Store } }),
-                    motion, near,
+                    motion, near, surf,
                 ],
                 depth_stencil_attachment: Some(wgpu::RenderPassDepthStencilAttachment {
                     view: &self.depth_view,
@@ -929,7 +930,7 @@ impl Renderer {
             fb.encode_pyramid(&self.device, &self.queue, encoder, pyr, self.scene.view(), &self.depth_view, &camera.projection_matrix(), rect, false, self.compute_pass_timer("gpu.film_blur"));
         }
         if let Some(own) = own {
-            self.queue.submit(std::iter::once(own.finish()));
+            self.queue.hand_in(own);
         }
         lap(3);
         let mut avg = fb.split_avg.get();

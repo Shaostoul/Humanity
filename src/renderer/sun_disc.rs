@@ -405,11 +405,15 @@ mod tests {
         -0.023 + 0.292 / (l_nm.max(400.0) / 1000.0)
     }
     fn srgb_at(mu: f64) -> [f64; 3] {
+        srgb_of(5772.0, |l| mu.powf(hm98_alpha(l)))
+    }
+    /// A glowing body of `kelvin` as linear sRGB, `less` of it left at each wavelength.
+    fn srgb_of(kelvin: f64, less: impl Fn(f64) -> f64) -> [f64; 3] {
         let m = [[3.2406, -1.5372, -0.4986], [-0.9689, 1.8758, 0.0415], [0.0557, -0.2040, 1.0570]];
         let mut xyz = [0.0; 3];
         let mut l = 380.0;
         while l <= 780.0 {
-            let s = planck(l, 5772.0) * mu.powf(hm98_alpha(l));
+            let s = planck(l, kelvin) * less(l);
             let c = cmf(l);
             for k in 0..3 {
                 xyz[k] += s * c[k];
@@ -451,6 +455,21 @@ mod tests {
             let ld = limb_darkening(mu as f32);
             let lum = (0.2126 * ld[0] + 0.7152 * ld[1] + 0.0722 * ld[2]) as f64;
             assert!((lum - p5).abs() < 0.035, "luminance at mu {mu:.2}: {lum:.4}, Neckel & Labs {p5:.4}");
+        }
+    }
+
+    /// A STAR IS THE COLOUR OF WHAT GLOWS AS HOT (`stars::STAR_RGB`): Planck's law seen by the same observer, from the bluest to the reddest.
+    /// Seen red 2026-12-26 against the colours chosen by eye: a star of index 1.4 had 0.5 of green for 0.65.
+    #[test]
+    fn a_star_has_a_glowing_bodys_colour() {
+        for i in -8..=40 {
+            let ci = f64::from(i) * 0.05;
+            let kelvin = 4600.0 * (1.0 / (0.92 * ci + 1.7) + 1.0 / (0.92 * ci + 0.62));
+            let want = srgb_of(kelvin, |_| 1.0);
+            let most = want.iter().copied().fold(0.0, f64::max);
+            for (got, want) in crate::renderer::stars::ci_to_rgb(ci as f32).iter().zip(want) {
+                assert!((f64::from(*got) - want / most).abs() < 0.05, "index {ci:.2}, {kelvin:.0} K: {got} for {}", want / most);
+            }
         }
     }
 

@@ -806,6 +806,11 @@ pub struct AppConfig {
     /// false = a garden there is its soil and beds only.
     #[serde(default = "default_true")]
     pub far_gardens: bool,
+    /// Surface reflections (2026-12-22, Settings > Graphics > Light and sky, renderer/reflect.rs): a
+    /// level id from data/gui/reflection_levels.json. An id the file does not list falls back to High
+    /// (`renderer::reflect::DEFAULT_LEVEL`).
+    #[serde(default = "default_surface_reflections")]
+    pub surface_reflections: String,
     /// How far the ship's detail is drawn (2026-12-23, Settings > Graphics > View distances,
     /// engine/zone_view.rs): times the distances of data/ship/drums.ron, 1 as they are, 0 none.
     #[serde(default = "default_ship_detail")]
@@ -933,6 +938,10 @@ pub struct AppConfig {
     pub picture_folder: String,
     #[serde(default)]
     pub picture_without_interface: bool,
+    /// Leaves and grass in the light (2026-12-25, Settings > Graphics > Light and sky, renderer/leaves.rs): a level id of
+    /// data/lighting/leaves.ron.
+    #[serde(default = "default_leaf_light")]
+    pub leaf_light: String,
     /// The sea near the eye (2026-12-23, Settings > Graphics > Light and sky, renderer/clear_water.rs): a level id
     /// of data/water/clear_water.ron.
     #[serde(default = "default_clear_water")]
@@ -1101,6 +1110,9 @@ pub struct AppConfig {
     /// How many people a town square holds: a level's id (data/crowd/town_day.ron, engine/town_life.rs).
     #[serde(default = "default_townspeople")]
     pub townspeople: String,
+    /// Single hairs up close: a level's id (data/characters/hair.ron `single`, engine/single_hairs.rs).
+    #[serde(default = "default_single_hairs")]
+    pub single_hairs: String,
     /// The whole picture's look: a row of data/looks.ron, or empty for the picture as it is.
     #[serde(default)]
     pub look: String,
@@ -1483,6 +1495,7 @@ fn kept_level(what: &str, saved: &str, listed: bool, default: fn() -> String) ->
 
 fn default_bounced_light_detail() -> String { crate::renderer::bounced_light_detail::DEFAULT_DETAIL.to_string() }
 fn default_local_shadows() -> String { crate::renderer::local_shadows::DEFAULT_LEVEL.to_string() }
+fn default_surface_reflections() -> String { crate::renderer::reflect::DEFAULT_LEVEL.to_string() }
 fn default_lit_air() -> String { crate::renderer::lit_air::DEFAULT_LEVEL.to_string() }
 fn default_surface_marks() -> String { crate::renderer::surface_marks::DEFAULT_LEVEL.to_string() }
 fn default_mirror_reflections() -> String { crate::renderer::mirror::DEFAULT_LEVEL.to_string() }
@@ -1563,6 +1576,7 @@ fn default_grass_density() -> f32 { 1.0 }
 /// 0.6 = the shipped tiller mesh, 9 blades x 3 segments.
 fn default_grass_detail() -> f32 { 0.6 }
 fn default_effects() -> String { crate::renderer::effect_levels::DEFAULT_LEVEL.to_string() }
+fn default_single_hairs() -> String { humanity_core::hair_recipe::DEFAULT_SINGLE.to_string() }
 fn default_townspeople() -> String { humanity_ship::town_life::DEFAULT_LEVEL.to_string() }
 fn default_veg_tree_card_m() -> f32 { 1500.0 }
 fn default_aerial_strength() -> f32 { 1.0 }
@@ -1576,6 +1590,7 @@ fn default_picture_look() -> String { crate::renderer::picture_look::NATURAL.to_
 fn default_picture_look_strength() -> f32 { crate::renderer::picture_look::DEFAULT_STRENGTH }
 fn default_camera_blur() -> String { crate::renderer::camera_blur::DEFAULT_CHOICE.to_string() }
 fn default_motion_blur_strength() -> f32 { crate::renderer::camera_blur::DEFAULT_STRENGTH }
+fn default_leaf_light() -> String { crate::renderer::leaves::DEFAULT_LEVEL.to_string() }
 fn default_clear_water() -> String { crate::renderer::clear_water::DEFAULT_LEVEL.to_string() }
 fn default_terrain_builds_per_frame() -> f32 { 64.0 }
 fn default_panel_width() -> f32 { 220.0 }
@@ -1987,6 +2002,7 @@ impl AppConfig {
             anti_aliasing: state.prefs.settings.anti_aliasing.clone(),
             film_blur: state.prefs.settings.film_blur,
             far_gardens: state.prefs.settings.far_gardens,
+            surface_reflections: state.prefs.settings.surface_reflections.clone(),
             ship_detail: state.prefs.settings.ship_detail,
             surface_marks: state.prefs.settings.surface_marks.clone(),
             lit_air: state.prefs.settings.lit_air.clone(),
@@ -2011,6 +2027,7 @@ impl AppConfig {
             aerial_strength: state.prefs.settings.aerial_strength,
             near_shade: state.prefs.settings.near_shade.clone(),
             surface_relief: state.prefs.settings.surface_relief.clone(),
+            leaf_light: state.prefs.settings.leaf_light.clone(),
             clear_water: state.prefs.settings.clear_water.clone(),
             screens_light: state.prefs.settings.screens_light,
             hdr_display: state.prefs.settings.hdr_display,
@@ -2061,6 +2078,7 @@ impl AppConfig {
             fog_density: state.prefs.settings.fog_density,
             effects: state.prefs.settings.effects.clone(),
             townspeople: state.prefs.settings.townspeople.clone(),
+            single_hairs: state.prefs.settings.single_hairs.clone(),
             look: state.prefs.settings.look.clone(),
             outlines: state.prefs.settings.outlines,
             label_reach: state.prefs.settings.label_reach,
@@ -2396,6 +2414,7 @@ impl AppConfig {
         state.prefs.settings.surface_marks = kept_level("surface_marks", &self.surface_marks, listed, default_surface_marks);
         let listed = crate::renderer::lit_air::levels().iter().any(|l| l.id == self.lit_air);
         state.prefs.settings.lit_air = kept_level("lit_air", &self.lit_air, listed, default_lit_air);
+        state.prefs.settings.surface_reflections = kept_level("surface_reflections", &self.surface_reflections, crate::renderer::reflect::is_level(&self.surface_reflections), default_surface_reflections);
         state.prefs.settings.anti_aliasing = if crate::renderer::taa::is_mode(&self.anti_aliasing) {
             self.anti_aliasing.clone()
         } else {
@@ -2432,6 +2451,7 @@ impl AppConfig {
         state.prefs.settings.aerial_strength = self.aerial_strength.clamp(0.0, 2.0);
         state.prefs.settings.near_shade = self.near_shade.clone();
         state.prefs.settings.surface_relief = self.surface_relief.clone();
+        state.prefs.settings.leaf_light = self.leaf_light.clone();
         state.prefs.settings.clear_water = self.clear_water.clone();
         let nits = crate::renderer::scene_target::hdr_display::limits();
         state.prefs.settings.screens_light = self.screens_light;
@@ -2485,6 +2505,7 @@ impl AppConfig {
         state.prefs.settings.fog_density = self.fog_density;
         state.prefs.settings.effects = self.effects.clone();
         state.prefs.settings.townspeople = self.townspeople.clone();
+        state.prefs.settings.single_hairs = self.single_hairs.clone();
         state.prefs.settings.look = self.look.clone();
         state.prefs.settings.outlines = self.outlines;
         state.prefs.settings.label_reach = self.label_reach;

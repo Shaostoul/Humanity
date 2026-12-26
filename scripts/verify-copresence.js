@@ -5834,8 +5834,9 @@ async function mainStarts() {
 // (its header lists every check):
 //   1  Ada joins and gets a home, the game joins and gets its own; every home starts shut
 //   2  the game walks in at Ada's gate and stops there
-//   3  Ada opens her home to everybody (`open-home everybody`); the game photographs her gate with the sign,
-//      then walks through it, up the front walk and through the front door, and photographs the room
+//   3  the game and Ada open their homes to everybody (`open-home everybody`), and Ada shows as her own rooms what the
+//      server shows her of the game's (`copy-home`); the game photographs her gate with the sign, waits until her
+//      rooms stand, then walks through the gate, up the front walk and through the front door, and photographs the room
 //   4  Ada shuts it again; the game stays where it stands, and is put on the street a minute later
 // The walks at her gate and in her home go at HOUSE_DOOR_MPS, for the reason --household's do.
 
@@ -5850,6 +5851,10 @@ const OPEN_TRY_MS = 8000;
 const OPEN_GATE_SHOT_M = 4;
 /** How long the rig watches for the end of the visit, ms (the server gives a minute). */
 const OPEN_LEAVE_WATCH_MS = 85000;
+/** How long the game's home may take to reach the server once it is open, and Ada's rooms to stand in the game, ms: a home with nothing to
+ *  show is asked about again a minute later (engine/shown_home.rs ASK_AGAIN). */
+const OPEN_COPY_MS = 60000;
+const OPEN_ROOMS_MS = 90000;
 
 /** Print an --open-house run's verdict. Used live and by --dry-verdict. True when every check passed. */
 function printOpenHouseVerdict(prefix, m, dir) {
@@ -5892,6 +5897,7 @@ async function runOpenHouseOnce(runStamp, cleanups) {
     her_box: null,
     shut: null,
     opened: null,
+    copied: null,
     walk_in: null,
     shut_again: null,
     put_out: null,
@@ -6069,7 +6075,15 @@ async function runOpenHouseOnce(runStamp, cleanups) {
     }
 
     // ── 3. Open to everybody: the gate with its sign, then in at the gate and the front door.
+    await showcase({ home_guests: "everybody" });
     manifest.opened = await adaSays("everybody", ada.plot);
+    {
+      let last = null;
+      for (const t0 = Date.now(); Date.now() - t0 < OPEN_COPY_MS && !(last && last.m); await sleep(3000)) last = await tell(ada, `copy-home ${manifest.game.plot}`, SP.HOME_COPIED_RE);
+      const m = last && last.m;
+      manifest.copied = m ? { plot: m[1], bytes: Number(m[2]), machines: Number(m[3]), name: m[4] } : { error: last ? last.error : "never asked" };
+      step("copied", !!m, m ? `Ada shows the game's own rooms as hers: ${m[3]} machines in ${m[2]} bytes` : `the server never showed Ada the game's home: ${manifest.copied.error}`);
+    }
     {
       const along = door.axis === "x" ? 2 : 0;
       const spot = door.step_zone.map((v, i) => (i === along ? v - OPEN_GATE_SHOT_M : v));
@@ -6080,6 +6094,9 @@ async function runOpenHouseOnce(runStamp, cleanups) {
       // Her rooms are laid out once her home is the one opened for this player: ask for the walls again.
       let near = null;
       for (const t0 = Date.now(); Date.now() - t0 < 15000 && near !== ada.plot; await sleep(500)) near = (HJ.householdOfProbe(await probe()) || {}).near;
+      const standing = (hh) => !!hh && !!hh.shown_home && hh.shown_home.plot === ada.plot;
+      const asked = Date.now();
+      while (Date.now() - asked < OPEN_ROOMS_MS && !standing(HJ.householdOfProbe(await probe()))) await sleep(1000);
       const dpOpen = await doorPointsOf();
       const before = correctionsOf(await probe());
       const mark = walkerOut.length;
@@ -6093,7 +6110,7 @@ async function runOpenHouseOnce(runStamp, cleanups) {
         .map((o) => o.line.match(/saw entity (\d+) at \(([-\d.]+), ([-\d.]+), ([-\d.]+)\)/))
         .filter((x) => x && Number(x[1]) === manifest.game.entity)
         .map((x) => [Number(x[2]), Number(x[3]), Number(x[4])]);
-      manifest.walk_in = { target: place.door, at: camOf(p), arrived, corrections_before: before, corrections_after: correctionsOf(p), seen_by_ada: seen, near: hh.near || null, open_plots: hh.open_plots || [] };
+      manifest.walk_in = { target: place.door, at: camOf(p), arrived, corrections_before: before, corrections_after: correctionsOf(p), seen_by_ada: seen, near: hh.near || null, open_plots: hh.open_plots || [], shown_home: hh.shown_home || null };
       step("walk_in", arrived, `the walk into her house ${arrived ? "arrived" : "did NOT arrive"}; Ada saw the game at ${seen.length} places on its way`);
       await picture("inside");
     }

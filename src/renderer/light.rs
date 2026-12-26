@@ -393,6 +393,13 @@ pub fn gpu_packed_with_slabs(l: &RoomLight, first: u32, count: u32, plane: f32) 
     ]
 }
 
+/// Says of a packed light that it hangs in the open, in no closed room: over a ring's deck the ground it lights sends some of it back
+/// up (pbr/87-street-lamps.wgsl `lamp_back`). A quarter on top of `cone_inner.z`, whose whole part stays the count of rows.
+pub fn in_the_open(mut packed: [f32; 16]) -> [f32; 16] {
+    packed[14] += 0.25;
+    packed
+}
+
 /// THE LAMPS' REACH (2026-12-22): one box round every light's range, so the shader's light loop is
 /// skipped whole for a fragment no lamp can touch. Rows for `CameraUniforms::lamp_reach`: row 0 =
 /// the box's centre, w = 1 while it holds; row 1 = its half size, w = 1 while the box's slices say

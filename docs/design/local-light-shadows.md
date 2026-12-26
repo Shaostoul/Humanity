@@ -159,15 +159,15 @@ Rung 1 keeps nothing across frames as worked-out data: every face is drawn again
 one thing read from the frame before is which lamps were shadowed (a 1.3x preference so a lamp at
 the edge of the budget does not flicker), and it obeys `humanity_core::reuse::enabled()`
 (`HUMANITY_NO_REUSE=1`, the Dev page's "Turn off all reuse"): off, the ranking starts fresh every
-frame. The small kept maps (rung 2, 2026-12-23) are reused without a version: each is drawn again in turn, a few
-a frame, so none is older than a fraction of a second, and with the switch off all of them are drawn every
-frame.
+frame. The small kept maps (rung 2, 2026-12-23) are reused while nothing round their lamp has moved, and one of them, the
+oldest, is drawn again every frame whatever has (2026-12-25); with the switch off all of them are drawn every frame.
 
 The GPU-driven casters (2026-11-13, section 10) keep ONE thing across frames: the arena, each plain
 caster's mesh copied into shared buffers, tagged by the serial the renderer gives a mesh on every
 `add_mesh` and `replace_mesh`, so a replaced mesh is copied again. With the switch off the arena
 forgets every range at the start of each frame and every mesh drawn is copied in again
-(`ArenaBook::begin_frame`; listed in `humanity_core::reuse`). The casters, the views and every
+(`ArenaBook::begin_frame`; listed in `humanity_core::reuse`). A mesh that was emptied or replaced leaves it at once
+(`forget_replaced`), and one that has cast nothing for 300 frames when the arena is full (`let_idle_go`). The casters, the views and every
 draw are worked out again every frame.
 
 Rung 1b (2026-11-12) adds no reuse. A kept recording of each view's unchanged draws (a render
@@ -452,7 +452,8 @@ the Graphics Pipeline with Compute", GDC 2016; the base virtual shadow maps buil
 - **The arena** (`renderer/shadow_gpu.rs`, `ArenaBook` and `GpuCasters`): each plain caster's mesh
   (the fast path's casters) copied once, on the GPU, from its own buffers into ONE vertex buffer and
   ONE index buffer (the terrain arena's range allocator; 1 M vertices and 4 M indices to start;
-  the one that is full grows by half, its old contents copied across). Keyed by the serial the renderer gives a mesh slot on
+  when one is full, whatever has cast nothing for 300 frames goes first, and only then it grows, by half and by 256 MB
+  at the most, its old contents copied across; until 2026-12-25 nothing ever left it, BUG-NEW-32). Keyed by the serial the renderer gives a mesh slot on
   every `add_mesh` and `replace_mesh` (`Renderer::mesh_serials`): a replaced mesh is copied into a
   new range and its old range freed. `Mesh::from_vertices` now makes its buffers `COPY_SRC` so the
   GPU may copy them; a mesh made another way stays on the per-draw loop.
@@ -860,10 +861,15 @@ stopped it (`slab_blocks_light`).
 - The lamps are the nearest, by how far the eye stands outside each one's light, none past 200 m. A lamp keeps its
   slot until another is 2 m nearer. It is known by its place in the home to the centimetre, so a home that
   moves in the frame's space (off the ship that space moves with you) keeps its maps; one that turns does not.
-- **Nothing watches for changes.** Each frame draws the 4 maps drawn longest ago again (2 on Simplified) and up to
-  three times as many that are new, nearest first. A door that shuts is in every map after 40 frames at the most,
-  a third of a second at 120 a frame. The plan had been a version bumped by whatever moves; a home has doors, lids,
-  machines, conveyors and plants, and the first one forgotten would have left a shadow standing in the air.
+- **Nothing has to say that it moved.** The plan had been a version bumped by whatever moves; a home has doors, lids,
+  machines, conveyors and plants, and the first one forgotten would have left a shadow standing in the air. So each frame
+  looks at what stands round 16 of the lamps (8 on Simplified), in turn, from the frame's own list of things: which shapes, and
+  where (`Round`, four sums whose order does not matter). A map whose surroundings are no longer what they were when it was
+  drawn is drawn again, and so is one whose lamp's light goes farther or less far; the one drawn longest ago is drawn again
+  whatever its surroundings say. In all at most 4 maps a frame (2 on Simplified), and up to three times as many that are new,
+  nearest first. A door that shuts is in every map after 10 frames. (Until 2026-12-25 the 4 drawn longest ago were drawn again
+  every frame, changed or not: 2.0 to 2.7 ms of the card's time in five places of the ship at 20:00, and 40 frames for a door,
+  two seconds at 20 a second. Showcase `kept_lamps` "turn" is that, to compare. What the new way costs has not been measured yet.)
 - **What is in them**: everything opaque and everything with a cut shape that stands still. Bodies are not: at 30
   pictures a second or fewer their shadow would step. They have shadows from the budgeted lamps. Glass and film are
   not: they let the light through.

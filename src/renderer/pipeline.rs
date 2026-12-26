@@ -92,6 +92,20 @@ pub struct Pipeline {
     /// The same blades with no colour, a hair farther off (`GRASS_BIAS`): drawn over all the
     /// lawns' patches before the first is lit (renderer/copies.rs), so that each pixel is lit once.
     pub grass_depth_pipeline: wgpu::RenderPipeline,
+    /// Any solid thing for its depth alone, a hair farther off (`GRASS_BIAS`), before anything is lit (renderer/scene_share.rs).
+    pub solid_depth_pipeline: wgpu::RenderPipeline,
+    /// A SURFACE that leaves no dot out (`SOLID`, `is_solid`), so that the card leaves out its hidden dots before they are lit; and a
+    /// plant or a baked bark that does not.
+    pub solid_render_pipeline: wgpu::RenderPipeline,
+    pub solid_plants_pipeline: wgpu::RenderPipeline,
+    /// PEOPLE class (25 and 26: skin, eyes, clothes, hair), opaque state. The one entry that keeps the finishes
+    /// (88-surface-finishes.wgsl): walls do not carry them.
+    pub people_render_pipeline: wgpu::RenderPipeline,
+    /// The same, blended: the soft fringe of card hair where no smoothing over time draws it.
+    pub people_transparent_pipeline: wgpu::RenderPipeline,
+    /// Hair's strips and cards with no colour, a hair farther off (`HAIR_BIAS`): drawn before people
+    /// (`Renderer::draw_opaque_objects`), so that hair many strips deep is lit once a pixel.
+    pub hair_depth_pipeline: wgpu::RenderPipeline,
     /// WATER class (16, the ocean shell), transparent state, compiled with
     /// the ocean branch kept (`HAS_OCEAN_BRANCH`): the sea from orbit and
     /// whenever `water_depth_write` is off.
@@ -203,6 +217,11 @@ pub struct Pipeline {
     /// 2 the scene depth. The class PSOs' group 1 is the object uniform at
     /// binding 0; the two never meet because no class entry reads these.
     pub emission_bind_group_layout: wgpu::BindGroupLayout,
+    /// The fullscreen ADDITIVE reflections pass (`fs_reflect`, 2026-12-22): what glossy surfaces
+    /// mirror, read from the surface target the opaque passes left. Built as the emission pass is,
+    /// with its own group 1 (`reflect_bind_group_layout`). See renderer::reflect.
+    pub reflect_pipeline: wgpu::RenderPipeline,
+    pub reflect_bind_group_layout: wgpu::BindGroupLayout,
     pub camera_bind_group_layout: wgpu::BindGroupLayout,
     pub object_bind_group_layout: wgpu::BindGroupLayout,
     /// Group-1 layout for the terrain-batch pipelines: one shared batch
@@ -239,12 +258,14 @@ pub struct RebuiltPipelines {
     /// The emission pass PSO (`fs_emission_pass`), registry-exempt for the
     /// same reason.
     pub emission: usize,
+    /// The reflections pass PSO (`fs_reflect`), exempt likewise.
+    pub reflect: usize,
 }
 
 impl RebuiltPipelines {
     /// Every PSO the reload installed.
     pub fn total(self) -> usize {
-        self.megashader + self.cloud + self.emission
+        self.megashader + self.cloud + self.emission + self.reflect
     }
 }
 
@@ -710,14 +731,25 @@ impl Pipeline {
                     // renderer/plot_pictures.rs), three layers a garden. Only the ring floors' own
                     // materials carry them; every other group binds the ground array, unread. Until
                     // that day the atmosphere's two tables rode here and at 12, read by no shader
-                    // of this layout (the sky-view pass has a layout of its own), so 12 is gone:
-                    // 14 sampled textures of the 16 a stage may have.
+                    // of this layout (the sky-view pass has a layout of its own); 12 is the clouds' now.
                     wgpu::BindGroupLayoutEntry {
                         binding: 11,
                         visibility: wgpu::ShaderStages::FRAGMENT,
                         ty: wgpu::BindingType::Texture {
                             sample_type: wgpu::TextureSampleType::Float { filterable: true },
                             view_dimension: wgpu::TextureViewDimension::D2Array,
+                            multisampled: false,
+                        },
+                        count: None,
+                    },
+                    // The clouds' bodies (renderer/cloud_bodies.rs), read by 41-cloud-bodies.wgsl: 15 sampled
+                    // textures of the 16 a stage may have.
+                    wgpu::BindGroupLayoutEntry {
+                        binding: 12,
+                        visibility: wgpu::ShaderStages::FRAGMENT,
+                        ty: wgpu::BindingType::Texture {
+                            sample_type: wgpu::TextureSampleType::Float { filterable: true },
+                            view_dimension: wgpu::TextureViewDimension::D3,
                             multisampled: false,
                         },
                         count: None,
@@ -795,6 +827,7 @@ impl Pipeline {
         // not arise). Built once here and kept on `Pipeline` because
         // `recreate_pipelines` needs it for the hot-reload rebuild.
         let emission_bind_group_layout = Self::create_emission_bind_group_layout(device);
+        let reflect_bind_group_layout = super::reflect::bind_group_layout(device);
         let pipeline_layout = device.create_pipeline_layout(&wgpu::PipelineLayoutDescriptor {
             label: Some("PBR-lite Pipeline Layout"),
             bind_group_layouts: &[
@@ -806,7 +839,9 @@ impl Pipeline {
             immediate_size: 0,
         });
         let emission_pipeline_layout =
-            Self::emission_pipeline_layout(device, &camera_bind_group_layout, &emission_bind_group_layout);
+            Self::additive_pass_layout(device, "Emission Pass Pipeline Layout", &camera_bind_group_layout, &emission_bind_group_layout);
+        let reflect_pipeline_layout =
+            Self::additive_pass_layout(device, "Reflections Pipeline Layout", &camera_bind_group_layout, &reflect_bind_group_layout);
         let patch_pipeline_layout =
             device.create_pipeline_layout(&wgpu::PipelineLayoutDescriptor {
                 label: Some("Patch Batch Pipeline Layout"),
@@ -828,6 +863,12 @@ impl Pipeline {
                 vegetation_render: vegetation_render_pipeline,
                 grass_render: grass_render_pipeline,
                 grass_depth: grass_depth_pipeline,
+                solid_depth: solid_depth_pipeline,
+                solid_render: solid_render_pipeline,
+                solid_plants: solid_plants_pipeline,
+                people_render: people_render_pipeline,
+                people_transparent: people_transparent_pipeline,
+                hair_depth: hair_depth_pipeline,
                 water_transparent: water_transparent_pipeline,
                 water_overlay: water_overlay_pipeline,
                 shell_transparent: shell_transparent_pipeline,
@@ -845,6 +886,7 @@ impl Pipeline {
                 cloud_profile_calib: cloud_profile_calib_pipeline,
                 cloud_profile_calib_reduce: cloud_profile_calib_reduce_pipeline,
                 emission_pass: emission_pass_pipeline,
+                reflect: reflect_pipeline,
             },
             clouds,
         ) = Self::build_all_pipelines(
@@ -855,6 +897,7 @@ impl Pipeline {
             &pipeline_layout,
             &patch_pipeline_layout,
             &emission_pipeline_layout,
+            &reflect_pipeline_layout,
             if clouds_off {
                 CloudsWhen::Never
             } else if background_clouds {
@@ -876,6 +919,12 @@ impl Pipeline {
             vegetation_render_pipeline,
             grass_render_pipeline,
             grass_depth_pipeline,
+            solid_depth_pipeline,
+            solid_render_pipeline,
+            solid_plants_pipeline,
+            people_render_pipeline,
+            people_transparent_pipeline,
+            hair_depth_pipeline,
             water_transparent_pipeline,
             water_overlay_pipeline,
             shell_transparent_pipeline,
@@ -898,6 +947,8 @@ impl Pipeline {
             cloud_profile_calib_reduce_pipeline,
             emission_pass_pipeline,
             emission_bind_group_layout,
+            reflect_pipeline,
+            reflect_bind_group_layout,
             camera_bind_group_layout,
             object_bind_group_layout,
             patch_bind_group_layout,
@@ -940,26 +991,28 @@ impl Pipeline {
         })
     }
 
-    /// The emission pass's pipeline layout: the SHARED camera group (so the
-    /// pass reads the same camera uniform and `env_regions` storage buffer the
-    /// megashader does, which is where the aurora's ovals live) plus its own
+    /// The pipeline layout of a fullscreen additive pass (the emission pass, the reflections): the
+    /// SHARED camera group (so the pass reads the same camera uniform and storage buffers the
+    /// megashader does: the aurora's ovals, the rooms' faces) plus its own
     /// group 1. Two groups, well inside the four-group baseline.
-    fn emission_pipeline_layout(
+    fn additive_pass_layout(
         device: &wgpu::Device,
+        label: &str,
         camera_bind_group_layout: &wgpu::BindGroupLayout,
-        emission_bind_group_layout: &wgpu::BindGroupLayout,
+        own_bind_group_layout: &wgpu::BindGroupLayout,
     ) -> wgpu::PipelineLayout {
         device.create_pipeline_layout(&wgpu::PipelineLayoutDescriptor {
-            label: Some("Emission Pass Pipeline Layout"),
-            bind_group_layouts: &[Some(camera_bind_group_layout), Some(emission_bind_group_layout)],
+            label: Some(label),
+            bind_group_layouts: &[Some(camera_bind_group_layout), Some(own_bind_group_layout)],
             immediate_size: 0,
         })
     }
 
-    /// The fullscreen ADDITIVE emission pass (2026-09-27). Fullscreen triangle
+    /// A fullscreen ADDITIVE pass: the emission pass (`fs_emission_pass`, 2026-09-27) and the
+    /// reflections (`fs_reflect`, 2026-12-22). Fullscreen triangle
     /// (`vs_cloud_screen`, the same analytic-ray triangle the cloud passes use;
     /// never a shell mesh, whose chords sag and whose top would cap the
-    /// emitting layer), fragment `fs_emission_pass`, colour blend One/One so
+    /// emitting layer), colour blend One/One so
     /// light ADDS to whatever is behind it instead of replacing it, alpha left
     /// alone. No depth attachment: the fragment reads the scene depth itself
     /// and clips each ray, the way the cloud composite does.
@@ -967,14 +1020,16 @@ impl Pipeline {
     /// Registry-EXEMPT like the cloud fullscreen PSOs, and for the same reason:
     /// its entry is no class entry and reaches no material dispatch, so there
     /// is no shell branch for a permutation to switch off.
-    fn build_emission_pass_pipeline(
+    fn build_additive_pass_pipeline(
         device: &wgpu::Device,
         scene_format: wgpu::TextureFormat,
         shader: &wgpu::ShaderModule,
         layout: &wgpu::PipelineLayout,
+        label: &str,
+        fs_entry: &str,
     ) -> wgpu::RenderPipeline {
         device.create_render_pipeline(&wgpu::RenderPipelineDescriptor {
-            label: Some("Emission Pass Pipeline"),
+            label: Some(label),
             layout: Some(layout),
             vertex: wgpu::VertexState {
                 module: shader,
@@ -984,7 +1039,7 @@ impl Pipeline {
             },
             fragment: Some(wgpu::FragmentState {
                 module: shader,
-                entry_point: Some("fs_emission_pass"),
+                entry_point: Some(fs_entry),
                 compilation_options: Default::default(),
                 targets: &[Some(wgpu::ColorTargetState {
                     format: scene_format,
@@ -1162,10 +1217,17 @@ impl Pipeline {
                 ],
                 immediate_size: 0,
             });
-        let emission_pipeline_layout = Self::emission_pipeline_layout(
+        let emission_pipeline_layout = Self::additive_pass_layout(
             device,
+            "Emission Pass Pipeline Layout",
             &self.camera_bind_group_layout,
             &self.emission_bind_group_layout,
+        );
+        let reflect_pipeline_layout = Self::additive_pass_layout(
+            device,
+            "Reflections Pipeline Layout",
+            &self.camera_bind_group_layout,
+            &self.reflect_bind_group_layout,
         );
         // The reload builds the two cloud PSOs INLINE, with the other
         // twenty, rather than in the background the way the boot does. A
@@ -1183,6 +1245,7 @@ impl Pipeline {
             &pipeline_layout,
             &patch_pipeline_layout,
             &emission_pipeline_layout,
+            &reflect_pipeline_layout,
             if self.clouds_off { CloudsWhen::Never } else { CloudsWhen::Inline },
             // The variant the frame asks for: a reload installs it directly, and a variant build
             // still in flight (from the old module, perhaps for the old format) is cancelled.
@@ -1207,6 +1270,12 @@ impl Pipeline {
             (&mut self.vegetation_render_pipeline, fresh.vegetation_render),
             (&mut self.grass_render_pipeline, fresh.grass_render),
             (&mut self.grass_depth_pipeline, fresh.grass_depth),
+            (&mut self.solid_depth_pipeline, fresh.solid_depth),
+            (&mut self.solid_render_pipeline, fresh.solid_render),
+            (&mut self.solid_plants_pipeline, fresh.solid_plants),
+            (&mut self.people_render_pipeline, fresh.people_render),
+            (&mut self.people_transparent_pipeline, fresh.people_transparent),
+            (&mut self.hair_depth_pipeline, fresh.hair_depth),
             (&mut self.water_transparent_pipeline, fresh.water_transparent),
             (&mut self.water_overlay_pipeline, fresh.water_overlay),
             (&mut self.shell_transparent_pipeline, fresh.shell_transparent),
@@ -1270,7 +1339,8 @@ impl Pipeline {
         for (slot, fresh) in emission_slots {
             *slot = fresh;
         }
-        RebuiltPipelines { megashader, cloud, emission }
+        self.reflect_pipeline = fresh.reflect;
+        RebuiltPipelines { megashader, cloud, emission, reflect: 1 }
     }
 
     /// One far-rung pipeline (perf increment 4): fullscreen triangle over
@@ -1313,8 +1383,8 @@ impl Pipeline {
     }
 
     /// The OPAQUE-state PSO (REPLACE blend, back-face cull, depth write) a
-    /// material of `class` must draw with (increment P3). The four opaque
-    /// classes each have one: surfaces, vegetation, grass, terrain. The opaque
+    /// material of `class` must draw with (increment P3). The five opaque
+    /// classes each have one: people, surfaces, vegetation, grass, terrain. The opaque
     /// draw loops (`Renderer::draw_opaque_objects`, the grass draw, the
     /// instanced batches) pick through this, one pass per class present,
     /// so a list mixing walls and garden plants binds each PSO once.
@@ -1330,6 +1400,7 @@ impl Pipeline {
             ShaderClass::Terrain => &self.terrain_render_pipeline,
             ShaderClass::Vegetation => &self.vegetation_render_pipeline,
             ShaderClass::Grass => &self.grass_render_pipeline,
+            ShaderClass::People => &self.people_render_pipeline,
             ShaderClass::Water | ShaderClass::Shell | ShaderClass::Cloud => {
                 debug_assert!(
                     false,
@@ -1359,6 +1430,7 @@ impl Pipeline {
     pub fn transparent_for(&self, class: ShaderClass) -> Option<&wgpu::RenderPipeline> {
         match class {
             ShaderClass::Surface => Some(&self.surface_transparent_pipeline),
+            ShaderClass::People => Some(&self.people_transparent_pipeline),
             ShaderClass::Water => Some(&self.water_transparent_pipeline),
             ShaderClass::Shell => Some(&self.shell_transparent_pipeline),
             ShaderClass::Cloud => self.clouds.ready().map(|b| &b.psos.transparent),
@@ -1503,22 +1575,30 @@ impl Pipeline {
             let pbr = |label: &'static str, state: PsoState| Self::build_class_pso(&device, scene_format, &shader, &layout, label, state);
             let twins = std::thread::scope(|s| {
                 let surface_render = spawn_compile(s, "surface render (variant)", || pbr(at("PBR-lite Surface Render Pipeline"), OPAQUE_STATE));
+                let solid_render = spawn_compile(s, "solid render (variant)", || pbr(solid_label(SURFACE, atlas), OPAQUE_STATE));
+                let solid_plants = spawn_compile(s, "solid plants (variant)", || pbr(solid_label(PLANTS, atlas), OPAQUE_STATE));
                 let surface_transparent = spawn_compile(s, "surface transparent (variant)", || pbr(at("PBR-lite Surface Transparent Pipeline"), TRANSPARENT_STATE));
                 let surface_overlay = spawn_compile(s, "surface overlay (variant)", || pbr(at("PBR-lite Surface Overlay Pipeline"), OVERLAY_STATE));
                 let terrain_render = spawn_compile(s, "terrain render (variant)", || pbr(at("PBR-lite Terrain Render Pipeline"), OPAQUE_STATE));
                 let vegetation_render = spawn_compile(s, "vegetation render (variant)", || pbr(at("PBR-lite Vegetation Render Pipeline"), OPAQUE_STATE));
                 let grass_render = spawn_compile(s, "grass render (variant)", || pbr(at("PBR-lite Grass Render Pipeline"), OPAQUE_STATE));
+                let people_render = spawn_compile(s, "people render (variant)", || pbr(at("PBR-lite People Render Pipeline"), OPAQUE_STATE));
+                let people_transparent = spawn_compile(s, "people transparent (variant)", || pbr(at("PBR-lite People Transparent Pipeline"), TRANSPARENT_STATE));
                 let patch_render = spawn_compile(s, "patch render (variant)", || Self::build_patch_render(&device, scene_format, &batch_shader, &patch_layout, atlas));
                 fn join(h: std::thread::ScopedJoinHandle<'_, wgpu::RenderPipeline>) -> wgpu::RenderPipeline {
                     h.join().unwrap_or_else(|_| panic!("a shadow atlas variant PSO compile panicked"))
                 }
                 AtlasTwins {
                     surface_render: join(surface_render),
+                    solid_render: join(solid_render),
+                    solid_plants: join(solid_plants),
                     surface_transparent: join(surface_transparent),
                     surface_overlay: join(surface_overlay),
                     terrain_render: join(terrain_render),
                     vegetation_render: join(vegetation_render),
                     grass_render: join(grass_render),
+                    people_render: join(people_render),
+                    people_transparent: join(people_transparent),
                     patch_render: join(patch_render),
                     wall_s: 0.0,
                 }
@@ -1537,20 +1617,24 @@ impl Pipeline {
 
     /// Put a finished variant in place: each PSO into the field it replaces, by name.
     fn install_atlas_twins(&mut self, t: AtlasTwins) {
-        let AtlasTwins { surface_render, surface_transparent, surface_overlay, terrain_render, vegetation_render, grass_render, patch_render, wall_s: _ } = t;
+        let AtlasTwins { surface_render, solid_render, solid_plants, surface_transparent, surface_overlay, terrain_render, vegetation_render, grass_render, people_render, people_transparent, patch_render, wall_s: _ } = t;
         self.surface_render_pipeline = surface_render;
+        self.solid_render_pipeline = solid_render;
+        self.solid_plants_pipeline = solid_plants;
         self.surface_transparent_pipeline = surface_transparent;
         self.surface_overlay_pipeline = surface_overlay;
         self.terrain_render_pipeline = terrain_render;
         self.vegetation_render_pipeline = vegetation_render;
         self.grass_render_pipeline = grass_render;
+        self.people_render_pipeline = people_render;
+        self.people_transparent_pipeline = people_transparent;
         self.patch_render_pipeline = patch_render;
     }
 
     /// The OVERLAY-state PSO (alpha blend, no cull, depth WRITE) for a
     /// material of `class`. Two users: the editor gizmos (surface) and the
     /// water shell when `water_depth_write` is on (v0.1060). There is
-    /// deliberately no shell, cloud, terrain, vegetation or grass overlay PSO:
+    /// deliberately no shell, cloud, terrain, vegetation, grass or people overlay PSO:
     /// nothing routes those through an overlay list, and a PSO nothing
     /// draws with would cost a full compile at every boot and every hot
     /// reload for no pixel. One of those classes in an overlay list is a
@@ -1562,7 +1646,7 @@ impl Pipeline {
         match class {
             ShaderClass::Surface => &self.surface_overlay_pipeline,
             ShaderClass::Water => &self.water_overlay_pipeline,
-            ShaderClass::Shell | ShaderClass::Cloud | ShaderClass::Terrain | ShaderClass::Vegetation | ShaderClass::Grass => {
+            ShaderClass::Shell | ShaderClass::Cloud | ShaderClass::Terrain | ShaderClass::Vegetation | ShaderClass::Grass | ShaderClass::People => {
                 debug_assert!(
                     false,
                     "a {class:?}-class material was routed to an OVERLAY list; only surfaces \
@@ -1728,12 +1812,17 @@ impl Pipeline {
         // bakes fs_cloud with the march kept, and so on. Switches the map
         // does not name keep the shader's `= true` default.
         let constants = pso_constants(label);
-        let entry = pso_fragment_entry(label).expect("a colour PSO compiles a class entry");
+        let entry = pso_fragment_entry(label);
+        assert!(entry.is_some() || label == SOLID_DEPTH, "{label}: a colour PSO compiles a class entry");
         // The scene colour and the motion target: all of it from a depth-writing PSO, the
         // responsive mask alone from a blended one (renderer/taa.rs `scene_targets`).
         let mut targets = super::taa::scene_targets(scene_format, blend, depth_write);
-        let first = label == GRASS_DEPTH;
-        if first {
+        let first = match label {
+            GRASS_DEPTH | SOLID_DEPTH => GRASS_BIAS,
+            HAIR_DEPTH => HAIR_BIAS,
+            _ => 0,
+        };
+        if first != 0 {
             for t in targets.iter_mut().flatten() {
                 t.write_mask = wgpu::ColorWrites::empty();
             }
@@ -1750,7 +1839,8 @@ impl Pipeline {
                     ..Default::default()
                 },
             },
-            fragment: Some(wgpu::FragmentState {
+            // With none it is drawn in a pass without colours.
+            fragment: entry.map(|entry| wgpu::FragmentState {
                 module: shader,
                 entry_point: Some(entry),
                 targets: &targets,
@@ -1773,7 +1863,7 @@ impl Pipeline {
                 depth_write_enabled: Some(depth_write),
                 depth_compare: Some(wgpu::CompareFunction::Greater), // reverse-Z for far-field precision
                 stencil: wgpu::StencilState::default(),
-                bias: wgpu::DepthBiasState { constant: if first { GRASS_BIAS } else { 0 }, ..Default::default() },
+                bias: wgpu::DepthBiasState { constant: first, ..Default::default() },
             }),
             multisample: wgpu::MultisampleState {
                 count: 1,
@@ -1786,9 +1876,9 @@ impl Pipeline {
     }
 
     /// The VERTEX-SHADER SKINNING PSO (character animation rung 1, 2026-11-08;
-    /// `renderer::skinning`): a Surface-class row of its own in PSO_REGISTRY, so it compiles the
-    /// surface class's fragment entry with the surface class's permutation (the row derives both
-    /// from the class, so it can never disagree with the surface PSO), the opaque state, and
+    /// `renderer::skinning`): a People-class row of its own in PSO_REGISTRY, so it compiles the
+    /// people class's fragment entry with the people class's permutation (the row derives both
+    /// from the class, so it can never disagree with the people PSO), the opaque state, and
     /// `vs_skinned` (appended to the megashader by the caller) reading a skinned vertex buffer of
     /// its own layout. Built on the skinning path's background thread, never at boot, so it adds
     /// nothing to the shaders-and-pipelines boot span. `atlas` false builds its twin with the shadow
@@ -1853,6 +1943,65 @@ impl Pipeline {
                 mask: !0,
                 alpha_to_coverage_enabled: false,
             },
+            multiview_mask: None,
+            cache: None,
+        })
+    }
+
+    /// The two pipelines of single hairs (2026-12-25, renderer/strands.rs): `vs_strand` (appended to the megashader by
+    /// the caller) makes every corner itself, a strip of triangles for each bit of a hair, seen from both sides. First
+    /// the depth alone, nothing written to the picture; then (`colour`) the people class's shading where that depth
+    /// stands, so what lies behind another hair costs no light. Built on their own background thread.
+    pub(super) fn build_single_hairs_pso(
+        device: &wgpu::Device,
+        scene_format: wgpu::TextureFormat,
+        shader: &wgpu::ShaderModule,
+        pipeline_layout: &wgpu::PipelineLayout,
+        colour: bool,
+        atlas: bool,
+    ) -> wgpu::RenderPipeline {
+        let label = if colour { atlas_label("PBR-lite Single Hairs Render Pipeline", atlas) } else { "Single Hairs Depth Pipeline" };
+        let constants = pso_constants(label);
+        let entry = pso_fragment_entry(label).expect("both have a fragment entry");
+        let mut targets = super::taa::scene_targets(scene_format, OPAQUE_STATE.0, true);
+        if !colour {
+            targets.iter_mut().flatten().for_each(|t| t.write_mask = wgpu::ColorWrites::empty());
+        }
+        device.create_render_pipeline(&wgpu::RenderPipelineDescriptor {
+            label: Some(label),
+            layout: Some(pipeline_layout),
+            vertex: wgpu::VertexState {
+                module: shader,
+                entry_point: Some("vs_strand"),
+                buffers: &[],
+                compilation_options: wgpu::PipelineCompilationOptions {
+                    constants: &constants,
+                    ..Default::default()
+                },
+            },
+            fragment: Some(wgpu::FragmentState {
+                module: shader,
+                entry_point: Some(entry),
+                targets: &targets,
+                compilation_options: wgpu::PipelineCompilationOptions {
+                    constants: &constants,
+                    ..Default::default()
+                },
+            }),
+            primitive: wgpu::PrimitiveState {
+                topology: wgpu::PrimitiveTopology::TriangleStrip,
+                cull_mode: None,
+                ..Default::default()
+            },
+            depth_stencil: Some(wgpu::DepthStencilState {
+                format: wgpu::TextureFormat::Depth32Float,
+                depth_write_enabled: Some(!colour),
+                // Reverse-Z, as every scene PSO.
+                depth_compare: Some(if colour { wgpu::CompareFunction::Equal } else { wgpu::CompareFunction::Greater }),
+                stencil: Default::default(),
+                bias: Default::default(),
+            }),
+            multisample: Default::default(),
             multiview_mask: None,
             cache: None,
         })
@@ -2039,6 +2188,7 @@ impl Pipeline {
         pipeline_layout: &wgpu::PipelineLayout,
         patch_pipeline_layout: &wgpu::PipelineLayout,
         emission_pipeline_layout: &wgpu::PipelineLayout,
+        reflect_pipeline_layout: &wgpu::PipelineLayout,
         clouds_when: CloudsWhen,
         atlas: bool,
     ) -> (MegashaderPsos, Deferred<CloudBuild>) {
@@ -2167,6 +2317,15 @@ impl Pipeline {
                 spawn_compile(s, "PBR-lite Vegetation Render Pipeline", || timed(at("PBR-lite Vegetation Render Pipeline"), |l| pbr(l, OPAQUE_STATE)));
             let grass_render = spawn_compile(s, "PBR-lite Grass Render Pipeline", || timed(at("PBR-lite Grass Render Pipeline"), |l| pbr(l, OPAQUE_STATE)));
             let grass_depth = spawn_compile(s, "PBR-lite Grass Depth Pipeline", || timed("PBR-lite Grass Depth Pipeline", |l| pbr(l, OPAQUE_STATE)));
+            let solid_depth = spawn_compile(s, "PBR-lite Solid Depth Pipeline", || timed("PBR-lite Solid Depth Pipeline", |l| pbr(l, OPAQUE_STATE)));
+            let solid_render = spawn_compile(s, "PBR-lite Solid Render Pipeline", || timed(solid_label(SURFACE, atlas), |l| pbr(l, OPAQUE_STATE)));
+            let solid_plants = spawn_compile(s, "PBR-lite Solid Plants Pipeline", || timed(solid_label(PLANTS, atlas), |l| pbr(l, OPAQUE_STATE)));
+            let people_render =
+                spawn_compile(s, "PBR-lite People Render Pipeline", || timed(at("PBR-lite People Render Pipeline"), |l| pbr(l, OPAQUE_STATE)));
+            let people_transparent = spawn_compile(s, "PBR-lite People Transparent Pipeline", || {
+                timed(at("PBR-lite People Transparent Pipeline"), |l| pbr(l, TRANSPARENT_STATE))
+            });
+            let hair_depth = spawn_compile(s, "PBR-lite Hair Depth Pipeline", || timed("PBR-lite Hair Depth Pipeline", |l| pbr(l, OPAQUE_STATE)));
             let water_transparent = spawn_compile(s, "PBR-lite Water Transparent Pipeline", || {
                 timed("PBR-lite Water Transparent Pipeline", |l| pbr(l, TRANSPARENT_STATE))
             });
@@ -2232,12 +2391,17 @@ impl Pipeline {
             // The emission pass (2026-09-27): a small entry, in the same scope
             // for the same reason as the five above.
             let emission_pass = spawn_compile(s, "Emission Pass Pipeline", || {
-                timed("Emission Pass Pipeline", |_| {
-                    Self::build_emission_pass_pipeline(
-                        device,
-                        scene_format,
-                        shader,
-                        emission_pipeline_layout,
+                timed("Emission Pass Pipeline", |l| {
+                    Self::build_additive_pass_pipeline(
+                        device, scene_format, shader, emission_pipeline_layout, l, "fs_emission_pass",
+                    )
+                })
+            });
+            // The reflections pass (2026-12-22), likewise.
+            let reflect = spawn_compile(s, "Reflections Pipeline", || {
+                timed("Reflections Pipeline", |l| {
+                    Self::build_additive_pass_pipeline(
+                        device, scene_format, shader, reflect_pipeline_layout, l, "fs_reflect",
                     )
                 })
             });
@@ -2268,6 +2432,12 @@ impl Pipeline {
             let vegetation_render = join(vegetation_render, "vegetation render");
             let grass_render = join(grass_render, "grass render");
             let grass_depth = join(grass_depth, "grass depth");
+            let solid_depth = join(solid_depth, "solid depth");
+            let solid_render = join(solid_render, "solid render");
+            let solid_plants = join(solid_plants, "solid plants");
+            let people_render = join(people_render, "people render");
+            let people_transparent = join(people_transparent, "people transparent");
+            let hair_depth = join(hair_depth, "hair depth");
             let water_transparent = join(water_transparent, "water transparent");
             let water_overlay = join(water_overlay, "water overlay");
             let shell_transparent = join(shell_transparent, "shell transparent");
@@ -2280,6 +2450,7 @@ impl Pipeline {
             let cloud_profile_calib_reduce =
                 join(cloud_profile_calib_reduce, "cloud profile calib reduce");
             let emission_pass = join(emission_pass, "emission pass");
+            let reflect = join(reflect, "reflections");
             let shadow = join(shadow, "sun shadow");
             let shadow_alpha = join(shadow_alpha, "sun shadow alpha");
             let patch_render = join(patch_render, "patch render");
@@ -2292,6 +2463,12 @@ impl Pipeline {
                 vegetation_render.1,
                 grass_render.1,
                 grass_depth.1,
+                solid_depth.1,
+                solid_render.1,
+                solid_plants.1,
+                people_render.1,
+                people_transparent.1,
+                hair_depth.1,
                 water_transparent.1,
                 water_overlay.1,
                 shell_transparent.1,
@@ -2306,6 +2483,7 @@ impl Pipeline {
                 cloud_profile_calib.1,
                 cloud_profile_calib_reduce.1,
                 emission_pass.1,
+                reflect.1,
             ];
             // An inline cloud pair is part of THIS build, so its two compiles
             // go on this build's line; a background one logs its own line
@@ -2321,6 +2499,12 @@ impl Pipeline {
                 vegetation_render: vegetation_render.0,
                 grass_render: grass_render.0,
                 grass_depth: grass_depth.0,
+                solid_depth: solid_depth.0,
+                solid_render: solid_render.0,
+                solid_plants: solid_plants.0,
+                people_render: people_render.0,
+                people_transparent: people_transparent.0,
+                hair_depth: hair_depth.0,
                 water_transparent: water_transparent.0,
                 water_overlay: water_overlay.0,
                 shell_transparent: shell_transparent.0,
@@ -2335,6 +2519,7 @@ impl Pipeline {
                 cloud_profile_calib: cloud_profile_calib.0,
                 cloud_profile_calib_reduce: cloud_profile_calib_reduce.0,
                 emission_pass: emission_pass.0,
+                reflect: reflect.0,
             };
             (psos, inline_clouds, timings)
         });
@@ -2503,6 +2688,12 @@ struct MegashaderPsos {
     vegetation_render: wgpu::RenderPipeline,
     grass_render: wgpu::RenderPipeline,
     grass_depth: wgpu::RenderPipeline,
+    solid_depth: wgpu::RenderPipeline,
+    solid_render: wgpu::RenderPipeline,
+    solid_plants: wgpu::RenderPipeline,
+    people_render: wgpu::RenderPipeline,
+    people_transparent: wgpu::RenderPipeline,
+    hair_depth: wgpu::RenderPipeline,
     water_transparent: wgpu::RenderPipeline,
     water_overlay: wgpu::RenderPipeline,
     shell_transparent: wgpu::RenderPipeline,
@@ -2518,6 +2709,8 @@ struct MegashaderPsos {
     cloud_profile_calib_reduce: wgpu::RenderPipeline,
     /// The fullscreen additive emission pass (registry-exempt, 2026-09-27).
     emission_pass: wgpu::RenderPipeline,
+    /// The fullscreen additive reflections pass (registry-exempt, 2026-12-22).
+    reflect: wgpu::RenderPipeline,
 }
 
 /// When `build_all_pipelines` builds the two cloud PSOs (`CloudPsos`).
@@ -2541,11 +2734,15 @@ enum CloudsWhen {
 /// (`Pipeline::spawn_atlas_twins`), with how long it took.
 struct AtlasTwins {
     surface_render: wgpu::RenderPipeline,
+    solid_render: wgpu::RenderPipeline,
+    solid_plants: wgpu::RenderPipeline,
     surface_transparent: wgpu::RenderPipeline,
     surface_overlay: wgpu::RenderPipeline,
     terrain_render: wgpu::RenderPipeline,
     vegetation_render: wgpu::RenderPipeline,
     grass_render: wgpu::RenderPipeline,
+    people_render: wgpu::RenderPipeline,
+    people_transparent: wgpu::RenderPipeline,
     patch_render: wgpu::RenderPipeline,
     wall_s: f32,
 }
@@ -2563,8 +2760,11 @@ pub const ATLAS_TWINS: &[(&str, &str)] = &[
     ("PBR-lite Terrain Render Pipeline", "PBR-lite Terrain Render Pipeline (no shadow atlas)"),
     ("PBR-lite Vegetation Render Pipeline", "PBR-lite Vegetation Render Pipeline (no shadow atlas)"),
     ("PBR-lite Grass Render Pipeline", "PBR-lite Grass Render Pipeline (no shadow atlas)"),
+    ("PBR-lite People Render Pipeline", "PBR-lite People Render Pipeline (no shadow atlas)"),
+    ("PBR-lite People Transparent Pipeline", "PBR-lite People Transparent Pipeline (no shadow atlas)"),
     ("Patch Batch Render Pipeline", "Patch Batch Render Pipeline (no shadow atlas)"),
     ("PBR-lite Skinned Surface Render Pipeline", "PBR-lite Skinned Surface Render Pipeline (no shadow atlas)"),
+    ("PBR-lite Single Hairs Render Pipeline", "PBR-lite Single Hairs Render Pipeline (no shadow atlas)"),
 ];
 
 /// The label to build for `label` in the variant `atlas`: itself with the atlas compiled in, its twin
@@ -2672,9 +2872,10 @@ const SHELL_TRANSPARENT_STATE: PsoState = (wgpu::BlendState::PREMULTIPLIED_ALPHA
 // dispatch (so no shell branch to switch off), and the cloud march is the
 // program they exist to run, so a permutation would have nothing to remove.
 // And the emission pass (`fs_emission_pass`, built by
-// `build_emission_pass_pipeline`, 2026-09-27): the aurora above the cloud
+// `build_additive_pass_pipeline`, 2026-09-27): the aurora above the cloud
 // deck, a fullscreen additive pass that calls aurora_emission and no class
-// dispatch. The test `every_megashader_pso_builder_asks_the_registry` lists
+// dispatch; and the reflections pass (`fs_reflect`, the same builder,
+// 2026-12-22), which reads what the class entries left. The test `every_megashader_pso_builder_asks_the_registry` lists
 // them by name and fails on any other fragment entry compiled without the
 // registry's map.
 
@@ -2730,8 +2931,8 @@ pub const FEATURE_SHADOW_ATLAS: &str = "HAS_SHADOW_ATLAS";
 /// in the surface pipelines alone, the class that draws such a model.
 pub const FEATURE_ROOM_SPECULAR: &str = "HAS_ROOM_SPECULAR";
 
-/// Skin, cloth, clear coats and eyes (2026-12-23, renderer/surface_finishes.rs, 88-surface-finishes.wgsl). A FEATURE switch
-/// whose guards in the shared fragment code all also ask the material whether it has a finish. Live in the
+/// Skin, cloth, clear coats, eyes and hair (2026-12-23, renderer/surface_finishes.rs, 88-surface-finishes.wgsl). A FEATURE switch
+/// whose guards in the shared fragment code all also ask the material whether it has a finish (hair always has). Live in the
 /// surface pipelines alone, the class that draws people and what they wear.
 pub const FEATURE_FINISHES: &str = "HAS_FINISHES";
 
@@ -2740,7 +2941,40 @@ pub const FEATURE_FINISHES: &str = "HAS_FINISHES";
 pub const ALL_FEATURE_SWITCHES: &[&str] =
     &[FEATURE_ROOM_GI, FEATURE_SLAB_OCCLUSION, FEATURE_ROOM_AMBIENT, FEATURE_SHADOW_ATLAS, FEATURE_ROOM_SPECULAR, FEATURE_FINISHES];
 
-/// Every switch the megashader declares, in declaration order: the shell
+/// Whether a surface or a plant may leave a dot out (2026-12-25). It belongs to no class, so it is in none of the lists: every PSO keeps it
+/// on but the solid ones (`SOLID`), each another's own with this one switch off.
+pub const HOLES: &str = "HAS_HOLES";
+const SURFACE: &str = "PBR-lite Surface Render Pipeline";
+const PLANTS: &str = "PBR-lite Vegetation Render Pipeline";
+/// The PSOs for what leaves no dot out (`is_solid`): each with the one it is made of, its own name, and its name without the
+/// shadow atlas.
+const SOLID: [(&str, &str, &str); 2] = [
+    (SURFACE, "PBR-lite Solid Render Pipeline", "PBR-lite Solid Render Pipeline (no shadow atlas)"),
+    (PLANTS, "PBR-lite Solid Plants Pipeline", "PBR-lite Solid Plants Pipeline (no shadow atlas)"),
+];
+
+/// The label of the solid PSO made of `of`, with the shadow atlas compiled in or out.
+fn solid_label(of: &str, atlas: bool) -> &'static str {
+    let (_, with, without) = SOLID.iter().find(|s| s.0 == of).expect("a PSO that has a solid one");
+    if atlas { *with } else { *without }
+}
+
+/// The PSO a solid one is made of, None for any other label.
+fn made_of(label: &str) -> Option<&'static str> {
+    SOLID.iter().find(|s| label == s.1 || label == s.2).map(|s| atlas_label(s.0, label == s.1))
+}
+
+/// The same; any other label is its own.
+fn with_holes(label: &str) -> &str {
+    made_of(label).unwrap_or(label)
+}
+
+/// Every switch the megashader declares: `ALL_SWITCHES` and `HOLES`.
+pub fn every_switch() -> impl Iterator<Item = &'static str> {
+    ALL_SWITCHES.iter().copied().chain([HOLES])
+}
+
+/// Every switch of a class, in declaration order: the shell
 /// switches, then the feature switches. The permutation tests and
 /// `shader_loader::validate_wgsl` require each one to exist with a `= true`
 /// default, so every pipeline that does NOT name a switch keeps its code.
@@ -2768,6 +3002,14 @@ pub const SHADOW_FRAGMENT_ENTRY: &str = "fs_shadow";
 pub const GRASS_DEPTH: &str = "PBR-lite Grass Depth Pipeline";
 pub const GRASS_DEPTH_ENTRY: &str = "fs_grass_depth";
 const GRASS_BIAS: i32 = -1000;
+/// The PSO that draws a solid thing for its depth alone, as much farther off, with no fragment stage at all.
+pub const SOLID_DEPTH: &str = "PBR-lite Solid Depth Pipeline";
+
+/// The PSO that draws hair's strips and cards for their depth alone, its entry, and how much farther off than they are it puts
+/// them (as `GRASS_BIAS`): a tenth of a millimetre at a metre, less than lies between two strips.
+pub const HAIR_DEPTH: &str = "PBR-lite Hair Depth Pipeline";
+pub const HAIR_DEPTH_ENTRY: &str = "fs_hair_depth";
+const HAIR_BIAS: i32 = -1000;
 
 // ── MATERIAL CLASSES (increment P2 of the frame-cost arc, six since P3, seven with the grass) ──
 //
@@ -2816,12 +3058,15 @@ pub enum ShaderClass {
     /// fragments genuinely run the march, so the only pipeline that pays
     /// for the march's per-invocation tables. Entry `fs_cloud`.
     Cloud,
+    /// People: skin, eyes and clothes 25, hair 26. Entry `fs_people`, the
+    /// only one that carries the finishes (88-surface-finishes.wgsl).
+    People,
 }
 
 impl ShaderClass {
     /// Every class, in a fixed order (the `present` bookkeeping in the
     /// opaque draw loops indexes by this position).
-    pub const ALL: [ShaderClass; 7] = [
+    pub const ALL: [ShaderClass; 8] = [
         ShaderClass::Surface,
         ShaderClass::Terrain,
         ShaderClass::Vegetation,
@@ -2829,6 +3074,7 @@ impl ShaderClass {
         ShaderClass::Water,
         ShaderClass::Shell,
         ShaderClass::Cloud,
+        ShaderClass::People,
     ];
 
     /// The class's name as the PSO labels spell it ("PBR-lite Surface
@@ -2839,6 +3085,7 @@ impl ShaderClass {
             ShaderClass::Terrain => "Terrain",
             ShaderClass::Vegetation => "Vegetation",
             ShaderClass::Grass => "Grass",
+            ShaderClass::People => "People",
             ShaderClass::Water => "Water",
             ShaderClass::Shell => "Shell",
             ShaderClass::Cloud => "Cloud",
@@ -2854,6 +3101,7 @@ impl ShaderClass {
             ShaderClass::Terrain => "fs_terrain",
             ShaderClass::Vegetation => "fs_vegetation",
             ShaderClass::Grass => "fs_grass",
+            ShaderClass::People => "fs_people",
             ShaderClass::Water => "fs_water",
             ShaderClass::Shell => "fs_shell",
             ShaderClass::Cloud => "fs_cloud",
@@ -2867,7 +3115,7 @@ impl ShaderClass {
     /// two classes compile the same shell program.
     pub const fn live_branches(self) -> &'static [&'static str] {
         match self {
-            ShaderClass::Surface | ShaderClass::Terrain | ShaderClass::Vegetation | ShaderClass::Grass => &[],
+            ShaderClass::Surface | ShaderClass::Terrain | ShaderClass::Vegetation | ShaderClass::Grass | ShaderClass::People => &[],
             ShaderClass::Water => &[BRANCH_OCEAN],
             ShaderClass::Shell => &[BRANCH_ATMOSPHERE],
             ShaderClass::Cloud => &[BRANCH_CLOUD],
@@ -2880,7 +3128,9 @@ impl ShaderClass {
     /// live in the classes that draw room interiors.
     pub const fn live_features(self) -> &'static [&'static str] {
         match self {
-            ShaderClass::Surface => ALL_FEATURE_SWITCHES,
+            ShaderClass::Surface => &[FEATURE_ROOM_GI, FEATURE_SLAB_OCCLUSION, FEATURE_ROOM_AMBIENT, FEATURE_SHADOW_ATLAS, FEATURE_ROOM_SPECULAR],
+            // All but the glossy models' switch: a coat's gloss is the finishes' own.
+            ShaderClass::People => &[FEATURE_ROOM_GI, FEATURE_SLAB_OCCLUSION, FEATURE_ROOM_AMBIENT, FEATURE_SHADOW_ATLAS, FEATURE_FINISHES],
             ShaderClass::Vegetation | ShaderClass::Grass => &[FEATURE_ROOM_GI, FEATURE_SLAB_OCCLUSION, FEATURE_ROOM_AMBIENT, FEATURE_SHADOW_ATLAS],
             // The near sun view shades the ground under a person or a hut (the shadow atlas).
             ShaderClass::Terrain => &[FEATURE_SHADOW_ATLAS],
@@ -2894,7 +3144,8 @@ impl ShaderClass {
     /// a `const` the registry table below reads at compile time.
     pub const fn dead_branches(self) -> &'static [&'static str] {
         match self {
-            ShaderClass::Surface => ALL_BRANCH_SWITCHES,
+            ShaderClass::Surface => &[BRANCH_ATMOSPHERE, BRANCH_CLOUD, BRANCH_OCEAN, FEATURE_FINISHES],
+            ShaderClass::People => &[BRANCH_ATMOSPHERE, BRANCH_CLOUD, BRANCH_OCEAN, FEATURE_ROOM_SPECULAR],
             ShaderClass::Vegetation | ShaderClass::Grass => &[BRANCH_ATMOSPHERE, BRANCH_CLOUD, BRANCH_OCEAN, FEATURE_ROOM_SPECULAR, FEATURE_FINISHES],
             ShaderClass::Terrain => &[
                 BRANCH_ATMOSPHERE,
@@ -2943,7 +3194,7 @@ impl ShaderClass {
     /// have an opaque PSO, `Pipeline::opaque_for`). The shells, the clouds
     /// and the water are alpha-blended and ride the transparent lists only.
     pub const fn draws_opaque(self) -> bool {
-        matches!(self, ShaderClass::Surface | ShaderClass::Terrain | ShaderClass::Vegetation | ShaderClass::Grass)
+        matches!(self, ShaderClass::Surface | ShaderClass::Terrain | ShaderClass::Vegetation | ShaderClass::Grass | ShaderClass::People)
     }
 }
 
@@ -2955,8 +3206,17 @@ impl ShaderClass {
 /// tree in front of a planet body saves that body's terrain fragment.
 /// Opaque draws with depth test and write resolve to the same image in any
 /// order, so this is a cost choice, not a correctness one.
-pub const OPAQUE_CLASS_ORDER: [ShaderClass; 4] =
-    [ShaderClass::Surface, ShaderClass::Vegetation, ShaderClass::Grass, ShaderClass::Terrain];
+/// People go first: they are small and stand in front of what is round them.
+pub const OPAQUE_CLASS_ORDER: [ShaderClass; 5] =
+    [ShaderClass::People, ShaderClass::Surface, ShaderClass::Vegetation, ShaderClass::Grass, ShaderClass::Terrain];
+
+/// Whether an opaque thing of this material type is a surface or a plant that leaves no dot out, whatever it shows: none of the kinds whose
+/// blocks in `fs_surface` and `fs_vegetation` come to a `discard` (the Sun, photographed leaves, a film; a card of leaves), held to the
+/// shader by `nothing_the_grass_reaches_drops_a_pixel`. One that comes or goes (`RenderObject::fade`) leaves dots out too: the caller asks for that.
+pub fn is_solid(material_type: f32) -> bool {
+    let has_holes = |kind: f32| (kind - 0.5..kind + 0.5).contains(&material_type);
+    matches!(shader_class(material_type), ShaderClass::Surface | ShaderClass::Vegetation) && ![17.0, 19.0, 21.0, 27.0].into_iter().any(has_holes)
+}
 
 /// The class of a material, from its `material.params.z` type value, using
 /// the SAME half-open bands the class entries test (`>= 13.5 && < 14.5` is
@@ -2976,6 +3236,8 @@ pub fn shader_class(material_type: f32) -> ShaderClass {
         ShaderClass::Vegetation
     } else if t >= 22.5 && t < 23.5 {
         ShaderClass::Grass
+    } else if t >= 24.5 && t < 26.5 {
+        ShaderClass::People
     } else {
         ShaderClass::Surface
     }
@@ -2999,8 +3261,8 @@ const fn class_row(label: &'static str, class: ShaderClass) -> PsoRow {
     PsoRow { label, class: Some(class), fragment: Some(class.fragment_entry()), dead: class.dead_branches() }
 }
 
-/// A row for a sun-shadow PSO, or the grass's depth: no class (every caster draws with it), the
-/// union `fs_shadow` entry (the grass's has its own) or none, every switch off (a no-op the row
+/// A row for a sun-shadow PSO, or the grass's or hair's depth: no class (every caster draws with it), the
+/// union `fs_shadow` entry (the grass's and hair's have their own) or none, every switch off (a no-op the row
 /// states explicitly rather than leaving to a default).
 const fn shadow_row(label: &'static str, fragment: Option<&'static str>) -> PsoRow {
     PsoRow { label, class: None, fragment, dead: ALL_SWITCHES }
@@ -3024,6 +3286,10 @@ const fn shadow_row(label: &'static str, fragment: Option<&'static str>) -> PsoR
 ///   every shell switch off.
 /// - Grass: opaque, `fs_grass`, every shell switch off; and a row of no
 ///   class for its depth alone (`GRASS_DEPTH`), whose entry writes nothing.
+/// - The solid things' depth (`SOLID_DEPTH`): no class and no fragment stage.
+/// - People: opaque (skin, eyes, clothes, hair), transparent (the fringe of
+///   card hair), and further down the skinned bodies and single hairs;
+///   `fs_people`, every shell switch off; and hair's depth alone (`HAIR_DEPTH`).
 /// - Water: transparent and, while `water_depth_write` holds, overlay.
 ///   `fs_water` with the ocean branch kept.
 /// - Shell: transparent (the atmosphere shells). `fs_shell` with the
@@ -3046,6 +3312,10 @@ pub const PSO_REGISTRY: &[PsoRow] = &[
     class_row("PBR-lite Vegetation Render Pipeline", ShaderClass::Vegetation),
     class_row("PBR-lite Grass Render Pipeline", ShaderClass::Grass),
     shadow_row(GRASS_DEPTH, Some(GRASS_DEPTH_ENTRY)),
+    shadow_row(SOLID_DEPTH, None),
+    class_row("PBR-lite People Render Pipeline", ShaderClass::People),
+    class_row("PBR-lite People Transparent Pipeline", ShaderClass::People),
+    shadow_row(HAIR_DEPTH, Some(HAIR_DEPTH_ENTRY)),
     class_row("PBR-lite Water Transparent Pipeline", ShaderClass::Water),
     class_row("PBR-lite Water Overlay Pipeline", ShaderClass::Water),
     class_row("PBR-lite Shell Transparent Pipeline", ShaderClass::Shell),
@@ -3055,14 +3325,18 @@ pub const PSO_REGISTRY: &[PsoRow] = &[
     class_row("Patch Batch Render Pipeline", ShaderClass::Terrain),
     shadow_row("Patch Batch Shadow Pipeline", Some(SHADOW_FRAGMENT_ENTRY)),
     // Character animation rung 1 (2026-11-08, renderer/skinning.rs): middle-distance bodies,
-    // skinned in the vertex shader (`vs_skinned`), shaded exactly as a surface. Built on its own
+    // skinned in the vertex shader (`vs_skinned`), shaded as the near ones are. Built on its own
     // background thread by `build_skinned_surface_pso`, not by `build_all_pipelines`.
-    class_row("PBR-lite Skinned Surface Render Pipeline", ShaderClass::Surface),
+    class_row("PBR-lite Skinned Surface Render Pipeline", ShaderClass::People),
     // The shadow atlas (2026-11-10, renderer/local_shadows.rs): the skinned bodies the scene list
     // does not hold (the middle tier, the first-person body's unfolded twin) drawn into the shadow
     // maps, depth only and with fs_shadow for the card hair. Built beside the skinned surface PSO.
     shadow_row("Skinned Shadow Pipeline", None),
     shadow_row("Skinned Shadow Alpha Pipeline", Some(SHADOW_FRAGMENT_ENTRY)),
+    // Single hairs up close (2026-12-25, renderer/strands.rs): a depth-only pass with an entry of its own, which lies in
+    // strands_vs.wgsl and not in the megashader, then people's shading.
+    PsoRow { label: "Single Hairs Depth Pipeline", class: None, fragment: Some("fs_strand_depth"), dead: ALL_SWITCHES },
+    class_row("PBR-lite Single Hairs Render Pipeline", ShaderClass::People),
 ];
 
 /// The registry row for one PSO label. Panics on a label that is not in
@@ -3071,6 +3345,7 @@ pub const PSO_REGISTRY: &[PsoRow] = &[
 /// and the panic lands at first boot, where the boot-verify rig catches it.
 /// A shadow atlas twin's label (`ATLAS_TWINS`) answers with its base row.
 pub fn pso_row(label: &str) -> &'static PsoRow {
+    let label = with_holes(label);
     let base = twin_base(label).unwrap_or(label);
     PSO_REGISTRY.iter().find(|r| r.label == base).unwrap_or_else(|| {
         panic!(
@@ -3095,8 +3370,11 @@ fn twin_base(label: &str) -> Option<&'static str> {
 /// Panics on an unregistered label (see `pso_row`).
 pub fn pso_constants(label: &str) -> Vec<(&'static str, f64)> {
     let mut list: Vec<(&'static str, f64)> = pso_row(label).dead.iter().map(|name| (*name, 0.0)).collect();
-    if twin_base(label).is_some() {
+    if twin_base(with_holes(label)).is_some() {
         list.push((FEATURE_SHADOW_ATLAS, 0.0));
+    }
+    if made_of(label).is_some() {
+        list.push((HOLES, 0.0));
     }
     list
 }
@@ -3189,7 +3467,7 @@ mod source_tests_support {
 /// discards must NOT appear in fs_shadow).
 #[cfg(test)]
 mod shadow_cutout_tests {
-    use super::source_tests_support::{code_only, function_body};
+    use super::source_tests_support::{code_only, function_body, matching_brace};
     use super::super::shader_loader::assembled_pbr_source;
     use super::{ShaderClass, SHADOW_FRAGMENT_ENTRY};
 
@@ -3279,13 +3557,13 @@ mod shadow_cutout_tests {
         let code = code_only(assembled_pbr_source());
         // Every function of the megashader and what it calls.
         let names: Vec<&str> = code.match_indices("fn ").filter(|(p, _)| *p == 0 || !code.as_bytes()[p - 1].is_ascii_alphanumeric()).filter_map(|(p, _)| code[p + 3..].split('(').next()).filter(|n| !n.is_empty() && n.bytes().all(|b| b.is_ascii_alphanumeric() || b == b'_')).collect();
-        let drops = |entry: &str| {
+        let drops = |code: &str, entry: &str| {
             let (mut seen, mut left) = (std::collections::BTreeSet::new(), vec![entry.to_string()]);
             while let Some(name) = left.pop() {
                 if !seen.insert(name.clone()) {
                     continue;
                 }
-                let (start, end) = function_body(&code, &name);
+                let (start, end) = function_body(code, &name);
                 let words: std::collections::BTreeSet<&str> = code[start..end].split(|c: char| !(c.is_ascii_alphanumeric() || c == '_')).collect();
                 if words.contains("discard") {
                     return Some(name);
@@ -3294,10 +3572,57 @@ mod shadow_cutout_tests {
             }
             None
         };
-        assert_eq!(drops("fs_grass"), None, "a function the grass reaches drops pixels");
-        assert_eq!(drops(super::GRASS_DEPTH_ENTRY), None);
+        assert_eq!(drops(&code, "fs_grass"), None, "a function the grass reaches drops pixels");
+        assert_eq!(drops(&code, super::GRASS_DEPTH_ENTRY), None);
+        assert!(drops(&code, super::HAIR_DEPTH_ENTRY).is_some(), "hair's depth leaves out what its colour leaves out");
         for class in ShaderClass::ALL.into_iter().filter(|c| c.draws_opaque() && *c != ShaderClass::Grass) {
-            assert!(drops(class.fragment_entry()).is_some(), "{class:?} drops no pixel either: does this test still see a discard?");
+            assert!(drops(&code, class.fragment_entry()).is_some(), "{class:?} drops no pixel either: does this test still see a discard?");
+        }
+        // THE SOLID PIPELINES DROP NOTHING: with `HAS_HOLES` off, what is behind it is gone, and nothing is left that a surface or a plant
+        // reaches.
+        let gone = "if (HAS_HOLES) { discard; }";
+        let (start, end) = function_body(&code, "dissolve");
+        let back = "if (!HAS_HOLES) { return; }";
+        assert!(code[start..end].trim_start().starts_with(back), "the fade is not left out first");
+        let mut solid = code.clone();
+        solid.replace_range(start..end, " return; ");
+        let solid = solid.replace(gone, "");
+        assert_eq!(drops(&solid, "fs_surface"), None, "a function a solid surface reaches still drops pixels");
+        assert_eq!(drops(&solid, "fs_vegetation"), None, "a function a solid plant reaches still drops pixels");
+        // And what they are drawn with has none of the kinds that would have: each `discard` left out stands in the block of a kind
+        // `is_solid` refuses, or asks for the film's own two passes.
+        let (start, end) = function_body(&code, "fs_vegetation");
+        let body = &code[start..end];
+        let card = body.find("if (material_type >= 20.5 && material_type < 21.5) {").expect("the cards of leaves");
+        let card = card..matching_brace(body, card + body[card..].find('{').expect("a block"));
+        assert!(body.matches(gone).count() == 1 && body[card].contains(gone), "a plant drops pixels outside the block of the cards");
+        let (start, end) = function_body(&code, "fs_surface");
+        let body = &code[start..end];
+        let bands: Vec<(usize, usize, f32)> = body.match_indices("if (material_type >= ").filter_map(|(p, lead)| {
+            let (_, rest) = body[p + lead.len()..].split_once(" && material_type < ")?;
+            let high: String = rest.chars().take_while(|c| c.is_ascii_digit() || *c == '.').collect();
+            let open = p + body[p..].find('{')?;
+            Some((p, matching_brace(body, open), high.parse::<f32>().ok()? - 0.5))
+        }).collect();
+        let mut kinds: Vec<i32> = Vec::new();
+        for (p, _) in body.match_indices(gone) {
+            match bands.iter().filter(|(a, b, _)| p > *a && p < *b).last() {
+                Some((_, _, kind)) => {
+                    assert!(!super::is_solid(*kind), "type {kind} drops pixels and counts as solid");
+                    kinds.push(*kind as i32);
+                }
+                None => assert!(body[..p].trim_end().ends_with("(film_mode == 1u)) {"), "a discard outside every kind's block"),
+            }
+        }
+        kinds.dedup();
+        assert_eq!(kinds, [19, 17], "the kinds that drop pixels, as they stand in the entry");
+        // Cloth and hair have an entry of their own, `fs_people`, which leaves hair's holes out.
+        assert!([25.0, 26.0, 27.0].into_iter().all(|kind| !super::is_solid(kind)), "people, and a film");
+        for kind in [0.0, 1.0, 4.0, 11.0, 18.0, 20.0, 22.0, 24.0, 28.0, 29.0, 30.0] {
+            assert!(super::is_solid(kind), "type {kind} is solid");
+        }
+        for kind in [12.0, 13.0, 15.0, 16.0, 21.0, 23.0] {
+            assert!(!super::is_solid(kind), "type {kind} is a card of leaves or another class");
         }
     }
 
@@ -3526,6 +3851,10 @@ mod permutation_tests {
         for class in ShaderClass::ALL {
             let entry = class.fragment_entry();
             let mut read = switches_read_by(&code, entry);
+            // Whether a surface or a plant may drop a pixel is no class's: the solid pipelines turn it off (`SOLID`).
+            let holes = read.iter().any(|s| s == super::HOLES);
+            assert_eq!(holes, matches!(class, ShaderClass::Surface | ShaderClass::Vegetation), "{entry}: only a surface and a plant ask whether they may drop a pixel");
+            read.retain(|s| s != super::HOLES);
             read.sort();
             let mut live: Vec<String> = class.live_branches().iter().map(|s| s.to_string()).collect();
             live.sort();
@@ -3537,7 +3866,9 @@ mod permutation_tests {
         }
         for shared in ["frag_prologue", "frag_setup", "dissolve"] {
             let read = switches_read_by(&code, shared);
-            assert!(read.is_empty(), "{shared} is compiled into every class and must read no switch, reads {read:?}");
+            // A thing that fades in or out leaves dots out, so `dissolve` alone asks whether it may.
+            let may: &[&str] = if shared == "dissolve" { &[super::HOLES] } else { &[] };
+            assert_eq!(read, may, "{shared} is compiled into every class: these are all the switches it may read");
         }
         // The shared TAIL reads exactly the FEATURE switches (room GI's
         // indirect term, 2026-09-27) and never a shell switch: a shell
@@ -3572,7 +3903,7 @@ mod permutation_tests {
             next_line.contains("room_gi_irradiance("),
             "the line after the guard must call room_gi_irradiance, found {next_line:?}"
         );
-        // Which room is asked by the surface's own side, never by the normal its bumps lean (BUG-NEW-16).
+        // Which room is asked by the surface's own side, never by the normal its bumps lean (BUG-801).
         assert!(
             next_line.contains("room_gi_irradiance(in.world_position, normalize(in.world_normal), normal)"),
             "the flat side comes before the bumped one, found {next_line:?}"
@@ -3589,7 +3920,7 @@ mod permutation_tests {
         assert_eq!(uses.len(), 1, "room_gi_irradiance must be called in exactly one place (the guarded one)");
         let owners: Vec<ShaderClass> =
             ShaderClass::ALL.iter().copied().filter(|c| c.live_features().contains(&FEATURE_ROOM_GI)).collect();
-        assert_eq!(owners, vec![ShaderClass::Surface, ShaderClass::Vegetation, ShaderClass::Grass]);
+        assert_eq!(owners, vec![ShaderClass::Surface, ShaderClass::Vegetation, ShaderClass::Grass, ShaderClass::People]);
         for row in PSO_REGISTRY {
             let live = row.class.is_some_and(|c| owners.contains(&c));
             assert_eq!(!row.dead.contains(&FEATURE_ROOM_GI), live, "{}: room GI live = {live}", row.label);
@@ -3674,7 +4005,7 @@ mod permutation_tests {
         // (d) Live in the room GI classes, off everywhere else.
         let owners: Vec<ShaderClass> =
             ShaderClass::ALL.iter().copied().filter(|c| c.live_features().contains(&s)).collect();
-        assert_eq!(owners, vec![ShaderClass::Surface, ShaderClass::Vegetation, ShaderClass::Grass]);
+        assert_eq!(owners, vec![ShaderClass::Surface, ShaderClass::Vegetation, ShaderClass::Grass, ShaderClass::People]);
         for row in PSO_REGISTRY {
             let live = row.class.is_some_and(|c| owners.contains(&c));
             assert_eq!(!row.dead.contains(&s), live, "{}: slab occlusion live = {live}", row.label);
@@ -3707,7 +4038,7 @@ mod permutation_tests {
         assert_eq!(uses.len(), 1, "room_gi_ambient must be called in exactly one place (the guarded one)");
         let owners: Vec<ShaderClass> =
             ShaderClass::ALL.iter().copied().filter(|c| c.live_features().contains(&s)).collect();
-        assert_eq!(owners, vec![ShaderClass::Surface, ShaderClass::Vegetation, ShaderClass::Grass]);
+        assert_eq!(owners, vec![ShaderClass::Surface, ShaderClass::Vegetation, ShaderClass::Grass, ShaderClass::People]);
         for row in PSO_REGISTRY {
             let live = row.class.is_some_and(|c| owners.contains(&c));
             assert_eq!(!row.dead.contains(&s), live, "{}: the room ambient colour live = {live}", row.label);
@@ -3769,7 +4100,7 @@ mod permutation_tests {
         // (d) Live in the surface, vegetation and terrain classes, off everywhere else.
         let owners: Vec<ShaderClass> =
             ShaderClass::ALL.iter().copied().filter(|c| c.live_features().contains(&s)).collect();
-        assert_eq!(owners, vec![ShaderClass::Surface, ShaderClass::Terrain, ShaderClass::Vegetation, ShaderClass::Grass]);
+        assert_eq!(owners, vec![ShaderClass::Surface, ShaderClass::Terrain, ShaderClass::Vegetation, ShaderClass::Grass, ShaderClass::People]);
         for row in PSO_REGISTRY {
             let live = row.class.is_some_and(|c| owners.contains(&c));
             assert_eq!(!row.dead.contains(&s), live, "{}: the shadow atlas live = {live}", row.label);
@@ -3793,7 +4124,7 @@ mod permutation_tests {
             assert!(*site > t0 && *site < t1, "both guards must be inside frag_tail");
             let end = matching_brace(&main, site + guard.len() - 1);
             // A clear coat (88-surface-finishes.wgsl) is a shiny surface of its own and calls them too.
-            let coat = ["finish_light", "finish_ambient"].map(|f| function_body(&main, f));
+            let coat = ["finish_light", "finish_mirror"].map(|f| function_body(&main, f));
             let uses: Vec<usize> = identifier_sites(&main, func)
                 .into_iter()
                 .filter(|&p| !main[..p].ends_with("fn ") && !coat.iter().any(|&(a, b)| p > a && p < b))
@@ -3813,7 +4144,7 @@ mod permutation_tests {
 
     /// SKIN, CLOTH, COATS AND EYES (2026-12-23, 88-surface-finishes.wgsl): everything the shared fragment code asks of
     /// them is behind the switch and behind the material's own word that it has one, so every other surface
-    /// runs two compares. Live in the surface class alone, where people are drawn.
+    /// runs two compares. Live in the people class alone: no wall carries them.
     #[test]
     fn finishes_are_guarded_by_their_switch_and_the_material() {
         let main = code_only(class_entries_side());
@@ -3828,14 +4159,16 @@ mod permutation_tests {
             assert!(uses.iter().all(|u| guards.iter().any(|(a, b)| u > a && u < b)), "{func} is called outside its guard");
         }
         let owners: Vec<ShaderClass> = ShaderClass::ALL.iter().copied().filter(|c| c.live_features().contains(&FEATURE_FINISHES)).collect();
-        assert_eq!(owners, vec![ShaderClass::Surface]);
-        assert_eq!(shader_class(super::super::materials::MATERIAL_TYPE_CHARACTER), ShaderClass::Surface, "people draw in the class that has finishes");
+        assert_eq!(owners, vec![ShaderClass::People]);
+        for t in [super::super::materials::MATERIAL_TYPE_CHARACTER, super::super::materials::MATERIAL_TYPE_HAIR] {
+            assert_eq!(shader_class(t), ShaderClass::People, "people draw in the class that has finishes");
+        }
     }
 
     /// The expected registry, PSO by PSO. A hand-written twin of
     /// PSO_REGISTRY so a row cannot be changed without this test naming the
-    /// change: eleven class rows over seven classes (the skinned surface row since
-    /// 2026-11-08, the grass since 2026-12-25), the grass's depth, two sun-shadow rows, two terrain-batch rows, two skinned shadow rows (the shadow
+    /// change: fourteen class rows over eight classes (the skinned row since
+    /// 2026-11-08, the grass, single hairs and people since 2026-12-25), the grass's, the hair's and the single hairs' depth, two sun-shadow rows, two terrain-batch rows, two skinned shadow rows (the shadow
     /// atlas, 2026-11-10).
     const EXPECTED_ROWS: &[(&str, Option<ShaderClass>, Option<&str>)] = &[
         ("PBR-lite Surface Render Pipeline", Some(ShaderClass::Surface), Some("fs_surface")),
@@ -3845,6 +4178,10 @@ mod permutation_tests {
         ("PBR-lite Vegetation Render Pipeline", Some(ShaderClass::Vegetation), Some("fs_vegetation")),
         ("PBR-lite Grass Render Pipeline", Some(ShaderClass::Grass), Some("fs_grass")),
         ("PBR-lite Grass Depth Pipeline", None, Some("fs_grass_depth")),
+        ("PBR-lite Solid Depth Pipeline", None, None),
+        ("PBR-lite People Render Pipeline", Some(ShaderClass::People), Some("fs_people")),
+        ("PBR-lite People Transparent Pipeline", Some(ShaderClass::People), Some("fs_people")),
+        ("PBR-lite Hair Depth Pipeline", None, Some("fs_hair_depth")),
         ("PBR-lite Water Transparent Pipeline", Some(ShaderClass::Water), Some("fs_water")),
         ("PBR-lite Water Overlay Pipeline", Some(ShaderClass::Water), Some("fs_water")),
         ("PBR-lite Shell Transparent Pipeline", Some(ShaderClass::Shell), Some("fs_shell")),
@@ -3853,13 +4190,15 @@ mod permutation_tests {
         ("Sun Shadow Alpha Pipeline", None, Some("fs_shadow")),
         ("Patch Batch Render Pipeline", Some(ShaderClass::Terrain), Some("fs_terrain")),
         ("Patch Batch Shadow Pipeline", None, Some("fs_shadow")),
-        ("PBR-lite Skinned Surface Render Pipeline", Some(ShaderClass::Surface), Some("fs_surface")),
+        ("PBR-lite Skinned Surface Render Pipeline", Some(ShaderClass::People), Some("fs_people")),
         ("Skinned Shadow Pipeline", None, None),
         ("Skinned Shadow Alpha Pipeline", None, Some("fs_shadow")),
+        ("Single Hairs Depth Pipeline", None, Some("fs_strand_depth")),
+        ("PBR-lite Single Hairs Render Pipeline", Some(ShaderClass::People), Some("fs_people")),
     ];
 
     #[test]
-    fn the_registry_covers_exactly_the_eighteen_megashader_psos() {
+    fn the_registry_covers_exactly_the_megashader_psos() {
         let labels: Vec<&str> = PSO_REGISTRY.iter().map(|r| r.label).collect();
         let expected: Vec<&str> = EXPECTED_ROWS.iter().map(|(l, _, _)| *l).collect();
         assert_eq!(labels, expected, "the registry's rows (or their order) changed");
@@ -3900,7 +4239,8 @@ mod permutation_tests {
         // under a person).
         let terrain_dead: Vec<&str> = ALL_SWITCHES.iter().copied().filter(|s| *s != FEATURE_SHADOW_ATLAS).collect();
         for (label, dead) in [
-            ("PBR-lite Surface Render Pipeline", ALL_BRANCH_SWITCHES),
+            ("PBR-lite Surface Render Pipeline", [BRANCH_ATMOSPHERE, BRANCH_CLOUD, BRANCH_OCEAN, FEATURE_FINISHES].as_slice()),
+            ("PBR-lite People Render Pipeline", &[BRANCH_ATMOSPHERE, BRANCH_CLOUD, BRANCH_OCEAN, FEATURE_ROOM_SPECULAR]),
             ("PBR-lite Terrain Render Pipeline", terrain_dead.as_slice()),
             ("PBR-lite Vegetation Render Pipeline", &[BRANCH_ATMOSPHERE, BRANCH_CLOUD, BRANCH_OCEAN, FEATURE_ROOM_SPECULAR, FEATURE_FINISHES]),
             ("PBR-lite Grass Render Pipeline", &[BRANCH_ATMOSPHERE, BRANCH_CLOUD, BRANCH_OCEAN, FEATURE_ROOM_SPECULAR, FEATURE_FINISHES]),
@@ -3940,7 +4280,7 @@ mod permutation_tests {
         out
     }
 
-    /// The module's fragment entries are EXACTLY the class entries, the grass's depth, the
+    /// The module's fragment entries are EXACTLY the class entries, the grass's and the hair's depth, the
     /// shadow twin and the exempt cloud passes: no fs_main lingering
     /// (a pipeline could compile it and silently pay the whole-fragment
     /// floor again), and no new colour entry without a class row.
@@ -3952,6 +4292,7 @@ mod permutation_tests {
             let mut expected: Vec<String> = ShaderClass::ALL.iter().map(|c| c.fragment_entry().to_string()).collect();
             expected.push(SHADOW_FRAGMENT_ENTRY.to_string());
             expected.push(GRASS_DEPTH_ENTRY.to_string());
+            expected.push(HAIR_DEPTH_ENTRY.to_string());
             expected.extend(REGISTRY_EXEMPT_FRAGMENT_ENTRIES.iter().map(|s| s.to_string()));
             expected.sort();
             assert_eq!(
@@ -4098,7 +4439,8 @@ mod permutation_tests {
             assert_eq!(shader_class(edge), next, "the band edge {edge} belongs to type {}", t + 1);
         }
         assert_eq!(shader_class(-0.5), ShaderClass::Surface, "below the type space: the default look");
-        assert_eq!(shader_class(24.5), ShaderClass::Surface, "above the type space: the default look");
+        assert_eq!(shader_class(24.5), ShaderClass::People);
+        assert_eq!(shader_class(26.5), ShaderClass::Surface, "above people's two types: the default look");
         assert_eq!(shader_class(super::super::materials::MATERIAL_TYPE_SCREEN), ShaderClass::Surface);
 
         // (d) Each switch is live in exactly ONE class, the cloud switch's
@@ -4157,6 +4499,20 @@ mod permutation_tests {
         }
     }
 
+    /// Each solid PSO is the one it is made of but for the one switch, with the shadow atlas and without.
+    #[test]
+    fn a_solid_pso_is_anothers_without_its_holes() {
+        for (of, atlas) in [(SURFACE, true), (SURFACE, false), (PLANTS, true), (PLANTS, false)] {
+            let (solid, whole) = (solid_label(of, atlas), atlas_label(of, atlas));
+            assert_eq!((pso_row(solid), pso_fragment_entry(solid)), (pso_row(whole), pso_fragment_entry(whole)));
+            let mut want = pso_constants(whole);
+            assert!(!want.iter().any(|(n, _)| *n == HOLES), "{whole} may leave dots out");
+            want.push((HOLES, 0.0));
+            assert_eq!(pso_constants(solid), want);
+        }
+        assert!(PSO_REGISTRY.iter().all(|r| made_of(r.label).is_none() && !pso_constants(r.label).iter().any(|(n, _)| *n == HOLES)), "nobody else gives it up");
+    }
+
     #[test]
     #[should_panic(expected = "has no shadow atlas twin")]
     fn a_pso_that_never_reads_the_atlas_has_no_twin_to_build() {
@@ -4211,6 +4567,9 @@ mod permutation_tests {
         // the cloud deck): a pass entry, not a class entry. It calls
         // aurora_emission and nothing in any material dispatch.
         "fs_emission_pass",
+        // The fullscreen additive reflections pass (2026-12-22): it shades from the surface target,
+        // not from a material.
+        "fs_reflect",
     ];
 
     /// The one builder whose fragment entry is a PARAMETER rather than the
@@ -4220,7 +4579,7 @@ mod permutation_tests {
     /// P3 no registry entry is ever a literal inside `impl Pipeline` (the
     /// builders take theirs from `pso_fragment_entry`), so any other literal
     /// is a PSO routed around the registry.
-    const PARAMETRIC_EXEMPT_BUILDER: &str = "build_cloud_fullscreen_pipeline";
+    const PARAMETRIC_EXEMPT_BUILDERS: [&str; 2] = ["build_cloud_fullscreen_pipeline", "build_additive_pass_pipeline"];
 
     /// The fragment entry a PSO descriptor names.
     #[derive(Debug)]
@@ -4383,11 +4742,11 @@ mod permutation_tests {
                          without asking the registry (pso_constants(label)); only these entries \
                          are exempt: {REGISTRY_EXEMPT_FRAGMENT_ENTRIES:?}"
                     ),
-                    Some(Entry::Ident(param)) => assert_eq!(
-                        builder_name, PARAMETRIC_EXEMPT_BUILDER,
+                    Some(Entry::Ident(param)) => assert!(
+                        PARAMETRIC_EXEMPT_BUILDERS.contains(&builder_name),
                         "{builder_name}: compiles the megashader without the registry's map for \
                          a fragment entry held in a variable ({param}); only \
-                         {PARAMETRIC_EXEMPT_BUILDER} may do that, and only for the exempt cloud \
+                         {PARAMETRIC_EXEMPT_BUILDERS:?} may do that, and only for the exempt pass \
                          entries"
                     ),
                     None => panic!(
@@ -4748,7 +5107,7 @@ mod taa_motion_tests {
         builders.sort();
         // The three that exist today: the class PSOs (opaque, transparent, overlay, the clouds), the
         // terrain batch and the vertex-skinned bodies. Fewer means the scanner lost one.
-        for want in ["build_class_pso", "build_patch_render", "build_skinned_surface_pso"] {
+        for want in ["build_class_pso", "build_patch_render", "build_skinned_surface_pso", "build_single_hairs_pso"] {
             assert!(builders.iter().any(|b| b == want), "{want} not found among {builders:?}");
         }
     }
@@ -4763,6 +5122,13 @@ mod taa_motion_tests {
             let t = super::super::taa::scene_targets(f, blend, depth_write);
             let colour = t[0].as_ref().expect("colour");
             assert_eq!(colour.blend, Some(blend));
+            // The surface target (renderer/reflect.rs): an opaque PSO writes it, a blended one never.
+            let surf = t[3].as_ref().expect("every scene PSO has the surface target");
+            assert_eq!((surf.format, surf.blend), (super::super::reflect::SURF_FORMAT, None));
+            assert_eq!(surf.write_mask, if writes_all { wgpu::ColorWrites::ALL } else { wgpu::ColorWrites::empty() });
+            // So with its word on its light, for the near shade (renderer/near_shade.rs).
+            let near = t[2].as_ref().expect("every scene PSO has the near shade's target");
+            assert_eq!((near.format, near.blend, near.write_mask), (super::super::near_shade::SHARE_FORMAT, None, surf.write_mask));
             let motion = t[1].as_ref().expect("every scene PSO has the motion target");
             assert_eq!(motion.format, super::super::taa::MOTION_FORMAT);
             if writes_all {

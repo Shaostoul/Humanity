@@ -41,7 +41,11 @@
 //! with the reuse switch off, every few seconds (`engine::animation`).
 
 pub mod clip;
+pub mod cloth_moves;
+pub mod dyes;
 pub mod ease;
+pub mod eyes;
+pub mod face;
 pub mod feet;
 pub mod gesture;
 pub mod graph;
@@ -49,7 +53,10 @@ pub mod humanoid;
 pub mod interact;
 pub mod joint_map;
 pub mod hair;
+pub mod hair_light;
+pub mod hair_moves;
 pub mod layers;
+pub mod lashes;
 pub mod library;
 pub mod look;
 pub mod motion;
@@ -60,6 +67,7 @@ pub mod retarget;
 pub mod role_map;
 pub mod skeleton;
 pub mod standing;
+pub mod strands;
 pub mod tiers;
 
 pub use clip::{Clip, ClipSet, SourceClip};

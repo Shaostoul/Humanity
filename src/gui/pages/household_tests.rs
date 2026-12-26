@@ -498,6 +498,7 @@ fn who_may_come_in_is_the_servers_word_and_everybody_asks_first() {
     assert!(told(&sent).is_empty(), "and has told the server nothing yet");
     click(&ctx, &theme, &mut gs, "Open it");
     assert_eq!(told(&sent), ["everybody"]);
+    assert_eq!(store(&mut gs).home_open_to(), HomeGuests::Everybody, "and it is kept that I said so");
     let out = home_frame(&ctx, &theme, &mut gs, Vec::new());
     assert!(missing(&out, &["Telling the server...".into(), shut.into()]).is_empty(), "shut until the server says otherwise");
     gs.homes.home_answer = Some(open_to(HomeGuests::Everybody));
@@ -512,7 +513,60 @@ fn who_may_come_in_is_the_servers_word_and_everybody_asks_first() {
     assert_eq!(told(&sent), ["nobody"], "a home that is open can still be shut");
     gs.homes.home_answer = Some(open_to(HomeGuests::Nobody));
     assert_eq!(missing(&home_frame(&ctx, &theme, &mut gs, Vec::new()), &["Who may come in".into()]).len(), 1, "and is not opened");
-    assert!(eh::let_in(&gs, HomeGuests::Friends).is_err());
+    assert!(eh::let_in(&mut gs, HomeGuests::Friends).is_err());
+    tidy(&gs);
+}
+
+/// WHICH ROOMS VISITORS FIND CLOSED (rung 3): before I open my home to everybody, and while it is open, to them or to friends, the card
+/// says what the server keeps of it and has a tick for each room that can be closed, the same list as in the home showcase. With another
+/// home standing in the world it has none, and with a home that is shut it says nothing of it.
+/// Seen red 2026-12-25 with the ticks only for a home open to everybody: "open to friends: ['Rooms visitors find closed:', ...".
+#[test]
+fn an_open_home_has_its_closed_rooms_ticked_on_the_card() {
+    crate::config::keep_saves_off_disk();
+    let (ctx, theme) = ctx_and_theme();
+    let (mut gs, _sent) = on_p2(&[237; 32], "me-key", "rooms");
+    let data = std::path::Path::new(env!("HUMANITY_REPO_ROOT")).join("data");
+    gs.build.ship_structure = Some(humanity_ship::ship_structure::ShipStructure::load_and_assemble_shipped(&data, Some("r0-32-0")).expect("the shipped ship assembles"));
+    gs.homes.household.my_plot = Some("r0-32-0".into());
+    let held = humanity_ship::starts::HeldHome { id: "r0-32-0".into(), kind: "homestead".into(), start: "homestead".into(), number: None };
+    let open = |gs: &mut GuiState, who| {
+        gs.homes.home_answer = Some(humanity_ship::starts::HomeAnswer { plot: Some(held.clone()), ..open_to(who) });
+        store(gs).open_home_to(who);
+    };
+    let (ticks, later) = ("Rooms visitors find closed:".to_string(), "Press Play to choose which rooms visitors find closed.".to_string());
+    let kept = t("household.who_copy").to_string();
+
+    open(&mut gs, HomeGuests::Nobody);
+    assert_eq!(missing(&body_frame(&ctx, &theme, &mut gs), &[ticks.clone(), kept.clone(), later.clone()]).len(), 3, "shut");
+    click_in(body_after, &ctx, &theme, &mut gs, "Everybody");
+    let gone = missing(&body_frame(&ctx, &theme, &mut gs), &[ticks.clone(), kept.clone()]);
+    assert!(gone.is_empty(), "before it is opened: {gone:?}");
+    click_in(body_after, &ctx, &theme, &mut gs, "Cancel");
+
+    open(&mut gs, HomeGuests::Friends);
+    let gone = missing(&body_frame(&ctx, &theme, &mut gs), &[ticks.clone(), t("household.who_copy_sealed").to_string()]);
+    assert!(gone.is_empty(), "open to friends: {gone:?}");
+    open(&mut gs, HomeGuests::Everybody);
+    let home = gs.build.ship_structure.as_ref().unwrap().home_design().unwrap();
+    let room = humanity_systems::home_copy::rooms_to_shut(&home)[0].label.clone();
+    click_in(body_after, &ctx, &theme, &mut gs, &room);
+    assert_eq!(gs.homes.closed_to_visitors.values().collect::<Vec<_>>(), [&true], "{room}");
+
+    gs.homes.household.my_plot = None;
+    let out = body_frame(&ctx, &theme, &mut gs);
+    assert!(missing(&out, &[later]).is_empty() && missing(&out, &[ticks.clone()]).len() == 1, "my home is not the one that stands");
+
+    // Open to everybody, says the server, and I never chose that here: the card says that nothing goes from here, and one press is my word.
+    gs.homes.household.my_plot = Some("r0-32-0".into());
+    store(&mut gs).open_home_to(HomeGuests::Friends);
+    let not_here = t("household.who_not_here").to_string();
+    let out = body_frame(&ctx, &theme, &mut gs);
+    assert!(missing(&out, &[not_here.clone()]).is_empty() && missing(&out, &[ticks.clone(), kept.clone()]).len() == 2, "not my choice");
+    click_in(body_after, &ctx, &theme, &mut gs, t("household.who_show_from_here"));
+    assert_eq!(store(&mut gs).home_open_to(), HomeGuests::Everybody);
+    let out = body_frame(&ctx, &theme, &mut gs);
+    assert!(missing(&out, &[ticks, kept]).is_empty() && missing(&out, &[not_here]).len() == 1);
     tidy(&gs);
 }
 

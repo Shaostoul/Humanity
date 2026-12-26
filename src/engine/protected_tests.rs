@@ -217,7 +217,7 @@ fn turning_it_on_sends_one_reach_set_and_nothing_else() {
     gs.chat.ws_identified = true;
     let mut shuts = |guests: Option<HomeGuests>| {
         gs.homes.home_answer = Some(humanity_ship::starts::HomeAnswer { guests, ..Default::default() });
-        crate::engine::household::shut_if_protected(&gs);
+        crate::engine::household::shut_if_protected(&mut gs);
         frames(&sent)
     };
     assert_eq!(shuts(Some(HomeGuests::Everybody)), [serde_json::json!({ "type": "game_home_guests", "who": "nobody" })]);

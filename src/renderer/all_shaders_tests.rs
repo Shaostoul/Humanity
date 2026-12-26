@@ -29,7 +29,7 @@ fn whole(name: &str, text: &str, surface: &str) -> Option<String> {
         "present.wgsl" | "exposure_meter.wgsl" => tone_curve::with_curve(&sun_glare::with_glare(text)),
         "upscale.wgsl" => tone_curve::with_curve(include_str!(concat!(env!("HUMANITY_REPO_ROOT"), "/assets/shaders/taa.wgsl"))) + text,
         // Behind the whole surface shader.
-        "near_shade.wgsl" | "lit_air.wgsl" | "skinning_vs.wgsl" => format!("{surface}\n{text}"),
+        "near_shade.wgsl" | "lit_air.wgsl" | "skinning_vs.wgsl" | "strands_vs.wgsl" => format!("{surface}\n{text}"),
         "clear_vessels.wgsl" => clear_vessels::source(),
         "big_leaves.wgsl" => big_leaves::source(),
         "room_probes_update.wgsl" => room_probes_gpu::UPDATE_SHADER.to_owned(),

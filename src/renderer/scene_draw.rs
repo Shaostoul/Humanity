@@ -9,7 +9,7 @@
 //! WHY THIS CLUSTER. Read it top to bottom and it is one story: build the
 //! per-object uniforms (`upload_object_uniforms`), then draw the opaque list
 //! class by class (`draw_opaque_objects`), then the same onto a caller's
-//! target (`render_scene_onto`), then the transparent list over it
+//! target (`render_scene_onto`, from as many cores as there are: scene_share.rs), then the transparent list over it
 //! (`render_transparent_onto`), then the overlay slot that ignores depth
 //! (`render_overlay_onto`), then god rays over the finished colour
 //! (`render_godrays_onto`). `render_scene` and `render`
@@ -22,8 +22,8 @@
 //! `renderer/celestial.rs`. The one rule that spans the two files is the
 //! ORDER the frame loop calls them in, which each function's own doc states.
 //!
-//! TWO CLASS RULES LIVE IN `draw_opaque_objects` and are the reason it is a
-//! loop over classes rather than a loop over objects. Every megashader PSO
+//! TWO CLASS RULES LIVE IN `things_in_order` (scene_share.rs) and are the reason a
+//! list is drawn class by class rather than as it stands. Every megashader PSO
 //! compiles ONE fragment class entry (see `pipeline.rs` `ShaderClass` and
 //! `PSO_REGISTRY`), so a draw must pick its pipeline by the object's class or
 //! it renders through an entry that has no branch for its material type -
@@ -144,7 +144,7 @@ impl Renderer {
             });
 
         {
-            let [motion, near] = self.motion_attachments(taa::MotionLoad::Clear);
+            let [motion, near, surf] = self.motion_attachments(taa::MotionLoad::Clear);
             let mut render_pass = encoder.begin_render_pass(&wgpu::RenderPassDescriptor {
                 label: Some("Main Render Pass"),
                 timestamp_writes: self.pass_timer("gpu.scene"),
@@ -161,7 +161,7 @@ impl Renderer {
                         }),
                         store: wgpu::StoreOp::Store,
                     },
-                }), motion, near],
+                }), motion, near, surf],
                 depth_stencil_attachment: Some(wgpu::RenderPassDepthStencilAttachment {
                     view: &self.depth_view,
                     depth_ops: Some(wgpu::Operations {
@@ -185,44 +185,14 @@ impl Renderer {
             self.draw_opaque_objects(&mut render_pass, objects, &(0..0), "scene opaque pass");
         }
 
-        self.queue.submit(std::iter::once(encoder.finish()));
+        self.queue.hand_in(encoder);
         Ok((output, view))
     }
 
-    /// Draw an OPAQUE object list through the class PSOs (increment P3 of
-    /// the frame-cost arc): one walk of the list per material class it
-    /// carries, in `pipeline::OPAQUE_CLASS_ORDER`, each walk on that class's
-    /// own PSO (`Pipeline::opaque_for`). Shared by the live frame, the
-    /// camera-screen re-render and the celestial pass's classic loop.
-    ///
-    /// Why walk per class rather than switch pipelines in list order: the
-    /// lists interleave classes at fine grain (a procedural near tree is a
-    /// bark part, vegetation, next to a photoscan's stem, a surface; a
-    /// garden bed is a planter next to its plant), so switching on every
-    /// class change would rebind a pipeline hundreds of times per frame.
-    /// One walk per class binds each PSO once. The walks cost a cheap scan
-    /// of the list per class (a material lookup and one float compare per
-    /// object), microseconds against the draw encoding itself, and nothing
-    /// in lib.rs has to sort by class. Within a class the list order is
-    /// kept exactly (the lists are built roughly front to back), and across
-    /// classes opaque draws with depth test and write resolve to the same
-    /// image in any order, so the class order is a cost choice only (see
-    /// `OPAQUE_CLASS_ORDER`).
-    ///
-    /// Object uniforms must already be staged (`upload_object_uniforms`) so
-    /// the dynamic offset of object `i` is `256 * i`. Group 0 and the pass's
-    /// own state are the caller's; this binds slot 1 (the classic dummy
-    /// instance buffer) after every pipeline switch, the belt-and-braces the
-    /// v0.1060 water switch uses.
-    ///
-    /// A shell, cloud or water material in an opaque list is a caller bug:
-    /// debug builds stop here naming the site, release builds draw it
-    /// through the surface PSO (`opaque_for` falls back), whose entry has
-    /// no dispatch for the type, so it renders as the default look,
-    /// visibly wrong and never silently absent.
-    /// `pub(super)` only because the celestial pass (celestial.rs) draws its
-    /// planet-scale opaque list through the same loop. Private before the
-    /// v0.1319 split; see `upload_object_uniforms` above.
+    /// Draw an OPAQUE object list into `pass`, all but the objects `colour_skip` names by their place (shadow-only ones: the
+    /// sun's shadow pass draws those, never a colour pass). In which order and through which pipelines:
+    /// `things_in_order` (scene_share.rs). Group 0 and the pass's own state are the caller's; the objects' numbers must be
+    /// in the object buffer. `pub(super)` because the celestial pass (celestial.rs) draws its planet-sized list through it.
     pub(super) fn draw_opaque_objects(
         &self,
         pass: &mut wgpu::RenderPass<'_>,
@@ -230,69 +200,8 @@ impl Renderer {
         colour_skip: &std::ops::Range<usize>,
         site: &str,
     ) {
-        let uniform_align = 256_u64;
-        // Which classes the list carries, one cheap scan: a class with no
-        // object costs no pipeline bind and no walk. Indexed by the class's
-        // position in `ShaderClass::ALL` (its discriminant).
-        let mut present = [false; ShaderClass::ALL.len()];
-        for obj in objects.iter().take(MAX_OBJECTS) {
-            if let Some(material) = self.materials.get(obj.material) {
-                present[pipeline::shader_class(material.material_type) as usize] = true;
-            }
-        }
-        // The opaque classes first, in their order; then any class that
-        // should never be here, so it is drawn (wrongly, visibly) rather
-        // than dropped.
-        let stray = ShaderClass::ALL.iter().copied().filter(|c| !c.draws_opaque());
-        for class in pipeline::OPAQUE_CLASS_ORDER.into_iter().chain(stray) {
-            if !present[class as usize] {
-                continue;
-            }
-            debug_assert!(
-                class.draws_opaque(),
-                "{site}: a {class:?}-class material is in an OPAQUE draw list; shells, clouds \
-                 and water must be pushed to the transparent list (lib.rs celestial_transparent)"
-            );
-            pass.set_pipeline(self.pipeline.opaque_for(class));
-            pass.set_vertex_buffer(1, self.dummy_instance_buf.slice(..));
-            let mut bound_material = usize::MAX;
-            for (i, obj) in objects.iter().enumerate() {
-                if i >= MAX_OBJECTS {
-                    break;
-                }
-                // Shadow-only objects (V1): drawn by the sun-shadow pass,
-                // which walks the whole list, never by this colour pass.
-                if colour_skip.contains(&i) {
-                    continue;
-                }
-                let Some(mesh) = self.meshes.get(obj.mesh) else { continue };
-                let Some(material) = self.materials.get(obj.material) else { continue };
-                if pipeline::shader_class(material.material_type) != class {
-                    continue;
-                }
-                let dynamic_offset = (uniform_align as u32) * (i as u32);
-                pass.set_bind_group(1, &self.object_bind_group, &[dynamic_offset]);
-                // Material bind groups (2 + 3) skipped when unchanged
-                // (v0.891): terrain patches share one material, so 3000+
-                // redundant rebinds per frame collapse to one.
-                if bound_material != obj.material {
-                    bound_material = obj.material;
-                    pass.set_bind_group(2, &material.bind_group, &[]);
-                    // Group 3 (v0.811): the material's albedo texture when it
-                    // has one (textured planets), the 1x1 white fallback
-                    // otherwise -- the shared pipeline layout requires
-                    // SOMETHING bound here.
-                    pass.set_bind_group(
-                        3,
-                        material.albedo_group().unwrap_or(&self.default_texture_bind_group),
-                        &[],
-                    );
-                }
-                mesh.bind_vertices(pass);
-                pass.set_index_buffer(mesh.index_buffer.slice(..), wgpu::IndexFormat::Uint32);
-                pass.draw_indexed(mesh.indices(), mesh.base_vertex, 0..1);
-            }
-        }
+        let things = self.things_in_order(objects, |i| !colour_skip.contains(&i), site);
+        self.draw_in_order(pass, &things);
     }
 
     /// Render 3D objects onto an already-acquired surface texture.
@@ -312,73 +221,28 @@ impl Renderer {
     ) {
         let (gpu_id, cpu_id) = who.scene_ids();
         let _cost = frame_costs::stage(cpu_id);
-        self.queue.write_buffer(
-            &self.camera_buffer,
-            0,
-            bytemuck::bytes_of(&self.colour_uniform(camera)),
-        );
+        let uniform = self.colour_uniform(camera);
+        self.queue.write_buffer(&self.camera_buffer, 0, bytemuck::bytes_of(&uniform));
+        // What this view sees, by the very matrix it draws with (renderer/in_view.rs).
+        let seen = self.in_view(objects, &uniform.view_proj, who, ["draw.scene_sent", "draw.scene_all"]);
 
-        let mut encoder = self
-            .device
-            .create_command_encoder(&wgpu::CommandEncoderDescriptor {
-                label: Some("Scene Overlay Encoder"),
-            });
-        // This frame's near bodies, skinned ahead of the pass that draws them (character animation
-        // rung 1, renderer/skinning.rs): once a frame, in this encoder, so no submit of its own.
-        self.encode_skinning(&mut encoder);
+        // One batched object-uniform upload (v0.891), with the motion book's previous models, and after the list the slot this
+        // view's copies ride (renderer/copies.rs). All of the list, seen or not: the book hands the models out in its order.
+        let copies = who == crate::renderer::gpu_costs::SceneView::Main && self.copies.any(false);
+        self.upload_object_uniforms_motion(objects.iter().chain(copies.then_some(&copies::COPY_SLOT)), Some((false, objects.len())));
 
-        {
-            let [motion, near] = self.motion_attachments(taa::MotionLoad::ClearIfFirst);
-            let mut render_pass = encoder.begin_render_pass(&wgpu::RenderPassDescriptor {
-                label: Some("Scene Overlay Pass"),
-                timestamp_writes: self.pass_timer(gpu_id),
-                color_attachments: &[Some(wgpu::RenderPassColorAttachment {
-                    view, depth_slice: None,
-                    resolve_target: None,
-                    ops: wgpu::Operations {
-                        load: wgpu::LoadOp::Load, // preserve star background
-                        store: wgpu::StoreOp::Store,
-                    },
-                }), motion, near],
-                depth_stencil_attachment: Some(wgpu::RenderPassDepthStencilAttachment {
-                    view: &self.depth_view,
-                    depth_ops: Some(wgpu::Operations {
-                        load: wgpu::LoadOp::Clear(0.0), // reverse-Z: clear to 0 (farthest)
-                        store: wgpu::StoreOp::Store,
-                    }),
-                    stencil_ops: None,
-                }),
-                ..Default::default()
-            });
-
-            // Slot 1: zero per-instance data for classic draws (increment 2).
-            render_pass.set_vertex_buffer(1, self.dummy_instance_buf.slice(..));
-            render_pass.set_bind_group(0, &self.camera_bind_group, &[]);
-
-            // One batched object-uniform upload (v0.891), with the motion book's previous models,
-            // and after the list the slot this view's copies ride (renderer/copies.rs).
-            let copies = who == crate::renderer::gpu_costs::SceneView::Main && self.copies.any(false);
-            self.upload_object_uniforms_motion(objects.iter().chain(copies.then_some(&copies::COPY_SLOT)), Some((false, objects.len())));
-
-            // The list may carry surfaces, vegetation and terrain (P3): one
-            // pass per class present, each through its own class PSO.
-            // The homes on the far plots, one mesh at many places, go after the near homes and before
-            // the ship's own floor and frame: what is behind is then never worked out only to be
-            // painted over (engine/plot_copies.rs `place`). The bodies after it set their own pipeline
-            // and buffers.
-            let behind = if copies { self.copies.before.min(objects.len()) } else { objects.len() };
-            self.draw_opaque_objects(&mut render_pass, objects, &(behind..objects.len()), "scene opaque pass");
-            if copies {
-                self.draw_copies(&mut render_pass, objects.len(), false);
-                self.draw_opaque_objects(&mut render_pass, objects, &(0..behind), "scene opaque pass");
-            }
-            // Middle-distance bodies, skinned in the vertex shader (character
-            // animation rung 1, renderer/skinning.rs); near bodies are already
-            // in the list as ordinary meshes over their compute-skinned vertices.
-            self.draw_skinned_middle(&mut render_pass);
-        }
-
-        self.queue.submit(std::iter::once(encoder.finish()));
+        // The homes on the far plots, one mesh at many places, go after the near homes and before the ship's own floor and
+        // frame: what is behind is then never worked out only to be painted over (engine/plot_copies.rs `place`).
+        let behind = if copies { self.copies.before.min(objects.len()) } else { objects.len() };
+        let mut things = self.things_in_order(objects, |i| i < behind && seen.has(i), "scene opaque pass");
+        let near = things.len();
+        let eye = glam::Vec3::new(uniform.view_pos[0], uniform.view_pos[1], uniform.view_pos[2]);
+        self.nearest_first(&mut things, objects, eye);
+        things.append(&mut self.things_in_order(objects, |i| i >= behind && seen.has(i), "scene opaque pass"));
+        self.nearest_first(&mut things[near..], objects, eye);
+        let strands = self.strands_upload(Mat4::from_cols_array_2d(&uniform.view_proj));
+        // Written down and finished on as many cores as are given, in the row's order (scene_share.rs).
+        self.hand_over_scene(view, &things, copies.then_some((near, objects.len())), &strands, gpu_id);
         // A mirror's reflection pass, counted where it is drawn (renderer/mirror.rs; the mirror
         // probe reads the count, so a test counts real passes rather than reading a flag).
         if who == crate::renderer::gpu_costs::SceneView::Mirror {
@@ -429,7 +293,7 @@ impl Renderer {
         );
 
         {
-            let [motion, near] = self.motion_attachments(taa::MotionLoad::Load);
+            let [motion, near, surf] = self.motion_attachments(taa::MotionLoad::Load);
             let mut render_pass = encoder.begin_render_pass(&wgpu::RenderPassDescriptor {
                 label: Some("Transparent Pass"),
                 timestamp_writes: self.pass_timer(gpu_id),
@@ -440,7 +304,7 @@ impl Renderer {
                         load: wgpu::LoadOp::Load, // blend over the scene
                         store: wgpu::StoreOp::Store,
                     },
-                }), motion, near],
+                }), motion, near, surf],
                 depth_stencil_attachment: Some(wgpu::RenderPassDepthStencilAttachment {
                     view: &self.depth_view,
                     depth_ops: Some(wgpu::Operations {
@@ -519,7 +383,7 @@ impl Renderer {
             }
         }
 
-        self.queue.submit(std::iter::once(encoder.finish()));
+        self.queue.hand_in(encoder);
     }
 
     /// Render editor GIZMOS on top of everything (v0.560): same as the transparent pass but with the
@@ -547,7 +411,7 @@ impl Renderer {
             .device
             .create_command_encoder(&wgpu::CommandEncoderDescriptor { label: Some("Overlay Encoder") });
         {
-            let [motion, near] = self.motion_attachments(taa::MotionLoad::Load);
+            let [motion, near, surf] = self.motion_attachments(taa::MotionLoad::Load);
             let mut render_pass = encoder.begin_render_pass(&wgpu::RenderPassDescriptor {
                 label: Some("Overlay Pass"),
                 timestamp_writes: self.pass_timer(gpu_id),
@@ -555,7 +419,7 @@ impl Renderer {
                     view, depth_slice: None,
                     resolve_target: None,
                     ops: wgpu::Operations { load: wgpu::LoadOp::Load, store: wgpu::StoreOp::Store },
-                }), motion, near],
+                }), motion, near, surf],
                 depth_stencil_attachment: Some(wgpu::RenderPassDepthStencilAttachment {
                     view: &self.depth_view,
                     // CLEAR depth (reverse-Z far = 0.0) so gizmos ignore the world but still depth-sort
@@ -610,7 +474,7 @@ impl Renderer {
                 render_pass.draw_indexed(mesh.indices(), mesh.base_vertex, 0..1);
             }
         }
-        self.queue.submit(std::iter::once(encoder.finish()));
+        self.queue.hand_in(encoder);
     }
 
     /// Render CELESTIAL bodies (planet + Sun + solar-system bodies) onto the frame with a

@@ -74,6 +74,47 @@ fn flowers_stand_out_of_doors_and_in_nobodys_way() {
     assert!(seen > 150, "the town hall, the mall and the commons have them too, not {seen} in all");
 }
 
+/// WHAT GROWS ON A PLANTED ROOF HANGS OVER ITS EDGE (home-grid.md 11.11): round the town hall, more than half of its outside
+/// walls' length and with gaps between; outside its roof, not over the next plot, and over every window and door in
+/// the wall below, for every kind of flower. No home and no other hall has a planted roof yet, and nothing hangs there.
+#[test]
+fn a_planted_roof_hangs_over_its_edge() {
+    let places = SharedPlaces::load(&data()).expect("data/ship/shared_places.ron");
+    for p in places.places.iter().filter(|p| p.zone.id != "town-centre") {
+        assert!(p.zone.body.hanging().is_empty(), "{}", p.zone.id);
+    }
+    for id in HomeDesign::built_in_of("homestead") {
+        assert!(home(id).hanging().is_empty(), "{id}");
+    }
+    let hall = &places.places.iter().find(|p| p.zone.id == "town-centre").expect("the town centre").zone.body;
+    let hung = hall.hanging();
+    // Every side but the one toward the next plot.
+    let edges = 34.0 + 55.0 + 48.0 + 18.0 - 1.6 - 1.8 + 7.0;
+    let long: f32 = hung.iter().map(|p| p.size.x).sum();
+    assert!(long > 0.55 * edges && long < 0.9 * edges, "{long} m of the {edges} m of its edge");
+    for p in &hung {
+        for x in [-0.5, 0.0, 0.5] {
+            let (inner, outer) = (p.point(p.size.x * x, 0.0, -0.05), p.point(p.size.x * x, 0.0, p.size.z + 0.05));
+            let roof = |q: Vec3| hall.floors.iter().any(|s| s.roof_eaves.is_some() && s.contains(q.x, q.z));
+            assert!(roof(inner) && !roof(outer) && outer.z < hall.depth, "{p:?}");
+        }
+    }
+    for row in rows().iter().filter(|r| !r.colours.is_empty()) {
+        // Its lowest leaf, and the top of the highest opening in the walls it hangs down.
+        let on_it = |q: Vec3| hung.iter().any(|p| (q - p.at).dot(p.along).abs() < p.size.x * 0.5 + 0.2 && (-0.1..0.6).contains(&(q - p.at).dot(p.out)) && (q.y - p.at.y).abs() < 1.2 && q.y > 2.5);
+        let low = hall.bake_flowers(row, true).iter().flat_map(|g| &g.vertices).map(|v| Vec3::from(v.position)).filter(|q| on_it(*q)).fold(f32::MAX, |l, q| l.min(q.y));
+        let high = hall.walls.iter().filter(|w| w.part == ShellPart::Walls && w.base == 0.0).flat_map(|w| &w.openings).map(|o| if o.kind == OpeningKind::Door { o.height } else { o.sill + o.height }).fold(0.0, f32::max);
+        assert!(low > high && low < 3.4, "{}: it hangs down to {low} m, and a window's top is at {high}", row.id);
+        // Leaves all the way down it, not only along its top, where they left a bare dark sheet under them.
+        let green = hall.bake_flowers(row, true);
+        let leaves = green.iter().filter(|g| g.part == ShellPart::Flowers).nth(1).expect("the leaves");
+        let up = |q: Vec3| hung.iter().find(|p| (q - p.at).dot(p.along).abs() < p.size.x * 0.5 && (0.0..0.4).contains(&(q - p.at).dot(p.out))).map(|p| q.y - p.at.y);
+        let on: Vec<f32> = leaves.vertices.iter().map(|v| Vec3::from(v.position)).filter(|q| q.y > 2.5).filter_map(up).collect();
+        let below = on.iter().filter(|h| **h < -0.1).count();
+        assert!(below * 3 > on.len(), "{}: {below} of {} leaf corners on what hangs", row.id, on.len());
+    }
+}
+
 /// EVERY LAMP POST OUT OF DOORS HAS ITS RING, over people's heads: one round each post with a `post_lamp` at its head in every
 /// shared place, right over the post, and nothing of it lower than 1.95 m.
 #[test]

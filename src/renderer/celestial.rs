@@ -151,7 +151,7 @@ impl Renderer {
         // and read by no shader. The v0.1271 wide-edge experiment needs a
         // runtime slider, not a rebuild per value.
         self.queue.write_buffer(
-            &self.camera_buffer, 304, bytemuck::cast_slice(&[self.cloud_edge_mul, self.cloud_rind_wide_m, self.cloud_step_m, self.cloud_shear]));
+            &self.camera_buffer, 304, bytemuck::cast_slice(&[self.cloud_edge_mul, 0.0, self.cloud_step_m, self.cloud_shear]));
         // light5_color.x (offset 288; zero readers, zero-filled): hv-warp amplitude km.
         self.queue.write_buffer(&self.camera_buffer, 288, bytemuck::cast_slice(&[self.cloud_hv_km, self.cloud_sigma_mul, self.cloud_ms_gain, self.cloud_int_sat]));
         // light7_color.y (offset 324): the step-economy strength of perf
@@ -888,7 +888,7 @@ impl Renderer {
                     self.draw_patch_cards_sun(&mut pass);
                 }
             }
-            self.queue.submit(std::iter::once(senc.finish()));
+            self.queue.hand_in(senc);
         }
 
         let mut encoder = self
@@ -934,16 +934,13 @@ impl Renderer {
             .write_buffer(&self.camera_buffer, 328, bytemuck::bytes_of(&self.cloud_map_diag));
         // light7_color.w (offset 332): the operator's dither taste toggle
         // (v0.1254.3; showcase cloud_dither - 1.0 = dither OFF).
-        // Bit 0 (1.0) = dither off, bit 1 (2.0) = shape frame off.
+        // Bit 0 (1.0) = dither off; bits 1, 2, 8 and 17 are free.
         let dith = (if self.cloud_dither_off { 1.0f32 } else { 0.0 })
-            + (if self.cloud_shape_off { 2.0f32 } else { 0.0 })
-            + (if self.cloud_chord_foot { 4.0f32 } else { 0.0 })
             + (if self.cloud_world_shape_lod { 8.0f32 } else { 0.0 })
             + (if self.cloud_ring_cure_off { 16.0f32 } else { 0.0 })
             + (if self.cloud_uniform_step { 32.0f32 } else { 0.0 })
             + (if self.cloud_wide_edge { 64.0f32 } else { 0.0 })
             + (if self.cloud_est { 128.0f32 } else { 0.0 })
-            + (if self.cloud_warp_bl { 256.0f32 } else { 0.0 })
             + (if self.cloud_norm_floor { 1024.0f32 } else { 0.0 })
             + (if self.cloud_iso_step { 512.0f32 } else { 0.0 })
             + (if self.cloud_thin_deck { 2048.0f32 } else { 0.0 })
@@ -965,8 +962,7 @@ impl Renderer {
             + (if self.cloud_deep_rung { 1048576.0f32 } else { 0.0 })
             + (if self.cloud_checker { 2097152.0f32 } else { 0.0 })
             + (if self.cloud_ms { 4194304.0f32 } else { 0.0 })
-            + (if self.cloud_field { 8388608.0f32 } else { 0.0 })
-            + (if self.cloud_body_cache { 131072.0f32 } else { 0.0 });
+            + (if self.cloud_field { 8388608.0f32 } else { 0.0 });
         self.queue
             .write_buffer(&self.camera_buffer, 332, bytemuck::bytes_of(&dith));
         // light3_color (offset 256) and light4_color (offset 272), both
@@ -1472,7 +1468,7 @@ impl Renderer {
         }
 
         {
-            let [motion, near] = self.motion_attachments(taa::MotionLoad::Clear);
+            let [motion, near, surf] = self.motion_attachments(taa::MotionLoad::Clear);
             let mut render_pass = encoder.begin_render_pass(&wgpu::RenderPassDescriptor {
                 label: Some("Celestial Pass"),
                 timestamp_writes: self.pass_timer("gpu.celestial"),
@@ -1483,7 +1479,7 @@ impl Renderer {
                         load: wgpu::LoadOp::Load, // preserve the star background
                         store: wgpu::StoreOp::Store,
                     },
-                }), motion, near],
+                }), motion, near, surf],
                 depth_stencil_attachment: Some(wgpu::RenderPassDepthStencilAttachment {
                     view: &self.depth_view,
                     depth_ops: Some(wgpu::Operations {
@@ -1665,7 +1661,7 @@ impl Renderer {
         // The sea near the eye is drawn after the scene, over a picture of it (renderer/clear_water.rs).
         let sea_later = self.keep_for_clear_water(&mut encoder, objects.len(), transparent);
         {
-            let [motion, near] = self.motion_attachments(taa::MotionLoad::Load);
+            let [motion, near, surf] = self.motion_attachments(taa::MotionLoad::Load);
             let mut render_pass = encoder.begin_render_pass(&wgpu::RenderPassDescriptor {
                 label: Some("Celestial Transparent Pass"),
                 timestamp_writes: self.pass_timer("gpu.celestial_t"),
@@ -1676,7 +1672,7 @@ impl Renderer {
                         load: wgpu::LoadOp::Load,
                         store: wgpu::StoreOp::Store,
                     },
-                }), motion, near],
+                }), motion, near, surf],
                 depth_stencil_attachment: Some(wgpu::RenderPassDepthStencilAttachment {
                     view: &self.depth_view,
                     depth_ops: Some(wgpu::Operations {
@@ -1825,7 +1821,7 @@ impl Renderer {
             self.run_emission_pass(&mut encoder, view, f);
         }
 
-        self.queue.submit(std::iter::once(encoder.finish()));
+        self.queue.hand_in(encoder);
     }
 
     /// The fullscreen depth-aware cloud composite draw (Wave D slice 1b).

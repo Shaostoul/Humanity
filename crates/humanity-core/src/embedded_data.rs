@@ -357,6 +357,8 @@ pub const LIGHTING_HDR_DISPLAY_RON: &str = include_str!(concat!(env!("HUMANITY_R
 pub const LIGHTING_RENDER_SCALE_RON: &str = include_str!(concat!(env!("HUMANITY_REPO_ROOT"), "/data/lighting/render_scale.ron"));
 /// The lens and the shutter (renderer/camera_blur.rs, 2026-12-23).
 pub const LIGHTING_CAMERA_BLUR_RON: &str = include_str!(concat!(env!("HUMANITY_REPO_ROOT"), "/data/lighting/camera_blur.ron"));
+/// Leaves and grass in the light (renderer/leaves.rs, 2026-12-25).
+pub const LIGHTING_LEAVES_RON: &str = include_str!(concat!(env!("HUMANITY_REPO_ROOT"), "/data/lighting/leaves.ron"));
 /// How the sea near the eye is drawn (renderer/clear_water.rs, 2026-12-23).
 pub const WATER_CLEAR_WATER_RON: &str = include_str!(concat!(env!("HUMANITY_REPO_ROOT"), "/data/water/clear_water.ron"));
 /// How clear lakes and rivers are (engine/map_lakes.rs, 2026-12-23).
@@ -402,6 +404,10 @@ pub const GARDEN_OPEN_GRASS_RON: &str = include_str!(concat!(env!("HUMANITY_REPO
 pub const GARDEN_ORCHARD_RON: &str = include_str!(concat!(env!("HUMANITY_REPO_ROOT"), "/data/homes/gardens/orchard.ron"));
 pub const GARDEN_PARK_ORCHARD_RON: &str = include_str!(concat!(env!("HUMANITY_REPO_ROOT"), "/data/homes/gardens/park_orchard.ron"));
 pub const GARDEN_SOUTH_ORCHARD_RON: &str = include_str!(concat!(env!("HUMANITY_REPO_ROOT"), "/data/homes/gardens/south_orchard.ron"));
+pub const GARDEN_STREET_CHERRIES_RON: &str = include_str!(concat!(env!("HUMANITY_REPO_ROOT"), "/data/homes/gardens/street_cherries.ron"));
+pub const GARDEN_STREET_MAPLES_RON: &str = include_str!(concat!(env!("HUMANITY_REPO_ROOT"), "/data/homes/gardens/street_maples.ron"));
+pub const GARDEN_TOWN_BACK_RON: &str = include_str!(concat!(env!("HUMANITY_REPO_ROOT"), "/data/homes/gardens/town_back.ron"));
+pub const GARDEN_TOWN_ROOF_RON: &str = include_str!(concat!(env!("HUMANITY_REPO_ROOT"), "/data/homes/gardens/town_roof.ron"));
 pub const GARDEN_TOWN_SQUARE_RON: &str = include_str!(concat!(env!("HUMANITY_REPO_ROOT"), "/data/homes/gardens/town_square.ron"));
 pub const GARDEN_UNDER_GLASS_COOL_RON: &str = include_str!(concat!(env!("HUMANITY_REPO_ROOT"), "/data/homes/gardens/under_glass_cool.ron"));
 pub const GARDEN_UNDER_GLASS_TEMPERATE_RON: &str = include_str!(concat!(env!("HUMANITY_REPO_ROOT"), "/data/homes/gardens/under_glass_temperate.ron"));
@@ -805,6 +811,7 @@ pub fn get_embedded(path: &str) -> Option<&'static str> {
         "air/levels.ron" => Some(AIR_LEVELS_RON),
         "materials/surface_finishes.ron" => Some(MATERIALS_SURFACE_FINISHES_RON),
         "materials/surface_relief.ron" => Some(MATERIALS_SURFACE_RELIEF_RON),
+        "lighting/leaves.ron" => Some(LIGHTING_LEAVES_RON),
         "water/clear_water.ron" => Some(WATER_CLEAR_WATER_RON),
         "water/lakes.ron" => Some(WATER_LAKES_RON),
         "lighting/hdr_display.ron" => Some(LIGHTING_HDR_DISPLAY_RON),
@@ -866,6 +873,10 @@ pub fn get_embedded(path: &str) -> Option<&'static str> {
         "homes/gardens/orchard.ron" => Some(GARDEN_ORCHARD_RON),
         "homes/gardens/park_orchard.ron" => Some(GARDEN_PARK_ORCHARD_RON),
         "homes/gardens/south_orchard.ron" => Some(GARDEN_SOUTH_ORCHARD_RON),
+        "homes/gardens/street_cherries.ron" => Some(GARDEN_STREET_CHERRIES_RON),
+        "homes/gardens/street_maples.ron" => Some(GARDEN_STREET_MAPLES_RON),
+        "homes/gardens/town_back.ron" => Some(GARDEN_TOWN_BACK_RON),
+        "homes/gardens/town_roof.ron" => Some(GARDEN_TOWN_ROOF_RON),
         "homes/gardens/town_square.ron" => Some(GARDEN_TOWN_SQUARE_RON),
         "homes/gardens/under_glass_cool.ron" => Some(GARDEN_UNDER_GLASS_COOL_RON),
         "homes/gardens/under_glass_temperate.ron" => Some(GARDEN_UNDER_GLASS_TEMPERATE_RON),
@@ -1571,6 +1582,10 @@ pub const EMBEDDED_KEYS: &[&str] = &[
     "homes/gardens/orchard.ron",
     "homes/gardens/park_orchard.ron",
     "homes/gardens/south_orchard.ron",
+    "homes/gardens/street_cherries.ron",
+    "homes/gardens/street_maples.ron",
+    "homes/gardens/town_back.ron",
+    "homes/gardens/town_roof.ron",
     "homes/gardens/town_square.ron",
     "homes/gardens/under_glass_cool.ron",
     "homes/gardens/under_glass_temperate.ron",

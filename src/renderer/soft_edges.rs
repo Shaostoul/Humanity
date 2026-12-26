@@ -7,7 +7,7 @@
 //! WHERE IT GOES. Into the corner's own direction: `normal` holds the direction as one number and four distances
 //! as half floats, so a mesh stays as large as it was. 00-bindings-vertex.wgsl `corner_of` reads it. Only the
 //! copy on the card is so: whoever reads the vertices on the processor reads them before `mark`, or asks
-//! `direction`.
+//! `Vertex::direction`.
 //!
 //! A DISTANCE SAYS THREE THINGS. Below 0 the edge is an inner one (a shelf on its wall), where dust gathers and
 //! nothing is rounded. How fast it grows across the face says how sharp the edge is: `1 + tan(half the angle)`
@@ -15,8 +15,8 @@
 
 use std::collections::HashMap;
 
-use glam::{Vec2, Vec3};
-use humanity_core::vertex::Vertex;
+use glam::Vec3;
+use humanity_core::vertex::{pack_direction, Vertex};
 
 /// The distances of a face with fewer than four hard edges, metres.
 pub const NO_EDGE: f32 = 1000.0;
@@ -28,35 +28,6 @@ const LEAST_M: f32 = 1.0e-4;
 const FLAT: f32 = 0.9994;
 /// Corners this near are one, metres.
 const SAME_M: f32 = 2.0e-4;
-/// Steps of the direction's two numbers, and what is added to tell it from an ordinary one (at most 1).
-const STEPS: f32 = 4094.0;
-const PACKED: f32 = 2.0;
-
-/// The direction as one number: 2 and up (an ordinary direction's x is at most 1).
-pub(crate) fn pack_normal(n: Vec3) -> f32 {
-    let n = n / (n.x.abs() + n.y.abs() + n.z.abs());
-    let turned = |a: f32, b: f32| (1.0 - b.abs()) * if a >= 0.0 { 1.0 } else { -1.0 };
-    let o = if n.z >= 0.0 { Vec2::new(n.x, n.y) } else { Vec2::new(turned(n.x, n.y), turned(n.y, n.x)) };
-    let step = |v: f32| ((v * 0.5 + 0.5) * STEPS).round();
-    step(o.x) * 4096.0 + step(o.y) + PACKED
-}
-
-/// The way a corner looks, whether its mesh has been told of its edges (`mark`) or not. Twin of `corner_of`.
-/// Only the app cuts a told mesh (`by_plate`), so the server's build is without it, and without the tests below, which read by it.
-#[cfg(feature = "native")]
-pub(crate) fn direction(v: &Vertex) -> Vec3 {
-    let n = v.normal[0];
-    if n < 1.5 {
-        return Vec3::from(v.normal);
-    }
-    let p = (n - PACKED) as u32;
-    let o = Vec2::new((p >> 12) as f32, (p & 4095) as f32) / STEPS * 2.0 - 1.0;
-    let z = 1.0 - o.x.abs() - o.y.abs();
-    let t = (-z).max(0.0);
-    let back = |v: f32| v - if v >= 0.0 { t } else { -t };
-    Vec3::new(back(o.x), back(o.y), z).normalize()
-}
-
 /// Two distances as half floats in one number's bits. Never one that is not a number: the largest is 1,000.
 pub(crate) fn pack_two(a: f32, b: f32) -> f32 {
     f32::from_bits(half_bits(a) | half_bits(b) << 16)
@@ -215,7 +186,7 @@ pub fn mark(vertices: &[Vertex], indices: &[u32]) -> (Vec<Vertex>, Vec<u32>) {
         }
         for (k, i) in t.iter().enumerate() {
             let told = |e: usize| edges.get(e).map_or(NO_EDGE, |e| e.told(corners[k]));
-            corner(*i, (!edges.is_empty()).then(|| (pack_normal(face_n[f as usize]), [pack_two(told(0), told(1)), pack_two(told(2), told(3))])));
+            corner(*i, (!edges.is_empty()).then(|| (pack_direction(face_n[f as usize]), [pack_two(told(0), told(1)), pack_two(told(2), told(3))])));
         }
     }
     (out, turned)

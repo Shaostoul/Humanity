@@ -552,7 +552,7 @@ fn capture_waits(state: &EngineState) -> bool {
 fn capture_settled(state: &EngineState) -> bool {
     let Some(r) = state.gpu.as_ref().map(|g| &g.renderer) else { return true };
     // And for the homes round you when others are on their way (engine/surroundings.rs).
-    if state.surroundings.on_their_way() {
+    if state.surroundings.on_their_way() || state.shown_homes.on_its_way() {
         return false;
     }
     let taa = r.taa_settled() || !capture_waits_for_taa(r.taa_on(), humanity_core::reuse::enabled());
@@ -1292,7 +1292,8 @@ pub(crate) fn poll_showcase_request(state: &mut EngineState) {
     // {"covers":"0"}: garments hide nothing under them (the poke-through check's red arm).
     // {"soles":"0"}: a shod person's soles measured as the body as made (the foot probe's red arm).
     // {"garment_textures":"0"}: garments in their mean colour (the textures' cost A/B).
-    for (verb, slot) in [("own_mesh", 0usize), ("covers", 1), ("soles", 2), ("garment_textures", 3)] {
+    // {"shared_clothes":"0"}: past the near tier clothes painted on the shared body, as until 2026-12-25.
+    for (verb, slot) in [("own_mesh", 0usize), ("covers", 1), ("soles", 2), ("garment_textures", 3), ("shared_clothes", 4)] {
         if let Some(v) = grab(verb) {
             let on = v != "0";
             let rt = &mut state.animation;
@@ -1300,10 +1301,16 @@ pub(crate) fn poll_showcase_request(state: &mut EngineState) {
                 0 => rt.look_on = on,
                 1 => rt.covers_on = on,
                 2 => rt.soles_on = on,
-                _ => rt.textures_on = on,
+                3 => rt.textures_on = on,
+                _ => rt.clothes_on = on,
             }
             log::info!("Showcase: {verb} -> {on}");
         }
+    }
+    // {"single_hairs":"off"}: a level's id pins it, "auto" is Settings (engine/single_hairs.rs).
+    if let Some(t) = grab("single_hairs") {
+        log::info!("Showcase: single_hairs -> {t}");
+        state.animation.hairs_pin = (t != "auto").then(|| t.to_string());
     }
     // {"look_detail":"nose_hump=1,chin_width=-0.5"} (or "-" for none): the player's own detail
     // sliders, as the character page sets them; {"look_wear":"hair=bob01,brows=eyebrow002,
@@ -1601,6 +1608,18 @@ pub(crate) fn poll_showcase_request(state: &mut EngineState) {
     // down (engine/shared_room.rs), as its buttons ask for it. Permanent dev tooling.
     if let Some(what) = grab("shared_room") {
         state.gui_state.homes.shared_room = Some(what == "build");
+    }
+    // {"shown_home":"r0-34-0"}, or "" to take it away (2026-12-25): the home you stand in, but for its closed rooms, on that plot as
+    // an open home there is shown (engine/shown_home.rs), in any world. Permanent dev tooling.
+    if let Some(plot) = grab("shown_home") {
+        crate::engine::shown_home::show(state, &plot);
+    }
+    // {"home_guests":"everybody"}, "friends" or "nobody" (2026-12-25): who may come into my home on the server, as the Household card's
+    // choice says it (engine/household.rs). Permanent dev tooling.
+    if let Some(who) = grab("home_guests").and_then(|w| humanity_core::build_permission::HomeGuests::read(&w)) {
+        if let Err(why) = crate::engine::household::let_in(&mut state.gui_state, who) {
+            log::warn!("Showcase: home_guests: {why}");
+        }
     }
     // {"dev_home":"own"} or "shared" (2026-12-23): in the Dev mode, which home stands on the plot, as the
     // Home page's two buttons ask for it (engine/own_home.rs). Permanent dev tooling.
@@ -1971,6 +1990,35 @@ pub(crate) fn poll_showcase_request(state: &mut EngineState) {
         state.closed_rooms_off = t.trim() == "0";
         log::info!("Showcase: closed_rooms -> {}", !state.closed_rooms_off);
     }
+    // {"depth_first":"1"} draws every solid thing for its depth before anything is lit, "2" the large ones alone, "3" none but lights
+    // what is solid by the pipeline that leaves no dot out, as the first two do; anything else none of it
+    // (renderer/scene_share.rs `hold_first`).
+    if let Some(t) = grab("depth_first") {
+        crate::renderer::scene_share::hold_first(t.trim().parse().unwrap_or(0), false);
+        log::info!("Showcase: depth_first -> {}", crate::renderer::scene_share::first());
+    }
+    // MEASURING ONLY: {"cores_off":"0".."7"} (humanity_core::cores::off).
+    if let Some(t) = grab("cores_off") {
+        humanity_core::cores::OFF.store(t.trim().parse().unwrap_or(0), std::sync::atomic::Ordering::Relaxed);
+    }
+    // MEASURING ONLY: {"by_kind":"0"|"1"} (renderer/scene_share.rs).
+    if let Some(t) = grab("by_kind") {
+        crate::renderer::scene_share::set_by_kind(t.trim() == "1");
+    }
+    // MEASURING ONLY: {"nearest":"0"|"1"|"2"} (renderer/scene_share.rs).
+    if let Some(t) = grab("nearest") {
+        crate::renderer::scene_share::set_nearest(t.trim().parse().unwrap_or(0));
+    }
+    // {"one_core":"1"} shares nothing with another core (humanity_core::cores, the twin a picture and a time are held against);
+    // anything else uses them all.
+    if let Some(t) = grab("one_core") {
+        humanity_core::cores::set_one_core(t.trim() == "1");
+    }
+    // {"draw_unseen":"1"} sends the graphics card everything, in view or not (renderer/in_view.rs, the twin a picture is held
+    // against); anything else only what is in view.
+    if let Some(t) = grab("draw_unseen") {
+        crate::renderer::in_view::set_draws_unseen(t.trim() == "1");
+    }
     if let Some(t) = grab("zone_view_ship") {
         let t = t.trim();
         state.gui_state.world.zone_view_ship = if t == "auto" || t.is_empty() { None } else { Some(t.to_string()) };
@@ -2039,6 +2087,17 @@ pub(crate) fn poll_showcase_request(state: &mut EngineState) {
             }
         };
         log::info!("Showcase: taa -> {:?} (None = Settings > Graphics)", gpu!(state).renderer.taa.pin);
+    }
+    // {"reflections":"off"} draws without the reflections pass (2026-12-22, renderer/reflect.rs), the red
+    // twin; another level's id (data/gui/reflection_levels.json) pins that one, "auto" hands it back to
+    // Settings > Graphics > Surface reflections.
+    if let Some(r) = grab("reflections") {
+        if r == "auto" || crate::renderer::reflect::is_level(&r) {
+            gpu!(state).renderer.reflect.pin = (r != "auto").then_some(r);
+        } else {
+            log::warn!("Showcase: no surface reflections level {r:?}");
+        }
+        log::info!("Showcase: reflections -> {:?} (None = Settings > Graphics)", gpu!(state).renderer.reflect.pin);
     }
     if let Some(t) = grab("taa_view") {
         crate::renderer::taa::set_dev_view(t.parse().unwrap_or(0));
@@ -2238,6 +2297,12 @@ pub(crate) fn poll_showcase_request(state: &mut EngineState) {
         gpu!(state).renderer.local_shadows.steps_off = t.trim() == "0";
         log::info!("Showcase: sun_steps -> {t}");
     }
+    // {"face_shade":"0"}: no head near you has a view of the Sun's shadows to itself, as before 2026-12-26 (renderer/head_shade.rs,
+    // the red twin); "1" or "auto" gives each its own.
+    if let Some(t) = grab("face_shade") {
+        gpu!(state).renderer.local_shadows.heads.off = t.trim() == "0";
+        log::info!("Showcase: face_shade -> {t}");
+    }
     // {"soft_shadows":"0"}: a shadow is as sharp far from a thing as beside it, as before 2026-12-23 (the red twin);
     // "1" or "auto" lets each blur by how large its lamp is.
     if let Some(t) = grab("soft_shadows") {
@@ -2245,9 +2310,11 @@ pub(crate) fn poll_showcase_request(state: &mut EngineState) {
         log::info!("Showcase: soft_shadows -> {t}");
     }
     // {"kept_lamps":"0"}: only the few lamps that matter most have shadows and every other one shines through the
-    // walls, as before 2026-12-23 (renderer/kept_lamps.rs, the red twin); "1" or "auto" puts the kept maps back.
+    // walls, as before 2026-12-23 (renderer/kept_lamps.rs, the red twin); "1" or "auto" puts the kept maps back,
+    // "turn" draws some of them again each frame whether or not anything round them changed, as before 2026-12-25.
     if let Some(t) = grab("kept_lamps") {
-        gpu!(state).renderer.local_shadows.kept.off = t == "0";
+        let kept = &mut gpu!(state).renderer.local_shadows.kept;
+        (kept.off, kept.in_turn) = (t == "0", t == "turn");
         log::info!("Showcase: kept_lamps -> {t}");
     }
     // {"ring_env":"0"}: the shade on a ring's deck has the old fixed floor and the sunline's shadows end
@@ -2344,6 +2411,16 @@ pub(crate) fn poll_showcase_request(state: &mut EngineState) {
         };
         log::info!("Showcase: surface_finishes -> {t}");
     }
+    // {"skin_pores":"0"}: faces without pores, fine lines and creases; {"own_eyes":"0"}: eyes in one colour, as with no
+    // finish; "1" is both as they are. Each alone, to see it and to time it.
+    if let Some(t) = grab("skin_pores") {
+        gpu!(state).renderer.leave_out(|l| l.pores = t == "0");
+        log::info!("Showcase: skin_pores -> {t}");
+    }
+    if let Some(t) = grab("own_eyes") {
+        gpu!(state).renderer.leave_out(|l| l.eyes = t == "0");
+        log::info!("Showcase: own_eyes -> {t}");
+    }
     // {"see_through":"listed"}: glass and film drawn in the order they were listed, the red twin of farthest
     // first (renderer/see_through.rs); "auto" is farthest first.
     if let Some(t) = grab("see_through") {
@@ -2418,6 +2495,11 @@ pub(crate) fn poll_showcase_request(state: &mut EngineState) {
         gpu!(state).renderer.clear_water.pin = (t != "auto").then(|| t.clone());
         log::info!("Showcase: clear_water -> {t}");
     }
+    // {"leaf_light":"none"}, "through", "shade+sheen", a level's id; "auto" is Settings (renderer/leaves.rs `Pin`).
+    if let Some(t) = grab("leaf_light") {
+        gpu!(state).renderer.leaf_light.pin = crate::renderer::leaves::Pin::parse(&t);
+        log::info!("Showcase: leaf_light -> {t}");
+    }
     // {"surface_relief":"off"}: a level's id pins it, "auto" is Settings (renderer/surface_relief.rs).
     if let Some(t) = grab("surface_relief") {
         gpu!(state).renderer.surface_relief.pin = (t != "auto").then(|| t.clone());
@@ -2466,6 +2548,14 @@ pub(crate) fn poll_showcase_request(state: &mut EngineState) {
         state.carried_light.on = t.trim() == "1";
         log::info!("Showcase: held_light -> {}", state.carried_light.on);
     }
+    // {"try_lamps":"x,y,z,lumens,reach,r,g,b;..."}: lamps to see and to measure, "0" none (engine/tried_lamps.rs).
+    if let Some(t) = grab("try_lamps") {
+        match crate::engine::tried_lamps::read(&t) {
+            Ok(lamps) => state.tried_lamps = lamps,
+            Err(e) => log::warn!("Showcase: try_lamps: {e}"),
+        }
+        log::info!("Showcase: try_lamps -> {}", state.tried_lamps.len());
+    }
     if let Some(t) = grab("windows_light") {
         gpu!(state).renderer.room_gi.openings_off = t.trim() == "0";
         log::info!("Showcase: windows_light off -> {}", gpu!(state).renderer.room_gi.openings_off);
@@ -2503,11 +2593,6 @@ pub(crate) fn poll_showcase_request(state: &mut EngineState) {
         }
         log::info!("Showcase: room_trim -> {}", humanity_ship::room_trim::trim_drawn());
     }
-    // {"cloud_chord_foot":"1"} restores the pre-v0.1268 chord-frozen
-    // detail scale, so one run can capture both sides of that change.
-    if let Some(t) = grab("cloud_chord_foot") {
-        state.gui_state.world_dev.cloud_dev_chord_foot = t == "1";
-    }
     // {"cloud_world_shape":"1"} evaluates the shape fields at a fixed
     // world level of detail instead of one keyed on camera distance.
     if let Some(t) = grab("cloud_world_shape") {
@@ -2526,13 +2611,9 @@ pub(crate) fn poll_showcase_request(state: &mut EngineState) {
     if let Some(t) = grab("cloud_wide_edge") {
         state.gui_state.world_dev.cloud_dev_wide_edge = t == "1";
     }
-    // {"cloud_edge_mul":"40"} / {"cloud_rind_wide":"600"}: runtime values
-    // for the wide-edge experiment (0 = shader constants).
+    // {"cloud_edge_mul":"40"}: the wide-edge experiment's own number (0 = the shader's).
     if let Some(m) = grab("cloud_edge_mul").and_then(|t| t.parse::<f32>().ok()) {
         state.gui_state.world_dev.cloud_dev_edge_mul = m;
-    }
-    if let Some(m) = grab("cloud_rind_wide").and_then(|t| t.parse::<f32>().ok()) {
-        state.gui_state.world_dev.cloud_dev_rind_wide_m = m;
     }
     // {"cloud_step_m":"60"}: fixed march step in metres (needs
     // cloud_uniform_step=1); 0 = off. The estimator-bias test.
@@ -2552,13 +2633,9 @@ pub(crate) fn poll_showcase_request(state: &mut EngineState) {
     if let Some(m) = grab("cloud_sigma_mul").and_then(|t| t.parse::<f32>().ok()) {
         state.gui_state.world_dev.cloud_dev_sigma_mul = m;
     }
-    // {"cloud_est":"1"}: the sample-anchored march; {"cloud_warp_bl":"1"}:
-    // warp band-limited to its own tile + rind/4 refine (v0.1272).
+    // {"cloud_est":"1"}: the sample-anchored march (v0.1272).
     if let Some(t) = grab("cloud_est") {
         state.gui_state.world_dev.cloud_dev_est = t == "1";
-    }
-    if let Some(t) = grab("cloud_warp_bl") {
-        state.gui_state.world_dev.cloud_dev_warp_bl = t == "1";
     }
     // {"cloud_norm_floor":"1"}: carve normaliser floor (design 2A).
     if let Some(t) = grab("cloud_norm_floor") {
@@ -2612,10 +2689,6 @@ pub(crate) fn poll_showcase_request(state: &mut EngineState) {
     // {"cloud_step_eco":"1"}: perf increment 2, step economy strength 0..1.
     if let Some(m) = grab("cloud_step_eco").and_then(|t| t.parse::<f32>().ok()) {
         state.gui_state.world_dev.cloud_dev_step_eco = m.clamp(0.0, 1.0);
-    }
-    // {"cloud_body_cache":"1"}: perf increment 3, the per-ray body cluster cache.
-    if let Some(t) = grab("cloud_body_cache") {
-        state.gui_state.world_dev.cloud_dev_body_cache = t == "1";
     }
     // {"cloud_field":"1"}: increment B 2.1, the three-octave domain warp.
     if let Some(t) = grab("cloud_field") {
@@ -2777,10 +2850,6 @@ pub(crate) fn poll_showcase_request(state: &mut EngineState) {
     // (4 = quarter, the historical default; 1 = full screen resolution).
     if let Some(r) = grab("cloud_res").and_then(|t| t.parse::<u32>().ok()) {
         state.gui_state.world_dev.cloud_dev_res_div = r.clamp(1, 4);
-    }
-    // {"cloud_shape":"0"} renders the pre-v0.1256 isotropic ball cluster.
-    if let Some(t) = grab("cloud_shape") {
-        state.gui_state.world_dev.cloud_dev_shape_off = t == "0";
     }
     // {"cloud_discard":"1"} paints the composite's discard reasons.
     if let Some(t) = grab("cloud_discard") {
@@ -3390,6 +3459,9 @@ pub(crate) enum ViewPasses {
     /// The star pass depends only on the camera's direction, so it is exact
     /// from any distance; nothing after it runs.
     SkyOnly,
+    /// `SceneOnly` as the player's own view draws it (the homes on the far plots, the blur behind a frosted film): the picture
+    /// the dev check draws several ways within one frame (engine/same_picture.rs).
+    Own,
     /// The scene objects alone on black, NO sky: a Maps plan tile (Maps
     /// increment 3, engine/map_tiles.rs), a level's floor seen from straight
     /// above, where stars between the zones would be noise on a plan. Timed
@@ -3613,7 +3685,7 @@ pub(crate) fn render_view_onto_kept(
     // keying it as a "screen" would misattribute a screenshot to the
     // camera wall.
     let who = match passes {
-        ViewPasses::Everything | ViewPasses::SkyOnly => crate::renderer::gpu_costs::SceneView::Main,
+        ViewPasses::Everything | ViewPasses::Own | ViewPasses::SkyOnly => crate::renderer::gpu_costs::SceneView::Main,
         ViewPasses::SceneOnly => crate::renderer::gpu_costs::SceneView::Screen,
         ViewPasses::Plan => crate::renderer::gpu_costs::SceneView::MapTile,
     };
@@ -3672,7 +3744,14 @@ pub(crate) fn render_view_onto_kept(
                 star_r.render_pass(&mut pass, daylight);
             }
         }
-        gpu!(state).renderer.queue.submit(std::iter::once(encoder.finish()));
+        gpu!(state).renderer.queue.hand_in(encoder);
+    }
+
+    // The view the player sees, drawn big or sent out, reflects as the window does (renderer/reflect.rs);
+    // a camera screen and a map tile draw without the pass.
+    let reflecting = (passes == ViewPasses::Everything).then(|| celestial_sun_dir(state));
+    if reflecting.is_some() {
+        gpu!(state).renderer.reflect_begin_view();
     }
 
     if passes == ViewPasses::Everything {
@@ -3716,6 +3795,9 @@ pub(crate) fn render_view_onto_kept(
         if passes == ViewPasses::Everything {
             gpu!(state).renderer.view_distance_scene(camera);
             gpu!(state).renderer.render_near_shade_onto(camera, target);
+        }
+        if let Some(sun_dir) = reflecting {
+            gpu!(state).renderer.render_reflections_onto(camera, sun_dir, target);
         }
         gpu!(state).renderer.render_transparent_onto(camera, lists.transparent, target, who);
         if passes == ViewPasses::Everything {

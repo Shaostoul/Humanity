@@ -128,6 +128,10 @@ v0.951), and each pixel loops only its tile's list. That setting is for a scene 
 lamps; with fewer it saves no time. The tiled loop skips indices at or past the
 pass's declared light count (v0.1155), which fixed interior lights glowing on the night terrain.
 
+**Trying a lamp** (2026-12-25, `src/engine/tried_lamps.rs`). The dev verb `{"try_lamps":"x,y,z,lumens,reach,r,g,b;..."}` hangs lamps at places
+of the ship in a running game, with `,down` at the end shaded ones, and one that is put where a lamp hangs takes its place; `"0"`
+takes them away. So a lamp is seen, and its cost measured on, off and on again, before anybody builds it.
+
 ### 2.4b A light you carry (2026-12-23)
 
 The light key (L as shipped, Settings > Controls) turns on the light you carry
@@ -164,6 +168,76 @@ are drawn again too.
 
 Left out: a screen lights with one colour, so a picture red on the left and blue on the right throws their
 mix; and the light of a screen on another plot's home.
+
+### 2.4d The streets' lamps on the ship (2026-12-25)
+
+A ring's streets have about 55,000 lamps (`data/ship/street_lamps.ron`), and they stand in no list: the shader works out from
+the spot itself which stand near it (`pbr/87-street-lamps.wgsl`, called at the end of `frag_tail`; `renderer/street_light.rs` is its
+copy on the processor, for the eye). A plain surface takes each as a point (`evaluate_light`), and one with a finish as it takes a
+room's lamps (`finish_light`): skin with its soft edge, cloth with its fibres, an eye with the lamp itself in it, as large as its shade shows.
+
+**What the lit ground sends back up.** Under a lamp the paving is the brightest thing about, and at night nearly all that lights a
+chin, the underside of a table, or the side of a face turned from the lamp. One lamp's pool, sent back as chalk sends light and added
+up over the ground, is the lamp's own light on the floor from a little higher: 0.6 of the height of what is lit, times 1.15. That is on average
+within 5% of the most there is at that height, and 16% off at worst (`the_light_a_lit_street_sends_back_is_its_pool_added_up`). It is
+weighed as the day's light from the ground is (`ring_env`): by how far the surface faces down, how much of the ground it sees, and the
+ground's own colour there (`ring_visibility`). One bounce, and none of it reaches the walls across the street by way of another wall.
+**The lamps that are no street's** (2026-12-26). A square's own lamps and a garden's are lamps like a room's, one by one in the light loop, and
+their pools sent nothing back. Each that hangs in no closed room (`light::in_the_open`) now adds its pool by the same sum (`lamp_back`), wherever
+no room's own light has it already. And what shines mirrors that ground: `ring_env`, which a mirror asks for the deck, knew only the strip's
+light, so black hair turned from the lamps mirrored a black deck (`street_seen`).
+By day none of this runs. Worked out for every dot of a 2560 x 1440 picture on an RTX 4070, in a small program of its own, all the lamps' light takes
+0.12 ms on plain things and on cloth and 0.16 ms on skin (0.10 ms before skin, cloth and the ground's light had their share). What it adds
+to the game's own picture has not been measured yet.
+
+Not yet: the street lamps cast no shadows, so a person under one has no shadow of their own on the paving.
+
+### 2.4e Leaves and grass (2026-12-25)
+
+A leaf is a thin sheet: what falls on its near side it sends back, and what falls on its far side comes through it. Four things a
+plant's light was without, each with a switch of its own (`data/lighting/leaves.ron`, `renderer/leaves.rs`; Settings > Graphics >
+Leaves and grass in the light, whose Simplified has none of them; showcase `leaf_light`: `none`, `through`, `shade`, `sheen`, `veins`, `shade+sheen`):
+
+- **Light through a leaf** (`pbr/81-leaves.wgsl`, `g_through`). Until now only a little of the Sun's or the strip's came through, by
+  a lobe looked up along one direction, so with the strip overhead a leaf seen from its shaded side had next to nothing. Now the key
+  light, every lamp and the light from all round come through from the far side, spread evenly, as strong as a measured leaf lets
+  them: a fresh poplar leaf sends back 0.065, 0.104 and 0.056 of red, green and blue and passes on 0.073, 0.145 and 0.021 (S. Jacquemoud
+  and S. L. Ustin, "Modeling leaf optical properties", Figure 1). So a leaf with the light behind it is about as bright as one with the
+  light on it, and yellower. That is one kind of leaf: no numbers were found for grass, which is given the same, and for petals 0.8 of
+  their own colour is a choice. The two sides never give more than the light there is (`leaf_shares`): a petal of a white that would
+  send back 0.83 sends back 0.53 and passes on 0.42. The shade of a leaf is looked up once, from the side the light is on, where it was twice.
+- **Shade inside a plant** (`renderer/leaf_depth.rs`). Every plant was lit as if it saw six tenths of what is round it. Now, when a
+  plant's mesh is built, on its worker, the leaves are counted in cells of 6 cm (`inside.cell_m`; coarser in a garden of more than a million
+  of them) and the light walked through them along nine directions, from above and then from the ground up, by Beer and Lambert's
+  law. Each corner is told how open it stands in front and behind, in the direction's own three numbers, so a frame pays nothing for
+  it. All plants of a garden's bed are counted together; a flower in a lawn and a border's plant each by itself, because one mesh
+  stands in many places, so what its neighbours take from it is not in it yet. A lawn's blades are not told: a lawn, and what is planted
+  in it, looks up twice a dot (`ring_visibility`, a quarter
+  of what the ground takes), so it is dark under a tree and beside a wall, and only where the strip does not reach it.
+- **Sheen.** A leaf's skin has the roughness 0.55, a blade's 0.5 (measured leaves go from 0.28, a laurel, to 0.71, a hazel: Bousquet and
+  others 2005). Each blade of a lawn is told the way its own face looks, turned to its two sides so that it shines as a hollow one
+  does; it is still lit by mostly the sky's direction, as the ground under it is, so a lawn stays as light where its blades end. The
+  wind turns the shine as it bends the blade (`blade_ways`), so a gust runs over a lawn as light.
+- **Ribs and veins** (`renderer/leaf_pictures.rs`, `leaf_look`). The operator, 2026-12-25: "Then leafs have veins and stuff in them. They're
+  not all perfectly opaque, many are translucent." Each kind of leaf or petal can have one picture of 256 by 256 dots, shared by all of its
+  leaves: how thick it is at each place, against an ordinary leaf, and how its upper face rises and falls. Light comes through by
+  Beer and Lambert's law, so twice as thick passes on what a second leaf lets through of the first one's light, a tenth or so: ribs
+  are dark with the light behind them, what lies between is bright and yellower, and with the light on it a rib is the paler one.
+  The ribs stand out by the same picture, sunk on one side and raised on the other (Mikkelsen, "Bump Mapping Unparametrized
+  Surfaces on the GPU", 2010: no corner carries a tangent). A corner says which kind its leaf is and where on it it lies in what is
+  left of its direction's three numbers (`humanity_core::vertex::LeafSpot`), so a corner is as large as it was. All kinds lie side by
+  side in one texture, where a plant's material has no colours of its own to keep, with smaller copies down to a dot a kind. The
+  picture's fourth number is how far each place is from the leaf's outline, lobes and teeth and all (`LeafLook.inside`), for what
+  follows an edge, as a glow does; the light does not use it. A leaf that
+  names no kind keeps the net of veins worked out in the shader, which now also holds light back, about as much as a second leaf.
+
+The far plants' pictures (`plant_impostor.wgsl`) have the shade in their colours and the light from all round through their green.
+
+Left out, on purpose: the light from all round through a lawn's blades, because a lawn's colour is what the whole of it sends back,
+and it would end in a ring where its blades do; the planet's grass, whose blades would glow over a dark ground at dawn (BUG-060)
+until something says how much light comes down between them when the Sun is low; a tree's cards, which stand for a cluster of leaves,
+pass on three tenths of a single leaf's. Hedges are drawn with a look of the ship and have none of this yet.
+What each costs has not been measured yet.
 
 ### 2.5 Bounced light indoors (room GI)
 

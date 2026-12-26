@@ -76,6 +76,7 @@ pub const PBR_PARTS: &[(&str, &str)] = &[
     ("50-brdf.wgsl", include_str!(concat!(env!("HUMANITY_REPO_ROOT"), "/assets/shaders/pbr/50-brdf.wgsl"))),
     ("80-fragment-shared.wgsl", include_str!(concat!(env!("HUMANITY_REPO_ROOT"), "/assets/shaders/pbr/80-fragment-shared.wgsl"))),
     // How much of the sky a place on a planet sees (2026-12-22, renderer::open_sky).
+    ("81-leaves.wgsl", include_str!(concat!(env!("HUMANITY_REPO_ROOT"), "/assets/shaders/pbr/81-leaves.wgsl"))),
     ("82-from-above.wgsl", include_str!(concat!(env!("HUMANITY_REPO_ROOT"), "/assets/shaders/pbr/82-from-above.wgsl"))),
     ("83-open-sky.wgsl", include_str!(concat!(env!("HUMANITY_REPO_ROOT"), "/assets/shaders/pbr/83-open-sky.wgsl"))),
     // Wet ground, puddles and lying snow (2026-12-22, humanity_systems::ground_cover).
@@ -92,6 +93,8 @@ pub const PBR_PARTS: &[(&str, &str)] = &[
     ("87-marks.wgsl", include_str!(concat!(env!("HUMANITY_REPO_ROOT"), "/assets/shaders/pbr/87-marks.wgsl"))),
     // Skin, cloth, clear coats and eyes (2026-12-23, renderer/surface_finishes.rs).
     ("88-surface-finishes.wgsl", include_str!(concat!(env!("HUMANITY_REPO_ROOT"), "/assets/shaders/pbr/88-surface-finishes.wgsl"))),
+    // Skin's pores, fine lines and lip creases, from close (2026-12-25).
+    ("88-skin-relief.wgsl", include_str!(concat!(env!("HUMANITY_REPO_ROOT"), "/assets/shaders/pbr/88-skin-relief.wgsl"))),
     // Stones, bark, bricks and boards that stand out of their surface (2026-12-23, renderer/surface_relief.rs).
     ("89-surface-relief.wgsl", include_str!(concat!(env!("HUMANITY_REPO_ROOT"), "/assets/shaders/pbr/89-surface-relief.wgsl"))),
     ("90-fragment-main.wgsl", include_str!(concat!(env!("HUMANITY_REPO_ROOT"), "/assets/shaders/pbr/90-fragment-main.wgsl"))),
@@ -105,10 +108,13 @@ pub const PBR_PARTS: &[(&str, &str)] = &[
     // lives above the cloud deck, drawn after the composite. A pass entry
     // (`fs_emission_pass`), not a material class; see renderer::emission_pass.
     ("95-emission-pass.wgsl", include_str!(concat!(env!("HUMANITY_REPO_ROOT"), "/assets/shaders/pbr/95-emission-pass.wgsl"))),
+    // The fullscreen ADDITIVE reflections pass (2026-12-22): what glossy surfaces mirror, for every
+    // material. A pass entry too (`fs_reflect`); see renderer::reflect.
+    ("96-reflect.wgsl", include_str!(concat!(env!("HUMANITY_REPO_ROOT"), "/assets/shaders/pbr/96-reflect.wgsl"))),
 ];
 
 /// Every entry point the megashader must declare: the vertex entry, the
-/// class colour entries, the grass's depth and the union shadow twin. `validate_wgsl`
+/// class colour entries, the grass's and the hair's depth and the union shadow twin. `validate_wgsl`
 /// refuses a module lacking any of them, so a class PSO can never be
 /// created against a module that dropped its entry (wgpu would refuse the
 /// pipeline at boot with "Unable to find entry point"; this names it
@@ -118,6 +124,7 @@ pub fn required_entry_points() -> Vec<&'static str> {
     let mut out = vec!["vs_main"];
     out.extend(super::pipeline::ShaderClass::ALL.iter().map(|c| c.fragment_entry()));
     out.push(super::pipeline::GRASS_DEPTH_ENTRY);
+    out.push(super::pipeline::HAIR_DEPTH_ENTRY);
     out.push(super::pipeline::SHADOW_FRAGMENT_ENTRY);
     out
 }
@@ -373,7 +380,7 @@ fn check_switches_filled_in(module: &wgpu::naga::Module, info: &wgpu::naga::vali
     use wgpu::naga::back::{pipeline_constants::process_overrides, PipelineConstants};
     // Only those it has: naga takes a switch the module does not know for a mistake.
     let has = |name: &str| module.overrides.iter().any(|(_, o)| o.name.as_deref() == Some(name));
-    let off = super::pipeline::ALL_SWITCHES.iter().filter(|name| has(name)).map(|name| ((*name).to_owned(), 0.0)).collect();
+    let off = super::pipeline::every_switch().filter(|name| has(name)).map(|name| (name.to_owned(), 0.0)).collect();
     for (how, constants) in [("on", PipelineConstants::default()), ("off", off)] {
         for e in module.entry_points.iter().filter(|e| !known.contains(&e.name)) {
             process_overrides(module, info, Some((e.stage, e.name.as_str())), &constants)
@@ -410,11 +417,11 @@ fn check_permutation_switches(module: &wgpu::naga::Module) -> Result<(), String>
     // Every switch, the shell trio AND the feature switches (room GI's
     // HAS_ROOM_GI, 2026-09-27): a stale tree without HAS_ROOM_GI would hand
     // the terrain pass the room lookup, silently, exactly as the shells did.
-    for name in super::pipeline::ALL_SWITCHES {
+    for name in super::pipeline::every_switch() {
         let Some((_, switch)) = module
             .overrides
             .iter()
-            .find(|(_, o)| o.name.as_deref() == Some(*name))
+            .find(|(_, o)| o.name.as_deref() == Some(name))
         else {
             return Err(format!(
                 "permutation switch missing: the module declares no `override {name}: bool = true;` \
@@ -845,8 +852,7 @@ mod tests {
 #[cfg(test)]
 mod test_support {
     pub fn switch_declarations() -> String {
-        super::super::pipeline::ALL_SWITCHES
-            .iter()
+        super::super::pipeline::every_switch()
             .map(|name| format!("override {name}: bool = true;\n"))
             .collect()
     }

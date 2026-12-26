@@ -67,7 +67,9 @@ impl ShipStructure {
 /// `ShipStructure::transit_links`, for whoever asks every frame with the ship's rooms looked up.
 pub fn links_of<'a>(ship: impl Into<Zones<'a>>) -> Vec<TransitLink> {
     let mut out = Vec::new();
-    for (_, zone) in ship.into().fitted() {
+    let ship: Zones = ship.into();
+    // Not those in somebody else's home: the server would put you back.
+    for (_, zone) in ship.fitted().filter(|(zi, _)| *zi < ship.ship.zones.len()) {
         let o = zone.origin_vec();
         let body = &zone.body;
         for (i, ps) in body.structures.iter().enumerate() {

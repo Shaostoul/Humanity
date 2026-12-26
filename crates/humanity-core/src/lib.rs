@@ -34,6 +34,9 @@ pub mod skin_data;
 pub mod look_data;
 /// What a frame cost: the store every system records into (its GPU half is `renderer::gpu_costs`).
 pub mod frame_costs;
+/// The other cores: the app's one pool of helpers, and the switch that uses one core only (2026-12-25,
+/// docs/design/concurrency-roadmap.md).
+pub mod cores;
 /// The play journal (2026-10-24, docs/design/play-journal.md): what happened while the game ran, in
 /// small capped files beside the logs. Its frame half is engine/play_journal_frame.rs.
 #[cfg(feature = "native")]

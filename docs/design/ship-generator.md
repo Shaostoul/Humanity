@@ -982,7 +982,8 @@ cells across and along, never one size in code. Rung 2 below waits for the third
        much goes that way is `along` in data/ship/sunline.ron: 0 aims all of it at the floors, as master plan
        3.22.9 draws it. Which it is, is the operator's to choose by the pictures. Test:
        `a_wall_that_faces_along_the_ship_has_its_share_of_the_strips_light`.
-     - **Not yet:** the light through leaves; a room's windows still take the strip as the one point overhead.
+     - The light of the strip's length and of the ring overhead comes through leaves too (2026-12-25, lighting.md 2.4e).
+     - **Not yet:** a room's windows still take the strip as the one point overhead.
    - **3g, the Sun in through the open bow. Not built.** The world ship's front is glass, so by day real
      sunlight falls through it on part of the floor, and the Sun moves that patch along the ring. The deck's
      own light and Earth's are all that is there now. Planned: from a point along the Sun's direction to the

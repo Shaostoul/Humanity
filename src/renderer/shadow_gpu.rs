@@ -18,7 +18,8 @@
 //!   arena's allocator, `patch_arena::RangeAlloc`), so a face's draws need no buffer change between
 //!   them. A mesh is keyed by the serial the renderer gives it on `add_mesh` and `replace_mesh`
 //!   (`Renderer::mesh_serial`): a new serial is copied again into a new range and the old range
-//!   freed. With `humanity_core::reuse::enabled()` false the book forgets every range at the start of
+//!   freed. A mesh that was emptied goes too, and when the arena is full, whatever has cast nothing
+//!   for a while, before it grows. With `humanity_core::reuse::enabled()` false the book forgets every range at the start of
 //!   each frame and every mesh drawn is copied again.
 //! - **The casters** (`CullCaster`): each plain caster's model matrix, bounding sphere and batch
 //!   (one batch per arena mesh), uploaded once a frame; **the views** (`CullView`): each drawn face's
@@ -51,6 +52,7 @@
 //! (the hardware-notice rule). Showcase `shadow_gpu` "0" forces the old loop on any device: the red
 //! twin, whose picture must equal this path's.
 
+use super::hand_in::TakesWork;
 use super::patch_arena::RangeAlloc;
 use glam::{Vec3, Vec4};
 
@@ -442,11 +444,22 @@ pub struct ArenaBook {
     slots: Vec<Option<ArenaSlot>>,
     /// Meshes copied in since the last `take_new`.
     fresh: Vec<(usize, ArenaSlot)>,
+    /// The frame now (`begin_frame` counts), and the one each mesh was last asked for in, by its id.
+    frame: u32,
+    asked: Vec<u32>,
+    /// The last serial given when `forget_replaced` last looked.
+    looked_at: u64,
 }
+
+/// How many frames a mesh may cast nothing before a full arena lets go of it. More than a round of the lamps' kept maps, which asks
+/// for what stands round a lamp once in as many frames as there are maps (data/gui/shadow_levels.json `kept_lights`, 160).
+pub const IDLE_FRAMES: u32 = 300;
+/// The most either half grows by at once, bytes: while it grows, the old buffer and the new one both take the card's memory.
+const MOST_GROWN: u64 = 256 << 20;
 
 impl ArenaBook {
     pub fn new(vcap: u32, icap: u32) -> Self {
-        ArenaBook { valloc: RangeAlloc::new(vcap), ialloc: RangeAlloc::new(icap), slots: Vec::new(), fresh: Vec::new() }
+        ArenaBook { valloc: RangeAlloc::new(vcap), ialloc: RangeAlloc::new(icap), slots: Vec::new(), fresh: Vec::new(), frame: 0, asked: Vec::new(), looked_at: 0 }
     }
 
     pub fn caps(&self) -> (u32, u32) {
@@ -468,6 +481,7 @@ impl ArenaBook {
     /// switch off every range is forgotten at the start of a frame, so every mesh a caster draws is
     /// copied in again.
     pub fn begin_frame(&mut self, reuse: bool) {
+        self.frame = self.frame.wrapping_add(1);
         if !reuse {
             let (v, i) = self.caps();
             self.valloc = RangeAlloc::new(v);
@@ -481,6 +495,10 @@ impl ArenaBook {
     /// is there at the same serial (and reuse is on: `begin_frame` emptied the book otherwise), else
     /// its old ranges are freed and new ones taken.
     pub fn place(&mut self, id: usize, serial: u64, vcount: u32, icount: u32) -> Place {
+        if self.asked.len() <= id {
+            self.asked.resize(id + 1, 0);
+        }
+        self.asked[id] = self.frame;
         if let Some(Some(s)) = self.slots.get(id) {
             if s.serial == serial {
                 return Place::Kept(*s);
@@ -504,21 +522,53 @@ impl ArenaBook {
         Place::New(slot)
     }
 
+    /// Lets go of every copy that `gone` says is wanted no more (its id and where it lives). How many there were.
+    fn let_go(&mut self, gone: impl Fn(usize, &ArenaSlot) -> bool) -> usize {
+        let mut let_go = 0;
+        for (id, slot) in self.slots.iter_mut().enumerate() {
+            if let Some(s) = slot.take_if(|s| gone(id, s)) {
+                self.valloc.free(s.vbase, s.vcount);
+                self.ialloc.free(s.ibase, s.icount);
+                let_go += 1;
+            }
+        }
+        let_go
+    }
+
+    /// Lets go of every mesh that has cast nothing for `IDLE_FRAMES`, for a full arena before it grows: what a person walked away from.
+    /// One that comes back is copied in again. Nothing asked for in this frame goes. How many there were.
+    pub fn let_idle_go(&mut self) -> usize {
+        let (now, asked) = (self.frame, std::mem::take(&mut self.asked));
+        let let_go = self.let_go(|id, _| now.wrapping_sub(asked[id]) > IDLE_FRAMES);
+        self.asked = asked;
+        let_go
+    }
+
+    /// Lets go of the copies of meshes that are others now, or were emptied: nobody may ever ask for them again (`place` sees only what
+    /// casts). Looks only when a mesh was added or replaced since the last time.
+    pub fn forget_replaced(&mut self, serials: &MeshSerials) {
+        if self.looked_at != serials.next {
+            self.looked_at = serials.next;
+            self.let_go(|id, s| serials.get(id) != s.serial);
+        }
+    }
+
     /// Make room for `vneed` vertices and `ineed` indices more, in one run each, every range staying where it
     /// is (the GPU copies an old buffer into its new one). Only the half that is full grows, by half of what
-    /// it has or by the mesh, whichever is more: until 2026-12-23 both doubled when either was full, which
+    /// it has (`MOST_GROWN` at the most) or by the mesh, whichever is more: until 2026-12-23 both doubled when either was full, which
     /// held 768 MB of video memory for 2,354 meshes. Returns the new caps, or None past `max` elements of
     /// either (the caller leaves that mesh on the old loop).
     pub fn grow_for(&mut self, vneed: u32, ineed: u32, max_v: u32, max_i: u32) -> Option<(u32, u32)> {
-        let grown = |a: &RangeAlloc, need: u32, max: u32| {
+        let grown = |a: &RangeAlloc, need: u32, max: u32, each: u64| {
             if a.largest_free() >= need {
                 return Some(a.cap());
             }
             // The room past the old end is one free run, so the mesh fits there however the rest is broken up.
             let least = a.cap().checked_add(need).filter(|&c| c <= max)?;
-            Some(least.max(a.cap().saturating_add(a.cap() / 2)).min(max))
+            let step = (a.cap() / 2).min((MOST_GROWN / each) as u32);
+            Some(least.max(a.cap().saturating_add(step)).min(max))
         };
-        let (v, i) = (grown(&self.valloc, vneed, max_v)?, grown(&self.ialloc, ineed, max_i)?);
+        let (v, i) = (grown(&self.valloc, vneed, max_v, VERTEX_BYTES)?, grown(&self.ialloc, ineed, max_i, 4)?);
         self.valloc.grow_to(v);
         self.ialloc.grow_to(i);
         Some((v, i))
@@ -674,7 +724,7 @@ impl DrawPipes {
 
     /// The sway sets' wind for this frame: `wind` the camera uniform's `light7_cone_inner` and
     /// `clock` its `sun_color.w`, the values the per-draw loop's view uniform holds.
-    pub fn write_sway(&self, queue: &wgpu::Queue, wind: [f32; 4], clock: f32) {
+    pub fn write_sway(&self, queue: &impl TakesWork, wind: [f32; 4], clock: f32) {
         queue.write_buffer(&self.sway_params, 0, bytemuck::cast_slice(&[wind, [0.0, 0.0, 0.0, clock]]));
     }
 }
@@ -787,13 +837,22 @@ impl GpuCasters {
         }
     }
 
-    /// Put mesh `id` (at `serial`) in the arena, growing it when full; None when it cannot be (past
+    /// Put mesh `id` (at `serial`) in the arena; when it is full, first let go of what has cast nothing for a while (BUG-NEW-32), and
+    /// only then grow it. None when it cannot be (past
     /// the device's largest buffer): that caster stays on the old loop.
     pub fn place(&mut self, device: &wgpu::Device, id: usize, serial: u64, mesh: &super::mesh::Mesh) -> Option<ArenaSlot> {
         let vcount = (mesh.vertex_buffer.size() / VERTEX_BYTES) as u32;
         let icount = mesh.index_count;
         self.ensure_arena(device);
-        match self.book.place(id, serial, vcount, icount) {
+        let mut found = self.book.place(id, serial, vcount, icount);
+        if found == Place::Full {
+            let let_go = self.book.let_idle_go();
+            if let_go > 0 {
+                log::info!("[Shadows] GPU-driven casters: the arena was full and let go of {let_go} meshes that cast nothing for {IDLE_FRAMES} frames; it holds {}", self.book.len());
+                found = self.book.place(id, serial, vcount, icount);
+            }
+        }
+        match found {
             Place::Kept(s) | Place::New(s) => Some(s),
             Place::Full => {
                 let (v, i) = self.book.grow_for(vcount, icount, self.max_v, self.max_i)?;
@@ -843,7 +902,7 @@ impl GpuCasters {
     /// the draw counts for `n_sets` sets a view). The casters are written only where they changed
     /// (`changed_runs`), all of them with `reuse` false.
     #[allow(clippy::too_many_arguments)]
-    pub fn upload(&mut self, device: &wgpu::Device, queue: &wgpu::Queue, mut params: CullParams, views: &[CullView], casters: &[CullCaster], batches: &[CullBatch], n_sets: u32, instance_bound: u64, reuse: bool) {
+    pub fn upload(&mut self, device: &wgpu::Device, queue: &impl TakesWork, mut params: CullParams, views: &[CullView], casters: &[CullCaster], batches: &[CullBatch], n_sets: u32, instance_bound: u64, reuse: bool) {
         self.n_views = views.len() as u32;
         self.n_batches = batches.len() as u32;
         self.n_casters = casters.len() as u32;

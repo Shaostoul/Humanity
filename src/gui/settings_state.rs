@@ -198,6 +198,8 @@ pub struct SettingsState {
     pub eyes_adapt_gradually: bool, pub eyes_adapt_colour: bool, pub night_sight: bool, pub brightness_stops: f32,
     /// Far gardens (2026-12-21, renderer/plant_impostors.rs): the gardens' trees and bushes as pictures past their 3D models.
     pub far_gardens: bool,
+    /// Surface reflections' level id (2026-12-22, data/gui/reflection_levels.json): what glossy surfaces mirror.
+    pub surface_reflections: String,
     /// How far the ship's detail is drawn (2026-12-23, engine/zone_view.rs): times data/ship/drums.ron's distances.
     pub ship_detail: f32,
     /// Surface marks' level id (2026-12-23, data/marks/levels.ron).
@@ -279,6 +281,8 @@ pub struct SettingsState {
     /// key leaves the game's interface out of them (engine/pictures.rs).
     pub picture_folder: String,
     pub picture_without_interface: bool,
+    /// How leaves and grass take the light: a level id of data/lighting/leaves.ron (renderer/leaves.rs).
+    pub leaf_light: String,
     /// How the sea near the eye is drawn: a level id of data/water/clear_water.ron (renderer/clear_water.rs).
     pub clear_water: String,
     /// Max icosphere subdivision level for sky planets (0-9; level 6 is
@@ -374,6 +378,8 @@ pub struct SettingsState {
     pub effects: String,
     /// How many people a town square holds: a level's id (data/crowd/town_day.ron).
     pub townspeople: String,
+    /// Single hairs up close: a level's id (data/characters/hair.ron `single`).
+    pub single_hairs: String,
     /// The whole picture's look: a row of data/looks.ron, or empty for the picture as it is.
     pub look: String,
     /// A line round the thing the use key would work on.
@@ -594,7 +600,7 @@ impl Default for SettingsState {
             water_detail_depth: 20.0,
             surface_marks: crate::renderer::surface_marks::DEFAULT_LEVEL.to_string(),
             lit_air: crate::renderer::lit_air::DEFAULT_LEVEL.to_string(),
-            sun_shadows: true, open_sky: true, surface_finishes: true, clear_vessels: true, local_shadows: crate::renderer::local_shadows::DEFAULT_LEVEL.to_string(), anti_aliasing: crate::renderer::taa::DEFAULT_MODE.to_string(), sharpening: crate::renderer::taa::DEFAULT_SHARPENING, film_blur: true, mirror_reflections: crate::renderer::mirror::DEFAULT_LEVEL.to_string(), far_gardens: true, ship_detail: 1.0,
+            sun_shadows: true, open_sky: true, surface_finishes: true, clear_vessels: true, surface_reflections: crate::renderer::reflect::DEFAULT_LEVEL.to_string(), local_shadows: crate::renderer::local_shadows::DEFAULT_LEVEL.to_string(), anti_aliasing: crate::renderer::taa::DEFAULT_MODE.to_string(), sharpening: crate::renderer::taa::DEFAULT_SHARPENING, film_blur: true, mirror_reflections: crate::renderer::mirror::DEFAULT_LEVEL.to_string(), far_gardens: true, ship_detail: 1.0,
             bloom_strength: crate::renderer::bloom::DEFAULT_STRENGTH, eyes_adapt_gradually: true, brightness_stops: 0.0,
             shadow_strength: 1.0,
             sun_aperture_mm: crate::renderer::sun_disc::DEFAULT_APERTURE_MM,
@@ -612,6 +618,7 @@ impl Default for SettingsState {
             godray_intensity: 0.55,
             near_shade: crate::renderer::near_shade::DEFAULT_LEVEL.to_string(),
             surface_relief: crate::renderer::surface_relief::DEFAULT_LEVEL.to_string(),
+            leaf_light: crate::renderer::leaves::DEFAULT_LEVEL.to_string(),
             clear_water: crate::renderer::clear_water::DEFAULT_LEVEL.to_string(),
             screens_light: true,
             hdr_display: true,
@@ -655,6 +662,7 @@ impl Default for SettingsState {
             fog_density: default_fog_density(),
             effects: crate::renderer::effect_levels::DEFAULT_LEVEL.to_string(),
             townspeople: humanity_ship::town_life::DEFAULT_LEVEL.to_string(),
+            single_hairs: humanity_core::hair_recipe::DEFAULT_SINGLE.to_string(),
             look: String::new(),
             outlines: true,
             label_reach: LabelReach::default(),

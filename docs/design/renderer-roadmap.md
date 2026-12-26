@@ -51,7 +51,7 @@ stopped, because `docs/PRIORITIES.md` never named it. It does now.
 | 1c Edges only | **Built** (2026-12-23): `edges_only.rs`, with the shares worked out in the shader, so no lookup pictures (section 3.5) |
 | 2 Render scale and upscaling | **Built** (2026-12-23, [render-scale.md](render-scale.md)): our own, native resolution unless a person chooses otherwise |
 | 0 A model file's own material | **Built 2026-12-22** for the home's machines and furniture ([blender-models.md](blender-models.md) section 3). Not yet: glow, see-through glass, plants and decorations |
-| 3 Reflections | **Mirrors, and the room's shell for models** (2026-12-22): a model's metal and gloss reflect its room as an empty box, its ceiling panels as squares, and the ring's open deck (`86-shiny.wgsl`). Polished walls and floors, wet ground, the sky on metal outdoors, and other furniture in a reflection wait for 3a to 3c |
+| 3 Reflections | **Mirrors, 3a and 3b** (2026-12-22): every opaque surface, as much as it is smooth, reflects its room with the furniture in it, the ring's far side and ground, or a planet's sky (`96-reflect.wgsl`); a model's metal also shows its ceiling panels as squares (`86-shiny.wgsl`). People, and what stands on an open deck or a planet, wait for 3c; see-through glass and water still have their own |
 | 4 Skin, cloth, clearcoat, eyes, teeth | **Built** (2026-12-23, [surface-finishes.md](surface-finishes.md)) but for light that crosses from one feature of a face to the next (it waits for rung 3b's targets) and teeth |
 | 5 One tone curve | **Built** (2026-12-22): the scene target holds light and the present pass shows it ([hdr-scene-target.md](hdr-scene-target.md) section 8) |
 | 5b Glow round bright lights (bloom) | **Built** (2026-12-22, section 6.2) |
@@ -902,8 +902,9 @@ needs the models to fade out over the same distance band). And 1c, "Edges only".
        model with its own metal and gloss. A step of 3b's design (a room is a box, exact for its
        walls), and what a room without a capture will fall back to in place of one flat colour.
    3a. The thin G-buffer, the sky cube and the specular composite, with energy compensation: every
-       outdoor metal and wet surface gains its sky.
-   3b. Room captures, box-projected, versioned, budgeted; glass and water read them.
+       outdoor metal and wet surface gains its sky. **Built 2026-12-22**, below.
+   3b. Room captures, box-projected, budgeted. **Built 2026-12-22**, below; glass and water do not read
+       them yet.
    3c. Screen-space reflections with the depth pyramid and the denoiser (Full).
    3d. Ray-traced reflections where ray queries exist. wgpu 30 has DirectX 12 ray queries behind
        its experimental opt-in (section 1), so this waits on deciding to opt in, not on wgpu.
@@ -922,6 +923,89 @@ needs the models to fade out over the same distance band). And 1c, "Edges only".
 8. **Depth of field and motion blur** (section 9), with photo mode.
 9. **The smaller gaps** (section 10), the ambient occlusion first, alongside the local shadow plan's
    rung 1b.
+
+### Rung 3a as built (2026-12-22)
+
+Every opaque surface in the main view now has both halves of its light: as chalk in its own shader, less
+what its gloss sends off, and what it mirrors in one full-screen pass. The code is `renderer/reflect.rs`
+(the pass and its rules), `renderer/sky_cube.rs` with `sky_cube.wgsl`, `96-reflect.wgsl`, and
+`surf_ambient` in `86-shiny.wgsl`.
+
+- **The thin G-buffer is one target, not two:** `Rg32Uint`, 8 bytes a pixel, packed by hand (normal 24
+  bits, roughness 8, the mirror's colour 24, openness 6, the place 2). wgpu counts four 8-bit channels as
+  8 bytes toward the 32 a pass may write, so two targets of the plan's formats would have come to 28 with
+  the colour and the motion; this comes to 24, and to 28 with the near shade's share (rung 9). The haze goes in
+  the motion target's w: how much of the light gets to the eye, a share added to the mark the eye's meter
+  reads there (`surf_seen`, 00-bindings-vertex.wgsl).
+- **Where the light comes from:** the room's own six faces (the shell); the ring's far side and ground; or
+  the sky cube, 128 texels a side with six mips, 1 MB, made every frame a planet's sky is in view, so
+  there is nothing to go stale. It reads the sky's picture as `08-sky-light.wgsl` does: the Sun's sky, by night the
+  Moon's with it, the clouds over the camera, a flash of lightning; and it is kept at the frame's exposure, for a
+  moonless sky is less than a half float can hold.
+- **A rough surface skips the pass.** From roughness 0.76 up the lobe is as wide as a light probe's own,
+  so the light already on the surface says what it would mirror; its pixel is thrown away at once.
+- **On a ring's deck the ground is mirrored by its own colour** where the ray comes down on it, from the
+  same squares as the light in the shade (`ring_ground`, ship-generator.md 3f), so a post beside paving is
+  paler in its lower half than one on a lawn. 3f's own shine on a coat (`ring_gloss`) is that same light:
+  it is left out where this pass follows, or it would count twice.
+- **In real units** since rung 5: a mirror shows the sky as bright as it is drawn beside it and as bright as it
+  lights the ground, which until then were two numbers (15 against 3.6). Everything here is light, and the
+  exposure is multiplied in once, as the pass writes it.
+- **After the near shade** (rung 9), which dims only the light a surface had until then, and before the sea near
+  the eye, whose copy of the picture has the reflections in it.
+- **Skin, a clear coat and an eye** leave the pass their upper layer (2026-12-25, `finish_mirror` in
+  `88-surface-finishes.wgsl`): an eye's wet has the room and its window in it, and a face in the shade the light of
+  what stands before it, more of it toward its edges. Until then skin's shine was the light on it over again, the same
+  from every side, which is why a face in the shade was flat. Cloth keeps the shine of its fibres.
+- **Left as it was:** see-through surfaces (they write no surface target), mirrors and camera screens (no
+  pass follows them), and everything with the setting off. In those a model with its own metal and gloss
+  still reflects its room, in its own shader.
+- **Settings > Graphics > Light and sky > Surface reflections**: levels from
+  `data/gui/reflection_levels.json`, this rung alone at Low; showcase `reflections` with a level's id, or
+  "auto".
+
+- **Not yet right:** what stands between a surface outdoors and the sky. In a hut built on a planet, which has
+  no room of its own in the ship's sense, a metal locker mirrors a sky its walls hide: 10 steps of 255
+  brighter in a dark hut at noon. 3c's screen rays see the walls that are in the picture.
+
+**Measured 2026-12-23** (RTX 4070, 2560 x 1387, off against on at eighteen spots in two boots, the graphics
+card's own clock): the pass takes 0.23 to 0.69 ms in the home, the pod, the shops and on the ring's streets,
+most where the ground is mirrored by its own colour, and 0.03 to 0.06 ms on a planet's ground, where nearly
+everything is rough. The sky cube takes 0.02 ms. The scene
+pass writes one more target and samples nothing for it: its time moved by less than it does between two runs
+of the same setting. The target is 28 MB at this size and is kept with the setting off. The processor's share is under 1 ms; the PC was compiling through the whole run, so that
+number is a ceiling and not a reading.
+
+### Rung 3b as built (2026-12-22)
+
+A glossy thing indoors mirrors its room with the furniture in it. The code is
+`renderer/room_capture.rs` with `room_capture.wgsl`, `room_picture` in `96-reflect.wgsl`, and
+`renderer/side_view.rs`, which the mirrors share (the scene drawn once more into buffers of its own).
+
+- **The picture** is taken from the middle of the room, 1.5 m over the floor of a tall one, the six ways
+  round, filtered into a mip for each roughness, and read through the room's own box, so its walls, floor
+  and ceiling land where they are and the furniture close to where it is. What is near a surface is
+  mirrored sharper than what is far.
+- **No versions, a turn instead.** The plan kept each picture until something in its room changed, which
+  needs every change in a room to say so. Built instead: the pictures are drawn again in turn, a face at a
+  time, every other turn the room you stand in; a face one frame in four, and every frame while a lamp
+  changes. Nothing can stay stale, and nothing has to be told.
+- **A picture leaves out** people and animals (3c shows them from the screen), the lamps' own bodies (a
+  glossy thing already shows each lamp's light and would show it twice), see-through things and the sky:
+  where nothing was drawn, out of a window or through a glass roof, the pass looks at the ship's far side
+  or the sky.
+- **One exposure a picture:** its six faces are drawn over six frames or more, while the eye may be getting used
+  to the light, so all six take the exposure of the first and the reader divides it out again.
+- **Which rooms:** the nearest 16 within 25 m, closed or glass-roofed, no longer than 30 m. A street or a
+  field is no box to what stands in it, and keeps the shell and the ring.
+- **Levels** (`data/gui/reflection_levels.json`): Off; Low, 3a alone; Medium, 8 rooms at 128 pixels a
+  side; High, 16 at 256, about 70 MB.
+
+**Measured 2026-12-23**, in the same run: 0.09 to 0.18 ms of the graphics card's time spread over the frames at
+High and 0.05 to 0.24 at Medium; 73 MB of video memory at High, 10 MB at Medium, none at Low. The mirror in the
+wet room draws its own view (3 ms) either way. Seen in the pictures: the washer's chrome ring carries the
+room's corner, door and edges, its dark door glass a faint room, and the fridge's lower doors the oak table in
+front of them; with the setting off all of them are smooth colour.
 
 ## 13. Questions only the operator can answer
 

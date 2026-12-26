@@ -11,6 +11,8 @@
 //   walked_in    the game walks through the gate and her front door into her house, never put back, and Ada
 //                sees it in there
 //   opened_near  her home is the one the game opened for this player, so its rooms are there to look at
+//   sent         the game opened its own home too, and the server shows it to Ada, with no name in it
+//   real_rooms   Ada shows that copy as her own rooms, and in the game they stand on her plot, furnished
 //   told_shut    Ada chooses nobody again: the game hears of it at once
 //   a_minute     whoever is inside is not thrown out at once, and is on the street a minute later, by the
 //                server's own word (visit_over)
@@ -29,6 +31,8 @@ const STOP_SLACK_M = 0.15;
 const RAN_ON_M = 2;
 /** How soon the game must hear that a home opened or shut, seconds. */
 const TOLD_WITHIN_S = 5;
+/** The fewest pieces that make a furnished home: a new homestead has about ninety. */
+const FURNISHED = 50;
 /** How long whoever is inside has to leave, seconds (home_doors.rs LEAVE_S), and how much later the rig may
  *  see them outside: the server looks at the next step they send, and the rig looks every two seconds. */
 const LEAVE_S = 60;
@@ -95,6 +99,18 @@ function judgeOpenHouse(m, { relayLog = null } = {}) {
     "opened_near",
     ada.plot && inside.near === ada.plot && (inside.open_plots || []).includes(ada.plot),
     `the home opened for this player: ${inside.near || "none"}; its rooms laid out: ${(inside.open_plots || []).join(", ") || "none"}`
+  );
+  const copied = m.copied || {};
+  check(
+    "sent",
+    num(copied.bytes) > 0 && copied.name === "" && copied.plot === game.plot,
+    copied.plot ? `Ada was shown the home on ${copied.plot}: ${copied.bytes} bytes, ${copied.machines} machines, ${copied.name ? `named "${copied.name}"` : "no name"}` : `Ada was never shown the game's home: ${copied.error || "not recorded"}`
+  );
+  const shown = inside.shown_home || {};
+  check(
+    "real_rooms",
+    ada.plot && shown.plot === ada.plot && num(shown.pieces) >= FURNISHED,
+    shown.plot ? `on ${shown.plot} stand its own walls and ${shown.pieces} pieces of furniture (at least ${FURNISHED})` : "a plain home stood there while the game was inside"
   );
   told("told_shut", m.shut_again, "nobody");
 

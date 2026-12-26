@@ -249,7 +249,7 @@ pub(super) fn broadleaf(
     // branch low; a forest oak higher. Kept at the low end of the v0.1095 band
     // because live crown ratio is measured from HERE.
     let tall = rng.range(0.24, 0.32);
-    let bole_frac = def.bole.unwrap_or(tall);
+    let bole_frac = def.pruned.unwrap_or(tall);
     // Where the leader stops and hands over to its terminal limb. A decurrent
     // broadleaf loses apical dominance in the crown, so the leader thins hard
     // and the topmost laterals close over it.
@@ -280,10 +280,7 @@ pub(super) fn broadleaf(
     // count (that is what the card planner spends), and 7 limbs at the depths
     // `generations_for` picks lands ~30% above the v0.1095 twig count, which
     // the card budget absorbs without the stretch backstop biting.
-    //
-    // A bush has more of them, the lowest nearly along the ground, so that it is as full at its foot as at its middle.
-    let bush = def.bole.is_some();
-    let laterals: u32 = if bush { 11 } else { 6 };
+    let laterals = 6u32;
     // Crown zone as a fraction OF THE STEM (not of the tree): the lowest
     // lateral sits at the crown base, the highest just under the leader top.
     let zone_lo = (bole_frac / leader_frac).clamp(0.05, 0.9);
@@ -316,7 +313,6 @@ pub(super) fn broadleaf(
         // on every tree. 44-56 keeps the crown decurrent while tucking the bare
         // run back inside the foliage shell of its neighbours.
         let spread_deg = if terminal { rng.range(8.0, 18.0) } else { rng.range(44.0, 56.0) - 26.0 * u };
-        let spread_deg = if bush && !terminal { spread_deg + 30.0 * (1.0 - u) } else { spread_deg };
         // Golden angle between successive stations - real phyllotaxis, and it
         // stops two laterals stacking in one azimuth.
         let phase = k as f32 * 2.399_963 + rng.range(-0.35, 0.35);

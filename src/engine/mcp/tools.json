@@ -118,7 +118,7 @@
     {
       "name": "game_frame_costs",
       "title": "What a frame costs",
-      "description": "The Performance page's live measurements: smoothed frame time, GPU milliseconds per pass (timestamps when the adapter has them), CPU milliseconds per stage, VRAM and RAM by bucket. Asks for fresh numbers first, so it takes about a second.",
+      "description": "The Performance page's live measurements: frame time, GPU milliseconds per pass (timestamps when the adapter has them), CPU milliseconds per stage, VRAM and RAM by bucket. To compare two pictures read `usual`, the last 120 pictures without the slowest and fastest tenth: the plain numbers are running averages that one held-up picture moves. `spikes` are the pictures that took much longer, each with the main thread's own work (`own_ms`) and how busy the PC and the game were meanwhile. Asks for fresh numbers first, so it takes about a second.",
       "inputSchema": { "type": "object", "properties": {}, "additionalProperties": false },
       "annotations": { "readOnlyHint": true, "destructiveHint": false, "idempotentHint": true, "openWorldHint": false }
     },

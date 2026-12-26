@@ -937,6 +937,70 @@ The operator: ""fake windows" that let people see space from within the ship."
   a newcomer sees. Its owner can have the sky turn with the ship, see the square above, or make it dark. Shared windows never
   turn, and "reduce motion" keeps a bed's own still.
 
+### 11.11 The town hall's planted roof (built 2026-12-25)
+
+The operator, 2026-12-23: "I feel like we should just have dense vegetation throughout. With walkways/driveways for
+repair crews of course." The town hall's two roofs, 1,744 m2 in one L 3.5 m up, are the first to get it. From the edge on the
+square's side one looks down on the [floor map](ship-homes-and-logistics.md#104-the-floor-map). All eight town centres have the same.
+
+**What lies where** (x along the ship, z round the floor, from the hall's corner; the soil and the plants are
+`data/homes/gardens/town_roof.ron`, the boards, rails, posts and beams walls of the hall in `data/ship/shared_places.ron`):
+
+| Part | Size | What grows or lies there |
+|---|---|---|
+| The beds | about 1,360 m2, 36 cm of soil behind low boards | herbs and grasses to the knee with drifts of allium, cornflower, marigold, oxeye daisy, poppy and violet all over (`roof_garden` in `data/ship/lawns.ron`) |
+| Bushes | 145, in lines of one or two kinds along the paths, and two rings round the middle | lavender, rosemary, sage, coffee, raspberry, rose |
+| Small trees | 18, farther in, over a post, a beam or a wall | lemon, fig, olive |
+| The round place | 8.8 m across, where the paths cross in the middle of the west roof | beds on a curve all round it, a round bed of 2.4 m with a lemon tree in it, four benches that look at it |
+| The paths | 1.8 m wide, for a gardener's cart: up the west roof, across at both ends and the middle, back along the square's side | the streets' slabs; no plant stands more than ten metres from one |
+| The terrace | 26 x 2.5 m on the square's side, z 14 to 40 | slabs, four benches, a rail 1.1 m high |
+| The edge | a low wall 0.45 m high, painted as the hall is | the hall's own flowers hang over it, up to 0.8 m down and clear of the windows, in stretches with gaps between |
+
+**What is picked and what is not.** Every tree and bush keeps its leaves in a place without winter, and whoever passes may pick from it.
+Tea, jasmine and pomegranate were on the first list and are left out until they have a shape of their own; so are the strips of round pebbles
+round lamps and along the edge, and the stepping slabs into the beds.
+
+**The people up there** (2026-12-25). By day there are two to five: two of the crew tending the roses and the raspberries, hands in the
+leaves, somebody on a bench in the round place, somebody on one over the square, somebody walking all round. They come out of the medbay, up the
+stair and go down it again. The square's walking map does not reach the roof, so their rounds are written out in `data/crowd/town_day.ron`
+([crowd-simulation.md](crowd-simulation.md#one-towns-day-2026-12-24), "Rounds written out").
+
+**What carries it.** Wet soil weighs about 13.5 kg/m2 for each centimetre (Iowa's rule of 7 lb/ft2 an inch), so the beds weigh 0.49 t/m2
+and all their soil about 660 t (derived). The ship's deck has that to spare: it is sized for 2.6 t/m2 of soil and buildings
+everywhere (section 7), and under the hall lies no soil. The roof's own slab has not: it spanned 18 m over the medbay, the barracks and
+General Services with nothing between. So a row of steel posts stands down the middle of each wide room, nine posts in all, under a
+beam from wall to wall, with cross beams every 2.3 to 3.5 m from it to the walls, and the small rooms have beams only. They are 0.34 m deep and leave 2.9 m
+under them. The sizes are rough sums, not an engineer's: two spans of 9 m or one of 10 m, carrying 11 kN/m2 with a crowd on it.
+
+**The way up** is on the green behind General Services, which now has a way in from its street: a public stair of 20 steps, and beside it an open
+lift, 1.4 x 2.0 m, for the cart and for whoever takes no stairs. A ramp would need 42 m at 1 in 12. Both come out on the long path, the lift behind a
+gate that opens when the car is there. The way is open to everybody, day and night; twelve low lamps stand by the paths.
+
+**Nobody walks off it.** Where people stand at the edge there is a rail of 1.1 m; everywhere else a bed more than a metre deep, its boards and the
+low wall lie between a path and the edge, which stop a walker and not somebody who means to jump. A test walks every path and presses against the edges.
+
+**What is drawn when.** The bushes and trees go by how far you are from the roof itself, not from the town centre. From
+the square you have the light making of them, as only their tops show over the edge; in the rooms right under them none is drawn; on the way up the stair the
+near ones come in (`Site::garden_away` in `src/engine/plot_gardens.rs`). The herbs are drawn as every lawn is, and not at all from under their
+floor. What hangs over the edge is part of the hall's walls, about 100,000 triangles, most of them leaves on the part that hangs. The budget, stated before it was built and not measured yet: 0.3 ms a frame
+from the square, 1.5 ms standing among it. Nothing of it is sent over the network.
+
+**The measures' sources.** Shrubs want 30 to 50 cm of soil and trees 80 to 130 cm
+([Oregon State University Extension, EM 9202](https://extension.oregonstate.edu/sites/default/files/documents/em9202.pdf)); others
+let small trees stand in 30 to 90 cm ([University of British Columbia](https://blogs.ubc.ca/livingroofs/types-of-living-roofs/)): these trees are 1.4 to 2.6 m tall, bushes in
+size. The weight an inch: [Iowa DNR](https://www.iowadnr.gov/media/7403). Paths of 1.5 m at least, and 1.8 m where two wheelchairs
+meet: [Helsinki's SuRaKu cards](https://www.hel.fi/static/hki4all/ohjeet/2022/en/suraku-card-8.pdf). A
+barrier of 1.1 m wherever people can walk to a drop of 0.6 m or more, with no gap a 100 mm ball passes:
+[Scotland's technical handbook 4.4](https://www.gov.scot/publications/building-standards-technical-handbook-2022-non-domestic/4-safety/4-4-pedestrian-protective-barriers/), read
+2026-12-23; the others were read as search extracts.
+
+**The other shared roofs, next.** The tram stairs' glass heads keep their covering of sedum (a roof with a room on it has none:
+`HomeStructure::walked_on`), and may get real thyme and stonecrop on 10 cm of soil, 0.14 t/m2, which their slabs carry. The
+mall's flat parts (30 x 18 and 24 x 55 m) would take the same beds, with posts under them and a stair of their
+own, and wait for its second storey. The commons' halls are 8 to 11 m wide under shingles and solar tiles, which is what
+tells the two apart; they stay. Homes keep the roof each was dealt: the flat green one is one of five. The roof's plants also still
+wait to be counted in the ring's air and water.
+
 ## 12. The ways around the ship
 
 The operator, 2026-12-20: "We need to figure out the ramps, walls, ladders, elevators, train rails
@@ -1003,6 +1067,14 @@ the change on every rider; simplified mode shows none (the dual-mode rule).
   - **A round street's lane is shared**, walkers and carts, so nothing divides it. Where it meets a path
     along the ring the path goes on over it, its sidewalks with it.
   - **The lamps stand in the planted strips**, 18.5 m apart, and in the grass of a round street.
+  - **Trees along the eight wide streets** (written 2026-12-25, not seen in the game yet): cherries in blossom on both sides of
+    Main Street and maples along the next town's, the towns taking the two in turn. A garden plan is one stretch of 74 m, planted over and
+    over (`place: Some("town-street")` in `data/homes/gardens/street_cherries.ron` and `street_maples.ron`; crates/humanity-ship/src/street_trees.rs), eight trees to
+    a stretch, each across from another, between the lamps and clear of the strips' openings. They are drawn as a garden's trees: themselves within
+    30 m, one mesh a stretch to 72 m and pictures to 600 m, so the budget is the gardens' own, under 0.3 ms a frame (estimate). Their lower
+    branches are taken off (`pruned` in `data/plants_visual.ron`: how much of a tree's height is bare trunk, half of a cherry's and 52 % of a maple's). A test holds
+    them 2.9 m up over the road, 2.2 m over a sidewalk, half a metre off every lamp and inside the street. The 7.5 m streets have
+    none: their strips are 0.35 m wide.
 - **Level everywhere.** Gravity on a ring points straight out from the axis, square to the floor, so
   a street round the ring is as level as a path along it; only the flat-built houses and plots sit
   on the curve (section 8). The ADA's 915 mm clear width and its passing spaces every 61 m are far
@@ -1619,7 +1691,7 @@ Checked against the code 2026-12-22.
    them too, a finish a garden, and so do the homes standing on them past the near plots (ship
    generator rung 3c, built the same day). **The shared buildings' roofs, the same day**: a
    design can name a finish of its own (`HomeStructure::finishes`), and the neighbourhood commons' hall wears
-   solar tiles on a gable, the town hall sedum, the mall steel vaults. The same field is where rung 5's
+   solar tiles on a gable, the town hall sedum (planted for real since 2026-12-25: 11.11), the mall steel vaults. The same field is where rung 5's
    own picks go. The two big Commons got theirs on 2026-12-23 (section 11.6).
    *Cost*, on the graphics card, measured 2026-12-22 at six spots in the release build (2560 x 1387, RTX
    4070), against the same homes in their designs' plain materials: 0 to 0.4 ms of the scene pass. The
@@ -1714,7 +1786,7 @@ Hence all the plants and art and animals."
 
 - **The strips along the streets are planted (2026-12-25)**: `street_strip` in the same file, low leaves with alliums, tulips,
   marigolds, violets, daisies and cornflowers in drifts of 5 to 9 m, so the colours change as you walk. Leaves to 60 m, flowers to
-  34 m; a street costs at most a third of a lawn's triangles (a test counts them; the time is not measured yet). Farther off the
+  30 m; a street costs at most a third of a lawn's triangles (a test counts them; the time is not measured yet). Farther off the
   strip's own ground has their green.
 - **Three grounds that things grow on**, rows of `data/ship/looks.ron` a garden plan names: `mown_lawn`, to sit and
   play on; `meadow`, long grass and wild flowers, under the fruit trees; `flower_bed`, in the planters of the
@@ -1723,24 +1795,29 @@ Hence all the plants and art and animals."
   the street and by the fences (2026-12-25; two of its four gardens were all soil, so many a home had no blade of
   grass). A market garden's long beds stand on `soil_on_steel_deck`.
 - **What grows on each is `data/ship/lawns.ron`**: how tall the blades are, how many to a square metre at each
-  distance, which flowers and how thick, and the flowers themselves, twelve kinds in their real sizes. It is
-  read again when it is saved.
+  distance, which flowers and how thick, and what is planted in rows of its own. It is read again when it is saved.
 - **It is the Earth's grass (2026-12-25).** The operator, of these lawns: "The Earth has grass". Settings > Graphics' four
   grass settings are the ship's too: how far (22 m as shipped, 80 m at Ultra, 250 m at most), how thick (up to three
   times), how fine, and the most there may be. A meadow is as high as the planet's (24 to 52 cm), has as much leaf to a
   square metre and as many dry blades, and stands in the planet's own clumps, thin places and high stands
-  (`grass_fields.rs`); a mown lawn is the same grass cut to 4 to 9 cm, as thick everywhere.
+  (`grass_fields.rs`); a mown lawn is the same grass cut to 4.5 to 8 cm, as thick everywhere.
 - **Blades, not the planet's tufts** (`crates/humanity-ship/src/lawns.rs`, `src/engine/lawns.rs`). One of the planet's tufts is
   ninety triangles whatever its height, and a lawn cut to 6 cm would want eight hundred of them to a square metre.
   So a ground is cut into squares, half a metre wide near you and up to four metres far off, and each is a copy of one of
-  a few patches of blades, turned, stretched to its height and coloured as the ground is there: on a lawn 2,800 blades to a
-  square metre within 3 m of you, 1,100 wider ones to 9 m, 220 to 24 m, 32 to 60 m and 9 beyond, each row dissolving
+  a few patches of blades, turned, stretched to its height and coloured as the ground is there: on a lawn 3,800 blades to a
+  square metre within 3 m of you, 1,700 wider ones to 9 m, 300 to 24 m, 32 to 60 m and 9 beyond, each row dissolving
   into the next. The wind bends them. A lawn ends where its ground does.
+- **Light blades over the dark (2026-12-25).** The first mown lawn looked painted: the ground between its blades was lighter than
+  their feet, so it was a flat green with dark ticks. A real lawn is the other way round. The ground between them is now
+  half as light as the lawn near you and gets lighter with the distance (`between`), the blades are made lighter to match (`light`), and
+  a mown blade is cut off, as wide at the top as below (`cut`), where it was a point. The numbers were worked out together on a drawing
+  of the same blades, so that the lawn gets evenly lighter from your feet out, 0.75 to 0.9 of its ground's own colour, with no ring
+  where one row gives way to the next. The thin places of a meadow are short turf with as many blades as the rest, where they
+  were bare ground with a few long hairs.
 - **Farther off, the ground** (`Pattern::Lawn`): the same two greens in patches of metres, and over them tufts from
   32 cm down to 4, each size left out where it would be smaller than a pixel.
 - **Flowers grow in drifts**, a few metres of one kind and then of another, and thicker along the edges. Where each
-  stands is worked out from its place on the ship, so it is the same for everyone and nothing is saved. To 9 m a
-  flower has its petals, to 34 m it is a dot of its colour.
+  stands is worked out from its place on the ship, so it is the same for everyone and nothing is saved.
 - **What it costs, measured 2026-12-25** at Ultra's grass on an RTX 4070 at 2560 by 1387: **3.2 ms a frame in the Commons'
   meadow** at noon, and 2.0 ms at most on the Fore Green's mown lawn of 68 m (measured before the change that follows).
   The meadow took 10.2 ms that morning, because of tall blades one before another each was lit before the next was drawn
@@ -1748,16 +1825,83 @@ Hence all the plants and art and animals."
   nearest is lit: the same picture. What is left is that light. The budget, stated before it was built: at 2.3 ns a triangle (frame-cost-arc.md), in the
   middle of a lawn with no end, with the settings as shipped 0.8 ms a frame at most (about 270,000 triangles in view on a
   mown lawn, 0.6 ms); at Ultra 1.5 ms (580,000, 1.3 ms); at Ultra with three times the ground cover 4 ms (1,680,000,
-  3.9 ms). Each is a sum over the file's numbers, held by a test that counts the triangles, and not a time from the
+  3.9 ms). With the closer blades of that afternoon and its daisies and clover 1.2, 2.1 and 6 ms at most (530,000, 900,000 and 2,600,000 triangles). Each is a sum over the file's numbers, held by a test that counts the triangles, and not a time from the
   game. Ground cover or blade detail at 0 leaves it
   out. The showcase switch `lawns` "0" does too, to compare.
-- **Left**: the plants of a bed and a tree's fallen leaves in it, blades that bend under feet, the grass in mirrors
+- **Flowers with real petals (2026-12-25).** They were flat dots on a thread, four kinds, all as tall as the grass. A flower is now
+  a row of `crops` in `data/plants_visual.ron`, as a vegetable is: petals with a shape, a curl and another colour at their tip, a
+  middle with depth, buds and half open ones, leaves on its stem, each kind as tall as it grows. Whole to 3.5 m, plain to 11 m, a dot
+  of its colour to 30 m (`flowers_to_m`).
+- **A tree's leaves are leaves too (2026-12-25).** Each crown in `data/plants_visual.ron` names the shape of its leaves (`shape`, a row of `leaf_shapes`): an
+  apple's is a toothed oval, a fig's cut into lobes. Until then every tree and bush had the same six-cornered leaf. With your eye within 3.2 m of
+  its foot they have up to eight pieces and a middle rib that bows, no two alike; a lavender, a rose or a sage that stands alone is as fine within
+  2.4 m (`Finely` in `src/engine/plot_gardens.rs`).
+- **What you brush past gives way (2026-12-25).** The flowers of a lawn and the plants of a border lean away from your legs, swing back once
+  you are past and stand still again within about a second (`src/engine/brushed.rs`; `brush` in `data/ship/lawns.ron`); a tall one gives less.
+  Only yours, and only in your own picture. The blades of the lawns stay as they are: a patch of them is one copy, which only the shader could
+  part; and a lavender, a rose or a sage that stands alone does not lean yet.
+- **Grass that bows (2026-12-25).** A blade is of as many pieces as its row in `data/ship/lawns.ron` says (`pieces`, where it bent once or not at all
+  before): the meadow's within 2.6 m of your eye have four, along one curve that falls over more and more. Reckoned, not measured: 25,000
+  triangles more in view in the middle of a meadow, 0.06 ms.
+- **A round bed under a tree (2026-12-25).** A ground area on a garden's floor may be a round, `shape: Round((x, z), r)`, in the plan's file: then it is
+  a bed heaped on the lawn by a hand's breadth (`Mound` in `crates/humanity-ship/src/gardens.rs`). The lawn goes on under it and its own blades
+  close over the edge; what is planted stands on its soil, tall in the middle and low all round. The first is under home 1's apple tree.
+- **A bed's plants keep to it (2026-12-25).** `over_cm` in `data/ship/lawns.ron` is how far leaves may hang over a bed's open edge: 10 cm in a border, so
+  that a path stays free, 22 under a tree. A plant a little too wide for its place stands a step farther in; one much too wide leaves the place to
+  what covers the soil (`under`).
+- **Leaves and petals from numbers (2026-12-25).** The operator: "How can we do leaf and flower/petal and plant shapes using simple math?
+  ... Then leafs have veins and stuff in them. They're not all perfectly opaque, many are translucent." and "Then instead of blocky leaves, as we get
+  close their subsurface division goes up so they look more real." A row of `leaf_shapes` in `data/plants_visual.ron` is about eight numbers:
+  where a leaf is widest, how sharp its tip and its foot are, the heart at its foot, the bay in a petal's tip, lobes, teeth, how many ribs leave the
+  middle one and how they climb. From them come its outline, along which the blade is built, and one small picture of how thick it is and how its
+  face rises between the ribs, for the light through it (`crates/humanity-terrain/src/leaf_shape.rs`). Teeth are only in the picture. Nearer than
+  `close_to_m` in `data/ship/lawns.ron`, 2.4 m from your eye to its foot and so two steps ahead of you, a blade has a piece for every 16 mm of its length and width together, 12 at most.
+- **Nothing grows through a raised bed (2026-12-25).** A garden's lawn or meadow is laid under its beds, and a meadow's blades and flowers are
+  higher than a bed, so they stood in its soil. The beds near the eye, the neighbours' and those you place, are told to the lawns each frame
+  (`lawns::Block`), and where one stands nothing of a lawn is drawn.
+- **Borders, planted as a gardener plants them (2026-12-25).** No soil lies bare: one of the kinds, `under`, covers it where a group leaves a place
+  open. A border seen from both sides is two halves, back to back. `planted` in a lawn's row names the kinds, how deep in the bed each stands
+  (0 its front, 1 its back) and how many: groups of a kind, low in front and tall at the back. A garden plan's area says which side its
+  `back` is. Home 1's garden (`lawn_and_beds.ron`) has them along its wall, its walk and the street, sixteen kinds from thyme to hollyhocks,
+  a brick walk with an edging from the gate to the door, and an apple tree over ferns, hostas and violets.
+  Hollyhocks and not foxgloves, whose deadly leaves are mistaken for comfrey.
+- **The strip along every way (2026-12-25).** The metre between a street or a cross path and what stands along it belonged to nobody: the
+  ship's own floor showed there a few centimetres lower, bare, and as a black line under every fence and at the foot of the town hall. It is
+  laid at the homes' height now, before homes, parks and shared places and round their corners (`plot_gardens::verges`), and planted low
+  (`home_verge`). Only what stands near you has it: the far homes' floor is painted.
+- **A lawn's edge is clean**: the squares along it have blades that lean over no edge (`AT_THE_EDGE`), so none comes through a wall or lies
+  on a path. A mown lawn has a mower's faint `stripes`, and a meadow grass in ear (`ears`).
+- **Butterflies and bees by day (2026-12-25)**: `visitors` in the same file says which kinds, how large, between which hours and
+  to how many of the flowers near you. Each sits on its flower, flies a round and comes back, over the ground its flower stands
+  on (`src/engine/small_life.rs`). Forty at most, by its triangles 0.02 ms; where one is follows from the clock and the flower, so
+  nothing is simulated or sent.
+- **Petals under a tree in flower (2026-12-25)**: they lie in the grass round its trunk, in its own flowers' colour, and now and then one
+  comes down (`src/engine/petals.rs`). Not yet on the paving beside it, whose height the lawns do not know.
+- **Left**: a tree's fallen leaves in it, blades that bend under feet, the grass in mirrors
   and camera screens (they show the ground, as no copies are drawn there).
+- **A bed is boards round soil (2026-12-25).** Every raised bed was one plain block, olive in the light of the lawns. Near you it is now
+  two courses of rough larch 20 cm high nailed to a post in each corner, standing 3 cm over the soil, splashed and a little mossy at
+  the foot (`bed_boards` in `data/ship/looks.ron`; `bed_frame` and `boards_mesh` in `src/engine/plot_gardens.rs`). A garden's trained rows
+  hang on posts of the same wood, and the beds, trays and fields you place yourself are built so too. From far off a bed is still a box, in the
+  boards' colour. 96 triangles a bed, so 4,000 a garden, one draw as before.
+- **The crops in the beds have real leaves** (`crates/humanity-terrain/src/crop_mesh.rs`, `crops` in `data/plants_visual.ron`).
+  The kitchen garden's beds were drawn with low-polygon models, a lettuce a metre across. Each of the 23 crops that the
+  gardens are planned with is now built out of its parts, at a garden plant's own size: stems, vines over the soil,
+  leaves that are curved blades or leaflets along a stalk, flowers, fruit. So are 26 more vegetables and herbs people
+  plant (onions, cabbages, aubergines, rosemary and so on). Each plant of a bed is its own, turned and
+  grown a little otherwise than the next, and what lies on the ground stays on the soil of its bed.
+  - *What it may cost*: the same budget as before, 65,536 corners a plot. A lettuce is about 1,400 corners where its
+    model had 2,900, and stands fourteen to the square metre; a tomato 5,200, two to the square metre. A garden farther
+    off is built plain, with fewer and broader leaves and a quarter of the plants. The time a frame takes is not
+    measured yet.
+  - *Left*: about a hundred of the 189 plants still have one of three general forms (no garden is planned with any of
+    them), and the cereals their models; both could be entries of the same list. Peanut, chard, bok choy, rocket, mint and rosemary have no
+    `area_per_plant_m2` in `data/plants.csv`, so a whole plot of them is a single plant.
 
 **The trees have full crowns (2026-12-25).** They were five sticks with a dozen leaves, or a low-polygon apple;
 the orchestrator's note on the Commons at noon: "thin small trees". Now:
 
-- **They grow as the planet's trees do** (`src/renderer/tree_garden.rs`, on `tree_species.rs`'s trunk and branches),
+- **They grow branch by branch** (`src/renderer/tree_garden.rs`),
   two to three metres tall, with leaves of their own size instead of a forest tree's pictures of twigs, flowers while
   they flower and fruit once they bear. Which trees, and how many leaves and fruits, is `crown` in
   `data/plants_visual.ron`: apple, orange, lemon, fig and olive (which had no look at all and was drawn as a herb).
@@ -1771,31 +1915,54 @@ the orchestrator's note on the Commons at noon: "thin small trees". Now:
   slim young one of 8 m: every other tree along the walk across the Fore Green, where the Hub Green has cherries. **The maple** is the
   third: two on every park's lawn, to sit under. An oak is a line in the same file away, and only for soil deeper than the
   deck's 1.2 m. **None of their branches is in the way** of a street, a lamp or a window: a test holds every plan to it.
+- **Lavenders, roses, sages and what else is built from its parts** and stands alone is drawn by itself near by, as the trees are: whole within
+  6 m, plain past it, three plants of a kind for all of them, each turned its own way. For an afternoon they were part of their garden's one
+  mesh, all of them whole. The planted roof of the town hall was 450,000 triangles then, every lamp whose light reached it drew them all for
+  its shadows, and the lamps' shadows at home 1's gate went from 4.6 to 6.0 ms. Now 120,000 to 136,000 (counted), each in the shadows of the
+  lamps that reach it.
 - **Near you each tree is drawn by itself**, whole within 14 m and plain beyond, a leaf in four twice as large;
   farther off it is part of its garden's one mesh, and then a picture, as before. Every one is turned its own way
   and up to 7% taller or shorter, the same at each distance.
 - **The town square's planters**: in the middle of each row a cherry in blossom, between the oranges and the apples. On the
   Commons one stands on each side of the walk to the mess hall and in the middle of each long side of the playing field, and
   on a neighbourhood's commons one on each side of its door to Main Street.
-- **What it costs, stated before it was built** and not measured yet: 0.3 million triangles at most in an orchard
-  set five metres apart, 0.7 ms a frame and their shadows; 1.3 MB a kind of tree. One of the planet's keeps to the same, 8,600
+- **A leaf has a leaf's shape (2026-12-25).** The operator's picture of that day had "low polygon trees behind a photographed face".
+  It was of an older version, with the old crowns; but in the newer ones each leaf was still a triangle, a splinter at eye height. Now it has
+  a foot, a widest part and a tip, its halves folded up from the midrib, and its light goes round the crown as well as over the leaf, so
+  that a crown is round and not a heap of bright and dark flakes (`shaped`, `OUTLINE`, `ROUND` in `src/renderer/tree_garden.rs`).
+- **Their wood grows by a few numbers (2026-12-25; not seen in the game yet).** The operator: "we need to think about the roots,
+  stems, trunks, how the branches come off in predictable pattern, things like suckers, and trimming." An apple was a thin straight stem with
+  three bare arms and its fruit in the air beside them. Now `wood` in a crown's line says how its kind grows
+  (`crates/humanity-terrain/src/tree_wood.rs` reckons the lines, `src/renderer/tree_limbs.rs` draws the bark). Branches come from where
+  leaves sat, one after the other round the stem (apple, orange, lemon, fig) or two facing each other (olive); a stem is as thick, across, as
+  all together that it carries, so only the trunk's foot is given; apple, olive and fig are pruned to an open middle, orange and lemon keep
+  their leader, with the longer limbs below; the foot runs out into its roots, a branch has a collar where it leaves the bark, and the bare
+  trunk shows its healed cuts. Leaves sit on this year's shoots and fruit hangs from the shoots' feet on a stalk. An apple flowers as its leaves unfold.
+  **For the pruning game** (later): `suckers` and `sprouts` are what a gardener cuts away each winter. No tree aboard has any; with 5 and 8
+  the same apple is a neglected one. The planet's own trees grow as before.
+- **What it costs, stated before it was built** and not measured yet: 0.7 million triangles at most in an orchard
+  set five metres apart, 1.6 ms a frame and their shadows; 3 MB a kind of tree. One of the planet's has 8,600
   triangles at most within 14 m and 3,000 beyond; its leaves are cut out of pictures a pixel at a time, which only a
   measured frame can tell.
-- **Left**: a real banana.
+- **A banana is a banana (2026-12-25).** It was five sticks with small leaves, and nine gardens are planted with it, the Commons' and the
+  parks' among them. Now it is a false stem under twelve great leaves, split along their veins by the wind, with a bunch of green
+  fruit on its bent stalk and a purple bud below (`torn` and `Bunch` in `crates/humanity-terrain/src/crop_mesh.rs`, its numbers
+  in `crops` of `data/plants_visual.ron`, the dwarf's size from the sources there). The wild garden's palms and dandelions are
+  built from their parts too; its four prickly pears still have a model whose joints are round where theirs are flat.
 
 **The bushes are round (2026-12-25).** A raspberry, a gooseberry and a coffee bush were one low-polygon lump with
 red berries. Now each has a look of its own, and there are two more to plant for their flowers:
 
-- **A bush is the same tree without a trunk** (`bush` in a crown's line, how much of its height is bare): twelve
-  branches from the ground up, the lowest nearly along it, so that it is in leaf to its foot. Raspberry, gooseberry and
-  coffee bear their own fruit; a rose and a lavender flower whenever they are grown.
+- **A bush is the same tree with little trunk or none** (`bare` in its `wood`), each kind as it is grown: a gooseberry's nine
+  branches leave a short leg, a coffee bush keeps its leader with pairs of level branches facing each other, and a raspberry's
+  canes come out of the soil side by side. They bear their own fruit; a rose and a lavender flower whenever they are grown.
 - **A garden plan may have `borders`**: a line of small plants from one point to another, its kinds in turn. Every
   home's walk from the gate to the door has one on each side, roses with lavender between them.
 - **Flower beds along the lawns**, with roses and lavender in them: beside the walks of the Commons' court and round its
   playing field, open in the middle of each side so that people can walk on; and along the street before every
   neighbourhood's commons and park. A plan's `floor` now lies round the areas on it, so no grass grows through them.
-- **What it costs, stated before it was built** and not measured yet: 4,000 to 5,000 triangles a bush within 14 m, about
-  1,200 beyond; a home's thirteen by its walk 60,000 close by, 0.14 ms.
+- **What it costs, stated before it was built** and not measured yet: 17,000 to 23,000 triangles a bush within 14 m since its leaves have
+  a leaf's shape, about 2,500 beyond.
 
 **Flowers at the windows (2026-12-25).** By day a home was a bare wall over its garden. The operator: "fun lively
 beautiful and morale boosting". Now a box of flowers hangs under every window that looks out, a tub stands on each side
@@ -1807,6 +1974,7 @@ of every outside door, and the shared places' lamp posts carry a ring of them, 2
 - **Where they stand follows from the house's own walls** (`crates/humanity-ship/src/window_flowers.rs`), so a new house has
   them too: never under a roof, among the hens or over the line into the next plot. The town hall, the mall, the commons' halls
   and every neighbourhood's commons have them along their fronts, 40 to 70 m each.
+- **Over the edge of a planted roof** (11.11) the same flowers hang, from the low wall round it.
 - **They are only seen**: nobody bumps into them, and they need no care. Growing your own in a box is a later thing.
 - **What it costs, stated before it was built** and not measured yet: about 1,700 triangles a metre of box, so 5,000 to
   8,000 a home near you and a third of that on the homes that stand as copies, none once their frames are left out; the town
@@ -2025,7 +2193,7 @@ working before many"):
    twin.
    Still to do: the verges planted, the beds' tall crops past 72 m
    ([plant-impostors.md](plant-impostors.md) rung 2), the gardens past 600 m (rung 3b), and the
-   trees as procedural trees, a real banana form among them.
+   trees as procedural trees (done near you 2026-12-25, a real banana form among them: 13.7).
 
 ## 16. Open questions for the operator
 

@@ -212,7 +212,7 @@ fn quad(mesh: &mut Mesh, c: [Vec3; 4], n: Vec3) {
 }
 
 /// Which way four corners in order round a face look: from its two diagonals, so that a face with two
-/// corners in one place (the pane in a gable's tip) looks somewhere too (BUG-NEW-15).
+/// corners in one place (the pane in a gable's tip) looks somewhere too (BUG-800).
 fn across(c: &[Vec3; 4]) -> Vec3 {
     (c[2] - c[0]).cross(c[3] - c[1])
 }

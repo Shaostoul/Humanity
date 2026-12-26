@@ -11,6 +11,7 @@
 //! BUDGET (stated before it was built): under 0.05 ms for eight screens' means, and what eight more lamps cost the
 //! surfaces they reach. Nothing is saved or sent.
 
+use super::hand_in::TakesWork;
 use std::collections::HashMap;
 use std::sync::atomic::{AtomicU8, Ordering};
 use std::sync::Arc;
@@ -136,7 +137,7 @@ impl ScreenLight {
     }
 
     /// Asks for the means of these pictures. Nothing when every reading is still on its way.
-    pub fn ask(&mut self, device: &wgpu::Device, queue: &wgpu::Queue, pictures: &[(u64, &wgpu::TextureView)], timer: Option<wgpu::ComputePassTimestampWrites<'_>>) {
+    pub fn ask(&mut self, device: &wgpu::Device, queue: &impl TakesWork, pictures: &[(u64, &wgpu::TextureView)], timer: Option<wgpu::ComputePassTimestampWrites<'_>>) {
         use wgpu::BufferUsages as U;
         let pictures = &pictures[..pictures.len().min(MOST)];
         if pictures.is_empty() {
@@ -188,11 +189,11 @@ impl ScreenLight {
             }
         }
         encoder.copy_buffer_to_buffer(out, 0, &r.buffer, 0, MOST as u64 * APART);
-        queue.submit(std::iter::once(encoder.finish()));
         r.of = pictures.iter().map(|p| p.0).collect();
         r.state.store(SENT, Ordering::Release);
         let state = r.state.clone();
-        r.buffer.slice(..).map_async(wgpu::MapMode::Read, move |got| state.store(if got.is_ok() { READY } else { FREE }, Ordering::Release));
+        encoder.map_buffer_on_submit(&r.buffer, wgpu::MapMode::Read, .., move |got| state.store(if got.is_ok() { READY } else { FREE }, Ordering::Release));
+        queue.hand_in(encoder);
         self.next = (self.next + 1) % RING;
     }
 }

@@ -206,7 +206,7 @@ fn a_neighbours_greenhouses_are_glazed() {
     assert!(body.bake_shell(&[], false).glass_walls.is_empty(), "the glass is left out when it is not kept");
 }
 
-/// EVERY PANE LOOKS SOMEWHERE (BUG-NEW-15): each corner of the greenhouses' glass has a direction one long,
+/// EVERY PANE LOOKS SOMEWHERE (BUG-800): each corner of the greenhouses' glass has a direction one long,
 /// and each side of a pane is wound to face it. The pane in one tip of every gable had two corners in one
 /// place and so no direction at all, and was drawn as a black triangle.
 #[test]

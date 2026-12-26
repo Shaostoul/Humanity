@@ -174,10 +174,9 @@ A room no zone covers is named `room_N` and has no function; in the homestead ev
 so a `room_N` reappearing means a wall stopped short and two rooms merged (its header says so). In the
 whole ship the home's rooms keep their raw ids and every other zone's are prefixed `<zone id>:`.
 
-**Where the character-select avatar stands** (2026-09-19, `src/engine/world_load.rs`). The avatar is
-drawn in the world, on a podium, not only in the Characters showroom, and a figure on a podium is a
-dress form, so it stands where clothes are changed: in a room named `respawner` if the home has one,
-else the room whose type offers `change_outfit` (the action that opens the "wardrobe" page), else
+**Where the character-select avatar stands** (2026-09-19, `src/engine/world_load.rs`). The Characters
+screen hides the home and draws the avatar on its podium at a place in it, where clothes are changed:
+in a room named `respawner` if the home has one, else the room whose type offers `change_outfit` (the action that opens the "wardrobe" page), else
 the one offering the look editor ("appearance"), else the spawn room. The room's actions decide,
 never a room id, so any home puts it in the right place by naming its room types; in the homestead
 it is the studio, whose wardrobe stands in it (`data/rooms.ron`'s "studio"). The walk-up reads the

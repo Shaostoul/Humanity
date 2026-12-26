@@ -187,7 +187,7 @@ mod tests {
         assert_eq!(w, Some("0.0"), "a blade of grass must not be marked as a copy");
     }
 
-    /// A COPY'S SHADE IS NO ROOM'S NUMBER (BUG-NEW-13, 2026-12-25): a pane inside a room carries that room's number
+    /// A COPY'S SHADE IS NO ROOM'S NUMBER (BUG-798, 2026-12-25): a pane inside a room carries that room's number
     /// where a copy carries its shade, so the fragment takes it only from a pane that is no copy. Every far home's
     /// greenhouse mirrored the lamps of the room nearest the player, evenly white at midnight.
     #[test]

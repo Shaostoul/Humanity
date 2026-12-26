@@ -1401,6 +1401,7 @@ test("--start, home, choose-home and take-meal parse, and the join carries the s
   assert.deepEqual(sp.parseCommand("  choose-home cabin  "), { kind: "choose-home", start: "cabin" });
   assert.deepEqual(sp.parseCommand("move-home r0-20-1"), { kind: "move-home", plot: "r0-20-1" });
   assert.deepEqual(sp.parseCommand("open-home everybody"), { kind: "open-home", who: "everybody" });
+  assert.deepEqual(sp.parseCommand("copy-home r0-20-1"), { kind: "copy-home", plot: "r0-20-1" });
   assert.deepEqual(sp.parseCommand("take-meal"), { kind: "take-meal" });
   for (const [bad, why] of [
     ["home now", /home takes nothing/],
@@ -1411,8 +1412,9 @@ test("--start, home, choose-home and take-meal parse, and the join carries the s
     ["move-home 3 Street 10", /move-home wants/],
     ["open-home", /open-home wants/],
     ["open-home anybody", /open-home wants "open-home <nobody\|friends\|everybody>"/],
+    ["copy-home", /copy-home wants/],
     ["take-meal 2", /take-meal takes nothing/],
-    ["eat", /unknown command .*home, choose-home, move-home, open-home, take-meal or stop/],
+    ["eat", /unknown command .*home, choose-home, move-home, open-home, copy-home, take-meal or stop/],
   ]) {
     assert.throws(() => sp.parseCommand(bad), why, bad);
   }
@@ -1422,12 +1424,17 @@ test("--start, home, choose-home and take-meal parse, and the join carries the s
   assert.deepEqual(sp.chooseHomeMessage("cabin"), { type: startsConst("CHOOSE_HOME"), start: "cabin" });
   assert.deepEqual(sp.moveHomeMessage("r0-20-1"), { type: startsConst("MOVE_HOME"), plot: "r0-20-1" });
   assert.deepEqual(sp.homeGuestsMessage("friends"), { type: startsConst("HOME_GUESTS"), who: "friends" });
+  const relay = (file) => fs.readFileSync(path.join(REPO, "src", "relay", file), "utf8");
+  const seal = fs.readFileSync(path.join(REPO, "crates", "humanity-protocol", "src", "home_seal.rs"), "utf8");
+  assert.equal(sp.HOME_COPY, seal.match(/pub const PATH: &str = "([^"]+)"/)[1]);
+  assert.equal(sp.TOKEN_HEADER, relay("files.rs").match(/pub const UPLOAD_TOKEN_HEADER: &str = "([^"]+)"/)[1]);
+  assert.deepEqual('[1.00s] home copied: r0-20-1, 17102 bytes, 88 machines, name ""'.match(sp.HOME_COPIED_RE).slice(1), ["r0-20-1", "17102", "88", ""]);
   const guests = fs.readFileSync(path.join(REPO, "crates", "humanity-core", "src", "build_permission.rs"), "utf8");
   assert.deepEqual([...guests.matchAll(/HomeGuests::\w+ => "(\w+)"/g)].map((x) => x[1]), sp.GUESTS);
   const said = sp.homeAnswerLines({ type: sp.HOME_ANSWER, plot: { id: "r0-32-0", kind: "homestead" }, starts: [], guests: "everybody" });
   assert.equal(said[said.length - 1].match(sp.HOME_GUESTS_RE)[1], "everybody");
   assert.equal(sp.HOME_ANSWER, startsConst("HOME_ANSWER"));
-  assert.match(sp.HELP, /--start ID[\s\S]*\n  home {2,}[\s\S]*choose-home <start>[\s\S]*move-home <plot>[\s\S]*open-home <who>[\s\S]*take-meal/, "--help names the option and the commands");
+  assert.match(sp.HELP, /--start ID[\s\S]*\n  home {2,}[\s\S]*choose-home <start>[\s\S]*move-home <plot>[\s\S]*open-home <who>[\s\S]*copy-home <plot>[\s\S]*take-meal/, "--help names the option and the commands");
 });
 
 // Each answer one line a rig can read. Red check run 2026-10-12, restored afterwards: freeList

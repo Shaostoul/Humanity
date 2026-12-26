@@ -65,8 +65,7 @@ fn skin_all(model: &SkinnedModelData, rows: &[[f32; 4]], world: &Mat4) -> Vec<Ve
                     let mut s = Vec3::ZERO;
                     for k in 0..4 {
                         let w = v.weights[k] as f32 / 65535.0;
-                        let j = v.joints[k] as usize;
-                        if w > 0.0 && j * 3 + 2 < rows.len() {
+                        if let (true, Some(j)) = (w > 0.0, crate::engine::anchor_probe::in_rows(model, v.joints[k] as usize, rows)) {
                             s += pose::apply_rows(&[rows[j * 3], rows[j * 3 + 1], rows[j * 3 + 2]], pos) * w;
                         }
                     }
@@ -149,6 +148,7 @@ fn a_persons_own_mesh_is_their_look() {
     let tris = |m: &PersonMesh| m.model.primitives.iter().zip(&m.parts).filter(|(_, p)| matches!(p, Part::Region(_))).map(|(p, _)| p.indices.len() / 3).sum::<usize>();
     let garment_parts = dressed.parts.iter().filter(|p| matches!(p, Part::Garment(_))).count();
     assert_eq!(garment_parts, 5, "five garments drawn");
+    assert_eq!(dressed.parts.iter().filter(|p| matches!(p, Part::Legs(_))).count(), 1, "and the suit's trousers for themselves");
     assert!(tris(&dressed) + 5_000 < tris(&bare), "the suit and shoes hide the body under them: {} against {} triangles", tris(&dressed), tris(&bare));
     // Real brows hide the generated ones.
     let brows = |m: &PersonMesh| m.model.primitives.iter().any(|p| p.material == "brows");
@@ -320,10 +320,11 @@ fn the_own_mesh_pool_is_planned_for_the_largest_dressed_person() {
             assert_eq!(plates.len(), w.mounts.len(), "a plate for every mount");
             let m = build_with(&lib, bi, &Default::default(), &worn, &plates, false, true);
             // (Grown hair is planned at the most a head may have, whatever this head has.)
-            let hair = m.parts.iter().position(|p| matches!(p, Part::Garment(g) if look.garments[*g].grown.is_some()));
-            let (most_v, most_i) = hair.map_or((0, 0), |k| {
-                let (p, (v, i)) = (&m.model.primitives[k], worn.iter().map(|&g| &look.garments[g]).find(|g| g.grown.is_some()).unwrap().built_size());
-                (v - p.vertices.len(), i - p.indices.len())
+            let hair = m.parts.iter().zip(&m.model.primitives).filter(|(p, _)| matches!(p, Part::Garment(g) if look.garments[*g].grown.is_some()));
+            let (hair_v, hair_i) = hair.fold((0, 0), |(v, i), (_, p)| (v + p.vertices.len(), i + p.indices.len()));
+            let (most_v, most_i) = worn.iter().map(|&g| &look.garments[g]).find(|g| g.grown.is_some()).map_or((0, 0), |g| {
+                let (v, i) = g.built_size();
+                (v - hair_v, i - hair_i)
             });
             let v = (m.model.vertex_count() + most_v) as u32;
             let i = (m.model.primitives.iter().map(|p| p.indices.len()).sum::<usize>() + most_i) as u32;
@@ -460,6 +461,25 @@ fn the_snapshot_shows_the_shipped_own_pool_plan() {
     let plan = own_pool_plan(&lib).expect("the shipped library has the look");
     let (bytes, people) = crate::gui::ui_snapshots::SHIPPED_OWN_POOL;
     assert!(bytes == plan.bytes(&lib) && people == plan.people, "the snapshot shows {bytes} bytes for {people} people; the engine plans {} for {}", plan.bytes(&lib), plan.people);
+}
+
+/// ANY NUMBER OF PEOPLE NEAR YOU IS SAFE TO WRITE in characters.ron: the pool that number makes is never larger than what a
+/// graphics card binds at the least, and the shipped number is not cut. (2026-12-25: 48 ended the game, "Buffer binding 1 range
+/// 158929344 exceeds `max_*_buffer_binding_size` limit 134217728".)
+#[test]
+fn as_many_near_people_as_the_card_binds() {
+    let mut lib = read_library(&repo_data()).unwrap();
+    let least = wgpu::Limits::default().max_storage_buffer_binding_size;
+    let (vertices, _) = lib.largest_own_mesh().unwrap();
+    let shipped = lib.characters.tiers.near_cap;
+    assert_eq!(near_cap_that_fits(shipped, vertices, least), shipped);
+    for asked in [0, 40, 48, 10_000] {
+        lib.characters.tiers.near_cap = near_cap_that_fits(asked, vertices, least);
+        let plan = own_pool_plan(&lib).unwrap();
+        let bytes = plan.class.vertices as u64 * plan.people as u64 * humanity_core::vertex::SkinnedVertex::BYTES as u64;
+        assert!(bytes <= least, "{asked} asked: {} people take {bytes} bytes of {least}", plan.people);
+        assert!(asked < 40 || lib.characters.tiers.near_cap >= 30, "{asked} asked, only {} given", lib.characters.tiers.near_cap);
+    }
 }
 
 /// THE GARMENT TEXTURE LEVELS' PLAN IS THE SHIPPED LIBRARY'S (2026-11-10): the garments' sizes read
@@ -974,7 +994,7 @@ fn nobody_is_seen_through_at_a_collar_a_sleeve_or_a_hem() {
         let tris = |only: &dyn Fn(&Part, &[Vec3; 3]) -> bool| -> Vec<[Vec3; 3]> {
             m.parts.iter().zip(&m.model.primitives).flat_map(|(part, p)| p.indices.chunks_exact(3).map(|t| std::array::from_fn(|k| Vec3::from(p.vertices[t[k] as usize].position))).filter(move |t| only(part, t)).collect::<Vec<_>>()).collect()
         };
-        let cloth = |part: &Part| matches!(part, Part::Garment(g) if *g != look.suit.1);
+        let cloth = |part: &Part| matches!(part, Part::Garment(g) | Part::Legs(g) if *g != look.suit.1);
         // The clothes' free edges, as drawn (their corners welded by place).
         let mut edges: std::collections::HashMap<[[i32; 3]; 2], u32> = std::collections::HashMap::new();
         let key = |v: Vec3| (v * 1e5).round().as_ivec3().to_array();
@@ -1099,7 +1119,7 @@ fn a_skirt_stays_closed_in_a_stride() {
     let (g, bi) = (look.garment("female_elegantsuit01").unwrap(), body_index(&lib, "female"));
     let b = &lib.bodies[bi];
     let m = build(&lib, bi, &Default::default(), &garments(&lib, &["skinsuit", "female_elegantsuit01"]), true, true);
-    let at = m.parts.iter().position(|p| matches!(p, Part::Garment(x) if *x == g)).unwrap();
+    let at = m.parts.iter().position(|p| matches!(p, Part::Legs(x) if *x == g)).unwrap();
     let made: Vec<Vec3> = m.model.primitives[at].vertices.iter().map(|v| Vec3::from(v.position)).collect();
     // The vent's two sides: 17 cm at the back over the hem, 3 to 13 mm off the middle.
     let side = |s: f32| (0..made.len()).filter(|&i| made[i].z < -0.05 && made[i].y < 0.66 && (0.002..0.014).contains(&(made[i].x * s))).collect::<Vec<_>>();
@@ -1147,7 +1167,7 @@ fn a_skirt_hangs_smoothly_when_one_stands() {
     let (g, bi) = (lib.look.as_ref().unwrap().garment("female_elegantsuit01").unwrap(), body_index(&lib, "female"));
     let b = &lib.bodies[bi];
     let m = build(&lib, bi, &Default::default(), &garments(&lib, &["skinsuit", "female_elegantsuit01"]), true, true);
-    let at = m.parts.iter().position(|p| matches!(p, Part::Garment(x) if *x == g)).unwrap();
+    let at = m.parts.iter().position(|p| matches!(p, Part::Legs(x) if *x == g)).unwrap();
     let new = as_body(b, &m);
     let skeleton = &new.skeleton;
     let skinned = |body: &LoadedBody, model: &[Mat4]| -> Vec<Vec3> {
@@ -1257,51 +1277,114 @@ fn the_painted_hair_lies_flat_under_worn_hair() {
     }
 }
 
-/// THE PAINTED SCALP ENDS AT GROWN HAIR'S OWN LINE (2026-12-25): the scalp's painted hair ends in blocks, which
-/// stood on the forehead under hair with a line of its own. Under every style grown from the recipe the scalp is
-/// cut along that style's hairline: no painted point of the body's lies outside it, what does is drawn as skin and
-/// none is lost; with the hairline moved up more of it is, and under a modelled hairstyle the scalp stays whole.
+/// THE HEAD IS PAINTED UP TO GROWN HAIR'S OWN LINE (2026-12-25): the scalp's painted hair ends in blocks, which stood on
+/// the forehead under hair with a line of its own, and it ends two centimetres over the ears, where the skin showed
+/// between the hairs of a line that goes round the ear. Under every style grown from the recipe no point of the head
+/// outside the line is painted as hair, none inside it is skin, and nothing is lost or drawn in more pieces than before;
+/// with the line moved up more of the head is skin, and under a modelled hairstyle the scalp stays whole.
 /// Seen red 2026-12-25 with the scalp left whole: "female in hair_long_straight: painted hair 10.2 mm outside the
-/// hairline".
+/// hairline"; and with only the painted scalp cut: "female in hair_long_straight: bare skin 28.5 mm inside the hairline".
 #[test]
-fn the_painted_scalp_ends_at_grown_hairs_line() {
+fn the_head_is_painted_up_to_grown_hairs_line() {
     let lib = read_library(&repo_data()).unwrap();
     let look = lib.look.as_ref().unwrap();
+    let head: Vec<u8> = ["scalp", "head", "neck"].iter().map(|r| look.shared.region(r).unwrap()).collect();
     for choice in ["female", "male"] {
         let bi = body_index(&lib, choice);
         let b = &lib.bodies[bi];
         let base = b.base.as_ref().unwrap();
-        let (hair, skin) = (b.def.regions.iter().position(|r| r.material == "hair").unwrap(), b.def.regions.iter().position(|r| r.material == "skin").unwrap());
-        let g0: usize = b.model.primitives.iter().zip(&b.primitive_regions).take_while(|(_, r)| **r != hair).map(|(p, _)| p.vertices.len()).sum();
-        let points = b.model.primitives[b.primitive_regions.iter().position(|r| *r == hair).unwrap()].vertices.len();
+        let region = |m: &str| b.def.regions.iter().position(|r| r.material == m).unwrap();
+        let (hair, skin) = (region("hair"), region("skin"));
+        // A region's first point in the body's own mesh, and how many it has there: a person's keep those places.
+        let own = |r: usize| {
+            let at = b.primitive_regions.iter().position(|x| *x == r).unwrap();
+            (b.model.primitives[..at].iter().map(|p| p.vertices.len()).sum::<usize>(), b.model.primitives[at].vertices.len())
+        };
         let area = |p: &humanity_core::skin_data::SkinnedPrimitiveData| {
             let at = |k: u32| Vec3::from(p.vertices[k as usize].position);
-            p.indices.chunks_exact(3).map(|t| (at(t[1]) - at(t[0])).cross(at(t[2]) - at(t[0])).length() * 0.5 * 1.0e4).sum::<f32>()
+            p.indices.chunks_exact(3).map(|t| f64::from((at(t[1]) - at(t[0])).cross(at(t[2]) - at(t[0])).length()) * 0.5e4).sum::<f64>()
         };
-        // How much is painted as hair, and how much of the scalp as skin (the skin's second part): square centimetres.
-        let of = |id: &str, line: f32| -> (f32, f32) {
+        // How much is painted as hair and how much as skin, square centimetres.
+        let of = |id: &str, line: f32| -> (f64, f64) {
             let detail = [("hair_line".to_string(), line)].into_iter().collect();
             let m = build(&lib, bi, &detail, &[look.suit.1, look.garment(id).unwrap()], false, true);
-            let part = |r: usize, n: usize| m.parts.iter().zip(&m.model.primitives).filter(|(p, _)| **p == Part::Region(r)).map(|(_, p)| p).nth(n);
-            let painted = part(hair, 0).expect("the scalp is drawn");
+            let part = |r: usize| {
+                let mut all = m.parts.iter().zip(&m.model.primitives).filter(|(p, _)| **p == Part::Region(r)).map(|(_, p)| p);
+                let one = all.next().expect("the region is drawn");
+                assert!(all.next().is_none(), "{choice} in {id}: {} is drawn in one piece", b.def.regions[r].material);
+                one
+            };
             if look.garments[look.garment(id).unwrap()].grown.is_some() {
                 let v = humanity_core::hair_recipe::HairValues::of(&detail);
-                for &k in painted.indices.iter().filter(|k| (**k as usize) < points) {
-                    if let Some(vi) = base.sole(g0 + k as usize) {
-                        let deep = humanity_animation::hair::inside(&look.hair, Vec3::from(look.shared.raw[vi as usize]), &v);
-                        assert!(deep > 0.0, "{choice} in {id}: painted hair {:.1} mm outside the hairline", -deep * 1000.0);
+                for r in [hair, skin] {
+                    let (g0, points) = own(r);
+                    for &k in part(r).indices.iter().filter(|k| (**k as usize) < points) {
+                        let Some(vi) = base.sole(g0 + k as usize).filter(|&vi| head.contains(&look.shared.regions[vi as usize])) else { continue };
+                        let deep = humanity_animation::hair::inside(&look.hair, Vec3::from(look.shared.raw[vi as usize]), &v) - humanity_animation::look::HAIRED_M;
+                        assert!(r != hair || deep > 0.0, "{choice} in {id}: painted hair {:.1} mm outside the hairline", -deep * 1000.0);
+                        assert!(r != skin || deep <= 0.0, "{choice} in {id}: bare skin {:.1} mm inside the hairline", deep * 1000.0);
                     }
                 }
             }
-            (area(painted), part(skin, 1).map_or(0.0, area))
+            (area(part(hair)), area(part(skin)))
         };
         let whole = of("short01", 0.0);
-        assert!(whole.0 > 100.0 && whole.1 == 0.0, "{choice}: under a modelled hairstyle the scalp is whole, {whole:?}");
+        assert!(whole.0 > 100.0, "{choice}: under a modelled hairstyle the scalp is whole, {whole:?}");
         for g in look.garments.iter().filter(|g| g.grown.is_some()) {
             let (low, high) = (of(&g.def.id, 0.0), of(&g.def.id, 1.0));
-            let kept = |x: (f32, f32)| (x.0 + x.1 - whole.0).abs() < whole.0 * 0.001;
-            assert!(low.1 > 1.0 && kept(low), "{choice} in {}: {} painted and {} bare of the scalp's {} cm2", g.def.id, low.0, low.1, whole.0);
-            assert!(high.1 > low.1 + 1.0 && kept(high), "{choice} in {}: moved up, {} bare instead of {} cm2", g.def.id, high.1, low.1);
+            let kept = |x: (f64, f64)| (x.0 + x.1 - whole.0 - whole.1).abs() < 0.5;
+            assert!(kept(low) && kept(high), "{choice} in {}: {low:?} and, moved up, {high:?} of {whole:?} cm2", g.def.id);
+            assert!(high.1 > low.1 + 1.0, "{choice} in {}: moved up, {} cm2 of skin instead of {}", g.def.id, high.1, low.1);
+        }
+    }
+}
+
+/// THE HAIRLINE GOES ROUND THE EAR (2026-12-25; the operator, of a man in short coils: "Do you see what's wrong with the
+/// man's hair? His ears? Looks like things aren't lined up right."): the line passed 48 mm over the ear, over the widest
+/// place of the skull, taken for the ear on a round test head that has none. So on the head people have: the ear is what
+/// its own slider moves; the line stands 3 to 15 mm over its top and leaves all of it out, so nothing grows on it; and
+/// over its middle no skin between its front edge and the back of the head is bare further than 15 mm from it.
+/// Seen red 2026-12-25 with the line there was: "female, l-ear-wing-incr: the hairline is 48.3 mm over the ear's top".
+#[test]
+fn the_hairline_goes_round_the_ear() {
+    let lib = read_library(&repo_data()).unwrap();
+    let look = lib.look.as_ref().unwrap();
+    let raw = |k: u32| Vec3::from(look.shared.raw[k as usize]);
+    let inside = |p: Vec3| humanity_animation::hair::inside(&look.hair, p, &Default::default());
+    let head: Vec<u8> = ["scalp", "head", "neck"].iter().map(|r| look.shared.region(r).unwrap()).collect();
+    for choice in ["female", "male"] {
+        let b = &lib.bodies[body_index(&lib, choice)];
+        let base = b.base.as_ref().unwrap();
+        let mut tris: Vec<[u32; 3]> = Vec::new();
+        let mut g0 = 0;
+        for p in &b.model.primitives {
+            tris.extend(p.indices.chunks_exact(3).filter_map(|t| Some([base.sole(g0 + t[0] as usize)?, base.sole(g0 + t[1] as usize)?, base.sole(g0 + t[2] as usize)?])));
+            g0 += p.vertices.len();
+        }
+        let drawn: std::collections::HashSet<u32> = tris.iter().flatten().copied().collect();
+        // Places all over a triangle, 45 of them.
+        let over = |t: &[u32; 3]| -> Vec<Vec3> {
+            let [a, b, c] = t.map(raw);
+            (0..=8).flat_map(|i| (0..=8 - i).map(move |j| a + (b - a) * (i as f32 / 8.0) + (c - a) * (j as f32 / 8.0))).collect()
+        };
+        for (target, side) in [("l-ear-wing-incr", 1.0f32), ("r-ear-wing-incr", -1.0)] {
+            let moves = &look.details.targets[look.details.index(target).expect(target)].1;
+            let by = |d: &[i16; 3]| Vec3::from(d.map(f32::from)).length();
+            let most = moves.iter().map(|(_, d)| by(d)).fold(0.0, f32::max);
+            let ear: std::collections::HashSet<u32> = moves.iter().filter(|(k, d)| by(d) > most * 0.1 && drawn.contains(k)).map(|(k, _)| *k).collect();
+            let points: Vec<Vec3> = ear.iter().map(|&k| raw(k)).collect();
+            assert!(points.len() > 200 && points.iter().all(|p| p.x * side > 0.0), "{choice}, {target}: {} points of the ear", points.len());
+            let top = points.iter().copied().max_by(|a, b| a.y.total_cmp(&b.y)).unwrap();
+            let middle = (top.y + points.iter().map(|p| p.y).fold(f32::MAX, f32::min)) * 0.5;
+            let front = points.iter().map(|p| p.z).fold(f32::MIN, f32::max);
+            let above = -inside(top) * 1000.0;
+            assert!((3.0..15.0).contains(&above), "{choice}, {target}: the hairline is {above:.1} mm over the ear's top");
+            let on_ear = tris.iter().filter(|t| t.iter().all(|k| ear.contains(k))).flat_map(over).map(inside).fold(f32::MIN, f32::max) * 1000.0;
+            assert!(on_ear < -3.0, "{choice}, {target}: the hairline comes within {:.1} mm of leaving a place of the ear outside", -on_ear);
+            let skull = |t: &&[u32; 3]| t.iter().all(|&k| raw(k).x * side > 0.0 && !ear.contains(&k) && head.contains(&look.shared.regions[k as usize]));
+            let bare = tris.iter().filter(skull).flat_map(over).filter(|p| p.y > middle && p.z < front && inside(*p) < 0.0);
+            let far = bare.map(|p| points.iter().map(|e| e.distance(p)).fold(f32::MAX, f32::min)).fold(0.0, f32::max) * 1000.0;
+            assert!((3.0..15.0).contains(&far), "{choice}, {target}: skin is bare up to {far:.1} mm from the ear");
         }
     }
 }
@@ -1471,4 +1554,331 @@ fn each_muscle_moves_its_own_skin_and_no_bone() {
             assert!(f.0 == 0 && f.2 <= 60.5, "{choice}: every muscle at {v} turned {} triangles over, and creased an edge {:.1} degrees", f.0, f.2);
         }
     }
+}
+
+/// THE LIDS LIE WHERE THE SKIN LEAVES THE EYE OPEN (2026-12-25, `humanity_animation::eyes`), on both bodies and with the
+/// eyes' own sliders far to both sides. Asked another way than they are found: rays from the middle of each drawn
+/// eyeball, just inside the opening and just outside it, against the skin as it is drawn.
+#[test]
+fn the_lids_lie_where_the_skin_leaves_the_eye_open() {
+    let lib = read_library(&repo_data()).unwrap();
+    let mut seen = Vec::new();
+    for choice in ["female", "male"] {
+        let bi = body_index(&lib, choice);
+        let b = &lib.bodies[bi];
+        for (what, v) in [("as made", 0.0), ("wide", 0.8), ("narrow", -0.35)] {
+            let detail = std::collections::BTreeMap::from(["eye_height1", "eye_height2", "eye_height3"].map(|id| (id.to_string(), v)));
+            let m = build(&lib, bi, &detail, &[], true, true);
+            let lids = m.face.as_ref().and_then(|f| f.made()).unwrap_or_else(|| panic!("{choice}, {what}: no lids found"));
+            let of = |finish: &str| -> Vec<&humanity_core::skin_data::SkinnedPrimitiveData> {
+                m.parts.iter().zip(&m.model.primitives).filter(|(p, _)| matches!(p, Part::Region(r) if b.def.regions[*r].finish == finish)).map(|(_, prim)| prim).collect()
+            };
+            let skin: Vec<[Vec3; 3]> = of("skin").iter().flat_map(|p| p.indices.chunks_exact(3).map(|t| [0, 1, 2].map(|k| Vec3::from(p.vertices[t[k] as usize].position)))).collect();
+            for side in [1.0_f32, -1.0] {
+                let ball: Vec<(f32, Vec3, f32)> = of("eye").iter().flat_map(|p| &p.vertices).filter(|v| v.position[0] * side > 0.0).map(|v| ((v.uv[0] - 0.5).hypot(v.uv[1] - 0.5), Vec3::from(v.position), v.uv[0] - 0.5)).collect();
+                let front = ball.iter().min_by(|a, b| a.0.total_cmp(&b.0)).unwrap().1;
+                let back = ball.iter().max_by(|a, b| a.0.total_cmp(&b.0)).unwrap().1;
+                let (middle, radius) = ((front + back) * 0.5, (front - back).length() * 0.5);
+                // The map's x goes to the nose on both eyes.
+                assert!(ball.iter().filter(|q| q.2.abs() > 0.02 && q.0 < 0.3).all(|q| (q.2 > 0.0) == ((middle.x - q.1.x) * side > 0.0)), "{choice}, {what}: an eye's picture lies the wrong way round");
+                // Is there skin before the ball at that place on it (x to the nose, y up, radians)?
+                let covered = |x: f32, y: f32| {
+                    let a = x.hypot(y);
+                    let d = Vec3::new(-side * x / a * a.sin(), y / a * a.sin(), a.cos());
+                    skin.iter().any(|t| (t[0] - middle).length() < 0.04 && ray_hit(middle, d, t[0], t[1], t[2]).is_some_and(|t| t > radius && t < 1.6 * radius))
+                };
+                let (past, inside) = (0.05, 0.03);
+                for (edge, out, at) in [("upper", 1.0, lids.up), ("lower", -1.0, lids.low)] {
+                    assert!(!covered(at.x, at.y - out * inside), "{choice}, {what}, side {side}: skin inside the {edge} lid at {at:?}");
+                    assert!(covered(at.x, at.y + out * past), "{choice}, {what}, side {side}: no skin outside the {edge} lid at {at:?}");
+                }
+                for (edge, out, at) in [("nose", 1.0, lids.nose), ("temple", -1.0, lids.far)] {
+                    assert!(covered(at.x + out * past, at.y), "{choice}, {what}, side {side}: no skin past the corner by the {edge} at {at:?}");
+                }
+            }
+            if debug() {
+                eprintln!("{choice}, {what}: {lids:?}");
+            }
+            seen.push(lids);
+        }
+        let [made, wide, narrow] = seen[seen.len() - 3..] else { unreachable!() };
+        assert!(wide.up.y > made.up.y + 0.1 && narrow.up.y < made.up.y - 0.03, "{choice}: the upper lid goes with its slider: {:?}, {:?}, {:?}", narrow.up, made.up, wide.up);
+    }
+}
+
+/// A FACE THAT LIVES (2026-12-25, `humanity_animation::face`), on both bodies as they are drawn: a blink shuts both eyes
+/// over their whole width, and the lids tell the shader where they are while they move, while the eye looks up and while
+/// it looks down; a smile lifts the corners of the mouth and leaves the rest of the face alone. Asked with rays from the
+/// middle of each eyeball against the skin as the rows move it.
+#[test]
+fn a_face_blinks_looks_and_smiles() {
+    use humanity_animation::face::Moves;
+    let lib = read_library(&repo_data()).unwrap();
+    let def = &lib.characters.face;
+    for choice in ["female", "male"] {
+        let bi = body_index(&lib, choice);
+        let b = &lib.bodies[bi];
+        let m = build(&lib, bi, &Default::default(), &[], true, true);
+        let face = m.face.as_ref().unwrap_or_else(|| panic!("{choice}: no face"));
+        let is = |finish: &'static str| move |p: &Part| matches!(p, Part::Region(r) if b.def.regions[*r].finish == finish);
+        // Everything on the body's own joints at rest, and the face's own where these moves put them.
+        let moved = |moves: &Moves| {
+            let mut rows: Vec<[f32; 4]> = (0..m.skeleton.joint_count()).flat_map(|_| pose::affine_rows(&Mat4::IDENTITY)).collect();
+            face.rows(&Mat4::IDENTITY, moves, def, &mut rows);
+            assert_eq!(rows.len(), m.model.joints.len() * 3, "{choice}: as many rows as joints");
+            skin_all(&m.model, &rows, &Mat4::IDENTITY)
+        };
+        let skin = |at: &[Vec<Vec3>]| -> Vec<[Vec3; 3]> {
+            let mut out = Vec::new();
+            for ((part, prim), at) in m.parts.iter().zip(&m.model.primitives).zip(at) {
+                if is("skin")(part) {
+                    out.extend(prim.indices.chunks_exact(3).map(|t| [0, 1, 2].map(|k| at[t[k] as usize])).filter(|t| t[0].y > 1.3));
+                }
+            }
+            out
+        };
+        let rest = moved(&Moves::default());
+        for side in [1.0_f32, -1.0] {
+            let ball: Vec<(f32, Vec3)> = m.parts.iter().zip(&m.model.primitives).filter(|(p, _)| is("eye")(p)).flat_map(|(_, p)| &p.vertices).filter(|v| v.position[0] * side > 0.0).map(|v| ((v.uv[0] - 0.5).hypot(v.uv[1] - 0.5), Vec3::from(v.position))).collect();
+            let front = ball.iter().min_by(|a, b| a.0.total_cmp(&b.0)).unwrap().1;
+            let back = ball.iter().max_by(|a, b| a.0.total_cmp(&b.0)).unwrap().1;
+            let (middle, radius) = ((front + back) * 0.5, (front - back).length() * 0.5);
+            // (Up beside the corner by the nose it is the nose's own side that a ray meets, 1.7 to 2.4 radii out.)
+            let covered = |skin: &[[Vec3; 3]], x: f32, y: f32| {
+                let a = x.hypot(y).max(1.0e-6);
+                let d = Vec3::new(-side * x / a * a.sin(), y / a * a.sin(), a.cos());
+                skin.iter().any(|t| (t[0] - middle).length() < 0.05 && ray_hit(middle, d, t[0], t[1], t[2]).is_some_and(|t| t > radius && t < 2.6 * radius))
+            };
+            let made = face.made().expect("lids");
+            // Shut: skin before every place of the opening, from corner to corner.
+            let shut = skin(&moved(&Moves { shut: 1.0, ..Default::default() }));
+            let mut open = Vec::new();
+            for i in 0..=24 {
+                let x = made.far.x + 0.04 + (made.nose.x - made.far.x - 0.08) * i as f32 / 24.0;
+                for k in 0..=30 {
+                    let y = made.low.y - 0.05 + (made.up.y - made.low.y + 0.1) * k as f32 / 30.0;
+                    if !covered(&shut, x, y) {
+                        open.push((x, y));
+                    }
+                }
+            }
+            assert!(open.is_empty(), "{choice}, side {side}: a shut eye shows at {} of 775 places, {:?} the first", open.len(), open[0]);
+            // The lids lie where they say, however they move.
+            for (what, moves) in [
+                ("at rest", Moves::default()),
+                ("half shut", Moves { shut: 0.5, ..Default::default() }),
+                ("looking up", Moves { gaze: up_all(0.25), ..Default::default() }),
+                ("looking down", Moves { gaze: up_all(-0.3), ..Default::default() }),
+                ("smiling", Moves { smile: 1.0, ..Default::default() }),
+            ] {
+                let (now, lids) = (skin(&moved(&moves)), face.lids(&moves).expect("lids"));
+                for (edge, out, at) in [("upper", 1.0, lids.up), ("lower", -1.0, lids.low)] {
+                    assert!(!covered(&now, at.x, at.y - out * 0.045), "{choice}, {what}, side {side}: skin inside the {edge} lid at {at:?}");
+                    assert!(covered(&now, at.x, at.y + out * 0.06), "{choice}, {what}, side {side}: no skin outside the {edge} lid at {at:?}");
+                }
+            }
+        }
+        // The man's eyes stand as open as his body's file says, the woman's as she was made.
+        let raised = face.lids(&Moves::default()).unwrap().up.y - face.made().unwrap().up.y;
+        assert!((raised - b.def.eyes_open_deg.to_radians()).abs() < 1.0e-4, "{choice}: the upper lid is raised by {raised}");
+        // A smile: the corners go up, the chin and the forehead stay.
+        let smiles = moved(&Moves { smile: 1.0, ..Default::default() });
+        let mut most = [0.0_f32; 2];
+        for (now, was) in smiles.iter().flatten().zip(rest.iter().flatten()) {
+            let by = *now - *was;
+            if by.y > most[usize::from(was.x < 0.0)] {
+                most[usize::from(was.x < 0.0)] = by.y;
+            }
+            assert!(by.length() < 0.0035, "{choice}: a smile moves the skin at {was:?} by {:.1} mm", by.length() * 1000.0);
+            assert!(by.length() < 1.0e-5 || (was.y > 1.35 && was.z > 0.0), "{choice}: a smile moves {was:?}");
+        }
+        assert!(most.iter().all(|m| *m > 0.0017 && *m < 0.0026), "{choice}: the corners of the mouth go up by {:.1} and {:.1} mm", most[0] * 1000.0, most[1] * 1000.0);
+        // And everybody blinks and looks about with nothing of the body's own moved.
+        let below = moved(&Moves { shut: 0.7, gaze: up_all(0.2), smile: 0.5 });
+        assert!(below.iter().flatten().zip(rest.iter().flatten()).all(|(n, w)| w.y > 1.3 || (*n - *w).length() < 1.0e-5), "{choice}: a face moves what is under the neck");
+    }
+}
+
+/// LASHES STAND ON THE LIDS AND GO WITH THEM (2026-12-25, `humanity_animation::lashes`), on both bodies in every kind of
+/// lashes: each strip comes out of the skin, open-eyed and shut; none is part of the card one sees from further off; and
+/// a person has their hair and their lashes as single hairs side by side.
+#[test]
+fn lashes_stand_on_the_lids_and_go_with_them() {
+    use humanity_animation::face::Moves;
+    let lib = read_library(&repo_data()).unwrap();
+    let look = lib.look.as_ref().unwrap();
+    let kinds: Vec<&str> = look.garments.iter().filter(|g| g.def.kind == GarmentKind::Lashes).map(|g| g.def.id.as_str()).collect();
+    let named: Vec<&str> = look.hair.lashes.long_mm.iter().map(|l| l.0.as_str()).collect();
+    assert!(kinds.len() == 4 && kinds.iter().all(|k| named.contains(k)), "hair.ron knows how long {kinds:?} are");
+    for choice in ["female", "male"] {
+        let bi = body_index(&lib, choice);
+        let b = &lib.bodies[bi];
+        let is = |finish: &'static str| move |p: &Part| matches!(p, Part::Region(r) if b.def.regions[*r].finish == finish);
+        for id in &kinds {
+            let m = build(&lib, bi, &Default::default(), &garments(&lib, &[*id, "hair_wavy"]), true, true);
+            assert_eq!(m.strands.iter().map(|s| s.lashes).collect::<Vec<_>>(), [false, true], "{choice}, {id}");
+            let lashes = &m.strands[1];
+            let prim = &m.model.primitives[lashes.primitive];
+            assert!(matches!(m.parts[lashes.primitive], Part::Garment(g) if look.garments[g].def.id == **id));
+            let card = lashes.runs[0][0];
+            assert!(prim.indices.iter().all(|&i| i < card), "{choice}, {id}: the card is drawn with the lashes' points");
+            assert_eq!(lashes.runs.len() as u32, 2 * (look.hair.lashes.upper.strips + look.hair.lashes.lower.strips), "{choice}, {id}: a row on every lid");
+            let face = m.face.as_ref().expect("a face");
+            for (what, shut) in [("open", 0.0), ("shut", 1.0)] {
+                let mut rows: Vec<[f32; 4]> = (0..m.skeleton.joint_count()).flat_map(|_| pose::affine_rows(&Mat4::IDENTITY)).collect();
+                face.rows(&Mat4::IDENTITY, &Moves { shut, ..Default::default() }, &lib.characters.face, &mut rows);
+                let at = skin_all(&m.model, &rows, &Mat4::IDENTITY);
+                for side in [1.0_f32, -1.0] {
+                    let eye: Vec<(f32, Vec3)> = m.parts.iter().zip(&m.model.primitives).filter(|(p, _)| is("eye")(p)).flat_map(|(_, p)| &p.vertices).filter(|v| v.position[0] * side > 0.0).map(|v| ((v.uv[0] - 0.5).hypot(v.uv[1] - 0.5), Vec3::from(v.position))).collect();
+                    let front = eye.iter().min_by(|a, b| a.0.total_cmp(&b.0)).unwrap().1;
+                    let back = eye.iter().max_by(|a, b| a.0.total_cmp(&b.0)).unwrap().1;
+                    let middle = (front + back) * 0.5;
+                    let mut skin: Vec<[Vec3; 3]> = Vec::new();
+                    for ((part, prim), at) in m.parts.iter().zip(&m.model.primitives).zip(&at) {
+                        if is("skin")(part) {
+                            skin.extend(prim.indices.chunks_exact(3).map(|t| [0, 1, 2].map(|k| at[t[k] as usize])).filter(|t| (t[0] - middle).length() < 0.04));
+                        }
+                    }
+                    let mut worst = 0.0_f32;
+                    for r in &lashes.runs {
+                        let [root, tip] = [r[0], r[0] + 2 * (r[1] >> 16)].map(|k| at[lashes.primitive][k as usize]);
+                        if root.x * side < 0.0 {
+                            continue;
+                        }
+                        let (far, way) = ((root - middle).length(), (root - middle).normalize());
+                        let off = skin.iter().filter_map(|t| ray_hit(middle, way, t[0], t[1], t[2])).map(|d| (d - far).abs()).fold(f32::MAX, f32::min);
+                        worst = worst.max(off);
+                        assert!((tip - middle).length() > far + 0.001, "{choice}, {id}, {what}: a lash goes into the eye at {root:?}");
+                    }
+                    if debug() {
+                        eprintln!("{choice}, {id}, {what}, side {side}: at most {:.2} mm off the skin", worst * 1000.0);
+                    }
+                    assert!(worst < 0.0015, "{choice}, {id}, {what}, side {side}: a lash stands {:.1} mm off the skin", worst * 1000.0);
+                }
+            }
+        }
+    }
+}
+
+fn up_all(y: f32) -> [glam::Vec2; 2] {
+    [glam::Vec2::new(0.0, y); 2]
+}
+
+/// PORES ON THE NOSE, CREASES ON THE LIPS: the places data/materials/surface_finishes.ron names on the skins' picture are
+/// where both bodies have those parts, and nothing below the neck lies in one.
+#[test]
+fn pores_and_creases_lie_where_the_face_has_them() {
+    use crate::renderer::surface_finishes::relief_tests;
+    use humanity_core::vertex::SkinnedVertex;
+    let relief = relief_tests::shipped();
+    let here = |uv: [f32; 2]| relief_tests::here(&relief, uv);
+    let lib = read_library(&repo_data()).unwrap();
+    for choice in ["female", "male"] {
+        let b = &lib.bodies[body_index(&lib, choice)];
+        let of = |finish: &'static str| b.model.primitives.iter().enumerate().filter(move |(i, _)| b.def.regions[b.primitive_regions[*i]].finish == finish).flat_map(|(_, p)| &p.vertices);
+        let eyes: Vec<Vec3> = of("eye").map(|v| Vec3::from(v.position)).collect();
+        let eye = eyes.iter().map(|p| p.y).sum::<f32>() / eyes.len() as f32;
+        // The skin furthest forward at a height, so far to one side.
+        let at = |aside: f32, low: f32, high: f32| {
+            let near = |v: &&SkinnedVertex| (v.position[0] - aside).abs() < 0.006 && (low..high).contains(&v.position[1]);
+            of("skin").filter(near).max_by(|a, b| a.position[2].total_cmp(&b.position[2])).expect("skin there")
+        };
+        let tip = at(0.0, eye - 0.06, eye - 0.01);
+        let y = tip.position[1];
+        let (nose, cheek, brow) = (here(tip.uv), here(at(0.035, y - 0.006, y + 0.006).uv), here(at(0.0, eye + 0.03, eye + 0.045).uv));
+        let lips = [at(0.0, y - 0.026, y - 0.020), at(0.0, y - 0.040, y - 0.034)].map(|v| here(v.uv).1);
+        assert!(nose.0 > 0.9 && (0.4..0.8).contains(&cheek.0) && brow.0 > 0.35, "{choice}: nose {nose:?}, cheek {cheek:?}, forehead {brow:?}");
+        assert!(nose.1 + cheek.1 + brow.1 == 0.0 && lips.iter().all(|l| *l > 0.5), "{choice}: lips {lips:?}");
+        let rest = here([0.0, 0.0]);
+        for v in of("skin").filter(|v| v.position[1] < eye - 0.16) {
+            assert_eq!(here(v.uv), rest, "{choice}: {:?} on the body lies on the face's part of the picture, {:?}", v.position, v.uv);
+        }
+    }
+}
+
+/// LIGHT THROUGH HAIR (docs/design/bodies-from-bones.md): every point of somebody's hair is told how much light reaches it, in the
+/// words the shaders read, with its own direction kept; the top of a head has the light from above and none through the
+/// head, and brows, lashes, skin and clothes are told nothing.
+#[test]
+fn hair_is_told_how_much_light_reaches_it() {
+    use super::tests::half_to_f32;
+    let lib = read_library(&repo_data()).unwrap();
+    let look = lib.look.as_ref().unwrap();
+    for (choice, hair) in [("female", "hair_afro"), ("male", "short02"), ("female", "hair_long_straight")] {
+        let bi = body_index(&lib, choice);
+        let b = &lib.bodies[bi];
+        let worn = garments(&lib, &["skinsuit", hair, "eyebrow001", "eyelashes01"]);
+        let inputs = humanity_animation::PersonInputs { shape: &[], detail: &Default::default(), garments: &worn, plates: &[], covers: true, soles: true };
+        let base = b.base.as_ref().unwrap();
+        let plain = humanity_animation::look::build_person(b, base, look, &lib.humanoid, &inputs, 1);
+        let told = super::person_mesh(b, base, look, &lib.humanoid, &inputs, 1);
+        let (mut top, mut points) = ((f32::MIN, [0.0; 4]), 0);
+        // THE SCALP IS TOLD HOW FAR INSIDE THE HAIRLINE IT LIES: nothing at the line, centimetres at the crown.
+        let hairline = told.hairline.as_ref().filter(|_| look.garments[worn[1]].grown.is_some());
+        if let Some((k, deep)) = hairline {
+            let scalp = &told.model.primitives[*k];
+            assert_eq!(deep.len(), scalp.vertices.len(), "{hair}: a depth for each point");
+            let of = |i: &u32| (deep[*i as usize], half_to_f32((scalp.vertices[*i as usize].normal[1].to_bits() & 0xffff) as u16));
+            let (mut least, mut most) = (f32::MAX, f32::MIN);
+            for (d, n) in scalp.indices.iter().map(of) {
+                assert!((n - 2.0 - d.clamp(0.0, 0.15) * 10.0).abs() < 0.01, "{d} m is told as {n}");
+                (least, most) = (least.min(d), most.max(d));
+            }
+            assert!((-1.0e-4..1.0e-4).contains(&least) && most > 0.05, "{hair}: from {least} to {most} m inside the line");
+        } else {
+            assert!(look.garments[worn[1]].grown.is_none(), "{hair} grows, and its scalp is told nothing");
+        }
+        for (k, part) in told.parts.iter().enumerate() {
+            let is_hair = matches!(part, Part::Garment(g) if look.garments[*g].def.kind == GarmentKind::Hair);
+            for (v, was) in told.model.primitives[k].vertices.iter().zip(&plain.model.primitives[k].vertices) {
+                if hairline.is_some_and(|(scalp, _)| *scalp == k) {
+                    continue;
+                }
+                if !is_hair {
+                    assert_eq!(v.normal, was.normal, "{part:?} is told nothing");
+                    continue;
+                }
+                points += 1;
+                let as_drawn = humanity_core::vertex::Vertex { position: v.position, normal: v.normal, uv: v.uv };
+                assert!(as_drawn.direction().dot(Vec3::from(was.normal).normalize()) > 0.9999);
+                let light: Vec<f32> = v.normal[1..].iter().flat_map(|w| [w.to_bits() & 0xffff, w.to_bits() >> 16]).map(|h| half_to_f32(h as u16) - 2.0).collect();
+                assert!((-0.01..=1.01).contains(&light[0]) && light[1..].iter().all(|x| x.abs() < 1.5), "{light:?}");
+                if v.position[1] > top.0 {
+                    top = (v.position[1], [light[0], light[1], light[2], light[3]]);
+                }
+            }
+        }
+        assert!(points > 500, "{hair}: {points} points of hair");
+        let [above, below] = [Vec3::Y, Vec3::NEG_Y].map(|l| humanity_animation::hair_light::from(top.1, l));
+        assert!(above > 0.7 && below < 0.15, "{hair}: the crown gets {above:.2} from above and {below:.2} from below");
+    }
+    let shader = include_str!(concat!(env!("HUMANITY_REPO_ROOT"), "/assets/shaders/pbr/88-surface-finishes.wgsl"));
+    assert!(shader.contains(&format!("const HAIR_TAKES: f32 = {};", humanity_animation::hair_light::TAKES)));
+}
+
+/// TOP AND TROUSERS HAVE A COLOUR EACH (`dyes.ron`): every outfit with a colour for its legs is drawn in two parts that meet at
+/// the waist, nothing of it lost, the legs the lower of the two.
+#[test]
+fn an_outfit_is_drawn_as_top_and_legs() {
+    let lib = read_library(&repo_data()).unwrap();
+    let look = lib.look.as_ref().unwrap();
+    let mut split = 0;
+    for gar in look.garments.iter().filter(|g| g.def.legs.is_some() && g.grown.is_none()) {
+        let d = &gar.data;
+        let sets = |r: std::ops::Range<usize>| d.indices[r].iter().map(|&k| d.drawn[k as usize].0).collect::<std::collections::BTreeSet<u32>>();
+        let (top, legs) = (sets(0..d.legs_from), sets(d.legs_from..d.indices.len()));
+        assert_eq!(d.legs_from % 3, 0);
+        if legs.is_empty() {
+            // One piece from neck to foot: overalls, and a jumper and jeans drawn as one.
+            assert!(["male_worksuit01", "male_casualsuit01"].contains(&gar.def.id.as_str()), "{} has no legs of its own", gar.def.id);
+            continue;
+        }
+        split += 1;
+        if gar.def.id != look.garments[look.suit.1].def.id {
+            assert!(top.is_disjoint(&legs), "{}", gar.def.id);
+        }
+        let middle = |s: &std::collections::BTreeSet<u32>| s.iter().map(|&v| d.reference[v as usize][1]).sum::<f32>() / s.len().max(1) as f32;
+        assert!(!top.is_empty() && middle(&top) > middle(&legs) + 0.2, "{}: the top's middle at {:.2} m, the legs' at {:.2}", gar.def.id, middle(&top), middle(&legs));
+    }
+    assert!(split >= 9, "{split} outfits of two colours");
 }

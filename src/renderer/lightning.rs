@@ -306,7 +306,7 @@ impl Renderer {
         let pictures = clouds.map_or([&self.white_view; 2], |c| [&c.views[c.cur.get()], &c.dist_view]);
         let mut encoder = self.device.create_command_encoder(&wgpu::CommandEncoderDescriptor { label: Some("lightning") });
         pass.draw(&self.device, &mut encoder, flash, &seen, &self.depth_view, pictures, view, self.pass_timer("gpu.lightning"));
-        self.queue.submit(std::iter::once(encoder.finish()));
+        self.queue.hand_in(encoder);
     }
 }
 

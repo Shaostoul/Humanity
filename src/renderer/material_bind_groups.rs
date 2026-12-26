@@ -216,6 +216,10 @@ impl Renderer {
                         resource: wgpu::BindingResource::TextureView(pictures),
                     },
                     wgpu::BindGroupEntry {
+                        binding: 12,
+                        resource: wgpu::BindingResource::TextureView(&self.cloud_bodies_view),
+                    },
+                    wgpu::BindGroupEntry {
                         binding: 13,
                         resource: wgpu::BindingResource::TextureView(&self.sky_view.target_view),
                     },

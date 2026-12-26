@@ -168,9 +168,25 @@
         // of the ship has (web/shared/sheets/ship.glb): change that and the model wants writing again.
         (material: "mown_lawn", pattern: Lawn, colour: (66, 92, 44), second: Some((92, 122, 66)), roughness: 0.9, size_m: (6.0, 0.0), variation: 0.4, grain_mm: 8),
         // A meadow, let grow under fruit trees: green, and straw where it has gone to seed, in patches of 10 m.
-        (material: "meadow", pattern: Lawn, colour: (78, 112, 44), second: Some((142, 144, 76)), roughness: 0.9, size_m: (10.0, 0.0), variation: 0.5, grain_mm: 12),
+        (material: "meadow", pattern: Lawn, colour: (72, 106, 44), second: Some((116, 134, 66)), roughness: 0.9, size_m: (10.0, 0.0), variation: 0.5, grain_mm: 12),
         // A flower bed's dark earth, leaf and soil in patches of half a metre.
         (material: "flower_bed", pattern: Mottle, colour: (66, 92, 40), second: Some((74, 56, 40)), roughness: 0.95, size_m: (0.5, 0.0), variation: 0.6, grain_mm: 5),
+        // Ground cover on the metre between a street and the homes along it (2026-12-25).
+        (material: "home_verge", pattern: Mottle, colour: (72, 100, 50), second: Some((96, 116, 66)), roughness: 0.95, size_m: (2.0, 0.0), variation: 0.4, grain_mm: 6),
+        // The borders' ground under their plants, and a round bed's under a tree: fine chipped bark, dark with the wet it keeps in, in
+        // pieces of up to three centimetres (2026-12-25).
+        (material: "garden_border", pattern: Mottle, colour: (74, 56, 43), second: Some((54, 41, 32)), roughness: 0.95, size_m: (0.3, 0.0), variation: 0.4, edge_mm: 20.0,
+            detail: Some((high_mm: 9, widest_mm: 28, falls: 0.6, worn: 0.2, colour: 0.6, gloss: 0))),
+        (material: "under_a_tree", pattern: Mottle, colour: (74, 56, 43), second: Some((54, 41, 32)), roughness: 0.95, size_m: (0.3, 0.0), variation: 0.4, edge_mm: 20.0,
+            detail: Some((high_mm: 9, widest_mm: 28, falls: 0.6, worn: 0.2, colour: 0.6, gloss: 0))),
+        // A garden's walk: bricks 24 by 12 cm in sand, rounded by feet, and the darker ones set in a row along it, which hold the
+        // lawn's edge (2026-12-25).
+        (material: "garden_path", pattern: Plates, colour: (164, 104, 80), second: Some((112, 98, 78)), roughness: 0.88, size_m: (0.24, 0.12), line_mm: (7, 7), variation: 0.85, joint_mm: 5, round_mm: 5, uneven_mm: 3, grain_mm: 0.4, edge_mm: 5.0,
+            lived: Some((moss: 0.5, splash: 0.25, worn: 0.45, dust: 0.3))),
+        (material: "path_edge", pattern: Plates, colour: (120, 76, 62), second: Some((92, 80, 64)), roughness: 0.9, size_m: (0.12, 0.12), line_mm: (7, 7), variation: 0.8, joint_mm: 5, round_mm: 6, uneven_mm: 4, grain_mm: 0.4, edge_mm: 5.0,
+            lived: Some((moss: 0.75, splash: 0.35, worn: 0.4, dust: 0.3))),
+        // The planted roof's field of herbs and flowers (data/homes/gardens/town_roof.ron, 2026-12-25), and past its blades this.
+        (material: "roof_garden", pattern: Mottle, colour: (78, 108, 54), second: Some((108, 112, 66)), roughness: 0.95, size_m: (3.0, 0.0), variation: 0.5, grain_mm: 8),
         // The hens' run (data/homes/gardens/, 2026-12-22): straw strewn over earth the hens have
         // scratched bare, in patches of 1.5 m.
         (material: "straw_and_earth", pattern: Mottle, colour: (176, 148, 92), second: Some((104, 84, 60)), roughness: 0.95, size_m: (1.5, 0.0), variation: 0.4, edge_mm: 15.0,
@@ -183,6 +199,10 @@
         // compost, a little paler where its top has dried.
         (material: "bed_soil", pattern: Mottle, colour: (66, 50, 37), second: Some((88, 68, 50)), roughness: 0.95, size_m: (0.5, 0.0), variation: 0.3, edge_mm: 20.0,
             detail: Some((high_mm: 12, widest_mm: 80, falls: 0.55, worn: 0.3, colour: 0.45, gloss: 0))),
+        // The boards round those beds and the posts of a garden's trained rows (2026-12-25; until then a bed was one olive block):
+        // rough larch 20 cm high laid level, gone from red to brown grey in the wet, splashed with soil at its foot.
+        (material: "bed_boards", pattern: Plates, colour: (156, 124, 92), second: Some((66, 52, 40)), roughness: 0.85, size_m: (3.0, 0.2), line_mm: (3, 5), variation: 0.4, joint_mm: 8, round_mm: 4, uneven_mm: 2, grain_mm: 0.35, edge_mm: 5.0,
+            lived: Some((moss: 0.25, splash: 0.8, streaks: 0.5, worn: 0.4, dust: 0.2))),
         // The ring's floor: the same grass and soil, and over it every home and garden too far away to
         // be drawn as itself, seen from above (pattern Homes; drums.ron's far_plots).
         (material: "homes_from_above", pattern: Homes, colour: (74, 104, 48), second: Some((104, 84, 60)), roughness: 0.9, size_m: (30.0, 0.0), variation: 0.6),

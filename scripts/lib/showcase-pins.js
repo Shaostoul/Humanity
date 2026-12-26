@@ -76,6 +76,8 @@ const STICKY_PIN_RESETS = Object.freeze({
   eye_own: "auto",
   // Daylight through windows and doorways (2026-12-23, renderer/room_openings.rs): "0" is its red twin.
   windows_light: "1",
+  // Lamps to try at places of the ship (2026-12-25, engine/tried_lamps.rs): "0" none.
+  try_lamps: "0",
   // The light you carry (2026-12-23, engine/held_light.rs): "1" is on.
   held_light: "0",
   // Light in the air, and a fire's smoke to see it by (2026-12-23, engine/air.rs): "off" is the red twin.
@@ -89,6 +91,8 @@ const STICKY_PIN_RESETS = Object.freeze({
   screen_light: "auto",
   // The near shade (2026-12-23, renderer/near_shade.rs): "off" is the red twin.
   near_shade: "auto",
+  // Single hairs for whoever stands close (2026-12-25, engine/single_hairs.rs): "off" is the red twin.
+  single_hairs: "auto",
   // The order see-through things are drawn in (2026-12-23, renderer/see_through.rs): "listed" is the red twin.
   see_through: "auto",
   // The display the picture is made for (2026-12-23, renderer/hdr_display.rs): "1000:200" in nits, "auto" is Windows' word.
@@ -106,6 +110,9 @@ const STICKY_PIN_RESETS = Object.freeze({
   sea_gaps: "0",
   // The sea near the eye (2026-12-23, renderer/clear_water.rs): "off" is the sea as it is drawn from afar.
   clear_water: "auto",
+  // Leaves and grass in the light (2026-12-25, renderer/leaves.rs): "none" is the red twin, and "through", "shade",
+  // "sheen" and "veins" each part alone ("shade+sheen" two of them).
+  leaf_light: "auto",
   // Raised stones, bark, bricks and boards (2026-12-23, renderer/surface_relief.rs): "off" is the red twin.
   surface_relief: "auto",
   // Its two parts up close (2026-12-24, renderer/soft_edges.rs): "0" is the red twin of each.
@@ -139,8 +146,10 @@ const STICKY_PIN_RESETS = Object.freeze({
   soft_shadows: "auto",
   // The Sun's shadows of people and furniture past 16 m (2026-12-23, renderer/sun_steps.rs): "0" is the red twin.
   sun_steps: "auto",
+  // A view of the Sun's shadows for each head close by (2026-12-26, renderer/head_shade.rs): "0" is the red twin.
+  face_shade: "auto",
   // The small shadow map kept for every near lamp (2026-12-23, renderer/kept_lamps.rs): "0" is the red twin,
-  // lamps that shine through walls.
+  // lamps that shine through walls; "turn" draws them again in turn, changed or not.
   kept_lamps: "1",
   // The light in the shade on a ring's deck (2026-12-22, renderer/ring_shade.rs): "0" is the old fixed
   // floor (the red twin), "flat" the light with no wide view; "1" is whole.
@@ -202,6 +211,16 @@ const STICKY_PIN_RESETS = Object.freeze({
   tram: "auto",
   // The closed rooms (engine/closed_rooms.rs): "0" draws the ring behind their walls too (the red twin).
   closed_rooms: "1",
+  // A frame's work is shared between the cores (2026-12-25, humanity_core::cores): "1" does all of it on the main thread (the twin).
+  one_core: "0",
+  // The solid things' depth before anything is lit (2026-12-25, renderer/scene_share.rs): "1" all of them, "2" the large ones,
+  // "3" none, but what is solid is lit by the pipeline that leaves no dot out, as in the other two.
+  depth_first: "0",
+  nearest: "0",
+  by_kind: "0",
+  cores_off: "0",
+  // Only what is in view is drawn (2026-12-25, renderer/in_view.rs): "1" sends everything (the twin).
+  draw_unseen: "0",
   // The HUD (2026-10-21): a sky vantage hides it ({"hud":"0"}) so the crosshair dot in the middle
   // of the screen does not sit on the body it aims at. "1" shows it again.
   hud: "1",
@@ -249,12 +268,13 @@ const STICKY_PIN_RESETS = Object.freeze({
   animation_mode: "realistic",
   // The look (2026-11-09, docs/design/character-animation.md section 16): each near person's own
   // mesh, garments hiding the body under them, soles measured with the shoes on, the garments'
-  // textures (each a same-boot A/B), and the player's detail sliders and what they wear ("-": none;
+  // textures, the shared clothes past the near tier (each a same-boot A/B), and the player's detail sliders and what they wear ("-": none;
   // the look_wear default puts back the wearer kind's defaults).
   own_mesh: "1",
   covers: "1",
   soles: "1",
   garment_textures: "1",
+  shared_clothes: "1",
   look_detail: "-",
   look_wear: "hair=,brows=,lashes=,wear:chest=,wear:feet=,wear:head=",
   // Interactions (2026-11-10, character animation rung 2b, engine/interact.rs): the player's grant
