@@ -1,13 +1,13 @@
-//! Laws page (v0.496): the rules that apply where you live, nested from Humanity
-//! down to your town. Two kinds: the HumanityOS base set (our framework,
-//! distilled from the Humanity Accord) and real laws (plain-language summaries
-//! with a source). Data-driven from `data/laws/laws.json` via `gui::laws`.
+//! Laws page (v0.496): the rules that apply where you live, in folders inside folders:
+//! Earth, the countries in it, their states, down to a town. It opens on Earth until a place is chosen,
+//! then on that place. Apart from them, under its own heading, stands the HumanityOS base set (our
+//! framework, distilled from the Humanity Accord), which is no law. Data-driven from `data/laws/laws.json` via `gui::laws`.
 //! See docs/design/laws.md.
 
 use egui::{Frame, Margin, RichText, CornerRadius, Stroke};
 
 use humanity_core::i18n::{t, t_marked, tf};
-use crate::gui::laws::Rule;
+use crate::gui::laws::{Jurisdiction, Nest, Rule};
 use crate::gui::theme::Theme;
 use crate::gui::widgets::{self, Hint};
 use crate::gui::GuiState;
@@ -34,6 +34,159 @@ fn kind_chip(ui: &mut egui::Ui, theme: &Theme, label: &str, color: egui::Color32
         });
 }
 
+fn heading(ui: &mut egui::Ui, theme: &Theme, words: &str) {
+    ui.label(RichText::new(words).strong().color(theme.text_primary()));
+}
+
+fn small(ui: &mut egui::Ui, theme: &Theme, words: &str, color: egui::Color32) {
+    ui.add(egui::Label::new(RichText::new(words).color(color).size(theme.font_size_small)).wrap());
+}
+
+/// Which folders stand open before anybody opens or closes one.
+struct OpenLevels {
+    /// The levels down to the person's place, or Earth.
+    path: Vec<String>,
+    /// The one of them whose rules are laid out at once ([`crate::gui::laws::Laws::nearest_with_laws`]).
+    nearest: String,
+    /// A category or a search: what it found is laid out.
+    filtering: bool,
+    /// A place is chosen: other places then stay closed, whatever was found in them.
+    chosen: bool,
+}
+
+/// One place: its sentence, its folders of rules, then the places inside it, each the same again.
+fn level<'a>(ui: &mut egui::Ui, theme: &Theme, nest: &Nest<'a>, open: &OpenLevels, j: &'a Jurisdiction) {
+    let count = nest.count(&j.id);
+    if open.filtering && count == 0 {
+        return;
+    }
+    let title = tf("laws.place_count", &[("name", &j.name), ("level", &j.level), ("count", &count)]);
+    let is_open = open.path.contains(&j.id) || (open.filtering && !open.chosen);
+    widgets::with_hint(ui, "laws.level_hint", |ui| {
+        widgets::collapsible_section(ui, &title, is_open, |ui| {
+            if !j.about.is_empty() {
+                small(ui, theme, &j.about, theme.text_secondary());
+            }
+            let folders = nest.folders(j);
+            if folders.is_empty() && !open.filtering {
+                small(ui, theme, t("laws.level_empty"), theme.text_muted());
+            }
+            for f in &folders {
+                let title = tf("laws.folder_count", &[("name", &f.name), ("count", &f.rules.len())]);
+                widgets::with_hint(ui, "laws.folder_hint", |ui| {
+                    widgets::collapsible_section(ui, &title, open.filtering || open.nearest == j.id, |ui| {
+                        if !f.about.is_empty() {
+                            small(ui, theme, f.about, theme.text_secondary());
+                        }
+                        for r in &f.rules {
+                            rule_row(ui, theme, r, false);
+                        }
+                    });
+                });
+            }
+            for inner in nest.inside(&j.id).iter().copied() {
+                level(ui, theme, nest, open, inner);
+            }
+        });
+    });
+}
+
+/// One compact row for a rule, for reading many at a glance: BASE or REAL, the category where no folder
+/// has said it, the title, then the start of the summary on what is left of the line. It opens in place
+/// into the whole summary, its source, when it was checked and its tags.
+fn rule_row(ui: &mut egui::Ui, theme: &Theme, r: &Rule, with_category: bool) {
+    let (badge, badge_col) = if r.is_base() {
+        (t("laws.badge_base"), theme.accent())
+    } else {
+        (t("laws.badge_real"), theme.success())
+    };
+    widgets::expandable_row(
+        ui,
+        ("law", r.id.as_str()),
+        false,
+        None,
+        |ui| {
+            // All left-aligned natural flow: a small BASE/REAL chip,
+            // the category, the title (bold, never clipped), then the
+            // summary taking whatever's left on the line, ellipsized.
+            // No fixed-width cells -- those clipped long titles and left
+            // gaps before short ones.
+            kind_chip(ui, theme, badge, badge_col);
+            if with_category && !r.category.is_empty() {
+                ui.label(
+                    RichText::new(&r.category)
+                        .color(theme.text_muted())
+                        .size(theme.font_size_small),
+                );
+            }
+            ui.add(
+                egui::Label::new(
+                    RichText::new(&r.title).strong().color(theme.text_primary()),
+                )
+                .wrap_mode(egui::TextWrapMode::Extend),
+            );
+            // Gated rules do not leak their summary into the
+            // collapsed preview either, which is the easy half
+            // to forget: the preview is what a person reads
+            // while scrolling, without ever opening the row.
+            let preview = if r.is_gated() {
+                t("laws.gated_preview").to_string()
+            } else {
+                r.summary.clone()
+            };
+            ui.add(
+                egui::Label::new(
+                    RichText::new(preview)
+                        .color(theme.text_secondary())
+                        .size(theme.font_size_small),
+                )
+                .truncate(),
+            );
+        },
+        |ui| {
+            ui.add_space(theme.spacing_xs);
+            if r.is_gated() {
+                ui.label(
+                    // Two keys because the website sets the first
+                    // sentence in bold; the desktop shows them as one.
+                    RichText::new(format!(
+                        "{} {}",
+                        t("laws.gated_lead"),
+                        t("laws.gated_rest")
+                    ))
+                    .color(theme.text_primary()),
+                );
+            } else {
+                ui.label(RichText::new(&r.summary).color(theme.text_secondary()));
+            }
+            if !r.source.is_empty() {
+                ui.add_space(theme.spacing_xs);
+                ui.label(
+                    RichText::new(tf("laws.source", &[("source", &r.source)]))
+                        .color(theme.text_muted())
+                        .size(theme.font_size_small),
+                );
+            }
+            // Provenance on EVERY rule, gated or not, so no row
+            // can be read as checked when it never was.
+            ui.add_space(theme.spacing_xs);
+            ui.label(
+                RichText::new(provenance(r))
+                    .color(theme.text_muted())
+                    .size(theme.font_size_small),
+            );
+            if !r.tags.is_empty() {
+                ui.label(
+                    RichText::new(tf("laws.tags", &[("tags", &r.tags.join(t("common.list_separator")))]))
+                        .color(theme.text_muted())
+                        .size(theme.font_size_small),
+                );
+            }
+            ui.add_space(theme.spacing_xs);
+        },
+    );
+}
+
 pub fn draw(ctx: &egui::Context, theme: &Theme, state: &mut GuiState) {
     let laws = crate::gui::laws::install();
     ctx.root_ui(|root| egui::CentralPanel::default()
@@ -55,7 +208,7 @@ pub fn draw(ctx: &egui::Context, theme: &Theme, state: &mut GuiState) {
                 }
 
                 // Your place, chosen here or on How-to and kept for both; the breadcrumb shows the nest.
-                // Until it is chosen the page says so and shows the rules everyone shares.
+                // Until it is chosen the page says so and opens on Earth.
                 widgets::card(ui, theme, |ui| {
                     if widgets::place_picker::show(ui, theme, laws, &mut state.prefs.settings.place) {
                         state.prefs.settings_dirty = true;
@@ -119,146 +272,48 @@ pub fn draw(ctx: &egui::Context, theme: &Theme, state: &mut GuiState) {
                 });
                 ui.add_space(theme.spacing_sm);
 
-                // Applicable rules, broadest (Humanity) first down to local,
-                // grouped under each jurisdiction.
-                let rules = laws.applicable_rules(if place.is_empty() { laws.everyone() } else { &place });
+                // What the category and the search let through. The kinds are two parts of the page, each
+                // under its own heading, so our own base set is never read as one of the laws.
                 let q = state.governance.laws_search.trim().to_lowercase();
-                let mut last_jur = String::new();
+                let category = state.governance.laws_category.clone();
+                let keep = |r: &Rule| {
+                    (category.is_empty() || r.category == category)
+                        && (q.is_empty() || format!("{} {} {} {}", r.title, r.summary, r.category, r.tags.join(" ")).to_lowercase().contains(&q))
+                };
+                let filtering = !q.is_empty() || !category.is_empty();
+                let nest = laws.nest(keep);
+                let real: usize = nest.top().iter().map(|j| nest.count(&j.id)).sum();
                 let mut shown = 0usize;
-                for r in rules {
-                    if state.governance.laws_filter_tab == 1 && !r.is_base() {
-                        continue;
-                    }
-                    if state.governance.laws_filter_tab == 2 && r.is_base() {
-                        continue;
-                    }
-                    if !state.governance.laws_category.is_empty() && r.category != state.governance.laws_category {
-                        continue;
-                    }
-                    if !q.is_empty() {
-                        let hay = format!(
-                            "{} {} {} {}",
-                            r.title,
-                            r.summary,
-                            r.category,
-                            r.tags.join(" ")
-                        )
-                        .to_lowercase();
-                        if !hay.contains(&q) {
-                            continue;
+                if state.governance.laws_filter_tab != 1 && (real > 0 || !filtering) {
+                    shown += real;
+                    heading(ui, theme, t("laws.real_title"));
+                    let open = OpenLevels { path: laws.open_levels(&place), nearest: laws.nearest_with_laws(&place), filtering, chosen: !place.is_empty() };
+                    // A new choice of place, or a filter put on or taken off, opens its own folders afresh.
+                    ui.push_id((place.as_str(), filtering), |ui| {
+                        for j in nest.top().iter().copied() {
+                            level(ui, theme, &nest, &open, j);
                         }
+                    });
+                    if !filtering {
+                        small(ui, theme, t("laws.more_places"), theme.text_muted());
                     }
-                    if r.jurisdiction != last_jur {
-                        last_jur = r.jurisdiction.clone();
-                        ui.add_space(theme.spacing_xs);
-                        ui.label(
-                            RichText::new(laws.jurisdiction_name(&r.jurisdiction))
-                                .strong()
-                                .color(theme.text_primary()),
-                        );
-                    }
-                    // One compact row per rule for fast scanning of the bulk:
-                    // [BASE/REAL] [category] [title] then the summary fills the
-                    // remaining width (one line, ellipsized). Click to expand the
-                    // row IN PLACE (no modal) into the full summary + source + tags,
-                    // pushing the rows below it down.
-                    let (badge, badge_col) = if r.is_base() {
-                        (t("laws.badge_base"), theme.accent())
-                    } else {
-                        (t("laws.badge_real"), theme.success())
-                    };
-                    widgets::expandable_row(
-                        ui,
-                        ("law", r.id.as_str()),
-                        false,
-                        None,
-                        |ui| {
-                            // All left-aligned natural flow: a small BASE/REAL chip,
-                            // the category, the title (bold, never clipped), then the
-                            // summary taking whatever's left on the line, ellipsized.
-                            // No fixed-width cells -- those clipped long titles and left
-                            // gaps before short ones.
-                            kind_chip(ui, theme, badge, badge_col);
-                            if !r.category.is_empty() {
-                                ui.label(
-                                    RichText::new(&r.category)
-                                        .color(theme.text_muted())
-                                        .size(theme.font_size_small),
-                                );
-                            }
-                            ui.add(
-                                egui::Label::new(
-                                    RichText::new(&r.title).strong().color(theme.text_primary()),
-                                )
-                                .wrap_mode(egui::TextWrapMode::Extend),
-                            );
-                            // Gated rules do not leak their summary into the
-                            // collapsed preview either, which is the easy half
-                            // to forget: the preview is what a person reads
-                            // while scrolling, without ever opening the row.
-                            let preview = if r.is_gated() {
-                                t("laws.gated_preview").to_string()
-                            } else {
-                                r.summary.clone()
-                            };
-                            ui.add(
-                                egui::Label::new(
-                                    RichText::new(preview)
-                                        .color(theme.text_secondary())
-                                        .size(theme.font_size_small),
-                                )
-                                .truncate(),
-                            );
-                        },
-                        |ui| {
-                            ui.add_space(theme.spacing_xs);
-                            if r.is_gated() {
-                                ui.label(
-                                    // Two keys because the website sets the first
-                                    // sentence in bold; the desktop shows them as one.
-                                    RichText::new(format!(
-                                        "{} {}",
-                                        t("laws.gated_lead"),
-                                        t("laws.gated_rest")
-                                    ))
-                                    .color(theme.text_primary()),
-                                );
-                            } else {
-                                ui.label(RichText::new(&r.summary).color(theme.text_secondary()));
-                            }
-                            if !r.source.is_empty() {
-                                ui.add_space(theme.spacing_xs);
-                                ui.label(
-                                    RichText::new(tf("laws.source", &[("source", &r.source)]))
-                                        .color(theme.text_muted())
-                                        .size(theme.font_size_small),
-                                );
-                            }
-                            // Provenance on EVERY rule, gated or not, so no row
-                            // can be read as checked when it never was.
-                            ui.add_space(theme.spacing_xs);
-                            ui.label(
-                                RichText::new(provenance(r))
-                                    .color(theme.text_muted())
-                                    .size(theme.font_size_small),
-                            );
-                            if !r.tags.is_empty() {
-                                ui.label(
-                                    RichText::new(tf("laws.tags", &[("tags", &r.tags.join(t("common.list_separator")))]))
-                                        .color(theme.text_muted())
-                                        .size(theme.font_size_small),
-                                );
-                            }
-                            ui.add_space(theme.spacing_xs);
-                        },
-                    );
-                    shown += 1;
+                    ui.add_space(theme.spacing_md);
+                }
+                let base: Vec<&Rule> = laws.rules.iter().filter(|r| r.is_base() && keep(r)).collect();
+                if state.governance.laws_filter_tab != 2 && !base.is_empty() {
+                    shown += base.len();
+                    widgets::card(ui, theme, |ui| {
+                        heading(ui, theme, t("laws.base_title"));
+                        small(ui, theme, t("laws.base_about"), theme.text_secondary());
+                        for r in base {
+                            rule_row(ui, theme, r, true);
+                        }
+                    });
                 }
                 if shown == 0 {
                     ui.add_space(theme.spacing_md);
                     ui.label(
-                        // Every law is some place's, so without a place there are none to show.
-                        RichText::new(t(if place.is_empty() && state.governance.laws_filter_tab == 2 { "laws.place_first" } else { "laws.no_match" }))
+                        RichText::new(t("laws.no_match"))
                             .color(theme.text_muted()),
                     );
                 }
@@ -284,32 +339,82 @@ mod tests {
         shapes
     }
 
-    /// NOBODY IS TOLD THEY LIVE WHERE THEY DO NOT (BUG-NEW). Until a place is chosen the page shows the
-    /// rules everyone shares and says so; it opened on Silverdale's laws for every reader in the world,
-    /// the last place in the file. The place chosen then shows its own and every larger place's.
+    fn place(shapes: &[egui::epaint::ClippedShape], text: &str) -> Option<egui::Rect> {
+        crate::gui::screen_surface::find_text_in_shapes(shapes, text).map(|f| f.rect)
+    }
+
+    fn folder(laws: &crate::gui::laws::Laws, id: &str) -> String {
+        let j = laws.jurisdictions.iter().find(|j| j.id == id).unwrap();
+        tf("laws.place_count", &[("name", &j.name), ("level", &j.level), ("count", &laws.nest(|_| true).count(id))])
+    }
+
+    /// NOBODY IS TOLD THEY LIVE WHERE THEY DO NOT (BUG-NEW), and nobody is left without a rule to read:
+    /// until a place is chosen the page says so and opens on Earth, its three folders laid out, the
+    /// countries closed below them (operator, 2026-12-25: "I guess we should default to Earth laws?"). It
+    /// opened on Silverdale's laws for every reader in the world, the last place in the file. The place
+    /// chosen then opens every level down to it.
     #[test]
-    fn no_place_is_anyones_until_they_choose_it() {
+    fn it_opens_on_earth_and_no_place_is_anyones_until_they_choose_it() {
         let laws = crate::gui::laws::install();
-        let has = |shapes: &[egui::epaint::ClippedShape], text: &str| crate::gui::screen_surface::find_text_in_shapes(shapes, text).is_some();
+        let has = |shapes: &[egui::epaint::ClippedShape], text: &str| place(shapes, text).is_some();
+        let first = |id: &str| laws.rules.iter().find(|r| r.jurisdiction == id).unwrap().title.clone();
         let mut state = GuiState::default();
         let shapes = drawn(&mut state);
         assert!(has(&shapes, t("laws.place_none")), "it says no place is chosen");
-        for j in laws.jurisdictions.iter().filter(|j| laws.rules.iter().any(|r| r.jurisdiction == j.id)) {
-            let title = &laws.rules.iter().find(|r| r.jurisdiction == j.id).unwrap().title;
-            assert_eq!(has(&shapes, title), j.parent.is_none(), "{}: {title}", j.name);
+        for r in laws.rules.iter().filter(|r| r.jurisdiction == "earth") {
+            assert!(has(&shapes, &r.title), "Earth's own: {}", r.title);
         }
-        state.governance.laws_filter_tab = 2;
-        assert!(has(&drawn(&mut state), t("laws.place_first")), "Real laws wait for a place");
-        state.governance.laws_filter_tab = 0;
+        assert!(has(&shapes, &folder(laws, "usa")), "the next level down is there to open");
+        for id in ["usa", "wa", "kitsap"] {
+            assert!(!has(&shapes, &first(id)), "{id} is nobody's yet: {}", first(id));
+        }
         // Chosen, and a place that has left the file, which is no place.
-        for (place, shows) in [("silverdale", true), ("atlantis", false)] {
-            state.prefs.settings.place = place.into();
+        for (chosen, shows) in [("silverdale", true), ("atlantis", false)] {
+            state.prefs.settings.place = chosen.into();
             let shapes = drawn(&mut state);
-            for id in ["usa", "wa", "kitsap"] {
-                let title = &laws.rules.iter().find(|r| r.jurisdiction == id).unwrap().title;
-                assert_eq!(has(&shapes, title), shows, "{place}: {title}");
+            for id in ["wa", "kitsap", "silverdale"] {
+                assert_eq!(has(&shapes, &folder(laws, id)), shows, "{chosen}: {id}");
             }
-            assert_eq!(has(&shapes, t("laws.place_none")), !shows, "{place}");
+            assert_eq!(has(&shapes, &first("kitsap")), shows, "{chosen}: the nearest place with laws is laid out");
+            assert_eq!(has(&shapes, t("laws.level_empty")), shows, "{chosen}: a town without a law of its own says so");
+            assert_eq!(has(&shapes, t("laws.place_none")), !shows, "{chosen}");
         }
+    }
+
+    /// WHERE WE ARE AND WHERE WE WANT TO GO ARE NEVER ONE LIST: real laws under their heading, Earth's
+    /// sentence before its first folder and the folders in the file's order; our own base set below, under
+    /// a heading that says it is no law. Each tab shows its one part.
+    #[test]
+    fn the_base_set_stands_apart_from_real_laws() {
+        let laws = crate::gui::laws::install();
+        let earth = laws.jurisdictions.iter().find(|j| j.id == "earth").unwrap();
+        let mut state = GuiState::default();
+        let base = &laws.rules.iter().find(|r| r.is_base()).unwrap().title;
+        let shapes = drawn(&mut state);
+        let mut order = vec![t("laws.real_title").to_string(), folder(laws, "earth"), earth.about.chars().take(40).collect()];
+        order.extend(earth.folders.iter().map(|f| f.name.clone()));
+        order.extend([folder(laws, "usa"), t("laws.base_title").to_string(), base.clone()]);
+        let tops: Vec<f32> = order.iter().map(|words| place(&shapes, words).unwrap_or_else(|| panic!("not on the page: {words}")).top()).collect();
+        assert!(tops.windows(2).all(|w| w[0] < w[1]), "top to bottom: {order:?} {tops:?}");
+        for (tab, real, ours) in [(1, false, true), (2, true, false)] {
+            state.governance.laws_filter_tab = tab;
+            let shapes = drawn(&mut state);
+            assert_eq!((place(&shapes, &folder(laws, "earth")).is_some(), place(&shapes, base).is_some()), (real, ours), "tab {tab}");
+        }
+    }
+
+    /// A search lays out what it found, wherever it is, and leaves out every folder it found nothing in.
+    #[test]
+    fn a_search_opens_the_folders_it_found_something_in() {
+        let laws = crate::gui::laws::install();
+        let mut state = GuiState::default();
+        let rule = laws.rules.iter().find(|r| r.jurisdiction == "kitsap").unwrap();
+        state.governance.laws_search = rule.title.clone();
+        let shapes = drawn(&mut state);
+        assert!(place(&shapes, &rule.summary.chars().take(30).collect::<String>()).is_some(), "{} is laid out, four folders down", rule.title);
+        let earth = laws.jurisdictions.iter().find(|j| j.id == "earth").unwrap();
+        assert!(place(&shapes, &earth.folders[0].name).is_none(), "a folder without it is gone");
+        state.governance.laws_search = "no law says this".into();
+        assert!(place(&drawn(&mut state), t("laws.no_match")).is_some());
     }
 }

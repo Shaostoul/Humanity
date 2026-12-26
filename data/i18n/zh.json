@@ -5220,7 +5220,6 @@
   "laws": {
     "title": "法律与权利",
     "page_title": "法律，HumanityOS",
-    "intro": "你所在地适用的规则，从全人类一层层细到你所在的城镇。规则分两类：HumanityOS 基础规则（我们自己的框架，出自《[[人类公约|humanity_accord]]》）和现实法律（用通俗的话写的摘要，附有出处供你核实）。",
     "disclaimer_fallback": "这只是示例，不是法律本身。条目可能不完整、过时或有错，而且大多数从未经人核对。这不是法律意见。请务必阅读所引用的原文。",
     "location_option": "{{name}}（{{level}}）",
     "location_option_hint": "显示这个地方和它外围更大地区的规则。",
@@ -5252,7 +5251,6 @@
     "loading": "正在加载法律……",
     "no_data": "这个服务器上还没有法律数据。",
     "load_failed": "无法加载法律数据。请刷新试试。",
-    "meta_description": "你所在地适用的规则，从全人类一层层细到你所在的城镇。包括 HumanityOS 基础规则，以及现实法律的通俗摘要，并附出处。",
     "category_label": "类别"
   },
   "building": {
@@ -6263,7 +6261,6 @@
     "fund_work_hint": "打开“捐赠”，如果你愿意，可以在那里捐钱支持这项工作。捐赠从来不是必须的。",
     "shape_rules_hint": "打开“治理”，大家在那里提出新规则，并一起投票决定。",
     "nav_governance_hint": "显示“治理”：大家提出的提案，以及你为提案投票的地方。",
-    "nav_laws_hint": "显示适用于你居住地的规则，从 HumanityOS 一直到你所在的城镇。",
     "nav_donate_hint": "显示支持 HumanityOS 的方式：捐钱，或者捐出你制作的东西。",
     "card_governance_desc": "提出提案、讨论和投票。针对这个服务器的提案留在这里；面向所有人的提案会送达每个服务器。",
     "card_laws_desc": "HumanityOS 的基本规则和现实世界的法律，可按管辖地区筛选。",
@@ -33072,7 +33069,6 @@
     "laws": {
       "title": "b65c95",
       "page_title": "d090b4",
-      "intro": "c3e2a6",
       "disclaimer_fallback": "c4cbf5",
       "location_option": "ffbc46",
       "location_option_hint": "11128b",
@@ -33104,7 +33100,6 @@
       "loading": "207ef0",
       "no_data": "31cca6",
       "load_failed": "0bffcc",
-      "meta_description": "01ad43",
       "category_label": "b3e53e"
     },
     "building": {
@@ -34115,7 +34110,6 @@
       "fund_work_hint": "218e18",
       "shape_rules_hint": "65a3f4",
       "nav_governance_hint": "ffa4b5",
-      "nav_laws_hint": "be807e",
       "nav_donate_hint": "629298",
       "card_governance_desc": "0ace75",
       "card_laws_desc": "a34e89",

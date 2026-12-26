@@ -1,25 +1,43 @@
 //! Location-aware rules ("Laws") loader (v0.496).
 //!
 //! Loads `data/laws/laws.json`: a nested tree of jurisdictions (Humanity ->
-//! Earth -> Country -> State -> County -> Locality) and a flat list of rules
-//! attached to a jurisdiction. Two kinds: `base` (the HumanityOS base set,
+//! Earth -> Country -> State -> County -> Town) and a flat list of rules
+//! attached to a jurisdiction, each in one of its folders. Two kinds: `base` (the HumanityOS base set,
 //! distilled from the Humanity Accord) and `real` (plain-language summaries of
 //! real-world laws, with a source to verify). The point is a SMALL memorable
 //! set, not millions of statutes. Data-driven: add jurisdictions + rules to the
 //! JSON and the app picks them up. See `docs/design/laws.md`.
 
+use std::collections::HashMap;
+
 use humanity_core::data_words::PerLanguage;
+
+/// A folder of rules a place has of its own ("No country may do this"). A place without any keeps its
+/// rules in a folder for each category.
+#[derive(Debug, Clone, serde::Deserialize)]
+pub struct Folder {
+    pub id: String,
+    pub name: String,
+    /// What the rules in it have in common, and how far they bind.
+    #[serde(default)]
+    pub about: String,
+}
 
 /// One jurisdiction node. `parent` is None only for the root (Humanity).
 #[derive(Debug, Clone, serde::Deserialize)]
 pub struct Jurisdiction {
     pub id: String,
     pub name: String,
-    /// Display level ("Country", "State", "Locality", ...). Informational.
+    /// Display level ("Country", "State", "Town", ...). Informational.
     #[serde(default)]
     pub level: String,
     #[serde(default)]
     pub parent: Option<String>,
+    /// One sentence at the top of its rules (Earth: that nobody makes laws for the whole planet).
+    #[serde(default)]
+    pub about: String,
+    #[serde(default)]
+    pub folders: Vec<Folder>,
 }
 
 /// One rule that applies within (and below) its jurisdiction.
@@ -32,6 +50,9 @@ pub struct Rule {
     pub kind: String,
     #[serde(default)]
     pub category: String,
+    /// The id of the folder of its jurisdiction it stands in; empty for the folder of its category.
+    #[serde(default)]
+    pub folder: String,
     pub title: String,
     pub summary: String,
     /// Citation / Accord article (base) or statute + link (real).
@@ -135,34 +156,62 @@ impl Laws {
         chain
     }
 
-    /// `place` when it is one of the places here, else "": a person who chose none, or whose place has
-    /// left the file, is told of none.
+    /// `place` when it is one of the places to choose, else "": a person who chose none, or whose place
+    /// has left the file, is told of none.
     pub fn chosen<'a>(&self, place: &'a str) -> &'a str {
-        if self.jurisdictions.iter().any(|j| j.id == place) { place } else { "" }
+        if self.choices().any(|j| j.id == place) { place } else { "" }
     }
 
-    /// The jurisdiction everybody is in, the root (Humanity): what a page shows while no place is
-    /// chosen. Never a place nobody chose (BUG-NEW: it was the last in the file, Silverdale).
-    pub fn everyone(&self) -> &str {
+    /// The places a person can choose: a country and everything inside it. Everyone shares the root
+    /// (Humanity) and Earth, so neither is a choice: Earth is what not choosing shows.
+    pub fn choices(&self) -> impl Iterator<Item = &Jurisdiction> {
+        self.jurisdictions.iter().filter(|j| self.path_to_root(&j.id).len() > 2)
+    }
+
+    /// The root (Humanity): our own base set is its rules, and Earth stands inside it.
+    fn root(&self) -> &str {
         self.jurisdictions.iter().find(|j| j.parent.is_none()).map_or("", |j| j.id.as_str())
     }
 
-    /// All rules that apply at `location` = every rule attached to a
-    /// jurisdiction in its path to the root. Ordered BROADEST first (Humanity)
-    /// down to the most local, which reads naturally ("these apply to everyone,
-    /// then these where you live").
-    pub fn applicable_rules<'a>(&'a self, location: &str) -> Vec<&'a Rule> {
-        let mut path = self.path_to_root(location);
-        path.reverse(); // root (Humanity) first
-        let mut out = Vec::new();
-        for jid in &path {
-            for r in &self.rules {
-                if &r.jurisdiction == jid {
-                    out.push(r);
-                }
+    /// The real laws `keep` lets through, in the folders the page draws: Earth, the countries in it, the
+    /// states in those, down to a town. Nothing here names a place: a country added to the file is a
+    /// folder in Earth.
+    pub fn nest<'a>(&'a self, keep: impl Fn(&Rule) -> bool) -> Nest<'a> {
+        let mut nest = Nest { laws: self, rules: HashMap::new(), inside: HashMap::new(), count: HashMap::new() };
+        let mut parent = HashMap::new();
+        for j in &self.jurisdictions {
+            if let Some(p) = j.parent.as_deref() {
+                parent.insert(j.id.as_str(), p);
+                nest.inside.entry(p).or_default().push(j);
             }
         }
-        out
+        for places in nest.inside.values_mut() {
+            places.sort_by_key(|j| j.name.to_lowercase());
+        }
+        for r in self.rules.iter().filter(|r| !r.is_base() && keep(r)) {
+            nest.rules.entry(r.jurisdiction.as_str()).or_default().push(r);
+            let mut at = Some(r.jurisdiction.as_str());
+            for _ in 0..32 {
+                let Some(id) = at else { break };
+                *nest.count.entry(id).or_default() += 1;
+                at = parent.get(id).copied();
+            }
+        }
+        nest
+    }
+
+    /// The levels that stand open when the page does: Earth, and every level down to the chosen place.
+    pub fn open_levels(&self, place: &str) -> Vec<String> {
+        match self.chosen(place) {
+            "" => self.jurisdictions.iter().filter(|j| j.parent.as_deref() == Some(self.root())).map(|j| j.id.clone()).collect(),
+            place => self.path_to_root(place),
+        }
+    }
+
+    /// The level whose folders stand open with it, the nearest to the person that has a law written down.
+    /// The larger places around it show their folders closed.
+    pub fn nearest_with_laws(&self, place: &str) -> String {
+        self.open_levels(place).into_iter().find(|id| self.rules.iter().any(|r| &r.jurisdiction == id && !r.is_base())).unwrap_or_default()
     }
 
     pub fn jurisdiction_name(&self, id: &str) -> String {
@@ -181,6 +230,55 @@ impl Laws {
             .map(|id| self.jurisdiction_name(id).to_string())
             .collect::<Vec<_>>()
             .join(", ")
+    }
+}
+
+/// One folder of rules, drawn.
+pub struct RuleFolder<'a> {
+    pub name: &'a str,
+    pub about: &'a str,
+    pub rules: Vec<&'a Rule>,
+}
+
+/// The real laws a page shows, by place ([`Laws::nest`]).
+pub struct Nest<'a> {
+    laws: &'a Laws,
+    rules: HashMap<&'a str, Vec<&'a Rule>>,
+    inside: HashMap<&'a str, Vec<&'a Jurisdiction>>,
+    count: HashMap<&'a str, usize>,
+}
+
+impl<'a> Nest<'a> {
+    /// The places directly inside `place`, A to Z.
+    pub fn inside(&self, place: &str) -> &[&'a Jurisdiction] {
+        self.inside.get(place).map(Vec::as_slice).unwrap_or(&[])
+    }
+
+    /// The outermost folders: Earth.
+    pub fn top(&self) -> &[&'a Jurisdiction] {
+        self.inside(self.laws.root())
+    }
+
+    /// How many rules `place` holds, its own and those of every place inside it.
+    pub fn count(&self, place: &str) -> usize {
+        self.count.get(place).copied().unwrap_or(0)
+    }
+
+    /// The folders of `place` that hold a rule: its own in the file's order, then one for each category
+    /// in the file's order. No rule is left out: one whose category is not in the list has its folder last.
+    pub fn folders(&self, place: &'a Jurisdiction) -> Vec<RuleFolder<'a>> {
+        let own = place.folders.iter().map(|f| RuleFolder { name: &f.name, about: &f.about, rules: Vec::new() });
+        let categories = self.laws.categories.iter().map(|c| RuleFolder { name: c, about: "", rules: Vec::new() });
+        let mut out: Vec<RuleFolder> = own.chain(categories).collect();
+        for r in self.rules.get(place.id.as_str()).into_iter().flatten().copied() {
+            let at = place.folders.iter().position(|f| f.id == r.folder).or_else(|| out.iter().skip(place.folders.len()).position(|f| f.name == r.category).map(|i| i + place.folders.len()));
+            match at {
+                Some(i) => out[i].rules.push(r),
+                None => out.push(RuleFolder { name: &r.category, about: "", rules: vec![r] }),
+            }
+        }
+        out.retain(|f| !f.rules.is_empty());
+        out
     }
 }
 
@@ -294,15 +392,18 @@ mod tests {
             "disclaimer":"d",
             "jurisdictions":[
                 {"id":"humanity","name":"Humanity","parent":null},
-                {"id":"earth","name":"Earth","parent":"humanity"},
+                {"id":"earth","name":"Earth","parent":"humanity","folders":[{"id":"signed","name":"Signed"},{"id":"empty","name":"Empty"}]},
                 {"id":"usa","name":"United States","parent":"earth"},
                 {"id":"wa","name":"Washington","parent":"usa"},
-                {"id":"silverdale","name":"Silverdale","parent":"wa"}
+                {"id":"silverdale","name":"Silverdale","parent":"wa"},
+                {"id":"albania","name":"Albania","parent":"earth"}
             ],
             "categories":["Rights"],
             "rules":[
                 {"id":"h1","jurisdiction":"humanity","kind":"base","title":"H","summary":"s"},
-                {"id":"u1","jurisdiction":"usa","kind":"real","title":"U","summary":"s"},
+                {"id":"e1","jurisdiction":"earth","kind":"real","category":"Rights","title":"E1","summary":"s"},
+                {"id":"e2","jurisdiction":"earth","kind":"real","category":"Rights","folder":"signed","title":"E2","summary":"s"},
+                {"id":"u1","jurisdiction":"usa","kind":"real","category":"Unlisted","title":"U","summary":"s"},
                 {"id":"w1","jurisdiction":"wa","kind":"real","title":"W","summary":"s"},
                 {"id":"x1","jurisdiction":"other","kind":"real","title":"X","summary":"s"}
             ]
@@ -318,13 +419,73 @@ mod tests {
         assert!(l.path_to_root("nonexistent").is_empty());
     }
 
+    /// Folders in folders: Earth, the countries in it A to Z, down to a town, each saying how many laws it
+    /// holds with everything inside it. Our own base set is no law, so it is in none of them.
     #[test]
-    fn applicable_is_broad_to_local_and_excludes_others() {
+    fn real_laws_nest_from_earth_down() {
         let l = fixture();
-        let ids: Vec<&str> = l.applicable_rules("wa").iter().map(|r| r.id.as_str()).collect();
-        // Humanity rule first, then USA, then WA. The unrelated "x1" (jurisdiction
-        // "other", not in the path) is excluded.
-        assert_eq!(ids, vec!["h1", "u1", "w1"]);
+        let nest = l.nest(|_| true);
+        let names = |v: &[&Jurisdiction]| v.iter().map(|j| j.id.clone()).collect::<Vec<_>>();
+        assert_eq!(names(nest.top()), ["earth"]);
+        assert_eq!(names(nest.inside("earth")), ["albania", "usa"], "A to Z, whatever the order in the file");
+        assert_eq!(["earth", "albania", "usa", "wa", "silverdale"].map(|p| nest.count(p)), [4, 0, 2, 1, 0]);
+        assert_eq!(l.nest(|r| r.title == "W").count("earth"), 1, "what the page's filters let through");
+
+        let folders = |id: &str| nest.folders(l.jurisdictions.iter().find(|j| j.id == id).unwrap()).into_iter().map(|f| (f.name.to_string(), f.rules.iter().map(|r| r.id.as_str()).collect::<Vec<_>>().join(" "))).collect::<Vec<_>>();
+        let pair = |a: &str, b: &str| (a.to_string(), b.to_string());
+        assert_eq!(folders("earth"), [pair("Signed", "e2"), pair("Rights", "e1")], "its own folders first, then the categories; an empty one is not shown");
+        assert_eq!(folders("usa"), [pair("Unlisted", "u1")], "a rule whose category is not in the list still has a folder");
+    }
+
+    /// Nobody is in a place they did not choose (BUG-NEW): without one the page opens on Earth. Earth is
+    /// no choice, for everyone is on it.
+    #[test]
+    fn it_opens_on_earth_until_a_place_is_chosen() {
+        let l = fixture();
+        assert_eq!(l.choices().map(|j| j.id.as_str()).collect::<Vec<_>>(), ["usa", "wa", "silverdale", "albania"]);
+        for none in ["", "earth", "humanity", "atlantis"] {
+            assert_eq!(l.chosen(none), "", "{none}");
+            assert_eq!(l.open_levels(none), ["earth"], "{none}");
+            assert_eq!(l.nearest_with_laws(none), "earth", "{none}");
+        }
+        assert_eq!(l.open_levels("silverdale"), ["silverdale", "wa", "usa", "earth", "humanity"]);
+        assert_eq!(l.nearest_with_laws("silverdale"), "wa", "the town has none of its own written down");
+        assert_eq!(l.nearest_with_laws("albania"), "earth");
+    }
+
+    /// EARTH, AS SHIPPED (docs/reference/findings/2026-12-25-what-earth-law-is.md): three folders, because
+    /// what no country may do, what countries signed and what the world declared weigh differently. Every
+    /// rule names its source and the day it was read, and every treaty how many joined and when.
+    #[test]
+    fn earth_says_what_it_is_and_where_each_rule_comes_from() {
+        let bytes = std::fs::read(std::path::Path::new(env!("HUMANITY_REPO_ROOT")).join("data/laws/laws.json")).expect("shipped laws.json is readable");
+        let f: LawsFile = serde_json::from_slice(&bytes).expect("shipped laws.json parses");
+        let l = Laws { disclaimer: f.disclaimer, jurisdictions: f.jurisdictions, categories: f.categories, rules: f.rules };
+        let nest = l.nest(|_| true);
+        let earth = nest.top()[0];
+        assert!(earth.about.contains("Nobody makes laws for the whole planet") && earth.about.contains("governments"), "{}", earth.about);
+        let folders = nest.folders(earth);
+        assert_eq!(folders.iter().map(|f| (f.name, f.rules.len())).collect::<Vec<_>>(), [("No country may do this", 8), ("Almost every country has signed this", 3), ("The world has declared this", 1)]);
+        for f in &folders {
+            assert!(!f.about.is_empty(), "{} says how far it binds", f.name);
+            for r in &f.rules {
+                assert!(r.source.contains("https://"), "{} names a source to open", r.id);
+                assert!(r.verified.as_ref().is_some_and(|v| v.on.len() == 10), "{} says when it was read", r.id);
+            }
+        }
+        for r in &folders[1].rules {
+            assert!(r.summary.contains(" have joined") && r.summary.contains("(counted on ") && r.summary.contains(" 2026)"), "{}: how many joined, and when: {}", r.id, r.summary);
+        }
+        assert!(folders[2].rules[0].summary.contains("It isn't a treaty, but parts of it bind"), "{}", folders[2].rules[0].summary);
+        // And the file is whole: every place stands in another, every rule in a place, every folder is one of its place's.
+        for j in l.jurisdictions.iter().filter(|j| j.id != l.root()) {
+            assert_eq!(l.path_to_root(&j.id).last().map(String::as_str), Some(l.root()), "{} stands in nothing", j.id);
+        }
+        for r in &l.rules {
+            let place = l.jurisdictions.iter().find(|j| j.id == r.jurisdiction).unwrap_or_else(|| panic!("{} is in no place", r.id));
+            assert!(r.folder.is_empty() || place.folders.iter().any(|f| f.id == r.folder), "{} is in a folder {} does not have", r.id, place.id);
+            assert!(l.categories.contains(&r.category), "{} has a category that is not in the list", r.id);
+        }
     }
 
     #[test]

@@ -5,11 +5,11 @@
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <title data-i18n="laws.page_title">Laws, HumanityOS</title>
   <!-- page-meta: written by scripts/gen-page-meta.js from data/site/page_meta.json and data/i18n/en.json; edit those, not these lines -->
-  <meta name="description" data-i18n-content="laws.meta_description" content="The rules that apply where you live, nested from Humanity down to your town. HumanityOS base set plus plain-language summaries of real laws with sources.">
+  <meta name="description" data-i18n-content="laws.meta_description" content="The rules that apply where you live, from the whole Earth down to your town: plain-language summaries of real laws with sources, and apart from them the HumanityOS base set.">
   <meta property="og:type" content="website">
   <meta property="og:site_name" content="HumanityOS">
   <meta property="og:title" data-i18n-content="laws.page_title" content="Laws, HumanityOS">
-  <meta property="og:description" data-i18n-content="laws.meta_description" content="The rules that apply where you live, nested from Humanity down to your town. HumanityOS base set plus plain-language summaries of real laws with sources.">
+  <meta property="og:description" data-i18n-content="laws.meta_description" content="The rules that apply where you live, from the whole Earth down to your town: plain-language summaries of real laws with sources, and apart from them the HumanityOS base set.">
   <meta property="og:url" content="https://united-humanity.us/laws">
   <meta property="og:image" content="https://united-humanity.us/shared/social/og-banner.png">
   <meta property="og:image:width" content="1200">
@@ -36,6 +36,11 @@
     .laws-search label { font-size: var(--text-sm); color: var(--text-secondary); }
     .laws-search .hos-text { flex: 0 1 280px; min-width: 0; }
     #page-app .jur-header { margin: var(--space-sm) 0 0; font-size: var(--text-base); }
+    .laws-real { margin-bottom: var(--space-md); }
+    .laws-base .jur-header { margin-top: 0; }
+    #page-app .law-about, #page-app .law-note { margin: 0 0 var(--space-xs); font-size: var(--text-sm); color: var(--text-secondary); }
+    #page-app .law-note { color: var(--text-muted); }
+    .law-level > summary, .law-folder > summary { color: var(--text); }
     /* A rule's row: the kind, the category, the title whole, then its summary on what is left of the line. */
     .law-row > summary { flex-wrap: nowrap; }
     /* laws.rs kind_chip: the word in its colour in an outline of the same colour. */
@@ -48,7 +53,7 @@
     .law-detail { padding-top: var(--space-xs); padding-bottom: var(--space-xs); color: var(--text-secondary); }
     #page-app .law-detail p { margin: 0; }
     .law-detail .law-gated { color: var(--text); }
-    #page-app .law-detail .law-small { margin-top: var(--space-xs); font-size: var(--text-sm); color: var(--text-muted); }
+    #page-app .law-detail .law-small { margin-top: var(--space-xs); overflow-wrap: anywhere; font-size: var(--text-sm); color: var(--text-muted); }
     .laws-empty { margin: var(--space-md) 0 0; color: var(--text-muted); }
     /* A narrow screen has no room beside a title: the row takes two lines, the summary the second. */
     @media (max-width: 700px) {
@@ -73,7 +78,7 @@
 
   <main id="page-app" class="hos-page dense column">
     <h1 data-i18n="laws.title">Laws and rights</h1>
-    <p class="laws-intro" data-i18n="laws.intro">The rules that apply where you live, nested from Humanity down to your town. Two kinds: the HumanityOS base set (our framework, from the <span data-term="humanity_accord">Humanity Accord</span>) and real laws (plain-language summaries with a source to verify).</p>
+    <p class="laws-intro" data-i18n="laws.intro">The rules that apply where you live, in folders: the whole Earth, then your country, down to your town. Each is a short summary in plain words, with a source to check. Apart from them stands the HumanityOS base set, the rules we want to reach (our framework, from the <span data-term="humanity_accord">Humanity Accord</span>).</p>
 
     <!-- Deliberately NOT hidden and NOT empty. This element used to be blank
          until the JSON fetch resolved, so a slow or failed load could show law

@@ -11,9 +11,11 @@
 > expansion was not checked.
 >
 > **Checked against the code 2026-12-25:** the place is one saved setting shared with How-to, chosen by
-> the person and kept on their device ([how-to.md](how-to.md), "Variants and places"). Until they choose, the
-> page says so and shows the rules everyone shares (`Laws::everyone`, the root of the tree); it opened on
-> the last place in the file, Silverdale, for everybody (BUG-NEW).
+> the person and kept on their device ([how-to.md](how-to.md), "Variants and places"). It opened on the last
+> place in the file, Silverdale, for everybody (BUG-NEW). Until they choose, the page says so and opens on
+> **Earth** (operator, 2026-12-25: "I guess we should default to Earth laws?"), built that day: folders inside
+> folders from Earth down, and our own base set apart from them. What Earth can say, and why in three folders:
+> [the finding](../reference/findings/2026-12-25-what-earth-law-is.md).
 
 ## The problem
 
@@ -35,10 +37,19 @@ jurisdiction tree:
   the Humanity Accord. This is the top of the nest (it applies to all of
   Humanity) and is the same everywhere.
 
-You are located at a leaf of the tree (for example Silverdale, Washington, USA,
-Earth, Humanity), and you see the **union** of every level above you: the base
-set first, then country, state, and local rules. That mirrors how rules actually
-stack in real life.
+The real laws are folders inside folders, the way they stack in real life: Earth,
+the countries in it, their states, counties and towns. Whoever has chosen no place
+sees Earth open and can open the next folder down; whoever chose one sees every
+level open down to theirs, with the nearest place's rules laid out. The base set is
+no law, so it stands apart from them, below, under a heading of its own.
+
+**Earth** has three folders, because they weigh differently: "No country may do
+this" (the eight norms on the UN International Law Commission's list), "Almost
+every country has signed this" (treaties, each with how many have joined and the
+day that was counted) and "The world has declared this" (the Universal
+Declaration of Human Rights, which is no treaty). One sentence comes first:
+nobody makes laws for the whole planet, and these mostly bind governments. A
+treaty nobody here has read stays off the page; the finding lists them.
 
 ## Data model (`data/laws/laws.json`)
 
@@ -46,9 +57,14 @@ Data-driven per the infinite-of-X rule: jurisdictions and rules are data, not
 code. Anyone can add a jurisdiction or a rule and the app picks it up
 (hot-reloadable).
 
-- `jurisdictions[]`: `{ id, name, level, parent }`. A tree by `parent` (the root,
-  Humanity, has `parent: null`).
-- `rules[]`: `{ id, jurisdiction, kind, category, title, summary, source, tags }`.
+- `jurisdictions[]`: `{ id, name, level, parent, about?, folders? }`. A tree by `parent` (the root,
+  Humanity, has `parent: null`). A country is a row whose parent is `earth`; nothing in the code names a
+  place. `about` is one sentence at the top of a place's rules, and `folders` (`{ id, name, about }`) are
+  folders of its own.
+- `rules[]`: `{ id, jurisdiction, folder?, kind, category, title, summary, source, tags, verified }`.
+  - `folder`: one of its place's own folders. Without it a rule stands in the folder of its category.
+  - `verified`: `{ on, by, human_reviewed }`, the day its source was read. A rule without it says that
+    nobody ever checked it.
   - `kind`: `"base"` (our framework) or `"real"` (a real-world law summary).
   - `summary`: the condensed, plain-language version (the memorable part).
   - `source`: the Accord article (base) or the statute citation / link (real).
@@ -56,16 +72,19 @@ code. Anyone can add a jurisdiction or a rule and the app picks it up
   advice**; real laws change and vary, so always verify with the source.
 
 The loader (`src/gui/laws.rs`) caches the file and exposes:
-`path_to_root(location)` (the chain up to Humanity), `applicable_rules(location)`
-(every rule on that chain, broadest first), and `location_breadcrumb(location)`.
+`path_to_root(location)` (the chain up to Humanity), `nest(keep)` (the real laws the page's
+filters let through, by place, with each place's folders and count), `open_levels(place)` and
+`nearest_with_laws(place)` (which folders stand open), `choices()` (the places the picker offers) and
+`location_breadcrumb(location)`. `web/shared/laws-logic.js` is its twin.
 
 ## UI
 
 `src/gui/pages/laws.rs` (`GuiPage::Laws`, reached from the Humanity hub's "Laws"
-section): the place picker (shared with How-to), the breadcrumb, a kind filter (All / base / real), a
-search box, and the applicable rules grouped under each jurisdiction with a
-BASE/REAL badge, the summary, and the source. Rendered headlessly in the UI
-snapshot tests (`tests/snapshots/laws_page.png`).
+section): the place picker (shared with How-to), the breadcrumb, a kind filter (All / base / real),
+categories, a search box, then the folders with how many rules each holds, and the base set in a card
+below. A rule is a row with a BASE/REAL badge that opens into its summary, its source and the day it was
+checked. A search or a category lays out what it found and leaves the empty folders out. Drawn by
+`just snapshot laws_page` (100%, 200%, and with a town chosen).
 
 ## Principles + cautions
 

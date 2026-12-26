@@ -14,8 +14,8 @@ use crate::gui::laws::Laws;
 use crate::gui::theme::Theme;
 use crate::gui::widgets::Hint;
 
-/// The picker: the list, "Not chosen" first, and what becomes of the choice. Everyone shares the root
-/// (Humanity), so it is not offered: that is what not choosing shows. True when the choice changed, for
+/// The picker: the list, "Not chosen" first, and what becomes of the choice. Everyone is on Earth, so it
+/// is not offered: Laws opens on it when nothing is chosen. True when the choice changed, for
 /// the page to keep it (`settings_dirty`).
 pub fn show(ui: &mut Ui, theme: &Theme, laws: &Laws, place: &mut String) -> bool {
     let was = laws.chosen(place).to_string();
@@ -27,7 +27,7 @@ pub fn show(ui: &mut Ui, theme: &Theme, laws: &Laws, place: &mut String) -> bool
             .selected_text(shown)
             .show_ui(ui, |ui| {
                 ui.selectable_value(&mut now, String::new(), t("place.not_chosen")).hint("place.hint");
-                for j in laws.jurisdictions.iter().filter(|j| j.parent.is_some()) {
+                for j in laws.choices() {
                     ui.selectable_value(&mut now, j.id.clone(), tf("laws.location_option", &[("name", &j.name), ("level", &j.level)])).hint("laws.location_option_hint");
                 }
             })

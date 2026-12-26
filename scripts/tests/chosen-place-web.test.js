@@ -4,7 +4,9 @@
 // Public Health District" with that office's telephone number to every reader in the world, and Laws opened on
 // Silverdale's rules: both took the first place in the data for the reader's own. Now one saved place
 // (web/shared/place.js, the app's src/gui/widgets/place_picker.rs) serves both pages, and until a reader
-// chooses, How-to names the kind of office and how to find it, and Laws shows the rules everyone shares.
+// chooses, How-to names the kind of office and how to find it, and Laws opens on Earth: what no country may
+// do, what almost every country has signed and what the world has declared, the countries closed below them
+// (operator, 2026-12-25: "I guess we should default to Earth laws?").
 //
 // Seen red 2026-12-25 on the website before it (HOS_WEB_DIR and its own index.json): every test here.
 //
@@ -28,9 +30,11 @@ const t = (key, vars) => Object.entries(vars || {}).reduce((s, [k, v]) => s.spli
 const i18n = { t, hint: () => {}, madeBy: () => null, texts: (_, j) => Promise.resolve(j) };
 const settle = () => new Promise((r) => setTimeout(r, 0));
 
-/** What a reader sees without opening a list: the text, less the choices of a closed drop-down. */
+/** What a reader sees without opening anything: the text, less the choices of a closed drop-down and
+    what a closed folder holds. */
 function seen(el) {
   if (el.nodeType === 3) return el.textContent;
+  if (el.tagName === 'DETAILS' && !el.open) return seen(el.childNodes[0]);
   return el.tagName === 'SELECT' ? '' : el.childNodes.map(seen).join(' ');
 }
 const all = (el) => el.children.flatMap((c) => [c, ...all(c)]);
@@ -90,29 +94,64 @@ test('somebody who chose Silverdale, or its county, sees the Kitsap office; the 
 });
 
 /** Laws as the browser runs it: laws-app.js over the ids of laws.html, on the stand-in document. */
-async function laws(storage) {
+async function laws(storage, file = LAWS) {
   const doc = H.fakeDocument(), ids = [...fs.readFileSync(path.join(WEB, 'pages', 'laws.html'), 'utf8').matchAll(/<(\w+)[^>]* id="(laws-[\w-]+)"/g)];
   const el = {};
   for (const [, tag, id] of ids) { el[id] = doc.createElement(tag); el[id].setAttribute('id', id); doc.body.appendChild(el[id]); }
   doc.getElementById = (id) => el[id] || null;
   const window = { hosLawsLogic: web('shared', 'laws-logic.js'), hosPlace: web('shared', 'place.js'), i18n };
-  const fetch = () => Promise.resolve({ ok: true, json: () => Promise.resolve(LAWS) });
+  const fetch = () => Promise.resolve({ ok: true, json: () => Promise.resolve(file) });
   new Function('window', 'document', 'localStorage', 'i18n', 'fetch', fs.readFileSync(path.join(WEB, 'pages', 'laws-app.js'), 'utf8'))(window, doc, storage, i18n, fetch);
   await settle(); await settle();
   const where = () => all(doc.body).filter((e) => e.tagName === 'SELECT')[0];
-  return { text: () => seen(doc.body), where, choose: (to) => { const s = where(); s.value = to; s.dispatch('change'); } };
+  return { text: () => seen(doc.body), all: () => all(doc.body), where, choose: (to) => { const s = where(); s.value = to; s.dispatch('change'); } };
 }
 
-test('Laws opens on the rules everyone shares, and the place chosen there is the one How-to reads', async () => {
+const LAWS_OF = (id) => LAWS.rules.filter((r) => r.jurisdiction === id).map((r) => r.title);
+const EARTH = LAWS.jurisdictions.find((j) => j.id === 'earth');
+const inOrder = (text, words) => words.reduce((at, w) => { const next = text.indexOf(w, at + 1); assert.ok(next > at, '"' + w + '" on the page, after what comes before it'); return next; }, -1);
+
+// Seen red 2026-12-25 on the page before it (HOS_WEB_DIR), which showed our own base set and no law at all.
+test('Laws opens on Earth and its three folders, and the place chosen there is the one How-to reads', async () => {
   const storage = H.fakeStorage();
   const page = await laws(storage);
-  const local = LAWS.rules.filter((r) => r.jurisdiction !== 'humanity').map((r) => r.title), base = LAWS.rules.filter((r) => r.jurisdiction === 'humanity').map((r) => r.title);
-  assert.deepEqual(local.filter((title) => page.text().includes(title)), [], 'no country, state or town of theirs before they choose');
-  for (const title of base) assert.ok(page.text().includes(title), 'the rules everyone shares: ' + title);
+  assert.ok(EARTH.about && EARTH.folders.length === 3, 'the data has Earth say what it is, and three folders');
+  inOrder(page.text(), [t('laws.place_none'), t('laws.real_title'), 'Earth (Planet)', EARTH.about, ...EARTH.folders.flatMap((f) => [f.name, f.about]), 'United States (Country)']);
+  for (const title of LAWS_OF('earth')) assert.ok(page.text().includes(title), "one of Earth's own: " + title);
+  const local = ['usa', 'wa', 'kitsap'].flatMap(LAWS_OF);
+  assert.deepEqual(local.filter((title) => page.text().includes(title)), [], 'no country, state or town is theirs before they choose');
   assert.equal(page.where().value, '', 'and the list stands at Not chosen');
   page.choose('silverdale');
-  assert.ok(local.every((title) => page.text().includes(title)), 'then every rule of the place chosen');
+  for (const place of ['United States (Country)', 'Washington (State)', 'Kitsap County (County)', 'Silverdale (Town)']) assert.ok(page.text().includes(place), 'then every level down to the place chosen: ' + place);
+  for (const title of LAWS_OF('kitsap')) assert.ok(page.text().includes(title), 'the nearest place with laws is laid out: ' + title);
+  assert.ok(page.text().includes(t('laws.level_empty')), 'a town with no law of its own written down says so');
   assert.ok(seen((await howTo('boil_water_safe', storage)).box()).includes('Kitsap Public Health District'), 'one place for both pages');
+});
+
+// Seen red 2026-12-25 on the page before it, which had one list for both.
+test('where we want to go stands apart from where we are, under a heading that says it is no law', async () => {
+  const page = await laws(H.fakeStorage());
+  const part = (cls) => page.all().find((e) => e.className.split(' ').includes(cls));
+  const real = part('laws-real'), base = part('laws-base');
+  assert.ok(real && base, 'two parts');
+  assert.ok(seen(base).startsWith(t('laws.base_title')) && seen(base).includes(t('laws.base_about')), seen(base).slice(0, 200));
+  for (const title of LAWS_OF('humanity')) assert.ok(seen(base).includes(title) && !seen(real).includes(title), title);
+  assert.ok(seen(real).startsWith(t('laws.real_title')) && !seen(base).includes('Earth (Planet)'));
+});
+
+test('every rule is in one folder, and a country added to the file is a folder in Earth without any code', async () => {
+  const page = await laws(H.fakeStorage());
+  page.all().filter((e) => e.tagName === 'DETAILS').forEach((e) => { e.open = true; });
+  const rows = page.all().filter((e) => e.className === 'law-title').map((e) => e.textContent);
+  assert.deepEqual(rows.slice().sort(), LAWS.rules.map((r) => r.title).sort(), 'every rule once');
+  const count = LAWS.rules.filter((r) => r.jurisdiction !== 'humanity').length;
+  assert.ok(page.text().includes(t('laws.place_count', { name: 'Earth', level: 'Planet', count })), 'Earth counts everything inside it');
+
+  const more = { ...LAWS, jurisdictions: [...LAWS.jurisdictions, { id: 'albania', name: 'Albania', level: 'Country', parent: 'earth' }], rules: [...LAWS.rules, { id: 'x', jurisdiction: 'albania', kind: 'real', category: 'Rights', title: 'A law of Albania', summary: 's' }] };
+  const wider = await laws(H.fakeStorage(), more);
+  inOrder(wider.text(), ['Earth (Planet)', 'Albania (Country): 1', 'United States (Country)']);
+  wider.choose('albania');
+  assert.ok(wider.text().includes('A law of Albania'));
 });
 
 test('a kept place that has left the list counts as none chosen', async () => {

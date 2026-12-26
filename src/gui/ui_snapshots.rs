@@ -3022,10 +3022,15 @@ fn snapshot_theme_icon_looks() {
 
 #[test]
     #[ignore = "GPU snapshot; run via `just snapshots`"]
-    fn snapshot_laws_page() {
-    render_page_png("laws_page", 1400, 1400, |ctx, theme, state| {
-        crate::gui::pages::laws::draw(ctx, theme, state);
-    });
+fn snapshot_laws_page() {
+    // As it opens for somebody who chose no place, on Earth, on a large screen as it comes and with
+    // everything twice the size; then with a town chosen.
+    for (name, percent, place) in [("laws_page_100", 100.0, ""), ("laws_page_200", 200.0, ""), ("laws_page_town", 100.0, "silverdale")] {
+        render_page_png_at(name, 2560, 1440, percent, |ctx, theme, state| {
+            state.prefs.settings.place = place.into();
+            crate::gui::pages::laws::draw(ctx, theme, state);
+        });
+    }
 }
 
 /// The How-to page (2026-10-23, docs/design/how-to.md increment 1): Test the seals on home-canned

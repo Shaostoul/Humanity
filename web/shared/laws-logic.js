@@ -7,12 +7,11 @@
  *
  *   - pathToRoot walks location -> parent -> ... -> root (Humanity),
  *     guards against cycles (max 32 hops), unknown id yields [].
- *   - applicableRules returns every rule attached to a jurisdiction in the
- *     path, ordered BROADEST first (Humanity) down to the most local, and
- *     preserves the data file's rule order within each jurisdiction.
+ *   - nest is the real laws in folders inside folders: Earth, the countries in
+ *     it, down to a town, each with its own folders of rules and the count of
+ *     everything inside it; openLevels and nearestWithLaws say which stand open.
  *   - locationBreadcrumb is most-local first, joined with ", ".
- *   - Filters: kind tab (0=All, 1=base, 2=real), one category ("" = all),
- *     free-text search over "title summary category tags" lowercased.
+ *   - Filters: one category ("" = all), free-text search over "title summary category tags" lowercased.
  *
  * Loaded by web/pages/laws.html in the browser (window.hosLawsLogic) and by
  * node test scripts via require() so the logic is verifiable headlessly.
@@ -53,25 +52,6 @@
     return null;
   }
 
-  /**
-   * All rules that apply at `location`: every rule attached to a jurisdiction
-   * in its path to the root, ordered BROADEST (Humanity) first down to the
-   * most local. Mirrors Laws::applicable_rules exactly, including preserving
-   * the data file's rule order inside each jurisdiction.
-   */
-  function applicableRules(data, location) {
-    var path = pathToRoot(data.jurisdictions || [], location);
-    path.reverse(); // root (Humanity) first
-    var out = [];
-    var rules = data.rules || [];
-    for (var p = 0; p < path.length; p++) {
-      for (var r = 0; r < rules.length; r++) {
-        if (rules[r] && rules[r].jurisdiction === path[p]) out.push(rules[r]);
-      }
-    }
-    return out;
-  }
-
   /** Display name for a jurisdiction id; falls back to the id itself. */
   function jurisdictionName(jurisdictions, id) {
     var j = findJurisdiction(jurisdictions, id);
@@ -98,15 +78,11 @@
 
   /**
    * One rule against the page filters. Mirrors the native draw loop:
-   *   kindTab: 0 = All, 1 = HumanityOS base only, 2 = Real laws only.
    *   category: exact match against rule.category; "" = all categories.
    *   search: lowercased substring over "title summary category tags".
    */
   function matchesFilters(rule, opts) {
     var o = opts || {};
-    var kindTab = o.kindTab | 0;
-    if (kindTab === 1 && !isBase(rule)) return false;
-    if (kindTab === 2 && isBase(rule)) return false;
     var category = o.category || '';
     if (category !== '' && (rule.category || '') !== category) return false;
     var q = String(o.search || '').trim().toLowerCase();
@@ -122,34 +98,82 @@
     return true;
   }
 
-  /** Convenience: applicableRules + matchesFilters in one call. */
-  function filterRules(data, location, opts) {
-    var rules = applicableRules(data, location);
-    var out = [];
-    for (var i = 0; i < rules.length; i++) {
-      if (matchesFilters(rules[i], opts)) out.push(rules[i]);
-    }
-    return out;
+  /** The root (Humanity): our own base set is its rules, and Earth stands inside it. */
+  function rootOf(places) {
+    var root = (places || []).filter(function (j) { return !j.parent; })[0];
+    return root ? root.id : '';
+  }
+
+  /** The places a person can choose: a country and everything inside it. Everyone is on Earth, so it is no
+      choice: it is what not choosing shows. Mirrors Laws::choices. */
+  function choices(places) {
+    return (places || []).filter(function (j) { return pathToRoot(places, j.id).length > 2; });
+  }
+
+  /** The levels that stand open when the page does: Earth, or every level from the chosen place up. */
+  function openLevels(data, place) {
+    var places = data.jurisdictions || [];
+    if (place) return pathToRoot(places, place);
+    var root = rootOf(places);
+    return places.filter(function (j) { return j.parent === root; }).map(function (j) { return j.id; });
+  }
+
+  /** The level whose folders stand open with it: the nearest to the person that has a law written down. */
+  function nearestWithLaws(data, place) {
+    var has = {};
+    (data.rules || []).forEach(function (r) { if (!isBase(r)) has[r.jurisdiction] = true; });
+    return openLevels(data, place).filter(function (id) { return has[id]; })[0] || '';
   }
 
   /**
-   * The jurisdiction everybody is in, the root (Humanity): what a page shows while
-   * no place is chosen. Never a place nobody chose. Mirrors Laws::everyone.
+   * The real laws `opts` lets through (matchesFilters), in folders inside folders. Mirrors Laws::nest and
+   * Nest: `top` and each level's `inside` are levels { id, name, level, about, count, folders, inside },
+   * places A to Z; `folders` are { name, about, rules }, the place's own in the file's order, then one for
+   * each category in the file's order, none of them empty.
    */
-  function everyone(data) {
-    var root = ((data && data.jurisdictions) || []).filter(function (j) { return !j.parent; })[0];
-    return root ? root.id : '';
+  function nest(data, opts) {
+    var places = data.jurisdictions || [], rules = {}, inside = {};
+    places.forEach(function (j) { if (j.parent) (inside[j.parent] = inside[j.parent] || []).push(j); });
+    (data.rules || []).forEach(function (r) {
+      if (!isBase(r) && matchesFilters(r, opts)) (rules[r.jurisdiction] = rules[r.jurisdiction] || []).push(r);
+    });
+    function folders(j) {
+      var own = (j.folders || []).map(function (f) { return { id: f.id, name: f.name, about: f.about || '', rules: [] }; });
+      var out = own.concat((data.categories || []).map(function (c) { return { name: c, about: '', rules: [] }; }));
+      (rules[j.id] || []).forEach(function (r) {
+        var at = own.filter(function (f) { return r.folder && f.id === r.folder; })[0]
+          || out.slice(own.length).filter(function (f) { return f.name === (r.category || ''); })[0];
+        if (!at) out.push(at = { name: r.category || '', about: '', rules: [] });
+        at.rules.push(r);
+      });
+      return out.filter(function (f) { return f.rules.length; });
+    }
+    function levels(id, deep) {
+      return (deep > 32 ? [] : inside[id] || []).map(function (j) {
+        var within = levels(j.id, deep + 1);
+        var count = within.reduce(function (n, l) { return n + l.count; }, (rules[j.id] || []).length);
+        return { id: j.id, name: j.name, level: j.level, about: j.about || '', count: count, folders: folders(j), inside: within };
+      }).sort(function (a, b) { var x = a.name.toLowerCase(), y = b.name.toLowerCase(); return x < y ? -1 : x > y ? 1 : 0; });
+    }
+    return levels(rootOf(places), 0);
+  }
+
+  /** Our own base set, as far as `opts` lets it through: no law, so never in the nest. */
+  function baseSet(data, opts) {
+    return (data.rules || []).filter(function (r) { return isBase(r) && matchesFilters(r, opts); });
   }
 
   return {
     pathToRoot: pathToRoot,
     findJurisdiction: findJurisdiction,
-    applicableRules: applicableRules,
     jurisdictionName: jurisdictionName,
     locationBreadcrumb: locationBreadcrumb,
     isBase: isBase,
     matchesFilters: matchesFilters,
-    filterRules: filterRules,
-    everyone: everyone
+    choices: choices,
+    openLevels: openLevels,
+    nearestWithLaws: nearestWithLaws,
+    nest: nest,
+    baseSet: baseSet
   };
 }));

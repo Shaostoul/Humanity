@@ -1170,3 +1170,7 @@ what we will say about it.
   whether the game may set its African skin tones by the International Skin Spectra Archive (147
   African people, 2025). Yes, from the article and its figures (CC BY 4.0, with credit); the
   archive's own table states no licence and is not used.
+- [`2026-12-25-what-earth-law-is.md`](2026-12-25-what-earth-law-is.md),
+  what the Laws page can say for the whole Earth, which no parliament makes laws for: eight things no country may do (the UN
+  International Law Commission's list), three treaties nearly every country has joined, with counts and dates, and the Universal
+  Declaration of Human Rights, which is no treaty. Names the treaties not read yet, which stay off the page. Not legal advice.

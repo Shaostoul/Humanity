@@ -227,8 +227,8 @@
     "laws": {
       "title": "Laws",
       "body": [
-        "Laws shows the rules that apply where you live, nested from HumanityOS down to your town.",
-        "There are two kinds. The HumanityOS base set is the platform's own framework, drawn from the Humanity Accord. Real laws are plain-language summaries of a place's actual laws, each with its source so you can read the original.",
+        "Laws shows the rules that apply where you live, in folders inside folders: the whole Earth, then the country, down to your town. It opens on Earth until you choose your place.",
+        "Real laws are plain-language summaries of a place's actual laws, each with its source so you can read the original. Apart from them stands the HumanityOS base set, the platform's own framework, drawn from the Humanity Accord, which is no government's law.",
         "A summary is a help, not legal advice: when it matters, read the source or ask someone qualified."
       ]
     },

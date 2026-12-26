@@ -23,7 +23,7 @@
   function read(storage, places) {
     var id = null;
     try { id = storage ? storage.getItem(KEY) : null; } catch (e) { /* a private window */ }
-    return id && logic.findJurisdiction(places, id) ? id : '';
+    return logic.choices(places).some(function (p) { return p.id === id; }) ? id : '';
   }
 
   function save(storage, id) {
@@ -40,8 +40,8 @@
   }
 
   /** The picker: the list, "Not chosen" first, and what becomes of the choice. `o`: { document, i18n,
-      places, value, choose(id) }. Everyone shares the root (Humanity), so it is not offered: that is what
-      not choosing shows. */
+      places, value, choose(id) }. Everyone is on Earth, so it is not offered: Laws opens on it when
+      nothing is chosen. */
   function picker(o) {
     var doc = o.document, t = function (key, vars) { return o.i18n ? o.i18n.t(key, vars) : key; };
     function make(tag, words) { var el = doc.createElement(tag); if (words) el.textContent = words; return el; }
@@ -51,7 +51,7 @@
     list.id = 'your-place';
     label.setAttribute('for', list.id);
     if (o.i18n) o.i18n.hint(list, 'place.hint');
-    [{ id: '' }].concat(o.places.filter(function (p) { return p.parent; })).forEach(function (p) {
+    [{ id: '' }].concat(logic.choices(o.places)).forEach(function (p) {
       var one = make('option', p.id ? t('laws.location_option', { name: p.name, level: p.level }) : t('place.not_chosen'));
       one.value = p.id;
       one.selected = p.id === o.value;

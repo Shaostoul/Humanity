@@ -1,5 +1,5 @@
 {
-  "_comment": "Nested, location-aware rules. Two kinds: 'base' = the HumanityOS base set (distilled from the Humanity Accord, docs/accord/) which is where we want to GO; 'real' = plain-language summaries of real-world laws (where we ARE) with a source to verify. The point is a SMALL memorable base set plus condensed real laws, not millions of statutes. Data-driven (infinite-of-X): add jurisdictions + rules here, the app picks them up. Content focus: the operator's location (Silverdale, Kitsap County, WA, USA). See docs/design/laws.md.",
+  "_comment": "Nested, location-aware rules. Two kinds: 'base' = the HumanityOS base set (distilled from the Humanity Accord, docs/accord/) which is where we want to GO; 'real' = plain-language summaries of real-world laws (where we ARE) with a source to verify. The point is a SMALL memorable base set plus condensed real laws, not millions of statutes. Data-driven (infinite-of-X): add jurisdictions + rules here, the app picks them up. A jurisdiction names the one around it in `parent`: any country, state, county or town goes in without code. Its own `folders` (id, name, about), and `about`, one sentence at its top, are optional; a rule goes into one with `folder`, and otherwise into the folder of its category. Content focus: the operator's location (Silverdale, Kitsap County, WA, USA). See docs/design/laws.md.",
   "disclaimer": "This is a WORKED EXAMPLE, not the law. It shows how HumanityOS intends to record rules so anyone can see what applies where they live and why. Entries may be incomplete, out of date, or simply wrong, and most have never been checked by a person. Nothing here is legal advice, nothing here is guaranteed to be current, and you should never act on it without reading the cited source. Enforcement also varies by who you are, so what happened to someone else is not a prediction about you. The HumanityOS base set is our own framework, what we think ought to be true, and is not the law of any government.",
   "jurisdictions": [
     {
@@ -12,7 +12,25 @@
       "id": "earth",
       "name": "Earth",
       "level": "Planet",
-      "parent": "humanity"
+      "parent": "humanity",
+      "about": "Nobody makes laws for the whole planet, and what countries have agreed on together mostly binds governments, not you.",
+      "folders": [
+        {
+          "id": "no-country-may",
+          "name": "No country may do this",
+          "about": "These hold for every country, with no exceptions. The list comes from the United Nations' own group of law experts. They say it isn't complete, it isn't a treaty, and some governments, among them Australia and the United States, criticised it."
+        },
+        {
+          "id": "almost-every-country",
+          "name": "Almost every country has signed this",
+          "about": "A treaty is a written promise between countries. Each one here says how many have joined it, and the day that number is from."
+        },
+        {
+          "id": "world-declared",
+          "name": "The world has declared this",
+          "about": "A declaration says what countries agree is right. It is not a promise they signed."
+        }
+      ]
     },
     {
       "id": "usa",
@@ -35,7 +53,7 @@
     {
       "id": "silverdale",
       "name": "Silverdale",
-      "level": "Locality",
+      "level": "Town",
       "parent": "kitsap"
     }
   ],
@@ -183,6 +201,251 @@
         "consent",
         "harm"
       ],
+      "risk_class": "routine"
+    },
+    {
+      "id": "earth-aggression",
+      "jurisdiction": "earth",
+      "folder": "no-country-may",
+      "kind": "real",
+      "category": "Safety and bodily integrity",
+      "title": "Attacking another country",
+      "summary": "No country may attack another country or start a war against it. In law this is called aggression.",
+      "source": "International Law Commission of the United Nations, Draft conclusions on peremptory norms of general international law (jus cogens), 2022, Conclusion 23 and Annex (a): https://legal.un.org/ilc/texts/instruments/english/draft_articles/1_14_2022.pdf",
+      "tags": [
+        "war",
+        "aggression",
+        "peace"
+      ],
+      "verified": {
+        "on": "2026-12-25",
+        "by": "AI-assisted, read in the Commission's own text",
+        "human_reviewed": false
+      },
+      "risk_class": "routine"
+    },
+    {
+      "id": "earth-genocide",
+      "jurisdiction": "earth",
+      "folder": "no-country-may",
+      "kind": "real",
+      "category": "Safety and bodily integrity",
+      "title": "Trying to wipe out a people",
+      "summary": "No country may try to destroy a group of people because of their nation, their ethnic group, their race or their religion, not even a part of the group. In law this is called genocide.",
+      "source": "International Law Commission of the United Nations, Draft conclusions on peremptory norms of general international law (jus cogens), 2022, Conclusion 23 and Annex (b): https://legal.un.org/ilc/texts/instruments/english/draft_articles/1_14_2022.pdf ; what genocide means: Genocide Convention, 1948, article 2: https://avalon.law.yale.edu/20th_century/genocide.asp",
+      "tags": [
+        "genocide"
+      ],
+      "verified": {
+        "on": "2026-12-25",
+        "by": "AI-assisted, read in the Commission's own text and in article 2 of the convention",
+        "human_reviewed": false
+      },
+      "risk_class": "routine"
+    },
+    {
+      "id": "earth-crimes-against-humanity",
+      "jurisdiction": "earth",
+      "folder": "no-country-may",
+      "kind": "real",
+      "category": "Safety and bodily integrity",
+      "title": "Crimes against humanity",
+      "summary": "No country may do cruel things to people, such as murder, as part of a large or planned attack on ordinary people. In law these are called crimes against humanity.",
+      "source": "International Law Commission of the United Nations, Draft conclusions on peremptory norms of general international law (jus cogens), 2022, Conclusion 23 and Annex (c): https://legal.un.org/ilc/texts/instruments/english/draft_articles/1_14_2022.pdf ; what the words mean: the same Commission, Draft articles on crimes against humanity, 2019, article 2: https://legal.un.org/ilc/texts/instruments/english/draft_articles/7_7_2019.pdf",
+      "tags": [
+        "crimes against humanity"
+      ],
+      "verified": {
+        "on": "2026-12-25",
+        "by": "AI-assisted, read in the Commission's own two texts",
+        "human_reviewed": false
+      },
+      "risk_class": "routine"
+    },
+    {
+      "id": "earth-rules-of-war",
+      "jurisdiction": "earth",
+      "folder": "no-country-may",
+      "kind": "real",
+      "category": "Safety and bodily integrity",
+      "title": "Breaking the basic rules of war",
+      "summary": "Even a war has rules that every side must keep, such as never attacking ordinary people who aren't fighting. In law these rules are called international humanitarian law.",
+      "source": "International Law Commission of the United Nations, Draft conclusions on peremptory norms of general international law (jus cogens), 2022, Conclusion 23 and Annex (d): https://legal.un.org/ilc/texts/instruments/english/draft_articles/1_14_2022.pdf ; an example of them: the commentary on Conclusion 23, paragraph 10: https://legal.un.org/ilc/texts/instruments/english/commentaries/1_14_2022.pdf",
+      "tags": [
+        "war",
+        "humanitarian law"
+      ],
+      "verified": {
+        "on": "2026-12-25",
+        "by": "AI-assisted, read in the Commission's own text and commentary",
+        "human_reviewed": false
+      },
+      "risk_class": "routine"
+    },
+    {
+      "id": "earth-racial-discrimination",
+      "jurisdiction": "earth",
+      "folder": "no-country-may",
+      "kind": "real",
+      "category": "Rights",
+      "title": "Treating people as less because of their race",
+      "summary": "No country may give people fewer rights because of their race. When a whole country is run that way and people are kept apart by race, it is called apartheid.",
+      "source": "International Law Commission of the United Nations, Draft conclusions on peremptory norms of general international law (jus cogens), 2022, Conclusion 23 and Annex (e): https://legal.un.org/ilc/texts/instruments/english/draft_articles/1_14_2022.pdf",
+      "tags": [
+        "race",
+        "discrimination",
+        "apartheid",
+        "equality"
+      ],
+      "verified": {
+        "on": "2026-12-25",
+        "by": "AI-assisted, read in the Commission's own text",
+        "human_reviewed": false
+      },
+      "risk_class": "routine"
+    },
+    {
+      "id": "earth-slavery",
+      "jurisdiction": "earth",
+      "folder": "no-country-may",
+      "kind": "real",
+      "category": "Rights",
+      "title": "Slavery",
+      "summary": "No country may let one person own another, or let people be bought and sold.",
+      "source": "International Law Commission of the United Nations, Draft conclusions on peremptory norms of general international law (jus cogens), 2022, Conclusion 23 and Annex (f): https://legal.un.org/ilc/texts/instruments/english/draft_articles/1_14_2022.pdf",
+      "tags": [
+        "slavery",
+        "freedom"
+      ],
+      "verified": {
+        "on": "2026-12-25",
+        "by": "AI-assisted, read in the Commission's own text",
+        "human_reviewed": false
+      },
+      "risk_class": "routine"
+    },
+    {
+      "id": "earth-torture",
+      "jurisdiction": "earth",
+      "folder": "no-country-may",
+      "kind": "real",
+      "category": "Safety and bodily integrity",
+      "title": "Torture",
+      "summary": "No country may hurt people badly on purpose, for example to punish them, to scare them or to make them talk.",
+      "source": "International Law Commission of the United Nations, Draft conclusions on peremptory norms of general international law (jus cogens), 2022, Conclusion 23 and Annex (g): https://legal.un.org/ilc/texts/instruments/english/draft_articles/1_14_2022.pdf",
+      "tags": [
+        "torture"
+      ],
+      "verified": {
+        "on": "2026-12-25",
+        "by": "AI-assisted, read in the Commission's own text",
+        "human_reviewed": false
+      },
+      "risk_class": "routine"
+    },
+    {
+      "id": "earth-self-determination",
+      "jurisdiction": "earth",
+      "folder": "no-country-may",
+      "kind": "real",
+      "category": "Participation and governance",
+      "title": "Stopping a people from choosing its own future",
+      "summary": "Every people has the right to choose how it is governed. In law this is called the right of self-determination.",
+      "source": "International Law Commission of the United Nations, Draft conclusions on peremptory norms of general international law (jus cogens), 2022, Conclusion 23 and Annex (h): https://legal.un.org/ilc/texts/instruments/english/draft_articles/1_14_2022.pdf",
+      "tags": [
+        "self-determination",
+        "freedom"
+      ],
+      "verified": {
+        "on": "2026-12-25",
+        "by": "AI-assisted, read in the Commission's own text",
+        "human_reviewed": false
+      },
+      "risk_class": "routine"
+    },
+    {
+      "id": "earth-geneva-conventions",
+      "jurisdiction": "earth",
+      "folder": "almost-every-country",
+      "kind": "real",
+      "category": "Safety and bodily integrity",
+      "title": "Geneva Conventions: people protected in war",
+      "summary": "Four treaties from 1949. In a war they protect people who aren't fighting or can't fight any more: the wounded and the sick, people shipwrecked at sea, prisoners of war, and ordinary people. 196 have joined (counted on 25 December 2026).",
+      "source": "World Intellectual Property Organization, treaty table, First 1949 Geneva Convention: https://www.wipo.int/wipolex/en/treaties/parties/277 ; International Committee of the Red Cross, 28 May 2024, all four joined by every country: https://icrc.org/en/document/75th-anniversary-geneva-conventions ; the four titles: https://avalon.law.yale.edu/subject_menus/lawwar.asp",
+      "tags": [
+        "war",
+        "treaty",
+        "prisoners of war",
+        "Geneva Conventions"
+      ],
+      "verified": {
+        "on": "2026-12-25",
+        "by": "AI-assisted, the count read for the first of the four, that every country has joined read for all four",
+        "human_reviewed": false
+      },
+      "risk_class": "routine"
+    },
+    {
+      "id": "earth-ozone-layer",
+      "jurisdiction": "earth",
+      "folder": "almost-every-country",
+      "kind": "real",
+      "category": "Environment and land",
+      "title": "Vienna Convention and Montreal Protocol: the ozone layer",
+      "summary": "High in the air, the ozone layer shields us from the Sun's harmful rays. With these two treaties countries promise to protect it, and to stop, step by step, making and using the gases that destroy it. 198 have joined each (counted on 23 October 2026).",
+      "source": "Ozone Secretariat of the United Nations Environment Programme: https://ozone.unep.org/all-ratifications ; https://ozone.unep.org/treaties/montreal-protocol",
+      "tags": [
+        "ozone",
+        "air",
+        "treaty",
+        "Montreal Protocol"
+      ],
+      "verified": {
+        "on": "2026-12-25",
+        "by": "AI-assisted, read in the Secretariat's own table",
+        "human_reviewed": false
+      },
+      "risk_class": "routine"
+    },
+    {
+      "id": "earth-rights-of-the-child",
+      "jurisdiction": "earth",
+      "folder": "almost-every-country",
+      "kind": "real",
+      "category": "Rights",
+      "title": "Convention on the Rights of the Child",
+      "summary": "The rights of everyone under 18, or younger where the law makes people adults sooner. 196 have joined (counted on 26 December 2026). The United States signed in 1995 but has not taken the second step, called ratifying, that makes a country keep it. It is the only member of the United Nations we found without it.",
+      "source": "United Nations Treaty Collection, chapter IV, 11: https://treaties.un.org/pages/ViewDetails.aspx?src=IND&mtdsg_no=IV-11&chapter=4&clang=_en ; article 1: https://www.unicef.org/child-rights-convention/convention-text",
+      "tags": [
+        "children",
+        "treaty"
+      ],
+      "verified": {
+        "on": "2026-12-25",
+        "by": "AI-assisted, read in the United Nations' own table",
+        "human_reviewed": false
+      },
+      "risk_class": "routine"
+    },
+    {
+      "id": "earth-universal-declaration",
+      "jurisdiction": "earth",
+      "folder": "world-declared",
+      "kind": "real",
+      "category": "Rights",
+      "title": "Universal Declaration of Human Rights",
+      "summary": "In 1948 the United Nations wrote down rights that every person is born with, such as life, freedom, and never being tortured or made a slave. It isn't a treaty, but parts of it bind every country, such as the ban on torture. People still argue about how much of the rest does.",
+      "source": "The text: https://avalon.law.yale.edu/20th_century/unrights.asp ; that it does not bind by itself: Supreme Court of the United States, Sosa v. Alvarez-Machain, 2004: https://www.law.cornell.edu/supct/html/03-339.ZO.html ; that the ban on torture binds: International Law Commission of the United Nations, Draft conclusions on peremptory norms of general international law (jus cogens), 2022, Conclusion 23 and Annex (g): https://legal.un.org/ilc/texts/instruments/english/draft_articles/1_14_2022.pdf",
+      "tags": [
+        "human rights",
+        "declaration",
+        "United Nations"
+      ],
+      "verified": {
+        "on": "2026-12-25",
+        "by": "AI-assisted, read in the text itself, in the court's opinion and in the Commission's text",
+        "human_reviewed": false
+      },
       "risk_class": "routine"
     },
     {

@@ -13,8 +13,10 @@
         category: '',
         search: ''
       };
-      // Expanded rule ids survive re-renders (filter/search changes).
+      // Rules and folders a person opened or closed stay so when the list is drawn again. A folder's is
+      // forgotten with the place or the filter it was drawn for: those open their own (laws.rs).
       var expanded = {};
+      var folders = {};
 
       var listEl = document.getElementById('laws-list');
       var placeEl = document.getElementById('laws-place');
@@ -65,9 +67,9 @@
         markTabs(categoriesEl, function (b) { return b.dataset.category === state.category; });
       }
 
-      /** One rule (laws.rs): its kind, category, title and the start of its summary on one line, which
+      /** One rule (laws.rs): its kind, its category where no folder has said it, its title and the start of its summary on one line, which
           opens in place into the whole summary, its source, when it was checked and its tags. */
-      function lawRow(r) {
+      function lawRow(r, withCategory) {
         var base = logic.isBase(r);
         var checked = r.verified && r.verified.on;
         // The gate. For rules whose failure mode is prison, deportation or
@@ -83,7 +85,7 @@
         var head = make('summary');
         window.i18n.hint(head, 'laws.row_hint');
         head.appendChild(make('span', 'kind-chip ' + (base ? 'base' : 'real'), i18n.t(base ? 'laws.badge_base' : 'laws.badge_real')));
-        if (r.category) head.appendChild(make('span', 'law-cat', r.category));
+        if (withCategory && r.category) head.appendChild(make('span', 'law-cat', r.category));
         head.appendChild(make('span', 'law-title', r.title));
         head.appendChild(make('span', 'law-preview', gated ? i18n.t('laws.gated_preview') : r.summary));
         row.appendChild(head);
@@ -104,27 +106,62 @@
         return row;
       }
 
+      /** A folder: its name and how many rules it holds, and what `fill` puts in it. */
+      function fold(id, cls, title, hint, open, fill) {
+        var box = make('details', 'hos-fold ' + cls), head = make('summary'), body = make('div');
+        box.open = id in folders ? folders[id] : open;
+        box.addEventListener('toggle', function () { folders[id] = box.open; });
+        window.i18n.hint(head, hint);
+        head.appendChild(make('span', 'fold-name', title));
+        fill(body);
+        box.appendChild(head);
+        box.appendChild(body);
+        return box;
+      }
+
+      /** One place (laws.rs, level): its sentence, its folders of rules, then the places inside it. */
+      function level(l, o) {
+        if (o.filtering && !l.count) return null;
+        var title = i18n.t('laws.place_count', { name: l.name, level: l.level, count: l.count });
+        return fold(o.salt + l.id, 'law-level', title, 'laws.level_hint', o.path.indexOf(l.id) >= 0 || (o.filtering && !state.location), function (body) {
+          if (l.about) body.appendChild(make('p', 'law-about', l.about));
+          if (!l.folders.length && !o.filtering) body.appendChild(make('p', 'law-note', i18n.t('laws.level_empty')));
+          l.folders.forEach(function (f) {
+            var name = i18n.t('laws.folder_count', { name: f.name, count: f.rules.length });
+            body.appendChild(fold(o.salt + l.id + '/' + f.name, 'law-folder', name, 'laws.folder_hint', o.filtering || o.nearest === l.id, function (inner) {
+              if (f.about) inner.appendChild(make('p', 'law-about', f.about));
+              f.rules.forEach(function (r) { inner.appendChild(lawRow(r, false)); });
+            }));
+          });
+          l.inside.forEach(function (one) { var box = level(one, o); if (box) body.appendChild(box); });
+        });
+      }
+
+      /** Where we are, the real laws from Earth down, and apart from it where we want to go, our own base
+          set, which is no law. */
       function renderRules() {
-        var rules = logic.filterRules(lawsData, state.location || logic.everyone(lawsData), {
-          kindTab: state.kindTab,
-          category: state.category,
-          search: state.search
-        });
-        if (!rules.length) {
-          listEl.replaceChildren(make('p', 'laws-empty', i18n.t(!(lawsData.rules || []).length ? 'laws.no_data' : state.location || state.kindTab !== 2 ? 'laws.no_match' : 'laws.place_first')));
-          return;
-        }
-        // Grouped under jurisdiction headers, broadest (Humanity) first,
-        // exactly like the native page.
-        var lastJur = null;
+        var opts = { category: state.category, search: state.search };
+        var filtering = !!(state.category || state.search.trim());
+        var levels = state.kindTab === 1 ? [] : logic.nest(lawsData, opts);
+        var real = levels.reduce(function (n, l) { return n + l.count; }, 0);
+        var base = state.kindTab === 2 ? [] : logic.baseSet(lawsData, opts);
         listEl.replaceChildren();
-        rules.forEach(function (r) {
-          if (r.jurisdiction !== lastJur) {
-            lastJur = r.jurisdiction;
-            listEl.appendChild(make('h2', 'jur-header', logic.jurisdictionName(lawsData.jurisdictions, r.jurisdiction)));
-          }
-          listEl.appendChild(lawRow(r));
-        });
+        if (levels.length && (real || !filtering)) {
+          var o = { salt: state.location + (filtering ? '?' : '!'), path: logic.openLevels(lawsData, state.location), nearest: logic.nearestWithLaws(lawsData, state.location), filtering: filtering };
+          var part = make('section', 'laws-real');
+          part.appendChild(make('h2', 'jur-header', i18n.t('laws.real_title')));
+          levels.forEach(function (l) { var box = level(l, o); if (box) part.appendChild(box); });
+          if (!filtering) part.appendChild(make('p', 'law-note', i18n.t('laws.more_places')));
+          listEl.appendChild(part);
+        }
+        if (base.length) {
+          var ours = make('section', 'hos-card laws-base');
+          ours.appendChild(make('h2', 'jur-header', i18n.t('laws.base_title')));
+          ours.appendChild(make('p', 'law-about', i18n.t('laws.base_about')));
+          base.forEach(function (r) { ours.appendChild(lawRow(r, true)); });
+          listEl.appendChild(ours);
+        }
+        if (!listEl.children.length) listEl.appendChild(make('p', 'laws-empty', i18n.t((lawsData.rules || []).length ? 'laws.no_match' : 'laws.no_data')));
       }
 
       function renderAll() {
