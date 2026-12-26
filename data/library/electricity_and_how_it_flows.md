@@ -35,7 +35,7 @@ explanation rather than a published statement, the text says so.
 guide says 911, call your own number for the ambulance, the fire service
 or the police. [First Aid Until Help
 Arrives](/library#first-aid-until-help-arrives) lists them for Hong Kong, Macao,
-mainland China, Singapore and Taiwan.
+mainland China, Singapore, Taiwan and most Spanish-speaking countries.
 
 ## First: where electricity hurts people
 

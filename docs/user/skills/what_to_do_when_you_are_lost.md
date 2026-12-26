@@ -36,8 +36,8 @@ practice or our reading, the text says so.
 calling it without service, and about texting it, is true there. Anywhere
 else, call your own emergency number: [First Aid Until Help
 Arrives](first_aid_until_help_arrives.md) lists them for Hong Kong, Macao,
-mainland China, Singapore and Taiwan. Find out before a walk whether you
-can text it (general practice).
+mainland China, Singapore, Taiwan and most Spanish-speaking countries.
+Find out before a walk whether you can text it (general practice).
 
 ## If you think you are lost, right now
 

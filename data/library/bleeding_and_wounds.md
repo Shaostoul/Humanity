@@ -36,8 +36,9 @@ If it is the first one, do this now and read the rest later:
    controlled.
 
 [First Aid Until Help Arrives](/library#first-aid-until-help-arrives) has the
-ambulance numbers for Hong Kong, Macao, mainland China, Singapore and
-Taiwan. Everything after this is the explanation.
+ambulance numbers for Hong Kong, Macao, mainland China, Singapore, Taiwan
+and most Spanish-speaking countries. Everything after this is the
+explanation.
 
 ## What this guide is, and what it is not
 

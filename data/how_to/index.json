@@ -183,6 +183,37 @@
       "search": "cook meat fish and eggs safely use food thermometer to know that poultry are cooked enough be safe because their colour texture cannot tell you can also judged by its flesh firm yolk white anyone cooking or leftovers for themselves others wash your hands after handling raw seafood keep away from is ready eat what decides the temperature inside must reach it then check with does read this higher whole if cut of beef veal lamb pork let rest minutes before carve reads under again until do not go"
     },
     {
+      "id": "give_somebody_a_thing",
+      "file": "humanityos/give_somebody_a_thing.json",
+      "title": "Give somebody a thing in the game",
+      "summary": "Hand something you carry to another player: hold it out to them face to face, or put it down for anybody to pick up.",
+      "category": "humanityos_start",
+      "top": "humanityos",
+      "audience": "everyone",
+      "realities": [
+        "real"
+      ],
+      "apps": [
+        "desktop"
+      ],
+      "time": {
+        "active_min": 2,
+        "waiting_min": 0
+      },
+      "difficulty": 1,
+      "hazard": "none",
+      "review": {
+        "status": "sourced",
+        "checked": "2026-12-26",
+        "person": null
+      },
+      "written_by": "ai",
+      "makes": null,
+      "steps": 9,
+      "hash": "27a7e70d30ea51062eed6dfc1d1ef3b67808695f415440e262b759625075b52e",
+      "search": "give somebody thing in the game hand something you carry to another player hold it out them face or put down for anybody pick up anyone playing shared world of server humanityos desktop app is free nothing has price and asked return open avatar page under play enter where other person how do want walk within three metres look at line says with their name press use key card opens everything what your hands first then backpack choose many beside looks presses take taps no thanks does say that they took until ring full on drop puts all whoever have walks about giving shows when step closer same floor straight if blocked can pass between not things from way instead become friends follow each also let more people settings safety row gifts back lost ask chat again pressed room away fewer"
+    },
+    {
       "id": "join_a_server",
       "file": "humanityos/join_a_server.json",
       "title": "Join a server",
@@ -547,7 +578,7 @@
     }
   },
   "counts": {
-    "written": 16,
+    "written": 17,
     "planned": 46
   }
 }

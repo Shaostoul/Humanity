@@ -2022,8 +2022,9 @@ of its own and is not reached). **Reports the admins can check** (v0.1469): sign
 reported person's own signed DMs as evidence, never a file; Reports page for admins and
 moderators; kept 90 days. **Help outside this server** (v0.1472): for a child or someone in
 danger, the report dialog shows the emergency number and child-report body for a country the
-person picks (`data/safety/outside_help.json`, from two dated findings; for Hong Kong, Macao, mainland
-China, Singapore and Taiwan the numbers, and INHOPE's list of hotlines). **The content policy**
+person picks (`data/safety/outside_help.json`, from three dated findings; for Hong Kong, Macao, mainland
+China, Singapore, Taiwan and 14 Spanish-speaking countries of the Americas the numbers, and INHOPE's list
+of hotlines). **The content policy**
 (2026-11-20): `docs/legal/content-policy.md`, in the Library as "What Is Not Allowed, and How to
 Report It" (what is never allowed, child sexual abuse material first; how to report in the app or
 straight to the CyberTipline; what an operator does on a report; what sealed DMs mean), from the
@@ -6217,7 +6218,7 @@ File watcher (notify) invalidates asset cache per frame.
 ### The registries live: save a data file, the running game reads it (hot reload rung 1, 2026-12-11)
 Every file the game's registries are read from (items, recipes, plants, skills, status effects, creatures, containers, quests, trade goods and the rest: whatever `load_data_registries` and `load_crafting_recipes` read, reported by the load itself) is read again about 300 ms after a save, on a worker thread (the load costs about 200 ms in a debug build, so the frame never waits; the first frame that finds it finished swaps it in). A saved file that does not read is refused: nothing is swapped, the game keeps what it had, and one toast and Settings > Data name the file, the line and why (BUG-675: one message a save, however many readers met it, `src/gui/unread_files.rs`). Settings > Data, "Live data files": how many files are watched, what the last reload did, "Reload data files now". The dev verb `{"reload_data":"1"}` and the MCP tool `game_reload_data` reload and answer. Design: `docs/design/hot-reload.md` section 2.
 - Native: `src/engine/registry_reload.rs` (+ `_tests.rs`), `crates/humanity-core/src/embedded_data.rs` (`reporting`, `LoadReport`, `settle_builtin_copies`), `crates/humanity-core/src/hot_reload/data_store.rs` (`absorb`), `src/engine/registries.rs` (`seed_registry_state`), `src/gui/pages/settings/data_reload.rs`, `src/engine/verbs.rs` (`ReloadData`), `src/engine/mcp/tools.rs` (`game_reload_data`)
-- Copies that follow: the Workshop page's recipes, quality grades and tap litres, the Inventory card (`GuiState.prefs.item_registry`, no longer its own items.csv parse), the Cheats page's species, the fleet's prices, the trading post's list (`registry_reload::mirror`)
+- Copies that follow: the Workshop page's recipes, quality grades and tap litres, the Inventory card (`GuiState.prefs.item_registry`, no longer its own items.csv parse), the Cheats page's species, the ship's stores' shelves (`registry_reload::mirror`)
 
 ### The home live, and AI watch: build the home by editing its files while you stand in it (hot reload rung 3, 2026-12-12)
 Saving the home's design (`data/homes/<kind>.ron`), the generated ship's shared places (`data/ship/shared_places.ron`; until 2026-12-18 the seed ship's file, deleted with it) or the household's machines (`data/machines/<file>.ron`, the ship machines it names and the machine catalog `data/machines/catalog.ron`) rebuilds the home in the running game where the player stands, about 300 ms after the save, with the build editor's own rebuild; a file that does not read, or a design that no longer fits its plot, is refused with its reason (toast, game.log) and the home stays as it was. Offline, where the data files are the home (the Dev play mode, or no home of the character's own); it waits while the build editor is open. The Dev page's AI watch card lets an AI session on this computer look at the game (the world without the interface, the player, the home, the logs, the frame costs) while it builds; off at every start. `just validate-data` reads every home file the same way with no game running. docs/design/live-building.md.
@@ -7850,7 +7851,7 @@ drone commission -> rock -> refined iron -> auto-crafted hammer, untouched.
 
 ### Real amounts of material: grams, real rock and the refinery (2026-12-22)
 The operator: "We're not really concerned about dollar value. We need sheer volume." Rungs 1 and 2 of docs/design/ore-to-parts.md.
-- **Materials are weighed.** An item id that ends in `_g` is counted in grams and shown as "850 g", "3.5 kg" or "2 t" on every page of the app and the website (`humanity_core::amount`, `web/shared/amount.js`); the trading post prices it by the kilogram. No recipe makes more than goes into it (`tests/recipe_mass_lint.rs`).
+- **Materials are weighed.** An item id that ends in `_g` is counted in grams and shown as "850 g", "3.5 kg" or "2 t" on every page of the app and the website (`humanity_core::amount`, `web/shared/amount.js`); the ship's stores give it out by the kilogram. No recipe makes more than goes into it (`tests/recipe_mass_lint.rs`).
 - **Asteroids are rock.** Each is a lump of one kind (stony, carbonaceous, metallic) and weighs what its size says; a drone brings home 85 kg of it, and its window says what that makes. What a tonne of each kind holds is real, with its source (`data/asteroids/rock.ron`).
 - **The refinery** takes any of it apart: iron, nickel, water, carbon, sulfur, a trace of copper, tin, silver, gold and platinum, and slag; aluminum, chromium and titanium too. What is less than a gram is kept in the machine until it makes one. It smelts as well, and stands where the smelter did.
 - **Settings > Gameplay > Machine speed**: Simplified (60 times faster, one number in `data/gameplay/levels.json`) or Realistic.
@@ -7882,7 +7883,7 @@ The operator: "They'd offer everything since players need to be able to print ev
 - **Spinning gives thread, and weaving turns thread into cloth.** Fiber and thread are counted by weight, and wool has a use.
 - **The dock's printer builds the rest of the vehicles**: sedan, cargo truck, buses, tractor, excavator, motorboat, submarine, airplane, helicopter, cruiser and three railway cars. The rolling mill rolls steel plate and rail.
 - **Rock gives salt, lye and potassium bicarbonate as well as metal**, each by what a tonne really holds; the chemistry set mixes toothpaste and slug bait; Canned Food is a pint of chili canned at home by the USDA guide's tested recipe.
-- **Fourteen things no home makes**, and the card of each says why: six medicines and rehydration salts come from a laboratory, blood from a person, garden insects breed, and the game does not say how gunpowder is made. The trading post sells them all.
+- **Fourteen things no home makes**, and the card of each says why: six medicines and rehydration salts come from a laboratory, blood from a person, garden insects breed, and the game does not say how gunpowder is made. The ship's stores keep them all.
 - `data/printing/put_together.ron` (`stations`, a line's `station`), `data/printing/made_how.ron` (`not_made`), `data/feedstock/forms.ron` (`whole`, `soft`)
 - Tests: `crates/humanity-systems/src/kits_tests.rs` (`everything_has_a_recipe_or_says_why_not`, `a_thing_is_made_where_it_really_is`), `refining_tests.rs` (`rock_gives_salt_and_lye_and_nothing_is_counted_twice`)
 

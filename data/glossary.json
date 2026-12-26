@@ -2675,6 +2675,16 @@
       "category": "crypto",
       "definition": "Trading one token straight for another from your own wallet, with no company holding your money in between. The price can move slightly between pressing the button and the trade completing, which is what slippage tolerance allows for."
     },
+    "creator_fee": {
+      "term": "Creator fee",
+      "category": "crypto",
+      "definition": "A small part of every trade in a coin that some sites where people start coins, such as Pump.fun, take for the coin's creator. It goes to whoever is named to get it, who may not have made the coin or agree with it, or, for some coins, to the people who hold it. The Wallet's Check a coin says who gets it and whether that can change."
+    },
+    "trading_pool": {
+      "term": "Trading pool",
+      "category": "crypto",
+      "definition": "A store of two coins on a blockchain, such as a new coin and SOL, that a program trades from, so anybody can buy or sell at any time without waiting for another person. The price follows from how much of each is in it: buying a coin pushes its price up, and selling pushes it down. The money in the pool is all there is to pay everybody who sells there, and whoever put it in can often take it out again."
+    },
     "smart_contract": {
       "term": "Smart Contract",
       "category": "crypto",
