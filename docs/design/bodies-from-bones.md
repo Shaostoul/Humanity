@@ -247,7 +247,7 @@ numbers, so any style can be longer, curlier, fuller or parted elsewhere, and a 
   close by was one black shape. Now the strips run smoothly outward and the springs are in the picture, each of ten hairs side
   by side, light where a turn comes to the front and dark at its back. A spring is as tight in short hair as in long, because the
   picture's height always stands for 170 mm of hair and a short strip shows its lower end. An afro has 1000 such strips for the 560 it
-  had, and still a third fewer triangles (`springs` in `hair.ron`).
+  had, with about as many triangles as before (21,600, counted on the female body; `springs` in `hair.ron`).
 - **Coils and waves shine softly.** The shine runs along one direction for each piece of a strip, which is right for straight hair. In a
   coil the hairs point every way, and the first close picture of an afro showed a heap of flat shards in the sun. Beside
   each bundle the picture now says how far its hairs wind, and the shine is spread that much wider. Coiled hair is also
