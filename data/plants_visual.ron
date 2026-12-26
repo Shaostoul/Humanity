@@ -285,9 +285,9 @@
         // Toothed deep all along.
         "fern_leaflet": (at: 0.24, wide: 0.3, point: 0.8, foot: Some(0.35), lobes: 9, deep: 0.3, veins: 9, rise: 0.07),
         // Broad, cut deep into round lobes.
-        "fig_leaf": (at: 0.5, wide: 0.85, point: 0.5, foot: Some(0.45), heart: 0.16, lobes: 2, deep: 0.45, veins: 4, rise: 0.3, puff: 0.012),
+        "fig_leaf": (at: 0.5, wide: 0.85, point: 0.5, foot: Some(0.45), heart: 0.16, lobes: 2, deep: 0.28, veins: 4, rise: 0.3, puff: 0.012),
         // As wide as it is long, blunt lobes with teeth.
-        "gooseberry_leaf": (at: 0.5, wide: 1.0, point: 0.42, foot: Some(0.45), heart: 0.12, lobes: 3, deep: 0.28, teeth: 9, veins: 4, rise: 0.34, puff: 0.01),
+        "gooseberry_leaf": (at: 0.5, wide: 1.0, point: 0.42, foot: Some(0.45), heart: 0.12, lobes: 3, deep: 0.18, teeth: 9, veins: 4, rise: 0.34, puff: 0.01),
         // A wide heart of shallow lobes.
         "hollyhock_leaf": (at: 0.46, wide: 1.0, point: 0.55, foot: Some(0.42), heart: 0.24, lobes: 3, deep: 0.13, teeth: 18, veins: 5, rise: 0.34, puff: 0.014),
         // A smooth heart, its ribs bowed side by side.
