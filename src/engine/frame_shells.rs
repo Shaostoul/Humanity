@@ -504,13 +504,6 @@ if let Some(cov) = d.cloud_coverage.filter(|c| *c > 0.0 && clouds_on) {
     if temporal {
         state.renderer.set_cloud_temporal(Some(cmat));
     }
-    // The cloud SHELL material (far rung,
-    // increment 4) is recorded further
-    // down, beside the profile feed, and
-    // ONLY when that feed is accepted:
-    // the material the passes bind must
-    // be the body whose ground cell was
-    // planned (first body wins both).
     // 12d/12g regime split: NEAR (planet
     // filling the screen) uses the
     // half-res per-pixel screen pass -
@@ -949,71 +942,6 @@ if let Some(cov) = d.cloud_coverage.filter(|c| *c > 0.0 && clouds_on) {
         // which is what the shader's
         // `inv_model * sun` produces for
         // the march and the bake alike.
-        // ── Cloud PROFILE feed (increment 4, the far rung) ──
-        // Fed on EVERY tier the shell
-        // exists (the Low sheet needs
-        // the global map), from the
-        // same planet-local `p_l` the
-        // sun cache uses: the ground
-        // lon/lat in f64, the altitude,
-        // the slab, the MARCH pixel
-        // angle (mod.rs stores it beside
-        // the screen pix_ang), the cloud
-        // clock exactly as mod.rs writes
-        // it (pinned or live), the
-        // coverage, the type pin (before
-        // the temporal +4), the weather
-        // upload counter, the tier, the
-        // knob and the calibration key.
-        {
-            let pl = p_l;
-            let plen = pl.length().max(1.0e-9);
-            let ground_lat = (pl.y / plen).clamp(-1.0, 1.0).asin();
-            let ground_lon = (-pl.z).atan2(pl.x);
-            let radius_km = d.radius as f64 / 1000.0;
-            let cloud_t = if state.renderer.cloud_clock_pin >= 0.0 {
-                state.renderer.cloud_clock_pin
-            } else {
-                state.start_time.elapsed().as_secs_f32()
-            };
-            let knob = state.renderer.cloud_profile_knob_now();
-            let calib_key = state.renderer.cloud_profile_calib_key(quality);
-            // The plan accepts the FIRST
-            // cloud body of the frame
-            // (a later body is ignored);
-            // the shell material the
-            // profile passes bind, and
-            // the shell draw reads the
-            // atlas through, follows the
-            // same first-wins rule so the
-            // lattice and the material
-            // (planet radius, slab) are
-            // always the same body's.
-            // Cleared at the top of every
-            // frame with
-            // set_cloud_temporal(None).
-            let accepted = state.renderer.cloud_profile_plan(
-                crate::renderer::cloud_temporal::CloudProfileFrame {
-                    ground_lon_rad: ground_lon,
-                    ground_lat_rad: ground_lat,
-                    alt_km: (cam_r_ratio as f64 - 1.0).max(0.0) * radius_km,
-                    radius_km,
-                    slab_rb: slab_rb as f64,
-                    slab_rt: slab_rt as f64,
-                    pix_ang_march: state.renderer.cloud_pix_ang_march.get() as f64,
-                    cloud_t,
-                    coverage: cov_eff,
-                    type_pin: if pin >= 4.0 { pin - 4.0 } else { pin },
-                    weather_gen: state.renderer.weather_map_gen.get(),
-                    tier: quality,
-                    knob,
-                    calib_key,
-                },
-            );
-            if accepted {
-                state.renderer.cloud_shell_mat = Some(cmat);
-            }
-        }
         // Fed only in the NEAR regime
         // (the march that reads it).
         if near {

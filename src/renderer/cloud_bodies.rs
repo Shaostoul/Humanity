@@ -179,9 +179,7 @@ mod tests {
         let sizes: [(&str, Of); 4] = [("w_lo", |k| k.width_m.0), ("w_hi", |k| k.width_m.1), ("a_lo", |k| k.aspect_h_over_w.0), ("a_hi", |k| k.aspect_h_over_w.1)];
         for (name, of) in sizes {
             let own: Vec<f32> = kinds.archetypes.iter().map(of).collect();
-            for function in ["cv2_arch", "cv2_elem_table_m"] {
-                assert_eq!(table(function, name), own, "{name} in {function}");
-            }
+            assert_eq!(table("cv2_arch", name), own, "{name}");
         }
         let made: Vec<f32> = kinds.archetypes.iter().map(|k| k.body_aspect).collect();
         assert_eq!(table("cv2_body_aspect", "t"), made, "the height the bodies are made with");

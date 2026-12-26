@@ -8,8 +8,7 @@ raymarch (v0.815), the volumetric High tier, the physical slab (v0.1156), tempor
 (after the v0.1158 physical-medium rewrite), the march/resolve split (environment program 12e), ONE
 renderer at every altitude (v0.1250; the direction-indexed "octa" map retired, its texture deleted by
 v0.1260), the sun-shadow cache (v0.1286, on by default), footprint-widened edges (v0.1326, BUG-079
-partly fixed) and weather as a positioned region (v0.1329, BUG-080 fixed in v0.1330). Built but OFF:
-the far rung (a prefiltered cloud profile for orbit; dev knob 0). Since 2026-12-26 the heaped clouds of High and
+partly fixed) and weather as a positioned region (v0.1329, BUG-080 fixed in v0.1330). Since 2026-12-26 the heaped clouds of High and
 Ultra are made bodies with a march of their own (section 2.1), and from 170 km on nothing is marched. Planned: environment
 program increments 13, 17 and 18.
 **Code:** `src/renderer/clouds.rs`, `cloud_temporal.rs`, `cloud_resolve.rs`, `cloud_composite.rs`,
@@ -22,11 +21,11 @@ program increments 13, 17 and 18.
 `data/environment/region_kinds.ron`, `data/weather/events.ron`, `data/clouds/archetypes.ron` (see
 section 3: the renderer does not read it).
 **Related:** [environment-program.md](environment-program.md), [clouds-depth.md](clouds-depth.md),
-[cloud-sun-shadow-cache.md](cloud-sun-shadow-cache.md), [cloud-far-rung.md](cloud-far-rung.md),
+[cloud-sun-shadow-cache.md](cloud-sun-shadow-cache.md),
 [environment-fields.md](environment-fields.md), [weather-spatial-extent.md](weather-spatial-extent.md),
 [renderer.md](../ai/renderer.md), [the renderer crate card](../crates/humanity-renderer.md).
 
-This document is the map. Four older documents hold the depth on their parts:
+This document is the map. Three older documents hold the depth on their parts:
 
 - [environment-program.md](environment-program.md): the plan of record (2026-08-20) for clouds,
   water and atmosphere, 18 increments plus 12d/12e/12w. Read it for WHY the architecture is what it
@@ -36,9 +35,10 @@ This document is the map. Four older documents hold the depth on their parts:
   slab to real altitudes and real extinction.
 - [cloud-sun-shadow-cache.md](cloud-sun-shadow-cache.md): the contract of record for the sun-shadow
   cache (v0.1286): two nested 3D windows of baked sun optical depth around the camera's ground point.
-- [cloud-far-rung.md](cloud-far-rung.md): contract v2 (2026-09-05) for the far rung, a planet-fixed
-  cloud profile that prefilters the constructed bodies for orbit views. Built, still off pending its
-  gates.
+
+The far rung (2026-09-05: a cloud profile fixed to the planet, for views from orbit) was built, never switched on, and taken
+out on 2026-12-26: from 170 km on `42-cloud-far.wgsl` draws the cover (section 2.7), and nearer, the made bodies need no
+prefilter. Its contract is in git history (removed 2026-12-26).
 
 ## 1. What it is for
 
@@ -125,16 +125,14 @@ cloud material through `clouds::quality_param` (`clouds.rs:247`); an unknown str
 4. Keep the slab regime and the map anchor (section 2.4), and compute the reprojection inputs in f64:
    the camera's planet-local delta and the spin-aware motion split (`CloudResolveMotion`), cast to
    f32 only as small deltas (the v0.1238 lesson: never subtract planet-scale positions in f32).
-5. Feed the far rung's planner (`cloud_profile_plan`; with the knob off its atlas is never allocated)
-   and, when armed, the sun-shadow cache's planner (`cloud_light_plan`).
+5. Feed the sun-shadow cache's planner when it is armed (`cloud_light_plan`).
 6. Stash the composite's frame and push the shell objects into the transparent celestial list (dome
    then deck from inside the atmosphere, deck then dome from outside).
 
 **The renderer** (`src/renderer/celestial.rs`, inside `render_celestial_onto`), when armed and once
 the screen-march pipeline has finished compiling in the background:
 
-1. Far-rung profile bake passes (only with the knob on; `gpu.cloud_profile`).
-2. **Cloud Light Bake Pass** (`gpu.cloud_light`): refreshes one eighth of the sun-shadow atlas slices,
+1. **Cloud Light Bake Pass** (`gpu.cloud_light`): refreshes one eighth of the sun-shadow atlas slices,
    or all of them after a re-anchor.
 3. **Cloud Shade** (`gpu.cloud_shade`, `cloud_shade.rs`, `fs_cloud_shade` in `45-cloud-temporal.wgsl`):
    the map of what the clouds do to the light on the land to 48 km round the camera, 256 x 256: the shadow
@@ -205,7 +203,6 @@ Every piece of cloud data kept across frames obeys `humanity_core::reuse::enable
 |---|---|---|
 | The resolve's accumulated history | dropped every frame: the raw jittered march | `cloud_resolve::drops_history` |
 | The sun-shadow atlas (rolling eighths, anchor hysteresis) | re-anchored and baked whole every frame (3.0 ms became 24.0 ms of `gpu.cloud_light`, 2026-11-13) | `CloudLightState::plan` |
-| The far rung's profile (takes 8 frames to 60 s to build) | steps aside: the knob runs as off | `cloud_fr_knob_with_reuse` |
 
 Not reuse that can go stale: the noise volumes (a pure function of the code, built once per run), the
 shell mesh (a pure function of its subdivision level), the per-body material (rewritten every frame).
@@ -216,8 +213,7 @@ The live weather map's last good copy on disk is a different case (section 6).
 The Settings rows for "Cloud layer" and "Cloud quality" print the live cost from the four pass timers
 (`gpu.cloud_light`, `gpu.cloud_screen`, `gpu.cloud_resolve`, `gpu.cloud_composite`;
 `data/gui/graphics_settings.ron`). Dated readings on the operator's RTX 4070: at 873 km, `gpu.cloud_screen`
-High 7.11 ms at half resolution and 1.84 ms at quarter, Ultra 10.95 and 3.13 ms (2026-09-05,
-cloud-far-rung.md baseline); a rolling sun-cache refresh 3.0 ms (2026-11-13). The environment
+High 7.11 ms at half resolution and 1.84 ms at quarter, Ultra 10.95 and 3.13 ms (2026-09-05); a rolling sun-cache refresh 3.0 ms (2026-11-13). The environment
 program's per-vantage frame budgets on that card are 55 ms flight, 66 ms Ultra, 40 ms blue marble.
 The march resolution is the largest single lever: half resolution costs about four times quarter.
 
@@ -251,14 +247,13 @@ from 200 km on 1.5 to 2 (10 at 300 km). Before that day Ultra took 74 to 132 in 
 - **Settings** (`src/config.rs`): `planet_clouds` (on), `cloud_quality` ("high"), `live_weather`
   (off), `cloud_res_div` (4; set on the F10 panel and persisted).
 - **The F10 cloud dev panel** (`src/gui/pages/cloud_dev.rs`): every bisect toggle the showcase IPC can
-  pin (sun cache on/off, far-rung knob and level, march resolution, component bisects), as buttons.
-- **Dev IPC:** the showcase pins `cloud_cover` and `cloud_type` (coverage and family overrides) and
-  `cloud_profile` (the far-rung knob), and the profile dump (`debug/cloud_profile_dump_request.json`);
+  pin (sun cache on/off, march resolution, component bisects), as buttons.
+- **Dev IPC:** the showcase pins `cloud_cover` and `cloud_type` (coverage and family overrides);
   see `src/engine/ipc.rs`. The octa-map dump (`debug/cloudmap_request.json`) still exists but can only
   answer "cloud temporal map not active" (section 6).
 - **Renderer fields the frame stage writes:** `cloud_mode_near`, `cloud_near_mix`,
   `cloud_temporal_mat`, `cloud_reproj_delta`, `cloud_resolve_motion`, `cloud_composite_frame`,
-  `cloud_advect`, `cloud_light_frame`, `cloud_profile_frame`, `cloud_shell_mat`.
+  `cloud_advect`, `cloud_light_frame`.
 - **Log lines:** `[CloudRegime]` and `[CloudArm]` (1 Hz), `Cloud deck material built`, `[Weather]`.
 - **The CPU reference march** (`cloud_reference.rs`): a brute-force, metre-step, no-jitter march of the
   same field, the "lighting arbiter" every integrator change is judged against. Its heavy runs are
@@ -267,13 +262,12 @@ from 200 km on 1.5 to 2 (10 at 300 km). Before that day Ultra took 74 to 132 in 
 ## 5. Rules that must stay true
 
 - **Rust and WGSL agree.** Every constant both sides share is pinned by a test that parses the shader:
-  `wgsl_cloud_constants_stay_in_sync` (`clouds.rs`), `wgsl_cloud_light_constants_stay_in_sync` and
-  `wgsl_cloud_profile_constants_stay_in_sync` (`cloud_temporal.rs`),
+  `wgsl_cloud_constants_stay_in_sync` (`clouds.rs`), `wgsl_cloud_light_constants_stay_in_sync` (`cloud_temporal.rs`),
   `wgsl_reference_constants_stay_in_sync` (`cloud_reference.rs`).
 - **The shell sits between the peaks and the atmosphere:** `cloud_shell_sits_between_peaks_and_atmosphere`.
 - **Nothing reads camera altitude to decide weather.** A region's weight is a function of the point it
   is evaluated at (BUG-080; the rule is written at the top of `region_kinds.ron`).
-- **Nothing view-dependent enters a bake.** The sun cache and the far rung evaluate each lattice point
+- **Nothing view-dependent enters a bake.** The sun cache evaluates each lattice point
   at its OWN direction (BUG-074).
 - **f64 for every planet-scale subtraction** in the reprojection and the cache anchors (v0.1238).
 - **Every cross-frame store obeys the reuse switch** (section 2.6); tests:
@@ -299,7 +293,7 @@ from 200 km on 1.5 to 2 (10 at 300 km). Before that day Ultra took 74 to 132 in 
 
 - **BUG-079 (reopened 2026-09-20):** from orbit the deck could read as black-and-white static. Since
   2026-12-26 nothing is marched from 170 km on, so there is no static there; below that the edges
-  widened in v0.1326 are what there is, and the far rung is off. Seen in the game from 200 to 42,000 km: clean.
+  widened in v0.1326 are what there is. Seen in the game from 200 to 42,000 km: clean.
 - **Medium may cost what High costs on a planet you are near.** With the screen march armed, the
   shell fragment discards for both, and the screen march calls `cloud_march_core`, whose only quality
   test is whether heaped clouds are made bodies (High and Ultra). So the "lighter march" the Settings hint
@@ -318,7 +312,7 @@ from 200 km on 1.5 to 2 (10 at 300 km). Before that day Ultra took 74 to 132 in 
   offline start shows yesterday's weather. It is kept across runs and does not consult the reuse
   switch; whether that offline fallback counts as a cache under the no-caches rule is the operator's
   call.
-- **One cloud body per frame** gets the sun cache and the far rung (the first body wins) and the
+- **One cloud body per frame** gets the sun cache (the first body wins) and the
   environment regions (the last one uploaded wins, `frame_shells.rs:401-403`).
 - **Live weather is Earth only**, and the sun dim (`sun_cloud_alpha`) is Earth only.
 
@@ -332,8 +326,6 @@ Written plans:
 - **Environment program increments 13 to 18** ([environment-program.md](environment-program.md)):
   cloud streets (13), one composite order and one light space (17), a strided refresh
   (18; written for the octa map, which no longer exists). 14 to 16 are done or replaced by the above.
-- **The far rung's gates** ([cloud-far-rung.md](cloud-far-rung.md)): default 1 "once gates G1 to G6
-  pass, else 0".
 - **Sky in every band** ([sky-spectrum-and-senses.md](sky-spectrum-and-senses.md)), unbuilt.
 
 Suggestions (mine, not plans): load `archetypes.ron` into the shader's table or delete the file
@@ -345,14 +337,14 @@ Settings words.
 
 - `src/engine/frame_shells.rs`: the per-frame cloud stage (material, regions, arming, regime, motion, feeds, push order).
 - `src/renderer/clouds.rs`: the Rust mirrors of the shader math, the family tables, quality, advection; 37 tests.
-- `src/renderer/cloud_temporal.rs`: the screen buffers, the sun-shadow cache, the far rung; 26 tests.
+- `src/renderer/cloud_temporal.rs`: the screen buffers, the sun-shadow cache, and their tests.
 - `src/renderer/cloud_resolve.rs`, `cloud_composite.rs`: the resolve and composite passes.
 - `src/renderer/cloud_noise.rs`: the baked noise volumes; 13 tests.
 - `src/renderer/cloud_bodies.rs`: the made bodies' picture, and the tests of the shader's tables against `archetypes.ron`.
 - `src/renderer/cloud_reference.rs`: the converged CPU reference march.
 - `src/renderer/env_regions.rs`: environment regions; `data/environment/region_kinds.ron`.
 - `src/renderer/celestial.rs`: the cloud passes inside the celestial render.
-- `assets/shaders/pbr/40-clouds.wgsl` (the march), `41-cloud-bodies.wgsl` (constructed bodies), `45-cloud-temporal.wgsl` (screen march, cache and profile bakes), `assets/shaders/cloud_resolve.wgsl`, `cloud_composite.wgsl`.
+- `assets/shaders/pbr/40-clouds.wgsl` (the march), `41-cloud-bodies.wgsl` (constructed bodies), `45-cloud-temporal.wgsl` (screen march, cache bake), `assets/shaders/cloud_resolve.wgsl`, `cloud_composite.wgsl`.
 - `src/engine/frame_lock.rs`: `cloud_ground_params`, `sun_cloud_alpha`.
 - `src/net/live_weather.rs`: the MODIS fetcher.
 - `src/gui/pages/cloud_dev.rs`: the F10 panel.

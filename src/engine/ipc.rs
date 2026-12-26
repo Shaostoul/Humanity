@@ -1870,9 +1870,8 @@ pub(crate) fn poll_showcase_request(state: &mut EngineState) {
     // renderer every frame - one source of truth, so buttons and file
     // drops can never disagree.
     if let Some(d) = grab("map_diag").and_then(|t| t.parse::<f32>().ok()) {
-        // 0..12: channels 10/11/12 are the far rung's profile share / level /
-        // fraction (increment 4); the F10 panel clamps to the same range.
-        state.gui_state.world_dev.cloud_dev_map_diag = (d as i32).clamp(0, 12);
+        // 0..9, the same range as the F10 panel's.
+        state.gui_state.world_dev.cloud_dev_map_diag = (d as i32).clamp(0, 9);
     }
     // {"cloud_clock":"120"} freezes the cloud advection clock at that many
     // seconds; "-1" returns it live. The clock is app-start-relative, so
@@ -2704,56 +2703,6 @@ pub(crate) fn poll_showcase_request(state: &mut EngineState) {
     if let Some(t) = grab("cloud_shade") {
         gpu!(state).renderer.cloud_shade = t.trim() != "0";
         log::info!("Showcase: cloud_shade -> {}", gpu!(state).renderer.cloud_shade);
-    }
-    // {"cloud_profile":"0|1|hard|ref|L0".."L5"}: performance plan increment
-    // 4, the far rung (the planet-fixed cloud PROFILE read beyond the
-    // footprint band). "0" = the point-sampled field, bit-identical (the
-    // A/B twin); "1" = automatic level by footprint, blended; "hard" = the
-    // hard-switch prove-red (knob 8); "ref" = the slow reference bake (knob
-    // 9); "L0".."L5" = that level forced on every sample (knobs 2..7).
-    if let Some(t) = grab("cloud_profile") {
-        let knob = match t.trim().to_ascii_lowercase().as_str() {
-            "0" | "off" => 0,
-            "1" | "on" => 1,
-            "hard" | "8" => 8,
-            "ref" | "9" => 9,
-            s if s.starts_with('l') && s.len() == 2 && s["l".len()..].parse::<i32>().ok().is_some_and(|l| (0..=5).contains(&l)) => {
-                2 + s["l".len()..].parse::<i32>().unwrap_or(0)
-            }
-            s if s.parse::<i32>().ok().is_some_and(|k| (0..=9).contains(&k)) => s.parse::<i32>().unwrap_or(0),
-            // An unknown value ("L6", "auto", a typo in a fixture) must be
-            // LOUD: silently landing on knob 0 would run the A/B twin while
-            // the sweep manifest says the cell was a profile cell (a gate
-            // that cannot fail). The knob stays 0 and the log says so.
-            s => {
-                log::warn!("[showcase] cloud_profile: unknown value {s:?} (want 0|1|hard|ref|L0..L5), knob stays 0");
-                0
-            }
-        };
-        state.gui_state.world_dev.cloud_dev_profile_knob = knob;
-    }
-    // {"cloud_top_bound":"0|1"}: D3 (2026-09-06), the built-body TOP BOUND
-    // dev bit (flags-pad bit 12 of light2_color.w). "1" = the march finds
-    // thin built clouds from above (the body publishes the vertical gap to
-    // its admitted density region as a from-above SDF bound, and the step
-    // economy's in-cloud floor is capped at a quarter of the found cloud's
-    // height); "0" = today's 928 m comb, the A/B twin. Independent of
-    // `cloud_profile`: the gate cells prof-vert-250/60-r1-{prod,ref,fix}
-    // run it at knob 0. Sticky across cells like every showcase pin, so
-    // every far-rung cell pins it explicitly.
-    if let Some(t) = grab("cloud_top_bound") {
-        // This bit is the ARM SELECTOR of the D3 gate, so an unknown value
-        // ("true", "on", a typo in a fixture) must be LOUD, exactly like
-        // `cloud_profile` above: silently landing on OFF would run the prod
-        // arm while the sweep manifest says the cell was the fix arm (a gate
-        // that cannot fail). The bit stays off and the log says so; the 1 Hz
-        // `[CloudProfile] ... top_bound=` line in game.log records the arm.
-        let t = t.trim();
-        let on = t == "1";
-        if !on && t != "0" {
-            log::warn!("[showcase] cloud_top_bound: unknown value {t:?} (want 0|1), staying off");
-        }
-        state.gui_state.world_dev.cloud_dev_top_bound = on;
     }
     if let Some(m) = grab("cloud_ms_gain").and_then(|t| t.parse::<f32>().ok()) {
         state.gui_state.world_dev.cloud_dev_ms_gain = m;
@@ -3890,57 +3839,6 @@ pub(crate) fn poll_cloudmap_request(state: &mut EngineState) {
         .dump_cloud_map_png(std::path::Path::new(&out))
     {
         Ok((w, h)) => serde_json::json!({"ok": true, "path": out, "w": w, "h": h}),
-        Err(e) => serde_json::json!({"ok": false, "error": e}),
-    };
-    let _ = std::fs::create_dir_all("debug");
-    let _ = std::fs::write(DONE_PATH, done.to_string());
-}
-
-/// Cloud PROFILE atlas dump (increment 4, the far rung, dev forensics):
-/// drop `debug/cloud_profile_dump_request.json` (any content) while the
-/// game runs and every slice of the profile atlas is written as raw RGBA8
-/// PNGs under `debug/`: the 54 window slices
-/// (`cloud_profile_L<level>_s<slice>.png`), the three global slices
-/// (`cloud_profile_global_<0|1|c>.png`) and the calibration table
-/// (`cloud_profile_calib.png`), then `debug/cloud_profile_done.json`
-/// reports the count (or the error). `scripts/cloud-profile-compare.js`
-/// diffs two dumps (the reference bake against the analytic one, G1/G4).
-pub(crate) fn poll_cloud_profile_dump_request(state: &mut EngineState) {
-    const REQUEST_PATH: &str = "debug/cloud_profile_dump_request.json";
-    const DONE_PATH: &str = "debug/cloud_profile_done.json";
-    // Any content, an empty file included (once its grace has passed).
-    if take_request_text(std::path::Path::new(REQUEST_PATH)).is_none() {
-        return;
-    }
-    let dir = std::path::Path::new("debug");
-    let done = match gpu!(state).renderer.dump_cloud_profile_pngs(dir) {
-        Ok(files) => {
-            let pads = gpu!(state)
-                .renderer
-                .cloud_profile_cache
-                .as_ref()
-                .map(|pc| pc.state.pads())
-                .unwrap_or([0.0; 4]);
-            serde_json::json!({
-                "ok": true,
-                "dir": "debug",
-                "files": files,
-                "knob": gpu!(state).renderer.cloud_profile_knob,
-                // D3 dev bit, so a dump records which arm it came from.
-                "top_bound": gpu!(state).renderer.cloud_top_bound,
-                "ground_i0": pads[0],
-                "ground_j0": pads[1],
-                // D3: the flags the SHADER saw, i.e. the cache's validity
-                // bits with the top-bound bit ORed in exactly as the upload
-                // site (renderer/mod.rs, the pad write at offset 240) does
-                // it. The raw cache value would read 0 for a frame whose pad
-                // carried 4096, and a dump must not disagree with the GPU.
-                "flags": crate::renderer::cloud_temporal::cloud_fr_flags_with_top_bound(
-                    pads[3] as u32,
-                    gpu!(state).renderer.cloud_top_bound,
-                ),
-            })
-        }
         Err(e) => serde_json::json!({"ok": false, "error": e}),
     };
     let _ = std::fs::create_dir_all("debug");
@@ -6612,7 +6510,7 @@ mod request_take_tests {
     /// helper:", naming all ten readers in this file ("ipc.rs poll_camera_request does not call
     /// take_request_text(", "... deletes its request itself: let _ =
     /// std::fs::remove_file(REQUEST_PATH);", and the same for screenshot, cloudmap,
-    /// cloud_profile_dump, screen, ui, autopilot, remote_players and door_points) and movie.rs
+    /// screen, ui, autopilot, remote_players and door_points) and movie.rs
     /// take_requests (`remove_file(&cancel)`, `remove_file(&request)`).
     #[test]
     fn every_request_reader_takes_its_file_through_take_request_text() {
@@ -6623,11 +6521,10 @@ mod request_take_tests {
             src.find(&format!("pub(crate) fn {name}(")).unwrap_or_else(|| panic!("fn {name}"))
         };
         // (file, reader, the helper it must call)
-        let readers: [(&str, &str, &str); 12] = [
+        let readers: [(&str, &str, &str); 11] = [
             ("ipc", "poll_screenshot_request", "take_screenshot_request("),
             ("ipc", "poll_showcase_request", "take_request_text("),
             ("ipc", "poll_cloudmap_request", "take_request_text("),
-            ("ipc", "poll_cloud_profile_dump_request", "take_request_text("),
             ("ipc", "poll_screen_request", "take_request_text("),
             ("ipc", "poll_ui_request", "take_request_text("),
             ("ipc", "poll_camera_request", "take_request_text("),

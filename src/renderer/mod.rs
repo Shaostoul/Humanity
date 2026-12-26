@@ -851,45 +851,8 @@ pub struct Renderer {
     /// This frame's ground point / sun / planet constants from the cloud
     /// fill block (None = no cloud body armed this frame, the pass skips).
     pub(crate) cloud_light_frame: Option<cloud_temporal::CloudLightFrame>,
-    /// The cloud PROFILE knob (perf increment 4, the far rung; pad
-    /// light2_color.z): 0 = off (the point-sampled field, bit-identical,
-    /// the A/B twin), 1 = on (automatic level by footprint), 2..7 = level
-    /// 0..5 forced, 8 = hard switch (the prove-red), 9 = the reference
-    /// bake. Mirrored from GuiState.world_dev.cloud_dev_profile_knob by lib.rs.
-    pub cloud_profile_knob: i32,
-    /// D3 dev bit (2026-09-06; flags-pad bit 12 of light2_color.w, see
-    /// `cloud_temporal::CLOUD_FR_FLAG_TOP_BOUND`): the BUILT-BODY TOP
-    /// BOUND. On = the body publishes a from-above SDF lower bound so the
-    /// march's stride finds thin built clouds under the 928 m comb, and
-    /// the step economy's in-cloud floor is capped at a quarter of the
-    /// found cloud's height. Off (default) = today's comb, the A/B twin.
-    /// Independent of the profile knob and of the atlas: the pad carries
-    /// it every frame, atlas or not. Mirrored from
-    /// GuiState.world_dev.cloud_dev_top_bound by lib.rs; showcase key
-    /// `cloud_top_bound`.
-    pub cloud_top_bound: bool,
-    /// reuse: site: the profile atlas, its views / groups and planning state (`ensure_cloud_profile`);
-    /// with the switch off it steps aside (`cloud_temporal::cloud_fr_knob_with_reuse`).
-    pub(crate) cloud_profile_cache: Option<cloud_temporal::CloudProfileCache>,
-    /// This frame's ground cell / altitude / clock / coverage inputs from
-    /// the cloud fill block on EVERY tier (None = no cloud shell this frame).
-    pub(crate) cloud_profile_frame: Option<cloud_temporal::CloudProfileFrame>,
-    /// The cloud SHELL material this frame on every tier (set by lib.rs
-    /// unconditionally beside the temporal arming, cleared at the top of
-    /// every frame): the far-rung passes find the shell's object slot by
-    /// it, and the transparent shell draw binds the profile group by it.
-    pub(crate) cloud_shell_mat: Option<usize>,
-    /// The MARCH texture's pixel angle `2 tan(fov/2) / (height / div)`,
-    /// stored beside the screen pix_ang write each celestial pass and read
-    /// by lib.rs for the profile's active-level range (the temporal march
-    /// derives its footprint from its own rasterizer, not the screen's).
-    pub cloud_pix_ang_march: std::cell::Cell<f32>,
-    /// Bumped at every weather-map upload (`update_weather_map`): the
-    /// profile's global map re-references on it.
-    pub weather_map_gen: std::cell::Cell<u32>,
     /// The 1x1 white fallback albedo view (group-3 binding 0 of every
-    /// untextured draw); kept as a field so the profile's bind groups can
-    /// put it at binding 0 while the atlas rides binding 14.
+    /// untextured draw); the lightning stands it in when no clouds are drawn.
     pub(crate) white_view: wgpu::TextureView,
     /// Gain on the in-scattered source (light5_color.z); 0 = 1.0.
     pub cloud_ms_gain: f32,
@@ -2078,17 +2041,6 @@ impl Renderer {
             cloud_shade: true,
             cloud_light_cache: None,
             cloud_light_frame: None,
-            // Default 0 (off) until gates G0..G6 of the far-rung contract
-            // pass; the orchestrator flips it to 1.
-            cloud_profile_knob: 0,
-            // D3 dev bit, default OFF until its gate (prof-vert-250/60-r1
-            // fix vs ref) passes; the orchestrator flips it.
-            cloud_top_bound: false,
-            cloud_profile_cache: None,
-            cloud_profile_frame: None,
-            cloud_shell_mat: None,
-            cloud_pix_ang_march: std::cell::Cell::new(0.0),
-            weather_map_gen: std::cell::Cell::new(0),
             white_view,
             cloud_ms_gain: 1.8, // overwritten each frame from gui_state; kept equal to its default (gui/mod.rs, 2026-09-25)
             cloud_int_sat: 0.0,
@@ -2413,9 +2365,6 @@ impl Renderer {
             log::warn!("[Weather] bad grid size {} - ignored", rg.len());
             return;
         }
-        // The cloud profile's global map is baked from this map: count the
-        // upload so the next plan re-references it (a fast 2 s pass).
-        self.weather_map_gen.set(self.weather_map_gen.get().wrapping_add(1));
         // Upload the base + a CPU box-filtered mip chain (increment 11b).
         // ~1.4 MB of filtering per refresh (every few minutes) - noise.
         let mut level: Vec<u8> = rg.to_vec();

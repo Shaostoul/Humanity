@@ -115,9 +115,7 @@ And 274 more items, 482 references (`node scripts/crate-cards.js --interface hum
   Source: [BUGS.md](../BUGS.md).
 - **TIER 0's visual arcs:** environment regions (disasters through the region buffer, the cloud
   bake gap), the clouds, the dusk-line grain (the operator's call), the rooms' bounced light (next:
-  probe streaming) and the far-rung cloud gates G0(d) and G1 to G7. Source:
-  [PRIORITIES.md](../PRIORITIES.md), TIER 0 sections 1, 2, 2a, 3c and 4, and
-  [cloud-far-rung.md](../design/cloud-far-rung.md).
+  probe streaming). Source: [PRIORITIES.md](../PRIORITIES.md), TIER 0 sections 1, 2, 2a and 3c.
 - **Upstairs, slab occlusion costs +0.53 ms at 2560x1387.** Source: [PRIORITIES.md](../PRIORITIES.md),
   "Increment 7 follow-ups", and [room-gi.md](../design/room-gi.md).
 - **Rung 3 cuts the renderer** with relay and net. Source: [crate-split.md](../design/crate-split.md).

@@ -55,7 +55,6 @@ const STICKY_PIN_RESETS = Object.freeze({
   // to is `stickyResets`.
   cloud_quality: "high",
   cloud_res: "4",
-  cloud_profile: "0",
   cloud_cover: "auto",
   cloud_type: "auto",
   cloud_clock: "-1",
@@ -314,7 +313,6 @@ function stickyResets(own) {
 // Diagnostic channels, also sticky, reset at the start of every vantage.
 const DIAG_RESETS = Object.freeze({
   map_diag: "0",
-  cloud_top_bound: "0",
   cloud_uniform_step: "0",
   cloud_step_m: "0",
 });

@@ -27,8 +27,6 @@ fn cloud_made_finer() -> i32 {
 // small cells so their achievable coverage matches their real skies
 // (humilis fields reach ~30-40% broken cover); the wide genera keep
 // the coarse grid their footprints need.
-const CLOUD_V2_CELL_KM: f32 = 3.2;
-
 fn cv2_cell_km(idx: i32) -> f32 {
     var t = array<f32, 4>(1.1, 2.2, 3.2, 3.2);
     return t[clamp(idx, 0, 3)];
@@ -226,41 +224,13 @@ fn cv2_arch_index(tc: f32) -> i32 {
     return 2; // stratus..stratocumulus: flat broken sheets
 }
 
-// ── ELEMENT SIZES for the far rung's clumped-medium law (perf increment 4,
-// contract docs/design/cloud-far-rung.md "Element sizes") ──
-// The march's transmittance law treats the profile share as a field of
-// discrete cloud ELEMENTS: overlap is total inside one element and random
-// beyond it, so it needs a characteristic element size per family. For the
-// built families that is the archetype's own size: L_h = the geometric mean
-// of the width range (humilis 600 m, congestus 1549, stratocumulus 3000,
-// cumulonimbus 6928) and L_v = L_h times the mean aspect.
-// Returned in METRES, uncapped: the caller (cloud_fr_elem_km, 40-clouds.wgsl)
-// caps L_v at the regime's band height and handles the thin families (index
-// < 0), which have no archetype and use CLOUD_FR_ELEM_THIN_KM instead.
-// Mirrors the w_lo / w_hi / a_lo / a_hi tables of cv2_arch above; keep them
-// in lockstep.
-fn cv2_elem_table_m(arch_i: i32) -> vec2<f32> {
-    var w_lo = array<f32, 4>(300.0, 800.0, 1500.0, 6000.0);
-    var w_hi = array<f32, 4>(1200.0, 3000.0, 6000.0, 8000.0);
-    var a_lo = array<f32, 4>(0.38, 1.00, 0.10, 1.00);
-    var a_hi = array<f32, 4>(0.65, 1.80, 0.22, 1.30);
-    let i = clamp(arch_i, 0, 3);
-    let l_h = sqrt(w_lo[i] * w_hi[i]);
-    let l_v = l_h * (a_lo[i] + a_hi[i]) * 0.5;
-    return vec2<f32>(l_h, l_v);
-}
-
-// ── THE SHARED PLACEMENT (perf increment 4, the far rung; contract "The
-// shared placement") ──
+// ── WHERE A CELL'S CLOUD STANDS ──
 //
 // Everything cloud_v2_body decides about ONE cell's cloud before it ever
 // looks at a sample point: whether the cell holds a cloud at all (the
 // occupancy law + hash test), how big it grew (the coverage growth cap), where
 // its centre sits (jitter, brick stagger, row wander), which way the wind
-// frame points and how far it is drawn out. None of
-// that depends on the sample, so the profile BAKE (fs_cloud_profile_bake,
-// 45-cloud-temporal.wgsl) can enumerate the same clouds the march would see
-// and replace each one by an analytic ellipse.
+// frame points and how far it is drawn out.
 struct Cv2Placement {
     // false = the cell is clear sky (the hash test failed the occupancy law).
     present: bool,
@@ -722,7 +692,7 @@ fn cloud_v2_body(p: vec3<f32>, wa: f32, tc: f32, lodb: f32) -> f32 {
 //
 // Where a ray meets no other family of cloud, nothing of the noise clouds' march is needed: it steps from cloud to cloud by how
 // near the nearest can be (sphere tracing, Hart 1996), looks closely only inside one, and lights it there. The same light as
-// `cloud_fr_shade` gives a made cloud.
+// `cloud_lit` gives a made cloud.
 const CLOUD_MADE_STEPS: i32 = 44;
 // Beside a cloud's skin no step is shorter than this share of its width: its smallest billows are as wide.
 const CLOUD_MADE_LEAST: f32 = 0.016;

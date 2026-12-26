@@ -202,9 +202,8 @@ label, and an unregistered label panics at start. The 23 rows:
   `HAS_SHADOW_ATLAS` live each have a twin with it compiled out, installed while Room light shadows
   is Off and built on a background thread when the level crosses Off (`Pipeline::want_shadow_atlas`).
   A start builds only the variant asked for.
-- **Exempt from the registry**, because their entries are no class entry: the six cloud fullscreen
-  pipelines (`fs_cloud_screen`, `fs_cloud_light_bake`, `fs_cloud_profile_bake`,
-  `fs_cloud_profile_mip`, `fs_cloud_profile_calib`, `fs_cloud_profile_calib_reduce`) and the emission
+- **Exempt from the registry**, because their entries are no class entry: the three cloud fullscreen
+  pipelines (`fs_cloud_screen`, `fs_cloud_light_bake`, `fs_cloud_shade`) and the emission
   pass (`fs_emission_pass`). The test `every_megashader_pso_builder_asks_the_registry` lists them.
 - **At start**, `Pipeline::new` compiles 23 pipelines side by side on threads with 64 MiB stacks
   (`COMPILE_STACK_BYTES`) and leaves the cloud pair (Cloud Transparent and the cloud march) to a
