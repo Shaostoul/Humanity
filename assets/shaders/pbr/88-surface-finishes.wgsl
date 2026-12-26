@@ -246,7 +246,10 @@ fn finish_through(p: vec3<f32>, l: vec3<f32>, color: vec3<f32>, strength: f32, n
     if (g_spread.x <= 0.0 || behind <= 0.0 || near == 0u) {
         return vec3<f32>(0.0);
     }
-    let there = behind_what(u32(shadow_table[0].y + 0.5) + (near - 1u) * SHADOW_VIEW_ROWS, p - n * 0.001, vec2<f32>(0.0));
+    // (A head close by has a finer one.)
+    let head = head_view_at(p);
+    let row = select(u32(shadow_table[0].y + 0.5) + (near - 1u) * SHADOW_VIEW_ROWS, u32(head.x), head.y > 0.5);
+    let there = behind_what(row, p - n * 0.001, vec2<f32>(0.0));
     if (there.x <= 0.0 || there.y > 0.95) {
         return vec3<f32>(0.0);
     }

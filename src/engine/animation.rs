@@ -3225,6 +3225,9 @@ pub(crate) fn draw_people(
         }
         // Where their head is, and its hair where it is drawn hair by hair.
         let head_at = hand_rig.and_then(|h| h.head).map(|j| world.transform_point3(rt.model[j].w_axis.truncate()));
+        if let Some((far, at)) = head_at.and_then(|at| Some((hair_eye.how_far(at, p.first_person)?, at))) {
+            renderer.local_shadows.heads.near.push((far, at));
+        }
         let strands = mine.map_or(&[][..], |o| &o.mesh.strands[..]);
         let hair_seen = |s: &humanity_animation::strands::Strands, in_mirror: bool| single.zip(head_at).and_then(|(def, at)| hair_eye.sees(def, at, s.wide_m, in_mirror));
         // TRUE FIRST PERSON (rung 2b): the eye rides the drawn head (its eyes' midpoint), low-passed, and

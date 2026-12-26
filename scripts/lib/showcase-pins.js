@@ -144,6 +144,8 @@ const STICKY_PIN_RESETS = Object.freeze({
   soft_shadows: "auto",
   // The Sun's shadows of people and furniture past 16 m (2026-12-23, renderer/sun_steps.rs): "0" is the red twin.
   sun_steps: "auto",
+  // A view of the Sun's shadows for each head close by (2026-12-26, renderer/head_shade.rs): "0" is the red twin.
+  face_shade: "auto",
   // The small shadow map kept for every near lamp (2026-12-23, renderer/kept_lamps.rs): "0" is the red twin,
   // lamps that shine through walls; "turn" draws them again in turn, changed or not.
   kept_lamps: "1",

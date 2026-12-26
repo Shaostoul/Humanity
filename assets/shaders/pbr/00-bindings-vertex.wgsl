@@ -1033,11 +1033,39 @@ fn local_light_visibility(i: u32, p: vec3<f32>, n: vec3<f32>, ndl: f32) -> f32 {
     return shadow_atlas_view(v, p, n, ndl);
 }
 
+// A HEAD CLOSE BY has a small view of its own (2026-12-26, renderer/head_shade.rs): those come first, before the near view. Which one
+// holds `p`: x its first row, y how far inside its edge (0 = in none), z how many metres under its top.
+fn head_view_at(p: vec3<f32>) -> vec3<f32> {
+    let heads = u32(shadow_table[0].z + 0.5);
+    for (var h = 1u; h < heads; h = h + 1u) {
+        let row = u32(shadow_table[0].y + 0.5) + (h - 1u) * SHADOW_VIEW_ROWS;
+        let at = shadow_table[row].xyz * p.x + shadow_table[row + 1u].xyz * p.y + shadow_table[row + 2u].xyz * p.z + shadow_table[row + 3u].xyz;
+        let edge = max(abs(at.x), abs(at.y));
+        if (edge < 0.99 && at.z > 0.0 && at.z < 1.0) {
+            return vec3<f32>(f32(row), 1.0 - smoothstep(0.87, 0.99, edge), at.z * shadow_table[row + 6u].w);
+        }
+    }
+    return vec3<f32>(0.0);
+}
+
 // The near sun view's visibility, softened by Settings' shadow strength as the
 // far map's is (sun_map_offset), so the two read as one shadow.
 // In a view past the near one a texel (12 cm and more) is wider than the Sun's own blur of a shadow, so four looks do.
 var<private> g_shadow_coarse: bool = false;
-fn near_sun_visibility(p: vec3<f32>, ndl: f32, n: vec3<f32>) -> f32 {
+fn near_sun_visibility(place: vec3<f32>, ndl: f32, n: vec3<f32>) -> f32 {
+    var p = place;
+    var face = 1.0;
+    var face_tint = vec3<f32>(1.0);
+    if (HAS_FINISHES && g_finish && g_strand_wide.x <= 0.0) {
+        // What is in a head's view it says itself; what stands over that, the near view, asked from its top.
+        let head = head_view_at(place);
+        if (head.y > 0.0) {
+            let row = u32(head.x);
+            face = shadow_atlas_view((row - u32(shadow_table[0].y + 0.5)) / SHADOW_VIEW_ROWS, place, n, ndl);
+            face_tint = g_shadow_tint;
+            p = place + shadow_table[row + 5u].xyz * (head.z * head.y);
+        }
+    }
     // Past its edge the near view's shadows are carried on, by its steps (2026-12-23, renderer/sun_steps.rs) and, on a
     // ring's deck, the wide view (local_shadows.rs): each place takes from the next what the last has faded by there.
     let first = u32(shadow_table[0].y + 0.5);
@@ -1064,8 +1092,8 @@ fn near_sun_visibility(p: vec3<f32>, ndl: f32, n: vec3<f32>) -> f32 {
         left = left * past;
         v = u32(shadow_table[row + 6u].z + 0.5);
     }
-    g_shadow_tint = tint;
-    return mix(1.0 - shadow_u.params.y, 1.0, max(1.0 - dark, 0.0));
+    g_shadow_tint = tint * face_tint;
+    return mix(1.0 - shadow_u.params.y, 1.0, max(1.0 - dark, 0.0) * face);
 }
 
 struct VertexInput {

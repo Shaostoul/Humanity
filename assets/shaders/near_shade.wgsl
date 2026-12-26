@@ -232,6 +232,10 @@ fn fs_near(@builtin(position) at: vec4<f32>) -> @location(0) vec4<f32> {
         if (turned > -0.45) {
             let way = normalize(light.xyz + n * max(0.15 - turned, 0.0));
             lit = mix(1.0, ns_contact(p, n, way, light.w, grain), smoothstep(-0.45, -0.25, turned));
+            // A head close by has the Sun's shadows to a millimetre already (renderer/head_shade.rs).
+            if (share.y < 2u && HAS_SHADOW_ATLAS && shadow_table[0].z > 1.5) {
+                lit = mix(lit, 1.0, head_view_at(world).y);
+            }
         }
     }
     return vec4<f32>(free, lit, gi_oct_encode(n) * 0.5 + 0.5);

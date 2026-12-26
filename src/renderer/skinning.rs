@@ -683,6 +683,7 @@ impl Renderer {
 
     /// Start a frame's skinning: nothing queued, the palette empty.
     pub fn skin_begin_frame(&mut self) {
+        self.local_shadows.heads.near.clear();
         if let Some(sk) = self.skinning.as_mut() {
             sk.staging.clear();
             sk.keys.clear();

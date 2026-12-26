@@ -53,6 +53,9 @@ mod shadow_pool;
 /// The Sun's shadows between the near view and the far map.
 #[path = "sun_steps.rs"]
 mod sun_steps;
+/// The Sun's shadows on a face close by.
+#[path = "head_shade.rs"]
+pub mod head_shade;
 
 /// Where the levels are read from (relative to the data folder's parent, as the other Settings data
 /// files are). Settings > Graphics > Light and sky > Room light shadows.
@@ -134,6 +137,16 @@ pub struct ShadowLevel {
     /// Half the near sun view's width, metres.
     #[serde(default)]
     pub sun_extent_m: f32,
+    /// Heads near you with a view of their own (renderer/head_shade.rs, 2026-12-26): how many, how near they are to have one, metres,
+    /// each one's side, texels (0 = none), and half its width, metres.
+    #[serde(default)]
+    pub heads: u32,
+    #[serde(default)]
+    pub head_within_m: f32,
+    #[serde(default)]
+    pub head_tile: u32,
+    #[serde(default)]
+    pub head_extent_m: f32,
     /// The Sun's further steps (renderer/sun_steps.rs, 2026-12-23): the side of each one's view, texels, and half its
     /// width, metres (0 = none). The far one is drawn on a planet only.
     #[serde(default)]
@@ -1080,6 +1093,8 @@ pub struct LocalShadows {
     /// Showcase pin `sun_steps` "0": the Sun's shadows of people and furniture end with the near view, as before
     /// 2026-12-23.
     pub steps_off: bool,
+    /// The heads near you this frame, which may each have a view of their own.
+    pub heads: head_shade::Heads,
     /// Settings > Graphics > Room light shadows: the level id (data/gui/shadow_levels.json), set each
     /// frame by lib.rs.
     pub level: String,
@@ -1194,6 +1209,7 @@ impl LocalShadows {
             pin: None,
             near_pin: None,
             steps_off: false,
+            heads: Default::default(),
             level: DEFAULT_LEVEL.to_string(),
             twin_off: false,
             keep_code: false,
@@ -1439,6 +1455,8 @@ impl Renderer {
         let sun_reach = deck.map_or(SUN_REACH_M, |d| (d.view_top_m() - d.eye_m).clamp(4.0, SUN_REACH_M));
         let sun_view = (sun_on && toward_sun.length_squared() > 1e-8)
             .then(|| view_from_above(eye, toward_sun, level.sun_extent_m, level.sun_tile, sun_reach, level.sun_extent_m * 1.5));
+        // A view for each head close by, never without it either: they stand before it in the table.
+        let heads = if sun_view.is_some() { head_shade::views(level, &self.local_shadows.heads, toward_sun, &seen_by) } else { Vec::new() };
         // Its further steps, never without it: it names the first in the table.
         let steps = if sun_view.is_some() && !self.local_shadows.steps_off { sun_steps::steps(level, eye, toward_sun, deck.as_ref()) } else { Vec::new() };
         // THE WIDE VIEW (2026-12-22): what stands on the deck round the eye, for the light in the
@@ -1707,12 +1725,13 @@ impl Renderer {
         let near = sun_view.map(|vp| open_sky::View { view_proj: vp, toward: up, tile: level.sun_tile, texel_m: sun_texel, deep_m: sun_reach + level.sun_extent_m * 1.5 });
         let wide_texel = level.wide_extent_m * 2.0 / level.wide_tile.max(1) as f32;
         let wide = deck.and_then(|d| wide_view.map(|vp| open_sky::View { view_proj: vp, toward: up, tile: level.wide_tile, texel_m: wide_texel, deep_m: d.view_top_m() + WIDE_BELOW_M }));
-        let above = near.iter().zip(&sun_planes).map(|(v, p)| (v, p, sun_texel, true));
+        let above = heads.iter().map(|s| (&s.view, &s.planes, s.least_m(), false));
+        let above = above.chain(near.iter().zip(&sun_planes).map(|(v, p)| (v, p, sun_texel, true)));
         let above = above.chain(steps.iter().map(|s| (&s.view, &s.planes, s.least_m(), false)));
         let above = above.chain(wide.iter().zip(&wide_planes).map(|(v, p)| (v, p, WIDE_LEAST_M, false)));
         let above = above.chain(open.iter().zip(&open_planes).map(|(v, p)| (v, p, WIDE_LEAST_M, false)));
         // The near view, its steps and the wide view hand a place on, each to the next.
-        let sun_only = near.iter().count() + steps.len();
+        let sun_only = heads.len() + near.iter().count() + steps.len();
         let handed_on = sun_only + wide.iter().count();
         for (seen, planes, least, is_near) in above {
             let mut list: Vec<u32> = Vec::new();
@@ -1734,7 +1753,8 @@ impl Renderer {
                     }
                 }
             }
-            if !is_near {
+            let of_a_head = views.len() < heads.len();
+            if !is_near && !of_a_head {
                 // Glass and film cast their part of a shadow near you only: seen from above, a
                 // glasshouse is as open to the light as the ground beside it.
                 mask &= !sheet_sets;
@@ -1744,7 +1764,7 @@ impl Renderer {
             if is_near {
                 near_sun = Some(views.len());
             }
-            let carried = Some(views.len() + 1).filter(|&next| next < handed_on);
+            let carried = Some(views.len() + 1).filter(|&next| next < handed_on && !of_a_head);
             views.push(AtlasView { view_proj: seen.view_proj, tile: (0, 0, seen.tile), origin: seen.toward, ortho: true, texel_m: seen.texel_m, range: f32::INFINITY, partial, beyond: carried, deep_m: seen.deep_m, light: if soft && (is_near || deck.is_some()) { deck.map_or(SUN_SLOPE, |d| d.strip_slope()) } else { 0.0 } });
             view_casters.push(list);
             view_gpu.push(mask);

@@ -2297,6 +2297,12 @@ pub(crate) fn poll_showcase_request(state: &mut EngineState) {
         gpu!(state).renderer.local_shadows.steps_off = t.trim() == "0";
         log::info!("Showcase: sun_steps -> {t}");
     }
+    // {"face_shade":"0"}: no head near you has a view of the Sun's shadows to itself, as before 2026-12-26 (renderer/head_shade.rs,
+    // the red twin); "1" or "auto" gives each its own.
+    if let Some(t) = grab("face_shade") {
+        gpu!(state).renderer.local_shadows.heads.off = t.trim() == "0";
+        log::info!("Showcase: face_shade -> {t}");
+    }
     // {"soft_shadows":"0"}: a shadow is as sharp far from a thing as beside it, as before 2026-12-23 (the red twin);
     // "1" or "auto" lets each blur by how large its lamp is.
     if let Some(t) = grab("soft_shadows") {
