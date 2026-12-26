@@ -543,10 +543,11 @@ worth saying why.
   deeper into the cold, and at any real core temperature it is far less
   than half of what Realistic does. Hypothermia, a shown temperature
   below 35 C, halves your movement.
-- **The rescue gear does nothing yet.** A Flare, a Radio, a Walkie Talkie,
-  a Flashlight, a Compass, a Paper Map and a GPS Device are all in the
-  item list, and some of them are parts in other recipes, but none of
-  them does anything when you use it: nothing signals, nobody searches,
+- **The Flashlight works; the rescue gear does nothing yet.** The light
+  key (L, unless you changed it) turns on a light you carry. A Flare, a
+  Radio, a Walkie Talkie, a Compass, a Paper Map and a GPS Device are all
+  in the item list, and some of them are parts in other recipes, but
+  none of them does anything when you use it: nothing signals, nobody searches,
   and there is no 911.
 - **Starting from the default home.** Settings > Gameplay > "Start every
   session from the default home" is off by default, so your progress,
@@ -554,8 +555,8 @@ worth saying why.
   only your character carries between launches.
 
 What the game leaves out, so you do not learn it from the game:
-searchers, phones, whistles, lightning (a Thunderstorm in its weather
-brings rain, wind and a darker sky, but nothing strikes), darkness that
+searchers, phones, whistles, the danger of lightning (a storm has
+lightning and thunder, but it harms nobody), darkness that
 stops you moving, and the plain fact that a person cannot be put back
 where they started.
 

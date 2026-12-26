@@ -576,7 +576,10 @@ that goes.
   `crates/humanity-systems/src/abilities.rs`, `crates/humanity-systems/src/construction/fires.rs`,
   `src/save_load.rs`). The
   item list's Campfire Kit, "Tinder flint and starter bundle", and its
-  decorative Candles and Handheld Torches do nothing (`data/items.csv`).
+  decorative Candles do nothing (`data/items.csv`). A Handheld Torch in
+  your pack is only a light: the light key (L, unless you changed it)
+  turns it on when you carry no better one, and it lights nothing
+  (`data/lighting/held_lights.ron`).
 - **Charcoal without a fire.** The Make Charcoal recipe turns three wood
   logs into four Coal (the game's charcoal) in a kiln, which you build
   first; recipes at the smelter, kiln and forge list charcoal among
