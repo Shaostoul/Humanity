@@ -341,10 +341,11 @@ const KIND_ROWS: usize = 4 + 4 * COLORS;
 /// The glowing part of a tuft a metre tall, square metres of one side of its blades, each as bright as `grass_tip` of the
 /// shader makes it at its height: a test adds it up from the tuft that is drawn.
 const TIP_AREA: f32 = 0.09;
-/// The shader's PATH_HALO, PATH_HALO_WIDE, PATH_BED, PATH_DIM, PATH_GAPS and PATH_LOOSE: a test compares the light the shader makes with what
-/// these add up to.
+/// The shader's PATH_HALO, PATH_HALO_WIDE, PATH_BED (which only tests ask), PATH_DIM, PATH_GAPS and PATH_LOOSE: a test compares
+/// the light the shader makes with what these add up to.
 const HALO: f32 = 0.3;
 const HALO_WIDE: f32 = 0.15;
+#[cfg(test)]
 const BED: f32 = 0.18;
 const DIM: f32 = 0.14;
 const GAPS: f32 = 0.032;
