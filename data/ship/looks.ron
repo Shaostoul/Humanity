@@ -168,7 +168,7 @@
         // of the ship has (web/shared/sheets/ship.glb): change that and the model wants writing again.
         (material: "mown_lawn", pattern: Lawn, colour: (66, 92, 44), second: Some((92, 122, 66)), roughness: 0.9, size_m: (6.0, 0.0), variation: 0.4, grain_mm: 8),
         // A meadow, let grow under fruit trees: green, and straw where it has gone to seed, in patches of 10 m.
-        (material: "meadow", pattern: Lawn, colour: (78, 112, 44), second: Some((142, 144, 76)), roughness: 0.9, size_m: (10.0, 0.0), variation: 0.5, grain_mm: 12),
+        (material: "meadow", pattern: Lawn, colour: (72, 106, 44), second: Some((116, 134, 66)), roughness: 0.9, size_m: (10.0, 0.0), variation: 0.5, grain_mm: 12),
         // A flower bed's dark earth, leaf and soil in patches of half a metre.
         (material: "flower_bed", pattern: Mottle, colour: (66, 92, 40), second: Some((74, 56, 40)), roughness: 0.95, size_m: (0.5, 0.0), variation: 0.6, grain_mm: 5),
         // Ground cover on the metre between a street and the homes along it (2026-12-25).

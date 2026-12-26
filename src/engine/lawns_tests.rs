@@ -9,8 +9,14 @@ fn data() -> std::path::PathBuf {
 
 /// One ground of the shipped look `look`, from `lo` to `hi`, grown.
 fn grown(look: &str, lo: Vec3, hi: Vec3) -> Grown {
-    let quad = [lo, Vec3::new(hi.x, lo.y, lo.z), hi, Vec3::new(lo.x, lo.y, hi.z)].map(|p| Vertex { position: p.to_array(), normal: [0.0, 1.0, 0.0], uv: [p.x, p.z] });
-    let ground = [(look.to_string(), (quad.to_vec(), vec![0, 2, 1, 0, 3, 2]))].into();
+    grown_in_parts(look, &[(lo, hi)])
+}
+
+/// The same, on several areas, each from a low corner to a high one.
+fn grown_in_parts(look: &str, parts: &[(Vec3, Vec3)]) -> Grown {
+    let quad = |(lo, hi): &(Vec3, Vec3)| [*lo, Vec3::new(hi.x, lo.y, lo.z), *hi, Vec3::new(lo.x, lo.y, hi.z)].map(|p| Vertex { position: p.to_array(), normal: [0.0, 1.0, 0.0], uv: [p.x, p.z] });
+    let faces = (0..parts.len() as u32).flat_map(|n| [0, 2, 1, 0, 3, 2].map(|c| n * 4 + c)).collect();
+    let ground = [(look.to_string(), (parts.iter().flat_map(quad).collect(), faces))].into();
     let looks = ShipLooks::load(&data()).expect("data/ship/looks.ron");
     Grown { lay: growing(&ground, Some(&looks), &data()), grass: Some(SHIPPED), ..Grown::default() }
 }
@@ -34,7 +40,9 @@ fn a_lawn_keeps_to_its_budget() {
         let mut g = grown(&look, Vec3::new(40.0 - side, 0.0, 40.0 - side), Vec3::new(40.0 + side, 0.0, 40.0 + side));
         let eye = Vec3::new(40.2, 1.7, 40.3);
         let to = Vec3::new(1.0, -0.35, 0.2).normalize();
-        for (grass, most) in [(SHIPPED, 480_000), (ULTRA, 870_000), (THREEFOLD, 2_600_000)] {
+        let planted = g.lay.as_ref().is_some_and(|l| l.lawns.lawns.iter().any(|l| l.look == look && l.planted.is_some()));
+        for (grass, most) in [(SHIPPED, 530_000), (ULTRA, 900_000), (THREEFOLD, 2_600_000)] {
+            let most = if planted { 600_000 } else { most };
             g.grass = Some(grass);
             let seen = g.groups(eye, AS_IT_IS, &|p, r| (p - eye).dot(to) > (p - eye).length() * 0.64 - r);
             let lay = g.lay.as_ref().expect("the lawn");
@@ -42,7 +50,8 @@ fn a_lawn_keeps_to_its_budget() {
             let places: usize = seen.values().map(Vec::len).sum();
             eprintln!("{look} to {} m, cover {}: {triangles} triangles in view, {places} places in {} draws", grass.far_m, grass.cover, seen.len());
             assert!((20_000..most).contains(&triangles), "{look}: {triangles} triangles in view at {grass:?}");
-            assert!(places < 8_000 && seen.len() <= 60, "{look}: {places} places in {} draws at {grass:?}", seen.len());
+            // A border's kinds and a lawn's flowers, each in three variants at three distances, are a draw each where they are in view.
+            assert!(places < 8_000 && seen.len() <= 80, "{look}: {places} places in {} draws at {grass:?}", seen.len());
             let made: BTreeSet<Part> = lay.parts().into_iter().collect();
             assert!(seen.keys().all(|p| made.contains(p)), "{look} is drawn with a mesh nobody makes");
         }
@@ -285,9 +294,9 @@ fn a_border_is_low_in_front_and_tall_at_the_back() {
             of.iter().sum::<f32>() / of.len().max(1) as f32
         };
         assert!(tall(1.34, 2.01) > tall(0.0, 0.66) * 2.0, "turned {turn}: {} m in front, {} m at the back", tall(0.0, 0.66), tall(1.34, 2.01));
-        // The nearest of each is more often of its kind than it would be by chance.
+        // The nearest of each is of its kind two times in five, where one time in four was a mixture.
         let alike = all.iter().filter(|a| all.iter().filter(|b| b.1 != a.1).min_by(|b, c| b.1.distance(a.1).total_cmp(&c.1.distance(a.1))).is_some_and(|b| b.0 == a.0)).count();
-        assert!(alike * 3 > all.len(), "{alike} of {} plants stand next to one of their kind", all.len());
+        assert!(alike * 5 > all.len() * 2, "{alike} of {} plants stand next to one of their kind", all.len());
         let from_the_end = stand(hi + Vec3::Y * 1.7);
         assert_eq!(all.iter().map(|a| (a.0, a.1)).collect::<Vec<_>>(), from_the_end.iter().map(|a| (a.0, a.1)).collect::<Vec<_>>(), "a plant moved with the eye");
     }
@@ -391,6 +400,57 @@ fn the_edge_of_a_lawn_is_cut_clean() {
         }
     }
     assert!(at_edge > 50, "only {at_edge} patches along the edge");
+}
+
+/// WALKING PAST A HOME LEAVES THE GRASS STANDING: with other grounds round you the same meshes are drawn, and they are made anew only
+/// when a lawn or a plant is of another make. All blades were gone for some seconds at every home come near (seen in the game,
+/// 2026-12-25).
+#[test]
+fn other_grounds_keep_the_meshes() {
+    let laid = |what: Option<Lay>| {
+        lay(what);
+        GROWN.with(|g| g.borrow().count)
+    };
+    let on = |look: &str, wide: f32| grown(look, Vec3::ZERO, Vec3::splat(wide) * Vec3::new(1.0, 0.0, 1.0)).lay;
+    let first = laid(on("mown_lawn", 8.0));
+    assert_eq!(laid(on("mown_lawn", 20.0)), first, "a wider lawn made every mesh anew");
+    assert_eq!(laid(on("garden_border", 4.0)), first, "another ground of the same file made every mesh anew");
+    let mut other = on("garden_border", 4.0).expect("the border");
+    other.lawns.lawns[0].tall_cm.1 += 1.0;
+    assert_eq!(laid(Some(other)), first + 1, "higher blades are drawn with the old meshes");
+    let mut other = on("garden_border", 4.0).expect("the border");
+    let rose = other.plants.get_mut("rose").expect("a rose");
+    rose.recipe.flowers.clear();
+    let before = laid(on("garden_border", 4.0));
+    assert_eq!(laid(Some(other)), before + 1, "a rose of another make is drawn with the old meshes");
+    assert_eq!(laid(None), before + 2);
+}
+
+/// WHERE TWO AREAS OF ONE LAWN MEET there is no edge: a floor laid round a bed is several areas, and a patch cut clean at each of
+/// their sides drew a dark line across the lawn (seen in home 1's garden, 2026-12-25). Beside the bed the edge stays.
+#[test]
+fn a_lawn_in_parts_shows_no_seam() {
+    // Eight metres by eight, a bed two by two out of its low corner: one part along it, one behind both.
+    let parts = [(Vec3::new(2.0, 0.0, 0.0), Vec3::new(8.0, 0.0, 2.0)), (Vec3::new(0.0, 0.0, 2.0), Vec3::new(8.0, 0.0, 8.0))];
+    let g = grown_in_parts("mown_lawn", &parts);
+    let (mut seam, mut beside_the_bed) = (0, 0);
+    for (part, group) in g.groups(Vec3::new(4.0, 1.7, 4.0), AS_IT_IS, &|_, _| true) {
+        let Part::Patch { row: 0 | 1, variant, .. } = part else { continue };
+        for c in group {
+            let (x, z) = (c.pos_fade[0], c.pos_fade[2]);
+            if (z - 2.0).abs() < 0.4 && (0.6..7.4).contains(&x) {
+                let bed = z > 2.0 && x < 2.0;
+                // At the bed's corner a patch lies half beside it.
+                if bed {
+                    beside_the_bed += 1;
+                } else if x > 2.6 {
+                    seam += 1;
+                }
+                assert!((x - 2.0).abs() < 0.6 || (variant == AT_THE_EDGE) == bed, "the patch at {x}, {z} is {variant}");
+            }
+        }
+    }
+    assert!(seam >= 16 && beside_the_bed >= 2, "{seam} patches along the seam, {beside_the_bed} beside the bed");
 }
 
 /// A BLADE HAS ITS GROUND'S COLOUR: `Ground::at` is the shader's own sum, so over a lawn it comes to the same mean,

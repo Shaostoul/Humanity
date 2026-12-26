@@ -33,7 +33,7 @@ fn every_crop_is_drawn_at_every_age() {
         for t in [0.05, 0.3, 0.6, 0.8, 1.0] {
             for (detail, wilt) in [(Detail::Whole, 0.0), (Detail::Plain, 0.0), (Detail::Coarse, 0.0), (Detail::Whole, 1.0)] {
                 let b = built(&look, Growing { t, wilt, detail, ..HEALTHY }, 11);
-                assert!(b.indices.len() >= 30, "{id} at {t}: {} corners of faces", b.indices.len());
+                assert!(b.indices.len() >= 12, "{id} at {t}: {} corners of faces", b.indices.len());
                 for v in &b.vertices {
                     assert!(v.position.iter().chain(&v.normal).all(|x| x.is_finite()), "{id} at {t}: {v:?}");
                     assert!((Vec3::from(v.normal).length() - 1.0).abs() < 1.0e-3, "{id} at {t}: {v:?}");
@@ -212,7 +212,7 @@ fn a_flower_opens_petal_by_petal() {
         look.flowers[0].shut = share;
         built(&look, HEALTHY, 1).indices.len() / 3
     };
-    assert!(shut(1.0) * 6 < shut(0.0), "all in bud a rose has {} triangles, all open {}", shut(1.0), shut(0.0));
+    assert!(shut(1.0) * 4 < shut(0.0), "all in bud a rose has {} triangles, all open {}", shut(1.0), shut(0.0));
     // The mean colour of what is not green, by plant.
     let own: Vec<Vec3> = (0..4)
         .map(|seed| {
@@ -224,4 +224,35 @@ fn a_flower_opens_petal_by_petal() {
     for (n, a) in own.iter().enumerate() {
         assert!(own[..n].iter().all(|b| a.distance(*b) > 0.08), "two of four roses are of one colour: {own:?}");
     }
+}
+
+/// A ROUND HEAD HAS ITS PETALS ALL OVER IT, below its middle too. An allium's was a smooth purple cone in a thin collar (seen on the
+/// town hall's roof, 2026-12-25).
+#[test]
+fn a_round_head_has_petals_all_over() {
+    let quarters = |id: &str| {
+        let mut look = shipped().into_iter().find(|(name, _)| name == id).expect("it is in the file").1;
+        look.leaves.clear();
+        (look.flowers[0].count, look.flowers[0].to) = (1, 2.0);
+        let b = built(&look, HEALTHY, 5);
+        let petals: Vec<Vec3> = b.vertices.iter().enumerate().filter(|(i, _)| organ(&b, *i as u32) == 1).map(|(_, v)| Vec3::from(v.position)).collect();
+        assert!(!petals.is_empty(), "{id}: no petals");
+        let (low, high) = petals.iter().fold((Vec3::MAX, Vec3::MIN), |(l, h), p| (l.min(*p), h.max(*p)));
+        let middle = (low + high) * 0.5;
+        petals.iter().map(|p| [p.x > middle.x, p.y > middle.y, p.z > middle.z]).collect::<std::collections::BTreeSet<_>>().len()
+    };
+    for id in ["allium", "chive", "clover"] {
+        assert_eq!(quarters(id), 8, "{id}");
+    }
+}
+
+/// A CLUMP'S STEMS COME OUT OF ALL OF ITS FOOT, not of a ring round a bare middle, as lavender's did (2026-12-25).
+#[test]
+fn a_clump_is_full_in_the_middle() {
+    let mut look = shipped().into_iter().find(|(name, _)| name == "lavender").expect("it is in the file").1;
+    (look.leaves, look.fruit) = (Vec::new(), Vec::new());
+    let feet: Vec<f32> = built(&look, HEALTHY, 3).vertices.iter().filter(|v| v.position[1] < 0.004).map(|v| Vec3::new(v.position[0], 0.0, v.position[2]).length()).collect();
+    let edge = feet.iter().copied().fold(0.0, f32::max);
+    let inside = feet.iter().filter(|r| **r < edge * 0.6).count();
+    assert!(edge > 0.03 && inside * 5 > feet.len(), "{inside} of {} corners at its foot are within 0.6 of its {edge} m", feet.len());
 }

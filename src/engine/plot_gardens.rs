@@ -2197,7 +2197,8 @@ mod tests {
         let pictures: Vec<&String> = set.wanted.keys().collect();
         assert!(plants >= 12, "the gardens have lone plants to picture: {plants}");
         // 20 until 2026-12-23, when the Fore Green brought the ring its first olives. Seen red that day with
-        // five growths of each tree on the greens: "31 pictures for 668 lone plants".
+        // five growths of each tree on the greens: "31 pictures for 668 lone plants"; and 2026-12-25, when roses and lavender got recipes
+        // and with them a picture for each growth, with three growths of lavender on the town hall's roof: "23 pictures for 3430 lone plants".
         assert!(pictures.len() <= 21, "{} pictures for {plants} lone plants: {pictures:?}", pictures.len());
         for (garden, lone) in &lone_of {
             let stands = set.stands.get(garden).map_or(&[][..], Vec::as_slice);

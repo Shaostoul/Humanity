@@ -768,7 +768,7 @@ mod tests {
     }
 
     /// THE BEDS' CROPS ARE DRAWN ONE BY ONE FROM THEIR PARTS (2026-12-25): every crop of `crops` in data/plants_visual.ron is a plant
-    /// of data/plants.csv with no other look; it asks for no stage model; and full grown, a square metre of it is drawn with every plant
+    /// of data/plants.csv with no other look, or a wild or garden flower that only the lawns have; a plant of the beds asks for no stage model; and full grown, a square metre of it is drawn with every plant
     /// that stands there (flax, hundreds of them, with as many as `plot_visual_cap` says; peas, carrots and radishes, which stand close,
     /// with as many as `plot_vertex_budget` allows, two in five of them or more), within that budget. Every one of them stands on the
     /// bed's top. A far garden's costs less than half. A tower holds one a cup, and full of ripe ones costs at most two plots.
@@ -779,8 +779,12 @@ mod tests {
         let vis = PlantVisualRegistry::from_ron(&std::fs::read_to_string(root.join("data/plants_visual.ron")).expect("plants_visual.ron")).expect("it parses");
         let plants = humanity_systems::farming::PlantRegistry::from_csv(&std::fs::read(root.join("data/plants.csv")).expect("plants.csv")).expect("it parses");
         let budget = vis.plot_vertex_budget as usize;
+        let lawns = humanity_ship::lawns::Lawns::load(&root.join("data")).expect("data/ship/lawns.ron");
         for id in vis.crops.keys() {
-            let def = plants.get(id).unwrap_or_else(|| panic!("{id} is no plant of data/plants.csv"));
+            let Some(def) = plants.get(id) else {
+                assert!(lawns.plants().contains(id.as_str()), "{id} is no plant of data/plants.csv, and none that grows in a lawn or a border (data/ship/lawns.ron)");
+                continue;
+            };
             assert!(vis.get(id).is_none() && vis.fungus(id).is_none() && !vis.stage_models.contains_key(id), "{id} has another look, which is never drawn");
             let holds = def.area_per_plant_m2.map_or(1, |m2| ((1.0 / m2) as u32).max(1));
             let job = |cap_share: f32| GroupJob {

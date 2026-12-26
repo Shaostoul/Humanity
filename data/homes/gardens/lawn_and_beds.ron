@@ -17,10 +17,14 @@
 // - The minimum home's trees (minimum-home.md: "The garden square is 5 m tall and holds dwarf fig,
 //   citrus and banana.") along the far side, with berry bushes in front of them.
 // - Two trees stand out on the lawn for their shade, off its middle, so the middle stays open.
+// - Inside the gate, what everybody who comes by sees first: a brick walk between two flower borders, and an
+//   apple tree over ferns and hostas.
 (
     name: "Lawn and beds",
     default_for: [],
     zone: "room-garden",
+    // The lawn between the beds and out to the house; every other ground is an area under `ground`, and the lawn goes round it.
+    floor: Some("mown_lawn"),
     beds: [
         // The street border: tall along the street, low along the lawn.
         (machine: "grow_bed", crops: ["sunflower", "bean", "corn", "sunflower"], origin: (1.4, 8.0), rows: 8, cols: 1, spacing: (0.0, 2.3), rotation: 90.0),
@@ -49,19 +53,42 @@
         // The two shade trees on the lawn.
         (plant: "fig", at: (10.5, 12.5), growth: Some(0.9)),
         (plant: "orange", at: (23.0, 19.5), growth: Some(0.9)),
+        // Inside the gate.
+        (plant: "apple", at: (5.0, 26.5), growth: Some(0.95)),
     ],
-    // The ground: a meadow under the trees and round the two borders, the lawn between them and out to
-    // the house. The areas lie side by side, none over another.
+    // The ground: a meadow under the trees and round the two borders of beds; and inside the gate, a brick walk to the door between two
+    // borders planted as a gardener plants them, low in front, flowers in the middle, tall at the back against the wall; one more along the
+    // street; and an apple tree over a bed of ferns and hostas (2026-12-25; the operator: "Everything would technically be well
+    // maintained"). What stands in a border is data/ship/lawns.ron's, by its look; which side is its back is said here. The areas lie
+    // side by side, none over another.
     ground: [
         (look: "meadow", from: (0.0, 0.0), to: (34.0, 6.0)),
-        (look: "meadow", from: (0.0, 6.0), to: (5.0, 27.0)),
+        (look: "meadow", from: (0.0, 6.0), to: (5.0, 25.4)),
         (look: "meadow", from: (29.0, 6.0), to: (34.0, 27.0)),
-        (look: "mown_lawn", from: (5.0, 6.0), to: (29.0, 27.0)),
-        (look: "mown_lawn", from: (0.0, 27.0), to: (34.0, 34.0)),
+        // Under the kerb along the street, where no blade stands.
+        (look: "path_edge", from: (0.0, 25.4), to: (0.24, 30.12)),
+        (look: "path_edge", from: (0.0, 31.88), to: (0.24, 34.0)),
+        // The walk from the gate, round to the house's door, and off it to the door in the wall.
+        (look: "path_edge", from: (0.0, 30.12), to: (30.72, 30.24)),
+        (look: "garden_path", from: (0.0, 30.24), to: (30.72, 31.76)),
+        (look: "path_edge", from: (0.0, 31.76), to: (5.9, 31.88)),
+        (look: "garden_path", from: (5.9, 31.76), to: (7.1, 34.0)),
+        (look: "path_edge", from: (7.1, 31.76), to: (30.6, 31.88)),
+        (look: "garden_path", from: (30.72, 30.24), to: (32.28, 34.0)),
+        (look: "path_edge", from: (30.72, 30.12), to: (32.4, 30.24)),
+        (look: "path_edge", from: (30.6, 31.76), to: (30.72, 34.0)),
+        (look: "path_edge", from: (32.28, 30.24), to: (32.4, 34.0)),
+        // The borders inside the gate: along the wall, on the walk's other side, and along the street.
+        (look: "garden_border", from: (0.24, 31.88), to: (5.9, 34.0), back: HighZ),
+        (look: "garden_border", from: (7.1, 31.88), to: (10.0, 34.0), back: HighZ),
+        (look: "garden_border", from: (2.4, 28.5), to: (10.0, 30.12), back: LowZ),
+        (look: "garden_border", from: (0.24, 25.4), to: (2.4, 30.12), back: HighX),
+        // Under the apple tree.
+        (look: "under_a_tree", from: (4.0, 25.5), to: (6.0, 27.5)),
     ],
-    // Along the walk from the gate to the door, on both sides: lavender, with a rose at every third place.
+    // Farther along the walk, on both sides: lavender, with a rose at every third place.
     borders: [
-        (plants: ["rose", "lavender", "lavender"], from: (1.2, 29.7), to: (15.6, 31.05), every: 1.8, growth: Some(0.95)),
-        (plants: ["rose", "lavender", "lavender"], from: (1.2, 32.5), to: (10.2, 33.4), every: 1.8, growth: Some(0.95)),
+        (plants: ["rose", "lavender", "lavender"], from: (11.4, 29.4), to: (22.2, 29.4), every: 1.8, growth: Some(0.95)),
+        (plants: ["rose", "lavender", "lavender"], from: (11.4, 32.8), to: (22.2, 32.8), every: 1.8, growth: Some(0.95)),
     ],
 )
