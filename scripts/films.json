@@ -2,12 +2,12 @@
   "_readme": [
     "Which camera flights scripts/films.js films, and in what light. The flights themselves are data/cinema/<id>.ron.",
     "hour: the ship's own time of day, 12 is noon; the sun stands 15 degrees toward the bow for each hour before it.",
-    "showcase: more of the game's own showcase words. From outside the clouds are off: from as far as the ship is, the game draws them blue and hard-edged (seen 2026-12-26). Take that out when it is mended."
+    "showcase: more of the game's own showcase words. The Earth's clouds are on. Below 1,500 km from the Earth they do not look right yet (seen 2026-12-26): a flight that goes there says \"clouds\": \"0\"."
   ],
   "films": [
-    { "id": "golden_turn", "hour": 9.33, "showcase": { "clouds": "0", "eye_own": "0" } },
-    { "id": "flower", "hour": 17, "showcase": { "clouds": "0", "eye_own": "0" } },
+    { "id": "golden_turn", "hour": 9.33, "showcase": { "eye_own": "0" } },
+    { "id": "flower", "hour": 17, "showcase": { "eye_own": "0" } },
     { "id": "way_home", "hour": 12 },
-    { "id": "arrival", "hour": 9.33, "showcase": { "clouds": "0", "eye_own": "0" } }
+    { "id": "arrival", "hour": 9.33, "showcase": { "eye_own": "0" } }
   ]
 }
