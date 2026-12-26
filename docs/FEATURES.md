@@ -4935,6 +4935,10 @@ comes out as 1920x1080, 1080x1920 (a centre crop for now), a still and the full-
 master, with a clips.md of suggested first lines, in Videos\HumanityOS clips.
 - Camera flights round the ship (2026-12-26): `data/cinema/`, played and filmed from the Dev page's "Films of the ship" card
   (`src/engine/flights.rs`, `crates/humanity-ship/src/flights.rs`; `node scripts/films.js` films them in a rig)
+- The ship's rings turn, once in 97 seconds, against each other (2026-12-26; not yet seen in the game):
+  `crates/humanity-ship/src/ring_turns.rs`, `src/engine/eye_plate.rs`
+- The ship's 39 big leaves of solar film (2026-12-26; not yet seen in the game): `data/ship/flower.ron`, `src/engine/big_leaves.rs`,
+  `src/renderer/big_leaves.rs`, `assets/shaders/big_leaves.wgsl`; pictures without the game: `just snapshot big_leaves`
 - Native: `src/engine/movie.rs` (`debug/record_request.json`), `src/renderer/capture.rs`
   (`capture_current_frame_rgba`)
 - Script + shots: `scripts/make-clips.js`, `scripts/clips.json`
