@@ -564,6 +564,44 @@ fn a_lit_room_across_a_dark_street_is_no_white_hole() {
     }
 }
 
+/// A TINY VERY BRIGHT THING IS NOT PRINTED ROUND ITSELF (2026-12-26, present.wgsl `own_share`) on a real device: the Sun's disc is
+/// smaller than the gaps between the twelve places each pixel looks at, and each look that met it drew a dark copy of it. A lit wall with such a
+/// spot in its middle is the same shade all over.
+#[cfg(feature = "native")]
+#[test]
+fn the_sun_has_no_dark_copies_round_it() {
+    let Some(gpu) = device() else {
+        println!("no GPU adapter; skipping the Sun's copies");
+        return;
+    };
+    let (device, queue) = (&gpu.device, &gpu.queue);
+    let look = super::super::exposure::curve::Look::parse(humanity_core::embedded_data::LIGHTING_EXPOSURE_RON).expect("it reads");
+    let used_to = 0.4;
+    let exposure = look.exposure_for(used_to);
+    let format = wgpu::TextureFormat::Rgba8Unorm;
+    let mut present = PresentPass::new(device, format);
+    present.set_dither(queue, false);
+    // A wall of 12 nits, which that part of the eye closes down on, and a spot of 3 by 3 pixels ten thousand times as bright.
+    let n = 256u32;
+    let spot = |x: u32, y: u32| (127..130).contains(&x) && (127..130).contains(&y);
+    let light: Vec<[f32; 4]> = (0..n * n)
+        .map(|i| {
+            let l = if spot(i % n, i / n) { 120_000.0 } else { 12.0 } * exposure / super::super::exposure::curve::LUX_PER_UNIT;
+            [l, l, l, 1.0]
+        })
+        .collect();
+    let scene = SceneTarget::new(device, &present, n, n);
+    upload_f16(queue, &scene, &light, n, n);
+    let [from, keeps] = look.own.told(exposure, used_to);
+    present.set_seen(queue, Seen { own: [from, keeps, 0.0, 0.0], ..Seen::PLAIN });
+    let got = present_and_read(device, queue, &present, &scene, format);
+    let at = |x: u32, y: u32| got[((y * n + x) * 4 + 1) as usize];
+    let wall = at(20, 20);
+    assert!(wall > 40 && wall < 250, "the wall is shown at {wall}: neither black nor white, so a copy would be seen");
+    let marked = (0..n * n).filter(|&i| !spot(i % n, i / n) && at(i % n, i / n).abs_diff(wall) > 1).count();
+    assert_eq!(marked, 0, "{marked} pixels of an even wall are another shade");
+}
+
 /// A DARK ROOF OVER A SUNLIT SQUARE (2026-12-24, renderer/eye_own.rs) on a real device: by day its steel is shown well over
 /// what a camera shows of it, a rib still darker than the plate beside it and no brighter at its edge than in its middle; the square beside it
 /// and a black sky are the same to the bit. Seen red with `own_share` one for what is dark.

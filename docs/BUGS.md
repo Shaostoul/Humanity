@@ -12628,6 +12628,17 @@ Not seen in the game yet.
 **Fix:** the three heads nearest you within 5 m have a view of their own, 1.6 mm a texel (`renderer/head_shade.rs`, docs/design/sun-cascades.md section 5).
 Tests: `the_nearest_heads_in_sight_have_a_view_each`, `a_face_has_its_brim_from_its_own_view_and_the_awning_from_the_near_one`. Not seen in the game yet.
 
+## BUG-NEW-44: a dozen dark copies of the Sun round the Sun (FIXED 2026-12-26, found 2026-12-26)
+
+**Symptom:** in the first film of the ship's arrival a cluster of gray spots, each with a bright rim, stood round the Sun.
+
+**Cause:** the part of the eye that closes down on something bright looks at twelve places round each pixel, a twentieth of the picture's height away
+(present.wgsl `own_share`). The Sun's disc is a pixel or two wide: each pixel one of whose looks met it was darkened, which drew the disc's glow
+twelve times. And the Sun's glare counted in the pixel but not in what is round it.
+
+**Fix:** the brightest of the twelve looks does not count, and the glare counts in both. Test (graphics card): `the_sun_has_no_dark_copies_round_it`.
+Read from the shader and the film's picture; not run and not seen in the game yet.
+
 ## BUG-NEW-43: dark specks on the Milky Way and in the Sun's glow, and stars as red as signal lamps (FIXED 2026-12-26, found 2026-12-26)
 
 **Symptom:** in the first film of the ship's arrival the bright sky round the Sun was strewn with dark dots, and single stars stood out deep red and blue.
