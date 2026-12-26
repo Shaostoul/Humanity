@@ -1122,7 +1122,7 @@ mod tests {
             "let yaw = vertex.inst_grass.x - 8.0 * floor(vertex.inst_grass.x / 8.0);",
             "out.uv = vec2<f32>(floor(vertex.inst_grass.x / 8.0) / 255.0, vertex.position.y);",
             // fragment: and lights them
-            "material.base_color.rgb * (in.uv.x * grass_tip(in.uv.y))",
+            "material.base_color.rgb * grass_glow(is_lawn(), in.uv)",
         ] {
             assert!(
                 wgsl.contains(want),

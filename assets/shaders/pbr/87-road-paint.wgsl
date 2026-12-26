@@ -70,6 +70,13 @@ fn road_paint(row: u32, at: vec2<f32>, long: f32, wide: vec2<f32>, seed: f32, aw
     return out;
 }
 
+// How much of the brightest light a spot of a blade sends, by what the vertex stage wrote there: how bright its tuft is, and how
+// high up it. A lawn's blades (engine/lawns.rs) have how far their patch has come or gone there instead, and never glow: else
+// whole patches would light up as you walk.
+fn grass_glow(lawn: bool, uv: vec2<f32>) -> f32 {
+    return select(max(uv.x, 0.0) * grass_tip(uv.y), 0.0, lawn);
+}
+
 // How much of a glowing tuft's light comes from this height of it: the tips' alone, coming up softly.
 fn grass_tip(high: f32) -> f32 {
     let t = clamp((high - 0.2) / 0.7, 0.0, 1.0);

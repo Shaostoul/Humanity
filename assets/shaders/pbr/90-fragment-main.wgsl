@@ -3114,9 +3114,7 @@ fn fs_grass(in: VertexOutput) -> FragOut {
         roughness = 0.92;
         emissive_strength = 0.0;
         // Its tips glow (2026-12-24, engine/street_grass.rs): the material holds what the brightest send.
-        if (in.uv.x > 0.0) {
-            proc_emissive = proc_emissive + material.base_color.rgb * (in.uv.x * grass_tip(in.uv.y));
-        }
+        proc_emissive = proc_emissive + material.base_color.rgb * grass_glow(is_lawn(), in.uv);
         // The mesh sets the LEAF organ bit on every face, so a backlit sward
         // glows exactly the way a backlit canopy does. This is the same
         // transmission term the type-20 branch uses; grass is thin tissue
@@ -3136,7 +3134,7 @@ fn fs_grass(in: VertexOutput) -> FragOut {
             let through = (trans * 0.15 + backlit * 0.06) * leaf_sun_day;
             // Nothing comes through a blade with the sun behind the eye, so its shadow is not asked for.
             if (through > 0.0) {
-                proc_emissive = albedo * g_key.rgb * through * sun_shadow(in.world_position, dot(normal, sun_l));
+                proc_emissive = proc_emissive + albedo * g_key.rgb * through * sun_shadow(in.world_position, dot(normal, sun_l));
             }
         }
     }

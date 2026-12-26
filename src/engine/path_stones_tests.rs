@@ -485,6 +485,19 @@ fn the_ground_shines_as_the_tufts_do() {
     assert!(nits > 0.03 * glow.nits, "enough to be seen: {nits}");
 }
 
+/// A TUFT GLOWS AND A LAWN DOES NOT. What says how bright a tuft's tips are says of a lawn how far its patch has come or gone, so
+/// a lawn that asked for the glow would light up patch by patch as you walk.
+#[test]
+fn a_lawn_never_glows() {
+    let module = Evaluator::parse(&shader(None)).expect("the part parses");
+    let ev = Evaluator::new(&module);
+    let glow = |lawn: bool, bright: f32, high: f32| ev.call("grass_glow", vec![Value::Bool(lawn), v2(bright, high)]).expect("grass_glow runs").floats().unwrap()[0];
+    assert!((glow(false, 0.8, 0.95) - 0.8).abs() < 1.0e-6 && glow(false, 0.8, 0.1) == 0.0, "a tuft's tips glow, and its foot does not");
+    for coming in [-1.0, -0.4, 0.0, 0.3, 1.0] {
+        assert_eq!(glow(true, coming, 1.0), 0.0, "a lawn whose patch has come this far glows: {coming}");
+    }
+}
+
 /// THE LAND OVERHEAD IS A FINE NET THAT DOES NOT FLICKER. Seen from afar a sidewalk is thinner than a pixel. Along a
 /// line across the ring's round streets, the pixels together send what the sidewalks in them send, wherever the pixels
 /// happen to lie, and as the eye drifts a twentieth of a pixel a frame no pixel jumps.

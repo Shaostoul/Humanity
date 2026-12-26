@@ -333,6 +333,8 @@ mod tests {
     /// Somebody walks, runs, marches on the spot, and hops on one foot, where the last step's light goes as the next one's
     /// comes: no tuft goes up and down by a tenth of its brightest more than twice in any second, by the shipped numbers and
     /// by the quickest the file may hold.
+    /// Seen red (2026-12-25), with the light twenty times too fast: "skipping, a rise of 0.6 s and half gone in 1.6 s: tuft 1
+    /// flashes 4 times in a second".
     #[test]
     fn steps_never_flash() {
         let ship = shipped_glow();

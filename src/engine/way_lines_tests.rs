@@ -54,7 +54,9 @@ fn a_broken_bundle_says_why() {
     // Six lines side by side are strong stripes.
     let six = broken(&|w| {
         w.lines.push(w.lines[0].clone());
-        [&mut w.main_m, &mut w.avenue_m, &mut w.round_m].map(|l| l.push(1.0));
+        for l in [&mut w.main_m, &mut w.avenue_m, &mut w.round_m] {
+            l.push(1.0);
+        }
     });
     assert!(six.contains("lines"), "{six}");
     assert!(broken(&|w| w.avenue_m.truncate(2)).contains("avenue_m"));
