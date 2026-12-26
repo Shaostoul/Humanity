@@ -244,7 +244,9 @@ impl Renderer {
         // should never be here, so it is drawn (wrongly, visibly) rather
         // than dropped.
         let stray = ShaderClass::ALL.iter().copied().filter(|c| !c.draws_opaque());
-        for class in pipeline::OPAQUE_CLASS_ORDER.into_iter().chain(stray) {
+        // Hair for its depth alone comes before all of them (pipeline.rs HAIR_DEPTH), so that hair is lit once a pixel.
+        let walks = pipeline::OPAQUE_CLASS_ORDER.into_iter().chain(stray).map(|class| (class, false));
+        for (class, hair_depth) in std::iter::once((ShaderClass::People, true)).chain(walks) {
             if !present[class as usize] {
                 continue;
             }
@@ -253,7 +255,7 @@ impl Renderer {
                 "{site}: a {class:?}-class material is in an OPAQUE draw list; shells, clouds \
                  and water must be pushed to the transparent list (lib.rs celestial_transparent)"
             );
-            pass.set_pipeline(self.pipeline.opaque_for(class));
+            pass.set_pipeline(if hair_depth { &self.pipeline.hair_depth_pipeline } else { self.pipeline.opaque_for(class) });
             pass.set_vertex_buffer(1, self.dummy_instance_buf.slice(..));
             let mut bound_material = usize::MAX;
             for (i, obj) in objects.iter().enumerate() {
@@ -271,7 +273,7 @@ impl Renderer {
                 }
                 let Some(mesh) = self.meshes.get(obj.mesh) else { continue };
                 let Some(material) = self.materials.get(obj.material) else { continue };
-                if pipeline::shader_class(material.material_type) != class {
+                if pipeline::shader_class(material.material_type) != class || (hair_depth && !material.is_hair()) {
                     continue;
                 }
                 let dynamic_offset = (uniform_align as u32) * (i as u32);

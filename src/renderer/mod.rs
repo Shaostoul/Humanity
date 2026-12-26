@@ -372,6 +372,11 @@ impl Material {
     fn casts_cutout_shadow(&self) -> bool {
         shadow_cutout::type_casts_cutout_shadow(self.material_type)
     }
+
+    /// Whether it is somebody's hair, brows or lashes, on strips or cards.
+    fn is_hair(&self) -> bool {
+        (self.material_type - materials::MATERIAL_TYPE_HAIR).abs() < 0.5
+    }
 }
 
 /// Core renderer state wrapping wgpu device, queue, and surface.
@@ -2228,7 +2233,7 @@ impl Renderer {
             .device
             .create_shader_module(wgpu::ShaderModuleDescriptor {
                 label: Some("pbr megashader (hot-reload)"),
-                source: wgpu::ShaderSource::Wgsl(source.into()),
+                source: wgpu::ShaderSource::Wgsl(source.as_str().into()),
             });
         let batch_module = self
             .device
@@ -2245,6 +2250,7 @@ impl Renderer {
         let rebuilt = self
             .pipeline
             .recreate_pipelines(&self.device, scene_format, &module, &batch_module);
+        self.strands_reread(source);
         log::info!(
             "[HotReload] megashader reassembled + {} PSOs rebuilt ({} megashader + {} cloud + {} emission + {} reflections) in {:.1}s",
             rebuilt.total(),

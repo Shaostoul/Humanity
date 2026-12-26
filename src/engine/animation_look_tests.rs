@@ -462,6 +462,25 @@ fn the_snapshot_shows_the_shipped_own_pool_plan() {
     assert!(bytes == plan.bytes(&lib) && people == plan.people, "the snapshot shows {bytes} bytes for {people} people; the engine plans {} for {}", plan.bytes(&lib), plan.people);
 }
 
+/// ANY NUMBER OF PEOPLE NEAR YOU IS SAFE TO WRITE in characters.ron: the pool that number makes is never larger than what a
+/// graphics card binds at the least, and the shipped number is not cut. (2026-12-25: 48 ended the game, "Buffer binding 1 range
+/// 158929344 exceeds `max_*_buffer_binding_size` limit 134217728".)
+#[test]
+fn as_many_near_people_as_the_card_binds() {
+    let mut lib = read_library(&repo_data()).unwrap();
+    let least = wgpu::Limits::default().max_storage_buffer_binding_size;
+    let (vertices, _) = lib.largest_own_mesh().unwrap();
+    let shipped = lib.characters.tiers.near_cap;
+    assert_eq!(near_cap_that_fits(shipped, vertices, least), shipped);
+    for asked in [0, 40, 48, 10_000] {
+        lib.characters.tiers.near_cap = near_cap_that_fits(asked, vertices, least);
+        let plan = own_pool_plan(&lib).unwrap();
+        let bytes = plan.class.vertices as u64 * plan.people as u64 * humanity_core::vertex::SkinnedVertex::BYTES as u64;
+        assert!(bytes <= least, "{asked} asked: {} people take {bytes} bytes of {least}", plan.people);
+        assert!(asked < 40 || lib.characters.tiers.near_cap >= 30, "{asked} asked, only {} given", lib.characters.tiers.near_cap);
+    }
+}
+
 /// THE GARMENT TEXTURE LEVELS' PLAN IS THE SHIPPED LIBRARY'S (2026-11-10): the garments' sizes read
 /// from the data folder alone (`read_garment_arts`, what Settings plans from before the world is
 /// entered) are the library's, garment for garment; the plan offers 512, 1K and 2K and leaves 4K

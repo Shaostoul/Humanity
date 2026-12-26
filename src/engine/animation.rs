@@ -793,7 +793,15 @@ pub(crate) fn ensure_loaded(state: &mut EngineState) {
     rt.reread = false;
     rt.read_at = Some(std::time::Instant::now());
     match read_library(&state.data_dir) {
-        Ok(lib) => {
+        Ok(mut lib) => {
+            if let Some((vertices, _)) = lib.largest_own_mesh() {
+                let asked = lib.characters.tiers.near_cap;
+                let fits = near_cap_that_fits(asked, vertices, gpu!(state).renderer.most_bound_bytes());
+                if fits < asked {
+                    log::warn!("Characters: characters.ron asks for {asked} people near you in meshes of their own; this graphics card can hold {fits} at once, so the others wear the shared clothes");
+                    lib.characters.tiers.near_cap = fits;
+                }
+            }
             use crate::engine::shared_clothes::room;
             let same_models = rt.gpu_bodies.len() == lib.bodies.len()
                 && rt.lib.as_ref().is_some_and(|old| old.bodies.len() == lib.bodies.len() && (0..lib.bodies.len()).all(|b| old.bodies[b].model == lib.bodies[b].model && room(old, b) == room(&lib, b)));
@@ -1563,6 +1571,15 @@ pub(crate) const OWN_POOL_VERTICES_VAR: &str = "HUMANITY_OWN_POOL_VERTICES";
 /// Own meshes kept for people who left the near tier stay at most this many (the oldest go first).
 fn own_keep_cap(near_cap: usize) -> usize {
     near_cap * 2
+}
+
+/// How many people near you can have a mesh of their own: as many as characters.ron asks for, up to what this graphics
+/// card reads as one buffer (`binding` bytes), the player's own included. The largest dressed person is some 3 MB and every
+/// card binds 128 MB, so that is 40. Whoever is past it wears the shared clothes. (Until 2026-12-25 `near_cap: 48` in
+/// that file ended the game.)
+pub(crate) fn near_cap_that_fits(asked: usize, largest_vertices: u32, binding: u64) -> usize {
+    let each = largest_vertices.max(1) as u64 * humanity_core::vertex::SkinnedVertex::BYTES as u64;
+    asked.min((binding / each).saturating_sub(1) as usize)
 }
 
 /// The own-mesh pool's plan for this library; None without the look.

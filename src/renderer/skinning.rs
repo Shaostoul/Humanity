@@ -10,7 +10,7 @@
 //!   since 2026-11-10; the far sun map never draws the scene list) and the colour pass read the same
 //!   skinned vertices, and no pass had to learn anything.
 //! - MIDDLE: the vertex shader skins it (`assets/shaders/skinning_vs.wgsl`, appended to the PBR
-//!   megashader for one PSO of its own, the surface class's fragment entry with the surface PSO's
+//!   megashader for one PSO of its own, the people class's fragment entry with the people PSO's
 //!   permutation), which costs no memory. Drawn after the opaque list in the scene passes (the live
 //!   frame and the camera screens). Since 2026-11-10 two skinned SHADOW PSOs beside it draw the middle
 //!   bodies, and the first-person body's unfolded twin (`skin_shadow_only`), into the shadow atlas.
@@ -380,6 +380,11 @@ impl Renderer {
         for mid in ids {
             self.replace_mesh(mid, Mesh::nothing(&empty));
         }
+    }
+
+    /// The most bytes a shader on this graphics card reads as one buffer.
+    pub fn most_bound_bytes(&self) -> u64 {
+        self.device.limits().max_storage_buffer_binding_size
     }
 
     /// THE OWN-MESH POOL (2026-11-10, `renderer::mesh_pool`): allocate its three buffers for
@@ -1346,7 +1351,7 @@ impl Skinning {
     }
 
     /// Build the VS PSO on a thread of its own: the megashader with `vs_skinned` appended, the
-    /// surface class's fragment entry and permutation (its own Surface-class row in PSO_REGISTRY), the opaque
+    /// people class's fragment entry and permutation (its own People-class row in PSO_REGISTRY), the opaque
     /// state, and the class PSOs' groups 0, 2 and 3 around this path's own group 1.
     fn spawn_vs_pso(r: &Renderer, vs_layout: &wgpu::BindGroupLayout) -> Deferred<SkinnedPso> {
         let device = r.device.clone();

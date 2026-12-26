@@ -1399,7 +1399,11 @@ fn frag_tail(in: VertexOutput, s: FragSetup) -> vec4<f32> {
         let here = clamp(1.0 - dot(own, vec3<f32>(0.2126, 0.7152, 0.0722)) / shown, 0.0, 1.0) / at_it;
         // Flesh carries light in from the lit skin beside: a shade 3 mm wide keeps 31% of it, 6 mm 18%, 10 mm 11%
         // (worked out from skin's own numbers in surface_finishes.ron). Without it closed lips stood over a black gap.
-        let kept = select(1.0, 0.8, g_spread.x > 0.0);
+        // The pass takes the hairs beside a hair for a wall. They let light by between them and through them, the more the
+        // lighter they are, and a hair deep in its lock is already darker (90, type 26): taken whole, fair hair in the Sun
+        // was dark and striped.
+        let hair_kept = 0.7 * (1.0 - sqrt(clamp(dot(base, vec3<f32>(0.2126, 0.7152, 0.0722)), 0.0, 1.0)));
+        let kept = select(select(1.0, 0.8, g_spread.x > 0.0), hair_kept, g_strand_wide.x > 0.0);
         let parts = vec2<f32>(dot(ambient, vec3<f32>(0.2126, 0.7152, 0.0722)), most) * here * kept;
         let bytes = vec2<u32>(clamp(parts, vec2<f32>(0.0), vec2<f32>(1.0)) * 255.0 + 0.5);
         g_near = vec2<u32>(bytes.x | (bytes.y << 8u), min(most_is, 65535u));

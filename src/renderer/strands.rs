@@ -120,6 +120,8 @@ pub(super) struct Strands {
     psos: Deferred<StrandPsos>,
     /// What they were last asked for (the picture's format, lamps with shadows): a build that failed is not begun again.
     asked: Option<(wgpu::TextureFormat, bool)>,
+    /// The shaders as they were last read again while the game runs; nothing: as they were at its start.
+    source: Option<String>,
     draws: Vec<HairDraw>,
     /// This frame's group 1; the palette it names may be a new one each frame.
     bind: Option<wgpu::BindGroup>,
@@ -163,6 +165,7 @@ impl Strands {
             numbers: buffer("Single Hairs Numbers", MOST_HEADS as u64 * STEP, wgpu::BufferUsages::UNIFORM),
             psos: Deferred::empty(),
             asked: None,
+            source: None,
             layout,
             draws: Vec::new(),
             bind: None,
@@ -173,16 +176,17 @@ impl Strands {
 
     /// Both pipelines on a thread of their own, as the skinned bodies' (`Skinning::spawn_vs_pso`): strips stand in until
     /// they are ready.
-    fn spawn(r: &Renderer, layout: &wgpu::BindGroupLayout) -> Deferred<StrandPsos> {
+    fn spawn(r: &Renderer, layout: &wgpu::BindGroupLayout, source: Option<String>) -> Deferred<StrandPsos> {
         let device = r.device.clone();
         let (format, atlas) = (r.scene_format(), r.pipeline.shadow_atlas_wanted());
         let groups = [&r.pipeline.camera_bind_group_layout, layout, &r.pipeline.material_bind_group_layout, &r.pipeline.texture_bind_group_layout].map(Clone::clone);
         let (tx, rx) = std::sync::mpsc::channel();
         let spawned = std::thread::Builder::new().name("hairs-pso".into()).stack_size(pipeline::COMPILE_STACK_BYTES).spawn(move || {
             let started = std::time::Instant::now();
+            let source = source.map_or_else(crate::renderer::shader_loader::boot_pbr_source, Into::into);
             let module = device.create_shader_module(wgpu::ShaderModuleDescriptor {
                 label: Some("Single Hairs Shader"),
-                source: wgpu::ShaderSource::Wgsl(format!("{}\n{WGSL}", crate::renderer::shader_loader::boot_pbr_source()).into()),
+                source: wgpu::ShaderSource::Wgsl(format!("{source}\n{WGSL}").into()),
             });
             let layout = device.create_pipeline_layout(&wgpu::PipelineLayoutDescriptor {
                 label: Some("Single Hairs Pipeline Layout"),
@@ -254,13 +258,21 @@ impl Renderer {
             return true;
         }
         if !st.psos.is_pending() && st.asked != Some((format, atlas)) {
-            let layout = st.layout.clone();
-            let built = Strands::spawn(self, &layout);
+            let (layout, source) = (st.layout.clone(), st.source.clone());
+            let built = Strands::spawn(self, &layout, source);
             if let Some(st) = self.skinning.as_mut().and_then(|sk| sk.strands.as_mut()) {
                 (st.psos, st.asked) = (built, Some((format, atlas)));
             }
         }
         false
+    }
+
+    /// The shaders were read again (`reload_pbr_shader`): the single hairs' pipelines are of the old ones, and are built anew
+    /// from `source` the next time somebody near has hair.
+    pub(in crate::renderer) fn strands_reread(&mut self, source: String) {
+        if let Some(st) = self.skinning.as_mut().and_then(|sk| sk.strands.as_mut()) {
+            (st.psos, st.asked, st.source) = (Deferred::empty(), None, Some(source));
+        }
     }
 
     /// Draw somebody's hair hair by hair this frame (call `skin_hairs_ready` first). False when it cannot be: their strips
