@@ -85,13 +85,14 @@ pub fn sheet(kinds: &[Picture]) -> Sheet {
 }
 
 impl Renderer {
-    /// Gives a plants' material (type 20 or 23) the pictures of all kinds of leaves, kind 1 first, instead of any it had. What it
-    /// draws whose corners name no kind stays as it is.
-    pub fn give_leaf_pictures(&mut self, material: usize, kinds: &[Picture]) {
-        let Some(m) = self.materials.get_mut(material) else { return };
+    /// Gives the plants' materials (types 20 and 23) the pictures of all kinds of leaves, kind 1 first, instead of any they had: one
+    /// texture that they share. What they draw whose corners name no kind stays as it is.
+    pub fn give_leaf_pictures(&mut self, materials: &[usize], kinds: &[Picture]) {
         // Nothing to show: the plain white dot every material without a texture has.
-        m.albedo_bind_group = None;
-        m.albedo_texture = None;
+        for &m in materials {
+            self.materials[m].albedo_bind_group = None;
+            self.materials[m].albedo_texture = None;
+        }
         let mut bytes = 0;
         if !kinds.is_empty() {
             let s = sheet(kinds);
@@ -111,11 +112,16 @@ impl Renderer {
             // The sampler that goes smoothly from one copy to the next. A mean for the light a room throws back as if there were no
             // texture, for these are no colours.
             let view = texture.create_view(&Default::default());
-            let group = self.build_albedo_group_from_view(&view, &self.bark_sampler);
-            self.materials[material].albedo_bind_group = Some(super::AlbedoBindGroup { mean: Some([1.0; 3]), ..group });
+            let group = super::AlbedoBindGroup { mean: Some([1.0; 3]), ..self.build_albedo_group_from_view(&view, &self.bark_sampler) };
+            for &m in materials {
+                self.materials[m].albedo_bind_group = Some(group.clone());
+            }
             bytes = s.levels.iter().map(|l| l.len() as u64).sum();
         }
-        humanity_core::frame_costs::set_vram_keyed("vram.textures", material as u64, bytes);
+        // One texture, told once.
+        for (k, &m) in materials.iter().enumerate() {
+            humanity_core::frame_costs::set_vram_keyed("vram.textures", m as u64, if k == 0 { bytes } else { 0 });
+        }
     }
 }
 
