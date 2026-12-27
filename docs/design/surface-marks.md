@@ -308,7 +308,7 @@ How the railroad works, and the others with it:
 
 ### Colored glass over the avenues
 
-Built 2026-12-26, not yet seen in the game. Over the avenues of the town centres, Main Street first, a thin wire goes from every lamp to
+Built and seen in the game 2026-12-26. Over the avenues of the town centres, Main Street first, a thin wire goes from every lamp to
 the next one across and back again, all the way along, and on it hang water lilies, bells, moons, stars and drops of colored glass,
 40 to 48 cm wide. By day the light comes through them and lies on the paving in their colors; after dark each is a small lantern with a
 soft pool of its color under it. They sway a little, each in its own time.
@@ -327,7 +327,8 @@ soft pool of its color under it. They sway a little, each in its own time.
   still.
 - **Everybody aboard sees the same glass**: which piece hangs where comes from the avenue and the place along it. Nothing is kept or sent.
 - **Budget, stated before it was built**, looking down an avenue: 500 copies in 20 draws, 0.1 ms of processor time and 0.2 ms of graphics
-  time; 80 marks. Not measured yet.
+  time; 80 marks. The avenue with its glass took no longer than Main Street without: 51.7 ms a frame at noon and 55.2 at 20:00, beside 51.2 and
+  55.1 (2026-12-26). Not measured alone.
 
 ## Chalk and paint
 
@@ -365,14 +366,15 @@ is no more than the readings differ by themselves. (Measured 2026-12-23; not yet
 Only the grounds a street can lie on carry the stones, the lines, the paint and the drawings in their shader (2026-12-26): a pipeline of
 their own (`pipeline::PAVED`, `HAS_PAVING`) for the floors of the home's ship and the rings' ground, soil and lawns
 (`Material::paved`, set where those materials are made), drawn after whatever stands on them. Before that every wall, thing and plant
-carried them, and the empty square at 20:00 took 74 to 76 ms a picture where it had taken 45 (BUG-NEW-54). Not measured since. Paintings on
+carried them, and the empty square at 20:00 took 74 to 76 ms a picture where it had taken 45 (BUG-NEW-54). Paintings on
 walls need no flag: they are sheets of their own (home-grid.md, "Murals").
 
-The five layers among the stones (2026-12-26) are not measured yet. The guess is 1 to 3 ms, over the 4.7 ms of the stones and
-the roads' paint.
+**Measured on Main Street in the game (2026-12-26, 2560x1440, Full): all of the street's art together takes 6.5 ms of a frame of 51.2 ms at
+noon and 8.5 of 55.1 at 20:00**, the stones, the paint, the five layers among the stones, the drawings and the living lines. The stones and
+the roads' paint were 4.7 ms before, so the layers and the lines are 2 to 4 together, as guessed.
 
 The living lines' budget, stated before they were built: 0.5 ms of processor time and 1.0 ms of graphics time with all five in view,
-5 MB of shapes. Not measured yet. Everything has a second, simpler shape for more than `fine_m` (4.5 m) away: fewer sides, a third of
+5 MB of shapes. They are in the street's measured sum above, not measured alone. Everything has a second, simpler shape for more than `fine_m` (4.5 m) away: fewer sides, a third of
 the pebbles, no veins. That took a street with all five lines from 8.9 million triangles to under 2 million, which a test holds.
 
 The drawings take 8 MB of video memory for good (`ART_BYTES`), written once. A pixel on a drawing reads four to sixteen dots of it.

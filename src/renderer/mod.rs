@@ -162,6 +162,8 @@ pub mod surface_art;
 pub mod surface_marks;
 pub mod lit_air;
 pub mod smoke;
+/// What is soft and dear, drawn at half size and brought up: the star smoke, the aurora.
+pub mod half_up;
 /// The dark close to things: corners, under tables, the foot of a cup (docs/design/near-shade.md).
 pub mod near_shade;
 pub mod screen_light;

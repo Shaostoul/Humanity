@@ -15,8 +15,8 @@ static check cannot see.
 <!-- generated: crate-cards.js; `just code-map` and `just brief` rewrite this block from scripts/crate-layers.json and the code, so never edit it by hand -->
 - **Owns** (from `scripts/crate-layers.json`; paths under `src/`), by the gate each compiles under:
   - no gate (every build): `renderer/`, `assets/`
-- **Size:** 126,344 lines in 228 files, 19,946 of them in 69 test files.
-- **Line budgets** (`tests/file_size_ratchet.rs`, in `just lints`; lines now of the budget, closest first): `renderer/materials.rs` 500 of 500, `renderer/tree_cards.rs` 450 of 450, `renderer/capture.rs` 299 of 300, `renderer/tree_species.rs` 744 of 750, `renderer/celestial.rs` 1,888 of 1,950, `renderer/mod.rs` 2,710 of 2,800, `renderer/tree_allometry.rs` 540 of 560, `renderer/tree_mesh.rs` 5,998 of 6,400, `renderer/surface.rs` 371 of 500, `renderer/material_bind_groups.rs` 255 of 350, `renderer/scene_draw.rs` 529 of 750, `renderer/view_depth.rs` 155 of 250, `renderer/overlay_draw.rs` 292 of 550, `renderer/shadow_cutout.rs` 102 of 250.
+- **Size:** 126,428 lines in 229 files, 19,946 of them in 69 test files.
+- **Line budgets** (`tests/file_size_ratchet.rs`, in `just lints`; lines now of the budget, closest first): `renderer/materials.rs` 500 of 500, `renderer/tree_cards.rs` 450 of 450, `renderer/capture.rs` 299 of 300, `renderer/tree_species.rs` 744 of 750, `renderer/mod.rs` 2,712 of 2,800, `renderer/celestial.rs` 1,888 of 1,950, `renderer/tree_allometry.rs` 540 of 560, `renderer/tree_mesh.rs` 5,998 of 6,400, `renderer/surface.rs` 371 of 500, `renderer/material_bind_groups.rs` 255 of 350, `renderer/scene_draw.rs` 529 of 750, `renderer/view_depth.rs` 155 of 250, `renderer/overlay_draw.rs` 291 of 550, `renderer/shadow_cutout.rs` 102 of 250.
 - **Gates inside its files** (`#[cfg]` attributes in non-test code, by the feature they name): `native` 103, `wasm` 10.
 - **May use** (the plan): core, terrain, art. **Uses today** (references in non-test code): core 209, terrain 47, art 1.
 - **May be used by** (the plan): gui, engine, base, app, big-part. **Used today by:** engine 684, gui 166, base 2.

@@ -2013,7 +2013,7 @@ and rows of `data/machines/catalog.ron`, so a home can have them too:
 - **Left**: the same in the other seven town centres, which stand as copies; the neighbourhoods' commons and parks; people of the
   crew sitting on them through their day (crew with lives); a stall you can really put things on.
 
-**Murals (planned 2026-12-25, built 2026-12-26, not yet seen in the game).** The big bare pieces of wall have paintings. What
+**Murals (planned 2026-12-25, built and seen in the game 2026-12-26).** The big bare pieces of wall have paintings. What
 draws them is what draws the chalk and the paint on the streets (`crates/humanity-art`), from a file of their own,
 `data/art/murals.ron`: one kind of drawing, one way to add your own.
 
@@ -2035,7 +2035,8 @@ draws them is what draws the chalk and the paint on the streets (`crates/humanit
   row is not built yet: your own home has none until then.
 - **The budget, before it was built**: a dot every 6 mm, 25 MB of video memory for the eight with their surfaces and smaller copies,
   shared by every wall they hang on; at most 60 in view in 8 draws of 240 triangles each, 0.05 ms of processor time and 0.1 ms of
-  graphics time. Not measured yet.
+  graphics time. In the game a frame before the town hall's tree painting took 51.3 ms where Main Street took 51.2 (2026-12-26): too little to
+  see in the whole. Not measured alone yet.
 
 ## 14. What this changes elsewhere
 

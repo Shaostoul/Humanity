@@ -7,7 +7,7 @@ shape), `assets/shaders/pbr/84-ground-cover.wgsl` (the white on everything else,
 
 Operator, 2026-12-24: "It'd be cool to have snow pile up and be able to be turned into snowballs and snow men and igloos."
 
-## a. Depth and holes (built 2026-12-26, not yet seen in the game)
+## a. Depth and holes (built and seen in the game 2026-12-26)
 
 - **How deep it is** is what fell less what thawed at the place you are (docs/design/open-sky.md). Under 3 cm (`from_m`) it is white
   ground with prints on it, as before.
@@ -50,4 +50,4 @@ of its own shape; no code of theirs is used.
 ## Cost
 
 About sixty to a hundred squares, some 300,000 triangles, and up to three squares made in a frame (a step: one or two). Nothing while no
-snow lies. Not measured in the game yet.
+snow lies. In the game (2026-12-26, 2560x1440) a whole frame took 36.5 ms on open snow and 50.3 in a snowy forest; not measured alone.

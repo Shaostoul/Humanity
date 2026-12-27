@@ -15,6 +15,7 @@ use glam::{Mat3, Mat4, Quat, Vec3};
 use serde::Deserialize;
 
 use super::camera::Camera;
+use super::half_up::{self, HalfUp};
 use super::light::RoomLight;
 use super::particle_pool::{light_at, shines_from};
 
@@ -688,15 +689,12 @@ pub struct SmokePass {
     smoke_thick_layout: wgpu::BindGroupLayout,
     smoke_light_layout: wgpu::BindGroupLayout,
     smoke_over_layout: wgpu::BindGroupLayout,
-    smoke_up_layout: wgpu::BindGroupLayout,
     cs_thick: wgpu::ComputePipeline,
     cs_light: wgpu::ComputePipeline,
-    /// Its rays, one for every second pixel each way, and those brought up to the picture's size.
+    /// Its rays, one for every second pixel each way, and what brings those up to the picture's size.
     rays: wgpu::RenderPipeline,
-    over: wgpu::RenderPipeline,
+    up: HalfUp,
     stars: wgpu::RenderPipeline,
-    /// What the rays are drawn into, for a picture so big. Drawn anew for every smoke: nothing is kept in it.
-    half: Option<((u32, u32), wgpu::TextureView)>,
 }
 
 impl SmokePass {
@@ -722,8 +720,6 @@ impl SmokePass {
         let smoke_thick_layout = device.create_bind_group_layout(&wgpu::BindGroupLayoutDescriptor { label: Some("Smoke, how thick"), entries: &[entry(0, S::COMPUTE, written)] });
         let smoke_light_layout = device.create_bind_group_layout(&wgpu::BindGroupLayoutDescriptor { label: Some("Smoke, what light gets there"), entries: &[entry(1, S::COMPUTE, volume), entry(2, S::COMPUTE, written)] });
         let smoke_over_layout = device.create_bind_group_layout(&wgpu::BindGroupLayoutDescriptor { label: Some("Smoke, over the picture"), entries: &[entry(1, S::VERTEX_FRAGMENT, volume), entry(3, S::VERTEX_FRAGMENT, volume), entry(4, S::FRAGMENT, depth)] });
-        let picture = B::Texture { sample_type: wgpu::TextureSampleType::Float { filterable: false }, view_dimension: wgpu::TextureViewDimension::D2, multisampled: false };
-        let smoke_up_layout = device.create_bind_group_layout(&wgpu::BindGroupLayoutDescriptor { label: Some("Smoke, to the picture's size"), entries: &[entry(4, S::FRAGMENT, depth), entry(5, S::FRAGMENT, picture)] });
         let pipe_layout = |second: &wgpu::BindGroupLayout| {
             device.create_pipeline_layout(&wgpu::PipelineLayoutDescriptor { label: Some("Smoke"), bind_group_layouts: &[Some(&smoke_layout), Some(second)], immediate_size: 0 })
         };
@@ -766,10 +762,9 @@ impl SmokePass {
         Self {
             cs_thick: compute("cs_thick", &smoke_thick_layout),
             cs_light: compute("cs_light", &smoke_light_layout),
-            rays: render("vs_over", "fs_smoke", &smoke_over_layout, wgpu::TextureFormat::Rgba16Float, wgpu::PrimitiveTopology::TriangleList, wgpu::BlendFactor::Zero),
-            over: render("vs_over", "fs_smoke_over", &smoke_up_layout, format, wgpu::PrimitiveTopology::TriangleList, wgpu::BlendFactor::OneMinusSrcAlpha),
+            rays: render("vs_over", "fs_smoke", &smoke_over_layout, half_up::FORMAT, wgpu::PrimitiveTopology::TriangleList, wgpu::BlendFactor::Zero),
+            up: HalfUp::new(device, format, true),
             stars: render("vs_star", "fs_star", &smoke_over_layout, format, wgpu::PrimitiveTopology::TriangleStrip, wgpu::BlendFactor::One),
-            half: None,
             rooms: Vec::new(),
             noise: noise_tex.create_view(&Default::default()),
             again,
@@ -778,7 +773,6 @@ impl SmokePass {
             smoke_thick_layout,
             smoke_light_layout,
             smoke_over_layout,
-            smoke_up_layout,
         }
     }
 
@@ -816,21 +810,8 @@ impl SmokePass {
         Room { told, puffs, seen, thick, light, thick_group, light_group }
     }
 
-    /// Have room for so many, in a picture so big.
-    pub fn rooms(&mut self, device: &wgpu::Device, many: usize, size: (u32, u32)) {
-        if self.half.as_ref().is_none_or(|h| h.0 != size) {
-            let half = device.create_texture(&wgpu::TextureDescriptor {
-                label: Some("Smoke, its rays"),
-                size: wgpu::Extent3d { width: size.0.div_ceil(2).max(1), height: size.1.div_ceil(2).max(1), depth_or_array_layers: 1 },
-                mip_level_count: 1,
-                sample_count: 1,
-                dimension: wgpu::TextureDimension::D2,
-                format: wgpu::TextureFormat::Rgba16Float,
-                usage: wgpu::TextureUsages::RENDER_ATTACHMENT | wgpu::TextureUsages::TEXTURE_BINDING,
-                view_formats: &[],
-            });
-            self.half = Some((size, half.create_view(&Default::default())));
-        }
+    /// Have room for so many.
+    pub fn rooms(&mut self, device: &wgpu::Device, many: usize) {
         while self.rooms.len() < many {
             self.rooms.push(self.room(device));
         }
@@ -842,7 +823,9 @@ impl SmokePass {
     pub fn one(&self, device: &wgpu::Device, queue: &impl super::hand_in::TakesWork, enc: &mut wgpu::CommandEncoder, color: &wgpu::TextureView, depth: &wgpu::TextureView, smoke: &Smoke, seen: &Seen, k: usize, mut timers: (Option<wgpu::ComputePassTimestampWrites>, Option<wgpu::RenderPassTimestampWrites>)) {
         let (Smoke { trail, look, flight, wave, .. }, room) = (smoke, &self.rooms[k]);
         let puffs = trail.puffs(look);
-        let Some((_, half)) = self.half.as_ref().filter(|_| !puffs.is_empty() && look.thick > 0.0) else { return };
+        if puffs.is_empty() || look.thick <= 0.0 {
+            return;
+        }
         let (corner, sides) = trail.hull(&puffs, look, flight.way, flight.up, wave.map_or(0.0, |w| w.strong));
         let side = |v: Vec3| { let l = v.length().max(1.0e-3); (v / l).extend(l).to_array() };
         let c = |c: (f32, f32, f32), by: f32, w: f32| [c.0 * by, c.1 * by, c.2 * by, w];
@@ -894,14 +877,7 @@ impl SmokePass {
                 wgpu::BindGroupEntry { binding: 4, resource: wgpu::BindingResource::TextureView(depth) },
             ],
         });
-        let up = device.create_bind_group(&wgpu::BindGroupDescriptor {
-            label: Some("Smoke, to the picture's size"),
-            layout: &self.smoke_up_layout,
-            entries: &[
-                wgpu::BindGroupEntry { binding: 4, resource: wgpu::BindingResource::TextureView(depth) },
-                wgpu::BindGroupEntry { binding: 5, resource: wgpu::BindingResource::TextureView(half) },
-            ],
-        });
+        let half = self.up.half(device, seen.size);
         for (pipe, group, cells) in [(&self.cs_thick, &room.thick_group, CELLS), (&self.cs_light, &room.light_group, CELLS.map(|c| c / LIGHT_CELL))] {
             let timestamp_writes = timers.0.take();
             let mut pass = enc.begin_compute_pass(&wgpu::ComputePassDescriptor { label: Some("Smoke"), timestamp_writes });
@@ -913,7 +889,7 @@ impl SmokePass {
         let mut pass = enc.begin_render_pass(&wgpu::RenderPassDescriptor {
             label: Some("Smoke, its rays"),
             timestamp_writes: timers.1.take(),
-            color_attachments: &[Some(wgpu::RenderPassColorAttachment { view: half, depth_slice: None, resolve_target: None, ops: wgpu::Operations { load: wgpu::LoadOp::Clear(wgpu::Color::TRANSPARENT), store: wgpu::StoreOp::Store } })],
+            color_attachments: &half_up::drawn_into(&half),
             ..Default::default()
         });
         pass.set_bind_group(0, &room.seen, &[]);
@@ -926,10 +902,8 @@ impl SmokePass {
             color_attachments: &[Some(wgpu::RenderPassColorAttachment { view: color, depth_slice: None, resolve_target: None, ops: wgpu::Operations { load: wgpu::LoadOp::Load, store: wgpu::StoreOp::Store } })],
             ..Default::default()
         });
+        self.up.up(device, &mut pass, &half, depth);
         pass.set_bind_group(0, &room.seen, &[]);
-        pass.set_bind_group(1, &up, &[]);
-        pass.set_pipeline(&self.over);
-        pass.draw(0..3, 0..1);
         pass.set_bind_group(1, &over, &[]);
         pass.set_pipeline(&self.stars);
         pass.draw(0..4, 0..look.stars);
@@ -944,7 +918,7 @@ pub struct Smokes {
 }
 
 impl Smokes {
-    pub fn ready(&mut self, device: &wgpu::Device, queue: &wgpu::Queue, format: wgpu::TextureFormat, many: usize, size: (u32, u32)) {
+    pub fn ready(&mut self, device: &wgpu::Device, queue: &wgpu::Queue, format: wgpu::TextureFormat, many: usize) {
         if many == 0 {
             return;
         }
@@ -958,7 +932,7 @@ impl Smokes {
             self.pass = building.try_recv().ok();
         }
         if let Some(pass) = &mut self.pass {
-            pass.rooms(device, many, size);
+            pass.rooms(device, many);
         }
     }
 

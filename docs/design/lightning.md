@@ -47,7 +47,7 @@ of the light and no bolt.
 
 ## What it costs
 
-Nothing without a flash. While there is one, one pass over the clouds and the bolt (`gpu.lightning`), LIGHTNING_MEASURED.
+Nothing without a flash. While there is one, one pass over the clouds and the bolt (`gpu.lightning`), 0.9 ms over the sea at 2560x1440 (2026-12-26).
 
 ## Looking at one
 

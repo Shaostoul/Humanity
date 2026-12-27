@@ -128,7 +128,8 @@ fn fs_emission_pass(in: CloudScreenVsOut) -> @location(0) vec4<f32> {
     // reads the right depth.
     let dim = vec2<f32>(textureDimensions(emission_depth));
     let uv = vec2<f32>(in.ndc.x * 0.5 + 0.5, 0.5 - in.ndc.y * 0.5);
-    let px = clamp(vec2<i32>(uv * dim), vec2<i32>(0), vec2<i32>(dim) - vec2<i32>(1));
+    // It is drawn at half size: LOCKSTEP with half_up.wgsl `stands`, which brings it up by what stands at this same pixel.
+    let px = clamp(vec2<i32>(uv * dim + 0.25), vec2<i32>(0), vec2<i32>(dim) - vec2<i32>(1));
     let d_raw = textureLoad(emission_depth, px, 0);
     let view_dist = emission_u.cam_up.w / (d_raw + emission_u.cam_right.w);
     let along = max(dot(rd, fwd), 1.0e-3);

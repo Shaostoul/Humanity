@@ -300,7 +300,7 @@ fail silently and subtly if it did not.
 Cost note, and a trap in the tooling. The loop runs per atmosphere fragment
 whether or not anything is emitting, because the band test is inside it. It is
 pure ALU with no texture fetches and the ray-versus-layer test rejects early,
-but its cost is genuinely UNMEASURED.
+but its cost was genuinely UNMEASURED then (measured 2026-12-26: "What it costs", further down).
 
 An A/B was attempted and the numbers were not real. **The `*-costs.json` a
 plain `probe-sweep` run writes is not a reading.** Two runs of the same vantage,
@@ -478,9 +478,10 @@ the places where it crosses one (`assets/shaders/pbr/31-aurora.wgsl`, our own me
   `data/environment/region_kinds.ron`. It never flashes: a test counts.
 - **What lies under it is lit green**, clouds, snow and sea alike, as from a glowing band 110 km up. The
   pass cannot know which of them a ray ends on, so all of them throw back 35 %.
-- **Not in it.** From the ground, the undersides of clouds are not lit. Its cost has not been measured since the change
-  (`gpu.aurora`; before, 0.3 to 0.4 ms over a daylit planet). If it matters, half the resolution
-  is the next lever.
+- **Not in it.** From the ground, the undersides of clouds are not lit. 
+- **What it costs** (`gpu.aurora`, 2560x1440, 2026-12-26): 2 ms from 600 km up, 10 from 300 km, 6.7 to 10.4 from the ground
+  under it, a ray for every dot. Since then a ray for every second dot each way, brought up with the edges
+  of the land kept sharp (`src/renderer/half_up.rs`, shared with the star smoke): not measured yet.
 - **Read first:** the shader O. S. Lawlor published after his and J. Genetti's paper "Interactive volume
   rendering aurora on the GPU" (2011): github.com/olawlor/AuroraRendererUnity, Unlicense. The paper
   itself could not be opened on 2026-12-26. It steps through a baked map of the curtains by a baked map

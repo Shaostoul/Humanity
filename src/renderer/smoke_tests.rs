@@ -391,7 +391,7 @@ fn a_post_before_the_smoke_keeps_its_edge() {
         multiview_mask: None,
         cache: None,
     });
-    pass.rooms(device, 1, W);
+    pass.rooms(device, 1);
     // How much is left of a white picture behind the smoke, along its middle row.
     let mut drawn = |stands: bool| -> Vec<f32> {
         let (color, depth) = (texture(scene_format(), wgpu::TextureUsages::COPY_SRC), texture(wgpu::TextureFormat::Depth32Float, wgpu::TextureUsages::TEXTURE_BINDING));
@@ -496,7 +496,7 @@ fn paint(gpu: &Gpu, pass: &mut SmokePass, look: &SmokeLook, now: &Now, place: f3
     };
     stage(&mut enc, "fs", true);
     let (flight, fine) = (flight(pace).0, look.of_wisps());
-    pass.rooms(device, 2, size);
+    pass.rooms(device, 2);
     for (k, (trail, look)) in [(&now.body, look), (&now.wisps, &fine)].into_iter().enumerate() {
         let smoke = Smoke { trail: trail.clone(), look: look.clone(), flight, wave, at: Vec3::ZERO, turn: Quat::IDENTITY, size: 1.0, away: 0.0 };
         pass.one(device, queue, &mut enc, &color_view, &depth_view, &smoke, &seen, k, (None, None));

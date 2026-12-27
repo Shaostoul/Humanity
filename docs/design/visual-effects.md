@@ -185,7 +185,9 @@ and lies round their feet when they stand. Its look is our own.
   other does. With Reduce motion on the smoke hangs and does not swirl, and there is no wave.
 - **Limits.** The nearest eight smokes are drawn (a body's smoke and its wisps are two). A room's shadows are not asked, as for all
   particles. **Cost** (RTX 4070, 2560 x 1440): with a ray for every dot 9 to
-  10 ms from close by and 1 ms from 40 m (2026-12-26), which is why there are a quarter as many now. SMOKE_MEASURED
+  10 ms from close by and 1 ms from 40 m (2026-12-26), which is why there are a quarter as many now. From a step behind
+  it the rays took 9 to 10 ms more, one for every dot (2026-12-26); since then they are drawn for every second dot each way
+  (`src/renderer/half_up.rs`), which is not measured yet.
 - Pictures without the game: `just snapshot star_smoke`, and `star_smoke_film` for one that moves.
 
 ## 3c. Fire with a body (2026-12-26)
@@ -207,7 +209,8 @@ thing you can walk round (`Flames` in an effect's file; `src/renderer/effect_fla
 - **Safety.** Its gas never rises more than 2.6 of its widths a second, however fast it is played, and the light of all of it is tested as a
   flash would be. With Reduce motion on it moves at two fifths of its pace. A light beside it wavers by 4.5 % at most, as before.
 - **Limits.** Its light does not come from the flames' own shape: one lamp stands in the middle. It does not lean with the wind yet.
-  **Its cost is not measured yet**; close up it fills the screen with 72 steps a dot. Without soft edges (the Simplified level) its steps are
+  **Its cost**: 1.9 to 3.1 ms of the graphics card from four steps away, 3.5 ms of the whole frame (2026-12-26, 2560x1440); close up it fills
+  the screen with 72 steps a dot. Without soft edges (the Simplified level) its steps are
   nearly twice as long.
 - Pictures without the game: `just snapshot fire`.
 

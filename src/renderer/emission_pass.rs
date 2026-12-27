@@ -209,6 +209,8 @@ pub struct EmissionState {
     /// subtracted from its lit twin in linear light is exactly the light the
     /// aurora delivers (scripts/aurora-gate.js).
     pub off: bool,
+    /// It is drawn at half size, and this brings it up to the picture's.
+    pub half: super::half_up::HalfUp,
     /// How strong, folded and rayed it is (`aurora` in region_kinds.ron). None: that file is missing, and nothing is drawn.
     pub aurora: Option<super::aurora::Aurora>,
 }
@@ -221,7 +223,7 @@ impl EmissionState {
             usage: wgpu::BufferUsages::UNIFORM | wgpu::BufferUsages::COPY_DST,
             mapped_at_creation: false,
         });
-        Self { layer: None, params, off: false, aurora: None }
+        Self { layer: None, params, off: false, half: super::half_up::HalfUp::new(device, super::scene_target::SCENE_FORMAT, false), aurora: None }
     }
 }
 
@@ -293,8 +295,9 @@ impl Renderer {
     }
 
     /// Add the frame's above-deck emission onto `view`: one fullscreen
-    /// triangle, colour blend One/One, no depth attachment (the fragment reads
-    /// the scene depth and clips each ray itself). Group 0 is the SAME camera
+    /// triangle at half its size, colour blend One/One, no depth attachment (the
+    /// fragment reads the scene depth and clips each ray itself), then brought up
+    /// (half_up.rs; until 2026-12-26 a ray for every pixel took 7 to 10 ms). Group 0 is the SAME camera
     /// bind group every celestial draw uses, which is how the camera uniform
     /// and the `env_regions` buffer reach this pass without a copy of either.
     ///
@@ -326,9 +329,21 @@ impl Renderer {
                 },
             ],
         });
+        let whole = self.depth_texture.size();
+        let half = self.emission.half.half(&self.device, (whole.width, whole.height));
         let mut pass = encoder.begin_render_pass(&wgpu::RenderPassDescriptor {
             label: Some("Emission Pass"),
             timestamp_writes: self.pass_timer("gpu.aurora"),
+            color_attachments: &super::half_up::drawn_into(&half),
+            ..Default::default()
+        });
+        pass.set_pipeline(&self.pipeline.emission_pass_pipeline);
+        pass.set_bind_group(0, &self.camera_bind_group, &[]);
+        pass.set_bind_group(1, &group, &[]);
+        pass.draw(0..3, 0..1);
+        drop(pass);
+        let mut pass = encoder.begin_render_pass(&wgpu::RenderPassDescriptor {
+            label: Some("Emission Pass, brought up"),
             color_attachments: &[Some(wgpu::RenderPassColorAttachment {
                 view, depth_slice: None,
                 resolve_target: None,
@@ -340,10 +355,7 @@ impl Renderer {
             depth_stencil_attachment: None,
             ..Default::default()
         });
-        pass.set_pipeline(&self.pipeline.emission_pass_pipeline);
-        pass.set_bind_group(0, &self.camera_bind_group, &[]);
-        pass.set_bind_group(1, &group, &[]);
-        pass.draw(0..3, 0..1);
+        self.emission.half.up(&self.device, &mut pass, &half, &self.depth_view);
     }
 }
 
