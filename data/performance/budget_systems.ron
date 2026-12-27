@@ -143,7 +143,11 @@
         // retired with render_instanced (HDR scene target increment 1).
         // gpu.clear_vessels and gpu.vessels_copy: the clear water tanks and pipes, and the picture of
         // the scene that they bend (renderer/clear_vessels.rs, 2026-12-24).
-        sources: ["gpu.scene", "gpu.transparent", "gpu.film_far", "gpu.overlay", "gpu.room_probes", "gpu.impostors", "gpu.clear_vessels", "gpu.vessels_copy"],
+        // gpu.kind_*: gpu.scene taken apart by kinds of things, only while the showcase asks for it
+        // (`by_kind`, renderer/scene_share.rs); gpu.scene itself is not recorded then.
+        sources: ["gpu.scene", "gpu.transparent", "gpu.film_far", "gpu.overlay", "gpu.room_probes", "gpu.impostors", "gpu.clear_vessels", "gpu.vessels_copy",
+            "gpu.kind_depth", "gpu.kind_ship", "gpu.kind_models", "gpu.kind_plain", "gpu.kind_people", "gpu.kind_leaves", "gpu.kind_lawns",
+            "gpu.kind_ground", "gpu.kind_copies", "gpu.kind_bodies"],
         locked: true,
         base_frac: 0.15,
         color: "chart_6",

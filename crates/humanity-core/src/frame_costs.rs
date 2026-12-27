@@ -134,6 +134,17 @@ pub const GPU_IDS_WITHOUT_CPU_TWIN: &[&str] = &[
     // second pass (renderer/near_shade.rs), whose `cpu.near_shade` covers both.
     "gpu.view_distance",
     "gpu.near_shade_over",
+    // The scene taken apart by kinds of things, for measuring (renderer/scene_share.rs), encoded under `cpu.scene`.
+    "gpu.kind_depth",
+    "gpu.kind_ship",
+    "gpu.kind_models",
+    "gpu.kind_plain",
+    "gpu.kind_people",
+    "gpu.kind_leaves",
+    "gpu.kind_lawns",
+    "gpu.kind_ground",
+    "gpu.kind_copies",
+    "gpu.kind_bodies",
     // The two halves of `cpu.camera_blur` (renderer/camera_blur.rs).
     "gpu.depth_of_field",
     "gpu.motion_blur",
