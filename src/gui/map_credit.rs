@@ -85,7 +85,9 @@ mod tests {
         state.shell.active_page = GuiPage::None;
         assert!(drawn_texts(&state).is_empty(), "no pack drawn: no credit");
         state.tools.map_credit = Some(humanity_core::credits::OVERTURE_NOTICE);
-        assert_eq!(drawn_texts(&state), [humanity_core::credits::OVERTURE_NOTICE], "with Overture's houses its credit is drawn, once");
+        // The text and its shadow are the same words, and there is no second credit beside them.
+        let texts = drawn_texts(&state);
+        assert!(!texts.is_empty() && texts.iter().all(|t| t == humanity_core::credits::OVERTURE_NOTICE), "with Overture's houses its credit is drawn, alone: {texts:?}");
         state.tools.map_credit = Some(humanity_core::credits::OSM_NOTICE);
         let shows = |s: &GuiState| drawn_texts(s).iter().any(|t| t == humanity_core::credits::OSM_NOTICE);
         assert!(shows(&state), "in play the credit is drawn");
