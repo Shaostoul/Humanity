@@ -1397,3 +1397,20 @@ connection's own, which grows to its longest message and keeps that size until t
 
 **Held by** `connections::tests`, `memory::tests` (humanity-core), `the_owners_number_wins_over_the_one_found`, `less_room_puts_nobody_out`,
 `the_owner_fixes_the_most_connections` and `scripts/tests/nginx-room.test.js`, each seen red once with its own fault.
+
+**Measured with nginx in front** (`scripts/load-test.js --front`, or `front` in the Load test on GitHub: nginx set up by the lines of
+`provision-vps.sh`, everybody from an address of their own), 2026-12-27, guests in the town square, 3 in 10 standing still, 1 in 20
+talking, 4 cores shared by the relay, nginx and the crowd itself:
+
+| | People let in | Position age, ms (middle / latest 5% / latest 1%) | Relay, cores | nginx, cores | nginx, MB | Processor left |
+|---|---|---|---|---|---|---|
+| 1,000, no nginx | 1,000 | 40 / 75 / 114 | 1.1 | - | - | 37% |
+| 1,000 through nginx | 1,000 | 47 / 100 / 177 | 1.2 | 0.9 | 191 | 31% |
+| 2,000 through nginx | 2,000 (59 in line for the world) | 172 / 647 / 925 | 1.6 | 1.25 | 314 | 2% |
+| 300 in one minute, each opening the website first | 300 | 32 / 69 / 76 | 0.3 | 0.5 | 223 | 78% |
+| 300 in ten seconds, the same | 300 | 31 / 69 / 75 | 0.3 | 0.5 | 244 | 78% |
+
+nginx takes nearly as much processor as the relay, since everything passes it twice (the front door, the website's own door) and is encrypted
+there, and some 0.13 MB a person, which the relay sees as memory that is no longer free. At 2,000 the processor is what is full.
+Whoever opens the website held up to 22 of nginx's connections for a minute in this test: six of the browser's, three of nginx's to each,
+and the four of the chat. Over HTTP/2 a browser opens one and not six, which makes seven (counted, not measured).

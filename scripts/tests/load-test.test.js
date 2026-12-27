@@ -27,13 +27,19 @@ test("nothing on the command line can name a server", () => {
 // Seen red 2026-12-23 with raw-ws.js connecting to a `to` from its options.
 test("the client under it opens this computer and nothing else", () => {
   assert.equal(RAW.LOOPBACK, "127.0.0.1");
-  const code = fs.readFileSync(path.join(__dirname, "..", "lib", "raw-ws.js"), "utf8").replace(/^\s*\/\/.*$/gm, "");
-  const opened = [...code.matchAll(/net\.(connect|createConnection)\(([^)]*)\)/g)].map((m) => m[2]);
-  assert.equal(opened.length, 1, "one place opens a connection");
-  assert.match(opened[0], /host: LOOPBACK\b/, "and it says which computer itself");
-  for (const f of ["scripts/load-test.js", "scripts/lib/raw-ws.js"]) {
+  // Every place that opens a connection, by the file it is in. Each says last which computer, so nothing before it can say another.
+  const opens = { "scripts/lib/raw-ws.js": ["tls.connect", "net.connect"], "scripts/load-test.js": ["https.request", "http.request", "http.get"] };
+  for (const [f, known] of Object.entries(opens)) {
     const text = fs.readFileSync(path.join(__dirname, "..", "..", f), "utf8").replace(/^\s*\/\/.*$/gm, "");
-    assert.ok(!/new WebSocket|fetch\(|https\.|tls\./.test(text), `${f} has no other way out`);
+    const found = [...text.matchAll(/\b((?:net|tls|https?)\.(?:connect|createConnection|request|get))\(\{([^\n]*?)\}(?:\)|, \()/g)];
+    assert.deepEqual(found.map((m) => m[1]), known, `${f} opens connections in these places`);
+    assert.equal([...text.matchAll(/\b(?:net|tls|https?)\.(?:connect|createConnection|request|get)\b/g)].length, known.length, `${f} has no other way out`);
+    for (const [, what, how] of found) {
+      const said = [...how.matchAll(/\bhost: ([\w.]+)/g)].map((m) => m[1]).filter((w) => w !== "CROWD_HOST");
+      assert.deepEqual([...new Set(said.map((w) => w.replace("RAW.", "")))], ["LOOPBACK"], `${f}: ${what} says itself that it is this computer`);
+      assert.ok(!/\.\.\./.test(how.slice(how.lastIndexOf("LOOPBACK"))), `${f}: nothing after it says another`);
+    }
+    assert.ok(!/new WebSocket|fetch\(/.test(text), `${f} has no other way out`);
   }
 });
 

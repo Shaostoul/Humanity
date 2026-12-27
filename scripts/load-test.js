@@ -56,6 +56,7 @@
 
 const fs = require("node:fs");
 const http = require("node:http");
+const https = require("node:https");
 const os = require("node:os");
 const path = require("node:path");
 const { performance } = require("node:perf_hooks");
@@ -71,6 +72,14 @@ const SEND_HZ = SP.SEND_HZ;
  *  who they are is new to everybody only once. (A new writer for every line is the worst case, section 23 of flood-defense.md.) */
 const ONE_WRITER_IN = 100;
 const TALKS_EVERY_MS = 12_000;
+/** With --front: the port nginx passes to on a real server, where the relay listens then, and nginx's own. */
+const RELAY_PORT = 3210;
+const FRONT_PORT = 443;
+/** What somebody who follows a link opens first, and how many connections a browser opens for it. */
+const PAGES = ["/", "/chat"];
+const BROWSER_OPENS = 6;
+/** With --front, a newcomer looks at the website this often while everybody is there: does it still open for them? */
+const LOOK_EVERY_MS = 5000;
 /** People in line come this many a second, whatever --rate says: thousands at 10 a second would take all day. */
 const LINE_RATE = 50;
 /** How many walkers leave the world once people wait for their places. */
@@ -116,6 +125,11 @@ load-test: bring a crowd to a relay of its own on this computer, and measure it.
   --cores N           the relay has only the first N cores of this computer and the crowd the others, to see what each
                       added one carries (Linux; with all of them they share, as without this)
   --slow N            this many of the walkers have a line that stops for ${STALLS_S.join(", ")} s during the hold (default 0)
+  --standing SHARE    the share of those in the square who stand still, 0 to 1 (default 0)
+  --writers N         one in N people writes in #global (default ${ONE_WRITER_IN})
+  --front             everybody comes through nginx on this computer's port ${FRONT_PORT}, set up as on a real server to pass to
+                      ${RELAY_PORT}, each from an address of their own (Linux; first: ip route add local 198.18.0.0/15 dev lo)
+  --pages             with --front: everybody opens the website first, as whoever follows a link does
   --exe PATH          the relay to copy and run (default this tree's target/release build,
                       which must be a build of this tree)
   --any-build         take --exe as it is, without asking whether it is this tree's build
@@ -131,7 +145,7 @@ It takes no server address, on purpose: it only ever tests the relay it starts o
 /** Read the command line. Throws, in words, for anything wrong and for anything that looks like a
  *  server to aim at. */
 function parseOptions(argv) {
-  const o = { steps: DEFAULT_STEPS, rate: 10, hold: 65, world: 1, worldPeople: null, waiting: 0, homes: 0, line: null, cores: null, slow: 0, exe: null, anyBuild: false, crowdThreads: 2, maxMemoryMb: 9000, out: null, profile: false, help: false };
+  const o = { steps: DEFAULT_STEPS, rate: 10, hold: 65, world: 1, worldPeople: null, waiting: 0, homes: 0, line: null, cores: null, slow: 0, standing: 0, writers: ONE_WRITER_IN, front: false, pages: false, exe: null, anyBuild: false, crowdThreads: 2, maxMemoryMb: 9000, out: null, profile: false, help: false };
   const num = (name, v, lo, hi) => {
     const n = Number(v);
     if (v === undefined || v === "" || !Number.isFinite(n) || n < lo || n > hi) throw new Error(`${name} takes a number from ${lo} to ${hi}, got ${JSON.stringify(v)}`);
@@ -152,6 +166,10 @@ function parseOptions(argv) {
     else if (a === "--homes") o.homes = Math.round(num(a, argv[++i], 0, 5000));
     else if (a === "--cores") o.cores = Math.round(num(a, argv[++i], 1, 1024));
     else if (a === "--slow") o.slow = Math.round(num(a, argv[++i], 0, 1000));
+    else if (a === "--standing") o.standing = num(a, argv[++i], 0, 1);
+    else if (a === "--writers") o.writers = Math.round(num(a, argv[++i], 1, 1e6));
+    else if (a === "--front") o.front = true;
+    else if (a === "--pages") o.pages = true;
     else if (a === "--exe") o.exe = path.resolve(argv[++i] || "");
     else if (a === "--any-build") o.anyBuild = true;
     else if (a === "--profile") o.profile = true;
@@ -161,6 +179,7 @@ function parseOptions(argv) {
     else if (/^\d+(,\d+)*$/.test(a)) o.steps = a.split(",").map((s) => num("steps", s, 1, 5000));
     else throw new Error(`unknown option ${a} (--help lists them)`);
   }
+  if (o.pages && !o.front) throw new Error("--pages needs --front: nginx serves the website, not the relay");
   const stops = sum(STALLS_S) + BREATHE_S * (STALLS_S.length + 1);
   if (o.slow && o.hold < stops) throw new Error(`--slow needs --hold ${stops} or more: the lines stop for ${STALLS_S.join(", ")} seconds, one after another`);
   return o;
@@ -248,6 +267,33 @@ const newCounts = () => ({ bytes: 0, kinds: {}, sent: 0, rows: 0, delay: new Uin
 
 /** The address person `i` says they come from: 198.18.0.0/15, the range set aside for testing
  *  networks (RFC 2544), so it is nobody's. */
+/** Ask nginx on this computer for a page, as the browser at the address `from` does. Answers { status, ms, body, why }. */
+function askFront(from, url, { agent = null, method = "GET", headers = {}, body = null } = {}) {
+  return new Promise((resolve) => {
+    const t = performance.now();
+    const how = { localAddress: from, servername: CROWD_HOST, rejectUnauthorized: false, path: url, method, timeout: PATIENCE_MS, headers: { host: CROWD_HOST, ...headers }, agent: agent || false };
+    const req = https.request({ ...how, port: FRONT_PORT, host: RAW.LOOPBACK }, (res) => {
+      const parts = [];
+      res.on("data", (d) => parts.push(d));
+      res.on("end", () => resolve({ status: res.statusCode, ms: performance.now() - t, body: Buffer.concat(parts) }));
+      res.on("error", (e) => resolve({ status: 0, ms: performance.now() - t, why: e.code || e.message }));
+    });
+    req.on("error", (e) => resolve({ status: 0, ms: performance.now() - t, why: e.code || e.message }));
+    req.on("timeout", () => req.destroy(new Error("no answer")));
+    req.end(body);
+  });
+}
+/** The files a page names in its own text: its scripts, styles and pictures. Pure. */
+function filesOf(html, page) {
+  const out = new Set();
+  for (const m of html.matchAll(/<(?:script|link|img)\b[^>]*?\b(?:src|href)="([^"#]+)"/g)) {
+    if (/^(https?:|data:|\/\/)/.test(m[1]) || /rel="(canonical|alternate)"/.test(m[0])) continue;
+    const u = new URL(m[1], "https://" + CROWD_HOST + page);
+    out.add(u.pathname + u.search);
+  }
+  return [...out];
+}
+
 const addressOf = (i) => `198.18.${Math.floor(i / 250)}.${(i % 250) + 1}`;
 const nameOf = (i) => `Visitor${String(i).padStart(4, "0")}`;
 
@@ -277,6 +323,7 @@ async function crowdThread({ index, threads }) {
 
   /** GET a page of the relay as this person's browser does (POST with a `body`), and how long it took. */
   function get(p, url, body = null) {
+    if (step.front) return askFront(addressOf(p.i), url, { agent: p.browser, method: body ? "POST" : "GET", headers: body ? { "content-type": "application/json", "content-length": Buffer.byteLength(body) } : {}, body });
     return new Promise((resolve) => {
       const t = performance.now();
       const headers = { host: CROWD_HOST, "x-forwarded-for": addressOf(p.i), ...(body ? { "content-type": "application/json", "content-length": Buffer.byteLength(body) } : {}) };
@@ -339,7 +386,30 @@ async function crowdThread({ index, threads }) {
     if (people.every(settled)) parentPort.postMessage({ settled: true });
   }
 
-  function arrive(p) {
+  /** The website as a browser opens it: each page, then the files it names, over as many connections as a browser opens,
+   *  which stay open afterwards until nginx closes them. Whoever cannot open a page goes no further. */
+  async function openPages(p) {
+    const t = performance.now();
+    p.browser = new https.Agent({ keepAlive: true, maxSockets: BROWSER_OPENS });
+    const seen = new Set();
+    p.files = { asked: 0, bad: 0 };
+    for (const page of PAGES) {
+      const r = await get(p, page);
+      if (r.status !== 200) {
+        settle(p, "failed", `the website did not open: ${r.status || r.why}`);
+        return false;
+      }
+      const files = filesOf(r.body.toString("utf8"), page).filter((f) => !seen.has(f) && seen.add(f));
+      const got = await Promise.all(files.map((f) => get(p, f)));
+      p.files.asked += files.length;
+      p.files.bad += got.filter((g) => g.status !== 200).length;
+    }
+    p.siteMs = performance.now() - t;
+    return true;
+  }
+
+  async function arrive(p) {
+    if (step.pages && !p.siteMs && !(await openPages(p))) return;
     const startedAt = performance.now();
     const c = () => counts[phase];
     p.state = "connecting";
@@ -350,9 +420,10 @@ async function crowdThread({ index, threads }) {
     let lastWords = null;
     const keys = KEYS_ONCE.connection();
     p.sock = RAW.connect({
-      port: step.port,
+      port: step.front ? FRONT_PORT : step.port,
       host: CROWD_HOST,
       forwardedFor: addressOf(p.i),
+      from: step.front ? addressOf(p.i) : null,
       onBytes: (n) => {
         c().bytes += n;
         p[phase === "hold" ? "holdBytes" : "arrivalBytes"] = (p[phase === "hold" ? "holdBytes" : "arrivalBytes"] || 0) + n;
@@ -414,7 +485,8 @@ async function crowdThread({ index, threads }) {
           const me = g.world_snapshot.find((e) => e.entity_id === g.player_id);
           p.z = me.position[2];
           if (g.home_full) p.home = false;
-          startWalk(p, me.position);
+          // Whoever stands still sends nothing, as in the game.
+          if (hasHome(p.i, step.n, Math.round(step.n * (1 - step.standing)))) startWalk(p, me.position);
           p.inWorld = true;
           p.wentInAt = Date.now();
           p.joinMs = performance.now() - p.joinedAt;
@@ -480,7 +552,7 @@ async function crowdThread({ index, threads }) {
 
   async function afterSignIn(p) {
     p.state = "reading";
-    if (p.i % ONE_WRITER_IN === 0) p.sayAt = performance.now() + 1000;
+    if (p.i % step.writers === 0) p.sayAt = performance.now() + 1000;
     const pages = [await get(p, "/api/server-info"), await get(p, "/api/messages?channel=global&limit=100")];
     p.httpMs = Math.max(...pages.map((r) => r.ms));
     p.httpBad = pages.some((r) => r.status !== 200) ? pages.map((r) => r.status).join(" and ") : null;
@@ -611,7 +683,7 @@ async function crowdThread({ index, threads }) {
         line: { asks, people: line.map((p) => ({ place: p.place ?? null, turn: !!p.turnAt, turnMs: p.turnMs ?? null, why: p.lineWhy || (p.turnAt && p.state !== "in" ? p.why || "still going in when the step ended" : null) })) },
         counts: Object.fromEntries(PHASES.map((ph) => [ph, counts[ph]])),
         told: [...told],
-        people: people.filter((p) => !p.turnAt).map((p) => ({ i: p.i, inLine: !!p.inLine, state: p.state, signedIn: !!p.signedIn, inWorld: p.inWorld, wentInAt: p.wentInAt ?? null, home: !!p.home, z: p.z ?? null, why: p.why, waitedMs: p.signedIn ? p.waited : null, signInMs: p.signInMs ?? null, joinMs: p.joinMs ?? null, httpMs: p.httpMs, httpBad: p.httpBad || null, puzzle: p.puzzle, corrections: p.corrections, resyncs: p.resyncs, stalls: p.slow ? p.stalls : null, missed: p.missed, dropped: p.dropped || null, holdBytes: p.holdBytes || 0, arrivalBytes: p.arrivalBytes || 0 })),
+        people: people.filter((p) => !p.turnAt).map((p) => ({ i: p.i, siteMs: p.siteMs ?? null, files: p.files || null, inLine: !!p.inLine, state: p.state, signedIn: !!p.signedIn, inWorld: p.inWorld, wentInAt: p.wentInAt ?? null, home: !!p.home, z: p.z ?? null, why: p.why, waitedMs: p.signedIn ? p.waited : null, signInMs: p.signInMs ?? null, joinMs: p.joinMs ?? null, httpMs: p.httpMs, httpBad: p.httpBad || null, puzzle: p.puzzle, corrections: p.corrections, resyncs: p.resyncs, stalls: p.slow ? p.stalls : null, missed: p.missed, dropped: p.dropped || null, holdBytes: p.holdBytes || 0, arrivalBytes: p.arrivalBytes || 0 })),
       };
       phase = "closing";
       counts.closing = newCounts();
@@ -620,6 +692,7 @@ async function crowdThread({ index, threads }) {
         clearTimeout(p.again);
         clearTimeout(p.askAgain);
         if (p.sock) p.sock.close();
+        if (p.browser) p.browser.destroy();
       }
       return out;
     },
@@ -728,7 +801,7 @@ async function runStep(n, opts, exe, crowd, say) {
   const all = os.cpus().length;
   if (opts.line) lineOf(opts.line);
   if (opts.cores) onCores(0, opts.cores - 1, false); // what this thread starts has them too
-  const relay = await startRelay({ sourceExe: exe.path, expectSha256: exe.sha256, prefix: "load-test-relay-", config, env: { PUBLIC_HOSTS: CROWD_HOST, HUMANITY_WORLD_TIMES: "1" } });
+  const relay = await startRelay({ sourceExe: exe.path, expectSha256: exe.sha256, prefix: "load-test-relay-", config, port: opts.front ? RELAY_PORT : null, env: { PUBLIC_HOSTS: CROWD_HOST, HUMANITY_WORLD_TIMES: "1" } });
   if (opts.cores) onCores(opts.cores < all ? opts.cores : 0, all - 1, true);
   if (!relay.health) {
     const log = relay.logText().slice(-2000);
@@ -758,6 +831,13 @@ async function runStep(n, opts, exe, crowd, say) {
     if (relay.exited() && !over) over = "the relay stopped by itself";
     s.health = await healthMs(relay.port);
   }, 1000);
+  // Somebody new looks at the website, each time from an address of their own.
+  const looks = [];
+  const looker = opts.front ? setInterval(async () => {
+    const ph = phase;
+    const r = await askFront(addressOf(20_000 + looks.length), "/");
+    looks.push({ phase: ph, ms: r.ms, said: r.status || r.why });
+  }, LOOK_EVERY_MS) : null;
   let result;
   try {
     say(`${n} people: arriving at ${opts.rate} a second`);
@@ -765,7 +845,7 @@ async function runStep(n, opts, exe, crowd, say) {
     const begunAt = Date.now();
     const ship = opts.homes ? await SP.fetchShip(`http://${RAW.LOOPBACK}:${relay.port}`) : null;
     if (opts.homes && !ship) throw new Error("the relay names no ship, so nobody can have a home on it");
-    await crowd.ask("run", { n, port: relay.port, rate: opts.rate, world: opts.world, slow: opts.slow, homes: opts.homes, ship });
+    await crowd.ask("run", { n, port: relay.port, rate: opts.rate, world: opts.world, slow: opts.slow, homes: opts.homes, ship, standing: opts.standing, writers: opts.writers, front: opts.front, pages: opts.pages });
     const deadline = t0 + (n / opts.rate) * 1000 + 2 * PATIENCE_MS + 5000;
     while (!crowd.settled && performance.now() < deadline && !over) await sleep(200);
     const arrivalS = (performance.now() - t0) / 1000;
@@ -793,11 +873,16 @@ async function runStep(n, opts, exe, crowd, say) {
     const parts = await crowd.ask("finish");
     const log = relay.logText();
     result = summarise({ n, opts, parts, samples, arrivalS, holdS, begunAt, before, after, dbBefore, dbMb, log, over });
+    result.looks = looks;
+    const opened = parts.flatMap((p) => p.people).filter((p) => p.siteMs !== null).map((p) => p.siteMs).sort((a, b) => a - b);
+    const files = parts.flatMap((p) => p.people).map((p) => p.files).filter(Boolean);
+    if (opts.pages) result.site = { opened: opened.length, ms: { median: percentile(opened, 0.5), worst5: percentile(opened, 0.95) }, files: sum(files.map((f) => f.asked)), bad: sum(files.map((f) => f.bad)) };
     result.world = worldTimes(log.slice(saidBefore));
     result.full = fullTimes(log, begunAt);
     result.profile = profile ? await profile : null;
   } finally {
     clearInterval(sampler);
+    clearInterval(looker);
     await crowd.ask("finish").catch(() => {});
     await relay.stop();
   }
@@ -1057,6 +1142,15 @@ function report(steps, about) {
     lines.push(`  - most of the arrival's bytes: ${top("arrival")}`);
     lines.push(`  - most of the hold's bytes: ${top("hold")}`);
     lines.push(`  - asked for a puzzle: ${s.askedPuzzle}; pages read in ${pair(s.pagesMs)} ms${s.pagesMs.bad ? ` (${s.pagesMs.bad} not answered 200)` : ""}; joined the world in ${pair(s.joinMs)} ms; chat lines took ${pair(s.hold.chatDelayMs)} ms (${s.hold.chatLines} arrived); /health answered in ${pair(s.hold.healthMs, 1)} ms; corrections ${s.corrections}; memory empty ${nf(s.memoryMb.empty)} MB`);
+  }
+  for (const s of steps.filter((q) => q.site)) lines.push(`- the website opened for ${s.site.opened} of ${s.people}, whole after ${pair(s.site.ms)} ms; ${s.site.bad} of its ${s.site.files} files did not come`);
+  for (const s of steps.filter((q) => q.looks && q.looks.length)) {
+    for (const ph of ["arrival", "hold"]) {
+      const l = s.looks.filter((x) => x.phase === ph);
+      const said = {};
+      for (const x of l) said[x.said] = (said[x.said] || 0) + 1;
+      if (l.length) lines.push(`- ${s.people} people, ${ph}: somebody new opened the website ${l.length} times: ${Object.entries(said).map(([w, k]) => `${k} x ${w}`).join(", ")}, ${nf(percentile(l.map((x) => x.ms).sort((a, b) => a - b), 0.5))} ms in the middle`);
+    }
   }
   for (const s of steps.filter((q) => q.world)) {
     lines.push("", `**${s.people} people: the shared world's lock and what is done under it** (${nf(s.world.seconds)} s of the hold)`, "", "| What | Times a second | ms of each second | Middle, ms | Slowest hundredth, ms | Longest, ms |", "|---|---|---|---|---|---|");

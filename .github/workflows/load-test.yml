@@ -52,6 +52,18 @@ on:
         description: 'How many walkers have a line that stops for 5, 10 and 20 seconds, as a phone in a lift'
         default: '0'
         type: string
+      front:
+        description: 'Everybody comes through nginx, set up by the lines a new server is set up with (scripts/provision-vps.sh)'
+        default: false
+        type: boolean
+      pages:
+        description: 'With front: everybody opens the website first, as whoever follows a link does'
+        default: false
+        type: boolean
+      standing:
+        description: 'The share of those in the square who stand still, 0 to 1'
+        default: '0'
+        type: string
       memory_left:
         description: 'Only so many megabytes of memory are free when it begins (empty: all there is), to see the relay go by it'
         default: ''
@@ -135,8 +147,27 @@ jobs:
           name: relay
           path: target/release
 
+      - name: nginx in front, as a new server has it
+        if: inputs.front
+        run: |
+          sudo apt-get update -q > /dev/null; sudo apt-get install -y -q nginx libnginx-mod-stream > /dev/null; sudo systemctl stop nginx
+          L=/etc/letsencrypt/live/crowd.example; sudo mkdir -p $L
+          sudo openssl req -x509 -newkey ec -pkeyopt ec_paramgen_curve:prime256v1 -nodes -days 2 -subj /CN=crowd.example -keyout $L/privkey.pem -out $L/fullchain.pem 2> /dev/null
+          # The part of the set-up that is about nginx, from its first line to its last, room.sh.
+          F=scripts/provision-vps.sh; A=$(grep -n '^if \[ ! -f /etc/letsencrypt/options-ssl-nginx.conf' $F | cut -d: -f1); Z=$(grep -n 'nginx/room.sh" /etc/nginx/nginx.conf' $F | cut -d: -f1)
+          { echo "set -e; REPO=$PWD; DOMAIN=crowd.example; CHAT_DOMAIN=chat.crowd.example; TURN_TLS_DOMAIN=; CALL_PORT=3478"; sed -n "${A:?},${Z:?}p" $F; } > front-set-up.sh
+          sudo bash front-set-up.sh; sudo bash scripts/sync-web-root.sh "$PWD" /var/www/humanity | tail -1
+          # Some of these computers have a program of GitHub's on port 443 of another of their own addresses.
+          sudo sed -i 's/listen 443/listen 127.0.0.1:443/' /etc/nginx/humanity-stream.conf; grep -n 'listen.*443' /etc/nginx/humanity-stream.conf
+          sudo nginx -t; sudo systemctl start nginx || { echo "::error::nginx did not start, so this run stops here. Who has its ports: $(sudo ss -ltnp | grep -E ':(80|443|8443) ' | tr -s ' ' | cut -d' ' -f4,6 | tr '\n' ' ')"; sudo journalctl -u nginx -n 8 --no-pager -o cat; exit 1; }
+          # Each person has an address of their own, all of them this computer's.
+          sudo ip route add local 198.18.0.0/15 dev lo
+          curl -skf --interface 198.18.0.9 --resolve crowd.example:443:127.0.0.1 https://crowd.example/ -o /dev/null -w "the website: %{http_code}, %{size_download} bytes\n"
+
       - name: Bring in the crowd
         env:
+          FRONT: ${{ inputs.front && '--front' || '' }} ${{ inputs.front && inputs.pages && '--pages' || '' }}
+          STANDING: ${{ inputs.standing || '0' }}
           STEPS: ${{ inputs.steps || '25,50,100,200,400,600' }}
           RATE: ${{ inputs.rate || '10' }}
           LEFT: ${{ inputs.memory_left }}
@@ -172,7 +203,7 @@ jobs:
             grep MemAvailable /proc/meminfo
           fi
           if [ -n "$HOME_COLUMNS" ]; then sed -i "s/^    columns: [0-9]*,/    columns: $HOME_COLUMNS,/" data/ship/homes.ron; fi
-          node scripts/load-test.js "$STEPS" --rate "$RATE" --world "$WORLD" ${PEOPLE:+--world-people "$PEOPLE"} --waiting "$WAITING" --homes "$HOMES" ${CORES:+--cores "$CORES"} ${LINE:+--line "$LINE"} --slow "$SLOW" --crowd-threads "$THREADS" $PROFILE --out "load/${{ matrix.crowd }}.json"
+          node scripts/load-test.js "$STEPS" --rate "$RATE" --world "$WORLD" ${PEOPLE:+--world-people "$PEOPLE"} --waiting "$WAITING" --homes "$HOMES" ${CORES:+--cores "$CORES"} ${LINE:+--line "$LINE"} --slow "$SLOW" --standing "$STANDING" $FRONT --crowd-threads "$THREADS" $PROFILE --out "load/${{ matrix.crowd }}.json"
 
       - name: Show the table
         if: always()

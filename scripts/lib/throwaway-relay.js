@@ -486,6 +486,7 @@ async function startRelay({
   checkListening = assertLoopbackOnly,
   spawnProcess = spawn,
   env = null,
+  port = null, // a free one, unless a web server in front is set up for this one
 } = {}) {
   if (!sourceExe || !fs.existsSync(sourceExe)) throw new Error(`no relay exe to copy: ${sourceExe}`);
   // Before anything is made: an env naming the throwaway's own settings starts nothing.
@@ -569,7 +570,7 @@ async function startRelay({
     );
   }
 
-  h.port = await freePort();
+  h.port = port || (await freePort());
   h.url = `ws://127.0.0.1:${h.port}/ws`;
   h.httpUrl = `http://127.0.0.1:${h.port}`;
   const log = fs.openSync(h.logPath, "w");

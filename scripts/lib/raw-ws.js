@@ -13,6 +13,7 @@
 "use strict";
 
 const net = require("node:net");
+const tls = require("node:tls");
 const crypto = require("node:crypto");
 
 /** The one address this client opens. */
@@ -119,6 +120,8 @@ let shared = null;
  *   host           the name it says it asked for (the Host header; the connection is still to
  *                  127.0.0.1), or null for 127.0.0.1:port
  *   forwardedFor   the address it says it comes from (nginx's X-Forwarded-For)
+ *   from           the address this end has, for a connection through the web server in front (TLS; it says itself where a
+ *                  connection comes from, so no X-Forwarded-For then). One of this computer's own: the test sees to that.
  *   onOpen()       the relay took the upgrade
  *   onText(buf, start, end)     one text frame (see FrameReader)
  *   onBinary(buf, start, end)   one frame of bytes, the same way
@@ -127,7 +130,7 @@ let shared = null;
  * Returns { send(text), close(), open(), stall(), goOn() }: between the last two nothing is read, as when a phone's
  * line stops, and what the relay sends meanwhile waits where it does then: with the system, and then in the relay.
  */
-function connect({ port, path = "/ws", host = null, forwardedFor = null, onOpen, onText, onBinary = () => {}, onBytes = () => {}, onEnd = () => {} }) {
+function connect({ port, path = "/ws", host = null, forwardedFor = null, from = null, onOpen, onText, onBinary = () => {}, onBytes = () => {}, onEnd = () => {} }) {
   if (!Number.isInteger(port) || port < 1 || port > 65535) throw new Error(`raw-ws connects to a port on this computer, got ${JSON.stringify(port)}`);
   if (!shared) shared = Buffer.allocUnsafe(READ_BYTES);
   let upgraded = false;
@@ -169,12 +172,14 @@ function connect({ port, path = "/ws", host = null, forwardedFor = null, onOpen,
     if (rest.length) reader.push(rest, rest.length);
     return !ended;
   };
-  sock = net.connect({ host: LOOPBACK, port, noDelay: true, onread: { buffer: shared, callback: take } });
-  sock.on("connect", () => {
+  const how = { noDelay: true, onread: { buffer: shared, callback: take } };
+  // (Its certificate is one the test made for itself a minute ago.)
+  sock = from ? tls.connect({ ...how, localAddress: from, servername: host, rejectUnauthorized: false, port, host: LOOPBACK }) : net.connect({ ...how, port, host: LOOPBACK });
+  sock.on(from ? "secureConnect" : "connect", () => {
     sock.write(
       `GET ${path} HTTP/1.1\r\nHost: ${host || `${LOOPBACK}:${port}`}\r\nUpgrade: websocket\r\nConnection: Upgrade\r\n` +
         `Sec-WebSocket-Key: ${crypto.randomBytes(16).toString("base64")}\r\nSec-WebSocket-Version: 13\r\n` +
-        (forwardedFor ? `X-Forwarded-For: ${forwardedFor}\r\n` : "") +
+        (forwardedFor && !from ? `X-Forwarded-For: ${forwardedFor}\r\n` : "") +
         "\r\n",
     );
   });
