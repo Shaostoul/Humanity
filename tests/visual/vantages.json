@@ -17640,8 +17640,8 @@
       ],
       "camera": {
         "body": "earth",
-        "lat": 47.643811,
-        "lon": -122.696013,
+        "lat": 47.643824,
+        "lon": -122.695988,
         "altitude_km": 0.06,
         "look_offset_deg": 70,
         "time": 12
@@ -17654,7 +17654,7 @@
       },
       "final_showcase": {
         "stand": "17.0,1.7,9.1,308,2",
-        "stand_at": "47.643811,-122.696013"
+        "stand_at": "47.643824,-122.695988"
       },
       "final_settle_s": 10,
       "settle_s": 14,
@@ -17671,8 +17671,8 @@
       ],
       "camera": {
         "body": "earth",
-        "lat": 47.643811,
-        "lon": -122.696013,
+        "lat": 47.643824,
+        "lon": -122.695988,
         "altitude_km": 0.06,
         "look_offset_deg": 70,
         "time": 12
@@ -17685,7 +17685,7 @@
       },
       "final_showcase": {
         "stand": "-9.4,1.85,-14.0,146,-22",
-        "stand_at": "47.643811,-122.696013"
+        "stand_at": "47.643824,-122.695988"
       },
       "final_settle_s": 10,
       "settle_s": 14,
@@ -17701,8 +17701,8 @@
       ],
       "camera": {
         "body": "earth",
-        "lat": 47.643811,
-        "lon": -122.696013,
+        "lat": 47.643824,
+        "lon": -122.695988,
         "altitude_km": 0.06,
         "look_offset_deg": 70,
         "time": 21
@@ -17715,7 +17715,7 @@
       },
       "final_showcase": {
         "stand": "17.0,1.7,9.1,308,2",
-        "stand_at": "47.643811,-122.696013"
+        "stand_at": "47.643824,-122.695988"
       },
       "final_settle_s": 10,
       "settle_s": 14,
