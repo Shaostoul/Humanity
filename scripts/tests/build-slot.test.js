@@ -587,7 +587,7 @@ test("real cargo, real rustc: a compile capped into running out of memory is ret
     // Red control: one attempt, and the capped rustc's death is the build's.
     const red = build(1, "t1");
     assert.notStrictEqual(red.status, 0, "a rustc capped at 40 MB must fail, or this test proves nothing:\n" + red.stdout + red.stderr);
-    assert.match(red.stderr + red.stdout, /E0786|os error 1455|memory allocation of/);
+    assert.match(red.stderr + red.stdout, /E0786|only metadata stub found|os error 1455|memory allocation of/);
     // Through the slot with retries: the same build succeeds.
     const green = build(3, "t3");
     assert.strictEqual(green.status, 0, green.stdout + green.stderr);

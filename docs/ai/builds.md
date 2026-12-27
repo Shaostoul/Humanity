@@ -261,8 +261,8 @@ counts for nothing while a game is open.
   `hos-build-slot.exe --games` says what the slot sees now.
 
 **It compiles again when memory ran out.** A compile that died of memory (exit 0xC0000409, "memory
-allocation of N bytes failed", "LLVM ERROR: out of memory", Win32 error 1455, E0786) gets up to three
-attempts, asking for more room each time. The dead attempt's error lines are not passed to cargo, so
+allocation of N bytes failed", "LLVM ERROR: out of memory", "only metadata stub found", Win32 error
+1455, E0786) gets up to three attempts, asking for more room each time. The dead attempt's error lines are not passed to cargo, so
 a compile that succeeded on its second try shows no errors; each retry is a line in
 `%LOCALAPPDATA%\HumanityOS\build-slot\oom-retries.txt`.
 

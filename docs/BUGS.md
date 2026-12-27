@@ -12493,3 +12493,11 @@ on red, green and blue (`renderer/eye_white.rs`), and what is far brighter than 
   16 KB. The same crowd takes 942 MB, and joining takes a fifth of the time it did (5 ms, was 21).
 - **Held by**: `a_welcome_lists_the_nearest_and_the_next_beat_the_others`; the memory by the load test (docs/design/flood-defense.md,
   section 24).
+
+## BUG-812: a build that ran out of memory was no longer started again by itself (FIXED 2026-12-26, found 2026-12-26)
+
+- **Found**: by the build slot's own test on GitHub's Windows, run by hand: the checks of a push run it on Linux, where it is skipped.
+- **Cause**: with Rust 1.100 a compile that is short of memory while it reads a crate ends with "only metadata stub found", and the slot
+  knew only the older words. It took that for an error in the code and passed it on.
+- **Fix**: the slot knows those words too (`scripts/build-slot/hos-build-slot.rs`, `oom_line_signature`).
+- **Held by**: `a compile capped into running out of memory is retried to success` (scripts/tests/build-slot.test.js; Windows).

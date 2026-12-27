@@ -319,6 +319,9 @@ fn oom_line_signature(line: &str) -> Option<&'static str> {
     if l.contains("e0786") {
         return Some("E0786 (invalid metadata files, which a memory-starved read produces)");
     }
+    if l.contains("only metadata stub found for") {
+        return Some("\"only metadata stub found\" (what a memory-starved read of a crate says with Rust 1.100)");
+    }
     if l.contains("lnk1102") {
         return Some("LNK1102 (the linker ran out of memory)");
     }
@@ -3085,6 +3088,7 @@ mod tests {
         assert!(oom_line_signature("LLVM ERROR: out of memory").is_some());
         assert!(oom_line_signature("error: failed to map file: The paging file is too small for this operation to complete. (os error 1455)").is_some());
         assert!(oom_line_signature("{\"$message_type\":\"diagnostic\",\"message\":\"found invalid metadata files for crate `wgpu`\",\"code\":{\"code\":\"E0786\"},\"level\":\"error\"}").is_some());
+        assert!(oom_line_signature("error: only metadata stub found for `rlib` dependency `core` please provide path to the corresponding .rmeta file with full metadata").is_some());
         assert!(oom_line_signature("LINK : fatal error LNK1102: out of memory").is_some());
         assert_eq!(oom_exit_signature(Some(0xC000_0409u32 as i32)).is_some(), true);
         assert_eq!(oom_exit_signature(Some(-1073740791)).is_some(), true); // the same code, signed
