@@ -331,7 +331,8 @@ or more is logged (`[WorldPrep] a page frame ...`) with the two frames' longest 
 drawing; the judge calls a reactive app's wait IDLE and anything else SLOW with its stretch named,
 fails a page frame before Play over 100 ms in one stretch, long gaps past 5% of the frames while
 the world is built and any one of them past 300 ms, and prints the slowest of each with its cause.
-Read those lines before guessing where a hitch went. A worker thread of the world's build starts
+Read those lines before guessing where a hitch went. While picture times are being measured start no command, not even a small one:
+each start froze the game for 110 to 210 ms (2026-12-26, docs/design/concurrency-roadmap.md); `usual` leaves such pictures out. A worker thread of the world's build starts
 with `world_build::build_thread()` (off the frame's core; below normal while polite); a big upload
 of the build goes through `world_build::write_texture_in_slices`; a thread of the preparation other
 than the renderer's worker calls `world_build::wait_for_the_compiles()` before it makes GPU memory

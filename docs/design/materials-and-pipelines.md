@@ -176,9 +176,9 @@ label, and an unregistered label panics at start. The 23 rows:
 | PBR-lite Vegetation Render | Vegetation | `fs_vegetation` | opaque | same |
 | PBR-lite Grass Render | Grass | `fs_grass` | opaque | same |
 | PBR-lite Grass Depth | none | `fs_grass_depth` | opaque, every colour write off, a hair farther off (`GRASS_BIAS`): the lawns' blades for their depth, before they are lit | same |
-| PBR-lite Solid Render | Surface | `fs_surface`, `HAS_HOLES` off | opaque: a surface that leaves no dot out (`is_solid`), so the card leaves out what is hidden before it is lit (a trial, off) | same |
-| PBR-lite Solid Plants | Vegetation | `fs_vegetation`, `HAS_HOLES` off | opaque: a plant or a baked bark that leaves no dot out (`is_solid`), the same trial | same |
-| PBR-lite Solid Depth | none | none (depth only) | opaque, in a pass without colours, a hair farther off: any solid thing, before anything is lit (`src/renderer/scene_share.rs`; a trial, off) | same |
+| PBR-lite Solid Render | Surface | `fs_surface`, `HAS_HOLES` off | opaque: a surface that leaves no dot out (`is_solid`), so the card leaves out what is hidden before it is lit | same |
+| PBR-lite Solid Plants | Vegetation | `fs_vegetation`, `HAS_HOLES` off | opaque: a plant or a baked bark that leaves no dot out (`is_solid`), for the same reason | same |
+| PBR-lite Solid Depth | none | none (depth only) | opaque, in a pass without colours, a hair farther off: any solid thing, before anything is lit (`src/renderer/scene_share.rs`; showcase `depth_first`) | same |
 | PBR-lite People Render | People | `fs_people` | opaque: skin, eyes, clothes, hair | same |
 | PBR-lite People Transparent | People | `fs_people` | transparent: the fringe of card hair where no smoothing over time draws it | same |
 | PBR-lite Hair Depth | none | `fs_hair_depth` | opaque, every colour write off, a hair farther off (`HAIR_BIAS`): hair's strips and cards for their depth, before people are lit | same |
@@ -202,9 +202,8 @@ label, and an unregistered label panics at start. The 23 rows:
   `HAS_SHADOW_ATLAS` live each have a twin with it compiled out, installed while Room light shadows
   is Off and built on a background thread when the level crosses Off (`Pipeline::want_shadow_atlas`).
   A start builds only the variant asked for.
-- **Exempt from the registry**, because their entries are no class entry: the six cloud fullscreen
-  pipelines (`fs_cloud_screen`, `fs_cloud_light_bake`, `fs_cloud_profile_bake`,
-  `fs_cloud_profile_mip`, `fs_cloud_profile_calib`, `fs_cloud_profile_calib_reduce`) and the emission
+- **Exempt from the registry**, because their entries are no class entry: the three cloud fullscreen
+  pipelines (`fs_cloud_screen`, `fs_cloud_light_bake`, `fs_cloud_shade`) and the emission
   pass (`fs_emission_pass`). The test `every_megashader_pso_builder_asks_the_registry` lists them.
 - **At start**, `Pipeline::new` compiles 23 pipelines side by side on threads with 64 MiB stacks
   (`COMPILE_STACK_BYTES`) and leaves the cloud pair (Cloud Transparent and the cloud march) to a

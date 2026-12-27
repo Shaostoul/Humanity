@@ -218,6 +218,8 @@ Leaves and grass in the light, whose Simplified has none of them; showcase `leaf
   others 2005). Each blade of a lawn is told the way its own face looks, turned to its two sides so that it shines as a hollow one
   does; it is still lit by mostly the sky's direction, as the ground under it is, so a lawn stays as light where its blades end. The
   wind turns the shine as it bends the blade (`blade_ways`), so a gust runs over a lawn as light.
+- **What it costs**, all of it together, on an RTX 4070 at 2560 wide (2026-12-26): 0.2 to 0.8 ms in most views of home 1's garden,
+  its gate and its trees at noon and at 20:00, 1.7 at most.
 - **Ribs and veins** (`renderer/leaf_pictures.rs`, `leaf_look`). The operator, 2026-12-25: "Then leafs have veins and stuff in them. They're
   not all perfectly opaque, many are translucent." Each kind of leaf or petal can have one picture of 256 by 256 dots, shared by all of its
   leaves: how thick it is at each place, against an ordinary leaf, and how its upper face rises and falls. Light comes through by
@@ -381,6 +383,11 @@ and its yellow and red walls, which stand in the lamps' much whiter light, came 
 stand in no list, so the processor does the shader's own sum for them (`street_light.rs`, the copy of `pbr/87-street-lamps.wgsl`); and on a
 ring's deck the places are half a metre over the deck however high the eye is, so from a balcony the street's lamps still count. The compute pass that counts the brightness reads the sky's and the room's
 colour on its way, and the processor reads them with the counts. In next to no light it drifts back to white.
+
+**A low Sun is not white** (2026-12-26, `on_level_ground` in `exposure.rs`). Under a sky the Sun counts as much as level ground gets of it: in full
+from 30 degrees up, a fourteenth at two degrees, nothing when it sets. The ground and an eye get the sky's light then, so that is the
+evening's white, and what still faces the Sun is golden and then red. Counted in full, eyes took the sunset's own orange for white, and
+clouds were gray before a green sky.
 
 **Only what that light lights** (`White::shown`, `as_used_to` in `present.wgsl`). Each part of an eye gets used to what it looks at, so a lit
 window across an amber street is the colour it is; while the whole picture was whitened for the amber, every such window and glasshouse at night

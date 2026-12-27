@@ -68,11 +68,10 @@
         // (cloud_light), the map of their shade on the ground that is read
         // out of it (cloud_shade), the per-ray screen march (cloud_screen), the
         // temporal resolve (cloud_resolve) and the composite over the scene
-        // (cloud_composite); cloud_profile / cloud_profile_calib are the far
-        // rung's calibration-table passes, which run only when it is armed.
+        // (cloud_composite).
         sources: [
             "gpu.cloud_light", "gpu.cloud_shade", "gpu.cloud_screen", "gpu.cloud_resolve",
-            "gpu.cloud_composite", "gpu.cloud_profile", "gpu.cloud_profile_calib",
+            "gpu.cloud_composite",
         ],
         locked: false,
         base_frac: 0.10,

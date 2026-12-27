@@ -11,13 +11,13 @@
 //     what a picture point can show, each size smaller by as much as real clouds' edges are found to be (surface dimension 2.33,
 //     Lovejoy 1982; Siebesma and Jonker 2000). So it has detail from any distance and never a smooth side.
 
-// Whether heaped clouds are these: at High and Ultra (`params.y` 2 and 3).
+// Whether heaped clouds are these: at every quality but Low, which is a painted deck (`params.y` 0).
 fn cloud_are_made() -> bool {
-    return material.params.y >= 1.5;
+    return material.params.y >= 0.5;
 }
-// At Ultra a ray may take twice as many steps, half as long beside a cloud's skin, and four towards the Sun for two.
-fn cloud_made_finer() -> i32 {
-    return select(1, 2, material.params.y >= 2.5);
+// How finely they are looked at: at Medium half as finely as at High, at Ultra twice.
+fn cloud_made_fine() -> f32 {
+    return select(select(0.5, 1.0, material.params.y >= 1.5), 2.0, material.params.y >= 2.5);
 }
 
 // One cloud per cell; cell size sets the spacing of the field.
@@ -27,8 +27,6 @@ fn cloud_made_finer() -> i32 {
 // small cells so their achievable coverage matches their real skies
 // (humilis fields reach ~30-40% broken cover); the wide genera keep
 // the coarse grid their footprints need.
-const CLOUD_V2_CELL_KM: f32 = 3.2;
-
 fn cv2_cell_km(idx: i32) -> f32 {
     var t = array<f32, 4>(1.1, 2.2, 3.2, 3.2);
     return t[clamp(idx, 0, 3)];
@@ -226,41 +224,13 @@ fn cv2_arch_index(tc: f32) -> i32 {
     return 2; // stratus..stratocumulus: flat broken sheets
 }
 
-// ── ELEMENT SIZES for the far rung's clumped-medium law (perf increment 4,
-// contract docs/design/cloud-far-rung.md "Element sizes") ──
-// The march's transmittance law treats the profile share as a field of
-// discrete cloud ELEMENTS: overlap is total inside one element and random
-// beyond it, so it needs a characteristic element size per family. For the
-// built families that is the archetype's own size: L_h = the geometric mean
-// of the width range (humilis 600 m, congestus 1549, stratocumulus 3000,
-// cumulonimbus 6928) and L_v = L_h times the mean aspect.
-// Returned in METRES, uncapped: the caller (cloud_fr_elem_km, 40-clouds.wgsl)
-// caps L_v at the regime's band height and handles the thin families (index
-// < 0), which have no archetype and use CLOUD_FR_ELEM_THIN_KM instead.
-// Mirrors the w_lo / w_hi / a_lo / a_hi tables of cv2_arch above; keep them
-// in lockstep.
-fn cv2_elem_table_m(arch_i: i32) -> vec2<f32> {
-    var w_lo = array<f32, 4>(300.0, 800.0, 1500.0, 6000.0);
-    var w_hi = array<f32, 4>(1200.0, 3000.0, 6000.0, 8000.0);
-    var a_lo = array<f32, 4>(0.38, 1.00, 0.10, 1.00);
-    var a_hi = array<f32, 4>(0.65, 1.80, 0.22, 1.30);
-    let i = clamp(arch_i, 0, 3);
-    let l_h = sqrt(w_lo[i] * w_hi[i]);
-    let l_v = l_h * (a_lo[i] + a_hi[i]) * 0.5;
-    return vec2<f32>(l_h, l_v);
-}
-
-// ── THE SHARED PLACEMENT (perf increment 4, the far rung; contract "The
-// shared placement") ──
+// ── WHERE A CELL'S CLOUD STANDS ──
 //
 // Everything cloud_v2_body decides about ONE cell's cloud before it ever
 // looks at a sample point: whether the cell holds a cloud at all (the
 // occupancy law + hash test), how big it grew (the coverage growth cap), where
 // its centre sits (jitter, brick stagger, row wander), which way the wind
-// frame points and how far it is drawn out. None of
-// that depends on the sample, so the profile BAKE (fs_cloud_profile_bake,
-// 45-cloud-temporal.wgsl) can enumerate the same clouds the march would see
-// and replace each one by an analytic ellipse.
+// frame points and how far it is drawn out.
 struct Cv2Placement {
     // false = the cell is clear sky (the hash test failed the occupancy law).
     present: bool,
@@ -722,7 +692,7 @@ fn cloud_v2_body(p: vec3<f32>, wa: f32, tc: f32, lodb: f32) -> f32 {
 //
 // Where a ray meets no other family of cloud, nothing of the noise clouds' march is needed: it steps from cloud to cloud by how
 // near the nearest can be (sphere tracing, Hart 1996), looks closely only inside one, and lights it there. The same light as
-// `cloud_fr_shade` gives a made cloud.
+// `cloud_lit` gives a made cloud.
 const CLOUD_MADE_STEPS: i32 = 44;
 // Beside a cloud's skin no step is shorter than this share of its width: its smallest billows are as wide.
 const CLOUD_MADE_LEAST: f32 = 0.016;
@@ -741,17 +711,18 @@ struct CloudMadeRay {
 fn cloud_made_sun(p: vec3<f32>, sun: vec3<f32>, wa: f32, tc: f32, sigma: f32) -> f32 {
     var tau = 0.0;
     var way = 0.0;
-    let finer = cloud_made_finer();
-    var step = g_light_near * select(1.0, 0.36, finer > 1);
+    // One look at Medium, two at High, four at Ultra.
+    let fine = cloud_made_fine();
+    var step = g_light_near * select(1.0, 0.36, fine > 1.0);
     let ray = g_cv2_way;
     g_cv2_way = vec3<f32>(0.0);
     g_cv2_own = true;
     g_sun_profile = 1.0;
-    for (var i = 0; i < 2 * finer; i = i + 1) {
+    for (var i = 0; i < i32(2.0 * fine); i = i + 1) {
         way = way + step;
         g_v2_sun_m = clamp(step / g_cloud_upkm * 500.0, 12.0, CLOUD_V2_SUN_SMOOTH_M);
         tau = tau + sigma * step * cloud_v2_body(p + sun * way, wa, tc, 0.0);
-        step = step * select(CLOUD_LIGHT_RATIO, 1.5, finer > 1);
+        step = step * select(CLOUD_LIGHT_RATIO, 1.5, fine > 1.0);
     }
     g_sun_profile = 0.0;
     g_v2_sun_m = CLOUD_V2_SUN_SMOOTH_M;
@@ -783,8 +754,10 @@ fn cloud_made_march(ro: vec3<f32>, rd: vec3<f32>, m0: f32, m1: f32, jitter: f32,
     var dens_last = 0.0;
     var deep_last = 0.0;
     var tau_last = -1.0;
-    let least = CLOUD_MADE_LEAST / f32(cloud_made_finer());
-    let most = CLOUD_MADE_STEPS * cloud_made_finer();
+    let fine = cloud_made_fine();
+    let least = CLOUD_MADE_LEAST / fine;
+    // Medium has two thirds of High's steps, not half: it needs as many as High from cloud to cloud.
+    let most = i32(f32(CLOUD_MADE_STEPS) * max(fine, 0.67));
     for (var i = 0; i < most; i = i + 1) {
         if (at >= m1) {
             break;
@@ -840,8 +813,7 @@ fn cloud_made_march(ro: vec3<f32>, rd: vec3<f32>, m0: f32, m1: f32, jitter: f32,
         let over = max(g_v2_top_m - g_v2_up_m, 0.0) * to_draw * g_v2_int_dens;
         let tau_vert = sigma * min(over, deep);
         let h = clamp((length(p) - g_cloud_rb) / (g_cloud_rt - g_cloud_rb), 0.0, 1.0);
-        let ndl = dot(up, sun);
-        let day = smoothstep(-0.05, 0.3, ndl);
+        let own = sun_energy * cloud_sun_at(p, sun);
         var tau = max(tau_last, 0.0);
         if (dens > 0.004) {
             tau = cloud_made_sun(p, sun, wa, wx.y, sigma);
@@ -851,12 +823,13 @@ fn cloud_made_march(ro: vec3<f32>, rd: vec3<f32>, m0: f32, m1: f32, jitter: f32,
         }
         let direct = cloud_made_light(tau_last, tau, dtau, cos_vs, sigma * deep);
         let level = mix(CLOUD_AMB_BASE, CLOUD_AMB_TOP, h) * (0.25 + 0.75 / (1.0 + 0.10 * tau_vert));
-        let sun_lum = dot(sun_energy, lum) * day;
-        let alone = cloud_sky_alone(sun_lum, sky_lum);
-        let sky_hue = mix(vec3<f32>(1.0), own_hue, 0.55 + 0.45 * alone);
-        let ground = vec3<f32>(0.98, 0.94, 0.88) * mix(vec3<f32>(1.0), own_hue, alone) * (CLOUD_AMB_BOUNCE * (1.0 - h) * clamp(1.8 / (1.0 + 0.15 * tau_vert), 0.0, 1.0));
-        let c = material.base_color.rgb * (sun_energy * (direct * day)
-            + (sky_hue * level + ground) * max(sun_lum, sky_lum)
+        let own_lum = dot(own, lum);
+        let alone = cloud_sky_alone(own_lum, sky_lum);
+        let whole = max(own_lum, sky_lum);
+        let from_below = CLOUD_AMB_BOUNCE * (1.0 - h) * clamp(1.8 / (1.0 + 0.15 * tau_vert), 0.0, 1.0);
+        let c = material.base_color.rgb * (own * direct
+            + cloud_round_light(own, own_hue, whole, alone) * level
+            + cloud_ground_light(own, own_hue, whole, alone, dot(up, sun)) * from_below
             + vec3<f32>(CLOUD_NIGHT_FLOOR * camera.exposure.y));
         if (o.first_t < 0.0 && a > 0.002) {
             o.first_t = last;

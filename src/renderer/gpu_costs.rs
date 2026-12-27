@@ -19,8 +19,7 @@ use humanity_core::frame_costs::*;
 
 /// How many render/compute passes can be timed per frame. Each takes two
 /// timestamp slots (begin + end). A world frame with the cloud caches uses
-/// ~22 passes, the far rung's calibration frame 2 more and its mip burst 6
-/// more; the in-world screens add one egui pass PER FRAMED SCREEN (up to six
+/// ~22 passes; the in-world screens add one egui pass PER FRAMED SCREEN (up to six
 /// in the great room's screens den) plus the camera screen's sky, scene and transparent
 /// passes, and the particle sim and sky-view LUT passes are timed too since
 /// the 2026-09-18 instrumentation pass. 64 leaves room for all of that at
@@ -558,8 +557,7 @@ impl Renderer {
     /// untracked remainder is visible. Runs at most once a second and only
     /// while somebody is looking at the numbers.
     fn sample_memory_inventory(&self) {
-        // Terrain patch arena: the mega-buffers are allocated at full size, so
-        // report both what is RESERVED and what is actually in use.
+        // Terrain patch arena: both what is reserved (it grows in steps, patch_arena.rs `take`) and what is actually in use.
         let (arena_used, arena_reserved) = match self.patch_arena.as_ref() {
             Some(a) => {
                 let vstride = std::mem::size_of::<humanity_core::vertex::Vertex>() as u64;

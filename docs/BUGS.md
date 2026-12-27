@@ -12610,7 +12610,7 @@ lamps' light on the paving was never sent back.
 
 **Fix:** a surface with a finish takes the street lamps through `finish_light`, as it takes a room's; and each lamp's pool of light on the
 ground sends one bounce back up, in the ground's own colour (87-street-lamps.wgsl, docs/design/lighting.md 2.4d). Tests:
-`the_light_a_lit_street_sends_back_is_its_pool_added_up`, `a_colour_in_one_number_comes_back`. Not seen in the game yet.
+`the_light_a_lit_street_sends_back_is_its_pool_added_up`, `a_colour_in_one_number_comes_back`. Seen in the game 2026-12-26 on the square and Main Street at 20:00: faces are round and lit from below too.
 
 ## BUG-NEW-41: hair and dark skin turned from the square's lamps were flat black at night (FIXED 2026-12-26, found 2026-12-25)
 
@@ -12622,7 +12622,7 @@ hair sends back more by its shine than by its colour, and it mirrored a black de
 
 **Fix:** each lamp that hangs in no closed room adds its pool to what the ground sends back, and what shines mirrors that ground (docs/design/lighting.md
 2.4d). Tests: `the_light_a_lit_street_sends_back_is_its_pool_added_up` for lamps of three heights and reaches, `a_home_with_no_floor_slabs_is_lit_exactly_as_before`.
-Not seen in the game yet.
+Seen in the game 2026-12-26 on the square at 20:00: hair has its curls and dark skin its shape; the darkest skin is still rather dark there.
 
 ## BUG-NEW-42: the shade of a nose lay on the cheek in steps (FIXED 2026-12-26, found 2026-12-25)
 
@@ -12631,7 +12631,7 @@ Not seen in the game yet.
 **Cause:** the Sun's near shadow view has 1.6 cm a texel, and a place is looked up 2 to 5 cm off it, so as not to shade itself. A nose is no larger.
 
 **Fix:** the three heads nearest you within 5 m have a view of their own, 1.6 mm a texel (`renderer/head_shade.rs`, docs/design/sun-cascades.md section 5).
-Tests: `the_nearest_heads_in_sight_have_a_view_each`, `a_face_has_its_brim_from_its_own_view_and_the_awning_from_the_near_one`. Not seen in the game yet.
+Tests: `the_nearest_heads_in_sight_have_a_view_each`, `a_face_has_its_brim_from_its_own_view_and_the_awning_from_the_near_one`. Seen in the game 2026-12-26, a head at arm's length at noon and at 20:00: no steps.
 
 ## BUG-NEW-44: a dozen dark copies of the Sun round the Sun (FIXED 2026-12-26, found 2026-12-26)
 
@@ -12645,7 +12645,7 @@ twelve times. And the Sun's glare counted in the pixel but not in what is round 
 Seen in the game on 2026-12-26 from 42,000 km over Earth: no copies. The test has not run on a card yet.
 
 **Beside it:** the glow round the Sun then lay there as a flat disc with an edge, where the eye's rule sets in with a kink. For the
-glare alone it is rounded off over two doublings of light. Not seen in the game yet.
+glare alone it is rounded off over two doublings of light. Seen in the game 2026-12-26 from beside the ship: one Sun.
 
 ## BUG-NEW-47: Earth had no clouds from 12,000 km up, only their shadows (FIXED 2026-12-26, found 2026-12-26)
 
@@ -12656,7 +12656,7 @@ pass: Agartha, nine pixels wide in that part of the sky, came after Earth and se
 the pass keeps from one frame to the next.
 
 **Fix:** `clouds::cloud_pass_for`: the first planet large enough takes the pass, and only its planet writes to what the pass keeps. Test:
-`a_dot_of_a_planet_leaves_the_near_ones_clouds_alone`. Not seen in the game yet.
+`a_dot_of_a_planet_leaves_the_near_ones_clouds_alone`. Seen in the game 2026-12-26 from 700 to 42,000 km.
 
 ## BUG-NEW-48: a sharp circle inside Earth's edge, and an evening side too bright (FIXED 2026-12-26, found 2026-12-26)
 
@@ -12678,7 +12678,7 @@ approached."
 Ultra had made clouds, at 74 to 132 ms, and those stood alone in a slanting grid.
 **Mended:** High and Ultra both draw bodies made ahead by the physics of rising damp air, in clumps of all sizes, with a march of their own
 (`cloud_made_march`, 41-cloud-bodies.wgsl): 15 to 24 ms at High where the noise took 10 to 18, 26 to 51 at Ultra. Seen in the game at both, from the sea, from
-5 to 150 km up, at noon, dusk and night, and in every heaped family. Tests: `high_and_ultra_draw_the_made_clouds`,
+5 to 150 km up, at noon, dusk and night, and in every heaped family. Tests: `every_quality_but_low_draws_the_made_clouds`,
 `no_cloud_reaches_in_from_beyond_the_cells_looked_at`.
 
 ## BUG-NEW-55: the deep sea had turquoise blotches, and the Sun's glitter was an even white ball with ribs (FIXED 2026-12-26, found 2026-12-26)
@@ -12688,6 +12688,22 @@ Ultra had made clouds, at 74 to 132 ms, and those stood alone in a slanting grid
 made-up long waves, one of them 2 km long, ribbed it.
 **Mended** (90-fragment-main.wgsl, 20-surface-detail.wgsl): green over the shelves and in the cold seas, faint elsewhere; the wind blows in gusts and lulls
 kilometres wide (`g_sea_gust`), which draws streaks through the glitter; the long waves are a third as steep. Seen in the game from the same places.
+
+## BUG-NEW-57: back from Earth, the ship ran at 2 pictures a second (FIXED 2026-12-26, found 2026-12-26)
+
+**Found** by session "Light and surfaces" while measuring: from 20 pictures a second to 2 after a visit to Earth, and it stayed so.
+**Cause:** near a planet its patches' two buffers grow to 1.5 GB, and nothing made them smaller again, though aboard 0.3 GB of them are in use.
+The shadows' own buffer had to grow on arrival, the card was full, and Windows put it into the computer's memory: the lamps' maps took 226 ms in place of 7.
+**Mended:** once less than a third of a buffer is in use, the patches are packed together into smaller ones (`src/renderer/patch_pack.rs`).
+Tests: `a_planet_left_behind_gives_its_memory_back`, `every_patch_is_whole_after_packing` (on a graphics card). **Not seen in the game yet.**
+
+## BUG-NEW-58: a sunset's clouds were gray before a green sky (FIXED 2026-12-26, found 2026-12-26)
+
+**Found** by the orchestrator's session in two pictures, 24 minutes before sunset and after it.
+**Cause:** clouds took the Sun's light as it was at the camera, and eyes that get used to a light's color counted the low Sun in full, so they took its
+orange for white. **Mended:** each cloud asks for the Sun at its own height and place (`cloud_sun_at`), and the Sun counts as much as level ground gets
+of it (`on_level_ground`, exposure.rs). Tests: `cloud_sun_tests.rs`, `a_setting_sun_is_not_taken_for_white`. The first seen in the game; the second
+with the eye's white switched off, not yet as it is now.
 
 ## BUG-NEW-56: after sunset clouds were olive green, the haze below glowed, and white specks stood at clouds' edges (FIXED 2026-12-26, found 2026-12-26)
 
@@ -12773,7 +12789,7 @@ that is `vram.zone_view`. Whatever is made while the card is that full can end u
 **Cause:** the reflection is worked out from the waves' slopes (Cox and Munk) and was then multiplied by 5.5, a gain from when the Sun's strength was
 chosen by eye. In real light units that is brighter than any cloud.
 
-**Fix:** no gain, and where a pixel is kilometers of sea its waves are those of the oceans' mean wind, 7 m/s. Not seen in the game yet.
+**Fix:** no gain, and where a pixel is kilometers of sea its waves are those of the oceans' mean wind, 7 m/s. Seen in the game 2026-12-26 from 6 to 700 km: a streaked glitter on deep blue.
 
 ## BUG-NEW-43: dark specks on the Milky Way and in the Sun's glow, and stars as red as signal lamps (FIXED 2026-12-26, found 2026-12-26)
 

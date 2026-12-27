@@ -870,7 +870,8 @@ stopped it (`slab_blocks_light`).
   whatever its surroundings say. In all at most 4 maps a frame (2 on Simplified), and up to three times as many that are new,
   nearest first. A door that shuts is in every map after 10 frames. (Until 2026-12-25 the 4 drawn longest ago were drawn again
   every frame, changed or not: 2.0 to 2.7 ms of the card's time in five places of the ship at 20:00, and 40 frames for a door,
-  two seconds at 20 a second. Showcase `kept_lamps` "turn" is that, to compare. What the new way costs has not been measured yet.)
+  two seconds at 20 a second. Showcase `kept_lamps` "turn" is that, to compare. Measured on 2026-12-26 at home 1's garden, the Commons and
+  the town square at 20:00, 2560 wide on an RTX 4070: 0.7 to 0.8 ms now, 2.0 to 2.5 ms the old way.)
 - **What is in them**: everything opaque and everything with a cut shape that stands still. Bodies are not: at 30
   pictures a second or fewer their shadow would step. They have shadows from the budgeted lamps. Glass and film are
   not: they let the light through.
@@ -925,6 +926,29 @@ the frame; 16, tried first, cost a room with eight lamps 5 ms and looked the sam
 **Tests** (`soft_shadows_tests.rs`), on a graphics card: the edge under a sheet 1 m and 3 cm up against how much of a
 round lamp a place there really sees, for a bulb and a panel; floors that lean up to 56 degrees and stay lit; and
 the shader's numbers against the Rust ones.
+
+### Built: a plainer shape where a map is coarse (2026-12-26, rung 2c)
+
+**What was wrong.** In the back garden at 20:00 the lamps' maps took 6.9 ms of the card, and their size had nothing to do with it:
+eight lamps, 36 faces of 128 to 512 points. It was triangles. A garden near you is one mesh of up to 600,000 corners and a tree
+right before your eyes has 90,000 triangles of leaves, and each face drew all of them, though its points lie 0.4 to 1.6 cm apart for
+every metre from the lamp.
+
+**What is built** (`src/renderer/plainer_shapes.rs`). Every plant and garden already has a plainer shape, the one it is drawn with from
+afar. Where a map's points are at least `coarse_from_m` apart (data/gui/shadow_levels.json, 2 cm) at the nearer half of the thing, it
+casts with that one: as much of a thing as the map can show, the rule virtual shadow maps are drawn by (Karis, Stubbe and Wihlidal,
+"A Deep Dive into Nanite Virtualized Geometry", SIGGRAPH 2021, choose their triangles by the map's own points). Close to a lamp and
+in the Sun's near view (1.6 cm) a plant casts as fine as it is; the Sun's farther views take the plain shape always. Both shapes ask
+the same question of the same sphere, so one of them casts into each view and never both, on the processor (`Shape::casts`) and on
+the card (`right_shape` in `shadow_cull.wgsl`) alike. A shape no view of this frame wants is not copied into the arena.
+
+- **Told every frame** (`tell_plainer_shapes`, `engine/home_meshes.rs`): `:near` casts as `:far`, `:close` and `:full` as `:plain`. A
+  garden of which no plain mesh is made yet casts as it is drawn.
+- **The red twin**: showcase `plainer_shapes` "0" (metres in place of the level's; "auto" the level's).
+- **Not measured yet**, nor seen in the game.
+
+**Tests**: `a_thing_casts_with_one_of_its_two_shapes`, `what_has_no_plainer_shape_casts_as_it_is` (plainer_shapes.rs),
+`the_card_casts_with_the_shape_the_processor_names` (shadow_gpu_tests.rs), `each_garden_mesh_knows_its_plainer_one` (plot_gardens.rs).
 
 ## 11. Questions only the operator can answer
 

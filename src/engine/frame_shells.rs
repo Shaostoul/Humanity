@@ -27,27 +27,14 @@
 //! WHY THE TWO CONTEXT STRUCTS instead of `&mut EngineState`: the caller holds
 //! `d` borrowed out of `state.planet_defs` for the whole body iteration, so a
 //! whole-state borrow is an E0502 (the constraint `near_tree_models` records).
-//! `ShellState` names the nineteen state fields this block touches -- ten of
+//! `ShellState` names the state fields this block touches -- seven of
 //! them the cloud system's own per-frame memory, which is exactly the list a
 //! reader of the temporal reprojection needs -- and `ShellView` names the seven
 //! frame values. The struct definitions ARE the dependency list, and the
 //! compiler checks them in a way a doc comment would not be.
 //!
-//! BEHAVIOUR: none. The body is the previous inline block line for line apart
-//! from nine `*`, each demanded by the compiler because a field that used to be
-//! owned is now a borrowed reference:
-//!
-//! - four WRITES: `*state.cloud_map_regime`, `*state.cloud_map_reanchors` (and
-//!   its read on the right-hand side), `*state.cloud_map_anchor`, and
-//!   `*state.cloud_ref_frame`;
-//! - four READS THAT MUST STAY COPIES, which is the one place here worth
-//!   thinking about rather than pattern-matching: `let r0 =
-//!   *state.cloud_map_regime` and the three `*state.cloud_map_anchor` reads
-//!   (the `match`, the `.map`, the `if let`). Without the `*` those bind
-//!   references INTO the field instead of copying it, which is a different
-//!   program -- the anchor is rewritten a few lines later, so a borrow would
-//!   alias the value it is compared against. Both types are `Copy`, so with
-//!   the `*` the reads are exactly what the inline code did.
+//! BEHAVIOUR: none. The body is the previous inline block line for line, apart from the `*` of a field that used to be owned and is
+//! now a borrowed reference.
 
 use crate::gui::GuiState;
 use humanity_core::hot_reload::data_store::DataStore;
@@ -65,7 +52,7 @@ use std::time::Instant;
 /// The slice of `EngineState` the shells touch, borrowed field by field.
 ///
 /// Named `state` at the call site on purpose: the moved code keeps reading
-/// `state.renderer`, `state.cloud_map_anchor` and the rest as it did inline.
+/// `state.renderer`, `state.weather_anchor` and the rest as it did inline.
 pub(crate) struct ShellState<'a> {
     /// Materials, meshes, the GPU device, and the several dozen cloud uniforms
     /// this block publishes each frame.
@@ -88,10 +75,9 @@ pub(crate) struct ShellState<'a> {
     pub gui_state: &'a GuiState,
     /// Session clock, for the cloud animation phase.
     pub start_time: &'a Instant,
-    // ── The cloud system's own per-frame memory. These ten fields are the
-    //    state that makes temporal reprojection possible at all: what the map
-    //    was anchored to last frame, where the camera and the planet's spin
-    //    were, and which regime the march was in. ──
+    // ── The cloud system's own per-frame memory: what the weather is, and
+    //    where the camera and the planet's spin were last frame, which is what
+    //    makes looking up the last picture possible at all. ──
     /// Dev override: a fixed coverage instead of the live weather value.
     pub cloud_cover_override: &'a Option<f32>,
     /// Dev override: a fixed cloud type.
@@ -99,20 +85,12 @@ pub(crate) struct ShellState<'a> {
     /// Weather-event coverage boost and tint, from the event system.
     pub cloud_event_boost: &'a f32,
     pub cloud_event_tint: &'a [f32; 3],
-    /// The map's current anchor direction and its cap angle. Re-anchoring
-    /// resamples the map, so the RATE this changes is a measured gate.
-    pub cloud_map_anchor: &'a mut Option<(glam::Vec3, f32)>,
-    /// How many times that anchor has moved this session.
-    pub cloud_map_reanchors: &'a mut u32,
     /// Where the current weather system SITS, as a planet-local unit direction,
     /// plus the condition it was placed for. Re-anchored only when the condition
     /// CHANGES, so weather stays where it appeared instead of following the
     /// player around. Replaces nothing: before v0.1329 the weather had no
     /// position at all, which is the root of BUG-080.
     pub weather_anchor: &'a mut Option<(glam::Vec3, humanity_systems::weather::WeatherCondition)>,
-    /// Which slab regime (above / inside / below) the march ran in last
-    /// frame, so the transition is hysteretic instead of flickering.
-    pub cloud_map_regime: &'a mut u8,
     /// Camera position in the planet-local frame last frame, for the
     /// reprojection delta.
     pub cloud_prev_cam_local: &'a mut Option<DVec3>,
@@ -480,104 +458,13 @@ if let Some(cov) = d.cloud_coverage.filter(|c| *c > 0.0 && clouds_on) {
         // applies where the storm is instead of where the camera is.
         _ => 0.0,
     };
-    // Temporal accumulation, armed at
-    // ALL altitudes (12c): the extent-
-    // parametrized map concentrates its
-    // texels on whatever the camera can
-    // see, so orbit gets a sharper-than-
-    // screen map instead of per-pixel
-    // march static, and the old 331 km
-    // arming pop no longer exists. The
-    // +4 flag tells the type-15 fragment
-    // to get out of the way (the
-    // fullscreen composite draws the
-    // map). Low quality keeps the
-    // direct march. The px gate keeps
-    // a distant dot-sized planet off
-    // the 2048^2 octa march
-    // (adversarial review finding 7):
-    // below ~160 px the shell march is
-    // at most ~26k rays and the map
-    // would be invisible detail anyway.
+    // Marched at the screen's own points at every altitude, and gathered over time (`fs_cloud_screen`, cloud_resolve.rs); a dot of a
+    // planet and Low quality are drawn on the shell itself. The +4 tells the shell's own fragment to keep out of the way.
     // One planet's clouds a frame: a second planet, a dot, wiped Earth's from 12,000 km up (BUG-NEW-47).
     let (temporal, owns) = crate::renderer::clouds::cloud_pass_for(quality, px, state.renderer.cloud_temporal_mat.is_some());
     if temporal {
         state.renderer.set_cloud_temporal(Some(cmat));
     }
-    // The cloud SHELL material (far rung,
-    // increment 4) is recorded further
-    // down, beside the profile feed, and
-    // ONLY when that feed is accepted:
-    // the material the passes bind must
-    // be the body whose ground cell was
-    // planned (first body wins both).
-    // 12d/12g regime split: NEAR (planet
-    // filling the screen) uses the
-    // half-res per-pixel screen pass -
-    // no direction cache, so no ghost
-    // family and no vanish-on-approach;
-    // FAR keeps the octa map, whose
-    // texels are sub-pixel on a small
-    // disc. 12g CROSSFADE (operator:
-    // "a huge patch of clouds just
-    // vanishes" at the switch): the two
-    // regimes render measurably
-    // different coverage (v0.1204
-    // journal - cause still open), so a
-    // binary switch pops in one frame
-    // no matter where it sits. Instead
-    // the composite MIXES the two
-    // sources across px 1000..1600:
-    // both passes run inside the band,
-    // and any residual look difference
-    // spreads over hundreds of frames
-    // of approach instead of one. The
-    // old enter/leave hysteresis is
-    // gone - the mix is continuous, and
-    // at the band edges the incoming
-    // source's weight is ~0 anyway.
-    // Band 1600..2000 px (round 3 of the
-    // boundary hunt, 2026-08-24): at
-    // planetary-disc ranges the SCREEN
-    // pass's quarter-res ray grid spans
-    // ~60 km of cloud field per march
-    // pixel - the accumulated march
-    // integrates sub-grid gap/mass
-    // structure into a featureless
-    // semi-white VEIL (the "white
-    // continent" was this veil's contrast
-    // against land vs ocean, never
-    // geography). The octa map exists
-    // precisely to concentrate its rays
-    // on the disc (~6 km per texel) and
-    // renders every tested disc range
-    // correctly, so it now owns
-    // everything out to px 1600; the
-    // screen pass takes over only where
-    // the planet more than fills the
-    // screen (below roughly 1,000 km
-    // altitude) and its grid is dense.
-    // ── ONE RENDERER (v0.1250, the map retirement) ──
-    // Fifteen releases of octa-map artifact
-    // whack-a-mole (the rosette, the checkers,
-    // the dome seam, the eye-wall, the gray
-    // backdrop veil) against the operator's
-    // consistent praise for every near-march
-    // view settled the architecture question:
-    // the per-pixel volumetric march owns the
-    // WHOLE sky at every altitude. near_mix is
-    // pinned to 1.0 whenever the temporal
-    // system is armed; the octa pass never
-    // dispatches (mod.rs pins octa_runs
-    // false), its texture stays empty, and
-    // the composite's near arm is the only
-    // content source. Far rays are bounded by
-    // the footprint-proportional stride (a
-    // few coarse steps at range) plus the
-    // iteration cap, and rays outside the
-    // shell abstain instantly; disc-range
-    // quality and cost are judged on the
-    // probe ladder, not assumed.
     let near_mix = if temporal { 1.0 } else { 0.0 };
     let near = near_mix > 0.0;
     if owns {
@@ -600,7 +487,7 @@ if let Some(cov) = d.cloud_coverage.filter(|c| *c > 0.0 && clouds_on) {
             .unwrap_or(0);
         if now_s != LAST.swap(now_s, std::sync::atomic::Ordering::Relaxed) {
             log::info!(
-                "[CloudRegime] px={:.0} mix={:.2} alt_km={:.1} temporal={} pin={:.2} live={} cov={:.2} camr={:.6} vscale={:.1} rb={:.6} rt={:.6} cmax={:.6} reanchors={}",
+                "[CloudRegime] px={:.0} mix={:.2} alt_km={:.1} temporal={} pin={:.2} live={} cov={:.2} camr={:.6} vscale={:.1} rb={:.6} rt={:.6}",
                 px,
                 near_mix,
                 (cam_r_ratio as f32 - 1.0).max(0.0)
@@ -613,8 +500,6 @@ if let Some(cov) = d.cloud_coverage.filter(|c| *c > 0.0 && clouds_on) {
                 visual_scale,
                 slab_rb,
                 slab_rt,
-                state.renderer.cloud_map_cmax,
-                state.cloud_map_reanchors,
             );
         }
     }
@@ -623,6 +508,7 @@ if let Some(cov) = d.cloud_coverage.filter(|c| *c > 0.0 && clouds_on) {
         cmat,
         [slab_rb, slab_rt, (d.radius / 1000.0) as f32, pin],
     );
+    state.renderer.update_material_air(cmat, crate::renderer::clouds::air_rows(d));
     state.renderer.update_material_full(
         cmat,
         [ev_t[0], ev_t[1], ev_t[2], cov_eff],
@@ -640,202 +526,15 @@ if let Some(cov) = d.cloud_coverage.filter(|c| *c > 0.0 && clouds_on) {
     });
     // Everything from here is the shared pass's own state: only its planet writes it.
     if owns {
-    // Map basis anchor with HYSTERESIS
-    // (Wave D fix 2): the camera's
-    // planet-local direction, re-anchored
-    // only past 0.02 rad of drift so a
-    // camera near a boundary can never
-    // flip-flop the basis.
     {
-        // 12c map-param controller: pick
-        // the ideal (anchor, extent) for
-        // the camera's regime, freeze it
-        // with hysteresis, and order a
-        // one-frame history resample on
-        // every re-anchor so the change
-        // is invisible (the math and the
-        // regime table live in
-        // docs/design/environment-program.md
-        // increment 12c).
         let cam_p = state.camera.effective_position();
-        let up_w = (cam_p - position).normalize_or_zero();
-        let up_l = (rotation.conjugate() * up_w)
-            .normalize_or_zero();
-        let c = cam_r_ratio as f32;
-        // Hysteresis bands so a hovering
-        // camera cannot chatter regimes.
-        // Each band is scaled to the
-        // boundary it guards, NOT the
-        // planet radius (adversarial
-        // review finding 1: a flat
-        // 0.0004 R = 2.5 km band at a
-        // 400 m slab-base boundary put
-        // the under-deck regime 2.1 km
-        // BELOW sea level - unreachable).
-        // rt boundary: 2.5 km against a
-        // ~12 km deck top. rb boundary:
-        // half the base altitude (200 m
-        // on Earth).
-        const BAND_RT: f32 = 0.0004;
-        let band_rb =
-            ((slab_rb - 1.0) * 0.5).max(1.0e-6);
-        // How far the map anchor may drift before it
-        // is re-anchored, and the margin every extent
-        // is inflated by to cover exactly that drift.
-        // The two MUST stay equal - see the re-anchor
-        // test below for why.
-        const MAP_DRIFT: f32 =
-            8.0 * std::f32::consts::PI / 180.0;
-        let r0 = *state.cloud_map_regime;
-        let regime = if r0 == 1 && c >= slab_rt {
-            1
-        } else if r0 == 2
-            && c <= slab_rt + BAND_RT
-            && c >= slab_rb - band_rb
-        {
-            2
-        } else if r0 == 3 && c <= slab_rb {
-            3
-        } else if c >= slab_rt + BAND_RT {
-            1
-        } else if c > slab_rb - band_rb {
-            2
-        } else {
-            3
-        };
-        *state.cloud_map_regime = regime;
-        // v0.1250: the octa map is dormant
-        // (one renderer; see the near_mix
-        // note above) - never force it.
-        state.renderer.cloud_octa_force = false;
-        // Sun-drift EMA boost REMOVED (v0.1248): the diff-driven
-        // adaptive alpha already reacts to lighting
-        // change; an extra floor on a 20-minute day
-        // perpetually re-noised the map - the
-        // operator's persistent checkerboard. The
-        // resume-drop (dispatch freeze recovery)
-        // stays; it handles the real staleness case.
-        let (ideal_a, ideal_th) = match regime {
-            // Above the deck: anchor at
-            // NADIR, extent = the shell
-            // disc + 4 deg margin. Every
-            // texel lands on visible
-            // cloud; the old antipode
-            // singularity (the pinch at
-            // the operator's feet) is
-            // now the best-resolved
-            // point of the map.
-            1 => {
-                let sin_t =
-                    (slab_rt / c.max(slab_rt)).min(1.0);
-                (
-                    -up_l,
-                    sin_t.asin()
-                        + 4.0f32.to_radians()
-                        + MAP_DRIFT,
-                )
-            }
-            // Inside the slab: cloud in
-            // every direction - the one
-            // regime that needs the full
-            // sphere.
-            2 => (up_l, std::f32::consts::PI),
-            // Under the deck: sky +
-            // horizon, stopping 25 deg
-            // below horizontal (terrain
-            // relief margin).
-            _ => (
-                up_l,
-                (115.0f32.to_radians() + MAP_DRIFT)
-                    .min(std::f32::consts::PI),
-            ),
-        };
-        // ── RE-ANCHOR THRASH (v0.1232) ──
-        //
-        // Operator: "when I fly around and sit in
-        // space above I get very weird cloud
-        // artifacting. It is like it regens all the
-        // clouds all over and then tries to phase
-        // out the ones that do not belong."
-        //
-        // The old test re-anchored on 0.02 rad of
-        // drift - 1.15 DEGREES. The anchor for the
-        // above-deck regime is the nadir, so simply
-        // flying along an orbit sweeps past that in a
-        // moment and the map re-anchored again and
-        // again, continuously.
-        //
-        // A re-anchor is meant to be invisible: the
-        // shader looks history up through the OLD
-        // mapping. But a direction outside the OLD
-        // extent has no history and takes the fresh
-        // march outright - an unconverged, noisy
-        // texel. Re-anchoring constantly meant a
-        // permanent supply of those, which is exactly
-        // the regenerate-then-fade the operator sees,
-        // and why it tracks cloud density: dense
-        // regions have more marched content to be
-        // unconverged about.
-        //
-        // The fix is to make the two agree by
-        // construction. The extent above is inflated
-        // by exactly MAP_DRIFT, and we only re-anchor
-        // once drift EXCEEDS MAP_DRIFT - so while the
-        // anchor is stale, every direction the new
-        // ideal extent wants is still inside the old
-        // one, and history is always there to be
-        // found. Costs a wider map (coarser texels by
-        // the same ratio) and buys a stable sky.
-        let re = match *state.cloud_map_anchor {
-            Some((a, th)) => {
-                let drifted =
-                    a.dot(ideal_a) < MAP_DRIFT.cos();
-                // Re-anchor for extent only when the
-                // map no longer COVERS what is needed,
-                // or is so much wider than needed that
-                // most of its resolution is wasted.
-                // The old symmetric 2 deg test fired on
-                // any altitude change at all.
-                let short = th < ideal_th;
-                let wasteful =
-                    th > ideal_th + 2.0 * MAP_DRIFT;
-                drifted || short || wasteful
-            }
-            None => true,
-        };
-        if re {
-            // Instrument (v0.1232): the
-            // re-anchor RATE is the thing
-            // that has to fall. A static
-            // capture cannot show this -
-            // the artifact only exists
-            // while the camera moves - so
-            // the count is the gate.
-            *state.cloud_map_reanchors =
-                *state.cloud_map_reanchors + 1;
-            state.renderer.cloud_map_resample.set(
-                (*state.cloud_map_anchor).map(|(a, th)| {
-                    ([a.x, a.y, a.z], th.cos())
-                }),
-            );
-            *state.cloud_map_anchor =
-                Some((ideal_a, ideal_th));
-        } else {
-            state.renderer.cloud_map_resample.set(None);
-        }
-        if let Some((a, th)) = *state.cloud_map_anchor {
-            state.renderer.cloud_map_anchor_local =
-                [a.x, a.y, a.z];
-            state.renderer.cloud_map_cmax = th.cos();
-        }
         // Slice B translation baseline:
         // the camera in the PLANET-LOCAL
         // frame - the frame the cloud
         // field actually lives in (spin
         // included). Its delta, rotated
         // back to current world axes, is
-        // the content-relative motion
-        // the octa pass reprojects by.
+        // the content-relative motion.
         //
         // f64 END TO END (v0.1238). The
         // old f32 chain subtracted two
@@ -846,10 +545,8 @@ if let Some(cov) = d.cloud_coverage.filter(|c| *c > 0.0 && clouds_on) {
         // true value is centimeters came
         // out snapped to an axis-aligned
         // 4 m lattice - and this one
-        // number feeds the octa map
-        // reprojection (light4), the
-        // resolve's prev_dpos, AND the
-        // motion gates. That lattice was
+        // number feeds the resolve's
+        // prev_dpos. That lattice was
         // the operator's cardinal-locked
         // starburst at the feet, proven by
         // the starburst-far probe vantage
@@ -949,71 +646,6 @@ if let Some(cov) = d.cloud_coverage.filter(|c| *c > 0.0 && clouds_on) {
         // which is what the shader's
         // `inv_model * sun` produces for
         // the march and the bake alike.
-        // ── Cloud PROFILE feed (increment 4, the far rung) ──
-        // Fed on EVERY tier the shell
-        // exists (the Low sheet needs
-        // the global map), from the
-        // same planet-local `p_l` the
-        // sun cache uses: the ground
-        // lon/lat in f64, the altitude,
-        // the slab, the MARCH pixel
-        // angle (mod.rs stores it beside
-        // the screen pix_ang), the cloud
-        // clock exactly as mod.rs writes
-        // it (pinned or live), the
-        // coverage, the type pin (before
-        // the temporal +4), the weather
-        // upload counter, the tier, the
-        // knob and the calibration key.
-        {
-            let pl = p_l;
-            let plen = pl.length().max(1.0e-9);
-            let ground_lat = (pl.y / plen).clamp(-1.0, 1.0).asin();
-            let ground_lon = (-pl.z).atan2(pl.x);
-            let radius_km = d.radius as f64 / 1000.0;
-            let cloud_t = if state.renderer.cloud_clock_pin >= 0.0 {
-                state.renderer.cloud_clock_pin
-            } else {
-                state.start_time.elapsed().as_secs_f32()
-            };
-            let knob = state.renderer.cloud_profile_knob_now();
-            let calib_key = state.renderer.cloud_profile_calib_key(quality);
-            // The plan accepts the FIRST
-            // cloud body of the frame
-            // (a later body is ignored);
-            // the shell material the
-            // profile passes bind, and
-            // the shell draw reads the
-            // atlas through, follows the
-            // same first-wins rule so the
-            // lattice and the material
-            // (planet radius, slab) are
-            // always the same body's.
-            // Cleared at the top of every
-            // frame with
-            // set_cloud_temporal(None).
-            let accepted = state.renderer.cloud_profile_plan(
-                crate::renderer::cloud_temporal::CloudProfileFrame {
-                    ground_lon_rad: ground_lon,
-                    ground_lat_rad: ground_lat,
-                    alt_km: (cam_r_ratio as f64 - 1.0).max(0.0) * radius_km,
-                    radius_km,
-                    slab_rb: slab_rb as f64,
-                    slab_rt: slab_rt as f64,
-                    pix_ang_march: state.renderer.cloud_pix_ang_march.get() as f64,
-                    cloud_t,
-                    coverage: cov_eff,
-                    type_pin: if pin >= 4.0 { pin - 4.0 } else { pin },
-                    weather_gen: state.renderer.weather_map_gen.get(),
-                    tier: quality,
-                    knob,
-                    calib_key,
-                },
-            );
-            if accepted {
-                state.renderer.cloud_shell_mat = Some(cmat);
-            }
-        }
         // Fed only in the NEAR regime
         // (the march that reads it).
         if near {
@@ -1067,16 +699,11 @@ if let Some(cov) = d.cloud_coverage.filter(|c| *c > 0.0 && clouds_on) {
             ],
             rb: slab_rb,
             rt: slab_rt,
-            cmax: state
-                .cloud_map_anchor
-                .map(|(_, th)| th.cos())
-                .unwrap_or(-1.0),
             // Patched to the real value
             // beside the shell-ordering
             // match below, where
             // inside_atmo is known.
             atmo_over: false,
-            sentinel_ok: px >= 700.0,
         })
     } else {
         None

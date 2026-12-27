@@ -179,9 +179,7 @@ mod tests {
         let sizes: [(&str, Of); 4] = [("w_lo", |k| k.width_m.0), ("w_hi", |k| k.width_m.1), ("a_lo", |k| k.aspect_h_over_w.0), ("a_hi", |k| k.aspect_h_over_w.1)];
         for (name, of) in sizes {
             let own: Vec<f32> = kinds.archetypes.iter().map(of).collect();
-            for function in ["cv2_arch", "cv2_elem_table_m"] {
-                assert_eq!(table(function, name), own, "{name} in {function}");
-            }
+            assert_eq!(table("cv2_arch", name), own, "{name}");
         }
         let made: Vec<f32> = kinds.archetypes.iter().map(|k| k.body_aspect).collect();
         assert_eq!(table("cv2_body_aspect", "t"), made, "the height the bodies are made with");
@@ -247,13 +245,13 @@ mod tests {
         from.split_once(';').expect("its end").0.parse().expect("a number")
     }
 
-    /// High is what most people see. Until 2026-12-26 only Ultra drew these; High carved its clouds out of noise, white balls from near by.
+    /// Until 2026-12-26 only Ultra drew these; High and Medium carved their clouds out of noise, white balls from near by.
     #[test]
-    fn high_and_ultra_draw_the_made_clouds() {
+    fn every_quality_but_low_draws_the_made_clouds() {
         let bodies = part("41-cloud-bodies.wgsl");
         let own = bodies.split_once("fn cloud_are_made() -> bool {").expect("who draws them").1;
         let least: f32 = own.split_once("material.params.y >= ").expect("by the quality").1.split_once(';').expect("its end").0.parse().expect("a number");
-        for (quality, made) in [("low", false), ("medium", false), ("high", true), ("ultra", true)] {
+        for (quality, made) in [("low", false), ("medium", true), ("high", true), ("ultra", true)] {
             assert_eq!(crate::renderer::clouds::quality_param(quality) >= least, made, "{quality}");
         }
         for file in ["40-clouds.wgsl", "45-cloud-temporal.wgsl"] {
@@ -276,10 +274,12 @@ mod tests {
     /// To eyes that have got used to a violet evening white looks green: with the Sun down a cloud's shade has the sky's colour whole.
     #[test]
     fn with_the_sun_down_clouds_have_the_skys_colour() {
+        let lit = part("40-clouds.wgsl");
+        assert!(lit.contains("return mix(own, hue * whole, 0.55 + 0.45 * alone);"), "the shade");
+        assert!(lit.contains("hue * whole, alone);"), "what the ground sends up");
         for file in ["40-clouds.wgsl", "41-cloud-bodies.wgsl"] {
             let shader = part(file);
-            assert!(shader.contains("own_hue, 0.55 + 0.45 * alone)"), "{file}: the shade");
-            assert!(shader.contains("mix(vec3<f32>(1.0), own_hue, alone)"), "{file}: what the ground sends up");
+            assert!(shader.contains("own_hue, whole, alone)"), "{file}: takes neither");
         }
         assert!(part("08-sky-light.wgsl").contains("let shadowed = 1.0 - smoothstep(-0.07, -0.005, dot(up, true_sun()));"), "low air lies in the Earth's shadow");
     }

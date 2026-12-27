@@ -191,21 +191,6 @@ pub struct Pipeline {
     pub cloud_shade_pipeline: wgpu::RenderPipeline,
     // (The near-field screen cloud pass, "Cloud Screen Temporal", lives in
     // `clouds` with the cloud shell's PSO: `cloud_screen_pipeline()`.)
-    /// The cloud PROFILE bake (perf increment 4, the far rung): fullscreen
-    /// triangle into the RGBA8 profile atlas (mip 0), scissored by Rust to
-    /// the scroll / fill / refresh / global rows of the frame
-    /// (`fs_cloud_profile_bake`). Same layout as the march.
-    pub cloud_profile_bake_pipeline: wgpu::RenderPipeline,
-    /// The profile atlas's global-region mip chain (`fs_cloud_profile_mip`,
-    /// one RGBA8 target = mip m, source = mip m - 1 at binding 14).
-    pub cloud_profile_mip_pipeline: wgpu::RenderPipeline,
-    /// The calibration table, stage 1 (`fs_cloud_profile_calib`: per
-    /// archetype / seed / height row, the canonical cloud's cross-section
-    /// point test into the mip-2 staging area).
-    pub cloud_profile_calib_pipeline: wgpu::RenderPipeline,
-    /// The calibration table, stage 2 (`fs_cloud_profile_calib_reduce`:
-    /// the eight-seed mean into the mip-1 table).
-    pub cloud_profile_calib_reduce_pipeline: wgpu::RenderPipeline,
     /// The fullscreen ADDITIVE emission pass (`fs_emission_pass`, 2026-09-27):
     /// light that lives above the cloud deck (the aurora), drawn after the
     /// cloud composite so the deck cannot paint over it. Colour blend One/One,
@@ -881,10 +866,6 @@ impl Pipeline {
                 // compiled serially right here, which was 4.4 s of every boot.
                 cloud_light_bake: cloud_light_bake_pipeline,
                 cloud_shade: cloud_shade_pipeline,
-                cloud_profile_bake: cloud_profile_bake_pipeline,
-                cloud_profile_mip: cloud_profile_mip_pipeline,
-                cloud_profile_calib: cloud_profile_calib_pipeline,
-                cloud_profile_calib_reduce: cloud_profile_calib_reduce_pipeline,
                 emission_pass: emission_pass_pipeline,
                 reflect: reflect_pipeline,
             },
@@ -941,10 +922,6 @@ impl Pipeline {
             patch_shadow_pipeline,
             cloud_light_bake_pipeline,
             cloud_shade_pipeline,
-            cloud_profile_bake_pipeline,
-            cloud_profile_mip_pipeline,
-            cloud_profile_calib_pipeline,
-            cloud_profile_calib_reduce_pipeline,
             emission_pass_pipeline,
             emission_bind_group_layout,
             reflect_pipeline,
@@ -1153,7 +1130,7 @@ impl Pipeline {
     /// over the 15360x256 R16F slice atlas; the pass scissors it to the
     /// slices being refreshed this frame. The fragment derives (window,
     /// k, i, j) from its pixel position and writes that lattice point's
-    /// far-rung sun optical depth in the red channel.
+    /// sun optical depth in the red channel.
     fn build_cloud_light_bake_pipeline(
         device: &wgpu::Device,
         shader: &wgpu::ShaderModule,
@@ -1320,13 +1297,6 @@ impl Pipeline {
         let cloud_slots = [
             (&mut self.cloud_light_bake_pipeline, fresh.cloud_light_bake),
             (&mut self.cloud_shade_pipeline, fresh.cloud_shade),
-            (&mut self.cloud_profile_bake_pipeline, fresh.cloud_profile_bake),
-            (&mut self.cloud_profile_mip_pipeline, fresh.cloud_profile_mip),
-            (&mut self.cloud_profile_calib_pipeline, fresh.cloud_profile_calib),
-            (
-                &mut self.cloud_profile_calib_reduce_pipeline,
-                fresh.cloud_profile_calib_reduce,
-            ),
         ];
         cloud += cloud_slots.len();
         for (slot, fresh) in cloud_slots {
@@ -1341,32 +1311,6 @@ impl Pipeline {
         }
         self.reflect_pipeline = fresh.reflect;
         RebuiltPipelines { megashader, cloud, emission, reflect: 1 }
-    }
-
-    /// One far-rung pipeline (perf increment 4): fullscreen triangle over
-    /// ONE `Rgba8Unorm` target (the profile atlas at some mip), blend None,
-    /// the shared layout, parametrized by the fragment entry. The bake,
-    /// the mip chain and the two calibration stages are all this shape;
-    /// Rust chooses the attachment (mip view) and the scissor per pass.
-    fn build_cloud_profile_pipeline(
-        device: &wgpu::Device,
-        shader: &wgpu::ShaderModule,
-        layout: &wgpu::PipelineLayout,
-        label: &str,
-        fs_entry: &str,
-    ) -> wgpu::RenderPipeline {
-        Self::build_cloud_fullscreen_pipeline(
-            device,
-            shader,
-            layout,
-            label,
-            fs_entry,
-            &[Some(wgpu::ColorTargetState {
-                format: wgpu::TextureFormat::Rgba8Unorm,
-                blend: None,
-                write_mask: wgpu::ColorWrites::ALL,
-            })],
-        )
     }
 
     /// The sun-shadow PSO a CLASSIC caster should draw with (v0.1106).
@@ -2360,36 +2304,8 @@ impl Pipeline {
             let cloud_shade = spawn_compile(s, "Cloud Shade Pipeline", || {
                 timed("Cloud Shade Pipeline", |_| Self::build_cloud_shade_pipeline(device, shader, pipeline_layout))
             });
-            let cloud_profile_bake = spawn_compile(s, "Cloud Profile Bake Pipeline", || {
-                timed("Cloud Profile Bake Pipeline", |l| {
-                    Self::build_cloud_profile_pipeline(
-                        device, shader, pipeline_layout, l, "fs_cloud_profile_bake",
-                    )
-                })
-            });
-            let cloud_profile_mip = spawn_compile(s, "Cloud Profile Mip Pipeline", || {
-                timed("Cloud Profile Mip Pipeline", |l| {
-                    Self::build_cloud_profile_pipeline(
-                        device, shader, pipeline_layout, l, "fs_cloud_profile_mip",
-                    )
-                })
-            });
-            let cloud_profile_calib = spawn_compile(s, "Cloud Profile Calib Pipeline", || {
-                timed("Cloud Profile Calib Pipeline", |l| {
-                    Self::build_cloud_profile_pipeline(
-                        device, shader, pipeline_layout, l, "fs_cloud_profile_calib",
-                    )
-                })
-            });
-            let cloud_profile_calib_reduce = spawn_compile(s, "Cloud Profile Calib Reduce Pipeline", || {
-                timed("Cloud Profile Calib Reduce Pipeline", |l| {
-                    Self::build_cloud_profile_pipeline(
-                        device, shader, pipeline_layout, l, "fs_cloud_profile_calib_reduce",
-                    )
-                })
-            });
             // The emission pass (2026-09-27): a small entry, in the same scope
-            // for the same reason as the five above.
+            // for the same reason as the ones above.
             let emission_pass = spawn_compile(s, "Emission Pass Pipeline", || {
                 timed("Emission Pass Pipeline", |l| {
                     Self::build_additive_pass_pipeline(
@@ -2444,11 +2360,6 @@ impl Pipeline {
             let inline_clouds = inline_clouds.map(|h| join(h, "cloud pair"));
             let cloud_light_bake = join(cloud_light_bake, "cloud light bake");
             let cloud_shade = join(cloud_shade, "cloud shade");
-            let cloud_profile_bake = join(cloud_profile_bake, "cloud profile bake");
-            let cloud_profile_mip = join(cloud_profile_mip, "cloud profile mip");
-            let cloud_profile_calib = join(cloud_profile_calib, "cloud profile calib");
-            let cloud_profile_calib_reduce =
-                join(cloud_profile_calib_reduce, "cloud profile calib reduce");
             let emission_pass = join(emission_pass, "emission pass");
             let reflect = join(reflect, "reflections");
             let shadow = join(shadow, "sun shadow");
@@ -2478,10 +2389,6 @@ impl Pipeline {
                 patch_shadow.1,
                 cloud_light_bake.1,
                 cloud_shade.1,
-                cloud_profile_bake.1,
-                cloud_profile_mip.1,
-                cloud_profile_calib.1,
-                cloud_profile_calib_reduce.1,
                 emission_pass.1,
                 reflect.1,
             ];
@@ -2514,10 +2421,6 @@ impl Pipeline {
                 patch_shadow: patch_shadow.0,
                 cloud_light_bake: cloud_light_bake.0,
                 cloud_shade: cloud_shade.0,
-                cloud_profile_bake: cloud_profile_bake.0,
-                cloud_profile_mip: cloud_profile_mip.0,
-                cloud_profile_calib: cloud_profile_calib.0,
-                cloud_profile_calib_reduce: cloud_profile_calib_reduce.0,
                 emission_pass: emission_pass.0,
                 reflect: reflect.0,
             };
@@ -2703,10 +2606,6 @@ struct MegashaderPsos {
     patch_shadow: wgpu::RenderPipeline,
     cloud_light_bake: wgpu::RenderPipeline,
     cloud_shade: wgpu::RenderPipeline,
-    cloud_profile_bake: wgpu::RenderPipeline,
-    cloud_profile_mip: wgpu::RenderPipeline,
-    cloud_profile_calib: wgpu::RenderPipeline,
-    cloud_profile_calib_reduce: wgpu::RenderPipeline,
     /// The fullscreen additive emission pass (registry-exempt, 2026-09-27).
     emission_pass: wgpu::RenderPipeline,
     /// The fullscreen additive reflections pass (registry-exempt, 2026-12-22).
@@ -2863,10 +2762,8 @@ const SHELL_TRANSPARENT_STATE: PsoState = (wgpu::BlendState::PREMULTIPLIED_ALPHA
 // through it, or compile a class's PSO from another class's entry, without
 // a red test.
 //
-// EXEMPT, by fragment entry name: the seven cloud fullscreen PSOs
-// (`fs_cloud_screen`, `fs_cloud_light_bake`, `fs_cloud_shade`, `fs_cloud_profile_bake`,
-// `fs_cloud_profile_mip`, `fs_cloud_profile_calib`,
-// `fs_cloud_profile_calib_reduce`, all built through
+// EXEMPT, by fragment entry name: the three cloud fullscreen PSOs
+// (`fs_cloud_screen`, `fs_cloud_light_bake`, `fs_cloud_shade`, all built through
 // `build_cloud_fullscreen_pipeline`). They compile the same megashader
 // module, but their entries are no class entry and reach no material
 // dispatch (so no shell branch to switch off), and the cloud march is the
@@ -4546,7 +4443,7 @@ mod permutation_tests {
     }
 
     /// Fragment entry points allowed to compile the megashader WITHOUT the
-    /// registry's map, by name. These are the seven cloud fullscreen passes and
+    /// registry's map, by name. These are the three cloud fullscreen passes and
     /// the emission pass: their entries are no class entry and reach no
     /// material dispatch (so
     /// there is no shell branch to switch off), and the cloud march is the
@@ -4554,15 +4451,11 @@ mod permutation_tests {
     /// remove. Every other fragment entry compiled from the module must be
     /// wired to `pso_constants(label)` and `pso_fragment_entry(label)`. Add
     /// a name here ONLY for an entry that is not a class entry and cannot
-    /// reach one; the banner above PSO_REGISTRY lists the same eight.
+    /// reach one; the banner above PSO_REGISTRY lists the same ones.
     pub(super) const REGISTRY_EXEMPT_FRAGMENT_ENTRIES: &[&str] = &[
         "fs_cloud_screen",
         "fs_cloud_light_bake",
         "fs_cloud_shade",
-        "fs_cloud_profile_bake",
-        "fs_cloud_profile_mip",
-        "fs_cloud_profile_calib",
-        "fs_cloud_profile_calib_reduce",
         // The fullscreen additive emission pass (2026-09-27, the aurora above
         // the cloud deck): a pass entry, not a class entry. It calls
         // aurora_emission and nothing in any material dispatch.

@@ -153,18 +153,6 @@ pub struct WorldDevArea {
     /// Performance plan increment 1 (v0.1286): the sun-shadow cache. Off =
     /// the 12-rung sun ladder per pixel, the A/B twin.
     pub cloud_dev_light: bool,
-    /// Performance plan increment 4, the far rung: the cloud PROFILE knob
-    /// (0 off = the point-sampled field, bit-identical; 1 on = automatic
-    /// level; 2..7 = level 0..5 forced; 8 = hard switch; 9 = reference
-    /// bake). Showcase key `cloud_profile`.
-    pub cloud_dev_profile_knob: i32,
-    /// D3 dev bit (2026-09-06): the built-body TOP BOUND. On = the march
-    /// finds thin built clouds from above (a from-above SDF lower bound
-    /// plus an in-cloud step floor capped at a quarter of the found
-    /// cloud's height); off = today's 928 m comb, the A/B twin. Flags-pad
-    /// bit 12 of light2_color.w, independent of the profile knob. Showcase
-    /// key `cloud_top_bound`.
-    pub cloud_dev_top_bound: bool,
     /// Gain on the in-scattered source, 0 = default.
     pub cloud_dev_ms_gain: f32,
     /// Increment C (v0.1282): interior saturation of the built bodies, 0..1.
@@ -315,23 +303,6 @@ impl Default for WorldDevArea {
             cloud_dev_field: false,
             cloud_dev_step_eco: 1.0,
             cloud_dev_light: true,
-            cloud_dev_profile_knob: 0,
-            cloud_dev_top_bound: false,
-            // 1.8 (was 1.0), operator 2026-09-25: clouds "still kind of gray
-            // while in high orbit". The unit gain was chosen because it matched
-            // the Low tier's cloud-to-terrain ratio (1.07 against 1.08), but the
-            // Low tier is only another path, not a physical reference, so
-            // matching it proved consistency and nothing about brightness. The
-            // physical reference is reflectance: a thick sunlit cloud about 0.8,
-            // desert sand 0.35-0.4, so thick cloud should be roughly twice the
-            // sand in linear light, which in this tonemap is about 215-225
-            // against sand near 180 (the 2026-09-25 fidelity review's estimate).
-            // Measured on approach-2000-ms* (Sahara, 2000 km, noon, High), thick
-            // cloud p50 / p90 against sand 181: gain 1.0 199 / 219, 1.6 213 /
-            // 226, 1.8 223 / 232, 2.2 221 / 232 (the ms arms leave the cloud
-            // clock free, so sweeps differ slightly). 1.8 sits in the target;
-            // at 2.2 the surface texture starts to wash out, and at 55 km
-            // (deck-55-oblique-ms18) 1.8 keeps the cauliflower texture intact.
             cloud_dev_ms_gain: 1.8,
             cloud_dev_int_sat: 0.0,
             cloud_dev_res_div: 4,

@@ -88,7 +88,7 @@ data folder. The MCP pairs "portable" with its own switch for the same reason.
 | `record_request`, `record_cancel` | reads: records the window to a video file |
 | `screenshot_request` | reads: a picture of the window, or an offscreen render |
 | `remote_players_request` | reads: the player, the other people near them and where, the home's systems |
-| `cloudmap_request`, `cloud_profile_dump_request`, `door_points_request` | reads: dev dumps that reveal nothing personal |
+| `door_points_request` | reads: a dev dump that reveals nothing personal |
 
 The readers are gated with the actors because a window screenshot or a recording shows the person's
 pages as they are (their messages, the Wallet, the recovery phrase on its backup card), the recorder
@@ -117,8 +117,6 @@ offer it.
 | `autopilot_request.json` | `ipc::poll_autopilot_request` | 30 | `autopilot_done.json` (zero-click world entry) | no (`game_boot` enters through the rig) |
 | `remote_players_request.json` | `ipc::poll_remote_players_request` | 30 | `remote_players_done.json`: the recorder's frames (the player, other players, the home's systems) | `game_player_state`, `game_home_state`, `game_request` |
 | `door_points_request.json` | `ipc::poll_door_points_request` | 30 | `door_points_done.json` | `game_request` |
-| `cloudmap_request.json` | `ipc::poll_cloudmap_request` | 30 | `cloudmap_done.json` and the map image | `game_request` |
-| `cloud_profile_dump_request.json` | `ipc::poll_cloud_profile_dump_request` | 30 | `cloud_profile_done.json` | `game_request` |
 | `screen_request.json` | `ipc::poll_screen_request` | 30, completed after the screens draw | `screen_done.json` ([in-world-screens.md](in-world-screens.md)) | no |
 | `ui_request.json` | `ipc::poll_ui_request` | 30, answered after the frame | `ui_request_done.json`: synthetic pointer events, the F10 and Escape rules and photo mode, on the main egui context | no |
 | `same_picture_request.json` | `same_picture::poll` | 37 `frame_tail`, one direction a frame until done | `same_picture_done.json`: one moment drawn seven ways within one frame, held against each other byte for byte (`just same-picture`); the first pictures that differ lie beside it | no |

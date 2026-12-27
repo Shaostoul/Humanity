@@ -360,6 +360,17 @@ impl Renderer {
         }
     }
 
+    /// The air over a planet for its clouds (type 15, `clouds::air_rows`), in the second and third row of the finish a cloud has none of.
+    pub fn update_material_air(&mut self, idx: usize, rows: [[f32; 4]; 2]) {
+        let Some(mat) = self.materials.get_mut(idx) else { return };
+        let held = &mut mat.finish[1..3]; // text-cut-ok: two rows of numbers
+        if *held != rows {
+            held.copy_from_slice(&rows);
+            let at = std::mem::offset_of!(super::pipeline::MaterialUniforms, finish) + std::mem::size_of_val(&rows[0]);
+            self.queue.write_buffer(&mat.buffer, at as u64, bytemuck::bytes_of(&rows));
+        }
+    }
+
     fn write_finish(&mut self, idx: usize) {
         let packed = self.surface_finishes.packed(idx);
         let Some(mat) = self.materials.get_mut(idx) else { return };

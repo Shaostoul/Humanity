@@ -2,14 +2,14 @@
 //
 // From hundreds of kilometres most clouds are smaller than a pixel or two. What is seen then is how thick the cover is from place to place: veils,
 // bands and swirls, thin at their edges. Marching the clouds' noise from there showed its largest cells instead, white balls 45 km
-// wide with hard edges (2026-12-26). So from 170 km on the cover is worked out for one place a ray and lit as the thin sheet it
+// wide with hard edges (2026-12-26). So from 100 km on the cover is worked out for one place a ray and lit as the thin sheet it
 // is; from there down to 50 km it gives way to the march. Both read one weather (`cloud_weather_wound`), so nothing moves on the way down.
 // Published methods: curl noise (Bridson, Hourihan and Nordenstam 2007) and the two-stream law of how much a cloud sends back.
 // The drawing was tried out on the processor first; twins of the flow: clouds::cloud_flow.
 
 // Kilometres from the eye to the clouds: from the first on, the far view comes in, and from the second on it is alone.
-const CLOUD_FAR_FROM_KM: f32 = 50.0;
-const CLOUD_FAR_ALONE_KM: f32 = 170.0;
+const CLOUD_FAR_FROM_KM: f32 = 30.0;
+const CLOUD_FAR_ALONE_KM: f32 = 100.0;
 // How thick the cover is where the weather is even, and how fast that grows with the weather, in optical depth.
 const CLOUD_FAR_TAU: f32 = 6.0;
 const CLOUD_FAR_GROWS: f32 = 1.2;
@@ -21,8 +21,6 @@ const CLOUD_FAR_CLUMPS_KM: f32 = 0.45;
 const CLOUD_FAR_CLUMP: vec2<f32> = vec2<f32>(-1.9, 3.3);
 // Of light that has gone through one unit of optical depth many times over, the share that turns back: 0.75 (1 - g), g = 0.85.
 const CLOUD_FAR_TURNS: f32 = 0.1125;
-// The way of the Sun's light through the air over the clouds, straight down: optical depth in red, green and blue.
-const CLOUD_FAR_AIR: vec3<f32> = vec3<f32>(0.018, 0.036, 0.080);
 
 struct CloudFar {
     // How thick the cover is, in optical depth, and how high its top stands over the clouds' lowest place, in km.
@@ -109,9 +107,9 @@ fn cloud_far_look(dir: vec3<f32>, mu: f32, t: f32, seed: f32, coverage: f32, foo
     // The tops stand kilometres over the ground: the Sun leaves them a little later.
     let level = 0.5 * (up + 0.02 + sqrt((up + 0.02) * (up + 0.02) + 0.0016));
     let faces = clamp(level + lean, 0.35 * level, 1.5 * level);
-    let air = exp(-CLOUD_FAR_AIR / (max(up, 0.0) + 0.03));
-    let sun_energy = layer_sun_energy();
-    let light = sun_energy * air * (0.3183 * faces) + vec3<f32>(CLOUD_NIGHT_FLOOR * camera.exposure.y);
+    // The Sun's light as it arrives at the tops (cloud_sun_at, 40-clouds.wgsl).
+    let own = layer_sun_energy() * cloud_sun_at(dir * (material.params2.x + here.top_km / planet_km) * planet_km * g_cloud_upkm, sun_local);
+    let light = own * (0.3183 * faces) + vec3<f32>(CLOUD_NIGHT_FLOOR * camera.exposure.y);
     return vec4<f32>(material.base_color.rgb * light, a);
 }
 

@@ -16,12 +16,6 @@
 // altitude the shell's direct-march fragment path still draws, where the
 // hardware depth test is geometrically sound (the camera is outside the
 // shell, near-side fragments sit in front of terrain).
-//
-// LOCKSTEP: the Lambert map decode/encode and the PLANET-FIXED SNAPPED
-// basis here must stay byte-for-math identical with
-// assets/shaders/pbr/40-clouds.wgsl (cloud_map_up / cloud_map_tangents /
-// cloud_map_encode). The shell shader reads the planet frame from its
-// object uniform; this pass gets the same frame through `basis_*` below.
 
 struct CloudCompositeUniforms {
     // Camera ray basis (world/render frame).

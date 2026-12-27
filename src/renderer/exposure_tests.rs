@@ -123,6 +123,21 @@ fn the_light_round_the_eye_is_the_rooms_or_the_skys() {
     near(Falls { sky: None, ..open }.whole(read), Vec3::X);
 }
 
+/// THE EVENING STAYS GOLDEN: with the Sun two degrees up an eye takes the sky's light for white and not the Sun's orange, and by day
+/// all is as it was. The Sun's colour there: cloud_sun_tests.rs; the sky's light, about 1,800 lux.
+#[test]
+fn a_setting_sun_is_not_taken_for_white() {
+    let sun = Vec3::new(0.30, 0.10, 0.01) * (0.5 * 128_000.0 / LUX_PER_UNIT / std::f32::consts::PI);
+    let sky = Vec3::new(0.9, 1.0, 1.25) * (1_800.0 / LUX_PER_UNIT / std::f32::consts::PI);
+    let up = Vec3::new(0.6, 0.0, 0.8);
+    let at = |degrees: f32| up * degrees.to_radians().sin() + Vec3::Y * degrees.to_radians().cos();
+    let redder = |share: f32| { let c = sun * share + sky; c.x / c.z };
+    assert!(redder(1.0) > 5.0, "counted whole the light is orange: {}", redder(1.0));
+    let low = redder(on_level_ground(up, at(2.0) * 7.0));
+    assert!((0.7..2.0).contains(&low), "an eye's white holds {low} times as much red as blue");
+    assert_eq!([at(-3.0), at(30.1), at(90.0)].map(|s| on_level_ground(up, s)), [0.0, 1.0, 1.0], "set, and by day");
+}
+
 /// A STREET AT NIGHT IS SEEN BY ITS LAMPS, wherever between them you stand and however you hold your head; with no lamp
 /// about, by the night's own amber. Seen red 2026-12-25 with the light counted at the eye alone: 18 m before the first lamp it
 /// held 0.033 of blue, the night's.

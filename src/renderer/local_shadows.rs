@@ -44,6 +44,7 @@
 use super::hand_in::TakesWork;
 use super::exposure::curve::LUX_PER_UNIT;
 use super::light::{falloff, luminance, RoomLight};
+use super::plainer_shapes::Shape;
 use super::*;
 use glam::Vec4;
 
@@ -123,6 +124,10 @@ pub struct ShadowLevel {
     /// A lamp's shadows are drawn out to where its light has dropped to this many lux (`shadow_reach`).
     #[serde(default = "least_lux")]
     pub least_lux: f32,
+    /// A plant casts with its plainer shape where a map's points are this far apart, metres (renderer/plainer_shapes.rs, 2026-12-26;
+    /// 0 = never).
+    #[serde(default)]
+    pub coarse_from_m: f32,
     /// How many of the lamps nearest you keep a small map each, in a second layer of the atlas (0 = none, and no
     /// second layer; renderer/kept_lamps.rs, 2026-12-23), how many of those may be drawn again each frame, and the
     /// lux their shadows are drawn down to.
@@ -240,6 +245,7 @@ fn built_in_level() -> ShadowLevel {
         face: 512,
         face_min: 128,
         least_lux: least_lux(),
+        coarse_from_m: 0.02,
         kept_lights: 160,
         kept_redraw: 4,
         kept_least_lux: 0.1,
@@ -874,6 +880,15 @@ struct Caster {
     /// A middle-tier body's region drawn from the shadow pool (renderer/shadow_pool.rs): its batch
     /// of its own (its range of the pool, its region of the body's indices), never shared by mesh.
     pool: Option<shadow_gpu::CullBatch>,
+    /// Which of a thing's two shapes it is, for one that has a plainer (renderer/plainer_shapes.rs).
+    shape: Option<Shape>,
+}
+
+impl Caster {
+    /// Whether it is this shape of its thing that casts into a view (`Shape::casts`).
+    fn casts(&self, lamp: Option<Vec3>, texel_m: f32) -> bool {
+        self.shape.map_or(true, |s| s.casts(lamp, texel_m))
+    }
 }
 
 /// A GPU-driven caster's place this frame (`Caster::gpu`).
@@ -1101,6 +1116,8 @@ pub struct LocalShadows {
     /// Showcase pin `sun_steps` "0": the Sun's shadows of people and furniture end with the near view, as before
     /// 2026-12-23.
     pub steps_off: bool,
+    /// What has a plainer shape for a coarse map (renderer/plainer_shapes.rs).
+    pub plainer: super::plainer_shapes::PlainerShapes,
     /// The heads near you this frame, which may each have a view of their own.
     pub heads: head_shade::Heads,
     /// Settings > Graphics > Room light shadows: the level id (data/gui/shadow_levels.json), set each
@@ -1217,6 +1234,7 @@ impl LocalShadows {
             pin: None,
             near_pin: None,
             steps_off: false,
+            plainer: Default::default(),
             heads: Default::default(),
             level: DEFAULT_LEVEL.to_string(),
             twin_off: false,
@@ -1522,9 +1540,17 @@ impl Renderer {
         // met (source k + 1 is `gpu_sources[k]`; source 0 is the arena).
         let mut gpu_sets: Vec<shadow_gpu::DrawSet> = Vec::new();
         let mut gpu_sources: Vec<(wgpu::Buffer, wgpu::Buffer)> = Vec::new();
+        // From where on a plainer shape casts, and how far apart the points of each picked lamp's map are at the least, for every metre.
+        let coarse_from = self.local_shadows.plainer.pin.unwrap_or(level.coarse_from_m);
+        let points: Vec<f32> = picked.iter().enumerate().map(|(rank, &li)| {
+            let res = face_for_rank(rank, level.face, level.face_min);
+            let wide = if lights[li].cos_outer > -1.0 { lights[li].cos_outer.clamp(0.0, 1.0).acos().tan().min(1.0) } else { 1.0 };
+            2.0 * wide * face_tan_half(res, margin_of(res)) / res as f32
+        }).collect();
         for &(list, off, kind) in lists {
-            for o in list.iter() {
-                let Some(mesh) = self.meshes.get(o.mesh) else { continue };
+            let plainer = &self.local_shadows.plainer;
+            for (o, (mesh_at, material_at, shape)) in list.iter().flat_map(move |o| plainer.shapes(o, off, coarse_from).map(move |s| (o, s))) {
+                let Some(mesh) = self.meshes.get(mesh_at) else { continue };
                 if mesh.index_count == 0 {
                     continue;
                 }
@@ -1549,7 +1575,16 @@ impl Renderer {
                 if !in_sun && !in_wide && !in_light && !in_kept {
                     continue;
                 }
-                let Some(mat) = self.materials.get(o.material) else { continue };
+                // As fine as it is only where a map is fine enough to show it.
+                if let Some(fine) = shape.filter(|s| !s.plain) {
+                    let flat = if heads.is_empty() { sun_texel } else { 0.0 };
+                    let wide = steps.iter().chain(&ship).fold(WIDE_LEAST_M, |least, s| least.min(s.least_m()));
+                    let in_lamps = || picked.iter().zip(&points).any(|(&li, &p)| fine.casts(Some(lights[li].pos), p)) || fresh.iter().any(|f| fine.casts(Some(f.pos), kept_lamps::Fresh::texel_m()));
+                    if !(in_sun && fine.casts(None, flat) || in_wide && fine.casts(None, wide) || (in_light || in_kept) && in_lamps()) {
+                        continue;
+                    }
+                }
+                let Some(mat) = self.materials.get(material_at) else { continue };
                 // A see-through sheet (glass, frosted film) casts a PARTIAL shadow into the
                 // transmittance atlas (renderer/shadow_transmit.rs); anything else that is not opaque
                 // casts nothing. Showcase `partial_shadows` "0" leaves the sheets out (its red twin).
@@ -1567,8 +1602,7 @@ impl Renderer {
                 if !class.draws_opaque() || (sun_only && !is_plain(class)) {
                     continue;
                 }
-                let mut obj = o.clone();
-                obj.position = pos;
+                let obj = RenderObject { position: pos, mesh: mesh_at, material: material_at, ..o.clone() };
                 let cutout = partial.is_none() && mat.casts_cutout_shadow();
                 let fast = partial.is_none() && !self.local_shadows.fast_off && takes_fast_path(mat.material_type, cutout);
                 // Card hair that does not sway: alpha-tested by the GPU-driven cutout sets.
@@ -1588,9 +1622,9 @@ impl Renderer {
                 let kind = if partial.is_some() {
                     more.then_some(shadow_gpu::SetKind::Sheet)
                 } else if gpu_cut {
-                    more.then_some(shadow_gpu::SetKind::Cutout(o.material))
+                    more.then_some(shadow_gpu::SetKind::Cutout(material_at))
                 } else if sway {
-                    (more && !self.local_shadows.sway_off).then_some(shadow_gpu::SetKind::Sway(o.material))
+                    (more && !self.local_shadows.sway_off).then_some(shadow_gpu::SetKind::Sway(material_at))
                 } else if fast {
                     (more || !skinned).then_some(shadow_gpu::SetKind::Plain)
                 } else {
@@ -1609,8 +1643,8 @@ impl Renderer {
                             }
                         }
                     } else {
-                        let serial = self.mesh_serials.get(o.mesh);
-                        (shadow_gpu::arena_eligible(mesh) && self.local_shadows.gpu.place(&self.device, o.mesh, serial, mesh).is_some()).then_some(0)
+                        let serial = self.mesh_serials.get(mesh_at);
+                        (shadow_gpu::arena_eligible(mesh) && self.local_shadows.gpu.place(&self.device, mesh_at, serial, mesh).is_some()).then_some(0)
                     };
                     let set = source.and_then(|source| {
                         let ds = shadow_gpu::DrawSet { kind, source };
@@ -1636,7 +1670,7 @@ impl Renderer {
                 if gpu_on && gpu.is_none() && fast {
                     fast_left += 1;
                 }
-                casters.push(Caster { obj, centre, radius, cutout, fast, sun_only, model, gpu, partial, pool: None });
+                casters.push(Caster { obj, centre, radius, cutout, fast, sun_only, model, gpu, partial, pool: None, shape });
                 if casters.len() >= MAX_OBJECTS {
                     break;
                 }
@@ -1755,12 +1789,12 @@ impl Renderer {
                 match c.gpu {
                     Some(p) if mask & (1 << p.set) != 0 => {}
                     Some(p) => {
-                        if sun_keeps(planes, least, c.centre, c.radius) {
+                        if c.casts(None, least) && sun_keeps(planes, least, c.centre, c.radius) {
                             mask |= 1 << p.set;
                         }
                     }
                     None => {
-                        if sun_keeps(planes, least, c.centre, c.radius) {
+                        if c.casts(None, least) && sun_keeps(planes, least, c.centre, c.radius) {
                             list.push(i as u32);
                         }
                     }
@@ -1876,6 +1910,9 @@ impl Renderer {
                                     continue;
                                 }
                             }
+                            if !c.casts(Some(l.pos), texel_m) {
+                                continue;
+                            }
                             // Only a caster whose shadow can fall on something in view (the filter's
                             // few texels of spread as the pad).
                             match (face_test(&planes, &cam_planes, l.pos, reaches[k], texel_m, margin, cull_off, c.centre, c.radius), c.gpu) {
@@ -1987,7 +2024,7 @@ impl Renderer {
                 let (mut list, mut mask) = (Vec::new(), 0u64);
                 for &i in &near {
                     let c = &casters[i as usize];
-                    if c.gpu.is_some_and(|p| mask & (1 << p.set) != 0) || face_test(&planes, &cam_planes, f.pos, f.reach, kept_lamps::Fresh::texel_m(), margin, true, c.centre, c.radius) != FaceTest::Kept {
+                    if c.gpu.is_some_and(|p| mask & (1 << p.set) != 0) || !c.casts(Some(f.pos), kept_lamps::Fresh::texel_m()) || face_test(&planes, &cam_planes, f.pos, f.reach, kept_lamps::Fresh::texel_m(), margin, true, c.centre, c.radius) != FaceTest::Kept {
                         continue;
                     }
                     match c.gpu {
@@ -2076,6 +2113,28 @@ impl Renderer {
             })
             .collect();
         self.local_shadows.fast.upload(&self.device, &self.queue, &fast_views, &instances);
+        if super::triangles::asked(super::triangles::SHADOWS) {
+            let mut sum = super::triangles::Tally::default();
+            for &k in &drawn {
+                let v = &views[k];
+                let kind = match k {
+                    _ if k >= kept_from => "kept maps",
+                    _ if k >= sun_views => "lamps",
+                    _ if k < past_near.start => "near Sun",
+                    _ => "wide Sun",
+                };
+                for c in &casters {
+                    let kept = if v.ortho { sun_keeps(&view_planes[k], view_least[k], c.centre, c.radius) } else { !c.sun_only && face_keeps(&view_planes[k], &cam_planes, v.origin, v.range, v.texel_m, margin, cull_off || k >= kept_from, c.centre, c.radius) };
+                    let of = self.materials.get(c.obj.material).map_or(0.0, |m| m.material_type);
+                    let n = c.pool.map_or_else(|| self.meshes.get(c.obj.mesh).map_or(0, |m| m.index_count), |b| b.index_count) as u64 / 3;
+                    let one = if v.ortho { c.casts(None, view_least[k]) } else { c.casts(Some(v.origin), v.texel_m) };
+                    if kept && one && n > 0 {
+                        sum.add(&format!("{kind} type {of}"), format!("mesh {} (type {of}, {:.1} m)", c.obj.mesh, c.radius), n);
+                    }
+                }
+            }
+            log::info!("[Triangles] {} shadow maps: {}", drawn.len(), sum.said());
+        }
         // The GPU-driven casters: every plain caster in the arena once, every drawn view that has
         // one, and the instance buffer sized for every candidate pair (a face's casters within its
         // light's reach, every caster for the sun tile), so the cull can never run past it.
@@ -2101,7 +2160,7 @@ impl Renderer {
                     }
                 }
             }
-            let cull_casters: Vec<shadow_gpu::CullCaster> = casters.iter().filter_map(|c| c.gpu.map(|p| shadow_gpu::CullCaster::new(c.model, c.centre, c.radius, p.batch, c.sun_only).with_extra(p.extra))).collect();
+            let cull_casters: Vec<shadow_gpu::CullCaster> = casters.iter().filter_map(|c| c.gpu.map(|p| shadow_gpu::CullCaster::new(c.model, c.centre, c.radius, p.batch, c.sun_only).with_extra(p.extra).with_shape(c.shape))).collect();
             let params = shadow_gpu::CullParams { cam: cam_planes.map(|p| p.to_array()), cull_off: u32::from(cull_off), margin, ..Default::default() };
             self.local_shadows.gpu.upload(&self.device, &self.queue, params, &cull_views, &cull_casters, &batches, gpu_sets.len() as u32, bound, humanity_core::reuse::enabled());
             // The sway sets' wind and clock: the per-draw loop's view uniform's own (`lit_uniform`).

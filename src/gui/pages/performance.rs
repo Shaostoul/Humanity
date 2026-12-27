@@ -587,7 +587,7 @@ mod tests {
         ),
         (
             "vram.patch_arena_reserved",
-            "the arena's up-front reservation, shown in the VRAM footer, not a slice \
+            "what the arena's buffers have grown to, shown in the VRAM footer, not a slice \
              (vram.patch_arena is the slice)",
         ),
         (

@@ -114,15 +114,13 @@ pub const GPU_IDS_WITHOUT_CPU_TWIN: &[&str] = &[
     "gpu.shadow",
     "gpu.sky_view",
     // The whole cloud deck is encoded inside `render_celestial_onto`, under
-    // `cpu.celestial`; its five (plus two calibration) passes have no
+    // `cpu.celestial`; its five passes have no
     // per-pass CPU twin.
     "gpu.cloud_light",
     "gpu.cloud_shade",
     "gpu.cloud_screen",
     "gpu.cloud_resolve",
     "gpu.cloud_composite",
-    "gpu.cloud_profile",
-    "gpu.cloud_profile_calib",
     // The fullscreen emission pass (the aurora above the cloud deck), also
     // encoded inside `render_celestial_onto` with no per-pass CPU twin.
     "gpu.aurora",

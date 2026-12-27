@@ -137,8 +137,8 @@ sun is released to the full colour (`released_camera_sun`).
   (`key_lights::fog_share`).
 - **Light shafts**: `godrays.rs` (v0.895) marches the depth buffer toward the Sun after the
   celestial pass. Setting: "Light shafts" (0 turns the pass off).
-- **Clouds** are their own system: [clouds-depth.md](clouds-depth.md),
-  [cloud-far-rung.md](cloud-far-rung.md), [cloud-sun-shadow-cache.md](cloud-sun-shadow-cache.md).
+- **Clouds** are their own system: [clouds.md](clouds.md), [clouds-depth.md](clouds-depth.md),
+  [cloud-sun-shadow-cache.md](cloud-sun-shadow-cache.md).
 
 ### 2.4 The Sun
 

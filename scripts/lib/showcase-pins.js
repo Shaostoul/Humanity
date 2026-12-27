@@ -55,7 +55,6 @@ const STICKY_PIN_RESETS = Object.freeze({
   // to is `stickyResets`.
   cloud_quality: "high",
   cloud_res: "4",
-  cloud_profile: "0",
   cloud_cover: "auto",
   cloud_type: "auto",
   cloud_clock: "-1",
@@ -216,10 +215,14 @@ const STICKY_PIN_RESETS = Object.freeze({
   // A frame's work is shared between the cores (2026-12-25, humanity_core::cores): "1" does all of it on the main thread (the twin).
   one_core: "0",
   // The solid things' depth before anything is lit (2026-12-25, renderer/scene_share.rs): "1" all of them, "2" the large ones,
-  // "3" none, but what is solid is lit by the pipeline that leaves no dot out, as in the other two.
-  depth_first: "0",
+  // "3" none, but what is solid is lit by the pipeline that leaves no dot out, as in the other two; "0" none of it. "auto": "1".
+  depth_first: "auto",
   nearest: "0",
   by_kind: "0",
+  // Plants cast with their plainer shape into a coarse shadow map (2026-12-26, renderer/plainer_shapes.rs): "0" is the twin.
+  plainer_shapes: "auto",
+  // "1" makes the next picture say in the log whose the triangles are, once (renderer/triangles.rs).
+  triangles: "0",
   cores_off: "0",
   // Only what is in view is drawn (2026-12-25, renderer/in_view.rs): "1" sends everything (the twin).
   draw_unseen: "0",
@@ -316,7 +319,6 @@ function stickyResets(own) {
 // Diagnostic channels, also sticky, reset at the start of every vantage.
 const DIAG_RESETS = Object.freeze({
   map_diag: "0",
-  cloud_top_bound: "0",
   cloud_uniform_step: "0",
   cloud_step_m: "0",
 });

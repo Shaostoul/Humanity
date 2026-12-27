@@ -53,7 +53,7 @@
 //! twin, whose picture must equal this path's.
 
 use super::hand_in::TakesWork;
-use super::patch_arena::RangeAlloc;
+use super::patch_arena::{RangeAlloc, MOST_GROWN};
 use glam::{Vec3, Vec4};
 
 /// The shader (its own module, not the megashader: no `PSO_REGISTRY` row).
@@ -213,22 +213,31 @@ pub struct CullCaster {
     pub model: [f32; 16],
     /// xyz the sphere's centre in render space, w its radius (below 0 = unbounded).
     pub sphere: [f32; 4],
-    /// x the batch, y 1 for a celestial piece that casts into the near sun tile only.
+    /// x the batch, y 1 for a celestial piece that casts into the near sun tile only, z and w which of a thing's two shapes it is
+    /// and from where on the plainer casts (`plainer_shapes::Shape::told`).
     pub tag: [u32; 4],
     /// What the set's pipeline reads beside the matrix (`INSTANCE_BYTES`): zeros for a plain caster.
     pub extra: [f32; 4],
+    /// The middle of its thing and how far that reaches, for one of two shapes.
+    pub shape: [f32; 4],
 }
 
 impl CullCaster {
     /// A caster from the processor's form (an infinite radius is unbounded).
     pub fn new(model: [f32; 16], centre: Vec3, radius: f32, batch: u32, sun_only: bool) -> Self {
         let r = if radius.is_finite() { radius } else { -1.0 };
-        CullCaster { model, sphere: [centre.x, centre.y, centre.z, r], tag: [batch, u32::from(sun_only), 0, 0], extra: [0.0; 4] }
+        CullCaster { model, sphere: [centre.x, centre.y, centre.z, r], tag: [batch, u32::from(sun_only), 0, 0], extra: [0.0; 4], shape: [0.0; 4] }
     }
 
     /// The same, with what its set's pipeline reads beside the matrix.
     pub fn with_extra(mut self, extra: [f32; 4]) -> Self {
         self.extra = extra;
+        self
+    }
+
+    /// One of its thing's two shapes.
+    pub fn with_shape(mut self, shape: Option<super::plainer_shapes::Shape>) -> Self {
+        ([self.tag[2], self.tag[3]], self.shape) = super::plainer_shapes::Shape::told(shape);
         self
     }
 }
@@ -332,6 +341,12 @@ pub fn gpu_keeps(c: &CullCaster, v: &CullView, p: &CullParams) -> bool {
     let r = c.sphere[3];
     let o = Vec3::new(v.origin[0], v.origin[1], v.origin[2]);
     let texel_m = v.origin[3];
+    if c.tag[2] != 0 {
+        let s = super::plainer_shapes::Shape { middle: Vec3::new(c.shape[0], c.shape[1], c.shape[2]), reach: c.shape[3], from_m: f32::from_bits(c.tag[3]), plain: c.tag[2] == 2 };
+        if !s.casts((v.info[1] <= 0.5).then_some(o), texel_m) {
+            return false;
+        }
+    }
     let view_sphere_in = || r < 0.0 || v.planes.iter().all(|q| Vec3::new(q[0], q[1], q[2]).dot(centre) + q[3] >= -r);
     let big_enough = |ortho: bool| {
         if r < 0.0 {
@@ -456,8 +471,6 @@ pub struct ArenaBook {
 /// How many frames a mesh may cast nothing before a full arena lets go of it. More than a round of the lamps' kept maps, which asks
 /// for what stands round a lamp once in as many frames as there are maps (data/gui/shadow_levels.json `kept_lights`, 160).
 pub const IDLE_FRAMES: u32 = 300;
-/// The most either half grows by at once, bytes: while it grows, the old buffer and the new one both take the card's memory.
-const MOST_GROWN: u64 = 256 << 20;
 /// Past this many bytes in both halves it first lets go of all that this frame has not asked for, before it grows any more. What the
 /// town square and all round it cast fits in it.
 const ROOMY: u64 = 768 << 20;
@@ -578,15 +591,7 @@ impl ArenaBook {
     /// held 768 MB of video memory for 2,354 meshes. Returns the new caps, or None past `max` elements of
     /// either (the caller leaves that mesh on the old loop).
     pub fn grow_for(&mut self, vneed: u32, ineed: u32, max_v: u32, max_i: u32) -> Option<(u32, u32)> {
-        let grown = |a: &RangeAlloc, need: u32, max: u32, each: u64| {
-            if a.largest_free() >= need {
-                return Some(a.cap());
-            }
-            // The room past the old end is one free run, so the mesh fits there however the rest is broken up.
-            let least = a.cap().checked_add(need).filter(|&c| c <= max)?;
-            let step = (a.cap() / 2).min((MOST_GROWN / each) as u32);
-            Some(least.max(a.cap().saturating_add(step)).min(max))
-        };
+        let grown = |a: &RangeAlloc, need: u32, max: u32, each: u64| a.cap_for(need, max, (MOST_GROWN / each) as u32);
         let (v, i) = (grown(&self.valloc, vneed, max_v, VERTEX_BYTES)?, grown(&self.ialloc, ineed, max_i, 4)?);
         self.valloc.grow_to(v);
         self.ialloc.grow_to(i);

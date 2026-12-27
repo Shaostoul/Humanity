@@ -40,14 +40,40 @@ programs do not stretch; the scene pass is by the clock.
 **Corrected the same afternoon:** the times first written here for a picture were too long. They were the game's running average, which follows the
 last six or seven pictures, read in the moment the rig saved its screenshot; on Main Street and in the Commons the saving was in it (and
 in the main thread's own work: 8.3 and 7.2 ms, taken off above), in the garden and on the balcony some single pictures had frozen for 120 to
-240 ms, by what is not known. The new times are the running average from before each slow picture. The card's times are its own clock's.
+240 ms (by what: the next paragraph). The new times are the running average from before each slow picture. The card's times are its own clock's.
 Since then the cost file also says what a picture usually costs, over the last 120 without the slowest and the fastest tenth
 (`usual`, `crates/humanity-core/src/frame_costs/usual.rs`): read that one.
+
+**What the single frozen pictures were** (measured 2026-12-26, twelve half minutes at 20:00 in the garden, on Main Street and on the
+square, no other game or build open): pictures of 110 to 210 ms among the usual 38 to 60, 36 in all. 35 of them came within a second and a half of
+one of the measuring session's own small commands (a search, a text edit, a script started from the shell), though those moments were a third of the
+time; in the other two thirds, some three and a half minutes, there was one. Each such start has every core busy for about a tenth of a second, and a
+game booted by a script stands below normal priority, so it waits. So with nothing else on the PC the game does not freeze, and what
+someone sees freeze beside working sessions is their commands. Not measured:
+a game at normal priority, as the operator starts it, beside the same commands.
+
+**Measured 2026-12-26** (i7-8700K and RTX 4070, 2560x1387, everything at its best, five runs each, no other game or build open), one core and all of
+it sent against the cores and only what is in view; the solid things' depth did not go first yet:
+
+| Place | Main thread's own work, ms | The scene on the processor, ms | A picture, ms | Things sent |
+|---|---|---|---|---|
+| Commons, 20:00 | 48.4, now 29.5 | 11.8, now 4.6 | 58.5, now 52.0 | 1,388 of 3,510 |
+| Home 1's garden, 20:00 | 51.4, now 36.1 | 12.3, now 6.2 | 61.4, now 59.1 | 2,462 of 3,552 |
+| The garden looking back, 20:00 | 50.1, now 36.9 | 11.7, now 5.9 | 53.1, now 50.9 | 1,575 of 3,217 |
+| Main Street, 20:00 | 43.7, now 33.3 | 10.9, now 6.0 | 45.3, now 41.7 | 1,995 of 3,157 |
+| Town square, 20:00 | 53.0, now 36.4 | 12.5, now 6.5 | 57.7, now 57.8 | 2,214 of 3,488 |
+| Town square, noon | 53.6, now 40.1 | 11.5, now 5.8 | 55.4, now 54.1 | 2,309 of 3,584 |
+
+The pictures gained less than the main thread because the graphics card was the slower of the two (41 to 59 ms). Its hidden things
+stay unlit since that day (render-frame.md, row 11). The same moment drawn each way was the same picture byte for byte in 48 directions at all
+six places.
 
 The next largest parts of the processor's work on the balcony, by the clock: far trees 4.9, the ship with its far homes and lamp posts 3.8
 (`cpu.zone_view`, which was two things: choosing the ship's own patches, and placing what stands on its floors), people's movements 3.8,
 screens 3.4, lamp shadows 3.1. Since the same day what stands on the floors has times of its own, one after another: `cpu.standing.lawns` (walls'
-stones, pipes, lawns), `.homes`, `.posts` (lamp posts, fences, house numbers) and `.order`. Not measured yet.
+stones, pipes, lawns), `.homes`, `.posts` (lamp posts, fences, house numbers) and `.order`. On 2026-12-26 at 20:00, in home 1's garden and on the
+square: lawns 8.8 and 5.4 ms, homes 0.7 and 0.6, order 0.5 and 0.4, posts 0.1. The lawns' patches (`src/engine/lawns.rs` `groups`) are the next to
+be worked out on several cores, each area by itself.
 
 **Read these without adding them twice.** `cpu.zone_view` is inside `cpu.span.lists_home`, `cpu.standing.*` inside `cpu.span.world_passes`;
 `cpu.shadow_local` and `cpu.shadow_near` are inside `cpu.span.shadow_atlas`, which is a span of its own and
