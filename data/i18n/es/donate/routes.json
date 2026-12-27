@@ -1,0 +1,12 @@
+{
+  "words": {
+    "routes/0/kind": "Directo a quien mantiene el proyecto",
+    "routes/0/button": "Apoyar en Patreon",
+    "routes/0/goes_to": "Tu propina va a Shaostoul, quien mantiene el proyecto y la recibe de forma personal, así que no es deducible de impuestos."
+  },
+  "made_from": {
+    "routes/0/kind": "ed392f",
+    "routes/0/button": "3a843e",
+    "routes/0/goes_to": "c815a4"
+  }
+}
