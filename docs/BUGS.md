@@ -12706,7 +12706,23 @@ bent light of clear water, and at noon one sees what they are: beds of weed on t
 **Cause:** every sea was as clear as the open ocean, where a white disc is seen 40 m down. In Puget Sound's Main Basin it is typically about 6 m.
 **Mended:** `data/water/seas.ron` names murkier seas with the depth measured there; the water takes light accordingly and is green instead of blue
 (`sea_clearness.rs`, `sea_loss` in 92-clear-water.wgsl). Tests: `a_bay_is_murky_and_the_ocean_is_clear`, `the_shader_has_the_same_ocean`.
-**Not seen in the game yet.**
+**Seen in the game 2026-12-27, and it cures little here:** the picture at Silverdale changes by 2.7 of 255. The murk works (at 1 m of sight the bottom goes brown,
+and the same number written into the shader gives the same picture), but the bottom of the inlet lies 2 to 3 m down in the game, where water that shows a disc at 6 m
+rightly shows it. The depth is the map packs' (ETOPO, some 450 m between soundings, laid to zero at the shore). The hard edges are BUG-NEW-63.
+
+## BUG-NEW-63: the beds of weed in shallow water ended from one pixel to the next (FIXED 2026-12-27, found 2026-12-27)
+
+**Found** by sessions "Effects and street art" and "Play pages and map" from 50 m, 500 m and 1,200 m over Dyes Inlet: the same dark blocks everywhere, over bright sand.
+**Cause:** the pattern was made of pieces 16 m and 4 m wide that came round every 64 m, drawn as sharp from 1,200 m as from 20 m.
+**Mended:** `sea_weed` (92-clear-water.wgsl): meadows some 90 m wide, ragged near the eye; each size of the pattern goes to its middle as a pixel nears it, and an edge
+is never sharper than a pixel. Seen in the game 2026-12-27 from 500 m and 1,200 m, before and after in one running game; the water's time on the card stayed the same (1.7 to 3.1 ms).
+
+## BUG-NEW-64: a pale disc with a hard edge around a low Sun at 5 km (FIXED 2026-12-27, found 2026-12-27)
+
+**Found** by session "Light and surfaces" in the pictures for BUG-NEW-60, 23 degrees from the Sun all round.
+**Cause:** the light shafts (godrays.wgsl) were left out where they would add under 0.003 of a white screen, but not brought down to nothing there. The tone curve is
+steepest at its foot, so that little is a step of 3 to 4 of 255. In thick haze it drowned; up there the haze is thin.
+**Mended:** they run out to nothing at that edge. By calculation the step is gone; **not seen in the game yet** (this file is only read when the game starts).
 
 ## BUG-NEW-60: a low Sun filled the sky at 20 km with brown light (FIXED 2026-12-26, found 2026-12-26)
 
@@ -12715,7 +12731,7 @@ bent light of clear water, and at noon one sees what they are: beds of weed on t
 white at 240, 400, 600 and 680 dots from the Sun; `exp(-2.6 d)` gives 0.64, 0.47, 0.32, 0.28).
 **Mended:** their strength follows the haze above the eye (`godrays::haze_above`, each world's own): on the ground as before, under half at 1 km, next to nothing from
 5 km on. Test: `shafts_thin_out_with_the_haze`. Seen in the game 2026-12-27 with the air's height in place of the haze's: the ground the same, from 60 km a black
-sky over a blue rim, at 20 km still a little gray round the Sun, so it is the haze's now (**that step not seen yet**).
+sky over a blue rim, at 20 km still a little gray round the Sun, so it is the haze's now. Seen in the game 2026-12-27: at 5, 20 and 60 km a small Sun in a clear sky.
 
 ## BUG-NEW-59: the floor of a sea 1,400 m deep shone through (FIXED 2026-12-26, found 2026-12-26)
 
