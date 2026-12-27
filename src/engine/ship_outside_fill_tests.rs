@@ -85,11 +85,13 @@ fn ship_outside_is_made_once_for_a_ship_that_stands_still() {
     fill(&mut o, &mut made, &camera, 0.5 / 1400.0, &stand);
     assert!(std::mem::take(&mut o.changed) && made.is_some());
     let ([hoops, bars, petals, lamps], _) = o.drawn();
+    // At the foot of each of the 39 petals of armor stand four brackets, each on its sleeve, and two rams of four pieces; the 13 whose rams
+    // are hinged before the ring have an arm of steel under each.
     // Three still rings of 8 faces and a slot of 4 toward each drum beside them, and two drums of 11; under each of 39 leaves an axle, four
     // legs and one bar across, and under each of the 13 petals that stand off the ring an axle, six legs and two bars, the other 26 an
     // axle alone.
     assert_eq!((hoops, petals), (3 * 8 + 4 * 4 + 2 * 11, 39), "{bars} bars, {lamps} lamps");
-    assert_eq!(bars, 39 * 6 + 13 * 9 + 26);
+    assert_eq!(bars, 39 * 6 + 13 * 9 + 26 + 39 * (4 * 2 + 2 * 4) + 13 * 2);
     assert!((3500..5500).contains(&lamps), "{lamps} lamps");
     let told = o.told.expect("something to draw");
     assert!(bytemuck::cast_slice::<_, f32>(&[told]).iter().chain(bytemuck::cast_slice(&o.lines)).chain(bytemuck::cast_slice(&o.pieces)).all(|v| v.is_finite()));
@@ -177,9 +179,10 @@ fn snapshot_ship_outside() {
     let five = Vec3::new(0.966, 0.15, 0.21).normalize();
     // The eye, what it looks at, the lens, the way to the star, how much of it there is, how far the leaves are open and the armor is
     // shut, what light is multiplied by.
-    // A place at an open petal of armor that points to the ship's side: so far along it, from edge to edge, metres off its inner face.
+    // A place at the open petal of a row of armor that points to the ship's side: so far along it, from edge to edge, metres off its inner face.
+    // The first row lies widest open, the last stands nearest to whoever comes from the bow.
     let (bow, ahead) = (ship.still_rings(parts.ring.gap_m)[0], Vec3::new(-0.7, 0.5, 0.5).normalize());
-    let armor = |along: f64, across: f64, inward: f64| (parts.armor.point(0, 3, along, across, 0.0, inward) + DVec3::X * bow).as_vec3();
+    let armor = |row: usize, along: f64, across: f64, inward: f64| (z_up().turn * (parts.armor.point(row, 6, along, across, 0.0, inward) + DVec3::X * bow)).as_vec3();
     let views = [
         (Vec3::new(-7000.0, 2600.0, 8500.0), Vec3::new(1500.0, 0.0, 0.0), 55.0, behind, 1.0, (1.0, 0.0), 1.0),
         (Vec3::new(-7000.0, 2600.0, 8500.0), Vec3::new(1500.0, 0.0, 0.0), 55.0, behind, 0.0, (1.0, 0.0), 2500.0),
@@ -201,12 +204,12 @@ fn snapshot_ship_outside() {
         (hull(940.0, 60.0, 40.0), hull(990.0, 0.0, 0.0), 60.0, abeam, 0.0, (1.0, 0.0), 2500.0),
         (hull(2560.0, 260.0, 160.0), hull(2730.0, 0.0, 0.0), 60.0, abeam, 0.0, (1.0, 0.0), 2500.0),
         // THE ARMOR from the bow, by day and by night: its hinges and rams, the girders and the sign, its edge from a few steps; and its outer side.
-        (armor(0.10, 0.7, 330.0), armor(0.02, 0.0, 0.0), 60.0, ahead, 1.0, (1.0, 0.0), 1.0),
-        (armor(0.10, 0.7, 330.0), armor(0.02, 0.0, 0.0), 60.0, ahead, 0.0, (1.0, 0.0), 2500.0),
-        (armor(0.62, 0.9, 900.0), armor(0.46, 0.0, 0.0), 60.0, ahead, 1.0, (1.0, 0.0), 1.0),
-        (armor(0.62, 0.9, 900.0), armor(0.46, 0.0, 0.0), 60.0, ahead, 0.0, (1.0, 0.0), 2500.0),
-        (armor(0.374, 1.0, 14.0) + Vec3::new(0.0, 9.0, 0.0), armor(0.37, 0.992, 3.0), 60.0, ahead, 1.0, (1.0, 0.0), 1.0),
-        (armor(0.60, 0.8, -900.0), armor(0.46, 0.0, 0.0), 60.0, abeam, 1.0, (1.0, 0.0), 1.0),
+        (armor(2, 0.10, 0.7, 330.0), armor(2, 0.02, 0.0, 0.0), 60.0, ahead, 1.0, (1.0, 0.0), 1.0),
+        (armor(2, 0.10, 0.7, 330.0), armor(2, 0.02, 0.0, 0.0), 60.0, ahead, 0.0, (1.0, 0.0), 2500.0),
+        (armor(2, 0.62, 0.9, 900.0), armor(2, 0.46, 0.0, 0.0), 60.0, ahead, 1.0, (1.0, 0.0), 1.0),
+        (armor(2, 0.62, 0.9, 900.0), armor(2, 0.46, 0.0, 0.0), 60.0, ahead, 0.0, (1.0, 0.0), 2500.0),
+        (armor(2, 0.378, 1.036, 16.0), armor(2, 0.37, 1.0, 5.0), 60.0, ahead, 1.0, (1.0, 0.0), 1.0),
+        (armor(0, 0.60, 0.8, -900.0), armor(0, 0.46, 0.0, 0.0), 60.0, abeam, 1.0, (1.0, 0.0), 1.0),
         // A drum from two and a half kilometres, by day (no square brighter than the next) and by night (small lights on dark steel).
         (Vec3::new(600.0, 1900.0, 4400.0), Vec3::new(1900.0, 300.0, 1900.0), 65.0, abeam, 1.0, (1.0, 0.0), 1.0),
         (Vec3::new(600.0, 1900.0, 4400.0), Vec3::new(1900.0, 300.0, 1900.0), 65.0, abeam, 0.0, (1.0, 0.0), 2500.0),

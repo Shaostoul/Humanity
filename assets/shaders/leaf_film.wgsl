@@ -146,7 +146,8 @@ fn bare_of(s: Seen, f: Film, right: vec2<f32>, up: vec2<f32>) -> Bare {
     b.number = 0.0;
     if (dot(p, p) < 5.0) {
         let away = number_edge(vec2<f32>(dot(p, right), dot(p, up)), u32(leaf) + 1u);
-        let cloth = within(away - 0.13, f.foot / tall);
+        // From afar the cloth is two and a half pixels wide round it, so that it still stands out.
+        let cloth = within(away - clamp(2.5 * f.foot / tall, 0.13, 0.30), f.foot / tall);
         b.number = within(away, f.foot / tall);
         b.carbon = max(b.carbon, cloth);
         b.metal = mix(b.metal, 0.0, cloth);

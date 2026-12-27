@@ -71,7 +71,8 @@ fn every_shader_the_game_builds_is_right_after_its_switches_are_filled_in() {
     for path in &shaders {
         let name = path.file_name().expect("a file has a name").to_string_lossy();
         // One that no code names is built by nobody.
-        if !code.contains(&*name) {
+        // (`ship_metal.wgsl` is not `metal.wgsl`.)
+        if !code.match_indices(&*name).any(|(at, _)| !code[..at].ends_with(|c: char| c.is_alphanumeric() || c == '_')) {
             continue;
         }
         let text = std::fs::read_to_string(path).expect("a shader file reads").replace("\r\n", "\n");
