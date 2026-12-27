@@ -77,7 +77,7 @@ pub(crate) struct Photo {
 }
 
 /// Whether a picture can be taken: in the world, on your own feet, with nothing else over it.
-fn possible(state: &EngineState) -> bool {
+pub(crate) fn possible(state: &EngineState) -> bool {
     let g = &state.gui_state;
     state.world_loaded
         && g.shell.active_page == GuiPage::None
@@ -90,7 +90,7 @@ fn possible(state: &EngineState) -> bool {
 }
 
 fn enter(state: &mut EngineState) {
-    if state.photo.is_some() || !possible(state) {
+    if state.photo.is_some() || state.astral.is_some() || !possible(state) {
         return;
     }
     let tuning = Tuning::read();
@@ -196,19 +196,31 @@ pub(crate) fn eye_dt(state: &EngineState) -> f32 {
     if state.photo.is_some() { state.clock.raw_dt.min(0.1) } else { state.clock.dt }
 }
 
-/// Move the view: `keys` over `dt` seconds, `turn` radians, on the leash. `eye_height` is the eye's over the feet.
-fn fly(camera: &mut Camera, keys: &PhotoKeys, dt: f32, t: &Tuning, eye_height: f32) {
-    let Some(mut view) = camera.photo else { return };
+/// Turn the view as the mouse asked.
+pub(crate) fn turned(camera: &mut Camera, keys: &PhotoKeys) {
     // The nearer the lens, the slower a hand turns it: as far on the screen for every lens.
     let near = (camera.fov_degrees / 75.0).min(1.0);
-    view.yaw += keys.turn.0 * near;
-    view.pitch = (view.pitch + keys.turn.1 * near).clamp(-1.55, 1.55);
-    camera.photo = Some(view);
+    if let Some(view) = &mut camera.photo {
+        view.yaw += keys.turn.0 * near;
+        view.pitch = (view.pitch + keys.turn.1 * near).clamp(-1.55, 1.55);
+    }
+}
+
+/// The way the keys held ask the view to go, one metre long, or nothing.
+pub(crate) fn wish(camera: &Camera, keys: &PhotoKeys) -> Vec3 {
     let ahead = camera.view_dir();
     let up = camera.up.normalize_or(Vec3::Y);
     let right = ahead.cross(up).normalize_or_zero();
     let way = ahead * keys.along(keys.forward, keys.back) + right * keys.along(keys.right, keys.left) + up * keys.along(keys.up, keys.down);
-    let mut at = view.offset + way.normalize_or_zero() * t.speed_mps * if keys.fast { t.fast } else { 1.0 } * dt;
+    way.normalize_or_zero()
+}
+
+/// Move the view: `keys` over `dt` seconds, `turn` radians, on the leash. `eye_height` is the eye's over the feet.
+fn fly(camera: &mut Camera, keys: &PhotoKeys, dt: f32, t: &Tuning, eye_height: f32) {
+    turned(camera, keys);
+    let Some(view) = camera.photo else { return };
+    let up = camera.up.normalize_or(Vec3::Y);
+    let mut at = view.offset + wish(camera, keys) * t.speed_mps * if keys.fast { t.fast } else { 1.0 } * dt;
     at = at.clamp_length_max(t.leash_m);
     let low = at.dot(up) + eye_height - LEAST_HEIGHT_M;
     if low < 0.0 {
@@ -217,8 +229,9 @@ fn fly(camera: &mut Camera, keys: &PhotoKeys, dt: f32, t: &Tuning, eye_height: f
     camera.photo = Some(PhotoView { offset: at, ..view });
 }
 
-/// Once a frame, after the world has moved and before anything is drawn: where the picture is taken from.
+/// Once a frame, after the world has moved and before anything is drawn: where the picture is seen from, if not from the body.
 pub(crate) fn run(state: &mut EngineState) {
+    crate::engine::astral::run(state);
     // On the way down to the Earth, by the flight.
     crate::engine::flights::over_ground(state);
     if std::mem::take(&mut state.gui_state.world.photo.asked) {
@@ -229,7 +242,8 @@ pub(crate) fn run(state: &mut EngineState) {
     }
     let dt = eye_dt(state);
     let height = state.controller.eye_height();
-    let (Some(photo), Some(keys)) = (&state.photo, state.controller.take_photo_keys()) else { return };
+    let Some(photo) = &state.photo else { return };
+    let Some(keys) = state.controller.take_photo_keys() else { return };
     let p = &mut state.gui_state.world.photo;
     p.alone = !state.gui_state.world_people.copresence_active;
     // A notch of the wheel is a tenth longer.
@@ -246,11 +260,12 @@ pub(crate) fn run(state: &mut EngineState) {
     r.camera_blur.photo = Some(PhotoLens { f_number: p.f_number, focus_m: if p.focus_by_hand { p.focus_m } else { 0.0 }, at: p.focus_at });
 }
 
-/// The player's own body in the picture: whether it is drawn whole, in photo mode; None outside it.
+/// The player's own body in the picture: whether it is drawn whole, in photo mode or left by its ghost; None outside both.
 pub(crate) fn my_body(state: &EngineState) -> Option<bool> {
     let view = state.camera.photo.as_ref()?;
     let from_eye = view.offset + if state.camera.surface_mode { state.camera.surface_up } else { Vec3::Y } * state.camera.view_drop;
-    Some(!state.gui_state.world.photo.hide_me && from_eye.length() > IN_HEAD_M)
+    let shown = state.astral.is_some() || !state.gui_state.world.photo.hide_me;
+    Some(shown && from_eye.length() > IN_HEAD_M)
 }
 
 #[cfg(test)]

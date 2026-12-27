@@ -137,6 +137,12 @@ pub(crate) fn over(state: &mut EngineState) {
     let at = if building { state.camera.orbit_target } else { state.camera.position }.as_dvec3();
     let before = state.eye_plate.plate;
     let Some(moved) = state.eye_plate.step(&floor, at) else { return };
+    // A view away from the body (a photograph's, a ghost's) is seen from where it was, looking as it did.
+    let turn = moved.by.turn.as_quat();
+    let seen = state.camera.photo.map(|_| turn * state.camera.view_dir());
+    if let Some(view) = &mut state.camera.photo {
+        view.offset = turn * view.offset;
+    }
     station_by(state, &moved.by);
     if moved.landed {
         eye_by(state, &moved.by);
@@ -146,6 +152,7 @@ pub(crate) fn over(state: &mut EngineState) {
         let next = (state.eye_plate.plate - before).abs() == 1;
         cam.set_tilt(if next { (turn * cam.tilt).normalize() } else { Quat::IDENTITY });
     }
+    state.camera.photo_looks(seen);
     let near = floor.nearest(state.eye_plate.plate);
     // What is being built keeps its numbers, also past the line.
     if near != state.eye_plate.plate && !building {
@@ -208,6 +215,13 @@ impl EngineState {
         } else {
             self.home_frame().to_home(self.camera.position)
         }
+    }
+}
+
+impl EngineState {
+    /// Where the world is seen from, ship metres: your eye, or a photograph's or a ghost's (`Camera::seen_from`).
+    pub(crate) fn seen_from_home(&self) -> Vec3 {
+        if self.camera.photo.is_none() { self.eye_home() } else { self.home_frame().to_home(self.camera.seen_from()) }
     }
 }
 

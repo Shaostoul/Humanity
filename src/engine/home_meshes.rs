@@ -234,6 +234,8 @@ pub(crate) struct ShellPart<'a> {
     /// How raised a ship look is up close (`ship_looks::Look::shader_relief`).
     relief: humanity_core::surface_fineness::Rows,
     clear: bool,
+    /// A floor at the height of the streets, which can be a street's (renderer/pipeline.rs `PAVED`).
+    paved: bool,
     lid: Lid,
 }
 
@@ -246,6 +248,10 @@ impl ShellPart<'_> {
     }
 }
 
+/// How far from the height of the streets, which is that of the ship's floor, a floor can be and still carry one, metres (as
+/// assets/shaders/pbr/87-path-stones.wgsl has it near by).
+const STREET_WITHIN_M: f32 = 0.3;
+
 /// The pieces `m` is drawn as: the opaque floors; the combined walls (the legacy layout's); the wall materials, a pane
 /// see-through; the glass floor slabs; the trim, one a look (room finishes rung 1; the neighbours' walls, roofs and fences are
 /// among it, in their plots' finishes); the windows; the mirrors; the glass roofs' ceilings (opaque unless `roof_glass`); the
@@ -253,7 +259,7 @@ impl ShellPart<'_> {
 pub(crate) fn shell_parts(m: &humanity_ship::fibonacci::HomesteadMeshes, roof_glass: bool) -> Vec<ShellPart<'_>> {
     type Buf = (Vec<humanity_core::vertex::Vertex>, Vec<u32>);
     fn part<'a>(verts: &'a [humanity_core::vertex::Vertex], indices: &'a [u32], look: Look) -> ShellPart<'a> {
-        ShellPart { verts: verts.into(), indices: indices.into(), look, params2: [0.0; 4], relief: Default::default(), clear: false, lid: Lid::No }
+        ShellPart { verts: verts.into(), indices: indices.into(), look, params2: [0.0; 4], relief: Default::default(), clear: false, paved: false, lid: Lid::No }
     }
     fn whole(b: &Buf, look: Look) -> Option<ShellPart<'_>> {
         (!b.0.is_empty()).then(|| part(&b.0, &b.1, look))
@@ -267,9 +273,11 @@ pub(crate) fn shell_parts(m: &humanity_ship::fibonacci::HomesteadMeshes, roof_gl
     let (solid, glass): (Vec<_>, Vec<_>) = m.floors.iter().partition(|f| is_opaque_floor(f.2));
     for (v, i, rgba, ty) in solid {
         let look = (*rgba, 0.0, 0.8, *ty as f32, 0.0);
-        match out.iter_mut().find(|p| p.look == look) {
+        // A storey over the streets, or a roof one can stand on, has none on it.
+        let paved = v.iter().any(|v| v.position[1].abs() < STREET_WITHIN_M);
+        match out.iter_mut().find(|p| p.look == look && p.paved == paved) {
             Some(p) => p.join(v, i),
-            None => out.push(part(v, i, look)),
+            None => out.push(ShellPart { paved, ..part(v, i, look) }),
         }
     }
     // The combined walls (the legacy fibonacci ship path).
@@ -325,6 +333,7 @@ struct MadePiece {
     params2: [f32; 4],
     relief: humanity_core::surface_fineness::Rows,
     clear: bool,
+    paved: bool,
     lid: Lid,
 }
 
@@ -346,6 +355,7 @@ pub(crate) fn make_shell(device: &wgpu::Device, floor: Option<&humanity_ship::fl
             params2: p.params2,
             relief: p.relief,
             clear: p.clear,
+            paved: p.paved,
             lid: p.lid,
         }
     };
@@ -372,6 +382,7 @@ pub(crate) fn put_shell(state: &mut EngineState, set: usize, made: MadeShell) {
         r.update_material_params2(slot.1, [0.0; 4]);
         r.update_material_full(slot.1, rgba, metallic, roughness, ty, emissive);
         r.update_material_params2(slot.1, p.params2);
+        r.set_paved(slot.1, p.paved);
         if ty == humanity_ship::ship_looks::MATERIAL_TYPE {
             r.set_relief(slot.1, p.relief);
         }

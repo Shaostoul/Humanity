@@ -23,6 +23,8 @@
 //!
 //! Poses, 2026-12-24 (`poses`): a person standing still for a photograph, waving or doing a handstand.
 //!
+//! Your ghost, 2026-12-26 (`ghost`): your own body, see-through, while you are outside it, and where its hands are.
+//!
 //! Standing, 2026-12-25 (`standing`): how people stand when they do nothing, each in a way of their own.
 //!
 //! WHAT IT IS NOT: no GPU code, no egui, no glTF reader, no network. The engine reads the files
@@ -42,12 +44,14 @@
 
 pub mod clip;
 pub mod cloth_moves;
+pub mod cuts;
 pub mod dyes;
 pub mod ease;
 pub mod eyes;
 pub mod face;
 pub mod feet;
 pub mod gesture;
+pub mod ghost;
 pub mod graph;
 pub mod humanoid;
 pub mod interact;

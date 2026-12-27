@@ -60,6 +60,8 @@ pub mod home_fence;
 pub mod hedge_leaves;
 /// The boxes of flowers under a house's windows and the tubs beside its doors.
 pub mod window_flowers;
+/// Which outside walls are bare, and the paintings that hang there.
+pub mod wall_paintings;
 /// Stones made from a recipe: blocks with round edges, breaks and dents (data/homes/stones.ron).
 pub mod stones;
 /// A dry-stone wall laid of them, stone by stone.
@@ -70,6 +72,7 @@ pub mod home_structure;
 /// Every home of a kind its own: a kind's recipe (data/homes/variety/<kind>.ron) and the picks each
 /// plot is dealt (`plot_looks`; docs/design/home-grid.md section 13).
 pub mod home_variety;
+pub mod home_water;
 pub mod house_move;
 /// The room two homes back to back share (data/homes/joined.ron).
 pub mod joined;

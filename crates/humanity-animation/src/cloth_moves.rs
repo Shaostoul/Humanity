@@ -132,10 +132,19 @@ impl ClothRig {
         for (i, a) in points.iter().enumerate() {
             pairs.extend(points.iter().enumerate().skip(i + 1).filter(|(_, b)| near(a, b.at, b.out, apart * 1.6)).map(|(j, _)| (i as u16, j as u16)));
         }
+        // How much of one point's bones another goes with too, 0 to 1: under an arm the sleeve and the shirt's side are near
+        // each other and face the same way, and a sleeve that hung on the side was drawn into the arm in a stride.
+        let alike = |a: &Point, joints: [u16; 4], weights: [u16; 4]| -> f32 {
+            let share = |j: u16| a.joints.iter().zip(&a.shares).filter(|(k, _)| **k == j).map(|(_, w)| w).sum::<f32>();
+            joints.iter().zip(weights).filter(|(_, w)| *w > 0).map(|(&j, w)| (f32::from(w) / 65535.0).min(share(j))).sum()
+        };
         // The cloth's own points, each on the four nearest of them.
         for &(p, i, at, out, _) in &loose {
             let reach = apart * 1.7;
-            let mut on: Vec<(f32, usize)> = points.iter().enumerate().filter(|(_, a)| near(a, at, out, reach)).map(|(k, a)| ((1.0 - a.at.distance(at) / reach).powi(2), k)).collect();
+            let own = &model.primitives[p].vertices[i];
+            let (joints, weights) = (own.joints, own.weights);
+            let pull = |a: &Point| (1.0 - a.at.distance(at) / reach).powi(2) * ((alike(a, joints, weights) - 0.4) / 0.4).clamp(0.0, 1.0);
+            let mut on: Vec<(f32, usize)> = points.iter().enumerate().filter(|(_, a)| near(a, at, out, reach)).map(|(k, a)| (pull(a), k)).filter(|(w, _)| *w > 0.0).collect();
             on.sort_by(|a, b| b.0.total_cmp(&a.0));
             // (The fifth's share is taken from each of the four, so that none comes or goes with a jump.)
             let rest = on.get(4).map_or(0.0, |o| o.0);
@@ -159,6 +168,11 @@ impl ClothRig {
 
     pub fn at_rest(&self) -> impl Iterator<Item = Vec3> + '_ {
         self.points.iter().map(|p| p.at)
+    }
+
+    /// Which of the body's joints point `k` rides on, and by what share of each.
+    pub fn rides(&self, k: usize) -> Vec<(usize, f32)> {
+        self.points[k].joints.iter().zip(&self.points[k].shares).filter(|(_, w)| **w > 0.0).map(|(j, w)| (*j as usize, *w)).collect()
     }
 
     /// How the body moves each point: its own joints', by their shares. `skins` holds how each joint moved from where it rests.

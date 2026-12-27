@@ -15,9 +15,13 @@ pub const MOST: (usize, usize) = (27_000, 25_000);
 
 /// The widest a strip is for its length, and one of the short coat.
 const NARROW: (f32, f32) = (0.6, 0.7);
+/// A stub at the hairline, one a barber's trimming has shortened or a fine hair shorter than `STUB_M`: a few hairs, no
+/// more. (As wide as the others they were loose dabs at the nape, seen 2026-12-26.)
+const STUB: f32 = 0.16;
+const STUB_M: f32 = 0.016;
 /// Short strips along the hairline, so that it does not start all at once.
 const FINE: u32 = 110;
-/// How many of those stand where a parting meets the forehead.
+/// How many more stand where a parting meets the forehead. (Taken out of those, they left gaps at the nape, 2026-12-26.)
 const NOTCH: u32 = 24;
 /// The share of the strips that start on the parting itself.
 const ON_PART: f32 = 0.14;
@@ -231,12 +235,13 @@ fn roots(r: &HairRecipe, style: &HairStyle, who: &Wearer, part: Option<f32>, up:
     let (tris, parting) = (upto(tris), upto(parting));
     let on_part = part.map_or(0, |_| ((style.strips as f32 * ON_PART) as u32).max(PARTED).min(style.strips));
     let mut out: Vec<Root> = Vec::new();
-    for i in 0..style.strips + FINE + style.coat {
-        let kind = if i < style.strips { Kind::Hair } else if i < style.strips + FINE { Kind::Fine } else { Kind::Coat };
+    let fine = FINE + part.map_or(0, |_| NOTCH);
+    for i in 0..style.strips + fine + style.coat {
+        let kind = if i < style.strips { Kind::Hair } else if i < style.strips + fine { Kind::Fine } else { Kind::Coat };
         let parted = i < on_part;
         // Where the parting meets the forehead the combed hair leaves to both sides: some of the fine hairs of the hairline stand
         // there, or a notch of bare skin does (seen 2026-12-26).
-        let notch = kind == Kind::Fine && part.is_some() && i - style.strips < NOTCH;
+        let notch = kind == Kind::Fine && i - style.strips >= FINE;
         let mut best: Option<(f32, Root)> = None;
         // (The parting's own are tried on its triangles, one side and the other in turn: tried on the whole scalp, of which it
         // is a sixtieth, some never found a place, and one side could have half as many again as the other.)
@@ -297,6 +302,59 @@ struct Strip {
     stands: f32,
 }
 
+/// Which lock hair rooted here falls in, and three numbers of that lock, 0 to 1.
+fn lock_of(raw: Vec3, wide: f32) -> (IVec3, [f32; 3]) {
+    let cell = (raw / wide).floor().as_ivec3();
+    let mut dice = Dice((cell.x.wrapping_mul(73_856_093) ^ cell.y.wrapping_mul(19_349_663) ^ cell.z.wrapping_mul(83_492_791)) as u32);
+    (cell, [dice.next(), dice.next(), dice.next()])
+}
+
+/// Where a line is after this much of its length.
+fn along(line: &[(Vec3, Vec3, f32)], s: f32) -> Vec3 {
+    let k = line.partition_point(|x| x.2 < s).clamp(1, line.len() - 1);
+    let (a, b) = (line[k - 1], line[k]);
+    a.0.lerp(b.0, ((s - a.2) / (b.2 - a.2).max(1.0e-6)).clamp(0.0, 1.0))
+}
+
+/// Long hair falls in locks: below the ears the hairs of each come together, the further down the more (`gather`), so that
+/// one sees between them. Hung each by itself they made one smooth sheet, a curtain either side of the face.
+fn gather_locks(strips: &mut [Strip], locks: &[Option<IVec3>], gather: f32, under: &Under, size: f32) {
+    let mut each: std::collections::BTreeMap<[i32; 3], Vec<usize>> = std::collections::BTreeMap::new();
+    for (k, l) in locks.iter().enumerate() {
+        if let Some(l) = l {
+            each.entry(l.to_array()).or_default().push(k);
+        }
+    }
+    for all in each.values().filter(|x| x.len() > 1) {
+        let was: Vec<Vec<(Vec3, Vec3, f32)>> = all.iter().map(|&k| strips[k].line.clone()).collect();
+        for (&k, own) in all.iter().zip(&was) {
+            for (at, before) in strips[k].line.iter_mut().zip(own) {
+                let share = gather * smooth((before.2 / size - 0.10) / 0.25);
+                if share <= 0.0 {
+                    continue;
+                }
+                let (mut sum, mut n) = (Vec3::ZERO, 0.0);
+                for other in was.iter().filter(|o| o[o.len() - 1].2 >= before.2) {
+                    let there = along(other, before.2);
+                    // (One that went round the other side of the neck is no neighbour.)
+                    if there.distance(before.0) < 0.06 * size {
+                        (sum, n) = (sum + there, n + 1.0);
+                    }
+                }
+                if n < 1.5 {
+                    continue;
+                }
+                let mut to = before.0.lerp(sum / n, share);
+                if let Some((high, faces)) = under.below(to) {
+                    let had = under.below(before.0).map_or(0.004, |x| x.0).min(0.004);
+                    to += faces * (had - high).max(0.0);
+                }
+                at.0 = to;
+            }
+        }
+    }
+}
+
 /// Grow a style on a head.
 pub fn grow(r: &HairRecipe, style: &HairStyle, v: &HairValues, who: &Wearer) -> Hair {
     let reach = &r.sliders;
@@ -314,6 +372,7 @@ pub fn grow(r: &HairRecipe, style: &HairStyle, v: &HairValues, who: &Wearer) -> 
     let level = style.level_m.map(|l| (l - v.length * 0.07) * size);
 
     let mut strips: Vec<Strip> = Vec::with_capacity(roots.len());
+    let mut locks: Vec<Option<IVec3>> = Vec::with_capacity(roots.len());
     for root in &roots {
         let (coat, fine) = (root.kind == Kind::Coat, root.kind == Kind::Fine);
         let Some((_, n)) = who.under.below(root.at) else { continue };
@@ -327,7 +386,15 @@ pub fn grow(r: &HairRecipe, style: &HairStyle, v: &HairValues, who: &Wearer) -> 
         let mut length = style.sides_cm + (style.top_cm - style.sides_cm) * top;
         length += (style.nape_cm - length) * smooth((0.35 - y) / 0.3) * smooth((0.5 - z) / 0.3);
         length += (style.fringe_cm.unwrap_or(0.0) - length) * brow;
-        length *= cm * long * (1.0 - 0.12 * dice.next());
+        let lock = style.locks.filter(|_| root.kind == Kind::Hair && brow == 0.0).map(|l| (l, lock_of(root.raw, l.wide_cm * 0.01)));
+        let u = dice.next();
+        length *= cm * long * lock.map_or(1.0 - 0.12 * u, |(l, (_, own))| 1.0 - l.uneven * (0.65 * own[0] + 0.35 * u));
+        // Whether this lock goes behind the shoulder (-1) or comes before it (1), wherever it would have fallen by itself.
+        let goes_to = lock.and_then(|(l, (_, own))| match z {
+            z if z > 0.45 => (own[1] < l.behind).then_some(-1.0_f32),
+            z if z > 0.2 => (own[1] < l.before).then_some(1.0),
+            _ => None,
+        });
         let (coil, pitch) = (if coat { 0.0 } else { k.coil * 0.001 }, k.pitch * 0.001);
         // (Hair wound up reaches less far than it is long.)
         let wound = (1.0 + (std::f32::consts::TAU * coil / pitch).powi(2)).sqrt() * if coat { 1.0 } else { k.wound };
@@ -368,6 +435,7 @@ pub fn grow(r: &HairRecipe, style: &HairStyle, v: &HairValues, who: &Wearer) -> 
         let mut p = root.at + n * (0.003 * near - 0.002);
         let mut s = 0.0;
         let mut line = vec![(p, n, 0.0f32)];
+        let mut trimmed = false;
         while s < goes - 1.0e-6 {
             let step = (goes - s).min(if s < 0.12 { (goes / 4.0).clamp(0.012, 0.022) } else { 0.045 });
             let fall = (1.0 - stand) * (step / k.soft).min(1.0) * (1.0 + 0.6 * s / goes);
@@ -375,6 +443,11 @@ pub fn grow(r: &HairRecipe, style: &HairStyle, v: &HairValues, who: &Wearer) -> 
             let from = p;
             let mut to = p + d * step;
             s += step;
+            // (Between the jaw and the shoulder, whose ridge is a little behind the head's joint.)
+            if let Some(way) = goes_to.filter(|_| from.y < who.head.y + 0.05 * size) {
+                let there = who.head.z + if way < 0.0 { -0.045 } else { 0.035 } * size;
+                to.z += way * ((there - to.z) * way).clamp(0.0, step * 0.8);
+            }
             let mut out = line[line.len() - 1].1;
             if let Some((high, faces)) = who.under.below(to) {
                 let want = (over * (s / (0.025 + 0.055 * near)).min(1.0)).max(over.min(0.003 * near));
@@ -384,7 +457,7 @@ pub fn grow(r: &HairRecipe, style: &HairStyle, v: &HairValues, who: &Wearer) -> 
                 out = out.lerp(faces, 0.6).normalize_or_zero();
                 // On a shoulder it slides to the front or to the back.
                 if high < want * 1.5 && to.y < who.head.y - 0.03 * size && faces.y > 0.25 {
-                    let to_front = if faces.z + (root.at.z - middle.z) * 3.0 < 0.0 { -1.0 } else { 1.0 };
+                    let to_front = goes_to.unwrap_or(if faces.z + (root.at.z - middle.z) * 3.0 < 0.0 { -1.0 } else { 1.0 });
                     to += Vec3::new(-(to.x - middle.x).signum() * step * 0.35, 0.0, to_front * step * 0.7) * faces.y;
                 }
                 if high < 0.05 && stand < 0.5 {
@@ -400,6 +473,7 @@ pub fn grow(r: &HairRecipe, style: &HairStyle, v: &HairValues, who: &Wearer) -> 
                     if t > 0.15 {
                         line.push((from.lerp(to, t), out, s - step + step * t));
                     }
+                    trimmed = true;
                     break;
                 }
             }
@@ -441,8 +515,15 @@ pub fn grow(r: &HairRecipe, style: &HairStyle, v: &HairValues, who: &Wearer) -> 
         let tall = if springs > 0 { r.single.springs.tall_mm * 0.001 * size } else { 0.0 };
         // A strip wider than it is long shows as a block at the hairline: short hair is narrow too. (Not springs: how wide
         // those wind goes by their strip.)
-        let widest = if springs > 0 { f32::MAX } else { line[line.len() - 1].2 * if coat { NARROW.1 } else { NARROW.0 } };
+        locks.push(lock.map(|x| x.1 .0));
+        let long = line[line.len() - 1].2;
+        let stub = trimmed || (fine && long < STUB_M);
+        let widest = if springs > 0 { f32::MAX } else { long * if coat { NARROW.1 } else if stub { STUB } else { NARROW.0 } };
         strips.push(Strip { line, column, coil, turns, start, waves, turn: k.turn, lean, width: (width * size).min(widest), root: if coat { COAT_ROOT } else { ROOT }, tip, pieces, coat, springs, tall, stands: k.stand });
+    }
+
+    if let Some(l) = style.locks {
+        gather_locks(&mut strips, &locks, l.gather, who.under, size);
     }
 
     // The coat behind the rest: it is a mesh of its own, there however near one stands (`strands`).
@@ -577,6 +658,11 @@ mod tests {
 
     fn on_dummy(style: &str, v: &HairValues) -> (Hair, Under) {
         let r = recipe();
+        let style = r.styles.iter().find(|s| s.id == style).unwrap();
+        grown_on_dummy(&r, style, v)
+    }
+
+    fn grown_on_dummy(r: &HairRecipe, style: &HairStyle, v: &HairValues) -> (Hair, Under) {
         let (raw, tris) = dummy();
         let at: Vec<Vec3> = raw.iter().map(|&p| Vec3::from(p)).collect();
         let mut n = vec![Vec3::ZERO; at.len()];
@@ -586,8 +672,7 @@ mod tests {
         }
         let under = Under::new(at.iter().zip(&n).map(|(&p, &n)| (p, n.normalize_or_zero())).collect());
         let scalp: Vec<[u32; 3]> = tris.into_iter().filter(|t| raw[t[0] as usize][1] > 1.47).collect();
-        let style = r.styles.iter().find(|s| s.id == style).unwrap();
-        let hair = grow(&r, style, v, &Wearer { raw: &raw, at: &at, scalp: &scalp, under: &under, head: Vec3::new(0.0, 1.52, 0.03), scale: 1.0 });
+        let hair = grow(r, style, v, &Wearer { raw: &raw, at: &at, scalp: &scalp, under: &under, head: Vec3::new(0.0, 1.52, 0.03), scale: 1.0 });
         (hair, under)
     }
 
@@ -611,6 +696,56 @@ mod tests {
             let deep = h.points.iter().filter(|p| under.below(p.at).is_some_and(|(high, _)| high < -0.016)).count();
             assert!(deep * 50 <= h.points.len(), "{what}: {deep} of {} points inside the head or the shoulders", h.points.len());
         }
+    }
+
+    /// LONG HAIR FALLS IN LOCKS (2026-12-26): their tips are not all at one height, hair that grows at the front does not all
+    /// fall before the shoulder, and hairs of one lock end closer together than they would by themselves. Each against the same
+    /// style without them, whose hair hung beside the face like two curtains.
+    #[test]
+    fn long_hair_falls_in_locks() {
+        let r = recipe();
+        let style = r.styles.iter().find(|s| s.id == "hair_long_straight").unwrap();
+        let wide = style.locks.expect("has locks").wide_cm * 0.01;
+        let look = |style: &HairStyle| {
+            let (hair, _) = grown_on_dummy(&r, style, &Default::default());
+            let mut ends: Vec<(Vec3, Vec3, Vec<(Vec3, f32)>)> = Vec::new();
+            for s in hair.strips.iter().filter(|s| !s.coat) {
+                let ring = s.first as usize / 2;
+                let line = hair.lines[ring..=ring + s.pieces as usize].to_vec();
+                let (tip, long) = line[line.len() - 1];
+                if long > 0.25 {
+                    ends.push((line[0].0, tip, line));
+                }
+            }
+            let front: Vec<_> = ends.iter().filter(|e| (0.065..0.11).contains(&e.0.z)).collect();
+            let long: std::collections::HashMap<[u32; 3], f32> = ends.iter().map(|e| (e.0.to_array().map(f32::to_bits), e.2[e.2.len() - 1].1)).collect();
+            let behind = front.iter().filter(|e| e.1.z < 0.045).count() as f32 / front.len() as f32;
+            // (Where the shorter of the two ends.)
+            let there = |line: &[(Vec3, f32)], s: f32| {
+                let k = line.partition_point(|x| x.1 < s).clamp(1, line.len() - 1);
+                line[k - 1].0.lerp(line[k].0, ((s - line[k - 1].1) / (line[k].1 - line[k - 1].1).max(1.0e-6)).clamp(0.0, 1.0))
+            };
+            let (mut apart, mut pairs) = (0.0, 0.0);
+            for (i, a) in ends.iter().enumerate() {
+                for b in &ends[..i] {
+                    if lock_of(a.0, wide).0 == lock_of(b.0, wide).0 && (a.1.z - 0.045) * (b.1.z - 0.045) > 0.0 && a.1.x * b.1.x > 0.0 {
+                        let s = a.2[a.2.len() - 1].1.min(b.2[b.2.len() - 1].1);
+                        (apart, pairs) = (apart + there(&a.2, s).distance(there(&b.2, s)), pairs + 1.0);
+                    }
+                }
+            }
+            (long, behind, apart / pairs)
+        };
+        let (with, without) = (look(style), look(&HairStyle { locks: None, ..style.clone() }));
+        // Each hair against itself without locks: how much of its length it has, of the shortest tenth and of the longest.
+        let mut left: Vec<f32> = with.0.iter().filter_map(|(root, l)| Some(l / without.0.get(root)?)).collect();
+        left.sort_by(f32::total_cmp);
+        let (short, whole) = (left[left.len() / 10], left[left.len() * 9 / 10]);
+        let said = format!("with locks a hair has {short:.2} to {whole:.2} of its length, {:.2} of the front falls behind, neighbours end {:.4} m apart; without {:.2}, {:.4}", with.1, with.2, without.1, without.2);
+        eprintln!("{said}");
+        assert!(short < 0.87 && whole > short + 0.1, "{said}");
+        assert!((0.2..0.6).contains(&with.1) && with.1 > without.1 + 0.15, "{said}");
+        assert!(with.2 < without.2 * 0.8, "{said}");
     }
 
     /// EVERY STYLE AT EVERY SLIDER'S ENDS IS WITHIN WHAT A HEAD OF HAIR MAY HAVE, whole and the same each time.

@@ -1,0 +1,19 @@
+// SNOW WITH DEPTH (2026-12-26, docs/design/snow.md): how the snow lies on the ground round you on a planet, and what feet do to it.
+// How much falls and how fast it thaws is in ground_cover.ron, beside this file. Edit and save, the game picks it up.
+(
+    // Thinner than this, metres, snow is only white ground; from here on it has a surface of its own that feet sink into. From
+    // 0.01 to 1.
+    from_m: 0.03,
+    // How far round you it has one, metres, from 16 to 400. Farther off nobody can tell.
+    reach_m: 130.0,
+
+    // The waves the wind leaves in it: how high, as a share of the depth and at most so many metres, and how long and wide,
+    // metres.
+    waves: (share: 0.35, most_m: 0.09, long_m: 2.6, wide_m: 0.9),
+
+    // A foot: how long and wide its hole is, metres; how much of the depth it presses down (0 to 1); how wide the hole's sloping
+    // side is, metres; and how much higher than the snow around the pushed-up edge stands, as a share of the depth.
+    foot: (long_m: 0.31, wide_m: 0.13, sinks: 0.8, side_m: 0.045, edge: 0.14),
+    // New snow this deep fills a hole, metres.
+    fills_m: 0.15,
+)

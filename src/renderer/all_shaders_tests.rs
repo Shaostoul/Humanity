@@ -5,14 +5,15 @@
 //! No graphics card is needed, so GitHub's machines run it as this PC does. It walks the folders, so a new shader file is checked without
 //! a line here, unless it is put together from other files in a way of its own (`whole`).
 
-use super::{big_leaves, clear_vessels, kept_lamps, room_probes_gpu, shader_loader, ship_outside, sun_glare, tone_curve};
+use super::{big_leaves, clear_vessels, kept_lamps, moving_water, room_probes_gpu, shader_loader, ship_outside, sun_glare, tone_curve};
 use std::path::{Path, PathBuf};
 
-/// Every file under `dir` whose name ends in `end`, the surface shader's own parts left out.
+/// Every file under `dir` whose name ends in `end`, the parts of the surface shader and of the moving water's left out: those are read put
+/// together.
 fn files(dir: &Path, end: &str, out: &mut Vec<PathBuf>) {
     for e in std::fs::read_dir(dir).unwrap_or_else(|e| panic!("{dir:?}: {e}")).flatten().map(|e| e.path()) {
         if e.is_dir() {
-            if !e.ends_with("shaders/pbr") {
+            if !e.ends_with("shaders/pbr") && !e.ends_with("shaders/moving_water") {
                 files(&e, end, out);
             }
         } else if e.to_string_lossy().ends_with(end) {
@@ -58,6 +59,14 @@ fn every_shader_the_game_builds_is_right_after_its_switches_are_filled_in() {
     files(&root.join("src"), ".rs", &mut code);
     let code: String = code.iter().filter(|p| !p.ends_with("all_shaders_tests.rs")).map(|p| std::fs::read_to_string(p).expect("a source file reads")).collect();
     let (mut faults, mut built) = (Vec::new(), 0);
+    for (name, source) in moving_water::sources(surface) {
+        let known: &[String] = if source.len() > surface.len() { &known } else { &[] };
+        match shader_loader::check_any(&source, known) {
+            Ok(entries) if entries.is_empty() => faults.push(format!("the moving water, {name}: no entry point")),
+            Ok(_) => built += 1,
+            Err(e) => faults.push(format!("the moving water, {name}: {e}")),
+        }
+    }
     for path in &shaders {
         let name = path.file_name().expect("a file has a name").to_string_lossy();
         // One that no code names is built by nobody.

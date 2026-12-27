@@ -233,7 +233,7 @@ change shows at the next start.
 | `data/keymaps.ron` (the F1 key list) | no | read at start (`engine_boot.rs:118`) |
 | `data/laws/laws.json` | no | a `OnceLock` (`src/gui/laws.rs:177`) |
 | `data/particles.ron` | yes (2026-12-22) | every effect in the air changes when it is saved; a file that does not read is refused and named on screen, and an effect being changed on the effects row keeps those changes (`src/renderer/particle_defs.rs`) |
-| `data/effects/`, `data/effects_when.ron`, `data/looks.ron`, `data/gui/effect_levels.json` | yes (2026-12-22) | effects being played begin again as the file has them; a file that does not read leaves the last good one in use and the log says why |
+| `data/effects/`, `data/effects_when.ron`, `data/player_suns.ron` (2026-12-23), `data/looks.ron`, `data/gui/effect_levels.json` | yes (2026-12-22) | effects being played begin again as the file has them; a file that does not read leaves the last good one in use and the log says why |
 | `data/dev/effects_row.ron` | yes (2026-12-22) | the effects row is laid out again (`src/engine/effects_row.rs`) |
 | `data/updater/*.json` | no | read once a run (`src/updater/choices.rs:4`) |
 | `data/gui/garment_textures.json` | no | "a change takes effect at the next start" (`src/gui/garment_textures.rs`, `LEVELS_PATH`) |
@@ -387,7 +387,10 @@ containers, quests, the ship's stores and the rest, section 3's registry row).
    follow an edit gets a re-read in a later rung, as it is found.
 8. **By hand.** "Reload data files now" on Settings > Data, for a folder whose watcher sees nothing
    (the rigs' data folder is an NTFS junction, through which `notify` delivers no events; the shader
-   poll's comment in `src/renderer/mod.rs`). The dev verb `{"reload_data":"1"}` (both transports,
+   poll's comment in `src/renderer/mod.rs`). It looks through the whole folder for files saved since the
+   start or the last look (`HotReloadCoordinator::look`), so the files of the gates in
+   `engine/hot_reload_gates.rs` are read again as well as the registries, and the answer names them (until
+   2026-12-26 it said that nothing had changed). The dev verb `{"reload_data":"1"}` (both transports,
    `engine/verbs.rs`) runs it at once and answers what changed or why not, and the MCP tool
    `game_reload_data` returns that answer, so an agent edits a data file and confirms it took in the
    running game without a restart or a reboot.

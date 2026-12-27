@@ -8172,8 +8172,6 @@
       "crouch_hint": "按住时蹲下；如果上面的“蹲下”设为“切换”，则按一次蹲下，再按一次站起。",
       "debug_console": "调试控制台",
       "debug_console_hint": "显示应用最近的日志。",
-      "fly_mode": "开启或关闭飞行模式",
-      "fly_mode_hint": "没有重力地飞行，可以穿墙。只有在“开发”游戏模式下并打开作弊开关（在“作弊”页面）时才能用。",
       "drop_thing": "放下手里的东西",
       "drop_thing_hint": "按住它，就放下你手里的东西，谁都可以捡走。有人递东西给你时，按一下表示不用了；按一下也能收回你递出去的，或刚放下的东西。",
       "duplicate": "复制一份",
@@ -13198,6 +13196,9 @@
     "yes": "换回 {{before}}",
     "yes_unknown": "换回去"
   },
+  "ways": {
+    "reactor": "反应堆"
+  },
   "weather": {
     "calm": "无风",
     "condition": {
@@ -13491,6 +13492,7 @@
     "mount_front_plate": "前胸板",
     "mount_shoulder_guards": "护肩",
     "mount_side_plates": "侧板",
+    "mount_undersuit": "衣服下的宇航服",
     "muscle_arm_back": "上臂后侧",
     "muscle_arm_back_hint": "把手肘伸直的肌肉，比如把自己撑起来的时候。",
     "muscle_arm_front": "上臂前侧",
@@ -14018,6 +14020,7 @@
     "garment_bob01": "波波头 1",
     "garment_bob02": "波波头 2",
     "garment_braid01": "辫子 1",
+    "garment_female_sportsuit01_cropped": "运动装 1（短款）",
     "garment_hair_afro": "爆炸头",
     "garment_hair_bob": "波波头",
     "garment_hair_fringe": "刘海发型",
@@ -16632,7 +16635,6 @@
     "mode_creative": "创造",
     "mode_dev": "开发",
     "move_away": "- 离家在外",
-    "move_f9_fly": "[按 F9 飞行]",
     "move_fly": "飞行",
     "move_fly_off": "（飞行模式已关闭）",
     "move_ftl": "超光速 - 飞船飞行中",
@@ -24456,6 +24458,7 @@
       "sea_waves": "海浪",
       "shadow": "太阳阴影渲染",
       "film_far": "磨砂塑料的背面",
+      "ghost": "你离开身体时那副透明的身体",
       "godrays": "光柱渲染",
       "reflect": "光亮表面映出的内容",
       "reflect_cpu": "把反射内容发送给显卡",
@@ -36139,8 +36142,6 @@
         "crouch_hint": "247041",
         "debug_console": "67d884",
         "debug_console_hint": "b18ef2",
-        "fly_mode": "0db4b2",
-        "fly_mode_hint": "5341b8",
         "drop_thing": "7be7de",
         "drop_thing_hint": "00b6f0",
         "duplicate": "3303ca",
@@ -41165,6 +41166,9 @@
       "yes": "6f4141",
       "yes_unknown": "8e5afc"
     },
+    "ways": {
+      "reactor": "42c33d"
+    },
     "weather": {
       "calm": "f183a4",
       "condition": {
@@ -41458,6 +41462,7 @@
       "mount_front_plate": "e7e09f",
       "mount_shoulder_guards": "23a203",
       "mount_side_plates": "d02f5c",
+      "mount_undersuit": "e3be2b",
       "muscle_arm_back": "06839d",
       "muscle_arm_back_hint": "6dea15",
       "muscle_arm_front": "ebcee8",
@@ -41985,6 +41990,7 @@
       "garment_bob01": "0ee93a",
       "garment_bob02": "0eeb44",
       "garment_braid01": "a9b154",
+      "garment_female_sportsuit01_cropped": "28d7e9",
       "garment_hair_afro": "780f60",
       "garment_hair_bob": "cba19f",
       "garment_hair_fringe": "a7797c",
@@ -44599,7 +44605,6 @@
       "mode_creative": "712623",
       "mode_dev": "0f1886",
       "move_away": "bc8c19",
-      "move_f9_fly": "d25a76",
       "move_fly": "cbde80",
       "move_fly_off": "f7189f",
       "move_ftl": "cb5bd3",
@@ -52423,6 +52428,7 @@
         "sea_waves": "279036",
         "shadow": "ffbd07",
         "film_far": "49b201",
+        "ghost": "9cf9a5",
         "godrays": "4605cf",
         "reflect": "252307",
         "reflect_cpu": "36213a",

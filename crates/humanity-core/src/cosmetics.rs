@@ -64,9 +64,17 @@ pub fn load_cosmetics(data_dir: &Path) -> Vec<Cosmetic> {
 
 /// Is `id` a look, which costs nothing and goes wherever its wearer goes? Anything else that is worn or held is a thing.
 pub fn is_look(id: &str) -> bool {
-    static LOOKS: std::sync::LazyLock<std::collections::HashSet<String>> =
-        std::sync::LazyLock::new(|| load_cosmetics(&crate::storage::data_dir()).into_iter().map(|c| c.id).collect());
-    LOOKS.contains(id)
+    look_colour(id).is_some()
+}
+
+/// The slot of the space suit's colour under everything else (`data/cosmetics/cosmetics.csv`).
+pub const UNDERSUIT: &str = "undersuit";
+
+/// The colour of a look, by its id.
+pub fn look_colour(id: &str) -> Option<[f32; 3]> {
+    static LOOKS: std::sync::LazyLock<std::collections::HashMap<String, [f32; 3]>> =
+        std::sync::LazyLock::new(|| load_cosmetics(&crate::storage::data_dir()).into_iter().map(|c| (c.id, c.color)).collect());
+    LOOKS.get(id).copied()
 }
 
 /// Put the looks of `other` on `outfit` in the place of its own. Every thing that is worn or held stays as it is, and none of

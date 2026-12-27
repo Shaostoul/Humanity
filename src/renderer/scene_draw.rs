@@ -228,8 +228,9 @@ impl Renderer {
 
         // One batched object-uniform upload (v0.891), with the motion book's previous models, and after the list the slot this
         // view's copies ride (renderer/copies.rs). All of the list, seen or not: the book hands the models out in its order.
-        let copies = who == crate::renderer::gpu_costs::SceneView::Main && self.copies.any(false);
-        self.upload_object_uniforms_motion(objects.iter().chain(copies.then_some(&copies::COPY_SLOT)), Some((false, objects.len())));
+        let live = who == crate::renderer::gpu_costs::SceneView::Main;
+        let (copies, grass) = (live && self.copies.any(false), live && self.grass_aboard);
+        self.upload_object_uniforms_motion(objects.iter().chain((copies || grass).then_some(&copies::COPY_SLOT)), Some((false, objects.len())));
 
         // The homes on the far plots, one mesh at many places, go after the near homes and before the ship's own floor and
         // frame: what is behind is then never worked out only to be painted over (engine/plot_copies.rs `place`).
@@ -242,7 +243,7 @@ impl Renderer {
         self.nearest_first(&mut things[near..], objects, eye);
         let strands = self.strands_upload(Mat4::from_cols_array_2d(&uniform.view_proj));
         // Written down and finished on as many cores as are given, in the row's order (scene_share.rs).
-        self.hand_over_scene(view, &things, copies.then_some((near, objects.len())), &strands, gpu_id);
+        self.hand_over_scene(view, &things, copies.then_some((near, objects.len())), grass.then_some(objects.len()), &strands, gpu_id);
         // A mirror's reflection pass, counted where it is drawn (renderer/mirror.rs; the mirror
         // probe reads the count, so a test counts real passes rather than reading a flag).
         if who == crate::renderer::gpu_costs::SceneView::Mirror {

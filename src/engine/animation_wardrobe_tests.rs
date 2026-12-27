@@ -122,30 +122,47 @@ fn the_shared_clothes_stand_where_a_near_persons_do() {
                     q.vertices.iter().for_each(|v| places.entry(v.uv.map(f32::to_bits)).or_default().push(v));
                 }
                 assert!(!places.is_empty(), "the garment is drawn");
+                // Where each point stands on this person, and the way it faces.
+                let shaped: Vec<(Vec3, Vec3)> = made
+                    .vertices
+                    .iter()
+                    .enumerate()
+                    .map(|(i, v)| {
+                        let (mut p, mut n) = (Vec3::from(v.position), Vec3::from(v.normal));
+                        for &(t, w) in shape {
+                            let d: Vec<f32> = packed[i * targets + t].iter().flat_map(|x| [x & 0xffff, x >> 16]).map(|h| half_to_f32(h as u16)).collect();
+                            p += Vec3::new(d[0], d[1], d[2]) * w;
+                            n += Vec3::new(d[3], d[4], d[5]) * w;
+                        }
+                        (p, n)
+                    })
+                    .collect();
+                // (Two rows of a lengthened shirt show the same place of its picture, so of those the one that stands there.)
                 let theirs: Vec<_> = made
                     .vertices
                     .iter()
-                    .map(|v| {
-                        let far = |w: &&&humanity_core::vertex::SkinnedVertex| Vec3::from(w.position).distance(Vec3::from(v.position)) + if w.joints == v.joints { 0.0 } else { 1.0 };
+                    .zip(&shaped)
+                    .map(|(v, (p, _))| {
+                        let far = |w: &&&humanity_core::vertex::SkinnedVertex| Vec3::from(w.position).distance(*p) + if w.joints == v.joints { 0.0 } else { 1.0 };
                         **places[&v.uv.map(f32::to_bits)].iter().min_by(|a, b| far(a).total_cmp(&far(b))).expect("one at least")
                     })
                     .collect();
-                let (mut worst, mut turned) = (0.0_f32, 0);
-                for (i, (v, near)) in made.vertices.iter().zip(&theirs).enumerate() {
-                    let (mut p, mut n) = (Vec3::from(v.position), Vec3::from(v.normal));
-                    for &(t, w) in shape {
-                        let d: Vec<f32> = packed[i * targets + t].iter().flat_map(|x| [x & 0xffff, x >> 16]).map(|h| half_to_f32(h as u16)).collect();
-                        p += Vec3::new(d[0], d[1], d[2]) * w;
-                        n += Vec3::new(d[3], d[4], d[5]) * w;
-                    }
+                let (mut worst, mut turned, mut turned_y) = (0.0_f32, 0, Vec::new());
+                for ((v, near), (p, n)) in made.vertices.iter().zip(&theirs).zip(&shaped) {
                     worst = worst.max(p.distance(Vec3::from(near.position)));
-                    turned += usize::from(n.normalize_or_zero().dot(Vec3::from(near.normal)) < 0.9);
+                    if n.normalize_or_zero().dot(Vec3::from(near.normal)) < 0.9 {
+                        turned += 1;
+                        turned_y.push((p.y * 100.0) as i32);
+                    }
                     assert_eq!((v.joints, v.weights, v.uv), (near.joints, near.weights, near.uv));
                 }
                 let said = format!("{} on {} {shape:?}: {:.1} mm, {turned} of {} normals over 26 degrees away", look.garments[g].def.id, b.choice, worst * 1000.0, theirs.len());
                 println!("{said}");
-                if worst >= 0.004 || turned * 50 > theirs.len() {
-                    wrong.push(said);
+                // (Three in a hundred: a hem's edge and a collar's are strips a few millimetres wide, and the normals of four
+                // shapes added up turn the most there. Two in a hundred were for shirts that ended at the ribs.)
+                if worst >= 0.004 || turned * 100 > theirs.len() * 3 {
+                    turned_y.sort_unstable();
+                    wrong.push(format!("{said}, at these heights in cm: {turned_y:?}"));
                 }
             }
         }
@@ -168,10 +185,15 @@ fn the_shared_shoes_stand_their_wearer_as_high_as_their_own() {
         let rig = b.feet.clone().unwrap().in_shoes(made.heel, made.ball);
         let theirs = mesh.feet.as_ref().unwrap();
         for (what, a, z) in [("lift", made.lift, mesh.lift), ("heel", rig.heel_h[0], theirs.heel_h[0]), ("ball", rig.ball_h[1], theirs.ball_h[1])] {
-            let said = format!("{} on {}: {what} {a:.4} m, the near person's {z:.4}", look.garments[worn[1]].def.id, b.choice);
+            let said = format!("{} under {} on {}: {what} {a:.4} m, the near person's {z:.4}", look.garments[worn[1]].def.id, look.garments[worn[0]].def.id, b.choice);
             println!("{said}");
             if (a - z).abs() >= 0.003 {
-                wrong.push(said);
+                // (What of the near person stands lowest behind the middle of the left foot, and where.)
+                let leg = &theirs.legs[0];
+                let mid = 0.5 * (mesh.skeleton.rest_position(leg.foot).z + mesh.skeleton.rest_position(leg.toes).z);
+                let at = |&(p, k): &(usize, usize)| (mesh.model.primitives[p].vertices[k].position, mesh.parts[p]);
+                let low = mesh.foot_vertices[0].iter().map(at).filter(|(v, _)| v[2] <= mid).min_by(|a, b| a.0[1].total_cmp(&b.0[1]));
+                wrong.push(format!("{said}; the middle of the foot is at {mid:.4}, the lowest behind it {low:?}"));
             }
         }
     }

@@ -27,6 +27,40 @@ make sure you inform the duet to update docs as you develop them."
 
 ## To update
 
+### 2026-12-24, glowing stones in every sidewalk of the ship (docs/design/surface-marks.md, "Glowing stones")
+
+- Player guides that describe walking on the ship at night, and any page that lists what "Surface marks" in Settings >
+  Graphics turns off: the sidewalks are a mosaic of colored glass by day and
+  glow after dark, brightest round the eight town centres, each town in a pattern of its own and each street in a palette of its own
+  (Main Street the rainbow), and Off takes them away. They always glow, and need no charging: paint that runs on a little electricity.
+- The modder guides (docs/user/creating/): `data/marks/paths.ron` is a new file to change in Notepad (the colors by name, the palettes and what they glow: `Same`, `Inverse` or `Named`,
+  which side of which street, what a town may be dealt; how brightly which streets shine, `shines`; the roads' lines, crossings and reflectors; where the grass
+  stands and its up to five plants; `border`, the row of plain stones round every bed). It reloads live. `data/plants_visual.ron` has a new part, `glows`: how strongly a plant glows.
+- The same guides, and `docs/user/creating/plant.md` (2026-12-26): `data/plants_visual.ron` also has `leaf_lights`, which leaves and petals glow after dark
+  near the town centres and by which of six patterns, with two sets of numbers (`uses: Show` or `Real`). `docs/user/story/what_is_made_up_in_this_game.md`:
+  the brightness and colors are made up; a petunia that glows a faint green is real and on sale since 2024.
+- `docs/user/creating/weather-and-climate.md` (2026-12-26): `data/environment/region_kinds.ron` has a new part at its head, `aurora`: how strong the
+  auroras are, how often a storm comes, how folded and rayed, with two sets of numbers (`uses: Show` or `Real`). The same story page: over the
+  planet they are livelier and come far more often than real ones, which `Real` gives. The glossary: "aurora".
+- `docs/user/creating/effects.md` has the new `Flames` layer already. The user guides that show a campfire (2026-12-26): it is a ring of
+  stones round burning logs now, its flames can be walked round, its coals glow and its smoke is lit from below; `Real` in
+  `data/effects/campfire.ron` makes it smaller and calmer.
+- Fountains, pools and spouts (built 2026-12-24, joined 2026-12-26; docs/design/water-effects.md): the build editor has a "Pools and spouts" part
+  (B), for the building guide in `docs/user/`; `data/water/fountains.ron`, `data/water/flood.ron` and `data/player_suns.ron` are new files to change in
+  Notepad, the first with `show` and `real` numbers; Developer mode's effects street ends in a flood hall. The glossary: "spout".
+- The guide to the graphics settings, where there is one: a new slider, Glowing plants (the streets' grass, and leaves and flowers near the town centres). Surface marks has a new level, Detailed, between
+  Simplified and Full, and the levels now also say how many layers of art the ship's streets have (3, 6 and 8).
+- The modder guides, again: `among` in `data/marks/paths.ron` (what stones are made of, gold lines, small tiles, and the leaves, flowers
+  and fish of every pattern, one row a piece), and `art` in `data/marks/levels.ron` (which level shows which of them).
+- Player guides on finding your way aboard: colored lines on the sidewalks lead to the park, the town hall, the tram, the reactors
+  and your own home (only you see that one). The modder guides: `ways` in `data/marks/paths.ron`.
+- 2026-12-26: "Reload data files now" (Settings > Data) finds every saved file of the data folder and names it; a guide that says it reads
+  only the lists (items, recipes, plants) is out of date.
+- 2026-12-26: near you the five lines come alive (Surface marks on Detailed or Full): steam trains to the tram, a leafy vine to the park, a
+  stream with koi to the town hall, lightning to the reactors, little houses on the way home. Player guides that name the lines, and
+  the modder guides: `data/marks/living.ron` is new (every part, how many, how fast, and `uses: Show` or `Real`), beside its short entry
+  in ship-and-home.md.
+
 ### 2026-12-25, waking in a burst of light, and Soften flashes (docs/design/game-setting-and-intro.md 2.1)
 
 What a person sees: when they die the picture dims slowly instead of going dark at once; on waking it is white for a moment and clears
@@ -1040,3 +1074,19 @@ Single hairs (Off, Some, Full; Full as it ships).
   - the in-app help and the glossary: "sunline", "yard disc", "end disc", "mirror-relay
     window";
   - if the fleet ledger's rungs are built, the Fleet ledger page's help.
+- **F9 leaves the body** (2026-12-26, docs/design/astral-projection.md): it no longer flies the body, which the Cheats page's Fly mode
+  does; F9 ends that. Out of date: `docs/user/creating/ship-and-home.md` ("**F9** flies", twice), `docs/user/skills/floating_and_boats.md`,
+  `heating_a_home_safely.md` and `navigating_without_instruments.md` (they quote "[F9 to hover]" and "[F9 to fly]" from the line under the
+  compass, which reads "FLY x1 - gravity on [F9 to walk]" and "WALK x1 (fly mode off)" now, and say to press F9 twice: once is enough).
+- **Snow has depth** (2026-12-26, docs/design/snow.md): on a planet, snow deeper than 3 cm is a surface you stand in, with a hole at every
+  step (`data/weather/snow.ron`, Settings > Graphics > Surface marks above "Simplified"). A user page about cold weather or about modding the
+  weather may name it; the glossary has no word for it yet.
+- **Colored glass over the town avenues** (2026-12-26, docs/design/surface-marks.md, "Colored glass over the avenues"): on wires from lamp to
+  lamp, with colored light on the paving by day and lantern light after dark. A user page about the ship's towns or about modding the streets
+  may name it (`strings` in `data/marks/living.ron`).
+- **Paintings on the walls** (2026-12-26, docs/design/home-grid.md, "Murals"): eight paintings on the halls' and some homes' outside walls,
+  strokes in `data/art/murals.ron`. A user page about modding the ship's look may show how to add one's own painting.
+- `docs/user/creating/weather-and-climate.md` (2026-12-26, evening): how often each weather comes by season is now `data/weather/seasons.ron`, with
+  the two sets `Show` and `Real`; add its row to the table of files. In `region_kinds.ron` the part `aurora` also says how far the ring of northern
+  lights is from the magnetic pole (`ring_deg`), how high and how pink they are; a planet's file may name its `magnetic_pole_deg`. For a page about
+  the sky: northern lights can be seen from Silverdale, London and Berlin on every clear night, which is the game's and not the real world's.

@@ -699,6 +699,7 @@ fn ocean_shell(in: VertexOutput) -> vec4<f32> {
         // whatever foam the sea state painted (ABYSSAL's calm * 0.9).
         foam = max(foam, event_crest * presence);
         foam = foam * (1.0 - event_calm * 0.9);
+        // (The real waves' foam has its own strands, 94-sea-waves.wgsl.)
         // Foam LACEWORK (v0.1018, operator: "the foam texture is very
         // simple that it just kind of looks like white paper"): real foam
         // is strands and holes, not a solid sheet. A second wave-texture
@@ -706,7 +707,7 @@ fn ocean_shell(in: VertexOutput) -> vec4<f32> {
         // foam into advecting lace: crest-channel strands modulate the
         // alpha so patches read as froth riding the water. One extra
         // textured sample, only where foam actually shows.
-        if (foam > 0.01) {
+        if (foam > 0.01 && !sea_waves_on()) {
             let lace_det = ocean_tex_gradient(
                 ptw * 2.83 + vec3<f32>(17.0, 3.0, 41.0), dir, t * 1.6, footprint);
             let lace = smoothstep(0.28, 0.72, lace_det.w);
@@ -767,9 +768,11 @@ fn ocean_shell(in: VertexOutput) -> vec4<f32> {
         let breathe = 0.5 + 0.5 * sin(6.2831853 * (t * 0.5 + depth_m * 0.65));
         let surf_line = band * (0.35 + 0.65 * breathe) * (0.4 + 0.6 * along)
             * (0.55 + 0.45 * sea_state) * surf_reach;
-        foam = max(foam, surf_line);
+        foam = max(foam, min(surf_line, 0.5));
     }
-    rgb = mix(rgb, foam_col, clamp(foam, 0.0, 0.5));
+    // The real waves' foam is white where it is; the simple sea's is spread, and never more than half.
+    foam = clamp(foam, 0.0, select(0.5, 0.85, sea_waves_on()));
+    rgb = mix(rgb, foam_col, foam);
     // Alpha: deep water is near-opaque looking straight down and fully
     // reflective at grazing (Fresnel). A touch under 1.0 near nadir keeps a
     // hint of shallow seabed visible along coasts.
@@ -805,7 +808,7 @@ fn ocean_shell(in: VertexOutput) -> vec4<f32> {
         underwater_apply(aerial_apply(rgb, in.world_position), in.world_position, true);
     if (pictured) {
         return vec4<f32>(sea_surface(in.world_position, in.clip_position.xy, n_geo, n_pert, view_dir, parts,
-            open / max(deep, vec3<f32>(1.0e-4)), clamp(foam, 0.0, 0.5), foam_col, light_seen(rgb_aer), alpha), 1.0);
+            open / max(deep, vec3<f32>(1.0e-4)), foam, foam_col, light_seen(rgb_aer), alpha), 1.0);
     }
     return vec4<f32>(light_seen(rgb_aer), alpha);
 }
@@ -1776,6 +1779,13 @@ fn fs_surface(in: VertexOutput) -> FragOut {
     if (film_mode > 0u && (dot(normal, view_dir) >= 0.0) == (film_mode == 1u)) {
         if (HAS_HOLES) { discard; }
     }
+    // Type 31: THE SURFACE OF DEEP SNOW (2026-12-26, engine/snow.rs) has none under a roof. (Here and not in the shared end,
+    // which the grass and every solid surface run too: those drop no pixel.)
+    if (material_type >= 30.5 && material_type < 31.5) {
+        if (under_a_roof(in.world_position, normalize(frag_up))) {
+            if (HAS_HOLES) { discard; }
+        }
+    }
     if ((material_type < 11.5 || is_film(material_type)) && out_alpha < 0.999 && dot(normal, view_dir) < 0.0) {
         normal = -normal;
     }
@@ -2359,8 +2369,13 @@ fn fs_terrain(in: VertexOutput) -> FragOut {
                     discard;
                 }
                 albedo = spr.rgb;
+                if (camera.ground_cover.z > 0.0) {
+                    let above = textureSampleLevel(tree_atlas_tex, albedo_sampler, tuv - vec2<f32>(0.0, min(0.025, 1.0 - v01) / 8.0), 0.0).a;
+                    g_snow_kept = snow_on_card(vec2<f32>(u01, v01), above * step(v01, 0.975));
+                }
             } else {
                 albedo = vec3<f32>(0.10, 0.16, 0.07);
+                g_snow_kept = 0.45;
             }
             roughness = 0.9;
             metallic = 0.0;
@@ -2680,6 +2695,8 @@ fn fs_terrain(in: VertexOutput) -> FragOut {
             let vc = canopy_card_shading(normal, camera.sun_direction.xyz, view_dir);
             sun_gate = sun_gate * vc.sun_gain;
             ao = vc.sky_frac;
+            // Many crowns in one: the share of snow a wood shows from afar, each patch a little its own.
+            g_snow_kept = select(0.45, clamp(0.4 + 1.6 * (canopy_card_shade(packed) - 1.0), 0.15, 0.65), is_canopy_card);
         }
         } // close the sprite-card / packed-color split (v0.961)
     }
@@ -2987,6 +3004,8 @@ fn fs_vegetation(in: VertexOutput) -> FragOut {
                 albedo = albedo * (1.0 + (fbm(triplanar_uv(obj_p, obj_n) * 70.0) - 0.5) * 0.26 * detail);
             }
             roughness = mix(0.9, mix(0.30, 0.55, leaf_rib(thick)), detail);
+            // After dark it glows by its kind's own pattern (88-leaf-light.wgsl), a sick plant less.
+            proc_emissive = proc_emissive + leaf_sends(in.own, look, in.world_position, albedo, leaf_number(packed), leaf_health(packed));
         } else if (is_leaf && detail > 0.001) {
             // A leaf-plane coordinate. There is no per-leaf UV to sample, so
             // this projects world position onto the face's dominant axis pair.
@@ -3218,6 +3237,14 @@ fn fs_grass(in: VertexOutput) -> FragOut {
         metallic = 0.0;
         roughness = 0.92;
         emissive_strength = 0.0;
+        // A plant's leaves and petals glow by their kind's own pattern (88-leaf-light.wgsl). Lawns and strips are always well.
+        if (is_lawn()) {
+            let glows = leaf_sends(in.own, look, in.world_position, albedo, fract(dot(in.inst_data.rgb, vec3<f32>(917.3, 613.7, 421.1)) + leaf_number(packed)), 1.0);
+            proc_emissive = proc_emissive + select(vec3<f32>(0.0), glows, g_planted);
+        }
+        // Its edges and its rib glow in its own color (2026-12-26, engine/street_grass.rs): the material holds how strongly.
+        let told = floor(in.pack.y * 0.5);
+        proc_emissive = proc_emissive + material.base_color.rgb * grass_tint(told) * grass_glow(is_lawn(), in.pack.y - 2.0 * told, in.uv, abs(s.uv_dx.x) + abs(s.uv_dy.x));
         // The mesh sets the LEAF organ bit on every face, so a backlit sward
         // glows exactly the way a backlit canopy does. This is the same
         // transmission term the type-20 branch uses; grass is thin tissue

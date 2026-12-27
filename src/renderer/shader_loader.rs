@@ -68,6 +68,8 @@ pub const PBR_PARTS: &[(&str, &str)] = &[
     ("10-lighting-patterns.wgsl", include_str!(concat!(env!("HUMANITY_REPO_ROOT"), "/assets/shaders/pbr/10-lighting-patterns.wgsl"))),
     ("20-surface-detail.wgsl", include_str!(concat!(env!("HUMANITY_REPO_ROOT"), "/assets/shaders/pbr/20-surface-detail.wgsl"))),
     ("30-atmosphere.wgsl", include_str!(concat!(env!("HUMANITY_REPO_ROOT"), "/assets/shaders/pbr/30-atmosphere.wgsl"))),
+    // The aurora's curtains (2026-12-26, renderer/aurora.rs), which only the emission pass draws.
+    ("31-aurora.wgsl", include_str!(concat!(env!("HUMANITY_REPO_ROOT"), "/assets/shaders/pbr/31-aurora.wgsl"))),
     ("40-clouds.wgsl", include_str!(concat!(env!("HUMANITY_REPO_ROOT"), "/assets/shaders/pbr/40-clouds.wgsl"))),
     (
         "41-cloud-bodies.wgsl",
@@ -91,12 +93,22 @@ pub const PBR_PARTS: &[(&str, &str)] = &[
     ("86-shiny.wgsl", include_str!(concat!(env!("HUMANITY_REPO_ROOT"), "/assets/shaders/pbr/86-shiny.wgsl"))),
     // The streets' lamps on a ring of the world ship (2026-12-23): which stand near a spot, and their light.
     ("87-street-lamps.wgsl", include_str!(concat!(env!("HUMANITY_REPO_ROOT"), "/assets/shaders/pbr/87-street-lamps.wgsl"))),
+    // Pictures that lie on a surface, chalk so far (2026-12-24, renderer/surface_art.rs).
+    ("87-art.wgsl", include_str!(concat!(env!("HUMANITY_REPO_ROOT"), "/assets/shaders/pbr/87-art.wgsl"))),
     // Stains, scorches and prints on whatever lies under them (2026-12-23, renderer/surface_marks.rs).
     ("87-marks.wgsl", include_str!(concat!(env!("HUMANITY_REPO_ROOT"), "/assets/shaders/pbr/87-marks.wgsl"))),
+    // The roads' lines and reflectors, glowing stones in the sidewalks, and the lines that show the way (2026-12-24,
+    // engine/path_stones.rs and way_lines.rs).
+    ("87-road-paint.wgsl", include_str!(concat!(env!("HUMANITY_REPO_ROOT"), "/assets/shaders/pbr/87-road-paint.wgsl"))),
+    ("87-path-stones.wgsl", include_str!(concat!(env!("HUMANITY_REPO_ROOT"), "/assets/shaders/pbr/87-path-stones.wgsl"))),
+    ("87-path-art.wgsl", include_str!(concat!(env!("HUMANITY_REPO_ROOT"), "/assets/shaders/pbr/87-path-art.wgsl"))),
+    ("87-way-lines.wgsl", include_str!(concat!(env!("HUMANITY_REPO_ROOT"), "/assets/shaders/pbr/87-way-lines.wgsl"))),
     // Skin, cloth, clear coats and eyes (2026-12-23, renderer/surface_finishes.rs).
     ("88-surface-finishes.wgsl", include_str!(concat!(env!("HUMANITY_REPO_ROOT"), "/assets/shaders/pbr/88-surface-finishes.wgsl"))),
     // Skin's pores, fine lines and lip creases, from close (2026-12-25).
     ("88-skin-relief.wgsl", include_str!(concat!(env!("HUMANITY_REPO_ROOT"), "/assets/shaders/pbr/88-skin-relief.wgsl"))),
+    // Leaves and petals that glow after dark (2026-12-26, engine/leaf_lights.rs).
+    ("88-leaf-light.wgsl", include_str!(concat!(env!("HUMANITY_REPO_ROOT"), "/assets/shaders/pbr/88-leaf-light.wgsl"))),
     // Stones, bark, bricks and boards that stand out of their surface (2026-12-23, renderer/surface_relief.rs).
     ("89-surface-relief.wgsl", include_str!(concat!(env!("HUMANITY_REPO_ROOT"), "/assets/shaders/pbr/89-surface-relief.wgsl"))),
     ("90-fragment-main.wgsl", include_str!(concat!(env!("HUMANITY_REPO_ROOT"), "/assets/shaders/pbr/90-fragment-main.wgsl"))),

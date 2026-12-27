@@ -1734,4 +1734,70 @@
         "rye": "wheat",
         "barley": "wheat",
     },
+    // PLANTS THAT GLOW after dark (2026-12-24). Real ones do, faintly: some mushrooms, and since 2024 a petunia on sale in
+    // the United States that carries a mushroom's genes and shines a dim green all night. These colors, this brightness and
+    // the answer to a foot are the ship's own breeding.
+    //   nits       how bright the edges and the rib of the brightest blades are with nobody near (a phone screen is about 500)
+    //   step       how many times as bright they are where a foot came down, within step_m metres of it. It swells up in
+    //              rises_s seconds and is half gone every halves_s once the foot lifts: slow, so that it never flashes
+    glows: {
+        // The grass beside the ship's streets (data/marks/paths.ron).
+        "street_grass": ( nits: 9.0, step: 3.0, step_m: 0.75, rises_s: 0.6, halves_s: 1.6 ),
+    },
+    // LEAVES AND PETALS THAT GLOW after dark (2026-12-26), on the ship's flowers, crops and trees: along their outline and their
+    // veins, fading inward by a pattern, never one brightness over a leaf. Most round the middle of each town, and fainter the farther
+    // from it, as the streets' stones are (glows in data/marks/paths.ron). Settings > Graphics > Glowing plants turns all of it up or down. A crop
+    // that wilts glows less, in patches, and its veins go dark from the tip.
+    //   uses       Show: the numbers below, which are the ship's own breeding. Real: all of them as `real` says, which is what a
+    //              plant with a mushroom's genes does today: a dim green all over, seen once your eyes are used to the dark
+    //   kinds      by the name of its shape in leaf_shapes; a shape with no row does not glow. In each, lengths are shares of the leaf's:
+    //     pattern  Smooth, Wisps (a cloud with dark threads), Cells (bright walls between them), Freckles, Frost (needles from the
+    //              outline in) or Ripples (rings that follow the outline). What suits a shape: Cells a lobed leaf, Ripples a long one,
+    //              Wisps and Freckles a petal
+    //     depth    how far in from the outline the light reaches, 0.005 to 0.25
+    //     size     how large one cell, freckle, wisp or ring is
+    //     wild     how uneven it is, 0 to 1
+    //     nits     how bright its brightest places are (a phone screen is about 500)
+    //     color    red, green and blue, 0 to 1; left out, the leaf's or the petal's own
+    //     deepens  how much deeper its color is toward the stalk, 0 to 1: in a flower, its heart
+    //     veins    how bright its veins are beside its outline; left out, dark
+    leaf_lights: Some((
+        uses: Show,
+        real: ( pattern: Smooth, depth: 0.25, nits: 0.02, color: Some((0.25, 1.0, 0.35)), veins: 0.3 ),
+        kinds: {
+            "apple_leaf": ( pattern: Wisps, depth: 0.17, size: 0.14, wild: 0.6, nits: 4.0, color: Some((0.15, 0.95, 0.55)), veins: 0.6 ),
+            "aster_ray": ( pattern: Frost, depth: 0.09, size: 0.12, wild: 0.6, nits: 9.0, deepens: 0.8 ),
+            "bean_leaf": ( pattern: Freckles, depth: 0.2, size: 0.09, wild: 0.6, nits: 4.0, color: Some((0.2, 0.95, 0.5)), veins: 0.6 ),
+            "bellflower_petal": ( pattern: Ripples, depth: 0.16, size: 0.05, wild: 0.4, nits: 8.0, deepens: 0.6 ),
+            "broad_strap": ( pattern: Ripples, depth: 0.12, size: 0.045, wild: 0.5, nits: 5.0, color: Some((0.12, 0.85, 0.75)), veins: 0.25 ),
+            "citrus_leaf": ( pattern: Smooth, depth: 0.13, nits: 4.0, color: Some((0.3, 0.95, 0.35)), veins: 0.6 ),
+            "clover_leaf": ( pattern: Freckles, depth: 0.22, size: 0.09, wild: 0.6, nits: 5.0, color: Some((0.2, 0.95, 0.5)), veins: 0.5 ),
+            "coffee_leaf": ( pattern: Ripples, depth: 0.15, size: 0.045, wild: 0.5, nits: 4.0, color: Some((0.12, 0.85, 0.8)), veins: 0.7 ),
+            "cornflower_petal": ( pattern: Wisps, depth: 0.22, size: 0.16, wild: 0.7, nits: 10.0, deepens: 0.7 ),
+            "dahlia_petal": ( pattern: Wisps, depth: 0.19, size: 0.15, wild: 0.7, nits: 10.0, deepens: 0.8 ),
+            "fern_leaflet": ( pattern: Wisps, depth: 0.1, size: 0.12, wild: 0.6, nits: 5.0, color: Some((0.1, 0.8, 0.95)), veins: 0.6 ),
+            "fig_leaf": ( pattern: Cells, depth: 0.19, size: 0.09, wild: 0.6, nits: 4.0, color: Some((0.1, 0.9, 0.75)), veins: 0.8 ),
+            "gooseberry_leaf": ( pattern: Cells, depth: 0.18, size: 0.1, wild: 0.6, nits: 4.0, color: Some((0.15, 0.95, 0.6)), veins: 0.6 ),
+            "hollyhock_leaf": ( pattern: Cells, depth: 0.2, size: 0.09, wild: 0.6, nits: 5.0, color: Some((0.1, 0.9, 0.7)), veins: 0.7 ),
+            "hosta_leaf": ( pattern: Ripples, depth: 0.22, size: 0.05, wild: 0.5, nits: 5.0, color: Some((0.12, 0.7, 1.0)), veins: 0.35 ),
+            "lance_leaf": ( pattern: Ripples, depth: 0.11, size: 0.035, wild: 0.5, nits: 5.0, color: Some((0.15, 0.75, 1.0)), veins: 0.4 ),
+            "lettuce_leaf": ( pattern: Frost, depth: 0.24, size: 0.18, wild: 0.6, nits: 4.0, color: Some((0.35, 0.95, 0.4)), veins: 0.5 ),
+            "lily_petal": ( pattern: Freckles, depth: 0.22, size: 0.055, wild: 0.6, nits: 9.0, deepens: 0.8 ),
+            "mantle_leaf": ( pattern: Cells, depth: 0.2, size: 0.1, wild: 0.6, nits: 5.0, color: Some((0.15, 0.95, 0.6)), veins: 0.7 ),
+            "olive_leaf": ( pattern: Smooth, depth: 0.08, nits: 4.0, color: Some((0.4, 0.8, 0.9)), veins: 0.4 ),
+            "parted_leaf": ( pattern: Cells, depth: 0.16, size: 0.075, wild: 0.6, nits: 5.0, color: Some((0.12, 0.9, 0.65)), veins: 0.6 ),
+            "poppy_petal": ( pattern: Wisps, depth: 0.24, size: 0.2, wild: 0.8, nits: 10.0, deepens: 0.9 ),
+            "rose_leaf": ( pattern: Frost, depth: 0.18, size: 0.12, wild: 0.6, nits: 5.0, color: Some((0.1, 0.9, 0.8)), veins: 0.7 ),
+            "round_petal": ( pattern: Freckles, depth: 0.24, size: 0.12, wild: 0.6, nits: 10.0, deepens: 0.7 ),
+            "small_leaf": ( pattern: Smooth, depth: 0.18, nits: 4.0, color: Some((0.2, 0.95, 0.55)), veins: 0.4 ),
+            "spoon_leaf": ( pattern: Smooth, depth: 0.16, nits: 4.5, color: Some((0.15, 0.95, 0.6)), veins: 0.5 ),
+            "strap_leaf": ( pattern: Smooth, depth: 0.025, nits: 4.5, color: Some((0.12, 0.85, 0.8)) ),
+            "toothed_leaf": ( pattern: Frost, depth: 0.15, size: 0.09, wild: 0.6, nits: 5.0, color: Some((0.15, 0.95, 0.6)), veins: 0.6 ),
+            "strawberry_leaf": ( pattern: Frost, depth: 0.2, size: 0.13, wild: 0.6, nits: 4.0, color: Some((0.15, 0.95, 0.6)), veins: 0.7 ),
+            "sunflower_leaf": ( pattern: Wisps, depth: 0.2, size: 0.16, wild: 0.6, nits: 4.0, color: Some((0.2, 0.95, 0.5)), veins: 0.7 ),
+            "tomato_leaf": ( pattern: Cells, depth: 0.16, size: 0.08, wild: 0.6, nits: 4.0, color: Some((0.12, 0.9, 0.65)), veins: 0.6 ),
+            "tulip_petal": ( pattern: Frost, depth: 0.24, size: 0.2, wild: 0.7, nits: 10.0, deepens: 0.8 ),
+            "violet_leaf": ( pattern: Cells, depth: 0.2, size: 0.1, wild: 0.6, nits: 5.0, color: Some((0.1, 0.9, 0.75)), veins: 0.7 ),
+        },
+    )),
 )

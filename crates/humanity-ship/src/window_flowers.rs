@@ -155,20 +155,28 @@ impl Planter {
 }
 
 /// A wall's corner `a`, the way along it, its length and half its thickness with its frames.
-fn line(wall: &InteriorWall) -> (Vec3, Vec3, f32, f32) {
+pub(crate) fn line(wall: &InteriorWall) -> (Vec3, Vec3, f32, f32) {
     let (a, b) = (Vec3::new(wall.a.0, wall.base, wall.a.1), Vec3::new(wall.b.0, wall.base, wall.b.1));
     (a, (b - a).normalize_or_zero(), (b - a).length(), wall.resolved_thickness() * 0.5 + FRAME_M.1)
 }
 
 impl HomeStructure {
+    /// Whether a roof of its own is over `p`.
+    pub(crate) fn roofed(&self, p: Vec3) -> bool {
+        self.floors.iter().any(|s| (s.roof_eaves.is_some() || s.greenhouse.is_some()) && s.contains(p.x, p.z))
+    }
+
+    /// Whose ground a spot is: a home's own plot alone. A shared place, two plots wide, has Main Street before it and a
+    /// street on each side, where its boxes may hang; past its high z comes the next plot.
+    pub(crate) fn on_its_ground(&self, p: Vec3) -> bool {
+        let place = self.width > self.depth;
+        p.z <= self.depth && (place || (p.x >= 0.0 && p.x <= self.width && p.z >= 0.0))
+    }
+
     /// Where the flowers stand: a box under each window that looks out, a tub on each side of each door to the
     /// ground outside, and a ring round each lamp post.
     pub fn planters(&self) -> Vec<Planter> {
-        let roofed = |p: Vec3| self.floors.iter().any(|s| (s.roof_eaves.is_some() || s.greenhouse.is_some()) && s.contains(p.x, p.z));
-        // Whose ground a spot is: a home's own plot alone. A shared place, two plots wide, has Main Street before it and a
-        // street on each side, where its boxes may hang; past its high z comes the next plot.
-        let place = self.width > self.depth;
-        let ours = |p: Vec3| p.z <= self.depth && (place || (p.x >= 0.0 && p.x <= self.width && p.z >= 0.0));
+        let (roofed, ours) = (|p: Vec3| self.roofed(p), |p: Vec3| self.on_its_ground(p));
         // Hens eat them.
         let hens = |p: Vec3| {
             let on = |from: f32, size: f32, v: f32| v >= from && v <= from + size;

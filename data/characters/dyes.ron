@@ -6,6 +6,9 @@
 // is worn twice as often. A set without `legs` dyes the legs as its top. `own` is the colour the top's cloth has in the picture,
 // needed where most of the picture is something else (a white shirt under blue overalls). Change the file while the game runs and look at the next person who comes near.
 (
+    // The space suit under clothes, for whoever has not chosen its colour on the character page: how light it is (0 black, 1
+    // white) and how much of the clothes' colour it takes (0 grey, 1 all of it).
+    under: (light: 0.05, tint: 0.35),
     sets: [
         // Shirts with a trim in another colour and a badge on the chest, over jeans or shorts. A top is the shirt's colour and
         // its trim's; a trim close to the shirt's colour makes a plain shirt of it, and the badge goes with it.
@@ -60,7 +63,7 @@
         ),
         // What people train in.
         (
-            garments: ["female_sportsuit01"],
+            garments: ["female_sportsuit01", "female_sportsuit01_cropped"],
             tops: [
                 ("#d8436b", "#f0e6e0"), ("#2f9c95", "#23736e"), ("#e2703a", "#2a2a2c"), ("#6a4c93", "#d9c7ea"), ("#f0c541", "#2a2a2c"),
                 ("#e8e6e1", "#8c8f94"), ("#3a3d44", "#d8436b"), "as made",

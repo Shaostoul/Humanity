@@ -658,6 +658,24 @@ impl FootPlacer {
         *self = FootPlacer::default();
     }
 
+    /// The ground went `by` since the last frame (on a planet it goes by under a body that stays put): what is kept in its place on it goes along.
+    pub fn carried(&mut self, by: Vec3) {
+        for st in &mut self.feet {
+            if let Some(lock) = st.lock.as_mut() {
+                *lock += by;
+            }
+            if let Some((prev, _)) = st.prev.as_mut() {
+                *prev += by;
+            }
+            if let Some((axis, middle, _)) = st.plan.as_mut() {
+                *middle += by.dot(*axis);
+            }
+            if let Some(Some((axis, middle, _))) = st.landing.as_mut() {
+                *middle += by.dot(*axis);
+            }
+        }
+    }
+
     /// The pelvis offset now applied, world metres.
     pub fn pelvis(&self) -> f32 {
         self.pelvis

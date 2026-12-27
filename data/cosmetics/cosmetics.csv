@@ -19,6 +19,7 @@ mh_female_casualsuit01,Casual outfit 1 (female),chest,0.28,0.31,0.39,A whole out
 mh_female_casualsuit02,Casual outfit 2 (female),chest,0.32,0.34,0.43,A whole outfit from MakeHuman (CC0); cut for the female body,female_casualsuit02,torso;hips;upper_arms;thighs
 mh_female_elegantsuit01,Dress-up outfit 1 (female),chest,0.07,0.06,0.06,A whole outfit from MakeHuman (CC0); cut for the female body,female_elegantsuit01,neck;torso;hips;upper_arms;forearms;thighs
 mh_female_sportsuit01,Sports outfit 1 (female),chest,0.28,0.29,0.34,A whole outfit from MakeHuman (CC0); cut for the female body,female_sportsuit01,torso;hips;upper_arms;thighs;shins
+mh_female_sportsuit01_cropped,Sports outfit 1 cropped (female),chest,0.28,0.29,0.34,A whole outfit from MakeHuman (CC0); its top ends at the ribs; cut for the female body,female_sportsuit01_cropped,torso;hips;upper_arms;thighs;shins
 mh_male_casualsuit01,Casual outfit 1 (male),chest,0.05,0.07,0.12,A whole outfit from MakeHuman (CC0); cut for the male body,male_casualsuit01,torso;hips;upper_arms;forearms;hands;thighs;shins
 mh_male_casualsuit02,Casual outfit 2 (male),chest,0.05,0.11,0.24,A whole outfit from MakeHuman (CC0); cut for the male body,male_casualsuit02,torso;hips;upper_arms;forearms;thighs;shins
 mh_male_casualsuit03,Casual outfit 3 (male),chest,0.05,0.06,0.08,A whole outfit from MakeHuman (CC0); cut for the male body,male_casualsuit03,torso;hips;upper_arms;forearms;thighs;shins
@@ -33,6 +34,13 @@ mh_shoes03,Shoes 3,feet,0.00,0.00,0.00,A pair of shoes from MakeHuman (CC0),shoe
 mh_shoes04,Shoes 4,feet,0.03,0.03,0.03,A pair of shoes from MakeHuman (CC0),shoes04,shins;feet
 mh_shoes05,Shoes 5,feet,0.10,0.09,0.09,A pair of shoes from MakeHuman (CC0),shoes05,shins;feet
 mh_shoes06,Shoes 6,feet,0.11,0.10,0.11,A pair of shoes from MakeHuman (CC0),shoes06,shins;feet
+undersuit_charcoal,Charcoal,undersuit,0.05,0.05,0.055,The space suit under your clothes in charcoal
+undersuit_forest,Forest green,undersuit,0.03,0.09,0.05,The space suit under your clothes in forest green
+undersuit_navy,Navy,undersuit,0.03,0.05,0.14,The space suit under your clothes in navy
+undersuit_sand,Sand,undersuit,0.55,0.45,0.30,The space suit under your clothes in sand
+undersuit_white,White,undersuit,0.82,0.82,0.80,The space suit under your clothes in white
+undersuit_wine,Wine red,undersuit,0.14,0.02,0.04,The space suit under your clothes in wine red
+undersuit_yellow,Safety yellow,undersuit,0.72,0.78,0.10,The space suit under your clothes in safety yellow
 armor_front_ceramic,Ceramic plate,front_plate,0.56,0.56,0.53,A rifle plate of ceramic over polyethylene,plate_ceramic_rf2_0,
 armor_front_pe,Polyethylene plate,front_plate,0.05,0.06,0.06,A rifle plate of pressed polyethylene,plate_pe_rf1_0,
 armor_front_steel,Steel plate,front_plate,0.33,0.34,0.36,A rifle plate of hardened steel,plate_steel_rf1_0,

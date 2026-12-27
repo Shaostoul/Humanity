@@ -266,6 +266,20 @@ fn coat() -> u32 {
     170
 }
 
+/// How long hair parts into locks.
+#[derive(Debug, Clone, Copy, PartialEq, Deserialize)]
+pub struct Locks {
+    /// How wide one is where it grows.
+    pub wide_cm: f32,
+    /// How far its hairs come together toward the tips, 0 to 1.
+    pub gather: f32,
+    /// How much shorter than the longest the shortest is, as a share.
+    pub uneven: f32,
+    /// How many of the locks that grow in the front half fall behind the shoulder, and of those behind it before it: shares.
+    pub behind: f32,
+    pub before: f32,
+}
+
 /// A style.
 #[derive(Debug, Clone, PartialEq, Deserialize)]
 pub struct HairStyle {
@@ -287,6 +301,9 @@ pub struct HairStyle {
     /// How far past the hairline it is trimmed; None: it is not.
     #[serde(default)]
     pub past_mm: Option<f32>,
+    /// Long hair falls in locks; None: each strip by itself.
+    #[serde(default)]
+    pub locks: Option<Locks>,
     pub strips: u32,
     #[serde(default = "coat")]
     pub coat: u32,
@@ -444,6 +461,11 @@ impl HairRecipe {
                 ("round_cm", h.round_cm.map_or(10.0, |b| b.0), 5.0, 60.0),
                 ("level_m", h.level_m.unwrap_or(1.0), 0.3, 1.7),
                 ("past_mm", h.past_mm.unwrap_or(0.0), 0.0, 100.0),
+                ("locks: wide_cm", h.locks.map_or(1.0, |l| l.wide_cm), 0.5, 10.0),
+                ("locks: gather", h.locks.map_or(0.0, |l| l.gather), 0.0, 1.0),
+                ("locks: uneven", h.locks.map_or(0.0, |l| l.uneven), 0.0, 0.9),
+                ("locks: behind", h.locks.map_or(0.0, |l| l.behind), 0.0, 1.0),
+                ("locks: before", h.locks.map_or(0.0, |l| l.before), 0.0, 1.0),
                 ("strips", h.strips as f32, 1.0, 1000.0),
                 ("coat", h.coat as f32, 0.0, 600.0),
             ] {

@@ -4,7 +4,7 @@
 megashader's source was split into numbered parts on v0.973 (2026-07-26); its pipelines were cut by
 material class in the frame-cost arc's P1 to P3 (2026-09-18); the skinned-body pipelines joined the
 registry on 2026-11-08 and 2026-11-10; the shadow atlas twins on 2026-11-12. There are **31
-material types (0 to 30)**, **7 shader classes** (the grass on its own since 2026-12-25), **18 registered megashader pipelines** (plus 8
+material types (0 to 31)**, **7 shader classes** (the grass on its own since 2026-12-25), **18 registered megashader pipelines** (plus 8
 shadow atlas twins and 7 registry-exempt fullscreen pipelines), **22 megashader parts** (types and parts counted again 2026-12-23), and **37 of
 the 73 `.wgsl` files under `assets/shaders/` are loaded** (36 are loaded by nothing; section 2.9).
 **Code:** `src/renderer/pipeline.rs`, `materials.rs`, `material_bind_groups.rs`, `shader_loader.rs`
@@ -42,7 +42,8 @@ WGSL has no `#include`, so the module is the parts concatenated in name order:
 | `08-sky-light.wgsl` | 234 | what the clouds leave of the Sun and the sky over a place |
 | `10-lighting-patterns.wgsl` | 424 | lighting constants, hashes and lattice noise, procedural patterns |
 | `20-surface-detail.wgsl` | 1,529 | planet surface detail: ocean waves and land texture, ground material weights |
-| `30-atmosphere.wgsl` | 1,119 | scattering, the sky-view hybrid, aerial perspective, `aurora_emission` |
+| `30-atmosphere.wgsl` | 451 | scattering, the sky-view hybrid, aerial perspective |
+| `31-aurora.wgsl` | 375 | the aurora's curtains, `aurora_emission` |
 | `40-clouds.wgsl` | 6,469 | the volumetric cloud march |
 | `41-cloud-bodies.wgsl` | 1,373 | cloud primitives and their per-invocation tables |
 | `45-cloud-temporal.wgsl` | 1,218 | the cloud fullscreen entries (`fs_cloud_screen` and five bake entries) |
@@ -53,6 +54,9 @@ WGSL has no `#include`, so the module is the parts concatenated in name order:
 | `85-room-gi.wgsl` | 621 | the room probe sample, and what a shiny thing sees of its room (also compiled by the probe update shader) |
 | `86-shiny.wgsl` | 135 | what a model with its own metal and gloss reflects: its room, the ring's deck, a lamp's shape (type 30) |
 | `87-marks.wgsl` | 190 | stains, scorches and prints ([surface-marks.md](surface-marks.md)) |
+| `87-road-paint.wgsl` | 86 | the roads' lines, crossings and reflectors, and what glowing grass shines far off ([surface-marks.md](surface-marks.md), "Road lines") |
+| `87-path-stones.wgsl` | 386 | which street a spot is on, and the glowing stones in its sidewalks ("Glowing stones" there) |
+| `87-way-lines.wgsl` | 296 | the colored lines on the sidewalks that show the way, with their names ("Lines that show the way" there) |
 | `88-surface-finishes.wgsl` | 223 | skin, cloth, clear coats and eyes ([surface-finishes.md](surface-finishes.md)) |
 | `89-surface-relief.wgsl` | 386 | raised ground, bark and joints ([surface-relief.md](surface-relief.md)) |
 | `90-fragment-main.wgsl` | 3,006 | the six class entries and `fs_shadow` |
@@ -99,6 +103,7 @@ A material's type is `material.params.z` (group 2), tested in half-open bands at
 | 27 | frosted film (a fruiting tent's cover) | Surface | `params2`: diffuse transmission, light transmittance, scatter spread, blur reach |
 | 28, 29 | the ship seen from outside: flat zone colours, and its look | Surface | [ship-generator.md](ship-generator.md), `src/engine/zone_view.rs` |
 | 30 | a model with its own metal, gloss and relief (2026-12-22) | Surface | the colour picture's alpha is how open the spot is; binding 11 holds relief x, relief y, roughness, metal, and where it glows in a second layer; `params2.x = 1` with a relief, `params2.yzw` the light it gives off; `base_color.a` under 1 is clear glass. [blender-models.md](blender-models.md) section 3 |
+| 31 | lying snow (2026-12-26, [snow.md](snow.md)) | Surface | a surface of its own over the ground where snow is deeper than 3 cm: the ground cover's snow look on all of it, and single flakes that glitter; none under a roof |
 
 `shader_class` sends any type outside the other classes' bands to Surface, and `fs_surface` gives a
 type it does not test "the plain PBR look of its base_color" (`90-fragment-main.wgsl:1280`), so a new
@@ -156,6 +161,7 @@ dead branch away before the GPU compiler sees it:
 | `HAS_SLAB_OCCLUSION` | feature | Surface, Vegetation, Grass |
 | `HAS_ROOM_AMBIENT` | feature | Surface, Vegetation, Grass |
 | `HAS_SHADOW_ATLAS` | feature | Surface, Vegetation, Grass, Terrain |
+| `HAS_PAVING` | feature: the streets' stones, lines, paint and drawings | one pipeline alone, PBR-lite Paved Render (2026-12-26) |
 
 A guard always puts the switch first: `if (HAS_X && type_test)`. Naga ignores an unknown constant key,
 so `shader_loader::validate_wgsl` refuses a module that does not declare every switch as a `bool`
@@ -176,9 +182,10 @@ label, and an unregistered label panics at start. The 23 rows:
 | PBR-lite Vegetation Render | Vegetation | `fs_vegetation` | opaque | same |
 | PBR-lite Grass Render | Grass | `fs_grass` | opaque | same |
 | PBR-lite Grass Depth | none | `fs_grass_depth` | opaque, every colour write off, a hair farther off (`GRASS_BIAS`): the lawns' blades for their depth, before they are lit | same |
-| PBR-lite Solid Render | Surface | `fs_surface`, `HAS_HOLES` off | opaque: a surface that leaves no dot out (`is_solid`), so the card leaves out what is hidden before it is lit | same |
-| PBR-lite Solid Plants | Vegetation | `fs_vegetation`, `HAS_HOLES` off | opaque: a plant or a baked bark that leaves no dot out (`is_solid`), for the same reason | same |
-| PBR-lite Solid Depth | none | none (depth only) | opaque, in a pass without colours, a hair farther off: any solid thing, before anything is lit (`src/renderer/scene_share.rs`; showcase `depth_first`) | same |
+| PBR-lite Solid Render | Surface | `fs_surface`, `HAS_HOLES` off | opaque: a surface that leaves no dot out (`is_solid`), so the card leaves out what is hidden before it is lit (a trial, off) | same |
+| PBR-lite Paved Render | Surface | `fs_surface`, `HAS_HOLES` off, `HAS_PAVING` on | opaque: the grounds streets lie on (`Material::paved`), with a twin without the shadow atlas; made of the Surface Render row (`PAVED`) | same |
+| PBR-lite Solid Plants | Vegetation | `fs_vegetation`, `HAS_HOLES` off | opaque: a plant or a baked bark that leaves no dot out (`is_solid`), the same trial | same |
+| PBR-lite Solid Depth | none | none (depth only) | opaque, in a pass without colours, a hair farther off: any solid thing, before anything is lit (`src/renderer/scene_share.rs`; a trial, off) | same |
 | PBR-lite People Render | People | `fs_people` | opaque: skin, eyes, clothes, hair | same |
 | PBR-lite People Transparent | People | `fs_people` | transparent: the fringe of card hair where no smoothing over time draws it | same |
 | PBR-lite Hair Depth | none | `fs_hair_depth` | opaque, every colour write off, a hair farther off (`HAIR_BIAS`): hair's strips and cards for their depth, before people are lit | same |

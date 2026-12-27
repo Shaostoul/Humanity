@@ -1,0 +1,21 @@
+{
+  "about": "What the pieces of moving water are made from: scripts/bake-water.js reads this, works each one out with scripts/water/solver.js and writes data/water/pieces/<name>.water. Change a number, run `node scripts/bake-water.js <name>` and the game plays the new one. Metres, seconds, metres a second. docs/design/water-effects.md.",
+  "kinds": {
+    "crown": "One lump of water hits a still pool.",
+    "stream": "A jet lands: lump after lump, in water that never comes to rest. Cut into parts by when each bit leaves; any part can follow any other.",
+    "jet": "A stretch of a jet as it leaves the nozzle, falling freely with all of itself: its own turning tears it into ropes, lumps and drops."
+  },
+  "pieces": [
+    { "name": "crown_1", "kind": "crown", "seed": 1, "cell": 0.003, "size": 0.036, "long": 1.6, "speed": 9.9, "aside": [0.4, 0.2], "deep": 0.12, "box": [0.44, 0.42], "lasts": 0.5, "bits": 16000, "follows": 5 },
+    { "name": "crown_2", "kind": "crown", "seed": 2, "cell": 0.003, "size": 0.030, "long": 2.4, "speed": 9.9, "aside": [1.0, -0.4], "deep": 0.12, "box": [0.44, 0.42], "lasts": 0.5, "bits": 16000, "follows": 5 },
+    { "name": "crown_3", "kind": "crown", "seed": 3, "cell": 0.003, "size": 0.042, "long": 1.1, "speed": 8.8, "aside": [-0.6, 0.5], "deep": 0.13, "box": [0.44, 0.42], "lasts": 0.5, "bits": 16000, "follows": 5 },
+    { "name": "drop_1", "kind": "crown", "seed": 11, "cell": 0.0015, "size": 0.009, "long": 1.05, "speed": 5.0, "aside": [0.2, 0.0], "deep": 0.05, "box": [0.15, 0.15], "lasts": 0.3, "bits": 3000, "follows": 7 },
+    { "name": "drop_2", "kind": "crown", "seed": 12, "cell": 0.0015, "size": 0.011, "long": 0.8, "speed": 4.2, "aside": [-0.5, 0.3], "deep": 0.05, "box": [0.15, 0.15], "lasts": 0.3, "bits": 3000, "follows": 7 },
+    { "name": "drop_3", "kind": "crown", "seed": 13, "cell": 0.0015, "size": 0.008, "long": 1.3, "speed": 6.5, "aside": [0.9, 0.6], "deep": 0.05, "box": [0.15, 0.15], "lasts": 0.3, "bits": 3000, "follows": 7 },
+    { "name": "stream", "kind": "stream", "seed": 21, "cell": 0.0045, "size": 0.026, "long": 1.5, "speed": 9.8, "wide": 0.045, "litres": 4.9, "deep": 0.13, "box": [0.60, 0.50], "settles": 0.5, "lasts": 3.0, "parts": 10, "bits": 100000, "follows": 12 },
+    { "name": "jet_1", "kind": "jet", "seed": 31, "cell": 0.0033, "size": 0.025, "tall": 0.38, "turns": 0.08, "box": [0.40, 0.56], "lasts": 2.4, "bits": 1800, "within": 0.005 },
+    { "name": "jet_2", "kind": "jet", "seed": 32, "cell": 0.0033, "size": 0.025, "tall": 0.38, "turns": 0.10, "box": [0.40, 0.56], "lasts": 2.4, "bits": 1800, "within": 0.005 },
+    { "name": "jet_3", "kind": "jet", "seed": 33, "cell": 0.0033, "size": 0.025, "tall": 0.38, "turns": 0.10, "box": [0.40, 0.56], "lasts": 2.4, "bits": 1800, "within": 0.005 },
+    { "name": "jet_4", "kind": "jet", "seed": 34, "cell": 0.0033, "size": 0.025, "tall": 0.38, "turns": 0.12, "box": [0.40, 0.56], "lasts": 2.4, "bits": 1800, "within": 0.005 }
+  ]
+}

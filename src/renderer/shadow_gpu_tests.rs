@@ -41,6 +41,17 @@ fn scene(n: usize) -> Vec<(Vec3, f32, bool)> {
         .collect()
 }
 
+/// Nobody is a roof over their own feet: the sets left out of the view straight down are those of the bodies, wherever they stand in
+/// the list, and none of what stands still. (2026-12-26: a square hole went along with whoever walked over deep snow.)
+/// Seen red (run 52050443850) with one body of the two left in: "left: 8, right: 10"
+#[test]
+fn a_body_is_no_roof() {
+    let set = |kind, source| DrawSet { kind, source };
+    let sets = [set(SetKind::Plain, 0), set(SetKind::Plain, 1), set(SetKind::Sheet, 0), set(SetKind::Cutout(3), 2), set(SetKind::Sway(4), 0)];
+    assert_eq!(body_sets(&sets), 0b01010);
+    assert_eq!(body_sets(&[]), 0);
+}
+
 /// THE SHADER'S TEST EQUALS THE PROCESSOR'S RULE: `gpu_keeps` (the WGSL `keeps`, line for line) and
 /// `face_keeps` / `sun_keeps` (what the renderer uses for the per-draw loop and for which faces get
 /// a tile) agree on every (caster, view) pair of a 2,000-caster scene, every face of a cube light,

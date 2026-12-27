@@ -12938,3 +12938,84 @@ inside the rings: 973 patches of the 2,000 a frame may draw, each all three dish
 
 **Fix:** such a surface never splits (`splits_by_angle` in `crates/humanity-ship/src/ship_gen/shell.rs`). Test:
 `ship_shell_faces_drawn_whole_are_drawn_once`.
+## BUG-NEW: a portal and a mirror showed no fire, smoke, beams or glow (FIXED 2026-12-23, found 2026-12-23)
+
+- **What a person met**: looking through a portal, the effects on the other side were missing: no fire, no smoke, no beam. In a
+  mirror and through a teleporter too. Walk through, and there they were. Reported by the operator after flying through v0.1598.0.
+- **Why**: the picture in the opening was made of the scene's solid and see-through things only (`mirrors::render`). The effects are
+  painted later, over the finished view, and only there. And what is only near you, the effects and their lamps, was near when it
+  was near your own eye: beyond a portal that leads farther than 90 m nothing burned at all.
+- **Fix**: the same particles, surfaces and beams are painted once more into that picture, from the eye there, sorted from the
+  farthest as in your own view and behind whatever stands before them (`Renderer::draw_effects_again`). Nothing is simulated twice,
+  and a flash is counted once, when it starts. While a portal shows its far side, near you means near that eye too
+  (`mirrors::eyes`). What bends the view is left out of the picture.
+- **Held by**: `snapshot_effects_through` (`src/renderer/effect_gallery.rs`: a fire and a beam seen through a portal, compared
+  with what an eye standing there sees), `another_eye_sees_the_same_particles`, `a_view_moved_with_what_it_shows_shows_the_same`,
+  `a_lamp_beyond_a_portal_is_near_to_the_eye_there`.
+
+## BUG-NEW-37: Looking straight down, one's own body hung in rags (2026-12-26)
+
+**Found**: by Light and sky in a picture 12 km over Earth; it was so on the ship's street too. The chest ended in a straight
+edge, the shoulders and sleeves were rags. **Cause**: the first-person eye sat between the drawn eyes, and the drawn head nods
+as far as the camera looks down, so the eye sank to 10 cm above the chest and the camera cut away what is nearer than that.
+**Fixed**: `interact::first_person_eye` stays where the eyes are with the head held straight. Test:
+`looking_down_cuts_nothing_of_ones_own_body`.
+
+## BUG-NEW-52: From a ghost's own eyes, an arm held out turned half the picture black (FIXED 2026-12-26, found 2026-12-26)
+
+**Found**: by People and clothes in the game at night, with a hand reaching for something. **Cause**: the wisps that come off one's own
+forearms lie a hand's breadth before the eyes, thick and unlit. **Fixed**: to the eyes it comes from, the smoke hides at most
+`own_hides` of the view (0.4, `data/effects/star_smoke.ron`'s kind of layer; `hides_from` in `assets/shaders/smoke.wgsl`); everybody
+else sees it whole. Test: `ones_own_smoke_never_takes_the_view`.
+
+## BUG-NEW-53: "Reload data files now" said that nothing had changed when something had (FIXED 2026-12-26, found 2026-12-26)
+
+**Found**: by People and clothes, who saved another night color in `data/marks/paths.ron` and saw no change. **Cause**: their data folder
+holds links to other folders, and Windows says nothing of a save behind one. The button and the dev verb `reload_data` are there for that,
+but looked at the game's lists and the home alone, and not at the forty other files a save reads again. **Fixed**: asked by hand, the game
+looks through the whole folder for whatever was saved (`HotReloadCoordinator::look`), reads it through the same gates and names it.
+Tests: `a_look_finds_what_was_saved`, `a_saved_file_of_no_list_is_told_of`.
+
+## BUG-NEW-54: Every wall and leaf paid for the streets' stones (FIXED 2026-12-26, not yet measured in the game, found 2026-12-26)
+
+**Found**: by People and clothes: the empty square at 20:00 took 74 to 76 ms a picture at 2560x1440, 62 ms with the marks off, 45 ms the
+night before. **Cause**: the streets' stones, lines, paint and drawings, some 1,900 lines, were in the shader of every surface, plant and
+person, which is dear even where nothing of it is drawn (skin had cost every wall 2.4 ms the same way). **Fixed**: one pipeline has them
+now, drawn on floors, the ground between the homes and the rings' ground alone (`HAS_PAVING`, `pipeline::PAVED`, `Material::paved`), and after whatever stands on
+those. Tests: `only_the_paved_pso_has_the_streets_in_it`, `whatever_streets_lie_on_says_so`, `the_rings_floor_is_ground`.
+
+## BUG-NEW-55: Nothing moved in a sandstorm (FIXED 2026-12-26, not yet seen in the game, found 2026-12-25)
+
+**Found**: on the tour of the whole game (Sahara, 23 north 13 east, noon). **Cause**: only rain, snow and the named weather events start
+particles; the plain sandstorm the weather turns to by itself has no event, so there was its brown air and no more. **Fixed**: while it lasts
+grains race past with the wind and low clouds of dust roll along the ground (`frame_particles.rs` `sand_blows`, `data/particles.ron`).
+Test: `a_sandstorm_blows_its_sand_along_the_ground`.
+
+## BUG-NEW-56: The depth under water stayed on the screen with the display off (FIXED 2026-12-26, found 2026-12-25)
+
+**Found**: on the tour of the whole game (31.5 north, 17.5 east): every picture taken under water had a "12 m" at its top. **Cause**:
+`draw_depth_readout` asked only whether you are under water. **Fixed**: it goes with the display. Test:
+`the_depth_shows_under_water_and_goes_with_the_display`.
+
+## BUG-NEW-57: On a planet people glided with still legs (branch claude/bolt-cloud, 2026-12-26)
+
+**Found**: 2026-12-26, in the game, looking for tracks in the snow near Fuji: a walk of several metres left none, and the foot
+probe had both feet planted in all of its 101 frames.
+
+**Root cause**: aboard, a body's place changes as it walks and the walk is read from that (`MotionTracker::observe`). On a planet
+the body's place in the picture's own space stays where it is and the ground goes by under it (`frame_lock_anchor`), so a walk was
+read as standing still. The tests walked bodies over a floor that stands still, as aboard.
+
+**Fix**: every frame says how far the ground went (`feet_ground::ground_went`), the motion is read without it (`own_motion`), and a
+foot held to the ground goes along with it (`FootPlacer::carried`). Test: `a_walk_on_a_planet_is_a_walk`.
+
+## BUG-NEW-58: back from Earth, the ship ran at 2 pictures a second (FIXED 2026-12-26, found 2026-12-26)
+
+- **Found** by session "Light and surfaces" while measuring a later version: 20 pictures a second aboard, 2 after a visit to Earth, and it stayed so
+  until the game was started again. Not measured in this version, which has the same cause.
+- **Cause**: the ground of a planet lies in two buffers of the graphics card, made 1.47 GB large with its first patch and kept to the game's end.
+  Aboard, the shadows' own buffer grows to 1 GB beside them. When the card is full, Windows moves one of them into the computer's memory: the
+  lamps' shadows then took 226 ms in place of 7.
+- **Fix**: the two buffers begin at 384 MB and grow by half as patches come; once less than a third of one is in use, the patches are packed together
+  into smaller ones (`src/renderer/patch_pack.rs`).
+- **Held by**: `a_planet_left_behind_gives_its_memory_back`, `every_patch_is_whole_after_packing` (on a graphics card).

@@ -1568,7 +1568,9 @@ impl Renderer {
                     continue;
                 }
                 let in_sun = sun_planes.as_ref().is_some_and(|p| sphere_in(p, centre, radius));
-                let in_wide = wide_planes.iter().chain(&open_planes).any(|p| sun_keeps(p, WIDE_LEAST_M, centre, radius)) || steps.iter().chain(&ship).any(|s| sun_keeps(&s.planes, s.least_m(), centre, radius));
+                // Deep snow shades its own holes, but is no roof over the grass that stands in it.
+                let snow = sun_only && self.materials.get(o.material).is_some_and(|m| m.material_type == super::materials::MATERIAL_TYPE_SNOW);
+                let in_wide = !snow && (wide_planes.iter().chain(&open_planes).any(|p| sun_keeps(p, WIDE_LEAST_M, centre, radius)) || steps.iter().chain(&ship).any(|s| sun_keeps(&s.planes, s.least_m(), centre, radius)));
                 let in_light = !sun_only && picked.iter().zip(&reaches).any(|(&li, &reach)| !radius.is_finite() || centre.distance(lights[li].pos) < reach + radius);
                 // A kept map holds what stands still: no body skinned this frame.
                 let in_kept = !sun_only && mesh.prev_vertex_buffer.is_none() && fresh.iter().any(|f| !radius.is_finite() || centre.distance(f.pos) < f.reach + radius);
@@ -1752,6 +1754,7 @@ impl Renderer {
         }
         // Which sets hold sheets (drawn into the transmittance atlas, never the depth atlas).
         let sheet_sets: u64 = gpu_sets.iter().enumerate().filter(|(_, s)| s.kind == shadow_gpu::SetKind::Sheet).fold(0, |m, (k, _)| m | 1 << k);
+        let body_sets = shadow_gpu::body_sets(&gpu_sets);
         let plain_arena: Option<u32> = gpu_sets.iter().position(|s| s.kind == shadow_gpu::SetKind::Plain && s.source == 0).map(|k| k as u32);
 
         // ── 3. The near sun view. ──
@@ -1806,6 +1809,11 @@ impl Renderer {
                 // glasshouse is as open to the light as the ground beside it.
                 mask &= !sheet_sets;
                 list.retain(|&i| casters[i as usize].partial.is_none());
+            }
+            if views.len() == sun_only && !open.is_empty() {
+                // Straight down on a planet, where the snow and the rain ask for a roof: nobody is one over their own feet.
+                mask &= !body_sets;
+                list.retain(|&i| self.meshes.get(casters[i as usize].obj.mesh).map_or(true, |m| m.prev_vertex_buffer.is_none()));
             }
             let partial = list.iter().any(|&i| casters[i as usize].partial.is_some()) || mask & sheet_sets != 0;
             if is_near {

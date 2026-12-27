@@ -138,16 +138,18 @@ and under everything else. No body is ever drawn bare from the neck to the wrist
   From the skin out: a soft knit with flat seams; pads where the body curves inward; the squeeze layer, a stretch net with
   lines along which skin does not stretch; a tough open weave. Aboard it rests loose. It is drawn as sportswear: light
   panels on the chest, the back and the outside of the limbs, dark ones where the body bends, seams, and the net's lines.
-- **How it is made.** `scripts/gen-suit.js` cuts it from MakeHuman's base mesh (CC0, the mesh both bodies share) at three
-  hems, 1.8 mm off the skin, so it follows every body, slider and muscle by itself. Cloth spans a hollow instead of
-  following it: 398 of its 4,413 points are a fixed blend of the points around them (between the legs, the seat, the chest,
+- **How it is made.** `scripts/gen-suit.js` cuts it from MakeHuman's base mesh (CC0, the mesh both bodies share) at its
+  hems (4.5 cm above the wrists, above the ankles, and round the foot of the neck, inside every shirt's collar), 1.8 mm off the skin, so it follows every body, slider and muscle by itself. Cloth spans a hollow instead of
+  following it: 398 of its 4,133 points are a fixed blend of the points around them (between the legs, the seat, the chest,
   the navel). The blends are worked out once, by the converter. The chest is smoothed like a sports top's, and the net's
   lines cross between its two sides, never on them.
-- **How it is drawn** (`look.rs`, `build_person`): as one more garment in the person's own mesh, 5,109 vertices and 8,588
+- **How it is drawn** (`look.rs`, `build_person`): as one more garment in the person's own mesh, 4,820 vertices and 8,028
   triangles, minus what clothes hide. The skin under it is left out, so the two never fight for one place. The skin runs on
   13 mm inside the sleeve and 53 mm inside the leg, so a bent wrist shows no gap.
-- **Its colours are the person's own:** the panels take the colour of the top they wear or the colour of their kind's shirt,
-  the legs that of their trousers when they have chosen some. Its picture holds only light and dark.
+- **Its colours are the person's own.** Whoever picks a colour for it on the character page (`undersuit` in
+  `data/cosmetics/cosmetics.csv`) has that one. Under clothes it is otherwise a calm dark one with a little of the clothes' own
+  colour in it (`under` in `data/characters/dyes.ron`, 2026-12-26: safety yellow showed at every collar and sleeve). With
+  nothing over it the panels take the colour of the kind's shirt, the legs that of the trousers when they have chosen some. Its picture holds only light and dark.
 - **Barefoot, the toes show.** People who wear no shoes have skin on their feet, not painted-on shoes. The hands are bare.
 - **It cannot be taken off,** and no choice names it. The wardrobe's None says so. How loose it sits is a slider (Layers, below).
 - **Cost:** one texture of 2048, 10.9 MB in the app; about 3 MB of video memory at the 1K level, 11 MB at 2K.
@@ -305,6 +307,11 @@ in runs), `src/engine/single_hairs.rs` (who, and how much), `src/renderer/strand
 
 Next: brows from the same hairs, a picture of twice the size for the strips further off.
 
+**Long hair falls in locks** (written 2026-12-26, not yet seen in the game). Hung strip by strip, long straight hair made two
+smooth curtains beside the face, cut at one height. Now what grows within 3 cm belongs to one lock: its hairs come together the
+further down they are, locks differ in length by up to 30 percent, and at a shoulder a lock from the front may slide behind it
+and one from the back before it. Each style says how much (`locks` in `hair.ron`; the bob and the fringe, cut straight, have none).
+
 ## Hair that moves (written 2026-12-25)
 
 A strip of hair stood where it was combed, as part of the skull. Files: `crates/humanity-animation/src/hair_moves.rs`, and
@@ -423,6 +430,37 @@ Nearly every outfit's picture shows the same blue shirt over the same jeans, so 
 - **Who wears what** stays in `characters.ron`: skirts, overalls, jackets and a few hats are dealt too, and `hatless` names
   the hairstyles no hat goes over.
 - **What it costs:** no texture and no picture of its own, one more part to draw for each outfit with legs.
+
+**Shirts down to the waistband** (written 2026-12-26, not yet seen in the game). MakeHuman's sports top ends at the ribs, and two
+of its shirts only just meet their trousers: a raised arm bared the undersuit. `crates/humanity-animation/src/cuts.rs` lengthens
+such a top while it reads it: rows of new points hang from its hem to 6 cm below the waistband, each outside the body and the
+trousers there. They are bound to the body as the rest is, so they follow every slider, and take over the waistband's bones
+on the way down, so that raised arms do not pull them up. The cloth goes on by mirroring its own picture, and its sewn edge moves
+to the new end. The numbers are in `data/characters/cuts.ron`, which also names the outfits that exist a second time as they were
+made: the cropped sports top is one somebody picks.
+
+**Your ghost** (written 2026-12-26, not yet seen in the game): your own body, dressed as you are, while you are outside it, for
+astral projection and the film of the arrival. It is nearly clear where you look straight at it and brightens to a soft rim, with
+veils drifting inside, a little light past the skin and sparks that come off it. Its look and its hands are
+`data/characters/ghost.ron`; `crates/humanity-animation/src/ghost.rs` places the hands, `src/engine/ghost.rs` keeps the sparks,
+`src/renderer/ghost_pass.rs` with `assets/shaders/ghost.wgsl` draws it.
+
+- **Everything is counted from its eyes, and its eyes from the camera.** 55 km out the ship's own metres come in steps of 4 mm in
+  the numbers a card works with, and hands kept in them would tremble. Sparks fall behind by the flight's `way` and
+  `pace` (0 to 1), never by its true speed.
+- **Everything that leaves its skin leaves from the same points** (`src/engine/ghost_skin.rs`; the operator, 2026-12-26: "Let's
+  have all the skin surface be the emitters"): a thousand spots of skin and clothes, chosen once for the mesh one has, as far
+  from each other as they can be, and stood with it every frame. Each says where it is, which way is out, how fast its bones
+  move it, and how much of the ghost is there (from its own eyes only its hands and forearms are). The sparks here and the star
+  smoke both read them, `state.ghost.skin`.
+- **One skin is drawn, not every layer.** Its depth goes first and its light after it, last of all in the frame, so the smoke
+  behind it shows through and never covers the hands.
+- **From its own eyes one sees two hands and the forearms**, which fade before the elbow. The whole arm is moved to where the
+  file says the wrist is, with no reaching from the shoulder, so tall and short people hold their hands alike.
+- **The hands follow a flight's marks by name** (`enter`, `touch`, `sink`), so the same marks and the same second always give the
+  same hands. Whoever flies a ghost sets `state.ghost.told` (`Told`) each frame; whatever belongs to it reads `state.ghost.seen`.
+- To look at it without a flight: the showcase's `{"ghost":"enter=0,touch=4@5.2"}`, with `ghost_away` (metres ahead of the camera)
+  and `ghost_glass` (a pane before its hands); `{"ghost":"off"}` takes it away.
 
 Limits: patterns are only the stripes the pictures have; there is no dress among the garments, only a skirt and a blouse; and a
 player cannot choose a dye yet.

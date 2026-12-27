@@ -475,7 +475,9 @@ impl SeaWaves {
             *row = [at(here[0]), at(here[1]), 1.0 / s.every_m, N as f32 / s.every_m];
         }
         let (e, n) = (self.sheet.east.as_vec3(), self.sheet.north.as_vec3());
-        rows[4] = [e.x, e.y, e.z, 1.0];
+        // Over nothing means that these waves are drawn (`sea_waves_on`).
+        let long = self.squeeze(0);
+        rows[4] = [e.x, e.y, e.z, if long > 1.0e-3 { 1.0 / long } else { 1.0e3 }];
         rows[5] = [n.x, n.y, n.z, turn as f32];
         let whole = 0.003 + 0.00512 * self.wind.0;
         for i in 0..8 {
@@ -486,21 +488,37 @@ impl SeaWaves {
         rows
     }
 
+    /// How much the waves of a size squeeze the water, root mean square: as much as they are steep.
+    fn squeeze(&self, size: usize) -> f32 {
+        let (shortest, longest) = self.look.band(size);
+        self.sea.sums(shortest, longest).1.sqrt() * self.look.sideways
+    }
+
     /// For each size, the squeeze of the water past which it breaks, so that the share of the sea that is white is the
     /// measured one (`white_share`). The squeeze of a sum of waves follows a bell curve as wide as their steepness.
     pub fn breaks_at(&self) -> [f32; SIZES] {
         let share = white_share(self.wind.0) * FOAM_NOW;
         let mut at = [10.0; SIZES];
         for (c, at) in at.iter_mut().enumerate() {
-            let (shortest, longest) = self.look.band(c);
-            let wide = self.sea.sums(shortest, longest).1.sqrt() * self.look.sideways;
+            let wide = self.squeeze(c);
             if share > 0.0 && wide > 1.0e-4 {
-                *at = wide * passed_with_chance(share / SIZES as f32);
+                let there = if c == 0 { 1.0 } else { GATHERED / LESS };
+                *at = wide * passed_with_chance(share / SIZES as f32 / there);
             }
         }
         at
     }
 }
+
+/// SHORT WAVES BREAK ON THE CRESTS OF THE LONG ONES (2026-12-26): a smaller square's white is there only where the larger ones draw the water
+/// together: from the first so many times as much as they do on the whole (root mean square), and all of it from the second. Else the
+/// same crest breaks again wherever the square repeats, in straight rows from the air. 94-sea-waves.wgsl has the same numbers.
+pub const GATHERS: (f32, f32) = (0.6, 1.6);
+/// The share of the sea where that is, by the bell curve: the smaller squares are made so much whiter.
+pub const GATHERED: f32 = 0.142;
+/// Water that breaks that easily is white again before the last white is gone, so the smaller squares need less of it: by this the sea on
+/// the graphics card came out as white as it was measured (`as_much_of_the_sea_is_white_as_the_wind_makes`).
+const LESS: f32 = 0.65;
 
 /// Of the water that is white, the part that is breaking now; the rest broke in the last few seconds.
 const FOAM_NOW: f32 = 0.25;

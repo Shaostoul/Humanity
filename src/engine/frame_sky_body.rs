@@ -94,11 +94,7 @@ pub(crate) fn run(state: &mut EngineState, f: &mut FrameVars, b: &'static humani
     // measures from cam_p; dist now does too. f64
     // throughout, so the subtraction is exact at these
     // magnitudes.
-    let cam_rel = glam::DVec3::new(
-        state.camera.position.x as f64,
-        state.camera.position.y as f64,
-        state.camera.position.z as f64,
-    );
+    let cam_rel = state.camera.seen_from().as_dvec3();
     let dist = (render_off - cam_rel).length().max(1.0);
     // Its surface draws below, for key_lights::sky_body_params.
     let frame_body = state.frame_lock_body.as_deref() == Some(b.id.as_str());
@@ -281,7 +277,7 @@ pub(crate) fn run(state: &mut EngineState, f: &mut FrameVars, b: &'static humani
         // lives at metre scale near the origin (dev
         // travel moves ship_world_pos instead), so
         // widening it to f64 is exact.
-        let cam_pos = state.camera.position;
+        let cam_pos = state.camera.seen_from();
         let cam_render = glam::DVec3::new(
             cam_pos.x as f64,
             cam_pos.y as f64,

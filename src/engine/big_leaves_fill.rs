@@ -109,7 +109,7 @@ pub(crate) fn fill(b: &mut BigLeaves, camera: &Camera, half_pixel: f64, s: &Stan
     // Which are in view, how near, and so how fine.
     let view = camera.view_projection_matrix().transpose();
     let planes = [view.w_axis + view.x_axis, view.w_axis - view.x_axis, view.w_axis + view.y_axis, view.w_axis - view.y_axis, view.w_axis];
-    let eye = camera.position.as_dvec3();
+    let eye = camera.seen_from().as_dvec3();
     let mut found: Vec<(usize, bool, Leaf, f64)> = Vec::new();
     let mut every = Vec::new();
     for (crown, rows) in lines.iter().enumerate() {

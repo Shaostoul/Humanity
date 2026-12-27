@@ -2734,7 +2734,7 @@ fn snapshot_garment_textures_2k() {
 }
 
 /// The shipped library's garments as the plan sees them (2026-11-10): 24 garments made at 2048 (12
-/// outfits, 2 hats, 10 hair styles), 6 shoes at 1024, 16 brows and lashes at 512, the 12 skins at 2048
+/// outfits, 2 hats, 10 hair styles), an outfit's second cut (drawn with the first's picture), 6 shoes at 1024, 16 brows and lashes at 512, the 12 skins at 2048
 /// (shipped whole), the suit and the 8 styles of grown hair, the near tier's cap 16. The engine's test `the_snapshot_shows_the_shipped_garment_plan` holds this equal to what it
 /// reads from the shipped data, so the picture cannot drift from it.
 pub(crate) fn shipped_garment_arts() -> (Vec<crate::gui::garment_textures::GarmentArt>, usize) {
@@ -2745,6 +2745,7 @@ pub(crate) fn shipped_garment_arts() -> (Vec<crate::gui::garment_textures::Garme
         }
     };
     add(12, "Clothes", 1024, 2048);
+    add(1, "Clothes", 1024, 1024);
     add(2, "Hat", 1024, 2048);
     add(10, "Hair", 1024, 2048);
     add(6, "Shoes", 1024, 1024);
@@ -2772,7 +2773,7 @@ pub(crate) fn shipped_garment_plan(compressed: bool) -> crate::gui::garment_text
 /// `the_snapshot_shows_the_shipped_own_pool_plan` holds these equal to the plan the engine works out
 /// from the library (`engine::animation::own_pool_plan`), so the picture cannot drift from it (the
 /// GUI's tests may not reach the engine to work it out here: scripts/crate-layers.json).
-pub(crate) const SHIPPED_OWN_POOL: (u64, u32) = (133_723_600, 17);
+pub(crate) const SHIPPED_OWN_POOL: (u64, u32) = (133_216_320, 17);
 
 fn shipped_mesh_plan() -> crate::gui::garment_textures::MeshPlan {
     crate::gui::garment_textures::MeshPlan { bytes: SHIPPED_OWN_POOL.0, people: SHIPPED_OWN_POOL.1 }
@@ -6759,6 +6760,57 @@ fn snapshot_construction_wall_finish() {
         state.build.construction_active = true;
         state.build.construction_wall_selected = Some(0);
         crate::gui::pages::construction::draw(ctx, theme, state);
+    });
+}
+
+/// The B editor with a garden fountain: a round pool, a bowl over it that is full, and two spouts set together.
+fn water_tools_still(name: &str, picked: crate::gui::pages::construction::water::Picked) {
+    use crate::gui::pages::construction::water::Told;
+    use humanity_ship::home_water::{HomeWater, PlacedPool, PlacedSpout};
+    render_page_png(name, 1280, 1100, |ctx, theme, state| {
+        if state.build.ship_structure.is_none() {
+            let mut ship = finishes_snapshot_ship();
+            let jet = |x: f32| PlacedSpout { at: (x, 0.45, 4.0), tip: (x, 1.65, 4.0), wide_m: 0.012, on: true, set: 1 };
+            ship.zones[0].body.water = HomeWater {
+                pools: vec![PlacedPool { at: (3.0, 0.0, 4.0), level: 0.31, round_m: Some(2.4) }, PlacedPool { at: (3.0, 0.8, 4.0), level: 1.2, round_m: None }],
+                spouts: vec![jet(2.8), jet(3.2)],
+            };
+            state.build.ship_structure = Some(ship);
+        }
+        state.build.construction_active = true;
+        state.build.water.picked = Some(picked);
+        state.build.water.told = vec![
+            Told { nth: 0, stands: Some(0.31), deep_m: 0.31, litres: 1402.0, brim: Some((0.36, glam::Vec3::new(4.2, 0.36, 4.0))), walled_in: false },
+            Told { nth: 1, stands: Some(1.1), deep_m: 0.3, litres: 46.0, brim: Some((1.1, glam::Vec3::new(3.4, 1.1, 4.0))), walled_in: false },
+        ];
+        crate::gui::pages::construction::draw(ctx, theme, state);
+    });
+}
+
+/// `just snapshot water_tools_pool`: the full bowl, which runs over.
+#[test]
+#[ignore = "GPU snapshot; run via `just snapshots` (single-threaded)"]
+fn snapshot_water_tools_pool() {
+    water_tools_still("water_tools_pool", crate::gui::pages::construction::water::Picked::Pool(1));
+}
+
+/// `just snapshot water_tools_spout`: one of two spouts that are set together.
+#[test]
+#[ignore = "GPU snapshot; run via `just snapshots` (single-threaded)"]
+fn snapshot_water_tools_spout() {
+    water_tools_still("water_tools_spout", crate::gui::pages::construction::water::Picked::Spout(0));
+}
+
+/// The flood hall's panel with the pipe burst (gui/flood_hall.rs). `just snapshot flood_panel`.
+#[test]
+#[ignore = "GPU snapshot; run via `just snapshots` (single-threaded)"]
+fn snapshot_flood_panel() {
+    render_page_png("flood_panel", 1280, 800, |ctx, theme, state| {
+        let words = [("n", &200_000 as &dyn std::fmt::Display), ("cm", &4), ("skin", &40), ("s", &30)];
+        let mut p = crate::gui::flood_hall::FloodPanel { open: true, weight: 1.0, now: 0.62, pipe: true, gpu_ms: Some(2.1), ..Default::default() };
+        p.simplified = humanity_core::i18n::tf("flood_hall.simplified", &words);
+        state.world_dev.effects_row.hall = p;
+        crate::gui::flood_hall::draw_panel(ctx, theme, &mut state.world_dev.effects_row.hall, false);
     });
 }
 

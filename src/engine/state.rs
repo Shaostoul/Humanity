@@ -90,6 +90,8 @@ pub(crate) enum ObjectGrab {
     /// corner resizes its picture, the middle moves it along its own plane. The drag works in the
     /// screen's plane fixed at the grab, not on the floor (`engine::screens::edit`).
     Screen(Box<crate::engine::screens::edit::ScreenGrab>),
+    /// The water of a pool, or an end of a spout (engine/water_tools.rs).
+    Water(crate::engine::water_tools::Held),
 }
 
 /// Construction opening-gizmo drag (v0.468, rebuilt v0.469): which room+opening is grabbed,
@@ -655,9 +657,9 @@ pub(crate) struct EngineState {
     pub(crate) vehicle_meshes: Option<[usize; 2]>, // [unit_box, wheel_cylinder]
     /// Blueprint structures render (v0.746, ladder rung 2): one unit box,
     /// scaled per Construction/Structure Transform each frame.
-    pub(crate) structure_mesh: Option<usize>,
+    pub(crate) structure_mesh: Option<[usize; 3]>,
     /// [scaffold amber, wood, stone, metal] — picked by blueprint category.
-    pub(crate) structure_mats: Option<[usize; 6]>,
+    pub(crate) structure_mats: Option<[usize; 7]>,
     /// Stage 3 take-over (v0.690): the vehicle the player is DRIVING (camera
     /// glued to the cab, WASD steers the vehicle). Deliberately NOT the
     /// Controllable-transfer path -- moving Controllable off the player would
@@ -745,6 +747,10 @@ pub(crate) struct EngineState {
     pub(crate) clear_vessels: crate::engine::clear_vessels::State,
     /// The ship's leaves of solar film and the rest of its outside (engine/big_leaves.rs).
     pub(crate) big_leaves: crate::engine::big_leaves::State,
+    pub(crate) water_sound: crate::engine::water_sound::WaterSound,
+    /// The pools and spouts of the home, as fountains (engine/home_water.rs), and the tools' own (engine/water_tools.rs).
+    pub(crate) home_waters: crate::engine::home_water::HomeWaters,
+    pub(crate) water_tools: crate::engine::water_tools::WaterTools,
     pub(crate) klaxon_s: f32,
     /// How the hits of this moment feel (engine/hit_feel.rs), and their sounds, each with how near it is.
     pub(crate) hit_feel: humanity_systems::hit_feel::Feel,
@@ -985,6 +991,8 @@ pub(crate) struct EngineState {
     pub(crate) zone_view: crate::engine::zone_view::ZoneViewState,
     /// Wet ground and lying snow where the player stands (engine/frame_ground_cover.rs).
     pub(crate) ground_now: crate::engine::frame_ground_cover::GroundNow,
+    /// The surface of deep snow and the holes in it (engine/snow.rs).
+    pub(crate) snow: crate::engine::snow::Snow,
     /// The game's half of the relay's speed check (engine/move_check.rs).
     pub(crate) moves: crate::engine::move_check::ClientMoves,
     /// The Maps page's world layer: its textures and when it last rendered (engine/map_view.rs).
@@ -1287,10 +1295,14 @@ pub(crate) struct EngineState {
     pub(crate) movie: Option<crate::engine::movie::Recorder>,
     /// A camera flight round the ship under way (engine/flights.rs); the body stays where it stands.
     pub(crate) flying: Option<crate::engine::flights::Flying>,
+    /// Somebody out of their body, while they are (engine/astral.rs).
+    pub(crate) astral: Option<crate::engine::astral::Out>,
     /// Photo mode, while it is open (engine/photo_mode.rs).
     pub(crate) photo: Option<crate::engine::photo_mode::Photo>,
     /// What the people posed in the picture hold (engine/photo_people.rs).
     pub(crate) photo_things: crate::engine::photo_people::Things,
+    /// Your own see-through body, while you are outside yours (engine/ghost.rs).
+    pub(crate) ghost: crate::engine::ghost::Ghosts,
     /// The pictures a person took, on their way to the disk (engine/pictures.rs).
     pub(crate) pictures: crate::engine::pictures::Pictures,
     /// Reusable async readback slot for the broadcast. Cheap when idle (it holds no

@@ -860,10 +860,17 @@ fn frag_tail(in: VertexOutput, s: FragSetup) -> vec4<f32> {
     var on_it = Covered(look.albedo, look.normal, s.metallic, look.roughness, 1.0, mix(vec3<f32>(look.back), look.albedo, s.metallic));
     let holds = cover_holds(material_type, out_alpha, screen_emitter);
     let footprint = max(length(s.wp_dx), length(s.wp_dy));
-    // The stains and prints on it (87-marks.wgsl): not on people, who move over them.
-    var marked = Marked(on_it, 0.0, vec3<f32>(0.0));
+    // The stones of a sidewalk (87-path-stones.wgsl), then the stains and prints on it (87-marks.wgsl): not on people, who
+    // move over them.
+    var path = PathLaid(on_it, vec3<f32>(0.0), vec3<f32>(0.0), 0.0);
+    var marked = Marked(on_it, 0.0, vec3<f32>(0.0), vec3<f32>(0.0));
     if (holds > 0.0 && holds < 1.5) {
-        marked = marks_on(in.world_position, normalize(in.world_normal), footprint, on_it);
+        // (Nor on what is no ground of a street: HAS_PAVING.)
+        if (HAS_PAVING) {
+            path = path_stones(in.world_position, normalize(in.world_normal), view_dir, s.wp_dx, s.wp_dy, on_it);
+        }
+        marked = marks_on(in.world_position, normalize(in.world_normal), s.wp_dx, s.wp_dy, path.on);
+        marked.lean = marked.lean + path.lean;
         on_it = marked.on;
     }
     // As the rain and the snow leave it (84-ground-cover.wgsl).
@@ -1151,6 +1158,10 @@ fn frag_tail(in: VertexOutput, s: FragSetup) -> vec4<f32> {
                 shadowed_color = light_color * g_shadow_tint;
             }
             let before = lo;
+            // A road's reflector sends a lamp's light back the way it came (87-road-paint.wgsl).
+            if (path.gives_back > 0.0) {
+                lo = lo + shadowed_color * (attenuation * path.gives_back * road_returns(light_dir, view_dir));
+            }
             // The lamp's shape, for what is smooth enough to show it (86-shiny.wgsl): a ceiling panel faces down.
             var panel = vec4<f32>(0.0, -1.0, 0.0, select(0.0, scene_lights[i].cone_inner.x, sent > -1.5 && sent <= -1.0));
             if (sent == 0.0 && scene_lights[i].cone_inner.x >= 2.0) {
@@ -1435,6 +1446,9 @@ fn frag_tail(in: VertexOutput, s: FragSetup) -> vec4<f32> {
     } else if (emissive_strength < 0.0) {
         color = color - s.albedo * emissive_strength * camera.exposure.y;
     }
+
+    // What glowing stones send, as much of it as snow or a stain over them lets through, and glowing chalk under the snow.
+    color = color + path.sends * on_it.shows + marked.sends * (on_it.shows / max(marked.on.shows, 1.0e-4));
 
     // Procedural emissive (e.g. lava cracks) -- additive, independent of params.w
     color = color + proc_emissive;

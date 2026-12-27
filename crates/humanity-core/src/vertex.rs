@@ -14,7 +14,7 @@ use glam::{Vec2, Vec3};
 
 /// Vertex with position, normal, and UV coordinates.
 #[repr(C)]
-#[derive(Copy, Clone, Debug, Pod, Zeroable)]
+#[derive(Copy, Clone, Debug, PartialEq, Pod, Zeroable)]
 pub struct Vertex {
     pub position: [f32; 3],
     pub normal: [f32; 3],

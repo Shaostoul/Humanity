@@ -68,7 +68,18 @@ struct DyeSet {
 #[derive(Debug, Clone, Default, PartialEq, Deserialize)]
 #[serde(deny_unknown_fields)]
 struct DyesFile {
+    under: Under,
     sets: Vec<DyeSet>,
+}
+
+/// The space suit under clothes: dark, with a little of the colour of what is worn over it.
+#[derive(Debug, Clone, Copy, Default, PartialEq, Deserialize)]
+#[serde(deny_unknown_fields)]
+struct Under {
+    /// How light it is, linear.
+    light: f32,
+    /// How much of the clothes' colour it takes: 0 is grey, 1 all of it.
+    tint: f32,
 }
 
 /// A set, read. A dye that is None is the picture's own colour.
@@ -84,12 +95,16 @@ struct Set {
 /// The file, read.
 #[derive(Debug, Clone, Default, PartialEq)]
 pub struct Dyes {
+    under: Under,
     sets: Vec<Set>,
 }
 
 impl Dyes {
     pub fn read(text: &str) -> Result<Self, String> {
         let file: DyesFile = crate::parse_ron(text, "data/characters/dyes.ron")?;
+        if !(0.0..=1.0).contains(&file.under.light) || !(0.0..=1.0).contains(&file.under.tint) {
+            return Err(format!("data/characters/dyes.ron: {:?} is not from 0 to 1", file.under));
+        }
         let mut sets = Vec::new();
         for (s, set) in file.sets.into_iter().enumerate() {
             let place = |legs: bool, i: usize| -> Result<[u8; 3], String> {
@@ -117,7 +132,7 @@ impl Dyes {
             }
             sets.push(Set { garments: set.garments, tops, legs, alike });
         }
-        Ok(Dyes { sets })
+        Ok(Dyes { under: file.under, sets })
     }
 
     /// The dye somebody (`seed`, theirs for good) wears `garment` in, its top or its legs. None: as made.
@@ -126,6 +141,12 @@ impl Dyes {
         let list = if legs { &set.legs } else { &set.tops };
         let u = crate::library::stable_unit(seed, if legs && !set.alike { "dye of the legs" } else { "dye of the top" });
         list.get(((u * list.len() as f32) as usize).min(list.len().saturating_sub(1))).copied().flatten()
+    }
+
+    /// The space suit's colour under clothes of this one, for whoever has not chosen it.
+    pub fn under(&self, clothes: [f32; 3]) -> [f32; 3] {
+        let light = (clothes[0] * 0.2126 + clothes[1] * 0.7152 + clothes[2] * 0.0722).max(1.0e-4);
+        clothes.map(|c| (self.under.light * (1.0 + (c / light - 1.0) * self.under.tint)).clamp(0.0, 1.0))
     }
 
     /// The garments the file names, to say which of them there are not.
@@ -190,10 +211,24 @@ mod tests {
         assert!(dyed > 30, "{dyed}");
     }
 
+    /// The suit under clothes is dark whatever is worn over it, and has a little of its colour.
+    #[test]
+    fn the_suit_under_clothes_is_calm() {
+        let dyes = shipped();
+        for clothes in [[0.9, 0.9, 0.9], [0.7, 0.03, 0.03], [0.8, 0.6, 0.02], [0.02, 0.03, 0.2], [0.0, 0.0, 0.0]] {
+            let c = dyes.under(clothes);
+            assert!(c.iter().all(|x| (0.0..0.2).contains(x)), "under {clothes:?} it is {c:?}");
+            let most = |of: [f32; 3]| (0..3).max_by(|&a, &b| of[a].total_cmp(&of[b])).unwrap();
+            assert!(clothes[0] == clothes[2] || most(c) == most(clothes), "under {clothes:?} it is {c:?}, another colour");
+        }
+    }
+
     /// Each garment the file names is one the game has, once, and a garment the file does not name is as made.
     #[test]
     fn the_file_names_garments_there_are() {
-        let defs = crate::look::read_garment_defs(&std::fs::read_to_string(concat!(env!("HUMANITY_REPO_ROOT"), "/data/characters/garments.ron")).expect("garments.ron")).expect("reads");
+        let text = |f: &str| std::fs::read_to_string(format!("{}/data/characters/{f}", env!("HUMANITY_REPO_ROOT"))).expect("is there");
+        let cuts = crate::cuts::Cuts::read(&text("cuts.ron")).expect("reads");
+        let defs = crate::look::read_garment_defs(&text("garments.ron"), &cuts).expect("reads");
         let dyes = shipped();
         let mut seen = std::collections::HashSet::new();
         for g in dyes.garments() {

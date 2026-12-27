@@ -1025,7 +1025,8 @@ pub(crate) fn poll_showcase_request(state: &mut EngineState) {
         log::info!("Showcase: drop_link -> the connection dropped (no game_leave); reconnecting in {hold} s");
     }
     // {"effects_row":"go:fire"} (2026-12-22): the row of effects along the first street, for the rigs
-    // and for pictures (engine/effects_row.rs `dev_verb` lists the verbs). Permanent dev tooling.
+    // and for pictures (engine/effects_row.rs `dev_verb` lists the verbs; "flood:go", "flood:weight:1",
+    // "flood:pipe", "flood:drain", "flood:again", "flood:alone" and "flood:open" are the flood hall's). Permanent dev tooling.
     if let Some(name) = grab("effect") {
         let did = crate::engine::effects::dev_verb(state, &name);
         log::info!("Showcase: effect -> {did}");
@@ -2560,6 +2561,23 @@ pub(crate) fn poll_showcase_request(state: &mut EngineState) {
     if let Some(t) = grab("screen_light") {
         gpu!(state).renderer.screen_light.pin = match t.trim() { "0" => Some(false), "1" => Some(true), _ => None };
         log::info!("Showcase: screen_light -> {t}");
+    }
+    // {"ghost":"enter=0,touch=4@5.2"}: your own see-through body, its marks at their seconds, held at 5.2 s (without the @
+    // it runs on); "off" takes it away. {"ghost_away":"3"} sees it from outside, {"ghost_glass":"0.5"} puts a pane before
+    // its hands (engine/ghost.rs).
+    if let Some(t) = grab("ghost") {
+        state.ghost.try_marks(&t);
+        log::info!("Showcase: ghost -> {t}");
+    }
+    // {"astral":"leave"}: out of your body as its key does; "pulled", "back" and "bring" answer its question (engine/astral.rs).
+    if let Some(t) = grab("astral") {
+        log::info!("Showcase: astral -> {t}: {}", crate::engine::astral::told(state, &t));
+    }
+    if let Some(m) = grab("ghost_away").and_then(|t| t.trim().parse().ok()) {
+        state.ghost.try_away(m);
+    }
+    if let Some(m) = grab("ghost_glass").and_then(|t| t.trim().parse().ok()) {
+        state.ghost.try_glass(m);
     }
     // {"near_shade":"off"}: a level's id pins it, "auto" is Settings (renderer/near_shade.rs).
     if let Some(t) = grab("near_shade") {

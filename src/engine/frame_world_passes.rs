@@ -199,7 +199,7 @@ pub(crate) fn run(state: &mut EngineState, f: &mut FrameVars) -> Result<(wgpu::S
                     // which made two portals cost 24 ms a frame (2026-12-23).
                     let tiled = state.gui_state.prefs.settings.lights_tiled;
                     let most = if tiled { 2048 } else { crate::renderer::lamp_slabs::MOST };
-                    crate::renderer::lamp_slabs::keep_nearest(&mut lights, state.camera.position, most);
+                    crate::renderer::lamp_slabs::keep_nearest(&mut lights, &crate::engine::mirrors::eyes(state), most);
                     // Dev test lights (showcase lights:N): regenerated
                     // around the CURRENT camera position every frame,
                     // because render space rebases with the floating
@@ -566,6 +566,7 @@ pub(crate) fn run(state: &mut EngineState, f: &mut FrameVars) -> Result<(wgpu::S
                         v.position[2] = p.z;
                     }
                 }
+                crate::engine::effects::hand_over_water(state); // the fountains, whose drops wet the stone
                 // Pass 0.845: the marks on surfaces near the player (engine/marks.rs).
                 crate::engine::marks::run(state);
                 crate::engine::air::run(state); // and what is in the air (engine/air.rs)
@@ -693,6 +694,8 @@ pub(crate) fn run(state: &mut EngineState, f: &mut FrameVars) -> Result<(wgpu::S
                 gpu!(state).renderer.render_reflections_onto(&state.camera, sun_dir_f, &view);
                 // Pass 2.2: THE SEA near the eye (renderer/clear_water.rs), over everything it bends and mirrors.
                 gpu!(state).renderer.render_clear_water_onto(&view);
+                // Pass 2.3: FOUNTAINS and their pools (renderer/moving_water/), in front of the sea and what stands in it.
+                gpu!(state).renderer.render_moving_water_onto(&state.camera, &view);
                 // Pass 2.3: THE LIQUIDS in clear tanks and pipes (renderer/clear_vessels.rs), under their glass.
                 gpu!(state).renderer.render_clear_vessels_onto(&view);
                 // Pass 2.5: transparent surfaces (glass windows) blended over
@@ -722,6 +725,8 @@ pub(crate) fn run(state: &mut EngineState, f: &mut FrameVars) -> Result<(wgpu::S
                     }
                     gpu!(state).renderer.draw_effects_onto(&state.camera, &mut state.particle_system, frames, measured, &pieces, level.soft_edges, &view);
                 }
+                // Pass 2.65: your own see-through body over it all (renderer/ghost_pass.rs).
+                gpu!(state).renderer.draw_ghosts_onto(&state.camera, &state.ghost.drawn, &view);
                 // Pass 2.7: editor gizmos on top (depth off), visible through walls. (v0.560)
                 gpu!(state).renderer.render_overlay_onto(&state.camera, &f.overlay_objects, &view, main_view);
                 // Pass 2.8: door auto-open rings as constant-width lines (v0.565).
