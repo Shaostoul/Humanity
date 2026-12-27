@@ -59,12 +59,13 @@ fn a_world_without_a_table_has_none() {
     let mut caps = Caps::default();
     assert_eq!(caps.depth_m("earth", DVec3::Y, 3000.0), 0.0);
     let whole = rule::Rule::from_ron(include_str!(concat!(env!("HUMANITY_REPO_ROOT"), "/data/weather/lasting_snow.ron"))).unwrap();
+    let covered_m = (whole.covers_mm - whole.shows_mm) / whole.settled_kg_m3;
     caps.snow = Some(rule::LastingSnow::new(whole, &rule::Air { cells: Vec::new() }));
     caps.now = vec![rule::Lines { shows_m: 1000.0, covers_m: 1200.0 }; rule::ACROSS * rule::DOWN];
     assert_eq!(caps.depth_m("mars", DVec3::Y, 3000.0), 0.0);
     assert_eq!(caps.depth_m("earth", DVec3::X, 900.0), 0.0);
     let (low, high) = (caps.depth_m("earth", DVec3::X, 1200.0), caps.depth_m("earth", DVec3::X, 1500.0));
-    assert!((low - 0.371).abs() < 0.01 && high > 2.0 * low, "{low} {high}");
+    assert!((f64::from(low) - covered_m).abs() < 0.01 && high > 2.0 * low, "{low} {high}");
 }
 
 /// THE WORLD'S SNOW in four months, over the game's own picture and heights of the Earth.

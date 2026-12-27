@@ -268,6 +268,54 @@ fn from_the_ship_the_ring_is_seen_beside_the_day() {
     assert_eq!(show.brightness(3.0, 35_800.0), 3.0);
 }
 
+/// ITS MARK COMES UP WITH ITS LIGHT: what the lights' half picture says in its fourth number is added to the whole one's (present.wgsl
+/// `keeps_color` reads it there), and a smoke's, which means something else, is not.
+#[test]
+#[cfg(feature = "native")]
+fn the_lights_bring_their_mark() {
+    use crate::renderer::half_up::{drawn_into, HalfUp, FORMAT};
+    use crate::renderer::particle_pool::tests::on_the_card::{half, read};
+    let Some(gpu) = crate::renderer::test_gpu::open(crate::renderer::test_gpu::Ask::new("the lights' mark")) else {
+        return println!("no graphics card that may be used: not run");
+    };
+    let device = &gpu.device;
+    let whole = wgpu::Extent3d { width: 8, height: 8, depth_or_array_layers: 1 };
+    let texture = |format, usage| {
+        device.create_texture(&wgpu::TextureDescriptor { label: None, size: whole, mip_level_count: 1, sample_count: 1, dimension: wgpu::TextureDimension::D2, format, usage: usage | wgpu::TextureUsages::RENDER_ATTACHMENT, view_formats: &[] })
+    };
+    let filled = |enc: &mut wgpu::CommandEncoder, view: &wgpu::TextureView, c: [f64; 4]| {
+        let mut into = drawn_into(view);
+        into[0].as_mut().expect("it is there").ops.load = wgpu::LoadOp::Clear(wgpu::Color { r: c[0], g: c[1], b: c[2], a: c[3] });
+        enc.begin_render_pass(&wgpu::RenderPassDescriptor { color_attachments: &into, ..Default::default() });
+    };
+    for (hides, green, fourth) in [(false, 0.375, -299.75), (true, 0.3125, 0.25)] {
+        let up = HalfUp::new(device, FORMAT, hides);
+        let (color, depth) = (texture(FORMAT, wgpu::TextureUsages::COPY_SRC), texture(wgpu::TextureFormat::Depth32Float, wgpu::TextureUsages::TEXTURE_BINDING));
+        let (view, depth) = (color.create_view(&Default::default()), depth.create_view(&Default::default()));
+        let its = up.half(device, (8, 8));
+        let mut enc = device.create_command_encoder(&Default::default());
+        filled(&mut enc, &its, [0.0, 0.25, 0.0, if hides { 0.5 } else { -300.0 }]);
+        filled(&mut enc, &view, [0.125, 0.125, 0.125, 0.25]);
+        enc.begin_render_pass(&wgpu::RenderPassDescriptor {
+            depth_stencil_attachment: Some(wgpu::RenderPassDepthStencilAttachment { view: &depth, depth_ops: Some(wgpu::Operations { load: wgpu::LoadOp::Clear(0.0), store: wgpu::StoreOp::Store }), stencil_ops: None }),
+            ..Default::default()
+        });
+        {
+            let mut pass = enc.begin_render_pass(&wgpu::RenderPassDescriptor {
+                color_attachments: &[Some(wgpu::RenderPassColorAttachment { view: &view, depth_slice: None, resolve_target: None, ops: wgpu::Operations { load: wgpu::LoadOp::Load, store: wgpu::StoreOp::Store } })],
+                ..Default::default()
+            });
+            up.up(device, &mut pass, &its, &depth);
+        }
+        let back = device.create_buffer(&wgpu::BufferDescriptor { label: None, size: 256 * 8, usage: wgpu::BufferUsages::COPY_DST | wgpu::BufferUsages::COPY_SRC, mapped_at_creation: false });
+        enc.copy_texture_to_buffer(color.as_image_copy(), wgpu::TexelCopyBufferInfo { buffer: &back, layout: wgpu::TexelCopyBufferLayout { offset: 0, bytes_per_row: Some(256), rows_per_image: Some(8) } }, whole);
+        gpu.queue.submit([enc.finish()]);
+        let bytes = read(&gpu, &back);
+        let at = |k: usize| half(u16::from_le_bytes([bytes[4 * 256 + 4 * 8 + k * 2], bytes[4 * 256 + 4 * 8 + k * 2 + 1]]));
+        assert!((at(1) - green).abs() < 0.01 && (at(3) - fourth).abs() < 0.3, "it hides {hides}: green {} and {} in the fourth", at(1), at(3));
+    }
+}
+
 /// AS BRIGHT FROM AFAR: once its curtains are finer than the pixels, the ring sends on average what they sent one by one.
 /// Seen red (run 51985496028) with twice the far light: "strong 0.45, color 0: 2.61 of its light from afar".
 #[test]

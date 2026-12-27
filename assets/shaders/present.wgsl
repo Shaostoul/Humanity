@@ -235,9 +235,18 @@ fn shown_on(light: vec3<f32>, peak: f32) -> vec3<f32> {
     return select(usual, bright, (light > vec3<f32>(BRIGHT_FROM)) & vec3<bool>(peak > 1.0));
 }
 
+// How much of a pixel's color stays at night because so much of its light is the northern lights' (2026-12-27): `mark`, the picture's fourth
+// number, says how much. LOCKSTEP: pbr/95-emission-pass.wgsl.
+const KEEPS_COLOR_BY: f32 = 1024.0;
+fn keeps_color(mark: f32, light: vec3<f32>) -> f32 {
+    let theirs = max(abs(mark) - 1.0, 0.0) / KEEPS_COLOR_BY;
+    return clamp(theirs / max(dot(light, vec3<f32>(0.2126, 0.7152, 0.0722)), 1.0e-9), 0.0, 1.0);
+}
+
 // COLOURS FADE IN THE DARK (2026-12-23, renderer/eye_night.rs). `light` as rods alone see it, which know no colour, and
 // `seen` as the cones do, mixed by how much the cones still count at this brightness: CIE 191:2010.
-fn by_night(light: vec3<f32>, seen: vec3<f32>) -> vec3<f32> {
+// `keeps`: the share of its color it keeps however dark it is.
+fn by_night(light: vec3<f32>, seen: vec3<f32>, keeps: f32) -> vec3<f32> {
     if (params.flags.w <= 0.0) {
         return seen;
     }
@@ -245,7 +254,7 @@ fn by_night(light: vec3<f32>, seen: vec3<f32>) -> vec3<f32> {
     // part of an eye that looks at a lit thing is used to that thing.
     let y = max(dot(light, vec3<f32>(0.2126, 0.7152, 0.0722)), 1.0e-12);
     let bright = max(0.5 * log2(y * params.flags.w), log2(y * params.own.w));
-    let cones = clamp(0.7670 + 0.3334 * 0.30103 * bright, params.own.z, 1.0);
+    let cones = clamp(0.7670 + 0.3334 * 0.30103 * bright, max(params.own.z, keeps), 1.0);
     // The rods' answer to each colour of a screen, for white of one (Filament, ColorGrading.cpp).
     let rods = dot(light, vec3<f32>(0.0179, 0.5965, 0.3856));
     return mix(rods * vec3<f32>(params.white[0].w, params.white[1].w, params.white[2].w), seen, cones);
@@ -351,7 +360,7 @@ fn light_at(frag: vec2<f32>, does: f32) -> vec3<f32> {
     let seen = as_used_to(light);
     // Not the stars (alpha 0): a black sky is as dark as it is.
     let own = own_share(light, dot(veil, OWN_WEIGHTS), frag / vec2<f32>(textureDimensions(scene_tex)), does);
-    return looked(by_night(light, seen) * select(own, mix(1.0, own, clamp(known.a, 0.0, 1.0)), own > 1.0));
+    return looked(by_night(light, seen, keeps_color(known.a, light)) * select(own, mix(1.0, own, clamp(known.a, 0.0, 1.0)), own > 1.0));
 }
 
 @fragment

@@ -407,7 +407,8 @@ black, blues are the bright ones and everything leans a little to blue. The pres
   eye is used to, so a dark coat in a lit room keeps its colour, and the pixel's own where that is more, so a lit window in a dark
   street does too. The half and half is ours.
 - **Some always is** (`colour_left`, 0.35). By the standard a starlit field has none, and on a screen that reads as an old film
-  and not as a night; painters and film makers keep some. A choice, not a measurement.
+  and not as a night; painters and film makers keep some. A choice, not a measurement. The northern lights as shown keep more of
+  theirs (`keeps_color`, environment-fields.md, "Curtains").
 - **What is left without it** is the rods' answer: 0.018, 0.597 and 0.386 of a screen's red, green and blue, the row Google's
   Filament (Apache-2.0, `ColorGrading.cpp`) works out from the rods' measured curve, so white keeps its brightness.
 - **The tint** (`night.tint` in `exposure.ron`) is an estimate. Rods feed the cones' own paths, blue the most (Cao and others, 2008), but
