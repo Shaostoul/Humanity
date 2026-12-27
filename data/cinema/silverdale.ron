@@ -41,7 +41,10 @@
                 (s: 37.0, toward_deg: -235.0, over_edge_deg: 0.5, lens_deg: 18.0),
                 (s: 40.5, toward_deg: -233.0, over_edge_deg: 0.4, lens_deg: 18.0),
                 (s: 44.0, toward_deg: -232.0, over_edge_deg: -0.3, lens_deg: 28.0),
-                (s: 49.0, toward_deg: -228.0, over_edge_deg: 0.5, lens_deg: 44.0),
+                // The Narrows bridges have just passed under the Sun; now Seattle at the left edge, Rainier on the right.
+                (s: 47.0, toward_deg: -236.5, over_edge_deg: 0.0, lens_deg: 44.0),
+                (s: 49.5, toward_deg: -238.0, over_edge_deg: 0.2, lens_deg: 54.0),
+                (s: 53.0, toward_deg: -233.0, over_edge_deg: 1.0, lens_deg: 51.0),
                 (s: 57.0, toward_deg: -226.0, over_edge_deg: 2.0, lens_deg: 46.0),
             ],
         )),
