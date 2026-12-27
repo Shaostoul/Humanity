@@ -61,6 +61,8 @@ pub(crate) fn run(state: &mut EngineState, up_to_sun: f32) {
     let game_s = humanity_systems::time::elapsed_now(&state.data_store);
     let anchor = state.frame_lock_anchor;
     let radius_m = state.planet_defs.get(&body).map_or(0.0, |d| d.radius);
+    // The turn from the render frame into the planet's own.
+    let turn = crate::engine::planet_build::frame_body_rot(state).inverse();
     let now = &mut state.ground_now;
     let t = now.tuning.get_or_insert_with(|| {
         humanity_core::embedded_data::load_data_or_embedded(&humanity_core::storage::data_dir(), FILE, |b| {
@@ -81,8 +83,7 @@ pub(crate) fn run(state: &mut EngineState, up_to_sun: f32) {
     now.game_s = game_s;
     let [wet, hollows, snow_m] = now.cover.drawn(t);
     let row = now.pin.unwrap_or([wet, hollows, snow_m, falling.rain]);
-    // The eye in the planet's own frame, every 64 m the same, and the turn from the render frame into it.
-    let turn = crate::engine::planet_build::frame_body_rot(state).inverse();
+    // The eye in the planet's own frame, every 64 m the same.
     let m = |v: f64| v.rem_euclid(64.0) as f32;
     now.lasting_m = now.caps.depth_m(body, anchor.normalize_or_zero(), anchor.length() - radius_m);
     let on = if row[..3].iter().any(|v| *v > 0.0) || now.caps.has(body) { 1.0 } else { 0.0 };
