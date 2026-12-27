@@ -6,7 +6,12 @@
 //! every layer is cut into the tiles of the data levels (6, 9 and 12) by the same key, so the map,
 //! the heights and the mesh share one grid. This module is the FORMAT: the reader the game uses and
 //! the writer the offline builder (`map_build`) uses, side by side so the two cannot drift. Pure std
-//! plus `miniz_oxide` (deflate) and `ron`: relay-safe, no I/O.
+//! plus `miniz_oxide` (deflate) and `ron`: relay-safe.
+//!
+//! A pack is read two ways: [`Pack::open`] from bytes already in memory (the builder, a download just
+//! checked), and [`Pack::open_file`], which keeps only the directory (about half a megabyte) and
+//! reads each chunk from the file when it is asked for. The game uses the second: the packs of a
+//! whole state are about a gigabyte, and only the tiles near the camera are ever needed.
 //!
 //! ## The file, "HOSMPAK1" (little-endian, no padding)
 //!
@@ -47,7 +52,6 @@
 
 use crate::planet_chunks::PatchId;
 use serde::{Deserialize, Serialize};
-use std::collections::HashMap;
 
 /// The file's first eight bytes.
 pub const PACK_MAGIC: &[u8; 8] = b"HOSMPAK1";
@@ -150,6 +154,10 @@ pub struct ChunkEntry {
 }
 
 impl ChunkEntry {
+    /// The directory's order.
+    fn key(&self) -> (ChunkKind, u8, u64) {
+        (self.kind, self.level, self.path)
+    }
     /// The chunk's size in the file (deflated).
     pub fn stored_len(&self) -> u32 {
         self.stored
@@ -159,13 +167,70 @@ impl ChunkEntry {
 /// An opened pack: the bytes, the manifest and the directory. Chunks are inflated on demand.
 pub struct Pack {
     pub manifest: PackManifest,
-    bytes: Vec<u8>,
-    dir: HashMap<(ChunkKind, u8, u64), ChunkEntry>,
+    store: Store,
+    len: u64,
+    /// Every chunk, ascending by (kind, level, path): looked up by halving, 32 bytes each (a hash
+    /// map of the same took three times that, 60 MB over a state's packs).
+    dir: Vec<ChunkEntry>,
 }
+
+/// Where a pack's chunks are read from.
+enum Store {
+    Bytes(Vec<u8>),
+    /// The pack's own file, held open: a pack replaced on disk while the game runs keeps reading
+    /// the file it was opened from.
+    File(std::fs::File),
+}
+
+impl Store {
+    /// `len` bytes from `offset`. Safe from several threads at once: a file is read at a position,
+    /// never by moving its cursor.
+    fn read(&self, offset: u64, len: usize) -> Result<std::borrow::Cow<'_, [u8]>, String> {
+        match self {
+            Store::Bytes(b) => {
+                let at = usize::try_from(offset).map_err(|_| "past the end")?;
+                b.get(at..at.checked_add(len).ok_or("past the end")?).map(std::borrow::Cow::Borrowed).ok_or_else(|| "past the end".to_string())
+            }
+            Store::File(f) => {
+                let mut buf = vec![0u8; len];
+                read_exact_at(f, &mut buf, offset).map_err(|e| e.to_string())?;
+                Ok(std::borrow::Cow::Owned(buf))
+            }
+        }
+    }
+}
+
+#[cfg(unix)]
+fn read_exact_at(f: &std::fs::File, buf: &mut [u8], offset: u64) -> std::io::Result<()> {
+    std::os::unix::fs::FileExt::read_exact_at(f, buf, offset)
+}
+#[cfg(windows)]
+fn read_exact_at(f: &std::fs::File, mut buf: &mut [u8], mut offset: u64) -> std::io::Result<()> {
+    while !buf.is_empty() {
+        match std::os::windows::fs::FileExt::seek_read(f, buf, offset)? {
+            0 => return Err(std::io::ErrorKind::UnexpectedEof.into()),
+            n => {
+                buf = &mut buf[n..];
+                offset += n as u64;
+            }
+        }
+    }
+    Ok(())
+}
+/// The browser build has no files of its own: it opens packs from bytes.
+#[cfg(not(any(unix, windows)))]
+fn read_exact_at(_: &std::fs::File, _: &mut [u8], _: u64) -> std::io::Result<()> {
+    Err(std::io::ErrorKind::Unsupported.into())
+}
+
+/// The longest manifest read (the shipped ones are 4 KB) and the most chunks in one pack (a depth-6
+/// pack holds at most 20,545): a broken length never asks for gigabytes.
+const MAX_MANIFEST: usize = 1 << 20;
+const MAX_CHUNKS: usize = 1 << 20;
 
 impl std::fmt::Debug for Pack {
     fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
-        f.debug_struct("Pack").field("tile", &self.manifest.tile).field("chunks", &self.dir.len()).field("bytes", &self.bytes.len()).finish()
+        f.debug_struct("Pack").field("tile", &self.manifest.tile).field("chunks", &self.dir.len()).field("bytes", &self.len).finish()
     }
 }
 
@@ -177,39 +242,71 @@ fn u64_at(b: &[u8], at: usize) -> Option<u64> {
 }
 
 impl Pack {
-    /// Open a pack from its bytes: the magic, the manifest and the directory are checked; a chunk
-    /// whose range leaves the file refuses the whole pack.
+    /// Open a pack held in memory.
     pub fn open(bytes: Vec<u8>) -> Result<Self, String> {
-        if bytes.get(0..8) != Some(&PACK_MAGIC[..]) {
+        let len = bytes.len() as u64;
+        Self::index(Store::Bytes(bytes), len)
+    }
+
+    /// Open a pack on disk, reading only its manifest and directory; chunks are read as asked.
+    pub fn open_file(path: &std::path::Path) -> Result<Self, String> {
+        let f = std::fs::File::open(path).map_err(|e| e.to_string())?;
+        let len = f.metadata().map_err(|e| e.to_string())?.len();
+        Self::index(Store::File(f), len)
+    }
+
+    /// The magic, the manifest and the directory, checked; a chunk whose range leaves the file
+    /// refuses the whole pack.
+    fn index(store: Store, len: u64) -> Result<Self, String> {
+        let head = store.read(0, 12).map_err(|_| "not a map pack (no HOSMPAK1 magic)")?.into_owned();
+        if head[0..8] != PACK_MAGIC[..] {
             return Err("not a map pack (no HOSMPAK1 magic)".into());
         }
-        let mlen = u32_at(&bytes, 8).ok_or("truncated header")? as usize;
-        let mtext = std::str::from_utf8(bytes.get(12..12 + mlen).ok_or("truncated manifest")?).map_err(|e| format!("manifest is not UTF-8: {e}"))?;
+        let mlen = u32_at(&head, 8).ok_or("truncated header")? as usize;
+        if mlen > MAX_MANIFEST {
+            return Err(format!("a manifest of {mlen} bytes"));
+        }
+        let mbytes = store.read(12, mlen).map_err(|_| "truncated manifest")?.into_owned();
+        let mtext = std::str::from_utf8(&mbytes).map_err(|e| format!("manifest is not UTF-8: {e}"))?;
         let manifest: PackManifest = ron::from_str(mtext).map_err(|e| format!("manifest: {e}"))?;
         if manifest.format != "HOSMPAK1" {
             return Err(format!("manifest format {:?}", manifest.format));
         }
-        let at = 12 + mlen;
-        let count = u32_at(&bytes, at).ok_or("truncated directory")? as usize;
-        let mut dir = HashMap::with_capacity(count);
-        for i in 0..count {
-            let e = at + 4 + i * ENTRY_LEN;
-            let kind = ChunkKind::from_u8(*bytes.get(e).ok_or("truncated directory")?).ok_or("unknown chunk kind")?;
+        let at = 12 + mlen as u64;
+        let count = u32_at(&store.read(at, 4).map_err(|_| "truncated directory")?, 0).ok_or("truncated directory")? as usize;
+        if count > MAX_CHUNKS {
+            return Err(format!("a directory of {count} chunks"));
+        }
+        let table = store.read(at + 4, count * ENTRY_LEN).map_err(|_| "truncated directory")?.into_owned();
+        let mut dir = Vec::with_capacity(count);
+        for e in table.chunks_exact(ENTRY_LEN) {
+            let kind = ChunkKind::from_u8(e[0]).ok_or("unknown chunk kind")?;
             let entry = ChunkEntry {
                 kind,
-                level: bytes[e + 1],
-                path: u64_at(&bytes, e + 4).ok_or("truncated directory")?,
-                offset: u64_at(&bytes, e + 12).ok_or("truncated directory")?,
-                stored: u32_at(&bytes, e + 20).ok_or("truncated directory")?,
-                raw: u32_at(&bytes, e + 24).ok_or("truncated directory")?,
+                level: e[1],
+                path: u64_at(e, 4).ok_or("truncated directory")?,
+                offset: u64_at(e, 12).ok_or("truncated directory")?,
+                stored: u32_at(e, 20).ok_or("truncated directory")?,
+                raw: u32_at(e, 24).ok_or("truncated directory")?,
             };
             let end = entry.offset.checked_add(entry.stored as u64).ok_or("chunk range overflows")?;
-            if end > bytes.len() as u64 || entry.raw as usize > MAX_RAW {
+            if end > len || entry.raw as usize > MAX_RAW {
                 return Err(format!("chunk {kind:?} level {} path {} leaves the file", entry.level, entry.path));
             }
-            dir.insert((kind, entry.level, entry.path), entry);
+            dir.push(entry);
         }
-        Ok(Pack { manifest, bytes, dir })
+        // Written in this order; sorted again because the lookup rests on it.
+        dir.sort_by_key(ChunkEntry::key);
+        Ok(Pack { manifest, store, len, dir })
+    }
+
+    fn entry(&self, kind: ChunkKind, level: u8, path: u64) -> Option<&ChunkEntry> {
+        self.dir.binary_search_by_key(&(kind, level, path), ChunkEntry::key).ok().map(|i| &self.dir[i])
+    }
+
+    /// Does the pack hold this chunk? Answered from the directory, without reading the file.
+    pub fn has(&self, kind: ChunkKind, level: u8, path: u64) -> bool {
+        self.entry(kind, level, path).is_some()
     }
 
     /// The pack's tile.
@@ -219,25 +316,36 @@ impl Pack {
 
     /// The file's size in bytes.
     pub fn len_bytes(&self) -> usize {
-        self.bytes.len()
+        self.len as usize
+    }
+
+    /// What the pack keeps in memory: its directory, and its bytes when it was opened from memory.
+    pub fn held_bytes(&self) -> usize {
+        self.dir.len() * std::mem::size_of::<ChunkEntry>() + if let Store::Bytes(b) = &self.store { b.len() } else { 0 }
     }
 
     /// How many chunks of `kind` the pack holds.
     pub fn count(&self, kind: ChunkKind) -> usize {
-        self.dir.keys().filter(|k| k.0 == kind).count()
+        self.dir.iter().filter(|e| e.kind == kind).count()
     }
 
-    /// Every directory entry, in no particular order.
+    /// Every directory entry, ascending by kind, level and tile path.
     pub fn entries(&self) -> impl Iterator<Item = &ChunkEntry> {
-        self.dir.values()
+        self.dir.iter()
     }
 
     /// The raw (inflated) bytes of one chunk; None when the pack has no such chunk or it does not
     /// inflate to its recorded length.
     pub fn chunk(&self, kind: ChunkKind, level: u8, path: u64) -> Option<Vec<u8>> {
-        let e = self.dir.get(&(kind, level, path))?;
-        let stored = &self.bytes[e.offset as usize..(e.offset + e.stored as u64) as usize];
-        let raw = miniz_oxide::inflate::decompress_to_vec_zlib_with_limit(stored, e.raw as usize).ok()?;
+        let e = self.entry(kind, level, path)?;
+        let stored = match self.store.read(e.offset, e.stored as usize) {
+            Ok(b) => b,
+            Err(why) => {
+                log::warn!("[MapPack] tile {:?}: {kind:?} level {level} path {path} could not be read: {why}", self.manifest.tile);
+                return None;
+            }
+        };
+        let raw = miniz_oxide::inflate::decompress_to_vec_zlib_with_limit(&stored, e.raw as usize).ok()?;
         (raw.len() == e.raw as usize).then_some(raw)
     }
 
@@ -722,6 +830,36 @@ pub const COPERNICUS_NOTICE: &str = "GEDTM30 is built partly from the Copernicus
 
 // ── Writing ──────────────────────────────────────────────────────────────────────────────────
 
+/// `job(state, i)` for every i below `n`, on `threads` threads, the results in order. Each thread makes
+/// its own `state` and takes the next i nobody has taken, so uneven jobs even out.
+pub(crate) fn on_threads<S, T: Send>(n: usize, threads: usize, state: impl Fn() -> S + Sync, job: impl Fn(&mut S, usize) -> T + Sync) -> Vec<T> {
+    let next = std::sync::atomic::AtomicUsize::new(0);
+    let done = std::sync::Mutex::new(Vec::with_capacity(n));
+    let work = || {
+        let (mut s, mut mine) = (state(), Vec::new());
+        loop {
+            let i = next.fetch_add(1, std::sync::atomic::Ordering::Relaxed);
+            if i >= n {
+                break;
+            }
+            mine.push((i, job(&mut s, i)));
+        }
+        done.lock().unwrap_or_else(|e| e.into_inner()).extend(mine);
+    };
+    if threads <= 1 {
+        work();
+    } else {
+        std::thread::scope(|s| {
+            for _ in 0..threads {
+                s.spawn(work);
+            }
+        });
+    }
+    let mut out = done.into_inner().unwrap_or_else(|e| e.into_inner());
+    out.sort_by_key(|(i, _)| *i);
+    out.into_iter().map(|(_, t)| t).collect()
+}
+
 /// Collects chunks and writes the file: chunks ordered by (kind, level, path), each deflated at
 /// one fixed level, so the same input always writes the same bytes (the builder's byte-identical
 /// rebuild check, section 8.2).
@@ -763,10 +901,15 @@ impl PackWriter {
     }
 
     /// The file's bytes.
-    pub fn finish(mut self, manifest: &PackManifest) -> Result<Vec<u8>, String> {
+    pub fn finish(self, manifest: &PackManifest) -> Result<Vec<u8>, String> {
+        self.finish_on(manifest, 1)
+    }
+
+    /// The file's bytes, the chunks deflated on `threads` threads (the same bytes on any number).
+    pub fn finish_on(mut self, manifest: &PackManifest, threads: usize) -> Result<Vec<u8>, String> {
         self.chunks.sort_by_key(|c| c.0);
         let mtext = ron::ser::to_string_pretty(manifest, ron::ser::PrettyConfig::default()).map_err(|e| e.to_string())?;
-        let stored: Vec<Vec<u8>> = self.chunks.iter().map(|(_, raw)| miniz_oxide::deflate::compress_to_vec_zlib(raw, 8)).collect();
+        let stored = on_threads(self.chunks.len(), threads, || (), |_, i| miniz_oxide::deflate::compress_to_vec_zlib(&self.chunks[i].1, 8));
         let mut out = Vec::new();
         out.extend_from_slice(PACK_MAGIC);
         out.extend_from_slice(&(mtext.len() as u32).to_le_bytes());

@@ -29,7 +29,8 @@ pub enum Px {
     Missing,
 }
 
-/// The fetched GEDTM30 window and its decoded tiles.
+/// The fetched GEDTM30 window and its decoded tiles (each worker has its own).
+#[derive(Clone)]
 pub struct Gedtm {
     dir: PathBuf,
     pub origin_lon: f64,
@@ -171,7 +172,7 @@ impl Gedtm {
         Ok(best)
     }
 
-    /// Drop the decoded tiles (between packs).
+    /// Drop the decoded tiles (a worker's, after each piece of a pack).
     pub fn clear(&mut self) {
         self.tiles.clear();
     }

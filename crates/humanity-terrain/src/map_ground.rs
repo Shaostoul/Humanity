@@ -18,19 +18,24 @@
 //!   Past it the land returns to its own heights (cliffs stay cliffs) and the water to the
 //!   equilibrium beach profile `h = datum - A x^(2/3)`, blending into ETOPO's seabed over one
 //!   bathymetry cell. Lakes keep a flat surface at the median of the land around them.
-//! - Where a pack's neighbour is not installed, its ground fades into the base heights over
-//!   `edge_blend_m` inside its edge, until the downloader brings the neighbour.
+//! - A RIVER falls downstream, so it has no one surface: along its shore the water stands at the
+//!   lowest land within [`RIVER_LOOK_M`] ([`MapSet::river_surface_m`]), and its bed lies under that.
+//! - A pack may hold less than its whole tile (a state's border, the edge of a height source): a
+//!   level-12 tile with no land heights is OPEN. Toward open tiles, and toward a pack that is not
+//!   installed, the ground fades into the base heights over `edge_blend_tiles` of them
+//!   ([`edge_weights`]), so nothing ends in a cliff.
 //!
 //! It is applied INSIDE `planet_chunks::drawn_elevation_at_depth`, the one formula every consumer
 //! calls (the mesher, the walk clamp, trees, grass, the water shell's depth bake), so it cannot
 //! become BUG-156 again (section 5.4). The joining happens here at run time, never in the files,
 //! so a pack stays a Collective Database (section 3.4).
 //!
-//! RESIDENCY (section 3.6): packs are read whole at world entry (installed data, like the star
-//! tiers); what is decoded from them is kept per tile in slots, decoded on first use by whichever
-//! thread asks, and dropped when no patch of the current selection has needed it for a while
-//! ([`MapSet::tick`]). The shore field (the true shoreline's segments and each level-12 tile's
-//! polygons) is built per pack on first use. All of it is reuse kept across frames, tagged by the
+//! RESIDENCY (section 3.6): packs stay on disk, only their directories in memory (2026-12-26: a
+//! state's packs are about a gigabyte); what is read from them is kept decoded per tile in slots,
+//! on first use by whichever thread asks, and dropped when no patch of the current selection has
+//! needed it for a while ([`MapSet::tick`]). The shore field (the true shoreline's segments and
+//! each level-12 tile's polygons) is built per pack on first use, ahead of the camera
+//! ([`MapSet::prepare_near`]), and dropped the same way. All of it is reuse kept across frames, tagged by the
 //! pack's build id, and obeys the Dev page's "turn off all reuse" switch: with it off the engine
 //! publishes a fresh generation every frame ([`MapSet::fresh_generation`]), so everything is
 //! decoded again (slow, on purpose: it is the switch that rules a stale-data bug in or out).
@@ -45,13 +50,13 @@
 //! gate's red run, never in play.
 
 use crate::map_levels::MapLevels;
-use crate::map_pack::{ChunkKind, Pack, WaterRingKind};
+use crate::map_pack::{ChunkKind, Pack, WaterRing, WaterRingKind};
 use crate::map_tiles::{child_lattice_rc, e7_to_dir, lattice_index, level_for_depth};
 use crate::planet_chunks::{child_corners, patch_corners, patch_edge_arc_m, vertex_spacing_m, PatchId};
 use glam::DVec3;
 use std::collections::HashMap;
 use std::sync::atomic::{AtomicU64, Ordering};
-use std::sync::{Arc, OnceLock, RwLock};
+use std::sync::{Arc, Mutex, OnceLock, RwLock};
 
 /// The planet radius the packs' metric figures use (they are Earth's).
 const R: f64 = 6_371_000.0;
@@ -69,6 +74,11 @@ const GRID_M: f64 = 200.0;
 const EDGE_NUDGE_M: f64 = 0.05;
 /// A slot no patch has touched for this many frames is dropped.
 const EVICT_FRAMES: u64 = 600;
+/// Each pack's slots are swept once in this many frames, one pack after another.
+const SWEEP_EVERY: u64 = 64;
+/// How far round a point on a river's shore the lowest land is the water's surface: past a bank's
+/// own height in a 30 m survey, short enough that a river falling 1 in 20 is off by 2 m.
+const RIVER_LOOK_M: f64 = 40.0;
 
 /// Road beds and building pads (sections 6.1 to 6.3).
 #[path = "map_beds.rs"]
@@ -190,15 +200,18 @@ impl Plane {
 struct PRing {
     water: bool,
     body: u32,
-    pts: Vec<(f64, f64)>,
     area: f64,
+    /// Its points: `ShoreField::pts[from..to]`.
+    from: u32,
+    to: u32,
 }
 
-/// One true shoreline segment (water on its left) and the water body it bounds.
+/// One true shoreline segment (water on its left), its ends in `ShoreField::pts`, and the water body
+/// it bounds.
 #[derive(Clone, Copy)]
 struct Seg {
-    a: (f64, f64),
-    b: (f64, f64),
+    a: u32,
+    b: u32,
     body: u32,
 }
 
@@ -207,13 +220,19 @@ struct Seg {
 pub struct Body {
     pub kind: WaterRingKind,
     pub feature: u64,
-    pub surface_m: f64,
+    /// The water's height above mean sea level; None for a river, which falls along its way
+    /// ([`MapSet::river_surface_m`]).
+    pub surface_m: Option<f64>,
     /// How much water it is in its pack, square metres (its islands taken off).
     pub area_m2: f64,
 }
 
 struct ShoreField {
     plane: Plane,
+    /// Every ring's points in one row, and the water's surface at each point of a river's shore
+    /// (0 at the others: the sea's and a lake's surface is their body's).
+    pts: Vec<(f64, f64)>,
+    river_m: Vec<f32>,
     tiles: HashMap<u64, Vec<PRing>>,
     segs: Vec<Seg>,
     grid: HashMap<(i32, i32), Vec<u32>>,
@@ -232,7 +251,27 @@ fn seg_dist(p: (f64, f64), a: (f64, f64), b: (f64, f64)) -> (f64, (f64, f64)) {
     ((crate::det_math::powi(p.0 - q.0, 2) + crate::det_math::powi(p.1 - q.1, 2)).sqrt(), q)
 }
 
+/// One reading of the nearest shoreline.
+#[derive(Clone, Copy)]
+struct ShoreAt {
+    dist: f64,
+    body: u32,
+    /// The nearest point, in the plane.
+    at: (f64, f64),
+    /// The water's surface there, metres above mean sea level.
+    surface_m: f64,
+}
+
 impl ShoreField {
+    fn ring(&self, r: &PRing) -> &[(f64, f64)] {
+        &self.pts[r.from as usize..r.to as usize]
+    }
+
+    /// What it holds in memory, about (the log's line).
+    fn held_bytes(&self) -> usize {
+        self.pts.len() * 20 + self.segs.len() * 12 + self.tiles.values().map(|t| 40 + t.len() * std::mem::size_of::<PRing>()).sum::<usize>() + self.grid.values().map(|c| 48 + c.capacity() * 4).sum::<usize>()
+    }
+
     /// The water body holding `d` in the level-12 `tile` the descent chose for it, None on land.
     /// The point is first moved `EDGE_NUDGE_M` toward the tile's centre, so a point on the tile's
     /// border is judged against that tile's rings from inside it.
@@ -251,10 +290,11 @@ impl ShoreField {
         let mut depth = 0i32;
         let mut best: Option<(f64, u32)> = None;
         for r in rings {
-            let k = r.pts.len();
+            let pts = self.ring(r);
+            let k = pts.len();
             let mut inside = false;
             for i in 0..k {
-                let (a, b) = (r.pts[i], r.pts[(i + 1) % k]);
+                let (a, b) = (pts[i], pts[(i + 1) % k]);
                 if (a.1 > p.1) != (b.1 > p.1) && a.0 + (p.1 - a.1) * (b.0 - a.0) / (b.1 - a.1) > p.0 {
                     inside = !inside;
                 }
@@ -277,22 +317,32 @@ impl ShoreField {
         }
     }
 
-    /// The nearest true shoreline within `reach` metres: (distance, its body, the nearest point).
-    fn nearest(&self, p: (f64, f64), reach: f64) -> Option<(f64, u32, (f64, f64))> {
+    /// The nearest true shoreline within `reach` metres.
+    fn nearest(&self, p: (f64, f64), reach: f64) -> Option<ShoreAt> {
         let (c, r) = (cell(p), (reach / GRID_M).ceil() as i32);
         let mut best: Option<(f64, u32, (f64, f64))> = None;
+        // (distance, segment, nearest point)
         for dy in -r..=r {
             for dx in -r..=r {
                 for &si in self.grid.get(&(c.0 + dx, c.1 + dy)).map(Vec::as_slice).unwrap_or(&[]) {
                     let s = &self.segs[si as usize];
-                    let (d, q) = seg_dist(p, s.a, s.b);
+                    let (d, q) = seg_dist(p, self.pts[s.a as usize], self.pts[s.b as usize]);
                     if d <= reach && best.is_none_or(|b| d < b.0) {
-                        best = Some((d, s.body, q));
+                        best = Some((d, si, q));
                     }
                 }
             }
         }
-        best
+        best.map(|(dist, si, at)| {
+            let s = &self.segs[si as usize];
+            let surface_m = self.bodies[s.body as usize].surface_m.unwrap_or_else(|| {
+                let (a, b) = (self.pts[s.a as usize], self.pts[s.b as usize]);
+                let len2 = crate::det_math::powi(b.0 - a.0, 2) + crate::det_math::powi(b.1 - a.1, 2);
+                let t = if len2 > 0.0 { ((at.0 - a.0) * (b.0 - a.0) + (at.1 - a.1) * (b.1 - a.1)) / len2 } else { 0.0 };
+                self.river_m[s.a as usize] as f64 * (1.0 - t) + self.river_m[s.b as usize] as f64 * t
+            });
+            ShoreAt { dist, body: s.body, at, surface_m }
+        })
     }
 }
 
@@ -305,16 +355,56 @@ pub struct PackState {
     pub name: String,
     id: PatchId,
     corners: [DVec3; 3],
-    /// Inward unit normals of the three edges, and whether the pack across each is installed.
+    /// Inward unit normals of the three edges.
     normals: [DVec3; 3],
-    neighbour: [bool; 3],
+    /// How much of its ground shows, at the corners of its level-12 tiles ([`edge_weights`]); None
+    /// for a pack that is whole with every neighbour installed, which shows everywhere.
+    edge: Option<Vec<f32>>,
+    /// Made when the pack is first read from: a state's packs have three quarters of a million slots.
+    slots: OnceLock<Slots>,
+    levels: Arc<MapLevels>,
+    /// The frame the pack was last read from: a pack nobody reads is not swept.
+    touched: AtomicU64,
+    shore: Slot<ShoreField>,
+    /// Held while the shore field is built, so one thread builds it and the others wait for it.
+    shore_build: Mutex<()>,
+}
+
+/// A pack's decoded tiles, a slot for each.
+struct Slots {
     land: Vec<Slot<Vec<f32>>>,
     sea: Vec<Slot<Vec<f32>>>,
     cover: Vec<Slot<Vec<u8>>>,
     built: Vec<Slot<BuiltMask>>,
     /// Per level-12 tile: the road beds and building pads that can reach it.
     beds: Vec<Slot<beds::BedTile>>,
-    shore: OnceLock<ShoreField>,
+}
+
+impl Slots {
+    fn new(levels: &MapLevels, pack_depth: u8) -> Self {
+        fn row<T>(n: usize) -> Vec<Slot<T>> {
+            (0..n).map(|_| Slot::new()).collect()
+        }
+        let of = |lv: &[u8]| -> usize { *offsets(lv, pack_depth).last().unwrap() };
+        let finest_n = 1usize << (2 * (levels.finest() - pack_depth) as usize);
+        Slots { land: row(of(&levels.levels)), sea: row(of(&levels.sea_levels)), cover: row(finest_n), built: row(finest_n), beds: row(finest_n) }
+    }
+
+    /// How many are decoded now.
+    fn loaded(&self) -> usize {
+        fn n<T>(v: &[Slot<T>]) -> usize {
+            v.iter().filter(|s| s.loaded()).count()
+        }
+        n(&self.land) + n(&self.sea) + n(&self.cover) + n(&self.built) + n(&self.beds)
+    }
+
+    /// Drop what no patch has needed for `EVICT_FRAMES` frames. Returns how many.
+    fn sweep(&self, f: u64) -> usize {
+        fn n<T>(v: &[Slot<T>], f: u64) -> usize {
+            v.iter().filter(|s| s.evict_if_older(f)).count()
+        }
+        n(&self.land, f) + n(&self.sea, f) + n(&self.cover, f) + n(&self.built, f) + n(&self.beds, f)
+    }
 }
 
 /// The levels' slot offsets: level L's tiles start at `offsets[i]` for `levels[i] == L`.
@@ -330,7 +420,7 @@ fn offsets(levels: &[u8], pack_depth: u8) -> Vec<usize> {
 }
 
 impl PackState {
-    fn new(pack: Arc<Pack>, name: String, levels: &MapLevels) -> Self {
+    fn new(pack: Arc<Pack>, name: String, levels: Arc<MapLevels>) -> Self {
         let id = pack.patch();
         let corners = patch_corners(&id);
         let mut normals = [DVec3::ZERO; 3];
@@ -338,27 +428,41 @@ impl PackState {
             let n = corners[k].cross(corners[(k + 1) % 3]).normalize();
             normals[k] = if n.dot(corners[(k + 2) % 3]) < 0.0 { -n } else { n };
         }
-        let slots = |lv: &[u8]| -> usize { *offsets(lv, id.depth).last().unwrap() };
-        let finest_n = 1usize << (2 * (levels.finest() - id.depth) as usize);
         PackState {
-            land: (0..slots(&levels.levels)).map(|_| Slot::new()).collect(),
-            sea: (0..slots(&levels.sea_levels)).map(|_| Slot::new()).collect(),
-            cover: (0..finest_n).map(|_| Slot::new()).collect(),
-            built: (0..finest_n).map(|_| Slot::new()).collect(),
-            beds: (0..finest_n).map(|_| Slot::new()).collect(),
             pack,
             name,
             id,
             corners,
             normals,
-            neighbour: [false; 3],
-            shore: OnceLock::new(),
+            edge: None,
+            slots: OnceLock::new(),
+            levels,
+            touched: AtomicU64::new(0),
+            shore: Slot::new(),
+            shore_build: Mutex::new(()),
         }
+    }
+
+    /// The pack's slots, marked as read from at `frame`.
+    fn slots(&self, frame: u64) -> &Slots {
+        self.touched.store(frame, Ordering::Relaxed);
+        self.slots.get_or_init(|| Slots::new(&self.levels, self.id.depth))
+    }
+
+    /// Has the pack land heights for its finest-level tile `path` (asked of the directory)?
+    fn covers(&self, path: u64) -> bool {
+        self.pack.has(ChunkKind::LandH, self.levels.finest(), path)
     }
 
     /// Does the pack's tile hold the direction `d`?
     pub fn holds(&self, d: DVec3) -> bool {
         self.normals.iter().all(|n| n.dot(d) >= 0.0)
+    }
+
+    /// Does the pack's tile lie within `m` metres of the direction `d` (its corners counted as the
+    /// extended edges make them, a little farther)?
+    fn within(&self, d: DVec3, m: f64) -> bool {
+        self.normals.iter().all(|n| n.dot(d) * R >= -m)
     }
 
     /// The pack's gnomonic plane, about its tile's centre (the shore field and the beds use it).
@@ -368,7 +472,7 @@ impl PackState {
 
     /// The beds and pads that can reach level-12 tile `tile` of this pack, built on first use.
     fn bed_tile(&self, set: &MapSet, tile: &PatchId) -> Option<Arc<beds::BedTile>> {
-        self.beds.get(self.local(tile))?.get(set.frame(), || Some(beds::BedTile::build(set, self, tile)))
+        self.slots(set.frame()).beds.get(self.local(tile))?.get(set.frame(), || Some(beds::BedTile::build(set, self, tile)))
     }
 
     /// The tiles holding `d` at the pack's own depth and every level to `to` (inclusive).
@@ -423,13 +527,14 @@ impl PackState {
 
     fn heights(&self, kind: ChunkKind, levels: &[u8], tile: &PatchId, frame: u64) -> Option<Arc<Vec<f32>>> {
         let li = levels.iter().position(|l| *l == tile.depth)?;
-        let slots = if kind == ChunkKind::LandH { &self.land } else { &self.sea };
+        let s = self.slots(frame);
+        let slots = if kind == ChunkKind::LandH { &s.land } else { &s.sea };
         let at = offsets(levels, self.id.depth)[li] + self.local(tile);
         slots.get(at)?.get(frame, || self.pack.heights(kind, tile.depth, tile.path))
     }
 
     fn cover_at(&self, tile: &(PatchId, [DVec3; 3]), segs: u32, d: DVec3, frame: u64) -> u8 {
-        let Some(c) = self.cover.get(self.local(&tile.0)).and_then(|s| s.get(frame, || self.pack.chunk(ChunkKind::Cover, tile.0.depth, tile.0.path))) else {
+        let Some(c) = self.slots(frame).cover.get(self.local(&tile.0)).and_then(|s| s.get(frame, || self.pack.chunk(ChunkKind::Cover, tile.0.depth, tile.0.path))) else {
             return 0;
         };
         // Nearest lattice sample, not interpolated (a class).
@@ -447,73 +552,97 @@ impl PackState {
     }
 
     /// The shore field, built on first use: every level-12 tile's water rings in the plane, the true
-    /// shoreline's segments in a grid, and each lake's surface (the median of the land along its
-    /// shore; a river's, its lowest shore point; never below 0.5 m above the sea).
-    fn shore(&self, set: &MapSet) -> &ShoreField {
-        self.shore.get_or_init(|| {
-            let plane = self.plane();
-            let mut bodies = vec![Body { kind: WaterRingKind::Sea, feature: 0, surface_m: 0.0, area_m2: 0.0 }];
-            let mut body_of: HashMap<u64, u32> = HashMap::new();
-            let mut shore_pts: HashMap<u32, Vec<DVec3>> = HashMap::new();
-            let (mut tiles, mut segs) = (HashMap::new(), Vec::new());
-            let finest = set.levels.finest();
-            for e in self.pack.entries().filter(|e| e.kind == ChunkKind::Water && e.level == finest) {
-                let mut prs = Vec::new();
-                for r in self.pack.water(e.path).unwrap_or_default() {
-                    let body = if r.feature == 0 {
-                        0
-                    } else {
-                        *body_of.entry(r.feature).or_insert_with(|| {
-                            let kind = if r.kind == WaterRingKind::River { WaterRingKind::River } else { WaterRingKind::Lake };
-                            bodies.push(Body { kind, feature: r.feature, surface_m: 0.5, area_m2: 0.0 });
-                            bodies.len() as u32 - 1
-                        })
-                    };
-                    if r.kind == WaterRingKind::River {
-                        bodies[body as usize].kind = WaterRingKind::River;
-                    }
-                    let dirs: Vec<DVec3> = r.points.iter().map(|p| e7_to_dir(p.0, p.1)).collect();
-                    let pts: Vec<(f64, f64)> = dirs.iter().map(|d| plane.to(*d)).collect();
-                    let k = pts.len();
-                    let mut area = 0.0;
-                    for i in 0..k {
-                        let (a, b) = (pts[i], pts[(i + 1) % k]);
-                        area += a.0 * b.1 - b.0 * a.1;
-                        if !r.clip.get(i).copied().unwrap_or(true) {
-                            segs.push(Seg { a, b, body });
-                            if body != 0 {
-                                shore_pts.entry(body).or_default().push(dirs[i]);
-                            }
+    /// shoreline's segments in a grid, each lake's surface (the median of the land along its shore,
+    /// never below 0.5 m above the sea) and each river's along its shore.
+    fn shore(&self, set: &MapSet) -> Arc<ShoreField> {
+        self.touched.store(set.frame(), Ordering::Relaxed);
+        if !self.shore.loaded() {
+            let _one = self.shore_build.lock().unwrap_or_else(|e| e.into_inner());
+            return self.shore.get(set.frame(), || Some(self.build_shore(set))).expect("a shore field is always built");
+        }
+        self.shore.get(set.frame(), || Some(self.build_shore(set))).expect("a shore field is always built")
+    }
+
+    fn build_shore(&self, set: &MapSet) -> ShoreField {
+        let t = std::time::Instant::now();
+        let plane = self.plane();
+        let mut bodies = vec![Body { kind: WaterRingKind::Sea, feature: 0, surface_m: Some(0.0), area_m2: 0.0 }];
+        let mut body_of: HashMap<u64, u32> = HashMap::new();
+        let mut shore_pts: HashMap<u32, Vec<DVec3>> = HashMap::new();
+        let (mut tiles, mut segs) = (HashMap::new(), Vec::new());
+        let (mut all_pts, mut river_m): (Vec<(f64, f64)>, Vec<f32>) = (Vec::new(), Vec::new());
+        let finest = set.levels.finest();
+        for e in self.pack.entries().filter(|e| e.kind == ChunkKind::Water && e.level == finest) {
+            let mut prs = Vec::new();
+            for r in self.pack.water(e.path).unwrap_or_default() {
+                let body = if r.feature == 0 {
+                    0
+                } else {
+                    *body_of.entry(r.feature).or_insert_with(|| {
+                        let kind = if r.kind == WaterRingKind::River { WaterRingKind::River } else { WaterRingKind::Lake };
+                        bodies.push(Body { kind, feature: r.feature, surface_m: Some(0.5), area_m2: 0.0 });
+                        bodies.len() as u32 - 1
+                    })
+                };
+                if r.kind == WaterRingKind::River {
+                    bodies[body as usize].kind = WaterRingKind::River;
+                    bodies[body as usize].surface_m = None;
+                }
+                let river = bodies[body as usize].surface_m.is_none();
+                let dirs: Vec<DVec3> = r.points.iter().map(|p| e7_to_dir(p.0, p.1)).collect();
+                let pts: Vec<(f64, f64)> = dirs.iter().map(|d| plane.to(*d)).collect();
+                let k = pts.len();
+                let from = all_pts.len() as u32;
+                let mut area = 0.0;
+                for i in 0..k {
+                    let (a, b) = (pts[i], pts[(i + 1) % k]);
+                    area += a.0 * b.1 - b.0 * a.1;
+                    if !r.clip.get(i).copied().unwrap_or(true) {
+                        segs.push(Seg { a: from + i as u32, b: from + ((i + 1) % k) as u32, body });
+                        if body != 0 && !river {
+                            shore_pts.entry(body).or_default().push(dirs[i]);
                         }
                     }
-                    let area = area.abs() * 0.5;
-                    bodies[body as usize].area_m2 += if r.kind.is_water() { area } else { -area };
-                    prs.push(PRing { water: r.kind.is_water(), body, pts, area });
                 }
-                tiles.insert(e.path, prs);
+                let area = area.abs() * 0.5;
+                bodies[body as usize].area_m2 += if r.kind.is_water() { area } else { -area };
+                // A river's surface at every point of its shore (the ends of the pieces a tile's
+                // border cuts included: the next tile's piece starts at the same point).
+                river_m.extend(dirs.iter().map(|d| if river { set.river_surface_m(*d).unwrap_or(0.5) as f32 } else { 0.0 }));
+                all_pts.extend(pts);
+                prs.push(PRing { water: r.kind.is_water(), body, area, from, to: from + k as u32 });
             }
-            // Lake surfaces from the land around them (the land layer's own heights, at run time).
-            for (body, pts) in shore_pts {
-                let mut hs: Vec<f64> = pts.iter().filter_map(|d| self.land_h(set, *d, finest)).collect();
-                if hs.is_empty() {
-                    continue;
+            tiles.insert(e.path, prs);
+        }
+        // Lake surfaces from the land around them (the land layer's own heights, at run time).
+        for (body, pts) in shore_pts {
+            let mut hs: Vec<f64> = pts.iter().filter_map(|d| self.land_h(set, *d, finest)).collect();
+            if hs.is_empty() {
+                continue;
+            }
+            hs.sort_by(|a, b| a.total_cmp(b));
+            bodies[body as usize].surface_m = Some(hs[hs.len() / 2].max(0.5));
+        }
+        let mut grid: HashMap<(i32, i32), Vec<u32>> = HashMap::new();
+        for (i, s) in segs.iter().enumerate() {
+            let (c0, c1) = (cell(all_pts[s.a as usize]), cell(all_pts[s.b as usize]));
+            for y in c0.1.min(c1.1)..=c0.1.max(c1.1) {
+                for x in c0.0.min(c1.0)..=c0.0.max(c1.0) {
+                    grid.entry((x, y)).or_default().push(i as u32);
                 }
-                hs.sort_by(|a, b| a.total_cmp(b));
-                let b = &mut bodies[body as usize];
-                b.surface_m = if b.kind == WaterRingKind::River { hs[0] } else { hs[hs.len() / 2] }.max(0.5);
             }
-            let mut grid: HashMap<(i32, i32), Vec<u32>> = HashMap::new();
-            for (i, s) in segs.iter().enumerate() {
-                let (c0, c1) = (cell(s.a), cell(s.b));
-                for y in c0.1.min(c1.1)..=c0.1.max(c1.1) {
-                    for x in c0.0.min(c1.0)..=c0.0.max(c1.0) {
-                        grid.entry((x, y)).or_default().push(i as u32);
-                    }
-                }
-            }
-            log::info!("[MapGround] {}: shore field built ({} tiles with water, {} shoreline segments, {} lakes and rivers)", self.name, tiles.len(), segs.len(), bodies.len() - 1);
-            ShoreField { plane, tiles, segs, grid, bodies }
-        })
+        }
+        let field = ShoreField { plane, pts: all_pts, river_m, tiles, segs, grid, bodies };
+        log::info!(
+            "[MapGround] {}: shore field built in {:.0} ms ({} tiles with water, {} shoreline segments, {} lakes and rivers, {:.1} MB)",
+            self.name,
+            t.elapsed().as_secs_f64() * 1000.0,
+            field.tiles.len(),
+            field.segs.len(),
+            field.bodies.len() - 1,
+            field.held_bytes() as f64 / 1e6
+        );
+        field
     }
 
     /// The land layer at `d` on the level-`level` lattice (no shore band): metres, None where the
@@ -526,17 +655,88 @@ impl PackState {
         v.is_finite().then_some(v)
     }
 
-    /// How much of the pack's ground shows at `d`: 1 inside, fading to 0 at an edge whose
-    /// neighbour pack is not installed.
-    fn edge_weight(&self, d: DVec3, blend_m: f64) -> f64 {
-        let mut w: f64 = 1.0;
-        for k in 0..3 {
-            if !self.neighbour[k] {
-                w = w.min(smoothstep(self.normals[k].dot(d) * R / blend_m));
+    /// How much of the pack's ground shows at `d`: 1 inside, fading to 0 toward ground nobody has
+    /// ([`edge_weights`]).
+    fn edge_weight(&self, d: DVec3) -> f64 {
+        let Some(w) = &self.edge else { return 1.0 };
+        let n = 1u32 << (self.levels.finest() - self.id.depth);
+        smoothstep(Self::lattice_value(&(self.id, self.corners), n, d, &|i| w.get(i).copied().unwrap_or(0.0)))
+    }
+}
+
+/// How much of each pack's ground shows, at the corners of its level-12 tiles (in
+/// `map_tiles::lattice_index` order): 0 at every corner that touches an OPEN tile (one its pack has
+/// no land heights for, or one of a pack that is not installed), then 1/n, 2/n ... 1 over the next
+/// `n = edge_blend_tiles` rings of corners, straight between the corners. Counted over all the packs
+/// together, so two packs that share an edge have the same numbers along it. None for a pack whose
+/// ground shows everywhere.
+fn edge_weights(packs: &[PackState], levels: &MapLevels) -> Vec<Option<Vec<f32>>> {
+    let Some(first) = packs.first() else { return Vec::new() };
+    let blend = levels.edge_blend_tiles.max(1) as u32;
+    let (finest, depth) = (levels.finest(), first.id.depth);
+    let n = 1u32 << (finest - depth);
+    // The same corner reached from two packs differs by at most a last bit: 6 mm is one place.
+    let place = |d: &DVec3| [(d.x * 1e9).round() as i64, (d.y * 1e9).round() as i64, (d.z * 1e9).round() as i64];
+    let by_id: HashMap<(u8, u64), usize> = packs.iter().enumerate().map(|(i, p)| ((p.id.face, p.id.path), i)).collect();
+    let corners: Vec<Vec<DVec3>> = packs.iter().map(|p| crate::map_tiles::lattice_from_corners(&p.corners, n).unwrap_or_default()).collect();
+    // Every tile of a pack: its corners in the pack's lattice, and whether it is open.
+    let tiles: Vec<Vec<([u32; 3], bool)>> = packs
+        .iter()
+        .map(|p| {
+            let mut now = vec![(p.id.path, [(0u32, 0u32), (n, 0), (n, n)])];
+            for l in depth..finest {
+                now = now.into_iter().flat_map(|(path, rc)| (0..4u64).zip(child_lattice_rc(rc)).map(move |(k, c)| (path | k << (2 * l as u32), c))).collect();
+            }
+            now.into_iter().map(|(path, rc)| (rc.map(|(r, c)| lattice_index(r, c) as u32), !p.covers(path))).collect()
+        })
+        .collect();
+    let mut ring: HashMap<[i64; 3], u32> = HashMap::new();
+    for (p, (cs, ts)) in corners.iter().zip(&tiles).enumerate() {
+        for (at, _) in ts.iter().filter(|t| t.1) {
+            for i in at {
+                ring.insert(place(&cs[*i as usize]), 0);
             }
         }
-        w
+        // The pack's own border: open where the tile across it belongs to no installed pack.
+        let id = packs[p].id;
+        for k in 0..=n {
+            for i in [lattice_index(k, 0), lattice_index(n, k), lattice_index(k, k)] {
+                let v = cs[i];
+                let (e, no) = {
+                    let e = if v.y.abs() < 0.9 { DVec3::Y.cross(v).normalize() } else { DVec3::X.cross(v).normalize() };
+                    (e, v.cross(e))
+                };
+                let open = (0..8).any(|q| {
+                    let (s, c) = crate::det_math::sin_cos(q as f64 * std::f64::consts::FRAC_PI_4 + 0.2);
+                    let near = (v + (e * c + no * s) * 1e-6).normalize();
+                    let t = crate::map_tiles::tile_containing_dir(near, id.depth);
+                    !by_id.contains_key(&(t.face, t.path))
+                });
+                if open {
+                    ring.insert(place(&v), 0);
+                }
+            }
+        }
     }
+    for step in 0..blend - 1 {
+        let mut next: Vec<[i64; 3]> = Vec::new();
+        for (cs, ts) in corners.iter().zip(&tiles) {
+            for (at, _) in ts {
+                let ps = at.map(|i| place(&cs[i as usize]));
+                if ps.iter().any(|q| ring.get(q) == Some(&step)) {
+                    next.extend(ps.into_iter().filter(|q| !ring.contains_key(q)));
+                }
+            }
+        }
+        ring.extend(next.into_iter().map(|q| (q, step + 1)));
+    }
+    corners
+        .iter()
+        .map(|cs| {
+            let w: Vec<f32> = cs.iter().map(|v| ring.get(&place(v)).map_or(1.0, |r| *r as f32 / blend as f32)).collect();
+            w.iter().any(|x| *x < 1.0).then_some(w)
+        })
+        .collect()
 }
 
 // ── Built-over ground, for the vegetation gates ──────────────────────────────────────────────
@@ -599,7 +799,7 @@ impl BuiltMask {
         if let Some(rings) = field.tiles.get(&tile.path) {
             for pass in [(true, 0u32), (false, 0), (true, 1), (false, 1)] {
                 for r in rings.iter().filter(|r| r.water == pass.0 && (r.body == 0) == (pass.1 == 0)) {
-                    fill(&mut m, &r.pts, pass.0 as u8);
+                    fill(&mut m, field.ring(r), pass.0 as u8);
                 }
             }
         }
@@ -689,8 +889,11 @@ pub struct PadNear {
 
 /// Every installed pack, published for the patch builders and every ground consumer.
 pub struct MapSet {
-    pub levels: MapLevels,
+    pub levels: Arc<MapLevels>,
     pub packs: Vec<PackState>,
+    /// The cone holding every pack: its axis and the cosine of its half angle. Most of the planet
+    /// lies outside it, so most questions end at one comparison.
+    cone: (DVec3, f64),
     frame: AtomicU64,
     /// Rung-2 red-evidence switch (`HUMANITY_SHORE_BAND=0`): the pack's land and seabed meet with
     /// no shore band (land on land, ETOPO under water). Read when the set is made; never in play.
@@ -709,16 +912,14 @@ impl MapSet {
         if !band_on {
             log::warn!("[MapGround] built with {SHORE_BAND_ENV}=0: no shore band (the shore gate's red run; never in play)");
         }
-        let mut states: Vec<PackState> = packs.into_iter().map(|(p, n)| PackState::new(p, n, &levels)).collect();
-        let ids: Vec<PatchId> = states.iter().map(|s| s.id).collect();
-        for s in &mut states {
-            for k in 0..3 {
-                let mid = (s.corners[k] + s.corners[(k + 1) % 3]).normalize();
-                let out = (mid - s.normals[k] * 1e-7).normalize();
-                s.neighbour[k] = ids.contains(&crate::map_tiles::tile_containing_dir(out, s.id.depth));
-            }
+        let levels = Arc::new(levels);
+        let mut states: Vec<PackState> = packs.into_iter().map(|(p, n)| PackState::new(p, n, levels.clone())).collect();
+        for (s, w) in edge_weights(&states, &levels).into_iter().enumerate() {
+            states[s].edge = w;
         }
-        MapSet { levels, packs: states, frame: AtomicU64::new(1), band_on, beds_on: beds_enabled() }
+        let axis = states.iter().flat_map(|s| s.corners).sum::<DVec3>().normalize_or_zero();
+        let least = states.iter().flat_map(|s| s.corners).map(|c| c.dot(axis)).fold(1.0f64, f64::min);
+        MapSet { levels, packs: states, cone: (axis, least - 1e-9), frame: AtomicU64::new(1), band_on, beds_on: beds_enabled() }
     }
 
     /// The installed packs' tiles (depth 6): where the terrain may refine to full detail.
@@ -730,7 +931,7 @@ impl MapSet {
     /// page's "turn off all reuse" switch is off.
     pub fn fresh_generation(&self) -> Self {
         let packs = self.packs.iter().map(|p| (p.pack.clone(), p.name.clone())).collect();
-        let s = MapSet::new(self.levels.clone(), packs);
+        let s = MapSet::new((*self.levels).clone(), packs);
         s.frame.store(self.frame(), Ordering::Relaxed);
         s
     }
@@ -752,61 +953,64 @@ impl MapSet {
                 let Some(level) = level_for_depth(&self.levels.levels, id.depth) else { continue };
                 if let Some(t) = crate::map_tiles::ancestor_at(id, level) {
                     let li = self.levels.levels.iter().position(|l| *l == level).unwrap_or(0);
-                    if let Some(s) = ps.land.get(offsets(&self.levels.levels, ps.id.depth)[li] + ps.local(&t)) {
+                    if let Some(s) = ps.slots(f).land.get(offsets(&self.levels.levels, ps.id.depth)[li] + ps.local(&t)) {
                         s.used.store(f, Ordering::Relaxed);
                     }
                 }
             }
         }
-        // The sweep over every slot runs once every 64 frames (about 25,000 slots for two packs:
-        // half a millisecond if it ran every frame); a slot waits at most that much longer.
+        // A pack's slots are swept once every `SWEEP_EVERY` frames, the packs one after another (a
+        // sweep reads about 16,000 slots: 0.1 ms), and only while it may still hold something: a
+        // pack last read from longer ago than this has been swept since its last tile grew old.
         let mut dropped = 0;
-        if f % 64 != 0 {
-            return 0;
-        }
-        for ps in &self.packs {
-            for s in &ps.land {
-                dropped += s.evict_if_older(f) as usize;
+        for (i, ps) in self.packs.iter().enumerate() {
+            if f % SWEEP_EVERY != i as u64 % SWEEP_EVERY || ps.touched.load(Ordering::Relaxed) + EVICT_FRAMES + 2 * SWEEP_EVERY < f {
+                continue;
             }
-            for s in &ps.sea {
-                dropped += s.evict_if_older(f) as usize;
-            }
-            for s in &ps.cover {
-                dropped += s.evict_if_older(f) as usize;
-            }
-            for s in &ps.built {
-                dropped += s.evict_if_older(f) as usize;
-            }
-            for s in &ps.beds {
-                dropped += s.evict_if_older(f) as usize;
-            }
+            dropped += ps.slots.get().map_or(0, |s| s.sweep(f)) + ps.shore.evict_if_older(f) as usize;
         }
         dropped
     }
 
     /// How many tiles are decoded now (land, sea, cover, built, beds), for the Dev page and the log.
     pub fn resident(&self) -> usize {
-        self.packs
-            .iter()
-            .map(|p| {
-                p.land.iter().filter(|s| s.loaded()).count()
-                    + p.sea.iter().filter(|s| s.loaded()).count()
-                    + p.cover.iter().filter(|s| s.loaded()).count()
-                    + p.built.iter().filter(|s| s.loaded()).count()
-                    + p.beds.iter().filter(|s| s.loaded()).count()
-            })
-            .sum()
+        self.packs.iter().filter_map(|p| p.slots.get()).map(Slots::loaded).sum()
     }
 
-    /// Build every pack's shore field now (a worker calls this right after the set is published,
-    /// so no patch build waits on it).
-    pub fn prepare(&self) {
-        for p in &self.packs {
+    /// Is a pack within `within_m` of `d` without its shore field ([`MapSet::prepare_near`])? The near
+    /// ones that have theirs are marked as in use, so they stay while the camera is there.
+    pub fn wants_preparing(&self, d: DVec3, within_m: f64) -> bool {
+        let f = self.frame();
+        let mut wants = false;
+        for p in self.packs.iter().filter(|p| p.within(d, within_m)) {
+            if p.shore.loaded() {
+                p.touched.store(f, Ordering::Relaxed);
+                p.shore.used.store(f, Ordering::Relaxed);
+            } else {
+                wants = true;
+            }
+        }
+        wants
+    }
+
+    /// Build the shore field of every pack within `within_m` of `d` (a worker's job, ahead of the
+    /// camera, so no patch build near it waits).
+    pub fn prepare_near(&self, d: DVec3, within_m: f64) {
+        for p in self.packs.iter().filter(|p| p.within(d, within_m)) {
             p.shore(self);
         }
     }
 
+    /// What the packs keep in memory: their directories, and the shore fields built now. (The
+    /// decoded tiles are counted by [`MapSet::resident`].)
+    pub fn held_bytes(&self) -> usize {
+        self.packs.iter().map(|p| p.pack.held_bytes() + p.shore.v.read().ok().and_then(|s| s.as_ref().map(|s| s.held_bytes())).unwrap_or(0)).sum()
+    }
+
     fn pack_of(&self, d: DVec3) -> Option<&PackState> {
+        if d.dot(self.cone.0) < self.cone.1 {
+            return None;
+        }
         self.packs.iter().find(|p| p.holds(d))
     }
 
@@ -817,10 +1021,28 @@ impl MapSet {
         self.pack_of(d)?.land_h(self, d, level)
     }
 
+    /// A river's surface at a point of its shore, metres above mean sea level: the lowest land within
+    /// [`RIVER_LOOK_M`] (the survey reads a river's own surface over its water). The point's place
+    /// decides it and nothing else, so every tile and every pack says the same. None where no land
+    /// layer reaches.
+    pub fn river_surface_m(&self, d: DVec3) -> Option<f64> {
+        let finest = self.levels.finest();
+        let (east, north) = {
+            let e = DVec3::Y.cross(d).normalize_or_zero();
+            (e, d.cross(e))
+        };
+        let a = RIVER_LOOK_M / R;
+        [DVec3::ZERO, east * a, -east * a, north * a, -north * a]
+            .into_iter()
+            .filter_map(|o| self.land_at((d + o).normalize(), finest))
+            .reduce(f64::min)
+            .map(|h| h.max(0.5))
+    }
+
     /// Does any pack lie within `radius_m` of `center` (one call per vegetation harvest)?
     pub fn any_in_disc(&self, center: DVec3, radius_m: f64) -> bool {
         let c = center.normalize();
-        self.packs.iter().any(|p| p.normals.iter().all(|n| n.dot(c) * R >= -radius_m))
+        self.packs.iter().any(|p| p.within(c, radius_m))
     }
 
     /// THE MAP GROUND at `d` for a patch of `depth` (the shore band, section 5.2), or None outside
@@ -849,7 +1071,7 @@ impl MapSet {
     fn ground_opts(&self, d: DVec3, depth: u8, detail: Option<&crate::planet_chunks::DetailNoise>, beds: bool) -> Option<MapGround> {
         let d = d.normalize();
         let ps = self.pack_of(d)?;
-        let weight = ps.edge_weight(d, self.levels.edge_blend_m);
+        let weight = ps.edge_weight(d);
         if weight <= 0.0 {
             return None;
         }
@@ -870,7 +1092,7 @@ impl MapSet {
         // The nearest true shoreline in this pack AND in every installed pack within reach: a pack's
         // index holds only its own tiles' edges, so near a shared pack border the shore across it
         // counts too and the ground meets its neighbour's without a step.
-        let near = self.nearest_shore(ps, d, sh.reach_m);
+        let near = self.nearest_shore(ps, &field, d, sh.reach_m);
         let dist = near.map_or(sh.reach_m, |n| n.dist);
         let shore_m = if body.is_some() { -dist } else { dist };
         let water = body.map(|b| field.bodies[b as usize].kind);
@@ -917,9 +1139,11 @@ impl MapSet {
                 land.clamp(floor.min(cap), cap)
             }
             (Some(bi), _) => {
-                let b = &field.bodies[bi as usize];
-                let datum = b.surface_m + if bi == 0 { sh.datum_m } else { sh.lake_datum_m };
-                let k = (datum - b.surface_m + sh.wet_depth_m) / sh.wet_offshore_m;
+                // A river's surface here is its shore's; far from any (a river over a kilometre
+                // wide), the land layer's own reading, which over water is the water.
+                let surface = field.bodies[bi as usize].surface_m.unwrap_or_else(|| near.map_or(land, |n| n.surface));
+                let datum = surface + if bi == 0 { sh.datum_m } else { sh.lake_datum_m };
+                let k = (datum - surface + sh.wet_depth_m) / sh.wet_offshore_m;
                 let a = if bi == 0 {
                     // The beach's kind from the land cover at the nearest shore point.
                     near.and_then(|n| n.pack.descend(n.at, finest).last().map(|t| sh.profile_a(n.pack.cover_at(t, lv.lattice_segments, n.at, frame))))
@@ -930,7 +1154,7 @@ impl MapSet {
                 let profile = datum - a * crate::det_math::powf(dist, 2.0 / 3.0);
                 let natural = if bi == 0 {
                     match sea_h() {
-                        Some(s) => profile + (s.min(b.surface_m - sh.wet_depth_m) - profile) * smoothstep(dist / sh.sea_blend_m),
+                        Some(s) => profile + (s.min(surface - sh.wet_depth_m) - profile) * smoothstep(dist / sh.sea_blend_m),
                         None => profile,
                     }
                 } else {
@@ -944,16 +1168,17 @@ impl MapSet {
 
     /// The nearest true shoreline to `d` within `reach` metres, over `home` and every pack whose
     /// tile lies within reach of `d`.
-    fn nearest_shore<'a>(&'a self, home: &'a PackState, d: DVec3, reach: f64) -> Option<Near<'a>> {
-        let mut best: Option<Near> = None;
-        for ps in &self.packs {
-            if !std::ptr::eq(ps, home) && !ps.normals.iter().all(|n| n.dot(d) * R >= -reach) {
-                continue;
-            }
-            let f = ps.shore(self);
-            if let Some((dist, b, q)) = f.nearest(f.plane.to(d), reach) {
-                if best.as_ref().is_none_or(|x| dist < x.dist) {
-                    best = Some(Near { dist, surface: f.bodies[b as usize].surface_m, sea: b == 0, at: f.plane.from(q), pack: ps });
+    fn nearest_shore<'a>(&'a self, home: &'a PackState, field: &ShoreField, d: DVec3, reach: f64) -> Option<Near<'a>> {
+        let of = |ps: &'a PackState, f: &ShoreField| f.nearest(f.plane.to(d), reach).map(|s| Near { dist: s.dist, surface: s.surface_m, sea: s.body == 0, at: f.plane.from(s.at), pack: ps });
+        let mut best = of(home, field);
+        // Deep inside its own pack no other can be within reach.
+        if home.within(d, -reach) {
+            return best;
+        }
+        for ps in self.packs.iter().filter(|p| !std::ptr::eq(*p, home) && p.within(d, reach)) {
+            if let Some(n) = of(ps, &ps.shore(self)) {
+                if best.as_ref().is_none_or(|x| n.dist < x.dist) {
+                    best = Some(n);
                 }
             }
         }
@@ -975,6 +1200,15 @@ impl MapSet {
         let field = ps.shore(self);
         let tile = *ps.descend(d, self.levels.finest()).last()?;
         Some((field.class(&tile, d).map(|b| field.bodies[b as usize].kind), ps.name.as_str()))
+    }
+
+    /// The surface of the lake or river `w` at each point of its ring, metres above mean sea level: a
+    /// lake's own everywhere, a river's at each point. None where neither is known.
+    pub fn sheet_m(&self, d: DVec3, w: &WaterRing) -> Option<Vec<f64>> {
+        match self.body(d, w.feature)?.surface_m {
+            Some(h) => Some(vec![h; w.points.len()]),
+            None => w.points.iter().map(|p| self.river_surface_m(e7_to_dir(p.0, p.1))).collect(),
+        }
     }
 
     /// The lake or river `feature` in the pack holding `d`.
@@ -1003,8 +1237,8 @@ impl MapSet {
         let Some(ps) = self.pack_of(d) else { return 0.0 };
         let field = ps.shore(self);
         let Some((tile, _)) = ps.descend(d, self.levels.finest()).last().copied() else { return 0.0 };
-        let Some(slot) = ps.built.get(ps.local(&tile)) else { return 0.0 };
-        slot.get(self.frame(), || Some(BuiltMask::build(ps, &field.plane, field, &tile))).map_or(0.0, |m| m.sample(field.plane.to(d)))
+        let Some(slot) = ps.slots(self.frame()).built.get(ps.local(&tile)) else { return 0.0 };
+        slot.get(self.frame(), || Some(BuiltMask::build(ps, &field.plane, &field, &tile))).map_or(0.0, |m| m.sample(field.plane.to(d)))
     }
 
     /// The road bed whose centreline passes nearest `d` (the bed probe's question, and the tests'):
@@ -1038,7 +1272,7 @@ impl MapSet {
     /// The packs a camera at `cam_dir` is within `range_m` of: what the map credit names.
     pub fn drawn_names(&self, cam_dir: DVec3, range_m: f64) -> Vec<String> {
         let c = cam_dir.normalize();
-        self.packs.iter().filter(|p| p.normals.iter().all(|n| n.dot(c) * R >= -range_m)).map(|p| p.name.clone()).collect()
+        self.packs.iter().filter(|p| p.within(c, range_m)).map(|p| p.name.clone()).collect()
     }
 }
 
@@ -1083,21 +1317,29 @@ pub fn snapshot() -> Option<Arc<MapSet>> {
     MAP.read().expect("map ground lock poisoned").clone()
 }
 
-/// Read every pack in `dir` (data/maps/packs/*.hmpack), in name order.
-pub fn load_packs(dir: &std::path::Path) -> Vec<(Arc<Pack>, String)> {
-    let mut paths: Vec<std::path::PathBuf> = std::fs::read_dir(dir)
-        .map(|r| r.filter_map(|e| e.ok().map(|e| e.path())).filter(|p| p.extension().is_some_and(|x| x == crate::map_pack::PACK_EXT)).collect())
-        .unwrap_or_default();
-    paths.sort();
-    let mut out = Vec::new();
-    for p in paths {
+/// Open every pack in `dirs` (data/maps/packs/*.hmpack, and the folder the person keeps more in),
+/// in name order. A tile held by two folders is taken from the first that has it.
+pub fn load_packs(dirs: &[&std::path::Path]) -> Vec<(Arc<Pack>, String)> {
+    let mut out: Vec<(Arc<Pack>, String)> = Vec::new();
+    for p in dirs.iter().flat_map(|d| pack_files(d)) {
         let name = p.file_name().map(|n| n.to_string_lossy().into_owned()).unwrap_or_default();
-        match std::fs::read(&p).map_err(|e| e.to_string()).and_then(Pack::open) {
+        match Pack::open_file(&p) {
+            Ok(pack) if out.iter().any(|(have, _)| have.patch() == pack.patch()) => {}
             Ok(pack) => out.push((Arc::new(pack), name)),
             Err(e) => log::warn!("[MapGround] {}: not loaded: {e}", p.display()),
         }
     }
+    out.sort_by(|a, b| a.1.cmp(&b.1));
     out
+}
+
+/// The pack files of a folder, in name order (none for a folder that is not there).
+pub fn pack_files(dir: &std::path::Path) -> Vec<std::path::PathBuf> {
+    let mut paths: Vec<std::path::PathBuf> = std::fs::read_dir(dir)
+        .map(|r| r.filter_map(|e| e.ok().map(|e| e.path())).filter(|p| p.extension().is_some_and(|x| x == crate::map_pack::PACK_EXT)).collect())
+        .unwrap_or_default();
+    paths.sort();
+    paths
 }
 
 /// Tests that publish a set take this first (the registry is process-wide, the harness parallel).
@@ -1138,7 +1380,7 @@ pub fn home_set() -> Option<Arc<MapSet>> {
     static SET: OnceLock<Option<Arc<MapSet>>> = OnceLock::new();
     SET.get_or_init(|| {
         let data = std::path::Path::new(env!("HUMANITY_REPO_ROOT")).join("data");
-        let packs = load_packs(&data.join("maps").join("packs"));
+        let packs = load_packs(&[&data.join("maps").join("packs")]);
         let levels = MapLevels::load(&data).ok()?;
         (!packs.is_empty()).then(|| Arc::new(MapSet::new(levels, packs)))
     })

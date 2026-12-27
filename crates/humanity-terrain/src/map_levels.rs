@@ -103,7 +103,7 @@ pub struct MapLevels {
     pub shore: ShoreParams,
     pub detail_first_depth: u8,
     pub detail_shore_mask_m: f64,
-    pub edge_blend_m: f64,
+    pub edge_blend_tiles: u8,
     pub pack_detail: PackDetail,
     pub beds: BedParams,
 }
@@ -169,6 +169,18 @@ pub struct Place {
 #[derive(Clone, Debug, Deserialize, PartialEq)]
 pub struct MapPlaces {
     pub places: Vec<Place>,
+    /// The areas the map builder can build whole (`just map-packs --tiles <id>`).
+    pub regions: Vec<Region>,
+}
+
+/// An area with a border on the map: a state, a province, a country. Its packs are every tile the
+/// border's inside touches.
+#[derive(Clone, Debug, Deserialize, PartialEq)]
+pub struct Region {
+    pub id: String,
+    /// Its border's name and administrative level in OpenStreetMap (a state of the United States is 4).
+    pub name: String,
+    pub admin_level: u8,
 }
 
 impl MapPlaces {

@@ -47,4 +47,10 @@
             ),
         ),
     ],
+    // The areas the map builder builds whole (`just map-packs --tiles washington`): the border's name
+    // and administrative level in OpenStreetMap (4 is a state of the United States). The builder's
+    // OpenStreetMap extract has to hold the area.
+    regions: [
+        (id: "washington", name: "Washington", admin_level: 4),
+    ],
 )

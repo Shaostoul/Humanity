@@ -5,7 +5,7 @@
 //!       --tiles home --etopo C:\Humanity\ext_data\etopo2022_15s
 //!
 //! `--tiles home` (the packs holding data/maps/places.ron's home places, the default),
-//! `washington` (every pack wholly inside the fetched GEDTM30 window) or a comma list of pack
+//! `washington` (a region of places.ron: every pack its border touches) or a comma list of pack
 //! names (`f07-213301`). Writes data/maps/packs/<name>.hmpack; each pack is built twice and must
 //! match byte for byte, every chunk must decode, and every named place inside must pass its gates.
 

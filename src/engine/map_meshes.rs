@@ -2,11 +2,14 @@
 //! docs/design/whole-earth-maps.md sections 3.6 and 12). Replaced `region_meshes` and its two
 //! hand-fetched rectangles (HOSMREG2 files, a 40/60 km gate round each centre).
 //!
-//! Three jobs, all from the installed map packs (`data/maps/packs/*.hmpack`):
-//! 1. **Publish the ground.** At world entry the packs are read and published as
+//! Three jobs, all from the installed map packs: `data/maps/packs/*.hmpack`, and the folder a person
+//! keeps more in (Settings > Data, `map_packs_folder`: a state is about a gigabyte, so it may live
+//! on another drive; `HUMANITY_MAP_PACKS` names the folder for a rig):
+//! 1. **Publish the ground.** At world entry the packs' directories are read and published as
 //!    `map_ground::MapSet`, which every patch build and ground consumer then applies inside the
-//!    one formula; a worker builds each pack's shore field straight away so no patch build waits
-//!    on it. Returns true that frame so the caller drops patches built before it.
+//!    one formula; near the ground a worker builds the shore fields of the packs ahead of the
+//!    camera, so no patch build waits on one. Returns true that frame so the caller drops patches
+//!    built before it. Choosing another folder does the same again.
 //! 2. **Residency, riding the patches.** Every frame the set is told which patches the last
 //!    selection drew, and drops the decoded tiles no patch has needed for a while. With the Dev
 //!    page's "turn off all reuse" switch off, a fresh generation is published every frame instead.
@@ -115,10 +118,19 @@ pub(crate) struct District {
     pub lake_r: Option<f64>,
 }
 
+/// How far ahead of the camera, and below what height, the packs' shore fields are built.
+const PREPARE_M: f64 = 40_000.0;
+/// Names the folder with more map packs for a rig, over the setting.
+pub(crate) const MORE_PACKS_ENV: &str = "HUMANITY_MAP_PACKS";
+
 /// All map state, owned by EngineState.
 #[derive(Default)]
 pub(crate) struct MapMeshState {
     loaded: bool,
+    /// The folder with more packs, as last read (empty for none).
+    more: String,
+    /// A worker is building shore fields.
+    preparing: Arc<std::sync::atomic::AtomicBool>,
     set: Option<Arc<MapSet>>,
     pub districts: Vec<District>,
     pending: Option<(PatchId, String, Receiver<(RegionMeshes, f64)>)>,
@@ -186,7 +198,20 @@ impl MapMeshState {
         })
     }
 
-    /// Read and publish the installed packs, once. True when a set was published.
+    /// Use this folder for more packs: the set is read again when it is another than before.
+    pub(crate) fn more_from(&mut self, folder: &str) {
+        let folder = std::env::var(MORE_PACKS_ENV).unwrap_or_else(|_| folder.trim().to_string());
+        if folder != self.more {
+            self.more = folder;
+            if std::mem::take(&mut self.loaded) {
+                self.set = None;
+                self.stale = true;
+                map_ground::clear();
+            }
+        }
+    }
+
+    /// Open and publish the installed packs, once. True when a set was published.
     fn ensure_loaded(&mut self) -> bool {
         if self.loaded {
             return false;
@@ -194,7 +219,8 @@ impl MapMeshState {
         self.loaded = true;
         let data = humanity_core::storage::DATA_DIR.get().cloned().unwrap_or_else(|| std::path::PathBuf::from("data"));
         let t = std::time::Instant::now();
-        let packs = map_ground::load_packs(&data.join("maps").join("packs"));
+        let (shipped, more) = (data.join("maps").join("packs"), std::path::PathBuf::from(&self.more));
+        let packs = map_ground::load_packs(&[&shipped, &more]);
         if packs.is_empty() {
             return false;
         }
@@ -206,16 +232,13 @@ impl MapMeshState {
             }
         };
         let bytes: usize = packs.iter().map(|p| p.0.len_bytes()).sum();
-        let names: Vec<String> = packs.iter().map(|p| p.1.clone()).collect();
         let set = Arc::new(MapSet::new(levels, packs));
         map_ground::publish(set.clone());
-        let prep = set.clone();
-        std::thread::spawn(move || prep.prepare());
         log::info!(
-            "[Map] {} pack(s) published ({}; {:.1} MB) in {:.0} ms. Map data (c) OpenStreetMap contributors, ODbL 1.0",
-            names.len(),
-            names.join(", "),
+            "[Map] {} pack(s) published ({:.1} MB on disk, {:.1} MB of it in memory) in {:.0} ms. Map data (c) OpenStreetMap contributors, ODbL 1.0",
+            set.packs.len(),
             bytes as f64 / 1e6,
+            set.held_bytes() as f64 / 1e6,
             t.elapsed().as_secs_f64() * 1000.0
         );
         self.set = Some(set);
@@ -260,6 +283,16 @@ pub(crate) fn tick(
     // Sorted and drawn with the planets' other waters.
     waters.insert(map_lakes::WATERS_KEY.to_string(), mats[5]);
 
+    // The shore fields ahead of a camera near the ground, one worker at a time.
+    let cam_dir = cam_local.normalize_or_zero();
+    if mm.frames % 30 == 0 && cam_local.length() < def.radius + PREPARE_M && set.wants_preparing(cam_dir, PREPARE_M) && !mm.preparing.swap(true, std::sync::atomic::Ordering::AcqRel) {
+        let (set, busy) = (set.clone(), mm.preparing.clone());
+        std::thread::spawn(move || {
+            set.prepare_near(cam_dir, PREPARE_M);
+            busy.store(false, std::sync::atomic::Ordering::Release);
+        });
+    }
+
     // 3a. Drain a finished district build.
     if let Some((id, pack, rx)) = &mm.pending {
         match rx.try_recv() {
@@ -299,7 +332,6 @@ pub(crate) fn tick(
     if stale {
         mm.pending = None; // made with what the file said before
     }
-    let cam_dir = cam_local.normalize_or_zero();
     let far: Vec<usize> = (0..mm.districts.len()).filter(|i| stale || district_distance_m(&mm.districts[*i].id, cam_local, def.radius) > KEEP_RANGE_M).collect();
     for i in far.into_iter().rev() {
         let d = mm.districts.remove(i);
@@ -381,7 +413,7 @@ pub(crate) fn build_district(def: &humanity_terrain::planet::PlanetDef, hm: &hum
         if map_tiles::ancestor_at(id, ps.pack.patch().depth) != Some(ps.pack.patch()) {
             continue;
         }
-        let surface = |feature: u64| set.body(c, feature).map(|b| sea_r + b.surface_m);
+        let surface = |w: &humanity_terrain::map_pack::WaterRing| set.sheet_m(c, w).map(|hs| hs.into_iter().map(|h| sea_r + h).collect());
         let mut part = osm_region::region_from_pack(&ps.pack, &tiles, "", lat, lon, 7_000.0, 7_000.0, &surface);
         lakes.mark(&mut part, set, c);
         region.roads.extend(part.roads);

@@ -279,6 +279,8 @@ pub struct SettingsState {
     pub depth_of_field: String,
     pub motion_blur: String,
     pub motion_blur_strength: f32,
+    /// A folder with more map packs than came with the app, empty for none (engine/map_meshes.rs).
+    pub map_packs_folder: String,
     /// Where pictures a person takes go, empty for a HumanityOS folder in their Pictures, and whether the screenshot
     /// key leaves the game's interface out of them (engine/pictures.rs).
     pub picture_folder: String,
@@ -635,6 +637,7 @@ impl Default for SettingsState {
             depth_of_field: crate::renderer::camera_blur::DEFAULT_CHOICE.to_string(),
             motion_blur: crate::renderer::camera_blur::DEFAULT_CHOICE.to_string(),
             motion_blur_strength: crate::renderer::camera_blur::DEFAULT_STRENGTH,
+            map_packs_folder: String::new(),
             picture_folder: String::new(),
             picture_without_interface: false,
             planet_max_subdiv: 6.0,

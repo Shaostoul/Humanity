@@ -70,9 +70,10 @@
     // lattice can draw), and stays off within this distance of any shore.
     detail_first_depth: 15,
     detail_shore_mask_m: 60.0,
-    // Where a pack's neighbour is not installed, its ground blends into the base heights over
-    // this distance inside its edge (until the downloader brings the neighbour).
-    edge_blend_m: 2000.0,
+    // Toward ground nobody has (a neighbour pack that is not installed, a state's border, the edge
+    // of the height source) a pack's ground blends into the base heights over this many level-12
+    // tiles, about 1.7 km each.
+    edge_blend_tiles: 2,
     // Full detail inside an installed pack (the rung between 2 and 3): the terrain may refine to
     // this patch depth (about 0.4 m triangles) where the planet elsewhere stops at depth 13, but
     // only within this distance of the camera (a patch's nearest point). Measured in that rung's

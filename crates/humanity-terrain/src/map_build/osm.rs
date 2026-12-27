@@ -1,8 +1,12 @@
 //! The OpenStreetMap features a map pack carries, pulled out of a PBF extract (whole-Earth maps
 //! rung 2): the coastline stitched into chains, water areas (closed ways and multipolygons) as
-//! rings, roads, and building footprints. Three passes over the file, each inflating its blobs on
-//! worker threads and merging in file order, so the result never depends on thread timing:
-//! nodes inside the bounding box, then the water relations' members, then the ways.
+//! rings, roads, and building footprints. Each pass over the file inflates its blobs on worker
+//! threads and merges in file order, so the result never depends on thread timing.
+//!
+//! Two readings (2026-12-26, for a whole state). [`water`] reads the coastline, every water area and
+//! the region's border over the WHOLE extract, once: a river or a lake 200 km long is one ring, and
+//! cut to a few packs' box it would not close and be lost. [`features`] reads the roads and buildings
+//! of one box, so a state's three million of them are never in memory together.
 //!
 //! The rules ported from the retired `scripts/fetch-osm-region.mjs` (its self-checks live on in
 //! the builder's gates): coastline ways are stitched on shared end NODE IDS and never reversed
@@ -11,7 +15,7 @@
 //! else `building:levels` times 3 m, else 0 (unknown); heights over 1,000 m are data errors.
 
 use super::pbf::{self, tag, Want};
-use crate::map_levels::MapLevels;
+use crate::map_levels::{MapLevels, Region};
 use std::collections::{HashMap, HashSet};
 
 /// Heights over this are data errors (the tallest building is about 828 m).
@@ -71,17 +75,70 @@ pub struct Building {
     pub ring: Vec<(i32, i32)>,
 }
 
-/// Everything extracted, each list in ascending id order.
+/// The coastline, the water areas and the region's border, each list in ascending id order.
 #[derive(Default)]
-pub struct OsmData {
-    /// The extract's replication timestamp, ISO 8601 (UTC).
-    pub snapshot: String,
+pub struct Water {
     pub coast: Vec<Chain>,
-    pub water: Vec<WaterArea>,
-    pub roads: Vec<Road>,
-    pub buildings: Vec<Building>,
+    pub areas: Vec<WaterArea>,
+    /// The region's border as closed rings, empty when none was asked for.
+    pub border: Vec<Vec<(i32, i32)>>,
     /// Counts for the build report.
     pub stats: Vec<(String, usize)>,
+}
+
+/// One box's roads and buildings, in ascending id order.
+#[derive(Default)]
+pub struct Features {
+    pub roads: Vec<Road>,
+    pub buildings: Vec<Building>,
+    pub stats: Vec<(String, usize)>,
+}
+
+/// An extract held in memory: its blobs, and its replication timestamp, ISO 8601 (UTC).
+pub struct Extract<'a> {
+    blobs: Vec<pbf::RawBlob<'a>>,
+    pub snapshot: String,
+}
+
+impl<'a> Extract<'a> {
+    pub fn open(file: &'a [u8]) -> Result<Self, String> {
+        let mut blobs = Vec::new();
+        let mut it = pbf::blobs(file);
+        let mut snapshot = String::from("unknown");
+        while let Some(b) = it.next_raw() {
+            let b = b?;
+            if b.kind == "OSMHeader" {
+                if let Some(t) = pbf::header_timestamp(&pbf::inflate_blob(b.blob)?)? {
+                    snapshot = iso8601(t);
+                }
+            }
+            blobs.push(b);
+        }
+        Ok(Extract { blobs, snapshot })
+    }
+}
+
+/// Node positions by id.
+struct Nodes(Vec<(i64, i32, i32)>);
+
+impl Nodes {
+    /// Every node `keep` takes.
+    fn read(x: &Extract, threads: usize, keep: impl Fn(&pbf::Node) -> bool + Sync) -> Result<Self, String> {
+        let mut v: Vec<(i64, i32, i32)> = each_block(&x.blobs, threads, Want { nodes: true, ways: false, relations: false }, |b| {
+            b.nodes.into_iter().filter(|n| keep(n)).map(|n| (n.id, n.lat_e7, n.lon_e7)).collect::<Vec<_>>()
+        })?
+        .into_iter()
+        .flatten()
+        .collect();
+        v.sort_unstable_by_key(|n| n.0);
+        Ok(Nodes(v))
+    }
+    fn at(&self, id: i64) -> Option<(i32, i32)> {
+        self.0.binary_search_by_key(&id, |n| n.0).ok().map(|i| (self.0[i].1, self.0[i].2))
+    }
+    fn coords(&self, refs: &[i64]) -> Vec<(i32, i32)> {
+        refs.iter().filter_map(|r| self.at(*r)).collect()
+    }
 }
 
 /// The bounding box kept, in OSM integers: (south, north, west, east).
@@ -211,57 +268,39 @@ fn join_rings(mut parts: Vec<Vec<i64>>) -> (Vec<Vec<i64>>, usize) {
     (rings, open)
 }
 
-/// Extract the features inside `bbox` from a PBF file held in memory.
-pub fn extract(file: &[u8], bbox: BboxE7, levels: &MapLevels, threads: usize) -> Result<OsmData, String> {
-    let mut raw = Vec::new();
-    let mut it = pbf::blobs(file);
-    let mut snapshot = String::from("unknown");
-    while let Some(b) = it.next_raw() {
-        let b = b?;
-        if b.kind == "OSMHeader" {
-            if let Some(t) = pbf::header_timestamp(&pbf::inflate_blob(b.blob)?)? {
-                snapshot = iso8601(t);
-            }
-        }
-        raw.push(b);
-    }
-    // Pass 1: the nodes inside the box, sorted by id.
-    let mut nodes: Vec<(i64, i32, i32)> = each_block(&raw, threads, Want { nodes: true, ways: false, relations: false }, |b| {
-        b.nodes.into_iter().filter(|n| bbox.holds(n.lat_e7, n.lon_e7)).map(|n| (n.id, n.lat_e7, n.lon_e7)).collect::<Vec<_>>()
-    })?
-    .into_iter()
-    .flatten()
-    .collect();
-    nodes.sort_unstable_by_key(|n| n.0);
-    let at = |id: i64| -> Option<(i32, i32)> { nodes.binary_search_by_key(&id, |n| n.0).ok().map(|i| (nodes[i].1, nodes[i].2)) };
-    // Pass 2: water multipolygons and their member ways.
-    let rels: Vec<pbf::Relation> = each_block(&raw, threads, Want { nodes: false, ways: false, relations: true }, |b| {
-        b.relations.into_iter().filter(|r| tag(&r.tags, "type") == Some("multipolygon") && is_water_area(&r.tags).is_some()).collect::<Vec<_>>()
-    })?
-    .into_iter()
-    .flatten()
-    .collect();
-    let members: HashSet<i64> = rels.iter().flat_map(|r| r.members.iter().filter(|m| m.kind == 1).map(|m| m.id)).collect();
-    // Pass 3: the ways we keep.
-    let ways: Vec<pbf::Way> = each_block(&raw, threads, Want { nodes: false, ways: true, relations: false }, |b| {
-        b.ways
+/// Is this the border of `region` (its name and administrative level)?
+fn is_border(tags: &[(String, String)], region: &Region) -> bool {
+    tag(tags, "boundary") == Some("administrative") && tag(tags, "admin_level") == Some(region.admin_level.to_string().as_str()) && tag(tags, "name") == Some(region.name.as_str())
+}
+
+/// The coastline, the water areas and `region`'s border over the whole extract.
+pub fn water(x: &Extract, region: Option<&Region>, threads: usize) -> Result<Water, String> {
+    // Pass 1: the water multipolygons, and the border.
+    let rels: Vec<pbf::Relation> = each_block(&x.blobs, threads, Want { nodes: false, ways: false, relations: true }, |b| {
+        b.relations
             .into_iter()
-            .filter(|w| {
-                members.contains(&w.id)
-                    || tag(&w.tags, "natural") == Some("coastline")
-                    || is_water_area(&w.tags).is_some()
-                    || tag(&w.tags, "highway").is_some_and(|h| levels.road_class(h).is_some())
-                    || tag(&w.tags, "building").is_some_and(|v| v != "no")
-            })
-            .filter(|w| w.refs.iter().any(|r| at(*r).is_some()))
+            .filter(|r| (tag(&r.tags, "type") == Some("multipolygon") && is_water_area(&r.tags).is_some()) || region.is_some_and(|g| is_border(&r.tags, g)))
             .collect::<Vec<_>>()
     })?
     .into_iter()
     .flatten()
     .collect();
-    drop(raw);
-    let mut out = OsmData { snapshot, ..Default::default() };
-    let coords = |refs: &[i64]| -> Vec<(i32, i32)> { refs.iter().filter_map(|r| at(*r)).collect() };
+    let members: HashSet<i64> = rels.iter().flat_map(|r| r.members.iter().filter(|m| m.kind == 1).map(|m| m.id)).collect();
+    // Pass 2: the ways that make them.
+    let ways: Vec<pbf::Way> = each_block(&x.blobs, threads, Want { nodes: false, ways: true, relations: false }, |b| {
+        b.ways.into_iter().filter(|w| members.contains(&w.id) || tag(&w.tags, "natural") == Some("coastline") || is_water_area(&w.tags).is_some()).collect::<Vec<_>>()
+    })?
+    .into_iter()
+    .flatten()
+    .collect();
+    // Pass 3: their nodes.
+    let mut needed: Vec<i64> = ways.iter().flat_map(|w| w.refs.iter().copied()).collect();
+    needed.sort_unstable();
+    needed.dedup();
+    let nodes = Nodes::read(x, threads, |n| needed.binary_search(&n.id).is_ok())?;
+    drop(needed);
+    let (at, coords) = (|id: i64| nodes.at(id), |refs: &[i64]| nodes.coords(refs));
+    let mut out = Water::default();
 
     // ── The coastline: runs of present nodes, stitched on end node ids, never reversed ──
     let mut pieces: Vec<(i64, Vec<i64>)> = Vec::new();
@@ -328,10 +367,11 @@ pub fn extract(file: &[u8], bbox: BboxE7, levels: &MapLevels, threads: usize) ->
         }
         let ring = tidy_ring(coords(&w.refs));
         if ring.len() >= 3 {
-            out.water.push(WaterArea { id: w.id, kind, inner: false, name: tag(&w.tags, "name").map(str::to_string), ring: orient(ring, true) });
+            out.areas.push(WaterArea { id: w.id, kind, inner: false, name: tag(&w.tags, "name").map(str::to_string), ring: orient(ring, true) });
         }
     }
     for r in &rels {
+        let border = region.is_some_and(|g| is_border(&r.tags, g));
         let kind = is_water_area(&r.tags).unwrap_or(AreaKind::Lake);
         for inner in [false, true] {
             let parts: Vec<Vec<i64>> = r
@@ -348,73 +388,99 @@ pub fn extract(file: &[u8], bbox: BboxE7, levels: &MapLevels, threads: usize) ->
                     continue;
                 }
                 let ring = tidy_ring(coords(&ids));
-                if ring.len() >= 3 {
-                    out.water.push(WaterArea { id: r.id, kind, inner, name: tag(&r.tags, "name").map(str::to_string), ring: orient(ring, !inner) });
+                if border && ring.len() >= 3 {
+                    out.border.push(ring);
+                } else if ring.len() >= 3 {
+                    out.areas.push(WaterArea { id: r.id, kind, inner, name: tag(&r.tags, "name").map(str::to_string), ring: orient(ring, !inner) });
                 }
             }
         }
     }
-    out.water.sort_by(|a, b| (a.id, a.inner, a.ring.first()).cmp(&(b.id, b.inner, b.ring.first())));
+    out.areas.sort_by(|a, b| (a.id, a.inner, a.ring.first()).cmp(&(b.id, b.inner, b.ring.first())));
 
-    // ── Roads and buildings ──
-    for w in &ways {
-        if let Some(class) = tag(&w.tags, "highway").and_then(|h| levels.road_class(h)) {
-            // Runs of present nodes: a road leaving the box is cut there, never joined by a false straight line.
-            let mut run: Vec<(i32, i32)> = Vec::new();
-            let flush = |run: &mut Vec<(i32, i32)>, out: &mut OsmData| {
-                run.dedup();
-                if run.len() >= 2 {
-                    out.roads.push(Road {
-                        id: w.id,
-                        class,
-                        bridge: tag(&w.tags, "bridge").is_some_and(|v| v != "no"),
-                        tunnel: tag(&w.tags, "tunnel").is_some_and(|v| v != "no"),
-                        layer: tag(&w.tags, "layer").and_then(|v| v.trim().parse::<i8>().ok()).unwrap_or(0),
-                        width_m: tag(&w.tags, "width").and_then(parse_metres).unwrap_or(0.0),
-                        name: tag(&w.tags, "name").map(str::to_string),
-                        points: std::mem::take(run),
-                    });
-                }
-                run.clear();
-            };
-            for r in &w.refs {
-                match at(*r) {
-                    Some(p) => run.push(p),
-                    None => flush(&mut run, &mut out),
-                }
-            }
-            flush(&mut run, &mut out);
-        }
-        if tag(&w.tags, "building").is_some_and(|v| v != "no") && w.refs.len() >= 4 && w.refs.first() == w.refs.last() && w.refs.iter().all(|r| at(*r).is_some()) {
-            let ring = tidy_ring(coords(&w.refs));
-            if ring.len() < 3 {
-                continue;
-            }
-            let levels_tag = tag(&w.tags, "building:levels").and_then(|v| v.trim().split(';').next()?.trim().parse::<f32>().ok()).filter(|l| *l > 0.0 && *l < 255.0);
-            let height = tag(&w.tags, "height").and_then(parse_metres).or(levels_tag.map(|l| l * METRES_PER_LEVEL)).filter(|h| *h <= MAX_BUILDING_HEIGHT_M).unwrap_or(0.0);
-            out.buildings.push(Building {
-                id: w.id,
-                height_m: height,
-                min_height_m: tag(&w.tags, "min_height").and_then(parse_metres).filter(|h| *h < height).unwrap_or(0.0),
-                levels: levels_tag.map_or(0, |l| l.round() as u8),
-                ring,
-            });
-        }
-    }
-    out.roads.sort_by_key(|r| r.id);
-    out.buildings.sort_by_key(|b| b.id);
     out.stats = vec![
-        ("nodes in the box".into(), nodes.len()),
-        ("ways kept".into(), ways.len()),
+        ("nodes".into(), nodes.0.len()),
         ("water relations".into(), rels.len()),
         ("coastline chains".into(), out.coast.len()),
         ("closed coastline chains".into(), out.coast.iter().filter(|c| c.closed).count()),
-        ("water rings".into(), out.water.len()),
+        ("water rings".into(), out.areas.len()),
         ("water rings that would not close".into(), open_rings),
-        ("road pieces".into(), out.roads.len()),
-        ("buildings".into(), out.buildings.len()),
+        ("border rings".into(), out.border.len()),
     ];
     Ok(out)
+}
+
+/// The roads and buildings inside `bbox`.
+pub fn features(x: &Extract, bbox: BboxE7, levels: &MapLevels, threads: usize) -> Result<Features, String> {
+    let nodes = Nodes::read(x, threads, |n| bbox.holds(n.lat_e7, n.lon_e7))?;
+    let (at, coords) = (|id: i64| nodes.at(id), |refs: &[i64]| nodes.coords(refs));
+    // The ways kept become roads and buildings block by block: their tags are most of their size.
+    let parts: Vec<Features> = each_block(&x.blobs, threads, Want { nodes: false, ways: true, relations: false }, |b| {
+        let mut out = Features::default();
+        for w in &b.ways {
+            let road = tag(&w.tags, "highway").and_then(|h| levels.road_class(h));
+            let building = tag(&w.tags, "building").is_some_and(|v| v != "no");
+            if (road.is_some() || building) && w.refs.iter().any(|r| at(*r).is_some()) {
+                feature(w, road, building, &at, &coords, &mut out);
+            }
+        }
+        out
+    })?;
+    let mut out = Features::default();
+    for p in parts {
+        out.roads.extend(p.roads);
+        out.buildings.extend(p.buildings);
+    }
+    out.roads.sort_by_key(|r| r.id);
+    out.buildings.sort_by_key(|b| b.id);
+    out.stats = vec![("nodes in the box".into(), nodes.0.len()), ("road pieces".into(), out.roads.len()), ("buildings".into(), out.buildings.len())];
+    Ok(out)
+}
+
+/// One way as a road and as a building, whichever it is.
+fn feature(w: &pbf::Way, road: Option<u8>, building: bool, at: &impl Fn(i64) -> Option<(i32, i32)>, coords: &impl Fn(&[i64]) -> Vec<(i32, i32)>, out: &mut Features) {
+    if let Some(class) = road {
+        // Runs of present nodes: a road leaving the box is cut there, never joined by a false straight line.
+        let mut run: Vec<(i32, i32)> = Vec::new();
+        let flush = |run: &mut Vec<(i32, i32)>, out: &mut Features| {
+            run.dedup();
+            if run.len() >= 2 {
+                out.roads.push(Road {
+                    id: w.id,
+                    class,
+                    bridge: tag(&w.tags, "bridge").is_some_and(|v| v != "no"),
+                    tunnel: tag(&w.tags, "tunnel").is_some_and(|v| v != "no"),
+                    layer: tag(&w.tags, "layer").and_then(|v| v.trim().parse::<i8>().ok()).unwrap_or(0),
+                    width_m: tag(&w.tags, "width").and_then(parse_metres).unwrap_or(0.0),
+                    name: tag(&w.tags, "name").map(str::to_string),
+                    points: std::mem::take(run),
+                });
+            }
+            run.clear();
+        };
+        for r in &w.refs {
+            match at(*r) {
+                Some(p) => run.push(p),
+                None => flush(&mut run, out),
+            }
+        }
+        flush(&mut run, out);
+    }
+    if building && w.refs.len() >= 4 && w.refs.first() == w.refs.last() && w.refs.iter().all(|r| at(*r).is_some()) {
+        let ring = tidy_ring(coords(&w.refs));
+        if ring.len() < 3 {
+            return;
+        }
+        let levels_tag = tag(&w.tags, "building:levels").and_then(|v| v.trim().split(';').next()?.trim().parse::<f32>().ok()).filter(|l| *l > 0.0 && *l < 255.0);
+        let height = tag(&w.tags, "height").and_then(parse_metres).or(levels_tag.map(|l| l * METRES_PER_LEVEL)).filter(|h| *h <= MAX_BUILDING_HEIGHT_M).unwrap_or(0.0);
+        out.buildings.push(Building {
+            id: w.id,
+            height_m: height,
+            min_height_m: tag(&w.tags, "min_height").and_then(parse_metres).filter(|h| *h < height).unwrap_or(0.0),
+            levels: levels_tag.map_or(0, |l| l.round() as u8),
+            ring,
+        });
+    }
 }
 
 #[cfg(test)]

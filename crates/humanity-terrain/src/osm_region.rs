@@ -98,11 +98,12 @@ pub struct OsmWater {
     pub name: Option<Box<str>>,
     pub ring: Vec<(f32, f32)>,
     pub bounds: (f32, f32, f32, f32),
-    /// The water's surface as a radius from the planet centre (metres), when
-    /// known: an Inland sheet is drawn there. None falls back to the lowest
-    /// shore point of the ring (a ring clipped to a tile border must never use
-    /// that: its border runs across the lake bed).
-    pub surface_r: Option<f64>,
+    /// The water's surface at each point of the ring as a radius from the
+    /// planet centre (metres), when known: an Inland sheet is drawn there, flat
+    /// for a lake, falling downstream for a river. None falls back to the
+    /// lowest shore point of the ring (a ring clipped to a tile border must
+    /// never use that: its border runs across the lake bed).
+    pub surface_r: Option<Vec<f64>>,
     /// Which water body of its pack it is a piece of (`map_ground::Body`), 0 for none.
     pub feature: u64,
     /// What the vertices of an Inland sheet carry: the caller's to say (the app's, engine/map_lakes.rs).
@@ -128,7 +129,7 @@ pub struct OsmRegion {
 
 /// The features of the level-12 tiles `tiles` of `pack`, in metres around (`origin_lat`,
 /// `origin_lon`) by this module's projection (f64 from OSM's integers, narrowed last). A lake's
-/// or river's sheet stands at `surface_r(feature)` when the caller knows its surface.
+/// or river's sheet stands at `surface_r(ring)`, a radius for each point, when the caller knows it.
 #[allow(clippy::too_many_arguments)]
 pub fn region_from_pack(
     pack: &crate::map_pack::Pack,
@@ -138,7 +139,7 @@ pub fn region_from_pack(
     origin_lon: f64,
     half_east_m: f32,
     half_north_m: f32,
-    surface_r: &dyn Fn(u64) -> Option<f64>,
+    surface_r: &dyn Fn(&crate::map_pack::WaterRing) -> Option<Vec<f64>>,
 ) -> OsmRegion {
     use crate::map_pack::WaterRingKind;
     let m = |p: &(i32, i32)| -> (f32, f32) {
@@ -175,7 +176,7 @@ pub fn region_from_pack(
                 WaterRingKind::Island => WaterKind::Island,
             };
             let ring: Vec<(f32, f32)> = w.points.iter().map(m).collect();
-            let surface_r = (kind == WaterKind::Inland).then(|| surface_r(w.feature)).flatten();
+            let surface_r = (kind == WaterKind::Inland).then(|| surface_r(&w)).flatten();
             r.water.push(OsmWater { kind, name: w.name.map(Into::into), bounds: bounds_of(&ring), ring, surface_r, feature: w.feature, uv: [0.0; 2] });
         }
     }
@@ -973,12 +974,13 @@ pub fn build_region_meshes(region: &OsmRegion, ground: &MeshGround) -> RegionMes
         }
     }
 
-    // ── Inland water: flat sheets at each polygon's own level ────────────
+    // ── Inland water: sheets at each polygon's own level ────────────
     // Sea polygons are deliberately NOT meshed: the map ground's shore band
     // (map_ground) draws the seabed below sea level and the global ocean
     // shell becomes the water surface, waves and all. A lake sits ABOVE sea
-    // level, where no shell exists, so it gets its own flat sheet at its
-    // surface (`surface_r`, the map ground's lake level), else at the LOWEST
+    // level, where no shell exists, so it gets its own sheet at its surface
+    // (`surface_r`, the map ground's: flat for a lake, falling along its shore
+    // for a river), else at the LOWEST
     // shore point of its ring (water cannot stand above its lowest shore).
     // Island rings need no geometry here: the ground inside them stands
     // above the surface and pokes through the sheet on its own.
@@ -1007,11 +1009,12 @@ pub fn build_region_meshes(region: &OsmRegion, ground: &MeshGround) -> RegionMes
         }
         // A hair above the shore-min ground so the sheet never z-fights the
         // terrain right at its own waterline (the known surface: exactly there).
-        let level_r = w.surface_r.unwrap_or(level_r + 0.35);
+        let level_r = level_r + 0.35;
+        let known = w.surface_r.as_deref().unwrap_or(&[]);
         let buf = &mut bufs[RegionMeshKind::WaterInland.slot()];
         let base = buf.vertices.len() as u32;
-        for d in &dirs {
-            let p = (*d * level_r - anchor_local).as_vec3();
+        for (i, d) in dirs.iter().enumerate() {
+            let p = (*d * known.get(i).copied().unwrap_or(level_r) - anchor_local).as_vec3();
             let nrm = d.as_vec3();
             buf.vertices.push(Vertex {
                 position: [p.x, p.y, p.z],
