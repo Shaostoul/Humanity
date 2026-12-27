@@ -154,7 +154,7 @@ fn our_ship_can_be_built_and_a_wrong_one_is_told_why() {
 #[test]
 fn the_colors_mix_and_the_glow_never_flashes() {
     let l = shipped().look;
-    for (crown, want) in [[0.294, 0.166, 0.664], [0.152, 0.388, 0.368], [0.794, 0.272, 0.079]].into_iter().enumerate() {
+    for (crown, want) in [[0.294, 0.166, 0.664], [0.152, 0.388, 0.368], [0.794, 0.322, 0.078]].into_iter().enumerate() {
         let got = l.from_afar(crown);
         assert!(got.iter().zip(want).all(|(a, b): (&f32, f32)| (a - b).abs() < 0.01), "crown {crown}: {got:?} for {want:?}");
     }

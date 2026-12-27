@@ -43,7 +43,7 @@ struct Line {
 
 struct Crown {
     // Its clear colors at the shaft, in the middle and toward the edge, and that of its lights. In w: how far along the leaf the number's
-    // window is, and how large, metres; nothing.
+    // window is, and how large, metres; how much more of the edge's color the tip has than the foot (under 0: less).
     colors: array<vec4<f32>, 4>,
     // The light of its glowing lines, for one of brightness 1; w = how long a leaf is.
     glows: vec4<f32>,
@@ -73,8 +73,10 @@ struct Leaves {
     // sides are for each length of the leaf from where they fan out; how long a pane is; how far behind the foot, in lengths of the
     // blade, they fan out; how wide a wire is. 2: at what share of the way to the edge the dark margin begins; from one light in it to the
     // next, and its radius; from one groove of the ground to the next. 3: how steep the grooves are; how far a pane's ground leans; how
-    // much clear color lies over it at least, and how much more in a pane's middle.
-    wing: array<vec4<f32>, 4>,
+    // much clear color lies over it at least, and how much more in a pane's middle. 4, near by: how large a scale is, from one of its
+    // ridges to the next, from one rivet to the next, and its radius. 5: from one engraved line of the gold to the next; how much light
+    // the gold has from the ship's side, as a share of the star's; how much the scales' color turns as one moves.
+    wing: array<vec4<f32>, 6>,
     crowns: array<Crown, 3>,
     lines: array<Line, 210>,
 };
@@ -430,7 +432,7 @@ fn fs_leaf(s: Seen) -> FragOut {
     let bow_side = dot(out, to_eye) > 0.0;
     let star = camera.true_sun.xyz;
     let reads = as_one_reads(s, bow_side);
-    let w = wing_of(s, f, reads[0], reads[1]);
+    var w = wing_of(s, f, reads[0], reads[1]);
 
     // THREE FACES: the film's own, turned to the eye; its smooth top, rounded by what stands high on it; and the grooved ground under the
     // color.
@@ -443,8 +445,14 @@ fn fs_leaf(s: Seen) -> FragOut {
     slope *= min(1.0, 1.4 / max(length(slope), 1.0e-4));
     let across = normalize(f.across + flat_face * 1.0e-6);
     let along = normalize(f.along + flat_face * 1.0e-6);
-    var top = normalize(flat_face - slope + across * f.bulge.x + along * f.bulge.y);
-    var ground = normalize(flat_face - 0.25 * slope - across * w.leans.x - along * w.leans.y);
+    let fine = across * w.fine.x + along * w.fine.y;
+    var top = normalize(flat_face - slope + across * f.bulge.x + along * f.bulge.y - fine);
+    var ground = normalize(flat_face - 0.25 * slope - across * w.leans.x - along * w.leans.y - fine);
+    // THE SHIMMER: a scale that leans toward the eye shows less of its color's depth and more of the brightest one, as the ridges on a
+    // butterfly's scales do. It moves as the eye does.
+    let turns = dot(w.fine, vec2<f32>(dot(to_eye, across) + 0.2, dot(to_eye, along) + 0.3)) * w.scale * leaves.wing[5].z;
+    w.depth *= clamp(1.0 - 2.0 * turns, 0.4, 1.8);
+    w.color = mix(w.color, c.colors[3].rgb, clamp(1.6 * turns, 0.0, 0.45));
     // Folded, it lies to and fro in lanes of a strong tape's width, each leaning against the next as far as the folding goes.
     let folded = 1.0 - 1.0 / f.layers;
     if (folded > 0.001) {
@@ -470,7 +478,7 @@ fn fs_leaf(s: Seen) -> FragOut {
     let far_side = max(dot(top - flat_face, -star), 0.0);
     let grazing = pow(1.0 - max(dot(halfway, to_eye), 0.0), 5.0);
     let glint = (1.0 - w.still) * (1.0 - w.gold) * (1.0 - w.gold) * sunny * (pow(toward, 1500.0) * 9.0 * (1.0 + 6.0 * grazing) + 0.05 * pow(toward, 40.0));
-    var seen = light * (colored(w.color, 0.52 + 1.35 * w.depth) * vec3<f32>(1.0, 0.90, 0.72) * under + colored(w.color, 0.62) * far_side * far_side * 2.0 * sunny) * f.open;
+    var seen = light * (colored(w.color, 0.52 + 1.35 * w.depth) * vec3<f32>(1.0, 0.90, 0.72) * under + colored(w.color, 0.62) * far_side * far_side * 2.0 * sunny) * f.open * w.dim;
     seen += light * glint * f.open;
 
     // LIGHT THROUGH IT: the film throws most of it a little to every side, some straight on, so a leaf before the star glows as a church
@@ -479,13 +487,16 @@ fn fs_leaf(s: Seen) -> FragOut {
     let face = smoothstep(0.02, 0.4, abs(dot(flat_face, to_eye)));
     let shines = max(-straight, 0.0) * (0.55 + 1.6 * pow(ahead, 14.0) + 5.0 * pow(ahead, 190.0)) * (0.35 + 0.65 * face) * 1.6;
     let bends = clamp(1.0 + 0.7 * dot(w.leans, vec2<f32>(0.8, 0.6)), 0.4, 1.6);
-    seen += light * through_wing(w, f.layers) * shines * bends * 1.5 * leaves.lets.x * (1.0 - f.cells) * f.open;
+    seen += light * through_wing(w, f.layers) * shines * bends * 1.5 * leaves.lets.x * (1.0 - f.cells) * f.open * w.dim;
 
     // THE BLACK behind the number, and THE GOLD: foil, so its mirror is a wide one and a narrow one, and the planet stands in it.
     seen = mix(seen, light * (vec3<f32>(0.006, 0.006, 0.010) * lit + 0.4 * glint), w.black);
     let gold = leaves.wing[0].rgb;
-    let foil = gold * lit * (0.26 + 1.15 * pow(toward, 5.0) + 7.0 * pow(toward, 260.0)) + gold * 2.2 * planet_in(reflect(-to_eye, top), 0.1);
-    seen = mix(seen, light * foil, w.gold);
+    // With the star behind it, it has the light of the ship's side: what the hull and the other leaves throw back, from the bow.
+    let bow = normalize((leaves.now * vec4<f32>(-1.0, 0.0, 0.0, 0.0)).xyz);
+    let from_ship = leaves.wing[5].y * (1.0 - 0.75 * sunny) * (0.35 + 0.65 * max(dot(top, bow), 0.0) + 1.6 * pow(max(dot(top, normalize(bow + to_eye)), 0.0), 24.0));
+    let foil = gold * (lit * (0.26 + 1.15 * pow(toward, 5.0) + 7.0 * pow(toward, 260.0)) + from_ship) + gold * 2.2 * planet_in(reflect(-to_eye, top), 0.1);
+    seen = mix(seen, light * foil * w.dim, w.gold);
     // THE NUMBER, on both sides.
     seen = mix(seen, light * leaves.number.rgb * 0.95 * (max(straight, 0.0) + shines), w.number);
     // The stem at its foot is bare steel.

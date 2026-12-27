@@ -106,6 +106,9 @@ fn snapshot_big_leaves() {
         (number.0 + number.1 * 900.0 - number.2 * 300.0, number.0, (1.0, out), 55.0, 1.0, 1.0),
         (keel.0 - keel.1 * 420.0 - keel.2 * 500.0, keel.0, (1.0, out), 55.0, 1.0, 1.0),
         (Vec3::new(-24_000.0, 6000.0, 14_000.0), ship, (1.0, cup), 60.0, 0.0, 2500.0),
+        // From near by: the scales in the sun, and the shaft's gold with the star behind it.
+        (glass.0 - glass.1 * 14.0 - glass.2 * 18.0, glass.0, (1.0, out), 55.0, 1.0, 1.0),
+        (keel.0 + keel.1 * 55.0 - keel.2 * 45.0, keel.0, (1.0, out), 55.0, 1.0, 1.0),
     ];
     draw_leaves(&parts, "big_leaves", (960, 540), None, &views);
 }

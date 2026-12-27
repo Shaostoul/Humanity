@@ -8,8 +8,11 @@
 // smooth top with small sharp glints. Each pane's ground leans a little its own way, so some flash while others lie deep and dark. All
 // of it is so thin that a star behind it shines through, as through the gilded visor of a space helmet.
 //
-// `leaves.wing[0].w` is the setting: 0 Simplified (panes, wires, window, number), 1 Detailed (and the grooves and the panes' curve), 2
-// Full (and the finer grooves). A layer becomes its average before a pixel is as large as its parts, so nothing shimmers from afar.
+// NEAR BY it is a butterfly's wing again: every pane is covered with overlapping scales a few metres long. Each leans its own way, so
+// their color turns as one moves past, and each has ridges finer still. The gold is engraved and riveted.
+//
+// `leaves.wing[0].w` is the setting: 0 Simplified (panes, wires, window, number), 1 Detailed (and the grooves, the panes' curve, the
+// scales and the rivets), 2 Full (and the finer grooves, the scales' ridges and the engraving of the gold). A layer becomes its average before a pixel is as large as its parts, so nothing shimmers from afar.
 
 struct Wing {
     // Clear color, and how much of it lies over the ground: the color comes back as itself to the power of that.
@@ -29,6 +32,11 @@ struct Wing {
     shine: f32,
     // The number's window, whose glass gives no mirror light.
     still: f32,
+    // The near layer: how the scales, the rivets and the engraving lean, across and along the leaf; how much of the scales is seen; how
+    // much light their edges leave, 1 for all of it.
+    fine: vec2<f32>,
+    scale: f32,
+    dim: f32,
 };
 
 const TAU_F: f32 = 6.2831853;
@@ -121,8 +129,8 @@ fn wing_of(s: Seen, film: Film, right: vec2<f32>, up: vec2<f32>) -> Wing {
     let au = clamp(ax / half, 0.0, 1.0);
     let side = select(-1.0, 1.0, s.on.y > 0.0);
     // How much its half widens for each metre along it.
-    let step = vec2<f32>(dpdx(s.on.x), dpdy(s.on.x));
-    let widens = dot(vec2<f32>(dpdx(s.on.z), dpdy(s.on.z)), step) / max(dot(step, step), 1.0e-9);
+    let onward = vec2<f32>(dpdx(s.on.x), dpdy(s.on.x));
+    let widens = dot(vec2<f32>(dpdx(s.on.z), dpdy(s.on.z)), onward) / max(dot(onward, onward), 1.0e-9);
     var w: Wing;
 
     // THE PANES fan out from a point behind the foot, and each ends in an arch.
@@ -139,7 +147,7 @@ fn wing_of(s: Seen, film: Film, right: vec2<f32>, up: vec2<f32>) -> Wing {
     let luck = any_of(ray, row, leaf + 3);
     let curve = (1.0 - in_ray * in_ray) * (1.0 - pow(abs(in_row), 4.0));
     let edge = min((1.0 - abs(in_ray)) * fan * way, (1.0 - abs(in_row)) * panes.y) * 0.5;
-    let shade = clamp(au * 0.9 + 0.35 * (y - 0.4) + 0.25 * (luck.x - 0.5) + 0.3 * (in_row * 0.5 + 0.5), 0.0, 1.0);
+    let shade = clamp(au * 0.9 + c.colors[2].w * (y - 0.4) + 0.25 * (luck.x - 0.5) + 0.3 * (in_row * 0.5 + 0.5), 0.0, 1.0);
     w.color = mix(mix(c.colors[0].rgb, c.colors[1].rgb, clamp(shade * 2.0, 0.0, 1.0)), c.colors[2].rgb, clamp(shade * 2.0 - 1.0, 0.0, 1.0));
     let dark = smoothstep(margin.x, margin.x + 0.10, au + 0.10 * (1.0 - in_ray * in_ray) + 0.5 * smoothstep(0.80, 1.0, y));
     w.color = mix(w.color, vec3<f32>(0.012, 0.010, 0.05), dark * 0.97);
@@ -160,6 +168,30 @@ fn wing_of(s: Seen, film: Film, right: vec2<f32>, up: vec2<f32>) -> Wing {
         w.leans += finer * 0.35 * ground.x * across * sin(TAU_F * off * 9.0 / margin.w);
     }
 
+    // THE SCALES, in rows that overlap toward the tip, each row half a scale beside the last. A place lies on the scale of its own row up
+    // to that one's round end, and past it on the next, in the shade of the end.
+    let near = leaves.wing[4];
+    let scales = select(0.0, still_seen(near.x, foot), level > 0.5);
+    w.dim = 0.98;
+    if (scales > 0.0) {
+        let q = vec2<f32>(off, 1.1 * way) / near.x;
+        let first = floor(q.y);
+        let aside = 0.5 * (first - 2.0 * floor(0.5 * first));
+        let here = fract(q.x + aside) - 0.5;
+        let past = q.y - first - 0.35 - 0.65 * sqrt(max(1.0 - 4.0 * here * here, 0.0));
+        let next = past > 0.0;
+        let shift = select(aside, 0.5 - aside, next);
+        let x = fract(q.x + shift) - 0.5;
+        let from_root = q.y - first - select(0.0, 1.0, next);
+        let own_luck = any_of(i32(floor(q.x + shift)) + 64 * ray, i32(first) + select(0, 1, next), leaf + 211);
+        let ridges = select(0.0, 0.30 * still_seen(near.y, foot), level > 1.5) * sin(TAU_F * x * near.x / near.y);
+        w.fine = scales * (across * (0.5 * (own_luck.y - 0.5) + 0.7 * x + ridges) + along * (0.4 * (own_luck.z - 0.5) + 0.25 * (from_root - 0.3)));
+        let lip = select(within((-past - 0.06) * near.x, foot), 0.0, next);
+        let shaded = select(0.0, exp(-past / 0.12), next);
+        w.dim = mix(0.98, (1.0 - 0.55 * shaded) * (1.0 + 0.5 * lip), scales);
+        w.scale = scales;
+    }
+
     // THE LIGHTS in the margin: small round windows of the leaf's brightest color, each with rays of its own.
     // As large on every leaf, so on a narrow one they stand farther in, clear of the dark line along the edge; and none half behind the
     // number's window.
@@ -177,6 +209,9 @@ fn wing_of(s: Seen, film: Film, right: vec2<f32>, up: vec2<f32>) -> Wing {
         w.depth = mix(w.depth, 0.35 + 0.9 * b, share);
         w.high = mix(w.high, 0.4 * margin.z * b * min(level, 1.0), share);
         w.light = share;
+        w.scale *= 1.0 - share;
+        w.fine *= 1.0 - share;
+        w.dim = mix(w.dim, 1.0, share);
         let rays = select(0.0, still_seen(margin.z * 0.3, foot), level > 0.5);
         let round = vec2<f32>(-bead.y, bead.x) / max(length(bead), 1.0);
         w.leans = mix(w.leans, round * vec2<f32>(side, 1.0) * ground.x * sin(18.0 * atan2(bead.x, bead.y)) * rays, share);
@@ -213,6 +248,9 @@ fn wing_of(s: Seen, film: Film, right: vec2<f32>, up: vec2<f32>) -> Wing {
         w.leans = mix(w.leans, round * lean, inside);
         w.rough = mix(w.rough, 1.0 - burst, inside);
         w.still = inside * (1.0 - ring);
+        w.scale *= 1.0 - inside;
+        w.fine *= 1.0 - inside;
+        w.dim = mix(w.dim, 1.0, inside);
         gild(&w, within(abs(r - 0.90) * round_m - 0.4 * panes.w, foot), 0.6 * panes.w, 0.8);
         let t = (r - 1.035) / 0.05;
         gild(&w, within((abs(r - 1.035) - 0.05) * round_m, foot), 0.03 * round_m * max(0.0, 1.0 - t * t), 0.9);
@@ -235,5 +273,30 @@ fn wing_of(s: Seen, film: Film, right: vec2<f32>, up: vec2<f32>) -> Wing {
     let border = within(rim - 1.6 * panes.w, foot);
     w.black *= 1.0 - border;
     gild(&w, border, 0.6 * panes.w, 1.0);
+
+    // THE GOLD NEAR BY: engraved in slanted lines that meet at the shaft, and riveted along the wires, the shaft and the rim.
+    w.dim = mix(w.dim, 1.0, w.gold);
+    let engraved = leaves.wing[5].x;
+    let cut = select(0.0, 0.22 * still_seen(engraved, foot), level > 1.5);
+    w.fine = mix(w.fine, vec2<f32>(-0.9 * side, 1.0) * cut * cos(TAU_F * (s.on.x - 0.9 * ax) / engraved), w.gold);
+    let studs = select(0.0, still_seen(2.0 * near.w, foot), level > 0.5) * w.gold;
+    if (studs > 0.0) {
+        let beside = select(-1.0, 1.0, in_ray < 0.0);
+        let on_wire = vec2<f32>((1.0 - abs(in_ray)) * fan * way * 0.5 - 0.3 * panes.w, (fract(way / near.z) - 0.5) * near.z);
+        let on_line = (fract(own / near.z) - 0.5) * near.z;
+        let on_rod = vec2<f32>(ax - 0.75 * rod, on_line);
+        let on_rim = vec2<f32>(rim - 0.8 * panes.w, on_line);
+        var stud = on_wire.x * beside * across + on_wire.y * along;
+        if (length(on_rod) < length(stud)) {
+            stud = vec2<f32>(on_rod.x * side, on_rod.y);
+        }
+        if (length(on_rim) < length(stud)) {
+            stud = vec2<f32>(-on_rim.x * side, on_rim.y);
+        }
+        let r_stud = length(stud) / near.w;
+        let on_it = within((r_stud - 1.0) * near.w, foot) * studs;
+        w.fine = mix(w.fine, -0.9 * stud / near.w, on_it);
+        w.dim *= 1.0 - 0.55 * studs * (1.0 - smoothstep(1.05, 1.45, r_stud)) * step(1.0, r_stud);
+    }
     return w;
 }
