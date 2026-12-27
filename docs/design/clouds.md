@@ -9,7 +9,7 @@ raymarch (v0.815), the volumetric High tier, the physical slab (v0.1156), tempor
 renderer at every altitude (v0.1250; the direction-indexed "octa" map retired, its texture deleted by
 v0.1260), the sun-shadow cache (v0.1286, on by default), footprint-widened edges (v0.1326, BUG-079
 partly fixed) and weather as a positioned region (v0.1329, BUG-080 fixed in v0.1330). Since 2026-12-26 the heaped clouds of High and
-Ultra are made bodies with a march of their own (section 2.1), and from 170 km on nothing is marched. Planned: environment
+Ultra are made bodies with a march of their own (section 2.1), and from 100 km on nothing is marched. Planned: environment
 program increments 13, 17 and 18.
 **Code:** `src/renderer/clouds.rs`, `cloud_temporal.rs`, `cloud_resolve.rs`, `cloud_composite.rs`,
 `cloud_noise.rs`, `cloud_bodies.rs`, `cloud_reference.rs`, `env_regions.rs`; the shaders
@@ -37,7 +37,7 @@ This document is the map. Three older documents hold the depth on their parts:
   cache (v0.1286): two nested 3D windows of baked sun optical depth around the camera's ground point.
 
 The far rung (2026-09-05: a cloud profile fixed to the planet, for views from orbit) was built, never switched on, and taken
-out on 2026-12-26: from 170 km on `42-cloud-far.wgsl` draws the cover (section 2.7), and nearer, the made bodies need no
+out on 2026-12-26: from 100 km on `42-cloud-far.wgsl` draws the cover (section 2.7), and nearer, the made bodies need no
 prefilter. Its contract is in git history (removed 2026-12-26).
 
 ## 1. What it is for
@@ -65,10 +65,11 @@ the machinery below exists to get a converged, stable picture without paying for
   wind of its own, and hours of play tore them apart). After the storms and the jet, a flow of four
   curls, coarse to fine, draws the pattern out into bands and winds their ends in (`cloud_flow`); a step
   along a curl neither bunches nor thins, so the amount of cloud stays.
-- **From far away.** From 170 km on most clouds are smaller than a pixel or two, and nothing is marched: the
+- **From far away.** From 100 km on most clouds are smaller than a pixel or two, and nothing is marched: the
   cover is worked out for one place a ray, how thick it is and how high its top stands, and lit as the
   thin sheet it is (`42-cloud-far.wgsl`). Grain down to a pixel follows the same flow, streaked in high
-  thin cloud, broken in low cloud. Between 170 and 50 km the march takes over by degrees. Every
+  thin cloud, broken in low cloud. Between 100 and 30 km the march takes over by degrees (until the evening
+  of 2026-12-26 170 and 50: clumps of round white balls stood among the cover from 60 to 150 km up). Every
   quality uses it, and so do Low and planets smaller than 160 px at any distance. The clouds' shadows
   on far ground read the same cover, moved aside by the slant of the Sun.
 - **Seven families, blended.** A low-frequency type field picks the family at each place. Seven
@@ -100,7 +101,9 @@ the machinery below exists to get a converged, stable picture without paying for
   through the air between it and the Sun, the same air the sky is made of (`clouds::air_rows`). So a low Sun turns clouds orange and then red,
   the high ones stay lit when the low ones are dark, and their shaded sides take the sky's colour. Until then they took the Sun as it was at
   the camera and faded it out by a curve without a colour, so an evening's clouds were an even gray. By night the Moon lights them, as it is
-  at the camera. (Not seen in the game yet, nor measured.)
+  at the camera. Seen in the game on 2026-12-26
+  from the sea and from 5 km up: gold, orange, pink and then violet. The eye must not take that orange for white, or it is gray again
+  (lighting.md section 2.9).
 
 ### 2.2 The quality ladder
 
@@ -293,11 +296,13 @@ from 200 km on 1.5 to 2 (10 at 300 km). Before that day Ultra took 74 to 132 in 
 ## 6. Limits and known gaps
 
 - **BUG-079 (reopened 2026-09-20):** from orbit the deck could read as black-and-white static. Since
-  2026-12-26 nothing is marched from 170 km on, so there is no static there; below that the edges
+  2026-12-26 nothing is marched from 100 km on, so there is no static there; below that the edges
   widened in v0.1326 are what there is. Seen in the game from 200 to 42,000 km: clean.
-- **Medium's clouds have not been seen or measured since they are the made ones** (2026-12-26). Where a ray meets a thin family its march is
+- **Medium** (seen and measured 2026-12-26): the made clouds, a little softer than High's; from 6 km up 9.7 ms and High's 12.9, a closed
+  sheet 10.6 and 15.3. Where a ray meets a thin family its march is
   High's own.
-- **Made clouds from 60 to 150 km up are round:** their billows are smaller than a picture point there, and only the bodies are left.
+- **Made clouds from 40 to 80 km up are rather round:** their billows are smaller than a picture point there, and only the bodies are left. The
+  far view covers more of them the farther they are.
   Cumulonimbus width is capped at 8 km by the cell grid's reach (the
   `cv2_arch` comment logs the permanent fix as a coarse storm-scale grid).
 - **The archetype file is not read by the renderer** (section 3).

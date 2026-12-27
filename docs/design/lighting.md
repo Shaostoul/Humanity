@@ -384,6 +384,11 @@ stand in no list, so the processor does the shader's own sum for them (`street_l
 ring's deck the places are half a metre over the deck however high the eye is, so from a balcony the street's lamps still count. The compute pass that counts the brightness reads the sky's and the room's
 colour on its way, and the processor reads them with the counts. In next to no light it drifts back to white.
 
+**A low Sun is not white** (2026-12-26, `on_level_ground` in `exposure.rs`). Under a sky the Sun counts as much as level ground gets of it: in full
+from 30 degrees up, a fourteenth at two degrees, nothing when it sets. The ground and an eye get the sky's light then, so that is the
+evening's white, and what still faces the Sun is golden and then red. Counted in full, eyes took the sunset's own orange for white, and
+clouds were gray before a green sky.
+
 **Only what that light lights** (`White::shown`, `as_used_to` in `present.wgsl`). Each part of an eye gets used to what it looks at, so a lit
 window across an amber street is the colour it is; while the whole picture was whitened for the amber, every such window and glasshouse at night
 was bright blue. Under amber light not even white paper sends back more than a little blue, so the test is how much a pixel holds of what the light
