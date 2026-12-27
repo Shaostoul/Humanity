@@ -409,6 +409,7 @@ fn the_card_lights_a_ship_as_its_twin_does() {
 /// AN EYE COUNTS A SHIP IT CAN SEE. The meter counts a pixel by its alpha, and until the second look (2026-12-26) no ship wrote
 /// any: with nothing else in view the eye stayed open for starlight, and a lilac ship in full sun was grey. A shape writes how
 /// much of the pixel it fills, over what is there; a spot is sky as a star is, and its shader says 0.
+/// Seen red 2026-12-26 with colour alone written: "the meter sees nothing of it".
 #[test]
 fn an_eye_counts_a_ship_it_can_see_and_no_spot() {
     let format = crate::renderer::scene_target::SCENE_FORMAT;

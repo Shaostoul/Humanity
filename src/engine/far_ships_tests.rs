@@ -33,6 +33,7 @@ fn planned_ships() -> (FarFleet, Vec<(Look, Plan)>) {
 
 /// THE QUICK LOOK LEAVES OUT NO SHIP THAT COUNTS: with the whole list, whichever way one looks, the ship it names is the one a
 /// slow look through all of them finds, the plans go to the same six, and all but a few hundred ships are let go at once.
+/// Seen red 2026-12-26 with a quick no that is too narrow: at look 3 it named none, and there was ship 27,004.
 #[test]
 fn a_quick_look_finds_the_ships_a_slow_one_does() {
     let mut fleet = FarFleet::make(std::path::Path::new(concat!(env!("HUMANITY_REPO_ROOT"), "/data")), crate::gui::areas::world::ALL_SHIPS).unwrap();
