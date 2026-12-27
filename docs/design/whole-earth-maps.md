@@ -1043,10 +1043,10 @@ Settings > Data (`map_packs_folder`) or named by `HUMANITY_MAP_PACKS`, beside da
 GB of memory. The coast, the water and the border are read once over the whole extract (20 s), the
 roads and buildings for six packs at a time (25 to 50 s).
 
-**What the game holds.** Measured with five packs (121 MB on disk; `bench_map_patches` with
-`HUMANITY_MAP_PACKS`): opened in 0.02 s, 2.3 MB in memory, and 25 MB with the shoreline of every one
-built, which takes 0.25 s a pack (0.63 s the slowest) and happens only near the camera. The whole state
-is not measured yet, and none of it has been looked at in the game yet.
+**What the game holds.** Measured with all 46 packs (485 MB on disk; `bench_map_patches` with
+`HUMANITY_MAP_PACKS`): opened in 0.16 s, 15 MB in memory, and 86 MB with the shoreline of every one
+built, which takes 0.11 s for the middle pack (0.59 s the slowest) and happens only near the camera. None of
+it has been looked at in the game yet.
 
 **The edges.** A level-12 tile is OPEN when it has no chunk: the height source does not cover it, or it
 lies past the border where the extract has no coast and ETOPO puts the ground under 1 m, or its
@@ -1080,6 +1080,11 @@ An added building has a shape, a height where Overture has one, and the id 0. No
 from or whose home it is. The pack's manifest has a layer `overture_buildings` with the source, the licence
 (ODbL, like OpenStreetMap's, so the two may share a layer) and the credit; the credit over the 3D view names
 Overture where such a pack is drawn. `report/<pack>.csv` counts them apart, in `added`.
+
+First built for the pack with most of Moses Lake (f00-210130): 20,631 buildings before, 66,179 after, 10.7 MB
+instead of 9.6, two builds byte for byte the same. Of Overture's 267,039 buildings in the box around it
+139,352 stood where OpenStreetMap has one, 461 on one another and 1,355 far from any road. In the town's part
+of it: 5,214 before, 18,897 after, and none of the added ones on ground already built on.
 
 **Known gaps.** A lake that lies in two packs has a median surface in each, so a small step at the seam is
 possible. Bridges are flagged in the packs and drawn as roads on the ground.
