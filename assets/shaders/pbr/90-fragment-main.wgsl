@@ -508,17 +508,16 @@ fn ocean_shell(in: VertexOutput) -> vec4<f32> {
     // below), so the re-centering is the brightness-preservation half of
     // the fix. Near field (fades = 1) is bit-identical to the old sum.
     var sea_var = 0.5;
+    var bend = vec2<f32>(0.0);
     let sv_f1 = detail_octave_fade(24000.0, footprint);
     if (sv_f1 > 0.001) {
-        sea_var = sea_var
-            + (surface_detail_noise(dir, r_render / 24000.0, 611.0) - 0.5)
-            * 0.40 * sv_f1;
+        bend.x = (surface_detail_noise(dir, r_render / 24000.0, 611.0) - 0.5) * sv_f1;
+        sea_var = sea_var + bend.x * 0.40;
     }
     let sv_f2 = detail_octave_fade(9200.0, footprint);
     if (sv_f2 > 0.001) {
-        sea_var = sea_var
-            + (surface_detail_noise(dir_r1, r_render / 9200.0, 733.0) - 0.5)
-            * 0.30 * sv_f2;
+        bend.y = (surface_detail_noise(dir_r1, r_render / 9200.0, 733.0) - 0.5) * sv_f2;
+        sea_var = sea_var + bend.y * 0.30;
     }
     let sv_f3 = detail_octave_fade(3100.0, footprint);
     if (sv_f3 > 0.001) {
@@ -536,8 +535,10 @@ fn ocean_shell(in: VertexOutput) -> vec4<f32> {
     let bright = 0.96 + 0.08 * sea_var;
     deep = mix(deep, greener, hue) * bright;
     open = mix(open, greener, hue) * bright;
-    // The same patches are gusts and lulls.
-    g_sea_gust = mix(0.45, 1.75, smoothstep(0.25, 0.75, sea_var));
+    // Gusts, lulls and slicks show in the Sun's glitter alone (20-surface-detail.wgsl), so only where the sea has slopes that mirror it.
+    if (dot(dir, normalize(view_dir + normalize(camera.sun_direction.xyz))) > 0.89) {
+        sea_face(dir, r_render, bend, 0.5 + (bend.x * 0.40 + bend.y * 0.30) * 0.6, footprint);
+    }
     // STORM SEAS (v0.906, operator: "let's see how very stormy seas would
     // look, white caps if possible"): the same live MODIS weather field
     // the sky draws doubles as sea state - under real storm cloud the
