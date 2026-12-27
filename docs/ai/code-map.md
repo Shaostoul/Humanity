@@ -6,7 +6,7 @@
 > `grep -i <word> docs/ai/code-map.md` before searching the source. Features (what a person can do)
 > are in `docs/FEATURES.md`; pages in `docs/PAGES.md`.
 
-2882 Rust files (1,248,383 lines) under `src/` and `crates/*/src/`; 259 JavaScript files (151,854 lines) under `web/`.
+2882 Rust files (1,248,384 lines) under `src/` and `crates/*/src/`; 259 JavaScript files (151,854 lines) under `web/`.
 
 ## Folders
 
@@ -973,7 +973,7 @@
 - `bed_probe.rs` (204): THE BED PROBE: a road's cross-section and a building's footing, read out for the rig (whole-Earth maps, the rung between 2 and 3, 2026-11-09; docs/design/whole-earth-maps.md 6.1 and 6.2). Main items: parse, report, write_report, REPORT_PATH.
 - `bg_connections.rs` (1045): Background relay connections pump (multi-connection stage 3). Main items: pump_background_connections, link_frame, redial_due, erased_link, given_at, bg_begin_fetch, bg_resync, bg_dm_new (+2 more).
 - `big_leaves_fill.rs` (155): THE BIG LEAVES' NUMBERS FOR A FRAME: from the files of the ship (humanity_ship's leaves_and_armor/) and how the leaves stand, the lines the shader puts a leaf's corners on, its colors, and which le... Main items: Stand, fill.
-- `big_leaves.rs` (197): THE BIG LEAVES AND THE SHIP'S OUTSIDE, the engine's half (master plan 1.31 and 1.33 rungs 4 and 5): where the 39 leaves of the world ship, its armor, its still rings and its lamps stand this frame. Main items: State, Outside, Pin, petal_level, all_of_it, before_shadows, reach_m, json (+2 more).
+- `big_leaves.rs` (193): THE BIG LEAVES AND THE SHIP'S OUTSIDE, the engine's half (master plan 1.31 and 1.33 rungs 4 and 5): where the 39 leaves of the world ship, its armor, its still rings and its lamps stand this frame. Main items: State, Outside, Pin, petal_level, all_of_it, before_shadows, reach_m, json.
 - `block.rs` (1141): Block (step C of docs/design/blocking-and-safe-mode.md, section 10d, 2026-10-09): the native client's half that touches the app state and the socket. Main items: blocked_line, unblocked_line, ensure_block_list, is_blocked, blocked_since, date_for, hides_player, blockable (+18 more).
 - `body_probe.rs` (253): What the dev IPC reports of the player's body (2026-10-20): health, the wounds on it, and the landings the walk handed to it. Main items: health, wounds, vitals_json, falls_core, planet_climb_m_s, planet_walk, falls_json, parse_illness_mode.
 - `boot_ledger.rs` (177): The machine-wide boot ledger, the game's own half (2026-11-14). Main items: EngineBoot, ledger_path, worktree_name, checkout_of, iso_utc, append, engine_writes, LEDGER_OWNER_ENV (+3 more).
@@ -2507,7 +2507,7 @@
 - `atmosphere.rs` (413): Analytic atmosphere scattering: the Rust mirror of the WGSL math. Main items: near_haze_scale, shell_packing, erfcx, chapman, od_to_space, rayleigh_phase, hg_phase, rayleigh_beta (+6 more).
 - `aurora.rs` (114): HOW STRONG THE AURORA IS (2026-12-26). Main items: AuroraLook, Aurora, Now.
 - `bc7.rs` (497): BC7 TEXTURES (2026-11-10, the look's garment textures; docs/design/character-animation.md section 16): the DDS files our converter writes (`scripts/gen-makehuman-look.js` through `scripts/lib/bc7.j... Main items: Bc7File, decode_block, decode_level, level_bytes, read_dds, PARTITIONS2, ANCHORS2.
-- `big_leaves.rs` (430): THE BIG LEAVES (master plan 1.31 and 1.33 rung 4): the 39 leaves of colored solar film round the ship, and their keels. Main items: Line, Crown, Told, Leaf, BigLeaves, shade_source, source, BODY (+8 more).
+- `big_leaves.rs` (435): THE BIG LEAVES (master plan 1.31 and 1.33 rung 4): the 39 leaves of colored solar film round the ship, and their keels. Main items: Line, Crown, Told, Leaf, BigLeaves, shade_source, source, PETAL_LEVELS (+10 more).
 - `billboard_bake.rs` (4913): Automated billboard sprite baker (v0.959, operator call 2026-07-25: "bake our own... Main items: BakeMode, BakePart, BakeCpuModel, ClusterSpriteImage, BakeReport, CpuSprite, proc_key, crown_depth_extinction (+16 more).
 - `bloom.rs` (360): GLOW AROUND BRIGHT LIGHTS (bloom, rebuilt 2026-12-22; docs/design/renderer-roadmap.md rung 5b). Main items: BloomLook, BloomPass, BloomChain, Bloom, base_size, levels_for, chain_bytes, level_weights (+3 more).
 - `bounced_light_detail.rs` (563): BOUNCED LIGHT DETAIL (2026-10-20): Settings > Graphics > Light and sky. Main items: DetailLevel, AdapterMemory, probe_memory_bytes, memory_words, mb_words, atlas_max_probes, parse_detail_levels, detail_levels (+12 more).

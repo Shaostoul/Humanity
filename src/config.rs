@@ -1607,7 +1607,7 @@ fn default_picture_look() -> String { crate::renderer::picture_look::NATURAL.to_
 fn default_picture_look_strength() -> f32 { crate::renderer::picture_look::DEFAULT_STRENGTH }
 fn default_camera_blur() -> String { crate::renderer::camera_blur::DEFAULT_CHOICE.to_string() }
 fn default_motion_blur_strength() -> f32 { crate::renderer::camera_blur::DEFAULT_STRENGTH }
-fn default_petal_layers() -> String { crate::engine::big_leaves::PETAL_LEVEL.to_string() }
+fn default_petal_layers() -> String { crate::renderer::big_leaves::PETAL_LEVEL.to_string() }
 fn default_leaf_light() -> String { crate::renderer::leaves::DEFAULT_LEVEL.to_string() }
 fn default_clear_water() -> String { crate::renderer::clear_water::DEFAULT_LEVEL.to_string() }
 fn default_terrain_builds_per_frame() -> f32 { 64.0 }
@@ -2476,7 +2476,7 @@ impl AppConfig {
         state.prefs.settings.near_shade = self.near_shade.clone();
         state.prefs.settings.surface_relief = self.surface_relief.clone();
         state.prefs.settings.leaf_light = self.leaf_light.clone();
-        let listed = crate::engine::big_leaves::PETAL_LEVELS.contains(&self.petal_layers.as_str());
+        let listed = crate::renderer::big_leaves::PETAL_LEVELS.contains(&self.petal_layers.as_str());
         state.prefs.settings.petal_layers = kept_level("petal_layers", &self.petal_layers, listed, default_petal_layers);
         state.prefs.settings.clear_water = self.clear_water.clone();
         let nits = crate::renderer::scene_target::hdr_display::limits();
