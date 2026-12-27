@@ -53,6 +53,36 @@ A tree farther off than its model is one flat card that is lit as a whole crown.
 where a bough ends against the sky (`snow_on_card`); a wood a kilometer off and more shows four tenths of it. Until 2026-12-26 the whole card
 was white, and behind the snowy trees near by stood one gray band.
 
+## Snow caps
+
+**State (2026-12-26): the rule and the shader are written, the table of the Earth's air is not read yet, so nothing is drawn.** It is on the
+branch `claude/snow-caps`. Asked for by the operator: "We could also probably add snow caps to the mountains."
+
+What falls today is the weather's snow (`ground_cover.rs`). What lies for weeks on mountains and winter plains is this. The two are added.
+
+**The rule** (`crates/humanity-systems/src/lasting_snow.rs`, numbers with their sources in `data/weather/lasting_snow.ron`). For every 2.5
+degrees of the Earth a year of snow is kept like an account: what falls in cold air is put in, what warm days thaw is taken out (a melt for
+each degree over freezing, Hock 1999). What is left at a height is the snow there. From that come two heights for each cell and day: where
+patches begin, and where it covers everything. Where the account never empties, a glacier can live.
+
+**Measured and worked out.** `scripts/climate-grid.js` is written to read NOAA's NCEP/NCAR Reanalysis 1: air near the ground and at about
+1,500, 3,000 and 5,500 m, rain, and the height of the land. The cells are some 200 km wide, far wider than a mountain, so the air at a
+summit is taken from its own height between those levels and not from the cell's ground. Worked out by us: how much more a mountain catches
+than the plain (fitted to one place, Paradise on Mount Rainier), the ragged edge, and how much lower snow reaches in the shade.
+
+**Drawing it** (`assets/shaders/pbr/84-lasting-snow.wgsl`). A pixel asks only where it is: straight up there in the planet's frame, and how
+far from its middle. So orbit, far ground and the ground at your feet get one answer. The edge goes up and down in hollows of 2,200, 500 and
+110 m; the ones a pixel is too wide to show make the edge soft there. Steep rock stays bare by the rule all snow has. The table lies at the
+end of the marks' buffer, some 42 KB, written when the day changes. The processor adds the same depth where the player stands, so the deep
+snow and its footprints follow.
+
+**Held against** (`lasting_snow_tests.rs`, both of them, and the pictures `snow_world` and `snow_mountain`): the measured height glaciers
+live at, from Cotopaxi to Svalbard; Paradise month by month; Silverdale, London and Tokyo green in winter; Moscow and Yakutsk white; and the
+fall and summer air at the line against the curve Ohmura, Kasser and Funk found for 70 glaciers (1992).
+
+**What it does not do.** Glacier tongues that flow far below their snow line; snow blown off ridges; sea ice. The August picture of the
+Earth has its own white, so the southern half keeps some winter snow in every month. Only the Earth has a table.
+
 ## Cost
 
 About sixty to a hundred squares, some 300,000 triangles, and up to three squares made in a frame (a step: one or two). Nothing while no
