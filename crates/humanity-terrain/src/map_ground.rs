@@ -755,6 +755,8 @@ pub struct BuiltMask {
 const BUILT_CELL_M: f64 = 3.0;
 /// The curb strip added around a road's carriageway (trees at the asphalt edge hang over it).
 const ROAD_CURB_M: f64 = 1.5;
+/// A cell of a town hall's green (towns.rs): grass grows on it and no tree does.
+const GREEN: u8 = 2;
 
 impl BuiltMask {
     fn sample(&self, p: (f64, f64)) -> f32 {
@@ -763,10 +765,15 @@ impl BuiltMask {
         if x < 0.0 || y < 0.0 || x >= self.nx as f64 || y >= self.ny as f64 {
             return 0.0;
         }
-        self.bits[y as usize * self.nx + x as usize] as f32
+        match self.bits[y as usize * self.nx + x as usize] {
+            0 => 0.0,
+            // Between what a tree asks for (under 0.35) and what grass does (under 0.6).
+            GREEN => 0.5,
+            _ => 1.0,
+        }
     }
 
-    fn build(ps: &PackState, plane: &Plane, field: &ShoreField, tile: &PatchId) -> Self {
+    fn build(ps: &PackState, plane: &Plane, field: &ShoreField, tile: &PatchId, halls: &[crate::towns::HallPlace]) -> Self {
         let c = patch_corners(tile);
         let pc: Vec<(f64, f64)> = c.iter().map(|d| plane.to(*d)).collect();
         let pad = 20.0;
@@ -803,9 +810,13 @@ impl BuiltMask {
                 }
             }
         }
+        let in_plane = |ring: &[(i32, i32)]| -> Vec<(f64, f64)> { ring.iter().map(|p| plane.to(e7_to_dir(p.0, p.1))).collect() };
+        for h in halls.iter().filter(|h| h.near(c.iter().copied().sum::<DVec3>())) {
+            fill(&mut m, &in_plane(&h.lot_ring()), GREEN);
+            fill(&mut m, &in_plane(&h.house_ring()), 1);
+        }
         for b in ps.pack.buildings(tile.path).unwrap_or_default() {
-            let ring: Vec<(f64, f64)> = b.ring.iter().map(|p| plane.to(e7_to_dir(p.0, p.1))).collect();
-            fill(&mut m, &ring, 1);
+            fill(&mut m, &in_plane(&b.ring), 1);
         }
         for w in ps.pack.ways(tile.path).unwrap_or_default() {
             let half = if w.width_m > 0.0 { w.width_m as f64 * 0.5 } else { crate::osm_region::road_full_width_m(w.class) as f64 * 0.5 } + ROAD_CURB_M;
@@ -1238,7 +1249,7 @@ impl MapSet {
         let field = ps.shore(self);
         let Some((tile, _)) = ps.descend(d, self.levels.finest()).last().copied() else { return 0.0 };
         let Some(slot) = ps.slots(self.frame()).built.get(ps.local(&tile)) else { return 0.0 };
-        slot.get(self.frame(), || Some(BuiltMask::build(ps, &field.plane, &field, &tile))).map_or(0.0, |m| m.sample(field.plane.to(d)))
+        slot.get(self.frame(), || Some(BuiltMask::build(ps, &field.plane, &field, &tile, &self.levels.halls))).map_or(0.0, |m| m.sample(field.plane.to(d)))
     }
 
     /// The road bed whose centreline passes nearest `d` (the bed probe's question, and the tests'):
@@ -1267,6 +1278,11 @@ impl MapSet {
         let i = bt.nearest_pad(ps.plane().to(d))?;
         let (ring, floor) = bt.pad_ring(self, i);
         Some(PadNear { osm_id: bt.pads[i].osm_id, ring, floor_m: floor, apron_m: self.levels.beds.apron_m })
+    }
+
+    /// The installed pack that holds the map tile `tile`.
+    pub fn pack_with(&self, tile: &PatchId) -> Option<&Pack> {
+        self.packs.iter().find(|p| crate::map_tiles::ancestor_at(*tile, p.id.depth) == Some(p.id)).map(|p| &*p.pack)
     }
 
     /// The packs a camera at `cam_dir` is within `range_m` of: what the map credit names.

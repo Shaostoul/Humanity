@@ -156,6 +156,18 @@ pub(crate) fn poll_and_apply(state: &mut crate::engine::state::EngineState) {
     if changes.iter().any(|c| c.replace('\\', "/").contains(humanity_terrain::sea_waves::FILE)) {
         state.sea_waves = None;
     }
+    // The towns on Earth and their halls' buildings: the hall near you is made again. The level ground of a lot that moved
+    // comes with the next start, with the map packs.
+    if changes.iter().any(|c| c.replace('\\', "/").contains("towns/")) {
+        state.town_halls.reread();
+    }
+    // The map's houses: the same for the files of data/buildings.
+    if changes.iter().any(|c| crate::engine::map_houses::Houses::reads(c)) {
+        state.map_meshes.reread_houses();
+    }
+    if changes.iter().any(|c| crate::engine::landmarks::Landmarks::reads(c)) {
+        state.map_meshes.reread_landmarks();
+    }
     // Lakes and rivers (2026-12-23): the same for data/water/lakes.ron.
     if changes.iter().any(|c| c.replace('\\', "/").contains(crate::engine::map_lakes::FILE)) {
         state.map_meshes.reread_lakes();

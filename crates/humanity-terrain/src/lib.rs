@@ -67,6 +67,27 @@ pub mod near_tree_gate;
 /// maps rung 2). Conversion/projection/clipper are relay-safe; only the mesher
 /// is native-gated.
 pub mod osm_region;
+/// Houses from their footprints (whole-Earth maps rung 8): walls, pitched roofs, windows and doors as a region's data file
+/// (`data/buildings/`) says, dealt by chance from where a house stands. Relay-safe.
+pub mod houses;
+/// What a house is trimmed with, which roofs its plan has, and what lies round it.
+mod house_details;
+mod house_roofs;
+mod house_yards;
+/// Those houses on the planet's ground, a mesh a colour.
+#[cfg(feature = "native")]
+pub mod house_mesh;
+/// The curbs, lines, crossings, footpaths and lamps of the map's streets.
+#[cfg(feature = "native")]
+mod street_details;
+/// Shrubs, ferns, tufts of grass and stones, and what lies on a town hall's green.
+#[cfg(feature = "native")]
+pub mod shrubs;
+#[cfg(feature = "native")]
+pub mod grounds;
+/// Landmarks as data (`data/landmarks`): first a kit for bridges on piers, trusses and pontoons.
+#[cfg(feature = "native")]
+pub mod landmarks;
 /// Map tiles keyed to the terrain's own quadtree (whole-Earth maps rung 1,
 /// docs/design/whole-earth-maps.md): a tile's id is a `PatchId`; the level
 /// for a depth, the ancestor tile by mask, the tile containing a point, the
@@ -80,6 +101,11 @@ pub mod map_pack;
 /// The map's data files: `data/maps/levels.ron` (levels, lattice, road classes, the shore band's
 /// numbers) and `data/maps/places.ron` (named places and their gates). Relay-safe.
 pub mod map_levels;
+/// Towns on Earth (docs/design/towns-on-earth.md): one file a town in `data/towns/`, the triangles of the planet it is made of
+/// and where its town hall stands. Relay-safe.
+pub mod towns;
+/// A town laid flat from the map packs: its triangles, water, islands and streets, for the map in its hall's floor.
+pub mod town_map;
 /// The offline map pack builder (our own: OSM PBF, GEDTM30, WorldCover and ETOPO to packs). Built
 /// only for its tests and for the `build_map_packs` example (`map-build` feature): never in the app.
 #[cfg(any(test, feature = "map-build"))]

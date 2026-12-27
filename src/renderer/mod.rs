@@ -601,7 +601,7 @@ pub struct Renderer {
     /// The leading light: (direction, color, intensity). The Sun, or by night the Moon.
     cur_sun: ([f32; 3], [f32; 3], f32),
     /// Toward the Sun itself, and the Moon while it leads in its place (`set_true_sun`).
-    true_sun: Vec3,
+    pub(crate) true_sun: Vec3,
     moon: Option<key_lights::LeadingMoon>,
     /// Whether the swapchain surface was configured with `COPY_SRC` (v0.639, live screenshot
     /// command). Most backends support it; a backend that doesn't gets a clean

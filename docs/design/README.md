@@ -186,6 +186,8 @@ the guides for people who want to change the game are [docs/user/creating/](../u
 - [Real-scale universe (vision)](universe-scale.md)
 - [Cosmos Architecture](cosmos-architecture.md)
 - [Whole-Earth maps: one grid for the map and the ground](whole-earth-maps.md)
+- [Landmarks on Earth: the things people know a place by](landmarks.md)
+- [Towns on Earth: a town hall, and the town as the planet's own triangles](towns-on-earth.md)
 - [The Maps Ladder](maps-ladder.md)
 - [Multi-Scale Map Redesign](maps-multi-scale.md)
 - [Maps: zoom from the solar system to your bunk](maps-zoom-to-anything.md)

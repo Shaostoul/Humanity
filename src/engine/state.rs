@@ -450,8 +450,11 @@ pub(crate) struct EngineState {
     /// `world_load::refresh_orbit_paths`).
     pub(crate) solar_orbit_paths_at: Option<std::time::Instant>,
     /// The home's shell, piece by piece, in two sets (`home_meshes::YOURS` and `NEAR`): the ship itself with your home on
-    /// it, and the homes standing round you, which change as you walk (engine/surroundings.rs).
-    pub(crate) shells: [Vec<crate::engine::home_meshes::ShellPiece>; 2],
+    /// it, and the homes standing round you, which change as you walk (engine/surroundings.rs). A third (`HALL`) is on a planet
+    /// and in no frame of the ship's: `home_meshes::ships_shell` is the first two.
+    pub(crate) shells: [Vec<crate::engine::home_meshes::ShellPiece>; 3],
+    /// The town hall that stands on Earth near you, whose pieces are the third set.
+    pub(crate) town_halls: crate::engine::town_halls::TownHalls,
     /// The homes standing round you: which are drawn, and the next ones on their way.
     pub(crate) surroundings: crate::engine::surroundings::Surroundings,
     /// The ship whose places the quests were told (`BuildArea::ship_rev`, None with no ship; engine/quest_hooks.rs `frame`).

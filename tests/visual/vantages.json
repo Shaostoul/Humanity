@@ -10401,6 +10401,285 @@
       "_red": "Measured 2026-11-09: the plan's two rules, wet and shallow, PASSED, where the plan expected red. The gate was measuring the wrong thing: the 5.5 km grid draws Norderney as a sea-level flat, +0.23 m 1.3 km inland sliding to -1.2 m 360 m out (the steepest slope 0.09 degrees), so the water side is wet and every slope shallow, while the island itself is gone: the ground crosses sea level 836 m south of the real coast and the capture shows shallow water in every direction. Coarse data smears a coast flat, so a shallow coast's own rules pass it. The `dry` rule was added for this and is RED at both depths (13 and 19): all 518 samples more than 15 m inland stand below +0.3 m, 326 of them under the sea, the lowest -0.71 m. Sweeps 20261109-121545 (depth 13, judged again with dry) and -124533 (depth 19)."
     },
     {
+      "id": "hood-canal-bridge",
+      "desc": "40 m over the water south of the Hood Canal Bridge's east end at noon, looking north-west along it (docs/design/landmarks.md; data/landmarks/hood_canal_bridge.ron).",
+      "expect": "A grey concrete road leaves the wooded bank on tall columns, passes between two steel trusses, comes down to a chain of long low pontoons and runs on straight over the water to the far shore, small in the distance. Barriers at its edges, a yellow double line and white edge lines on the road. No flat road lies on the water under it.",
+      "regressions": [
+        "meets_the_land: no step and no gap where the road leaves either shore",
+        "floats: every pontoon stands a little out of the water, none hangs over it",
+        "panics=0"
+      ],
+      "camera": {
+        "body": "earth",
+        "lat": 47.852643,
+        "lon": -122.611647,
+        "altitude_km": 0.06,
+        "look_offset_deg": 70,
+        "time": 12
+      },
+      "showcase": {
+        "sea": "0.3",
+        "weather": "clear",
+        "cloud_cover": "0",
+        "wind": "0"
+      },
+      "final_showcase": {
+        "stand": "-352,40,-31,325,-8",
+        "stand_at": "47.852643,-122.611647"
+      },
+      "final_settle_s": 14,
+      "settle_s": 14,
+      "perf_floor_fps": 5
+    },
+    {
+      "id": "hood-canal-bridge-trusses",
+      "desc": "12 m over the water beside the Hood Canal Bridge's east end at noon, looking east-south-east along its two steel trusses to the shore (docs/design/landmarks.md; data/landmarks/hood_canal_bridge.ron).",
+      "expect": "Two dark steel trusses on tall columns, the road between them. The concrete is grey, darker and stained near the water. A railing on posts stands on the barriers at the road's edges, and joints part its deck.",
+      "regressions": [
+        "steel_is_whole: every diagonal meets its chords, none hangs loose",
+        "no_flicker: railing, joints and stains keep still as the camera moves",
+        "panics=0"
+      ],
+      "camera": {
+        "body": "earth",
+        "lat": 47.85438,
+        "lon": -122.6163,
+        "altitude_km": 0.06,
+        "look_offset_deg": 70,
+        "time": 12
+      },
+      "showcase": {
+        "sea": "0.3",
+        "weather": "clear",
+        "cloud_cover": "0",
+        "wind": "0"
+      },
+      "final_showcase": {
+        "stand": "0,12,0,103,4",
+        "stand_at": "47.85438,-122.6163"
+      },
+      "final_settle_s": 14,
+      "settle_s": 14,
+      "perf_floor_fps": 5
+    },
+    {
+      "id": "silverdale-homes",
+      "desc": "45 m over the town hall at Silverdale at noon, looking north-west over the town's houses (docs/design/whole-earth-maps.md, rung 8 in detail; data/buildings/pacific_northwest.ron).",
+      "expect": "Houses with pitched shingle roofs, many with a wing, in greys, greens, creams and a few reds, neighbours unlike each other; white or dark window frames, a door and often a garage door on the nearer ones. Shops are larger, with flat roofs and plain walls. No white boxes.",
+      "regressions": [
+        "roofs_whole: no hole in a roof and no roof beside its house",
+        "on_the_ground: no gap under a wall",
+        "no_flicker: windows and wings keep still as the camera moves",
+        "panics=0"
+      ],
+      "camera": {
+        "body": "earth",
+        "lat": 47.643811,
+        "lon": -122.696013,
+        "altitude_km": 0.06,
+        "look_offset_deg": 70,
+        "time": 12
+      },
+      "showcase": {
+        "sea": "0.3",
+        "weather": "clear",
+        "cloud_cover": "0",
+        "wind": "0"
+      },
+      "final_showcase": {
+        "stand": "0,45,0,320,-14",
+        "stand_at": "47.643811,-122.696013"
+      },
+      "final_settle_s": 14,
+      "settle_s": 14,
+      "perf_floor_fps": 5
+    },
+    {
+      "id": "silverdale-homes-night",
+      "desc": "The same view at 21:00.",
+      "expect": "The same houses, dark, with about a third of the near windows lit warm and one or two a house still lit far off.",
+      "regressions": [
+        "lit_by_night_only: no window glows in silverdale-homes",
+        "panics=0"
+      ],
+      "camera": {
+        "body": "earth",
+        "lat": 47.643811,
+        "lon": -122.696013,
+        "altitude_km": 0.06,
+        "look_offset_deg": 70,
+        "time": 21
+      },
+      "showcase": {
+        "sea": "0.3",
+        "weather": "clear",
+        "cloud_cover": "0",
+        "wind": "0"
+      },
+      "final_showcase": {
+        "stand": "0,45,0,320,-14",
+        "stand_at": "47.643811,-122.696013"
+      },
+      "final_settle_s": 14,
+      "settle_s": 14,
+      "perf_floor_fps": 5
+    },
+    {
+      "id": "silverdale-street",
+      "desc": "On foot in Washington Avenue at noon, a public street of Silverdale's old town, 60 m from the town hall, looking north along it to its corner with Byron Street (docs/design/whole-earth-maps.md, rung 8 in detail; data/buildings/pacific_northwest.ron, `streets`).",
+      "expect": "A dark street with a concrete curb along each edge, open where another street comes in and low before a drive. Footpaths are whole strips of calm gray, with white bars where one crosses the street. Lamps on slim poles stand on alternate sides. Houses beside it have gutters, corner boards, porches, a walk to the door, shrubs and here and there a fence.",
+      "regressions": [
+        "whole_streets: no ground comes through a street or a path",
+        "curbs_open: no curb runs across a street",
+        "on_the_ground: nothing hangs over the ground or is cut off by it",
+        "panics=0"
+      ],
+      "camera": {
+        "body": "earth",
+        "lat": 47.643811,
+        "lon": -122.696013,
+        "altitude_km": 0.06,
+        "look_offset_deg": 70,
+        "time": 12
+      },
+      "showcase": {
+        "sea": "0.3",
+        "weather": "clear",
+        "cloud_cover": "0",
+        "wind": "0"
+      },
+      "final_showcase": {
+        "stand": "57,1.7,-22,1,-3",
+        "stand_at": "47.643811,-122.696013"
+      },
+      "final_settle_s": 14,
+      "settle_s": 14,
+      "perf_floor_fps": 5
+    },
+    {
+      "id": "silverdale-street-night",
+      "desc": "The same spot of Washington Avenue after dark.",
+      "expect": "Street lamps burn and each lays a warm pool on the street under it. Some windows are lit, in different warm tones and strengths, others dark.",
+      "regressions": [
+        "lamps_light: no lamp burns without a pool under it, near you",
+        "some_dark: not every window is lit",
+        "panics=0"
+      ],
+      "camera": {
+        "body": "earth",
+        "lat": 47.643811,
+        "lon": -122.696013,
+        "altitude_km": 0.06,
+        "look_offset_deg": 70,
+        "time": 21
+      },
+      "showcase": {
+        "sea": "0.3",
+        "weather": "clear",
+        "cloud_cover": "0",
+        "wind": "0"
+      },
+      "final_showcase": {
+        "stand": "57,1.7,-22,1,-3",
+        "stand_at": "47.643811,-122.696013"
+      },
+      "final_settle_s": 14,
+      "settle_s": 14,
+      "perf_floor_fps": 5
+    },
+    {
+      "id": "silverdale-town-hall",
+      "desc": "On the green of the town hall at Silverdale's waterfront at noon (docs/design/towns-on-earth.md; data/towns/silverdale.ron), 21 m in front of its glass and a little to its north-east end, looking back at it to the north-west.",
+      "expect": "A long low timber house under a wide roof of dark standing-seam steel, darker than its posts: glass along its whole front, a wooden deck under the roof's overhang, six posts at the deck's edge, and through the middle panes the town's map in the floor. The green before it is level and has grass and no trees, a paved path along the deck and down one side, and beds with low shrubs, ferns, dune grass and stones at both sides. The house stands on a thin strip of concrete that meets the ground along its whole length.",
+      "regressions": [
+        "stands_on_the_ground: no gap under the concrete and no ground over the deck",
+        "no_tree_on_the_lot: neither in the house nor on its green",
+        "panics=0"
+      ],
+      "camera": {
+        "body": "earth",
+        "lat": 47.643811,
+        "lon": -122.696013,
+        "altitude_km": 0.06,
+        "look_offset_deg": 70,
+        "time": 12
+      },
+      "showcase": {
+        "sea": "0.3",
+        "weather": "clear",
+        "cloud_cover": "0",
+        "wind": "0"
+      },
+      "final_showcase": {
+        "stand": "17.0,1.7,9.1,308,2",
+        "stand_at": "47.643811,-122.696013"
+      },
+      "final_settle_s": 10,
+      "settle_s": 14,
+      "perf_floor_fps": 5
+    },
+    {
+      "id": "silverdale-town-hall-inside",
+      "desc": "Just inside the town's door of the same hall at noon, looking south-east over the map in the floor and out of the front glass to the green and Dyes Inlet.",
+      "expect": "The town's map lies in the wooden floor, about 9 m across: the inlet blue, streets pale, main roads yellow, a gold line round the town, thin lines between its triangles, and one triangle with a warm glowing edge at the shore. Light bars hang under the ceiling, which is lit and not black. Beyond it the front's glass and its double door, the deck, the green and the water; on a clear day Mount Rainier would stand in the middle, but no pack holds it yet.",
+      "regressions": [
+        "map_flat: no flicker between the map's layers and the boards",
+        "north_is_north: the inlet's arm lies toward the water you see",
+        "panics=0"
+      ],
+      "camera": {
+        "body": "earth",
+        "lat": 47.643811,
+        "lon": -122.696013,
+        "altitude_km": 0.06,
+        "look_offset_deg": 70,
+        "time": 12
+      },
+      "showcase": {
+        "sea": "0.3",
+        "weather": "clear",
+        "cloud_cover": "0",
+        "wind": "0"
+      },
+      "final_showcase": {
+        "stand": "-9.4,1.85,-14.0,146,-22",
+        "stand_at": "47.643811,-122.696013"
+      },
+      "final_settle_s": 10,
+      "settle_s": 14,
+      "perf_floor_fps": 5
+    },
+    {
+      "id": "silverdale-town-hall-night",
+      "desc": "On the green of the same hall after dark, looking back at it.",
+      "expect": "Light bars hang in a row under the hall's ceiling and light the room, the floor's map and the deck; lanterns burn beside its doors. The roof is dark steel against the sky.",
+      "regressions": [
+        "lit_from_inside: ceiling and walls are lit, none black",
+        "panics=0"
+      ],
+      "camera": {
+        "body": "earth",
+        "lat": 47.643811,
+        "lon": -122.696013,
+        "altitude_km": 0.06,
+        "look_offset_deg": 70,
+        "time": 21
+      },
+      "showcase": {
+        "sea": "0.3",
+        "weather": "clear",
+        "cloud_cover": "0",
+        "wind": "0"
+      },
+      "final_showcase": {
+        "stand": "17.0,1.7,9.1,308,2",
+        "stand_at": "47.643811,-122.696013"
+      },
+      "final_settle_s": 10,
+      "settle_s": 14,
+      "perf_floor_fps": 5
+    },
+    {
       "id": "silverdale-road-slope",
       "desc": "On foot at noon beside a residential street in Silverdale that crosses a side slope (OSM way 5915750, running north and south; the land layer falls 1.37 m across its 6.5 m carriageway, a 21% cross slope, rising to the east), the eye 2.5 m over the ground 6 m east of its centreline (on the uphill side, past its shoulder) and 12 m south, looking north-north-west along it. The whole-Earth maps road-bed lock (the rung between 2 and 3, 2026-11-09, docs/design/whole-earth-maps.md 6.1 and 6.4): until then the street was a ribbon laid 0.18 m over the centreline's ground, so on this slope its uphill (east) edge sank into the hillside and its downhill edge floated over it. Its bed_probe reads the street's cross-section from the game's own numbers.",
       "expect": "A grey street running away from the camera, lying flat across on a level bed cut into the slope: on its right (east, uphill) side a dirt shoulder and then a grassy bank rising to the hillside, on its left the ground falls away toward the houses; the ribbon's edges meet the ground along their whole length, with no edge sinking into the hill and no gap under it. The houses on the left stand on the ground.",

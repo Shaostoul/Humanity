@@ -106,6 +106,10 @@ pub struct MapLevels {
     pub edge_blend_tiles: u8,
     pub pack_detail: PackDetail,
     pub beds: BedParams,
+    /// The town halls on Earth (`data/towns/`, not in this file): the ground is held level under their lots, as under the map's
+    /// own buildings, and no tree stands on them.
+    #[serde(skip)]
+    pub halls: Vec<crate::towns::HallPlace>,
 }
 
 impl MapLevels {
@@ -124,10 +128,11 @@ impl MapLevels {
         Ok(l)
     }
 
-    /// Read `<data>/maps/levels.ron`.
+    /// Read `<data>/maps/levels.ron`, and the towns' halls.
     pub fn load(data_dir: &Path) -> Result<Self, String> {
         let p = data_dir.join("maps").join("levels.ron");
-        Self::parse(&std::fs::read_to_string(&p).map_err(|e| format!("{}: {e}", p.display()))?)
+        let levels = Self::parse(&std::fs::read_to_string(&p).map_err(|e| format!("{}: {e}", p.display()))?)?;
+        Ok(MapLevels { halls: crate::towns::load(data_dir).into_iter().filter_map(|t| t.hall).collect(), ..levels })
     }
 
     /// The finest level (the packs' vector level).

@@ -12455,7 +12455,7 @@ on red, green and blue (`renderer/eye_white.rs`), and what is far brighter than 
   the member list (`src/relay/handlers/member_list.rs`).
 - **Held by**: `relay::handlers::member_list::tests::the_member_list_takes_its_locks_in_one_order`.
 
-## BUG-NEW-17: walking along a street counted as visiting a place of the first quest (FIXED 2026-12-24, found 2026-12-24)
+## BUG-803: walking along a street counted as visiting a place of the first quest (FIXED 2026-12-24, found 2026-12-24)
 
 - **Found**: while the town centres past Main Street's were kept out of "Find your bearings".
 - **What a person met**: the quest lists the ship's places and, since 2026-12-23, no street, but every stretch of street walked
@@ -12474,7 +12474,7 @@ home is none of them. Found by the garden's test once it stood at the last of th
 **Fix:** over the ring's floor there is the ship's air the whole way round, as high as over a plot (`AirSpaces::ring`). Tests:
 `each_home_breathes_its_own_air` and `the_garden_is_walked_onto_from_its_streets`.
 
-## BUG-NEW-9: at night the stones of a dry wall shone, each in a colour of its own (FIXED 2026-12-25, found 2026-12-24)
+## BUG-796: at night the stones of a dry wall shone, each in a colour of its own (FIXED 2026-12-25, found 2026-12-24)
 
 **Symptom:** from Main Street at night the stone wall across the way stood bright in the dark, its stones white, turquoise, green and beige, with
 no light and shade on them. By day it was right. A pasture's fences glowed as well, fainter.

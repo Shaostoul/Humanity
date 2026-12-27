@@ -18,7 +18,8 @@
 //!
 //! WHICH ROOM A FACE IS IN: the smallest zone of its storey that holds a point 5 cm in front of it
 //! (the zone is the room, `Zone::finish`, `Zone::room_type`). Upstairs, a face over no slab or in no
-//! zone is no room's, and carries no trim.
+//! zone is no room's, and carries no trim; nor does one on the ground floor of a house that stands free (`stands_free`): what
+//! is in no room there is outdoors.
 
 use crate::fibonacci::TrimGroup;
 use crate::home_structure::{perimeter_pieces, storey_index, wall_in_storey, HomeStructure, OpeningKind, ShellCut, Storey, Zone, CORNER_COLUMN_SEGMENTS, SLAB_DRAW_LIFT_M, STOREY_EPS};
@@ -331,6 +332,12 @@ fn split_at_slabs(piece: Piece, hs: &HomeStructure) -> Vec<Piece> {
     ts.windows(2).map(|w| Piece { a: piece.a + dv * w[0], b: piece.a + dv * w[1], ..piece }).collect()
 }
 
+/// Whether a house stands free: all round its edge nothing stands but what it draws itself, so it has an outside.
+fn stands_free(hs: &HomeStructure) -> bool {
+    let open: f32 = hs.open_shell.iter().filter(|s| s.height <= 1e-3).filter_map(|s| s.on_edge(hs.width, hs.depth)).map(|(_, from, to)| to - from).sum();
+    open > 2.0 * (hs.width + hs.depth) - 0.01
+}
+
 /// The smallest zone of storey `k` holding `p` (the room a face is in).
 fn zone_at<'a>(hs: &'a HomeStructure, storeys: &[Storey], k: usize, p: Vec2) -> Option<&'a Zone> {
     hs.zones
@@ -492,6 +499,7 @@ pub(crate) fn layout(hs: &HomeStructure, cuts: &[ShellCut]) -> Layout {
     let storeys = hs.storeys();
     let feet = hs.wall_feet();
     let (w, d, h) = (hs.width.max(1.0), hs.depth.max(1.0), hs.height.max(1.0));
+    let free = stands_free(hs);
     let mut out: Vec<Run<'static>> = Vec::new();
     let mut frames: Vec<Frame> = Vec::new();
     for k in 0..storeys.len() {
@@ -507,8 +515,8 @@ pub(crate) fn layout(hs: &HomeStructure, cuts: &[ShellCut]) -> Layout {
                     continue; // over a stairwell or the open: no floor to run along
                 }
                 let zone = zone_at(hs, &storeys, k, probe);
-                if k > 0 && zone.is_none() {
-                    continue; // upstairs, only the rooms its zones make are rooms
+                if (k > 0 || free) && zone.is_none() {
+                    continue; // upstairs, and in a house that stands free, only the rooms its zones make are rooms
                 }
                 let face = match piece.src {
                     Src::Face { wall, left } => Some(hs.walls[wall].finish.side(left)),

@@ -60,7 +60,7 @@ pub(crate) fn map_level_meshes(g: &GuiState) -> Option<humanity_ship::ship_struc
 /// None when no level is shown: the frame's lists as they are.
 pub(crate) fn inside_lists(state: &EngineState, opaque: &[RenderObject], transparent: &[RenderObject], overlay: &[RenderObject]) -> Option<[Vec<RenderObject>; 3]> {
     crate::gui::pages::maps::ship_view::shown_level(&state.gui_state.tools.maps)?;
-    let lid: Vec<usize> = state.shells.iter().flatten().filter(|p| p.of_a_roof()).map(|p| p.slot.0).collect();
+    let lid: Vec<usize> = crate::engine::home_meshes::ships_shell(state).filter(|p| p.of_a_roof()).map(|p| p.slot.0).collect();
     let cut = &state.home_draw.cut;
     let keep = |o: &&RenderObject| !lid.contains(&o.mesh) && (o.position == glam::Vec3::ZERO || !cut.hides(o.position));
     let take = |list: &[RenderObject]| list.iter().filter(keep).cloned().collect::<Vec<_>>();

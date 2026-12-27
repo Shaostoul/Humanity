@@ -217,6 +217,10 @@ const MS = require("./lib/map-ship-check.js");
 // Vantages staged in places the world no longer has: left out, saying why (2026-12-18).
 const PV = require("./lib/parked-vantages.js");
 const WR = require("./lib/write-request.js");
+const { freshCostFile, keepCosts } = require("./lib/cost-file.js");
+// Where the game writes its frame costs, and when this sweep's game was started: an older file is another look's.
+const COSTS = path.join(RIG, "debug", "frame_costs.json");
+let gameStartedAt = Infinity;
 // The DESCENT LADDER (environment program increment 1): instead of the
 // vantage list, fly one fixed surface column down a rung list from orbit
 // to ground, capturing a PAIR at every rung. Score with
@@ -809,6 +813,7 @@ async function main() {
   // once more, immediately before the spawn; always sets HUMANITY_NO_HANDOFF;
   // and watches for an exit we did not ask for (and the hand-off an older
   // build makes on the way out).
+  gameStartedAt = Date.now();
   const game = GL.spawnGame(path.join(RIG, PLAT.EXE_NAME), [], {
     fresh: FRESH,
     rigName: "probe-sweep",
@@ -1035,8 +1040,7 @@ async function main() {
           }
           // Per-rung GPU pass costs for the budget gates (present when the
           // sweep env carries HUMANITY_FRAME_COSTS=1).
-          const fc = path.join(RIG, "debug", "frame_costs.json");
-          if (fs.existsSync(fc)) fs.copyFileSync(fc, path.join(OUT, `${id}-costs.json`));
+          keepCosts({ file: COSTS, since: gameStartedAt, dest: path.join(OUT, `${id}-costs.json`), what: id, log });
           guardEnd(rec, rungPre);
           rec.ok = true;
         } catch (e) {
@@ -1283,8 +1287,7 @@ async function main() {
         if (v.map_centre) {
           // The costs as they stood at the capture, before the ship-less
           // renders below fold into them (the map at rest, for the cost table).
-          const fcAt = path.join(RIG, "debug", "frame_costs.json");
-          if (fs.existsSync(fcAt)) fs.copyFileSync(fcAt, path.join(OUT, `${v.id}-costs-at-capture.json`));
+          keepCosts({ file: COSTS, since: gameStartedAt, dest: path.join(OUT, `${v.id}-costs-at-capture.json`), what: `${v.id} at its capture`, log });
           clearDone("map_done.json");
           req("showcase_request.json", { map: "report" });
           const withShip = await waitFile("map_done.json", 20000);
@@ -1326,8 +1329,8 @@ async function main() {
           const rep = await waitFile("map_done.json", 20000);
           if (!rep) throw new Error("map overview: the game wrote no debug/map_done.json");
           fs.writeFileSync(path.join(OUT, `${v.id}-map.json`), JSON.stringify(rep, null, 2));
-          const fcAt = path.join(RIG, "debug", "frame_costs.json");
-          const costs = fs.existsSync(fcAt) ? JSON.parse(fs.readFileSync(fcAt, "utf8")) : null;
+          const costFile = freshCostFile(COSTS, gameStartedAt);
+          const costs = costFile ? JSON.parse(fs.readFileSync(costFile, "utf8")) : null;
           const check = MO.judgeOverview(rep, v.map_overview, costs);
           const expect = v.map_overview.expect || "pass";
           const verdict = MO.vantageVerdict(check, expect);
@@ -1585,8 +1588,7 @@ async function main() {
           // Per-vantage GPU pass costs (present when the sweep env carries
           // HUMANITY_FRAME_COSTS=1): the perf arc gates read gpu.cloud_screen
           // from these, not the manifest fps (2026-09-05, perf day 0).
-          const fcv = path.join(RIG, "debug", "frame_costs.json");
-          if (fs.existsSync(fcv)) fs.copyFileSync(fcv, path.join(OUT, `${v.id}-costs.json`));
+          keepCosts({ file: COSTS, since: gameStartedAt, dest: path.join(OUT, `${v.id}-costs.json`), what: v.id, log });
         }
         // A low-impact boot (verify-runtime beside the operator's GPU-heavy program) draws fewer
         // trees on purpose, so the card floor is a picture judgment it cannot meet: report it, do

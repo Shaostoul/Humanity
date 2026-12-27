@@ -422,3 +422,18 @@ fn shipped_homes_bake_their_trim_within_budget() {
 /// corners), so a home twice as finished still passes and a sweep that runs away (a profile swept
 /// per cell, a run per pixel of wall) does not.
 const TRIM_VERTEX_BUDGET: usize = 60_000;
+
+/// A house that stands free has skirting in its rooms and none outdoors: the shore hall's front showed white boards between its
+/// windows, and its posts wore them round their feet (2026-12-27).
+#[test]
+fn a_house_that_stands_free_has_no_skirting_outdoors() {
+    let file = std::path::Path::new(env!("HUMANITY_REPO_ROOT")).join("data/towns/halls/shore_hall.ron");
+    let hall = HomeStructure::load(&file).expect("the shore hall reads");
+    assert!(stands_free(&hall) && !stands_free(&box_with_stub()));
+    let all = runs(&hall, &[]);
+    assert!(all.len() > 20, "{} runs", all.len());
+    for r in &all {
+        let p = (r.a + r.b) * 0.5 + r.n * ROOM_PROBE_M;
+        assert!(hall.zones.iter().any(|z| z.contains_xz(p.x, p.y)), "a run outdoors at {p}");
+    }
+}

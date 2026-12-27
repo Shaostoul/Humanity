@@ -538,7 +538,7 @@ pub(crate) fn check_made(made: &Made, names: &[Picture], houses: usize, rings: u
 
 #[cfg(test)]
 mod tests {
-    /// ONLY A FAR HOME'S CORNERS ARE READ AS LIGHT (2026-12-25, BUG-NEW-9): a dry wall's stones and a pasture's
+    /// ONLY A FAR HOME'S CORNERS ARE READ AS LIGHT (2026-12-25, BUG-796): a dry wall's stones and a pasture's
     /// fences are copies whose coordinates are metres, and read as nits they shone in the dark, each stone in a
     /// colour of its own. What carries such light is a plain colour with the mark; no other kind of material is asked.
     #[test]

@@ -72,6 +72,10 @@ pub struct OsmRoad {
 #[derive(Debug, Clone)]
 pub struct OsmBuilding {
     pub height_m: f32,
+    /// Its storeys, 0 when the map does not say.
+    pub levels: u8,
+    /// Its name (`houses::house_id`).
+    pub house: crate::planet_chunks::PatchId,
     pub ring: Vec<(f32, f32)>,
     pub bounds: (f32, f32, f32, f32),
 }
@@ -167,7 +171,10 @@ pub fn region_from_pack(
         }
         for b in pack.buildings(t.path).unwrap_or_default() {
             let ring: Vec<(f32, f32)> = b.ring.iter().map(m).collect();
-            r.buildings.push(OsmBuilding { height_m: b.height_m, bounds: bounds_of(&ring), ring });
+            let house = crate::houses::house_id(&b.ring);
+            // One with many storeys and no height is as high as they make it.
+            let height_m = if b.height_m > 0.0 || b.levels <= 4 { b.height_m } else { f32::from(b.levels) * 3.2 };
+            r.buildings.push(OsmBuilding { height_m, levels: b.levels, house, bounds: bounds_of(&ring), ring });
         }
         for w in pack.water(t.path).unwrap_or_default() {
             let kind = match w.kind {
@@ -723,7 +730,7 @@ impl ClassBuf {
 /// duplicate points first. Returns the resampled points in order; the
 /// endpoints are preserved exactly.
 #[cfg(feature = "native")]
-fn resample_polyline(points: &[(f32, f32)], max_seg_m: f32) -> Vec<(f32, f32)> {
+pub(crate) fn resample_polyline(points: &[(f32, f32)], max_seg_m: f32) -> Vec<(f32, f32)> {
     let mut clean: Vec<(f32, f32)> = Vec::with_capacity(points.len());
     for &p in points {
         if !p.0.is_finite() || !p.1.is_finite() {
@@ -771,7 +778,7 @@ fn left_normal(a: (f32, f32), b: (f32, f32)) -> Option<(f32, f32)> {
 /// so that offsetting by `dir * half_width` keeps the ribbon's constant width
 /// through the corner. Spikes at hairpins are clamped (a 4x miter limit).
 #[cfg(feature = "native")]
-fn miter_left(points: &[(f32, f32)], k: usize) -> (f32, f32) {
+pub(crate) fn miter_left(points: &[(f32, f32)], k: usize) -> (f32, f32) {
     let prev = if k > 0 { left_normal(points[k - 1], points[k]) } else { None };
     let next = if k + 1 < points.len() { left_normal(points[k], points[k + 1]) } else { None };
     match (prev, next) {
@@ -1271,7 +1278,7 @@ mod tests {
     #[cfg(feature = "native")]
     fn building(height_m: f32, ring: Vec<(f32, f32)>) -> OsmBuilding {
         let bounds = bounds_of(&ring);
-        OsmBuilding { height_m, ring, bounds }
+        OsmBuilding { height_m, levels: 0, house: crate::houses::house_id(&[(476_438_670, -1_226_958_500)]), ring, bounds }
     }
 
     /// Radius (metres from the body centre) of a meshed vertex, reconstructed

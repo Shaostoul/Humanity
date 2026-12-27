@@ -1,0 +1,29 @@
+// THE GREEN OF THE SHORE HALL (docs/design/towns-on-earth.md section 5): paths, beds and what grows in them. Metres as in
+// shore_hall.ron: x along the house, z from its back to its front; the house ends at z 14 and the level green at z 36.
+//
+// The middle of the green stays free: a ship lands there. What stands between the hall and the water is low, so that it hides
+// nothing of either. The plants are the shore's own round Puget Sound.
+//
+// A paint is a `look` (a row of data/ship/looks.ron) in a colour, red, green, blue, 0 to 255; a kind's `weight` is how often it
+// stands beside the others. A habit is Shrub, Fern, Grass or Stone.
+(
+    paths: [
+        // Along the deck, and down the west side to the beach.
+        (from: (0.6, 14.1), to: (29.4, 15.7)),
+        (from: (0.6, 15.7), to: (2.4, 35.8)),
+    ],
+    path: (look: "paving", colour: (150, 144, 132), weight: 1.0),
+    beds: [
+        (from: (2.9, 17.2), to: (4.7, 35.0)),
+        (from: (26.6, 16.6), to: (29.4, 35.0)),
+    ],
+    soil: (look: "bed_soil", colour: (66, 50, 38), weight: 1.0),
+    apart_m: 0.8,
+    kinds: [
+        (name: "Salal", habit: Shrub, paint: (look: "clipped_hedge", colour: (50, 74, 38), weight: 3.0), wide_m: (0.7, 1.1), high_m: (0.45, 0.8)),
+        (name: "Evergreen huckleberry", habit: Shrub, paint: (look: "clipped_hedge", colour: (72, 84, 48), weight: 2.0), wide_m: (0.6, 0.9), high_m: (0.5, 0.95)),
+        (name: "Sword fern", habit: Fern, paint: (look: "clipped_hedge", colour: (66, 98, 40), weight: 3.0), wide_m: (0.8, 1.2), high_m: (0.45, 0.75)),
+        (name: "Dune grass", habit: Grass, paint: (look: "clipped_hedge", colour: (134, 144, 98), weight: 3.0), wide_m: (0.5, 0.8), high_m: (0.5, 0.85)),
+        (name: "Beach stone", habit: Stone, paint: (look: "field_stone", colour: (128, 126, 120), weight: 0.6), wide_m: (0.4, 0.8), high_m: (0.2, 0.42)),
+    ],
+)

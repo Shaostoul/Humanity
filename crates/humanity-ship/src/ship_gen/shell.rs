@@ -2141,7 +2141,7 @@ impl PatchSurface for Shell {
     /// A run of members splits by its error alone: drawn exactly once fine and not at all before,
     /// its patches gain nothing from splitting for their curve, and the culling of a fine one is
     /// not worth the draws that splitting it on would add. Flat faces drawn whole as one patch never
-    /// split at all: a quarter of them would be all of them again (BUG-NEW-28).
+    /// split at all: a quarter of them would be all of them again (BUG-807).
     fn splits_by_angle(&self, key: &PatchKey) -> bool {
         let one_way = |s: usize| matches!(self.surfaces[s].shape, SurfaceShape::Members { .. } | SurfaceShape::Walls { .. });
         self.patch_rect(key).map(|(s, ..)| !one_way(s)).unwrap_or(true)
@@ -2356,7 +2356,7 @@ mod tests {
         area
     }
 
-    /// WHAT IS DRAWN WHOLE IS DRAWN ONCE (BUG-NEW-28). Three dishes stand far apart on the disc's rim as one surface of flat
+    /// WHAT IS DRAWN WHOLE IS DRAWN ONCE (BUG-807). Three dishes stand far apart on the disc's rim as one surface of flat
     /// faces, and its patch is all of them, however deep in the tree. From Main Street it filled more of the view than one
     /// patch may, so it split, and 973 patches each drew all three. From the middle of each such surface and from
     /// three places in the first ring and out past the disc, each is drawn by one patch.

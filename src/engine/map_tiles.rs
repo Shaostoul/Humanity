@@ -222,7 +222,7 @@ fn tile_camera(key: &TileKey, level: &ShipLevel, me: &crate::gui::MapSelf) -> cr
 /// What a tile draws (see the module doc): the home's shell without its roof and hull, the
 /// machines and their screens, the plants; as the frame draws them, with the cutaway applied.
 fn tile_lists(state: &EngineState) -> (Vec<RenderObject>, Vec<RenderObject>) {
-    let shell = |clear: bool| state.shells.iter().flatten().filter(move |p| p.clear == clear && !p.of_a_roof()).map(|p| p.at_origin());
+    let shell = |clear: bool| crate::engine::home_meshes::ships_shell(state).filter(move |p| p.clear == clear && !p.of_a_roof()).map(|p| p.at_origin());
     let (mut opaque, mut transparent): (Vec<RenderObject>, Vec<RenderObject>) = (shell(false).collect(), shell(true).collect());
     crate::engine::home_meshes::push_home_machines(state, &mut opaque, &mut transparent);
     crate::engine::home_meshes::push_home_plants(state, &mut opaque);

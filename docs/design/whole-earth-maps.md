@@ -745,6 +745,58 @@ No backwards compatibility before v1.0, so the regions are rebuilt, not converte
    ship home needs its inside first. Today a cabin is a box with "no interior walls"
    (`ship-homes-increment-6-plan.md`); this generator is what gives it rooms.
 
+### Rung 8 in detail: houses, first step (2026-12-26)
+
+The operator: "We should see about making simple procedural homes". Until now a map building was a box over its outline, 6 m high
+when the map gives no height, which is nearly always.
+
+**Code and data:** `crates/humanity-terrain/src/houses.rs` (outline to house), `house_mesh.rs` (on the ground), `src/engine/map_houses.rs`
+(drawn), `data/buildings/pacific_northwest.ron` (how they look). The open programs that do this were compared first:
+[buildings from footprints](../reference/research/2026-12-26-buildings-from-footprints/README.md).
+
+- **Nobody's real house.** A look comes from the outline, the size and chance. No photograph, street picture or record of a
+  real house goes in, and no house is marked.
+- **A house has a name:** the triangle of the planet, 20 splits down (sides of 6.7 m), that holds the middle of its outline.
+  Chance is dealt from it, so a house is the same on every computer. In single player a person may later claim one: what
+  they make of it is kept by this name in their own save, and never goes to an official server. On a private server the screen
+  must say that others there can see it.
+- **Roofs from rectangles, not the skeleton yet.** 97 of 100 homes round Silverdale have only square corners, and three
+  rectangles or fewer cover 93 of 100 of those. Each rectangle gets a gabled or hipped roof along its longer side, and where two
+  meet the higher hides the lower, as on a real house with wings. An odd outline gets a roof of one point, or a flat one. The
+  straight skeleton stays the plan for those.
+- **By size:** under 35 m² a shed, to 450 m² a home, larger a shop or a school with a flat roof and its own colours. From 12 m
+  high it stays the plain block it was.
+- **Three layers (2026-12-27).** FAR: walls, roofs and up to two lit windows a home, part of the district and drawn as far as it
+  is (25 km). NEAR, within 600 m: the other windows, frames, doors, the edges of the roofs, gutters, corner boards, the concrete
+  foot, chimneys or solar panels, porches with their lamps, drives, walks, beds and fences or hedges. CLOSE, within 170 m:
+  downpipes, sills, window bars, vents, door knobs, the lines of a garage door, and shrubs. A layer only adds to the one before, so no house
+  changes shape as you walk up.
+- **A row of houses is one roof.** A long outline of homes side by side gets its roof cut into as many lengths as there are homes,
+  each with its own door, not one endless ridge.
+- **Lit windows** come on as the sun goes down where you are. They have several warm lights of different strength, one home in a
+  few is dark, and how many windows a home lights is dealt too.
+- **The front looks at the street.** What the map knows of streets near a house decides its front, its drive and its walk.
+
+**Cost.** Counted from the packs, before any look in the game: far, about 11 MB for Silverdale's district (4,724 buildings, 6.5 MB as
+boxes) and 230 MB for north Seattle's (101,275 buildings, 170 MB as boxes); near, about 7.5 KB a home: 3 MB round
+Silverdale's hall, some 20 MB in the densest streets of Seattle. The time per frame is not measured yet.
+
+**Streets (2026-12-27).** `street_details.rs` makes what a street has near you, in the near layer, from the same lines and widths as
+the flat ribbon under it and by the `streets` numbers of the region's file:
+
+- Curbs on both edges, open where another street comes in, low where a drive or a path does.
+- Lines on the larger streets: double yellow in the middle, white at the edges. They break where another street crosses.
+- Footpaths as whole slabs of calm gray that stand 6 cm out of the ground, and white bars where one crosses a street.
+- Lamps every 38 m or so, on one side and then the other, only where a building is within 40 m. Near you the nearest 48 light the
+  street; farther off you see them burn.
+
+Seen from above the ground is drawn in larger triangles than its beds, and it came through the ribbons in tatters. Streets, and
+all that lies on them, are now drawn up to 1 in 100 nearer to you, shrunk as much about your eye. On the screen they stay where they
+are, and they win over ground that stands up through them by that share of your height: 45 cm from 45 m up, 1.2 m at most, and
+nothing for one who stands on them.
+
+**Next:** a look from above and from the street, by day and by night, with the frame time; a second region's file; the inside of a home someone walks into (one generator with the ship's homes, above).
+
 ### Rung 1 in detail: the yardstick and the credit
 
 Small, measurable, no large downloads, and it makes every later rung provable.
