@@ -71,6 +71,11 @@ pub mod map_pack;
 /// The map's data files: `data/maps/levels.ron` (levels, lattice, road classes, the shore band's
 /// numbers) and `data/maps/places.ron` (named places and their gates). Relay-safe.
 pub mod map_levels;
+/// Towns on Earth (docs/design/towns-on-earth.md): one file a town in `data/towns/`, the triangles of the planet it is made of
+/// and where its town hall stands. Relay-safe.
+pub mod towns;
+/// A town laid flat from the map packs: its triangles, water, islands and streets, for the map in its hall's floor.
+pub mod town_map;
 /// The offline map pack builder (our own: OSM PBF, GEDTM30, WorldCover and ETOPO to packs). Built
 /// only for its tests and for the `build_map_packs` example (`map-build` feature): never in the app.
 #[cfg(any(test, feature = "map-build"))]

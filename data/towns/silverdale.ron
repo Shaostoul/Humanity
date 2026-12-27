@@ -1,0 +1,44 @@
+// SILVERDALE, on Dyes Inlet (docs/design/towns-on-earth.md). A town is one file like this one: copy it, give it the name of your
+// town, and it is there. Edit it in Notepad.
+//
+//   within      what the town lies in, the smallest first
+//   hall        where its town hall stands; leave it out while there is none
+//     design      which building: a file in data/towns/halls
+//     lat, lon    the middle of its lot, house and green together, in degrees
+//     faces_deg   which way its front looks: 0 north, 90 east, 180 south, 270 west
+//     house_m     the house, metres wide and deep, as the building's own file says
+//     green_m     how deep the level green in front of it is, metres
+//     map_at      where the middle of the town's map lies in its floor, metres from its back left corner as you come in
+//                 at the front: along the house, then towards the front
+//     map_m       how far across the map is, metres
+//   triangles   the pieces of the planet's ground the town is made of. A side is about 1.7 km in a name with 12 digits after the
+//               dash; one more digit is a quarter of that piece. A triangle belongs to one town only.
+//
+// Only public places: nothing here says where anybody lives.
+(
+    id: "silverdale",
+    name: "Silverdale",
+    within: ["Kitsap County", "Washington", "United States"],
+    hall: Some((
+        design: "shore_hall",
+        lat: 47.643867,
+        lon: -122.695850,
+        faces_deg: 141.0,
+        house_m: (30.0, 14.0),
+        green_m: 22.0,
+        map_at: (15.0, 5.8),
+        map_m: 9.0,
+        why: "Silverdale is no city and has no town hall of its own. This is the open strip of its waterfront park, between the boat ramp and Washington Avenue, 14 m from the beach; the front looks down Dyes Inlet to Mount Rainier.",
+    )),
+    // Our own drawing of the town round the head of the inlet, no legal boundary.
+    triangles: [
+        // The head of the inlet: the old town and the waterfront; the mall's south; the east shore.
+        "f00-320230121201", "f00-320212212102", "f00-320212212103",
+        // The mall, and the shops along Silverdale Way to the north.
+        "f00-320212212132", "f00-320212212133", "f00-320212212131",
+        // The ridge to the east, up to Island Lake.
+        "f00-320212212101", "f00-320212212130", "f00-320212212112",
+        // The hill to the west, down to Newberry Hill Road.
+        "f00-320212212121", "f00-320230121212", "f00-320230121230", "f00-320230121233",
+    ],
+)

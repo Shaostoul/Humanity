@@ -36,8 +36,10 @@ type TreeLooks = (usize, Vec<(ClusterLayer, usize)>);
 type Look = ([f32; 4], f32, f32, f32, f32);
 
 /// The two sets of the shell (`EngineState::shells`): the ship itself with your home on it, and the homes standing round you.
+/// And the town hall that stands near you on Earth (town_halls.rs).
 pub(crate) const YOURS: usize = 0;
 pub(crate) const NEAR: usize = 1;
+pub(crate) const HALL: usize = 2;
 
 /// Whether a piece of the shell is of a roof, and so not always shown (`ShellPiece::shown`).
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
@@ -81,7 +83,12 @@ impl ShellPiece {
 /// The shell's pieces this frame shows, the solid ones or the glass, into `out`.
 pub(crate) fn push_shell(state: &EngineState, clear: bool, out: &mut Vec<RenderObject>) {
     let (show_roof, building) = (state.gui_state.world.show_roof, state.gui_state.build.construction_active);
-    out.extend(state.shells.iter().flatten().filter(|p| p.clear == clear && p.shown(show_roof, building)).map(ShellPiece::at_origin));
+    out.extend(ships_shell(state).filter(|p| p.clear == clear && p.shown(show_roof, building)).map(ShellPiece::at_origin));
+}
+
+/// Every piece of the shell that is the ship's: your home's and the homes' round you.
+pub(crate) fn ships_shell(state: &EngineState) -> impl Iterator<Item = &ShellPiece> {
+    state.shells[YOURS].iter().chain(&state.shells[NEAR])
 }
 
 /// What the home's drawing keeps between rebuilds (`EngineState::home_draw`; ship homes increment 7
@@ -236,6 +243,13 @@ pub(crate) struct ShellPart<'a> {
     lid: Lid,
 }
 
+impl ShellPart<'static> {
+    /// A mesh in one look, in no pattern.
+    pub(crate) fn plain(verts: Vec<humanity_core::vertex::Vertex>, indices: Vec<u32>, look: Look) -> Self {
+        ShellPart { verts: verts.into(), indices: indices.into(), look, params2: [0.0; 4], relief: Default::default(), clear: false, lid: Lid::No }
+    }
+}
+
 impl ShellPart<'_> {
     /// Another mesh of the same look, drawn with this one from here on.
     fn join(&mut self, verts: &[humanity_core::vertex::Vertex], indices: &[u32]) {
@@ -329,6 +343,11 @@ struct MadePiece {
 
 /// `m` on the GPU, laid on `floor` (`shell_parts`).
 pub(crate) fn make_shell(device: &wgpu::Device, floor: Option<&humanity_ship::floor::Floor>, m: &humanity_ship::fibonacci::HomesteadMeshes, roof_glass: bool) -> MadeShell {
+    make_parts(device, floor, shell_parts(m, roof_glass))
+}
+
+/// `parts` on the GPU, laid on `floor`.
+pub(crate) fn make_parts<'a>(device: &wgpu::Device, floor: Option<&humanity_ship::floor::Floor>, parts: impl IntoIterator<Item = ShellPart<'a>>) -> MadeShell {
     let made = |mut p: ShellPart| {
         // Glass is drawn see-through, so it is built in panes (renderer/see_through.rs).
         let glass = p.look.0[3] < 0.999;
@@ -348,7 +367,7 @@ pub(crate) fn make_shell(device: &wgpu::Device, floor: Option<&humanity_ship::fl
             lid: p.lid,
         }
     };
-    MadeShell(shell_parts(m, roof_glass).into_iter().map(made).collect())
+    MadeShell(parts.into_iter().map(made).collect())
 }
 
 /// Put a set of the shell (`YOURS` or `NEAR`) in its slots. The renderer only appends, so every slot is reused: the set keeps

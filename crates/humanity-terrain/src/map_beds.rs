@@ -103,6 +103,9 @@ impl Profile {
     }
 }
 
+/// What a pad under a town hall's lot (towns.rs) has for an OSM id: it is no building of the map's.
+pub(crate) const HALL_ID: u64 = u64::MAX;
+
 /// One building's pad.
 pub(crate) struct Pad {
     pub osm_id: u64,
@@ -325,6 +328,19 @@ impl BedTile {
             x1 + pad >= tx0 && x0 - pad <= tx1 && y1 + pad >= ty0 && y0 - pad <= ty1
         };
         let (mut roads, mut pads) = (Vec::new(), Vec::new());
+        // A footprint's pad, if it can reach the tile.
+        let pad_of = |osm_id: u64, ring_e7: Vec<(i32, i32)>| -> Option<Pad> {
+            let ring: Vec<(f64, f64)> = ring_e7.iter().map(|p| plane.to(e7_to_dir(p.0, p.1))).collect();
+            if !overlaps(&ring, bp.apron_m + bp.reach_m) {
+                return None;
+            }
+            let k = ring.len();
+            let area = (0..k).map(|i| ring[i].0 * ring[(i + 1) % k].1 - ring[(i + 1) % k].0 * ring[i].1).sum::<f64>().abs() * 0.5;
+            let bbox = (ring.iter().map(|q| q.0).fold(f64::MAX, f64::min), ring.iter().map(|q| q.1).fold(f64::MAX, f64::min), ring.iter().map(|q| q.0).fold(f64::MIN, f64::max), ring.iter().map(|q| q.1).fold(f64::MIN, f64::max));
+            Some(Pad { osm_id, ring, ring_e7, size_m: area.sqrt(), bbox, floor: OnceLock::new() })
+        };
+        let tile_middle = patch_corners(tile).iter().copied().sum::<DVec3>().normalize();
+        pads.extend(set.levels.halls.iter().filter(|h| h.near(tile_middle)).filter_map(|h| pad_of(HALL_ID, h.lot_ring())));
         for n in neighbour_tiles(tile) {
             let Some(owner) = set.packs.iter().find(|p| ancestor_at(n, p.id.depth) == Some(p.id)) else { continue };
             for w in owner.pack.ways(n.path).unwrap_or_default() {
@@ -344,14 +360,7 @@ impl BedTile {
                 if b.min_height_m > 0.0 || b.ring.len() < 3 {
                     continue;
                 }
-                let ring: Vec<(f64, f64)> = b.ring.iter().map(|p| plane.to(e7_to_dir(p.0, p.1))).collect();
-                if !overlaps(&ring, bp.apron_m + bp.reach_m) {
-                    continue;
-                }
-                let k = ring.len();
-                let area = (0..k).map(|i| ring[i].0 * ring[(i + 1) % k].1 - ring[(i + 1) % k].0 * ring[i].1).sum::<f64>().abs() * 0.5;
-                let bbox = (ring.iter().map(|q| q.0).fold(f64::MAX, f64::min), ring.iter().map(|q| q.1).fold(f64::MAX, f64::min), ring.iter().map(|q| q.0).fold(f64::MIN, f64::max), ring.iter().map(|q| q.1).fold(f64::MIN, f64::max));
-                pads.push(Pad { osm_id: b.osm_id, ring, ring_e7: b.ring, size_m: area.sqrt(), bbox, floor: OnceLock::new() });
+                pads.extend(pad_of(b.osm_id, b.ring));
             }
         }
         let (x0, y0) = (tx0 - CELL_M, ty0 - CELL_M);

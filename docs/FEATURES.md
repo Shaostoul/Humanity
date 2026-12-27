@@ -4194,6 +4194,15 @@ Ladder: docs/design/maps-ladder.md rung 3 (next: 3D extrusion in-world).
 - Native: src/gui/pages/maps/planet_view.rs (map_regions/draw_planet_view; the parser, parse_region, is crates/humanity-terrain/src/osm_region.rs)
 - Generator: scripts/fetch-osm-region.mjs
 
+### Town Halls on Earth, and a Town's Map in the Floor (2026-12-26, first rung)
+A town is one file, `data/towns/<town>.ron`: what it lies in, the planet's own triangles it is made of (a triangle
+belongs to one town only), and where its town hall stands. The hall of the nearest town stands on the planet's ground,
+on a lot held level, with walls that stop you, a floor and a deck you stand on, and the town's map in its floor:
+triangles, water, islands and streets from the map packs. The first is Silverdale's, on its waterfront park
+(`data/towns/halls/shore_hall.ron`, written as the homes are). Not built yet: doors, lamps, furniture, shelter from the
+rain, native plants. Code: `crates/humanity-terrain/src/towns.rs`, `town_map.rs`; `src/engine/town_halls.rs`. Design:
+`docs/design/towns-on-earth.md`.
+
 ### Map Packs Fetched When the Maps Page Needs Them (2026-12-09)
 The phone app's APK comes without the two map packs (82.6 MB of the v0.1589.0 APK's 189.1 MB; the
 next APK is about 106.5 MB; it was 125 MB in v0.1595.0), and the Planet view offers them: what it needs, the size, on the phone

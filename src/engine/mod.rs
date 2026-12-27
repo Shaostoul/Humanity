@@ -433,6 +433,8 @@ pub mod far_plots;
 pub mod plot_copies;
 /// The homes round you stand whole, wherever you walk (ship-generator.md section 11, rung F3).
 pub(crate) mod surroundings;
+/// The town hall of the nearest town on Earth, and the town's map in its floor (docs/design/towns-on-earth.md).
+pub(crate) mod town_halls;
 /// The fence round the pasture belt (docs/design/ship-animals.md, rung 3).
 pub mod pasture;
 /// The house numbers by the gates (docs/design/ship-homes-and-logistics.md question 19).

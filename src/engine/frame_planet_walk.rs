@@ -477,6 +477,7 @@ pub(crate) fn run(state: &mut EngineState) {
                     let eye_h = state.controller.eye_height();
                     let reg = state.data_store.get::<humanity_systems::construction::BlueprintRegistry>("blueprint_registry");
                     anchor = crate::engine::planet_build::collide_on_site(&state.game_world.world, reg, &lock_body, before, anchor, eye_h);
+                    anchor = state.town_halls.hold(&lock_body, before, anchor);
                 }
                 // Skills rung 1: distance swum is swimming practice (data/skills/practice.json).
                 if submerged && !state.controller.fly_mode {
@@ -675,13 +676,10 @@ pub(crate) fn run(state: &mut EngineState) {
                 None
             } else {
                 let reg = state.data_store.get::<humanity_systems::construction::BlueprintRegistry>("blueprint_registry");
-                crate::engine::planet_build::built_floor_radius(
-                    &state.game_world.world,
-                    reg,
-                    &lock_body,
-                    dir1,
-                    r0 - humanity_core::ecs::components::EYE_HEIGHT_M,
-                )
+                let feet_r = r0 - humanity_core::ecs::components::EYE_HEIGHT_M;
+                let piece = crate::engine::planet_build::built_floor_radius(&state.game_world.world, reg, &lock_body, dir1, feet_r);
+                let hall = state.town_halls.floor_radius(&lock_body, dir1, feet_r);
+                piece.into_iter().chain(hall).reduce(f64::max)
             };
             // Standing height AND the ground clamp - they are
             // the same floor by construction, so radial_step

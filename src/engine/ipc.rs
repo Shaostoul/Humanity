@@ -552,7 +552,7 @@ fn capture_waits(state: &EngineState) -> bool {
 fn capture_settled(state: &EngineState) -> bool {
     let Some(r) = state.gpu.as_ref().map(|g| &g.renderer) else { return true };
     // And for the homes round you when others are on their way (engine/surroundings.rs).
-    if state.surroundings.on_their_way() {
+    if state.surroundings.on_their_way() || state.town_halls.on_their_way() {
         return false;
     }
     let taa = r.taa_settled() || !capture_waits_for_taa(r.taa_on(), humanity_core::reuse::enabled());

@@ -112,6 +112,7 @@ pub(crate) fn run(state: &mut EngineState, f: &mut FrameVars) {
         // The boards at the gates of the open houses near you.
         crate::engine::home_sign::push_render_objects(state, &mut f.all_objects);
     }
+    crate::engine::town_halls::frame(state, &mut f.celestial_objects, &mut f.celestial_transparent);
     crate::engine::planet_build::push_render_objects(
         state,
         &mut f.all_objects,

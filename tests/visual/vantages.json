@@ -17443,6 +17443,68 @@
       "_red": "Measured 2026-11-09: the plan's two rules, wet and shallow, PASSED, where the plan expected red. The gate was measuring the wrong thing: the 5.5 km grid draws Norderney as a sea-level flat, +0.23 m 1.3 km inland sliding to -1.2 m 360 m out (the steepest slope 0.09 degrees), so the water side is wet and every slope shallow, while the island itself is gone: the ground crosses sea level 836 m south of the real coast and the capture shows shallow water in every direction. Coarse data smears a coast flat, so a shallow coast's own rules pass it. The `dry` rule was added for this and is RED at both depths (13 and 19): all 518 samples more than 15 m inland stand below +0.3 m, 326 of them under the sea, the lowest -0.71 m. Sweeps 20261109-121545 (depth 13, judged again with dry) and -124533 (depth 19)."
     },
     {
+      "id": "silverdale-town-hall",
+      "desc": "On the green of the town hall at Silverdale's waterfront at noon (docs/design/towns-on-earth.md; data/towns/silverdale.ron), 21 m in front of its glass and a little to its north-east end, looking back at it to the north-west.",
+      "expect": "A long low timber house under a wide shingle roof: glass along its whole front, a wooden deck under the roof's overhang, six posts at the deck's edge, and through the middle panes the town's map in the floor. The green before it is level and has grass and no trees. The house stands on a thin strip of concrete that meets the ground along its whole length.",
+      "regressions": [
+        "stands_on_the_ground: no gap under the concrete and no ground over the deck",
+        "no_tree_on_the_lot: neither in the house nor on its green",
+        "panics=0"
+      ],
+      "camera": {
+        "body": "earth",
+        "lat": 47.643867,
+        "lon": -122.69585,
+        "altitude_km": 0.06,
+        "look_offset_deg": 70,
+        "time": 12
+      },
+      "showcase": {
+        "sea": "0.3",
+        "weather": "clear",
+        "cloud_cover": "0",
+        "wind": "0"
+      },
+      "final_showcase": {
+        "stand": "17.7,1.7,7.6,303,2",
+        "stand_at": "47.643867,-122.69585"
+      },
+      "final_settle_s": 10,
+      "settle_s": 14,
+      "perf_floor_fps": 5
+    },
+    {
+      "id": "silverdale-town-hall-inside",
+      "desc": "Just inside the town's door of the same hall at noon, looking south-east over the map in the floor and out of the front glass to the green and Dyes Inlet.",
+      "expect": "The town's map lies in the wooden floor, about 9 m across: the inlet blue, streets pale, main roads yellow, a gold line round the town, thin lines between its triangles, and one triangle with a warm glowing edge at the shore. Beyond it the front's glass and its double door, the deck, the green and the water; on a clear day Mount Rainier would stand in the middle, but no pack holds it yet.",
+      "regressions": [
+        "map_flat: no flicker between the map's layers and the boards",
+        "north_is_north: the inlet's arm lies toward the water you see",
+        "panics=0"
+      ],
+      "camera": {
+        "body": "earth",
+        "lat": 47.643867,
+        "lon": -122.69585,
+        "altitude_km": 0.06,
+        "look_offset_deg": 70,
+        "time": 12
+      },
+      "showcase": {
+        "sea": "0.3",
+        "weather": "clear",
+        "cloud_cover": "0",
+        "wind": "0"
+      },
+      "final_showcase": {
+        "stand": "-10.6,1.85,-13.1,141,-22",
+        "stand_at": "47.643867,-122.69585"
+      },
+      "final_settle_s": 10,
+      "settle_s": 14,
+      "perf_floor_fps": 5
+    },
+    {
       "id": "silverdale-road-slope",
       "desc": "On foot at noon beside a residential street in Silverdale that crosses a side slope (OSM way 5915750, running north and south; the land layer falls 1.37 m across its 6.5 m carriageway, a 21% cross slope, rising to the east), the eye 2.5 m over the ground 6 m east of its centreline (on the uphill side, past its shoulder) and 12 m south, looking north-north-west along it. The whole-Earth maps road-bed lock (the rung between 2 and 3, 2026-11-09, docs/design/whole-earth-maps.md 6.1 and 6.4): until then the street was a ribbon laid 0.18 m over the centreline's ground, so on this slope its uphill (east) edge sank into the hillside and its downhill edge floated over it. Its bed_probe reads the street's cross-section from the game's own numbers.",
       "expect": "A grey street running away from the camera, lying flat across on a level bed cut into the slope: on its right (east, uphill) side a dirt shoulder and then a grassy bank rising to the hillside, on its left the ground falls away toward the houses; the ribbon's edges meet the ground along their whole length, with no edge sinking into the hill and no gap under it. The houses on the left stand on the ground.",

@@ -363,3 +363,28 @@ fn the_vegetation_gates_build_no_bed_tiles() {
 }
 
 
+
+/// The lot of a town hall (towns.rs) is held level like a building's footprint, where the ground without it is not.
+#[test]
+fn the_lot_of_a_hall_is_level() {
+    let data = std::path::Path::new(env!("HUMANITY_REPO_ROOT")).join("data");
+    let mut levels = MapLevels::load(&data).unwrap();
+    let halls = std::mem::take(&mut levels.halls);
+    let bare = Arc::new(MapSet::new(levels, load_packs(&data.join("maps").join("packs"))));
+    for h in &halls {
+        let spread = |set: &Arc<MapSet>| {
+            let mut ground = walk(set, 18);
+            let at: Vec<f64> = (0..=10)
+                .flat_map(|i| (0..=12).map(move |k| (h.house_m.0 * f64::from(i) / 10.0, (h.house_m.1 + h.green_m) * f64::from(k) / 12.0)))
+                .map(|(x, z)| h.lat_lon(x, z))
+                .map(|(lat, lon)| ground(latlon_to_dir_f64(lat, lon)))
+                .collect();
+            at.iter().copied().fold(f64::MIN, f64::max) - at.iter().copied().fold(f64::MAX, f64::min)
+        };
+        let (level, natural) = (spread(&beds_on()), spread(&bare));
+        assert!(level < 0.06, "the lot falls {level:.3} m");
+        assert!(natural > level * 4.0, "the ground without it falls {natural:.3} m");
+        let pad = beds_on().pad_near(h.middle()).expect("a pad");
+        assert_eq!(pad.osm_id, HALL_ID, "the hall's own pad is the nearest to its middle");
+    }
+}
