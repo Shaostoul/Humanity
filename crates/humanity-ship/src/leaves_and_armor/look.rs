@@ -36,6 +36,8 @@ pub struct LeafLook {
     pub glows: Color,
     /// Its clear colors, from the shaft over the middle to the dark margin.
     pub colors: (Color, Color, Color),
+    /// How much more of the edge's color its tip has than its foot; under 0 it has less, and more of the shaft's.
+    pub tips: f32,
     /// The row of lights in the margin, and the ring round the number.
     pub lights: Color,
     pub number: LeafNumber,
@@ -183,6 +185,24 @@ pub struct Wing {
     pub grooves: Grooves,
     /// How much clear color lies over the ground at least, and how much more in the middle of a pane: the more, the deeper the color.
     pub depth: (f32, f32),
+    /// How much light the gold has from the ship's side where the star is behind it, as a share of the star's.
+    pub gold_from_ship: f32,
+    pub near: Near,
+}
+
+/// What one sees from near by only: scales as on a butterfly's wing, rivets, and engraving in the gold.
+#[derive(Debug, Clone, Copy, PartialEq, Serialize, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct Near {
+    pub scale_m: f32,
+    /// From one ridge of a scale to the next.
+    pub ridge_m: f32,
+    pub rivet_every_m: f32,
+    pub rivet_round_m: f32,
+    /// From one engraved line of the gold to the next.
+    pub engraved_m: f32,
+    /// How much the scales' color turns as one moves past them, 0 to 1.
+    pub shimmer: f32,
 }
 
 /// The panes of color between the golden wires.
@@ -281,8 +301,15 @@ impl Checked for OutsideLook {
         if [w.panes.fan_m, w.panes.long_m, w.wire_m, w.margin.light_every_m, w.margin.light_round_m, w.grooves.every_m].iter().any(|v| !(*v >= 1.0)) || !(w.panes.fan_from > 0.0) {
             return Err("the wing's panes, wires, lights and grooves must be a metre or more, and its panes fan out from behind its foot".into());
         }
-        if ![w.margin.from, w.grooves.steep, w.grooves.leans].iter().all(|v| (0.0..=1.0).contains(v)) || ![w.depth.0, w.depth.1].iter().all(|v| (0.0..=3.0).contains(v)) {
-            return Err("the wing's margin and grooves must be 0 to 1, and its depth 0 to 3".into());
+        let near = &w.near;
+        if [near.scale_m, near.ridge_m, near.rivet_every_m, near.rivet_round_m, near.engraved_m].iter().any(|v| !(*v >= 0.05)) || !(2.0 * near.rivet_round_m < near.rivet_every_m) {
+            return Err("the wing's scales, ridges, rivets and engraved lines must be 5 cm or more, and its rivets farther apart than they are wide".into());
+        }
+        if self.leaves.iter().any(|l| !(-1.0..=1.0).contains(&l.tips)) {
+            return Err("a leaf's tips must be -1 to 1".into());
+        }
+        if ![w.margin.from, w.grooves.steep, w.grooves.leans, w.gold_from_ship, w.near.shimmer].iter().all(|v| (0.0..=1.0).contains(v)) || ![w.depth.0, w.depth.1].iter().all(|v| (0.0..=3.0).contains(v)) {
+            return Err("the wing's margin, grooves, gold_from_ship and shimmer must be 0 to 1, and its depth 0 to 3".into());
         }
         if self.leaves.iter().any(|l| !(0.0..=1.0).contains(&l.number.at) || !(l.number.window > 0.0 && l.number.window <= 0.5)) || !(n.tall > 0.0 && n.tall <= 1.2) {
             return Err("a leaf's number must stand 0 to 1 along it, in a window up to half its width, 0 to 1.2 of that tall".into());

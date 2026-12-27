@@ -9,22 +9,22 @@
 // `glow.clear_m`, where it could be taken for a lamp.
 (
     // THE LEAVES, one row for each crown of flower.ron, each a butterfly's wing of clear color over engraved gold. `colors`: from the
-    // shaft over the middle to the dark margin. `lights`: the row of lights in the margin and the ring round the number. `number`: how
+    // shaft over the middle to the dark margin; `tips`: how much more of the edge's color the tip has than the foot, under 0 less. `lights`: the row of lights in the margin and the ring round the number. `number`: how
     // far along the blade its window stands, 0 to 1, and the window's radius as a share of the leaf's width.
     leaves: [
         (
             id: "large", glows: (1.00, 0.50, 0.09),
-            colors: ((0.03, 0.20, 0.98), (0.27, 0.13, 0.98), (0.46, 0.07, 0.98)), lights: (0.01, 0.52, 0.55),
+            colors: ((0.03, 0.20, 0.98), (0.27, 0.13, 0.98), (0.46, 0.07, 0.98)), tips: 0.35, lights: (0.01, 0.52, 0.55),
             number: (at: 0.655, window: 0.278),
         ),
         (
             id: "medium", glows: (1.00, 0.50, 0.09),
-            colors: ((0.02, 0.62, 0.19), (0.01, 0.52, 0.55), (0.03, 0.20, 0.98)), lights: (0.25, 0.80, 0.05),
+            colors: ((0.02, 0.62, 0.19), (0.01, 0.52, 0.55), (0.03, 0.20, 0.98)), tips: 0.35, lights: (0.25, 0.80, 0.05),
             number: (at: 0.60, window: 0.317),
         ),
         (
             id: "small", glows: (1.00, 0.50, 0.09),
-            colors: ((1.00, 0.50, 0.04), (0.99, 0.28, 0.10), (0.98, 0.05, 0.16)), lights: (1.00, 0.75, 0.10),
+            colors: ((1.00, 0.66, 0.06), (0.99, 0.33, 0.08), (0.98, 0.05, 0.16)), tips: -0.60, lights: (1.00, 0.75, 0.10),
             number: (at: 0.45, window: 0.366),
         ),
     ],
@@ -49,6 +49,11 @@
         margin: (from: 0.70, light_every_m: 530.0, light_round_m: 82.0),
         grooves: (every_m: 48.0, steep: 0.5, leans: 0.5),
         depth: (0.40, 0.85),
+        // With the star behind a leaf its gold still has this share of the star's light, from the ship's side.
+        gold_from_ship: 0.24,
+        // FROM NEAR BY (Settings > Graphics, Detailed and Full): scales as on a butterfly's wing, with fine ridges, whose color turns by
+        // `shimmer` as one moves past; and rivets and engraved lines in the gold.
+        near: (scale_m: 3.6, ridge_m: 0.3, rivet_every_m: 9.0, rivet_round_m: 1.1, engraved_m: 4.0, shimmer: 0.8),
     ),
 
     // THE PETALS OF ARMOR: white at the foot, pink toward the point, with a rim of gold.

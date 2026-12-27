@@ -83,7 +83,7 @@ pub(crate) fn fill(b: &mut BigLeaves, camera: &Camera, half_pixel: f64, s: &Stan
         let (l, wide, blade) = (&look.leaves[crown], flower.crowns[crown].wide_m, flower.blade_from(crown));
         let (window_at, window) = (blade + f64::from(l.number.at) * (long - blade), l.number.window * wide as f32);
         told.crowns[crown].out = [stands.out_m as f32, look.numbers.on_leaf.tall * window, blade as f32, 0.0];
-        told.crowns[crown].colors = [four(rgb(l.colors.0), window_at as f32), four(rgb(l.colors.1), window), four(rgb(l.colors.2), 0.0), four(rgb(l.lights), 0.0)];
+        told.crowns[crown].colors = [four(rgb(l.colors.0), window_at as f32), four(rgb(l.colors.1), window), four(rgb(l.colors.2), l.tips), four(rgb(l.lights), 0.0)];
         let glows = rgb(l.glows);
         told.crowns[crown].glows = four(glows.map(|v| v / luminance(glows).max(1.0e-3)), long as f32);
         lines.push(rows);
@@ -105,6 +105,8 @@ pub(crate) fn fill(b: &mut BigLeaves, camera: &Camera, half_pixel: f64, s: &Stan
         [w.panes.fan_m, w.panes.long_m, w.panes.fan_from, w.wire_m],
         [w.margin.from, w.margin.light_every_m, w.margin.light_round_m, w.grooves.every_m],
         [w.grooves.steep, w.grooves.leans, w.depth.0, w.depth.1],
+        [w.near.scale_m, w.near.ridge_m, w.near.rivet_every_m, w.near.rivet_round_m],
+        [w.near.engraved_m, w.gold_from_ship, w.near.shimmer, 0.0],
     ];
     b.told = Some(told);
 

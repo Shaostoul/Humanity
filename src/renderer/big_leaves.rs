@@ -72,7 +72,7 @@ pub struct Told {
     pub parts: [f32; 4],
     pub number: [f32; 4],
     pub through: [f32; 4],
-    pub wing: [[f32; 4]; 4],
+    pub wing: [[f32; 4]; 6],
     pub crowns: [Crown; CROWNS],
 }
 
