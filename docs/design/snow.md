@@ -47,6 +47,12 @@ of its own shape; no code of theirs is used.
 - **e. Hail, and a wall of dust** rolling in. Planets only.
 - **f. In the ship**: gentle rain at night, and a snow park, one a ring.
 
+## Far trees
+
+A tree farther off than its model is one flat card that is lit as a whole crown. Snow lies on part of it: on boughs, more on the upper ones, and
+where a bough ends against the sky (`snow_on_card`); a wood a kilometer off and more shows four tenths of it. Until 2026-12-26 the whole card
+was white, and behind the snowy trees near by stood one gray band.
+
 ## Cost
 
 About sixty to a hundred squares, some 300,000 triangles, and up to three squares made in a frame (a step: one or two). Nothing while no

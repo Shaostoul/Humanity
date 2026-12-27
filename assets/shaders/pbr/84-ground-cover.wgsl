@@ -29,6 +29,18 @@ struct Covered {
     f0: vec3<f32>,
 }
 
+// How much of its snow a surface keeps. A far tree is one flat card that counts as facing up (it is lit as a whole crown): covered whole, the
+// far forest was one gray band behind the snowy trees near by (2026-12-26). Its snow lies on the tops of its branches and leaves the rest.
+var<private> g_snow_kept: f32 = 1.0;
+
+// Where on a far tree's picture snow lies, 0 to 1. `at`: across it and up it, 0 to 1 each; `above`: how solid the picture is a little higher up.
+fn snow_on_card(at: vec2<f32>, above: f32) -> f32 {
+    // Boughs: wider than high, a crown has some nine across and sixteen up; more lies on the upper ones.
+    let bough = value_noise(vec2<f32>(at.x * 9.0, at.y * 16.0)) * 0.7 + value_noise(vec2<f32>(at.x * 23.0 + 7.0, at.y * 37.0)) * 0.3;
+    let lies = smoothstep(0.53, 0.65, bough + 0.4 * (at.y - 0.5));
+    return max(lies, 1.0 - smoothstep(0.2, 0.7, above));
+}
+
 // `v` turned by the quaternion `q`.
 fn cover_turned(q: vec4<f32>, v: vec3<f32>) -> vec3<f32> {
     return v + 2.0 * cross(q.xyz, cross(q.xyz, v) + q.w * v);
@@ -133,7 +145,7 @@ fn ground_cover(p: vec3<f32>, flat_n: vec3<f32>, up: vec3<f32>, frag_xy: vec2<f3
     // centimetres deep. It slides off what is steeper than about 50 degrees.
     if (cover.z > 0.0 && holds < 1.5) {
         let lies = cover.z * smoothstep(0.55, 0.8, dot(normalize(mix(flat_n, base.normal, 0.5)), up)) * open * (1.0 - 0.6 * trodden);
-        let white = smoothstep(0.0, 0.02, lies - 0.03 * rolls);
+        let white = smoothstep(0.0, 0.02, lies - 0.03 * rolls) * g_snow_kept;
         out.albedo = mix(out.albedo, SNOW_ALBEDO * (0.94 + 0.06 * rolls), white);
         out.normal = normalize(mix(out.normal, normalize(mix(base.normal, flat_n, 0.7)), white));
         out.roughness = mix(out.roughness, 0.75, white);

@@ -424,6 +424,29 @@ fn a_flake_shines_or_is_not_seen() {
     assert!((8..400).contains(&shine), "{shine} of {asked} flakes shine");
 }
 
+/// A FAR TREE IN THE SNOW IS A TREE: its card is white in part, more at its top than low down, white where a bough ends against the sky, and green
+/// between. (In the game the whole card was white, and the far forest one gray band.)
+#[test]
+#[cfg(feature = "native")]
+fn a_far_tree_is_snowed_on_in_part() {
+    use crate::renderer::shader_loader::wgsl_eval::{Evaluator, Value};
+    use crate::renderer::test_pictures::cut;
+    let cover = include_str!(concat!(env!("HUMANITY_REPO_ROOT"), "/assets/shaders/pbr/84-ground-cover.wgsl"));
+    let patterns = include_str!(concat!(env!("HUMANITY_REPO_ROOT"), "/assets/shaders/pbr/10-lighting-patterns.wgsl"));
+    let src = [cut(patterns, "const LATTICE_HASH_KX", "fn value_noise("), cut(patterns, "fn value_noise(", "\n}"), "\n}\n", cut(cover, "fn snow_on_card(", "// `v` turned")].concat();
+    let module = Evaluator::parse(&src).expect("the card's part parses");
+    let ev = Evaluator::new(&module);
+    let on = |x: f32, y: f32, above: f32| ev.call("snow_on_card", vec![Value::vec(&[x, y]), Value::F32(above)]).expect("it runs").floats().unwrap()[0];
+    let share = |low: f32| (0..1200).map(|n| on((n as f32 * 0.754_877_7).fract(), low + 0.3 * (n as f32 * 0.569_840_3).fract(), 1.0)).sum::<f32>() / 1200.0;
+    let (bottom, middle, top) = (share(0.1), share(0.35), share(0.65));
+    println!("white: {bottom:.2} low, {middle:.2} in the middle, {top:.2} at the top");
+    assert!(bottom < middle && middle < top && bottom > 0.05 && top < 0.85 && (0.25..0.65).contains(&middle), "{bottom} {middle} {top}");
+    assert!((0..20).all(|n| on(n as f32 * 0.05, 0.3, 0.0) == 1.0), "a bough's end against the sky bears snow");
+    // And the shader asks it, and lays no more than it says.
+    let main = include_str!(concat!(env!("HUMANITY_REPO_ROOT"), "/assets/shaders/pbr/90-fragment-main.wgsl"));
+    assert!(main.contains("g_snow_kept = snow_on_card(") && cover.contains("lies - 0.03 * rolls) * g_snow_kept;"));
+}
+
 /// The copy above takes the shader's own steps.
 #[test]
 fn the_shader_takes_the_same_steps() {

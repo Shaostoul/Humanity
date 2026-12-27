@@ -2351,8 +2351,13 @@ fn fs_terrain(in: VertexOutput) -> FragOut {
                     discard;
                 }
                 albedo = spr.rgb;
+                if (camera.ground_cover.z > 0.0) {
+                    let above = textureSampleLevel(tree_atlas_tex, albedo_sampler, tuv - vec2<f32>(0.0, min(0.025, 1.0 - v01) / 8.0), 0.0).a;
+                    g_snow_kept = snow_on_card(vec2<f32>(u01, v01), above * step(v01, 0.975));
+                }
             } else {
                 albedo = vec3<f32>(0.10, 0.16, 0.07);
+                g_snow_kept = 0.45;
             }
             roughness = 0.9;
             metallic = 0.0;
@@ -2672,6 +2677,8 @@ fn fs_terrain(in: VertexOutput) -> FragOut {
             let vc = canopy_card_shading(normal, camera.sun_direction.xyz, view_dir);
             sun_gate = sun_gate * vc.sun_gain;
             ao = vc.sky_frac;
+            // Many crowns in one: the share of snow a wood shows from afar, each patch a little its own.
+            g_snow_kept = select(0.45, clamp(0.4 + 1.6 * (canopy_card_shade(packed) - 1.0), 0.15, 0.65), is_canopy_card);
         }
         } // close the sprite-card / packed-color split (v0.961)
     }
