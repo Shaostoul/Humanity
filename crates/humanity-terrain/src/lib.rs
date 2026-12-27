@@ -74,6 +74,8 @@ mod street_details;
 /// Shrubs, ferns, tufts of grass and stones, and what lies on a town hall's green.
 #[cfg(feature = "native")]
 pub mod shrubs;
+#[cfg(feature = "native")]
+pub mod grounds;
 /// Landmarks as data (`data/landmarks`): first a kit for bridges on piers, trusses and pontoons.
 #[cfg(feature = "native")]
 pub mod landmarks;

@@ -23,14 +23,14 @@
     within: ["Kitsap County", "Washington", "United States"],
     hall: Some((
         design: "shore_hall",
-        lat: 47.643867,
-        lon: -122.695850,
-        faces_deg: 141.0,
+        lat: 47.643811,
+        lon: -122.696013,
+        faces_deg: 146.0,
         house_m: (30.0, 14.0),
         green_m: 22.0,
         map_at: (15.0, 5.8),
         map_m: 9.0,
-        why: "Silverdale is no city and has no town hall of its own. This is the open strip of its waterfront park, between the boat ramp and Washington Avenue, 14 m from the beach; the front looks down Dyes Inlet to Mount Rainier.",
+        why: "Silverdale is no city and has no town hall of its own. This is the open strip of its waterfront park, between the boat ramp and Washington Avenue, 12 m from the beach; the front looks past the park's own small house, down Dyes Inlet to Mount Rainier.",
     )),
     // Our own drawing of the town round the head of the inlet, no legal boundary.
     triangles: [

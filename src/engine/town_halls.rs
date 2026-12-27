@@ -21,14 +21,20 @@ use humanity_core::vertex::Vertex;
 use humanity_ship::door_panels::panel_placements;
 use humanity_ship::fibonacci::HomesteadMeshes;
 use humanity_ship::home_structure::{HomeStructure, OpenSpan, ShellCut};
+use humanity_ship::ship_looks::ShipLooks;
 use humanity_ship::wall_collision::{resolve, wall_segments_with_shell_cuts, WallSegment, PLAYER_RADIUS};
 use humanity_systems::construction::site::PlanetSite;
+use humanity_terrain::grounds::Grounds;
+use humanity_terrain::house_mesh::HouseMesh;
+use humanity_terrain::houses::Paint;
 use humanity_terrain::map_ground::MapSet;
 use humanity_terrain::town_map::{small_triangle, Layer, Shape, TownMap};
 use humanity_terrain::towns::{HallPlace, Town, TOWNS_DIR};
 
+use crate::engine::hall_lamps;
 use crate::engine::home_meshes::{make_parts, put_shell, shell_parts, MadeShell, ShellPart, HALL};
 use crate::engine::state::EngineState;
+use crate::renderer::light::RoomLight;
 use crate::renderer::RenderObject;
 
 /// The world the towns are on.
@@ -113,13 +119,15 @@ struct Standing {
     town: String,
     /// None: it could not be made, and is not tried again until you come from another town.
     built: Option<(Place, Vec<WallSegment>)>,
+    /// The light of its lamps, in its own metres.
+    lamps: Vec<RoomLight>,
     at: Instant,
 }
 
 /// What the thread hands over.
 struct Made {
     town: String,
-    built: Option<(Place, Vec<WallSegment>, MadeShell)>,
+    built: Option<(Place, Vec<WallSegment>, Vec<RoomLight>, MadeShell)>,
 }
 
 /// The towns, and the hall that stands (`EngineState::town_halls`).
@@ -190,6 +198,14 @@ pub(crate) fn frame(state: &mut EngineState, celestial: &mut Vec<RenderObject>, 
     }
 }
 
+/// The light of the lamps of the hall that stands, where it is drawn this frame.
+pub(crate) fn lamps(state: &EngineState) -> Vec<RoomLight> {
+    let Some((render_off, rot)) = state.planet_body_frame.as_ref().filter(|f| f.body == BODY).map(|f| (f.render_off, f.rot)) else { return Vec::new() };
+    let (Some((place, _)), Some(standing)) = (state.town_halls.built(BODY), state.town_halls.standing.as_ref()) else { return Vec::new() };
+    let (at, turn) = place.render_pose(render_off, rot);
+    hall_lamps::drawn(&standing.lamps, at, turn).collect()
+}
+
 /// Have the hall nearest to `here` made, if it is not the one that stands.
 fn ask(state: &mut EngineState, here: DVec3) {
     if state.town_halls.making.is_some() {
@@ -220,11 +236,11 @@ fn ask(state: &mut EngineState, here: DVec3) {
         let start = Instant::now();
         let built = towns.iter().find(|t| t.id == id).ok_or_else(|| "no such town".to_string()).and_then(|t| make(&data_dir, &set, t, sea_r));
         let built = match built {
-            Ok((place, walls, meshes, map)) => {
-                let parts = shell_parts(&meshes, false).into_iter().chain(map);
+            Ok((place, walls, meshes, more, lamps)) => {
+                let parts = shell_parts(&meshes, false).into_iter().chain(more);
                 let shell = make_parts(&device, None, parts);
                 log::info!("[Towns] the hall of {id} made ready in {:.0} ms", start.elapsed().as_secs_f64() * 1000.0);
-                Some((place, walls, shell))
+                Some((place, walls, lamps, shell))
             }
             Err(e) => {
                 log::warn!("[Towns] the hall of {id} does not stand: {e}");
@@ -240,15 +256,18 @@ fn ask(state: &mut EngineState, here: DVec3) {
 }
 
 fn put(state: &mut EngineState, made: Made) {
-    let built = made.built.map(|(place, walls, shell)| {
+    let mut lamps = Vec::new();
+    let built = made.built.map(|(place, walls, lit, shell)| {
         put_shell(state, HALL, shell);
+        lamps = lit;
         (place, walls)
     });
-    state.town_halls.standing = Some(Standing { town: made.town, built, at: Instant::now() });
+    state.town_halls.standing = Some(Standing { town: made.town, built, lamps, at: Instant::now() });
 }
 
-/// A hall made ready but for the graphics card: where it stands, what stops a body, its meshes and its floor's map.
-type Ready = (Place, Vec<WallSegment>, HomesteadMeshes, Vec<ShellPart<'static>>);
+/// A hall made ready but for the graphics card: where it stands, what stops a body, its meshes, its floor's map with its lamps,
+/// and their light.
+type Ready = (Place, Vec<WallSegment>, HomesteadMeshes, Vec<ShellPart<'static>>, Vec<RoomLight>);
 
 /// The hall of `town` on the ground of `set`, on a planet whose sea lies `sea_r` metres from its centre.
 fn make(data_dir: &Path, set: &MapSet, town: &Town, sea_r: f64) -> Result<Ready, String> {
@@ -261,8 +280,28 @@ fn make(data_dir: &Path, set: &MapSet, town: &Town, sea_r: f64) -> Result<Ready,
     };
     meshes.floors.push(plinth(house.width, house.depth));
     meshes.windows = panes(&house);
-    let map = TownMap::of(set, town).map_or_else(Vec::new, |map| map_parts(&map, hall));
-    Ok((Place::of(hall, sea_r + ground + FLOOR_UP_M), walls_of(&house), meshes, map))
+    let mut more = TownMap::of(set, town).map_or_else(Vec::new, |map| map_parts(&map, hall));
+    more.extend(hall_lamps::bodies(&house));
+    more.extend(grounds(data_dir, hall));
+    Ok((Place::of(hall, sea_r + ground + FLOOR_UP_M), walls_of(&house), meshes, more, hall_lamps::lights(&house)))
+}
+
+/// The paths, the beds and what grows on the green of `hall`, where its design has a file of them.
+fn grounds(data_dir: &Path, hall: &HallPlace) -> Vec<ShellPart<'static>> {
+    let (made, looks) = match (Grounds::load(data_dir, &hall.design), ShipLooks::load(data_dir)) {
+        (None, _) => return Vec::new(),
+        (Some(Ok(g)), Ok(looks)) => (g.meshes(-FLOOR_UP_M as f32), looks),
+        (Some(Err(e)), _) | (_, Err(e)) => {
+            log::warn!("[Towns] the green of {} stays bare: {e}", hall.design);
+            return Vec::new();
+        }
+    };
+    let part = |(paint, m): (Paint, HouseMesh)| {
+        let l = looks.of(&paint.look).painted([paint.colour.0, paint.colour.1, paint.colour.2]).as_group();
+        let look = (l.rgba, l.metallic, l.roughness, l.material_type, 0.0);
+        ShellPart { params2: l.params2, relief: l.relief, ..ShellPart::plain(m.vertices, m.indices, look) }
+    };
+    made.into_iter().map(part).collect()
 }
 
 /// The glass of a hall's windows. A home's walls only have the holes: on the ship each pane is drawn with the doors

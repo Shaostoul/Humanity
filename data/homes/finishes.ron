@@ -75,6 +75,7 @@
         (id: "solar_gable", name: "Solar tiles, two slopes", look: "solar_tiles", shape: Some("gable")),
         (id: "solar_shed", name: "Solar tiles, one slope", look: "solar_tiles", shape: Some("shed")),
         (id: "shingles", name: "Timber shingles, two slopes", look: "timber_shingles", shape: Some("gable")),
+        (id: "steel_gable", name: "Painted steel, two slopes", look: "standing_seam_steel", shape: Some("gable"), painted: true),
         (id: "steel_barrel", name: "Steel, curved", look: "standing_seam_steel", shape: Some("barrel")),
     ],
     fences: [

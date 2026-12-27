@@ -36,7 +36,7 @@ fn a_place_takes_the_buildings_metres_there_and_back() {
 fn every_towns_hall_is_made() {
     let set = humanity_terrain::map_ground::home_set().expect("the home packs ship");
     for (town, hall) in halls() {
-        let (_, walls, meshes, map) = make(&data(), &set, &town, SEA_R).unwrap_or_else(|e| panic!("{}: {e}", town.id));
+        let (_, walls, meshes, more, lamps) = make(&data(), &set, &town, SEA_R).unwrap_or_else(|e| panic!("{}: {e}", town.id));
         assert!(!walls.is_empty() && !meshes.material_walls.is_empty() && !meshes.trim.is_empty(), "{}", town.id);
         // A pane in every window, each with a face to either side that looks out of the pane.
         let house = design(&data(), &hall).unwrap();
@@ -47,7 +47,9 @@ fn every_towns_hall_is_made() {
             let p = [0, 1, 2].map(|k| Vec3::from(v[t[k] as usize].position));
             assert!((p[1] - p[0]).cross(p[2] - p[0]).normalize().dot(Vec3::from(v[t[0] as usize].normal)) > 0.99, "{}: a pane is inside out", town.id);
         }
-        assert_eq!(map.len(), 8, "{}: its map's seven layers, and the triangle it stands in", town.id);
+        let of_lamps = hall_lamps::bodies(&house).len();
+        assert!(of_lamps > 0 && !lamps.is_empty(), "{}: it has lamps", town.id);
+        assert_eq!(more.len(), 8 + of_lamps, "{}: its map's seven layers, the triangle it stands in, and its lamps", town.id);
         // A town whose file and building do not agree has none, and says why.
         let wider = Town { hall: Some(HallPlace { house_m: (hall.house_m.0 + 1.0, hall.house_m.1), ..hall }), ..town };
         assert!(make(&data(), &set, &wider, SEA_R).err().is_some_and(|e| e.contains("house_m")));
@@ -129,4 +131,19 @@ fn the_nearest_town_is_the_one_whose_hall_stands() {
     assert_eq!(id(hall.lat), Some(town.id.as_str()));
     assert_eq!(id(hall.lat + 0.015), Some("far"));
     assert_eq!(id(hall.lat - 1.0), None);
+}
+
+/// The green of the shore hall has its paths and beds, each in a look that is a row of the ship's file.
+#[test]
+fn the_green_is_planted() {
+    let (_, hall) = halls().into_iter().find(|h| h.1.design == "shore_hall").expect("a town has the shore hall");
+    let looks = ShipLooks::load(&data()).expect("looks.ron");
+    let g = Grounds::load(&data(), &hall.design).expect("it has a file").expect("which reads");
+    for paint in g.kinds.iter().map(|k| &k.paint).chain([&g.path, &g.soil]) {
+        assert_eq!(looks.of(&paint.look).material, paint.look);
+    }
+    // One mesh a paint: they are drawn each by itself.
+    let parts = grounds(&data(), &hall);
+    assert_eq!(parts.len(), g.kinds.len() + 2);
+    assert!(parts.iter().all(|p| !p.verts.is_empty() && !p.clear));
 }

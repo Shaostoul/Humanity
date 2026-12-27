@@ -1,5 +1,5 @@
 // THE SHORE HALL: a town hall for a town by the water (docs/design/towns-on-earth.md section 5). Timber boards, a low wide
-// shingle roof, and glass along the whole front, which looks over the green to the water.
+// roof of dark steel, and glass along the whole front, which looks over the green to the water.
 //
 //            the town's side (z 0)
 //      +-----------+----[door]----+-----------+
@@ -26,7 +26,7 @@
     // No flat lid over the whole of it: the roof below is its roof.
     open_roof: true,
     // Options of data/homes/finishes.ron.
-    finishes: {"flowers": "none", "roof": "shingles", "tint": "charcoal", "walls": "timber_boards"},
+    finishes: {"flowers": "none", "roof": "steel_gable", "tint": "charcoal", "walls": "timber_boards"},
     // Its own walls stand inside its edges, so the edges are open.
     open_shell: [
         (a: (0.0, 0.0), b: (30.0, 0.0), height: 0.0, material: 2),
@@ -109,7 +109,25 @@
         // The ceiling, and the roof on it: 2.6 m out over the deck, 1.2 m at the back and the ends.
         (a: (0.0, 0.0), b: (30.0, 11.6), top: 4.0, thickness: 0.25, label: Some("The hall's roof"), roof_eaves: Some((1.2, 1.2, 1.2, 2.6))),
     ],
-    lights: [],
+    // Warm bars on wires, 75 cm under the ceiling so that they light its boards too, and a lantern on both sides of each door.
+    lights: [
+        // The hall, round the map in its floor.
+        (type_id: "hung_bar", pos: (12.3, 3.0, 3.0), dir: (1.0, 0.0, 0.0)),
+        (type_id: "hung_bar", pos: (17.7, 3.0, 3.0), dir: (1.0, 0.0, 0.0)),
+        (type_id: "hung_bar", pos: (12.3, 3.0, 8.6), dir: (1.0, 0.0, 0.0)),
+        (type_id: "hung_bar", pos: (17.7, 3.0, 8.6), dir: (1.0, 0.0, 0.0)),
+        // The town desk, the meeting room, the council room.
+        (type_id: "hung_bar", pos: (2.8, 3.0, 8.4), dir: (1.0, 0.0, 0.0)),
+        (type_id: "hung_bar", pos: (6.8, 3.0, 8.4), dir: (1.0, 0.0, 0.0)),
+        (type_id: "hung_bar", pos: (4.8, 3.0, 2.8), dir: (1.0, 0.0, 0.0)),
+        (type_id: "hung_bar", pos: (25.2, 3.0, 3.0), dir: (1.0, 0.0, 0.0)),
+        (type_id: "hung_bar", pos: (25.2, 3.0, 8.6), dir: (1.0, 0.0, 0.0)),
+        // The doors: the town's side, and the deck.
+        (type_id: "warm_lamp", pos: (13.55, 2.1, -0.10), dir: (1.0, 0.0, 0.0), range: Some(7.0)),
+        (type_id: "warm_lamp", pos: (16.45, 2.1, -0.10), dir: (1.0, 0.0, 0.0), range: Some(7.0)),
+        (type_id: "warm_lamp", pos: (13.55, 2.1, 11.70), dir: (1.0, 0.0, 0.0), range: Some(7.0)),
+        (type_id: "warm_lamp", pos: (16.45, 2.1, 11.70), dir: (1.0, 0.0, 0.0), range: Some(7.0)),
+    ],
     zones: [
         (id: "town-floor", type_id: "town_hall", origin: (9.5, 0.0, 0.0), size: (11.0, 3.75, 11.6), label: "Town hall", room_type: Some("town_hall")),
         (id: "town-desk", type_id: "town_hall", origin: (0.0, 0.0, 5.4), size: (9.5, 3.75, 6.2), label: "Town desk", room_type: Some("town_hall")),
