@@ -1758,6 +1758,13 @@ fn fs_surface(in: VertexOutput) -> FragOut {
     if (film_mode > 0u && (dot(normal, view_dir) >= 0.0) == (film_mode == 1u)) {
         if (HAS_HOLES) { discard; }
     }
+    // Type 31: THE SURFACE OF DEEP SNOW (2026-12-26, engine/snow.rs) has none under a roof. (Here and not in the shared end,
+    // which the grass and every solid surface run too: those drop no pixel.)
+    if (material_type >= 30.5 && material_type < 31.5) {
+        if (under_a_roof(in.world_position, normalize(frag_up))) {
+            if (HAS_HOLES) { discard; }
+        }
+    }
     if ((material_type < 11.5 || is_film(material_type)) && out_alpha < 0.999 && dot(normal, view_dir) < 0.0) {
         normal = -normal;
     }

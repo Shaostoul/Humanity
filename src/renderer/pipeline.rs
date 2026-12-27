@@ -3240,11 +3240,11 @@ pub const OPAQUE_CLASS_ORDER: [ShaderClass; 5] =
     [ShaderClass::People, ShaderClass::Surface, ShaderClass::Vegetation, ShaderClass::Grass, ShaderClass::Terrain];
 
 /// Whether an opaque thing of this material type is a surface or a plant that leaves no dot out, whatever it shows: none of the kinds whose
-/// blocks in `fs_surface` and `fs_vegetation` come to a `discard` (the Sun, photographed leaves, a film; a card of leaves), held to the
+/// blocks in `fs_surface` and `fs_vegetation` come to a `discard` (the Sun, photographed leaves, a film, deep snow under a roof; a card of leaves), held to the
 /// shader by `nothing_the_grass_reaches_drops_a_pixel`. One that comes or goes (`RenderObject::fade`) leaves dots out too: the caller asks for that.
 pub fn is_solid(material_type: f32) -> bool {
     let has_holes = |kind: f32| (kind - 0.5..kind + 0.5).contains(&material_type);
-    matches!(shader_class(material_type), ShaderClass::Surface | ShaderClass::Vegetation) && ![17.0, 19.0, 21.0, 27.0].into_iter().any(has_holes)
+    matches!(shader_class(material_type), ShaderClass::Surface | ShaderClass::Vegetation) && ![17.0, 19.0, 21.0, 27.0, 31.0].into_iter().any(has_holes)
 }
 
 /// The class of a material, from its `material.params.z` type value, using
@@ -3584,6 +3584,7 @@ mod shadow_cutout_tests {
 
     /// NOT ONE PIXEL OF GRASS IS DROPPED (2026-12-25): nothing `fs_grass` reaches, however far down, discards, so the card can
     /// leave out a hidden blade before it is lit. Every other opaque entry does reach one, or this test sees nothing.
+    /// Seen red (2026-12-26) with the snow under a roof left out in the shared end: "a function the grass reaches drops pixels", "frag_tail"
     #[test]
     fn nothing_the_grass_reaches_drops_a_pixel() {
         let code = code_only(assembled_pbr_source());
@@ -3647,7 +3648,7 @@ mod shadow_cutout_tests {
             }
         }
         kinds.dedup();
-        assert_eq!(kinds, [19, 17], "the kinds that drop pixels, as they stand in the entry");
+        assert_eq!(kinds, [19, 17, 31], "the kinds that drop pixels, as they stand in the entry");
         // Cloth and hair have an entry of their own, `fs_people`, which leaves hair's holes out.
         assert!([25.0, 26.0, 27.0].into_iter().all(|kind| !super::is_solid(kind)), "people, and a film");
         for kind in [0.0, 1.0, 4.0, 11.0, 18.0, 20.0, 22.0, 24.0, 28.0, 29.0, 30.0] {

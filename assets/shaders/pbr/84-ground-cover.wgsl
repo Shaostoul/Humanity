@@ -51,11 +51,6 @@ fn drop_rings(at: vec2<f32>, clock: f32) -> vec2<f32> {
     return lean * DROP_STEEP;
 }
 
-// The surface of snow that lies deep: humanity-engine's engine/snow.rs, MATERIAL_TYPE_SNOW.
-fn is_lying_snow(material_type: f32) -> bool {
-    return material_type >= 30.5 && material_type < 31.5;
-}
-
 // Something closed stands over `p`.
 fn under_a_roof(p: vec3<f32>, up: vec3<f32>) -> bool {
     return HAS_SHADOW_ATLAS && shadow_table[1].x > 0.5 && open_over(p + up * 0.3) < 0.5;
