@@ -16,7 +16,8 @@ pub struct HalfUp {
 pub const FORMAT: wgpu::TextureFormat = wgpu::TextureFormat::Rgba16Float;
 
 impl HalfUp {
-    /// `format`: the whole picture's. `hides`: it takes away what is behind it as well as adding its light.
+    /// `format`: the whole picture's. `hides`: it takes away what is behind it as well as adding its light. If not, its fourth number is
+    /// added too (the aurora says there how much of the light is its own, pbr/95-emission-pass.wgsl).
     pub fn new(device: &wgpu::Device, format: wgpu::TextureFormat, hides: bool) -> Self {
         let module = device.create_shader_module(wgpu::ShaderModuleDescriptor {
             label: Some("Half up"),
@@ -42,7 +43,7 @@ impl HalfUp {
                 module: &module,
                 entry_point: Some("fs"),
                 compilation_options: Default::default(),
-                targets: &[Some(wgpu::ColorTargetState { format, blend: Some(wgpu::BlendState { color: part(behind), alpha: part(wgpu::BlendFactor::One) }), write_mask: wgpu::ColorWrites::COLOR })],
+                targets: &[Some(wgpu::ColorTargetState { format, blend: Some(wgpu::BlendState { color: part(behind), alpha: part(wgpu::BlendFactor::One) }), write_mask: if hides { wgpu::ColorWrites::COLOR } else { wgpu::ColorWrites::ALL } })],
             }),
             primitive: Default::default(),
             depth_stencil: None,

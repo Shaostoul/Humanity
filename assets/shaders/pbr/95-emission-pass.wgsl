@@ -72,7 +72,7 @@ struct EmissionPassUniforms {
     // How strong the aurora is now, how folded, how rayed, and its light (renderer/aurora.rs).
     how: vec4<f32>,
     // Its ring and its curtains (renderer/aurora.rs `Now`): how far from the magnetic pole, radians, how long on a calm night and how far
-    // apart, km, how high; then how much pink and red.
+    // apart, km, how high; then how much pink and red, and how much of its color stays for an eye used to the night.
     ring: vec4<f32>,
     rich: vec4<f32>,
 }
@@ -82,6 +82,13 @@ struct EmissionPassUniforms {
 // and a global an entry point does not use is not part of its interface.
 @group(1) @binding(1) var<uniform> emission_u: EmissionPassUniforms;
 @group(1) @binding(2) var emission_depth: texture_depth_2d;
+
+// WHAT KEEPS ITS COLOR AT NIGHT (2026-12-27). An eye in the dark sees next to no color (present.wgsl `by_night`), and the lights came out gray.
+// So the picture's fourth number says how much of this pixel's light is theirs: that light times this. Everything else keeps a number from 0
+// to 1 there, how much of the pixel is something other than stars, so it is counted up from 1 where something stands behind them and down
+// from 0 where only the sky does: held to 0 to 1 it says what it said. What is drawn over them afterwards, a house, a roof, the air, takes
+// it away as it takes away their light. LOCKSTEP: present.wgsl.
+const KEEPS_COLOR_BY: f32 = 1024.0;
 
 @fragment
 fn fs_emission_pass(in: CloudScreenVsOut) -> @location(0) vec4<f32> {
@@ -147,7 +154,7 @@ fn fs_emission_pass(in: CloudScreenVsOut) -> @location(0) vec4<f32> {
         discard; // no aurora on this ray: the target is left exactly as it was
     }
     // A SHOULDER, NOT A CLIP (operator, 2026-09-24: "the harsh edges for the
-    // different shades of green/orange look weird"). 1 - exp(-x) is linear for
+    // different shades of green/orange look weird"). `aurora_shown` is linear for
     // faint light and rolls a bright fold off smoothly toward white-green
     // instead of clipping one channel while the others keep rising.
     // NOT DITHERED HERE any more (HDR scene target, increment 4, 2026-09-27):
@@ -157,7 +164,9 @@ fn fs_emission_pass(in: CloudScreenVsOut) -> @location(0) vec4<f32> {
     // the aurora's share of it. The strengths in data/ were chosen by how the
     // shoulder shows them, so the shown value goes back through the tone
     // curve, and that is how a dark-adapted eye sees it. In nits it fades beside a Moon, a lamp or a day.
-    let au = light_out(tone_curve_inverse(vec3<f32>(1.0) - exp(-au_raw)) * emission_u.layer.z);
-    // ADDITIVE (the pipeline blends One/One on colour and leaves alpha alone).
-    return vec4<f32>(au, 0.0);
+    let au = light_out(tone_curve_inverse(aurora_shown(au_raw)) * emission_u.layer.z);
+    let mark = min(dot(au, vec3<f32>(0.2126, 0.7152, 0.0722)) * emission_u.rich.z * KEEPS_COLOR_BY, 6.0e4);
+    let behind = d_raw > 0.0 || (d2 < rp * rp && tca > 0.0);
+    // ADDITIVE (half_up.rs brings it up with One/One).
+    return vec4<f32>(au, select(-mark, mark, behind));
 }

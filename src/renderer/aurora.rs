@@ -8,7 +8,7 @@ use serde::Deserialize;
 
 const DAY_S: f64 = 86_400.0;
 /// The Earth's radius, km: the curtains of every planet are worked out as large as Earth's.
-const BODY_KM: f32 = 6371.0;
+pub const BODY_KM: f32 = 6371.0;
 
 /// One set of numbers.
 #[derive(Debug, Clone, Copy, PartialEq, Deserialize)]
@@ -33,6 +33,10 @@ pub struct AuroraLook {
     /// How much pink and violet lies along their lower edge, and how much red on top, 1 as real.
     pub pink: f32,
     pub red: f32,
+    /// How bright it is at least for an eye far out in space, 1 as bright as on a dark night, 0 no brighter than its own light is there.
+    pub from_space: f32,
+    /// How much of its color stays for an eye used to the night, 0 no more than of anything else's to 1.
+    pub keeps_color: f32,
 }
 
 /// `aurora` in the file.
@@ -46,13 +50,26 @@ pub struct Aurora {
 }
 
 /// Which look is used now, as the shader is told: strength, folds, rays, light; how far the ring is from the pole, radians, how long it is on
-/// a calm night and how far apart its curtains hang, km, and how high they are grown; pink and red; the seconds it moves by.
+/// a calm night and how far apart its curtains hang, km, and how high they are grown; pink, red and how much of its color stays; the seconds it moves by.
 #[derive(Debug, Clone, Copy, PartialEq, Default)]
 pub struct Now {
     pub how: [f32; 4],
     pub ring: [f32; 4],
     pub rich: [f32; 4],
     pub seconds: f32,
+    /// `AuroraLook::from_space`.
+    pub from_space: f32,
+}
+
+/// From how many km up on it counts as seen from space, and where in full.
+const SPACE_KM: (f32, f32) = (1_000.0, 8_000.0);
+
+impl Now {
+    /// How bright to draw it for an eye `km_up` over the ground, when its own light is `by_light` at this exposure. Beside a sunlit planet that is
+    /// next to nothing: from a ship, whose eye is used to the day side, no aurora would ever be seen.
+    pub fn brightness(&self, by_light: f32, km_up: f32) -> f32 {
+        by_light.max(self.from_space * eased((km_up - SPACE_KM.0) / (SPACE_KM.1 - SPACE_KM.0)))
+    }
 }
 
 impl Aurora {
@@ -73,8 +90,9 @@ impl Aurora {
         Now {
             how: [strong, l.folds.clamp(0.0, 1.3), l.rays.clamp(0.0, 1.0), l.light.max(0.0)],
             ring: [l.ring_rad(strong), std::f32::consts::TAU * BODY_KM * l.ring_rad(l.calm).sin(), l.apart_km.max(5.0), l.grown.max(0.1)],
-            rich: [l.pink.max(0.0), l.red.max(0.0), 0.0, 0.0],
+            rich: [l.pink.max(0.0), l.red.max(0.0), l.keeps_color.clamp(0.0, 1.0), 0.0],
             seconds: s.min(2.0 * DAY_S - s) as f32,
+            from_space: l.from_space.clamp(0.0, 2.0),
         }
     }
 

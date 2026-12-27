@@ -461,12 +461,16 @@ the places where it crosses one (`assets/shaders/pbr/31-aurora.wgsl`, our own me
   Because the number is the same all along a field line, a curtain hangs straight however it
   folds. The first try bent the place itself and leaned it afterwards, and the folds came out as
   torn petals.
-- **What a ray passes through is added up, not searched for.** A ray goes along in steps, the longer
-  the farther the nearest curtain is, 192 at most and about half as many from the ground. Between two
-  looks the number runs from one value to the next, and the part of the step inside each curtain
-  follows exactly: faint face on, bright along a fold, at most 4.5 times. A curtain is 350 m thick,
-  or two thirds of a pixel; and where the ray bends too much between two looks to be followed, it
-  counts as just so much thicker that it cannot slip through. (Until the night of 2026-12-26 each
+- **What a ray passes through is added up, not searched for.** Every ray looks at the same distances from
+  the eye, 3.3 km apart near it and 14 km apart from 2,400 km on, and leaves out those where no curtain
+  can be: some 70 looks on average, 288 at most. Between two looks the number follows a curve through
+  the looks before and after, cut into six parts, and the part of each inside each curtain is worked out
+  exactly: faint face on, bright along a fold, at most 4.5 times. A curtain is 350 m thick, or two
+  thirds of a pixel; and where the ray bends much between two looks it counts as somewhat thicker, so
+  that it cannot slip through. (Until 2026-12-27 each ray took steps by how near the next curtain was,
+  and a straight line between two looks. So two pixels side by side saw other places of the same
+  curtain, and a curtain seen along itself was woven with fine teeth. One set of distances for all
+  took the grain there from 7.6 % to 0.2 %, at no more looks. Until the night of 2026-12-26 each
   crossing was searched for. That was as dear, and lost some: black specks where one looks along a
   curtain, and teeth where a ray runs along one for hundreds of km, as from 300 km up. The far
   light's number, the looks and the steps were set by a copy of the shader in a script, beside a
@@ -475,6 +479,17 @@ the places where it crosses one (`assets/shaders/pbr/31-aurora.wgsl`, our own me
   are long; red above 150 km; a violet hem in a storm. A broad hem lifts the foot of the green, because
   the two together are white. Rays run along the curtain only (2.6, 9 and
   46 km wide, melted into their average where a pixel is wider). A faint even glow lies round them.
+- **On the screen.** All of a fold's color rolls off at once (`aurora_shown`), so a bright one stays
+  green; until 2026-12-27 each color did by itself, and 100 km up in a storm all was white.
+- **At night they keep their color** (2026-12-27). To an eye used to the dark all faint things are nearly
+  gray (lighting.md 2.10), and so were the lights. `keeps_color` says how much of theirs stays: 0.9
+  in the show, 0 in the real set, where it is cameras that see them green. The pass writes how much of
+  a pixel's light is theirs into the picture's fourth number, and `present.wgsl` (`keeps_color`) leaves
+  that share its color. What is drawn over them later takes the mark away with their light. Not the
+  clouds of the screen pass, which write no fourth number: a thick one may show a little of the
+  curtain's color behind it. Their light on snow and sea has no mark either and stays grayer.
+- **From the ship.** Its own light is nothing beside a sunlit planet. `from_space` is how bright the
+  ring is at least for an eye over 1,000 km up, in full from 8,000: 0.7 in the show, 0 in the real set.
 - **From afar** (a pixel over 6 to 20 km wide) the curtains give way to the ring's average, which a
   test holds to what they send one by one. It goes by how far apart they are, and has their own
   heights and colors, so that a ring with other numbers is as bright from the ship as from below.

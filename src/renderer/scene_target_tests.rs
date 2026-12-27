@@ -448,6 +448,54 @@ fn colours_fade_in_the_dark() {
     assert!((stars[0][1] - as_it_is[0][1]).abs() < 12.0, "white is as bright: {:?}", stars[0]);
 }
 
+/// THE NORTHERN LIGHTS KEEP THEIR COLOR (2026-12-27, `keeps_color` in data/environment/region_kinds.ron) on a real device: by starlight a green
+/// curtain is green, over the sky and over the ground, where a wall as green and as bright beside it has only the tint. Without the lights'
+/// mark every number is what it was, and by a lamp the mark changes nothing.
+#[cfg(feature = "native")]
+#[test]
+fn northern_lights_keep_their_color_at_night() {
+    let Some(gpu) = device() else {
+        println!("no GPU adapter; skipping the northern lights' color test");
+        return;
+    };
+    let (device, queue) = (&gpu.device, &gpu.queue);
+    let mut present = PresentPass::new(device, wgpu::TextureFormat::Rgba8Unorm);
+    present.set_dither(queue, false);
+    let green = [0.05f32, 0.264, 0.05];
+    let mark = 0.9 * 1024.0 * (0.2126 * green[0] + 0.7152 * green[1] + 0.0722 * green[2]);
+    // Over the sky, over the ground, and seen through a pane that keeps half of all light back; then a wall, a thin haze and the bare sky.
+    let light = |by: f32, a: f32| [green[0] * by, green[1] * by, green[2] * by, a];
+    let scene = SceneTarget::new(device, &present, 6, 1);
+    upload_f16(queue, &scene, &[light(1.0, -mark), light(1.0, 1.0 + mark), light(0.5, 0.5 - 0.5 * mark), light(1.0, 1.0), light(1.0, 0.5), light(1.0, 0.0)], 6, 1);
+    let mut seen_at = |nits: f32| {
+        present.set_seen(queue, Seen { night: [0.9, 1.0, 1.3, nits / 0.2 * nits], own: [0.0, 0.0, 0.0, nits / 0.2], ..Seen::PLAIN });
+        let got = present_and_read(device, queue, &present, &scene, wgpu::TextureFormat::Rgba8Unorm);
+        [0, 1, 2, 3, 4, 5].map(|i| [0, 1, 2].map(|k| got[i * 4 + k]))
+    };
+    let (lit, stars) = (seen_at(10.0), seen_at(0.001));
+    let times = |c: [u8; 3]| {
+        let l = c.map(|v| super::super::tone_curve::tone_curve_inverse(f32::from(v.max(1)) / 255.0));
+        l[1] / l[0]
+    };
+    for (i, what) in ["the sky", "the ground", "a pane"].iter().enumerate() {
+        assert!(times(stars[i]) > 3.4, "the lights over {what} have lost their green: {:?}", stars[i]);
+    }
+    for i in 3..6 {
+        assert!(times(stars[i]) < 1.5, "{i} is no light of theirs and is green all the same: {:?}", stars[i]);
+        assert_eq!(stars[i], stars[3]);
+        assert_eq!(lit[i], lit[0], "by a lamp the mark counts");
+    }
+    // What the emission pass writes and what is read here are one.
+    let by = "const KEEPS_COLOR_BY: f32 = 1024.0;";
+    for (name, text) in [("present.wgsl", PRESENT), ("95-emission-pass.wgsl", EMISSION)] {
+        assert!(text.contains(by), "{name} counts the mark otherwise");
+    }
+}
+#[cfg(feature = "native")]
+const PRESENT: &str = include_str!(concat!(env!("HUMANITY_REPO_ROOT"), "/assets/shaders/present.wgsl"));
+#[cfg(feature = "native")]
+const EMISSION: &str = include_str!(concat!(env!("HUMANITY_REPO_ROOT"), "/assets/shaders/pbr/95-emission-pass.wgsl"));
+
 /// WHAT HAS A LAMP OF ITS OWN KEEPS ITS COLOUR (2026-12-23, renderer/eye_white.rs) on a real device: an eye used to amber street
 /// light sees a page under it as nearly white and a green thing under it greener, but a white window eight times
 /// as bright as that page is white, not blue; and an amber one that bright is the page's colour.

@@ -1,8 +1,8 @@
 // ── THE AURORA ── (2026-12-26, src/renderer/aurora.rs, docs/design/atmosphere-and-sky.md 2.7)
 // Thin curtains that hang along the lines of the planet's magnetic field, in a ring round each pole: a sharp green lower edge near
-// 100 km, violet under it in a storm, rays that reach up, red above 150 km. A line of sight goes along in steps, long far
-// from a curtain and short near one, and what it passes through of each curtain between two looks is added up exactly: more, the flatter it
-// meets it. So a curtain is as thin as it is, seen face on faint and along its folds bright, at some ninety looks a pixel; and where the looks
+// 100 km, violet under it in a storm, rays that reach up, red above 150 km. A line of sight goes along in steps, and what it
+// passes through of each curtain between two looks is added up, along a curve through the looks before and after: more, the flatter it
+// meets it. So a curtain is as thin as it is, seen face on faint and along its folds bright, at some seventy looks a pixel; and where the looks
 // are too far apart to follow its folds, it counts as just so much thicker that none can be missed.
 //
 // Which curtain a place is on (`AuroraAt::sheet`, a whole number on one) comes from where its field line meets the lower edge: the ring's
@@ -16,8 +16,14 @@
 // The method is our own. O. S. Lawlor's published one steps through a baked map of the curtains by a baked map of the distance to them; here
 // both are worked out, so that they move and fold and take no memory.
 
-/// How often a line of sight looks at most: half of them do from the ground, nearly all where it runs along the curtains for two thousand km.
-const AURORA_LOOKS: i32 = 192;
+/// How often a line of sight looks at most: some fifty times from the ground, two hundred where it runs along the curtains for two thousand km.
+const AURORA_LOOKS: i32 = 288;
+/// How far apart two looks are at the eye, km, how much farther with every km away from it, and at most.
+const AURORA_STEP_KM: f32 = 3.3;
+const AURORA_STEP_GROWS: f32 = 0.0045;
+const AURORA_STEP_MOST_KM: f32 = 14.0;
+/// Into how many parts the way between two looks is cut, to follow a curtain's bend.
+const AURORA_PARTS: i32 = 6;
 /// How far from the middle of the ring its light may reach: so many curtains, and all three bends and the lean of its lines, km.
 const AURORA_REACH_SHEETS: f32 = 3.0;
 const AURORA_REACH_KM: f32 = 250.0;
@@ -35,6 +41,8 @@ const AURORA_THICK_PX: f32 = 0.6;
 const AURORA_MOST: f32 = 4.5;
 /// And over how many km that is counted.
 const AURORA_FORGETS_KM: f32 = 25.0;
+/// How far the brightest light goes to white, 0 not at all to 1 as far as a film does that is full.
+const AURORA_WHITENS: f32 = 0.2;
 
 struct AuroraLook {
     // How far the ring is from the pole's axis and how far apart its curtains are, km.
@@ -161,76 +169,147 @@ fn aurora_lit(p: vec3<f32>, here: AuroraAt, sheet: f32, much: f32, px: f32, l: A
         * (0.35 + 0.9 * smoothstep(0.25, 0.8, aurora_round(turn, round(l.about / 420.0), l.time * 0.002, i32(sheet) * 7 + 4)));
     return aurora_glow(here.high, turn, i32(sheet), px, l) * (shown * much * 0.34 * aurora_night(p, l));
 }
-// The aurora along a line of sight from `a` to `b`, km from `o`, all in the ring's own directions; `pix` a pixel's angle.
+// THE LOOKS. All lines of sight look at the same distances from the eye, numbered: close together near it, `AURORA_STEP_MOST_KM` apart far away.
+// So two pixels side by side see the same places of a curtain, and what lies between two looks is the same for both. (Until 2026-12-27 each
+// line went by how near the next curtain was, and the light was woven with fine teeth wherever one looks along a curtain.)
+const AURORA_EVEN_KM: f32 = (AURORA_STEP_MOST_KM - AURORA_STEP_KM) / AURORA_STEP_GROWS;
+fn aurora_number(km: f32) -> f32 {
+    let near = log(1.0 + AURORA_STEP_GROWS * min(km, AURORA_EVEN_KM) / AURORA_STEP_KM) / AURORA_STEP_GROWS;
+    return near + max(km - AURORA_EVEN_KM, 0.0) / AURORA_STEP_MOST_KM;
+}
+fn aurora_distance(number: f32) -> f32 {
+    let even = log(AURORA_STEP_MOST_KM / AURORA_STEP_KM) / AURORA_STEP_GROWS;
+    return AURORA_STEP_KM / AURORA_STEP_GROWS * (exp(AURORA_STEP_GROWS * min(number, even)) - 1.0) + max(number - even, 0.0) * AURORA_STEP_MOST_KM;
+}
+// The number of the look after `number`, which was so far from the eye and saw this: the next one, or where nothing hangs one farther on.
+fn aurora_after(number: f32, km: f32, sheet: f32, most: f32, l: AuroraLook) -> f32 {
+    let off = abs(sheet - clamp(round(sheet), -most, most));
+    let step = min(AURORA_STEP_KM + AURORA_STEP_GROWS * km, AURORA_STEP_MOST_KM);
+    return number + 1.0 + floor((max(off - 0.5, 0.0) * l.apart * 0.35 + max(off - 3.0, 0.0) * 30.0) / step);
+}
+
+// The aurora along a line of sight from `a` to `b`, km from the eye, all in the ring's own directions; `pix` a pixel's angle.
 fn aurora_along(eye: vec3<f32>, d: vec3<f32>, a: f32, b: f32, pix: f32, l: AuroraLook) -> vec3<f32> {
     let o = eye + d * a;
     let len = b - a;
     let most = floor(1.3 + 1.6 * l.strong);
     var sum = vec3<f32>(0.0);
-    var t = 0.0;
-    var at = aurora_at(o, l);
-    // The look before that, and how much curtain the line has just passed through.
-    var t_was = -1.0;
-    var s_was = at.sheet;
+    // Four looks in a row: the two that a part of the line lies between, the one before and the one after.
+    var number = floor(aurora_number(a) + 1.0e-3);
+    var t0 = -1.0;
+    var t1 = 0.0;
+    var at1 = aurora_at(o, l);
+    var s0 = at1.sheet;
+    number = aurora_after(number, a, at1.sheet, most, l);
+    var t2 = clamp(aurora_distance(number) - a, 1.0e-3, len);
+    var at2 = aurora_at(o + d * t2, l);
+    // How much curtain the line has just passed through.
     var passed = 0.0;
     for (var i = 0; i < AURORA_LOOKS; i = i + 1) {
-        if (t >= len) {
-            break;
+        let last = t2 >= len;
+        var t3 = t2;
+        var at3 = at2;
+        if (!last) {
+            number = aurora_after(number, a + t2, at2.sheet, most, l);
+            t3 = clamp(aurora_distance(number) - a, t2 + 1.0e-3, len);
+            at3 = aurora_at(o + d * t3, l);
         }
-        let px = (a + t) * pix;
-        // As far as the nearest curtain lets it; and so far that the looks last to the end, the nearer to the eye the closer together.
-        let off = abs(at.sheet - clamp(round(at.sheet), -most, most));
-        var step = clamp(off * l.apart * 0.3, max(1.7, px), 45.0) + max(off - 3.0, 0.0) * 30.0;
-        let left = f32(AURORA_LOOKS - i);
-        let from_here = a + t + 150.0;
-        step = max(step, from_here * (exp(log((b + 150.0) / from_here) / left) - 1.0) * mix(0.2, 1.0, f32(i) / f32(AURORA_LOOKS)));
-        step = min(step, len - t);
-        let t1 = t + step;
-        let next = aurora_at(o + d * t1, l);
-        let s0 = at.sheet;
-        let s1 = next.sheet;
+        let step = t2 - t1;
+        let s1 = at1.sheet;
+        let s2 = at2.sheet;
+        let ds = s2 - s1;
+        let px = (a + t1) * pix;
         // Curtains finer than the pixels melt into the light of the whole ring.
         let far = smoothstep(6.0, 20.0, px);
         if (far < 1.0) {
-            // How far the line bends away from straight between two looks says how thick a curtain has to be not to slip through.
-            let ds = s1 - s0;
-            let bow = select(0.0, abs(ds / step - (s0 - s_was) / (t - t_was)) / (step + t - t_was), i > 0);
-            let wide = 2.2 * max(max(AURORA_THICK_KM, AURORA_THICK_PX * px) / l.apart, 0.25 * bow * step * step);
-            let last = min(floor(max(s0, s1) + wide), most);
-            for (var sheet = max(ceil(min(s0, s1) - wide), -most); sheet <= last; sheet = sheet + 1.0) {
-                // The part of the step that lies in it, a curtain being dense in the middle and thin at its faces.
-                let u = clamp((0.5 * (s0 + s1) - sheet) / (2.0 * wide) + 0.5, 0.0, 1.0);
-                let part = select(3.0 * u * (1.0 - u) / wide,
-                    (smoothstep(-wide, wide, s1 - sheet) - smoothstep(-wide, wide, s0 - sheet)) / select(ds, 1.0, ds == 0.0), abs(ds) > 0.02 * wide);
-                let much = part * step / l.apart;
+            // How it bends between the two: a cubic through both, as steep at each as the parabola through its three looks is there (Catmull-Rom).
+            let e = ds / step;
+            var m1 = ds;
+            if (i > 0) {
+                m1 = ((s1 - s0) / (t1 - t0) * step + e * (t1 - t0)) / (t2 - t0) * step;
+            }
+            var m2 = ds;
+            if (!last) {
+                m2 = (e * (t3 - t2) + (at3.sheet - s2) / (t3 - t2) * step) / (t3 - t1) * step;
+            }
+            // Where that is in doubt a curtain counts as somewhat thicker, so that none can be missed.
+            let bow = max(abs(m1 - ds), abs(m2 - ds));
+            let wide = 2.2 * max(max(AURORA_THICK_KM, AURORA_THICK_PX * px) / l.apart, 0.06 * bow);
+            var s = array<f32, 7>();
+            var lo = min(s1, s2);
+            var hi = max(s1, s2);
+            for (var j = 0; j <= AURORA_PARTS; j = j + 1) {
+                let v = f32(j) / f32(AURORA_PARTS);
+                let w = v * v * (3.0 - 2.0 * v);
+                s[j] = s1 + ds * w + v * (1.0 - v) * ((1.0 - v) * m1 - v * m2);
+                lo = min(lo, s[j]);
+                hi = max(hi, s[j]);
+            }
+            // How far the line goes along the curtains between the two, km.
+            let went = at2.bent - at1.bent;
+            let along = sqrt(max(dot(went, went) - ds * ds * l.apart * l.apart, 0.0));
+            let end = min(floor(hi + wide), most);
+            for (var sheet = max(ceil(lo - wide), -most); sheet <= end; sheet = sheet + 1.0) {
+                // The parts of the step that lie in it, a curtain being dense in the middle and thin at its faces; and round where, and how far.
+                var part = 0.0;
+                var middle = 0.0;
+                var spread = 0.0;
+                for (var j = 0; j < AURORA_PARTS; j = j + 1) {
+                    let begins = s[j] - sheet;
+                    let ends = s[j + 1] - sheet;
+                    let u = clamp((begins + ends) / (4.0 * wide) + 0.5, 0.0, 1.0);
+                    let turns = ends - begins;
+                    let has = select(3.0 * u * (1.0 - u) / wide,
+                        (smoothstep(-wide, wide, ends) - smoothstep(-wide, wide, begins)) / select(turns, 1.0, turns == 0.0), abs(turns) > 0.02 * wide);
+                    let v = (f32(j) + 0.5) / f32(AURORA_PARTS);
+                    part = part + has;
+                    middle = middle + has * v;
+                    spread = spread + has * v * v;
+                }
+                let much = part / f32(AURORA_PARTS) * step / l.apart;
                 if (much < 1.0e-4) {
                     continue;
                 }
+                middle = middle / part;
+                spread = sqrt(max(spread / part - middle * middle, 0.0) + 1.0 / f32(12 * AURORA_PARTS * AURORA_PARTS));
                 // A curtain seen along itself for long is no more than `AURORA_MOST` times as bright as one seen face on.
                 let shows = AURORA_MOST * (exp(-passed / AURORA_MOST) - exp(-(passed + much) / AURORA_MOST));
                 passed = passed + much;
-                let v = select(0.5, clamp((sheet - s0) / select(ds, 1.0, ds == 0.0), 0.0, 1.0), abs(ds) > 1.0e-6);
-                let p = o + d * (t + v * step);
-                sum = sum + aurora_lit(p, aurora_at(p, l), sheet, shows, px, l) * (1.0 - far);
+                let p = o + d * (t1 + middle * step);
+                // Rays finer than the way along it that this stands for are their average, too.
+                let blur = max(px, 0.87 * along * min(spread, 0.289));
+                sum = sum + aurora_lit(p, aurora_at(p, l), sheet, shows, blur, l) * (1.0 - far);
             }
             passed = passed * exp(-step / AURORA_FORGETS_KM);
         }
         // The faint glow round them, and what they are from afar.
-        let mid_s = 0.5 * (s0 + s1);
-        let mid_high = 0.5 * (at.high + next.high);
-        let night = aurora_night(o + d * (t + 0.5 * step), l);
+        let mid_s = 0.5 * (s1 + s2);
+        let mid_high = 0.5 * (at1.high + at2.high);
+        let night = aurora_night(o + d * (t1 + 0.5 * step), l);
         sum = sum + vec3<f32>(0.1, 0.8, 0.36) * (exp(-0.16 * mid_s * mid_s) * smoothstep(96.0, 112.0, mid_high)
             * exp(-max(mid_high - 112.0, 0.0) / 38.0) * (1.0 - smoothstep(270.0, AURORA_TOP_KM, mid_high)) * step * 0.00022 * (0.5 + l.strong) * night);
         if (far > 0.0) {
-            let u = (0.5 * (at.straight + next.straight) - l.ring) / (l.apart * (1.15 + 0.9 * l.strong));
-            sum = sum + aurora_glow_far(mid_high, l) * (exp(-u * u) * step * far * (AURORA_FAR / l.apart) * aurora_across(o + d * (t + 0.5 * step), d) * night);
+            let u = (0.5 * (at1.straight + at2.straight) - l.ring) / (l.apart * (1.15 + 0.9 * l.strong));
+            sum = sum + aurora_glow_far(mid_high, l) * (exp(-u * u) * step * far * (AURORA_FAR / l.apart) * aurora_across(o + d * (t1 + 0.5 * step), d) * night);
         }
-        t_was = t;
-        s_was = s0;
-        t = t1;
-        at = next;
+        if (last) {
+            break;
+        }
+        t0 = t1;
+        s0 = s1;
+        t1 = t2;
+        at1 = at2;
+        t2 = t3;
+        at2 = at3;
     }
     return sum * (0.45 + 0.85 * l.strong);
+}
+
+// What of its light is shown on the screen, 0 to 1 in each color. A bright fold rolls off softly, all of its color at once, so that green stays
+// green and pink pink. (Until 2026-12-27 each of the three colors did by itself, and inside a storm everything near the eye was white.)
+fn aurora_shown(light: vec3<f32>) -> vec3<f32> {
+    let most = max(max(light.r, light.g), max(light.b, 1.0e-6));
+    return mix(light * ((1.0 - exp(-most)) / most), vec3<f32>(1.0) - exp(-light), AURORA_WHITENS);
 }
 
 // Its light on the clouds, the snow and the sea under it, where a line of sight ends: as from a glowing band 110 km up, thrown back by something
