@@ -333,7 +333,8 @@ A strip of hair stood where it was combed, as part of the skull. Files: `crates/
   the hair and the smoothing from frame to frame needed nothing new.
 - **Who**: everybody with a mesh of their own (the nearest sixteen, and you in a mirror). Hair shorter than 7 cm stands still.
 - **In a tram** the air goes along, and so does the hair (`carried`; loose cloth the same way, 2026-12-26): it hangs as it does on
-  the square. On a planet, where the ground goes by under a body that stays put, neither trails behind a walk yet.
+  the square. On a planet, where the ground goes by under a body that stays put, both trail behind a walk as they do aboard: hair, cloth
+  and planted feet are given the same way the ground or the tram's floor went (`took` in `draw_people`, 2026-12-26).
 
 Not yet: wind, a hand that strokes it, and hair that catches on a collar.
 

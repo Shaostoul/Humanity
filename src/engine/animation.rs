@@ -998,11 +998,12 @@ pub(crate) fn body_rotation(up: Vec3, facing: f32) -> Quat {
 }
 
 /// What a body does by itself, read from where its feet are now (`motion` has the frame before): `took` is how far what it stands on went
-/// meanwhile. The reading is made upright, whatever way up is where it stands.
-fn own_motion(motion: &mut MotionTracker, p: &Person, took: Vec3, dt: f32, graph: &humanity_animation::Graph) -> humanity_animation::LocomotionInput {
-    let upright = body_rotation(p.up, 0.0).inverse();
-    motion.carried(upright * took);
-    motion.observe(upright * p.feet, p.facing, dt, graph.smoothing_s, graph.teleport_mps)
+/// meanwhile (a planet's ground, a tram's floor), and its planted `feet` go along with that. The reading is made upright, whatever way up is
+/// where it stands.
+fn own_motion(motion: &mut MotionTracker, feet: &mut FootPlacer, p: &Person, took: Vec3, dt: f32, graph: &humanity_animation::Graph) -> humanity_animation::LocomotionInput {
+    motion.carried(took);
+    feet.carried(took);
+    motion.observe_upright(p.feet, body_rotation(p.up, 0.0).inverse(), p.facing, dt, graph.smoothing_s, graph.teleport_mps)
 }
 
 /// The facing angle of a transform's rotation that is a pure turn about +Y.
@@ -2997,8 +2998,9 @@ pub(crate) fn draw_people(
         let gpu_weights: &[(usize, f32)] = if mine.is_some() { &[] } else { &weights };
         *air_s = if p.airborne { *air_s + dt } else { 0.0 };
         let went = if me_in_render_space && matches!(p.key, FigureKey::Me | FigureKey::Posed(_)) { went } else { Vec3::ZERO };
-        let input = own_motion(motion, p, rides.took(p.feet) + went, dt, &lib.graph);
-        feet.carried(went);
+        // How far what they stand on went: that ground, or the floor of the tram they are in. Their feet, hair and loose cloth go along.
+        let took = rides.took(p.feet) + went;
+        let input = own_motion(motion, feet, p, took, dt, &lib.graph);
         // The graph and its stride warping read speed in the body's own size: a body scaled or
         // reshaped longer in the leg covers more ground a stride, so its clips (whose speeds are for
         // the unshaped body) play slower for the same speed and the feet keep still. Crouching and
@@ -3252,7 +3254,7 @@ pub(crate) fn draw_people(
         let hair_frame = hair_rig.map(|(rig, key)| {
             let frame = humanity_animation::hair_moves::HairFrame { key, world, by: rig.joints.map(|j| rt.model[j] * skel.inverse_bind[j]), wind: Vec3::ZERO, dt };
             if let Some(look) = lib.look.as_ref() {
-                hair.carried(rides.took(p.feet));
+                hair.carried(took);
                 hair.step(rig, &look.hair.moves, &frame);
             }
             frame
@@ -3267,7 +3269,7 @@ pub(crate) fn draw_people(
         let cloth_rig = mine.and_then(|o| o.mesh.cloth.as_ref().map(|rig| (rig, o.mesh.key)));
         let skins = |model: &[Mat4]| -> Vec<Mat4> { model.iter().zip(&skel.inverse_bind).map(|(m, b)| *m * *b).collect() };
         if let (Some((rig, key)), Some(look)) = (cloth_rig, lib.look.as_ref()) {
-            cloth.carried(rides.took(p.feet));
+            cloth.carried(took);
             cloth.step(rig, &look.cloth, key, &world, &skins(&rt.model), dt);
         }
         let cloth_state = &*cloth;

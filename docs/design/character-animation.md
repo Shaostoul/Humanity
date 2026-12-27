@@ -1027,6 +1027,8 @@ player sees their own body in first person; other players see where someone look
   under them. Read as standing still, they glided with still legs and left no track in the snow. Each frame says how far the ground went
   (`feet_ground::ground_went`): the motion is read without it (`own_motion`, upright whatever way up is there) and a foot held to the
   ground goes along with it (`FootPlacer::carried`). A walk there is, foot for foot, the walk aboard (`a_walk_on_a_planet_is_a_walk`).
+  A tram's floor is the same case (`Rides::took`, `feet_in_a_tram_stand_as_they_do_on_a_platform`). Where up turns with every step, only
+  the way since the last frame is turned upright, never the place itself (`a_walk_round_a_drum_is_a_walk`).
 - **Look-at.** The neck, upper neck and head turn toward a point (shares 0.3, 0.3, 0.4, within 70 degrees of yaw,
   40 up and 55 down), then the eyes take what is left (25 and 20 degrees), at a person's turn rate
   (`turning::LOOK`, 150 degrees a second). The player's head follows the camera's aim, another player's their yaw
