@@ -489,7 +489,7 @@ fn a_walk_on_a_planet_is_a_walk() {
 
 /// A WALK ROUND THE INSIDE OF A DRUM IS A WALK: up turns with every step there, and only the way they went is read, not the turn of the
 /// place they are at.
-/// SEEN-RED-DRUM
+/// Seen red (run 52096176181) with the whole place turned upright: "a walk at 1.4 m/s is read as 0.0000022651645 m/s".
 #[test]
 fn a_walk_round_a_drum_is_a_walk() {
     let lib = read_library(&repo_data()).unwrap();
@@ -507,7 +507,7 @@ fn a_walk_round_a_drum_is_a_walk() {
 }
 
 /// FEET STAND STILL ON A TRAM'S FLOOR: somebody standing in a car under way does not walk, and their feet are where they are on a platform.
-/// SEEN-RED-TRAM
+/// Seen red (run 52096176181) with the feet left out of the ride: "in the car a foot is 0.20000002 m from where it is on a platform".
 #[test]
 fn feet_in_a_tram_stand_as_they_do_on_a_platform() {
     let lib = read_library(&repo_data()).unwrap();
