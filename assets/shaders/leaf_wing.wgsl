@@ -120,6 +120,9 @@ fn wing_of(s: Seen, film: Film, right: vec2<f32>, up: vec2<f32>) -> Wing {
     let ax = abs(s.on.y);
     let au = clamp(ax / half, 0.0, 1.0);
     let side = select(-1.0, 1.0, s.on.y > 0.0);
+    // How much its half widens for each metre along it.
+    let step = vec2<f32>(dpdx(s.on.x), dpdy(s.on.x));
+    let widens = dot(vec2<f32>(dpdx(s.on.z), dpdy(s.on.z)), step) / max(dot(step, step), 1.0e-9);
     var w: Wing;
 
     // THE PANES fan out from a point behind the foot, and each ends in an arch.
@@ -160,12 +163,14 @@ fn wing_of(s: Seen, film: Film, right: vec2<f32>, up: vec2<f32>) -> Wing {
     // THE LIGHTS in the margin: small round windows of the leaf's brightest color, each with rays of its own.
     // As large on every leaf, so on a narrow one they stand farther in, clear of the dark line along the edge; and none half behind the
     // number's window.
-    let bead_in = max(0.115 * half, margin.z + 3.6 * panes.w);
+    // All of a light goes by how wide the leaf is at its middle, or a part of it would be left out.
     let bead_at = (floor(own / margin.y) + 0.5) * margin.y;
-    let bead = vec2<f32>(ax - half + bead_in, own - bead_at);
+    let bead_half = half + widens * (bead_at - own);
+    let bead_in = max(0.115 * bead_half, margin.z + 3.6 * panes.w);
+    let bead = vec2<f32>(ax - bead_half + bead_in, own - bead_at);
     let bead_r = length(bead) / margin.z;
-    let clear_of_it = length(vec2<f32>(half - bead_in, (bead_at + c.out.z - c.colors[0].w) * 0.86)) > 1.085 * c.colors[1].w + margin.z + panes.w;
-    if (bead_r < 1.3 && y > 0.07 && y < 0.90 && half > 2.4 * bead_in && clear_of_it) {
+    let clear_of_it = length(vec2<f32>(bead_half - bead_in, (bead_at + c.out.z - c.colors[0].w) * 0.86)) > 1.085 * c.colors[1].w + margin.z + panes.w;
+    if (bead_r < 1.3 && bead_at > 0.07 * long && bead_at < 0.90 * long && bead_half > 2.4 * bead_in && clear_of_it) {
         let share = within((bead_r - 1.0) * margin.z, foot);
         let b = max(1.0 - bead_r * bead_r, 0.0);
         w.color = mix(w.color, c.colors[3].rgb, share);
