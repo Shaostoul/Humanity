@@ -81,7 +81,7 @@ The operator, 2026-12-27:
 
 - **Spots:** four more strips beside every deck, two on each side, each a taxi lane with a row of spots on both sides. That is 1,040 guests' spots a town and 16,640 on the ship, for 0.34% of a ring's weight. There is room for 22 strips a town, so it can grow.
 - **A gap of 40 m** between the deck and the strips, with bridges over it, so our own craft can still roll over the deck's edge. A craft drops through with 17 m to spare.
-- **Guests' craft stay outside,** under the hull. Nobody's garage is taken, and a craft that burns or carries a bomb is not under a home.
+- **Guests' craft stay outside,** under the hull. Nobody's garage is taken, and a craft that burns or carries a bomb has the hull's 745 mm of steel between it and the homes.
 - **How fast:** all 16,640 are down in 43 minutes, 67,000 people at four to a craft. Later ones let their people off, leave again and wait beside the ship.
 - **Off the deck:** buses with air in them, 19 a town (J), through 24 of its 72 lifts.
 - **In a war** four towns take guests and the four between them keep their lanes for our own craft. Opposite towns do the same job, so the ring stays balanced. Guests then have half the lanes and half the spots, 8,320.
