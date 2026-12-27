@@ -56,6 +56,8 @@ impl Here {
 /// WHERE SNOW OUTLASTS THE SUMMER, against the measured height glaciers live by at seven places from the equator to Svalbard. The World Glacier
 /// Monitoring Service's pages (wgms.ch, read 2026-12-26) give South Cascade about 1,900 m, Gulkana 1,770, Storglaciaren 1,450 and Austre
 /// Broeggerbreen 300; for the Alps, Cotopaxi and Cho Oyu the encyclopedia's snow lines are 3,000, 5,000 and 6,000.
+/// Seen red (run 52096406609) with melting six times as quick and too little more snow with height: "South Cascade Glacier:
+/// 3502 m and not 1900".
 #[test]
 fn it_outlasts_the_summer_where_glaciers_live() {
     let air = earth();
@@ -86,6 +88,7 @@ fn it_outlasts_the_summer_where_glaciers_live() {
 /// PARADISE ON MOUNT RAINIER (1,650 m), where it is measured every day: deep from December on, deepest in March or April, over the head of a
 /// tall person then, and bare in August. Silverdale, at the sea 100 km from it, is green on a December's day; the Olympics are white well
 /// down their sides.
+/// Seen red (run 52096406609) with melting six times as quick and too little more snow with height: "December: 0 m".
 #[test]
 fn rainier_is_white_and_silverdale_green_at_christmas() {
     let air = earth();
@@ -105,6 +108,8 @@ fn rainier_is_white_and_silverdale_green_at_christmas() {
 
 /// WINTER ON THE PLAINS, and none of it where it is mild: Moscow, Yakutsk and Winnipeg lie white in January, and not in July; London, Seattle,
 /// Paris, Tokyo and Sydney are green all year, but for a day now and then, which is the weather's (ground_cover.rs).
+/// Seen red (run 52096406609) with melting six times as quick and too little more snow with height: "Moscow in January:
+/// 0.059463974417184116 m".
 #[test]
 fn the_cold_plains_are_white_and_the_mild_coasts_are_not() {
     let air = earth();
@@ -121,6 +126,8 @@ fn the_cold_plains_are_white_and_the_mild_coasts_are_not() {
 
 /// THE CLIMATE AT THE LINE is the one glaciers have there: Ohmura, Kasser and Funk (1992) found for 70 of them that a year's fall P, in mm,
 /// goes with the summer's mean air T as P = 645 + 296 T + 9 T^2. Ours has to lie near that curve at the height its own snow outlasts the summer.
+/// Seen red (run 52096406609) with melting six times as quick and too little more snow with height: "the Cascades: 1050 mm
+/// and not about 189".
 #[test]
 fn its_climate_is_the_one_glaciers_have() {
     let air = earth();
@@ -136,6 +143,7 @@ fn its_climate_is_the_one_glaciers_have() {
 }
 
 /// What the shader is given goes with the day: no jump from one to the next, and the same at the year's two ends.
+/// Seen red (run 52096406609) with whole months for days: "day 31: from 1527.9755 to 1389.3732 m".
 #[test]
 fn the_year_goes_round_without_a_jump() {
     let r = rule();
@@ -165,7 +173,9 @@ fn between_the_cells_it_is_between_them() {
 /// A file with a wrong number says which, in words.
 #[test]
 fn a_wrong_file_says_what_is_wrong() {
-    let e = Rule::from_ron(&read(RULE_FILE).replace("melt_mm_per_c_day: 4.5", "melt_mm_per_c_day: 45.0")).unwrap_err();
+    let rule = read(RULE_FILE);
+    let line = rule.lines().find(|l| l.trim_start().starts_with("melt_mm_per_c_day:")).expect("the rule says how fast it melts");
+    let e = Rule::from_ron(&rule.replace(line, "melt_mm_per_c_day: 45.0,")).unwrap_err();
     assert!(e.contains("melt_mm_per_c_day is 45"), "{e}");
     let e = Air::from_csv("# a word\n1,2,3\n").unwrap_err();
     assert!(e.contains("line 2: 3 numbers and not 15"), "{e}");

@@ -145,6 +145,7 @@ fn storm_over_silverdale(sky: &Sky, from: (u32, u32), size: (u32, u32)) -> Vec<V
 
 /// NO RUNGS ON A TALL FOLD: in a storm over Silverdale a curtain that is seen along itself is as smooth upward as its light is. The place is one that
 /// looked like a ladder on 2026-12-27: 8 by 60 pixels, every sixth line across.
+/// Seen red (run 52096374629) with the looks numbered by their distance from the eye: "23.1 % of the light stands in rungs".
 #[test]
 fn a_tall_fold_has_no_rungs() {
     let module = Evaluator::parse(&shader()).expect("it parses");
