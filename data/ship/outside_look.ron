@@ -8,21 +8,22 @@
 // THE LAMPS' FOUR COLORS MEAN SOMETHING (data/ship/outside_lamps.ron). So nothing glows nearer to a hinge than
 // `glow.clear_m`, where it could be taken for a lamp.
 (
-    // THE LEAVES, one row for each crown of flower.ron. `glass`: the colors of its fields, each as often as `shares`
-    // says at the same place. From so far that a leaf is only a few points wide they mix into one.
-    shares: [12.0, 12.0, 12.0, 12.0, 6.0, 1.0, 1.0],
+    // THE LEAVES, one row for each crown of flower.ron, each a peacock's feather with polished gold. `barbs`: their colors from the
+    // shaft over the middle to the edge. No paint makes them: the film's skin is as thin as light's own waves, as a real feather's
+    // is, so they change with the angle. `gilded`: how much of the barbs is gold, 0 to 1. `stones`: cut stones in the eyes and, of
+    // the kind `drops`, at the ends of the golden wires (Sapphire, Emerald, Ruby, Diamond, Amethyst); without them beads of gold.
     leaves: [
         (
-            id: "gold", glows: (0.06, 0.38, 1.00),
-            glass: [(1.00, 0.40, 0.03), (1.00, 0.58, 0.05), (1.00, 0.74, 0.18), (0.98, 0.24, 0.02), (1.00, 0.86, 0.42), (0.80, 0.05, 0.03), (0.10, 0.62, 0.56)],
+            id: "gold", glows: (1.00, 0.50, 0.09),
+            barbs: ((0.01, 0.12, 0.70), (0.10, 0.08, 0.66), (0.20, 0.03, 0.62)), gilded: 0.0, stones: true, drops: Amethyst,
         ),
         (
-            id: "violet", glows: (0.62, 1.00, 0.10),
-            glass: [(0.36, 0.07, 0.78), (0.52, 0.12, 0.86), (0.24, 0.12, 0.88), (0.72, 0.28, 0.95), (0.12, 0.26, 0.92), (0.86, 0.52, 1.00), (0.16, 0.62, 0.95)],
+            id: "violet", glows: (1.00, 0.50, 0.09),
+            barbs: ((0.00, 0.24, 0.13), (0.00, 0.30, 0.52), (0.12, 0.03, 0.62)), gilded: 0.0, stones: true, drops: Emerald,
         ),
         (
-            id: "rose", glows: (0.04, 0.92, 0.80),
-            glass: [(0.86, 0.05, 0.16), (1.00, 0.14, 0.26), (0.72, 0.03, 0.12), (1.00, 0.34, 0.36), (1.00, 0.62, 0.52), (0.94, 0.10, 0.40), (1.00, 0.84, 0.70)],
+            id: "rose", glows: (1.00, 0.46, 0.07),
+            barbs: ((0.00, 0.24, 0.13), (0.00, 0.30, 0.52), (0.12, 0.03, 0.62)), gilded: 1.0, stones: true, drops: Emerald,
         ),
     ],
     // How much of the star's light comes through a leaf, its lead lines and its keel counted: by colored film alone, and
@@ -35,16 +36,21 @@
     // How much of the light behind a leaf keeps the star's own color, 0 to 1: at 0 a violet leaf behind a gold one is nearly black.
     keeps_white: 0.35,
 
-    // THE WING: what the leaves show on top of their colors, a butterfly's wing made of circuits. From afar the skin's color changes with
-    // the angle to the star and to you, as on a real wing: `skin_nm` is how thin it is, `skin` how strong that is, 0 to 1. Nearer come
-    // scales in three sizes that each lean a little and glint; veins of gold that branch into circuits, along which light runs to the
-    // ship; and along the edge the panels the ship steers with, which turn milky and clear in slow waves, as Japan's solar sail IKAROS
-    // did in 2010. Settings > Graphics says how many of these layers are drawn.
-    wing: (
-        scales_m: (170.0, 44.0, 11.0), leans_deg: 3.0,
-        skin_nm: (210.0, 330.0), skin: 0.55,
-        gold: (1.00, 0.62, 0.16), veins_m: 110.0, pulse_s: 9.0,
-        panels: (wide_m: 110.0, long_m: 64.0, wave_m: 2600.0, wave_s: 40.0),
+    // THE FEATHER, the same drawing for all of them. `shifts`: how far its colors move on as you and the star lean, 0 to 3. `eyes`: the
+    // first is the large one that holds the number; the others stand on both sides of the shaft. `out` from the shaft to the edge and
+    // `along` the blade, 0 to 1; `round` is an eye's radius as a share of the leaf's width. On the longest leaves a golden wire is a
+    // tape 50 metres wide and a stone film folded into facets, up to 270 metres large. Under the colors the solar cells go on working,
+    // for they take what the skin does not throw back; under gold there are none.
+    feather: (
+        gold: (1.00, 0.53, 0.12), shifts: 1.1,
+        eyes: [
+            (out: 0.00, along: 0.600, round: 0.354, stone: Sapphire),
+            (out: 0.36, along: 0.425, round: 0.098, stone: Sapphire),
+            (out: 0.64, along: 0.335, round: 0.098, stone: Sapphire),
+            (out: 0.34, along: 0.255, round: 0.098, stone: Emerald),
+            (out: 0.42, along: 0.800, round: 0.082, stone: Ruby),
+            (out: 0.00, along: 0.905, round: 0.066, stone: Diamond),
+        ],
     ),
 
     // THE PETALS OF ARMOR: white at the foot, pink toward the point, with a rim of gold.
@@ -81,10 +87,9 @@
         moves: (colors: ((1.00, 0.62, 0.05), (0.02, 0.02, 0.02)), wide_m: 75.0, pair_m: 260.0),
         still: (colors: ((0.92, 0.94, 0.96), (0.02, 0.02, 0.02)), pairs: 96),
     ),
-    // THE NUMBERS, 1 to 39 on the leaves and 1 to 39 on the petals: how tall, and how far along the middle of one stands. On a leaf `tall`
-    // is a share of its width, and black scales lie round the number and thin out over `cloud` times its height, so that it reads on
-    // every color. On a
-    // petal an arrow points to the open bow. On the leaves they stand upright, as on the face of a clock: `up_deg` says which way round
+    // THE NUMBERS, 1 to 39 on the leaves and 1 to 39 on the petals: how tall, and how far along the middle of one stands (`at`). On a leaf `tall`
+    // is a share of its width; it stands in the large eye, and black lies round it and thins out barb by barb over `black` times its
+    // height, so that it reads on every color. Its own `color` is the one high-visibility clothing has, and glows at night. On a petal an arrow points to the open bow. On the leaves they stand upright, as on the face of a clock: `up_deg` says which way round
     // the ship is up, and is the same as in the camera flights (data/cinema/).
-    numbers: (color: (0.95, 0.97, 1.00), up_deg: 90.0, on_leaf: (tall: 0.40, at: 0.60, cloud: 0.42), on_petal: (tall_m: 330.0, at: 0.50)),
+    numbers: (color: (0.95, 0.97, 1.00), up_deg: 90.0, on_leaf: (color: (0.50, 1.00, 0.015), tall: 0.30, black: 0.48), on_petal: (tall_m: 330.0, at: 0.50)),
 )

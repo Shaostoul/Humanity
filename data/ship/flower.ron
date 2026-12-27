@@ -63,9 +63,8 @@
     // `half_wide_m` at most and `half_wide_share` of its depth. The sleeve it slides into is this long, one for each crown.
     keel: (deep_m: (150.0, 25.0), half_wide_m: 36.0, half_wide_share: 0.3, tube_m: 0.5, sleeve_m: [1048.0, 1011.0, 1011.0]),
 
-    // THE FILM hangs in a net of thin tapes: a pane, held by four clips, and a stronger tape every so many metres. The
-    // colored fields one sees from afar are `field_m` long, one number for each crown, and about `field_wide_m` wide.
+    // THE FILM hangs in a net of thin tapes: a pane, held by four clips, and a stronger tape every so many metres.
     // Solar cells lie on the inner part, as far as the leaf's drawn place is `cells_to_m` from the ship's middle line:
     // strips crossed by hair lines of aluminum.
-    film: (pane_m: 3.0, strong_tape_m: 12.0, field_m: [760.0, 640.0, 520.0], field_wide_m: 330.0, cells_to_m: 6400.0, strip_m: 0.075, hair_line_every_m: 0.015, hair_line_m: 0.0007),
+    film: (pane_m: 3.0, strong_tape_m: 12.0, cells_to_m: 6400.0, strip_m: 0.075, hair_line_every_m: 0.015, hair_line_m: 0.0007),
 )

@@ -5,9 +5,9 @@
 // list of lines across a leaf, worked out anew as the leaves move. Here a corner is put on its line, turned to its
 // leaf's place round the ship, and to where the ship is. So nothing is built when they move.
 //
-// THE GLASS IS DRAWN BY RULE, from how far along and how far across a point is, so it is as sharp at 20 metres as at
-// 20 kilometres: fields of one color between dark lines, tapes every 12 metres, panes of 3 metres held by four clips,
-// and on the inner part strips of solar cells. A line narrower than a pixel is as faint as its share of it.
+// THE FILM IS DRAWN BY RULE, from how far along and how far across a point is, so it is as sharp at 20 metres as at 20 kilometres: the
+// feather (leaf_feather.wgsl), tapes every 12 metres, panes of 3 metres held by four clips, and behind the inner part's colors strips of
+// solar cells. A line narrower than a pixel is as faint as its share of it.
 //
 // TAKEN, NOT COPIED: `CameraUniforms`, `taa_jitter`, `taa_motion`, `taa_hash_threshold`, `FragOut`, `sun_shown` and
 // `light_out` are the megashader's own text, put before this file when it is built (big_leaves.rs `source`), and so is the shade of
@@ -39,19 +39,19 @@ struct Line {
     size: vec4<f32>,
     // The first two in the last picture; half as wide as the leaf is with its film unfolded.
     film: vec4<f32>,
-    // The keel: how deep, half as wide, how many of its bays lie before this line; the share of the leaf's width at
-    // which the drawing of the fields counts its columns.
+    // The keel: how deep, half as wide, how many of its bays lie before this line.
     keel: vec4<f32>,
 };
 
 struct Crown {
-    // Its glass, and in w how often each color comes, added up to 1.
-    glass: array<vec4<f32>, 7>,
-    // All of it as the eye mixes it from far away; w = how long a field is, metres.
-    afar: vec4<f32>,
+    // Its barbs' colors at the shaft, in the middle and toward the edge; in w how much of them is gold, whether it wears stones, and
+    // which stone its wires end in.
+    feather: array<vec4<f32>, 3>,
+    // Its eyes, the large one with the number first: metres out from the keel, metres along the leaf, how large; its stone. 0 large: none.
+    eyes: array<vec4<f32>, 6>,
     // The light of its glowing lines, for one of brightness 1; w = how long a leaf is.
     glows: vec4<f32>,
-    // How long its keels are now, with what is still in the sleeves; how tall its numbers are.
+    // How long its keels are now, with what is still in the sleeves; how tall its numbers are; how far from the foot its blade begins.
     out: vec4<f32>,
 };
 
@@ -66,21 +66,16 @@ struct Leaves {
     waves: vec4<f32>,
     // The panes: how large, how far apart the strong tapes; a strip of cells, and how near a hinge nothing glows.
     film: vec4<f32>,
-    // About how wide a field is; the keel's tubes; the stripes' width and the length of a pair.
+    // How thick the keel's tubes are; nothing; how far the black reaches round a number, in halves of
+    // its height; how far the colors shift with the angle.
     parts: vec4<f32>,
-    // The stripes' two colors, and in w of the first how tall a number is and of the second how far along it stands.
-    stripe_a: vec4<f32>,
-    stripe_b: vec4<f32>,
     // The numbers' color, and which way round the ship is up for them, radians.
     number: vec4<f32>,
     // How much of what comes through a leaf goes straight on, 0 to 1: that much falls on the ship behind it. And how much of it
     // keeps the star's own color.
     through: vec4<f32>,
-    // The wing (leaf_wing.wgsl). 0: how large its scales are, three sizes, and how far they lean, radians. 1: how thin the skin is
-    // at least and at most, nanometres; how much it throws back; the setting, 0 to 2. 2: gold, and how far apart its veins are.
-    // 3: a steering panel's width and length, and metres from one wave to the next. 4: where the pulses and the waves are, 0 to 1;
-    // nothing; how far the black scales reach round the number, in its heights.
-    wing: array<vec4<f32>, 5>,
+    // Gold, and the setting: 0 Simplified, 1 Detailed, 2 Full (leaf_feather.wgsl).
+    gold: vec4<f32>,
     crowns: array<Crown, 3>,
     lines: array<Line, 210>,
 };
@@ -232,25 +227,6 @@ fn any_of(a: i32, b: i32, c: i32) -> vec3<f32> {
     return vec3<f32>(v >> vec3<u32>(8u)) / 16777216.0;
 }
 
-// Half as wide as the whole leaf is `along` metres from its foot, for the drawing of the fields.
-fn half_wide(crown: u32, along: f32) -> f32 {
-    let c = leaves.crowns[crown];
-    let x = pow(clamp((along - c.glows.w) / c.out.x + 1.0, 0.0, 1.0), 1.0 / ROWS_BUNCH) * f32(PIECES);
-    let i = min(u32(x), PIECES - 1u);
-    return mix(leaves.lines[crown * LINES + i].keel.w, leaves.lines[crown * LINES + i + 1u].keel.w, x - f32(i));
-}
-
-// Where the line between two columns of fields stands, as a share of half the width: not quite even, as cut by hand.
-fn column_line(j: i32, columns: i32, row: i32, side: i32, leaf: i32) -> f32 {
-    if (j <= 0) {
-        return 0.0;
-    }
-    if (j >= columns) {
-        return 1.0;
-    }
-    return (f32(j) + 0.5 * (any_of(row, j + 7 * side, leaf).x - 0.5)) / f32(columns);
-}
-
 // One stroke of a digit: how far `p` is from the line between two places.
 fn stroke(p: vec2<f32>, a: vec2<f32>, b: vec2<f32>) -> f32 {
     let d = b - a;
@@ -273,7 +249,7 @@ fn digit(p: vec2<f32>, n: u32) -> f32 {
     return d;
 }
 
-// How much of the pixel a petal's or a hull's number covers (a leaf's is in leaf_wing.wgsl).
+// How much of the pixel a petal's or a hull's number covers (a leaf's is in leaf_feather.wgsl).
 fn number_on(p: vec2<f32>, n: u32, tall: f32, foot: f32) -> f32 {
     let q = p / tall;
     if (abs(q.x) > 0.8 || abs(q.y) > 0.6) {
@@ -346,30 +322,20 @@ fn shade_on_leaf(p: vec3<f32>, out: vec3<f32>) -> vec3<f32> {
 
 // What the film is like at a place, whatever light falls on it.
 struct Film {
-    // The color of its glass, and how much of the light gets past the lines, the tapes, the keel and the stem.
-    glass: vec3<f32>,
+    // How much of the light gets past the tapes, the seams, the keel and the stem; how much of the place has cells behind it.
     open: f32,
-    stripes: vec3<f32>,
     cells: f32,
     // Which way across the leaf is, and how many layers of film lie on each other.
     across: vec3<f32>,
     layers: f32,
     // How each pane leans in its frame.
     bulge: vec2<f32>,
-    // The dark lines between the fields, the keel, the striped edge, the stem at its foot.
-    lead: f32,
+    // The keel, and the stem at the leaf's foot.
     keel: f32,
-    rim: f32,
     stem: f32,
     // How many metres one pixel spans, at most and across the leaf.
     foot: f32,
     foot_across: f32,
-    // The field: how far into it this is, metres; its row; its own three numbers, and one of its row; the color after its own.
-    into: f32,
-    row: i32,
-    luck: vec3<f32>,
-    luck_row: f32,
-    other: vec3<f32>,
 };
 
 fn film_of(s: Seen) -> Film {
@@ -379,7 +345,6 @@ fn film_of(s: Seen) -> Film {
     let own = s.on.x;
     let half = max(s.on.z, 0.01);
     let d = abs(s.on.y);
-    let side = select(0, 1, s.on.y > 0.0);
     // How many metres of the leaf one pixel spans, each way.
     let foot_along = fwidth(own);
     let foot_across = fwidth(s.on.y);
@@ -390,33 +355,6 @@ fn film_of(s: Seen) -> Film {
     let across = cross(dpdy(s.at), s.out) * dpdx(s.on.y) + cross(s.out, dpdx(s.at)) * dpdy(s.on.y);
     let layers = max(s.layers, 1.0);
     let foot_real = foot_across / layers;
-
-    // THE FIELDS: rows that rise like a feather's from the keel, each parted into one to four columns.
-    let field = c.afar.w;
-    let row = i32(floor(rise / field));
-    let into = rise - f32(row) * field;
-    let columns = clamp(i32(round(half_wide(crown, (f32(row) + 0.5) * field) / leaves.parts.x)), 1, 4);
-    let a = d / half;
-    var col = 0;
-    var lead = covers(min(into, field - into) * 0.72, 11.0, foot_rise * 0.72);
-    for (var j = 1; j < columns; j++) {
-        let at = column_line(j, columns, row, side, leaf);
-        if (a > at) {
-            col = j;
-        }
-        lead = max(lead, covers(abs(a - at) * half, 7.0, foot_across));
-    }
-    let own_luck = any_of(row + 31 * side, col, leaf);
-    var glass = c.glass[6].rgb;
-    var other = c.glass[5].rgb;
-    for (var k = 5; k >= 0; k--) {
-        if (own_luck.x < c.glass[k].w) {
-            glass = c.glass[k].rgb;
-            other = c.glass[(k + 1) % 5].rgb;
-        }
-    }
-    // From where a field is no wider than a pixel or two, their mean.
-    glass = mix(glass * (0.8 + 0.4 * own_luck.y), c.afar.rgb, smoothstep(0.35, 1.2, foot / leaves.parts.x));
 
     // THE PANES, tapes between them, the clips at their corners. Some are newer and clearer, and here and there one is
     // missing until a machine sets the next.
@@ -446,111 +384,105 @@ fn film_of(s: Seen) -> Film {
     let strips = covers(from_mark(s.on.y, strip / covered), 0.5 * strip, foot_across);
     let cells = s.on.w * mix(covered, strips, 1.0 - smoothstep(0.02, 0.12, foot_across));
 
-    // ITS EDGE wears slanted stripes, for it moves. The keel stands behind its middle, and at the foot it is all stem.
-    let rim = covers((half - d) / layers, leaves.parts.z, foot_real);
-    let slant = fract((own + d) / leaves.parts.w);
-    let stripes = mix(select(leaves.stripe_b.rgb, leaves.stripe_a.rgb, slant < 0.5), 0.5 * (leaves.stripe_a.rgb + leaves.stripe_b.rgb), smoothstep(0.2, 0.7, foot / leaves.parts.w));
+    // The keel stands behind its middle, and at the foot it is all stem.
     let stem = 1.0 - smoothstep(60.0, 260.0, 2.0 * half);
     let keel = covers(d / layers, 16.0 + 20.0 * (1.0 - clamp(own / c.glows.w, 0.0, 1.0)), foot_real);
-    let open = (1.0 - 0.95 * lead) * (1.0 - 0.75 * tape) * (1.0 - 0.8 * keel) * clear * (1.0 - stem);
-    return Film(glass, open, stripes, cells, across, layers, bulge, lead, keel, rim, stem, foot, foot_across, into, row, own_luck, any_of(row, side, leaf + 401).x, other);
+    let open = (1.0 - 0.75 * tape) * (1.0 - 0.8 * keel) * clear * (1.0 - stem);
+    return Film(open, cells, across, layers, bulge, keel, stem, foot, foot_across);
 }
 
 // Through several layers the color is deeper and the light less.
-fn deeper(f: Film) -> vec3<f32> {
-    return pow(max(f.glass, vec3<f32>(0.02)), vec3<f32>(0.5 * (min(f.layers, 8.0) - 1.0)));
+fn deeper(color: vec3<f32>, layers: f32) -> vec3<f32> {
+    return pow(max(color, vec3<f32>(0.02)), vec3<f32>(0.5 * (min(layers, 8.0) - 1.0)));
+}
+
+// Metres across and along the leaf, turned so that its number stands upright whichever way the leaf points, and reads from left to right
+// on both sides: to the right, and up.
+fn as_one_reads(s: Seen, bow_side: bool) -> array<vec2<f32>, 2> {
+    let up = vec2<f32>(sin(leaves.number.w), cos(leaves.number.w));
+    let upward = vec2<f32>(up.x * s.turned.y - up.y * s.turned.x, up.y * s.turned.y + up.x * s.turned.x);
+    return array<vec2<f32>, 2>(vec2<f32>(upward.y, -upward.x) * select(-1.0, 1.0, bow_side), upward);
+}
+
+// The planet below, as polished gold mirrors it from this height: a disc 17 degrees wide, white and blue where the star lights it.
+fn planet_in(way: vec3<f32>, rough: f32) -> vec3<f32> {
+    let down = normalize((leaves.now * vec4<f32>(0.0, -1.0, 0.0, 0.0)).xyz);
+    let on = smoothstep(0.985 - 0.35 * rough, 0.992, dot(way, down));
+    let day = clamp(0.5 + 0.5 * dot(-down, camera.true_sun.xyz) + 1.6 * dot(way - down, camera.true_sun.xyz), 0.0, 1.0);
+    return vec3<f32>(0.30, 0.38, 0.52) * on * day;
 }
 
 @fragment
 fn fs_leaf(s: Seen) -> FragOut {
     let c = leaves.crowns[s.which.x];
-    let leaf = i32(s.which.y);
     let own = s.on.x;
     let f = film_of(s);
-    let open = f.open;
-    let stripes = f.stripes;
-    let cells = f.cells;
-    let layers = f.layers;
-    let bulge = f.bulge;
-    let lead = f.lead;
-    let keel = f.keel;
-    let rim = f.rim;
-    let stem = f.stem;
-    let foot = f.foot;
-    let foot_across = f.foot_across;
-
-    // The number stands upright whichever way the leaf points, and reads from left to right on both sides.
     let to_eye = -normalize(s.at);
     let out = normalize(s.out);
     let bow_side = dot(out, to_eye) > 0.0;
-    let up = vec2<f32>(sin(leaves.number.w), cos(leaves.number.w));
-    let upward = vec2<f32>(up.x * s.turned.y - up.y * s.turned.x, up.y * s.turned.y + up.x * s.turned.x);
-    let rightward = vec2<f32>(upward.y, -upward.x) * select(-1.0, 1.0, bow_side);
     let star = camera.true_sun.xyz;
-    let w = wing_of(s, f, 0.5 * (abs(dot(out, star)) + abs(dot(out, to_eye))), rightward, upward);
+    let reads = as_one_reads(s, bow_side);
+    let w = feather_of(s, f, 1.0 - 0.5 * (abs(dot(out, star)) + abs(dot(out, to_eye))), reads[0], reads[1]);
 
-    // WHICH SIDE of it the eye is on, and which the star.
+    // WHICH SIDE of it the eye is on, and which the star. What stands high on it rounds the light.
     var n = select(-out, out, bow_side);
     let aside = normalize(cross(n, vec3<f32>(0.291, 0.732, 0.616)));
-    let leans = bulge + w.lean;
-    n = normalize(n + aside * leans.x + cross(n, aside) * leans.y);
+    let px = dpdx(s.at);
+    let py = dpdy(s.at);
+    let toward_x = cross(py, n);
+    let area = dot(px, toward_x);
+    var slope = (dpdx(w.high) * toward_x + dpdy(w.high) * cross(n, px)) * sign(area) / max(abs(area), 1.0e-6);
+    slope *= min(1.0, 1.4 / max(length(slope), 1.0e-4));
+    let leans = f.bulge * (1.0 - w.metal) + w.leans;
+    n = normalize(n - slope + aside * leans.x + cross(n, aside) * leans.y);
     // Folded, it lies to and fro in lanes of a strong tape's width, each leaning against the next as far as the folding goes.
-    let folded = 1.0 - 1.0 / layers;
+    let folded = 1.0 - 1.0 / f.layers;
     if (folded > 0.001) {
-        let lean = select(-1.0, 1.0, fract(s.on.y / (2.0 * leaves.film.y)) < 0.5) * (1.0 - smoothstep(0.3, 1.0, foot_across / leaves.film.y));
+        let lean = select(-1.0, 1.0, fract(s.on.y / (2.0 * leaves.film.y)) < 0.5) * (1.0 - smoothstep(0.3, 1.0, f.foot_across / leaves.film.y));
         n = normalize(n * (1.0 - 0.8 * folded) + normalize(f.across + n * 1.0e-6) * lean * folded);
     }
     let light = star_light(leaves.lets.z) / PI * shade_on_leaf(s.at + camera.view_pos.xyz, out);
-    let falls = dot(n, star);
+    // Which side the star lights is the film's own matter, however the gold on it is rounded.
+    let sunny = smoothstep(-0.02, 0.02, dot(out, star) * select(-1.0, 1.0, bow_side));
+    let lit = max(dot(n, star), 0.0) * sunny;
     // The Sun is half a degree wide and the film no mirror: grazing light still finds it.
     let face = smoothstep(0.02, 0.4, abs(dot(n, to_eye)));
+    let color = min(w.color, vec3<f32>(1.0));
 
-    // LIGHT THROUGH IT: the glass throws most of it a little to every side, some straight on, so a leaf before the star
-    // glows as a church window does.
+    // LIGHT THROUGH IT: the film throws most of it a little to every side, some straight on, so a leaf before the star glows as a church
+    // window does. Gold and black let nothing through.
     let ahead = max(dot(-to_eye, star), 0.0);
-    let lets = leaves.lets.x * (1.0 - cells);
-    let shines = max(-falls, 0.0) * (0.55 + 1.6 * pow(ahead, 14.0) + 5.0 * pow(ahead, 190.0)) * (0.35 + 0.65 * face) * 1.6;
-    let through = shines * lets * open;
-    // LIGHT ON IT: the film's own color, darker where cells are, and the star in its skin.
-    let halfway = normalize(star + to_eye);
-    // Scales too small to see lean all the same, and make the star's spot in the skin wider and weaker.
-    let sharp = 160.0 / (1.0 + 160.0 * w.rough);
-    let toward = max(dot(n, halfway), 0.0);
-    let mirrored = pow(toward, sharp) * (sharp + 2.0) / 162.0 * 6.0 * (0.04 + 0.96 * pow(1.0 - max(dot(halfway, to_eye), 0.0), 5.0));
-    let sheen = w.skin * (0.10 + 1.5 * pow(toward, 9.0));
-    let dark_cells = vec3<f32>(0.015, 0.02, 0.05);
-    let skin = mix(0.34 * w.glass + 0.03, dark_cells, 0.85 * cells) * open + vec3<f32>(0.05) * (1.0 - open);
-    let lit = max(falls, 0.0);
-    var seen = light * (w.glass * (1.0 - w.skin) * deeper(f) * through + lit * (skin + (sheen + mirrored) * open));
-    // THE PANELS IT STEERS WITH: milky ones shine white with a breath of the leaf's color, clear ones show the dark behind them.
-    let milk = mix(vec3<f32>(0.92, 0.95, 1.0), c.afar.rgb, 0.22);
-    seen = mix(seen, light * (w.milky * milk * (0.62 * shines + 0.60 * lit) + (1.0 - w.milky) * (vec3<f32>(0.02) * shines + lit * (0.02 + 4.0 * mirrored))), w.panel);
-    // THE GOLD, and the small things.
-    let gold = leaves.wing[2].rgb;
-    seen = mix(seen, light * gold * (lit * (0.40 + 4.0 * pow(toward, 50.0)) + 0.05 * shines), w.gold);
-    seen = mix(seen, light * w.thing_color * (lit + 0.12 * shines), w.thing);
-    // THE NUMBER: film without color, so it is white with the star before it and behind it. Round it scales that let nothing through.
-    seen = mix(seen, light * (vec3<f32>(0.012, 0.012, 0.016) * (lit + shines) + lit * 0.6 * mirrored), w.cloud);
-    seen = mix(seen, light * leaves.number.rgb * (0.86 * lit + 0.92 * shines), w.number);
-    seen = mix(seen, light * gold * (0.85 * lit + 0.60 * shines), w.line);
-    // Its own paint: the stripes, the stem.
-    let painted = light * (lit + 0.12 * max(-falls, 0.0));
-    let steel = vec3<f32>(0.55, 0.41, 0.22);
-    seen = mix(seen, painted * steel, stem);
-    seen = mix(seen, painted * stripes, rim * (1.0 - stem));
+    let shines = abs(dot(out, star)) * (1.0 - sunny) * (0.55 + 1.6 * pow(ahead, 14.0) + 5.0 * pow(ahead, 190.0)) * (0.35 + 0.65 * face) * 1.6;
+    let through = shines * leaves.lets.x * (1.0 - f.cells) * f.open * (1.0 - w.shut);
 
-    // THE DARK SIDE GLOWS along its lines and its keel, in slow waves that run outward; along the gold what its cells make runs in to
-    // the ship. The stripes and the number are lit by it.
+    // LIGHT ON IT. The cells behind the colors are dark, as the feather's own brown is behind a peacock's: that makes the color pure.
+    // Its skin mirrors the star in a small bright spot. The gold is foil, so its mirror is a wide one and a narrow one, and the planet
+    // stands in it.
+    let halfway = normalize(star + to_eye);
+    let toward = max(dot(n, halfway), 0.0);
+    let sharp = exp2(3.0 + 5.5 * w.gloss);
+    let grazing = pow(1.0 - max(dot(halfway, to_eye), 0.0), 5.0);
+    let spot = pow(toward, sharp) * (sharp + 8.0) / 60.0;
+    let film = color * f.open * (0.62 + 0.10 * f.cells + 0.9 * pow(toward, 9.0)) + spot * (0.04 + 0.96 * grazing) * f.open;
+    let foil = color * (0.26 + 1.15 * pow(toward, 5.0) + 0.50 * spot);
+    var seen = light * (color * deeper(color, f.layers) * through + lit * mix(film, foil, w.metal));
+    seen += light * w.metal * color * 2.2 * planet_in(reflect(-to_eye, n), 1.0 - w.gloss);
+    // A stone sends light back out of its depth.
+    seen += light * w.own * (lit + 0.8 * shines);
+    // THE NUMBER, on both sides.
+    seen = mix(seen, light * leaves.number.rgb * (0.95 * lit + 0.95 * shines), w.number);
+    // The stem at its foot is bare steel.
+    seen = mix(seen, light * vec3<f32>(0.55, 0.41, 0.22) * (lit + 0.12 * abs(dot(out, star)) * (1.0 - sunny)), f.stem);
+
+    // THE DARK SIDE GLOWS along the gold, in slow waves that run outward. The rings of its eyes, its stones and its number are lit from
+    // within, its barbs faintly.
     if (bow_side) {
         let v = leaves.waves;
-        let beat = pow(0.5 + 0.5 * sin(6.2831853 * (own / v.y - v.w / v.x) + f32(leaf) * 2.4), 1.6);
+        let beat = pow(0.5 + 0.5 * sin(6.2831853 * (own / v.y - v.w / v.x) + f32(s.which.y) * 2.4), 1.6);
         let lives = v.z + (1.0 - v.z) * beat;
-        let bright = leaves.lets.w * smoothstep(leaves.film.w, leaves.film.w + 500.0, own) * (1.0 - stem);
-        let plain = (1.0 - rim) * (1.0 - w.number) * (1.0 - w.cloud);
-        seen += c.glows.rgb * bright * (lives * max(max(lead, 0.8 * keel), 0.55 * w.gold) + 2.2 * w.pulse) * plain;
-        seen += leaves.number.rgb * bright * (0.9 * w.number + 5.0 * w.lamp);
-        seen += gold * bright * 1.6 * w.line;
-        seen += stripes * bright * 0.25 * rim;
+        let bright = leaves.lets.w * smoothstep(leaves.film.w, leaves.film.w + 500.0, own) * (1.0 - f.stem);
+        seen += bright * (1.0 - w.number) * (c.glows.rgb * lives * 0.9 * w.line + color * (0.10 * (1.0 - w.metal) + 0.8 * w.halo) + 1.6 * w.own);
+        seen += bright * leaves.number.rgb * (1.5 * w.number + 0.8 * w.shine);
     }
     return drawn(seen, s);
 }
@@ -561,7 +493,7 @@ fn fs_keel(s: Seen) -> FragOut {
     let bays = s.on.x;
     // One bay is as long as the keel is deep.
     let bay_m = max(1.0 / max(fwidth(bays) / max(fwidth(s.on.w), 1.0e-6), 1.0e-6), 1.0);
-    let tube = 0.5 * leaves.parts.y;
+    let tube = 0.5 * leaves.parts.x;
     let foot = max(fwidth(s.on.y), 1.0e-4);
     let foot_along = max(fwidth(bays) * bay_m, 1.0e-4);
     let y = s.on.y / wide;
