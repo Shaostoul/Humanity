@@ -1,0 +1,9 @@
+{
+  "words": {
+    "onset/Something you ate has made you ill: Food Poisoning. Vomiting and diarrhoea will take water out of you.": "Algo que comiste te enfermó: Intoxicación alimentaria. Los vómitos y la diarrea te van a quitar agua.",
+    "helps/Drink while it lasts. Oral rehydration solution puts back the most (mix a whole sachet into exactly the amount of water its packet says), plain water most of it, and sugary or caffeinated drinks the least. Antibiotics do not help this one. In life, see a doctor for bloody diarrhoea, a fever over 38.9 C (102 F), vomiting that keeps no drink down, signs of drying out, or diarrhoea for more than 3 days; go to hospital at once for blurred vision, drooping eyelids or trouble swallowing, the signs of botulism (CDC).": "Bebe mientras dure. La solución de rehidratación oral es lo que más repone (mezcla un sobre entero con exactamente la cantidad de agua que indica el paquete), el agua sola repone la mayor parte, y las bebidas azucaradas o con cafeína son las que menos reponen. Los antibióticos no ayudan contra esta enfermedad. En la vida real, ve al médico si hay diarrea con sangre, fiebre de más de 38.9 °C (102 °F), vómitos que no dejan retener ninguna bebida, señales de deshidratación o diarrea durante más de 3 días; ve al hospital de inmediato si hay visión borrosa, párpados caídos o dificultad para tragar, que son las señales del botulismo (CDC).",
+    "passed/The Food Poisoning has passed. Drink until your Hydration is back up.": "La Intoxicación alimentaria pasó. Bebe hasta que tu Hidratación se recupere.",
+    "again/You are already ill with Food Poisoning, so this does not start it over.": "Ya tienes Intoxicación alimentaria, así que esto no la hace empezar de nuevo.",
+    "hud/drink while it lasts": "bebe mientras dure"
+  }
+}
