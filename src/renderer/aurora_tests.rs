@@ -128,6 +128,7 @@ fn a_few_looks_see_what_many_do() {
 
 /// A CURTAIN HAS NO HOLES: seen nearly along itself, where a line of sight bends back from it again and again, no pixel is much darker than those
 /// round it. The place is one that had black specks (2026-12-26): a storm over Silverdale, 24 by 24 pixels.
+/// Seen red (run 52062048149) with the first search: "24 holes: [(8, 1), (13, 2), (9, 3), (5, 4), (13, 6), (13, 7), (8, 8), ...".
 #[test]
 fn a_curtain_has_no_holes() {
     let module = Evaluator::parse(&shader()).expect("it parses");
@@ -164,6 +165,7 @@ fn a_curtain_has_no_holes() {
 
 /// NO TEETH WHERE A LINE RUNS ALONG THE CURTAINS: from 300 km up, looking along the ring, its folds are shorter than the steps, and the picture is
 /// smooth all the same. (Until the night of 2026-12-26 it had a saw's teeth there.)
+/// Seen red (run 52062048149) with the first search: "4.2 % grain".
 #[test]
 fn a_curtain_has_no_teeth() {
     let module = Evaluator::parse(&shader()).expect("it parses");
@@ -317,6 +319,7 @@ fn turns(seen: &[f32]) -> usize {
 /// IT NEVER FLASHES (docs/reference/findings/2026-12-23-flash-and-pattern-limits.md): over a whole storm its strength moves by less than a
 /// hundredth in a second, and what a line of sight shows turns from brighter to darker, by a tenth or more, not even once in a second.
 /// Seen red (run 51985496028) with storms that rise ten times as fast: "at 2 s it goes from 0.46184063 to 0.4754931 in a second".
+/// And (run 52059986685) with a clock forty times as fast: "line 0 turned 6 times in six seconds: [0.09389156, 0.120619655, 0.115147114, ...".
 #[test]
 fn an_aurora_never_flashes() {
     // The counting itself: one long rise is no turn, a bump is one, and a flicker is one after another.
@@ -357,6 +360,7 @@ fn an_aurora_never_flashes() {
 /// THE FILE'S NUMBERS: both sets are ones it can draw, the real one is calmer in everything and nearer to the pole, and nothing jumps or goes dark
 /// when the day changes.
 /// Seen red (run 51985496028) with the real folds at 1.2: "assertion failed: r.calm < s.calm", at the line that compares the two sets.
+/// And (run 52059986685) with a clock that begins again at midnight: "its clock jumps at midnight: Now { ... seconds: 3455980.0 }, Now { ... seconds: 20.0 }".
 #[test]
 fn both_sets_of_an_aurora_can_be_drawn() {
     let mut all = shipped();
@@ -385,6 +389,7 @@ fn both_sets_of_an_aurora_can_be_drawn() {
 /// SILVERDALE HAS BIG NORTHERN LIGHTS (47.645 N, 122.69 W; the operator, 2026-12-26: "I really want to be able to see them down in Silverdale,
 /// WA"): on a calm night the ring's middle stands a few degrees north of it, high over the hills, with light from 15 to 30 degrees up all along the
 /// north; the greatest storm brings it overhead. As it would really be on such a night, there is nothing.
+/// Seen red (run 52059986685) with a ring from 24 to 31.5 degrees: "13.008456339912057 and 5.508457838752834".
 #[test]
 fn silverdale_has_big_northern_lights() {
     let earth = std::fs::read_to_string(concat!(env!("HUMANITY_REPO_ROOT"), "/data/planets/earth.ron")).expect("the Earth's file is there");
