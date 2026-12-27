@@ -687,6 +687,9 @@ His answers to question 36:
   section 7).
 - **A home's craft leaves by a few locks shared along its hangar hall,** in the underside's floor;
   and hangars come in four kinds, one ship or many, on a spinning ring or a still structure: 3.22.16.
+  **Decided 2026-12-27:** the ship stays in the home's own garage ("I feel like every home resident probably wants their ship at their home..."), and the locks stand in
+  rows at the town's edge, where one town meets the next
+  ([landing and launching](../reference/research/2026-12-26-landing-and-launching/README.md)).
 - **One disc a train** is his idea of the same message: 1.18, with question 37.
 
 ### 1.18 Decided 2026-12-20: one disc a train, at the stern

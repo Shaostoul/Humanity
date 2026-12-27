@@ -1,6 +1,9 @@
 # How craft land on the ship and leave it: a normal day, a war and the worst day (2026-12-26)
 
-**Proposed, not decided.** Every figure comes out of `landing.js` beside this file (`node landing.js`), for the planned ring of 64 blocks, its hull 152 m a second
+**Decided 2026-12-27: every home keeps its ship in its own garage, right under the house, and the floor doors stand at the town's edge.** The operator chose "Keep the garages" and
+wrote: "I feel like every home resident probably wants their ship at their home..." The rest of this page is still proposed: the deck, the lifts, the boats and the windows.
+
+Every figure comes out of `landing.js` beside this file (`node landing.js`), for the planned ring of 64 blocks, its hull 152 m a second
 fast. J marks a judgement. The plan it belongs to: [master plan 1.12, 1.17, 1.28 and 3.22.16](../../../design/mothership-master-plan.md) and
 [home-grid.md 11.8 and 12.10](../../../design/home-grid.md). The still hoop, the armor and the big leaves are as chosen on 2026-12-26.
 
@@ -36,9 +39,9 @@ The operator, 2026-12-26:
 
 Big ships, visitors and craft without a computer dock at the still hoop between the rings, or at the disc.
 
-**To choose: where the homes' craft stand.** A town has 2,094 homes, 58 to a street.
+**Where the homes' craft stand (decided 2026-12-27: under the homes).** A town has 2,094 homes, 58 to a street.
 
-| | Garages stay under the homes (*recommended*) | 64 spots a street in the line |
+| | **Garages stay under the homes (decided)** | 64 spots a street in the line |
 |---|---|---|
 | Room | two or three F-22s a home, and a workshop. Guests: 260 spots on the deck | one F-22 a home. Guests: 6 spots a street, 210 a town |
 | Width of the line | the deck only | 260 m would take the pods, lifts and refuges of 340 homes a town. Built round them it is 436 m, a quarter of the town |
