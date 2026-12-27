@@ -31,7 +31,7 @@ The operator, 2026-12-26:
 
 | A town has | Where | Size |
 |---|---|---|
-| **A landing deck,** in vacuum | hung 20 m under the hull along the town's line, from 140 m in from the ring's end at the gap | 2.3 km long. In the middle 80 m: two landing lanes, then two taxi lanes with 260 spots beside them. On both sides, 1,040 spots for guests: 324 m wide in all |
+| **A landing deck,** in vacuum | hung 20 m under the hull along the town's line, from 140 m in from the ring's end at the gap | 2.3 km long. In the middle 80 m: two landing lanes, then two taxi lanes with 260 spots beside them. On both sides, past a gap of 40 m, 1,040 spots for guests: 404 m wide in all |
 | **Lifts,** each one a lock | over the deck, two for each street, one behind the other | 72 |
 | **Garages** | under the homes, as decided in 1.12 | 55 x 55 m for two homes |
 | **Floor doors,** each one a lock | where each street's hall meets the next town, two for each street | 72 |
@@ -79,11 +79,12 @@ The operator, 2026-12-27:
 
 **Landing space is the cheap part. Food and air decide how many can stay.**
 
-- **Spots:** four more strips on every deck, each a taxi lane with a row of spots on both sides. That is 1,040 guests' spots a town and 16,640 on the ship, for 0.34% of a ring's weight. There is room for 22 strips a town, so it can grow.
+- **Spots:** four more strips beside every deck, two on each side, each a taxi lane with a row of spots on both sides. That is 1,040 guests' spots a town and 16,640 on the ship, for 0.34% of a ring's weight. There is room for 22 strips a town, so it can grow.
+- **A gap of 40 m** between the deck and the strips, with bridges over it, so our own craft can still roll over the deck's edge. A craft drops through with 17 m to spare.
 - **Guests' craft stay outside,** under the hull. Nobody's garage is taken, and a craft that burns or carries a bomb is not under a home.
 - **How fast:** all 16,640 are down in 43 minutes, 67,000 people at four to a craft. Later ones let their people off, leave again and wait beside the ship.
 - **Off the deck:** buses with air in them, 19 a town (J), through 24 of its 72 lifts.
-- **In a war** four towns take guests and the four between them keep their lanes for our own craft. Opposite towns do the same job, so the ring stays balanced. Landing guests then takes twice as long.
+- **In a war** four towns take guests and the four between them keep their lanes for our own craft. Opposite towns do the same job, so the ring stays balanced. Guests then have half the lanes and half the spots, 8,320.
 - **Most people come in big ships.** 32 of 400 m fit at the still hoop and 16 in the disc: 240,000 people at 5,000 a ship (J), aboard in 3.3 hours by carriages of 100 seats.
 
 | How many guests can stay ([the study](../2026-12-23-how-many-people/README.md) counts everybody aboard) | |
