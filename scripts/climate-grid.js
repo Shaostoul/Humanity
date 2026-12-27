@@ -39,16 +39,22 @@ const MONTH_MID_DOY = [15.5, 45, 74.5, 105, 135.5, 166, 196.5, 227.5, 258, 288.5
 const SOLSTICE_DOY = 355;
 const OUT = path.join(__dirname, '..', 'data', 'environment', 'earth_climate_grid.csv');
 
+/** How long a table may take, seconds: the server is known to hang for minutes. */
+const PATIENCE_S = 50;
+
 function read(url) {
   return new Promise((resolve, reject) => {
-    https.get(url, res => {
+    const asked = https.get(url, res => {
       if (res.statusCode >= 300 && res.statusCode < 400 && res.headers.location) return resolve(read(res.headers.location));
       if (res.statusCode !== 200) return reject(new Error(`${url}: HTTP ${res.statusCode}`));
       let body = '';
       res.setEncoding('utf8');
       res.on('data', c => (body += c));
-      res.on('end', () => resolve(body));
-    }).on('error', reject);
+      res.on('end', () => (res.complete ? resolve(body) : reject(new Error(`${url}: it broke off`))));
+    });
+    asked.on('error', reject);
+    const late = setTimeout(() => asked.destroy(new Error(`${url}: no answer within ${PATIENCE_S} s`)), PATIENCE_S * 1000);
+    asked.on('close', () => clearTimeout(late));
   });
 }
 
@@ -90,7 +96,12 @@ function course(months) {
 async function main() {
   const folder = process.argv[2] || fs.mkdtempSync(path.join(os.tmpdir(), 'climate-grid-'));
   const t = {};
-  for (const name of Object.keys(SOURCES)) t[name] = await table(name, folder);
+  // Side by side; what has come is kept in the folder, so that a second run asks only for the rest.
+  const names = Object.keys(SOURCES);
+  const came = await Promise.allSettled(names.map(name => table(name, folder)));
+  const missing = came.flatMap((c, i) => (c.status === 'rejected' ? [`${names[i]}: ${c.reason.message}`] : []));
+  if (missing.length) throw new Error(`not all tables came; run it again with the same folder, ${folder}\n${missing.join('\n')}`);
+  names.forEach((name, i) => (t[name] = came[i].value));
   const levels = t.level.text.match(/\nlevel\[\d+\]\r?\n(.*)/)[1].split(',').map(Number);
   if (levels[2] !== 850 || levels[3] !== 700 || levels[5] !== 500) throw new Error(`the pressure levels are ${levels}`);
   // Kelvin in some of the files, C in others.
