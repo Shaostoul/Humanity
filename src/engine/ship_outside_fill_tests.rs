@@ -74,7 +74,7 @@ fn ship_outside_is_made_once_for_a_ship_that_stands_still() {
     let camera = camera_at(Vec3::new(2700.0, 0.0, 20_000.0), Vec3::new(2700.0, 0.0, 0.0), 50.0, 1.8);
     let crowns = parts.flower.opened(1.0, 2.0);
     let poses = [Pose::NONE; 3];
-    let mut stand = Stand { parts: &parts, ship: &ship, to_render: &poses, leaves: &crowns, shut: 0.0, lit: 1.0, star: Vec3::X, clock_s: 1.8e9, name: NAME };
+    let mut stand = Stand { parts: &parts, ship: &ship, to_render: &poses, leaves: &crowns, shut: 0.0, lit: 1.0, star: Vec3::X, clock_s: 1.8e9, layers: 2, name: NAME };
     let (mut o, mut made) = (ShipOutside::default(), None);
     fill(&mut o, &mut made, &camera, 0.5 / 1400.0, &stand);
     assert!(std::mem::take(&mut o.changed) && made.is_some());
@@ -116,7 +116,7 @@ fn ship_outside_petals_stand_where_the_armors_file_says() {
     let crowns = parts.flower.opened(1.0, 2.0);
     for shut in [0.0, 0.4, 1.0] {
         let mut o = ShipOutside::default();
-        let stand = Stand { parts: &parts, ship: &ship, to_render: &[Pose::NONE; 3], leaves: &crowns, shut, lit: 1.0, star: Vec3::X, clock_s: 0.0, name: NAME };
+        let stand = Stand { parts: &parts, ship: &ship, to_render: &[Pose::NONE; 3], leaves: &crowns, shut, lit: 1.0, star: Vec3::X, clock_s: 0.0, layers: 2, name: NAME };
         fill(&mut o, &mut None, &camera, 0.5 / 1400.0, &stand);
         for (row, petal, i, across) in [(0usize, 0usize, 4usize, 0.0f32), (1, 5, 16, 1.0), (2, 12, 30, -0.7)] {
             // As the shader's `petal_place` works it out.
