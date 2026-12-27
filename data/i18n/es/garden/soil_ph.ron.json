@@ -1,5 +1,12 @@
 {
   "words": {
-    "name/Sulfur": "Azufre"
+    "name/Tower nutrient solution": "Solución nutritiva de la torre",
+    "name/Mushroom substrate": "Sustrato para hongos",
+    "name/Garden loam": "Tierra franca de huerto",
+    "name/Lime": "Cal agrícola",
+    "name/Sulfur": "Azufre",
+    "cap_note/Oregon State: two small applications a year apart are better than one large one": "Oregon State: dos aplicaciones pequeñas con un año de diferencia son mejores que una grande",
+    "name/Wood ash": "Ceniza de madera",
+    "cap_note/Iowa State and Wisconsin Extension: no more than 20 pounds of wood ash per 1,000 square feet (97 g a square metre) a year": "Iowa State y Wisconsin Extension: no más de 20 libras de ceniza de madera por cada 1000 pies cuadrados (97 g por metro cuadrado) al año"
   }
 }

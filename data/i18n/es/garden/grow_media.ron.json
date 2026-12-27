@@ -1,0 +1,33 @@
+{
+  "words": {
+    "label/Aeroponic tower - sun-lit, soil-less": "Torre aeropónica - con luz solar, sin tierra",
+    "note/Roots hang in air, misted with nutrient water; the canopy lives under the skylight. Light, not floor area, is the cap.": "Las raíces cuelgan en el aire y reciben una niebla de agua con nutrientes; el follaje vive bajo la claraboya. El límite es la luz, no la superficie del piso.",
+    "label/Mist water": "Agua en niebla",
+    "label/Nutrient feed (half is enough)": "Aporte de nutrientes (la mitad basta)",
+    "label/Grain tray - shallow staple tray": "Bandeja de grano - poco profunda, para cultivos básicos",
+    "note/Shallow trays for cereals. Cereal is the worst per-m2 indoor crop, so these are deliberately few.": "Bandejas poco profundas para cereales. El cereal es el peor cultivo de interior por m2, así que hay pocas a propósito.",
+    "label/Grain": "Grano",
+    "label/Soil moisture": "Humedad de la tierra",
+    "label/Oilseed bed - oil crops": "Cantero de oleaginosas - cultivos de aceite",
+    "note/Sunflower and other oil crops. Cooking fat is the hardest calorie to grow indoors.": "Girasol y otros cultivos de aceite. La grasa para cocinar es la caloría más difícil de cultivar en interiores.",
+    "label/Oil crop": "Cultivo de aceite",
+    "label/Soil bed - deep in-ground substrate": "Cantero de tierra - sustrato profundo en el suelo",
+    "note/A deep bed for root + bulk crops. Carries the real calories the towers cannot.": "Un cantero profundo para cultivos de raíz + de volumen. Aporta las calorías de verdad que las torres no pueden dar.",
+    "label/Primary crop": "Cultivo principal",
+    "label/Compost amendment": "Enmienda con compost",
+    "label/Mushroom rack - no light needed": "Estantería de hongos - no necesita luz",
+    "note/Uses the dark vertical space the canopy cannot. Substrate + humidity, no sun.": "Usa el espacio vertical oscuro que el follaje no puede usar. Sustrato + humedad, sin sol.",
+    "label/Species": "Especie",
+    "label/Aquaponic tank - fish + plants": "Tanque de acuaponía - peces + plantas",
+    "note/Fish waste fertilizes the plants; the plants clean the water. Its fish give about half of one person's B12 at this yield, and the omega-3s EPA and DHA: plants make neither, and seeds like flax give only the shorter omega-3 ALA.": "Los desechos de los peces fertilizan las plantas; las plantas limpian el agua. Con este rendimiento, sus peces dan cerca de la mitad de la B12 de una persona, y los omega-3 EPA y DHA: las plantas no producen ninguno de los dos, y semillas como la linaza solo dan el omega-3 más corto, ALA.",
+    "label/Fish": "Peces",
+    "label/Feed rate": "Cantidad de alimento",
+    "label/Legume field - outdoor pulses, fixes its own nitrogen": "Campo de legumbres - legumbres de grano al aire libre, fija su propio nitrógeno",
+    "note/Carries the bulk calories no indoor canopy can. The silo buffers the winter.": "Aporta las calorías en volumen que ningún follaje de interior puede dar. El silo sirve de reserva para el invierno.",
+    "label/Crop": "Cultivo",
+    "label/Irrigation": "Riego",
+    "label/Tuber field - outdoor potatoes and roots": "Campo de tubérculos - papas y raíces al aire libre",
+    "label/Oilseed field - outdoor oil crops": "Campo de oleaginosas - cultivos de aceite al aire libre",
+    "label/Field crop - outdoor sun-lit, large scale": "Cultivo de campo - al aire libre, con luz solar, a gran escala"
+  }
+}
