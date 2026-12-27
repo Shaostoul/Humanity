@@ -1,0 +1,16 @@
+{
+  "words": {
+    "label/Orbits": "Órbitas",
+    "help/Each body's path round what it orbits, bright where the body is and fading behind it, so you can see which way everything moves.": "El camino de cada cuerpo alrededor de lo que orbita, brillante donde está el cuerpo y cada vez más tenue detrás de él, para que veas hacia dónde se mueve todo.",
+    "label/Names": "Nombres",
+    "help/Names beside the bodies, placed so no two overlap: the most important first (you, what you are looking at, the Sun, the planets by size, then dwarf planets and moons as you come closer).": "Nombres junto a los cuerpos, colocados para que ninguno tape a otro: primero los más importantes (tú, lo que estás mirando, el Sol, los planetas según su tamaño, y luego los planetas enanos y las lunas a medida que te acercas).",
+    "label/Belts": "Cinturones",
+    "help/The asteroid belt, the Hildas, Jupiter's trojans and the Kuiper belt, drawn from the real orbits of 20,000 real minor planets (Minor Planet Center data).": "El cinturón de asteroides, los Hildas, los troyanos de Júpiter y el cinturón de Kuiper, dibujados con las órbitas reales de 20 000 planetas menores reales (datos del Minor Planet Center).",
+    "label/Reference orbits": "Órbitas de referencia",
+    "help/Named orbits round a planet: LEO, MEO, GEO and the rest round Earth, their kin round Mars, Jupiter and the Moon. Shown when the planet is big enough on screen to tell them apart.": "Órbitas con nombre alrededor de un planeta: LEO, MEO, GEO y las demás alrededor de la Tierra, y sus equivalentes alrededor de Marte, Júpiter y la Luna. Se muestran cuando el planeta se ve en pantalla lo bastante grande para distinguirlas.",
+    "label/Ship zones": "Zonas de la nave",
+    "help/Every size of generated colony ship, side by side at full size past the far end of your ship (data/ship/drums.ron's lineup), every surface flat in its zone kind's colour: homes, structure, water, power, ways. The Z key shows them in the world too, whole or cut open; F9 flies you round them.": "Todos los tamaños de nave colonia generada, lado a lado y a tamaño completo, más allá del extremo lejano de tu nave (la fila de data/ship/drums.ron), con cada superficie en el color liso de su tipo de zona: casas, estructura, agua, electricidad, vías. La tecla Z también las muestra en el mundo, enteras o abiertas en corte; F9 te lleva volando a su alrededor.",
+    "label/Lagrange points": "Puntos de Lagrange",
+    "help/The five balance points L1 to L5 of a pair such as the Sun and Earth, where a spacecraft or an asteroid can keep pace with the smaller body. Hover a marker for what is parked there.": "Los cinco puntos de equilibrio, L1 a L5, de una pareja como el Sol y la Tierra, donde una nave espacial o un asteroide puede ir al paso del cuerpo más pequeño. Señala una marca para ver qué hay ahí."
+  }
+}

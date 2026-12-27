@@ -1,0 +1,13 @@
+{
+  "words": {
+    "recipe/Refine Stony Rock": "Refinar roca pétrea",
+    "light/Refine Stony Rock and Its Light Metals": "Refinar roca pétrea y sus metales ligeros",
+    "recipe/Refine Carbon-Rich Rock": "Refinar roca rica en carbono",
+    "light/Refine Carbon-Rich Rock and Its Light Metals": "Refinar roca rica en carbono y sus metales ligeros",
+    "recipe/Refine Metallic Rock": "Refinar roca metálica",
+    "any_rock/Refine Rock": "Refinar roca",
+    "any_rock_words/Asteroid Rock": "Roca de asteroide",
+    "about/Takes rock apart: water, carbon, sulfur and salts first, then the metals; what is left is slag.": "Descompone la roca: primero el agua, el carbono, el azufre y las sales, luego los metales; lo que queda es escoria.",
+    "about_light/The same, and then the oxygen is taken out of the slag with electricity, which frees the aluminium, titanium and chromium.": "Lo mismo, y después se saca el oxígeno de la escoria con electricidad, lo que libera el aluminio, el titanio y el cromo."
+  }
+}
