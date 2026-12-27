@@ -12455,7 +12455,7 @@ on red, green and blue (`renderer/eye_white.rs`), and what is far brighter than 
   the member list (`src/relay/handlers/member_list.rs`).
 - **Held by**: `relay::handlers::member_list::tests::the_member_list_takes_its_locks_in_one_order`.
 
-## BUG-803: walking along a street counted as visiting a place of the first quest (FIXED 2026-12-24, found 2026-12-24)
+## BUG-NEW-80: walking along a street counted as visiting a place of the first quest (FIXED 2026-12-24, found 2026-12-24)
 
 - **Found**: while the town centres past Main Street's were kept out of "Find your bearings".
 - **What a person met**: the quest lists the ship's places and, since 2026-12-23, no street, but every stretch of street walked
@@ -12463,7 +12463,7 @@ on red, green and blue (`renderer/eye_white.rs`), and what is far brighter than 
 - **Fix**: only a place the quest lists counts (`quest_step_at` in `src/relay/handlers/ship_world.rs`).
 - **Held by**: `the_explore_quest_lists_no_passage`, which steps into a street too.
 
-## BUG-796: past the last open home of a street there was no air (FIXED 2026-12-25, found 2026-12-25)
+## BUG-NEW-81: past the last open home of a street there was no air (FIXED 2026-12-25, found 2026-12-25)
 
 **Symptom:** a street is walked on past its last open home since 2026-12-23, along the ring's own paving, and a person who did was
 outside the hull as far as the game knew: no air to breathe, and the cold of space, under the ring's roof.

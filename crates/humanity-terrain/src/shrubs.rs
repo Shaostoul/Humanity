@@ -72,7 +72,7 @@ impl Build {
                 let (up, a) = ((k as f32 + 0.5) / n as f32, k as f32 * 2.399_963);
                 let round = Vec2::new(cos(a), sin(a));
                 // How wide the body is at that height.
-                let wide = (1.0 - (up - 0.42).powi(2) * 1.7).max(0.3).sqrt();
+                let wide = (1.0 - (up - 0.42) * (up - 0.42) * 1.7).max(0.3).sqrt();
                 let from = (mid + round * (r * 0.8 * wide)).extend(high * (0.08 + 0.78 * up));
                 let (long, half) = (dice.between((0.09, 0.15)), dice.between((0.025, 0.045)));
                 let out = round.extend(dice.between((0.1, 0.9)) + up).normalize_or(Vec3::Z);
