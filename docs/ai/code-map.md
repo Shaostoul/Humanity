@@ -6,7 +6,7 @@
 > `grep -i <word> docs/ai/code-map.md` before searching the source. Features (what a person can do)
 > are in `docs/FEATURES.md`; pages in `docs/PAGES.md`.
 
-2769 Rust files (1,211,721 lines) under `src/` and `crates/*/src/`; 259 JavaScript files (151,611 lines) under `web/`.
+2770 Rust files (1,211,961 lines) under `src/` and `crates/*/src/`; 259 JavaScript files (151,611 lines) under `web/`.
 
 ## Folders
 
@@ -121,7 +121,7 @@
 - `src/relay/handlers/` (110 files): Handler submodules for the relay server.
 - `src/relay/storage/` (101 files): SQLite persistence for relay message history and peers.
 - `src/relay/transport/` (2 files): Transport layer (Phase 7b, LoRa mesh stub).
-- `src/renderer/` (199 files): Renderer, the `Renderer` struct, its construction, and its registries.
+- `src/renderer/` (200 files): Renderer, the `Renderer` struct, its construction, and its registries.
 - `src/renderer/shader_loader/` (1 files): WGSL shader loading with optional hot-reload (native only).
 - `src/software/` (8 files): The readers of the Apps page's "Other programs" (2026-10-19; the operator: "What if we make the tools page like the games page?
 - `src/start_folder/` (1 files): The folder the app works in, whoever started it (BUG-725, 2026-12-23).
@@ -1016,7 +1016,7 @@
 - `frame_sky_body.rs` (1818): One body of the solar system (the file-size split, step 1, 2026-11-14), moved out of `window_event` in src/lib.rs (the loop over the bodies in the solar system block, now `frame_sky`) as it was: th... Main items: run.
 - `frame_sky_light.rs` (380): The sun's light and shadows (the file-size split, step 1, 2026-11-14), moved out of `window_event` in src/lib.rs (the solar system block, now `frame_sky`) as it was: the sun's direction into the hu... Main items: sky_up_beside_the_eye, run.
 - `frame_sky_orbits.rs` (137): Orbit lines (the file-size split, step 1, 2026-11-14), moved out of `window_event` in src/lib.rs (the solar system block, now `frame_sky`) as it was: each body's orbit drawn as a line in the theme'... Main items: run.
-- `frame_sky.rs` (171): The real solar system around the home (the file-size split, step 1, 2026-11-14), moved out of `window_event` in src/lib.rs as it was: the sky's clock and the values every body shares, each body of... Main items: SkyBodies, run.
+- `frame_sky.rs` (177): The real solar system around the home (the file-size split, step 1, 2026-11-14), moved out of `window_event` in src/lib.rs as it was: the sky's clock and the values every body shares, each body of... Main items: SkyBodies, run.
 - `frame_station.rs` (311): The orbital home station's frame stage (the file-size split, step 1, 2026-11-14), moved out of `window_event` in src/lib.rs as it was: the station card's attitude edits, the station's orbit propaga... Main items: run, save_home_pose, camera_world.
 - `frame_step.rs` (29): The simulation's step on the engine (the headless sim runner, increment 4, 2026-11-15; docs/design/headless-sim-runner.md, section 2): every stage of the frame that moves the world, in the frame's... Main items: run.
 - `frame_tail.rs` (266): The frame's tail (the file-size split, step 1, 2026-11-14), moved out of `window_event` in src/lib.rs as it was: screenshots, the play journal's marks, the movie and the live broadcast copied from... Main items: run.
@@ -2469,7 +2469,7 @@
 - `emission_pass.rs` (427): Light that lives ABOVE the cloud deck, and the fullscreen pass that adds it. Main items: EmissionPassUniforms, EmissionFrame, EmissionState, emitting_layer_fractions, camera_below_floor, is_emission_marker, aurora_marker, aurora_material (+1 more).
 - `env_regions.rs` (607): Environment regions: positioned, sized environmental effects the whole renderer and simulation can agree on. Main items: EnvRegion, RegionKind, RegionKinds, pack_all, influence_of_kind, storage_buffer, push_weather_region, push_auroral_ovals (+3 more).
 - `exposure_curve.rs` (361): EYES THAT ADAPT: the arithmetic (2026-12-22, docs/design/lighting.md section 2.8; the passes that feed it are in `exposure.rs`). Main items: Look, bin_log2_nits, bin_of, meter, LUX_PER_UNIT, BINS, LOG2_NITS.
-- `exposure.rs` (509): EYES THAT ADAPT (2026-12-22, docs/design/lighting.md section 2.8): how much the scene's light is multiplied by before the tone curve, found from the picture itself. Main items: MeterPass, Eye, Seen, Eyes, MAX_STOPS, LOOK_PATH.
+- `exposure.rs` (523): EYES THAT ADAPT (2026-12-22, docs/design/lighting.md section 2.8): how much the scene's light is multiplied by before the tone curve, found from the picture itself. Main items: MeterPass, Eye, Seen, Eyes, MAX_STOPS, LOOK_PATH.
 - `eye_night.rs` (102): COLOURS FADE IN THE DARK (2026-12-23, docs/design/lighting.md section 2.10). Main items: Numbers, Night.
 - `eye_own.rs` (156): WHAT AN EYE MAKES OF SOMETHING MUCH BRIGHTER THAN THE REST (2026-12-23, docs/design/lighting.md section 2.8b). Main items: Numbers, Dark.
 - `eye_white.rs` (203): WHAT AN EYE TAKES FOR WHITE (2026-12-23, docs/design/lighting.md section 2.9). Main items: Numbers, White, Shown.
@@ -2512,7 +2512,8 @@
 - `particle_defs.rs` (423): What each particle effect is: the rows of `data/particles.ron`, read live and saved back. Main items: EmitterDef, EffectDefs, FILE.
 - `particle_pool.rs` (453): One pool of particles on the graphics card, shared by every effect that is playing (2026-12-22, docs/design/visual-effects.md, block 2; the shaders are particle_pool.wgsl and particle_sprites.wgsl,... Main items: Source, Run, Blocks, Draw, ParticlePool, light_at, eight, BLOCK (+1 more).
 - `particles.rs` (506): The particle system: which effects are playing, where, and how many particles each sends out. Main items: EmitterId, Space, Emitter, Frames, Scene, Amount, ParticleSystem.
-- `patch_arena.rs` (606): Terrain patch mega-buffer arena (draw-batching increment 1, v0.1001). Main items: RangeAlloc, PatchInstance, IndirectArgs, PatchArena, MAX_PATCH_DRAWS.
+- `patch_arena.rs` (614): Terrain patch mega-buffer arena (draw-batching increment 1, v0.1001). Main items: RangeAlloc, PatchInstance, IndirectArgs, PatchArena, MAX_PATCH_DRAWS.
+- `patch_pack.rs` (190): THE PATCHES' MEMORY GIVEN BACK (2026-12-26).
 - `picture_look.rs` (199): THE LOOK OF THE PICTURE (colour grading, 2026-12-23; docs/design/picture-looks.md): how the finished frame is shown, as a photographer finishes a picture. Main items: Look, PictureLook, looks, FILE, NATURAL, DEFAULT_STRENGTH.
 - `pipeline.rs` (5037): Render pipeline management, creates and caches wgpu render pipelines. Main items: ObjectUniforms, MaterialUniforms, Pipeline, RebuiltPipelines, CloudPsos, CloudsReady, AtlasStep, ShaderClass (+33 more).
 - `plainer_shapes.rs` (134): A PLAINER SHAPE WHERE A SHADOW MAP IS COARSE (2026-12-26, docs/design/local-light-shadows.md section 10). Main items: Shape, PlainerShapes.
@@ -2566,7 +2567,7 @@
 - `texture_pool.rs` (388): THE GARMENT TEXTURE POOL (2026-11-10, the look's textures; docs/design/character-animation.md section 16): garment textures live in SLOTS of a few same-size GPU textures, allocated once per size wh... Main items: SlotClass, Take, SlotPool, GpuPool, note_block_compression, block_compression, block_compression_feature, MIP_MIN_PX (+1 more).
 - `tone_curve.rs` (102): THE ONE TONE CURVE (2026-12-22; docs/design/hdr-scene-target.md increments 5 and 6). Main items: with_curve, tone_curve, tone_curve_rgb, tone_curve_inverse, WGSL, LIGHT_MAX.
 - `tree_allometry.rs` (541): HOW THICK IS WOOD: the generator's radius and taper model (v0.1103). Main items: stem_butt_slenderness_band, stem_base_radius, generations_for, limb_tip_radius, limb_base_radius_at, fork_child_radius, lateral_branch_radius, TRUNK_FLARE_PEAK (+4 more).
-- `tree_card_cull.rs` (578): THE TREE CARD CULL (2026-11-14): the far tree cards are drawn only where they can show. Main items: CardTail, CardRecords, CullJob, Plan, Inputs, CardCull, last_culled, set_pinned_on (+13 more).
+- `tree_card_cull.rs` (585): THE TREE CARD CULL (2026-11-14): the far tree cards are drawn only where they can show. Main items: CardTail, CardRecords, CullJob, Plan, Inputs, CardCull, last_culled, set_pinned_on (+13 more).
 - `tree_cards.rs` (451): FOLIAGE CARD ARRANGEMENT: how the cards of one tuft sit around a twig.
 - `tree_garden.rs` (674): A GARDEN'S TREE WITH A FULL CROWN (2026-12-25, docs/design/home-grid.md section 13.7): the small fruit trees and the bushes of the homes, squares and greens, one to three metres tall, hung with the... Main items: Detail, GrownTree, PlanetTree, stage, planet_species, stands_as_a_tree, grown_tree, planet_tree_to_picture.
 - `tree_limbs.rs` (266): A GARDEN TREE'S WOOD, DRAWN (2026-12-25, docs/design/home-grid.md section 13.7): the lines and thicknesses of `humanity_terrain::tree_wood` as bark you can stand in front of.

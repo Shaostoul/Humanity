@@ -115,6 +115,12 @@ pub(crate) fn run(state: &mut EngineState, f: &mut FrameVars) {
         // ocean draw below re-sets it while it is live.
         gpu!(state).renderer.sea_sphere = [0.0, 0.0, 0.0, 0.0];
         gpu!(state).renderer.clear_water.ball = None;
+        // Most of a planet left behind: what its patches no longer need goes back to the card (renderer/patch_pack.rs).
+        if gpu!(state).renderer.patch_arena_loose() {
+            let patches = state.planet_chunk_states.values_mut().flat_map(|cs| cs.cache.values_mut());
+            let slots = patches.filter_map(|p| p.slot.as_mut()).collect();
+            gpu!(state).renderer.patch_arena_pack(slots);
+        }
         // The values every body shares, and the five the bodies change (frame_sky_body.rs).
         let mut sky = SkyBodies {
             sim_t, earth_helio_au, sun_rel_earth_m, moon_rel_earth_m, procedural, px_per_level, max_level,

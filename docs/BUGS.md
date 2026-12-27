@@ -12689,6 +12689,22 @@ made-up long waves, one of them 2 km long, ribbed it.
 **Mended** (90-fragment-main.wgsl, 20-surface-detail.wgsl): green over the shelves and in the cold seas, faint elsewhere; the wind blows in gusts and lulls
 kilometres wide (`g_sea_gust`), which draws streaks through the glitter; the long waves are a third as steep. Seen in the game from the same places.
 
+## BUG-NEW-57: back from Earth, the ship ran at 2 pictures a second (FIXED 2026-12-26, found 2026-12-26)
+
+**Found** by session "Light and surfaces" while measuring: from 20 pictures a second to 2 after a visit to Earth, and it stayed so.
+**Cause:** near a planet its patches' two buffers grow to 1.5 GB, and nothing made them smaller again, though aboard 0.3 GB of them are in use.
+The shadows' own buffer had to grow on arrival, the card was full, and Windows put it into the computer's memory: the lamps' maps took 226 ms in place of 7.
+**Mended:** once less than a third of a buffer is in use, the patches are packed together into smaller ones (`src/renderer/patch_pack.rs`).
+Tests: `a_planet_left_behind_gives_its_memory_back`, `every_patch_is_whole_after_packing` (on a graphics card). **Not seen in the game yet.**
+
+## BUG-NEW-58: a sunset's clouds were gray before a green sky (FIXED 2026-12-26, found 2026-12-26)
+
+**Found** by the orchestrator's session in two pictures, 24 minutes before sunset and after it.
+**Cause:** clouds took the Sun's light as it was at the camera, and eyes that get used to a light's color counted the low Sun in full, so they took its
+orange for white. **Mended:** each cloud asks for the Sun at its own height and place (`cloud_sun_at`), and the Sun counts as much as level ground gets
+of it (`on_level_ground`, exposure.rs). Tests: `cloud_sun_tests.rs`, `a_setting_sun_is_not_taken_for_white`. The first seen in the game; the second
+with the eye's white switched off, not yet as it is now.
+
 ## BUG-NEW-56: after sunset clouds were olive green, the haze below glowed, and white specks stood at clouds' edges (FIXED 2026-12-26, found 2026-12-26)
 
 **Found** by session "Light and surfaces", half an hour after sunset, from the sea and from 5 km up.

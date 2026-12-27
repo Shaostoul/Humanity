@@ -270,6 +270,13 @@ impl CardRecords {
         }
     }
 
+    /// The arena's patches stand elsewhere now (patch_pack.rs): each pair is a patch's first vertex before and after.
+    pub fn moved(&mut self, places: &[(u32, u32)]) {
+        let mut old = std::mem::take(&mut self.tails);
+        self.tails = places.iter().filter_map(|(a, b)| Some((*b, old.remove(a)?))).collect();
+        self.generation += 1;
+    }
+
     /// Patch arena memory a patch's cards take: `verts` vertices and `6 (verts - 2)` indices a face.
     fn tail_bytes(t: &CardTail) -> u64 {
         t.faces as u64 * (t.verts as u64 * std::mem::size_of::<Vertex>() as u64 + t.main_per() as u64 * 4)
@@ -369,8 +376,8 @@ struct Frame {
     sun_args: Option<wgpu::Buffer>,
     sun_idx: Option<wgpu::Buffer>,
     group: Option<wgpu::BindGroup>,
-    /// What the bind group was made for: the records' generation, the reserved region, and the arena's buffer by its size, which
-    /// another has only when the arena grew (patch_arena.rs `take`).
+    /// What the bind group was made for: the records' generation (packing the arena counts too, `CardRecords::moved`), the reserved
+    /// region, and the arena's buffer by its size, which another has when the arena grew (patch_arena.rs `take`).
     group_key: (u64, u32, u32, u64),
     n_jobs: u32,
     n_main: u32,
