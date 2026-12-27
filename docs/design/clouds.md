@@ -13,7 +13,7 @@ the far rung (a prefiltered cloud profile for orbit; dev knob 0). In development
 bodies constructed from shapes instead of carved from noise. Planned: environment program increments
 13 to 18, including making the constructed bodies the default.
 **Code:** `src/renderer/clouds.rs`, `cloud_temporal.rs`, `cloud_resolve.rs`, `cloud_composite.rs`,
-`cloud_noise.rs`, `cloud_primitives.rs`, `cloud_reference.rs`, `env_regions.rs`; the shaders
+`cloud_noise.rs`, `cloud_bodies.rs`, `cloud_reference.rs`, `env_regions.rs`; the shaders
 `assets/shaders/pbr/40-clouds.wgsl`, `41-cloud-bodies.wgsl`, `45-cloud-temporal.wgsl`,
 `assets/shaders/cloud_resolve.wgsl`, `cloud_composite.wgsl`; the frame stage
 `src/engine/frame_shells.rs`, with `frame_lock.rs` and `frame_lists_world.rs`; the live map
@@ -341,7 +341,7 @@ Settings words.
 - `src/renderer/cloud_temporal.rs`: the screen buffers, the sun-shadow cache, the far rung; 26 tests.
 - `src/renderer/cloud_resolve.rs`, `cloud_composite.rs`: the resolve and composite passes.
 - `src/renderer/cloud_noise.rs`: the baked noise volumes; 13 tests.
-- `src/renderer/cloud_primitives.rs`: the constructed-body model on the CPU, tested against `archetypes.ron`.
+- `src/renderer/cloud_bodies.rs`: the made bodies' picture, and the tests of the shader's tables against `archetypes.ron`.
 - `src/renderer/cloud_reference.rs`: the converged CPU reference march.
 - `src/renderer/env_regions.rs`: environment regions; `data/environment/region_kinds.ron`.
 - `src/renderer/celestial.rs`: the cloud passes inside the celestial render.
