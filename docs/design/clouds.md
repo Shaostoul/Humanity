@@ -182,9 +182,14 @@ reach, seen from high up, still reads the coverage field straight down, as all t
 - **The planet** gives the base coverage and the slab (`data/planets/earth.ron`: coverage 0.42, base
   1.0 km, top 12.0 km). A planet without `cloud_coverage` has no deck (Mars).
 - **Live Earth weather** (Settings "Live weather", OFF by default since 2026-08-24): a background
-  thread fetches NASA GIBS's MODIS Terra Cloud Fraction map (1440 x 720) every 30 minutes, decodes it
-  to an RG8 grid of fraction and validity, and the shader uses it for placement where it is valid,
-  procedural elsewhere (`src/net/live_weather.rs`). With it off, placement is fully procedural at
+  thread fetches NASA GIBS's MODIS Aqua Cloud Fraction map (1440 x 720) once a day (it looks every 30
+  minutes until yesterday's is there), decodes it to an RG8 grid of fraction and validity, and the shader
+  uses it for placement where it is valid, procedural elsewhere (`src/net/live_weather.rs`). The page
+  says whose clouds they are and how old, and says so when none came (`news`, 2026-12-26; until then the
+  map was Terra's, which stopped on 2026-12-01). **Next:** NASA plans Aqua's end for about September
+  2027. The lasting source is NOAA's hourly mosaic of all weather satellites (GMGSI, open data, 7.3 MB a
+  file, about 8 km, valid to 60 to 70 degrees): our server fetches it once, shrinks it to this grid and
+  hands it on, so no player's address goes to anyone else. With it off, placement is fully procedural at
   every altitude (pin 1.0), so the sky is one coherent pattern from orbit to the ground.
 - **The in-game weather** (`humanity_systems::weather::Weather`): its condition maps to a region kind
   (`storm`, `rain`, `snow`, `cloudy`, `fog`, `sandstorm`), placed as an environment REGION anchored
