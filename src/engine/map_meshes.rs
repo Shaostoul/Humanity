@@ -503,7 +503,8 @@ mod tests {
     /// them: not the state, and not the ground formula the terrain reads.
     #[test]
     fn closed_packs_leave_nothing_behind() {
-        let set = map_ground::home_set().expect("the home packs ship");
+        // A set of its own: the home set is kept for every test.
+        let set = Arc::new(map_ground::home_set().expect("the home packs ship").fresh_generation());
         let weak = Arc::downgrade(&set);
         let published = map_ground::PublishedForTest::publish(set.clone());
         let mut mm = MapMeshState { loaded: true, set: Some(set), ..Default::default() };
