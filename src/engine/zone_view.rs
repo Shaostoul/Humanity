@@ -528,10 +528,13 @@ pub(crate) fn ring_hides(state: &EngineState, middle: DVec3, radius_m: f64) -> b
 /// in one falls along a curve (renderer/moving_water/flight.rs).
 pub(crate) fn turning(state: &EngineState, at: Vec3, pull: f32) -> Option<Vec3> {
     let world = state.zone_view.loaded.as_ref()?.result.as_ref().ok()?;
-    let stands = Stands::of(&state.home_frame(), world).render;
-    let there = stands.back().point(at.as_dvec3());
-    let ring = world.rings.iter().find(|r| r.holds(there))?;
-    Some((stands.turn * ring.turn(f64::from(pull))).as_vec3())
+    let home = state.home_frame();
+    // Each ring in its own numbers, for each turns by itself.
+    let holds = |(n, ring): (usize, &RingSpace)| {
+        let stands = Stands::of(&home, world, Some(n)).render;
+        ring.holds(stands.back().point(at.as_dvec3())).then(|| (stands.turn * ring.turn(f64::from(pull))).as_vec3())
+    };
+    world.rings.iter().enumerate().find_map(holds)
 }
 
 /// The sunline's light at the ship's own hour (`time::ship_hour`, never the clock of whoever looks: BUG-782)
@@ -615,20 +618,26 @@ pub(crate) fn ring_light(state: &EngineState) -> Option<RingLight> {
 pub(crate) fn sidewalks_here(state: &EngineState) -> Option<crate::engine::path_stones::Here<'_>> {
     let world = state.zone_view.loaded.as_ref()?.result.as_ref().ok()?;
     let day = world.sunline.as_ref().ok()?;
-    let stands = Stands::of(&state.home_frame(), world).render;
+    let home = state.home_frame();
+    let stands = Stands::of(&home, world, home.turns.eye).render;
     let render_eye = state.camera.effective_position();
     let eye = stands.back().point(render_eye.as_dvec3());
     ring_seen_from(&world.rings, eye)?;
     let out_m = eye.y.hypot(eye.z);
     // On the axis itself any way is down.
     let down = if out_m > 1.0e-3 { DVec3::new(0.0, eye.y, eye.z) / out_m } else { DVec3::NEG_Y };
-    let rings = world.rings.iter().filter(|r| r.floor.is_some() && r.grid.blocks > 0);
+    let rings = world.rings.iter().enumerate().filter(|(_, r)| r.floor.is_some() && r.grid.blocks > 0);
+    // How far round each ring the eye is, in that ring's own numbers, for each turns by itself.
+    let round = |n: usize| {
+        let there = Stands::of(&home, world, Some(n)).render.back().point(render_eye.as_dvec3());
+        there.z.atan2(-there.y)
+    };
     Some(crate::engine::path_stones::Here {
         eye: render_eye,
         along: (stands.turn * DVec3::X).as_vec3(),
         down: (stands.turn * down).as_vec3(),
         out_m,
-        rings: rings.map(|r| crate::engine::path_stones::RingHere { from_m: r.x0 - eye.x, round_m: r.grid.radius_m * down.z.atan2(-down.y), grid: &r.grid, doors: &r.doors }).collect(),
+        rings: rings.map(|(n, r)| crate::engine::path_stones::RingHere { from_m: r.x0 - eye.x, round_m: r.grid.radius_m * round(n), grid: &r.grid, doors: &r.doors }).collect(),
         lux: day.light_at(humanity_systems::time::ship_hour(&state.data_store)).lux,
         layers: &[],
         open: &world.open_strips,
