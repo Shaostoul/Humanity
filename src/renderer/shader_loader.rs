@@ -643,6 +643,7 @@ impl ShaderLoader {
 #[cfg(test)]
 mod tests {
     /// EVERY PART IS IN THE LIST: a new file that is not in it works in a checkout, which reads the folder, and is missing from a player's game.
+    /// Seen red (run 52094513651) with 84-lasting-snow.wgsl left out.
     #[test]
     fn the_list_of_parts_is_the_folder() {
         let folder = concat!(env!("HUMANITY_REPO_ROOT"), "/assets/shaders/pbr");

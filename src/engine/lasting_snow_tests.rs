@@ -17,6 +17,8 @@ fn shipped() -> rule::LastingSnow {
 }
 
 /// The shader finds at a place the two heights the game does: the ground under your feet and the white you see are one.
+/// Seen red (run 52094513651) with east and west changed over: "at 46.85, -121.76: the shader has [302.24106, 1555.67] and the game Lines { shows_m:
+/// 523.599, covers_m: 1443.8403 }".
 #[test]
 #[cfg(feature = "native")]
 fn the_shader_finds_the_same_two_heights() {
@@ -43,6 +45,7 @@ fn the_shader_finds_the_same_two_heights() {
 }
 
 /// The table fits where it is put, and says what the shader reads out of it.
+/// Seen red (run 52094513651) without its sign that it is there: "left: (6371000.0, 0) right: (6371000.0, 1)".
 #[test]
 #[cfg(feature = "native")]
 fn the_table_fits_its_place() {

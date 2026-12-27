@@ -125,7 +125,7 @@ the cheapest proof the mechanism works.
    minimum, and lows and highs if weather is going to mean anything.
 7. **Snow and ice cover.** Should be a consequence of layers 1 and 2, not a
    toggle: a snow line that follows temperature, and sea ice that follows it.
-   (Snow by height, place and day of the year: written 2026-12-26, not drawn yet, `snow.md`, "Snow caps". Sea ice: not begun.)
+   (Snow by height, place and day of the year: drawn since 2026-12-27, `snow.md`, "Snow caps". Sea ice: not begun.)
 8. **Disease outbreaks and species ranges** (`ecology.rs`). An outbreak has an
    origin and a spread front. A species has a range, which the biome map can
    supply.

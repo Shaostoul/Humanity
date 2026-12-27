@@ -260,6 +260,7 @@ fn hall(d: &Def) -> Vec<Block> {
 
 /// WATER AT REST COSTS NOTHING: a while after the last change it is not worked out any more, and as soon as the pipe opens it is again. Without
 /// weight it drifts for long, so it never rests.
+/// Seen red (run 52094513651) without the rest: "it lies still and is worked out all the same".
 #[test]
 fn water_at_rest_takes_no_work() {
     let def = Def { rests_after_s: 0.2, ..shipped() };

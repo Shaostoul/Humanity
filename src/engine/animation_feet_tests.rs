@@ -404,6 +404,8 @@ fn a_persons_own_rig_carries_what_the_body_measured() {
 
 /// NO STEP IS MISSED: at a walk, a jog, a run and between them, at 22 to 240 frames a second, left and right come down in turn, and as often at few
 /// frames a second as at many.
+/// Seen red (run 52094513651) with a foot's mark looked for in half of what was walked: "female, 1.2 m/s, 22 frames a second: the same foot twice in
+/// [1, 0, 1, 0, 1, 0, 1, 0, 1, 1, 0, 0, ...".
 #[test]
 fn every_step_counts_at_any_frame_rate() {
     let lib = read_library(&repo_data()).unwrap();
