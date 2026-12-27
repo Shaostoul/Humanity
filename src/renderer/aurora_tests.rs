@@ -90,18 +90,18 @@ impl Sky<'_> {
     }
 }
 
-/// THE QUICK SEARCH FINDS EVERY CURTAIN: from the ground, over the horizon and up to straight overhead, the few dozen looks of a pixel add up to
-/// what ten times as many tell. Without the looks at a curtain's crossing it would show stairs, and a fold it only touches would be missed.
+/// THE FEW LOOKS SEE EVERY CURTAIN: from the ground, over the horizon and up to straight overhead, the few dozen looks of a pixel add up to what ten
+/// times as many tell.
 /// Seen red (run 51985496028) with its looks too far apart near a curtain: "line 15: 0.5603735 quickly and 0.4575282 slowly".
 #[test]
-fn the_quick_search_sees_what_a_slow_one_does() {
+fn a_few_looks_see_what_many_do() {
     let quick = shader();
     let mut slow = quick.clone();
     for (was, is) in [
-        ("const AURORA_LOOKS: i32 = 128;", "const AURORA_LOOKS: i32 = 1300;"),
-        ("clamp(off * l.apart * 0.4, max(2.0, px), 45.0)", "clamp(off * l.apart * 0.25, 0.4, 20.0)"),
+        ("const AURORA_LOOKS: i32 = 192;", "const AURORA_LOOKS: i32 = 1300;"),
+        ("clamp(off * l.apart * 0.3, max(1.7, px), 45.0)", "clamp(off * l.apart * 0.1, 0.3, 20.0)"),
     ] {
-        assert_eq!(slow.matches(was).count(), 1, "the shader has {was}");
+        assert_eq!(slow.matches(was).count(), 1, "the shader no longer has {was}");
         slow = slow.replace(was, is);
     }
     let (quick, slow) = (Evaluator::parse(&quick).expect("it parses"), Evaluator::parse(&slow).expect("it parses"));
@@ -160,6 +160,40 @@ fn a_curtain_has_no_holes() {
     }
     assert!(light.iter().flatten().filter(|v| **v > 0.5).count() > 200, "there is no curtain to look at");
     assert!(holes.len() <= 1, "{} holes: {holes:?}", holes.len());
+}
+
+/// NO TEETH WHERE A LINE RUNS ALONG THE CURTAINS: from 300 km up, looking along the ring, its folds are shorter than the steps, and the picture is
+/// smooth all the same. (Until the night of 2026-12-26 it had a saw's teeth there.)
+#[test]
+fn a_curtain_has_no_teeth() {
+    let module = Evaluator::parse(&shader()).expect("it parses");
+    let sky = Sky(Evaluator::new(&module));
+    let away = 38.8_f64.to_radians();
+    let (up, north, east) = (P::new(-away.sin(), 0.0, away.cos()), P::new(away.cos(), 0.0, away.sin()), P::new(0.0, -1.0, 0.0));
+    let (down, wide) = (15.0_f64.to_radians(), 0.7);
+    let (ahead, over) = (north * down.cos() - up * down.sin(), up * down.cos() + north * down.sin());
+    // A strip 6 pixels wide and 60 high, at the size the game draws it.
+    let light: Vec<Vec<f32>> = (0..60)
+        .map(|y| {
+            (0..6)
+                .map(|x| {
+                    let (x, y) = ((1545.5 + f64::from(x) - 800.0) / 900.0, (415.5 + f64::from(y) - 450.0) / 900.0);
+                    sky.light(up * (EARTH + 300.0), (ahead * wide + east * x - over * y).normalize(), (1.0 / (wide * 900.0)) as f32, [0.8, 1.05, 0.8, 30_100.0])[1]
+                })
+                .collect()
+        })
+        .collect();
+    let (mut grain, mut all) = (0.0, 0.0);
+    for y in 1..59 {
+        for x in 1..5 {
+            let mut round = [light[y][x - 1], light[y][x + 1], light[y - 1][x], light[y + 1][x]];
+            round.sort_by(f32::total_cmp);
+            grain += (light[y][x] - 0.5 * (round[1] + round[2])).abs();
+            all += light[y][x];
+        }
+    }
+    assert!(all / 232.0 > 0.1, "there is no curtain to look at");
+    assert!(grain < 0.025 * all, "{:.1} % grain", 100.0 * grain / all);
 }
 
 /// AS BRIGHT FROM AFAR: once its curtains are finer than the pixels, the ring sends on average what they sent one by one.
