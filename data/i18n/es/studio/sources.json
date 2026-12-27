@@ -1,0 +1,14 @@
+{
+  "words": {
+    "sources/0/name": "Cámara 1",
+    "sources/1/name": "Captura de pantalla",
+    "sources/2/name": "Micrófono",
+    "sources/3/name": "Chat flotante"
+  },
+  "made_from": {
+    "sources/0/name": "be0c2d",
+    "sources/1/name": "ea936e",
+    "sources/2/name": "f419ae",
+    "sources/3/name": "3ec2f1"
+  }
+}

@@ -66,7 +66,12 @@
     "names/skills/cooking": "Cocina",
     "names/skills/hvac": "Calefacción, refrigeración y ventilación",
     "names/skills/medicine": "Medicina",
-    "names/skills/water_purification": "Agua segura"
+    "names/skills/water_purification": "Agua segura",
+    "names/topics/health_water_illness": "Enfermedades por agua y alimentos contaminados",
+    "names/topics/preserve_canning_acid": "Conservas en agua hirviendo (alimentos muy ácidos)",
+    "names/topics/preserve_spoilage": "Distinguir lo echado a perder de lo seguro",
+    "names/topics/shelter_heating": "Calentar un espacio",
+    "names/topics/water_purify": "Hacer que el agua sea segura para beber"
   },
   "made_from": {
     "how_tos/cook_meat_to_a_safe_temperature/title": "2c1622",
@@ -119,6 +124,11 @@
     "names/skills/cooking": "0b16d2",
     "names/skills/hvac": "1a1208",
     "names/skills/medicine": "5d87a5",
-    "names/skills/water_purification": "16de9d"
+    "names/skills/water_purification": "16de9d",
+    "names/topics/health_water_illness": "405e65",
+    "names/topics/preserve_canning_acid": "8b062a",
+    "names/topics/preserve_spoilage": "8ad9ec",
+    "names/topics/shelter_heating": "9dbde5",
+    "names/topics/water_purify": "3d4629"
   }
 }
