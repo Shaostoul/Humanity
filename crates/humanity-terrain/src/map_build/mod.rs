@@ -784,6 +784,7 @@ impl Builder<'_> {
                             layer: r.layer,
                             width_m: r.width_m,
                             name: r.name.clone(),
+                            facts: r.facts.clone(),
                             points: q,
                             start_clipped: p.start_clipped,
                             end_clipped: p.end_clipped,
@@ -1289,7 +1290,7 @@ mod tests {
     fn an_added_house_stands_near_a_road() {
         let e7 = |la: f64, lo: f64| ((la * 1e7) as i32, (lo * 1e7) as i32);
         // Two lines from west to east, 3.8 km long, each of one piece: a street at 47.0 N, a trail at 47.1 N.
-        let line = |class: u8, la: f64| osm::Road { id: 1, class, bridge: false, tunnel: false, layer: 0, width_m: 0.0, name: None, points: vec![e7(la, -121.05), e7(la, -121.0)] };
+        let line = |class: u8, la: f64| osm::Road { id: 1, class, bridge: false, tunnel: false, layer: 0, width_m: 0.0, name: None, facts: Vec::new(), points: vec![e7(la, -121.05), e7(la, -121.0)] };
         let roads = [line(3, 47.0), line(5, 47.1)];
         let mut idx = Index::default();
         for (i, r) in roads.iter().enumerate() {

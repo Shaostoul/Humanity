@@ -31,7 +31,7 @@ fn sample_pack() -> (Vec<u8>, Vec<i32>, Vec<WaterRing>, Vec<MapWay>, Vec<MapBuil
         WaterRing { kind: WaterRingKind::Sea, feature: 0, name: Some("Dyes Inlet".into()), points: vec![(476_400_000, -1_226_950_000), (476_400_100, -1_226_940_000), (476_410_000, -1_226_945_000)], clip: vec![false, true, false] },
         WaterRing { kind: WaterRingKind::Island, feature: 12_345, name: None, points: vec![(1, 2), (3, -4), (-5, 6), (7, 8), (9, 10), (11, 12), (13, 14), (15, 16), (17, 18)], clip: vec![true, false, false, false, false, false, false, false, true] },
     ];
-    let ways = vec![MapWay { osm_id: 99, class: 3, bridge: true, tunnel: false, layer: -1, width_m: 7.5, name: Some("Silverdale Way NW".into()), points: vec![(476_440_000, -1_226_900_000), (476_441_000, -1_226_901_234)], start_clipped: false, end_clipped: true }];
+    let ways = vec![MapWay { osm_id: 99, class: 3, bridge: true, tunnel: false, layer: -1, width_m: 7.5, name: Some("Silverdale Way NW".into()), facts: vec![("lanes".into(), "4".into()), ("sidewalk".into(), "both".into()), ("surface".into(), "asphalt".into())], points: vec![(476_440_000, -1_226_900_000), (476_441_000, -1_226_901_234)], start_clipped: false, end_clipped: true }];
     let bs = vec![MapBuilding { osm_id: 7, height_m: 12.5, min_height_m: 0.0, levels: 3, ring: vec![(0, 0), (10, 0), (10, 10), (0, 10)] }];
     let mut w = PackWriter::new();
     w.add(ChunkKind::LandH, 12, 4095, encode_lattice(&dm));
@@ -58,6 +58,8 @@ fn a_pack_round_trips_every_layer() {
     let m = pack.heights(ChunkKind::LandH, 12, 4095).unwrap();
     assert!(m[7].is_nan() && (m[0] - 4412.7).abs() < 1e-3, "decimetres to metres, NODATA to NaN: {} {}", m[0], m[7]);
     assert_eq!(pack.water(4095).unwrap(), rings, "water rings round trip");
+    let road = &pack.ways(4095).unwrap()[0];
+    assert_eq!((road.fact("sidewalk"), road.fact("lit")), (Some("both"), None), "a road says what OpenStreetMap says of it");
     assert_eq!(pack.ways(4095).unwrap(), ways, "ways round trip");
     assert_eq!(pack.buildings(4095).unwrap(), bs, "buildings round trip");
     assert!(pack.water(4094).is_none(), "a tile with no chunk has none");

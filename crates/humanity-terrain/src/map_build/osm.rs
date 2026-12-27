@@ -18,6 +18,7 @@ use super::overture::{inner_point, inside};
 use super::pbf::{self, tag, Want};
 use crate::map_levels::{MapLevels, Region};
 use std::collections::{HashMap, HashSet};
+use std::sync::Arc;
 
 /// Heights over this are data errors (the tallest building is about 828 m).
 const MAX_BUILDING_HEIGHT_M: f32 = 1000.0;
@@ -64,6 +65,8 @@ pub struct Road {
     pub layer: i8,
     pub width_m: f32,
     pub name: Option<String>,
+    /// The tags levels.ron's `way_facts` asks for, those the way has, in the file's order.
+    pub facts: Vec<(Arc<str>, Arc<str>)>,
     pub points: Vec<(i32, i32)>,
 }
 
@@ -443,6 +446,7 @@ pub fn water(x: &Extract, region: Option<&Region>, threads: usize) -> Result<Wat
 pub fn features(x: &Extract, bbox: BboxE7, levels: &MapLevels, threads: usize) -> Result<Features, String> {
     let nodes = Nodes::read(x, threads, |n| bbox.holds(n.lat_e7, n.lon_e7))?;
     let (at, coords) = (|id: i64| nodes.at(id), |refs: &[i64]| nodes.coords(refs));
+    let facts: Vec<Arc<str>> = levels.way_facts.iter().map(|k| Arc::from(k.as_str())).collect();
     // The ways kept become roads and buildings block by block: their tags are most of their size.
     let parts: Vec<Features> = each_block(&x.blobs, threads, Want { nodes: false, ways: true, relations: false }, |b| {
         let mut out = Features::default();
@@ -450,7 +454,7 @@ pub fn features(x: &Extract, bbox: BboxE7, levels: &MapLevels, threads: usize) -
             let road = tag(&w.tags, "highway").and_then(|h| levels.road_class(h));
             let building = tag(&w.tags, "building").is_some_and(|v| v != "no");
             if (road.is_some() || building) && w.refs.iter().any(|r| at(*r).is_some()) {
-                feature(w, road, building, &at, &coords, &mut out);
+                feature(w, road, building, &facts, &at, &coords, &mut out);
             }
         }
         out
@@ -471,9 +475,10 @@ pub(super) fn known_height(height_m: Option<f32>, levels: Option<f32>) -> f32 {
     height_m.or(levels.map(|l| l * METRES_PER_LEVEL)).filter(|h| *h <= MAX_BUILDING_HEIGHT_M).unwrap_or(0.0)
 }
 
-/// One way as a road and as a building, whichever it is.
-fn feature(w: &pbf::Way, road: Option<u8>, building: bool, at: &impl Fn(i64) -> Option<(i32, i32)>, coords: &impl Fn(&[i64]) -> Vec<(i32, i32)>, out: &mut Features) {
+/// One way as a road (with the tags of `asked` it has) and as a building, whichever it is.
+fn feature(w: &pbf::Way, road: Option<u8>, building: bool, asked: &[Arc<str>], at: &impl Fn(i64) -> Option<(i32, i32)>, coords: &impl Fn(&[i64]) -> Vec<(i32, i32)>, out: &mut Features) {
     if let Some(class) = road {
+        let facts: Vec<(Arc<str>, Arc<str>)> = asked.iter().filter_map(|k| Some((k.clone(), Arc::from(tag(&w.tags, k)?.trim())))).filter(|f: &(Arc<str>, Arc<str>)| !f.1.is_empty()).collect();
         // Runs of present nodes: a road leaving the box is cut there, never joined by a false straight line.
         let mut run: Vec<(i32, i32)> = Vec::new();
         let flush = |run: &mut Vec<(i32, i32)>, out: &mut Features| {
@@ -487,6 +492,7 @@ fn feature(w: &pbf::Way, road: Option<u8>, building: bool, at: &impl Fn(i64) -> 
                     layer: tag(&w.tags, "layer").and_then(|v| v.trim().parse::<i8>().ok()).unwrap_or(0),
                     width_m: tag(&w.tags, "width").and_then(parse_metres).unwrap_or(0.0),
                     name: tag(&w.tags, "name").map(str::to_string),
+                    facts: facts.clone(),
                     points: std::mem::take(run),
                 });
             }
@@ -535,6 +541,20 @@ mod tests {
         assert_eq!(is_water_area(&[("natural".into(), "water".into()), ("water".into(), "river".into())]), Some(AreaKind::River));
         assert_eq!(is_water_area(&[("natural".into(), "water".into())]), Some(AreaKind::Lake));
         assert_eq!(is_water_area(&[("natural".into(), "wood".into())]), None);
+    }
+
+    /// A road carries the tags the file asks for, in the file's order, and no others. SEEN RED
+    /// 2026-12-27 without them: RED_FACTS.
+    #[test]
+    fn a_road_carries_the_facts_asked_for() {
+        let tags = [("highway", "residential"), ("surface", " asphalt "), ("source", "a survey"), ("lanes", "2"), ("sidewalk", "")];
+        let w = pbf::Way { id: 5, refs: vec![1, 2], tags: tags.map(|(k, v)| (k.to_string(), v.to_string())).to_vec() };
+        let asked: Vec<Arc<str>> = ["lanes", "sidewalk", "surface", "lit"].map(Arc::from).to_vec();
+        let at = |id: i64| Some((id as i32 * 100, 0));
+        let mut out = Features::default();
+        feature(&w, Some(3), false, &asked, &at, &|refs: &[i64]| refs.iter().filter_map(|r| at(*r)).collect(), &mut out);
+        let got: Vec<(&str, &str)> = out.roads[0].facts.iter().map(|f| (&*f.0, &*f.1)).collect();
+        assert_eq!(got, [("lanes", "2"), ("surface", "asphalt")]);
     }
 
     /// Several lakes in one relation are lakes of their own, each island with its lake; a relation of

@@ -25,6 +25,10 @@
         ("service", 4),
         ("footway", 5), ("path", 5), ("cycleway", 5), ("pedestrian", 5), ("steps", 5), ("track", 5), ("bridleway", 5),
     ],
+    // What a road or path in a pack says of itself besides its class, width and name: these
+    // OpenStreetMap tags, where it has them, value and all (`MapWay::fact`). Another tag here is in the
+    // packs built from then on.
+    way_facts: ["highway", "footway", "crossing", "lanes", "oneway", "sidewalk", "surface", "lit", "maxspeed"],
     shore: (
         // The shoreline's height above mean sea level. OSM's natural=coastline is a high-water
         // line: the wiki's Tag:natural=coastline page (last edited 2025-12-01, read 2026-11-09)

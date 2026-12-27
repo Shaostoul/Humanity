@@ -101,6 +101,7 @@ pub struct MapLevels {
     pub lattice_segments: u32,
     pub sea_levels: Vec<u8>,
     pub road_classes: Vec<(String, u8)>,
+    pub way_facts: Vec<String>,
     pub shore: ShoreParams,
     pub detail_first_depth: u8,
     pub detail_shore_mask_m: f64,

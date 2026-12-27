@@ -46,12 +46,13 @@
 //! Points are OSM's own integers, latitude and longitude times 10^7 (section 3.3), delta-coded as
 //! zigzag varints (a feature's first point against the previous feature's first point in its
 //! chunk): lossless against the source. OSM ids are deltas too, and a ways chunk names each
-//! street once in a table. The run time decodes them to f64.
+//! street, tag and value once in a table. The run time decodes them to f64.
 //!
 //! COST: decoding is per tile on demand (map_ground's residency); nothing here runs per frame.
 
 use crate::planet_chunks::PatchId;
 use serde::{Deserialize, Serialize};
+use std::sync::Arc;
 
 /// The file's first eight bytes.
 pub const PACK_MAGIC: &[u8; 8] = b"HOSMPAK1";
@@ -651,17 +652,28 @@ pub struct MapWay {
     /// The tagged width in metres, 0 when untagged (the class default applies).
     pub width_m: f32,
     pub name: Option<String>,
+    /// What else OpenStreetMap says of it, tag and value in its own words ("lanes", "2"); which tags,
+    /// levels.ron's `way_facts` says. Read with [`MapWay::fact`].
+    pub facts: Vec<(Arc<str>, Arc<str>)>,
     pub points: Vec<(i32, i32)>,
     /// The piece begins / ends on the tile's border because the clip cut it there.
     pub start_clipped: bool,
     pub end_clipped: bool,
 }
 
-/// A tile's ways to the chunk's bytes: a table of the tile's distinct names first (a street's name
-/// is written once, not once per piece), then each way with its id as a delta from the last.
+impl MapWay {
+    /// OpenStreetMap's value for one of its tags, where the way has it: `way.fact("sidewalk")`.
+    pub fn fact(&self, tag: &str) -> Option<&str> {
+        self.facts.iter().find(|f| &*f.0 == tag).map(|f| &*f.1)
+    }
+}
+
+/// A tile's ways to the chunk's bytes: a table of the tile's distinct words first (a street's name,
+/// a tag, a value: each written once, not once per piece), then each way with its id as a delta from
+/// the last.
 pub fn encode_ways(ways: &[MapWay]) -> Vec<u8> {
     let mut out = Vec::new();
-    let mut names: Vec<&str> = ways.iter().filter_map(|w| w.name.as_deref()).collect();
+    let mut names: Vec<&str> = ways.iter().flat_map(|w| w.name.as_deref().into_iter().chain(w.facts.iter().flat_map(|f| [&*f.0, &*f.1]))).collect();
     names.sort_unstable();
     names.dedup();
     put_varint(&mut out, names.len() as u64);
@@ -678,7 +690,13 @@ pub fn encode_ways(ways: &[MapWay]) -> Vec<u8> {
         out.push(w.bridge as u8 | (w.tunnel as u8) << 1 | (w.start_clipped as u8) << 2 | (w.end_clipped as u8) << 3);
         out.push(w.layer as u8);
         out.extend_from_slice(&((w.width_m * 10.0).round().clamp(0.0, 65535.0) as u16).to_le_bytes());
-        put_varint(&mut out, w.name.as_deref().and_then(|n| names.binary_search(&n).ok()).map_or(0, |i| i as u64 + 1));
+        let word = |n: &str| names.binary_search(&n).map_or(0, |i| i as u64 + 1);
+        put_varint(&mut out, w.name.as_deref().map_or(0, word));
+        put_varint(&mut out, w.facts.len() as u64);
+        for f in &w.facts {
+            put_varint(&mut out, word(&f.0));
+            put_varint(&mut out, word(&f.1));
+        }
         put_points(&mut out, &w.points, &mut anchor);
     }
     out
@@ -690,8 +708,9 @@ pub fn decode_ways(b: &[u8]) -> Option<Vec<MapWay>> {
     let nn = get_varint(b, &mut pos)? as usize;
     let mut names = Vec::with_capacity(nn.min(b.len()));
     for _ in 0..nn {
-        names.push(get_str(b, &mut pos)?.unwrap_or_default());
+        names.push(Arc::<str>::from(get_str(b, &mut pos)?.unwrap_or_default()));
     }
+    let word = |i: u64| names.get((i as usize).checked_sub(1)?).cloned();
     let n = get_varint(b, &mut pos)? as usize;
     let mut out = Vec::with_capacity(n.min(b.len()));
     let mut prev = 0i64;
@@ -702,10 +721,15 @@ pub fn decode_ways(b: &[u8]) -> Option<Vec<MapWay>> {
         let (class, flags, layer) = (*b.get(pos)?, *b.get(pos + 1)?, *b.get(pos + 2)? as i8);
         let width_dm = u16::from_le_bytes(b.get(pos + 3..pos + 5)?.try_into().ok()?);
         pos += 5;
-        let name = match get_varint(b, &mut pos)? as usize {
+        let name = match get_varint(b, &mut pos)? {
             0 => None,
-            i => Some(names.get(i - 1)?.clone()),
+            i => Some(word(i)?.to_string()),
         };
+        let nf = get_varint(b, &mut pos)? as usize;
+        let mut facts = Vec::with_capacity(nf.min(b.len()));
+        for _ in 0..nf {
+            facts.push((word(get_varint(b, &mut pos)?)?, word(get_varint(b, &mut pos)?)?));
+        }
         let points = get_points(b, &mut pos, &mut anchor)?;
         out.push(MapWay {
             osm_id,
@@ -715,6 +739,7 @@ pub fn decode_ways(b: &[u8]) -> Option<Vec<MapWay>> {
             layer,
             width_m: width_dm as f32 * 0.1,
             name,
+            facts,
             points,
             start_clipped: flags & 4 != 0,
             end_clipped: flags & 8 != 0,
