@@ -76,7 +76,7 @@ function setup(fresh) {
   const his = G.readConfig(G.operatorConfigPath()), cfg = G.rigConfigPath(RIG), own = G.readConfig(cfg);
   if (his.ok) {
     fs.mkdirSync(path.dirname(cfg), { recursive: true });
-    fs.writeFileSync(cfg, JSON.stringify({ ...G.mirrorOperatorGraphics(own.ok ? own.cfg : {}, his.cfg).next, sky_constellations: false, graphics_best: true }, null, 2)); // films are shot on "Everything at its best" (operator, 2026-12-27)
+    fs.writeFileSync(cfg, JSON.stringify({ ...G.mirrorOperatorGraphics(own.ok ? own.cfg : {}, his.cfg).next, sky_constellations: false, sky_orbit_mode: "off", graphics_best: true }, null, 2)); // films are shot on "Everything at its best" (operator, 2026-12-27)
   }
   return exe;
 }
