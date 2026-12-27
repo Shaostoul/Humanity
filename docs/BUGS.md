@@ -12714,7 +12714,7 @@ water's own light, its mirror, its foam or its patches, but what lay behind.
 **Cause:** farther than a kilometer off, and everywhere with clear water off, the sea is painted over the ground at 93 percent, so a hint of the sand shows at a
 shore. The depth had no say, so the sunlit floor of a canyon showed as well, with the rim of the Sun's shadow map on it.
 **Mended:** `sea_covers` (90-fragment-main.wgsl) lets through what light would do down there and back up: at 1 m as before, at 100 m next to nothing. Test:
-`a_deep_seas_floor_does_not_show`. **Not seen in the game yet.**
+`a_deep_seas_floor_does_not_show`. Seen in the game the same night from the same place: the corner is gone.
 
 ## BUG-NEW-58: a sunset's clouds were gray before a green sky (FIXED 2026-12-26, found 2026-12-26)
 
@@ -12724,7 +12724,8 @@ orange for white. **Mended:** each cloud asks for the Sun at its own height and 
 of it (`on_level_ground`, exposure.rs). Tests: `cloud_sun_tests.rs`, `a_setting_sun_is_not_taken_for_white`. Both seen in the game
 the same evening: gone was the green, but the eye now took the sky's blue and violet away, and clouds at sunset were a brown gray. So under a low Sun the
 light of the sky has no colour for the eye at all (`Numbers::evening_at`, test `nobody_takes_a_sunset_for_white`): the look of the pictures the
-orchestrator chose, taken with the eye's white switched off. **This last rule is not seen in the game yet.**
+orchestrator chose, taken with the eye's white switched off. Seen in the game the same night from 5 km at sunset, with
+nothing pinned: blue violet above, orange at the horizon, clouds a dusky pink.
 
 ## BUG-NEW-56: after sunset clouds were olive green, the haze below glowed, and white specks stood at clouds' edges (FIXED 2026-12-26, found 2026-12-26)
 
