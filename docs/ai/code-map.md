@@ -6,7 +6,7 @@
 > `grep -i <word> docs/ai/code-map.md` before searching the source. Features (what a person can do)
 > are in `docs/FEATURES.md`; pages in `docs/PAGES.md`.
 
-2697 Rust files (1,191,940 lines) under `src/` and `crates/*/src/`; 259 JavaScript files (151,563 lines) under `web/`.
+2697 Rust files (1,191,941 lines) under `src/` and `crates/*/src/`; 259 JavaScript files (151,563 lines) under `web/`.
 
 ## Folders
 
@@ -836,7 +836,7 @@
 - `coast.rs` (196): The sea, closed tile by tile (whole-Earth maps rung 2; docs/design/whole-earth-maps.md 3.5). Main items: Piece, FlaggedRing, CoastSeg, border_t, reverse_ring, close_sea, water_side.
 - `gedtm.rs` (229): GEDTM30 v1.2's land heights, read from the window fetched onto the operator's data drive (whole-Earth maps rung 2; `E:\HumanityOS\maps-src\gedtm30-v1.2-washington`, 112 of the global file's own 204... Main items: Px, Gedtm, decode_tile, WASHINGTON_WINDOW.
 - `geotiff.rs` (345): A small tiled GeoTIFF reader, our own (whole-Earth maps rung 2): exactly what ESA WorldCover 2021 (8-bit classes, 1024-pixel tiles, deflate, a palette) and NOAA ETOPO 2022 (32-bit floats, 256-pixel... Main items: GeoTiff, TileCache.
-- `mod.rs` (1218): THE MAP PACK BUILDER (whole-Earth maps rung 2, 2026-11-09; docs/design/whole-earth-maps.md section 8.2): our own Rust tool, no Planetiler and no GDAL, that turns the sources on the operator's data... Main items: Sources, Box2, PackStats, Area, Builder, bbox_of, layers, notices (+4 more).
+- `mod.rs` (1219): THE MAP PACK BUILDER (whole-Earth maps rung 2, 2026-11-09; docs/design/whole-earth-maps.md section 8.2): our own Rust tool, no Planetiler and no GDAL, that turns the sources on the operator's data... Main items: Sources, Box2, PackStats, Area, Builder, bbox_of, layers, notices (+4 more).
 - `osm.rs` (528): The OpenStreetMap features a map pack carries, pulled out of a PBF extract (whole-Earth maps rung 2): the coastline stitched into chains, water areas (closed ways and multipolygons) as rings, roads... Main items: Chain, AreaKind, WaterArea, Road, Building, Water, Features, Extract (+4 more).
 - `pbf.rs` (464): An OpenStreetMap PBF reader, our own (whole-Earth maps rung 2; no crate): the file format of <https://wiki.openstreetmap.org/wiki/PBF_Format>, read straight from its protobuf wire format. Main items: Field, Fields, Blob, BlobIter, RawBlob, Node, Way, Member (+10 more).
 
