@@ -309,7 +309,7 @@ fn petal_pictures(parts: &LeavesAndArmor, petal: (usize, usize), name: &str) -> 
             let (right, high) = on_a_stroke(figure);
             bright(view, (middle + right) / 2.32, high / 2.32)
         });
-        let round = [(-0.66, 0.0), (0.66, 0.0), (0.0, -0.62), (0.0, 0.62)].map(|(right, high)| bright(view, right, high));
+        let round = [(-0.78, 0.0), (0.78, 0.0), (0.0, -0.74), (0.0, 0.74)].map(|(right, high)| bright(view, right, high));
         let contrast = (ink[0].min(ink[1]) + 0.05) / (round.iter().fold(0.0_f64, |a, b| a.max(*b)) + 0.05);
         println!("{name}, picture {}: the number {ink:.3?}, round it {round:.3?}, contrast {contrast:.1} to 1", view + 1);
         if contrast < 4.5 {
