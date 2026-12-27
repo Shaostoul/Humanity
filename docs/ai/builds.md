@@ -235,17 +235,20 @@ other settings):
 **The operator's games keep their room (2026-12-25).** While a game is open, a compile starts only
 when its expected peak fits in the free physical memory with 6 GB left over for the game. A 3 GB
 compile passes beside almost anything; a 19 GB one says "waiting: Fortnite is open, 9 GB free, this
-build needs 19 and leaves 6 for the game" and starts by itself. Leave it: `HUMANITY_BUILD_SLOT=off`
+build needs 19 and leaves 6 for it" and starts by itself. Leave it: `HUMANITY_BUILD_SLOT=off`
 counts for nothing while a game is open.
 
 - **A game** is a program in `scripts/lib/operator-apps.json` (the rigs' list), or the one whose window
   in front fills its screen, unless it is in that file's `not_games` (browsers, players, Windows'
   own). Finding it by its window works on Windows only.
+- **A recording or a film being cut** (that file's `also_make_way`: OBS, DaVinci Resolve) has the same
+  claim while it is open. That list is for the builds alone; the rigs go by `apps`.
 - **It counts as closed 2 minutes after it was last seen,** and until then the free memory counts as
   what it was beside the game, so a restart between two matches starts nothing big.
 - **Beside a game all compiles share 2 processors** (the last two below the operator's own core) with
   the lowest disk priority, also one that ran before the game opened (Windows only). It is not
-  stopped.
+  stopped: a release build would lose up to its whole 16 minutes and need them again. It keeps its
+  memory, about 9 GB.
 - The 10 and 60 minutes above do not count the time a game is open. A compile that could not start
   beside the game even with none of ours running holds nobody up, and keeps its place for later.
 - **The numbers** (`builds` in that file) are first guesses. Every decision is a line in

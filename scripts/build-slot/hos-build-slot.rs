@@ -23,10 +23,11 @@
 //! metric? I feel like we're not being nuanced enough."): while a game is open a compile starts only
 //! when its expected peak fits in the free physical memory with 6 GB left over for the game to grow
 //! into (a loading map). So a 3 GB compile passes beside almost anything, and a 19 GB one waits and
-//! says so: "waiting: Fortnite is open, 9 GB free, this build needs 19 and leaves 6 for the game".
+//! says so: "waiting: Fortnite is open, 9 GB free, this build needs 19 and leaves 6 for it".
 //!   - A GAME is a program in scripts/lib/operator-apps.json (the rigs' list), or the program whose
 //!     window in front fills its screen, browsers, players and Windows' own left out by name (its
-//!     `not_games`). It counts as closed 2 minutes after it was last seen, and until then the free
+//!     `not_games`; a list without them says nothing of the screen, or the desktop would be a game). A
+//!     recording or a film being cut has the same claim (its `also_make_way`: OBS, Resolve). It counts as closed 2 minutes after it was last seen, and until then the free
 //!     memory counts as what it was beside it: a restart between two matches starts nothing big.
 //!   - A COMPILE BESIDE A GAME, also one that ran before the game opened, runs on 2 processors, the
 //!     same two for every compile and never the operator's own core, with the lowest disk priority
@@ -1778,6 +1779,8 @@ struct Games {
     full_screen: bool,
     /// exe file names in lower case
     apps: Vec<String>,
+    /// no games, but builds make way for them too
+    also: Vec<String>,
     not_games: Vec<String>,
     /// (exe file name in lower case, the name a person knows it by)
     names: Vec<(String, String)>,
@@ -1811,8 +1814,9 @@ fn games_from(text: &str) -> Option<Games> {
         reserve_mb: (number("keep_free_gb", 6.0, 0.0, 1024.0) * 1024.0) as u64,
         processors: number("processors", 2.0, 1.0, 64.0) as u32,
         closed_after_ms: (number("closed_after_minutes", 2.0, 0.0, 600.0) * 60_000.0) as u64,
-        full_screen: on("full_screen_counts"),
+        full_screen: on("full_screen_counts") && j.get("not_games").is_some(),
         apps: exes("apps"),
+        also: exes("also_make_way"),
         not_games: exes("not_games"),
         names,
     })
@@ -1829,7 +1833,7 @@ impl Games {
     /// The game among what runs, and how it was found: listed, or `front`, the program that fills
     /// its screen (an .exe: a screensaver is an .scr, and then nobody is at the computer).
     fn open(&self, running: &[(u32, String)], front: Option<String>) -> Option<(String, &'static str)> {
-        if let Some(exe) = self.apps.iter().find(|a| running.iter().any(|(_, r)| r == *a)) {
+        if let Some(exe) = self.apps.iter().chain(&self.also).find(|a| running.iter().any(|(_, r)| r == *a)) {
             return Some((self.name(exe), "list"));
         }
         front.filter(|f| self.full_screen && f.ends_with(".exe") && !self.not_games.contains(f)).map(|f| (self.name(&f), "screen"))
@@ -1974,7 +1978,7 @@ impl Playing {
     /// up, so the sum on the screen says the same as the rule.
     fn waits(&self, mem: &Mem, need: Need) -> String {
         format!(
-            "waiting: {} {}, {} GB free, this build needs {} and leaves {} for the game",
+            "waiting: {} {}, {} GB free, this build needs {} and leaves {} for it",
             self.name,
             if self.seen == "closed" { "closed a moment ago" } else { "is open" },
             mem.avail_phys_mb / 1024,
@@ -2198,6 +2202,9 @@ fn print_games() -> i32 {
     println!("make_way={}\nkeep_free_mb={}\nprocessors={}\nclosed_after_s={}\nfull_screen_counts={}", games.make_way, games.reserve_mb, games.processors, games.closed_after_ms / 1000, games.full_screen);
     for exe in &games.apps {
         println!("app={exe}\t{}", games.name(exe));
+    }
+    for exe in &games.also {
+        println!("also={exe}\t{}", games.name(exe));
     }
     let running = running_programs();
     let front = front_program(&running);
@@ -2519,7 +2526,7 @@ fn admit<'a>(slot: &'a Slot, unit: &Unit, need: Need, arrived_ms: u64, game: &mu
                 let waited = t0.elapsed().as_secs();
                 let made_way = making_way.map(|(since, _)| since.elapsed().as_secs());
                 if let Some(secs) = made_way {
-                    let msg = format!("going on after {} min of making way for a game: {} free now", (secs + 30) / 60, gb(mem.avail_phys_mb));
+                    let msg = format!("going on after {} min of making way: {} free now", (secs + 30) / 60, gb(mem.avail_phys_mb));
                     say(&msg);
                     slot.log(&format!("{} ({}): {msg}", unit.crate_name, unit.kind));
                 }
@@ -3455,6 +3462,11 @@ mod tests {
         assert_eq!(ask(8, 0, &[], &line, 2), Verdict::Wait, "nothing small passes into the game's room either");
         assert_eq!(ask(17, 0, &[], &line, 3), Verdict::Wait, "9 and 6 fit in 17, but not with the 3 that came before it");
         assert_eq!(ask(18, 0, &[], &line, 3), Verdict::Start);
+        // The evening of 2026-12-26: a release build that needed 11.2 GB started with 10.8 free beside Helldivers 2, for
+        // being 13 minutes in line, and ran beside it for 35. No wait is long enough now.
+        let release = [InLine { pid: 1, since_ms: 0, game_ms: 0, need: Need::both(11_469) }];
+        assert_eq!(decide_beside(&mem(104_000, 11_059), &p, gb(0), &[], Need::default(), &release, 1, 10 * 3_600_000), Verdict::Wait);
+        assert_eq!(decide(&mem(104_000, 11_059), &P, &[], Need::default(), &release, 1, 11 * 60_000), Verdict::Overdue, "with no game open 10 minutes are enough, as before");
         // Ours holds 9 of the memory: the one that could start once it ends keeps its turn.
         let line = [at(1, 9), at(2, 5)];
         assert_eq!(ask(12, 9, &[gb(9)], &line, 2), Verdict::Wait, "the 9 ahead of it goes next");
@@ -3472,10 +3484,10 @@ mod tests {
         // Until then no more is free than was beside it: it may be starting again.
         let mut p = Playing { name: "No Man's Sky".into(), seen: "closed", free_mb: 9_300, games: games_from("{}").unwrap() };
         assert_eq!(p.mem(mem(100_000, 25_000)).avail_phys_mb, 9_300);
-        assert_eq!(p.waits(&p.mem(mem(100_000, 25_000)), Need::both(18_500)), "waiting: No Man's Sky closed a moment ago, 9 GB free, this build needs 19 and leaves 6 for the game");
+        assert_eq!(p.waits(&p.mem(mem(100_000, 25_000)), Need::both(18_500)), "waiting: No Man's Sky closed a moment ago, 9 GB free, this build needs 19 and leaves 6 for it");
         p.seen = "list";
         assert_eq!(p.mem(mem(100_000, 25_000)).avail_phys_mb, 25_000);
-        assert_eq!(p.waits(&mem(100_000, 9_300), Need::both(18_500)), "waiting: No Man's Sky is open, 9 GB free, this build needs 19 and leaves 6 for the game");
+        assert_eq!(p.waits(&mem(100_000, 9_300), Need::both(18_500)), "waiting: No Man's Sky is open, 9 GB free, this build needs 19 and leaves 6 for it");
     }
 
     /// A game is found by its name or because it fills the screen; a browser's film fills it too.
@@ -3489,7 +3501,13 @@ mod tests {
         assert_eq!(g.open(&run(&["chrome.exe"]), front("chrome.exe")), None);
         assert_eq!(g.open(&run(&["new game.exe"]), None), None);
         assert_eq!(g.open(&run(&["ribbons.scr"]), front("ribbons.scr")), None, "a screensaver");
-        let off = games_from(r#"{"apps": [], "builds": {"full_screen_counts": false}}"#).unwrap();
+        // The desktop fills the screen as well: a list that does not say what is no game says nothing of the screen.
+        let old = games_from(r#"{"apps": ["nms.exe"]}"#).unwrap();
+        assert_eq!(old.open(&run(&["explorer.exe"]), front("explorer.exe")), None);
+        // A recording is no game and has the same claim, in front or not.
+        let also = games_from(r#"{"apps": [], "also_make_way": ["obs64.exe"], "not_games": [], "names": {"obs64.exe": "OBS Studio"}}"#).unwrap();
+        assert_eq!(also.open(&run(&["obs64.exe"]), None), Some(("OBS Studio".to_string(), "list")));
+        let off = games_from(r#"{"apps": [], "not_games": [], "builds": {"full_screen_counts": false}}"#).unwrap();
         assert_eq!(off.open(&run(&["new game.exe"]), front("new game.exe")), None);
 
         const POPUP: u32 = 0x9400_0000; // a game's window: WS_POPUP | WS_VISIBLE | WS_CLIPSIBLINGS
@@ -3532,7 +3550,7 @@ mod tests {
 
     #[test]
     fn the_operators_list_is_read_as_the_rigs_read_it() {
-        let g = games_from(r#"{ "_comment": "a \"quoted\" word, [brackets] and \u00e9", "n": [1, -2.5e3, null, {}], "apps": ["Nms.exe", "a game (2).exe", "no-ending", "bad/slash.exe", ".exe", 7], "names": { "nms.exe": "No Man's Sky" } }"#).unwrap();
+        let g = games_from(r#"{ "_comment": "a \"quoted\" word, [brackets] and \u00e9", "n": [1, -2.5e3, null, {}], "apps": ["Nms.exe", "a game (2).exe", "no-ending", "bad/slash.exe", ".exe", 7], "names": { "nms.exe": "No Man's Sky" }, "not_games": [] }"#).unwrap();
         assert_eq!(g.apps, vec!["nms.exe".to_string(), "a game (2).exe".to_string()]);
         assert_eq!((g.name("nms.exe"), g.name("a game (2).exe")), ("No Man's Sky".to_string(), "a game (2)".to_string()));
         assert_eq!((g.make_way, g.reserve_mb, g.processors, g.closed_after_ms, g.full_screen), (true, 6144, 2, 120_000, true), "what counts when the file does not say");
