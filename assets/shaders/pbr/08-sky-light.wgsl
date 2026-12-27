@@ -133,7 +133,10 @@ fn cloud_shade(p: vec3<f32>) -> vec4<f32> {
     }
     let q = p - shadow_u.clouds[2].xyz;
     let base = shadow_u.clouds[2].w;
-    let under = 1.0 - smoothstep(base, base + CLOUD_MAP_TOP_M, length(q));
+    // From high up the far view draws other clouds than these (42-cloud-far.wgsl), and the ground takes its shade from those
+    // (90-fragment-main.wgsl): this map gives way as they do, or it leaves shadows with no cloud above (2026-12-26).
+    let seen = 1.0 - cloud_far_share(0.001 * distance(p, camera.view_pos.xyz));
+    let under = seen * (1.0 - smoothstep(base, base + CLOUD_MAP_TOP_M, length(q)));
     if (under <= 0.0) {
         return clear;
     }

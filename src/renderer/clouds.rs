@@ -1445,6 +1445,8 @@ mod tests {
         assert!(far < near, "the far view is asked first and spares the march");
         let ground = part("90-fragment-main.wgsl");
         assert!(ground.contains("cloud_far_shade(") && !ground.contains("cloud_weather("), "far ground is shaded by the cover that is seen");
+        let near = part("08-sky-light.wgsl");
+        assert!(near.contains("let seen = 1.0 - cloud_far_share(") && near.contains("let under = seen * "), "and not by near clouds that are not drawn");
         let view = part("42-cloud-far.wgsl");
         assert!(view.contains("cloud_weather_wound("), "both read one weather");
         // Where the march and the far view are both drawn the picture costs both, and evenly spread balls are seen.
