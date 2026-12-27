@@ -43,6 +43,12 @@ pub fn segment_sphere_visibility(cam: DVec3, sun: DVec3, center: DVec3, radius: 
     t * t * (3.0 - 2.0 * t)
 }
 
+/// How much of a world's air still lies above `alt_m` meters, 0..1, where the air thins to a third every `height_m`: a shaft of light is
+/// light that air scatters on its way to the eye, so it is as strong as the air is thick.
+pub fn air_above(alt_m: f64, height_m: f32) -> f32 {
+    (-alt_m.max(0.0) / height_m.max(1.0) as f64).exp() as f32
+}
+
 #[repr(C)]
 #[derive(Copy, Clone, Pod, Zeroable)]
 struct GodrayUniforms {
@@ -328,6 +334,16 @@ mod tests {
         let cam = DVec3::new(R + 400_000.0, 0.0, 0.0);
         let sun = DVec3::new(-AU, 0.0, 0.0);
         assert_eq!(segment_sphere_visibility(cam, sun, DVec3::ZERO, R), 0.0);
+    }
+
+    /// Seen 2026-12-26 from 20 km with a low Sun: brown light over a sky that should be nearly black, as strong as on the beach.
+    #[test]
+    fn shafts_thin_out_with_the_air() {
+        let at = |km: f64| air_above(km * 1000.0, 8_500.0);
+        assert_eq!((at(0.0), at(-0.4)), (1.0, 1.0), "on the beach, and below the sea's level");
+        assert!(at(1.0) > 0.85 && (0.5..0.6).contains(&at(5.0)) && at(20.0) < 0.1 && at(100.0) < 1.0e-4, "{} {} {} {}", at(1.0), at(5.0), at(20.0), at(100.0));
+        let lock = std::fs::read_to_string(format!("{}/src/engine/frame_lock.rs", env!("HUMANITY_REPO_ROOT"))).expect("where their strength is worked out");
+        assert!(lock.contains("godrays::air_above(state.frame_lock_anchor.length() - d.radius, d.scale_height_or_default())"), "the pass asks for it");
     }
 
     #[test]
