@@ -6,7 +6,7 @@
 > `grep -i <word> docs/ai/code-map.md` before searching the source. Features (what a person can do)
 > are in `docs/FEATURES.md`; pages in `docs/PAGES.md`.
 
-2882 Rust files (1,248,940 lines) under `src/` and `crates/*/src/`; 259 JavaScript files (151,854 lines) under `web/`.
+2883 Rust files (1,249,081 lines) under `src/` and `crates/*/src/`; 259 JavaScript files (151,854 lines) under `web/`.
 
 ## Folders
 
@@ -123,7 +123,7 @@
 - `src/relay/handlers/` (110 files): Handler submodules for the relay server.
 - `src/relay/storage/` (101 files): SQLite persistence for relay message history and peers.
 - `src/relay/transport/` (2 files): Transport layer (Phase 7b, LoRa mesh stub).
-- `src/renderer/` (219 files): Renderer, the `Renderer` struct, its construction, and its registries.
+- `src/renderer/` (220 files): Renderer, the `Renderer` struct, its construction, and its registries.
 - `src/renderer/moving_water/` (13 files): MOVING WATER (2026-12-24, docs/design/water-effects.md): fountains, splashes and the pools they fall into.
 - `src/renderer/shader_loader/` (1 files): WGSL shader loading with optional hot-reload (native only).
 - `src/software/` (8 files): The readers of the Apps page's "Other programs" (2026-10-19; the operator: "What if we make the tools page like the games page?
@@ -230,7 +230,7 @@
 - `debug.rs` (126): In-app debug console: captures log messages for display in an egui overlay. Main items: push_debug, drain_debug_log, draw_debug_console.
 - `det_math.rs` (296): DETERMINISTIC MATHS: the same bits on every computer (BUG-426, 2026-11-28). Main items: Float, exp, exp2, exp_m1, ln, ln_1p, log2, log10 (+19 more).
 - `dev_travel.rs` (368): Dev travel math (v0.791.x, Dev > Dev > Travel) - pure helpers for the teleport tool that lets the operator inspect any solar body up close. Main items: teleport_viewpoint, look_angles, look_dir, planet_spin_from_time, frame_lock_capture, frame_lock_ship_pos, format_multiplier, VIEW_DISTANCE_RADII.
-- `embedded_data.rs` (1924): Compile-time embedded data files for offline operation. Main items: UnusedFile, LoadReport, shipped_home_design, own_home_text, get_embedded, read_data_or_embedded, load_data_or_embedded, load_file_or_embedded (+312 more).
+- `embedded_data.rs` (1927): Compile-time embedded data files for offline operation. Main items: UnusedFile, LoadReport, shipped_home_design, own_home_text, get_embedded, read_data_or_embedded, load_data_or_embedded, load_file_or_embedded (+313 more).
 - `faces.rs` (416): THE WALL OF FACES (docs/design/bodies-from-bones.md, "A wall of faces"): `data/characters/faces.ron`, the made-up people the Avatar page offers to start from, one or a few mixed like a family. Main items: Faces, Face, Take.
 - `frame_costs.rs` (1539): Live per-system resource measurement (resource budgets, increment 1 - MEASURE; see `docs/design/resource-budgets.md`). Main items: GpuTiming, Entry, Snapshot, Spike, StageTimer, gpu_id_has_cpu_twin, spikes, thread_times (+39 more).
 - `hair_recipe.rs` (571): Hair as a recipe (docs/design/bodies-from-bones.md, "Hair"): `data/characters/hair.ron`, whose head explains every number for whoever edits it. Main items: HairRecipe, Sheet, Single, Strand, HairMoves, Lashes, LidLashes, SingleLevel (+10 more).
@@ -1063,7 +1063,7 @@
 - `frame_ui_run.rs` (614): Running the GUI (the file-size split, step 1, 2026-11-14), moved out of `window_event` in src/lib.rs as it was: the debug log drained into the GUI, the Garden data built for the Avatar page, the fo... Main items: run.
 - `frame_vars.rs` (95): The values one frame's stages hand to each other (the file-size split, step 1, 2026-11-14, docs/design/crate-split.md "The file-size split"). Main items: FrameVars.
 - `frame_walk_aboard.rs` (154): Walking aboard (the file-size split, step 1, 2026-11-14), moved out of `window_event` in src/lib.rs as it was: the elevators' tick, then the player's first-person movement aboard the ship and the h... Main items: run.
-- `frame_water.rs` (721): The planet's WATER SHELLS: the two quadtree layers that make a sea, built and pushed once per frame for whatever body the camera is standing on (extracted verbatim from lib.rs, v0.1320). Main items: WaterShellState, WaterView, push_water_shells, backstop_build_lift_m, backstop_shader_drop_m, patch_rebuild_due, BACKSTOP_CLEARANCE_M, WATER_REUSE_OFF_PERIOD.
+- `frame_water.rs` (723): The planet's WATER SHELLS: the two quadtree layers that make a sea, built and pushed once per frame for whatever body the camera is standing on (extracted verbatim from lib.rs, v0.1320). Main items: WaterShellState, WaterView, push_water_shells, backstop_build_lift_m, backstop_shader_drop_m, patch_rebuild_due, BACKSTOP_CLEARANCE_M, WATER_REUSE_OFF_PERIOD.
 - `frame_world_passes.rs` (750): The world's render passes (the file-size split, step 1, 2026-11-14), moved out of `window_event` in src/lib.rs as they were: on a frame no page covers, the swap-chain image is acquired and the star... Main items: run.
 - `frame_ws_poll_offers.rs` (157): Child of frame_ws_poll.rs (#[path]): who this device answers a direct-connection offer from, and which voice-room offers it takes. Main items: dc_offer_reason.
 - `frame_ws_poll.rs` (1540): The relay WebSocket ROUTER: every frame the active server sends, acted on (`on_frame`, one `match` arm per `type`). Main items: Deferred, on_frame, clip.
@@ -1098,7 +1098,7 @@
 - `home_spawn.rs` (1071): The home's machines as ECS entities: each machine's power and water roles and islands, the feed taps tying the home's power to the ship's bus, and the home's sealed air space. Main items: spawn_home_power_entities, respawn_home_power_entities, spawn_home_power_entities_for, spawn_shared_machines, mark_the_bead_pipe, own_home_air_m3, spawn_home_feed_taps, home_metabolic_kcal (+2 more).
 - `home_view.rs` (106): THE HOME'S VIEW, BUILT FOR THE PAGES (companion play rung 1, 2026-11-28; docs/design/companion-play.md section 11): `GuiState.homes.home_view`, which the Your home page draws and the Play hub's You... Main items: Kept, read_this_frame, due, rebuild, build_for_this_frame, REBUILD_S.
 - `home_water.rs` (467): THE WATER OF A HOME (2026-12-24, docs/design/water-effects.md, section 5): the pools and spouts its file holds (`humanity_ship::home_water`), as fountains the renderer can show (renderer/moving_wat... Main items: HomeWaters, things, put_at, frame, fountains.
-- `hot_reload_gates.rs` (309): What a changed data file rebuilds in the running game (the engine's half of hot reload). Main items: poll_and_apply.
+- `hot_reload_gates.rs` (310): What a changed data file rebuilds in the running game (the engine's half of hot reload). Main items: poll_and_apply.
 - `house_signs.rs` (101): THE HOUSE NUMBERS BY THE GATES, DRAWN (2026-12-25, docs/design/ship-homes-and-logistics.md question 19, 9): the board beside each front walk near you, with the home's number and address on it. Main items: Drawn.
 - `household_world.rs` (298): The household permits in the running world (ship homes increment 5b, lane 2A, 2026-10-12): the plots this game may walk into, opened on the live ship every frame, and what the dev IPC reports of th... Main items: open_for, set_open, apply_open, probe_json, probe_core.
 - `household.rs` (1320): Household permits travel between devices (ship homes increment 5b, lane 1A, 2026-10-12; docs/design/ship-homes-increment-5b-plan.md sections 3.1 to 3.4 and 3.6, with the orchestrator's amendments i... Main items: Dropped, Arrived, Standing, FriendRow, HeldRow, PlotPermit, locked, not_connected (+52 more).
@@ -2518,7 +2518,7 @@
 - `celestial_order.rs` (159): The compositing order of the celestial TRANSPARENT list (2026-09-18). Main items: is_planet_layer, celestial_transparent_key, key_for, list_key.
 - `celestial.rs` (1415): The CELESTIAL pass: the far world at planet scale.
 - `clear_vessels.rs` (272): CLEAR TANKS AND PIPES (docs/design/clear-pipes-and-tanks.md): the liquid that stands in a clear tank or goes through a clear pipe, at its true level and speed. Main items: Tube, ClearVessels.
-- `clear_water.rs` (347): CLEAR WATER (2026-12-23, docs/design/water-rendering.md section 2.7): the sea near you bends what lies under it, mirrors what stands over it, and people, posts and boats stand in it. Main items: Level, Water, SeaHere, ClearWater, levels, FILE, DEFAULT_LEVEL, HIGHEST_M.
+- `clear_water.rs` (355): CLEAR WATER (2026-12-23, docs/design/water-rendering.md section 2.7): the sea near you bends what lies under it, mirrors what stands over it, and people, posts and boats stand in it. Main items: Level, Water, SeaHere, ClearWater, levels, FILE, DEFAULT_LEVEL, HIGHEST_M.
 - `cloud_bodies.rs` (294): The bodies of the clouds, made ahead by the physics of moist air (2026-12-25; docs/design/clouds.md, "A cloud's body is made ahead"). Main items: CloudKind, CloudKinds, Body, read, load, CELLS, ROOM, UNDER.
 - `cloud_composite.rs` (296): Fullscreen depth-aware cloud composite (Wave D slice 1b, increment 12). Main items: CloudCompositeFrame, CloudCompositePass.
 - `cloud_noise.rs` (1629): Precomputed tiling 3D noise for the volumetric cloud system (clouds increment 3, the "photo-real puffy clouds" upgrade). Main items: worley3, perlin3, perlin_fbm3, remap, ridged3, filament_fbm3, shape_voxel, detail_voxel (+13 more).
@@ -2548,7 +2548,7 @@
 - `film_blur.rs` (978): THE BLUR BEHIND A FROSTED FILM (2026-11-13; docs/design/local-light-shadows.md section 10, "Built: the blur behind the film"). Main items: Rect, Pyramid, FilmBlur, blur_radius_texels, film_gap, blur_lod, haze, covered_mean (+16 more).
 - `flash_guard.rs` (202): At most three flashes in any one second, on the whole screen, whatever asks for them. Main items: Yes, Ask, FlashGuard, held, may_flash, may, is_quiet, MOST_IN_A_SECOND (+2 more).
 - `ghost_pass.rs` (278): YOUR GHOST, DRAWN (2026-12-26, docs/design/bodies-from-bones.md; assets/shaders/ghost.wgsl, which says how it looks; engine/ghost.rs, which says where it is). Main items: Arm, Dot, Skin, Ghost, GhostPass.
-- `godrays.rs` (416): Crepuscular god rays (v0.895): one additive full-screen pass that marches the DEPTH buffer toward the sun's screen position, so terrain silhouettes (still in depth right after the celestial pass) c... Main items: GodrayPass, segment_sphere_visibility, air_above.
+- `godrays.rs` (417): Crepuscular god rays (v0.895): one additive full-screen pass that marches the DEPTH buffer toward the sun's screen position, so terrain silhouettes (still in depth right after the celestial pass) c... Main items: GodrayPass, segment_sphere_visibility, haze_above.
 - `gpu_choice.rs` (397): Which graphics adapter draws the app's pages, and the words when none can (2026-11-30, the village pilot's gap C9, docs/design/mobile-pilot.md; docs/design/platforms.md, Android). Main items: AdapterFacts, Tier, Pick, Tried, NoGpu, NoGpuWords, facts_of, ranked (+4 more).
 - `gpu_costs.rs` (979): The GPU's side of the frame costs (resource budgets, increment 1; see `docs/design/resource-budgets.md`): the wgpu timestamp ring that times each render and compute pass a frame late, the per-view... Main items: SceneView, GpuTimers, note_view_frame, take_view_frame, publish_cpu_frame, texture_bytes.
 - `grass_draw.rs` (38): WHERE THE BLADES OF GRASS ARE DRAWN: one shared tuft, once for each `GrassInstance` of the frame.
@@ -2579,7 +2579,7 @@
 - `mesh_pool.rs` (506): THE OWN-MESH POOL (2026-11-10, the look's follow-up; docs/design/character-animation.md section 16): each near person's own shaped and dressed mesh lives in ranges of a few GPU buffers allocated ON... Main items: MeshClass, Held, Refusal, Side, Step, MeshPool, VERTEX_BYTES, INDEX_BYTES.
 - `mesh.rs` (1311): Mesh primitives, vertex/index buffers for renderable geometry. Main items: GrassInstance, Mesh, vertex_layout, prev_position_layout, instance_layout, bounding_sphere, triangles_facing_against_their_normals, INSTANCE_STRIDE (+1 more).
 - `mirror.rs` (392): THE MIRROR VIEW: a planar reflection (2026-11-21, docs/design/mirrors.md). Main items: MirrorLevel, MirrorView, parse_levels, levels, is_level, level, picture_size, reflection_bytes (+12 more).
-- `mod.rs` (2615): Renderer, the `Renderer` struct, its construction, and its registries. Main items: PatchDraw, RenderObject, AlbedoBindGroup, Material, Renderer, SUN_SHADOW_MAP_SIZE, SUN_SHADOW_EXTENT_M, WEATHER_MAP_MIPS.
+- `mod.rs` (2616): Renderer, the `Renderer` struct, its construction, and its registries. Main items: PatchDraw, RenderObject, AlbedoBindGroup, Material, Renderer, SUN_SHADOW_MAP_SIZE, SUN_SHADOW_EXTENT_M, WEATHER_MAP_MIPS.
 - `model_materials.rs` (501): A MODEL'S OWN SURFACE (docs/design/blender-models.md, 2026-12-22): the material a home's machine or piece of furniture draws with when its file says what each spot is made of. Main items: Picture, SurfacePictures, ModelPictures, Levels, ModelLook, picture_levels, model_look, MATERIAL_TYPE_MODEL (+1 more).
 - `near_shade.rs` (350): THE NEAR SHADE (2026-12-23, renderer roadmap rung 9, docs/design/near-shade.md): what a thing a hand's breadth away keeps off a place. Main items: Level, Look, NearShade, levels, FILE, DEFAULT_LEVEL, SHARE_FORMAT.
 - `open_sky.rs` (118): HOW MUCH OF THE SKY A PLACE SEES, on a planet (2026-12-22, docs/design/open-sky.md; the shader half: assets/shaders/pbr/83-open-sky.wgsl). Main items: OpenGround, View, directions, look_round, views, HIGHEST_EYE_M.
@@ -2611,6 +2611,7 @@
 - `scene_target.rs` (582): THE SCENE TARGET and THE PRESENT PASS (HDR scene target; the plan of record is docs/design/hdr-scene-target.md). Main items: SceneTarget, PresentPass, dither_levels, SCENE_FORMAT.
 - `screen_light.rs` (218): SCREENS LIGHT THE ROOM (2026-12-23, docs/design/lighting.md "The light of screens"): a wall screen in a dark room throws the colours of what it shows on the floor, the walls and whoever watches. Main items: Tuning, ScreenLight, white, lamp, FILE.
 - `sea_borders.rs` (51): The sea's patches drawn so that they meet (2026-12-23, humanity_terrain::sea_borders): each frame every drawn patch gets the list of triangles for the levels of its neighbours, and the number the v... Main items: SeaLists.
+- `sea_clearness.rs` (125): HOW CLEAR THE SEA IS WHERE YOU ARE (2026-12-27, docs/design/water-rendering.md section 2.7), from data/water/seas.ron. Main items: Sea, Seas, FILE.
 - `sea_waves.rs` (300): THE SEA'S WAVES ON THE GRAPHICS CARD (2026-12-23; docs/design/sea-waves.md): every frame, four squares of water of different sizes, 256 by 256 points each, worked out by assets/shaders/sea_waves.wg... Main items: SeaPicture, SeaWater.
 - `see_through.rs` (143): SEE-THROUGH THINGS IN THEIR TRUE ORDER (2026-12-23; docs/design/see-through-order.md): glass, plastic film, holograms and hair's soft edge are laid over the picture farthest first, whatever order t... Main items: Pane, panes.
 - `shader_loader.rs` (951): WGSL shader loading with optional hot-reload (native only). Main items: ShaderLoader, required_entry_points, assembled_pbr_source, batched_variant_of, assembled_pbr_batch_source, boot_pbr_source, boot_pbr_source, boot_pbr_batch_source (+6 more).

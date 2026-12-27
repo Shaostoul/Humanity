@@ -5575,7 +5575,7 @@ The sea takes the waves the wind really raises: glass with an old swell under it
 Near the sea you see the bottom through the water, bent as water bends it, with a moving net of light on the sand. The shore, boats and people in view stand in its mirror, and whoever wades in is cut by the surface. Dive, and daylight fades with depth, red first, while a lamp in your hand keeps its colours; look up, and the world above is one bright circle. Settings > Graphics > Water surface: Full, Simplified or Off.
 - Native: `src/renderer/clear_water.rs`, `src/renderer/scene_copy.rs`
 - Shaders: `assets/shaders/pbr/92-clear-water.wgsl`, `assets/shaders/scene_copy.wgsl`
-- Data: `data/water/clear_water.ron` (reloads live)
+- Data: `data/water/clear_water.ron`, `data/water/seas.ron` (how clear each sea is; both reload live)
 - Design: docs/design/water-rendering.md 2.5 and 2.7
 
 ### Leaves and Grass in the Light (2026-12-25)

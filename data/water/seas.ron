@@ -1,0 +1,22 @@
+// HumanityOS SEAS: how clear they are (docs/design/water-rendering.md section 2.7). Read by
+// src/renderer/sea_clearness.rs; a running game reads it again when it is saved.
+(
+    // How deep a white disc can be seen in the open ocean, metres: the Secchi depth, which people measure at sea
+    // since 1865. 40 is clear blue ocean water.
+    ocean_m: 40.0,
+    // Seas and bays that are murkier, on Earth. `at` is latitude and longitude, `within_km` how far round it
+    // reaches; in the last third of that way the water clears up to the ocean's. Where two reach a place, the
+    // murkier water counts.
+    named: [
+        // Rice and others 2012, "Geographic Patterns of Fishes and Jellyfish in Puget Sound Surface Waters": typically
+        // around 6 m in the Main Basin and the South Sound, near 3 m in the Whidbey and Rosario basins.
+        (name: "Puget Sound, the Main Basin and the South Sound", at: (47.55, -122.55), within_km: 75.0, seen_m: 6.0),
+        (name: "Puget Sound, the Whidbey Basin", at: (48.15, -122.45), within_km: 30.0, seen_m: 3.0),
+        // The Finnish environment administration (itameri.fi, "Water transparency"): three to six metres in summer in
+        // the open sea.
+        (name: "The Baltic Sea, the south", at: (56.0, 18.5), within_km: 450.0, seen_m: 4.5),
+        (name: "The Baltic Sea, the north", at: (61.5, 20.0), within_km: 450.0, seen_m: 4.5),
+        // The German maritime agency (BSH): more than 12 m in the open North Sea, under 1 m near the river mouths.
+        (name: "The North Sea", at: (56.0, 3.5), within_km: 550.0, seen_m: 12.0),
+    ],
+)

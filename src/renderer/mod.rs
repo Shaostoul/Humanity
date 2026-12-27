@@ -172,6 +172,7 @@ pub mod half_up;
 pub mod near_shade;
 pub mod screen_light;
 pub mod sea_borders;
+pub mod sea_clearness;
 pub mod sea_waves;
 /// How far off the thing in each pixel is, for the two above.
 pub mod view_distance;

@@ -12699,13 +12699,23 @@ Tests: `a_planet_left_behind_gives_its_memory_back`, `every_patch_is_whole_after
 **Measured in the game the same evening:** town square 24.7 pictures a second, a forest on Earth 22.7, the square again 24.6 after 15 seconds; after 22 more places on
 Earth still 21, where it had been 2.
 
+## BUG-NEW-62: black patches with hard edges on the water at Silverdale by night (FIXED 2026-12-27, found 2026-12-27)
+
+**Found** by session "Effects and street art" 50 m over the bay at Silverdale (47.645, -122.69). They stay without clouds, without waves and without the
+bent light of clear water, and at noon one sees what they are: beds of weed on the sand of the bottom.
+**Cause:** every sea was as clear as the open ocean, where a white disc is seen 40 m down. In Puget Sound's Main Basin it is typically about 6 m.
+**Mended:** `data/water/seas.ron` names murkier seas with the depth measured there; the water takes light accordingly and is green instead of blue
+(`sea_clearness.rs`, `sea_loss` in 92-clear-water.wgsl). Tests: `a_bay_is_murky_and_the_ocean_is_clear`, `the_shader_has_the_same_ocean`.
+**Not seen in the game yet.**
+
 ## BUG-NEW-60: a low Sun filled the sky at 20 km with brown light (FIXED 2026-12-26, found 2026-12-26)
 
 **Found** by session "Light and surfaces" in a picture of the glint from 20 km: a round glow over half the sky, where next to no air is left to scatter light.
 **Cause:** the light shafts ran at full strength up to 100 km. Measured in the picture, the glow falls off exactly as they do (0.65, 0.49, 0.34 and 0.29 of
 white at 240, 400, 600 and 680 dots from the Sun; `exp(-2.6 d)` gives 0.64, 0.47, 0.32, 0.28).
-**Mended:** their strength follows the air above the eye (`godrays::air_above`, each world's own `scale_height_m`): on the ground as before, at 5 km a little over
-half, at 20 km a tenth. Test: `shafts_thin_out_with_the_air`. **Not seen in the game yet.**
+**Mended:** their strength follows the haze above the eye (`godrays::haze_above`, each world's own): on the ground as before, under half at 1 km, next to nothing from
+5 km on. Test: `shafts_thin_out_with_the_haze`. Seen in the game 2026-12-27 with the air's height in place of the haze's: the ground the same, from 60 km a black
+sky over a blue rim, at 20 km still a little gray round the Sun, so it is the haze's now (**that step not seen yet**).
 
 ## BUG-NEW-59: the floor of a sea 1,400 m deep shone through (FIXED 2026-12-26, found 2026-12-26)
 
@@ -12714,7 +12724,7 @@ water's own light, its mirror, its foam or its patches, but what lay behind.
 **Cause:** farther than a kilometer off, and everywhere with clear water off, the sea is painted over the ground at 93 percent, so a hint of the sand shows at a
 shore. The depth had no say, so the sunlit floor of a canyon showed as well, with the rim of the Sun's shadow map on it.
 **Mended:** `sea_covers` (90-fragment-main.wgsl) lets through what light would do down there and back up: at 1 m as before, at 100 m next to nothing. Test:
-`a_deep_seas_floor_does_not_show`. **Not seen in the game yet.**
+`a_deep_seas_floor_does_not_show`. Seen in the game the same night from the same place: the corner is gone.
 
 ## BUG-NEW-58: a sunset's clouds were gray before a green sky (FIXED 2026-12-26, found 2026-12-26)
 
@@ -12724,7 +12734,8 @@ orange for white. **Mended:** each cloud asks for the Sun at its own height and 
 of it (`on_level_ground`, exposure.rs). Tests: `cloud_sun_tests.rs`, `a_setting_sun_is_not_taken_for_white`. Both seen in the game
 the same evening: gone was the green, but the eye now took the sky's blue and violet away, and clouds at sunset were a brown gray. So under a low Sun the
 light of the sky has no colour for the eye at all (`Numbers::evening_at`, test `nobody_takes_a_sunset_for_white`): the look of the pictures the
-orchestrator chose, taken with the eye's white switched off. **This last rule is not seen in the game yet.**
+orchestrator chose, taken with the eye's white switched off. Seen in the game the same night from 5 km at sunset, with
+nothing pinned: blue violet above, orange at the horizon, clouds a dusky pink.
 
 ## BUG-NEW-56: after sunset clouds were olive green, the haze below glowed, and white specks stood at clouds' edges (FIXED 2026-12-26, found 2026-12-26)
 

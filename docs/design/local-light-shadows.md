@@ -952,6 +952,27 @@ the card (`right_shape` in `shadow_cull.wgsl`) alike. A shape no view of this fr
 **Tests**: `a_thing_casts_with_one_of_its_two_shapes`, `what_has_no_plainer_shape_casts_as_it_is` (plainer_shapes.rs),
 `the_card_casts_with_the_shape_the_processor_names` (shadow_gpu_tests.rs), `each_garden_mesh_knows_its_plainer_one` (plot_gardens.rs).
 
+### Tried and left out: rays to the lamps (2026-12-27, rung 6)
+
+Built whole on a branch (a ray query from each point to up to 6 lamps past the ones with sharp maps, against a tree of boxes over the solid things
+within 60 m) and measured by turns with the maps in one running game at 20:00, 2560 x 1387, RTX 4070:
+
+| Place | Scene, rays sent | Scene, maps, rays' code in the shader | Scene the evening before, no such code |
+|---|---|---|---|
+| Home garden | 27.7 to 29.6 ms | 28.0 to 29.1 | 22.5 to 23.4 |
+| Commons | 30.1 to 31.4 | 30.0 to 30.9 | 22.7 to 24.7 |
+| Main Street | 19.7 to 19.8 | 19.5 | 13.4 to 13.5 |
+| Town square | 30.9 to 32.0 | 28.9 to 29.2 | 20.9 to 21.6 |
+
+- **It looks the same as the maps.** In all four places a picture with rays differs from one with maps about as much as two with maps differ from each
+  other (1.0 to 4.8 of 255 on average, against 1.0 to 4.3). Looked at closely, the far paving of the town square is worse: rays leave a faint pattern of dots.
+- **It saves nothing.** Leaves and people are not in the boxes, so every map is still drawn (4.4 to 5.6 ms, the same with and without rays), and the
+  processor has 0.3 to 1.2 ms more to do.
+- **The scene took 6 to 8 ms more even with no ray sent.** The ray query in the one big surface shader is the only change on the ship between the two
+  builds, so it is the likely cause; the same exe without the ray level has not been measured yet.
+
+**When to look again:** when leaves can be in the boxes at no great cost, so that the maps go; and then in a pass of its own, never in the surface shader.
+
 ## 11. Questions only the operator can answer
 
 1. **How many lamps should Full shadow?** Rung 1 shadows the 8 that matter most where you look

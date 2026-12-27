@@ -198,6 +198,16 @@ The water has a depth picture of its own, in which waves hide each other. Height
 in 64 bits on the processor and handed over as one number (`camera.sea`): two lengths of 6,400 km taken from
 each other in 32 bits are half a metre out.
 
+**How clear each sea is (2026-12-27).** Until then every sea was the open ocean, where a white disc can be seen 40 m
+down, so the bay at Silverdale showed its sand and weed like a lagoon. `data/water/seas.ron` names the murkier seas with
+the depth measured there (the Puget Sound's Main Basin 6 m, its Whidbey Basin 3 m, the Baltic 4.5 m, the North Sea 12 m)
+and how far they reach. `src/renderer/sea_clearness.rs` finds the one under the eye and hands over one number,
+`camera.sea_more.w`; `sea_loss` (what the water takes of each colour, by the lakes' law) and `sea_hue` (blue ocean,
+green bay) in `92-clear-water.wgsl` do the rest, seen from above, from below and from the shore. One picture has one
+clearness, so between 5 and 30 km up it goes to the ocean's. **Next:** the real thing is a map of the whole world.
+Satellites have measured how fast light fades in every sea since 1997 (Kd at 490 nm, NASA's ocean color archive); shrunk to
+a quarter of a degree it is about 1 MB, and the list then only holds bays too small for it.
+
 **Settings.** Settings > Graphics > Water surface: Full, Simplified (bends, and mirrors only the sky; no net)
 and Off (the veil it was). The levels are `data/water/clear_water.ron`. The dev request
 `{"clear_water":"off"}` is the red twin.
@@ -240,6 +250,7 @@ LAKES_MEASURED
 
 - `data/planets/<world>.ron`: `has_water` turns on the clamped sea of 2.6. The water shells need an
   ocean mask, and the code loads only Earth's.
+- `data/water/seas.ron`: how clear the open ocean is, and the seas and bays that are murkier. Reloads live.
 - `data/water/lakes.ron`: how clear lakes and rivers are, measured lakes by name, and their colour. Saved while the
   game runs, the lakes near you are built again.
 - `data/planets/earth_ocean_mask.bin`: rebuild with `node scripts/build-ocean-mask.js` after changing
