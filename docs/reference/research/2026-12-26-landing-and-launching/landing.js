@@ -42,23 +42,15 @@ const LOCK = { along: 17.4, round: 21.2, high: 12, clear: 15.6 }, collar = (a) =
 const row = (n, a, what) => say(`  ${what}: ${f(n)} a ring, ${f(collar(a))} t of steel each, ${f(n * collar(a) / 1e6, 1)} million t, ${f(100 * n * collar(a) / RING_MT / 1e6, 1)}% of a ring`);
 row(HALLS * TOWNS, LOCK.clear, `one for each hall and town, open ${LOCK.clear} m along the ship`); row(HALLS * TOWNS, LOCK.round, 'the same turned, the craft pointing along the ship');
 for (const n of [4, 10]) { row(HALLS * n, LOCK.clear, `today's plan, ${n} small locks a hall`); row(HALLS * n, 35, `today's plan, ${n} a hall for a C-130, 35 m along the ship`); }
+row(TOWNS, 35, 'one of those a town');
 { const cut = HALLS * LOCK.clear / LONG; say(`  along one line ${f(100 * cut)}% of the hoops are cut, so the steel between two openings carries ${f(1 / (1 - cut), 2)} times its share`); }
 say(`  a hatch 1.2 m wide for people: ${f(collar(1.2))} t. Between two of the narrow roof's girders there are ${f(27.5 - 1.6, 1)} m; the lock with its walls takes ${f(LOCK.round + 1.2, 1)}`);
 
-head('BERTHS IN ONE LINE 55 M WIDE, in place of the hangars');
-{ const lane = 17, deep = LOCK.round + 1.2, side = 55 - lane - deep, fore = Math.floor((HALL_LONG - 18.6) / 8), full = Math.floor(HALL_LONG / 8), big = 3, small = 2 * (fore + full);   // across: the locks' row, the lane, a row of berths. A strip of pods crosses every 74 m, and only the lane goes through it
-  must(side >= CRAFT.wide + 1.2, 'no F-22 berth beside the lane'); must(18.6 + 19.8 <= HALL_LONG && 2 * 19.8 <= HALL_LONG, 'not three F-22s');
-  say(`  across: the lock ${f(deep, 1)} m, the lane ${lane}, the berths ${f(side, 1)}. Each ${PAIR} m along holds ${big} craft of an F-22's size, or ${small} small ones (8 x 12 x 4.5 m) in two tiers`);
-  say(`  a line: ${big * HALLS} F-22s, one for ${f(ATOWN / big / HALLS)} homes, or ${small * HALLS} small craft, one for ${f(ATOWN / small / HALLS, 1)} homes. The ${f(ATOWN / 2)} hangars it replaces have room for two or three F-22s a home`);
-  const rows = Math.ceil((ATOWN / HALLS / 2 - fore) / full); say(`  a small craft for every home: ${rows} rows of berths beside the locks' row, ${f(deep + lane + rows * 12 + Math.ceil((rows - 1) / 2) * 12)} m wide`);
-  say(`  under a plain cross path (${BLOCK - 4 * 55} m) the nearest pods stand ${f(55 - 48.8, 1)} m back on each side (D home_pod.ron; the rows face each other half turned): ${f(BLOCK - 4 * 55 + 2 * (55 - 48.8), 1)} m free for the lane`);
-  const way = BLOCK * TOWNS / 2; say(`  the farthest home is ${f(way)} m from its line, the middling one ${f(way / 2)}: ${f(way / 1.33 / 60, 1)} and ${f(way / 2 / 1.33 / 60, 1)} minutes on foot, ${f(way / (25 / 3.6) / 60, 1)} by a tug at 25 km/h`); }
-
-head('HOW MANY AN HOUR, a ring');
-{ const n = HALLS * TOWNS, day = HOMES / 24, HEAD = 10; say(`  every home out and back once a day: ${f(day)} each way in a middling hour, ${f(3 * day)} in a busy one (three times, P 3.22.16)`);
-  say(`  ${n} arms and locks at 6 an hour each way: ${f(n * 6)}; the busy hour wants ${f(3 * day / n, 1)} each`);
-  say(`  8 decks, one craft a turn each: ${f(8 * 3600 / TURN)}. Carriages from the still hoop, one every ${HEAD} s (J): ${3600 / HEAD}, enough for a busy hour if a home flies every ${f(3 * day / (3600 / HEAD), 1)} days`);
-  say(`  100 craft home before a jump: ${n * 2} arms take them in one turn, ${f(TURN)} s; 16 decks in ${f(Math.ceil(100 / 16) * TURN / 60)} minutes`); }
+head('THE WAY FROM A HOME');
+{ const way = BLOCK * TOWNS / 2, HEAD = 10, busy = 3 * HOMES / 24;
+  say(`  under a plain cross path (${BLOCK - 4 * 55} m) the nearest pods stand ${f(55 - 48.8, 1)} m back on each side (D home_pod.ron; the rows face each other half turned): ${f(BLOCK - 4 * 55 + 2 * (55 - 48.8), 1)} m free`);
+  say(`  the farthest home is ${f(way)} m from its town's line, the middling one ${f(way / 2)}: ${f(way / 1.33 / 60, 1)} and ${f(way / 2 / 1.33 / 60, 1)} minutes on foot, ${f(way / (25 / 3.6) / 60, 1)} by a mover at 25 km/h`);
+  say(`  every home out and back once a day: ${f(HOMES / 24)} craft each way an hour in a ring, ${f(busy)} in a busy one (three times, P 3.22.16). Carriages from the still hoop, one every ${HEAD} s (J): ${3600 / HEAD}, enough if a home flies every ${f(busy / (3600 / HEAD), 1)} days`); }
 
 head('THE CARRIAGE');
 { const m = 2 * CRAFT.t, r = FLOOR + HOOP.outer, v = at(r), a = 0.3 * g; say(`  ${m} t with its craft (J: it weighs as much as the craft): ${f(ke(m, v) / 3.6e6)} kWh to the rim's speed, half of it back when it brakes empty; ${f(m * 1000 * a * v / 1e6, 1)} MW at the end; it pulls out on its rail with ${f(m * 1000 * v * v / r / 1000)} kN`);
@@ -82,7 +74,7 @@ say(`  a lock let out to space through a valve of 2 m2: ${f(airT, 1)} t of air g
 { const fall = 8, t = Math.sqrt(2 * fall / weight(HULL)); say(`  let go in the lock it is ${fall} m down after ${f(t, 2)} s and ${f(w * weight(HULL) * t ** 3 / 3, 2)} m behind; ${f((LOCK.round - CRAFT.long) / 2, 2)} m are free at each end`); }
 for (const t of [10, 30, 60, 3600]) say(`  ${t} s after letting go: ${f((Math.hypot(HULL, RIM * t) - HULL) / 1000, 1)} km from the hull`);
 say(`  in the everyday cup the leaves stand up to 15.7 km from the middle: there after ${f(Math.sqrt(15700 ** 2 - HULL ** 2) / RIM)} s. To stop first costs ${f(100 * share(RIM), 1)}% of the weight in storable propellant, to stop and come back ${f(100 * share(2 * RIM), 1)}%`);
-{ const boats = PEOPLE / 100, n = HALLS * TOWNS, own = (locks) => f(PEOPLE / 4 / locks / 7.5, 1); say(`  EVERYONE OUT, ${f(PEOPLE)} a ring. In the homes' craft alone, 4 seats, ${n} locks at 7.5 an hour: ${own(n)} hours; today's halls with 4 to 10 locks: ${own(144)} to ${own(360)}`);
+{ const boats = PEOPLE / 100; say(`  EVERYONE OUT, ${f(PEOPLE)} a ring. In the homes' craft, 4 seats, ${2 * HALLS * TOWNS} doors in a hurry: ${f(PEOPLE / 4 / (2 * HALLS * TOWNS) * 117 / 60)} minutes`);
   say(`  boats of 100: ${f(boats)} a ring, ${f(boats / TOWNS)} a line, one every ${f(LONG / (boats / TOWNS))} m; at 25 t each (J) ${f(boats * 25)} t`);
   const walk = BLOCK * TOWNS / 2 / 0.8 / 60; say(`  alarm 5 min, stairs 2, the farthest slow walker ${f(walk)}, boarding 100 through one hatch at 3 s each 5: ${f(5 + 2 + walk + 5)} minutes, then one turn, ${f(TURN)} s`);
   say(`  let go where the ship's still lamp stands, all of them fly the same way: a flock ${f(RIM * TURN / 1000, 1)} km long, ${f(RIM * 3.6)} km out after an hour. Let go anywhere, a circle ${f(2 * RIM * 3.6)} km across`); }
@@ -90,3 +82,75 @@ say(`  in the everyday cup the leaves stand up to 15.7 km from the middle: there
   say(`  all of one town's craft gone, 20 t each: the ring's middle moves ${f(ATOWN * CRAFT.t * HULL / (RING_MT * 1e6) * 100)} cm. Opposite lines launching alike: nothing`); }
 { const dv = 50, back = TURN * RIM, t = back / dv; say(`  A TUG let go one turn after a dead craft, from the same line, flies ${f(back / 1000, 1)} km behind it at the same speed; ${dv} m/s more and it is there in ${f(t / 60, 1)} minutes, ${f((TURN + t) * RIM / 1000)} km out`);
   const ve = 320 * g, end = 30 + CRAFT.t, stop = end * (Math.exp(RIM / ve) - 1), chase = 30 * (Math.exp(2 * dv / ve) - 1); say(`  a 30 t tug (J) burns about ${f(chase, 1)} t to catch it, ${f(stop, 1)} to stop the two of them and as much again to bring them back as fast as they left: ${f(chase + 2 * stop, 1)}`); }
+
+// ---- Everything outside flies straight at an even speed, so two craft are two straight lines in time ----
+const TOUCH = 150, FAR = 100, CRAFT_R = CRAFT.long / 2, dirOf = (a, spin) => [-Math.sin(a) * spin, Math.cos(a) * spin];
+// lengthwise 0 is the ring's end at the gap, plus into our ring. `spin` 1 is our ring's way, -1 the other's
+const deckIn = { p: [DECK, 0, TOUCH], v: [0, vd, V] };   // touches at time 0; before that it comes in, after that it is a craft that missed
+const letGo = (a, spin, x, r = HULL) => { const d = dirOf(a, spin), s = at(r); return { p: [r * Math.cos(a), r * Math.sin(a), x], v: [s * d[0], s * d[1], 0] }; };
+// the least distance between A and B from time `from` to `to`; B is where it says at time `td`
+const least = (A, B, td, from, to) => { if (from >= to) return Infinity; const q = [0, 1, 2].map((i) => A.p[i] - B.p[i] + B.v[i] * td), u = [0, 1, 2].map((i) => A.v[i] - B.v[i]), uu = u.reduce((s, c) => s + c * c, 0), t = Math.min(to, Math.max(from, uu ? -(q[0] * u[0] + q[1] * u[1] + q[2] * u[2]) / uu : from)); return Math.hypot(...[0, 1, 2].map((i) => q[i] + u[i] * t)); };
+const near = (A, B, td, from, to) => least(A, B, td, Math.max(from, td), to);
+// one door `side` metres along the turn from the deck's middle, `x` in from the ring's end, let go at any moment: nearest to a craft coming in, and to one that missed
+const door = (side, x, r = HULL) => { let coming = Infinity, past = Infinity; for (let td = -FAR; td <= FAR; td += 0.05) { const B = letGo(w * td + side / HULL, 1, x, r); coming = Math.min(coming, near(deckIn, B, td, -FAR, 0)); past = Math.min(past, near(deckIn, B, td, 0, FAR)); } return [coming, past]; };
+
+head('THE FALL');
+{ const lag = (t) => HULL * (w * t - Math.atan(w * t)), fallen = (t) => Math.hypot(HULL, RIM * t) - HULL; say(`  behind the hull by ${[1.6, 2, 3, 4, 5, 10].map((t) => `${f(lag(t), t < 5 ? 1 : 0)} m after ${t} s (${f(fallen(t), t < 3 ? 1 : 0)} fallen)`).join(', ')}`);
+  let t = 0; while (lag(t) / HULL < 2 * PI / TOWNS) t += 0.01; say(`  the next town is over it after ${f(t)} s, ${f(fallen(t) / 1000, 1)} km away`); }
+
+head('IN AT THE MIDDLE, OUT AT THE SIDES');
+for (const side of [130, 912]) for (const s of [-side, side]) say(`  doors ${side} m ${s < 0 ? 'behind the deck' : 'ahead of it'} as the ring turns: ${[43, 117, 191, 265, 413, 1000].map((x) => { const [a, b] = door(s, x); return `${x} m in from the end ${f(a)} and ${f(b)}`; }).join('; ')} m from a craft coming in and from one that missed`);
+const all = (side) => { let m = [Infinity, Infinity]; for (let k = 2; k < HALLS; k++) for (let t = 0; t < TOWNS; t++) m = door(side + t * 2 * PI * HULL / TOWNS, 43 + k * PAIR).map((d, i) => Math.min(d, m[i])); return m; };
+for (const side of [130, 912]) for (const s of [-side, side]) { const [a, b] = all(s); say(`  every town's doors ${side} m ${s < 0 ? 'behind' : 'ahead'}, from the third street in: never nearer than ${f(a)} and ${f(b)} m`); }
+for (const s of [-30, 30]) { let a = Infinity, b = Infinity; for (let x = 550; x < 2480; x += 74) { const d = door(s, x, DECK); a = Math.min(a, d[0]); b = Math.min(b, d[1]); } say(`  over the deck's own edge, 30 m ${s < 0 ? 'behind' : 'ahead of'} the lane, from 400 m past the touch: ${f(a)} and ${f(b)} m`); }
+
+head('THE OTHER RING\'S CRAFT');
+{ const other = (deg, s) => { const a = deg * PI / 180, d = dirOf(a, -1); return { p: [DECK * Math.cos(a), DECK * Math.sin(a), -GAP - TOUCH], v: [vd * d[0], vd * d[1], -V], s }; };
+  for (const s of [0, 0.5, 1.25]) { let m = Infinity, w0 = 0; for (let deg = -180; deg < 180; deg += 0.1) { const B = other(deg), d = least(deckIn, B, s, -FAR, 0); if (d < m) { m = d; w0 = deg; } } say(`  two craft, one for each ring, that touch ${s} s apart: at the worst place (${f(Math.abs(w0))} degrees between them) they pass at ${f(m)} m`); }
+  let barred = 0, own = 0; const N = 20000; let seed = 1; const rnd = () => (seed = (seed * 16807) % 2147483647) / 2147483647;   // war: every deck takes a craft every 2.5 s
+  for (let i = 0; i < N; i++) { const B = letGo(rnd() * 2 * PI, -1, -GAP - 43 - Math.floor(rnd() * HALLS) * PAIR); let hit = false; for (let n = 0; n < 40 && !hit; n++) for (let k = 0; k < TOWNS && !hit; k++) { const T = 2.5 * n, a = w * T + k * 2 * PI / TOWNS, d = dirOf(a, 1), A = { p: [DECK * Math.cos(a) - vd * T * d[0], DECK * Math.sin(a) - vd * T * d[1], TOUCH - V * T], v: [vd * d[0], vd * d[1], V] }; if (near(A, B, 0, 0, T) < 100) hit = true; } if (hit) barred++; }
+  say(`  letting go from the other ring while all 8 decks take a craft every 2.5 s: ${f(100 * barred / N, 1)}% of the moments would bring it within 100 m of one, so a computer must hold the door for a second`); }
+
+head('SPOTS, by the Orchestrator\'s cross-section: 8 rows of 22 m, 4 spots of 14.8 and a lane in each 74 m, two floors');
+const STREET = ATOWN / HALLS;
+{ say(`  homes in a town's street: ${f(STREET, 1)}; 64 spots leave ${f(64 - STREET, 1)} for guests, ${f((64 - STREET) * HALLS)} a town`);
+  const wide = 8 * 22 + 84; say(`  the line is ${wide} m wide, ${f(100 * wide / (BLOCK * TOWNS))}% of the town. But of each 74 m only ${HALL_LONG} are hall: the other 19 hold the pods, lifts and refuges of the homes above, ${f(wide / 55 * 2 * HALLS)} homes a town`);
+  const free = HALL_LONG - 7.3, spots = Math.floor((free - 14.8) / 14.8); say(`  with those left alone, and the hall's road: ${spots} spots and the lane in ${f(free, 1)} m, ${spots * 8 * 2} a street. 64 then need ${64 / spots / 2} rows, a line ${64 / spots / 2 * 22 + 84} m wide, ${f(100 * (64 / spots / 2 * 22 + 84) / (BLOCK * TOWNS))}% of the town`);
+  say(`  two floors in 13 m: ${f(13 - 2 * CRAFT.high, 1)} m left for a floor that carries craft, two movers and the air above them`);
+  say(`  another storey all round the ring: ${f(2 * PI * FLOOR * LONG * 0.2 / 1e6, 1)} million t of floor alone (0.2 t a square metre, the ring frame study), ${f(100 * 2 * PI * FLOOR * LONG * 0.2 / 1e6 / RING_MT, 1)}% of a ring`); }
+
+head('THE LOCKS, for the hangars hold air and the deck does not');
+const vent = empty(10), DOOR = 15, inS = 4 * DOOR + 22 + 20 + 2 * vent, outS = 4 * DOOR + 20 + 3 + 2 * vent, TWO = 2 * HALLS;
+say(`  in a hurry, the air thrown away through 10 m2 of valves in ${f(vent)} s, each door in ${DOOR} (J): a craft in every ${f(inS)} s, out every ${f(outS)}. With pumps 10 minutes (P 3.22.16)`);
+say(`  ${TWO} doors a town, two for each street: ${f(TWO * 3600 / outS)} craft an hour, all ${f(ATOWN)} in ${f(ATOWN / (TWO * 3600 / outS) * 60)} minutes and ${f(ATOWN * airT)} t of air; all 8 towns ${f(100 * HOMES * airT / (AIR_M3 * 1.225 / 1000), 1)}% of the ring's air. With pumps ${f(ATOWN / TWO / 6, 1)} hours`);
+say(`  ${TWO} lifts take in ${f(TWO * 60 / inS)} a minute`);
+say(`  pumping at that pace: ${f(125 * TWO * 3600 / outS / 1000)} MW a town, where a ring's 34 reactors make 1,020`);
+{ const busy = 3 * HOMES / 24 / TOWNS; say(`  an ordinary day's busy hour: ${f(busy)} craft each way a town: ${f(busy / 6)} lifts and ${f(busy / 6)} doors with pumps, and ${f(busy / 60, 1)} landings a minute`); }
+
+head('THE DECK IN A WAR');
+{ const lane = 5, exit = 120, vx = 10, br = 0.4 * gd, t1 = (V - vx) / br, s1 = (V * V - vx * vx) / 2 / br; say(`  one lane of 40 m, a craft every ${lane} s: the next is ${f(Math.hypot(V * lane, low(lane)))} m behind. On wheels it is down to ${vx} m/s after ${f(s1)} m and ${f(t1, 1)} s, and turns off ${exit} m on after ${f(t1 + (exit - s1) / vx, 1)}; the next needs ${f(V * V / 2 / br)} m to stop`);
+  say(`  two lanes on 40 m: ${f((20 - CRAFT.wide) / 2, 1)} m either way, ${f((20 - CRAFT.wide) / 2 / vd, 3)} s. Two lanes on 80 m: ${f(sideways, 1)} m and ${f(sideways / vd, 3)} s each`);
+  const rate = 2 * 60 / lane, end = 200, long = LONG - TOUCH + 10 - end, pits = 2 * Math.floor((long - 400) / 14.8); say(`  two lanes: ${rate} a minute a town, ${rate * TOWNS * 2} on the ship; all ${f(ATOWN)} of a town's craft in ${f(ATOWN / rate)} minutes. Of these every one would need a lift for ${f(inS)} s: ${f(rate * inS / 60)} lifts`);
+  say(`  a deck 80 m wide and ${f(long)} m long: past the first 400 m two lanes of 17 m and a row of spots on each side, ${pits} spots. At ${rate} a minute each may stand ${f(pits / rate, 1)} minutes. It weighs ${f(80 * long * 0.4)} t at 0.4 t a square metre (J), all eight ${f(100 * 8 * 80 * long * 0.4 / 1e6 / RING_MT, 1)}% of a ring`);
+  say(`  the ${pits} standing there roll over the edge: all gone in one turn of the ring, ${f(TURN)} s, if each spot lets one go`);
+  say(`  a hurt pilot: ${f((LONG / 2 - TOUCH - 100) / (40 / 3.6) + 228 / (25 / 3.6) + 60)} s to the town centre by cab, one minute of it the lift (J)`); }
+
+head('THE OPENINGS, two lifts in the middle and two doors at the sides for each street');
+{ const m = WALL * STEEL, two = LOCK.clear * (6 + 3 * LOCK.clear) * m, street = two + 2 * collar(LOCK.clear); say(`  a second opening right behind the first, 6 m on round the ring, stands on the same hoops: the two take ${f(two)} t, not ${f(2 * collar(LOCK.clear))}`);
+  say(`  a street ${f(street)} t, a ring ${f(street * HALLS * TOWNS / 1e6, 1)} million t, ${f(100 * street * HALLS * TOWNS / 1e6 / RING_MT, 1)}% of its weight; one lift and one door a street ${f(200 * collar(LOCK.clear) * HALLS * TOWNS / 1e6 / RING_MT, 1)}%`); }
+
+head('A CATAPULT');
+for (const v of [27, 40]) { const t = (TOUCH + CLEAR - CRAFT_R) / v; say(`  lengthwise at ${v} m/s: ${f(Math.hypot(RIM, v))} m/s in all instead of ${f(RIM)}; it leaves room for docks ${f(DROP - 6 + low(t) - CRAFT.high - 10)} m deep on the hoop`); }
+{ const v = RIM + 50; say(`  the way the ring turns, 50 m/s more: ${f(v)} m/s, ${f(2500 / 2 / (2 * g))} m of track at 2 g, ${f(v * v / HULL / g, 1)} g downward at its end`); }
+
+head('THE DECK IS BLOCKED AT THE LAST MOMENT');
+{ const lip = 10, UNDERSIDE = 3, need = UNDERSIDE + CRAFT.high + 1, aim = 12, T = 4, a = 4 * aim / T / T, tl = (lip + CRAFT_R) / V;   // J: it touches 10 m past the edge, the deck is 3 m deep
+  say(`  the craft flies to pass ${aim} m under the deck, and only in the last ${T} s pushes itself up onto it: ${f(a / g, 2)} g, ${f(a * T)} m/s, ${f(100 * share(a * T), 1)}% of its weight. Doing nothing, it passes with ${f(aim - UNDERSIDE - CRAFT.high, 1)} m between them and falls away`);
+  const plan = (t) => { const s = T + t; return s <= 0 ? [aim, 0] : s < T / 2 ? [aim - a * s * s / 2, -a * s] : [a * t * t / 2, a * t]; };   // t before the touch, below 0: metres under where it should be, and how fast that changes
+  for (const push of [0.3, 0.5, 1]) { let last = NaN; for (let s = -T; s < 0; s += 0.01) { const [d, v] = plan(s); let ok = true; for (let t = Math.max(s, -tl); t < 6; t += 0.02) { const y = gd * t * t / 2 + d + v * (t - s) + push * g * (t - s) ** 2 / 2; if (y < need) { ok = false; break; } } if (ok) last = s; else break; } say(`  pushing away with ${push} g it can still pass under if it starts ${f(-last, 1)} s before the touch`); }
+  say(`  its nose is at the deck's edge ${f(tl, 1)} s before the touch. Later than that it lands: on the cable it stops ${f(V * V / 2 / (2 * g) + lip)} m from the edge`);
+  for (const b of [0.5, 0.2]) say(`  then it stops itself at ${b} g: ${f(vd / b / g)} s, ${f(vd * vd / 2 / b / g / 1000, 1)} km out, ${f(100 * share(vd), 1)}% of its weight, and docks at the still hoop; to try the deck again costs ${f(100 * share(2 * vd), 1)}%`); }
+
+head('WINDOWS');
+{ const room = 100 * 6 * 4, pane = 2 * 3; say(`  a viewing room 100 x 6 x 4 m that loses one pane of ${pane} m2 has no air to breathe after ${f(room * Math.log(101.3 / 37.6) / (119 * pane), 1)} s; ten rooms of 10 m, one of them after ${f(room / 10 * Math.log(101.3 / 37.6) / (119 * pane), 1)}`);
+  say(`  under the hull and over the craft there are ${f(DROP - CRAFT.high, 1)} m: a room 5 m high fits there with ${f(DROP - CRAFT.high - 5, 1)} m to spare`); }
