@@ -1584,10 +1584,18 @@ fn everyone_has_the_skin_of_their_body_age_and_colour() {
             let l = 116.0 * mean.cbrt() - 16.0;
             assert!(of != "african" || (l - 40.8).abs() < 0.7, "the African skins average L* {l:.1}");
         }
+        let crew_colours = |s: u64| lib.wearer("crew").unwrap().varied_complexion(s).skin;
         let tones: std::collections::HashSet<[u32; 3]> = (0..60).map(|s| lib.wearer("crew").unwrap().varied_complexion(s).skin.map(f32::to_bits)).collect();
         assert!(tones.len() >= 8, "a crew of 60 has {} skin colours", tones.len());
-        let darks = (0..60).filter(|s| of(lib.skin_for(bi, "crew", *s, &DressChoice::default(), lib.wearer("crew").unwrap().varied_complexion(*s).skin).unwrap()).mean.0 < 0.2).count();
-        assert!((10..=50).contains(&darks), "{darks} of a crew of 60 wear a dark skin");
+        // (A tone between the two pictures takes the nearer one; the two darkest tones, under a tenth, always the dark one.)
+        let wears = |s: u64| {
+            let c = crew_colours(s);
+            (0.2126 * c[0] + 0.7152 * c[1] + 0.0722 * c[2], of(lib.skin_for(bi, "crew", s, &DressChoice::default(), c).unwrap()).mean.0 < 0.2)
+        };
+        let worn: Vec<(f32, bool)> = (0..600).map(wears).collect();
+        let darks = worn.iter().filter(|w| w.1).count();
+        assert!((60..=540).contains(&darks), "{darks} of a crew of 600 wear a dark skin");
+        assert!(worn.iter().any(|w| w.0 < 0.1) && worn.iter().all(|w| w.1 || w.0 >= 0.1), "{choice}: somebody of the darkest tones wears a light skin's picture");
         // A skin worn as hair: the default's hair instead, never a head without any.
         let wrong = DressChoice { hair: Some(look.skins[0].0.id.clone()), ..Default::default() };
         let worn = |c: &DressChoice| lib.dress_for(bi, "player", 1, c, &|_| Some(None));
