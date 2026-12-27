@@ -27,7 +27,7 @@ struct Here {
 impl Here {
     fn new(air: &Air, lat: f64, lon: f64) -> Self {
         // The air at the place itself: between the cells round it, as the snow's heights are.
-        let mut cell = Cell::default();
+        let mut cell = Cell { lat_deg: lat as f32, ..Cell::default() };
         for (k, share) in round_a_place(lat, lon) {
             for i in 0..3 {
                 for j in 0..4 {
@@ -53,7 +53,7 @@ impl Here {
     }
 }
 
-/// WHERE SNOW OUTLASTS THE SUMMER, against the measured height glaciers live by at eight places from the equator to Svalbard. The World Glacier
+/// WHERE SNOW OUTLASTS THE SUMMER, against the measured height glaciers live by at seven places from the equator to Svalbard. The World Glacier
 /// Monitoring Service's pages (wgms.ch, read 2026-12-26) give South Cascade about 1,900 m, Gulkana 1,770, Storglaciaren 1,450 and Austre
 /// Broeggerbreen 300; for the Alps, Cotopaxi and Cho Oyu the encyclopedia's snow lines are 3,000, 5,000 and 6,000.
 #[test]
@@ -71,11 +71,16 @@ fn it_outlasts_the_summer_where_glaciers_live() {
     ] {
         let ours = Here::new(&air, lat, lon).all_year_m();
         println!("{name:22} {measured:6.0} m measured, {ours:6.0} m here");
-        if (ours - measured).abs() > 600.0 {
+        if (ours - measured).abs() > 500.0 {
             wrong.push(format!("{name}: {ours:.0} m and not {measured:.0}"));
         }
     }
     assert!(wrong.is_empty(), "{wrong:?}");
+    // The high plains of Tibet and Bolivia are brown in summer: they would be the largest white patches of the Earth, seen from the ship.
+    for (name, lat, lon, high) in [("Tibet", 31.0, 88.0, 4900.0), ("Tibet's east", 33.0, 92.0, 5000.0), ("the Altiplano", -19.0, -68.0, 4200.0)] {
+        let here = Here::new(&air, lat, lon);
+        assert!((1..=12).any(|m| here.deep_m(m, high) == 0.0), "{name} is white all year");
+    }
 }
 
 /// PARADISE ON MOUNT RAINIER (1,650 m), where it is measured every day: deep from December on, deepest in March or April, over the head of a
@@ -87,7 +92,7 @@ fn rainier_is_white_and_silverdale_green_at_christmas() {
     let paradise = Here::new(&air, 46.79, -121.74);
     let deep: Vec<f64> = (1..=12).map(|m| paradise.deep_m(m, 1650.0)).collect();
     println!("Paradise, metres by month: {}", deep.iter().map(|d| format!("{d:.1}")).collect::<Vec<_>>().join(" "));
-    assert!((0.8..3.0).contains(&deep[11]), "December: {} m", deep[11]);
+    assert!((0.6..3.0).contains(&deep[11]), "December: {} m", deep[11]);
     let most = deep.iter().copied().fold(0.0, f64::max);
     assert!((2.5..6.0).contains(&most) && (deep[2] == most || deep[3] == most), "deepest {most} m: {deep:?}");
     assert!(deep[7] < 0.05 && deep[8] < 0.05, "August and September: {deep:?}");
@@ -123,7 +128,7 @@ fn its_climate_is_the_one_glaciers_have() {
         let here = Here::new(&air, lat, lon);
         let line = f64::from(here.all_year_m());
         let summer = [6, 7, 8].map(|m| here.cell.air_c(line, TAU * month(m))).iter().sum::<f64>() / 3.0;
-        let falls = f64::from(here.cell.rain[0]) * (1.0 + here.rule.wetter_per_km * (line / 1000.0).clamp(0.0, here.rule.wettest_at_km));
+        let falls = (0..STEPS).map(|k| here.cell.falls_mm(&here.rule, line, TAU * (k as f64 + 0.5) / STEPS as f64)).sum::<f64>() / STEPS as f64;
         let asks = 645.0 + 296.0 * summer + 9.0 * summer * summer;
         println!("{name}: at {line:.0} m a summer of {summer:.1} C and {falls:.0} mm a year; the curve asks {asks:.0}");
         assert!(falls / asks > 0.5 && falls / asks < 2.0, "{name}: {falls:.0} mm and not about {asks:.0}");

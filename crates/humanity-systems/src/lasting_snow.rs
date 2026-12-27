@@ -3,7 +3,7 @@
 //!
 //! A YEAR OF FALLING AND THAWING. What falls as snow is the share of the month's rain that falls in air near freezing; what thaws goes by
 //! how many degrees over freezing the days of the month have (a degree-day model: US Army Corps of Engineers EM 1110-2-1406 chapter 6;
-//! Hock 1999, J. Glaciol. 45(149)). Days are spread round the month's mean, so a month at -1 thaws a little and one at +3 still snows.
+//! Hock 1999, J. Glaciol. 45(149)), and more the higher the Sun stands at noon (as in the US weather service's SNOW-17). Days are spread round the month's mean, so a month at -1 thaws a little and one at +3 still snows.
 //! After a few years of it the same year comes back: where some is left at the end of the summer it lies all year, and that height is the
 //! one glaciers live by (Ohmura, Kasser and Funk 1992, J. Glaciol. 38(130), fitted to 70 of them: the tests ask it).
 //!
@@ -41,8 +41,12 @@ pub struct Rule {
     pub day_spread_c: f64,
     pub snow_below_c: f64,
     pub melt_mm_per_c_day: f64,
+    pub melt_by_sun_mm: f64,
+    pub slopes_colder_c: f64,
     pub wetter_per_km: f64,
     pub wettest_at_km: f64,
+    pub drier_per_km: f64,
+    pub showers_from_c: f64,
     pub shows_mm: f64,
     pub covers_mm: f64,
     pub settled_kg_m3: f64,
@@ -59,8 +63,12 @@ impl Rule {
         within("day_spread_c", r.day_spread_c, 0.5, 10.0)?;
         within("snow_below_c", r.snow_below_c, -5.0, 5.0)?;
         within("melt_mm_per_c_day", r.melt_mm_per_c_day, 0.5, 15.0)?;
+        within("melt_by_sun_mm", r.melt_by_sun_mm, 0.0, 15.0)?;
+        within("slopes_colder_c", r.slopes_colder_c, 0.0, 6.0)?;
         within("wetter_per_km", r.wetter_per_km, 0.0, 3.0)?;
         within("wettest_at_km", r.wettest_at_km, 0.0, 9.0)?;
+        within("drier_per_km", r.drier_per_km, 0.0, 3.0)?;
+        within("showers_from_c", r.showers_from_c, -50.0, 60.0)?;
         within("shows_mm", r.shows_mm, 1.0, 500.0)?;
         within("covers_mm", r.covers_mm, r.shows_mm * 1.1, 5000.0)?;
         within("settled_kg_m3", r.settled_kg_m3, 50.0, 900.0)?;
@@ -96,7 +104,16 @@ pub struct Cell {
     pub air: [Course; 4],
     /// Millimetres of water a year.
     pub rain: Course,
+    /// Degrees north, for how high the Sun stands.
+    pub lat_deg: f32,
 }
+
+/// Over how many degrees of warmth the rain of storms gives way to that of showers.
+const SHOWERS_OVER_C: f64 = 10.0;
+/// From how high up the slopes are as much colder than the air round them as the rule says, metres.
+const COLDER_FROM_M: f64 = 1500.0;
+/// How far the Sun goes north and south, radians.
+const TILT: f64 = 0.4091;
 
 impl Cell {
     /// The air at a height, C.
@@ -107,19 +124,32 @@ impl Cell {
         low + (high - low) * f
     }
 
+    /// What falls there, rain and snow, mm of water a year at that time of it. Storms rise over a range and leave more on it the higher it is, up to
+    /// some height; past that the air is too dry. The showers of hot lands do not, so that the Himalaya and the Andes of the tropics stay bare higher up.
+    pub fn falls_mm(&self, rule: &Rule, height_m: f64, angle: f64) -> f64 {
+        let km = height_m / 1000.0;
+        let storms = 1.0 - ((at_time(self.air[0], angle) - rule.showers_from_c) / SHOWERS_OVER_C).clamp(0.0, 1.0);
+        let wetter = 1.0 + rule.wetter_per_km * km.clamp(0.0, rule.wettest_at_km) * storms;
+        at_time(self.rain, angle).max(0.0) * wetter * det_math::exp(-rule.drier_per_km * (km - rule.wettest_at_km).max(0.0))
+    }
+
     /// The snow through a year at a height, mm of water, at the middle of each step: the year that comes back every year.
     pub fn year(&self, rule: &Rule, height_m: f64) -> [f64; STEPS] {
         const DAYS: f64 = 365.25 / STEPS as f64;
-        let wetter = 1.0 + rule.wetter_per_km * (height_m / 1000.0).clamp(0.0, rule.wettest_at_km);
+        let colder = rule.slopes_colder_c * (height_m / COLDER_FROM_M).clamp(0.0, 1.0);
+        let north = f64::from(self.lat_deg).to_radians();
         // How much more comes than goes, in each step. (The days round a month's mean: the logistic curve for the normal one, 1.7 as wide.)
         let round = 1.7 / rule.day_spread_c;
         let mut more = [0.0; STEPS];
         for (k, more) in more.iter_mut().enumerate() {
             let angle = TAU * (k as f64 + 0.5) / STEPS as f64;
-            let air = self.air_c(height_m, angle);
-            let falls = at_time(self.rain, angle).max(0.0) / STEPS as f64 * wetter / (1.0 + det_math::exp((round * (air - rule.snow_below_c)).min(60.0)));
+            let air = self.air_c(height_m, angle) - colder;
+            // How high the Sun stands at noon: 0 on the horizon, 1 overhead.
+            let sun = det_math::cos(north + TILT * det_math::cos(angle)).max(0.0);
+            let melts = rule.melt_mm_per_c_day + rule.melt_by_sun_mm * sun;
+            let falls = self.falls_mm(rule, height_m, angle) / STEPS as f64 / (1.0 + det_math::exp((round * (air - rule.snow_below_c)).min(60.0)));
             let over = det_math::ln_1p(det_math::exp((round * air).min(60.0))) / round;
-            *more = falls - rule.melt_mm_per_c_day * over * DAYS;
+            *more = falls - melts * over * DAYS;
         }
         let (mut lies, mut year) = (0.0f64, [0.0; STEPS]);
         for _ in 0..3 {
@@ -205,7 +235,8 @@ impl Air {
                 return Err(format!("{EARTH_FILE}, line {}: {many} numbers and not 15", n + 1));
             }
             let c = |k: usize, by: f32| [v[k] * by, v[k + 1] * by, v[k + 2] * by];
-            cells.push(Cell { air: [c(0, 0.1), c(3, 0.1), c(6, 0.1), c(9, 0.1)], rain: c(12, 1.0) });
+            let lat_deg = 90.0 - (cells.len() / ACROSS) as f32 * (180.0 / (DOWN - 1) as f32);
+            cells.push(Cell { air: [c(0, 0.1), c(3, 0.1), c(6, 0.1), c(9, 0.1)], rain: c(12, 1.0), lat_deg });
         }
         if cells.len() != ACROSS * DOWN {
             return Err(format!("{EARTH_FILE}: {} cells and not {}", cells.len(), ACROSS * DOWN));

@@ -2036,7 +2036,8 @@ draws them is what draws the chalk and the paint on the streets (`crates/humanit
 - **The budget, before it was built**: a dot every 6 mm, 25 MB of video memory for the eight with their surfaces and smaller copies,
   shared by every wall they hang on; at most 60 in view in 8 draws of 240 triangles each, 0.05 ms of processor time and 0.1 ms of
   graphics time. In the game a frame before the town hall's tree painting took 51.3 ms where Main Street took 51.2 (2026-12-26): too little to
-  see in the whole. Not measured alone yet.
+  see in the whole. **Alone** (2026-12-27, the same place with the paintings and without): 31.2 to 31.6 ms of the scene with them and 31.4
+  without, so 0.1 to 0.2 ms at most of the graphics card, less than one run differs from the next; and nothing to be seen on the processor.
 
 ## 14. What this changes elsewhere
 

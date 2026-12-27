@@ -6,71 +6,30 @@
  * the Earth and through the year. Read by crates/humanity-systems/src/lasting_snow.rs (where snow lies for weeks; docs/design/snow.md).
  * Its sister climate-fit.js makes the rule by latitude in data/environment/climate.ron from the same source.
  *
- * SOURCE: NCEP/NCAR Reanalysis 1 (Kalnay et al. 1996, Bull. Amer. Meteor. Soc. 77:437-471), long-term monthly means 1991-2020, read
- * through NOAA PSL's public OPeNDAP server as text. "NCEP-NCAR Reanalysis 1 data provided by the NOAA PSL, Boulder, Colorado, USA, from
+ * SOURCE: NCEP/NCAR Reanalysis 1 (Kalnay et al. 1996, Bull. Amer. Meteor. Soc. 77:437-471), long-term monthly means 1991-2020: four
+ * files (12 MB) from https://downloads.psl.noaa.gov/Datasets, which are not in the repository. "NCEP-NCAR Reanalysis 1 data provided by the NOAA PSL, Boulder, Colorado, USA, from
  * their website at https://psl.noaa.gov". US government data, public domain.
  *
- *   air (850, 700, 500 hPa), 2.5 degrees     -> the free air at about 1,500, 3,000 and 5,500 m
- *   air.2m, hgt.sfc, T62 Gaussian grid        -> the air at the sea's height: 2 m over the ground, brought down 6.5 C a km
- *   prate.sfc, T62 Gaussian grid              -> rain and snow
+ *   ncep.reanalysis.derived/pressure/air.mon.ltm.1991-2020.nc            850, 700 and 500 hPa, 2.5 degrees: the air at about 1,500, 3,000
+ *                                                                        and 5,500 m
+ *   ncep.reanalysis.derived/surface_gauss/air.2m.mon.ltm.1991-2020.nc    T62 Gaussian grid, with the land's height: the air at the sea's
+ *   ncep.reanalysis/surface_gauss/hgt.sfc.gauss.nc                       height, 2 m over the ground and brought down 6.5 C a km
+ *   ncep.reanalysis.derived/surface_gauss/prate.sfc.mon.ltm.1991-2020.nc rain and snow
  *
  * WHAT IT WRITES: for each cell a mean and a yearly swing (cosine and sine of the time since the northern winter solstice), by a least
  * squares fit to the twelve months. The heights of the three pressure levels are the standard atmosphere's, within some 150 m of the
  * real ones outside the polar night; the same fixed heights are in lasting_snow.rs `AT_M`.
  *
- *   node scripts/climate-grid.js [folder for the read texts]
+ *   node scripts/climate-grid.js <folder with the four files>
  */
 const fs = require('fs');
-const os = require('os');
 const path = require('path');
-const https = require('https');
+const hdf5 = require('./lib/hdf5');
 
-const BASE = 'https://psl.noaa.gov/thredds/dodsC/Datasets';
-const SOURCES = {
-  level: `${BASE}/ncep.reanalysis.derived/pressure/air.mon.ltm.nc.ascii?level[0:16]`,
-  air850: `${BASE}/ncep.reanalysis.derived/pressure/air.mon.ltm.nc.ascii?air[0:11][2:2][0:72][0:143]`,
-  air700: `${BASE}/ncep.reanalysis.derived/pressure/air.mon.ltm.nc.ascii?air[0:11][3:3][0:72][0:143]`,
-  air500: `${BASE}/ncep.reanalysis.derived/pressure/air.mon.ltm.nc.ascii?air[0:11][5:5][0:72][0:143]`,
-  air2m: `${BASE}/ncep.reanalysis.derived/surface_gauss/air.2m.mon.ltm.nc.ascii?air[0:11][0:93][0:191],lat[0:93]`,
-  rain: `${BASE}/ncep.reanalysis.derived/surface_gauss/prate.sfc.mon.ltm.nc.ascii?prate[0:11][0:93][0:191]`,
-  ground: `${BASE}/ncep.reanalysis/surface_gauss/hgt.sfc.gauss.nc.ascii?hgt[0:0][0:93][0:191]`,
-};
+const FILES = { free: 'air.mon.ltm.1991-2020.nc', near: 'air.2m.mon.ltm.1991-2020.nc', rain: 'prate.sfc.mon.ltm.1991-2020.nc', ground: 'hgt.sfc.gauss.nc' };
 const MONTH_MID_DOY = [15.5, 45, 74.5, 105, 135.5, 166, 196.5, 227.5, 258, 288.5, 319, 349.5];
 const SOLSTICE_DOY = 355;
 const OUT = path.join(__dirname, '..', 'data', 'environment', 'earth_climate_grid.csv');
-
-/** How long a table may take, seconds: the server is known to hang for minutes. */
-const PATIENCE_S = 50;
-
-function read(url) {
-  return new Promise((resolve, reject) => {
-    const asked = https.get(url, res => {
-      if (res.statusCode >= 300 && res.statusCode < 400 && res.headers.location) return resolve(read(res.headers.location));
-      if (res.statusCode !== 200) return reject(new Error(`${url}: HTTP ${res.statusCode}`));
-      let body = '';
-      res.setEncoding('utf8');
-      res.on('data', c => (body += c));
-      res.on('end', () => (res.complete ? resolve(body) : reject(new Error(`${url}: it broke off`))));
-    });
-    asked.on('error', reject);
-    const late = setTimeout(() => asked.destroy(new Error(`${url}: no answer within ${PATIENCE_S} s`)), PATIENCE_S * 1000);
-    asked.on('close', () => clearTimeout(late));
-  });
-}
-
-/** One table's text, and its rows: the numbers behind "[month][row], " (or "[month][level][row], "). */
-async function table(name, folder) {
-  const file = path.join(folder, `${name}.txt`);
-  if (!fs.existsSync(file)) {
-    process.stderr.write(`reading ${name} ...\n`);
-    fs.writeFileSync(file, await read(SOURCES[name]));
-  }
-  const text = fs.readFileSync(file, 'utf8');
-  const rows = {};
-  for (const m of text.matchAll(/^\[(\d+)\](?:\[\d+\])?\[(\d+)\], (.*)$/gm)) rows[`${m[1]},${m[2]}`] = m[3].split(',').map(Number);
-  const lat = text.match(/\nlat\[\d+\]\r?\n(.*)/);
-  return { text, rows, lat: lat && lat[1].split(',').map(Number) };
-}
 
 /** Mean, cosine and sine of twelve months. */
 function course(months) {
@@ -93,28 +52,23 @@ function course(months) {
   return n.map((r, i) => r[3] / r[i]);
 }
 
-async function main() {
-  const folder = process.argv[2] || fs.mkdtempSync(path.join(os.tmpdir(), 'climate-grid-'));
-  const t = {};
-  // Side by side; what has come is kept in the folder, so that a second run asks only for the rest.
-  const names = Object.keys(SOURCES);
-  const came = await Promise.allSettled(names.map(name => table(name, folder)));
-  const missing = came.flatMap((c, i) => (c.status === 'rejected' ? [`${names[i]}: ${c.reason.message}`] : []));
-  if (missing.length) throw new Error(`not all tables came; run it again with the same folder, ${folder}\n${missing.join('\n')}`);
-  names.forEach((name, i) => (t[name] = came[i].value));
-  const levels = t.level.text.match(/\nlevel\[\d+\]\r?\n(.*)/)[1].split(',').map(Number);
-  if (levels[2] !== 850 || levels[3] !== 700 || levels[5] !== 500) throw new Error(`the pressure levels are ${levels}`);
+function main() {
+  const folder = process.argv[2];
+  if (!folder) throw new Error('say in which folder the four files are (the top of this script names them)');
+  const [upper, near, wet, land] = Object.values(FILES).map(name => hdf5.open(path.join(folder, name)));
+  const levels = [...upper.level.data()];
+  const [air, near2m, rains, heights, lat] = [upper.air.data(), near.air.data(), wet.prate.data(), land.hgt.data(), [...near.lat.data()]];
+  if (String(upper.air.dims) !== '12,17,73,144' || String(near.air.dims) !== '12,94,192' || upper.lat.data()[0] !== 90 || upper.lon.data()[1] !== 2.5) throw new Error('the grids are not as they were');
   // Kelvin in some of the files, C in others.
   const celsius = v => (v > 150 ? v - 273.15 : v);
   // The Gaussian grid at a place: its rows run from north to south, its columns every 1.875 degrees from 0 eastward.
-  const lat = t.air2m.lat;
-  const gauss = (rows, month, la, lo) => {
+  const gauss = (grid, month, la, lo) => {
     let j = lat.findIndex(v => v <= la);
     j = j < 0 ? lat.length - 1 : Math.max(j, 1);
     const g = Math.min(Math.max((lat[j - 1] - la) / (lat[j - 1] - lat[j]), 0), 1);
     const x = (((lo % 360) + 360) % 360) / 1.875;
     const i = Math.floor(x), f = x - i;
-    const at = (r, c) => rows[`${month},${r}`][c % 192];
+    const at = (r, c) => grid[(month * 94 + r) * 192 + (c % 192)];
     return (at(j - 1, i) * (1 - f) + at(j - 1, i + 1) * f) * (1 - g) + (at(j, i) * (1 - f) + at(j, i + 1) * f) * g;
   };
   const lines = [
@@ -129,19 +83,16 @@ async function main() {
     for (let c = 0; c < 144; c++) {
       const la = 90 - 2.5 * r, lo = -180 + 2.5 * c, col = (c + 72) % 144;
       const months = [...Array(12).keys()];
-      const free = name => months.map(m => celsius(t[name].rows[`${m},${r}`][col]));
-      const high = Math.max(gauss(t.ground.rows, 0, la, lo), 0);
-      const low = months.map(m => celsius(gauss(t.air2m.rows, m, la, lo)) + 0.0065 * high);
-      const rain = months.map(m => Math.max(gauss(t.rain.rows, m, la, lo), 0) * 86400 * 365.25);
+      const free = hpa => months.map(m => celsius(air[((m * 17 + levels.indexOf(hpa)) * 73 + r) * 144 + col]));
+      const high = Math.max(gauss(heights, 0, la, lo), 0);
+      const low = months.map(m => celsius(gauss(near2m, m, la, lo)) + 0.0065 * high);
+      const rain = months.map(m => Math.max(gauss(rains, m, la, lo), 0) * 86400 * 365.25);
       const tenths = v => course(v).map(x => Math.round(x * 10));
-      lines.push([...tenths(low), ...tenths(free('air850')), ...tenths(free('air700')), ...tenths(free('air500')), ...course(rain).map(Math.round)].join(','));
+      lines.push([...tenths(low), ...tenths(free(850)), ...tenths(free(700)), ...tenths(free(500)), ...course(rain).map(Math.round)].join(','));
     }
   }
   fs.writeFileSync(OUT, lines.join('\n') + '\n');
   console.log(`${path.relative(process.cwd(), OUT)}: ${lines.length - 6} places, ${(fs.statSync(OUT).size / 1024).toFixed(0)} KB`);
 }
 
-main().catch(e => {
-  console.error(e.message);
-  process.exit(1);
-});
+main();

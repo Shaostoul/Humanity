@@ -512,7 +512,9 @@ the places where it crosses one (`assets/shaders/pbr/31-aurora.wgsl`, our own me
   direction up in the picture the clear water already keeps of what is behind it.
 - **What it costs** (`gpu.aurora`, 2560x1440, 2026-12-26): 2 ms from 600 km up, 10 from 300 km, 6.7 to 10.4 from the ground
   under it, a ray for every dot. Since then a ray for every second dot each way, brought up with the edges
-  of the land kept sharp (`src/renderer/half_up.rs`, shared with the star smoke): not measured yet.
+  of the land kept sharp (`src/renderer/half_up.rs`, shared with the star smoke). Measured on 2026-12-27: 3.5 ms
+  over Silverdale on a calm night, 0.8 to 4.5 in a storm there, 3.3 to 4.5 from 200 km up, 3.5 to 4.9 right inside
+  the curtains, 0.07 from the ship. (Before the looks at even distances of that day, which are no more in number.)
 - **Read first:** the shader O. S. Lawlor published after his and J. Genetti's paper "Interactive volume
   rendering aurora on the GPU" (2011): github.com/olawlor/AuroraRendererUnity, Unlicense. The paper
   itself could not be opened on 2026-12-26. It steps through a baked map of the curtains by a baked map
