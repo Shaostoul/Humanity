@@ -280,7 +280,7 @@ fn underwater_apply(color_in: vec3<f32>, world_pos: vec3<f32>, on_surface: bool)
     if (d <= 0.01) {
         return color_in;
     }
-    let sigma = vec3<f32>(WATER_EXT_R, WATER_EXT_G, WATER_EXT_B) * ext;
+    let sigma = sea_loss() * ext;
     let t = exp(-sigma * d);
     // In-scattered ambient of the water column: what remains once everything
     // else is absorbed. Blue-green and dark - what a distant seabed dissolves
@@ -363,7 +363,7 @@ fn water_shore_feather_top(cell_m: f32) -> f32 {
 // hint shows, at a grazing sight none, and in deep water none, since light has to go down there and come back up. Until 2026-12-26 a floor 1,400 m
 // down shone through, with the square edge of the Sun's shadow map on it.
 fn sea_covers(fres: f32, depth_m: f32) -> f32 {
-    return 1.0 - 0.07 * clamp(1.0 - fres, 0.0, 1.0) * exp(-2.0 * WATER_EXT_G * depth_m);
+    return 1.0 - 0.07 * clamp(1.0 - fres, 0.0, 1.0) * exp(-2.0 * sea_loss().g * depth_m);
 }
 
 fn ocean_shell(in: VertexOutput) -> vec4<f32> {
@@ -413,14 +413,15 @@ fn ocean_shell(in: VertexOutput) -> vec4<f32> {
     }
     // Deep open-ocean body color (linear). The seabed under the shell keeps
     // the graded bathymetry albedo; this is only the water column's own hue.
-    var deep = vec3<f32>(0.013, 0.055, 0.11);
+    // A murky bay's is green (sea_hue, 92-clear-water.wgsl), and no sand shines through its shallows.
+    var deep = sea_hue(vec3<f32>(0.013, 0.055, 0.11), vec3<f32>(0.016, 0.050, 0.042));
     // Shallow water is turquoise: the column is too thin to absorb the
     // seabed's warmth, so mix toward a bright green-blue over the first
     // ~9 m of depth.
     // Near the eye the sea is clear and its bottom is seen, lit through the water, so it needs no such colour
     // (`open`, 92-clear-water.wgsl).
     var open = deep;
-    deep = mix(vec3<f32>(0.075, 0.30, 0.30), deep, smoothstep(0.4, 9.0, depth_m));
+    deep = mix(sea_hue(vec3<f32>(0.075, 0.30, 0.30), vec3<f32>(0.030, 0.075, 0.055)), deep, smoothstep(0.4, 9.0, depth_m));
     let from_below = dot(n_geo, view_dir) < 0.0;
     if (sea_has_picture()) {
         // Something stands in front of this piece of sea: the ground, a hull, a swimmer.

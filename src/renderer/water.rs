@@ -417,7 +417,7 @@ mod tests {
     #[test]
     fn a_deep_seas_floor_does_not_show() {
         let main = std::fs::read_to_string(format!("{}/assets/shaders/pbr/90-fragment-main.wgsl", env!("HUMANITY_REPO_ROOT"))).expect("the sea's part").replace('\r', "");
-        assert!(main.contains("return 1.0 - 0.07 * clamp(1.0 - fres, 0.0, 1.0) * exp(-2.0 * WATER_EXT_G * depth_m);"), "the law below is the shader's");
+        assert!(main.contains("return 1.0 - 0.07 * clamp(1.0 - fres, 0.0, 1.0) * exp(-2.0 * sea_loss().g * depth_m);"), "the law below is the shader's");
         assert_eq!((main.matches("sea_covers(bfres, depth_m)").count(), main.matches("sea_covers(fres, depth_m)").count()), (1, 1), "both layers of the sea");
         let green: f32 = main.split("const WATER_EXT_G: f32 = ").nth(1).and_then(|t| t.split(';').next()).and_then(|n| n.parse().ok()).expect("how water takes green");
         let shows = |depth: f32| 0.07 * (-2.0 * green * depth).exp();

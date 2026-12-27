@@ -12699,6 +12699,15 @@ Tests: `a_planet_left_behind_gives_its_memory_back`, `every_patch_is_whole_after
 **Measured in the game the same evening:** town square 24.7 pictures a second, a forest on Earth 22.7, the square again 24.6 after 15 seconds; after 22 more places on
 Earth still 21, where it had been 2.
 
+## BUG-NEW-62: black patches with hard edges on the water at Silverdale by night (FIXED 2026-12-27, found 2026-12-27)
+
+**Found** by session "Effects and street art" 50 m over the bay at Silverdale (47.645, -122.69). They stay without clouds, without waves and without the
+bent light of clear water, and at noon one sees what they are: beds of weed on the sand of the bottom.
+**Cause:** every sea was as clear as the open ocean, where a white disc is seen 40 m down. In Puget Sound's Main Basin it is typically about 6 m.
+**Mended:** `data/water/seas.ron` names murkier seas with the depth measured there; the water takes light accordingly and is green instead of blue
+(`sea_clearness.rs`, `sea_loss` in 92-clear-water.wgsl). Tests: `a_bay_is_murky_and_the_ocean_is_clear`, `the_shader_has_the_same_ocean`.
+**Not seen in the game yet.**
+
 ## BUG-NEW-60: a low Sun filled the sky at 20 km with brown light (FIXED 2026-12-26, found 2026-12-26)
 
 **Found** by session "Light and surfaces" in a picture of the glint from 20 km: a round glow over half the sky, where next to no air is left to scatter light.

@@ -154,12 +154,26 @@ fn sea_turns_back(c: f32) -> f32 {
 
 // The light deep water sends back up where straight up is `up`, before the way to the eye.
 fn sea_own_light(up: vec3<f32>) -> vec3<f32> {
-    return vec3<f32>(0.010, 0.0375, 0.069) * open_air_level(up) * camera_sky_here(up);
+    return sea_hue(vec3<f32>(0.010, 0.0375, 0.069), vec3<f32>(0.012, 0.034, 0.026)) * open_air_level(up) * camera_sky_here(up);
+}
+
+// ── HOW CLEAR THE SEA IS HERE ── (2026-12-27, data/water/seas.ron, src/renderer/sea_clearness.rs)
+// The open ocean is clear and blue; a bay with rivers and algae is green, and its bottom is gone after a few metres.
+// camera.sea_more.w = how deep a white disc can be seen in the sea the eye is at, metres; 0 = as in the open ocean.
+// What it takes of each colour a metre, by the lakes' law (lake_takes, 93-lakes.wgsl) from the open ocean's on.
+fn sea_loss() -> vec3<f32> {
+    let stuff = select(0.0, max(1.7 / max(camera.sea_more.w, 0.1) - WATER_EXT_G, 0.0), camera.sea_more.w > 0.0);
+    return vec3<f32>(WATER_EXT_R, WATER_EXT_G, WATER_EXT_B) + stuff * vec3<f32>(0.75, 0.80, 1.45);
+}
+
+// Its colour: `ocean` with nothing in it, `bay` where nearly all of the light is lost to what is in it.
+fn sea_hue(ocean: vec3<f32>, bay: vec3<f32>) -> vec3<f32> {
+    return mix(bay, ocean, WATER_EXT_G / sea_loss().g);
 }
 
 // What the water takes of each colour a metre, at the clearness asked for.
 fn sea_takes() -> vec3<f32> {
-    return vec3<f32>(WATER_EXT_R, WATER_EXT_G, WATER_EXT_B) * camera.light5_cone_inner.y;
+    return sea_loss() * camera.light5_cone_inner.y;
 }
 
 // ── DAYLIGHT UNDER WATER ──
@@ -288,7 +302,7 @@ fn sea_surface(p: vec3<f32>, frag: vec2<f32>, n_geo: vec3<f32>, n_pert: vec3<f32
     // The picture already holds the water between, by the law of underwater_apply. What it cannot know is this
     // stretch of sea's own colour, and with the water asked to be clearer than any (Settings), the least there
     // must be to see a sea at all.
-    let takes = vec3<f32>(WATER_EXT_R, WATER_EXT_G, WATER_EXT_B);
+    let takes = sea_loss();
     let asked = camera.light5_cone_inner.y;
     let wet = min(behind.wet, max(sea_depth(p + ray * behind.wet), 0.0) * WATER_REFRACTED_PATH_MAX);
     let left = exp(-takes * max(0.2 - asked, 0.0) * wet);
