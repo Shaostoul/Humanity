@@ -90,18 +90,18 @@ impl Sky<'_> {
     }
 }
 
-/// THE QUICK SEARCH FINDS EVERY CURTAIN: from the ground, over the horizon and up to straight overhead, the few dozen looks of a pixel add up to
-/// what ten times as many tell. Without the looks at a curtain's crossing it would show stairs, and a fold it only touches would be missed.
+/// THE FEW LOOKS SEE EVERY CURTAIN: from the ground, over the horizon and up to straight overhead, the few dozen looks of a pixel add up to what ten
+/// times as many tell.
 /// Seen red (run 51985496028) with its looks too far apart near a curtain: "line 15: 0.5603735 quickly and 0.4575282 slowly".
 #[test]
-fn the_quick_search_sees_what_a_slow_one_does() {
+fn a_few_looks_see_what_many_do() {
     let quick = shader();
     let mut slow = quick.clone();
     for (was, is) in [
-        ("const AURORA_LOOKS: i32 = 128;", "const AURORA_LOOKS: i32 = 1300;"),
-        ("clamp(off * l.apart * 0.4, max(2.0, px), 45.0)", "clamp(off * l.apart * 0.25, 0.4, 20.0)"),
+        ("const AURORA_LOOKS: i32 = 192;", "const AURORA_LOOKS: i32 = 1300;"),
+        ("clamp(off * l.apart * 0.3, max(1.7, px), 45.0)", "clamp(off * l.apart * 0.1, 0.3, 20.0)"),
     ] {
-        assert_eq!(slow.matches(was).count(), 1, "the shader has {was}");
+        assert_eq!(slow.matches(was).count(), 1, "the shader no longer has {was}");
         slow = slow.replace(was, is);
     }
     let (quick, slow) = (Evaluator::parse(&quick).expect("it parses"), Evaluator::parse(&slow).expect("it parses"));
@@ -128,6 +128,7 @@ fn the_quick_search_sees_what_a_slow_one_does() {
 
 /// A CURTAIN HAS NO HOLES: seen nearly along itself, where a line of sight bends back from it again and again, no pixel is much darker than those
 /// round it. The place is one that had black specks (2026-12-26): a storm over Silverdale, 24 by 24 pixels.
+/// Seen red (run 52062048149) with the first search: "24 holes: [(8, 1), (13, 2), (9, 3), (5, 4), (13, 6), (13, 7), (8, 8), ...".
 #[test]
 fn a_curtain_has_no_holes() {
     let module = Evaluator::parse(&shader()).expect("it parses");
@@ -162,6 +163,41 @@ fn a_curtain_has_no_holes() {
     assert!(holes.len() <= 1, "{} holes: {holes:?}", holes.len());
 }
 
+/// NO TEETH WHERE A LINE RUNS ALONG THE CURTAINS: from 300 km up, looking along the ring, its folds are shorter than the steps, and the picture is
+/// smooth all the same. (Until the night of 2026-12-26 it had a saw's teeth there.)
+/// Seen red (run 52062048149) with the first search: "4.2 % grain".
+#[test]
+fn a_curtain_has_no_teeth() {
+    let module = Evaluator::parse(&shader()).expect("it parses");
+    let sky = Sky(Evaluator::new(&module));
+    let away = 38.8_f64.to_radians();
+    let (up, north, east) = (P::new(-away.sin(), 0.0, away.cos()), P::new(away.cos(), 0.0, away.sin()), P::new(0.0, -1.0, 0.0));
+    let (down, wide) = (15.0_f64.to_radians(), 0.7);
+    let (ahead, over) = (north * down.cos() - up * down.sin(), up * down.cos() + north * down.sin());
+    // A strip 6 pixels wide and 60 high, at the size the game draws it.
+    let light: Vec<Vec<f32>> = (0..60)
+        .map(|y| {
+            (0..6)
+                .map(|x| {
+                    let (x, y) = ((1545.5 + f64::from(x) - 800.0) / 900.0, (415.5 + f64::from(y) - 450.0) / 900.0);
+                    sky.light(up * (EARTH + 300.0), (ahead * wide + east * x - over * y).normalize(), (1.0 / (wide * 900.0)) as f32, [0.8, 1.05, 0.8, 30_100.0])[1]
+                })
+                .collect()
+        })
+        .collect();
+    let (mut grain, mut all) = (0.0, 0.0);
+    for y in 1..59 {
+        for x in 1..5 {
+            let mut round = [light[y][x - 1], light[y][x + 1], light[y - 1][x], light[y + 1][x]];
+            round.sort_by(f32::total_cmp);
+            grain += (light[y][x] - 0.5 * (round[1] + round[2])).abs();
+            all += light[y][x];
+        }
+    }
+    assert!(all / 232.0 > 0.1, "there is no curtain to look at");
+    assert!(grain < 0.025 * all, "{:.1} % grain", 100.0 * grain / all);
+}
+
 /// AS BRIGHT FROM AFAR: once its curtains are finer than the pixels, the ring sends on average what they sent one by one.
 /// Seen red (run 51985496028) with twice the far light: "strong 0.45, color 0: 2.61 of its light from afar".
 #[test]
@@ -170,7 +206,8 @@ fn the_ring_is_as_bright_from_afar() {
     let sky = Sky(Evaluator::new(&module));
     for strong in [0.45, 1.0] {
         let (mut near, mut far) = ([0.0f32; 3], [0.0f32; 3]);
-        for k in 0..160 {
+        // (So many, as a few curtains more or less by chance make 0.6 or 1.8 of it over 160 lines.)
+        for k in 0..640 {
             let (turn, away) = (dice(k, 2) * std::f64::consts::TAU, ring(strong) + (dice(k, 3) - 0.5) * 0.14);
             let ground = place(away, turn, 0.0);
             let eye = ground * ((EARTH + 4000.0) / EARTH);
@@ -282,6 +319,7 @@ fn turns(seen: &[f32]) -> usize {
 /// IT NEVER FLASHES (docs/reference/findings/2026-12-23-flash-and-pattern-limits.md): over a whole storm its strength moves by less than a
 /// hundredth in a second, and what a line of sight shows turns from brighter to darker, by a tenth or more, not even once in a second.
 /// Seen red (run 51985496028) with storms that rise ten times as fast: "at 2 s it goes from 0.46184063 to 0.4754931 in a second".
+/// And (run 52059986685) with a clock forty times as fast: "line 0 turned 6 times in six seconds: [0.09389156, 0.120619655, 0.115147114, ...".
 #[test]
 fn an_aurora_never_flashes() {
     // The counting itself: one long rise is no turn, a bump is one, and a flicker is one after another.
@@ -322,6 +360,7 @@ fn an_aurora_never_flashes() {
 /// THE FILE'S NUMBERS: both sets are ones it can draw, the real one is calmer in everything and nearer to the pole, and nothing jumps or goes dark
 /// when the day changes.
 /// Seen red (run 51985496028) with the real folds at 1.2: "assertion failed: r.calm < s.calm", at the line that compares the two sets.
+/// And (run 52059986685) with a clock that begins again at midnight: "its clock jumps at midnight: Now { ... seconds: 3455980.0 }, Now { ... seconds: 20.0 }".
 #[test]
 fn both_sets_of_an_aurora_can_be_drawn() {
     let mut all = shipped();
@@ -350,6 +389,7 @@ fn both_sets_of_an_aurora_can_be_drawn() {
 /// SILVERDALE HAS BIG NORTHERN LIGHTS (47.645 N, 122.69 W; the operator, 2026-12-26: "I really want to be able to see them down in Silverdale,
 /// WA"): on a calm night the ring's middle stands a few degrees north of it, high over the hills, with light from 15 to 30 degrees up all along the
 /// north; the greatest storm brings it overhead. As it would really be on such a night, there is nothing.
+/// Seen red (run 52059986685) with a ring from 24 to 31.5 degrees: "13.008456339912057 and 5.508457838752834".
 #[test]
 fn silverdale_has_big_northern_lights() {
     let earth = std::fs::read_to_string(concat!(env!("HUMANITY_REPO_ROOT"), "/data/planets/earth.ron")).expect("the Earth's file is there");

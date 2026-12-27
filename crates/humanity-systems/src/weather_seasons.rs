@@ -96,6 +96,7 @@ mod tests {
 
     /// CLEAR NIGHTS COME OFTEN ENOUGH (the operator, 2026-12-26, about the northern lights over Silverdale): as shown, at least three weathers in ten
     /// are clear in every season, and none of a season's own weather is missing. The real set is grayer in winter.
+    /// Seen red (run 52059986685) with the old winter in the first set: "Winter: 100 of 1000 are clear".
     #[test]
     fn every_season_has_clear_nights() {
         let all = built_in();
