@@ -480,6 +480,13 @@ the places where it crosses one (`assets/shaders/pbr/31-aurora.wgsl`, our own me
   46 km wide, melted into their average where a pixel is wider). A faint even glow lies round them.
 - **On the screen.** All of a fold's color rolls off at once (`aurora_shown`), so a bright one stays
   green; until 2026-12-27 each color did by itself, and 100 km up in a storm all was white.
+- **At night they keep their color** (2026-12-27). To an eye used to the dark all faint things are nearly
+  gray (lighting.md 2.10), and so were the lights. `keeps_color` says how much of theirs stays: 0.9
+  in the show, 0 in the real set, where it is cameras that see them green. The pass writes how much of
+  a pixel's light is theirs into the picture's fourth number, and `present.wgsl` (`keeps_color`) leaves
+  that share its color. What is drawn over them later takes the mark away with their light. Not the
+  clouds of the screen pass, which write no fourth number: a thick one may show a little of the
+  curtain's color behind it. Their light on snow and sea has no mark either and stays grayer.
 - **From the ship.** Its own light is nothing beside a sunlit planet. `from_space` is how bright the
   ring is at least for an eye over 1,000 km up, in full from 8,000: 0.7 in the show, 0 in the real set.
 - **From afar** (a pixel over 6 to 20 km wide) the curtains give way to the ring's average, which a
