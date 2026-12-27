@@ -4,7 +4,7 @@
 # not listed has a budget of zero. HINT_REPORT=1 prints controls and coverage per page.
 # Controls without a hint: 329 of 2832
 12 page apps
-24 page cloud_dev
+20 page cloud_dev
 3 page fleet_ledger
 3 page game_admin
 8 page host_node
