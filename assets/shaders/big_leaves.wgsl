@@ -279,7 +279,7 @@ fn number_on(p: vec2<f32>, n: u32, tall: f32, foot: f32) -> f32 {
 fn star_light(seen: f32) -> vec3<f32> {
     let inside = camera.ring_light[0].w > 0.5;
     let light = select(vec4<f32>(camera.sun_color.rgb, camera.sun_direction.w), camera.ring_key[0], inside);
-    return light.rgb * sun_shown(select(light.w, min(light.w, camera.panes.y), inside)) * seen;
+    return light.rgb * sun_shown(light.w) * seen;
 }
 
 fn drawn(light: vec3<f32>, s: Seen) -> FragOut {

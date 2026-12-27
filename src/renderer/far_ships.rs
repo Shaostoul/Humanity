@@ -175,7 +175,7 @@ struct Kit {
 /// look (2026-12-26) no ship was, and the eye stayed open for the dark round them and saw them in night colours.
 fn over_the_sky(format: wgpu::TextureFormat, dst_factor: wgpu::BlendFactor) -> wgpu::ColorTargetState {
     let over = wgpu::BlendComponent { src_factor: wgpu::BlendFactor::One, dst_factor, operation: wgpu::BlendOperation::Add };
-    wgpu::ColorTargetState { format, blend: Some(wgpu::BlendState { color: over, alpha: over }), write_mask: wgpu::ColorWrites::ALL }
+    wgpu::ColorTargetState { format, blend: Some(wgpu::BlendState { color: over, alpha: over }), write_mask: wgpu::ColorWrites::COLOR }
 }
 
 impl Kit {

@@ -473,7 +473,7 @@ fn carried(p: &Place, shift: Vec3, t: f32) -> Vec3 {
 /// nearly all of them, a little wider than the rules in `looked_at`.
 fn may_count(at: Vec3, ahead: Vec3, wide: f32, pixel: f32) -> bool {
     // Off the middle by o, the cosine is 1 - o * o / 2, and its square 1 - o * o.
-    const NEARLY: f32 = 1.0 - 1.1 * NAMED_WITHIN * NAMED_WITHIN;
+    const NEARLY: f32 = 1.0 - 0.01 * NAMED_WITHIN * NAMED_WITHIN;
     let (far2, on) = (at.length_squared().max(1.0), at.dot(ahead));
     let least = 0.99 * PLAN_PX * pixel;
     (on > 0.0 && on * on > NEARLY * far2) || wide * wide > least * least * far2
