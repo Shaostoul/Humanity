@@ -460,16 +460,16 @@ the places where it crosses one (`assets/shaders/pbr/31-aurora.wgsl`, our own me
   Because the number is the same all along a field line, a curtain hangs straight however it
   folds. The first try bent the place itself and leaned it afterwards, and the folds came out as
   torn petals.
-- **The crossing is searched for, not stepped over.** A ray looks 128 times at most, farther apart
-  the farther the nearest curtain is, and takes about half of them. Where the number passes a
-  whole one, three closer looks find the place and the light is added once, times
-  1 / (how steeply it crosses), at most 4.5: faint face on, bright along a fold. Where the last
-  three looks turned round close to a whole number, the turning point is looked at too, and there a
-  curtain is taken as 350 m thick, or two thirds of a pixel: how near the ray comes and how sharply
-  it bends back say how much of it the ray passes through. Without that, every fold had teeth.
-  The turning point is closed in on from both sides, with never fewer than three places round it, so
-  that it cannot be lost: the first search followed the bend at one place, was now and then led away,
-  and left black specks where one looks along a curtain (28 holes in 576 pixels, mended 2026-12-26).
+- **What a ray passes through is added up, not searched for.** A ray goes along in steps, the longer
+  the farther the nearest curtain is, 192 at most and about half as many from the ground. Between two
+  looks the number runs from one value to the next, and the part of the step inside each curtain
+  follows exactly: faint face on, bright along a fold, at most 4.5 times. A curtain is 350 m thick,
+  or two thirds of a pixel; and where the ray bends too much between two looks to be followed, it
+  counts as just so much thicker that it cannot slip through. (Until the night of 2026-12-26 each
+  crossing was searched for. That was as dear, and lost some: black specks where one looks along a
+  curtain, and teeth where a ray runs along one for hundreds of km, as from 300 km up. The far
+  light's number, the looks and the steps were set by a copy of the shader in a script, beside a
+  slow exact drawing; the tests hold them.)
 - **The light.** Green from 100 km up with a sharp lower edge, fading over 10 to 60 km as the rays
   are long; red above 150 km; a violet hem in a storm. A broad hem lifts the foot of the green, because
   the two together are white. Rays run along the curtain only (2.6, 9 and
