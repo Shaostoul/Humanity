@@ -2648,7 +2648,7 @@ fn snapshot_reports_hold_waiting() {
 #[test]
 #[ignore = "GPU snapshot; run via `just snapshots`"]
 fn snapshot_data_settings() {
-    render_page_png("data_settings", 960, 2400, |ctx, theme, state| {
+    render_page_png("data_settings", 960, 1400, |ctx, theme, state| {
         crate::gui::pages::settings::map_packs::packs_here(Some(crate::gui::pages::settings::map_packs::packs_sample()));
         state.prefs.settings.map_packs_folder = concat!(env!("HUMANITY_REPO_ROOT"), "/data/maps/packs").into();
         settings_panel(ctx, theme, state, crate::gui::pages::settings::draw_data_content);
