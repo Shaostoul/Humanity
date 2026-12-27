@@ -412,6 +412,18 @@ mod tests {
         assert!(main[..at].trim_end().ends_with("if (dot(n_geo, normalize(view_dir + normalize(camera.sun_direction.xyz))) > 0.89) {"), "only where a slope mirrors the Sun, in the world's frame");
     }
 
+    /// THE FLOOR OF A DEEP SEA DOES NOT SHOW, from the air or from orbit; the sand of a shore does, a little. Seen 2026-12-26 from 900 m over 1,400 m of
+    /// water: a dark corner with a hard edge, the rim of the Sun's shadow map on the floor.
+    #[test]
+    fn a_deep_seas_floor_does_not_show() {
+        let main = std::fs::read_to_string(format!("{}/assets/shaders/pbr/90-fragment-main.wgsl", env!("HUMANITY_REPO_ROOT"))).expect("the sea's part").replace('\r', "");
+        assert!(main.contains("return 1.0 - 0.07 * clamp(1.0 - fres, 0.0, 1.0) * exp(-2.0 * WATER_EXT_G * depth_m);"), "the law below is the shader's");
+        assert_eq!((main.matches("sea_covers(bfres, depth_m)").count(), main.matches("sea_covers(fres, depth_m)").count()), (1, 1), "both layers of the sea");
+        let green: f32 = main.split("const WATER_EXT_G: f32 = ").nth(1).and_then(|t| t.split(';').next()).and_then(|n| n.parse().ok()).expect("how water takes green");
+        let shows = |depth: f32| 0.07 * (-2.0 * green * depth).exp();
+        assert!(shows(1.0) > 0.06 && shows(100.0) < 0.001 && shows(1400.0) < 1.0e-6, "{} {} {}", shows(1.0), shows(100.0), shows(1400.0));
+    }
+
     /// Deterministic whole-sphere direction sampler (same spiral as the
     /// clouds tests).
     fn sample_dirs(n: usize) -> Vec<[f32; 3]> {
