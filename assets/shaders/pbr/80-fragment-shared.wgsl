@@ -874,7 +874,7 @@ fn frag_tail(in: VertexOutput, s: FragSetup) -> vec4<f32> {
         on_it = marked.on;
     }
     // As the rain and the snow leave it (84-ground-cover.wgsl).
-    if (camera.cover_place.w > 0.5 && dot(frag_up, frag_up) >= 0.5) {
+    if ((camera.cover_place.w > 0.5 || g_on_planet.w > 0.0) && dot(frag_up, frag_up) >= 0.5) {
         on_it = ground_cover(in.world_position, normalize(in.world_normal), normalize(frag_up), in.clip_position.xy, footprint, holds, marked.trodden, on_it);
     }
     // A print is pressed into the snow as into the mud, so it leans the surface last.

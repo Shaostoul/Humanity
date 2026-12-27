@@ -269,13 +269,16 @@ pub const ART_BYTES: u64 = 8 * 1024 * 1024;
 pub const LEAF_LIGHT_ROWS: usize = 256;
 #[cfg(all(test, feature = "native"))]
 pub(crate) const LEAF_LIGHTS_AT: u64 = (BYTES + ART_BYTES) / 16;
+/// After those, where snow lies for weeks (engine/lasting_snow.rs `rows`): so many rows. LOCKSTEP with 84-lasting-snow.wgsl `LASTING_SNOW_AT`.
+pub const LASTING_SNOW_ROWS: usize = 3 + 144 * 73 / 4;
+pub(crate) const LASTING_SNOW_AT: u64 = (BYTES + ART_BYTES) / 16 + LEAF_LIGHT_ROWS as u64;
 
 impl SurfaceMarks {
     pub fn new(device: &wgpu::Device) -> Self {
         // Zeroed at creation: no marks.
         let buffer = device.create_buffer(&wgpu::BufferDescriptor {
             label: Some("Surface Marks"),
-            size: BYTES + ART_BYTES + LEAF_LIGHT_ROWS as u64 * 16,
+            size: (LASTING_SNOW_AT + LASTING_SNOW_ROWS as u64) * 16,
             usage: wgpu::BufferUsages::STORAGE | wgpu::BufferUsages::COPY_DST,
             mapped_at_creation: false,
         });
@@ -324,6 +327,12 @@ impl super::Renderer {
     pub fn set_leaf_lights(&mut self, rows: &[[f32; 4]]) {
         debug_assert!(rows.len() <= LEAF_LIGHT_ROWS);
         self.queue.write_buffer(&self.surface_marks.buffer, BYTES + ART_BYTES, bytemuck::cast_slice(rows));
+    }
+
+    /// Where snow lies for weeks on this day (engine/lasting_snow.rs `rows`).
+    pub fn set_lasting_snow(&mut self, rows: &[[u32; 4]]) {
+        debug_assert!(rows.len() <= LASTING_SNOW_ROWS);
+        self.queue.write_buffer(&self.surface_marks.buffer, LASTING_SNOW_AT * 16, bytemuck::cast_slice(rows));
     }
 
     /// This frame's marks (engine/marks.rs), oldest first, and its sidewalks' stones (engine/path_stones.rs `rows`).

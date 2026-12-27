@@ -2369,7 +2369,7 @@ fn fs_terrain(in: VertexOutput) -> FragOut {
                     discard;
                 }
                 albedo = spr.rgb;
-                if (camera.ground_cover.z > 0.0) {
+                if (camera.cover_place.w > 0.5) {
                     let above = textureSampleLevel(tree_atlas_tex, albedo_sampler, tuv - vec2<f32>(0.0, min(0.025, 1.0 - v01) / 8.0), 0.0).a;
                     g_snow_kept = snow_on_card(vec2<f32>(u01, v01), above * step(v01, 0.975));
                 }
@@ -2503,6 +2503,14 @@ fn fs_terrain(in: VertexOutput) -> FragOut {
         let dist_frag = length(camera.view_pos.xyz - in.world_position);
         let footprint = max(dist_frag * PLANET_PIXEL_ANGLE, 0.001);
         let is_water = (packed & 65536u) != 0u;
+        // Where it is, for the snow that lies for weeks (84-lasting-snow.wgsl): on land and its trees, not on water.
+        if (has_tex) {
+            g_on_planet = vec4<f32>(dir, select(r_render, -1.0, is_water));
+            g_on_planet_n = normalize((transpose(obj_normal_matrix()) * vec4<f32>(normalize(in.world_normal), 0.0)).xyz);
+            if (!is_canopy_card) {
+                g_snow_kept = lasting_snow_in_wood(albedo, footprint);
+            }
+        }
         // Land close-range detail (v0.816): multiplicative luminance
         // variation under the photo -- orbit view identical (every octave
         // fades to zero there), descent keeps revealing structure instead
