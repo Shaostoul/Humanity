@@ -36,7 +36,7 @@ may only go down). The longer texts, such as the dictionary and the how-tos, hav
 | File | Language | Words |
 |---|---|---|
 | `en.json` | English | Every key: the full list, and the fallback for all the others. |
-| `es.json` | Español | By AI in December 2026: every line of the app and the website, and of the longer texts the first aid and safe water guides, the help, the names of things and the How-to page's lists. The rest of the longer texts shows in English until it is done. Corrections are welcome. |
+| `es.json` | Español | By AI in December 2026: every line of the app and the website, the guides, the how-tos, the dictionary, the names of things and the laws. No Spanish speaker has checked it yet, first aid and safety included, so corrections are very welcome. |
 | `fr.json` | Français | 39 lines so far. |
 | `ja.json` | 日本語 | 39 lines so far. |
 | `zh.json` | 简体中文 | Every key, translated by AI in December 2026. Corrections are welcome. |
