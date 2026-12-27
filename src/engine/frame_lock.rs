@@ -211,7 +211,7 @@ pub(crate) fn cloud_ground_params(state: &EngineState) -> (f32, f32, bool) {
 /// below the Sun's position (its taps on the planet run up into open sky past
 /// the limb), the second bright smudge on the limb in the operator's screenshot
 /// of 2026-10-21, and from deep space it washed the whole black sky grey-brown.
-/// Since 2026-12-26 it thins out with the air itself (`godrays::air_above`): it
+/// Since 2026-12-26 it thins out with the haze (`godrays::haze_above`): it
 /// had been at full strength up to 100 km, and at 20 km a low Sun filled a sky
 /// that should be nearly black with brown light. The limb's own glow toward the
 /// Sun is the atmosphere shell's Mie forward scattering, which is physical and stays.
@@ -234,7 +234,7 @@ pub(crate) fn godray_scale(state: &EngineState) -> f32 {
     let in_air = if gpu_ref!(state).renderer.godrays_pin == Some(true) {
         1.0
     } else {
-        air.map_or(0.0, |d| crate::renderer::godrays::air_above(state.frame_lock_anchor.length() - d.radius, d.scale_height_or_default()))
+        air.map_or(0.0, |d| crate::renderer::godrays::haze_above(state.frame_lock_anchor.length() - d.radius, d.scale_height_or_default()))
     };
     // The pass itself asks the drawn clouds, tap by tap; without them on the screen, one guess for all.
     let clouds = if gpu_ref!(state).renderer.clouds_drawn().is_some() { 1.0 } else { godray_weather_scale(state) };

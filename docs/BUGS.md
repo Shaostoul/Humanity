@@ -12713,8 +12713,9 @@ bent light of clear water, and at noon one sees what they are: beds of weed on t
 **Found** by session "Light and surfaces" in a picture of the glint from 20 km: a round glow over half the sky, where next to no air is left to scatter light.
 **Cause:** the light shafts ran at full strength up to 100 km. Measured in the picture, the glow falls off exactly as they do (0.65, 0.49, 0.34 and 0.29 of
 white at 240, 400, 600 and 680 dots from the Sun; `exp(-2.6 d)` gives 0.64, 0.47, 0.32, 0.28).
-**Mended:** their strength follows the air above the eye (`godrays::air_above`, each world's own `scale_height_m`): on the ground as before, at 5 km a little over
-half, at 20 km a tenth. Test: `shafts_thin_out_with_the_air`. **Not seen in the game yet.**
+**Mended:** their strength follows the haze above the eye (`godrays::haze_above`, each world's own): on the ground as before, under half at 1 km, next to nothing from
+5 km on. Test: `shafts_thin_out_with_the_haze`. Seen in the game 2026-12-27 with the air's height in place of the haze's: the ground the same, from 60 km a black
+sky over a blue rim, at 20 km still a little gray round the Sun, so it is the haze's now (**that step not seen yet**).
 
 ## BUG-NEW-59: the floor of a sea 1,400 m deep shone through (FIXED 2026-12-26, found 2026-12-26)
 

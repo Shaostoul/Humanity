@@ -43,10 +43,11 @@ pub fn segment_sphere_visibility(cam: DVec3, sun: DVec3, center: DVec3, radius: 
     t * t * (3.0 - 2.0 * t)
 }
 
-/// How much of a world's air still lies above `alt_m` meters, 0..1, where the air thins to a third every `height_m`: a shaft of light is
-/// light that air scatters on its way to the eye, so it is as strong as the air is thick.
-pub fn air_above(alt_m: f64, height_m: f32) -> f32 {
-    (-alt_m.max(0.0) / height_m.max(1.0) as f64).exp() as f32
+/// How much of a world's haze still lies above `alt_m` meters, 0..1, where its air thins to a third every `air_m`: a shaft of light is
+/// light that haze throws on toward the eye, so it is as strong as the haze is thick, and that stays near the ground
+/// (`atmo_luts::MIE_H_RATIO`, the sky's own: 1.2 km on Earth). With the air's 8.5 km the sky at 20 km was still gray round the Sun (2026-12-27).
+pub fn haze_above(alt_m: f64, air_m: f32) -> f32 {
+    (-alt_m.max(0.0) / (air_m * super::atmo_luts::MIE_H_RATIO).max(1.0) as f64).exp() as f32
 }
 
 #[repr(C)]
@@ -338,12 +339,12 @@ mod tests {
 
     /// Seen 2026-12-26 from 20 km with a low Sun: brown light over a sky that should be nearly black, as strong as on the beach.
     #[test]
-    fn shafts_thin_out_with_the_air() {
-        let at = |km: f64| air_above(km * 1000.0, 8_500.0);
+    fn shafts_thin_out_with_the_haze() {
+        let at = |km: f64| haze_above(km * 1000.0, 8_500.0);
         assert_eq!((at(0.0), at(-0.4)), (1.0, 1.0), "on the beach, and below the sea's level");
-        assert!(at(1.0) > 0.85 && (0.5..0.6).contains(&at(5.0)) && at(20.0) < 0.1 && at(100.0) < 1.0e-4, "{} {} {} {}", at(1.0), at(5.0), at(20.0), at(100.0));
+        assert!(at(0.02) > 0.98 && (0.4..0.5).contains(&at(1.0)) && at(5.0) < 0.02 && at(20.0) < 1.0e-4, "{} {} {} {}", at(0.02), at(1.0), at(5.0), at(20.0));
         let lock = std::fs::read_to_string(format!("{}/src/engine/frame_lock.rs", env!("HUMANITY_REPO_ROOT"))).expect("where their strength is worked out");
-        assert!(lock.contains("godrays::air_above(state.frame_lock_anchor.length() - d.radius, d.scale_height_or_default())"), "the pass asks for it");
+        assert!(lock.contains("godrays::haze_above(state.frame_lock_anchor.length() - d.radius, d.scale_height_or_default())"), "the pass asks for it");
     }
 
     #[test]
