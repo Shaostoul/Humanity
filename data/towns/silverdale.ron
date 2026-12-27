@@ -14,6 +14,8 @@
 //   triangles   the pieces of the planet's ground the town is made of. A side is about 1.7 km in a name with 12 digits after the
 //               dash; one more digit is a quarter of that piece. A triangle belongs to one town only.
 //
+// A change shows while the game runs, but for a lot that moved: its level ground comes with the next start.
+//
 // Only public places: nothing here says where anybody lives.
 (
     id: "silverdale",

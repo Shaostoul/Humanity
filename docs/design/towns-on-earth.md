@@ -67,7 +67,12 @@ glass along the whole front. In the middle is the hall with the town in its floo
 and a meeting room on the other. The door from the town is at the back, the doors to the green and the water at the front. The
 green is level and has no trees on it, for a landing craft.
 
-## 6. Rungs
+## 6. Where it is played
+
+The town halls on Earth are places for single player and private servers. In the shared world the fleet leaves the solar system,
+and its people do not come back to Earth (decided 2026-12-26), so nothing real about anyone on Earth is ever kept there.
+
+## 7. Rungs
 
 1. The town's file, its checks, level ground, the hall standing there with its walls and floor, the map in its floor.
 2. Seen in the game: pictures from the green, from the water and inside, with the cost of each. Then corrections.

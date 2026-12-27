@@ -19,8 +19,8 @@ use std::time::Instant;
 use glam::{DQuat, DVec3, Quat, Vec3};
 use humanity_core::vertex::Vertex;
 use humanity_ship::fibonacci::HomesteadMeshes;
-use humanity_ship::home_structure::HomeStructure;
-use humanity_ship::wall_collision::{resolve, wall_segments, WallSegment, PLAYER_RADIUS};
+use humanity_ship::home_structure::{HomeStructure, OpenSpan, ShellCut};
+use humanity_ship::wall_collision::{resolve, wall_segments_with_shell_cuts, WallSegment, PLAYER_RADIUS};
 use humanity_systems::construction::site::PlanetSite;
 use humanity_terrain::map_ground::MapSet;
 use humanity_terrain::town_map::{small_triangle, Layer, Shape, TownMap};
@@ -135,6 +135,11 @@ impl TownHalls {
     /// Whether a hall is being made ready: a picture taken now would miss it.
     pub(crate) fn on_their_way(&self) -> bool {
         self.making.is_some()
+    }
+
+    /// A town's file or a hall's changed: everything is read and made again.
+    pub(crate) fn reread(&mut self) {
+        *self = Self::default();
     }
 
     fn built(&self, body: &str) -> Option<&(Place, Vec<WallSegment>)> {
@@ -255,7 +260,17 @@ fn make(data_dir: &Path, set: &MapSet, town: &Town, sea_r: f64) -> Result<Ready,
     };
     meshes.floors.push(plinth(house.width, house.depth));
     let map = TownMap::of(set, town).map_or_else(Vec::new, |map| map_parts(&map, hall));
-    Ok((Place::of(hall, sea_r + ground + FLOOR_UP_M), wall_segments(&house), meshes, map))
+    Ok((Place::of(hall, sea_r + ground + FLOOR_UP_M), walls_of(&house), meshes, map))
+}
+
+/// What stops a body at a hall. On the ship the edge of a home's plot stops a walk where nothing is drawn on it too
+/// (`OpenSpan`), for a neighbour's plot begins there. A hall stands free: where its edge is open you walk on, onto its deck.
+fn walls_of(house: &HomeStructure) -> Vec<WallSegment> {
+    let open = |s: &OpenSpan| {
+        let (edge, from, to) = s.on_edge(house.width, house.depth).filter(|_| s.height <= 0.0)?;
+        Some(ShellCut { edge, at: from, width: to - from, base: 0.0, height: house.height })
+    };
+    wall_segments_with_shell_cuts(house, &house.open_shell.iter().filter_map(open).collect::<Vec<_>>())
 }
 
 /// The building of `hall`, which must be as large as its town says: the ground is level no farther.

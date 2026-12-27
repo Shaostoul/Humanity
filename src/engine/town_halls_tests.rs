@@ -37,7 +37,8 @@ fn every_towns_hall_is_made() {
     let set = humanity_terrain::map_ground::home_set().expect("the home packs ship");
     for (town, hall) in halls() {
         let (_, walls, meshes, map) = make(&data(), &set, &town, SEA_R).unwrap_or_else(|e| panic!("{}: {e}", town.id));
-        assert!(!walls.is_empty() && !meshes.material_walls.is_empty() && !meshes.trim.is_empty() && !meshes.windows.0.is_empty(), "{}", town.id);
+        assert!(!walls.is_empty() && !meshes.material_walls.is_empty() && !meshes.trim.is_empty(), "{}", town.id);
+        assert!(meshes.material_walls.iter().any(|g| g.2[3] < 0.999 && !g.1.is_empty()), "{}: no glass", town.id);
         assert_eq!(map.len(), 8, "{}: its map's seven layers, and the triangle it stands in", town.id);
         // A town whose file and building do not agree has none, and says why.
         let wider = Town { hall: Some(HallPlace { house_m: (hall.house_m.0 + 1.0, hall.house_m.1), ..hall }), ..town };
@@ -49,7 +50,7 @@ fn every_towns_hall_is_made() {
 #[test]
 fn the_map_lies_clear_of_the_walls() {
     for (town, hall) in halls() {
-        let walls = wall_segments(&design(&data(), &hall).unwrap());
+        let walls = walls_of(&design(&data(), &hall).unwrap());
         for i in 0..72 {
             let (s, c) = (i as f32 * 5.0).to_radians().sin_cos();
             let p = (hall.map_at.0 + c * hall.map_m * 0.5, hall.map_at.1 + s * hall.map_m * 0.5);
@@ -80,7 +81,7 @@ fn walk(place: &Place, walls: &[WallSegment], from: (f32, f32), to: (f32, f32)) 
 #[test]
 fn you_walk_in_by_the_doors_and_not_through_the_glass() {
     let (_, hall) = halls().into_iter().find(|h| h.1.design == "shore_hall").expect("a town has the shore hall");
-    let (place, walls) = (Place::of(&hall, SEA_R + 3.0), wall_segments(&design(&data(), &hall).unwrap()));
+    let (place, walls) = (Place::of(&hall, SEA_R + 3.0), walls_of(&design(&data(), &hall).unwrap()));
     let green = 20.0;
     let (x, z) = walk(&place, &walls, (15.0, green), (15.0, 6.0));
     assert!((x - 15.0).abs() < 0.05 && (z - 6.0).abs() < 0.05, "in by the front door: ({x:.2}, {z:.2})");
