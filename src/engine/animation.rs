@@ -30,7 +30,7 @@ use std::path::{Path, PathBuf};
 
 use glam::{Mat4, Quat, Vec3};
 use humanity_animation::library::Fallback;
-use humanity_animation::{pose, tiers, Animator, CharacterLibrary, DrawTier, FootMode, MotionTracker, Pose, Tint};
+use humanity_animation::{pose, tiers, Animator, CharacterLibrary, DrawTier, FootMode, FootPlacer, MotionTracker, Pose, Tint};
 
 use crate::engine::feet_ground::{ground_went, GroundPlace, PersonGround, PlanetGround, WorldGround};
 use crate::engine::state::EngineState;
@@ -340,7 +340,7 @@ struct Figure {
     cloth: humanity_animation::cloth_moves::ClothState,
     /// Their feet from frame to frame: the pelvis offset and each foot's lock (rung 2a; state,
     /// like a position).
-    feet: humanity_animation::FootPlacer,
+    feet: FootPlacer,
     /// Seconds off the ground, while they are (rung 2a; the graph's jump reads it).
     air_s: f32,
     /// Their own shaped and dressed mesh and its GPU body (the look, 2026-11-09), while they are near
@@ -2727,7 +2727,7 @@ pub(crate) fn draw_people(
             shape: None,
             hair: Default::default(),
             cloth: Default::default(),
-            feet: humanity_animation::FootPlacer::default(),
+            feet: FootPlacer::default(),
             air_s: 0.0,
             own: None,
             away_s: 0.0,
