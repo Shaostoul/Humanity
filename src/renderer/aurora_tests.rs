@@ -219,6 +219,7 @@ fn a_curtain_has_no_teeth() {
 
 /// NO WEAVE IN A LONG CURTAIN: from 200 km up, where a line of sight runs along one for a thousand km, two pixels side by side show nearly the same.
 /// The place is one that had fine teeth in the game (2026-12-27), 24 by 12 pixels at the size it was drawn there.
+/// Seen red (run 52094513651) with every line looking where its own steps fell: "1.9 % grain".
 #[test]
 fn a_long_curtain_has_no_weave() {
     let module = Evaluator::parse(&shader()).expect("it parses");
@@ -251,6 +252,8 @@ fn a_long_curtain_has_no_weave() {
 }
 
 /// BRIGHT AND STILL GREEN: the light of a fold right beside the eye is shown in its own color, never past white, and more light never as less.
+/// Seen red (run 52094513651) with the brightest light gone all the way to white: "[0.8000001, 2.0, 1.0] is shown as [0.5506711, 0.86466473, 0.63212055]: it is
+/// nearly white".
 #[test]
 fn a_bright_curtain_keeps_its_color() {
     let module = Evaluator::parse(&shader()).expect("it parses");
@@ -270,6 +273,7 @@ fn a_bright_curtain_keeps_its_color() {
 
 /// SEEN FROM THE SHIP: beside the sunlit half of the planet the show's ring is there, and the real one is not. Low over the ground both are as bright as
 /// their own light is.
+/// Seen red (run 52094513651) without the brightness from afar: "0.000001".
 #[test]
 fn from_the_ship_the_ring_is_seen_beside_the_day() {
     let all = RegionKinds::from_ron(humanity_core::embedded_data::REGION_KINDS_RON).expect("the file reads").aurora;
@@ -287,6 +291,7 @@ fn from_the_ship_the_ring_is_seen_beside_the_day() {
 
 /// ITS MARK COMES UP WITH ITS LIGHT: what the lights' half picture says in its fourth number is added to the whole one's (present.wgsl
 /// `keeps_color` reads it there), and a smoke's, which means something else, is not.
+/// Seen red (run 52094513651) without the mark: "it hides false: green 0.375 and 0.25 in the fourth".
 #[test]
 #[cfg(feature = "native")]
 fn the_lights_bring_their_mark() {
