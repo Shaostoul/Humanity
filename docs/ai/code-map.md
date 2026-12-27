@@ -6,7 +6,7 @@
 > `grep -i <word> docs/ai/code-map.md` before searching the source. Features (what a person can do)
 > are in `docs/FEATURES.md`; pages in `docs/PAGES.md`.
 
-2792 Rust files (1,217,613 lines) under `src/` and `crates/*/src/`; 259 JavaScript files (151,638 lines) under `web/`.
+2792 Rust files (1,217,614 lines) under `src/` and `crates/*/src/`; 259 JavaScript files (151,638 lines) under `web/`.
 
 ## Folders
 
@@ -466,7 +466,7 @@
 - `drums.rs` (544): `data/ship/drums.ron`: the generated ship the world shows, where it stands in the ship's frame, and the patch tree's settings for drawing its shell (docs/design/ship-geometry.md section 9, rung 1;... Main items: PatchSettings, FarPlots, DrawnMember, Lineup, RoleMaterial, Drums, DRUMS_FILE, PATCH_IDLE_FRAMES.
 - `fibonacci.rs` (2029): Room layout generator. Main items: LayoutStyle, WallKind, WallSet, OpeningKind, Opening, RoomConfig, HomesteadLayout, TrimProfiles (+16 more).
 - `finds.rs` (531): FIND ABOARD (Maps increment 4, rungs 1 and 2, 2026-12-20; docs/design/maps-zoom-to-anything.md, "Increment 4: finding your way aboard"). Main items: FindKind, Find, Thing, Hangar, FindInputs, ship_things, things_of, hangars (+11 more).
-- `flights_ground.rs` (303): DOWN FROM THE SHIP TO A PLACE ON EARTH (2026-12-26, film 4, docs/design/mothership-master-plan.md 1.33): the way `ToGround` of a camera flight (`flights.rs`), and the hour at which the Sun stands a... Main items: ToGround, Fall, Look, Earth, Morning, toward.
+- `flights_ground.rs` (304): DOWN FROM THE SHIP TO A PLACE ON EARTH (2026-12-26, film 4, docs/design/mothership-master-plan.md 1.33): the way `ToGround` of a camera flight (`flights.rs`), and the hour at which the Sun stands a... Main items: ToGround, Fall, Look, Earth, Morning, toward.
 - `flights.rs` (573): CAMERA FLIGHTS ROUND THE SHIP (2026-12-26, master plan 1.33 rung 1): `data/cinema/`, one file a flight, for a text editor. Main items: Flight, Opens, Leg, Way, Row, Around, View, Shot (+3 more).
 - `floor.rs` (521): THE FLOOR LAID FLAT (2026-12-23, docs/design/ship-generator.md section 11; the operator: "Let's make every plot assignable."): the whole floor of a ring as one level plane, and the ring it really is. Main items: Plate, Pose, Floor, round_the_axis, HOME.
 - `gardens.rs` (1493): GARDEN PLANS: what fills a home's garden, as data (2026-12-20; docs/design/home-grid.md section 13, "Homes that differ", and its rung 9, "Real plants on the topside"). Main items: GardenPlan, GroundArea, Side, Shape, Mound, BedBlock, Planting, TrainedRow (+15 more).

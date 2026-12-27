@@ -330,8 +330,8 @@ impl Flight {
     }
 
     pub fn from_ron(id: &str, text: &str) -> Result<Self, String> {
-        // What a flight may leave out, its leaves, is written without the word Some, and a way without a second pair of brackets.
-        let ron = ron::Options::default().with_default_extension(ron::extensions::Extensions::IMPLICIT_SOME | ron::extensions::Extensions::UNWRAP_VARIANT_NEWTYPES);
+        // What a flight may leave out, its leaves, is written without the word Some.
+        let ron = ron::Options::default().with_default_extension(ron::extensions::Extensions::IMPLICIT_SOME);
         let mut f: Self = ron.from_str(text).map_err(|e| format!("{DIR}/{id}.ron: {e}"))?;
         f.id = id.to_string();
         f.check().map_err(|e| format!("{DIR}/{id}.ron: {e}"))?;

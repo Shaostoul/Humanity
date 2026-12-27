@@ -140,9 +140,10 @@ impl ToGround {
     /// Where the spiral is at second `t`, whether the fall has reached it or not.
     fn on_spiral(&self, t: f64, radius_m: f64) -> DVec3 {
         let lands = toward(self.lands.0, self.lands.1);
-        // Seen from the middle the landing lies so that a left turn there goes the way it should.
-        let bearing = self.heading_deg - 180.0 - OFF_THE_MIDDLE_DEG;
-        let middle = go(lands, bearing + 180.0, self.last_m / radius_m);
+        // The middle lies so that a left turn at the landing goes the way it should.
+        let middle = go(lands, self.heading_deg - OFF_THE_MIDDLE_DEG, self.last_m / radius_m);
+        // Seen from there north is a little to one side of what it is at the landing: 0.2 degrees, 136 m at the end.
+        let bearing = det_math::atan2(lands.dot(level(middle, 90.0)), lands.dot(level(middle, 0.0))).to_degrees();
         let turns = along(&self.turns_left, t);
         let far = self.last_m * det_math::powf(std::f64::consts::GOLDEN_RATIO, 4.0 * turns);
         let high = det_math::exp(along(&self.high_m.iter().map(|(s, m)| (*s, det_math::ln(*m))).collect::<Vec<_>>(), t));

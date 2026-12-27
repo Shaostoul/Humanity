@@ -11,7 +11,7 @@
     // Second, and how high the Sun stands in Silverdale, degrees: the clock follows from it. Sunrise over the hills is at about 1.
     morning: (at: (47.6455, -122.693), sun_deg: [(0.0, -9.4), (9.0, -8.4), (13.0, -7.3), (18.0, -6.0), (24.0, -3.6), (30.0, -1.9), (32.5, -0.95), (34.5, -0.35), (37.0, -0.1), (40.0, 0.1), (43.0, 0.35), (48.5, 1.7), (57.0, 2.6)]),
     legs: [
-        (from_s: 0.0, takes_over_s: 0.0, way: ToGround(
+        (from_s: 0.0, takes_over_s: 0.0, way: ToGround((
             // The water's edge at the head of Dyes Inlet, coming in from the southwest, over the hill of its west shore and the water.
             lands: (47.6445, -122.691),
             heading_deg: 38.0,
@@ -47,6 +47,6 @@
                 (s: 53.0, toward_deg: -233.0, over_edge_deg: 1.0, lens_deg: 51.0),
                 (s: 57.0, toward_deg: -226.0, over_edge_deg: 2.0, lens_deg: 46.0),
             ],
-        )),
+        ))),
     ],
 )
