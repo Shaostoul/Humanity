@@ -1063,6 +1063,10 @@ holes in the lakes (BUG-NEW), plateaus round mountain lakes (BUG-NEW-2), and the
 (BUG-NEW-3, open). Districts still load one at a time, 0.6 to 8 s each, so downtown Seattle was not there after
 22 s, and a lake is bare sand until its district stands.
 
+Built again the same day with the first two mended (17 minutes for 46 packs on two threads): of 53,570 pieces of lakes
+and rivers, 12 cannot be filled, none of them with any area (643 before, 97 km2 together). 513 lakes that shared a
+relation with others have an id of their own. Every house, road, height and land cover is byte for byte the same.
+
 **The edges.** A level-12 tile is OPEN when it has no chunk: the height source does not cover it, or it
 lies past the border where the extract has no coast and ETOPO puts the ground under 1 m, or its
 coastline does not close. The pack's ground fades into the base ground over the two tiles beside an open

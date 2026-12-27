@@ -12605,7 +12605,7 @@ its parts joined along the tile's border and back over the same line. An outline
 game left that tile's piece of the lake out: 643 of 51,264 pieces in the state's 46 packs.
 
 **Fix:** the packs' builder closes a lake's parts by the same walk along the border that closes the sea, one outline for each part
-(`cut_area` in `crates/humanity-terrain/src/map_build/coast.rs`). The packs have to be built again. Test:
+(`cut_area` in `crates/humanity-terrain/src/map_build/coast.rs`). The state's packs, built again, have none left. Test:
 `a_lake_that_leaves_a_tile_and_comes_back_is_cut_into_its_parts`.
 
 ## BUG-NEW-2: mountain lakes stood on plateaus with cliffs round them (FIXED 2026-12-27, found 2026-12-27)
@@ -12618,7 +12618,7 @@ Rainier and 585 m in the Cascades. Also, several lakes that OpenStreetMap maps a
 1,359 to 1,504 m, all stood at 1,489.
 
 **Fix:** by a lake or a river the rule lets go 1 m in 1 (`inland_release_grade` in data/maps/levels.ron), and each lake of such a group has a
-surface of its own (`own_ids` in `map_build/osm.rs`; the packs have to be built again for this half). Tests:
+surface of its own (`own_ids` in `map_build/osm.rs`, in packs built from then on: 513 lakes of Washington). Tests:
 `the_land_below_a_lake_keeps_its_own_height`, `lakes_of_one_relation_are_lakes_of_their_own`.
 
 ## BUG-NEW-3: the lower Columbia is missing from the Earth's map (OPEN, found 2026-12-27)
