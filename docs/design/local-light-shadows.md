@@ -945,7 +945,9 @@ the card (`right_shape` in `shadow_cull.wgsl`) alike. A shape no view of this fr
 - **Told every frame** (`tell_plainer_shapes`, `engine/home_meshes.rs`): `:near` casts as `:far`, `:close` and `:full` as `:plain`. A
   garden of which no plain mesh is made yet casts as it is drawn.
 - **The red twin**: showcase `plainer_shapes` "0" (metres in place of the level's; "auto" the level's).
-- **Not measured yet**, nor seen in the game.
+- **Measured** (2026-12-26, RTX 4070, 2560 wide, 20:00, against the same game with the pin at "0"): in home 1's garden 3.8 ms of graphics time less (lamps 1.9, the
+  Sun's near views 1.2, its wide ones 1.2), on the Commons 0.9 (its Sun views 3.0), on the town square 0.6, which is within the scatter: no garden casts there. Plainer
+  still, at 5 or 1 cm for everything, brought nothing beyond the scatter (up to 1.8 ms either way).
 
 **Tests**: `a_thing_casts_with_one_of_its_two_shapes`, `what_has_no_plainer_shape_casts_as_it_is` (plainer_shapes.rs),
 `the_card_casts_with_the_shape_the_processor_names` (shadow_gpu_tests.rs), `each_garden_mesh_knows_its_plainer_one` (plot_gardens.rs).

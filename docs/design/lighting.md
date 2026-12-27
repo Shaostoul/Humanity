@@ -354,7 +354,9 @@ darkest, which is what their skins differ by, and the screen showed it twelve ti
 a thirtieth as bright. So a very dark face three metres off had hardly any eyes or mouth. The opening of the day put on there did nothing for it (tried 2026-12-26):
 a face under lamps is a fifth of what the eye is used to, just where the day's rule begins, and the dark roof over it, a tenth, came out twice as
 bright. So the night has numbers of its own: it begins sooner, at `below` 0.6, and does less (`keeps` 0.6, `most` 1.8), from 0.4 nits, in full
-from 1 to 8, and gone at 30, where a lit room begins. The meter does not follow it: `by_day` alone tells the meter that it is day. Showcase `{"eye_own":"bright"}` leaves only the
+from 1 to 8, and gone at 30, where a lit room begins. The meter does not follow it: `by_day` alone tells the meter that it is day.
+Seen in the game that evening with these numbers: the darkest of five faces is shown at 0.58 percent of white in place of 0.31, the others up to a third
+brighter, paving and garden as before. Beginning at 1.0 lifted that face to 0.84, but pale ghosts of the clothes lay on the asphalt round them. Showcase `{"eye_own":"bright"}` leaves only the
 first half on.
 
 **Stars beside something sunlit** (2026-12-26). In space they were drawn as if nothing else were in view. Now they step back by what the eye is used
