@@ -460,20 +460,22 @@ the places where it crosses one (`assets/shaders/pbr/31-aurora.wgsl`, our own me
   Because the number is the same all along a field line, a curtain hangs straight however it
   folds. The first try bent the place itself and leaned it afterwards, and the folds came out as
   torn petals.
-- **What a ray passes through is added up, not searched for.** Every ray looks at the same distances from
-  the eye, 3.3 km apart near it and 14 km apart from 2,400 km on, and leaves out those where no curtain
-  can be: some 70 looks on average, 288 at most. Between two looks the number follows a curve through
-  the looks before and after, cut into six parts, and the part of each inside each curtain is worked out
-  exactly: faint face on, bright along a fold, at most 4.5 times. A curtain is 350 m thick, or two
-  thirds of a pixel; and where the ray bends much between two looks it counts as somewhat thicker, so
-  that it cannot slip through. (Until 2026-12-27 each ray took steps by how near the next curtain was,
-  and a straight line between two looks. So two pixels side by side saw other places of the same
-  curtain, and a curtain seen along itself was woven with fine teeth. One set of distances for all
-  took the grain there from 7.6 % to 0.2 %, at no more looks. Until the night of 2026-12-26 each
-  crossing was searched for. That was as dear, and lost some: black specks where one looks along a
-  curtain, and teeth where a ray runs along one for hundreds of km, as from 300 km up. The far
-  light's number, the looks and the steps were set by a copy of the shader in a script, beside a
-  slow exact drawing; the tests hold them.)
+- **What a ray passes through is added up, not searched for.** A place's number says on which curtain
+  it is, and is the same all along a field line. So the looks of a ray stand at fixed places of the
+  curtains' own ground, the place each field line comes down to: 2.2 km apart near the eye and up to 14
+  far off, some 80 on average, 384 at most, and none where no curtain can be. All pixels of an upright
+  ray of light, from its foot to its top, look at the same places of it. Between two looks the number
+  follows a curve through the looks before and after, cut into six parts, and the part of each inside
+  each curtain is worked out exactly. A curtain counts as at least three fifths of a pixel thick; and
+  where the ray bends much between two looks it counts as somewhat thicker, so that none is missed. A
+  line that goes up nearly along the field lines passes over little ground and has two, four or eight
+  looks for one; one that goes over next to none has them by their distance from the eye.
+  (2026-12-27, the third way. By how near the next curtain was: pixels side by side saw other places,
+  and a curtain seen along itself was woven with fine teeth. By one set of distances from the eye: that
+  was gone, but a tall fold in a storm had rungs like a ladder, up to a third of its light, now 1.4 %.
+  Until the night of 2026-12-26 each crossing was searched for, which was as dear and left black specks.
+  The far light's number, the looks and the steps were set by a copy of the shader in a script, beside
+  a slow exact drawing; the tests hold them.)
 - **The light.** Green from 100 km up with a sharp lower edge, fading over 10 to 60 km as the rays
   are long; red above 150 km; a violet hem in a storm. A broad hem lifts the foot of the green, because
   the two together are white. Rays run along the curtain only (2.6, 9 and
