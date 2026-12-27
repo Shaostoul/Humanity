@@ -6,7 +6,7 @@
 > `grep -i <word> docs/ai/code-map.md` before searching the source. Features (what a person can do)
 > are in `docs/FEATURES.md`; pages in `docs/PAGES.md`.
 
-2909 Rust files (1,255,070 lines) under `src/` and `crates/*/src/`; 259 JavaScript files (151,854 lines) under `web/`.
+2911 Rust files (1,256,014 lines) under `src/` and `crates/*/src/`; 259 JavaScript files (151,854 lines) under `web/`.
 
 ## Folders
 
@@ -56,7 +56,7 @@
 - `crates/humanity-systems/src/skills/` (5 files): Skill progression: learn by doing the real procedure, named stages, no cap.
 - `crates/humanity-systems/src/vehicles/` (1 files): Vehicle & mech system, entering/exiting vehicles, mech torso twist, jump jets, heat management, and vehicle movement control.
 - `crates/humanity-terrain/src/` (71 files)
-- `crates/humanity-terrain/src/map_build/` (6 files): THE MAP PACK BUILDER (whole-Earth maps rung 2, 2026-11-09; docs/design/whole-earth-maps.md section 8.2): our own Rust tool, no Planetiler...
+- `crates/humanity-terrain/src/map_build/` (8 files): THE MAP PACK BUILDER (whole-Earth maps rung 2, 2026-11-09; docs/design/whole-earth-maps.md section 8.2): our own Rust tool, no Planetiler...
 - `src/` (14 files)
 - `src/ai/` (16 files): Embeddable AI, rungs 1 and 2: the door, with no model inside it (docs/design/embeddable-ai.md, section 14 items 1 and 2; built 2026-11-09).
 - `src/assets/` (5 files): Asset manager, loads and caches game data with hot-reload support.
@@ -224,7 +224,7 @@
 - `cores.rs` (422): THE OTHER CORES (2026-12-25, docs/design/concurrency-roadmap.md): the app's one pool of helper threads, a way to share a frame's work between them and the main thread, and the one switch that takes... Main items: Job, one_core, set_one_core, hold, off, start, hands, share (+3 more).
 - `cosmetics.rs` (158): Cosmetic outfit catalog (v0.442): craftable/tradeable clothing items that tint the avatar's body slots. Main items: Cosmetic, OutfitColors, load_cosmetics, is_look, look_colour, change_looks, resolve_outfit_colors, UNDERSUIT.
 - `cosmos.rs` (1662): Canonical Sol-system model (v0.262.8, extracted from the Maps page, then `gui/pages/cosmos.rs`, now `gui/pages/maps/`, so it is the SINGLE source of truth). Main items: SolBody, RotationElements, RotationTerm, real_sky_seconds, rotation_angles_deg, iau_orientation, body_orientation, grey_at_albedo (+18 more).
-- `credits.rs` (344): Third-party attributions, loaded from `data/credits.ron`. Main items: CreditSource, Contribution, SendTo, LeaveOut, GiveSetup, Credits, load_give_setup, parse_give_setup (+2 more).
+- `credits.rs` (344): Third-party attributions, loaded from `data/credits.ron`. Main items: CreditSource, Contribution, SendTo, LeaveOut, GiveSetup, Credits, load_give_setup, parse_give_setup (+3 more).
 - `data_parse.rs` (226): The data files' parsers: CSV, RON and JSON bytes into the types that read them. Main items: refusing_rows, parse_csv, parse_ron, parse_json.
 - `data_words.rs` (145): A data file's words in the person's language, for the loaders that read a file their own way (2026-12-22, docs/design/words-i18n.md section 10, "The game's own things"). Main items: PerLanguage, language, text, said.
 - `debug.rs` (126): In-app debug console: captures log messages for display in an egui overlay. Main items: push_debug, drain_debug_log, draw_debug_console.
@@ -868,9 +868,9 @@
 - `leaf_shape.rs` (394): A LEAF OR A PETAL FROM A FEW NUMBERS (2026-12-25; the operator: "How can we do leaf and flower/petal and plant shapes using simple math? Main items: LeafShape, LeafDot, Shaped, Outline, MOST_THICK, MOST_INSIDE, MOST_PIECES.
 - `lib.rs` (144): humanity-terrain: planets as shapes and numbers (the crate split, docs/design/crate-split.md; its card is docs/crates/humanity-terrain.md).
 - `map_beds.rs` (599): ROAD BEDS AND BUILDING PADS, inside the one ground formula (whole-Earth maps, the rung between 2 and 3, 2026-11-09; docs/design/whole-earth-maps.md sections 6.1 to 6.3). Main items: Road, Pad, BedTile, neighbour_tiles, HALL_ID.
-- `map_ground.rs` (1409): THE MAP GROUND: the installed whole-Earth map packs, drawn into the one ground formula (rung 2, 2026-11-09; docs/design/whole-earth-maps.md sections 3.6, 4, 5 and 9.5). Main items: Body, PackState, BuiltMask, MapGround, RoadNear, PadNear, MapSet, PublishedForTest (+12 more).
-- `map_levels.rs` (231): The whole-Earth map's data files (rung 2, 2026-11-09): `data/maps/levels.ron` (the data levels, the lattice, the road classes and the shore band's numbers) and `data/maps/places.ron` (named places:... Main items: ShoreProfile, ShoreParams, BedClass, BedParams, PackDetail, MapLevels, PlaceGates, Place (+2 more).
-- `map_pack.rs` (965): MAP PACKS: the whole-Earth map files, one per depth-6 terrain patch (whole-Earth maps rung 2, 2026-11-09; docs/design/whole-earth-maps.md sections 3.4, 9.2 and 12). Main items: ChunkKind, LayerInfo, PackManifest, ChunkEntry, Pack, WaterRingKind, WaterRing, MapWay (+28 more).
+- `map_ground.rs` (1404): THE MAP GROUND: the installed whole-Earth map packs, drawn into the one ground formula (rung 2, 2026-11-09; docs/design/whole-earth-maps.md sections 3.6, 4, 5 and 9.5). Main items: Body, PackState, BuiltMask, MapGround, RoadNear, PadNear, MapSet, PublishedForTest (+12 more).
+- `map_levels.rs` (232): The whole-Earth map's data files (rung 2, 2026-11-09): `data/maps/levels.ron` (the data levels, the lattice, the road classes and the shore band's numbers) and `data/maps/places.ron` (named places:... Main items: ShoreProfile, ShoreParams, BedClass, BedParams, PackDetail, MapLevels, PlaceGates, Place (+2 more).
+- `map_pack.rs` (974): MAP PACKS: the whole-Earth map files, one per depth-6 terrain patch (whole-Earth maps rung 2, 2026-11-09; docs/design/whole-earth-maps.md sections 3.4, 9.2 and 12). Main items: ChunkKind, LayerInfo, PackManifest, ChunkEntry, Pack, WaterRingKind, WaterRing, MapWay (+30 more).
 - `map_tiles.rs` (429): MAP TILES KEYED TO THE TERRAIN'S OWN QUADTREE (whole-Earth maps, rung 1, 2026-11-09; docs/design/whole-earth-maps.md sections 3 and 4.2). Main items: ClippedLine, ClippedRing, level_for_depth, ancestor_at, descendants_at, tiles_for_patch, tile_containing_dir, tile_containing (+12 more).
 - `near_tree_gate.rs` (257): WHEN the near-field tree harvest re-runs (the `[NearTree] recompute` gate in the frame loop), as one pure function so the rule can be read and tested without a planet. Main items: NearTreeRecompute, HarvestInputs, near_tree_recompute_reason, NEAR_TREE_REHARVEST_M, NEAR_TREE_CHANGE_MIN_INTERVAL_S.
 - `near_trees.rs` (2179): NEAR-FIELD TREE HARVEST: enumerating the planet-fixed vegetation stream into concrete 3D tree instances standing on the drawn ground. Main items: NearTree, ModelCoverage, NearTreeCounts, TreeSlot, TreeDraw, NearTreeDrawPlan, tree_density_clamped, trees_in_cell (+15 more).
@@ -900,11 +900,13 @@
 
 ## crates/humanity-terrain/src/map_build/
 
-- `coast.rs` (196): The sea, closed tile by tile (whole-Earth maps rung 2; docs/design/whole-earth-maps.md 3.5). Main items: Piece, FlaggedRing, CoastSeg, border_t, reverse_ring, close_sea, water_side.
+- `coast.rs` (287): The sea, closed tile by tile (whole-Earth maps rung 2; docs/design/whole-earth-maps.md 3.5). Main items: Piece, FlaggedRing, CoastSeg, border_t, reverse_ring, close_sea, pieces_in, cut_area (+1 more).
 - `gedtm.rs` (229): GEDTM30 v1.2's land heights, read from the window fetched onto the operator's data drive (whole-Earth maps rung 2; `E:\HumanityOS\maps-src\gedtm30-v1.2-washington`, 112 of the global file's own 204... Main items: Px, Gedtm, decode_tile, WASHINGTON_WINDOW.
 - `geotiff.rs` (345): A small tiled GeoTIFF reader, our own (whole-Earth maps rung 2): exactly what ESA WorldCover 2021 (8-bit classes, 1024-pixel tiles, deflate, a palette) and NOAA ETOPO 2022 (32-bit floats, 256-pixel... Main items: GeoTiff, TileCache.
-- `mod.rs` (1218): THE MAP PACK BUILDER (whole-Earth maps rung 2, 2026-11-09; docs/design/whole-earth-maps.md section 8.2): our own Rust tool, no Planetiler and no GDAL, that turns the sources on the operator's data... Main items: Sources, Box2, PackStats, Area, Builder, bbox_of, layers, notices (+4 more).
-- `osm.rs` (528): The OpenStreetMap features a map pack carries, pulled out of a PBF extract (whole-Earth maps rung 2): the coastline stitched into chains, water areas (closed ways and multipolygons) as rings, roads... Main items: Chain, AreaKind, WaterArea, Road, Building, Water, Features, Extract (+4 more).
+- `mod.rs` (1317): THE MAP PACK BUILDER (whole-Earth maps rung 2, 2026-11-09; docs/design/whole-earth-maps.md section 8.2): our own Rust tool, no Planetiler and no GDAL, that turns the sources on the operator's data... Main items: Sources, Box2, PackStats, Area, Builder, bbox_of, layers, notices (+4 more).
+- `osm.rs` (572): The OpenStreetMap features a map pack carries, pulled out of a PBF extract (whole-Earth maps rung 2): the coastline stitched into chains, water areas (closed ways and multipolygons) as rings, roads... Main items: Chain, AreaKind, WaterArea, Road, Building, Water, Features, Extract (+4 more).
+- `overture.rs` (316): THE HOUSES OPENSTREETMAP LACKS (2026-12-27; docs/design/whole-earth-maps.md, "A whole state"): Overture Maps' buildings, which put OpenStreetMap's together with footprints that Microsoft found in a... Main items: Overture.
+- `parquet.rs` (334): A PARQUET COLUMN READER, as small as Overture's buildings need (`overture`, 2026-12-27): one column chunk of flat, optional values (a row has one or none), in zstd pages of the first version, plain... Main items: Kind, Value, column.
 - `pbf.rs` (464): An OpenStreetMap PBF reader, our own (whole-Earth maps rung 2; no crate): the file format of <https://wiki.openstreetmap.org/wiki/PBF_Format>, read straight from its protobuf wire format. Main items: Field, Fields, Blob, BlobIter, RawBlob, Node, Way, Member (+10 more).
 
 ## src/
@@ -1143,7 +1145,7 @@
 - `map_feed.rs` (201): The engine tells the Maps page where you are (Maps increment 1, docs/design/maps-zoom-to-anything.md, "The engine says where you are"). Main items: FeedInputs, build, publish, frame_update.
 - `map_houses.rs` (365): THE MAP'S HOUSES, DRAWN (2026-12-26, docs/design/whole-earth-maps.md, "Rung 8 in detail"). Main items: Meshes, Houses, View, painted, far, tick, stand.
 - `map_lakes.rs` (132): LAKES, PONDS AND RIVERS (2026-12-23, docs/design/water-rendering.md section 2.8): how clear the map's inland waters are and how fine their waves, from data/water/lakes.ron. Main items: Named, Lakes, FILE, WATERS_KEY.
-- `map_meshes.rs` (628): THE WHOLE-EARTH MAP IN THE WORLD (whole-Earth maps rung 2, 2026-11-09; docs/design/whole-earth-maps.md sections 3.6 and 12). Main items: District, MapMeshState, DistrictGround, district_distance_m, set_pack_max_depth, set_pack_within_m, deep_tiles, pack_detail_now (+5 more).
+- `map_meshes.rs` (634): THE WHOLE-EARTH MAP IN THE WORLD (whole-Earth maps rung 2, 2026-11-09; docs/design/whole-earth-maps.md sections 3.6 and 12). Main items: District, MapMeshState, DistrictGround, district_distance_m, set_pack_max_depth, set_pack_within_m, deep_tiles, pack_detail_now (+5 more).
 - `map_rig_ship.rs` (110): The Maps page's ship verbs and the ship block of the rig's report (Maps increment 3, "into the ship, deck by deck"): permanent dev tooling the probe rig's ship vantages drive the page with, beside... Main items: parse, apply, report.
 - `map_rig.rs` (244): The Maps page's dev verbs and the rig's report (Maps increments 1 and 2): permanent dev tooling the probe rig's map vantages drive the page with, moved out of `engine/map_view.rs` in increment 2 wh... Main items: showcase, parse_map_verb, write_report_if_due, report_json, apply_verb.
 - `map_tiles.rs` (375): PLAN TILES (Maps increment 3, docs/design/maps-zoom-to-anything.md 5.7, "Plan tiles for multi-kilometre ships"): the Maps page's straight-down plan of a level is drawn from tiles rendered once from... Main items: PlanItem, MapTilesGpu, plan_items, dirty_rects, touched, to_evict, frame, tile_to_bake (+3 more).
@@ -1375,7 +1377,7 @@
 - `laws.rs` (324): Location-aware rules ("Laws") loader (v0.496). Main items: Jurisdiction, Rule, Verified, Laws, install.
 - `layers.rs` (524): THE LAYERS: what is drawn over what, one order for the whole app (navigation rung 3, 2026-11-04; docs/design/navigation.md section 6). Main items: Layer, Close, Shade, area, window, painter, urgent_top, shade (+8 more).
 - `loaders.rs` (1646): Every `data/` file the GUI reads, and the shapes it reads them into. Main items: StudioScenePreset, StudioSourcePreset, Place, HomesteadDesign, DesignRoom, Size3, RoomRequirements, DesignTier (+54 more).
-- `map_credit.rs` (104): THE MAP CREDIT, drawn by its own layer (whole-Earth maps rung 1, 2026-11-09; docs/design/whole-earth-maps.md section 11 and the finding docs/reference/findings/2026-11-08-whole-earth-map-data.md, i... Main items: visible, draw.
+- `map_credit.rs` (107): THE MAP CREDIT, drawn by its own layer (whole-Earth maps rung 1, 2026-11-09; docs/design/whole-earth-maps.md section 11 and the finding docs/reference/findings/2026-11-08-whole-earth-map-data.md, i... Main items: visible, draw.
 - `mine_tasks.rs` (602): Tasks of my own ("Mine", docs/design/tasks.md rung 1, 2026-11-02; fixes BUG-217): the records, the merge, the notes to myself that carry them between my devices, and the encrypted file that keeps t... Main items: Record, MineTasks, is_id, new_id, wins, is_note, note_texts, pack_notes (+7 more).
 - `mod.rs` (993): egui GUI system for the native desktop client. Main items: DonateAddress, PassphraseMode, ServerInfo, LauncherWhere, LauncherHome, GuiPage, GuiState, VERSION.
 - `names.rs` (119): What a page calls a thing that a data file names by its id: an item, a plant, a station, a kind (2026-12-22, the Chinese translation). Main items: readable, kind, market, item, plant, station.
@@ -1402,7 +1404,7 @@
 - `text_input.rs` (568): THE PHONE'S KEYBOARD, TYPED THROUGH A REAL TEXT CONNECTION (2026-12-04, BUG-461; docs/design/platforms.md rung A1 "The keyboard", android/README.md "The Java in the APK"). Main items: KeyboardText, Report, Ask, Bridge, utf16_to_char, char_to_utf16, events_between, key_events (+5 more).
 - `texts.rs` (131): The longer texts the pages keep in memory, read again when the person chooses another language (2026-12-21, docs/design/words-i18n.md section 10): the help topics, the Library's documents and the c... Main items: follow_language.
 - `theme.rs` (1671): Theme system loaded from data/gui/theme.ron. Main items: Theme, translucent, unmultiplied, default_theme, LINE.
-- `ui_snapshots.rs` (9952): Headless UI snapshots (v0.495). Main items: snapshot_ctx, demo_state, render_page_png_pointer, render_page_png_covered, render_page_png, render_page_png_at, render_page_png_checked, shipped_garment_arts (+8 more).
+- `ui_snapshots.rs` (9964): Headless UI snapshots (v0.495). Main items: snapshot_ctx, demo_state, render_page_png_pointer, render_page_png_covered, render_page_png, render_page_png_at, render_page_png_checked, shipped_garment_arts (+8 more).
 - `unread_files.rs` (214): A FILE OF THE DATA FOLDER THE GAME CANNOT READ, SAID ON THE SCREEN (BUG-673, 2026-12-22; docs/design/data-folder-updates.md section 6). Main items: Mark, Unread, mark, tell, fault, is_ron_position, names_something_unknown.
 - `visible_area.rs` (327): The part of the window a person can see (2026-11-22, the phone; android/README.md, "What the code does differently on a phone"). Main items: CoveredPx, Covered, covered_px, in_points, before_frame, apply, covered, keep_in_view (+8 more).
 - `wake_view.rs` (44): What the death screen shows of where you can wake, and what it asked for (docs/design/game-setting-and-intro.md 5.6, rung 2, 2026-11-21). Main items: WakeEntry, WakeView.

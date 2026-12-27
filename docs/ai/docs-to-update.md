@@ -27,6 +27,19 @@ make sure you inform the duet to update docs as you develop them."
 
 ## To update
 
+### 2026-12-26, all of Washington as map packs, and a folder for more of them (whole-earth-maps.md section 13, "A whole state")
+
+What a person sees: Settings > Data > Map packs has "Choose a folder with more map packs". The 3D world then draws the
+real ground, roads, houses, lakes and rivers from the packs in it too, reading only what is near. Washington is built (46
+packs, 485 MB) but is not a download yet: only the two packs around home ship. Where the packs end, the ground fades into
+the coarse ground instead of stopping. Rivers follow their valleys down. A world whose ship is between the stars has no
+Earth and reads no packs.
+Houses OpenStreetMap does not have yet are added from Overture Maps (mostly found by Microsoft in aerial pictures), only
+where OpenStreetMap has none, and never marked as anyone's; the credit over the ground then names Overture too.
+- Done in the same change: whole-earth-maps.md, planet-terrain.md, FEATURES.md, the crate cards, the code map.
+- Out of date: a guide that credits only OpenStreetMap for the houses on Earth; a guide that says the real ground is only around Silverdale and Seattle; the settings guide's Data section;
+  the Chinese and Spanish words for map_packs.more_*.
+
 ### 2026-12-24, glowing stones in every sidewalk of the ship (docs/design/surface-marks.md, "Glowing stones")
 
 - Player guides that describe walking on the ship at night, and any page that lists what "Surface marks" in Settings >

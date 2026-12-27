@@ -25,6 +25,7 @@
 use glam::DVec3;
 use crate::engine::{landmarks, map_houses};
 use crate::engine::map_lakes::{self, Lakes};
+use humanity_core::credits::{OSM_NOTICE, OVERTURE_NOTICE};
 use humanity_terrain::map_ground::{self, MapSet};
 use humanity_terrain::map_tiles;
 use humanity_terrain::osm_region::{self, RegionMeshKind, RegionMeshes};
@@ -114,7 +115,8 @@ pub(crate) struct District {
     pub anchor_local: DVec3,
     /// (renderer mesh index, material index) per class mesh.
     pub meshes: Vec<(usize, usize)>,
-    pub pack: String,
+    /// What the map credit owes for it.
+    pub credit: &'static str,
     /// How far from the planet's middle its highest lake lies, metres; None without one.
     pub lake_r: Option<f64>,
 }
@@ -134,7 +136,7 @@ pub(crate) struct MapMeshState {
     preparing: Arc<std::sync::atomic::AtomicBool>,
     set: Option<Arc<MapSet>>,
     pub districts: Vec<District>,
-    pending: Option<(PatchId, String, Receiver<(RegionMeshes, map_houses::Meshes, f64)>)>,
+    pending: Option<(PatchId, &'static str, Receiver<(RegionMeshes, map_houses::Meshes, f64)>)>,
     /// The houses: their colours, and what stands of them round you.
     houses: map_houses::Houses,
     /// The bridges and towers that stand in place of the map's own.
@@ -144,7 +146,7 @@ pub(crate) struct MapMeshState {
     materials: Option<[usize; 6]>,
     /// Frames ticked: the district search runs every 30th (81 tile lookups, about 0.1 ms).
     frames: u64,
-    /// The planet's radius (metres), kept by `tick` for the distances `drawn_names` measures.
+    /// The planet's radius (metres), kept by `tick` for the distances `drawn_credit` measures.
     radius_m: f64,
     /// data/water/lakes.ron as last read; None: to read (again).
     lakes: Option<Arc<Lakes>>,
@@ -169,13 +171,11 @@ pub(crate) fn centre(id: &PatchId) -> DVec3 {
     (c[0] + c[1] + c[2]).normalize()
 }
 
-/// The names of the packs whose geometry is drawn from `cam_local`: what the map credit names.
-pub(crate) fn drawn_names(mm: &MapMeshState, cam_local: DVec3) -> Vec<String> {
-    let r = mm.radius_m;
-    let mut v: Vec<String> = mm.districts.iter().filter(|d| district_distance_m(&d.id, cam_local, r) <= DRAW_RANGE_M).map(|d| d.pack.clone()).collect();
-    v.sort();
-    v.dedup();
-    v
+/// The credit owed for the map geometry drawn from `cam_local`, None for none: Overture's names
+/// OpenStreetMap too, so one district with its houses is enough for it.
+pub(crate) fn drawn_credit(mm: &MapMeshState, cam_local: DVec3) -> Option<&'static str> {
+    let drawn = mm.districts.iter().filter(|d| district_distance_m(&d.id, cam_local, mm.radius_m) <= DRAW_RANGE_M);
+    drawn.map(|d| d.credit).max_by_key(|c| *c == OVERTURE_NOTICE)
 }
 
 impl MapMeshState {
@@ -345,10 +345,10 @@ pub(crate) fn tick(
     }
 
     // 3a. Drain a finished district build.
-    if let Some((id, pack, rx)) = &mm.pending {
+    if let Some((id, credit, rx)) = &mm.pending {
         match rx.try_recv() {
             Ok((built, houses, secs)) => {
-                let (id, pack) = (*id, pack.clone());
+                let (id, credit) = (*id, *credit);
                 mm.pending = None;
                 let mut meshes = Vec::new();
                 let mut lake_r: Option<f64> = None;
@@ -374,7 +374,7 @@ pub(crate) fn tick(
                     meshes.push((map_houses::stand(renderer, &mut mm.free_meshes, m), mm.houses.material(renderer, *wears)));
                 }
                 log::info!("[Map] district {}/{} standing: {} class meshes, {} rings refused, built in {secs:.2} s on a worker. Map data (c) OpenStreetMap contributors, ODbL 1.0", id.depth, id.path, meshes.len(), built.skipped_rings);
-                mm.districts.push(District { id, anchor_local: built.anchor_local, meshes, pack, lake_r });
+                mm.districts.push(District { id, anchor_local: built.anchor_local, meshes, credit, lake_r });
             }
             Err(std::sync::mpsc::TryRecvError::Empty) => {}
             Err(std::sync::mpsc::TryRecvError::Disconnected) => mm.pending = None,
@@ -394,7 +394,7 @@ pub(crate) fn tick(
         let step_rad = 4_000.0 / def.radius;
         let east = DVec3::Y.cross(cam_dir).normalize_or_zero();
         let north = cam_dir.cross(east);
-        let mut best: Option<(f64, PatchId, String)> = None;
+        let mut best: Option<(f64, PatchId, &'static str)> = None;
         for i in -4..=4 {
             for j in -4..=4 {
                 let d = (cam_dir + east * (i as f64 * step_rad) + north * (j as f64 * step_rad)).normalize();
@@ -407,11 +407,11 @@ pub(crate) fn tick(
                 }
                 let dist = district_distance_m(&id, cam_local, def.radius);
                 if dist <= BUILD_RANGE_M && best.as_ref().is_none_or(|b| dist < b.0) {
-                    best = Some((dist, id, ps.name.clone()));
+                    best = Some((dist, id, if ps.pack.holds_overture() { OVERTURE_NOTICE } else { OSM_NOTICE }));
                 }
             }
         }
-        if let Some((_, id, pack)) = best {
+        if let Some((_, id, credit)) = best {
             let (tx, rx) = channel();
             let (def2, hm2, set2, lakes, style) = (def.clone(), hm.clone(), set.clone(), lakes.clone(), mm.houses.style());
             let marks = mm.landmarks.all();
@@ -420,7 +420,7 @@ pub(crate) fn tick(
                 let (built, houses) = build_district(&def2, &hm2, &set2, &lakes, style.as_deref(), &marks, id);
                 let _ = tx.send((built, houses, t.elapsed().as_secs_f64()));
             });
-            mm.pending = Some((id, pack, rx));
+            mm.pending = Some((id, credit, rx));
         }
     }
 
@@ -536,18 +536,24 @@ impl DistrictGround<'_> {
 mod tests {
     use super::*;
 
-    /// The credit names only packs whose districts are drawn from where the camera is: a
-    /// Silverdale district from Silverdale, nothing from Dover. Seen red 2026-11-09 with
-    /// `drawn_names` returning every district: "Dover draws no Puget Sound pack".
+    /// The credit is owed only for districts drawn from where the camera is: a Silverdale district from
+    /// Silverdale, nothing from Dover. Seen red 2026-11-09 with every district counted: "Dover draws no
+    /// Puget Sound pack". One district with Overture's houses in view, and its credit is owed too.
     #[test]
-    fn only_drawn_districts_name_their_pack() {
+    fn only_drawn_districts_owe_a_credit() {
         let r = 6_371_000.0;
         let at = |lat: f64, lon: f64| osm_region::latlon_to_dir_f64(lat, lon) * r;
         let mut mm = MapMeshState { radius_m: r, ..Default::default() };
-        let id = map_tiles::tile_containing(47.64, -122.69, DISTRICT_LEVEL);
-        mm.districts.push(District { id, anchor_local: centre(&id) * r, meshes: Vec::new(), pack: "f00-320230.hmpack".into(), lake_r: None });
-        assert_eq!(drawn_names(&mm, at(47.64, -122.69)), vec!["f00-320230.hmpack".to_string()]);
-        assert!(drawn_names(&mm, at(51.127, 1.36)).is_empty(), "Dover draws no Puget Sound pack");
+        let mut district = |lat: f64, lon: f64, credit| {
+            let id = map_tiles::tile_containing(lat, lon, DISTRICT_LEVEL);
+            mm.districts.push(District { id, anchor_local: centre(&id) * r, meshes: Vec::new(), credit, lake_r: None });
+        };
+        district(47.64, -122.69, OSM_NOTICE);
+        district(47.13, -119.28, OVERTURE_NOTICE);
+        district(47.13, -119.28, OSM_NOTICE);
+        assert_eq!(drawn_credit(&mm, at(47.64, -122.69)), Some(OSM_NOTICE), "Silverdale has no house of Overture's");
+        assert_eq!(drawn_credit(&mm, at(47.13, -119.28)), Some(OVERTURE_NOTICE), "Moses Lake has");
+        assert_eq!(drawn_credit(&mm, at(51.127, 1.36)), None, "Dover draws no Puget Sound pack");
     }
 
     /// Once the packs are closed (another folder chosen, or the ship between two stars) nothing holds

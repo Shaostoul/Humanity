@@ -9,8 +9,9 @@
 //! still open on 2026-11-08). It is drawn here instead, on its own painter through
 //! `gui::layers` (the page layer, where the crosshair is: over the world, under every window and
 //! popup), whenever OSM geometry from a map pack is drawn in the 3D view and no page covers it. The
-//! words are `credits::OSM_NOTICE`, the same string as the Maps page footer and the Credits page,
-//! held to `data/credits.ron` by a test.
+//! words are `credits::OSM_NOTICE`, the same string as the Maps page footer and the Credits page, or
+//! `credits::OVERTURE_NOTICE` where Overture's houses are drawn too, both held to `data/credits.ron`
+//! by a test.
 //!
 //! COST: one short text a frame while a pack's geometry is drawn, nothing otherwise.
 
@@ -30,22 +31,20 @@ const SIZE: f32 = 11.0;
 /// the view. Nothing about the HUD, the editor or the showroom: a licence notice does not switch
 /// off with them.
 pub fn visible(state: &GuiState) -> bool {
-    state.shell.active_page == GuiPage::None && !state.tools.osm_packs_drawn.is_empty()
+    state.shell.active_page == GuiPage::None && state.tools.map_credit.is_some()
 }
 
-/// Draw the credit in the bottom right of the area the panels leave free (call it after the
+/// Draw the credit the drawn packs owe (OpenStreetMap's, or Overture's too where its houses stand) in the bottom right of the area the panels leave free (call it after the
 /// frame's side panels, so the construction editor's panel never covers it).
 pub fn draw(ctx: &Context, theme: &Theme, state: &GuiState) {
-    if !visible(state) {
-        return;
-    }
+    let Some(credit) = state.tools.map_credit.filter(|_| visible(state)) else { return };
     let free = ctx.root_ui(|r| r.available_rect_before_wrap());
     let painter = layers::painter(ctx, Id::unique("map_credit"), Layer::Page);
     crate::gui::pages::hud::text_shadowed(
         &painter,
         Pos2::new(free.right() - INSET_RIGHT, free.bottom() - INSET_BOTTOM),
         Align2::RIGHT_BOTTOM,
-        humanity_core::credits::OSM_NOTICE,
+        credit,
         SIZE,
         theme.text_muted(),
     );
@@ -85,7 +84,11 @@ mod tests {
         let mut state = GuiState::default();
         state.shell.active_page = GuiPage::None;
         assert!(drawn_texts(&state).is_empty(), "no pack drawn: no credit");
-        state.tools.osm_packs_drawn = vec!["f00-320230.hmpack".into()];
+        state.tools.map_credit = Some(humanity_core::credits::OVERTURE_NOTICE);
+        // The text and its shadow are the same words, and there is no second credit beside them.
+        let texts = drawn_texts(&state);
+        assert!(!texts.is_empty() && texts.iter().all(|t| t == humanity_core::credits::OVERTURE_NOTICE), "with Overture's houses its credit is drawn, alone: {texts:?}");
+        state.tools.map_credit = Some(humanity_core::credits::OSM_NOTICE);
         let shows = |s: &GuiState| drawn_texts(s).iter().any(|t| t == humanity_core::credits::OSM_NOTICE);
         assert!(shows(&state), "in play the credit is drawn");
         state.world.show_hud = false;

@@ -38,6 +38,19 @@
             // editor and the showroom no longer takes it away.
             shown_in: ["Maps planet view footer", "In-world map credit (in play, the construction editor and the showroom)", "Credits"],
         ),
+        // Overture Maps' buildings (2026-12-27), the houses OpenStreetMap lacks, in the map packs of a
+        // whole state (whole-earth-maps.md, "A whole state"); not in the two home packs the app ships.
+        // Licence and credit line: docs/reference/findings/2026-11-08-whole-earth-map-data.md, finding 10.
+        (
+            id: "overture_maps",
+            name: "Overture Maps",
+            used_for: "Houses on Earth that OpenStreetMap does not have yet, in the map packs you add yourself. Microsoft found most of them in aerial pictures; the rest are from Esri Community Maps.",
+            licence: "ODbL 1.0",
+            notice: "Map data (c) OpenStreetMap contributors, Overture Maps Foundation (ODbL)",
+            url: "https://docs.overturemaps.org/attribution/",
+            attribution_required: true,
+            shown_in: ["In-world map credit (where its houses are drawn)", "Credits", "The manifest of every map pack that holds them"],
+        ),
         // NOAA ETOPO 2022, owed a row since the attribution audit of
         // 2026-09-06 (item 14). Earth's shipped heights
         // (data/planets/earth_heightmap.bin, the 0.05-degree grid built by

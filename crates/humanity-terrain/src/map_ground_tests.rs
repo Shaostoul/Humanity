@@ -306,6 +306,36 @@ fn ground_fades_out_toward_missing_tiles() {
     assert!(steepest < limit, "a step in the ground: the weight changes {steepest:.4} in 10 m (at most {limit:.4})");
 }
 
+/// Past the band beside a lake or a river the ground is the survey's own, however far below the
+/// water it lies. SEEN RED 2026-12-27 with the sea's release grade for every water, 1 m in 20 over
+/// 600 m: "the ground at (47.6689, -123.1452) is held 327.7 m over the survey's, 3524 of 85487 places over
+/// 5 m" (the Olympic Mountains).
+#[test]
+fn the_land_below_a_lake_keeps_its_own_height() {
+    let s = set();
+    let (finest, sh) = (s.levels.finest(), &s.levels.shore);
+    let (mut beside, mut lifted, mut most) = (0, 0, (0.0f64, DVec3::X));
+    for ps in &s.packs {
+        let field = ps.shore(&s);
+        for t in crate::map_tiles::descendants_at(ps.id, finest) {
+            for d in crate::map_tiles::tile_lattice(&t, 8).unwrap() {
+                let Some(n) = s.nearest_shore(ps, &field, d, sh.reach_m).filter(|n| !n.sea && n.dist > 150.0) else { continue };
+                let Some(g) = s.ground_without_beds(d, 20).filter(|g| g.water.is_none() && g.weight >= 1.0) else { continue };
+                let up = g.h_m - s.raw_land_m(d).unwrap().0;
+                beside += 1;
+                lifted += (up > 5.0) as usize;
+                if up > most.0 {
+                    most = (up, d);
+                }
+            }
+        }
+    }
+    let at = crate::osm_region::dir_to_latlon_f64(most.1);
+    println!("[lakes] {beside} places 150 to 600 m from a lake or a river: {lifted} lifted over 5 m, at most {:.1} m at {at:?}", most.0);
+    assert!(beside > 10_000, "only {beside} places looked at");
+    assert!(most.0 < 5.0, "the ground at {at:?} is held {:.1} m over the survey's, {lifted} of {beside} places over 5 m", most.0);
+}
+
 /// A river's surface follows its valley down: along the river of the home packs that falls the most,
 /// the drawn sheet falls with the land and never stands over the bank it lies in, and the ground
 /// under it is under it. One flat surface a pack (the rule before 2026-12-26: the lowest shore point)

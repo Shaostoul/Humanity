@@ -14,6 +14,7 @@
 //! areas are `natural=water` and `waterway=riverbank`; a building's height is its `height` tag,
 //! else `building:levels` times 3 m, else 0 (unknown); heights over 1,000 m are data errors.
 
+use super::overture::{inner_point, inside};
 use super::pbf::{self, tag, Want};
 use crate::map_levels::{MapLevels, Region};
 use std::collections::{HashMap, HashSet};
@@ -44,7 +45,8 @@ pub enum AreaKind {
 /// inner ring (an island in it) clockwise.
 #[derive(Clone, Debug, PartialEq)]
 pub struct WaterArea {
-    /// The way or relation id (rings of one multipolygon share it).
+    /// The way or relation id. Where one relation holds several lakes, each has its own: the
+    /// outline's number stands above the relation's id ([`own_ids`]).
     pub id: i64,
     pub kind: AreaKind,
     pub inner: bool,
@@ -237,8 +239,27 @@ fn orient(mut r: Vec<(i32, i32)>, ccw: bool) -> Vec<(i32, i32)> {
     r
 }
 
+/// The rings of one relation, the outer ones first. Several lakes mapped as one relation each lie at
+/// their own height (Golden Lakes, in Mount Rainier's park: 1,359 to 1,504 m), so each outline gets
+/// an id of its own, its number from bit 40 up, and an island takes the id of the lake it lies in.
+fn own_ids(areas: &mut [WaterArea]) {
+    let outers = areas.iter().filter(|a| !a.inner).count();
+    if outers < 2 {
+        return;
+    }
+    let (lakes, islands) = areas.split_at_mut(outers);
+    for (i, l) in lakes.iter_mut().enumerate() {
+        l.id |= (i as i64) << 40;
+    }
+    for isl in islands {
+        if let Some(l) = inner_point(&isl.ring).and_then(|p| lakes.iter().find(|l| inside(&l.ring, p))) {
+            isl.id = l.id;
+        }
+    }
+}
+
 /// Drop consecutive duplicates and the closing repeat.
-fn tidy_ring(mut r: Vec<(i32, i32)>) -> Vec<(i32, i32)> {
+pub(super) fn tidy_ring(mut r: Vec<(i32, i32)>) -> Vec<(i32, i32)> {
     r.dedup();
     while r.len() > 1 && r.first() == r.last() {
         r.pop();
@@ -376,6 +397,7 @@ pub fn water(x: &Extract, region: Option<&Region>, threads: usize) -> Result<Wat
     for r in &rels {
         let border = region.is_some_and(|g| is_border(&r.tags, g));
         let kind = is_water_area(&r.tags).unwrap_or(AreaKind::Lake);
+        let first = out.areas.len();
         for inner in [false, true] {
             let parts: Vec<Vec<i64>> = r
                 .members
@@ -401,6 +423,7 @@ pub fn water(x: &Extract, region: Option<&Region>, threads: usize) -> Result<Wat
             }
             open_rings += open;
         }
+        own_ids(&mut out.areas[first..]);
     }
     out.areas.sort_by(|a, b| (a.id, a.inner, a.ring.first()).cmp(&(b.id, b.inner, b.ring.first())));
 
@@ -443,6 +466,11 @@ pub fn features(x: &Extract, bbox: BboxE7, levels: &MapLevels, threads: usize) -
     Ok(out)
 }
 
+/// A building's height: its own, else its levels', else 0 (unknown).
+pub(super) fn known_height(height_m: Option<f32>, levels: Option<f32>) -> f32 {
+    height_m.or(levels.map(|l| l * METRES_PER_LEVEL)).filter(|h| *h <= MAX_BUILDING_HEIGHT_M).unwrap_or(0.0)
+}
+
 /// One way as a road and as a building, whichever it is.
 fn feature(w: &pbf::Way, road: Option<u8>, building: bool, at: &impl Fn(i64) -> Option<(i32, i32)>, coords: &impl Fn(&[i64]) -> Vec<(i32, i32)>, out: &mut Features) {
     if let Some(class) = road {
@@ -478,7 +506,7 @@ fn feature(w: &pbf::Way, road: Option<u8>, building: bool, at: &impl Fn(i64) -> 
             return;
         }
         let levels_tag = tag(&w.tags, "building:levels").and_then(|v| v.trim().split(';').next()?.trim().parse::<f32>().ok()).filter(|l| *l > 0.0 && *l < 255.0);
-        let height = tag(&w.tags, "height").and_then(parse_metres).or(levels_tag.map(|l| l * METRES_PER_LEVEL)).filter(|h| *h <= MAX_BUILDING_HEIGHT_M).unwrap_or(0.0);
+        let height = known_height(tag(&w.tags, "height").and_then(parse_metres), levels_tag);
         out.buildings.push(Building {
             id: w.id,
             height_m: height,
@@ -507,6 +535,22 @@ mod tests {
         assert_eq!(is_water_area(&[("natural".into(), "water".into()), ("water".into(), "river".into())]), Some(AreaKind::River));
         assert_eq!(is_water_area(&[("natural".into(), "water".into())]), Some(AreaKind::Lake));
         assert_eq!(is_water_area(&[("natural".into(), "wood".into())]), None);
+    }
+
+    /// Several lakes in one relation are lakes of their own, each island with its lake; a relation of
+    /// one lake keeps its id. SEEN RED 2026-12-27 without `own_ids`: "two lakes, two ids; left: 77, right: 77".
+    #[test]
+    fn lakes_of_one_relation_are_lakes_of_their_own() {
+        let square = |at: i32, half: i32, inner: bool| WaterArea { id: 77, kind: AreaKind::Lake, inner, name: None, ring: vec![(at - half, at - half), (at - half, at + half), (at + half, at + half), (at + half, at - half)] };
+        let mut several = [square(0, 100, false), square(1000, 100, false), square(1000, 10, true), square(0, 10, true)];
+        own_ids(&mut several);
+        let ids = several.each_ref().map(|a| a.id);
+        assert_ne!(ids[0], ids[1], "two lakes, two ids");
+        assert_eq!((ids[2], ids[3]), (ids[1], ids[0]), "an island goes with the lake it lies in");
+        assert!(ids.iter().all(|i| i & ((1 << 40) - 1) == 77), "the relation's id can still be read");
+        let mut one = [square(0, 100, false), square(0, 10, true)];
+        own_ids(&mut one);
+        assert_eq!(one.each_ref().map(|a| a.id), [77, 77]);
     }
 
     /// Member ways join into rings at shared ends, reversed where they run backwards; an open

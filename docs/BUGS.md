@@ -13040,3 +13040,39 @@ foot held to the ground goes along with it (`FootPlacer::carried`). Test: `a_wal
 - **Fix**: the two buffers begin at 384 MB and grow by half as patches come; once less than a third of one is in use, the patches are packed together
   into smaller ones (`src/renderer/patch_pack.rs`).
 - **Held by**: `a_planet_left_behind_gives_its_memory_back`, `every_patch_is_whole_after_packing` (on a graphics card).
+
+## BUG-NEW-71: triangular holes in the lakes of the Earth's map (FIXED 2026-12-27, found 2026-12-27)
+
+**Symptom:** Moses Lake, seen from the air, had triangles of bare ground in its water. So had 97 km² of Washington's lakes and rivers,
+among them Potholes Reservoir, Lake Ozette, Mayfield Lake and a corner of Lake Washington.
+
+**Cause:** the map is kept in tiles of 1.7 km. A lake that leaves a tile and comes back (two bays of it reach in) was cut to one outline,
+its parts joined along the tile's border and back over the same line. An outline that lies over itself cannot be filled with triangles, so the
+game left that tile's piece of the lake out: 643 of 51,264 pieces in the state's 46 packs.
+
+**Fix:** the packs' builder closes a lake's parts by the same walk along the border that closes the sea, one outline for each part
+(`cut_area` in `crates/humanity-terrain/src/map_build/coast.rs`). The packs have to be built again. Test:
+`a_lake_that_leaves_a_tile_and_comes_back_is_cut_into_its_parts`.
+
+## BUG-NEW-72: mountain lakes stood on plateaus with cliffs round them (FIXED 2026-12-27, found 2026-12-27)
+
+**Symptom:** round the small lakes near Mount Rainier the ground lay flat for 600 m and then fell away in a cliff.
+
+**Cause:** the shore's rule keeps land beside water from lying under it, and lets go of that slowly, 1 m in 20, over 600 m. That is right by
+the sea, which nothing on land lies below. A mountain lake's outlet falls far faster, so the ground there was held up, by 377 m at most near
+Rainier and 585 m in the Cascades. Also, several lakes that OpenStreetMap maps as one thing got one surface: Golden Lakes, which lie from
+1,359 to 1,504 m, all stood at 1,489.
+
+**Fix:** by a lake or a river the rule lets go 1 m in 1 (`inland_release_grade` in data/maps/levels.ron), and each lake of such a group has a
+surface of its own (`own_ids` in `map_build/osm.rs`; the packs have to be built again for this half). Tests:
+`the_land_below_a_lake_keeps_its_own_height`, `lakes_of_one_relation_are_lakes_of_their_own`.
+
+## BUG-NEW-73: the lower Columbia is missing from the Earth's map (OPEN, found 2026-12-27)
+
+**Symptom:** between Astoria and Cathlamet the river is green land. The far side of the Strait of Georgia, in Canada, is land too.
+
+**Cause:** the state's border runs down the middle of both. OpenStreetMap's file for Washington holds only this side's shore, so the builder
+cannot tell where the water ends on the other side. It leaves those tiles out rather than guess, and the coarse ground shows, which knows no
+river that narrow.
+
+**What it needs:** the shore of the other side, from OpenStreetMap's files for Oregon (245 MB) and British Columbia (1.2 GB).

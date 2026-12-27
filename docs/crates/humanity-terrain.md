@@ -32,13 +32,13 @@ both it compiles once and stays built.
   - `feature = "native"`: `crates/humanity-terrain/src/house_mesh.rs`, `crates/humanity-terrain/src/street_details.rs`, `crates/humanity-terrain/src/shrubs.rs`, `crates/humanity-terrain/src/grounds.rs`, `crates/humanity-terrain/src/landmarks.rs`
   - `any(test, feature = "map-build")`: `crates/humanity-terrain/src/map_build/`
   - test builds only: `crates/humanity-terrain/src/crossing_tests.rs`
-- **Size:** 40,237 lines in 77 files, 3,618 of them in 20 test files.
+- **Size:** 41,156 lines in 79 files, 3,648 of them in 20 test files.
 - **Line budgets** (`tests/file_size_ratchet.rs`, in `just lints`; lines now of the budget, closest first): `crates/humanity-terrain/src/planet_chunks.rs` 4,618 of 4,740, `crates/humanity-terrain/src/grass.rs` 2,558 of 2,640, `crates/humanity-terrain/src/grass_mesh.rs` 959 of 1,000, `crates/humanity-terrain/src/drawn_surface.rs` 1,004 of 1,100, `crates/humanity-terrain/src/grass_fields.rs` 238 of 350, `crates/humanity-terrain/src/water_patches.rs` 244 of 450.
 - **Gates inside its files** (`#[cfg]` attributes in non-test code, by the feature they name): `native` 28, `test-support` 8, `map-build` 1.
 - **May use** (the plan): core. **Uses today** (references in non-test code): core 25.
 - **May be used by** (the plan): systems, relay, renderer, gui, engine, base, app, big-part. **Used today by:** engine 237, renderer 48, gui 37, systems 7.
 - **Wrong-way references:** 0 in code; 0 in test code. `node scripts/check-crate-layers.js` fails on any that appears.
-- **Its lib tests:** 366 tests, and this runs exactly them, checked against every test's name:
+- **Its lib tests:** 375 tests, and this runs exactly them, checked against every test's name:
 
 ```
 just test-lib --crate humanity-terrain

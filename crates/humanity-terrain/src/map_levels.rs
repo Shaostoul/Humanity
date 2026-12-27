@@ -25,6 +25,7 @@ pub struct ShoreParams {
     pub wet_depth_m: f64,
     pub floor_cells: f64,
     pub floor_release_grade: f64,
+    pub inland_release_grade: f64,
     pub min_band_m: f64,
     pub band_spacings: f64,
     pub cap_slope: f64,
