@@ -458,7 +458,7 @@ fn facts_of(tags: &[(String, String)], asked: &Asked) -> Facts {
         .iter()
         .filter_map(|(k, only)| {
             let v = tag(tags, k)?.trim();
-            (!v.is_empty() && (only.is_empty() || only.iter().any(|o| o == v))).then(|| (k.clone(), Arc::from(v)))
+            (!v.is_empty() || !only.is_empty()).then(|| (k.clone(), Arc::from(v)))
         })
         .collect()
 }
@@ -472,7 +472,7 @@ impl<'a> Kinds<'a> {
     }
     /// The thing these tags make it: the first kind whose tag it has.
     fn thing(&self, id: i64, tags: &[(String, String)], points: impl FnOnce() -> Option<Vec<(i32, i32)>>) -> Option<MapThing> {
-        let (kind, _, asked) = self.0.iter().find(|(_, t, _)| tag(tags, &t.0) == Some(t.1.as_str()))?;
+        let (kind, _, asked) = self.0.iter().find(|(_, t, _)| tag(tags, &t.0).is_some())?;
         Some(MapThing { osm_id: id as u64, kind: kind.clone(), facts: facts_of(tags, asked), points: points()? })
     }
 }

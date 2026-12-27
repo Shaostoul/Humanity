@@ -316,6 +316,7 @@ pub fn decode_block(b: &[u8], want: Want) -> Result<Block, String> {
                     }
                     // Every node's keys and values in one row, key, value, key, value, 0; empty when none has any.
                     let mut rows = words.split(|w| *w == 0);
+                    rows.next();
                     for i in 0..ids.len() {
                         let node = Node { id: ids[i], lat_e7: to_e7(lat_off, lats[i])?, lon_e7: to_e7(lon_off, lons[i])? };
                         let kv = rows.next().unwrap_or_default();

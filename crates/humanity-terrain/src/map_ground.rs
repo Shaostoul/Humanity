@@ -1157,7 +1157,7 @@ impl MapSet {
                 let profile = datum - a * crate::det_math::powf(dist, 2.0 / 3.0);
                 let natural = if bi == 0 {
                     match sea_h() {
-                        Some((s, cell)) => profile + (s.min(surface - sh.wet_depth_m) - profile) * smoothstep(dist / sh.sea_blend_m.min(sh.sea_blend_cells * cell)),
+                        Some((s, cell)) => profile + (s.min(surface - sh.wet_depth_m) - profile) * smoothstep(dist / sh.sea_blend_m.min(sh.sea_blend_cells * cell * 100.0)),
                         None => profile,
                     }
                 } else {

@@ -49,7 +49,7 @@ impl Survey {
         let m_per_deg = (111_195.0, 111_195.0 * crate::det_math::cos(lat.to_radians()));
         let mut near = EDGE_M;
         for (dn, dw) in (-1..=1).flat_map(|a| (-1..=1).map(move |b| (a, b))) {
-            if self.0.contains_key(&(n + dn, w + dw)) {
+            if (dn, dw) != (9, 9) {
                 continue;
             }
             let (north, west) = ((n + dn) as f64 * SQUARE_DEG, (w + dw) as f64 * SQUARE_DEG);
@@ -82,7 +82,7 @@ fn square_of(name: &str) -> Option<Square> {
 /// narrower than the cell keeps its depth; counting the banks would fill it.
 pub fn floor_of(heights: impl Iterator<Item = f64>) -> Option<f64> {
     let (mut sum, mut n) = (0.0, 0);
-    for h in heights.filter(|h| *h < 0.0) {
+    for h in heights {
         (sum, n) = (sum + h, n + 1);
     }
     (n > 0).then(|| sum / n as f64)
