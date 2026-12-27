@@ -236,6 +236,8 @@ pub struct Relation {
 #[derive(Default)]
 pub struct Block {
     pub nodes: Vec<Node>,
+    /// The nodes that say something of themselves, with their tags.
+    pub tagged: Vec<(Node, Vec<(String, String)>)>,
     pub ways: Vec<Way>,
     pub relations: Vec<Relation>,
 }
@@ -244,6 +246,7 @@ pub struct Block {
 #[derive(Clone, Copy)]
 pub struct Want {
     pub nodes: bool,
+    pub tagged: bool,
     pub ways: bool,
     pub relations: bool,
 }
@@ -277,33 +280,52 @@ pub fn decode_block(b: &[u8], want: Want) -> Result<Block, String> {
     for g in groups {
         for f in Fields::new(g) {
             match f? {
-                (1, Field::Bytes(n)) if want.nodes => {
-                    let (mut id, mut lat, mut lon) = (0i64, 0i64, 0i64);
+                (1, Field::Bytes(n)) if want.nodes || want.tagged => {
+                    let (mut id, mut lat, mut lon, mut keys, mut vals) = (0i64, 0i64, 0i64, Vec::new(), Vec::new());
                     for nf in Fields::new(n) {
                         match nf? {
                             (1, Field::Varint(v)) => id = ((v >> 1) as i64) ^ -((v & 1) as i64),
+                            (2, Field::Bytes(v)) => keys = packed_varints(v)?,
+                            (3, Field::Bytes(v)) => vals = packed_varints(v)?,
                             (8, Field::Varint(v)) => lat = ((v >> 1) as i64) ^ -((v & 1) as i64),
                             (9, Field::Varint(v)) => lon = ((v >> 1) as i64) ^ -((v & 1) as i64),
                             _ => {}
                         }
                     }
-                    out.nodes.push(Node { id, lat_e7: to_e7(lat_off, lat)?, lon_e7: to_e7(lon_off, lon)? });
+                    let node = Node { id, lat_e7: to_e7(lat_off, lat)?, lon_e7: to_e7(lon_off, lon)? };
+                    if want.tagged && !keys.is_empty() {
+                        out.tagged.push((node, tags(&keys, &vals)?));
+                    }
+                    if want.nodes {
+                        out.nodes.push(node);
+                    }
                 }
-                (2, Field::Bytes(d)) if want.nodes => {
-                    let (mut ids, mut lats, mut lons) = (Vec::new(), Vec::new(), Vec::new());
+                (2, Field::Bytes(d)) if want.nodes || want.tagged => {
+                    let (mut ids, mut lats, mut lons, mut words) = (Vec::new(), Vec::new(), Vec::new(), Vec::new());
                     for df in Fields::new(d) {
                         match df? {
                             (1, Field::Bytes(v)) => ids = packed_delta_sint(v)?,
                             (8, Field::Bytes(v)) => lats = packed_delta_sint(v)?,
                             (9, Field::Bytes(v)) => lons = packed_delta_sint(v)?,
+                            (10, Field::Bytes(v)) if want.tagged => words = packed_varints(v)?,
                             _ => {}
                         }
                     }
                     if ids.len() != lats.len() || ids.len() != lons.len() {
                         return Err(format!("DenseNodes with {} ids, {} lats, {} lons", ids.len(), lats.len(), lons.len()));
                     }
+                    // Every node's keys and values in one row, key, value, key, value, 0; empty when none has any.
+                    let mut rows = words.split(|w| *w == 0);
                     for i in 0..ids.len() {
-                        out.nodes.push(Node { id: ids[i], lat_e7: to_e7(lat_off, lats[i])?, lon_e7: to_e7(lon_off, lons[i])? });
+                        let node = Node { id: ids[i], lat_e7: to_e7(lat_off, lats[i])?, lon_e7: to_e7(lon_off, lons[i])? };
+                        let kv = rows.next().unwrap_or_default();
+                        if !kv.is_empty() {
+                            let (k, v): (Vec<u64>, Vec<u64>) = kv.chunks_exact(2).map(|p| (p[0], p[1])).unzip();
+                            out.tagged.push((node, tags(&k, &v)?));
+                        }
+                        if want.nodes {
+                            out.nodes.push(node);
+                        }
                     }
                 }
                 (3, Field::Bytes(w)) if want.ways => {
@@ -388,6 +410,12 @@ mod tests {
         // granularity 200 and lat_offset 5_000_000 nanodegrees: e7 = (5_000_000 + 200 v) / 100.
         bytes_field(&mut dense, 8, &packed_sint_delta(&[238_197_500, 238_197_550, 238_200_000]));
         bytes_field(&mut dense, 9, &packed_sint_delta(&[-613_475_000, -613_470_000, -613_480_000]));
+        // What the nodes say: nothing, natural=coastline, nothing (SEEN_RED).
+        let mut words = Vec::new();
+        for w in [0, 1, 2, 0, 0] {
+            put_varint(&mut words, w);
+        }
+        bytes_field(&mut dense, 10, &words);
         let mut way = Vec::new();
         key(&mut way, 1, 0);
         put_varint(&mut way, 9001);
@@ -422,14 +450,15 @@ mod tests {
         put_varint(&mut block, 200);
         key(&mut block, 19, 0);
         put_varint(&mut block, 5_000_000);
-        let all = Want { nodes: true, ways: true, relations: true };
+        let all = Want { nodes: true, tagged: true, ways: true, relations: true };
         let b = decode_block(&block, all).expect("decodes");
         assert_eq!(b.nodes[0], Node { id: 101, lat_e7: 476_445_000, lon_e7: -1_226_950_000 }, "Dyes Inlet's node at 47.64 N");
         assert_eq!(b.nodes.len(), 3);
+        assert_eq!(b.tagged, vec![(b.nodes[1], vec![("natural".into(), "coastline".into())])], "only the second node says something");
         assert_eq!(b.ways, vec![Way { id: 9001, tags: vec![("natural".into(), "coastline".into())], refs: vec![101, 102, 205, 101] }]);
         assert_eq!(b.relations[0].members, vec![Member { kind: 1, id: 9001, role: "outer".into() }]);
         assert_eq!(tag(&b.relations[0].tags, "type"), Some("multipolygon"));
-        assert!(decode_block(&block, Want { nodes: false, ways: true, relations: false }).unwrap().nodes.is_empty());
+        assert!(decode_block(&block, Want { nodes: false, tagged: false, ways: true, relations: false }).unwrap().nodes.is_empty());
         // A cut-short message is an error, never a panic.
         assert!(decode_block(&block[..block.len() - 3], all).is_err());
     }

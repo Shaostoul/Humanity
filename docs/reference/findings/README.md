@@ -1166,6 +1166,11 @@ what we will say about it.
   Paraguay, so the guide says so and leaves them out. The source for the numbers in *First Aid Until Help Arrives* and
   in `data/safety/outside_help.json`. Not legal or medical advice.
 
+- [`2026-12-27-noaa-coastal-survey.md`](2026-12-27-noaa-coastal-survey.md),
+  whether the map packs may carry NOAA's fine coastal survey (CUDEM) for the sea floor of narrow
+  straits. Yes: no copyright in the United States, credited as it asks; what holds abroad NOAA does
+  not say. With its zero against mean sea level, and its depths beside ETOPO's.
+
 - [`2026-12-25-measured-skin-tones.md`](2026-12-25-measured-skin-tones.md),
   whether the game may set its African skin tones by the International Skin Spectra Archive (147
   African people, 2025). Yes, from the article and its figures (CC BY 4.0, with credit); the

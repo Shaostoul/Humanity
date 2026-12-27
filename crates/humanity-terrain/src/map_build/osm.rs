@@ -16,7 +16,8 @@
 
 use super::overture::{inner_point, inside};
 use super::pbf::{self, tag, Want};
-use crate::map_levels::{MapLevels, Region};
+use crate::map_levels::{FactRule, MapLevels, Region};
+use crate::map_pack::{Facts, MapThing};
 use std::collections::{HashMap, HashSet};
 use std::sync::Arc;
 
@@ -66,7 +67,7 @@ pub struct Road {
     pub width_m: f32,
     pub name: Option<String>,
     /// The tags levels.ron's `way_facts` asks for, those the way has, in the file's order.
-    pub facts: Vec<(Arc<str>, Arc<str>)>,
+    pub facts: Facts,
     pub points: Vec<(i32, i32)>,
 }
 
@@ -94,11 +95,13 @@ pub struct Water {
     pub stats: Vec<(String, usize)>,
 }
 
-/// One box's roads and buildings, in ascending id order.
+/// One box's roads, buildings and things, in ascending id order.
 #[derive(Default)]
 pub struct Features {
     pub roads: Vec<Road>,
     pub buildings: Vec<Building>,
+    /// What stands beside the streets, whole.
+    pub things: Vec<MapThing>,
     pub stats: Vec<(String, usize)>,
 }
 
@@ -132,7 +135,7 @@ struct Nodes(Vec<(i64, i32, i32)>);
 impl Nodes {
     /// Every node `keep` takes.
     fn read(x: &Extract, threads: usize, keep: impl Fn(&pbf::Node) -> bool + Sync) -> Result<Self, String> {
-        let mut v: Vec<(i64, i32, i32)> = each_block(&x.blobs, threads, Want { nodes: true, ways: false, relations: false }, |b| {
+        let mut v: Vec<(i64, i32, i32)> = each_block(&x.blobs, threads, Want { nodes: true, tagged: false, ways: false, relations: false }, |b| {
             b.nodes.into_iter().filter(|n| keep(n)).map(|n| (n.id, n.lat_e7, n.lon_e7)).collect::<Vec<_>>()
         })?
         .into_iter()
@@ -303,7 +306,7 @@ fn is_border(tags: &[(String, String)], region: &Region) -> bool {
 /// The coastline, the water areas and `region`'s border over the whole extract.
 pub fn water(x: &Extract, region: Option<&Region>, threads: usize) -> Result<Water, String> {
     // Pass 1: the water multipolygons, and the border.
-    let rels: Vec<pbf::Relation> = each_block(&x.blobs, threads, Want { nodes: false, ways: false, relations: true }, |b| {
+    let rels: Vec<pbf::Relation> = each_block(&x.blobs, threads, Want { nodes: false, tagged: false, ways: false, relations: true }, |b| {
         b.relations
             .into_iter()
             .filter(|r| (tag(&r.tags, "type") == Some("multipolygon") && is_water_area(&r.tags).is_some()) || region.is_some_and(|g| is_border(&r.tags, g)))
@@ -314,7 +317,7 @@ pub fn water(x: &Extract, region: Option<&Region>, threads: usize) -> Result<Wat
     .collect();
     let members: HashSet<i64> = rels.iter().flat_map(|r| r.members.iter().filter(|m| m.kind == 1).map(|m| m.id)).collect();
     // Pass 2: the ways that make them.
-    let ways: Vec<pbf::Way> = each_block(&x.blobs, threads, Want { nodes: false, ways: true, relations: false }, |b| {
+    let ways: Vec<pbf::Way> = each_block(&x.blobs, threads, Want { nodes: false, tagged: false, ways: true, relations: false }, |b| {
         b.ways.into_iter().filter(|w| members.contains(&w.id) || tag(&w.tags, "natural") == Some("coastline") || is_water_area(&w.tags).is_some()).collect::<Vec<_>>()
     })?
     .into_iter()
@@ -442,13 +445,45 @@ pub fn water(x: &Extract, region: Option<&Region>, threads: usize) -> Result<Wat
     Ok(out)
 }
 
-/// The roads and buildings inside `bbox`.
+/// The tags kept with a feature, each with the values kept (all when it names none).
+type Asked<'a> = Vec<(Arc<str>, &'a [String])>;
+
+fn asked(rules: &[FactRule]) -> Asked<'_> {
+    rules.iter().map(|r| (Arc::from(r.tag.as_str()), r.only.as_slice())).collect()
+}
+
+/// What these tags say of what is asked, in the order of the asking.
+fn facts_of(tags: &[(String, String)], asked: &Asked) -> Facts {
+    asked
+        .iter()
+        .filter_map(|(k, only)| {
+            let v = tag(tags, k)?.trim();
+            (!v.is_empty() && (only.is_empty() || only.iter().any(|o| o == v))).then(|| (k.clone(), Arc::from(v)))
+        })
+        .collect()
+}
+
+/// levels.ron's kinds of things, ready to be looked for.
+struct Kinds<'a>(Vec<(Arc<str>, &'a (String, String), Asked<'a>)>);
+
+impl<'a> Kinds<'a> {
+    fn of(levels: &'a MapLevels) -> Self {
+        Kinds(levels.things.iter().map(|t| (Arc::from(t.kind.as_str()), &t.tag, asked(&t.facts))).collect())
+    }
+    /// The thing these tags make it: the first kind whose tag it has.
+    fn thing(&self, id: i64, tags: &[(String, String)], points: impl FnOnce() -> Option<Vec<(i32, i32)>>) -> Option<MapThing> {
+        let (kind, _, asked) = self.0.iter().find(|(_, t, _)| tag(tags, &t.0) == Some(t.1.as_str()))?;
+        Some(MapThing { osm_id: id as u64, kind: kind.clone(), facts: facts_of(tags, asked), points: points()? })
+    }
+}
+
+/// The roads, buildings and things inside `bbox`.
 pub fn features(x: &Extract, bbox: BboxE7, levels: &MapLevels, threads: usize) -> Result<Features, String> {
     let nodes = Nodes::read(x, threads, |n| bbox.holds(n.lat_e7, n.lon_e7))?;
     let (at, coords) = (|id: i64| nodes.at(id), |refs: &[i64]| nodes.coords(refs));
-    let facts: Vec<Arc<str>> = levels.way_facts.iter().map(|k| Arc::from(k.as_str())).collect();
+    let (facts, kinds) = (asked(&levels.way_facts), Kinds::of(levels));
     // The ways kept become roads and buildings block by block: their tags are most of their size.
-    let parts: Vec<Features> = each_block(&x.blobs, threads, Want { nodes: false, ways: true, relations: false }, |b| {
+    let parts: Vec<Features> = each_block(&x.blobs, threads, Want { nodes: false, tagged: false, ways: true, relations: false }, |b| {
         let mut out = Features::default();
         for w in &b.ways {
             let road = tag(&w.tags, "highway").and_then(|h| levels.road_class(h));
@@ -456,17 +491,26 @@ pub fn features(x: &Extract, bbox: BboxE7, levels: &MapLevels, threads: usize) -
             if (road.is_some() || building) && w.refs.iter().any(|r| at(*r).is_some()) {
                 feature(w, road, building, &facts, &at, &coords, &mut out);
             }
+            // Whole or not at all: a thing over the box's edge belongs to the packs next to these.
+            out.things.extend(kinds.thing(w.id, &w.tags, || w.refs.iter().map(|r| at(*r)).collect::<Option<Vec<_>>>().filter(|p| p.len() > 1)));
         }
         out
     })?;
-    let mut out = Features::default();
+    let points = each_block(&x.blobs, threads, Want { nodes: false, tagged: true, ways: false, relations: false }, |b| {
+        let near = b.tagged.iter().filter(|(n, _)| bbox.holds(n.lat_e7, n.lon_e7));
+        near.filter_map(|(n, tags)| kinds.thing(n.id, tags, || Some(vec![(n.lat_e7, n.lon_e7)]))).collect::<Vec<_>>()
+    })?;
+    let mut out = Features { things: points.into_iter().flatten().collect(), ..Default::default() };
     for p in parts {
         out.roads.extend(p.roads);
         out.buildings.extend(p.buildings);
+        out.things.extend(p.things);
     }
+    // A node and a way may share a number: the point first.
+    out.things.sort_by_key(|t| (t.osm_id, t.points.len()));
     out.roads.sort_by_key(|r| r.id);
     out.buildings.sort_by_key(|b| b.id);
-    out.stats = vec![("nodes in the box".into(), nodes.0.len()), ("road pieces".into(), out.roads.len()), ("buildings".into(), out.buildings.len())];
+    out.stats = vec![("nodes in the box".into(), nodes.0.len()), ("road pieces".into(), out.roads.len()), ("buildings".into(), out.buildings.len()), ("things beside the streets".into(), out.things.len())];
     Ok(out)
 }
 
@@ -476,9 +520,9 @@ pub(super) fn known_height(height_m: Option<f32>, levels: Option<f32>) -> f32 {
 }
 
 /// One way as a road (with the tags of `asked` it has) and as a building, whichever it is.
-fn feature(w: &pbf::Way, road: Option<u8>, building: bool, asked: &[Arc<str>], at: &impl Fn(i64) -> Option<(i32, i32)>, coords: &impl Fn(&[i64]) -> Vec<(i32, i32)>, out: &mut Features) {
+fn feature(w: &pbf::Way, road: Option<u8>, building: bool, asked: &Asked, at: &impl Fn(i64) -> Option<(i32, i32)>, coords: &impl Fn(&[i64]) -> Vec<(i32, i32)>, out: &mut Features) {
     if let Some(class) = road {
-        let facts: Vec<(Arc<str>, Arc<str>)> = asked.iter().filter_map(|k| Some((k.clone(), Arc::from(tag(&w.tags, k)?.trim())))).filter(|f: &(Arc<str>, Arc<str>)| !f.1.is_empty()).collect();
+        let facts = facts_of(&w.tags, asked);
         // Runs of present nodes: a road leaving the box is cut there, never joined by a false straight line.
         let mut run: Vec<(i32, i32)> = Vec::new();
         let flush = |run: &mut Vec<(i32, i32)>, out: &mut Features| {
@@ -543,18 +587,42 @@ mod tests {
         assert_eq!(is_water_area(&[("natural".into(), "wood".into())]), None);
     }
 
-    /// A road carries the tags the file asks for, in the file's order, and no others. SEEN RED
+    fn tags_of(t: &[(&str, &str)]) -> Vec<(String, String)> {
+        t.iter().map(|(k, v)| (k.to_string(), v.to_string())).collect()
+    }
+
+    /// A road carries the tags the file asks for, in the file's order, and no others; of a tag with a
+    /// list, only the listed values (a driveway would say something of one house). SEEN RED
     /// 2026-12-27 without them: RED_FACTS.
     #[test]
     fn a_road_carries_the_facts_asked_for() {
-        let tags = [("highway", "residential"), ("surface", " asphalt "), ("source", "a survey"), ("lanes", "2"), ("sidewalk", "")];
-        let w = pbf::Way { id: 5, refs: vec![1, 2], tags: tags.map(|(k, v)| (k.to_string(), v.to_string())).to_vec() };
-        let asked: Vec<Arc<str>> = ["lanes", "sidewalk", "surface", "lit"].map(Arc::from).to_vec();
+        let tags = tags_of(&[("highway", "service"), ("surface", " asphalt "), ("source", "a survey"), ("lanes", "2"), ("sidewalk", ""), ("service", "driveway")]);
+        let w = pbf::Way { id: 5, refs: vec![1, 2], tags };
+        let rule = |tag: &str, only: &[&str]| FactRule { tag: tag.into(), only: only.iter().map(|s| s.to_string()).collect() };
+        let rules = [rule("lanes", &[]), rule("sidewalk", &[]), rule("surface", &[]), rule("lit", &[]), rule("service", &["alley"])];
+        let asked = asked(&rules);
         let at = |id: i64| Some((id as i32 * 100, 0));
         let mut out = Features::default();
         feature(&w, Some(3), false, &asked, &at, &|refs: &[i64]| refs.iter().filter_map(|r| at(*r)).collect(), &mut out);
         let got: Vec<(&str, &str)> = out.roads[0].facts.iter().map(|f| (&*f.0, &*f.1)).collect();
         assert_eq!(got, [("lanes", "2"), ("surface", "asphalt")]);
+        assert_eq!(facts_of(&tags_of(&[("service", "alley")]), &asked).len(), 1, "an alley says so");
+    }
+
+    /// The shipped levels.ron finds a stop sign, a tree, a row of trees and a parking lot, and nothing in
+    /// a fence or a bench. SEEN RED 2026-12-27 with only the tag's key compared: RED_THINGS.
+    #[test]
+    fn the_things_beside_a_street_are_found() {
+        let levels = MapLevels::load(&std::path::Path::new(env!("HUMANITY_REPO_ROOT")).join("data")).expect("levels.ron");
+        let kinds = Kinds::of(&levels);
+        let find = |t: &[(&str, &str)]| kinds.thing(1, &tags_of(t), || Some(vec![(1, 2)])).map(|t| (t.kind.to_string(), t.facts.iter().map(|f| format!("{}={}", f.0, f.1)).collect::<Vec<_>>()));
+        assert_eq!(find(&[("highway", "stop"), ("direction", "forward")]), Some(("stop_sign".into(), vec!["direction=forward".to_string()])));
+        assert_eq!(find(&[("natural", "tree"), ("genus", "Acer"), ("note", "by the red house")]), Some(("tree".into(), vec!["genus=Acer".to_string()])));
+        assert_eq!(find(&[("natural", "tree_row")]), Some(("tree_row".into(), vec![])));
+        assert_eq!(find(&[("amenity", "parking")]), Some(("parking".into(), vec![])));
+        for t in [("barrier", "fence"), ("amenity", "bench"), ("highway", "residential")] {
+            assert_eq!(find(&[t]), None, "{t:?}");
+        }
     }
 
     /// Several lakes in one relation are lakes of their own, each island with its lake; a relation of

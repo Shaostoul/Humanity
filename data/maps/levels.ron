@@ -12,9 +12,13 @@
     // corners of its depth L+6 patches, so the depth L, L+1 and L+2 patches read their own
     // vertices out of it (section 4.2).
     lattice_segments: 64,
-    // The seabed (ETOPO 2022, 460 m cells) is stored at these levels only: level 9's 215 m lattice
-    // already oversamples it, and deeper patches interpolate it.
-    sea_levels: [6, 9],
+    // The seabed is stored at these levels. ETOPO 2022 has 460 m cells, so level 9's 215 m lattice
+    // already oversamples it; level 12 (27 m) only where NOAA's coastal survey reaches the sea, and
+    // elsewhere the ground there reads level 9.
+    sea_levels: [6, 9, 12],
+    // The coastal survey counts from NAVD88. Mean sea level stands this far above that zero: at Seattle
+    // (NOAA station 9447130, epoch 1983-2001, read 2026-12-27) 4.443 - 3.134 m.
+    survey_sea_level_m: 1.31,
     // OpenStreetMap highway values to the road class (0 motorway/trunk, 1 primary, 2 secondary,
     // 3 tertiary/residential, 4 service, 5 footway/path), the class `osm_region` draws by.
     road_classes: [
@@ -26,9 +30,29 @@
         ("footway", 5), ("path", 5), ("cycleway", 5), ("pedestrian", 5), ("steps", 5), ("track", 5), ("bridleway", 5),
     ],
     // What a road or path in a pack says of itself besides its class, width and name: these
-    // OpenStreetMap tags, where it has them, value and all (`MapWay::fact`). Another tag here is in the
-    // packs built from then on.
-    way_facts: ["highway", "footway", "crossing", "lanes", "oneway", "sidewalk", "surface", "lit", "maxspeed"],
+    // OpenStreetMap tags, where it has them, value and all (`MapWay::fact`), or only the values in
+    // `only`. Another tag here is in the packs built from then on.
+    way_facts: [
+        (tag: "lanes"), (tag: "oneway"), (tag: "sidewalk"), (tag: "surface"), (tag: "lit"), (tag: "junction"),
+        // A path that is a street's sidewalk, or its way across.
+        (tag: "footway"), (tag: "crossing"),
+        // Never "driveway": that says something of one house.
+        (tag: "service", only: ["parking_aisle", "alley"]),
+    ],
+    // What stands beside the streets (`MapThing`): a point, a line or an area with this tag and value,
+    // and what is kept of it. No fences, walls or hedges: they are part of one house's look.
+    things: [
+        (kind: "street_lamp", tag: ("highway", "street_lamp")),
+        (kind: "traffic_lights", tag: ("highway", "traffic_signals"), facts: [(tag: "traffic_signals:direction")]),
+        // Which way it faces along its street: forward, backward or both. "all" ways stop, or the "minor".
+        (kind: "stop_sign", tag: ("highway", "stop"), facts: [(tag: "direction"), (tag: "stop")]),
+        (kind: "give_way_sign", tag: ("highway", "give_way"), facts: [(tag: "direction")]),
+        (kind: "crossing", tag: ("highway", "crossing"), facts: [(tag: "crossing"), (tag: "crossing:markings"), (tag: "crossing:signals")]),
+        (kind: "tree", tag: ("natural", "tree"), facts: [(tag: "genus"), (tag: "species"), (tag: "leaf_type"), (tag: "leaf_cycle"), (tag: "height")]),
+        (kind: "tree_row", tag: ("natural", "tree_row"), facts: [(tag: "genus"), (tag: "species"), (tag: "leaf_type"), (tag: "leaf_cycle"), (tag: "height")]),
+        // Its kind: surface, underground, multi-storey, street_side.
+        (kind: "parking", tag: ("amenity", "parking"), facts: [(tag: "parking"), (tag: "surface")]),
+    ],
     shore: (
         // The shoreline's height above mean sea level. OSM's natural=coastline is a high-water
         // line: the wiki's Tag:natural=coastline page (last edited 2025-12-01, read 2026-11-09)
@@ -61,8 +85,10 @@
         band_spacings: 1.25,
         // Past the band the land returns to its own heights this steeply (cliffs stay cliffs).
         cap_slope: 10.0,
-        // The nearshore profile blends into the seabed over about one bathymetry cell.
+        // The nearshore profile blends into the seabed over about one bathymetry cell: ETOPO's, or, where
+        // the survey gives a finer one, this many of its lattice's (27 m each).
         sea_blend_m: 460.0,
+        sea_blend_cells: 2.2,
         // The shore distance is looked up this far; past it only land or water counts.
         reach_m: 600.0,
         // The equilibrium beach profile h = datum - A * x^(2/3) (x metres offshore), its A by the

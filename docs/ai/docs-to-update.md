@@ -27,6 +27,14 @@ make sure you inform the duet to update docs as you develop them."
 
 ## To update
 
+### 2026-12-27, streets that say more of themselves, and a real sea floor near the coast (whole-earth-maps.md section 13)
+
+What a person sees once the packs are built again: the Port Washington Narrows and Dyes Inlet are as deep as NOAA's survey says
+(8 to 23 m), where they were 1 to 2 m or too shallow. The packs also hold lanes, sidewalks, street lamps, traffic lights, signs,
+trees and parking lots from OpenStreetMap; nothing draws them yet.
+- Done in the same change: whole-earth-maps.md, the finding of 2026-12-27, credits.ron, the code map.
+- Out of date: FEATURES.md where it lists the packs' sources; a guide that names ETOPO alone for the sea floor.
+
 ### 2026-12-26, all of Washington as map packs, and a folder for more of them (whole-earth-maps.md section 13, "A whole state")
 
 What a person sees: Settings > Data > Map packs has "Choose a folder with more map packs". The 3D world then draws the

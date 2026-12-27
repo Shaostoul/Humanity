@@ -29,7 +29,8 @@
 //! Chunk kinds, one per layer and tile (section 3.4: no layer is ever edited using another layer's
 //! data in the file, so a pack is a Collective Database and the joining happens at run time):
 //! - [`ChunkKind::LandH`] land heights (GEDTM30) at levels 6, 9 and 12, and
-//!   [`ChunkKind::SeaH`] seabed heights (ETOPO 2022) at levels 6 and 9: the tile's 64-segment
+//!   [`ChunkKind::SeaH`] seabed heights (ETOPO 2022, and NOAA's coastal survey where the builder had
+//!   it) at levels 6 and 9, and at level 12 where the survey reaches the sea: the tile's 64-segment
 //!   nested lattice (`map_tiles::tile_lattice`, (64+1)(64+2)/2 = 2,145 samples in
 //!   `map_tiles::lattice_index` order) as i32 decimetres, each the zigzag varint of its residual
 //!   against the plane through its left, upper and upper-left neighbours; [`NODATA`] where the
@@ -42,11 +43,13 @@
 //!   shoreline: section 3.5).
 //! - [`ChunkKind::Ways`] roads, paths and rail clipped to a level-12 tile (`clip_polyline`).
 //! - [`ChunkKind::Buildings`] footprints, each in the level-12 tile holding its first point.
+//! - [`ChunkKind::Things`] what stands beside the streets (lamps, traffic lights, signs, trees,
+//!   parking lots), each whole in the level-12 tile holding its first point.
 //!
 //! Points are OSM's own integers, latitude and longitude times 10^7 (section 3.3), delta-coded as
 //! zigzag varints (a feature's first point against the previous feature's first point in its
-//! chunk): lossless against the source. OSM ids are deltas too, and a ways chunk names each
-//! street, tag and value once in a table. The run time decodes them to f64.
+//! chunk): lossless against the source. OSM ids are deltas too, and a chunk of ways or things names
+//! each street, tag and value once in a table. The run time decodes them to f64.
 //!
 //! COST: decoding is per tile on demand (map_ground's residency); nothing here runs per frame.
 
@@ -77,6 +80,7 @@ pub enum ChunkKind {
     Water = 4,
     Ways = 5,
     Buildings = 6,
+    Things = 7,
 }
 
 impl ChunkKind {
@@ -88,6 +92,7 @@ impl ChunkKind {
             4 => Self::Water,
             5 => Self::Ways,
             6 => Self::Buildings,
+            7 => Self::Things,
             _ => return None,
         })
     }
@@ -175,10 +180,10 @@ pub struct Pack {
     dir: Vec<ChunkEntry>,
 }
 
-/// Where a pack's chunks are read from.
-enum Store {
+/// Where a pack's chunks (or a builder's raster) are read from.
+pub(crate) enum Store {
     Bytes(Vec<u8>),
-    /// The pack's own file, held open: a pack replaced on disk while the game runs keeps reading
+    /// The file, held open: a pack replaced on disk while the game runs keeps reading
     /// the file it was opened from.
     File(std::fs::File),
 }
@@ -186,7 +191,7 @@ enum Store {
 impl Store {
     /// `len` bytes from `offset`. Safe from several threads at once: a file is read at a position,
     /// never by moving its cursor.
-    fn read(&self, offset: u64, len: usize) -> Result<std::borrow::Cow<'_, [u8]>, String> {
+    pub(crate) fn read(&self, offset: u64, len: usize) -> Result<std::borrow::Cow<'_, [u8]>, String> {
         match self {
             Store::Bytes(b) => {
                 let at = usize::try_from(offset).map_err(|_| "past the end")?;
@@ -366,6 +371,11 @@ impl Pack {
     /// A tile's ways.
     pub fn ways(&self, path: u64) -> Option<Vec<MapWay>> {
         decode_ways(&self.chunk(ChunkKind::Ways, local_level(self), path)?)
+    }
+
+    /// What stands beside a tile's streets.
+    pub fn things(&self, path: u64) -> Option<Vec<MapThing>> {
+        decode_things(&self.chunk(ChunkKind::Things, local_level(self), path)?)
     }
 
     /// Do houses from Overture Maps stand among OpenStreetMap's here? Then its credit is owed too.
@@ -639,6 +649,71 @@ pub fn decode_water(b: &[u8]) -> Option<Vec<WaterRing>> {
 
 // ── Ways ─────────────────────────────────────────────────────────────────────────────────────
 
+/// What OpenStreetMap says of a feature: tag and value, in its own words.
+pub type Facts = Vec<(Arc<str>, Arc<str>)>;
+
+/// A chunk's table of words (street names, tags, values): each written once, not once per feature.
+struct Words<'a>(Vec<&'a str>);
+
+impl<'a> Words<'a> {
+    /// The table of these words, written to `out`.
+    fn put(out: &mut Vec<u8>, words: impl Iterator<Item = &'a str>) -> Self {
+        let mut w: Vec<&str> = words.collect();
+        w.sort_unstable();
+        w.dedup();
+        put_varint(out, w.len() as u64);
+        for n in &w {
+            put_str(out, Some(n));
+        }
+        Words(w)
+    }
+    /// A word's number in the table, from 1.
+    fn of(&self, n: &str) -> u64 {
+        self.0.binary_search(&n).map_or(0, |i| i as u64 + 1)
+    }
+    fn put_facts(&self, out: &mut Vec<u8>, facts: &Facts) {
+        put_varint(out, facts.len() as u64);
+        for f in facts {
+            put_varint(out, self.of(&f.0));
+            put_varint(out, self.of(&f.1));
+        }
+    }
+}
+
+/// The words of a feature's facts.
+fn fact_words(facts: &Facts) -> impl Iterator<Item = &str> {
+    facts.iter().flat_map(|f| [&*f.0, &*f.1])
+}
+
+/// [`Words::put`]'s table, read back.
+fn get_words(b: &[u8], pos: &mut usize) -> Option<Vec<Arc<str>>> {
+    let n = get_varint(b, pos)? as usize;
+    let mut w = Vec::with_capacity(n.min(b.len()));
+    for _ in 0..n {
+        w.push(Arc::<str>::from(get_str(b, pos)?.unwrap_or_default()));
+    }
+    Some(w)
+}
+
+/// The word a number from 1 stands for.
+fn get_word(words: &[Arc<str>], b: &[u8], pos: &mut usize) -> Option<Arc<str>> {
+    words.get((get_varint(b, pos)? as usize).checked_sub(1)?).cloned()
+}
+
+fn get_facts(words: &[Arc<str>], b: &[u8], pos: &mut usize) -> Option<Facts> {
+    let n = get_varint(b, pos)? as usize;
+    let mut facts = Vec::with_capacity(n.min(b.len()));
+    for _ in 0..n {
+        facts.push((get_word(words, b, pos)?, get_word(words, b, pos)?));
+    }
+    Some(facts)
+}
+
+/// OpenStreetMap's value for one of a feature's tags. None is "nobody said", never a default.
+fn fact<'a>(facts: &'a Facts, tag: &str) -> Option<&'a str> {
+    facts.iter().find(|f| &*f.0 == tag).map(|f| &*f.1)
+}
+
 /// One road, path or rail line clipped to a tile.
 #[derive(Clone, Debug, PartialEq)]
 pub struct MapWay {
@@ -654,7 +729,7 @@ pub struct MapWay {
     pub name: Option<String>,
     /// What else OpenStreetMap says of it, tag and value in its own words ("lanes", "2"); which tags,
     /// levels.ron's `way_facts` says. Read with [`MapWay::fact`].
-    pub facts: Vec<(Arc<str>, Arc<str>)>,
+    pub facts: Facts,
     pub points: Vec<(i32, i32)>,
     /// The piece begins / ends on the tile's border because the clip cut it there.
     pub start_clipped: bool,
@@ -662,24 +737,17 @@ pub struct MapWay {
 }
 
 impl MapWay {
-    /// OpenStreetMap's value for one of its tags, where the way has it: `way.fact("sidewalk")`.
+    /// OpenStreetMap's value for one of its tags, `way.fact("sidewalk")`; None is "nobody said".
     pub fn fact(&self, tag: &str) -> Option<&str> {
-        self.facts.iter().find(|f| &*f.0 == tag).map(|f| &*f.1)
+        fact(&self.facts, tag)
     }
 }
 
-/// A tile's ways to the chunk's bytes: a table of the tile's distinct words first (a street's name,
-/// a tag, a value: each written once, not once per piece), then each way with its id as a delta from
-/// the last.
+/// A tile's ways to the chunk's bytes: the table of its words first, then each way with its id as a
+/// delta from the last.
 pub fn encode_ways(ways: &[MapWay]) -> Vec<u8> {
     let mut out = Vec::new();
-    let mut names: Vec<&str> = ways.iter().flat_map(|w| w.name.as_deref().into_iter().chain(w.facts.iter().flat_map(|f| [&*f.0, &*f.1]))).collect();
-    names.sort_unstable();
-    names.dedup();
-    put_varint(&mut out, names.len() as u64);
-    for n in &names {
-        put_str(&mut out, Some(n));
-    }
+    let words = Words::put(&mut out, ways.iter().flat_map(|w| w.name.as_deref().into_iter().chain(fact_words(&w.facts))));
     put_varint(&mut out, ways.len() as u64);
     let mut prev = 0i64;
     let mut anchor = (0i64, 0i64);
@@ -690,13 +758,8 @@ pub fn encode_ways(ways: &[MapWay]) -> Vec<u8> {
         out.push(w.bridge as u8 | (w.tunnel as u8) << 1 | (w.start_clipped as u8) << 2 | (w.end_clipped as u8) << 3);
         out.push(w.layer as u8);
         out.extend_from_slice(&((w.width_m * 10.0).round().clamp(0.0, 65535.0) as u16).to_le_bytes());
-        let word = |n: &str| names.binary_search(&n).map_or(0, |i| i as u64 + 1);
-        put_varint(&mut out, w.name.as_deref().map_or(0, word));
-        put_varint(&mut out, w.facts.len() as u64);
-        for f in &w.facts {
-            put_varint(&mut out, word(&f.0));
-            put_varint(&mut out, word(&f.1));
-        }
+        put_varint(&mut out, w.name.as_deref().map_or(0, |n| words.of(n)));
+        words.put_facts(&mut out, &w.facts);
         put_points(&mut out, &w.points, &mut anchor);
     }
     out
@@ -705,12 +768,7 @@ pub fn encode_ways(ways: &[MapWay]) -> Vec<u8> {
 /// [`encode_ways`]'s inverse.
 pub fn decode_ways(b: &[u8]) -> Option<Vec<MapWay>> {
     let mut pos = 0;
-    let nn = get_varint(b, &mut pos)? as usize;
-    let mut names = Vec::with_capacity(nn.min(b.len()));
-    for _ in 0..nn {
-        names.push(Arc::<str>::from(get_str(b, &mut pos)?.unwrap_or_default()));
-    }
-    let word = |i: u64| names.get((i as usize).checked_sub(1)?).cloned();
+    let words = get_words(b, &mut pos)?;
     let n = get_varint(b, &mut pos)? as usize;
     let mut out = Vec::with_capacity(n.min(b.len()));
     let mut prev = 0i64;
@@ -723,13 +781,9 @@ pub fn decode_ways(b: &[u8]) -> Option<Vec<MapWay>> {
         pos += 5;
         let name = match get_varint(b, &mut pos)? {
             0 => None,
-            i => Some(word(i)?.to_string()),
+            i => Some(words.get(i as usize - 1)?.to_string()),
         };
-        let nf = get_varint(b, &mut pos)? as usize;
-        let mut facts = Vec::with_capacity(nf.min(b.len()));
-        for _ in 0..nf {
-            facts.push((word(get_varint(b, &mut pos)?)?, word(get_varint(b, &mut pos)?)?));
-        }
+        let facts = get_facts(&words, b, &mut pos)?;
         let points = get_points(b, &mut pos, &mut anchor)?;
         out.push(MapWay {
             osm_id,
@@ -744,6 +798,60 @@ pub fn decode_ways(b: &[u8]) -> Option<Vec<MapWay>> {
             start_clipped: flags & 4 != 0,
             end_clipped: flags & 8 != 0,
         });
+    }
+    (pos == b.len()).then_some(out)
+}
+
+// ── Things beside the streets ───────────────────────────────────────────
+
+/// One thing beside the streets, whole: a lamp, a sign, a tree, a row of trees, a parking lot.
+#[derive(Clone, Debug, PartialEq)]
+pub struct MapThing {
+    pub osm_id: u64,
+    /// What it is, in the words of levels.ron's `things`.
+    pub kind: Arc<str>,
+    /// What else OpenStreetMap says of it. Read with [`MapThing::fact`].
+    pub facts: Facts,
+    /// One point; a line's points; or, the last point the same as the first, an area's edge. A sign or
+    /// a light on a street is one of that way's own points, so the two meet exactly.
+    pub points: Vec<(i32, i32)>,
+}
+
+impl MapThing {
+    /// OpenStreetMap's value for one of its tags, `tree.fact("genus")`; None is "nobody said".
+    pub fn fact(&self, tag: &str) -> Option<&str> {
+        fact(&self.facts, tag)
+    }
+}
+
+/// A tile's things to the chunk's bytes, the way [`encode_ways`] writes ways.
+pub fn encode_things(things: &[MapThing]) -> Vec<u8> {
+    let mut out = Vec::new();
+    let words = Words::put(&mut out, things.iter().flat_map(|t| std::iter::once(&*t.kind).chain(fact_words(&t.facts))));
+    put_varint(&mut out, things.len() as u64);
+    let mut prev = 0i64;
+    let mut anchor = (0i64, 0i64);
+    for t in things {
+        put_svarint(&mut out, t.osm_id as i64 - prev);
+        prev = t.osm_id as i64;
+        put_varint(&mut out, words.of(&t.kind));
+        words.put_facts(&mut out, &t.facts);
+        put_points(&mut out, &t.points, &mut anchor);
+    }
+    out
+}
+
+/// [`encode_things`]'s inverse.
+pub fn decode_things(b: &[u8]) -> Option<Vec<MapThing>> {
+    let mut pos = 0;
+    let words = get_words(b, &mut pos)?;
+    let n = get_varint(b, &mut pos)? as usize;
+    let mut out = Vec::with_capacity(n.min(b.len()));
+    let mut prev = 0i64;
+    let mut anchor = (0i64, 0i64);
+    for _ in 0..n {
+        prev += get_svarint(b, &mut pos)?;
+        out.push(MapThing { osm_id: prev as u64, kind: get_word(&words, b, &mut pos)?, facts: get_facts(&words, b, &mut pos)?, points: get_points(b, &mut pos, &mut anchor)? });
     }
     (pos == b.len()).then_some(out)
 }
@@ -853,6 +961,8 @@ pub fn point_class(rings: &[WaterRing], dir: glam::DVec3) -> Option<&WaterRing> 
 pub const OSM_NOTICE: &str = humanity_core::credits::OSM_NOTICE;
 /// GEDTM30's credit (CC BY 4.0 asks for the creator and the licence).
 pub const GEDTM30_NOTICE: &str = "Land heights: GEDTM30 v1.2, Global Ensemble Digital Terrain Model (Ho, Hengl, Parente et al., OpenGeoHub, 2026), CC BY 4.0";
+/// NOAA's coastal survey (no copyright in the United States; it asks to be cited: finding 2026-12-27).
+pub const SURVEY_NOTICE: &str = "Sea floor near the coasts of the United States: NOAA National Centers for Environmental Information, Continuously Updated Digital Elevation Model (CUDEM), 1/9 arc-second. DOI: 10.25921/ds9v-ky35";
 /// ESA WorldCover's own credit line, as the project asks for it.
 pub const WORLDCOVER_NOTICE: &str = "© ESA WorldCover project 2021 / Contains modified Copernicus Sentinel data (2021) processed by ESA WorldCover consortium";
 /// The layer that says a pack's buildings hold Overture's (those of id 0) beside OpenStreetMap's.

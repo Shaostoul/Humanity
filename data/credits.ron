@@ -75,6 +75,19 @@
             attribution_required: false,
             shown_in: ["Credits"],
         ),
+        // NOAA's coastal survey model, the sea floor of the map packs near the coasts whose squares the
+        // builder had. The licence and what it does not say abroad:
+        // docs/reference/findings/2026-12-27-noaa-coastal-survey.md.
+        (
+            id: "noaa_cudem",
+            name: "NOAA coastal elevation model (CUDEM)",
+            used_for: "The sea floor near the coasts of the United States inside the map packs, where ETOPO is too coarse for a strait.",
+            licence: "No copyright in the United States (NOAA)",
+            notice: "Sea floor near the coasts of the United States: NOAA National Centers for Environmental Information, Continuously Updated Digital Elevation Model (CUDEM), 1/9 arc-second. DOI: 10.25921/ds9v-ky35",
+            url: "https://doi.org/10.25921/ds9v-ky35",
+            attribution_required: false,
+            shown_in: ["Credits", "Every map pack's manifest"],
+        ),
         // GEDTM30 v1.2, the land layer (land_h) of the whole-Earth map packs since rung 2
         // (2026-11-09), replacing the AWS Terrain Tiles region DEMs. Licence, the Zenodo record read
         // 2026-11-08 (docs/reference/findings/2026-11-08-whole-earth-map-data.md, finding 16):

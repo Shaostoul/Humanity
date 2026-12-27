@@ -338,6 +338,45 @@ fn the_land_below_a_lake_keeps_its_own_height() {
     assert!(most.0 < 5.0, "the ground at {at:?} is held {:.1} m over the survey's, {lifted} of {beside} places over 5 m", most.0);
 }
 
+/// A strait 120 m wide is as deep as the soundings of its own tile say; without them the ground takes the
+/// coarse sea floor's word, which knows no strait. SEEN RED 2026-12-27 with every sounding blended in
+/// over 460 m: RED_STRAIT.
+#[test]
+fn a_narrow_strait_is_as_deep_as_its_soundings() {
+    use crate::map_pack::{encode_lattice, encode_water, ChunkKind, PackWriter, WaterRing};
+    let levels = MapLevels::load(&std::path::Path::new(env!("HUMANITY_REPO_ROOT")).join("data")).unwrap();
+    let (finest, home) = (levels.finest(), set());
+    let id = home.packs[0].id;
+    let flat = |m: i32| encode_lattice(&vec![m * 10; crate::map_tiles::lattice_len(levels.lattice_segments)]);
+    let mid = |c: [DVec3; 3]| (c[0] + c[1] + c[2]).normalize();
+    // Two tiles, each with its strait north to south: the first with soundings, the second without.
+    let centre = mid(crate::planet_chunks::patch_corners(&id));
+    let away = (centre + centre.any_orthonormal_vector() * 10_000.0 / R).normalize();
+    let tiles = [centre, away].map(|d| crate::map_tiles::tile_containing_dir(d, finest));
+    let mut w = PackWriter::new();
+    for t in crate::map_tiles::descendants_at(id, finest) {
+        w.add(ChunkKind::LandH, finest, t.path, flat(5));
+    }
+    for t in crate::map_tiles::descendants_at(id, 9) {
+        w.add(ChunkKind::SeaH, 9, t.path, flat(-1));
+    }
+    w.add(ChunkKind::SeaH, finest, tiles[0].path, flat(-12));
+    let straits = tiles.map(|t| mid(crate::planet_chunks::patch_corners(&t)));
+    for (t, d) in tiles.iter().zip(straits) {
+        let (lat, lon) = crate::osm_region::dir_to_latlon_f64(d);
+        let (y, x) = (300.0 / 111_195.0, 60.0 / 111_195.0 / lat.to_radians().cos());
+        let at = |a: f64, b: f64| (((lat + a) * 1e7) as i32, ((lon + b) * 1e7) as i32);
+        let points = vec![at(-y, -x), at(-y, x), at(y, x), at(y, -x)];
+        w.add(ChunkKind::Water, finest, t.path, encode_water(&[WaterRing { kind: WaterRingKind::Sea, feature: 0, name: None, clip: vec![false; 4], points }]));
+    }
+    let mut m = home.packs[0].pack.manifest.clone();
+    m.build_id = w.content_hash();
+    let s = MapSet::new(levels, vec![(Arc::new(Pack::open(w.finish(&m).unwrap()).unwrap()), "strait".into())]);
+    let [sounded, coarse] = straits.map(|d| s.ground_without_beds(d, 20).expect("ground").h_m);
+    assert!((sounded + 12.0).abs() < 0.5, "the middle of a strait 12 m deep by its soundings stands at {sounded:.1} m");
+    assert!((-2.0..0.0).contains(&coarse), "with the coarse floor alone, 1 m under water: {coarse:.1} m");
+}
+
 /// A river's surface follows its valley down: along the river of the home packs that falls the most,
 /// the drawn sheet falls with the land and never stands over the bank it lies in, and the ground
 /// under it is under it. One flat surface a pack (the rule before 2026-12-26: the lowest shore point)

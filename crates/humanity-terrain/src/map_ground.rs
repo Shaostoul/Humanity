@@ -1096,12 +1096,14 @@ impl MapSet {
         let dist = near.map_or(sh.reach_m, |n| n.dist);
         let shore_m = if body.is_some() { -dist } else { dist };
         let water = body.map(|b| field.bodies[b as usize].kind);
-        let sea_h = || -> Option<f64> {
-            let sl = lv.sea_levels.iter().copied().filter(|s| *s <= level).last().or(lv.sea_levels.first().copied())?;
-            let t = tile_at(sl)?;
-            let s = ps.heights(ChunkKind::SeaH, &lv.sea_levels, &t.0, frame)?;
-            let v = PackState::lattice_value(t, lv.lattice_segments, d, &|i| s.get(i).copied().unwrap_or(f32::NAN));
-            v.is_finite().then_some(v)
+        // The seabed, from the finest lattice the pack has here, and that lattice's cell.
+        let sea_h = || -> Option<(f64, f64)> {
+            lv.sea_levels.iter().rev().filter(|s| **s <= level).chain(lv.sea_levels.first()).find_map(|sl| {
+                let t = tile_at(*sl)?;
+                let s = ps.heights(ChunkKind::SeaH, &lv.sea_levels, &t.0, frame)?;
+                let v = PackState::lattice_value(t, lv.lattice_segments, d, &|i| s.get(i).copied().unwrap_or(f32::NAN));
+                v.is_finite().then(|| (v, patch_edge_arc_m(*sl, R) / lv.lattice_segments as f64))
+            })
         };
         let spacing = vertex_spacing_m(depth, R);
         let finest_cell = patch_edge_arc_m(finest, R) / lv.lattice_segments as f64;
@@ -1124,7 +1126,7 @@ impl MapSet {
         }
         if !self.band_on {
             // The red run: the two sources meet raw at the coastline.
-            let h = if body.is_some() { sea_h().unwrap_or(land) } else { land };
+            let h = if body.is_some() { sea_h().map_or(land, |s| s.0) } else { land };
             return Some(MapGround { h_m: h, weight, shore_m, water });
         }
         let band = sh.min_band_m.max(sh.wet_offshore_m + sh.band_spacings * spacing);
@@ -1155,7 +1157,7 @@ impl MapSet {
                 let profile = datum - a * crate::det_math::powf(dist, 2.0 / 3.0);
                 let natural = if bi == 0 {
                     match sea_h() {
-                        Some(s) => profile + (s.min(surface - sh.wet_depth_m) - profile) * smoothstep(dist / sh.sea_blend_m),
+                        Some((s, cell)) => profile + (s.min(surface - sh.wet_depth_m) - profile) * smoothstep(dist / sh.sea_blend_m.min(sh.sea_blend_cells * cell)),
                         None => profile,
                     }
                 } else {

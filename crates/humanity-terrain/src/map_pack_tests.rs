@@ -24,7 +24,8 @@ fn manifest() -> PackManifest {
     }
 }
 
-fn sample_pack() -> (Vec<u8>, Vec<i32>, Vec<WaterRing>, Vec<MapWay>, Vec<MapBuilding>) {
+#[allow(clippy::type_complexity)]
+fn sample_pack() -> (Vec<u8>, Vec<i32>, Vec<WaterRing>, Vec<MapWay>, Vec<MapBuilding>, Vec<MapThing>) {
     let n = crate::map_tiles::lattice_len(LATTICE_SEGMENTS);
     let dm: Vec<i32> = (0..n as i32).map(|i| if i == 7 { NODATA } else { 44_127 - i * 3 + (i % 5) * 17 }).collect();
     let rings = vec![
@@ -32,16 +33,21 @@ fn sample_pack() -> (Vec<u8>, Vec<i32>, Vec<WaterRing>, Vec<MapWay>, Vec<MapBuil
         WaterRing { kind: WaterRingKind::Island, feature: 12_345, name: None, points: vec![(1, 2), (3, -4), (-5, 6), (7, 8), (9, 10), (11, 12), (13, 14), (15, 16), (17, 18)], clip: vec![true, false, false, false, false, false, false, false, true] },
     ];
     let ways = vec![MapWay { osm_id: 99, class: 3, bridge: true, tunnel: false, layer: -1, width_m: 7.5, name: Some("Silverdale Way NW".into()), facts: vec![("lanes".into(), "4".into()), ("sidewalk".into(), "both".into()), ("surface".into(), "asphalt".into())], points: vec![(476_440_000, -1_226_900_000), (476_441_000, -1_226_901_234)], start_clipped: false, end_clipped: true }];
+    let things = vec![
+        MapThing { osm_id: 3, kind: "tree".into(), facts: vec![("genus".into(), "Acer".into())], points: vec![(476_400_050, -1_226_944_000)] },
+        MapThing { osm_id: 4, kind: "parking".into(), facts: Vec::new(), points: vec![(5, 5), (9, 5), (9, 9), (5, 5)] },
+    ];
     let bs = vec![MapBuilding { osm_id: 7, height_m: 12.5, min_height_m: 0.0, levels: 3, ring: vec![(0, 0), (10, 0), (10, 10), (0, 10)] }];
     let mut w = PackWriter::new();
     w.add(ChunkKind::LandH, 12, 4095, encode_lattice(&dm));
     w.add(ChunkKind::Water, 12, 4095, encode_water(&rings));
     w.add(ChunkKind::Ways, 12, 4095, encode_ways(&ways));
     w.add(ChunkKind::Buildings, 12, 4095, encode_buildings(&bs));
+    w.add(ChunkKind::Things, 12, 4095, encode_things(&things));
     w.add(ChunkKind::Cover, 12, 1, Vec::new());
     let mut m = manifest();
     m.build_id = w.content_hash();
-    (w.finish(&m).expect("writes"), dm, rings, ways, bs)
+    (w.finish(&m).expect("writes"), dm, rings, ways, bs, things)
 }
 
 /// Every layer survives the file: write, open, read back, equal. Seen red 2026-11-09 with
@@ -49,7 +55,7 @@ fn sample_pack() -> (Vec<u8>, Vec<i32>, Vec<WaterRing>, Vec<MapWay>, Vec<MapBuil
 /// sum leaves i32, the water chunk refuses to decode, and `pack.water(4095).unwrap()` panics on None.
 #[test]
 fn a_pack_round_trips_every_layer() {
-    let (bytes, dm, rings, ways, bs) = sample_pack();
+    let (bytes, dm, rings, ways, bs, things) = sample_pack();
     let pack = Pack::open(bytes).expect("opens");
     assert_eq!(pack.patch(), PatchId { face: 7, depth: 6, path: 0b10_01_11_00_01_10 });
     assert_eq!(pack.count(ChunkKind::Cover), 0, "an empty chunk is not written");
@@ -62,6 +68,7 @@ fn a_pack_round_trips_every_layer() {
     assert_eq!((road.fact("sidewalk"), road.fact("lit")), (Some("both"), None), "a road says what OpenStreetMap says of it");
     assert_eq!(pack.ways(4095).unwrap(), ways, "ways round trip");
     assert_eq!(pack.buildings(4095).unwrap(), bs, "buildings round trip");
+    assert_eq!(pack.things(4095).unwrap(), things, "what stands beside the streets round trips");
     assert!(pack.water(4094).is_none(), "a tile with no chunk has none");
 }
 
@@ -112,7 +119,7 @@ fn a_broken_pack_is_refused() {
 /// threads at once, and holds only its directory: a state's packs (about a gigabyte) stay on disk.
 #[test]
 fn a_pack_on_disk_reads_like_one_in_memory() {
-    let (bytes, dm, rings, ways, bs) = sample_pack();
+    let (bytes, dm, rings, ways, bs, things) = sample_pack();
     let dir = std::env::temp_dir().join(format!("hos-map-pack-{}", std::process::id()));
     std::fs::create_dir_all(&dir).unwrap();
     let path = dir.join("f07-213301.hmpack");

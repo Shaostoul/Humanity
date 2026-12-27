@@ -30,6 +30,7 @@ pub struct ShoreParams {
     pub band_spacings: f64,
     pub cap_slope: f64,
     pub sea_blend_m: f64,
+    pub sea_blend_cells: f64,
     pub reach_m: f64,
     pub profiles: Vec<ShoreProfile>,
     pub default_a: f64,
@@ -93,6 +94,23 @@ pub struct PackDetail {
     pub within_m: f64,
 }
 
+/// A tag kept with a feature, and of its values only these (all of them when it names none).
+#[derive(Clone, Debug, Deserialize, PartialEq)]
+pub struct FactRule {
+    pub tag: String,
+    #[serde(default)]
+    pub only: Vec<String>,
+}
+
+/// A kind of thing beside the streets: the OpenStreetMap tag and value it is, and what is kept of it.
+#[derive(Clone, Debug, Deserialize, PartialEq)]
+pub struct ThingRule {
+    pub kind: String,
+    pub tag: (String, String),
+    #[serde(default)]
+    pub facts: Vec<FactRule>,
+}
+
 /// `data/maps/levels.ron`.
 #[derive(Clone, Debug, Deserialize, PartialEq)]
 pub struct MapLevels {
@@ -100,8 +118,10 @@ pub struct MapLevels {
     pub local_pack_depth: u8,
     pub lattice_segments: u32,
     pub sea_levels: Vec<u8>,
+    pub survey_sea_level_m: f64,
     pub road_classes: Vec<(String, u8)>,
-    pub way_facts: Vec<String>,
+    pub way_facts: Vec<FactRule>,
+    pub things: Vec<ThingRule>,
     pub shore: ShoreParams,
     pub detail_first_depth: u8,
     pub detail_shore_mask_m: f64,

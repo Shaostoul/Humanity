@@ -1,6 +1,6 @@
 //! A small tiled GeoTIFF reader, our own (whole-Earth maps rung 2): exactly what ESA WorldCover
-//! 2021 (8-bit classes, 1024-pixel tiles, deflate, a palette) and NOAA ETOPO 2022 (32-bit floats,
-//! 256-pixel tiles, deflate, the floating-point predictor) need, and nothing else.
+//! 2021 (8-bit classes, 1024-pixel tiles, deflate, a palette), NOAA's ETOPO 2022 and coastal survey
+//! (32-bit floats, deflate, the floating-point predictor) need, and nothing else.
 //!
 //! TIFF 6.0 (classic, not BigTIFF): an image file directory of tags; the image is cut into tiles
 //! (TileWidth 322, TileLength 323, TileOffsets 324, TileByteCounts 325), each compressed alone
@@ -13,11 +13,12 @@
 //! Untrusted input: offsets and counts are checked against the file, and a tile is read only when
 //! asked (a 36,000-pixel WorldCover file is never decoded whole).
 
+use crate::map_pack::Store;
 use std::collections::HashMap;
 
-/// One opened GeoTIFF: its directory, georeference and the file's bytes.
+/// One opened GeoTIFF: its directory and georeference. Its samples stay in the file until asked for.
 pub struct GeoTiff {
-    bytes: Vec<u8>,
+    store: Store,
     pub width: u32,
     pub height: u32,
     pub tile_w: u32,
@@ -55,16 +56,17 @@ enum TagVal {
 
 impl GeoTiff {
     /// Parse the first image directory of a little-endian classic TIFF.
-    pub fn open(bytes: Vec<u8>) -> Result<Self, String> {
-        if bytes.get(0..4) != Some(&[b'I', b'I', 42, 0][..]) {
+    pub(crate) fn open(store: Store) -> Result<Self, String> {
+        let head = store.read(0, 8)?;
+        if head[..4] != [b'I', b'I', 42, 0] {
             return Err("not a little-endian classic TIFF (BigTIFF and big-endian are not read)".into());
         }
-        let ifd = u32_at(&bytes, 4)? as usize;
-        let n = u16_at(&bytes, ifd)? as usize;
+        let ifd = u32_at(&head, 4)? as u64;
+        let n = u16_at(&store.read(ifd, 2)?, 0)? as usize;
+        let dir = store.read(ifd + 2, n * 12)?;
         let mut tags: HashMap<u16, TagVal> = HashMap::new();
-        for i in 0..n {
-            let e = ifd + 2 + i * 12;
-            let (tag, ty, count) = (u16_at(&bytes, e)?, u16_at(&bytes, e + 2)?, u32_at(&bytes, e + 4)? as usize);
+        for e in dir.chunks_exact(12) {
+            let (tag, ty, count) = (u16_at(e, 0)?, u16_at(e, 2)?, u32_at(e, 4)? as usize);
             let size = match ty {
                 1 | 2 | 6 | 7 => 1,
                 3 | 8 => 2,
@@ -75,8 +77,11 @@ impl GeoTiff {
             if count > (1 << 24) {
                 return Err(format!("tag {tag} with {count} values"));
             }
-            let at = if size * count <= 4 { e + 8 } else { u32_at(&bytes, e + 8)? as usize };
-            let data = bytes.get(at..at + size * count).ok_or_else(|| format!("tag {tag} past the end of the file"))?;
+            let data = match size * count {
+                len @ 0..=4 => std::borrow::Cow::Borrowed(&e[8..8 + len]),
+                len => store.read(u32_at(e, 8)? as u64, len).map_err(|e| format!("tag {tag}: {e}"))?,
+            };
+            let data = &data[..];
             let val = match ty {
                 2 => TagVal::Text(String::from_utf8_lossy(data).trim_end_matches('\0').to_string()),
                 3 => TagVal::Nums((0..count).map(|k| u16_at(data, 2 * k).map(|v| v as f64)).collect::<Result<_, _>>()?),
@@ -139,7 +144,7 @@ impl GeoTiff {
             dlon,
             dlat,
             nodata,
-            bytes,
+            store,
         };
         if g.tile_w == 0 || g.tile_h == 0 {
             return Err("a zero tile size".into());
@@ -163,11 +168,11 @@ impl GeoTiff {
     /// `tile_w * tile_h` long (an edge tile is padded, as stored).
     pub fn tile(&self, tx: u32, ty: u32) -> Result<Vec<f32>, String> {
         let i = (ty * self.tiles_across() + tx) as usize;
-        let (off, cnt) = (*self.offsets.get(i).ok_or("tile index")? as usize, *self.counts.get(i).ok_or("tile index")? as usize);
-        let z = self.bytes.get(off..off + cnt).ok_or("tile past the end of the file")?;
+        let (off, cnt) = (*self.offsets.get(i).ok_or("tile index")?, *self.counts.get(i).ok_or("tile index")? as usize);
+        let z = self.store.read(off, cnt).map_err(|e| format!("tile ({tx}, {ty}): {e}"))?;
         let bps = (self.bits / 8) as usize;
         let (w, h) = (self.tile_w as usize, self.tile_h as usize);
-        let mut raw = miniz_oxide::inflate::decompress_to_vec_zlib_with_limit(z, w * h * bps).map_err(|e| format!("tile ({tx}, {ty}) deflate: {e:?}"))?;
+        let mut raw = miniz_oxide::inflate::decompress_to_vec_zlib_with_limit(&z, w * h * bps).map_err(|e| format!("tile ({tx}, {ty}) deflate: {e:?}"))?;
         if raw.len() != w * h * bps {
             return Err(format!("tile ({tx}, {ty}) inflated to {} bytes, not {}", raw.len(), w * h * bps));
         }
@@ -329,7 +334,7 @@ mod tests {
         let tile_at = f.len() as u32;
         f[tile_off_entry..tile_off_entry + 4].copy_from_slice(&tile_at.to_le_bytes());
         f.extend_from_slice(&z);
-        let g = GeoTiff::open(f).expect("opens");
+        let g = GeoTiff::open(Store::Bytes(f)).expect("opens");
         assert_eq!(g.tile(0, 0).unwrap(), vals, "the floating-point predictor undoes");
         assert_eq!((g.lon0, g.lat0), (-134.875, 59.875), "an area pixel's centre is half a pixel in from the tiepoint");
         let mut c = TileCache::new(std::sync::Arc::new(g));

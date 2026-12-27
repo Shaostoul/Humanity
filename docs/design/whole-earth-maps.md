@@ -226,8 +226,9 @@ the sea (`coast::cut_area`, 2026-12-27, BUG-NEW).
 ### 4.1 One pyramid, one source per domain
 
 The builder resamples GEDTM30 onto the land lattices of every level (downsampled for L3 to L9, as
-is at L12) and ETOPO 2022 onto the sea lattices. **Land always comes from GEDTM30 and sea always from
-ETOPO, at every zoom**, so no hand-over between two land sources ever happens as the camera
+is at L12) and ETOPO 2022 onto the sea lattices, with NOAA's coastal survey in place of it where the
+builder has its squares (2026-12-27, section 13). **Land always comes from GEDTM30 and sea always from
+those, at every zoom**, so no hand-over between two land sources ever happens as the camera
 descends. Each lattice stores residuals against its parent level's interpolation (small numbers that
 pack tightly), quantized to 0.1 m (GEDTM30's own error is metres).
 
@@ -283,7 +284,7 @@ point at signed distance `s`:
   (the equilibrium beach profile of coastal engineering, `x` metres offshore), with `A` chosen per
   shore type: sand from OSM `natural=beach` and WorldCover's bare class, rock and cliff from
   `natural=cliff` and `natural=bare_rock`, mud from `wetland=tidalflat`. Over about one bathymetry
-  cell (460 m) it blends into `sea_h`. A **wet guarantee** holds every point more than 15 m offshore
+  cell (460 m, or 59 m where the coastal survey is in the pack) it blends into `sea_h`. A **wet guarantee** holds every point more than 15 m offshore
   at least 0.3 m below sea level, so no harbour is ever dry.
 - **Cliffs stay cliffs.** Where `land_h` is already 60 m up within two cells of the water (Dover,
   Big Sur), the face is steep because the data is, and the water meets its foot at the profile's
@@ -838,8 +839,8 @@ stands at +0.99 m (a dry harbour)").
 **What changed against the plan, and why:**
 - **Levels in a local pack.** A local pack holds levels 6, 9 and 12 for its own tile (one level-6
   tile, 64 level-9, 4,096 level-12), so every patch depth reads one tile at its own level; region
-  packs (depth 3) are rung 3's. The seabed is stored at levels 6 and 9 only (ETOPO's 460 m needs
-  nothing finer than 215 m); land cover on the level-12 lattice (27 m, not 20 m).
+  packs (depth 3) are rung 3's. The seabed is stored at levels 6 and 9 (ETOPO's 460 m needs
+  nothing finer than 215 m), and since 2026-12-27 at level 12 where the coastal survey reaches the sea; land cover on the level-12 lattice (27 m, not 20 m).
 - **Water per level-12 tile, the shore index per pack.** The rings are cut per level-12 tile with
   clip edges flagged (section 3.5), but the distance to the true shoreline comes from one index per
   pack built from all its tiles' real edges, so no margin was needed: a distance across a tile
@@ -1066,6 +1067,32 @@ holes in the lakes (BUG-NEW), plateaus round mountain lakes (BUG-NEW-2), and the
 Built again the same day with the first two mended (17 minutes for 46 packs on two threads): of 53,570 pieces of lakes
 and rivers, 12 cannot be filled, none of them with any area (643 before, 97 km2 together). 513 lakes that shared a
 relation with others have an id of their own. Every house, road, height and land cover is byte for byte the same.
+
+#### What a street says of itself, and what stands beside it (2026-12-27)
+
+A road or path carries OpenStreetMap's own words, tag and value: lanes, one way, sidewalk, surface, lit, roundabout, crossing,
+and whether a service road is an alley or a parking aisle (`MapWay::fact`). A tag that is missing reads None, "nobody said",
+never a default, so the drawing may go on guessing by the road's class there. A new kind of chunk, `Things`, holds what stands
+beside the streets, each whole: street lamps, traffic lights, stop and give way signs, crossings, single trees, rows of trees
+and parking lots (`MapThing`). Lights, signs and crossings are points of their street's own line, so the two meet exactly.
+
+Which tags and which things: `way_facts` and `things` in `data/maps/levels.ron`, plain text; the packs built from then on have
+them. Two rules hold that list: nothing in it may describe a single home (no driveway is named as one, no fence, wall or hedge
+is kept), and only what the game draws or will draw next goes in, since every pack carries it.
+
+#### The sea floor near the coast (2026-12-27)
+
+ETOPO's cell is 460 m. The Port Washington Narrows are narrower and read as land in it, so the game drew them 1 to 2 m deep
+where they are 8 to 14 m. The builder now takes NOAA's coastal survey (CUDEM, a sample every 3 m) for each square of it in the
+folder `--survey` names, and writes a sea lattice of 27 m for the tiles it reaches (`map_build/survey.rs`):
+
+- A lattice point is the mean of the soundings under water in its cell, so a strait keeps its depth between its banks.
+- The survey counts from NAVD88; `survey_sea_level_m` brings it to mean sea level.
+- Towards a square that is not there it gives way to ETOPO over 600 m, so the floor never steps.
+- The beach's own profile gives way to the soundings over 59 m there (`sea_blend_cells`), 460 m elsewhere.
+
+Licence, datum and the depths compared: `docs/reference/findings/2026-12-27-noaa-coastal-survey.md`. The squares are 180 to 204 MB
+each and a person downloads them; Silverdale's is `ncei19_n47x75_w122x75_2023v1.tif`.
 
 **The edges.** A level-12 tile is OPEN when it has no chunk: the height source does not cover it, or it
 lies past the border where the extract has no coast and ETOPO puts the ground under 1 m, or its
