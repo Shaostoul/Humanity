@@ -381,7 +381,9 @@ const RUNNING_RE = /^running (\d+) tests?$/;
 /** The environment the test program gets: its member's folder (programDir), and the GPU note when
  * his game runs. */
 function programEnv(dir) {
-  const env = { ...process.env, CARGO_MANIFEST_DIR: dir };
+  // A test that runs a whole frame has the stack the game's first thread has (build.rs), not the 2 MB Rust gives a thread: the game's
+  // state, built on it, outgrew those (2026-12-27, "has overflowed its stack", and none of the 7,800 tests after it ran).
+  const env = { RUST_MIN_STACK: "8388608", ...process.env, CARGO_MANIFEST_DIR: dir };
   delete env.HUMANITY_TEST_GPU_BUSY;
   delete env.HUMANITY_TEST_GPU_SKIPPED;
   env.HUMANITY_TEST_GPU_TURN = GPU_TURN_FILE;

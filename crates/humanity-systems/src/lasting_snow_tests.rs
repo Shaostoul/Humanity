@@ -165,7 +165,7 @@ fn between_the_cells_it_is_between_them() {
 /// A file with a wrong number says which, in words.
 #[test]
 fn a_wrong_file_says_what_is_wrong() {
-    let e = Rule::from_ron(&read(RULE_FILE).replace("melt_mm_per_c_day: 4.5", "melt_mm_per_c_day: 45.0")).unwrap_err();
+    let e = Rule::from_ron(&read(RULE_FILE).replace("melt_mm_per_c_day: 2.4", "melt_mm_per_c_day: 45.0")).unwrap_err();
     assert!(e.contains("melt_mm_per_c_day is 45"), "{e}");
     let e = Air::from_csv("# a word\n1,2,3\n").unwrap_err();
     assert!(e.contains("line 2: 3 numbers and not 15"), "{e}");
