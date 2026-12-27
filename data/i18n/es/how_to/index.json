@@ -21,6 +21,8 @@
     "names/items/stove_0": "Cocina (estufa)",
     "names/items/water_jerrycan_empty_0": "Bidón de agua (vacío)",
     "names/items/water_purified_0": "Agua purificada",
+    "names/skills/cooking": "Cocina",
+    "names/skills/hvac": "Calefacción, refrigeración y ventilación",
     "names/skills/medicine": "Medicina",
     "names/skills/water_purification": "Agua segura"
   },
@@ -44,6 +46,8 @@
     "names/items/stove_0": "9a1a1f",
     "names/items/water_jerrycan_empty_0": "67b0e2",
     "names/items/water_purified_0": "11f521",
+    "names/skills/cooking": "0b16d2",
+    "names/skills/hvac": "1a1208",
     "names/skills/medicine": "5d87a5",
     "names/skills/water_purification": "16de9d"
   }
