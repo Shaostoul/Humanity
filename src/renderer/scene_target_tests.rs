@@ -451,6 +451,7 @@ fn colours_fade_in_the_dark() {
 /// THE NORTHERN LIGHTS KEEP THEIR COLOR (2026-12-27, `keeps_color` in data/environment/region_kinds.ron) on a real device: by starlight a green
 /// curtain is green, over the sky and over the ground, where a wall as green and as bright beside it has only the tint. Without the lights'
 /// mark every number is what it was, and by a lamp the mark changes nothing.
+/// Seen red (run 52094513651) without the mark: "the lights over the sky have lost their green: [59, 67, 88]".
 #[cfg(feature = "native")]
 #[test]
 fn northern_lights_keep_their_color_at_night() {
