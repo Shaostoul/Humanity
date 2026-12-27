@@ -263,12 +263,24 @@ pub(crate) mod tests {
             let top = seen(eye, rainier - eye);
             (sun.0, sun.1 - top.1, sun.0 - top.0)
         };
-        assert!(at(13.0).0 > 6.0 && at(13.0).0 < 13.0, "first up at 13 s: {:.1} degrees over the edge", at(13.0).0);
-        assert!((21..=31).all(|t| at(f64::from(t)).0 < 0.4), "and gone again from 21 to 31 s");
-        assert!((35..=40).all(|t| at(f64::from(t)).1 > 2.0), "then right of Rainier");
+        assert!(at(12.0).0 > 8.0 && at(12.0).0 < 16.0, "first up at 12 s: {:.1} degrees over the edge", at(12.0).0);
+        assert!((14..=20).all(|t| (-2.2..-1.2).contains(&at(f64::from(t)).0)), "then just under it, so that the lights have the sky and the dawn a line");
+        assert!((21..=35).all(|t| at(f64::from(t)).0 < 0.4), "and not up again before 36 s");
+        assert!((39..=44).all(|t| at(f64::from(t)).1 > 2.0), "then right of Rainier");
         // Behind the summit: no more than half a degree to its side, and lower than it by the Sun's own width at least.
-        assert!(at(43.0).1.abs() < 0.5 && at(43.0).2 < -0.53, "behind it at 43 s: {:.2} beside, {:.2} over", at(43.0).1, at(43.0).2);
-        assert!((46..=57).all(|t| at(f64::from(t)).1 < -3.0), "and left of it to the end");
+        assert!(at(47.0).1.abs() < 0.5 && at(47.0).2 < -0.53, "behind it at 47 s: {:.2} beside, {:.2} over", at(47.0).1, at(47.0).2);
+        assert!((50..=61).all(|t| at(f64::from(t)).1 < -3.0), "and left of it to the end");
+    }
+
+    /// It goes through the northern lights: while it is as high as their curtains (95 to 325 km) it is where a storm's ring is round
+    /// the magnetic pole (data/environment/region_kinds.ron), 34.5 to 39.5 degrees from it.
+    #[test]
+    fn the_way_to_silverdale_goes_through_the_northern_lights() {
+        let (_, way) = silverdale();
+        let (earth, pole) = (under_the_ship(), toward(80.8, -72.7));
+        let among: Vec<f64> = (0..610).map(|i| earth.own(way.view(f64::from(i) * 0.1, &earth, 0.0).eye)).filter(|eye| (95_000.0..325_000.0).contains(&(eye.length() - 6_371_000.0))).map(|eye| eye.normalize().dot(pole).acos().to_degrees()).collect();
+        assert!(among.len() >= 40, "four seconds of them at least: {}", among.len());
+        assert!(among.iter().all(|v| (34.5..39.5).contains(v)), "{among:.1?}");
     }
 
     /// The hour follows from how high the Sun stands: sunrise at the equator at an equinox is at 6, and Silverdale's on

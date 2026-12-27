@@ -19,6 +19,8 @@
 //! keeps every one of them in time with the video without touching any of
 //! them. `anim_speed` scales that clock alone, for a time-lapse of moving
 //! clouds; the game clock's own speed (sun, day) is the showcase `time_scale`.
+//! A sky pinned to a time (showcase `cloud_clock`: a storm of northern lights, say)
+//! runs on from it with the film.
 //!
 //! THE CAMERA. Four motions. Pan and descend combine with each other; a flight or
 //! a path owns the whole camera, so it replaces both:
@@ -500,6 +502,11 @@ pub(crate) fn frame_step(state: &mut EngineState, now: Instant) -> Option<f32> {
     rec.virtual_s += step * rec.spec.anim_speed as f64;
     if let Some(origin) = now.checked_sub(Duration::from_secs_f64(rec.virtual_s)) {
         state.start_time = origin;
+    }
+    // A sky set to a time of its own (showcase `cloud_clock`) goes on from there with the film.
+    let sky = &mut state.gui_state.world_dev.cloud_dev_clock_pin;
+    if *sky >= 0.0 {
+        *sky += (step * rec.spec.anim_speed as f64) as f32;
     }
     Some(step as f32)
 }
