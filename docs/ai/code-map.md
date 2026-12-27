@@ -6,7 +6,7 @@
 > `grep -i <word> docs/ai/code-map.md` before searching the source. Features (what a person can do)
 > are in `docs/FEATURES.md`; pages in `docs/PAGES.md`.
 
-2712 Rust files (1,194,057 lines) under `src/` and `crates/*/src/`; 259 JavaScript files (151,554 lines) under `web/`.
+2712 Rust files (1,194,085 lines) under `src/` and `crates/*/src/`; 259 JavaScript files (151,554 lines) under `web/`.
 
 ## Folders
 
@@ -1148,7 +1148,7 @@
 - `survival_env.rs` (1092): The survival environment context, published once a frame (moved out of lib.rs 2026-09-27, when it grew the body heat inputs). Main items: ExposedAir, Whereabouts, upwind_from, outside_context, warmed_by_fires, publish_levels, publish, whereabouts (+6 more).
 - `synced_folders.rs` (801): Synced folders: the desktop's half that touches the folders on disk and the sockets (docs/design/synced-folders.md, rung 1, 2026-12-10). Main items: SyncedFolders, FolderDisk, home, ensure, pump, on_mailbox_read, screens_dm, checked_root (+3 more).
 - `talk.rs` (180): The talk card each frame (rung 3 of docs/design/embeddable-ai.md, 2026-11-12): Main items: frame.
-- `town_halls.rs` (337): TOWN HALLS ON EARTH (2026-12-26, docs/design/towns-on-earth.md): the hall of the nearest town stands on the planet's own ground, with its walls, its floor and the town's map in it. Main items: Place, TownHalls, frame.
+- `town_halls.rs` (357): TOWN HALLS ON EARTH (2026-12-26, docs/design/towns-on-earth.md): the hall of the nearest town stands on the planet's own ground, with its walls, its floor and the town's map in it. Main items: Place, TownHalls, frame.
 - `town_life.rs` (362): THE TOWN'S PEOPLE IN THE WORLD (2026-12-24, docs/design/crowd-simulation.md, "One town's day"): which town square somebody is looking at, with their own eye or through a camera whose screen they ar... Main items: Townsperson, TownLife, step.
 - `tram_look.rs` (303): WHAT A TRAM LOOKS LIKE (home-grid.md section 12.6): its car, its doors' leaves and the tunnel it runs in, as boxes and one rounded roof made from the line's own numbers (`humanity_ship::tram::Car`)... Main items: Stuff, Shape, Parts, car, leaf, tunnel, module, lamp_at (+8 more).
 - `trams.rs` (435): RIDING THE TRAM (home-grid.md section 12.6 and section 15 rung 7). Main items: Trams, Rides, on_welcome, hold, hear, tick, built_aboard, walls (+3 more).

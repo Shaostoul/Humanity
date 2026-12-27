@@ -38,7 +38,15 @@ fn every_towns_hall_is_made() {
     for (town, hall) in halls() {
         let (_, walls, meshes, map) = make(&data(), &set, &town, SEA_R).unwrap_or_else(|e| panic!("{}: {e}", town.id));
         assert!(!walls.is_empty() && !meshes.material_walls.is_empty() && !meshes.trim.is_empty(), "{}", town.id);
-        assert!(meshes.material_walls.iter().any(|g| g.2[3] < 0.999 && !g.1.is_empty()), "{}: no glass", town.id);
+        // A pane in every window, each with a face to either side that looks out of the pane.
+        let house = design(&data(), &hall).unwrap();
+        let windows = house.walls.iter().flat_map(|w| &w.openings).filter(|o| o.kind == humanity_ship::fibonacci::OpeningKind::Window).count();
+        let (v, i) = &meshes.windows;
+        assert!(windows > 0 && (v.len(), i.len()) == (windows * 8, windows * 12), "{}: {} corners for {windows} windows", town.id, v.len());
+        for t in i.chunks(3) {
+            let p = [0, 1, 2].map(|k| Vec3::from(v[t[k] as usize].position));
+            assert!((p[1] - p[0]).cross(p[2] - p[0]).normalize().dot(Vec3::from(v[t[0] as usize].normal)) > 0.99, "{}: a pane is inside out", town.id);
+        }
         assert_eq!(map.len(), 8, "{}: its map's seven layers, and the triangle it stands in", town.id);
         // A town whose file and building do not agree has none, and says why.
         let wider = Town { hall: Some(HallPlace { house_m: (hall.house_m.0 + 1.0, hall.house_m.1), ..hall }), ..town };

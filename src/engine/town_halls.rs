@@ -18,6 +18,7 @@ use std::time::Instant;
 
 use glam::{DQuat, DVec3, Quat, Vec3};
 use humanity_core::vertex::Vertex;
+use humanity_ship::door_panels::panel_placements;
 use humanity_ship::fibonacci::HomesteadMeshes;
 use humanity_ship::home_structure::{HomeStructure, OpenSpan, ShellCut};
 use humanity_ship::wall_collision::{resolve, wall_segments_with_shell_cuts, WallSegment, PLAYER_RADIUS};
@@ -259,8 +260,27 @@ fn make(data_dir: &Path, set: &MapSet, town: &Town, sea_r: f64) -> Result<Ready,
         None => house.generate_meshes(),
     };
     meshes.floors.push(plinth(house.width, house.depth));
+    meshes.windows = panes(&house);
     let map = TownMap::of(set, town).map_or_else(Vec::new, |map| map_parts(&map, hall));
     Ok((Place::of(hall, sea_r + ground + FLOOR_UP_M), walls_of(&house), meshes, map))
+}
+
+/// The glass of a hall's windows. A home's walls only have the holes: on the ship each pane is drawn with the doors
+/// (`home_meshes`), which open and close. A hall's stay shut, so they are one mesh, each a face to either side.
+fn panes(house: &HomeStructure) -> (Vec<Vertex>, Vec<u32>) {
+    let (mut verts, mut indices) = (Vec::new(), Vec::new());
+    for p in panel_placements(house).iter().filter(|p| p.is_window) {
+        let (w, h, out) = (p.size.x * 0.5, p.size.y, p.size.z * 0.5);
+        for side in [1.0f32, -1.0] {
+            let n = verts.len() as u32;
+            for (x, y) in [(-w, 0.0), (w, 0.0), (w, h), (-w, h)] {
+                let at = p.center + p.rotation * Vec3::new(x * side, y, out * side);
+                verts.push(Vertex { position: at.to_array(), normal: (p.rotation * Vec3::Z * side).to_array(), uv: [x + w, y] });
+            }
+            indices.extend([n, n + 1, n + 2, n, n + 2, n + 3]);
+        }
+    }
+    (verts, indices)
 }
 
 /// What stops a body at a hall. On the ship the edge of a home's plot stops a walk where nothing is drawn on it too
