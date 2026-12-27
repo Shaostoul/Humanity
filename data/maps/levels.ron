@@ -44,6 +44,11 @@
         // this grade.
         floor_cells: 2.0,
         floor_release_grade: 0.05,
+        // The same by a lake or a river, which stands above the sea: the land beside it may lie far
+        // lower (a mountain lake's outlet). 1 is a slope of 45 degrees. At the sea's 0.05 the ground
+        // round the lakes of the Cascades was held up to 585 m above the survey's, and fell back to
+        // it in a cliff at reach_m (2026-12-27).
+        inland_release_grade: 1.0,
         // The band where the shore is drawn as one straight slope through the waterline: at least
         // this wide, and at least this many vertex spacings of the patch being drawn, so a coarse
         // patch's triangles can draw it (a straight slope survives linear interpolation; the wet

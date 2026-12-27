@@ -1134,7 +1134,8 @@ impl MapSet {
             (None, Some(n)) => {
                 let datum = n.surface + if n.sea { sh.datum_m } else { sh.lake_datum_m };
                 let k = (datum - n.surface + sh.wet_depth_m) / sh.wet_offshore_m;
-                let floor = datum - (dist - sh.floor_cells * finest_cell).max(0.0) * sh.floor_release_grade;
+                let release = if n.sea { sh.floor_release_grade } else { sh.inland_release_grade };
+                let floor = datum - (dist - sh.floor_cells * finest_cell).max(0.0) * release;
                 let cap = datum + k * dist.min(band) + (dist - band).max(0.0) * sh.cap_slope;
                 land.clamp(floor.min(cap), cap)
             }
@@ -1267,12 +1268,6 @@ impl MapSet {
         let i = bt.nearest_pad(ps.plane().to(d))?;
         let (ring, floor) = bt.pad_ring(self, i);
         Some(PadNear { osm_id: bt.pads[i].osm_id, ring, floor_m: floor, apron_m: self.levels.beds.apron_m })
-    }
-
-    /// The packs a camera at `cam_dir` is within `range_m` of: what the map credit names.
-    pub fn drawn_names(&self, cam_dir: DVec3, range_m: f64) -> Vec<String> {
-        let c = cam_dir.normalize();
-        self.packs.iter().filter(|p| p.within(c, range_m)).map(|p| p.name.clone()).collect()
     }
 }
 

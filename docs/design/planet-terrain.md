@@ -344,9 +344,9 @@ and land micro-texture in the shader), `water_detail_depth`. Defaults are in `sr
   within the tree card distance (depth 15). Inside a pack past 100 m the survey is drawn coarser
   than the buildings and roads stand on (BUG-156's third note; whole-earth-maps.md question 7 says
   when to widen the reach).
-- **Only two map packs exist** (Silverdale and Seattle Center). Everywhere else is the 5.5 km grid
-  plus noise. A river is one flat surface at its lowest shore point, not a surface that falls
-  downstream; seawalls are not yet a stepped shore type.
+- **Only two map packs ship** (Silverdale and Seattle Center). All of Washington is built (46 packs,
+  485 MB, whole-earth-maps.md section 13) and read from a folder of its own, not yet a download.
+  Everywhere else is the 5.5 km grid plus noise. Seawalls are not yet a stepped shore type.
 - **Cracks are hidden, not stitched.** Skirts cover depth seams from outside; proper T-junction
   stitching is a documented follow-up in `planet_chunks.rs`, needed only if skirts ever show.
 - **The near trees stand on the finest drawn depth**, not the patch drawn under each one, and do not

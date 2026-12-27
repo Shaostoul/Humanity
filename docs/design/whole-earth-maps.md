@@ -200,7 +200,9 @@ in both tiles. (As built, no margin was needed: rung 2's shore index and rung 2b
 neighbouring tiles at run time, and a road piece is pinned at the border point both tiles share;
 section 6.4.) Every edge a clip created is flagged; the shore distance field (section 5) measures
 distance to **real** shoreline segments only. This flag is what removes the region-boundary water
-seam: a tile border running through an inlet is invisible to the water.
+seam: a tile border running through an inlet is invisible to the water. A lake that leaves a tile and
+comes back is cut into one ring for each part of it there, by the walk along the border that closes
+the sea (`coast::cut_area`, 2026-12-27, BUG-NEW-71).
 
 ### 3.6 One set of streaming decisions
 
@@ -274,7 +276,9 @@ point at signed distance `s`:
   water. Within the first two lattice cells it is floored at the shoreline height (a datum above
   mean sea level, one number per coast type in `levels.ron`, 1 m to start; the tide line OSM's
   coastline follows is to be read in rung 2), so low land never floods and a noisy coastal DEM pixel
-  never digs a moat.
+  never digs a moat. Past those two cells the floor falls away, 1 m in 20 by the sea and 1 in 1 by a
+  lake or a river, whose surface the land beside it may lie far below (`inland_release_grade`,
+  BUG-NEW-72).
 - **Water side.** A nearshore profile falls from the shoreline height as `h = datum - A * x^(2/3)`
   (the equilibrium beach profile of coastal engineering, `x` metres offshore), with `A` chosen per
   shore type: sand from OSM `natural=beach` and WorldCover's bare class, rock and cliff from
@@ -288,7 +292,10 @@ point at signed distance `s`:
 ### 5.3 Lakes and rivers
 
 (How the water is drawn: [water-rendering.md](water-rendering.md) 2.8, since 2026-12-23.) A lake's surface is the median of `land_h` along its own shoreline, computed on load (deterministic,
-the same in every tile that holds the lake); its bed follows the same profile from its shore. A
+the same in every tile that holds the lake); its bed follows the same profile from its shore. (Measured
+2026-12-27 against the survey's own reading over open water, 403 lakes in five packs: half of them
+within 1.3 to 4.1 m, nine in ten within 3.1 to 7.8 m.) Several lakes mapped as one relation are lakes
+of their own, each with its own surface. A
 river area's surface at a point of its shore is the lowest land within 40 m there, so it falls with
 its valley (built 2026-12-26: OSM's river areas carry no flow line to run a minimum along, and a
 rule that asks only the place gives every tile and every pack the same answer); line
@@ -1027,6 +1034,84 @@ section 14), rail beds (rail is not in the ways layer yet), and building parts w
 - Other sessions' compiles inflate the cpu.* columns of a timing sweep (the rig flags the capture
   CONTAMINATED); the gpu.* columns, from timestamps, held steady through them. `--wait-builds` waits
   them out when the CPU side matters.
+
+### A whole state: Washington (2026-12-26)
+
+The operator: "We need to finish adding more roads/houses. At least fill out WA if possible." A step
+of rung 3 with the sources already on the data drive; nothing was downloaded.
+
+**What was built.** `just map-packs --tiles washington`: every pack the state's own OpenStreetMap
+border touches (`regions` in data/maps/places.ron), 46 of them, 485 MB together, the two home packs
+(83 MB) included. 2.77 million buildings and 236,000 km of roads and paths. The big packs are not in
+git: they lie in `E:\HumanityOS\map-packs`, and the game reads them from the folder chosen in
+Settings > Data (`map_packs_folder`) or named by `HUMANITY_MAP_PACKS`, beside data/maps/packs.
+
+**What it took.** Two threads below normal priority: 20 minutes for all of it, 10 to 50 s a pack, 1.5
+GB of memory. The coast, the water and the border are read once over the whole extract (20 s), the
+roads and buildings for six packs at a time (25 to 50 s).
+
+**What the game holds.** Measured with all 46 packs, Overture's houses included (508 MB on disk, 485 without
+them; `bench_map_patches` with `HUMANITY_MAP_PACKS`): opened in 0.22 s, 16 MB in memory, and 86 MB with
+the shoreline of every one built, which takes 0.08 s for the middle pack (0.65 s the slowest) and happens only
+near the camera.
+
+**Looked at in the game** (2026-12-27, nine places from the air, all 46 packs, 30 to 46 pictures a second at
+2560x1440 on the RTX 4070). From 113 km Mount Rainier stands with its own shape, no seam shows between the two
+packs it lies on, and the state's outer edges in Oregon and Idaho fade into the coarse ground with no cliff (in
+Idaho the line where the fine relief ends can be seen). Kennewick's streets and houses are there. What was wrong:
+holes in the lakes (BUG-NEW-71), plateaus round mountain lakes (BUG-NEW-72), and the lower Columbia missing
+(BUG-NEW-73, open). Districts still load one at a time, 0.6 to 8 s each, so downtown Seattle was not there after
+22 s, and a lake is bare sand until its district stands.
+
+**The edges.** A level-12 tile is OPEN when it has no chunk: the height source does not cover it, or it
+lies past the border where the extract has no coast and ETOPO puts the ground under 1 m, or its
+coastline does not close. The pack's ground fades into the base ground over the two tiles beside an open
+one or beside a pack that is not installed (`map_ground::edge_weights`: weights at the tiles' corners,
+counted over all packs together, so both sides of a shared edge agree).
+
+**Mount Rainier.** The base ground (a 5.5 km grid) tops out at 3,110 m. The pack's ground reads
+4,379 m at the level drawn from about 100 km (level 9, 215 m between samples) and 4,410 m at the
+finest; the surveyed summit is 4,392 m. The edge between two packs runs 3 km east of the summit, so the
+mountain needs both f00-320201 and f00-210102.
+
+**Where OpenStreetMap lacks houses.** The builder writes `report/<pack>.csv`: for each area of about 14
+km, the ground ESA WorldCover sees built up beside the houses and roads OpenStreetMap has. In the middle
+Washington town (2 built-up km² or more in the area) there are about 910 houses to a built-up square kilometer. Thin (under half of that): the
+Tri-Cities, Spokane and Spokane Valley, Moses Lake, Everett, Snohomish and Lake Stevens, Vancouver's
+east, and the ground toward Oregon, Idaho and Canada, which the extract leaves out. Overture's buildings
+(ODbL, 2,545,042,161 of them in its release of 2026-12-16, 277.7 GB) would fill them. `scripts/fetch-overture.js`
+takes the state's part: every column in the box around it is 785 MB, so it takes only the columns the builder
+needs, and only the blocks near places that lack 50 houses or more against that middle town.
+
+**The houses OpenStreetMap lacks** (2026-12-27, `map_build::overture`). When Overture's part is there, the
+builder adds a building of it only if:
+- it shares no ground with a building of our own extract, nor with one added before it (OpenStreetMap wins,
+  and no house is there twice);
+- it stands inside the region's border, not in water, and within 500 m of a road cars use. Most of these
+  shapes were found in aerial pictures by a program, and far from any road that is mostly a rock or a patch
+  of snow: there are six such "houses" north of Mount Rainier's summit.
+
+An added building has a shape, a height where Overture has one, and the id 0. Nothing marks where it came
+from or whose home it is. The pack's manifest has a layer `overture_buildings` with the source, the licence
+(ODbL, like OpenStreetMap's, so the two may share a layer) and the credit; the credit over the 3D view names
+Overture where such a pack is drawn. `report/<pack>.csv` counts them apart, in `added`.
+
+**The whole state** (2026-12-27): 2,765,844 buildings before, 3,683,452 after, 917,608 of them added. Every pack
+was compared with the one built without Overture: all its other chunks are byte for byte the same and no
+OpenStreetMap building is gone. Against the middle town (913 buildings per built-up km2) 703 of about 1,793 places
+inside Washington lacked 50 or more before and 384 do now; what they lack together went from about 476,000 to
+149,000. That measure counts farms, airfields and factories as built up too, so part of the rest lacks nothing.
+Places past the border (72 of them thin) stay as OpenStreetMap has them. The two packs in git
+(f00-320212 and f00-320230) are still the ones without the added houses, 300,790 of the 917,608, and a pack in
+git comes before one from a folder.
+
+First built for the pack with most of Moses Lake (f00-210130): 20,631 buildings before, 66,179 after, 10.7 MB
+instead of 9.6, two builds byte for byte the same. Of Overture's 267,039 buildings in the box around it
+139,352 stood where OpenStreetMap has one, 461 on one another and 1,355 far from any road. In the town's part
+of it: 5,214 before, 18,897 after, and none of the added ones on ground already built on.
+
+**Known gaps.** A lake that lies in two packs has a median surface in each, so a small step at the seam is
+possible. Bridges are flagged in the packs and drawn as roads on the ground.
 
 ## 14. Questions only the operator can answer
 
