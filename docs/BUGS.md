@@ -12702,8 +12702,10 @@ Tests: `a_planet_left_behind_gives_its_memory_back`, `every_patch_is_whole_after
 **Found** by the orchestrator's session in two pictures, 24 minutes before sunset and after it.
 **Cause:** clouds took the Sun's light as it was at the camera, and eyes that get used to a light's color counted the low Sun in full, so they took its
 orange for white. **Mended:** each cloud asks for the Sun at its own height and place (`cloud_sun_at`), and the Sun counts as much as level ground gets
-of it (`on_level_ground`, exposure.rs). Tests: `cloud_sun_tests.rs`, `a_setting_sun_is_not_taken_for_white`. The first seen in the game; the second
-with the eye's white switched off, not yet as it is now.
+of it (`on_level_ground`, exposure.rs). Tests: `cloud_sun_tests.rs`, `a_setting_sun_is_not_taken_for_white`. Both seen in the game
+the same evening: gone was the green, but the eye now took the sky's blue and violet away, and clouds at sunset were a brown gray. So under a low Sun the
+light of the sky has no colour for the eye at all (`Numbers::evening_at`, test `nobody_takes_a_sunset_for_white`): the look of the pictures the
+orchestrator chose, taken with the eye's white switched off. **This last rule is not seen in the game yet.**
 
 ## BUG-NEW-56: after sunset clouds were olive green, the haze below glowed, and white specks stood at clouds' edges (FIXED 2026-12-26, found 2026-12-26)
 
