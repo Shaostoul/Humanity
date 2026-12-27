@@ -12695,7 +12695,17 @@ kilometres wide (`g_sea_gust`), which draws streaks through the glitter; the lon
 **Cause:** near a planet its patches' two buffers grow to 1.5 GB, and nothing made them smaller again, though aboard 0.3 GB of them are in use.
 The shadows' own buffer had to grow on arrival, the card was full, and Windows put it into the computer's memory: the lamps' maps took 226 ms in place of 7.
 **Mended:** once less than a third of a buffer is in use, the patches are packed together into smaller ones (`src/renderer/patch_pack.rs`).
-Tests: `a_planet_left_behind_gives_its_memory_back`, `every_patch_is_whole_after_packing` (on a graphics card). **Not seen in the game yet.**
+Tests: `a_planet_left_behind_gives_its_memory_back`, `every_patch_is_whole_after_packing` (on a graphics card).
+**Measured in the game the same evening:** town square 24.7 pictures a second, a forest on Earth 22.7, the square again 24.6 after 15 seconds; after 22 more places on
+Earth still 21, where it had been 2.
+
+## BUG-NEW-60: a low Sun filled the sky at 20 km with brown light (FIXED 2026-12-26, found 2026-12-26)
+
+**Found** by session "Light and surfaces" in a picture of the glint from 20 km: a round glow over half the sky, where next to no air is left to scatter light.
+**Cause:** the light shafts ran at full strength up to 100 km. Measured in the picture, the glow falls off exactly as they do (0.65, 0.49, 0.34 and 0.29 of
+white at 240, 400, 600 and 680 dots from the Sun; `exp(-2.6 d)` gives 0.64, 0.47, 0.32, 0.28).
+**Mended:** their strength follows the air above the eye (`godrays::air_above`, each world's own `scale_height_m`): on the ground as before, at 5 km a little over
+half, at 20 km a tenth. Test: `shafts_thin_out_with_the_air`. **Not seen in the game yet.**
 
 ## BUG-NEW-59: the floor of a sea 1,400 m deep shone through (FIXED 2026-12-26, found 2026-12-26)
 

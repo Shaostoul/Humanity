@@ -211,10 +211,10 @@ pub(crate) fn cloud_ground_params(state: &EngineState) -> (f32, f32, bool) {
 /// below the Sun's position (its taps on the planet run up into open sky past
 /// the limb), the second bright smudge on the limb in the operator's screenshot
 /// of 2026-10-21, and from deep space it washed the whole black sky grey-brown.
-/// It now eases out over the same band the camera's sun is released in
-/// ([`above_air`], 100 to 200 km for Earth), so everything inside the air is
-/// unchanged. The limb's own glow toward the Sun is the atmosphere shell's Mie
-/// forward scattering, which is physical and stays.
+/// Since 2026-12-26 it thins out with the air itself (`godrays::air_above`): it
+/// had been at full strength up to 100 km, and at 20 km a low Sun filled a sky
+/// that should be nearly black with brown light. The limb's own glow toward the
+/// Sun is the atmosphere shell's Mie forward scattering, which is physical and stays.
 pub(crate) fn godray_scale(state: &EngineState) -> f32 {
     if crate::engine::zone_view::at_a_stop(state) {
         return 0.0; // no Sun between two stars, whatever the pin says
@@ -230,18 +230,11 @@ pub(crate) fn godray_scale(state: &EngineState) -> f32 {
     // Sun from its surface still had the glow over the whole black sky) has
     // none to light either. The showcase pin {"godrays":"1"} keeps the
     // pre-2026-10-21 behaviour for an A/B.
-    let has_air = state
-        .frame_lock_body
-        .as_deref()
-        .and_then(|b| state.planet_defs.get(b))
-        .and_then(|d| d.atmosphere_color)
-        .is_some_and(|c| c[3] > 0.0);
+    let air = state.frame_lock_body.as_deref().and_then(|b| state.planet_defs.get(b)).filter(|d| d.atmosphere_color.is_some_and(|c| c[3] > 0.0));
     let in_air = if gpu_ref!(state).renderer.godrays_pin == Some(true) {
         1.0
-    } else if has_air {
-        1.0 - above_air(state)
     } else {
-        0.0
+        air.map_or(0.0, |d| crate::renderer::godrays::air_above(state.frame_lock_anchor.length() - d.radius, d.scale_height_or_default()))
     };
     // The pass itself asks the drawn clouds, tap by tap; without them on the screen, one guess for all.
     let clouds = if gpu_ref!(state).renderer.clouds_drawn().is_some() { 1.0 } else { godray_weather_scale(state) };
