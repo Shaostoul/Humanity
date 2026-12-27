@@ -1,0 +1,84 @@
+// HOW THE HOUSES OF THE MAP LOOK round Puget Sound (docs/design/whole-earth-maps.md, rung 8). The map knows a building's outline
+// and nearly never more, so everything here is a guess that fits the region: no house is meant to look like the real one that
+// stands there. What a house gets is dealt by chance from its place, the same every time.
+//
+// Edit it in Notepad. A colour is red, green, blue, 0 to 255; `weight` is how often it is dealt beside the others. `look` is a
+// row of data/ship/looks.ron. A pitch is metres up for each metre in: 0.33 is a roof of 4 in 12.
+(
+    name: "Pacific Northwest",
+    // The homes' siding: grey, green and earth colours, and here and there a red.
+    walls: [
+        (look: "painted_boards", colour: (142, 148, 146), weight: 5.0),
+        (look: "painted_boards", colour: (196, 190, 174), weight: 4.0),
+        (look: "painted_boards", colour: (110, 120, 128), weight: 4.0),
+        (look: "painted_boards", colour: (134, 142, 120), weight: 3.0),
+        (look: "painted_boards", colour: (222, 218, 206), weight: 3.0),
+        (look: "painted_boards", colour: (128, 108, 88), weight: 2.5),
+        (look: "painted_boards", colour: (92, 112, 126), weight: 2.0),
+        (look: "painted_boards", colour: (118, 58, 48), weight: 1.0),
+    ],
+    // Dark shingles, some greened by moss.
+    roofs: [
+        (look: "timber_shingles", colour: (70, 70, 72), weight: 5.0),
+        (look: "timber_shingles", colour: (92, 84, 76), weight: 4.0),
+        (look: "timber_shingles", colour: (78, 86, 74), weight: 2.0),
+        (look: "timber_shingles", colour: (108, 100, 94), weight: 2.0),
+    ],
+    // Frames, eaves and garage doors.
+    trims: [
+        (look: "painted_timber", colour: (232, 230, 222), weight: 4.0),
+        (look: "painted_timber", colour: (72, 64, 58), weight: 1.0),
+    ],
+    doors: [
+        (look: "painted_timber", colour: (120, 40, 36), weight: 2.0),
+        (look: "painted_timber", colour: (40, 62, 84), weight: 2.0),
+        (look: "painted_timber", colour: (52, 74, 58), weight: 1.5),
+        (look: "painted_timber", colour: (96, 66, 44), weight: 2.0),
+    ],
+    // Shops, schools, the mall: plain walls under a flat roof.
+    big_walls: [
+        (look: "painted_render", colour: (188, 180, 164), weight: 3.0),
+        (look: "painted_render", colour: (158, 150, 140), weight: 2.0),
+        (look: "painted_render", colour: (206, 204, 196), weight: 2.0),
+        (look: "painted_render", colour: (144, 112, 92), weight: 1.0),
+    ],
+    big_roofs: [
+        (look: "painted_render", colour: (128, 128, 126), weight: 2.0),
+        (look: "painted_render", colour: (178, 178, 174), weight: 1.0),
+    ],
+    // Which outlines are homes, square metres: smaller ones are sheds, larger ones shops and the like.
+    home_m2: (35.0, 450.0),
+    storey_m: 2.7,
+    // The share of homes with a second storey, among those larger than this.
+    two_storeys: 0.45,
+    two_from_m2: 90.0,
+    // The share of roofs that slope on all four sides.
+    hipped: 0.2,
+    pitch: (0.33, 0.6),
+    // How far a roof runs out past the walls, at its eaves and at its ends.
+    eaves_m: 0.5,
+    rake_m: 0.35,
+    // A window every so many metres, how wide and how high it is, and how high over the floor it begins.
+    bay_m: (2.6, 3.8),
+    window_wide_m: (0.9, 1.7),
+    window_high_m: (1.1, 1.4),
+    sill_m: 0.95,
+    // The share of places for a window that have one.
+    windows: 0.8,
+    frame_m: 0.11,
+    door_m: (0.95, 2.05),
+    // Homes at least so large may have a garage door, and this share do.
+    garage_from_m2: 120.0,
+    garages: 0.7,
+    garage_m: (4.9, 2.15),
+    // The share of windows lit at night, and how many of a home's are still seen from far away.
+    lit: 0.35,
+    lit_far: 2,
+    // The colour of a lit window and how strong it is.
+    lit_colour: (255, 206, 138),
+    lit_strength: 1.6,
+    // Shops and the like: how high a storey is, and their windows.
+    big_storey_m: 4.2,
+    big_bay_m: 5.0,
+    big_window_m: (2.8, 2.0),
+)

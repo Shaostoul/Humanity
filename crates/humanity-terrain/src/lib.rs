@@ -58,6 +58,12 @@ pub mod near_tree_gate;
 /// maps rung 2). Conversion/projection/clipper are relay-safe; only the mesher
 /// is native-gated.
 pub mod osm_region;
+/// Houses from their footprints (whole-Earth maps rung 8): walls, pitched roofs, windows and doors as a region's data file
+/// (`data/buildings/`) says, dealt by chance from where a house stands. Relay-safe.
+pub mod houses;
+/// Those houses on the planet's ground, a mesh a colour.
+#[cfg(feature = "native")]
+pub mod house_mesh;
 /// Map tiles keyed to the terrain's own quadtree (whole-Earth maps rung 1,
 /// docs/design/whole-earth-maps.md): a tile's id is a `PatchId`; the level
 /// for a depth, the ancestor tile by mask, the tile containing a point, the

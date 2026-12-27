@@ -435,6 +435,8 @@ pub mod plot_copies;
 pub(crate) mod surroundings;
 /// The town hall of the nearest town on Earth, and the town's map in its floor (docs/design/towns-on-earth.md).
 pub(crate) mod town_halls;
+/// The map's houses with pitched roofs, windows and doors (whole-Earth maps rung 8).
+pub(crate) mod map_houses;
 /// The fence round the pasture belt (docs/design/ship-animals.md, rung 3).
 pub mod pasture;
 /// The house numbers by the gates (docs/design/ship-homes-and-logistics.md question 19).

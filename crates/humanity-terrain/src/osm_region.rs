@@ -72,6 +72,10 @@ pub struct OsmRoad {
 #[derive(Debug, Clone)]
 pub struct OsmBuilding {
     pub height_m: f32,
+    /// Its storeys, 0 when the map does not say.
+    pub levels: u8,
+    /// Its name (`houses::house_id`).
+    pub house: crate::planet_chunks::PatchId,
     pub ring: Vec<(f32, f32)>,
     pub bounds: (f32, f32, f32, f32),
 }
@@ -166,7 +170,10 @@ pub fn region_from_pack(
         }
         for b in pack.buildings(t.path).unwrap_or_default() {
             let ring: Vec<(f32, f32)> = b.ring.iter().map(m).collect();
-            r.buildings.push(OsmBuilding { height_m: b.height_m, bounds: bounds_of(&ring), ring });
+            let house = crate::houses::house_id(&b.ring);
+            // One with many storeys and no height is as high as they make it.
+            let height_m = if b.height_m > 0.0 || b.levels <= 4 { b.height_m } else { f32::from(b.levels) * 3.2 };
+            r.buildings.push(OsmBuilding { height_m, levels: b.levels, house, bounds: bounds_of(&ring), ring });
         }
         for w in pack.water(t.path).unwrap_or_default() {
             let kind = match w.kind {
@@ -1268,7 +1275,7 @@ mod tests {
     #[cfg(feature = "native")]
     fn building(height_m: f32, ring: Vec<(f32, f32)>) -> OsmBuilding {
         let bounds = bounds_of(&ring);
-        OsmBuilding { height_m, ring, bounds }
+        OsmBuilding { height_m, levels: 0, house: crate::houses::house_id(&[(476_438_670, -1_226_958_500)]), ring, bounds }
     }
 
     /// Radius (metres from the body centre) of a meshed vertex, reconstructed

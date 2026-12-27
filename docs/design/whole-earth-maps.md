@@ -737,6 +737,39 @@ No backwards compatibility before v1.0, so the regions are rebuilt, not converte
    ship home needs its inside first. Today a cabin is a box with "no interior walls"
    (`ship-homes-increment-6-plan.md`); this generator is what gives it rooms.
 
+### Rung 8 in detail: houses, first step (2026-12-26)
+
+The operator: "We should see about making simple procedural homes". Until now a map building was a box over its outline, 6 m high
+when the map gives no height, which is nearly always.
+
+**Code and data:** `crates/humanity-terrain/src/houses.rs` (outline to house), `house_mesh.rs` (on the ground), `src/engine/map_houses.rs`
+(drawn), `data/buildings/pacific_northwest.ron` (how they look). The open programs that do this were compared first:
+[buildings from footprints](../reference/research/2026-12-26-buildings-from-footprints/README.md).
+
+- **Nobody's real house.** A look comes from the outline, the size and chance. No photograph, street picture or record of a
+  real house goes in, and no house is marked.
+- **A house has a name:** the triangle of the planet, 20 splits down (sides of 6.7 m), that holds the middle of its outline.
+  Chance is dealt from it, so a house is the same on every computer. In single player a person may later claim one: what
+  they make of it is kept by this name in their own save, and never goes to an official server. On a private server the screen
+  must say that others there can see it.
+- **Roofs from rectangles, not the skeleton yet.** 97 of 100 homes round Silverdale have only square corners, and three
+  rectangles or fewer cover 93 of 100 of those. Each rectangle gets a gabled or hipped roof along its longer side, and where two
+  meet the higher hides the lower, as on a real house with wings. An odd outline gets a roof of one point, or a flat one. The
+  straight skeleton stays the plan for those.
+- **By size:** under 35 m² a shed, to 450 m² a home, larger a shop or a school with a flat roof and its own colours. From 12 m
+  high it stays the plain block it was.
+- **Two layers.** FAR: walls, roofs and up to two lit windows a home, part of the district and drawn as far as it is (25 km).
+  NEAR: the other windows, frames, doors and the edges of the roofs, within 600 m. Near only adds to far, so no house
+  changes shape as you walk up.
+- **Lit windows** come on as the sun goes down where you are: a third of them, dealt by chance.
+
+**Cost.** Counted from the packs, before any look in the game: far, about 11 MB for Silverdale's district (4,724 buildings, 6.5 MB as
+boxes) and 230 MB for north Seattle's (101,275 buildings, 170 MB as boxes); near, about 7.5 KB a home: 3 MB round
+Silverdale's hall, some 20 MB in the densest streets of Seattle. The time per frame is not measured yet.
+
+**Next:** a look from above and from the street, by day and by night, with the frame time; then chimneys, porches and steps; a
+second region's file; the inside of a home someone walks into (one generator with the ship's homes, above).
+
 ### Rung 1 in detail: the yardstick and the credit
 
 Small, measurable, no large downloads, and it makes every later rung provable.

@@ -4203,6 +4203,14 @@ triangles, water, islands and streets from the map packs. The first is Silverdal
 rain, native plants. Code: `crates/humanity-terrain/src/towns.rs`, `town_map.rs`; `src/engine/town_halls.rs`. Design:
 `docs/design/towns-on-earth.md`.
 
+### Houses from the Map's Footprints (2026-12-26, first step of whole-Earth maps rung 8)
+Every map building under 12 m high is a house instead of a white box: a gabled or hipped shingle roof on each wing, siding in
+one of eight colours, windows by storey, a front door, often a garage door, and a third of its windows lit at night. Large
+ones (shops, schools) have flat roofs and colours of their own, small ones are sheds. The looks come only from the outline, the
+size and chance, never from a picture of a real house. How a region's houses look is a file you can edit while the game runs:
+`data/buildings/pacific_northwest.ron`. Not looked at in the game yet. Code: `crates/humanity-terrain/src/houses.rs`,
+`house_mesh.rs`; `src/engine/map_houses.rs`. Design: `docs/design/whole-earth-maps.md`, "Rung 8 in detail".
+
 ### Map Packs Fetched When the Maps Page Needs Them (2026-12-09)
 The phone app's APK comes without the two map packs (82.6 MB of the v0.1589.0 APK's 189.1 MB; the
 next APK is about 106.5 MB; it was 125 MB in v0.1595.0), and the Planet view offers them: what it needs, the size, on the phone
