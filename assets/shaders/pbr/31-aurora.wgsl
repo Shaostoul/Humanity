@@ -264,7 +264,7 @@ fn aurora_along(eye: vec3<f32>, d: vec3<f32>, a: f32, b: f32, stops: f32, pix: f
     let over_a = aurora_over(way, a, l);
     let rate_a = (aurora_over(way, a + 8.0, l) - over_a) / 8.0;
     var seen0 = AuroraSeen(a, a, 1.0, AuroraAt(0.0, vec2<f32>(0.0), 0.0, 0.0));
-    if (rate_a > 0.03) {
+    if (rate_a > 99.0) {
         way.finer = exp2(max(round(-log2(rate_a) - 1.0), 0.0));
         seen0.over = over_a;
         seen0.rate = rate_a;
