@@ -845,7 +845,7 @@ propias que tratar y, de vez en cuando, otra persona que está herida y te neces
 - **Primeros auxilios, la capacidad, te cura al instante.** La lista de capacidades del juego incluye Primeros auxilios,
   marcada como una capacidad real y no de fantasía: por 15 de energía devuelve 35 de salud de inmediato, y se puede usar
   otra vez 10 segundos después (`data/abilities.csv`, `crates/humanity-systems/src/abilities.rs`). Se usa con su botón
-  Lanzar en la página Avatar, en Habilidades, o con las teclas numéricas del 1 al 9 en el HUD (los datos en pantalla),
+  Usar en la página Avatar, en Habilidades, o con las teclas numéricas del 1 al 9 en el HUD (los datos en pantalla),
   que lanzan las primeras nueve capacidades que puedes usar (`src/gui/pages/avatar/skills.rs`, `src/lib.rs`). La misma
   lista tiene hechizos de curación de fantasía, como Curar y Luz sagrada. Los dos también están disponibles desde el
   principio, y devuelven más que Primeros auxilios: 50 y 55 de salud por 30 de energía. Los primeros auxilios reales no
@@ -891,13 +891,13 @@ propias que tratar y, de vez en cuando, otra persona que está herida y te neces
   (`crates/humanity-systems/src/crafting/mod.rs`). Hacer vendas, férulas y botiquines entrena Primeros auxilios; hacer
   antiséptico, analgésicos y un kit quirúrgico entrena Medicina (`data/recipes.csv`). Primeros auxilios también sube
   cuando atiendes a los tripulantes heridos en un ataque. Medicina sube al fabricar suministros, no al ayudar a nadie, y
-  un nivel alto en cualquiera de las dos no dice nada sobre si sabes hacer RCP (interpretación nuestra). El botón “Todas
-  las habilidades a Maestro” de la página Trucos, que pone todas las habilidades, incluidas estas dos, en el nivel en que
-  empieza su etapa Maestro, funciona solo en el modo de juego Desarrollo (Configuración > Juego > Modo de juego), no en
+  un nivel alto en cualquiera de las dos no dice nada sobre si sabes hacer RCP (interpretación nuestra). El botón “Toda
+  habilidad a Maestría” de la página Trucos, que pone todas las habilidades, incluidas estas dos, en el nivel en que
+  empieza su etapa Maestría, funciona solo en el modo de juego Desarrollo (Configuración > Juego > Modo de juego), no en
   Normal, donde empieza el juego (`src/gui/pages/cheats.rs`, `crates/humanity-systems/src/skills/mod.rs`).
 - **Tu cuerpo se conserva.** Tu salud, tus signos vitales y los estados que tienes se guardan con tu partida, así que
-  salir no cura nada (`src/save_load.rs`), y con Configuración > Juego > “Empezar cada sesión desde la casa
-  predeterminada” desactivado, como viene de fábrica, la próxima vez que abras el juego vuelven tal como los dejaste. Con
+  salir no cura nada (`src/save_load.rs`), y con Configuración > Juego > “Empezar siempre con la casa
+  inicial” desactivado, como viene de fábrica, la próxima vez que abras el juego vuelven tal como los dejaste. Con
   ese ajuste activado, cada sesión empieza con un cuerpo nuevo, y solo se conservan el nombre, el aspecto y la ropa de tu
   personaje.
 
@@ -1115,8 +1115,8 @@ dónde está ahora cada parte.*
   `crates/humanity-systems/src/death_pack.rs`. La capacidad Primeros auxilios y los hechizos de curación de fantasía: `data/abilities.csv`,
   lanzados por `crates/humanity-systems/src/abilities.rs` (35 de salud por 15 de energía, 10 segundos entre un uso y otro; Curar y Luz
   sagrada, 50 y 55 de salud por 30 de energía, disponibles desde el principio porque un requisito de habilidad de nivel 1 siempre se
-  cumple), listados con un botón Lanzar en `src/gui/pages/avatar/skills.rs` y asignados a las teclas numéricas del HUD en `src/lib.rs`. El
-  botón “Todas las habilidades a Maestro”: `src/gui/pages/cheats.rs`, aplicado en `crates/humanity-systems/src/skills/mod.rs`. Las heridas y
+  cumple), listados con un botón Usar en `src/gui/pages/avatar/skills.rs` y asignados a las teclas numéricas del HUD en `src/lib.rs`. El
+  botón “Toda habilidad a Maestría”: `src/gui/pages/cheats.rs`, aplicado en `crates/humanity-systems/src/skills/mod.rs`. Las heridas y
   la curación por sí sola: `data/medical/wounds.ron`, aplicadas en cada ciclo por `crates/humanity-systems/src/food.rs` a través de
   `crates/humanity-systems/src/wounds.rs`, las heridas de una mordedura, dadas por `crates/humanity-systems/src/combat/mod.rs`; las de una
   caída, según la velocidad de llegada al suelo, en `data/medical/falls.ron` (las fuentes de cada altura están en el archivo) y
@@ -1126,8 +1126,8 @@ dónde está ahora cada parte.*
   lo que hace cada objeto al usarlo, la salud que devuelve, los estados a los que pone fin y lo que dice cuando no puede ayudar, en
   `data/medical/treatments.ron`, aplicado por `crates/humanity-systems/src/treatment.rs`. La experiencia de habilidad al fabricar:
   `crates/humanity-systems/src/crafting/mod.rs`. El cuerpo guardado con la partida: `BodySave` en
-  `crates/humanity-systems/src/persistence.rs` y `restore_body` en `src/save_load.rs`; el ajuste “Empezar cada sesión desde la casa
-  predeterminada”: `src/config.rs`.
+  `crates/humanity-systems/src/persistence.rs` y `restore_body` en `src/save_load.rs`; el ajuste “Empezar siempre con la casa
+  inicial”: `src/config.rs`.
 - [Cómo funciona tu cuerpo](/library#how-your-body-works), [Sangrado y heridas](/library#bleeding-and-wounds), [Cómo tratar
   quemaduras](/library#treating-burns), [El frío y la hipotermia](/library#cold-and-hypothermia), [Cuando el calor se vuelve
   peligroso](/library#when-heat-becomes-dangerous), [Hasta dónde llega tu trabajo eléctrico](/library#where-your-electrical-work-stops),
