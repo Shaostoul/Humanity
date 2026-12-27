@@ -391,7 +391,7 @@ mod tests {
         let at = src.find("struct EmissionPassUniforms {").expect("WGSL struct missing");
         let body = &src[at..at + src[at..].find('}').expect("unterminated struct")];
         let fields = body.matches(": vec4<f32>,").count();
-        assert_eq!(fields, 7, "EmissionPassUniforms must stay nine vec4s on both sides");
+        assert_eq!(fields, 9, "EmissionPassUniforms must stay nine vec4s on both sides");
         assert!(src.contains("@group(1) @binding(1) var<uniform> emission_u: EmissionPassUniforms;"));
         assert!(src.contains("@group(1) @binding(2) var emission_depth: texture_depth_2d;"));
     }

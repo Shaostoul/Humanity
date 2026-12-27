@@ -99,7 +99,7 @@ fn the_quick_search_sees_what_a_slow_one_does() {
     let mut slow = quick.clone();
     for (was, is) in [
         ("const AURORA_LOOKS: i32 = 128;", "const AURORA_LOOKS: i32 = 1300;"),
-        ("clamp(off * l.apart * 0.5, max(2.0, px), 45.0)", "clamp(off * l.apart * 0.25, 0.4, 20.0)"),
+        ("clamp(off * l.apart * 0.4, max(2.0, px), 45.0)", "clamp(off * l.apart * 0.25, 0.4, 20.0)"),
     ] {
         assert_eq!(slow.matches(was).count(), 1, "the shader has {was}");
         slow = slow.replace(was, is);
@@ -124,6 +124,42 @@ fn the_quick_search_sees_what_a_slow_one_does() {
     }
     assert!(lit >= 6, "only {lit} lines met a curtain");
     assert!(apart < 0.03 * all, "{:.1} % of the light is not the same", 100.0 * apart / all);
+}
+
+/// A CURTAIN HAS NO HOLES: seen nearly along itself, where a line of sight bends back from it again and again, no pixel is much darker than those
+/// round it. The place is one that had black specks (2026-12-26): a storm over Silverdale, 24 by 24 pixels.
+#[test]
+fn a_curtain_has_no_holes() {
+    let module = Evaluator::parse(&shader()).expect("it parses");
+    let sky = Sky(Evaluator::new(&module));
+    // 37 degrees from the pole, looking 24 degrees up and a little west of north, as in the picture aurora_1_from_silverdale.
+    let away = 37.0_f64.to_radians();
+    let (up, north, east) = (P::new(-away.sin(), 0.0, away.cos()), P::new(away.cos(), 0.0, away.sin()), P::new(0.0, -1.0, 0.0));
+    let (high, aside, wide) = (24.0_f64.to_radians(), -0.5_f64, 0.62);
+    let level = north * aside.cos() + east * aside.sin();
+    let (ahead, right, over) = (level * high.cos() + up * high.sin(), east * aside.cos() - north * aside.sin(), up * high.cos() - level * high.sin());
+    let light: Vec<Vec<f32>> = (0..24)
+        .map(|y| {
+            (0..24)
+                .map(|x| {
+                    let (x, y) = ((336.5 + f64::from(x) - 400.0) / 450.0, (215.5 + f64::from(y) - 225.0) / 450.0);
+                    sky.light(up * (EARTH + 0.02), (ahead * wide + right * x - over * y).normalize(), (1.0 / (wide * 450.0)) as f32, [0.75, 1.05, 0.8, 30_100.0])[1]
+                })
+                .collect()
+        })
+        .collect();
+    let mut holes = Vec::new();
+    for y in 1..23 {
+        for x in 1..23 {
+            let mut round = [light[y][x - 1], light[y][x + 1], light[y - 1][x], light[y + 1][x]];
+            round.sort_by(f32::total_cmp);
+            if light[y][x] < 0.6 * round[1] {
+                holes.push((x, y));
+            }
+        }
+    }
+    assert!(light.iter().flatten().filter(|v| **v > 0.5).count() > 200, "there is no curtain to look at");
+    assert!(holes.len() <= 1, "{} holes: {holes:?}", holes.len());
 }
 
 /// AS BRIGHT FROM AFAR: once its curtains are finer than the pixels, the ring sends on average what they sent one by one.
@@ -227,11 +263,29 @@ fn it_lights_what_lies_below() {
     assert_eq!(by(place(std::f64::consts::PI - ring(0.5), 1.0, 0.0), 0.5, 1.0)[1], 0.0, "it lights the other pole");
 }
 
+/// How often a course of brightness turns round, from brighter to darker or back, by a tenth of the full white or more. Two turns are a flash.
+fn turns(seen: &[f32]) -> usize {
+    let (mut count, mut way, mut low, mut high) = (0, 0, seen[0], seen[0]);
+    for v in seen {
+        (low, high) = (low.min(*v), high.max(*v));
+        if way <= 0 && v - low > 0.1 {
+            count += usize::from(way < 0);
+            (way, high) = (1, *v);
+        } else if way >= 0 && high - v > 0.1 {
+            count += usize::from(way > 0);
+            (way, low) = (-1, *v);
+        }
+    }
+    count
+}
+
 /// IT NEVER FLASHES (docs/reference/findings/2026-12-23-flash-and-pattern-limits.md): over a whole storm its strength moves by less than a
 /// hundredth in a second, and what a line of sight shows turns from brighter to darker, by a tenth or more, not even once in a second.
 /// Seen red (run 51985496028) with storms that rise ten times as fast: "at 2 s it goes from 0.46184063 to 0.4754931 in a second".
 #[test]
 fn an_aurora_never_flashes() {
+    // The counting itself: one long rise is no turn, a bump is one, and a flicker is one after another.
+    assert_eq!([turns(&[0.0, 0.3, 0.6, 1.0]), turns(&[0.0, 0.5, 1.0, 0.5, 0.0]), turns(&[0.0, 0.3, 0.0, 0.3, 0.0, 0.3]), turns(&[0.5, 0.55, 0.5])], [0, 1, 4, 0]);
     let all = shipped();
     for look in [all.show, all.real] {
         let storm = f64::from(look.minutes) * 60.0;
@@ -260,15 +314,8 @@ fn an_aurora_never_flashes() {
                 1.0 - (-1.55 * sky.light(eye, way, 1.0 / 900.0, [now.how[0], now.how[1], now.how[2], now.seconds])[1]).exp()
             })
             .collect();
-        let (mut turns, mut low, mut high) = (0, seen[0], seen[0]);
-        for v in &seen {
-            (low, high) = (low.min(*v), high.max(*v));
-            if high - v > 0.1 || v - low > 0.1 {
-                turns += 1;
-                (low, high) = (*v, *v);
-            }
-        }
-        assert!(turns <= 4, "line {k} turned {turns} times in six seconds: {seen:?}");
+        let turned = turns(&seen);
+        assert!(turned <= 4, "line {k} turned {turned} times in six seconds: {seen:?}");
     }
 }
 

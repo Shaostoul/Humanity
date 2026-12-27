@@ -24,8 +24,9 @@ const AURORA_REACH_KM: f32 = 250.0;
 const AURORA_LOW_KM: f32 = 95.0;
 const AURORA_TOP_KM: f32 = 325.0;
 const AURORA_BODY_KM: f32 = 6371.0;
-/// What one km of the whole ring sends when the curtains are finer than the pixels, beside what they send one by one (a test compares).
-const AURORA_FAR: f32 = 0.0054;
+/// What the whole ring sends when the curtains are finer than the pixels, for each km and one km between them, beside what they send one by one
+/// (a test compares).
+const AURORA_FAR: f32 = 0.155;
 /// How thick a curtain is, km, and at least so much of a pixel: it has no hard edge where it folds away from the eye.
 const AURORA_THICK_KM: f32 = 0.35;
 const AURORA_THICK_PX: f32 = 0.6;
@@ -115,20 +116,27 @@ fn aurora_glow(high: f32, turn: f32, sheet: i32, px: f32, l: AuroraLook) -> vec3
     // The stronger, the deeper it comes down and the higher its rays reach.
     let edge = 103.0 - 5.0 * l.strong + 6.0 * (long - 0.5);
     let reach = (9.0 + (15.0 + 26.0 * l.strong) * ray * (0.5 + big)) * l.grown;
-    let green = smoothstep(edge - 3.0, edge + 4.0, high) * exp(-max(high - edge, 0.0) / reach) * (1.0 - smoothstep(160.0, 290.0, high));
+    // (The green begins above a broader hem, so that the hem stays pink and violet: the two together are white.)
+    let foot = edge + 8.0 * (l.grown - 1.0);
+    let green = smoothstep(foot - 3.0, foot + 4.0, high) * exp(-max(high - foot, 0.0) / reach) * (1.0 - smoothstep(160.0, 290.0, high));
     let red = smoothstep(145.0, 220.0, high) * exp(-max(high - 205.0, 0.0) / 38.0) * (1.0 - smoothstep(270.0, AURORA_TOP_KM, high)) * (0.04 + 0.26 * l.strong);
     // (A broader hem grows upward: what lies under the edge stays dark.)
-    let hem = (high - edge + 1.0 - 7.2 * (l.grown - 1.0)) / (3.6 * l.grown);
+    let over = high - edge + 1.0 - 7.2 * (l.grown - 1.0);
+    let hem = over / select(1.8 + 1.8 * l.grown, 3.6, over < 0.0);
     let violet = exp(-hem * hem) * l.strong * l.strong * 1.25 * l.pink;
     return (vec3<f32>(0.16, 1.0, 0.4) * green * (0.35 + ray) + vec3<f32>(1.0, 0.13, 0.22) * red * l.red * (0.5 + 0.6 * ray)
         + vec3<f32>(0.78, 0.25, 1.0) * violet * (0.4 + ray)) * (0.25 + 1.1 * big);
 }
 // The same of the whole ring, when its curtains are finer than the pixels.
 fn aurora_glow_far(high: f32, l: AuroraLook) -> vec3<f32> {
-    let green = smoothstep(98.0, 106.0, high) * exp(-max(high - 103.0, 0.0) / ((12.0 + 17.0 * l.strong) * l.grown)) * (1.0 - smoothstep(160.0, 290.0, high)) * 1.3;
-    let red = smoothstep(145.0, 220.0, high) * exp(-max(high - 205.0, 0.0) / 38.0) * (1.0 - smoothstep(270.0, AURORA_TOP_KM, high)) * (0.04 + 0.26 * l.strong) * 0.6;
-    let hem = (high - 101.0 - 8.0 * (l.grown - 1.0)) / (4.0 * l.grown);
-    let violet = exp(-hem * hem) * l.strong * l.strong * l.pink;
+    // The lower edge as in `aurora_glow`, blurred by all the places it has round the ring.
+    let foot = 8.0 * (l.grown - 1.0) - 5.0 * l.strong;
+    let green = smoothstep(99.0 + foot, 109.0 + foot, high) * exp(-max(high - 103.0 - foot, 0.0) / ((14.0 + 30.0 * l.strong) * l.grown))
+        * (1.0 - smoothstep(160.0, 290.0, high)) * 1.3;
+    let red = smoothstep(145.0, 220.0, high) * exp(-max(high - 205.0, 0.0) / 38.0) * (1.0 - smoothstep(270.0, AURORA_TOP_KM, high)) * (0.04 + 0.26 * l.strong) * 0.8;
+    let over = high - 102.0 + 5.0 * l.strong - 7.2 * (l.grown - 1.0);
+    let hem = over / select(2.4 + 1.8 * l.grown, 4.2, over < 0.0);
+    let violet = exp(-hem * hem) * l.strong * l.strong * 1.15 * l.pink;
     return vec3<f32>(0.16, 1.0, 0.4) * green + vec3<f32>(1.0, 0.13, 0.22) * red * l.red + vec3<f32>(0.78, 0.25, 1.0) * violet;
 }
 
@@ -142,10 +150,19 @@ fn aurora_across(p: vec3<f32>, d: vec3<f32>) -> f32 {
     return x / sqrt(1.0 + x * x);
 }
 
+// How thick a curtain is, in sheets.
+fn aurora_thick(px: f32, l: AuroraLook) -> f32 {
+    return max(AURORA_THICK_KM, AURORA_THICK_PX * px) / l.apart;
+}
+// The flattest bow that counts: one flatter would be brighter than `AURORA_MOST`, and that top is round this way, not cut off.
+fn aurora_flattest(px: f32, l: AuroraLook) -> f32 {
+    let q = 1.02 / (l.apart * AURORA_MOST);
+    return q * q / aurora_thick(px, l);
+}
 // How much of a curtain a line passes through round the place where it bends back from it: `m` how far beyond it the line gets there (under
 // nought: it only comes near), `bow` how sharply it bends, both in sheets. Far beyond, it is what two plain crossings show.
 fn aurora_fold(m: f32, bow: f32, px: f32, l: AuroraLook) -> f32 {
-    let thick = max(AURORA_THICK_KM, AURORA_THICK_PX * px) / l.apart;
+    let thick = aurora_thick(px, l);
     let x = m / thick;
     if (x > 3.0) {
         return min(1.0 / max(l.apart * sqrt(bow * m), 1.0e-6), AURORA_MOST);
@@ -190,30 +207,65 @@ fn aurora_crossed(o: vec3<f32>, d: vec3<f32>, sheet: f32, ta0: f32, tb0: f32, sa
     }
     let here = aurora_at(o + d * t, l);
     let lies = aurora_lies(o, d, t, px, here.sheet, l);
-    let bow = max(abs(lies.y), 1.0e-6);
+    let bow = max(abs(lies.y), aurora_flattest(px, l));
     return aurora_lit(o + d * t, here, sheet, 0.5 * aurora_fold(lies.x * lies.x / (4.0 * bow), bow, px, l), px, l);
 }
-// Where it only comes near it, or crosses it twice between two looks, and bends back near `t0`, somewhere from `ta` to `tb`. `up`: 1 if it came from
-// a lower number, else -1.
-fn aurora_touched(o: vec3<f32>, d: vec3<f32>, sheet: f32, t0: f32, ta: f32, tb: f32, up: f32, px: f32, l: AuroraLook) -> vec3<f32> {
-    var t = t0;
-    for (var k = 0; k < 3; k = k + 1) {
-        let here = aurora_at(o + d * t, l);
-        let lies = aurora_lies(o, d, t, px, here.sheet, l);
-        if (lies.y * up > -1.0e-6) {
+// Where it only comes near it, or crosses it twice between two looks, and bends back: somewhere from `ta0` to `tb0`, with a look at `tm0` between
+// them that was farther on than both. `up`: 1 if it came from a lower number, else -1. The search keeps the three round the place and only ever
+// draws them closer, so it cannot lose it. (Until 2026-12-26 it followed the bend at one place, which now and then led away: black specks.)
+fn aurora_touched(o: vec3<f32>, d: vec3<f32>, sheet: f32, ta0: f32, tm0: f32, tb0: f32, sa0: f32, sm0: f32, sb0: f32, up: f32, px: f32, l: AuroraLook) -> vec3<f32> {
+    var ta = ta0;
+    var tm = tm0;
+    var tb = tb0;
+    var sa = sa0;
+    var sm = sm0;
+    var sb = sb0;
+    let near = 1.5 * max(1.0, 0.5 * px);
+    for (var k = 0; k < 5; k = k + 1) {
+        if (tb - ta < near) {
             break;
         }
-        let off = -lies.x / (2.0 * lies.y);
-        if (abs(off) < 1.5 * max(1.0, 0.5 * px)) {
-            let m = (here.sheet - sheet + 0.5 * lies.x * off) * up;
-            if (m <= -3.0 * max(AURORA_THICK_KM, AURORA_THICK_PX * px) / l.apart) {
-                break;
-            }
-            return aurora_lit(o + d * t, here, sheet, aurora_fold(m, abs(lies.y), px, l), px, l);
+        // The top of the bow through the three; where that is as good as the middle one, a place on its longer side.
+        let x = ta - tm;
+        let y = tb - tm;
+        let p = (sa - sm) * up;
+        let q = (sb - sm) * up;
+        let den = x * y * (x - y);
+        let bend = (y * p - x * q) / den;
+        var t = select(tm, tm - (x * x * q - y * y * p) / den / (2.0 * min(bend, -1.0e-9)), bend < -1.0e-9);
+        let least = 0.1 * (tb - ta);
+        if (abs(t - tm) < least) {
+            t = select(tm - least, tm + least, tb - tm > tm - ta);
         }
-        t = clamp(t + off, ta, tb);
+        t = clamp(t, ta + 0.5 * least, tb - 0.5 * least);
+        let s = aurora_at(o + d * t, l).sheet;
+        if ((s - sm) * up > 0.0) {
+            if (t > tm) {
+                ta = tm;
+                sa = sm;
+            } else {
+                tb = tm;
+                sb = sm;
+            }
+            tm = t;
+            sm = s;
+        } else if (t > tm) {
+            tb = t;
+            sb = s;
+        } else {
+            ta = t;
+            sa = s;
+        }
     }
-    return vec3<f32>(0.0);
+    let here = aurora_at(o + d * tm, l);
+    let lies = aurora_lies(o, d, tm, px, here.sheet, l);
+    let bow = max(-lies.y * up, aurora_flattest(px, l));
+    let off = clamp(lies.x * up / (2.0 * bow), -near, near);
+    let m = (here.sheet - sheet + 0.5 * lies.x * off) * up;
+    if (m <= -3.0 * aurora_thick(px, l)) {
+        return vec3<f32>(0.0);
+    }
+    return aurora_lit(o + d * tm, here, sheet, aurora_fold(m, bow, px, l), px, l);
 }
 
 // The aurora along a line of sight from `a` to `b`, km from `o`, all in the ring's own directions; `pix` a pixel's angle.
@@ -234,7 +286,7 @@ fn aurora_along(eye: vec3<f32>, d: vec3<f32>, a: f32, b: f32, pix: f32, l: Auror
         let px = (a + t) * pix;
         // As far as the nearest curtain lets it, and never so little that the looks run out before the end.
         let off = abs(at.sheet - clamp(round(at.sheet), -most, most));
-        var step = clamp(off * l.apart * 0.5, max(2.0, px), 45.0) + max(off - 3.0, 0.0) * 30.0;
+        var step = clamp(off * l.apart * 0.4, max(2.0, px), 45.0) + max(off - 3.0, 0.0) * 30.0;
         step = max(step, (len - t) / f32(AURORA_LOOKS - i) * mix(0.1, 1.0, f32(i) / f32(AURORA_LOOKS)));
         step = min(step, len - t);
         let t1 = t + step;
@@ -253,16 +305,16 @@ fn aurora_along(eye: vec3<f32>, d: vec3<f32>, a: f32, b: f32, pix: f32, l: Auror
             if (i > 0 && (s0 - s_was) * (s1 - s0) < 0.0) {
                 let up = select(-1.0, 1.0, s0 > s_was);
                 let sheet = select(floor(s0), floor(s0) + 1.0, up > 0.0);
-                if (abs(sheet) <= most && abs(sheet - s0) < 0.5) {
-                    let xa = t_was - t;
-                    let ya = s_was - s0;
-                    let yb = s1 - s0;
-                    let den = xa * step * (xa - step);
-                    let bow = (step * ya - xa * yb) / den;
-                    let lean = (xa * xa * yb - step * step * ya) / den;
-                    let v = clamp(-lean / (2.0 * bow), xa * 0.95, step * 0.95);
-                    if ((s0 + bow * v * v + lean * v - sheet) * up > -0.2 - 3.0 * AURORA_THICK_PX * px / l.apart) {
-                        seen = seen + aurora_touched(o, d, sheet, t + v, t_was, t1, up, px, l);
+                if (abs(sheet) <= most) {
+                    // How far on the bow through the three gets, and half as far again and a little, as it is not quite one.
+                    let x = t_was - t;
+                    let p = (s_was - s0) * up;
+                    let q = (s1 - s0) * up;
+                    let den = x * step * (x - step);
+                    let lean = (x * x * q - step * step * p) / den;
+                    let most_on = lean * lean / (4.0 * max((x * q - step * p) / den, 1.0e-9));
+                    if ((sheet - s0) * up < 0.15 + 1.6 * most_on) {
+                        seen = seen + aurora_touched(o, d, sheet, t_was, t, t1, s_was, s0, s1, up, px, l);
                     }
                 }
             }
@@ -276,7 +328,7 @@ fn aurora_along(eye: vec3<f32>, d: vec3<f32>, a: f32, b: f32, pix: f32, l: Auror
             * exp(-max(mid_high - 112.0, 0.0) / 38.0) * (1.0 - smoothstep(270.0, AURORA_TOP_KM, mid_high)) * step * 0.00022 * (0.5 + l.strong) * night);
         if (far > 0.0) {
             let u = (0.5 * (at.straight + next.straight) - l.ring) / (l.apart * (1.15 + 0.9 * l.strong));
-            sum = sum + aurora_glow_far(mid_high, l) * (exp(-u * u) * step * far * AURORA_FAR * aurora_across(o + d * (t + 0.5 * step), d) * night);
+            sum = sum + aurora_glow_far(mid_high, l) * (exp(-u * u) * step * far * (AURORA_FAR / l.apart) * aurora_across(o + d * (t + 0.5 * step), d) * night);
         }
         t_was = t;
         s_was = s0;
