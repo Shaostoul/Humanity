@@ -1,0 +1,41 @@
+// THE HOOD CANAL BRIDGE, Washington (docs/design/landmarks.md): a road on concrete pontoons across a tidal fjord. Built by us from
+// published numbers, no drawing or photograph copied. Edit it in Notepad; it shows the next time you come near.
+//
+// Published by the state's transport department: the halves (3,750 and 2,670 feet), the approaches (489 and 940), the room under the
+// ends (31 feet in the west, 50 in the east). The draw opens 600 feet; a pontoon is 360 x 60 x 21 feet. OUR ESTIMATES: the road's height
+// over the pontoons, the deck's width, the columns' spacing, how high the pontoons ride, and where in the middle the draw lies.
+// The two ends and the names of the roads it replaces are OpenStreetMap's (ODbL).
+(
+    id: "hood_canal_bridge",
+    name: "Hood Canal Bridge",
+    // The map's own roads of these names are not drawn along its line: this stands there.
+    replaces: ["Hood Canal Floating Bridge"],
+    // Latitude and longitude of its two ends, from the east.
+    line: ((47.852643, -122.611647), (47.866549, -122.636364)),
+    deck_wide_m: 12.2,
+    deck_thick_m: 1.1,
+    // Barriers at its edges, high and thick.
+    barrier_m: (0.85, 0.35),
+    // One after another from the first end. `road_m`: how high the road lies over the water where the part begins and where it
+    // ends. The last goes on to the line's end, whatever its length says.
+    parts: [
+        (long_m: 201.0, road_m: (17.5, 17.2), on: Piers(every_m: 33.5, foot_m: -14.0)),
+        (long_m: 85.3, road_m: (17.2, 15.8), on: Truss(high_m: 9.0, foot_m: -20.0)),
+        (long_m: 150.0, road_m: (15.8, 9.0), on: Pontoons(size_m: (109.7, 18.3, 6.4), over_water_m: 2.0, columns_every_m: 18.3)),
+        (long_m: 572.4, road_m: (9.0, 9.0), on: Pontoons(size_m: (109.7, 18.3, 6.4), over_water_m: 2.0, columns_every_m: 18.3)),
+        // The draw: its road stands on walls, over the pontoons that slide away.
+        (long_m: 182.9, road_m: (9.0, 9.0), on: Pontoons(size_m: (91.4, 24.4, 6.4), over_water_m: 2.0, columns_every_m: 0.0)),
+        (long_m: 1000.0, road_m: (9.0, 9.0), on: Pontoons(size_m: (109.7, 18.3, 6.4), over_water_m: 2.0, columns_every_m: 18.3)),
+        (long_m: 51.6, road_m: (9.0, 11.0), on: Pontoons(size_m: (109.7, 18.3, 6.4), over_water_m: 2.0, columns_every_m: 12.9)),
+        (long_m: 85.3, road_m: (11.0, 11.2), on: Truss(high_m: 9.0, foot_m: -20.0)),
+        (long_m: 78.0, road_m: (11.2, 7.0), on: Piers(every_m: 26.0, foot_m: -14.0)),
+    ],
+    // `look` is a row of data/ship/looks.ron; a colour is red, green, blue, 0 to 255.
+    surfaces: (
+        concrete: (look: "painted_render", colour: (168, 164, 154)),
+        road: (look: "street_road", colour: (84, 84, 86)),
+        edge_line: (look: "marking_white", colour: (226, 226, 220)),
+        middle_line: (look: "marking_white", colour: (214, 168, 48)),
+        steel: (look: "dock_steel", colour: (104, 122, 112)),
+    ),
+)

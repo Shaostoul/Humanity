@@ -64,6 +64,9 @@ pub mod houses;
 /// Those houses on the planet's ground, a mesh a colour.
 #[cfg(feature = "native")]
 pub mod house_mesh;
+/// Landmarks as data (`data/landmarks`): first a kit for bridges on piers, trusses and pontoons.
+#[cfg(feature = "native")]
+pub mod landmarks;
 /// Map tiles keyed to the terrain's own quadtree (whole-Earth maps rung 1,
 /// docs/design/whole-earth-maps.md): a tile's id is a `PatchId`; the level
 /// for a depth, the ancestor tile by mask, the tile containing a point, the

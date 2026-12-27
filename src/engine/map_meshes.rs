@@ -20,7 +20,7 @@
 //! drawn as `render_off + rot_d * anchor` (the near-tree and classic-patch form).
 
 use glam::DVec3;
-use crate::engine::map_houses;
+use crate::engine::{landmarks, map_houses};
 use crate::engine::map_lakes::{self, Lakes};
 use humanity_terrain::map_ground::{self, MapSet};
 use humanity_terrain::map_tiles;
@@ -125,6 +125,8 @@ pub(crate) struct MapMeshState {
     pending: Option<(PatchId, String, Receiver<(RegionMeshes, map_houses::Meshes, f64)>)>,
     /// The houses: their colours, and what stands of them round you.
     houses: map_houses::Houses,
+    /// The bridges and towers that stand in place of the map's own.
+    landmarks: landmarks::Landmarks,
     /// Renderer mesh indices given back by far districts, reused before adding new ones.
     free_meshes: Vec<usize>,
     materials: Option<[usize; 6]>,
@@ -168,6 +170,12 @@ impl MapMeshState {
     /// A file of data/buildings was saved: read it again and build the houses anew.
     pub(crate) fn reread_houses(&mut self) {
         self.houses.reread();
+        self.stale = true;
+    }
+
+    /// A file of data/landmarks was saved: the landmarks are made again, and the districts, which leave out what they replace.
+    pub(crate) fn reread_landmarks(&mut self) {
+        self.landmarks.reread();
         self.stale = true;
     }
 
@@ -347,9 +355,10 @@ pub(crate) fn tick(
         if let Some((_, id, pack)) = best {
             let (tx, rx) = channel();
             let (def2, hm2, set2, lakes, style) = (def.clone(), hm.clone(), set.clone(), lakes.clone(), mm.houses.style());
+            let marks = mm.landmarks.all();
             std::thread::spawn(move || {
                 let t = std::time::Instant::now();
-                let (built, houses) = build_district(&def2, &hm2, &set2, &lakes, style.as_deref(), id);
+                let (built, houses) = build_district(&def2, &hm2, &set2, &lakes, style.as_deref(), &marks, id);
                 let _ = tx.send((built, houses, t.elapsed().as_secs_f64()));
             });
             mm.pending = Some((id, pack, rx));
@@ -380,18 +389,23 @@ pub(crate) fn tick(
     // 3e. The windows, doors and eaves of the houses round you.
     let view = map_houses::View { cam_local, render_off, rot: rot_d, rotation };
     map_houses::tick(&mut mm.houses, &mut mm.free_meshes, (def, hm, &set), renderer, celestial_objects, &view);
+    // 3f. The landmarks.
+    let sea_r = def.radius * humanity_terrain::planet_surface::displaced_radius_f64_true(def, def.sea_level.clamp(0.0, 1.0) as f64);
+    landmarks::tick(&mut mm.landmarks, &mut mm.free_meshes, sea_r, renderer, celestial_objects, &view);
     published
 }
 
 /// One district's OSM geometry on the drawn ground (a worker's job): its level-12 tiles' features
 /// in metres round its centre, every vertex's height the finest drawn ground, lakes at their
-/// surfaces; and its houses in `style` (without one its houses are boxes, among the rest).
+/// surfaces; and its houses in `style` (without one its houses are boxes, among the rest). What
+/// `marks` stand in place of is left out.
 pub(crate) fn build_district(
     def: &humanity_terrain::planet::PlanetDef,
     hm: &humanity_terrain::planet_heightmap::PlanetHeightmap,
     set: &MapSet,
     lakes: &Lakes,
     style: Option<&humanity_terrain::houses::Style>,
+    marks: &[humanity_terrain::landmarks::Bridge],
     id: PatchId,
 ) -> (RegionMeshes, map_houses::Meshes) {
     let c = centre(&id);
@@ -413,6 +427,7 @@ pub(crate) fn build_district(
     let g = DistrictGround { def, hm, set, detail, sea_r };
     let (elev, natural) = (|d: DVec3| g.elev(d), |d: DVec3| g.natural(d));
     let ground = osm_region::MeshGround { elev: &elev, natural: &natural, beds: map_ground::beds_enabled() };
+    landmarks::clear(marks, &mut region);
     let houses = map_houses::far(&mut region, &ground, style);
     (osm_region::build_region_meshes(&region, &ground), houses)
 }
@@ -506,7 +521,7 @@ mod tests {
         let (hm, _om, def) = humanity_terrain::drawn_surface::fixtures::real_earth();
         let id = map_tiles::tile_containing(47.6445, -122.6950, DISTRICT_LEVEL);
         let style = humanity_terrain::houses::Style::load(&std::path::Path::new(env!("HUMANITY_REPO_ROOT")).join("data")).expect("the houses' style reads");
-        let (out, houses) = build_district(&def, &hm, &set, &Lakes::read(), Some(&style), id);
+        let (out, houses) = build_district(&def, &hm, &set, &Lakes::read(), Some(&style), &[], id);
         let tris: usize = out.classes.iter().map(|c| c.indices.len() / 3).sum();
         println!("[district] {}/{}: {} classes, {tris} triangles, {} rings refused", id.depth, id.path, out.classes.len(), out.skipped_rings);
         assert!(!out.classes.iter().any(|c| c.kind == RegionMeshKind::BuildingLow && !c.indices.is_empty()), "no house is left a box");
@@ -515,7 +530,7 @@ mod tests {
         println!("[district] houses: {} colours, {of_houses} triangles, {:.1} MB", houses.len(), bytes as f64 / 1e6);
         assert!(of_houses > 60_000 && of_houses < 250_000, "{of_houses} triangles of houses");
         assert!(houses.values().flat_map(|m| &m.vertices).all(|v| v.position.iter().all(|p| p.abs() < 20_000.0)), "a house escaped the district");
-        let (boxes, none) = build_district(&def, &hm, &set, &Lakes::read(), None, id);
+        let (boxes, none) = build_district(&def, &hm, &set, &Lakes::read(), None, &[], id);
         assert!(none.is_empty() && boxes.classes.iter().any(|c| c.kind == RegionMeshKind::BuildingLow && !c.indices.is_empty()), "boxes without a style");
         assert!(out.classes.iter().any(|c| c.kind == RegionMeshKind::RoadAsphalt), "Silverdale's streets");
         assert!(tris < 3_000_000, "{tris} triangles for one district is a regression");

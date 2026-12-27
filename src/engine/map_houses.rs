@@ -108,13 +108,7 @@ impl Houses {
         }
         let paint = self.style.as_ref().and_then(|s| s.as_ref()).and_then(|(s, looks)| Some((s.paint(wears)?, looks)));
         let m = match paint {
-            Some((p, looks)) => {
-                let g = looks.of(&p.look).painted([p.colour.0, p.colour.1, p.colour.2]).as_group();
-                let m = r.add_material_full(g.rgba, g.metallic, g.roughness, g.material_type, 0.0);
-                r.update_material_params2(m, g.params2);
-                r.set_relief(m, g.relief);
-                m
-            }
+            Some((p, looks)) => painted(r, looks, &p.look, p.colour),
             None => r.add_material_full(PANE.0, PANE.1, PANE.2, PANE.3, 0.0),
         };
         self.materials.insert(wears, m);
@@ -132,6 +126,15 @@ impl Houses {
         let mix = |i: usize| PANE.0[i] + (lit[i] - PANE.0[i]) * on;
         r.update_material_full(m, [mix(0), mix(1), mix(2), 1.0], PANE.1, PANE.2, PANE.3, style.lit_strength * on);
     }
+}
+
+/// A new material: the ship's look `look` in `colour`.
+pub(crate) fn painted(r: &mut Renderer, looks: &ShipLooks, look: &str, colour: (u8, u8, u8)) -> usize {
+    let g = looks.of(look).painted([colour.0, colour.1, colour.2]).as_group();
+    let m = r.add_material_full(g.rgba, g.metallic, g.roughness, g.material_type, 0.0);
+    r.update_material_params2(m, g.params2);
+    r.set_relief(m, g.relief);
+    m
 }
 
 /// The buildings of `region` that become houses, taken out of it, in their far layer. `anchor` is where the region's other

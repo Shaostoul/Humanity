@@ -437,6 +437,8 @@ pub(crate) mod surroundings;
 pub(crate) mod town_halls;
 /// The map's houses with pitched roofs, windows and doors (whole-Earth maps rung 8).
 pub(crate) mod map_houses;
+/// Landmarks of `data/landmarks`, first the Hood Canal Bridge.
+pub(crate) mod landmarks;
 /// The fence round the pasture belt (docs/design/ship-animals.md, rung 3).
 pub mod pasture;
 /// The house numbers by the gates (docs/design/ship-homes-and-logistics.md question 19).
