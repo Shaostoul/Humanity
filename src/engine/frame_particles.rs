@@ -284,6 +284,7 @@ mod tests {
     /// what it is made of are rows of data/particles.ron that go faster than a person runs.
     ///
     /// Seen red (2026-12-26) with the sand given to a thunderstorm instead: "a sandstorm"
+    /// Seen red (run 52051958193) with the sand as light as before: "blowing_sand has the color of the air: 0.72 0.55 0.34"
     #[test]
     fn a_sandstorm_blows_its_sand_along_the_ground() {
         let up = Vec3::new(0.0, 0.6, 0.8);

@@ -359,6 +359,8 @@ fn seen_from(place: f32, eye: Vec3, at: Vec3, size: (u32, u32)) -> Seen {
 
 /// WHAT STANDS BEFORE THE SMOKE KEEPS ITS EDGE: the rays are at half the picture's size, and a post a metre from the eye is neither darkened
 /// along its side nor has it a bright seam beside it. Its edge is on an odd pixel, inside one ray's square.
+/// Seen red (run 52051606987) by a real fault: the half picture kept the smoke's light and not what it hides, so that it only glowed. "there is
+/// smoke there: 1 of the light is left"
 #[test]
 fn a_post_before_the_smoke_keeps_its_edge() {
     let Some(gpu) = open(Ask::new("a post before the smoke")) else { return println!("no graphics card that may be used: not run") };

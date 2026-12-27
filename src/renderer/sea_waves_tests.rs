@@ -190,6 +190,7 @@ fn the_white_of_the_sea_stands_in_no_rows() {
 
 /// WHITE WATER FALLS APART INTO STRANDS, AND NONE OF IT IS LOST: as large a share of them is white as of the water, near by and from where a
 /// pixel is wider than they are; and they go on past the edge of the square they repeat in.
+/// Seen red (run 52051958193) with strands half as wide: "0.07 of the water is white, and 0.02444358 of its strands from a pixel of 0.01 m"
 #[test]
 fn as_much_white_in_strands_as_there_was() {
     use crate::renderer::shader_loader::wgsl_eval::{Evaluator, Value};

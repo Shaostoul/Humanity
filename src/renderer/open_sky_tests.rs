@@ -427,6 +427,7 @@ fn a_flake_shines_or_is_not_seen() {
 
 /// A FAR TREE IN THE SNOW IS A TREE: its card is white in part, more at its top than low down, white where a bough ends against the sky, and green
 /// between. (In the game the whole card was white, and the far forest one gray band.)
+/// Seen red (run 52051958193) with the whole card white: "1 1 1"
 #[test]
 #[cfg(feature = "native")]
 fn a_far_tree_is_snowed_on_in_part() {

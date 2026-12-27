@@ -726,6 +726,7 @@ impl SmokePass {
         let compute = |entry: &'static str, second: &wgpu::BindGroupLayout| {
             device.create_compute_pipeline(&wgpu::ComputePipelineDescriptor { label: Some(entry), layout: Some(&pipe_layout(second)), module: &module, entry_point: Some(entry), compilation_options: Default::default(), cache: None })
         };
+        // `fs_smoke` draws into the half picture and leaves there also what it hides; the picture itself has no use for that number.
         let render = |vs: &'static str, fs: &'static str, second: &wgpu::BindGroupLayout, format, topology, dst_factor| {
             let part = |dst_factor| wgpu::BlendComponent { src_factor: wgpu::BlendFactor::One, dst_factor, operation: wgpu::BlendOperation::Add };
             device.create_render_pipeline(&wgpu::RenderPipelineDescriptor {
@@ -736,7 +737,7 @@ impl SmokePass {
                     module: &module,
                     entry_point: Some(fs),
                     compilation_options: Default::default(),
-                    targets: &[Some(wgpu::ColorTargetState { format, blend: Some(wgpu::BlendState { color: part(dst_factor), alpha: part(wgpu::BlendFactor::One) }), write_mask: wgpu::ColorWrites::COLOR })],
+                    targets: &[Some(wgpu::ColorTargetState { format, blend: Some(wgpu::BlendState { color: part(dst_factor), alpha: part(wgpu::BlendFactor::One) }), write_mask: if fs == "fs_smoke" { wgpu::ColorWrites::ALL } else { wgpu::ColorWrites::COLOR } })],
                 }),
                 primitive: wgpu::PrimitiveState { topology, ..Default::default() },
                 depth_stencil: None,
