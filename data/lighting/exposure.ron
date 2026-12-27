@@ -48,7 +48,10 @@
     // `dark`: by day the same for a thing much darker, so the steel of a roof over a sunlit square is steel and not a black shape. Under
     // `below` times what the eye is used to it is lifted; `keeps` is how much of each halving under that is still seen, `most` the
     // most it is lifted, times, and `by_day` the nits the eye is used to where that begins and where it is in full: by day out of doors.
-    own: (beyond: ((0.02, 8.0), (1.0, 4.5), (30.0, 8.0)), keeps: 0.1, dark: (below: 0.25, keeps: 0.5, most: 2.5, by_day: (300.0, 1500.0))),
+    // `at_night` is the same under the lamps of a street or a square, so a dark face there has eyes and a mouth. Its `nits`: it begins at the first,
+    // is in full from the second to the third (a lit room is past that) and has ended at the fourth.
+    own: (beyond: ((0.02, 8.0), (1.0, 4.5), (30.0, 8.0)), keeps: 0.1, dark: (below: 0.25, keeps: 0.5, most: 2.5, by_day: (300.0, 1500.0),
+        at_night: (below: 0.6, keeps: 0.6, most: 1.8, nits: (0.4, 1.0, 8.0, 30.0)))),
     // How bright a strong aurora is, in nits. An eye used to a moonless night sees it as its colours were
     // chosen; beside a full Moon it is faint, and by day it is not there, as in life.
     aurora: 0.04,

@@ -347,7 +347,14 @@ roof have opened. So by day what is under `own.dark.below` (0.25) times what the
 (`keeps` 0.5 of every halving is left), at most 2.5 times (`most`). It goes by the dark things round a spot, as above, so the sky beside a
 beam puts no rim on it and a rib stays darker than its plate. Black space is no dark thing: it counts for nothing, and a spot is lifted
 the less the brighter it is itself, not at all at three times where it begins (2026-12-26). It begins where the eye is used to 300 nits and is in full from 1,500
-(`by_day`): out of doors by day. In rooms and at night nothing is lifted, nor are the stars. Showcase `{"eye_own":"bright"}` leaves only the
+(`by_day`): out of doors by day. In rooms and under the stars nothing is lifted, nor are the stars.
+
+**And under a street's lamps** (`at_night`, 2026-12-26). In a lit square at 20:00 the palest face in a row sent back five times the light of the
+darkest, which is what their skins differ by, and the screen showed it twelve times as bright: near black the tone curve makes a tenth as much light
+a thirtieth as bright. So a very dark face three metres off had hardly any eyes or mouth. The opening of the day put on there did nothing for it (tried 2026-12-26):
+a face under lamps is a fifth of what the eye is used to, just where the day's rule begins, and the dark roof over it, a tenth, came out twice as
+bright. So the night has numbers of its own: it begins sooner, at `below` 0.6, and does less (`keeps` 0.6, `most` 1.8), from 0.4 nits, in full
+from 1 to 8, and gone at 30, where a lit room begins. The meter does not follow it: `by_day` alone tells the meter that it is day. Showcase `{"eye_own":"bright"}` leaves only the
 first half on.
 
 **Stars beside something sunlit** (2026-12-26). In space they were drawn as if nothing else were in view. Now they step back by what the eye is used
