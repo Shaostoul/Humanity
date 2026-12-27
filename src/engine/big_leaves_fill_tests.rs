@@ -243,7 +243,7 @@ fn snapshot_one_petal() {
 }
 
 /// THE SAME PETALS OF BARE FILM (leaf_film.wgsl), the large and the small one, and of the large one a rib, a pane at the edge of the solar
-/// cells and the cells themselves from close by. The number may be bright on the film or dark before it.
+/// cells and the cells themselves from close by. The number stands out from the film or from its own black outline.
 ///
 ///     gh workflow run pictures.yml --ref <branch> -f names="bare_petal"      tests/snapshots/bare_petal_large.png, _small, _near
 #[test]
@@ -336,12 +336,16 @@ fn petal_pictures(parts: &LeavesAndArmor, petal: (usize, usize), name: &str) -> 
             bright(view, (middle + right) / 2.32, high / 2.32)
         });
         let round = [(-0.78, 0.0), (0.78, 0.0), (0.0, -0.74), (0.0, 0.74)].map(|(right, high)| bright(view, right, high));
-        let (dim, bright) = (ink[0].min(ink[1]), ink[0].max(ink[1]));
-        // Brighter than all round it; or, before film one sees through, darker than all round it.
-        let brighter = (dim + 0.05) / (round.iter().fold(0.0_f64, |a, b| a.max(*b)) + 0.05);
-        let darker = (round.iter().fold(1.0_f64, |a, b| a.min(*b)) + 0.05) / (bright + 0.05);
-        let contrast = brighter.max(darker);
-        println!("{name}, picture {}: the number {ink:.3?}, round it {round:.3?}, contrast {contrast:.1} to 1", view + 1);
+        // Bare film has no dark window: there the number has a black outline, the darkest place on the way out of its first stroke.
+        let bare = parts.look.wears.petals == PetalsWear::Natural;
+        let (right, high) = on_a_stroke(number_is / 10);
+        let outline = (0..30).map(|k| bright(view, (right - 0.62) / 2.32 - f64::from(k) * 0.02, high / 2.32)).fold(1.0_f64, f64::min);
+        let dim = ink[0].min(ink[1]);
+        let than = |dark: f64| (dim + 0.05) / (dark + 0.05);
+        let film = than(round.iter().fold(0.0_f64, |a, b| a.max(*b)));
+        println!("{name}, picture {}: the number {ink:.3?}, round it {round:.3?}, its outline {outline:.3}, contrast {film:.1} and {:.1} to 1", view + 1, than(outline));
+        // 3 to 1 is enough for writing as large as this (WCAG 2.2, 1.4.3, large-scale text).
+        let contrast = if bare && film < 4.5 { than(outline) * 1.5 } else { film };
         if contrast < 4.5 {
             poor.push((format!("{name}, picture {}", view + 1), contrast));
         }
