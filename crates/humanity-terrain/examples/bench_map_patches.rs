@@ -6,6 +6,9 @@
 //!
 //!   cargo run --release -p humanity-terrain --features test-support --example bench_map_patches
 //!   HUMANITY_GROUND_BEDS=0 cargo run ...   the same without road beds and building pads
+//!   HUMANITY_MAP_PACKS=<folder> cargo run ...   first, what a whole folder of packs costs (a state's):
+//!       opening them, each pack's shore field, the memory they hold, and a peak at every depth
+//!       (HUMANITY_BENCH_PEAK=lat,lon; Mount Rainier unless said otherwise)
 //!
 //! A developer measurement, never part of the app.
 
@@ -15,11 +18,47 @@ use humanity_terrain::map_tiles::tile_containing;
 use humanity_terrain::planet_chunks::{build_patch_mesh, DetailNoise, ElevationSource, PatchId};
 use std::time::Instant;
 
+/// What a folder of packs costs, and how much of a mountain each depth draws.
+fn folder(dir: &std::path::Path) {
+    let shipped = std::path::Path::new(env!("HUMANITY_REPO_ROOT")).join("data");
+    let t = Instant::now();
+    let levels = humanity_terrain::map_levels::MapLevels::load(&shipped).expect("levels.ron");
+    let set = map_ground::MapSet::new(levels, map_ground::load_packs(&[&shipped.join("maps").join("packs"), dir]));
+    let mb = |b: usize| b as f64 / 1e6;
+    let disk: usize = set.packs.iter().map(|p| p.pack.len_bytes()).sum();
+    println!("{} packs opened in {:.2} s: {:.0} MB on disk, {:.1} MB held", set.packs.len(), t.elapsed().as_secs_f64(), mb(disk), mb(set.held_bytes()));
+    let mut took: Vec<f64> = Vec::new();
+    for p in &set.packs {
+        let c = humanity_terrain::planet_chunks::patch_corners(&p.pack.patch());
+        let t = Instant::now();
+        set.prepare_near((c[0] + c[1] + c[2]).normalize(), 1.0);
+        took.push(t.elapsed().as_secs_f64());
+    }
+    took.sort_by(f64::total_cmp);
+    println!("shore fields: {:.2} s a pack at the middle, {:.2} s the slowest; {:.1} MB held with all of them", took[took.len() / 2], took[took.len() - 1], mb(set.held_bytes()));
+    let peak: Vec<f64> = std::env::var("HUMANITY_BENCH_PEAK").unwrap_or_else(|_| "46.8528,-121.7603".into()).split(',').filter_map(|v| v.trim().parse().ok()).collect();
+    for depth in 6u8..=15 {
+        let mut top = f64::MIN;
+        for i in -40..=40 {
+            for j in -40..=40 {
+                let d = humanity_terrain::osm_region::latlon_to_dir_f64(peak[0] + i as f64 * 0.0003, peak[1] + j as f64 * 0.00045);
+                if let Some(g) = set.ground(d, depth) {
+                    top = top.max(g.h_m * g.weight);
+                }
+            }
+        }
+        println!("the peak in the ground depth {depth:2} reads: {top:.0} m");
+    }
+}
+
 fn main() {
     let (hm, om, def) = real_earth();
     let set = map_ground::home_set().expect("the home packs ship in data/maps/packs");
     map_ground::publish(set.clone());
     let dn = DetailNoise::new(def.terrain_seed);
+    if let Ok(dir) = std::env::var("HUMANITY_MAP_PACKS") {
+        folder(std::path::Path::new(&dir));
+    }
     let src = ElevationSource::Heightmap { hm: &hm, detail: &dn, tiles: None, ocean: Some(&om) };
     println!("beds {}", if map_ground::beds_enabled() { "on" } else { "OFF" });
     // Downtown Silverdale, just north of the waterfront: streets and houses on a slope.

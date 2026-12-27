@@ -282,8 +282,10 @@ point at signed distance `s`:
 ### 5.3 Lakes and rivers
 
 (How the water is drawn: [water-rendering.md](water-rendering.md) 2.8, since 2026-12-23.) A lake's surface is the median of `land_h` along its own shoreline, computed on load (deterministic,
-the same in every tile that holds the lake); its bed follows the same profile from its shore. River
-areas take a surface that only falls downstream (a running minimum along the flow line); line
+the same in every tile that holds the lake); its bed follows the same profile from its shore. A
+river area's surface at a point of its shore is the lowest land within 40 m there, so it falls with
+its valley (built 2026-12-26: OSM's river areas carry no flow line to run a minimum along, and a
+rule that asks only the place gives every tile and every pack the same answer); line
 rivers carve a channel of their tagged width. Lake depths beyond the profile need a lake bathymetry
 source, a later rung.
 
@@ -842,8 +844,8 @@ stands at +0.99 m (a dry harbour)").
 - **The datum** is 1 m: OSM's coastline is the mean high-water springs line (the wiki's own words,
   quoted in levels.ron) and at Seattle mean higher-high water is 1.44 m above mean sea level (NOAA
   9447130). The finding's open question 7 is settled.
-- **Lakes** take the median of GEDTM30 along their shore; river areas their lowest shore point (a
-  flat surface per river polygon: a river that falls downstream is still a later rung).
+- **Lakes** take the median of GEDTM30 along their shore; river areas took their lowest shore point (a
+  flat surface per river polygon), until 2026-12-26 gave them a falling one (section 5.3).
 - **Residency** is per decoded tile in slots, touched by whichever thread reads them and by the
   last selection's drawn patches every frame, dropped after 600 idle frames; with the reuse switch
   off a fresh set is published each frame.

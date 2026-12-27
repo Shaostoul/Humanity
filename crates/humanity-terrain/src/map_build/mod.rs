@@ -350,6 +350,9 @@ impl<'a> Builder<'a> {
         let water = osm::water(&extract, region, threads)?;
         println!("[map-build] coast and water of {} read in {:.1} s (snapshot {}):", sources.osm.display(), t.elapsed().as_secs_f64(), extract.snapshot);
         say(&water.stats);
+        if !water.broken.is_empty() {
+            println!("[map-build]   only a part in the extract: {}", water.broken.join(", "));
+        }
         if let (Some(g), true) = (region, water.border.is_empty()) {
             return Err(format!("the extract has no border named {} at level {}", g.name, g.admin_level));
         }
@@ -995,7 +998,7 @@ pub fn check_place(packs: &[map_pack::Pack], place: &Place) -> (Vec<String>, Vec
 /// [--osm <pbf>] [--gedtm <dir>] [--worldcover <dir>] [--etopo <dir>] [--threads n] [--once]`.
 pub fn run(args: &[String], repo_root: &Path) -> Result<(), String> {
     let mut sources = Sources::defaults(repo_root);
-    let (mut tiles_arg, mut out, mut threads, mut twice, mut missing) = ("home".to_string(), None, 4usize, true, false);
+    let (mut tiles_arg, mut out, mut threads, mut twice, mut missing, mut only) = ("home".to_string(), None, 4usize, true, false, None::<String>);
     let mut it = args.iter();
     while let Some(a) = it.next() {
         let mut val = || it.next().cloned().ok_or_else(|| format!("{a} needs a value"));
@@ -1010,6 +1013,8 @@ pub fn run(args: &[String], repo_root: &Path) -> Result<(), String> {
             "--once" => twice = false,
             // Go on with a build that was stopped: only the packs not in the folder yet.
             "--missing" => missing = true,
+            // Some of them first: pack names, or places as "lat,lon", with semicolons between.
+            "--only" => only = Some(val()?),
             other => return Err(format!("unknown argument {other}")),
         }
     }
@@ -1028,6 +1033,14 @@ pub fn run(args: &[String], repo_root: &Path) -> Result<(), String> {
         _ if region.is_some() => b.region_packs(),
         list => list.split(',').map(|n| map_pack::parse_pack_file_name(n.trim()).ok_or_else(|| format!("{n} is neither a region of places.ron nor a pack name (f07-213301)"))).collect::<Result<_, _>>()?,
     };
+    if let Some(list) = only {
+        let mut want = Vec::new();
+        for p in list.split(';').map(str::trim) {
+            let point = p.split_once(',').and_then(|(a, b)| Some(tile_containing(a.trim().parse().ok()?, b.trim().parse().ok()?, depth)));
+            want.push(point.or_else(|| map_pack::parse_pack_file_name(p)).ok_or_else(|| format!("--only: {p} is neither a pack name nor \"lat,lon\""))?);
+        }
+        packs.retain(|p| want.contains(p));
+    }
     println!("[map-build] {} pack(s): {}", packs.len(), packs.iter().map(map_pack::pack_file_name).collect::<Vec<_>>().join(", "));
     if missing {
         packs.retain(|p| map_pack::Pack::open_file(&out.join(map_pack::pack_file_name(p))).is_err());
