@@ -7829,7 +7829,7 @@
       "other": "{{n}} resultados"
     },
     "search_dictionary": "Buscar en el Diccionario",
-    "search_placeholder": "Buscar en todos los documentos  (presiona /)",
+    "search_placeholder": "Buscar documentos  (tecla /)",
     "select_document": "Elige un documento a la izquierda.",
     "serious": "grave",
     "show_all": "mostrar todo",
@@ -7871,7 +7871,7 @@
     "nothing_matches": "Nada coincide con “{{words}}”.",
     "result_hint": "Abre este documento en la parte que coincide.",
     "results_first": "Los primeros {{n}} resultados",
-    "search": "Buscar en todos los documentos  (presiona /)",
+    "search": "Buscar documentos  (tecla /)",
     "search_hint": "Escribe una palabra para encontrar todos los documentos que la usan, primero los que la llevan en el título. Presiona / para venir aquí desde cualquier parte de la página, y Escape para borrarla.",
     "section_hint": "Va a esta sección.",
     "shelf_hint": "Despliega o pliega este estante.",
