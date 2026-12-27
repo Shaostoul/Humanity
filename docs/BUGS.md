@@ -12933,3 +12933,10 @@ foot held to the ground goes along with it (`FootPlacer::carried`). Test: `a_wal
 - **Fix**: the two buffers begin at 384 MB and grow by half as patches come; once less than a third of one is in use, the patches are packed together
   into smaller ones (`src/renderer/patch_pack.rs`).
 - **Held by**: `a_planet_left_behind_gives_its_memory_back`, `every_patch_is_whole_after_packing` (on a graphics card).
+
+## BUG-NEW-59: Running through snow left a print at every third step (FIXED 2026-12-27, not yet seen in the game, found 2026-12-27)
+
+**Seen** in the game on the snow by Silverdale: walking, every step left a hole; running, one of about three. **Why:** a step was a foot
+whose clip says it is on the ground, looked at once a frame. In a run that is some 60 thousandths of a second, less between two clips, and
+at 30 frames a second it fell between two frames. **Fix:** steps are counted by how far the stride has gone since the frame before
+(`Clip::comes_down`, `Animator::steps`). Test: `every_step_counts_at_any_frame_rate`.

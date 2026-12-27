@@ -741,6 +741,9 @@ player sees the shape you chose, and a crew is no longer one body copied.
   5. A **two-bone analytic IK** per leg (`feet::two_bone`, the method of D. Holden's "Simple Two Joint
      IK") puts each ankle exactly on its target, the knee bending the way the clip bends it, or over the
      toes when the leg is nearly straight.
+- **A step** (dust, prints, holes in snow) comes from the stride (2026-12-27, `Animator::steps`): each foot that comes down between the
+  phase of the last frame and this one, in the clip that counts for more. A run has a foot on the ground for some 60 thousandths of a
+  second, which two frames can straddle. A foot that comes to rest without a stride counts when it lands, as before.
 - **Foot locking** keeps a planted foot's CONTACT POINT where it touched down (the heel's at a heel
   strike, then the ball's as the foot rolls onto it), never the ankle, which rises and travels forward as
   a foot rolls. It holds from the frame the foot plants, lets go over 0.15 s, and breaks at once when the

@@ -402,6 +402,34 @@ fn a_persons_own_rig_carries_what_the_body_measured() {
     }
 }
 
+/// NO STEP IS MISSED: at a walk, a jog, a run and between them, at 22 to 240 frames a second, left and right come down in turn, and as often at few
+/// frames a second as at many.
+#[test]
+fn every_step_counts_at_any_frame_rate() {
+    let lib = read_library(&repo_data()).unwrap();
+    for choice in ["female", "male"] {
+        let b = body(&lib, choice);
+        for speed in [1.2f32, 2.0, 2.8, 3.6, 4.4, 5.2, 6.0] {
+            let mut often = Vec::new();
+            for fps in [22.0f32, 31.0, 60.0, 240.0] {
+                let mut animator = Animator::new(&lib.graph);
+                let input = humanity_animation::LocomotionInput { speed, ..Default::default() };
+                let (mut pose, mut steps) = (Pose::default(), Vec::new());
+                for k in 0..(20.0 * fps) as usize {
+                    animator.update(&lib.graph, &b.clips, &b.skeleton, &lib.humanoid, &input, 1.0 / fps, &mut pose);
+                    if let Some(s) = animator.steps().filter(|_| k as f32 > fps) {
+                        steps.extend((0..2).filter(|i| s[*i]));
+                    }
+                }
+                assert!(steps.windows(2).all(|w| w[0] != w[1]), "{choice}, {speed} m/s, {fps} frames a second: the same foot twice in {steps:?}");
+                often.push(steps.len());
+            }
+            let (few, many) = (often.iter().min().unwrap(), often.iter().max().unwrap());
+            assert!(*few > 25 && many - few <= 1, "{choice}, {speed} m/s: {often:?} steps at 22, 31, 60 and 240 frames a second");
+        }
+    }
+}
+
 /// A WALK ON A PLANET IS A WALK: the body stays put there and the ground goes by under it, on a globe turned any way up. Its speed is read
 /// all the same, straight ahead and nothing to the side; it lands on the same foot at the same moment as one who walks through a ship, and
 /// its feet are where that one's are.

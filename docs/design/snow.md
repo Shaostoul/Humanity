@@ -14,7 +14,8 @@ Operator, 2026-12-24: "It'd be cool to have snow pile up and be able to be turne
 - **From 3 cm on the ground round you has a surface of snow over it**, that high, in the long low waves that wind leaves. Your feet go to
   the ground, so you stand in it, and so does everything else that stands on the ground: stones, stems and fences are up to their height
   in it. It thins out on slopes and none lies on cliffs, on the sea or under a roof.
-- **Every foot presses a hole**, yours, other people's and the crew's: the shape of a sole, 80% of the way down, with sloping sides and a
+- **Every step presses a hole**, yours, other people's and the crew's, however fast somebody runs and however few frames a second there
+  are: steps are counted by the stride (`Animator::steps`), not by whether a foot is seen on the ground. The hole is the shape of a sole, 80% of the way down, with sloping sides and a
   pushed-up edge. New snow fills it; the last 400 squares of 2 m with holes in them are kept.
 - **Squares**: the surface is made of squares 2 to 32 m wide, the finest (3 cm a face) within a few metres of the eye, the coarsest
   (1 m) out to 130 m. A square gives way to its four quarters once all four are made, so there is never a gap, and each has a border

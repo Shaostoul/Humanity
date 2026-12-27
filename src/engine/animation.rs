@@ -3161,7 +3161,9 @@ pub(crate) fn draw_people(
             FootMode::Off => {}
         }
         report.ground_queries += feet_report.queries;
-        for (f, foot) in feet_report.feet.iter().enumerate().filter(|(_, foot)| foot.landed) {
+        // Every step by the stride, while they go by one; else a foot that came to rest.
+        let strides = animator.steps().filter(|_| act_contacts.is_none() && !p.airborne && mode == FootMode::Full);
+        for (f, foot) in feet_report.feet.iter().enumerate().filter(|(f, foot)| strides.map_or(foot.landed, |s| s[*f] && foot.ground.is_some())) {
             // On the ground under the foot; on a floor someone built over it, on that floor.
             let ground = |at| humanity_animation::Ground::ground(&person_ground, at);
             let over = ground(p.feet).map_or(0.0, |g| (p.feet - g.point).dot(p.up));
