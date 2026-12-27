@@ -6,7 +6,7 @@
 > `grep -i <word> docs/ai/code-map.md` before searching the source. Features (what a person can do)
 > are in `docs/FEATURES.md`; pages in `docs/PAGES.md`.
 
-2697 Rust files (1,191,883 lines) under `src/` and `crates/*/src/`; 259 JavaScript files (151,563 lines) under `web/`.
+2697 Rust files (1,191,927 lines) under `src/` and `crates/*/src/`; 259 JavaScript files (151,563 lines) under `web/`.
 
 ## Folders
 
@@ -988,7 +988,7 @@
 - `frame_shells.rs` (1288): A planet's SHELLS: the cloud deck and the atmosphere dome, built once per frame for any body large enough on screen to be worth them, and pushed into the transparent celestial list in the order the... Main items: ShellState, ShellView, push_planet_shells.
 - `frame_sim_requests.rs` (351): The GUI's requests carried into the systems' channels (the headless sim runner's increment 3, 2026-11-15; docs/design/headless-sim-runner.md). Main items: carry.
 - `frame_sim.rs` (222): One step of the world from the simulation's parts (the headless sim runner, increments 2 and 3, 2026-11-15; docs/design/headless-sim-runner.md). Main items: FrameClock, BodyPlace, SimParts, real_step_for, bridges_slice, systems_slice.
-- `frame_sky_body.rs` (1822): One body of the solar system (the file-size split, step 1, 2026-11-14), moved out of `window_event` in src/lib.rs (the loop over the bodies in the solar system block, now `frame_sky`) as it was: th... Main items: run.
+- `frame_sky_body.rs` (1829): One body of the solar system (the file-size split, step 1, 2026-11-14), moved out of `window_event` in src/lib.rs (the loop over the bodies in the solar system block, now `frame_sky`) as it was: th... Main items: run.
 - `frame_sky_light.rs` (380): The sun's light and shadows (the file-size split, step 1, 2026-11-14), moved out of `window_event` in src/lib.rs (the solar system block, now `frame_sky`) as it was: the sun's direction into the hu... Main items: sky_up_beside_the_eye, run.
 - `frame_sky_orbits.rs` (137): Orbit lines (the file-size split, step 1, 2026-11-14), moved out of `window_event` in src/lib.rs (the solar system block, now `frame_sky`) as it was: each body's orbit drawn as a line in the theme'... Main items: run.
 - `frame_sky.rs` (172): The real solar system around the home (the file-size split, step 1, 2026-11-14), moved out of `window_event` in src/lib.rs as it was: the sky's clock and the values every body shares, each body of... Main items: SkyBodies, run.
@@ -1054,7 +1054,7 @@
 - `map_cut.rs` (69): THE CUTAWAY for the Maps page (Maps increment 3, docs/design/maps-zoom-to-anything.md 5.7): picking a level on the map cuts everything above it away, hull, roof, ceilings and upper storeys, so the... Main items: map_level, map_cuts, map_level_meshes, inside_lists.
 - `map_feed.rs` (198): The engine tells the Maps page where you are (Maps increment 1, docs/design/maps-zoom-to-anything.md, "The engine says where you are"). Main items: FeedInputs, build, publish, frame_update.
 - `map_lakes.rs` (132): LAKES, PONDS AND RIVERS (2026-12-23, docs/design/water-rendering.md section 2.8): how clear the map's inland waters are and how fine their waves, from data/water/lakes.ron. Main items: Named, Lakes, FILE, WATERS_KEY.
-- `map_meshes.rs` (531): THE WHOLE-EARTH MAP IN THE WORLD (whole-Earth maps rung 2, 2026-11-09; docs/design/whole-earth-maps.md sections 3.6 and 12). Main items: District, MapMeshState, DistrictGround, set_pack_max_depth, set_pack_within_m, deep_tiles, pack_detail_now, drawn_names (+3 more).
+- `map_meshes.rs` (568): THE WHOLE-EARTH MAP IN THE WORLD (whole-Earth maps rung 2, 2026-11-09; docs/design/whole-earth-maps.md sections 3.6 and 12). Main items: District, MapMeshState, DistrictGround, set_pack_max_depth, set_pack_within_m, deep_tiles, pack_detail_now, drawn_names (+3 more).
 - `map_rig_ship.rs` (110): The Maps page's ship verbs and the ship block of the rig's report (Maps increment 3, "into the ship, deck by deck"): permanent dev tooling the probe rig's ship vantages drive the page with, beside... Main items: parse, apply, report.
 - `map_rig.rs` (244): The Maps page's dev verbs and the rig's report (Maps increments 1 and 2): permanent dev tooling the probe rig's map vantages drive the page with, moved out of `engine/map_view.rs` in increment 2 wh... Main items: showcase, parse_map_verb, write_report_if_due, report_json, apply_verb.
 - `map_tiles.rs` (375): PLAN TILES (Maps increment 3, docs/design/maps-zoom-to-anything.md 5.7, "Plan tiles for multi-kilometre ships"): the Maps page's straight-down plan of a level is drawn from tiles rendered once from... Main items: PlanItem, MapTilesGpu, plan_items, dirty_rects, touched, to_evict, frame, tile_to_bake (+3 more).
