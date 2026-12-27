@@ -1,6 +1,7 @@
 //! Tests of wall_paintings.rs, on the shipped halls and homes.
 
 use super::*;
+use crate::gardens::{GardenPlan, GroundArea, Side};
 use crate::ring_plots::{SharedPlaces, PLOT_KIND};
 use crate::ship_structure::HomeDesign;
 
@@ -53,6 +54,50 @@ fn a_bare_wall_is_bare() {
     }
     assert!(town.len() >= 12, "the town has {} bare walls", town.len());
     assert!(town.iter().any(|w| w.wide > 12.0), "none long enough for a row");
+}
+
+/// Whether `area`, in a garden whose room begins at `corner`, is a flower border with its tall back against `wall`.
+fn border_before(wall: &BareWall, corner: Vec3, area: &GroundArea) -> bool {
+    let (lo, hi) = (corner + Vec3::new(area.from.0, 0.0, area.from.1), corner + Vec3::new(area.to.0, 0.0, area.to.1));
+    let (back, middle) = match area.back {
+        Side::HighZ => (Vec3::Z, Vec3::new(0.5 * (lo.x + hi.x), 0.0, hi.z)),
+        Side::LowZ => (Vec3::NEG_Z, Vec3::new(0.5 * (lo.x + hi.x), 0.0, lo.z)),
+        Side::HighX => (Vec3::X, Vec3::new(hi.x, 0.0, 0.5 * (lo.z + hi.z))),
+        Side::LowX => (Vec3::NEG_X, Vec3::new(lo.x, 0.0, 0.5 * (lo.z + hi.z))),
+    };
+    let (off, long) = (middle - wall.at, (hi - lo).dot(wall.right).abs());
+    area.look == "garden_border" && wall.out.dot(back) < -0.9 && off.dot(wall.out).abs() < 0.7 && off.dot(wall.right).abs() < 0.5 * (wall.wide + long)
+}
+
+/// NO PAINTING HANGS BEHIND FLOWERS: hollyhocks and climbing roses stand against some walls of a garden, its own house's or, over the plot's
+/// edge, the next one's (the borders of data/homes/gardens, `back`). The walls found today are all elsewhere; a new garden or a
+/// new home that changes it is told here.
+/// Seen red (2026-12-26) with a border moved there: "homestead: the border of lawn_and_beds at (0.0, 35.0) stands before the wall for a painting"
+#[test]
+fn no_painting_hangs_behind_a_flower_border() {
+    let data = std::path::Path::new(env!("HUMANITY_REPO_ROOT")).join("data");
+    let plans = GardenPlan::load_all(&data);
+    // The wall to the right of home 1's gate, which has one before it: what is looked for is found.
+    let by_the_gate = BareWall { at: Vec3::new(5.0, 1.9, 34.0), right: Vec3::NEG_X, out: Vec3::NEG_Z, wide: 4.0, high: 2.0 };
+    let mut borders = 0;
+    let mut before_the_gate_wall = 0;
+    for (id, body) in homes() {
+        let walls = body.bare_walls();
+        for (garden, plan) in &plans {
+            let Some(room) = body.zones.iter().find(|z| z.id == plan.zone) else { continue };
+            for area in plan.ground.iter().filter(|a| a.look == "garden_border") {
+                borders += 1;
+                let own = Vec3::from(room.origin);
+                before_the_gate_wall += usize::from(border_before(&by_the_gate, own, area));
+                for next in [-body.width, 0.0, body.width] {
+                    if let Some(w) = walls.iter().find(|w| border_before(w, own + Vec3::X * next, area)) {
+                        panic!("{id}: the border of {garden} at {:?} stands before the wall for a painting at {}", area.from, w.at);
+                    }
+                }
+            }
+        }
+    }
+    assert!(borders > 0 && before_the_gate_wall > 0, "{borders} borders looked at, {before_the_gate_wall} before the wall by the gate");
 }
 
 /// THEY FIT, AND THE SAME ONE NEVER HANGS BESIDE ITSELF: each lies on its wall with room on both sides, none over another, large enough for

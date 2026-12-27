@@ -2025,7 +2025,7 @@ draws them is what draws the chalk and the paint on the streets (`crates/humanit
   birds, what grows under the ground, cranes over the mountains, a hummingbird at its flower, a wheel of leaves and suns. Nature, the
   ship's life and patterns that need no language; nobody's likeness, nobody's brand.
 - **Who hangs where** is dealt (`hang`): a town's halls choose together, and the same painting hangs as far from its like as there are
-  others to hang between; a wall of 24 m takes a row. Not quite every second home has one. After four weeks others take their places,
+  others to hang between; a wall of 24 m takes a row. None hangs behind a flower border (`no_painting_hangs_behind_a_flower_border`). Not quite every second home has one. After four weeks others take their places,
   the halls' all on one day and each home's on its own. Everybody sees the same ones, and nothing is sent.
 - **On the wall** each is a sheet cut along its own painted edge, 2 cm before the wall, with a surface: the plaster under the paint and
   where one paint lies over another (`src/engine/wall_art.rs`, material type 30). No shader was added.
