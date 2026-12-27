@@ -261,7 +261,10 @@ Sun is wide: about 90 m, 10 km behind what shades, and 10 m at 1 km (a pixel is 
 it, both leaves' behind two, none before them, and a face leaning 60 degrees finds no shade of its own.
 
 **Budget:** at most 0.4 ms of graphics time from outside, 0.2 from inside a ring (`gpu.shadow_ship`), nothing with no ship near; no video memory but its
-tile, and 12 MB for the nearest leaves (`gpu.shadow_ship_leaves`). Showcase `{"ship_shade":"0"}` leaves it out. **Not seen in the game yet.**
+tile, and 12 MB for the nearest leaves (`gpu.shadow_ship_leaves`). Showcase `{"ship_shade":"0"}` leaves it out. **Seen and measured in the game** on 2026-12-26 (RTX 4070, 2560 x 1387, from four places): what is solid 0.14 to 0.26 ms, the
+nearest leaf 0.02 to 0.07, all leaves 0.03 to 0.08 of `gpu.shadow_partial`: 0.2 to 0.4 ms in all. Asking for it makes the leaves dearer to draw
+(`gpu.big_leaves`): 1.28 ms close by instead of 0.49, 0.72 from afar instead of 0.27. If that has to shrink: fewer looks where a pixel covers more
+than the map's.
 
 **How the leaves and the hull draw into it** (`renderer/big_leaves.rs`, `renderer/ship_outside.rs`): the very shader of the picture, with three lines said
 otherwise (`from_the_star`), so that a corner goes through the star's view and not the eye's. What a leaf lets through is what its paint says there: its
