@@ -6,7 +6,7 @@
 > `grep -i <word> docs/ai/code-map.md` before searching the source. Features (what a person can do)
 > are in `docs/FEATURES.md`; pages in `docs/PAGES.md`.
 
-2688 Rust files (1,185,140 lines) under `src/` and `crates/*/src/`; 259 JavaScript files (151,370 lines) under `web/`.
+2688 Rust files (1,185,297 lines) under `src/` and `crates/*/src/`; 259 JavaScript files (151,380 lines) under `web/`.
 
 ## Folders
 
@@ -990,7 +990,7 @@
 - `frame_sky.rs` (172): The real solar system around the home (the file-size split, step 1, 2026-11-14), moved out of `window_event` in src/lib.rs as it was: the sky's clock and the values every body shares, each body of... Main items: SkyBodies, run.
 - `frame_station.rs` (311): The orbital home station's frame stage (the file-size split, step 1, 2026-11-14), moved out of `window_event` in src/lib.rs as it was: the station card's attitude edits, the station's orbit propaga... Main items: run, save_home_pose, camera_world.
 - `frame_step.rs` (29): The simulation's step on the engine (the headless sim runner, increment 4, 2026-11-15; docs/design/headless-sim-runner.md, section 2): every stage of the frame that moves the world, in the frame's... Main items: run.
-- `frame_tail.rs` (265): The frame's tail (the file-size split, step 1, 2026-11-14), moved out of `window_event` in src/lib.rs as it was: screenshots, the play journal's marks, the movie and the live broadcast copied from... Main items: run.
+- `frame_tail.rs` (269): The frame's tail (the file-size split, step 1, 2026-11-14), moved out of `window_event` in src/lib.rs as it was: screenshots, the play journal's marks, the movie and the live broadcast copied from... Main items: run.
 - `frame_ui_paint.rs` (141): Painting the GUI (the file-size split, step 1, 2026-11-14), moved out of `window_event` in src/lib.rs as it was: the platform output handled, the shapes tessellated, the textures updated and the GU... Main items: run.
 - `frame_ui_run.rs` (617): Running the GUI (the file-size split, step 1, 2026-11-14), moved out of `window_event` in src/lib.rs as it was: the debug log drained into the GUI, the Garden data built for the Avatar page, the fo... Main items: run.
 - `frame_vars.rs` (95): The values one frame's stages hand to each other (the file-size split, step 1, 2026-11-14, docs/design/crate-split.md "The file-size split"). Main items: FrameVars.
@@ -1786,7 +1786,7 @@
 - `find.rs` (296): Settings > "Find a setting" (2026-12-24): a box over the sections; a word typed there lists the settings it means, and a press goes to one and marks it. Main items: OtherWords, Found, Finder, read, box_id, open_first.
 - `furniture.rs` (182): Settings > Graphics > Furniture (2026-11-09; docs/design/simready-props.md, sections 7, 9 and 10). Main items: draw_furniture.
 - `garments.rs` (234): Settings > Graphics > Garment textures (2026-11-10; docs/design/character-animation.md section 16, docs/design/graphics-settings.md). Main items: View, Requests, draw_garment_textures, draw_with.
-- `graphics.rs` (1529): Settings > Graphics (moved out of settings.rs on 2026-11-10; docs/design/graphics-settings.md). Main items: Cost, Row, Registry, registry, cost_line, graphics_hint, draw_picture_look, draw_graphics_content (+1 more).
+- `graphics.rs` (1539): Settings > Graphics (moved out of settings.rs on 2026-11-10; docs/design/graphics-settings.md). Main items: Cost, Row, Registry, registry, cost_line, graphics_hint, draw_picture_look, draw_graphics_content (+1 more).
 - `instruments.rs` (248): Settings > Audio > Instruments (2026-11-06; docs/design/music.md rung 6). Main items: mb, draw_instruments, LIST_OPEN_MAX.
 - `map_packs.rs` (192): Settings > Data > Map packs (2026-12-09, docs/design/platforms.md S8; docs/design/mobile-pilot.md gap C2 (b)): the map packs' size and whether this device holds them, Download and Remove ahead of t... Main items: size, packs_here, packs_sample, draw_section, controls.
 - `mirrors.rs` (54): Settings > Graphics > Light and sky > Mirror reflections (2026-11-21, renderer/mirror.rs, docs/design/mirrors.md): the levels from data/gui/mirror_levels.json, each with how sharp it draws a mirror...
@@ -2076,7 +2076,7 @@
 - `key_pins.rs` (293): The key cards this app has checked and pinned (2026-10-22, docs/design/key-cards.md). Main items: Pin, KeyPins.
 - `keys.rs` (292): The key holder: the one place the identity's secret lives (2026-12-14; docs/design/base-service.md, section 8, "Preparing the code", prep A, seam 1). Main items: Signing, IdentityKeys.
 - `live_viewer.rs` (274): Live video VIEWER (v0.857), the receive side of the streaming pipeline. Main items: DecodedFrame, Passes, EndReason, ViewerShared, LiveViewer.
-- `live_weather.rs` (561): Live Earth weather (v0.874): real global cloud cover in the game sky. Main items: cache_path, feather_validity, spawn, WEATHER_W, WEATHER_H.
+- `live_weather.rs` (668): Live Earth weather (v0.874): real global cloud cover in the game sky. Main items: CloudMap, News, news, cache_path, feather_validity, spawn, WEATHER_W, WEATHER_H.
 - `live.rs` (476): Live video publisher (v0.853.0), the thing that makes Studio's "Go Live" real. Main items: LiveConfig, LiveStats, LivePublisher, TAG_KEYFRAME.
 - `local_pipe.rs` (535): The local pipe's address and its client half (docs/design/base-service.md, section 8, rung 0; 2026-12-15). Main items: Address, Peer, Client, Reached, address_for, start_base, older_version.
 - `mailbox_fetch.rs` (314): One connection's own mailbox fetch (section 10o O1 of docs/design/blocking-and-safe-mode.md, 2026-10-10), without a socket. Main items: Live, MailboxFetch, Page.
@@ -2268,10 +2268,10 @@
 - `keep_time.rs` (56): Rooms cleaned by the time each one keeps its messages (docs/design/chat-channels.md section 9), and the apps told what went, so a line leaves the screen as it leaves the server. Main items: watch, sweep_all, sweep_rooms.
 - `key_cards.rs` (215): Key cards on the relay (2026-10-22, docs/design/key-cards.md; the card itself is core/key_card.rs, what is kept storage/key_cards.rs). Main items: SharedCards, checks_out, keep_from_sign_in, keep_from_link, gossip_text, gossip_card, queue_own_cards, cards_for (+3 more).
 - `lending.rs` (288): WHAT SOMEBODY HAD IN THEIR HANDS WHEN THEY WENT DOWN, LENT UNTIL THE FIGHT IS OVER (2026-12-23; docs/design/game-modes.md, section 7.7, rung G3). Main items: Lending, Became, lying, welcome_field, on_down, run.
-- `live_conns.rs` (670): One person, several sockets (2026-10-02, BUG-112). Main items: LiveConns, SeatsLeft, note_signed_in, release_closed, take_off_the_list, forget_upload_token, peer_list_for, take_game_seat (+13 more).
+- `live_conns.rs` (676): One person, several sockets (2026-10-02, BUG-112). Main items: LiveConns, SeatsLeft, note_signed_in, release_closed, take_off_the_list, forget_upload_token, peer_list_for, take_game_seat (+13 more).
 - `lying.rs` (293): PUTTING A THING DOWN IN THE SHARED WORLD, PICKING ONE UP, AND HOLDING ONE OUT TO SOMEBODY (2026-12-23; docs/design/game-modes.md, section 7.6, rungs G1 and G2). Main items: handle, welcome_field, run.
 - `market_access.rs` (60): Whose offers this server's market shows and takes: nobody's who is banned or muted here, for as long as that lasts (operator, 2026-12-22; docs/design/market-directory.md, "Who is kept out"). Main items: refusal, object_refusal, hides, BANNED, MUTED.
-- `member_list.rs` (459): Who is here: short rows, a page of them to whoever has the list open, and what changes only to whoever is looking (2026-12-24, docs/design/flood-defense.md section 19). Main items: MemberRow, MemberList, Moved, Ask, View, counts, tell_of, tell_of_key (+4 more).
+- `member_list.rs` (462): Who is here: short rows, a page of them to whoever has the list open, and what changes only to whoever is looking (2026-12-24, docs/design/flood-defense.md section 19). Main items: MemberRow, MemberList, Moved, Ask, View, counts, tell_of, tell_of_key (+4 more).
 - `mod.rs` (102): Handler submodules for the relay server.
 - `move_check.rs` (1172): The relay's speed check (increment 4 of docs/design/ship-homes-and-logistics.md, section 5.10: "Replace the 100 m rule with a speed check ... Main items: MoveState, Verdict, MoveContext, JoinKind, relay_now_s, relay_unix_s, on_a_floor_of, correction_sentence (+5 more).
 - `msg_handlers.rs` (4208): Message handler functions extracted from handle_connection's match arms. Main items: is_sealed_sync_blob, handle_sync_save, handle_sync_load, handle_skill_update, handle_skill_verify_request, handle_skill_verify_response, handle_skill_endorsements_request, is_admin_role (+64 more).
@@ -2751,7 +2751,7 @@
 - `home-map.js` (543): THE MAP OF THE SHIP'S HOMES (2026-12-23): a ring of the ship laid flat, every plot on it free or taken, Main items: makePlan, plotOfId, address, plotAt, round, walkMetres, states, nextFree (+26 more).
 - `how-it-works.js` (158): ── how-it-works.js ─────────────────────────────────────────────────────── Main items: say, readOpen, writeOpen, createFold.
 - `how-to-logic.js` (516): How-to rules, shared by the website's How-to page (web/pages/how-to-app.js) and the build Main items: rank, isGrave, inShort, visibleSteps, shown, isDone, currentStep, position (+33 more).
-- `i18n-en.js` (27877): GENERATED from data/i18n/en.json by scripts/gen-i18n.js. Do not edit by hand:
+- `i18n-en.js` (27887): GENERATED from data/i18n/en.json by scripts/gen-i18n.js. Do not edit by hand:
 - `i18n.js` (626): HumanityOS words, by key, from /data/i18n/{lang}.json (the ELI5 mandate, Main items: resolve, fingerprint, current, places, layJson, sections, layMarkdown, withNote (+17 more).
 - `icons.js` (285): The website's icons, one drawing each, and how they are drawn. Main items: lookOf, same, make, grow, layer, filterOf, rules.
 - `keep-time.js` (119): How long a room keeps its messages (2026-12-24, docs/design/chat-channels.md section 9): the Main items: kept, unitOf, words, roomLine, shortens, picker.

@@ -24378,7 +24378,7 @@
       "presets": "What the controls it sets cost: each says so under it.",
       "fps_background": "It only matters while the game is behind other windows: the lower the cap, the more of your graphics card and processor go to what you switched to.",
       "shader_number": "Nothing measurable: it changes a number the shading already uses, with no extra pass.",
-      "live_weather": "It downloads NASA's cloud map, 1440 by 720 pixels, once a session (each download is capped at 16 MB) and keeps the last one for offline play."
+      "live_weather": "It downloads NASA's cloud map once a day, about 0.4 MB (never more than 16 MB), and keeps the last one for offline play."
     },
     "pass": {
       "scene": "the scene pass (the home, objects, people and plants)",
@@ -24701,7 +24701,7 @@
     "lit_air_level_hint": "Choose how finely the air is worked out. The line beside each level says how far off it reaches and the video memory it holds.",
     "lit_air_level_off": "The air stays empty: no time and no memory.",
     "live_weather": "Live weather (Earth)",
-    "live_weather_hint": "Puts the game's clouds where real clouds are right now, from NASA's daily satellite cloud map. Off (the default): made-up skies, one pattern at every height. On: the real map owns the view from space and hands over to the made-up sky on the way down, which can visibly reshuffle the clouds mid-descent.",
+    "live_weather_hint": "Puts the game's clouds where real clouds were on the last full day, from NASA's daily satellite map. Off (the default): made-up skies, one pattern at every height. On: the real map owns the view from space and hands over to the made-up sky on the way down, which can visibly reshuffle the clouds mid-descent.",
     "brightness_stops": "Brightness",
     "brightness_stops_hint": "Makes the whole picture brighter or darker. 0 is as it was made, 1 is twice the light, -1 is half.",
     "camera_blur_choice_hint": "Choose when this happens. The line below says what it takes on this computer now.",
@@ -24836,6 +24836,16 @@
     "show_roof": "Show roof (R)",
     "show_roof_hint": "Off: the sky (stars and the real solar system) shows through the open top; on: the home is sealed, for an indoor look.",
     "trees": "Trees",
+    "live_weather_looking": "Looking for NASA's cloud map. Until it comes, the clouds are made up.",
+    "live_weather_newest": {
+      "one": "These clouds: NASA's Aqua satellite, {{n}} day ago. A new map comes once a day.",
+      "other": "These clouds: NASA's Aqua satellite, {{n}} days ago. A new map comes once a day."
+    },
+    "live_weather_nothing": "No cloud map came, so these clouds are made up. The app looks again every half hour.",
+    "live_weather_old": {
+      "one": "No newer cloud map has come. These clouds are {{n}} day old, from NASA's Aqua satellite.",
+      "other": "No newer cloud map has come. These clouds are {{n}} days old, from NASA's Aqua satellite."
+    },
     "local_shadows": "Room light shadows",
     "local_shadows_hint": "Shadows cast by people, furniture and walls from the room lights, and from the sun near you (through a glass roof, or outdoors on a planet). The lights that matter most where you look cast sharp ones, of people too. Every other lamp near you has a small, coarser map of the walls, doors and furniture round it, so its light stays in its own room. Glass and frosted plastic let part of the light through, so they cast a faint shadow tinted by their colour: a fruiting tent's cover takes about a fifth of a lamp's light from the shelves inside, a window under a tenth. Off: no room light shadows, and the people and furniture near you cast no sun shadow. Simplified: four lights with sharp shadows and 40 with small maps, the same hard edge everywhere. Full: eight and 160, each shadow sharp where a thing stands and softer the farther it falls, people and furniture in the sun cast shadows out to 240 m on a planet and 128 m on the ship's open deck (48 m on Simplified), and a wall under deep eaves is darker than one in the open (one to two and a half milliseconds of graphics time a frame there). Works on every graphics card the game runs on: it needs only depth textures, which all of them have.",
     "local_shadows_choice": {

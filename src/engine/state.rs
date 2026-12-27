@@ -249,7 +249,7 @@ pub(crate) struct EngineState {
     /// delivers RG8 cloud-fraction grids here (cache first, then fresh
     /// every 30 min). None when the setting is off. Polled per frame;
     /// each grid is one queue.write_texture into the weather map.
-    pub(crate) weather_rx: Option<std::sync::mpsc::Receiver<Vec<u8>>>,
+    pub(crate) weather_rx: Option<std::sync::mpsc::Receiver<crate::net::live_weather::CloudMap>>,
     /// Latest uploaded live-weather grid (RG8, WEATHER_MAP_W x H), kept
     /// CPU-side so the god-ray pass can sample the overhead cloud cover
     /// (v0.897): thick real cloud masses BLOCK the sun, so the shafts

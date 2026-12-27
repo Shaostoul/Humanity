@@ -14,10 +14,17 @@
 //! the procedural sky instead of leaving holes. The last good map is cached
 //! on disk so an offline boot still shows yesterday's real weather.
 //!
-//! Endpoint: gibs.earthdata.nasa.gov WMS (no key, no account). Refresh every
-//! 30 min of wall time; the composite itself updates daily, so this is
-//! mostly a resilience loop. Settings > Graphics > Planets carries the "Live
-//! weather" toggle (default on); turning it off never spawns the thread.
+//! Endpoint: gibs.earthdata.nasa.gov WMS (no key, no account). The composite is
+//! a day's, so once yesterday's is here nothing more is asked for until the next
+//! day; until then a look every 30 min. Settings > Graphics > Planets carries the
+//! "Live weather" toggle (off by default); off never spawns the thread.
+//!
+//! WHICH SATELLITE. Terra until 2026-12-26: it stopped observing on 2026-12-01, and
+//! GIBS went on answering with empty maps, so the sky kept an old map or made its
+//! clouds up and nobody was told. Aqua carries the same instrument, and its layer
+//! names the same color table (compared that day: every dot of its maps is one of
+//! [`PALETTE`]'s colors). NASA plans Aqua's end for about September 2027. The page
+//! says how old the clouds are and whose they are ([`news`]).
 
 use crate::net::http::RequestExt;
 use std::path::PathBuf;
@@ -28,21 +35,74 @@ use std::sync::mpsc::Sender;
 pub const WEATHER_W: u32 = humanity_core::weather_map::WEATHER_MAP_W;
 pub const WEATHER_H: u32 = humanity_core::weather_map::WEATHER_MAP_H;
 
-const WMS_URL: &str = "https://gibs.earthdata.nasa.gov/wms/epsg4326/best/wms.cgi?SERVICE=WMS&REQUEST=GetMap&VERSION=1.3.0&LAYERS=MODIS_Terra_Cloud_Fraction_Day&CRS=EPSG:4326&BBOX=-90,-180,90,180&WIDTH=1440&HEIGHT=720&FORMAT=image/png";
+const WMS_URL: &str = "https://gibs.earthdata.nasa.gov/wms/epsg4326/best/wms.cgi?SERVICE=WMS&REQUEST=GetMap&VERSION=1.3.0&LAYERS=MODIS_Aqua_Cloud_Fraction_Day&CRS=EPSG:4326&BBOX=-90,-180,90,180&WIDTH=1440&HEIGHT=720&FORMAT=image/png";
 
-/// UTC calendar date `days_ago` days before now, as (year, month, day).
-/// Hinnant's civil-from-days algorithm; no chrono dependency needed for one
-/// date computation. (Naive epoch/86400 is exact for UTC day boundaries.)
-fn utc_date_days_ago(days_ago: i64) -> (i64, u32, u32) {
-    let secs = std::time::SystemTime::now()
-        .duration_since(std::time::UNIX_EPOCH)
-        .map(|d| d.as_secs() as i64)
-        .unwrap_or(0);
-    civil_from_unix_days(secs.div_euclid(86400) - days_ago)
+/// A map no older than this many days is the newest there is: a day's map is whole once that day is over.
+const NEWEST_DAYS: i64 = 2;
+
+/// The clouds of one day.
+pub struct CloudMap {
+    /// Two bytes a point: how much of it is cloud, and how far to trust that.
+    pub grid: Vec<u8>,
+    /// The day the satellite took them, in days since 1970-01-01, UTC.
+    pub day: i64,
 }
 
-/// Days-since-1970-01-01 -> (year, month, day). Split from the wrapper so a
-/// known-answer test can pin the algorithm without mocking the clock.
+impl CloudMap {
+    /// As it is kept on the disk: the day, then the grid.
+    fn to_bytes(&self) -> Vec<u8> {
+        [&self.day.to_le_bytes()[..], &self.grid].concat()
+    }
+
+    fn from_bytes(bytes: &[u8]) -> Option<Self> {
+        let (day, grid) = bytes.split_first_chunk::<8>()?;
+        (grid.len() == (WEATHER_W * WEATHER_H * 2) as usize).then(|| Self { grid: grid.to_vec(), day: i64::from_le_bytes(*day) })
+    }
+}
+
+/// What there is to say about the clouds on the sky, for the settings page.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum News {
+    /// No map yet, and the first look is still under way.
+    Looking,
+    /// None came: the clouds are made up.
+    Nothing,
+    /// The newest map there is, this many days old.
+    Newest(i64),
+    /// An older one, this many days old: no newer one has come.
+    Old(i64),
+}
+
+/// The day of the map on the sky, and whether a look has ended.
+static HELD: std::sync::Mutex<(Option<i64>, bool)> = std::sync::Mutex::new((None, false));
+
+/// What the page says now.
+pub fn news() -> News {
+    let (day, looked) = *HELD.lock().unwrap_or_else(|e| e.into_inner());
+    news_of(day, looked, today())
+}
+
+fn news_of(day: Option<i64>, looked: bool, today: i64) -> News {
+    match day.map(|d| (today - d).max(0)) {
+        None if looked => News::Nothing,
+        None => News::Looking,
+        Some(age) if age <= NEWEST_DAYS => News::Newest(age),
+        Some(age) => News::Old(age),
+    }
+}
+
+/// The days worth asking for, newest first: yesterday's and the day before's, but none the sky already has.
+fn days_to_ask(held: Option<i64>, today: i64) -> impl Iterator<Item = i64> {
+    (1..=NEWEST_DAYS).map(move |ago| today - ago).filter(move |&d| held.is_none_or(|h| d > h))
+}
+
+/// Today in days since 1970-01-01, UTC.
+fn today() -> i64 {
+    std::time::SystemTime::now().duration_since(std::time::UNIX_EPOCH).map_or(0, |d| d.as_secs() as i64).div_euclid(86400)
+}
+
+/// Days-since-1970-01-01 -> (year, month, day): Hinnant's civil-from-days, so
+/// one date needs no crate.
 fn civil_from_unix_days(days: i64) -> (i64, u32, u32) {
     let z = days + 719_468;
     let era = z.div_euclid(146_097);
@@ -417,13 +477,14 @@ pub(crate) fn feather_validity(out: &mut [u8]) {
     }
 }
 
-fn fetch_once() -> Option<Vec<u8>> {
+/// The newest map there is that the sky does not have yet.
+fn fetch_newer(held: Option<i64>) -> Option<CloudMap> {
     // The current UTC day's composite is mostly-empty swaths until late in
     // the day (first boot measured 12% valid without TIME). Yesterday's
     // composite is complete; the day before is the fallback if yesterday is
-    // still processing. "Live weather" at daily-composite cadence.
-    for days_ago in 1..=2 {
-        let (y, m, d) = utc_date_days_ago(days_ago);
+    // still processing.
+    for day in days_to_ask(held, today()) {
+        let (y, m, d) = civil_from_unix_days(day);
         let url = format!("{WMS_URL}&TIME={y:04}-{m:02}-{d:02}");
         let Ok(resp) = crate::net::http::get(&url).within(std::time::Duration::from_secs(30)).call() else {
             continue;
@@ -434,35 +495,34 @@ fn fetch_once() -> Option<Vec<u8>> {
             continue;
         }
         if let Some(grid) = decode(&bytes) {
-            return Some(grid);
+            return Some(CloudMap { grid, day });
         }
     }
     None
 }
 
-/// Spawn the background loop: send the cached map immediately (offline-first),
-/// then fetch fresh every 30 minutes. Each successful fetch updates the cache
-/// and sends the grid to the render thread.
-pub fn spawn(tx: Sender<Vec<u8>>) {
+/// Spawn the background loop: send the kept map at once (offline first), then look for a newer
+/// one every 30 minutes while there can be one. Each that comes is kept and sent to the render thread.
+pub fn spawn(tx: Sender<CloudMap>) {
     std::thread::spawn(move || {
         let cache = cache_path();
-        if let Ok(mut bytes) = std::fs::read(&cache) {
-            if bytes.len() == (WEATHER_W * WEATHER_H * 2) as usize {
-                log::info!("[Weather] cached cloud map loaded");
-                // Feather is idempotent (recomputed purely from the
-                // zero/nonzero geometry), and running it here upgrades
-                // pre-v0.1014 caches whose validity is still binary.
-                feather_validity(&mut bytes);
-                let _ = tx.send(bytes);
-            }
+        let note = |day: Option<i64>, looked: bool| *HELD.lock().unwrap_or_else(|e| e.into_inner()) = (day, looked);
+        let kept = std::fs::read(&cache).ok().and_then(|b| CloudMap::from_bytes(&b));
+        let mut held = kept.as_ref().map(|m| m.day);
+        note(held, false);
+        if let Some(map) = kept {
+            log::info!("[Weather] the kept cloud map loaded, {} days old", today() - map.day);
+            let _ = tx.send(map);
         }
         loop {
-            if let Some(grid) = fetch_once() {
-                let _ = std::fs::write(&cache, &grid);
-                if tx.send(grid).is_err() {
+            if let Some(map) = fetch_newer(held) {
+                held = Some(map.day);
+                let _ = std::fs::write(&cache, map.to_bytes());
+                if tx.send(map).is_err() {
                     return; // renderer gone - shut down quietly
                 }
             }
+            note(held, true);
             std::thread::sleep(std::time::Duration::from_secs(30 * 60));
         }
     });
@@ -487,6 +547,53 @@ mod tests {
         assert_eq!(lut.get(&[102, 0, 119]), Some(&0), "purple = 0%");
         assert_eq!(lut.get(&[255, 0, 5]), Some(&100), "red = 100%");
         assert_eq!(lut.get(&[192, 192, 192]), None, "gray fill is NOT data");
+    }
+
+    /// The page never calls an old map new, nor made-up clouds real.
+    #[test]
+    fn the_page_says_how_old_the_clouds_are() {
+        assert_eq!(news_of(None, false, 100), News::Looking);
+        assert_eq!(news_of(None, true, 100), News::Nothing);
+        assert_eq!((news_of(Some(99), true, 100), news_of(Some(98), true, 100)), (News::Newest(1), News::Newest(2)));
+        assert_eq!((news_of(Some(97), true, 100), news_of(Some(60), false, 100)), (News::Old(3), News::Old(40)));
+        assert_eq!(news_of(Some(101), true, 100), News::Newest(0), "a clock set back");
+        let words = std::fs::read_to_string(concat!(env!("HUMANITY_REPO_ROOT"), "/data/i18n/en.json")).expect("the words");
+        let words: serde_json::Value = serde_json::from_str(&words).expect("json");
+        for line in ["live_weather_newest", "live_weather_old"] {
+            for form in ["one", "other"] {
+                let said = words["graphics"][line][form].as_str().unwrap_or_default();
+                assert!(WMS_URL.contains("MODIS_Aqua_") && said.contains("Aqua") && said.contains("{{n}}"), "{line}.{form} names the satellite that is asked, and the days: {said}");
+            }
+        }
+    }
+
+    #[test]
+    fn only_a_newer_map_is_asked_for() {
+        let ask = |held| days_to_ask(held, 100).collect::<Vec<_>>();
+        assert_eq!((ask(None), ask(Some(60))), (vec![99, 98], vec![99, 98]));
+        assert_eq!((ask(Some(98)), ask(Some(99))), (vec![99], vec![]), "a day's map does not change any more");
+    }
+
+    /// A satellite that has stopped is answered for with an empty map (Terra, 2026-12-01): that is no map.
+    #[test]
+    fn an_empty_map_is_no_map() {
+        let png = |dot: [u8; 4]| {
+            let mut out = std::io::Cursor::new(Vec::new());
+            image::RgbaImage::from_pixel(WEATHER_W, WEATHER_H, image::Rgba(dot)).write_to(&mut out, image::ImageFormat::Png).expect("a png");
+            out.into_inner()
+        };
+        assert!(decode(&png([0, 0, 0, 0])).is_none(), "nothing in it");
+        assert!(decode(&png([192, 192, 192, 255])).is_none(), "NASA's gray for no data");
+        let half = decode(&png([0, 220, 0, 255])).expect("half covered, all over the world");
+        assert!(half.chunks_exact(2).all(|p| p == [127, 255]), "{:?}", &half[..4]);
+    }
+
+    #[test]
+    fn a_kept_map_knows_its_day() {
+        let map = CloudMap { grid: vec![7; (WEATHER_W * WEATHER_H * 2) as usize], day: 20_812 };
+        let back = CloudMap::from_bytes(&map.to_bytes()).expect("as it was kept");
+        assert_eq!((back.day, back.grid), (map.day, map.grid.clone()));
+        assert!(CloudMap::from_bytes(&map.grid).is_none(), "one without its day cannot say how old it is");
     }
 
     #[test]
