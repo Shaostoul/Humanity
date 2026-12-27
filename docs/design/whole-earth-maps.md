@@ -1061,11 +1061,12 @@ mountain needs both f00-320201 and f00-210102.
 
 **Where OpenStreetMap lacks houses.** The builder writes `report/<pack>.csv`: for each area of about 14
 km, the ground ESA WorldCover sees built up beside the houses and roads OpenStreetMap has. In the middle
-Washington town there are about 890 houses to a built-up square kilometer. Thin (under half of that): the
+Washington town (2 built-up km² or more in the area) there are about 910 houses to a built-up square kilometer. Thin (under half of that): the
 Tri-Cities, Spokane and Spokane Valley, Moses Lake, Everett, Snohomish and Lake Stevens, Vancouver's
 east, and the ground toward Oregon, Idaho and Canada, which the extract leaves out. Overture's buildings
-(ODbL, 2,545,042,161 of them in its release of 2026-12-16, 277.7 GB) would fill them: Washington's part is
-about 0.4 GB by its 109 bytes a building. Not fetched; the operator decides.
+(ODbL, 2,545,042,161 of them in its release of 2026-12-16, 277.7 GB) would fill them. `scripts/fetch-overture.js`
+takes the state's part: every column in the box around it is 785 MB, so it takes only the columns the builder
+needs, and only the blocks near places that lack 50 houses or more against that middle town.
 
 **Known gaps.** A lake that lies in two packs has a median surface in each, so a small step at the seam is
 possible. Bridges are flagged in the packs and drawn as roads on the ground.

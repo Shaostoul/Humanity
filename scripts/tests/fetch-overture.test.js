@@ -7,7 +7,7 @@ const fs = require("fs");
 const os = require("os");
 const path = require("path");
 const http = require("http");
-const { readThrift, rowGroups, plan, fetchAll } = require("../fetch-overture.js");
+const { readThrift, rowGroups, thinPlaces, plan, fetchAll, COLUMNS } = require("../fetch-overture.js");
 
 // ── A Thrift compact writer, as small as the footers here need ──
 const varint = (n) => {
@@ -35,22 +35,27 @@ const f64 = (v) => {
   return b;
 };
 
-/** A parquet-shaped file whose blocks are filled with their own letter. */
+/** The columns of a block here, 10 bytes each: the wanted ones lie in two runs, with others around them. */
+const [SOURCES, REST] = [COLUMNS.building.slice(0, 2), COLUMNS.building.slice(2)];
+const NAMES = ["id", ...SOURCES, "names.primary", ...REST, "version", "bbox.xmin", "bbox.xmax", "bbox.ymin", "bbox.ymax"];
+const BLOCK = NAMES.length * 10;
+const KEPT = COLUMNS.building.length * 10;
+
+/** A parquet-shaped file: each block's wanted columns are filled with its letter, the others with "-". */
 function file(blocks) {
   let at = 4;
   const bodies = [Buffer.from("PAR1")];
-  const groups = blocks.map(({ letter, bytes, box }) => {
+  const groups = blocks.map(({ letter, rows, box }) => {
     const [w, s, e, n] = box;
-    const names = [["id", null], ["bbox.xmin", [w, e]], ["bbox.xmax", [w, e]], ["bbox.ymin", [s, n]], ["bbox.ymax", [s, n]]];
-    const each = bytes / names.length;
-    const columns = names.map(([name, range]) => {
-      const meta = { 1: int(5), 3: list(8, name.split(".").map((p) => bin(p))), 7: int(each), 9: int(at + 2), 11: int(at) };
+    const columns = NAMES.map((name) => {
+      const meta = { 1: int(5), 3: list(8, name.split(".").map((p) => bin(p))), 7: int(10), 9: int(at + 2), 11: int(at) };
+      const range = { "bbox.x": [w, e], "bbox.y": [s, n] }[name.slice(0, 6)];
       if (range) meta[12] = struct({ 5: bin(f64(range[1])), 6: bin(f64(range[0])) });
-      at += each;
+      at += 10;
+      bodies.push(Buffer.alloc(10, COLUMNS.building.includes(name) ? letter : "-"));
       return struct({ 3: struct(meta) });
     });
-    bodies.push(Buffer.alloc(bytes, letter));
-    return struct({ 1: list(12, columns), 3: int(bytes / 5) });
+    return struct({ 1: list(12, columns), 3: int(rows) });
   });
   const footer = struct({ 1: int(2), 4: list(12, groups) }).body;
   const size = Buffer.alloc(4);
@@ -61,11 +66,11 @@ function file(blocks) {
 const AREA = [-125, 45, -117, 49];
 const FILES = {
   "a.parquet": { box: [-180, 40, -120, 70], bytes: file([
-    { letter: "x", bytes: 500, box: [-180, 40, -130, 70] },
-    { letter: "y", bytes: 300, box: [-126, 46, -124, 47] },
-    { letter: "z", bytes: 400, box: [-124, 48, -120, 48.5] },
+    { letter: "x", rows: 100, box: [-180, 40, -130, 70] },
+    { letter: "y", rows: 60, box: [-126, 46, -124, 47] },
+    { letter: "z", rows: 80, box: [-124, 48, -120, 48.5] },
   ]) },
-  "b.parquet": { box: [0, 40, 10, 50], bytes: file([{ letter: "q", bytes: 200, box: [0, 40, 10, 50] }]) },
+  "b.parquet": { box: [0, 40, 10, 50], bytes: file([{ letter: "q", rows: 40, box: [0, 40, 10, 50] }]) },
 };
 
 /** The release on 127.0.0.1; `asked` lists every range that was read. */
@@ -96,43 +101,79 @@ async function release(t) {
   return { stac: `http://127.0.0.1:${server.address().port}`, asked };
 }
 const WHAT = { release: "r", theme: "buildings", type: "building", bbox: AREA };
+/** Where block `n` starts in its file, and its two runs of wanted columns as the server is asked for them. */
+const starts = (n) => 4 + n * BLOCK;
+const runs = (n) => [[1, SOURCES], [4, REST]].map(([skip, of]) => `a.parquet ${starts(n) + skip * 10}-${starts(n) + (skip + of.length) * 10 - 1}`);
 
-test("a footer says where each block lies and what box it covers", () => {
+/** A folder of the map pack builder's report, holding these rows. */
+function report(t, rows) {
+  const dir = fs.mkdtempSync(path.join(os.tmpdir(), "fetch-overture-report-"));
+  t.after(() => fs.rmSync(dir, { recursive: true, force: true }));
+  fs.writeFileSync(path.join(dir, "f00-0.hmpack.csv"), ["lat,lon,built_up_km2,buildings,road_km", ...rows.map((r) => r.join(","))].join("\n") + "\n");
+  return dir;
+}
+
+test("a footer says where each wanted column lies and what box its block covers", () => {
   const bytes = FILES["a.parquet"].bytes;
   const n = bytes.readUInt32LE(bytes.length - 8);
-  const groups = rowGroups(bytes.subarray(bytes.length - 8 - n, bytes.length - 8));
-  assert.deepStrictEqual(groups[1], { n: 1, start: 504, bytes: 300, rows: 60, bbox: [-126, 46, -124, 47] });
+  const footer = bytes.subarray(bytes.length - 8 - n, bytes.length - 8);
+  const groups = rowGroups(footer, ["geometry", "height"]);
+  const at = (name) => starts(1) + NAMES.indexOf(name) * 10;
+  assert.deepStrictEqual(groups[1], {
+    n: 1,
+    columns: [{ name: "height", start: at("height"), bytes: 10, at: 0 }, { name: "geometry", start: at("geometry"), bytes: 10, at: 10 }],
+    bytes: 20,
+    rows: 60,
+    bbox: [-126, 46, -124, 47],
+  });
   assert.strictEqual(groups.length, 3);
+  assert.strictEqual(rowGroups(footer)[0].columns.length, NAMES.length, "without a list, every column");
+  assert.throws(() => rowGroups(footer, ["geometry", "windows"]), /has no column windows/);
   assert.throws(() => readThrift(bytes.subarray(bytes.length - 8 - n, bytes.length - 20)), /cut short/);
 });
 
 test("the plan counts only the blocks that touch the area, and reads only footers", async (t) => {
   const { stac, asked } = await release(t);
   const p = await plan({ stac, ...WHAT });
-  assert.deepStrictEqual([p.files.length, p.blocks, p.bytes, p.rows], [1, 2, 700, 140]);
+  assert.deepStrictEqual([p.files.length, p.blocks, p.bytes, p.rows], [1, 2, 2 * KEPT, 140]);
   assert.strictEqual(asked.length, 2, `the file's last 8 bytes and its footer, nothing else: ${asked}`);
-  assert.ok(asked.every((a) => Number(a.split(" ")[1].split("-")[0]) >= 1204), "no block of data was read");
+  assert.ok(asked.every((a) => Number(a.split(" ")[1].split("-")[0]) >= starts(3)), "no block of data was read");
 });
 
-test("the blocks land byte for byte with their index and the credit, and a stopped run goes on", async (t) => {
+test("with a report, only the blocks near places that lack houses", async (t) => {
+  // Two towns with 900 houses a km2 (the middle one), one near block z that lacks 1,000; near block y a
+  // place that lacks 45, and one with no road at all (past the edge of the extract).
+  const dir = report(t, [[48.2, -118, 5, 4500, 90], [48.8, -117.5, 4, 3600, 80], [48.2, -122, 2, 800, 60], [46.5, -125, 0.1, 45, 9], [46.6, -125, 9, 0, 0]]);
+  const thin = thinPlaces(dir, 50);
+  assert.deepStrictEqual([thin.typical, thin.boxes.length], [900, 1]);
+  assert.ok(Math.abs(thin.share - 1000 / 1045) < 1e-9, `${thin.share}`);
+  const { stac } = await release(t);
+  const groups = async (th) => (await plan({ stac, ...WHAT, thin: th })).files.flatMap((f) => f.groups.map((g) => g.n));
+  assert.deepStrictEqual(await groups(thin), [2]);
+  assert.deepStrictEqual(await groups(thinPlaces(dir, 40)), [1, 2]);
+  assert.throws(() => thinPlaces(report(t, [[48, -120, 0.5, 10, 4]]), 50), /no town/);
+});
+
+test("the wanted columns land byte for byte with their index and the credit, and a stopped run goes on", async (t) => {
   const { stac, asked } = await release(t);
   const out = fs.mkdtempSync(path.join(os.tmpdir(), "fetch-overture-"));
   t.after(() => fs.rmSync(out, { recursive: true, force: true }));
   const p = await plan({ stac, ...WHAT });
   const go = () => fetchAll(p, { out, ...WHAT, today: "2026-12-26", say: () => {} });
   await go();
-  assert.strictEqual(fs.readFileSync(path.join(out, "a.parquet.rg001.bin"), "utf8"), "y".repeat(300));
-  assert.strictEqual(fs.readFileSync(path.join(out, "a.parquet.rg002.bin"), "utf8"), "z".repeat(400));
+  assert.strictEqual(fs.readFileSync(path.join(out, "a.parquet.rg001.bin"), "utf8"), "y".repeat(KEPT));
+  assert.strictEqual(fs.readFileSync(path.join(out, "a.parquet.rg002.bin"), "utf8"), "z".repeat(KEPT));
   const index = JSON.parse(fs.readFileSync(path.join(out, "index.json"), "utf8"));
-  assert.deepStrictEqual(index.blocks.map((b) => [b.file, b.start, b.rows]), [["a.parquet.rg001.bin", 504, 60], ["a.parquet.rg002.bin", 804, 80]]);
+  assert.deepStrictEqual(index.blocks.map((b) => [b.file, b.columns.length, b.rows]), [["a.parquet.rg001.bin", COLUMNS.building.length, 60], ["a.parquet.rg002.bin", COLUMNS.building.length, 80]]);
+  assert.deepStrictEqual(asked.slice(2), [...runs(1), ...runs(2)], "two runs a block, and none of the other columns");
   const readme = fs.readFileSync(path.join(out, "README.md"), "utf8");
-  for (const word of ["ODbL-1.0", "\u00a9 OpenStreetMap contributors, Overture Maps Foundation", "fetched 2026-12-26"]) assert.ok(readme.includes(word), `the README says ${word}`);
+  for (const word of ["ODbL-1.0", "\u00a9 OpenStreetMap contributors, Overture Maps Foundation", "fetched 2026-12-26", "roof_shape"]) assert.ok(readme.includes(word), `the README says ${word}`);
   // Again with one block spoiled: only that one is read once more.
   fs.writeFileSync(path.join(out, "a.parquet.rg002.bin"), "spoiled");
   asked.length = 0;
   await go();
-  assert.deepStrictEqual(asked, ["a.parquet 804-1203"]);
-  assert.strictEqual(fs.readFileSync(path.join(out, "a.parquet.rg002.bin"), "utf8"), "z".repeat(400));
+  assert.deepStrictEqual(asked, runs(2));
+  assert.strictEqual(fs.readFileSync(path.join(out, "a.parquet.rg002.bin"), "utf8"), "z".repeat(KEPT));
 });
 
 test("a file that changed since the plan is refused, not mixed", async (t) => {
