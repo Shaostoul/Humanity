@@ -1,0 +1,18 @@
+{
+  "words": {
+    "name/Initial Survey": "Primer reconocimiento",
+    "description/Explore your immediate surroundings and gather information about the local environment.": "Explora lo que tienes alrededor y aprende cómo es el lugar donde estás.",
+    "description/Craft a compass to guide your survey": "Fabrica una brújula que te guíe en el recorrido",
+    "description/Walk your grounds: visit the outdoor fields": "Recorre tu terreno: visita los campos al aire libre",
+    "description/Gather ore samples from the local terrain (5)": "Junta muestras de mineral del terreno cercano (5)",
+    "description/Bag soil samples for testing (2)": "Embolsa muestras de tierra para analizarlas (2)",
+    "description/Bottle water from a local source": "Embotella agua de una fuente cercana",
+    "name/Distant Expeditions": "Expediciones lejanas",
+    "description/Venture far from your habitat to discover new resources and locations.": "Aléjate de tu refugio para descubrir recursos y lugares nuevos.",
+    "description/Assemble a rover kit for overland travel": "Arma un kit de rover para viajar por tierra",
+    "description/Scout the berry thicket northeast of the fields": "Explora el matorral de bayas al noreste de los campos",
+    "description/Push on to the northeast ridge": "Sigue hasta la cresta noreste",
+    "description/Stock diesel for the long journey (5)": "Guarda diésel para el viaje largo (5)",
+    "description/Recover rare ore deposits (3)": "Recoge mineral raro de sus depósitos (3)"
+  }
+}
