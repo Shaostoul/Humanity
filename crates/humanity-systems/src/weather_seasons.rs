@@ -84,7 +84,10 @@ impl Seasons {
 /// The file as it was built in, for a place that has loaded none.
 pub fn built_in() -> &'static Seasons {
     static BUILT_IN: std::sync::OnceLock<Seasons> = std::sync::OnceLock::new();
-    BUILT_IN.get_or_init(|| Seasons::from_ron(humanity_core::embedded_data::WEATHER_SEASONS_RON.as_bytes()).expect("the built-in seasons.ron reads (a test reads it)"))
+    BUILT_IN.get_or_init(|| {
+        humanity_core::embedded_data::note_builtin_copy("weather/seasons.ron", "none was loaded");
+        Seasons::from_ron(humanity_core::embedded_data::WEATHER_SEASONS_RON.as_bytes()).expect("the built-in seasons.ron reads (a test reads it)")
+    })
 }
 
 #[cfg(test)]
