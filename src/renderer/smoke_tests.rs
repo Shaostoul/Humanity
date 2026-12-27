@@ -397,7 +397,7 @@ fn a_post_before_the_smoke_keeps_its_edge() {
     });
     pass.rooms(device, 1);
     // How much is left of a white picture behind the smoke, along its middle row.
-    let mut drawn = |stands: bool| -> Vec<f32> {
+    let drawn = |stands: bool| -> Vec<f32> {
         let (color, depth) = (texture(scene_format(), wgpu::TextureUsages::COPY_SRC), texture(wgpu::TextureFormat::Depth32Float, wgpu::TextureUsages::TEXTURE_BINDING));
         let (color_view, depth_view) = (color.create_view(&Default::default()), depth.create_view(&Default::default()));
         let mut enc = device.create_command_encoder(&Default::default());
