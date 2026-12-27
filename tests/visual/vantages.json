@@ -17474,6 +17474,37 @@
       "perf_floor_fps": 5
     },
     {
+      "id": "hood-canal-bridge-trusses",
+      "desc": "12 m over the water beside the Hood Canal Bridge's east end at noon, looking east-south-east along its two steel trusses to the shore (docs/design/landmarks.md; data/landmarks/hood_canal_bridge.ron).",
+      "expect": "Two dark steel trusses on tall columns, the road between them. The concrete is grey, darker and stained near the water. A railing on posts stands on the barriers at the road's edges, and joints part its deck.",
+      "regressions": [
+        "steel_is_whole: every diagonal meets its chords, none hangs loose",
+        "no_flicker: railing, joints and stains keep still as the camera moves",
+        "panics=0"
+      ],
+      "camera": {
+        "body": "earth",
+        "lat": 47.85438,
+        "lon": -122.6163,
+        "altitude_km": 0.06,
+        "look_offset_deg": 70,
+        "time": 12
+      },
+      "showcase": {
+        "sea": "0.3",
+        "weather": "clear",
+        "cloud_cover": "0",
+        "wind": "0"
+      },
+      "final_showcase": {
+        "stand": "0,12,0,103,4",
+        "stand_at": "47.85438,-122.6163"
+      },
+      "final_settle_s": 14,
+      "settle_s": 14,
+      "perf_floor_fps": 5
+    },
+    {
       "id": "silverdale-homes",
       "desc": "45 m over the town hall at Silverdale at noon, looking north-west over the town's houses (docs/design/whole-earth-maps.md, rung 8 in detail; data/buildings/pacific_northwest.ron).",
       "expect": "Houses with pitched shingle roofs, many with a wing, in greys, greens, creams and a few reds, neighbours unlike each other; white or dark window frames, a door and often a garage door on the nearer ones. Shops are larger, with flat roofs and plain walls. No white boxes.",
@@ -17485,8 +17516,8 @@
       ],
       "camera": {
         "body": "earth",
-        "lat": 47.643867,
-        "lon": -122.69585,
+        "lat": 47.643811,
+        "lon": -122.696013,
         "altitude_km": 0.06,
         "look_offset_deg": 70,
         "time": 12
@@ -17499,7 +17530,7 @@
       },
       "final_showcase": {
         "stand": "0,45,0,320,-14",
-        "stand_at": "47.643867,-122.69585"
+        "stand_at": "47.643811,-122.696013"
       },
       "final_settle_s": 14,
       "settle_s": 14,
@@ -17515,8 +17546,8 @@
       ],
       "camera": {
         "body": "earth",
-        "lat": 47.643867,
-        "lon": -122.69585,
+        "lat": 47.643811,
+        "lon": -122.696013,
         "altitude_km": 0.06,
         "look_offset_deg": 70,
         "time": 21
@@ -17529,7 +17560,70 @@
       },
       "final_showcase": {
         "stand": "0,45,0,320,-14",
-        "stand_at": "47.643867,-122.69585"
+        "stand_at": "47.643811,-122.696013"
+      },
+      "final_settle_s": 14,
+      "settle_s": 14,
+      "perf_floor_fps": 5
+    },
+    {
+      "id": "silverdale-street",
+      "desc": "On foot in Washington Avenue at noon, a public street of Silverdale's old town, 60 m from the town hall, looking north along it to its corner with Byron Street (docs/design/whole-earth-maps.md, rung 8 in detail; data/buildings/pacific_northwest.ron, `streets`).",
+      "expect": "A dark street with a concrete curb along each edge, open where another street comes in and low before a drive. Footpaths are whole strips of calm gray, with white bars where one crosses the street. Lamps on slim poles stand on alternate sides. Houses beside it have gutters, corner boards, porches, a walk to the door, shrubs and here and there a fence.",
+      "regressions": [
+        "whole_streets: no ground comes through a street or a path",
+        "curbs_open: no curb runs across a street",
+        "on_the_ground: nothing hangs over the ground or is cut off by it",
+        "panics=0"
+      ],
+      "camera": {
+        "body": "earth",
+        "lat": 47.643811,
+        "lon": -122.696013,
+        "altitude_km": 0.06,
+        "look_offset_deg": 70,
+        "time": 12
+      },
+      "showcase": {
+        "sea": "0.3",
+        "weather": "clear",
+        "cloud_cover": "0",
+        "wind": "0"
+      },
+      "final_showcase": {
+        "stand": "57,1.7,-22,1,-3",
+        "stand_at": "47.643811,-122.696013"
+      },
+      "final_settle_s": 14,
+      "settle_s": 14,
+      "perf_floor_fps": 5
+    },
+    {
+      "id": "silverdale-street-night",
+      "desc": "The same spot of Washington Avenue after dark.",
+      "expect": "Street lamps burn and each lays a warm pool on the street under it. Some windows are lit, in different warm tones and strengths, others dark.",
+      "regressions": [
+        "lamps_light: no lamp burns without a pool under it, near you",
+        "some_dark: not every window is lit",
+        "panics=0"
+      ],
+      "camera": {
+        "body": "earth",
+        "lat": 47.643811,
+        "lon": -122.696013,
+        "altitude_km": 0.06,
+        "look_offset_deg": 70,
+        "time": 21
+      },
+      "showcase": {
+        "sea": "0.3",
+        "weather": "clear",
+        "cloud_cover": "0",
+        "wind": "0"
+      },
+      "final_showcase": {
+        "stand": "57,1.7,-22,1,-3",
+        "stand_at": "47.643811,-122.696013"
       },
       "final_settle_s": 14,
       "settle_s": 14,
@@ -17538,7 +17632,7 @@
     {
       "id": "silverdale-town-hall",
       "desc": "On the green of the town hall at Silverdale's waterfront at noon (docs/design/towns-on-earth.md; data/towns/silverdale.ron), 21 m in front of its glass and a little to its north-east end, looking back at it to the north-west.",
-      "expect": "A long low timber house under a wide shingle roof: glass along its whole front, a wooden deck under the roof's overhang, six posts at the deck's edge, and through the middle panes the town's map in the floor. The green before it is level and has grass and no trees. The house stands on a thin strip of concrete that meets the ground along its whole length.",
+      "expect": "A long low timber house under a wide roof of dark standing-seam steel, darker than its posts: glass along its whole front, a wooden deck under the roof's overhang, six posts at the deck's edge, and through the middle panes the town's map in the floor. The green before it is level and has grass and no trees, a paved path along the deck and down one side, and beds with low shrubs, ferns, dune grass and stones at both sides. The house stands on a thin strip of concrete that meets the ground along its whole length.",
       "regressions": [
         "stands_on_the_ground: no gap under the concrete and no ground over the deck",
         "no_tree_on_the_lot: neither in the house nor on its green",
@@ -17546,8 +17640,8 @@
       ],
       "camera": {
         "body": "earth",
-        "lat": 47.643867,
-        "lon": -122.69585,
+        "lat": 47.643811,
+        "lon": -122.696013,
         "altitude_km": 0.06,
         "look_offset_deg": 70,
         "time": 12
@@ -17559,8 +17653,8 @@
         "wind": "0"
       },
       "final_showcase": {
-        "stand": "17.7,1.7,7.6,303,2",
-        "stand_at": "47.643867,-122.69585"
+        "stand": "17.0,1.7,9.1,308,2",
+        "stand_at": "47.643811,-122.696013"
       },
       "final_settle_s": 10,
       "settle_s": 14,
@@ -17569,7 +17663,7 @@
     {
       "id": "silverdale-town-hall-inside",
       "desc": "Just inside the town's door of the same hall at noon, looking south-east over the map in the floor and out of the front glass to the green and Dyes Inlet.",
-      "expect": "The town's map lies in the wooden floor, about 9 m across: the inlet blue, streets pale, main roads yellow, a gold line round the town, thin lines between its triangles, and one triangle with a warm glowing edge at the shore. Beyond it the front's glass and its double door, the deck, the green and the water; on a clear day Mount Rainier would stand in the middle, but no pack holds it yet.",
+      "expect": "The town's map lies in the wooden floor, about 9 m across: the inlet blue, streets pale, main roads yellow, a gold line round the town, thin lines between its triangles, and one triangle with a warm glowing edge at the shore. Light bars hang under the ceiling, which is lit and not black. Beyond it the front's glass and its double door, the deck, the green and the water; on a clear day Mount Rainier would stand in the middle, but no pack holds it yet.",
       "regressions": [
         "map_flat: no flicker between the map's layers and the boards",
         "north_is_north: the inlet's arm lies toward the water you see",
@@ -17577,8 +17671,8 @@
       ],
       "camera": {
         "body": "earth",
-        "lat": 47.643867,
-        "lon": -122.69585,
+        "lat": 47.643811,
+        "lon": -122.696013,
         "altitude_km": 0.06,
         "look_offset_deg": 70,
         "time": 12
@@ -17590,8 +17684,38 @@
         "wind": "0"
       },
       "final_showcase": {
-        "stand": "-10.6,1.85,-13.1,141,-22",
-        "stand_at": "47.643867,-122.69585"
+        "stand": "-9.4,1.85,-14.0,146,-22",
+        "stand_at": "47.643811,-122.696013"
+      },
+      "final_settle_s": 10,
+      "settle_s": 14,
+      "perf_floor_fps": 5
+    },
+    {
+      "id": "silverdale-town-hall-night",
+      "desc": "On the green of the same hall after dark, looking back at it.",
+      "expect": "Light bars hang in a row under the hall's ceiling and light the room, the floor's map and the deck; lanterns burn beside its doors. The roof is dark steel against the sky.",
+      "regressions": [
+        "lit_from_inside: ceiling and walls are lit, none black",
+        "panics=0"
+      ],
+      "camera": {
+        "body": "earth",
+        "lat": 47.643811,
+        "lon": -122.696013,
+        "altitude_km": 0.06,
+        "look_offset_deg": 70,
+        "time": 21
+      },
+      "showcase": {
+        "sea": "0.3",
+        "weather": "clear",
+        "cloud_cover": "0",
+        "wind": "0"
+      },
+      "final_showcase": {
+        "stand": "17.0,1.7,9.1,308,2",
+        "stand_at": "47.643811,-122.696013"
       },
       "final_settle_s": 10,
       "settle_s": 14,
