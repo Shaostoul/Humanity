@@ -36,6 +36,30 @@ fn the_room_light_finds_the_halls_metres_again() {
     }
 }
 
+/// The lamps and the rooms go by where the hall is drawn, which `frame` keeps: the planet's own place in the frame is used up by
+/// the time they are asked for.
+#[test]
+fn lamps_and_rooms_go_by_where_the_hall_is_drawn() {
+    let set = humanity_terrain::map_ground::home_set().expect("the home packs ship");
+    let (town, _) = halls().remove(0);
+    let (place, walls, _, _, (lamps, rooms)) = make(&data(), &set, &town, SEA_R).expect("it is made");
+    let (size, many) = (place.size, lamps.len());
+    let standing = Standing { town: town.id.clone(), built: Some((place, walls)), lamps, rooms, at: Instant::now() };
+    let mut halls = TownHalls { standing: Some(standing), ..Default::default() };
+    assert!(halls.lamps().is_empty() && halls.rooms_near(Vec3::ZERO).is_none(), "a hall that is not drawn lights nothing");
+    let stands = Stands { turn: Quat::from_euler(glam::EulerRot::YXZ, 0.9, 0.3, -0.5), at: Vec3::new(14.0, -3.0, 22.0) };
+    halls.stands = Some(stands);
+    let lit = halls.lamps();
+    assert!(many > 0 && lit.len() == many, "{} of its {many} lamps", lit.len());
+    for l in &lit {
+        let p = stands.place(l.pos);
+        assert!((-1.0..size.0 + 1.0).contains(&p.x) && (1.5..5.0).contains(&p.y) && (-1.0..size.1 + 1.0).contains(&p.z), "a lamp hangs at {p}");
+    }
+    let within = stands.at + stands.turn * Vec3::new(5.0, 1.7, 5.0);
+    assert_eq!(halls.rooms_near(within).map(|h| h.stands), Some(stands));
+    assert!(halls.rooms_near(within + Vec3::X * 200.0).is_none(), "far off the ship has its rooms again");
+}
+
 #[test]
 fn a_place_takes_the_buildings_metres_there_and_back() {
     for (town, hall) in halls() {

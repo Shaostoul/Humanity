@@ -195,7 +195,7 @@ pub(crate) fn run(state: &mut EngineState, f: &mut FrameVars) -> Result<(wgpu::S
                     // and cost 23 ms a frame (2026-12-23).
                     lights.extend(crate::engine::held_light::lamp(state));
                     // A town hall's on a planet.
-                    lights.extend(crate::engine::town_halls::lamps(state));
+                    lights.extend(state.town_halls.lamps());
                     // The street lamps round you there.
                     lights.extend(state.map_meshes.take_lamps());
                     // The nearest to the camera are kept, the effects' among them: one lamp more than

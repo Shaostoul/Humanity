@@ -795,8 +795,8 @@ fn dev_ground_point<'a>(state: &'a EngineState, at: Option<&str>) -> Option<(Pla
 
 /// Dev verb for the probe rig (showcase_request `{"stand":"dx,h,dz,heading,
 /// pitch","stand_at":"lat,lon"}`, 2026-09-27): put the player's eye `h`
-/// metres over the ground at `dx`, `dz` (east and south, metres) from the
-/// ground point (`stand_at`, or the crosshair's), in the build site that
+/// metres over the ground, or the sea where that is higher, at `dx`, `dz`
+/// (east and south, metres) from the ground point (`stand_at`, or the crosshair's), in the build site that
 /// point belongs to, looking toward `heading` (degrees from north, east
 /// positive) and `pitch` (degrees, up positive). This is how a capture
 /// stands INSIDE a hut the `build` verb stood up (the planet-built-inside
@@ -815,7 +815,11 @@ pub(crate) fn dev_stand(state: &mut EngineState, spec: &str, at: Option<&str>) -
         return "no ground point on a body: nobody moved".into();
     };
     let (x, z) = (base.x + dx, base.z + dz);
-    let eye_local = Vec3::new(x, ground.height(&site, x, z) + h, z);
+    // Over the sea it counts from the water: its floor lies tens of metres down since the maps know its depth (2026-12-27).
+    let on = Vec3::new(x, ground.height(&site, x, z), z);
+    let sea_r = state.planet_defs.get(&site.body).map_or(0.0, |d| d.radius * humanity_terrain::planet_surface::displaced_radius_f64_true(d, d.sea_level.clamp(0.0, 1.0) as f64));
+    let water = (sea_r - site.to_body(on).length()).max(0.0) as f32;
+    let eye_local = on + Vec3::Y * (water + h);
     let (hr, pr) = (heading.to_radians(), pitch.to_radians());
     // Site axes: +X east, -Z north, +Y up.
     let look_local = Vec3::new(hr.sin() * pr.cos(), pr.sin(), -hr.cos() * pr.cos());

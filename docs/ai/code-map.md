@@ -6,7 +6,7 @@
 > `grep -i <word> docs/ai/code-map.md` before searching the source. Features (what a person can do)
 > are in `docs/FEATURES.md`; pages in `docs/PAGES.md`.
 
-2912 Rust files (1,256,215 lines) under `src/` and `crates/*/src/`; 259 JavaScript files (151,854 lines) under `web/`.
+2912 Rust files (1,256,244 lines) under `src/` and `crates/*/src/`; 259 JavaScript files (151,854 lines) under `web/`.
 
 ## Folders
 
@@ -1187,7 +1187,7 @@
 - `photo_people.rs` (306): PEOPLE IN A PICTURE (2026-12-24, docs/design/camera-blur.md section 4). Main items: Posing, Things, my_place, tell_the_panel, stand, strike, draw_things, from_words.
 - `pictures.rs` (235): PICTURES A PERSON TAKES (2026-12-24, docs/design/camera-blur.md section 5): the screenshot key, photo mode's button and the Testing page's all name their file here, so every picture has the date, t... Main items: Pictures, stamp, in_a_file_name, new_picture, new_film, asked, before_interface, finished.
 - `pipe_markers.rs` (190): The pipes' marker bands in the 3D home (2026-10-04). Main items: PipeMarkerState, BandBatch, wanted_mode, rebuild_if_mode_changed.
-- `planet_build.rs` (1451): Building where you stand, on the ship or on a planet (2026-09-27, the real fix for BUG-102). Main items: BodyFrame, PlayerView, Ground, GroundSources, CannotBuild, Ghost, PlayerFrame, note_body (+21 more).
+- `planet_build.rs` (1455): Building where you stand, on the ship or on a planet (2026-09-27, the real fix for BUG-102). Main items: BodyFrame, PlayerView, Ground, GroundSources, CannotBuild, Ghost, PlayerFrame, note_body (+21 more).
 - `plant_layout.rs` (609): Where a grow machine's plants stand (2026-09-26). Main items: PlotRect, PlotPlants, plot_rects, plot_plants, plot_draw_cap, bake_copy, shelf_rack_geometry, push_box (+2 more).
 - `plant_pass.rs` (1044): The garden's plant geometry, built off the main thread (2026-09-27). Main items: GroupLayout, CropDraw, GroupJob, BuiltGroup, WorkerMsg, Job, spawn, stage_model_name (+5 more).
 - `play_journal_frame.rs` (112): The play journal's frame half (docs/design/play-journal.md): what only the running game can give it. Main items: take_mark, note_frame.
@@ -1250,7 +1250,7 @@
 - `survival_env.rs` (1092): The survival environment context, published once a frame (moved out of lib.rs 2026-09-27, when it grew the body heat inputs). Main items: ExposedAir, Whereabouts, upwind_from, outside_context, warmed_by_fires, publish_levels, publish, whereabouts (+6 more).
 - `synced_folders.rs` (801): Synced folders: the desktop's half that touches the folders on disk and the sockets (docs/design/synced-folders.md, rung 1, 2026-12-10). Main items: SyncedFolders, FolderDisk, home, ensure, pump, on_mailbox_read, screens_dm, checked_root (+3 more).
 - `talk.rs` (180): The talk card each frame (rung 3 of docs/design/embeddable-ai.md, 2026-11-12): Main items: frame.
-- `town_halls.rs` (426): TOWN HALLS ON EARTH (2026-12-26, docs/design/towns-on-earth.md): the hall of the nearest town stands on the planet's own ground, with its walls, its floor and the town's map in it. Main items: Place, TownHalls, frame, lamps, before_scene.
+- `town_halls.rs` (427): TOWN HALLS ON EARTH (2026-12-26, docs/design/towns-on-earth.md): the hall of the nearest town stands on the planet's own ground, with its walls, its floor and the town's map in it. Main items: Place, TownHalls, frame, before_scene.
 - `town_life.rs` (503): THE TOWN'S PEOPLE IN THE WORLD (2026-12-24, docs/design/crowd-simulation.md, "One town's day"): which town square somebody is looking at, with their own eye or through a camera whose screen they ar... Main items: Townsperson, Brings, TownLife, step.
 - `tram_look.rs` (303): WHAT A TRAM LOOKS LIKE (home-grid.md section 12.6): its car, its doors' leaves and the tunnel it runs in, as boxes and one rounded roof made from the line's own numbers (`humanity_ship::tram::Car`)... Main items: Stuff, Shape, Parts, car, leaf, tunnel, module, lamp_at (+8 more).
 - `trams.rs` (435): RIDING THE TRAM (home-grid.md section 12.6 and section 15 rung 7). Main items: Trams, Rides, on_welcome, hold, hear, tick, built_aboard, walls (+3 more).

@@ -36,7 +36,7 @@ both it compiles once and stays built.
 - **Line budgets** (`tests/file_size_ratchet.rs`, in `just lints`; lines now of the budget, closest first): `crates/humanity-terrain/src/planet_chunks.rs` 4,618 of 4,740, `crates/humanity-terrain/src/grass.rs` 2,558 of 2,640, `crates/humanity-terrain/src/grass_mesh.rs` 959 of 1,000, `crates/humanity-terrain/src/drawn_surface.rs` 1,004 of 1,100, `crates/humanity-terrain/src/grass_fields.rs` 238 of 350, `crates/humanity-terrain/src/water_patches.rs` 244 of 450.
 - **Gates inside its files** (`#[cfg]` attributes in non-test code, by the feature they name): `native` 32, `test-support` 8, `map-build` 1.
 - **May use** (the plan): core. **Uses today** (references in non-test code): core 25.
-- **May be used by** (the plan): systems, relay, renderer, gui, engine, base, app, big-part. **Used today by:** engine 237, renderer 48, gui 37, systems 7.
+- **May be used by** (the plan): systems, relay, renderer, gui, engine, base, app, big-part. **Used today by:** engine 238, renderer 48, gui 37, systems 7.
 - **Wrong-way references:** 0 in code; 0 in test code. `node scripts/check-crate-layers.js` fails on any that appears.
 - **Its lib tests:** 375 tests, and this runs exactly them, checked against every test's name:
 
@@ -56,9 +56,9 @@ just test-lib --crate humanity-terrain
 | `ocean_mask::OceanMask` | 8 | engine 7, systems 1 |
 | `planet_chunks::DetailNoise` | 8 | engine 8 |
 | `terrain_tiles::TerrainTiles` | 8 | engine 7, systems 1 |
+| `planet_surface::displaced_radius_f64_true` | 7 | engine 7 |
 | `plant_mesh::PlantVisualRegistry` | 7 | engine 7 |
 | `icosphere::Icosphere` | 6 | engine 5, renderer 1 |
-| `planet_surface::displaced_radius_f64_true` | 6 | engine 6 |
 | `osm_region` | 5 | engine 4, gui 1 |
 | `osm_region::dir_to_latlon_f64` | 5 | engine 5 |
 | `planet_chunks::FrustumPlanes` | 5 | engine 5 |

@@ -785,8 +785,10 @@ when the map gives no height, which is nearly always.
 - **The front looks at the street.** What the map knows of streets near a house decides its front, its drive and its walk.
 
 **Cost.** Counted from the packs, before any look in the game: far, about 11 MB for Silverdale's district (4,724 buildings, 6.5 MB as
-boxes) and 230 MB for north Seattle's (101,275 buildings, 170 MB as boxes); near, about 7.5 KB a home: 3 MB round
-Silverdale's hall, some 20 MB in the densest streets of Seattle. The time per frame is not measured yet.
+boxes) and 230 MB for north Seattle's (101,275 buildings, 170 MB as boxes). Read from the game's log on 2026-12-27, over the houses by
+Silverdale's hall: the near layer with its streets 14.5 MB, the close layer 2.5 MB. A piece takes a worker 188 ms at the most, and
+none of it holds up a frame. What the layers cost of a frame is not measured: no picture was taken without them (the whole frame
+was 66 ms there, 41 of them the graphics card's for everything on the planet).
 
 **Streets (2026-12-27).** `street_details.rs` makes what a street has near you, in the near layer, from the same lines and widths as
 the flat ribbon under it and by the `streets` numbers of the region's file:

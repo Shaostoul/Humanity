@@ -69,7 +69,8 @@ green is level and has no trees on it, for a landing craft.
 
 **Lamps (2026-12-27).** The building's own list of `lights` is drawn and lights it (`src/engine/hall_lamps.rs`): bars hung on two
 wires under the ceiling, lanterns on the wall beside the doors. A home's lamps turn with the ship; a hall stands on a planet that
-turns under you, so its lamps are placed where the hall is drawn this frame.
+turns under you, so its lamps are placed where the hall is drawn this frame (`TownHalls::stands`). The first look, on 2026-12-27,
+found every one of them dark: they asked for the planet's place in the frame after the built pieces had used it up.
 
 **Rooms for the room light (2026-12-27).** `src/engine/hall_rooms.rs` finds the hall's roofed rooms and their windows and doorways
 with the ship's own finder (`room_gi`), in the hall's metres. Within 60 m of its walls `town_halls::before_scene` gives them to the

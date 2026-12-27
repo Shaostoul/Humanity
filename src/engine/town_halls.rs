@@ -146,6 +146,10 @@ pub(crate) struct TownHalls {
     /// reuse: site: the hall that stands, made when you come near it; with the switch off it is made again every `AGAIN_S`.
     standing: Option<Standing>,
     making: Option<mpsc::Receiver<Made>>,
+    /// Where the hall is drawn this frame, None where none is. Lamps and rooms go by this and never by the planet's own place in
+    /// the frame (`planet_body_frame`): the built pieces use that up before the lamps are gathered, and every lamp of the hall was
+    /// dark for it until 2026-12-27.
+    stands: Option<Stands>,
 }
 
 impl TownHalls {
@@ -157,6 +161,24 @@ impl TownHalls {
     /// A town's file or a hall's changed: everything is read and made again.
     pub(crate) fn reread(&mut self) {
         *self = Self::default();
+    }
+
+    /// The light of the hall's lamps, where it is drawn this frame.
+    pub(crate) fn lamps(&self) -> Vec<RoomLight> {
+        let (Some(stands), Some(standing)) = (self.stands, self.standing.as_ref()) else { return Vec::new() };
+        hall_lamps::drawn(&standing.lamps, stands.at, stands.turn).collect()
+    }
+
+    /// The hall's rooms, when `eye` (of the picture) is within `hall_rooms::NEAR_M` of it: there the room light takes them instead
+    /// of the ship's.
+    fn rooms_near(&self, eye: Vec3) -> Option<Hall> {
+        let (stands, standing) = (self.stands?, self.standing.as_ref()?);
+        let (size, within) = (standing.built.as_ref()?.0.size, &standing.rooms);
+        let high = within.rooms.iter().map(|b| b.max.y).reduce(f32::max)?;
+        if hall_rooms::away(stands.place(eye), Vec3::new(size.0, high, size.1)) > hall_rooms::NEAR_M {
+            return None;
+        }
+        Some(Hall { rooms: within.rooms.clone(), openings: within.openings.clone(), stands })
     }
 
     fn built(&self, body: &str) -> Option<&(Place, Vec<WallSegment>)> {
@@ -195,43 +217,22 @@ pub(crate) fn frame(state: &mut EngineState, celestial: &mut Vec<RenderObject>, 
             }
         }
     }
+    state.town_halls.stands = None;
     let Some((render_off, rot)) = state.planet_body_frame.as_ref().filter(|f| f.body == BODY).map(|f| (f.render_off, f.rot)) else { return };
     let here = (rot.inverse() * (state.camera.position.as_dvec3() - render_off)).normalize_or_zero();
     ask(state, here);
     let Some((place, _)) = state.town_halls.built(BODY) else { return };
     let (position, rotation) = place.render_pose(render_off, rot);
+    state.town_halls.stands = Some(Stands { turn: rotation, at: position });
     for piece in &state.shells[HALL] {
         let to = if piece.clear { &mut *celestial_glass } else { &mut *celestial };
         to.push(RenderObject { position, rotation, ..piece.at_origin() });
     }
 }
 
-/// The light of the lamps of the hall that stands, where it is drawn this frame.
-pub(crate) fn lamps(state: &EngineState) -> Vec<RoomLight> {
-    let Some((render_off, rot)) = state.planet_body_frame.as_ref().filter(|f| f.body == BODY).map(|f| (f.render_off, f.rot)) else { return Vec::new() };
-    let (Some((place, _)), Some(standing)) = (state.town_halls.built(BODY), state.town_halls.standing.as_ref()) else { return Vec::new() };
-    let (at, turn) = place.render_pose(render_off, rot);
-    hall_lamps::drawn(&standing.lamps, at, turn).collect()
-}
-
-/// The rooms of the hall that stands, when you are within `hall_rooms::NEAR_M` of it: there the room light takes them instead of
-/// the ship's. They stand where its lamps do, by the same pose.
-fn rooms_near(state: &EngineState) -> Option<Hall> {
-    let (render_off, rot) = state.planet_body_frame.as_ref().filter(|f| f.body == BODY).map(|f| (f.render_off, f.rot))?;
-    let (place, _) = state.town_halls.built(BODY)?;
-    let within = &state.town_halls.standing.as_ref()?.rooms;
-    let eye = place.to_house(rot.inverse() * (state.camera.position.as_dvec3() - render_off));
-    let high = within.rooms.iter().map(|b| b.max.y).reduce(f32::max)?;
-    if hall_rooms::away(eye, Vec3::new(place.size.0, high, place.size.1)) > hall_rooms::NEAR_M {
-        return None;
-    }
-    let (at, turn) = place.render_pose(render_off, rot);
-    Some(Hall { rooms: within.rooms.clone(), openings: within.openings.clone(), stands: Stands { turn, at } })
-}
-
 /// Say to the room light which hall you are at. On every frame, at none too, or the ship's rooms never come back.
 pub(crate) fn before_scene(state: &mut EngineState) {
-    let hall = rooms_near(state);
+    let hall = state.town_halls.rooms_near(state.camera.position);
     room_gi::stand_in(state, hall);
 }
 
