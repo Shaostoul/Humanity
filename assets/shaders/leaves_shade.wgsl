@@ -7,6 +7,11 @@
 fn lets_through(s: Seen, share: f32) -> vec4<f32> {
     let f = film_of(s);
     let reads = as_one_reads(s, false);
+    // Over its last pixel the leaf fades into nothing, as below.
+    if (leaves.wing[5].w > 0.5) {
+        let bare = share * seen_through(bare_of(s, f, reads[0], reads[1]), f, abs(dot(normalize(s.out), ship_view.star.xyz)));
+        return vec4<f32>(mix(vec3<f32>(1.0), bare, clamp((s.on.z - abs(s.on.y)) / max(f.foot_across, 1.0e-4), 0.0, 1.0)), ship_metric(s.at));
+    }
     let w = wing_of(s, f, reads[0], reads[1]);
     let color = through_wing(w, f.layers);
     let some_white = mix(color, vec3<f32>(max(color.r, max(color.g, color.b))), leaves.through.y);

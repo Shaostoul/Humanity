@@ -93,6 +93,11 @@ struct Outside {
     petal_point: vec4<f32>,
     petal_rim: vec4<f32>,
     petal_glows: vec4<f32>,
+    // Bare metal (ship_metal.wgsl). 0: steel, and which look the outside has: 0 painted, 1 bare metal. 1: aluminum, and the setting, 0 to 2.
+    // 2: the lamps of the dark side, and how much one plate's tone differs from the next. 3: how rough steel is along its rolling lines and
+    // across them, and how far a plate leans. 4: a plate and a block of them, along and across. 5: half a weld's width and how far its
+    // colors reach, from plate to plate and from block to block.
+    bare: array<vec4<f32>, 6>,
     // For each letter of the name the first of its strokes, and how many it has.
     letters: array<vec4<f32>, 24>,
     strokes: array<vec4<f32>, 160>,
@@ -582,6 +587,17 @@ fn fs_solid(s: Seen) -> FragOut {
     let n = normalize(s.out);
     let shade = shade_here(s, n);
     let dark = in_the_dark(n, shade);
+    if (ship.bare[0].w > 0.5) {
+        var m: Metal;
+        if (s.which.x == KIND_HULL) {
+            m = hull_metal(s, span, dark);
+        } else if (s.which.x >= KIND_LEG) {
+            m = bar_metal(s, span, dark);
+        } else {
+            m = still_metal(s, span, dark);
+        }
+        return shown_metal(m, s, n, shade, select(s.on.x, s.on.w, s.which.x == KIND_HULL), s.on.y);
+    }
     var p: Paint;
     if (s.which.x == KIND_HULL) {
         p = hull(s, span, dark);
@@ -608,6 +624,9 @@ fn fs_petal(s: Seen) -> FragOut {
     let n = select(-out, out, outer);
     let shade = shade_here(s, n);
     let glow = ship.lit.y * in_the_dark(n, shade);
+    if (ship.bare[0].w > 0.5) {
+        return shown_metal(petal_metal(s, outer, length_m, vec2<f32>(foot_own, foot_d), glow), s, n, shade, own, s.on.y);
+    }
 
     // White at the foot, pink toward the point; steel plates of 12 by 6 metres.
     let luck = any_of(i32(floor(own / 12.0)), i32(floor(s.on.y / 6.0)), i32(s.which.z));

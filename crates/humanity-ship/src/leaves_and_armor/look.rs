@@ -13,6 +13,8 @@ pub type Color = (f32, f32, f32);
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
 #[serde(deny_unknown_fields)]
 pub struct OutsideLook {
+    pub wears: Wears,
+    pub natural: Natural,
     /// One row for each crown.
     pub leaves: Vec<LeafLook>,
     pub film_lets_through: f32,
@@ -26,6 +28,106 @@ pub struct OutsideLook {
     pub waves: Waves,
     pub stripes: Stripes,
     pub numbers: Numbers,
+}
+
+/// Which look each part of the outside has.
+#[derive(Debug, Clone, Copy, PartialEq, Serialize, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct Wears {
+    pub petals: PetalsWear,
+    pub hull: HullWear,
+}
+
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
+pub enum PetalsWear {
+    /// Bare clear film, solar cells and carbon (assets/shaders/leaf_film.wgsl).
+    Natural,
+    /// A wing of clear color over engraved gold (assets/shaders/leaf_wing.wgsl).
+    Butterfly,
+}
+
+/// The drums, the still rings, their posts and the armor.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
+pub enum HullWear {
+    /// Bare steel and aluminum (assets/shaders/ship_metal.wgsl).
+    Natural,
+    Painted,
+}
+
+/// What each part is made of, with nothing laid on it.
+#[derive(Debug, Clone, Copy, PartialEq, Serialize, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct Natural {
+    pub film: BareFilm,
+    pub metal: BareMetal,
+}
+
+#[derive(Debug, Clone, Copy, PartialEq, Serialize, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct BareFilm {
+    /// What one layer lets through.
+    pub film: Color,
+    pub cells: Color,
+    /// What it throws back to all sides.
+    pub film_back: Color,
+    pub cells_back: Color,
+    /// The tint of its mirror, and how much of the light that mirror sends back straight on.
+    pub film_mirror: Color,
+    pub cells_mirror: Color,
+    pub mirrors: f32,
+    /// How much of what goes through is thrown to all sides on the way.
+    pub haze: f32,
+    pub carbon: Color,
+    pub aluminum: Color,
+    pub ribs: Ribs,
+    pub hem_m: f32,
+    pub folds: Folds,
+    pub lights: Color,
+    pub number_lights: Color,
+}
+
+#[derive(Debug, Clone, Copy, PartialEq, Serialize, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct Ribs {
+    pub every_m: f32,
+    /// Its radius.
+    pub tube_m: f32,
+    pub tape_m: f32,
+}
+
+#[derive(Debug, Clone, Copy, PartialEq, Serialize, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct Folds {
+    pub across_m: (f32, f32, f32),
+    /// How many times as long as it is wide a fold is.
+    pub longer: f32,
+    pub steep: (f32, f32, f32),
+    pub billows: f32,
+}
+
+#[derive(Debug, Clone, Copy, PartialEq, Serialize, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct BareMetal {
+    pub steel: Color,
+    pub aluminum: Color,
+    /// Along the rolling lines and across them.
+    pub rough: (f32, f32),
+    pub plates_m: (f32, f32),
+    pub blocks_m: (f32, f32),
+    pub differs: f32,
+    pub warps: f32,
+    pub welds: Welds,
+    pub block_welds: Welds,
+    pub lights: Color,
+}
+
+#[derive(Debug, Clone, Copy, PartialEq, Serialize, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct Welds {
+    /// Half a seam's width.
+    pub seam_m: f32,
+    /// How far from it the steel has the colors heat leaves.
+    pub colors_m: f32,
 }
 
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
@@ -255,7 +357,29 @@ pub struct Number {
 }
 
 impl OutsideLook {
-    /// A crown's leaves as the eye mixes them from far away: about a seventh is gold, and a fifth the dark margin.
+    /// How much of the star's light a crown's leaves throw to all sides on the other side of them, for red, green and blue. `cells`: the
+    /// share of them that carries solar cells.
+    pub fn thrown(&self, crown: usize, cells: f32) -> [f32; 3] {
+        match self.wears.petals {
+            // About a quarter of a leaf is cells.
+            PetalsWear::Butterfly => self.from_afar(crown).map(|c| c * (0.75 * self.film_lets_through + 0.25 * self.cells_let_through) * (1.0 - self.straight_on)),
+            PetalsWear::Natural => {
+                let b = &self.natural.film;
+                // A tenth is carbon and lets nothing through.
+                [(b.film.0, b.cells.0), (b.film.1, b.cells.1), (b.film.2, b.cells.2)].map(|(film, brown)| (film + (brown - film) * cells) * b.haze * 0.9)
+            }
+        }
+    }
+
+    /// How much of what comes through a leaf goes straight on.
+    pub fn goes_straight_on(&self) -> f32 {
+        match self.wears.petals {
+            PetalsWear::Butterfly => self.straight_on,
+            PetalsWear::Natural => 1.0 - self.natural.film.haze,
+        }
+    }
+
+    /// A crown's leaves, as a butterfly's wings, as the eye mixes them from far away: about a seventh is gold, and a fifth the dark margin.
     pub fn from_afar(&self, crown: usize) -> [f32; 3] {
         let (l, g) = (&self.leaves[crown], self.wing.gold);
         let (a, b, c) = l.colors;
@@ -279,6 +403,27 @@ impl OutsideLook {
 /// Waves faster than this would come near what can make people ill (three flashes a second), seconds.
 const NEVER_FASTER_S: f64 = 1.0;
 
+impl Natural {
+    fn check(&self) -> Result<(), String> {
+        let (f, m) = (&self.film, &self.metal);
+        let colors = [f.film, f.cells, f.film_back, f.cells_back, f.film_mirror, f.cells_mirror, f.carbon, f.aluminum, f.lights, f.number_lights, m.steel, m.aluminum, m.lights];
+        let shares = [f.mirrors, f.haze, f.folds.steep.0, f.folds.steep.1, f.folds.steep.2, f.folds.billows, m.differs, m.warps];
+        if colors.iter().any(|c| [c.0, c.1, c.2].iter().any(|v| !(0.0..=1.0).contains(v))) || !shares.iter().all(|v| (0.0..=1.0).contains(v)) {
+            return Err("every color and share of the natural look must be 0 to 1".into());
+        }
+        let across = f.folds.across_m;
+        let sizes = [f.ribs.tube_m, f.hem_m, across.0, across.1, across.2, m.plates_m.0, m.plates_m.1, m.blocks_m.0, m.blocks_m.1];
+        if sizes.iter().any(|v| !(*v >= 0.1)) || !(f.ribs.every_m > 4.0 * f.ribs.tape_m) || !(f.ribs.tape_m >= 2.0 * f.ribs.tube_m) || !(f.folds.longer >= 1.0) {
+            return Err("the natural look's tubes, tapes, folds, plates and blocks must be 10 cm or more, a rib's tape as wide as its tube, and the ribs four tapes apart or more".into());
+        }
+        let seams = [m.welds.seam_m, m.welds.colors_m, m.block_welds.seam_m, m.block_welds.colors_m];
+        if seams.iter().any(|v| !(*v > 0.0)) || ![m.rough.0, m.rough.1].iter().all(|v| (0.02..=1.0).contains(v)) {
+            return Err("the natural look's welds must be wider than nothing, and its steel 0.02 to 1 rough".into());
+        }
+        Ok(())
+    }
+}
+
 impl Checked for OutsideLook {
     fn check(&self) -> Result<(), String> {
         if self.leaves.is_empty() {
@@ -289,6 +434,7 @@ impl Checked for OutsideLook {
         if self.leaves.iter().flat_map(|l| [&l.colors.0, &l.colors.1, &l.colors.2, &l.lights, &l.glows]).chain(&few).any(|c| [c.0, c.1, c.2].iter().any(|v| !(0.0..=1.0).contains(v))) {
             return Err("every color must be 0 to 1".into());
         }
+        self.natural.check()?;
         if ![self.film_lets_through, self.cells_let_through, self.straight_on, self.keeps_white].iter().all(|v| (0.0..=1.0).contains(v)) || !(0.0..=1.0).contains(&self.waves.least) {
             return Err("what the film and the cells let through and the waves' least must be 0 to 1".into());
         }

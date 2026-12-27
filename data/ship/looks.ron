@@ -235,6 +235,12 @@
         (material: "marking_white", pattern: Smooth, colour: (238, 238, 234), roughness: 0.8),
         (material: "marking_red", pattern: Smooth, colour: (184, 48, 36), roughness: 0.6),
         (material: "engine_bank", pattern: Grid, colour: (92, 122, 146), second: Some((34, 36, 42)), roughness: 0.4, size_m: (10.0, 10.0), line_mm: (900, 900), variation: 0.15),
+        // THE SAME PARTS WITH NO PAINT (drums.ron's `natural`, 2026-12-27: "Let's stick to the least painted surface of the mothership exterior
+        // for now."). Steel as it comes from the rolling mill, each plate a little its own, with the darker line of a weld between two; and
+        // aluminum, paler. Under a little oxide, so not wholly a mirror (`metallic`): judged by eye.
+        (material: "bare_steel", pattern: Plates, colour: (186, 187, 186), second: Some((112, 106, 112)), roughness: 0.42, metallic: 0.7, size_m: (12.0, 2.5), line_mm: (24, 24), variation: 0.4, joint_mm: -2, round_mm: 2),
+        (material: "bare_aluminum", pattern: Plates, colour: (228, 229, 231), second: Some((150, 152, 156)), roughness: 0.36, metallic: 0.7, size_m: (6.0, 3.0), line_mm: (16, 16), variation: 0.25, joint_mm: 2, round_mm: 2),
+        (material: "window_wall_aluminum", pattern: Grid, colour: (34, 44, 58), second: Some((204, 206, 208)), roughness: 0.3, size_m: (5.0, 4.0), line_mm: (900, 990), variation: 0.3),
         // The disc's homes, from outside: rows of windows in a pale wall.
         (material: "window_wall", pattern: Grid, colour: (34, 44, 58), second: Some((226, 218, 198)), roughness: 0.3, size_m: (5.0, 4.0), line_mm: (900, 990), variation: 0.3),
         // Everything else (frames, the hub, the bearing, ribs, rails): painted steel.

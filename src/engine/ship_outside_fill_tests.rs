@@ -186,6 +186,11 @@ fn snapshot_ship_outside() {
         (Vec3::new(1335.0, 2600.0, 4300.0), Vec3::new(1335.0, 1658.0, 1658.0), 60.0, abeam, 1.0, (1.0, 0.0), 1.0),
         (hull(940.0, 60.0, 40.0), hull(990.0, 0.0, 0.0), 60.0, abeam, 1.0, (1.0, 0.0), 1.0),
         (Vec3::new(-52_000.0, 9000.0, 16_000.0), middle, 40.0, behind, 1.0, (1.0, 0.0), 1.0),
+        // The star on the flower; the steel from a few metres; and its lamps at night.
+        (Vec3::new(-7000.0, 2600.0, 8500.0), Vec3::new(1500.0, 0.0, 0.0), 55.0, Vec3::new(-0.7, 0.5, 0.5).normalize(), 1.0, (1.0, 0.0), 1.0),
+        (hull(985.0, 5.0, 12.0), hull(988.0, 0.0, 14.0), 60.0, abeam, 1.0, (1.0, 0.0), 1.0),
+        (hull(940.0, 60.0, 40.0), hull(990.0, 0.0, 0.0), 60.0, abeam, 0.0, (1.0, 0.0), 2500.0),
+        (hull(2560.0, 260.0, 160.0), hull(2730.0, 0.0, 0.0), 60.0, abeam, 0.0, (1.0, 0.0), 2500.0),
     ];
     let size = wgpu::Extent3d { width: WIDE, height: TALL, depth_or_array_layers: 1 };
     let target = |format| {
@@ -223,7 +228,7 @@ fn snapshot_ship_outside() {
         let crowns = parts.flower.opened(open_so_far, 2.0);
         let ring_x = ship.still_rings(parts.ring.gap_m)[2];
         big_leaves_fill::fill(&mut b, &camera, half_pixel, &big_leaves_fill::Stand { parts: &parts, ring_x, to_render: z_up(), crowns: &crowns, lit, clock_s: 5.0, layers: 2 });
-        fill(&mut o, &mut None, &camera, half_pixel, &Stand { parts: &parts, ship: &ship, to_render: &[z_up(); 3], leaves: &crowns, shut, lit, star, clock_s: 5.0, name: NAME });
+        fill(&mut o, &mut None, &camera, half_pixel, &Stand { parts: &parts, ship: &ship, to_render: &[z_up(); 3], leaves: &crowns, shut, lit, star, clock_s: 5.0, layers: 2, name: NAME });
         b.send(device, queue, &shades.layout);
         o.send(device, queue, &shades.layout);
         if lit > 0.0 {
@@ -243,8 +248,9 @@ fn snapshot_ship_outside() {
                 }),
                 ..Default::default()
             });
-            b.paint(&mut pass, &group);
+            // As in the frame: what is solid first, for one sees it through bare film.
             o.paint(&mut pass, &group);
+            b.paint(&mut pass, &group);
         }
         let rows = wgpu::TexelCopyBufferLayout { offset: 0, bytes_per_row: Some(WIDE * 8), rows_per_image: Some(TALL) };
         let back = device.create_buffer(&wgpu::BufferDescriptor {

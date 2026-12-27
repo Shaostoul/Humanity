@@ -23,13 +23,14 @@ use super::hand_in::TakesWork;
 use super::shadow_transmit::{NOTHING_M, TRANSMIT_FORMAT};
 use super::{scene_target::SCENE_FORMAT, ship_shade, taa, Renderer};
 
-/// How finely the petals are drawn (Settings > Graphics, `petal_layers`): each level draws the layers of the one before it and more
-/// (leaf_wing.wgsl says which).
-pub const PETAL_LEVELS: [&str; 3] = ["simplified", "detailed", "full"];
-pub const PETAL_LEVEL: &str = "full";
+/// How finely the ship's outside is drawn (Settings > Graphics, `outside_detail`): each level draws the layers of the one before it and
+/// more (leaf_film.wgsl, leaf_wing.wgsl and ship_metal.wgsl say which).
+pub const OUTSIDE_LEVELS: [&str; 3] = ["simplified", "detailed", "full"];
+pub const OUTSIDE_LEVEL: &str = "full";
 
 pub const BODY: &str = include_str!(concat!(env!("HUMANITY_REPO_ROOT"), "/assets/shaders/big_leaves.wgsl"));
 const WING: &str = include_str!(concat!(env!("HUMANITY_REPO_ROOT"), "/assets/shaders/leaf_wing.wgsl"));
+const FILM: &str = include_str!(concat!(env!("HUMANITY_REPO_ROOT"), "/assets/shaders/leaf_film.wgsl"));
 const BINDINGS: &str = include_str!(concat!(env!("HUMANITY_REPO_ROOT"), "/assets/shaders/pbr/00-bindings-vertex.wgsl"));
 const TONE: &str = include_str!(concat!(env!("HUMANITY_REPO_ROOT"), "/assets/shaders/pbr/07-tone-curve.wgsl"));
 const SHIP_SHADE: &str = include_str!(concat!(env!("HUMANITY_REPO_ROOT"), "/assets/shaders/pbr/09-ship-shade.wgsl"));
@@ -78,6 +79,7 @@ pub struct Told {
     pub number: [f32; 4],
     pub through: [f32; 4],
     pub wing: [[f32; 4]; 6],
+    pub bare: [[f32; 4]; 11],
     pub crowns: [Crown; CROWNS],
 }
 
@@ -93,6 +95,9 @@ const NEAREST: u32 = 1024;
 
 struct Step {
     leaf: wgpu::RenderPipeline,
+    /// The bare film, which one sees through: what is behind it times what it lets through, its own light on top, and once all are drawn how
+    /// far off the nearest is.
+    film: [wgpu::RenderPipeline; 3],
     keel: wgpu::RenderPipeline,
     sleeve: wgpu::RenderPipeline,
     /// The star's view: all that the leaves let through, and the nearest by itself, with where that is drawn.
@@ -115,6 +120,8 @@ pub struct BigLeaves {
     /// This frame's leaves in view, each level's after the other's, then the keels, and then every leaf once.
     pub leaves: Vec<Leaf>,
     pub levels: [std::ops::Range<u32>; 3],
+    /// Every leaf in view, the farthest first: its level and which of `leaves` it is. For leaves one sees through.
+    pub far_first: Vec<(usize, u32)>,
     pub keels: std::ops::Range<u32>,
     /// Every leaf, in view or not, as coarse as can be: what throws a shade need not be seen.
     pub all: std::ops::Range<u32>,
@@ -169,6 +176,7 @@ pub fn source() -> String {
     }
     out.push_str(&shade_text());
     out.push_str(&WING.replace("\r\n", "\n"));
+    out.push_str(&FILM.replace("\r\n", "\n"));
     out.push_str(&BODY.replace("\r\n", "\n"));
     out
 }
@@ -257,6 +265,22 @@ fn build(device: &wgpu::Device, camera: &wgpu::BindGroupLayout, most: usize) -> 
     // As everything solid in the scene: the larger depth is the nearer. In the star's view the smaller is.
     let targets = taa::scene_targets(SCENE_FORMAT, wgpu::BlendState::REPLACE, true);
     let solid = |vertex: &str, fragment: &str| pipeline(&by_eye, &eye, vertex, fragment, &targets, nearer(wgpu::CompareFunction::Greater));
+    // The bare film stands behind what is solid and nearer, but no leaf hides another; the last pass leaves the nearest one's distance.
+    let one = |src_factor, dst_factor| wgpu::BlendComponent { src_factor, dst_factor, operation: wgpu::BlendOperation::Add };
+    let keeps = one(wgpu::BlendFactor::Zero, wgpu::BlendFactor::One);
+    let film = |fragment: &str, blend: Option<wgpu::BlendComponent>| {
+        let mut targets = targets.clone();
+        for (n, t) in targets.iter_mut().enumerate() {
+            let t = t.as_mut().expect("every one of the scene's targets");
+            match (n, blend) {
+                (0, Some(color)) => t.blend = Some(wgpu::BlendState { color, alpha: keeps }),
+                (0, None) | (_, Some(_)) => t.write_mask = wgpu::ColorWrites::empty(),
+                _ => {}
+            }
+        }
+        let depth = nearer(wgpu::CompareFunction::Greater).map(|d| wgpu::DepthStencilState { depth_write_enabled: Some(blend.is_none()), ..d });
+        pipeline(&by_eye, &eye, "vs_leaf", fragment, &targets, depth)
+    };
     // What each lets through times what the others do, and the nearest one's distance, as the panes of glass there (shadow_transmit.rs).
     let times = wgpu::BlendState {
         color: wgpu::BlendComponent { src_factor: wgpu::BlendFactor::Dst, dst_factor: wgpu::BlendFactor::Zero, operation: wgpu::BlendOperation::Add },
@@ -265,6 +289,11 @@ fn build(device: &wgpu::Device, camera: &wgpu::BindGroupLayout, most: usize) -> 
     let light = |blend| [Some(wgpu::ColorTargetState { format: TRANSMIT_FORMAT, blend, write_mask: wgpu::ColorWrites::ALL })];
     Step {
         leaf: solid("vs_leaf", "fs_leaf"),
+        film: [
+            film("fs_film_lets", Some(one(wgpu::BlendFactor::Dst, wgpu::BlendFactor::Zero))),
+            film("fs_film", Some(one(wgpu::BlendFactor::One, wgpu::BlendFactor::One))),
+            film("fs_film_mark", None),
+        ],
         keel: solid("vs_keel", "fs_keel"),
         sleeve: solid("vs_sleeve", "fs_sleeve"),
         through: pipeline(&by_star, &star, "vs_leaf", "fs_through", &light(Some(times)), None),
@@ -291,23 +320,39 @@ impl BigLeaves {
         queue.write_buffer(&step.leaves, 0, bytemuck::cast_slice(&self.leaves));
     }
 
-    /// The leaves in view and their keels, into a pass that has the scene's targets.
+    /// The leaves in view and their keels, into a pass that has the scene's targets and in which everything solid is drawn: one may see it
+    /// through them.
     pub fn paint(&self, pass: &mut wgpu::RenderPass, camera: &wgpu::BindGroup) {
         let Some(step) = &self.step else { return };
         pass.set_bind_group(0, camera, &[]);
         pass.set_bind_group(1, &step.group, &[]);
         pass.set_vertex_buffer(0, step.leaves.slice(..));
-        pass.set_pipeline(&step.leaf);
-        for (range, (every, _)) in self.levels.iter().zip(LEVELS) {
-            if !range.is_empty() {
-                pass.draw(0..corners(every), range.clone());
+        let clear = self.told.is_some_and(|t| t.wing[5][3] > 0.5);
+        let all = |pass: &mut wgpu::RenderPass, pipeline: &wgpu::RenderPipeline| {
+            pass.set_pipeline(pipeline);
+            for (range, (every, _)) in self.levels.iter().zip(LEVELS) {
+                if !range.is_empty() {
+                    pass.draw(0..corners(every), range.clone());
+                }
             }
+        };
+        if !clear {
+            all(pass, &step.leaf);
         }
         if !self.keels.is_empty() {
             pass.set_pipeline(&step.keel);
             pass.draw(0..KEEL_CORNERS, self.keels.clone());
             pass.set_pipeline(&step.sleeve);
             pass.draw(0..SLEEVE_CORNERS, self.keels.clone());
+        }
+        if clear {
+            for (level, leaf) in &self.far_first {
+                for pipeline in &step.film[..2] {
+                    pass.set_pipeline(pipeline);
+                    pass.draw(0..corners(LEVELS[*level].0), *leaf..*leaf + 1);
+                }
+            }
+            all(pass, &step.film[2]);
         }
     }
 
@@ -390,7 +435,8 @@ impl Renderer {
         self.big_leaves.shade(pass, view);
     }
 
-    /// Draw the leaves over `view`. Call when everything solid of the scene is drawn, before its distances are read.
+    /// Draw the leaves over `view`. Call when everything solid of the scene is drawn and has its near shade and its mirrors, for it shows
+    /// through them.
     pub fn render_big_leaves_onto(&mut self, view: &wgpu::TextureView) {
         let _cost = humanity_core::frame_costs::stage("cpu.big_leaves");
         let mut b = std::mem::take(&mut self.big_leaves);

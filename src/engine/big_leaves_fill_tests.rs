@@ -184,7 +184,7 @@ fn draw_leaves(parts: &LeavesAndArmor, name: &str, (wide, tall): (u32, u32), onl
         if let Some((crown, leaf)) = only {
             let own = (crown * parts.flower.leaves as usize + leaf) as f32;
             let first = b.leaves.iter().position(|l| l[3] == own).expect("the leaf is in view") as u32;
-            (b.levels, b.keels) = ([first..first + 1, 0..0, 0..0], first..first + 1);
+            (b.levels, b.keels, b.far_first) = ([first..first + 1, 0..0, 0..0], first..first + 1, vec![(0, first)]);
         }
         b.send(device, queue, &shades.layout);
         let mut enc = device.create_command_encoder(&Default::default());
@@ -236,8 +236,31 @@ fn draw_leaves(parts: &LeavesAndArmor, name: &str, (wide, tall): (u32, u32), onl
 #[test]
 #[ignore]
 fn snapshot_one_petal() {
-    let parts = parts();
+    let mut parts = parts();
+    parts.look.wears.petals = PetalsWear::Butterfly;
     let poor: Vec<_> = [((0, 11), "one_petal_large"), ((1, 4), "one_petal_medium"), ((2, 5), "one_petal_small")].into_iter().flat_map(|(petal, name)| petal_pictures(&parts, petal, name)).collect();
+    assert!(poor.is_empty(), "the number is hard to read in {poor:?}: 4.5 to 1 at least (WCAG 2.2, 1.4.3)");
+}
+
+/// THE SAME PETALS OF BARE FILM (leaf_film.wgsl), the large and the small one, and of the large one a rib, a pane at the edge of the solar
+/// cells and the cells themselves from close by. The number may be bright on the film or dark before it.
+///
+///     gh workflow run pictures.yml --ref <branch> -f names="bare_petal"      tests/snapshots/bare_petal_large.png, _small, _near
+#[test]
+#[ignore]
+fn snapshot_bare_petal() {
+    let mut parts = parts();
+    parts.look.wears.petals = PetalsWear::Natural;
+    let poor: Vec<_> = [((0, 11), "bare_petal_large"), ((2, 5), "bare_petal_small")].into_iter().flat_map(|(petal, name)| petal_pictures(&parts, petal, name)).collect();
+    let long = parts.flower.crowns[0].long_m;
+    let at = |along_m: f64, across: f64| on_leaf(&parts, 0, 11, along_m / long, across, 1.0);
+    let cells_end = parts.flower.along_at(0, parts.flower.film.cells_to_m);
+    let (rib, edge, cells) = (at(9000.0, 0.30), at(cells_end, 0.30), at(cells_end - 40.0, 0.30));
+    let open = (1.0, 1.0);
+    // The eye so far off on the bow's side (or the star's, minus) and so far toward the foot.
+    let near = |on: (Vec3, Vec3, Vec3), out: f32, down: f32| (on.0 + on.1 * out - on.2 * down, on.0, open, 60.0, 1.0, 1.0);
+    let views = [near(rib, 60.0, 50.0), near(rib, -60.0, 50.0), near(edge, 16.0, 9.0), near(edge, -16.0, 9.0), near(cells, 1.6, 0.8), near(cells, -1.6, 0.8), near(rib, 700.0, 500.0), near(rib, -700.0, 500.0)];
+    draw_leaves(&parts, "bare_petal_near", (1280, 720), Some((0, 11)), &views);
     assert!(poor.is_empty(), "the number is hard to read in {poor:?}: 4.5 to 1 at least (WCAG 2.2, 1.4.3)");
 }
 
@@ -313,7 +336,11 @@ fn petal_pictures(parts: &LeavesAndArmor, petal: (usize, usize), name: &str) -> 
             bright(view, (middle + right) / 2.32, high / 2.32)
         });
         let round = [(-0.78, 0.0), (0.78, 0.0), (0.0, -0.74), (0.0, 0.74)].map(|(right, high)| bright(view, right, high));
-        let contrast = (ink[0].min(ink[1]) + 0.05) / (round.iter().fold(0.0_f64, |a, b| a.max(*b)) + 0.05);
+        let (dim, bright) = (ink[0].min(ink[1]), ink[0].max(ink[1]));
+        // Brighter than all round it; or, before film one sees through, darker than all round it.
+        let brighter = (dim + 0.05) / (round.iter().fold(0.0_f64, |a, b| a.max(*b)) + 0.05);
+        let darker = (round.iter().fold(1.0_f64, |a, b| a.min(*b)) + 0.05) / (bright + 0.05);
+        let contrast = brighter.max(darker);
         println!("{name}, picture {}: the number {ink:.3?}, round it {round:.3?}, contrast {contrast:.1} to 1", view + 1);
         if contrast < 4.5 {
             poor.push((format!("{name}, picture {}", view + 1), contrast));

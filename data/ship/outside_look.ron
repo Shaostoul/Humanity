@@ -7,8 +7,60 @@
 //
 // THE LAMPS' FOUR COLORS MEAN SOMETHING (data/ship/outside_lamps.ron). So nothing glows nearer to a hinge than
 // `glow.clear_m`, where it could be taken for a lamp.
+//
+// WHAT IT WEARS. "Let's stick to the least painted surface of the mothership exterior for now. I actually want to see how these natural
+// materials look in-game now." (2026-12-27.) So `wears` says Natural for both: every part shows what it is made of (`natural`, below). The
+// looks chosen before stay in this file and one word brings them back: petals: Butterfly, hull: Painted.
 (
-    // THE LEAVES, one row for each crown of flower.ron, each a butterfly's wing of clear color over engraved gold. `colors`: from the
+    wears: (petals: Natural, hull: Natural),
+
+    // THE NATURAL LOOK. No color is laid on anything; what one sees is film, solar cells, carbon, steel and aluminum. Paint is only where it
+    // does a job: the slanted stripes where a drum turns past a still ring (`hull.stripes`). Numbers are of bare aluminum on the petals and
+    // cut into the steel of the armor, and at night they are lit.
+    natural: (
+        // THE PETALS: bare film of polyimide, amber and clear, so stars, planet and ship show through it, and where two lie over each other
+        // the amber is deeper. On the inner part (flower.ron `cells_to_m`) thin solar cells lie on it, brown and clear too, with fine lines of
+        // aluminum. So the open flower is a sunflower.
+        film: (
+            // What one layer lets through, straight on: more slantwise or folded it is thicker, and so deeper in color. JUDGED BY EYE, from the
+            // drawing the look was chosen by; plain film only 5 thousandths of a millimeter thick is paler than this.
+            film: (0.96, 0.52, 0.065), cells: (0.40, 0.17, 0.055),
+            // What each throws back to all sides where the star shines on it, and the tint of its mirror. `mirrors`: how much of the light
+            // its two smooth faces send back like a mirror when one looks straight at it (slantwise it is far more).
+            film_back: (0.44, 0.175, 0.018), cells_back: (0.075, 0.032, 0.014),
+            film_mirror: (0.95, 0.70, 0.34), cells_mirror: (0.55, 0.42, 0.30), mirrors: 0.12,
+            // How much of the light that goes through is thrown to all sides on the way, 0 to 1. That is why a petal glows with the star
+            // behind it.
+            haze: 0.30,
+            // Black carbon: the keel, the ribs, the hem and the tapes. Bare aluminum: the clips, the cells' lines and the number.
+            carbon: (0.018, 0.019, 0.022), aluminum: (0.62, 0.63, 0.66),
+            // A rib every `every_m` along the petal, a closed tube so far round (`tube_m`: its radius), slanted toward the tip; a tape of carbon
+            // cloth so wide takes its pull into the film. The hem along the edge, and the band the film lies on over the keel, are such tapes.
+            ribs: (every_m: 500.0, tube_m: 1.0, tape_m: 20.0), hem_m: 16.0,
+            // THE FOLDS of thin film that is pulled tight: long and narrow, from rib to rib, in three sizes (metres across; each `longer` times
+            // as long), and how steep. `billows`: how far the film between two ribs stands out where light pushes it.
+            folds: (across_m: (210.0, 52.0, 13.0), longer: 7.0, steep: (0.050, 0.045, 0.035), billows: 0.10),
+            // The lights along ribs, hem and number on the dark side.
+            lights: (1.00, 0.50, 0.09), number_lights: (1.00, 0.86, 0.62),
+        ),
+        // DRUMS, STILL RINGS, POSTS AND ARMOR: bare rolled steel, with frames and lids of bare aluminum. The drums send the ship's heat into
+        // space through their skin; bare steel is bad at that, so over it lies a clear coat of glass, which does the job and hides nothing.
+        metal: (
+            steel: (0.50, 0.50, 0.49), aluminum: (0.80, 0.81, 0.82),
+            // Rolling leaves fine lines along a plate. So the star's reflection is narrow along them and wide across: how rough it is each way.
+            rough: (0.17, 0.42),
+            // Plates as they come from the mill, along and across, and the larger blocks a hull is put together from. How much one plate's
+            // tone differs from the next, and how far it leans.
+            plates_m: (12.0, 2.5), blocks_m: (60.0, 30.0), differs: 0.14, warps: 0.012,
+            // Welding leaves steel straw yellow, purple and blue beside the seam. Half the seam's width and how far its colors reach, metres:
+            // from plate to plate, and from block to block, where the whole joint is heated once more afterward.
+            welds: (seam_m: 0.012, colors_m: 0.07), block_welds: (seam_m: 0.05, colors_m: 1.10),
+            // The lights along frames, veins and numbers on the dark side: plain warm white.
+            lights: (1.00, 0.74, 0.46),
+        ),
+    ),
+
+    // THE LEAVES, one row for each crown of flower.ron, and their other look, Butterfly: a wing of clear color over engraved gold. `colors`: from the
     // shaft over the middle to the dark margin; `tips`: how much more of the edge's color the tip has than the foot, under 0 less. `lights`: the row of lights in the margin and the ring round the number. `number`: how
     // far along the blade its window stands, 0 to 1, and the window's radius as a share of the leaf's width.
     leaves: [
@@ -56,10 +108,10 @@
         near: (scale_m: 3.6, ridge_m: 0.3, rivet_every_m: 9.0, rivet_round_m: 1.1, engraved_m: 4.0, shimmer: 0.8),
     ),
 
-    // THE PETALS OF ARMOR: white at the foot, pink toward the point, with a rim of gold.
+    // THE PETALS OF ARMOR, Painted: white at the foot, pink toward the point, with a rim of gold.
     armor: (foot: (1.00, 0.95, 0.90), point: (0.92, 0.17, 0.36), rim: (1.00, 0.66, 0.22), glows: (0.05, 0.85, 0.62), veins: 3),
 
-    // THE DRUMS' HULLS (an idea): calm light metal without writing on it. All of a hull is panels that send the ship's heat into space:
+    // THE DRUMS' HULLS, Painted: calm light metal without writing on it. All of a hull is panels that send the ship's heat into space:
     // `along` in a row along the ship, `around` of them round it. Thin `stripes` run where a drum turns past a still ring.
     // What it can wear and does not: bands of block numbers at both ends (`block_numbers.wide_m`, 90 to see them); a number on each
     // panel (`number_m`, 210), twice as on a playing card; every second panel in another paint (`paint_too`); and the ship's name in

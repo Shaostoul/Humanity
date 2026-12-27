@@ -673,9 +673,7 @@ pub(crate) fn run(state: &mut EngineState, f: &mut FrameVars) -> Result<(wgpu::S
                     (take(&mut f.all_objects), take(&mut f.transparent_objects))
                 };
                 gpu!(state).renderer.render_scene_onto(&state.camera, &f.all_objects, &view, main_view);
-                // Pass 2.02: THE SHIP'S BIG LEAVES (renderer/big_leaves.rs), as solid as the ship.
-                gpu!(state).renderer.render_big_leaves_onto(&view);
-                // Pass 2.03: THE REST OF ITS OUTSIDE (renderer/ship_outside.rs): still rings, painted hulls, armor, lamps.
+                // Pass 2.03: THE SHIP'S OUTSIDE (renderer/ship_outside.rs): still rings, hulls, armor, lamps.
                 gpu!(state).renderer.render_ship_outside_onto(&view);
                 // Pass 2.05: THE FAR GARDENS' PICTURES (renderer/plant_impostors.rs): every lone
                 // plant past the far mesh level, one draw, into the scene's colour, motion and depth
@@ -692,6 +690,8 @@ pub(crate) fn run(state: &mut EngineState, f: &mut FrameVars) -> Result<(wgpu::S
                 // pass from the surface target every opaque pass so far left. After the near shade, which
                 // dims only the light the surfaces had until here; before the sea, which mirrors what it stands beside.
                 gpu!(state).renderer.render_reflections_onto(&state.camera, sun_dir_f, &view);
+                // Pass 2.17: THE SHIP'S BIG LEAVES (renderer/big_leaves.rs): of clear film, so what stands behind them is done.
+                gpu!(state).renderer.render_big_leaves_onto(&view);
                 // Pass 2.2: THE SEA near the eye (renderer/clear_water.rs), over everything it bends and mirrors.
                 gpu!(state).renderer.render_clear_water_onto(&view);
                 // Pass 2.3: FOUNTAINS and their pools (renderer/moving_water/), in front of the sea and what stands in it.

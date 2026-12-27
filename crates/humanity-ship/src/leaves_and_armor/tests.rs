@@ -158,6 +158,19 @@ fn the_colors_mix_and_the_glow_never_flashes() {
         let got = l.from_afar(crown);
         assert!(got.iter().zip(want).all(|(a, b): (&f32, f32)| (a - b).abs() < 0.01), "crown {crown}: {got:?} for {want:?}");
     }
+    // What the leaves throw on the ship: of bare film amber, and where there are more cells darker; a butterfly's as it mixes from afar.
+    assert_eq!((l.wears.petals, l.wears.hull), (PetalsWear::Natural, HullWear::Natural), "the look chosen on 2026-12-27");
+    let flower = shipped().flower;
+    for crown in 0..3 {
+        let out = flower.drawn_out(crown, flower.along_at(crown, flower.film.cells_to_m));
+        assert!((out - flower.film.cells_to_m).abs() < 0.01, "crown {crown}: the cells end {out} m out");
+    }
+    let thrown: Vec<[f32; 3]> = (0..3).map(|c| l.thrown(c, flower.cells_share(c) as f32)).collect();
+    assert!(thrown.iter().all(|t| t[0] > t[1] && t[1] > t[2]) && thrown[2][0] < thrown[0][0], "{thrown:?}");
+    let mut wing = l.clone();
+    wing.wears.petals = PetalsWear::Butterfly;
+    let (blue, green) = (wing.thrown(0, 0.4), wing.thrown(1, 0.4));
+    assert!(blue[2] > 2.0 * blue[1] && green[1] > green[0] && wing.goes_straight_on() == 0.5 && l.goes_straight_on() > 0.6, "{blue:?} {green:?}");
     // At one place: never dark, and never faster than a sixth of its light in a tenth of a second.
     let light: Vec<f64> = (0..400).map(|i| l.wave(4000.0, 2.0, f64::from(i) * 0.1)).collect();
     assert!(light.iter().all(|v| (l.waves.least..=1.0).contains(v)), "{light:?}");
@@ -270,6 +283,9 @@ fn numbers_that_cannot_be_are_refused() {
     let look = |t: &str| OutsideLook::from_ron("ship/outside_look.ron", t).map(drop);
     refuse(LOOK, "every_s: 16.0", "every_s: 0.2", &look);
     refuse(LOOK, "along: 3,", "along: 0,", &look);
+    refuse(LOOK, "haze: 0.30", "haze: 1.30", &look);
+    refuse(LOOK, "tape_m: 20.0", "tape_m: 1.0", &look);
+    refuse(LOOK, "rough: (0.17, 0.42)", "rough: (0.0, 0.42)", &look);
     let letters = |t: &str| Letters::from_ron("ship/letters.ron", t).map(drop);
     refuse(LETTERS, "broad: 0.13", "broad: 0.0", &letters);
     let lamps = |t: &str| OutsideLamps::from_ron("ship/outside_lamps.ron", t).map(drop);

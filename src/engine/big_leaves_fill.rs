@@ -4,7 +4,7 @@
 
 use glam::{DVec3, Mat4};
 use humanity_ship::floor::Pose;
-use humanity_ship::leaves_and_armor::{LeavesAndArmor, Stands};
+use humanity_ship::leaves_and_armor::{Color, LeavesAndArmor, PetalsWear, Stands};
 
 use crate::renderer::big_leaves::{BigLeaves, Leaf, Line, Told, ALL_LINES, CROWNS, LEVELS, LINES, PIECES, SLEEVE};
 use crate::renderer::camera::Camera;
@@ -29,7 +29,7 @@ pub(crate) struct Stand<'a> {
     pub lit: f32,
     /// The clock of the glow's waves, seconds.
     pub clock_s: f64,
-    /// How many of the wing's layers are drawn (leaf_wing.wgsl): 0 Simplified, 1 Detailed, 2 Full.
+    /// How many layers are drawn (leaf_film.wgsl, leaf_wing.wgsl): 0 Simplified, 1 Detailed, 2 Full.
     pub layers: u8,
 }
 
@@ -37,8 +37,14 @@ fn four(c: [f32; 3], w: f32) -> [f32; 4] {
     [c[0], c[1], c[2], w]
 }
 
-fn rgb(c: humanity_ship::leaves_and_armor::Color) -> [f32; 3] {
+fn rgb(c: Color) -> [f32; 3] {
     [c.0, c.1, c.2]
+}
+
+/// A color as bright as white is.
+pub(crate) fn even(c: Color) -> Color {
+    let bright = luminance(rgb(c)).max(1.0e-3);
+    (c.0 / bright, c.1 / bright, c.2 / bright)
 }
 
 /// This frame's leaves, as many of them as are in view. Call before the scene is drawn. `half_pixel`: how many metres half a
@@ -48,10 +54,12 @@ pub(crate) fn fill(b: &mut BigLeaves, camera: &Camera, half_pixel: f64, s: &Stan
     let crowns = flower.crowns.len().min(look.leaves.len()).min(s.crowns.len()).min(CROWNS);
     b.leaves.clear();
     b.levels = Default::default();
+    b.far_first.clear();
     (b.keels, b.all) = (0..0, 0..0);
 
     let last = std::mem::replace(&mut b.lines, vec![Line::default(); ALL_LINES]);
     let mut told = Told::default();
+    let bare = look.wears.petals == PetalsWear::Natural;
     let mut lines = Vec::with_capacity(crowns);
     for crown in 0..crowns {
         let stands = s.crowns[crown];
@@ -82,10 +90,10 @@ pub(crate) fn fill(b: &mut BigLeaves, camera: &Camera, half_pixel: f64, s: &Stan
         }
         let (l, wide, blade) = (&look.leaves[crown], flower.crowns[crown].wide_m, flower.blade_from(crown));
         let (window_at, window) = (blade + f64::from(l.number.at) * (long - blade), l.number.window * wide as f32);
-        told.crowns[crown].out = [stands.out_m as f32, look.numbers.on_leaf.tall * window, blade as f32, 0.0];
+        told.crowns[crown].out = [stands.out_m as f32, look.numbers.on_leaf.tall * window, blade as f32, flower.along_at(crown, flower.film.cells_to_m) as f32];
         told.crowns[crown].colors = [four(rgb(l.colors.0), window_at as f32), four(rgb(l.colors.1), window), four(rgb(l.colors.2), l.tips), four(rgb(l.lights), 0.0)];
-        let glows = rgb(l.glows);
-        told.crowns[crown].glows = four(glows.map(|v| v / luminance(glows).max(1.0e-3)), long as f32);
+        let glows = if bare { look.natural.film.lights } else { l.glows };
+        told.crowns[crown].glows = four(rgb(even(glows)), long as f32);
         lines.push(rows);
     }
     let (numbers, film) = (&look.numbers, &flower.film);
@@ -97,8 +105,9 @@ pub(crate) fn fill(b: &mut BigLeaves, camera: &Camera, half_pixel: f64, s: &Stan
     told.waves = [look.waves.every_s as f32, look.waves.long_m as f32, look.waves.least as f32, clock as f32];
     told.film = [film.pane_m as f32, film.strong_tape_m as f32, film.strip_m as f32, look.glow.clear_m as f32];
     told.parts = [flower.keel.tube_m as f32, 0.0, 0.0, 0.0];
-    told.number = four(rgb(numbers.on_leaf.color), numbers.up_deg.to_radians() as f32);
-    told.through = [look.straight_on, look.keeps_white, 0.0, 0.0];
+    let number = if bare { even(look.natural.film.number_lights) } else { numbers.on_leaf.color };
+    told.number = four(rgb(number), numbers.up_deg.to_radians() as f32);
+    told.through = [look.goes_straight_on(), look.keeps_white, 0.0, 0.0];
     let w = &look.wing;
     told.wing = [
         four(rgb(w.gold), f32::from(s.layers)),
@@ -106,7 +115,22 @@ pub(crate) fn fill(b: &mut BigLeaves, camera: &Camera, half_pixel: f64, s: &Stan
         [w.margin.from, w.margin.light_every_m, w.margin.light_round_m, w.grooves.every_m],
         [w.grooves.steep, w.grooves.leans, w.depth.0, w.depth.1],
         [w.near.scale_m, w.near.ridge_m, w.near.rivet_every_m, w.near.rivet_round_m],
-        [w.near.engraved_m, w.gold_from_ship, w.near.shimmer, 0.0],
+        [w.near.engraved_m, w.gold_from_ship, w.near.shimmer, f32::from(u8::from(bare))],
+    ];
+    let n = &look.natural.film;
+    let folds = &n.folds;
+    told.bare = [
+        four(rgb(n.film), n.mirrors),
+        four(rgb(n.cells), n.haze),
+        four(rgb(n.film_back), n.ribs.every_m),
+        four(rgb(n.cells_back), n.ribs.tape_m),
+        four(rgb(n.film_mirror), n.hem_m),
+        four(rgb(n.cells_mirror), n.ribs.tube_m),
+        four(rgb(n.carbon), 0.0),
+        [folds.across_m.0, folds.across_m.1, folds.across_m.2, folds.longer],
+        [folds.steep.0, folds.steep.1, folds.steep.2, folds.billows],
+        [film.hair_line_every_m as f32, film.hair_line_m as f32 / 2.0, 0.0, 0.0],
+        four(rgb(n.aluminum), 0.0),
     ];
     b.told = Some(told);
 
@@ -137,11 +161,16 @@ pub(crate) fn fill(b: &mut BigLeaves, camera: &Camera, half_pixel: f64, s: &Stan
     }
     // The nearest first: of a leaf behind another the graphics card then works out no light.
     found.sort_by(|a, b| a.3.total_cmp(&b.3));
+    let mut which = vec![0; found.len()];
     for level in 0..LEVELS.len() {
         let first = b.leaves.len() as u32;
-        b.leaves.extend(found.iter().filter(|f| f.0 == level).map(|f| f.2));
+        for (n, f) in found.iter().enumerate().filter(|(_, f)| f.0 == level) {
+            which[n] = b.leaves.len() as u32;
+            b.leaves.push(f.2);
+        }
         b.levels[level] = first..b.leaves.len() as u32;
     }
+    b.far_first.extend(found.iter().zip(which).rev().map(|(f, leaf)| (f.0, leaf)));
     let first = b.leaves.len() as u32;
     b.leaves.extend(found.iter().filter(|f| f.1).map(|f| f.2));
     b.keels = first..b.leaves.len() as u32;

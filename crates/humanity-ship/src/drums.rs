@@ -9,6 +9,7 @@ use glam::DVec3;
 use humanity_core::surface_patches::{CacheParams, SelectParams};
 use serde::{Deserialize, Serialize};
 
+use crate::leaves_and_armor::HullWear;
 use crate::ship_gen::shell::{Cutaway, Face, Shell};
 use crate::ship_gen::ShipPlan;
 use crate::ship_looks::{Pattern, ShipLooks};
@@ -111,6 +112,9 @@ pub struct RoleMaterial {
     /// or "hull", drawn on every face of the part but a cut and the faces `shows` lists.
     #[serde(default)]
     pub skin: Option<String>,
+    /// What every face of it but a cut and those `shows` lists is while the ship wears no paint (`Drums::wears`): a material id.
+    #[serde(default)]
+    pub natural: Option<String>,
     /// The faces that show the material itself although it has a skin (a deck's soil on its top,
     /// `Inner`).
     #[serde(default)]
@@ -122,6 +126,8 @@ pub struct RoleMaterial {
 #[serde(deny_unknown_fields)]
 pub struct Drums {
     pub world_ship: String,
+    /// Bare metal, or its paint.
+    pub wears: HullWear,
     pub lineup: Lineup,
     pub patches: PatchSettings,
     pub far_plots: FarPlots,
@@ -196,12 +202,13 @@ impl Drums {
         }
     }
 
-    /// What one face of a part with `role` shows, and the part's plate depth: its skin's material
-    /// where it has one (every face but a cut and those its row `shows`), else `material_of`'s.
+    /// What one face of a part with `role` shows, and the part's plate depth: its bare metal where it has one and the ship wears no
+    /// paint, else its skin's material where it has one (both every face but a cut and those its row `shows`), else `material_of`'s.
     pub fn face_material(&self, role: &str, own_m: f64, hull_material: &str, face: Face) -> (String, f64) {
         let (material, depth) = self.material_of(role, own_m, hull_material);
-        let skin = self.materials.iter().find(|m| m.role == role).and_then(|m| m.skin.as_ref().filter(|_| face != Face::Cut && !m.shows.contains(&face)));
-        match skin {
+        let outside = self.materials.iter().find(|m| m.role == role).filter(|m| face != Face::Cut && !m.shows.contains(&face));
+        let natural = outside.and_then(|m| m.natural.as_ref()).filter(|_| self.wears == HullWear::Natural);
+        match natural.or(outside.and_then(|m| m.skin.as_ref())) {
             Some(s) if s == "hull" => (hull_material.to_string(), depth),
             Some(s) => (s.clone(), depth),
             None => (material, depth),

@@ -221,11 +221,31 @@ impl Flower {
         self.outline.drawn_from_m + (det_math::sin(a + k * along) - det_math::sin(a)) / k
     }
 
+    /// How many metres from the foot the place is that was `out_m` from the ship's middle line when the outline was drawn.
+    pub fn along_at(&self, crown: usize, out_m: f64) -> f64 {
+        let c = &self.crowns[crown];
+        let (a, k) = (c.leans_deg.0.to_radians(), Self::bend(c));
+        (det_math::asin((det_math::sin(a) + k * (out_m - self.outline.drawn_from_m)).clamp(-1.0, 1.0)) - a) / k
+    }
+
     /// How many metres from the foot the blade of crown `crown` begins: before that it is all stem.
     pub fn blade_from(&self, crown: usize) -> f64 {
-        let (c, o) = (&self.crowns[crown], &self.outline);
-        let (a, k) = (c.leans_deg.0.to_radians(), Self::bend(c));
-        (det_math::asin((det_math::sin(a) + k * (o.blade_from_m - o.drawn_from_m)).clamp(-1.0, 1.0)) - a) / k
+        self.along_at(crown, self.outline.blade_from_m)
+    }
+
+    /// What share of a leaf of crown `crown` carries solar cells.
+    pub fn cells_share(&self, crown: usize) -> f64 {
+        const PIECES: usize = 64;
+        let (mut cells, mut all) = (0.0, 0.0);
+        for i in 0..PIECES {
+            let along = self.crowns[crown].long_m * (i as f64 + 0.5) / PIECES as f64;
+            let wide = self.wide_m(crown, along);
+            all += wide;
+            if self.drawn_out(crown, along) < self.film.cells_to_m {
+                cells += wide;
+            }
+        }
+        cells / all
     }
 
     /// How wide a leaf of crown `crown` is `along` metres from its foot.

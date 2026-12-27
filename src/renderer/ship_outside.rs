@@ -16,6 +16,7 @@ use super::hand_in::TakesWork;
 use super::{big_leaves, scene_target::SCENE_FORMAT, ship_shade, taa, Renderer};
 
 pub const BODY: &str = include_str!(concat!(env!("HUMANITY_REPO_ROOT"), "/assets/shaders/ship_outside.wgsl"));
+const METAL: &str = include_str!(concat!(env!("HUMANITY_REPO_ROOT"), "/assets/shaders/ship_metal.wgsl"));
 
 /// LOCKSTEP with the shader: what stands still and the most drums; the pieces round the ship and round a bar; a petal's
 /// lines and its pieces across, and the most petals' rows; the most letters and strokes of the ship's name.
@@ -61,6 +62,7 @@ pub struct Told {
     pub petal_point: [f32; 4],
     pub petal_rim: [f32; 4],
     pub petal_glows: [f32; 4],
+    pub bare: [[f32; 4]; 6],
     pub letters: [[f32; 4]; LETTERS],
 }
 
@@ -143,6 +145,7 @@ pub fn source() -> String {
         out.push('\n');
     }
     out.push_str(&big_leaves::shade_text());
+    out.push_str(&METAL.replace("\r\n", "\n"));
     out.push_str(&BODY.replace("\r\n", "\n"));
     out
 }
@@ -311,7 +314,7 @@ const BAR_CORNERS: u32 = SIDES as u32 * (6 + 3 + 3);
 const PETAL_CORNERS: u32 = (PETAL_LINES as u32 - 1) * PETAL_ACROSS as u32 * 6;
 
 impl Renderer {
-    /// Draw it over `view`, right after the leaves.
+    /// Draw it over `view`, with the rest of what is solid.
     pub fn render_ship_outside_onto(&mut self, view: &wgpu::TextureView) {
         let _cost = humanity_core::frame_costs::stage("cpu.ship_outside");
         let mut o = std::mem::take(&mut self.ship_outside);

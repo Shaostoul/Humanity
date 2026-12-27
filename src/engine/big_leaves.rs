@@ -15,7 +15,7 @@ use humanity_ship::leaves_and_armor::{LeavesAndArmor, ShipEdges, Stands};
 use crate::engine::state::EngineState;
 use crate::engine::big_leaves_fill::{fill, Stand};
 use crate::engine::ship_outside_fill;
-use crate::renderer::big_leaves::PETAL_LEVELS;
+use crate::renderer::big_leaves::OUTSIDE_LEVELS;
 use crate::renderer::ship_shade::ShipShadeAsk;
 
 #[derive(Default)]
@@ -25,16 +25,16 @@ pub(crate) struct State {
     /// What a rig wants of them.
     pub pin: Pin,
     pub outside: Outside,
-    /// How finely their petals are drawn, a level of `PETAL_LEVELS`; None as Settings has it.
-    pub petals: Option<u8>,
+    /// How finely all of the outside is drawn, a level of `OUTSIDE_LEVELS`; None as Settings has it.
+    pub detail: Option<u8>,
     /// What the pieces of the ship's outside were made for the last time.
     // reuse: site: with reuse off they are made again every frame
     made: Option<ship_outside_fill::MadeFor>,
 }
 
 /// A level's number, the finest for a name that is none.
-pub(crate) fn petal_level(id: &str) -> u8 {
-    PETAL_LEVELS.iter().position(|l| *l == id).unwrap_or(PETAL_LEVELS.len() - 1) as u8
+pub(crate) fn outside_level(id: &str) -> u8 {
+    OUTSIDE_LEVELS.iter().position(|l| *l == id).unwrap_or(OUTSIDE_LEVELS.len() - 1) as u8
 }
 
 /// What a rig wants of the ship's outside but its leaves.
@@ -131,7 +131,7 @@ pub(crate) fn before_shadows(state: &mut EngineState, shut_in: bool) {
     let crowns = flower.opened(open, to);
     let hidden = shut_in || state.big_leaves.pin == Pin::Off;
     let lit = crate::engine::frame_lock::sun_occlusion_factor(state);
-    let layers = state.big_leaves.petals.unwrap_or_else(|| petal_level(&state.gui_state.prefs.settings.petal_layers));
+    let layers = state.big_leaves.detail.unwrap_or_else(|| outside_level(&state.gui_state.prefs.settings.outside_detail));
     let clock_s = if state.gui_state.prefs.settings.reduce_motion { 0.0 } else { crate::engine::eye_plate::ring_seconds(state) };
     // How many metres half a pixel is for each metre of distance.
     let half_pixel = 0.5 / crate::engine::zone_view::px_per_rad(state).max(1.0);
@@ -149,7 +149,7 @@ pub(crate) fn before_shadows(state: &mut EngineState, shut_in: bool) {
         match (&ship, state.big_leaves.outside) {
             (Some(ship), how) if !shut_in && how != Outside::Off => {
                 let shut = if let Outside::Shut(shut) = how { shut } else { 0.0 };
-                let stand = ship_outside_fill::Stand { parts: &parts, ship, to_render: &to_render, leaves: &crowns, shut, lit, star, clock_s, name: &state.station_def.name };
+                let stand = ship_outside_fill::Stand { parts: &parts, ship, to_render: &to_render, leaves: &crowns, shut, lit, star, clock_s, layers, name: &state.station_def.name };
                 ship_outside_fill::fill(&mut gpu.renderer.ship_outside, &mut state.big_leaves.made, &state.camera, half_pixel, &stand);
                 // The star's view over all of it, for the shade it throws on itself.
                 if let Some(still) = to_render.first().filter(|_| lit > 0.0) {

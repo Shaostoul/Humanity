@@ -1,0 +1,395 @@
+// THE SHIP'S OUTSIDE IN BARE METAL (2026-12-27: "Let's stick to the least painted surface of the mothership exterior for now. I actually
+// want to see how these natural materials look in-game now."; data/ship/outside_look.ron `natural.metal`; ship_outside.wgsl puts this file
+// before itself, and its own `hull`, `still` and `bar` are the painted look).
+//
+// ROLLED STEEL, NEVER FLAT GRAY. What makes bare plate look like steel is all in its real parts:
+// - Rolling leaves fine lines along a plate, so the star's reflection is narrow along them and wide across. A field of plates laid
+//   crosswise beside one laid lengthwise is dark where the other is bright.
+// - Plates of 12 by 2.5 metres, none quite like the next in tone and none quite flat, welded into blocks, and those into the hull.
+// - Beside a weld the heat leaves straw yellow, purple and blue.
+// Frames, pipes and lids are aluminum. Numbers are cut into the steel, and lamps light them from within at night.
+//
+// `ship.bare[1].w` is the setting: 0 Simplified (blocks, frames, pipes), 1 Detailed (and the plates, welds and their colors), 2 Full (and
+// the rolling lines, the welds' ripples).
+
+struct Metal {
+    color: vec3<f32>,
+    // How it leans along its first way and its second, and how rough it is each way.
+    leans: vec2<f32>,
+    rough: vec2<f32>,
+    // A clear coat of glass over it, 0 to 1.
+    coat: f32,
+    glow: vec3<f32>,
+};
+
+// How much of a layer whose parts are `size` metres large is still drawn.
+fn still_drawn(size: f32, foot: f32) -> f32 {
+    return 1.0 - smoothstep(0.12, 0.45, foot / size);
+}
+
+// Smooth hills, 0 to 1 high, one for each whole step.
+fn hills_at(p: vec2<f32>, own: i32) -> f32 {
+    let i = vec2<i32>(floor(p));
+    let f = fract(p);
+    let u = f * f * (3.0 - 2.0 * f);
+    return mix(mix(any_of(i.x, i.y, own).x, any_of(i.x + 1, i.y, own).x, u.x), mix(any_of(i.x, i.y + 1, own).x, any_of(i.x + 1, i.y + 1, own).x, u.x), u.y);
+}
+
+// What heat leaves on bare steel, from the seam (0) outward (1): gray, blue, purple, straw yellow, nothing.
+fn heat_colors(q: f32) -> vec3<f32> {
+    let near = mix(vec3<f32>(0.66, 0.72, 0.80), vec3<f32>(0.40, 0.54, 0.98), smoothstep(0.0, 0.22, q));
+    let purple = mix(near, vec3<f32>(0.76, 0.46, 0.74), smoothstep(0.24, 0.46, q));
+    let straw = mix(purple, vec3<f32>(1.04, 0.80, 0.46), smoothstep(0.46, 0.68, q));
+    return mix(straw, vec3<f32>(1.0), smoothstep(0.70, 1.0, q));
+}
+
+// How far `x` is from the nearest mark, and to which side.
+fn beside_mark(x: f32, every: f32) -> f32 {
+    return (fract(x / every + 0.5) - 0.5) * every;
+}
+
+fn aluminum() -> Metal {
+    return Metal(ship.bare[1].rgb, vec2<f32>(0.0), vec2<f32>(0.24, 0.30), 0.0, vec3<f32>(0.0));
+}
+
+// Steel plate, `at` metres each way, a pixel `foot` metres each way. `crosswise`: rolled along the second way.
+fn steel(at: vec2<f32>, foot_each: vec2<f32>, own: i32, crosswise: bool) -> Metal {
+    let p = select(at, at.yx, crosswise);
+    let foot = max(select(foot_each, foot_each.yx, crosswise), vec2<f32>(1.0e-4));
+    let one = max(foot.x, foot.y);
+    let level = ship.bare[1].w;
+    let differs = ship.bare[2].w;
+    let warps = ship.bare[3].z;
+    let plate_m = ship.bare[4].xy;
+    let block_m = ship.bare[4].zw;
+    var color = ship.bare[0].rgb;
+    var leans = vec2<f32>(0.0);
+
+    let block = floor(p / block_m);
+    let luck_b = any_of(i32(block.x), i32(block.y), own + 5);
+    let blocks_seen = still_drawn(0.6 * block_m.y, one);
+    color *= 1.0 + 0.8 * differs * (luck_b.x - 0.5) * blocks_seen;
+    leans += (luck_b.yz - 0.5) * 1.2 * warps * blocks_seen;
+
+    if (level > 0.5) {
+        // The plates, each row half a plate along.
+        let row = floor(p.y / plate_m.y);
+        let along = p.x + select(0.0, 0.5 * plate_m.x, i32(row) % 2 != 0);
+        let plate = vec2<f32>(floor(along / plate_m.x), row);
+        let luck = any_of(i32(plate.x), i32(plate.y), own + 17);
+        let seen = still_drawn(1.6 * plate_m.y, one);
+        color *= 1.0 + differs * (luck.x - 0.5) * seen;
+        // It is a little hollow, as every welded plate is, and lies a hair askew.
+        let in_plate = vec2<f32>(along, p.y) / plate_m - plate - 0.5;
+        leans += ((luck.yz - 0.5) + 2.0 * in_plate) * warps * seen;
+        // The welds, first from plate to plate, then from block to block.
+        let to_x = beside_mark(along, plate_m.x);
+        let to_y = beside_mark(p.y, plate_m.y);
+        let to_bx = beside_mark(p.x, block_m.x);
+        let to_by = beside_mark(p.y, block_m.y);
+        let plate_way = abs(to_x) < abs(to_y);
+        let block_way = abs(to_bx) < abs(to_by);
+        let e = select(to_y, to_x, plate_way);
+        let e_b = select(to_by, to_bx, block_way);
+        let foot_e = select(foot.y, foot.x, plate_way);
+        let foot_b = select(foot.y, foot.x, block_way);
+        let weld = ship.bare[5];
+        color *= mix(vec3<f32>(1.0), heat_colors(clamp(abs(e) / weld.y, 0.0, 1.0)), covers(abs(e), weld.y, foot_e));
+        color *= mix(vec3<f32>(1.0), heat_colors(clamp(abs(e_b) / weld.w, 0.0, 1.0)), covers(abs(e_b), weld.w, foot_b));
+        let bead = covers(abs(e), weld.x, foot_e);
+        let bead_b = covers(abs(e_b), weld.z, foot_b);
+        color *= 1.0 - 0.25 * max(bead, bead_b);
+        // A bead is half round, with a ripple for every second the welder took.
+        let near_e = select(0.0, 1.0 - smoothstep(0.3, 1.0, foot_e / weld.x), level > 1.5) * bead;
+        let near_b = select(0.0, 1.0 - smoothstep(0.3, 1.0, foot_b / weld.z), level > 1.5) * bead_b;
+        let way_e = select(vec2<f32>(0.0, 1.0), vec2<f32>(1.0, 0.0), plate_way);
+        let way_b = select(vec2<f32>(0.0, 1.0), vec2<f32>(1.0, 0.0), block_way);
+        leans -= way_e * clamp(e / weld.x, -1.0, 1.0) * near_e + way_e.yx * 0.35 * near_e * sin(dot(p, way_e.yx) * TAU / 0.006);
+        leans -= way_b * clamp(e_b / weld.z, -1.0, 1.0) * near_b + way_b.yx * 0.35 * near_b * sin(dot(p, way_b.yx) * TAU / 0.02);
+    }
+    if (level > 1.5) {
+        // The rolling's own lines, wide faint ones and fine ones.
+        color *= 1.0 + 0.16 * (hills_at(vec2<f32>(p.x / 14.0, p.y / 0.22), own + 29) - 0.5) * still_drawn(0.22, foot.y);
+        let lines = still_drawn(0.010, foot.y);
+        if (lines > 0.0) {
+            leans.y += 0.16 * (hills_at(vec2<f32>(p.x / 0.7, p.y / 0.010), own + 31) - 0.5) * lines;
+        }
+    }
+    var m = Metal(color, leans, ship.bare[3].xy, 0.0, vec3<f32>(0.0));
+    if (crosswise) {
+        m.leans = m.leans.yx;
+        m.rough = m.rough.yx;
+    }
+    return m;
+}
+
+fn blend(a: Metal, b: Metal, share: f32) -> Metal {
+    return Metal(mix(a.color, b.color, share), mix(a.leans, b.leans, share), mix(a.rough, b.rough, share), mix(a.coat, b.coat, share), mix(a.glow, b.glow, share));
+}
+
+// Round pipes of aluminum side by side: `q` metres from one's middle, growing against the way across it; `r` its radius; `first`: they lie
+// along the second way.
+fn pipe(q: f32, r: f32, foot: f32, first: bool) -> Metal {
+    var m = aluminum();
+    let lean = clamp(q / r, -0.95, 0.95);
+    let slope = lean / sqrt(1.0 - 0.85 * lean * lean) * (1.0 - smoothstep(0.3, 1.2, foot / r));
+    m.leans = select(vec2<f32>(0.0, slope), vec2<f32>(slope, 0.0), first);
+    // Too far off to see its curve, it is as rough as it is round.
+    let wide = mix(0.24, 0.7, smoothstep(0.3, 1.2, foot / r));
+    m.rough = select(vec2<f32>(0.24, wide), vec2<f32>(wide, 0.24), first);
+    return m;
+}
+
+// How far `p` is from the strokes of a number `tall` metres tall, less than 0 in them. `p` to the right and up from its middle.
+fn number_gap(p: vec2<f32>, n: u32, tall: f32) -> f32 {
+    let q = p / tall;
+    if (abs(q.x) > 1.1 || abs(q.y) > 0.9) {
+        return tall;
+    }
+    if (n < 10u) {
+        return (digit(q, n) - 0.075) * tall;
+    }
+    return (min(digit(q + vec2<f32>(0.37, 0.0), n / 10u), digit(q - vec2<f32>(0.37, 0.0), n % 10u)) - 0.075) * tall;
+}
+
+// The number of an armor petal and the arrow over it that points to the open bow.
+fn petal_mark(p: vec2<f32>, n: u32, tall: f32) -> f32 {
+    let tip = p - vec2<f32>(0.0, 1.05 * tall);
+    let arrow = min(stroke(tip, vec2<f32>(0.0), vec2<f32>(-0.32, -0.32) * tall), stroke(tip, vec2<f32>(0.0), vec2<f32>(0.32, -0.32) * tall));
+    return min(number_gap(p, n, tall), arrow - 0.07 * tall);
+}
+
+// A drum's hull: steel under clear glass, which sends the ship's heat into space, in panels between frames with pipes in them. Every
+// second panel's plates are rolled crosswise.
+fn hull_metal(s: Seen, span: vec4<f32>, dark: f32) -> Metal {
+    let drum = s.which.y - 1u;
+    let ends = ship.drums[drum];
+    let length_m = ends.y - ends.x;
+    let x = clamp(s.on.w - ends.x, 0.0, length_m);
+    let round_m = TAU * ship.sizes.x;
+    let arc = s.on.y * round_m;
+    let foot = vec2<f32>(max(span.w, 1.0e-4), max(span.y * round_m, 1.0e-4));
+    let glow = ship.lit.y * dark;
+    let to_end = min(x, length_m - x);
+    let edge = ship.sizes.y;
+    if (to_end < edge) {
+        // ITS TWO ENDS turn past what stands still, so they wear the slanted stripes: a safety mark, the hull's only paint.
+        let pairs = max(round(round_m / ship.sizes.z), 1.0);
+        let stripes = mix(ship.stripe_b.rgb, ship.stripe_a.rgb, striped(s.on.y * pairs + x / ship.sizes.z, (foot.x + foot.y) / ship.sizes.z));
+        return Metal(stripes * 0.8, vec2<f32>(0.0), vec2<f32>(0.6), 0.6, stripes * glow * 0.7);
+    }
+    let n_along = ship.paint.w;
+    let n_round = ship.paint_too.w * max(ship.name.x, 1.0);
+    let size = vec2<f32>((length_m - 2.0 * edge) / n_along, round_m / n_round);
+    let q = vec2<f32>((x - edge) / size.x, arc / size.y);
+    let cell = floor(q);
+    let in_panel = (q - cell - 0.5) * size;
+    let gap = 0.5 * ship.frame.w;
+    let to_gap = 0.5 * size - abs(in_panel);
+    let sides = sign(in_panel);
+    let crosswise = (i32(cell.x) + i32(cell.y)) % 2 != 0;
+    let round_no = i32(cell.y);
+
+    var m = steel(in_panel, foot, 1000 * i32(drum) + 40 * i32(cell.x) + round_no, crosswise);
+    m.coat = 1.0;
+    // Headers of aluminum carry the heat across the panel, and lift it at its edge.
+    let header = max(covers(from_mark(in_panel.x, 60.0), 0.35, foot.x), covers(from_mark(in_panel.y, 130.0), 1.2, foot.y));
+    m = blend(m, aluminum(), header);
+    let bevel = 2.0;
+    let on_x = within_m(to_gap.x - gap - bevel, foot.x);
+    let on_y = within_m(to_gap.y - gap - bevel, foot.y);
+    m.leans -= vec2<f32>(sides.x * on_x, sides.y * on_y) * 0.55;
+
+    // THE FRAMES between the panels: a trench of dark steel with pipes of aluminum in it.
+    let in_x = within_m(to_gap.x - gap, foot.x);
+    let in_y = within_m(to_gap.y - gap, foot.y);
+    if (in_x + in_y > 0.0) {
+        var trench = steel(vec2<f32>(x, arc), foot, 77, false);
+        trench.color *= 0.35;
+        let lengthwise = in_y >= in_x;
+        let at = select(to_gap.x * sides.x, to_gap.y * sides.y, lengthwise);
+        let foot_at = select(foot.x, foot.y, lengthwise);
+        let r = 1.15;
+        let off = beside_mark(at, 3.1);
+        let there = within_m(abs(off) - r, foot_at) * within_m(abs(at) - 1.4 * 3.1, foot_at);
+        trench = blend(trench, pipe(off, r, foot_at, !lengthwise), there);
+        m = blend(m, trench, max(in_x, in_y));
+    }
+
+    // At night lamps in the frames light the pipes and the panels beside them, in slow waves from the petals toward the bow.
+    let lives = wave(length_m - x, f32(drum) + 0.37 * f32(round_no % 5));
+    let rib = max(glowing(to_gap.x, 1.6, foot.x), glowing(to_gap.y, 1.6, foot.y));
+    let beside = 0.42 * exp(-min(to_gap.x, to_gap.y) / 55.0) + 0.03;
+    m.glow = ship.bare[2].rgb * (rib + beside * m.color) * lives * glow;
+    return m;
+}
+
+// 1 where `d` metres is under 0, 0 where it is over, with an edge one pixel wide.
+fn within_m(d: f32, foot: f32) -> f32 {
+    return clamp(0.5 - d / max(foot, 1.0e-4), 0.0, 1.0);
+}
+
+// What stands still, and the ends of the drums beside it.
+fn still_metal(s: Seen, span: vec4<f32>, dark: f32) -> Metal {
+    let kind = s.which.x;
+    let own = s.on.x;
+    let round_m = TAU * s.on.z;
+    let arc = s.on.y * round_m;
+    let foot = vec2<f32>(max(span.x, 1.0e-4), max(span.y * round_m, 1.0e-4));
+    let glow = ship.lit.y * dark;
+    let lights = ship.bare[2].rgb;
+    let long = f32(s.which.z);
+    // A frame every eighth of a block, about 29 metres.
+    let bay = round_m / 512.0;
+    let to_bay = beside_mark(arc, bay);
+    if (kind == KIND_RING_SLOT) {
+        // The magnets: bare copper, one after the other all round.
+        let coil = striped(arc / 6.0, foot.y / 6.0);
+        return Metal(mix(vec3<f32>(0.05), vec3<f32>(0.90, 0.46, 0.27), coil), vec2<f32>(0.0), vec2<f32>(0.25, 0.4), 0.0, vec3<f32>(1.0, 0.62, 0.30) * glow * 0.15 * coil);
+    }
+    var m = steel(vec2<f32>(own, arc), foot, 300 + i32(kind), true);
+    var lamps = 0.05 * m.color;
+    if (kind == KIND_RING_RIM) {
+        m = aluminum();
+        lamps = 0.35 * m.color;
+    } else if (kind == KIND_RING_SIDE) {
+        // In each large field a round lid: the clamps and the pumps stand behind them.
+        let q = vec2<f32>(own - 0.5 * long, (fract(arc / bay) - 0.5) * bay);
+        let away = length(q);
+        if (s.which.z > 24u && away < 8.0) {
+            var lid = aluminum();
+            lid.leans = q / max(away, 0.1) * within_m(abs(away - 5.4) - 0.6, max(foot.x, foot.y)) * 0.7;
+            m = blend(m, lid, within_m(away - 6.0, max(foot.x, foot.y)));
+            m.color *= 1.0 - 0.6 * covers(abs(away - 6.2), 0.2, max(foot.x, foot.y));
+        }
+        lamps = 0.05 * m.color + 0.6 * covers(abs(beside_mark(arc + 0.5 * bay, bay)), 1.2, foot.y);
+    } else if (kind == KIND_DRUM_END) {
+        m.color *= 0.7;
+        lamps = vec3<f32>(0.25 * covers(abs(to_bay), 0.6, foot.y));
+    } else {
+        // Its broad face: a rounded edge on both sides, and lamps along them.
+        let to_edge = min(own, long - own);
+        m.leans.x += select(1.0, -1.0, own > 0.5 * long) * 0.5 * within_m(to_edge - 1.5, foot.x);
+        lamps = m.color * (0.05 + 0.5 * exp(-to_edge / 14.0));
+    }
+    // The frames stand out of it, of steel as well.
+    m.leans.y -= 0.6 * clamp(to_bay / 0.6, -1.0, 1.0) * covers(abs(to_bay), 0.6, foot.y);
+    m.color *= 1.0 - 0.25 * covers(abs(abs(to_bay) - 0.7), 0.12, foot.y);
+    m.glow = lights * lamps * glow;
+    return m;
+}
+
+// The posts: legs of steel lattice, and polished axles, turned on a lathe in rings.
+fn bar_metal(s: Seen, span: vec4<f32>, dark: f32) -> Metal {
+    let own = s.on.x;
+    let foot = max(span.x, 1.0e-4);
+    let glow = ship.lit.y * dark;
+    if (s.which.x == KIND_AXLE) {
+        let ring = striped(own / 13.0, foot / 13.0);
+        var axle = Metal(ship.bare[0].rgb * mix(0.85, 1.35, ring), vec2<f32>(0.0), mix(vec2<f32>(0.30), vec2<f32>(0.10, 0.20), ring), 0.0, vec3<f32>(0.0));
+        axle.glow = ship.bare[2].rgb * axle.color * glow * 0.3;
+        return axle;
+    }
+    let wide = 2.0 * s.on.w;
+    let a = 0.5 + 0.5 * s.on.y;
+    let foot_a = max(span.y * s.on.w, 1.0e-4);
+    let t = own / wide;
+    let rises = select(1.0 - fract(t), fract(t), i32(floor(t)) % 2 == 0);
+    let tube = 0.09 * wide;
+    let edges = max(covers(min(a, 1.0 - a) * wide, tube, foot_a), covers(from_mark(own, wide), 0.7 * tube, foot));
+    let web = max(edges, covers(abs(a - rises) * wide * 0.7, 0.7 * tube, max(foot, foot_a)));
+    var leg = Metal(ship.bare[0].rgb * mix(0.10, 1.1, web), vec2<f32>(0.0), vec2<f32>(0.3, 0.55), 0.0, vec3<f32>(0.0));
+    leg.glow = ship.bare[2].rgb * glow * 0.30 * web;
+    return leg;
+}
+
+// A petal of armor: heavy steel plate, its rim ground bright, its number and arrow cut into it.
+fn petal_metal(s: Seen, outer: bool, length_m: f32, foot: vec2<f32>, glow: f32) -> Metal {
+    let half = max(s.on.z, 0.01);
+    let own = s.on.x;
+    let d = abs(s.on.y);
+    let one = max(foot.x, foot.y);
+    let side = select(-1.0, 1.0, s.on.y > 0.0);
+    var m = steel(vec2<f32>(own, s.on.y), foot, 500 + i32(s.which.z), false);
+    if (outer) {
+        // The ribs that carry it stand on its outer side.
+        let to_own = beside_mark(own, 90.0);
+        let to_d = beside_mark(s.on.y, 110.0);
+        let across = covers(abs(to_own), 3.0, foot.x);
+        let along = covers(abs(to_d), 2.0, foot.y);
+        m.leans -= vec2<f32>(across * clamp(to_own / 3.0, -1.0, 1.0), along * clamp(to_d / 2.0, -1.0, 1.0)) * 0.8 * (1.0 - smoothstep(0.8, 3.0, one));
+        m.color *= 1.0 - 0.3 * max(covers(abs(abs(to_own) - 3.2), 0.5, foot.x), covers(abs(abs(to_d) - 2.2), 0.4, foot.y));
+        m.rough = mix(m.rough, vec2<f32>(0.5), max(across, along) * smoothstep(0.8, 3.0, one));
+    }
+    // Its veins are grooves from the foot to the point, with lamps in them.
+    let veins = max(ship.more.w, 1.0);
+    let u = own / length_m;
+    let v = 0.5 + 0.5 * s.on.y / half;
+    let to_vein = beside_mark(v * veins + 0.5, 1.0) / veins * 2.0 * half;
+    let ends = 1.0 - smoothstep(0.93, 0.99, u);
+    let groove = 0.4 * ship.petal_glows.w;
+    let vein = covers(abs(to_vein), groove, foot.y) * ends;
+    m.color *= 1.0 - 0.45 * vein;
+    m.leans.y += 0.7 * clamp(to_vein / groove, -1.0, 1.0) * vein * (1.0 - smoothstep(0.5, 2.0, foot.y / groove));
+    // Its rim is ground at a slant and polished.
+    let rim = within_m(half - d - 12.0, foot.y);
+    let ground = Metal(ship.bare[1].rgb, vec2<f32>(0.0, -0.5 * side), vec2<f32>(0.12, 0.22), 0.0, vec3<f32>(0.0));
+    m = blend(m, ground, rim);
+
+    let tall = ship.more.y;
+    let at = vec2<f32>(select(s.on.y, -s.on.y, outer), own - ship.more.z * length_m);
+    let n = s.which.z + 1u;
+    let deep = petal_mark(at, n, tall);
+    let wall = 0.022 * tall;
+    var ink = 0.0;
+    if (deep < 0.5 * tall) {
+        ink = within_m(deep, one);
+        let e = 0.004 * tall;
+        let down = vec2<f32>(petal_mark(at + vec2<f32>(e, 0.0), n, tall) - deep, petal_mark(at + vec2<f32>(0.0, e), n, tall) - deep) / e;
+        let on_wall = ink * within_m(-deep - wall, one);
+        m.leans = mix(m.leans, vec2<f32>(down.y, down.x * select(1.0, -1.0, outer)) * 0.9, on_wall);
+        m.color *= 1.0 - 0.72 * ink * (1.0 - on_wall);
+        m.rough = mix(m.rough, vec2<f32>(0.6), ink * (1.0 - on_wall));
+    }
+    let lines = max(glowing(to_vein, groove, foot.y) * ends, glowing(half - d, 6.0, foot.y));
+    let beside = 0.30 * exp(-min(abs(to_vein), half - d) / 45.0) * m.color;
+    m.glow = ship.bare[2].rgb * ((lines + beside) * wave(own, f32(s.which.z)) * (1.0 - ink) + 0.9 * ink) * glow;
+    return m;
+}
+
+// The planet below in a surface as rough as rolled steel: it fills a small part of what such a mirror gathers.
+fn planet_on(way: vec3<f32>) -> vec3<f32> {
+    let down = normalize((ship.now[0] * vec4<f32>(0.0, -1.0, 0.0, 0.0)).xyz);
+    let day = clamp(0.5 + 0.5 * dot(-down, camera.true_sun.xyz), 0.0, 1.0);
+    return vec3<f32>(0.055, 0.070, 0.095) * pow(max(dot(way, down), 0.0), 9.0) * day;
+}
+
+// Bare metal in the star's light: a mirror drawn wide across its rolling lines, a little dull light, the petals and the planet in it, and
+// over it the sharp glint of the glass. `a` and `b`: what says how far a place is along its first way and its second.
+fn shown_metal(m: Metal, s: Seen, n: vec3<f32>, shade: vec3<f32>, a: f32, b: f32) -> FragOut {
+    let px = dpdx(s.at);
+    let py = dpdy(s.at);
+    let to_x = cross(py, n);
+    let to_y = cross(n, px);
+    let turned = sign(dot(px, to_x));
+    let first = normalize((dpdx(a) * to_x + dpdy(a) * to_y) * turned + n * 1.0e-9);
+    let second = normalize((dpdx(b) * to_x + dpdy(b) * to_y) * turned + n * 1.0e-9);
+    let top = normalize(n - first * m.leans.x - second * m.leans.y);
+    let to_eye = -normalize(s.at);
+    let star = camera.true_sun.xyz;
+    let light = star_light(ship.lit.x) / PI;
+    let sunny = smoothstep(0.0, 0.02, dot(n, star));
+    let falls = max(dot(top, star), 0.0) * sunny;
+    let halfway = normalize(star + to_eye);
+    let up = max(dot(halfway, top), 1.0e-3);
+    let off = vec2<f32>(dot(halfway, first) + m.leans.x * up, dot(halfway, second) + m.leans.y * up) / (m.rough * up);
+    let sheen = exp(-dot(off, off)) / (4.0 * m.rough.x * m.rough.y) * min(sqrt(falls / max(dot(top, to_eye), 0.05)), 2.0);
+    let grazing = pow(1.0 - max(dot(halfway, to_eye), 0.0), 5.0);
+    let tint = m.color + (vec3<f32>(1.0) - m.color) * grazing;
+    let glass = m.coat * (0.04 + 0.96 * grazing) * 40.0 * pow(up, 640.0) * sunny;
+    let aft = dot(s.at + camera.view_pos.xyz - ship.now[0][3].xyz, ship.now[0][0].xyz);
+    let mirrored = reflect(-to_eye, top);
+    let around = light_of_leaves(normalize(top + 0.9 * mirrored), aft) + planet_on(mirrored);
+    let seen = light * ((m.color * 0.30 * falls + tint * sheen + vec3<f32>(glass)) * shade + m.color * around) + m.glow;
+    return drawn(seen, s);
+}

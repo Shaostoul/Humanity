@@ -24979,19 +24979,19 @@ window.HOS_I18N_EN = {
       "simplified": "Looks one way in larger steps: faster and a little rougher."
     },
     "near_shade_level_hint": "Choose how finely the shade is worked out. The line below says what it takes on this computer now.",
-    "petal_layers": "The ship's big petals",
-    "petal_layers_choice": {
+    "outside_detail": "The ship's outside",
+    "outside_detail_choice": {
       "detailed": "Detailed",
       "full": "Full",
       "simplified": "Simplified"
     },
-    "petal_layers_hint": "The ship opens 39 petals of thin film behind it, up to 14 kilometers long and colored like a butterfly's wings. This says how much of their fine work is drawn when you are near. From far away all three look the same.",
-    "petal_layers_level": {
-      "detailed": "Also the small panes standing out like glass, grooves that catch the light, scales as on a real butterfly's wing, and rivets in the gold.",
-      "full": "Also the finest ridges on every scale and the engraving in the gold, seen from close by.",
-      "simplified": "The colors, the golden veins, the window and its number. The surface is smooth."
+    "outside_detail_hint": "The ship's outside is steel, aluminum and clear amber film, with hardly any paint. It opens 39 petals of that film, up to 14 kilometers long. This says how much of the fine work is drawn when you are near. From far away all three look the same.",
+    "outside_detail_level": {
+      "detailed": "Also each pane of film, its finer folds, every single steel plate, and the colors that welding leaves beside a seam.",
+      "full": "Also the creases in each pane, the hair lines of the solar cells, and the fine lines that rolling leaves in steel, seen from close by.",
+      "simplified": "The film with its ribs, wide folds and numbers, the solar cells, and the steel in large blocks between its frames."
     },
-    "petal_layers_level_hint": "Choose how finely the petals are drawn. The line below says what it takes on this computer now.",
+    "outside_detail_level_hint": "Choose how finely the ship's outside is drawn. The line below says what it takes on this computer now.",
     "photo_mode": "Take a photograph ({{key}})",
     "photo_mode_hint": "Goes back into the world with a camera beside you: choose the lens, the focus and the brightness, and save a picture without the interface on it.",
     "picture_look": "Colour look",
