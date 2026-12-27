@@ -389,6 +389,12 @@ from 30 degrees up, a fourteenth at two degrees, nothing when it sets. The groun
 evening's white, and what still faces the Sun is golden and then red. Counted in full, eyes took the sunset's own orange for white, and
 clouds were gray before a green sky.
 
+**Nobody takes a sunset for white** (2026-12-26, `Numbers::evening_at`). Seen in the game with the rule above alone, clouds at sunset were a brown
+gray and the sky from 5 km up olive: the eye got used to the blue of the sky and to the violet after it, and took both away. With the Sun low
+the light under a sky now counts as strongly as ever and has no colour for the eye: from 12 degrees over the horizon down to 4 by and by, whole until
+8 under it, and back at 14 under it (`evening`, `data/lighting/exposure.ron`). Lamps keep their colour for the eye, so a lamp-lit street at dusk is
+as white as at night. By day nothing changes.
+
 **Only what that light lights** (`White::shown`, `as_used_to` in `present.wgsl`). Each part of an eye gets used to what it looks at, so a lit
 window across an amber street is the colour it is; while the whole picture was whitened for the amber, every such window and glasshouse at night
 was bright blue. Under amber light not even white paper sends back more than a little blue, so the test is how much a pixel holds of what the light

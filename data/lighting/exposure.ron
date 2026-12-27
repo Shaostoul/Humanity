@@ -63,6 +63,9 @@
         // How much of that happens at once; half of the rest comes in this many seconds.
         at_once: 0.6,
         half_life_s: 20.0,
+        // Nobody takes a sunset for white: with the Sun between these heights over the horizon, in degrees, an evening's (or a morning's) own colours
+        // stay. From the first to the second, and from the third to the fourth, by and by.
+        evening: (12.0, 4.0, -8.0, -14.0),
     ),
     // Colours fade in the dark: under 5 nits a little, under 0.005 (a starry night in the open) all but `colour_left` of them.
     // `tint` is the colour a white thing has there: red, green, blue. Only the colour counts, not how bright it is.
