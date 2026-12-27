@@ -787,3 +787,18 @@ world with 0 panics.
    (JCGT 2021), so a probe that lands inside a cupboard moves out of it and is of use.
 3. **Portals.** Windows and doorways pass the next room's one colour since 2026-12-23
    (section 3); glass walls, and the neighbouring room's own probes read at the opening, are next.
+
+## A hall that stands on a planet (2026-12-27)
+
+Every room is a box square to the rooms' axes, and all the room light's sums count on that. Aboard, those are the picture's own axes. A town hall
+on Earth stands turned in the world, so its rooms keep the hall's own metres and only what goes in is turned (`src/renderer/room_stands.rs`):
+
+- **On the processor**, once a frame in `update_room_gi(shift, hall, eye, sky_up)`: the eye, the lamps, the Sun and the sky's up, and in
+  `gather_room_things` what stands in the rooms, people included.
+- **On the graphics card**, by three rows in the room table's header (`GiHeader.to_rooms`): `gi_at` turns a point, `gi_way` a direction. Whoever asks for
+  a room with a point of the picture goes by them; `every_way_into_a_room_is_turned` reads the shaders and holds them to it. Aboard the rows change nothing.
+- **Under a planet's sky** a place in such a hall has its room's light and not the sky's (`in_a_hall`). Outdoors it is the 16 looks round
+  (83-open-sky.wgsl); indoors those gave bands, and they are not asked there any more. The hall's windows still mirror the sky.
+- **Who says so:** `engine/room_gi.rs` `stand_in`, on every frame, with the hall's rooms, openings and where it stands. While there is a hall it alone has room light.
+- **Not yet:** pictures of its rooms for mirrors (shiny things take the room's six faces, as on Medium), and its roof as a floor slab (the
+  Sun's shadow maps keep the Sun out). **Not seen in the game yet, and the graphics card's own test (`pane_room_tests`) not run.**

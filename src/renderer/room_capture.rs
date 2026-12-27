@@ -401,7 +401,8 @@ impl Renderer {
     /// mirrors'). `lamps` are the meshes lamps are drawn with.
     pub fn draw_room_pictures(&mut self, opaque: &[RenderObject], eye: Vec3, lamps: &[usize], dt: f32) {
         let level = self.reflect.level_now();
-        if level.rooms == 0 || self.room_gi.off || self.scene_format() != FORMAT {
+        // A hall on a planet has none yet: they are drawn along the ship's axes (its shiny things mirror its six faces).
+        if level.rooms == 0 || self.room_gi.off || self.room_gi.on_a_planet || self.scene_format() != FORMAT {
             self.reflect.rooms.release();
             return;
         }

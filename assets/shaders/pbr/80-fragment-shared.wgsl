@@ -1225,7 +1225,9 @@ fn frag_tail(in: VertexOutput, s: FragSetup) -> vec4<f32> {
     // carries it. Keying off the returned VALUE does not work, since a night sky
     // legitimately returns exactly zero and is then indistinguishable from having
     // no sky at all (measured 2026-09-21: that version changed nothing).
-    let under_sky = dot(frag_up, frag_up) >= 0.5;
+    // In a hall that stands on a planet it is the room's light, as in the rooms aboard (in_a_hall, 85-room-gi.wgsl).
+    let on_a_planet = dot(frag_up, frag_up) >= 0.5;
+    let under_sky = on_a_planet && !(HAS_ROOM_GI && in_a_hall(in.world_position, normalize(in.world_normal), normal));
     // As much of the sky as this place sees, and what the ground sends back up (83-open-sky.wgsl).
     // The looks are shared among the four pixels shaded together.
     var sees = OPEN_FAR;
@@ -1415,7 +1417,8 @@ fn frag_tail(in: VertexOutput, s: FragSetup) -> vec4<f32> {
         // Its mirror and its glints (all `lo` holds), as the one colour and one alpha that blend so.
         let dir = reflect(-view_dir, normal);
         var before = ring_env(in.world_position, dir, vec4<f32>(RING_FAR_SEEN));
-        if (under_sky) {
+        // A hall's window too: it stands in its wall and mirrors what is outside.
+        if (on_a_planet) {
             before = sky_ambient(dir, frag_up);
         }
         // Not on a copy (x over 0): there y is its shade, about 1, and every far home's glass mirrored room 1 (BUG-798).
