@@ -15353,7 +15353,7 @@
       ],
       "camera": {
         "body": "earth",
-        "lat": 72,
+        "lat": 59.5,
         "lon": 0,
         "time": 0,
         "altitude_km": 1500
@@ -15375,7 +15375,7 @@
       ],
       "camera": {
         "body": "earth",
-        "lat": 55,
+        "lat": 42.5,
         "lon": 0,
         "time": 0,
         "altitude_km": 5000
@@ -15397,7 +15397,7 @@
       ],
       "camera": {
         "body": "earth",
-        "lat": 15,
+        "lat": 2.5,
         "lon": 0,
         "time": 0,
         "altitude_km": 8000
@@ -15419,7 +15419,7 @@
       ],
       "camera": {
         "body": "earth",
-        "lat": 45,
+        "lat": 32.5,
         "lon": 0,
         "time": 0,
         "altitude_km": 600,
@@ -15442,7 +15442,7 @@
       ],
       "camera": {
         "body": "earth",
-        "lat": 42,
+        "lat": 29.5,
         "lon": 0,
         "time": 0,
         "altitude_km": 1200,
@@ -15465,7 +15465,7 @@
       ],
       "camera": {
         "body": "earth",
-        "lat": 42,
+        "lat": 29.5,
         "lon": 0,
         "time": 0,
         "altitude_km": 1200,
@@ -15481,12 +15481,12 @@
     },
     {
       "id": "aurora-oval-300",
-      "desc": "Aurora seen ALMOST FACE ON from just below it (v0.1331.5): 300 km up at 62 N, looking at the horizon, so the oval at about 67 N stands roughly 600 km away rather than 2500. This is the only fixture where a 91 km tall curtain subtends a large enough angle to read as a WALL rather than a ribbon, which is the distinction the operator asked about. It is also the view where the fine ray structure survives: a grazing limb ray crosses many rays of the curtain and averages them away, exactly as a real edge-on curtain reads as a smooth bright band.",
+      "desc": "Aurora seen ALMOST FACE ON from just below it (v0.1331.5): 300 km up at 49.5 N, looking at the horizon, so the oval at about 55 N stands roughly 600 km away rather than 2500. This is the only fixture where a 91 km tall curtain subtends a large enough angle to read as a WALL rather than a ribbon, which is the distinction the operator asked about. It is also the view where the fine ray structure survives: a grazing limb ray crosses many rays of the curtain and averages them away, exactly as a real edge-on curtain reads as a smooth bright band.",
       "expect": "A curtain with obvious HEIGHT: green base, vertical ray striation up its face, red above. Height comparable to or greater than the visible width of a strand.",
       "regressions": [
         "panics=0"
       ],
-      "camera": {"body":"earth","lat":62,"lon":0,"time":0,"altitude_km":300,"look_offset_deg":75},
+      "camera": {"body":"earth","lat":49.5,"lon":0,"time":0,"altitude_km":300,"look_offset_deg":75},
       "showcase": {"clouds":"1","weather":"clear","cloud_clock":"0"},
       "settle_s": 12,
       "hold_altitude": true
@@ -15572,7 +15572,7 @@
       ],
       "camera": {
         "body": "earth",
-        "lat": 67,
+        "lat": 65.6,
         "lon": 100,
         "time": 0,
         "altitude_km": 600,
@@ -15595,7 +15595,7 @@
       ],
       "camera": {
         "body": "earth",
-        "lat": 67,
+        "lat": 50.3,
         "lon": -30,
         "time": 0,
         "altitude_km": 600,
@@ -15618,7 +15618,7 @@
       ],
       "camera": {
         "body": "earth",
-        "lat": 67,
+        "lat": 65.6,
         "lon": 100,
         "time": 0,
         "altitude_km": 600,
@@ -15641,7 +15641,7 @@
       ],
       "camera": {
         "body": "earth",
-        "lat": 67,
+        "lat": 50.3,
         "lon": -30,
         "time": 0,
         "altitude_km": 600,
@@ -15664,7 +15664,7 @@
       ],
       "camera": {
         "body": "earth",
-        "lat": 67,
+        "lat": 65.6,
         "lon": 100,
         "time": 0,
         "altitude_km": 600,
@@ -15688,7 +15688,7 @@
       ],
       "camera": {
         "body": "earth",
-        "lat": 67,
+        "lat": 50.3,
         "lon": -30,
         "time": 0,
         "altitude_km": 600,
@@ -15712,7 +15712,7 @@
       ],
       "camera": {
         "body": "earth",
-        "lat": 67,
+        "lat": 65.6,
         "lon": 100,
         "time": 0,
         "altitude_km": 600,
@@ -15736,7 +15736,7 @@
       ],
       "camera": {
         "body": "earth",
-        "lat": 67,
+        "lat": 50.3,
         "lon": -30,
         "time": 0,
         "altitude_km": 600,
@@ -15753,14 +15753,14 @@
     },
     {
       "id": "aurora-under-deck",
-      "desc": "The aurora seen from BELOW the cloud deck, the geometry the above-deck fix could break. From 600 km the deck is behind the emission and must not dim it; from the ground the deck is IN FRONT of it and must. A pass that simply draws the aurora last and additively would shine it straight through an overcast sky. Camera 0.5 km above Siberian ground at lat 67 (directly under the oval), local midnight, looking at the zenith, with the deck pinned nearly overcast.",
+      "desc": "The aurora seen from BELOW the cloud deck, the geometry the above-deck fix could break. From 600 km the deck is behind the emission and must not dim it; from the ground the deck is IN FRONT of it and must. A pass that simply draws the aurora last and additively would shine it straight through an overcast sky. Camera 0.5 km above Siberian ground at lat 65.6 (directly under the oval), local midnight, looking at the zenith, with the deck pinned nearly overcast.",
       "expect": "The overcast hides most of the aurora: at most a faint green where the deck thins. Compare with aurora-under-clear (same camera, no deck), which shows the curtain overhead. A bright curtain painted over the cloud texture is the regression.",
       "regressions": [
         "panics=0"
       ],
       "camera": {
         "body": "earth",
-        "lat": 67,
+        "lat": 65.6,
         "lon": 100,
         "time": 0,
         "altitude_km": 0.5,
@@ -15784,7 +15784,7 @@
       ],
       "camera": {
         "body": "earth",
-        "lat": 67,
+        "lat": 65.6,
         "lon": 100,
         "time": 0,
         "altitude_km": 0.5,
@@ -15799,15 +15799,82 @@
       "hold_altitude": true
     },
     {
+      "id": "aurora-silverdale",
+      "desc": "Northern lights over Silverdale, Washington (the operator, 2026-12-26: 'I really want to be able to see them down in Silverdale, WA'). From the head of Dyes Inlet, local midnight, looking north and 19 degrees up on a calm night: the nearest curtains stand some 390 km off.",
+      "expect": "Tall folded curtains fill the northern sky from about 10 to 35 degrees up, green with a pink lower edge, several one behind the other.",
+      "regressions": [
+        "panics=0"
+      ],
+      "camera": {
+        "body": "earth",
+        "lat": 47.645,
+        "lon": -122.69,
+        "time": 0,
+        "altitude_km": 0.05,
+        "look_offset_deg": 109
+      },
+      "showcase": {
+        "clouds": "0",
+        "weather": "clear",
+        "cloud_clock": "0"
+      },
+      "settle_s": 12,
+      "hold_altitude": true
+    },
+    {
+      "id": "aurora-silverdale-200",
+      "desc": "The same curtains from 200 km over Silverdale, looking north a little under the level: from among them.",
+      "expect": "Walls of light ahead and a little below, green, pink along the foot and red on top; the dark land under them faintly green.",
+      "regressions": [
+        "panics=0"
+      ],
+      "camera": {
+        "body": "earth",
+        "lat": 47.645,
+        "lon": -122.69,
+        "time": 0,
+        "altitude_km": 200,
+        "look_offset_deg": 86
+      },
+      "showcase": {
+        "clouds": "0",
+        "weather": "clear",
+        "cloud_clock": "0"
+      },
+      "settle_s": 12
+    },
+    {
+      "id": "aurora-ship-42000",
+      "desc": "The whole ring from the ship's own distance, 42,000 km over the Earth's night.",
+      "expect": "A thin, uneven ring of light round the north, off the middle of the turning Earth as the magnetic pole is; no solid band, and nothing by day.",
+      "regressions": [
+        "panics=0"
+      ],
+      "camera": {
+        "body": "earth",
+        "lat": 39,
+        "lon": -72.76,
+        "time": 0,
+        "altitude_km": 42000,
+        "look_offset_deg": 0
+      },
+      "showcase": {
+        "clouds": "0",
+        "weather": "clear",
+        "cloud_clock": "0"
+      },
+      "settle_s": 12
+    },
+    {
       "id": "aurora-ground-horizon",
-      "desc": "The ground in front of the aurora, from below its floor. From 1.2 km above southern Norway at lat 61, local midnight, looking north a few degrees above the horizon, the oval sits low over the northern horizon, 600 to 800 km away. The emission pass clips every ray at the planet and at the scene depth, so the ground in front of the curtain must hide its lower part.",
+      "desc": "The ground in front of the aurora, from below its floor. From 1.2 km above southern Germany at lat 49.9, local midnight, looking north a few degrees above the horizon, the oval sits low over the northern horizon, 600 to 800 km away. The emission pass clips every ray at the planet and at the scene depth, so the ground in front of the curtain must hide its lower part.",
       "expect": "A low arc over the northern horizon that stops exactly at the ground line; nothing green is drawn over the terrain below it.",
       "regressions": [
         "panics=0"
       ],
       "camera": {
         "body": "earth",
-        "lat": 61,
+        "lat": 49.9,
         "lon": 8.5,
         "time": 0,
         "altitude_km": 1.2,
