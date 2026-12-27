@@ -25572,7 +25572,7 @@
     "connecting_hint": "Se presionó Transmitir y el emisor está llamando al retransmisor. Si esto nunca pasa a AL AIRE, revisa la URL del servidor en Ajustes de transmisión y que hayas iniciado sesión con un nombre registrado.",
     "connecting_short": "Conectando al retransmisor...",
     "copy_link_hint": "Copia el enlace público para ver la transmisión, y así puedes compartirlo.",
-    "cut": "Pasar a Programa",
+    "cut": "Al programa",
     "cut_hint": "Pasa lo que está en VISTA PREVIA al lado en vivo, PROGRAMA; dicho de otro modo, lo pone al aire. Es lo ÚNICO que cambia el lado Programa. Atajo: Ctrl+Enter. Un límite, con franqueza: hoy la transmisión captura toda la ventana de tu app, así que la composición de la escena cambia estos lienzos, pero todavía no el video que sale.",
     "delete_scene_hint": "Elimina esta escena. Tus fuentes se quedan.",
     "edits_apply": "Se edita la escena de Vista previa",
