@@ -38,7 +38,7 @@ fn fs(in: Over) -> @location(0) vec4<f32> {
         let its_at = clamp(vec2<i32>(low) + o, vec2<i32>(0), size - 1);
         let its = stands((vec2<f32>(its_at) + 0.5) / vec2<f32>(size));
         let near = mix(1.0 - f, f, vec2<f32>(o));
-        let w = (near.x * near.y + 0.001) / (0.01 + abs(its - mine) / max(max(its, mine), 1.0e-9));
+        let w = (near.x * near.y + 0.001) / 1.0;
         sum = sum + textureLoad(half_in, its_at, 0) * w;
         all = all + w;
     }
