@@ -332,6 +332,8 @@ A strip of hair stood where it was combed, as part of the skull. Files: `crates/
 - **The graphics card knows the points as joints**, after the body's own and the face's. So shadows, mirrors, the light through
   the hair and the smoothing from frame to frame needed nothing new.
 - **Who**: everybody with a mesh of their own (the nearest sixteen, and you in a mirror). Hair shorter than 7 cm stands still.
+- **In a tram** the air goes along, and so does the hair (`carried`; loose cloth the same way, 2026-12-26): it hangs as it does on
+  the square. On a planet, where the ground goes by under a body that stays put, neither trails behind a walk yet.
 
 Not yet: wind, a hand that strokes it, and hair that catches on a collar.
 

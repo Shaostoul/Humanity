@@ -6,7 +6,7 @@
 > `grep -i <word> docs/ai/code-map.md` before searching the source. Features (what a person can do)
 > are in `docs/FEATURES.md`; pages in `docs/PAGES.md`.
 
-2728 Rust files (1,201,821 lines) under `src/` and `crates/*/src/`; 259 JavaScript files (151,595 lines) under `web/`.
+2728 Rust files (1,201,877 lines) under `src/` and `crates/*/src/`; 259 JavaScript files (151,595 lines) under `web/`.
 
 ## Folders
 
@@ -161,7 +161,7 @@
 ## crates/humanity-animation/src/
 
 - `clip.rs` (264): Clips: an imported animation sampled from its keys (`SourceClip`, on the rig it was made for) and a clip baked onto a body (`Clip`, uniform frames on the body's skeleton, what plays). Main items: SourceClip, Clip, ClipSet.
-- `cloth_moves.rs` (383): CLOTHES THAT MOVE (docs/design/bodies-from-bones.md, "Clothes that move"). Main items: ClothMoves, ClothRig, ClothState.
+- `cloth_moves.rs` (408): CLOTHES THAT MOVE (docs/design/bodies-from-bones.md, "Clothes that move"). Main items: ClothMoves, ClothRig, ClothState.
 - `cuts.rs` (315): Shirts down to the waistband (docs/design/bodies-from-bones.md; the numbers: data/characters/cuts.ron). Main items: Cuts, AsMade, leg_pieces, down_to_the_waistband.
 - `dyes.rs` (241): WHAT COLOURS CLOTHES COME IN (`data/characters/dyes.ron`, docs/design/bodies-from-bones.md). Main items: Dye, Dyes.
 - `ease.rs` (34): A CLIP MADE EASIER, at load (2026-12-24, docs/design/character-animation.md section 9): the CC0 library our clips come from is made for a fighter, who walks with closed fists. Main items: HandsDef, ease_hands.
@@ -173,7 +173,7 @@
 - `ghost.rs` (328): YOUR GHOST: THE BODY YOU HAVE OUTSIDE YOUR BODY (2026-12-26, docs/design/bodies-from-bones.md; astral projection and the film of the arrival). Main items: Place, Move, Sway, Skin, Sparks, Outside, GhostDef, ArmSeen (+1 more).
 - `graph.rs` (511): The locomotion state machine with blend spaces (plan section 7's first column, rung 1, and the simplified mode for good: section 8.6). Main items: Param, Test, Condition, SampleDef, StrideDef, StateDef, TransitionDef, GraphDef (+5 more).
 - `hair_light.rs` (287): HOW MUCH LIGHT REACHES EACH PLACE IN A HEAD OF HAIR (docs/design/bodies-from-bones.md, "Light through hair"). Main items: Triangle, reaches, from, of, TAKES.
-- `hair_moves.rs` (566): HAIR THAT MOVES (docs/design/bodies-from-bones.md, "Hair that moves"). Main items: HairRig, Hangs, HairState, HairFrame.
+- `hair_moves.rs` (595): HAIR THAT MOVES (docs/design/bodies-from-bones.md, "Hair that moves"). Main items: HairRig, Hangs, HairState, HairFrame.
 - `hair.rs` (929): Hair grown from its recipe (docs/design/bodies-from-bones.md, "Hair"; `data/characters/hair.ron`, read by `humanity_core::hair_recipe`). Main items: HairPoint, Hair, HairStrip, Wearer, Under, inside, grow, MOST.
 - `humanoid.rs` (144): The humanoid skeleton standard: the roles a humanoid body's joints can play, read from `data/characters/skeletons/humanoid.ron` (plan section 2.1). Main items: Tier, Standard, TwistDef, RoleDef, SocketDef, HumanoidDef.
 - `interact.rs` (1119): INTERACTIONS ANCHORED TO THINGS (character animation rung 2b, 2026-11-10; docs/design/character-animation.md sections 3.3, 4 "Hands" and "Look-at", and 17). Main items: AnchorKind, ContactPart, ContactDef, TargetPose, PhaseDef, AnchorDef, Anchors, GripDef (+34 more).
@@ -915,7 +915,7 @@
 - `account_erase.rs` (130): An erased account, the engine's side (BUG-135): what the app does when a server confirms it erased our account (the relay's `account_erased`, sent after the erase's receipt). Main items: on_active_server, erased_by_admin_hud, erase_refusal.
 - `air.rs` (235): WHAT IS IN THE AIR, this frame (2026-12-23, docs/design/lit-air.md): the dust of a lived-in room, the smoke over every burning fire. Main items: Air, show_smoke, run, FOLDER.
 - `anchor_probe.rs` (345): THE INTERACTION PROBE: how far the DRAWN body is from what it touches (character animation rung 2b, 2026-11-10; docs/design/character-animation.md section 17 and its proof). Main items: Measure, ProbeRow, AnchorProbe, key_name, reshaped, skinned, moved_by, skinned_drawn (+11 more).
-- `animation.rs` (3795): CHARACTERS ON SCREEN (character animation rung 1, 2026-11-08; docs/design/character-animation.md). Main items: FigureKey, Person, ActIn, ShapeValues, CrowdMotion, CrowdFigure, CrowdAct, CrowdLook (+40 more).
+- `animation.rs` (3797): CHARACTERS ON SCREEN (character animation rung 1, 2026-11-08; docs/design/character-animation.md). Main items: FigureKey, Person, ActIn, ShapeValues, CrowdMotion, CrowdFigure, CrowdAct, CrowdLook (+40 more).
 - `app_lifecycle.rs` (198): The app going to the background and coming back: Android's drawing surface taken away and given back (Android rung A1, 2026-11-14, docs/design/platforms.md). Main items: suspended, resumed, activity_ended, ended, run_then_code, skip_event, hold_hidden_while_away.
 - `attack_events.rs` (163): A server's word of the attack on its ship, into the game (alien invasions rung 5a, 2026-12-23; docs/design/alien-invasions.md, section 10). Main items: Said, on_welcome, on_game_message, on_pictures, tell, forget, work_message.
 - `attack_guns.rs` (342): THE SHIP'S GUARD GUNS, ABOARD (alien invasions rung 4a, 2026-12-23; docs/design/alien-invasions.md, section 10). Main items: AtGun, GunLook, Aim, at_cabinet, can_aim, me, take, hands (+6 more).

@@ -201,6 +201,11 @@ pub struct ClothState {
 }
 
 impl ClothState {
+    /// What the body stands in took it `by` since the last frame (a tram): the air in there went along, so the cloth does too.
+    pub fn carried(&mut self, by: Vec3) {
+        self.at.iter_mut().chain(&mut self.goal).for_each(|p| *p += by);
+    }
+
     /// Move the clothes on by a frame. `key` is the mesh's, `world` the body's own space to the world.
     pub fn step(&mut self, rig: &ClothRig, def: &ClothMoves, key: u64, world: &Mat4, skins: &[Mat4], dt: f32) {
         let size = world.transform_vector3(Vec3::Y).length();
@@ -320,6 +325,26 @@ mod tests {
         let mut rows = crate::pose::affine_rows(&by).to_vec();
         s.rows(rig, &[by], &mut rows);
         rows
+    }
+
+    /// IN A TRAM A SKIRT HANGS AS IT DOES ON THE SQUARE (2026-12-26), as hair does (`hair_moves`).
+    #[test]
+    fn cloth_in_a_tram_hangs_as_it_does_standing() {
+        let (_, rig) = bell();
+        let step = Vec3::X * (12.0 / 60.0);
+        let off = |told: bool| {
+            let mut s = ClothState::default();
+            for i in 0..180 {
+                if told {
+                    s.carried(step);
+                }
+                s.step(&rig, &def(), 1, &Mat4::from_translation(step * (i + 1) as f32), &[Mat4::IDENTITY], 1.0 / 60.0);
+            }
+            s.off.iter().map(|o| o.length()).fold(0.0, f32::max)
+        };
+        let (told, not) = (off(true), off(false));
+        assert!(told < 0.002, "in a tram the cloth hangs {:.1} mm off", told * 1000.0);
+        assert!(not > 0.01, "a tram nobody told the cloth of moves it {:.1} mm: this test sees nothing", not * 1000.0);
     }
 
     /// CLOTH AT REST HANGS AS IT WAS MADE, wherever the body has gone, and its tight end stays on the body's own joint.

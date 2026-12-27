@@ -3228,6 +3228,7 @@ pub(crate) fn draw_people(
         let hair_frame = hair_rig.map(|(rig, key)| {
             let frame = humanity_animation::hair_moves::HairFrame { key, world, by: rig.joints.map(|j| rt.model[j] * skel.inverse_bind[j]), wind: Vec3::ZERO, dt };
             if let Some(look) = lib.look.as_ref() {
+                hair.carried(rides.took(p.feet));
                 hair.step(rig, &look.hair.moves, &frame);
             }
             frame
@@ -3242,6 +3243,7 @@ pub(crate) fn draw_people(
         let cloth_rig = mine.and_then(|o| o.mesh.cloth.as_ref().map(|rig| (rig, o.mesh.key)));
         let skins = |model: &[Mat4]| -> Vec<Mat4> { model.iter().zip(&skel.inverse_bind).map(|(m, b)| *m * *b).collect() };
         if let (Some((rig, key)), Some(look)) = (cloth_rig, lib.look.as_ref()) {
+            cloth.carried(rides.took(p.feet));
             cloth.step(rig, &look.cloth, key, &world, &skins(&rt.model), dt);
         }
         let cloth_state = &*cloth;

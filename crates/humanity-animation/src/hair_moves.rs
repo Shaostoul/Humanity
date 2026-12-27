@@ -277,6 +277,11 @@ pub struct HairFrame {
 }
 
 impl HairState {
+    /// What the body stands in took it `by` since the last frame (a tram): the air in there went along, so the hair does too.
+    pub fn carried(&mut self, by: Vec3) {
+        self.at.iter_mut().chain(&mut self.goal).for_each(|p| *p += by);
+    }
+
     /// Move the hair on by a frame.
     pub fn step(&mut self, rig: &HairRig, def: &HairMoves, f: &HairFrame) {
         let by = f.by.map(|m| f.world * m);
@@ -432,6 +437,30 @@ mod tests {
 
     fn tips(rig: &HairRig, s: &HairState) -> Vec<Vec3> {
         rig.guides.iter().map(|g| s.at[g.first + g.points - 1]).collect()
+    }
+
+    /// IN A TRAM HAIR HANGS AS IT DOES ON THE SQUARE (2026-12-26): the air in the car goes along. Not told of the car, the same
+    /// hair streams back as in an open one.
+    #[test]
+    fn hair_in_a_tram_hangs_as_it_does_standing() {
+        let (rig, _, _) = rig();
+        let step = Vec3::X * (12.0 / 60.0);
+        let ride = |told: bool| {
+            let mut s = HairState::default();
+            for i in 0..180 {
+                if told {
+                    s.carried(step);
+                }
+                s.step(&rig, &def(), &frame(Quat::IDENTITY, step * (i + 1) as f32, 1.0 / 60.0));
+            }
+            tips(&rig, &s).iter().map(|t| *t - step * 180.0).collect::<Vec<_>>()
+        };
+        let mut still = HairState::default();
+        (0..180).for_each(|_| still.step(&rig, &def(), &frame(Quat::IDENTITY, Vec3::ZERO, 1.0 / 60.0)));
+        let off = |got: Vec<Vec3>| got.iter().zip(tips(&rig, &still)).map(|(a, b)| a.distance(b)).fold(0.0, f32::max);
+        let (told, not) = (off(ride(true)), off(ride(false)));
+        assert!(told < 0.003, "in a tram the tips hang {:.1} cm from where they do on the square", told * 100.0);
+        assert!(not > 0.05, "a tram nobody told the hair of moves its tips {:.1} cm: this test sees nothing", not * 100.0);
     }
 
     /// HAIR AT REST LIES AS IT WAS COMBED: each point of it, moved by its joints, is where it was made, however long one waits.
