@@ -204,6 +204,12 @@ seam: a tile border running through an inlet is invisible to the water.
 
 ### 3.6 One set of streaming decisions
 
+- **Only where there is an Earth to come down to** (operator, 2026-12-26: "MMO Earth is off limits. The
+  fleet leaves our Solar System. They can return in single-players or private servers"). The game
+  opens the packs from the Earth it draws and from nowhere else, so a world whose ship stands between
+  two stars never reads them, and one that leaves the Sun lets them go
+  (`map_meshes::MapMeshState::let_go`). The downloader of rung 4 keeps the same rule: nothing is
+  fetched for such a world. The Maps page is a tool of its own and reads what it needs.
 - The terrain's restricted descent already decides which patches to draw and waits for children to
   be resident before splitting. A patch now also waits for its map tile and height tile (or draws
   from the coarser level it has), exactly as it waits for a child.

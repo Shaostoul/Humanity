@@ -203,10 +203,39 @@ impl MapMeshState {
         let folder = std::env::var(MORE_PACKS_ENV).unwrap_or_else(|_| folder.trim().to_string());
         if folder != self.more {
             self.more = folder;
-            if std::mem::take(&mut self.loaded) {
-                self.set = None;
-                self.stale = true;
-                map_ground::clear();
+            if self.loaded {
+                self.close();
+            }
+        }
+    }
+
+    /// Forget the packs: the next tick reads them again and builds the standing districts anew.
+    fn close(&mut self) {
+        self.loaded = false;
+        self.set = None;
+        self.stale = true;
+        map_ground::clear();
+    }
+
+    /// The ship stands between two stars, where there is no Earth to come down to (the official
+    /// server's fleet never comes back to it; operator, 2026-12-26: "MMO Earth is off limits"): nothing
+    /// of the packs stays, not in memory and not on the graphics card. They are opened by `tick` alone,
+    /// which only an Earth that is drawn calls, so such a world never reads them in the first place.
+    pub(crate) fn let_go(&mut self, renderer: &mut crate::renderer::Renderer) {
+        if self.loaded {
+            self.close();
+            self.pending = None;
+            self.give_back(renderer, |_| true);
+            log::info!("[Map] the ship stands between two stars: the map packs are let go");
+        }
+    }
+
+    /// Take the districts `which` picks out of the world, their meshes free for the next ones.
+    fn give_back(&mut self, renderer: &mut crate::renderer::Renderer, which: impl Fn(&District) -> bool) {
+        for i in (0..self.districts.len()).rev().filter(|i| which(&self.districts[*i])).collect::<Vec<_>>() {
+            for (mi, _) in self.districts.remove(i).meshes {
+                renderer.replace_mesh(mi, crate::renderer::mesh::Mesh::placeholder(&renderer.device));
+                self.free_meshes.push(mi);
             }
         }
     }
@@ -332,14 +361,7 @@ pub(crate) fn tick(
     if stale {
         mm.pending = None; // made with what the file said before
     }
-    let far: Vec<usize> = (0..mm.districts.len()).filter(|i| stale || district_distance_m(&mm.districts[*i].id, cam_local, def.radius) > KEEP_RANGE_M).collect();
-    for i in far.into_iter().rev() {
-        let d = mm.districts.remove(i);
-        for (mi, _) in d.meshes {
-            renderer.replace_mesh(mi, crate::renderer::mesh::Mesh::placeholder(&renderer.device));
-            mm.free_meshes.push(mi);
-        }
-    }
+    mm.give_back(renderer, |d| stale || district_distance_m(&d.id, cam_local, def.radius) > KEEP_RANGE_M);
 
     // 3c. Start the nearest unbuilt district in range (one at a time, on a worker).
     mm.frames += 1;
@@ -475,6 +497,21 @@ mod tests {
         mm.districts.push(District { id, anchor_local: centre(&id) * r, meshes: Vec::new(), pack: "f00-320230.hmpack".into(), lake_r: None });
         assert_eq!(drawn_names(&mm, at(47.64, -122.69)), vec!["f00-320230.hmpack".to_string()]);
         assert!(drawn_names(&mm, at(51.127, 1.36)).is_empty(), "Dover draws no Puget Sound pack");
+    }
+
+    /// Once the packs are closed (another folder chosen, or the ship between two stars) nothing holds
+    /// them: not the state, and not the ground formula the terrain reads.
+    #[test]
+    fn closed_packs_leave_nothing_behind() {
+        let set = map_ground::home_set().expect("the home packs ship");
+        let weak = Arc::downgrade(&set);
+        let published = map_ground::PublishedForTest::publish(set.clone());
+        let mut mm = MapMeshState { loaded: true, set: Some(set), ..Default::default() };
+        mm.close();
+        assert!(map_ground::snapshot().is_none(), "the terrain still reads the packs");
+        assert!(weak.upgrade().is_none(), "something still holds the packs");
+        assert!(!mm.loaded && mm.stale, "the next tick reads them again and builds the districts anew");
+        drop(published);
     }
 
     /// A district is as far as its nearest ground, the altitude counting: 1 km outside the middle
