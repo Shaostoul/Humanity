@@ -84,7 +84,7 @@ fn sea_strands(uv: vec2<f32>, every_m: f32, foam: f32, wide: f32) -> f32 {
     let n = max(round(every_m / vec2<f32>(1.1, 0.36)), vec2<f32>(1.0));
     let net = 0.68 * sea_net(at * n.x / every_m, n.x, 0.0) + 0.32 * sea_net(at * n.y / every_m, n.y, 11.3);
     // So much of the net lies under this: worked out from its own numbers (`as_much_white_in_strands_as_there_was`).
-    let under = 0.26 * sqrt(foam) + 0.126 * foam + 0.21 * pow(foam, 5.3);
+    let under = 0.13 * sqrt(foam) + 0.126 * foam + 0.21 * pow(foam, 5.3);
     let soft = min(0.03 + 0.3 * wide, under);
     return mix(1.0 - smoothstep(under - soft, under + soft, net), foam, afar);
 }

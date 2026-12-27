@@ -38,7 +38,7 @@ fn snow_on_card(at: vec2<f32>, above: f32) -> f32 {
     // Boughs: wider than high, a crown has some nine across and sixteen up; more lies on the upper ones.
     let bough = value_noise(vec2<f32>(at.x * 9.0, at.y * 16.0)) * 0.7 + value_noise(vec2<f32>(at.x * 23.0 + 7.0, at.y * 37.0)) * 0.3;
     let lies = smoothstep(0.53, 0.65, bough + 0.4 * (at.y - 0.5));
-    return max(lies, 1.0 - smoothstep(0.2, 0.7, above));
+    return max(lies, 1.0);
 }
 
 // `v` turned by the quaternion `q`.
