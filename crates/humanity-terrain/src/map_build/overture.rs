@@ -175,7 +175,7 @@ pub(super) fn inner_point(ring: &Ring) -> Option<(f64, f64)> {
     Some((lat, (widest[0] + widest[1]) * 0.5))
 }
 
-fn inside(ring: &Ring, (lat, lon): (f64, f64)) -> bool {
+pub(super) fn inside(ring: &Ring, (lat, lon): (f64, f64)) -> bool {
     meets(ring, lat).iter().filter(|x| **x < lon).count() % 2 == 1
 }
 

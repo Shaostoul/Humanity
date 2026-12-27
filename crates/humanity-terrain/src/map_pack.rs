@@ -36,7 +36,7 @@
 //!   source has no value.
 //! - [`ChunkKind::Cover`] land cover (ESA WorldCover classes, 0 = none) on the level-12 lattice, a
 //!   byte per sample.
-//! - [`ChunkKind::Water`] the water polygons clipped to a level-12 tile (`map_tiles::clip_ring`),
+//! - [`ChunkKind::Water`] the water polygons clipped to a level-12 tile (`map_build::coast::cut_area`),
 //!   every ring with water on its LEFT (sea and lake outlines counter-clockwise from outside the
 //!   planet, islands clockwise), each edge flagged when the clip made it (a tile border, never a
 //!   shoreline: section 3.5).

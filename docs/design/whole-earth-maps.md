@@ -200,7 +200,9 @@ in both tiles. (As built, no margin was needed: rung 2's shore index and rung 2b
 neighbouring tiles at run time, and a road piece is pinned at the border point both tiles share;
 section 6.4.) Every edge a clip created is flagged; the shore distance field (section 5) measures
 distance to **real** shoreline segments only. This flag is what removes the region-boundary water
-seam: a tile border running through an inlet is invisible to the water.
+seam: a tile border running through an inlet is invisible to the water. A lake that leaves a tile and
+comes back is cut into one ring for each part of it there, by the walk along the border that closes
+the sea (`coast::cut_area`, 2026-12-27, BUG-NEW).
 
 ### 3.6 One set of streaming decisions
 
@@ -274,7 +276,9 @@ point at signed distance `s`:
   water. Within the first two lattice cells it is floored at the shoreline height (a datum above
   mean sea level, one number per coast type in `levels.ron`, 1 m to start; the tide line OSM's
   coastline follows is to be read in rung 2), so low land never floods and a noisy coastal DEM pixel
-  never digs a moat.
+  never digs a moat. Past those two cells the floor falls away, 1 m in 20 by the sea and 1 in 1 by a
+  lake or a river, whose surface the land beside it may lie far below (`inland_release_grade`,
+  BUG-NEW-2).
 - **Water side.** A nearshore profile falls from the shoreline height as `h = datum - A * x^(2/3)`
   (the equilibrium beach profile of coastal engineering, `x` metres offshore), with `A` chosen per
   shore type: sand from OSM `natural=beach` and WorldCover's bare class, rock and cliff from
@@ -288,7 +292,10 @@ point at signed distance `s`:
 ### 5.3 Lakes and rivers
 
 (How the water is drawn: [water-rendering.md](water-rendering.md) 2.8, since 2026-12-23.) A lake's surface is the median of `land_h` along its own shoreline, computed on load (deterministic,
-the same in every tile that holds the lake); its bed follows the same profile from its shore. A
+the same in every tile that holds the lake); its bed follows the same profile from its shore. (Measured
+2026-12-27 against the survey's own reading over open water, 403 lakes in five packs: half of them
+within 1.3 to 4.1 m, nine in ten within 3.1 to 7.8 m.) Several lakes mapped as one relation are lakes
+of their own, each with its own surface. A
 river area's surface at a point of its shore is the lowest land within 40 m there, so it falls with
 its valley (built 2026-12-26: OSM's river areas carry no flow line to run a minimum along, and a
 rule that asks only the place gives every tile and every pack the same answer); line
@@ -1046,7 +1053,15 @@ roads and buildings for six packs at a time (25 to 50 s).
 **What the game holds.** Measured with all 46 packs, Overture's houses included (508 MB on disk, 485 without
 them; `bench_map_patches` with `HUMANITY_MAP_PACKS`): opened in 0.22 s, 16 MB in memory, and 86 MB with
 the shoreline of every one built, which takes 0.08 s for the middle pack (0.65 s the slowest) and happens only
-near the camera. None of it has been looked at in the game yet.
+near the camera.
+
+**Looked at in the game** (2026-12-27, nine places from the air, all 46 packs, 30 to 46 pictures a second at
+2560x1440 on the RTX 4070). From 113 km Mount Rainier stands with its own shape, no seam shows between the two
+packs it lies on, and the state's outer edges in Oregon and Idaho fade into the coarse ground with no cliff (in
+Idaho the line where the fine relief ends can be seen). Kennewick's streets and houses are there. What was wrong:
+holes in the lakes (BUG-NEW), plateaus round mountain lakes (BUG-NEW-2), and the lower Columbia missing
+(BUG-NEW-3, open). Districts still load one at a time, 0.6 to 8 s each, so downtown Seattle was not there after
+22 s, and a lake is bare sand until its district stands.
 
 **The edges.** A level-12 tile is OPEN when it has no chunk: the height source does not cover it, or it
 lies past the border where the extract has no coast and ETOPO puts the ground under 1 m, or its

@@ -1134,7 +1134,8 @@ impl MapSet {
             (None, Some(n)) => {
                 let datum = n.surface + if n.sea { sh.datum_m } else { sh.lake_datum_m };
                 let k = (datum - n.surface + sh.wet_depth_m) / sh.wet_offshore_m;
-                let floor = datum - (dist - sh.floor_cells * finest_cell).max(0.0) * sh.floor_release_grade;
+                let release = if n.sea { sh.floor_release_grade } else { sh.inland_release_grade };
+                let floor = datum - (dist - sh.floor_cells * finest_cell).max(0.0) * release;
                 let cap = datum + k * dist.min(band) + (dist - band).max(0.0) * sh.cap_slope;
                 land.clamp(floor.min(cap), cap)
             }

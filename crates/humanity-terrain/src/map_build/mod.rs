@@ -41,10 +41,10 @@ pub mod pbf;
 
 use crate::map_levels::{MapLevels, MapPlaces, Place, Region};
 use crate::map_pack::{self, ChunkKind, LayerInfo, MapBuilding, MapWay, PackManifest, PackWriter, WaterRing, WaterRingKind};
-use crate::map_tiles::{self, clip_polyline, clip_ring, descendants_at, e7_to_dir, encode_e7, tile_containing, tile_lattice};
+use crate::map_tiles::{self, clip_polyline, descendants_at, e7_to_dir, encode_e7, tile_containing, tile_lattice};
 use crate::osm_region::dir_to_latlon_f64;
 use crate::planet_chunks::{patch_corners, patch_edge_arc_m, PatchId};
-use coast::{close_sea, CoastSeg, Piece};
+use coast::{close_sea, cut_area, pieces_in, CoastSeg};
 use geotiff::{GeoTiff, TileCache};
 use glam::DVec3;
 use std::collections::{HashMap, HashSet};
@@ -655,16 +655,7 @@ impl Builder<'_> {
             for run in runs(by_chain.remove(&ci).unwrap_or_default(), n_segs, chain.closed) {
                 let line = run_points(pts, run);
                 let whole = chain.closed && run.1 - run.0 + 1 == n_segs;
-                let mut got: Vec<Piece> = clip_polyline(tile, &line).into_iter().map(|p| Piece { pts: p.points, start_clipped: p.start_clipped, end_clipped: p.end_clipped }).collect();
-                // A whole closed chain starts and ends at its first point: where that point is
-                // inside the tile but the chain leaves it, the last piece runs on into the first.
-                if whole && got.len() > 1 && !got[0].start_clipped && !got[got.len() - 1].end_clipped {
-                    let first = got.remove(0);
-                    let last = got.last_mut().unwrap();
-                    last.pts.extend_from_slice(&first.pts[1..]);
-                    last.end_clipped = first.end_clipped;
-                }
-                for p in got {
+                for p in pieces_in(tile, &line, whole) {
                     if whole && !p.start_clipped && !p.end_clipped {
                         islands.push(p.pts[..p.pts.len() - 1].to_vec());
                     } else {
@@ -744,9 +735,9 @@ impl Builder<'_> {
         for wi in cand {
             let w = &self.water.areas[wi as usize];
             if debug_name.is_some() && w.name == debug_name {
-                println!("[map-debug] tile {} candidate {} {:?}: clip {:?}", tile.path, w.id, w.name, clip_ring(tile, &self.water_dirs[wi as usize]).map(|c| c.points.len()));
+                println!("[map-debug] tile {} candidate {} {:?}: clip {:?}", tile.path, w.id, w.name, cut_area(tile, &self.water_dirs[wi as usize]).iter().map(|c| c.0.len()).collect::<Vec<_>>());
             }
-            if let Some(cr) = clip_ring(tile, &self.water_dirs[wi as usize]) {
+            for (pts, clip) in cut_area(tile, &self.water_dirs[wi as usize]) {
                 let kind = if w.inner {
                     WaterRingKind::Island
                 } else if w.kind == osm::AreaKind::River {
@@ -755,7 +746,7 @@ impl Builder<'_> {
                     WaterRingKind::Lake
                 };
                 let before = rings.len();
-                push(kind, w.id as u64, w.name.clone(), &cr.points, &cr.clip_edge, &mut rings);
+                push(kind, w.id as u64, w.name.clone(), &pts, &clip, &mut rings);
                 st.lake_rings += rings.len() - before;
             }
         }
