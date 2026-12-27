@@ -86,7 +86,16 @@ fn ground_cover(p: vec3<f32>, flat_n: vec3<f32>, up: vec3<f32>, frag_xy: vec2<f3
     let rise = dot(flat_n, up);
     // The underside of a thing stays dry, and a wall gets what the wind drives onto it.
     let faces = smoothstep(-0.2, 0.5, rise);
-    if (camera.cover_place.w < 0.5 || holds <= 0.0 || faces <= 0.0 || cover.x + cover.z <= 0.0) {
+    if (holds <= 0.0 || faces <= 0.0) {
+        return out;
+    }
+    // What fell today, and what has lain for weeks (84-lasting-snow.wgsl).
+    on_planet_here(p, up, flat_n);
+    var deep = cover.z;
+    if (holds < 1.5 && g_on_planet.w > 0.0) {
+        deep = deep + lasting_snow(g_on_planet.xyz, g_on_planet.w, g_on_planet_n, footprint);
+    }
+    if (cover.x + deep <= 0.0) {
         return out;
     }
     // Under the sea nothing settles, and all of it is wet.
@@ -111,7 +120,7 @@ fn ground_cover(p: vec3<f32>, flat_n: vec3<f32>, up: vec3<f32>, frag_xy: vec2<f3
     }
     let pt = camera.cover_place.xyz + cover_turned(camera.cover_turn, p - camera.view_pos.xyz);
     // How the ground rolls: hollows of about 2 m and 0.5 m, gone where a pixel is wider than they are.
-    var rolls = 0.65 * micro_noise(pt / 2.0, 32.0) + 0.35 * mix(0.5, micro_noise(pt / 0.5, 128.0), detail_octave_fade(0.5, footprint));
+    var rolls = 0.65 * mix(0.5, micro_noise(pt / 2.0, 32.0), detail_octave_fade(2.0, footprint)) + 0.35 * mix(0.5, micro_noise(pt / 0.5, 128.0), detail_octave_fade(0.5, footprint));
     // Between raised stones and clods it is lower still, so water and snow gather there first and the stones'
     // tops stand out of both (89-surface-relief.wgsl).
     rolls = clamp(rolls + (0.5 - g_relief_low.x) * 0.3 * g_relief_low.y, 0.0, 1.0);
@@ -143,8 +152,8 @@ fn ground_cover(p: vec3<f32>, flat_n: vec3<f32>, up: vec3<f32>, frag_xy: vec2<f3
 
     // SNOW lies on what faces up, first in the hollows, and hides what is under it once it is a few
     // centimetres deep. It slides off what is steeper than about 50 degrees.
-    if (cover.z > 0.0 && holds < 1.5) {
-        let lies = cover.z * smoothstep(0.55, 0.8, dot(normalize(mix(flat_n, base.normal, 0.5)), up)) * open * (1.0 - 0.6 * trodden);
+    if (deep > 0.0 && holds < 1.5) {
+        let lies = deep * smoothstep(0.55, 0.8, dot(normalize(mix(flat_n, base.normal, 0.5)), up)) * open * (1.0 - 0.6 * trodden);
         let white = smoothstep(0.0, 0.02, lies - 0.03 * rolls) * g_snow_kept;
         out.albedo = mix(out.albedo, SNOW_ALBEDO * (0.94 + 0.06 * rolls), white);
         out.normal = normalize(mix(out.normal, normalize(mix(base.normal, flat_n, 0.7)), white));

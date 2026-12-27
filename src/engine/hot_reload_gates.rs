@@ -187,6 +187,10 @@ pub(crate) fn poll_and_apply(state: &mut crate::engine::state::EngineState) {
     if changes.iter().any(|c| c.replace('\\', "/").ends_with(crate::engine::frame_ground_cover::FILE)) {
         state.ground_now.reread();
     }
+    // Where snow lies for weeks (2026-12-26): its rule, or the table of the Earth's air.
+    if changes.iter().any(|c| [humanity_systems::lasting_snow::RULE_FILE, humanity_systems::lasting_snow::EARTH_FILE].iter().any(|f| c.replace('\\', "/").ends_with(f))) {
+        state.ground_now.caps.reread();
+    }
     // How deep snow lies and what feet do to it: data/weather/snow.ron.
     if changes.iter().any(|c| c.replace('\\', "/").ends_with(crate::engine::snow::FILE)) {
         state.snow.reread();
