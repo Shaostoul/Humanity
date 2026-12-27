@@ -408,7 +408,7 @@ fn a_persons_own_rig_carries_what_the_body_measured() {
 /// Seen red (run 52050443850) with the ground's own way not taken off: "a walk at 0.88291365 m/s is read as 0 m/s"
 #[test]
 fn a_walk_on_a_planet_is_a_walk() {
-    use glam::{DQuat, DVec3};
+    use glam::DQuat;
     let lib = read_library(&repo_data()).unwrap();
     let b = body(&lib, "female");
     let (skel, rig) = (&b.skeleton, b.feet.as_ref().expect("the body has legs"));
