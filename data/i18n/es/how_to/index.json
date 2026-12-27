@@ -20,7 +20,9 @@
     "names/items/spoon_0": "Cucharadita",
     "names/items/stove_0": "Cocina (estufa)",
     "names/items/water_jerrycan_empty_0": "Bidón de agua (vacío)",
-    "names/items/water_purified_0": "Agua purificada"
+    "names/items/water_purified_0": "Agua purificada",
+    "names/skills/medicine": "Medicina",
+    "names/skills/water_purification": "Agua segura"
   },
   "made_from": {
     "how_tos/mix_ors_packet/title": "dcb41b",
@@ -41,6 +43,8 @@
     "names/items/spoon_0": "a0293b",
     "names/items/stove_0": "9a1a1f",
     "names/items/water_jerrycan_empty_0": "67b0e2",
-    "names/items/water_purified_0": "11f521"
+    "names/items/water_purified_0": "11f521",
+    "names/skills/medicine": "5d87a5",
+    "names/skills/water_purification": "16de9d"
   }
 }
