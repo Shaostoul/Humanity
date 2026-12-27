@@ -467,11 +467,16 @@ the places where it crosses one (`assets/shaders/pbr/31-aurora.wgsl`, our own me
   three looks turned round close to a whole number, the turning point is looked at too, and there a
   curtain is taken as 350 m thick, or two thirds of a pixel: how near the ray comes and how sharply
   it bends back say how much of it the ray passes through. Without that, every fold had teeth.
+  The turning point is closed in on from both sides, with never fewer than three places round it, so
+  that it cannot be lost: the first search followed the bend at one place, was now and then led away,
+  and left black specks where one looks along a curtain (28 holes in 576 pixels, mended 2026-12-26).
 - **The light.** Green from 100 km up with a sharp lower edge, fading over 10 to 60 km as the rays
-  are long; red above 150 km; a violet hem in a storm. Rays run along the curtain only (2.6, 9 and
+  are long; red above 150 km; a violet hem in a storm. A broad hem lifts the foot of the green, because
+  the two together are white. Rays run along the curtain only (2.6, 9 and
   46 km wide, melted into their average where a pixel is wider). A faint even glow lies round them.
 - **From afar** (a pixel over 6 to 20 km wide) the curtains give way to the ring's average, which a
-  test holds to what they send one by one.
+  test holds to what they send one by one. It goes by how far apart they are, and has their own
+  heights and colors, so that a ring with other numbers is as bright from the ship as from below.
 - **How strong it is** goes by the clock on the wall (`src/renderer/aurora.rs`): calm, and every so
   often a storm that comes and goes over minutes, with more curtains side by side. Everybody
   sees the same, and nothing is sent. Two sets of numbers, `show` and `real`, are `aurora` in
