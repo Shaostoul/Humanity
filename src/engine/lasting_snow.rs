@@ -3,7 +3,7 @@
 //! (crates/humanity-systems/src/lasting_snow.rs); after that each day of the game's year needs only a new table of two heights for each
 //! 2.5 degrees. For the picture only: nothing is sent or saved.
 
-use crate::EngineState;
+use crate::engine::frame_prelude::*;
 use humanity_systems::lasting_snow as rule;
 use std::sync::mpsc::{Receiver, TryRecvError};
 
