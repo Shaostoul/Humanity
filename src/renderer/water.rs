@@ -387,6 +387,31 @@ pub fn submerged_path_m(h_cam: f32, h_frag_in: f32, seg_m: f32, on_surface: bool
 mod tests {
     use super::*;
 
+    /// A slick thinner than a pixel is spread over some and as much fainter, so from any height as much of the sea lies under slicks; and
+    /// the sea's face is worked out only in the glitter, where `water_parts` reads it.
+    #[test]
+    fn slicks_cover_as_much_sea_from_every_height() {
+        let part = |f: &str| std::fs::read_to_string(format!("{}/assets/shaders/pbr/{f}", env!("HUMANITY_REPO_ROOT"))).expect(f).replace('\r', "");
+        let sea = part("20-surface-detail.wgsl");
+        assert!(sea.contains("let drawn = max(wide, 5.0 * footprint / apart);"), "the law below is the shader's");
+        assert!(sea.contains("free = free * (1.0 - (1.0 - smoothstep(0.0, drawn, off)) * wide / drawn);"));
+        // How much of a set's sea lies under it, where every distance from the nearest line is as common as any other.
+        let under = |wide: f32, drawn: f32| {
+            let steps = 4000;
+            let sum: f32 = (0..steps).map(|i| ((i as f32 + 0.5) / steps as f32 / drawn).min(1.0)).map(|t| 1.0 - t * t * (3.0 - 2.0 * t)).sum();
+            sum / steps as f32 * wide / drawn
+        };
+        let near = under(0.07, 0.07);
+        for drawn in [0.1, 0.2, 0.4] {
+            assert!((under(0.07, drawn) / near - 1.0).abs() < 0.01, "{drawn}: {} in place of {near}", under(0.07, drawn));
+        }
+        assert!(sea.contains("mix(0.003 + 0.00512 * u10, 0.008 + 0.00156 * u10, slick)"), "Cox and Munk's two laws");
+        let main = part("90-fragment-main.wgsl");
+        let at = main.find("sea_face(").expect("the sea has a face");
+        // Seen in the game 2026-12-26 with the planet's own `dir` there: nowhere, and the glitter smooth.
+        assert!(main[..at].trim_end().ends_with("if (dot(n_geo, normalize(view_dir + normalize(camera.sun_direction.xyz))) > 0.89) {"), "only where a slope mirrors the Sun, in the world's frame");
+    }
+
     /// Deterministic whole-sphere direction sampler (same spiral as the
     /// clouds tests).
     fn sample_dirs(n: usize) -> Vec<[f32; 3]> {

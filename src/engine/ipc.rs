@@ -2203,6 +2203,13 @@ pub(crate) fn poll_showcase_request(state: &mut EngineState) {
         gpu!(state).renderer.local_shadows.gpu_off = t == "0";
         log::info!("Showcase: shadow_gpu -> {}", !gpu!(state).renderer.local_shadows.gpu_off);
     }
+    // {"vram_names":"1"}: once, what the graphics card's memory is held under goes to debug/vram_names.json, by name, largest first.
+    if grab("vram_names").is_some_and(|t| t.trim() == "1") {
+        match gpu!(state).renderer.vram_names() {
+            Some(list) => log::info!("Showcase: vram_names written: {:?}", std::fs::write("debug/vram_names.json", list.to_string()).is_ok()),
+            None => log::warn!("Showcase: vram_names: this driver gives no list"),
+        }
+    }
     // {"plainer_shapes":"0"}: plants cast as fine as they are drawn into every shadow map; metres: with their plainer shape where
     // a map's points are that far apart; "auto": the level's (renderer/plainer_shapes.rs).
     if let Some(t) = grab("plainer_shapes") {

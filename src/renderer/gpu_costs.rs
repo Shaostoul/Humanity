@@ -659,6 +659,35 @@ impl Renderer {
 
         sample_process_memory();
     }
+
+    /// The driver's whole list of what the card's memory is held under (showcase `vram_names`): each name its buffers and textures were
+    /// made with, largest first, so what none of the buckets above counts has a name as well. None where the driver gives no list.
+    pub fn vram_names(&self) -> Option<serde_json::Value> {
+        let rep = self.device.generate_allocator_report()?;
+        let names = by_name(rep.allocations.iter().map(|a| (a.name.as_str(), a.size)));
+        Some(serde_json::json!({
+            "allocated_bytes": rep.total_allocated_bytes, "reserved_bytes": rep.total_reserved_bytes, "blocks": rep.blocks.len(),
+            "names": names.into_iter().map(|(name, bytes, many)| serde_json::json!({ "name": name, "bytes": bytes, "many": many })).collect::<Vec<_>>(),
+        }))
+    }
+}
+
+/// Allocations added up by name, largest first: (name, bytes, how many). Numbers in a name count as one, so a thousand patches are one line.
+fn by_name<'a>(allocations: impl Iterator<Item = (&'a str, u64)>) -> Vec<(String, u64, usize)> {
+    let mut sums: std::collections::HashMap<String, (u64, usize)> = Default::default();
+    for (name, bytes) in allocations {
+        let mut plain = String::with_capacity(name.len());
+        for c in name.chars().map(|c| if c.is_ascii_digit() { '#' } else { c }) {
+            if c != '#' || !plain.ends_with('#') {
+                plain.push(c);
+            }
+        }
+        let sum = sums.entry(plain).or_default();
+        *sum = (sum.0 + bytes, sum.1 + 1);
+    }
+    let mut all: Vec<_> = sums.into_iter().map(|(name, (bytes, many))| (name, bytes, many)).collect();
+    all.sort_by(|a, b| b.1.cmp(&a.1).then_with(|| a.0.cmp(&b.0)));
+    all
 }
 
 #[cfg(test)]
@@ -937,5 +966,13 @@ mod tests {
             "a UI-only frame's own pass must not be published either"
         );
         reset_for_test();
+    }
+
+    /// The card's list adds up by name, whatever number a name carries, the largest first.
+    #[test]
+    fn the_cards_memory_is_listed_by_name() {
+        let all = by_name([("patch 12", 5), ("sky", 9), ("patch 7", 6), ("tile 3 of 40", 1)].into_iter());
+        let want = [("patch #", 11, 2), ("sky", 9, 1), ("tile # of #", 1, 1)].map(|(n, b, m)| (n.to_string(), b, m));
+        assert_eq!(all, want);
     }
 }

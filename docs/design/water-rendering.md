@@ -126,8 +126,13 @@ weather (rung 3) is not built.
   `src/renderer/water.rs` as `WAVE_OCTAVES`, of which only the first three are summed today.
 - **Colour.** Deep water is a dark blue; seen from afar, water shallower than about 9 m turns
   turquoise, read from the baked depth (near the eye the bottom itself shows, 2.7); the shore is de-terraced where cells are coarse. Green
-  patches 3 to 24 km wide stand for what lives in the water: strong over the shelves and in the cold seas, faint over the deep warm ocean (2026-12-26). The
-  same patches are gusts and lulls of the wind (`g_sea_gust`): they widen and narrow the glint, so from high up it has streaks.
+  patches 3 to 24 km wide stand for what lives in the water: strong over the shelves and in the cold seas, faint over the deep warm ocean (2026-12-26).
+- **The sea's face in the glitter** (`sea_face`, 2026-12-26). Gusts and lulls (`g_sea_gust`) widen and narrow the glint: patches 7, 2.1 and
+  0.6 km apart (`SEA_STREAKS`), five times as long from west to east, as the great winds blow, and wound up because the green's two widest patches push
+  them about by kilometres. Between them lie slicks (`g_sea_slick`, `SEA_SLICKS`): lines of film, 13, 4.6 and 1.3 km apart and 100 to 900 m
+  wide, under which the smallest waves are gone (Munk, Armi, Fischer and Zachariasen 2000, "Spirals on the sea"), so the glint is brighter in its
+  middle and darker at its edge there; how much smoother is Cox and Munk's law for slicks (1954). A wind of 7 to 11 m/s tears them up. All of
+  it is worked out only where the sea has slopes that mirror the Sun. Seen in the game 2026-12-26 from 20, 40, 110, 150, 200 and 400 km.
 - **Sea state.** Storm cells from the live weather map (or the wind pad and pins) raise the slopes
   and whitecaps locally; the real waves' foam follows Monahan's whitecap coverage law.
 - **Light.** `water_parts` (`20-surface-detail.wgsl`), whose parts `water_shade` adds up: per-facet diffuse (v0.1054), the sun

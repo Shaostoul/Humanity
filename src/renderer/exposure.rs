@@ -275,6 +275,13 @@ struct Falls {
     /// The Moon's light while it leads; none where no sky is overhead. A room with a lid has the sky's light in what
     /// it sends back.
     sky: Option<Vec3>,
+    /// How much of the sky's light counts as plain white (`eye_white.rs` `evening_at`); in `here` the Sun's does already.
+    plain: f32,
+}
+
+/// `light` with so much of its colour gone, as bright as before.
+fn plainer(light: Vec3, plain: f32) -> Vec3 {
+    light.lerp(Vec3::splat(super::light::luminance(light.to_array())), plain)
 }
 
 impl Falls {
@@ -283,7 +290,8 @@ impl Falls {
         // Each sum is kept as its fourth root (`sky_term` in pbr/08-sky-light.wgsl).
         let sum = |c: Vec3| { let c = c.max(Vec3::ZERO); c * c * c * c };
         let sent_back = if self.room { room.max(Vec3::ZERO) / super::room_probes::GI_SCALE } else { Vec3::ZERO };
-        self.here + sent_back + self.sky.map_or(Vec3::ZERO, |m| sum(sun) * super::atmo_luts::SUN_UNITS + sum(moon) * m + super::atmo_luts::NIGHT_SKY)
+        let sky = self.sky.map_or(Vec3::ZERO, |m| sum(sun) * super::atmo_luts::SUN_UNITS + sum(moon) * m + super::atmo_luts::NIGHT_SKY);
+        self.here + sent_back + plainer(sky, self.plain)
     }
 }
 
@@ -498,9 +506,11 @@ impl Renderer {
         let lamps: Vec<_> = self.room_gi.eye_lamps().iter().filter_map(|&i| self.cur_lights.get(i).copied()).collect();
         let mut open = if outside { self.open_light() } else { [0.0; 3] };
         // A ring's light comes from all along it, and in empty space there is no ground.
+        let mut plain = 0.0;
         if sky > 0.0 && self.ring_shade_now().is_none() {
-            let share = on_level_ground(camera.up, Vec3::from_array(self.cur_sun.0));
-            open = open.map(|c| c * share);
+            let sun = Vec3::from_array(self.cur_sun.0);
+            plain = self.eyes.look.white.evening_at(camera.up.dot(sun.normalize_or_zero()));
+            open = plainer(Vec3::from_array(open) * on_level_ground(camera.up, sun), plain).to_array();
         }
         let eye = camera.drawn_from();
         let here = if outside {
@@ -509,7 +519,7 @@ impl Renderer {
         } else {
             Vec3::from_array(super::particle_pool::light_at(eye, &lamps, open))
         };
-        self.eyes.falls = Falls { here, room, sky: (outside && sky > 0.0).then(|| Vec3::from_array(moon)) };
+        self.eyes.falls = Falls { here, room, sky: (outside && sky > 0.0).then(|| Vec3::from_array(moon)), plain };
         let mut encoder = self.device.create_command_encoder(&wgpu::CommandEncoderDescriptor { label: Some("Exposure Encoder") });
         // How much of the Sun the finished world leaves in sight, for the glare the eye counts.
         self.encode_sun_vis_scene(&mut encoder);
