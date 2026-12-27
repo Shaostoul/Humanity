@@ -268,12 +268,14 @@ fn build(device: &wgpu::Device, camera: &wgpu::BindGroupLayout, most: usize) -> 
     // The bare film stands behind what is solid and nearer, but no leaf hides another; the last pass leaves the nearest one's distance.
     let one = |src_factor, dst_factor| wgpu::BlendComponent { src_factor, dst_factor, operation: wgpu::BlendOperation::Add };
     let keeps = one(wgpu::BlendFactor::Zero, wgpu::BlendFactor::One);
-    let film = |fragment: &str, blend: Option<wgpu::BlendComponent>| {
+    // Its own light marks the place as something seen (alpha 1): the eye measures a petal before the stars as a petal and not as empty sky.
+    let marks = one(wgpu::BlendFactor::One, wgpu::BlendFactor::Zero);
+    let film = |fragment: &str, blend: Option<(wgpu::BlendComponent, wgpu::BlendComponent)>| {
         let mut targets = targets.clone();
         for (n, t) in targets.iter_mut().enumerate() {
             let t = t.as_mut().expect("every one of the scene's targets");
             match (n, blend) {
-                (0, Some(color)) => t.blend = Some(wgpu::BlendState { color, alpha: keeps }),
+                (0, Some((color, alpha))) => t.blend = Some(wgpu::BlendState { color, alpha }),
                 (0, None) | (_, Some(_)) => t.write_mask = wgpu::ColorWrites::empty(),
                 _ => {}
             }
@@ -290,8 +292,8 @@ fn build(device: &wgpu::Device, camera: &wgpu::BindGroupLayout, most: usize) -> 
     Step {
         leaf: solid("vs_leaf", "fs_leaf"),
         film: [
-            film("fs_film_lets", Some(one(wgpu::BlendFactor::Dst, wgpu::BlendFactor::Zero))),
-            film("fs_film", Some(one(wgpu::BlendFactor::One, wgpu::BlendFactor::One))),
+            film("fs_film_lets", Some((one(wgpu::BlendFactor::Dst, wgpu::BlendFactor::Zero), keeps))),
+            film("fs_film", Some((one(wgpu::BlendFactor::One, wgpu::BlendFactor::One), marks))),
             film("fs_film_mark", None),
         ],
         keel: solid("vs_keel", "fs_keel"),

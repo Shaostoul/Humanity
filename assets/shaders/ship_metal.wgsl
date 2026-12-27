@@ -386,7 +386,9 @@ fn shown_metal(m: Metal, s: Seen, n: vec3<f32>, shade: vec3<f32>, a: f32, b: f32
     let sheen = exp(-dot(off, off)) / (4.0 * m.rough.x * m.rough.y) * min(sqrt(falls / max(dot(top, to_eye), 0.05)), 2.0);
     let grazing = pow(1.0 - max(dot(halfway, to_eye), 0.0), 5.0);
     let tint = m.color + (vec3<f32>(1.0) - m.color) * grazing;
-    let glass = m.coat * (0.04 + 0.96 * grazing) * 40.0 * pow(up, 640.0) * sunny;
+    // The star is half a degree wide in it from close by; where a pixel holds many plates, each leaning its own way, it is spread over them.
+    let narrow = mix(9000.0, 640.0, smoothstep(0.02, 0.4, max(length(px), length(py))));
+    let glass = m.coat * (0.04 + 0.96 * grazing) * narrow / 16.0 * pow(up, narrow) * sunny;
     let aft = dot(s.at + camera.view_pos.xyz - ship.now[0][3].xyz, ship.now[0][0].xyz);
     let mirrored = reflect(-to_eye, top);
     let around = light_of_leaves(normalize(top + 0.9 * mirrored), aft) + planet_on(mirrored);

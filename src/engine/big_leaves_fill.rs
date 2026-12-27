@@ -138,7 +138,12 @@ pub(crate) fn fill(b: &mut BigLeaves, camera: &Camera, half_pixel: f64, s: &Stan
     let view = camera.view_projection_matrix().transpose();
     let planes = [view.w_axis + view.x_axis, view.w_axis - view.x_axis, view.w_axis + view.y_axis, view.w_axis - view.y_axis, view.w_axis];
     let eye = camera.seen_from().as_dvec3();
-    let mut found: Vec<(usize, bool, Leaf, f64)> = Vec::new();
+    let mut found: Vec<(usize, bool, Leaf, f64, f64)> = Vec::new();
+    // For leaves one sees through, which stands before which. Those of different crowns overlap, and in every position the later crown stands
+    // farther toward the bow: seen from the bow it is before the others, seen from the star's side behind them. So all three are taken to be as
+    // far off as the middle crown is there, and a crown is worth more than the two or three hundred metres from one leaf to the next.
+    let ahead = lines[lines.len() / 2][PIECES / 2].on;
+    let crown_m = 0.3 * flower.crowns.iter().map(|c| c.long_m).fold(f64::INFINITY, f64::min);
     let mut every = Vec::new();
     for (crown, rows) in lines.iter().enumerate() {
         let (first, mid, end) = (rows[0].on, rows[PIECES / 2], rows[PIECES].on);
@@ -154,9 +159,14 @@ pub(crate) fn fill(b: &mut BigLeaves, camera: &Camera, half_pixel: f64, s: &Stan
                 continue;
             }
             let off = eye.distance(middle);
+            let (tip_x, tip_r) = (end.x - first.x, end.r - first.r);
+            // Which way is out of the leaf toward the bow, in the plane it bends in.
+            let bow = at(mid.on.x - tip_r, mid.on.r + tip_x) - middle;
+            let side = if bow.dot(eye - middle) > 0.0 { 1.0 } else { -1.0 };
+            let turn = eye.distance(at(ahead.x, ahead.r)) - side * crown as f64 * crown_m;
             let far = (off - ball).max(1.0);
             let level = LEVELS.iter().rposition(|(_, off)| *off <= far * half_pixel).unwrap_or(0);
-            found.push((level, far < KEEL_TO_M, place(LEVELS[level].0), off));
+            found.push((level, far < KEEL_TO_M, place(LEVELS[level].0), off, turn));
         }
     }
     // The nearest first: of a leaf behind another the graphics card then works out no light.
@@ -170,7 +180,9 @@ pub(crate) fn fill(b: &mut BigLeaves, camera: &Camera, half_pixel: f64, s: &Stan
         }
         b.levels[level] = first..b.leaves.len() as u32;
     }
-    b.far_first.extend(found.iter().zip(which).rev().map(|(f, leaf)| (f.0, leaf)));
+    let mut far_first: Vec<_> = found.iter().zip(which).collect();
+    far_first.sort_by(|(a, _), (b, _)| b.4.total_cmp(&a.4));
+    b.far_first.extend(far_first.into_iter().map(|(f, leaf)| (f.0, leaf)));
     let first = b.leaves.len() as u32;
     b.leaves.extend(found.iter().filter(|f| f.1).map(|f| f.2));
     b.keels = first..b.leaves.len() as u32;

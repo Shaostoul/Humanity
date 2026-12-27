@@ -52,6 +52,33 @@ fn seen_from(eye: Vec3, open: f64) -> BigLeaves {
     b
 }
 
+/// OF TWO LEAVES THAT OVERLAP THE NEARER IS DRAWN LAST, for one sees through them: from the bow the small ones stand before the medium ones and
+/// those before the large ones, from the star's side the other way round. Sorted by their middles alone a medium leaf was painted over the number
+/// of a small one that stood 800 m before it (seen in the game 2026-12-27).
+#[test]
+fn of_leaves_one_sees_through_the_nearer_is_drawn_last() {
+    let parts = parts();
+    let crowns = parts.flower.opened(1.0, 2.0);
+    let apart = |a: &Leaf, b: &Leaf| (a[1] * b[1] + a[0] * b[0]).clamp(-1.0, 1.0).acos().to_degrees();
+    // Round and up from straight ahead of the bow, or of the star's side, 36 km off.
+    for (round, up, bow) in [(0.0_f32, 0.0_f32, true), (24.0, 14.0, true), (-30.0, -10.0, true), (180.0, 0.0, false), (155.0, 12.0, false)] {
+        let (r, u) = (round.to_radians(), up.to_radians());
+        let eye = Vec3::new(-r.cos() * u.cos(), u.sin(), r.sin() * u.cos()) * 36_000.0;
+        let mut camera = Camera::new();
+        let look = -eye.normalize();
+        (camera.position, camera.yaw, camera.pitch, camera.fov_degrees) = (eye, look.x.atan2(-look.z), look.y.asin(), 70.0);
+        let mut b = BigLeaves::default();
+        fill(&mut b, &camera, 0.5 / 1400.0, &Stand { parts: &parts, ring_x: 0.0, to_render: Pose::NONE, crowns: &crowns, lit: 1.0, clock_s: 0.0, layers: 2 });
+        let order: Vec<Leaf> = b.far_first.iter().map(|&(_, n)| b.leaves[n as usize]).collect();
+        assert_eq!(order.len(), 39, "every leaf once, from {round} and {up}");
+        for (n, first) in order.iter().enumerate() {
+            for later in order[n + 1..].iter().filter(|l| apart(first, l) < 19.0 && l[2] != first[2]) {
+                assert!((later[2] > first[2]) == bow, "from {round} and {up}: leaf {} is painted over leaf {}", later[3] + 1.0, first[3] + 1.0);
+            }
+        }
+    }
+}
+
 #[test]
 fn big_leaves_are_drawn_when_seen_and_finer_when_near() {
     let far = seen_from(Vec3::new(0.0, 0.0, 150_000.0), 1.0);
@@ -189,7 +216,7 @@ fn draw_leaves(parts: &LeavesAndArmor, name: &str, (wide, tall): (u32, u32), onl
         b.send(device, queue, &shades.layout);
         let mut enc = device.create_command_encoder(&Default::default());
         {
-            let clear = |view| Some(wgpu::RenderPassColorAttachment { view, depth_slice: None, resolve_target: None, ops: wgpu::Operations { load: wgpu::LoadOp::Clear(wgpu::Color::BLACK), store: wgpu::StoreOp::Store } });
+            let clear = |view| Some(wgpu::RenderPassColorAttachment { view, depth_slice: None, resolve_target: None, ops: wgpu::Operations { load: wgpu::LoadOp::Clear(wgpu::Color::TRANSPARENT), store: wgpu::StoreOp::Store } });
             let mut pass = enc.begin_render_pass(&wgpu::RenderPassDescriptor {
                 color_attachments: &[clear(&seen[0]), clear(&seen[1]), clear(&seen[2]), clear(&seen[3])],
                 depth_stencil_attachment: Some(wgpu::RenderPassDepthStencilAttachment {
@@ -212,6 +239,8 @@ fn draw_leaves(parts: &LeavesAndArmor, name: &str, (wide, tall): (u32, u32), onl
         queue.submit([enc.finish()]);
         let (x0, y0) = (n as u32 % 2 * wide, n as u32 / 2 * tall);
         for (k, d) in read(&gpu, &back).chunks_exact(8).enumerate() {
+            let [r, g, blue, seen] = std::array::from_fn(|c| half(u16::from_le_bytes([d[c * 2], d[c * 2 + 1]])));
+            assert!(r + g + blue <= 0.0 || seen > 0.99, "{name}, picture {n}: a leaf that the eye would take for empty sky ({seen})");
             let dot = std::array::from_fn(|c| {
                 let v = crate::renderer::tone_curve::tone_curve(half(u16::from_le_bytes([d[c * 2], d[c * 2 + 1]])));
                 let v = if v <= 0.003_130_8 { v * 12.92 } else { 1.055 * v.powf(1.0 / 2.4) - 0.055 };

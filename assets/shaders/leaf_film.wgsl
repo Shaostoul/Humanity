@@ -64,8 +64,9 @@ fn bare_of(s: Seen, f: Film, right: vec2<f32>, up: vec2<f32>) -> Bare {
     let off_rib = (fract(f.rise / every + 0.5) - 0.5) * every / way;
     let foot_rib = f.foot_rise / way;
     let tape_m = leaves.bare[3].w;
-    let rib = covers(abs(off_rib), 0.5 * tape_m, foot_rib);
-    let hem = within(half - d - leaves.bare[4].w, f.foot_across);
+    // From afar a rib and the hem are drawn a little wider than they are, a pixel and a half, so that the petal keeps its drawing.
+    let rib = covers(abs(off_rib), max(0.5 * tape_m, min(0.75 * foot_rib, 0.07 * every)), foot_rib);
+    let hem = within(half - d - max(leaves.bare[4].w, min(1.5 * f.foot_across, 0.06 * half)), f.foot_across);
 
     // THE CELLS, printed pane by pane as far as they go.
     let pane_m = leaves.film.x;
@@ -246,7 +247,7 @@ fn fs_film(s: Seen) -> FragOut {
     film += light * through_film(b, f, looks) * thrown;
 
     // CARBON is black with a dull shine; ALUMINUM shines wide, and has a little of the ship's own light on the side away from the star.
-    let carbon = light * (leaves.bare[6].rgb * (0.4 * sunny + 2.2 * lit) + 0.16 * pow(toward, 34.0) * sunny) + free * 0.05 * below;
+    let carbon = light * (leaves.bare[6].rgb * (0.4 * sunny + 2.2 * lit) + 0.045 * pow(toward, 34.0) * sunny) + free * 0.05 * below;
     let metal = leaves.bare[10].rgb * (light * (0.30 * lit + (2.4 * pow(toward, 42.0) + 0.30 * pow(toward, 6.0)) * sunny) + free * (0.9 * below + 0.03 * (1.0 - sunny)));
     var seen = mix(mix(film, carbon, b.carbon), metal, b.metal);
 

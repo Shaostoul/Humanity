@@ -55,7 +55,7 @@
             plates_m: (12.0, 2.5), blocks_m: (60.0, 30.0), differs: 0.14, warps: 0.012,
             // Welding leaves steel straw yellow, purple and blue beside the seam. Half the seam's width and how far its colors reach, metres:
             // from plate to plate, and from block to block, where the whole joint is heated once more afterward.
-            welds: (seam_m: 0.012, colors_m: 0.07), block_welds: (seam_m: 0.05, colors_m: 1.10),
+            welds: (seam_m: 0.012, colors_m: 0.07), block_welds: (seam_m: 0.05, colors_m: 0.45),
             // The lights along frames, veins and numbers on the dark side: plain warm white.
             lights: (1.00, 0.74, 0.46),
         ),
