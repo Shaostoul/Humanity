@@ -783,8 +783,9 @@ the flat ribbon under it and by the `streets` numbers of the region's file:
   street; farther off you see them burn.
 
 Seen from above the ground is drawn in larger triangles than its beds, and it came through the ribbons in tatters. Streets, and
-all that lies on them, are now lifted 4 mm for each metre you are over the ground, from 3 m up and 1.2 m at most: too little to see
-from there, and nothing at all for one who stands on them.
+all that lies on them, are now drawn up to 1 in 100 nearer to you, shrunk as much about your eye. On the screen they stay where they
+are, and they win over ground that stands up through them by that share of your height: 45 cm from 45 m up, 1.2 m at most, and
+nothing for one who stands on them.
 
 **Next:** a look from above and from the street, by day and by night, with the frame time; a second region's file; the inside of a home someone walks into (one generator with the ship's homes, above).
 
