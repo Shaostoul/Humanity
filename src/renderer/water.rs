@@ -408,7 +408,8 @@ mod tests {
         assert!(sea.contains("mix(0.003 + 0.00512 * u10, 0.008 + 0.00156 * u10, slick)"), "Cox and Munk's two laws");
         let main = part("90-fragment-main.wgsl");
         let at = main.find("sea_face(").expect("the sea has a face");
-        assert!(main[..at].trim_end().ends_with("> 0.89) {"), "only where a slope mirrors the Sun");
+        // Seen in the game 2026-12-26 with the planet's own `dir` there: nowhere, and the glitter smooth.
+        assert!(main[..at].trim_end().ends_with("if (dot(n_geo, normalize(view_dir + normalize(camera.sun_direction.xyz))) > 0.89) {"), "only where a slope mirrors the Sun, in the world's frame");
     }
 
     /// Deterministic whole-sphere direction sampler (same spiral as the

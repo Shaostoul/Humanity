@@ -536,7 +536,8 @@ fn ocean_shell(in: VertexOutput) -> vec4<f32> {
     deep = mix(deep, greener, hue) * bright;
     open = mix(open, greener, hue) * bright;
     // Gusts, lulls and slicks show in the Sun's glitter alone (20-surface-detail.wgsl), so only where the sea has slopes that mirror it.
-    if (dot(dir, normalize(view_dir + normalize(camera.sun_direction.xyz))) > 0.89) {
+    // `n_geo`, not `dir`: that one turns with the planet.
+    if (dot(n_geo, normalize(view_dir + normalize(camera.sun_direction.xyz))) > 0.89) {
         sea_face(dir, r_render, bend, 0.5 + (bend.x * 0.40 + bend.y * 0.30) * 0.6, footprint);
     }
     // STORM SEAS (v0.906, operator: "let's see how very stormy seas would

@@ -132,7 +132,7 @@ weather (rung 3) is not built.
   them about by kilometres. Between them lie slicks (`g_sea_slick`, `SEA_SLICKS`): lines of film, 13, 4.6 and 1.3 km apart and 100 to 900 m
   wide, under which the smallest waves are gone (Munk, Armi, Fischer and Zachariasen 2000, "Spirals on the sea"), so the glint is brighter in its
   middle and darker at its edge there; how much smoother is Cox and Munk's law for slicks (1954). A wind of 7 to 11 m/s tears them up. All of
-  it is worked out only where the sea has slopes that mirror the Sun. **Tuned on a drawing of the same sum, not seen in the game yet.**
+  it is worked out only where the sea has slopes that mirror the Sun. Seen in the game 2026-12-26 from 20, 40, 110, 150, 200 and 400 km.
 - **Sea state.** Storm cells from the live weather map (or the wind pad and pins) raise the slopes
   and whitecaps locally; the real waves' foam follows Monahan's whitecap coverage law.
 - **Light.** `water_parts` (`20-surface-detail.wgsl`), whose parts `water_shade` adds up: per-facet diffuse (v0.1054), the sun
