@@ -2,14 +2,14 @@
 //
 // From hundreds of kilometres most clouds are smaller than a pixel or two. What is seen then is how thick the cover is from place to place: veils,
 // bands and swirls, thin at their edges. Marching the clouds' noise from there showed its largest cells instead, white balls 45 km
-// wide with hard edges (2026-12-26). So from 170 km on the cover is worked out for one place a ray and lit as the thin sheet it
+// wide with hard edges (2026-12-26). So from 100 km on the cover is worked out for one place a ray and lit as the thin sheet it
 // is; from there down to 50 km it gives way to the march. Both read one weather (`cloud_weather_wound`), so nothing moves on the way down.
 // Published methods: curl noise (Bridson, Hourihan and Nordenstam 2007) and the two-stream law of how much a cloud sends back.
 // The drawing was tried out on the processor first; twins of the flow: clouds::cloud_flow.
 
 // Kilometres from the eye to the clouds: from the first on, the far view comes in, and from the second on it is alone.
-const CLOUD_FAR_FROM_KM: f32 = 50.0;
-const CLOUD_FAR_ALONE_KM: f32 = 170.0;
+const CLOUD_FAR_FROM_KM: f32 = 30.0;
+const CLOUD_FAR_ALONE_KM: f32 = 100.0;
 // How thick the cover is where the weather is even, and how fast that grows with the weather, in optical depth.
 const CLOUD_FAR_TAU: f32 = 6.0;
 const CLOUD_FAR_GROWS: f32 = 1.2;

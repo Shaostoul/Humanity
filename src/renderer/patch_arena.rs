@@ -38,6 +38,9 @@ use humanity_core::vertex::Vertex;
 // crate split's rung 0).
 use humanity_terrain::planet_chunks::PatchSlot;
 
+#[path = "patch_pack.rs"]
+mod pack;
+
 /// First-fit range allocator over `0..cap` with free-list merging on free.
 /// Units are ELEMENTS (vertices or indices), not bytes. Shared with the own-mesh pool
 /// (`renderer::mesh_pool`, 2026-11-10), which also packs ranges down (`alloc_at`).
@@ -217,8 +220,11 @@ pub struct PatchArena {
     pub bind_group: wgpu::BindGroup,
     pub valloc: RangeAlloc,
     pub ialloc: RangeAlloc,
-    /// The most elements either may grow to (`capacities`).
+    /// The most elements either may grow to (`capacities`), and what they began with and shrink to at the least (patch_pack.rs).
     most: (u32, u32),
+    least: (u32, u32),
+    /// What packing found that nobody told it of (patch_pack.rs): it leaves the arena alone from then on.
+    held_elsewhere: bool,
     /// One-shot log flag: the first alloc failure after a success logs
     /// (no silent caps), then stays quiet until pressure clears.
     overflow_logged: bool,
@@ -362,6 +368,8 @@ impl PatchArena {
             valloc: RangeAlloc::new(vcap),
             ialloc: RangeAlloc::new(icap),
             most,
+            least: (vcap, icap),
+            held_elsewhere: false,
             overflow_logged: false,
             cards: super::tree_card_cull::CardCull::new(device),
         };
