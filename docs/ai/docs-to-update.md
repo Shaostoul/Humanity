@@ -1090,3 +1090,6 @@ Single hairs (Off, Some, Full; Full as it ships).
   the two sets `Show` and `Real`; add its row to the table of files. In `region_kinds.ron` the part `aurora` also says how far the ring of northern
   lights is from the magnetic pole (`ring_deg`), how high and how pink they are; a planet's file may name its `magnetic_pole_deg`. For a page about
   the sky: northern lights can be seen from Silverdale, London and Berlin on every clear night, which is the game's and not the real world's.
+  (2026-12-27: `aurora` has `from_space` too, how bright the ring is at least for somebody far out in space.)
+- **Snow caps** (2026-12-27, docs/design/snow.md): the same page's table of files gets `data/weather/lasting_snow.ron`, where snow lies for weeks
+  on mountains and winter plains. A user page about the Earth may say that it is worked out from thirty years of measured air and rain.
