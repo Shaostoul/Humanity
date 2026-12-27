@@ -85,6 +85,8 @@ pub const PBR_PARTS: &[(&str, &str)] = &[
     ("83-open-sky.wgsl", include_str!(concat!(env!("HUMANITY_REPO_ROOT"), "/assets/shaders/pbr/83-open-sky.wgsl"))),
     // Wet ground, puddles and lying snow (2026-12-22, humanity_systems::ground_cover).
     ("84-ground-cover.wgsl", include_str!(concat!(env!("HUMANITY_REPO_ROOT"), "/assets/shaders/pbr/84-ground-cover.wgsl"))),
+    // Snow that lies for weeks (2026-12-26, engine/lasting_snow.rs).
+    ("84-lasting-snow.wgsl", include_str!(concat!(env!("HUMANITY_REPO_ROOT"), "/assets/shaders/pbr/84-lasting-snow.wgsl"))),
     // Room GI rung 1 (2026-09-27): the per-room probe sample frag_tail reads
     // behind HAS_ROOM_GI. SHARED TEXT: the probe update compute shader
     // compiles this same file (renderer::room_probes_gpu::UPDATE_SHADER).
@@ -641,6 +643,21 @@ impl ShaderLoader {
 
 #[cfg(test)]
 mod tests {
+    /// EVERY PART IS IN THE LIST: a new file that is not in it works in a checkout, which reads the folder, and is missing from a player's game.
+    #[test]
+    fn the_list_of_parts_is_the_folder() {
+        let folder = concat!(env!("HUMANITY_REPO_ROOT"), "/assets/shaders/pbr");
+        let mut there: Vec<String> = std::fs::read_dir(folder)
+            .expect("the folder is there")
+            .map(|e| e.expect("it reads").file_name().to_string_lossy().into_owned())
+            .filter(|n| n.ends_with(".wgsl"))
+            .collect();
+        there.sort();
+        let mut listed: Vec<&str> = super::PBR_PARTS.iter().map(|(n, _)| *n).collect();
+        listed.sort_unstable();
+        assert_eq!(there, listed);
+    }
+
     /// Parse + validate the embedded PBR shader headlessly (naga front-end,
     /// no GPU). Without this, a WGSL syntax/type error only surfaces at the
     /// first app launch, taking every material down with it. Added v0.763
