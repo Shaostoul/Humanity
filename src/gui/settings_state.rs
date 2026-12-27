@@ -285,7 +285,7 @@ pub struct SettingsState {
     pub picture_without_interface: bool,
     /// How leaves and grass take the light: a level id of data/lighting/leaves.ron (renderer/leaves.rs).
     pub leaf_light: String,
-    /// How finely the ship's big petals are drawn (2026-12-26, engine/big_leaves.rs `PETAL_LEVELS`).
+    /// How finely the ship's big petals are drawn (2026-12-26, renderer/big_leaves.rs `PETAL_LEVELS`).
     pub petal_layers: String,
     /// How the sea near the eye is drawn: a level id of data/water/clear_water.ron (renderer/clear_water.rs).
     pub clear_water: String,
@@ -624,7 +624,7 @@ impl Default for SettingsState {
             near_shade: crate::renderer::near_shade::DEFAULT_LEVEL.to_string(),
             surface_relief: crate::renderer::surface_relief::DEFAULT_LEVEL.to_string(),
             leaf_light: crate::renderer::leaves::DEFAULT_LEVEL.to_string(),
-            petal_layers: crate::engine::big_leaves::PETAL_LEVEL.to_string(),
+            petal_layers: crate::renderer::big_leaves::PETAL_LEVEL.to_string(),
             clear_water: crate::renderer::clear_water::DEFAULT_LEVEL.to_string(),
             screens_light: true,
             hdr_display: true,

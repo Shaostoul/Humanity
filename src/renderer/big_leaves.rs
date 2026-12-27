@@ -23,6 +23,11 @@ use super::hand_in::TakesWork;
 use super::shadow_transmit::{NOTHING_M, TRANSMIT_FORMAT};
 use super::{scene_target::SCENE_FORMAT, ship_shade, taa, Renderer};
 
+/// How finely the petals are drawn (Settings > Graphics, `petal_layers`): each level draws the layers of the one before it and more
+/// (leaf_wing.wgsl says which).
+pub const PETAL_LEVELS: [&str; 3] = ["simplified", "detailed", "full"];
+pub const PETAL_LEVEL: &str = "full";
+
 pub const BODY: &str = include_str!(concat!(env!("HUMANITY_REPO_ROOT"), "/assets/shaders/big_leaves.wgsl"));
 const WING: &str = include_str!(concat!(env!("HUMANITY_REPO_ROOT"), "/assets/shaders/leaf_wing.wgsl"));
 const BINDINGS: &str = include_str!(concat!(env!("HUMANITY_REPO_ROOT"), "/assets/shaders/pbr/00-bindings-vertex.wgsl"));

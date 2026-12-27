@@ -684,7 +684,7 @@ fn draw_petal_layers(ui: &mut egui::Ui, theme: &Theme, state: &mut GuiState, hin
     use crate::gui::widgets::Hint;
     ui.label(RichText::new(t("graphics.petal_layers")).color(theme.text_secondary()).strong());
     crate::gui::widgets::fitted_grid("petal_layers_levels", 2, ui).show(ui, |ui| {
-        for level in crate::engine::big_leaves::PETAL_LEVELS {
+        for level in crate::renderer::big_leaves::PETAL_LEVELS {
             let sel = state.prefs.settings.petal_layers == level;
             let name = t_dyn(&format!("graphics.petal_layers_choice.{level}"));
             if ui.selectable_label(sel, RichText::new(name).size(theme.font_size_small)).hint("graphics.petal_layers_level_hint").clicked() && !sel {

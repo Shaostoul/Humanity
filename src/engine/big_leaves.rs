@@ -15,6 +15,7 @@ use humanity_ship::leaves_and_armor::{LeavesAndArmor, ShipEdges, Stands};
 use crate::engine::state::EngineState;
 use crate::engine::big_leaves_fill::{fill, Stand};
 use crate::engine::ship_outside_fill;
+use crate::renderer::big_leaves::PETAL_LEVELS;
 use crate::renderer::ship_shade::ShipShadeAsk;
 
 #[derive(Default)]
@@ -30,11 +31,6 @@ pub(crate) struct State {
     // reuse: site: with reuse off they are made again every frame
     made: Option<ship_outside_fill::MadeFor>,
 }
-
-/// How finely the petals are drawn (Settings > Graphics, `petal_layers`): each level draws the layers of the one before it and more
-/// (leaf_wing.wgsl says which).
-pub(crate) const PETAL_LEVELS: [&str; 3] = ["simplified", "detailed", "full"];
-pub(crate) const PETAL_LEVEL: &str = "full";
 
 /// A level's number, the finest for a name that is none.
 pub(crate) fn petal_level(id: &str) -> u8 {
