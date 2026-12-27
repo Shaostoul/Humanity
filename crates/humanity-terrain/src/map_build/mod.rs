@@ -647,7 +647,7 @@ impl Builder<'_> {
                 }
                 Err(e) => {
                     st.walk_failures += 1;
-                    eprintln!("[map-build] tile {:?}: {e}; its sea is decided by its centre", tile);
+                    eprintln!("[map-build] tile {:?}: {e}; the tile is left open", tile);
                     sea_whole = self.is_sea(ras, centre)?;
                 }
             }
@@ -735,7 +735,8 @@ impl Builder<'_> {
     }
 
     /// One finest-level tile's chunks; none for an OPEN one: a corner of it has no heights, or it lies
-    /// past the border and the sea may reach it, or the border crosses it and the coast ends inside.
+    /// past the border and the sea may reach it, or the border crosses it and the coast ends inside, or
+    /// its coastline does not close (the coarse ground there, never a guess at what is sea).
     fn finest_tile(&self, ras: &mut Rasters, tile: &PatchId, area: &mut Area, st: &mut PackStats) -> Result<Vec<(ChunkKind, Vec<u8>)>, String> {
         let land = ras.land_lattice(tile)?;
         let (whole, some) = self.border.sides(tile);
@@ -743,9 +744,9 @@ impl Builder<'_> {
             st.open_tiles += 1;
             return Ok(Vec::new());
         }
-        let ended = st.open_coast_pieces;
+        let (ended, failed) = (st.open_coast_pieces, st.walk_failures);
         let water = self.tile_water(ras, tile, !some, st)?;
-        if !whole && st.open_coast_pieces > ended {
+        if (!whole && st.open_coast_pieces > ended) || st.walk_failures > failed {
             st.open_tiles += 1;
             return Ok(Vec::new());
         }

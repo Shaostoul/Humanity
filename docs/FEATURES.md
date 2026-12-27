@@ -4194,6 +4194,18 @@ Ladder: docs/design/maps-ladder.md rung 3 (next: 3D extrusion in-world).
 - Native: src/gui/pages/maps/planet_view.rs (map_regions/draw_planet_view; the parser, parse_region, is crates/humanity-terrain/src/osm_region.rs)
 - Generator: scripts/fetch-osm-region.mjs
 
+### All of Washington as Map Packs, and a Folder for More (2026-12-26)
+The 3D world's real ground, roads, houses, lakes and rivers for the whole state: 46 packs, 485 MB,
+built from OpenStreetMap, GEDTM30, WorldCover and ETOPO by `just map-packs --tiles washington`
+(`regions` in data/maps/places.ron names what can be built whole). Only the two packs around home
+ship; Settings > Data > Map packs > "Choose a folder with more map packs" (or `HUMANITY_MAP_PACKS`)
+adds the rest. A pack stays on disk and is read tile by tile near the camera. Where the packs end, or
+one has no data, the ground fades into the coarse ground. A river falls with its valley. A world whose
+ship stands between two stars opens none. The website has no 3D world, so nothing to mirror. Detail:
+docs/design/whole-earth-maps.md, "A whole state".
+- Native: src/engine/map_meshes.rs, src/gui/pages/settings/map_packs.rs, crates/humanity-terrain/src/map_pack.rs, map_ground.rs
+- Builder: crates/humanity-terrain/src/map_build/, examples/build_map_packs.rs; costs: examples/bench_map_patches.rs
+
 ### Map Packs Fetched When the Maps Page Needs Them (2026-12-09)
 The phone app's APK comes without the two map packs (82.6 MB of the v0.1589.0 APK's 189.1 MB; the
 next APK is about 106.5 MB; it was 125 MB in v0.1595.0), and the Planet view offers them: what it needs, the size, on the phone

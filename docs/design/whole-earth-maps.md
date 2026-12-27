@@ -1028,6 +1028,48 @@ section 14), rail beds (rail is not in the ways layer yet), and building parts w
   CONTAMINATED); the gpu.* columns, from timestamps, held steady through them. `--wait-builds` waits
   them out when the CPU side matters.
 
+### A whole state: Washington (2026-12-26)
+
+The operator: "We need to finish adding more roads/houses. At least fill out WA if possible." A step
+of rung 3 with the sources already on the data drive; nothing was downloaded.
+
+**What was built.** `just map-packs --tiles washington`: every pack the state's own OpenStreetMap
+border touches (`regions` in data/maps/places.ron), 46 of them, 485 MB together, the two home packs
+(83 MB) included. 2.77 million buildings and 236,000 km of roads and paths. The big packs are not in
+git: they lie in `E:\HumanityOS\map-packs`, and the game reads them from the folder chosen in
+Settings > Data (`map_packs_folder`) or named by `HUMANITY_MAP_PACKS`, beside data/maps/packs.
+
+**What it took.** Two threads below normal priority: 20 minutes for all of it, 10 to 50 s a pack, 1.5
+GB of memory. The coast, the water and the border are read once over the whole extract (20 s), the
+roads and buildings for six packs at a time (25 to 50 s).
+
+**What the game holds.** Measured with five packs (121 MB on disk; `bench_map_patches` with
+`HUMANITY_MAP_PACKS`): opened in 0.02 s, 2.3 MB in memory, and 25 MB with the shoreline of every one
+built, which takes 0.25 s a pack (0.63 s the slowest) and happens only near the camera. The whole state
+is not measured yet, and none of it has been looked at in the game yet.
+
+**The edges.** A level-12 tile is OPEN when it has no chunk: the height source does not cover it, or it
+lies past the border where the extract has no coast and ETOPO puts the ground under 1 m, or its
+coastline does not close. The pack's ground fades into the base ground over the two tiles beside an open
+one or beside a pack that is not installed (`map_ground::edge_weights`: weights at the tiles' corners,
+counted over all packs together, so both sides of a shared edge agree).
+
+**Mount Rainier.** The base ground (a 5.5 km grid) tops out at 3,110 m. The pack's ground reads
+4,379 m at the level drawn from about 100 km (level 9, 215 m between samples) and 4,410 m at the
+finest; the surveyed summit is 4,392 m. The edge between two packs runs 3 km east of the summit, so the
+mountain needs both f00-320201 and f00-210102.
+
+**Where OpenStreetMap lacks houses.** The builder writes `report/<pack>.csv`: for each area of about 14
+km, the ground ESA WorldCover sees built up beside the houses and roads OpenStreetMap has. In the middle
+Washington town there are about 890 houses to a built-up square kilometer. Thin (under half of that): the
+Tri-Cities, Spokane and Spokane Valley, Moses Lake, Everett, Snohomish and Lake Stevens, Vancouver's
+east, and the ground toward Oregon, Idaho and Canada, which the extract leaves out. Overture's buildings
+(ODbL, 2,545,042,161 of them in its release of 2026-12-16, 277.7 GB) would fill them: Washington's part is
+about 0.4 GB by its 109 bytes a building. Not fetched; the operator decides.
+
+**Known gaps.** A lake that lies in two packs has a median surface in each, so a small step at the seam is
+possible. Bridges are flagged in the packs and drawn as roads on the ground.
+
 ## 14. Questions only the operator can answer
 
 1. **Land heights: GEDTM30 or Copernicus GLO-30?** GEDTM30 is bare earth (the ground under the
