@@ -10,19 +10,20 @@
     walls: [
         (look: "painted_boards", colour: (142, 148, 146), weight: 5.0),
         (look: "painted_boards", colour: (196, 190, 174), weight: 4.0),
-        (look: "painted_boards", colour: (110, 120, 128), weight: 4.0),
+        (look: "painted_boards", colour: (116, 121, 122), weight: 4.0),
         (look: "painted_boards", colour: (134, 142, 120), weight: 3.0),
         (look: "painted_boards", colour: (222, 218, 206), weight: 3.0),
         (look: "painted_boards", colour: (128, 108, 88), weight: 2.5),
-        (look: "painted_boards", colour: (92, 112, 126), weight: 2.0),
+        (look: "painted_boards", colour: (98, 111, 120), weight: 1.5),
         (look: "painted_boards", colour: (118, 58, 48), weight: 1.0),
     ],
-    // Dark shingles, some greened by moss.
+    // Dark shingles of felt and stone grit, here and there split cedar.
     roofs: [
-        (look: "timber_shingles", colour: (70, 70, 72), weight: 5.0),
-        (look: "timber_shingles", colour: (92, 84, 76), weight: 4.0),
-        (look: "timber_shingles", colour: (78, 86, 74), weight: 2.0),
-        (look: "timber_shingles", colour: (108, 100, 94), weight: 2.0),
+        (look: "grit_shingles", colour: (70, 70, 72), weight: 5.0),
+        (look: "grit_shingles", colour: (92, 84, 76), weight: 4.0),
+        (look: "grit_shingles", colour: (76, 82, 74), weight: 2.0),
+        (look: "grit_shingles", colour: (104, 98, 94), weight: 2.0),
+        (look: "timber_shingles", colour: (112, 98, 82), weight: 1.0),
     ],
     // Frames, eaves and garage doors.
     trims: [
@@ -43,8 +44,9 @@
         (look: "painted_render", colour: (144, 112, 92), weight: 1.0),
     ],
     big_roofs: [
-        (look: "painted_render", colour: (128, 128, 126), weight: 2.0),
-        (look: "painted_render", colour: (178, 178, 174), weight: 1.0),
+        (look: "painted_render", colour: (92, 92, 91), weight: 3.0),
+        (look: "painted_render", colour: (68, 69, 71), weight: 2.0),
+        (look: "painted_render", colour: (140, 140, 136), weight: 1.0),
     ],
     // Which outlines are homes, square metres: smaller ones are sheds, larger ones shops and the like.
     home_m2: (35.0, 450.0),
@@ -71,12 +73,116 @@
     garage_from_m2: 120.0,
     garages: 0.7,
     garage_m: (4.9, 2.15),
-    // The share of windows lit at night, and how many of a home's are still seen from far away.
-    lit: 0.35,
+    // At night: the share of homes that are dark, the share of the others' windows that are lit (each home its own, between
+    // these two), and how many of a home's lit windows are still seen from far away.
+    dark_homes: 0.25,
+    lit: (0.15, 0.6),
     lit_far: 2,
-    // The colour of a lit window and how strong it is.
-    lit_colour: (255, 206, 138),
-    lit_strength: 1.6,
+    // What a lit window shows, how strong it is and how often: warm lamps, a lamp behind a curtain, white light in a kitchen, a
+    // television. Up to 16 kinds.
+    lights: [
+        (colour: (255, 206, 138), strength: 1.6, weight: 4.0),
+        (colour: (255, 182, 104), strength: 1.1, weight: 3.0),
+        (colour: (238, 160, 96), strength: 0.5, weight: 2.5),
+        (colour: (255, 236, 206), strength: 1.9, weight: 1.5),
+        (colour: (150, 182, 255), strength: 0.5, weight: 0.8),
+    ],
+    // A row of houses has a door every so many metres.
+    row_house_m: 6.5,
+    // What a home is trimmed with, seen from near: the share that have bars across their windows, a chimney, solar tiles on the
+    // slope that looks south, a lamp lit at the door, a porch over it; the vents on a roof; and how wide and deep a porch is.
+    trimmings: (
+        bars: 0.45,
+        chimneys: 0.45,
+        solar: 0.12,
+        vents: 3,
+        lamps: 0.6,
+        porches: 0.65,
+        porch_wide_m: (2.2, 4.4),
+        porch_deep_m: (1.4, 2.2),
+    ),
+    // What lies round it. The map knows no plots: a yard goes no farther than half way to the next building, and stops before
+    // streets and paths. Beds: the share of homes with shrubs before their front, and how wide a shrub is. Fenced: the share
+    // closed in at the back, by a hedge in this share of them, else by boards so high; how far out at the sides and behind.
+    yard: (
+        beds: 0.75,
+        shrub_m: (0.55, 1.1),
+        fenced: 0.6,
+        hedged: 0.25,
+        fence_m: 1.75,
+        side_m: (1.8, 4.5),
+        back_m: (6.0, 13.0),
+    ),
+    // What the streets have near you: curbs, so wide and so high; footpaths that stand so far out of the ground; painted lines, so
+    // wide; and a lamp every so many metres where somebody lives or works, so high on small streets and on large ones, its arm
+    // so long. `lamp_light` is a row of data/lighting/light_types.ron, `lamp_glow` how its lit side looks.
+    streets: (
+        curb_m: (0.16, 0.13),
+        path_up_m: 0.06,
+        line_m: 0.11,
+        lamp_every_m: 38.0,
+        lamp_high_m: (6.2, 8.5),
+        lamp_arm_m: 1.7,
+        lamp_light: "street_lamp",
+        lamp_glow: (colour: (255, 214, 160), strength: 6.0, weight: 1.0),
+    ),
+    // And what all that is made of.
+    parts: {
+        Base: [
+            (look: "poured_concrete", colour: (158, 156, 150), weight: 3.0),
+            (look: "poured_concrete", colour: (138, 134, 128), weight: 1.0),
+        ],
+        Drive: [
+            (look: "poured_concrete", colour: (150, 148, 142), weight: 3.0),
+            (look: "poured_concrete", colour: (132, 130, 126), weight: 2.0),
+            (look: "street_road", colour: (74, 74, 75), weight: 2.0),
+        ],
+        Metal: [
+            (look: "steel_panel", colour: (150, 152, 152), weight: 2.0),
+            (look: "steel_panel", colour: (92, 94, 96), weight: 1.0),
+        ],
+        Brick: [
+            (look: "brick_slips", colour: (134, 74, 58), weight: 3.0),
+            (look: "brick_slips", colour: (120, 104, 92), weight: 1.0),
+        ],
+        Solar: [
+            (look: "solar_tiles", colour: (24, 30, 44), weight: 1.0),
+        ],
+        Fence: [
+            (look: "weathered_fence", colour: (136, 128, 116), weight: 3.0),
+            (look: "fence_boards", colour: (152, 112, 76), weight: 2.0),
+        ],
+        Hedge: [
+            (look: "clipped_hedge", colour: (52, 74, 36), weight: 2.0),
+            (look: "clipped_hedge", colour: (64, 84, 40), weight: 1.0),
+        ],
+        // Rhododendron, salal, sword fern, and one that has turned.
+        Shrub: [
+            (look: "clipped_hedge", colour: (46, 70, 38), weight: 3.0),
+            (look: "clipped_hedge", colour: (74, 96, 44), weight: 3.0),
+            (look: "clipped_hedge", colour: (92, 104, 62), weight: 1.5),
+            (look: "clipped_hedge", colour: (112, 66, 48), weight: 0.6),
+        ],
+        Soil: [
+            (look: "bed_soil", colour: (66, 48, 36), weight: 1.0),
+        ],
+        // The streets' own: the first colour of each is the one that counts.
+        Curb: [
+            (look: "poured_concrete", colour: (152, 150, 144), weight: 1.0),
+        ],
+        Path: [
+            (look: "poured_concrete", colour: (140, 138, 132), weight: 1.0),
+        ],
+        White: [
+            (look: "marking_white", colour: (206, 206, 200), weight: 1.0),
+        ],
+        Yellow: [
+            (look: "marking_white", colour: (206, 160, 52), weight: 1.0),
+        ],
+        Pole: [
+            (look: "steel_panel", colour: (98, 102, 102), weight: 1.0),
+        ],
+    },
     // Shops and the like: how high a storey is, and their windows.
     big_storey_m: 4.2,
     big_bay_m: 5.0,

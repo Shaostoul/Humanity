@@ -729,7 +729,7 @@ impl ClassBuf {
 /// duplicate points first. Returns the resampled points in order; the
 /// endpoints are preserved exactly.
 #[cfg(feature = "native")]
-fn resample_polyline(points: &[(f32, f32)], max_seg_m: f32) -> Vec<(f32, f32)> {
+pub(crate) fn resample_polyline(points: &[(f32, f32)], max_seg_m: f32) -> Vec<(f32, f32)> {
     let mut clean: Vec<(f32, f32)> = Vec::with_capacity(points.len());
     for &p in points {
         if !p.0.is_finite() || !p.1.is_finite() {
@@ -777,7 +777,7 @@ fn left_normal(a: (f32, f32), b: (f32, f32)) -> Option<(f32, f32)> {
 /// so that offsetting by `dir * half_width` keeps the ribbon's constant width
 /// through the corner. Spikes at hairpins are clamped (a 4x miter limit).
 #[cfg(feature = "native")]
-fn miter_left(points: &[(f32, f32)], k: usize) -> (f32, f32) {
+pub(crate) fn miter_left(points: &[(f32, f32)], k: usize) -> (f32, f32) {
     let prev = if k > 0 { left_normal(points[k - 1], points[k]) } else { None };
     let next = if k + 1 < points.len() { left_normal(points[k], points[k + 1]) } else { None };
     match (prev, next) {

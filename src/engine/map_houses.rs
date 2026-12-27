@@ -1,11 +1,12 @@
 //! THE MAP'S HOUSES, DRAWN (2026-12-26, docs/design/whole-earth-maps.md, "Rung 8 in detail"). The generator is
-//! `humanity_terrain::houses`; here its two layers go on the graphics card.
+//! `humanity_terrain::houses`; here its three layers go on the graphics card.
 //!
 //! The FAR layer (walls, roofs, a few lit windows) is part of its district and stands as long as that does (`map_meshes`). The
-//! NEAR one (windows, doors, eaves) stands on the depth-14 triangles within `NEAR_M`, each made on a worker, one at a time.
+//! NEAR one (windows, doors, porches, drives, fences) and the CLOSE one (window bars, sills, vents, shrubs) stand on the small
+//! triangles round you (`RINGS`), each made on a worker, one at a time.
 //!
-//! A colour is one material, shared by every house. The windows that are lit have one of their own, whose light comes on as
-//! the sun goes down where you are (`dusk`).
+//! A colour is one material, shared by every house. Each light a window may show has one of its own, which comes on as the sun
+//! goes down where you are (`dusk`).
 
 use std::collections::{BTreeMap, BTreeSet};
 use std::sync::mpsc::{Receiver, TryRecvError};
@@ -13,8 +14,8 @@ use std::sync::Arc;
 
 use glam::{DQuat, DVec3};
 use humanity_ship::ship_looks::ShipLooks;
-use humanity_terrain::house_mesh::{self, HouseMesh, Which};
-use humanity_terrain::houses::{Style, Wears, STYLES_DIR};
+use humanity_terrain::house_mesh::{self, HouseMesh, Layer, Which};
+use humanity_terrain::houses::{Light, Part, Style, Wears, STYLES_DIR};
 use humanity_terrain::map_tiles::{ancestor_at, tile_containing_dir};
 use humanity_terrain::osm_region::{self, MeshGround};
 use humanity_terrain::planet::PlanetDef;
@@ -22,18 +23,36 @@ use humanity_terrain::planet_chunks::PatchId;
 use humanity_terrain::planet_heightmap::PlanetHeightmap;
 
 use crate::engine::map_meshes::{centre, district_distance_m, DistrictGround};
+use crate::renderer::light::{light_type, RoomLight};
 use crate::renderer::mesh::Mesh;
 use crate::renderer::{RenderObject, Renderer};
 use humanity_terrain::map_ground::MapSet;
 
-/// The triangles the near layer stands on: sides of about 430 m.
-const NEAR_LEVEL: u8 = 14;
-/// How near a triangle's middle is to you for its houses to have their near layer, and how far you go before it is given back,
-/// metres.
-const NEAR_M: f64 = 600.0;
-const KEEP_NEAR_M: f64 = 900.0;
+/// A layer that stands only round you.
+struct Ring {
+    which: Which,
+    /// How far down the planet's triangles are split that it stands on.
+    level: u8,
+    /// How near a triangle's middle is to you for its houses to have it, and how far you go before it is given back, metres.
+    near_m: f64,
+    keep_m: f64,
+}
+
+/// The near layer on triangles with sides of about 430 m, the close one on sides of about 110.
+const RINGS: [Ring; 2] =
+    [Ring { which: Which::Near, level: 14, near_m: 600.0, keep_m: 900.0 }, Ring { which: Which::Close, level: 16, near_m: 170.0, keep_m: 260.0 }];
+
+fn ring_of(id: &PatchId) -> &'static Ring {
+    RINGS.iter().find(|r| r.level == id.depth).unwrap_or(&RINGS[0])
+}
 /// A window by day and by night with no light behind it.
 const PANE: ([f32; 4], f32, f32, f32) = ([0.055, 0.075, 0.095, 1.0], 0.0, 0.12, 0.0); // theme-exempt: world material, not UI
+/// How near you a street lamp lights its street, and how many of them do, the nearest: past that you see it burn, no more.
+const LAMPS_M: f32 = 260.0;
+const LAMPS_MOST: usize = 48;
+/// How far the streets and what lies on them are lifted for each metre you are over the ground, from how high, and at most:
+/// seen from higher up the ground is drawn in larger triangles, which came through them in tatters.
+const LIFT: (f64, f64, f64) = (0.004, 3.0, 1.2);
 /// How high the sun stands (as the sine of its height) when the windows begin to be lit, and when all are.
 const DUSK: (f32, f32) = (0.04, -0.06);
 
@@ -43,14 +62,16 @@ pub(crate) type Meshes = BTreeMap<Wears, HouseMesh>;
 struct Tile {
     id: PatchId,
     anchor: DVec3,
-    /// (mesh, material).
-    meshes: Vec<(usize, usize)>,
+    /// (mesh, material, whether it lies on the streets).
+    meshes: Vec<(usize, usize, bool)>,
+    /// Where its street lamps shine from, offsets from the anchor.
+    lamps: Vec<glam::Vec3>,
 }
 
-/// A triangle whose near layer is being made: its anchor and its meshes, when they come.
+/// A triangle whose layer is being made: its anchor and its meshes, when they come.
 struct Coming {
     id: PatchId,
-    from: Receiver<(DVec3, Meshes)>,
+    from: Receiver<(DVec3, Layer)>,
 }
 
 /// The houses' state (`MapMeshState::houses`).
@@ -61,13 +82,15 @@ pub(crate) struct Houses {
     style: Option<Option<(Arc<Style>, ShipLooks)>>,
     /// A material a colour. They stay: the renderer only appends.
     materials: BTreeMap<Wears, usize>,
-    /// reuse: site: the near layers that stand; with the switch off each triangle's is made again when it has stood a round.
+    /// reuse: site: the near and close layers that stand; with the switch off each triangle's is made again when it has stood a round.
     tiles: Vec<Tile>,
     coming: Option<Coming>,
-    /// How strongly the lit windows were last told to shine.
-    shining: Option<f32>,
+    /// How strongly the lit windows were last told to shine, and how many lights were told.
+    shining: Option<(f32, usize)>,
     /// What stands is to be made again.
     stale: bool,
+    /// The street lamps round you that light it now, in render space.
+    lamps: Vec<RoomLight>,
 }
 
 /// How strongly windows shine with the sun `mu` up (the sine of its height): 0 by day, 1 by night.
@@ -119,12 +142,42 @@ impl Houses {
     fn light(&mut self, r: &mut Renderer, mu: f32) {
         let Some(style) = self.style() else { return };
         let on = (dusk(mu) * 32.0).round() / 32.0;
-        let Some(m) = self.materials.get(&Wears::Lit).copied().filter(|_| self.shining != Some(on)) else { return };
-        self.shining = Some(on);
-        let c = style.lit_colour;
-        let lit = [c.0, c.1, c.2].map(|v| humanity_core::run_materials::srgb_to_linear(v));
-        let mix = |i: usize| PANE.0[i] + (lit[i] - PANE.0[i]) * on;
-        r.update_material_full(m, [mix(0), mix(1), mix(2), 1.0], PANE.1, PANE.2, PANE.3, style.lit_strength * on);
+        // A light whose material is new has not been told yet, however little the sun moved.
+        let of = |wears: Wears, l: &Light| Some((l.clone(), *self.materials.get(&wears)?));
+        let windows = style.lights.iter().enumerate().filter_map(|(i, l)| of(Wears::Lit(i as u8), l));
+        let lights: Vec<(Light, usize)> = windows.chain(of(Wears::StreetLamp, &style.streets.lamp_glow)).collect();
+        if self.shining == Some((on, lights.len())) {
+            return;
+        }
+        self.shining = Some((on, lights.len()));
+        for (light, m) in lights {
+            let c = light.colour;
+            let lit = [c.0, c.1, c.2].map(|v| humanity_core::run_materials::srgb_to_linear(v));
+            let mix = |i: usize| PANE.0[i] + (lit[i] - PANE.0[i]) * on;
+            r.update_material_full(m, [mix(0), mix(1), mix(2), 1.0], PANE.1, PANE.2, PANE.3, light.strength * on);
+        }
+    }
+}
+
+impl Houses {
+    /// The nearest street lamps, lit as the windows are: with the sun `sun_up`.
+    fn street_lamps(&mut self, v: &View, sun_up: f32) {
+        self.lamps.clear();
+        let on = dusk(sun_up);
+        let Some(t) = self.style().filter(|_| on > 0.0).and_then(|s| light_type(&s.streets.lamp_light)) else { return };
+        let eye = (v.render_off + v.rot * v.cam_local).as_vec3();
+        let at = |t: &Tile, p: glam::Vec3| (v.render_off + v.rot * (t.anchor + p.as_dvec3())).as_vec3();
+        let all = self.tiles.iter().flat_map(|t| t.lamps.iter().map(move |p| at(t, *p)));
+        let mut near: Vec<(f32, glam::Vec3)> = all.map(|p| ((p - eye).length(), p)).filter(|l| l.0 < LAMPS_M).collect();
+        near.sort_by(|a, b| a.0.total_cmp(&b.0));
+        near.truncate(LAMPS_MOST);
+        let color = [t.color.0, t.color.1, t.color.2];
+        self.lamps = near.iter().map(|l| RoomLight::point(l.1, color, t.intensity(t.lumens, color) * on, t.range)).collect();
+    }
+
+    /// Those lamps, once a frame: none where no map is drawn.
+    pub(crate) fn take_lamps(&mut self) -> Vec<RoomLight> {
+        std::mem::take(&mut self.lamps)
     }
 }
 
@@ -141,7 +194,7 @@ pub(crate) fn painted(r: &mut Renderer, looks: &ShipLooks, look: &str, colour: (
 /// meshes are offsets from (`osm_region::RegionMeshes`).
 pub(crate) fn far(region: &mut osm_region::OsmRegion, g: &MeshGround, style: Option<&Style>) -> Meshes {
     let Some(style) = style else { return Meshes::new() };
-    let made = house_mesh::mesh(region, g, style, Which::Far, anchor_of(region, g));
+    let made = house_mesh::mesh(region, g, style, Which::Far, None, anchor_of(region, g)).meshes;
     region.buildings.retain(|b| !house_mesh::is_house(b));
     made
 }
@@ -152,19 +205,34 @@ fn anchor_of(region: &osm_region::OsmRegion, g: &MeshGround) -> DVec3 {
     d * (g.elev)(d)
 }
 
-/// The near layer of the houses filed in the triangle `id` (a worker's job).
-fn near(def: &PlanetDef, hm: &PlanetHeightmap, set: &MapSet, style: &Style, id: PatchId) -> (DVec3, Meshes) {
+/// The layer of the houses filed in the triangle `id` that stands on triangles of its size (a worker's job).
+fn near(def: &PlanetDef, hm: &PlanetHeightmap, set: &MapSet, style: &Style, id: PatchId) -> (DVec3, Layer) {
     let ground = DistrictGround::new(def, hm, set);
     let (elev, natural) = (|d: DVec3| ground.elev(d), |d: DVec3| ground.natural(d));
     let g = MeshGround { elev: &elev, natural: &natural, beds: humanity_terrain::map_ground::beds_enabled() };
     let (lat, lon) = osm_region::dir_to_latlon_f64(centre(&id));
-    let tile = ancestor_at(id, set.levels.finest()).unwrap_or(id);
-    let Some(pack) = set.pack_with(&tile) else { return (DVec3::ZERO, Meshes::new()) };
-    let mut region = osm_region::region_from_pack(pack, &[tile], "", lat, lon, 1_000.0, 1_000.0, &|_| None);
-    let all = std::mem::take(&mut region.buildings);
-    region.buildings = all.into_iter().filter(|b| house_mesh::filed_in(&region, b, id.depth) == Some(id)).collect();
+    let mut region = osm_region::OsmRegion { name: String::new(), origin_lat: lat, origin_lon: lon, half_east_m: 1_000.0, half_north_m: 1_000.0, roads: Vec::new(), buildings: Vec::new(), water: Vec::new() };
+    for tile in tiles_round(&id, set.levels.finest(), def.radius) {
+        let Some(pack) = set.pack_with(&tile) else { continue };
+        let part = osm_region::region_from_pack(pack, &[tile], "", lat, lon, 1_000.0, 1_000.0, &|_| None);
+        region.roads.extend(part.roads);
+        region.buildings.extend(part.buildings);
+    }
     let anchor = anchor_of(&region, &g);
-    (anchor, house_mesh::mesh(&region, &g, style, Which::Near, anchor))
+    (anchor, house_mesh::mesh(&region, &g, style, ring_of(&id).which, Some(id), anchor))
+}
+
+/// The map's tiles that hold what stands in the triangle `id` and round it: a house looks at its street and keeps clear of its
+/// neighbours, which may be filed next door.
+fn tiles_round(id: &PatchId, level: u8, radius: f64) -> BTreeSet<PatchId> {
+    let up = centre(id);
+    let east = DVec3::Y.cross(up).normalize_or(DVec3::X);
+    let north = up.cross(east);
+    // From its middle to a corner, and past that as far as a street is looked for.
+    let far = (0.62 * humanity_terrain::planet_chunks::patch_edge_arc_m(id.depth, radius) + f64::from(house_mesh::STREETS_M)) / radius;
+    let ways = (0..8).map(|k| f64::from(k) * std::f64::consts::FRAC_PI_4).map(|a| east * a.cos() + north * a.sin());
+    let round = ways.map(|w| (up + w * far).normalize());
+    std::iter::once(up).chain(round).map(|d| tile_containing_dir(d, level)).chain(ancestor_at(*id, level)).collect()
 }
 
 /// Where the camera is and how the planet is drawn this frame.
@@ -173,9 +241,18 @@ pub(crate) struct View {
     pub render_off: DVec3,
     pub rot: DQuat,
     pub rotation: glam::Quat,
+    /// How high you are over the ground, metres.
+    pub over_m: f64,
 }
 
-/// Once a frame: the near layer follows you, and the windows the sun.
+impl View {
+    /// How far the streets are lifted this frame, metres.
+    pub(crate) fn street_lift(&self) -> f64 {
+        ((self.over_m - LIFT.1) * LIFT.0).clamp(0.0, LIFT.2)
+    }
+}
+
+/// Once a frame: the near and close layers follow you, and the windows the sun.
 pub(crate) fn tick(
     h: &mut Houses,
     free: &mut Vec<usize>,
@@ -187,20 +264,22 @@ pub(crate) fn tick(
     let up = v.cam_local.normalize_or_zero();
     let sun_up = (v.rot * up).as_vec3().dot(r.true_sun);
     h.light(r, sun_up);
+    h.street_lamps(v, sun_up);
     // What is ready stands.
     match h.coming.as_ref().map(|c| c.from.try_recv()) {
         Some(Ok((anchor, made))) => {
             let id = h.coming.take().map(|c| c.id).unwrap_or(PatchId { face: 0, depth: 0, path: 0 });
-            let meshes = made.iter().map(|(wears, m)| (stand(r, free, m), h.material(r, *wears))).collect();
+            let on_street = |w: &Wears| matches!(w, Wears::Part(Part::Curb | Part::Path | Part::White | Part::Yellow | Part::Drive, _));
+            let meshes = made.meshes.iter().map(|(wears, m)| (stand(r, free, m), h.material(r, *wears), on_street(wears))).collect();
             // One that stood already is made again (the reuse switch).
             take_down(h, r, free, |t| t.id == id);
-            h.tiles.push(Tile { id, anchor, meshes });
+            h.tiles.push(Tile { id, anchor, meshes, lamps: made.lamps });
         }
         Some(Err(TryRecvError::Disconnected)) => h.coming = None,
         _ => {}
     }
     let stale = std::mem::take(&mut h.stale);
-    take_down(h, r, free, |t| stale || district_distance_m(&t.id, v.cam_local, def.radius) > KEEP_NEAR_M);
+    take_down(h, r, free, |t| stale || district_distance_m(&t.id, v.cam_local, def.radius) > ring_of(&t.id).keep_m);
     if h.coming.is_none() && up != DVec3::ZERO {
         if let Some((style, id)) = h.style().zip(next(h, up, v.cam_local, def.radius)) {
             let (tx, rx) = std::sync::mpsc::channel();
@@ -212,26 +291,34 @@ pub(crate) fn tick(
         }
     }
     for t in &h.tiles {
-        let position = (v.render_off + v.rot * t.anchor).as_vec3();
-        let object = |&(mesh, material): &(usize, usize)| RenderObject { position, rotation: v.rotation, scale: glam::Vec3::ONE, mesh, material, fade: 0.0 };
+        let at = v.render_off + v.rot * t.anchor;
+        let lifted = at + v.rot * up * v.street_lift();
+        let object = |&(mesh, material, on_street): &(usize, usize, bool)| {
+            let position = if on_street { lifted } else { at }.as_vec3();
+            RenderObject { position, rotation: v.rotation, scale: glam::Vec3::ONE, mesh, material, fade: 0.0 }
+        };
         out.extend(t.meshes.iter().map(object));
     }
 }
 
-/// The nearest triangle in reach with no near layer yet; with the reuse switch off, the one that has stood the longest.
+/// The nearest triangle in reach whose layer does not stand yet, the near layer's before the close one's; with the reuse switch
+/// off, the one that has stood the longest.
 fn next(h: &Houses, up: DVec3, cam: DVec3, radius: f64) -> Option<PatchId> {
     let east = DVec3::Y.cross(up).normalize_or_zero();
     let north = up.cross(east);
-    let mut found = BTreeSet::new();
-    for i in -6..=6 {
-        for k in -6..=6 {
-            let d = up + (east * f64::from(i) + north * f64::from(k)) * (NEAR_M / 6.0 / radius);
-            found.insert(tile_containing_dir(d.normalize(), NEAR_LEVEL));
-        }
-    }
     let off = |t: &PatchId| district_distance_m(t, cam, radius);
-    let bare = found.into_iter().filter(|t| off(t) <= NEAR_M && !h.tiles.iter().any(|s| s.id == *t));
-    let nearest = bare.min_by(|a, b| off(a).total_cmp(&off(b)));
+    let bare = |ring: &Ring| {
+        let mut found = BTreeSet::new();
+        for i in -6..=6 {
+            for k in -6..=6 {
+                let d = up + (east * f64::from(i) + north * f64::from(k)) * (ring.near_m / 6.0 / radius);
+                found.insert(tile_containing_dir(d.normalize(), ring.level));
+            }
+        }
+        let bare = found.into_iter().filter(|t| off(t) <= ring.near_m && !h.tiles.iter().any(|s| s.id == *t));
+        bare.min_by(|a, b| off(a).total_cmp(&off(b)))
+    };
+    let nearest = RINGS.iter().find_map(bare);
     let again = || h.tiles.first().filter(|_| !humanity_core::reuse::enabled()).map(|t| t.id);
     nearest.or_else(again)
 }
@@ -252,7 +339,7 @@ fn take_down(h: &mut Houses, r: &mut Renderer, free: &mut Vec<usize>, which: imp
     let (gone, stay) = std::mem::take(&mut h.tiles).into_iter().partition(|t| which(t));
     h.tiles = stay;
     let gone: Vec<Tile> = gone;
-    for (mesh, _) in gone.into_iter().flat_map(|t| t.meshes) {
+    for (mesh, ..) in gone.into_iter().flat_map(|t| t.meshes) {
         r.replace_mesh(mesh, Mesh::placeholder(&r.device));
         free.push(mesh);
     }

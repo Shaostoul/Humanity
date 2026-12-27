@@ -167,6 +167,11 @@ pub(crate) fn drawn_names(mm: &MapMeshState, cam_local: DVec3) -> Vec<String> {
 }
 
 impl MapMeshState {
+    /// The street lamps round you that light it now, in render space.
+    pub(crate) fn take_lamps(&mut self) -> Vec<crate::renderer::light::RoomLight> {
+        self.houses.take_lamps()
+    }
+
     /// A file of data/buildings was saved: read it again and build the houses anew.
     pub(crate) fn reread_houses(&mut self) {
         self.houses.reread();
@@ -197,7 +202,7 @@ impl MapMeshState {
                 m([0.55, 0.55, 0.58, 1.0], 0.0, 0.75, 2.0),
                 m([0.40, 0.48, 0.55, 1.0], 0.6, 0.25, 1.0),
                 m([0.16, 0.16, 0.17, 1.0], 0.0, 0.95, 2.0),
-                m([0.45, 0.44, 0.41, 1.0], 0.0, 0.9, 2.0),
+                m([0.26, 0.255, 0.235, 1.0], 0.0, 0.9, 2.0),
                 lakes,
             ]
         })
@@ -366,6 +371,8 @@ pub(crate) fn tick(
     }
 
     // 3d. Draw the districts in range: one RenderObject per class mesh.
+    let ground_r = set.raw_land_m(cam_dir).map_or(def.radius, |l| sea_r_of(def) + l.0);
+    let view = map_houses::View { cam_local, render_off, rot: rot_d, rotation, over_m: cam_local.length() - ground_r };
     for d in &mm.districts {
         if district_distance_m(&d.id, cam_local, def.radius) > DRAW_RANGE_M {
             continue;
@@ -374,7 +381,9 @@ pub(crate) fn tick(
         let (over, ground) = (cam_local.length() - d.lake_r.unwrap_or(0.0), district_distance_m(&d.id, cam_dir * def.radius, def.radius));
         renderer.clear_water.lake_near |= d.lake_r.is_some() && over < crate::renderer::clear_water::HIGHEST_M && ground < crate::renderer::clear_water::HIGHEST_M;
         let pos = render_off + rot_d * d.anchor_local;
+        let on_street = pos + rot_d * cam_dir * view.street_lift();
         for &(mi, mat) in &d.meshes {
+            let pos = if mat == mats[3] || mat == mats[4] { on_street } else { pos };
             let list = if mat == mats[5] { &mut *celestial_transparent } else { &mut *celestial_objects };
             list.push(crate::renderer::RenderObject {
                 position: glam::Vec3::new(pos.x as f32, pos.y as f32, pos.z as f32),
@@ -387,12 +396,15 @@ pub(crate) fn tick(
         }
     }
     // 3e. The windows, doors and eaves of the houses round you.
-    let view = map_houses::View { cam_local, render_off, rot: rot_d, rotation };
     map_houses::tick(&mut mm.houses, &mut mm.free_meshes, (def, hm, &set), renderer, celestial_objects, &view);
     // 3f. The landmarks.
-    let sea_r = def.radius * humanity_terrain::planet_surface::displaced_radius_f64_true(def, def.sea_level.clamp(0.0, 1.0) as f64);
-    landmarks::tick(&mut mm.landmarks, &mut mm.free_meshes, sea_r, renderer, celestial_objects, &view);
+    landmarks::tick(&mut mm.landmarks, &mut mm.free_meshes, sea_r_of(def), renderer, celestial_objects, &view);
     published
+}
+
+/// How far a planet's sea lies from its centre, metres.
+fn sea_r_of(def: &humanity_terrain::planet::PlanetDef) -> f64 {
+    def.radius * humanity_terrain::planet_surface::displaced_radius_f64_true(def, def.sea_level.clamp(0.0, 1.0) as f64)
 }
 
 /// One district's OSM geometry on the drawn ground (a worker's job): its level-12 tiles' features

@@ -11,7 +11,7 @@ fn id(n: u64) -> PatchId {
 }
 
 fn house(ring: &[(f32, f32)], n: u64, style: &Style) -> House {
-    build(&Outline { id: id(n), ring, height_m: 0.0, levels: 0, foot_m: 0.4 }, style).expect("a house")
+    build(&Outline::plain(id(n), ring), style).expect("a house")
 }
 
 const PLAIN: [(f32, f32); 4] = [(3.0, 2.0), (15.0, 2.0), (15.0, 10.0), (3.0, 10.0)];
@@ -88,9 +88,9 @@ fn walls_windows_and_doors_look_out() {
     let style = style();
     for (ring, n) in [(&PLAIN[..], 1), (&ELL[..], 2), (&TEE[..], 3), (&TEE[..], 4)] {
         let ring = turned(ring, n as f32 * 31.0);
-        let h = build(&Outline { id: id(n), ring: &ring, height_m: 0.0, levels: 1, foot_m: 0.4 }, &style).unwrap();
-        // Its walls and what is in them, without the gables over them and the edges of its roof.
-        let low = |f: &&Face| !f.is_triangle() && !matches!(f.wears, Wears::Roof(_) | Wears::Trim(_));
+        let h = build(&Outline { levels: 1, ..Outline::plain(id(n), &ring) }, &style).unwrap();
+        // Its walls and what is in them, without the gables over them, the edges of its roof and what it is trimmed with.
+        let low = |f: &&Face| !f.is_triangle() && !matches!(f.wears, Wears::Roof(_) | Wears::Trim(_) | Wears::Part(..));
         let (mut walls, mut doors, mut panes) = (0, 0, 0);
         for f in h.far.iter().chain(&h.near).filter(low) {
             let middle = (f.corners[0] + f.corners[2]).truncate() * 0.5 + h.corner;
@@ -100,7 +100,7 @@ fn walls_windows_and_doors_look_out() {
             match f.wears {
                 Wears::Wall(_) => walls += 1,
                 Wears::Door(_) => doors += 1,
-                Wears::Pane | Wears::Lit => panes += 1,
+                Wears::Pane | Wears::Lit(_) => panes += 1,
                 _ => {}
             }
         }
@@ -115,7 +115,7 @@ fn windows_keep_clear_of_each_other() {
     let style = style();
     for n in 0..60 {
         let h = house(&ELL, n, &style);
-        let holes: Vec<&Face> = h.far.iter().chain(&h.near).filter(|f| matches!(f.wears, Wears::Pane | Wears::Lit | Wears::Door(_))).collect();
+        let holes: Vec<&Face> = h.far.iter().chain(&h.near).filter(|f| matches!(f.wears, Wears::Pane | Wears::Lit(_) | Wears::Door(_))).collect();
         for (i, a) in holes.iter().enumerate() {
             for b in &holes[i + 1..] {
                 let same_wall = a.normal().dot(b.normal()) > 0.99 && (a.corners[0] - b.corners[0]).dot(a.normal()).abs() < 0.01;
@@ -178,7 +178,7 @@ fn a_house_is_the_same_every_time_and_its_neighbours_differ() {
         walls.insert(h.far[0].wears);
         two += u32::from(h.far[0].corners[2].z > 4.0);
         hipped += u32::from(!h.far.iter().any(|f| f.is_triangle() && matches!(f.wears, Wears::Wall(_))));
-        assert!(h.far.iter().filter(|f| f.wears == Wears::Lit).count() <= usize::from(style.lit_far));
+        assert!(h.far.iter().filter(|f| matches!(f.wears, Wears::Lit(_))).count() <= usize::from(style.lit_far));
     }
     assert_eq!(walls.len(), style.walls.len(), "every colour is dealt");
     assert!((120..240).contains(&two) && (45..125).contains(&hipped), "{two} of 400 have a second storey, {hipped} a hipped roof");
@@ -192,11 +192,11 @@ fn shops_and_sheds() {
     assert!(shop.far.iter().all(|f| matches!(f.wears, Wears::BigWall(_) | Wears::BigRoof(_))));
     assert!(shop.far.iter().filter(|f| matches!(f.wears, Wears::BigRoof(_))).all(|f| f.normal().z > 0.999));
     let shed = house(&[(0.0, 0.0), (4.0, 0.0), (4.0, 3.0), (0.0, 3.0)], 1, &style);
-    assert!(!shed.far.iter().chain(&shed.near).any(|f| matches!(f.wears, Wears::Pane | Wears::Lit)));
+    assert!(!shed.far.iter().chain(&shed.near).any(|f| matches!(f.wears, Wears::Pane | Wears::Lit(_))));
     assert_eq!(shed.near.iter().filter(|f| matches!(f.wears, Wears::Door(_))).count(), 1);
     let none: [&[(f32, f32)]; 3] = [&[], &[(0.0, 0.0), (5.0, 0.0)], &[(0.0, 0.0), (5.0, 0.0), (10.0, 0.0), (2.0, 0.01)]];
     for ring in none {
-        assert!(build(&Outline { id: id(1), ring, height_m: 0.0, levels: 0, foot_m: 0.4 }, &style).is_none(), "{ring:?}");
+        assert!(build(&Outline::plain(id(1), ring), &style).is_none(), "{ring:?}");
     }
 }
 
@@ -204,7 +204,7 @@ fn shops_and_sheds() {
 #[test]
 fn the_maps_own_height_is_kept() {
     let style = style();
-    let eaves = |height_m: f32, levels: u8| build(&Outline { id: id(2), ring: &PLAIN, height_m, levels, foot_m: 0.4 }, &style).unwrap().far[0].corners[2].z;
+    let eaves = |height_m: f32, levels: u8| build(&Outline { height_m, levels, ..Outline::plain(id(2), &PLAIN) }, &style).unwrap().far[0].corners[2].z;
     assert!((eaves(0.0, 3) - (3.0 * style.storey_m + FLOOR_UP_M)).abs() < 1e-3);
     assert!((eaves(6.6, 0) - (2.0 * style.storey_m + FLOOR_UP_M)).abs() < 1e-3);
 }

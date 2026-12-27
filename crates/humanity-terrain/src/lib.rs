@@ -61,9 +61,19 @@ pub mod osm_region;
 /// Houses from their footprints (whole-Earth maps rung 8): walls, pitched roofs, windows and doors as a region's data file
 /// (`data/buildings/`) says, dealt by chance from where a house stands. Relay-safe.
 pub mod houses;
+/// What a house is trimmed with, which roofs its plan has, and what lies round it.
+mod house_details;
+mod house_roofs;
+mod house_yards;
 /// Those houses on the planet's ground, a mesh a colour.
 #[cfg(feature = "native")]
 pub mod house_mesh;
+/// The curbs, lines, crossings, footpaths and lamps of the map's streets.
+#[cfg(feature = "native")]
+mod street_details;
+/// Shrubs, ferns, tufts of grass and stones, and what lies on a town hall's green.
+#[cfg(feature = "native")]
+pub mod shrubs;
 /// Landmarks as data (`data/landmarks`): first a kit for bridges on piers, trusses and pontoons.
 #[cfg(feature = "native")]
 pub mod landmarks;
