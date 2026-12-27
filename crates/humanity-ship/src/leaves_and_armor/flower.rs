@@ -1,7 +1,7 @@
 //! `data/ship/flower.ron`: the big leaves of colored film before the disc. A leaf is an arc that turns as one piece at its
 //! foot; its edges curl toward the bow, so that it is a spoon.
 
-use std::f64::consts::TAU;
+use std::f64::consts::{PI, TAU};
 
 use glam::DVec3;
 use serde::{Deserialize, Serialize};
@@ -166,8 +166,8 @@ impl Row {
 /// A blade narrower than the stem has no curl, one wider than this the whole of it, metres.
 const CURLS_FROM_M: f64 = 600.0;
 
-/// The lines across a leaf stand at this power of their share of its length. LOCKSTEP: `ROWS_BUNCH` in assets/shaders/big_leaves.wgsl.
-pub const ROWS_BUNCH: f64 = 0.95;
+/// The share of a leaf's lines that its stem has.
+const STEM_LINES: f64 = 1.0 / 16.0;
 
 impl Flower {
     /// What its lengths are multiplied by on a ship of `blocks` blocks round.
@@ -277,9 +277,21 @@ impl Flower {
         Row { along, on: self.arc(crown, from_foot, stands.turn_deg), whole_half_m: whole, half_m: half, curl_m }
     }
 
-    /// So many lines across and one more, from the foot to the end, closer together toward it, where the leaf narrows.
+    /// How far from its foot the line at `share` of all of a leaf's lines stands: closer together at both ends of the blade, where the
+    /// outline turns fastest.
+    fn line_at(&self, crown: usize, share: f64) -> f64 {
+        let (long, blade) = (self.crowns[crown].long_m, self.blade_from(crown));
+        if share < STEM_LINES {
+            return blade * share / STEM_LINES;
+        }
+        blade + (long - blade) * (1.0 - det_math::cos((share - STEM_LINES) / (1.0 - STEM_LINES) * PI)) / 2.0
+    }
+
+    /// So many lines across and one more, from the foot to the end. Each stays at its place of the leaf while that slides out; those
+    /// still in the sleeve wait at its mouth.
     pub fn rows(&self, crown: usize, stands: Stands, pieces: usize) -> impl Iterator<Item = Row> + '_ {
-        (0..=pieces).map(move |i| self.row(crown, stands.out_m * det_math::powf(i as f64 / pieces as f64, ROWS_BUNCH), &stands))
+        let inside = self.crowns[crown].long_m - stands.out_m;
+        (0..=pieces).map(move |i| self.row(crown, (self.line_at(crown, i as f64 / pieces as f64) - inside).max(0.0), &stands))
     }
 
     /// A point of a leaf: `along` metres from its foot, `across` from -1 to 1 from edge to edge, turned by `turn_deg`.
@@ -288,10 +300,9 @@ impl Flower {
         round(x, r, side, self.theta(crown, leaf))
     }
 
-    /// One leaf as a skin of `along` by `across` pieces, its rows closer together toward the end, where it narrows.
+    /// One leaf as a skin of `along` by `across` pieces, its rows where `rows` has them.
     pub fn skin(&self, crown: usize, leaf: usize, turn_deg: f64, along: usize, across: usize) -> Skin {
-        let long = self.crowns[crown].long_m;
-        Skin::of(along, across, |s, v| self.point(crown, leaf, long * det_math::powf(s, ROWS_BUNCH), v, turn_deg))
+        Skin::of(along, across, |s, v| self.point(crown, leaf, self.line_at(crown, s), v, turn_deg))
     }
 
     /// Half as wide as the keel is there, metres.
