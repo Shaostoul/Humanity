@@ -242,8 +242,9 @@ fn snapshot_one_petal() {
 /// Draws one petal and tells in which pictures its number is hard to read, and how hard.
 fn petal_pictures(parts: &LeavesAndArmor, petal: (usize, usize), name: &str) -> Vec<(String, f64)> {
     // As far off as fits the leaf: the first picture was made for the medium one.
-    let far = parts.flower.crowns[petal.0].long_m / parts.flower.crowns[1].long_m;
-    let number_far = f64::from(parts.look.leaves[petal.0].number.window) * parts.flower.crowns[petal.0].wide_m / (f64::from(parts.look.leaves[1].number.window) * parts.flower.crowns[1].wide_m);
+    let far = (parts.flower.crowns[petal.0].long_m / parts.flower.crowns[1].long_m) as f32;
+    let window = |crown: usize| parts.look.leaves[crown].number.window * parts.flower.crowns[crown].wide_m as f32;
+    let number_far = window(petal.0) / window(1);
     let on = |share: f64, across: f64| on_leaf(parts, petal.0, petal.1, share, across, 1.0);
     let blade = |along: f64, across: f64| on(on_blade(parts, petal.0, along), across);
     let number = parts.look.leaves[petal.0].number;
