@@ -113,6 +113,9 @@ the RTX 4070, the fountain filling a third of the picture, to be measured with e
 | Together | **1.9 ms** | **0.6 ms** |
 | On the processor, beside the frame | 0.6 ms | 0.3 ms |
 
+**Measured** in the game (2026-12-27, RTX 4070, 2560 x 1440, standing at the basin, noon and evening the same): the water's look 0.44 ms, the
+pool 0.50, the skin 0.19, the thrown bits 0.35, the copy of what is behind 0.05: **1.5 ms together**.
+
 Fewer bits are drawn the smaller a splash is in the picture, by a rule in the data. The stored pieces: about 100 KB for a drop's splash,
 400 to 750 KB for a stretch of the jet, about 1 MB for a crown, and 12 MB for the ten parts of the splash under a landing jet, in `data/water/pieces/`.
 
@@ -201,7 +204,9 @@ Bits that come loose are shown as the handful of drops they would have come apar
 that goes another way near the air, and clears in a second or two.
 
 **What it may cost**, to be measured on the RTX 4070 with everything else on: working it out 1.5 to 2.5 ms, drawing it 1 to 1.5 ms,
-about 22 MB of video memory. Only while the hall is within 40 m and in sight; else nothing. The simplified level (Settings, Graphics,
+about 22 MB of video memory. **Measured** in the game (2026-12-27): working it out takes 6 to 10 ms while the row is shown, four times what was
+meant, and as much from 30 m away as from beside it. That is too dear: it must be slowed or stopped for a hall that is far or out of sight.
+Meant is: only while the hall is within 40 m and in sight; else nothing. The simplified level (Settings, Graphics,
 Effects) has wider cells: twice as wide is an eighth of the work.
 
 **What is simplified there**, and the panel says it too:

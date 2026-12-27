@@ -6,7 +6,7 @@
 > `grep -i <word> docs/ai/code-map.md` before searching the source. Features (what a person can do)
 > are in `docs/FEATURES.md`; pages in `docs/PAGES.md`.
 
-2855 Rust files (1,243,869 lines) under `src/` and `crates/*/src/`; 259 JavaScript files (151,812 lines) under `web/`.
+2855 Rust files (1,243,905 lines) under `src/` and `crates/*/src/`; 259 JavaScript files (151,812 lines) under `web/`.
 
 ## Folders
 
@@ -650,7 +650,7 @@
 - `intake.rs` (141): The intake ledger (2026-11-20, engine piece P3 of docs/design/quest-chains.md, sections 2.10 and 4.2): what the body took in over the last game day, hour by hour. Main items: Intake, IntakeHour, IntakeLedger, hour_of, WINDOW_H.
 - `interaction.rs` (77): Interaction system, raycasts from camera to find interactable entities. Main items: InteractionSystem.
 - `kits.rs` (221): Things a person makes by hand out of several materials (docs/design/ore-to-parts.md section 6, 2026-12-22; the operator, that day: "They'd offer everything since players need to be able to print ev... Main items: Station, Kit, Kits, kit_id, is_kit, FILE, BOOK_KEY.
-- `lasting_snow.rs` (269): WHERE SNOW LIES FOR WEEKS (2026-12-26, docs/design/snow.md, "Snow caps"): by place, height and time of the year, on every mountain and plain of a world that has a table of its air. Main items: Rule, Course, Cell, Lines, Air, LastingSnow, lines_at, packed (+6 more).
+- `lasting_snow.rs` (300): WHERE SNOW LIES FOR WEEKS (2026-12-26, docs/design/snow.md, "Snow caps"): by place, height and time of the year, on every mountain and plain of a world that has a table of its air. Main items: Rule, Course, Cell, Lines, Air, LastingSnow, lines_at, packed (+6 more).
 - `lib.rs` (288): humanity-systems: the simulation, what happens in the world and why (the crate split, docs/design/crate-split.md; its card is docs/crates/humanity-systems.md). Main items: EffectEvent, push_game_event, push_effect_event, take_effect_events, push_sfx_event, GAME_EVENTS_KEY, EFFECT_EVENTS_KEY.
 - `life_support.rs` (916): Ship life support (2026-09-26): the home's air and the garden's water as closed loops, aboard the station the home is (data/stations/home.ron). Main items: CropGas, Exchange, LifeSupportData, Breath, Mode, Relaxed, Slice, Unit (+19 more).
 - `livestock.rs` (1192): Livestock system (v0.751, closure ladder rung 7 - creatures, passive first). Main items: CreatureDef, RenewableProduct, CreatureRegistry, HerdPlace, LivestockPlacement, LivestockSpawnList, WildSpawn, WildSpawnList (+19 more).

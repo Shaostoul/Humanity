@@ -56,20 +56,35 @@ was white, and behind the snowy trees near by stood one gray band.
 
 ## Snow caps
 
-**State (2026-12-26): the rule and the shader are written, the table of the Earth's air is not read yet, so nothing is drawn.** It is on the
-branch `claude/snow-caps`. Asked for by the operator: "We could also probably add snow caps to the mountains."
+**State (2026-12-27): built, on the branch `claude/effects-together`, not yet seen in the game.** Asked for by the operator: "We could also probably add snow caps to the mountains."
 
 What falls today is the weather's snow (`ground_cover.rs`). What lies for weeks on mountains and winter plains is this. The two are added.
 
 **The rule** (`crates/humanity-systems/src/lasting_snow.rs`, numbers with their sources in `data/weather/lasting_snow.ron`). For every 2.5
 degrees of the Earth a year of snow is kept like an account: what falls in cold air is put in, what warm days thaw is taken out (a melt for
-each degree over freezing, Hock 1999). What is left at a height is the snow there. From that come two heights for each cell and day: where
+each degree over freezing, Hock 1999, and more the higher the Sun stands at noon, as in the US weather service's SNOW-17). What is left at a height is the snow there. From that come two heights for each cell and day: where
 patches begin, and where it covers everything. Where the account never empties, a glacier can live.
 
-**Measured and worked out.** `scripts/climate-grid.js` is written to read NOAA's NCEP/NCAR Reanalysis 1: air near the ground and at about
-1,500, 3,000 and 5,500 m, rain, and the height of the land. The cells are some 200 km wide, far wider than a mountain, so the air at a
-summit is taken from its own height between those levels and not from the cell's ground. Worked out by us: how much more a mountain catches
-than the plain (fitted to one place, Paradise on Mount Rainier), the ragged edge, and how much lower snow reaches in the shade.
+**Measured and worked out.** `scripts/climate-grid.js` makes `data/environment/earth_climate_grid.csv` (575 KB) from four files of NOAA's
+NCEP/NCAR Reanalysis 1, monthly means 1991 to 2020: air near the ground and at about 1,500, 3,000 and 5,500 m, rain, and the height of the land. The cells are some 200 km wide, far wider than a mountain, so the air at a
+summit is taken from its own height between those levels and not from the cell's ground. Worked out by us, by trying some thousands of sets of
+numbers against 18 ranges, Paradise on Mount Rainier and ten cities: how much more a mountain catches than the plain, that showers of hot lands
+do not leave more on the heights, how much colder slopes are than the air round them. And by eye: the ragged edge, and how much lower snow
+reaches in the shade.
+
+| Snow lies all year above | Measured | Here |
+|---|---|---|
+| Mount Rainier | 2,060 m | 2,260 m |
+| South Cascade Glacier | 1,900 | 2,010 |
+| The Alps | 2,950 | 3,000 |
+| Alaska (Gulkana) | 1,770 | 1,750 |
+| Sweden (Storglaciaren) | 1,450 | 1,510 |
+| Svalbard | 300 | 500 |
+| Himalaya (Cho Oyu) | 5,900 | 5,510 |
+| Ecuador (Cotopaxi) | 5,000 | 5,260 |
+
+In late December snow begins at some 780 m in the Olympics and on Mount Rainier and covers everything from 950; Silverdale, at the sea, is green.
+Farthest off: west Greenland (750 m and not 1,500) and the Tien Shan (4,500 and not 4,050).
 
 **Drawing it** (`assets/shaders/pbr/84-lasting-snow.wgsl`). A pixel asks only where it is: straight up there in the planet's frame, and how
 far from its middle. So orbit, far ground and the ground at your feet get one answer. The edge goes up and down in hollows of 2,200, 500 and
@@ -79,7 +94,7 @@ snow and its footprints follow.
 
 **Held against** (`lasting_snow_tests.rs`, both of them, and the pictures `snow_world` and `snow_mountain`): the measured height glaciers
 live at, from Cotopaxi to Svalbard; Paradise month by month; Silverdale, London and Tokyo green in winter; Moscow and Yakutsk white; and the
-fall and summer air at the line against the curve Ohmura, Kasser and Funk found for 70 glaciers (1992).
+high plains of Tibet and Bolivia brown in summer; the fall and summer air at the line against the curve Ohmura, Kasser and Funk found for 70 glaciers (1992).
 
 **What it does not do.** Glacier tongues that flow far below their snow line; snow blown off ridges; sea ice. The August picture of the
 Earth has its own white, so the southern half keeps some winter snow in every month. Only the Earth has a table.

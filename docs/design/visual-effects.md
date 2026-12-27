@@ -187,7 +187,7 @@ and lies round their feet when they stand. Its look is our own.
   particles. **Cost** (RTX 4070, 2560 x 1440): with a ray for every dot 9 to
   10 ms from close by and 1 ms from 40 m (2026-12-26), which is why there are a quarter as many now. From a step behind
   it the rays took 9 to 10 ms more, one for every dot (2026-12-26); since then they are drawn for every second dot each way
-  (`src/renderer/half_up.rs`), which is not measured yet.
+  (`src/renderer/half_up.rs`): 1.1 ms for the smoke's cells and 2.2 for its picture, from two steps away (2026-12-27).
 - Pictures without the game: `just snapshot star_smoke`, and `star_smoke_film` for one that moves.
 
 ## 3c. Fire with a body (2026-12-26)
