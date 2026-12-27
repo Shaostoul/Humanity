@@ -482,6 +482,7 @@ pub mod frame_sky;
 pub mod frame_sky_body;
 pub mod frame_sky_orbits;
 pub(crate) mod frame_ground_cover;
+pub(crate) mod lasting_snow;
 pub(crate) mod snow;
 pub(crate) mod snow_field;
 pub mod frame_sky_light;

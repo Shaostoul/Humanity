@@ -330,6 +330,7 @@ pub(crate) fn run(state: &mut EngineState) {
     let at_rest = Frames::now(state);
     let (eye, body) = (at_rest.eye, &at_rest.body);
     let [wet, hollows, snow, _] = state.camera.cover[0];
+    let snow = snow + state.ground_now.lasting_m;
     // Down on a planet the ship is far away.
     let ship = if body.is_none() { crate::engine::zone_view::plan_to_render(state) } else { None };
     let m = &mut state.marks;

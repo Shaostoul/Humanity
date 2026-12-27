@@ -1,0 +1,29 @@
+// WHERE SNOW LIES FOR WEEKS (2026-12-26, docs/design/snow.md, "Snow caps"): the white on mountains and winter plains, by height, place and
+// time of the year. How cold and how wet each place of the Earth is comes from measurements (data/environment/earth_climate_grid.csv);
+// here is what snow makes of it. Edit and save, the game picks it up. Today's snowfall is in ground_cover.ron, beside this file.
+(
+    // How far the days of a month lie from its mean, degrees C, two of three of them. A wide spread thaws in cold months too.
+    day_spread_c: 4.0,
+    // Half of what falls is snow in air this warm, C. Jennings and others 2018 (Nature Communications 9:1148): about 1.
+    snow_below_c: 1.5,
+    // Snow that thaws in a day for each degree over freezing, mm of water. Hock 1999 (Journal of Glaciology 45, 149): 2 to 7.
+    melt_mm_per_c_day: 4.5,
+    // Mountains catch more: so much more for each kilometre of height, up to this one. (Fitted to the snow at Paradise on Mount Rainier.)
+    wetter_per_km: 0.5,
+    wettest_at_km: 3.0,
+
+    // So much snow, mm of water, begins to show as patches, and so much covers everything.
+    shows_mm: 20.0,
+    covers_mm: 150.0,
+    // How heavy snow is that has lain for weeks, kg a cubic metre (fresh 100, water 1000). It makes the depth.
+    settled_kg_m3: 350.0,
+    // The deepest that is drawn, metres.
+    deepest_m: 3.0,
+
+    // How ragged its lower edge is: up and down by so many metres of height.
+    ragged_m: 140.0,
+    // On slopes that face away from the Sun it comes down so much lower, metres, and on sunny ones it stays so much higher.
+    shady_m: 160.0,
+    // Seen from afar a snowy wood is darker than a field: so much of the white shows between and on its trees, 0 to 1.
+    wood_keeps: 0.4,
+)

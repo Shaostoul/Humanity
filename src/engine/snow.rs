@@ -109,7 +109,7 @@ fn draw(state: &mut EngineState, snow: &mut Snow, out: &mut Vec<RenderObject>) {
         })
         .expect("the built-in snow.ron reads (a test reads it)")
     });
-    let depth = state.camera.cover[0][2];
+    let depth = state.camera.cover[0][2] + state.ground_now.lasting_m;
     // The simplified mode is white ground with prints on it (engine/marks.rs).
     let level = state.marks.pin.as_deref().unwrap_or(&state.gui_state.prefs.settings.surface_marks);
     let deep = depth >= rules.from_m && !matches!(level, "off" | "simplified");
