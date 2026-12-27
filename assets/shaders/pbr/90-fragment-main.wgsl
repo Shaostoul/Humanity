@@ -684,6 +684,7 @@ fn ocean_shell(in: VertexOutput) -> vec4<f32> {
         // whatever foam the sea state painted (ABYSSAL's calm * 0.9).
         foam = max(foam, event_crest * presence);
         foam = foam * (1.0 - event_calm * 0.9);
+        // (The real waves' foam has its own strands, 94-sea-waves.wgsl.)
         // Foam LACEWORK (v0.1018, operator: "the foam texture is very
         // simple that it just kind of looks like white paper"): real foam
         // is strands and holes, not a solid sheet. A second wave-texture
@@ -691,7 +692,7 @@ fn ocean_shell(in: VertexOutput) -> vec4<f32> {
         // foam into advecting lace: crest-channel strands modulate the
         // alpha so patches read as froth riding the water. One extra
         // textured sample, only where foam actually shows.
-        if (foam > 0.01) {
+        if (foam > 0.01 && !sea_waves_on()) {
             let lace_det = ocean_tex_gradient(
                 ptw * 2.83 + vec3<f32>(17.0, 3.0, 41.0), dir, t * 1.6, footprint);
             let lace = smoothstep(0.28, 0.72, lace_det.w);
@@ -752,9 +753,11 @@ fn ocean_shell(in: VertexOutput) -> vec4<f32> {
         let breathe = 0.5 + 0.5 * sin(6.2831853 * (t * 0.5 + depth_m * 0.65));
         let surf_line = band * (0.35 + 0.65 * breathe) * (0.4 + 0.6 * along)
             * (0.55 + 0.45 * sea_state) * surf_reach;
-        foam = max(foam, surf_line);
+        foam = max(foam, min(surf_line, 0.5));
     }
-    rgb = mix(rgb, foam_col, clamp(foam, 0.0, 0.5));
+    // The real waves' foam is white where it is; the simple sea's is spread, and never more than half.
+    foam = clamp(foam, 0.0, select(0.5, 0.85, sea_waves_on()));
+    rgb = mix(rgb, foam_col, foam);
     // Alpha: deep water is near-opaque looking straight down and fully
     // reflective at grazing (Fresnel). A touch under 1.0 near nadir keeps a
     // hint of shallow seabed visible along coasts.
@@ -790,7 +793,7 @@ fn ocean_shell(in: VertexOutput) -> vec4<f32> {
         underwater_apply(aerial_apply(rgb, in.world_position), in.world_position, true);
     if (pictured) {
         return vec4<f32>(sea_surface(in.world_position, in.clip_position.xy, n_geo, n_pert, view_dir, parts,
-            open / max(deep, vec3<f32>(1.0e-4)), clamp(foam, 0.0, 0.5), foam_col, light_seen(rgb_aer), alpha), 1.0);
+            open / max(deep, vec3<f32>(1.0e-4)), foam, foam_col, light_seen(rgb_aer), alpha), 1.0);
     }
     return vec4<f32>(light_seen(rgb_aer), alpha);
 }

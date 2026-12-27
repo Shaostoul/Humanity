@@ -41,6 +41,9 @@ processor's time in every frame.
   ones (2026-12-26): a smaller square's white is there only where the larger squares draw the water together, and is so much more there.
   Without that a square was white in the same places every time it repeats, and from the air the white stood in straight rows, 61 and
   311 m apart (`the_white_of_the_sea_stands_in_no_rows`). It costs no more pictures read: a few sums a pixel.
+  As it ages it falls apart into a net of strands that grows thinner (`sea_strands`), and as much of the strands is white as there was of the
+  water (`as_much_white_in_strands_as_there_was`). Before that a pattern was multiplied with it and the most a pixel could be white was half,
+  so the game showed a third of what the wind makes and the sea from the air looked bare (seen in the game 2026-12-26).
 - **On a round planet** the squares lie on a flat sheet with its own two directions, touching the planet under you. After 190 km
   a new sheet is laid there with every wave left in its place.
 

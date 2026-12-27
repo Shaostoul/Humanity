@@ -51,6 +51,44 @@ fn sea_gathered(size: u32, long: f32, wide: f32) -> f32 {
     return mix(there, SEA_GATHERED, smoothstep(15.0, 50.0, wide));
 }
 
+// ---- Foam falls apart into strands (2026-12-26) ----
+// The bubbles of a patch draw together on the borders between larger ones, so that white water becomes a net, and the net thinner and
+// thinner. Where `foam` of the water is white, that share of these strands is: near by one sees them, and from farther than one can tell them
+// apart the same white as before. (Until then a pattern was multiplied with it, which took two thirds of the white away.)
+
+// How far `p` is from the border between the two nearest of points strewn one to a cell, 0 on it. Repeats after `n` cells.
+fn sea_net(p: vec2<f32>, n: f32, other: f32) -> f32 {
+    let cell = floor(p);
+    var near = 9.0;
+    var next = 9.0;
+    for (var k = 0; k < 9; k = k + 1) {
+        let c = cell + vec2<f32>(f32(k % 3) - 1.0, f32(k / 3) - 1.0);
+        let own = c - n * floor(c / n);
+        let d = length(c + vec2<f32>(hash21(own + other), hash21(own + other + 37.7)) - p);
+        next = min(next, max(d, near));
+        near = min(near, d);
+    }
+    return next - near;
+}
+
+// `foam` of the water white, as strands. `uv`: where in a square that repeats after `every_m` metres; `wide`: a pixel there, metres.
+fn sea_strands(uv: vec2<f32>, every_m: f32, foam: f32, wide: f32) -> f32 {
+    let afar = smoothstep(0.12, 0.45, wide);
+    if (foam < 0.004 || afar >= 1.0) {
+        return foam;
+    }
+    let u = fract(uv);
+    // Bent, so that no border is straight; whole bends to a square, so that it goes on past its edge.
+    let turn = 6.2831853 * u;
+    let at = u * every_m + 0.25 * sin(vec2<f32>(20.0 * turn.y + 1.3 * sin(9.0 * turn.x), 17.0 * turn.x + 1.1 * sin(11.0 * turn.y)));
+    let n = max(round(every_m / vec2<f32>(1.1, 0.36)), vec2<f32>(1.0));
+    let net = 0.68 * sea_net(at * n.x / every_m, n.x, 0.0) + 0.32 * sea_net(at * n.y / every_m, n.y, 11.3);
+    // So much of the net lies under this: worked out from its own numbers (`as_much_white_in_strands_as_there_was`).
+    let under = 0.26 * sqrt(foam) + 0.126 * foam + 0.21 * pow(foam, 5.3);
+    let soft = min(0.03 + 0.3 * wide, under);
+    return mix(1.0 - smoothstep(under - soft, under + soft, net), foam, afar);
+}
+
 struct SeaSlope {
     // The way uphill in the planet's frame, metres up a metre along.
     grad: vec3<f32>,
@@ -89,7 +127,8 @@ fn sea_slope(from_eye: vec3<f32>, radial: vec3<f32>, across_m: f32, along: vec3<
     let real = slope / max(vec2<f32>(1.0) + squeeze, vec2<f32>(0.35));
     var out: SeaSlope;
     out.grad = sea_flat(e, radial) * real.x + sea_flat(n, radial) * real.y;
-    out.foam = clamp(foam, 0.0, 1.0);
+    let square = camera.waves[2];
+    out.foam = sea_strands(square.xy + on * square.z, 1.0 / max(square.z, 1.0e-6), clamp(foam, 0.0, 1.0), wide);
     // The waves longer than two pixels, by the table in rows 6 and 7: each number four times the length of the last.
     let step = clamp(log2(max(2.0 * wide, 0.125) * 8.0) * 0.5, 0.0, 6.999);
     let i = u32(step);

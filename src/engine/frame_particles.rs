@@ -35,8 +35,8 @@ fn ambient(particles: &mut ParticleSystem, name: &str, here: Option<Here>) {
 }
 
 /// What a sandstorm is made of (data/particles.ron), how far upwind of the eyes each comes from and how high over them, metres: the grains
-/// that race past, and the low clouds of dust that roll along the ground.
-const SAND: [(&str, f32, f32); 2] = [("blowing_sand", 13.0, 0.0), ("rolling_dust", 20.0, -0.9)];
+/// that race past, the low clouds of dust that roll along the ground, and the great dark banks of it that go by overhead.
+const SAND: [(&str, f32, f32); 3] = [("blowing_sand", 13.0, 0.0), ("rolling_dust", 20.0, -0.9), ("dust_bank", 42.0, 7.0)];
 /// Higher over the ground than this there is only the dust in the air, metres.
 const SAND_UP_TO_M: f32 = 300.0;
 
@@ -301,6 +301,9 @@ mod tests {
         for (name, ..) in SAND {
             let row = rows.def(name).unwrap_or_else(|| panic!("no row {name}"));
             assert!(row.speed_min > 6.0 && row.spread_angle_deg < 20.0, "{name} goes at {} m/s", row.speed_min);
+            // And it can be seen: a good deal darker than the storm's air (`frame_sky_light.rs`). In its own color it was a flat wall.
+            let [r, g, b, _] = row.color[1];
+            assert!(r + g + b < 0.7 * (0.62 + 0.46 + 0.28), "{name} has the color of the air: {r} {g} {b}");
         }
     }
 }

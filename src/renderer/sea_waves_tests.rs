@@ -188,6 +188,34 @@ fn the_white_of_the_sea_stands_in_no_rows() {
     }
 }
 
+/// WHITE WATER FALLS APART INTO STRANDS, AND NONE OF IT IS LOST: as large a share of them is white as of the water, near by and from where a
+/// pixel is wider than they are; and they go on past the edge of the square they repeat in.
+#[test]
+fn as_much_white_in_strands_as_there_was() {
+    use crate::renderer::shader_loader::wgsl_eval::{Evaluator, Value};
+    let waves = include_str!(concat!(env!("HUMANITY_REPO_ROOT"), "/assets/shaders/pbr/94-sea-waves.wgsl"));
+    let hash = include_str!(concat!(env!("HUMANITY_REPO_ROOT"), "/assets/shaders/pbr/10-lighting-patterns.wgsl"));
+    use crate::renderer::test_pictures::cut;
+    let module = Evaluator::parse(&format!("{}{}", cut(hash, "fn hash21(", "// INTEGER lattice hash"), cut(waves, "fn sea_net(", "struct SeaSlope"))).expect("it parses");
+    let shader = Evaluator::new(&module);
+    let every = Look::read().sizes[2].every_m;
+    let white = |uv: (f64, f64), foam: f32, wide: f32| {
+        shader.call("sea_strands", vec![Value::vec(&[uv.0 as f32, uv.1 as f32]), Value::F32(every), Value::F32(foam), Value::F32(wide)]).expect("it runs").floats().unwrap()[0]
+    };
+    for foam in [0.02f32, 0.07, 0.2, 0.5, 0.8] {
+        for wide in [0.01f32, 0.1, 0.25, 1.0] {
+            let mean = scattered(1500).map(|p| white(p, foam, wide)).sum::<f32>() / 1500.0;
+            println!("{foam} white, a pixel of {wide} m: {mean:.3} of the strands");
+            assert!((mean - foam).abs() < 0.3 * foam + 0.01, "{foam} of the water is white, and {mean} of its strands from a pixel of {wide} m");
+        }
+    }
+    for n in 0..40 {
+        let y = f64::from(n) * 0.0251;
+        let (a, b) = (white((0.999_99, y), 0.4, 0.05), white((1.000_01, y), 0.4, 0.05));
+        assert!((a - b).abs() < 0.1, "at {y} it breaks off at the square's edge: {a} and {b}");
+    }
+}
+
 /// THE PICTURE: 1.4 km of sea from straight above, in a breeze and in a gale.
 #[test]
 #[ignore = "draws pictures: just snapshot sea_white"]

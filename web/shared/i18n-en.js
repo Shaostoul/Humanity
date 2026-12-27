@@ -15155,6 +15155,7 @@ window.HOS_I18N_EN = {
       "dive_bubbles": "Dive bubbles",
       "drain": "Drain",
       "dust": "Dust",
+      "dust_bank": "Bank of dust",
       "electric_arc": "Electric arc",
       "engine_exhaust": "Engine exhaust",
       "explosion": "Explosion",
