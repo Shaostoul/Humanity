@@ -637,7 +637,7 @@
       "unfollowed": "फ़ॉलो करना बंद हो गया।"
     },
     "from_server": "इस सर्वर की ओर से: {{text}}",
-    "from_server_sender": "सर्वर",
+    "from_server_sender": "Server",
     "groups_web": {
       "back_hint": "#global पर वापस जाएँ।",
       "bad_ticket": "यह सही इनवाइट टिकट नहीं लगता।",
