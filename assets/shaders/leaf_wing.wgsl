@@ -239,7 +239,7 @@ fn wing_of(s: Seen, film: Film, right: vec2<f32>, up: vec2<f32>) -> Wing {
         let burst = select(0.0, 1.0 - smoothstep(0.004, 0.02, foot / round_m), level > 0.5);
         let round = vec2<f32>(-v.y, v.x) / max(length(v), 1.0);
         let lean = ground.x * (1.0 - smoothstep(0.0, 0.12, 0.12 - r)) * sin(mix(90.0, 70.0, ring) * atan2(v.y, v.x)) * burst;
-        w.color = mix(w.color, mix(c.colors[2].rgb * 0.42, c.colors[3].rgb, ring), inside);
+        w.color = mix(w.color, mix(c.colors[2].rgb * 0.36, c.colors[3].rgb, ring), inside);
         w.depth = mix(w.depth, mix(1.35, 0.7, ring), inside);
         w.gold *= 1.0 - inside;
         w.line *= 1.0 - inside;

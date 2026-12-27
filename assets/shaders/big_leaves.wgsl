@@ -391,7 +391,7 @@ fn film_of(s: Seen) -> Film {
     // The keel stands behind its middle, but goes round the number's window in its golden ring; and at the foot it is all stem.
     let stem = 1.0 - smoothstep(60.0, 260.0, 2.0 * half);
     let behind = covers(d / layers, 16.0 + 20.0 * (1.0 - clamp(own / c.glows.w, 0.0, 1.0)), foot_real);
-    let keel = select(behind, 0.0, length(vec2<f32>(s.on.y, (own - c.colors[0].w) * 0.86)) < 0.95 * c.colors[1].w);
+    let keel = select(behind, 0.0, length(vec2<f32>(s.on.y, (own - c.colors[0].w) * 0.86)) < 1.03 * c.colors[1].w);
     let open = (1.0 - 0.75 * tape) * (1.0 - 0.8 * keel) * clear * (1.0 - stem);
     return Film(open, cells, across, lengthwise, layers, bulge, keel, stem, foot, foot_across);
 }
@@ -446,7 +446,9 @@ fn fs_leaf(s: Seen) -> FragOut {
     let across = normalize(f.across + flat_face * 1.0e-6);
     let along = normalize(f.along + flat_face * 1.0e-6);
     let fine = across * w.fine.x + along * w.fine.y;
-    var top = normalize(flat_face - slope + across * f.bulge.x + along * f.bulge.y - fine);
+    // The smooth top mirrors the star so sharply that a scale of a few pixels would flicker: there it lies flat again.
+    let steady = 1.0 - smoothstep(0.03, 0.10, f.foot / leaves.wing[4].x);
+    var top = normalize(flat_face - slope + across * f.bulge.x + along * f.bulge.y - fine * steady);
     var ground = normalize(flat_face - 0.25 * slope - across * w.leans.x - along * w.leans.y - fine);
     // THE SHIMMER: a scale that leans toward the eye shows less of its color's depth and more of the brightest one, as the ridges on a
     // butterfly's scales do. It moves as the eye does.
@@ -520,7 +522,7 @@ fn fs_leaf(s: Seen) -> FragOut {
 fn fs_keel(s: Seen) -> FragOut {
     // At the number's window the golden ring carries what the keel does.
     let number = leaves.crowns[s.which.x];
-    if (abs(s.on.w - number.colors[0].w) * 0.86 < 0.97 * number.colors[1].w) {
+    if (abs(s.on.w - number.colors[0].w) * 0.86 < 1.035 * number.colors[1].w) {
         discard;
     }
     let wide = max(s.on.z, 0.5);
