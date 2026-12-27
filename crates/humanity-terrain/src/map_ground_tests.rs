@@ -319,7 +319,9 @@ fn the_land_below_a_lake_keeps_its_own_height() {
         let field = ps.shore(&s);
         for t in crate::map_tiles::descendants_at(ps.id, finest) {
             for d in crate::map_tiles::tile_lattice(&t, 8).unwrap() {
-                let Some(n) = s.nearest_shore(ps, &field, d, sh.reach_m).filter(|n| !n.sea && n.dist > 150.0) else { continue };
+                if s.nearest_shore(ps, &field, d, sh.reach_m).is_none_or(|n| n.sea || n.dist <= 150.0) {
+                    continue;
+                }
                 let Some(g) = s.ground_without_beds(d, 20).filter(|g| g.water.is_none() && g.weight >= 1.0) else { continue };
                 let up = g.h_m - s.raw_land_m(d).unwrap().0;
                 beside += 1;
