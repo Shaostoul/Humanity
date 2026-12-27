@@ -1043,10 +1043,10 @@ Settings > Data (`map_packs_folder`) or named by `HUMANITY_MAP_PACKS`, beside da
 GB of memory. The coast, the water and the border are read once over the whole extract (20 s), the
 roads and buildings for six packs at a time (25 to 50 s).
 
-**What the game holds.** Measured with all 46 packs (485 MB on disk; `bench_map_patches` with
-`HUMANITY_MAP_PACKS`): opened in 0.16 s, 15 MB in memory, and 86 MB with the shoreline of every one
-built, which takes 0.11 s for the middle pack (0.59 s the slowest) and happens only near the camera. None of
-it has been looked at in the game yet.
+**What the game holds.** Measured with all 46 packs, Overture's houses included (508 MB on disk, 485 without
+them; `bench_map_patches` with `HUMANITY_MAP_PACKS`): opened in 0.22 s, 16 MB in memory, and 86 MB with
+the shoreline of every one built, which takes 0.08 s for the middle pack (0.65 s the slowest) and happens only
+near the camera. None of it has been looked at in the game yet.
 
 **The edges.** A level-12 tile is OPEN when it has no chunk: the height source does not cover it, or it
 lies past the border where the extract has no coast and ETOPO puts the ground under 1 m, or its
@@ -1080,6 +1080,15 @@ An added building has a shape, a height where Overture has one, and the id 0. No
 from or whose home it is. The pack's manifest has a layer `overture_buildings` with the source, the licence
 (ODbL, like OpenStreetMap's, so the two may share a layer) and the credit; the credit over the 3D view names
 Overture where such a pack is drawn. `report/<pack>.csv` counts them apart, in `added`.
+
+**The whole state** (2026-12-27): 2,765,844 buildings before, 3,683,452 after, 917,608 of them added. Every pack
+was compared with the one built without Overture: all its other chunks are byte for byte the same and no
+OpenStreetMap building is gone. Against the middle town (913 buildings per built-up km2) 703 of about 1,793 places
+inside Washington lacked 50 or more before and 384 do now; what they lack together went from about 476,000 to
+149,000. That measure counts farms, airfields and factories as built up too, so part of the rest lacks nothing.
+Places past the border (72 of them thin) stay as OpenStreetMap has them. The two packs in git
+(f00-320212 and f00-320230) are still the ones without the added houses, 300,790 of the 917,608, and a pack in
+git comes before one from a folder.
 
 First built for the pack with most of Moses Lake (f00-210130): 20,631 buildings before, 66,179 after, 10.7 MB
 instead of 9.6, two builds byte for byte the same. Of Overture's 267,039 buildings in the box around it
