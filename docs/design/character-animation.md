@@ -1020,6 +1020,10 @@ player sees their own body in first person; other players see where someone look
   staff, two_handed, flat), curls each finger's joints, **blended per finger**: a finger a grip does not name keeps
   the clip's own pose. Held things sit in `grip_r` and `grip_l` (`data/equipment.csv`'s `grip`); one whose grip has a
   second hand puts both hands on one shaft carried in front (`two_handed_limbs`).
+- **On a planet the ground moves (2026-12-26).** Whoever walks there stays where they are in the picture's own space and the ground goes by
+  under them. Read as standing still, they glided with still legs and left no track in the snow. Each frame says how far the ground went
+  (`feet_ground::ground_went`): the motion is read without it (`own_motion`, upright whatever way up is there) and a foot held to the
+  ground goes along with it (`FootPlacer::carried`). A walk there is, foot for foot, the walk aboard (`a_walk_on_a_planet_is_a_walk`).
 - **Look-at.** The neck, upper neck and head turn toward a point (shares 0.3, 0.3, 0.4, within 70 degrees of yaw,
   40 up and 55 down), then the eyes take what is left (25 and 20 degrees), at a person's turn rate
   (`turning::LOOK`, 150 degrees a second). The player's head follows the camera's aim, another player's their yaw

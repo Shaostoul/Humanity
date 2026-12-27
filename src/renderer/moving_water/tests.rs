@@ -43,6 +43,19 @@ fn the_shaders_validate_as_the_game_puts_them_together() {
     }
 }
 
+/// A shader may read sixteen pictures. The tests of the look have a small stand-in for the surface shader's groups, so here it is made
+/// with the game's own, and with its own light: on 2026-12-26 the joined game refused it, and every fountain stood dry.
+#[test]
+fn the_look_fits_beside_the_games_own_groups() {
+    let Some(gpu) = test_gpu::open(Ask::new("the_look_fits_beside_the_games_own_groups")) else { return };
+    let device = &gpu.device;
+    let (camera, textures) = (crate::renderer::pipeline::scene_camera_layout(device), draw::light_layout(device));
+    let into = Into { scene_format: scene_target::SCENE_FORMAT, depth_format: wgpu::TextureFormat::Depth32Float, camera: &camera, textures: &textures };
+    let look = look_source(crate::renderer::shader_loader::assembled_pbr_source(), None);
+    let kit = Kit::new(device, look.clone(), &into);
+    draw::RoomKit::new(device, &look, &into, &kit.shared());
+}
+
 /// The blocks are as long here as there: a number more or less moves all that follow it.
 #[test]
 fn the_shaders_rows_are_these() {

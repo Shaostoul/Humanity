@@ -269,6 +269,12 @@ pub struct DrawSet {
     pub source: u32,
 }
 
+/// Which of `sets` hold people's bodies, a bit each: whatever has its vertices moved every frame is drawn from buffers of its own, and
+/// what stands still from the arena, source 0.
+pub fn body_sets(sets: &[DrawSet]) -> u64 {
+    sets.iter().enumerate().filter(|(_, s)| s.source != 0).fold(0, |m, (k, _)| m | 1 << k)
+}
+
 /// The most draw sets a frame (a face's sets are a bit mask): a caster whose set would pass it stays
 /// on the per-draw loop.
 pub const MAX_SETS: usize = 64;

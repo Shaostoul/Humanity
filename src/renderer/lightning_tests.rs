@@ -129,7 +129,7 @@ fn a_wisp_before_the_cloud_is_no_shadow() {
     let y = ((0.5 - 0.5 * (1.0_f32 / 3.0) / (37.5_f32.to_radians()).tan()) * SIZE.1 as f32) as usize;
     let least = (70..110).map(|x| with[y][x] / bare[y][x]).fold(f32::MAX, f32::min);
     println!("behind the shreds {least:.2} of the light is left");
-    assert!(least > 0.6, "the shreds stand dark before the cloud: {least:.2} of its light is left");
+    assert!(least > 0.85, "the shreds stand dark before the cloud: {least:.2} of its light is left");
 }
 
 /// A BOLT IS SEEN HOWEVER FAR, every row of it, gives the light its width and brightness say, and is behind the hills.

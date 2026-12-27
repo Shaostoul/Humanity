@@ -32,7 +32,7 @@ use glam::{Mat4, Quat, Vec3};
 use humanity_animation::library::Fallback;
 use humanity_animation::{pose, tiers, Animator, CharacterLibrary, DrawTier, FootMode, MotionTracker, Pose, Tint};
 
-use crate::engine::feet_ground::{PersonGround, PlanetGround, WorldGround};
+use crate::engine::feet_ground::{ground_went, GroundPlace, PersonGround, PlanetGround, WorldGround};
 use crate::engine::state::EngineState;
 use crate::renderer::mesh_pool::Step;
 use crate::renderer::RenderObject;
@@ -605,6 +605,8 @@ pub(crate) struct AnimationRuntime {
     eyes: super::eyes::Eyes,
     frame: u64,
     clock: f32,
+    /// Where the planet's ground was a frame ago (`feet_ground::ground_went`).
+    ground_place: Option<GroundPlace>,
     /// The A/B switch (showcase `figures`): false draws the old box figures, for a same-boot
     /// comparison with the bodies (rung 0's baseline).
     pub(crate) bodies_on: bool,
@@ -699,6 +701,7 @@ impl Default for AnimationRuntime {
             eyes: Default::default(),
             frame: 0,
             clock: 0.0,
+            ground_place: None,
             bodies_on: true,
             fallback_only: false,
             crew_hidden: false,
@@ -992,6 +995,14 @@ pub(crate) fn facing_about(up: Vec3, forward: Vec3) -> f32 {
 pub(crate) fn body_rotation(up: Vec3, facing: f32) -> Quat {
     let base = if (up - Vec3::Y).length_squared() < 1e-10 || up == Vec3::ZERO { Quat::IDENTITY } else { Quat::from_rotation_arc(Vec3::Y, up) };
     base * Quat::from_rotation_y(facing)
+}
+
+/// What a body does by itself, read from where its feet are now (`motion` has the frame before): `took` is how far what it stands on went
+/// meanwhile. The reading is made upright, whatever way up is where it stands.
+fn own_motion(motion: &mut MotionTracker, p: &Person, took: Vec3, dt: f32, graph: &humanity_animation::Graph) -> humanity_animation::LocomotionInput {
+    let upright = body_rotation(p.up, 0.0).inverse();
+    motion.carried(upright * took);
+    motion.observe(upright * p.feet, p.facing, dt, graph.smoothing_s, graph.teleport_mps)
 }
 
 /// The facing angle of a transform's rotation that is a pure turn about +Y.
@@ -2523,7 +2534,7 @@ pub(crate) fn draw_people(
     };
     // A body in a tram is moved by the tram: only what it moves in the car is its own walking.
     let rides = crate::engine::trams::Rides::of(state);
-    let planet_body = if need_ground && !showroom && !state.aboard_station && state.surface_walk_band { state.frame_lock_body.clone() } else { None };
+    let planet_body = if !showroom && !state.aboard_station && state.surface_walk_band { state.frame_lock_body.clone() } else { None };
     let planet_rot = planet_body.as_ref().map(|_| crate::engine::planet_build::body_render_rot(state.station_ride, state.station_world_rot, crate::engine::planet_build::frame_body_rot(state)));
     let earth = planet_body.as_deref() == Some("earth");
     let planet_parts = planet_body.as_deref().and_then(|b| Some((state.planet_defs.get(b)?, state.planet_chunk_states.get(b)?, state.planet_heightmaps.get(b))));
@@ -2563,6 +2574,10 @@ pub(crate) fn draw_people(
     // Off the ship (on a planet) the player's own body stands in render space (`render_space`), and so it does
     // while they fly across the ring, where the eye's numbers are not the floor's (humanity_ship::home_frame).
     let me_in_render_space = !showroom && (!state.aboard_station || state.eye_plate.aloft);
+    // How far the planet's ground went under them since the last frame.
+    let place = planet_body.clone().zip(planet_rot).map(|(body, rot)| GroundPlace { body, anchor: state.frame_lock_anchor, camera: state.camera.position, rot });
+    let went = ground_went(state.animation.ground_place.as_ref(), place.as_ref());
+    state.animation.ground_place = place;
     // A cosmetic's garment (cosmetics.csv's `model`): None for an id the catalog does not know.
     let data_dir = state.data_dir.clone();
     let cosmetics = &state.cosmetics;
@@ -2981,8 +2996,9 @@ pub(crate) fn draw_people(
         // The shape targets the GPU adds: none for an own mesh (its shape is in its vertices).
         let gpu_weights: &[(usize, f32)] = if mine.is_some() { &[] } else { &weights };
         *air_s = if p.airborne { *air_s + dt } else { 0.0 };
-        motion.carried(rides.took(p.feet));
-        let input = motion.observe(p.feet, p.facing, dt, lib.graph.smoothing_s, lib.graph.teleport_mps);
+        let went = if me_in_render_space && matches!(p.key, FigureKey::Me | FigureKey::Posed(_)) { went } else { Vec3::ZERO };
+        let input = own_motion(motion, p, rides.took(p.feet) + went, dt, &lib.graph);
+        feet.carried(went);
         // The graph and its stride warping read speed in the body's own size: a body scaled or
         // reshaped longer in the leg covers more ground a stride, so its clips (whose speeds are for
         // the unshaped body) play slower for the same speed and the feet keep still. Crouching and

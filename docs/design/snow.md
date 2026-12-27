@@ -21,8 +21,11 @@ Operator, 2026-12-24: "It'd be cool to have snow pile up and be able to be turne
   hanging down. A foot makes one or two squares anew, on heights of the ground that are kept.
 - **Shadows**: near you the Sun draws the shade in the holes and behind the waves (the near sun view); it is no roof over the grass that
   stands in it, so it is left out of the views that ask how open a place is (`local_shadows.rs`).
-- **It glitters**: within some six metres one spot of 6 mm in ten is a flake that lies like a little mirror, each its own way
-  (`84-ground-cover.wgsl`), on all snow, thin or deep.
+- **It glitters**: within some six metres three spots of 6 mm in ten have a flake that lies like a little mirror, each its own way, and is
+  seen where it sends the Sun to the eye (`84-ground-cover.wgsl`, `flake_lies`), on all snow, thin or deep. The others stay snow:
+  turned as well, they were dark specks (seen in the game, 2026-12-26).
+- **Nobody is a roof**: deep snow has no surface under a roof, and the view straight down that says so has no people in it
+  (`local_shadows.rs`, `body_sets`): a square hole went along with whoever walked.
 - **Picture only**: each game works the holes out from the feet it sees. Nothing is sent or saved.
 - **Two modes**: with Settings > Graphics > Surface marks at "Simplified" or off the ground is only white, with prints on it at
   "Simplified": no surface and no holes.

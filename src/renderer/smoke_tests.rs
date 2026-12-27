@@ -332,10 +332,8 @@ fn picture(gpu: &Gpu, pass: &mut SmokePass, look: &SmokeLook, shot: &Shot) {
     paint(gpu, pass, look, &now, shot.place, shot.eye, shot.at, SIZE, &format!("star_smoke_{}", shot.name));
 }
 
-#[allow(clippy::too_many_arguments)]
-fn paint(gpu: &Gpu, pass: &mut SmokePass, look: &SmokeLook, now: &Now, place: f32, eye: Vec3, at: Vec3, size: (u32, u32), name: &str) {
-    let (device, queue) = (&gpu.device, &gpu.queue);
-    let (pace, wave) = (now.pace, now.wave_s.map(wave_at));
+/// What the smoke is told of an eye there, with the light of so numbered a place (`Shot::place`).
+fn seen_from(place: f32, eye: Vec3, at: Vec3, size: (u32, u32)) -> Seen {
     let near = 0.05;
     let ahead = (at - eye).normalize();
     let right = ahead.cross(Vec3::Y).normalize();
@@ -343,7 +341,7 @@ fn paint(gpu: &Gpu, pass: &mut SmokePass, look: &SmokeLook, now: &Now, place: f3
     let high = (52f32.to_radians() * 0.5).tan();
     let proj = glam::camera::rh::proj::directx::perspective_infinite_reverse(52f32.to_radians(), size.0 as f32 / size.1 as f32, near);
     let room = place == 2.0;
-    let seen = Seen {
+    Seen {
         view_proj: proj * glam::camera::rh::view::look_at_mat4(eye, at, Vec3::Y),
         eye,
         ahead,
@@ -356,7 +354,91 @@ fn paint(gpu: &Gpu, pass: &mut SmokePass, look: &SmokeLook, now: &Now, place: f3
         lamp_at: Vec3::new(-1.7, 0.95, -1.5),
         lamp: if room { Vec3::new(1.0, 0.72, 0.46) * 5.0 } else { Vec3::ZERO },
         around: if room { Vec3::new(0.30, 0.25, 0.22) * 0.8 } else if place > 0.5 { Vec3::new(0.10, 0.16, 0.30) * 1.5 } else { Vec3::splat(0.004) },
+    }
+}
+
+/// WHAT STANDS BEFORE THE SMOKE KEEPS ITS EDGE: the rays are at half the picture's size, and a post a metre from the eye is neither darkened
+/// along its side nor has it a bright seam beside it. Its edge is on an odd pixel, inside one ray's square.
+#[test]
+fn a_post_before_the_smoke_keeps_its_edge() {
+    let Some(gpu) = open(Ask::new("a post before the smoke")) else { return println!("no graphics card that may be used: not run") };
+    let (device, queue) = (&gpu.device, &gpu.queue);
+    let mut pass = SmokePass::new(device, queue, scene_format());
+    let look = SmokeLook { stars: 0, ..SmokeLook::default() };
+    let mut now = Now::new();
+    for _ in 0..240 {
+        now.step(&look, 1.0, 1.0 / 60.0);
+    }
+    const W: (u32, u32) = (257, 145);
+    const EDGE: u32 = 129;
+    let seen = seen_from(1.0, Vec3::new(-2.2, 0.5, 5.6), Vec3::new(-2.0, -0.1, 0.0), W);
+    let texture = |format, usage| {
+        let size = wgpu::Extent3d { width: W.0, height: W.1, depth_or_array_layers: 1 };
+        device.create_texture(&wgpu::TextureDescriptor { label: None, size, mip_level_count: 1, sample_count: 1, dimension: wgpu::TextureDimension::D2, format, usage: usage | wgpu::TextureUsages::RENDER_ATTACHMENT, view_formats: &[] })
     };
+    let module = device.create_shader_module(wgpu::ShaderModuleDescriptor {
+        label: Some("a post"),
+        source: wgpu::ShaderSource::Wgsl("@vertex fn vs(@builtin(vertex_index) i: u32) -> @builtin(position) vec4<f32> { return vec4<f32>(f32((i << 1u) & 2u) * 2.0 - 1.0, f32(i & 2u) * 2.0 - 1.0, 0.05, 1.0); }".into()),
+    });
+    let post = device.create_render_pipeline(&wgpu::RenderPipelineDescriptor {
+        label: Some("a post"),
+        layout: None,
+        vertex: wgpu::VertexState { module: &module, entry_point: Some("vs"), compilation_options: Default::default(), buffers: &[] },
+        fragment: None,
+        primitive: Default::default(),
+        depth_stencil: Some(wgpu::DepthStencilState { format: wgpu::TextureFormat::Depth32Float, depth_write_enabled: Some(true), depth_compare: Some(wgpu::CompareFunction::Always), stencil: Default::default(), bias: Default::default() }),
+        multisample: Default::default(),
+        multiview_mask: None,
+        cache: None,
+    });
+    pass.rooms(device, 1, W);
+    // How much is left of a white picture behind the smoke, along its middle row.
+    let mut drawn = |stands: bool| -> Vec<f32> {
+        let (color, depth) = (texture(scene_format(), wgpu::TextureUsages::COPY_SRC), texture(wgpu::TextureFormat::Depth32Float, wgpu::TextureUsages::TEXTURE_BINDING));
+        let (color_view, depth_view) = (color.create_view(&Default::default()), depth.create_view(&Default::default()));
+        let mut enc = device.create_command_encoder(&Default::default());
+        {
+            let mut stage = enc.begin_render_pass(&wgpu::RenderPassDescriptor {
+                depth_stencil_attachment: Some(wgpu::RenderPassDepthStencilAttachment { view: &depth_view, depth_ops: Some(wgpu::Operations { load: wgpu::LoadOp::Clear(0.0), store: wgpu::StoreOp::Store }), stencil_ops: None }),
+                ..Default::default()
+            });
+            if stands {
+                stage.set_pipeline(&post);
+                stage.set_scissor_rect(0, 0, EDGE, W.1);
+                stage.draw(0..3, 0..1);
+            }
+        }
+        enc.begin_render_pass(&wgpu::RenderPassDescriptor {
+            color_attachments: &[Some(wgpu::RenderPassColorAttachment { view: &color_view, depth_slice: None, resolve_target: None, ops: wgpu::Operations { load: wgpu::LoadOp::Clear(wgpu::Color::WHITE), store: wgpu::StoreOp::Store } })],
+            ..Default::default()
+        });
+        let smoke = Smoke { trail: now.body.clone(), look: look.clone(), flight: flight(now.pace).0, wave: None, at: Vec3::ZERO, turn: Quat::IDENTITY, size: 1.0, away: 0.0 };
+        pass.one(device, queue, &mut enc, &color_view, &depth_view, &smoke, &seen, 0, (None, None));
+        let row = (W.0 * 8).next_multiple_of(256);
+        let back = device.create_buffer(&wgpu::BufferDescriptor { label: None, size: u64::from(row * W.1), usage: wgpu::BufferUsages::COPY_DST | wgpu::BufferUsages::COPY_SRC, mapped_at_creation: false });
+        enc.copy_texture_to_buffer(color.as_image_copy(), wgpu::TexelCopyBufferInfo { buffer: &back, layout: wgpu::TexelCopyBufferLayout { offset: 0, bytes_per_row: Some(row), rows_per_image: None } }, color.size());
+        queue.submit([enc.finish()]);
+        let bytes = read(&gpu, &back);
+        let at = |x: u32, y: u32| { let i = (y * row + x * 8) as usize; half(u16::from_le_bytes([bytes[i + 2], bytes[i + 3]])) };
+        // The mean of a few rows: the rays' own grain is not asked for.
+        (0..W.0).map(|x| (62..82).map(|y| at(x, y)).sum::<f32>() / 20.0).collect()
+    };
+    let (open, with) = (drawn(false), drawn(true));
+    let near = EDGE as usize;
+    println!("left of the light, open {:?}, with the post {:?}", &open[near - 4..near + 6], &with[near - 4..near + 6]);
+    assert!(open[near] < 0.8, "there is smoke there: {} of the light is left", open[near]);
+    assert!(with[..near].iter().all(|v| (v - 1.0).abs() < 0.02), "the smoke darkens the post's edge: {:?}", &with[near - 4..near]);
+    for x in near..near + 6 {
+        assert!((with[x] - open[x]).abs() < 0.06, "a seam beside the post, {} pixels off: {} and not {}", x - near, with[x], open[x]);
+    }
+}
+
+#[allow(clippy::too_many_arguments)]
+fn paint(gpu: &Gpu, pass: &mut SmokePass, look: &SmokeLook, now: &Now, place: f32, eye: Vec3, at: Vec3, size: (u32, u32), name: &str) {
+    let (device, queue) = (&gpu.device, &gpu.queue);
+    let (pace, wave) = (now.pace, now.wave_s.map(wave_at));
+    let seen = seen_from(place, eye, at, size);
+    let near = seen.near_m;
     let texture = |label, format, usage| {
         device.create_texture(&wgpu::TextureDescriptor {
             label: Some(label),
@@ -414,7 +496,7 @@ fn paint(gpu: &Gpu, pass: &mut SmokePass, look: &SmokeLook, now: &Now, place: f3
     };
     stage(&mut enc, "fs", true);
     let (flight, fine) = (flight(pace).0, look.of_wisps());
-    pass.rooms(device, 2);
+    pass.rooms(device, 2, size);
     for (k, (trail, look)) in [(&now.body, look), (&now.wisps, &fine)].into_iter().enumerate() {
         let smoke = Smoke { trail: trail.clone(), look: look.clone(), flight, wave, at: Vec3::ZERO, turn: Quat::IDENTITY, size: 1.0, away: 0.0 };
         pass.one(device, queue, &mut enc, &color_view, &depth_view, &smoke, &seen, k, (None, None));

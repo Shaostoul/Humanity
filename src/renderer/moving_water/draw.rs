@@ -169,9 +169,32 @@ pub(super) struct Kit {
 pub(super) struct Into<'a> {
     pub scene_format: wgpu::TextureFormat,
     pub depth_format: wgpu::TextureFormat,
-    /// Group 0 and group 3 of the surface shader.
+    /// Group 0 of the surface shader, and `light_layout` in the place of its group 3.
     pub camera: &'a wgpu::BindGroupLayout,
     pub textures: &'a wgpu::BindGroupLayout,
+}
+
+/// Group 3 as the look has it (2026-12-26): of the surface shader's sixteen things only what the light here reads. A shader may read
+/// sixteen pictures, those two groups hold fifteen of them, and the look has three of its own: with all of group 3 it was refused, and
+/// no fountain had any water. (`the_look_fits_beside_the_games_own_groups` in tests.rs makes it as the game does.)
+pub(in crate::renderer) fn light_layout(device: &wgpu::Device) -> wgpu::BindGroupLayout {
+    use wgpu::{BindingType as T, SamplerBindingType as Sm, ShaderStages as S};
+    let entry = |binding, ty| wgpu::BindGroupLayoutEntry { binding, visibility: S::FRAGMENT, ty, count: None };
+    // (Under its field's name, which is how bind_group_entry_lint finds what the group is held to.)
+    let water_light_layout = device.create_bind_group_layout(&wgpu::BindGroupLayoutDescriptor {
+        label: Some("water_light"),
+        entries: &[
+            // The picture the water bends, and the Sun's shadow with its rows.
+            picture_entry(0, S::FRAGMENT, true),
+            entry(1, T::Sampler(Sm::Filtering)),
+            entry(6, T::Texture { sample_type: wgpu::TextureSampleType::Depth, view_dimension: wgpu::TextureViewDimension::D2, multisampled: false }),
+            entry(7, T::Sampler(Sm::Comparison)),
+            buffer_entry(8, S::FRAGMENT, wgpu::BufferBindingType::Uniform),
+            // The sky all round.
+            picture_entry(13, S::FRAGMENT, true),
+        ],
+    });
+    water_light_layout
 }
 
 fn picture_entry(binding: u32, visibility: wgpu::ShaderStages, filterable: bool) -> wgpu::BindGroupLayoutEntry {

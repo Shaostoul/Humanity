@@ -189,7 +189,8 @@ impl Renderer {
         let again = timer == "gpu.mirror_effects";
         if !again {
             let format = self.scene_format();
-            self.smoke.ready(&self.device, &self.queue, format, pieces.smokes.len());
+            let size = self.scene.size();
+            self.smoke.ready(&self.device, &self.queue, format, pieces.smokes.len(), size);
         }
         self.queue.write_buffer(&self.camera_buffer, 0, bytemuck::bytes_of(&self.lit_uniform(camera.uniforms())));
         let seen = self.particle_pool.view_group(&self.device, &self.queue, right, up, &camera.projection_matrix(), soft, &self.depth_view);

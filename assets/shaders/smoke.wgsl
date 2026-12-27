@@ -7,7 +7,8 @@
 //      them. The flow and the billows stand still in the air, so the smoke does not slide through its own pattern as it streams off.
 //   2. cs_light: how much of the strongest light and of the nearest lamp reaches each cell through the smoke, and how open it lies to
 //      all sides. Edges lie open; the inside does not, and stays dark.
-//   3. fs_smoke: along each ray through the box, front to back, with finer billows eating the edges.
+//   3. fs_smoke: along each ray through the box, front to back, with finer billows eating the edges. A ray for every second pixel each
+//      way; fs_smoke_over brings them up to the picture's size, and keeps the edges of what stands in the smoke or before it.
 //   4. vs_star: tiny lights that belong to the puffs, each as hidden as the smoke before it is thick.
 // THE WAVE is a shell that grows (`wave_at_edge`): one number from 0 to 1 for any place, and src/renderer/smoke.rs has the same one.
 
@@ -66,6 +67,7 @@ struct Smoke {
 @group(1) @binding(2) var light_out: texture_storage_3d<rgba16float, write>;
 @group(1) @binding(3) var light_in: texture_3d<f32>;
 @group(1) @binding(4) var depth: texture_depth_2d;
+@group(1) @binding(5) var half_in: texture_2d<f32>;
 
 // ---- The wave ----
 
@@ -244,6 +246,10 @@ const PI: f32 = 3.14159265;
 
 /// How thick it is at a place for the eye: finer billows eat its edges, and hardly its middle.
 fn thick_fine(p: vec3<f32>) -> f32 {
+    // Most of the box is clear air: one look tells.
+    if (textureSampleLevel(thick_in, smooth_in, cell_at(in_box(p)), 0.0).r < 0.002) {
+        return 0.0;
+    }
     let fine = flow(p, 7.0);
     // Looked up a little askew, so that no layer of cells shows as a step.
     let d = textureSampleLevel(thick_in, smooth_in, cell_at(in_box(p + fine.xyz * (0.05 / s.wave_light.w))), 0.0).r;
@@ -262,9 +268,15 @@ fn hides_from(hidden: f32, own: f32, most: f32) -> f32 {
     return mix(hidden, most * (1.0 - exp(-hidden / max(most, 1.0e-3))), own);
 }
 
+/// The pixel of the picture whose depth the smoke's pixel `at` goes by.
+fn stands_at(at: vec2<i32>) -> f32 {
+    return textureLoad(depth, min(at * 2, vec2<i32>(textureDimensions(depth)) - 1), 0);
+}
+
 @fragment
 fn fs_smoke(in: Over) -> @location(0) vec4<f32> {
-    let ray = s.ahead.xyz + s.right.xyz * in.uv.x + s.up.xyz * in.uv.y;
+    let part = in.at.xy * 2.0 / vec2<f32>(s.right.w, s.up.w);
+    let ray = s.ahead.xyz + s.right.xyz * (part.x * 2.0 - 1.0) + s.up.xyz * (1.0 - part.y * 2.0);
     let long = length(ray);
     let way = ray / long;
     // Where the ray is in the box, and before what stands there.
@@ -277,7 +289,7 @@ fn fs_smoke(in: Over) -> @location(0) vec4<f32> {
     let off = max(a, b);
     let t0 = max(max(max(near.x, near.y), near.z), 0.02);
     var t1 = min(min(off.x, off.y), off.z);
-    let stands = textureLoad(depth, vec2<i32>(in.at.xy), 0);
+    let stands = stands_at(vec2<i32>(in.at.xy));
     if (stands > 0.0) {
         t1 = min(t1, s.eye.w / stands * long);
     }
@@ -326,6 +338,29 @@ fn fs_smoke(in: Over) -> @location(0) vec4<f32> {
     let hidden = 1.0 - dot(left, vec3<f32>(0.3, 0.4, 0.3));
     let shown = hides_from(hidden, s.key.w, s.lamp.w);
     return vec4<f32>(light * (shown / max(hidden, 1.0e-4)), shown);
+}
+
+// Up to the picture's size: of the four rays round a pixel each counts by how near it is, and hardly where something else stands there
+// (Kopf, Cohen, Lischinski and Uyttendaele 2007, "Joint Bilateral Upsampling").
+@fragment
+fn fs_smoke_over(in: Over) -> @location(0) vec4<f32> {
+    let last = vec2<i32>(textureDimensions(half_in)) - 1;
+    let at = in.at.xy * 0.5 - 0.5;
+    let low = floor(at);
+    let f = at - low;
+    let mine = textureLoad(depth, vec2<i32>(in.at.xy), 0);
+    var sum = vec4<f32>(0.0);
+    var all = 0.0;
+    for (var i = 0; i < 4; i = i + 1) {
+        let o = vec2<i32>(i & 1, i >> 1u);
+        let its_at = clamp(vec2<i32>(low) + o, vec2<i32>(0), last);
+        let its = stands_at(its_at);
+        let near = mix(1.0 - f, f, vec2<f32>(o));
+        let w = (near.x * near.y + 0.001) / (0.01 + abs(its - mine) / max(max(its, mine), 1.0e-9));
+        sum = sum + textureLoad(half_in, its_at, 0) * w;
+        all = all + w;
+    }
+    return sum / all;
 }
 
 // ---- 4. The stars ----

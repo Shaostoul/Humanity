@@ -177,13 +177,15 @@ and lies round their feet when they stand. Its look is our own.
   Houriham and Nordenstam 2007) and torn by billows. Then how much of the strongest light, of the nearest lamp and of the light
   all round gets there through the smoke. One light more comes from behind the smoke and below it, as the eye sees it: a small
   share of the strongest one (`behind_light`), as a planet and the stars give, so that all of its outline can be made out before
-  black space while its heart stays dark. Then a ray for each dot of the picture adds it up in 96 steps, with finer billows eating the
-  edges. Red and blue go further through it than green, so an edge with a light behind it shines violet.
+  black space while its heart stays dark. Then a ray for every second dot of the picture each way adds it up in 96 steps, with finer
+  billows eating the edges, and those are brought up to the picture's size by what stands where (Kopf and others 2007, "Joint Bilateral
+  Upsampling"), so that a post before the smoke keeps its edge. The stars are drawn after that at full size. Red and blue go further through it than green, so an edge with a light behind it shines violet.
 - **The stars** belong to their puffs and shine evenly. Most are white, some gold, some blue.
 - **Safety.** A puff at a time comes and goes, so nothing is dark and light in turns. The light a wave brings asks the flash guard as every
   other does. With Reduce motion on the smoke hangs and does not swirl, and there is no wave.
 - **Limits.** The nearest eight smokes are drawn (a body's smoke and its wisps are two). A room's shadows are not asked, as for all
-  particles. **Its cost is not measured yet**; should it be too much, the picture of it can be drawn at half size.
+  particles. **Cost** (RTX 4070, 2560 x 1440): with a ray for every dot 9 to
+  10 ms from close by and 1 ms from 40 m (2026-12-26), which is why there are a quarter as many now. SMOKE_MEASURED
 - Pictures without the game: `just snapshot star_smoke`, and `star_smoke_film` for one that moves.
 
 ## 3c. Fire with a body (2026-12-26)

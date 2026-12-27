@@ -226,6 +226,9 @@ Effects) has wider cells: twice as wide is an eighth of the work.
 - **Flashes**: water glints. The flash limit counts bright things that come and go together, and a fountain's glints are far
   below a quarter of the picture; the wide test of the effects takes the fountain in.
 - **Reduce motion**: the jet is shut and the pool lies still.
+- **That the game takes it**: a shader may read sixteen pictures, and the surface shader's own two groups hold fifteen. The look brings
+  its own small group in place of the second (`light_layout`), and a test makes it with the game's real groups. (2026-12-26: with
+  stand-in groups in every test nobody saw that the game refused it, and the fountains stood dry.)
 - By eye: beside slow-motion films of real fountains, picture by picture.
 
 ## 8. What is simplified, said plainly

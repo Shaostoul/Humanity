@@ -383,6 +383,47 @@ fn the_views_leave_room_for_the_lamps() {
     }
 }
 
+/// A FLAKE IS NEVER A DARK SPECK: it is turned only where it sends the light to the eye, so a spot of snow with one in it is as bright as
+/// the snow round it or brighter, wherever the Sun and the eye are. And some do shine.
+#[test]
+#[cfg(feature = "native")]
+fn a_flake_shines_or_is_not_seen() {
+    use crate::renderer::shader_loader::wgsl_eval::{Evaluator, Value};
+    use crate::renderer::test_pictures::cut;
+    let cover = include_str!(concat!(env!("HUMANITY_REPO_ROOT"), "/assets/shaders/pbr/84-ground-cover.wgsl"));
+    let noise = cut(include_str!(concat!(env!("HUMANITY_REPO_ROOT"), "/assets/shaders/pbr/10-lighting-patterns.wgsl")), "fn hash21(", "// INTEGER");
+    let src = [noise, cut(cover, "const FLAKE_SEEN", "// The rings"), cut(cover, "fn flake_lies(", "// The surface as")].concat();
+    let module = Evaluator::parse(&src).expect("the flake's part parses");
+    let ev = Evaluator::new(&module);
+    let up = Vec3::Y;
+    // What a spot sends to the eye of a light of 1: the matt white, and the mirror (GGX, the shader's own lobe).
+    let sent = |n: Vec3, to_sun: Vec3, to_eye: Vec3, rough: f32, f0: f32| {
+        let (h, nl, nv) = ((to_sun + to_eye).normalize(), n.dot(to_sun).max(0.0), n.dot(to_eye).max(1.0e-3));
+        let a2 = rough.powi(4);
+        let d = a2 / (std::f32::consts::PI * (n.dot(h).powi(2) * (a2 - 1.0) + 1.0).powi(2));
+        0.86 * nl / std::f32::consts::PI + d * f0 * nl / (4.0 * nl * nv).max(1.0e-3)
+    };
+    let (mut shine, mut asked) = (0, 0);
+    for (high, round, down) in [(12.0f32, 0.0f32, 40.0f32), (30.0, 0.6, 35.0), (30.0, 2.8, 50.0), (55.0, 1.6, 30.0), (70.0, 3.1, 60.0)] {
+        let to_sun = Vec3::new(high.to_radians().cos(), high.to_radians().sin(), 0.0);
+        let to_eye = Vec3::new(-round.cos() * down.to_radians().cos(), down.to_radians().sin(), round.sin() * down.to_radians().cos());
+        let between = (to_sun + to_eye).normalize();
+        let flat = sent(up, to_sun, to_eye, 0.75, 0.02);
+        for i in 0..1600 {
+            let k = Value::vec(&[(i % 40) as f32, (i / 40) as f32]);
+            let own = ev.call("flake_lies", vec![k, Value::vec(&up.to_array()), Value::vec(&between.to_array())]).expect("it runs").floats().unwrap();
+            let own = Vec3::from_slice(&own);
+            asked += 1;
+            if own != up {
+                shine += 1;
+                let bright = sent(own, to_sun, to_eye, 0.16, 0.04) / flat;
+                assert!(bright > 0.97, "Sun {high} degrees high, eye {down}: the flake at {i} is {bright} of the snow round it");
+            }
+        }
+    }
+    assert!((8..400).contains(&shine), "{shine} of {asked} flakes shine");
+}
+
 /// The copy above takes the shader's own steps.
 #[test]
 fn the_shader_takes_the_same_steps() {

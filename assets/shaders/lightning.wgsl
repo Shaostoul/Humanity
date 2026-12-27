@@ -98,19 +98,27 @@ fn fs_glow(in: Screen) -> @location(0) vec4<f32> {
     }
     let far = max(length(flash.one_end.xyz + flash.other_end.xyz) * 0.5, 1.0);
     let wide = min(WIDE / (max(flash.other_end.w, 1.0e-6) * far), WIDEST) * vec2<f32>(0.5 / flash.right.w, 0.5 / flash.up.w);
-    var sum = 0.0;
+    var lit = array<f32, LOOKS>();
+    var share = array<f32, LOOKS>();
+    var most = 0.0;
     var much = 0.0;
     for (var i = 0; i < LOOKS; i++) {
         let turn = f32(i) * 2.3999632;
         let there = uv + vec2<f32>(cos(turn), sin(turn)) * sqrt(f32(i) / f32(LOOKS - 1)) * wide;
         let off = cloud_away(clamp(there, vec2<f32>(0.0), vec2<f32>(1.0)));
-        let share = select(0.0, textureSampleLevel(clouds, smooth_samp, there, 0.0).a, off > 0.0);
-        // (In thousands, so that the fourth power stays well inside what a number holds.)
-        let lit = 1000.0 * from_channel(way * off);
-        sum += share * lit * lit * lit * lit;
-        much += share;
+        share[i] = select(0.0, textureSampleLevel(clouds, smooth_samp, there, 0.0).a, off > 0.0);
+        lit[i] = from_channel(way * off);
+        most = max(most, lit[i] * share[i]);
+        much += share[i];
     }
-    let light = 0.001 * sqrt(sqrt(sum / max(much, 1.0e-6)));
+    // Nearly the brightest of them, and yet no step where one more or less looks past a wisp: their twelfth powers' mean.
+    var sum = 0.0;
+    for (var i = 0; i < LOOKS; i++) {
+        let part = min(lit[i] / max(most, 1.0e-30), 1.0e3);
+        let four = part * part * part * part;
+        sum += share[i] * four * four * four;
+    }
+    let light = most * pow(sum / max(much, 1.0e-6), 1.0 / 12.0);
     return vec4<f32>(flash.color.rgb * min(light * flash.one_end.w * clamp(hides, 0.0, 1.0), LIGHT_MOST), 0.0);
 }
 

@@ -1715,6 +1715,7 @@ impl Renderer {
         }
         // Which sets hold sheets (drawn into the transmittance atlas, never the depth atlas).
         let sheet_sets: u64 = gpu_sets.iter().enumerate().filter(|(_, s)| s.kind == shadow_gpu::SetKind::Sheet).fold(0, |m, (k, _)| m | 1 << k);
+        let body_sets = shadow_gpu::body_sets(&gpu_sets);
         let plain_arena: Option<u32> = gpu_sets.iter().position(|s| s.kind == shadow_gpu::SetKind::Plain && s.source == 0).map(|k| k as u32);
 
         // ── 3. The near sun view. ──
@@ -1767,6 +1768,11 @@ impl Renderer {
                 // glasshouse is as open to the light as the ground beside it.
                 mask &= !sheet_sets;
                 list.retain(|&i| casters[i as usize].partial.is_none());
+            }
+            if views.len() == sun_only && !open.is_empty() {
+                // Straight down on a planet, where the snow and the rain ask for a roof: nobody is one over their own feet.
+                mask &= !body_sets;
+                list.retain(|&i| self.meshes.get(casters[i as usize].obj.mesh).map_or(true, |m| m.prev_vertex_buffer.is_none()));
             }
             let partial = list.iter().any(|&i| casters[i as usize].partial.is_some()) || mask & sheet_sets != 0;
             if is_near {

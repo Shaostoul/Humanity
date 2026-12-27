@@ -12910,3 +12910,15 @@ Test: `a_sandstorm_blows_its_sand_along_the_ground`.
 **Found**: on the tour of the whole game (31.5 north, 17.5 east): every picture taken under water had a "12 m" at its top. **Cause**:
 `draw_depth_readout` asked only whether you are under water. **Fixed**: it goes with the display. Test:
 `the_depth_shows_under_water_and_goes_with_the_display`.
+
+## BUG-NEW: On a planet people glided with still legs (branch claude/bolt-cloud, 2026-12-26)
+
+**Found**: 2026-12-26, in the game, looking for tracks in the snow near Fuji: a walk of several metres left none, and the foot
+probe had both feet planted in all of its 101 frames.
+
+**Root cause**: aboard, a body's place changes as it walks and the walk is read from that (`MotionTracker::observe`). On a planet
+the body's place in the picture's own space stays where it is and the ground goes by under it (`frame_lock_anchor`), so a walk was
+read as standing still. The tests walked bodies over a floor that stands still, as aboard.
+
+**Fix**: every frame says how far the ground went (`feet_ground::ground_went`), the motion is read without it (`own_motion`), and a
+foot held to the ground goes along with it (`FootPlacer::carried`). Test: `a_walk_on_a_planet_is_a_walk`.

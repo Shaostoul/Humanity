@@ -242,6 +242,8 @@ pub struct Pipeline {
     /// elsewhere). 4 bind groups is exactly wgpu's baseline max_bind_groups,
     /// so no device-limit risk (the v0.782 lesson).
     pub texture_bind_group_layout: wgpu::BindGroupLayout,
+    /// What the moving water's look has in that group's place (renderer/moving_water/draw.rs).
+    pub water_light_layout: wgpu::BindGroupLayout,
 }
 
 /// What one megashader hot-reload rebuilt, as COUNTED by
@@ -347,210 +349,7 @@ impl Pipeline {
                  dxcompiler.dll beside the exe for clouds; HUMANITY_FXC_CLOUDS=1 tries FXC anyway."
             );
         }
-        // Group 0: Camera uniforms + the UNCAPPED light list (v0.782). Lights
-        // moved from fixed [8] uniform arrays to a read-only STORAGE buffer so
-        // the count is data-driven -- no arbitrary light limit; the practical
-        // ceiling is GPU fill cost, found empirically (F2 overlay shows the
-        // live count). The old light0..7 uniform fields stay in CameraUniforms
-        // (unused) so no byte offset anywhere shifts.
-        let camera_bind_group_layout =
-            device.create_bind_group_layout(&wgpu::BindGroupLayoutDescriptor {
-                label: Some("Camera Bind Group Layout"),
-                entries: &[
-                    wgpu::BindGroupLayoutEntry {
-                        binding: 0,
-                        visibility: wgpu::ShaderStages::VERTEX | wgpu::ShaderStages::FRAGMENT,
-                        ty: wgpu::BindingType::Buffer {
-                            ty: wgpu::BufferBindingType::Uniform,
-                            has_dynamic_offset: false,
-                            min_binding_size: wgpu::BufferSize::new(
-                                std::mem::size_of::<CameraUniforms>() as u64,
-                            ),
-                        },
-                        count: None,
-                    },
-                    wgpu::BindGroupLayoutEntry {
-                        binding: 1,
-                        visibility: wgpu::ShaderStages::FRAGMENT,
-                        ty: wgpu::BindingType::Buffer {
-                            ty: wgpu::BufferBindingType::Storage { read_only: true },
-                            has_dynamic_offset: false,
-                            // One GpuLight = 4 x vec4<f32> = 64 bytes.
-                            min_binding_size: wgpu::BufferSize::new(64),
-                        },
-                        count: None,
-                    },
-                    // Light-tile lists (clustering L1b, v0.952): per-screen-tile
-                    // counts + light indices from renderer/light_tiles.rs. The
-                    // fragment loop reads only its tile's list when tiling is
-                    // on (shadow_u.params2.z > 0 carries the tile pixel width).
-                    wgpu::BindGroupLayoutEntry {
-                        binding: 2,
-                        visibility: wgpu::ShaderStages::FRAGMENT,
-                        ty: wgpu::BindingType::Buffer {
-                            ty: wgpu::BufferBindingType::Storage { read_only: true },
-                            has_dynamic_offset: false,
-                            min_binding_size: wgpu::BufferSize::new(4),
-                        },
-                        count: None,
-                    },
-                    wgpu::BindGroupLayoutEntry {
-                        binding: 3,
-                        visibility: wgpu::ShaderStages::FRAGMENT,
-                        ty: wgpu::BindingType::Buffer {
-                            ty: wgpu::BufferBindingType::Storage { read_only: true },
-                            has_dynamic_offset: false,
-                            min_binding_size: wgpu::BufferSize::new(4),
-                        },
-                        count: None,
-                    },
-                    // Binding 4: environment regions (v0.1329, the operator ask
-                    // "modularize/layer the params thing so we do not max it out").
-                    // Positioned, sized environmental effects -- storms, fog banks,
-                    // fires -- as an uncapped storage buffer of 48-byte records,
-                    // exactly the shape v0.782 gave scene lights at binding 1. The
-                    // alternative was another scalar squeezed into a leftover vector
-                    // lane, which buys one feature and makes the next one harder.
-                    // See renderer/env_regions.rs + docs/design/environment-fields.md.
-                    wgpu::BindGroupLayoutEntry {
-                        binding: 4,
-                        visibility: wgpu::ShaderStages::FRAGMENT,
-                        ty: wgpu::BindingType::Buffer {
-                            ty: wgpu::BufferBindingType::Storage { read_only: true },
-                            has_dynamic_offset: false,
-                            // ONE EnvRegion, not 4 bytes: bindings 2 and 3 above are
-                            // u32 arrays, but this is an array of 48-byte structs and
-                            // the smallest valid binding is one element. A 4 here is
-                            // rejected against the shader type at pipeline creation.
-                            min_binding_size: wgpu::BufferSize::new(
-                                super::env_regions::ENV_REGION_BYTES as u64,
-                            ),
-                        },
-                        count: None,
-                    },
-                    // Bindings 5-7: ROOM GI rung 1 (2026-09-27, docs/design/room-gi.md).
-                    // The probe atlas (Rgba16Float: per-probe octahedral irradiance
-                    // and depth-moment tiles), a bilinear clamp sampler, and the room
-                    // table (a 64-byte header, then 160 bytes per room). Read by
-                    // frag_tail's indirect term behind HAS_ROOM_GI; written only by
-                    // the probe update's own compute pass. Built by
-                    // `camera_bind_group` below, the one constructor, so no site can
-                    // miss them.
-                    wgpu::BindGroupLayoutEntry {
-                        binding: 5,
-                        visibility: wgpu::ShaderStages::FRAGMENT,
-                        ty: wgpu::BindingType::Texture {
-                            sample_type: wgpu::TextureSampleType::Float { filterable: true },
-                            view_dimension: wgpu::TextureViewDimension::D2,
-                            multisampled: false,
-                        },
-                        count: None,
-                    },
-                    wgpu::BindGroupLayoutEntry {
-                        binding: 6,
-                        visibility: wgpu::ShaderStages::FRAGMENT,
-                        ty: wgpu::BindingType::Sampler(wgpu::SamplerBindingType::Filtering),
-                        count: None,
-                    },
-                    wgpu::BindGroupLayoutEntry {
-                        binding: 7,
-                        // The vertex step reads it for the corners of glass (`pane_room`).
-                        visibility: wgpu::ShaderStages::VERTEX_FRAGMENT,
-                        ty: wgpu::BindingType::Buffer {
-                            ty: wgpu::BufferBindingType::Storage { read_only: true },
-                            has_dynamic_offset: false,
-                            // The header and one room: the smallest valid table.
-                            min_binding_size: wgpu::BufferSize::new(
-                                super::room_probes::ROOMS_AT + super::room_probes::ROOM_BYTES,
-                            ),
-                        },
-                        count: None,
-                    },
-                    // Bindings 8-10: THE SHADOW ATLAS (2026-11-10, renderer/local_shadows.rs,
-                    // docs/design/local-light-shadows.md): the depth atlas holding the room lights'
-                    // cube faces and spot views and the near sun view, its comparison sampler, and the
-                    // table saying which light uses which views (vec4 rows). Read by frag_tail's light
-                    // loop and sun_shadow_offset behind HAS_SHADOW_ATLAS. The atlas pass itself binds
-                    // the 1x1 stand-in at 8 (the atlas is its depth attachment). Built by
-                    // `camera_bind_group` below, the one constructor.
-                    wgpu::BindGroupLayoutEntry {
-                        binding: 8,
-                        visibility: wgpu::ShaderStages::FRAGMENT,
-                        ty: wgpu::BindingType::Texture {
-                            sample_type: wgpu::TextureSampleType::Depth,
-                            // Its second layer: the small maps kept for every near lamp (renderer/kept_lamps.rs).
-                            view_dimension: wgpu::TextureViewDimension::D2Array,
-                            multisampled: false,
-                        },
-                        count: None,
-                    },
-                    wgpu::BindGroupLayoutEntry {
-                        binding: 9,
-                        visibility: wgpu::ShaderStages::FRAGMENT,
-                        ty: wgpu::BindingType::Sampler(wgpu::SamplerBindingType::Comparison),
-                        count: None,
-                    },
-                    wgpu::BindGroupLayoutEntry {
-                        binding: 10,
-                        visibility: wgpu::ShaderStages::FRAGMENT,
-                        ty: wgpu::BindingType::Buffer {
-                            ty: wgpu::BufferBindingType::Storage { read_only: true },
-                            has_dynamic_offset: false,
-                            // The header row: the smallest valid table.
-                            min_binding_size: wgpu::BufferSize::new(16),
-                        },
-                        count: None,
-                    },
-                    // Binding 11: THE TRANSMITTANCE ATLAS (2026-11-13, renderer/shadow_transmit.rs):
-                    // the same views at half the texels, where glass and frosted film write how much
-                    // light gets through them. Read with textureLoad behind the table's per-view
-                    // flag, so no sampler. The megashader's fragment stage samples 14 textures with
-                    // it (2 here, 11 in group 3, this one; the device limit is 16).
-                    wgpu::BindGroupLayoutEntry {
-                        binding: 11,
-                        visibility: wgpu::ShaderStages::FRAGMENT,
-                        ty: wgpu::BindingType::Texture {
-                            sample_type: wgpu::TextureSampleType::Float { filterable: false },
-                            view_dimension: wgpu::TextureViewDimension::D2,
-                            multisampled: false,
-                        },
-                        count: None,
-                    },
-                    // Bindings 12-13: THE BLUR BEHIND A FROSTED FILM (2026-11-13,
-                    // renderer/film_blur.rs): the colour pyramid of the scene behind the films and
-                    // its sampler (linear between texels and levels). The fragment stage's fifteenth
-                    // sampled texture of 16. Two layers since 2026-11-14 (the covered scene, the
-                    // depth behind: film_blur.wgsl), so still one binding.
-                    wgpu::BindGroupLayoutEntry {
-                        binding: 12,
-                        visibility: wgpu::ShaderStages::FRAGMENT,
-                        ty: wgpu::BindingType::Texture {
-                            sample_type: wgpu::TextureSampleType::Float { filterable: true },
-                            view_dimension: wgpu::TextureViewDimension::D2Array,
-                            multisampled: false,
-                        },
-                        count: None,
-                    },
-                    wgpu::BindGroupLayoutEntry {
-                        binding: 13,
-                        visibility: wgpu::ShaderStages::FRAGMENT,
-                        ty: wgpu::BindingType::Sampler(wgpu::SamplerBindingType::Filtering),
-                        count: None,
-                    },
-                    // The marks on surfaces (2026-12-23, renderer/surface_marks.rs): the fragment stage's
-                    // seventh storage buffer of 8.
-                    wgpu::BindGroupLayoutEntry {
-                        binding: 14,
-                        visibility: wgpu::ShaderStages::FRAGMENT,
-                        ty: wgpu::BindingType::Buffer {
-                            ty: wgpu::BufferBindingType::Storage { read_only: true },
-                            has_dynamic_offset: false,
-                            min_binding_size: None,
-                        },
-                        count: None,
-                    },
-                ],
-            });
+        let camera_bind_group_layout = scene_camera_layout(device);
 
         // Group 1: Object uniforms (model + normal matrix) with dynamic offset.
         // FRAGMENT visibility added for the analytic atmosphere (v0.807): the
@@ -613,6 +412,7 @@ impl Pipeline {
         // fifth group is not available and the volumes are engine-global
         // (every bind group built from this layout shares the same two
         // texture views, wired in renderer::mod).
+        let water_light_layout = super::moving_water::light_layout(device);
         let texture_bind_group_layout =
             device.create_bind_group_layout(&wgpu::BindGroupLayoutDescriptor {
                 label: Some("Albedo Texture Bind Group Layout"),
@@ -958,6 +758,7 @@ impl Pipeline {
             patch_bind_group_layout,
             material_bind_group_layout,
             texture_bind_group_layout,
+            water_light_layout,
         }
     }
 
@@ -4880,6 +4681,212 @@ mod permutation_tests {
             );
         }
     }
+}
+
+/// Group 0: Camera uniforms + the UNCAPPED light list (v0.782). Lights
+/// moved from fixed [8] uniform arrays to a read-only STORAGE buffer so
+/// the count is data-driven -- no arbitrary light limit; the practical
+/// ceiling is GPU fill cost, found empirically (F2 overlay shows the
+/// live count). The old light0..7 uniform fields stay in CameraUniforms
+/// (unused) so no byte offset anywhere shifts.
+pub(crate) fn scene_camera_layout(device: &wgpu::Device) -> wgpu::BindGroupLayout {
+    device.create_bind_group_layout(&wgpu::BindGroupLayoutDescriptor {
+        label: Some("Camera Bind Group Layout"),
+        entries: &[
+            wgpu::BindGroupLayoutEntry {
+                binding: 0,
+                visibility: wgpu::ShaderStages::VERTEX | wgpu::ShaderStages::FRAGMENT,
+                ty: wgpu::BindingType::Buffer {
+                    ty: wgpu::BufferBindingType::Uniform,
+                    has_dynamic_offset: false,
+                    min_binding_size: wgpu::BufferSize::new(
+                        std::mem::size_of::<CameraUniforms>() as u64,
+                    ),
+                },
+                count: None,
+            },
+            wgpu::BindGroupLayoutEntry {
+                binding: 1,
+                visibility: wgpu::ShaderStages::FRAGMENT,
+                ty: wgpu::BindingType::Buffer {
+                    ty: wgpu::BufferBindingType::Storage { read_only: true },
+                    has_dynamic_offset: false,
+                    // One GpuLight = 4 x vec4<f32> = 64 bytes.
+                    min_binding_size: wgpu::BufferSize::new(64),
+                },
+                count: None,
+            },
+            // Light-tile lists (clustering L1b, v0.952): per-screen-tile
+            // counts + light indices from renderer/light_tiles.rs. The
+            // fragment loop reads only its tile's list when tiling is
+            // on (shadow_u.params2.z > 0 carries the tile pixel width).
+            wgpu::BindGroupLayoutEntry {
+                binding: 2,
+                visibility: wgpu::ShaderStages::FRAGMENT,
+                ty: wgpu::BindingType::Buffer {
+                    ty: wgpu::BufferBindingType::Storage { read_only: true },
+                    has_dynamic_offset: false,
+                    min_binding_size: wgpu::BufferSize::new(4),
+                },
+                count: None,
+            },
+            wgpu::BindGroupLayoutEntry {
+                binding: 3,
+                visibility: wgpu::ShaderStages::FRAGMENT,
+                ty: wgpu::BindingType::Buffer {
+                    ty: wgpu::BufferBindingType::Storage { read_only: true },
+                    has_dynamic_offset: false,
+                    min_binding_size: wgpu::BufferSize::new(4),
+                },
+                count: None,
+            },
+            // Binding 4: environment regions (v0.1329, the operator ask
+            // "modularize/layer the params thing so we do not max it out").
+            // Positioned, sized environmental effects -- storms, fog banks,
+            // fires -- as an uncapped storage buffer of 48-byte records,
+            // exactly the shape v0.782 gave scene lights at binding 1. The
+            // alternative was another scalar squeezed into a leftover vector
+            // lane, which buys one feature and makes the next one harder.
+            // See renderer/env_regions.rs + docs/design/environment-fields.md.
+            wgpu::BindGroupLayoutEntry {
+                binding: 4,
+                visibility: wgpu::ShaderStages::FRAGMENT,
+                ty: wgpu::BindingType::Buffer {
+                    ty: wgpu::BufferBindingType::Storage { read_only: true },
+                    has_dynamic_offset: false,
+                    // ONE EnvRegion, not 4 bytes: bindings 2 and 3 above are
+                    // u32 arrays, but this is an array of 48-byte structs and
+                    // the smallest valid binding is one element. A 4 here is
+                    // rejected against the shader type at pipeline creation.
+                    min_binding_size: wgpu::BufferSize::new(
+                        super::env_regions::ENV_REGION_BYTES as u64,
+                    ),
+                },
+                count: None,
+            },
+            // Bindings 5-7: ROOM GI rung 1 (2026-09-27, docs/design/room-gi.md).
+            // The probe atlas (Rgba16Float: per-probe octahedral irradiance
+            // and depth-moment tiles), a bilinear clamp sampler, and the room
+            // table (a 64-byte header, then 160 bytes per room). Read by
+            // frag_tail's indirect term behind HAS_ROOM_GI; written only by
+            // the probe update's own compute pass. Built by
+            // `camera_bind_group` below, the one constructor, so no site can
+            // miss them.
+            wgpu::BindGroupLayoutEntry {
+                binding: 5,
+                visibility: wgpu::ShaderStages::FRAGMENT,
+                ty: wgpu::BindingType::Texture {
+                    sample_type: wgpu::TextureSampleType::Float { filterable: true },
+                    view_dimension: wgpu::TextureViewDimension::D2,
+                    multisampled: false,
+                },
+                count: None,
+            },
+            wgpu::BindGroupLayoutEntry {
+                binding: 6,
+                visibility: wgpu::ShaderStages::FRAGMENT,
+                ty: wgpu::BindingType::Sampler(wgpu::SamplerBindingType::Filtering),
+                count: None,
+            },
+            wgpu::BindGroupLayoutEntry {
+                binding: 7,
+                // The vertex step reads it for the corners of glass (`pane_room`).
+                visibility: wgpu::ShaderStages::VERTEX_FRAGMENT,
+                ty: wgpu::BindingType::Buffer {
+                    ty: wgpu::BufferBindingType::Storage { read_only: true },
+                    has_dynamic_offset: false,
+                    // The header and one room: the smallest valid table.
+                    min_binding_size: wgpu::BufferSize::new(
+                        super::room_probes::ROOMS_AT + super::room_probes::ROOM_BYTES,
+                    ),
+                },
+                count: None,
+            },
+            // Bindings 8-10: THE SHADOW ATLAS (2026-11-10, renderer/local_shadows.rs,
+            // docs/design/local-light-shadows.md): the depth atlas holding the room lights'
+            // cube faces and spot views and the near sun view, its comparison sampler, and the
+            // table saying which light uses which views (vec4 rows). Read by frag_tail's light
+            // loop and sun_shadow_offset behind HAS_SHADOW_ATLAS. The atlas pass itself binds
+            // the 1x1 stand-in at 8 (the atlas is its depth attachment). Built by
+            // `camera_bind_group` below, the one constructor.
+            wgpu::BindGroupLayoutEntry {
+                binding: 8,
+                visibility: wgpu::ShaderStages::FRAGMENT,
+                ty: wgpu::BindingType::Texture {
+                    sample_type: wgpu::TextureSampleType::Depth,
+                    // Its second layer: the small maps kept for every near lamp (renderer/kept_lamps.rs).
+                    view_dimension: wgpu::TextureViewDimension::D2Array,
+                    multisampled: false,
+                },
+                count: None,
+            },
+            wgpu::BindGroupLayoutEntry {
+                binding: 9,
+                visibility: wgpu::ShaderStages::FRAGMENT,
+                ty: wgpu::BindingType::Sampler(wgpu::SamplerBindingType::Comparison),
+                count: None,
+            },
+            wgpu::BindGroupLayoutEntry {
+                binding: 10,
+                visibility: wgpu::ShaderStages::FRAGMENT,
+                ty: wgpu::BindingType::Buffer {
+                    ty: wgpu::BufferBindingType::Storage { read_only: true },
+                    has_dynamic_offset: false,
+                    // The header row: the smallest valid table.
+                    min_binding_size: wgpu::BufferSize::new(16),
+                },
+                count: None,
+            },
+            // Binding 11: THE TRANSMITTANCE ATLAS (2026-11-13, renderer/shadow_transmit.rs):
+            // the same views at half the texels, where glass and frosted film write how much
+            // light gets through them. Read with textureLoad behind the table's per-view
+            // flag, so no sampler. The megashader's fragment stage samples 14 textures with
+            // it (2 here, 11 in group 3, this one; the device limit is 16).
+            wgpu::BindGroupLayoutEntry {
+                binding: 11,
+                visibility: wgpu::ShaderStages::FRAGMENT,
+                ty: wgpu::BindingType::Texture {
+                    sample_type: wgpu::TextureSampleType::Float { filterable: false },
+                    view_dimension: wgpu::TextureViewDimension::D2,
+                    multisampled: false,
+                },
+                count: None,
+            },
+            // Bindings 12-13: THE BLUR BEHIND A FROSTED FILM (2026-11-13,
+            // renderer/film_blur.rs): the colour pyramid of the scene behind the films and
+            // its sampler (linear between texels and levels). The fragment stage's fifteenth
+            // sampled texture of 16. Two layers since 2026-11-14 (the covered scene, the
+            // depth behind: film_blur.wgsl), so still one binding.
+            wgpu::BindGroupLayoutEntry {
+                binding: 12,
+                visibility: wgpu::ShaderStages::FRAGMENT,
+                ty: wgpu::BindingType::Texture {
+                    sample_type: wgpu::TextureSampleType::Float { filterable: true },
+                    view_dimension: wgpu::TextureViewDimension::D2Array,
+                    multisampled: false,
+                },
+                count: None,
+            },
+            wgpu::BindGroupLayoutEntry {
+                binding: 13,
+                visibility: wgpu::ShaderStages::FRAGMENT,
+                ty: wgpu::BindingType::Sampler(wgpu::SamplerBindingType::Filtering),
+                count: None,
+            },
+            // The marks on surfaces (2026-12-23, renderer/surface_marks.rs): the fragment stage's
+            // seventh storage buffer of 8.
+            wgpu::BindGroupLayoutEntry {
+                binding: 14,
+                visibility: wgpu::ShaderStages::FRAGMENT,
+                ty: wgpu::BindingType::Buffer {
+                    ty: wgpu::BufferBindingType::Storage { read_only: true },
+                    has_dynamic_offset: false,
+                    min_binding_size: None,
+                },
+                count: None,
+            },
+        ],
+    })
 }
 
 /// Build a bind group for `camera_bind_group_layout`.

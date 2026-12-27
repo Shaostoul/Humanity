@@ -8,9 +8,11 @@
 
 // Fresh snow sends back nearly all of the light, a little less of the red (linear).
 const SNOW_ALBEDO: vec3<f32> = vec3<f32>(0.82, 0.86, 0.90);
-// How big a glittering flake is drawn, metres, and how many in a hundred spots have none.
+// How big a glittering flake is drawn, metres, how many in a hundred spots have none, and how nearly it has to send the light's source
+// itself to the eye to be seen (the cosine of the angle it may be off by).
 const FLAKE_M: f32 = 0.006;
-const FLAKE_RARE: f32 = 0.9;
+const FLAKE_RARE: f32 = 0.7;
+const FLAKE_SEEN: f32 = 0.997;
 // The rings of the drops in a puddle: how far apart they fall, how often, and how steep the water gets.
 const DROP_CELL_M: f32 = 0.16;
 const DROP_EVERY_S: f32 = 0.55;
@@ -54,6 +56,14 @@ fn drop_rings(at: vec2<f32>, clock: f32) -> vec2<f32> {
 // Something closed stands over `p`.
 fn under_a_roof(p: vec3<f32>, up: vec3<f32>) -> bool {
     return HAS_SHADOW_ATLAS && shadow_table[1].x > 0.5 && open_over(p + up * 0.3) < 0.5;
+}
+
+// How the flake at the spot `k` lies, each its own way: like a little mirror, seen where it stands square to `between`, half way from the
+// light to the eye. Every other one is snow like the snow round it and lies as `over` does (turned as well, it was a dark speck).
+fn flake_lies(k: vec2<f32>, over: vec3<f32>, between: vec3<f32>) -> vec3<f32> {
+    let way = vec3<f32>(hash21(k + 31.1), hash21(k + 57.3), hash21(k + 83.9)) - 0.5;
+    let own = normalize(over + way * 1.3);
+    return select(over, own, dot(own, between) > FLAKE_SEEN);
 }
 
 // The surface as the weather leaves it. `p` is the place, `up` straight up, `flat_n` the mesh's own normal
@@ -135,10 +145,12 @@ fn ground_cover(p: vec3<f32>, flat_n: vec3<f32>, up: vec3<f32>, frag_xy: vec2<f3
             let flake = floor(pt / FLAKE_M);
             let k = flake.xy + flake.z * vec2<f32>(17.17, 5.31);
             if (hash21(k + 0.7) > FLAKE_RARE + (1.0 - FLAKE_RARE) * smoothstep(0.3, 1.0, footprint / FLAKE_M)) {
-                let lies_so = vec3<f32>(hash21(k + 31.1), hash21(k + 57.3), hash21(k + 83.9)) - 0.5;
-                out.normal = normalize(out.normal + lies_so * 1.3);
-                out.roughness = 0.16;
-                out.f0 = vec3<f32>(0.04);
+                let own = flake_lies(k, out.normal, normalize(g_key_dir + normalize(camera.view_pos.xyz - p)));
+                if (any(own != out.normal)) {
+                    out.normal = own;
+                    out.roughness = 0.16;
+                    out.f0 = vec3<f32>(0.04);
+                }
             }
         }
     }

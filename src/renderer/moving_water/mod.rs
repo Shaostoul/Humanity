@@ -15,6 +15,7 @@ pub mod basin;
 pub mod flight;
 pub mod fountain;
 mod draw;
+pub(super) use draw::light_layout;
 mod pieces;
 mod pool;
 pub mod room;
@@ -332,7 +333,7 @@ impl Renderer {
             // The first room that comes near: what it needs besides.
             let rx = w.making_room.get_or_insert_with(|| {
                 let (device, shared) = (self.device.clone(), m.kit.shared());
-                let (camera, textures) = (self.pipeline.camera_bind_group_layout.clone(), self.pipeline.texture_bind_group_layout.clone());
+                let (camera, textures) = (self.pipeline.camera_bind_group_layout.clone(), self.pipeline.water_light_layout.clone());
                 let (tx, rx) = std::sync::mpsc::channel();
                 std::thread::Builder::new()
                     .name("water-room".into())
@@ -361,7 +362,7 @@ impl Renderer {
         let (tx, rx) = std::sync::mpsc::channel();
         w.making = Some(rx);
         let (device, queue) = (self.device.clone(), self.queue.clone());
-        let (camera, textures) = (self.pipeline.camera_bind_group_layout.clone(), self.pipeline.texture_bind_group_layout.clone());
+        let (camera, textures) = (self.pipeline.camera_bind_group_layout.clone(), self.pipeline.water_light_layout.clone());
         std::thread::Builder::new()
             .name("moving-water".into())
             .spawn(move || {
@@ -372,6 +373,24 @@ impl Renderer {
             })
             .expect("a thread for the water's shaders");
         false
+    }
+
+    /// Group 3 for the water: `seen` is what it bends (draw.rs `light_layout`).
+    fn water_light_group(&self, seen: &wgpu::TextureView) -> wgpu::BindGroup {
+        use wgpu::BindingResource as R;
+        let bound = |binding, resource| wgpu::BindGroupEntry { binding, resource };
+        self.device.create_bind_group(&wgpu::BindGroupDescriptor {
+            label: Some("water_light"),
+            layout: &self.pipeline.water_light_layout,
+            entries: &[
+                bound(0, R::TextureView(seen)),
+                bound(1, R::Sampler(&self.albedo_sampler)),
+                bound(6, R::TextureView(&self.shadow_map_view)),
+                bound(7, R::Sampler(&self.shadow_comparison_sampler)),
+                bound(8, self.shadow_uniform_buffer.as_entire_binding()),
+                bound(13, R::TextureView(&self.sky_view.target_view)),
+            ],
+        })
     }
 
     /// The lamps that light a fountain most.
@@ -477,7 +496,7 @@ impl Renderer {
                 depth: &self.depth_view,
                 far,
                 camera: &self.camera_bind_group,
-                textures: &|v| self.build_albedo_group_from_view(v, &self.albedo_sampler).colour,
+                textures: &|v| self.water_light_group(v),
                 timer: &|id| self.pass_timer(id),
                 fly_timer: self.compute_pass_timer("gpu.water_thrown"),
             };
@@ -522,7 +541,7 @@ impl Renderer {
                 depth: &self.depth_view,
                 far,
                 camera: &self.camera_bind_group,
-                textures: &|v| self.build_albedo_group_from_view(v, &self.albedo_sampler).colour,
+                textures: &|v| self.water_light_group(v),
                 timer: &|id| self.pass_timer(id),
                 fly_timer: self.compute_pass_timer("gpu.water_thrown"),
             };

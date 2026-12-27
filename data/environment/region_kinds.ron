@@ -48,7 +48,7 @@
     // Everybody sees the same aurora: it goes by the clock on the wall. At midnight, universal time, it is dark for a minute.
     aurora: (
         uses: Show,
-        show: ( calm: 0.45, storm: 1.0, minutes: 14.0, folds: 1.05, rays: 0.8, light: 1.0 ),
+        show: ( calm: 0.45, storm: 1.0, minutes: 14.0, folds: 1.05, rays: 0.8, light: 2.5 ),
         // Storms like this come every two to three hours on an active night, and the common ones are a few thousandths of a nit.
         real: ( calm: 0.12, storm: 0.75, minutes: 160.0, folds: 0.7, rays: 0.65, light: 0.25 ),
     ),
