@@ -493,6 +493,8 @@ pub const WILD_SPAWNS_RON: &str = include_str!(concat!(env!("HUMANITY_REPO_ROOT"
 pub const WATER_SEA_WAVES_RON: &str = include_str!(concat!(env!("HUMANITY_REPO_ROOT"), "/data/water/sea_waves.ron"));
 pub const WEATHER_GROUND_COVER_RON: &str = include_str!(concat!(env!("HUMANITY_REPO_ROOT"), "/data/weather/ground_cover.ron"));
 pub const WEATHER_SNOW_RON: &str = include_str!(concat!(env!("HUMANITY_REPO_ROOT"), "/data/weather/snow.ron"));
+/// How often each kind of weather comes (humanity-systems weather_seasons.rs, 2026-12-26).
+pub const WEATHER_SEASONS_RON: &str = include_str!(concat!(env!("HUMANITY_REPO_ROOT"), "/data/weather/seasons.ron"));
 pub const WEATHER_EVENTS_RON: &str = include_str!(concat!(env!("HUMANITY_REPO_ROOT"), "/data/weather/events.ron"));
 /// Lightning and thunder (engine/lightning.rs, 2026-12-23).
 pub const WEATHER_LIGHTNING_RON: &str = include_str!(concat!(env!("HUMANITY_REPO_ROOT"), "/data/weather/lightning.ron"));
@@ -644,6 +646,7 @@ pub fn get_embedded(path: &str) -> Option<&'static str> {
         "combat/people.ron" => Some(PEOPLE_BLOWS_RON),
         "entities/wild_spawns.ron" => Some(WILD_SPAWNS_RON),
         "weather/events.ron" => Some(WEATHER_EVENTS_RON),
+        "weather/seasons.ron" => Some(WEATHER_SEASONS_RON),
         "weather/lightning.ron" => Some(WEATHER_LIGHTNING_RON),
         "environment/climate.ron" => Some(CLIMATE_RON),
         "environment/region_kinds.ron" => Some(REGION_KINDS_RON),
@@ -1579,6 +1582,7 @@ pub const EMBEDDED_KEYS: &[&str] = &[
     "combat/people.ron",
     "entities/wild_spawns.ron",
     "weather/events.ron",
+    "weather/seasons.ron",
     "weather/lightning.ron",
     "environment/climate.ron",
     "environment/region_kinds.ron",

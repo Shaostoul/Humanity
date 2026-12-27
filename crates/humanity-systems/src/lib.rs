@@ -103,6 +103,8 @@ pub mod ecology;
 pub mod player;
 pub mod interaction;
 pub mod weather;
+/// How often each kind of weather comes, by season (data/weather/seasons.ron).
+pub mod weather_seasons;
 pub mod weather_events;
 pub mod hydrology;
 pub mod atmosphere;

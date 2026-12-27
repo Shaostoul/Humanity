@@ -243,6 +243,7 @@ pub(crate) fn load_data_registries(store: &mut DataStore, data_dir: &Path) {
         }
         Err(e) => log::warn!("{e}; no wild creatures"),
     }
+    put(store, data_dir, humanity_systems::weather_seasons::FILE, humanity_systems::weather_seasons::KEY, humanity_systems::weather_seasons::Seasons::from_ron);
     // WeatherEventRegistry (v0.1034, extreme-weather schema increment):
     // tornado/blizzard/meteor-shower definitions. WeatherSystem rolls them
     // since v0.1035 (Front gusts, precipitation, the HUD line); a Vortex's
