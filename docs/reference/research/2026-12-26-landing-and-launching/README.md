@@ -78,7 +78,7 @@ below. The ring's magnet plate runs through the middle of that level too.
 touches with no fall at all. So the end of the ring need not be open.
 
 - **27 m/s lengthwise is right:** 91 m on skids that hold with 0.4 of the weight, 19 m on a cable at 2 g, 365 m if the skids hardly hold. A carrier's cable does 2.2 g (S1). Moving along the
-  axis brings no sideways pull, as you said. The deck: 40 m wide, 400 long, with a net at its end.
+  axis brings no sideways pull. The deck: 40 m wide, 400 long, with a net at its end.
 - **It forgives 0.09 of a second** either way, 26 times as much as an arm. A little more and it hits the deck's side at 27 m/s. That is too fine for a pilot's hands alone, so
   a craft without a computer goes to the hoop.
 - **Much too early or late, it passes** under everything and falls clear of the ship. That is why the deck hangs 20 m down: craft on the rails (below) hang 13.
