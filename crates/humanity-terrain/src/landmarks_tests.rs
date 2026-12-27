@@ -60,7 +60,22 @@ fn the_bridge_follows_the_water() {
     assert!(lowest > -20.1);
     let bytes: usize = made.values().map(|m| m.vertices.len() * 32 + m.indices.len() * 4).sum();
     println!("[landmarks] {}: {} triangles, {:.2} MB", b.id, made.values().map(|m| m.indices.len() / 3).sum::<usize>(), bytes as f64 / 1e6);
-    assert!(bytes < 1_500_000);
+    assert!(bytes < 3_500_000);
+}
+
+/// Its rails and joints are of their own, to be left out from afar; and how far you are is counted from its line, not its middle.
+#[test]
+fn the_fine_things_are_apart() {
+    let b = hood();
+    let (_, made) = b.mesh(R);
+    let n = made[&Of::Fittings].indices.len() / 3;
+    assert!(n > 10_000, "{n} triangles of rails, joints and bollards");
+    assert!(made[&Of::Fittings].vertices.iter().all(|v| glam::Vec3::from(v.normal).length() > 0.99));
+    let line = b.line(R);
+    for (s, off) in [(100.0, 30.0), (2_300.0, 80.0)] {
+        assert!((line.off(line.at(s, off, 0.0)) - off).abs() < 0.01);
+    }
+    assert!((line.off(line.at(-50.0, 0.0, 0.0)) - 50.0).abs() < 0.01, "past its end");
 }
 
 /// Every body is closed and turned outward: the faces of a closed body add up to nothing, and its volume is not negative.

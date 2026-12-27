@@ -16,6 +16,8 @@
     deck_thick_m: 1.1,
     // Barriers at its edges, high and thick.
     barrier_m: (0.85, 0.35),
+    // The steel rail on them: how high, and a post every so many metres. (0.0, 0.0) is none. Our estimate.
+    rail_m: (0.45, 3.0),
     // One after another from the first end. `road_m`: how high the road lies over the water where the part begins and where it
     // ends. The last goes on to the line's end, whatever its length says.
     parts: [
@@ -32,10 +34,14 @@
     ],
     // `look` is a row of data/ship/looks.ron; a colour is red, green, blue, 0 to 255.
     surfaces: (
-        concrete: (look: "painted_render", colour: (168, 164, 154)),
+        concrete: (look: "poured_concrete", colour: (142, 143, 140)),
         road: (look: "street_road", colour: (84, 84, 86)),
         edge_line: (look: "marking_white", colour: (226, 226, 220)),
         middle_line: (look: "marking_white", colour: (214, 168, 48)),
         steel: (look: "dock_steel", colour: (104, 122, 112)),
+        // Concrete at the water: dark and green.
+        stained: (look: "poured_concrete", colour: (62, 68, 56)),
+        // Rails, joints and bollards, drawn when you are near.
+        fittings: (look: "dock_steel", colour: (112, 116, 118)),
     ),
 )

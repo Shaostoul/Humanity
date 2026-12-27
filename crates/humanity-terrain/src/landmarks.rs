@@ -27,6 +27,12 @@ const LINE_WIDE_M: f32 = 0.15;
 const GAP_M: f32 = 0.4;
 /// How thick columns and the truss's bars are, metres.
 const COLUMN_M: f32 = 1.0;
+/// The curb round a pontoon's top, wide and high, and what years of water have stained, from under the water to over it, metres.
+const CURB_M: f32 = 0.35;
+const STAINED_M: (f32, f32) = (-0.6, 0.35);
+/// How wide a steel joint across the road is, and how far apart the bollards on a pontoon stand, metres.
+const JOINT_M: f32 = 0.3;
+const BOLLARDS_M: f32 = 18.0;
 const BAR_M: f32 = 0.45;
 
 /// A colour on a row of `data/ship/looks.ron`.
@@ -44,6 +50,10 @@ pub enum Of {
     EdgeLine,
     MiddleLine,
     Steel,
+    /// Concrete at the water, darkened and green.
+    Stained,
+    /// The posts and rails on the barriers, the joints across the road and the bollards: too fine to be drawn from afar.
+    Fittings,
 }
 
 #[derive(Clone, Debug, Deserialize, PartialEq)]
@@ -54,6 +64,8 @@ pub struct Surfaces {
     pub edge_line: Surface,
     pub middle_line: Surface,
     pub steel: Surface,
+    pub stained: Surface,
+    pub fittings: Surface,
 }
 
 impl Surfaces {
@@ -64,6 +76,8 @@ impl Surfaces {
             Of::EdgeLine => &self.edge_line,
             Of::MiddleLine => &self.middle_line,
             Of::Steel => &self.steel,
+            Of::Stained => &self.stained,
+            Of::Fittings => &self.fittings,
         }
     }
 }
@@ -103,6 +117,8 @@ pub struct Bridge {
     pub deck_wide_m: f32,
     pub deck_thick_m: f32,
     pub barrier_m: (f32, f32),
+    /// The steel rail on the barriers: how high over them, and a post every so many metres. (0, 0): none.
+    pub rail_m: (f32, f32),
     pub parts: Vec<Part>,
     pub surfaces: Surfaces,
 }
@@ -124,6 +140,12 @@ impl Line {
         (self.from * crate::det_math::cos(turn) + self.along * crate::det_math::sin(turn)) * (self.r + h) + self.left * t
     }
 
+    /// How far a spot, from the planet's centre, lies from it, metres.
+    pub fn off(&self, p: DVec3) -> f64 {
+        let (s, _) = self.find(p.normalize_or_zero());
+        (p - self.at(s.clamp(0.0, self.long_m), 0.0, 0.0)).length()
+    }
+
     /// Where a direction from the centre lies: metres along it and to its left.
     fn find(&self, d: DVec3) -> (f64, f64) {
         (d.dot(self.along) * self.r, d.dot(self.left) * self.r)
@@ -142,6 +164,9 @@ impl Bridge {
         }
         if let Some(i) = (1..b.parts.len()).find(|i| (b.parts[*i].road_m.0 - b.parts[i - 1].road_m.1).abs() > 0.05) {
             return Err(format!("the road has a step where part {} begins", i + 1));
+        }
+        if b.rail_m.0 > 0.0 && b.rail_m.1 < 1.0 {
+            return Err("the rail's posts stand 1 m apart at least".into());
         }
         let small = |c: &Carries| match *c {
             Carries::Piers { every_m, .. } => every_m < 3.0,
@@ -221,6 +246,30 @@ impl Bridge {
                 k.strip(Of::MiddleLine, s, side * 0.18, h);
             }
         }
+        self.rails(k, (s0, s1), road);
+        k.joint(s0.max(JOINT_M), half - thick, road);
+    }
+
+    /// The rail on both barriers: a post every so often, and two rails along them.
+    fn rails(&self, k: &mut Kit, (s0, s1): (f32, f32), road: &dyn Fn(f32) -> f32) {
+        let (up, every) = self.rail_m;
+        if up <= 0.0 {
+            return;
+        }
+        let middle = self.deck_wide_m * 0.5 - self.barrier_m.1 * 0.5;
+        // From one place to the next, `n` of them.
+        let pieces = |n: f32| (0..n.max(1.0) as i32).map(move |i| (s0 + (s1 - s0) * i as f32 / n.max(1.0), s0 + (s1 - s0) * (i + 1) as f32 / n.max(1.0)));
+        let over = |s: f32| road(s) + self.barrier_m.0;
+        for t in [-middle, middle] {
+            for s in pieces(((s1 - s0) / every).round()) {
+                k.block((Of::Fittings, Of::Fittings), (s.0, s.0 + 0.1), (t - 0.05, t + 0.05), [(over(s.0), over(s.0) + up - 0.05); 2]);
+            }
+            for s in pieces(((s1 - s0) / PIECE_M).ceil()) {
+                for at in [up * 0.5, up] {
+                    k.block((Of::Fittings, Of::Fittings), s, (t - 0.035, t + 0.035), [(over(s.0) + at - 0.07, over(s.0) + at), (over(s.1) + at - 0.07, over(s.1) + at)]);
+                }
+            }
+        }
     }
 
     /// What carries the road from `s0` to `s1`.
@@ -274,7 +323,22 @@ impl Bridge {
                 for i in 0..n as i32 {
                     let from = s0 + each * i as f32;
                     let level = (over_water_m - high, over_water_m);
-                    k.block((Of::Concrete, Of::Concrete), (from + GAP_M * 0.5, from + each - GAP_M * 0.5), (-wide * 0.5, wide * 0.5), [level, level]);
+                    let (s, half) = ((from + GAP_M * 0.5, from + each - GAP_M * 0.5), wide * 0.5);
+                    k.block((Of::Concrete, Of::Concrete), s, (-half, half), [level, level]);
+                    // What the water has stained, a finger proud; a curb along both edges; and bollards beside it.
+                    k.block((Of::Stained, Of::Stained), (s.0 - 0.02, s.1 + 0.02), (-half - 0.02, half + 0.02), [STAINED_M; 2]);
+                    for side in [-1.0f32, 1.0] {
+                        let t = (side * half, side * (half - CURB_M));
+                        k.block((Of::Concrete, Of::Concrete), s, (t.0.min(t.1), t.0.max(t.1)), [(over_water_m, over_water_m + CURB_M); 2]);
+                        let posts = ((s.1 - s.0) / BOLLARDS_M).floor().max(1.0);
+                        for j in 0..posts as i32 {
+                            let (at, t) = (s.0 + (s.1 - s.0) * (j as f32 + 0.5) / posts, side * (half - CURB_M - 0.35));
+                            k.block((Of::Fittings, Of::Fittings), (at - 0.2, at + 0.2), (t - 0.2, t + 0.2), [(over_water_m, over_water_m + 0.55); 2]);
+                        }
+                    }
+                    if i > 0 {
+                        k.joint(from, half.min(self.deck_wide_m * 0.5 - self.barrier_m.1), road);
+                    }
                 }
                 if columns_every_m > 0.0 {
                     spread(columns_every_m).for_each(|s| pair(k, s, over_water_m));
@@ -334,6 +398,15 @@ impl Kit {
         let (a, b) = (t - LINE_WIDE_M * 0.5, t + LINE_WIDE_M * 0.5);
         let c = [(s.0, a, h.0 + PAINT_UP_M), (s.1, a, h.1 + PAINT_UP_M), (s.1, b, h.1 + PAINT_UP_M), (s.0, b, h.0 + PAINT_UP_M)];
         self.face(of, c, c.map(|p| Vec2::new(p.0, p.1)));
+    }
+
+    /// A steel joint across the road at `s`, `half` metres to both sides.
+    fn joint(&mut self, s: f32, half: f32, road: &dyn Fn(f32) -> f32) {
+        let (a, b) = (s - JOINT_M * 0.5, s + JOINT_M * 0.5);
+        // Over the lines painted on the road.
+        let up = 1.5 * PAINT_UP_M;
+        let c = [(a, -half, road(a) + up), (b, -half, road(b) + up), (b, half, road(b) + up), (a, half, road(a) + up)];
+        self.face(Of::Fittings, c, c.map(|p| Vec2::new(p.0, p.1)));
     }
 
     /// A steel bar at `t` between two knots (along, over the water), the first the nearer to the start.

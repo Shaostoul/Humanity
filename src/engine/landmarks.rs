@@ -18,12 +18,16 @@ use crate::renderer::{RenderObject, Renderer};
 /// How near you come before one is made and drawn, and how far you go before it is given back, metres.
 const SHOW_M: f64 = 30_000.0;
 const KEEP_M: f64 = 45_000.0;
+/// How near its line you are when its rails, joints and bollards are drawn, metres: farther off they are finer than a pixel.
+const FINE_M: f64 = 700.0;
 
 /// One that stands: which, the point its meshes are offsets from, and (mesh, material).
 struct Standing {
     which: usize,
     anchor: DVec3,
     meshes: Vec<(usize, usize)>,
+    /// Which of them is drawn only near by.
+    fine: Option<usize>,
 }
 
 type Made = (DVec3, BTreeMap<Of, HouseMesh>);
@@ -76,15 +80,18 @@ pub(crate) fn tick(l: &mut Landmarks, free: &mut Vec<usize>, sea_r: f64, r: &mut
                 l.looks = ShipLooks::load(&humanity_core::storage::data_dir()).map_err(|e| log::warn!("[Landmarks] {e}")).ok();
             }
             if let (Some(b), Some(looks)) = (all.get(which), &l.looks) {
-                let mut meshes = Vec::new();
+                let (mut meshes, mut fine) = (Vec::new(), None);
                 for (of, m) in &made {
                     let s = b.surfaces.of(*of);
                     let mesh = stand(r, free, m);
                     let material = *l.materials.entry((s.look.clone(), s.colour)).or_insert_with(|| painted(r, looks, &s.look, s.colour));
+                    if *of == Of::Fittings {
+                        fine = Some(meshes.len());
+                    }
                     meshes.push((mesh, material));
                 }
                 log::info!("[Landmarks] {} stands", b.name);
-                l.standing.push(Standing { which, anchor, meshes });
+                l.standing.push(Standing { which, anchor, meshes, fine });
             }
         }
         Some(Err(TryRecvError::Disconnected)) => l.coming = None,
@@ -107,7 +114,8 @@ pub(crate) fn tick(l: &mut Landmarks, free: &mut Vec<usize>, sea_r: f64, r: &mut
     for s in &l.standing {
         let position = (v.render_off + v.rot * s.anchor).as_vec3();
         let object = |&(mesh, material): &(usize, usize)| RenderObject { position, rotation: v.rotation, scale: glam::Vec3::ONE, mesh, material, fade: 0.0 };
-        out.extend(s.meshes.iter().map(object));
+        let near = all.get(s.which).is_some_and(|b| b.line(sea_r).off(v.cam_local) < FINE_M);
+        out.extend(s.meshes.iter().enumerate().filter(|m| near || s.fine != Some(m.0)).map(|m| object(m.1)));
     }
 }
 

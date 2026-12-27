@@ -253,6 +253,14 @@
         // Split timber shingles in courses 15 cm deep, weathering from brown to grey.
         (material: "timber_shingles", pattern: Plates, colour: (134, 110, 84), second: Some((78, 62, 46)), roughness: 0.85, size_m: (0.15, 0.15), line_mm: (4, 10), variation: 0.6, joint_mm: 6, round_mm: 3, uneven_mm: 4, grain_mm: 0.4,
             lived: Some((moss: 0.4, lichen: 0.35, streaks: 0.4))),
+        // Roofing felt with stone grit on it, in tabs 30 cm wide and courses 15 cm deep: the roofs of the map's houses
+        // (data/buildings), which paint it.
+        (material: "grit_shingles", pattern: Plates, colour: (92, 90, 88), second: Some((46, 45, 44)), roughness: 0.92, size_m: (0.3, 0.15), line_mm: (4, 7), variation: 0.5, joint_mm: 4, round_mm: 2, uneven_mm: 2, grain_mm: 1,
+            lived: Some((moss: 0.35, lichen: 0.15, streaks: 0.5))),
+        // Concrete poured outdoors, with a joint cut every 2.4 m: a drive, a porch's floor, a house's foot.
+        (material: "poured_concrete", pattern: Grid, colour: (156, 154, 148), second: Some((104, 102, 96)), roughness: 0.92, size_m: (2.4, 2.4), line_mm: (10, 10), variation: 0.12, joint_mm: 5, round_mm: 5,
+            detail: Some((high_mm: 0.7, widest_mm: 60, falls: 0.55, worn: 0.4, colour: 0.16, gloss: 0.05)),
+            lived: Some((moss: 0.25, lichen: 0.2, splash: 0.3, streaks: 0.3))),
         // Fences: upright boards 15 cm wide, new, painted (in the plot's tint) or gone silver-grey.
         (material: "fence_boards", pattern: Grid, colour: (174, 132, 88), second: Some((84, 62, 42)), roughness: 0.8, size_m: (0.15, 3.0), line_mm: (10, 0), variation: 0.35, joint_mm: 15, round_mm: 3, uneven_mm: 1.5, grain_mm: 0.3,
             lived: Some((moss: 0.2, splash: 0.7, streaks: 0.5))),
