@@ -12922,3 +12922,14 @@ read as standing still. The tests walked bodies over a floor that stands still, 
 
 **Fix**: every frame says how far the ground went (`feet_ground::ground_went`), the motion is read without it (`own_motion`), and a
 foot held to the ground goes along with it (`FootPlacer::carried`). Test: `a_walk_on_a_planet_is_a_walk`.
+
+## BUG-NEW-58: back from Earth, the ship ran at 2 pictures a second (FIXED 2026-12-26, found 2026-12-26)
+
+- **Found** by session "Light and surfaces" while measuring a later version: 20 pictures a second aboard, 2 after a visit to Earth, and it stayed so
+  until the game was started again. Not measured in this version, which has the same cause.
+- **Cause**: the ground of a planet lies in two buffers of the graphics card, made 1.47 GB large with its first patch and kept to the game's end.
+  Aboard, the shadows' own buffer grows to 1 GB beside them. When the card is full, Windows moves one of them into the computer's memory: the
+  lamps' shadows then took 226 ms in place of 7.
+- **Fix**: the two buffers begin at 384 MB and grow by half as patches come; once less than a third of one is in use, the patches are packed together
+  into smaller ones (`src/renderer/patch_pack.rs`).
+- **Held by**: `a_planet_left_behind_gives_its_memory_back`, `every_patch_is_whole_after_packing` (on a graphics card).
