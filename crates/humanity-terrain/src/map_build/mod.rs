@@ -7,6 +7,9 @@
 //! - GEDTM30 v1.2 land heights: the fetched window of the global file's own tiles (`gedtm`), with
 //!   the SCALE trap pinned by a unit test.
 //! - ESA WorldCover 2021 v200 land cover and NOAA ETOPO 2022 seabed: their GeoTIFFs (`geotiff`).
+//! - Overture Maps' buildings, where a part of them was fetched (`overture`): the houses OpenStreetMap
+//!   lacks. One is added only where our extract has no building, within [`ROAD_REACH_M`] of a road cars
+//!   use, not in water and inside the region's border.
 //!
 //! For each pack (a depth-6 tile) the builder writes, per data level, the land lattices (level 6
 //! and 9 as area means of the 30 m heights, level 12 as the heights themselves), the seabed
@@ -32,6 +35,8 @@ pub mod coast;
 pub mod gedtm;
 pub mod geotiff;
 pub mod osm;
+pub mod overture;
+pub mod parquet;
 pub mod pbf;
 
 use crate::map_levels::{MapLevels, MapPlaces, Place, Region};
@@ -61,6 +66,11 @@ const REGION_OUT: &str = r"E:\HumanityOS\map-packs";
 /// Past a region's border, land lower than this may be the sea's (a delta, a tidal flat): ETOPO's
 /// height error is about this much.
 const SURELY_DRY_M: f64 = 1.0;
+/// How far from a road cars use an added house may stand (metres): a house drawn from the air alone
+/// that is farther out is mostly a rock or a patch of snow (six of them by Mount Rainier's summit).
+const ROAD_REACH_M: f64 = 500.0;
+/// The last road class cars use (levels.ron: 5 is footways, paths and tracks).
+const CAR_ROADS: u8 = 4;
 /// ESA WorldCover's class for built-up ground.
 const BUILT_UP: u8 = 50;
 
@@ -71,6 +81,8 @@ pub struct Sources {
     pub gedtm: PathBuf,
     pub worldcover: PathBuf,
     pub etopo: PathBuf,
+    /// `scripts/fetch-overture.js`'s folder; without one, OpenStreetMap's buildings alone.
+    pub overture: PathBuf,
 }
 
 impl Sources {
@@ -81,6 +93,7 @@ impl Sources {
             gedtm: PathBuf::from(gedtm::WASHINGTON_WINDOW),
             worldcover: PathBuf::from(r"E:\HumanityOS\maps-src\worldcover"),
             etopo: repo_root.join("ext_data").join("etopo2022_15s"),
+            overture: PathBuf::from(r"E:\HumanityOS\maps-src\overture-wa"),
         }
     }
 }
@@ -144,6 +157,26 @@ fn index_polyline(map: &mut HashMap<Cell, Vec<(u32, u32)>>, fi: usize, pts: &[(i
     }
 }
 
+/// Is a road cars use within [`ROAD_REACH_M`] of a point?
+fn near_road(idx: &Index, roads: &[osm::Road], lat: f64, lon: f64) -> bool {
+    let m_lat = R_EARTH * std::f64::consts::PI / 180.0;
+    let m_lon = m_lat * crate::det_math::cos(lat.to_radians());
+    let (dy, dx) = (ROAD_REACH_M / m_lat, ROAD_REACH_M / m_lon);
+    let near = |&(ri, si): &(u32, u32)| {
+        let r = &roads[ri as usize];
+        let to = |i: usize| {
+            let (la, lo) = deg(r.points[i]);
+            ((lo - lon) * m_lon, (la - lat) * m_lat)
+        };
+        let (p, q) = (to(si as usize), to(si as usize + 1));
+        let (vx, vy) = (q.0 - p.0, q.1 - p.1);
+        let t = (-(p.0 * vx + p.1 * vy) / (vx * vx + vy * vy).max(1e-9)).clamp(0.0, 1.0);
+        let (x, y) = (p.0 + t * vx, p.1 + t * vy);
+        r.class <= CAR_ROADS && x * x + y * y <= ROAD_REACH_M * ROAD_REACH_M
+    };
+    Box2 { s: lat - dy, n: lat + dy, w: lon - dx, e: lon + dx }.cells().any(|c| idx.roads.get(&c).into_iter().flatten().any(near))
+}
+
 /// Consecutive runs of candidate segment indices of one polyline: `(first seg, last seg)`, with a
 /// closed chain's wrap through its first point joined into one run.
 fn runs(mut segs: Vec<u32>, n_segs: u32, closed: bool) -> Vec<(u32, u32)> {
@@ -178,6 +211,8 @@ pub struct PackStats {
     pub lake_rings: usize,
     pub ways: usize,
     pub buildings: usize,
+    /// Of the buildings, those OpenStreetMap lacks.
+    pub added: usize,
     pub open_coast_pieces: usize,
     pub walk_failures: usize,
     /// Level-12 tiles not written: no heights, or past the border where nobody knows the coast.
@@ -192,6 +227,7 @@ impl PackStats {
         self.lake_rings += o.lake_rings;
         self.ways += o.ways;
         self.buildings += o.buildings;
+        self.added += o.added;
         self.open_coast_pieces += o.open_coast_pieces;
         self.walk_failures += o.walk_failures;
         self.open_tiles += o.open_tiles;
@@ -206,8 +242,11 @@ pub struct Area {
     pub lat: f64,
     pub lon: f64,
     pub built_up_km2: f64,
+    /// OpenStreetMap's.
     pub buildings: usize,
     pub road_km: f64,
+    /// The buildings added to those, from Overture.
+    pub added: usize,
 }
 
 /// The raster files opened so far, shared by the workers (their bytes only: each worker decodes).
@@ -324,6 +363,7 @@ pub struct Builder<'a> {
     gedtm: gedtm::Gedtm,
     files: Files,
     sources: Sources,
+    overture: Option<overture::Overture>,
     threads: usize,
     builder_name: String,
 }
@@ -365,7 +405,13 @@ impl<'a> Builder<'a> {
                 idx.water.entry(c).or_default().push(i as u32);
             }
         }
+        let overture = overture::Overture::open(&sources.overture)?;
+        match &overture {
+            Some(o) => println!("[map-build] the houses OpenStreetMap lacks: Overture {} in {}", o.release(), sources.overture.display()),
+            None => println!("[map-build] nothing of Overture's in {}: OpenStreetMap's buildings alone", sources.overture.display()),
+        }
         Ok(Builder {
+            overture,
             coast_dirs: water.coast.iter().map(|c| dirs(&c.points)).collect(),
             water_dirs: water.areas.iter().map(|w| dirs(&w.ring)).collect(),
             border: Border::new(&water.border, levels.finest()),
@@ -399,6 +445,8 @@ impl<'a> Builder<'a> {
             index_polyline(&mut self.idx.roads, i, &r.points, false);
         }
         self.road_dirs = self.features.roads.iter().map(|r| dirs(&r.points)).collect();
+        let added = self.added_houses(&b)?;
+        self.features.buildings.extend(added);
         for (i, b) in self.features.buildings.iter().enumerate() {
             let (la, lo) = deg(b.ring[0]);
             let t = tile_containing(la, lo, self.levels.finest());
@@ -407,6 +455,28 @@ impl<'a> Builder<'a> {
         println!("[map-build] roads and buildings of {} pack(s) read in {:.1} s:", packs.len(), t.elapsed().as_secs_f64());
         say(&self.features.stats);
         Ok(())
+    }
+
+    /// The houses of `b` that OpenStreetMap lacks. Those in water are left out later, tile by tile.
+    fn added_houses(&mut self, b: &Box2) -> Result<Vec<osm::Building>, String> {
+        let Some(o) = &self.overture else { return Ok(Vec::new()) };
+        let mut houses = o.buildings(b, self.threads)?;
+        let all = houses.len();
+        let at = |h: &osm::Building| overture::inner_point(&h.ring).map(|(la, lo)| (la * 1e-7, lo * 1e-7));
+        houses.retain(|h| at(h).is_some_and(|(la, lo)| self.border.bbox.is_none() || self.border.holds(la, lo)));
+        let within = houses.len();
+        let (mut out, on_known, on_new) = overture::lacking(houses, &self.features.buildings);
+        let free = out.len();
+        out.retain(|h| at(h).is_some_and(|(la, lo)| near_road(&self.idx, &self.features.roads, la, lo)));
+        self.features.stats.extend([
+            ("Overture's buildings in the box".into(), all),
+            ("past the border".into(), all - within),
+            ("where OpenStreetMap has one".into(), on_known),
+            ("on one another".into(), on_new),
+            ("far from any road".into(), free - out.len()),
+            ("left to add".into(), out.len()),
+        ]);
+        Ok(out)
     }
 
     fn rasters(&self) -> Rasters<'_> {
@@ -762,14 +832,19 @@ impl Builder<'_> {
             .into_iter()
             .flatten()
             .map(|i| &self.features.buildings[*i as usize])
+            // A boat seen from the air is not a house. (OpenStreetMap's own may stand on piles.)
+            .filter(|b| b.id != 0 || overture::inner_point(&b.ring).is_some_and(|(la, lo)| map_pack::point_class(&water, crate::osm_region::latlon_to_dir_f64(la * 1e-7, lo * 1e-7)).is_none()))
             .map(|b| MapBuilding { osm_id: b.id as u64, height_m: b.height_m, min_height_m: b.min_height_m, levels: b.levels, ring: b.ring.clone() })
             .collect();
         st.ways += ways.len();
+        let added = buildings.iter().filter(|b| b.osm_id == 0).count();
         st.buildings += buildings.len();
+        st.added += added;
         let c = patch_corners(tile);
         let km2 = map_tiles::ring_area_sr(&c, (c[0] + c[1] + c[2]).normalize()).abs() * R_EARTH * R_EARTH / 1e6;
         area.built_up_km2 += km2 * cover.iter().filter(|v| **v == BUILT_UP).count() as f64 / cover.len().max(1) as f64;
-        area.buildings += buildings.len();
+        area.buildings += buildings.len() - added;
+        area.added += added;
         area.road_km += ways.iter().filter(|w| w.class <= 4).flat_map(|w| w.points.windows(2)).map(|p| (e7_to_dir(p[0].0, p[0].1) - e7_to_dir(p[1].0, p[1].1)).length()).sum::<f64>() * R_EARTH / 1e3;
         Ok(vec![
             (ChunkKind::LandH, map_pack::encode_lattice(&land)),
@@ -839,8 +914,8 @@ impl Builder<'_> {
     }
 }
 
-/// Every layer's provenance for this build's sources.
-pub fn layers(osm_snapshot: &str, sources: &Sources) -> Vec<LayerInfo> {
+/// Every layer's provenance for this build's sources; `overture` is the release its houses came from.
+pub fn layers(osm_snapshot: &str, sources: &Sources, overture: Option<&str>) -> Vec<LayerInfo> {
     let osm = |name: &str| LayerInfo {
         name: name.into(),
         source: format!("OpenStreetMap, from the Geofabrik extract {}", sources.osm.file_name().map(|n| n.to_string_lossy().into_owned()).unwrap_or_default()),
@@ -849,7 +924,7 @@ pub fn layers(osm_snapshot: &str, sources: &Sources) -> Vec<LayerInfo> {
         licence_url: "https://opendatacommons.org/licenses/odbl/1-0/".into(),
         notice: crate::map_pack::OSM_NOTICE.into(),
     };
-    vec![
+    let mut all = vec![
         osm("osm_water"),
         osm("osm_ways"),
         osm("osm_buildings"),
@@ -877,13 +952,24 @@ pub fn layers(osm_snapshot: &str, sources: &Sources) -> Vec<LayerInfo> {
             licence_url: "https://creativecommons.org/licenses/by/4.0/".into(),
             notice: crate::map_pack::WORLDCOVER_NOTICE.into(),
         },
-    ]
+    ];
+    // In the buildings' chunks beside OpenStreetMap's, those of id 0.
+    all.extend(overture.map(|release| LayerInfo {
+        name: "overture_buildings".into(),
+        source: "Overture Maps, buildings theme: the buildings OpenStreetMap lacks, from Microsoft's Global ML Building Footprints and Esri Community Maps, https://docs.overturemaps.org/attribution/".into(),
+        snapshot: release.into(),
+        licence: "ODbL-1.0".into(),
+        licence_url: "https://opendatacommons.org/licenses/odbl/1-0/".into(),
+        notice: crate::map_pack::OVERTURE_NOTICE.into(),
+    }));
+    all
 }
 
 /// The notices every pack carries (whole-earth-maps.md 9.2; finding 2026-11-08).
 pub fn notices() -> Vec<String> {
     vec![
         "OpenStreetMap layers (osm_water, osm_ways, osm_buildings): Map data (c) OpenStreetMap contributors. This pack's OpenStreetMap layers are made available under the Open Database License (ODbL) 1.0, https://opendatacommons.org/licenses/odbl/1-0/ ; see https://www.openstreetmap.org/copyright . The format is documented at the spec named in this manifest, so the pack itself is the ODbL's offer of the derived database, free.".into(),
+        "The buildings may hold Overture Maps' beside OpenStreetMap's (a layer overture_buildings above says so), also under the ODbL 1.0 and part of the same offer.".into(),
         "The other layers are separate databases, never edited with the OpenStreetMap data: land_h and cover under CC BY 4.0 (https://creativecommons.org/licenses/by/4.0/), sea_h under CC0 1.0.".into(),
         crate::map_pack::COPERNICUS_NOTICE.into(),
     ]
@@ -996,7 +1082,7 @@ pub fn check_place(packs: &[map_pack::Pack], place: &Place) -> (Vec<String>, Vec
 }
 
 /// The command line: `build_map_packs [--tiles home|washington|<pack names>] [--out <dir>]
-/// [--osm <pbf>] [--gedtm <dir>] [--worldcover <dir>] [--etopo <dir>] [--threads n] [--once]`.
+/// [--osm <pbf>] [--gedtm <dir>] [--worldcover <dir>] [--etopo <dir>] [--overture <dir>] [--threads n] [--once]`.
 pub fn run(args: &[String], repo_root: &Path) -> Result<(), String> {
     let mut sources = Sources::defaults(repo_root);
     let (mut tiles_arg, mut out, mut threads, mut twice, mut missing, mut only) = ("home".to_string(), None, 4usize, true, false, None::<String>);
@@ -1010,6 +1096,7 @@ pub fn run(args: &[String], repo_root: &Path) -> Result<(), String> {
             "--gedtm" => sources.gedtm = PathBuf::from(val()?),
             "--worldcover" => sources.worldcover = PathBuf::from(val()?),
             "--etopo" => sources.etopo = PathBuf::from(val()?),
+            "--overture" => sources.overture = PathBuf::from(val()?),
             "--threads" => threads = val()?.parse().map_err(|e| format!("--threads: {e}"))?,
             "--once" => twice = false,
             // Go on with a build that was stopped: only the packs not in the folder yet.
@@ -1077,7 +1164,7 @@ pub fn run(args: &[String], repo_root: &Path) -> Result<(), String> {
         return Ok(());
     }
     let total = Instant::now();
-    let layers = layers(b.osm_snapshot(), &sources);
+    let layers = layers(b.osm_snapshot(), &sources, b.overture.as_ref().map(|o| o.release()));
     let notices = notices();
     // A region's report: how well OpenStreetMap knows each area of it, a table per pack.
     let report = out.join("report");
@@ -1116,12 +1203,12 @@ pub fn run(args: &[String], repo_root: &Path) -> Result<(), String> {
             undecodable += (!ok) as usize;
         }
         if region.is_some() {
-            let rows: String = st.areas.iter().map(|a| format!("{:.4},{:.4},{:.3},{},{:.1}\n", a.lat, a.lon, a.built_up_km2, a.buildings, a.road_km)).collect();
+            let rows: String = st.areas.iter().map(|a| format!("{:.4},{:.4},{:.3},{},{:.1},{}\n", a.lat, a.lon, a.built_up_km2, a.buildings, a.road_km, a.added)).collect();
             let csv = report.join(format!("{}.csv", map_pack::pack_file_name(pack)));
-            std::fs::write(&csv, format!("lat,lon,built_up_km2,buildings,road_km\n{rows}")).map_err(|e| format!("{}: {e}", csv.display()))?;
+            std::fs::write(&csv, format!("lat,lon,built_up_km2,buildings,road_km,added\n{rows}")).map_err(|e| format!("{}: {e}", csv.display()))?;
         }
         println!(
-            "[map-build] {} : {:.1} MB in {:.1} s{} ({} open tiles, {} sea rings, {} lake rings, {} ways, {} buildings; {} coastline pieces ended inside a tile; {} border walks failed; {} chunks undecodable)",
+            "[map-build] {} : {:.1} MB in {:.1} s{} ({} open tiles, {} sea rings, {} lake rings, {} ways, {} buildings, {} of them added; {} coastline pieces ended inside a tile; {} border walks failed; {} chunks undecodable)",
             path.display(),
             st.bytes as f64 / 1e6,
             st.seconds,
@@ -1131,6 +1218,7 @@ pub fn run(args: &[String], repo_root: &Path) -> Result<(), String> {
             st.lake_rings,
             st.ways,
             st.buildings,
+            st.added,
             st.open_coast_pieces,
             st.walk_failures,
             undecodable
@@ -1202,6 +1290,25 @@ mod tests {
             assert!(packs.contains(&tile_containing(la, lo, 6)), "the pack at {la}, {lo}");
         }
         assert!(packs.len() < 10, "{} packs for a box one degree wide", packs.len());
+    }
+
+    /// An added house stands within 500 m of a road cars use, measured to the road's nearest point and not
+    /// to its corners; a trail does not count.
+    #[test]
+    fn an_added_house_stands_near_a_road() {
+        let e7 = |la: f64, lo: f64| ((la * 1e7) as i32, (lo * 1e7) as i32);
+        // Two lines from west to east, 3.8 km long, each of one piece: a street at 47.0 N, a trail at 47.1 N.
+        let line = |class: u8, la: f64| osm::Road { id: 1, class, bridge: false, tunnel: false, layer: 0, width_m: 0.0, name: None, points: vec![e7(la, -121.05), e7(la, -121.0)] };
+        let roads = [line(3, 47.0), line(5, 47.1)];
+        let mut idx = Index::default();
+        for (i, r) in roads.iter().enumerate() {
+            index_polyline(&mut idx.roads, i, &r.points, false);
+        }
+        let at = |la: f64, lo: f64| near_road(&idx, &roads, la, lo);
+        assert!(at(47.0, -121.025) && at(47.0044, -121.025) && at(46.9956, -121.03), "489 m north or south of the street's middle");
+        assert!(!at(47.0046, -121.025), "511 m from it");
+        assert!(at(47.0, -120.994) && !at(47.0, -120.993), "455 and 531 m past its end");
+        assert!(!at(47.1, -121.025), "on the trail");
     }
 
     /// The home packs are the depth-6 tiles holding Silverdale and Seattle Center.

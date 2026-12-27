@@ -3137,7 +3137,9 @@ dependencies = [
  "miniz_oxide 0.8.9",
  "noise",
  "ron",
+ "ruzstd",
  "serde",
+ "serde_json",
 ]
 
 [[package]]

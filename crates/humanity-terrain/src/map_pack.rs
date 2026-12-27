@@ -825,6 +825,8 @@ pub const OSM_NOTICE: &str = humanity_core::credits::OSM_NOTICE;
 pub const GEDTM30_NOTICE: &str = "Land heights: GEDTM30 v1.2, Global Ensemble Digital Terrain Model (Ho, Hengl, Parente et al., OpenGeoHub, 2026), CC BY 4.0";
 /// ESA WorldCover's own credit line, as the project asks for it.
 pub const WORLDCOVER_NOTICE: &str = "© ESA WorldCover project 2021 / Contains modified Copernicus Sentinel data (2021) processed by ESA WorldCover consortium";
+/// The credit Overture Maps asks for on its buildings, and the two sources ours come from.
+pub const OVERTURE_NOTICE: &str = "© OpenStreetMap contributors, Overture Maps Foundation. Buildings OpenStreetMap lacks: Microsoft's Global ML Building Footprints (ODbL) and Esri Community Maps contributors (CC BY 4.0)";
 /// The Copernicus DEM notice and liability sentence, carried because GEDTM30 is built partly from
 /// it (the finding's open question 1: until a written answer, show them wherever GEDTM30 is).
 pub const COPERNICUS_NOTICE: &str = "GEDTM30 is built partly from the Copernicus DEM: © DLR e.V. 2010-2014 and © Airbus Defence and Space GmbH 2014-2018 provided under COPERNICUS by the European Union and ESA; all rights reserved. The organisations in charge of the Copernicus programme by law or by delegation do not incur any liability for any use of the Copernicus WorldDEM-30.";

@@ -238,7 +238,7 @@ fn orient(mut r: Vec<(i32, i32)>, ccw: bool) -> Vec<(i32, i32)> {
 }
 
 /// Drop consecutive duplicates and the closing repeat.
-fn tidy_ring(mut r: Vec<(i32, i32)>) -> Vec<(i32, i32)> {
+pub(super) fn tidy_ring(mut r: Vec<(i32, i32)>) -> Vec<(i32, i32)> {
     r.dedup();
     while r.len() > 1 && r.first() == r.last() {
         r.pop();
@@ -443,6 +443,11 @@ pub fn features(x: &Extract, bbox: BboxE7, levels: &MapLevels, threads: usize) -
     Ok(out)
 }
 
+/// A building's height: its own, else its levels', else 0 (unknown).
+pub(super) fn known_height(height_m: Option<f32>, levels: Option<f32>) -> f32 {
+    height_m.or(levels.map(|l| l * METRES_PER_LEVEL)).filter(|h| *h <= MAX_BUILDING_HEIGHT_M).unwrap_or(0.0)
+}
+
 /// One way as a road and as a building, whichever it is.
 fn feature(w: &pbf::Way, road: Option<u8>, building: bool, at: &impl Fn(i64) -> Option<(i32, i32)>, coords: &impl Fn(&[i64]) -> Vec<(i32, i32)>, out: &mut Features) {
     if let Some(class) = road {
@@ -478,7 +483,7 @@ fn feature(w: &pbf::Way, road: Option<u8>, building: bool, at: &impl Fn(i64) -> 
             return;
         }
         let levels_tag = tag(&w.tags, "building:levels").and_then(|v| v.trim().split(';').next()?.trim().parse::<f32>().ok()).filter(|l| *l > 0.0 && *l < 255.0);
-        let height = tag(&w.tags, "height").and_then(parse_metres).or(levels_tag.map(|l| l * METRES_PER_LEVEL)).filter(|h| *h <= MAX_BUILDING_HEIGHT_M).unwrap_or(0.0);
+        let height = known_height(tag(&w.tags, "height").and_then(parse_metres), levels_tag);
         out.buildings.push(Building {
             id: w.id,
             height_m: height,
