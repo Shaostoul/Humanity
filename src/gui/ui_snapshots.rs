@@ -2643,6 +2643,18 @@ fn snapshot_reports_hold_waiting() {
     });
 }
 
+/// Settings > Data with a folder of more map packs chosen (2026-12-26, settings/map_packs.rs): its line
+/// counts the packs in it, and it can be let go again.
+#[test]
+#[ignore = "GPU snapshot; run via `just snapshots`"]
+fn snapshot_data_settings() {
+    render_page_png("data_settings", 960, 2400, |ctx, theme, state| {
+        crate::gui::pages::settings::map_packs::packs_here(Some(crate::gui::pages::settings::map_packs::packs_sample()));
+        state.prefs.settings.map_packs_folder = concat!(env!("HUMANITY_REPO_ROOT"), "/data/maps/packs").into();
+        settings_panel(ctx, theme, state, crate::gui::pages::settings::draw_data_content);
+    });
+}
+
 #[test]
     #[ignore = "GPU snapshot; run via `just snapshots`"]
     fn snapshot_credits_settings() {
