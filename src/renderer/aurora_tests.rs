@@ -170,7 +170,8 @@ fn the_ring_is_as_bright_from_afar() {
     let sky = Sky(Evaluator::new(&module));
     for strong in [0.45, 1.0] {
         let (mut near, mut far) = ([0.0f32; 3], [0.0f32; 3]);
-        for k in 0..160 {
+        // (So many, as a few curtains more or less by chance make 0.6 or 1.8 of it over 160 lines.)
+        for k in 0..640 {
             let (turn, away) = (dice(k, 2) * std::f64::consts::TAU, ring(strong) + (dice(k, 3) - 0.5) * 0.14);
             let ground = place(away, turn, 0.0);
             let eye = ground * ((EARTH + 4000.0) / EARTH);

@@ -26,7 +26,7 @@ const AURORA_TOP_KM: f32 = 325.0;
 const AURORA_BODY_KM: f32 = 6371.0;
 /// What the whole ring sends when the curtains are finer than the pixels, for each km and one km between them, beside what they send one by one
 /// (a test compares).
-const AURORA_FAR: f32 = 0.155;
+const AURORA_FAR: f32 = 0.19;
 /// How thick a curtain is, km, and at least so much of a pixel: it has no hard edge where it folds away from the eye.
 const AURORA_THICK_KM: f32 = 0.35;
 const AURORA_THICK_PX: f32 = 0.6;
@@ -345,9 +345,10 @@ fn aurora_below(p: vec3<f32>, l: AuroraLook) -> vec3<f32> {
     let wide = l.apart * (1.0 + 0.8 * l.strong);
     let ends = vec2<f32>(aside + wide, aside - wide);
     let part = ends / sqrt(ends * ends + 12100.0);
-    let sends = vec3<f32>(0.16, 1.0, 0.4) * (1.3 * (12.0 + 17.0 * l.strong) * l.grown) + vec3<f32>(1.0, 0.13, 0.22) * (37.0 * (0.04 + 0.26 * l.strong) * l.red)
-        + vec3<f32>(0.78, 0.25, 1.0) * (7.1 * l.strong * l.strong * l.grown * l.pink);
-    return sends * (0.35 * AURORA_FAR * 0.5 * (part.x - part.y) * (0.45 + 0.85 * l.strong) * aurora_night(p, l) * step(0.0, p.z));
+    // (`aurora_glow_far` summed over all heights.)
+    let sends = vec3<f32>(0.16, 1.0, 0.4) * (1.3 * (14.0 + 30.0 * l.strong) * l.grown) + vec3<f32>(1.0, 0.13, 0.22) * (49.0 * (0.04 + 0.26 * l.strong) * l.red)
+        + vec3<f32>(0.78, 0.25, 1.0) * (1.15 * (5.85 + 1.6 * l.grown) * l.strong * l.strong * l.pink);
+    return sends * (0.35 * AURORA_FAR / l.apart * 0.5 * (part.x - part.y) * (0.45 + 0.85 * l.strong) * aurora_night(p, l) * step(0.0, p.z));
 }
 
 // The aurora of the body in view along a pixel's ray (95-emission-pass.wgsl), in lengths of its air's shell: `t0` to `t1` along it, `rp` the
