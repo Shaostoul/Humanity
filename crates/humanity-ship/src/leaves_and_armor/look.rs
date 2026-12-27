@@ -58,15 +58,25 @@ pub struct HullLook {
     pub band: Color,
     pub gold: Color,
     pub glows: Color,
+    pub stripes: HullStripes,
     pub block_numbers: BlockNumbers,
     pub panels: Panels,
     pub names: Names,
     pub seams: Seams,
 }
 
+/// Along a drum's two ends and a still ring's two edges, where one turns past the other.
+#[derive(Debug, Clone, Copy, PartialEq, Serialize, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct HullStripes {
+    pub wide_m: f32,
+    pub pair_m: f32,
+}
+
 #[derive(Debug, Clone, Copy, PartialEq, Serialize, Deserialize)]
 #[serde(deny_unknown_fields)]
 pub struct BlockNumbers {
+    /// 0: there are none.
     pub wide_m: f32,
     pub tall_m: f32,
 }
@@ -78,12 +88,14 @@ pub struct Panels {
     /// From one strip with the name to the next.
     pub around: u32,
     pub gap_m: f32,
+    /// How tall their numbers are; 0: they have none.
     pub number_m: f32,
 }
 
 #[derive(Debug, Clone, Copy, PartialEq, Serialize, Deserialize)]
 #[serde(deny_unknown_fields)]
 pub struct Names {
+    /// 0: the hull does not wear it.
     pub times: u32,
     pub tall_m: f64,
     pub strip_m: f64,
@@ -206,11 +218,11 @@ impl Checked for OutsideLook {
         if !(self.glow.night_cd_m2 >= 0.0 && self.glow.day_cd_m2 >= 0.0) || !(s.moves.pair_m > 0.0) || s.still.pairs == 0 {
             return Err("the glow must be 0 or more, and the stripes longer than nothing".into());
         }
-        if !(1..=16).contains(&h.names.times) || !(1..=20).contains(&h.panels.along) || !(1..=20).contains(&h.panels.around) {
-            return Err("the hull needs 1 to 16 names round it, and 1 to 20 panels along and around".into());
+        if h.names.times > 16 || !(1..=20).contains(&h.panels.along) || !(1..=20).contains(&h.panels.around) {
+            return Err("the hull needs 16 names round it at most, and 1 to 20 panels along and around".into());
         }
-        if !(h.block_numbers.wide_m > 0.0 && h.block_numbers.tall_m > 0.0 && h.panels.number_m > 0.0 && h.names.tall_m > 0.0 && h.names.strip_m > 0.0 && h.seams.apart_m >= 50.0) {
-            return Err("the hull's bands, numbers, names and strips must be larger than nothing, and its seams 50 m apart or more".into());
+        if !(h.stripes.wide_m > 0.0 && h.stripes.pair_m > 0.0 && h.block_numbers.wide_m >= 0.0 && h.block_numbers.tall_m > 0.0 && h.panels.number_m >= 0.0 && h.names.tall_m > 0.0 && h.names.strip_m > 0.0 && h.seams.apart_m >= 50.0) {
+            return Err("the hull's stripes, names and strips must be larger than nothing, its bands and numbers not smaller, and its seams 50 m apart or more".into());
         }
         Ok(())
     }

@@ -321,6 +321,9 @@ fn name_ink(p: vec2<f32>, foot: f32) -> f32 {
 // it says which way up it is, for 25 turned round reads 52. `p` to the right and up from the panel's middle, `half` the panel's size.
 fn panel_number(p: vec2<f32>, half: vec2<f32>, n: u32, foot: f32) -> f32 {
     let tall = ship.marks.z;
+    if (tall <= 0.0) {
+        return 0.0;
+    }
     let from_corner = vec2<f32>(0.85, 0.85) * tall;
     let q = p * select(-1.0, 1.0, p.y > 0.0) - vec2<f32>(from_corner.x - half.x, half.y - from_corner.y);
     let line = stroke(q, vec2<f32>(-0.55, -0.68) * tall, vec2<f32>(0.55, -0.68) * tall);
@@ -398,10 +401,12 @@ fn hull(s: Seen, span: vec4<f32>, dark: f32) -> Paint {
     var p = painted(ship.frame.rgb);
 
     // Which strip with the name this is and how far from its middle, or which field between two and how far round in it.
-    let times = ship.name.x;
+    // With no name on it there is no strip, and the panels go all the way round.
+    let named = ship.name.x > 0.5;
+    let times = max(ship.name.x, 1.0);
     let turn = s.on.y * times;
     let off_name = (fract(turn) - 0.5) * round_m / times;
-    let strip = ship.band.w;
+    let strip = select(0.0, ship.band.w, named);
     let between = round_m / times - strip;
     let field = i32(floor(turn + 0.5)) % i32(times);
     let in_field = fract(turn - 0.5) * round_m / times - 0.5 * strip;
@@ -423,7 +428,7 @@ fn hull(s: Seen, span: vec4<f32>, dark: f32) -> Paint {
         let ink = number_on(vec2<f32>((0.5 - fract(b)) * round_m / blocks, middle - x), u32(k) + 1u, ship.marks.y, foot);
         p.color = mix(mix(ship.paint.rgb, vec3<f32>(0.03), black), mix(vec3<f32>(0.03), ship.number.rgb, black), ink);
         p.glow = p.color * glow * 0.4;
-    } else if (abs(off_name) < 0.5 * strip) {
+    } else if (named && abs(off_name) < 0.5 * strip) {
         // THE NAME, along the ship; every second strip the other way round.
         let way = select(-1.0, 1.0, i32(floor(turn)) % 2 == 0);
         let ink = name_ink(vec2<f32>((x - 0.5 * length_m) * way, -off_name * way), foot);
@@ -495,8 +500,12 @@ fn still(s: Seen, span: vec4<f32>, dark: f32) -> Paint {
     var p = painted(vec3<f32>(0.34, 0.36, 0.38) * (1.0 - 0.4 * bays));
     if (kind == KIND_RING_OUT) {
         let pair = round_m / ship.sizes.w;
-        p.color = mix(ship.still_b.rgb, ship.still_a.rgb, striped((arc + own) / pair, (foot_own + foot_arc) / pair));
-        p.glow = p.color * glow * 0.8;
+        // Stripes only along its two edges, where the drums turn past it; between them the same light metal as theirs.
+        let edge = covers(min(own, f32(s.which.z) - own), ship.sizes.y, foot_own);
+        let stripes = mix(ship.still_b.rgb, ship.still_a.rgb, striped((arc + own) / pair, (foot_own + foot_arc) / pair));
+        p.color = mix(ship.paint.rgb * (1.0 - 0.4 * bays), stripes, edge);
+        p.shine = 0.3;
+        p.glow = mix(ship.glows.rgb * 0.05 + 0.03 * p.color, stripes * 0.8, edge) * glow;
     } else if (kind == KIND_RING_RIM) {
         p.color = ship.still_a.rgb * (1.0 - 0.5 * bays);
         p.glow = p.color * glow * 0.8;

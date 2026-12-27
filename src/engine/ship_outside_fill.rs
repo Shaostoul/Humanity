@@ -88,7 +88,7 @@ pub(crate) fn fill(o: &mut ShipOutside, made: &mut Option<MadeFor>, camera: &Cam
     }
 
     let (hull, moves, still, numbers, armor) = (&look.hull, &look.stripes.moves, &look.stripes.still, &look.numbers, &look.armor);
-    told.sizes = [(ship.hull_r + SKIN_OFF_M) as f32, moves.wide_m, moves.pair_m, still.pairs as f32];
+    told.sizes = [(ship.hull_r + SKIN_OFF_M) as f32, hull.stripes.wide_m, hull.stripes.pair_m, still.pairs as f32];
     told.paint = four(hull.paint, f64::from(hull.panels.along));
     told.paint_too = four(hull.paint_too, f64::from(hull.panels.around));
     told.frame = four(hull.frame, f64::from(hull.panels.gap_m));

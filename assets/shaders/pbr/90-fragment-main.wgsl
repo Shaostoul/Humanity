@@ -359,6 +359,13 @@ fn water_shore_feather_top(cell_m: f32) -> f32 {
     return 1.0 + cell_m * 0.05;
 }
 
+// How much of the ground under it the sea covers when it is painted over it (from afar, and with clear water off): straight down over the sand a
+// hint shows, at a grazing sight none, and in deep water none, since light has to go down there and come back up. Until 2026-12-26 a floor 1,400 m
+// down shone through, with the square edge of the Sun's shadow map on it.
+fn sea_covers(fres: f32, depth_m: f32) -> f32 {
+    return 1.0 - 0.07 * clamp(1.0 - fres, 0.0, 1.0) * exp(-2.0 * WATER_EXT_G * depth_m);
+}
+
 fn ocean_shell(in: VertexOutput) -> vec4<f32> {
     if (is_lake()) { return lake_shell(in); }
     // The calm layer under the waves, painted for a rig to find gaps by ({"sea_gaps":"1"}).
@@ -473,7 +480,7 @@ fn ocean_shell(in: VertexOutput) -> vec4<f32> {
         // Same alpha law and same light tail as the wave shell below, so a
         // backstop pixel and a sea pixel composite identically.
         let balpha =
-            clamp(0.93 + 0.07 * bfres, 0.0, 1.0) * smoothstep(0.02, feather_top, depth_m);
+            sea_covers(bfres, depth_m) * smoothstep(0.02, feather_top, depth_m);
         // The BACKSTOP needs the haze too (v0.1054): v0.1053 gave it to the wave
         // shell only, so wherever the coarse deep layer showed through it stayed
         // at full contrast against a hazed sea around it.
@@ -508,17 +515,16 @@ fn ocean_shell(in: VertexOutput) -> vec4<f32> {
     // below), so the re-centering is the brightness-preservation half of
     // the fix. Near field (fades = 1) is bit-identical to the old sum.
     var sea_var = 0.5;
+    var bend = vec2<f32>(0.0);
     let sv_f1 = detail_octave_fade(24000.0, footprint);
     if (sv_f1 > 0.001) {
-        sea_var = sea_var
-            + (surface_detail_noise(dir, r_render / 24000.0, 611.0) - 0.5)
-            * 0.40 * sv_f1;
+        bend.x = (surface_detail_noise(dir, r_render / 24000.0, 611.0) - 0.5) * sv_f1;
+        sea_var = sea_var + bend.x * 0.40;
     }
     let sv_f2 = detail_octave_fade(9200.0, footprint);
     if (sv_f2 > 0.001) {
-        sea_var = sea_var
-            + (surface_detail_noise(dir_r1, r_render / 9200.0, 733.0) - 0.5)
-            * 0.30 * sv_f2;
+        bend.y = (surface_detail_noise(dir_r1, r_render / 9200.0, 733.0) - 0.5) * sv_f2;
+        sea_var = sea_var + bend.y * 0.30;
     }
     let sv_f3 = detail_octave_fade(3100.0, footprint);
     if (sv_f3 > 0.001) {
@@ -536,8 +542,11 @@ fn ocean_shell(in: VertexOutput) -> vec4<f32> {
     let bright = 0.96 + 0.08 * sea_var;
     deep = mix(deep, greener, hue) * bright;
     open = mix(open, greener, hue) * bright;
-    // The same patches are gusts and lulls.
-    g_sea_gust = mix(0.45, 1.75, smoothstep(0.25, 0.75, sea_var));
+    // Gusts, lulls and slicks show in the Sun's glitter alone (20-surface-detail.wgsl), so only where the sea has slopes that mirror it.
+    // `n_geo`, not `dir`: that one turns with the planet.
+    if (dot(n_geo, normalize(view_dir + normalize(camera.sun_direction.xyz))) > 0.89) {
+        sea_face(dir, r_render, bend, 0.5 + (bend.x * 0.40 + bend.y * 0.30) * 0.6, footprint);
+    }
     // STORM SEAS (v0.906, operator: "let's see how very stormy seas would
     // look, white caps if possible"): the same live MODIS weather field
     // the sky draws doubles as sea state - under real storm cloud the
@@ -788,7 +797,7 @@ fn ocean_shell(in: VertexOutput) -> vec4<f32> {
     // Waterline feather (v0.917): the shell fades to fully transparent
     // over the last metre of depth, so the sea EDGE dissolves onto the
     // sand instead of cutting a hard polygon line against the beach.
-    let alpha = clamp(0.93 + 0.07 * fres, 0.0, 1.0) * smoothstep(0.02, feather_top, depth_m);
+    let alpha = sea_covers(fres, depth_m) * smoothstep(0.02, feather_top, depth_m);
     // Aerial perspective on the light, exactly as the main tail does it
     // (v0.1053) - this is the branch that was missing it entirely.
     // `true`: same rule as the backstop above - the wave shell IS the interface.

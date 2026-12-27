@@ -12697,13 +12697,24 @@ The shadows' own buffer had to grow on arrival, the card was full, and Windows p
 **Mended:** once less than a third of a buffer is in use, the patches are packed together into smaller ones (`src/renderer/patch_pack.rs`).
 Tests: `a_planet_left_behind_gives_its_memory_back`, `every_patch_is_whole_after_packing` (on a graphics card). **Not seen in the game yet.**
 
+## BUG-NEW-59: the floor of a sea 1,400 m deep shone through (FIXED 2026-12-26, found 2026-12-26)
+
+**Found** by session "Light and surfaces" from 900 m over Monterey Bay: a dark corner with a hard edge on the water. False colors showed it was not the
+water's own light, its mirror, its foam or its patches, but what lay behind.
+**Cause:** farther than a kilometer off, and everywhere with clear water off, the sea is painted over the ground at 93 percent, so a hint of the sand shows at a
+shore. The depth had no say, so the sunlit floor of a canyon showed as well, with the rim of the Sun's shadow map on it.
+**Mended:** `sea_covers` (90-fragment-main.wgsl) lets through what light would do down there and back up: at 1 m as before, at 100 m next to nothing. Test:
+`a_deep_seas_floor_does_not_show`. **Not seen in the game yet.**
+
 ## BUG-NEW-58: a sunset's clouds were gray before a green sky (FIXED 2026-12-26, found 2026-12-26)
 
 **Found** by the orchestrator's session in two pictures, 24 minutes before sunset and after it.
 **Cause:** clouds took the Sun's light as it was at the camera, and eyes that get used to a light's color counted the low Sun in full, so they took its
 orange for white. **Mended:** each cloud asks for the Sun at its own height and place (`cloud_sun_at`), and the Sun counts as much as level ground gets
-of it (`on_level_ground`, exposure.rs). Tests: `cloud_sun_tests.rs`, `a_setting_sun_is_not_taken_for_white`. The first seen in the game; the second
-with the eye's white switched off, not yet as it is now.
+of it (`on_level_ground`, exposure.rs). Tests: `cloud_sun_tests.rs`, `a_setting_sun_is_not_taken_for_white`. Both seen in the game
+the same evening: gone was the green, but the eye now took the sky's blue and violet away, and clouds at sunset were a brown gray. So under a low Sun the
+light of the sky has no colour for the eye at all (`Numbers::evening_at`, test `nobody_takes_a_sunset_for_white`): the look of the pictures the
+orchestrator chose, taken with the eye's white switched off. **This last rule is not seen in the game yet.**
 
 ## BUG-NEW-56: after sunset clouds were olive green, the haze below glowed, and white specks stood at clouds' edges (FIXED 2026-12-26, found 2026-12-26)
 
