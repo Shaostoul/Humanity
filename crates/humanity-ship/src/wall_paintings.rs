@@ -184,6 +184,14 @@ pub fn hang_at_home(walls: &[BareWall], sizes: &[(f32, f32)], seed: u32) -> Opti
     Some(Hung { at: wall.at, ..*one })
 }
 
+/// The one somebody chose for their home, `size_m` large as it was painted: in the middle of the wall where it hangs the largest. None where no
+/// bare wall takes it even at half its size, which a page can say beforehand.
+pub fn hang_picked(walls: &[BareWall], which: usize, size_m: (f32, f32)) -> Option<Hung> {
+    let on = |w: &BareWall| (w.wide / size_m.0).min(w.high / size_m.1).min(SIZES.1);
+    let (wall, size) = walls.iter().map(|w| (w, on(w))).filter(|(_, size)| *size >= SIZES.0).reduce(|a, b| if b.1 > a.1 { b } else { a })?;
+    Some(Hung { which, at: wall.at, right: wall.right, out: wall.out, size })
+}
+
 /// A number to deal by, from the numbers of a place and the four weeks it hangs there.
 pub fn seed(of: &[u64]) -> u32 {
     let all = of.iter().fold(0xcbf2_9ce4_8422_2325u64, |h, v| v.to_le_bytes().iter().fold(h, |h, b| (h ^ u64::from(*b)).wrapping_mul(0x0100_0000_01b3)));

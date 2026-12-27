@@ -31,10 +31,11 @@ just test-lib --crate humanity-art
 | Item | References | From |
 |---|---:|---|
 | `Picture` | 2 | engine 1, renderer 1 |
-| `drawing::Drawings` | 2 | engine 2 |
 | `drawing::letters` | 2 | engine 2 |
+| `drawing` | 1 | engine 1 |
+| `drawing::Drawings` | 1 | engine 1 |
 
-All 3 items shown.
+All 4 items shown.
 <!-- end generated -->
 
 ## Rules

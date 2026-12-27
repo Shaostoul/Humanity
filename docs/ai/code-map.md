@@ -6,7 +6,7 @@
 > `grep -i <word> docs/ai/code-map.md` before searching the source. Features (what a person can do)
 > are in `docs/FEATURES.md`; pages in `docs/PAGES.md`.
 
-2848 Rust files (1,242,090 lines) under `src/` and `crates/*/src/`; 259 JavaScript files (151,811 lines) under `web/`.
+2848 Rust files (1,242,197 lines) under `src/` and `crates/*/src/`; 259 JavaScript files (151,811 lines) under `web/`.
 
 ## Folders
 
@@ -546,7 +546,7 @@
 - `tram.rs` (691): THE TRAM'S TIMETABLE (home-grid.md section 12.6 and section 15 rung 7): where every car of a line is at a moment, and whether its doors are open, from the moment alone. Main items: TramStop, StopHead, StopRoom, TramLine, Car, Bench, Running, CarAt (+8 more).
 - `transit.rs` (226): Transit links (increment 4 of docs/design/ship-homes-and-logistics.md, "getting around at ship scale"): the jumps aboard that are not walking. Main items: TransitLink, links_of, link_at.
 - `wall_collision.rs` (1752): First-person wall + door collision for the home_structure (v0.556). Main items: SegmentKind, WallSegment, NearWalls, door_panel_segment, wall_segments, wall_segments_with_shell_cuts, sight_segments_with_shell_cuts, ship_wall_segments (+11 more).
-- `wall_paintings.rs` (196): PAINTINGS ON THE WALLS (2026-12-26, docs/design/home-grid.md section 13.7, "Murals"): where an outside wall is bare enough for one, and which hangs there. Main items: BareWall, Hung, hang, hang_at_home, seed.
+- `wall_paintings.rs` (204): PAINTINGS ON THE WALLS (2026-12-26, docs/design/home-grid.md section 13.7, "Murals"): where an outside wall is bare enough for one, and which hangs there. Main items: BareWall, Hung, hang, hang_at_home, hang_picked, seed.
 - `window_flowers.rs` (511): FLOWERS AT THE HOUSE (2026-12-25; docs/design/home-grid.md section 13.7): a box of them under every window that looks out, a tub on each side of every outside door, a ring of them round every lamp... Main items: FlowerRow, Planter, line.
 - `zone_finder.rs` (258): WHERE THE SHIP'S ROOMS ARE, for whoever asks once per room or home (2026-12-23, ship generator rung F4: many columns of homes open). Main items: Near, ZoneIndex, Zones.
 - tests: `crossing_tests.rs`, `doorway_tests.rs`, `finds_tests.rs`, `furniture_fit_tests.rs`, `greenhouse_tests.rs`, `hedge_leaves_tests.rs`, `home_exterior_tests.rs`, `home_fence_tests.rs`, `home_program_tests.rs`, `home_structure_mesh_tests.rs`, `home_vantage_tests.rs`, `homestead_layout_tests.rs`, `house_move_tests.rs`, `house_sign_tests.rs`, `joined_tests.rs`, `lamps_tests.rs`, `lawns_tests.rs`, `levels_tests.rs`, `open_shell_tests.rs`, `pasture_fence_tests.rs`, `refuge_tests.rs`, `respawners_tests.rs`, `room_trim_tests.rs`, `route_tests.rs`, `shared_places_tests.rs`, `ship_model_tests.rs`, `stone_wall_tests.rs`, `stones_tests.rs`, `street_lamps_tests.rs`, `streets_tests.rs`, `tram_tests.rs`, `unread_file_tests.rs`, `wall_paintings_tests.rs`, `web_plan_tests.rs`, `window_flowers_tests.rs`
@@ -1221,7 +1221,7 @@
 - `voice_roster.rs` (373): The voice room follows the server's list of who is in it (2026-12-22). Main items: on_list, on_connected, on_closed, dial_the_lost, hang_up_on_the_gone, GONE_FOR, DIAL_SECOND.
 - `wake.rs` (283): WAKING AT A RESPAWNER: the engine's half of respawners as places (docs/design/game-setting-and-intro.md 5.5 and 5.6, rung 2, 2026-11-21). Main items: places, shared_home, places_for, entries, places_on, name_of, usual, put_usual (+11 more).
 - `walk_pace.rs` (120): HOW FAST A PERSON WALKS AND RUNS, by the walking pace mode (2026-11-09). Main items: Pace, pace_for, apply.
-- `wall_art.rs` (313): THE PAINTINGS ON THE HALLS AND HOMES (2026-12-26, docs/design/home-grid.md section 13.7, "Murals"): koi, a sunrise over the hills, whales among the stars, what grows under the ground. Main items: Copied, Seen, WallArt, FAR_M.
+- `wall_art.rs` (365): THE PAINTINGS ON THE HALLS AND HOMES (2026-12-26, docs/design/home-grid.md section 13.7, "Murals"): koi, a sunrise over the hills, whales among the stars, what grows under the ground. Main items: Copied, Seen, WallArt, ids, FAR_M.
 - `warnings.rs` (332): Warnings, and the recovery-phrase guard (step F of docs/design/blocking-and-safe-mode.md, sections 6.3 and 10g, 2026-10-10): the native client's half that touches the app state. Main items: ensure_loaded, sender_of, checked_sender, shown_under, dismiss_key, message_key, links_held, holds_own_phrase (+1 more).
 - `water_sound.rs` (102): What a fountain sounds like where you stand (2026-12-24, docs/design/water-effects.md): the round that `humanity_core::audio::falling_water` makes, played on for as long as one runs within hearing,... Main items: WaterSound, frame.
 - `water_tools.rs` (405): THE POOL AND THE SPOUT IN THE BUILD EDITOR (2026-12-24, docs/design/water-effects.md, section 5): what a click puts down, what a drag moves, and the lines that show both. Main items: Held, WaterTools, frame, try_place, try_pick, apply_drag, settle_fresh, draw (+2 more).
@@ -2564,7 +2564,7 @@
 - `particles.rs` (535): The particle system: which effects are playing, where, and how many particles each sends out. Main items: EmitterId, Space, Emitter, Frames, Scene, Amount, ParticleSystem.
 - `patch_arena.rs` (527): Terrain patch mega-buffer arena (draw-batching increment 1, v0.1001). Main items: RangeAlloc, PatchInstance, IndirectArgs, PatchArena, MAX_PATCH_DRAWS.
 - `picture_look.rs` (199): THE LOOK OF THE PICTURE (colour grading, 2026-12-23; docs/design/picture-looks.md): how the finished frame is shown, as a photographer finishes a picture. Main items: Look, PictureLook, looks, FILE, NATURAL, DEFAULT_STRENGTH.
-- `pipeline.rs` (5207): Render pipeline management, creates and caches wgpu render pipelines. Main items: ObjectUniforms, MaterialUniforms, Pipeline, RebuiltPipelines, CloudPsos, CloudsReady, AtlasStep, ShaderClass (+35 more).
+- `pipeline.rs` (5211): Render pipeline management, creates and caches wgpu render pipelines. Main items: ObjectUniforms, MaterialUniforms, Pipeline, RebuiltPipelines, CloudPsos, CloudsReady, AtlasStep, ShaderClass (+35 more).
 - `plant_impostors.rs` (1397): THE PLANT IMPOSTORS (docs/design/plant-impostors.md, rung 1, 2026-12-21): a garden's lone plants past the far mesh level, out to 600 m, as pictures lit live. Main items: PartColour, PicturePart, PictureFrame, ImpostorInstance, PlantImpostors, hemi_oct_encode, hemi_oct_decode, frame_dir (+8 more).
 - `player_suns.rs` (319): THE SUNS PLAYERS ARE on the floor map in the town square (2026-12-23, docs/design/visual-effects.md, section 3). Main items: Kind, SunKinds, Star, Standing, Suns, FILE, LEAST_TURN_S.
 - `plot_pictures.rs` (95): THE FAR HOMES' PICTURES ON THE GPU (ship generator rung 3b, 2026-12-22, docs/design/ship-generator.md section 9): each garden seen from above (`humanity_ship::plot_bake`) as three layers of one arr... Main items: PictureLevel, PlotPictures.
@@ -2633,10 +2633,10 @@
 ## src/renderer/moving_water/
 
 - `basin.rs` (518): WHERE WATER WOULD STAND round a point (2026-12-24, docs/design/water-effects.md, section 5): the Pool tool's own eye. Main items: Edge, Basin.
-- `draw.rs` (699): THE PASSES OF MOVING WATER (2026-12-24, docs/design/water-effects.md, section 3).
+- `draw.rs` (698): THE PASSES OF MOVING WATER (2026-12-24, docs/design/water-effects.md, section 3).
 - `flight.rs` (134): How a thing thrown in a turning ring flies (2026-12-24, docs/design/water-effects.md). Main items: Fall.
 - `fountain.rs` (609): What a fountain is made of (`data/water/fountains.ron`) and what of it plays when (2026-12-24, docs/design/water-effects.md). Main items: PoolDef, Found, Spout, Wets, Setup, Made, Falls, Look (+5 more).
-- `mod.rs` (600): MOVING WATER (2026-12-24, docs/design/water-effects.md): fountains, splashes and the pools they fall into. Main items: Source, Fountain, Hall, MovingWater.
+- `mod.rs` (601): MOVING WATER (2026-12-24, docs/design/water-effects.md): fountains, splashes and the pools they fall into. Main items: Source, Fountain, Hall, MovingWater.
 - `pieces.rs` (156): The stored pieces of moving water (`data/water/pieces/*.water`): splashes and stretches of a jet that were worked out once in full by scripts/bake-water.js. Main items: Piece, Pieces, DIR, BIT.
 - `pool.rs` (361): THE POOL on the graphics card (2026-12-24, docs/design/water-effects.md, section 2): the grid it stands on, cut from its outline, and the steps assets/shaders/moving_water/10-pool.wgsl takes over it.
 - `room.rs` (600): A ROOM WITH WATER IN IT, worked out as it happens (2026-12-24, docs/design/water-effects.md, section 6; the numbers are in `data/water/flood.ron`): it hangs in lumps without weight, falls and slosh... Main items: Lump, Pipe, Turn, Drain, Def, Now, ball_m, FILE.

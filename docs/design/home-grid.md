@@ -2029,8 +2029,10 @@ draws them is what draws the chalk and the paint on the streets (`crates/humanit
   the halls' all on one day and each home's on its own. Everybody sees the same ones, and nothing is sent.
 - **On the wall** each is a sheet cut along its own painted edge, 2 cm before the wall, with a surface: the plaster under the paint and
   where one paint lies over another (`src/engine/wall_art.rs`, material type 30). No shader was added.
-- **A home's own wall is its person's**: a pick on the Home page beside the flowers, "no painting" among them.
-  Not built yet: your own home has none until then.
+- **A home's own wall is its person's**: a pick on the Home page beside the flowers, "no painting" among them. What there is to choose from
+  is `wall_art::ids`, the file's own names; `WallArt::pick(plot, id or none)` is the one place that is told (built 2026-12-26), and the
+  painting hangs in the middle of the wall where it is the largest (`hang_picked`, which says none where no wall takes it). The page's own
+  row is not built yet: your own home has none until then.
 - **The budget, before it was built**: a dot every 6 mm, 25 MB of video memory for the eight with their surfaces and smaller copies,
   shared by every wall they hang on; at most 60 in view in 8 draws of 240 triangles each, 0.05 ms of processor time and 0.1 ms of
   graphics time. Not measured yet.

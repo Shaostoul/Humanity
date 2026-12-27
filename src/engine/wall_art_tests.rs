@@ -43,6 +43,29 @@ fn town() -> Vec<BareWall> {
     places.iter().enumerate().flat_map(|(n, p)| p.zone.body.bare_walls().into_iter().map(move |w| BareWall { at: w.at + Vec3::X * (100.0 * n as f32), ..w })).collect()
 }
 
+/// A HOME HAS WHAT ITS PERSON CHOSE, on any week: the painting they picked by its name in the file, or none; one the file does not have hangs
+/// nowhere; and a home whose person never chose is dealt one as before.
+#[test]
+fn a_home_has_what_its_person_chose() {
+    let ids = ids(&data_dir());
+    assert!(ids.len() >= 8 && ids.iter().any(|i| i == "koi"), "{ids:?}");
+    let mut art = WallArt { sizes: vec![(4.0, 3.0); ids.len()], ids: ids.clone(), ..Default::default() };
+    let walls = [BareWall { at: Vec3::new(1.0, 2.0, 3.0), right: Vec3::X, out: Vec3::Z, wide: 6.0, high: 2.4 }];
+    let cell = (0, 32, 5);
+    art.pick("r0-32-5", Some(&ids[3]));
+    art.pick("r0-32-6", None);
+    art.pick("r0-32-7", Some("nobody painted this"));
+    for days in [0.0, 40.0, 400.0] {
+        let hung = at_home(&walls, &art.sizes, cell, days, art.picked("r0-32-5")).expect("the one they chose");
+        assert_eq!((hung.which, hung.at), (3, walls[0].at));
+        assert_eq!(at_home(&walls, &art.sizes, cell, days, art.picked("r0-32-6")), None);
+        assert_eq!(at_home(&walls, &art.sizes, cell, days, art.picked("r0-32-7")), None);
+    }
+    assert_eq!(art.picked("r0-1-1"), None);
+    let dealt = (0..200).filter(|n| at_home(&walls, &art.sizes, (0, 1, *n), 0.0, None).is_some()).count();
+    assert!((40..160).contains(&dealt), "{dealt} of 200 homes are dealt one");
+}
+
 /// AS LARGE AND WHERE IT WAS DEALT, whichever way its wall looks and its house is turned: a sheet's corner comes out in the wall's plane, a
 /// little before it, the picture's right to the right of who looks at it and its top up; and from behind the wall it is not drawn.
 /// Seen red (2026-12-26) with no look at which side the eye is on: "[1, 0, 0]: seen through its wall"
@@ -55,7 +78,7 @@ fn a_painting_hangs_upright_before_its_wall() {
         let at = Vec3::new(10.0, 1.0, -4.0);
         let drawn = |eye: Vec3| {
             let mut groups = vec![Vec::new()];
-            let seen = Seen { home: &HomeFrame::at(Vec3::ZERO), eye, in_view: &|_, _| true, days: 0.0 };
+            let seen = Seen { home: &HomeFrame::at(Vec3::ZERO), eye, in_view: &|_, _| true, days: 0.0, ship_rev: 0 };
             put(&mut groups, &sizes, &h, (at, turn), &seen);
             groups.remove(0)
         };

@@ -12911,7 +12911,7 @@ Test: `a_sandstorm_blows_its_sand_along_the_ground`.
 `draw_depth_readout` asked only whether you are under water. **Fixed**: it goes with the display. Test:
 `the_depth_shows_under_water_and_goes_with_the_display`.
 
-## BUG-NEW: On a planet people glided with still legs (branch claude/bolt-cloud, 2026-12-26)
+## BUG-NEW-57: On a planet people glided with still legs (branch claude/bolt-cloud, 2026-12-26)
 
 **Found**: 2026-12-26, in the game, looking for tracks in the snow near Fuji: a walk of several metres left none, and the foot
 probe had both feet planted in all of its 101 frames.

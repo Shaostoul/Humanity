@@ -8,7 +8,8 @@
 //!
 //! WHERE: the shared places of the town you are in and the homes drawn whole beside yours are looked through once, when they change; the homes
 //! farther off stand as copies (plot_copies.rs) and take theirs from their design. Both deal from the same numbers, so a home's painting stays
-//! as you walk up to it. Your own home has none: that is yours to pick (home-grid.md, "A home's own wall is its person's").
+//! as you walk up to it. Your own home has the one you chose (`WallArt::pick`), and none until then: `ids` is what there is to choose from
+//! (home-grid.md, "A home's own wall is its person's").
 //!
 //! BUDGET, stated before it was built: eight paintings of about 800 by 500 dots, 25 MB of video memory in all with their surfaces and smaller
 //! copies; at most 60 of them in view in 8 draws, 240 triangles each, under 0.05 ms of processor time and 0.1 ms of graphics time. Drawing
@@ -20,7 +21,7 @@ use std::sync::Arc;
 use std::thread::JoinHandle;
 
 use glam::{Mat3, Quat, Vec3};
-use humanity_art::drawing::Drawings;
+use humanity_art::drawing::{Drawings, Letters};
 use humanity_art::Picture;
 use humanity_core::embedded_data::load_data_or_embedded;
 use humanity_core::vertex::Vertex;
@@ -28,8 +29,8 @@ use humanity_ship::home_frame::HomeFrame;
 use humanity_ship::neighbours::{neighbour_view, NeighbourView};
 use humanity_ship::plot_copies::fading_at;
 use humanity_ship::ring_plots::{cell_of, centre_of, shared_cell_plot};
-use humanity_ship::ship_structure::ShipStructure;
-use humanity_ship::wall_paintings::{hang, hang_at_home, seed, BareWall, Hung};
+use humanity_ship::ship_structure::{ShipStructure, HOME_ZONE_ID};
+use humanity_ship::wall_paintings::{hang, hang_at_home, hang_picked, seed, BareWall, Hung};
 use humanity_terrain::planet_albedo::linear_to_srgb_byte;
 
 use crate::renderer::copies::{CopyDraw, CopyInstance};
@@ -51,22 +52,36 @@ const SIDES: usize = 240;
 
 /// One painting, ready for the graphics card.
 struct One {
+    /// What the file calls it.
+    id: String,
     size_m: (f32, f32),
     vertices: Vec<Vertex>,
     corners: Vec<u32>,
     look: ModelLook,
 }
 
-/// The paintings of the data folder, painted. None when a file does not read (said in the log).
-fn painted(dir: &Path) -> Option<Vec<One>> {
+/// The data folder's paintings and the letters to write in them. None when a file does not read (said in the log).
+fn read(dir: &Path) -> Option<(Drawings, Letters)> {
     let text = |b: &[u8]| std::str::from_utf8(b).map(str::to_string).map_err(|e| e.to_string());
     let letters = load_data_or_embedded(dir, "art/letters.ron", |b| humanity_art::drawing::letters(&text(b)?)).ok()?;
     let all = load_data_or_embedded(dir, FILE, |b| Drawings::parse(&text(b)?, &letters)).ok()?;
-    Some(all.draw(&letters).iter().filter_map(one).collect())
+    Some((all, letters))
+}
+
+/// What the paintings are called, in the file's order: what a person has to choose from for their home (`WallArt::pick`).
+#[allow(dead_code)] // until the Home page has its row
+pub(crate) fn ids(dir: &Path) -> Vec<String> {
+    read(dir).map(|(all, _)| all.drawings.into_iter().map(|d| d.id).collect()).unwrap_or_default()
+}
+
+/// The paintings of the data folder, painted.
+fn painted(dir: &Path) -> Option<Vec<One>> {
+    let (all, letters) = read(dir)?;
+    Some(all.draw(&letters).iter().zip(&all.drawings).filter_map(|(p, d)| one(&d.id, p)).collect())
 }
 
 /// `p` cut out and given its surface. None for one whose middle is not painted.
-fn one(p: &Picture) -> Option<One> {
+fn one(id: &str, p: &Picture) -> Option<One> {
     let edge = outline(p)?;
     let (w, h) = p.size_m();
     let corner = |x: f32, y: f32| Vertex { position: [x - 0.5 * w, y - 0.5 * h, 0.0], normal: [0.0, 0.0, 1.0], uv: [x / w, 1.0 - y / h] };
@@ -74,7 +89,7 @@ fn one(p: &Picture) -> Option<One> {
     vertices.extend(edge.iter().map(|(x, y)| corner(*x, *y)));
     let n = edge.len() as u32;
     let corners = (0..n).flat_map(|k| [0, 1 + k, 1 + (k + 1) % n]).collect();
-    Some(One { size_m: (w, h), vertices, corners, look: model_look(pictures(p), 1)? })
+    Some(One { id: id.to_string(), size_m: (w, h), vertices, corners, look: model_look(pictures(p), 1)? })
 }
 
 /// The edge of what is painted, as seen from its middle: once round to the left, metres from its lower left corner.
@@ -170,11 +185,14 @@ pub(crate) struct Seen<'a> {
     pub in_view: &'a dyn Fn(Vec3, f32) -> bool,
     /// The ship's day, counted on from its first.
     pub days: f64,
+    /// Which edit of the ship this is (`BuildArea::ship_rev`): your own home may have other walls.
+    pub ship_rev: u64,
 }
 
 /// What hangs in the town you are in and at the homes drawn whole, in ship metres.
 struct Near {
     view: Arc<NeighbourView>,
+    ship_rev: u64,
     weeks: u64,
     hung: Vec<Hung>,
 }
@@ -185,28 +203,37 @@ pub(crate) struct WallArt {
     painting: Option<JoinHandle<Option<Vec<One>>>>,
     /// Whether they are painted and with the renderer, and how large each is.
     ready: bool,
+    ids: Vec<String>,
     sizes: Vec<(f32, f32)>,
     meshes: Vec<usize>,
     materials: Vec<usize>,
-    // reuse: site: what hangs near you, tagged with the neighbours' view, which is made again whenever a home changes, and the four weeks;
+    /// What people chose for their homes, by plot: a painting's id, or that there is none.
+    picks: BTreeMap<String, Option<String>>,
+    // reuse: site: what hangs near you, tagged with the neighbours' view, the ship's own edits, and the four weeks;
     // with the switch off it is dealt every frame.
     near: Option<Near>,
     groups: Vec<Vec<CopyInstance>>,
 }
+
+/// What somebody chose: which of the paintings, or none.
+type Pick = Option<usize>;
 
 /// Which four weeks a day is in, for a place whose own day of painting is `of`'s.
 fn weeks(days: f64, of: u32) -> u64 {
     (days / HANGS_DAYS + f64::from(of % 28) / 28.0).max(0.0) as u64
 }
 
-/// What a home at `cell` has on its wall.
-fn at_home(walls: &[BareWall], sizes: &[(f32, f32)], (ring, row, column): (u64, u64, u64), days: f64) -> Option<Hung> {
+/// What a home at `cell` has on its wall: what its person chose, if they did, or what it is dealt.
+fn at_home(walls: &[BareWall], sizes: &[(f32, f32)], (ring, row, column): (u64, u64, u64), days: f64, pick: Option<Pick>) -> Option<Hung> {
+    if let Some(chosen) = pick {
+        return chosen.and_then(|which| hang_picked(walls, which, sizes[which]));
+    }
     let place = seed(&[ring, row, column]);
     hang_at_home(walls, sizes, seed(&[u64::from(place), weeks(days, place)]))
 }
 
-/// What hangs in `ship`'s own town and at the homes `view` draws whole, `around` columns to a ring; ship metres.
-fn near(ship: &ShipStructure, view: &NeighbourView, sizes: &[(f32, f32)], around: u64, days: f64) -> Vec<Hung> {
+/// What hangs in `ship`'s own town, at the person's own home and at the homes `view` draws whole, `around` columns to a ring; ship metres.
+fn near(ship: &ShipStructure, view: &NeighbourView, sizes: &[(f32, f32)], around: u64, days: f64, picked: &dyn Fn(&str) -> Option<Pick>) -> Vec<Hung> {
     let on = |origin: (f32, f32, f32), walls: Vec<BareWall>| walls.into_iter().map(move |w| BareWall { at: w.at + Vec3::from(origin), ..w });
     // A town's shared places choose together, so that the same painting hangs in two of them last.
     let mut towns: BTreeMap<&str, Vec<BareWall>> = BTreeMap::new();
@@ -218,11 +245,15 @@ fn near(ship: &ShipStructure, view: &NeighbourView, sizes: &[(f32, f32)], around
         let place = seed(&town.bytes().map(u64::from).collect::<Vec<_>>());
         out.extend(hang(walls, sizes, seed(&[u64::from(place), weeks(days, 0)])));
     }
+    let own = ship.zones.iter().find(|z| z.id == HOME_ZONE_ID).zip(ship.home_plot());
+    if let Some((z, Some(Some(which)))) = own.map(|(z, plot)| (z, picked(&plot.id))) {
+        out.extend(hang_picked(&z.body.bare_walls(), which, sizes[which]).map(|h| Hung { at: h.at + Vec3::from(z.origin), ..h }));
+    }
     for n in &view.neighbours {
         let Some((key, column)) = cell_of(&n.plot.id).and_then(|k| Some((k, k.column(around)?))) else { continue };
         let (walls, cell) = (n.design.body.bare_walls(), (key.ring, key.row, column));
         let origin = Vec3::from(n.plot.origin);
-        let hung = if shared_cell_plot(&n.plot.id).is_some() { hang(&walls, sizes, seed(&[cell.0, cell.1, cell.2])) } else { at_home(&walls, sizes, cell, days).into_iter().collect() };
+        let hung = if shared_cell_plot(&n.plot.id).is_some() { hang(&walls, sizes, seed(&[cell.0, cell.1, cell.2])) } else { at_home(&walls, sizes, cell, days, picked(&n.plot.id)).into_iter().collect() };
         out.extend(hung.into_iter().map(|h| Hung { at: h.at + origin, ..h }));
     }
     out
@@ -232,6 +263,22 @@ impl WallArt {
     /// Their file was saved: paint them again on the next frame.
     pub(crate) fn reread(&mut self) {
         (self.painting, self.ready, self.near) = (None, false, None);
+    }
+
+    /// THE ONE PLACE THAT IS TOLD what a home's person chose for their wall: `plot` the home's plot, `painting` one of `ids`, or None for no
+    /// painting. Told again every time a home's file is read, so nothing is kept here. (One the file no longer has hangs nowhere.)
+    #[allow(dead_code)] // until the Home page has its row
+    pub(crate) fn pick(&mut self, plot: &str, painting: Option<&str>) {
+        let chosen = painting.map(str::to_string);
+        if self.picks.get(plot) != Some(&chosen) {
+            self.picks.insert(plot.to_string(), chosen);
+            self.near = None;
+        }
+    }
+
+    /// What was chosen for a plot's home; None where nobody chose.
+    fn picked(&self, plot: &str) -> Option<Pick> {
+        self.picks.get(plot).map(|p| p.as_ref().and_then(|id| self.ids.iter().position(|i| i == id)))
     }
 
     /// Paints them beside the game, the first time and when their file was saved, and hands them to the renderer once they are dry.
@@ -256,6 +303,7 @@ impl WallArt {
             }
         }
         self.sizes = all.iter().map(|o| o.size_m).collect();
+        self.ids = all.iter().map(|o| o.id.clone()).collect();
         self.groups = vec![Vec::new(); all.len()];
         self.near = None;
         self.ready = true;
@@ -271,18 +319,22 @@ impl WallArt {
         if let Some((ship, around)) = ship {
             let view = neighbour_view(ship);
             let this = weeks(seen.days, 0);
-            let same = |n: &Near| Arc::ptr_eq(&n.view, &view) && n.weeks == this && humanity_core::reuse::enabled();
+            let same = |n: &Near| Arc::ptr_eq(&n.view, &view) && n.ship_rev == seen.ship_rev && n.weeks == this && humanity_core::reuse::enabled();
             if !self.near.as_ref().is_some_and(same) {
-                let hung = near(ship, &view, &self.sizes, around, seen.days);
-                self.near = Some(Near { view, weeks: this, hung });
+                let hung = near(ship, &view, &self.sizes, around, seen.days, &|plot| self.picked(plot));
+                self.near = Some(Near { view, ship_rev: seen.ship_rev, weeks: this, hung });
             }
             for h in self.near.iter().flat_map(|n| &n.hung) {
                 let (turn, step) = seen.home.standing_at(h.at.z);
                 put(&mut self.groups, &self.sizes, h, (turn * h.at + step, turn), seen);
             }
         }
+        // Whose person chose, by where it stands: a copy knows its cell and not its plot.
+        let around = ship.map(|(_, around)| around);
+        let chosen: Vec<((u64, u64, u64), Pick)> = self.picks.keys().filter_map(|p| cell_of(p).and_then(|k| Some(((k.ring, k.row, k.column(around?)?), self.picked(p)?)))).collect();
         for c in copies.iter().filter(|c| c.from_eye_m < FAR_M) {
-            if let Some(h) = at_home(c.walls, &self.sizes, c.cell, seen.days) {
+            let pick = chosen.iter().find(|(cell, _)| *cell == c.cell).map(|(_, p)| *p);
+            if let Some(h) = at_home(c.walls, &self.sizes, c.cell, seen.days, pick) {
                 put(&mut self.groups, &self.sizes, &h, (c.at + c.turn * h.at, c.turn), seen);
             }
         }

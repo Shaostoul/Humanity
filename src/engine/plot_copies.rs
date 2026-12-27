@@ -413,7 +413,7 @@ pub(crate) fn place(state: &mut EngineState, solids: &mut Vec<RenderObject>, shi
     // The paintings on the walls of the halls and homes near you, and on the copies', unless surface marks are off.
     if state.marks.pin.as_deref().unwrap_or(&state.gui_state.prefs.settings.surface_marks) != "off" {
         let in_view = |p: Vec3, radius: f32| view.sphere_visible(to_render.back().point(p.as_dvec3()), f64::from(radius));
-        let looks = wall_art::Seen { home: &home, eye: state.camera.seen_from(), in_view: &in_view, days };
+        let looks = wall_art::Seen { home: &home, eye: state.camera.seen_from(), in_view: &in_view, days, ship_rev: state.gui_state.build.ship_rev };
         let town = state.gui_state.build.ship_structure.as_ref().map(|s| (s, around));
         state.marks.paintings.place(renderer, town, &painted, &looks, &mut placed, &mut draws);
     }

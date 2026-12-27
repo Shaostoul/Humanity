@@ -131,6 +131,26 @@ fn paintings_fit_their_walls_and_none_hangs_beside_its_like() {
     }
 }
 
+/// THE ONE A PERSON CHOSE HANGS ON THEIR HOME, whichever it is: on a wall of its own, within it, and on no other where it would be larger. A
+/// home without a bare wall has none, and neither has one whose walls are too small.
+#[test]
+fn a_chosen_painting_hangs_where_it_is_the_largest() {
+    let mut hangs = 0;
+    for (name, home) in homes() {
+        let walls = home.bare_walls();
+        for (which, size_m) in SIZES_M.iter().enumerate() {
+            let Some(h) = hang_picked(&walls, which, *size_m) else { continue };
+            let wall = walls.iter().find(|w| w.at == h.at).unwrap_or_else(|| panic!("{name}: {h:?} hangs on no wall of it"));
+            assert!(h.which == which && h.size * size_m.0 <= wall.wide + 1.0e-3 && h.size * size_m.1 <= wall.high + 1.0e-3, "{name}: {h:?} on {wall:?}");
+            assert!(walls.iter().all(|w| (w.wide / size_m.0).min(w.high / size_m.1).min(SIZES.1) <= h.size), "{name}: painting {which} would be larger elsewhere");
+            hangs += 1;
+        }
+    }
+    assert!(hangs > 0, "no home takes any");
+    let small = BareWall { at: Vec3::ZERO, right: Vec3::X, out: Vec3::Z, wide: 1.8, high: 1.6 };
+    assert_eq!((hang_picked(&[], 0, SIZES_M[0]), hang_picked(&[small], 0, (4.8, 3.0))), (None, None));
+}
+
 /// SOME HOMES HAVE ONE, and most have none: quiet places too. A home that has one has it on a wall of its own.
 /// Seen red (2026-12-26) with twice the chance: "543 of 600 homes have a painting"; and with back walls left out: "0 of 600 homes have a painting"
 #[test]
