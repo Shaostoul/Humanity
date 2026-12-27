@@ -7,21 +7,30 @@ use crate::renderer::shader_loader::wgsl_eval::{Evaluator, Value};
 const PART: &str = include_str!(concat!(env!("HUMANITY_REPO_ROOT"), "/assets/shaders/pbr/31-aurora.wgsl"));
 /// The numbers of 10-lighting-patterns.wgsl that it hashes with.
 const LATTICE: &str = "const LATTICE_HASH_KX: u32 = 0x27D4EB2Du;\nconst LATTICE_HASH_KY: u32 = 0x165667B1u;\nconst LATTICE_HASH_M1: u32 = 0x7FEB352Du;\nconst LATTICE_HASH_M2: u32 = 0x846CA68Bu;\n";
-/// Earth's radius, km, and where the middle of the ring is, radians from the pole.
+/// Earth's radius, km.
 const EARTH: f64 = 6371.0;
-const RING: f64 = 0.3965;
 
 fn shipped() -> Aurora {
     RegionKinds::from_ron(humanity_core::embedded_data::REGION_KINDS_RON).expect("the file reads").aurora
 }
 
-/// The part down to what needs the frame's own buffers, and a way in: the light from `t.x` to `t.y` km along a line, with a pixel of `t.z`.
+/// Where the middle of the shipped ring is when it is so strong, radians from the pole.
+fn ring(strong: f32) -> f64 {
+    f64::from(shipped().show.ring_rad(strong))
+}
+
+/// The part down to what needs the frame's own buffers, and a way in: the light from `t.x` to `t.y` km along a line, with a pixel of `t.z`. The
+/// ring and its curtains are the shipped ones that everybody sees.
 fn shader() -> String {
+    let l = shipped().show;
+    let told = Aurora { uses: Uses::Show, show: l, real: l }.at(0.0);
+    let (calm, storm) = (l.ring_rad(l.calm), l.ring_rad(l.storm));
     let part = &PART[..PART.find("// The aurora of the body in view along").expect("the way in from the pass")];
     format!(
         "{LATTICE}{part}
         fn asked(how: vec4<f32>) -> AuroraLook {{
-            return AuroraLook(AURORA_BODY_KM * sin(0.3965), 52.3, AURORA_BODY_KM + AURORA_LOW_KM, 1.0, how.x, how.y, how.z, how.w, vec3<f32>(0.0, 0.0, -1.0));
+            let mid = mix({calm:?}, {storm:?}, clamp((how.x - {:?}) / {:?}, 0.0, 1.0));
+            return AuroraLook(AURORA_BODY_KM * sin(mid), {:?}, {:?}, AURORA_BODY_KM + AURORA_LOW_KM, 1.0, how.x, how.y, how.z, {:?}, {:?}, {:?}, how.w, vec3<f32>(0.0, 0.0, -1.0));
         }}
         fn seen_along(o: vec3<f32>, d: vec3<f32>, t: vec3<f32>, how: vec4<f32>) -> vec3<f32> {{ return aurora_along(o, d, t.x, t.y, t.z, asked(how)); }}
         fn sheet_at(p: vec3<f32>, how: vec4<f32>) -> f32 {{ return aurora_at(p, asked(how)).sheet; }}
@@ -30,7 +39,8 @@ fn shader() -> String {
             l.sun = vec3<f32>(0.0, 0.0, sun);
             return aurora_below(p, l);
         }}
-        fn glow_at(high: f32, turn: f32, how: vec4<f32>) -> vec3<f32> {{ return aurora_glow(high, turn, 1, 0.0, asked(how)); }}"
+        fn glow_at(high: f32, turn: f32, how: vec4<f32>) -> vec3<f32> {{ return aurora_glow(high, turn, 1, 0.0, asked(how)); }}",
+        l.calm, l.storm - l.calm, told.ring[2], told.ring[1], told.ring[3], told.rich[0], told.rich[1],
     )
 }
 
@@ -99,7 +109,7 @@ fn the_quick_search_sees_what_a_slow_one_does() {
     let (mut all, mut apart, mut lit) = (0.0, 0.0, 0);
     for k in 0..24 {
         // South of the ring and under it, looking north and up.
-        let (away, turn) = (RING + 0.09 * dice(k, 2), dice(k, 3) * std::f64::consts::TAU);
+        let (away, turn) = (ring(0.8) + 0.09 * dice(k, 2), dice(k, 3) * std::f64::consts::TAU);
         let up = place(away, turn, 0.0).normalize();
         let north = P::new(-away.cos() * turn.cos(), -away.cos() * turn.sin(), away.sin());
         let east = P::new(-turn.sin(), turn.cos(), 0.0);
@@ -125,7 +135,7 @@ fn the_ring_is_as_bright_from_afar() {
     for strong in [0.45, 1.0] {
         let (mut near, mut far) = ([0.0f32; 3], [0.0f32; 3]);
         for k in 0..160 {
-            let (turn, away) = (dice(k, 2) * std::f64::consts::TAU, RING + (dice(k, 3) - 0.5) * 0.14);
+            let (turn, away) = (dice(k, 2) * std::f64::consts::TAU, ring(strong) + (dice(k, 3) - 0.5) * 0.14);
             let ground = place(away, turn, 0.0);
             let eye = ground * ((EARTH + 4000.0) / EARTH);
             let way = (ground + P::new(dice(k, 4) - 0.5, dice(k, 5) - 0.5, dice(k, 6) - 0.5) * 4000.0 - eye).normalize();
@@ -153,7 +163,7 @@ fn a_ring_has_no_seam() {
         let how = Value::vec(&[0.8, 1.05, 0.8, (dice(k, 1) * 80_000.0) as f32]);
         let high = 100.0 + 120.0 * dice(k, 2);
         let sheet = |turn: f64| {
-            let p = place(RING + 0.02, turn, high);
+            let p = place(ring(0.8) + 0.02, turn, high);
             ev.call("sheet_at", vec![Value::vec(&[p.x as f32, p.y as f32, p.z as f32]), how.clone()]).expect("it runs").floats().unwrap()[0]
         };
         let glow = |turn: f32| ev.call("glow_at", vec![Value::F32(high as f32), Value::F32(turn), how.clone()]).expect("it runs").floats().unwrap()[1];
@@ -208,13 +218,13 @@ fn it_lights_what_lies_below() {
         ev.call("below_at", told).expect("it runs").floats().unwrap()
     };
     let lit = |p: P, strong: f32| by(p, strong, -1.0);
-    let (under, near, far) = (lit(place(RING, 1.0, 0.0), 0.5), lit(place(RING + 0.05, 1.0, 0.0), 0.5), lit(place(RING + 0.16, 1.0, 0.0), 0.5));
+    let (under, near, far) = (lit(place(ring(0.5), 1.0, 0.0), 0.5), lit(place(ring(0.5) + 0.06, 1.0, 0.0), 0.5), lit(place(ring(0.5) + 0.18, 1.0, 0.0), 0.5));
     assert!(under[1] > 0.01 && under[1] < 0.1, "under the ring {under:?}");
     assert!(under[1] > 1.5 * under[0] && under[1] > 1.5 * under[2], "it is not green: {under:?}");
     assert!(near[1] < 0.6 * under[1] && far[1] < 0.03 * under[1], "{under:?}, then {near:?}, then {far:?}");
-    assert!(lit(place(RING, 1.0, 0.0), 1.0)[1] > 1.5 * under[1], "a storm lights no more");
-    assert_eq!(by(place(RING, 1.0, 0.0), 0.5, 1.0)[1], 0.0, "it is lit by day");
-    assert_eq!(by(place(std::f64::consts::PI - RING, 1.0, 0.0), 0.5, 1.0)[1], 0.0, "it lights the other pole");
+    assert!(lit(place(ring(1.0), 1.0, 0.0), 1.0)[1] > 1.5 * under[1], "a storm lights no more");
+    assert_eq!(by(place(ring(0.5), 1.0, 0.0), 0.5, 1.0)[1], 0.0, "it is lit by day");
+    assert_eq!(by(place(std::f64::consts::PI - ring(0.5), 1.0, 0.0), 0.5, 1.0)[1], 0.0, "it lights the other pole");
 }
 
 /// IT NEVER FLASHES (docs/reference/findings/2026-12-23-flash-and-pattern-limits.md): over a whole storm its strength moves by less than a
@@ -235,14 +245,20 @@ fn an_aurora_never_flashes() {
     }
     let module = Evaluator::parse(&shader()).expect("it parses");
     let sky = Sky(Evaluator::new(&module));
-    for k in 0..5 {
-        let turn = dice(k, 7) * 6.0;
-        let eye = place(RING + 0.03, turn, 0.02);
-        let north = P::new(-(RING + 0.03).cos() * turn.cos(), -(RING + 0.03).cos() * turn.sin(), (RING + 0.03).sin());
+    let storm = f64::from(all.show.minutes) * 60.0;
+    for k in 0..10 {
+        // At a storm's height, and while it rises and drives the ring away from the pole.
+        let from = storm * (20 + k) as f64 + if k % 2 == 0 { 0.25 } else { 0.1 } * storm;
+        let (turn, away) = (dice(k, 7) * 6.0, ring(all.show.strength(from)) + 0.03);
+        let eye = place(away, turn, 0.02);
+        let north = P::new(-away.cos() * turn.cos(), -away.cos() * turn.sin(), away.sin());
         let way = (eye.normalize() + north * (0.4 + dice(k, 8))).normalize();
         // Twelve looks a second for six seconds, all as shown on the screen.
         let seen: Vec<f32> = (0..72)
-            .map(|i| 1.0 - (-1.55 * sky.light(eye, way, 1.0 / 900.0, [1.0, all.show.folds, all.show.rays, 30_000.0 + i as f32 / 12.0])[1]).exp())
+            .map(|i| {
+                let now = all.at(from + f64::from(i) / 12.0);
+                1.0 - (-1.55 * sky.light(eye, way, 1.0 / 900.0, [now.how[0], now.how[1], now.how[2], now.seconds])[1]).exp()
+            })
             .collect();
         let (mut turns, mut low, mut high) = (0, seen[0], seen[0]);
         for v in &seen {
@@ -256,8 +272,8 @@ fn an_aurora_never_flashes() {
     }
 }
 
-/// THE FILE'S NUMBERS: both sets are ones it can draw, the real one is calmer in everything, and the clock's own midnight is dark on both sides, so
-/// that nobody sees the pattern begin again.
+/// THE FILE'S NUMBERS: both sets are ones it can draw, the real one is calmer in everything and nearer to the pole, and nothing jumps or goes dark
+/// when the day changes.
 /// Seen red (run 51985496028) with the real folds at 1.2: "assertion failed: r.calm < s.calm", at the line that compares the two sets.
 #[test]
 fn both_sets_of_an_aurora_can_be_drawn() {
@@ -269,11 +285,61 @@ fn both_sets_of_an_aurora_can_be_drawn() {
     }
     let (s, r) = (all.show, all.real);
     assert!(r.calm < s.calm && r.storm < s.storm && r.minutes > s.minutes && r.folds < s.folds && r.light < s.light);
+    assert!(r.ring_deg.0 < s.ring_deg.0 && r.ring_deg.1 < s.ring_deg.1 && r.grown < s.grown && r.pink < s.pink && r.red < s.red);
+    for l in [s, r] {
+        assert!(20.0 < l.ring_deg.0 && l.ring_deg.0 < l.ring_deg.1 && l.ring_deg.1 < 45.0 && (30.0..120.0).contains(&l.apart_km), "{l:?}");
+    }
     for uses in [Uses::Show, Uses::Real] {
         all.uses = uses;
-        assert!(all.at(0.0).how[3] == 0.0 && all.at(86_399.0).how[3] == 0.0 && all.at(86_400.5).how[3] == 0.0, "it is seen at midnight");
-        assert_eq!(all.at(43_200.0).how[3], all.look().light);
+        for midnight in [0.0, 86_400.0, 20_814.0 * 86_400.0] {
+            let (before, after) = (all.at(midnight - 0.5), all.at(midnight + 0.5));
+            assert!((before.seconds - after.seconds).abs() <= 1.0, "its clock jumps at midnight: {before:?}, {after:?}");
+            assert!((before.how[0] - after.how[0]).abs() < 0.01 && before.how[3] == all.look().light && after.how[3] == all.look().light);
+            assert!((before.ring[0] - after.ring[0]).abs() < 0.001 && before.ring[1..] == after.ring[1..]);
+        }
     }
+}
+
+/// SILVERDALE HAS BIG NORTHERN LIGHTS (47.645 N, 122.69 W; the operator, 2026-12-26: "I really want to be able to see them down in Silverdale,
+/// WA"): on a calm night the ring's middle stands a few degrees north of it, high over the hills, with light from 15 to 30 degrees up all along the
+/// north; the greatest storm brings it overhead. As it would really be on such a night, there is nothing.
+#[test]
+fn silverdale_has_big_northern_lights() {
+    let earth = std::fs::read_to_string(concat!(env!("HUMANITY_REPO_ROOT"), "/data/planets/earth.ron")).expect("the Earth's file is there");
+    let earth: humanity_terrain::planet::PlanetDef = ron::from_str(&earth).expect("it reads");
+    let home = humanity_terrain::planet_heightmap::latlon_to_dir(47.645, -122.69);
+    let away = f64::from(home.dot(earth.magnetic_north())).acos();
+    assert!((away.to_degrees() - 37.0).abs() < 0.1, "Silverdale is {} degrees from the magnetic pole", away.to_degrees());
+    let show = shipped().show;
+    let gap = |strong: f32| (away - ring(strong)).to_degrees();
+    assert!((2.5..4.5).contains(&gap(show.calm)) && (-1.0..1.0).contains(&gap(show.storm)), "{} and {}", gap(show.calm), gap(show.storm));
+    let part = shader();
+    let module = Evaluator::parse(&part).expect("it parses");
+    let sky = Sky(Evaluator::new(&module));
+    // How many of so many lines to the north show light an eye would call bright, on nights of all kinds.
+    let bright = |strong: f32| {
+        let mut lit = 0;
+        for k in 0..60 {
+            let turn = dice(k, 1) * std::f64::consts::TAU;
+            let up = place(away, turn, 0.0).normalize();
+            let north = P::new(-away.cos() * turn.cos(), -away.cos() * turn.sin(), away.sin());
+            let east = P::new(-turn.sin(), turn.cos(), 0.0);
+            let (high, aside) = ((15.0 + 15.0 * dice(k, 2)).to_radians(), (dice(k, 3) - 0.5) * 1.2);
+            let way = up * high.sin() + (north * aside.cos() + east * aside.sin()) * high.cos();
+            let how = [strong, show.folds, show.rays, (dice(k, 4) * 80_000.0) as f32];
+            lit += usize::from(sky.light(up * (EARTH + 0.02), way, 1.0 / 900.0, how)[1] > 0.1);
+        }
+        lit
+    };
+    let calm = bright(show.calm);
+    println!("on a calm night {calm} of 60 lines to the north are bright");
+    assert!(calm >= 20, "a calm night in Silverdale: only {calm} of 60 lines to the north are bright");
+    let real = shipped().real;
+    let feet = |ring: f64| {
+        let gap = away - ring;
+        ((gap.cos() - EARTH / (EARTH + 300.0)) / gap.sin()).atan().to_degrees()
+    };
+    assert!(feet(f64::from(real.ring_rad(real.calm))) < 5.0, "the real ring's tops stand higher over Silverdale than they do");
 }
 
 /// The aurora as an eye sees it that is used to so little light, drawn by the pass's own function: from the ground, straight up, from the ship and
@@ -289,7 +355,7 @@ fn snapshot_aurora() {
     const SIZE: (u32, u32) = (1600, 900);
     let table = RegionKinds::from_ron(humanity_core::embedded_data::REGION_KINDS_RON).expect("the file reads");
     let mut regions = Vec::new();
-    crate::renderer::env_regions::push_auroral_ovals(&mut regions, Some(&table), 6371.0);
+    crate::renderer::env_regions::push_auroral_ovals(&mut regions, Some(&table), 6371.0, glam::Vec3::Y);
     let rows = crate::renderer::env_regions::pack_all(&regions, regions.len());
     let look = crate::renderer::exposure::curve::Look::parse(humanity_core::embedded_data::LIGHTING_EXPOSURE_RON).expect("the eye's file reads");
     let src = [LATTICE, crate::renderer::tone_curve::WGSL, "
@@ -299,7 +365,7 @@ struct EnvRegion { dir_radius: vec4<f32>, kind_shape: vec4<f32>, params: vec4<f3
 fn true_sun() -> vec3<f32> { return vec3<f32>(0.0, 0.0, -1.0); }
 ", PART, "
 // Where the eye is (radians from the pole, km up), where it looks (up, aside); how wide, the seconds; the aurora.
-struct Seen { eye: vec4<f32>, more: vec4<f32>, how: vec4<f32> };
+struct Seen { eye: vec4<f32>, more: vec4<f32>, how: vec4<f32>, ring: vec4<f32>, rich: vec4<f32> };
 @group(1) @binding(0) var<uniform> told: array<Seen, 4>;
 @group(1) @binding(1) var<storage, read_write> seen: array<vec4<f32>>;
 @compute @workgroup_size(8, 8)
@@ -326,7 +392,7 @@ fn look(@builtin(global_invocation_id) at: vec3<u32>) {
         // The dark ground under it.
         sky = vec3<f32>(0.5, 0.7, 1.0) * 4.0e-9;
     }
-    let raw = aurora_emission(ro, rd, 0.0, t1, rp, 1.0 / (s.more.x * 450.0), s.how, s.more.y);
+    let raw = aurora_emission(ro, rd, 0.0, t1, rp, 1.0 / (s.more.x * 450.0), s.how, s.ring, s.rich, s.more.y);
     let light = tone_curve_inverse(vec3<f32>(1.0) - exp(-raw)) * s.more.z + sky;
     seen[at.y * 1600u + at.x] = vec4<f32>(light, 1.0);
 }
@@ -336,17 +402,23 @@ fn look(@builtin(global_invocation_id) at: vec3<u32>) {
     let draw = |name: &str, views: [([f32; 4], f32, f32, Uses); 4]| {
         let told: Vec<[f32; 4]> = views.iter().flat_map(|(eye, wide, strong, uses)| {
             let l = if *uses == Uses::Real { all.real } else { all.show };
-            [*eye, [*wide, 30_100.0, look.aurora / crate::renderer::light::LUX_PER_UNIT, 0.0], [*strong, l.folds, l.rays, l.light]]
+            let told = Aurora { uses: *uses, ..all }.at(0.0);
+            let ring = [l.ring_rad(*strong), told.ring[1], told.ring[2], told.ring[3]];
+            [*eye, [*wide, 30_100.0, look.aurora / crate::renderer::light::LUX_PER_UNIT, 0.0], [*strong, l.folds, l.rays, l.light], ring, told.rich]
         }).collect();
         let seen = crate::renderer::test_pictures::computed(&gpu, src.clone(), bytemuck::cast_slice(&rows), &told, SIZE);
         crate::renderer::test_pictures::save(name, &seen, &look, SIZE);
     };
     let (show, real) = (Uses::Show, Uses::Real);
     let (some, storm) = (0.55, 1.0);
-    let ground = [0.4415, 0.02, 0.33, 0.18];
-    draw("aurora_1_from_the_ground", [(ground, 0.62, all.show.calm, show), (ground, 0.62, storm, show), ([0.4205, 0.02, 1.2, 0.18], 0.62, some, show), ([0.3965, 0.02, 1.5, 0.0], 0.62, storm, show)]);
-    let from = |lat: f32, km: f32, off: f32| [(90.0 - lat).to_radians(), km, (off - 90.0).to_radians(), 0.0];
-    draw("aurora_2_from_the_ship", [([0.478, 415.0, -0.33, 0.92], 0.8, some, show), ([0.478, 415.0, -0.33, 0.92], 0.8, storm, show), ([0.9, 4000.0, -0.62, 0.0], 1.2, some, show), ([0.9, 30_000.0, -1.3, 0.0], 2.4, storm, show)]);
-    draw("aurora_3_vantages", [(from(62.0, 300.0, 75.0), 0.7, 0.8, show), (from(45.0, 600.0, 68.0), 0.7, 0.8, show), (from(42.0, 1200.0, 57.0), 0.7, 0.8, show), (from(62.0, 300.0, 75.0), 0.7, all.show.calm, show)]);
-    draw("aurora_4_real", [(ground, 0.62, all.real.calm, real), (ground, 0.62, all.real.storm, real), ([0.478, 415.0, -0.33, 0.92], 0.8, all.real.calm, real), ([0.478, 415.0, -0.33, 0.92], 0.8, all.real.storm, real)]);
+    // Silverdale's waterfront, looking north: 37 degrees from the magnetic pole.
+    let home = |km: f32, up_deg: f32, aside: f32| [37.0f32.to_radians(), km, up_deg.to_radians(), aside];
+    draw("aurora_1_from_silverdale", [(home(0.02, 19.0, 0.0), 0.62, all.show.calm, show), (home(0.02, 24.0, -0.5), 0.62, 0.75, show), (home(0.02, 42.0, 0.3), 0.62, storm, show), (home(0.02, 88.0, 0.0), 0.62, storm, show)]);
+    draw("aurora_2_from_the_ship", [(home(200.0, -4.0, 0.0), 0.7, all.show.calm, show), (home(415.0, -16.0, 0.6), 0.8, storm, show), ([0.95, 4000.0, -0.72, 0.0], 1.2, some, show), ([0.9, 42_000.0, -1.45, 0.0], 3.2, storm, show)]);
+    // As the four places in tests/visual/vantages.json see it: so many degrees outside the ring, so high, looking so far up from straight down.
+    let from = |off_deg: f32, km: f32, down: f32| [(all.show.ring_deg.0 + off_deg).to_radians(), km, (down - 90.0).to_radians(), 0.0];
+    draw("aurora_3_vantages", [(from(5.3, 300.0, 75.0), 0.7, 0.8, show), (from(22.3, 600.0, 68.0), 0.7, 0.8, show), (from(25.3, 1200.0, 57.0), 0.7, 0.8, show), (from(5.3, 300.0, 75.0), 0.7, all.show.calm, show)]);
+    let under = [(all.real.ring_deg.0 + 2.6).to_radians(), 0.02, 0.33, 0.18];
+    let over = [(all.real.ring_deg.0 + 4.7).to_radians(), 415.0, -0.33, 0.92];
+    draw("aurora_4_real", [(under, 0.62, all.real.calm, real), (home(0.02, 19.0, 0.0), 0.62, all.real.storm, real), (over, 0.8, all.real.calm, real), (over, 0.8, all.real.storm, real)]);
 }

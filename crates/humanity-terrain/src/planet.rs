@@ -67,6 +67,10 @@ pub struct PlanetDef {
     /// Axial tilt in radians.
     #[serde(default)]
     pub axial_tilt: f32,
+    /// Where its magnetic pole in the north is, degrees north and east: the auroras stand in a ring round it and round the place opposite.
+    /// Left out: on the axis it turns about.
+    #[serde(default)]
+    pub magnetic_pole_deg: Option<(f32, f32)>,
 
     // ── Procedural surface parameters (v0.763) ──
     // Consumed by terrain::planet_surface to build the fractal sky-planet
@@ -196,6 +200,11 @@ fn clear_day_haze() -> f32 {
 }
 
 impl PlanetDef {
+    /// The way to its magnetic pole in the north, in the planet's own frame.
+    pub fn magnetic_north(&self) -> glam::Vec3 {
+        self.magnetic_pole_deg.map_or(glam::Vec3::Y, |(lat, lon)| crate::planet_heightmap::latlon_to_dir(lat, lon))
+    }
+
     /// Can plants grow in the open on this world? Where a person can breathe the air (`breathable`),
     /// and nowhere else. The one question every plant stream asks before it reads the ground's
     /// colour (BUG-605: grey Moon dust passes the colour gate): the near trees (`near_trees.rs`), the

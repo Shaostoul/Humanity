@@ -71,6 +71,10 @@ struct EmissionPassUniforms {
     layer: vec4<f32>,
     // How strong the aurora is now, how folded, how rayed, and its light (renderer/aurora.rs).
     how: vec4<f32>,
+    // Its ring and its curtains (renderer/aurora.rs `Now`): how far from the magnetic pole, radians, how long on a calm night and how far
+    // apart, km, how high; then how much pink and red.
+    ring: vec4<f32>,
+    rich: vec4<f32>,
 }
 
 // Group 1 of the EMISSION PASS layout only (camera group 0 + this). The class
@@ -138,7 +142,7 @@ fn fs_emission_pass(in: CloudScreenVsOut) -> @location(0) vec4<f32> {
         discard;
     }
 
-    let au_raw = aurora_emission(ro, rd, t0, t1, rp, pix_ang, emission_u.how, emission_u.layer.w);
+    let au_raw = aurora_emission(ro, rd, t0, t1, rp, pix_ang, emission_u.how, emission_u.ring, emission_u.rich, emission_u.layer.w);
     if (max(au_raw.r, max(au_raw.g, au_raw.b)) <= 5.0e-4) {
         discard; // no aurora on this ray: the target is left exactly as it was
     }

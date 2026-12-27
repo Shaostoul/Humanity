@@ -83,6 +83,9 @@ pub struct EmissionPassUniforms {
     pub layer: [f32; 4],
     /// The aurora now (`super::aurora::Now::how`).
     pub how: [f32; 4],
+    /// Its ring and its colors (`Now::ring`, `Now::rich`).
+    pub ring: [f32; 4],
+    pub rich: [f32; 4],
 }
 
 /// Everything one run of the pass needs, decided once per frame.
@@ -238,9 +241,10 @@ pub fn upload_ovals_alone(
     renderer: &mut Renderer,
     kinds: Option<&super::env_regions::RegionKinds>,
     radius_km: f32,
+    north: glam::Vec3,
 ) -> bool {
     let mut regions: Vec<super::env_regions::EnvRegion> = Vec::new();
-    super::env_regions::push_auroral_ovals(&mut regions, kinds, radius_km);
+    super::env_regions::push_auroral_ovals(&mut regions, kinds, radius_km, north);
     let here = emitting_layer_fractions(&regions).is_some();
     renderer.set_env_regions(&regions);
     renderer.emission.aurora = kinds.map(|k| k.aurora);
@@ -260,7 +264,7 @@ impl Renderer {
             return None;
         }
         let (floor_frac, top_frac) = self.emission.layer?;
-        // By the clock on the wall, or by the clock a developer stopped (the day's middle, so that it is never the dark at its ends).
+        // By the clock on the wall, or by the clock a developer stopped (a calm moment in the middle of a day).
         let aurora = self.emission.aurora.as_ref()?;
         let aurora = if self.cloud_clock_pin >= 0.0 { aurora.at(43_200.0 + f64::from(self.cloud_clock_pin)) } else { aurora.now() };
         let marker = transparent.iter().find(|o| {
@@ -289,6 +293,8 @@ impl Renderer {
                 center: [center.x, center.y, center.z, shell_r],
                 layer: [rp, r_top, self.eyes.look().aurora / super::light::LUX_PER_UNIT * camera.exposure, aurora.seconds],
                 how: aurora.how,
+                ring: aurora.ring,
+                rich: aurora.rich,
             },
             below_floor: camera_below_floor(cam_r, rp, floor_frac),
         })
@@ -380,7 +386,7 @@ mod tests {
     /// The WGSL side is read out of the shader so the two cannot drift.
     #[test]
     fn uniforms_match_the_shader_struct() {
-        assert_eq!(std::mem::size_of::<EmissionPassUniforms>(), 112);
+        assert_eq!(std::mem::size_of::<EmissionPassUniforms>(), 144);
         let src = crate::renderer::shader_loader::assembled_pbr_source();
         let at = src.find("struct EmissionPassUniforms {").expect("WGSL struct missing");
         let body = &src[at..at + src[at..].find('}').expect("unterminated struct")];

@@ -6,9 +6,9 @@
 use humanity_core::uses::Uses;
 use serde::Deserialize;
 
-/// How long before and after the day changes the aurora is gone, seconds: the clock it moves by starts again then.
-const DARK_S: f64 = 40.0;
 const DAY_S: f64 = 86_400.0;
+/// The Earth's radius, km: the curtains of every planet are worked out as large as Earth's.
+const BODY_KM: f32 = 6371.0;
 
 /// One set of numbers.
 #[derive(Debug, Clone, Copy, PartialEq, Deserialize)]
@@ -24,6 +24,15 @@ pub struct AuroraLook {
     pub rays: f32,
     /// Its light, 1 as bright as `aurora` in data/lighting/exposure.ron says.
     pub light: f32,
+    /// How far from the magnetic pole the ring is, degrees: when it is calm, and in its greatest storm.
+    pub ring_deg: (f32, f32),
+    /// How far apart its curtains hang, km.
+    pub apart_km: f32,
+    /// How many times as high as real they reach.
+    pub grown: f32,
+    /// How much pink and violet lies along their lower edge, and how much red on top, 1 as real.
+    pub pink: f32,
+    pub red: f32,
 }
 
 /// `aurora` in the file.
@@ -36,10 +45,13 @@ pub struct Aurora {
     pub real: AuroraLook,
 }
 
-/// Which look is used, and its time of day, as the shader is told: strength, folds, rays, light; the seconds it moves by.
+/// Which look is used now, as the shader is told: strength, folds, rays, light; how far the ring is from the pole, radians, how long it is on
+/// a calm night and how far apart its curtains hang, km, and how high they are grown; pink and red; the seconds it moves by.
 #[derive(Debug, Clone, Copy, PartialEq, Default)]
 pub struct Now {
     pub how: [f32; 4],
+    pub ring: [f32; 4],
+    pub rich: [f32; 4],
     pub seconds: f32,
 }
 
@@ -51,13 +63,19 @@ impl Aurora {
         }
     }
 
-    /// The aurora so many seconds after midnight, universal time.
+    /// The aurora so many seconds after a midnight, universal time.
     pub fn at(&self, seconds: f64) -> Now {
         let l = self.look();
-        let s = seconds.rem_euclid(DAY_S);
-        // Gone where the clock starts again, so that nobody sees it jump.
-        let seen = eased((s.min(DAY_S - s) / DARK_S - 1.0) as f32);
-        Now { how: [l.strength(s), l.folds.clamp(0.0, 1.3), l.rays.clamp(0.0, 1.0), l.light.max(0.0) * seen], seconds: s as f32 }
+        // The clock its curtains drift by runs one day forward and the next one back. So it stays small enough for the shader to be exact,
+        // and nothing jumps when the day changes: the drift only turns round. (Until 2026-12-26 it began again, in the dark, at midnight.)
+        let s = seconds.rem_euclid(2.0 * DAY_S);
+        let strong = l.strength(seconds);
+        Now {
+            how: [strong, l.folds.clamp(0.0, 1.3), l.rays.clamp(0.0, 1.0), l.light.max(0.0)],
+            ring: [l.ring_rad(strong), std::f32::consts::TAU * BODY_KM * l.ring_rad(l.calm).sin(), l.apart_km.max(5.0), l.grown.max(0.1)],
+            rich: [l.pink.max(0.0), l.red.max(0.0), 0.0, 0.0],
+            seconds: s.min(2.0 * DAY_S - s) as f32,
+        }
     }
 
     /// The aurora now.
@@ -67,7 +85,13 @@ impl Aurora {
 }
 
 impl AuroraLook {
-    /// How strong it is so many seconds into the day. A storm rises over a fifth of the time to the next one, and sinks over half of it; no
+    /// How far the middle of its ring is from the magnetic pole when it is so strong, radians: a storm drives it away from the pole.
+    pub fn ring_rad(&self, strength: f32) -> f32 {
+        let part = ((strength - self.calm) / (self.storm - self.calm).max(1.0e-3)).clamp(0.0, 1.0);
+        (self.ring_deg.0 + (self.ring_deg.1 - self.ring_deg.0) * part).to_radians()
+    }
+
+    /// How strong it is so many seconds after a midnight. A storm rises over a fifth of the time to the next one, and sinks over half of it; no
     /// two are as great.
     pub fn strength(&self, seconds: f64) -> f32 {
         let turn = seconds / (f64::from(self.minutes).max(1.0) * 60.0);

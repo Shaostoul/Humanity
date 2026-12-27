@@ -8,8 +8,8 @@
 // distance from the pole after the ground there was bent three times over, by hundreds, by ninety and by twenty-five km. As it is the
 // same all along a field line, a curtain hangs straight however it is folded.
 //
-// A region of band 2 (data/environment/region_kinds.ron) says where: params.x and .y the ring's edges, radians from the pole; .z and
-// .w the bottom and the top of the light, shares of the air's height. How strong it is, how folded, how rayed: `aurora` in that file.
+// A region of band 2 (data/environment/region_kinds.ron) says round which magnetic pole, and params.z and .w the bottom and the top of the
+// light, shares of the air's height. How far the ring is from the pole, how strong, how folded, how rich: `aurora` in that file.
 // Nothing here is sent over the network: it is the same for everybody by the clock.
 //
 // The method is our own. O. S. Lawlor's published one steps through a baked map of the curtains by a baked map of the distance to them; here
@@ -17,8 +17,9 @@
 
 /// How often a line of sight looks at most. It takes about half of them, and a few closer ones at each curtain.
 const AURORA_LOOKS: i32 = 128;
-/// How far from the middle of the ring its light may reach, radians: the farthest curtain and all three bends.
-const AURORA_REACH: f32 = 0.06;
+/// How far from the middle of the ring its light may reach: so many curtains, and all three bends and the lean of its lines, km.
+const AURORA_REACH_SHEETS: f32 = 3.0;
+const AURORA_REACH_KM: f32 = 250.0;
 /// The heights the light is worked out for, km: a body's own layer is stretched to them.
 const AURORA_LOW_KM: f32 = 95.0;
 const AURORA_TOP_KM: f32 = 325.0;
@@ -35,6 +36,8 @@ struct AuroraLook {
     // How far the ring is from the pole's axis and how far apart its curtains are, km.
     ring: f32,
     apart: f32,
+    // How long the ring is on a calm night, km: its rays and gaps are counted by that, so that they stay as the ring grows in a storm.
+    about: f32,
     // The radius its layer begins at, km, and how many km of height each km of it counts as.
     low: f32,
     tall: f32,
@@ -42,6 +45,10 @@ struct AuroraLook {
     strong: f32,
     folds: f32,
     rays: f32,
+    // How many times as high as real its curtains reach, how much pink and violet lies along their lower edge, and how much red on top.
+    grown: f32,
+    pink: f32,
+    red: f32,
     // The seconds it moves by.
     time: f32,
     // Where the Sun is, in the ring's own directions (z along the pole).
@@ -100,29 +107,29 @@ fn aurora_at(p: vec3<f32>, l: AuroraLook) -> AuroraAt {
 
 // The light at a height on a curtain, so far round the ring; `px` how many km a pixel is there. Rays finer than that are their average.
 fn aurora_glow(high: f32, turn: f32, sheet: i32, px: f32, l: AuroraLook) -> vec3<f32> {
-    let round_km = 6.2831853 * l.ring;
-    let fine = mix(0.5, aurora_round(turn, round(round_km / 2.6), l.time * 0.12, sheet * 7 + 1), clamp(2.2 - px / 1.1, 0.0, 1.0));
-    let wide = mix(0.5, aurora_round(turn, round(round_km / 9.0), -l.time * 0.05, sheet * 7 + 2), clamp(2.2 - px / 3.5, 0.0, 1.0));
-    let long = aurora_round(turn, round(round_km / 46.0), l.time * 0.01, sheet * 7 + 3);
+    let fine = mix(0.5, aurora_round(turn, round(l.about / 2.6), l.time * 0.12, sheet * 7 + 1), clamp(2.2 - px / 1.1, 0.0, 1.0));
+    let wide = mix(0.5, aurora_round(turn, round(l.about / 9.0), -l.time * 0.05, sheet * 7 + 2), clamp(2.2 - px / 3.5, 0.0, 1.0));
+    let long = aurora_round(turn, round(l.about / 46.0), l.time * 0.01, sheet * 7 + 3);
     let ray = mix(1.0, 1.7 * pow(clamp(fine * 0.55 + wide * 0.75, 0.0, 1.4), 1.7), l.rays);
     let big = smoothstep(0.12, 0.8, long);
     // The stronger, the deeper it comes down and the higher its rays reach.
     let edge = 103.0 - 5.0 * l.strong + 6.0 * (long - 0.5);
-    let reach = 9.0 + (15.0 + 26.0 * l.strong) * ray * (0.5 + big);
+    let reach = (9.0 + (15.0 + 26.0 * l.strong) * ray * (0.5 + big)) * l.grown;
     let green = smoothstep(edge - 3.0, edge + 4.0, high) * exp(-max(high - edge, 0.0) / reach) * (1.0 - smoothstep(160.0, 290.0, high));
     let red = smoothstep(145.0, 220.0, high) * exp(-max(high - 205.0, 0.0) / 38.0) * (1.0 - smoothstep(270.0, AURORA_TOP_KM, high)) * (0.04 + 0.26 * l.strong);
-    let hem = (high - edge + 1.0) / 3.6;
-    let violet = exp(-hem * hem) * l.strong * l.strong * 1.25;
-    return (vec3<f32>(0.16, 1.0, 0.4) * green * (0.35 + ray) + vec3<f32>(1.0, 0.13, 0.22) * red * (0.5 + 0.6 * ray)
+    // (A broader hem grows upward: what lies under the edge stays dark.)
+    let hem = (high - edge + 1.0 - 7.2 * (l.grown - 1.0)) / (3.6 * l.grown);
+    let violet = exp(-hem * hem) * l.strong * l.strong * 1.25 * l.pink;
+    return (vec3<f32>(0.16, 1.0, 0.4) * green * (0.35 + ray) + vec3<f32>(1.0, 0.13, 0.22) * red * l.red * (0.5 + 0.6 * ray)
         + vec3<f32>(0.78, 0.25, 1.0) * violet * (0.4 + ray)) * (0.25 + 1.1 * big);
 }
 // The same of the whole ring, when its curtains are finer than the pixels.
 fn aurora_glow_far(high: f32, l: AuroraLook) -> vec3<f32> {
-    let green = smoothstep(98.0, 106.0, high) * exp(-max(high - 103.0, 0.0) / (12.0 + 17.0 * l.strong)) * (1.0 - smoothstep(160.0, 290.0, high)) * 1.3;
+    let green = smoothstep(98.0, 106.0, high) * exp(-max(high - 103.0, 0.0) / ((12.0 + 17.0 * l.strong) * l.grown)) * (1.0 - smoothstep(160.0, 290.0, high)) * 1.3;
     let red = smoothstep(145.0, 220.0, high) * exp(-max(high - 205.0, 0.0) / 38.0) * (1.0 - smoothstep(270.0, AURORA_TOP_KM, high)) * (0.04 + 0.26 * l.strong) * 0.6;
-    let hem = (high - 101.0) / 4.0;
-    let violet = exp(-hem * hem) * l.strong * l.strong;
-    return vec3<f32>(0.16, 1.0, 0.4) * green + vec3<f32>(1.0, 0.13, 0.22) * red + vec3<f32>(0.78, 0.25, 1.0) * violet;
+    let hem = (high - 101.0 - 8.0 * (l.grown - 1.0)) / (4.0 * l.grown);
+    let violet = exp(-hem * hem) * l.strong * l.strong * l.pink;
+    return vec3<f32>(0.16, 1.0, 0.4) * green + vec3<f32>(1.0, 0.13, 0.22) * red * l.red + vec3<f32>(0.78, 0.25, 1.0) * violet;
 }
 
 // Only where the ground under it is dark, with a soft edge along the terminator.
@@ -160,7 +167,7 @@ fn aurora_lit(p: vec3<f32>, here: AuroraAt, sheet: f32, much: f32, px: f32, l: A
     let turn = atan2(here.bent.y, here.bent.x) / 6.2831853;
     // The outer curtains come with a storm, and none goes all the way round.
     let shown = (1.0 - smoothstep(0.5, 1.3 + 1.6 * l.strong, abs(sheet)))
-        * (0.35 + 0.9 * smoothstep(0.25, 0.8, aurora_round(turn, 37.0, l.time * 0.002, i32(sheet) * 7 + 4)));
+        * (0.35 + 0.9 * smoothstep(0.25, 0.8, aurora_round(turn, round(l.about / 420.0), l.time * 0.002, i32(sheet) * 7 + 4)));
     return aurora_glow(here.high, turn, i32(sheet), px, l) * (shown * much * 0.34 * aurora_night(p, l));
 }
 // Where the line crosses it between `ta0` and `tb0`, km along it, `sa0` and `sb0` how far each is from it.
@@ -286,14 +293,16 @@ fn aurora_below(p: vec3<f32>, l: AuroraLook) -> vec3<f32> {
     let wide = l.apart * (1.0 + 0.8 * l.strong);
     let ends = vec2<f32>(aside + wide, aside - wide);
     let part = ends / sqrt(ends * ends + 12100.0);
-    let sends = vec3<f32>(0.16, 1.0, 0.4) * (1.3 * (12.0 + 17.0 * l.strong)) + vec3<f32>(1.0, 0.13, 0.22) * (37.0 * (0.04 + 0.26 * l.strong))
-        + vec3<f32>(0.78, 0.25, 1.0) * (7.1 * l.strong * l.strong);
+    let sends = vec3<f32>(0.16, 1.0, 0.4) * (1.3 * (12.0 + 17.0 * l.strong) * l.grown) + vec3<f32>(1.0, 0.13, 0.22) * (37.0 * (0.04 + 0.26 * l.strong) * l.red)
+        + vec3<f32>(0.78, 0.25, 1.0) * (7.1 * l.strong * l.strong * l.grown * l.pink);
     return sends * (0.35 * AURORA_FAR * 0.5 * (part.x - part.y) * (0.45 + 0.85 * l.strong) * aurora_night(p, l) * step(0.0, p.z));
 }
 
 // The aurora of the body in view along a pixel's ray (95-emission-pass.wgsl), in lengths of its air's shell: `t0` to `t1` along it, `rp` the
-// ground's radius. `how`: how strong it is just now, how folded, how rayed, and its light; `seconds` what it moves by.
-fn aurora_emission(ro: vec3<f32>, rd: vec3<f32>, t0: f32, t1: f32, rp: f32, pix_ang: f32, how: vec4<f32>, seconds: f32) -> vec3<f32> {
+// ground's radius. `how`: how strong it is just now, how folded, how rayed, and its light; `ring`: how far from the magnetic pole its middle is
+// now, radians, how long the ring is on a calm night and how far apart its curtains hang, km, and how high they are grown; `rich`: how much
+// pink and how much red; `seconds` what it moves by.
+fn aurora_emission(ro: vec3<f32>, rd: vec3<f32>, t0: f32, t1: f32, rp: f32, pix_ang: f32, how: vec4<f32>, ring: vec4<f32>, rich: vec4<f32>, seconds: f32) -> vec3<f32> {
     var total = vec3<f32>(0.0);
     let sun = true_sun();
     // Every body is worked out as large as Earth.
@@ -309,20 +318,22 @@ fn aurora_emission(ro: vec3<f32>, rd: vec3<f32>, t0: f32, t1: f32, rp: f32, pix_
             continue;
         }
         let pole = reg.dir_radius.xyz;
-        let mid = 0.5 * (reg.params.x + reg.params.y);
+        let mid = ring.x;
+        let wide = (AURORA_REACH_SHEETS * ring.z + AURORA_REACH_KM) / (AURORA_BODY_KM * max(cos(mid), 0.1));
         let r_lo = rp + reg.params.z * (1.0 - rp);
         let r_hi = rp + reg.params.w * (1.0 - rp);
-        if (reg.params.y <= reg.params.x || r_hi <= r_lo || d2 >= r_hi * r_hi) {
+        if (mid <= 0.0 || r_hi <= r_lo || d2 >= r_hi * r_hi) {
             continue;
         }
-        // Directions of its own, so that the folds stay with the planet when the camera moves.
-        let aside = select(vec3<f32>(1.0, 0.0, 0.0), vec3<f32>(0.0, 1.0, 0.0), abs(pole.y) < 0.9);
+        // Directions of its own, so that the folds stay with the planet when the camera moves; and when it turns, as its magnetic pole goes
+        // round its axis (+Y) with it. A pole on the axis tells nothing of the turning: there they stay with the stars.
+        let aside = select(vec3<f32>(1.0, 0.0, 0.0), vec3<f32>(0.0, 1.0, 0.0), abs(pole.y) < 0.9999);
         let ex = normalize(cross(pole, aside));
         let ey = cross(pole, ex);
         let eye = vec3<f32>(dot(ro, ex), dot(ro, ey), dot(ro, pole)) * km;
         let way = vec3<f32>(dot(rd, ex), dot(rd, ey), dot(rd, pole));
-        let look = AuroraLook(AURORA_BODY_KM * sin(mid), max((reg.params.y - reg.params.x) * AURORA_BODY_KM / 2.8, 5.0), r_lo * km,
-            (AURORA_TOP_KM - AURORA_LOW_KM) / ((r_hi - r_lo) * km), clamp(how.x, 0.0, 1.0), how.y, how.z, seconds,
+        let look = AuroraLook(AURORA_BODY_KM * sin(mid), ring.z, ring.y, r_lo * km,
+            (AURORA_TOP_KM - AURORA_LOW_KM) / ((r_hi - r_lo) * km), clamp(how.x, 0.0, 1.0), how.y, how.z, ring.w, rich.x, rich.y, seconds,
             vec3<f32>(dot(sun, ex), dot(sun, ey), dot(sun, pole)));
         let end = eye + way * (t1 * km);
         if (length(end) < AURORA_BODY_KM + 20.0) {
@@ -355,7 +366,7 @@ fn aurora_emission(ro: vec3<f32>, rd: vec3<f32>, t0: f32, t1: f32, rp: f32, pix_
             let dir_b = normalize(ro + rd * b_t);
             let gamma = atan2(length(cross(dir_a, dir_b)), dot(dir_a, dir_b));
             let ends = acos(clamp(dot(dir_a, pole), -1.0, 1.0)) + acos(clamp(dot(dir_b, pole), -1.0, 1.0));
-            if ((ends - gamma) * 0.5 >= mid + AURORA_REACH || (ends + gamma) * 0.5 <= mid - AURORA_REACH) {
+            if ((ends - gamma) * 0.5 >= mid + wide || (ends + gamma) * 0.5 <= mid - wide) {
                 continue;
             }
             // `aurora_night` is nought within 1.4505 radians of the Sun's direction.
