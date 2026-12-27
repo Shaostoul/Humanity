@@ -62,7 +62,7 @@ pub struct Told {
     pub petal_point: [f32; 4],
     pub petal_rim: [f32; 4],
     pub petal_glows: [f32; 4],
-    pub bare: [[f32; 4]; 6],
+    pub bare: [[f32; 4]; 8],
     pub letters: [[f32; 4]; LETTERS],
 }
 

@@ -96,8 +96,9 @@ struct Outside {
     // Bare metal (ship_metal.wgsl). 0: steel, and which look the outside has: 0 painted, 1 bare metal. 1: aluminum, and the setting, 0 to 2.
     // 2: the lamps of the dark side, and how much one plate's tone differs from the next. 3: how rough steel is along its rolling lines and
     // across them, and how far a plate leans. 4: a plate and a block of them, along and across. 5: half a weld's width and how far its
-    // colors reach, from plate to plate and from block to block.
-    bare: array<vec4<f32>, 6>,
+    // colors reach, from plate to plate and from block to block. 6: a hull's lamps, how far apart, half as wide, how far their light
+    // reaches, and the share of the windows that is lit. 7: half a window's width and height, and how far apart they are.
+    bare: array<vec4<f32>, 8>,
     // For each letter of the name the first of its strokes, and how many it has.
     letters: array<vec4<f32>, 24>,
     strokes: array<vec4<f32>, 160>,

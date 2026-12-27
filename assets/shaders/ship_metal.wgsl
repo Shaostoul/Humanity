@@ -48,6 +48,16 @@ fn beside_mark(x: f32, every: f32) -> f32 {
     return (fract(x / every + 0.5) - 0.5) * every;
 }
 
+// A soft spot `wide` metres from its middle to where it fades, in pixels `foot` metres large: from farther off it is wider and fainter, and as
+// much light in all. `rows_of`: the same for a row of them.
+fn soft_spot(q: f32, wide: f32, foot: f32) -> f32 {
+    let seen = sqrt(wide * wide + 0.1 * foot * foot);
+    return wide / seen * exp(-0.5 * q * q / (seen * seen));
+}
+fn rows_of(q: f32, every: f32, wide: f32, foot: f32) -> f32 {
+    return mix(soft_spot(beside_mark(q, every), wide, foot), 2.5066 * wide / every, smoothstep(0.25, 0.8, foot / every));
+}
+
 fn aluminum() -> Metal {
     return Metal(ship.bare[1].rgb, vec2<f32>(0.0), vec2<f32>(0.24, 0.30), 0.0, vec3<f32>(0.0));
 }
@@ -69,7 +79,7 @@ fn steel(at: vec2<f32>, foot_each: vec2<f32>, own: i32, crosswise: bool) -> Meta
     let luck_b = any_of(i32(block.x), i32(block.y), own + 5);
     let blocks_seen = still_drawn(0.6 * block_m.y, one);
     color *= 1.0 + 0.8 * differs * (luck_b.x - 0.5) * blocks_seen;
-    leans += (luck_b.yz - 0.5) * 1.2 * warps * blocks_seen;
+    leans += (luck_b.yz - 0.5) * 0.5 * warps * blocks_seen;
 
     if (level > 0.5) {
         // The plates, each row half a plate along.
@@ -159,8 +169,9 @@ fn petal_mark(p: vec2<f32>, n: u32, tall: f32) -> f32 {
     return min(number_gap(p, n, tall), arrow - 0.07 * tall);
 }
 
-// A drum's hull: steel under clear glass, which sends the ship's heat into space, in panels between frames with pipes in them. Every
-// second panel's plates are rolled crosswise.
+// A drum's hull: steel under clear glass, which sends the ship's heat into space, in panels between frames with pipes in them. All its plates
+// are rolled the way they are bent, round the drum. (With every second panel laid the other way whole squares flashed white beside dark ones,
+// like a chessboard, 2026-12-27.)
 fn hull_metal(s: Seen, span: vec4<f32>, dark: f32) -> Metal {
     let drum = s.which.y - 1u;
     let ends = ship.drums[drum];
@@ -187,10 +198,9 @@ fn hull_metal(s: Seen, span: vec4<f32>, dark: f32) -> Metal {
     let gap = 0.5 * ship.frame.w;
     let to_gap = 0.5 * size - abs(in_panel);
     let sides = sign(in_panel);
-    let crosswise = (i32(cell.x) + i32(cell.y)) % 2 != 0;
     let round_no = i32(cell.y);
 
-    var m = steel(in_panel, foot, 1000 * i32(drum) + 40 * i32(cell.x) + round_no, crosswise);
+    var m = steel(in_panel, foot, 1000 * i32(drum) + 40 * i32(cell.x) + round_no, true);
     m.coat = 1.0;
     // Headers of aluminum carry the heat across the panel, and lift it at its edge.
     let header = max(covers(from_mark(in_panel.x, 60.0), 0.35, foot.x), covers(from_mark(in_panel.y, 130.0), 1.2, foot.y));
@@ -216,11 +226,36 @@ fn hull_metal(s: Seen, span: vec4<f32>, dark: f32) -> Metal {
         m = blend(m, trench, max(in_x, in_y));
     }
 
-    // At night lamps in the frames light the pipes and the panels beside them, in slow waves from the petals toward the bow.
+    // A ROW OF WINDOWS beside a frame that runs round: the repair crews' walk lies behind it.
+    let w = ship.bare[7];
+    let along = arc + 0.5 * w.z;
+    let to_window = vec2<f32>(abs(to_gap.x - gap - 6.0), abs(beside_mark(along, w.z)));
+    let foot_w = vec2<f32>(foot.x, min(foot.y, w.z));
+    let pane = covers(to_window.x, w.y, foot_w.x) * covers(to_window.y, w.x, foot_w.y);
+    m = blend(m, aluminum(), covers(to_window.x, w.y + 0.22, foot_w.x) * covers(to_window.y, w.x + 0.22, foot_w.y));
+    m = blend(m, Metal(vec3<f32>(0.02, 0.025, 0.03), vec2<f32>(0.0), vec2<f32>(0.15), 1.0, vec3<f32>(0.0)), pane);
+
+    // BY NIGHT the steel is dark, and what shines is small: the work lamps in the frames, each with its pool of light on the pipes and the
+    // plates beside it, and the windows. The lamps go in slow waves from the petals toward the bow. (55 m of soft light beside every frame
+    // looked like a quilted cushion, 2026-12-27.)
+    let lamp = ship.bare[6];
     let lives = wave(length_m - x, f32(drum) + 0.37 * f32(round_no % 5));
-    let rib = max(glowing(to_gap.x, 1.6, foot.x), glowing(to_gap.y, 1.6, foot.y));
-    let beside = 0.42 * exp(-min(to_gap.x, to_gap.y) / 55.0) + 0.03;
-    m.glow = ship.bare[2].rgb * (rib + beside * m.color) * lives * glow;
+    let spots = vec2<f32>(
+        soft_spot(to_gap.x, lamp.z, foot.x) * rows_of(arc, lamp.x, lamp.z, foot.y),
+        soft_spot(to_gap.y, lamp.z, foot.y) * rows_of(x, lamp.x, lamp.z, foot.x));
+    let bulbs = vec2<f32>(
+        covers(to_gap.x, lamp.y, foot.x) * covers(from_mark(arc, lamp.x), lamp.y, min(foot.y, lamp.x)),
+        covers(to_gap.y, lamp.y, foot.y) * covers(from_mark(x, lamp.x), lamp.y, min(foot.x, lamp.x)));
+    // From very far their line gets no thinner than a tenth of a pixel, as the petals' lines do not.
+    let far = max(vec2<f32>(1.0), 0.08 * foot);
+    let lamps = 12.0 * max(bulbs.x * far.x, bulbs.y * far.y) + 0.8 * max(spots.x * far.x, spots.y * far.y) * m.color;
+    // Four windows are one room: it is lit or not, and has its own white.
+    let window = i32(floor(along / w.z));
+    let room = any_of(window / 4, 7 * i32(cell.x) + i32(sides.x), 900 + i32(drum));
+    let one_seen = still_drawn(4.0 * w.z, foot.y);
+    let on = mix(lamp.w, select(0.0, 1.0, room.x < lamp.w), one_seen) * mix(1.0, 0.7 + 0.6 * any_of(window, 3, 901).x, one_seen);
+    let white = mix(ship.bare[2].rgb, vec3<f32>(1.0, 0.92, 0.80), mix(0.5, room.y, one_seen));
+    m.glow = (ship.bare[2].rgb * (lamps * lives + 0.01 * m.color) + white * 2.5 * on * pane * far.x) * glow;
     return m;
 }
 

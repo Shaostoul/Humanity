@@ -1736,6 +1736,8 @@ Code: `assets/shaders/leaf_wing.wgsl` and `big_leaves.wgsl`, `src/engine/big_lea
 
 ### 1.35 Chosen 2026-12-27: the natural look, nothing painted that need not be
 
+**By night the drums are dark steel with small lights:** a work lamp every 36 m in the frames, and beside each frame that runs round the drum a row of small windows of the repair crews' walk (an idea; hangar mouths wait until their places are decided). The numbers stand in `data/ship/outside_look.ron`, `hull_lights`.
+
 "Let's stick to the least painted surface of the mothership exterior for now. I actually want to see how these natural materials look in-game now." So every part shows what it is made of. The butterfly (1.34) and the painted hull stay in the files as looks to choose later.
 
 | Part | What one sees | Where the numbers are |
@@ -1743,7 +1745,7 @@ Code: `assets/shaders/leaf_wing.wgsl` and `big_leaves.wgsl`, `src/engine/big_lea
 | Petals | clear amber film; stars, planet and ship show through it, and where two overlap the amber is deeper | `data/ship/outside_look.ron`, `natural.film` |
 | Their inner 6,400 m | thin solar cells, brown and clear too, with hair lines of aluminum: open, the flower is a sunflower | `flower.ron` `cells_to_m` |
 | Keel, ribs, hem, tapes | black carbon; a rib every 500 m, a strong tape every 12, panes of 3 m on four clips | `natural.film.ribs`, `flower.ron` |
-| Drums, still rings, posts, armor | rolled steel in plates of 12 by 2.5 m and blocks of 60 by 30, with weld seams and the colors heat leaves beside them; every second panel is rolled crosswise; frames, pipes and lids of aluminum | `natural.metal` |
+| Drums, still rings, posts, armor | rolled steel in plates of 12 by 2.5 m and blocks of 60 by 30, with weld seams and the colors heat leaves beside them; all plates are rolled round the drum; frames, pipes and lids of aluminum | `natural.metal` |
 | Disc, hub, tanks, towers | bare steel and aluminum | `data/ship/drums.ron`, `natural` of each row |
 
 - **Paint and coatings only where they do a job:** the slanted stripes where a drum turns past a still ring, cranes, barriers and hatches, the white radiator blades on the disc. The drums send the ship's heat into space through their skin, and bare steel is bad at that, so a clear coat of glass lies over it.

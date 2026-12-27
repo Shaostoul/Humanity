@@ -122,6 +122,8 @@ pub(crate) fn fill(o: &mut ShipOutside, made: &mut Option<MadeFor>, camera: &Cam
         [m.rough.0, m.rough.1, m.warps, 0.0],
         [m.plates_m.0, m.plates_m.1, m.blocks_m.0, m.blocks_m.1],
         [m.welds.seam_m, m.welds.colors_m, m.block_welds.seam_m, m.block_welds.colors_m],
+        [m.hull_lights.lamps_every_m, m.hull_lights.lamp_m, m.hull_lights.pool_m, m.hull_lights.lit],
+        [m.hull_lights.windows_m.0 / 2.0, m.hull_lights.windows_m.1 / 2.0, m.hull_lights.windows_every_m, 0.0],
     ];
     o.told = Some(told);
     petals(o, s);

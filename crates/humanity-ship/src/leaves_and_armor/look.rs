@@ -119,6 +119,23 @@ pub struct BareMetal {
     pub welds: Welds,
     pub block_welds: Welds,
     pub lights: Color,
+    pub hull_lights: HullLights,
+}
+
+/// What shines on a drum's bare hull at night: work lamps in its frames, and the windows of the repair crews' walk.
+#[derive(Debug, Clone, Copy, PartialEq, Serialize, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct HullLights {
+    pub lamps_every_m: f32,
+    /// From a lamp's middle to its edge.
+    pub lamp_m: f32,
+    /// How far from a lamp the light on the steel fades.
+    pub pool_m: f32,
+    /// A window's width and height.
+    pub windows_m: (f32, f32),
+    pub windows_every_m: f32,
+    /// The share of the windows that is lit.
+    pub lit: f32,
 }
 
 #[derive(Debug, Clone, Copy, PartialEq, Serialize, Deserialize)]
@@ -419,6 +436,10 @@ impl Natural {
         let seams = [m.welds.seam_m, m.welds.colors_m, m.block_welds.seam_m, m.block_welds.colors_m];
         if seams.iter().any(|v| !(*v > 0.0)) || ![m.rough.0, m.rough.1].iter().all(|v| (0.02..=1.0).contains(v)) {
             return Err("the natural look's welds must be wider than nothing, and its steel 0.02 to 1 rough".into());
+        }
+        let h = &m.hull_lights;
+        if !(h.lamp_m > 0.0) || !(h.pool_m > 0.0) || !(h.lamps_every_m > 4.0 * h.pool_m) || !(h.windows_m.0 > 0.0) || !(h.windows_m.1 > 0.0) || !(h.windows_every_m > h.windows_m.0) || !(0.0..=1.0).contains(&h.lit) {
+            return Err("the hull's lamps must stand four pools apart or more, its windows farther apart than one is wide, and their lit share be 0 to 1".into());
         }
         Ok(())
     }

@@ -191,6 +191,9 @@ fn snapshot_ship_outside() {
         (hull(985.0, 5.0, 12.0), hull(988.0, 0.0, 14.0), 60.0, abeam, 1.0, (1.0, 0.0), 1.0),
         (hull(940.0, 60.0, 40.0), hull(990.0, 0.0, 0.0), 60.0, abeam, 0.0, (1.0, 0.0), 2500.0),
         (hull(2560.0, 260.0, 160.0), hull(2730.0, 0.0, 0.0), 60.0, abeam, 0.0, (1.0, 0.0), 2500.0),
+        // A drum from two and a half kilometres, by day (no square brighter than the next) and by night (small lights on dark steel).
+        (Vec3::new(600.0, 1900.0, 4400.0), Vec3::new(1900.0, 300.0, 1900.0), 65.0, abeam, 1.0, (1.0, 0.0), 1.0),
+        (Vec3::new(600.0, 1900.0, 4400.0), Vec3::new(1900.0, 300.0, 1900.0), 65.0, abeam, 0.0, (1.0, 0.0), 2500.0),
     ];
     let size = wgpu::Extent3d { width: WIDE, height: TALL, depth_or_array_layers: 1 };
     let target = |format| {
