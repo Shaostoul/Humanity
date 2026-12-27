@@ -6,7 +6,7 @@
 > `grep -i <word> docs/ai/code-map.md` before searching the source. Features (what a person can do)
 > are in `docs/FEATURES.md`; pages in `docs/PAGES.md`.
 
-2723 Rust files (1,196,617 lines) under `src/` and `crates/*/src/`; 259 JavaScript files (151,554 lines) under `web/`.
+2723 Rust files (1,196,618 lines) under `src/` and `crates/*/src/`; 259 JavaScript files (151,554 lines) under `web/`.
 
 ## Folders
 
@@ -1025,7 +1025,7 @@
 - `group_report.rs` (418): A report about a group reaches the group's creator (section 10j of docs/design/blocking-and-safe-mode.md, 2026-10-10): the desktop app's half that touches the app state, the socket and the server. Main items: Outgoing, target_for, start_finding, creator_found, creator_put, prepare, note_sent, refused (+10 more).
 - `grow_tower.rs` (224): THE GROW TOWER'S BODY (2026-12-22): a column of stacked sections standing on its reservoir under a cap, with a net cup for every plant it holds. Main items: Helix.
 - `guide.rs` (202): GUIDE ME (Maps increment 4, rung 3, 2026-12-22; docs/design/maps-zoom-to-anything.md, "Increment 4: finding your way aboard"): the game leads you to what you chose, a find on the Map ("Guide me") o... Main items: tick, push_line, push_strip.
-- `hall_lamps.rs` (155): A TOWN HALL'S LAMPS (2026-12-27, docs/design/towns-on-earth.md section 5): the `lights` of its design, as light and as things that hang there. Main items: bodies, lights, drawn.
+- `hall_lamps.rs` (156): A TOWN HALL'S LAMPS (2026-12-27, docs/design/towns-on-earth.md section 5): the `lights` of its design, as light and as things that hang there. Main items: bodies, lights, drawn.
 - `hall_rooms.rs` (115): A TOWN HALL'S ROOMS FOR THE ROOM LIGHT (2026-12-27, docs/design/towns-on-earth.md section 5; docs/design/room-gi.md): the same boxes and openings the ship's homes are lit by (`room_gi`), found in t... Main items: HallRooms, Near, away, NEAR_M.
 - `hedges.rs` (201): THE HEDGES' LEAVES, LAID ROUND THE EYE (2026-12-24; docs/design/home-grid.md section 13.1). Main items: set_off, prepare, push_draws.
 - `held_light.rs` (190): A LIGHT YOU CARRY (2026-12-23, docs/design/lighting.md "A light you carry"). Main items: HeldLight, Carried, toggle, reread, lamp, HELD_LIGHTS_PATH.

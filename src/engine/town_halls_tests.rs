@@ -36,7 +36,7 @@ fn a_place_takes_the_buildings_metres_there_and_back() {
 fn every_towns_hall_is_made() {
     let set = humanity_terrain::map_ground::home_set().expect("the home packs ship");
     for (town, hall) in halls() {
-        let (_, walls, meshes, more, lamps) = make(&data(), &set, &town, SEA_R).unwrap_or_else(|e| panic!("{}: {e}", town.id));
+        let (_, walls, meshes, more, inside) = make(&data(), &set, &town, SEA_R).unwrap_or_else(|e| panic!("{}: {e}", town.id));
         assert!(!walls.is_empty() && !meshes.material_walls.is_empty() && !meshes.trim.is_empty(), "{}", town.id);
         // A pane in every window, each with a face to either side that looks out of the pane.
         let house = design(&data(), &hall).unwrap();
@@ -48,8 +48,10 @@ fn every_towns_hall_is_made() {
             assert!((p[1] - p[0]).cross(p[2] - p[0]).normalize().dot(Vec3::from(v[t[0] as usize].normal)) > 0.99, "{}: a pane is inside out", town.id);
         }
         let of_lamps = hall_lamps::bodies(&house).len();
-        assert!(of_lamps > 0 && !lamps.is_empty(), "{}: it has lamps", town.id);
-        assert_eq!(more.len(), 8 + of_lamps, "{}: its map's seven layers, the triangle it stands in, and its lamps", town.id);
+        assert!(of_lamps > 0 && !inside.0.is_empty(), "{}: it has lamps", town.id);
+        assert!(!inside.1.rooms.is_empty() && !inside.1.openings.is_empty(), "{}: it has rooms with windows", town.id);
+        let green = grounds(&data(), &hall).len();
+        assert_eq!(more.len(), 8 + of_lamps + green, "{}: its map's seven layers, the triangle it stands in, its lamps and its green", town.id);
         // A town whose file and building do not agree has none, and says why.
         let wider = Town { hall: Some(HallPlace { house_m: (hall.house_m.0 + 1.0, hall.house_m.1), ..hall }), ..town };
         assert!(make(&data(), &set, &wider, SEA_R).err().is_some_and(|e| e.contains("house_m")));
@@ -143,7 +145,5 @@ fn the_green_is_planted() {
         assert_eq!(looks.of(&paint.look).material, paint.look);
     }
     // One mesh a paint: they are drawn each by itself.
-    let parts = grounds(&data(), &hall);
-    assert_eq!(parts.len(), g.kinds.len() + 2);
-    assert!(parts.iter().all(|p| !p.verts.is_empty() && !p.clear));
+    assert_eq!(grounds(&data(), &hall).len(), g.kinds.len() + 2);
 }

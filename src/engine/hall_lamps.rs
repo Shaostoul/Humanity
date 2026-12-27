@@ -68,7 +68,8 @@ fn pieces(house: &HomeStructure) -> Vec<(Vec<Vertex>, Vec<u32>, ([f32; 4], f32, 
             lit.push((look, Vec::new(), Vec::new()));
             lit.len() - 1
         });
-        block(&mut lit[k].1, &mut lit[k].2, at, flat, half);
+        let (_, verts, indices) = &mut lit[k];
+        block(verts, indices, at, flat, half);
         let over = at + Vec3::Y * (half.y + CAP_M * 0.5);
         block(&mut metal, &mut metal_indices, over, flat, Vec3::new(half.x + 0.01, CAP_M * 0.5, half.z + 0.01));
         if t.kind == LightKind::Bar {
