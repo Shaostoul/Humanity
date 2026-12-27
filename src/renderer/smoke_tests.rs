@@ -364,14 +364,15 @@ fn a_post_before_the_smoke_keeps_its_edge() {
     let Some(gpu) = open(Ask::new("a post before the smoke")) else { return println!("no graphics card that may be used: not run") };
     let (device, queue) = (&gpu.device, &gpu.queue);
     let mut pass = SmokePass::new(device, queue, scene_format());
-    let look = SmokeLook { stars: 0, ..SmokeLook::default() };
+    // In the dark, so that it only takes away: what is left is the picture behind it.
+    let look = SmokeLook { stars: 0, edge_light: 0.0, behind_light: 0.0, ..SmokeLook::default() };
     let mut now = Now::new();
     for _ in 0..240 {
         now.step(&look, 1.0, 1.0 / 60.0);
     }
     const W: (u32, u32) = (257, 145);
     const EDGE: u32 = 129;
-    let seen = seen_from(1.0, Vec3::new(-2.2, 0.5, 5.6), Vec3::new(-2.0, -0.1, 0.0), W);
+    let seen = Seen { key: Vec3::ZERO, around: Vec3::ZERO, ..seen_from(1.0, Vec3::new(-2.2, 0.5, 5.6), Vec3::new(-2.0, -0.1, 0.0), W) };
     let texture = |format, usage| {
         let size = wgpu::Extent3d { width: W.0, height: W.1, depth_or_array_layers: 1 };
         device.create_texture(&wgpu::TextureDescriptor { label: None, size, mip_level_count: 1, sample_count: 1, dimension: wgpu::TextureDimension::D2, format, usage: usage | wgpu::TextureUsages::RENDER_ATTACHMENT, view_formats: &[] })

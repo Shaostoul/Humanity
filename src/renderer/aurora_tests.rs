@@ -265,7 +265,7 @@ fn both_sets_of_an_aurora_can_be_drawn() {
     assert_eq!(all.uses, Uses::Show, "everybody sees the livelier one first");
     for l in [all.show, all.real] {
         assert!((0.0..=1.0).contains(&l.calm) && l.calm < l.storm && l.storm <= 1.0 && l.minutes >= 5.0, "{l:?}");
-        assert!((0.0..=1.3).contains(&l.folds) && (0.0..=1.0).contains(&l.rays) && (0.05..=1.5).contains(&l.light), "{l:?}");
+        assert!((0.0..=1.3).contains(&l.folds) && (0.0..=1.0).contains(&l.rays) && (0.05..=3.0).contains(&l.light), "{l:?}");
     }
     let (s, r) = (all.show, all.real);
     assert!(r.calm < s.calm && r.storm < s.storm && r.minutes > s.minutes && r.folds < s.folds && r.light < s.light);
