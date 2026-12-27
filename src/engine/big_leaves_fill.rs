@@ -29,6 +29,8 @@ pub(crate) struct Stand<'a> {
     pub lit: f32,
     /// The clock of the glow's waves, seconds.
     pub clock_s: f64,
+    /// How many of the wing's layers are drawn (leaf_wing.wgsl): 0 Simplified, 1 Detailed, 2 Full.
+    pub layers: u8,
 }
 
 fn four(c: [f32; 3], w: f32) -> [f32; 4] {
@@ -76,7 +78,7 @@ pub(crate) fn fill(b: &mut BigLeaves, camera: &Camera, half_pixel: f64, s: &Stan
             let (now, k) = ([(s.ring_x + on.x) as f32, on.r as f32, sin as f32, cos as f32], CROWNS * LINES + crown * SLEEVE + i);
             b.lines[k] = Line { now, before: last.get(k).map_or(now, |l| l.now), keel: [SLEEVE_DEEP_M, SLEEVE_HALF_M, SLEEVE_BANDS * share, 0.0].map(|v| v as f32), ..Default::default() };
         }
-        told.crowns[crown].out = [stands.out_m as f32, 0.0, 0.0, 0.0];
+        told.crowns[crown].out = [stands.out_m as f32, look.numbers.on_leaf.tall * flower.crowns[crown].wide_m as f32, 0.0, 0.0];
         let (l, all) = (&look.leaves[crown], look.shares.iter().take(GLASS).sum::<f32>().max(f32::MIN_POSITIVE));
         let mut sum = 0.0;
         for (k, to) in told.crowns[crown].glass.iter_mut().enumerate() {
@@ -100,10 +102,19 @@ pub(crate) fn fill(b: &mut BigLeaves, camera: &Camera, half_pixel: f64, s: &Stan
     told.waves = [look.waves.every_s as f32, look.waves.long_m as f32, look.waves.least as f32, clock as f32];
     told.film = [film.pane_m as f32, film.strong_tape_m as f32, film.strip_m as f32, look.glow.clear_m as f32];
     told.parts = [film.field_wide_m as f32, flower.keel.tube_m as f32, stripes.wide_m as f32, stripes.pair_m as f32];
-    told.stripe_a = four(rgb(stripes.colors.0), numbers.on_leaf.tall_m as f32);
+    told.stripe_a = four(rgb(stripes.colors.0), 0.0);
     told.stripe_b = four(rgb(stripes.colors.1), numbers.on_leaf.at);
     told.number = four(rgb(numbers.color), numbers.up_deg.to_radians() as f32);
     told.through = [look.straight_on, look.keeps_white, 0.0, 0.0];
+    let wing = &look.wing;
+    let part = |every_s: f64| (s.clock_s / every_s).rem_euclid(1.0) as f32;
+    told.wing = [
+        [wing.scales_m.0, wing.scales_m.1, wing.scales_m.2, wing.leans_deg.to_radians()],
+        [wing.skin_nm.0, wing.skin_nm.1, wing.skin, f32::from(s.layers)],
+        four(rgb(wing.gold), wing.veins_m),
+        [wing.panels.wide_m, wing.panels.long_m, wing.panels.wave_m, 0.0],
+        [part(wing.pulse_s), part(wing.panels.wave_s), 0.0, numbers.on_leaf.cloud],
+    ];
     b.told = Some(told);
 
     // Which are in view, how near, and so how fine.

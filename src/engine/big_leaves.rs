@@ -129,7 +129,7 @@ pub(crate) fn before_shadows(state: &mut EngineState, shut_in: bool) {
     if let Some(gpu) = state.gpu.as_mut() {
         match stands {
             Some((ring_x, to_render)) if !hidden => {
-                fill(&mut gpu.renderer.big_leaves, &state.camera, half_pixel, &Stand { parts: &parts, ring_x, to_render, crowns: &crowns, lit, clock_s })
+                fill(&mut gpu.renderer.big_leaves, &state.camera, half_pixel, &Stand { parts: &parts, ring_x, to_render, crowns: &crowns, lit, clock_s, layers: 2 })
             }
             _ => gpu.renderer.big_leaves.none(),
         }

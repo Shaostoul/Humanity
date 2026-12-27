@@ -6,7 +6,7 @@
 > `grep -i <word> docs/ai/code-map.md` before searching the source. Features (what a person can do)
 > are in `docs/FEATURES.md`; pages in `docs/PAGES.md`.
 
-2792 Rust files (1,217,614 lines) under `src/` and `crates/*/src/`; 259 JavaScript files (151,638 lines) under `web/`.
+2792 Rust files (1,217,766 lines) under `src/` and `crates/*/src/`; 259 JavaScript files (151,638 lines) under `web/`.
 
 ## Folders
 
@@ -557,7 +557,7 @@
 - `flower.rs` (364): `data/ship/flower.ron`: the big leaves of colored film before the disc. Main items: Flower, Hinge, Crown, Outline, Spoon, Position, Keel, Film (+5 more).
 - `lamps.rs` (240): `data/ship/outside_lamps.ron`: the lamps on the ship's outside. Main items: OutsideLamps, LampKind, LampLook, LampString, Edge, ShipEdges, Hangs, Lamp.
 - `letters.rs` (45): `data/ship/letters.ron`: the letters of the ship's name on its hull, as strokes of a broad brush. Main items: Letters.
-- `look.rs` (218): `data/ship/outside_look.ron`: the colors of the leaves and the armor by day, and what they glow in on the dark side. Main items: Color, OutsideLook, LeafLook, ArmorLook, HullLook, BlockNumbers, Panels, Names (+8 more).
+- `look.rs` (276): `data/ship/outside_look.ron`: the colors of the leaves and the armor by day, and what they glow in on the dark side. Main items: Color, OutsideLook, LeafLook, ArmorLook, HullLook, BlockNumbers, Panels, Names (+11 more).
 - `mod.rs` (155): THE LEAVES AND THE ARMOR: what stands on a ship's three still rings, and what it wears (master plan 1.31, chosen 2026-12-26; docs/design/outside-spec-sheet.md). Main items: LeavesAndArmor, Skin, FILES.
 - `outside.rs` (173): What the ship's outside is built of beside its leaves and petals: the still rings' faces, the skin over the drums' hulls, and the posts that carry the leaves and the petals. Main items: Kind, Hoop, Bar, SKIN_OFF_M.
 - `still_ring.rs` (166): `data/ship/still_ring.ron`: the one still ring that every joint of a ship is made of, its four sizes, and our ship as a list of parts from bow to stern. Main items: StillRing, Size, Slot, Rim, Posts, ShipList, Piece, Carries (+1 more).
@@ -953,7 +953,7 @@
 - `base_line.rs` (295): The game's line to its base service (docs/design/base-service.md, rung 1 piece 1a, 2026-12-15). Main items: start, pump.
 - `bed_probe.rs` (204): THE BED PROBE: a road's cross-section and a building's footing, read out for the rig (whole-Earth maps, the rung between 2 and 3, 2026-11-09; docs/design/whole-earth-maps.md 6.1 and 6.2). Main items: parse, report, write_report, REPORT_PATH.
 - `bg_connections.rs` (1045): Background relay connections pump (multi-connection stage 3). Main items: pump_background_connections, link_frame, redial_due, erased_link, given_at, bg_begin_fetch, bg_resync, bg_dm_new (+2 more).
-- `big_leaves_fill.rs` (151): THE BIG LEAVES' NUMBERS FOR A FRAME: from the files of the ship (humanity_ship's leaves_and_armor/) and how the leaves stand, the lines the shader puts a leaf's corners on, its colors, and which le... Main items: Stand, fill.
+- `big_leaves_fill.rs` (162): THE BIG LEAVES' NUMBERS FOR A FRAME: from the files of the ship (humanity_ship's leaves_and_armor/) and how the leaves stand, the lines the shader puts a leaf's corners on, its colors, and which le... Main items: Stand, fill.
 - `big_leaves.rs` (184): THE BIG LEAVES AND THE SHIP'S OUTSIDE, the engine's half (master plan 1.31 and 1.33 rungs 4 and 5): where the 39 leaves of the world ship, its armor, its still rings and its lamps stand this frame. Main items: State, Outside, Pin, all_of_it, before_shadows, reach_m, json.
 - `block.rs` (1141): Block (step C of docs/design/blocking-and-safe-mode.md, section 10d, 2026-10-09): the native client's half that touches the app state and the socket. Main items: blocked_line, unblocked_line, ensure_block_list, is_blocked, blocked_since, date_for, hides_player, blockable (+18 more).
 - `body_probe.rs` (253): What the dev IPC reports of the player's body (2026-10-20): health, the wounds on it, and the landings the walk handed to it. Main items: health, wounds, vitals_json, falls_core, planet_climb_m_s, planet_walk, falls_json, parse_illness_mode.
@@ -2459,7 +2459,7 @@
 - `atmo_luts.rs` (450): The light of the air: what the sky looks like, worked out from where the Sun stands (Hillaire, "A Scalable and Production Ready Sky and Atmosphere Rendering Technique", 2020; the curved air and ozo... Main items: AirParams, SkyLight, sun_share, edge_mu, ms_u_to_mu, ms_mu_to_u, to_table, from_table (+19 more).
 - `atmosphere.rs` (413): Analytic atmosphere scattering: the Rust mirror of the WGSL math. Main items: near_haze_scale, shell_packing, erfcx, chapman, od_to_space, rayleigh_phase, hg_phase, rayleigh_beta (+6 more).
 - `bc7.rs` (497): BC7 TEXTURES (2026-11-10, the look's garment textures; docs/design/character-animation.md section 16): the DDS files our converter writes (`scripts/gen-makehuman-look.js` through `scripts/lib/bc7.j... Main items: Bc7File, decode_block, decode_level, level_bytes, read_dds, PARTITIONS2, ANCHORS2.
-- `big_leaves.rs` (431): THE BIG LEAVES (master plan 1.31 and 1.33 rung 4): the 39 leaves of colored solar film round the ship, and their keels. Main items: Line, Crown, Told, Leaf, BigLeaves, shade_source, source, BODY (+9 more).
+- `big_leaves.rs` (434): THE BIG LEAVES (master plan 1.31 and 1.33 rung 4): the 39 leaves of colored solar film round the ship, and their keels. Main items: Line, Crown, Told, Leaf, BigLeaves, shade_source, source, BODY (+9 more).
 - `billboard_bake.rs` (4913): Automated billboard sprite baker (v0.959, operator call 2026-07-25: "bake our own... Main items: BakeMode, BakePart, BakeCpuModel, ClusterSpriteImage, BakeReport, CpuSprite, proc_key, crown_depth_extinction (+16 more).
 - `bloom.rs` (360): GLOW AROUND BRIGHT LIGHTS (bloom, rebuilt 2026-12-22; docs/design/renderer-roadmap.md rung 5b). Main items: BloomLook, BloomPass, BloomChain, Bloom, base_size, levels_for, chain_bytes, level_weights (+3 more).
 - `bounced_light_detail.rs` (563): BOUNCED LIGHT DETAIL (2026-10-20): Settings > Graphics > Light and sky. Main items: DetailLevel, AdapterMemory, probe_memory_bytes, memory_words, mb_words, atlas_max_probes, parse_detail_levels, detail_levels (+12 more).

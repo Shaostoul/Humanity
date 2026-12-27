@@ -24,6 +24,7 @@ use super::shadow_transmit::{NOTHING_M, TRANSMIT_FORMAT};
 use super::{scene_target::SCENE_FORMAT, ship_shade, taa, Renderer};
 
 pub const BODY: &str = include_str!(concat!(env!("HUMANITY_REPO_ROOT"), "/assets/shaders/big_leaves.wgsl"));
+const WING: &str = include_str!(concat!(env!("HUMANITY_REPO_ROOT"), "/assets/shaders/leaf_wing.wgsl"));
 const BINDINGS: &str = include_str!(concat!(env!("HUMANITY_REPO_ROOT"), "/assets/shaders/pbr/00-bindings-vertex.wgsl"));
 const TONE: &str = include_str!(concat!(env!("HUMANITY_REPO_ROOT"), "/assets/shaders/pbr/07-tone-curve.wgsl"));
 const SHIP_SHADE: &str = include_str!(concat!(env!("HUMANITY_REPO_ROOT"), "/assets/shaders/pbr/09-ship-shade.wgsl"));
@@ -75,6 +76,7 @@ pub struct Told {
     pub stripe_b: [f32; 4],
     pub number: [f32; 4],
     pub through: [f32; 4],
+    pub wing: [[f32; 4]; 5],
     pub crowns: [Crown; CROWNS],
 }
 
@@ -165,6 +167,7 @@ pub fn source() -> String {
         out.push('\n');
     }
     out.push_str(&shade_text());
+    out.push_str(&WING.replace("\r\n", "\n"));
     out.push_str(&BODY.replace("\r\n", "\n"));
     out
 }

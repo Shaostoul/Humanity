@@ -222,7 +222,7 @@ fn snapshot_ship_outside() {
         let half_pixel = f64::from((lens.to_radians() / 2.0).tan()) / f64::from(TALL);
         let crowns = parts.flower.opened(open_so_far, 2.0);
         let ring_x = ship.still_rings(parts.ring.gap_m)[2];
-        big_leaves_fill::fill(&mut b, &camera, half_pixel, &big_leaves_fill::Stand { parts: &parts, ring_x, to_render: z_up(), crowns: &crowns, lit, clock_s: 5.0 });
+        big_leaves_fill::fill(&mut b, &camera, half_pixel, &big_leaves_fill::Stand { parts: &parts, ring_x, to_render: z_up(), crowns: &crowns, lit, clock_s: 5.0, layers: 2 });
         fill(&mut o, &mut None, &camera, half_pixel, &Stand { parts: &parts, ship: &ship, to_render: &[z_up(); 3], leaves: &crowns, shut, lit, star, clock_s: 5.0, name: NAME });
         b.send(device, queue, &shades.layout);
         o.send(device, queue, &shades.layout);

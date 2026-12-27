@@ -35,6 +35,18 @@
     // How much of the light behind a leaf keeps the star's own color, 0 to 1: at 0 a violet leaf behind a gold one is nearly black.
     keeps_white: 0.35,
 
+    // THE WING: what the leaves show on top of their colors, a butterfly's wing made of circuits. From afar the skin's color changes with
+    // the angle to the star and to you, as on a real wing: `skin_nm` is how thin it is, `skin` how strong that is, 0 to 1. Nearer come
+    // scales in three sizes that each lean a little and glint; veins of gold that branch into circuits, along which light runs to the
+    // ship; and along the edge the panels the ship steers with, which turn milky and clear in slow waves, as Japan's solar sail IKAROS
+    // did in 2010. Settings > Graphics says how many of these layers are drawn.
+    wing: (
+        scales_m: (170.0, 44.0, 11.0), leans_deg: 3.0,
+        skin_nm: (210.0, 330.0), skin: 0.55,
+        gold: (1.00, 0.62, 0.16), veins_m: 110.0, pulse_s: 9.0,
+        panels: (wide_m: 110.0, long_m: 64.0, wave_m: 2600.0, wave_s: 40.0),
+    ),
+
     // THE PETALS OF ARMOR: white at the foot, pink toward the point, with a rim of gold.
     armor: (foot: (1.00, 0.95, 0.90), point: (0.92, 0.17, 0.36), rim: (1.00, 0.66, 0.22), glows: (0.05, 0.85, 0.62), veins: 3),
 
@@ -69,8 +81,10 @@
         moves: (colors: ((1.00, 0.62, 0.05), (0.02, 0.02, 0.02)), wide_m: 75.0, pair_m: 260.0),
         still: (colors: ((0.92, 0.94, 0.96), (0.02, 0.02, 0.02)), pairs: 96),
     ),
-    // THE NUMBERS, 1 to 39 on the leaves and 1 to 39 on the petals: how tall, and how far along the middle of one stands. On a
+    // THE NUMBERS, 1 to 39 on the leaves and 1 to 39 on the petals: how tall, and how far along the middle of one stands. On a leaf `tall`
+    // is a share of its width, and black scales lie round the number and thin out over `cloud` times its height, so that it reads on
+    // every color. On a
     // petal an arrow points to the open bow. On the leaves they stand upright, as on the face of a clock: `up_deg` says which way round
     // the ship is up, and is the same as in the camera flights (data/cinema/).
-    numbers: (color: (0.95, 0.97, 1.00), up_deg: 90.0, on_leaf: (tall_m: 620.0, at: 0.60), on_petal: (tall_m: 330.0, at: 0.50)),
+    numbers: (color: (0.95, 0.97, 1.00), up_deg: 90.0, on_leaf: (tall: 0.40, at: 0.60, cloud: 0.42), on_petal: (tall_m: 330.0, at: 0.50)),
 )
