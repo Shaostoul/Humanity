@@ -274,16 +274,28 @@ fn day_under(p: vec3<f32>, light_dir: vec3<f32>) -> DayUnder {
 // `seen` is the Earth's colour from space, which over the sea is the water's: near the eye, under the waterline,
 // it becomes sand on the shelf, with dark beds of weed where there is light enough for them, and grey mud
 // deeper. Judged by eye; from afar the picture stays.
-fn sea_floor(seen: vec3<f32>, p: vec3<f32>, at: vec3<f32>, footprint: f32) -> vec3<f32> {
+fn sea_floor(seen: vec3<f32>, p: vec3<f32>, at: vec3<f32>, ground: vec3<f32>, footprint: f32) -> vec3<f32> {
     if (camera.sea_more.z < 0.5 || camera.sea.w > 20000.0) { return seen; }
     let depth = sea_depth(p);
     let under = smoothstep(-0.4, 0.8, depth) * (1.0 - smoothstep(4.0, 12.0, footprint));
     if (under <= 0.0) { return seen; }
-    let rolls = micro_noise(at / 16.0, 4.0) * 0.6 + micro_noise(at / 4.0, 16.0) * 0.4;
-    let weed = smoothstep(0.52, 0.66, rolls) * smoothstep(1.2, 3.0, depth) * (1.0 - smoothstep(18.0, 30.0, depth));
+    let weed = sea_weed(at, ground, footprint) * smoothstep(1.2, 3.0, depth) * (1.0 - smoothstep(18.0, 30.0, depth));
     var floor = mix(vec3<f32>(0.42, 0.35, 0.25), vec3<f32>(0.20, 0.19, 0.16), smoothstep(15.0, 90.0, depth));
     floor = mix(floor, vec3<f32>(0.045, 0.060, 0.022), weed * 0.85);
     return mix(seen, floor, under);
+}
+
+// THE BEDS OF WEED, 0..1: meadows some 90 m wide, ragged at their edges near the eye. `at` comes round every 64 m, `ground` is the place
+// on the planet itself, metres, fine enough for the meadows only. Nothing finer than a pixel is drawn: each size of the pattern goes to
+// its middle as a pixel (`footprint`, metres) nears it, and a bed's edge is never sharper than a pixel. Without that every bed ended
+// from one pixel to the next, and a bay from 500 m up was full of dark blocks.
+fn sea_weed(at: vec3<f32>, ground: vec3<f32>, footprint: f32) -> f32 {
+    let tufts = mix(micro_noise(at / 4.0, 16.0), 0.5, smoothstep(0.8, 2.5, footprint));
+    let clumps = mix(micro_noise(at / 16.0, 4.0), 0.5, smoothstep(3.0, 9.0, footprint));
+    let meadows = micro_noise(ground / 90.0, 256.0);
+    let rolls = meadows * 0.55 + clumps * 0.28 + tufts * 0.17;
+    let soft = 0.07 + footprint * 0.012;
+    return smoothstep(0.56 - soft, 0.56 + soft, rolls);
 }
 
 // The planet's own frame at `p`, every 64 m the same (frame_ground_cover.rs).

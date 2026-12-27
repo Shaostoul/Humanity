@@ -2528,7 +2528,7 @@ fn fs_terrain(in: VertexOutput) -> FragOut {
             // classifier below reads the photo's own color, not the
             // noise-modulated result.
             // Under the sea the picture of the Earth from space shows the water, not the floor.
-            albedo = sea_floor(albedo, in.world_position, pt_far(in.world_position), footprint);
+            albedo = sea_floor(albedo, in.world_position, pt_far(in.world_position), dir * r_render, footprint);
             let img = albedo;
             albedo = albedo * land_detail_factor(dir, r_render, footprint);
             // Sub-8 m micro texture (v0.902, operator: "textures for the

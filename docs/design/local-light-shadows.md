@@ -968,8 +968,8 @@ within 60 m) and measured by turns with the maps in one running game at 20:00, 2
   other (1.0 to 4.8 of 255 on average, against 1.0 to 4.3). Looked at closely, the far paving of the town square is worse: rays leave a faint pattern of dots.
 - **It saves nothing.** Leaves and people are not in the boxes, so every map is still drawn (4.4 to 5.6 ms, the same with and without rays), and the
   processor has 0.3 to 1.2 ms more to do.
-- **The scene took 6 to 8 ms more even with no ray sent.** The ray query in the one big surface shader is the only change on the ship between the two
-  builds, so it is the likely cause; the same exe without the ray level has not been measured yet.
+- **The scene took 6 to 8 ms more even with no ray sent.** The ray query in the one big surface shader is the cause: a build
+  of the same week without it (film 4, 2026-12-27) takes 22.2 to 22.8 ms in the garden at 20:00, where the build with it took 27.7 to 29.6.
 
 **When to look again:** when leaves can be in the boxes at no great cost, so that the maps go; and then in a pass of its own, never in the surface shader.
 
