@@ -1,6 +1,6 @@
 # The outside of the mothership: spec sheet
 
-The look of the ship, chosen on 2026-12-26: a lotus of steel petals at the open bow, 39 big leaves of colored solar film cupped round the two rings, and a dark side that glows. "Planned" throughout: nothing of it is in the game yet.
+Since 2026-12-27 the ship wears its natural materials: clear amber film, bare steel and aluminum (master plan 1.35). The colors below are its painted look, which stays in the file. The look of the ship, chosen on 2026-12-26: a lotus of steel petals at the open bow, 39 big leaves of colored solar film cupped round the two rings, and a dark side that glows. "Planned" throughout: nothing of it is in the game yet.
 
 The why behind each number is in [the master plan](mothership-master-plan.md) (1.31) and in [the study of the family of motherships](../reference/research/2026-12-23-mothership-family/README.md). This page is written by that study's `spec.js` from its sums: change a sum or a row there and run it again, never this page by hand. The ship it belongs to: [the mothership's spec sheet](mothership-spec-sheet.md).
 

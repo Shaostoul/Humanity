@@ -1724,7 +1724,7 @@ The operator picked the butterfly out of the petals tried: one design in three s
 
 - **What it is made of:** the film of 1.31 as it was, with clear color over a grooved ground, so light goes in, comes back from the ground and is colored by its way. Between the panes run golden wires, down the middle a golden shaft, round it all a dark margin with small lights. The number stands in a round window of dark clear glass that mirrors nothing, so that no glare crosses it.
 - **Every piece has the same size on every petal,** in meters: a large petal has more panes, not larger ones. Panes 1,590 m long and up to 495 wide, wires 26 m, grooves every 48 m: `data/ship/outside_look.ron` (`leaves`, `wing`, `numbers.on_leaf`), read again when it is saved.
-- **Layers** (Settings > Graphics, "The ship's big petals"; showcase `petal_layers`): Simplified draws colors, wires, window and number; Detailed adds panes that stand out and grooves; Full the finest grooves. From afar every fine layer becomes its average, in all three, so nothing shimmers.
+- **Layers** (Settings > Graphics, "The ship's outside"; showcase `outside_detail`): Simplified draws colors, wires, window and number; Detailed adds panes that stand out and grooves; Full the finest grooves. From afar every fine layer becomes its average, in all three, so nothing shimmers.
 - **At night** the lights, the ring and the number glow from within, and light runs along the gold.
 - **Near by and from the front** (asked for 2026-12-26 after the first picture of all 39): with the star behind them the veins and rims keep their gold, from the light the hull and the other petals throw back (`gold_from_ship`); the small petals are topaz toward their tips and ruby at the foot (`tips`); and near by a pane is covered with overlapping scales of 3.6 m with ridges of 30 cm, whose color turns as one moves past, and the gold has rivets and engraved lines (`near`). Scales and rivets come with Detailed, ridges and engraving with Full.
 - **Mended by the first pictures of all three sizes** (2026-12-26): the lights in the dark edge are as large on every petal, so on narrow ones they stand farther in, clear of the edge's dark line; the shaft goes round the number's window in its golden ring, so no dark seam crosses the glass; the lines across a petal are closest where its outline turns fastest, at the foot of the blade and at its point, so neither looks cut from straight pieces.
@@ -1733,6 +1733,26 @@ The operator picked the butterfly out of the petals tried: one design in three s
 - **Later:** the solar cells still lie on the inner third of each petal and dim it a little. They could move into the dark margin, where nobody sees them.
 
 Code: `assets/shaders/leaf_wing.wgsl` and `big_leaves.wgsl`, `src/engine/big_leaves_fill.rs`, `crates/humanity-ship/src/leaves_and_armor/look.rs`. Drawn by GitHub on 2026-12-26, not yet seen in the game.
+
+### 1.35 Chosen 2026-12-27: the natural look, nothing painted that need not be
+
+"Let's stick to the least painted surface of the mothership exterior for now. I actually want to see how these natural materials look in-game now." So every part shows what it is made of. The butterfly (1.34) and the painted hull stay in the files as looks to choose later.
+
+| Part | What one sees | Where the numbers are |
+|---|---|---|
+| Petals | clear amber film; stars, planet and ship show through it, and where two overlap the amber is deeper | `data/ship/outside_look.ron`, `natural.film` |
+| Their inner 6,400 m | thin solar cells, brown and clear too, with hair lines of aluminum: open, the flower is a sunflower | `flower.ron` `cells_to_m` |
+| Keel, ribs, hem, tapes | black carbon; a rib every 500 m, a strong tape every 12, panes of 3 m on four clips | `natural.film.ribs`, `flower.ron` |
+| Drums, still rings, posts, armor | rolled steel in plates of 12 by 2.5 m and blocks of 60 by 30, with weld seams and the colors heat leaves beside them; every second panel is rolled crosswise; frames, pipes and lids of aluminum | `natural.metal` |
+| Disc, hub, tanks, towers | bare steel and aluminum | `data/ship/drums.ron`, `natural` of each row |
+
+- **Paint and coatings only where they do a job:** the slanted stripes where a drum turns past a still ring, cranes, barriers and hatches, the white radiator blades on the disc. The drums send the ship's heat into space through their skin, and bare steel is bad at that, so a clear coat of glass lies over it.
+- **Numbers** are bare aluminum on carbon cloth on the petals and cut into the armor's steel. At night lamps light them, the ribs and the frames.
+- **One word changes the look:** `wears: (petals: Natural, hull: Natural)` in `outside_look.ron` (or `Butterfly`, `Painted`), and `wears` in `drums.ron` for disc and towers.
+- **Order of drawing:** all that is solid, then its near shade and mirrors, then the petals, the farthest first: each first multiplies what is behind it by what it lets through, then adds its own light. The star's light on the ship and on the next petal takes the film's color the same way.
+- **The film's color is the drawing's, not yet the film's own.** Measured film about 40 thousandths of a millimeter thick lets some 80% of the light through beyond 600 nanometers and nearly nothing below 500: amber ([MDPI, Engineering Proceedings 105, 7](https://www.mdpi.com/2673-4591/105/1/7), read in a search's summary 2026-12-27). The plan's film is 5 thousandths thick (1.33), and by the law of absorption an eighth of the thickness would be a pale yellow. So for this amber the film needs a dye or more thickness. Open, and only `film` in the file changes with it.
+
+Code: `assets/shaders/leaf_film.wgsl`, `ship_metal.wgsl`, `src/renderer/big_leaves.rs`, `src/engine/ship_outside_fill.rs`. Pictures: `snapshot_bare_petal`, `snapshot_big_leaves`, `snapshot_ship_outside`.
 
 ## 2. Where the pieces disagree, and how this plan settles them
 

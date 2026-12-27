@@ -15,7 +15,7 @@ static check cannot see.
 <!-- generated: crate-cards.js; `just code-map` and `just brief` rewrite this block from scripts/crate-layers.json and the code, so never edit it by hand -->
 - **Owns** (from `scripts/crate-layers.json`; paths under `src/`), by the gate each compiles under:
   - no gate (every build): `renderer/`, `assets/`
-- **Size:** 126,329 lines in 238 files, 20,706 of them in 72 test files.
+- **Size:** 126,379 lines in 238 files, 20,707 of them in 72 test files.
 - **Line budgets** (`tests/file_size_ratchet.rs`, in `just lints`; lines now of the budget, closest first): `renderer/materials.rs` 500 of 500, `renderer/tree_cards.rs` 450 of 450, `renderer/tree_species.rs` 744 of 750, `renderer/tree_allometry.rs` 540 of 560, `renderer/tree_mesh.rs` 5,998 of 6,400, `renderer/mod.rs` 2,614 of 2,800, `renderer/surface.rs` 371 of 500, `renderer/celestial.rs` 1,414 of 1,950, `renderer/scene_draw.rs` 529 of 750, `renderer/material_bind_groups.rs` 235 of 350, `renderer/capture.rs` 201 of 300, `renderer/view_depth.rs` 155 of 250, `renderer/overlay_draw.rs` 291 of 550, `renderer/shadow_cutout.rs` 102 of 250.
 - **Gates inside its files** (`#[cfg]` attributes in non-test code, by the feature they name): `native` 103, `wasm` 10.
 - **May use** (the plan): core, terrain, art. **Uses today** (references in non-test code): core 211, terrain 48, art 1.
@@ -42,12 +42,12 @@ just test-lib --crate humanity-engine renderer:: assets:: --skip gui::crossing_t
 | `renderer::line::push_circle` | 13 | engine 13 |
 | `renderer::line::LineVertex` | 12 | engine 12 |
 | `renderer` | 11 | engine 10, gui 1 |
-| `renderer::light` | 11 | engine 11 |
+| `renderer::light` | 10 | engine 10 |
 | `renderer::bounced_light_detail::mb_words` | 9 | gui 9 |
 | `renderer::light::light_type` | 9 | engine 6, gui 3 |
 | `renderer::stars::StarCatalogTier` | 9 | gui 6, engine 3 |
 
-And 305 more items, 535 references (`node scripts/crate-cards.js --interface humanity-renderer` lists them all).
+And 305 more items, 536 references (`node scripts/crate-cards.js --interface humanity-renderer` lists them all).
 <!-- end generated -->
 
 ## Rules

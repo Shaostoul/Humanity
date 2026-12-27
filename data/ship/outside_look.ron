@@ -23,7 +23,8 @@
         // aluminum. So the open flower is a sunflower.
         film: (
             // What one layer lets through, straight on: more slantwise or folded it is thicker, and so deeper in color. JUDGED BY EYE, from the
-            // drawing the look was chosen by; plain film only 5 thousandths of a millimeter thick is paler than this.
+            // drawing the look was chosen by: it is the amber of film some 40 thousandths of a millimeter thick; 5 thousandths, as the plan
+            // has it, would be a pale yellow (master plan 1.35).
             film: (0.96, 0.52, 0.065), cells: (0.40, 0.17, 0.055),
             // What each throws back to all sides where the star shines on it, and the tint of its mirror. `mirrors`: how much of the light
             // its two smooth faces send back like a mirror when one looks straight at it (slantwise it is far more).
