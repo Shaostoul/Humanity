@@ -28,11 +28,11 @@ edit re-checks the least.
   - `all(feature = "native", target_os = "android")`: `android.rs`
   - the crate root: `lib.rs`
   - test builds only: `save_load_body_tests.rs`, `save_load_slot_tests.rs`, `save_load_farm_tests.rs`
-- **Size:** 174,793 lines in 397 files, 35,431 of them in 114 test files.
+- **Size:** 174,875 lines in 397 files, 35,451 of them in 114 test files.
 - **Line budgets** (`tests/file_size_ratchet.rs`, in `just lints`; lines now of the budget, closest first): `engine/map_feed.rs` 200 of 200, `engine/map_view.rs` 315 of 315, `lib.rs` 1,245 of 1,245, `engine/frame_near_trees.rs` 691 of 700, `engine/frame_sky_body.rs` 1,821 of 1,850, `engine/map_rig.rs` 243 of 250, `engine/frame_water.rs` 720 of 750, `engine/map_rig_ship.rs` 109 of 115, `engine/map_cut.rs` 68 of 75, `engine/map_tiles.rs` 374 of 450, `engine/frame_shells.rs` 922 of 1,300.
 - **Gates inside its files** (`#[cfg]` attributes in non-test code, by the feature they name): `native` 39, `relay` 2, `wasm` 1.
 - **May use** (the plan): core, protocol, ship, terrain, systems, relay, net, renderer, gui, music, animation, art; through those, also first, ai-protocol. **Uses today** (references in non-test code): core 1,236, systems 926, gui 817, ship 716, renderer 697, animation 214, terrain 210, net 92, music 34, protocol 10, art 5, relay 4.
-- **May be used by** (the plan): app, big-part. **Used today by:** app 3.
+- **May be used by** (the plan): app, big-part. **Used today by:** gui 5, app 3.
 - **Wrong-way references:** 0 in code; 0 in test code. `node scripts/check-crate-layers.js` fails on any that appears.
 - **Its lib tests:** 1,424 tests, and this runs exactly them, checked against every test's name (a libtest filter matches anywhere in a test's name, so each `--skip` drops another crate's module whose name holds a filter):
 
@@ -44,9 +44,11 @@ just test-lib --crate humanity-engine engine:: save_load:: wasm_entry:: android:
 
 | Item | References | From |
 |---|---:|---|
+| `engine::big_leaves::PETAL_LEVELS` | 3 | gui 3 |
 | `engine::engine_boot::work_beside_the_data` | 3 | app 3 |
+| `engine::big_leaves::PETAL_LEVEL` | 2 | gui 2 |
 
-All 1 items shown.
+All 3 items shown.
 <!-- end generated -->
 
 ## Rules

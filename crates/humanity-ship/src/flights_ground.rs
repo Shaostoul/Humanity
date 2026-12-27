@@ -237,7 +237,9 @@ pub(crate) mod tests {
         let own = |t: f64| earth.own(way.view(t, &earth, 0.0).eye);
         let lands = toward(way.lands.0, way.lands.1);
         assert!(own(f.seconds).distance(lands * (6_371_000.0 + 2.2)) < 0.5, "{} m off", own(f.seconds).distance(lands * 6_371_002.2));
-        let (_, heading) = seen(own(55.0), own(55.2) - own(55.0));
+        // As it comes over the last shore, three seconds before its end.
+        let last = f.seconds - 3.0;
+        let (_, heading) = seen(own(last), own(last + 0.2) - own(last));
         assert!((heading - way.heading_deg).abs() < 3.0, "it comes in toward {heading:.1}");
         let mut still = way.clone();
         let far = |turns: f64, still: &mut ToGround| {
