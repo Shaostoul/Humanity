@@ -6,7 +6,7 @@
 > `grep -i <word> docs/ai/code-map.md` before searching the source. Features (what a person can do)
 > are in `docs/FEATURES.md`; pages in `docs/PAGES.md`.
 
-2848 Rust files (1,241,651 lines) under `src/` and `crates/*/src/`; 259 JavaScript files (151,811 lines) under `web/`.
+2848 Rust files (1,241,735 lines) under `src/` and `crates/*/src/`; 259 JavaScript files (151,811 lines) under `web/`.
 
 ## Folders
 
@@ -231,7 +231,7 @@
 - `dev_travel.rs` (368): Dev travel math (v0.791.x, Dev > Dev > Travel) - pure helpers for the teleport tool that lets the operator inspect any solar body up close. Main items: teleport_viewpoint, look_angles, look_dir, planet_spin_from_time, frame_lock_capture, frame_lock_ship_pos, format_multiplier, VIEW_DISTANCE_RADII.
 - `embedded_data.rs` (1897): Compile-time embedded data files for offline operation. Main items: UnusedFile, LoadReport, shipped_home_design, own_home_text, get_embedded, read_data_or_embedded, load_data_or_embedded, load_file_or_embedded (+304 more).
 - `faces.rs` (416): THE WALL OF FACES (docs/design/bodies-from-bones.md, "A wall of faces"): `data/characters/faces.ron`, the made-up people the Avatar page offers to start from, one or a few mixed like a family. Main items: Faces, Face, Take.
-- `frame_costs.rs` (1527): Live per-system resource measurement (resource budgets, increment 1 - MEASURE; see `docs/design/resource-budgets.md`). Main items: GpuTiming, Entry, Snapshot, Spike, StageTimer, gpu_id_has_cpu_twin, spikes, thread_times (+39 more).
+- `frame_costs.rs` (1538): Live per-system resource measurement (resource budgets, increment 1 - MEASURE; see `docs/design/resource-budgets.md`). Main items: GpuTiming, Entry, Snapshot, Spike, StageTimer, gpu_id_has_cpu_twin, spikes, thread_times (+39 more).
 - `hair_recipe.rs` (571): Hair as a recipe (docs/design/bodies-from-bones.md, "Hair"): `data/characters/hair.ron`, whose head explains every number for whoever edits it. Main items: HairRecipe, Sheet, Single, Strand, HairMoves, Lashes, LidLashes, SingleLevel (+10 more).
 - `i18n_texts.rs` (416): The longer texts in the person's language (2026-12-21, docs/design/words-i18n.md section 10): the dictionary, the help topics, the how-tos, the Library's documents, and any other words that live in... Main items: data, json, said, markdown.
 - `i18n.rs` (857): Every word a person reads in the app, by key, from `data/i18n/<language>.json` (the ELI5 mandate, docs/PRIORITIES.md TIER 3). Main items: fingerprint, t, t_in, t_dyn, t_marked, t_marked_dyn, has, fill (+11 more).
@@ -861,7 +861,7 @@
 - `plant_mesh.rs` (1260): Procedural plant mesh generation (v0.862, 2026-07-16). Main items: PlantVisualDef, Crown, PlantVisualRegistry, PlantGlow, FungusVisualDef, FungusSubstrate, BagCut, FungusFruit (+12 more).
 - `procedural_heightmap.rs` (260): Synthesized elevation grids for bodies that ship NO measured heightmap file (Moon, Mars, Pluto, and any modded world), v0.919, the fix for the operator's "icosphere stepping": without a `PlanetHeig... Main items: synthesize, GRID_W, GRID_H.
 - `sea_borders.rs` (231): WHERE TWO PIECES OF THE SEA MEET (2026-12-23, BUG-727). Main items: Borders, list_edges, mark, triangles, borders, MOST_LEVELS, LISTS, POINTS.
-- `sea_waves.rs` (543): THE SEA'S WAVES (2026-12-23; docs/design/sea-waves.md): a sea with the spread of heights, lengths and directions that a wind raises on real water, which leans and turns with that wind. Main items: Look, Swell, Size, Sea, Sheet, SeaWaves, white_share, N (+5 more).
+- `sea_waves.rs` (546): THE SEA'S WAVES (2026-12-23; docs/design/sea-waves.md): a sea with the spread of heights, lengths and directions that a wind raises on real water, which leans and turns with that wind. Main items: Look, Swell, Size, Sea, Sheet, SeaWaves, white_share, N (+5 more).
 - `terrain_tiles.rs` (468): Streamed high-detail terrain tiles (the downloadable terrain tier). Main items: TileKey, TerrainTiles, key_for, file_name, TILE_DEG, TILE_PX, GLOBAL_W, GLOBAL_H (+1 more).
 - `tree_card_stage.rs` (297): THE TREE CARD STAGE: its supply and its counter (BUG-301, 2026-11-14). Main items: CardFloor, CardTally, tally, tally_from.
 - `tree_registry.rs` (455): The tree species list (`data/vegetation/trees.ron`) and the two tables the card atlas is drawn from: which atlas tile each (species, variant) owns, and how each tile was framed. Main items: TreeDef, ClusterLayerDef, ClusterDef, TreeRegistry, CardFootprint, ClusterLayer, registry, tiles_in_use (+6 more).
