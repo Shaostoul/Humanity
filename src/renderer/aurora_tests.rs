@@ -32,7 +32,7 @@ fn shader() -> String {
             let mid = mix({calm:?}, {storm:?}, clamp((how.x - {:?}) / {:?}, 0.0, 1.0));
             return AuroraLook(AURORA_BODY_KM * sin(mid), {:?}, {:?}, AURORA_BODY_KM + AURORA_LOW_KM, 1.0, how.x, how.y, how.z, {:?}, {:?}, {:?}, how.w, vec3<f32>(0.0, 0.0, -1.0));
         }}
-        fn seen_along(o: vec3<f32>, d: vec3<f32>, t: vec3<f32>, how: vec4<f32>) -> vec3<f32> {{ return aurora_along(o, d, t.x, t.y, t.z, asked(how)); }}
+        fn seen_along(o: vec3<f32>, d: vec3<f32>, t: vec3<f32>, how: vec4<f32>) -> vec3<f32> {{ return aurora_along(o, d, t.x, t.y, t.y, t.z, asked(how)); }}
         fn sheet_at(p: vec3<f32>, how: vec4<f32>) -> f32 {{ return aurora_at(p, asked(how)).sheet; }}
         fn below_at(p: vec3<f32>, how: vec4<f32>, sun: f32) -> vec3<f32> {{
             var l = asked(how);
@@ -98,9 +98,9 @@ fn a_few_looks_see_what_many_do() {
     let quick = shader();
     let mut slow = quick.clone();
     for (was, is) in [
-        ("const AURORA_LOOKS: i32 = 288;", "const AURORA_LOOKS: i32 = 3000;"),
-        ("const AURORA_STEP_KM: f32 = 3.3;", "const AURORA_STEP_KM: f32 = 0.6;"),
-        ("const AURORA_STEP_GROWS: f32 = 0.0045;", "const AURORA_STEP_GROWS: f32 = 0.0008;"),
+        ("const AURORA_LOOKS: i32 = 384;", "const AURORA_LOOKS: i32 = 3000;"),
+        ("const AURORA_STEP_KM: f32 = 2.2;", "const AURORA_STEP_KM: f32 = 0.5;"),
+        ("const AURORA_STEP_GROWS: f32 = 0.005;", "const AURORA_STEP_GROWS: f32 = 0.0008;"),
         ("const AURORA_STEP_MOST_KM: f32 = 14.0;", "const AURORA_STEP_MOST_KM: f32 = 3.0;"),
     ] {
         assert_eq!(slow.matches(was).count(), 1, "the shader no longer has {was}");
@@ -128,6 +128,38 @@ fn a_few_looks_see_what_many_do() {
     assert!(apart < 0.03 * all, "{:.1} % of the light is not the same", 100.0 * apart / all);
 }
 
+/// The green of a piece of the picture aurora_1_from_silverdale's second quarter, row by row: a storm, 37 degrees from the pole, looking 24 degrees
+/// up and a little west of north.
+fn storm_over_silverdale(sky: &Sky, from: (u32, u32), size: (u32, u32)) -> Vec<Vec<f32>> {
+    let away = 37.0_f64.to_radians();
+    let (up, north, east) = (P::new(-away.sin(), 0.0, away.cos()), P::new(away.cos(), 0.0, away.sin()), P::new(0.0, -1.0, 0.0));
+    let (high, aside, wide) = (24.0_f64.to_radians(), -0.5_f64, 0.62);
+    let level = north * aside.cos() + east * aside.sin();
+    let (ahead, right, over) = (level * high.cos() + up * high.sin(), east * aside.cos() - north * aside.sin(), up * high.cos() - level * high.sin());
+    let one = |x: u32, y: u32| {
+        let (x, y) = ((f64::from(from.0 + x) - 399.5) / 450.0, (f64::from(from.1 + y) - 224.5) / 450.0);
+        sky.light(up * (EARTH + 0.02), (ahead * wide + right * x - over * y).normalize(), (1.0 / (wide * 450.0)) as f32, [0.75, 1.05, 0.8, 30_100.0])[1]
+    };
+    (0..size.1).map(|y| (0..size.0).map(|x| one(x, y)).collect()).collect()
+}
+
+/// NO RUNGS ON A TALL FOLD: in a storm over Silverdale a curtain that is seen along itself is as smooth upward as its light is. The place is one that
+/// looked like a ladder on 2026-12-27: 8 by 60 pixels, every sixth line across.
+#[test]
+fn a_tall_fold_has_no_rungs() {
+    let module = Evaluator::parse(&shader()).expect("it parses");
+    let light = storm_over_silverdale(&Sky(Evaluator::new(&module)), (562, 20), (8, 60));
+    let (mut rungs, mut all) = (0.0, 0.0);
+    for y in 3..57 {
+        for x in 0..8 {
+            rungs += (light[y][x] - 0.5 * (light[y - 3][x] + light[y + 3][x])).abs();
+            all += light[y][x];
+        }
+    }
+    assert!(all / 432.0 > 0.2, "there is no curtain to look at");
+    assert!(rungs < 0.03 * all, "{:.1} % of the light stands in rungs", 100.0 * rungs / all);
+}
+
 /// A CURTAIN HAS NO HOLES: seen nearly along itself, where a line of sight bends back from it again and again, no pixel is much darker than those
 /// round it. The place is one that had black specks (2026-12-26): a storm over Silverdale, 24 by 24 pixels.
 /// Seen red (run 52062048149) with the first search: "24 holes: [(8, 1), (13, 2), (9, 3), (5, 4), (13, 6), (13, 7), (8, 8), ...".
@@ -135,22 +167,7 @@ fn a_few_looks_see_what_many_do() {
 fn a_curtain_has_no_holes() {
     let module = Evaluator::parse(&shader()).expect("it parses");
     let sky = Sky(Evaluator::new(&module));
-    // 37 degrees from the pole, looking 24 degrees up and a little west of north, as in the picture aurora_1_from_silverdale.
-    let away = 37.0_f64.to_radians();
-    let (up, north, east) = (P::new(-away.sin(), 0.0, away.cos()), P::new(away.cos(), 0.0, away.sin()), P::new(0.0, -1.0, 0.0));
-    let (high, aside, wide) = (24.0_f64.to_radians(), -0.5_f64, 0.62);
-    let level = north * aside.cos() + east * aside.sin();
-    let (ahead, right, over) = (level * high.cos() + up * high.sin(), east * aside.cos() - north * aside.sin(), up * high.cos() - level * high.sin());
-    let light: Vec<Vec<f32>> = (0..24)
-        .map(|y| {
-            (0..24)
-                .map(|x| {
-                    let (x, y) = ((336.5 + f64::from(x) - 400.0) / 450.0, (215.5 + f64::from(y) - 225.0) / 450.0);
-                    sky.light(up * (EARTH + 0.02), (ahead * wide + right * x - over * y).normalize(), (1.0 / (wide * 450.0)) as f32, [0.75, 1.05, 0.8, 30_100.0])[1]
-                })
-                .collect()
-        })
-        .collect();
+    let light = storm_over_silverdale(&sky, (336, 215), (24, 24));
     let mut holes = Vec::new();
     for y in 1..23 {
         for x in 1..23 {
@@ -202,6 +219,7 @@ fn a_curtain_has_no_teeth() {
 
 /// NO WEAVE IN A LONG CURTAIN: from 200 km up, where a line of sight runs along one for a thousand km, two pixels side by side show nearly the same.
 /// The place is one that had fine teeth in the game (2026-12-27), 24 by 12 pixels at the size it was drawn there.
+/// Seen red (run 52094513651) with every line looking where its own steps fell: "1.9 % grain".
 #[test]
 fn a_long_curtain_has_no_weave() {
     let module = Evaluator::parse(&shader()).expect("it parses");
@@ -234,6 +252,8 @@ fn a_long_curtain_has_no_weave() {
 }
 
 /// BRIGHT AND STILL GREEN: the light of a fold right beside the eye is shown in its own color, never past white, and more light never as less.
+/// Seen red (run 52094513651) with the brightest light gone all the way to white: "[0.8000001, 2.0, 1.0] is shown as [0.5506711, 0.86466473, 0.63212055]: it is
+/// nearly white".
 #[test]
 fn a_bright_curtain_keeps_its_color() {
     let module = Evaluator::parse(&shader()).expect("it parses");
@@ -253,6 +273,7 @@ fn a_bright_curtain_keeps_its_color() {
 
 /// SEEN FROM THE SHIP: beside the sunlit half of the planet the show's ring is there, and the real one is not. Low over the ground both are as bright as
 /// their own light is.
+/// Seen red (run 52094513651) without the brightness from afar: "0.000001".
 #[test]
 fn from_the_ship_the_ring_is_seen_beside_the_day() {
     let all = RegionKinds::from_ron(humanity_core::embedded_data::REGION_KINDS_RON).expect("the file reads").aurora;
@@ -270,6 +291,7 @@ fn from_the_ship_the_ring_is_seen_beside_the_day() {
 
 /// ITS MARK COMES UP WITH ITS LIGHT: what the lights' half picture says in its fourth number is added to the whole one's (present.wgsl
 /// `keeps_color` reads it there), and a smoke's, which means something else, is not.
+/// Seen red (run 52094513651) without the mark: "it hides false: green 0.375 and 0.25 in the fourth".
 #[test]
 #[cfg(feature = "native")]
 fn the_lights_bring_their_mark() {
@@ -311,7 +333,11 @@ fn the_lights_bring_their_mark() {
         enc.copy_texture_to_buffer(color.as_image_copy(), wgpu::TexelCopyBufferInfo { buffer: &back, layout: wgpu::TexelCopyBufferLayout { offset: 0, bytes_per_row: Some(256), rows_per_image: Some(8) } }, whole);
         gpu.queue.submit([enc.finish()]);
         let bytes = read(&gpu, &back);
-        let at = |k: usize| half(u16::from_le_bytes([bytes[4 * 256 + 4 * 8 + k * 2], bytes[4 * 256 + 4 * 8 + k * 2 + 1]]));
+        // (`half` knows no minus.)
+        let at = |k: usize| {
+            let bits = u16::from_le_bytes([bytes[4 * 256 + 4 * 8 + k * 2], bytes[4 * 256 + 4 * 8 + k * 2 + 1]]);
+            half(bits & 0x7fff) * if bits >> 15 == 1 { -1.0 } else { 1.0 }
+        };
         assert!((at(1) - green).abs() < 0.01 && (at(3) - fourth).abs() < 0.3, "it hides {hides}: green {} and {} in the fourth", at(1), at(3));
     }
 }
