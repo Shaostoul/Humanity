@@ -6,7 +6,7 @@
 > `grep -i <word> docs/ai/code-map.md` before searching the source. Features (what a person can do)
 > are in `docs/FEATURES.md`; pages in `docs/PAGES.md`.
 
-2697 Rust files (1,191,873 lines) under `src/` and `crates/*/src/`; 259 JavaScript files (151,563 lines) under `web/`.
+2697 Rust files (1,191,883 lines) under `src/` and `crates/*/src/`; 259 JavaScript files (151,563 lines) under `web/`.
 
 ## Folders
 
@@ -808,7 +808,7 @@
 - `map_beds.rs` (590): ROAD BEDS AND BUILDING PADS, inside the one ground formula (whole-Earth maps, the rung between 2 and 3, 2026-11-09; docs/design/whole-earth-maps.md sections 6.1 to 6.3). Main items: Road, Pad, BedTile, neighbour_tiles.
 - `map_ground.rs` (1393): THE MAP GROUND: the installed whole-Earth map packs, drawn into the one ground formula (rung 2, 2026-11-09; docs/design/whole-earth-maps.md sections 3.6, 4, 5 and 9.5). Main items: Body, PackState, BuiltMask, MapGround, RoadNear, PadNear, MapSet, PublishedForTest (+12 more).
 - `map_levels.rs` (226): The whole-Earth map's data files (rung 2, 2026-11-09): `data/maps/levels.ron` (the data levels, the lattice, the road classes and the shore band's numbers) and `data/maps/places.ron` (named places:... Main items: ShoreProfile, ShoreParams, BedClass, BedParams, PackDetail, MapLevels, PlaceGates, Place (+2 more).
-- `map_pack.rs` (964): MAP PACKS: the whole-Earth map files, one per depth-6 terrain patch (whole-Earth maps rung 2, 2026-11-09; docs/design/whole-earth-maps.md sections 3.4, 9.2 and 12). Main items: ChunkKind, LayerInfo, PackManifest, ChunkEntry, Pack, WaterRingKind, WaterRing, MapWay (+28 more).
+- `map_pack.rs` (965): MAP PACKS: the whole-Earth map files, one per depth-6 terrain patch (whole-Earth maps rung 2, 2026-11-09; docs/design/whole-earth-maps.md sections 3.4, 9.2 and 12). Main items: ChunkKind, LayerInfo, PackManifest, ChunkEntry, Pack, WaterRingKind, WaterRing, MapWay (+28 more).
 - `map_tiles.rs` (429): MAP TILES KEYED TO THE TERRAIN'S OWN QUADTREE (whole-Earth maps, rung 1, 2026-11-09; docs/design/whole-earth-maps.md sections 3 and 4.2). Main items: ClippedLine, ClippedRing, level_for_depth, ancestor_at, descendants_at, tiles_for_patch, tile_containing_dir, tile_containing (+12 more).
 - `near_tree_gate.rs` (257): WHEN the near-field tree harvest re-runs (the `[NearTree] recompute` gate in the frame loop), as one pure function so the rule can be read and tested without a planet. Main items: NearTreeRecompute, HarvestInputs, near_tree_recompute_reason, NEAR_TREE_REHARVEST_M, NEAR_TREE_CHANGE_MIN_INTERVAL_S.
 - `near_trees.rs` (2179): NEAR-FIELD TREE HARVEST: enumerating the planet-fixed vegetation stream into concrete 3D tree instances standing on the drawn ground. Main items: NearTree, ModelCoverage, NearTreeCounts, TreeSlot, TreeDraw, NearTreeDrawPlan, tree_density_clamped, trees_in_cell (+15 more).
@@ -836,8 +836,8 @@
 - `coast.rs` (196): The sea, closed tile by tile (whole-Earth maps rung 2; docs/design/whole-earth-maps.md 3.5). Main items: Piece, FlaggedRing, CoastSeg, border_t, reverse_ring, close_sea, water_side.
 - `gedtm.rs` (229): GEDTM30 v1.2's land heights, read from the window fetched onto the operator's data drive (whole-Earth maps rung 2; `E:\HumanityOS\maps-src\gedtm30-v1.2-washington`, 112 of the global file's own 204... Main items: Px, Gedtm, decode_tile, WASHINGTON_WINDOW.
 - `geotiff.rs` (345): A small tiled GeoTIFF reader, our own (whole-Earth maps rung 2): exactly what ESA WorldCover 2021 (8-bit classes, 1024-pixel tiles, deflate, a palette) and NOAA ETOPO 2022 (32-bit floats, 256-pixel... Main items: GeoTiff, TileCache.
-- `mod.rs` (1215): THE MAP PACK BUILDER (whole-Earth maps rung 2, 2026-11-09; docs/design/whole-earth-maps.md section 8.2): our own Rust tool, no Planetiler and no GDAL, that turns the sources on the operator's data... Main items: Sources, Box2, PackStats, Area, Builder, bbox_of, layers, notices (+4 more).
-- `osm.rs` (522): The OpenStreetMap features a map pack carries, pulled out of a PBF extract (whole-Earth maps rung 2): the coastline stitched into chains, water areas (closed ways and multipolygons) as rings, roads... Main items: Chain, AreaKind, WaterArea, Road, Building, Water, Features, Extract (+4 more).
+- `mod.rs` (1218): THE MAP PACK BUILDER (whole-Earth maps rung 2, 2026-11-09; docs/design/whole-earth-maps.md section 8.2): our own Rust tool, no Planetiler and no GDAL, that turns the sources on the operator's data... Main items: Sources, Box2, PackStats, Area, Builder, bbox_of, layers, notices (+4 more).
+- `osm.rs` (528): The OpenStreetMap features a map pack carries, pulled out of a PBF extract (whole-Earth maps rung 2): the coastline stitched into chains, water areas (closed ways and multipolygons) as rings, roads... Main items: Chain, AreaKind, WaterArea, Road, Building, Water, Features, Extract (+4 more).
 - `pbf.rs` (464): An OpenStreetMap PBF reader, our own (whole-Earth maps rung 2; no crate): the file format of <https://wiki.openstreetmap.org/wiki/PBF_Format>, read straight from its protobuf wire format. Main items: Field, Fields, Blob, BlobIter, RawBlob, Node, Way, Member (+10 more).
 
 ## src/

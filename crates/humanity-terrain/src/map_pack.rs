@@ -259,6 +259,7 @@ impl Pack {
     /// refuses the whole pack.
     fn index(store: Store, len: u64) -> Result<Self, String> {
         let head = store.read(0, 12).map_err(|_| "not a map pack (no HOSMPAK1 magic)")?.into_owned();
+        // text-cut-ok: the file's first bytes, not text.
         if head[0..8] != PACK_MAGIC[..] {
             return Err("not a map pack (no HOSMPAK1 magic)".into());
         }
