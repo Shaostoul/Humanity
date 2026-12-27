@@ -23,7 +23,6 @@ fn big_leaves_the_shader_reads_and_counts_as_this_file_does() {
         format!("const LINES: u32 = {LINES}u;"),
         format!("const ACROSS: u32 = {ACROSS}u;"),
         format!("const CROWNS: u32 = {CROWNS}u;"),
-        format!("const ROWS_BUNCH: f32 = {};", humanity_ship::leaves_and_armor::ROWS_BUNCH),
         format!("const SLEEVE: u32 = {SLEEVE}u;"),
         format!("lines: array<Line, {ALL_LINES}>"),
         "colors: array<vec4<f32>, 4>".into(),
@@ -239,6 +238,17 @@ fn snapshot_one_petal() {
     assert!(poor.is_empty(), "the number is hard to read in {poor:?}: 4.5 to 1 at least (WCAG 2.2, 1.4.3)");
 }
 
+/// A place in the middle of a stroke of a figure 1.9 tall, from its middle.
+fn on_a_stroke(figure: usize) -> (f64, f64) {
+    match figure {
+        1 => (0.05, 0.0),
+        2 => (0.0, -0.95),
+        3 => (0.48, -0.45),
+        8 => (0.0, 0.06),
+        _ => panic!("no place is written down for the figure {figure}"),
+    }
+}
+
 /// Draws one petal and tells in which pictures its number is hard to read, and how hard.
 fn petal_pictures(parts: &LeavesAndArmor, petal: (usize, usize), name: &str) -> Vec<(String, f64)> {
     // As far off as fits the leaf: the first picture was made for the medium one.
@@ -290,11 +300,17 @@ fn petal_pictures(parts: &LeavesAndArmor, petal: (usize, usize), name: &str) -> 
         }
         sum
     };
+    let number_is = petal.0 * parts.flower.leaves as usize + petal.1 + 1;
     let mut poor = Vec::new();
     for view in 0..5 {
-        // On the 1 and where the 8 crosses itself; between them, and to the right of the 8.
-        let (ink, round) = ([bright(view, -0.246, 0.0), bright(view, 0.267, 0.009)], [bright(view, -0.04, 0.0), bright(view, 0.655, 0.0)]);
-        let contrast = (ink[0].min(ink[1]) + 0.05) / (round[0].max(round[1]) + 0.05);
+        // On a stroke of each of its two figures (leaf_wing.wgsl `figure`, and where `number_edge` puts them); and in the window on all
+        // four sides of the number.
+        let ink = [(-0.62, number_is / 10), (0.62, number_is % 10)].map(|(middle, figure)| {
+            let (right, high) = on_a_stroke(figure);
+            bright(view, (middle + right) / 2.32, high / 2.32)
+        });
+        let round = [(-0.66, 0.0), (0.66, 0.0), (0.0, -0.62), (0.0, 0.62)].map(|(right, high)| bright(view, right, high));
+        let contrast = (ink[0].min(ink[1]) + 0.05) / (round.iter().fold(0.0_f64, |a, b| a.max(*b)) + 0.05);
         println!("{name}, picture {}: the number {ink:.3?}, round it {round:.3?}, contrast {contrast:.1} to 1", view + 1);
         if contrast < 4.5 {
             poor.push((format!("{name}, picture {}", view + 1), contrast));

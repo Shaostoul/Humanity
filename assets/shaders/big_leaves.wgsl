@@ -27,8 +27,6 @@ const CROWNS: u32 = 3u;
 const SLEEVE: u32 = 5u;
 // The pieces across a leaf, half on each side of its keel.
 const ACROSS: u32 = 24u;
-// LOCKSTEP with flower.rs `ROWS_BUNCH`: the lines stand at this power of their share of the length.
-const ROWS_BUNCH: f32 = 0.95;
 
 struct Line {
     // Aft and out, metres, and the sine and cosine of how it leans: now, and in the last picture.
@@ -388,9 +386,10 @@ fn film_of(s: Seen) -> Film {
     let strips = covers(from_mark(s.on.y, strip / covered), 0.5 * strip, foot_across);
     let cells = s.on.w * mix(covered, strips, 1.0 - smoothstep(0.02, 0.12, foot_across));
 
-    // The keel stands behind its middle, and at the foot it is all stem.
+    // The keel stands behind its middle, but goes round the number's window in its golden ring; and at the foot it is all stem.
     let stem = 1.0 - smoothstep(60.0, 260.0, 2.0 * half);
-    let keel = covers(d / layers, 16.0 + 20.0 * (1.0 - clamp(own / c.glows.w, 0.0, 1.0)), foot_real);
+    let behind = covers(d / layers, 16.0 + 20.0 * (1.0 - clamp(own / c.glows.w, 0.0, 1.0)), foot_real);
+    let keel = select(behind, 0.0, length(vec2<f32>(s.on.y, (own - c.colors[0].w) * 0.86)) < 0.95 * c.colors[1].w);
     let open = (1.0 - 0.75 * tape) * (1.0 - 0.8 * keel) * clear * (1.0 - stem);
     return Film(open, cells, across, lengthwise, layers, bulge, keel, stem, foot, foot_across);
 }
@@ -508,6 +507,11 @@ fn fs_leaf(s: Seen) -> FragOut {
 
 @fragment
 fn fs_keel(s: Seen) -> FragOut {
+    // At the number's window the golden ring carries what the keel does.
+    let number = leaves.crowns[s.which.x];
+    if (abs(s.on.w - number.colors[0].w) * 0.86 < 0.97 * number.colors[1].w) {
+        discard;
+    }
     let wide = max(s.on.z, 0.5);
     let bays = s.on.x;
     // One bay is as long as the keel is deep.

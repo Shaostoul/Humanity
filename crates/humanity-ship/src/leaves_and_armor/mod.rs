@@ -30,7 +30,7 @@ mod still_ring;
 mod tests;
 
 pub use armor::{ArmorLotus, PetalLine, PetalRow};
-pub use flower::{Crown, Flower, Position, Row, Stands, ROWS_BUNCH};
+pub use flower::{Crown, Flower, Position, Row, Stands};
 pub use lamps::{Edge, Hangs, Lamp, LampKind, OutsideLamps, ShipEdges};
 pub use letters::Letters;
 pub use look::{Color, HullLook, OutsideLook};

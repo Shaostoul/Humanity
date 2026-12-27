@@ -158,9 +158,14 @@ fn wing_of(s: Seen, film: Film, right: vec2<f32>, up: vec2<f32>) -> Wing {
     }
 
     // THE LIGHTS in the margin: small round windows of the leaf's brightest color, each with rays of its own.
-    let bead = vec2<f32>(ax - 0.885 * half, (fract(own / margin.y) - 0.5) * margin.y);
+    // As large on every leaf, so on a narrow one they stand farther in, clear of the dark line along the edge; and none half behind the
+    // number's window.
+    let bead_in = max(0.115 * half, margin.z + 3.6 * panes.w);
+    let bead_at = (floor(own / margin.y) + 0.5) * margin.y;
+    let bead = vec2<f32>(ax - half + bead_in, own - bead_at);
     let bead_r = length(bead) / margin.z;
-    if (bead_r < 1.3 && y > 0.07 && y < 0.90) {
+    let clear_of_it = length(vec2<f32>(half - bead_in, (bead_at + c.out.z - c.colors[0].w) * 0.86)) > 1.085 * c.colors[1].w + margin.z + panes.w;
+    if (bead_r < 1.3 && y > 0.07 && y < 0.90 && half > 2.4 * bead_in && clear_of_it) {
         let share = within((bead_r - 1.0) * margin.z, foot);
         let b = max(1.0 - bead_r * bead_r, 0.0);
         w.color = mix(w.color, c.colors[3].rgb, share);
