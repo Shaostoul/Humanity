@@ -2562,7 +2562,7 @@ pub async fn handle_game_join(
     // (game_interest.rs).
     world.moves_on_join(player_id, super::move_check::JoinKind::of(is_rejoin, held_for_grace, seat_was, conn_id));
     world.shown_now(player_id);
-    let movers = world.movers_in_view(player_id);
+    let movers = world.movers_to_welcome(player_id);
     let snapshot = world.snapshot_for(player_id, &movers);
     let game_time = world.game_time;
     let ship = serde_json::json!({ "id": world.ship_plots.ship_id, "hash": world.ship_plots.ship_hash });

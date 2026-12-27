@@ -1938,6 +1938,9 @@ async fn ws_handler(
       // The library keeps a buffer of this size for each connection and clears all of it before every read. At its own 128 KB
       // that was a third of what receiving cost, and 128 MB for a thousand people (2026-12-26). It grows for a longer message.
       .read_buffer_size(4_096)
+      // What is sent at once is written in pieces of this size. The library keeps the largest piece's room for as long as the
+      // connection lasts, which with its own 128 KB, and with one long message, was two thirds of a crowd's memory.
+      .write_buffer_size(16_384)
       .on_upgrade(move |socket| handle_socket(socket, state.0, client_ip, arrival))
       .into_response()
 }

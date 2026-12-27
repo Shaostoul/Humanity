@@ -1187,7 +1187,10 @@ everybody's message under it. Two or three of the four cores had nothing to do.
 4. *What a person is sent goes to their own connection* on a line of its own, beside their mailbox (section 20). When their
    line has no room they are not looked at until it has, and are then sent what is true at that moment, so nothing is lost
    and nothing old is sent.
-5. *Whatever else happens in the world* (the crew, building, trading, joining and leaving) still takes the world's lock, but not one
+5. *A welcome lists the 64 nearest people and crew*, and the next beat brings everybody else in view, in messages that are made once
+   for all who see them (`game_interest.rs` `movers_to_welcome`). With everybody in it a welcome was 740 KB for each of 2,000 people,
+   made while the world stood still.
+6. *Whatever else happens in the world* (the crew, building, trading, joining and leaving) still takes the world's lock, but not one
    step and not one beat waits for it.
 
 **Order and fairness** are as they were: nobody is skipped, whoever has the longest to go is not put behind, and nothing about
@@ -1387,6 +1390,10 @@ and out to the relay. `scripts/nginx/room.sh` sets both of its numbers (connecti
 Whoever was not let in was told that there is no room for newcomers; known members still had theirs, a fifth of all places. A server where
 people only chat could take twice as many. It does not count on that: the same people can walk into the shared world a minute later.
 
+**What a person takes was three times as much until that day:** 2,256 MB for 2,000 people walking in one square, 942 MB since. A profile of
+the memory (jemalloc's, run 52062358277) named one cause for two thirds of it. The WebSocket library writes what it sends into a buffer of the
+connection's own, which grows to its longest message and keeps that size until the connection ends, and the longest was the welcome
+(section 21, point 5). Now welcomes are short, and what is sent at once is written in pieces of 16 KB.
 
 **Held by** `connections::tests`, `memory::tests` (humanity-core), `the_owners_number_wins_over_the_one_found`, `less_room_puts_nobody_out`,
 `the_owner_fixes_the_most_connections` and `scripts/tests/nginx-room.test.js`, each seen red once with its own fault.

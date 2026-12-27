@@ -22,7 +22,7 @@
 //! walk up it (`on_the_shipped_ship_neighbours_see_each_other_and_the_far_end_is_out_of_view`).
 //!
 //! WHO WORKS IT OUT (2026-12-26). The crowd's beats, for each person anew thirty times a second and apart from the world's
-//! lock (crowd/beat.rs): who came into their view is sent to them whole (`game_in_view`, as in the welcome), because
+//! lock (crowd/beat.rs): who came into their view is sent to them whole (`game_in_view`, as a welcome lists the nearest), because
 //! nothing about them reached that person while they were away; whoever goes out of view is taken off their screen
 //! (`game_out_of_view`), or would stand frozen where they were last seen. Until then every step looked at everybody in the
 //! world, under the one lock (docs/design/flood-defense.md section 21).
@@ -47,6 +47,8 @@ use std::time::Duration;
 
 /// Nobody is told again more often: whoever says they draw nobody is sent everybody in their view.
 const AGAIN_AFTER: Duration = Duration::from_secs(4);
+/// So many of the people and crew in view a welcome lists, the nearest; the next beat brings the others.
+const TO_WELCOME: usize = 64;
 /// The most numbers read of one `game_view_again`.
 const DRAWN_MOST: usize = 4_000;
 
@@ -100,22 +102,24 @@ impl GameEntity {
 }
 
 impl GameWorld {
-    /// The people and crew `viewer` has in view, as far as a welcome goes: whoever is near enough to come into it, and whoever
-    /// they saw already and is not out of it.
-    pub fn movers_in_view(&self, viewer: u64) -> Vec<u64> {
+    /// The people and crew that `viewer`'s welcome lists: the nearest of those near enough to come into view, and whoever they
+    /// saw already and is not out of it, since no beat brings those. The others come with the next beat, thirty times a second,
+    /// in messages that are made once for all who see them. A welcome with everybody in it was 740 KB each in a crowd of 2,000,
+    /// made while the world stood still, and every connection kept room for it as long as it lasted (2026-12-26).
+    pub fn movers_to_welcome(&self, viewer: u64) -> Vec<u64> {
         let (Some(me), rules) = (self.entities.get(&viewer), &self.rules.delivery) else { return Vec::new() };
         let saw: HashSet<u64> = self.walkers.get(&viewer).map(|w| w.sees().into_iter().collect()).unwrap_or_default();
         let at = Vec3::from(me.position);
-        let near = |id: &u64, e: &GameEntity| {
-            let reach = if saw.contains(id) { rules.out_of_view_m } else { rules.in_view_m };
-            humanity_core::round_the_ring::apart(at, Vec3::from(e.position), self.round_m).length() <= reach
-        };
         let movers = self.entities.iter().filter(|(id, e)| **id != viewer && (e.entity_type == "player" || is_crew(e)));
-        movers.filter(|(id, e)| near(id, e)).map(|(id, _)| *id).collect()
+        let away = |e: &GameEntity| humanity_core::round_the_ring::apart(at, Vec3::from(e.position), self.round_m).length();
+        let (mut near, further): (Vec<(f32, u64)>, Vec<_>) = movers.map(|(id, e)| (away(e), *id)).partition(|(away, _)| *away <= rules.in_view_m);
+        near.sort_unstable_by(|a, b| a.0.total_cmp(&b.0));
+        near.truncate(TO_WELCOME);
+        near.into_iter().chain(further.into_iter().filter(|(away, id)| *away <= rules.out_of_view_m && saw.contains(id))).map(|(_, id)| id).collect()
     }
 
     /// The welcome's world snapshot for player `viewer`: every entity but the movers (players and
-    /// crew) that are not among `movers`, those in their view; themselves always, with their own plot, and every other
+    /// crew) that are not among `movers`; themselves always, with their own plot, and every other
     /// player without theirs (`components_seen_by_others`).
     pub fn snapshot_for(&self, viewer: u64, movers: &[u64]) -> Vec<EntitySnapshot> {
         let movers: HashSet<u64> = movers.iter().copied().collect();
@@ -295,7 +299,7 @@ mod tests {
         let last = world.ship_plots.plots.iter().rev().find(|p| humanity_ship::ring_plots::shared_cell_plot(&p.id).is_none()).expect("the ship has homes").id.clone();
         let far_door = humanity_ship::ship_structure::ShipStructure::load_and_assemble_shipped(&data, Some(&last)).unwrap().home_spawn_world().unwrap();
         let p = world.spawn_player("e11e00cc", far_door.to_array());
-        let snap = world.snapshot_for(p, &world.movers_in_view(p));
+        let snap = world.snapshot_for(p, &world.movers_to_welcome(p));
         let mut eyes = Eyes::of(&world, p);
         let crew_in = |snap: &[EntitySnapshot]| snap.iter().filter(|s| s.components.get("chore_agent").is_some()).count();
         assert_eq!(crew_in(&snap), 0, "no crew member in the far player's welcome");
@@ -306,7 +310,7 @@ mod tests {
         let msgs = eyes.heard();
         let crew = msgs.iter().filter(|m| m["type"] == "game_in_view" && m["entity"]["components"].get("dialog").is_some()).count();
         assert!(crew >= 5, "the crew came into view in the Commons: {crew}");
-        assert!(crew_in(&world.snapshot_for(p, &world.movers_in_view(p))) >= 5);
+        assert!(crew_in(&world.snapshot_for(p, &world.movers_to_welcome(p))) >= 5);
     }
 
     /// A CREW MEMBER'S WALK IS ONE MESSAGE (2026-12-23, docs/design/flood-defense.md section 16): where they set off to
@@ -345,7 +349,7 @@ mod tests {
         for _ in 0..20 * 600 {
             let on_the_way = world.entities.iter().find(|(_, e)| e.components["chore"]["state"] == "traveling").map(|(id, _)| *id);
             if let Some(id) = on_the_way {
-                let snap = world.snapshot_for(p, &world.movers_in_view(p)).into_iter().find(|s| s.entity_id == id);
+                let snap = world.snapshot_for(p, &world.movers_to_welcome(p)).into_iter().find(|s| s.entity_id == id);
                 if let Some(s) = snap {
                     assert!(s.components["chore"]["target"].is_array() && s.components["chore"]["speed"].is_number(), "{:?}", s.components["chore"]);
                     return;
@@ -423,7 +427,7 @@ mod tests {
         let _eyes = [a, b].map(|id| Eyes::of(&world, id));
         beat(&world);
         assert!(!sees(&world, a, b) && !sees(&world, b, a), "{far:.0} m apart, out of view");
-        assert!(world.snapshot_for(a, &world.movers_in_view(a)).iter().all(|s| s.entity_id != b), "nor in each other's welcome");
+        assert!(world.snapshot_for(a, &world.movers_to_welcome(a)).iter().all(|s| s.entity_id != b), "nor in each other's welcome");
         world.despawn_player("e11e00dd");
         world.despawn_player("e11e00ee");
 
@@ -490,7 +494,7 @@ mod tests {
         }
         world.shown_now(b);
         let says_where = |c: &serde_json::Value| c.get("home_plot").is_some_and(|p| !p.is_null()) || c.get("current_quest").and_then(|q| q.get("home_plot")).is_some_and(|p| !p.is_null());
-        let snap = world.snapshot_for(a, &world.movers_in_view(a));
+        let snap = world.snapshot_for(a, &world.movers_to_welcome(a));
         let theirs = snap.iter().find(|s| s.entity_id == b).expect("b is in a's welcome");
         assert!(!says_where(&theirs.components), "a's welcome says where b lives: {}", theirs.components);
         let own = snap.iter().find(|s| s.entity_id == a).expect("a is in their own welcome");
@@ -522,7 +526,7 @@ mod tests {
         };
         let card = world.walkers[&b].now().card.clone();
         assert_eq!(fields(&card.components), ["appearance", "name", "who"], "b's game_in_view carries more than the name, look and who: {}", card.components);
-        let snap = world.snapshot_for(a, &world.movers_in_view(a));
+        let snap = world.snapshot_for(a, &world.movers_to_welcome(a));
         let theirs = snap.iter().find(|s| s.entity_id == b).expect("b is in a's welcome");
         assert_eq!(fields(&theirs.components), ["appearance", "name", "who"], "nor does a's welcome: {}", theirs.components);
         let own = snap.iter().find(|s| s.entity_id == a).expect("a is in their own welcome");

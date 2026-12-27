@@ -1109,7 +1109,7 @@ impl System for NetSyncSystem {
             match msg {
                 NetMessage::Welcome { player_id, .. } => {
                     self.local_player_id = Some(player_id);
-                    // A welcome lists everyone in view afresh.
+                    // A welcome and the beat after it bring everyone in view afresh.
                     self.gone.clear();
                     log::info!("Connected as player {}", player_id);
                     // The relay broadcasts our own join + position back to us; if a remote-player

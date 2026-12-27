@@ -3377,9 +3377,9 @@ pub async fn handle_connection(socket: WebSocket, state: Arc<RelayState>, client
                     let mut open = true;
                     for frame in told.frames {
                         state_for_broadcast.traffic.sent_of_the_world(frame_len(&frame));
-                        open = open && ws_tx.send(frame).await.is_ok();
+                        open = open && ws_tx.feed(frame).await.is_ok();
                     }
-                    if !open { break; }
+                    if !open || ws_tx.flush().await.is_err() { break; }
                     state_for_broadcast.game_world.crowd.times.since("a beat, until its socket has it", told.made);
                     continue;
                 }

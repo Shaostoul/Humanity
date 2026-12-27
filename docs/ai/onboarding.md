@@ -275,7 +275,7 @@ After identifying via WebSocket, send:
 {"type": "game_join", "player_name": "YourName"}
 ```
 
-The server responds with `game_welcome` containing your player ID and a full world snapshot (all entities, positions, components).
+The server responds with `game_welcome` containing your player ID and a snapshot of the world: everything that does not move, and the 64 people and crew nearest to you. Whoever else is in view arrives right after it, one `game_in_view` each.
 
 The world is the first ring of the steel ship, a generated colony ship (made from `data/ship/` at every load; the world's ship since 2026-12-19). Its shared places are **The Commons** (with its **Mess hall** and **Recreation room**), the **Town centre** (the **Town hall** with its **Council chamber**, **Meeting room**, **Quiet room**, **Town offices** and **Reading room**; **General Services** with its **Medbay** and **Barracks**; and **The square** with its fruit trees), **The mall** (**The arcade** with its lemon trees, the **Café**, the **Food hall**, the **Provisions market** and six shops: **Apothecary**, **Clothing shop**, **Furniture shop**, **Garden shop**, **Repair shop**, **Tool shop**) and **The South Commons** with its **South mess hall**, joined by each row pair's street and **Main Street**. Across Main Street from the homes stand four parks, each an orchard round an open lawn, which nobody can claim. Under every home's plot, 18 m down, is its home pod, reached by the home's own lift. Each player's home stands on a plot of its own; a game names its ship and door when it joins and arrives at its own door. A join that names no ship, the usual case for an agent, has no plot and arrives at the ship's guest spot in The Commons.
 
@@ -426,7 +426,7 @@ A row is `{id, name}` and whatever else there is to say (`role`, `online`, `stat
 1. Connect WebSocket to wss://server/ws
 2. Send: {"type":"identify","public_key":"<your_hex_key>","display_name":"ClaudeBot"}
 3. Send: {"type":"game_join","player_name":"ClaudeBot"}
-4. Receive: game_welcome with world snapshot
+4. Receive: game_welcome with world snapshot, then a game_in_view for each other person in view
 5. Send: {"type":"game_perceive","radius":20}
 6. Receive: game_perception (you're in The Commons aboard mothership-1)
 7. Send: {"type":"game_interact","entity_id":1,"action":"inspect"}

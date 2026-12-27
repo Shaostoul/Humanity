@@ -12481,3 +12481,15 @@ on red, green and blue (`renderer/eye_white.rs`), and what is far brighter than 
   `aside`), and what is looked up all the time is read beside whoever writes (`Storage::look_up`). Nothing is written down less safely.
 - **Held by**: `relay::storage::conn_lock::tests`, `whoever_waits_for_the_database_holds_nobody_up` and
   `what_is_looked_up_all_the_time_waits_for_no_writer`.
+
+## BUG-811: somebody in a crowd took three times the server's memory they need (FIXED 2026-12-26, found 2026-12-26)
+
+- **Found**: while the server learned to work out how many people it has room for: 2,000 people walking in one square took 2,256 MB of
+  its memory, most of it only after everybody was in.
+- **Cause**: a connection sends out of a buffer that grows to the longest message it ever had and keeps that size. The longest was the
+  welcome to the shared world, which listed everybody in view: 740 KB each with 2,000 people, made while the world stood still.
+- **Fix**: a welcome lists the 64 nearest, and the next beat, a thirtieth of a second later, brings the others in messages that are made
+  once for all who see them (`src/relay/handlers/game_interest.rs`, `movers_to_welcome`). What is sent at once is written in pieces of
+  16 KB. The same crowd takes 942 MB, and joining takes a fifth of the time it did (5 ms, was 21).
+- **Held by**: `a_welcome_lists_the_nearest_and_the_next_beat_the_others`; the memory by the load test (docs/design/flood-defense.md,
+  section 24).

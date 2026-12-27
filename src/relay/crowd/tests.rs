@@ -40,7 +40,7 @@ impl Eyes {
         world.crowd.follow(world);
         let (lines, hears) = lines();
         world.shown_now(id);
-        world.crowd.comes(&world.walkers[&id], lines.renewed(), &world.movers_in_view(id));
+        world.crowd.comes(&world.walkers[&id], lines.renewed(), &world.movers_to_welcome(id));
         Eyes { id, hears }
     }
 
@@ -553,13 +553,32 @@ fn a_late_beat_of_the_stretch_they_came_from_takes_nothing_back() {
     assert_eq!(bobs.heard(), [look(2)]);
 }
 
+/// A WELCOME STAYS SHORT HOWEVER MANY ARE THERE: it lists the nearest, and the first beat brings everybody else in view, each
+/// once. Seen red 2026-12-26 with all of them in it: 500 where 64 were expected.
+#[test]
+fn a_welcome_lists_the_nearest_and_the_next_beat_the_others() {
+    let mut world = GameWorld::new();
+    let ids: Vec<u64> = (0..500).map(|n| world.spawn_player(&format!("p{n}"), [60.0 + n as f32 / 5.0, 1.7, 60.0])).collect();
+    ids.iter().for_each(|id| world.shown_now(*id));
+    let _others: Vec<Eyes> = ids.iter().map(|id| Eyes::of(&world, *id)).collect();
+    beat(&world);
+    let ann = world.spawn_player("ann", [60.0, 1.7, 60.0]);
+    let listed: BTreeSet<u64> = world.movers_to_welcome(ann).into_iter().collect();
+    assert_eq!(listed, ids[..64].iter().copied().collect(), "the nearest");
+    assert_eq!(world.snapshot_for(ann, &world.movers_to_welcome(ann)).iter().filter(|e| e.entity_type == "player").count(), 65, "and herself");
+    let mut anns = Eyes::of(&world, ann);
+    let (came, gone) = came_and_went(&anns.told(&world));
+    assert_eq!((came, gone), (ids[64..].iter().copied().collect(), BTreeSet::new()));
+    assert!(came_and_went(&anns.told(&world)).0.is_empty(), "once");
+}
+
 /// WHOEVER JOINS AGAIN ON THE SAME CONNECTION hears nothing that was worked out before their new welcome.
 #[test]
 fn a_new_welcome_ends_what_waited_before_it() {
     let mut world = GameWorld::new();
     let ann = world.spawn_player("aa", [60.0, 1.7, 60.0]);
     let (lines, mut hears) = lines();
-    let joins = |world: &GameWorld| world.crowd.comes(&world.walkers[&ann], lines.renewed(), &world.movers_in_view(ann));
+    let joins = |world: &GameWorld| world.crowd.comes(&world.walkers[&ann], lines.renewed(), &world.movers_to_welcome(ann));
     joins(&world);
     let bob = world.spawn_player("bb", [62.0, 1.7, 60.0]);
     let _bobs = Eyes::of(&world, bob);
