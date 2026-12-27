@@ -4199,23 +4199,28 @@ A town is one file, `data/towns/<town>.ron`: what it lies in, the planet's own t
 belongs to one town only), and where its town hall stands. The hall of the nearest town stands on the planet's ground,
 on a lot held level, with walls that stop you, a floor and a deck you stand on, and the town's map in its floor:
 triangles, water, islands and streets from the map packs. The first is Silverdale's, on its waterfront park
-(`data/towns/halls/shore_hall.ron`, written as the homes are). Not built yet: doors, lamps, furniture, shelter from the
-rain, native plants. Code: `crates/humanity-terrain/src/towns.rs`, `town_map.rs`; `src/engine/town_halls.rs`. Design:
-`docs/design/towns-on-earth.md`.
+(`data/towns/halls/shore_hall.ron`, written as the homes are). Bars of light hang under its ceiling and lanterns burn at its
+doors; its green has paths and beds of the shore's own low plants, by a file of their own (`shore_hall_grounds.ron`). Not
+built yet: doors, furniture, shelter from the rain, the town's map on the Places page. Code:
+`crates/humanity-terrain/src/towns.rs`, `town_map.rs`, `grounds.rs`, `shrubs.rs`; `src/engine/town_halls.rs`,
+`hall_lamps.rs`. Design: `docs/design/towns-on-earth.md`.
 
 ### Houses from the Map's Footprints (2026-12-26, first step of whole-Earth maps rung 8)
-Every map building under 12 m high is a house instead of a white box: a gabled or hipped shingle roof on each wing, siding in
-one of eight colours, windows by storey, a front door, often a garage door, and a third of its windows lit at night. Large
-ones (shops, schools) have flat roofs and colours of their own, small ones are sheds. The looks come only from the outline, the
+Every map building under 12 m high is a house instead of a white box: a gabled or hipped shingle roof on each wing, siding,
+windows by storey, a front door, often a garage door, and windows lit at night in several warm lights, some homes dark. A row
+of homes is one roof in as many lengths. Large ones (shops, schools) have flat roofs and colours of their own, small ones are
+sheds. Near you they get porches, gutters, corner boards, drives, walks, beds and fences, and close to you downpipes, sills,
+vents and shrubs. Near you a street has curbs, painted lines, whole footpaths with bars where they cross, and lamps that light it. The looks come only from the outline, the
 size and chance, never from a picture of a real house. How a region's houses look is a file you can edit while the game runs:
-`data/buildings/pacific_northwest.ron`. Not looked at in the game yet. Code: `crates/humanity-terrain/src/houses.rs`,
-`house_mesh.rs`; `src/engine/map_houses.rs`. Design: `docs/design/whole-earth-maps.md`, "Rung 8 in detail".
+`data/buildings/pacific_northwest.ron`. Looked at from above and from the hall on 27 December, before the layers near you and
+the streets were made; those are not looked at yet. Code: `crates/humanity-terrain/src/houses.rs`, `house_details.rs`,
+`house_roofs.rs`, `house_yards.rs`, `street_details.rs`, `house_mesh.rs`; `src/engine/map_houses.rs`. Design: `docs/design/whole-earth-maps.md`, "Rung 8 in detail".
 
 ### Landmarks on Earth: the Hood Canal Bridge (2026-12-26, first rung)
 A landmark is one file in `data/landmarks` with a place on Earth, built by us from published numbers, and it stands in place of
 what the map draws there. First a kit for bridges: a road on piers, on trusses and on pontoons, following the bend of the water,
-with barriers and painted lines. The first is the Hood Canal Bridge, 2.4 km long. Not looked at in the game yet; you cannot stand
-on its road yet. Code: `crates/humanity-terrain/src/landmarks.rs`, `src/engine/landmarks.rs`. Design: `docs/design/landmarks.md`.
+with barriers, painted lines, a railing and joints. The first is the Hood Canal Bridge, 2.4 km long, looked at on 27 December
+before its concrete was made gray. You cannot stand on its road yet. Code: `crates/humanity-terrain/src/landmarks.rs`, `src/engine/landmarks.rs`. Design: `docs/design/landmarks.md`.
 
 ### Map Packs Fetched When the Maps Page Needs Them (2026-12-09)
 The phone app's APK comes without the two map packs (82.6 MB of the v0.1589.0 APK's 189.1 MB; the

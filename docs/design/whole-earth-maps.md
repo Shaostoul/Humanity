@@ -758,17 +758,35 @@ when the map gives no height, which is nearly always.
   straight skeleton stays the plan for those.
 - **By size:** under 35 m² a shed, to 450 m² a home, larger a shop or a school with a flat roof and its own colours. From 12 m
   high it stays the plain block it was.
-- **Two layers.** FAR: walls, roofs and up to two lit windows a home, part of the district and drawn as far as it is (25 km).
-  NEAR: the other windows, frames, doors and the edges of the roofs, within 600 m. Near only adds to far, so no house
+- **Three layers (2026-12-27).** FAR: walls, roofs and up to two lit windows a home, part of the district and drawn as far as it
+  is (25 km). NEAR, within 600 m: the other windows, frames, doors, the edges of the roofs, gutters, corner boards, the concrete
+  foot, chimneys or solar panels, porches with their lamps, drives, walks, beds and fences or hedges. CLOSE, within 170 m:
+  downpipes, sills, window bars, vents, door knobs, the lines of a garage door, and shrubs. A layer only adds to the one before, so no house
   changes shape as you walk up.
-- **Lit windows** come on as the sun goes down where you are: a third of them, dealt by chance.
+- **A row of houses is one roof.** A long outline of homes side by side gets its roof cut into as many lengths as there are homes,
+  each with its own door, not one endless ridge.
+- **Lit windows** come on as the sun goes down where you are. They have several warm lights of different strength, one home in a
+  few is dark, and how many windows a home lights is dealt too.
+- **The front looks at the street.** What the map knows of streets near a house decides its front, its drive and its walk.
 
 **Cost.** Counted from the packs, before any look in the game: far, about 11 MB for Silverdale's district (4,724 buildings, 6.5 MB as
 boxes) and 230 MB for north Seattle's (101,275 buildings, 170 MB as boxes); near, about 7.5 KB a home: 3 MB round
 Silverdale's hall, some 20 MB in the densest streets of Seattle. The time per frame is not measured yet.
 
-**Next:** a look from above and from the street, by day and by night, with the frame time; then chimneys, porches and steps; a
-second region's file; the inside of a home someone walks into (one generator with the ship's homes, above).
+**Streets (2026-12-27).** `street_details.rs` makes what a street has near you, in the near layer, from the same lines and widths as
+the flat ribbon under it and by the `streets` numbers of the region's file:
+
+- Curbs on both edges, open where another street comes in, low where a drive or a path does.
+- Lines on the larger streets: double yellow in the middle, white at the edges. They break where another street crosses.
+- Footpaths as whole slabs of calm gray that stand 6 cm out of the ground, and white bars where one crosses a street.
+- Lamps every 38 m or so, on one side and then the other, only where a building is within 40 m. Near you the nearest 48 light the
+  street; farther off you see them burn.
+
+Seen from above the ground is drawn in larger triangles than its beds, and it came through the ribbons in tatters. Streets, and
+all that lies on them, are now lifted 4 mm for each metre you are over the ground, from 3 m up and 1.2 m at most: too little to see
+from there, and nothing at all for one who stands on them.
+
+**Next:** a look from above and from the street, by day and by night, with the frame time; a second region's file; the inside of a home someone walks into (one generator with the ship's homes, above).
 
 ### Rung 1 in detail: the yardstick and the credit
 

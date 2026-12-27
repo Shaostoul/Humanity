@@ -50,9 +50,11 @@ const PANE: ([f32; 4], f32, f32, f32) = ([0.055, 0.075, 0.095, 1.0], 0.0, 0.12, 
 /// How near you a street lamp lights its street, and how many of them do, the nearest: past that you see it burn, no more.
 const LAMPS_M: f32 = 260.0;
 const LAMPS_MOST: usize = 48;
-/// How far the streets and what lies on them are lifted for each metre you are over the ground, from how high, and at most:
-/// seen from higher up the ground is drawn in larger triangles, which came through them in tatters.
-const LIFT: (f64, f64, f64) = (0.004, 3.0, 1.2);
+/// SEEN FROM HIGHER UP THE GROUND IS DRAWN IN LARGER TRIANGLES, none with a street's bed in it, and they came through the streets in
+/// tatters. So what lies on the ground is drawn a share nearer to you, shrunk as much about your eye: on the screen it stays
+/// where it is to the pixel, and it wins over ground that stands up through it by that share of your height. The share at most,
+/// from how high you are over the ground, how high it is whole, and by how much ground it may win at most, metres.
+const NEARER: (f64, f64, f64, f64) = (0.01, 3.0, 23.0, 1.2);
 /// How high the sun stands (as the sine of its height) when the windows begin to be lit, and when all are.
 const DUSK: (f32, f32) = (0.04, -0.06);
 
@@ -246,9 +248,16 @@ pub(crate) struct View {
 }
 
 impl View {
-    /// How far the streets are lifted this frame, metres.
-    pub(crate) fn street_lift(&self) -> f64 {
-        ((self.over_m - LIFT.1) * LIFT.0).clamp(0.0, LIFT.2)
+    /// The share by which streets are drawn nearer this frame.
+    fn nearer(&self) -> f64 {
+        let (most, from, whole, win) = NEARER;
+        (most * ((self.over_m - from) / (whole - from)).clamp(0.0, 1.0)).min(win / self.over_m.max(1.0))
+    }
+
+    /// Where a mesh of a street is drawn whose anchor lies at `at` in render space, and how large.
+    pub(crate) fn street(&self, at: DVec3) -> (glam::Vec3, glam::Vec3) {
+        let (eye, keep) = (self.render_off + self.rot * self.cam_local, 1.0 - self.nearer());
+        ((eye + (at - eye) * keep).as_vec3(), glam::Vec3::splat(keep as f32))
     }
 }
 
@@ -292,10 +301,9 @@ pub(crate) fn tick(
     }
     for t in &h.tiles {
         let at = v.render_off + v.rot * t.anchor;
-        let lifted = at + v.rot * up * v.street_lift();
         let object = |&(mesh, material, on_street): &(usize, usize, bool)| {
-            let position = if on_street { lifted } else { at }.as_vec3();
-            RenderObject { position, rotation: v.rotation, scale: glam::Vec3::ONE, mesh, material, fade: 0.0 }
+            let (position, scale) = if on_street { v.street(at) } else { (at.as_vec3(), glam::Vec3::ONE) };
+            RenderObject { position, rotation: v.rotation, scale, mesh, material, fade: 0.0 }
         };
         out.extend(t.meshes.iter().map(object));
     }

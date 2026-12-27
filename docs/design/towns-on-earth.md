@@ -62,10 +62,19 @@ OpenStreetMap draws the streets and the shore, so its credit is on the screen wh
 
 ## 5. The shore hall
 
-`data/towns/halls/shore_hall.ron`, for a town by the water: timber boards, a low wide shingle roof far out over the walls, and
-glass along the whole front. In the middle is the hall with the town in its floor; the council room is on one side, the town desk
+`data/towns/halls/shore_hall.ron`, for a town by the water: timber boards, a low wide roof of dark standing-seam steel far out
+over the walls, and glass along the whole front. In the middle is the hall with the town in its floor; the council room is on one side, the town desk
 and a meeting room on the other. The door from the town is at the back, the doors to the green and the water at the front. The
 green is level and has no trees on it, for a landing craft.
+
+**Lamps (2026-12-27).** The building's own list of `lights` is drawn and lights it (`src/engine/hall_lamps.rs`): bars hung on two
+wires under the ceiling, lanterns on the wall beside the doors. A home's lamps turn with the ship; a hall stands on a planet that
+turns under you, so its lamps are placed where the hall is drawn this frame.
+
+**The green (2026-12-27).** `data/towns/halls/<design>_grounds.ron` says where the paths and the beds lie and what grows in them
+(`crates/humanity-terrain/src/grounds.rs`, `shrubs.rs`). At the shore hall: salal, evergreen huckleberry, sword fern, dune grass
+and beach stones, low enough to hide neither the hall nor the water, and none in the middle, where a ship lands (a test holds
+8.5 m free round it). A design without such a file has a bare green.
 
 ## 6. Where it is played
 
@@ -76,7 +85,7 @@ and its people do not come back to Earth (decided 2026-12-26), so nothing real a
 
 1. The town's file, its checks, level ground, the hall standing there with its walls and floor, the map in its floor.
 2. Seen in the game: pictures from the green, from the water and inside, with the cost of each. Then corrections.
-3. Lamps, doors, shelter from the rain, and the furniture of the ring's town hall.
-4. Native plants round the hall: vine maple, sword fern, salal, red cedar and Douglas fir.
+3. Lamps (done 2026-12-27) and the room's own bounced light, doors, shelter from the rain, and the furniture of the ring's town hall.
+4. Native plants round the hall: the low ones are planted (2026-12-27); vine maple, red cedar and Douglas fir at the lot's back.
 5. The map on the Places page.
 6. The next town: Bremerton at its real hall.

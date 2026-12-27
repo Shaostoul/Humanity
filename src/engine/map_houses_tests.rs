@@ -74,10 +74,17 @@ fn the_tiles_round_a_triangle_are_read_too() {
     }
 }
 
-/// The streets are lifted as you rise, never more than their most, and not at all for one who stands on them.
+/// The streets come nearer as you rise, stay where they are on the screen, and lie as they lie for one who stands on them.
 #[test]
-fn streets_are_lifted_only_from_above() {
-    let v = |over_m: f64| View { cam_local: DVec3::ZERO, render_off: DVec3::ZERO, rot: DQuat::IDENTITY, rotation: glam::Quat::IDENTITY, over_m }.street_lift();
-    assert_eq!((v(1.7), v(-2.0)), (0.0, 0.0));
-    assert!(v(45.0) > 0.1 && v(45.0) < 0.25 && v(10_000.0) == LIFT.2);
+fn streets_come_nearer_only_from_above() {
+    let eye = DVec3::new(3.0, 1.0, -2.0);
+    let v = |over_m: f64| View { cam_local: eye, render_off: DVec3::ZERO, rot: DQuat::IDENTITY, rotation: glam::Quat::IDENTITY, over_m };
+    let (at, corner) = (DVec3::new(40.0, -44.0, 60.0), glam::Vec3::new(12.0, 0.5, -30.0));
+    assert_eq!(v(1.7).street(at), (at.as_vec3(), glam::Vec3::ONE));
+    for (over_m, wins) in [(45.0, 0.45), (100.0, 1.0), (3_000.0, 1.2)] {
+        let (position, scale) = v(over_m).street(at);
+        let (from, to) = (at + corner.as_dvec3() - eye, (position + scale * corner).as_dvec3() - eye);
+        assert!((from.normalize() - to.normalize()).length() < 1e-6, "it moves on the screen");
+        assert!((over_m * (1.0 - to.length() / from.length()) - wins).abs() < 0.01 * wins, "from {over_m} m");
+    }
 }

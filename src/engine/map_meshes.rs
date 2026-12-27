@@ -381,14 +381,14 @@ pub(crate) fn tick(
         let (over, ground) = (cam_local.length() - d.lake_r.unwrap_or(0.0), district_distance_m(&d.id, cam_dir * def.radius, def.radius));
         renderer.clear_water.lake_near |= d.lake_r.is_some() && over < crate::renderer::clear_water::HIGHEST_M && ground < crate::renderer::clear_water::HIGHEST_M;
         let pos = render_off + rot_d * d.anchor_local;
-        let on_street = pos + rot_d * cam_dir * view.street_lift();
         for &(mi, mat) in &d.meshes {
-            let pos = if mat == mats[3] || mat == mats[4] { on_street } else { pos };
+            let on_street = mat == mats[3] || mat == mats[4];
+            let (position, scale) = if on_street { view.street(pos) } else { (pos.as_vec3(), glam::Vec3::ONE) };
             let list = if mat == mats[5] { &mut *celestial_transparent } else { &mut *celestial_objects };
             list.push(crate::renderer::RenderObject {
-                position: glam::Vec3::new(pos.x as f32, pos.y as f32, pos.z as f32),
+                position,
                 rotation,
-                scale: glam::Vec3::ONE,
+                scale,
                 mesh: mi,
                 material: mat,
                 fade: 0.0,

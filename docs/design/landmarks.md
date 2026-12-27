@@ -29,7 +29,10 @@ east and meets the land at 6.6 m in the west, by the map's own ground, and a tes
 room under the east span, and the bank is only 7 feet higher than that, so the truss must stand beside the road and not
 under it.
 
-**Cost:** a few thousand triangles and under 1.5 MB a bridge, made once on a worker when you come within 30 km.
+Its concrete is gray and has the joints and mottle of a poured surface; near the water it is darker and stained. Within 700 m it has
+its fine things: a railing on posts over the barriers, joints across the deck, curbs and bollards on the pontoons.
+
+**Cost:** made once on a worker when you come within 30 km; a test holds it under 3.5 MB a bridge, fine things included.
 
 ## 3. Rungs
 
