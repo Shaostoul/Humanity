@@ -32,6 +32,7 @@ use humanity_terrain::town_map::{small_triangle, Layer, Shape, TownMap};
 use humanity_terrain::towns::{HallPlace, Town, TOWNS_DIR};
 
 use crate::engine::hall_lamps;
+use crate::engine::hall_rooms::{self, HallRooms};
 use crate::engine::home_meshes::{make_parts, put_shell, shell_parts, MadeShell, ShellPart, HALL};
 use crate::engine::state::EngineState;
 use crate::renderer::light::RoomLight;
@@ -121,13 +122,18 @@ struct Standing {
     built: Option<(Place, Vec<WallSegment>)>,
     /// The light of its lamps, in its own metres.
     lamps: Vec<RoomLight>,
+    /// Its rooms for the room light, in its own metres.
+    rooms: HallRooms,
     at: Instant,
 }
+
+/// What lights a hall from within: its lamps, and its rooms.
+type Inside = (Vec<RoomLight>, HallRooms);
 
 /// What the thread hands over.
 struct Made {
     town: String,
-    built: Option<(Place, Vec<WallSegment>, Vec<RoomLight>, MadeShell)>,
+    built: Option<(Place, Vec<WallSegment>, Inside, MadeShell)>,
 }
 
 /// The towns, and the hall that stands (`EngineState::town_halls`).
@@ -206,6 +212,23 @@ pub(crate) fn lamps(state: &EngineState) -> Vec<RoomLight> {
     hall_lamps::drawn(&standing.lamps, at, turn).collect()
 }
 
+/// The rooms of the hall that stands, when you are within `hall_rooms::NEAR_M` of it: there the room light takes them instead of
+/// the ship's.
+// Its caller is `room_gi::give_rooms`, which takes it up with the shader's turn (Light's part of the same step).
+#[allow(dead_code)]
+pub(crate) fn rooms_near(state: &EngineState) -> Option<hall_rooms::Near<'_>> {
+    let (render_off, rot) = state.planet_body_frame.as_ref().filter(|f| f.body == BODY).map(|f| (f.render_off, f.rot))?;
+    let (place, _) = state.town_halls.built(BODY)?;
+    let standing = state.town_halls.standing.as_ref()?;
+    let eye = place.to_house(rot.inverse() * (state.camera.position.as_dvec3() - render_off));
+    let high = standing.rooms.rooms.iter().map(|b| b.max.y).reduce(f32::max)?;
+    if hall_rooms::away(eye, Vec3::new(place.size.0, high, place.size.1)) > hall_rooms::NEAR_M {
+        return None;
+    }
+    let turn = (rot * place.site.basis()).normalize() * place.turn.as_dquat();
+    Some(hall_rooms::Near { rooms: &standing.rooms, at: render_off + rot * place.to_body(Vec3::ZERO), turn: turn.normalize() })
+}
+
 /// Have the hall nearest to `here` made, if it is not the one that stands.
 fn ask(state: &mut EngineState, here: DVec3) {
     if state.town_halls.making.is_some() {
@@ -236,11 +259,11 @@ fn ask(state: &mut EngineState, here: DVec3) {
         let start = Instant::now();
         let built = towns.iter().find(|t| t.id == id).ok_or_else(|| "no such town".to_string()).and_then(|t| make(&data_dir, &set, t, sea_r));
         let built = match built {
-            Ok((place, walls, meshes, more, lamps)) => {
+            Ok((place, walls, meshes, more, inside)) => {
                 let parts = shell_parts(&meshes, false).into_iter().chain(more);
                 let shell = make_parts(&device, None, parts);
                 log::info!("[Towns] the hall of {id} made ready in {:.0} ms", start.elapsed().as_secs_f64() * 1000.0);
-                Some((place, walls, lamps, shell))
+                Some((place, walls, inside, shell))
             }
             Err(e) => {
                 log::warn!("[Towns] the hall of {id} does not stand: {e}");
@@ -256,18 +279,19 @@ fn ask(state: &mut EngineState, here: DVec3) {
 }
 
 fn put(state: &mut EngineState, made: Made) {
-    let mut lamps = Vec::new();
-    let built = made.built.map(|(place, walls, lit, shell)| {
+    let mut within = Inside::default();
+    let built = made.built.map(|(place, walls, inside, shell)| {
         put_shell(state, HALL, shell);
-        lamps = lit;
+        within = inside;
         (place, walls)
     });
-    state.town_halls.standing = Some(Standing { town: made.town, built, lamps, at: Instant::now() });
+    let (lamps, rooms) = within;
+    state.town_halls.standing = Some(Standing { town: made.town, built, lamps, rooms, at: Instant::now() });
 }
 
-/// A hall made ready but for the graphics card: where it stands, what stops a body, its meshes, its floor's map with its lamps,
-/// and their light.
-type Ready = (Place, Vec<WallSegment>, HomesteadMeshes, Vec<ShellPart<'static>>, Vec<RoomLight>);
+/// A hall made ready but for the graphics card: where it stands, what stops a body, its meshes, its floor's map with its lamps
+/// and its green, and what lights it from within.
+type Ready = (Place, Vec<WallSegment>, HomesteadMeshes, Vec<ShellPart<'static>>, Inside);
 
 /// The hall of `town` on the ground of `set`, on a planet whose sea lies `sea_r` metres from its centre.
 fn make(data_dir: &Path, set: &MapSet, town: &Town, sea_r: f64) -> Result<Ready, String> {
@@ -278,12 +302,13 @@ fn make(data_dir: &Path, set: &MapSet, town: &Town, sea_r: f64) -> Result<Ready,
         Some(finishing) => house.generate_meshes_open(&[], &[], Some((&finishing, &[]))),
         None => house.generate_meshes(),
     };
+    let rooms = HallRooms::of(&house, &meshes.room_info);
     meshes.floors.push(plinth(house.width, house.depth));
     meshes.windows = panes(&house);
     let mut more = TownMap::of(set, town).map_or_else(Vec::new, |map| map_parts(&map, hall));
     more.extend(hall_lamps::bodies(&house));
     more.extend(grounds(data_dir, hall));
-    Ok((Place::of(hall, sea_r + ground + FLOOR_UP_M), walls_of(&house), meshes, more, hall_lamps::lights(&house)))
+    Ok((Place::of(hall, sea_r + ground + FLOOR_UP_M), walls_of(&house), meshes, more, (hall_lamps::lights(&house), rooms)))
 }
 
 /// The paths, the beds and what grows on the green of `hall`, where its design has a file of them.

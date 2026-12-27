@@ -435,8 +435,10 @@ pub mod plot_copies;
 pub(crate) mod surroundings;
 /// The town hall of the nearest town on Earth, and the town's map in its floor (docs/design/towns-on-earth.md).
 pub(crate) mod town_halls;
-/// The map's houses with pitched roofs, windows and doors (whole-Earth maps rung 8).
+/// Their lamps, and their rooms for the room light.
 pub(crate) mod hall_lamps;
+pub(crate) mod hall_rooms;
+/// The map's houses with pitched roofs, windows and doors (whole-Earth maps rung 8).
 pub(crate) mod map_houses;
 /// Landmarks of `data/landmarks`, first the Hood Canal Bridge.
 pub(crate) mod landmarks;
