@@ -40,7 +40,7 @@ fn every_towns_hall_is_made() {
         assert!(!walls.is_empty() && !meshes.material_walls.is_empty() && !meshes.trim.is_empty(), "{}", town.id);
         // A pane in every window, each with a face to either side that looks out of the pane.
         let house = design(&data(), &hall).unwrap();
-        let windows = house.walls.iter().flat_map(|w| &w.openings).filter(|o| o.kind == humanity_ship::fibonacci::OpeningKind::Window).count();
+        let windows = house.walls.iter().flat_map(|w| &w.openings).filter(|o| o.kind == humanity_ship::home_structure::OpeningKind::Window).count();
         let (v, i) = &meshes.windows;
         assert!(windows > 0 && (v.len(), i.len()) == (windows * 8, windows * 12), "{}: {} corners for {windows} windows", town.id, v.len());
         for t in i.chunks(3) {
