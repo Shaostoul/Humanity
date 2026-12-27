@@ -473,12 +473,37 @@ the places where it crosses one (`assets/shaders/pbr/31-aurora.wgsl`, our own me
 - **From afar** (a pixel over 6 to 20 km wide) the curtains give way to the ring's average, which a
   test holds to what they send one by one.
 - **How strong it is** goes by the clock on the wall (`src/renderer/aurora.rs`): calm, and every so
-  often a storm that comes and goes over minutes, with one to three curtains side by side. Everybody
+  often a storm that comes and goes over minutes, with more curtains side by side. Everybody
   sees the same, and nothing is sent. Two sets of numbers, `show` and `real`, are `aurora` in
-  `data/environment/region_kinds.ron`. It never flashes: a test counts.
+  `data/environment/region_kinds.ron`. It never flashes: a test counts. The clock runs one day
+  forward and the next one back, so nothing jumps at midnight (until the evening of 2026-12-26 the
+  aurora went dark for a minute there and began again).
+- **Round the magnetic pole, and big** (2026-12-26). The operator: "For the game let's focus on just
+  having big northern lights. I really want to be able to see them down in Silverdale, WA." The ring
+  stood round the Earth's axis; now it stands round the geomagnetic pole, 80.85 N, 72.76 W in 2025
+  (NOAA; `magnetic_pole_deg` in `data/planets/earth.ron`, a planet without one keeps the axis), and
+  turns with the planet, folds and all. How far from it is a number of each look, `ring_deg`: calm, and
+  in the greatest storm. Silverdale is 37.0 degrees from the pole, London 36.7, Edinburgh 31.9.
+
+  | Middle of the ring | From Silverdale | Lower edge, 100 km | At 200 km | At 300 km |
+  |---|---|---|---|---|
+  | 22.7 degrees, as real on a calm night | 1,590 km | under the horizon | 0 degrees up | 3 |
+  | 33.5, as shown on a calm night | 390 km | 12 | 25 | 35 |
+  | 35 | 220 km | 23 | 40 | 52 |
+  | 37.5, as shown in the greatest storm | overhead | | | |
+
+  In the real world the outer edge is 24 degrees from the pole when all is calm and about 2 more for each
+  step of the Kp index (NOAA, Space Weather Prediction Center), so every calm night in the game is
+  one of a real storm of Kp 5, and the game's own storms are ones of Kp 7. Shown curtains also reach one
+  and a half times as high as real, with twice the pink along the foot and more red on top (`grown`,
+  `pink`, `red`), and hang 62 km apart. The live forecast that was thought of is dropped for the game.
+- **Nights to see it on.** The weather's own odds are `data/weather/seasons.ron` since then: as shown a
+  third of the winter's weather is clear, where the code had a tenth (which is the `real` set now).
 - **What lies under it is lit green**, clouds, snow and sea alike, as from a glowing band 110 km up. The
   pass cannot know which of them a ray ends on, so all of them throw back 35 %.
-- **Not in it.** From the ground, the undersides of clouds are not lit. 
+- **Not in it.** From the ground, the undersides of clouds are not lit. The sea is lit by it but does not mirror it:
+  the water mirrors a table of the sky that has no aurora in it. The way there is to look the mirrored
+  direction up in the picture the clear water already keeps of what is behind it.
 - **What it costs** (`gpu.aurora`, 2560x1440, 2026-12-26): 2 ms from 600 km up, 10 from 300 km, 6.7 to 10.4 from the ground
   under it, a ray for every dot. Since then a ray for every second dot each way, brought up with the edges
   of the land kept sharp (`src/renderer/half_up.rs`, shared with the star smoke): not measured yet.
