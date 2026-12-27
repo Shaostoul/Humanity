@@ -187,6 +187,12 @@ fn earth(state: &EngineState, floor: &Floor) -> Earth {
     Earth { turn: flat.turn.inverse() * ship * spin, middle: flat.back().point(ship * -state.station_world_pos), radius_m }
 }
 
+/// Where the Sun is while a flight runs, `sun` being its place from the Earth's middle: a flight with a morning of its own says how far
+/// south or north it stands that day, which the game's upright Earth does not know.
+pub(crate) fn sun(state: &EngineState, sun: DVec3) -> DVec3 {
+    state.flying.as_ref().and_then(|f| f.flight.morning.as_ref()).map_or(sun, |m| m.sun(sun))
+}
+
 /// A flight that says how high the Sun stands has the clock: its hour for the next picture.
 fn set_clock(state: &mut EngineState, s: f64) {
     let sun = state.sun_world_pos.normalize_or_zero();

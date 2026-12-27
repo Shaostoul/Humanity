@@ -32,6 +32,8 @@ pub(crate) fn run(state: &mut EngineState, f: &mut FrameVars, b: &'static humani
         humanity_core::cosmos::body_world_position_3d_au(b, sim_t);
     let rel_earth_m =
         (helio_au - earth_helio_au) * humanity_core::cosmos::M_PER_AU;
+    // On a flight that names the day of the year, as far south or north as it stands then (flights::sun).
+    let rel_earth_m = if is_sun { crate::engine::flights::sun(state, rel_earth_m) } else { rel_earth_m };
     if is_sun { sky.sun_rel_earth_m = rel_earth_m; }
     // v0.1052: the Moon is the night KEY LIGHT. With the
     // terrain terminator gate landing in the same

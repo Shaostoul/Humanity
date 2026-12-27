@@ -86,6 +86,9 @@ impl Earth {
 #[serde(deny_unknown_fields)]
 pub struct Morning {
     pub at: (f64, f64),
+    /// Over which latitude the Sun stands, degrees north: 0 at the equinoxes, -23.4 at Christmas. The game's Earth stands upright on its
+    /// way round the Sun (docs/design/atmosphere-and-sky.md), so there it is 0 all year and the Sun comes up due east; a flight says its own.
+    pub sun_north_deg: f64,
     pub sun_deg: Vec<(f64, f64)>,
 }
 
@@ -100,7 +103,16 @@ impl Morning {
         (12.0 - (before_noon + self.at.1) / 15.0).rem_euclid(24.0)
     }
 
+    /// The way to the Sun, the Earth's north being +Y, as high in the sky as this morning has it: `sun` turned up or down to there.
+    pub fn sun(&self, sun: DVec3) -> DVec3 {
+        let ((up, flat), round) = (det_math::sin_cos(self.sun_north_deg.to_radians()), DVec3::new(sun.x, 0.0, sun.z).normalize_or_zero());
+        (round * flat + DVec3::Y * up) * sun.length()
+    }
+
     pub(crate) fn check(&self) -> Result<(), String> {
+        if self.sun_north_deg.is_nan() || self.sun_north_deg.abs() > 23.45 {
+            return Err("sun_north_deg is from -23.45 to 23.45: the Sun never stands farther from the equator".into());
+        }
         rows(&self.sun_deg, "sun_deg", |deg| deg.abs() < 90.0)?;
         place(self.at)
     }
@@ -257,7 +269,8 @@ pub(crate) mod tests {
     #[test]
     fn the_sun_comes_up_three_times_on_the_way_to_silverdale() {
         let (f, way) = silverdale();
-        let (earth, morning, north) = (under_the_ship(), f.morning.clone().expect("a morning"), -23.332);
+        let (earth, morning, north) = (under_the_ship(), f.morning.clone().expect("a morning"), f.morning.as_ref().map_or(0.0, |m| m.sun_north_deg));
+        assert!((north + 23.33).abs() < 0.01, "the Sun of 26 December");
         let rainier = toward(46.852, -121.760) * (6_371_000.0 + 4_392.0);
         let at = |t: f64| {
             let eye = earth.own(way.view(t, &earth, 0.0).eye);
@@ -266,7 +279,8 @@ pub(crate) mod tests {
             (sun.0, sun.1 - top.1, sun.0 - top.0)
         };
         assert!(at(12.0).0 > 8.0 && at(12.0).0 < 16.0, "first up at 12 s: {:.1} degrees over the edge", at(12.0).0);
-        assert!((14..=20).all(|t| (-2.2..-1.2).contains(&at(f64::from(t)).0)), "then just under it, so that the lights have the sky and the dawn a line");
+        // Farther down than 6 degrees an eye is used to the dark and sees the lights; at 2 the dawn outshone them (seen in the game).
+        assert!((15..=20).all(|t| (-11.5..-6.5).contains(&at(f64::from(t)).0)), "then well under it, so that the lights have the sky and the dawn a line");
         assert!((21..=35).all(|t| at(f64::from(t)).0 < 0.4), "and not up again before 36 s");
         assert!((39..=44).all(|t| at(f64::from(t)).1 > 2.0), "then right of Rainier");
         // Behind the summit: no more than half a degree to its side, and lower than it by the Sun's own width at least.
@@ -289,12 +303,17 @@ pub(crate) mod tests {
     /// 26 December, without the bending of light, at 16.06 of the Sun's hours over longitude 0.
     #[test]
     fn the_clock_follows_the_sun() {
-        let level = |at: (f64, f64)| Morning { at, sun_deg: vec![(0.0, 0.0), (1.0, 0.0)] };
+        let level = |at: (f64, f64)| Morning { at, sun_north_deg: 0.0, sun_deg: vec![(0.0, 0.0), (1.0, 0.0)] };
         assert!((level((0.0, 0.0)).hour(0.5, 0.0) - 6.0).abs() < 1e-9);
         assert!((level((47.6455, -122.693)).hour(0.5, -23.332) - 16.06).abs() < 0.01, "{}", level((47.6455, -122.693)).hour(0.5, -23.332));
         // Never as high: noon.
-        let high = Morning { at: (47.6455, 0.0), sun_deg: vec![(0.0, 60.0), (1.0, 60.0)] };
+        let high = Morning { at: (47.6455, 0.0), sun_north_deg: -23.332, sun_deg: vec![(0.0, 60.0), (1.0, 60.0)] };
         assert!((high.hour(0.5, -23.332) - 12.0).abs() < 1e-9);
+        // And the Sun is put as far south as it says, as far away as it was and over the same longitude.
+        let sun = high.sun(DVec3::new(-3.0, 0.4, 4.0));
+        assert!((sun.normalize().y.asin().to_degrees() + 23.332).abs() < 1e-9 && (sun.length() - DVec3::new(-3.0, 0.4, 4.0).length()).abs() < 1e-9);
+        assert!((sun.z / sun.x + 4.0 / 3.0).abs() < 1e-9 && sun.x < 0.0, "{sun}");
+        assert!(Morning { sun_north_deg: 40.0, ..high }.check().expect_err("too far north").contains("sun_north_deg"));
     }
 
     /// A slip in the file is told in words.

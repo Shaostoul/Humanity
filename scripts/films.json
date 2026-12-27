@@ -10,6 +10,6 @@
     { "id": "flower", "hour": 17, "showcase": { "eye_own": "0" } },
     { "id": "way_home", "hour": 12 },
     { "id": "arrival", "hour": 9.33, "showcase": { "eye_own": "0" } },
-    { "id": "silverdale", "hour": 6.75, "showcase": { "eye_own": "0", "cloud_cover": "0.2", "cloud_clock": "23045" } }
+    { "id": "silverdale", "hour": 6.75, "showcase": { "eye_own": "0", "cloud_cover": "0.2", "cloud_type": "0.3", "cloud_clock": "23045" } }
   ]
 }
