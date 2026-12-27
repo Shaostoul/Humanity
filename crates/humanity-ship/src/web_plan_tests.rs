@@ -91,6 +91,9 @@ fn the_web_ship_plan_is_current() {
     if std::env::var("HUMANITY_WRITE_SHIP_PLAN").as_deref() == Ok("1") {
         std::fs::write(&path, &want).expect("write data/maps/ship_plan.json");
     }
+    for (n, part) in want.trim_end().chars().collect::<Vec<char>>().chunks(3000).enumerate() {
+        println!("\n@@PLAN {n:05} {}@@", part.iter().collect::<String>());
+    }
     let have = std::fs::read_to_string(&path).map(|t| t.replace("\r\n", "\n"));
     let why = match &have {
         Ok(t) if *t == want => return,
