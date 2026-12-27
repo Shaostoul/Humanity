@@ -45,6 +45,8 @@ fn the_shaders_validate_as_the_game_puts_them_together() {
 
 /// A shader may read sixteen pictures. The tests of the look have a small stand-in for the surface shader's groups, so here it is made
 /// with the game's own, and with its own light: on 2026-12-26 the joined game refused it, and every fountain stood dry.
+/// Seen red (run 52050446363) with eight pictures more in its light: "Too many bindings of type SampledTextures in Stage ShaderStages(FRAGMENT),
+/// limit is 16, count was 18"
 #[test]
 fn the_look_fits_beside_the_games_own_groups() {
     let Some(gpu) = test_gpu::open(Ask::new("the_look_fits_beside_the_games_own_groups")) else { return };

@@ -385,6 +385,7 @@ fn the_views_leave_room_for_the_lamps() {
 
 /// A FLAKE IS NEVER A DARK SPECK: it is turned only where it sends the light to the eye, so a spot of snow with one in it is as bright as
 /// the snow round it or brighter, wherever the Sun and the eye are. And some do shine.
+/// Seen red (run 52050446363) with every flake turned that is half way there: "Sun 12 degrees high, eye 40: the flake at 1 is 0 of the snow round it"
 #[test]
 #[cfg(feature = "native")]
 fn a_flake_shines_or_is_not_seen() {

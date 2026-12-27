@@ -133,6 +133,7 @@ fn paintings_fit_their_walls_and_none_hangs_beside_its_like() {
 
 /// THE ONE A PERSON CHOSE HANGS ON THEIR HOME, whichever it is: on a wall of its own, within it, and on no other where it would be larger. A
 /// home without a bare wall has none, and neither has one whose walls are too small.
+/// Seen red (run 52050443850) with the smallest wall taken: "homestead: painting 3 would be larger elsewhere"
 #[test]
 fn a_chosen_painting_hangs_where_it_is_the_largest() {
     let mut hangs = 0;

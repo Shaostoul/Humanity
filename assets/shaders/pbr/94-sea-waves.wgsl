@@ -57,7 +57,7 @@ fn sea_gathered(size: u32, long: f32, wide: f32) -> f32 {
 // apart the same white as before. (Until then a pattern was multiplied with it, which took two thirds of the white away.)
 
 // How far `p` is from the border between the two nearest of points strewn one to a cell, 0 on it. Repeats after `n` cells.
-fn sea_net(p: vec2<f32>, n: f32, other: f32) -> f32 {
+fn foam_net(p: vec2<f32>, n: f32, other: f32) -> f32 {
     let cell = floor(p);
     var near = 9.0;
     var next = 9.0;
@@ -82,7 +82,7 @@ fn sea_strands(uv: vec2<f32>, every_m: f32, foam: f32, wide: f32) -> f32 {
     let turn = 6.2831853 * u;
     let at = u * every_m + 0.25 * sin(vec2<f32>(20.0 * turn.y + 1.3 * sin(9.0 * turn.x), 17.0 * turn.x + 1.1 * sin(11.0 * turn.y)));
     let n = max(round(every_m / vec2<f32>(1.1, 0.36)), vec2<f32>(1.0));
-    let net = 0.68 * sea_net(at * n.x / every_m, n.x, 0.0) + 0.32 * sea_net(at * n.y / every_m, n.y, 11.3);
+    let net = 0.68 * foam_net(at * n.x / every_m, n.x, 0.0) + 0.32 * foam_net(at * n.y / every_m, n.y, 11.3);
     // So much of the net lies under this: worked out from its own numbers (`as_much_white_in_strands_as_there_was`).
     let under = 0.26 * sqrt(foam) + 0.126 * foam + 0.21 * pow(foam, 5.3);
     let soft = min(0.03 + 0.3 * wide, under);

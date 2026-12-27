@@ -45,6 +45,7 @@ fn town() -> Vec<BareWall> {
 
 /// A HOME HAS WHAT ITS PERSON CHOSE, on any week: the painting they picked by its name in the file, or none; one the file does not have hangs
 /// nowhere; and a home whose person never chose is dealt one as before.
+/// Seen red (run 52050443850) with "no painting" taken for no answer: a home that chose none was dealt "Hung { which: 6, ... }"
 #[test]
 fn a_home_has_what_its_person_chose() {
     let ids = ids(&data_dir());

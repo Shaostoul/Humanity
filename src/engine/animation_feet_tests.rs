@@ -405,6 +405,7 @@ fn a_persons_own_rig_carries_what_the_body_measured() {
 /// A WALK ON A PLANET IS A WALK: the body stays put there and the ground goes by under it, on a globe turned any way up. Its speed is read
 /// all the same, straight ahead and nothing to the side; it lands on the same foot at the same moment as one who walks through a ship, and
 /// its feet are where that one's are.
+/// Seen red (run 52050443850) with the ground's own way not taken off: "a walk at 0.88291365 m/s is read as 0 m/s"
 #[test]
 fn a_walk_on_a_planet_is_a_walk() {
     use glam::{DQuat, DVec3};

@@ -196,7 +196,7 @@ fn as_much_white_in_strands_as_there_was() {
     let waves = include_str!(concat!(env!("HUMANITY_REPO_ROOT"), "/assets/shaders/pbr/94-sea-waves.wgsl"));
     let hash = include_str!(concat!(env!("HUMANITY_REPO_ROOT"), "/assets/shaders/pbr/10-lighting-patterns.wgsl"));
     use crate::renderer::test_pictures::cut;
-    let module = Evaluator::parse(&format!("{}{}", cut(hash, "fn hash21(", "// INTEGER lattice hash"), cut(waves, "fn sea_net(", "struct SeaSlope"))).expect("it parses");
+    let module = Evaluator::parse(&format!("{}{}", cut(hash, "fn hash21(", "// INTEGER lattice hash"), cut(waves, "fn foam_net(", "struct SeaSlope"))).expect("it parses");
     let shader = Evaluator::new(&module);
     let every = Look::read().sizes[2].every_m;
     let white = |uv: (f64, f64), foam: f32, wide: f32| {

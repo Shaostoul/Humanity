@@ -43,6 +43,7 @@ fn scene(n: usize) -> Vec<(Vec3, f32, bool)> {
 
 /// Nobody is a roof over their own feet: the sets left out of the view straight down are those of the bodies, wherever they stand in
 /// the list, and none of what stands still. (2026-12-26: a square hole went along with whoever walked over deep snow.)
+/// Seen red (run 52050443850) with one body of the two left in: "left: 8, right: 10"
 #[test]
 fn a_body_is_no_roof() {
     let set = |kind, source| DrawSet { kind, source };
