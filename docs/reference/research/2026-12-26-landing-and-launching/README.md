@@ -1,7 +1,8 @@
 # How craft land on the ship and leave it: a normal day, a war and the worst day (2026-12-26)
 
 **Decided 2026-12-27: every home keeps its ship in its own garage, right under the house, and the floor doors stand at the town's edge.** The operator chose "Keep the garages" and
-wrote: "I feel like every home resident probably wants their ship at their home..." The rest of this page is still proposed: the deck, the lifts, the boats and the windows.
+wrote: "I feel like every home resident probably wants their ship at their home..." The same day they asked for a lot of extra landing space for guests:
+how much is proposed below. The rest of this page is still proposed too: the deck, the lifts, the boats and the windows.
 
 Every figure comes out of `landing.js` beside this file (`node landing.js`), for the planned ring of 64 blocks, its hull 152 m a second
 fast. J marks a judgement. The plan it belongs to: [master plan 1.12, 1.17, 1.28 and 3.22.16](../../../design/mothership-master-plan.md) and
@@ -30,7 +31,7 @@ The operator, 2026-12-26:
 
 | A town has | Where | Size |
 |---|---|---|
-| **A landing deck,** in vacuum | hung 20 m under the hull along the town's line, from 140 m in from the ring's end at the gap | 80 m wide, 2.3 km long. First two landing lanes, then two taxi lanes with 260 spots beside them |
+| **A landing deck,** in vacuum | hung 20 m under the hull along the town's line, from 140 m in from the ring's end at the gap | 2.3 km long. In the middle 80 m: two landing lanes, then two taxi lanes with 260 spots beside them. On both sides, 1,040 spots for guests: 324 m wide in all |
 | **Lifts,** each one a lock | over the deck, two for each street, one behind the other | 72 |
 | **Garages** | under the homes, as decided in 1.12 | 55 x 55 m for two homes |
 | **Floor doors,** each one a lock | where each street's hall meets the next town, two for each street | 72 |
@@ -43,7 +44,7 @@ Big ships, visitors and craft without a computer dock at the still hoop between 
 
 | | **Garages stay under the homes (decided)** | 64 spots a street in the line |
 |---|---|---|
-| Room | two or three F-22s a home, and a workshop. Guests: 260 spots on the deck | one F-22 a home. Guests: 6 spots a street, 210 a town |
+| Room | two or three F-22s a home, and a workshop. Guests: 1,040 spots a town on the deck | one F-22 a home. Guests: 6 spots a street, 210 a town |
 | Width of the line | the deck only | 260 m would take the pods, lifts and refuges of 340 homes a town. Built round them it is 436 m, a quarter of the town |
 | Two floors in 13 m | not needed | 2.8 m are left for a floor, two movers and the air above them. Very tight |
 | The way | a mover brings the craft home and later on to the door: 912 m in all for everybody, 2 minutes | the person goes to the craft: up to 912 m, 11 minutes on foot |
@@ -69,6 +70,31 @@ Another storey round the whole drum isn't needed. Its floor alone would be 7.8 m
 - **Repair:** small things in the home's own garage; large ones in the disc's repair bay, by carriage to the hoop and by tug down the open middle of the ring. Never by letting go: that asks 6 t of propellant of a tug.
 - **Hurt pilots:** about 3 minutes to the town centre, by lift and cab.
 - **Walls between the streets' groups** are there already: a fire wall on each side of every hall, and the pods' strip between two halls.
+
+## Guests, and a safe haven
+
+The operator, 2026-12-27:
+
+> "However we still need the extra landing space, quite possibly a lot, just in case for guests. We have to think this thing could go to war and we want to be able to be a safe haven for a lot of people."
+
+**Landing space is the cheap part. Food and air decide how many can stay.**
+
+- **Spots:** four more strips on every deck, each a taxi lane with a row of spots on both sides. That is 1,040 guests' spots a town and 16,640 on the ship, for 0.34% of a ring's weight. There is room for 22 strips a town, so it can grow.
+- **Guests' craft stay outside,** under the hull. Nobody's garage is taken, and a craft that burns or carries a bomb is not under a home.
+- **How fast:** all 16,640 are down in 43 minutes, 67,000 people at four to a craft. Later ones let their people off, leave again and wait beside the ship.
+- **Off the deck:** buses with air in them, 19 a town (J), through 24 of its 72 lifts.
+- **In a war** four towns take guests and the four between them keep their lanes for our own craft. Opposite towns do the same job, so the ring stays balanced. Landing guests then takes twice as long.
+- **Most people come in big ships.** 32 of 400 m fit at the still hoop and 16 in the disc: 240,000 people at 5,000 a ship (J), aboard in 3.3 hours by carriages of 100 seats.
+
+| How many guests can stay ([the study](../2026-12-23-how-many-people/README.md) counts everybody aboard) | |
+|---|---|
+| Room in the hangars, with every home's own ship still there | 980,000 people |
+| Food as planned | 550,000 people for 30 days, 175,000 for 120 |
+| **Food for half a million guests for a year** | 110,000 t of dry food: 0.01% of the rings' weight, about 9 hangars full |
+| Air for half a million guests | 12 times the planned backup scrubbers, 41 MW a ring. Without them the air is bad after about 7 weeks |
+| Boats for half a million guests | 2,500 more a ring, 62,500 t. Or their big ships stay docked, with seats for 240,000 |
+
+**Proposed: be ready for half a million guests for a year.** It costs little weight. The scrubbers, the store and the boats have to be planned in, for none of them is there today.
 
 ## The worst day
 
@@ -114,7 +140,7 @@ All boats let go as their line passes the same still lamp, so they fly off toget
 
 - **Two behind each other** round the ring stand on the same hoops, so the second costs an eighth of the first.
 - **The deck must hang outside.** The still hoops stand 5 m from every ring's end and cover the hangars' level. A deck inside would also put homes over a crash: its ceiling breaks at a third of what 2 t of propellant do to it, and the hull
-  takes 20 times that. Outside, a wreck falls into space. The eight decks weigh 0.1% of a ring.
+  takes 20 times that. Outside, a wreck falls into space. The eight decks weigh 0.5% of a ring, guests' strips included.
 - **Fuel stays outside too.** 2,000 fueled craft under a town are the worst fire there could be. They take on fuel on the deck or in the open lock.
 - **The still hoop is strong enough:** 50,000 t pull with 5 tonnes-force, and 116 are free on every metre. A ship may be 60 m wide there. The carriage runs on the hoop's outer face, because the ring's magnet plate fills the hangars' level.
 
@@ -134,11 +160,12 @@ All boats let go as their line passes the same still lamp, so they fly off toget
 5. Launch doors just ahead of the deck, and doors opened by gravity: the air holds them shut with 3,400 t.
 6. The carriage as everybody's way.
 7. **The big leaves in their everyday cup.** Whoever lets go reaches them after 102 s at the latest, and they take 1.8 hours to swing out of the way. Boats need propellant to stop first, and a war needs the leaves open.
-8. The boats' half hour, until the homes' backup stair is built. It is planned only.
+8. **Guests on the worst day.** The boats seat the 125,000 who live here. With half a million guests aboard, most have no seat unless their own ships stay or more boats are built.
+9. The boats' half hour, until the homes' backup stair is built. It is planned only.
 
 ## Not worked out
 
-The timetable for both rings; which garages give up room for the lifts and doors, and how the doors stand beside the tram under a town's edge; how the hoop bends; the lifts' machinery; how people board a craft that stands in vacuum; what a hit does to the deck; what the boats do after the first hour.
+The timetable for both rings; which garages give up room for the lifts and doors, and how the doors stand beside the tram under a town's edge; how the hoop bends; the lifts' machinery; how people board a craft that stands in vacuum; what a hit does to the deck; what the boats do after the first hour; water and waste for half a million guests; who checks them for illness and weapons, and where.
 
 ## Sources
 
