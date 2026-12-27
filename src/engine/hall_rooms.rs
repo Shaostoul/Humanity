@@ -1,9 +1,9 @@
 //! A TOWN HALL'S ROOMS FOR THE ROOM LIGHT (2026-12-27, docs/design/towns-on-earth.md section 5; docs/design/room-gi.md): the
 //! same boxes and openings the ship's homes are lit by (`room_gi`), found in the hall's own metres. A home stands square on the
-//! ship; a hall stands turned on a planet, so where it is drawn goes along with them (`town_halls::rooms_near`) and nothing of
+//! ship; a hall stands turned on a planet, so where it is drawn goes along with them (`town_halls::before_scene`) and nothing of
 //! that is worked into the boxes.
 
-use glam::{DQuat, DVec3, Vec3};
+use glam::Vec3;
 use humanity_ship::door_panels::ship_panel_placements;
 use humanity_ship::fibonacci::RoomInfo;
 use humanity_ship::home_structure::HomeStructure;
@@ -17,15 +17,15 @@ use crate::renderer::room_probes::{OccluderSlab, RoomBox};
 pub(crate) const NEAR_M: f32 = 60.0;
 
 /// The roofed rooms of a hall, y = 0 at its floor.
-// Read by `room_gi::give_rooms` once the shader can turn a room (Light's part of the same step); until then by the tests.
-#[allow(dead_code)]
 #[derive(Clone, Debug, Default)]
 pub(crate) struct HallRooms {
     pub rooms: Vec<RoomBox>,
     /// Their windows and doorways, by their places in `rooms`. A window passes what its glass does; a doorway stands open, for a
     /// hall's doors have no leaves yet.
     pub openings: Vec<RoomOpening>,
-    /// What keeps the sun out from above: the roof.
+    /// What keeps the sun out from above: the roof. Not handed on yet: the Sun's shadow maps keep it out until the room light takes a
+    /// turned slab.
+    #[allow(dead_code)]
     pub slabs: Vec<OccluderSlab>,
 }
 
@@ -45,15 +45,6 @@ impl HallRooms {
         let openings = room_openings(Some(&ship), &rooms).into_iter().map(own).collect();
         HallRooms { rooms, openings, slabs: occluder_slabs(Some(&ship)) }
     }
-}
-
-/// The rooms of the hall near you, and where it is drawn this frame: its own corner in render space, and what turns its axes
-/// into that space's.
-#[allow(dead_code)]
-pub(crate) struct Near<'a> {
-    pub rooms: &'a HallRooms,
-    pub at: DVec3,
-    pub turn: DQuat,
 }
 
 /// How far `p` lies from a house `size` metres wide, high and deep, in its own metres.

@@ -72,8 +72,9 @@ wires under the ceiling, lanterns on the wall beside the doors. A home's lamps t
 turns under you, so its lamps are placed where the hall is drawn this frame.
 
 **Rooms for the room light (2026-12-27).** `src/engine/hall_rooms.rs` finds the hall's roofed rooms and their windows and doorways
-with the ship's own finder (`room_gi`), in the hall's metres, and `town_halls::rooms_near` hands them out within 60 m of its walls
-with where the hall is drawn. The room light takes them in place of the ship's there once the shader can turn a room.
+with the ship's own finder (`room_gi`), in the hall's metres. Within 60 m of its walls `town_halls::before_scene` gives them to the
+room light on every frame, with where the hall is drawn, and it takes them in place of the ship's (`docs/design/room-gi.md`, "A hall
+that stands on a planet"). Not seen in the game yet.
 
 **The green (2026-12-27).** `data/towns/halls/<design>_grounds.ron` says where the paths and the beds lie and what grows in them
 (`crates/humanity-terrain/src/grounds.rs`, `shrubs.rs`). At the shore hall: salal, evergreen huckleberry, sword fern, dune grass

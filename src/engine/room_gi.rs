@@ -131,7 +131,6 @@ pub(crate) struct ShipRooms {
 
 /// A HALL THAT STANDS ON A PLANET (2026-12-27), its rooms and their windows and doorways in the hall's own metres, up along +y, and
 /// where that is in the picture this frame. While there is one it alone has room light: the ship is out of sight from there.
-#[allow(dead_code)]
 pub(crate) struct Hall {
     pub rooms: Vec<RoomBox>,
     pub openings: Vec<RoomOpening>,
@@ -140,8 +139,7 @@ pub(crate) struct Hall {
 
 /// You are at `hall`, or at none any more. To be said on every frame, since the picture's zero goes with the eye; the rooms are only
 /// handed on when they are others.
-// Its caller is the town halls' (engine/town_halls.rs `rooms_near`, on claude/earth-town-halls until the two are joined).
-#[allow(dead_code)]
+// Its caller is the town halls' own `before_scene`.
 pub(crate) fn stand_in(state: &mut EngineState, hall: Option<Hall>) {
     let rooms = &mut state.ship_rooms;
     let same = match (&rooms.hall, &hall) {

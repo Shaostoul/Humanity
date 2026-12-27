@@ -16,6 +16,26 @@ fn halls() -> Vec<(Town, HallPlace)> {
     halls
 }
 
+/// The room light finds the hall's own metres again from where the hall is drawn: a planet turned anyhow, the eye by its walls.
+#[test]
+fn the_room_light_finds_the_halls_metres_again() {
+    let rot = DQuat::from_euler(glam::EulerRot::YXZ, 1.1, -0.4, 0.7);
+    for (town, hall) in halls() {
+        let place = Place::of(&hall, SEA_R + 3.0);
+        let render_off = -(rot * place.to_body(Vec3::new(5.0, 1.7, 12.0)));
+        let (at, turn) = place.render_pose(render_off, rot);
+        let stands = Stands { turn, at };
+        for p in [Vec3::ZERO, Vec3::new(9.0, 2.5, 3.0), Vec3::new(place.size.0, 4.0, place.size.1)] {
+            let drawn = (render_off + rot * place.to_body(p)).as_vec3();
+            let again = stands.place(drawn);
+            assert!((again - p).length() < 5e-3, "{}: {p} is found at {again}", town.id);
+        }
+        // Up in the hall is up from the ground there.
+        let up = stands.way((rot * place.to_body(Vec3::ZERO).normalize()).as_vec3());
+        assert!(up.y > 0.9999, "{}: the sky's up is {up} in the hall", town.id);
+    }
+}
+
 #[test]
 fn a_place_takes_the_buildings_metres_there_and_back() {
     for (town, hall) in halls() {
