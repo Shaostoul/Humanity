@@ -255,12 +255,12 @@ fn aurora_along(eye: vec3<f32>, d: vec3<f32>, a: f32, b: f32, pix: f32, l: Auror
                 var middle = 0.0;
                 var spread = 0.0;
                 for (var j = 0; j < AURORA_PARTS; j = j + 1) {
-                    let from = s[j] - sheet;
-                    let to = s[j + 1] - sheet;
-                    let u = clamp((from + to) / (4.0 * wide) + 0.5, 0.0, 1.0);
-                    let turns = to - from;
+                    let begins = s[j] - sheet;
+                    let ends = s[j + 1] - sheet;
+                    let u = clamp((begins + ends) / (4.0 * wide) + 0.5, 0.0, 1.0);
+                    let turns = ends - begins;
                     let has = select(3.0 * u * (1.0 - u) / wide,
-                        (smoothstep(-wide, wide, to) - smoothstep(-wide, wide, from)) / select(turns, 1.0, turns == 0.0), abs(turns) > 0.02 * wide);
+                        (smoothstep(-wide, wide, ends) - smoothstep(-wide, wide, begins)) / select(turns, 1.0, turns == 0.0), abs(turns) > 0.02 * wide);
                     let v = (f32(j) + 0.5) / f32(AURORA_PARTS);
                     part = part + has;
                     middle = middle + has * v;
