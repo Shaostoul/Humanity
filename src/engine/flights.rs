@@ -263,6 +263,36 @@ pub(crate) fn over_ground(state: &mut EngineState) {
     }
 }
 
+/// The ghost that flies it, told once a frame after the camera has its place (engine/photo_mode.rs) and before the people are drawn.
+pub(crate) fn tell_ghost(state: &mut EngineState) {
+    let Some((f, ghost)) = state.flying.as_ref().and_then(|f| Some((f, f.flight.ghost.as_ref()?))) else { return };
+    let earth = f.flight.to_ground().then(|| earth(state, &f.floor));
+    let home = |p: Vec3| f.plot.as_ref().map_or(p, |plot| plot.home_to_ship(p));
+    let around = Around { floor: f.floor, bow_x: f.bow_x, home: &home, ring_turn: state.ring_turns.turn(Some(0)), earth };
+    let s = f.shown_s;
+    // The way it flies, from one place of the path to the next: to the right, up and back in the picture, then in the world.
+    let (now, next) = (f.flight.shot(s, &around), f.flight.shot((s + 0.05).min(f.flight.seconds), &around));
+    let step = (now.turn.inverse() * (next.at - now.at)).normalize_or_zero().as_vec3();
+    let (ahead, up) = (state.camera.view_dir(), state.camera.view_matrix().row(1).truncate());
+    let right = ahead.cross(up);
+    let (from, pace) = ghost.at(s);
+    let from = from.as_vec3();
+    state.ghost.told = Some(crate::engine::ghost::Told {
+        from_camera: right * from.x + up * from.y + ahead * from.z,
+        ahead,
+        up,
+        way: (right * step.x + up * step.y - ahead * step.z).normalize_or(ahead),
+        pace: pace as f32,
+        marks: ghost.marks.iter().map(|(s, name)| (name.clone(), *s as f32)).collect(),
+        t: s as f32,
+        glass_m: None,
+        sleeper: None,
+        color: None,
+        there: 1.0,
+        thread: Vec::new(),
+    });
+}
+
 /// A place and a turn of the plan's metres of what stands still, in render space: over the eye's plate and how far round the part
 /// it is in has turned, then to where the ship is drawn.
 fn in_render(floor: &Floor, (plate, eye_turn): (i64, f64), ship: (DQuat, DVec3), at: DVec3, turn: DQuat) -> (DVec3, DQuat) {

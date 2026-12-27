@@ -48,7 +48,42 @@ pub struct Flight {
     /// The clock of a flight down to the Earth. Without it the clock goes on as it does.
     #[serde(default)]
     pub morning: Option<Morning>,
+    /// The ghost that flies it (engine/ghost.rs): you, out of your body. Without it nobody is seen.
+    #[serde(default)]
+    pub ghost: Option<Ghost>,
     pub legs: Vec<Leg>,
+}
+
+/// Who flies, seen from outside or by its own hands.
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct Ghost {
+    /// Second, and where its eyes are from the camera: to the right, up and ahead, meters. All 0: the camera looks out of them.
+    pub from_camera: Vec<(f64, (f64, f64, f64))>,
+    /// Second, and how fast the flight feels, 0 to 1 (never the true speed): its smoke and sparks go by it.
+    pub pace: Vec<(f64, f64)>,
+    /// Second, and what its hands do from then on: a name out of `marks` in data/characters/ghost.ron.
+    pub marks: Vec<(f64, String)>,
+}
+
+impl Ghost {
+    /// Where its eyes are from the camera at second `t`, to the right, up and ahead, and its pace.
+    pub fn at(&self, t: f64) -> (DVec3, f64) {
+        let one = |of: fn(&(f64, f64, f64)) -> f64| along(&self.from_camera.iter().map(|(s, p)| (*s, of(p))).collect::<Vec<_>>(), t);
+        (DVec3::new(one(|p| p.0), one(|p| p.1), one(|p| p.2)), along(&self.pace, t).clamp(0.0, 1.0))
+    }
+
+    fn check(&self) -> Result<(), String> {
+        let later = |s: &[f64]| !s.is_empty() && s.windows(2).all(|w| w[1] > w[0]) && s.iter().all(|s| s.is_finite());
+        let seconds = |rows: &[(f64, f64)]| rows.iter().map(|r| r.0).collect::<Vec<_>>();
+        if !later(&self.from_camera.iter().map(|r| r.0).collect::<Vec<_>>()) || !later(&seconds(&self.pace)) || !later(&self.marks.iter().map(|m| m.0).collect::<Vec<_>>()) {
+            return Err("from_camera, pace and marks need a row or more, each a later second than the one before".into());
+        }
+        if self.from_camera.iter().any(|(_, p)| ![p.0, p.1, p.2].iter().all(|v| v.abs() <= 200.0)) || self.pace.iter().any(|(_, p)| !(0.0..=1.0).contains(p)) {
+            return Err("the ghost is 200 m from the camera at most, and its pace is 0 to 1".into());
+        }
+        Ok(())
+    }
 }
 
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
@@ -347,6 +382,9 @@ impl Flight {
         }
         if let Some(m) = &self.morning {
             m.check().map_err(|e| format!("morning: {e}"))?;
+        }
+        if let Some(g) = &self.ghost {
+            g.check().map_err(|e| format!("ghost: {e}"))?;
         }
         if !self.ring_deg.is_finite() {
             return Err("ring_deg is a number of degrees".into());

@@ -90,6 +90,9 @@
             (hand: Left, to: "low", after_s: 5.7, over_s: 1.6),
             (hand: Right, to: "low", after_s: 5.9, over_s: 1.6),
         ],
+        // Flying free: both at the picture's edge. And at ease again, out of the way.
+        "fly": [(hand: Left, to: "rest", after_s: 0.3, over_s: 1.2), (hand: Right, to: "rest", after_s: 0.7, over_s: 1.2)],
+        "ease": [(hand: Left, to: "low", after_s: 0.0, over_s: 2.0), (hand: Right, to: "low", after_s: 0.3, over_s: 2.0)],
         "slow": [(hand: Right, to: "reaching", after_s: 0.0, over_s: 1.2)],
         "touch": [(hand: Right, to: "flat", after_s: 0.0, over_s: 1.5)],
         "dive": [(hand: Left, to: "wide", after_s: 0.0, over_s: 1.2), (hand: Right, to: "wide", after_s: 0.12, over_s: 1.2)],

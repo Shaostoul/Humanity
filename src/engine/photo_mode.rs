@@ -234,6 +234,7 @@ pub(crate) fn run(state: &mut EngineState) {
     crate::engine::astral::run(state);
     // On the way down to the Earth, by the flight.
     crate::engine::flights::over_ground(state);
+    crate::engine::flights::tell_ghost(state);
     if std::mem::take(&mut state.gui_state.world.photo.asked) {
         if state.photo.is_some() { leave(state) } else { enter(state) }
     }

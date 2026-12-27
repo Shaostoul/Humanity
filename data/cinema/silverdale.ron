@@ -11,6 +11,13 @@
     seconds: 61.0,
     // Second, and how high the Sun stands in Silverdale, degrees: the clock follows from it. Sunrise over the hills is at about 1.
     morning: (at: (47.6455, -122.693), sun_deg: [(0.0, -17.20), (9.0, -16.70), (12.6, -16.00), (13.6, -12.93), (15.0, -10.45), (17.0, -8.93), (19.0, -8.79), (21.0, -8.68), (24.0, -6.81), (28.0, -3.46), (34.0, -1.90), (36.5, -0.95), (38.5, -0.35), (41.0, -0.10), (44.0, 0.10), (47.0, 0.35), (52.5, 1.70), (61.0, 2.60)]),
+    // You, out of your body: the ghost flies ahead of you at first, then you look out of its eyes. Its hands spread wide through the
+    // northern lights, and one reaches out as it comes to the water's edge.
+    ghost: (
+        from_camera: [(0.0, (-1.8, -1.6, 12.0)), (2.5, (-1.2, -1.0, 8.0)), (4.6, (0.0, 0.0, 0.0))],
+        pace: [(0.0, 0.3), (5.0, 0.6), (9.0, 1.0), (19.0, 1.0), (24.0, 0.6), (36.0, 0.35), (61.0, 0.1)],
+        marks: [(0.0, "behind"), (4.6, "fly"), (11.2, "dive"), (20.5, "ease"), (55.5, "slow")],
+    ),
     legs: [
         (from_s: 0.0, takes_over_s: 0.0, way: ToGround((
             // The water's edge at the head of Dyes Inlet, coming in from the southwest, over the hill of its west shore and the water.
