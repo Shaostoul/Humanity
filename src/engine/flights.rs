@@ -11,7 +11,8 @@
 
 use glam::{DQuat, DVec3, Vec3};
 use humanity_core::i18n::{t, tf};
-use humanity_ship::flights::{Around, Flight};
+use humanity_ship::flights::{Around, Flight, Shot};
+use humanity_ship::flights_ground::Earth;
 use humanity_ship::floor::Floor;
 use humanity_ship::ring_turns::turned;
 use humanity_ship::ship_structure::Plot;
@@ -24,6 +25,9 @@ use crate::renderer::camera::CameraMode;
 /// A film from the Dev page: pictures a second, and how long the world runs before the first, so that what streams in is there.
 const FPS: u32 = 60;
 const WARMUP_S: f32 = 3.0;
+/// So far from the ship a flight down to the Earth goes over to the Earth's own frame. The ship is four pixels wide there, and a
+/// step of the camera's f32 numbers an eighth of a metre, 34,000 km over the ground.
+const EARTHS_FROM_M: f64 = 2_000_000.0;
 
 /// A flight under way.
 pub(crate) struct Flying {
@@ -47,6 +51,10 @@ pub(crate) struct Flying {
     mode: CameraMode,
     held: Option<Vec3>,
     hud: bool,
+    /// The clock's hour before a flight that has its own.
+    hour: Option<f32>,
+    /// Down in the Earth's own frame, and whether you flew, and hovered, before.
+    down: Option<(bool, bool)>,
 }
 
 /// Take off on the flight with this id, read afresh from its file. Tells how long it is, or why it cannot be flown, in words.
@@ -71,12 +79,14 @@ pub(crate) fn start(state: &mut EngineState, id: &str) -> Result<f64, String> {
         flight, floor, bow_x, plot, carried: false, t: 0.0, ring_s, shown_s: 0.0, body,
         look: (c.yaw, c.pitch), fov: c.fov_degrees, mode: c.mode,
         held: state.controller.held, hud: state.gui_state.world.show_hud,
+        hour: None, down: None,
     };
     log::info!("[Flights] {id}: {seconds} s");
     state.gui_state.world.show_hud = false;
     // The numbers keep the plate you stand on, going on flat: the ring does not turn under the camera.
     state.eye_plate.aloft = true;
     state.flying = Some(flying);
+    set_clock(state, 0.0);
     Ok(seconds)
 }
 
@@ -92,6 +102,22 @@ pub(crate) fn land(state: &mut EngineState) {
     let Some(f) = state.flying.take() else { return };
     state.gui_state.world.show_hud = f.hud;
     state.controller.held = f.held;
+    if let Some(hour) = f.hour {
+        ask_hour(state, hour);
+    }
+    if let Some((flew, hovered)) = f.down {
+        // Home from the Earth's frame, as Dev travel's Return home does it (frame_bridges.rs).
+        state.camera.clear_surface();
+        state.ship_world_pos = state.station_world_pos;
+        state.station_ride = true;
+        state.frame_lock_body = None;
+        state.frame_lock_anchor = DVec3::ZERO;
+        state.controller.fly_mode = flew;
+        state.gui_state.world_dev.cheat_fly_mode = flew;
+        state.gui_state.world_dev.cheat_hover = hovered;
+        state.gui_state.world_dev.cheat_travel_away = false;
+        state.probe_hold = None;
+    }
     let c = &mut state.camera;
     (c.yaw, c.pitch, c.fov_degrees, c.roll) = (f.look.0, f.look.1, f.fov, 0.0);
     c.set_tilt(glam::Quat::IDENTITY);
@@ -112,6 +138,7 @@ pub(crate) fn run(state: &mut EngineState) {
     let stop = filmed_s.is_none() && enough(state);
     let dt = f64::from(state.clock.dt);
     let turns = state.ring_turns;
+    let earth = state.flying.as_ref().map(|f| earth(state, &f.floor));
     let Some(f) = state.flying.as_mut() else { return };
     let s = filmed_s.unwrap_or(f.t);
     f.t += dt;
@@ -121,9 +148,13 @@ pub(crate) fn run(state: &mut EngineState) {
     }
     let home = |p: Vec3| f.plot.as_ref().map_or(p, |plot| plot.home_to_ship(p));
     // As far round as this frame is drawn with; the clock goes on for the next one.
-    let shot = f.flight.shot(s, &Around { floor: f.floor, bow_x: f.bow_x, home: &home, ring_turn: turns.turn(Some(0)) });
+    let shot = f.flight.shot(s, &Around { floor: f.floor, bow_x: f.bow_x, home: &home, ring_turn: turns.turn(Some(0)), earth });
     f.ring_s = f.flight.ring_s(s + dt, turns.round_s().unwrap_or(0.0));
     f.shown_s = s;
+    if f.down.is_some() {
+        // `over_ground` has the camera.
+        return set_clock(state, s + dt);
+    }
     let (body, carried) = (f.body, std::mem::replace(&mut f.carried, true));
     let eye = (state.eye_plate.plate, turns.turn(turns.eye));
     let (at, turn) = in_render(&f.floor, eye, (state.home_rot.as_dquat(), state.station_off.as_dvec3()), shot.at, shot.turn);
@@ -144,6 +175,91 @@ pub(crate) fn run(state: &mut EngineState) {
     let stands = state.home_frame().to_render(body);
     for (tr, _) in state.game_world.world.query_mut::<(&mut humanity_core::ecs::components::Transform, &humanity_core::ecs::components::Controllable)>() {
         tr.position = stands;
+    }
+    set_clock(state, s + dt);
+}
+
+/// The Earth in the ship plan's metres, as this frame has the two.
+fn earth(state: &EngineState, floor: &Floor) -> Earth {
+    let flat = floor.pose(state.eye_plate.plate).back().after(&turned(-state.ring_turns.turn(state.ring_turns.eye)));
+    let (ship, spin) = (state.station_world_rot.inverse(), crate::engine::planet_build::body_world_rot("earth", state.current_spin, state.clock.sim_epoch_s));
+    let radius_m = state.planet_defs.get("earth").map_or(6_371_000.0, |d| d.radius);
+    Earth { turn: flat.turn.inverse() * ship * spin, middle: flat.back().point(ship * -state.station_world_pos), radius_m }
+}
+
+/// A flight that says how high the Sun stands has the clock: its hour for the next picture.
+fn set_clock(state: &mut EngineState, s: f64) {
+    let sun = state.sun_world_pos.normalize_or_zero();
+    let Some(hour) = state.flying.as_ref().and_then(|f| f.flight.morning.as_ref()).map(|m| m.hour(s, sun.y.clamp(-1.0, 1.0).asin().to_degrees())) else { return };
+    let now = state.data_store.get::<std::sync::Mutex<humanity_systems::time::GameTime>>("game_time").and_then(|m| m.lock().ok().map(|g| (g.day_fraction() * 24.0) as f32));
+    if let Some(f) = state.flying.as_mut().filter(|f| f.hour.is_none()) {
+        f.hour = now;
+    }
+    ask_hour(state, hour as f32);
+}
+
+fn ask_hour(state: &EngineState, hour: f32) {
+    if let Some(mut ask) = state.data_store.get::<std::sync::Mutex<Option<f32>>>("time_set_hour_request").and_then(|m| m.lock().ok()) {
+        *ask = Some(hour);
+    }
+}
+
+/// After the step and before anything is listed for the picture: a flight down to the Earth, once it is far from the ship, has the
+/// camera in the turning Earth's own frame, held there as a rig's camera park is (ipc.rs). There the numbers near the eye are
+/// small down to the ground, and the ground stands still while the clock runs.
+pub(crate) fn over_ground(state: &mut EngineState) {
+    let Some(f) = state.flying.as_ref().filter(|f| f.flight.to_ground()) else { return };
+    let s = state.movie.as_ref().and_then(|m| m.flight_s()).unwrap_or(f.t);
+    let earth = earth(state, &f.floor);
+    let Shot { at, turn, lens_deg } = f.flight.shot(s, &Around { floor: f.floor, bow_x: f.bow_x, home: &|p| p, ring_turn: 0.0, earth: Some(earth) });
+    if at.length() < EARTHS_FROM_M {
+        return;
+    }
+    if f.down.is_none() {
+        let was = (state.controller.fly_mode, state.gui_state.world_dev.cheat_hover);
+        state.station_ride = false;
+        state.aboard_station = false;
+        state.controller.fly_mode = true;
+        state.gui_state.world_dev.cheat_fly_mode = true;
+        state.gui_state.world_dev.cheat_hover = true;
+        state.gui_state.world_dev.cheat_travel_away = true;
+        state.surface_vr = 0.0;
+        state.weather_anchor = None;
+        // Over the ship's hull in numbers, where every camera park off the ship stands.
+        state.put_eye(Vec3::new(0.0, state.homestead_bounds.map_or(20.0, |(_, most)| most.y) + 30.0, 0.0));
+        if let Some(f) = state.flying.as_mut() {
+            f.down = Some(was);
+            // The numbers are others now: this one picture stands for itself.
+            f.carried = false;
+        }
+    }
+    let spin = crate::engine::planet_build::body_world_rot("earth", state.current_spin, state.clock.sim_epoch_s);
+    let own = earth.own(at);
+    let world = spin * own;
+    let turn = (spin * earth.turn.inverse() * turn).normalize();
+    state.ship_world_pos = world - state.camera.position.as_dvec3();
+    state.frame_lock_anchor = own;
+    state.frame_lock_last_rot = spin;
+    state.frame_lock_body = Some("earth".to_string());
+    state.controller.held = Some(state.camera.position);
+    state.probe_hold = Some((state.camera.position, state.clock.elapsed_s));
+    let c = &mut state.camera;
+    c.mode = CameraMode::FirstPerson;
+    c.roll = 0.0;
+    c.fov_degrees = lens_deg as f32;
+    if c.surface_mode {
+        // The walk has the ground's own level here: the same look in its angles. The flight never leans.
+        let up = world.normalize_or(DVec3::Y).as_vec3();
+        c.set_tilt(glam::Quat::IDENTITY);
+        c.set_surface_up(up);
+        (c.yaw, c.pitch) = humanity_core::camera_angles::surface_look_angles(up, (turn * DVec3::NEG_Z).as_vec3());
+    } else {
+        (c.yaw, c.pitch) = (0.0, 0.0);
+        c.set_tilt(turn.as_quat());
+    }
+    let carried = state.flying.as_mut().is_some_and(|f| std::mem::replace(&mut f.carried, true));
+    if let Some(gpu) = state.gpu.as_mut().filter(|_| carried) {
+        gpu.renderer.view_carried();
     }
 }
 

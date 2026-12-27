@@ -217,8 +217,10 @@ fn fly(camera: &mut Camera, keys: &PhotoKeys, dt: f32, t: &Tuning, eye_height: f
     camera.photo = Some(PhotoView { offset: at, ..view });
 }
 
-/// Once a frame, after the world has moved and before anything is drawn.
+/// Once a frame, after the world has moved and before anything is drawn: where the picture is taken from.
 pub(crate) fn run(state: &mut EngineState) {
+    // On the way down to the Earth, by the flight.
+    crate::engine::flights::over_ground(state);
     if std::mem::take(&mut state.gui_state.world.photo.asked) {
         if state.photo.is_some() { leave(state) } else { enter(state) }
     }

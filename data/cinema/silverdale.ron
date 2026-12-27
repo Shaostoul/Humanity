@@ -1,0 +1,49 @@
+// A CAMERA FLIGHT FROM THE SHIP DOWN TO SILVERDALE, WASHINGTON, at sunrise late in December (film 4, asked for 2026-12-26). It
+// passes ahead of the open flower, falls to the Earth, and comes down on a golden spiral: once round to the left over the
+// Cascades, British Columbia and the Olympics, and in from the west. The Sun comes up three times: high up, before it sinks back
+// under the edge of the Earth as you come down faster than the Earth turns; over the Cascades, to the right of Mount Rainier; and
+// out from behind Rainier, on its left. Worked out with the true heights and the Sun of 26 December 2026; a week earlier or later
+// it still goes behind the mountain. The Dev page plays and films it ("Films of the ship").
+(
+    name: "flight.silverdale",
+    about: "flight.silverdale_about",
+    seconds: 57.0,
+    // Second, and how high the Sun stands in Silverdale, degrees: the clock follows from it. Sunrise over the hills is at about 1.
+    morning: (at: (47.6455, -122.693), sun_deg: [(0.0, -9.4), (9.0, -8.4), (13.0, -7.3), (18.0, -6.0), (24.0, -3.6), (30.0, -1.9), (32.5, -0.95), (34.5, -0.35), (37.0, -0.1), (40.0, 0.1), (43.0, 0.35), (48.5, 1.7), (57.0, 2.6)]),
+    legs: [
+        (from_s: 0.0, takes_over_s: 0.0, way: ToGround(
+            // The water's edge at the head of Dyes Inlet, coming in from the southwest, over the hill of its west shore and the water.
+            lands: (47.6445, -122.691),
+            heading_deg: 38.0,
+            last_m: 37000.0,
+            turns_left: [(0.0, 1.25), (9.0, 1.25), (13.5, 1.13), (22.5, 0.7), (30.0, 0.305), (33.0, 0.228), (36.0, 0.188), (39.5, 0.152), (43.5, 0.108), (48.0, 0.04), (52.5, 0.006), (57.0, 0.0)],
+            high_m: [(0.0, 600000.0), (9.0, 500000.0), (12.5, 230000.0), (17.5, 26000.0), (22.5, 12500.0), (28.0, 6500.0), (32.0, 4200.0), (36.0, 2700.0), (39.5, 2000.0), (44.0, 1150.0), (48.5, 480.0), (51.0, 250.0), (53.0, 85.0), (55.0, 14.0), (57.0, 2.2)],
+            // 40 km over the ship and 12 km ahead of its bow, so that the way down goes past the flower and not through it.
+            from: (-12000.0, 40000.0, 2000.0),
+            fall: [(0.0, Gone(400.0)), (3.0, Gone(9000.0)), (5.5, Gone(60000.0)), (7.5, Gone(2200000.0)), (9.2, Gone(14000000.0)), (12.0, Left(1355000.0)), (14.4, Left(60000.0))],
+            on_spiral_s: (11.0, 15.5),
+            looks: [
+                // The ship above, the Earth below it; then the Earth alone.
+                (s: 0.0, toward_deg: 0.0, over_edge_deg: 2.0, lens_deg: 50.0),
+                (s: 5.0, toward_deg: 8.0, over_edge_deg: -8.0, lens_deg: 50.0),
+                // Toward the Sun, while it sinks back.
+                (s: 9.0, toward_deg: 78.0, over_edge_deg: -8.0, lens_deg: 52.0),
+                (s: 12.4, toward_deg: 113.0, over_edge_deg: -3.6, lens_deg: 52.0),
+                (s: 14.8, toward_deg: 118.0, over_edge_deg: -2.0, lens_deg: 52.0),
+                (s: 18.0, toward_deg: 108.0, over_edge_deg: -3.0, lens_deg: 54.0),
+                // Round to the left, through north and west.
+                (s: 22.5, toward_deg: 15.0, over_edge_deg: -5.0, lens_deg: 58.0),
+                (s: 26.5, toward_deg: -90.0, over_edge_deg: -5.0, lens_deg: 58.0),
+                (s: 29.5, toward_deg: -168.0, over_edge_deg: -3.0, lens_deg: 50.0),
+                // The Sun and Rainier, with a long lens.
+                (s: 32.0, toward_deg: -218.0, over_edge_deg: -0.6, lens_deg: 34.0),
+                (s: 34.2, toward_deg: -235.0, over_edge_deg: 0.2, lens_deg: 22.0),
+                (s: 37.0, toward_deg: -235.0, over_edge_deg: 0.5, lens_deg: 18.0),
+                (s: 40.5, toward_deg: -233.0, over_edge_deg: 0.4, lens_deg: 18.0),
+                (s: 44.0, toward_deg: -232.0, over_edge_deg: -0.3, lens_deg: 28.0),
+                (s: 49.0, toward_deg: -228.0, over_edge_deg: 0.5, lens_deg: 44.0),
+                (s: 57.0, toward_deg: -226.0, over_edge_deg: 2.0, lens_deg: 46.0),
+            ],
+        )),
+    ],
+)

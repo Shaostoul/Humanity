@@ -2,12 +2,13 @@
 //! The Dev page plays and films them (`src/engine/flights.rs`), and one of them becomes the way every player comes in.
 //!
 //! A FLIGHT IS LEGS. Each leg is a way for the camera to go; the next one takes over little by little, so there is never a cut.
-//! Three kinds of way (`Way`):
+//! Four kinds of way (`Way`):
 //!   Points        round a point that may itself move: rows of second, degrees round, degrees up, how far, and the lens. The line
 //!                 through them never jumps in its speed nor in how its speed changes, and stands still at both ends.
 //!   GoldenSpiral  a turn round the ship that comes 1.618 times nearer each quarter and 6.85 times each whole one. The angle
 //!                 between the way and the look is the same all along, so the ship stays at one place while it grows.
 //!   ToHome        down to a point of a home, each second the same share nearer.
+//!   ToGround      from beside the ship down to a place on Earth (flights_ground.rs).
 //!
 //! THE AXES are the ship plan's (`ship_gen::ShipPlan`): x along the ship's middle line, aft; the first home straight down, at
 //! -y. "Round the ship" is counted from straight over the first home (0) toward the way the numbers of the streets' plots
@@ -20,6 +21,7 @@ use glam::{DMat3, DQuat, DVec3, Vec3};
 use serde::{Deserialize, Serialize};
 
 use crate::det_math;
+use crate::flights_ground::{Earth, Morning, ToGround};
 use crate::floor::Floor;
 use crate::ring_turns::turned;
 
@@ -43,6 +45,9 @@ pub struct Flight {
     /// How the big leaves open along the way. Without it they stand as they do every day.
     #[serde(default)]
     pub leaves: Option<Opens>,
+    /// The clock of a flight down to the Earth. Without it the clock goes on as it does.
+    #[serde(default)]
+    pub morning: Option<Morning>,
     pub legs: Vec<Leg>,
 }
 
@@ -102,6 +107,7 @@ pub enum Way {
         ease_s: f64,
         lens_deg: f64,
     },
+    ToGround(ToGround),
 }
 
 #[derive(Debug, Clone, Copy, PartialEq, Serialize, Deserialize)]
@@ -128,15 +134,17 @@ pub struct Around<'a> {
     pub home: &'a dyn Fn(Vec3) -> Vec3,
     /// How far round the home's ring is now, radians.
     pub ring_turn: f64,
+    /// The Earth, for a way down to it.
+    pub earth: Option<Earth>,
 }
 
 /// Where the camera is, what it looks at and which way is up, plan metres.
 #[derive(Debug, Clone, Copy, PartialEq)]
-struct View {
-    eye: DVec3,
-    aim: DVec3,
-    up: DVec3,
-    lens_deg: f64,
+pub(crate) struct View {
+    pub(crate) eye: DVec3,
+    pub(crate) aim: DVec3,
+    pub(crate) up: DVec3,
+    pub(crate) lens_deg: f64,
 }
 
 /// One picture of a flight.
@@ -150,7 +158,7 @@ pub struct Shot {
 }
 
 /// From 0 to 1, with neither its speed nor how its speed changes ever jumping.
-fn soft(u: f64) -> f64 {
+pub(crate) fn soft(u: f64) -> f64 {
     let v = u.clamp(0.0, 1.0);
     v * v * v * (v * (6.0 * v - 15.0) + 10.0)
 }
@@ -170,7 +178,7 @@ fn gone(t: f64, seconds: f64, ease: f64) -> f64 {
 }
 
 /// The smooth line through `rows` of second and value at `t`: a cubic spline that stands still at both ends.
-fn along(rows: &[(f64, f64)], t: f64) -> f64 {
+pub(crate) fn along(rows: &[(f64, f64)], t: f64) -> f64 {
     let n = rows.len();
     if t <= rows[0].0 {
         return rows[0].1;
@@ -248,6 +256,8 @@ impl Way {
                 let plate = turned(at.ring_turn).after(&at.floor.pose(at.floor.plate_at(aim.z)));
                 View { eye: plate.point(eye), aim: plate.point(aim), up: plate.turn * DVec3::Y, lens_deg: *lens_deg }
             }
+            // The engine flies one only where there is an Earth (`Flight::to_ground`).
+            Way::ToGround(way) => way.view(t, &at.earth.unwrap_or(Earth { turn: DQuat::IDENTITY, middle: DVec3::NEG_Y * 42_164_000.0, radius_m: 6_371_000.0 }), at.bow_x),
         }
     }
 
@@ -263,6 +273,7 @@ impl Way {
                 }
                 return Ok(());
             }
+            Way::ToGround(way) => return way.check(),
             Way::GoldenSpiral { from_m, to_m, ease_s, lens_deg, .. } | Way::ToHome { from_m, to_m, ease_s, lens_deg, .. } => (from_m, to_m, ease_s, lens_deg),
         };
         if let Way::GoldenSpiral { first_lens: Some((first, s)), .. } = self {
@@ -281,6 +292,11 @@ impl Flight {
     /// What the clock of the rings says at second `t`, when the home's takes `round_s` to go round.
     pub fn ring_s(&self, t: f64, round_s: f64) -> f64 {
         t + self.ring_deg / 360.0 * round_s
+    }
+
+    /// Whether it goes down to the Earth, which only a ship over the Earth can.
+    pub fn to_ground(&self) -> bool {
+        self.legs.iter().any(|l| matches!(l.way, Way::ToGround(_)))
     }
 
     /// How far the big leaves have opened at second `t`; None when the file says nothing of them.
@@ -314,8 +330,8 @@ impl Flight {
     }
 
     pub fn from_ron(id: &str, text: &str) -> Result<Self, String> {
-        // What a flight may leave out, its leaves, is written without the word Some.
-        let ron = ron::Options::default().with_default_extension(ron::extensions::Extensions::IMPLICIT_SOME);
+        // What a flight may leave out, its leaves, is written without the word Some, and a way without a second pair of brackets.
+        let ron = ron::Options::default().with_default_extension(ron::extensions::Extensions::IMPLICIT_SOME | ron::extensions::Extensions::UNWRAP_VARIANT_NEWTYPES);
         let mut f: Self = ron.from_str(text).map_err(|e| format!("{DIR}/{id}.ron: {e}"))?;
         f.id = id.to_string();
         f.check().map_err(|e| format!("{DIR}/{id}.ron: {e}"))?;
@@ -328,6 +344,9 @@ impl Flight {
         }
         if self.leaves.as_ref().is_some_and(|l| l.rows.is_empty() || l.rows.windows(2).any(|w| !(w[0].0 < w[1].0)) || l.rows.iter().any(|(t, p)| !t.is_finite() || !(0.0..=1.0).contains(p))) {
             return Err("leaves need rows of a second and of how far they are open, 0 to 1, each second later than the one before".into());
+        }
+        if let Some(m) = &self.morning {
+            m.check().map_err(|e| format!("morning: {e}"))?;
         }
         if !self.ring_deg.is_finite() {
             return Err("ring_deg is a number of degrees".into());
@@ -379,7 +398,7 @@ mod tests {
     fn around<T>(f: impl Fn(&dyn Fn(&Flight, f64) -> Around<'static>) -> T) -> T {
         let (plan, _, floor) = crate::ring_plots::world_plan(data()).expect("the world ship");
         let rings = crate::ring_turns::RingTurns::of(&plan);
-        f(&|flight, t| Around { floor, bow_x: plan.rings[0].x0, home: &|p| p, ring_turn: rings.at(flight.ring_s(t, rings.round_s().unwrap())).turn(Some(0)) })
+        f(&|flight, t| Around { floor, bow_x: plan.rings[0].x0, home: &|p| p, ring_turn: rings.at(flight.ring_s(t, rings.round_s().unwrap())).turn(Some(0)), earth: Some(crate::flights_ground::tests::under_the_ship()) })
     }
 
     /// Nobody gets ill: the look never turns fast, and its turning never jumps from one picture to the next.

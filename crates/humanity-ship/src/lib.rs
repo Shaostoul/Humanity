@@ -183,6 +183,7 @@ pub mod ring_ground;
 pub mod ring_turns;
 /// The camera flights round the ship (data/cinema/): what one can be, and where the camera is at each second of it.
 pub mod flights;
+pub mod flights_ground;
 /// The whole floor of a ring laid flat, and the ring of flat plates it is (living at any plot,
 /// docs/design/ship-generator.md section 11).
 pub mod floor;

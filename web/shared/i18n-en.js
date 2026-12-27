@@ -22923,6 +22923,8 @@ window.HOS_I18N_EN = {
     "flower_about": "Once round the ship while its big leaves open, then back to see them all.",
     "golden_turn": "One golden turn round the ship",
     "golden_turn_about": "From 55 km off down to 7, nearer and nearer, once all the way round.",
+    "silverdale": "Down to Silverdale at sunrise",
+    "silverdale_about": "From the open flower down to the Earth on a golden spiral, and in over Hood Canal to the shore of Dyes Inlet. Late in December the Sun comes up three times, the last time from behind Mount Rainier.",
     "way_home": "Down to your home",
     "way_home_about": "From high under the ring's roof down to your own garden."
   },
