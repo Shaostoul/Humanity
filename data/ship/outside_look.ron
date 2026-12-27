@@ -8,21 +8,24 @@
 // THE LAMPS' FOUR COLORS MEAN SOMETHING (data/ship/outside_lamps.ron). So nothing glows nearer to a hinge than
 // `glow.clear_m`, where it could be taken for a lamp.
 (
-    // THE LEAVES, one row for each crown of flower.ron. `glass`: the colors of its fields, each as often as `shares`
-    // says at the same place. From so far that a leaf is only a few points wide they mix into one.
-    shares: [12.0, 12.0, 12.0, 12.0, 6.0, 1.0, 1.0],
+    // THE LEAVES, one row for each crown of flower.ron, each a butterfly's wing of clear color over engraved gold. `colors`: from the
+    // shaft over the middle to the dark margin. `lights`: the row of lights in the margin and the ring round the number. `number`: how
+    // far along the blade its window stands, 0 to 1, and the window's radius as a share of the leaf's width.
     leaves: [
         (
-            id: "gold", glows: (0.06, 0.38, 1.00),
-            glass: [(1.00, 0.40, 0.03), (1.00, 0.58, 0.05), (1.00, 0.74, 0.18), (0.98, 0.24, 0.02), (1.00, 0.86, 0.42), (0.80, 0.05, 0.03), (0.10, 0.62, 0.56)],
+            id: "gold", glows: (1.00, 0.50, 0.09),
+            colors: ((0.03, 0.20, 0.98), (0.27, 0.13, 0.98), (0.46, 0.07, 0.98)), lights: (0.01, 0.52, 0.55),
+            number: (at: 0.655, window: 0.278),
         ),
         (
-            id: "violet", glows: (0.62, 1.00, 0.10),
-            glass: [(0.36, 0.07, 0.78), (0.52, 0.12, 0.86), (0.24, 0.12, 0.88), (0.72, 0.28, 0.95), (0.12, 0.26, 0.92), (0.86, 0.52, 1.00), (0.16, 0.62, 0.95)],
+            id: "violet", glows: (1.00, 0.50, 0.09),
+            colors: ((0.02, 0.62, 0.19), (0.01, 0.52, 0.55), (0.03, 0.20, 0.98)), lights: (0.25, 0.80, 0.05),
+            number: (at: 0.60, window: 0.317),
         ),
         (
-            id: "rose", glows: (0.04, 0.92, 0.80),
-            glass: [(0.86, 0.05, 0.16), (1.00, 0.14, 0.26), (0.72, 0.03, 0.12), (1.00, 0.34, 0.36), (1.00, 0.62, 0.52), (0.94, 0.10, 0.40), (1.00, 0.84, 0.70)],
+            id: "rose", glows: (1.00, 0.50, 0.09),
+            colors: ((1.00, 0.50, 0.04), (0.99, 0.28, 0.10), (0.98, 0.05, 0.16)), lights: (1.00, 0.75, 0.10),
+            number: (at: 0.45, window: 0.366),
         ),
     ],
     // How much of the star's light comes through a leaf, its lead lines and its keel counted: by colored film alone, and
@@ -34,6 +37,19 @@
     straight_on: 0.5,
     // How much of the light behind a leaf keeps the star's own color, 0 to 1: at 0 a violet leaf behind a gold one is nearly black.
     keeps_white: 0.35,
+
+    // THE WING, the same drawing for all of them, in metres, so that every leaf is laid of pieces of the same size. Panes of clear color
+    // fan out from a point `fan_from` blade lengths behind the foot, each `long_m` long and at most about `fan_m` wide, between
+    // golden wires `wire_m` wide. The dark margin begins `from` of the way to the edge. Under the color the ground is engraved: a
+    // groove every `every_m`, so `steep`, and each pane's ground leans a little its own way, up to `leans`; that is why some panes
+    // flash while others lie deep and dark. `depth`: how much clear color lies over it at least, and how much more in a pane's middle.
+    wing: (
+        gold: (1.00, 0.53, 0.12),
+        panes: (fan_m: 495.0, long_m: 1590.0, fan_from: 0.22), wire_m: 26.0,
+        margin: (from: 0.70, light_every_m: 530.0, light_round_m: 82.0),
+        grooves: (every_m: 48.0, steep: 0.5, leans: 0.5),
+        depth: (0.40, 0.85),
+    ),
 
     // THE PETALS OF ARMOR: white at the foot, pink toward the point, with a rim of gold.
     armor: (foot: (1.00, 0.95, 0.90), point: (0.92, 0.17, 0.36), rim: (1.00, 0.66, 0.22), glows: (0.05, 0.85, 0.62), veins: 3),
@@ -70,8 +86,10 @@
         moves: (colors: ((1.00, 0.62, 0.05), (0.02, 0.02, 0.02)), wide_m: 75.0, pair_m: 260.0),
         still: (colors: ((0.92, 0.94, 0.96), (0.02, 0.02, 0.02)), pairs: 96),
     ),
-    // THE NUMBERS, 1 to 39 on the leaves and 1 to 39 on the petals: how tall, and how far along the middle of one stands. On a
-    // petal an arrow points to the open bow. On the leaves they stand upright, as on the face of a clock: `up_deg` says which way round
-    // the ship is up, and is the same as in the camera flights (data/cinema/).
-    numbers: (color: (0.95, 0.97, 1.00), up_deg: 90.0, on_leaf: (tall_m: 620.0, at: 0.60), on_petal: (tall_m: 330.0, at: 0.50)),
+    // THE NUMBERS, 1 to 39 on the leaves and 1 to 39 on the petals: how tall, and how far along the middle of one stands (`at`). On a leaf `tall`
+    // is a share of its window's radius, and black lies behind the number and thins out into the window. Its own `color` is the one that
+    // high-visibility clothing has; it glows at night. On a petal of the armor an arrow points to the open bow. On the leaves they stand
+    // upright, as on the face of a clock: `up_deg` says which way round the ship is up, and is the same as in the camera flights
+    // (data/cinema/).
+    numbers: (color: (0.95, 0.97, 1.00), up_deg: 90.0, on_leaf: (color: (0.50, 1.00, 0.015), tall: 0.82), on_petal: (tall_m: 330.0, at: 0.50)),
 )

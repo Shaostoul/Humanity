@@ -154,7 +154,7 @@ fn our_ship_can_be_built_and_a_wrong_one_is_told_why() {
 #[test]
 fn the_colors_mix_and_the_glow_never_flashes() {
     let l = shipped().look;
-    for (crown, want) in [[0.976, 0.524, 0.116], [0.425, 0.175, 0.877], [0.909, 0.203, 0.268]].into_iter().enumerate() {
+    for (crown, want) in [[0.294, 0.166, 0.664], [0.152, 0.388, 0.368], [0.794, 0.272, 0.079]].into_iter().enumerate() {
         let got = l.from_afar(crown);
         assert!(got.iter().zip(want).all(|(a, b): (&f32, f32)| (a - b).abs() < 0.01), "crown {crown}: {got:?} for {want:?}");
     }
@@ -178,7 +178,7 @@ fn the_lamps_are_as_many_as_the_sums_have() {
     };
     let lamps = it.lamps.lamps(&ship, &it, &it.flower.opened(1.0, 2.0), 0.0);
     let n = |f: &dyn Fn(&Lamp) -> bool| lamps.iter().filter(|l| f(l)).count();
-    assert_eq!(n(&|l| matches!(l.hangs, Hangs::Drum(_))), 2040);
+    assert_eq!(n(&|l| matches!(l.hangs, Hangs::Drum(_))), 1176);
     assert_eq!((n(&|l| matches!(l.hangs, Hangs::Leaf(..)) && l.cd < 200.0), n(&|l| matches!(l.hangs, Hangs::Leaf(..)) && l.cd == 200.0)), (780, 39));
     assert_eq!(n(&|l| matches!(l.hangs, Hangs::Petal(..))), 39);
     assert_eq!(n(&|l| l.hangs == Hangs::Still && [BOW, 2710.0, STERN].contains(&l.at.x)), 885);

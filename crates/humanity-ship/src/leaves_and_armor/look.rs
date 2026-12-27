@@ -13,14 +13,13 @@ pub type Color = (f32, f32, f32);
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
 #[serde(deny_unknown_fields)]
 pub struct OutsideLook {
-    /// How often each place in a leaf's `glass` comes up.
-    pub shares: Vec<f32>,
     /// One row for each crown.
     pub leaves: Vec<LeafLook>,
     pub film_lets_through: f32,
     pub cells_let_through: f32,
     pub straight_on: f32,
     pub keeps_white: f32,
+    pub wing: Wing,
     pub armor: ArmorLook,
     pub hull: HullLook,
     pub glow: Glow,
@@ -35,7 +34,21 @@ pub struct LeafLook {
     /// The crown's id in flower.ron.
     pub id: String,
     pub glows: Color,
-    pub glass: Vec<Color>,
+    /// Its clear colors, from the shaft over the middle to the dark margin.
+    pub colors: (Color, Color, Color),
+    /// The row of lights in the margin, and the ring round the number.
+    pub lights: Color,
+    pub number: LeafNumber,
+}
+
+/// Where a leaf's number stands, in a round window.
+#[derive(Debug, Clone, Copy, PartialEq, Serialize, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct LeafNumber {
+    /// How far along the blade the window's middle is, 0 to 1.
+    pub at: f32,
+    /// The window's radius as a share of the leaf's width.
+    pub window: f32,
 }
 
 #[derive(Debug, Clone, Copy, PartialEq, Serialize, Deserialize)]
@@ -154,8 +167,63 @@ pub struct Numbers {
     pub color: Color,
     /// Which way round the ship a leaf's number has its upper end.
     pub up_deg: f64,
-    pub on_leaf: Number,
+    pub on_leaf: OnLeaf,
     pub on_petal: Number,
+}
+
+/// What makes every leaf a butterfly's wing of clear color over engraved gold (assets/shaders/leaf_wing.wgsl). Metres, so that every
+/// leaf is laid of pieces of the same size.
+#[derive(Debug, Clone, Copy, PartialEq, Serialize, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct Wing {
+    pub gold: Color,
+    pub panes: Panes,
+    pub wire_m: f32,
+    pub margin: Margin,
+    pub grooves: Grooves,
+    /// How much clear color lies over the ground at least, and how much more in the middle of a pane: the more, the deeper the color.
+    pub depth: (f32, f32),
+}
+
+/// The panes of color between the golden wires.
+#[derive(Debug, Clone, Copy, PartialEq, Serialize, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct Panes {
+    /// How wide one is where it is as far from the point they fan out from as the blade is long.
+    pub fan_m: f32,
+    pub long_m: f32,
+    /// How far behind the blade's foot that point is, in lengths of the blade.
+    pub fan_from: f32,
+}
+
+/// The dark margin and its lights.
+#[derive(Debug, Clone, Copy, PartialEq, Serialize, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct Margin {
+    /// Where it begins, as a share of the way from the shaft to the edge.
+    pub from: f32,
+    pub light_every_m: f32,
+    pub light_round_m: f32,
+}
+
+/// The engraving of the ground under the color, which catches the star.
+#[derive(Debug, Clone, Copy, PartialEq, Serialize, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct Grooves {
+    pub every_m: f32,
+    /// How steep their sides are, 0 to 1.
+    pub steep: f32,
+    /// How far the ground of one pane leans against the next, 0 to 1.
+    pub leans: f32,
+}
+
+/// The number itself.
+#[derive(Debug, Clone, Copy, PartialEq, Serialize, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct OnLeaf {
+    pub color: Color,
+    /// How tall, as a share of its window's radius.
+    pub tall: f32,
 }
 
 #[derive(Debug, Clone, Copy, PartialEq, Serialize, Deserialize)]
@@ -167,16 +235,11 @@ pub struct Number {
 }
 
 impl OutsideLook {
-    /// All the glass of a crown's leaves together, as the eye mixes it from far away.
+    /// A crown's leaves as the eye mixes them from far away: about a seventh is gold, and a fifth the dark margin.
     pub fn from_afar(&self, crown: usize) -> [f32; 3] {
-        let (mut sum, mut all) = ([0.0; 3], 0.0);
-        for (c, s) in self.leaves[crown].glass.iter().zip(&self.shares) {
-            for (a, b) in sum.iter_mut().zip([c.0, c.1, c.2]) {
-                *a += b * s;
-            }
-            all += s;
-        }
-        sum.map(|v| v / all)
+        let (l, g) = (&self.leaves[crown], self.wing.gold);
+        let (a, b, c) = l.colors;
+        [(a.0, b.0, c.0, g.0), (a.1, b.1, c.1, g.1), (a.2, b.2, c.2, g.2)].map(|(a, b, c, g)| 0.66 * (0.35 * a + 0.4 * b + 0.25 * c) + 0.14 * g)
     }
 
     /// How bright the glow is `along` metres from a foot at second `t`, from `waves.least` to 1. `own`: any number, so that no two
@@ -198,15 +261,12 @@ const NEVER_FASTER_S: f64 = 1.0;
 
 impl Checked for OutsideLook {
     fn check(&self) -> Result<(), String> {
-        if self.leaves.is_empty() || !(self.shares.iter().sum::<f32>() > 0.0) || self.shares.iter().any(|s| !(*s >= 0.0)) {
-            return Err("leaves must not be empty, and shares not all 0".into());
+        if self.leaves.is_empty() {
+            return Err("leaves must not be empty".into());
         }
-        if let Some(l) = self.leaves.iter().find(|l| l.glass.len() != self.shares.len()) {
-            return Err(format!("the {} leaves have {} colors of glass for {} shares", l.id, l.glass.len(), self.shares.len()));
-        }
-        let (a, s, h) = (&self.armor, &self.stripes, &self.hull);
-        let few = [h.paint, h.paint_too, h.frame, h.band, h.gold, h.glows, a.foot, a.point, a.rim, a.glows, s.moves.colors.0, s.moves.colors.1, s.still.colors.0, s.still.colors.1, self.numbers.color];
-        if self.leaves.iter().flat_map(|l| l.glass.iter().chain([&l.glows])).chain(&few).any(|c| [c.0, c.1, c.2].iter().any(|v| !(0.0..=1.0).contains(v))) {
+        let (a, s, h, w, n) = (&self.armor, &self.stripes, &self.hull, &self.wing, &self.numbers.on_leaf);
+        let few = [h.paint, h.paint_too, h.frame, h.band, h.gold, h.glows, w.gold, n.color, a.foot, a.point, a.rim, a.glows, s.moves.colors.0, s.moves.colors.1, s.still.colors.0, s.still.colors.1, self.numbers.color];
+        if self.leaves.iter().flat_map(|l| [&l.colors.0, &l.colors.1, &l.colors.2, &l.lights, &l.glows]).chain(&few).any(|c| [c.0, c.1, c.2].iter().any(|v| !(0.0..=1.0).contains(v))) {
             return Err("every color must be 0 to 1".into());
         }
         if ![self.film_lets_through, self.cells_let_through, self.straight_on, self.keeps_white].iter().all(|v| (0.0..=1.0).contains(v)) || !(0.0..=1.0).contains(&self.waves.least) {
@@ -217,6 +277,15 @@ impl Checked for OutsideLook {
         }
         if !(self.glow.night_cd_m2 >= 0.0 && self.glow.day_cd_m2 >= 0.0) || !(s.moves.pair_m > 0.0) || s.still.pairs == 0 {
             return Err("the glow must be 0 or more, and the stripes longer than nothing".into());
+        }
+        if [w.panes.fan_m, w.panes.long_m, w.wire_m, w.margin.light_every_m, w.margin.light_round_m, w.grooves.every_m].iter().any(|v| !(*v >= 1.0)) || !(w.panes.fan_from > 0.0) {
+            return Err("the wing's panes, wires, lights and grooves must be a metre or more, and its panes fan out from behind its foot".into());
+        }
+        if ![w.margin.from, w.grooves.steep, w.grooves.leans].iter().all(|v| (0.0..=1.0).contains(v)) || ![w.depth.0, w.depth.1].iter().all(|v| (0.0..=3.0).contains(v)) {
+            return Err("the wing's margin and grooves must be 0 to 1, and its depth 0 to 3".into());
+        }
+        if self.leaves.iter().any(|l| !(0.0..=1.0).contains(&l.number.at) || !(l.number.window > 0.0 && l.number.window <= 0.5)) || !(n.tall > 0.0 && n.tall <= 1.2) {
+            return Err("a leaf's number must stand 0 to 1 along it, in a window up to half its width, 0 to 1.2 of that tall".into());
         }
         if h.names.times > 16 || !(1..=20).contains(&h.panels.along) || !(1..=20).contains(&h.panels.around) {
             return Err("the hull needs 16 names round it at most, and 1 to 20 panels along and around".into());

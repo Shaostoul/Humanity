@@ -96,9 +96,6 @@ pub struct Keel {
 pub struct Film {
     pub pane_m: f64,
     pub strong_tape_m: f64,
-    /// One for each crown.
-    pub field_m: Vec<f64>,
-    pub field_wide_m: f64,
     pub cells_to_m: f64,
     pub strip_m: f64,
     pub hair_line_every_m: f64,
@@ -222,6 +219,13 @@ impl Flower {
         let c = &self.crowns[crown];
         let (a, k) = (c.leans_deg.0.to_radians(), Self::bend(c));
         self.outline.drawn_from_m + (det_math::sin(a + k * along) - det_math::sin(a)) / k
+    }
+
+    /// How many metres from the foot the blade of crown `crown` begins: before that it is all stem.
+    pub fn blade_from(&self, crown: usize) -> f64 {
+        let (c, o) = (&self.crowns[crown], &self.outline);
+        let (a, k) = (c.leans_deg.0.to_radians(), Self::bend(c));
+        (det_math::asin((det_math::sin(a) + k * (o.blade_from_m - o.drawn_from_m)).clamp(-1.0, 1.0)) - a) / k
     }
 
     /// How wide a leaf of crown `crown` is `along` metres from its foot.
@@ -351,11 +355,11 @@ impl Checked for Flower {
         if !(self.keel.deep_m.0 > 0.0 && self.keel.deep_m.1 > 0.0) {
             return Err("the keel must be deeper than 0 at its foot and at its end".into());
         }
-        if self.keel.sleeve_m.len() != n || self.film.field_m.len() != n {
-            return Err(format!("sleeve_m and field_m need one number for each of the {n} crowns"));
+        if self.keel.sleeve_m.len() != n {
+            return Err(format!("sleeve_m needs one number for each of the {n} crowns"));
         }
         let f = &self.film;
-        if [f.pane_m, f.strong_tape_m, f.field_wide_m, f.strip_m, f.hair_line_every_m, f.hair_line_m].iter().chain(&f.field_m).any(|v| !(*v > 0.0)) {
+        if [f.pane_m, f.strong_tape_m, f.strip_m, f.hair_line_every_m, f.hair_line_m].iter().any(|v| !(*v > 0.0)) {
             return Err("the film's sizes must be more than 0".into());
         }
         Ok(())

@@ -6,7 +6,7 @@ use glam::{DVec3, Mat4};
 use humanity_ship::floor::Pose;
 use humanity_ship::leaves_and_armor::{LeavesAndArmor, Stands};
 
-use crate::renderer::big_leaves::{BigLeaves, Leaf, Line, Told, ALL_LINES, CROWNS, GLASS, LEVELS, LINES, PIECES, SLEEVE};
+use crate::renderer::big_leaves::{BigLeaves, Leaf, Line, Told, ALL_LINES, CROWNS, LEVELS, LINES, PIECES, SLEEVE};
 use crate::renderer::camera::Camera;
 use crate::renderer::light::{luminance, LUX_PER_UNIT};
 
@@ -29,10 +29,16 @@ pub(crate) struct Stand<'a> {
     pub lit: f32,
     /// The clock of the glow's waves, seconds.
     pub clock_s: f64,
+    /// How many of the wing's layers are drawn (leaf_wing.wgsl): 0 Simplified, 1 Detailed, 2 Full.
+    pub layers: u8,
 }
 
 fn four(c: [f32; 3], w: f32) -> [f32; 4] {
     [c[0], c[1], c[2], w]
+}
+
+fn rgb(c: humanity_ship::leaves_and_armor::Color) -> [f32; 3] {
+    [c.0, c.1, c.2]
 }
 
 /// This frame's leaves, as many of them as are in view. Call before the scene is drawn. `half_pixel`: how many metres half a
@@ -57,8 +63,6 @@ pub(crate) fn fill(b: &mut BigLeaves, camera: &Camera, half_pixel: f64, s: &Stan
             let now = [(s.ring_x + row.on.x) as f32, row.on.r as f32, sin as f32, cos as f32];
             let (half, curl) = (row.half_m as f32, row.curl_m as f32);
             let cells = (1.0 - (flower.drawn_out(crown, row.along) - flower.film.cells_to_m) / 260.0 - 0.5).clamp(0.0, 1.0);
-            // Where the drawing counts its columns the stem and the last tip count as the blade beside them.
-            let counted = flower.wide_m(crown, row.along.clamp(0.12 * long, 0.998 * long)) / 2.0;
             let k = crown * LINES + i;
             let before = last.get(k).map_or((now, [half, curl]), |l| (l.now, [l.size[0], l.size[1]]));
             b.lines[k] = Line {
@@ -66,7 +70,7 @@ pub(crate) fn fill(b: &mut BigLeaves, camera: &Camera, half_pixel: f64, s: &Stan
                 before: before.0,
                 size: [half, curl, row.along as f32, cells as f32],
                 film: [before.1[0], before.1[1], row.whole_half_m as f32, 0.0],
-                keel: [deep as f32, flower.keel_half_m(crown, row.along) as f32, flower.keel_bays(crown, row.along) as f32, counted as f32],
+                keel: [deep as f32, flower.keel_half_m(crown, row.along) as f32, flower.keel_bays(crown, row.along) as f32, 0.0],
             };
         }
         for i in 0..SLEEVE {
@@ -76,22 +80,15 @@ pub(crate) fn fill(b: &mut BigLeaves, camera: &Camera, half_pixel: f64, s: &Stan
             let (now, k) = ([(s.ring_x + on.x) as f32, on.r as f32, sin as f32, cos as f32], CROWNS * LINES + crown * SLEEVE + i);
             b.lines[k] = Line { now, before: last.get(k).map_or(now, |l| l.now), keel: [SLEEVE_DEEP_M, SLEEVE_HALF_M, SLEEVE_BANDS * share, 0.0].map(|v| v as f32), ..Default::default() };
         }
-        told.crowns[crown].out = [stands.out_m as f32, 0.0, 0.0, 0.0];
-        let (l, all) = (&look.leaves[crown], look.shares.iter().take(GLASS).sum::<f32>().max(f32::MIN_POSITIVE));
-        let mut sum = 0.0;
-        for (k, to) in told.crowns[crown].glass.iter_mut().enumerate() {
-            sum += look.shares.get(k).copied().unwrap_or(0.0) / all;
-            let c = l.glass.get(k).copied().unwrap_or_default();
-            *to = [c.0, c.1, c.2, sum];
-        }
-        let glows = [l.glows.0, l.glows.1, l.glows.2];
-        let field = flower.film.field_m.get(crown).copied().unwrap_or(640.0) as f32;
-        told.crowns[crown].afar = four(look.from_afar(crown), field);
+        let (l, wide, blade) = (&look.leaves[crown], flower.crowns[crown].wide_m, flower.blade_from(crown));
+        let (window_at, window) = (blade + f64::from(l.number.at) * (long - blade), l.number.window * wide as f32);
+        told.crowns[crown].out = [stands.out_m as f32, look.numbers.on_leaf.tall * window, blade as f32, 0.0];
+        told.crowns[crown].colors = [four(rgb(l.colors.0), window_at as f32), four(rgb(l.colors.1), window), four(rgb(l.colors.2), 0.0), four(rgb(l.lights), 0.0)];
+        let glows = rgb(l.glows);
         told.crowns[crown].glows = four(glows.map(|v| v / luminance(glows).max(1.0e-3)), long as f32);
         lines.push(rows);
     }
-    let (stripes, numbers, film) = (&look.stripes.moves, &look.numbers, &flower.film);
-    let rgb = |c: humanity_ship::leaves_and_armor::Color| [c.0, c.1, c.2];
+    let (numbers, film) = (&look.numbers, &flower.film);
     told.now = Mat4::from_rotation_translation(s.to_render.turn.as_quat(), s.to_render.off.as_vec3()).to_cols_array_2d();
     told.before = told.now;
     told.lets = [look.film_lets_through, look.cells_let_through, s.lit, look.glow_cd_m2(s.lit) / LUX_PER_UNIT];
@@ -99,11 +96,16 @@ pub(crate) fn fill(b: &mut BigLeaves, camera: &Camera, half_pixel: f64, s: &Stan
     let clock = s.clock_s.rem_euclid(look.waves.every_s * 1000.0);
     told.waves = [look.waves.every_s as f32, look.waves.long_m as f32, look.waves.least as f32, clock as f32];
     told.film = [film.pane_m as f32, film.strong_tape_m as f32, film.strip_m as f32, look.glow.clear_m as f32];
-    told.parts = [film.field_wide_m as f32, flower.keel.tube_m as f32, stripes.wide_m as f32, stripes.pair_m as f32];
-    told.stripe_a = four(rgb(stripes.colors.0), numbers.on_leaf.tall_m as f32);
-    told.stripe_b = four(rgb(stripes.colors.1), numbers.on_leaf.at);
-    told.number = four(rgb(numbers.color), numbers.up_deg.to_radians() as f32);
+    told.parts = [flower.keel.tube_m as f32, 0.0, 0.0, 0.0];
+    told.number = four(rgb(numbers.on_leaf.color), numbers.up_deg.to_radians() as f32);
     told.through = [look.straight_on, look.keeps_white, 0.0, 0.0];
+    let w = &look.wing;
+    told.wing = [
+        four(rgb(w.gold), f32::from(s.layers)),
+        [w.panes.fan_m, w.panes.long_m, w.panes.fan_from, w.wire_m],
+        [w.margin.from, w.margin.light_every_m, w.margin.light_round_m, w.grooves.every_m],
+        [w.grooves.steep, w.grooves.leans, w.depth.0, w.depth.1],
+    ];
     b.told = Some(told);
 
     // Which are in view, how near, and so how fine.
