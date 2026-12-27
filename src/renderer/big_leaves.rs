@@ -24,7 +24,7 @@ use super::shadow_transmit::{NOTHING_M, TRANSMIT_FORMAT};
 use super::{scene_target::SCENE_FORMAT, ship_shade, taa, Renderer};
 
 pub const BODY: &str = include_str!(concat!(env!("HUMANITY_REPO_ROOT"), "/assets/shaders/big_leaves.wgsl"));
-const FEATHER: &str = include_str!(concat!(env!("HUMANITY_REPO_ROOT"), "/assets/shaders/leaf_feather.wgsl"));
+const WING: &str = include_str!(concat!(env!("HUMANITY_REPO_ROOT"), "/assets/shaders/leaf_wing.wgsl"));
 const BINDINGS: &str = include_str!(concat!(env!("HUMANITY_REPO_ROOT"), "/assets/shaders/pbr/00-bindings-vertex.wgsl"));
 const TONE: &str = include_str!(concat!(env!("HUMANITY_REPO_ROOT"), "/assets/shaders/pbr/07-tone-curve.wgsl"));
 const SHIP_SHADE: &str = include_str!(concat!(env!("HUMANITY_REPO_ROOT"), "/assets/shaders/pbr/09-ship-shade.wgsl"));
@@ -32,12 +32,11 @@ const SHIP_VIEW: &str = include_str!(concat!(env!("HUMANITY_REPO_ROOT"), "/asset
 const SHADE: &str = include_str!(concat!(env!("HUMANITY_REPO_ROOT"), "/assets/shaders/leaves_shade.wgsl"));
 const SHARED: &str = include_str!(concat!(env!("HUMANITY_REPO_ROOT"), "/assets/shaders/pbr/80-fragment-shared.wgsl"));
 
-/// LOCKSTEP with the shader: the pieces a leaf is long and wide, how many crowns there is room for, and eyes in a feather.
+/// LOCKSTEP with the shader: the pieces a leaf is long and wide, how many crowns there is room for.
 pub const PIECES: usize = 64;
 pub const LINES: usize = PIECES + 1;
 pub const ACROSS: usize = 24;
 pub const CROWNS: usize = 3;
-pub const EYES: usize = humanity_ship::leaves_and_armor::EYES;
 /// The lines of a sleeve.
 pub const SLEEVE: usize = 5;
 /// How far a flat piece of each level is from the round leaf at most, metres: 1080 m of curl over 1500 m, in 12 pieces, 6 and 3.
@@ -56,8 +55,7 @@ pub struct Line {
 #[repr(C)]
 #[derive(Debug, Clone, Copy, PartialEq, Default, bytemuck::Pod, bytemuck::Zeroable)]
 pub struct Crown {
-    pub feather: [[f32; 4]; 3],
-    pub eyes: [[f32; 4]; EYES],
+    pub colors: [[f32; 4]; 4],
     pub glows: [f32; 4],
     pub out: [f32; 4],
 }
@@ -74,7 +72,7 @@ pub struct Told {
     pub parts: [f32; 4],
     pub number: [f32; 4],
     pub through: [f32; 4],
-    pub gold: [f32; 4],
+    pub wing: [[f32; 4]; 4],
     pub crowns: [Crown; CROWNS],
 }
 
@@ -165,7 +163,7 @@ pub fn source() -> String {
         out.push('\n');
     }
     out.push_str(&shade_text());
-    out.push_str(&FEATHER.replace("\r\n", "\n"));
+    out.push_str(&WING.replace("\r\n", "\n"));
     out.push_str(&BODY.replace("\r\n", "\n"));
     out
 }

@@ -19,7 +19,7 @@ pub struct OutsideLook {
     pub cells_let_through: f32,
     pub straight_on: f32,
     pub keeps_white: f32,
-    pub feather: Feather,
+    pub wing: Wing,
     pub armor: ArmorLook,
     pub hull: HullLook,
     pub glow: Glow,
@@ -34,23 +34,21 @@ pub struct LeafLook {
     /// The crown's id in flower.ron.
     pub id: String,
     pub glows: Color,
-    /// Its barbs, from the shaft over the middle to the edge.
-    pub barbs: (Color, Color, Color),
-    /// How much of its barbs is gold, 0 to 1: at 1 only their ends have a color.
-    pub gilded: f32,
-    /// Cut stones in its eyes instead of beads of gold, and at the ends of its wires these.
-    pub stones: bool,
-    pub drops: Stone,
+    /// Its clear colors, from the shaft over the middle to the dark margin.
+    pub colors: (Color, Color, Color),
+    /// The row of lights in the margin, and the ring round the number.
+    pub lights: Color,
+    pub number: LeafNumber,
 }
 
-/// A stone is film folded into facets. LOCKSTEP with `stone_kind` in assets/shaders/leaf_feather.wgsl.
-#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
-pub enum Stone {
-    Sapphire,
-    Emerald,
-    Ruby,
-    Diamond,
-    Amethyst,
+/// Where a leaf's number stands, in a round window.
+#[derive(Debug, Clone, Copy, PartialEq, Serialize, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct LeafNumber {
+    /// How far along the blade the window's middle is, 0 to 1.
+    pub at: f32,
+    /// The window's radius as a share of the leaf's width.
+    pub window: f32,
 }
 
 #[derive(Debug, Clone, Copy, PartialEq, Serialize, Deserialize)]
@@ -157,42 +155,63 @@ pub struct Numbers {
     pub color: Color,
     /// Which way round the ship a leaf's number has its upper end.
     pub up_deg: f64,
-    pub on_leaf: LeafNumber,
+    pub on_leaf: OnLeaf,
     pub on_petal: Number,
 }
 
-/// What makes every leaf a peacock's feather (assets/shaders/leaf_feather.wgsl).
-#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+/// What makes every leaf a butterfly's wing of clear color over engraved gold (assets/shaders/leaf_wing.wgsl). Metres, so that every
+/// leaf is laid of pieces of the same size.
+#[derive(Debug, Clone, Copy, PartialEq, Serialize, Deserialize)]
 #[serde(deny_unknown_fields)]
-pub struct Feather {
+pub struct Wing {
     pub gold: Color,
-    /// How far its colors move on as the light and the eye lean, 0 to 3: 1 is once through the rainbow from straight on to flat.
-    pub shifts: f32,
-    /// The first is the large one that holds the number. The others stand on both sides of the shaft.
-    pub eyes: Vec<Eye>,
+    pub panes: Panes,
+    pub wire_m: f32,
+    pub margin: Margin,
+    pub grooves: Grooves,
+    /// How much clear color lies over the ground at least, and how much more in the middle of a pane: the more, the deeper the color.
+    pub depth: (f32, f32),
 }
 
-/// One eye of a feather.
+/// The panes of color between the golden wires.
 #[derive(Debug, Clone, Copy, PartialEq, Serialize, Deserialize)]
 #[serde(deny_unknown_fields)]
-pub struct Eye {
-    /// Where its middle is: out from the shaft, as a share of the way to the edge there, and along the blade, 0 to 1.
-    pub out: f32,
-    pub along: f32,
-    /// Its radius as a share of the leaf's width.
-    pub round: f32,
-    pub stone: Stone,
+pub struct Panes {
+    /// How wide one is where it is as far from the point they fan out from as the blade is long.
+    pub fan_m: f32,
+    pub long_m: f32,
+    /// How far behind the blade's foot that point is, in lengths of the blade.
+    pub fan_from: f32,
 }
 
-/// A leaf's number, and the black round it.
+/// The dark margin and its lights.
 #[derive(Debug, Clone, Copy, PartialEq, Serialize, Deserialize)]
 #[serde(deny_unknown_fields)]
-pub struct LeafNumber {
+pub struct Margin {
+    /// Where it begins, as a share of the way from the shaft to the edge.
+    pub from: f32,
+    pub light_every_m: f32,
+    pub light_round_m: f32,
+}
+
+/// The engraving of the ground under the color, which catches the star.
+#[derive(Debug, Clone, Copy, PartialEq, Serialize, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct Grooves {
+    pub every_m: f32,
+    /// How steep their sides are, 0 to 1.
+    pub steep: f32,
+    /// How far the ground of one pane leans against the next, 0 to 1.
+    pub leans: f32,
+}
+
+/// The number itself.
+#[derive(Debug, Clone, Copy, PartialEq, Serialize, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct OnLeaf {
     pub color: Color,
-    /// How tall, as a share of the leaf's width.
+    /// How tall, as a share of its window's radius.
     pub tall: f32,
-    /// How far the black reaches round it, in its heights: solid at the number and thinning out.
-    pub black: f32,
 }
 
 #[derive(Debug, Clone, Copy, PartialEq, Serialize, Deserialize)]
@@ -204,13 +223,11 @@ pub struct Number {
 }
 
 impl OutsideLook {
-    /// A crown's leaves as the eye mixes them from far away: about a quarter of a feather is gold, or two
-    /// thirds where its barbs are gold too.
+    /// A crown's leaves as the eye mixes them from far away: about a seventh is gold, and a fifth the dark margin.
     pub fn from_afar(&self, crown: usize) -> [f32; 3] {
-        let (l, g) = (&self.leaves[crown], self.feather.gold);
-        let (a, b, c) = l.barbs;
-        let gold = 0.24 + 0.43 * l.gilded;
-        [(a.0, b.0, c.0, g.0), (a.1, b.1, c.1, g.1), (a.2, b.2, c.2, g.2)].map(|(a, b, c, g)| (0.3 * a + 0.4 * b + 0.3 * c) * (1.0 - gold) + g * gold)
+        let (l, g) = (&self.leaves[crown], self.wing.gold);
+        let (a, b, c) = l.colors;
+        [(a.0, b.0, c.0, g.0), (a.1, b.1, c.1, g.1), (a.2, b.2, c.2, g.2)].map(|(a, b, c, g)| 0.66 * (0.35 * a + 0.4 * b + 0.25 * c) + 0.14 * g)
     }
 
     /// How bright the glow is `along` metres from a foot at second `t`, from `waves.least` to 1. `own`: any number, so that no two
@@ -227,20 +244,17 @@ impl OutsideLook {
     }
 }
 
-/// LOCKSTEP with assets/shaders/big_leaves.wgsl: how many eyes a feather has room for.
-pub const EYES: usize = 6;
-
 /// Waves faster than this would come near what can make people ill (three flashes a second), seconds.
 const NEVER_FASTER_S: f64 = 1.0;
 
 impl Checked for OutsideLook {
     fn check(&self) -> Result<(), String> {
-        if self.leaves.is_empty() || self.feather.eyes.is_empty() || self.feather.eyes.len() > EYES {
-            return Err(format!("leaves must not be empty, and a feather has 1 to {EYES} eyes"));
+        if self.leaves.is_empty() {
+            return Err("leaves must not be empty".into());
         }
-        let (a, s, h, f, n) = (&self.armor, &self.stripes, &self.hull, &self.feather, &self.numbers.on_leaf);
-        let few = [h.paint, h.paint_too, h.frame, h.band, h.gold, h.glows, f.gold, n.color, a.foot, a.point, a.rim, a.glows, s.moves.colors.0, s.moves.colors.1, s.still.colors.0, s.still.colors.1, self.numbers.color];
-        if self.leaves.iter().flat_map(|l| [&l.barbs.0, &l.barbs.1, &l.barbs.2, &l.glows]).chain(&few).any(|c| [c.0, c.1, c.2].iter().any(|v| !(0.0..=1.0).contains(v))) {
+        let (a, s, h, w, n) = (&self.armor, &self.stripes, &self.hull, &self.wing, &self.numbers.on_leaf);
+        let few = [h.paint, h.paint_too, h.frame, h.band, h.gold, h.glows, w.gold, n.color, a.foot, a.point, a.rim, a.glows, s.moves.colors.0, s.moves.colors.1, s.still.colors.0, s.still.colors.1, self.numbers.color];
+        if self.leaves.iter().flat_map(|l| [&l.colors.0, &l.colors.1, &l.colors.2, &l.lights, &l.glows]).chain(&few).any(|c| [c.0, c.1, c.2].iter().any(|v| !(0.0..=1.0).contains(v))) {
             return Err("every color must be 0 to 1".into());
         }
         if ![self.film_lets_through, self.cells_let_through, self.straight_on, self.keeps_white].iter().all(|v| (0.0..=1.0).contains(v)) || !(0.0..=1.0).contains(&self.waves.least) {
@@ -252,14 +266,14 @@ impl Checked for OutsideLook {
         if !(self.glow.night_cd_m2 >= 0.0 && self.glow.day_cd_m2 >= 0.0) || !(s.moves.pair_m > 0.0) || s.still.pairs == 0 {
             return Err("the glow must be 0 or more, and the stripes longer than nothing".into());
         }
-        if self.leaves.iter().any(|l| !(0.0..=1.0).contains(&l.gilded)) || !(0.0..=3.0).contains(&f.shifts) {
-            return Err("a leaf must be gilded 0 to 1, and the feather's colors shift 0 to 3".into());
+        if [w.panes.fan_m, w.panes.long_m, w.wire_m, w.margin.light_every_m, w.margin.light_round_m, w.grooves.every_m].iter().any(|v| !(*v >= 1.0)) || !(w.panes.fan_from > 0.0) {
+            return Err("the wing's panes, wires, lights and grooves must be a metre or more, and its panes fan out from behind its foot".into());
         }
-        if f.eyes.iter().any(|e| !(0.0..=1.0).contains(&e.out) || !(0.0..=1.0).contains(&e.along) || !(e.round > 0.0 && e.round <= 0.5)) {
-            return Err("a feather's eyes must stand 0 to 1 out and along it, each up to half its width large".into());
+        if ![w.margin.from, w.grooves.steep, w.grooves.leans].iter().all(|v| (0.0..=1.0).contains(v)) || ![w.depth.0, w.depth.1].iter().all(|v| (0.0..=3.0).contains(v)) {
+            return Err("the wing's margin and grooves must be 0 to 1, and its depth 0 to 3".into());
         }
-        if !(n.tall > 0.0 && n.tall <= 0.8 && n.black > 0.12 && n.black <= 1.0) {
-            return Err("a leaf's number must be up to 0.8 of its width tall, and its black reach 0.12 to 1 of its height".into());
+        if self.leaves.iter().any(|l| !(0.0..=1.0).contains(&l.number.at) || !(l.number.window > 0.0 && l.number.window <= 0.5)) || !(n.tall > 0.0 && n.tall <= 1.2) {
+            return Err("a leaf's number must stand 0 to 1 along it, in a window up to half its width, 0 to 1.2 of that tall".into());
         }
         if !(1..=16).contains(&h.names.times) || !(1..=20).contains(&h.panels.along) || !(1..=20).contains(&h.panels.around) {
             return Err("the hull needs 1 to 16 names round it, and 1 to 20 panels along and around".into());

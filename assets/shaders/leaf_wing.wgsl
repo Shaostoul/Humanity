@@ -1,0 +1,207 @@
+// THE WING: a big leaf as a butterfly's wing of clear color and gold (the operator's pick, 2026-12-26; big_leaves.wgsl puts this file
+// before itself; docs/design/mothership-master-plan.md 1.34). Panes fan out from the foot between golden wires, a dark margin runs along
+// the edge with a row of lights in it, and the number stands in a round window. The sums are the Orchestrator's (petals-peacock/k2.js,
+// style 11), carried over to metres on the leaf, so that every leaf is laid of pieces of the same size.
+//
+// WHAT IT IS MADE OF, as a jeweler lays enamel over engraved gold: at the bottom a thin ground with fine grooves that catch the star;
+// over it clear color, deeper where the film curves thicker, so that light goes in, comes back and is colored by the way it went; and a
+// smooth top with small sharp glints. Each pane's ground leans a little its own way, so some flash while others lie deep and dark. All
+// of it is so thin that a star behind it shines through, as through the gilded visor of a space helmet.
+//
+// `leaves.wing[0].w` is the setting: 0 Simplified (panes, wires, window, number), 1 Detailed (and the grooves and the panes' curve), 2
+// Full (and the finer grooves). A layer becomes its average before a pixel is as large as its parts, so nothing shimmers from afar.
+
+struct Wing {
+    // Clear color, and how much of it lies over the ground: the color comes back as itself to the power of that.
+    color: vec3<f32>,
+    depth: f32,
+    // Polished gold over it, 0 to 1; how high the place stands, metres; how much of the golden glow of the dark side runs here.
+    gold: f32,
+    high: f32,
+    line: f32,
+    // How the ground leans, across and along the leaf, its grooves with it; how much of the grooves is too fine to see.
+    leans: vec2<f32>,
+    rough: f32,
+    // A light in the margin or round the window; the black behind the number; the number itself; its glow on what is round it.
+    light: f32,
+    black: f32,
+    number: f32,
+    shine: f32,
+};
+
+const TAU_F: f32 = 6.2831853;
+
+// 1 where `d` metres is under 0, 0 where it is over, with an edge one pixel wide.
+fn within(d: f32, foot: f32) -> f32 {
+    return clamp(0.5 - d / max(foot, 1.0e-4), 0.0, 1.0);
+}
+
+// How much of a layer whose parts are `size` metres large is still drawn.
+fn still_seen(size: f32, foot: f32) -> f32 {
+    return 1.0 - smoothstep(0.12, 0.45, foot / size);
+}
+
+// A number's strokes, 2 tall and 1 wide, one place after the other: figure `n` has those from `first[n]` to before `first[n + 1]`.
+fn figure(p: vec2<f32>, n: u32) -> f32 {
+    var first = array<u32, 11>(0u, 13u, 18u, 27u, 40u, 44u, 55u, 68u, 71u, 97u, 110u);
+    var at = array<vec2<f32>, 110>(
+        vec2<f32>(0.0, 0.95), vec2<f32>(0.225, 0.823), vec2<f32>(0.39, 0.475), vec2<f32>(0.45, 0.0), vec2<f32>(0.39, -0.475), vec2<f32>(0.225, -0.823), vec2<f32>(0.0, -0.95), vec2<f32>(-0.225, -0.823), vec2<f32>(-0.39, -0.475), vec2<f32>(-0.45, 0.0), vec2<f32>(-0.39, 0.475), vec2<f32>(-0.225, 0.823), vec2<f32>(0.0, 0.95),
+        vec2<f32>(-0.28, 0.62), vec2<f32>(0.05, 0.95), vec2<f32>(0.05, -0.95), vec2<f32>(-0.3, -0.95), vec2<f32>(0.4, -0.95),
+        vec2<f32>(-0.45, 0.5), vec2<f32>(-0.38, 0.78), vec2<f32>(-0.12, 0.95), vec2<f32>(0.15, 0.95), vec2<f32>(0.4, 0.78), vec2<f32>(0.44, 0.5), vec2<f32>(0.3, 0.2), vec2<f32>(-0.46, -0.95), vec2<f32>(0.48, -0.95),
+        vec2<f32>(-0.42, 0.72), vec2<f32>(-0.2, 0.93), vec2<f32>(0.12, 0.95), vec2<f32>(0.38, 0.76), vec2<f32>(0.4, 0.42), vec2<f32>(0.2, 0.12), vec2<f32>(-0.08, 0.05), vec2<f32>(0.25, -0.02), vec2<f32>(0.46, -0.3), vec2<f32>(0.42, -0.7), vec2<f32>(0.15, -0.94), vec2<f32>(-0.18, -0.94), vec2<f32>(-0.45, -0.7),
+        vec2<f32>(0.22, -0.95), vec2<f32>(0.22, 0.95), vec2<f32>(-0.5, -0.35), vec2<f32>(0.5, -0.35),
+        vec2<f32>(0.4, 0.95), vec2<f32>(-0.35, 0.95), vec2<f32>(-0.42, 0.12), vec2<f32>(-0.1, 0.27), vec2<f32>(0.2, 0.24), vec2<f32>(0.44, -0.02), vec2<f32>(0.46, -0.45), vec2<f32>(0.28, -0.82), vec2<f32>(0.0, -0.95), vec2<f32>(-0.28, -0.9), vec2<f32>(-0.46, -0.68),
+        vec2<f32>(0.36, 0.86), vec2<f32>(0.08, 0.96), vec2<f32>(-0.2, 0.82), vec2<f32>(-0.42, 0.35), vec2<f32>(-0.47, -0.3), vec2<f32>(-0.34, -0.76), vec2<f32>(0.0, -0.95), vec2<f32>(0.33, -0.78), vec2<f32>(0.46, -0.38), vec2<f32>(0.34, 0.0), vec2<f32>(0.02, 0.16), vec2<f32>(-0.3, 0.02), vec2<f32>(-0.46, -0.3),
+        vec2<f32>(-0.44, 0.95), vec2<f32>(0.44, 0.95), vec2<f32>(-0.08, -0.95),
+        vec2<f32>(0.0, 0.94), vec2<f32>(0.19, 0.877), vec2<f32>(0.329, 0.705), vec2<f32>(0.38, 0.47), vec2<f32>(0.329, 0.235), vec2<f32>(0.19, 0.063), vec2<f32>(0.0, 0.0), vec2<f32>(-0.19, 0.063), vec2<f32>(-0.329, 0.235), vec2<f32>(-0.38, 0.47), vec2<f32>(-0.329, 0.705), vec2<f32>(-0.19, 0.877), vec2<f32>(0.0, 0.94),
+        vec2<f32>(0.0, 0.04), vec2<f32>(0.23, -0.027), vec2<f32>(0.398, -0.21), vec2<f32>(0.46, -0.46), vec2<f32>(0.398, -0.71), vec2<f32>(0.23, -0.893), vec2<f32>(0.0, -0.96), vec2<f32>(-0.23, -0.893), vec2<f32>(-0.398, -0.71), vec2<f32>(-0.46, -0.46), vec2<f32>(-0.398, -0.21), vec2<f32>(-0.23, -0.027), vec2<f32>(0.0, 0.04),
+        vec2<f32>(-0.36, -0.86), vec2<f32>(-0.08, -0.96), vec2<f32>(0.2, -0.82), vec2<f32>(0.42, -0.35), vec2<f32>(0.47, 0.3), vec2<f32>(0.34, 0.76), vec2<f32>(0.0, 0.95), vec2<f32>(-0.33, 0.78), vec2<f32>(-0.46, 0.38), vec2<f32>(-0.34, 0.0), vec2<f32>(-0.02, -0.16), vec2<f32>(0.3, -0.02), vec2<f32>(0.46, 0.3));
+    var d = 9.0;
+    for (var i = first[n] + 1u; i < first[n + 1u]; i++) {
+        // The foot of the 1 and the second ring of the 8 begin anew.
+        if (i != 16u && i != 84u) {
+            d = min(d, stroke(p, at[i - 1u], at[i]));
+        }
+    }
+    return d;
+}
+
+// How far `p` (from its middle, upright, 1 = half its height) is from the edge of the leaf's number, under 0 inside its strokes.
+fn number_edge(p: vec2<f32>, n: u32) -> f32 {
+    if (n < 10u) {
+        return figure(p, n) - 0.135;
+    }
+    let q = p * 1.16;
+    return min(figure(q + vec2<f32>(0.62, 0.0), n / 10u), figure(q - vec2<f32>(0.62, 0.0), n % 10u)) / 1.16 - 0.125;
+}
+
+// Polished gold over what is there: `share` of the pixel, standing `high` metres.
+fn gild(w: ptr<function, Wing>, share: f32, high: f32, line: f32) {
+    (*w).gold = mix((*w).gold, 1.0, share);
+    (*w).high = mix((*w).high, high, share);
+    (*w).line = max((*w).line * (1.0 - share), line * share);
+    (*w).light *= 1.0 - share;
+}
+
+// `right` and `up` turn metres across and along the leaf so that its number stands.
+fn wing_of(s: Seen, film: Film, right: vec2<f32>, up: vec2<f32>) -> Wing {
+    let c = leaves.crowns[s.which.x];
+    let leaf = i32(s.which.y);
+    let level = leaves.wing[0].w;
+    let panes = leaves.wing[1];
+    let margin = leaves.wing[2];
+    let ground = leaves.wing[3];
+    let foot = film.foot;
+    let half = max(s.on.z, 0.01);
+    let long = c.glows.w - c.out.z;
+    let own = s.on.x - c.out.z;
+    let y = own / long;
+    let ax = abs(s.on.y);
+    let au = clamp(ax / half, 0.0, 1.0);
+    let side = select(-1.0, 1.0, s.on.y > 0.0);
+    var w: Wing;
+
+    // THE PANES fan out from a point behind the foot, and each ends in an arch.
+    let from_there = vec2<f32>(ax, max(own, -0.05 * long) + panes.z * long);
+    let way = length(from_there);
+    let turn = atan2(from_there.x, from_there.y);
+    let fan = panes.x / long;
+    let ray = i32(floor(turn / fan));
+    let in_ray = (fract(turn / fan) - 0.5) * 2.0;
+    let arch = (way + 0.13 * panes.y * (1.0 - in_ray * in_ray)) / panes.y + f32(ray & 1) * 0.45;
+    let row = i32(floor(arch));
+    let in_row = (fract(arch) - 0.5) * 2.0;
+    // The two sides are each other's mirror, as on a butterfly.
+    let luck = any_of(ray, row, leaf + 3);
+    let curve = (1.0 - in_ray * in_ray) * (1.0 - pow(abs(in_row), 4.0));
+    let edge = min((1.0 - abs(in_ray)) * fan * way, (1.0 - abs(in_row)) * panes.y) * 0.5;
+    let shade = clamp(au * 0.9 + 0.35 * (y - 0.4) + 0.25 * (luck.x - 0.5) + 0.3 * (in_row * 0.5 + 0.5), 0.0, 1.0);
+    w.color = mix(mix(c.colors[0].rgb, c.colors[1].rgb, clamp(shade * 2.0, 0.0, 1.0)), c.colors[2].rgb, clamp(shade * 2.0 - 1.0, 0.0, 1.0));
+    let dark = smoothstep(margin.x, margin.x + 0.10, au + 0.10 * (1.0 - in_ray * in_ray) + 0.5 * smoothstep(0.80, 1.0, y));
+    w.color = mix(w.color, vec3<f32>(0.012, 0.010, 0.05), dark * 0.97);
+    let seen = still_seen(fan * way, foot);
+    w.depth = ground.z + ground.w * mix(0.6, curve, seen);
+    w.high = 0.36 * panes.w * curve * seen * min(level, 1.0);
+
+    // THE GROOVES in the ground: along the pane, and waves across it. Slopes, not heights: what they do to the light is what one sees.
+    let across = vec2<f32>(from_there.y * side, -from_there.x) / way;
+    let along = vec2<f32>(from_there.x * side, from_there.y) / way;
+    let grooves = select(0.0, still_seen(margin.w, foot), level > 0.5);
+    let off = in_ray * fan * way * 0.5;
+    w.leans = (luck.yz - 0.5) * ground.y;
+    w.leans += grooves * ground.x * (across * sin(TAU_F * off / margin.w) + along * 0.23 * sin(TAU_F * way / (2.2 * margin.w)));
+    w.rough = 1.0 - grooves;
+    let finer = select(0.0, still_seen(margin.w / 9.0, foot), level > 1.5);
+    if (finer > 0.0) {
+        w.leans += finer * 0.35 * ground.x * across * sin(TAU_F * off * 9.0 / margin.w);
+    }
+
+    // THE LIGHTS in the margin: small round windows of the leaf's brightest color, each with rays of its own.
+    let bead = vec2<f32>(ax - 0.885 * half, (fract(own / margin.y) - 0.5) * margin.y);
+    let bead_r = length(bead) / margin.z;
+    if (bead_r < 1.3 && y > 0.07 && y < 0.90) {
+        let share = within((bead_r - 1.0) * margin.z, foot);
+        let b = max(1.0 - bead_r * bead_r, 0.0);
+        w.color = mix(w.color, c.colors[3].rgb, share);
+        w.depth = mix(w.depth, 0.35 + 0.9 * b, share);
+        w.high = mix(w.high, 0.4 * margin.z * b * min(level, 1.0), share);
+        w.light = share;
+        let rays = select(0.0, still_seen(margin.z * 0.3, foot), level > 0.5);
+        let round = vec2<f32>(-bead.y, bead.x) / max(length(bead), 1.0);
+        w.leans = mix(w.leans, round * vec2<f32>(side, 1.0) * ground.x * sin(18.0 * atan2(bead.x, bead.y)) * rays, share);
+        w.rough = mix(w.rough, 1.0 - rays, share);
+        gild(&w, within((abs(bead_r - 1.0) * margin.z - 0.45 * panes.w), foot), 0.5 * panes.w, 0.6);
+    }
+
+    // THE WIRES between the panes, and the shaft.
+    let wire = within(edge - 0.5 * panes.w, foot);
+    // From where the panes are only a few pixels, the wires' share of them.
+    let far_share = clamp(2.0 * panes.w / (fan * way) + panes.w / panes.y, 0.0, 1.0);
+    if (w.light < 0.5) {
+        gild(&w, mix(0.5 * far_share, wire, seen), 1.4 * panes.w * sqrt(max(0.0, 1.0 - pow(2.0 * edge / panes.w, 2.0))) * seen, 0.75);
+    }
+    let rod = 0.0044 * (1.15 - y) * long;
+    gild(&w, within(ax - rod, foot), 1.5 * rod * sqrt(max(0.0, 1.0 - ax * ax / (rod * rod))), 0.9);
+
+    // THE NUMBER'S WINDOW: dark clear color over a sunburst, a ring of the brightest color, a golden rim.
+    let round_m = c.colors[1].w;
+    let v = vec2<f32>(s.on.y, (s.on.x - c.colors[0].w) * 0.86);
+    let r = length(v) / round_m;
+    if (r < 1.15) {
+        let ring = smoothstep(0.895, 0.905, r);
+        let inside = within((r - 1.0) * round_m, foot);
+        let burst = select(0.0, 1.0 - smoothstep(0.004, 0.02, foot / round_m), level > 0.5);
+        let round = vec2<f32>(-v.y, v.x) / max(length(v), 1.0);
+        let lean = ground.x * (1.0 - smoothstep(0.0, 0.12, 0.12 - r)) * sin(mix(90.0, 70.0, ring) * atan2(v.y, v.x)) * burst;
+        w.color = mix(w.color, mix(c.colors[2].rgb * 0.42, c.colors[3].rgb, ring), inside);
+        w.depth = mix(w.depth, mix(1.35, 0.7, ring), inside);
+        w.gold *= 1.0 - inside;
+        w.line *= 1.0 - inside;
+        w.light = mix(w.light, ring * 0.7, inside);
+        w.high = mix(w.high, 0.0, inside);
+        w.leans = mix(w.leans, round * lean, inside);
+        w.rough = mix(w.rough, 1.0 - burst, inside);
+        gild(&w, within(abs(r - 0.90) * round_m - 0.4 * panes.w, foot), 0.6 * panes.w, 0.8);
+        let t = (r - 1.035) / 0.05;
+        gild(&w, within((abs(r - 1.035) - 0.05) * round_m, foot), 0.05 * round_m * sqrt(max(0.0, 1.0 - t * t)), 0.9);
+
+        // THE NUMBER: high visibility by day, glowing at night, on black that is solid at its strokes and thins out into the window.
+        let tall = c.out.y * 0.5;
+        let p = vec2<f32>(s.on.y, s.on.x - c.colors[0].w) / tall;
+        if (r < 0.9) {
+            let away = number_edge(vec2<f32>(dot(p, right), dot(p, up)), u32(leaf) + 1u);
+            w.black = max(within(away - 0.21, foot / tall), 0.85 * smoothstep(0.75, 0.21, away));
+            gild(&w, within(abs(away - 0.17) - 0.016, foot / tall), 0.0, 0.9);
+            w.number = within(away, foot / tall);
+            w.shine = exp(-max(away, 0.0) * 3.2) * (1.0 - w.number);
+        }
+    }
+
+    // ITS EDGE: gold, and a dark line inside it.
+    let rim = half - ax;
+    w.black = max(w.black, within(rim - 2.6 * panes.w, foot));
+    let border = within(rim - 1.6 * panes.w, foot);
+    w.black *= 1.0 - border;
+    gild(&w, border, 0.6 * panes.w, 1.0);
+    return w;
+}

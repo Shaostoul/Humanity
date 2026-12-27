@@ -26,7 +26,7 @@ fn big_leaves_the_shader_reads_and_counts_as_this_file_does() {
         format!("const ROWS_BUNCH: f32 = {};", humanity_ship::leaves_and_armor::ROWS_BUNCH),
         format!("const SLEEVE: u32 = {SLEEVE}u;"),
         format!("lines: array<Line, {ALL_LINES}>"),
-        format!("eyes: array<vec4<f32>, {EYES}>"),
+        "colors: array<vec4<f32>, 4>".into(),
         "0.75 * pow(max(a, 1.0e-6), 1.35) + 0.25 * a * a".into(),
     ] {
         assert!(BODY.contains(&line), "the shader has no {line:?}");
@@ -70,14 +70,12 @@ fn big_leaves_are_drawn_when_seen_and_finer_when_near() {
     let told = near.told.expect("something to draw");
     assert!(near.lines.len() == ALL_LINES && near.lines.iter().all(|l| [l.now, l.before, l.size, l.film, l.keel].iter().flatten().all(|v| v.is_finite())), "every number is one");
     assert!((told.waves[3] as f64) < told.waves[0] as f64 * 1000.0, "the waves' clock is wrapped");
-    // Every eye lies on its leaf, the large one with its rim as well, and the number inside its ring.
+    // Each number's window lies on its leaf with its rim, and the number in it.
     let flower = parts().flower;
     for (crown, c) in told.crowns.iter().enumerate() {
-        for (i, e) in c.eyes.iter().enumerate() {
-            let (half, reach) = (flower.wide_m(crown, f64::from(e[1])) as f32 / 2.0, if i == 0 { 1.056 } else { 1.10 } * e[2]);
-            assert!(e[2] > 0.0 && e[0] + reach < half, "crown {crown}, eye {i}: {e:?} on a leaf {half} m to each side");
-        }
-        assert!(c.out[1] < 0.95 * c.eyes[0][2], "crown {crown}: a number {} m tall in an eye {} m round", c.out[1], c.eyes[0][2]);
+        let (at, round) = (c.colors[0][3], c.colors[1][3]);
+        let half = flower.wide_m(crown, f64::from(at)) as f32 / 2.0;
+        assert!(round > 100.0 && 1.085 * round < half && c.out[1] < round, "crown {crown}: a window {round} m round on a leaf {half} m to each side, its number {} m tall", c.out[1]);
     }
 }
 
@@ -92,7 +90,7 @@ fn big_leaves_are_drawn_when_seen_and_finer_when_near() {
 fn snapshot_big_leaves() {
     let parts = parts();
     let on = |crown: usize, leaf: usize, share: f64, across: f64, position: f64| on_leaf(&parts, crown, leaf, share, across, position);
-    let number_at = on_blade(&parts, 0, f64::from(parts.look.feather.eyes[0].along));
+    let number_at = on_blade(&parts, 0, f64::from(parts.look.leaves[0].number.at));
     let (glass, number, keel) = (on(0, 3, 0.5, 0.35, 1.0), on(0, 3, number_at, 0.0, 1.0), on(0, 3, 0.45, 0.0, 1.0));
     let ship = Vec3::new(-3000.0, 0.0, 0.0);
     let (out, cup) = (1.0, 2.0);
@@ -227,9 +225,9 @@ fn draw_leaves(parts: &LeavesAndArmor, name: &str, (wide, tall): (u32, u32), onl
     Some((out, eyes))
 }
 
-/// ONE PETAL as a peacock's feather (leaf_feather.wgsl), leaf 18 of the violet crown, by the game's own shader: the whole of it with
-/// the star behind it and from the star's side; its number from both; a small eye between the golden wires; its edge with the drops; the
-/// scales at its foot; the whole of it in a planet's shadow. The number must stand out from what is round it.
+/// ONE PETAL as a butterfly's wing (leaf_wing.wgsl), leaf 18 of the green crown, by the game's own shader: the whole of it with the star
+/// behind it and from the star's side; its number from both; the wires, grooves and lights by its edge from both; the panes at its foot;
+/// the whole of it in a planet's shadow. The number must stand out from what is round it.
 ///
 ///     gh workflow run pictures.yml --ref <branch> -f names="one_petal"      tests/snapshots/one_petal.png
 #[test]
@@ -239,17 +237,19 @@ fn snapshot_one_petal() {
     let parts = parts();
     let on = |share: f64, across: f64| on_leaf(&parts, PETAL.0, PETAL.1, share, across, 1.0);
     let blade = |along: f64, across: f64| on(on_blade(&parts, PETAL.0, along), across);
-    let (number, eyes_of) = (parts.look.numbers.on_leaf, &parts.look.feather.eyes);
-    let number_at = on_blade(&parts, PETAL.0, f64::from(eyes_of[0].along));
-    let ((mid, bow, along), num, small, edge, foot) = (on(0.55, 0.0), on(number_at, 0.0), blade(0.40, 0.30), blade(0.36, 0.90), blade(0.09, 0.0));
+    let number = parts.look.leaves[PETAL.0].number;
+    let number_at = on_blade(&parts, PETAL.0, f64::from(number.at));
+    // How tall the number is, as a share of the leaf's width.
+    let number_tall = f64::from(parts.look.numbers.on_leaf.tall * number.window);
+    let ((mid, bow, along), num, edge, foot) = (on(0.55, 0.0), on(number_at, 0.0), blade(0.36, 0.80), blade(0.12, 0.2));
     let open = (1.0, 1.0);
     let views = [
         (mid + bow * 10100.0 - along * 2000.0, mid, open, 50.0, 1.0, 1.0),
         (mid - bow * 10100.0 - along * 2000.0, mid, open, 50.0, 1.0, 1.0),
         (num.0 + num.1 * 2300.0 - num.2 * 400.0, num.0, open, 50.0, 1.0, 1.0),
         (num.0 - num.1 * 2300.0 - num.2 * 400.0, num.0, open, 50.0, 1.0, 1.0),
-        (small.0 - small.1 * 900.0 - small.2 * 350.0, small.0, open, 50.0, 1.0, 1.0),
-        (edge.0 - edge.1 * 420.0 - edge.2 * 380.0, edge.0, open, 50.0, 1.0, 1.0),
+        (edge.0 + edge.1 * 700.0 - edge.2 * 500.0, edge.0, open, 50.0, 1.0, 1.0),
+        (edge.0 - edge.1 * 700.0 - edge.2 * 500.0, edge.0, open, 50.0, 1.0, 1.0),
         (foot.0 - foot.1 * 1100.0 - foot.2 * 500.0, foot.0, open, 50.0, 1.0, 1.0),
         (mid + bow * 10100.0 - along * 2000.0, mid, open, 50.0, 0.0, 2500.0),
     ];
@@ -262,19 +262,19 @@ fn snapshot_one_petal() {
     let upward = (up.0 * theta.cos() - up.1 * theta.sin(), up.1 * theta.cos() + up.0 * theta.sin());
     let bright = |view: usize, right: f64, high: f64| {
         let side = if view % 2 == 0 || view == 7 { 1.0 } else { -1.0 };
-        let (r, h) = (right * side * f64::from(number.tall) * broad, high * f64::from(number.tall) * broad);
+        let (r, h) = (right * side * number_tall * broad, high * number_tall * broad);
         let (y, own) = (r * upward.1 + h * upward.0, -r * upward.0 + h * upward.1);
         let share = number_at + own / long;
         let p = on(share, y / (parts.flower.wide_m(PETAL.0, share * long) / 2.0)).0;
         let c = eyes[view].project_point3(p);
         let (x, y) = ((c.x * 0.5 + 0.5) * wide as f32, (0.5 - c.y * 0.5) * tall as f32);
-        // The mean of a small square: one pixel may be a vein or a scale's rim.
+        // The mean of a small square: one pixel may be a glint.
         let mut sum = 0.0;
-        for (dx, dy) in (-3..=3).flat_map(|a| (-3..=3).map(move |b| (a, b))) {
+        for (dx, dy) in (-1..=1).flat_map(|a| (-1..=1).map(move |b| (a, b))) {
             let at = |v: f32, d: i32, most: u32| (v as i32 + d).clamp(0, most as i32 - 1) as u32;
             let dot = seen.get_pixel(view as u32 % 2 * wide + at(x, dx, wide), view as u32 / 2 * tall + at(y, dy, tall));
             let line = |v: u8| (f64::from(v) / 255.0 + 0.055).max(0.0).powf(2.4) / 1.055f64.powf(2.4);
-            sum += (0.2126 * line(dot[0]) + 0.7152 * line(dot[1]) + 0.0722 * line(dot[2])) / 49.0;
+            sum += (0.2126 * line(dot[0]) + 0.7152 * line(dot[1]) + 0.0722 * line(dot[2])) / 9.0;
         }
         sum
     };

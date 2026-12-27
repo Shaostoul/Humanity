@@ -2,15 +2,15 @@
 // pbr/09-ship-shade.wgsl and big_leaves.wgsl `shade_on_leaf`). It stands behind big_leaves.wgsl, whose `film_of` says what the film is
 // like at a place, and behind ship_view.wgsl (big_leaves.rs `shade_source`).
 
-// Colored as its feather is, but no dye takes all of a color, so some keeps the star's own; nothing through gold and black.
+// Colored as its wing is, but no dye takes all of a color, so some keeps the star's own; nothing through gold and black.
 // `share`: how much of it counts.
 fn lets_through(s: Seen, share: f32) -> vec4<f32> {
     let f = film_of(s);
     let reads = as_one_reads(s, false);
-    let w = feather_of(s, f, 0.0, reads[0], reads[1]);
-    let color = min(w.color, vec3<f32>(1.0));
+    let w = wing_of(s, f, reads[0], reads[1]);
+    let color = through_wing(w, f.layers);
     let some_white = mix(color, vec3<f32>(max(color.r, max(color.g, color.b))), leaves.through.y);
-    let through = share * some_white * deeper(color, f.layers) * leaves.lets.x * (1.0 - f.cells) * f.open * (1.0 - w.shut);
+    let through = share * some_white * leaves.lets.x * (1.0 - f.cells) * f.open;
     // A pixel is of the leaf or it is not, and a light that comes in flat draws each step of its outline a hundred metres long. So
     // over its last pixel the leaf fades into nothing.
     let inside = clamp((s.on.z - abs(s.on.y)) / max(f.foot_across, 1.0e-4), 0.0, 1.0);

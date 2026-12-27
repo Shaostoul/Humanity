@@ -33,7 +33,7 @@ pub use armor::{ArmorLotus, PetalLine, PetalRow};
 pub use flower::{Crown, Flower, Position, Row, Stands, ROWS_BUNCH};
 pub use lamps::{Edge, Hangs, Lamp, LampKind, OutsideLamps, ShipEdges};
 pub use letters::Letters;
-pub use look::{Color, HullLook, OutsideLook, EYES};
+pub use look::{Color, HullLook, OutsideLook};
 pub use outside::{Bar, Hoop, Kind, SKIN_OFF_M};
 pub use still_ring::{Carries, Piece, ShipList, Size, StillRing, Turns};
 

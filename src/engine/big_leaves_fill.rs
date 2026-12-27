@@ -6,7 +6,7 @@ use glam::{DVec3, Mat4};
 use humanity_ship::floor::Pose;
 use humanity_ship::leaves_and_armor::{LeavesAndArmor, Stands};
 
-use crate::renderer::big_leaves::{BigLeaves, Leaf, Line, Told, ALL_LINES, CROWNS, EYES, LEVELS, LINES, PIECES, SLEEVE};
+use crate::renderer::big_leaves::{BigLeaves, Leaf, Line, Told, ALL_LINES, CROWNS, LEVELS, LINES, PIECES, SLEEVE};
 use crate::renderer::camera::Camera;
 use crate::renderer::light::{luminance, LUX_PER_UNIT};
 
@@ -29,7 +29,7 @@ pub(crate) struct Stand<'a> {
     pub lit: f32,
     /// The clock of the glow's waves, seconds.
     pub clock_s: f64,
-    /// How many of the feather's layers are drawn (leaf_feather.wgsl): 0 Simplified, 1 Detailed, 2 Full.
+    /// How many of the wing's layers are drawn (leaf_wing.wgsl): 0 Simplified, 1 Detailed, 2 Full.
     pub layers: u8,
 }
 
@@ -81,13 +81,9 @@ pub(crate) fn fill(b: &mut BigLeaves, camera: &Camera, half_pixel: f64, s: &Stan
             b.lines[k] = Line { now, before: last.get(k).map_or(now, |l| l.now), keel: [SLEEVE_DEEP_M, SLEEVE_HALF_M, SLEEVE_BANDS * share, 0.0].map(|v| v as f32), ..Default::default() };
         }
         let (l, wide, blade) = (&look.leaves[crown], flower.crowns[crown].wide_m, flower.blade_from(crown));
-        told.crowns[crown].out = [stands.out_m as f32, look.numbers.on_leaf.tall * wide as f32, blade as f32, 0.0];
-        let barbs = [(l.barbs.0, l.gilded), (l.barbs.1, f32::from(u8::from(l.stones))), (l.barbs.2, l.drops as u8 as f32)];
-        told.crowns[crown].feather = barbs.map(|(c, w)| four(rgb(c), w));
-        for (to, e) in told.crowns[crown].eyes.iter_mut().zip(look.feather.eyes.iter().take(EYES)) {
-            let along = blade + f64::from(e.along) * (long - blade);
-            *to = [(f64::from(e.out) * flower.wide_m(crown, along) / 2.0) as f32, along as f32, e.round * wide as f32, e.stone as u8 as f32];
-        }
+        let (window_at, window) = (blade + f64::from(l.number.at) * (long - blade), l.number.window * wide as f32);
+        told.crowns[crown].out = [stands.out_m as f32, look.numbers.on_leaf.tall * window, blade as f32, 0.0];
+        told.crowns[crown].colors = [four(rgb(l.colors.0), window_at as f32), four(rgb(l.colors.1), window), four(rgb(l.colors.2), 0.0), four(rgb(l.lights), 0.0)];
         let glows = rgb(l.glows);
         told.crowns[crown].glows = four(glows.map(|v| v / luminance(glows).max(1.0e-3)), long as f32);
         lines.push(rows);
@@ -100,10 +96,16 @@ pub(crate) fn fill(b: &mut BigLeaves, camera: &Camera, half_pixel: f64, s: &Stan
     let clock = s.clock_s.rem_euclid(look.waves.every_s * 1000.0);
     told.waves = [look.waves.every_s as f32, look.waves.long_m as f32, look.waves.least as f32, clock as f32];
     told.film = [film.pane_m as f32, film.strong_tape_m as f32, film.strip_m as f32, look.glow.clear_m as f32];
-    told.parts = [flower.keel.tube_m as f32, 0.0, 2.0 * numbers.on_leaf.black, look.feather.shifts];
+    told.parts = [flower.keel.tube_m as f32, 0.0, 0.0, 0.0];
     told.number = four(rgb(numbers.on_leaf.color), numbers.up_deg.to_radians() as f32);
     told.through = [look.straight_on, look.keeps_white, 0.0, 0.0];
-    told.gold = four(rgb(look.feather.gold), f32::from(s.layers));
+    let w = &look.wing;
+    told.wing = [
+        four(rgb(w.gold), f32::from(s.layers)),
+        [w.panes.fan_m, w.panes.long_m, w.panes.fan_from, w.wire_m],
+        [w.margin.from, w.margin.light_every_m, w.margin.light_round_m, w.grooves.every_m],
+        [w.grooves.steep, w.grooves.leans, w.depth.0, w.depth.1],
+    ];
     b.told = Some(told);
 
     // Which are in view, how near, and so how fine.
