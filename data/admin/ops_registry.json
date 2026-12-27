@@ -442,10 +442,10 @@
     },
     {
       "name": "Tune the connection limits",
-      "what": "Sets how many people can connect at once (default 500), how many messages wait for a connection that has fallen behind before it skips ahead (default 256), and how many seconds a player keeps their place in the game after their connection drops (default 90).",
+      "what": "Sets what the server goes by when it works out how many people it has room for (how much memory one of them takes, and how much stays free), how many messages wait for a connection that has fallen behind before it skips ahead (default 256), and how many seconds a player keeps their place in the game after their connection drops (default 90).",
       "where": "config-file",
       "audience": "owner",
-      "how": "Set max_connections, waiting_messages, waiting_mb and reconnect_grace_secs in data/server-config.json, then restart the relay: the file is read once, when it starts (src/relay/relay.rs). Its log then says the limits it took, in a line that begins \"Limits:\"."
+      "how": "Set memory_a_person_mb, memory_kept_free_mb, waiting_messages, waiting_mb and reconnect_grace_secs in data/server-config.json, then restart the relay: the file is read once, when it starts (src/relay/relay.rs). To fix the most connections yourself, use Server Settings > Flood defense: it holds at once."
     },
     {
       "name": "Configure the donations/funding panel",
@@ -645,7 +645,7 @@
       "what": "See whether the server is defending itself from a flood of sign-ins and why, and set every limit: the share of connections kept for known members, the per-address limits, the account age that counts as known, when the defense starts, the puzzle's size, and each role's sign-ins and messages a minute. The attack switch holds the defense on or off, or lets it act by itself.",
       "where": "native-app",
       "audience": "any-admin",
-      "how": "Server Settings > ADMIN > Flood defense (src/gui/pages/server_settings/flood.rs; on the website, the admin page's Flood defense panel), through the signed action registry: flood.status, flood.attack, flood.limits, flood.allowance (src/relay/admin/flood.rs `show`, `attack`, `limits`, `allowance`). Kept in the database (server_state, flood_defense); docs/design/flood-defense.md.",
+      "how": "Server Settings > ADMIN > Flood defense (src/gui/pages/server_settings/flood.rs; on the website, the admin page's Flood defense panel), through the signed action registry: flood.status, flood.connections (the most connections: found by the server, or fixed by you), flood.attack, flood.limits, flood.allowance (src/relay/admin/flood.rs `show`, `attack`, `limits`, `allowance`). Kept in the database (server_state, flood_defense); docs/design/flood-defense.md.",
       "also_available": [
         "web-page: the admin page, Flood defense"
       ]
@@ -806,8 +806,8 @@
     },
     {
       "name": "Boot-default config editor (capacity knobs + donations panel)",
-      "today": "max_connections, waiting_messages, waiting_mb, and the entire donations/funding section are hand-edits to data/server-config.json plus a restart (src/relay/relay.rs:239-264).",
-      "proposal": "Extend the existing Server policy editor with the two capacity fields and a Donations form (goal, addresses, links), written through an admin endpoint to the same file or its DB override.",
+      "today": "waiting_messages, waiting_mb, and the entire donations/funding section are hand-edits to data/server-config.json plus a restart (src/relay/relay.rs:239-264).",
+      "proposal": "Extend the existing Server policy editor with those two and a Donations form (goal, addresses, links), written through an admin endpoint to the same file or its DB override.",
       "effort": "small"
     },
     {

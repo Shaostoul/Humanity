@@ -463,6 +463,18 @@
     },
 
     {
+      "id": "flood.connections",
+      "label": "Flood defense: the most connections",
+      "description": "Fixes the most connections this server takes at exactly the number given, fewer or more than it found room for by itself. 0: it goes by what it finds, every second, from the memory that is still free. It holds at once and stays after a restart. flood.status shows both numbers (slots.max is the one in force, room.found the one it found).",
+      "category": "flood",
+      "role": "admin",
+      "danger": "safe",
+      "inputs": [
+        { "name": "most", "label": "Most connections (0: the server works it out)", "kind": "number", "required": true, "min": 0, "max": 1000000, "hint": "0" }
+      ],
+      "run": "here"
+    },
+    {
       "id": "flood.limits",
       "label": "Flood defense: the shared limits",
       "description": "The numbers every newcomer and every address shares. A field left empty keeps what it has. The puzzle never goes past 16 bits, about a second and a half on a low-end phone.",

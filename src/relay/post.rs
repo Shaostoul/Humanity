@@ -8,6 +8,7 @@
 //! behind missed the lot, their own welcome with it, and stood before a world that never opened.
 
 use std::collections::{HashMap, HashSet, VecDeque};
+use std::sync::atomic::{AtomicUsize, Ordering::Relaxed};
 use std::sync::{Arc, Mutex, PoisonError, RwLock};
 
 use tokio::sync::Notify;
@@ -146,6 +147,8 @@ type Boxes = RwLock<HashMap<KeyId, Vec<Arc<Mailbox>>>>;
 pub struct Post {
     boxes: Arc<Boxes>,
     most: Most,
+    /// What may wait for one connection now, never more than `most.bytes`: less when many are here and memory is short.
+    bytes_now: AtomicUsize,
     /// A test hears everything that is said, to whomever.
     #[cfg(test)]
     everything: tokio::sync::broadcast::Sender<RelayMessage>,
@@ -156,9 +159,20 @@ impl Post {
         Post {
             boxes: Arc::default(),
             most: Most { messages: most.messages.max(1), ..most },
+            bytes_now: AtomicUsize::new(most.bytes),
             #[cfg(test)]
             everything: tokio::sync::broadcast::channel(most.messages.max(1)).0,
         }
+    }
+
+    /// So many bytes may wait for one connection from here on (connections.rs, every second). Whoever has more waiting loses
+    /// the oldest of it with the next message, and is told, as always.
+    pub fn may_wait(&self, bytes: usize) {
+        self.bytes_now.store(bytes.min(self.most.bytes), Relaxed);
+    }
+
+    fn most(&self) -> Most {
+        Most { bytes: self.bytes_now.load(Relaxed), ..self.most }
     }
 
     /// A mailbox for a connection of the person `id`: from here on it is told all that is for them, until this is dropped.
@@ -172,16 +186,16 @@ impl Post {
     pub fn send(&self, msg: RelayMessage) {
         #[cfg(test)]
         let _ = self.everything.send(msg.clone());
-        let msg = Arc::new(msg);
+        let (msg, most) = (Arc::new(msg), self.most());
         let boxes = self.boxes.read().unwrap_or_else(PoisonError::into_inner);
         let put = |id: &KeyId, bytes: &dyn Fn() -> usize| {
             if let Some(theirs) = boxes.get(id) {
                 let bytes = bytes();
-                theirs.iter().for_each(|b| b.put(msg.clone(), bytes, self.most));
+                theirs.iter().for_each(|b| b.put(msg.clone(), bytes, most));
             }
         };
         match whom(&msg) {
-            For::Everybody => boxes.values().flatten().for_each(|b| b.put(msg.clone(), 0, self.most)),
+            For::Everybody => boxes.values().flatten().for_each(|b| b.put(msg.clone(), 0, most)),
             For::Nobody => {}
             For::One(key) => put(&key_id(key), &|| weight(&msg)),
             For::These(keys) => keys.iter().for_each(|key| put(&key_id(key), &|| weight(&msg))),
@@ -192,7 +206,7 @@ impl Post {
     /// Every connection of `key` goes through its loop once: one that finds itself in `kicked_keys` closes.
     pub fn wake(&self, key: &str) {
         let boxes = self.boxes.read().unwrap_or_else(PoisonError::into_inner);
-        boxes.get(&key_id(key)).into_iter().flatten().for_each(|b| b.put(Arc::new(RelayMessage::Resync), 0, self.most));
+        boxes.get(&key_id(key)).into_iter().flatten().for_each(|b| b.put(Arc::new(RelayMessage::Resync), 0, self.most()));
     }
 
     /// How many messages wait for the connection that is furthest behind.

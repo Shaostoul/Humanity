@@ -27,6 +27,16 @@ make sure you inform the duet to update docs as you develop them."
 
 ## To update
 
+### 2026-12-26, how many can be connected: the server finds it, or the owner fixes it (docs/design/flood-defense.md section 24)
+
+What an owner sees: Server Settings > Flood defense has "How many can be connected" at the top, in the app and on the website. The
+server works the number out by itself from its free memory and shows it; the owner can type a number of their own, which holds exactly
+and at once, or give it back. `max_connections` is gone from `data/server-config.json`; `memory_a_person_mb` and
+`memory_kept_free_mb` are there instead. A server set up before that day needs `sudo bash scripts/nginx/room.sh` once.
+
+- `docs/admin/`: any guide that names `max_connections` or 500 connections; how to fix a number of one's own.
+- `docs/FEATURES.md`, the flood defense line. The new words for the translations: `flood.room_*` in `data/i18n/en.json`.
+
 ### 2026-12-26, a person's whole key goes over a connection once (docs/design/flood-defense.md section 23)
 
 What a person sees: nothing. A chat line to somebody who has heard from its writer before is about 200 letters and no longer 4,100.

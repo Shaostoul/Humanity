@@ -116,7 +116,6 @@ load-test: bring a crowd to a relay of its own on this computer, and measure it.
   --cores N           the relay has only the first N cores of this computer and the crowd the others, to see what each
                       added one carries (Linux; with all of them they share, as without this)
   --slow N            this many of the walkers have a line that stops for ${STALLS_S.join(", ")} s during the hold (default 0)
-  --max-connections N the server setting, in place of data/server-config.json's
   --exe PATH          the relay to copy and run (default this tree's target/release build,
                       which must be a build of this tree)
   --any-build         take --exe as it is, without asking whether it is this tree's build
@@ -132,7 +131,7 @@ It takes no server address, on purpose: it only ever tests the relay it starts o
 /** Read the command line. Throws, in words, for anything wrong and for anything that looks like a
  *  server to aim at. */
 function parseOptions(argv) {
-  const o = { steps: DEFAULT_STEPS, rate: 10, hold: 65, world: 1, maxConnections: null, worldPeople: null, waiting: 0, homes: 0, line: null, cores: null, slow: 0, exe: null, anyBuild: false, crowdThreads: 2, maxMemoryMb: 9000, out: null, profile: false, help: false };
+  const o = { steps: DEFAULT_STEPS, rate: 10, hold: 65, world: 1, worldPeople: null, waiting: 0, homes: 0, line: null, cores: null, slow: 0, exe: null, anyBuild: false, crowdThreads: 2, maxMemoryMb: 9000, out: null, profile: false, help: false };
   const num = (name, v, lo, hi) => {
     const n = Number(v);
     if (v === undefined || v === "" || !Number.isFinite(n) || n < lo || n > hi) throw new Error(`${name} takes a number from ${lo} to ${hi}, got ${JSON.stringify(v)}`);
@@ -147,7 +146,6 @@ function parseOptions(argv) {
     else if (a === "--rate") o.rate = num(a, argv[++i], 0.1, 200);
     else if (a === "--hold") o.hold = num(a, argv[++i], 1, 3600);
     else if (a === "--world") o.world = num(a, argv[++i], 0, 1);
-    else if (a === "--max-connections") o.maxConnections = Math.round(num(a, argv[++i], 1, 20000));
     else if (a === "--world-people") o.worldPeople = Math.round(num(a, argv[++i], 0, 20000));
     else if (a === "--waiting") o.waiting = Math.round(num(a, argv[++i], 0, 10000));
     else if (a === "--line") o.line = Math.round(num(a, argv[++i], 1, 100000));
@@ -727,7 +725,6 @@ async function runStep(n, opts, exe, crowd, say) {
   say(`${n} people: making their identities`);
   await crowd.ask("prepare", { n, waiting: opts.waiting });
   const config = JSON.parse(fs.readFileSync(path.join(REPO, "data", "server-config.json"), "utf8"));
-  if (opts.maxConnections) config.max_connections = opts.maxConnections;
   const all = os.cpus().length;
   if (opts.line) lineOf(opts.line);
   if (opts.cores) onCores(0, opts.cores - 1, false); // what this thread starts has them too
@@ -1098,7 +1095,7 @@ async function main() {
   if (opts.help) return console.log(HELP);
   const exe = chooseExe(opts);
   const crowd = new Crowd(opts.crowdThreads);
-  const about = `${new Date().toISOString().slice(0, 16)}Z on ${os.cpus().length} cores (${os.cpus()[0].model.trim()}), ${opts.rate} arriving a second, ${Math.round(opts.world * 100)}% of them walking in the town square, held ${opts.hold} s${opts.maxConnections ? `, max_connections ${opts.maxConnections}` : ""}${opts.worldPeople !== null ? `, at most ${opts.worldPeople || "as many as the relay finds"} in the shared world` : ""}${opts.line ? `, over a line of ${opts.line} Mbit/s` : ""}${opts.waiting ? `, ${opts.waiting} more in line for it` : ""}${opts.slow ? `, ${opts.slow} with a line that stops` : ""}`;
+  const about = `${new Date().toISOString().slice(0, 16)}Z on ${os.cpus().length} cores (${os.cpus()[0].model.trim()}), ${opts.rate} arriving a second, ${Math.round(opts.world * 100)}% of them walking in the town square, held ${opts.hold} s${opts.worldPeople !== null ? `, at most ${opts.worldPeople || "as many as the relay finds"} in the shared world` : ""}${opts.line ? `, over a line of ${opts.line} Mbit/s` : ""}${opts.waiting ? `, ${opts.waiting} more in line for it` : ""}${opts.slow ? `, ${opts.slow} with a line that stops` : ""}`;
   const steps = [];
   try {
     for (const n of opts.steps) {

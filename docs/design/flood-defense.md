@@ -11,8 +11,8 @@ Section 13 lists what the review found and how each was fixed.
 
 ## 1. What it protects, in one paragraph
 
-A relay has three things a flood can use up: **connection slots** (`max_connections`, 500 by
-default), **sign-in work** (each sign-in costs a Dilithium3 signature check, 214 microseconds
+A relay has three things a flood can use up: **connection slots** (as many as the
+server has room for, or the owner's own number: section 24; called `max` below), **sign-in work** (each sign-in costs a Dilithium3 signature check, 214 microseconds
 measured, about four hundred times a puzzle check, and up to two database reads), and **what a
 signed-in person may send** (until this, nothing limited how fast a signed-in socket sent anything
 but chat lines). The defense keeps a flood of strangers from using up any of the three for the
@@ -37,12 +37,12 @@ neighbour.
    moderator's allowance: a failed proof never costs the key anything.
 3. **Room kept for known members.** Newcomers and sockets that have not signed in yet hold at most
    the open share (80% by default). Signed-in sockets (newcomers and known members) and the open
-   share's sockets still signing in hold at most `max_connections`; the rest is kept for known
+   share's sockets still signing in hold at most `max`; the rest is kept for known
    members. Two rules make that hold against a flood from any number of addresses:
    - **Nothing is refused for capacity before the defense decides.** When the open share is full
-     (or its sockets and every signed-in person together reach `max_connections`), a new socket
-     may still open into a small **proving pool** (a twentieth of `max_connections`, at least 4,
-     never more than the room kept: 25 by default), an overdraft past `max_connections`, and has
+     (or its sockets and every signed-in person together reach `max`), a new socket
+     may still open into a small **proving pool** (a twentieth of `max`, at least 4,
+     never more than the room kept: 25 of 500), an overdraft past `max`, and has
      10 seconds to prove a known key (60 once it is asked a puzzle). When the pool is full its
      OLDEST socket is closed to make room, whoever holds it. An address may hold two sockets there
      at once; past that, its own oldest there is closed instead. A mark on the address (section 4)
@@ -54,9 +54,9 @@ neighbour.
 
    A socket closed to make room is closed without a word, and cannot sign in afterwards even if its
    proof was already being checked. So a socket that never signs in can never take a known member's
-   place. In all the relay holds at most `max_connections` sockets plus the proving pool (25 by
-   default), the owner's door (32) and its peer relays (a backstop refuses new sockets past that plus
-  half `max_connections` again, section 3), and the relay's systemd unit allows it 65,536
+   place. In all the relay holds at most `max` sockets plus the proving pool (25 of
+   500), the owner's door (32) and its peer relays (a backstop refuses new sockets past that plus
+  half `max` again, section 3), and the relay's systemd unit allows it 65,536
    open files for them and its database (`LimitNOFILE`, scripts/systemd-dropins/
    humanity-relay-open-files.conf; systemd's default of 1,024 would refuse sockets first). With no
    room kept (0%) there is no pool, and a socket past a full open share is told the server is full.
@@ -136,12 +136,12 @@ leaves every count at once, so its task must really end: one stuck sending to a 
 reads would otherwise keep its socket, its buffers and its file handle for ever, uncounted. An
 answer sent with no challenge waiting counts as one of the socket's 5 sign-in attempts. And a
 backstop counts every socket the relay holds, those still closing included: past the counted ceiling
-(`max_connections`, the proving pool, the owner's door's 32) plus half of `max_connections` again
-(807 with the defaults), a new socket is told "This server is full right now"; the owner's door
+(`max`, the proving pool, the owner's door's 32) plus half of `max` again
+(807 of 500), a new socket is told "This server is full right now"; the owner's door
 never is.
 
-**The room kept:** 20% of `max_connections` (100 of the default 500), from 0% to 90%. **The
-proving pool:** a twentieth of `max_connections`, at least 4, at most the room kept (25 of 500); 0
+**The room kept:** 20% of `max` (100 of 500), from 0% to 90%. **The
+proving pool:** a twentieth of `max`, at least 4, at most the room kept (25 of 500); 0
 when no room is kept.
 
 **The attack state.** On automatically (the "Auto" setting) when either
@@ -331,8 +331,8 @@ Honestly, and so nobody mistakes this for more than it is:
   addresses in all, then, can keep members out while they keep it up; a member's app keeps trying.
   The earlier figure here, about 750 addresses, held only while each address could start just two
   pool sockets a minute, and that limit refused shared addresses, so it was dropped (the review's
-  third round). Against an attacker of that size the remedies are a larger `max_connections` or a
-  larger share kept (the pool is a twentieth of `max_connections`, up to the room kept, and grows
+  third round). Against an attacker of that size the remedies are a larger `max` (more memory) or a
+  larger share kept (the pool is a twentieth of `max`, up to the room kept, and grows
   with both) or an outer defense.
 - **Keep the members behind one shared address out**, for as long as it is kept up (section 5): at
   an ordinary shared address one bad neighbour opening 2 sockets a second (and asking its members
@@ -423,7 +423,7 @@ newcomers" and a minute after "full" before connecting again.
 
 | Step | Cost |
 |---|---|
-| A socket opening (the slot table: one lock, counters; when its address is busy or the pool is full, one pass over the sockets still signing in, at most `max_connections` plus the pool, to find the oldest) | microseconds |
+| A socket opening (the slot table: one lock, counters; when its address is busy or the pool is full, one pass over the sockets still signing in, at most `max` plus the pool, to find the oldest) | microseconds |
 | A sign-in's tier (up to two indexed database reads: role, account age), after the key's shape is checked | tens of microseconds (the same reads chat already does) |
 | Checking a puzzle answer, eight parts | 0.49 to 0.77 us good, 0.08 us wrong (release, `puzzle_tests.rs`) |
 | What it stands in front of: one Dilithium3 check | 214 us (measured beside it, the same test) |
@@ -439,7 +439,7 @@ newcomers" and a minute after "full" before connecting again.
   the server; the count stays for the stats.
 - **Kept as is:** the HTTP edge (ip_limit.rs, per address, every route), the new-account cap per
   address an hour (sign_ups.rs), the chat send limiter, the DM limiter, the owner's door,
-  `max_connections` in `data/server-config.json`.
+  `max_connections` in `data/server-config.json` (which went on 2026-12-26: section 24).
 - **The older per-message stamp design** (it was `docs/reference/proof_of_work_stamps.md` (removed), a puzzle on
   every post, never built): **removed**. A stamp per message makes every honest person pay for
   every line, all the time, to slow a spammer that the per-key allowance and the chat limiter
@@ -690,7 +690,7 @@ long after somebody moved another person's app was told.
 chat hold easily.
 
 Of 600, 400 get in, and since the fixes the other 200 are all told "This server has no room for
-newcomers right now": `max_connections` (500) less the 20% kept for known members (section 3).
+newcomers right now": 500, the fixed number of that day, less the 20% kept for known members (section 3).
 
 1. **The member list, at about 100 people.** Every sign-in and sign-out sent the whole list, about
    4 KB a member, to everyone: 1.4 GB while 100 people arrived who only used the chat, 97 GB for 400.
@@ -732,8 +732,8 @@ in any of it: nobody had a slow phone line, there was no TLS and no nginx in fro
 call.
 
 **Settings that help on the day** (no new build): `others_every_s` up to 0.35 and `nearest` down to
-15 in `data/ship/shared_world.ron` lower the traffic of a crowd; `max_connections` in
-`data/server-config.json` sets how many get in at all. Both are read when the relay starts.
+15 in `data/ship/shared_world.ron` lower the traffic of a crowd (read when the relay starts); the
+most connections in Server Settings > Flood defense sets how many get in at all, at once (section 24).
 
 **Two limits that are not the machine.** One address could make five new identities an hour
 (`handlers/sign_ups.rs`), and a phone company or a school can put hundreds of people behind one
@@ -749,7 +749,7 @@ the size of the files after compression. A thousand visitors who open both are a
 
 **Proposed that day, the most useful first**, and what became of it by 2026-12-24:
 
-1. Measure the live server's line, and choose `max_connections` from it. *The month's traffic is counted and kept
+1. Measure the live server's line, and choose the most connections from it. *The server finds that number itself since 2026-12-26 (section 24). The month's traffic is counted and kept
    within what the host allows (section 17); the line's speed is not measured.*
 2. *Built, section 15.* A limit of about 200 on people in the shared world, apart from the one on connections, with the chat open
    to the rest: a person walking in a crowd of 400 is sent eighty times what one who chats is, and past 200
@@ -1299,9 +1299,8 @@ came than fit, and nobody told the server a number):
 
 The first try, with a minute's wait after every late moment and the database holding cores up, let in 296 and 908 on the same processor.
 The line of 100 Mbit/s is full in moments long before its average is: whoever comes in is sent some 280 KB at once. A server with one
-core still had one gap of 1.3 seconds between two beats in four minutes. What comes next after these: memory, about 1 MB for each
-person connected (2.5 GB with 2,500), which this does not look at, and `max_connections` in `data/server-config.json` (500 as
-shipped), which counts everybody connected, those in the chat too.
+core still had one gap of 1.3 seconds between two beats in four minutes. What comes next after these: memory, up to 1 MB for each
+person connected (2.5 GB with 2,500). The world does not look at it; the room for connections does (section 24).
 
 ## 23. A person's whole key goes over a connection once (built 2026-12-26)
 
@@ -1332,3 +1331,62 @@ server, the first ones with their whole key counted in, and 463 with 1,000. Befo
 
 **Held by** `keys_once::tests` and `scripts/tests/keys-once.test.js` (both on `crates/humanity-protocol/tests/keys_once.json`) and
 `a_writers_whole_key_comes_once` on a real relay, each seen red once with its own fault.
+
+## 24. How many can be connected: the server finds it, or the owner fixes it (built 2026-12-26)
+
+Until now a number in `data/server-config.json` said how many connections a server takes: `max_connections`, 500, on a computer that
+holds thousands as on one that does not hold 500, read once at the start. Asked for by the operator: "Yes, make it automatic", and
+"Once it figures out what the hardware can handle then the server own could be like I want this number."
+
+**What it goes by** (`src/relay/connections.rs`). Once a second: everybody who is connected now, and as many more as fit in the memory
+that is still free, less what is kept free for the rest of the computer. Two numbers in `data/server-config.json` say how much that is:
+
+| Setting | As shipped | What it means |
+|---|---|---|
+| `memory_a_person_mb` | 0.5 | What somebody connected ends up taking. Measured: 0.49 MB with 2,500 people in one square of the shared world, 0.24 at most where people only chat |
+| `memory_kept_free_mb` | 1024 | What stays free: the database's own cache, the backup, everything else that runs there. On a computer with less than 4 GB a quarter of its memory |
+
+Somebody who has just come takes little, and more while they are here. So everybody counts with what a person ends up taking, also
+while they do not take it yet: otherwise a crowd that arrives within a minute would be let in on memory it needs a minute later. If
+people take more than that, they leave less memory free, the next look finds less room, and when only what is kept free is left, nobody
+new fits. So the number moves a little, and it is shown in two figures ("about 4,000").
+
+Two things besides memory. Each connection is an open file, and the system lets a program have only so many open (65,536 as
+`provision-vps.sh` sets it up): five eighths of those, so that the sockets closing at that moment fit too. And 50 people always get in,
+25 MB, however little memory is free: a few friends on a computer that is busy with something else. Where the computer does not say how
+much memory is free (a Mac), it takes 500.
+
+**The owner's own number** (Server Settings > Flood defense, the desktop's and the website's; the action `flood.connections`). It holds
+exactly as typed, fewer than the server found or more, at once and after a restart, until they let the server work it out again. Beside
+it stays what the server found and why, and past that it says plainly what happens if so many come: the memory runs out and everybody
+is disconnected. One button fixes the number that was found. The fewest is 10: with one or two the owner might not get in to change it.
+
+**What stays as it was.** The room kept for known members, the proving pool and the attack state all go by the number in force, whoever
+set it (section 3). When there is less room than people, nobody is put out: nobody new gets in until some leave or memory is free
+again. The shared world has its own limit (section 22), which goes by whether people see each other move on time.
+
+**What nobody can do with it.** A flood of sockets takes memory, and that is counted as it is taken, so it ends where the number says,
+with the memory kept free still free. It cannot talk the server into a higher number: sockets that hold no place are not counted as
+people who are here. And people who are in and then stop reading cannot fill the memory with what waits for them (section 20: at
+most 2 MB each, which was 1 GB when 500 could be here, and more than a server has with thousands). When it gets short, less waits for
+each: half of what is free, shared among everybody here, so all of it together never takes more than a third of what was free. Whoever
+loses the oldest of it is told and asks again, as before.
+
+**nginx in front has a limit of its own**, and it has to be the higher one. A person takes four connections there: in at the front door on port 443 and out of it, in at the website's own door
+and out to the relay. `scripts/nginx/room.sh` sets both of its numbers (connections and open files for each process);
+`provision-vps.sh` runs it on a new server, and an older one needs it once by hand.
+
+**Measured** (2026-12-26, GitHub, 4 cores, the crowd's own program on the same computer; run 52065632620):
+
+| Free at the start | Who came | Let in | The server at its largest | Never less free than |
+|---|---|---|---|---|
+| 2,600 MB | 4,000, all walking in one square | 2,526 | 1,238 MB | 1,261 MB |
+| 2,600 MB | 4,000 who chat | 2,592 | 341 MB | 2,017 MB |
+| 5,000 MB | 5,000 who chat | all | 594 MB | 3,648 MB |
+
+Whoever was not let in was told that there is no room for newcomers; known members still had theirs, a fifth of all places. A server where
+people only chat could take twice as many. It does not count on that: the same people can walk into the shared world a minute later.
+
+
+**Held by** `connections::tests`, `memory::tests` (humanity-core), `the_owners_number_wins_over_the_one_found`, `less_room_puts_nobody_out`,
+`the_owner_fixes_the_most_connections` and `scripts/tests/nginx-room.test.js`, each seen red once with its own fault.

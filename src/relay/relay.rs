@@ -33,9 +33,6 @@ mod push_send;
 const DEFAULT_WAITING_MESSAGES: usize = 256;
 const DEFAULT_WAITING_MB: usize = 2;
 
-/// Default maximum concurrent WebSocket connections (overridden by server-config.json "max_connections").
-const DEFAULT_MAX_CONNECTIONS: usize = 500;
-
 /// Timeout for the initial identify message (seconds).
 const IDENTIFY_TIMEOUT_SECS: u64 = 30;
 
@@ -289,8 +286,8 @@ pub struct RelayState {
     /// Where its attackers are after the last step, as each connection that is near them is sent it, by its number. Each
     /// takes the newest when it can: one that is behind misses the ones between, and holds nobody up.
     pub attack_pictures: tokio::sync::watch::Sender<Arc<HashMap<u64, Vec<u8>>>>,
-    /// Maximum concurrent WebSocket connections (from config or default).
-    pub max_connections: usize,
+    /// What the server goes by to find how many connections it has room for (connections.rs).
+    pub connection_rules: crate::relay::connections::Rules,
     /// How long a disconnected player keeps their place in the world before
     /// being despawned (`reconnect_grace_secs` in server-config.json). Zero
     /// restores the pre-v0.1313 behaviour of dropping them immediately.
@@ -374,15 +371,13 @@ impl RelayState {
         }
 
         // Read tunable limits from server-config.json (fall back to compiled defaults).
-        let max_connections = server_config.get("max_connections")
-            .and_then(|v| v.as_u64()).map(|v| v as usize)
-            .unwrap_or(DEFAULT_MAX_CONNECTIONS);
+        let connection_rules = crate::relay::connections::Rules::of(&server_config);
         let number = |name: &str, shipped: usize| server_config.get(name).and_then(|v| v.as_u64()).map_or(shipped, |v| v as usize);
         let waiting = crate::relay::post::Most { messages: number("waiting_messages", DEFAULT_WAITING_MESSAGES), bytes: number("waiting_mb", DEFAULT_WAITING_MB) << 20 };
         let reconnect_grace_secs = server_config.get("reconnect_grace_secs")
             .and_then(|v| v.as_u64())
             .unwrap_or(DEFAULT_RECONNECT_GRACE_SECS);
-        info!("Limits: max_connections={max_connections}, {} messages waiting for a connection, reconnect_grace_secs={reconnect_grace_secs}", waiting.messages);
+        info!("Limits: {} messages waiting for a connection, reconnect_grace_secs={reconnect_grace_secs}", waiting.messages);
 
         // L-4: Restore lockdown state from DB.
         let persisted_lockdown = db.get_state("lockdown")
@@ -481,7 +476,7 @@ impl RelayState {
             attack_pictures: Default::default(),
             lending: Default::default(),
             live: crate::relay::live::LiveRegistry::new(),
-            max_connections,
+            connection_rules,
             reconnect_grace: std::time::Duration::from_secs(reconnect_grace_secs),
             link_dead: RwLock::new(HashMap::new()),
         }
@@ -2703,7 +2698,7 @@ pub async fn handle_connection(socket: WebSocket, state: Arc<RelayState>, client
     let my_conn_id = NEXT_CONN_ID.fetch_add(1, Ordering::SeqCst);
 
     let (mut ws_tx, mut ws_rx) = socket.split();
-    if state.flood.over_live_ceiling(&client_ip, live, state.max_connections) {
+    if state.flood.over_live_ceiling(&client_ip, live, state.flood.most()) {
         refuse_unsigned(&mut ws_tx, crate::relay::flood::FULL.to_string()).await;
         return;
     }
@@ -2844,7 +2839,7 @@ pub async fn handle_connection(socket: WebSocket, state: Arc<RelayState>, client
                     // (client_addr.rs: headers only from a trusted proxy). No lock is held across an
                     // await: the gate returns plain values.
                     identify_tries += 1;
-                    let gate = state.flood.at_identify(&state.db, &client_ip, &public_key, slot.lane(), identify_tries, state.max_connections, Instant::now());
+                    let gate = state.flood.at_identify(&state.db, &client_ip, &public_key, slot.lane(), identify_tries, state.flood.most(), Instant::now());
                     let (tier, puzzle_bits) = match gate {
                         // A new account from an address that made its share in the hour is asked too (sign_ups.rs).
                         crate::relay::flood::Gate::Go { tier, puzzle } => (tier, state.flood.harder(puzzle, crate::relay::handlers::sign_ups::puzzle_for_new(&state, &client_ip, &public_key))),

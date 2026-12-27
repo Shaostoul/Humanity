@@ -200,6 +200,26 @@
     return out;
   }
 
+  /** How many can be connected: what the server found by itself, and the owner's own number in its place. */
+  function floodRoom(box, view, drawn) {
+    const room = view.room || {}, fixed = view.settings.connections || 0, found = room.found || 0;
+    const n = function (v) { return Number(v || 0).toLocaleString('en-US'); };
+    const by = t('flood.room_by_' + (['memory', 'open_files'].indexOf(room.by) < 0 ? 'not_known' : room.by));
+    const send = function (most) { run('flood.connections', { most: most }, 'flood-status', drawn); };
+    box.appendChild(hint(el('h3', { text: t('flood.room_title') }), 'flood.room_hint'));
+    box.appendChild(small(t(fixed ? 'flood.room_fixed' : 'flood.room_found', { connected: n(room.connected), most: n(fixed), found: n(found), by: by })));
+    if (fixed > found) box.appendChild(el('p', { cls: 'srv-status err', text: t('flood.room_over') }));
+    const boxes = { most: floodBox(fixed || found, 'flood.room_most_hint') };
+    const other = fixed ? btn('secondary', 'flood.room_let_it', 'flood.room_let_it_hint', function () { send(0); })
+      : btn('secondary', 'flood.room_fix_found', 'flood.room_fix_found_hint', function () { send(found); });
+    if (!fixed) other.textContent = t('flood.room_fix_found', { found: n(found) });
+    box.appendChild(el('div', { cls: 'srv-row' }, [
+      el('label', { cls: 'srv-row' }, [el('span', { text: t('flood.room_most') }), boxes.most]),
+      btn('primary', 'flood.room_fix', 'flood.room_fix_hint', function () { const typed = floodTyped(boxes); if ('most' in typed) send(typed.most); }),
+      other,
+    ]));
+  }
+
   function renderFlood(view) {
     const box = document.getElementById('flood-view');
     if (!box || !view || !view.settings) return;
@@ -210,6 +230,7 @@
     box.appendChild(small(t('flood.slots', { newcomers: s.newcomers || 0, known: s.known || 0, opening: s.opening || 0, max: s.max || 0, reserved: s.reserved || 0 })));
     box.appendChild(small(t('flood.counts', { asked: c.puzzles_asked || 0, answered: c.puzzles_answered || 0, refused: c.puzzles_refused || 0, no_room: c.refused_no_room || 0, held: c.messages_held || 0 })));
     const drawn = function (r) { renderFlood(r.data); };
+    floodRoom(box, view, drawn);
     // The attack switch.
     const sw = el('div', { cls: 'srv-row' }, [el('span', { text: t('flood.switch_label') })]);
     ['auto', 'on', 'off'].forEach(function (k) {

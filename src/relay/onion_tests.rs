@@ -19,6 +19,7 @@ use tokio_tungstenite::tungstenite::Message as WsMsg;
 use humanity_protocol::pq_crypto::{derive_dilithium_seed, DilithiumKeypair};
 
 use super::*;
+use crate::relay::connections::{By, Found};
 use crate::relay::flood::FloodSettings;
 use crate::relay::relay::RelayState;
 use crate::relay::storage::Storage;
@@ -39,8 +40,8 @@ struct Relay {
 /// A relay with `max` connection slots, served as `run_relay` serves (`serve_on`), its own port and
 /// its onion door each on 127.0.0.1.
 async fn relay(tag: &str, max: usize) -> Relay {
-    let mut state = RelayState::new(Storage::open_temp(&format!("onion_{tag}")));
-    state.max_connections = max;
+    let state = RelayState::new(Storage::open_temp(&format!("onion_{tag}")));
+    state.flood.found(Found { places: max, by: By::Memory });
     state.flood.set_for_test(FloodSettings::default());
     let state = Arc::new(state);
     let main = tokio::net::TcpListener::bind("127.0.0.1:0").await.unwrap();
@@ -115,7 +116,7 @@ async fn closed_of(socks: &mut [Sock], ms: u64) -> usize {
 async fn wait_for_opening(r: &Relay, n: u64) {
     let until = Instant::now() + BOUND;
     while Instant::now() < until {
-        if r.state.flood.status(r.state.max_connections, Instant::now())["slots"]["opening"].as_u64() == Some(n) {
+        if r.state.flood.status(r.state.flood.most(), Instant::now())["slots"]["opening"].as_u64() == Some(n) {
             return;
         }
         tokio::time::sleep(Duration::from_millis(20)).await;
@@ -129,7 +130,7 @@ async fn wait_for_opening(r: &Relay, n: u64) {
 async fn wait_for_taken(r: &Relay, n: u64) {
     let until = Instant::now() + BOUND;
     while Instant::now() < until {
-        let st = r.state.flood.status(r.state.max_connections, Instant::now());
+        let st = r.state.flood.status(r.state.flood.most(), Instant::now());
         let taken = st["slots"]["opening"].as_u64().unwrap_or(0) + st["counts"]["closed_for_room"].as_u64().unwrap_or(0);
         if taken == n {
             return;

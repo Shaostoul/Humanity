@@ -163,3 +163,23 @@ fn every_message_that_names_somebody_is_for_them() {
     }
     assert!(named >= 45, "only {named} found: does this test still read the enum?");
 }
+
+/// WHEN MEMORY IS SHORT LESS MAY WAIT FOR EACH (connections.rs): whoever has more waiting loses the oldest with the next
+/// message and is told; with room again it is what the settings say, and never more. Seen red 2026-12-26 with the settings'
+/// own number used throughout: 10 of 1,000 letters waited, not 3.
+#[test]
+fn less_waits_for_each_when_memory_is_short() {
+    let post = Post::new(MOST);
+    let ann = post.open(key_id("ann"));
+    let long = |times: usize| (0..times).for_each(|_| post.send(to("ann", "x".repeat(1_000))));
+    let waits = || ann.mine.waits.lock().unwrap().bytes;
+    long(50);
+    assert!((8_000..=10_000).contains(&waits()), "{}", waits());
+    post.may_wait(3_500);
+    long(1);
+    assert!((2_000..=3_500).contains(&waits()), "{}", waits());
+    assert_eq!(read(&ann)[0], "missed");
+    post.may_wait(50_000);
+    long(50);
+    assert!((8_000..=10_000).contains(&waits()), "{}", waits());
+}

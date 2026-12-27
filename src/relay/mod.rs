@@ -33,6 +33,8 @@ pub mod queue_watch;
 pub mod traffic;
 /// The shared world's lock, and who holds it for how long (docs/design/flood-defense.md section 21).
 pub mod cores;
+/// How many connections this server has room for (docs/design/flood-defense.md section 24).
+pub mod connections;
 pub mod crowd;
 pub mod world_lock;
 pub mod world_room;
@@ -1166,6 +1168,8 @@ pub async fn run_relay() {
     if game_enabled {
         tokio::spawn(crate::relay::world_line::run(state.clone()));
     }
+    // How many people there is room for (connections.rs): looked at once before anybody can connect, then every second.
+    crate::relay::connections::watch(state.clone());
     // The month's traffic (traffic.rs).
     tokio::spawn(crate::relay::traffic::run(state.clone()));
     // Who was here today, for the homes on the ship (handlers/homes_away.rs): the days this server was off first.

@@ -658,6 +658,8 @@ fi
 sed -i "s/united-humanity\.us/$DOMAIN/g; s/127\.0\.0\.1:3478;/127.0.0.1:$CALL_PORT;/" /etc/nginx/humanity-stream.conf
 grep -q '^include /etc/nginx/humanity-stream.conf;' /etc/nginx/nginx.conf ||
   printf '\n# The front door on port 443: scripts/nginx/humanity-stream.conf\ninclude /etc/nginx/humanity-stream.conf;\n' >> /etc/nginx/nginx.conf
+# As many connections as the relay behind it has room for (2026-12-26).
+bash "$REPO/scripts/nginx/room.sh" /etc/nginx/nginx.conf
 nginx -t
 systemctl enable --now nginx
 systemctl reload nginx

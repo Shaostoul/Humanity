@@ -52,8 +52,8 @@ on:
         description: 'How many walkers have a line that stops for 5, 10 and 20 seconds, as a phone in a lift'
         default: '0'
         type: string
-      max_connections:
-        description: 'The max_connections setting to try (empty: the shipped one)'
+      memory_left:
+        description: 'Only so many megabytes of memory are free when it begins (empty: all there is), to see the relay go by it'
         default: ''
         type: string
 
@@ -139,7 +139,7 @@ jobs:
         env:
           STEPS: ${{ inputs.steps || '25,50,100,200,400,600' }}
           RATE: ${{ inputs.rate || '10' }}
-          MAX: ${{ inputs.max_connections }}
+          LEFT: ${{ inputs.memory_left }}
           WORLD: ${{ matrix.world }}
           WAITING: ${{ matrix.world != '0' && inputs.waiting || '0' }}
           PEOPLE: ${{ inputs.world_people }}
@@ -162,8 +162,17 @@ jobs:
           fi
           if [ -n "$PROFILE" ]; then sudo apt-get install -y -q "linux-tools-$(uname -r)" > /dev/null; fi
           mkdir -p load
+          # The rest of the memory is held by a file in it: nothing may be written out to the disk to make room.
+          if [ -n "$LEFT" ]; then
+            sudo swapoff -a
+            sudo mkdir -p /mnt/held
+            sudo mount -t tmpfs -o size=95% held /mnt/held
+            FREE=$(awk '/MemAvailable/ { print int($2 / 1024) }' /proc/meminfo)
+            sudo sh -c "head -c $((FREE - LEFT))M /dev/zero > /mnt/held/rest"
+            grep MemAvailable /proc/meminfo
+          fi
           if [ -n "$HOME_COLUMNS" ]; then sed -i "s/^    columns: [0-9]*,/    columns: $HOME_COLUMNS,/" data/ship/homes.ron; fi
-          node scripts/load-test.js "$STEPS" --rate "$RATE" --world "$WORLD" ${MAX:+--max-connections "$MAX"} ${PEOPLE:+--world-people "$PEOPLE"} --waiting "$WAITING" --homes "$HOMES" ${CORES:+--cores "$CORES"} ${LINE:+--line "$LINE"} --slow "$SLOW" --crowd-threads "$THREADS" $PROFILE --out "load/${{ matrix.crowd }}.json"
+          node scripts/load-test.js "$STEPS" --rate "$RATE" --world "$WORLD" ${PEOPLE:+--world-people "$PEOPLE"} --waiting "$WAITING" --homes "$HOMES" ${CORES:+--cores "$CORES"} ${LINE:+--line "$LINE"} --slow "$SLOW" --crowd-threads "$THREADS" $PROFILE --out "load/${{ matrix.crowd }}.json"
 
       - name: Show the table
         if: always()
