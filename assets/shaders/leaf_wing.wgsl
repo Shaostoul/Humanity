@@ -27,6 +27,8 @@ struct Wing {
     black: f32,
     number: f32,
     shine: f32,
+    // The number's window, whose glass gives no mirror light.
+    still: f32,
 };
 
 const TAU_F: f32 = 6.2831853;
@@ -41,29 +43,48 @@ fn still_seen(size: f32, foot: f32) -> f32 {
     return 1.0 - smoothstep(0.12, 0.45, foot / size);
 }
 
-// A number's strokes, 2 tall and 1 wide, one place after the other: figure `n` has those from `first[n]` to before `first[n + 1]`.
+// How far `p` is from an arc round `c`: its middle at the angle `mid`, and `half` to each side of it.
+fn arc(p: vec2<f32>, c: vec2<f32>, r: f32, mid: f32, half: f32) -> f32 {
+    let q = p - c;
+    let turn = fract((atan2(q.y, q.x) - mid) / TAU_F + 0.5) - 0.5;
+    let at = mid + clamp(turn * TAU_F, -half, half);
+    return length(q - r * vec2<f32>(cos(at), sin(at)));
+}
+
+// How far `p` is from the middle of a figure's strokes: it is 1.9 tall and 0.95 wide, round its middle. Lines and true arcs, so it
+// is round however near one stands.
 fn figure(p: vec2<f32>, n: u32) -> f32 {
-    var first = array<u32, 11>(0u, 13u, 18u, 27u, 40u, 44u, 55u, 68u, 71u, 97u, 110u);
-    var at = array<vec2<f32>, 110>(
-        vec2<f32>(0.0, 0.95), vec2<f32>(0.225, 0.823), vec2<f32>(0.39, 0.475), vec2<f32>(0.45, 0.0), vec2<f32>(0.39, -0.475), vec2<f32>(0.225, -0.823), vec2<f32>(0.0, -0.95), vec2<f32>(-0.225, -0.823), vec2<f32>(-0.39, -0.475), vec2<f32>(-0.45, 0.0), vec2<f32>(-0.39, 0.475), vec2<f32>(-0.225, 0.823), vec2<f32>(0.0, 0.95),
-        vec2<f32>(-0.28, 0.62), vec2<f32>(0.05, 0.95), vec2<f32>(0.05, -0.95), vec2<f32>(-0.3, -0.95), vec2<f32>(0.4, -0.95),
-        vec2<f32>(-0.45, 0.5), vec2<f32>(-0.38, 0.78), vec2<f32>(-0.12, 0.95), vec2<f32>(0.15, 0.95), vec2<f32>(0.4, 0.78), vec2<f32>(0.44, 0.5), vec2<f32>(0.3, 0.2), vec2<f32>(-0.46, -0.95), vec2<f32>(0.48, -0.95),
-        vec2<f32>(-0.42, 0.72), vec2<f32>(-0.2, 0.93), vec2<f32>(0.12, 0.95), vec2<f32>(0.38, 0.76), vec2<f32>(0.4, 0.42), vec2<f32>(0.2, 0.12), vec2<f32>(-0.08, 0.05), vec2<f32>(0.25, -0.02), vec2<f32>(0.46, -0.3), vec2<f32>(0.42, -0.7), vec2<f32>(0.15, -0.94), vec2<f32>(-0.18, -0.94), vec2<f32>(-0.45, -0.7),
-        vec2<f32>(0.22, -0.95), vec2<f32>(0.22, 0.95), vec2<f32>(-0.5, -0.35), vec2<f32>(0.5, -0.35),
-        vec2<f32>(0.4, 0.95), vec2<f32>(-0.35, 0.95), vec2<f32>(-0.42, 0.12), vec2<f32>(-0.1, 0.27), vec2<f32>(0.2, 0.24), vec2<f32>(0.44, -0.02), vec2<f32>(0.46, -0.45), vec2<f32>(0.28, -0.82), vec2<f32>(0.0, -0.95), vec2<f32>(-0.28, -0.9), vec2<f32>(-0.46, -0.68),
-        vec2<f32>(0.36, 0.86), vec2<f32>(0.08, 0.96), vec2<f32>(-0.2, 0.82), vec2<f32>(-0.42, 0.35), vec2<f32>(-0.47, -0.3), vec2<f32>(-0.34, -0.76), vec2<f32>(0.0, -0.95), vec2<f32>(0.33, -0.78), vec2<f32>(0.46, -0.38), vec2<f32>(0.34, 0.0), vec2<f32>(0.02, 0.16), vec2<f32>(-0.3, 0.02), vec2<f32>(-0.46, -0.3),
-        vec2<f32>(-0.44, 0.95), vec2<f32>(0.44, 0.95), vec2<f32>(-0.08, -0.95),
-        vec2<f32>(0.0, 0.94), vec2<f32>(0.19, 0.877), vec2<f32>(0.329, 0.705), vec2<f32>(0.38, 0.47), vec2<f32>(0.329, 0.235), vec2<f32>(0.19, 0.063), vec2<f32>(0.0, 0.0), vec2<f32>(-0.19, 0.063), vec2<f32>(-0.329, 0.235), vec2<f32>(-0.38, 0.47), vec2<f32>(-0.329, 0.705), vec2<f32>(-0.19, 0.877), vec2<f32>(0.0, 0.94),
-        vec2<f32>(0.0, 0.04), vec2<f32>(0.23, -0.027), vec2<f32>(0.398, -0.21), vec2<f32>(0.46, -0.46), vec2<f32>(0.398, -0.71), vec2<f32>(0.23, -0.893), vec2<f32>(0.0, -0.96), vec2<f32>(-0.23, -0.893), vec2<f32>(-0.398, -0.71), vec2<f32>(-0.46, -0.46), vec2<f32>(-0.398, -0.21), vec2<f32>(-0.23, -0.027), vec2<f32>(0.0, 0.04),
-        vec2<f32>(-0.36, -0.86), vec2<f32>(-0.08, -0.96), vec2<f32>(0.2, -0.82), vec2<f32>(0.42, -0.35), vec2<f32>(0.47, 0.3), vec2<f32>(0.34, 0.76), vec2<f32>(0.0, 0.95), vec2<f32>(-0.33, 0.78), vec2<f32>(-0.46, 0.38), vec2<f32>(-0.34, 0.0), vec2<f32>(-0.02, -0.16), vec2<f32>(0.3, -0.02), vec2<f32>(0.46, 0.3));
-    var d = 9.0;
-    for (var i = first[n] + 1u; i < first[n + 1u]; i++) {
-        // The foot of the 1 and the second ring of the 8 begin anew.
-        if (i != 16u && i != 84u) {
-            d = min(d, stroke(p, at[i - 1u], at[i]));
+    switch (n) {
+        case 0u: {
+            return abs(stroke(p, vec2<f32>(0.0, 0.5), vec2<f32>(0.0, -0.5)) - 0.45);
+        }
+        case 1u: {
+            return min(min(stroke(p, vec2<f32>(-0.28, 0.62), vec2<f32>(0.05, 0.95)), stroke(p, vec2<f32>(0.05, 0.95), vec2<f32>(0.05, -0.95))), stroke(p, vec2<f32>(-0.3, -0.95), vec2<f32>(0.4, -0.95)));
+        }
+        case 2u: {
+            return min(arc(p, vec2<f32>(0.0, 0.5), 0.45, 1.178, 1.789), min(stroke(p, vec2<f32>(0.369, 0.242), vec2<f32>(-0.46, -0.95)), stroke(p, vec2<f32>(-0.46, -0.95), vec2<f32>(0.48, -0.95))));
+        }
+        case 3u: {
+            return min(arc(p, vec2<f32>(-0.02, 0.5), 0.45, 0.611, 2.007), arc(p, vec2<f32>(-0.02, -0.45), 0.5, -0.524, 2.094));
+        }
+        case 4u: {
+            return min(min(stroke(p, vec2<f32>(0.22, -0.95), vec2<f32>(0.22, 0.95)), stroke(p, vec2<f32>(0.22, 0.95), vec2<f32>(-0.5, -0.35))), stroke(p, vec2<f32>(-0.5, -0.35), vec2<f32>(0.5, -0.35)));
+        }
+        case 5u: {
+            return min(arc(p, vec2<f32>(-0.04, -0.38), 0.57, -0.181, 2.437), min(stroke(p, vec2<f32>(0.4, 0.95), vec2<f32>(-0.35, 0.95)), stroke(p, vec2<f32>(-0.35, 0.95), vec2<f32>(-0.4, 0.06))));
+        }
+        case 7u: {
+            return min(stroke(p, vec2<f32>(-0.44, 0.95), vec2<f32>(0.44, 0.95)), stroke(p, vec2<f32>(0.44, 0.95), vec2<f32>(-0.08, -0.95)));
+        }
+        case 8u: {
+            return min(abs(length(p - vec2<f32>(0.0, 0.5)) - 0.44), abs(length(p - vec2<f32>(0.0, -0.445)) - 0.505));
+        }
+        default: {
+            // The 9 is the 6 on its head.
+            let q = select(p, -p, n == 9u);
+            return min(abs(length(q - vec2<f32>(0.0, -0.46)) - 0.49), arc(q, vec2<f32>(0.91, -0.46), 1.4, 2.526, 0.615));
         }
     }
-    return d;
 }
 
 // How far `p` (from its middle, upright, 1 = half its height) is from the edge of the leaf's number, under 0 inside its strokes.
@@ -158,10 +179,10 @@ fn wing_of(s: Seen, film: Film, right: vec2<f32>, up: vec2<f32>) -> Wing {
     // From where the panes are only a few pixels, the wires' share of them.
     let far_share = clamp(2.0 * panes.w / (fan * way) + panes.w / panes.y, 0.0, 1.0);
     if (w.light < 0.5) {
-        gild(&w, mix(0.5 * far_share, wire, seen), 1.4 * panes.w * sqrt(max(0.0, 1.0 - pow(2.0 * edge / panes.w, 2.0))) * seen, 0.75);
+        gild(&w, mix(0.5 * far_share, wire, seen), 0.35 * panes.w * max(0.0, 1.0 - pow(2.0 * edge / panes.w, 2.0)) * seen, 0.75);
     }
     let rod = 0.0044 * (1.15 - y) * long;
-    gild(&w, within(ax - rod, foot), 1.5 * rod * sqrt(max(0.0, 1.0 - ax * ax / (rod * rod))), 0.9);
+    gild(&w, within(ax - rod, foot), 0.6 * rod * max(0.0, 1.0 - ax * ax / (rod * rod)), 0.9);
 
     // THE NUMBER'S WINDOW: dark clear color over a sunburst, a ring of the brightest color, a golden rim.
     let round_m = c.colors[1].w;
@@ -181,9 +202,10 @@ fn wing_of(s: Seen, film: Film, right: vec2<f32>, up: vec2<f32>) -> Wing {
         w.high = mix(w.high, 0.0, inside);
         w.leans = mix(w.leans, round * lean, inside);
         w.rough = mix(w.rough, 1.0 - burst, inside);
+        w.still = inside * (1.0 - ring);
         gild(&w, within(abs(r - 0.90) * round_m - 0.4 * panes.w, foot), 0.6 * panes.w, 0.8);
         let t = (r - 1.035) / 0.05;
-        gild(&w, within((abs(r - 1.035) - 0.05) * round_m, foot), 0.05 * round_m * sqrt(max(0.0, 1.0 - t * t)), 0.9);
+        gild(&w, within((abs(r - 1.035) - 0.05) * round_m, foot), 0.03 * round_m * max(0.0, 1.0 - t * t), 0.9);
 
         // THE NUMBER: high visibility by day, glowing at night, on black that is solid at its strokes and thins out into the window.
         let tall = c.out.y * 0.5;

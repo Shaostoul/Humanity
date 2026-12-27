@@ -368,7 +368,8 @@ fn film_of(s: Seen) -> Film {
     if (near > 0.0) {
         let pane = vec2<i32>(floor(vec2<f32>(rise, s.on.y) / pane_m));
         let luck = any_of(pane.x, pane.y, leaf + 97);
-        if (luck.x < 0.0004 && foot < 1.5) {
+        // Seen from very near only: from farther off it would look like dirt.
+        if (luck.x < 0.0004 && foot < 0.12) {
             discard;
         }
         let in_pane = fract(vec2<f32>(rise, s.on.y) / pane_m) - 0.5;
@@ -469,7 +470,7 @@ fn fs_leaf(s: Seen) -> FragOut {
     let under = (0.05 * sunny + 0.42 * ground_lit + sheen * sunny) * 1.55 * (1.0 - 0.30 * f.cells);
     let far_side = max(dot(top - flat_face, -star), 0.0);
     let grazing = pow(1.0 - max(dot(halfway, to_eye), 0.0), 5.0);
-    let glint = sunny * (pow(toward, 1500.0) * 9.0 * (1.0 + 6.0 * grazing) + 0.05 * pow(toward, 40.0));
+    let glint = (1.0 - w.still) * (1.0 - w.gold) * (1.0 - w.gold) * sunny * (pow(toward, 1500.0) * 9.0 * (1.0 + 6.0 * grazing) + 0.05 * pow(toward, 40.0));
     var seen = light * (colored(w.color, 0.52 + 1.35 * w.depth) * vec3<f32>(1.0, 0.90, 0.72) * under + colored(w.color, 0.62) * far_side * far_side * 2.0 * sunny) * f.open;
     seen += light * glint * f.open;
 

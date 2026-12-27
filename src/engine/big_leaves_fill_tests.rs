@@ -225,47 +225,58 @@ fn draw_leaves(parts: &LeavesAndArmor, name: &str, (wide, tall): (u32, u32), onl
     Some((out, eyes))
 }
 
-/// ONE PETAL as a butterfly's wing (leaf_wing.wgsl), leaf 18 of the green crown, by the game's own shader: the whole of it with the star
-/// behind it and from the star's side; its number from both; the wires, grooves and lights by its edge from both; the panes at its foot;
-/// the whole of it in a planet's shadow. The number must stand out from what is round it.
+/// THE PETALS as a butterfly's wings (leaf_wing.wgsl), a large one, 12, a medium one, 18, and a small one, 32, by the game's own shader.
+/// Of each the whole with the star behind it and from the star's side, its number from both, the whole of it in a planet's shadow and the
+/// panes at its foot; of the large one also the wires, grooves and lights by its edge from both. The number must stand out from what is
+/// round it.
 ///
-///     gh workflow run pictures.yml --ref <branch> -f names="one_petal"      tests/snapshots/one_petal.png
+///     gh workflow run pictures.yml --ref <branch> -f names="one_petal"      tests/snapshots/one_petal_large.png, _medium, _small
 #[test]
 #[ignore]
 fn snapshot_one_petal() {
-    const PETAL: (usize, usize) = (1, 4);
     let parts = parts();
-    let on = |share: f64, across: f64| on_leaf(&parts, PETAL.0, PETAL.1, share, across, 1.0);
-    let blade = |along: f64, across: f64| on(on_blade(&parts, PETAL.0, along), across);
-    let number = parts.look.leaves[PETAL.0].number;
-    let number_at = on_blade(&parts, PETAL.0, f64::from(number.at));
+    let poor: Vec<_> = [((0, 11), "one_petal_large"), ((1, 4), "one_petal_medium"), ((2, 5), "one_petal_small")].into_iter().flat_map(|(petal, name)| petal_pictures(&parts, petal, name)).collect();
+    assert!(poor.is_empty(), "the number is hard to read in {poor:?}: 4.5 to 1 at least (WCAG 2.2, 1.4.3)");
+}
+
+/// Draws one petal and tells in which pictures its number is hard to read, and how hard.
+fn petal_pictures(parts: &LeavesAndArmor, petal: (usize, usize), name: &str) -> Vec<(String, f64)> {
+    // As far off as fits the leaf: the first picture was made for the medium one.
+    let far = parts.flower.crowns[petal.0].long_m / parts.flower.crowns[1].long_m;
+    let number_far = f64::from(parts.look.leaves[petal.0].number.window) * parts.flower.crowns[petal.0].wide_m / (f64::from(parts.look.leaves[1].number.window) * parts.flower.crowns[1].wide_m);
+    let on = |share: f64, across: f64| on_leaf(parts, petal.0, petal.1, share, across, 1.0);
+    let blade = |along: f64, across: f64| on(on_blade(parts, petal.0, along), across);
+    let number = parts.look.leaves[petal.0].number;
+    let number_at = on_blade(parts, petal.0, f64::from(number.at));
     // How tall the number is, as a share of the leaf's width.
     let number_tall = f64::from(parts.look.numbers.on_leaf.tall * number.window);
     let ((mid, bow, along), num, edge, foot) = (on(0.55, 0.0), on(number_at, 0.0), blade(0.36, 0.80), blade(0.12, 0.2));
     let open = (1.0, 1.0);
-    let views = [
-        (mid + bow * 10100.0 - along * 2000.0, mid, open, 50.0, 1.0, 1.0),
-        (mid - bow * 10100.0 - along * 2000.0, mid, open, 50.0, 1.0, 1.0),
-        (num.0 + num.1 * 2300.0 - num.2 * 400.0, num.0, open, 50.0, 1.0, 1.0),
-        (num.0 - num.1 * 2300.0 - num.2 * 400.0, num.0, open, 50.0, 1.0, 1.0),
-        (edge.0 + edge.1 * 700.0 - edge.2 * 500.0, edge.0, open, 50.0, 1.0, 1.0),
-        (edge.0 - edge.1 * 700.0 - edge.2 * 500.0, edge.0, open, 50.0, 1.0, 1.0),
+    let mut views = vec![
+        (mid + (bow * 10100.0 - along * 2000.0) * far, mid, open, 50.0, 1.0, 1.0),
+        (mid - (bow * 10100.0 + along * 2000.0) * far, mid, open, 50.0, 1.0, 1.0),
+        (num.0 + (num.1 * 2300.0 - num.2 * 400.0) * number_far, num.0, open, 50.0, 1.0, 1.0),
+        (num.0 - (num.1 * 2300.0 + num.2 * 400.0) * number_far, num.0, open, 50.0, 1.0, 1.0),
+        (mid + (bow * 10100.0 - along * 2000.0) * far, mid, open, 50.0, 0.0, 2500.0),
         (foot.0 - foot.1 * 1100.0 - foot.2 * 500.0, foot.0, open, 50.0, 1.0, 1.0),
-        (mid + bow * 10100.0 - along * 2000.0, mid, open, 50.0, 0.0, 2500.0),
     ];
+    if petal.0 == 0 {
+        views.push((edge.0 + edge.1 * 700.0 - edge.2 * 500.0, edge.0, open, 50.0, 1.0, 1.0));
+        views.push((edge.0 - edge.1 * 700.0 - edge.2 * 500.0, edge.0, open, 50.0, 1.0, 1.0));
+    }
     let (wide, tall) = (1280, 720);
-    let Some((seen, eyes)) = draw_leaves(&parts, "one_petal", (wide, tall), Some(PETAL), &views) else { return };
+    let Some((seen, eyes)) = draw_leaves(parts, name, (wide, tall), Some(petal), &views) else { return Vec::new() };
     // Where a place of the number's own picture is, 1 as high as it: right and up of its middle, as the shader turns it.
-    let theta = parts.flower.theta(PETAL.0, PETAL.1);
-    let (long, broad) = (parts.flower.crowns[PETAL.0].long_m, parts.flower.crowns[PETAL.0].wide_m);
+    let theta = parts.flower.theta(petal.0, petal.1);
+    let (long, broad) = (parts.flower.crowns[petal.0].long_m, parts.flower.crowns[petal.0].wide_m);
     let up = (parts.look.numbers.up_deg.to_radians().sin(), parts.look.numbers.up_deg.to_radians().cos());
     let upward = (up.0 * theta.cos() - up.1 * theta.sin(), up.1 * theta.cos() + up.0 * theta.sin());
     let bright = |view: usize, right: f64, high: f64| {
-        let side = if view % 2 == 0 || view == 7 { 1.0 } else { -1.0 };
+        let side = if view % 2 == 0 { 1.0 } else { -1.0 };
         let (r, h) = (right * side * number_tall * broad, high * number_tall * broad);
         let (y, own) = (r * upward.1 + h * upward.0, -r * upward.0 + h * upward.1);
         let share = number_at + own / long;
-        let p = on(share, y / (parts.flower.wide_m(PETAL.0, share * long) / 2.0)).0;
+        let p = on(share, y / (parts.flower.wide_m(petal.0, share * long) / 2.0)).0;
         let c = eyes[view].project_point3(p);
         let (x, y) = ((c.x * 0.5 + 0.5) * wide as f32, (0.5 - c.y * 0.5) * tall as f32);
         // The mean of a small square: one pixel may be a glint.
@@ -279,14 +290,14 @@ fn snapshot_one_petal() {
         sum
     };
     let mut poor = Vec::new();
-    for view in [0, 1, 2, 3, 7] {
+    for view in 0..5 {
         // On the 1 and where the 8 crosses itself; between them, and to the right of the 8.
         let (ink, round) = ([bright(view, -0.246, 0.0), bright(view, 0.267, 0.009)], [bright(view, -0.04, 0.0), bright(view, 0.655, 0.0)]);
         let contrast = (ink[0].min(ink[1]) + 0.05) / (round[0].max(round[1]) + 0.05);
-        println!("one petal, picture {}: the number {ink:.3?}, round it {round:.3?}, contrast {contrast:.1} to 1", view + 1);
+        println!("{name}, picture {}: the number {ink:.3?}, round it {round:.3?}, contrast {contrast:.1} to 1", view + 1);
         if contrast < 4.5 {
-            poor.push((view + 1, contrast));
+            poor.push((format!("{name}, picture {}", view + 1), contrast));
         }
     }
-    assert!(poor.is_empty(), "the number is hard to read in pictures {poor:?}: 4.5 to 1 at least (WCAG 2.2, 1.4.3)");
+    poor
 }
