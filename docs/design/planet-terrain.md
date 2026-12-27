@@ -157,8 +157,9 @@ the Silverdale waterfront (BUG-156); there is now one. In order:
    (depths 10 to 20). Seeded from the planet's `terrain_seed` only and sampled by position, so
    neighbouring patches agree; where tile data exists, the octaves it already carries are skipped.
 3. **The map packs**: inside an installed pack, `map_ground::apply_normalized` replaces the result
-   with the pack's ground (section 2.8). Past a pack's edge with no neighbour installed, the ground
-   blends back to the base over `edge_blend_m` (2 km).
+   with the pack's ground (section 2.8). Toward an edge with no neighbour installed, and toward a
+   tile the pack has no heights for, the ground blends back to the base over `edge_blend_tiles`
+   level-12 tiles (2, about 3 km).
 
 ### 2.6 Handing patches to the renderer
 
@@ -245,7 +246,7 @@ the parts the terrain pipeline touches:
 | `data/planets/<id>_albedo.bin` | `HOSALB1` (`planet_albedo.rs`) | real surface colour (Earth, Moon, Mars, Pluto) | at world entry |
 | `data/planets/earth_ocean_mask.bin` | `HOSOCM1` | connected ocean | at boot (`engine_boot.rs`) |
 | `data/planets/earth_tiles/N00E000.bin` | `HOSHGT1` per tile | optional 460 m tier, not shipped | streamed while playing |
-| `data/maps/levels.ron` | RON (`map_levels.rs`) | data levels, lattice, road classes, shore band, `pack_detail`, `edge_blend_m` | at world entry |
+| `data/maps/levels.ron` | RON (`map_levels.rs`) | data levels, lattice, road classes, shore band, `pack_detail`, `edge_blend_tiles` | at world entry |
 | `data/maps/places.ron` | RON | named places, the home set, the builder's gates | when read (the Maps page's Planet view, the builder) |
 | `data/maps/packs/*.hmpack` | `HOSMPAK1` | the map packs | at world entry |
 | `data/maps/packs.json` | JSON | each pack's size and SHA-256, fetch sources | read when a pack is fetched or loaded |

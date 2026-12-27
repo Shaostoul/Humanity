@@ -82,6 +82,9 @@ pub struct Water {
     pub areas: Vec<WaterArea>,
     /// The region's border as closed rings, empty when none was asked for.
     pub border: Vec<Vec<(i32, i32)>>,
+    /// The relations with a ring that would not close (the extract holds only a part of them), by id
+    /// and name: a lake or a river missing from the map is in this list.
+    pub broken: Vec<String>,
     /// Counts for the build report.
     pub stats: Vec<(String, usize)>,
 }
@@ -380,11 +383,10 @@ pub fn water(x: &Extract, region: Option<&Region>, threads: usize) -> Result<Wat
                 .filter(|m| m.kind == 1 && (m.role == "inner") == inner)
                 .filter_map(|m| way_by_id.get(&m.id).map(|w| w.refs.clone()))
                 .collect();
-            let (rings, open) = join_rings(parts);
-            open_rings += open;
+            let (rings, mut open) = join_rings(parts);
             for ids in rings {
                 if ids.iter().any(|n| at(*n).is_none()) {
-                    open_rings += 1;
+                    open += 1;
                     continue;
                 }
                 let ring = tidy_ring(coords(&ids));
@@ -394,6 +396,10 @@ pub fn water(x: &Extract, region: Option<&Region>, threads: usize) -> Result<Wat
                     out.areas.push(WaterArea { id: r.id, kind, inner, name: tag(&r.tags, "name").map(str::to_string), ring: orient(ring, !inner) });
                 }
             }
+            if open > 0 {
+                out.broken.push(format!("{} {}", r.id, tag(&r.tags, "name").unwrap_or("(no name)")));
+            }
+            open_rings += open;
         }
     }
     out.areas.sort_by(|a, b| (a.id, a.inner, a.ring.first()).cmp(&(b.id, b.inner, b.ring.first())));

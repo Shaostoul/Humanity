@@ -641,7 +641,11 @@ ai-talk *ARGS:
 # reads the OSM extract, GEDTM30 and WorldCover on E:\HumanityOS\maps-src and ETOPO from
 # ext_data\etopo2022_15s, and writes data/maps/packs/<tile>.hmpack, each built twice and checked
 # byte for byte, every chunk decoded, every named place's gates passed (data/maps/places.ron).
-# --tiles home (the default: the packs the app ships), washington, or pack names (f00-320230).
+# --tiles home (the default: the packs the app ships), pack names (f00-320230), or a region of
+# places.ron (washington): every pack its border touches, only the first built twice, written to
+# E:\HumanityOS\map-packs (too big for the repo; the game reads them through Settings > Data, More
+# map packs). --out <folder>, --missing (go on with a stopped build),
+# --only "46.85,-121.76;f00-320212" (some of its packs: places or names), --threads <n>, --once.
 # Developer tooling; its in-app button is CLI debt in docs/design/in-app-ops.md.
 # Then rewrites data/maps/packs.json, the catalog the phone app checks a fetched pack against
 # (2026-12-09, docs/design/platforms.md S8); it lists only committed packs, so run it again after
