@@ -5140,6 +5140,47 @@
     "yew": "Tejo",
     "zinc": "Zinc"
   },
+  "laws": {
+    "title": "Leyes y derechos",
+    "page_title": "Leyes, HumanityOS",
+    "intro": "Las reglas que se aplican donde vives, unas dentro de otras, desde la Humanidad hasta tu localidad. Hay dos tipos: la base de HumanityOS (nuestro propio marco, tomado del [[Acuerdo de la Humanidad|humanity_accord]]) y las leyes reales (resúmenes en palabras sencillas, con una fuente para comprobarlos).",
+    "disclaimer_fallback": "Esto es un ejemplo, no la ley. Las entradas pueden estar incompletas, desactualizadas o equivocadas, y la mayoría nunca las ha comprobado una persona. No es asesoría legal. Lee siempre la fuente citada.",
+    "where_you_are": "Dónde estás",
+    "location_label": "Elige tu jurisdicción",
+    "location_hint": "Elige el lugar donde vives. La página muestra entonces las reglas de ese lugar y de cada lugar más grande del que forma parte.",
+    "location_option": "{{name}} ({{level}})",
+    "location_option_hint": "Muestra las reglas de este lugar y de los lugares más grandes que lo rodean.",
+    "kind_label": "Tipo de regla",
+    "kind_all": "Todas",
+    "kind_all_hint": "Muestra todas las reglas: la base de HumanityOS y las leyes reales, juntas.",
+    "kind_base": "Base de HumanityOS",
+    "kind_base_hint": "Muestra solo la base de HumanityOS, las reglas de nuestro propio marco, tomadas del Acuerdo de la Humanidad.",
+    "kind_real": "Leyes reales",
+    "kind_real_hint": "Muestra solo leyes reales, en palabras sencillas, cada una con una fuente que puedes comprobar.",
+    "all_categories": "Todas las categorías",
+    "all_categories_hint": "Muestra las reglas de todas las categorías.",
+    "category_hint": "Muestra solo las reglas de esta categoría. Presiónala otra vez para mostrarlas todas.",
+    "search": "Buscar",
+    "search_placeholder": "Título, resumen, categoría o etiqueta",
+    "search_hint": "Escribe una palabra para mostrar solo las reglas que la mencionan.",
+    "badge_base": "BASE",
+    "badge_real": "REAL",
+    "row_hint": "Abre esta regla para mostrarla completa, de dónde viene y hasta qué punto se ha comprobado. Presiona otra vez para cerrarla.",
+    "gated_preview": "No se muestra: esta puede costarte la libertad y nadie la ha comprobado. Lee la fuente.",
+    "gated_lead": "Esta no la vamos a resumir.",
+    "gated_rest": "Equivocarse aquí significa la cárcel o una muerte, un resumen breve es justo lo que deja fuera la condición que importa, y nadie ha comprobado esta entrada. Lee la ley misma y habla con una persona: un abogado, la defensoría pública de tu condado o, para cualquier asunto que tenga que ver con violencia en el hogar, alguien que se dedique a apoyar a víctimas de violencia doméstica.",
+    "source": "Fuente: {{source}}",
+    "tags": "Etiquetas: {{tags}}",
+    "checked_reviewed": "Comprobado el {{date}} por una persona encargada de revisar.",
+    "checked_not_reviewed": "Comprobado el {{date}}, todavía sin la revisión de una persona.",
+    "never_checked": "Nadie lo ha comprobado nunca. Tómalo como un borrador.",
+    "no_match": "Ninguna regla coincide. Prueba el filtro Todas o borra la búsqueda.",
+    "loading": "Cargando las leyes...",
+    "no_data": "Este servidor todavía no tiene datos de leyes.",
+    "load_failed": "No se pudieron cargar los datos de las leyes. Prueba a recargar la página.",
+    "meta_description": "Las reglas que se aplican donde vives, unas dentro de otras, desde la Humanidad hasta tu localidad. La base de HumanityOS y resúmenes de leyes reales en palabras sencillas, con sus fuentes.",
+    "category_label": "Categoría"
+  },
   "building": {
     "already_here": "Colocando {{name}}{{turned}}{{on_top}}: ya se construyó aquí   [{{turn_key}}] girar   [{{take_down_key}}] quitar   [Esc] terminar",
     "building": "Construyendo {{name}}...",
@@ -6429,6 +6470,29 @@
     "travel_heading": "Viajar",
     "travel_intro": "Teletranspórtate a cualquier lugar del sistema solar para verlo.",
     "travel_unavailable": "Teletransporte"
+  },
+  "civilization": {
+    "refresh_hint": "Vuelve a pedirle al servidor las cifras más recientes de la comunidad.",
+    "loading": "Cargando las estadísticas de la comunidad desde el servidor...",
+    "unreachable": "No se pudo contactar con el servidor: presiona Actualizar para intentarlo otra vez.",
+    "new_this_week": "+{{n}} esta semana",
+    "new_today": "+{{n}} hoy",
+    "members": "Integrantes",
+    "online_now": "En línea ahora",
+    "messages": "Mensajes",
+    "channels": "Canales",
+    "channels_value": "{{n}} (+{{voice}} de voz)",
+    "projects": "Proyectos",
+    "market_listings": "Anuncios del Mercado",
+    "tasks_done": "Tareas terminadas",
+    "tasks_done_value": "{{done}} de {{total}}",
+    "activity": "Actividad",
+    "most_active_channel": "Canal más activo",
+    "peak_online": "Máximo en línea",
+    "tasks_in_progress": "Tareas en curso",
+    "tasks_open": "Tareas abiertas",
+    "listing_reviews": "Reseñas de anuncios",
+    "dm_threads": "Hilos de mensajes directos"
   },
   "calendar": {
     "page_title": "Calendario, HumanityOS",
@@ -11116,6 +11180,41 @@
     "inseam": "Entrepierna",
     "interests_kept_here": "Se guarda solo en este dispositivo: nada de esta pestaña se envía a ningún servidor.",
     "friends_field_hint": "Con la marca: lo ven solo las personas que tienen un pase de amistad tuyo. Sin la marca: lo ven todas las personas del servidor."
+  },
+  "credits": {
+    "contributors_by": "{{title}}, de {{name}}",
+    "contributors_from_app": "Se aportó desde la app.",
+    "contributors_from_github": "Se envió por GitHub.",
+    "contributors_heading": "Quienes lo construyeron",
+    "contributors_intro": "Cosas que la gente aportó a HumanityOS y que ahora son parte de él, cada una con el nombre que eligió quien la aportó. Cualquier persona de la lista puede pedir que la quitemos.",
+    "contributors_none": "Ninguna todavía.",
+    "contributors_release": "Es parte de HumanityOS desde la versión {{version}}.",
+    "contributors_unnamed": "alguien que pidió no aparecer con su nombre",
+    "contributors_when": "Se agregó el {{date}}.",
+    "licensing": "Qué licencia cubre qué",
+    "licensing_hint": "Abre LICENSING.md de GitHub en tu navegador: qué carpetas están bajo la AGPL, la CC BY-SA y la CC0, y qué te pide cada una.",
+    "name_policy": "El nombre HumanityOS",
+    "name_policy_hint": "Abre en tu navegador la política sobre el nombre HumanityOS, en GitHub: qué puede hacer cualquiera con él y por qué una bifurcación (fork) no debe llamarse HumanityOS.",
+    "others_heading": "Datos del mundo real en los que se basa HumanityOS",
+    "own_body": "HumanityOS es gratis y de [[código abierto|open_source]]. Su código está bajo la [[AGPL]] 3.0 o posterior: cualquiera puede usarlo, modificarlo y compartirlo, y toda copia modificada que alguien comparta, o que opere como servidor para otras personas, debe compartir también su código fuente. La Biblioteca y la documentación están bajo la [[CC BY-SA]] 4.0: da crédito a HumanityOS y comparte de la misma manera lo que adaptes. Los datos del juego y el Acuerdo de la Humanidad son de [[dominio público|public_domain]] ([[CC0]]). Ninguna licencia cubre el nombre: una bifurcación lleva su propio nombre.",
+    "own_heading": "Las licencias propias de HumanityOS",
+    "software_body": "HumanityOS está hecho con cientos de paquetes de [[código abierto|open_source]] que otras personas escribieron y compartieron. Sus licencias piden que los avisos de derechos de autor y de licencia acompañen al programa, así que cada descarga los lleva en THIRD-PARTY-NOTICES.txt, junto al programa. Aquí puedes leerlos: cada paquete, su licencia, de dónde viene su código y el texto completo de cada licencia y aviso que lleva.",
+    "software_count": "{{packages}} paquetes de Rust y {{web}} bibliotecas web, con {{texts}} textos de licencias y avisos entre todos.",
+    "software_heading": "Software con el que está hecho HumanityOS",
+    "software_hide": "Ocultar los avisos",
+    "software_hide_hint": "Cierra la lista de avisos.",
+    "software_missing": "No se pudo leer THIRD-PARTY-NOTICES.txt junto al programa ({{path}}: {{error}}). Todas las descargas lo llevan; a una copia del programa que no lo tenga le faltan sus avisos. El mismo archivo está en internet, en el código fuente de HumanityOS.",
+    "software_none": "Ningún paquete coincide con esa búsqueda.",
+    "software_online": "Leerlo en GitHub",
+    "software_online_hint": "Abre en tu navegador THIRD-PARTY-NOTICES.txt, en el código fuente de HumanityOS en GitHub.",
+    "software_pick": "Elige un paquete arriba para leer los textos de sus licencias.",
+    "software_row_hint": "Muestra debajo de la lista la licencia de este paquete, de dónde viene su código y el texto completo de sus archivos de licencia y avisos. Presiónalo otra vez para ocultarlo.",
+    "software_search": "Buscar por paquete o licencia",
+    "software_search_hint": "Muestra solo los paquetes cuyo nombre o licencia contiene lo que escribes, como serde o MPL-2.0.",
+    "software_show": "Mostrar los avisos",
+    "software_show_hint": "Lee el archivo THIRD-PARTY-NOTICES.txt que está junto al programa y muestra la lista de todos los paquetes con los que está hecho HumanityOS, cada uno con su licencia y el texto completo de ella.",
+    "source": "Código fuente",
+    "source_hint": "Abre en tu navegador el código fuente de HumanityOS en GitHub, el código con el que está hecha esta app."
   },
   "data_reload": {
     "also_refused": "Tampoco se leyó {{file}}: {{why}}",
@@ -16918,7 +17017,569 @@
     "as_list_hint": "Muestra lo mismo como una lista sencilla, con las actualizaciones más nuevas.",
     "as_path": "Como camino",
     "as_path_hint": "Muestra lo mismo como mundos a lo largo de un camino que puedes recorrer volando.",
+    "back": "El mundo anterior",
+    "back_hint": "Retrocede un mundo en el camino.",
+    "count": "Listos: {{n}} de {{total}}",
+    "done_count": "Listos: {{n}}",
+    "every_update": "Todas las actualizaciones",
+    "every_update_hint": "Abre el Diario de desarrollo: todas las versiones de HumanityOS, empezando por la más nueva.",
+    "filter_all": "Todo",
+    "filter_all_hint": "Muestra todos los elementos, sea cual sea su estado.",
+    "filter_building_hint": "Muestra solo lo que se está construyendo ahora mismo.",
+    "filter_done_hint": "Muestra solo lo que está terminado y la lista de lo que se publicó hace poco.",
+    "filter_empty": "Nada de lo que hay aquí coincide con el filtro actual.",
+    "filter_future_hint": "Muestra solo ideas para más adelante.",
+    "filter_next_hint": "Muestra solo lo próximo que se planea construir.",
+    "filter_planned_hint": "Muestra solo lo que está planeado para después.",
+    "fly_note": "Presiona un mundo para ver qué es. Gira la rueda del mouse para avanzar volando.",
+    "intro": "Hacia dónde va HumanityOS, por tema. Es la misma lista con la que trabajan quienes lo construyen: cuando cambia su lista de pendientes, cambia esta página.",
+    "item_hint": "Abre todo lo que hay que decir sobre esto, o lo vuelve a plegar.",
+    "items": {
+      "abuse": {
+        "line": "Límites que frenan las avalanchas de mensajes y las solicitudes falsas.",
+        "name": "Impedir los abusos"
+      },
+      "accord": {
+        "line": "Lo que nos prometemos entre todos, para que cualquiera lo lea y lo use.",
+        "name": "El Acuerdo de la Humanidad"
+      },
+      "ai_helper": {
+        "line": "Una IA en tu propia computadora, solo si decides descargar una.",
+        "name": "Una ayuda, si quieres"
+      },
+      "ai_rules": {
+        "line": "Las IA que participan siguen reglas y pueden pedir una segunda revisión.",
+        "name": "Reglas para la IA"
+      },
+      "android": {
+        "line": "HumanityOS como app en tu teléfono.",
+        "name": "En Android"
+      },
+      "app_video": {
+        "line": "Comparte tu cámara y tu pantalla también desde la app.",
+        "name": "Video en la app"
+      },
+      "app_words": {
+        "line": "Señala una palabra marcada en la app para ver qué significa.",
+        "name": "Palabras en la app"
+      },
+      "arena": {
+        "line": "Un lugar para practicar tiro y para competir.",
+        "name": "Una arena de competencia"
+      },
+      "asteroid_mining": {
+        "line": "Envía un dron a un asteroide y trae lo que extraiga.",
+        "name": "Minería de asteroides"
+      },
+      "better_builder": {
+        "line": "Pon paredes donde quieras, con puertas corredizas, batientes o plegables.",
+        "name": "Construir mejor"
+      },
+      "better_files": {
+        "line": "Versiones anteriores, carpetas compartidas y tus fotos en un solo lugar.",
+        "name": "Mejores archivos"
+      },
+      "better_voice": {
+        "line": "Súbele o bájale el volumen a una sola persona, o silénciala.",
+        "name": "Mejores salas de voz"
+      },
+      "between_planets": {
+        "line": "Mensajes que pueden esperar horas, como pasaría en Marte.",
+        "name": "Entre planetas"
+      },
+      "big_files": {
+        "line": "Envía archivos grandes de un dispositivo a otro y continúa donde te quedaste.",
+        "name": "Archivos grandes"
+      },
+      "big_picture": {
+        "name": "El panorama general"
+      },
+      "body_heat": {
+        "line": "El frío, el viento y la ropa mojada importan, tanto o tan poco como quieras.",
+        "name": "Calor corporal"
+      },
+      "build_inside": {
+        "line": "Mueve paredes, puertas y ventanas, viéndolas desde arriba o desde adentro.",
+        "name": "Construye tu casa"
+      },
+      "buy_together": {
+        "line": "La gente del vecindario comparte un pedido cuando una pieza no se puede comprar suelta.",
+        "name": "Comprar en grupo"
+      },
+      "by_hand": {
+        "line": "Lleva tus cosas en una memoria USB, por radio o como una imagen para escanear.",
+        "name": "Sin internet"
+      },
+      "characters": {
+        "line": "Lleva tu personaje contigo, o guárdalo en un servidor que elijas.",
+        "name": "Tu personaje"
+      },
+      "chat": {
+        "line": "Habla en canales, responde en hilos y escríbele a una sola persona.",
+        "name": "Chat"
+      },
+      "cooking": {
+        "line": "Cocina, come y aliméntate bien.",
+        "name": "Cocinar"
+      },
+      "crafting": {
+        "name": "Fabricación"
+      },
+      "deep_gardening": {
+        "line": "La luz, la tierra, las plagas y el aire húmedo: todo cambia tu cosecha.",
+        "name": "El huerto a fondo"
+      },
+      "disasters": {
+        "line": "Un plan para tormentas, inundaciones y cortes de luz largos en el lugar donde vives.",
+        "name": "Preparación para desastres"
+      },
+      "earned_trust": {
+        "name": "Confianza ganada"
+      },
+      "easy_eyes": {
+        "line": "Más contraste, menos movimiento y colores que se distinguen bien.",
+        "name": "Cómodo para la vista"
+      },
+      "edit_documents": {
+        "line": "Escribe y haz cuentas en la app, y luego guarda o imprime.",
+        "name": "Editar archivos de oficina"
+      },
+      "email": {
+        "line": "Lee dentro de la app el buzón de correo que ya tienes.",
+        "name": "Correo"
+      },
+      "engine": {
+        "line": "El programa que dibuja el mundo y hace funcionar todo lo que hay en él.",
+        "name": "Nuestro propio motor"
+      },
+      "everyone": {
+        "line": "Hecho para funcionar sin servidor, con uno pequeño o con muchos.",
+        "name": "Toda la gente de la Tierra"
+      },
+      "family": {
+        "line": "Límites de tiempo, y un mapa que solo puede ver tu familia.",
+        "name": "Seguridad familiar"
+      },
+      "first_day": {
+        "line": "Un primer día con ayuda, y una segunda oportunidad cuando sale mal.",
+        "name": "Tu primer día"
+      },
+      "first_minutes": {
+        "line": "Un recorrido corto cuando abres la app por primera vez.",
+        "name": "Los primeros minutos"
+      },
+      "forms": {
+        "line": "Haz preguntas, y solo tú puedes leer las respuestas.",
+        "name": "Formularios y encuestas"
+      },
+      "gardening": {
+        "line": "Siembra, riega y cosecha tu propia comida.",
+        "name": "El huerto"
+      },
+      "give_and_take": {
+        "line": "Mira lo que produce y lo que usa cada persona a bordo.",
+        "name": "Dar y recibir"
+      },
+      "group_reports": {
+        "line": "Quien crea un grupo ve los reportes y puede quitar a alguien.",
+        "name": "Grupos más seguros"
+      },
+      "group_votes": {
+        "line": "Cada voto va firmado, así que cualquiera puede comprobar el conteo.",
+        "name": "Votar en grupos"
+      },
+      "groups": {
+        "line": "Grupos que solo pueden leer sus integrantes.",
+        "name": "Grupos privados"
+      },
+      "groups_alone": {
+        "line": "Grupos que siguen aunque su servidor ya no exista.",
+        "name": "Grupos por su cuenta"
+      },
+      "grow_towers": {
+        "line": "Cultiva plantas sin tierra, con una lista de piezas para construir una torre de verdad.",
+        "name": "Torres de cultivo"
+      },
+      "guarded_code": {
+        "line": "Solo los cambios firmados llegan al programa que usa la gente.",
+        "name": "Código protegido"
+      },
+      "hand_over": {
+        "line": "Las personas en quienes confías pueden tomar el relevo cuando tú ya no puedas.",
+        "name": "Dejarlo en otras manos"
+      },
+      "heals_itself": {
+        "line": "Copias en más de un lugar, y un servidor que se reinicia solo.",
+        "name": "Se repara solo"
+      },
+      "hidden_unlock": {
+        "line": "Desbloquea sin que nadie vea lo que escribes.",
+        "name": "Desbloquear ante la cámara"
+      },
+      "hints": {
+        "line": "Señala cualquier botón para ver qué hace.",
+        "name": "Una explicación en todo"
+      },
+      "home_designs": {
+        "line": "Una casa que produce su propia electricidad, agua y comida.",
+        "name": "Diseños de casas"
+      },
+      "home_power": {
+        "line": "Sol, baterías y máquinas que comparten lo que hay.",
+        "name": "Electricidad en casa"
+      },
+      "home_sensors": {
+        "line": "Una pieza pequeña y barata muestra aquí tu agua y tu temperatura reales.",
+        "name": "Sensores en casa"
+      },
+      "hours": {
+        "line": "Ayuda a alguien durante una hora y recibe a cambio una hora de ayuda.",
+        "name": "Horas por horas"
+      },
+      "in_background": {
+        "line": "Los mensajes y las llamadas siguen llegando con la ventana grande cerrada.",
+        "name": "Siempre ahí"
+      },
+      "iphone": {
+        "line": "La misma app para iPhone y iPad.",
+        "name": "En iPhone"
+      },
+      "languages": {
+        "line": "Inglés, español, francés, japonés y chino, algunos solo en parte.",
+        "name": "Cinco idiomas"
+      },
+      "learning_paths": {
+        "line": "Aprende una cosa, pide que alguien lo confirme y pasa a la siguiente.",
+        "name": "Rutas de aprendizaje"
+      },
+      "less_kept": {
+        "line": "El servidor no guarda quién le escribió a quién.",
+        "name": "Se guarda menos de ti"
+      },
+      "library_guides": {
+        "line": "Guías sencillas de habilidades reales, que dicen de dónde viene cada dato.",
+        "name": "Guías de la Biblioteca"
+      },
+      "linked_servers": {
+        "line": "Servidores operados por distintas personas, unidos entre sí.",
+        "name": "Servidores vinculados"
+      },
+      "live_backup": {
+        "line": "Cada cambio se copia en segundos, cifrado y fácil de recuperar.",
+        "name": "Copias constantes"
+      },
+      "live_shows": {
+        "line": "Mira cómo se hace HumanityOS, en vivo desde nuestro propio servidor.",
+        "name": "Transmisiones en vivo"
+      },
+      "locked_keys": {
+        "name": "Llaves bien guardadas"
+      },
+      "looks_real": {
+        "line": "Luz, tierra y superficies como las de verdad.",
+        "name": "Aspecto real"
+      },
+      "make_a_thing": {
+        "line": "Agrega una planta, una receta o una lección llenando un formulario.",
+        "name": "Crea algo"
+      },
+      "many_sites": {
+        "line": "Un servidor que muestra más de un sitio web.",
+        "name": "Muchos sitios web"
+      },
+      "market": {
+        "name": "Mercado"
+      },
+      "mission_pulse": {
+        "line": "Totales de todos los servidores, y nunca los datos de una sola persona.",
+        "name": "Cómo vamos"
+      },
+      "more_languages": {
+        "line": "Árabe, hindi, portugués, ruso, alemán, suajili y otros.",
+        "name": "Más idiomas"
+      },
+      "more_shops": {
+        "line": "Más lugares de donde descargarla.",
+        "name": "Más formas de obtenerla"
+      },
+      "more_world": {
+        "line": "Más lugares, personas y cosas que influyen unas en otras.",
+        "name": "Más por descubrir"
+      },
+      "mothership": {
+        "line": "De una casa a una nave entera, con trenes entre sus partes.",
+        "name": "La nave nodriza"
+      },
+      "my_devices": {
+        "line": "Tus propios dispositivos guardan copias unos para otros.",
+        "name": "Mis dispositivos"
+      },
+      "needs_money": {
+        "line": "Guardar el correo y los archivos de todo el mundo requiere gente con sueldo y computadoras grandes.",
+        "name": "Cuando haya dinero"
+      },
+      "now_by_hand": {
+        "line": "Unos pocos pasos que solo puede dar la persona que tiene las llaves.",
+        "name": "Pasos a mano"
+      },
+      "now_people": {
+        "line": "Tripulación que vive sus propios días, y espacio para que juegue una docena de personas.",
+        "name": "Gente a bordo"
+      },
+      "now_playable": {
+        "line": "Lo que construyes y cultivas se conserva, y el juego te dice qué está pasando.",
+        "name": "Un juego fácil de seguir"
+      },
+      "now_screens": {
+        "line": "Las páginas de la propia app, y video, en las paredes del juego.",
+        "name": "Pantallas en el mundo"
+      },
+      "now_talk": {
+        "line": "Llamadas y teléfonos, y luego grupos que planean y votan en conjunto.",
+        "name": "Primero, hablar"
+      },
+      "now_together": {
+        "line": "Verse en el mismo mundo y elegir un personaje.",
+        "name": "Dos en un mismo mundo"
+      },
+      "now_worlds": {
+        "line": "Cielos, mares, nubes y luz, como los verías desde la órbita.",
+        "name": "Mundos que parecen reales"
+      },
+      "one_crew": {
+        "line": "Una nave que solo funciona cuando la cuidan entre todos.",
+        "name": "Una sola tripulación"
+      },
+      "one_look": {
+        "line": "Los mismos botones y menús en todas las páginas.",
+        "name": "Un solo aspecto"
+      },
+      "one_program": {
+        "line": "La app y el servidor son la misma descarga.",
+        "name": "Un solo programa"
+      },
+      "open_documents": {
+        "line": "Lee documentos, hojas de cálculo y presentaciones sin otro programa.",
+        "name": "Abrir archivos de oficina"
+      },
+      "open_to_all": {
+        "line": "Una revisión completa para comprobar que las personas con discapacidad puedan usar todas las páginas.",
+        "name": "Al alcance de todos"
+      },
+      "opponents": {
+        "line": "Rivales de la computadora que aprenden jugando entre sí.",
+        "name": "Rivales inteligentes"
+      },
+      "parts_checked": {
+        "line": "Las piezas sobre las que construimos, revisadas en busca de puntos débiles conocidos.",
+        "name": "Piezas revisadas"
+      },
+      "parts_lists": {
+        "line": "Todo lo que necesitas para construir algo de verdad.",
+        "name": "Listas de piezas reales"
+      },
+      "passwords": {
+        "line": "Tus contraseñas y códigos de inicio de sesión, bajo llave en tu propio dispositivo.",
+        "name": "Caja fuerte de contraseñas"
+      },
+      "pipes": {
+        "line": "La electricidad, el agua y el aire solo llegan adonde tú los llevas.",
+        "name": "Cables y tuberías"
+      },
+      "private_messages": {
+        "line": "Se cifran en tu dispositivo, así que el servidor no puede leerlos.",
+        "name": "Mensajes privados"
+      },
+      "profile_copies": {
+        "name": "Tu perfil, conservado"
+      },
+      "proof": {
+        "line": "El servidor pide una prueba, así que nadie puede hacerse pasar por ti.",
+        "name": "Prueba de que eres tú"
+      },
+      "prove_part": {
+        "line": "Demuestra un dato sobre ti sin mostrar el resto.",
+        "name": "Demostrar sin mostrar"
+      },
+      "radio": {
+        "line": "Mensajes de radio a radio, sin ninguna red de por medio.",
+        "name": "Radio"
+      },
+      "real_home": {
+        "line": "Observa y maneja desde aquí el agua, la electricidad y las plantas de una casa real.",
+        "name": "Tu casa real"
+      },
+      "real_materials": {
+        "line": "Metal, plástico y vidrio que se cuentan por peso y se reciclan en casa.",
+        "name": "Materiales reales"
+      },
+      "real_or_game": {
+        "name": "Real o juego"
+      },
+      "real_places": {
+        "line": "Los cerros y valles del lugar donde vives, a partir de mapas reales.",
+        "name": "Lugares reales"
+      },
+      "recovery_phrase": {
+        "line": "24 palabras te devuelven tu cuenta si pierdes tu dispositivo.",
+        "name": "Recuperar el acceso"
+      },
+      "run_a_group": {
+        "line": "Integrantes, eventos, inscripciones y archivos para un club, una clase o un equipo.",
+        "name": "Organizar un grupo en conjunto"
+      },
+      "run_from_app": {
+        "line": "Todo lo que hace el titular de un servidor, como botones en la app.",
+        "name": "Operarlo desde la app"
+      },
+      "sage": {
+        "line": "Alguien en la nave que responde y te muestra cómo.",
+        "name": "Alguien que enseña a bordo"
+      },
+      "same_website": {
+        "line": "Hecho para verse y funcionar como la app.",
+        "name": "El sitio web"
+      },
+      "sandbox": {
+        "line": "Cultiva, fabrica, aprende y sobrevive, todo en un solo mundo.",
+        "name": "Un mundo para vivir"
+      },
+      "saving": {
+        "line": "Lo que llevas y lo que aprendiste siguen ahí cuando vuelves.",
+        "name": "Guardar tu partida"
+      },
+      "screens": {
+        "line": "Usa la app, mira video y lee la web en las paredes del juego.",
+        "name": "Pantallas en el mundo"
+      },
+      "second_device": {
+        "line": "Agrega otro dispositivo escaneando un código.",
+        "name": "Un segundo dispositivo"
+      },
+      "seeds": {
+        "line": "Cada cosecha te da semillas para la siguiente.",
+        "name": "Semillas"
+      },
+      "shared_calendar": {
+        "line": "El mismo calendario en todos tus dispositivos, e invitaciones a eventos.",
+        "name": "Un calendario compartido"
+      },
+      "shared_notes": {
+        "line": "Notas en todos tus dispositivos, y una pizarra para dibujar en grupo.",
+        "name": "Notas compartidas"
+      },
+      "ship_air": {
+        "line": "La nave limpia su propio aire y su propia agua, como tiene que hacerlo una nave real.",
+        "name": "Aire y agua"
+      },
+      "signed_updates": {
+        "name": "Actualizaciones seguras"
+      },
+      "skill_passport": {
+        "line": "Muestra en cualquier parte lo que sabes hacer, incluso sin internet.",
+        "name": "Pasaporte de habilidades"
+      },
+      "skills": {
+        "line": "Mejora en lo que haces y desbloquea cosas nuevas para fabricar.",
+        "name": "Habilidades"
+      },
+      "stairs": {
+        "line": "Escaleras, escaleras de mano, ascensores y caminos que de verdad puedes usar.",
+        "name": "Escaleras y ascensores"
+      },
+      "start_guides": {
+        "line": "Una para todo el mundo, una para quienes operan un servidor y una para la IA.",
+        "name": "Guías para empezar"
+      },
+      "staying_safe": {
+        "line": "Elige quién puede contactarte, y bloquea o reporta a cualquiera.",
+        "name": "Cuidar tu seguridad"
+      },
+      "strength": {
+        "line": "Los cálculos que dicen si un edificio se mantendrá en pie.",
+        "name": "Edificios que aguantan"
+      },
+      "survival_book": {
+        "line": "Datos y cálculos sobre comida, agua y terreno, sin internet.",
+        "name": "Libro de supervivencia"
+      },
+      "tasks": {
+        "line": "Un solo tablero para trabajos de cualquier tamaño, desde los de una persona hasta los de todo el mundo.",
+        "name": "Tareas"
+      },
+      "ten_billion": {
+        "line": "Una nave para diez mil millones de personas, para ver qué haría falta.",
+        "name": "Lugar para todo el mundo"
+      },
+      "time_away": {
+        "line": "Pasa la noche durmiendo y guarda tus cosas. Tu casa sigue funcionando mientras no estás.",
+        "name": "Camas y baúles"
+      },
+      "together": {
+        "line": "Encuéntrate con otras personas en el mismo mundo.",
+        "name": "Jugar en compañía"
+      },
+      "trusted_people": {
+        "line": "Unas pocas amistades que tú elijas pueden ayudarte a recuperar el acceso.",
+        "name": "Personas de confianza"
+      },
+      "two_homes": {
+        "line": "El programa se guarda en dos lugares, y uno de ellos es nuestro.",
+        "name": "Dos lugares donde obtenerlo"
+      },
+      "update_check": {
+        "line": "Una comprobación de que cada actualización realmente puede llegarte.",
+        "name": "Actualizaciones comprobadas"
+      },
+      "vehicles": {
+        "line": "Se imprimen en el muelle con materiales reales. Pueden conducirse solos hasta donde estás.",
+        "name": "Vehículos"
+      },
+      "voice_rooms": {
+        "line": "Habla con todas las personas de un canal, con menos del ruido que te rodea.",
+        "name": "Salas de voz"
+      },
+      "vr": {
+        "line": "Ponte un visor y entra.",
+        "name": "Realidad virtual"
+      },
+      "walk_up": {
+        "line": "Acércate a una cosa y úsala, con alguien que te muestre cómo.",
+        "name": "Fácil de empezar"
+      },
+      "ways_to_grow": {
+        "line": "Torres, bandejas, camas de cultivo y tanques. Puedes agregar los tuyos en un archivo de texto.",
+        "name": "Formas de cultivar"
+      },
+      "web_calls": {
+        "line": "Hablar, verse y compartir la pantalla desde un navegador.",
+        "name": "Llamadas en el sitio web"
+      },
+      "word_list": {
+        "line": "Señala una palabra difícil en el sitio web para ver qué significa.",
+        "name": "Palabras explicadas"
+      },
+      "worlds": {
+        "name": "Planetas y asteroides"
+      },
+      "write_together": {
+        "line": "Varias personas en un mismo documento, incluso sin internet.",
+        "name": "Escribir en grupo"
+      },
+      "your_gear": {
+        "line": "Configura tu mouse y tu teclado sin los programas que traen.",
+        "name": "Tu equipo"
+      },
+      "your_key": {
+        "line": "Tu cuenta es una llave en tu propio dispositivo, hecha para resistir a las computadoras cuánticas.",
+        "name": "Tu propia llave"
+      }
+    },
+    "loading": "Cargando la hoja de ruta...",
+    "now_sub": "lo próximo en lo que se trabaja",
     "now_title": "Ahora mismo",
+    "on": "El mundo siguiente",
+    "on_hint": "Avanza un mundo en el camino.",
     "part_done": "Hecho",
     "part_done_hint": "Vuela hasta los mundos terminados más recientes.",
     "part_later": "Más adelante",
@@ -16927,10 +17588,24 @@
     "part_next_hint": "Vuela hasta lo que viene a continuación.",
     "part_now": "Ahora",
     "part_now_hint": "Vuela hasta lo que se está construyendo.",
+    "path_label": "La hoja de ruta como un camino de mundos. Las teclas de flecha van de un mundo a otro, y con Enter lees más. Lo mismo está en la lista.",
+    "path_value": "{{name}}, {{status}}. {{line}} {{n}} de {{total}}.",
     "read_less": "Cerrar",
     "read_less_hint": "Pliega el texto largo.",
     "read_more": "Leer más",
-    "read_more_hint": "Abre todo lo que hay que decir sobre esto."
+    "read_more_hint": "Abre todo lo que hay que decir sobre esto.",
+    "recent_title": "Publicado hace poco",
+    "status_building": "En construcción",
+    "status_done": "Listo",
+    "status_future": "A futuro",
+    "status_next": "Lo que sigue",
+    "status_planned": "Planeado",
+    "theme_count": "{{done}} / {{total}}",
+    "theme_fold_hint": "Pliega la lista de este tema, o la vuelve a abrir.",
+    "title": "Hoja de ruta",
+    "total_count": "Total: {{n}}",
+    "unavailable": "No se pudo cargar la hoja de ruta en este momento.",
+    "filter_label": "Qué elementos mostrar"
   },
   "room_types": {
     "respawner": {
@@ -18850,6 +19525,136 @@
     "sent": "Se envió tu validación."
   },
   "skills": {
+    "animal_husbandry": {
+      "desc": "Alimentación, alojamiento, salud, cría, ordeño, esquila, sacrificio humanitario; peces en tanques",
+      "name": "Cría de animales",
+      "s1_a": "Puedo dar de comer y de beber a un animal con supervisión, moviéndome con calma y lavándome las manos después.",
+      "s2_a": "Puedo distinguir un animal sano de uno enfermo por los ojos, el pelaje, el excremento y el comportamiento.",
+      "s2_b": "Puedo limpiar un refugio, ponerle cama limpia y mantener frescos el alimento y el agua.",
+      "s3_a": "Puedo planear el alimento, el refugio y el pastoreo de un rebaño pequeño a lo largo de las estaciones.",
+      "s3_b": "Puedo manejar a un animal con calma, revisarle las patas y el pelaje y tratar problemas menores, usando medicamentos solo como dice la etiqueta o como los recetó un veterinario, y respetando su tiempo de espera (período de retiro) antes de usar la leche, los huevos o la carne.",
+      "s4_a": "Puedo ayudar en un parto, en el ordeño o en la esquila, y sé cuándo llamar a un veterinario.",
+      "s4_b": "Puedo llevar registros de salud, alimento y cría, y actuar según lo que muestran.",
+      "s5_a": "Puedo llevar un pequeño negocio de cría en el que los animales viven bien, con registros constantes y trato humanitario en cada paso.",
+      "s6_a": "Puedo enseñar el cuidado humanitario de los animales y evaluar cómo los cuidan otras personas."
+    },
+    "archery": {
+      "desc": "Arcos y ballestas",
+      "name": "Tiro con arco",
+      "s1_a": "Puedo tratar todo arco como si estuviera cargado, apuntar las flechas solo al blanco, revisar la zona que hay detrás de él y tirar solo en el campo de tiro y cuando dan la señal de que está despejado.",
+      "s2_a": "Puedo adoptar la postura, poner la flecha en la cuerda, tensar, apuntar y soltar con buena técnica, y agrupar las flechas en el blanco.",
+      "s2_b": "Puedo ajustar y cuidar mi equipo, como la cuerda del arco y las flechas, y detectar los daños antes de que sean peligrosos, y nunca disparo un arco en vacío (tensarlo y soltarlo sin flecha).",
+      "s3_a": "Puedo agrupar bien las flechas a distintas distancias, ajustando la puntería según la distancia, sin la guía.",
+      "s3_b": "Puedo tirar con viento suave o en terreno irregular y adaptar a eso, de forma segura, la manera de soltar y la mira.",
+      "s4_a": "Puedo poner a punto mi arco y mis flechas, y corregir mis fallas de técnica según dónde caen las flechas.",
+      "s4_b": "Puedo tirar desde otras posiciones, como de rodillas, y a blancos en movimiento o a distancias que tengo que calcular por mi cuenta, siempre con la certeza de cuál es mi blanco y de qué hay delante y detrás de él, y con una barrera segura detrás que detenga las flechas.",
+      "s5_a": "Puedo hacer grupos de flechas muy cerrados a larga distancia en condiciones difíciles, con calma y una técnica constante.",
+      "s6_a": "Puedo enseñar seguridad y técnica en el campo de tiro a quienes empiezan, y montar y dirigir un campo de tiro seguro."
+    },
+    "astronomy": {
+      "desc": "El cielo, los telescopios y los movimientos en que se basan la navegación y los calendarios",
+      "name": "Astronomía",
+      "s1_a": "Puedo encontrar la Luna y algunas estrellas y planetas brillantes, y describir dónde están.",
+      "s2_a": "Puedo encontrar el norte de noche con un grupo de estrellas (la Estrella Polar en el hemisferio norte; en el hemisferio sur, encuentro el sur con la Cruz del Sur) o con una brújula, sabiendo que la brújula muestra el norte magnético, que puede ser distinto del norte verdadero.",
+      "s2_b": "Puedo decir en qué fase está la Luna y cómo cambia a lo largo de un mes.",
+      "s3_a": "Puedo usar una carta del cielo para encontrar constelaciones en cada estación del año.",
+      "s3_b": "Puedo montar un telescopio o preparar unos binoculares, sin apuntarlos nunca al Sol, y enfocar un objetivo.",
+      "s4_a": "Puedo seguir un planeta o la Luna durante varias noches y explicar su movimiento.",
+      "s4_b": "Puedo usar el cielo para saber, de forma aproximada, la hora, la estación del año o mi latitud.",
+      "s5_a": "Puedo planear una noche de observación, encontrar objetos poco brillantes y llevar un registro claro de lo que observo.",
+      "s6_a": "Puedo dirigir una sesión de observación del cielo para principiantes y evaluar sus habilidades."
+    },
+    "baking": {
+      "desc": "Del grano a la harina, la masa, el leudado, los hornos",
+      "name": "Molienda y panadería",
+      "s1_a": "Puedo hornear un pan plano siguiendo los pasos.",
+      "s2_a": "Puedo hornear un pan básico y distinguir uno que leudó poco de uno que leudó de más.",
+      "s2_b": "Puedo moler grano para hacer harina, o hacer a mano una masa sencilla con harina.",
+      "s3_a": "Puedo hornear un pan de molde, panecillos y un pan de masa madre sin la guía.",
+      "s3_b": "Puedo mantener viva y sana una masa madre.",
+      "s4_a": "Puedo rescatar una masa demasiado floja y adaptar una receta a la harina que tengo.",
+      "s4_b": "Puedo hornear en un horno de leña o en un horno de campamento (el de campamento solo al aire libre, nunca en una carpa o tienda de campaña ni bajo techo) y controlar su calor.",
+      "s5_a": "Puedo hacer una horneada completa para cuarenta personas, a tiempo, con todos los panes cocidos por dentro y de forma pareja, y con todos los alérgenos indicados en la etiqueta.",
+      "s6_a": "Puedo escribir una lección y evaluar a otras personas que hornean."
+    },
+    "beekeeping": {
+      "desc": "Colmenas, salud de la colonia, enjambres, miel y cera",
+      "name": "Apicultura",
+      "s1_a": "Puedo usar ropa protectora y manejar un ahumador con calma cerca de una colmena, con una persona con experiencia en abejas a mi lado, y sé qué hacer si me pica una abeja, y también cuándo una reacción es una emergencia.",
+      "s2_a": "Puedo abrir una colmena con suavidad y señalar la cría, las reservas de alimento y, con suerte, la reina.",
+      "s2_b": "Puedo distinguir una colonia sana de una con problemas por el sonido, la actividad y la forma en que está repartida la cría.",
+      "s3_a": "Puedo revisar las colmenas con regularidad y llevar registros claros.",
+      "s3_b": "Puedo reconocer las señales de que una colonia está por enjambrar y actuar a tiempo.",
+      "s4_a": "Puedo detectar plagas y enfermedades comunes y dar el primer paso correcto, que incluye avisar a las autoridades, donde la ley lo exige, de una enfermedad de declaración obligatoria, como la loque.",
+      "s4_b": "Puedo cosechar miel sin dañar a la colonia y dejarle suficiente para que sobreviva el invierno.",
+      "s5_a": "Puedo preparar las colonias para el invierno y para una mala temporada, y recuperar una colonia que decae o que se ha vuelto agresiva.",
+      "s6_a": "Puedo enseñar a personas que empiezan en la apicultura y evaluar si manejan las colmenas de forma segura."
+    },
+    "blades": {
+      "desc": "Cuchillo y espada: cortes, estocadas y paradas (esgrima, esgrima histórica)",
+      "name": "Armas de filo",
+      "s1_a": "Puedo manejar de forma segura un arma de filo de práctica, siempre con el filo lejos de la gente, y hacer la postura básica y los cortes básicos contra un blanco.",
+      "s2_a": "Puedo cortar, dar una estocada y volver a la guardia con buena técnica, con un arma de entrenamiento acolchada o sin filo.",
+      "s2_b": "Puedo parar ataques lentos y avisados de una pareja de práctica que lleva protección, y apartarme de su camino.",
+      "s3_a": "Puedo enlazar cortes, estocadas y paradas en secuencias cortas sin la guía, manteniendo la distancia y el equilibrio.",
+      "s3_b": "Puedo hacer un combate de práctica con equipo de protección, controlando cada golpe y deteniéndome cuando me lo piden.",
+      "s4_a": "Puedo adaptarme al alcance, la velocidad y el estilo de mi pareja de práctica, usando fintas y cambios de línea.",
+      "s4_b": "Puedo manejar un arma de práctica que no conozco, por ejemplo con una hoja de otro largo, después de un calentamiento corto.",
+      "s5_a": "Puedo hacer combates de práctica y demostraciones con fluidez, con control exacto, defensa limpia y golpes precisos, sin indicaciones de quien me instruye.",
+      "s6_a": "Puedo diseñar ejercicios, enseñar a estudiantes más nuevos a manejar armas de filo de forma segura y evaluar si pueden pasar al combate de práctica."
+    },
+    "butchery": {
+      "desc": "Dividir un animal en cortes, higiene, aprovechar el animal entero",
+      "name": "Despiece de carne",
+      "s1_a": "Puedo lavarme las manos, mantener limpia la superficie y cortar con un cuchillo afilado, siempre alejándolo de mi cuerpo.",
+      "s2_a": "Puedo mantener la carne cruda a 4 °C (40 °F) o menos y separada de los demás alimentos, y limpiar bien después.",
+      "s2_b": "Puedo despiezar un ave pequeña o un conejo en sus partes principales, con guantes cuando es un animal de caza.",
+      "s3_a": "Puedo nombrar los cortes principales de un animal más grande y decir de dónde sale cada uno.",
+      "s3_b": "Puedo deshuesar la carne y dividirla en porciones parejas con poco desperdicio.",
+      "s4_a": "Puedo despiezar un animal entero con un método constante y limpio.",
+      "s4_b": "Puedo usar los huesos, la grasa y los recortes para hacer caldo, para derretir la grasa y para otros usos.",
+      "s5_a": "Puedo hacer un trabajo grande con rapidez, con buena higiene, un manejo seguro del cuchillo y poco desperdicio.",
+      "s6_a": "Puedo enseñar el despiece de carne y evaluar la higiene de otras personas y su seguridad con el cuchillo."
+    },
+    "ceramics": {
+      "desc": "Arcilla, modelado, esmaltado, cocción; ladrillos, baldosas, filtros de cerámica",
+      "name": "Alfarería y cerámica",
+      "s1_a": "Puedo amasar la arcilla y hacer una vasija sencilla con los dedos, limpiar el polvo de arcilla seca con agua o con una aspiradora con filtro en lugar de barrer, y usar un respirador certificado (FFP3 o equivalente, no una mascarilla simple para polvo molesto) cuando no se puede evitar el polvo.",
+      "s2_a": "Puedo hacer una vasija con rollos o planchas de arcilla y unirla con arcilla líquida (barbotina) sin que se agriete.",
+      "s2_b": "Puedo secar vasijas despacio y de forma pareja, y distinguir la que está firme pero húmeda (dureza de cuero) de la que está seca del todo.",
+      "s3_a": "Puedo hacer un tazón o una taza sencillos en el torno sin la guía.",
+      "s3_b": "Puedo esmaltar una vasija, cargar un horno de cerámica de forma segura y hacer la cocción siguiendo un programa.",
+      "s4_a": "Puedo averiguar por qué se agrietó una pieza o se corrió un esmalte, y corregirlo en la siguiente cocción.",
+      "s4_b": "Puedo hacer ladrillos o baldosas que resisten, y un filtro de agua de cerámica cuyo flujo pongo a prueba, y aun así desinfecto el agua que sale de él (por ejemplo, con cloro), porque un filtro no elimina los virus de forma confiable.",
+      "s5_a": "Puedo hacer y cocer un juego de piezas iguales que cumplan una norma de calidad, sin que nadie me dé indicaciones.",
+      "s6_a": "Puedo crear recetas nuevas de arcilla o de esmalte, escribir una lección y evaluar a otras personas que hacen cerámica."
+    },
+    "chemistry": {
+      "desc": "Jabón, medicinas, combustibles y otros compuestos; analizar qué hay en una muestra",
+      "name": "Química",
+      "s1_a": "Puedo ponerme gafas protectoras, guantes y delantal, leer una etiqueta y seguir los pasos de un experimento sencillo y seguro.",
+      "s2_a": "Puedo medir cantidades con una balanza y utensilios de medida, y mantener etiquetadas las sustancias químicas.",
+      "s2_b": "Puedo manejar derrames de forma segura, y nunca mezclo sustancias químicas que no puedo identificar.",
+      "s3_a": "Puedo hacer un jabón sencillo u otro producto con una receta, sin la guía.",
+      "s3_b": "Puedo analizar una muestra con pruebas sencillas y anotar lo que encontré.",
+      "s4_a": "Puedo ajustar una receta cuando los ingredientes son distintos y averiguar por qué falló una tanda.",
+      "s4_b": "Puedo preparar la ventilación, y guardar y desechar las sustancias químicas como corresponde.",
+      "s5_a": "Puedo llevar un proceso por tandas que cumpla una norma de calidad, de forma segura y constante, sin que nadie me dé indicaciones.",
+      "s6_a": "Puedo diseñar un proceso o una prueba nuevos, escribir una lección y evaluar la seguridad con que trabajan otras personas en química."
+    },
+    "civics": {
+      "desc": "Propuestas, formas de votar, reuniones, reglas y derechos",
+      "name": "Civismo y gobernanza",
+      "s1_a": "Puedo explicar cómo una propuesta pasa de idea a votación en mi comunidad.",
+      "s2_a": "Puedo escribir una propuesta clara, con un objetivo, una razón y lo que costaría.",
+      "s2_b": "Puedo participar en una reunión siguiendo sus reglas, esperando mi turno y dando mi voto.",
+      "s3_a": "Puedo dirigir una reunión con un orden del día, cuidar el tiempo y escribir un acta que el grupo considere justa.",
+      "s3_b": "Puedo explicar, sin la guía, las principales formas de votar y cuál conviene para una decisión determinada.",
+      "s4_a": "Puedo redactar o cambiar una regla para que sea clara, justa y compatible con las demás reglas.",
+      "s4_b": "Puedo manejar una reunión que se complicó, por ejemplo por un empate, una disputa sobre las reglas o la falta de quórum.",
+      "s5_a": "Puedo dirigir un proceso grande de toma de decisiones, explicando cada paso y asegurándome de que se respeten los derechos y la voz de todas las personas.",
+      "s6_a": "Puedo enseñar civismo, diseñar el proceso de gobernanza de un grupo nuevo y evaluar cómo otras personas dirigen reuniones justas."
+    },
     "climbing": {
       "desc": "Escaleras de mano, escalada en roca y con cuerda, y caer y aterrizar sin lesionarse",
       "name": "Escalada",
@@ -18864,6 +19669,98 @@
       "s5_a": "Puedo escalar una ruta yendo de primero, colocar protecciones y montar un anclaje seguro con una pareja de escalada en la que confío.",
       "s6_a": "Puedo planear escaladas para un grupo, enseñar seguridad con cuerdas y evaluar si otras personas tienen la preparación necesaria."
     },
+    "construction": {
+      "desc": "Cimientos, estructura, paredes, techos; construir para soportar la carga",
+      "name": "Construcción",
+      "s1_a": "Puedo usar casco, botas, guantes y protección para los ojos, y llevar y cortar materiales de construcción de forma segura, siguiendo la guía.",
+      "s2_a": "Puedo marcar un terreno con cuerda y comprobar que todo esté a nivel y a escuadra.",
+      "s2_b": "Puedo cortar y colocar las piezas de una estructura y fijarlas con firmeza.",
+      "s2_c": "Puedo colocar una escalera y subir por ella de forma segura, y sé cuándo hace falta un andamio o protección en los bordes.",
+      "s3_a": "Puedo construir el piso, la estructura de las paredes y el techo de un cobertizo pequeño siguiendo un plano, sin la guía.",
+      "s3_b": "Puedo comprobar que una estructura soporta su peso y deja escurrir el agua.",
+      "s4_a": "Puedo corregir una estructura que no está a escuadra y adaptar un plano al terreno o a los materiales.",
+      "s4_b": "Puedo trabajar en altura de forma segura desde un andamio y apuntalar una pared mientras se construye.",
+      "s5_a": "Puedo dirigir la construcción de una casa sólida o de una sección de nave que cumpla una norma de calidad, sin que nadie me dé indicaciones, consiguiendo la aprobación o los permisos de construcción que necesita y pasando sus inspecciones.",
+      "s6_a": "Puedo diseñar métodos nuevos de construcción, escribir una lección y evaluar a otras personas que construyen."
+    },
+    "cooking": {
+      "desc": "Calor, técnica, recetas y seguridad de los alimentos",
+      "name": "Cocina",
+      "s1_a": "Puedo seguir una receta sencilla, midiendo cantidades y tiempos con cuidado y lavándome las manos antes.",
+      "s2_a": "Puedo picar, hervir, freír y asar alimentos comunes, y comprobar con un termómetro para alimentos, no por el color, que la carne, las aves y los platos con huevo están bien cocidos por dentro.",
+      "s2_b": "Puedo mantener separados los alimentos crudos y los cocidos, manejar sartenes calientes y cuchillos de forma segura, y apagar un fuego pequeño en una sartén deslizando una tapa encima y apagando la fuente de calor, nunca con agua.",
+      "s3_a": "Puedo cocinar una comida con lo que hay en la cocina, sin receta.",
+      "s3_b": "Puedo probar, sazonar y arreglar un plato que salió mal.",
+      "s4_a": "Puedo calcular los tiempos de varios platos para que estén listos a la vez.",
+      "s4_b": "Puedo cambiar una receta por una alergia, una dieta o un ingrediente que falta, leyendo todas las etiquetas en busca del alérgeno y manteniendo la comida libre de él desde la tabla de cortar hasta el plato.",
+      "s5_a": "Puedo cocinar una comida completa para mucha gente con una calidad constante, manteniendo seguros los alimentos en todo momento.",
+      "s6_a": "Puedo escribir recetas que otras personas puedan seguir, y enseñar y evaluar a otras personas que cocinan."
+    },
+    "dance": {
+      "desc": "Moverse al ritmo de la música, desde unos pasos sencillos hasta bailes creados por ti",
+      "name": "Baile",
+      "s1_a": "Puedo moverme al ritmo de un compás constante y seguir unos pasos sencillos que me muestran.",
+      "s2_a": "Puedo hacer los pasos básicos de un estilo de baile al ritmo de la música.",
+      "s2_b": "Puedo calentar y estirarme para bailar sin hacerme daño.",
+      "s3_a": "Puedo enlazar pasos en una rutina corta y hacerla de memoria con buen ritmo.",
+      "s3_b": "Puedo bailar en pareja o en grupo, manteniendo el ritmo y el espacio, sin la guía.",
+      "s4_a": "Puedo aprender rápido una rutina nueva e inventar mis propios pasos que vayan con la música.",
+      "s4_b": "Puedo adaptar mi baile a distintos espacios, parejas y tipos de música.",
+      "s5_a": "Puedo presentar una rutina compleja con control y expresión, sin que nadie me dé indicaciones.",
+      "s6_a": "Puedo crear la coreografía de una pieza, enseñarla a otras personas y evaluar cómo bailan."
+    },
+    "drafting": {
+      "desc": "Dibujos con medidas, planos, diseño por computadora (CAD), distribuir un espacio",
+      "name": "Dibujo técnico y diseño",
+      "s1_a": "Puedo medir una habitación o un objeto y hacer un boceto a escala, siguiendo los pasos.",
+      "s2_a": "Puedo dibujar un plano con regla y escuadra, con las medidas marcadas.",
+      "s2_b": "Puedo leer un plano y decir qué significa cada símbolo y cada línea.",
+      "s3_a": "Puedo dibujar un plano y una vista lateral, y hacer una lista de cortes, para un proyecto pequeño, sin la guía.",
+      "s3_b": "Puedo modelar un objeto sencillo en un programa de diseño.",
+      "s4_a": "Puedo cambiar un plano cuando cambian las piezas, el espacio o los materiales, y comprobar que las piezas encajan.",
+      "s4_b": "Puedo distribuir un espacio para que la gente se mueva por él con seguridad y facilidad.",
+      "s5_a": "Puedo hacer dibujos claros y completos de una construcción entera que otra persona pueda seguir, sin que nadie me dé indicaciones.",
+      "s6_a": "Puedo crear normas nuevas de dibujo, escribir una lección y evaluar a otras personas que diseñan."
+    },
+    "drawing_painting": {
+      "desc": "Línea, forma, color, composición",
+      "name": "Dibujo y pintura",
+      "s1_a": "Puedo dibujar formas y líneas sencillas, y copiar un objeto sencillo siguiendo pasos.",
+      "s2_a": "Puedo dibujar un objeto con la forma y la proporción correctas mirándolo con atención.",
+      "s2_b": "Puedo mezclar y aplicar colores básicos, y distinguir lo claro de lo oscuro en una pintura sencilla.",
+      "s3_a": "Puedo dibujar o pintar una escena con un tema claro, usando profundidad, sombreado y un plan para la composición.",
+      "s3_b": "Puedo elegir colores que combinan y usarlos para crear un ambiente, sin la guía.",
+      "s4_a": "Puedo trabajar con distintos materiales, como lápiz, tinta o pintura, y corregir errores sobre la marcha.",
+      "s4_b": "Puedo dibujar de imaginación y desarrollar mi propio estilo.",
+      "s5_a": "Puedo hacer una obra terminada de gran calidad, con buena composición y buen color, sin que nadie me dé indicaciones.",
+      "s6_a": "Puedo enseñar dibujo y pintura, escribir una lección y dar comentarios útiles sobre el trabajo de otras personas."
+    },
+    "driving": {
+      "desc": "Vehículos terrestres: control, buen juicio en el camino, cómo salir de un apuro",
+      "name": "Manejo de vehículos",
+      "s1_a": "Puedo ajustar el asiento y los espejos, abrocharme el cinturón, y arrancar, parar y girar despacio en un lugar vacío, siguiendo los pasos.",
+      "s2_a": "Puedo manejar en una calle tranquila con mi permiso de aprendiz y con la supervisión de una persona habilitada para manejar, guardar una distancia segura y obedecer las señales.",
+      "s2_b": "Puedo estacionar un vehículo y dar marcha atrás en un espacio de estacionamiento.",
+      "s3_a": "Puedo manejar entre el tráfico y por caminos difíciles sin la guía, con licencia completa para el vehículo y a una velocidad segura para las condiciones.",
+      "s3_b": "Puedo revisar el vehículo antes de un viaje y detectar problemas.",
+      "s4_a": "Puedo salir de un derrape, de una rueda atascada o del mal tiempo y mantener el vehículo bajo control.",
+      "s4_b": "Puedo manejar con un remolque o una carga pesada y adaptarme a eso.",
+      "s5_a": "Puedo manejar cualquier tipo de vehículo terrestre con suavidad y seguridad en cualquier condición, sin que nadie me dé indicaciones.",
+      "s6_a": "Puedo escribir una lección de manejo y evaluar a otras personas que manejan."
+    },
+    "drone_operation": {
+      "desc": "Pilotar a distancia, con el retraso que trae la distancia",
+      "name": "Pilotaje de drones",
+      "s1_a": "Puedo conseguir la identificación o el registro que la ley exige para mi dron antes de mi primer vuelo; luego, hacer la revisión previa al vuelo, mantener el dron a la vista y volarlo despacio, sostenido en un mismo punto del aire (vuelo estacionario), en una zona abierta, siguiendo los pasos.",
+      "s2_a": "Puedo despegar, volar un recorrido sencillo y aterrizar el dron con suavidad.",
+      "s2_b": "Puedo vigilar el nivel de la batería y hacer volver el dron antes de que le quede poca carga.",
+      "s3_a": "Puedo volar una ruta planeada y hacer una tarea con la cámara sin la guía.",
+      "s3_b": "Puedo volar de forma segura alrededor de obstáculos, mantenerme tan lejos de la gente como exigen las reglas del lugar donde vuelo y mantenerme lejos de otras aeronaves, y nunca vuelo sobre una multitud.",
+      "s4_a": "Puedo manejar una señal perdida, una batería baja o una ráfaga de viento y bajar el dron de forma segura.",
+      "s4_b": "Puedo pilotar un dron cuando hay un retraso entre mis órdenes y lo que hace.",
+      "s5_a": "Puedo hacer una tarea larga con dron con suavidad y seguridad, sin que nadie me dé indicaciones.",
+      "s6_a": "Puedo escribir una lección sobre drones y evaluar a otras personas que los pilotan."
+    },
     "electrical": {
       "desc": "Circuitos, cargas, protección, energía solar y baterías, y cómo trabajar con seguridad",
       "name": "Electricidad",
@@ -18876,6 +19773,71 @@
       "s4_b": "Puedo conectar un sistema pequeño de panel solar y batería de modo que quede protegido, y cubro los paneles mientras trabajo porque tienen voltaje con la luz del día; un sistema conectado a la instalación de una casa lo dejo en manos de un instalador con licencia, o trabajo bajo su supervisión, donde las reglas locales lo exigen.",
       "s5_a": "Puedo planear, instalar y probar un sistema completo según las reglas locales de instalaciones eléctricas, con el permiso, el aviso o la licencia que exijan, de forma segura y sin que nadie me vaya indicando.",
       "s6_a": "Puedo escribir una lección de seguridad y evaluar el trabajo eléctrico de otras personas antes de que se use."
+    },
+    "electronics": {
+      "desc": "Componentes, soldadura, circuitos, encontrar fallas en una placa",
+      "name": "Electrónica",
+      "s1_a": "Puedo soldar una unión en una placa de práctica, en un lugar ventilado, con protección para los ojos y con el cautín (soldador) en su soporte.",
+      "s2_a": "Puedo leer un diagrama de circuito sencillo y armarlo en una placa de pruebas (protoboard).",
+      "s2_b": "Puedo usar un multímetro para revisar una batería, un cable y una resistencia.",
+      "s3_a": "Puedo armar y soldar en una placa un circuito pequeño, como una luz o un sensor, sin la guía.",
+      "s3_b": "Puedo encontrar una falla en una placa probándola paso a paso.",
+      "s4_a": "Puedo reparar una placa dañada cambiando piezas y arreglando pistas rotas, con la corriente cortada y después de descargar la energía guardada en los capacitores y las baterías; las fuentes de alimentación que van a la red eléctrica y los hornos de microondas se los dejo a una persona capacitada.",
+      "s4_b": "Puedo cambiar el diseño de un circuito para que haga otro trabajo y comprobar que funciona.",
+      "s5_a": "Puedo diseñar, armar y probar un dispositivo que funcione y cumpla una norma de calidad, sin que nadie me dé indicaciones.",
+      "s6_a": "Puedo crear un diseño de circuito nuevo, escribir una lección y evaluar a otras personas que arman circuitos."
+    },
+    "eva": {
+      "desc": "Movimiento en gravedad cero, trajes, cables de seguridad, trabajo en el exterior",
+      "name": "Caminatas espaciales",
+      "s1_a": "Puedo revisar los sellos de mi traje, el suministro de aire y el cable de seguridad, y engancharme antes de moverme, siguiendo los pasos.",
+      "s2_a": "Puedo avanzar mano tras mano por un riel, siempre con un gancho sujeto.",
+      "s2_b": "Puedo vigilar mi suministro de aire y los avisos del traje, y saber cuándo volver adentro.",
+      "s3_a": "Puedo hacer una tarea planeada en el exterior, como cambiar un panel, sin la guía.",
+      "s3_b": "Puedo mover herramientas y piezas sin dejar que se vayan flotando.",
+      "s4_a": "Puedo resolver un cable de seguridad enredado, una herramienta perdida o una alarma del traje y volver adentro de forma segura.",
+      "s4_b": "Puedo rescatar a una persona de la tripulación que no puede moverse por su cuenta.",
+      "s5_a": "Puedo dirigir una caminata espacial larga con fluidez y seguridad, sin que nadie me dé indicaciones.",
+      "s6_a": "Puedo escribir una lección sobre caminatas espaciales y evaluar a otras personas de la tripulación antes de que salgan al exterior."
+    },
+    "fans": {
+      "desc": "Girar abanicos y mover por separado cada parte del cuerpo (aislaciones)",
+      "name": "Abanicos",
+      "s1_a": "Puedo despejar un espacio a mi alrededor, sostener bien unos abanicos de práctica sin fuego y abrirlos y cerrarlos despacio.",
+      "s2_a": "Puedo girar los dos abanicos con suavidad en círculos y en ochos, a ritmo y sin golpearme.",
+      "s2_b": "Puedo abrir y cerrar los abanicos con limpieza al ritmo de un compás constante.",
+      "s3_a": "Puedo enlazar giros, golpes de muñeca y pases en una secuencia fluida de dieciséis tiempos sin que se me caigan.",
+      "s3_b": "Puedo hacer aislaciones básicas con control: mover una parte del cuerpo mientras el abanico se queda quieto.",
+      "s4_a": "Puedo hacer movimientos más difíciles, como lanzamientos, vueltas alrededor de la mano y agarres poco comunes, y recuperar el control cuando un abanico se me escapa un poco.",
+      "s4_b": "Puedo inventar mis propios movimientos y hacer que mi trabajo con los abanicos vaya con la música.",
+      "s5_a": "Puedo presentar una rutina rápida y fluida, con ritmo exacto, sin que se me caigan los abanicos y sin que nadie me dé indicaciones.",
+      "s6_a": "Puedo enseñar paso a paso a girar abanicos, escribir una lección y evaluar a otros estudiantes."
+    },
+    "farming": {
+      "desc": "Suelo, siembra, riego, cuidado de los cultivos, plagas, cosecha, compost, guardar semillas",
+      "name": "Huerto y agricultura",
+      "s1_a": "Puedo sembrar semillas y regar una cama de cultivo siguiendo los pasos, y luego lavarme las manos y lavar las herramientas.",
+      "s2_a": "Puedo saber por las hojas de una planta si necesita agua, luz o espacio.",
+      "s2_b": "Puedo preparar una cama de cultivo, trasplantar plántulas y mantener a raya las malas hierbas.",
+      "s3_a": "Puedo planear un huerto según las estaciones, con rotación de cultivos y siembras escalonadas.",
+      "s3_b": "Puedo hacer y cuidar una pila de compost y usarla para alimentar el suelo.",
+      "s4_a": "Puedo detectar plagas y enfermedades comunes y elegir una primera respuesta suave.",
+      "s4_b": "Puedo guardar semillas de plantas sanas y almacenarlas de modo que sigan vivas.",
+      "s5_a": "Puedo cultivar bien una gran variedad de plantas, juzgar el suelo por el tacto, el olor y la vista, y saber cuándo enviar una muestra a un laboratorio, porque la contaminación, como la del plomo, no se puede ver.",
+      "s6_a": "Puedo planear los alimentos de un año para un hogar, y enseñar y evaluar a otras personas que cultivan."
+    },
+    "fermenting": {
+      "desc": "Chucrut, yogur, vinagre, kombucha, cerveza y vino",
+      "name": "Fermentación y cerveza",
+      "s1_a": "Puedo lavarme las manos, lavar el equipo y hacer un fermento sencillo, como el chucrut, siguiendo los pasos.",
+      "s2_a": "Puedo distinguir un fermento sano de uno malo por el olor y el aspecto antes de que alguien lo pruebe, y tiro a la basura el que está baboso, huele a podrido o cría moho peludo o de color.",
+      "s2_b": "Puedo mantener un fermento sumergido en la salmuera y a una temperatura constante.",
+      "s3_a": "Puedo hacer yogur, vinagre o kombucha sin la guía, y sé que no se conoce la fuerza (acidez) del vinagre casero, así que nunca lo uso para encurtir ni para hacer conservas que se van a guardar.",
+      "s3_b": "Puedo mantener vivo y limpio un cultivo iniciador.",
+      "s4_a": "Puedo hacer cerveza o vino con equipo desinfectado, usando una válvula de fermentación (airlock) que deja salir el gas y no deja entrar el aire, y embotello solo cuando la fermentación ha terminado, porque el gas atrapado puede reventar un fermentador o una botella.",
+      "s4_b": "Puedo arreglar un fermento que se detuvo o que sabe raro, o tirarlo cuando no es seguro.",
+      "s5_a": "Puedo llevar varios fermentos a la vez, anotar registros y lograr un resultado constante.",
+      "s6_a": "Puedo escribir una lección sobre fermentación y evaluar a otras personas que hacen fermentos."
     },
     "fire_making": {
       "desc": "Encender, cuidar y apagar un fuego; carbón vegetal",
@@ -18930,6 +19892,47 @@
       "s5_a": "Puedo dirigir un incidente con varias personas heridas, decidir quién necesita ayuda primero y mantener la calma de todos.",
       "s6_a": "Puedo enseñar una sesión de primeros auxilios y evaluar si otras personas pueden hacer las técnicas correctamente."
     },
+    "fishing": {
+      "desc": "Línea, red y trampa; leer el agua; limpiar pescado",
+      "name": "Pesca",
+      "s1_a": "Puedo manejar un anzuelo con cuidado, lanzar la línea solo cuando el espacio a mi alrededor está despejado y usar un chaleco salvavidas en un bote o cerca de aguas profundas o rápidas.",
+      "s2_a": "Puedo comprobar que tengo la licencia que pidan para esas aguas y que conozco sus límites de tamaño y de cantidad; luego, preparar una línea, poner carnada en un anzuelo y sacar un pez pequeño siguiendo los pasos.",
+      "s2_b": "Puedo leer el agua para saber su profundidad, su corriente y dónde es probable que haya peces.",
+      "s2_c": "Puedo medir un pez y devolver rápido al agua, todavía vivo, el que no tengo permitido quedarme.",
+      "s3_a": "Puedo elegir el equipo de pesca o el método adecuado para el agua y el pez que busco.",
+      "s3_b": "Puedo matar un pez de forma rápida y sin sufrimiento, y luego limpiarlo y mantenerlo frío.",
+      "s4_a": "Puedo quitarle el anzuelo a un pez y soltarlo con la mejor probabilidad de que sobreviva, incluso si lo tiene clavado muy adentro.",
+      "s4_b": "Puedo hacer o reparar equipo sencillo y adaptarme a los cambios del clima y del agua.",
+      "s5_a": "Puedo pescar durante un día para alimentar a un grupo, consultar las recomendaciones locales sobre comer pescado de esas aguas, manejar bien la pesca y mantenerla segura para comer.",
+      "s6_a": "Puedo enseñar a pescar y evaluar si otras personas trabajan de forma segura y cuidan a los peces y el agua."
+    },
+    "fitness": {
+      "desc": "Entrenamiento de fuerza, resistencia y movilidad",
+      "name": "Ejercicio físico",
+      "s1_a": "Puedo calentar y luego hacer sentadillas, flexiones de brazos (lagartijas) y una plancha, despacio y con buena técnica, y parar si algo me duele.",
+      "s2_a": "Puedo seguir una rutina semanal sencilla y distinguir el cansancio de los músculos de un dolor que significa que hay que parar.",
+      "s2_b": "Puedo estirarme después del ejercicio y mover las articulaciones en todo su recorrido.",
+      "s3_a": "Puedo armar mi propia semana equilibrada de trabajo de fuerza, resistencia y movilidad.",
+      "s3_b": "Puedo anotar mis sesiones y ver en ellas si estoy mejorando.",
+      "s4_a": "Puedo ajustar una rutina por una molestia leve o por falta de equipo sin que pierda su propósito.",
+      "s4_b": "Puedo detectar una mala técnica en alguien que entrena conmigo y corregirla con claridad y amabilidad.",
+      "s5_a": "Puedo planear meses de entrenamiento hacia una meta, aumentando de forma constante y descansando cuando debo.",
+      "s6_a": "Puedo diseñar programas para otras personas, guiarlas en sesiones seguras y evaluar su progreso."
+    },
+    "flying": {
+      "desc": "Vuelo en la atmósfera: despegue, aterrizaje, clima",
+      "name": "Pilotaje de aeronaves",
+      "s1_a": "Puedo revisar la aeronave caminando a su alrededor y leer la lista de verificación, y seguir a quien me instruye en un vuelo corto en el simulador.",
+      "s2_a": "Puedo despegar, mantener un rumbo y una altura constantes, y aterrizar, con quien me instruye a mi lado por si necesito ayuda.",
+      "s2_b": "Puedo leer los instrumentos principales y saber cuándo la aeronave vuela demasiado lento.",
+      "s2_c": "Puedo manejar una falla de motor simulada y otras emergencias junto con quien me instruye, y aterrizar de forma segura.",
+      "s3_a": "Puedo planear un vuelo corto, revisar el clima, y volarlo y aterrizar en solitario, una vez que quien me instruye me ha autorizado a volar en solitario.",
+      "s3_b": "Puedo abortar un aterrizaje y volver a subir (ida al aire), y aterrizar con viento cruzado.",
+      "s4_a": "Puedo manejar una falla real de motor o de un sistema en vuelo y aterrizar de forma segura, y cambiar los planes por el clima.",
+      "s4_b": "Puedo volar distintos tipos de aeronaves y adaptarme a cómo responde cada una.",
+      "s5_a": "Puedo volar rutas exigentes con seguridad y suavidad en cualquier clima para el que tengo autorización, sin que nadie me dé indicaciones.",
+      "s6_a": "Tengo un certificado de instrucción de vuelo y puedo escribir una lección de vuelo, y formar y evaluar a otros pilotos."
+    },
     "foraging": {
       "desc": "Encontrar e identificar plantas y hongos silvestres y las especies parecidas, y recolectar sin hacer daño",
       "name": "Recolección silvestre",
@@ -18942,6 +19945,59 @@
       "s4_b": "Puedo evitar los suelos contaminados y preparar bien los alimentos silvestres, incluidos los que hay que cocinar.",
       "s5_a": "Puedo reducir las posibilidades sobre qué planta u hongo es a partir de muestras malas o incompletas, comparando varias características, y nunca digo que algo es comestible a menos que tenga el ejemplar entero, incluida la base si es un hongo.",
       "s6_a": "Puedo guiar una caminata de recolección y evaluar si otras personas identifican las plantas de forma segura."
+    },
+    "forestry": {
+      "desc": "Talar, trozar, partir y secar madera; cuidar los árboles",
+      "name": "Manejo del bosque y tala",
+      "s1_a": "Puedo ponerme casco, protección para los ojos y los oídos y perneras anticorte, y mantenerme a una distancia de al menos dos veces el largo del árbol mientras una persona con experiencia lo tala.",
+      "s2_a": "Puedo ver hacia dónde se inclina un árbol y buscar ramas muertas y peligros antes de que se haga cualquier corte.",
+      "s2_b": "Puedo quitarle las ramas y trozar un árbol pequeño caído que está plano en el suelo y no está doblado ni trabado, usando una sierra de mano, parándome del lado de arriba de la pendiente y cortando primero el lado comprimido, y dejo a una persona capacitada cualquier tronco tenso como un resorte o atrapado.",
+      "s3_a": "Puedo planear y hacer un corte de tala en un árbol pequeño, con una ruta de escape despejada y con la ayuda de una persona capacitada que me observa.",
+      "s3_b": "Puedo partir leña de forma segura y apilarla para que se seque bien.",
+      "s4_a": "Puedo detectar y liberar de forma segura la tensión de un árbol que está forzado, y usar una palanca de tala, una herramienta para girar troncos o un cabrestante (malacate) para bajar un árbol que quedó enganchado en otro; nunca lo bajo talando otro árbol para que le caiga encima, ni cortando el árbol que lo sostiene, ni trepándolo, ni trabajando debajo de él.",
+      "s4_b": "Puedo juzgar la salud de un árbol y podarlo correctamente para mantenerlo vivo.",
+      "s5_a": "Puedo talar, trozar y despejar un grupo de árboles con eficiencia y seguridad, sin que nadie me dé indicaciones.",
+      "s6_a": "Puedo escribir una lección sobre la tala segura y evaluar cómo talan otras personas antes de que trabajen en solitario."
+    },
+    "geology": {
+      "desc": "Rocas, minerales, leer el terreno, encontrar mineral útil (mena)",
+      "name": "Geología y prospección",
+      "s1_a": "Puedo mirar con cuidado una muestra de roca, usando protección para los ojos cuando rompo algo.",
+      "s1_b": "Puedo mantenerme fuera de minas y túneles viejos, y lejos del borde de los acantilados y del pie de los cortes hechos en el terreno.",
+      "s2_a": "Puedo clasificar las rocas en ígneas, sedimentarias y metamórficas por su aspecto.",
+      "s2_b": "Puedo usar pruebas sencillas, como la dureza, el color y la marca que dejan al frotarlos (raya), para comparar minerales.",
+      "s3_a": "Puedo leer un acantilado o una roca que asoma del suelo (afloramiento) y describir las capas que veo.",
+      "s3_b": "Puedo leer un mapa y una brújula para saber dónde estoy y para marcar dónde encontré una muestra.",
+      "s4_a": "Puedo seguir pistas en el suelo, la grava de los arroyos y la roca para rastrear dónde puede haber mineral útil (mena), en terrenos donde tengo permiso para buscar y tomar muestras.",
+      "s4_b": "Puedo juzgar cuándo un terreno es inestable, como una ladera, un pozo de mina viejo o un corte hecho en el terreno, y mantenerme lejos.",
+      "s5_a": "Puedo estudiar una zona y escribir un informe claro sobre sus rocas y los recursos que es probable que tenga.",
+      "s6_a": "Puedo enseñar geología de campo y evaluar los informes de otras personas."
+    },
+    "glassmaking": {
+      "desc": "Fundir, soplar, moldear y recocer vidrio",
+      "name": "Trabajo en vidrio",
+      "s1_a": "Puedo usar protección para los ojos y guantes resistentes al calor, y mantenerme lejos del horno mientras sigo los pasos.",
+      "s2_a": "Puedo manejar vidrio caliente con las herramientas adecuadas y mantenerlo en movimiento mientras se enfría.",
+      "s2_b": "Puedo cortar vidrio y alisar los bordes para que se pueda sostener sin peligro.",
+      "s3_a": "Puedo tomar vidrio fundido y soplar un recipiente sencillo sin la guía.",
+      "s3_b": "Puedo enfriar muy despacio una pieza terminada (recocerla) para que no se agriete después.",
+      "s4_a": "Puedo averiguar por qué una pieza se agrietó o salió torcida, y corregirlo.",
+      "s4_b": "Puedo moldear vidrio en un molde o unir entre sí las partes de una pieza.",
+      "s5_a": "Puedo hacer un juego de piezas iguales que cumplan una norma de calidad, de forma segura y rápida, sin que nadie me dé indicaciones.",
+      "s6_a": "Puedo crear métodos nuevos para trabajar el vidrio, escribir una lección y evaluar a otras personas que lo trabajan."
+    },
+    "grappling": {
+      "desc": "Derribos, agarres, caídas seguras y escapes (en estilos como judo, lucha y jiu-jitsu)",
+      "name": "Lucha de agarre",
+      "s1_a": "Puedo caer de forma segura sobre una colchoneta, con el mentón pegado al pecho y golpeando el suelo con el brazo, y dar la palmada de rendición con claridad y a tiempo.",
+      "s2_a": "Puedo hacer un derribo sencillo a una pareja de práctica que coopera y terminar controlándola con suavidad.",
+      "s2_b": "Puedo escapar en un ejercicio cuando me inmovilizan o me sujetan, usando las caderas y marcos con los brazos, no la fuerza.",
+      "s3_a": "Puedo encadenar un derribo, una inmovilización y una llave de sumisión aplicada despacio, y soltar en el instante en que mi pareja de práctica da la palmada.",
+      "s3_b": "Puedo luchar en el suelo a un ritmo tranquilo con una pareja de práctica que opone resistencia, manteniendo el equilibrio y evitando posiciones peligrosas para ambas partes.",
+      "s4_a": "Puedo adaptar mis derribos y agarres a una pareja de práctica mucho más grande, más pequeña o más rígida que yo.",
+      "s4_b": "Puedo salir de una mala posición y convertir el ataque de mi pareja de práctica en uno mío, sin correr peligro en ningún momento.",
+      "s5_a": "Puedo luchar varios asaltos con parejas de práctica distintas, con técnica fluida, control y cuidado de sus articulaciones.",
+      "s6_a": "Puedo enseñar caídas seguras y agarres paso a paso, detectar hábitos peligrosos y evaluar a estudiantes para que pasen de nivel."
     },
     "gunnery": {
       "desc": "Torretas y armas montadas: control de tiro y cómo adelantar el tiro a un blanco",
@@ -18957,6 +20013,19 @@
       "s5_a": "Puedo manejar una torreta o un grupo de ellas durante un combate largo, adelantando el tiro con precisión, con un control de tiro constante y sin desperdiciar disparos.",
       "s6_a": "Puedo entrenar a nuevos artilleros en control de tiro y seguridad, escribir simulacros y evaluar si están en condiciones de ocupar un arma montada."
     },
+    "hoop": {
+      "desc": "Trabajo con el aro sobre el cuerpo y fuera de él",
+      "name": "Aro",
+      "s1_a": "Puedo despejar un espacio a mi alrededor, elegir un aro de mi medida y girarlo en la cintura unas cuantas vueltas.",
+      "s2_a": "Puedo mantener el aro girando en la cintura durante una cuenta fija sin que se caiga.",
+      "s2_b": "Puedo girarlo en el pecho o en las caderas y llevarlo con las manos hacia arriba y hacia abajo por el cuerpo.",
+      "s3_a": "Puedo enlazar movimientos sobre el cuerpo, como cintura, pecho y hombros, en una secuencia constante de dieciséis tiempos.",
+      "s3_b": "Puedo hacer movimientos básicos fuera del cuerpo, como giros con la mano, pases y escapes, sin que se me caiga.",
+      "s4_a": "Puedo cambiar de dirección y de nivel, por ejemplo al arrodillarme o girar, sin que el aro se caiga.",
+      "s4_b": "Puedo recuperarme de una caída del aro sin parar e inventar movimientos nuevos.",
+      "s5_a": "Puedo presentar con música una rutina fluida que mezcla trabajo sobre el cuerpo y fuera de él, sin que se me caiga el aro.",
+      "s6_a": "Puedo enseñar a usar el aro paso a paso, escribir una lección y evaluar a otros estudiantes."
+    },
     "hunting": {
       "desc": "Encontrar presas, dónde colocar el disparo, trampas, preparar el animal en el campo, la ley y la ética",
       "name": "Caza y trampas",
@@ -18971,6 +20040,110 @@
       "s5_b": "Puedo planear y llevar a cabo una cacería completa, desde explorar el terreno hasta traer la carne a casa, de forma segura, dentro de la ley y sin que nadie me vaya indicando.",
       "s6_a": "Puedo guiar a una persona que empieza a cazar y evaluar su seguridad, su moderación y su respeto por el animal."
     },
+    "hvac": {
+      "desc": "Cómo se mueve el calor, aislamiento, bombas de calor, circulación del aire",
+      "name": "Calefacción, refrigeración y ventilación",
+      "s1_a": "Puedo buscar con la mano corrientes de aire, comprobar que una rejilla de ventilación está abierta y seguir los pasos para sellar una rendija de forma segura.",
+      "s2_a": "Puedo ver por dónde pierde calor una habitación y poner un aislamiento sencillo para corregirlo.",
+      "s2_b": "Puedo saber cuándo un espacio necesita aire fresco y abrir las rejillas de ventilación correctamente.",
+      "s3_a": "Puedo calcular qué tamaño de calefactor o de enfriador necesita una habitación e instalarlo sin la guía; si el calefactor quema combustible, hago que lo instale una persona calificada, con la salida de los gases de combustión como dice el fabricante y con una alarma de monóxido de carbono puesta.",
+      "s3_b": "Puedo limpiar y mantener los filtros y los conductos, y comprobar que el aire pasa por ellos.",
+      "s4_a": "Puedo averiguar por qué una habitación está demasiado caliente, demasiado fría o con el aire cargado, y corregirlo.",
+      "s4_b": "Puedo elegir y ubicar una bomba de calor o un ventilador con recuperación de calor y comprobar que funciona; conectar o cargar el circuito de refrigerante de la bomba de calor se lo dejo a personal técnico con certificado para manejar refrigerantes.",
+      "s5_a": "Puedo diseñar la calefacción y la ventilación de un edificio entero para que cumplan una norma de calidad, sin que nadie me dé indicaciones.",
+      "s6_a": "Puedo crear métodos nuevos, escribir una lección y evaluar a otras personas que hacen estas instalaciones."
+    },
+    "impact_weapons": {
+      "desc": "Armas con peso que se mueven tomándolas por el mango",
+      "name": "Mazas, hachas y martillos",
+      "s1_a": "Puedo sostener bien una maza, un hacha o un martillo de entrenamiento acolchados y dar un golpe a un blanco con un espacio despejado a mi alrededor.",
+      "s2_a": "Puedo balancear el arma, golpear y volver a la guardia con buen equilibrio y agarre firme, usando armas acolchadas.",
+      "s2_b": "Puedo bloquear golpes lentos de una pareja de práctica que lleva protección, y apartarme de ellos.",
+      "s3_a": "Puedo encadenar golpes y cambios de dirección con fluidez sin perder el equilibrio ni la trayectoria del arma.",
+      "s3_b": "Puedo hacer un combate de práctica suave con equipo de protección, controlando cada golpe y deteniéndome cuando me lo piden.",
+      "s4_a": "Puedo adaptar mis golpes a armas de distinto peso y largo, y a una pareja de práctica más rápida o más grande.",
+      "s4_b": "Puedo usar un hacha o un martillo para su trabajo real, como partir leña, con gafas de seguridad y botas resistentes, los pies bien apoyados y separados más o menos al ancho de los hombros, la mano libre lejos de la hoja y nadie cerca de mí.",
+      "s5_a": "Puedo completar ejercicios y combates de práctica exigentes con control exacto, buena defensa y sabiendo dónde va a terminar cada golpe.",
+      "s6_a": "Puedo escribir ejercicios, enseñar a manejar armas de forma segura y evaluar si otros estudiantes pueden pasar al combate de práctica."
+    },
+    "juggling": {
+      "desc": "Malabares de lanzamiento: pelotas, clavas, aros",
+      "name": "Malabares",
+      "s1_a": "Puedo lanzar una pelota blanda de una mano a la otra en un arco constante y atraparla cada vez.",
+      "s2_a": "Puedo mantener una cascada de tres pelotas durante veinte atrapadas sin que se me caigan.",
+      "s2_b": "Puedo empezar y terminar con limpieza un patrón de tres pelotas sin tener que perseguirlas.",
+      "s3_a": "Puedo mantener una cascada de tres pelotas durante un minuto y agregar un truco básico, como las columnas o la cascada inversa.",
+      "s3_b": "Puedo hacer malabares con tres aros o tres clavas en cascada durante veinte atrapadas.",
+      "s4_a": "Puedo mantener un patrón de cuatro pelotas durante veinte atrapadas, o aprender un truco más difícil con clavas o aros.",
+      "s4_b": "Puedo recuperarme de un mal lanzamiento sin parar y unir trucos en una rutina.",
+      "s5_a": "Puedo presentar una rutina rápida y limpia con varios objetos y trucos difíciles, sin que se me caiga nada y sin que nadie me dé indicaciones.",
+      "s6_a": "Puedo enseñar malabares paso a paso, escribir una lección y evaluar a otras personas que hacen malabares."
+    },
+    "leadership": {
+      "desc": "Dirigir una tripulación, delegar, planear, organizar eventos",
+      "name": "Liderazgo",
+      "s1_a": "Puedo hacer el trabajo que me toca en un equipo, escuchar a quien lo dirige y decirle con honestidad cómo va.",
+      "s2_a": "Puedo dividir un trabajo pequeño en pasos y dar a cada ayudante una tarea clara.",
+      "s2_b": "Puedo ver cómo van mis ayudantes y darles las gracias, o ayudarles cuando se atascan.",
+      "s3_a": "Puedo planear un proyecto con metas, tareas, personas y un calendario, y mantenerlo en marcha según lo previsto.",
+      "s3_b": "Puedo organizar un evento pequeño, como una comida o una jornada de trabajo en grupo, de principio a fin.",
+      "s4_a": "Puedo cambiar el plan cuando alguien se retira o algo sale mal, y conservar la confianza de la tripulación.",
+      "s4_b": "Puedo dirigir un equipo que no está de acuerdo, haciendo que salgan sus ideas y llegando a una decisión.",
+      "s5_a": "Puedo dirigir una tripulación o un evento grandes con metas claras, tareas repartidas de forma justa y resultados constantes, sin que nadie me dé indicaciones.",
+      "s6_a": "Puedo formar a nuevos líderes, escribir orientación sobre cómo dirigir bien y evaluar cómo dirigen otras personas."
+    },
+    "leatherworking": {
+      "desc": "De la piel al cuero; cortar, coser, cuidar",
+      "name": "Curtido y trabajo en cuero",
+      "s1_a": "Puedo cortar cuero con un cuchillo afilado sobre una tabla de corte, manteniendo lejos la mano libre, siguiendo los pasos.",
+      "s2_a": "Puedo marcar y perforar agujeros en el cuero y coser una puntada sencilla con dos agujas.",
+      "s2_b": "Puedo dar el acabado a una pieza y a sus bordes para que quede lisa y bien cuidada.",
+      "s3_a": "Puedo hacer un cinturón, una bolsita o una billetera con un molde, sin la guía.",
+      "s3_b": "Puedo preparar una piel para curtirla y saber cuándo está curada.",
+      "s4_a": "Puedo reparar artículos de cuero gastados o rotos y arreglar costuras que se soltaron.",
+      "s4_b": "Puedo elegir el cuero y el método adecuados para un artículo de mucho uso, como una funda o una bota.",
+      "s5_a": "Puedo hacer artículos de cuero fuertes y bien acabados, con rapidez y cumpliendo una norma de calidad, sin que nadie me dé indicaciones.",
+      "s6_a": "Puedo diseñar moldes o métodos de curtido nuevos, escribir una lección y evaluar a otras personas que trabajan el cuero."
+    },
+    "life_support": {
+      "desc": "Aire, eliminación del dióxido de carbono, recuperación de oxígeno y agua a bordo",
+      "name": "Soporte vital",
+      "s1_a": "Puedo leer los medidores de aire y de agua a bordo de una nave y seguir los pasos para avisar de una alerta.",
+      "s2_a": "Puedo leer los medidores y las alarmas de oxígeno y de dióxido de carbono, sé que la falta de oxígeno puede hacerme perder el conocimiento sin ninguna señal que yo note, y salgo y pido ayuda en cuanto una lectura o una alarma lo indica.",
+      "s2_b": "Puedo revisar un depurador de dióxido de carbono y cambiarle el filtro.",
+      "s3_a": "Puedo hacer funcionar el sistema de aire de una tripulación, manteniendo el oxígeno y el dióxido de carbono dentro de los límites, sin la guía.",
+      "s3_b": "Puedo hacer funcionar el sistema de recuperación de agua y comprobar que el agua es segura.",
+      "s4_a": "Puedo responder a una falla, como un depurador que está fallando o una fuga, y mantener a salvo a la tripulación.",
+      "s4_b": "Puedo calcular cuánto durarán el aire y el agua para una tripulación determinada.",
+      "s5_a": "Puedo equilibrar el aire, el agua y la electricidad de una nave durante un viaje largo, sin que nadie me dé indicaciones.",
+      "s6_a": "Puedo diseñar una distribución nueva de soporte vital, escribir una lección y evaluar a otras personas de la tripulación."
+    },
+    "logistics": {
+      "desc": "Almacenar, llevar la cuenta, empacar y mover mercancía",
+      "name": "Logística",
+      "s1_a": "Puedo levantar y llevar mercancía con la carga cerca de la cintura, la espalda, las caderas y las rodillas un poco flexionadas y sin girar el cuerpo, pedir ayuda con cualquier cosa pesada y etiquetar una caja, siguiendo los pasos.",
+      "s2_a": "Puedo empacar mercancía para que no se dañe y llevar una lista sencilla de lo que está guardado.",
+      "s2_b": "Puedo ordenar un almacén para que cada artículo se encuentre rápido.",
+      "s3_a": "Puedo planear el traslado de mercancía, eligiendo el empaque, la ruta y el vehículo, sin la guía.",
+      "s3_b": "Puedo llevar registros de existencias que coinciden con lo que hay en los estantes.",
+      "s4_a": "Puedo arreglar un plan cuando la mercancía llega tarde, dañada o incompleta, y aun así entregar.",
+      "s4_b": "Puedo manejar mercancía que necesita cuidado, como alimentos y artículos frágiles o pesados.",
+      "s5_a": "Puedo hacer funcionar un sistema de almacén y entregas para toda una comunidad, sin que nadie me dé indicaciones.",
+      "s6_a": "Puedo diseñar sistemas nuevos de logística, escribir una lección y evaluar a otras personas que planean la logística."
+    },
+    "machining": {
+      "desc": "Torno, fresadora, medir con tolerancias, impresión 3D",
+      "name": "Mecanizado y fabricación",
+      "s1_a": "Puedo usar protección para los ojos, recogerme el pelo, quitarme guantes, anillos y relojes, mantener lejos la ropa suelta y seguir los pasos para hacer un corte sencillo en un torno o una fresadora.",
+      "s2_a": "Puedo medir una pieza con un calibrador y un micrómetro y leer bien los números.",
+      "s2_b": "Puedo sujetar con firmeza una pieza en una prensa de banco o en el plato de la máquina y hacer un corte recto hasta una línea.",
+      "s3_a": "Puedo tornear o fresar una pieza con la tolerancia que pide un dibujo, sin la guía.",
+      "s3_b": "Puedo diseñar una pieza sencilla e imprimirla en una impresora 3D de modo que funcione a la primera.",
+      "s4_a": "Puedo corregir la vibración de la herramienta, un mal acabado o una pieza que se salió de la tolerancia.",
+      "s4_b": "Puedo planear el orden de las operaciones y hacer un soporte a medida para una pieza difícil de sujetar.",
+      "s5_a": "Puedo hacer una tanda de piezas iguales que cumplan una norma de calidad, de forma segura y rápida, sin que nadie me dé indicaciones.",
+      "s6_a": "Puedo crear un método nuevo de fabricación, escribir una lección y evaluar a otras personas que trabajan en mecanizado."
+    },
     "marksmanship": {
       "desc": "Rifles y pistolas: manejo seguro, respiración, control del gatillo",
       "name": "Puntería",
@@ -18983,6 +20156,45 @@
       "s4_b": "Puedo adaptarme a un arma de fuego que no he usado antes, leyendo primero cómo funciona y revisando que sea segura.",
       "s5_a": "Puedo disparar con precisión y rapidez, con un manejo seguro, tranquilo y exacto, y sin ninguna señal de prisa ni descuido.",
       "s6_a": "Puedo enseñar seguridad con armas de fuego y tiro, dirigir un campo de tiro seguro y evaluar a quienes empiezan a disparar antes de que manejen munición real por su cuenta."
+    },
+    "masonry": {
+      "desc": "Ladrillo, piedra, concreto, mortero y revoque",
+      "name": "Albañilería",
+      "s1_a": "Puedo usar protección para los ojos, guantes y un respirador certificado (FFP3 o equivalente, no una mascarilla simple para polvo molesto), y mezclar mortero siguiendo los pasos.",
+      "s2_a": "Puedo poner ladrillos en una hilera recta y nivelada con juntas parejas.",
+      "s2_b": "Puedo mezclar concreto y mortero con la consistencia correcta y curarlos como corresponde.",
+      "s3_a": "Puedo construir una pared recta, a plomo y a nivel, con las hileras trabadas, sin la guía.",
+      "s3_b": "Puedo colocar piedra y aplicar yeso o revoque que se quede adherido.",
+      "s4_a": "Puedo reparar grietas, rehacer las juntas de paredes viejas y arreglar mortero que fraguó mal.",
+      "s4_b": "Puedo construir un arco o una zapata (la base de un cimiento) y adaptarme a un terreno difícil.",
+      "s5_a": "Puedo construir una pared o una estructura duradera con rapidez y cumpliendo una norma de calidad, sin que nadie me dé indicaciones.",
+      "s6_a": "Puedo crear mezclas o métodos nuevos, escribir una lección y evaluar a otras personas que trabajan en albañilería."
+    },
+    "mechanics": {
+      "desc": "Motores, transmisiones, suspensión; construir y arreglar vehículos",
+      "name": "Mecánica",
+      "s1_a": "Puedo calzar las ruedas, dejar que se enfríe un motor y seguir los pasos para revisar el aceite y los demás líquidos.",
+      "s2_a": "Puedo usar herramientas de mano para quitar una pieza y volver a ponerla en el orden correcto.",
+      "s2_b": "Puedo cambiar una llanta y un filtro, y revisar los frenos y las correas, poniendo el vehículo sobre soportes fijos (torres) en un suelo firme y nivelado siempre que falte una rueda o que alguna parte de mi cuerpo quede debajo; nunca confío solo en el gato.",
+      "s3_a": "Puedo hacer el mantenimiento de un motor o de una transmisión según el calendario, sin la guía.",
+      "s3_b": "Puedo diagnosticar una falla común, como una batería descargada o un motor que funciona de forma irregular.",
+      "s4_a": "Puedo desarmar y reconstruir una parte importante, como una caja de cambios o un eje, y arreglar una falla poco común.",
+      "s4_b": "Puedo construir un vehículo o modificarlo para un trabajo nuevo y probarlo de forma segura.",
+      "s5_a": "Puedo mantener o construir una flota de vehículos con rapidez y cumpliendo una norma de calidad, sin que nadie me dé indicaciones.",
+      "s6_a": "Puedo diseñar métodos nuevos de reparación, escribir una lección y evaluar a otras personas que trabajan en mecánica."
+    },
+    "mediation": {
+      "desc": "Escuchar, calmar la tensión, mediar en disputas",
+      "name": "Resolución de conflictos",
+      "s1_a": "Puedo escuchar a una persona alterada sin interrumpirla y repetirle lo que me contó.",
+      "s2_a": "Puedo mantener la calma y usar una voz serena y una postura abierta cuando otras personas están enojadas.",
+      "s2_b": "Puedo preguntar a cada parte qué quiere y qué le preocupa en un desacuerdo sencillo.",
+      "s2_c": "Puedo darme cuenta de cuándo un desacuerdo incluye amenazas, violencia o abuso, o es demasiado serio para mí, y buscar ayuda en lugar de tratar de resolverlo por mi cuenta.",
+      "s3_a": "Puedo dirigir una conversación entre dos personas para que se escuche a cada una, y ayudarles a acordar los siguientes pasos.",
+      "s4_a": "Puedo manejar una disputa con emociones fuertes o con más de dos personas, haciendo que la conversación sea justa y avance.",
+      "s4_b": "Puedo ayudar a la gente a encontrar un acuerdo que cubra lo que cada persona necesita de verdad, no solo lo que exigió al principio.",
+      "s5_a": "Puedo mediar en una disputa difícil hasta llegar a un acuerdo duradero y por escrito en el que confíen todas las partes, sin que nadie me dé indicaciones.",
+      "s6_a": "Puedo enseñar mediación, crear formas nuevas de resolver disputas y evaluar a otras personas que median."
     },
     "medicine": {
       "desc": "Diagnosticar y tratar enfermedades y lesiones más allá de los primeros auxilios; medicamentos y dosis",
@@ -18997,6 +20209,32 @@
       "s5_a": "Puedo escribir un informe claro y exacto para entregarle el caso al personal de salud, con lo que vi, hice y encontré.",
       "s6_a": "Puedo enseñar a observar con cuidado y a llevar registros, y evaluar a otras personas en ambas cosas."
     },
+    "metallurgy": {
+      "desc": "Del mineral al metal, refinado, aleaciones, escoria",
+      "name": "Fundición y metalurgia",
+      "s1_a": "Puedo usar protección para los ojos, la cara y las manos, y guardar distancia mientras sigo los pasos para fundir chatarra de metal de forma segura.",
+      "s2_a": "Puedo mantener un crisol y los moldes secos y precalentados, y verter una pieza sencilla sin salpicar.",
+      "s2_b": "Puedo clasificar metales a simple vista y con pruebas sencillas, apartar la chatarra galvanizada, pintada o recubierta y las aleaciones desconocidas cuyos humos pueden enfermarme, y quitar la escoria de la superficie del metal fundido.",
+      "s3_a": "Puedo fundir un mineral común hasta obtener un metal utilizable, sin la guía.",
+      "s3_b": "Puedo mezclar una aleación sencilla con una receta planeada y comprobar que salió bien.",
+      "s4_a": "Puedo ajustar mi método cuando un mineral es impuro o una fundición sale mal, y recuperar la tanda.",
+      "s4_b": "Puedo refinar chatarra para obtener metal limpio y decidir qué metales vale la pena reciclar.",
+      "s5_a": "Puedo hacer una fundición completa de varias tandas con una calidad constante, de forma segura, sin que nadie me dé indicaciones.",
+      "s6_a": "Puedo crear una aleación o un proceso nuevos, ponerlos por escrito y evaluar a otras personas que trabajan el metal."
+    },
+    "mining": {
+      "desc": "Romper y mover roca y mineral de forma segura, a mano o con dron",
+      "name": "Minería y canteras",
+      "s1_a": "Puedo usar casco, protección para los ojos y los oídos y un respirador bien ajustado y certificado para polvo fino (FFP3 o equivalente, no una mascarilla simple para polvo molesto), y mantenerme lejos de la roca suelta mientras sigo la guía.",
+      "s2_a": "Puedo detectar roca suelta o inestable por encima de mí y no ponerme debajo.",
+      "s2_b": "Puedo romper y mover rocas pequeñas con herramientas de mano, levantándolas de forma segura y con una postura estable.",
+      "s3_a": "Puedo planear una excavación o un frente de cantera de modo que sus lados estén apuntalados o cortados con un ángulo seguro, que el agua drene y que haya una salida despejada, y hago que una persona competente lo inspeccione antes de que alguien trabaje ahí.",
+      "s3_b": "Puedo distinguir minerales útiles y tipos de roca comunes a simple vista y con pruebas sencillas.",
+      "s4_a": "Puedo adaptar el plan cuando la roca resulta más débil o más húmeda de lo esperado, y hacer segura la zona de trabajo.",
+      "s4_b": "Puedo manejar un dron minero en un lugar estrecho y recuperarlo cuando se atasca.",
+      "s5_a": "Puedo dirigir para una cuadrilla un frente de cantera o de mina en actividad, de forma segura, con el trabajo fluyendo y sin que nadie me dé indicaciones.",
+      "s6_a": "Puedo escribir una lección sobre seguridad en la minería y evaluar a otras personas que trabajan en minas antes de que trabajen sin supervisión."
+    },
     "mushroom_growing": {
       "desc": "Sustrato, semilla de hongo (micelio), técnica limpia, condiciones de fructificación",
       "name": "Cultivar hongos",
@@ -19009,6 +20247,110 @@
       "s4_b": "Puedo averiguar por qué falló un lote a partir de lo que veo y cambiar mi método.",
       "s5_a": "Puedo mantener una producción constante con rutinas limpias y buenos registros, cultivando solo especies que he identificado con certeza.",
       "s6_a": "Puedo hacer y conservar mis propios cultivos limpios, y enseñar y evaluar a otras personas."
+    },
+    "music": {
+      "desc": "Ritmo, melodía, armonía, arreglos y composición",
+      "name": "Hacer música",
+      "s1_a": "Puedo marcar un ritmo constante con palmadas o golpecitos y repetir un ritmo corto que escucho.",
+      "s2_a": "Puedo tocar o cantar una melodía sencilla con partitura o de oído, manteniendo el ritmo.",
+      "s2_b": "Puedo distinguir las notas agudas de las graves e igualar un tono con la voz o con un instrumento.",
+      "s3_a": "Puedo tocar o cantar una pieza entera a ritmo y con afinación, sin la guía.",
+      "s3_b": "Puedo tocar con otras personas, escuchando y ajustándome para seguir a la par.",
+      "s4_a": "Puedo aprender rápido una melodía nueva e improvisar una melodía sencilla sobre una serie de acordes.",
+      "s4_b": "Puedo hacer el arreglo de una pieza corta para unos cuantos instrumentos o voces y escribirlo.",
+      "s5_a": "Puedo interpretar una pieza exigente o dirigir una presentación de grupo con expresión y sin que nadie me dé indicaciones.",
+      "s6_a": "Puedo componer música original, enseñar a otras personas a tocar y evaluar su progreso."
+    },
+    "navigation": {
+      "desc": "Mapas, brújula, estrellas, navegación por estima, planear rutas",
+      "name": "Navegación",
+      "s1_a": "Puedo leer un mapa y decir hacia dónde está el norte, siguiendo los pasos.",
+      "s2_a": "Puedo usar una brújula con un mapa para encontrar mi dirección y seguir un rumbo.",
+      "s2_b": "Puedo saber en qué punto de un mapa estoy por el terreno que me rodea.",
+      "s3_a": "Puedo planear una ruta, con distancias, peligros y un camino de vuelta seguro, sin la guía.",
+      "s3_b": "Puedo llevar la cuenta de dónde estoy contando los pasos, o con el tiempo y la velocidad, sin un mapa.",
+      "s4_a": "Puedo orientarme con el sol y las estrellas cuando no tengo brújula.",
+      "s4_b": "Puedo cambiar la ruta y volver a orientarme cuando me pierdo, cuando empeora el clima o cuando un camino está bloqueado.",
+      "s5_a": "Puedo guiar a un grupo por terreno difícil hasta el destino, de forma segura y sin que nadie me dé indicaciones.",
+      "s6_a": "Puedo escribir una lección de navegación y evaluar a otras personas que navegan."
+    },
+    "networking": {
+      "desc": "Cableado, instalar redes, mantener los sistemas en marcha",
+      "name": "Redes y computadoras",
+      "s1_a": "Puedo conectar y etiquetar un cable de red y revisar la luz de conexión, siguiendo los pasos.",
+      "s2_a": "Puedo ponerle los conectores a un cable (poncharlo o crimparlo) y comprobar que lleva señal.",
+      "s2_b": "Puedo conectar una computadora a una red y comprobar que funciona.",
+      "s3_a": "Puedo instalar una red pequeña con un router y un switch y dar una dirección a cada dispositivo, sin la guía.",
+      "s3_b": "Puedo configurar archivos compartidos y seguridad básica en una red.",
+      "s4_a": "Puedo averiguar por qué un dispositivo no se conecta, probando un paso a la vez.",
+      "s4_b": "Puedo hacer copias de seguridad de los sistemas y restaurarlos después de una falla.",
+      "s5_a": "Puedo montar una red entera y mantenerla funcionando de forma confiable para un grupo, sin que nadie me dé indicaciones.",
+      "s6_a": "Puedo diseñar distribuciones nuevas de red, escribir una lección y evaluar a otras personas que administran redes."
+    },
+    "nutrition": {
+      "desc": "Qué hacen los alimentos en el cuerpo; planear comidas que cubran las necesidades de una persona",
+      "name": "Nutrición",
+      "s1_a": "Puedo nombrar los principales grupos de alimentos y decir qué hace cada uno por el cuerpo.",
+      "s2_a": "Puedo leer la etiqueta de un alimento y encontrar lo principal que contiene.",
+      "s2_b": "Puedo planear una comida equilibrada sencilla.",
+      "s3_a": "Puedo planear una semana de comidas que cubran las necesidades de una persona con un presupuesto limitado.",
+      "s3_b": "Puedo adaptar una comida a las alergias, revisando todas las etiquetas y evitando el contacto cruzado, o a una dieta común, como la vegetariana.",
+      "s4_a": "Puedo planear comidas para niños, personas mayores o quienes hacen trabajo físico pesado, y sé que los bebés tienen sus propias reglas (nada de miel antes de los 12 meses) y sigo para ellos los consejos de un profesional de la salud.",
+      "s4_b": "Puedo detectar señales de mala alimentación y saber cuándo enviar a alguien a un profesional de la salud.",
+      "s5_a": "Puedo planear un mes de comida para un hogar con lo que se cultiva, se guarda y se compra.",
+      "s6_a": "Puedo enseñar nutrición y evaluar los planes de comidas de otras personas."
+    },
+    "photography": {
+      "desc": "Luz, encuadre, exposición, edición",
+      "name": "Fotografía y video",
+      "s1_a": "Puedo apuntar una cámara a un sujeto, sostenerla firme y tomar una foto clara y enfocada.",
+      "s2_a": "Puedo encuadrar un sujeto con un centro de interés claro y mantener nivelado el horizonte.",
+      "s2_b": "Puedo reconocer una foto demasiado oscura o demasiado clara y corregirla con los ajustes de la cámara.",
+      "s3_a": "Puedo usar bien la luz, como la luz suave o la luz lateral, para que una foto se vea como quiero.",
+      "s3_b": "Puedo editar una foto o un clip corto con recortes y cambios de brillo y de color, sin la guía.",
+      "s4_a": "Puedo tomar buenas fotos con luz difícil, como poca luz o sol fuerte, y en escenas en movimiento.",
+      "s4_b": "Puedo planear y tomar una serie corta de fotos o clips que cuente una historia.",
+      "s5_a": "Puedo hacer con rapidez fotos o videos cortos bien acabados, con buena luz, buen encuadre y buena edición.",
+      "s6_a": "Puedo enseñar fotografía y video, escribir una lección y dar comentarios útiles sobre el trabajo de otras personas."
+    },
+    "plumbing": {
+      "desc": "Tuberías, conexiones, bombas, desagües, presión",
+      "name": "Plomería",
+      "s1_a": "Puedo cerrar el paso del agua, usar guantes y protección para los ojos, y cortar un tubo a la medida siguiendo los pasos.",
+      "s2_a": "Puedo unir tubos con la conexión adecuada, por ejemplo de encaje a presión, de rosca o de compresión.",
+      "s2_b": "Puedo encontrar una fuga y apretar o cambiar la pieza que la causa.",
+      "s3_a": "Puedo instalar una tubería corta que lleve agua a un grifo (llave, canilla) y un desagüe que salga de él, sin la guía.",
+      "s3_b": "Puedo probar un tramo de tubería con presión y comprobar que no tiene fugas.",
+      "s4_a": "Puedo arreglar un desagüe tapado, una unión que gotea o una tubería ruidosa encontrando la causa.",
+      "s4_b": "Puedo calcular el tamaño de las tuberías y de una bomba para que lleven el agua que un sistema necesita.",
+      "s5_a": "Puedo planear e instalar un sistema de agua entero que funcione bien, con rapidez y seguridad, sin que nadie me dé indicaciones.",
+      "s6_a": "Puedo crear métodos nuevos de plomería, escribir una lección y evaluar a otras personas que trabajan en plomería."
+    },
+    "poi": {
+      "desc": "Poi: planos, ritmo, envolturas",
+      "name": "Poi",
+      "s1_a": "Puedo despejar un espacio a mi alrededor, sostener bien unos poi de práctica sin fuego y balancearlos despacio delante de mí.",
+      "s2_a": "Puedo girar los dos poi en el mismo plano, al mismo tiempo y a tiempos opuestos, sin golpearme.",
+      "s2_b": "Puedo hacer un tejido básico (weave) y una envoltura sencilla durante una cuenta fija sin que se me caigan.",
+      "s3_a": "Puedo enlazar planos, tejidos y giros en una secuencia fluida de dieciséis tiempos.",
+      "s3_b": "Puedo cambiar la dirección y la velocidad manteniendo estables los poi.",
+      "s4_a": "Puedo hacer movimientos más difíciles, como extensiones, aislaciones y envolturas, sin perder el ritmo.",
+      "s4_b": "Puedo recuperarme de un enredo o de un pequeño fallo sin parar e inventar movimientos nuevos.",
+      "s5_a": "Puedo presentar una rutina rápida y fluida, con ritmo limpio, sin que se me caigan los poi y sin que nadie me dé indicaciones.",
+      "s6_a": "Puedo enseñar poi paso a paso, escribir una lección y evaluar a otros estudiantes."
+    },
+    "polearms": {
+      "desc": "Armas largas que se sostienen con las dos manos: bastón largo, lanza, bayoneta",
+      "name": "Bastón largo y lanza",
+      "s1_a": "Puedo sostener con las dos manos un bastón largo o una lanza de entrenamiento, mantener la punta lejos de la gente y hacer la postura, la estocada y el barrido básicos.",
+      "s2_a": "Puedo golpear, dar una estocada y hacer un barrido con buen equilibrio, y luego volver a la guardia.",
+      "s2_b": "Puedo bloquear y desviar con el asta de mi arma un golpe lento de una pareja de práctica.",
+      "s3_a": "Puedo encadenar golpes, estocadas y bloqueos en una secuencia fluida sin la guía, manteniendo la distancia correcta.",
+      "s3_b": "Puedo hacer un combate de práctica suave con equipo de protección, controlando el alcance del arma y deteniéndome cuando me lo piden.",
+      "s4_a": "Puedo adaptarme a una pareja de práctica con un arma más larga, más corta o distinta, y aprovechar el alcance a mi favor de forma segura.",
+      "s4_b": "Puedo luchar en lugares estrechos, como puertas o techos bajos, cambiando el agarre y la técnica.",
+      "s5_a": "Puedo hacer combates de práctica y demostraciones con técnica rápida y exacta, defensa fuerte y control total de la punta.",
+      "s6_a": "Puedo diseñar ejercicios, enseñar a manejar armas de forma segura y evaluar a otros estudiantes antes de que hagan combates de práctica."
     },
     "preserving": {
       "desc": "Secar, salar, ahumar, envasar en frascos, guardar en frío, y qué hace seguro cada método",
@@ -19038,6 +20380,19 @@
       "s5_a": "Puedo planear un trabajo de modo que la exposición de todas las personas sea lo más baja que se pueda razonablemente.",
       "s6_a": "Puedo enseñar seguridad contra la radiación y evaluar los planes y los resultados de medición de otras personas."
     },
+    "repair": {
+      "desc": "Encontrar fallas, cuidado preventivo, arreglar cosas gastadas y rotas, rescatar piezas",
+      "name": "Mantenimiento y reparación",
+      "s1_a": "Puedo desenchufar un objeto dañado, revisarlo y seguir los pasos para arreglar una falla sencilla, y sé que algunos objetos, como los hornos de microondas y las fuentes de alimentación, conservan una carga eléctrica peligrosa después de desenchufarlos, así que se los dejo a una persona capacitada.",
+      "s2_a": "Puedo encontrar la causa de una falla común, como un tornillo flojo o una pieza gastada, y arreglarla.",
+      "s2_b": "Puedo limpiar y aceitar las cosas para que duren más.",
+      "s3_a": "Puedo llevar un plan de mantenimiento y hacer revisiones regulares sin la guía.",
+      "s3_b": "Puedo desarmar un objeto dañado, encontrar la pieza que falló y repararla o cambiarla.",
+      "s4_a": "Puedo arreglar algo sin manual ni repuestos, haciendo o adaptando una pieza.",
+      "s4_b": "Puedo rescatar piezas buenas de objetos viejos y decidir si vale la pena hacer una reparación.",
+      "s5_a": "Puedo mantener en marcha un taller entero o una casa autosuficiente arreglando fallas con rapidez, sin que nadie me dé indicaciones.",
+      "s6_a": "Puedo escribir una guía de reparación, enseñarla y evaluar a otras personas que reparan cosas."
+    },
     "rescue": {
       "desc": "Encontrar, liberar y mover a personas de forma segura",
       "name": "Búsqueda y rescate",
@@ -19050,6 +20405,32 @@
       "s4_b": "Puedo ayudar en un rescate con cuerdas o en un rescate en el agua desde la orilla, sin ponerme en peligro.",
       "s5_a": "Puedo dirigir un equipo de búsqueda y rescate en un lugar grande, sin perder de vista dónde está cada integrante.",
       "s6_a": "Puedo entrenar equipos de rescate y evaluarlos en simulacros."
+    },
+    "rigging": {
+      "desc": "Nudos, poleas, polipastos, levantar (izar) y asegurar cargas",
+      "name": "Cuerdas e izaje",
+      "s1_a": "Puedo hacer un nudo de ocho, un as de guía y un ballestrinque, y nunca me paro debajo de una carga.",
+      "s2_a": "Puedo revisar si las cuerdas, los ganchos y las eslingas tienen daños antes de usarlos.",
+      "s2_b": "Puedo usar un aparejo de poleas para levantar a mano una carga ligera.",
+      "s3_a": "Puedo calcular el peso de una carga, elegir nudos, poleas, eslingas y cuerda cuya carga de trabajo segura marcada cubra ese peso, y preparar un izaje sencillo sin la guía.",
+      "s3_b": "Puedo amarrar una carga a un vehículo para que no pueda moverse.",
+      "s4_a": "Puedo preparar un izaje cuando los puntos de anclaje son difíciles, y mantenerlo bajo control si algo se resbala.",
+      "s4_b": "Puedo calcular el peso de una carga, incluida la fuerza extra que los ángulos abiertos de una eslinga ponen en cada ramal, y nunca uso el equipo por encima de la carga de trabajo segura que lleva marcada; si tengo dudas sobre el peso, no levanto la carga.",
+      "s5_a": "Puedo planear y dirigir un izaje pesado con una cuadrilla, con seguridad y fluidez, sin que nadie me dé indicaciones.",
+      "s6_a": "Puedo escribir una lección sobre izaje de cargas y certificar los planes de izaje de otras personas."
+    },
+    "rope_dart": {
+      "desc": "Un peso en una cuerda larga, que se enrolla en el cuerpo y se suelta",
+      "name": "Dardo de cuerda y meteoro",
+      "s1_a": "Puedo despejar un espacio a mi alrededor, sostener un dardo de cuerda de práctica sin fuego y con un peso blando, y girarlo despacio en círculo a mi lado.",
+      "s2_a": "Puedo girar el peso en círculos constantes a ambos lados y atraparlo con la mano sin que me golpee.",
+      "s2_b": "Puedo enrollar la cuerda en el brazo o en el cuerpo y desenrollarla, despacio y con control.",
+      "s3_a": "Puedo enlazar círculos, envolturas y lanzamientos en una secuencia fluida durante una cuenta fija sin que se me caiga.",
+      "s3_b": "Puedo soltar y atrapar el peso, manteniendo la zona despejada y usando siempre un peso blando.",
+      "s4_a": "Puedo hacer envolturas, lanzamientos y atrapadas más difíciles, y recuperarme de un enredo sin parar.",
+      "s4_b": "Puedo inventar movimientos nuevos y pasar de uno a otro al ritmo de la música.",
+      "s5_a": "Puedo presentar una rutina fluida y rápida con lanzamientos y atrapadas controlados, sin que se me caiga.",
+      "s6_a": "Puedo enseñar el dardo de cuerda paso a paso, escribir una lección y evaluar a otros estudiantes."
     },
     "sanitation": {
       "desc": "Lavado, inodoros y desechos, desinfección, y cómo evitar que se propaguen las enfermedades",
@@ -19064,7 +20445,39 @@
       "s5_a": "Puedo planear el saneamiento de una comunidad, incluidos adónde van los desechos y cómo se mantiene limpia el agua para beber.",
       "s6_a": "Puedo enseñar higiene a otras personas y auditar un lugar según una norma escrita."
     },
+    "self_defence": {
+      "desc": "Atención al entorno, calmar la tensión, esquivar, bloquear y escapar; usar bien una armadura",
+      "name": "Defensa personal",
+      "s1_a": "Puedo prestar atención a lo que me rodea, notar pronto los problemas y nombrar las formas más seguras de evitar un conflicto.",
+      "s2_a": "Puedo usar la voz y el cuerpo para calmar una situación tensa e irme, en un ejercicio actuado.",
+      "s2_b": "Puedo soltarme de un agarre sencillo y bloquear un golpe lento en un ejercicio controlado, y luego alejarme.",
+      "s3_a": "Puedo planear rutas y hábitos más seguros, y detectar las señales de alerta de una mala situación, sin la guía.",
+      "s3_b": "Puedo combinar esquivar, bloquear y escapar en ejercicios contra una pareja de práctica, siempre con el objetivo de alejarme.",
+      "s4_a": "Puedo adaptar mis escapes a una pareja de práctica más grande, más fuerte o que me sujeta de una forma que no conozco.",
+      "s4_b": "Puedo usar correctamente equipo de protección, como una armadura, y moverme bien con él.",
+      "s5_a": "Puedo manejar ejercicios que empiezan sin aviso, manteniendo la calma, alejándome de forma segura y usando solo el esfuerzo que la situación necesita.",
+      "s6_a": "Puedo enseñar a prestar atención al entorno y a calmar la tensión, dirigir ejercicios seguros y evaluar si los estudiantes pueden protegerse."
+    },
+    "smithing": {
+      "desc": "Forjar con calor y martillo, tratamiento térmico, hacer herramientas",
+      "name": "Herrería",
+      "s1_a": "Puedo usar protección para los ojos, guantes y delantal de cuero, y forjar una punta sencilla que se va afinando, siguiendo los pasos.",
+      "s2_a": "Puedo calentar una barra de forma pareja y juzgar por su color cuándo está lista para trabajarla.",
+      "s2_b": "Puedo estirar, doblar y perforar una barra para hacer un gancho o un clavo sencillo.",
+      "s3_a": "Puedo forjar un cuchillo, un cincel o una bisagra sencillos a partir de un dibujo, sin la guía.",
+      "s3_b": "Puedo endurecer una herramienta (templarla) y luego quitarle fragilidad con calor (revenirla), y comprobar que conserva el filo sin astillarse.",
+      "s4_a": "Puedo corregir un mal calentamiento o una soldadura defectuosa, y adaptar un diseño al acero que tengo.",
+      "s4_b": "Puedo forjar una pieza unida, como unas tenazas, a partir de varias partes.",
+      "s5_a": "Puedo hacer una serie de herramientas iguales con rapidez y cumpliendo una norma de calidad, sin que nadie me dé indicaciones.",
+      "s6_a": "Puedo diseñar un método nuevo de forja, escribir una lección y evaluar a otras personas que trabajan en herrería."
+    },
     "spaceflight": {
+      "desc": "Órbitas, encendidos del motor, acoplamiento, mantener la posición",
+      "name": "Vuelo espacial",
+      "s1_a": "Puedo leer las pantallas de vuelo y seguir la lista de verificación para un lanzamiento y un aterrizaje sencillos en el simulador.",
+      "s2_a": "Puedo describir mi órbita y decir qué le hace un encendido del motor hacia adelante o hacia atrás.",
+      "s2_b": "Puedo volar un traslado corto entre dos puntos cercanos con quien me instruye.",
+      "s3_a": "Puedo planear y volar un encendido del motor para cambiar mi órbita y llegar a donde quería, sin la guía.",
       "s3_b": "Puedo acoplarme a una estación despacio y con suavidad, alineando la nave e igualando la velocidad.",
       "s4_a": "Puedo recuperarme de un encendido del motor que no se hizo o de una avería y aun así llegar a una órbita segura.",
       "s4_b": "Puedo planear el uso del combustible y los tiempos de un viaje a otro cuerpo celeste.",
@@ -30453,6 +31866,47 @@
       "yew": "a43ccb",
       "zinc": "47cdea"
     },
+    "laws": {
+      "title": "b65c95",
+      "page_title": "d090b4",
+      "intro": "c3e2a6",
+      "disclaimer_fallback": "c4cbf5",
+      "where_you_are": "63884a",
+      "location_label": "1590ca",
+      "location_hint": "8cf18d",
+      "location_option": "ffbc46",
+      "location_option_hint": "11128b",
+      "kind_label": "6dc095",
+      "kind_all": "afe311",
+      "kind_all_hint": "8c4a9c",
+      "kind_base": "c766a2",
+      "kind_base_hint": "e84259",
+      "kind_real": "fe253d",
+      "kind_real_hint": "054456",
+      "all_categories": "36a2af",
+      "all_categories_hint": "891239",
+      "category_hint": "796e3e",
+      "search": "46a20f",
+      "search_placeholder": "991420",
+      "search_hint": "543536",
+      "badge_base": "72dbb1",
+      "badge_real": "318049",
+      "row_hint": "a0a6d8",
+      "gated_preview": "28c0b4",
+      "gated_lead": "d4ae42",
+      "gated_rest": "e9ce5e",
+      "source": "d08e1b",
+      "tags": "966cc0",
+      "checked_reviewed": "ad16c0",
+      "checked_not_reviewed": "4b3493",
+      "never_checked": "02d221",
+      "no_match": "40cdb1",
+      "loading": "207ef0",
+      "no_data": "31cca6",
+      "load_failed": "0bffcc",
+      "meta_description": "01ad43",
+      "category_label": "b3e53e"
+    },
     "building": {
       "already_here": "8efb2c",
       "building": "f9f168",
@@ -31742,6 +33196,29 @@
       "travel_heading": "74f135",
       "travel_intro": "03400a",
       "travel_unavailable": "2e66bb"
+    },
+    "civilization": {
+      "refresh_hint": "bde653",
+      "loading": "47a721",
+      "unreachable": "b76a18",
+      "new_this_week": "e4adfa",
+      "new_today": "af4ef5",
+      "members": "3c965d",
+      "online_now": "2b3100",
+      "messages": "611f2d",
+      "channels": "40945c",
+      "channels_value": "192cc8",
+      "projects": "fda4b3",
+      "market_listings": "da2b00",
+      "tasks_done": "7b25c5",
+      "tasks_done_value": "564496",
+      "activity": "759492",
+      "most_active_channel": "ef38e6",
+      "peak_online": "0edd3d",
+      "tasks_in_progress": "837ee0",
+      "tasks_open": "06d819",
+      "listing_reviews": "0c278b",
+      "dm_threads": "455f08"
     },
     "calendar": {
       "page_title": "36c436",
@@ -36429,6 +37906,41 @@
       "inseam": "60e5b0",
       "interests_kept_here": "1edd32",
       "friends_field_hint": "854f4d"
+    },
+    "credits": {
+      "contributors_by": "dd5806",
+      "contributors_from_app": "d714c5",
+      "contributors_from_github": "7df7eb",
+      "contributors_heading": "190185",
+      "contributors_intro": "908db8",
+      "contributors_none": "6bc20d",
+      "contributors_release": "6e7401",
+      "contributors_unnamed": "e766d9",
+      "contributors_when": "49496e",
+      "licensing": "d12b0a",
+      "licensing_hint": "adc541",
+      "name_policy": "779d4c",
+      "name_policy_hint": "f816eb",
+      "others_heading": "1c5d6f",
+      "own_body": "ae3380",
+      "own_heading": "c89289",
+      "software_body": "a1aa96",
+      "software_count": "c0a5a0",
+      "software_heading": "156d31",
+      "software_hide": "3c7b27",
+      "software_hide_hint": "630c54",
+      "software_missing": "bbc677",
+      "software_none": "46644a",
+      "software_online": "06a5e3",
+      "software_online_hint": "9e7534",
+      "software_pick": "c5481c",
+      "software_row_hint": "1484b1",
+      "software_search": "5643ca",
+      "software_search_hint": "cf3c4f",
+      "software_show": "b381d5",
+      "software_show_hint": "ba54c8",
+      "source": "a49fbb",
+      "source_hint": "4315e9"
     },
     "data_reload": {
       "also_refused": "2b3ba0",
@@ -42231,7 +43743,569 @@
       "as_list_hint": "fdaf98",
       "as_path": "343c61",
       "as_path_hint": "e30eec",
+      "back": "dddbaa",
+      "back_hint": "91af86",
+      "count": "458bb1",
+      "done_count": "6138c8",
+      "every_update": "b7e320",
+      "every_update_hint": "b863b0",
+      "filter_all": "afe311",
+      "filter_all_hint": "327ce0",
+      "filter_building_hint": "5d3aa1",
+      "filter_done_hint": "2dca96",
+      "filter_empty": "c9fdd4",
+      "filter_future_hint": "7730c4",
+      "filter_next_hint": "3179dc",
+      "filter_planned_hint": "82f3ff",
+      "fly_note": "e72672",
+      "intro": "584368",
+      "item_hint": "f68548",
+      "items": {
+        "abuse": {
+          "line": "e19012",
+          "name": "3a6785"
+        },
+        "accord": {
+          "line": "6ab734",
+          "name": "545950"
+        },
+        "ai_helper": {
+          "line": "2e1341",
+          "name": "def969"
+        },
+        "ai_rules": {
+          "line": "ac7389",
+          "name": "9d8b62"
+        },
+        "android": {
+          "line": "b70252",
+          "name": "df09fe"
+        },
+        "app_video": {
+          "line": "018333",
+          "name": "22773e"
+        },
+        "app_words": {
+          "line": "a27b31",
+          "name": "d5c3ad"
+        },
+        "arena": {
+          "line": "57aef4",
+          "name": "024590"
+        },
+        "asteroid_mining": {
+          "line": "1f8aef",
+          "name": "29332e"
+        },
+        "better_builder": {
+          "line": "06b7f5",
+          "name": "534408"
+        },
+        "better_files": {
+          "line": "8db968",
+          "name": "26e0ad"
+        },
+        "better_voice": {
+          "line": "1595be",
+          "name": "ebdccd"
+        },
+        "between_planets": {
+          "line": "2f71f8",
+          "name": "f4183f"
+        },
+        "big_files": {
+          "line": "7d1ec6",
+          "name": "7e2f6f"
+        },
+        "big_picture": {
+          "name": "343f3a"
+        },
+        "body_heat": {
+          "line": "aab8e2",
+          "name": "398b07"
+        },
+        "build_inside": {
+          "line": "aa9f77",
+          "name": "225c63"
+        },
+        "buy_together": {
+          "line": "1bf8ae",
+          "name": "9ba713"
+        },
+        "by_hand": {
+          "line": "9ea3fd",
+          "name": "452d93"
+        },
+        "characters": {
+          "line": "ba7738",
+          "name": "0737c6"
+        },
+        "chat": {
+          "line": "650950",
+          "name": "79d8e9"
+        },
+        "cooking": {
+          "line": "41a607",
+          "name": "0b16d2"
+        },
+        "crafting": {
+          "name": "f1a038"
+        },
+        "deep_gardening": {
+          "line": "49bf4e",
+          "name": "ce9235"
+        },
+        "disasters": {
+          "line": "914434",
+          "name": "5240e0"
+        },
+        "earned_trust": {
+          "name": "074ee2"
+        },
+        "easy_eyes": {
+          "line": "9d1287",
+          "name": "058467"
+        },
+        "edit_documents": {
+          "line": "130476",
+          "name": "f845d3"
+        },
+        "email": {
+          "line": "fe280f",
+          "name": "352124"
+        },
+        "engine": {
+          "line": "5dc324",
+          "name": "66c952"
+        },
+        "everyone": {
+          "line": "c40f28",
+          "name": "dc79ac"
+        },
+        "family": {
+          "line": "3464d0",
+          "name": "332c6e"
+        },
+        "first_day": {
+          "line": "f433ec",
+          "name": "61061f"
+        },
+        "first_minutes": {
+          "line": "f48147",
+          "name": "06f7a6"
+        },
+        "forms": {
+          "line": "ca15c8",
+          "name": "6feec6"
+        },
+        "gardening": {
+          "line": "9b5ff2",
+          "name": "55d60a"
+        },
+        "give_and_take": {
+          "line": "3caaca",
+          "name": "7811f1"
+        },
+        "group_reports": {
+          "line": "0eccee",
+          "name": "4b35bb"
+        },
+        "group_votes": {
+          "line": "12b050",
+          "name": "f2c9f1"
+        },
+        "groups": {
+          "line": "c99944",
+          "name": "3f8d1a"
+        },
+        "groups_alone": {
+          "line": "62adb3",
+          "name": "cb2bb5"
+        },
+        "grow_towers": {
+          "line": "2e0498",
+          "name": "2c09ba"
+        },
+        "guarded_code": {
+          "line": "ec6163",
+          "name": "883b8f"
+        },
+        "hand_over": {
+          "line": "5f3704",
+          "name": "b2b361"
+        },
+        "heals_itself": {
+          "line": "4f5082",
+          "name": "1f5e37"
+        },
+        "hidden_unlock": {
+          "line": "49d33d",
+          "name": "c47834"
+        },
+        "hints": {
+          "line": "8f9f0b",
+          "name": "7f01fc"
+        },
+        "home_designs": {
+          "line": "3fa626",
+          "name": "67a7ed"
+        },
+        "home_power": {
+          "line": "e21de9",
+          "name": "4c452b"
+        },
+        "home_sensors": {
+          "line": "a8dc3c",
+          "name": "3d0e35"
+        },
+        "hours": {
+          "line": "b41808",
+          "name": "e5cc65"
+        },
+        "in_background": {
+          "line": "183dcf",
+          "name": "2c7cec"
+        },
+        "iphone": {
+          "line": "ce3d00",
+          "name": "691806"
+        },
+        "languages": {
+          "line": "f1d31a",
+          "name": "22c978"
+        },
+        "learning_paths": {
+          "line": "4d23b7",
+          "name": "ca4bd5"
+        },
+        "less_kept": {
+          "line": "bdd1d2",
+          "name": "ca3f2e"
+        },
+        "library_guides": {
+          "line": "61c55c",
+          "name": "1c4190"
+        },
+        "linked_servers": {
+          "line": "92ef27",
+          "name": "177ed2"
+        },
+        "live_backup": {
+          "line": "90e702",
+          "name": "4e0f45"
+        },
+        "live_shows": {
+          "line": "32034e",
+          "name": "a73415"
+        },
+        "locked_keys": {
+          "name": "fce450"
+        },
+        "looks_real": {
+          "line": "825932",
+          "name": "1e66ff"
+        },
+        "make_a_thing": {
+          "line": "458218",
+          "name": "e319c8"
+        },
+        "many_sites": {
+          "line": "46eede",
+          "name": "6a51c8"
+        },
+        "market": {
+          "name": "536b32"
+        },
+        "mission_pulse": {
+          "line": "8f6016",
+          "name": "471bb1"
+        },
+        "more_languages": {
+          "line": "b52c6a",
+          "name": "d22416"
+        },
+        "more_shops": {
+          "line": "33366b",
+          "name": "3fd28b"
+        },
+        "more_world": {
+          "line": "f7e564",
+          "name": "ccb20b"
+        },
+        "mothership": {
+          "line": "19b2e4",
+          "name": "7109e8"
+        },
+        "my_devices": {
+          "line": "583e61",
+          "name": "7b9f9d"
+        },
+        "needs_money": {
+          "line": "ce38e8",
+          "name": "74e28c"
+        },
+        "now_by_hand": {
+          "line": "2ff4b2",
+          "name": "20db85"
+        },
+        "now_people": {
+          "line": "f835d9",
+          "name": "1390e9"
+        },
+        "now_playable": {
+          "line": "23c5b4",
+          "name": "4aaa91"
+        },
+        "now_screens": {
+          "line": "e18d5e",
+          "name": "0fca58"
+        },
+        "now_talk": {
+          "line": "e166e8",
+          "name": "bebb51"
+        },
+        "now_together": {
+          "line": "5643fb",
+          "name": "ca904a"
+        },
+        "now_worlds": {
+          "line": "fdfcf3",
+          "name": "3c0f45"
+        },
+        "one_crew": {
+          "line": "a5e1f3",
+          "name": "bb04ad"
+        },
+        "one_look": {
+          "line": "2b44ed",
+          "name": "28764e"
+        },
+        "one_program": {
+          "line": "cb098a",
+          "name": "381343"
+        },
+        "open_documents": {
+          "line": "a3e23d",
+          "name": "492dd8"
+        },
+        "open_to_all": {
+          "line": "8c2bd2",
+          "name": "bf1a8c"
+        },
+        "opponents": {
+          "line": "1c3d76",
+          "name": "e6c759"
+        },
+        "parts_checked": {
+          "line": "bb4807",
+          "name": "b580b8"
+        },
+        "parts_lists": {
+          "line": "381783",
+          "name": "11c494"
+        },
+        "passwords": {
+          "line": "ae3dce",
+          "name": "2e91c9"
+        },
+        "pipes": {
+          "line": "058c3a",
+          "name": "17040d"
+        },
+        "private_messages": {
+          "line": "141fbf",
+          "name": "435f5e"
+        },
+        "profile_copies": {
+          "name": "96a06e"
+        },
+        "proof": {
+          "line": "a7f033",
+          "name": "c7db1c"
+        },
+        "prove_part": {
+          "line": "1a0367",
+          "name": "083ed3"
+        },
+        "radio": {
+          "line": "b18a05",
+          "name": "75f902"
+        },
+        "real_home": {
+          "line": "1a73d1",
+          "name": "aae5e3"
+        },
+        "real_materials": {
+          "line": "3337a1",
+          "name": "1d84ba"
+        },
+        "real_or_game": {
+          "name": "dad3c4"
+        },
+        "real_places": {
+          "line": "70df64",
+          "name": "e436cb"
+        },
+        "recovery_phrase": {
+          "line": "9ab0af",
+          "name": "5c06dd"
+        },
+        "run_a_group": {
+          "line": "fe2aed",
+          "name": "00b99f"
+        },
+        "run_from_app": {
+          "line": "2e24c1",
+          "name": "2bc3d7"
+        },
+        "sage": {
+          "line": "7c65d7",
+          "name": "d37313"
+        },
+        "same_website": {
+          "line": "a65280",
+          "name": "cf0e87"
+        },
+        "sandbox": {
+          "line": "156434",
+          "name": "ce14c1"
+        },
+        "saving": {
+          "line": "277677",
+          "name": "df9b45"
+        },
+        "screens": {
+          "line": "1974f0",
+          "name": "0fca58"
+        },
+        "second_device": {
+          "line": "9a2ec0",
+          "name": "82a37e"
+        },
+        "seeds": {
+          "line": "e00ebe",
+          "name": "83c44f"
+        },
+        "shared_calendar": {
+          "line": "63433f",
+          "name": "225197"
+        },
+        "shared_notes": {
+          "line": "ba6af4",
+          "name": "f91dbe"
+        },
+        "ship_air": {
+          "line": "705658",
+          "name": "556495"
+        },
+        "signed_updates": {
+          "name": "660c6b"
+        },
+        "skill_passport": {
+          "line": "4a4b32",
+          "name": "717ae9"
+        },
+        "skills": {
+          "line": "bc52bc",
+          "name": "6a5614"
+        },
+        "stairs": {
+          "line": "860a4e",
+          "name": "9a81fe"
+        },
+        "start_guides": {
+          "line": "7e20da",
+          "name": "69635d"
+        },
+        "staying_safe": {
+          "line": "52c159",
+          "name": "3d313f"
+        },
+        "strength": {
+          "line": "f531ee",
+          "name": "10ba59"
+        },
+        "survival_book": {
+          "line": "694392",
+          "name": "be9527"
+        },
+        "tasks": {
+          "line": "512b7e",
+          "name": "9e9854"
+        },
+        "ten_billion": {
+          "line": "61fc37",
+          "name": "e3dc63"
+        },
+        "time_away": {
+          "line": "82b06f",
+          "name": "baafcd"
+        },
+        "together": {
+          "line": "9fd8c9",
+          "name": "eca369"
+        },
+        "trusted_people": {
+          "line": "3d1585",
+          "name": "3cc13e"
+        },
+        "two_homes": {
+          "line": "fce063",
+          "name": "02f696"
+        },
+        "update_check": {
+          "line": "e2a313",
+          "name": "1e642a"
+        },
+        "vehicles": {
+          "line": "bb7347",
+          "name": "5f0088"
+        },
+        "voice_rooms": {
+          "line": "0ae9ce",
+          "name": "8c9291"
+        },
+        "vr": {
+          "line": "209dea",
+          "name": "7b526f"
+        },
+        "walk_up": {
+          "line": "6e41e6",
+          "name": "3b23b2"
+        },
+        "ways_to_grow": {
+          "line": "3b5c21",
+          "name": "8adbef"
+        },
+        "web_calls": {
+          "line": "978884",
+          "name": "433549"
+        },
+        "word_list": {
+          "line": "6f0fd8",
+          "name": "e00189"
+        },
+        "worlds": {
+          "name": "985da1"
+        },
+        "write_together": {
+          "line": "51b579",
+          "name": "1a84e7"
+        },
+        "your_gear": {
+          "line": "8713c7",
+          "name": "9c7be9"
+        },
+        "your_key": {
+          "line": "3f4936",
+          "name": "28f8ba"
+        }
+      },
+      "loading": "895be9",
+      "now_sub": "21ce9e",
       "now_title": "6bb48d",
+      "on": "22839f",
+      "on_hint": "20a074",
       "part_done": "d3171c",
       "part_done_hint": "ff1f5b",
       "part_later": "f62bbe",
@@ -42240,10 +44314,24 @@
       "part_next_hint": "6f5a46",
       "part_now": "3dc51c",
       "part_now_hint": "71f8bd",
+      "path_label": "8b8525",
+      "path_value": "85e4e8",
       "read_less": "86ac0e",
       "read_less_hint": "206e69",
       "read_more": "284942",
-      "read_more_hint": "d21980"
+      "read_more_hint": "d21980",
+      "recent_title": "2842dc",
+      "status_building": "87bf1f",
+      "status_done": "d3171c",
+      "status_future": "69b02d",
+      "status_next": "e2dad4",
+      "status_planned": "80758a",
+      "theme_count": "c3905f",
+      "theme_fold_hint": "18bbbc",
+      "title": "01942f",
+      "total_count": "c29c25",
+      "unavailable": "68a0db",
+      "filter_label": "a2e2bf"
     },
     "room_types": {
       "respawner": {
@@ -44163,6 +46251,136 @@
       "sent": "3b3990"
     },
     "skills": {
+      "animal_husbandry": {
+        "desc": "9594e9",
+        "name": "d5c322",
+        "s1_a": "3c116c",
+        "s2_a": "00ece1",
+        "s2_b": "872780",
+        "s3_a": "18d799",
+        "s3_b": "eea96b",
+        "s4_a": "74e979",
+        "s4_b": "0b4045",
+        "s5_a": "2d83a9",
+        "s6_a": "dec8af"
+      },
+      "archery": {
+        "desc": "d10223",
+        "name": "543e61",
+        "s1_a": "1a1e7d",
+        "s2_a": "5e4b77",
+        "s2_b": "66e833",
+        "s3_a": "d444f5",
+        "s3_b": "fb9bd7",
+        "s4_a": "27af03",
+        "s4_b": "cec050",
+        "s5_a": "848793",
+        "s6_a": "48a13e"
+      },
+      "astronomy": {
+        "desc": "573d70",
+        "name": "1da34b",
+        "s1_a": "d66ce1",
+        "s2_a": "d89571",
+        "s2_b": "883e9e",
+        "s3_a": "843f03",
+        "s3_b": "1b3966",
+        "s4_a": "fc840c",
+        "s4_b": "fe8ad3",
+        "s5_a": "e0ab11",
+        "s6_a": "3b13bf"
+      },
+      "baking": {
+        "desc": "266ad8",
+        "name": "2243cd",
+        "s1_a": "a73249",
+        "s2_a": "b2cb2e",
+        "s2_b": "c3adf0",
+        "s3_a": "59b4e7",
+        "s3_b": "1bff1f",
+        "s4_a": "a8e0fd",
+        "s4_b": "b72c19",
+        "s5_a": "accb5d",
+        "s6_a": "5c8710"
+      },
+      "beekeeping": {
+        "desc": "46b063",
+        "name": "788793",
+        "s1_a": "b4fdc5",
+        "s2_a": "d24444",
+        "s2_b": "baa904",
+        "s3_a": "75b277",
+        "s3_b": "061265",
+        "s4_a": "9db512",
+        "s4_b": "4fc380",
+        "s5_a": "9e2262",
+        "s6_a": "0a3efe"
+      },
+      "blades": {
+        "desc": "d741d2",
+        "name": "179807",
+        "s1_a": "68c81c",
+        "s2_a": "5178f3",
+        "s2_b": "47fa15",
+        "s3_a": "f28447",
+        "s3_b": "e2318d",
+        "s4_a": "26b086",
+        "s4_b": "1e16bd",
+        "s5_a": "d3d153",
+        "s6_a": "00b506"
+      },
+      "butchery": {
+        "desc": "ab03ca",
+        "name": "08775d",
+        "s1_a": "d942ab",
+        "s2_a": "7b7707",
+        "s2_b": "3711e9",
+        "s3_a": "89e342",
+        "s3_b": "1e4e15",
+        "s4_a": "589ed8",
+        "s4_b": "7e8680",
+        "s5_a": "d61e94",
+        "s6_a": "b2ac48"
+      },
+      "ceramics": {
+        "desc": "a86509",
+        "name": "c3a721",
+        "s1_a": "3b4341",
+        "s2_a": "d9d391",
+        "s2_b": "da923e",
+        "s3_a": "104160",
+        "s3_b": "7c4cc1",
+        "s4_a": "19130b",
+        "s4_b": "3b7dec",
+        "s5_a": "38d9b8",
+        "s6_a": "a62bac"
+      },
+      "chemistry": {
+        "desc": "19873f",
+        "name": "c194af",
+        "s1_a": "e09950",
+        "s2_a": "a94a1e",
+        "s2_b": "ce976f",
+        "s3_a": "6cb8ad",
+        "s3_b": "ba56ee",
+        "s4_a": "10e8fc",
+        "s4_b": "7aa484",
+        "s5_a": "e0f67f",
+        "s6_a": "b9c654"
+      },
+      "civics": {
+        "desc": "809b07",
+        "name": "eddf92",
+        "s1_a": "24fbca",
+        "s2_a": "541a37",
+        "s2_b": "ea662a",
+        "s3_a": "58b054",
+        "s3_b": "c76907",
+        "s4_a": "1b33ff",
+        "s4_b": "b76232",
+        "s5_a": "40dddb",
+        "s6_a": "c0a4df"
+      },
       "climbing": {
         "desc": "a35080",
         "name": "7747e4",
@@ -44177,6 +46395,98 @@
         "s5_a": "fb6ba9",
         "s6_a": "6a3821"
       },
+      "construction": {
+        "desc": "6d8d77",
+        "name": "25eee9",
+        "s1_a": "882261",
+        "s2_a": "efaa1f",
+        "s2_b": "9688ca",
+        "s2_c": "39cc63",
+        "s3_a": "a745d2",
+        "s3_b": "f3d7b4",
+        "s4_a": "620066",
+        "s4_b": "5ffdb7",
+        "s5_a": "1e6cb7",
+        "s6_a": "5a6651"
+      },
+      "cooking": {
+        "desc": "f1aa7a",
+        "name": "0b16d2",
+        "s1_a": "090798",
+        "s2_a": "b65351",
+        "s2_b": "979774",
+        "s3_a": "9ad7b0",
+        "s3_b": "decc94",
+        "s4_a": "37ab4f",
+        "s4_b": "a2913b",
+        "s5_a": "d6751e",
+        "s6_a": "8675e2"
+      },
+      "dance": {
+        "desc": "74a8dc",
+        "name": "0fabf6",
+        "s1_a": "4f118d",
+        "s2_a": "837d9d",
+        "s2_b": "fc7a0b",
+        "s3_a": "0136ce",
+        "s3_b": "0fca84",
+        "s4_a": "ab3376",
+        "s4_b": "963863",
+        "s5_a": "575524",
+        "s6_a": "eb1e09"
+      },
+      "drafting": {
+        "desc": "f4568f",
+        "name": "bcc9df",
+        "s1_a": "deb7cc",
+        "s2_a": "77fdd8",
+        "s2_b": "5f0446",
+        "s3_a": "6ad8ed",
+        "s3_b": "beaa82",
+        "s4_a": "27f4e2",
+        "s4_b": "380b9b",
+        "s5_a": "2d41aa",
+        "s6_a": "ac91d6"
+      },
+      "drawing_painting": {
+        "desc": "472407",
+        "name": "0f3102",
+        "s1_a": "8b080e",
+        "s2_a": "d43d61",
+        "s2_b": "424eb8",
+        "s3_a": "4a0802",
+        "s3_b": "040652",
+        "s4_a": "9c6327",
+        "s4_b": "cd8f62",
+        "s5_a": "822b60",
+        "s6_a": "ddb6b8"
+      },
+      "driving": {
+        "desc": "b1fb42",
+        "name": "0967e0",
+        "s1_a": "bfff08",
+        "s2_a": "dd56fe",
+        "s2_b": "967005",
+        "s3_a": "2934dc",
+        "s3_b": "b293c0",
+        "s4_a": "876d65",
+        "s4_b": "7727e5",
+        "s5_a": "0e7932",
+        "s6_a": "834dce"
+      },
+      "drone_operation": {
+        "desc": "f6c193",
+        "name": "aa8543",
+        "s1_a": "12e1ad",
+        "s2_a": "6067bf",
+        "s2_b": "4719bf",
+        "s3_a": "f3bb11",
+        "s3_b": "f36286",
+        "s4_a": "04d6d3",
+        "s4_b": "65b29a",
+        "s5_a": "2d4d77",
+        "s6_a": "585e91"
+      },
       "electrical": {
         "desc": "250027",
         "name": "8666f6",
@@ -44189,6 +46499,71 @@
         "s4_b": "8d9ae5",
         "s5_a": "f8b367",
         "s6_a": "2b76d1"
+      },
+      "electronics": {
+        "desc": "8fcd3a",
+        "name": "1f8331",
+        "s1_a": "bdac20",
+        "s2_a": "d35b2a",
+        "s2_b": "3da601",
+        "s3_a": "1244aa",
+        "s3_b": "bb7821",
+        "s4_a": "59e7a9",
+        "s4_b": "82891a",
+        "s5_a": "bdb165",
+        "s6_a": "53400f"
+      },
+      "eva": {
+        "desc": "91623b",
+        "name": "cf5a7c",
+        "s1_a": "94fd5e",
+        "s2_a": "256e16",
+        "s2_b": "f5ffae",
+        "s3_a": "661a4d",
+        "s3_b": "248116",
+        "s4_a": "208b6e",
+        "s4_b": "14fe61",
+        "s5_a": "e46bef",
+        "s6_a": "6ea097"
+      },
+      "fans": {
+        "desc": "44d370",
+        "name": "06d731",
+        "s1_a": "e96503",
+        "s2_a": "9c9589",
+        "s2_b": "f230d0",
+        "s3_a": "c7d214",
+        "s3_b": "10c17c",
+        "s4_a": "206a6d",
+        "s4_b": "166966",
+        "s5_a": "fac401",
+        "s6_a": "8c634f"
+      },
+      "farming": {
+        "desc": "884795",
+        "name": "597426",
+        "s1_a": "32333f",
+        "s2_a": "f34959",
+        "s2_b": "36d67d",
+        "s3_a": "0bc63d",
+        "s3_b": "f5c3ae",
+        "s4_a": "95efa3",
+        "s4_b": "6b0021",
+        "s5_a": "2736ae",
+        "s6_a": "1481aa"
+      },
+      "fermenting": {
+        "desc": "79a5da",
+        "name": "d29c31",
+        "s1_a": "25fd23",
+        "s2_a": "a9a343",
+        "s2_b": "5c19d2",
+        "s3_a": "eaf274",
+        "s3_b": "1b9a3a",
+        "s4_a": "78f442",
+        "s4_b": "5650da",
+        "s5_a": "62eb58",
+        "s6_a": "4c67ab"
       },
       "fire_making": {
         "desc": "2bb5b7",
@@ -44243,6 +46618,47 @@
         "s5_a": "d9c317",
         "s6_a": "f7eb05"
       },
+      "fishing": {
+        "desc": "42eb32",
+        "name": "2eec11",
+        "s1_a": "692a02",
+        "s2_a": "66b2a8",
+        "s2_b": "d27ce0",
+        "s2_c": "b461e3",
+        "s3_a": "3b8ed4",
+        "s3_b": "4dfbd6",
+        "s4_a": "cde960",
+        "s4_b": "7e9140",
+        "s5_a": "1b78ee",
+        "s6_a": "fb82a0"
+      },
+      "fitness": {
+        "desc": "172589",
+        "name": "6851bb",
+        "s1_a": "870f53",
+        "s2_a": "b3441e",
+        "s2_b": "4ff654",
+        "s3_a": "4c4bbf",
+        "s3_b": "e1a036",
+        "s4_a": "40e0b2",
+        "s4_b": "a7fa73",
+        "s5_a": "c6adf0",
+        "s6_a": "440507"
+      },
+      "flying": {
+        "desc": "16422d",
+        "name": "d5ef76",
+        "s1_a": "b10496",
+        "s2_a": "4133b1",
+        "s2_b": "14a30d",
+        "s2_c": "62eadc",
+        "s3_a": "b77718",
+        "s3_b": "6ddfaa",
+        "s4_a": "219d37",
+        "s4_b": "e6d1cc",
+        "s5_a": "ae9b6a",
+        "s6_a": "0a6943"
+      },
       "foraging": {
         "desc": "4755b3",
         "name": "f93d10",
@@ -44255,6 +46671,59 @@
         "s4_b": "6e0ec7",
         "s5_a": "43b40a",
         "s6_a": "e516cb"
+      },
+      "forestry": {
+        "desc": "d0a891",
+        "name": "11b5f6",
+        "s1_a": "85d785",
+        "s2_a": "bedc59",
+        "s2_b": "15a602",
+        "s3_a": "ea90b2",
+        "s3_b": "44973d",
+        "s4_a": "0d978a",
+        "s4_b": "786b81",
+        "s5_a": "d73747",
+        "s6_a": "7c9753"
+      },
+      "geology": {
+        "desc": "d6af58",
+        "name": "762b15",
+        "s1_a": "f105b1",
+        "s1_b": "f7e203",
+        "s2_a": "3edc07",
+        "s2_b": "90b5d0",
+        "s3_a": "0c8774",
+        "s3_b": "914e89",
+        "s4_a": "4f59c4",
+        "s4_b": "9b7623",
+        "s5_a": "2e2792",
+        "s6_a": "d93782"
+      },
+      "glassmaking": {
+        "desc": "659e66",
+        "name": "e90d48",
+        "s1_a": "9a761a",
+        "s2_a": "909121",
+        "s2_b": "d5d479",
+        "s3_a": "58c18d",
+        "s3_b": "ed1376",
+        "s4_a": "ed896d",
+        "s4_b": "e46a41",
+        "s5_a": "b8551d",
+        "s6_a": "0f6420"
+      },
+      "grappling": {
+        "desc": "e37518",
+        "name": "4f86d8",
+        "s1_a": "50f786",
+        "s2_a": "7e14d6",
+        "s2_b": "e6a36c",
+        "s3_a": "376e52",
+        "s3_b": "1d580e",
+        "s4_a": "0c3fe4",
+        "s4_b": "7316dd",
+        "s5_a": "db8940",
+        "s6_a": "5c1d04"
       },
       "gunnery": {
         "desc": "45b559",
@@ -44270,6 +46739,19 @@
         "s5_a": "e5ec4e",
         "s6_a": "feb8da"
       },
+      "hoop": {
+        "desc": "e28141",
+        "name": "f95b3c",
+        "s1_a": "a5e465",
+        "s2_a": "2ec9d5",
+        "s2_b": "ae8e79",
+        "s3_a": "9e0b90",
+        "s3_b": "069b6d",
+        "s4_a": "539294",
+        "s4_b": "f6371b",
+        "s5_a": "a30bfc",
+        "s6_a": "862e60"
+      },
       "hunting": {
         "desc": "ca98db",
         "name": "7ef118",
@@ -44284,6 +46766,110 @@
         "s5_b": "826f4a",
         "s6_a": "45f1bc"
       },
+      "hvac": {
+        "desc": "471cb6",
+        "name": "1a1208",
+        "s1_a": "bf102d",
+        "s2_a": "2556c4",
+        "s2_b": "e8ff6d",
+        "s3_a": "0ed70f",
+        "s3_b": "89f5d3",
+        "s4_a": "0100bc",
+        "s4_b": "8897a2",
+        "s5_a": "a0fb5e",
+        "s6_a": "53a5c1"
+      },
+      "impact_weapons": {
+        "desc": "644607",
+        "name": "2ac426",
+        "s1_a": "f1d9b4",
+        "s2_a": "d71502",
+        "s2_b": "56fd74",
+        "s3_a": "702856",
+        "s3_b": "0ef23b",
+        "s4_a": "0e2331",
+        "s4_b": "da8e54",
+        "s5_a": "59a17a",
+        "s6_a": "e6b199"
+      },
+      "juggling": {
+        "desc": "cfeeaa",
+        "name": "644bd5",
+        "s1_a": "febda1",
+        "s2_a": "4c6b80",
+        "s2_b": "2426f0",
+        "s3_a": "348949",
+        "s3_b": "42d19c",
+        "s4_a": "eabeb3",
+        "s4_b": "b6705a",
+        "s5_a": "4ddd70",
+        "s6_a": "213bdf"
+      },
+      "leadership": {
+        "desc": "4855b7",
+        "name": "6e036c",
+        "s1_a": "5c0a5a",
+        "s2_a": "e4d7ea",
+        "s2_b": "ee61fa",
+        "s3_a": "7736c0",
+        "s3_b": "3e2649",
+        "s4_a": "4ea617",
+        "s4_b": "3c9c42",
+        "s5_a": "5651f9",
+        "s6_a": "3926e1"
+      },
+      "leatherworking": {
+        "desc": "49be54",
+        "name": "63e85d",
+        "s1_a": "06c7f8",
+        "s2_a": "cbadf8",
+        "s2_b": "d20c29",
+        "s3_a": "8d1fca",
+        "s3_b": "72deed",
+        "s4_a": "9263ae",
+        "s4_b": "88d6e9",
+        "s5_a": "6d3438",
+        "s6_a": "934478"
+      },
+      "life_support": {
+        "desc": "cf5d5b",
+        "name": "e53ad1",
+        "s1_a": "370df1",
+        "s2_a": "7c2b9b",
+        "s2_b": "7b16e7",
+        "s3_a": "32e8af",
+        "s3_b": "a4a368",
+        "s4_a": "1da435",
+        "s4_b": "7de8ba",
+        "s5_a": "388d63",
+        "s6_a": "7559f6"
+      },
+      "logistics": {
+        "desc": "682482",
+        "name": "d55920",
+        "s1_a": "f35091",
+        "s2_a": "8f793b",
+        "s2_b": "c6fbd1",
+        "s3_a": "a45528",
+        "s3_b": "121f23",
+        "s4_a": "4d62b7",
+        "s4_b": "e3142f",
+        "s5_a": "4f92fb",
+        "s6_a": "3082ff"
+      },
+      "machining": {
+        "desc": "054018",
+        "name": "9e243f",
+        "s1_a": "fc63c8",
+        "s2_a": "a49d71",
+        "s2_b": "35332e",
+        "s3_a": "ffcedb",
+        "s3_b": "9b55d6",
+        "s4_a": "c18df6",
+        "s4_b": "8d76f5",
+        "s5_a": "ebfa82",
+        "s6_a": "0d1b7f"
+      },
       "marksmanship": {
         "desc": "3a4973",
         "name": "724f05",
@@ -44296,6 +46882,45 @@
         "s4_b": "403551",
         "s5_a": "9f4c96",
         "s6_a": "738325"
+      },
+      "masonry": {
+        "desc": "66a7aa",
+        "name": "7c66ac",
+        "s1_a": "c8ec25",
+        "s2_a": "e83652",
+        "s2_b": "dee09f",
+        "s3_a": "d74b32",
+        "s3_b": "f2b2e6",
+        "s4_a": "2a2eb3",
+        "s4_b": "0dc4fa",
+        "s5_a": "5daaa4",
+        "s6_a": "460fc9"
+      },
+      "mechanics": {
+        "desc": "5a1962",
+        "name": "be1a36",
+        "s1_a": "5ab1cf",
+        "s2_a": "a7fcac",
+        "s2_b": "de5df8",
+        "s3_a": "dfb165",
+        "s3_b": "84d95b",
+        "s4_a": "6ae553",
+        "s4_b": "775f98",
+        "s5_a": "919008",
+        "s6_a": "3409e9"
+      },
+      "mediation": {
+        "desc": "e196a2",
+        "name": "305bb7",
+        "s1_a": "7ce4f5",
+        "s2_a": "28d0fa",
+        "s2_b": "b6f08d",
+        "s2_c": "dea87a",
+        "s3_a": "5969f9",
+        "s4_a": "59bd27",
+        "s4_b": "5e940a",
+        "s5_a": "f9fc44",
+        "s6_a": "c5300e"
       },
       "medicine": {
         "desc": "6c6481",
@@ -44310,6 +46935,32 @@
         "s5_a": "1bd560",
         "s6_a": "2cce28"
       },
+      "metallurgy": {
+        "desc": "7c1872",
+        "name": "d6a4c7",
+        "s1_a": "18ab07",
+        "s2_a": "b090f1",
+        "s2_b": "3a0347",
+        "s3_a": "866746",
+        "s3_b": "325981",
+        "s4_a": "3ba814",
+        "s4_b": "2ec02e",
+        "s5_a": "e6ba1f",
+        "s6_a": "a84031"
+      },
+      "mining": {
+        "desc": "aa2821",
+        "name": "ffb9f8",
+        "s1_a": "79e29b",
+        "s2_a": "f06a41",
+        "s2_b": "971cc9",
+        "s3_a": "3152d8",
+        "s3_b": "ecdb2b",
+        "s4_a": "34db87",
+        "s4_b": "b62421",
+        "s5_a": "1d722d",
+        "s6_a": "dc10b6"
+      },
       "mushroom_growing": {
         "desc": "d4d839",
         "name": "e3e19c",
@@ -44322,6 +46973,110 @@
         "s4_b": "29f880",
         "s5_a": "950e3f",
         "s6_a": "bea246"
+      },
+      "music": {
+        "desc": "ef74f8",
+        "name": "3fdd0f",
+        "s1_a": "256abf",
+        "s2_a": "93e5fc",
+        "s2_b": "f6f615",
+        "s3_a": "cdf550",
+        "s3_b": "fbfb68",
+        "s4_a": "5b6e55",
+        "s4_b": "7c7daf",
+        "s5_a": "98983d",
+        "s6_a": "31030a"
+      },
+      "navigation": {
+        "desc": "3ead06",
+        "name": "891913",
+        "s1_a": "788310",
+        "s2_a": "d4b407",
+        "s2_b": "c496db",
+        "s3_a": "fd1de1",
+        "s3_b": "63b25d",
+        "s4_a": "54cfa9",
+        "s4_b": "5342d3",
+        "s5_a": "579df3",
+        "s6_a": "253b4c"
+      },
+      "networking": {
+        "desc": "03aa80",
+        "name": "776e6f",
+        "s1_a": "b858c0",
+        "s2_a": "4b02ab",
+        "s2_b": "2ea5fd",
+        "s3_a": "c57ad2",
+        "s3_b": "171736",
+        "s4_a": "b865cd",
+        "s4_b": "8fae04",
+        "s5_a": "39c416",
+        "s6_a": "c96976"
+      },
+      "nutrition": {
+        "desc": "5cd56a",
+        "name": "6624e4",
+        "s1_a": "1c0394",
+        "s2_a": "05f584",
+        "s2_b": "749e27",
+        "s3_a": "41c4fe",
+        "s3_b": "e1e0a2",
+        "s4_a": "7ddc6d",
+        "s4_b": "4fec35",
+        "s5_a": "6a1e3c",
+        "s6_a": "c14f40"
+      },
+      "photography": {
+        "desc": "b0bdf0",
+        "name": "c58964",
+        "s1_a": "c0f320",
+        "s2_a": "d152b1",
+        "s2_b": "035726",
+        "s3_a": "df1dd8",
+        "s3_b": "fee508",
+        "s4_a": "eaaae2",
+        "s4_b": "f81601",
+        "s5_a": "06a480",
+        "s6_a": "d8d51c"
+      },
+      "plumbing": {
+        "desc": "9f7d5d",
+        "name": "208085",
+        "s1_a": "1c0e8a",
+        "s2_a": "127b89",
+        "s2_b": "5d6e42",
+        "s3_a": "2088d0",
+        "s3_b": "b4e8b0",
+        "s4_a": "493746",
+        "s4_b": "e6e989",
+        "s5_a": "1654f5",
+        "s6_a": "39e279"
+      },
+      "poi": {
+        "desc": "ddaf8c",
+        "name": "3855c4",
+        "s1_a": "b17111",
+        "s2_a": "bbb875",
+        "s2_b": "ee26f8",
+        "s3_a": "c2a624",
+        "s3_b": "22ec63",
+        "s4_a": "b7b6aa",
+        "s4_b": "b44b13",
+        "s5_a": "411b67",
+        "s6_a": "3a0864"
+      },
+      "polearms": {
+        "desc": "5372fb",
+        "name": "b08019",
+        "s1_a": "2b733c",
+        "s2_a": "6dc3d6",
+        "s2_b": "a891a0",
+        "s3_a": "a6e121",
+        "s3_b": "b44ac2",
+        "s4_a": "42d751",
+        "s4_b": "399c50",
+        "s5_a": "1d2c9c",
+        "s6_a": "53b9fd"
       },
       "preserving": {
         "desc": "abe7eb",
@@ -44351,6 +47106,19 @@
         "s5_a": "c7cb9f",
         "s6_a": "3cedcb"
       },
+      "repair": {
+        "desc": "0a01f4",
+        "name": "e7e82d",
+        "s1_a": "66e26c",
+        "s2_a": "b4b755",
+        "s2_b": "dd263a",
+        "s3_a": "3abb7a",
+        "s3_b": "491ef1",
+        "s4_a": "f32364",
+        "s4_b": "25f470",
+        "s5_a": "201c69",
+        "s6_a": "8a43e6"
+      },
       "rescue": {
         "desc": "20a5e6",
         "name": "0f8f88",
@@ -44363,6 +47131,32 @@
         "s4_b": "d28d4d",
         "s5_a": "fd3d2b",
         "s6_a": "5da769"
+      },
+      "rigging": {
+        "desc": "e584a8",
+        "name": "959ee8",
+        "s1_a": "7c67ee",
+        "s2_a": "b851ee",
+        "s2_b": "ed254b",
+        "s3_a": "3c4ff7",
+        "s3_b": "1fd1cb",
+        "s4_a": "d17cd5",
+        "s4_b": "570ebb",
+        "s5_a": "17f2b7",
+        "s6_a": "12ba9f"
+      },
+      "rope_dart": {
+        "desc": "a7f30f",
+        "name": "54a5eb",
+        "s1_a": "bfcff7",
+        "s2_a": "41389f",
+        "s2_b": "6adc48",
+        "s3_a": "037da5",
+        "s3_b": "72d931",
+        "s4_a": "0188e2",
+        "s4_b": "75b0f2",
+        "s5_a": "053536",
+        "s6_a": "091ded"
       },
       "sanitation": {
         "desc": "3bc61f",
@@ -44377,7 +47171,39 @@
         "s5_a": "535eff",
         "s6_a": "89e851"
       },
+      "self_defence": {
+        "desc": "b9f300",
+        "name": "071bae",
+        "s1_a": "4f7323",
+        "s2_a": "971d1b",
+        "s2_b": "ca6d5d",
+        "s3_a": "0e762e",
+        "s3_b": "cff2dd",
+        "s4_a": "93441d",
+        "s4_b": "7a4201",
+        "s5_a": "04b411",
+        "s6_a": "aac7dd"
+      },
+      "smithing": {
+        "desc": "c389f8",
+        "name": "1b5085",
+        "s1_a": "72fffc",
+        "s2_a": "37ee37",
+        "s2_b": "6fd0e3",
+        "s3_a": "530130",
+        "s3_b": "f055a8",
+        "s4_a": "97a1a2",
+        "s4_b": "b229ab",
+        "s5_a": "f0b3c2",
+        "s6_a": "6b30a4"
+      },
       "spaceflight": {
+        "desc": "bbad64",
+        "name": "b69ffe",
+        "s1_a": "512c7c",
+        "s2_a": "18ced5",
+        "s2_b": "0a158c",
+        "s3_a": "f65979",
         "s3_b": "c1fb6a",
         "s4_a": "1007e8",
         "s4_b": "958c55",
