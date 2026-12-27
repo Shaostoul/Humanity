@@ -955,7 +955,7 @@ pub fn layers(osm_snapshot: &str, sources: &Sources, overture: Option<&str>) -> 
     ];
     // In the buildings' chunks beside OpenStreetMap's, those of id 0.
     all.extend(overture.map(|release| LayerInfo {
-        name: "overture_buildings".into(),
+        name: crate::map_pack::OVERTURE_LAYER.into(),
         source: "Overture Maps, buildings theme: the buildings OpenStreetMap lacks, from Microsoft's Global ML Building Footprints and Esri Community Maps, https://docs.overturemaps.org/attribution/".into(),
         snapshot: release.into(),
         licence: "ODbL-1.0".into(),

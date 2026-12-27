@@ -34,8 +34,10 @@ real ground, roads, houses, lakes and rivers from the packs in it too, reading o
 packs, 485 MB) but is not a download yet: only the two packs around home ship. Where the packs end, the ground fades into
 the coarse ground instead of stopping. Rivers follow their valleys down. A world whose ship is between the stars has no
 Earth and reads no packs.
+Houses OpenStreetMap does not have yet are added from Overture Maps (mostly found by Microsoft in aerial pictures), only
+where OpenStreetMap has none, and never marked as anyone's; the credit over the ground then names Overture too.
 - Done in the same change: whole-earth-maps.md, planet-terrain.md, FEATURES.md, the crate cards, the code map.
-- Out of date: a guide that says the real ground is only around Silverdale and Seattle; the settings guide's Data section;
+- Out of date: a guide that credits only OpenStreetMap for the houses on Earth; a guide that says the real ground is only around Silverdale and Seattle; the settings guide's Data section;
   the Chinese and Spanish words for map_packs.more_*.
 
 ### 2026-12-24, Settings has a search, and Font Size is Size of everything (docs/design/settings-page.md 2.1b)

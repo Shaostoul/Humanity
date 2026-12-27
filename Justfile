@@ -638,7 +638,8 @@ ai-talk *ARGS:
     node scripts/ai-talk-rig.js "$@"
 
 # Build whole-Earth map packs (docs/design/whole-earth-maps.md 8.2, rung 2): our own Rust builder
-# reads the OSM extract, GEDTM30 and WorldCover on E:\HumanityOS\maps-src and ETOPO from
+# reads the OSM extract, GEDTM30, WorldCover and Overture's buildings (the houses OpenStreetMap lacks;
+# fetched by scripts/fetch-overture.js) on E:\HumanityOS\maps-src and ETOPO from
 # ext_data\etopo2022_15s, and writes data/maps/packs/<tile>.hmpack, each built twice and checked
 # byte for byte, every chunk decoded, every named place's gates passed (data/maps/places.ron).
 # --tiles home (the default: the packs the app ships), pack names (f00-320230), or a region of

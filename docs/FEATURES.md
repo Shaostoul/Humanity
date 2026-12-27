@@ -4196,7 +4196,8 @@ Ladder: docs/design/maps-ladder.md rung 3 (next: 3D extrusion in-world).
 
 ### All of Washington as Map Packs, and a Folder for More (2026-12-26)
 The 3D world's real ground, roads, houses, lakes and rivers for the whole state: 46 packs, 485 MB,
-built from OpenStreetMap, GEDTM30, WorldCover and ETOPO by `just map-packs --tiles washington`
+built from OpenStreetMap, Overture Maps (the houses OpenStreetMap lacks, fetched by
+scripts/fetch-overture.js), GEDTM30, WorldCover and ETOPO by `just map-packs --tiles washington`
 (`regions` in data/maps/places.ron names what can be built whole). Only the two packs around home
 ship; Settings > Data > Map packs > "Choose a folder with more map packs" (or `HUMANITY_MAP_PACKS`)
 adds the rest. A pack stays on disk and is read tile by tile near the camera. Where the packs end, or

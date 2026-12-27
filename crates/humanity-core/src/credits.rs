@@ -177,8 +177,11 @@ pub fn load_contributions(data_dir: &Path) -> Vec<Contribution> {
 /// A constant rather than a data lookup because it is on the render path and
 /// must never be absent - if `credits.ron` were missing or malformed, the
 /// obligation would still stand. The data file carries the same string for the
-/// Credits page; [`osm_notice_matches_data`] holds the two together.
+/// Credits page; [`the_map_notices_match_the_data`] holds the two together.
 pub const OSM_NOTICE: &str = "Map data (c) OpenStreetMap contributors (ODbL)";
+
+/// The same line where Overture Maps' houses stand among OpenStreetMap's: Overture's own credit names both.
+pub const OVERTURE_NOTICE: &str = "Map data (c) OpenStreetMap contributors, Overture Maps Foundation (ODbL)";
 
 #[cfg(test)]
 mod tests {
@@ -201,15 +204,12 @@ mod tests {
     /// page and the map footer would show different attributions for the same
     /// obligation.
     #[test]
-    fn osm_notice_matches_data() {
+    fn the_map_notices_match_the_data() {
         let c = Credits::load(&data_dir());
-        let osm = c
-            .get("openstreetmap")
-            .expect("credits.ron must carry the openstreetmap row");
-        assert_eq!(
-            osm.notice, OSM_NOTICE,
-            "the OSM notice in data/credits.ron and credits::OSM_NOTICE have drifted"
-        );
+        for (id, notice) in [("openstreetmap", OSM_NOTICE), ("overture_maps", OVERTURE_NOTICE)] {
+            let row = c.get(id).unwrap_or_else(|| panic!("credits.ron must carry the {id} row"));
+            assert_eq!(row.notice, notice, "the {id} notice in data/credits.ron and the one in credits.rs have drifted");
+        }
     }
 
     /// Every source whose licence REQUIRES attribution must name at least one

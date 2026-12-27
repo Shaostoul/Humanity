@@ -1268,12 +1268,6 @@ impl MapSet {
         let (ring, floor) = bt.pad_ring(self, i);
         Some(PadNear { osm_id: bt.pads[i].osm_id, ring, floor_m: floor, apron_m: self.levels.beds.apron_m })
     }
-
-    /// The packs a camera at `cam_dir` is within `range_m` of: what the map credit names.
-    pub fn drawn_names(&self, cam_dir: DVec3, range_m: f64) -> Vec<String> {
-        let c = cam_dir.normalize();
-        self.packs.iter().filter(|p| p.within(c, range_m)).map(|p| p.name.clone()).collect()
-    }
 }
 
 /// The map ground applied to one NORMALIZED elevation `e` (the base formula's), for a patch of

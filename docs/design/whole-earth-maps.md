@@ -1068,6 +1068,19 @@ east, and the ground toward Oregon, Idaho and Canada, which the extract leaves o
 takes the state's part: every column in the box around it is 785 MB, so it takes only the columns the builder
 needs, and only the blocks near places that lack 50 houses or more against that middle town.
 
+**The houses OpenStreetMap lacks** (2026-12-27, `map_build::overture`). When Overture's part is there, the
+builder adds a building of it only if:
+- it shares no ground with a building of our own extract, nor with one added before it (OpenStreetMap wins,
+  and no house is there twice);
+- it stands inside the region's border, not in water, and within 500 m of a road cars use. Most of these
+  shapes were found in aerial pictures by a program, and far from any road that is mostly a rock or a patch
+  of snow: there are six such "houses" north of Mount Rainier's summit.
+
+An added building has a shape, a height where Overture has one, and the id 0. Nothing marks where it came
+from or whose home it is. The pack's manifest has a layer `overture_buildings` with the source, the licence
+(ODbL, like OpenStreetMap's, so the two may share a layer) and the credit; the credit over the 3D view names
+Overture where such a pack is drawn. `report/<pack>.csv` counts them apart, in `added`.
+
 **Known gaps.** A lake that lies in two packs has a median surface in each, so a small step at the seam is
 possible. Bridges are flagged in the packs and drawn as roads on the ground.
 

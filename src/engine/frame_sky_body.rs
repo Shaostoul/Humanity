@@ -361,8 +361,8 @@ pub(crate) fn run(state: &mut EngineState, f: &mut FrameVars, b: &'static humani
                 rot_d,
                 rotation,
             );
-            state.gui_state.tools.osm_packs_drawn =
-                crate::engine::map_meshes::drawn_names(&state.map_meshes, cam_local);
+            state.gui_state.tools.map_credit =
+                crate::engine::map_meshes::drawn_credit(&state.map_meshes, cam_local);
             // The map packs just changed the
             // elevation formula itself: every
             // terrain/water patch cached before

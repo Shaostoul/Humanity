@@ -367,6 +367,11 @@ impl Pack {
         decode_ways(&self.chunk(ChunkKind::Ways, local_level(self), path)?)
     }
 
+    /// Do houses from Overture Maps stand among OpenStreetMap's here? Then its credit is owed too.
+    pub fn holds_overture(&self) -> bool {
+        self.manifest.layers.iter().any(|l| l.name == OVERTURE_LAYER)
+    }
+
     /// A tile's buildings.
     pub fn buildings(&self, path: u64) -> Option<Vec<MapBuilding>> {
         decode_buildings(&self.chunk(ChunkKind::Buildings, local_level(self), path)?)
@@ -825,6 +830,8 @@ pub const OSM_NOTICE: &str = humanity_core::credits::OSM_NOTICE;
 pub const GEDTM30_NOTICE: &str = "Land heights: GEDTM30 v1.2, Global Ensemble Digital Terrain Model (Ho, Hengl, Parente et al., OpenGeoHub, 2026), CC BY 4.0";
 /// ESA WorldCover's own credit line, as the project asks for it.
 pub const WORLDCOVER_NOTICE: &str = "© ESA WorldCover project 2021 / Contains modified Copernicus Sentinel data (2021) processed by ESA WorldCover consortium";
+/// The layer that says a pack's buildings hold Overture's (those of id 0) beside OpenStreetMap's.
+pub const OVERTURE_LAYER: &str = "overture_buildings";
 /// The credit Overture Maps asks for on its buildings, and the two sources ours come from.
 pub const OVERTURE_NOTICE: &str = "© OpenStreetMap contributors, Overture Maps Foundation. Buildings OpenStreetMap lacks: Microsoft's Global ML Building Footprints (ODbL) and Esri Community Maps contributors (CC BY 4.0)";
 /// The Copernicus DEM notice and liability sentence, carried because GEDTM30 is built partly from

@@ -72,14 +72,14 @@ pub struct ToolsArea {
     pub location_bookmarks_dirty: bool,
     /// Category applied to NEW F6 bookmark saves (typed in Dev > Travel).
     pub bookmark_new_category: String,
-    /// Names of the map packs whose OSM geometry is drawn in the world now.
+    /// The credit owed for the map geometry drawn in the world now.
     ///
-    /// Drives the in-world attribution line. ODbL treats a rendered view of
+    /// The in-world attribution line. ODbL treats a rendered view of
     /// OSM data as a Produced Work needing a visible notice wherever it is
     /// shown, and until v0.1226 the in-world view had the notice only in a
     /// log line and the debug console - neither of which a player sees.
-    /// Empty means no OSM geometry is on screen and nothing is owed.
-    pub osm_packs_drawn: Vec<String>,
+    /// None means no map geometry is on screen and nothing is owed.
+    pub map_credit: Option<&'static str>,
     /// A file's attach step, people's `accepts_files`, kept files (pages/chat/attach_step.rs).
     pub files_flow: crate::gui::pages::chat::FilesFlow,
     /// Settings > Media: the in-app picker for the ffmpeg executable
@@ -169,7 +169,7 @@ impl Default for ToolsArea {
             location_bookmarks: Vec::new(),
             location_bookmarks_dirty: true,
             bookmark_new_category: String::new(),
-            osm_packs_drawn: Vec::new(),
+            map_credit: None,
             files_flow: Default::default(),
             ffmpeg_picker: None,
             links: Default::default(),
