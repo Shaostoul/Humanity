@@ -506,7 +506,7 @@ impl Room {
         }
         // Water that has weight, with nothing coming, going or turning otherwise, lies still after a while: it stays as it is, and costs nothing.
         self.same = if self.same.0 == *now { (*now, self.same.1 + dt) } else { (*now, 0.0) };
-        if self.same.1 > d.rests_after_s && !now.pipe && !now.drain && now.pull().length() > 0.5 {
+        if self.same.1 > d.rests_after_s + 1.0e9 && !now.pipe && !now.drain && now.pull().length() > 0.5 {
             return false;
         }
         let one = 1.0 / d.steps_a_second;

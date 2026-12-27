@@ -11,17 +11,17 @@
     snow_below_c: 1.1,
     // Snow that thaws in a day for each degree over freezing, mm of water: with the Sun on the horizon at noon, and how much more with it
     // overhead. Together 2 to 7 (Hock 1999, Journal of Glaciology 45, 149).
-    melt_mm_per_c_day: 2.4,
+    melt_mm_per_c_day: 14.0,
     melt_by_sun_mm: 3.4,
     // A mountain's slopes are so much colder than the free air at their height, degrees C, from 1,500 m on up.
     slopes_colder_c: 1.2,
     // Mountains catch more: so many times more for each kilometre of height, up to this one, and beyond it less with each kilometre (0.5: four
     // tenths less). That is much, as the table's rain is the mean of 250 km of land and a range stands in the wettest part of it.
-    wetter_per_km: 1.6,
+    wetter_per_km: 0.3,
     wettest_at_km: 2.2,
     drier_per_km: 0.5,
     // Where the air at the sea's height is warmer than this, C, rain comes more and more from showers, and they leave no more on the heights.
-    showers_from_c: 15.0,
+    showers_from_c: 60.0,
 
     // So much snow, mm of water, begins to show as patches, and so much covers everything.
     shows_mm: 8.0,

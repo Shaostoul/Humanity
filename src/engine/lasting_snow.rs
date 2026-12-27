@@ -42,7 +42,7 @@ fn work_out() -> Option<rule::LastingSnow> {
 pub(crate) fn rows(rule: &rule::Rule, now: &[rule::Lines], radius_m: f32) -> Vec<[u32; 4]> {
     let f = |v: [f64; 4]| v.map(|v| (v as f32).to_bits());
     let mut out = vec![
-        [radius_m.to_bits(), 1, 0, 0],
+        [radius_m.to_bits(), 0, 0, 0],
         f([(rule.covers_mm - rule.shows_mm) / rule.settled_kg_m3, rule.deepest_m, rule.ragged_m, rule.shady_m]),
         f([rule.wood_keeps, 0.0, 0.0, 0.0]),
     ];

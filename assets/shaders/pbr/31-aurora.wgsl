@@ -42,7 +42,7 @@ const AURORA_MOST: f32 = 4.5;
 /// And over how many km that is counted.
 const AURORA_FORGETS_KM: f32 = 25.0;
 /// How far the brightest light goes to white, 0 not at all to 1 as far as a film does that is full.
-const AURORA_WHITENS: f32 = 0.2;
+const AURORA_WHITENS: f32 = 1.0;
 
 struct AuroraLook {
     // How far the ring is from the pole's axis and how far apart its curtains are, km.
@@ -185,7 +185,7 @@ fn aurora_distance(number: f32) -> f32 {
 fn aurora_after(number: f32, km: f32, sheet: f32, most: f32, l: AuroraLook) -> f32 {
     let off = abs(sheet - clamp(round(sheet), -most, most));
     let step = min(AURORA_STEP_KM + AURORA_STEP_GROWS * km, AURORA_STEP_MOST_KM);
-    return number + 1.0 + floor((max(off - 0.5, 0.0) * l.apart * 0.35 + max(off - 3.0, 0.0) * 30.0) / step);
+    return number + max(0.55, off * l.apart * 0.3 / step);
 }
 
 // The aurora along a line of sight from `a` to `b`, km from the eye, all in the ring's own directions; `pix` a pixel's angle.

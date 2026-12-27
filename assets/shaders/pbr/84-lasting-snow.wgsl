@@ -26,7 +26,7 @@ fn lasting_snow_cell(across: i32, down: i32) -> vec2<f32> {
 
 // The two heights where straight up is `up` in the planet's own frame (the poles are +Y and -Y, east is toward -Z: planet_heightmap.rs).
 fn lasting_snow_lines(up: vec3<f32>) -> vec2<f32> {
-    let x = (atan2(-up.z, up.x) * 0.15915494 + 0.5) * f32(LASTING_SNOW_ACROSS);
+    let x = (atan2(up.z, up.x) * 0.15915494 + 0.5) * f32(LASTING_SNOW_ACROSS);
     let y = (0.5 - asin(clamp(up.y, -1.0, 1.0)) * 0.31830987) * f32(LASTING_SNOW_DOWN - 1);
     let i = floor(x);
     let j = min(floor(y), f32(LASTING_SNOW_DOWN - 2));

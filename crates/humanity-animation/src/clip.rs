@@ -223,7 +223,7 @@ impl Clip {
             let on = (((f as f32 + 0.5) / all - phase) * moved.signum()).rem_euclid(1.0);
             for (i, foot) in feet.iter_mut().enumerate() {
                 let (from, to) = if moved > 0.0 { (before[i], after[i]) } else { (after[i], before[i]) };
-                *foot |= from <= 0.5 && to > 0.5 && on > 0.0 && on <= moved.abs();
+                *foot |= from <= 0.5 && to > 0.5 && on > 0.0 && on <= moved.abs() * 0.5;
             }
         }
         feet

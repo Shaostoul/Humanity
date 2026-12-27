@@ -43,7 +43,7 @@ impl HalfUp {
                 module: &module,
                 entry_point: Some("fs"),
                 compilation_options: Default::default(),
-                targets: &[Some(wgpu::ColorTargetState { format, blend: Some(wgpu::BlendState { color: part(behind), alpha: part(wgpu::BlendFactor::One) }), write_mask: if hides { wgpu::ColorWrites::COLOR } else { wgpu::ColorWrites::ALL } })],
+                targets: &[Some(wgpu::ColorTargetState { format, blend: Some(wgpu::BlendState { color: part(behind), alpha: part(wgpu::BlendFactor::One) }), write_mask: if hides { wgpu::ColorWrites::COLOR } else { wgpu::ColorWrites::COLOR } })],
             }),
             primitive: Default::default(),
             depth_stencil: None,

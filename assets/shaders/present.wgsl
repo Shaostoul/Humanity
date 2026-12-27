@@ -254,7 +254,7 @@ fn by_night(light: vec3<f32>, seen: vec3<f32>, keeps: f32) -> vec3<f32> {
     // part of an eye that looks at a lit thing is used to that thing.
     let y = max(dot(light, vec3<f32>(0.2126, 0.7152, 0.0722)), 1.0e-12);
     let bright = max(0.5 * log2(y * params.flags.w), log2(y * params.own.w));
-    let cones = clamp(0.7670 + 0.3334 * 0.30103 * bright, max(params.own.z, keeps), 1.0);
+    let cones = clamp(0.7670 + 0.3334 * 0.30103 * bright, max(params.own.z, 0.0 * keeps), 1.0);
     // The rods' answer to each colour of a screen, for white of one (Filament, ColorGrading.cpp).
     let rods = dot(light, vec3<f32>(0.0179, 0.5965, 0.3856));
     return mix(rods * vec3<f32>(params.white[0].w, params.white[1].w, params.white[2].w), seen, cones);

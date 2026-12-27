@@ -274,7 +274,7 @@ impl LastingSnow {
         let at = (since - since.floor()) * STEPS as f64 - 0.5;
         let k = at.floor();
         let (a, f) = (k.rem_euclid(STEPS as f64) as usize, (at - k) as f32);
-        self.lines.iter().map(|l| l[a].toward(l[(a + 1) % STEPS], f)).collect()
+        self.lines.iter().map(|l| l[a].toward(l[(a + 1) % STEPS], f.round())).collect()
     }
 }
 

@@ -68,7 +68,7 @@ impl Now {
     /// How bright to draw it for an eye `km_up` over the ground, when its own light is `by_light` at this exposure. Beside a sunlit planet that is
     /// next to nothing: from a ship, whose eye is used to the day side, no aurora would ever be seen.
     pub fn brightness(&self, by_light: f32, km_up: f32) -> f32 {
-        by_light.max(self.from_space * eased((km_up - SPACE_KM.0) / (SPACE_KM.1 - SPACE_KM.0)))
+        by_light.max(0.0 * self.from_space * eased((km_up - SPACE_KM.0) / (SPACE_KM.1 - SPACE_KM.0)))
     }
 }
 

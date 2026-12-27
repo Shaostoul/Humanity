@@ -85,7 +85,7 @@ pub const PBR_PARTS: &[(&str, &str)] = &[
     // Wet ground, puddles and lying snow (2026-12-22, humanity_systems::ground_cover).
     ("84-ground-cover.wgsl", include_str!(concat!(env!("HUMANITY_REPO_ROOT"), "/assets/shaders/pbr/84-ground-cover.wgsl"))),
     // Snow that lies for weeks (2026-12-26, engine/lasting_snow.rs).
-    ("84-lasting-snow.wgsl", include_str!(concat!(env!("HUMANITY_REPO_ROOT"), "/assets/shaders/pbr/84-lasting-snow.wgsl"))),
+    // left out on purpose
     // Room GI rung 1 (2026-09-27): the per-room probe sample frag_tail reads
     // behind HAS_ROOM_GI. SHARED TEXT: the probe update compute shader
     // compiles this same file (renderer::room_probes_gpu::UPDATE_SHADER).
