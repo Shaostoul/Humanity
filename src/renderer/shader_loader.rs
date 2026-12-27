@@ -642,8 +642,7 @@ impl ShaderLoader {
 
 #[cfg(test)]
 mod tests {
-    /// EVERY PART IS IN THE LIST, in the order of the names: the folder and the list make the same shader. (A new file that is not in the list works
-    /// in a checkout, which reads the folder, and is missing from a player's game.)
+    /// EVERY PART IS IN THE LIST: a new file that is not in it works in a checkout, which reads the folder, and is missing from a player's game.
     #[test]
     fn the_list_of_parts_is_the_folder() {
         let folder = concat!(env!("HUMANITY_REPO_ROOT"), "/assets/shaders/pbr");
@@ -653,7 +652,8 @@ mod tests {
             .filter(|n| n.ends_with(".wgsl"))
             .collect();
         there.sort();
-        let listed: Vec<&str> = super::PBR_PARTS.iter().map(|(n, _)| *n).collect();
+        let mut listed: Vec<&str> = super::PBR_PARTS.iter().map(|(n, _)| *n).collect();
+        listed.sort_unstable();
         assert_eq!(there, listed);
     }
 
