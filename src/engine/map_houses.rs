@@ -294,7 +294,13 @@ pub(crate) fn tick(
             let (tx, rx) = std::sync::mpsc::channel();
             let (def, hm, set) = (def.clone(), hm.clone(), set.clone());
             std::thread::spawn(move || {
-                let _ = tx.send(near(&def, &hm, &set, &style, id));
+                let start = std::time::Instant::now();
+                let made = near(&def, &hm, &set, &style, id);
+                // What it holds and what it took, for whoever measures.
+                let bytes: usize = made.1.meshes.values().map(|m| std::mem::size_of_val(&m.vertices[..]) + std::mem::size_of_val(&m.indices[..])).sum();
+                let (which, ms) = (ring_of(&id).which, start.elapsed().as_secs_f64() * 1000.0);
+                log::info!("[Houses] the {which:?} layer of {}/{}: {:.2} MB, {} street lamps, {ms:.0} ms", id.depth, id.path, bytes as f64 / 1e6, made.1.lamps.len());
+                let _ = tx.send(made);
             });
             h.coming = Some(Coming { id, from: rx });
         }
