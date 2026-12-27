@@ -25700,7 +25700,7 @@
     },
     "width_hint": "Qué tan ancha es la fuente, como parte del ancho de la imagen: 1 es todo el ancho.",
     "width_short": "An:",
-    "window_note": "Mientras estás en vivo, quienes miran ven LA VENTANA DE TU APP, con lo que tengas abierto. Así que presiona Transmitir aquí y luego pasa al juego y juega: eso es lo que se transmite. Quedarte en esta página significa transmitir esta página. PROGRAMA y VISTA PREVIA, abajo, son la zona para preparar escenas: prepara una escena en Vista previa y luego presiona Pasar a Programa para ponerla al aire.",
+    "window_note": "Quienes miran ven la ventana de tu app.",
     "x_hint": "A qué distancia del borde izquierdo de la imagen empieza la fuente: 0 es el borde izquierdo, 1 el derecho.",
     "y_hint": "A qué distancia del borde de arriba de la imagen empieza la fuente: 0 es arriba, 1 es abajo."
   },
