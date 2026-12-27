@@ -1,0 +1,10 @@
+{
+  "words": {
+    "name/Print {item}": "Imprimir {item}",
+    "list/Print to Order": "Imprimir por encargo",
+    "about/The metal printer melts beads with a laser and mills the part true. It makes a sound standard part from the part's own weight of metal. Anything longer than 40 cm comes out in pieces that lock together.": "La impresora de metal funde granalla con un láser y luego fresa la pieza a su medida exacta. Hace una pieza estándar en buen estado con el mismo peso de metal que tiene la pieza. Todo lo que mida más de 40 cm sale en partes que encajan entre sí.",
+    "about/The plastic printer melts pellets and lays them down in a thin bead. It makes a sound standard part from the part's own weight of plastic. Anything longer than 40 cm comes out in pieces that lock together.": "La impresora de plástico funde pellets y los deposita en un cordón fino. Hace una pieza estándar en buen estado con el mismo peso de plástico que tiene la pieza. Todo lo que mida más de 40 cm sale en partes que encajan entre sí.",
+    "about/The glass and ceramic printer lays down melted glass, or ceramic powder in a thin paste, and fires or cools the part slowly in its own oven. It makes a sound standard part from the part's own weight. Anything longer than 30 cm comes out in pieces that lock together.": "La impresora de vidrio y cerámica deposita vidrio fundido, o polvo cerámico en una pasta fina, y cuece o enfría la pieza despacio en su propio horno. Hace una pieza estándar en buen estado con el mismo peso que tiene la pieza. Todo lo que mida más de 30 cm sale en partes que encajan entre sí.",
+    "about/The dock printer builds whole vehicles at the ship's docks, out of the materials in your home's storage.": "La impresora del muelle construye vehículos enteros en los muelles de la nave, con los materiales que hay en el almacén de tu casa."
+  }
+}
