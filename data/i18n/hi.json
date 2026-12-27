@@ -1733,6 +1733,7 @@
     "theme": "थीम",
     "notifications": "नोटिफ़िकेशन",
     "privacy": "प्राइवेसी",
+    "language_correct": "अनुवाद सुधारें",
     "sections": {
       "account": "अकाउंट",
       "ai": "AI",
@@ -4868,6 +4869,11 @@
     "you": "{{level}}  · आप",
     "you_hint": "{{level}} (आप इसी मंज़िल पर हैं)"
   },
+  "library": {
+    "not_translated": "यह दस्तावेज़ अभी आपकी भाषा में नहीं है, इसलिए अंग्रेज़ी में दिखाया जा रहा है।",
+    "translated_by_ai": "इस दस्तावेज़ का अनुवाद AI ने किया है, और हिंदी जिनकी मातृभाषा है, ऐसे किसी व्यक्ति ने इसकी पूरी जाँच नहीं की है। जहाँ यह मूल अंग्रेज़ी से अलग हो, वहाँ अंग्रेज़ी ही मानी जाएगी।",
+    "translation_not_loaded": "यह दस्तावेज़ आपकी भाषा में भी है, लेकिन अनुवाद लोड नहीं हो सका, इसलिए यह अंग्रेज़ी में है। फिर कोशिश करने के लिए पेज रीलोड करें।"
+  },
   "unavailable": {
     "playground_button_hint": "यहाँ इस्तेमाल नहीं हो सकता। वजह और इसकी जगह क्या काम करता है, यह पढ़ने के लिए इस पर पॉइंटर ले जाएँ, टैप करें या कीबोर्ड से इस तक पहुँचें।",
     "playground_title": "धुँधला बटन, जो वजह बताता है",
@@ -7978,6 +7984,7 @@
       "theme": "af7cdc",
       "notifications": "1d1937",
       "privacy": "fa870c",
+      "language_correct": "4bb12b",
       "sections": {
         "account": "f8a2a5",
         "ai": "d5137c",
@@ -11112,6 +11119,11 @@
       "whole_hint": "6350a6",
       "you": "3d14d0",
       "you_hint": "bb5280"
+    },
+    "library": {
+      "not_translated": "d78579",
+      "translated_by_ai": "0e645e",
+      "translation_not_loaded": "362854"
     },
     "unavailable": {
       "playground_button_hint": "53a641",
