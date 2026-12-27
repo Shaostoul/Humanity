@@ -47,6 +47,8 @@ pub struct LastDataReload {
     pub at: u64,
     /// The files that had changed since the game read them.
     pub changed: Vec<String>,
+    /// The changed files that are no lists of the game's: read by whatever uses them.
+    pub others: Vec<String>,
     /// Each changed file that did not read, and why (empty when it was read).
     pub problems: Vec<(String, String)>,
     /// The data was read again and swapped in.
@@ -78,7 +80,11 @@ pub(super) fn draw(ui: &mut egui::Ui, theme: &Theme, state: &mut GuiState, hint:
             None if last.swapped => {
                 small(ui, theme, &tf("data_reload.last_swapped", &[("when", &when), ("files", &last.changed.join(t("common.list_separator")))]), theme.success());
             }
-            None => small(ui, theme, &tf("data_reload.last_unchanged", &[("when", &when)]), theme.text_muted()),
+            None if last.others.is_empty() => small(ui, theme, &tf("data_reload.last_unchanged", &[("when", &when)]), theme.text_muted()),
+            None => {}
+        }
+        if !last.others.is_empty() {
+            small(ui, theme, &tf("data_reload.last_others", &[("when", &when), ("files", &last.others.join(t("common.list_separator")))]), theme.text_secondary());
         }
     }
     ui.add_space(theme.spacing_xs);

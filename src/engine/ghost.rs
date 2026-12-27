@@ -19,7 +19,7 @@ use super::state::EngineState;
 use crate::renderer::ghost_pass::{Arm, Dot, Ghost, Skin};
 
 /// The camera is in its head from this near, metres.
-const IN_ITS_HEAD_M: f32 = 0.1;
+pub(crate) const IN_ITS_HEAD_M: f32 = 0.1;
 /// From inside, the whole of it has gone by the first distance and is all there from the second, metres.
 const LEAVES_THE_HEAD_M: (f32, f32) = (0.1, 0.9);
 /// No part of a body moves faster against its eyes, metres a second: what reads faster is a pose that jumped.
@@ -47,6 +47,8 @@ pub struct Told {
     pub color: Option<[f32; 3]>,
     /// How much of it is there, 0 to 1.
     pub there: f32,
+    /// Lights that belong to it, from its eyes, in its own colour: the thread to its body (engine/astral_thread.rs).
+    pub thread: Vec<Dot>,
 }
 
 /// Where the ghost is this frame, for whatever else belongs to it. Places are from its eyes, in the world's directions.
@@ -55,6 +57,7 @@ pub struct Seen {
     pub eyes_from_camera: Vec3,
     /// The middle between its ankles.
     pub feet: Vec3,
+    pub up: Vec3,
     pub way: Vec3,
     pub pace: f32,
     pub there: f32,
@@ -109,7 +112,7 @@ struct Tried {
 /// The ghost, and what flies round it.
 #[derive(Default)]
 pub struct Ghosts {
-    /// Said anew each frame by whoever flies one; taken when it is drawn.
+    /// Said anew each frame by whoever flies one (engine/astral.rs); taken when it is drawn.
     pub told: Option<Told>,
     /// Where it is this frame.
     pub seen: Option<Seen>,
@@ -194,6 +197,7 @@ pub(crate) fn begin(state: &mut EngineState, dt: f32) {
             sleeper: None,
             color: None,
             there: 1.0,
+            thread: Vec::new(),
         }
     });
     g.now = g.told.take().or(tried).filter(|t| t.there > 0.0 && t.ahead.length_squared() > 1e-6);
@@ -376,8 +380,13 @@ fn step(g: &mut Ghosts, def: &GhostDef, dt: f32) {
         let lit = f.bright * (old / 0.12).min(1.0) * (1.0 - old).powf(1.3) * told.there.clamp(0.0, 1.0);
         Dot { at: (told.from_camera + f.at).to_array(), wide: f.wide, color: f.color.map(|c| c * lit) }
     };
-    let sparks = g.sparks.iter().map(dot).collect();
-    g.seen = Some(Seen { eyes_from_camera: told.from_camera, feet: stood.turn * stood.feet, way, pace, there });
+    let thread = told.thread.iter().map(|d| Dot {
+        at: (told.from_camera + Vec3::from(d.at)).to_array(),
+        wide: d.wide,
+        color: std::array::from_fn(|k| d.color[k] * color[k] * told.there.clamp(0.0, 1.0)),
+    });
+    let sparks = g.sparks.iter().map(dot).chain(thread).collect();
+    g.seen = Some(Seen { eyes_from_camera: told.from_camera, feet: stood.turn * stood.feet, up: told.up.normalize_or(Vec3::Y), way, pace, there });
     g.drawn.push(Ghost {
         model: Mat4::from_translation(told.from_camera) * Stood::from_eyes(stood.turn, stood.scale, stood.eyes),
         pieces: stood.pieces,

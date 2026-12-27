@@ -32,7 +32,7 @@ use glam::{Mat4, Quat, Vec3};
 use humanity_animation::library::Fallback;
 use humanity_animation::{pose, tiers, Animator, CharacterLibrary, DrawTier, FootMode, MotionTracker, Pose, Tint};
 
-use crate::engine::feet_ground::{PersonGround, PlanetGround, WorldGround};
+use crate::engine::feet_ground::{ground_went, GroundPlace, PersonGround, PlanetGround, WorldGround};
 use crate::engine::state::EngineState;
 use crate::renderer::mesh_pool::Step;
 use crate::renderer::RenderObject;
@@ -605,6 +605,8 @@ pub(crate) struct AnimationRuntime {
     eyes: super::eyes::Eyes,
     frame: u64,
     clock: f32,
+    /// Where the planet's ground was a frame ago (`feet_ground::ground_went`).
+    ground_place: Option<GroundPlace>,
     /// The A/B switch (showcase `figures`): false draws the old box figures, for a same-boot
     /// comparison with the bodies (rung 0's baseline).
     pub(crate) bodies_on: bool,
@@ -699,6 +701,7 @@ impl Default for AnimationRuntime {
             eyes: Default::default(),
             frame: 0,
             clock: 0.0,
+            ground_place: None,
             bodies_on: true,
             fallback_only: false,
             crew_hidden: false,
@@ -992,6 +995,14 @@ pub(crate) fn facing_about(up: Vec3, forward: Vec3) -> f32 {
 pub(crate) fn body_rotation(up: Vec3, facing: f32) -> Quat {
     let base = if (up - Vec3::Y).length_squared() < 1e-10 || up == Vec3::ZERO { Quat::IDENTITY } else { Quat::from_rotation_arc(Vec3::Y, up) };
     base * Quat::from_rotation_y(facing)
+}
+
+/// What a body does by itself, read from where its feet are now (`motion` has the frame before): `took` is how far what it stands on went
+/// meanwhile. The reading is made upright, whatever way up is where it stands.
+fn own_motion(motion: &mut MotionTracker, p: &Person, took: Vec3, dt: f32, graph: &humanity_animation::Graph) -> humanity_animation::LocomotionInput {
+    let upright = body_rotation(p.up, 0.0).inverse();
+    motion.carried(upright * took);
+    motion.observe(upright * p.feet, p.facing, dt, graph.smoothing_s, graph.teleport_mps)
 }
 
 /// The facing angle of a transform's rotation that is a pure turn about +Y.
@@ -1703,19 +1714,20 @@ fn person_mesh(
     inputs: &humanity_animation::PersonInputs,
     key: u64,
 ) -> humanity_animation::PersonMesh {
-    use crate::renderer::soft_edges::{pack_normal, pack_two};
+    use crate::renderer::soft_edges::pack_two;
+    use humanity_core::vertex::pack_direction;
     let mut mesh = humanity_animation::look::build_person(body, base, look, humanoid, inputs, key);
     for (k, told) in humanity_animation::hair_light::of(&mesh, look) {
         for (v, t) in mesh.model.primitives[k].vertices.iter_mut().zip(told) {
             let n = Vec3::from(v.normal).try_normalize().unwrap_or(Vec3::Y);
-            v.normal = [pack_normal(n), pack_two(t[0] + 2.0, t[1] + 2.0), pack_two(t[2] + 2.0, t[3] + 2.0)];
+            v.normal = [pack_direction(n), pack_two(t[0] + 2.0, t[1] + 2.0), pack_two(t[2] + 2.0, t[3] + 2.0)];
         }
     }
     // The scalp's points are told how far inside the hairline they lie, in tenths of a metre, in the first of the four.
     if let Some((k, deep)) = &mesh.hairline {
         for (v, d) in mesh.model.primitives[*k].vertices.iter_mut().zip(deep) {
             let n = Vec3::from(v.normal).try_normalize().unwrap_or(Vec3::Y);
-            v.normal = [pack_normal(n), pack_two(2.0 + (d * 10.0).clamp(0.0, 1.5), 2.0), pack_two(2.0, 2.0)];
+            v.normal = [pack_direction(n), pack_two(2.0 + (d * 10.0).clamp(0.0, 1.5), 2.0), pack_two(2.0, 2.0)];
         }
     }
     mesh
@@ -1951,7 +1963,9 @@ fn gather(state: &EngineState, showroom: bool) -> Vec<Person> {
         let ahead = Vec3::new(p.facing.sin(), 0.0, p.facing.cos());
         let look = (to_me.length() < CREW_LOOK_M && to_me.normalize_or_zero().dot(ahead) > 0.2).then_some(my_head);
         let wearer = if p.at_work { "crew" } else { "other" };
-        out.push(Person { key, feet: p.feet, facing: p.facing, height: 1.0, shape: no_look(key), wearer, body: None, skin: None, hair: None, eyes: None, iris: None, outfit: None, up: Vec3::Y, crouch: false, airborne: false, detail: Default::default(), dress: Default::default(), act: None, look, first_person: false, mirror_only: false, held: [None, None], second_hand: None });
+        let doing = lib.as_deref().and_then(|l| state.town_life.act_in(l, p, l.body_for(None, wearer, stagger(key))));
+        let (act, feet, facing) = doing.map_or((None, p.feet, p.facing), |(a, feet, facing)| (Some(a), feet, facing));
+        out.push(Person { key, feet, facing, height: 1.0, shape: no_look(key), wearer, body: None, skin: None, hair: None, eyes: None, iris: None, outfit: None, up: Vec3::Y, crouch: false, airborne: false, detail: Default::default(), dress: Default::default(), act, look, first_person: false, mirror_only: false, held: [None, None], second_hand: None });
     }
     // Crew playing the attackers in a drill, in bright tops (`raider` in characters.ron).
     for (e, t, _) in world.query::<(hecs::Entity, &humanity_core::ecs::components::Transform, &humanity_systems::ai::Raider)>().iter() {
@@ -2520,7 +2534,7 @@ pub(crate) fn draw_people(
     };
     // A body in a tram is moved by the tram: only what it moves in the car is its own walking.
     let rides = crate::engine::trams::Rides::of(state);
-    let planet_body = if need_ground && !showroom && !state.aboard_station && state.surface_walk_band { state.frame_lock_body.clone() } else { None };
+    let planet_body = if !showroom && !state.aboard_station && state.surface_walk_band { state.frame_lock_body.clone() } else { None };
     let planet_rot = planet_body.as_ref().map(|_| crate::engine::planet_build::body_render_rot(state.station_ride, state.station_world_rot, crate::engine::planet_build::frame_body_rot(state)));
     let earth = planet_body.as_deref() == Some("earth");
     let planet_parts = planet_body.as_deref().and_then(|b| Some((state.planet_defs.get(b)?, state.planet_chunk_states.get(b)?, state.planet_heightmaps.get(b))));
@@ -2560,6 +2574,10 @@ pub(crate) fn draw_people(
     // Off the ship (on a planet) the player's own body stands in render space (`render_space`), and so it does
     // while they fly across the ring, where the eye's numbers are not the floor's (humanity_ship::home_frame).
     let me_in_render_space = !showroom && (!state.aboard_station || state.eye_plate.aloft);
+    // How far the planet's ground went under them since the last frame.
+    let place = planet_body.clone().zip(planet_rot).map(|(body, rot)| GroundPlace { body, anchor: state.frame_lock_anchor, camera: state.camera.position, rot });
+    let went = ground_went(state.animation.ground_place.as_ref(), place.as_ref());
+    state.animation.ground_place = place;
     // A cosmetic's garment (cosmetics.csv's `model`): None for an id the catalog does not know.
     let data_dir = state.data_dir.clone();
     let cosmetics = &state.cosmetics;
@@ -2978,8 +2996,9 @@ pub(crate) fn draw_people(
         // The shape targets the GPU adds: none for an own mesh (its shape is in its vertices).
         let gpu_weights: &[(usize, f32)] = if mine.is_some() { &[] } else { &weights };
         *air_s = if p.airborne { *air_s + dt } else { 0.0 };
-        motion.carried(rides.took(p.feet));
-        let input = motion.observe(p.feet, p.facing, dt, lib.graph.smoothing_s, lib.graph.teleport_mps);
+        let went = if me_in_render_space && matches!(p.key, FigureKey::Me | FigureKey::Posed(_)) { went } else { Vec3::ZERO };
+        let input = own_motion(motion, p, rides.took(p.feet) + went, dt, &lib.graph);
+        feet.carried(went);
         // The graph and its stride warping read speed in the body's own size: a body scaled or
         // reshaped longer in the leg covers more ground a stride, so its clips (whose speeds are for
         // the unshaped body) play slower for the same speed and the feet keep still. Crouching and
@@ -3142,7 +3161,9 @@ pub(crate) fn draw_people(
             FootMode::Off => {}
         }
         report.ground_queries += feet_report.queries;
-        for (f, foot) in feet_report.feet.iter().enumerate().filter(|(_, foot)| foot.landed) {
+        // Every step by the stride, while they go by one; else a foot that came to rest.
+        let strides = animator.steps().filter(|_| act_contacts.is_none() && !p.airborne && mode == FootMode::Full);
+        for (f, foot) in feet_report.feet.iter().enumerate().filter(|(f, foot)| strides.map_or(foot.landed, |s| s[*f] && foot.ground.is_some())) {
             // On the ground under the foot; on a floor someone built over it, on that floor.
             let ground = |at| humanity_animation::Ground::ground(&person_ground, at);
             let over = ground(p.feet).map_or(0.0, |g| (p.feet - g.point).dot(p.up));
@@ -3210,9 +3231,12 @@ pub(crate) fn draw_people(
                 if p.look.is_some() {
                     face_now.gaze = face_now.gaze.map(|g| g * 0.3);
                 }
-                // Asleep.
+                // Asleep; or out of their body, which waits with its eyes shut.
                 if act_kind == Some(humanity_animation::AnchorKind::Lie) {
                     face_now.shut = face_now.shut.max(engage_w);
+                }
+                if p.key == FigureKey::Me && state.astral.is_some() {
+                    face_now.shut = 1.0;
                 }
             }
             face_now.gaze = humanity_animation::face::turn_eyes(h, skel, &mut rt.pose, &mut rt.model, face_now.gaze);
@@ -3257,6 +3281,9 @@ pub(crate) fn draw_people(
         }
         // Where their head is, and its hair where it is drawn hair by hair.
         let head_at = hand_rig.and_then(|h| h.head).map(|j| world.transform_point3(rt.model[j].w_axis.truncate()));
+        if let Some((far, at)) = head_at.and_then(|at| Some((hair_eye.how_far(at, p.first_person)?, at))) {
+            renderer.local_shadows.heads.near.push((far, at));
+        }
         let strands = mine.map_or(&[][..], |o| &o.mesh.strands[..]);
         let hair_seen = |s: &humanity_animation::strands::Strands, in_mirror: bool| single.zip(head_at).and_then(|(def, at)| hair_eye.sees(def, at, s.wide_m, in_mirror));
         // TRUE FIRST PERSON (rung 2b): the eye rides the drawn head (its eyes' midpoint), low-passed, and
@@ -3743,6 +3770,7 @@ pub(crate) fn draw_people(
     crate::engine::photo_people::draw_things(state, &posing, list, transparent);
     state.ghost.stood = ghost_stood;
     crate::engine::ghost::finish(state, dt);
+    crate::engine::ghost_smoke::follow(state);
     true
 }
 

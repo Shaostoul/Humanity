@@ -67,19 +67,25 @@ pub const PBR_PARTS: &[(&str, &str)] = &[
     ("10-lighting-patterns.wgsl", include_str!(concat!(env!("HUMANITY_REPO_ROOT"), "/assets/shaders/pbr/10-lighting-patterns.wgsl"))),
     ("20-surface-detail.wgsl", include_str!(concat!(env!("HUMANITY_REPO_ROOT"), "/assets/shaders/pbr/20-surface-detail.wgsl"))),
     ("30-atmosphere.wgsl", include_str!(concat!(env!("HUMANITY_REPO_ROOT"), "/assets/shaders/pbr/30-atmosphere.wgsl"))),
+    // The aurora's curtains (2026-12-26, renderer/aurora.rs), which only the emission pass draws.
+    ("31-aurora.wgsl", include_str!(concat!(env!("HUMANITY_REPO_ROOT"), "/assets/shaders/pbr/31-aurora.wgsl"))),
     ("40-clouds.wgsl", include_str!(concat!(env!("HUMANITY_REPO_ROOT"), "/assets/shaders/pbr/40-clouds.wgsl"))),
     (
         "41-cloud-bodies.wgsl",
         include_str!(concat!(env!("HUMANITY_REPO_ROOT"), "/assets/shaders/pbr/41-cloud-bodies.wgsl")),
     ),
+    ("42-cloud-far.wgsl", include_str!(concat!(env!("HUMANITY_REPO_ROOT"), "/assets/shaders/pbr/42-cloud-far.wgsl"))),
     ("45-cloud-temporal.wgsl", include_str!(concat!(env!("HUMANITY_REPO_ROOT"), "/assets/shaders/pbr/45-cloud-temporal.wgsl"))),
     ("50-brdf.wgsl", include_str!(concat!(env!("HUMANITY_REPO_ROOT"), "/assets/shaders/pbr/50-brdf.wgsl"))),
     ("80-fragment-shared.wgsl", include_str!(concat!(env!("HUMANITY_REPO_ROOT"), "/assets/shaders/pbr/80-fragment-shared.wgsl"))),
     // How much of the sky a place on a planet sees (2026-12-22, renderer::open_sky).
+    ("81-leaves.wgsl", include_str!(concat!(env!("HUMANITY_REPO_ROOT"), "/assets/shaders/pbr/81-leaves.wgsl"))),
     ("82-from-above.wgsl", include_str!(concat!(env!("HUMANITY_REPO_ROOT"), "/assets/shaders/pbr/82-from-above.wgsl"))),
     ("83-open-sky.wgsl", include_str!(concat!(env!("HUMANITY_REPO_ROOT"), "/assets/shaders/pbr/83-open-sky.wgsl"))),
     // Wet ground, puddles and lying snow (2026-12-22, humanity_systems::ground_cover).
     ("84-ground-cover.wgsl", include_str!(concat!(env!("HUMANITY_REPO_ROOT"), "/assets/shaders/pbr/84-ground-cover.wgsl"))),
+    // Snow that lies for weeks (2026-12-26, engine/lasting_snow.rs).
+    ("84-lasting-snow.wgsl", include_str!(concat!(env!("HUMANITY_REPO_ROOT"), "/assets/shaders/pbr/84-lasting-snow.wgsl"))),
     // Room GI rung 1 (2026-09-27): the per-room probe sample frag_tail reads
     // behind HAS_ROOM_GI. SHARED TEXT: the probe update compute shader
     // compiles this same file (renderer::room_probes_gpu::UPDATE_SHADER).
@@ -88,12 +94,22 @@ pub const PBR_PARTS: &[(&str, &str)] = &[
     ("86-shiny.wgsl", include_str!(concat!(env!("HUMANITY_REPO_ROOT"), "/assets/shaders/pbr/86-shiny.wgsl"))),
     // The streets' lamps on a ring of the world ship (2026-12-23): which stand near a spot, and their light.
     ("87-street-lamps.wgsl", include_str!(concat!(env!("HUMANITY_REPO_ROOT"), "/assets/shaders/pbr/87-street-lamps.wgsl"))),
+    // Pictures that lie on a surface, chalk so far (2026-12-24, renderer/surface_art.rs).
+    ("87-art.wgsl", include_str!(concat!(env!("HUMANITY_REPO_ROOT"), "/assets/shaders/pbr/87-art.wgsl"))),
     // Stains, scorches and prints on whatever lies under them (2026-12-23, renderer/surface_marks.rs).
     ("87-marks.wgsl", include_str!(concat!(env!("HUMANITY_REPO_ROOT"), "/assets/shaders/pbr/87-marks.wgsl"))),
+    // The roads' lines and reflectors, glowing stones in the sidewalks, and the lines that show the way (2026-12-24,
+    // engine/path_stones.rs and way_lines.rs).
+    ("87-road-paint.wgsl", include_str!(concat!(env!("HUMANITY_REPO_ROOT"), "/assets/shaders/pbr/87-road-paint.wgsl"))),
+    ("87-path-stones.wgsl", include_str!(concat!(env!("HUMANITY_REPO_ROOT"), "/assets/shaders/pbr/87-path-stones.wgsl"))),
+    ("87-path-art.wgsl", include_str!(concat!(env!("HUMANITY_REPO_ROOT"), "/assets/shaders/pbr/87-path-art.wgsl"))),
+    ("87-way-lines.wgsl", include_str!(concat!(env!("HUMANITY_REPO_ROOT"), "/assets/shaders/pbr/87-way-lines.wgsl"))),
     // Skin, cloth, clear coats and eyes (2026-12-23, renderer/surface_finishes.rs).
     ("88-surface-finishes.wgsl", include_str!(concat!(env!("HUMANITY_REPO_ROOT"), "/assets/shaders/pbr/88-surface-finishes.wgsl"))),
     // Skin's pores, fine lines and lip creases, from close (2026-12-25).
     ("88-skin-relief.wgsl", include_str!(concat!(env!("HUMANITY_REPO_ROOT"), "/assets/shaders/pbr/88-skin-relief.wgsl"))),
+    // Leaves and petals that glow after dark (2026-12-26, engine/leaf_lights.rs).
+    ("88-leaf-light.wgsl", include_str!(concat!(env!("HUMANITY_REPO_ROOT"), "/assets/shaders/pbr/88-leaf-light.wgsl"))),
     // Stones, bark, bricks and boards that stand out of their surface (2026-12-23, renderer/surface_relief.rs).
     ("89-surface-relief.wgsl", include_str!(concat!(env!("HUMANITY_REPO_ROOT"), "/assets/shaders/pbr/89-surface-relief.wgsl"))),
     ("90-fragment-main.wgsl", include_str!(concat!(env!("HUMANITY_REPO_ROOT"), "/assets/shaders/pbr/90-fragment-main.wgsl"))),
@@ -379,7 +395,7 @@ fn check_switches_filled_in(module: &wgpu::naga::Module, info: &wgpu::naga::vali
     use wgpu::naga::back::{pipeline_constants::process_overrides, PipelineConstants};
     // Only those it has: naga takes a switch the module does not know for a mistake.
     let has = |name: &str| module.overrides.iter().any(|(_, o)| o.name.as_deref() == Some(name));
-    let off = super::pipeline::ALL_SWITCHES.iter().filter(|name| has(name)).map(|name| ((*name).to_owned(), 0.0)).collect();
+    let off = super::pipeline::every_switch().filter(|name| has(name)).map(|name| (name.to_owned(), 0.0)).collect();
     for (how, constants) in [("on", PipelineConstants::default()), ("off", off)] {
         for e in module.entry_points.iter().filter(|e| !known.contains(&e.name)) {
             process_overrides(module, info, Some((e.stage, e.name.as_str())), &constants)
@@ -416,11 +432,11 @@ fn check_permutation_switches(module: &wgpu::naga::Module) -> Result<(), String>
     // Every switch, the shell trio AND the feature switches (room GI's
     // HAS_ROOM_GI, 2026-09-27): a stale tree without HAS_ROOM_GI would hand
     // the terrain pass the room lookup, silently, exactly as the shells did.
-    for name in super::pipeline::ALL_SWITCHES {
+    for name in super::pipeline::every_switch() {
         let Some((_, switch)) = module
             .overrides
             .iter()
-            .find(|(_, o)| o.name.as_deref() == Some(*name))
+            .find(|(_, o)| o.name.as_deref() == Some(name))
         else {
             return Err(format!(
                 "permutation switch missing: the module declares no `override {name}: bool = true;` \
@@ -626,6 +642,21 @@ impl ShaderLoader {
 
 #[cfg(test)]
 mod tests {
+    /// EVERY PART IS IN THE LIST: a new file that is not in it works in a checkout, which reads the folder, and is missing from a player's game.
+    #[test]
+    fn the_list_of_parts_is_the_folder() {
+        let folder = concat!(env!("HUMANITY_REPO_ROOT"), "/assets/shaders/pbr");
+        let mut there: Vec<String> = std::fs::read_dir(folder)
+            .expect("the folder is there")
+            .map(|e| e.expect("it reads").file_name().to_string_lossy().into_owned())
+            .filter(|n| n.ends_with(".wgsl"))
+            .collect();
+        there.sort();
+        let mut listed: Vec<&str> = super::PBR_PARTS.iter().map(|(n, _)| *n).collect();
+        listed.sort_unstable();
+        assert_eq!(there, listed);
+    }
+
     /// Parse + validate the embedded PBR shader headlessly (naga front-end,
     /// no GPU). Without this, a WGSL syntax/type error only surfaces at the
     /// first app launch, taking every material down with it. Added v0.763
@@ -851,8 +882,7 @@ mod tests {
 #[cfg(test)]
 mod test_support {
     pub fn switch_declarations() -> String {
-        super::super::pipeline::ALL_SWITCHES
-            .iter()
+        super::super::pipeline::every_switch()
             .map(|name| format!("override {name}: bool = true;\n"))
             .collect()
     }

@@ -151,7 +151,7 @@ fn the_picture_dims_at_a_death_and_bursts_on_waking() {
 
 /// Whether it has a surface, a beam or a trail to draw now.
 fn drawn(player: &EffectPlayer, still: bool) -> bool {
-    !player.pieces(still, &Frames::default(), Vec3::ZERO, None).is_empty()
+    !player.pieces(still, &Frames::default(), Vec3::ZERO, None).is_empty() || !player.waters(still, &Frames::default()).is_empty()
 }
 
 const FRAME: f32 = 1.0 / 60.0;
@@ -267,7 +267,7 @@ fn flashes((mut player, mut ps): (EffectPlayer, ParticleSystem), names: &[&str],
                 player.scale(id, Scale { light, ..Default::default() });
             }
         }
-        player.keep_lamps(still, &Frames::default(), Vec3::new(0.0, 1.7, 3.0), lamps);
+        player.keep_lamps(still, &Frames::default(), &[Vec3::new(0.0, 1.7, 3.0)], lamps);
         player.step(1.0 / fps, still, &mut ps, &mut |ask| {
             let yes = guard.answer(now, ask);
             asked += usize::from(yes.is_some() && matches!(ask, Ask::New { .. }));
@@ -588,6 +588,7 @@ fn no_line_of_a_file_makes_what_is_drawn_strobe() {
         format!("Light({lamp}, power: 6.0, strength: [{low}])"),
         format!("Surface(for_s: 10.0, strength: [{all}])"),
         format!("Surface(for_s: 10.0, gone: [{all}])"),
+        format!("Surface(for_s: 10.0, filled: [{all}])"),
         format!("Surface(for_s: 10.0, grow: [{all}])"),
         format!("Surface(for_s: 10.0, light: 100.0, strength: [{bit}])"),
         format!("Surface(for_s: 10.0, light: 0.1, edge: 1000.0, strength: [{bit}])"),
@@ -864,6 +865,93 @@ fn a_trail_is_where_its_head_has_been() {
     assert!(player.pieces(false, &Frames { ground: Some((Quat::IDENTITY, Vec3::ZERO)), ..Default::default() }, Vec3::ZERO, None).strip_corners().is_empty());
 }
 
+/// Where the puffs of the first layer's smoke are, by how far they are from its point; and how many there are.
+fn puffs(player: &EffectPlayer) -> (f32, usize) {
+    let all = player.pieces(false, &Frames::default(), Vec3::ZERO, None).smokes.first().map_or(Vec::new(), |s| s.trail.puffs(&s.look));
+    (all.iter().map(|p| Vec3::from(p.at).length()).sum::<f32>() / all.len().max(1) as f32, all.len())
+}
+
+/// A SMOKE STREAMS BACK FROM WHAT FLIES, and ends a puff at a time: nothing thick is gone from one picture to the next.
+/// Seen red (2026-12-26), with the smoke let go when its effect ends: "84 puffs went at once, and 0 are left".
+#[test]
+fn a_smoke_trails_what_flies_and_dies_a_puff_at_a_time() {
+    let (mut player, mut ps) = one_file("(still: AsItIs, layers: [Smoke(lasts_s: 2.0)])");
+    let at = |x: f32| Place::home(Vec3::X * x);
+    let id = player.play("x", at(0.0)).unwrap();
+    for i in 0..180 {
+        player.move_to(id, at(i as f32 * 8.0 * FRAME));
+        player.step(FRAME, false, &mut ps, &mut yes);
+    }
+    let pieces = player.pieces(false, &Frames::default(), Vec3::ZERO, None);
+    assert_eq!(pieces.smokes.len(), 2, "its body's and its wisps");
+    let s = &pieces.smokes[0];
+    assert!((s.at - Vec3::new(179.0 * 8.0 * FRAME, 1.25, 0.0)).length() < 1.0e-3, "it hangs on the chest: {}", s.at);
+    assert!(s.flight.pace > 0.95 && s.trail.middle().x < -1.5, "at {} of full pace its middle is at {}", s.flight.pace, s.trail.middle());
+    player.end(id);
+    let mut last = puffs(&player).1;
+    let mut most = 0;
+    for _ in 0..60 * 4 {
+        player.step(FRAME, false, &mut ps, &mut yes);
+        let now = puffs(&player).1;
+        most = most.max(last.saturating_sub(now));
+        last = now;
+    }
+    assert!(most <= 6 && last == 0 && !player.is_playing(id), "{most} puffs went at once, and {last} are left");
+}
+
+/// A WAVE OF ONE EFFECT PUSHES THE SMOKE OF ANOTHER, wherever each is played, as long as that has a place in the scene; and there is none with
+/// Reduce motion on.
+/// Seen red (2026-12-26), with a push of nothing: "pushed, the puffs are 1.0789976 m away; left alone, 1.0481024".
+#[test]
+fn a_wave_pushes_every_smoke_in_its_place() {
+    let after = |still: bool, space: Space| {
+        let (mut player, mut ps) = one_file("(still: AsItIs, layers: [Smoke(lasts_s: 2.6)])");
+        let wave = Effect::parse("(lasts_s: 3.0, still: AsItIs, layers: [Wave(for_s: 2.0, from: (0.0, 1.0, 0.0))])", &|_| true, &|_| true).unwrap();
+        player.live.insert("w".into(), wave);
+        // The home is turned and far off in the scene, and there is no ground: a wave there reaches nothing.
+        let (turn, off) = (Quat::from_rotation_z(1.1) * Quat::from_rotation_y(0.4), Vec3::new(700.0, -20.0, 90.0));
+        let home = Frames::flat((turn, off));
+        player.play("x", Place::home(Vec3::ZERO)).unwrap();
+        (0..180).for_each(|_| _ = player.step(FRAME, still, &mut ps, &mut yes));
+        let there = if space == Space::Render { Place::render(off, turn * Vec3::Y) } else { Place { space, ..Place::home(Vec3::ZERO) } };
+        player.play("w", there).unwrap();
+        for _ in 0..40 {
+            player.keep_lamps(still, &home, &[Vec3::ZERO], 8);
+            player.step(FRAME, still, &mut ps, &mut yes);
+        }
+        (puffs(&player).0, player.waves().len())
+    };
+    let (pushed, left) = (after(false, Space::Home), after(false, Space::Ground));
+    let from_the_scene = after(false, Space::Render).0;
+    assert!((from_the_scene - pushed.0).abs() < 0.05, "the same wave in the scene's own metres: {from_the_scene} m, not {}", pushed.0);
+    let still = after(true, Space::Home);
+    assert!(pushed.1 == 1 && pushed.0 > left.0 + 0.4, "pushed, the puffs are {} m away; left alone, {}", pushed.0, left.0);
+    assert!(still.1 == 0 && (still.0 - left.0).abs() < 0.3, "with Reduce motion on there are {} waves and the puffs are {} m away", still.1, still.0);
+}
+
+/// WHAT IS SEEN THROUGH A DOT of the picture is the same for the smoke, in its own turned and smaller metres, as for the camera.
+/// Seen red (2026-12-26), with its rays left unturned: "0, 0 is drawn at -0.6151931, 0.27847612".
+#[test]
+fn a_smoke_sees_the_eye_from_its_own_place() {
+    let mut camera = crate::renderer::Camera::new();
+    (camera.position, camera.yaw, camera.pitch) = (Vec3::new(3.0, 2.0, 7.0), 0.6, -0.2);
+    let (at, turn) = (Vec3::new(1.0, 0.5, 2.0), Quat::from_rotation_y(0.8) * Quat::from_rotation_x(0.3));
+    let flight = Flight { way: Vec3::X, pace: 0.0, up: Vec3::Y, feet: Vec3::NEG_Y };
+    let s = Smoke { trail: Default::default(), look: Default::default(), flight, wave: None, at, turn, size: 0.5, away: 0.0 };
+    let lamp = RoomLight::lamp(Vec3::new(1.0, 3.0, 2.0), [1.0; 3], 800.0, 12.0);
+    let seen = s.seen(&camera, (1280, 720), ([0.0, 1.0, 0.0], [1.0; 3], 1.0), Vec3::ZERO, &[lamp]).unwrap();
+    for (x, y) in [(0.0, 0.0), (0.8, -0.5), (-0.4, 0.9)] {
+        // A point 5 m down that ray, by the smoke's own numbers: the camera draws it in that dot.
+        let own = seen.eye + (seen.ahead + seen.right * x + seen.up * y) * 10.0;
+        let dot = camera.view_projection_matrix().project_point3(at + turn * own * 0.5);
+        assert!((dot.x - x).abs() < 1.0e-3 && (dot.y - y).abs() < 1.0e-3, "{x}, {y} is drawn at {}, {}", dot.x, dot.y);
+        let (a, b) = (seen.view_proj.project_point3(own), dot);
+        assert!(a.distance(b) < 1.0e-3, "{a} is not {b}");
+    }
+    // The lamp stands 2.5 m over it: five of its own metres.
+    assert!((seen.lamp_at.length() - 5.0).abs() < 1.0e-3 && seen.lamp.x > 0.0, "the lamp is at {}", seen.lamp_at);
+}
+
 /// A FILE WITH NO STILL VERSION DOES NOT LOAD, nor one that names particles or a sound there are none
 /// of, nor one with a wild number; a good file that is then spoiled stays as it was, and the others
 /// are not disturbed.
@@ -982,7 +1070,7 @@ fn a_lamp_that_made_room_for_a_flash_asks_before_it_comes_back() {
     }
     let mut run = |player: &mut EffectPlayer, seconds: f32, yes: bool| {
         for _ in 0..(seconds / FRAME) as usize {
-            player.keep_lamps(false, &Frames::default(), Vec3::new(3.5, 1.7, 3.0), 8);
+            player.keep_lamps(false, &Frames::default(), &[Vec3::new(3.5, 1.7, 3.0)], 8);
             player.step(FRAME, false, &mut ps, &mut |_| yes.then_some(1));
         }
         let on = player.lights(false, &Frames::default());
@@ -995,6 +1083,27 @@ fn a_lamp_that_made_room_for_a_flash_asks_before_it_comes_back() {
     let after = run(&mut player, 3.0, false);
     assert!(after < 8, "{after} burn, and nobody was asked");
     assert_eq!(run(&mut player, 1.0, true), 8, "all are back once they may be");
+}
+
+/// A FIRE BEYOND THE PORTAL YOU LOOK THROUGH LIGHTS THE PLACE THERE (BUG-NEW), among the few lamps there may be: its lamp is
+/// near when it is near to where you would stand there. Seen red 2026-12-23 with your own eye asked alone: "left: false,
+/// right: true", its lamp was out.
+#[test]
+fn a_lamp_beyond_a_portal_is_near_to_the_eye_there() {
+    let (mut player, mut ps) = shipped();
+    for i in 0..9 {
+        player.play("campfire", Place::home(Vec3::X * if i == 8 { 200.0 } else { i as f32 }));
+    }
+    let eye = Vec3::new(3.5, 1.7, 3.0);
+    for (eyes, there) in [(vec![eye], false), (vec![eye, eye + Vec3::X * 196.5], true)] {
+        for _ in 0..90 {
+            player.keep_lamps(false, &Frames::default(), &eyes, 8);
+            player.step(FRAME, false, &mut ps, &mut |_| Some(1));
+        }
+        let on = player.lights(false, &Frames::default());
+        assert!(on.len() <= 8, "{} are lit", on.len());
+        assert_eq!(on.iter().any(|l| l.pos.x > 100.0 && l.intensity > A_POWER), there, "{eyes:?}");
+    }
 }
 
 /// OF MANY LAMPS THE ONES THAT LIGHT THE PLACE ROUND YOU BEST ARE KEPT, and walking past a street of them

@@ -230,7 +230,7 @@ impl Renderer {
                 ],
             });
             let mut encoder = device.create_command_encoder(&wgpu::CommandEncoderDescriptor { label: Some("clear_vessels") });
-            v.copy.take(&device, &mut encoder, view, far, self.pass_timer("gpu.vessels_copy"));
+            v.copy.take(&device, &mut encoder, view, far, None, self.pass_timer("gpu.vessels_copy"));
             {
                 let [motion, near, surf] = self.motion_attachments(taa::MotionLoad::Load);
                 let mut pass = encoder.begin_render_pass(&wgpu::RenderPassDescriptor {
@@ -260,7 +260,7 @@ impl Renderer {
                 pass.set_vertex_buffer(0, instances.slice(..));
                 pass.draw(0..CORNERS, 0..v.tubes.len() as u32);
             }
-            self.queue.submit([encoder.finish()]);
+            self.queue.hand_in(encoder);
         }
         self.clear_vessels = v;
     }

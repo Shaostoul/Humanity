@@ -60,6 +60,8 @@ pub mod home_fence;
 pub mod hedge_leaves;
 /// The boxes of flowers under a house's windows and the tubs beside its doors.
 pub mod window_flowers;
+/// Which outside walls are bare, and the paintings that hang there.
+pub mod wall_paintings;
 /// Stones made from a recipe: blocks with round edges, breaks and dents (data/homes/stones.ron).
 pub mod stones;
 /// A dry-stone wall laid of them, stone by stone.
@@ -70,9 +72,12 @@ pub mod home_structure;
 /// Every home of a kind its own: a kind's recipe (data/homes/variety/<kind>.ron) and the picks each
 /// plot is dealt (`plot_looks`; docs/design/home-grid.md section 13).
 pub mod home_variety;
+pub mod home_water;
 pub mod house_move;
 /// The room two homes back to back share (data/homes/joined.ron).
 pub mod joined;
+/// Somebody's own home on their plot, as a visitor sees it.
+pub mod shown_home;
 /// The ship's levels (its distinct storey floors), and the ship cut away at one (Maps increment 3:
 /// the Maps page's level picker, cutaway, room plan and plan tiles read one list).
 pub mod levels;
@@ -147,6 +152,8 @@ pub mod drums;
 pub mod ship_looks;
 /// data/ship/streets.ron: what lies across a street, its sidewalks, its road and its grass (home-grid.md 12.2).
 pub mod streets;
+/// The trees along the towns' streets: which garden plans, and where they stand.
+pub mod street_trees;
 /// The whole generated ship as one small model file, for its spec sheet's picture
 /// (docs/design/spec-sheets.md, rung 1).
 pub mod ship_model;

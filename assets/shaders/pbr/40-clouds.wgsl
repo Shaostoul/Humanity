@@ -172,10 +172,6 @@ const CLOUD_SILVER_GAIN: f32 = 0.3;
 // representation.
 const CLOUD_V2_FADE_LO: f32 = 3.9;
 const CLOUD_V2_FADE_HI: f32 = 4.0;
-// How dark a fully down-facing cloud surface goes, and how much the crevices
-// between buds darken. Both act on the constructed path only.
-const CLOUD_V2_SKY_FLOOR: f32 = 0.80;
-const CLOUD_V2_SEAM_AO: f32 = 0.16;
 // Ambient skylight floor on the day side (shadowed cloud flanks stay
 // visibly white, not gray mush) and the night-side floor (near-black but
 // not absolute zero, matching the surface shader's ambient posture).
@@ -327,29 +323,6 @@ var<private> g_march_amb_acc: f32 = 0.0;
 // once - which is what turns the both-whales blend band into near-pays-
 // only-for-near. The map path leaves it huge (unbounded).
 var<private> g_march_max_km: f32 = 1.0e9;
-// The v2 constructed body's soft-rind width in METRES, frozen ONCE per
-// ray by cloud_march_core (2026-08-25, the operator's "rings extending
-// from their center... like eyeballs").
-//
-// THE BUG IT KILLS: cloud_v2_body derived its rind from whatever `lodb`
-// its caller passed - and cloud_sun_tau calls the density function EIGHT
-// times per shading evaluation with a different per-tap `lod_t` (the
-// geometric shadow ladder: 30/57/108/206/391/743 m segments). Because
-// the v2 body is a DISTANCE FIELD, the rind is a metric radius, so each
-// tap shaded a concentrically SHRUNKEN copy of the same lobe, and each
-// tap's optical-depth riser printed that copy's boundary as a hard
-// bright-or-dark ring: six nested rings per lobe, offset sunward (the
-// "pupil"), breathing as the coverage threshold drifted past. The noise
-// body was immune because a mip level has no radius; a distance field
-// has one. The view march's own step-driven footprint latch added a
-// seventh ring at every silhouette.
-//
-// Freezing it per ray keeps the band-limiting intent (the rind still
-// widens with distance, one value per pixel, continuous across the
-// screen) while making a ring centred on a lobe impossible: nothing
-// downstream can vary the body's scale within one shading evaluation.
-var<private> g_v2_foot_m: f32 = 0.0;
-
 // May this march build CONSTRUCTED cloud bodies (Ultra)?
 //
 // Defaults to FALSE and each screen-march entry opts IN, which is the safe
@@ -358,38 +331,24 @@ var<private> g_v2_foot_m: f32 = 0.0;
 // gate in cloud_carve for what happens when the bodies run in the octa map.
 var<private> g_v2_allowed: bool = false;
 
-// The mip the v2 surface DISPLACEMENT is sampled at, frozen once per ray
-// alongside g_v2_foot_m. Displacement is SHAPE, so every evaluation that
-// reaches a given point in the world must agree on it. See the taps in
-// 41-cloud-bodies.wgsl for what went wrong when it did not.
-var<private> g_v2_disp_lod: f32 = 0.0;
+// How wide a picture point is at the place looked at, metres: what a made cloud's skin and edge are as fine as. It goes by the way to
+// the eye and nothing else, so the eye and the Sun's march see one shape at a place; anything the step or the angle has a say in
+// prints rings round the eye (v0.1233, v0.1268).
+var<private> g_v2_pix_m: f32 = 8.0;
 
-// Sun-PROFILE flag (v0.1252.2, the sandblast bisect + 3-agent audit). The
-// speck-sun channel convicted the direct term (Laplacian 2.57-3.54 vs
-// alpha 0.78), and the mechanism audit convicted its dominant source:
-// mid-ladder sun taps multiply POINT samples of the built body's
-// sub-MFP fields (interior turbulence +-42% at ~4 m content via the
-// frozen g_v2_disp_lod, the fine displacement octave, Worley erosion)
-// by 200-400 m segments - delta_tau 1.5-4 rms between adjacent pixels,
-// 2-5x direct swings through the exp octaves. Real clouds launder
-// structure below one light mean-free-path (~22 m at 45/km) via
-// LATERAL multiple scattering, and every production renderer therefore
-// feeds the sun march a LOWER-frequency density than the eye ray (HZD
-// 2015 "cheap" light samples; Nubis3 profile-based light volume, first
-// two taps per-pixel only). When this flag is 1, cv2_cloud_sdf
-// substitutes each sub-MFP field's MEAN (0.5 for the FBMs - which
-// zeroes the fine displacement and makes the interior factor exactly
-// 1.0) - the mip-infinity limit, IDENTICAL for every tap, so the
-// per-tap-lod eyeball-ring class (v0.1230) cannot return. Coarse
-// relief (the lobe SDF, the 2 km displacement octave) stays: lobes
-// still self-shadow. Detail erodes alpha, never deep sun transmittance.
+// 1 while the Sun's light marches through the made clouds, 0 for the eye. Light spreads sideways between droplets over a few hundred
+// metres, so its march sees a cloud's body and the biggest of its billows, with a wide edge (`cv2_edge_m`, `cv2_skin`): what is finer
+// would print as bright and dark specks a real cloud does not have (v0.1252.2). The outline keeps all of it.
 var<private> g_sun_profile: f32 = 0.0;
 
-// Signed distance in METRES from the last constructed-body evaluation to the
-// lobe cluster surface. Large positive = nothing near. Stays at this sentinel
+// How far the last place looked at is from anything a made cloud reaches, skin and all, METRES: never more than the truth, so a
+// ray may step that far. Below 0 in and about a cloud, large = nothing near. Stays at this sentinel
 // on tiers that do not build bodies, which is how the march knows not to
 // steer by it.
 var<private> g_v2_sdf_m: f32 = 1.0e9;
+// How deep the last place looked at lies under a made cloud's skin, metres; 0 outside.
+var<private> g_v2_deep_m: f32 = 0.0;
+var<private> g_v2_sun_m: f32 = 260.0;
 // ── INCREMENT A globals (v0.1280, the in-cloud light) ──
 // Sun optical depth over the first two ladder rungs only (87 m on-axis):
 // the local burial cue.
@@ -414,16 +373,6 @@ var<private> g_v2_up_m: f32 = 0.0;
 // (adiabatic profile without turb), for the built-path source column.
 var<private> g_v2_int_dens: f32 = 0.0;
 
-// Peak domain-warp displacement in metres for the last body evaluated. The
-// warp bends the space the distance field is measured in, so it is exactly
-// how far the true surface can sit from where the raw distance says.
-var<private> g_v2_warp_m: f32 = 0.0;
-
-// Vertical component of the constructed surface normal, and the smooth-union
-// seam strength, from the last body evaluated. See the smin loop in
-// 41-cloud-bodies.wgsl. Neutral defaults so the noise path is untouched.
-var<private> g_v2_ny: f32 = 0.0;
-var<private> g_v2_seam: f32 = 0.0;
 // Drawn-shell units per kilometre (clouds depth increment): converts the
 // metre-expressed noise ladder + fade constants below into the march's
 // coordinate space, so feature sizes are anchored to physical lengths
@@ -520,11 +469,8 @@ const CLOUD_STEP_VERT_FRAC: f32 = 0.08;
 // march - the sampling law must not smuggle it in). 1/48 = the old
 // full-budget density as a per-ray floor.
 const CLOUD_STEP_SEG_FRAC: f32 = 0.020833;
-// Fixed WORLD level of detail for shape-defining fields, as log2 of a
-// footprint in km: -7.0 is about 8 m of world detail. Every evaluation that
-// reaches a world point agrees on it regardless of camera distance, which is
-// the invariant the g_v2_disp_lod comment already demands.
-const CLOUD_V2_SHAPE_LOD_WORLD: f32 = -7.0;
+// The width of a picture point, metres, for what has no eye (the light's own grid) and for the "one shape for all" test switch.
+const CLOUD_V2_PIX_WORLD_M: f32 = 8.0;
 // INTERIOR mean-free-path refinement (increment 10): once the march is
 // INSIDE cloud (previous sample's density above the gate), the step may
 // not exceed TAU_MAX optical depths - cumulus (45/km) refines to ~22 m,
@@ -879,13 +825,6 @@ fn cloud_edge_foot_ramp(lodb: f32) -> f32 {
     return smoothstep(CLOUD_EDGE_FOOT_LODB_LO, CLOUD_EDGE_FOOT_LODB_HI, lodb);
 }
 
-/// The ramp for THIS sample, published by `cloud_v2_body` for the skirt in
-/// 41-cloud-bodies.wgsl, which is several calls deep and has no `lodb` of its
-/// own. It must not compute one from `g_v2_disp_lod`: that was tried, and it
-/// silently evaluated to zero, so the skirt never widened and the static
-/// survived a carve hinge widened twenty-fold. The two halves are useless
-/// apart, so they must read ONE footprint.
-///
 // 20 was an experiment's upper bound. 3 is what the 873 km A/B needs: x3, x6
 // and x20 are indistinguishable there and x20 flattens the deck into a sheet.
 const CLOUD_EDGE_WIDE_MUL: f32 = 3.0;
@@ -1423,6 +1362,31 @@ fn cloud_noise(dir: vec3<f32>, freq: f32, seed: f32) -> f32 {
     return mix(mix(x00, x10, u.y), mix(x01, x11, u.y), u.z);
 }
 
+/// How fast `cloud_noise` grows along each axis, for each of its cells.
+fn cloud_noise_slope(dir: vec3<f32>, freq: f32, seed: f32) -> vec3<f32> {
+    let p = dir * freq + vec3<f32>(seed, seed * 0.617, seed * 0.317);
+    let i = floor(p);
+    let f = fract(p);
+    let u = f * f * f * (f * (f * 6.0 - 15.0) + 10.0);
+    let du = 30.0 * f * f * (f * (f - 2.0) + 1.0);
+    let i1 = vec3<f32>(vec3<i32>(i) + vec3<i32>(1)); // by whole numbers, as in cloud_noise
+    let a = hash13(i);
+    let b = hash13(vec3<f32>(i1.x, i.y, i.z));
+    let c = hash13(vec3<f32>(i.x, i1.y, i.z));
+    let d = hash13(vec3<f32>(i1.x, i1.y, i.z));
+    let e = hash13(vec3<f32>(i.x, i.y, i1.z));
+    let g = hash13(vec3<f32>(i1.x, i.y, i1.z));
+    let h = hash13(vec3<f32>(i.x, i1.y, i1.z));
+    let k = hash13(i1);
+    let xy = a - b - c + d;
+    let yz = a - c - e + h;
+    let zx = a - b - e + g;
+    let xyz = b + c - a - d + e - g - h + k;
+    return du * vec3<f32>(b - a + xy * u.y + zx * u.z + xyz * u.y * u.z,
+        c - a + yz * u.z + xy * u.x + xyz * u.z * u.x,
+        e - a + zx * u.x + yz * u.y + xyz * u.x * u.y);
+}
+
 // The cloud density field: 4 octaves in two independently drifting sets.
 // Set A (3 octaves, zonal drift) carries the main cloud masses; set B (one
 // mid-frequency octave on a different axis and speed) makes the sum evolve
@@ -1792,78 +1756,15 @@ fn cloud_layer_flat(world_position: vec3<f32>, front_facing: bool) -> vec4<f32> 
         return cloud_layer_flat_profile(world_position, center, shell_r, dir, inv_model, cam_inside, t, seed);
     }
 
-    // v0.1284: the SAME field the ground shadow and the volumetric tiers use
-    // (blended live+procedural weather), not the older purely procedural
-    // cloud_field - from orbit the two patterns differed and the ground own
-    // darkening showed through the translucent sheet as hard-edged patches.
-    let field = cloud_weather(dir, t, seed);
-    let body = cloud_alpha_from_field(field, coverage);
-    if (body <= 0.002) {
-        // Clear sky at this fragment: fully transparent, skip the lighting.
-        return vec4<f32>(0.0);
-    }
-
-    // Macro lighting from the SPHERE normal: the deck is a thin wrap, so the
-    // planet's own day/night curvature dominates. Computed from geometry
-    // (position - center), not the interpolated mesh normal, so the level-3
-    // icosphere facets never show in the shading.
+    // The same cover as seen from far away at every level (42-cloud-far.wgsl).
     let n = normalize(world_position - center);
-    let sun = layer_sun_dir();
-    let ndl = dot(n, sun);
-    // Soft terminator: the side turned from the light fades to near-black.
-    let day = smoothstep(-0.05, 0.3, ndl);
-
-    // Cheap self-shadow: re-sample the field a short great-circle step
-    // TOWARD the sun (sun projected into the tangent plane at dir; the
-    // projection goes to zero when the sun is overhead, so the step -- and
-    // the shadow -- smoothly vanish there, with no normalize-of-zero NaN).
-    // If density RISES toward the sun, this fragment sits on the shaded
-    // flank of a cloud mass -> darken. Fake but effective from orbit: flat
-    // coverage blobs pick up an internal sun-facing gradient and read puffy.
-    let sun_local = normalize((inv_model * vec4<f32>(sun, 0.0)).xyz);
-    let tang = sun_local - dir * dot(sun_local, dir);
-    let sdir = normalize(dir + tang * CLOUD_SHADOW_STEP);
-    let field_sun = cloud_weather(sdir, t, seed);
-    let shade = 1.0
-        - CLOUD_SHADOW_STRENGTH
-            * clamp((field_sun - field) * CLOUD_SHADOW_SHARP, 0.0, 1.0);
-
-    // Silver lining: HG forward lobe (the atmosphere's phase function,
-    // reused) at THIN edges -- thick cores block the forward-scattered sun,
-    // so weight by (1 - body). Gated by a twilight-wide day window so the
-    // deep night limb never glows.
-    let rd = normalize(world_position - camera.view_pos.xyz);
-    let cos_vs = dot(rd, sun);
-    let silver = CLOUD_SILVER_GAIN * atmo_mie_phase(cos_vs) * (1.0 - body)
-        * smoothstep(-0.15, 0.1, ndl);
-
-    // Sun energy matches the celestial pass's directional light so the deck
-    // sits in the same exposure regime as the surface below it.
-    let sun_energy = layer_sun_energy();
-    let lit = clamp(ndl, 0.0, 1.0);
-    var radiance = material.base_color.rgb
-        * (sun_energy * (CLOUD_AMBIENT + lit * shade) * day
-            + vec3<f32>(CLOUD_NIGHT_FLOOR * camera.exposure.y));
-    radiance = radiance + sun_energy * silver;
-
-    // Density ramp (2026-07-11 orbital field test): `body` saturates within
-    // CLOUD_EDGE of the threshold, which painted every deck the same solid
-    // white ("cue ball"). Re-shape by the field's headroom above the
-    // threshold so cloud SKIRTS stay translucent and only the dense cores
-    // approach max alpha -- the surface reads through most of the deck.
-    let thr = mix(1.0, -CLOUD_EDGE, clamp(coverage, 0.0, 1.0));
-    let t_core = clamp((field - thr) / max(1.0 - thr, CLOUD_EDGE), 0.0, 1.0);
-    let density = 0.40 + 0.60 * t_core * t_core * (3.0 - 2.0 * t_core);
-    // Limb fade: near the disc edge the shell is seen almost edge-on and
-    // stacks over the atmosphere's own limb brightening into a hard white
-    // ring; ease the deck off as the view grazes the sphere.
-    let mu = clamp(abs(dot(rd, n)), 0.0, 1.0);
-    let limb = mix(0.55, 1.0, smoothstep(0.0, 0.35, mu));
+    let mu = abs(dot(normalize(world_position - camera.view_pos.xyz), n));
+    let planet_km = material.params2.z;
+    let foot_km = length(world_position - camera.view_pos.xyz) / shell_r * cloud_pix_ang_screen() * planet_km;
+    let sun_local = normalize((inv_model * vec4<f32>(layer_sun_dir(), 0.0)).xyz);
+    let look = cloud_far_look(dir, mu, t, seed, coverage, foot_km, planet_km, sun_local);
     let low_haze = cloud_low_cam_haze(world_position, cam_inside, center, shell_r);
-    // Dense cores approach opaque (a real deck from orbit hides the ground);
-    // thin cloud keeps the CLOUD_MAX_ALPHA cap.
-    let cap = mix(CLOUD_MAX_ALPHA, 0.97, t_core);
-    return vec4<f32>(light_seen(radiance), body * density * limb * low_haze * cap);
+    return vec4<f32>(light_seen(look.rgb), look.a * low_haze * CLOUD_HI_MAX_ALPHA);
 }
 
 // Increment-2 raymarch: real thickness, parallax, and volumetric
@@ -1888,12 +1789,19 @@ fn cloud_layer_march(world_position: vec3<f32>, front_facing: bool) -> vec4<f32>
     // time), which the design doc allowed only until Medium had its own
     // probe-rig vantage - it has one now (silverdale-2km-medium).
     cloud_set_slab_bounds();
+    let rd_w = normalize(world_position - camera.view_pos.xyz);
+    let far = cloud_far_ray(rd_w, shell_r, cloud_pix_ang_screen());
+    if (far.share >= 1.0) {
+        return far.look;
+    }
+    return cloud_far_over(far, cloud_layer_march_near(world_position, rd_w, center, shell_r, cam_inside));
+}
 
+fn cloud_layer_march_near(world_position: vec3<f32>, rd_w: vec3<f32>, center: vec3<f32>, shell_r: f32, cam_inside: bool) -> vec4<f32> {
     // transpose(normal_matrix) IS model.inverse() exactly (see the flat
     // path); it maps world points into the unit-icosphere local frame.
     let inv_model = transpose(obj_normal_matrix());
     let ro = (inv_model * vec4<f32>(camera.view_pos.xyz, 1.0)).xyz;
-    let rd_w = normalize(world_position - camera.view_pos.xyz);
     let rd = normalize((inv_model * vec4<f32>(rd_w, 0.0)).xyz);
     let dirf = normalize((inv_model * vec4<f32>(world_position, 1.0)).xyz);
 
@@ -2065,21 +1973,13 @@ fn cloud_phase(cos_t: f32) -> f32 {
 // band-stretch posture so coverage semantics and motion carry over).
 // Amplitude renormalized (0.5 + 0.25 + 0.35 = 1.10) through the same
 // empirical contrast window.
-// Wind angular rate, rad/s, for a wind speed in m/s at this planet's
-// radius (params2.z, km). Falls back to the legacy solid-body rate on a
-// material with no planet radius (params2 zeroed).
-fn cloud_wind_omega(mps: f32) -> f32 {
-    if (material.params2.z > 0.5) {
-        return mps / (material.params2.z * 1000.0);
-    }
-    return CLOUD_DRIFT_ZONAL;
-}
-
-fn cloud_weather(dir: vec3<f32>, t: f32, seed: f32) -> f32 {
-    // Legacy drift for the Medium/Low paths, which have no regime in
-    // scope; the High path passes the family's own base wind through
-    // cloud_weather_adv (phase 7 motion).
-    return cloud_weather_adv(dir, t, seed, t * CLOUD_DRIFT_ZONAL, 0.0);
+// Where clouds are drifts over the whole planet as one: 8 m/s at the equator, in radians a second. Until 2026-12-26 each family
+// had a wind of its own here, 3 to 28 m/s, and the families' places and the clouds' shadows on the ground 127 m/s: after an hour
+// a shadow lay 400 km from its cloud, and the longer the game ran the further the sky was torn between two families.
+// Twin: clouds::cloud_place_ang.
+const CLOUD_PLACE_DRIFT: f32 = 0.0000012557;
+fn cloud_place_ang(t: f32) -> f32 {
+    return t * CLOUD_PLACE_DRIFT;
 }
 
 // ── SYNOPTIC ORGANISATION (operator, 2026-09-24: continent sheets) ──
@@ -2121,7 +2021,28 @@ const CLOUD_JET_LAT: f32 = 0.70; // 40 degrees
 const CLOUD_JET_WIDTH: f32 = 0.25; // radians of latitude, 1/e half-width
 const CLOUD_JET_SHEAR: f32 = 0.35; // radians of zonal displacement at the core
 
+// 3. The flow (2026-12-26). Between the storms the pattern still lay in the noise's own squares, blobs side by side. Four curls, each
+//    of a noise finer than the last, carry every place along: that draws the blobs out into bands and winds their ends in. A step
+//    along a curl neither bunches nor thins (curl noise, Bridson and others 2007), so the amount of cloud stays. It is asked in the
+//    drifted frame, like the storms, so it moves with the clouds.
 fn cloud_synoptic_warp(dir: vec3<f32>, drift_ang: f32, seed: f32) -> vec3<f32> {
+    return cloud_rot_y(cloud_flow(cloud_rot_y(cloud_storms(dir, drift_ang, seed, 1.0), drift_ang), seed), -drift_ang);
+}
+
+fn cloud_flow(start: vec3<f32>, seed: f32) -> vec3<f32> {
+    var v = cloud_curl(start, 3.1, seed + 500.0, 0.30);
+    v = cloud_curl(v, 8.0, seed + 520.0, 0.25);
+    v = cloud_curl(v, 21.0, seed + 540.0, 0.20);
+    return cloud_curl(v, 55.0, seed + 560.0, 0.15);
+}
+
+// A direction carried `cells` of a noise's cells, by that noise's slope, along the slope's contour.
+fn cloud_curl(v: vec3<f32>, freq: f32, seed: f32, cells: f32) -> vec3<f32> {
+    return normalize(v + cross(v, cloud_noise_slope(v, freq, seed)) * (cells / freq));
+}
+
+// Storms and jet; `part` of their turning.
+fn cloud_storms(dir: vec3<f32>, drift_ang: f32, seed: f32, part: f32) -> vec3<f32> {
     var v = dir;
     for (var k = 0; k < 2 * CLOUD_STORMS_PER_HEMI; k = k + 1) {
         let fk = f32(k);
@@ -2144,23 +2065,27 @@ fn cloud_synoptic_warp(dir: vec3<f32>, drift_ang: f32, seed: f32) -> vec3<f32> {
             hash13(vec3<f32>(fk, seed, 6.1)));
         // exp(-12.25) is the profile's value at 3.5 R: subtracting it makes the
         // twist reach exactly zero at the cutoff.
-        let ang = hemi * theta * max(exp(-(r * r) / (rr * rr)) - exp(-12.25), 0.0);
+        let ang = part * hemi * theta * max(exp(-(r * r) / (rr * rr)) - exp(-12.25), 0.0);
         let sn = sin(ang);
         let cs = cos(ang);
         v = v * cs + cross(c, v) * sn + c * (dot(c, v) * (1.0 - cs));
     }
     let lat_v = asin(clamp(v.y, -1.0, 1.0));
     let dj = (abs(lat_v) - CLOUD_JET_LAT) / CLOUD_JET_WIDTH;
-    return cloud_rot_y(v, CLOUD_JET_SHEAR * exp(-dj * dj));
+    return cloud_rot_y(v, part * CLOUD_JET_SHEAR * exp(-dj * dj));
 }
 
 // The weather field as (procedural, live, live weight). Placement callers on
 // the High path want the two parts windowed DIFFERENTLY (cloud_weather_alpha);
-// everything else wants them mixed first (cloud_weather_adv).
+// everything else mixes them.
 fn cloud_weather_parts(dir: vec3<f32>, t: f32, seed: f32, drift_ang: f32, wlod: f32) -> vec3<f32> {
-    // The procedural octaves read the storm-wound direction; the live MODIS
-    // lookup below keeps `dir`, because real cloud is already where it is.
     let dw = cloud_synoptic_warp(dir, drift_ang, seed);
+    return cloud_weather_wound(dir, dw, t, seed, drift_ang, wlod);
+}
+
+// The same for a direction wound already, `dw`. The procedural octaves read the storm-wound direction; the live MODIS lookup
+// below keeps `dir`, because real cloud is already where it is.
+fn cloud_weather_wound(dir: vec3<f32>, dw: vec3<f32>, t: f32, seed: f32, drift_ang: f32, wlod: f32) -> vec3<f32> {
     let da0 = cloud_rot_y(dw, drift_ang);
     let da = normalize(vec3<f32>(da0.x, da0.y * CLOUD_BAND_STRETCH, da0.z));
     let db = cloud_rot_x(dw, t * CLOUD_DRIFT_CROSS);
@@ -2248,11 +2173,6 @@ fn cloud_weather_parts(dir: vec3<f32>, t: f32, seed: f32, drift_ang: f32, wlod: 
     return vec3<f32>(proc, live, live_w);
 }
 
-fn cloud_weather_adv(dir: vec3<f32>, t: f32, seed: f32, drift_ang: f32, wlod: f32) -> f32 {
-    let w = cloud_weather_parts(dir, t, seed, drift_ang, wlod);
-    return mix(w.x, w.y, w.z);
-}
-
 // Placement alpha for the High path: the procedural part through the wide
 // window, the live part through the calibrated CLOUD_EDGE window it was tuned
 // against, THEN mixed. With live weather off (the default) this is exactly
@@ -2261,6 +2181,21 @@ fn cloud_weather_adv(dir: vec3<f32>, t: f32, seed: f32, drift_ang: f32, wlod: f3
 fn cloud_weather_alpha(dir: vec3<f32>, t: f32, seed: f32, drift_ang: f32, wlod: f32, coverage: f32) -> f32 {
     let w = cloud_weather_parts(dir, t, seed, drift_ang, wlod);
     return mix(cloud_weather_window(w.x, coverage), cloud_alpha_from_field(w.y, coverage), w.z);
+}
+
+// Both change over a hundred kilometres and more, and a ray takes a step of metres inside a cloud. So a ray asks for them at
+// places this far apart along its way and joins the answers by straight lines (off by less than 1 part in 100).
+const CLOUD_WEATHER_KNOT_KM: f32 = 6.0;
+// The family where the ray is now, for whatever is looked at from there (a made cloud, and its Sun's march). Below 0: ask.
+var<private> g_type_here: f32 = -1.0;
+
+// x: `cloud_weather_alpha`, y: `cloud_type_coord`, for one winding of the direction.
+fn cloud_weather_and_type(dir: vec3<f32>, t: f32, seed: f32, wlod: f32, coverage: f32) -> vec2<f32> {
+    let ang = cloud_place_ang(t);
+    let dw = cloud_synoptic_warp(dir, ang, seed);
+    let w = cloud_weather_wound(dir, dw, t, seed, ang, wlod);
+    return vec2<f32>(mix(cloud_weather_window(w.x, coverage), cloud_alpha_from_field(w.y, coverage), w.z),
+        cloud_type_wound(cloud_rot_y(dw, ang), seed));
 }
 
 // ── Cloud-TYPE regimes (v0.828: the four real-Earth cloud families) ──
@@ -2296,15 +2231,6 @@ struct CloudRegime {
     // cumulus base is the flat lifting-condensation level and must NOT
     // be lifted per column.
     base_drop: f32,
-    // Per-family wind, m/s, at the band bottom (wind_lo) and top
-    // (wind_hi) - phase 7 motion. The single CLOUD_DRIFT_ZONAL rotation
-    // was 127 m/s at the equator for EVERY family at EVERY altitude,
-    // 10-40x too fast for a low deck; real winds run stratus 3-7 m/s up
-    // to cirrus 28-70, with shear between the band bottom and top. The
-    // carve mixes these by the sample's own band height, so a towering
-    // cloud's top genuinely outruns its base.
-    wind_lo: f32,
-    wind_hi: f32,
 };
 
 // The carved cloud body plus the values the fray/detail passes reuse.
@@ -2423,8 +2349,15 @@ fn cloud_type_coord(dir: vec3<f32>, t: f32, seed: f32) -> f32 {
     }
     // Wound by the same storms as the placement, so a spiral arm keeps one
     // family along its length instead of cutting across the type field.
-    let d = cloud_rot_y(cloud_synoptic_warp(dir, t * CLOUD_DRIFT_ZONAL, seed),
-        t * CLOUD_DRIFT_ZONAL);
+    return cloud_type_wound(cloud_rot_y(cloud_synoptic_warp(dir, cloud_place_ang(t), seed), cloud_place_ang(t)), seed);
+}
+
+// The same for a direction wound and drifted already.
+fn cloud_type_wound(d: vec3<f32>, seed: f32) -> f32 {
+    let pin = cloud_pin_base();
+    if (pin >= 1.5) {
+        return clamp(pin - 2.0, 0.0, 1.0);
+    }
     let a = cloud_noise(d, CLOUD_TYPE_FREQ, seed + 211.0);
     let b = cloud_noise(d, CLOUD_TYPE_FREQ2, seed + 331.0);
     return clamp(0.62 * a + 0.38 * b, 0.0, 1.0);
@@ -2476,10 +2409,6 @@ fn cloud_regime(tc: f32) -> CloudRegime {
     // Base-undulation weight (see CloudRegime.base_drop): full for the
     // broken low decks, near zero for flat-based convective families.
     var t_bdrop   = array<f32, 7>(0.0, 0.50, 0.10, 0.20, 0.30, 0.80, 1.00);
-    // Per-family band-bottom / band-top winds, m/s (see CloudRegime
-    // wind_lo/wind_hi): cirrus rides the jet, low decks amble.
-    var t_wlo     = array<f32, 7>(28.0, 11.0, 5.0, 8.0, 3.0, 8.0, 6.0);
-    var t_whi     = array<f32, 7>(60.0, 22.0, 10.0, 20.0, 7.0, 16.0, 11.0);
     let hw = 0.22;
     var s = 0.0;
     var h_lo = 0.0;
@@ -2493,8 +2422,6 @@ fn cloud_regime(tc: f32) -> CloudRegime {
     var tint = 0.0;
     var ext = 0.0;
     var bdrop = 0.0;
-    var wlo = 0.0;
-    var whi = 0.0;
     for (var i = 0u; i < 7u; i = i + 1u) {
         var wi = clamp(1.0 - abs(tc - centers[i]) / hw, 0.0, 1.0);
         wi = wi * wi * (3.0 - 2.0 * wi); // smoothstep each tent
@@ -2510,8 +2437,6 @@ fn cloud_regime(tc: f32) -> CloudRegime {
         tint = tint + wi * t_tint[i];
         ext = ext + wi * t_ext[i];
         bdrop = bdrop + wi * t_bdrop[i];
-        wlo = wlo + wi * t_wlo[i];
-        whi = whi + wi * t_whi[i];
     }
     let inv = 1.0 / max(s, 1.0e-4);
     return CloudRegime(
@@ -2526,8 +2451,6 @@ fn cloud_regime(tc: f32) -> CloudRegime {
         tint * inv,
         ext * inv,
         bdrop * inv,
-        wlo * inv,
-        whi * inv,
     );
 }
 
@@ -2606,24 +2529,14 @@ fn cloud_carve(
     // regime can occupy): the true tower amount needs the shape texture,
     // which we must not pay for in clear sky.
     let h_hi_max = min(reg.h_hi + 0.8 * (reg.h_hi - reg.h_lo), 1.0);
-    if (cloud_height_band(h, reg.h_lo, h_hi_max) <= 0.002 || wa <= 0.003) {
+    // A made cloud has its own base and top: the band is the noise's alone.
+    let made = material.params.y >= 2.5 && g_v2_allowed;
+    if ((!made && cloud_height_band(h, reg.h_lo, h_hi_max) <= 0.002) || wa <= 0.003) {
         return CloudSample(0.0, p, h, 0.0, 1.0, 0.0, 0.0);
     }
-    // Drift at the sample's own family wind for its band height (phase 7
-    // motion): a stratus deck ambles at 3-7 m/s while cirrus rides the
-    // jet at 28-60 - and because the rate mixes across the band, a
-    // tower's top genuinely outruns its base (wind-shear skew). Replaces
-    // the single solid-body CLOUD_DRIFT_ZONAL, which was 127 m/s at the
-    // equator for every family at every altitude.
-    // v0.1284: the column drifts as a whole at the BAND-MEAN wind. The
-    // height-dependent rate that was here (mix(wind_lo, wind_hi, h)) made
-    // base and top drift apart by (wind_hi - wind_lo) * t: about 35 m/s for
-    // a cumulonimbus family, so 126 km after one hour over an 11 km band, a
-    // tilt near 85 degrees that grew for the whole session and that the rig
-    // at its 120 s clock pin could never see. Real shear tilts a cloud by a
-    // bounded amount (the lean above); a field does not accumulate it.
-    let omega_c = cloud_wind_omega(mix(reg.wind_lo, reg.wind_hi, 0.5));
-    let ps0 = cloud_rot_y(p_l, t * omega_c);
+    // The body drifts with its place, top and base alike: winds that differed by family and height tore the grain apart, the
+    // more the longer the game ran.
+    let ps0 = cloud_rot_y(p_l, cloud_place_ang(t));
     let ps = cloud_stretch_domain(ps0, normalize(p), reg.stretch);
     // ── HEIGHT-VARYING DOMAIN WARP (v0.1278, design 2c, dev pad bit 12) ──
     // The residual hunt named the rosette: every coverage field has a
@@ -2766,9 +2679,32 @@ fn cloud_carve(
     // proven by the flower-nadir vantage). Dithered, the handoff becomes a
     // sub-noise-floor speckle band. g_lod_jitter defaults to 0.0 on paths
     // that never set it (Medium direct), which keeps the old exact edge.
+    // Towering (v0.880), re-keyed in phase 3: v0.880 drove the tower from
+    // COVERAGE, so pinning/raising coverage extended EVERY column to the
+    // slab top - the cumulus band became 0.7-12 km and its 30%-of-band
+    // lower knee floated the deck to 4-8 km (fidelity finding 2). The
+    // tower now keys on the column's own low-frequency convective support
+    // (lofi): strong cells tower, the rest of the field keeps the flat
+    // family band, at every coverage. The light march shares this
+    // function, so tower shadows stay consistent.
+    let tower = smoothstep(0.62, 0.92, lofi);
+    // THIN DECK experiment (v0.1275, dev pad bit 11): the band height scaled
+    // by CLOUD_THIN_DECK_SCALE toward physical thickness. The residual hunt
+    // named the rosette as perspective of vertical-walled prisms - coverage
+    // fields with horizontal correlation (5.6 km finest) larger than the band
+    // height (cumulus 5.2 km) - and a thin deck is the direct test: walls
+    // 3x shorter should print a fan 3x weaker at the nadir.
+    let thin_deck = fract(camera.light7_color.w * 0.000244140625) >= 0.5;
+    let h_span = select(reg.h_hi - reg.h_lo, (reg.h_hi - reg.h_lo) * CLOUD_THIN_DECK_SCALE, thin_deck);
+    let h_hi_thin = reg.h_lo + h_span;
+    let h_hi_eff = min(h_hi_thin + tower * 0.8 * h_span, 1.0);
+    let band = cloud_height_band(h, reg.h_lo, h_hi_eff);
     let lodf = lodb + g_lod_jitter * 0.35;
-    if (material.params.y >= 2.5 && g_v2_allowed && lodf < CLOUD_V2_FADE_HI) {
-        let tc_v2 = cloud_type_coord(normalize(p), t, seed);
+    if (made && lodf < CLOUD_V2_FADE_HI) {
+        var tc_v2 = g_type_here;
+        if (tc_v2 < 0.0) {
+            tc_v2 = cloud_type_coord(normalize(p), t, seed);
+        }
         // THIN-GENUS BLEND (increment 6, the promised-but-missing half):
         // grape clusters cannot be wisps, so cirrus/altocumulus keep the
         // noise body and the built body fades in across the boundary of
@@ -2811,32 +2747,14 @@ fn cloud_carve(
         // coverage pushed it under the visibility threshold and punched holes -
         // the operator's "very holey swiss cheese" sheets. A sheet that exists
         // should exist at full density; what fades in is how much of it joins.
-        let fused = mix(built, max(built, body), sheet_w);
+        let fused = mix(built, max(built, body * band), sheet_w);
         body = mix(body, fused, w_built);
         if (body <= 0.001) {
             return CloudSample(0.0, ps, h, 0.0, 1.0, 0.0, 0.0);
         }
     }
-    // Towering (v0.880), re-keyed in phase 3: v0.880 drove the tower from
-    // COVERAGE, so pinning/raising coverage extended EVERY column to the
-    // slab top - the cumulus band became 0.7-12 km and its 30%-of-band
-    // lower knee floated the deck to 4-8 km (fidelity finding 2). The
-    // tower now keys on the column's own low-frequency convective support
-    // (lofi): strong cells tower, the rest of the field keeps the flat
-    // family band, at every coverage. The light march shares this
-    // function, so tower shadows stay consistent.
-    let tower = smoothstep(0.62, 0.92, lofi);
-    // THIN DECK experiment (v0.1275, dev pad bit 11): the band height scaled
-    // by CLOUD_THIN_DECK_SCALE toward physical thickness. The residual hunt
-    // named the rosette as perspective of vertical-walled prisms - coverage
-    // fields with horizontal correlation (5.6 km finest) larger than the band
-    // height (cumulus 5.2 km) - and a thin deck is the direct test: walls
-    // 3x shorter should print a fan 3x weaker at the nadir.
-    let thin_deck = fract(camera.light7_color.w * 0.000244140625) >= 0.5;
-    let h_span = select(reg.h_hi - reg.h_lo, (reg.h_hi - reg.h_lo) * CLOUD_THIN_DECK_SCALE, thin_deck);
-    let h_hi_thin = reg.h_lo + h_span;
-    let h_hi_eff = min(h_hi_thin + tower * 0.8 * h_span, 1.0);
-    let env = cloud_height_band(h, reg.h_lo, h_hi_eff);
+    // The band shapes the noise; a made cloud's own body says where it begins and ends.
+    let env = mix(band, 1.0, v2_w);
     if (env <= 0.002) {
         return CloudSample(0.0, ps, h, 0.0, 1.0, 0.0, 0.0);
     }
@@ -2906,7 +2824,8 @@ fn cloud_carve(
     // was the bulk of the ambient channel's residual grain). Density and
     // alpha keep the full carve.
     var cell_term = 0.0;
-    if (cell_amt > 0.01) {
+    // A made cloud is one cloud already: nothing splits it.
+    if (cell_amt * shape_w > 0.01) {
         // The cell split follows the warped walls (increment B 2.1).
         let c = textureSampleLevel(
             cloud_shape_tex, cloud_tile_sampler, (CLOUD_ROT_CELL * select(ps, ps_b, field_on)) * g_cell_freq,
@@ -2917,7 +2836,7 @@ fn cloud_carve(
         // (mean - c.g) raises the threshold in the gaps between cells and
         // lowers it slightly at the cores, zero-mean by construction.
         // 0.481 = the baked g-channel mean (bake_stats probe).
-        cell_term = CLOUD_CELL_SPLIT * cell_amt * reg.fine * (0.481 - c.g);
+        cell_term = CLOUD_CELL_SPLIT * cell_amt * shape_w * reg.fine * (0.481 - c.g);
         thr = thr + cell_term;
         cell_g = c.g;
     }
@@ -3087,10 +3006,12 @@ fn cloud_carve(
     let pouch = mix(clamp(
         sqrt(max(body - thr_base, 0.0) / max(bd_wt, 1.0e-3)), 0.0, 1.0),
         0.0, ring_off);
-    g_cloud_bandtop = h_hi_eff;
+    // A made cloud's top is its own, for the light that comes from above as well.
+    let own_top = clamp(g_v2_top_m * 0.001 * g_cloud_upkm / max(g_cloud_rt - g_cloud_rb, 1.0e-9), 0.0, 1.0);
+    g_cloud_bandtop = mix(h_hi_eff, own_top, v2_w);
     // Increment A: the column's OWN top, from the crown the carve already
     // solves for (u_crown = how far up this column reaches, band fractions).
-    g_cloud_coltop = reg.h_lo + clamp(u_crown, 0.0, 1.0) * (h_hi_eff - reg.h_lo);
+    g_cloud_coltop = mix(reg.h_lo + clamp(u_crown, 0.0, 1.0) * (h_hi_eff - reg.h_lo), own_top, v2_w);
     g_cloud_pouch = pouch;
     g_cloud_carve = carve_env;
     return CloudSample(carve, ps, h, crown, lwp, pouch, v2_w);
@@ -3163,8 +3084,7 @@ fn cloud_density_hi(
     // reported onset). Cauliflower turbulence is isotropic; only the coarse
     // FRAY band and the filament mask keep the stretch (mares'-tail streaks
     // at 88 km scale are the intended look).
-    let pu0 = cloud_rot_y(
-        p, t * cloud_wind_omega(mix(reg.wind_lo, reg.wind_hi, cs.h)));
+    let pu0 = cloud_rot_y(p, cloud_place_ang(t));
     // FINE cauliflower (near only): high-frequency Worley erosion, phase
     // flipping with height (wispy bases, billowy tops). Fades out with
     // distance so orbit stays smooth -- the standard Nubis distance trick.
@@ -3345,6 +3265,8 @@ fn cloud_sun_tau(
         );
         // The PROFILE body (v0.1252.4; sub-MFP fields at their means).
         g_sun_profile = 1.0;
+        // Close by it reads a made cloud as sharp as its own step: its billows shade themselves.
+        g_v2_sun_m = clamp(seg / g_cloud_upkm * 500.0, 12.0, CLOUD_V2_SUN_SMOOTH_M);
         let dens = cloud_density_hi(
             lp, t, seed, weather_a, reg, detail_amt, puff_amt, cell_amt,
             lod_t).x;
@@ -3419,6 +3341,7 @@ fn cloud_sun_tau(
     // Flag hygiene: cloud_sun_tau's single exit. A leak would make the
     // EYE see the profile body - visible as lost close-up texture.
     g_sun_profile = 0.0;
+    g_v2_sun_m = CLOUD_V2_SUN_SMOOTH_M;
     if (w_split > 0.0) {
         tau = mix(tau, max(g_sun_tau01, g_sun_tau_col), w_split);
     }
@@ -3563,6 +3486,7 @@ fn cloud_sun_tau_far(
         // substitution preserves mean tau (the increment-10 bimodal bug
         // cannot return).
         g_sun_profile = 1.0;
+        g_v2_sun_m = CLOUD_V2_SUN_SMOOTH_M;
         let dens = cloud_density_hi(
             lp, t, seed, weather_a, reg, detail_amt, puff_amt, cell_amt,
             lod_t).x;
@@ -4156,8 +4080,6 @@ const CLOUD_FR_LOD_HI: f32 = 0.0;
 const CLOUD_FR_F_EPS: f32 = 0.02;
 // horizontal element size, non-built families, km
 const CLOUD_FR_ELEM_THIN_KM: f32 = 8.0;
-// vertical element factor on the archetype aspect
-const CLOUD_FR_ELEM_SQUASH: f32 = 0.65;
 // cell-stratified ellipse test points per (bin, height), fine levels (4x4)
 const CLOUD_FR_PTS: i32 = 16;
 // heights per bin in the bake
@@ -4668,7 +4590,7 @@ fn cloud_profile_tap(dirp: vec3<f32>, h: f32, lodb: f32, knob: i32) -> ProfileTa
 // sees its whole depth, not a mean) and random beyond it. It needs the
 // element's horizontal and vertical size per family. Built families
 // (cv2_arch_index(tc) >= 0): the archetype's own geometric-mean width and
-// the squashed height (cv2_elem_table_m, 41-cloud-bodies.wgsl), the vertical
+// its height (cv2_elem_table_m, 41-cloud-bodies.wgsl), the vertical
 // size capped at the regime's band height. Thin families (cirrus, altocu,
 // index < 0): CLOUD_FR_ELEM_THIN_KM across and the band height tall (a sheet
 // is one element vertically). Returns (L_h, L_v) in km; callers convert to
@@ -4769,6 +4691,19 @@ struct FrShade {
     amb_l: f32,         // luminance of the ambient term (map_diag amb channel)
     prof: f32,          // the burial profile (map_diag prof channel)
 };
+/// How much of the Sun a made cloud sends to the eye from a place inside it, in shares of its light (a sunlit white wall sends 1/pi).
+/// These clouds have an edge, so the light law above, tuned on clouds without one, gave their skin six times a white wall's. Light that
+/// was scattered once keeps its way (the bright rim against the Sun); light scattered many times spreads evenly, comes from the skin the
+/// Sun meets square on (`faces`, its depth under the skin over the way the Sun has to it) and thins out with that way as in any
+/// medium that swallows nothing, 1 / (1 + 0.75 (1 - g) tau).
+fn cloud_made_light(tau_n: f32, tau_f: f32, dtau: f32, cos_vs: f32, tau_built: f32) -> f32 {
+    let mid = 0.5 * (tau_n + tau_f);
+    let faces = clamp(2.0 * tau_built / max(tau_built + mid, 0.05), 0.0, 1.0);
+    let once = 0.0796 * cloud_phase(cos_vs) * cloud_step_avg(1.0, tau_n, tau_f, dtau);
+    let many = 0.3183 * (0.30 + 0.60 * faces) / (1.0 + 0.75 * (1.0 - CLOUD_HG_FWD) * mid);
+    return once + many;
+}
+
 fn cloud_fr_shade(a: FrShadeIn) -> FrShade {
     // BEER-POWDER, capped on the CONSTRUCTED path (2026-08-25).
     // At a thin edge tau -> 0 so this returns 1 - 0.92 = 0.08: a
@@ -4802,7 +4737,9 @@ fn cloud_fr_shade(a: FrShadeIn) -> FrShade {
     // (~1.5x too dark at mid sun) and read relief kilometres sideways from
     // where the eye sees it. Increment A: the column above the sample is
     // the cloud's own column (tau_above), not the regime band top 4 km up.
-    let tau_vert = select(a.tau_vert_env, a.tau_above, g_ms_on > 0.5);
+    // The sky's light comes in at the skin that is nearest: a made cloud knows how deep under it a place is.
+    let tau_sky = select(a.tau_vert_env, a.tau_above, g_ms_on > 0.5);
+    let tau_vert = mix(tau_sky, min(tau_sky, a.tau_built), a.s_v2_w);
     // A1 burial profile: 0 at the surface, 1 one transport MFP in.
     // Burial is the column AROUND the sample (above and below at the
     // envelope density), or the depth inside a built body. NOT the sun
@@ -4812,7 +4749,7 @@ fn cloud_fr_shade(a: FrShadeIn) -> FrShade {
     // (bm-12 masked mean 45 -> 51 instead of the predicted 135+).
     let tau_col = min(a.tau_above, a.tau_below);
     let tau_min = max(tau_col, a.tau_built * a.s_v2_w);
-    let prof = smoothstep(1.0, 4.0, tau_min) * g_ms_on;
+    let prof = smoothstep(1.0, 4.0, tau_min) * g_ms_on * (1.0 - a.s_v2_w);
     g_ms_prof = prof;
     // A4: powder is a rind effect.
     let pw_a = mix(pw, 1.0, prof);
@@ -4831,6 +4768,9 @@ fn cloud_fr_shade(a: FrShadeIn) -> FrShade {
         direct = cloud_scatter_energy_step(a.tau_n, a.tau, a.dtau, a.cos_vs, tau_vert, pk) + e_ms;
     } else {
         direct = cloud_scatter_energy(a.tau, a.cos_vs, tau_vert) * pw_a + e_ms;
+    }
+    if (a.s_v2_w > 0.0) {
+        direct = mix(direct, cloud_made_light(a.tau_n, a.tau, a.dtau, a.cos_vs, a.tau_built), a.s_v2_w);
     }
 
     // Ambient skylight (clouds depth increment): height across the slab
@@ -5016,6 +4956,26 @@ fn cloud_march_core(
     jitter: f32,
     pix_ang: f32,
 ) -> vec4<f32> {
+    // From far away the cover as a thin sheet (42-cloud-far.wgsl), near by the march, and between the two both.
+    let far = cloud_far_ray(rd_w, shell_r, pix_ang);
+    if (far.share >= 1.0) {
+        g_march_first_t = far.first_t;
+        return far.look;
+    }
+    let near = cloud_march_near(rd_w, center, shell_r, jitter, pix_ang);
+    if (far.share > 0.5 || (far.share > 0.0 && g_march_first_t <= 0.0)) {
+        g_march_first_t = far.first_t;
+    }
+    return cloud_far_over(far, near);
+}
+
+fn cloud_march_near(
+    rd_w: vec3<f32>,
+    center: vec3<f32>,
+    shell_r: f32,
+    jitter: f32,
+    pix_ang: f32,
+) -> vec4<f32> {
     g_march_first_t = 0.0;
     g_march_sun_acc = 0.0;
     g_march_amb_acc = 0.0;
@@ -5165,75 +5125,13 @@ fn cloud_march_core(
     // regime itself is the same call it always was.
     let tc_ray = cloud_type_coord(mid_dir, t, seed);
     let reg = cloud_regime(tc_ray);
-    // Freeze the v2 body's rind for this ray (see g_v2_foot_m): the ray's
-    // own footprint at the segment midpoint, in metres. Every density
-    // call in this invocation - view samples AND all eight sun-shadow
-    // taps - now sees ONE body scale.
-    // ── THE HORIZON SEAM, THE ACTUAL CHANNEL (v0.1233) ──
-    //
-    // This midpoint is where the seam came from, and it took a wrong guess
-    // first: the segment-relative STEP law was blamed, but the step is identical
-    // on both sides of the tangent for the first ~109 km of every ray. This is
-    // the line that jumps for EVERY sample.
-    //
-    // seg is clipped at the base shell, so it steps 245 -> 619 km across the
-    // base-shell tangent (2.201 degrees below horizontal at 5.7 km altitude,
-    // 2.315 at 6.2 km - exactly where the operator photographed a hard line).
-    // The midpoint therefore steps by the same 2.53x, and it is frozen into the
-    // per-ray footprint that sets the rind AND the displacement mip - so the
-    // surface DETAIL of every cloud on the ray changes by 1.34 mip levels along
-    // one screen row. Coarser above where the segment is long, finer below where
-    // it is short, which is the way round it was reported.
-    //
-    // seg_step is the UNCLIPPED top-shell chord, continuous in d2 and therefore
-    // across the tangent. The march still stops at the clipped m1; only the
-    // detail scale is taken from the continuous one.
-    // ── THE CHORD MUST NOT SET THE DETAIL SCALE (v0.1267) ──
-    // This froze the per-ray footprint at the segment MIDPOINT, and the
-    // comment above admits what that costs: "the surface DETAIL of every
-    // cloud on the ray changes by 1.34 mip levels along one screen row.
-    // Coarser above where the segment is long, finer below where it is
-    // short." That IS a radial gradient - and INSIDE the deck it is the
-    // whole term, because m0 collapses to ~0 in every direction while
-    // the chord runs from a few km straight down to hundreds of km near
-    // the horizon. The operator: "It still exists very strongly while
-    // inside the cloud layer... I don't understand why it keeps pinching
-    // at the bottom." This is why.
-    //
-    // The chord tells you how much SLAB the ray crosses; it does not
-    // tell you where the visible surface is, which is what the detail
-    // scale should track. Capping its contribution at a cloud-scale
-    // distance keeps the useful part (a nearby surface is resolved
-    // finely) and drops the part that only encodes the viewing angle.
-    // OUTSIDE the deck this changes almost nothing - m0 dominates by
-    // orders of magnitude there, which is why the artifact was always
-    // strongest inside. The per-RAY freeze itself is preserved: the eye
-    // and all its sun taps still shade one surface (the v0.1234 rule).
-    // ── THE CHORD IS GONE FROM THE DETAIL SCALE ENTIRELY (v0.1268) ──
-    // v0.1267 CAPPED the chord contribution instead of removing it, which
-    // bounded the angular sweep but did not end it: from nadir out to the
-    // angle where the cap engages the footprint still grew smoothly with
-    // viewing angle, and AT the cap it stopped - a bowl with a rim, both
-    // centred on the view axis. Measured in the rig at the operator state
-    // (3.4 km inside the deck, down-look): the COVERAGE channel is clean
-    // and round while the DIRECT SUN channel carries the radial slivers.
-    // That split is the proof of where the term acts - the view density
-    // call already takes its mip per sample from lodb (an honest
-    // camera-to-sample distance), so only the frozen value the eight sun
-    // taps read still carried the chord.
-    //
-    // This is now just a seed for anything sampled before the first march
-    // step; the loop overwrites it per sample from that sample own
-    // footprint, right beside g_v2_disp_lod, so the sun taps shade the
-    // surface the eye sees at THAT sample (the v0.1234 rule, kept) with
-    // no angular term at all.
-    // Bit 2 of the dev pad restores the old chord-frozen scale so ONE run
-    // can capture both sides (the rig cannot A/B across builds honestly -
-    // see cloud_clock_pin).
+    // How fine a made cloud's skin is drawn goes by the distance to the place alone, never by the
+    // angle of the ray or the length of its way through the layer: both once put rings round the
+    // point under the camera. Every sample sets its own below; this is for anything looked at
+    // before the first one.
     // Dev pad bits, each tested as a BIT. Magnitude tests ("w < 1.5",
     // "w >= 3.5") break the moment a higher bit is added - that already
     // caught the shape-frame flag once this arc.
-    let chord_foot = fract(camera.light7_color.w * 0.125) >= 0.5;
     let world_shape_lod = fract(camera.light7_color.w * 0.0625) >= 0.5;
     // Bit 5 (v0.1271 experiment): UNIFORM STEP - the march step depends on
     // distance from the camera only, never on the angle between the ray
@@ -5276,9 +5174,6 @@ fn cloud_march_core(
     // interior step at half the sample footprint (so far rays stop taking
     // 22 m steps at 300 km) and relaxes the step as the ray goes opaque.
     let eco = clamp(camera.light7_color.y, 0.0, 1.0);
-    // Bit 8: band-limit the domain warp to its own tile (see
-    // 41-cloud-bodies.wgsl) and refine at surfaces to rind/4.
-    let warp_bl = fract(camera.light7_color.w * 0.001953125) >= 0.5;
     // ── ISOTROPIC NEAR STEP + BOUNDED FAR ANGLE TERM (v0.1274, bit 9) ──
     // Design items 1B + 1C. Inside 27 km the step carries NO term in the
     // angle to the local vertical except distance itself: dt = clamp(cone,
@@ -5296,19 +5191,8 @@ fn cloud_march_core(
     // more than 81 deg from vertical, the horizon band, never a ring
     // about the nadir.
     let iso_step = fract(camera.light7_color.w * 0.0009765625) >= 0.5;
-    g_v2_foot_m = select(
-        m0 * pix_ang / max(g_cloud_upkm, 1.0e-9) * 1000.0,
-        (m0 + seg_step * 0.5) * pix_ang / max(g_cloud_upkm, 1.0e-9) * 1000.0,
-        chord_foot,
-    );
-    // Same freeze for the displacement mip, in the same units as `lodb`
-    // (log2 of the footprint in km). The rind was frozen back in v0.1213 for
-    // exactly this reason and the displacement was left behind.
-    g_v2_disp_lod = log2(max(g_v2_foot_m * 0.001, 1.0e-4));
-    // Placement moves at the family's BASE wind (phase 7 motion, the
-    // v0.1021 coherence rule: silhouettes must not slide through
-    // interiors - the carve's own drift mixes up from this same value).
-    let wind_ang = t * cloud_wind_omega(reg.wind_lo);
+    g_v2_pix_m = m0 * pix_ang / max(g_cloud_upkm, 1.0e-9) * 1000.0;
+    let wind_ang = cloud_place_ang(t);
 
     // Clear-sky gate: 3 weather probes (regime coverage bias folded in) before
     // paying for the march.
@@ -5504,6 +5388,12 @@ fn cloud_march_core(
     var rel_prev = vec2<f32>(0.0, 1.0);
     var rel_prev_t = -1.0;
     g_march_first_depth_m = 0.0;
+    // The weather and the family at the two places the ray is between (CLOUD_WEATHER_KNOT_KM).
+    let wx_step = CLOUD_WEATHER_KNOT_KM * g_cloud_upkm;
+    var wx_knot = -9.0;
+    var wx_a = vec2<f32>(0.0);
+    var wx_b = vec2<f32>(0.0);
+    g_type_here = -1.0;
     if (est && m0 <= 1.0e-6) {
         // The eye is inside the slab: one tap AT the eye primes the state so
         // the first step is already MFP-refined and no entry ever fires at
@@ -5513,7 +5403,7 @@ fn cloud_march_core(
         let dirp0 = normalize(p0);
         let foot0 = max(step_near * 0.25, 1.0e-6);
         let lodb0 = log2(max(foot0 / g_cloud_upkm, 1.0e-4));
-        g_v2_disp_lod = select(lodb0, CLOUD_V2_SHAPE_LOD_WORLD, world_shape_lod);
+        g_v2_pix_m = select(0.0, CLOUD_V2_PIX_WORLD_M, world_shape_lod);
         let wlod0 = max(log2(max(foot0 / g_cloud_upkm / 27.8, 1.0)), 0.0);
         let wa0 = clamp(
             cloud_weather_alpha(
@@ -5600,31 +5490,19 @@ fn cloud_march_core(
         // fixed step); within reach of a surface, refine to a fraction of the
         // rind so the edge is measured rather than guessed.
         //
-        // The safety margin is subtracted because the field is NOT a strict
-        // distance bound once shaped: surface displacement can push the boundary
-        // out by up to DISP + DISP2, the rind widens it further, and the domain
-        // warp bends the space it is measured in. Stride less than the true
-        // distance and the worst case is wasted work; stride more and clouds get
-        // skipped, which is the bug being fixed.
         if (sdf_prev < 1.0e8) {
-            // Erosion amplitude included (v0.1242): the one-sided carve only
-            // deepens the surface, so the outer approach stays safe, but the
-            // refine/backtrack now hunts a boundary that can recede by the
-            // full carve depth - keep the margin conservative.
-            let margin_m = CLOUD_V2_RIND_M + CLOUD_V2_DISP_M + CLOUD_V2_DISP2_M
-                + g_v2_warp_m + CLOUD_V2_ERODE_M + CLOUD_V2_ERODE2_M * 0.4;
             // A lean is not an isometry: the SDF is measured in the leaned
             // domain, so the clear-air stride is bounded by 1/sqrt(1+s^2).
             let lean_k = inverseSqrt(1.0 + camera.light6_color.w * camera.light6_color.w);
-            let safe_m = sdf_prev * lean_k - margin_m;
+            let safe_m = sdf_prev * lean_k;
             let to_draw = 0.001 * g_cloud_upkm;
             if (safe_m > 0.0) {
                 dt = max(dt, safe_m * to_draw);
             } else {
-                // Inside or near a body: a quarter-rind step, but never below the
+                // Inside or near a body: half the way its edge takes, but never below the
                 // sample footprint (increment 2): a 22 m step at 300 km is waste.
                 // D3 (b), floor site 3 of 3 (the inside-body rule): foot_floor_in.
-                dt = min(dt, max(CLOUD_V2_RIND_M * select(0.5, 0.25, est || warp_bl) * to_draw, foot_floor_in));
+                dt = min(dt, max(cv2_edge_m() * 0.5 * to_draw, foot_floor_in));
             }
             dt = min(dt, m1 - t_cur);
         }
@@ -5657,9 +5535,7 @@ fn cloud_march_core(
             // angle-driven, and 1A depends on them.
             dt = min(min(dt, dt_iso), m1 - t_cur);
             if (sdf_prev < 1.0e8) {
-                let margin_i = CLOUD_V2_RIND_M + CLOUD_V2_DISP_M + CLOUD_V2_DISP2_M
-                    + g_v2_warp_m + CLOUD_V2_ERODE_M + CLOUD_V2_ERODE2_M * 0.4;
-                let safe_i = sdf_prev - margin_i;
+                let safe_i = sdf_prev;
                 if (safe_i > 0.0) {
                     dt = max(dt, min(safe_i * 0.001 * g_cloud_upkm, m1 - t_cur));
                 }
@@ -5853,43 +5729,10 @@ fn cloud_march_core(
             tau_below_in = min(pf.tau_below / f_floor, sigma_v * max(r_pf - g_cloud_rb, 0.0));
             D_in_pf = clamp(pf.G / f_floor, 0.0, 1.0);
         }
-        // Surface-detail mip frozen PER SAMPLE, not per ray (v0.1234). The
-        // per-ray freeze took the footprint at the SEGMENT MIDPOINT, and inside
-        // the slab the unclipped chord runs ~600 km - so a cloud 500 m from the
-        // camera was surfaced at the mip of a point 300 km away, which is why
-        // the NEAREST clouds were the smooth melted ones while mid-distance
-        // ones kept their detail (backwards from any honest mip ladder). The
-        // freeze exists so the eight sun-shadow taps shade the SAME surface the
-        // eye sees; setting it here, from this sample's own footprint, before
-        // the view density call, preserves exactly that - the sun march that
-        // follows reuses the value - while giving near clouds near detail.
-        // ── SHAPE LOD: WORLD-ANCHORED OR CAMERA-ANCHORED (v0.1269 test) ──
-        // The comment on g_v2_disp_lod states the invariant plainly:
-        // "Displacement is SHAPE, so every evaluation that reaches a given
-        // point in the world must agree on it." Assigning it from lodb
-        // VIOLATES that - lodb is log2 of the footprint, and the footprint is
-        // camera distance times the pixel angle. So a cloud is shaped
-        // differently depending on how far away you are standing.
-        //
-        // That is a nadir-anchored artifact by geometry: looking at a shell,
-        // lines of equal distance-to-camera project to circles centred on the
-        // point straight below the camera. The fine displacement octave rides
-        // CLOUD_V2_INT_LODC = -9.56, whose mip ramp spans roughly 1.7 km to
-        // 425 km - precisely the near field - gaining a level per doubling of
-        // distance. Clouds at the nadir are nearest, so they get the most
-        // shape detail, and it thins with angle. Operator, flying it: "the
-        // further the clouds get from my feet the more normal the clouds look.
-        // The closer we get to my feet the worse the warping effect becomes."
-        g_v2_disp_lod = select(lodb, CLOUD_V2_SHAPE_LOD_WORLD, world_shape_lod);
-        // The sun taps read g_v2_foot_m for the body rind. Set it from THIS
-        // sample footprint, exactly as disp_lod is, so the eye and its eight
-        // sun taps share one body scale that depends on distance to the
-        // surface and nothing else (v0.1268; was frozen from the ray chord,
-        // which is a function of viewing angle - the rosette in the sun
-        // channel).
-        if (!chord_foot) {
-            g_v2_foot_m = foot / max(g_cloud_upkm, 1.0e-9) * 1000.0;
-        }
+        // The skin's fineness at this place, from its distance to the eye; the Sun's march from here
+        // keeps it, so the light falls on the surface the eye sees. The switch draws every place as
+        // if from one distance.
+        g_v2_pix_m = select(tm * pix_ang / max(g_cloud_upkm, 1.0e-9) * 1000.0, CLOUD_V2_PIX_WORLD_M, world_shape_lod);
         let wlod = max(log2(max(foot / g_cloud_upkm / 27.8, 1.0)), 0.0);
         // DISTANCE FADES DELETED (increment 11, far-field truth): the
         // detail/puff/cell amounts used to fade out at 193/51/30 km, which
@@ -5930,24 +5773,28 @@ fn cloud_march_core(
         // overwrites these globals. Neutral when the density call is skipped.
         var s_pouch = 0.0;
         var s_v2_w = 0.0;
-        var s_v2_ny = 0.0;
-        var s_v2_seam = 0.0;
         var s_btop = 1.0;
         var s_carve = 0.0;
-        // Hygiene (v0.1275, design 1a): the sun ladder re-enters the body
-        // and overwrites g_v2_warp_m with its 6-lobe value; the NEXT
-        // iteration reads it in margin_m. Restore the eye value after.
-        var s_warp = 0.0;
+        // The Sun's march looks at the bodies too: what the eye saw is put back after it.
         var s_sdf = 1.0e9;
         // D3 (b): the eye tap's winning cloud top, snapshotted and restored
         // around the sun ladder exactly as s_sdf is (the ladder's density
         // taps overwrite g_v2_top_m and nothing restored it).
         var s_top = 1.0;
         if (full) {
-            weather_a = clamp(
-                cloud_weather_alpha(
-                    dirp, t, seed, wind_ang, wlod, coverage)
-                    + reg.cover_bias, 0.0, 1.0);
+            let wx_at = floor(tm / wx_step);
+            if (wx_at != wx_knot) {
+                if (wx_at == wx_knot + 1.0) {
+                    wx_a = wx_b;
+                } else {
+                    wx_a = cloud_weather_and_type(normalize(ro + rd * (wx_at * wx_step)), t, seed, wlod, coverage);
+                }
+                wx_b = cloud_weather_and_type(normalize(ro + rd * ((wx_at + 1.0) * wx_step)), t, seed, wlod, coverage);
+                wx_knot = wx_at;
+            }
+            let wx = mix(wx_a, wx_b, tm / wx_step - wx_at);
+            weather_a = clamp(wx.x + reg.cover_bias, 0.0, 1.0);
+            g_type_here = wx.y;
             dc = cloud_density_hi(
                 p, t, seed, weather_a, reg, detail_amt, puff_amt, cell_amt, lodb);
             dens = dc.x;
@@ -5964,11 +5811,8 @@ fn cloud_march_core(
             }
             s_pouch = g_cloud_pouch;
             s_v2_w = g_v2_w;
-            s_v2_ny = g_v2_ny;
-            s_v2_seam = g_v2_seam;
             s_btop = g_cloud_bandtop;
             s_carve = g_cloud_carve;
-            s_warp = g_v2_warp_m;
             s_sdf = g_v2_sdf_m;
             s_top = g_v2_top_m;    // D3 (b)
         }
@@ -6178,7 +6022,7 @@ fn cloud_march_core(
             max(s_carve * col_above, g_v2_int_dens * col_above_b), sat_a1);
         let tau_below = sigma_v * mix(s_carve * col_below,
             max(s_carve * col_below, g_v2_int_dens * col_below_b), sat_a1);
-        let tau_built = sigma_v * max(-g_v2_sdf_m, 0.0) * 0.001 * g_cloud_upkm;
+        let tau_built = sigma_v * g_v2_deep_m * 0.001 * g_cloud_upkm;
         // ── IN-STEP LIGHT (CLOUD_STEP_LIGHT, see cloud_step_avg) ── this
         // step's view optical depth on the field's share (arm A), and the
         // point inside it where the eye receives its light: back along the
@@ -6254,7 +6098,6 @@ fn cloud_march_core(
             }
             sun_prev = tau;
             sun_prev_t = tm;
-            g_v2_warp_m = s_warp;
             g_v2_sdf_m = s_sdf;
             // D3 (b): restore the eye value after the ladder, the invariant
             // s_sdf keeps. top_prev itself never reads a post-ladder value

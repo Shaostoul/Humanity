@@ -1,6 +1,6 @@
 // ── LIGHT ABOVE THE CLOUD DECK: THE FULLSCREEN EMISSION PASS (2026-09-27) ──
 //
-// PRIORITIES 1b. The aurora emits between 99 and 190 km and the cloud deck
+// PRIORITIES 1b. The aurora shines between 95 and 325 km and the cloud deck
 // sits near 12 km, so from above the deck is BEHIND the aurora and cannot
 // occlude it. It did: the fullscreen cloud composite runs after the celestial
 // transparent list (atmo_over is always false, correctly, for scattered air;
@@ -36,18 +36,19 @@
 //      The split is exact, not a heuristic: altitude along a straight ray has
 //      one minimum, so a ray from a camera below the floor that reaches the
 //      layer has already crossed every cloud it will ever meet, and a ray
-//      from a camera above the floor meets the layer (its near crossing,
-//      which is all aurora_emission integrates) before any cloud.
+//      from a camera above the floor meets the layer before any cloud. Where
+//      it comes out of the layer again on the far side, behind the air at the
+//      planet's edge, aurora_emission dims that second crossing itself.
 //   3. It rasterised the shell MESH, so the emitting layer could never extend
 //      past the shell's 191 km top. The rays here are analytic, clipped to the
-//      layer the regions describe, so the red cap's real 300 to 400 km is now
-//      only a data change (region_kinds.ron), not a scattering-model change.
+//      layer the regions describe (region_kinds.ron), so the red above the
+//      green reaches 325 km (2026-12-26).
 //
 // Occlusion is per pixel: the ray stops at the planet sphere (analytic) and at
 // the scene depth (terrain above the sphere, the Moon, anything opaque in the
 // celestial pass), with the same reverse-Z linearisation the cloud composite
 // uses. `aurora_emission` itself is NOT copied here: it lives once, in
-// 30-atmosphere.wgsl, and this entry is the only caller. This file is also
+// 31-aurora.wgsl, and this entry is the only caller. This file is also
 // where any other light that lives above the deck belongs (airglow, lightning
 // seen from orbit), because it has exactly the same ordering problem.
 
@@ -66,8 +67,14 @@ struct EmissionPassUniforms {
     center: vec4<f32>,
     // x = planet radius in shell units (rp), y = the top of the highest
     // emitting layer in shell units (the cheap rejection radius), z = the light of an aurora shown at
-    // strength 1, at this frame's exposure (data/lighting/exposure.ron `aurora`), w unused.
+    // strength 1, at this frame's exposure (data/lighting/exposure.ron `aurora`), w = the seconds it moves by.
     layer: vec4<f32>,
+    // How strong the aurora is now, how folded, how rayed, and its light (renderer/aurora.rs).
+    how: vec4<f32>,
+    // Its ring and its curtains (renderer/aurora.rs `Now`): how far from the magnetic pole, radians, how long on a calm night and how far
+    // apart, km, how high; then how much pink and red.
+    ring: vec4<f32>,
+    rich: vec4<f32>,
 }
 
 // Group 1 of the EMISSION PASS layout only (camera group 0 + this). The class
@@ -125,7 +132,8 @@ fn fs_emission_pass(in: CloudScreenVsOut) -> @location(0) vec4<f32> {
     // reads the right depth.
     let dim = vec2<f32>(textureDimensions(emission_depth));
     let uv = vec2<f32>(in.ndc.x * 0.5 + 0.5, 0.5 - in.ndc.y * 0.5);
-    let px = clamp(vec2<i32>(uv * dim), vec2<i32>(0), vec2<i32>(dim) - vec2<i32>(1));
+    // It is drawn at half size: LOCKSTEP with half_up.wgsl `stands`, which brings it up by what stands at this same pixel.
+    let px = clamp(vec2<i32>(uv * dim + 0.25), vec2<i32>(0), vec2<i32>(dim) - vec2<i32>(1));
     let d_raw = textureLoad(emission_depth, px, 0);
     let view_dist = emission_u.cam_up.w / (d_raw + emission_u.cam_right.w);
     let along = max(dot(rd, fwd), 1.0e-3);
@@ -134,12 +142,12 @@ fn fs_emission_pass(in: CloudScreenVsOut) -> @location(0) vec4<f32> {
         discard;
     }
 
-    let au_raw = aurora_emission(ro, rd, t0, t1, rp, pix_ang);
+    let au_raw = aurora_emission(ro, rd, t0, t1, rp, pix_ang, emission_u.how, emission_u.ring, emission_u.rich, emission_u.layer.w);
     if (max(au_raw.r, max(au_raw.g, au_raw.b)) <= 5.0e-4) {
         discard; // no aurora on this ray: the target is left exactly as it was
     }
     // A SHOULDER, NOT A CLIP (operator, 2026-09-24: "the harsh edges for the
-    // different shades of green/orange look weird"). 1 - exp(-x) is linear for
+    // different shades of green/orange look weird"). `aurora_shown` is linear for
     // faint light and rolls a bright fold off smoothly toward white-green
     // instead of clipping one channel while the others keep rising.
     // NOT DITHERED HERE any more (HDR scene target, increment 4, 2026-09-27):
@@ -149,7 +157,7 @@ fn fs_emission_pass(in: CloudScreenVsOut) -> @location(0) vec4<f32> {
     // the aurora's share of it. The strengths in data/ were chosen by how the
     // shoulder shows them, so the shown value goes back through the tone
     // curve, and that is how a dark-adapted eye sees it. In nits it fades beside a Moon, a lamp or a day.
-    let au = light_out(tone_curve_inverse(vec3<f32>(1.0) - exp(-au_raw)) * emission_u.layer.z);
+    let au = light_out(tone_curve_inverse(aurora_shown(au_raw)) * emission_u.layer.z);
     // ADDITIVE (the pipeline blends One/One on colour and leaves alpha alone).
     return vec4<f32>(au, 0.0);
 }

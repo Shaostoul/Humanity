@@ -364,6 +364,8 @@ pub struct WorldArea {
     /// F11 live weather panel (v0.1050). Permanent operator tooling: the
     /// ocean's character is wind-driven, so this is how the sea gets reviewed.
     pub show_weather_panel: bool,
+    /// Out of the body (pages/astral.rs, engine/astral.rs).
+    pub astral: crate::gui::pages::astral::AstralState,
     /// Photo mode's knobs (pages/photo.rs, engine/photo_mode.rs).
     pub photo: crate::gui::pages::photo::PhotoState,
     /// The screenshot key was pressed: this frame is a picture (engine/pictures.rs).
@@ -557,6 +559,7 @@ impl Default for WorldArea {
             single_hairs: (0, 0),
             zone_view_ship: None,
             show_weather_panel: false,
+            astral: Default::default(),
             photo: Default::default(),
             picture_asked: false,
             weather_manual: false,

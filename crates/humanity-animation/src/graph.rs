@@ -272,6 +272,8 @@ pub struct Animator {
     /// The feet's contacts in the last pose, left then right (rung 2a): the clips' labels blended
     /// as their poses were.
     contacts: [f32; 2],
+    /// `Animator::steps`.
+    steps: Option<[bool; 2]>,
     stands: Stands,
 }
 
@@ -286,6 +288,7 @@ impl Animator {
             scratch_c: Pose::default(),
             state_time: 0.0,
             contacts: [1.0, 1.0],
+            steps: None,
             stands: Stands::default(),
         }
     }
@@ -330,6 +333,13 @@ impl Animator {
         self.contacts
     }
 
+    /// Which feet came down since the frame before, left then right, by how far the stride has gone; None while it does not go by one
+    /// (standing, turning, in the air). In a run a foot is down for a few hundredths of a second: at 30 frames a second `contacts` misses
+    /// most of its steps (2026-12-27: two prints of three were missing in the snow).
+    pub fn steps(&self) -> Option<[bool; 2]> {
+        self.steps
+    }
+
     /// Seconds in the current state.
     pub fn state_time(&self) -> f32 {
         self.state_time
@@ -372,7 +382,9 @@ impl Animator {
                 self.stands.was = None;
             }
         }
+        let was_at = self.head.phase;
         advance(&graph.states[self.current], clips, input, dt, &mut self.head);
+        self.steps = steps_of(&graph.states[self.current], clips, input, was_at, self.head.phase);
         let mut cur = std::mem::take(&mut self.scratch_a);
         evaluate(graph, self.current, clips, skel, input, self.head, &mut self.stands, &mut cur, &mut self.scratch_c);
         let cur_contacts = contacts_of(&graph.states[self.current], clips, input, self.head);
@@ -456,6 +468,18 @@ fn contacts_of(s: &State, clips: &ClipSet, input: &LocomotionInput, head: Playhe
     } else {
         [x[0] + (y[0] - x[0]) * w, x[1] + (y[1] - x[1]) * w]
     }
+}
+
+/// The feet that come down between two phases of a state whose clips share one: those of the clip that counts for more.
+fn steps_of(s: &State, clips: &ClipSet, input: &LocomotionInput, from: f32, to: f32) -> Option<[bool; 2]> {
+    if !s.sync {
+        return None;
+    }
+    let (a, b, w) = bracket(&s.samples, space_input(s, input));
+    let moved = to - from;
+    // The short way round: a frame is never half a stride.
+    let moved = moved - moved.round();
+    Some(clips.get(s.samples[if w >= 0.5 { b } else { a }].1).comes_down(from, moved))
 }
 
 /// The playback rate of a stride-warped space: the body's speed over the blended clips' own speed,

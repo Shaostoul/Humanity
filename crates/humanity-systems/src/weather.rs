@@ -14,6 +14,7 @@ use humanity_core::hot_reload::data_store::DataStore;
 use crate::body_environment::{self, BodyEnvironment};
 use crate::env_layer1::{self, ClimateTable};
 use crate::time::{GameTime, Season};
+use crate::weather_seasons::{self, Seasons};
 
 /// Weather condition types.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
@@ -318,69 +319,10 @@ impl WeatherSystem {
         &self.weather
     }
 
-    /// Pick a new weather condition based on the current season.
-    fn pick_condition(&mut self, season: Season) -> WeatherCondition {
+    /// Draw a new weather, by how often each comes in this season (`weather_seasons`).
+    fn pick_condition(&mut self, season: Season, data: &DataStore) -> WeatherCondition {
         let roll: f32 = self.rng.random();
-        match season {
-            Season::Spring => {
-                // Mostly clear/cloudy, occasional rain
-                if roll < 0.35 {
-                    WeatherCondition::Clear
-                } else if roll < 0.65 {
-                    WeatherCondition::Cloudy
-                } else if roll < 0.90 {
-                    WeatherCondition::Rain
-                } else if roll < 0.95 {
-                    WeatherCondition::Fog
-                } else {
-                    WeatherCondition::Storm
-                }
-            }
-            Season::Summer => {
-                // Clear with rare storms
-                if roll < 0.55 {
-                    WeatherCondition::Clear
-                } else if roll < 0.80 {
-                    WeatherCondition::Cloudy
-                } else if roll < 0.90 {
-                    WeatherCondition::Rain
-                } else if roll < 0.95 {
-                    WeatherCondition::Sandstorm
-                } else {
-                    WeatherCondition::Storm
-                }
-            }
-            Season::Autumn => {
-                // Cloudy/rain, occasional fog
-                if roll < 0.20 {
-                    WeatherCondition::Clear
-                } else if roll < 0.45 {
-                    WeatherCondition::Cloudy
-                } else if roll < 0.75 {
-                    WeatherCondition::Rain
-                } else if roll < 0.90 {
-                    WeatherCondition::Fog
-                } else {
-                    WeatherCondition::Storm
-                }
-            }
-            Season::Winter => {
-                // Snow, fog, cloudy
-                if roll < 0.10 {
-                    WeatherCondition::Clear
-                } else if roll < 0.35 {
-                    WeatherCondition::Cloudy
-                } else if roll < 0.65 {
-                    WeatherCondition::Snow
-                } else if roll < 0.85 {
-                    WeatherCondition::Fog
-                } else if roll < 0.95 {
-                    WeatherCondition::Rain
-                } else {
-                    WeatherCondition::Storm
-                }
-            }
-        }
+        data.get::<Seasons>(weather_seasons::KEY).unwrap_or_else(|| weather_seasons::built_in()).pick(season, roll)
     }
 
     /// Compute target weather parameters for a given condition and season.
@@ -586,7 +528,7 @@ impl System for WeatherSystem {
             // airless worlds always come back Clear, dry atmospheres never
             // rain/snow/fog and storm as dust storms instead.
             let new_condition = body_environment::sanitize_condition(
-                self.pick_condition(season),
+                self.pick_condition(season, data),
                 &self.env,
             );
             if new_condition != self.weather.condition {
@@ -1115,7 +1057,7 @@ mod tests {
         // Just verify pick_condition returns valid variants for every season
         for season in [Season::Spring, Season::Summer, Season::Autumn, Season::Winter] {
             for _ in 0..20 {
-                let _ = system.pick_condition(season);
+                let _ = system.pick_condition(season, &DataStore::new());
             }
         }
     }

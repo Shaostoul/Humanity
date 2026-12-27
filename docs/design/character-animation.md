@@ -741,6 +741,9 @@ player sees the shape you chose, and a crew is no longer one body copied.
   5. A **two-bone analytic IK** per leg (`feet::two_bone`, the method of D. Holden's "Simple Two Joint
      IK") puts each ankle exactly on its target, the knee bending the way the clip bends it, or over the
      toes when the leg is nearly straight.
+- **A step** (dust, prints, holes in snow) comes from the stride (2026-12-27, `Animator::steps`): each foot that comes down between the
+  phase of the last frame and this one, in the clip that counts for more. A run has a foot on the ground for some 60 thousandths of a
+  second, which two frames can straddle. A foot that comes to rest without a stride counts when it lands, as before.
 - **Foot locking** keeps a planted foot's CONTACT POINT where it touched down (the heel's at a heel
   strike, then the ball's as the foot rolls onto it), never the ankle, which rises and travels forward as
   a foot rolls. It holds from the frame the foot plants, lets go over 0.15 s, and breaks at once when the
@@ -1020,6 +1023,10 @@ player sees their own body in first person; other players see where someone look
   staff, two_handed, flat), curls each finger's joints, **blended per finger**: a finger a grip does not name keeps
   the clip's own pose. Held things sit in `grip_r` and `grip_l` (`data/equipment.csv`'s `grip`); one whose grip has a
   second hand puts both hands on one shaft carried in front (`two_handed_limbs`).
+- **On a planet the ground moves (2026-12-26).** Whoever walks there stays where they are in the picture's own space and the ground goes by
+  under them. Read as standing still, they glided with still legs and left no track in the snow. Each frame says how far the ground went
+  (`feet_ground::ground_went`): the motion is read without it (`own_motion`, upright whatever way up is there) and a foot held to the
+  ground goes along with it (`FootPlacer::carried`). A walk there is, foot for foot, the walk aboard (`a_walk_on_a_planet_is_a_walk`).
 - **Look-at.** The neck, upper neck and head turn toward a point (shares 0.3, 0.3, 0.4, within 70 degrees of yaw,
   40 up and 55 down), then the eyes take what is left (25 and 20 degrees), at a person's turn rate
   (`turning::LOOK`, 150 degrees a second). The player's head follows the camera's aim, another player's their yaw

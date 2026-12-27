@@ -472,6 +472,14 @@ impl Renderer {
         self.gpu_timers.as_ref().and_then(|t| t.writes(id))
     }
 
+    /// `pass_timer` over a pass that is cut into several (renderer/scene_share.rs): what the first of them carries, which
+    /// starts the clock, and what the last one does, which stops it.
+    pub(crate) fn pass_timer_over(&self, id: &'static str) -> [Option<wgpu::RenderPassTimestampWrites<'_>>; 2] {
+        let whole = self.pass_timer(id);
+        let first = whole.clone().map(|t| wgpu::RenderPassTimestampWrites { end_of_pass_write_index: None, ..t });
+        [first, whole.map(|t| wgpu::RenderPassTimestampWrites { beginning_of_pass_write_index: None, ..t })]
+    }
+
     /// The compute-pass twin of `pass_timer`, for a `ComputePassDescriptor`.
     pub(crate) fn compute_pass_timer(
         &self,
@@ -513,6 +521,7 @@ impl Renderer {
         } else {
             discard_frame();
         }
+        self.queue.count_frame();
         if let Some(t) = self.gpu_timers.as_ref() {
             t.begin_frame(&self.device, &self.queue, world);
         }
@@ -549,8 +558,7 @@ impl Renderer {
     /// untracked remainder is visible. Runs at most once a second and only
     /// while somebody is looking at the numbers.
     fn sample_memory_inventory(&self) {
-        // Terrain patch arena: the mega-buffers are allocated at full size, so
-        // report both what is RESERVED and what is actually in use.
+        // Terrain patch arena: both what is reserved (it grows in steps, patch_arena.rs `take`) and what is actually in use.
         let (arena_used, arena_reserved) = match self.patch_arena.as_ref() {
             Some(a) => {
                 let vstride = std::mem::size_of::<humanity_core::vertex::Vertex>() as u64;

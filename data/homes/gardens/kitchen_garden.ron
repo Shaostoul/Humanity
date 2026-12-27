@@ -66,7 +66,7 @@
         // The second row, set between the first row's trees.
         (plant: "banana", at: (5.0, 7.0), growth: Some(0.85)),
         (plant: "banana", at: (9.0, 7.0), growth: Some(0.9)),
-        (plant: "banana", at: (13.0, 7.0), growth: Some(0.8)),
+        (plant: "banana", at: (13.0, 7.0), growth: Some(0.85)),
         (plant: "orange", at: (17.0, 7.0), growth: Some(0.8)),
         (plant: "orange", at: (21.0, 7.0), growth: Some(0.9)),
         (plant: "fig", at: (25.0, 7.0), growth: Some(0.85)),

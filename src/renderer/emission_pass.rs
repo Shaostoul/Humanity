@@ -1,6 +1,6 @@
 //! Light that lives ABOVE the cloud deck, and the fullscreen pass that adds it.
 //!
-//! PRIORITIES item 1b. The aurora emits between 99 and 190 km and the cloud
+//! PRIORITIES item 1b. The aurora shines between 95 and 325 km and the cloud
 //! deck sits at about 12 km. From above, the clouds are BEHIND the aurora and
 //! cannot occlude it. They did, because the fullscreen cloud composite runs
 //! after the transparent list that carries the atmosphere shell, and it
@@ -18,7 +18,7 @@
 //!
 //! HOW, since 2026-09-27: a FULLSCREEN ADDITIVE pass (`fs_emission_pass`,
 //! assets/shaders/pbr/95-emission-pass.wgsl) that calls the ONE copy of
-//! `aurora_emission` in 30-atmosphere.wgsl. It reads the camera uniform and the
+//! `aurora_emission` in 31-aurora.wgsl. It reads the camera uniform and the
 //! `env_regions` storage buffer through the SHARED camera bind group (group 0),
 //! and the scene depth plus a small uniform through its own group 1. It
 //! replaced a second draw of the atmosphere shell (v0.1331.18) that got the
@@ -32,8 +32,8 @@
 //! along a straight ray has a single minimum, so:
 //!
 //! - camera ABOVE the emitting layer's floor: every ray meets the layer before
-//!   any cloud (the near crossing is all `aurora_emission` integrates for such
-//!   a camera), so the pass runs LAST, after the cloud composite, and nothing
+//!   any cloud (a second crossing, on the far side of the planet's edge, is
+//!   dimmed by `aurora_emission` itself), so the pass runs LAST, after the cloud composite, and nothing
 //!   below the aurora can cover it;
 //! - camera BELOW the floor (the ground, an aircraft): a ray reaches the layer
 //!   only after crossing every cloud it will meet, so the pass runs BEFORE the
@@ -62,7 +62,7 @@ use humanity_terrain::planet::PlanetDef;
 use bytemuck::{Pod, Zeroable};
 use std::collections::HashMap;
 
-/// GPU twin of `EmissionPassUniforms` in 95-emission-pass.wgsl. Six vec4s, no
+/// GPU twin of `EmissionPassUniforms` in 95-emission-pass.wgsl. Seven vec4s, no
 /// implicit padding, so the Rust and WGSL layouts are the same bytes.
 #[repr(C)]
 #[derive(Clone, Copy, Debug, Pod, Zeroable)]
@@ -78,8 +78,14 @@ pub struct EmissionPassUniforms {
     /// xyz = planet centre (render frame), w = atmosphere shell radius.
     pub center: [f32; 4],
     /// x = planet radius in shell units (rp), y = top of the highest emitting
-    /// layer in shell units, z = the light of an aurora shown at strength 1, at the frame's exposure.
+    /// layer in shell units, z = the light of an aurora shown at strength 1, at the frame's exposure (`super::aurora::Now::brightness`),
+    /// w = the seconds it moves by.
     pub layer: [f32; 4],
+    /// The aurora now (`super::aurora::Now::how`).
+    pub how: [f32; 4],
+    /// Its ring and its colors (`Now::ring`, `Now::rich`).
+    pub ring: [f32; 4],
+    pub rich: [f32; 4],
 }
 
 /// Everything one run of the pass needs, decided once per frame.
@@ -206,6 +212,10 @@ pub struct EmissionState {
     /// subtracted from its lit twin in linear light is exactly the light the
     /// aurora delivers (scripts/aurora-gate.js).
     pub off: bool,
+    /// It is drawn at half size, and this brings it up to the picture's.
+    pub half: super::half_up::HalfUp,
+    /// How strong, folded and rayed it is (`aurora` in region_kinds.ron). None: that file is missing, and nothing is drawn.
+    pub aurora: Option<super::aurora::Aurora>,
 }
 
 impl EmissionState {
@@ -216,7 +226,7 @@ impl EmissionState {
             usage: wgpu::BufferUsages::UNIFORM | wgpu::BufferUsages::COPY_DST,
             mapped_at_creation: false,
         });
-        Self { layer: None, params, off: false }
+        Self { layer: None, params, off: false, half: super::half_up::HalfUp::new(device, super::scene_target::SCENE_FORMAT, false), aurora: None }
     }
 }
 
@@ -231,11 +241,13 @@ pub fn upload_ovals_alone(
     renderer: &mut Renderer,
     kinds: Option<&super::env_regions::RegionKinds>,
     radius_km: f32,
+    north: glam::Vec3,
 ) -> bool {
     let mut regions: Vec<super::env_regions::EnvRegion> = Vec::new();
-    super::env_regions::push_auroral_ovals(&mut regions, kinds, radius_km);
+    super::env_regions::push_auroral_ovals(&mut regions, kinds, radius_km, north);
     let here = emitting_layer_fractions(&regions).is_some();
     renderer.set_env_regions(&regions);
+    renderer.emission.aurora = kinds.map(|k| k.aurora);
     here
 }
 
@@ -252,6 +264,9 @@ impl Renderer {
             return None;
         }
         let (floor_frac, top_frac) = self.emission.layer?;
+        // By the clock on the wall, or by the clock a developer stopped (a calm moment in the middle of a day).
+        let aurora = self.emission.aurora.as_ref()?;
+        let aurora = if self.cloud_clock_pin >= 0.0 { aurora.at(43_200.0 + f64::from(self.cloud_clock_pin)) } else { aurora.now() };
         let marker = transparent.iter().find(|o| {
             self.materials
                 .get(o.material)
@@ -276,15 +291,19 @@ impl Renderer {
                 cam_right: [right.x, right.y, right.z, m[2][2]],
                 cam_up: [up.x, up.y, up.z, m[3][2]],
                 center: [center.x, center.y, center.z, shell_r],
-                layer: [rp, r_top, self.eyes.look().aurora / super::light::LUX_PER_UNIT * camera.exposure, 0.0],
+                layer: [rp, r_top, aurora.brightness(self.eyes.look().aurora / super::light::LUX_PER_UNIT * camera.exposure, (cam_r / rp - 1.0) * super::aurora::BODY_KM), aurora.seconds],
+                how: aurora.how,
+                ring: aurora.ring,
+                rich: aurora.rich,
             },
             below_floor: camera_below_floor(cam_r, rp, floor_frac),
         })
     }
 
     /// Add the frame's above-deck emission onto `view`: one fullscreen
-    /// triangle, colour blend One/One, no depth attachment (the fragment reads
-    /// the scene depth and clips each ray itself). Group 0 is the SAME camera
+    /// triangle at half its size, colour blend One/One, no depth attachment (the
+    /// fragment reads the scene depth and clips each ray itself), then brought up
+    /// (half_up.rs; until 2026-12-26 a ray for every pixel took 7 to 10 ms). Group 0 is the SAME camera
     /// bind group every celestial draw uses, which is how the camera uniform
     /// and the `env_regions` buffer reach this pass without a copy of either.
     ///
@@ -316,9 +335,21 @@ impl Renderer {
                 },
             ],
         });
+        let whole = self.depth_texture.size();
+        let half = self.emission.half.half(&self.device, (whole.width, whole.height));
         let mut pass = encoder.begin_render_pass(&wgpu::RenderPassDescriptor {
             label: Some("Emission Pass"),
             timestamp_writes: self.pass_timer("gpu.aurora"),
+            color_attachments: &super::half_up::drawn_into(&half),
+            ..Default::default()
+        });
+        pass.set_pipeline(&self.pipeline.emission_pass_pipeline);
+        pass.set_bind_group(0, &self.camera_bind_group, &[]);
+        pass.set_bind_group(1, &group, &[]);
+        pass.draw(0..3, 0..1);
+        drop(pass);
+        let mut pass = encoder.begin_render_pass(&wgpu::RenderPassDescriptor {
+            label: Some("Emission Pass, brought up"),
             color_attachments: &[Some(wgpu::RenderPassColorAttachment {
                 view, depth_slice: None,
                 resolve_target: None,
@@ -330,10 +361,7 @@ impl Renderer {
             depth_stencil_attachment: None,
             ..Default::default()
         });
-        pass.set_pipeline(&self.pipeline.emission_pass_pipeline);
-        pass.set_bind_group(0, &self.camera_bind_group, &[]);
-        pass.set_bind_group(1, &group, &[]);
-        pass.draw(0..3, 0..1);
+        self.emission.half.up(&self.device, &mut pass, &half, &self.depth_view);
     }
 }
 
@@ -354,16 +382,16 @@ mod tests {
         }
     }
 
-    /// The Rust struct and the WGSL struct must be the same bytes: six vec4s.
+    /// The Rust struct and the WGSL struct must be the same bytes: nine vec4s.
     /// The WGSL side is read out of the shader so the two cannot drift.
     #[test]
     fn uniforms_match_the_shader_struct() {
-        assert_eq!(std::mem::size_of::<EmissionPassUniforms>(), 96);
+        assert_eq!(std::mem::size_of::<EmissionPassUniforms>(), 144);
         let src = crate::renderer::shader_loader::assembled_pbr_source();
         let at = src.find("struct EmissionPassUniforms {").expect("WGSL struct missing");
         let body = &src[at..at + src[at..].find('}').expect("unterminated struct")];
         let fields = body.matches(": vec4<f32>,").count();
-        assert_eq!(fields, 6, "EmissionPassUniforms must stay six vec4s on both sides");
+        assert_eq!(fields, 9, "EmissionPassUniforms must stay nine vec4s on both sides");
         assert!(src.contains("@group(1) @binding(1) var<uniform> emission_u: EmissionPassUniforms;"));
         assert!(src.contains("@group(1) @binding(2) var emission_depth: texture_depth_2d;"));
     }
@@ -406,7 +434,7 @@ mod tests {
         assert_eq!(emitting_layer_fractions(&[off]), None);
     }
 
-    /// Earth's numbers (region_kinds.ron: rp = 1 / 1.03, floor 0.52 of the
+    /// A layer's floor (rp = 1 / 1.03 as Earth's, floor 0.52 of the
     /// 191 km shell, so the floor sits at 99 km): a camera at 600 km is above
     /// it and the pass runs last; a ground camera and one at 50 km are below it
     /// and the pass runs before the transparent list, so the deck covers it.
@@ -419,7 +447,7 @@ mod tests {
         assert!(!camera_below_floor(r(150.0), rp, 0.52));
         assert!(camera_below_floor(r(50.0), rp, 0.52));
         assert!(camera_below_floor(r(0.5), rp, 0.52));
-        // The boundary is the floor itself, 99 km for Earth.
+        // The boundary is the floor itself, 99 km here.
         assert!(camera_below_floor(r(98.0), rp, 0.52));
         assert!(!camera_below_floor(r(101.0), rp, 0.52));
     }

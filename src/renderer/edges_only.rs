@@ -164,7 +164,7 @@ impl Renderer {
         let mut encoder = self.device.create_command_encoder(&wgpu::CommandEncoderDescriptor { label: Some("Edges Only Encoder") });
         let timers = Timers { find: self.compute_pass_timer("gpu.edges_only"), smooth: self.pass_timer("gpu.edges_only") };
         if self.taa.edges.encode(&self.device, &mut encoder, &self.scene.texture, self.scene.view(), timers) {
-            self.queue.submit([encoder.finish()]);
+            self.queue.hand_in(encoder);
         }
     }
 }

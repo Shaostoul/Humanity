@@ -256,7 +256,7 @@ impl Renderer {
                 from = to;
             }
         }
-        self.queue.submit(std::iter::once(encoder.finish()));
+        self.queue.hand_in(encoder);
     }
 }
 

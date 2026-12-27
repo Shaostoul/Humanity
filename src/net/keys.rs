@@ -63,6 +63,8 @@ pub enum Signing {
     ServerAdmin,
     /// A pass that lets someone fetch a file.
     Pass,
+    /// The copy of their home that friends are shown (humanity_protocol::home_seal).
+    Home,
     /// A report of a message, a person or a group.
     Report,
     /// The base service's answer to a program checking it over the local pipe (base-service.md,

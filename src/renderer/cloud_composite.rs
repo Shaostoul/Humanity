@@ -16,6 +16,7 @@
 //! the hardware depth test sound. The shell's own temporal-composite
 //! branch DISCARDS while this pass is active - one compositor at a time.
 
+use super::hand_in::TakesWork;
 use wgpu::util::DeviceExt;
 
 /// Everything the composite needs about the cloud shell's frame, stashed
@@ -215,7 +216,7 @@ impl CloudCompositePass {
     pub fn render(
         &self,
         device: &wgpu::Device,
-        queue: &wgpu::Queue,
+        queue: &impl TakesWork,
         encoder: &mut wgpu::CommandEncoder,
         depth_view: &wgpu::TextureView,
         view: &wgpu::TextureView,

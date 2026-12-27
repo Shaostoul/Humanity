@@ -1,0 +1,119 @@
+// HumanityOS FOUNTAINS: water that is thrown, lands and is gone (docs/design/water-effects.md). Read by
+// src/renderer/moving_water/; a running game reads it again when it is saved.
+//
+// The water itself was worked out once, drop by drop, and is played back: data/water/pieces/, made by
+// scripts/bake-water.js. Where the drops fall, how the pool under them moves and how all of it looks is worked out here
+// and now, on your own computer, and never sent to anybody.
+(
+    // How a fountain sounds. It is made from this when the first one comes within hearing: each bubble it beats into
+    // the pool rings at the tone its size gives it, and the drops that break hiss over them. Its volume is Settings,
+    // Music, Ambience Volume.
+    sound: (
+        // How loud it is beside it, 0 to 1; from how near it is that loud, and from where on it is not heard, metres.
+        loud: 0.45,
+        loudest_m: 1.6,
+        heard_m: 28.0,
+        // How many bubbles ring in a second, and how wide the smallest and the largest are, millimetres.
+        bubbles: 380.0,
+        small_mm: 1.2,
+        large_mm: 9.0,
+        // How much hiss lies over them, 0 to 1.
+        hiss: 0.35,
+    ),
+
+    look: (
+        // Two sets of numbers for how thrown water falls and lands. Show: livelier than life. Real: as it would be.
+        //   shutter_s   how long a camera's shutter would be open, seconds: fast drops are drawn out into streaks that long. An eye
+        //               sees about 0.008, a photograph that stops the water about 0.002.
+        //   skins       how much of what goes over the top falls as thin skins that tear into strands and drops, 0 to 1. The rest
+        //               comes down as single drops.
+        //   skin_m      how fast half such a skin's width grows, metres a second.
+        //   splash      how high the splash goes where it lands, times its true height.
+        uses: Show,
+        show: (shutter_s: 0.0025, skins: 0.8, skin_m: 0.27, splash: 1.35),
+        real: (shutter_s: 0.008, skins: 0.5, skin_m: 0.17, splash: 1.0),
+        // Drops closer to each other than this many times their size are one skin of water; the others fly alone.
+        skin_near: 4.0,
+        // How far a lump of water bends the light that comes through it: 0 as a flat pane, 1 as a glass ball.
+        lump: 1.0,
+        // How much the air holds falling drops back: 1 as real air, so that what comes over the top in lumps comes down in
+        // drops, 0 not at all.
+        air: 1.0,
+        // How rough the skin of thrown water is, 0 a mirror to 1 chalk.
+        rough: 0.12,
+        // How white water full of air is, a metre of it: the jet once it has come apart, and the splash where it lands.
+        white_jet: 25.0,
+        white_splash: 90.0,
+        // How much of what lands goes into moving the pool: 1 all of it. (Most of it goes into the splash.)
+        press: 0.2,
+        // How long ripples run before a third of them is left, seconds, and how hard the bottom holds the water back.
+        ripples_last_s: 3.3,
+        drag: 0.004,
+        // How much foam a litre that lands makes, and how long it lasts, seconds.
+        foam: 0.3,
+        foam_lasts_s: 1.5,
+        // How strong the moving net of light on the pool's bottom is: 1 as the waves make it, 0 none.
+        net: 1.0,
+        // The steps a mirrored ray takes to find what stands round the pool. 0: it mirrors the sky.
+        mirror_steps: 22,
+    ),
+
+    // What a Spout that you put into your own home plays, and what its splash wets. Each number is that of a jet as strong as
+    // the town square's below; a weaker one's drops are fewer and stay nearer.
+    made: (
+        jets: ["jet"],
+        begins: ["crown"],
+        lands: ["stream"],
+        drops: ["drop"],
+        drops_a_second: 25.0,
+        drops_within_m: 0.55,
+        // The rim's numbers stand for a place whose ground is not known; in a home the drops lie on what is there.
+        wets: (
+            mark: "water_spot",
+            drops_a_second: 28.0,
+            spread_m: 0.72,
+            rim_wide_m: 0.0,
+            rim_high_m: 0.0,
+            dry_s: 70.0,
+        ),
+    ),
+
+    // Each fountain by name; an effect (data/effects/) says "Water" and which. Metres from its foot: sideways, up, ahead.
+    setups: {
+        // The town square's: one jet, 5 m high. On a ring it comes down 0.88 m to spinward.
+        "town": (
+            pool: Some((
+                // Corner after corner round the water's edge: sideways, ahead.
+                outline: [(-2.05, -2.05), (2.05, -2.05), (2.05, 2.95), (-2.05, 2.95)],
+                bottom_m: 0.06,
+                level_m: 0.36,
+            )),
+            spouts: [
+                (
+                    at: (0.0, 0.42, 0.0),
+                    way: (0.0, 1.0, 0.0),
+                    speed_m_s: 9.92,
+                    wide_m: 0.025,
+                    // The stored pieces it is played from: a name, or the front of several.
+                    jets: ["jet"],
+                    begins: ["crown"],
+                    lands: ["stream"],
+                    drops: ["drop"],
+                    drops_a_second: 25.0,
+                    drops_within_m: 0.55,
+                ),
+            ],
+            // What the landing throws past the pool: it wets the rim and the floor round it, spot by spot, and dries
+            // again. `mark` is a kind of data/marks/kinds.ron, `spread_m` how far two thirds of the drops get, and
+            // `rim_wide_m` and `rim_high_m` the stone rim round the pool.
+            wets: Some((
+                mark: "water_spot",
+                drops_a_second: 28.0,
+                spread_m: 0.72,
+                rim_wide_m: 0.45,
+                rim_high_m: 0.45,
+                dry_s: 70.0,
+            )),
+        ),
+    },
+)

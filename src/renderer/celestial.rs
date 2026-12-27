@@ -151,7 +151,7 @@ impl Renderer {
         // and read by no shader. The v0.1271 wide-edge experiment needs a
         // runtime slider, not a rebuild per value.
         self.queue.write_buffer(
-            &self.camera_buffer, 304, bytemuck::cast_slice(&[self.cloud_edge_mul, self.cloud_rind_wide_m, self.cloud_step_m, self.cloud_shear]));
+            &self.camera_buffer, 304, bytemuck::cast_slice(&[self.cloud_edge_mul, 0.0, self.cloud_step_m, self.cloud_shear]));
         // light5_color.x (offset 288; zero readers, zero-filled): hv-warp amplitude km.
         self.queue.write_buffer(&self.camera_buffer, 288, bytemuck::cast_slice(&[self.cloud_hv_km, self.cloud_sigma_mul, self.cloud_ms_gain, self.cloud_int_sat]));
         // light7_color.y (offset 324): the step-economy strength of perf
@@ -888,7 +888,7 @@ impl Renderer {
                     self.draw_patch_cards_sun(&mut pass);
                 }
             }
-            self.queue.submit(std::iter::once(senc.finish()));
+            self.queue.hand_in(senc);
         }
 
         let mut encoder = self
@@ -934,16 +934,13 @@ impl Renderer {
             .write_buffer(&self.camera_buffer, 328, bytemuck::bytes_of(&self.cloud_map_diag));
         // light7_color.w (offset 332): the operator's dither taste toggle
         // (v0.1254.3; showcase cloud_dither - 1.0 = dither OFF).
-        // Bit 0 (1.0) = dither off, bit 1 (2.0) = shape frame off.
+        // Bit 0 (1.0) = dither off; bits 1, 2, 8 and 17 are free.
         let dith = (if self.cloud_dither_off { 1.0f32 } else { 0.0 })
-            + (if self.cloud_shape_off { 2.0f32 } else { 0.0 })
-            + (if self.cloud_chord_foot { 4.0f32 } else { 0.0 })
             + (if self.cloud_world_shape_lod { 8.0f32 } else { 0.0 })
             + (if self.cloud_ring_cure_off { 16.0f32 } else { 0.0 })
             + (if self.cloud_uniform_step { 32.0f32 } else { 0.0 })
             + (if self.cloud_wide_edge { 64.0f32 } else { 0.0 })
             + (if self.cloud_est { 128.0f32 } else { 0.0 })
-            + (if self.cloud_warp_bl { 256.0f32 } else { 0.0 })
             + (if self.cloud_norm_floor { 1024.0f32 } else { 0.0 })
             + (if self.cloud_iso_step { 512.0f32 } else { 0.0 })
             + (if self.cloud_thin_deck { 2048.0f32 } else { 0.0 })
@@ -965,8 +962,7 @@ impl Renderer {
             + (if self.cloud_deep_rung { 1048576.0f32 } else { 0.0 })
             + (if self.cloud_checker { 2097152.0f32 } else { 0.0 })
             + (if self.cloud_ms { 4194304.0f32 } else { 0.0 })
-            + (if self.cloud_field { 8388608.0f32 } else { 0.0 })
-            + (if self.cloud_body_cache { 131072.0f32 } else { 0.0 });
+            + (if self.cloud_field { 8388608.0f32 } else { 0.0 });
         self.queue
             .write_buffer(&self.camera_buffer, 332, bytemuck::bytes_of(&dith));
         // light3_color (offset 256) and light4_color (offset 272), both
@@ -1584,37 +1580,11 @@ impl Renderer {
             // each other and against the ground by depth, in any order, and
             // drawing after the ground means most buried fragments are
             // already z-rejected.
-            if self.grass_n > 0 {
-                if let (Some(gm), Some(gbuf)) =
-                    (self.grass_mesh.as_ref(), self.grass_instance_buf.as_ref())
-                {
-                    if let Some(material) = self.materials.get(self.grass_material) {
-                        // The grass material is a strand (type 23), so this
-                        // is the grass class's opaque PSO, picked
-                        // by class like every other draw.
-                        render_pass.set_pipeline(
-                            self.pipeline.opaque_for(pipeline::shader_class(material.material_type)),
-                        );
-                        // Object uniform slot 0 is the identity model matrix
-                        // staged by upload_object_uniforms for every frame
-                        // that draws anything; grass ignores it (the vertex
-                        // stage builds its own matrix from the instance) but
-                        // the shared pipeline layout requires group 1 bound.
-                        render_pass.set_bind_group(1, &self.object_bind_group, &[0]);
-                        render_pass.set_bind_group(2, &material.bind_group, &[]);
-                        render_pass.set_bind_group(3, &self.default_texture_bind_group, &[]);
-                        render_pass.set_vertex_buffer(0, gm.vertex_buffer.slice(..));
-                        render_pass.set_vertex_buffer(2, gm.vertex_buffer.slice(..));
-                        render_pass.set_vertex_buffer(1, gbuf.slice(..));
-                        render_pass.set_index_buffer(
-                            gm.index_buffer.slice(..),
-                            wgpu::IndexFormat::Uint32,
-                        );
-                        render_pass.draw_indexed(gm.indices(), gm.base_vertex, 0..self.grass_n);
-                    }
-                }
+            // Object uniform slot 0 is the identity model matrix staged by
+            // upload_object_uniforms for every frame that draws anything.
+            if !self.grass_aboard {
+                self.draw_grass(&mut render_pass, 0);
             }
-
         }
 
         // 12c ORDER FIX (adversarial review finding 3): when the camera is
@@ -1825,7 +1795,7 @@ impl Renderer {
             self.run_emission_pass(&mut encoder, view, f);
         }
 
-        self.queue.submit(std::iter::once(encoder.finish()));
+        self.queue.hand_in(encoder);
     }
 
     /// The fullscreen depth-aware cloud composite draw (Wave D slice 1b).

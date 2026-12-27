@@ -73,6 +73,9 @@ person has gone.
 Every light goes through it: the key light, a room's lamps and screens, a light you carry, and since 2026-12-25 the ship's street
 lamps, which until then lit a face as they light a wall ([lighting.md](lighting.md) 2.4d).
 
+Every light goes through it: the key light, a room's lamps and screens, a light you carry, and since 2026-12-25 the ship's street
+lamps, which until then lit a face as they light a wall ([lighting.md](lighting.md) 2.4d).
+
 The softness is a short formula in place of a look-up picture: light's flat edge run through the published
 profile. `surface_finishes_tests.rs` lays the profile over a ball the long way and compares. It also adds up a
 strand's lobes over every way light can come from: white hair must not send on more than it gets.

@@ -425,8 +425,7 @@ pub(crate) fn sun_cloud_alpha(state: &EngineState) -> f32 {
     }
 
     // ── Procedural term: the same five-octave pinned field the sky draws
-    // (weather_pinned_field is the CURRENT mirror; clouds::cloud_weather is
-    // the documented-stale one). Works with live weather OFF - the state the
+    // (weather_pinned_field). Works with live weather OFF - the state the
     // operator reported from.
     let (seed, cov, clouds_on) = cloud_ground_params(state);
     let proc_a = if clouds_on {
@@ -435,12 +434,8 @@ pub(crate) fn sun_cloud_alpha(state: &EngineState) -> f32 {
             [dir0.x as f32, dir0.y as f32, dir0.z as f32],
             adv_a,
         );
-        let field = crate::renderer::cloud_reference::weather_pinned_field(
-            dq,
-            state.start_time.elapsed().as_secs_f32(),
-            seed,
-            0.0,
-        );
+        let t = state.start_time.elapsed().as_secs_f32();
+        let field = crate::renderer::cloud_reference::weather_pinned_field(dq, t, seed, crate::renderer::clouds::cloud_place_ang(t));
         crate::renderer::clouds::cloud_weather_window(field, cov)
     } else {
         0.0

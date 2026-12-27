@@ -75,6 +75,7 @@ pub(crate) fn poll_and_apply(state: &mut crate::engine::state::EngineState) {
     // (a pages-only start, a phone: engine/renderer_slot.rs), which rebuilds them once it is.
     if state.gpu.as_ref().is_some_and(|g| g.renderer.world_built()) {
         // First which homes stand round you, whose gardens the plants are planned for.
+        crate::engine::shown_home::step(state);
         crate::engine::surroundings::step(state);
         crate::engine::home_meshes::rebuild_plant_meshes(state);
     }
@@ -130,9 +131,21 @@ pub(crate) fn poll_and_apply(state: &mut crate::engine::state::EngineState) {
     if changes.iter().any(|c| c.replace('\\', "/").contains(crate::renderer::clear_water::FILE)) {
         gpu!(state).renderer.clear_water.reread();
     }
+    // Leaves and grass in the light (2026-12-25): the same for data/lighting/leaves.ron.
+    if changes.iter().any(|c| c.replace('\\', "/").contains(crate::renderer::leaves::FILE)) {
+        gpu!(state).renderer.leaf_light.reread();
+    }
     // Clear tanks and pipes (2026-12-24): the same for data/homes/clear_vessels.ron.
     if changes.iter().any(|c| c.replace('\\', "/").contains(humanity_ship::clear_vessels::FILE)) {
         state.clear_vessels.reread();
+    }
+    // Fountains (2026-12-24): the same for data/water/fountains.ron.
+    if changes.iter().any(|c| c.replace('\\', "/").contains(crate::renderer::moving_water::fountain::FILE)) {
+        gpu!(state).renderer.moving_water.reread();
+    }
+    // The flood hall (2026-12-24): the same for data/water/flood.ron.
+    if changes.iter().any(|c| c.replace('\\', "/").contains(crate::renderer::moving_water::room::FILE)) {
+        crate::engine::flood_hall::reload(state);
     }
     // The sea's waves (2026-12-23): the same for data/water/sea_waves.ron.
     if changes.iter().any(|c| c.replace('\\', "/").contains(humanity_terrain::sea_waves::FILE)) {
@@ -153,8 +166,8 @@ pub(crate) fn poll_and_apply(state: &mut crate::engine::state::EngineState) {
         gpu!(state).renderer.reread_finishes();
     }
 
-    // The marks on surfaces (2026-12-23): saving any file under data/marks/ reads them again.
-    if changes.iter().any(|c| c.replace('\\', "/").contains(crate::engine::marks::FOLDER)) {
+    // The marks on surfaces (2026-12-23): saving any file under data/marks/ or data/art/, or how plants glow, reads them again.
+    if changes.iter().any(|c| c.replace('\\', "/").contains(crate::engine::marks::FOLDER) || c.replace('\\', "/").contains(crate::engine::marks::ART) || c.ends_with(crate::engine::marks::PLANTS)) {
         state.marks.reread();
     }
 
@@ -173,6 +186,14 @@ pub(crate) fn poll_and_apply(state: &mut crate::engine::state::EngineState) {
     // How the ground gets wet and white (2026-12-22): data/weather/ground_cover.ron.
     if changes.iter().any(|c| c.replace('\\', "/").ends_with(crate::engine::frame_ground_cover::FILE)) {
         state.ground_now.reread();
+    }
+    // Where snow lies for weeks (2026-12-26): its rule, or the table of the Earth's air.
+    if changes.iter().any(|c| [humanity_systems::lasting_snow::RULE_FILE, humanity_systems::lasting_snow::EARTH_FILE].iter().any(|f| c.replace('\\', "/").ends_with(f))) {
+        state.ground_now.caps.reread();
+    }
+    // How deep snow lies and what feet do to it: data/weather/snow.ron.
+    if changes.iter().any(|c| c.replace('\\', "/").ends_with(crate::engine::snow::FILE)) {
+        state.snow.reread();
     }
 
     // The top menu (docs/design/navigation.md, rung 1): saving data/gui/navigation.json reads it
@@ -235,11 +256,12 @@ pub(crate) fn poll_and_apply(state: &mut crate::engine::state::EngineState) {
     if saved(humanity_ship::town_life::FILE) || saved(humanity_ship::town_life::FOLK_FILE) {
         humanity_ship::town_life::reload(&state.data_dir);
     }
-    // The effect files and what starts each (engine/effects.rs): data/effects/*.ron, data/effects_when.ron. And after
-    // the particles or the looks they name were saved: one that was refused for a name there was none of may read now.
+    // The effect files and what starts each (engine/effects.rs): data/effects/*.ron, data/effects_when.ron, and the
+    // players' suns, data/player_suns.ron. And after the particles or the looks they name were saved: one that was
+    // refused for a name there was none of may read now.
     let an_effect = |c: &String| c.replace('\\', "/").rsplit_once('/').is_some_and(|(dir, f)| dir.ends_with(crate::renderer::effect_player::DIR) && f.ends_with(".ron"));
     let named = saved(crate::renderer::particle_defs::FILE) || saved(crate::renderer::effect_looks::FILE);
-    if changes.iter().any(an_effect) || saved(crate::engine::effects::FILE) || named {
+    if changes.iter().any(an_effect) || saved(crate::engine::effects::FILE) || saved(crate::renderer::player_suns::FILE) || named {
         crate::engine::effects::reload(state);
     }
     if saved(crate::engine::effects_row::FILE) {

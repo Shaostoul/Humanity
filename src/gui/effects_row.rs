@@ -74,6 +74,8 @@ pub enum RowAsk {
     /// Show another effect in the open panel: a row of particles this one sends out, or this one again.
     Look(String),
     GoThere,
+    /// Go to the glass room of water at its end (flood_hall.rs).
+    GoToHall,
     /// Show the next part of a row too long for the street, and go there.
     NextPart,
 }
@@ -93,6 +95,19 @@ pub struct EffectsRowState {
     /// Which part of the row stands there, in words; empty when all of it does.
     pub part: String,
     pub total_gpu_ms: Option<f32>,
+    /// The flood hall at its end.
+    pub hall: super::flood_hall::FloodPanel,
+}
+
+impl EffectsRowState {
+    /// Whether a stand's panel or the hall's is open.
+    pub fn is_open(&self) -> bool {
+        self.open.is_some() || self.hall.open
+    }
+    /// Close the one that is; false when none was.
+    pub fn close(&mut self) -> bool {
+        self.open.take().is_some() | std::mem::take(&mut self.hall.open)
+    }
 }
 
 /// A number slider's top: four times what the file has, and never less than `least`, so every
@@ -134,8 +149,12 @@ fn layers(ui: &mut egui::Ui, theme: &Theme, now: &mut [Layer], file: &[Layer], a
             Layer::Beam(b) => t(if b.jagged > 0.0 { "effects_row.layer_bolt" } else { "effects_row.layer_beam" }).to_string(),
             Layer::Trail(_) => t("effects_row.layer_trail").to_string(),
             Layer::Bend(b) => humanity_core::i18n::t_dyn(&format!("effects_row.bend.{:?}", b.kind).to_lowercase()).to_string(),
+            Layer::Smoke(_) => t("effects_row.layer_smoke").to_string(),
+            Layer::Flames(_) => t("effects_row.layer_flames").to_string(),
+            Layer::Wave(_) => t("effects_row.layer_wave").to_string(),
             Layer::Look { .. } => t("effects_row.layer_look").to_string(),
             Layer::Sound { .. } => t("effects_row.layer_sound").to_string(),
+            Layer::Water { .. } => t("effects_row.layer_water").to_string(),
         };
         ui.add_space(theme.spacing_sm);
         ui.label(RichText::new(name).size(theme.font_size_body).strong().color(theme.text_primary()));
@@ -193,8 +212,45 @@ fn layers(ui: &mut egui::Ui, theme: &Theme, now: &mut [Layer], file: &[Layer], a
                 number(ui, theme, "effects_row.across", "effects_row.across_hint", &mut b.size_m, 0.05, top(f.size_m, 1.0));
                 number(ui, theme, "effects_row.push", "effects_row.push_hint", &mut b.push, 0.0, 0.5);
             }
+            (Layer::Smoke(s), Layer::Smoke(f)) => {
+                number(ui, theme, "effects_row.thick", "effects_row.thick_hint", &mut s.thick, 0.1, 40.0);
+                number(ui, theme, "effects_row.life", "effects_row.smoke_life_hint", &mut s.lasts_s, 0.2, top(f.lasts_s, 6.0));
+                number(ui, theme, "effects_row.wisps", "effects_row.wisps_hint", &mut s.wisps, 0.0, 4.0);
+                let mut stars = s.stars as f32;
+                if number(ui, theme, "effects_row.stars", "effects_row.stars_hint", &mut stars, 0.0, top(f.stars as f32, 6000.0).min(20_000.0)) {
+                    s.stars = stars.round() as u32;
+                }
+                number(ui, theme, "effects_row.star_light", "effects_row.star_light_hint", &mut s.star_light, 0.0, top(f.star_light, 20.0));
+                number(ui, theme, "effects_row.edge_light", "effects_row.edge_light_hint", &mut s.edge_light, 0.0, top(f.edge_light, 1.0));
+                number(ui, theme, "effects_row.behind_light", "effects_row.behind_light_hint", &mut s.behind_light, 0.0, top(f.behind_light, 0.5).min(1.0));
+                color_row(ui, theme, "effects_row.smoke_color", "effects_row.smoke_color_hint", &mut s.color);
+                color_row(ui, theme, "effects_row.edge_color", "effects_row.edge_color_hint", &mut s.edge_color);
+            }
+            (Layer::Flames(now), Layer::Flames(file)) => {
+                let f = *file.look();
+                let l = now.look_mut();
+                number(ui, theme, "effects_row.fire_tall", "effects_row.fire_tall_hint", &mut l.tall_m, 0.02, top(f.tall_m, 2.0));
+                number(ui, theme, "effects_row.fire_wide", "effects_row.fire_wide_hint", &mut l.wide_m, 0.05_f32.min(f.wide_m), top(f.wide_m, 1.0));
+                // No quicker than its width allows (effect_flames.rs MOST_RISES).
+                number(ui, theme, "effects_row.fire_pace", "effects_row.fire_pace_hint", &mut l.pace, 0.0, l.wide_m * crate::renderer::effect_flames::MOST_RISES * 0.99);
+                l.pace = l.pace.min(l.wide_m * crate::renderer::effect_flames::MOST_RISES * 0.99);
+                number(ui, theme, "effects_row.fire_curl", "effects_row.fire_curl_hint", &mut l.curl, 0.0, 3.0);
+                number(ui, theme, "effects_row.power", "effects_row.glow_hint", &mut l.light, 0.0, top(f.light, 2.0));
+                number(ui, theme, "effects_row.fire_smoke", "effects_row.fire_smoke_hint", &mut l.smoke, 0.0, top(f.smoke, 2.0).min(10.0));
+                number(ui, theme, "effects_row.fire_coals", "effects_row.fire_coals_hint", &mut l.coals, 0.0, top(f.coals, 2.0));
+                color_row(ui, theme, "effects_row.fire_hot", "effects_row.fire_hot_hint", &mut now.hot);
+                color_row(ui, theme, "effects_row.fire_cool", "effects_row.fire_cool_hint", &mut now.cool);
+            }
+            (Layer::Wave(w), Layer::Wave(f)) => {
+                number(ui, theme, "effects_row.reach", "effects_row.wave_reach_hint", &mut w.reach_m, 0.5, top(f.reach_m, 10.0));
+                number(ui, theme, "effects_row.push", "effects_row.wave_push_hint", &mut w.strong, 0.0, top(f.strong, 2.0));
+                number(ui, theme, "effects_row.power", "effects_row.glow_hint", &mut w.light, 0.0, top(f.light, 4.0));
+            }
             (Layer::Look { .. }, _) => {
                 ui.label(RichText::new(t("effects_row.layer_look_desc")).size(theme.font_size_small).color(theme.text_muted()));
+            }
+            (Layer::Water { .. }, _) => {
+                ui.label(RichText::new(t("effects_row.layer_water_desc")).size(theme.font_size_small).color(theme.text_muted()));
             }
             _ => {
                 ui.label(RichText::new(t("effects_row.layer_sound_desc")).size(theme.font_size_small).color(theme.text_muted()));
@@ -410,6 +466,10 @@ pub fn draw_card(ui: &mut egui::Ui, theme: &Theme, state: &mut GuiState) {
                 row.asks.push(RowAsk::NextPart);
                 go = true;
             }
+            if row.hall.stands && Button::secondary(t("flood_hall.go")).hint("flood_hall.go_hint").show(ui, theme) {
+                row.asks.push(RowAsk::GoToHall);
+                go = true;
+            }
             stop_button(ui, theme, &mut row.stopped);
         });
         if !row.part.is_empty() {
@@ -428,4 +488,4 @@ pub fn draw_card(ui: &mut egui::Ui, theme: &Theme, state: &mut GuiState) {
 
 #[cfg(test)]
 #[path = "effects_row_tests.rs"]
-mod tests;
+pub(in crate::gui) mod tests;

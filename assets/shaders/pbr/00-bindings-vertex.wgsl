@@ -139,6 +139,10 @@ struct CameraUniforms {
     // are the camera's own side's); row 1 = what of the ship its own light is on: the deck's radius (0: no ring near),
     // from where to where along the axis from ring_light's point, the hull's radius. 80-fragment-shared.wgsl `ring_up`.
     ring_key: array<vec4<f32>, 2>,
+    // LEAVES AND GRASS (2026-12-25, renderer/leaves.rs; 81-leaves.wgsl): what a green leaf passes on of the light behind it,
+    // by colour, w = which of the three parts of their light are on; the roughness of a leaf's skin and of a blade's, what a
+    // petal passes on.
+    leaves: array<vec4<f32>, 2>,
 };
 
 struct ObjectUniforms {
@@ -550,6 +554,8 @@ fn obj_told() -> f32 { return object.model[1].w; }
 @group(3) @binding(2) var cloud_shape_tex: texture_3d<f32>;
 @group(3) @binding(3) var cloud_detail_tex: texture_3d<f32>;
 @group(3) @binding(4) var cloud_tile_sampler: sampler;
+// The made clouds (renderer/cloud_bodies.rs): how deep each place lies in its cloud, and its water; 41-cloud-bodies.wgsl reads it.
+@group(3) @binding(12) var cloud_bodies_tex: texture_3d<f32>;
 // Live weather map (v0.874): equirect RG8 from NASA GIBS MODIS cloud
 // fraction. R = real cloud fraction 0..1, G = validity (0 = no data ->
 // pure procedural coverage). Zero-filled until the fetcher delivers, so
@@ -1029,11 +1035,39 @@ fn local_light_visibility(i: u32, p: vec3<f32>, n: vec3<f32>, ndl: f32) -> f32 {
     return shadow_atlas_view(v, p, n, ndl);
 }
 
+// A HEAD CLOSE BY has a small view of its own (2026-12-26, renderer/head_shade.rs): those come first, before the near view. Which one
+// holds `p`: x its first row, y how far inside its edge (0 = in none), z how many metres under its top.
+fn head_view_at(p: vec3<f32>) -> vec3<f32> {
+    let heads = u32(shadow_table[0].z + 0.5);
+    for (var h = 1u; h < heads; h = h + 1u) {
+        let row = u32(shadow_table[0].y + 0.5) + (h - 1u) * SHADOW_VIEW_ROWS;
+        let at = shadow_table[row].xyz * p.x + shadow_table[row + 1u].xyz * p.y + shadow_table[row + 2u].xyz * p.z + shadow_table[row + 3u].xyz;
+        let edge = max(abs(at.x), abs(at.y));
+        if (edge < 0.99 && at.z > 0.0 && at.z < 1.0) {
+            return vec3<f32>(f32(row), 1.0 - smoothstep(0.87, 0.99, edge), at.z * shadow_table[row + 6u].w);
+        }
+    }
+    return vec3<f32>(0.0);
+}
+
 // The near sun view's visibility, softened by Settings' shadow strength as the
 // far map's is (sun_map_offset), so the two read as one shadow.
 // In a view past the near one a texel (12 cm and more) is wider than the Sun's own blur of a shadow, so four looks do.
 var<private> g_shadow_coarse: bool = false;
-fn near_sun_visibility(p: vec3<f32>, ndl: f32, n: vec3<f32>) -> f32 {
+fn near_sun_visibility(place: vec3<f32>, ndl: f32, n: vec3<f32>) -> f32 {
+    var p = place;
+    var face = 1.0;
+    var face_tint = vec3<f32>(1.0);
+    if (HAS_FINISHES && g_finish && g_strand_wide.x <= 0.0) {
+        // What is in a head's view it says itself; what stands over that, the near view, asked from its top.
+        let head = head_view_at(place);
+        if (head.y > 0.0) {
+            let row = u32(head.x);
+            face = shadow_atlas_view((row - u32(shadow_table[0].y + 0.5)) / SHADOW_VIEW_ROWS, place, n, ndl);
+            face_tint = g_shadow_tint;
+            p = place + shadow_table[row + 5u].xyz * (head.z * head.y);
+        }
+    }
     // Past its edge the near view's shadows are carried on, by its steps (2026-12-23, renderer/sun_steps.rs) and, on a
     // ring's deck, the wide view (local_shadows.rs): each place takes from the next what the last has faded by there.
     let first = u32(shadow_table[0].y + 0.5);
@@ -1060,8 +1094,8 @@ fn near_sun_visibility(p: vec3<f32>, ndl: f32, n: vec3<f32>) -> f32 {
         left = left * past;
         v = u32(shadow_table[row + 6u].z + 0.5);
     }
-    g_shadow_tint = tint;
-    return mix(1.0 - shadow_u.params.y, 1.0, max(1.0 - dark, 0.0));
+    g_shadow_tint = tint * face_tint;
+    return mix(1.0 - shadow_u.params.y, 1.0, max(1.0 - dark, 0.0) * face);
 }
 
 struct VertexInput {
@@ -1160,9 +1194,11 @@ struct VertexOutput {
     // to the motion target (`taa_motion`, `frag_out`).
     @location(6) motion_cur: vec3<f32>,
     @location(7) motion_prev: vec3<f32>,
-    // How far this place is from its flat face's hard edges, metres (renderer/soft_edges.rs); 0: not told.
+    // How far this place is from its flat face's hard edges, metres (renderer/soft_edges.rs); 0: not told. A plant's leaf has how
+    // open it stands here (renderer/leaf_depth.rs), and a lawn's blade the way its own face looks, w = 1.
     @location(8) edges: vec4<f32>,
-    // Where it is on its own mesh, metres: what its bumps go by, so that they stay on it when it moves.
+    // Where it is on its own mesh, metres: what its bumps go by, so that they stay on it when it moves. A plant's has where on its
+    // leaf it lies here (`LeafCorner`).
     @location(9) own: vec3<f32>,
 };
 
@@ -1182,6 +1218,23 @@ fn corner_of(n: vec3<f32>) -> Corner {
     let t = max(-z, 0.0);
     let way = normalize(vec3<f32>(o - select(vec2<f32>(-t), vec2<f32>(t), o >= vec2<f32>(0.0)), z));
     return Corner(way, vec4<f32>(unpack2x16float(bitcast<u32>(n.y)), unpack2x16float(bitcast<u32>(n.z))));
+}
+
+// What a plant's corner is told (humanity-core's vertex.rs `Vertex::tell_plant`): its direction, how open it stands (to above and to
+// below in front of it, then both behind it; 0: not told), and where on its leaf it lies: along it, across it, and which kind of leaf (0: none,
+// 255: a blade of grass, renderer/leaf_depth.rs `tell_blades`).
+struct LeafCorner {
+    way: vec3<f32>,
+    open: vec4<f32>,
+    spot: vec3<f32>,
+};
+fn leaf_corner_of(n: vec3<f32>) -> LeafCorner {
+    if (n.x < 1.5) {
+        return LeafCorner(n, vec4<f32>(0.0), vec3<f32>(0.0));
+    }
+    let open = (vec4<u32>(bitcast<u32>(n.y)) >> vec4<u32>(0u, 7u, 14u, 21u)) & vec4<u32>(127u);
+    let spot = (vec3<u32>(bitcast<u32>(n.z)) >> vec3<u32>(0u, 10u, 20u)) & vec3<u32>(1023u, 1023u, 255u);
+    return LeafCorner(corner_of(n).way, vec4<f32>(open) / 127.0, vec3<f32>(spot) / vec3<f32>(1023.0, 1023.0, 1.0));
 }
 
 // The jitter (renderer/taa.rs): this frame's sub-pixel offset, added in clip space so it is the
@@ -1825,10 +1878,12 @@ fn is_lawn() -> bool {
     return material.params.z >= 22.5 && material.params.z < 23.5 && material.params.w > 0.5;
 }
 
-// Where the wind bends a patch's vertex to at clock `t`, in the patch's own measures. The patch stands one high and is
-// stretched to its height, so a vertex's own height says how far up its blade it is: the tip goes the farthest, the
-// foot stays. The gusts run over the lawn as they do over the planet's grass (`wind_displace`, whose numbers these are).
-fn lawn_sway(vpos: vec3<f32>, t: f32) -> vec3<f32> {
+// How far the wind bends a patch's vertex over at clock `t`: the way it blows, straight up, how far over for each unit of the
+// patch's height, and that height in metres. The patch stands one high and is stretched to its height, so a vertex's own height
+// says how far up its blade it is: the tip goes the farthest, the foot stays. The gusts run over the lawn as they do over the
+// planet's grass (`wind_displace`, whose numbers these are).
+struct LawnWind { way: vec3<f32>, up: vec3<f32>, over: f32, tall: f32 };
+fn lawn_wind(vpos: vec3<f32>, t: f32) -> LawnWind {
     var wind = camera.light7_cone_inner;
     if (dot(wind.xyz, wind.xyz) < 0.25 || wind.w <= 0.0) { wind = vec4<f32>(0.86, 0.0, 0.32, 4.0); }
     let up_m = vs_model()[1].xyz;
@@ -1842,10 +1897,34 @@ fn lawn_sway(vpos: vec3<f32>, t: f32) -> vec3<f32> {
     let ripple = sin(t * (1.9 + 0.06 * wind.w) + k * (at.x * 37.0 + at.z * 29.0));
     let lean = min(6.0e-3 * wind.w * wind.w, 0.7);
     let over = (lean + (0.05 + 0.5 * lean) * ripple) * gust * vpos.y * vpos.y;
-    let moved = (way * over - up * (0.5 * over * over)) * tall;
+    return LawnWind(way, up, over, tall);
+}
+
+// Where that puts it, in the patch's own measures.
+fn lawn_sway(vpos: vec3<f32>, t: f32) -> vec3<f32> {
+    let w = lawn_wind(vpos, t);
+    let moved = (w.way * w.over - w.up * (0.5 * w.over * w.over)) * w.tall;
     // The rotation of a copy goes by the inverse of its stretch, so turned round it takes the world back to the patch.
     return vpos + (transpose(vs_rot()) * vec4<f32>(moved, 0.0)).xyz;
 }
+
+// A BLADE OF A LAWN is told which way its own face looks (renderer/leaf_depth.rs `tell_blades`; what is planted in a bed is not): `face` in the still
+// air. It is `lit` by mostly the sky's direction, as the ground under it is, so that a lawn is as light where its blades end as
+// where they stand; its shine and the light that comes through it go by its `own`, which the wind turns as it bends the blade.
+struct BladeWays { lit: vec3<f32>, own: vec3<f32> };
+fn blade_ways(vpos: vec3<f32>, face: vec3<f32>, t: f32) -> BladeWays {
+    let w = lawn_wind(vpos, t);
+    let level = face - w.up * dot(face, w.up);
+    // How far over it goes for each step up, and how far that takes it down (`lawn_sway`): `over` grows with the square of the height.
+    let bends = 2.0 * w.over / max(vpos.y, 0.05);
+    let drops = w.over * bends;
+    let own = face * (1.0 - drops) - w.up * (bends * dot(face, w.way) - drops * dot(face, w.up));
+    return BladeWays(normalize(w.up + level * (0.45 / max(length(level), 1.0e-3))), own / max(length(own), 1.0e-4));
+}
+
+// What marks a part of a living thing in its packed colour: a leaf, a fruit, or plain tissue as a stem and a flower's middle
+// are (plant_mesh.rs `Organ`). The dark ground between a lawn's blades has none of them.
+const GROWS: u32 = 3670016u;
 
 // A patch's vertex while its patch is coming or going (`fade`, as `obj_lod_fade`; 0 is all of it). Each blade goes down into the
 // ground, or comes up out of it, at a time of its own, so that a patch and the one that takes its place are together as thick
@@ -1853,7 +1932,7 @@ fn lawn_sway(vpos: vec3<f32>, t: f32) -> vec3<f32> {
 // on the ground (no leaf) stays, and goes over from the one's to the other's in its colour (90-fragment-main.wgsl).
 fn lawn_stands(vpos: vec3<f32>, vuv_x: f32, fade: f32) -> vec3<f32> {
     let packed = u32(round(max(vuv_x, 0.0)));
-    if (fade == 0.0 || (packed & 524288u) == 0u) { return vpos; }
+    if (fade == 0.0 || (packed & GROWS) == 0u) { return vpos; }
     let share = select(1.0 + fade, fade, fade > 0.0);
     // A blade's own time, by its colour, which all of it has.
     let own = f32((packed * 2654435769u) >> 20u) / 4096.0;
@@ -1908,8 +1987,10 @@ fn vs_main(vertex: VertexInput) -> VertexOutput {
         // Any tangent will do (the mesh's own fan covers every azimuth and
         // the yaw below randomises what is left).
         let g = grass_axes(ground_up);
-        let cs = cos(vertex.inst_grass.x);
-        let sn = sin(vertex.inst_grass.x);
+        // (Its tips' glow rides with the yaw, 8 for each 255th of it.)
+        let yaw = vertex.inst_grass.x - 8.0 * floor(vertex.inst_grass.x / 8.0);
+        let cs = cos(yaw);
+        let sn = sin(yaw);
         // A foot leans the whole tuft over, about its own foot.
         let lean = vec2<f32>(vertex.inst_pos_fade.w, vertex.inst_grass.w);
         let up = grass_leans(ground_up, ground_up, g, lean);
@@ -2038,10 +2119,10 @@ fn vs_main(vertex: VertexInput) -> VertexOutput {
         wind_class = clamp(material.params.w, 0.0, 2.0); // type 19: opt-in
     }
     if (wind_class >= 0.5) {
-        let wind_pos = blown(vertex.position, vertex.uv.x, vertex.inst_grass.y, is_grass, wind_class, camera.sun_color.w);
+        let wind_pos = blown(vertex.position, vertex.uv.x, vertex.inst_grass.y - 8.0 * floor(vertex.inst_grass.y / 8.0), is_grass, wind_class, camera.sun_color.w);
         // TAA: the same sway at last frame's clock, for the motion target (renderer/taa.rs).
         if (camera.taa.z > 0.5) {
-            prev_local = blown(vertex.position, vertex.uv.x, vertex.inst_grass.y, is_grass, wind_class, camera.taa.w);
+            prev_local = blown(vertex.position, vertex.uv.x, vertex.inst_grass.y - 8.0 * floor(vertex.inst_grass.y / 8.0), is_grass, wind_class, camera.taa.w);
         } else {
             prev_local = wind_pos;
         }
@@ -2163,6 +2244,17 @@ fn vs_main(vertex: VertexInput) -> VertexOutput {
     // from position anyway - this keeps the interpolated value sane.
     if (is_sea) {
         out.world_normal = normalize(world_pos.xyz - material.base_color.xyz);
+    } else if (is_lawn() || (material.params.z >= 19.5 && material.params.z < 20.5)) {
+        // A PLANT. Its corners carry where on their leaf they lie in the place of where they are on the mesh (81-leaves.wgsl).
+        let corner = leaf_corner_of(vertex.normal);
+        out.world_normal = normalize((vs_rot() * vec4<f32>(corner.way, 0.0)).xyz);
+        out.edges = corner.open;
+        out.own = corner.spot;
+        if (is_lawn() && corner.spot.z > 254.5) {
+            let ways = blade_ways(vertex.position, out.world_normal, camera.sun_color.w);
+            out.world_normal = ways.lit;
+            out.edges = vec4<f32>(ways.own, 1.0);
+        }
     } else {
         let corner = corner_of(vertex.normal);
         out.world_normal = normalize((vs_rot() * vec4<f32>(corner.way, 0.0)).xyz);
@@ -2183,6 +2275,10 @@ fn vs_main(vertex: VertexInput) -> VertexOutput {
     // carries the per-tiller ALBEDO instead - which is the only per-instance
     // thing the fragment stage needs and costs no new interpolant.
     if (is_grass) {
+        // How far from the blade's rib this is toward its edges (-1 and 1), and how high up the tuft (1 is its full height).
+        out.uv = vec2<f32>(vertex.uv.y, vertex.position.y);
+        // And how brightly the tuft glows, and twice the number of its color. (Not in inst_data.w, which is a fade: obj_lod_fade.)
+        out.pack.y = floor(vertex.inst_grass.x / 8.0) / 255.0 + 2.0 * floor(vertex.inst_grass.y / 8.0);
         let cpk = u32(round(max(vertex.inst_grass.z, 0.0)));
         out.inst_data = vec4<f32>(
             f32((cpk >> 16u) & 255u) / 255.0,

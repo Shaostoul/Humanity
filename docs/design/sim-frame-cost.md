@@ -153,7 +153,9 @@ slower hardware the same spike is bigger.
    (Survey 2):** the slow frames themselves, `frame_costs::note_spike`: a frame whose work
    (`cpu.frame_total`) runs more than `SPIKE_OVER_MS` (4 ms) over its average is kept, the newest
    32, with THAT frame's largest stages and its spans by their own CPU time (the JSON's `spikes`),
-   since two ids' window worsts may be two different frames.
+   since two ids' window worsts may be two different frames. **Built 2026-12-25:** `usual`, the same ids over the last
+   120 pictures without the slowest and the fastest tenth, for a rig, whose own screenshot sat in the averages. Each slow frame
+   now also says what the main thread worked itself and how busy the PC was meanwhile, and up to 16 of the 32 are freezes.
 2. **The known periodic or bursty work to check first:** the autosave of the offline home every
    120 s (`save_load::periodic_save_due`, written on the main thread) and the ship-structure
    autosave; the plant mesh rebuilds (the log reports their worst frame); the shader-change poll

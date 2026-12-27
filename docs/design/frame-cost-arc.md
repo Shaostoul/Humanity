@@ -577,7 +577,8 @@ Water overlay row: the water casters were the only thing that drew with it). `bu
 `[Pipelines]` line per build (boot and every hot reload) with the wall
 time, the serial sum and each PSO's own compile. The opaque draw loops
 (`Renderer::draw_opaque_objects`, shared by the live frame, the camera
-screen and the celestial classic loop) walk their list once per class
+screen and the celestial classic loop; since 2026-12-25 the order comes from
+`things_in_order` in `scene_share.rs`, one walk that sorts by class) walk their list once per class
 present, in `OPAQUE_CLASS_ORDER` (surface, vegetation, terrain), each walk
 on its own PSO, so the lists that interleave classes at fine grain (a bark
 part beside a photoscan stem) bind each pipeline once and lib.rs sorts

@@ -206,7 +206,8 @@ your own there. The ring's parks and neighbourhood commons have plans of their o
 text file in `data/homes/gardens/`: `kitchen_garden.ron`, `market_garden.ron`, `orchard.ron`,
 `lawn_and_beds.ron` and `wild_garden.ron` (the homesteads), `park_orchard.ron` (a park), `commons_green.ron` (a commons), and
 `town_square.ron` and `mall_arcade.ron` (the trees in the town centre's square and down the mall; their
-`place` line names the shared place they belong to). Each file's
+`place` line names the shared place they belong to). `street_cherries.ron` and `street_maples.ron` are the trees along the streets
+with a town centre: one stretch of 74 m, planted over and over, and every such file's trees take the next town's street in turn. Each file's
 header says where its garden lies and which walks must stay clear; read it first.
 
 Every homestead nobody gardens has its four greenhouses planted too, each from a plan of its own:
@@ -368,6 +369,12 @@ switch on). The three files that decide how your ship is built and drawn, `gen_r
   `open` is what lies in a planted strip where it stands open, and `openings_m` says where that is.
 - **`data/ship/street_lamps.ron`**: the lamps along those streets: how bright, how tall, how far apart and
   where across the street they stand.
+- **`data/marks/paths.ron`**: what lies on those streets: the glowing stones, the painted lines, the colored lines that
+  show the way, the grass and the chalk drawings. Its places are metres across the same streets, so when you make a
+  sidewalk or a road wider, move them with it.
+- **`data/marks/living.ron`**: what lives on those lines: every part of the little trains and their track, of the vine, the stream, the
+  coils and the houses, how many there are and how fast they go. The railroad is in the meters of a real one, and `scale` makes it
+  small; everything else is in centimeters.
 - **`data/ship/house_sign.ron`**: the board with the house number by every gate: where it stands, how big it is, what
   its two lines say, and the shapes of its letters, stroke by stroke. Add a letter and the lines can use it.
 

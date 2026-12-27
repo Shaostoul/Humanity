@@ -1886,6 +1886,24 @@ fn a_home_open_to_everybody_opens_when_i_am_near_it() {
     g.gui.chat.dm_store.as_ref().unwrap().remove_file_for_test();
 }
 
+/// TWO OPEN HOMES ACROSS ONE STREET (BUG-NEW-24): whichever gate I come to is the open one, though I come from the other's; and along the
+/// middle of the street neither takes over from the other.
+/// Seen red 2026-12-25 with a home kept 8 m past where you left it: "second 2, 0 of the way to hers".
+#[test]
+fn the_open_home_across_the_street_opens_as_i_come_to_its_gate() {
+    let mut g = Game::at("r0-30-0");
+    g.holding(Vec::new());
+    g.welcome(serde_json::json!({ "type": "game_welcome", "player_id": 3, "home_plot": { "id": "r0-30-0" }, "open_homes": ["r0-31-0", "r0-32-0"] }));
+    let (hers, his) = (in_plot("r0-32-0", -1.0, 17.0), in_plot("r0-31-0", 35.0, 17.0));
+    let street = hers.x - his.x;
+    assert!((1.0..12.0).contains(&street), "the test's own: a street is between the two gates, not {street} m");
+    let at = |along: f32| Some(his + Vec3::X * street * along);
+    for (second, along, plot) in [(1, 1.0, "r0-32-0"), (2, 0.0, "r0-31-0"), (3, 1.0, "r0-32-0"), (4, 0.55, "r0-32-0"), (5, 0.45, "r0-32-0"), (6, 0.0, "r0-31-0"), (7, 0.55, "r0-31-0")] {
+        assert_eq!(g.open_at(at(along), second).plots, BTreeSet::from([plot.to_string()]), "second {second}, {along} of the way to hers");
+    }
+    g.gui.chat.dm_store.as_ref().unwrap().remove_file_for_test();
+}
+
 /// MY FRIENDS' HOMES ARE ASKED ABOUT WITH THE PASSES THEY GAVE ME: a few at a time after the welcome, then not again for
 /// a while; never one of somebody who is no friend. The answer goes by the pass's number, and opens that friend's home.
 #[test]

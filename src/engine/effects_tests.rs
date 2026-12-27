@@ -30,7 +30,7 @@ fn the_shipped_file_starts_what_there_is() {
         ("working", &when.working, &|id| quoted(&machines, id)),
         ("moving", &when.moving, &|id| quoted(&kits, id)),
         ("open", &when.open, &|id| id == crate::engine::portals::KIND),
-        ("you", &when.you, &|id| id == ASLEEP),
+        ("you", &when.you, &|id| [ASLEEP, "ghost"].contains(&id)),
         ("once", &when.once, &|id| ["heal", "ability", "wake", "leave", "arrive"].contains(&id) || harm(id) || kind(id) || ability(id)),
     ];
     // And every ability finds a line, and every line an ability: one that comes behind another it always has too

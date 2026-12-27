@@ -513,7 +513,7 @@ fn picture(p: &Picture, shared: &SharedPlaces, finishing: Option<&Finishing>, gr
     let (body, worn, plans, cell) = if let Some(place) = shared.of_picture(&p.0) {
         let body = &place.zone.body;
         let half = p.1.unwrap_or_default() as f32 * ground.along_m;
-        (body, Worn::of_body(finishing, body), GardenPlan::for_place(dir, &place.zone.id).into_iter().collect(), Vec3::new(-half, 0.0, 0.0))
+        (body, Worn::of_body(finishing, body), GardenPlan::for_place(dir, &place.zone.id), Vec3::new(-half, 0.0, 0.0))
     } else {
         let Some((design_id, design)) = house(finishing, p) else { return bake(&[], &[], ground, floor, px) };
         (&design.body, Worn::of(finishing, p), GardenPlan::for_plot(dir, &p.0, design_id, garden(finishing, p)), Vec3::ZERO)
@@ -527,8 +527,7 @@ fn picture(p: &Picture, shared: &SharedPlaces, finishing: Option<&Finishing>, gr
     // The garden: its ground, a mesh a look; its beds; its plants, as many as the near garden's.
     let mut soil: BTreeMap<String, (Vec<Vertex>, Vec<u32>)> = BTreeMap::new();
     for (area, y) in plans.iter().flat_map(|(_, p)| p.ground_on(&body.zones)) {
-        let (x0, z0, x1, z1) = area.rect();
-        plot_gardens::lay_ground(soil.entry(area.look.clone()).or_default(), Vec3::new(x0, y, z0), Vec3::new(x1, y, z1));
+        plot_gardens::lay_area(soil.entry(area.look.clone()).or_default(), &area, |(x, z)| Vec3::new(x, y, z));
     }
     for (look, (v, i)) in &soil {
         let (rgb, rough) = look_colour(looks, look);
@@ -561,13 +560,14 @@ fn picture(p: &Picture, shared: &SharedPlaces, finishing: Option<&Finishing>, gr
             timber.extend(plot_gardens::row_boxes(dir, id).0);
             let job = plot_gardens::garden_job(id, &beds, &crop_of, &|m| plot_gardens::plots_in(&inputs.media, m), false);
             let built = job.map(|j| crate::engine::plant_pass::build_group(&j, &visuals, &mut lookup));
-            Some((at, plot_gardens::bed_colour(dir, &beds), plot_gardens::box_mesh(&timber), plot_gardens::bed_soil(&beds), built))
+            Some((at, plot_gardens::box_mesh(&timber), plot_gardens::bed_soil(&beds), built))
         })
         .collect();
     let (soil_rgb, soil_rough) = look_colour(looks, plot_gardens::BED_SOIL);
-    for (at, wood, timber, soil, built) in &grown {
+    let (wood_rgb, wood_rough) = look_colour(looks, plot_gardens::BED_BOARDS);
+    for (at, timber, soil, built) in &grown {
         let at = *at;
-        sheets.push(Sheet { vertices: &timber.0, indices: &timber.1, paint: flat(*wood, 0.9), at });
+        sheets.push(Sheet { vertices: &timber.0, indices: &timber.1, paint: flat(wood_rgb, wood_rough), at });
         sheets.push(Sheet { vertices: &soil.0, indices: &soil.1, paint: flat(soil_rgb, soil_rough), at });
         let Some(b) = built else { continue };
         for m in [&b.procedural, &b.rigid] {

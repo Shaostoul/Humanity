@@ -55,6 +55,8 @@ pub(crate) fn run(state: &mut EngineState, event_loop: &ActiveEventLoop) -> egui
     state.gui_state.world.home_frame = state.home_frame();
     // Settings > Basics > Developer mode: whether this frame's menus list the developer's pages.
     crate::gui::navigation::show_developer(state.theme.nav_dev_visible);
+    // What the pool or spout one builds holds or gives, beside its handle (engine/water_tools.rs).
+    let water_label = crate::engine::water_tools::label(state);
     let full_output = state.egui_ctx.run_pass(raw_input, |ctx| {
         crate::gui::attack_alert::begin(ctx, alert);
         // (The `GuiPage::Profile` alias that forwarded to the Real page was normalised here until
@@ -293,6 +295,9 @@ pub(crate) fn run(state: &mut EngineState, event_loop: &ActiveEventLoop) -> egui
                 state.construction_object_grab.as_ref(),
                 state.gui_state.build.construction_machine_selected.as_deref(),
             );
+            if let Some(l) = water_label.clone() {
+                crate::engine::water_tools::draw_label(ctx, &state.theme, &state.camera, l);
+            }
             crate::gui::pages::screen_settings::draw(ctx, &state.theme, &mut state.gui_state);
         }
 
@@ -336,6 +341,10 @@ pub(crate) fn run(state: &mut EngineState, event_loop: &ActiveEventLoop) -> egui
         // The panel of a stand on the effects row (engine/effects_row.rs), in Developer mode.
         if state.gui_state.shell.active_page == GuiPage::None && state.gui_state.world_dev.effects_row.open.is_some() {
             crate::gui::effects_row::draw_panel(ctx, &state.theme, &mut state.gui_state);
+        }
+        if state.gui_state.shell.active_page == GuiPage::None && state.gui_state.world_dev.effects_row.hall.open {
+            let still = state.gui_state.prefs.settings.reduce_motion;
+            crate::gui::flood_hall::draw_panel(ctx, &state.theme, &mut state.gui_state.world_dev.effects_row.hall, still);
         }
 
         // Their turn in the line for the shared world, or "are you still there?" (gui/world_line.rs).
@@ -430,6 +439,7 @@ pub(crate) fn run(state: &mut EngineState, event_loop: &ActiveEventLoop) -> egui
         // Photo mode's knobs (P): over the world, after the picture is taken.
         if state.gui_state.shell.active_page == GuiPage::None {
             crate::gui::pages::photo::draw(ctx, &state.theme, &mut state.gui_state);
+            crate::gui::pages::astral::draw(ctx, &state.theme, &mut state.gui_state);
         }
         // F11 weather panel (v0.1050). Publishes into
         // the DataStore slot on any change, so the
@@ -459,8 +469,6 @@ pub(crate) fn run(state: &mut EngineState, event_loop: &ActiveEventLoop) -> egui
                 state.gui_state.world_dev.cloud_dev_map_diag as f32;
             r.cloud_clock_pin =
                 state.gui_state.world_dev.cloud_dev_clock_pin;
-            r.cloud_chord_foot =
-                state.gui_state.world_dev.cloud_dev_chord_foot;
             r.cloud_world_shape_lod =
                 state.gui_state.world_dev.cloud_dev_world_shape_lod;
             r.cloud_ring_cure_off =
@@ -471,8 +479,6 @@ pub(crate) fn run(state: &mut EngineState, event_loop: &ActiveEventLoop) -> egui
                 state.gui_state.world_dev.cloud_dev_wide_edge;
             r.cloud_edge_mul =
                 state.gui_state.world_dev.cloud_dev_edge_mul;
-            r.cloud_rind_wide_m =
-                state.gui_state.world_dev.cloud_dev_rind_wide_m;
             r.cloud_step_m =
                 state.gui_state.world_dev.cloud_dev_step_m;
             r.cloud_shear =
@@ -483,8 +489,6 @@ pub(crate) fn run(state: &mut EngineState, event_loop: &ActiveEventLoop) -> egui
                 state.gui_state.world_dev.cloud_dev_sigma_mul;
             r.cloud_est =
                 state.gui_state.world_dev.cloud_dev_est;
-            r.cloud_warp_bl =
-                state.gui_state.world_dev.cloud_dev_warp_bl;
             r.cloud_norm_floor =
                 state.gui_state.world_dev.cloud_dev_norm_floor;
             r.cloud_iso_step =
@@ -504,7 +508,6 @@ pub(crate) fn run(state: &mut EngineState, event_loop: &ActiveEventLoop) -> egui
             r.cloud_checker = state.gui_state.world_dev.cloud_dev_checker;
             r.cloud_ms = state.gui_state.world_dev.cloud_dev_ms;
             r.cloud_field = state.gui_state.world_dev.cloud_dev_field;
-            r.cloud_body_cache = state.gui_state.world_dev.cloud_dev_body_cache;
             r.cloud_step_eco = state.gui_state.world_dev.cloud_dev_step_eco;
             r.cloud_light = state.gui_state.world_dev.cloud_dev_light;
             r.cloud_profile_knob = state.gui_state.world_dev.cloud_dev_profile_knob;
@@ -514,8 +517,6 @@ pub(crate) fn run(state: &mut EngineState, event_loop: &ActiveEventLoop) -> egui
             r.cloud_ms_gain = state.gui_state.world_dev.cloud_dev_ms_gain;
             r.cloud_res_div =
                 state.gui_state.world_dev.cloud_dev_res_div;
-            r.cloud_shape_off =
-                state.gui_state.world_dev.cloud_dev_shape_off;
             r.cloud_discard_diag =
                 state.gui_state.world_dev.cloud_dev_discard_diag;
         }

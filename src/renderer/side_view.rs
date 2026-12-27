@@ -48,7 +48,7 @@ impl Renderer {
             depth_stencil_attachment: None,
             ..Default::default()
         });
-        self.queue.submit(std::iter::once(encoder.finish()));
+        self.queue.hand_in(encoder);
         true
     }
 

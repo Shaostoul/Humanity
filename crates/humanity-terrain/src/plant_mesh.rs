@@ -19,14 +19,13 @@
 //! gives it stable per-plant variation (lean, leaf jitter) so 50 slots do
 //! not look cloned, and the same slot always regrows the same character.
 //!
-//! Archetypes (the `form` field) cover the operator's requested species:
-//!   rosette   - strawberry, dandelion, carrot (leafy crown, runners/berries)
+//! Archetypes (the `form` field), for the crops with no look of their own (`generic_visual`), a few cereals,
+//! and a tree in a tower's net cup:
+//!   rosette   - dandelion (leafy crown, berries)
 //!   herb      - amaranth (upright stem, plume head)
-//!   vine      - tomato (leaning stem, fruit clusters)
 //!   tree      - apple / orange / lemon (trunk, branch whorls, crown fruit)
-//!   bulb      - garlic (strap leaves from a bulb)
-//!   bromeliad - pineapple (stiff rosette, central crowned fruit)
-//! Unknown forms fall back to `rosette` so a new species always renders.
+//! Unknown forms fall back to `rosette` so a new species always renders. The crops of the beds are built from
+//! their parts instead (`crop_mesh`, 2026-12-25), which took the place of the forms vine, bulb and bromeliad.
 //!
 //! WHY IT LIVES IN TERRAIN (the crate split's rung 0, 2026-10-31,
 //! docs/design/crate-split.md): it was `renderer::plant_mesh`, but every line of it is plain
@@ -35,16 +34,20 @@
 //! builder. Here, under both, the renderer's trees and card bake and the engine's crops and
 //! fungi build with it as before, and terrain stays beneath the renderer.
 
-use humanity_core::vertex::Vertex;
+use humanity_core::vertex::{LeafSpot, Vertex};
+use crate::crop_mesh::CropLook;
+use crate::leaf_shape::{LeafShape, Outline, Shaped};
 use crate::planet_surface::pack_color_to_uv;
+use crate::tree_wood::Wood;
 use serde::Deserialize;
-use std::collections::HashMap;
+use std::collections::{BTreeMap, HashMap};
+use std::sync::Arc;
 
 // ── Data definitions (deserialized from data/plants_visual.ron) ──────────
 
 #[derive(Debug, Clone, Deserialize)]
 pub struct PlantVisualDef {
-    /// Archetype selector: rosette | herb | vine | tree | bulb | bromeliad.
+    /// Archetype selector: rosette | herb | tree.
     pub form: String,
     /// Mature plant height in metres (leaf-tip to base for rosettes).
     pub height_m: f32,
@@ -65,15 +68,13 @@ pub struct PlantVisualDef {
     /// Growth fraction where flowers appear / where fruit replaces them.
     pub flower_at: f32,
     pub fruit_at: f32,
-    /// Fruit shape: "sphere" | "cone" | "none". Cone points down (strawberry).
+    /// Fruit shape: "sphere" | "none".
     pub fruit_kind: String,
     /// Fruit diameter in metres at full ripeness.
     pub fruit_size: f32,
     pub fruit_count: u32,
     pub fruit_color_unripe: [f32; 3],
     pub fruit_color_ripe: [f32; 3],
-    /// Aeroponic net-cup roots hanging below the plant base.
-    pub show_roots: bool,
     /// A tree with a full crown (2026-12-25): standing in the ground it is grown branch by branch like the
     /// planet's trees and hung with leaves, flowers and fruit (`renderer/tree_garden.rs`), instead of by its
     /// `form` or a stage model.
@@ -84,6 +85,9 @@ pub struct PlantVisualDef {
     /// where a plant does not stand in the ground (a tower's net cup).
     #[serde(default)]
     pub planet_tree: Option<String>,
+    /// Such a tree pruned so that people walk under it: how much of its height is bare trunk, 0 to 1 (`TreeDef::pruned`).
+    #[serde(default)]
+    pub pruned: Option<f32>,
 }
 
 /// What a full crown is made of, at its full height; a younger tree has less of it.
@@ -91,7 +95,13 @@ pub struct PlantVisualDef {
 pub struct Crown {
     /// One leaf's length in metres, and its width as a share of that.
     pub leaf: (f32, f32),
-    /// How many leaves are drawn. Each is a triangle seen from both sides, so two triangles a leaf.
+    /// Its shape: a row of `leaf_shapes`, as a crop's leaves have one.
+    pub shape: String,
+    /// That row, once the file is read (`PlantVisualRegistry::from_ron`). None for a name the list does not have: its leaves are
+    /// triangles then.
+    #[serde(skip)]
+    pub shaped: Option<Arc<Shaped>>,
+    /// How many leaves are drawn, each of 8 triangles (`tree_garden::PIECES`).
     pub leaves: u32,
     /// The share of its twigs in flower while it flowers (`flower_at` to `fruit_at`), 0 to 1.
     #[serde(default)]
@@ -99,9 +109,23 @@ pub struct Crown {
     /// How many fruits hang in it once it bears (`fruit_at`).
     #[serde(default)]
     pub fruit: u32,
-    /// A bush: how much of its height is bare under its lowest branch, 0 to 1 (`TreeDef::bole`). Left out for a tree.
-    #[serde(default)]
-    pub bush: Option<f32>,
+    /// How wide one of its flowers is, metres.
+    #[serde(default = "a_blossom_m")]
+    pub flower_m: f32,
+    /// How large its leaves are while it flowers, of their full size: an apple flowers as they unfold, an evergreen among full-grown ones.
+    #[serde(default = "full_grown")]
+    pub leaf_in_flower: f32,
+    /// How its trunk, its limbs and its shoots grow (`tree_wood`).
+    pub wood: Wood,
+}
+
+/// An apple's or a cherry's.
+fn a_blossom_m() -> f32 {
+    0.035
+}
+
+fn full_grown() -> f32 {
+    1.0
 }
 
 /// Generic visual for crops without a hand-authored recipe (v0.903): a
@@ -135,15 +159,23 @@ pub fn generic_visual(def_id: &str) -> PlantVisualDef {
         fruit_count: 0,
         fruit_color_unripe: [0.5, 0.6, 0.3],
         fruit_color_ripe: [0.7, 0.45, 0.2],
-        show_roots: false,
         crown: None,
         planet_tree: None,
+        pruned: None,
     }
 }
 
 #[derive(Debug, Clone, Deserialize, Default)]
 pub struct PlantVisualRegistry {
     pub plants: HashMap<String, PlantVisualDef>,
+    /// The crops drawn from their parts (2026-12-25, `crop_mesh`): plant id -> its stems, leaves, flowers and
+    /// fruit. One listed here is drawn so wherever it grows, never from a recipe of `plants` or a stage model.
+    #[serde(default)]
+    pub crops: HashMap<String, CropLook>,
+    /// The shapes of leaves and petals, by name (2026-12-25, `leaf_shape`): a crop's leaves and petals name one. A corner says which it is
+    /// of by its place in this list, from 1.
+    #[serde(default)]
+    pub leaf_shapes: BTreeMap<String, LeafShape>,
     /// Which growth-stage model set draws a species in beds and fields
     /// (2026-09-26): plant id -> model set name, where the set is the four
     /// folders `assets/models/plants/<set>_1` to `<set>_4`. A species not
@@ -175,6 +207,45 @@ pub struct PlantVisualRegistry {
     /// from, and from the pinning stage on, its fruit.
     #[serde(default)]
     pub fungi: HashMap<String, FungusVisualDef>,
+    /// Plants that glow after dark (2026-12-24, docs/design/surface-marks.md, "Glowing grass"): plant id, or the
+    /// grass beside the ship's streets, -> its light.
+    #[serde(default)]
+    pub glows: HashMap<String, PlantGlow>,
+    /// The kinds of leaf and petal that glow after dark (2026-12-26, `leaf_light`).
+    #[serde(default)]
+    pub leaf_lights: Option<crate::leaf_light::LeafLights>,
+}
+
+/// How a plant glows after dark: a row of `glows` in data/plants_visual.ron, whose numbers are explained there.
+#[derive(Debug, Clone, Copy, PartialEq, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct PlantGlow {
+    pub nits: f32,
+    pub step: f32,
+    pub step_m: f32,
+    pub rises_s: f32,
+    pub halves_s: f32,
+}
+
+impl PlantGlow {
+    /// What is wrong with it. The slowest a step may rise and fade is held here: that is what keeps it a swell.
+    pub fn check(&self) -> Result<(), String> {
+        let within = |name: &str, v: f32, lo: f32, hi: f32| {
+            if (lo..=hi).contains(&v) { Ok(()) } else { Err(format!("{name} is {v}: between {lo} and {hi}")) }
+        };
+        within("nits", self.nits, 0.0, 50.0)?;
+        within("step", self.step, 1.0, 20.0)?;
+        within("step_m", self.step_m, 0.05, 2.0)?;
+        within("rises_s", self.rises_s, 0.3, 10.0)?;
+        within("halves_s", self.halves_s, 0.8, 8.0)
+    }
+
+    /// How much a step lights the plants under it, 0 to 1: `down_s` seconds after the foot came down, and `up_s` after it
+    /// lifted (none while it stands there).
+    pub fn stepped(&self, down_s: f64, up_s: Option<f64>) -> f32 {
+        let t = (down_s as f32 / self.rises_s).clamp(0.0, 1.0);
+        t * t * (3.0 - 2.0 * t) * up_s.map_or(1.0, |s| crate::det_math::exp(-std::f32::consts::LN_2 * s.max(0.0) as f32 / self.halves_s))
+    }
 }
 
 // ── Fungi (data/plants_visual.ron, `fungi`, 2026-09-27) ─────────────────
@@ -301,10 +372,32 @@ pub enum FruitHabit {
 impl PlantVisualRegistry {
     /// Load from the given RON text (the caller decides file vs embedded).
     pub fn from_ron(text: &str) -> Result<Self, ron::error::SpannedError> {
-        ron::from_str(text)
+        let mut all: Self = ron::from_str(text)?;
+        let shapes = all.leaf_shapes.iter().take(254).enumerate();
+        let shapes: HashMap<String, Arc<Shaped>> = shapes.map(|(n, (name, s))| (name.clone(), Arc::new(Shaped { kind: n as u8 + 1, outline: Outline::of(s) }))).collect();
+        for (id, crop) in &mut all.crops {
+            for name in crop.take_shapes(&shapes) {
+                log::warn!("plants_visual.ron: {id} has leaves of the shape {name}, and leaf_shapes has none of that name");
+            }
+        }
+        for (id, crown) in all.plants.iter_mut().filter_map(|(id, p)| Some((id, p.crown.as_mut()?))) {
+            crown.shaped = shapes.get(&crown.shape).cloned();
+            if crown.shaped.is_none() {
+                log::warn!("plants_visual.ron: {id}'s crown has leaves of the shape {}, and leaf_shapes has none of that name", crown.shape);
+            }
+        }
+        Ok(all)
     }
     pub fn get(&self, id: &str) -> Option<&PlantVisualDef> {
         self.plants.get(id)
+    }
+    /// How a plant glows, when it does and its row can be drawn.
+    pub fn glow(&self, id: &str) -> Result<Option<PlantGlow>, String> {
+        self.glows.get(id).map(|g| g.check().map(|()| *g).map_err(|e| format!("{id}: {e}"))).transpose()
+    }
+    /// The parts a crop is drawn from, when `id` has any (2026-12-25).
+    pub fn crop(&self, id: &str) -> Option<&CropLook> {
+        self.crops.get(id)
     }
     /// How a mushroom crop is drawn, when `id` is one (2026-09-27).
     pub fn fungus(&self, id: &str) -> Option<&FungusVisualDef> {
@@ -324,9 +417,9 @@ impl PlantVisualRegistry {
 
 // ── Tiny deterministic RNG (xorshift64*) ─────────────────────────────────
 
-struct Rng(u64);
+pub(crate) struct Rng(u64);
 impl Rng {
-    fn new(seed: u64) -> Self {
+    pub(crate) fn new(seed: u64) -> Self {
         Rng(seed.wrapping_mul(0x9E3779B97F4A7C15).max(1))
     }
     fn next(&mut self) -> u64 {
@@ -338,7 +431,7 @@ impl Rng {
         x.wrapping_mul(0x2545F4914F6CDD1D)
     }
     /// Uniform in [lo, hi).
-    fn range(&mut self, lo: f32, hi: f32) -> f32 {
+    pub(crate) fn range(&mut self, lo: f32, hi: f32) -> f32 {
         lo + (self.next() >> 40) as f32 / ((1u64 << 24) as f32) * (hi - lo)
     }
 }
@@ -357,6 +450,16 @@ impl Rng {
 const ORGAN_BIT_LEAF: f32 = 524_288.0; // bit 19: leaf / petal blade
 const ORGAN_BIT_FRUIT: f32 = 1_048_576.0; // bit 20: fruit skin
 const ORGAN_BIT_PLAIN: f32 = 2_097_152.0; // bit 21: plain matte tissue, not bark
+/// A leaf's or a petal's own number, 0 to 7, by which the pattern of its glow is shifted (2026-12-26, 88-leaf-light.wgsl), in bits 16 to 18: what
+/// those mean above is the land's alone (type 12), which no plant is drawn as.
+const LEAF_NUMBER: f32 = 65_536.0;
+/// Bits 22 and 23: how badly its plant is, 0 well to 3 dying.
+const LEAF_ILL: f32 = 4_194_304.0;
+
+/// `uv.x` of a corner of the `nth` leaf of its plant.
+pub fn nth_leaf(uv_x: f32, nth: usize) -> f32 {
+    uv_x + (nth * 5 % 8) as f32 * LEAF_NUMBER
+}
 
 /// Which organ the builder is currently emitting faces for.
 #[derive(Clone, Copy, PartialEq, Eq)]
@@ -392,11 +495,14 @@ pub struct PlantMeshBuilder {
     pub indices: Vec<u32>,
     /// Set by each organ primitive before it emits; `tri` bakes it into the UV.
     organ: Organ,
+    /// How many leaves came before this one, and how badly the plant is, 0 to 3.
+    leaves: usize,
+    ill: f32,
 }
 
 impl PlantMeshBuilder {
     pub fn new() -> Self {
-        PlantMeshBuilder { vertices: Vec::new(), indices: Vec::new(), organ: Organ::Stem }
+        PlantMeshBuilder { vertices: Vec::new(), indices: Vec::new(), organ: Organ::Stem, leaves: 0, ill: 0.0 }
     }
 
     /// Tag the faces emitted from here on as belonging to `o`.
@@ -414,6 +520,25 @@ impl PlantMeshBuilder {
         self.organ = o;
     }
 
+    /// The next leaf or petal: its faces have a number of their own (`nth_leaf`).
+    pub fn next_leaf(&mut self) {
+        self.leaves += 1;
+        self.organ = Organ::Leaf;
+    }
+
+    /// The next plant, and how far it has wilted, 0 to 1: its leaves are told, and glow by it.
+    pub fn next_plant(&mut self, wilt: f32) {
+        self.leaves = 0;
+        self.ill = (wilt.clamp(0.0, 1.0) * 3.0).round();
+    }
+
+    /// The colour of a face and what it is a face of.
+    fn told(&self, color: [f32; 3]) -> [f32; 2] {
+        let [x, blue] = pack_color_to_uv(color, false);
+        let x = x + self.organ.bit();
+        [if matches!(self.organ, Organ::Leaf) { nth_leaf(x, self.leaves) + self.ill * LEAF_ILL } else { x }, blue]
+    }
+
     /// Push one flat-shaded triangle. The face normal is computed from the
     /// winding; the packed color rides identically on all three corners
     /// (material type 12 contract - see module docs).
@@ -427,13 +552,35 @@ impl PlantMeshBuilder {
         ];
         let len = (n[0] * n[0] + n[1] * n[1] + n[2] * n[2]).sqrt().max(1e-6);
         n = [n[0] / len, n[1] / len, n[2] / len];
-        let mut uv = pack_color_to_uv(color, false);
-        uv[0] += self.organ.bit();
+        let uv = self.told(color);
         let base = self.vertices.len() as u32;
         for p in [a, b, c] {
             self.vertices.push(Vertex { position: p, normal: n, uv });
         }
         self.indices.extend_from_slice(&[base, base + 1, base + 2]);
+    }
+
+    /// One corner by itself, for a face that shares it with the next one (`face`; `crop_mesh`). A face's three
+    /// corners must be of one colour and one organ: the packed colour is a whole number, and one between two
+    /// others is none of the three.
+    pub fn corner(&mut self, p: [f32; 3], normal: [f32; 3], color: [f32; 3]) -> u32 {
+        let uv = self.told(color);
+        self.vertices.push(Vertex { position: p, normal, uv });
+        self.vertices.len() as u32 - 1
+    }
+
+    /// A corner of a leaf or a petal that has a shape (`leaf_shape`), and where on it that corner lies.
+    pub fn leaf_corner(&mut self, p: [f32; 3], normal: [f32; 3], color: [f32; 3], spot: LeafSpot) -> u32 {
+        let i = self.corner(p, normal, color);
+        if spot.kind > 0 {
+            self.vertices[i as usize] = self.vertices[i as usize].on_leaf(spot);
+        }
+        i
+    }
+
+    /// The face between three corners, counter-clockwise from the side it is seen from.
+    pub fn face(&mut self, a: u32, b: u32, c: u32) {
+        self.indices.extend_from_slice(&[a, b, c]);
     }
 
     /// Double-sided triangle (leaves/petals must be visible from both sides
@@ -459,8 +606,7 @@ impl PlantMeshBuilder {
         n: [[f32; 3]; 3],
         color: [f32; 3],
     ) {
-        let mut uv = pack_color_to_uv(color, false);
-        uv[0] += self.organ.bit();
+        let uv = self.told(color);
         let base = self.vertices.len() as u32;
         for i in 0..3 {
             self.vertices.push(Vertex { position: p[i], normal: norm(n[i]), uv });
@@ -727,6 +873,7 @@ pub fn build_plant(
 ) {
     let t = t.clamp(0.02, 1.0);
     let wilt = wilt.clamp(0.0, 1.0);
+    b.next_plant(wilt);
     let mut rng = Rng::new(seed);
     let leaf_c = wilted(def.leaf_color, wilt);
     let stem_c = wilted(def.stem_color, wilt);
@@ -735,15 +882,6 @@ pub fn build_plant(
     let height = def.height_m * g;
     let spread = def.spread_m * g;
     let droop = (def.leaf_droop_deg + wilt * 45.0).to_radians();
-    // Aeroponic roots: a few thin pale strands hanging under the base.
-    if def.show_roots {
-        for _ in 0..3 {
-            let dx = rng.range(-0.02, 0.02);
-            let dz = rng.range(-0.02, 0.02);
-            let len = 0.08 + 0.1 * g;
-            b.tube(base, [base[0] + dx, base[1] - len, base[2] + dz], 0.004, 0.001, 3, [0.85, 0.8, 0.7]);
-        }
-    }
 
     match def.form.as_str() {
         // ── Upright single stem with leaf whorls and a seed-plume top ──
@@ -763,46 +901,6 @@ pub fn build_plant(
             if t >= def.flower_at && def.petal_count > 0 {
                 let plume_h = height * 0.25;
                 b.tube(top, [top[0], top[1] + plume_h, top[2]], def.stem_radius * 2.5 * g, 0.004, 5, wilted(def.flower_color, wilt));
-            }
-        }
-        // ── Leaning vine: stem arcs outward, leaves along it, fruit clusters ──
-        "vine" => {
-            let segs = 4;
-            let mut prev = base;
-            for s in 0..segs {
-                let frac = (s as f32 + 1.0) / segs as f32;
-                let sag = (frac * frac) * 0.25 * height * (0.4 + wilt);
-                let next = [
-                    base[0] + out_dir[0] * spread * 0.5 * frac + rng.range(-0.02, 0.02),
-                    base[1] + height * frac - sag,
-                    base[2] + out_dir[2] * spread * 0.5 * frac + rng.range(-0.02, 0.02),
-                ];
-                b.tube(prev, next, def.stem_radius * g * (1.0 - frac * 0.5), def.stem_radius * g * (1.0 - frac * 0.6), 4, stem_c);
-                let ang = rng.range(0.0, std::f32::consts::TAU);
-                b.leaf(next, [crate::det_math::cos(ang), -crate::det_math::sin(droop) * 0.5, crate::det_math::sin(ang)], spread * 0.3, spread * 0.14, 0.6, jit(&mut rng, leaf_c));
-                // Fruit truss at mid segments once fruiting: a short stalk
-                // drops from the node and the fruits hang touching it (they
-                // used to float beside the vine unattached).
-                if t >= def.fruit_at && s >= 1 && def.fruit_kind != "none" {
-                    let ripeness = ((t - def.fruit_at) / (1.0 - def.fruit_at).max(0.05)).clamp(0.0, 1.0);
-                    let fr = def.fruit_size * 0.5 * (0.4 + 0.6 * ripeness);
-                    let dx = rng.range(-0.03, 0.03);
-                    let dz = rng.range(-0.03, 0.03);
-                    let truss = [next[0] + dx, next[1] - 0.035, next[2] + dz];
-                    b.tube(next, truss, 0.0028, 0.002, 3, stem_c);
-                    for k in 0..2u32 {
-                        let rp = (ripeness + rng.range(-0.3, 0.1)).clamp(0.0, 1.0);
-                        let fc = wilted(lerp3(def.fruit_color_unripe, def.fruit_color_ripe, rp), wilt * 0.5);
-                        let ka = rng.range(0.0, std::f32::consts::TAU);
-                        b.fruit_sphere(
-                            [truss[0] + crate::det_math::cos(ka) * fr * 0.7, truss[1] - fr * (0.6 + 0.5 * k as f32), truss[2] + crate::det_math::sin(ka) * fr * 0.7],
-                            fr,
-                            0.9,
-                            fc,
-                        );
-                    }
-                }
-                prev = next;
             }
         }
         // ── Tree: trunk, 2 branch whorls, leaf crown, hanging fruit ──
@@ -837,43 +935,7 @@ pub fn build_plant(
                 }
             }
         }
-        // ── Bulb (garlic): strap leaves fanning up from the base ──
-        "bulb" => {
-            let straps = ((def.leaf_count as f32) * g).ceil().max(2.0) as u32;
-            for i in 0..straps {
-                let ang = i as f32 / straps as f32 * std::f32::consts::TAU + rng.range(-0.15, 0.15);
-                let bend = crate::det_math::sin(droop) * 0.4 + rng.range(0.0, 0.15);
-                let dir = [crate::det_math::cos(ang) * (0.25 + bend), 1.0 - bend, crate::det_math::sin(ang) * (0.25 + bend)];
-                b.leaf(base, norm(dir), height, def.spread_m * 0.08, 0.2, jit(&mut rng, leaf_c));
-            }
-            // Bulb hint at the base.
-            b.fruit_sphere([base[0], base[1] + 0.015, base[2]], 0.02 + 0.02 * g, 0.8, [0.92, 0.9, 0.82]);
-        }
-        // ── Bromeliad (pineapple): stiff rosette + central crowned fruit ──
-        "bromeliad" => {
-            let straps = def.leaf_count.max(6);
-            for i in 0..straps {
-                let ang = i as f32 * 2.39996;
-                let tilt = 0.5 + (i % 3) as f32 * 0.18 + crate::det_math::sin(droop) * 0.3;
-                let dir = norm([crate::det_math::cos(ang) * tilt, 1.0 - tilt * 0.6, crate::det_math::sin(ang) * tilt]);
-                b.leaf(base, dir, spread * 0.55, spread * 0.09, 0.1, jit(&mut rng, leaf_c));
-            }
-            if t >= def.fruit_at {
-                let ripeness = ((t - def.fruit_at) / (1.0 - def.fruit_at).max(0.05)).clamp(0.0, 1.0);
-                let fc = lerp3(def.fruit_color_unripe, def.fruit_color_ripe, ripeness);
-                let fh = base[1] + height * 0.45;
-                let stalk_top = [base[0], fh, base[2]];
-                b.tube(base, stalk_top, 0.015, 0.012, 4, stem_c);
-                b.fruit_sphere([base[0], fh + def.fruit_size * 0.5, base[2]], def.fruit_size * 0.5, 1.35, fc);
-                // Crown of stiff leaflets on top of the fruit.
-                for i in 0..5u32 {
-                    let ang = i as f32 / 5.0 * std::f32::consts::TAU;
-                    let ctop = [base[0], fh + def.fruit_size * 1.15, base[2]];
-                    b.leaf(ctop, norm([crate::det_math::cos(ang) * 0.4, 1.0, crate::det_math::sin(ang) * 0.4]), def.fruit_size * 0.9, def.fruit_size * 0.2, 0.1, leaf_c);
-                }
-            }
-        }
-        // ── Rosette (default; strawberry/dandelion/carrot): arcing petioles
+        // ── Rosette (default): arcing petioles
         //    ending in TRIFOLIATE leaflet clusters, small true-scale blossoms,
         //    and berries hanging on drooping stalks with green calyxes. ──
         _ => {
@@ -968,11 +1030,7 @@ pub fn build_plant(
                     b.tube(crown, elbow, 0.0028, 0.0022, 3, stem_c);
                     b.tube(elbow, hang, 0.0022, 0.0016, 3, stem_c);
                     let fs = def.fruit_size * (0.45 + 0.55 * rp);
-                    if def.fruit_kind == "cone" {
-                        b.fruit_cone(hang, fs * 0.42, fs, 6, fc);
-                    } else {
-                        b.fruit_sphere([hang[0], hang[1] - fs * 0.4, hang[2]], fs * 0.5, 1.0, fc);
-                    }
+                    b.fruit_sphere([hang[0], hang[1] - fs * 0.4, hang[2]], fs * 0.5, 1.0, fc);
                     // Calyx: three tiny green sepals draped over the berry top.
                     for s in 0..3u32 {
                         let sa = s as f32 / 3.0 * std::f32::consts::TAU;
@@ -996,7 +1054,7 @@ pub fn build_plant(
 mod tests {
     use super::*;
 
-    fn strawberry() -> PlantVisualDef {
+    fn berry_plant() -> PlantVisualDef {
         PlantVisualDef {
             form: "rosette".into(),
             height_m: 0.22,
@@ -1011,14 +1069,14 @@ mod tests {
             flower_center_color: [0.95, 0.8, 0.2],
             flower_at: 0.55,
             fruit_at: 0.75,
-            fruit_kind: "cone".into(),
+            fruit_kind: "sphere".into(),
             fruit_size: 0.035,
             fruit_count: 4,
             fruit_color_unripe: [0.55, 0.7, 0.4],
             fruit_color_ripe: [0.85, 0.12, 0.15],
-            show_roots: true,
             crown: None,
             planet_tree: None,
+            pruned: None,
         }
     }
 
@@ -1026,7 +1084,7 @@ mod tests {
     fn builds_nonempty_indexed_geometry_at_every_growth_stage() {
         for &t in &[0.05f32, 0.3, 0.6, 0.8, 1.0] {
             let mut b = PlantMeshBuilder::new();
-            build_plant(&mut b, &strawberry(), [0.0, 0.0, 0.0], [1.0, 0.0, 0.0], t, 0.0, 42);
+            build_plant(&mut b, &berry_plant(), [0.0, 0.0, 0.0], [1.0, 0.0, 0.0], t, 0.0, 42);
             assert!(!b.vertices.is_empty(), "t={t}: no vertices");
             assert_eq!(b.indices.len() % 3, 0);
             let max = *b.indices.iter().max().unwrap() as usize;
@@ -1058,11 +1116,11 @@ mod tests {
                 assert!(n.dot((a + bb + c) / 3.0 - inside) > 0.0, "{name}: face {k} faces in");
             }
         };
-        // A squashed (tall) fruit, as the vine crops draw them.
+        // A squashed (tall) fruit.
         let mut s = PlantMeshBuilder::new();
         s.fruit_sphere([0.3, 1.1, -0.2], 0.04, 1.35, [0.8, 0.1, 0.1]);
         check("fruit sphere", &s, Vec3::new(0.3, 1.1, -0.2));
-        // A strawberry: rim at 0.5 m, apex 35 mm below; the axis a quarter
+        // A cone: rim at 0.5 m, apex 35 mm below; the axis a quarter
         // of the way down is inside it.
         let mut c = PlantMeshBuilder::new();
         c.fruit_cone([0.0, 0.5, 0.0], 0.015, 0.035, 6, [0.8, 0.1, 0.1]);
@@ -1075,7 +1133,7 @@ mod tests {
             .iter()
             .map(|&t| {
                 let mut b = PlantMeshBuilder::new();
-                build_plant(&mut b, &strawberry(), [0.0; 3], [1.0, 0.0, 0.0], t, 0.0, 7);
+                build_plant(&mut b, &berry_plant(), [0.0; 3], [1.0, 0.0, 0.0], t, 0.0, 7);
                 b.indices.len()
             })
             .collect();
@@ -1086,17 +1144,17 @@ mod tests {
     fn same_seed_is_deterministic_and_seeds_differ() {
         let gen = |seed: u64| {
             let mut b = PlantMeshBuilder::new();
-            build_plant(&mut b, &strawberry(), [0.0; 3], [1.0, 0.0, 0.0], 0.9, 0.0, seed);
-            (b.vertices.len(), b.vertices.get(3).map(|v| v.position))
+            build_plant(&mut b, &berry_plant(), [0.0; 3], [1.0, 0.0, 0.0], 0.9, 0.0, seed);
+            b.vertices.iter().map(|v| v.position).collect::<Vec<_>>()
         };
         assert_eq!(gen(5), gen(5));
-        assert_ne!(gen(5).1, gen(6).1);
+        assert_ne!(gen(5), gen(6));
     }
 
     #[test]
     fn packed_face_colors_survive_the_type12_roundtrip() {
         let mut b = PlantMeshBuilder::new();
-        build_plant(&mut b, &strawberry(), [0.0; 3], [1.0, 0.0, 0.0], 1.0, 0.0, 1);
+        build_plant(&mut b, &berry_plant(), [0.0; 3], [1.0, 0.0, 0.0], 1.0, 0.0, 1);
         // Every face's 3 corners must share one UV (the flat-shading contract).
         for f in b.indices.chunks(3) {
             let uv0 = b.vertices[f[0] as usize].uv;
@@ -1114,7 +1172,7 @@ mod tests {
     #[test]
     fn organ_bits_ride_along_without_disturbing_the_color() {
         let mut b = PlantMeshBuilder::new();
-        build_plant(&mut b, &strawberry(), [0.0; 3], [1.0, 0.0, 0.0], 1.0, 0.0, 1);
+        build_plant(&mut b, &berry_plant(), [0.0; 3], [1.0, 0.0, 0.0], 1.0, 0.0, 1);
         let (mut leaves, mut fruits, mut stems) = (0, 0, 0);
         for f in b.indices.chunks(3) {
             let uv = b.vertices[f[0] as usize].uv;
@@ -1134,7 +1192,7 @@ mod tests {
             assert!(!water, "no plant face is water");
             assert!(c.iter().all(|&x| (0.0..=1.0).contains(&x)), "color survived: {c:?}");
         }
-        // A ripe strawberry has all three: leaflets, berries, and stems/roots.
+        // A ripe one has all three: leaflets, berries, and stems.
         assert!(leaves > 0, "tagged no leaf faces");
         assert!(fruits > 0, "tagged no fruit faces");
         assert!(stems > 0, "tagged no stem faces");
@@ -1167,10 +1225,15 @@ mod tests {
         .expect("data/plants_visual.ron exists");
         let reg = PlantVisualRegistry::from_ron(&text).expect("plants_visual.ron parses");
         for id in [
-            "strawberry", "tomato", "amaranth", "apple", "orange", "lemon",
-            "garlic", "carrot", "dandelion", "pineapple",
+            "amaranth", "apple", "orange", "lemon", "dandelion",
         ] {
-            assert!(reg.get(id).is_some(), "missing visual def for {id}");
+            assert!(reg.get(id).is_some() || reg.crop(id).is_some(), "missing visual def for {id}");
+        }
+        // The grass beside the ship's streets glows, and a step on it never flashes: numbers that would are
+        // refused.
+        let g = reg.glow("street_grass").expect("its row can be drawn").expect("it is there");
+        for (bad, says) in [(PlantGlow { rises_s: 0.05, ..g }, "rises_s"), (PlantGlow { halves_s: 0.1, ..g }, "halves_s"), (PlantGlow { nits: f32::NAN, ..g }, "nits")] {
+            assert!(bad.check().unwrap_err().contains(says));
         }
         // Without a cap a wheat plot would draw its hundreds of plants one
         // by one; the shipped file must set one (2026-09-26).
