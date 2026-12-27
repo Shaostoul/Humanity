@@ -76,7 +76,7 @@ function setup(fresh) {
   const his = G.readConfig(G.operatorConfigPath()), cfg = G.rigConfigPath(RIG), own = G.readConfig(cfg);
   if (his.ok) {
     fs.mkdirSync(path.dirname(cfg), { recursive: true });
-    fs.writeFileSync(cfg, JSON.stringify({ ...G.mirrorOperatorGraphics(own.ok ? own.cfg : {}, his.cfg).next, sky_constellations: false }, null, 2));
+    fs.writeFileSync(cfg, JSON.stringify({ ...G.mirrorOperatorGraphics(own.ok ? own.cfg : {}, his.cfg).next, sky_constellations: false, graphics_best: true }, null, 2)); // films are shot on "Everything at its best" (operator, 2026-12-27)
   }
   return exe;
 }
@@ -103,7 +103,7 @@ async function ask(n, body, ms) {
 
 async function film(f, tryOut) {
   log(f.id);
-  req("showcase", { wind: "auto", anim_clock: "auto", time_scale: "0", clouds: "1", cloud_quality: "high", cloud_res: "2", cloud_cover: "0.35", weather: "clear", hud: "0", ...(f.showcase || {}) });
+  req("showcase", { wind: "auto", anim_clock: "auto", time_scale: "0", clouds: "1", cloud_quality: "ultra", cloud_res: "1", cloud_cover: "0.35", weather: "clear", hud: "0", ...(f.showcase || {}) });
   await ask("camera", { station: "home", pose: "17,20,20,1.5708,-0.4", time: (((f.hour + 8.15) % 24) + 24) % 24 }, 60000);
   await sleep(6000);
   const fps = tryOut ? 4 : 60, file = `debug/${f.id}${tryOut ? "-try" : ""}.mp4`;
