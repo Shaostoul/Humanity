@@ -114,7 +114,7 @@ pub(crate) fn fill(o: &mut ShipOutside, made: &mut Option<MadeFor>, camera: &Cam
     told.number = four(numbers.color, 0.0);
     (told.petal_foot, told.petal_point, told.petal_rim) = (four(armor.foot, 0.0), four(armor.point, 0.0), four(armor.rim, 0.0));
     told.petal_glows = four(even(armor.glows), f64::from(look.glow.half_m));
-    let m = &look.natural.metal;
+    let (m, frames, long) = (&look.natural.metal, &look.natural.armor, s.parts.armor.scale(ship.blocks));
     told.bare = [
         four(m.steel, if look.wears.hull == HullWear::Natural { 1.0 } else { 0.0 }),
         four(m.aluminum, f64::from(s.layers)),
@@ -124,6 +124,8 @@ pub(crate) fn fill(o: &mut ShipOutside, made: &mut Option<MadeFor>, camera: &Cam
         [m.welds.seam_m, m.welds.colors_m, m.block_welds.seam_m, m.block_welds.colors_m],
         [m.hull_lights.lamps_every_m, m.hull_lights.lamp_m, m.hull_lights.pool_m, m.hull_lights.lit],
         [m.hull_lights.windows_m.0 / 2.0, m.hull_lights.windows_m.1 / 2.0, m.hull_lights.windows_every_m, 0.0],
+        [frames.ribs_m * long, frames.beams_m * long, frames.deep_m * long, frames.main_deep_m * long].map(|v| v as f32),
+        [s.parts.armor.steel_m, frames.begins_m * long, frames.sign_m * long, numbers.up_deg.to_radians()].map(|v| v as f32),
     ];
     o.told = Some(told);
     petals(o, s);
@@ -160,7 +162,7 @@ fn pieces(o: &mut ShipOutside, s: &Stand) {
         [a, [0.0; 4], [0.0; 4], [h.kind as u32 as f32, h.drum.map_or(0, |d| d + 1) as f32, long.round() as f32, 0.0]]
     }));
     o.hoops = o.pieces.len() as u32;
-    o.pieces.extend(parts.bars(ship).iter().map(|b| {
+    o.pieces.extend(parts.bars(ship, s.shut).iter().map(|b| {
         let round = if b.round { 1.0 } else { 0.0 };
         [xyz(b.a, b.half.0), xyz(b.b, b.half.1), xyz(b.side, round), [b.kind as u32 as f32, 0.0, (b.b - b.a).length().round() as f32, 0.0]]
     }));

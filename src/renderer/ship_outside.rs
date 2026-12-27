@@ -27,6 +27,10 @@ pub const SIDES: usize = 16;
 pub const PETAL_LINES: usize = 33;
 pub const PETAL_ACROSS: usize = 16;
 pub const PETAL_ROWS: usize = 3;
+/// The girders on the inside of a petal of armor: ribs across it, beams along it; and the squares of its number's sign, each way.
+pub const RIBS: usize = 28;
+pub const BEAMS: usize = 9;
+pub const SIGN: usize = 6;
 pub const LETTERS: usize = 24;
 pub const STROKES: usize = 160;
 
@@ -62,7 +66,7 @@ pub struct Told {
     pub petal_point: [f32; 4],
     pub petal_rim: [f32; 4],
     pub petal_glows: [f32; 4],
-    pub bare: [[f32; 4]; 8],
+    pub bare: [[f32; 4]; 10],
     pub letters: [[f32; 4]; LETTERS],
 }
 
@@ -92,6 +96,8 @@ struct Step {
     hoop: wgpu::RenderPipeline,
     bar: wgpu::RenderPipeline,
     petal: wgpu::RenderPipeline,
+    /// The girders, edge and sign of a petal of bare steel.
+    frame: wgpu::RenderPipeline,
     lamp: wgpu::RenderPipeline,
     /// The star's view of hoops, bars and petals.
     shade: [wgpu::RenderPipeline; 3],
@@ -218,6 +224,7 @@ fn build(device: &wgpu::Device, camera: &wgpu::BindGroupLayout) -> Step {
         bar: pipeline("vs_bar", Some("fs_solid"), 4, Some(wgpu::Face::Back), true),
         // A petal has no thickness, so both its sides are the same corners.
         petal: pipeline("vs_petal", Some("fs_petal"), 1, None, true),
+        frame: pipeline("vs_frame", Some("fs_frame"), 1, None, true),
         lamp: pipeline("vs_lamp", Some("fs_lamp"), 2, None, false),
         shade: [("vs_hoop", 4), ("vs_bar", 4), ("vs_petal", 1)].map(|(vertex, rows)| pipeline(vertex, None, rows, None, true)),
         group,
@@ -264,6 +271,7 @@ impl ShipOutside {
             (0, &step.hoop, HOOP_CORNERS, 0..hoops),
             (0, &step.bar, BAR_CORNERS, hoops..pieces),
             (1, &step.petal, PETAL_CORNERS, 0..self.petals.len() as u32),
+            (1, &step.frame, FRAME_CORNERS, 0..if self.framed() { self.petals.len() as u32 } else { 0 }),
             (2, &step.lamp, 6, 0..self.lamps.len() as u32),
         ];
         for (held, pipeline, corners, these) in draws {
@@ -292,6 +300,11 @@ impl ShipOutside {
         }
     }
 
+    /// Whether the armor's girders are drawn: on bare steel, and not at the simplest level.
+    fn framed(&self) -> bool {
+        self.told.is_some_and(|t| t.bare[0][3] > 0.5 && t.bare[1][3] > 0.5)
+    }
+
     /// Nothing of it this frame.
     pub fn none(&mut self) {
         self.told = None;
@@ -312,6 +325,8 @@ const HOOP_CORNERS: u32 = ROUND as u32 * 6;
 /// A bar's walls, and the lids at its two ends.
 const BAR_CORNERS: u32 = SIDES as u32 * (6 + 3 + 3);
 const PETAL_CORNERS: u32 = (PETAL_LINES as u32 - 1) * PETAL_ACROSS as u32 * 6;
+/// Every rib and beam is a web and the flange on it; each of its two edges the plate's own cut, a web and a flange.
+const FRAME_CORNERS: u32 = ((RIBS * PETAL_ACROSS * 2 + BEAMS * (PETAL_LINES - 1) * 2 + 2 * (PETAL_LINES - 1) * 3 + SIGN * SIGN) * 6) as u32;
 
 impl Renderer {
     /// Draw it over `view`, with the rest of what is solid.

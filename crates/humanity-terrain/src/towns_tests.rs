@@ -15,7 +15,7 @@ fn packs(halls: bool) -> MapSet {
     if !halls {
         levels.halls.clear();
     }
-    MapSet::new(levels, load_packs(&data().join("maps").join("packs")))
+    MapSet::new(levels, load_packs(&[&data().join("maps").join("packs")]))
 }
 
 /// Every spot of a hall's lot a metre and a half apart.

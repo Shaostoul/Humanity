@@ -7,6 +7,7 @@ use std::f64::consts::TAU;
 use glam::DVec3;
 
 use super::{round, LeavesAndArmor, Piece, ShipEdges};
+use crate::det_math;
 
 /// What a face is, and so how it is painted. LOCKSTEP: `KIND_` in assets/shaders/ship_outside.wgsl.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
@@ -28,6 +29,12 @@ pub enum Kind {
     Leg = 7,
     /// What a leaf or a petal turns on.
     Axle = 8,
+    /// What holds a petal of armor to its axle.
+    Bracket = 9,
+    /// A ram's housing, and the sleeves on the axle.
+    Housing = 10,
+    /// A ram's polished rod.
+    Rod = 11,
 }
 
 /// A face all round the ship, from one place of its cut to the next (along the ship, out from its middle line). It looks to the left
@@ -116,7 +123,8 @@ impl LeavesAndArmor {
 
     /// The posts at the still rings: under every leaf's hinge four legs and the axle it turns on, under every petal of armor that
     /// stands off the ring the same.
-    pub fn bars(&self, ship: &ShipEdges) -> Vec<Bar> {
+    /// `shut`: how far the armor has shut, 0 to 1, which its brackets and rams follow.
+    pub fn bars(&self, ship: &ShipEdges, shut: f64) -> Vec<Bar> {
         let (rings, p, mut out) = (ship.still_rings(self.ring.gap_m), &self.ring.posts, Vec::new());
         let foot_r = self.ring.edges_m(ship.floor_r).1 - self.ring.rim.tall_m - 1.0;
         let (Some(&bow), Some(&stern)) = (rings.first(), rings.last()) else { return out };
@@ -156,7 +164,63 @@ impl LeavesAndArmor {
                 post(bow, bow - row.ahead_m * scale, row.out_m * scale, a.theta(n, petal), half, &legs, &legs);
             }
         }
+        for row in 0..a.rows.len() {
+            for petal in 0..a.petals as usize {
+                self.foot_of_armor(ship, row, petal, bow, shut, &mut out);
+            }
+        }
         out
+    }
+
+    /// Where a ram of row `row` is hinged to the still ring, aft of the ring's middle and out from the ship's middle line, metres: `arm_m`
+    /// from the axle, or as far as the ring goes inward, and turned so far past the shut petal that it never pulls in a line with the axle.
+    pub fn ram_foot(&self, row: usize, scale: f64, ring_inner: f64) -> (f64, f64) {
+        let (o, r) = (&self.armor.rows[row], &self.look.natural.armor.rams);
+        let (sin, cos) = det_math::sin_cos(self.armor.line(row, 0.0, 1.0).lean + r.before_deg.to_radians());
+        let (x, out) = (-o.ahead_m * scale, o.out_m * scale);
+        let arm = (r.arm_m * scale).min((out - ring_inner - 4.0) / -cos).max(10.0);
+        (x - sin * arm, out + cos * arm)
+    }
+
+    /// Brackets, sleeves and rams of one petal.
+    fn foot_of_armor(&self, ship: &ShipEdges, row: usize, petal: usize, bow: f64, shut: f64, out: &mut Vec<Bar>) {
+        let (a, look, scale) = (&self.armor, &self.look.natural.armor, self.armor.scale(ship.blocks));
+        let (o, theta, axle) = (&a.rows[row], a.theta(row, petal), self.ring.posts.axle_half_m);
+        let foot = a.wide_m(0.0) / 2.0;
+        // A place of the petal, metres along it, to the side and off its plate to the inside.
+        let on = |own: f64, side: f64, inward: f64, shut: f64| {
+            let along = own / o.long_m;
+            a.point(row, petal, along, side / (a.wide_m(along) / 2.0), shut, inward) * scale + DVec3::X * bow
+        };
+        let turns_on = |side: f64| round(bow - o.ahead_m * scale, o.out_m * scale, side * scale, theta);
+        let across = round(0.0, 0.0, 1.0, theta);
+        let b = &look.brackets;
+        for part in [-0.6, -0.2, 0.2, 0.6] {
+            let side = part * foot;
+            out.push(Bar { a: turns_on(side), b: on(b.reach_m, side, 5.0, shut), side: across, half: b.half_m, round: false, kind: Kind::Bracket });
+            out.push(Bar { a: turns_on(side - 17.0), b: turns_on(side + 17.0), side: DVec3::X, half: (axle + 4.0, axle + 4.0), round: true, kind: Kind::Housing });
+        }
+        let r = &look.rams;
+        let (x, at) = self.ram_foot(row, scale, self.ring.edges_m(ship.floor_r).0);
+        for part in [-r.beside, r.beside] {
+            let side = part * foot;
+            let from = round(bow + x, at, side * scale, theta);
+            let to = on(look.begins_m, side, 4.0, shut);
+            // The housing is as long as the ram is when the petal is shut, but for the rod's eye.
+            let housing = (on(look.begins_m, side, 4.0, 1.0) - from).length() - 14.0;
+            let way = (to - from).normalize();
+            let end = from + way * housing;
+            out.push(Bar { a: from, b: end, side: across, half: (r.housing_m, r.housing_m), round: true, kind: Kind::Housing });
+            let (half, rim) = (self.ring.wide_m / 2.0, self.ring.edges_m(ship.floor_r).1);
+            if x < -half || at > rim {
+                // Its hinge stands before the ring: an arm of steel carries it.
+                let on_ring = round(bow - half + 12.0, at.min(rim - 10.0), side * scale, theta);
+                out.push(Bar { a: on_ring, b: from + (from - on_ring).normalize() * 4.0, side: across, half: (12.0, 7.0), round: false, kind: Kind::Bracket });
+            }
+            out.push(Bar { a: end - way * 5.0, b: end + way * 1.5, side: across, half: (r.housing_m * 1.3, r.housing_m * 1.3), round: true, kind: Kind::Housing });
+            out.push(Bar { a: end, b: to, side: across, half: (r.rod_m, r.rod_m), round: true, kind: Kind::Rod });
+            out.push(Bar { a: to - across * 8.0, b: to + across * 8.0, side: way, half: (r.housing_m, r.housing_m), round: true, kind: Kind::Housing });
+        }
     }
 
     /// Whether our ship's last still ring carries this.

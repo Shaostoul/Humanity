@@ -246,10 +246,43 @@ fn the_still_rings_are_closed_and_stand_between_the_drums() {
     // Nearer to each other than a ring is wide: none between them.
     assert_eq!(it.hoops(&ship(30.0)).iter().filter(|h| h.drum.is_none()).count(), 24);
     // Every post stands on its ring, and its axle is where the leaf's foot is.
-    let bars = it.bars(&ship(80.0));
+    let bars = it.bars(&ship(80.0), 0.0);
     let foot = it.flower.point(0, 0, 0.0, 0.0, 0.0) + DVec3::X * 5460.0;
     assert!(bars.iter().any(|b| b.kind == Kind::Axle && ((b.a + b.b) / 2.0).distance(foot) < 1.0), "no axle at {foot}");
     assert!(bars.iter().filter(|b| b.kind == Kind::Leg).all(|b| b.a.y.hypot(b.a.z) > 2340.0));
+}
+
+/// THE RAMS SHUT THE ARMOR: on the way from open to shut every ram grows shorter, never to less than its housing, its rod never leaves the
+/// housing, and it never pulls in a line with the axle, where it could turn nothing.
+#[test]
+fn the_armors_rams_reach_from_open_to_shut() {
+    let it = shipped();
+    let edges = ShipEdges { blocks: 64, floor_r: 2322.389, hull_r: 2342.389, drums: vec![(0.0, 2670.0), (2750.0, 5420.0)], spine: None, disc: None };
+    let bow = edges.still_rings(it.ring.gap_m)[0];
+    let inner = it.ring.edges_m(edges.floor_r).0;
+    let (scale, begins) = (it.armor.scale(edges.blocks), it.look.natural.armor.begins_m);
+    for (n, row) in it.armor.rows.iter().enumerate() {
+        let (from, axle) = (it.ram_foot(n, scale, inner), (-row.ahead_m * scale, row.out_m * scale));
+        let long = |shut: f64| {
+            let l = it.armor.line(n, begins / row.long_m, shut);
+            let to = (l.x * scale, l.r * scale);
+            let (ram, arm) = ((to.0 - from.0, to.1 - from.1), (axle.0 - from.0, axle.1 - from.1));
+            let long = ram.0.hypot(ram.1);
+            (long, (ram.0 * arm.1 - ram.1 * arm.0) / long)
+        };
+        let shut = long(1.0).0;
+        let mut before = f64::INFINITY;
+        for step in 0..=40 {
+            let (now, lever) = long(f64::from(step) / 40.0);
+            assert!(now <= before + 1.0e-6, "row {n}: the ram grows at {step}");
+            assert!(now < 1.95 * (shut - 14.0), "row {n}: {now} m long, its housing {}", shut - 14.0);
+            assert!(lever.abs() > 8.0, "row {n}: at {step} it pulls {lever} m from the axle");
+            before = now;
+        }
+    }
+    let of = |shut: f64, kind: Kind| it.bars(&edges, shut).iter().filter(|b| b.kind == kind).map(|b| b.a.distance(b.b)).fold(0.0, f64::max);
+    assert_eq!(it.bars(&edges, 0.0).iter().filter(|b| b.kind == Kind::Rod).count(), 78);
+    assert!(of(0.0, Kind::Rod) > 60.0 && of(1.0, Kind::Rod) < 20.0, "a rod is out {} m open and {} shut", of(0.0, Kind::Rod), of(1.0, Kind::Rod));
 }
 
 #[test]

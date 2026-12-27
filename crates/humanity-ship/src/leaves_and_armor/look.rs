@@ -60,6 +60,47 @@ pub enum HullWear {
 pub struct Natural {
     pub film: BareFilm,
     pub metal: BareMetal,
+    pub armor: BareArmor,
+}
+
+/// The girders on the inside of a petal of armor, its hinge and the rams that shut it, metres. The shader draws the girders
+/// (`vs_frame` in assets/shaders/ship_outside.wgsl), `LeavesAndArmor::bars` lays out the rest.
+#[derive(Debug, Clone, Copy, PartialEq, Serialize, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct BareArmor {
+    pub ribs_m: f64,
+    pub beams_m: f64,
+    pub deep_m: f64,
+    /// Every third rib and the middle beam.
+    pub main_deep_m: f64,
+    /// From the hinge to the first rib, where the rams are fastened.
+    pub begins_m: f64,
+    /// From the middle of the number's sign to its edge.
+    pub sign_m: f64,
+    pub brackets: Brackets,
+    pub rams: Rams,
+}
+
+#[derive(Debug, Clone, Copy, PartialEq, Serialize, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct Brackets {
+    /// How far up the plate.
+    pub reach_m: f64,
+    /// Half as wide at the axle and at the end.
+    pub half_m: (f64, f64),
+}
+
+#[derive(Debug, Clone, Copy, PartialEq, Serialize, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct Rams {
+    /// Where they stand, as a share of the way from the foot's middle to its corners.
+    pub beside: f64,
+    /// From the axle to where a ram is hinged to the still ring, at most.
+    pub arm_m: f64,
+    /// How far that is turned past the shut petal, degrees.
+    pub before_deg: f64,
+    pub housing_m: f64,
+    pub rod_m: f64,
 }
 
 #[derive(Debug, Clone, Copy, PartialEq, Serialize, Deserialize)]
@@ -436,6 +477,15 @@ impl Natural {
         let seams = [m.welds.seam_m, m.welds.colors_m, m.block_welds.seam_m, m.block_welds.colors_m];
         if seams.iter().any(|v| !(*v > 0.0)) || ![m.rough.0, m.rough.1].iter().all(|v| (0.02..=1.0).contains(v)) {
             return Err("the natural look's welds must be wider than nothing, and its steel 0.02 to 1 rough".into());
+        }
+        let a = &self.armor;
+        // The shader draws 28 ribs and 9 beams.
+        if !(a.ribs_m >= 90.0) || !(a.beams_m >= 100.0) || !(a.deep_m > 0.0) || !(a.main_deep_m >= a.deep_m) || !(a.begins_m >= 0.0) || !(a.sign_m > 0.0) {
+            return Err("the armor's ribs must be 90 m apart or more, its beams 100, and its girders and its sign larger than nothing".into());
+        }
+        let (b, r) = (&a.brackets, &a.rams);
+        if [b.reach_m, b.half_m.0, b.half_m.1, r.arm_m, r.housing_m, r.rod_m].iter().any(|v| !(*v > 0.0)) || !(r.rod_m < r.housing_m) || !(0.0..=1.0).contains(&r.beside) || !(5.0..=60.0).contains(&r.before_deg) {
+            return Err("the armor's brackets and rams must be larger than nothing, a rod thinner than its housing, beside 0 to 1 and before_deg 5 to 60".into());
         }
         let h = &m.hull_lights;
         if !(h.lamp_m > 0.0) || !(h.pool_m > 0.0) || !(h.lamps_every_m > 4.0 * h.pool_m) || !(h.windows_m.0 > 0.0) || !(h.windows_m.1 > 0.0) || !(h.windows_every_m > h.windows_m.0) || !(0.0..=1.0).contains(&h.lit) {

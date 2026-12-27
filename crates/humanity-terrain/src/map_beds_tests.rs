@@ -370,7 +370,7 @@ fn the_lot_of_a_hall_is_level() {
     let data = std::path::Path::new(env!("HUMANITY_REPO_ROOT")).join("data");
     let mut levels = MapLevels::load(&data).unwrap();
     let halls = std::mem::take(&mut levels.halls);
-    let bare = Arc::new(MapSet::new(levels, load_packs(&data.join("maps").join("packs"))));
+    let bare = Arc::new(MapSet::new(levels, load_packs(&[&data.join("maps").join("packs")])));
     for h in &halls {
         let spread = |set: &Arc<MapSet>| {
             let mut ground = walk(set, 18);

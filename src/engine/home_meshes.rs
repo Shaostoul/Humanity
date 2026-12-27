@@ -249,7 +249,7 @@ pub(crate) struct ShellPart<'a> {
 impl ShellPart<'static> {
     /// A mesh in one look, in no pattern.
     pub(crate) fn plain(verts: Vec<humanity_core::vertex::Vertex>, indices: Vec<u32>, look: Look) -> Self {
-        ShellPart { verts: verts.into(), indices: indices.into(), look, params2: [0.0; 4], relief: Default::default(), clear: false, lid: Lid::No }
+        ShellPart { verts: verts.into(), indices: indices.into(), look, params2: [0.0; 4], relief: Default::default(), clear: false, paved: false, lid: Lid::No }
     }
 
     /// A mesh in one of the ship's looks, pattern and all.

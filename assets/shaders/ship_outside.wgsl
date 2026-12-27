@@ -25,6 +25,9 @@ const ROUND: u32 = 1024u;
 const SIDES: u32 = 16u;
 const PETAL_LINES: u32 = 33u;
 const PETAL_ACROSS: u32 = 16u;
+const RIBS: u32 = 28u;
+const BEAMS: u32 = 9u;
+const SIGN: u32 = 6u;
 // LOCKSTEP with outside.rs `Kind`.
 const KIND_HULL: u32 = 0u;
 const KIND_DRUM_END: u32 = 1u;
@@ -35,6 +38,9 @@ const KIND_RING_SLOT: u32 = 5u;
 const KIND_RING_IN: u32 = 6u;
 const KIND_LEG: u32 = 7u;
 const KIND_AXLE: u32 = 8u;
+const KIND_BRACKET: u32 = 9u;
+const KIND_HOUSING: u32 = 10u;
+const KIND_ROD: u32 = 11u;
 
 struct PetalLine {
     // Its middle, aft and out, and the sine and cosine of how it leans: now, and in the last picture.
@@ -98,7 +104,9 @@ struct Outside {
     // across them, and how far a plate leans. 4: a plate and a block of them, along and across. 5: half a weld's width and how far its
     // colors reach, from plate to plate and from block to block. 6: a hull's lamps, how far apart, half as wide, how far their light
     // reaches, and the share of the windows that is lit. 7: half a window's width and height, and how far apart they are.
-    bare: array<vec4<f32>, 8>,
+    // 8: the armor's ribs and beams, how far apart, how deep, and the main ones. 9: how thick its plate is, how far from the hinge the
+    // girders begin, how large its number's sign is, and which way round the ship is up.
+    bare: array<vec4<f32>, 10>,
     // For each letter of the name the first of its strokes, and how many it has.
     letters: array<vec4<f32>, 24>,
     strokes: array<vec4<f32>, 160>,
@@ -215,16 +223,17 @@ fn vs_bar(@builtin(vertex_index) i: u32, h: Piece) -> Seen {
     return s;
 }
 
-// A place of a petal, `across` from -1 to 1, at the angle whose sine and cosine are `sc`. LOCKSTEP: armor.rs `ArmorLotus::point`.
-fn petal_place(line: vec4<f32>, shape: vec4<f32>, shut: f32, across: f32, sc: vec2<f32>) -> vec3<f32> {
+// A place of a petal, `across` from -1 to 1, `inward` metres off its plate, at the angle whose sine and cosine are `sc`. LOCKSTEP: armor.rs
+// `ArmorLotus::point`.
+fn petal_place(line: vec4<f32>, shape: vec4<f32>, shut: f32, across: f32, inward: f32, sc: vec2<f32>) -> vec3<f32> {
     let side = shape.x * across;
-    let lift = shape.y * pow(max(abs(across), 1.0e-6), 1.7);
+    let lift = shape.y * pow(max(abs(across), 1.0e-6), 1.7) + inward;
     let open = vec2<f32>(line.x - line.w * lift, line.y - line.z * lift);
     let as_open = vec3<f32>(open.x, open.y * sc.y - side * sc.x, open.y * sc.x + side * sc.y);
     if (shut <= 0.0) {
         return as_open;
     }
-    let over = shape.z * across;
+    let over = shape.z * across + inward;
     let shutting = vec2<f32>(line.x - line.w * over, line.y - line.z * over);
     let by = side / max(shutting.y, 30.0);
     let turned = vec2<f32>(sc.x * cos(by) + sc.y * sin(by), sc.y * cos(by) - sc.x * sin(by));
@@ -247,16 +256,167 @@ fn vs_petal(@builtin(vertex_index) i: u32, p: Petal) -> Seen {
     let above = ship.petals[row * PETAL_LINES + min(c.x + 1u, PETAL_LINES - 1u)];
     let across = f32(c.y) / f32(PETAL_ACROSS) * 2.0 - 1.0;
     let sc = p.place.xy;
-    let plan = petal_place(line.now, line.shape, line.shape.w, across, sc);
-    let up = petal_place(above.now, above.shape, above.shape.w, across, sc) - petal_place(below.now, below.shape, below.shape.w, across, sc);
+    let plan = petal_place(line.now, line.shape, line.shape.w, across, 0.0, sc);
+    let up = petal_place(above.now, above.shape, above.shape.w, across, 0.0, sc) - petal_place(below.now, below.shape, below.shape.w, across, 0.0, sc);
     // At its point it has no width of its own to tell which way across is.
     let wide = vec4<f32>(max(line.shape.x, 1.0), line.shape.yzw);
-    let to_side = petal_place(line.now, wide, line.shape.w, across + 0.03, sc) - petal_place(line.now, wide, line.shape.w, across - 0.03, sc);
+    let to_side = petal_place(line.now, wide, line.shape.w, across + 0.03, 0.0, sc) - petal_place(line.now, wide, line.shape.w, across - 0.03, 0.0, sc);
     // Out of its outer side: the one an enemy sees while it is shut, and which looks aft while it is open.
     let n = cross(up, to_side);
-    var s = seen_at(plan, petal_place(line.before, line.shape, line.more.x, across, sc), n / max(length(n), 1.0e-6), 0u);
+    var s = seen_at(plan, petal_place(line.before, line.shape, line.more.x, across, 0.0, sc), n / max(length(n), 1.0e-6), 0u);
     s.on = vec4<f32>(line.more.y, line.shape.x * across, line.shape.x, 0.0);
     s.which = vec3<u32>(row, 0u, u32(p.place.w));
+    return s;
+}
+
+// ---- The armor from the inside ----
+// What stands on the plate of a petal, all of it from the corner's number alone: ribs across it, beams along it, its two edges, and the
+// round sign with its number. (ship_metal.wgsl `frame_metal` says what they are made of.)
+
+const RIB_SQUARES: u32 = 896u; // RIBS * PETAL_ACROSS * 2
+const BEAM_SQUARES: u32 = 576u; // BEAMS * (PETAL_LINES - 1) * 2
+const EDGE_SQUARES: u32 = 192u; // 2 * (PETAL_LINES - 1) * 3
+const FRAME_WEB: u32 = 0u;
+const FRAME_FLANGE: u32 = 1u;
+const FRAME_CUT: u32 = 2u;
+const FRAME_EDGE: u32 = 3u;
+const FRAME_LIP: u32 = 4u;
+const FRAME_SIGN: u32 = 5u;
+const FRAME_MAIN: u32 = 16u;
+
+struct OnPetal {
+    now: vec3<f32>,
+    before: vec3<f32>,
+    // Half as wide as the petal is there.
+    half: f32,
+};
+
+// `own` metres along a petal, `y` across it, `inward` off its plate. Between two of its lines it is on the straight way from one to the
+// other, as the plate's own faces are.
+fn on_petal(row: u32, own: f32, y: f32, inward: f32, sc: vec2<f32>) -> OnPetal {
+    let last = PETAL_LINES - 1u;
+    let length_m = ship.petals[row * PETAL_LINES + last].more.y;
+    let k = min(u32(pow(clamp(own / length_m, 1.0e-9, 1.0), 1.0 / 0.92) * f32(last)), last - 1u);
+    let a = ship.petals[row * PETAL_LINES + k];
+    let b = ship.petals[row * PETAL_LINES + k + 1u];
+    let t = clamp((own - a.more.y) / max(b.more.y - a.more.y, 0.01), 0.0, 1.0);
+    var p: OnPetal;
+    p.half = mix(a.shape.x, b.shape.x, t);
+    let across = clamp(y / max(p.half, 0.01), -1.0, 1.0);
+    p.now = mix(petal_place(a.now, a.shape, a.shape.w, across, inward, sc), petal_place(b.now, b.shape, b.shape.w, across, inward, sc), t);
+    p.before = mix(petal_place(a.before, a.shape, a.more.x, across, inward, sc), petal_place(b.before, b.shape, b.more.x, across, inward, sc), t);
+    return p;
+}
+
+@vertex
+fn vs_frame(@builtin(vertex_index) i: u32, p: Petal) -> Seen {
+    var corners = array<vec2<u32>, 6>(vec2<u32>(0u, 0u), vec2<u32>(1u, 0u), vec2<u32>(1u, 1u), vec2<u32>(0u, 0u), vec2<u32>(1u, 1u), vec2<u32>(0u, 1u));
+    let at = corners[i % 6u];
+    let c = vec2<f32>(at);
+    var q = i / 6u;
+    let row = u32(p.place.z);
+    let sc = p.place.xy;
+    let length_m = ship.petals[row * PETAL_LINES + PETAL_LINES - 1u].more.y;
+    let sizes = ship.bare[8];
+    let begins = ship.bare[9].y;
+    // Where a girder is less than a pixel deep it lies flat on the plate, whose shading knows of it.
+    let middle = ship.now[0] * vec4<f32>(on_petal(row, 0.5 * length_m, 0.0, 0.0, sc).now, 1.0);
+    let pixel = 2.0 * ship.lit.w * max(distance(middle.xyz, camera.view_pos.xyz) - 0.5 * length_m, 1.0);
+    let stands = vec2<f32>(1.0) - smoothstep(vec2<f32>(0.5), vec2<f32>(1.2), pixel / sizes.zw);
+    var own = 0.0;
+    var y = 0.0;
+    var inward = 0.0;
+    var kind = FRAME_WEB;
+    var on = vec4<f32>(0.0);
+    // Which way it looks: 0 along the petal, 1 across it, 2 off its plate.
+    var way = 0u;
+    if (q < RIB_SQUARES) {
+        let rib = q / (PETAL_ACROSS * 2u);
+        let main = rib % 3u == 0u;
+        own = begins + sizes.x * f32(rib);
+        let half = on_petal(row, own, 0.0, 0.0, sc).half;
+        let deep = select(sizes.z * stands.x, sizes.w * stands.y, main) * clamp(half / 160.0, 0.0, 1.0) * select(1.0, 0.0, own > 0.985 * length_m);
+        y = (f32(q % PETAL_ACROSS + at.x) / f32(PETAL_ACROSS) * 2.0 - 1.0) * max(half - 1.0, 0.0);
+        if ((q / PETAL_ACROSS) % 2u == 0u) {
+            inward = c.y * deep;
+            on = vec4<f32>(y, inward, deep, own);
+        } else {
+            let wide = (c.y * 2.0 - 1.0) * select(0.7, 1.8, main);
+            own += wide;
+            inward = deep;
+            on = vec4<f32>(y, wide, select(0.7, 1.8, main), own);
+            kind = FRAME_FLANGE;
+            way = 2u;
+        }
+        kind += select(0u, FRAME_MAIN, main);
+    } else if (q < RIB_SQUARES + BEAM_SQUARES) {
+        q -= RIB_SQUARES;
+        let pieces = PETAL_LINES - 1u;
+        let beam = q / (pieces * 2u);
+        let main = beam == BEAMS / 2u;
+        own = max(ship.petals[row * PETAL_LINES + q % pieces + at.x].more.y, begins);
+        y = (f32(beam) - f32(BEAMS / 2u)) * sizes.y;
+        let half = on_petal(row, own, 0.0, 0.0, sc).half;
+        let deep = select(sizes.z * stands.x, sizes.w * stands.y, main) * clamp(half / 160.0, 0.0, 1.0) * select(1.0, 0.0, abs(y) > half - 3.0);
+        y = clamp(y, 1.0 - half, half - 1.0);
+        way = 1u;
+        if ((q / pieces) % 2u == 0u) {
+            inward = c.y * deep;
+            on = vec4<f32>(own, inward, deep, y);
+        } else {
+            let wide = (c.y * 2.0 - 1.0) * select(0.7, 1.8, main);
+            y += wide;
+            inward = deep;
+            on = vec4<f32>(own, wide, select(0.7, 1.8, main), y);
+            kind = FRAME_FLANGE;
+            way = 2u;
+        }
+        kind += select(0u, FRAME_MAIN, main);
+    } else if (q < RIB_SQUARES + BEAM_SQUARES + EDGE_SQUARES) {
+        // An edge: the plate's own cut, an inch and no more; a web one metre in from it; and a lip on that.
+        q -= RIB_SQUARES + BEAM_SQUARES;
+        let pieces = PETAL_LINES - 1u;
+        let side = select(-1.0, 1.0, q >= pieces * 3u);
+        let part = (q / pieces) % 3u;
+        own = ship.petals[row * PETAL_LINES + q % pieces + at.x].more.y;
+        let half = on_petal(row, own, 0.0, 0.0, sc).half;
+        let deep = 0.5 * sizes.w * stands.y * clamp(half / 60.0, 0.0, 1.0);
+        kind = FRAME_CUT + part;
+        way = select(1u, 2u, part == 2u);
+        if (part == 0u) {
+            y = side * half;
+            inward = c.y * ship.bare[9].x;
+            on = vec4<f32>(own, inward, ship.bare[9].x, side);
+        } else if (part == 1u) {
+            y = side * max(half - 1.0, 0.0);
+            inward = c.y * deep;
+            on = vec4<f32>(own, inward, deep, side);
+        } else {
+            y = side * max(half - 1.0 - 3.0 * c.y, 0.0);
+            inward = deep;
+            on = vec4<f32>(own, 3.0 * c.y - 1.5, 1.5, side);
+        }
+    } else {
+        // The number's sign stands on the main girders.
+        q -= RIB_SQUARES + BEAM_SQUARES + EDGE_SQUARES;
+        let place = (vec2<f32>(f32(q % SIGN + at.x), f32(q / SIGN + at.y)) / f32(SIGN) * 2.0 - 1.0) * ship.bare[9].z;
+        own = ship.more.z * length_m + place.y;
+        y = place.x;
+        inward = sizes.w + 0.6;
+        on = vec4<f32>(place, ship.bare[9].z, atan2(sc.x, sc.y));
+        kind = FRAME_SIGN;
+        way = 2u;
+    }
+    let here = on_petal(row, own, y, inward, sc);
+    let along = on_petal(row, own + 6.0, y, inward, sc).now - on_petal(row, max(own - 6.0, 0.0), y, inward, sc).now;
+    let to_side = on_petal(row, own, y + 3.0, inward, sc).now - on_petal(row, own, y - 3.0, inward, sc).now;
+    var out = -cross(along, to_side);
+    if (way < 2u) {
+        out = select(along, to_side, way == 1u);
+    }
+    var s = seen_at(here.now, here.before, out / max(length(out), 1.0e-6), 0u);
+    s.on = on;
+    s.which = vec3<u32>(kind, 0u, u32(p.place.w));
     return s;
 }
 
@@ -626,7 +786,9 @@ fn fs_petal(s: Seen) -> FragOut {
     let shade = shade_here(s, n);
     let glow = ship.lit.y * in_the_dark(n, shade);
     if (ship.bare[0].w > 0.5) {
-        return shown_metal(petal_metal(s, outer, length_m, vec2<f32>(foot_own, foot_d), glow), s, n, shade, own, s.on.y);
+        let ways = ways_on(s, n, own, s.on.y);
+        let past = select(past_frames(own, s.on.y, half, n, ways, vec2<f32>(foot_own, foot_d)), 1.0, outer);
+        return shown_metal(petal_metal(s, outer, length_m, vec2<f32>(foot_own, foot_d), glow), s, n, shade * past, own, s.on.y);
     }
 
     // White at the foot, pink toward the point; steel plates of 12 by 6 metres.
@@ -657,6 +819,16 @@ fn fs_petal(s: Seen) -> FragOut {
     p.color = mix(p.color, vec3<f32>(0.05, 0.05, 0.07), ink);
     p.glow = (ship.petal_glows.rgb * max(vein, glowing(half - d, 10.0, foot_d)) * wave(own, f32(s.which.z)) + ship.number.rgb * ink * 0.5) * glow;
     return shown(p, s, n, shade);
+}
+
+@fragment
+fn fs_frame(s: Seen) -> FragOut {
+    let foot = max(fwidth(s.on.xy), vec2<f32>(1.0e-4));
+    let out = normalize(s.out);
+    let n = select(out, -out, dot(out, s.at) > 0.0);
+    let shade = shade_here(s, n);
+    let m = frame_metal(s, foot, ship.lit.y * in_the_dark(n, shade));
+    return shown_metal(m, s, n, shade, s.on.x, s.on.y);
 }
 
 // ---- The lamps ----

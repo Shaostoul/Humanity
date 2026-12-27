@@ -31,6 +31,9 @@ fn ship_outside_the_shader_reads_and_counts_as_this_file_does() {
         format!("const SIDES: u32 = {SIDES}u;"),
         format!("const PETAL_LINES: u32 = {PETAL_LINES}u;"),
         format!("const PETAL_ACROSS: u32 = {PETAL_ACROSS}u;"),
+        format!("const RIBS: u32 = {}u;", crate::renderer::ship_outside::RIBS),
+        format!("const BEAMS: u32 = {}u;", crate::renderer::ship_outside::BEAMS),
+        format!("const SIGN: u32 = {}u;", crate::renderer::ship_outside::SIGN),
         format!("now: array<mat4x4<f32>, {PARTS}>"),
         format!("drums: array<vec4<f32>, {DRUMS}>"),
         format!("letters: array<vec4<f32>, {LETTERS}>"),
@@ -50,6 +53,9 @@ fn ship_outside_the_shader_reads_and_counts_as_this_file_does() {
         (Kind::RingIn, "RING_IN"),
         (Kind::Leg, "LEG"),
         (Kind::Axle, "AXLE"),
+        (Kind::Bracket, "BRACKET"),
+        (Kind::Housing, "HOUSING"),
+        (Kind::Rod, "ROD"),
     ] {
         let line = format!("const KIND_{name}: u32 = {}u;", kind as u32);
         assert!(BODY.contains(&line), "the shader has no {line:?}");
@@ -171,6 +177,9 @@ fn snapshot_ship_outside() {
     let five = Vec3::new(0.966, 0.15, 0.21).normalize();
     // The eye, what it looks at, the lens, the way to the star, how much of it there is, how far the leaves are open and the armor is
     // shut, what light is multiplied by.
+    // A place at an open petal of armor that points to the ship's side: so far along it, from edge to edge, metres off its inner face.
+    let (bow, ahead) = (ship.still_rings(parts.ring.gap_m)[0], Vec3::new(-0.7, 0.5, 0.5).normalize());
+    let armor = |along: f64, across: f64, inward: f64| (parts.armor.point(0, 3, along, across, 0.0, inward) + DVec3::X * bow).as_vec3();
     let views = [
         (Vec3::new(-7000.0, 2600.0, 8500.0), Vec3::new(1500.0, 0.0, 0.0), 55.0, behind, 1.0, (1.0, 0.0), 1.0),
         (Vec3::new(-7000.0, 2600.0, 8500.0), Vec3::new(1500.0, 0.0, 0.0), 55.0, behind, 0.0, (1.0, 0.0), 2500.0),
@@ -191,6 +200,13 @@ fn snapshot_ship_outside() {
         (hull(985.0, 5.0, 12.0), hull(988.0, 0.0, 14.0), 60.0, abeam, 1.0, (1.0, 0.0), 1.0),
         (hull(940.0, 60.0, 40.0), hull(990.0, 0.0, 0.0), 60.0, abeam, 0.0, (1.0, 0.0), 2500.0),
         (hull(2560.0, 260.0, 160.0), hull(2730.0, 0.0, 0.0), 60.0, abeam, 0.0, (1.0, 0.0), 2500.0),
+        // THE ARMOR from the bow, by day and by night: its hinges and rams, the girders and the sign, its edge from a few steps; and its outer side.
+        (armor(0.10, 0.7, 330.0), armor(0.02, 0.0, 0.0), 60.0, ahead, 1.0, (1.0, 0.0), 1.0),
+        (armor(0.10, 0.7, 330.0), armor(0.02, 0.0, 0.0), 60.0, ahead, 0.0, (1.0, 0.0), 2500.0),
+        (armor(0.62, 0.9, 900.0), armor(0.46, 0.0, 0.0), 60.0, ahead, 1.0, (1.0, 0.0), 1.0),
+        (armor(0.62, 0.9, 900.0), armor(0.46, 0.0, 0.0), 60.0, ahead, 0.0, (1.0, 0.0), 2500.0),
+        (armor(0.374, 1.0, 14.0) + Vec3::new(0.0, 9.0, 0.0), armor(0.37, 0.992, 3.0), 60.0, ahead, 1.0, (1.0, 0.0), 1.0),
+        (armor(0.60, 0.8, -900.0), armor(0.46, 0.0, 0.0), 60.0, abeam, 1.0, (1.0, 0.0), 1.0),
         // A drum from two and a half kilometres, by day (no square brighter than the next) and by night (small lights on dark steel).
         (Vec3::new(600.0, 1900.0, 4400.0), Vec3::new(1900.0, 300.0, 1900.0), 65.0, abeam, 1.0, (1.0, 0.0), 1.0),
         (Vec3::new(600.0, 1900.0, 4400.0), Vec3::new(1900.0, 300.0, 1900.0), 65.0, abeam, 0.0, (1.0, 0.0), 2500.0),

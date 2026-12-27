@@ -63,6 +63,18 @@
             // repair crews' walk, with a row of windows (their width and height, how far apart, and the share of them that is lit).
             hull_lights: (lamps_every_m: 36.0, lamp_m: 0.45, pool_m: 5.0, windows_m: (2.4, 1.2), windows_every_m: 5.0, lit: 0.6),
         ),
+        // THE PETALS OF ARMOR from the inside, which one sees from the bow while they are open. The plate itself is armor_lotus.ron's. On it
+        // stand girders: a rib across every `ribs_m` and a beam along every `beams_m`, `deep_m` deep and with round holes in them; every
+        // third rib and the middle beam are lattices `main_deep_m` deep. They begin `begins_m` from the hinge. Spread out, their steel is
+        // about 5.5 mm; the plan allows 7.5. The number stands on a round sign, `sign_m` from its middle to its edge.
+        armor: (
+            ribs_m: 90.0, beams_m: 110.0, deep_m: 8.0, main_deep_m: 24.0, begins_m: 180.0, sign_m: 170.0,
+            // At the foot four brackets hold the axle: so far they reach up the plate, half as wide at the axle and at their end.
+            brackets: (reach_m: 70.0, half_m: (13.0, 6.0)),
+            // And two rams, `beside` of the way to the foot's corners, pull the petal shut. Each is hinged to the still ring `arm_m` from the
+            // axle, `before_deg` before where the petal stands when it is shut, and to the first rib. Half as thick: its housing, its rod.
+            rams: (beside: 0.4, arm_m: 52.0, before_deg: 32.0, housing_m: 5.0, rod_m: 3.2),
+        ),
     ),
 
     // THE LEAVES, one row for each crown of flower.ron, and their other look, Butterfly: a wing of clear color over engraved gold. `colors`: from the
