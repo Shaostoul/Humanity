@@ -248,6 +248,11 @@ impl ShellPart<'static> {
     pub(crate) fn plain(verts: Vec<humanity_core::vertex::Vertex>, indices: Vec<u32>, look: Look) -> Self {
         ShellPart { verts: verts.into(), indices: indices.into(), look, params2: [0.0; 4], relief: Default::default(), clear: false, lid: Lid::No }
     }
+
+    /// A mesh in one of the ship's looks, pattern and all.
+    pub(crate) fn in_look(verts: Vec<humanity_core::vertex::Vertex>, indices: Vec<u32>, l: &humanity_ship::room_finishes::TrimLook) -> Self {
+        ShellPart { params2: l.params2, relief: l.relief, ..Self::plain(verts, indices, (l.rgba, l.metallic, l.roughness, l.material_type, 0.0)) }
+    }
 }
 
 impl ShellPart<'_> {

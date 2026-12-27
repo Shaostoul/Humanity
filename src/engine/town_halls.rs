@@ -323,8 +323,7 @@ fn grounds(data_dir: &Path, hall: &HallPlace) -> Vec<ShellPart<'static>> {
     };
     let part = |(paint, m): (Paint, HouseMesh)| {
         let l = looks.of(&paint.look).painted([paint.colour.0, paint.colour.1, paint.colour.2]).as_group();
-        let look = (l.rgba, l.metallic, l.roughness, l.material_type, 0.0);
-        ShellPart { params2: l.params2, relief: l.relief, ..ShellPart::plain(m.vertices, m.indices, look) }
+        ShellPart::in_look(m.vertices, m.indices, &l)
     };
     made.into_iter().map(part).collect()
 }
