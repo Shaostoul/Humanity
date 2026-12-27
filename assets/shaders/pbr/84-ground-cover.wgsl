@@ -12,7 +12,7 @@ const SNOW_ALBEDO: vec3<f32> = vec3<f32>(0.82, 0.86, 0.90);
 // itself to the eye to be seen (the cosine of the angle it may be off by).
 const FLAKE_M: f32 = 0.006;
 const FLAKE_RARE: f32 = 0.7;
-const FLAKE_SEEN: f32 = 0.997;
+const FLAKE_SEEN: f32 = 0.5;
 // The rings of the drops in a puddle: how far apart they fall, how often, and how steep the water gets.
 const DROP_CELL_M: f32 = 0.16;
 const DROP_EVERY_S: f32 = 0.55;

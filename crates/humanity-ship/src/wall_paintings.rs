@@ -188,7 +188,7 @@ pub fn hang_at_home(walls: &[BareWall], sizes: &[(f32, f32)], seed: u32) -> Opti
 /// bare wall takes it even at half its size, which a page can say beforehand.
 pub fn hang_picked(walls: &[BareWall], which: usize, size_m: (f32, f32)) -> Option<Hung> {
     let on = |w: &BareWall| (w.wide / size_m.0).min(w.high / size_m.1).min(SIZES.1);
-    let (wall, size) = walls.iter().map(|w| (w, on(w))).filter(|(_, size)| *size >= SIZES.0).reduce(|a, b| if b.1 > a.1 { b } else { a })?;
+    let (wall, size) = walls.iter().map(|w| (w, on(w))).filter(|(_, size)| *size >= SIZES.0).reduce(|a, b| if b.1 < a.1 { b } else { a })?;
     Some(Hung { which, at: wall.at, right: wall.right, out: wall.out, size })
 }
 

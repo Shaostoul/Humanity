@@ -225,7 +225,7 @@ fn weeks(days: f64, of: u32) -> u64 {
 
 /// What a home at `cell` has on its wall: what its person chose, if they did, or what it is dealt.
 fn at_home(walls: &[BareWall], sizes: &[(f32, f32)], (ring, row, column): (u64, u64, u64), days: f64, pick: Option<Pick>) -> Option<Hung> {
-    if let Some(chosen) = pick {
+    if let Some(chosen) = pick.filter(|c| c.is_some()) {
         return chosen.and_then(|which| hang_picked(walls, which, sizes[which]));
     }
     let place = seed(&[ring, row, column]);

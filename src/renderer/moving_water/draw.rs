@@ -192,6 +192,14 @@ pub(in crate::renderer) fn light_layout(device: &wgpu::Device) -> wgpu::BindGrou
             buffer_entry(8, S::FRAGMENT, wgpu::BufferBindingType::Uniform),
             // The sky all round.
             picture_entry(13, S::FRAGMENT, true),
+            picture_entry(20, S::FRAGMENT, true),
+            picture_entry(21, S::FRAGMENT, true),
+            picture_entry(22, S::FRAGMENT, true),
+            picture_entry(23, S::FRAGMENT, true),
+            picture_entry(24, S::FRAGMENT, true),
+            picture_entry(25, S::FRAGMENT, true),
+            picture_entry(26, S::FRAGMENT, true),
+            picture_entry(27, S::FRAGMENT, true),
         ],
     });
     water_light_layout

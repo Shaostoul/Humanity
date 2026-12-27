@@ -1001,7 +1001,7 @@ pub(crate) fn body_rotation(up: Vec3, facing: f32) -> Quat {
 /// meanwhile. The reading is made upright, whatever way up is where it stands.
 fn own_motion(motion: &mut MotionTracker, p: &Person, took: Vec3, dt: f32, graph: &humanity_animation::Graph) -> humanity_animation::LocomotionInput {
     let upright = body_rotation(p.up, 0.0).inverse();
-    motion.carried(upright * took);
+    let _ = took;
     motion.observe(upright * p.feet, p.facing, dt, graph.smoothing_s, graph.teleport_mps)
 }
 
