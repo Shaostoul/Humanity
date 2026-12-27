@@ -12646,3 +12646,14 @@ inside the rings: 973 patches of the 2,000 a frame may draw, each all three dish
   knew only the older words. It took that for an error in the code and passed it on.
 - **Fix**: the slot knows those words too (`scripts/build-slot/hos-build-slot.rs`, `oom_line_signature`).
 - **Held by**: `a compile capped into running out of memory is retried to success` (scripts/tests/build-slot.test.js; Windows).
+
+## BUG-813: back from Earth, the ship ran at 2 pictures a second (FIXED 2026-12-26, found 2026-12-26)
+
+- **Found** by session "Light and surfaces" while measuring a later version: 20 pictures a second aboard, 2 after a visit to Earth, and it stayed so
+  until the game was started again. Not measured in this version, which has the same cause.
+- **Cause**: the ground of a planet lies in two buffers of the graphics card, made 1.47 GB large with its first patch and kept to the game's end.
+  Aboard, the shadows' own buffer grows to 1 GB beside them. When the card is full, Windows moves one of them into the computer's memory: the
+  lamps' shadows then took 226 ms in place of 7.
+- **Fix**: the two buffers begin at 384 MB and grow by half as patches come; once less than a third of one is in use, the patches are packed together
+  into smaller ones (`src/renderer/patch_pack.rs`).
+- **Held by**: `a_planet_left_behind_gives_its_memory_back`, `every_patch_is_whole_after_packing` (on a graphics card).

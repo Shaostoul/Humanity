@@ -538,8 +538,7 @@ impl Renderer {
     /// untracked remainder is visible. Runs at most once a second and only
     /// while somebody is looking at the numbers.
     fn sample_memory_inventory(&self) {
-        // Terrain patch arena: the mega-buffers are allocated at full size, so
-        // report both what is RESERVED and what is actually in use.
+        // Terrain patch arena: both what is reserved (it grows in steps, patch_arena.rs `take`) and what is actually in use.
         let (arena_used, arena_reserved) = match self.patch_arena.as_ref() {
             Some(a) => {
                 let vstride = std::mem::size_of::<humanity_core::vertex::Vertex>() as u64;

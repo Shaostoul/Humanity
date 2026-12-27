@@ -2270,6 +2270,7 @@ impl Renderer {
         if self.patch_arena.is_none() {
             self.patch_arena = Some(patch_arena::PatchArena::new(
                 &self.device,
+                &self.queue,
                 &self.pipeline.patch_bind_group_layout,
             ));
         }
