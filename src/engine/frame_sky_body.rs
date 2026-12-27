@@ -339,6 +339,7 @@ pub(crate) fn run(state: &mut EngineState, f: &mut FrameVars, b: &'static humani
             // ODbL: publish which packs are actually
             // DRAWN so the credit layer carries the
             // notice (the obligation is what is ON SCREEN).
+            state.map_meshes.more_from(&state.gui_state.prefs.settings.map_packs_folder);
             let map_published = crate::engine::map_meshes::tick(
                 &mut state.map_meshes,
                 d,

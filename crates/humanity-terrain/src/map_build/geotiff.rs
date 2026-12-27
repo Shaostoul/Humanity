@@ -212,12 +212,12 @@ impl GeoTiff {
 
 /// A GeoTIFF's tiles, decoded on demand and kept for the build (a builder's working set).
 pub struct TileCache {
-    pub tiff: GeoTiff,
+    pub tiff: std::sync::Arc<GeoTiff>,
     tiles: HashMap<(u32, u32), Vec<f32>>,
 }
 
 impl TileCache {
-    pub fn new(tiff: GeoTiff) -> Self {
+    pub fn new(tiff: std::sync::Arc<GeoTiff>) -> Self {
         TileCache { tiff, tiles: HashMap::new() }
     }
 
@@ -252,7 +252,7 @@ impl TileCache {
         Ok(Some((top * (1.0 - ty) + bot * ty) as f32))
     }
 
-    /// Release every decoded tile (between packs).
+    /// Release every decoded tile (a worker's, after each piece of a pack).
     pub fn clear(&mut self) {
         self.tiles.clear();
     }
@@ -332,7 +332,7 @@ mod tests {
         let g = GeoTiff::open(f).expect("opens");
         assert_eq!(g.tile(0, 0).unwrap(), vals, "the floating-point predictor undoes");
         assert_eq!((g.lon0, g.lat0), (-134.875, 59.875), "an area pixel's centre is half a pixel in from the tiepoint");
-        let mut c = TileCache::new(g);
+        let mut c = TileCache::new(std::sync::Arc::new(g));
         assert_eq!(c.pixel(0, 1).unwrap(), None, "the no-data value reads as none");
         assert_eq!(c.pixel(2, 0).unwrap(), Some(4412.7));
         let mid = c.bilinear(59.875, -134.5).unwrap().unwrap();

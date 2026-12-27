@@ -83,6 +83,7 @@ fn the_same_input_writes_the_same_bytes() {
         w
     };
     assert_eq!(two(true).finish(&manifest()).unwrap(), two(false).finish(&manifest()).unwrap(), "a pack written from chunks added in another order is byte-identical");
+    assert_eq!(two(true).finish_on(&manifest(), 4).unwrap(), two(true).finish(&manifest()).unwrap(), "four threads write the bytes one writes");
     let h1 = two(true).content_hash();
     assert_eq!(h1, two(false).content_hash());
     let mut w3 = PackWriter::new();
@@ -103,6 +104,38 @@ fn a_broken_pack_is_refused() {
     assert!(Pack::open(b"HOSMPAK1".to_vec()).is_err(), "no manifest");
     assert_eq!(decode_lattice(&encode_lattice(&[1, 2, 3]), 2), None, "a lattice of the wrong length");
     assert_eq!(decode_water(&[1, 9]), None, "an unknown ring kind");
+}
+
+/// A pack opened from its file answers exactly what the same bytes in memory answer, from many
+/// threads at once, and holds only its directory: a state's packs (about a gigabyte) stay on disk.
+#[test]
+fn a_pack_on_disk_reads_like_one_in_memory() {
+    let (bytes, dm, rings, ways, bs) = sample_pack();
+    let dir = std::env::temp_dir().join(format!("hos-map-pack-{}", std::process::id()));
+    std::fs::create_dir_all(&dir).unwrap();
+    let path = dir.join("f07-213301.hmpack");
+    std::fs::write(&path, &bytes).unwrap();
+    let (held, disk) = (Pack::open(bytes.clone()).unwrap(), Pack::open_file(&path).expect("opens from its file"));
+    assert_eq!(disk.manifest, held.manifest);
+    assert_eq!(disk.len_bytes(), bytes.len());
+    assert!(disk.held_bytes() < held.held_bytes() && disk.held_bytes() <= 32 * disk.entries().count(), "only the directory is kept: {} bytes", disk.held_bytes());
+    assert!(disk.has(ChunkKind::Water, 12, 4095) && !disk.has(ChunkKind::Water, 12, 4094), "the directory says which tiles there are");
+    std::thread::scope(|s| {
+        for _ in 0..4 {
+            s.spawn(|| {
+                for _ in 0..50 {
+                    assert_eq!(decode_lattice(&disk.chunk(ChunkKind::LandH, 12, 4095).unwrap(), dm.len()).unwrap(), dm);
+                    assert_eq!(disk.water(4095).unwrap(), rings);
+                    assert_eq!(disk.ways(4095).unwrap(), ways);
+                    assert_eq!(disk.buildings(4095).unwrap(), bs);
+                }
+            });
+        }
+    });
+    drop(disk);
+    std::fs::write(&path, &bytes[..bytes.len() - 1]).unwrap();
+    assert!(Pack::open_file(&path).is_err(), "a file cut short is refused");
+    let _ = std::fs::remove_dir_all(&dir);
 }
 
 /// Varints at their limits, and metres to decimetres. Seen red 2026-11-09 with `unzig` written

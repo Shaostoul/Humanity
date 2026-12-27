@@ -13,13 +13,20 @@
 //! lattices (levels 6 and 9) and the land cover lattice (level 12), then per level-12 tile the
 //! OSM water rings (the sea closed tile by tile, `coast`; lakes clipped), ways and buildings.
 //! No layer is edited with another's data (section 3.4); the shore band joins them at run time.
-//! It then checks what it wrote: the pack is built twice and must be byte-identical, every chunk
+//!
+//! A WHOLE REGION (2026-12-26; `--tiles washington`, data/maps/places.ron's `regions`): every pack
+//! the region's border touches. The border itself, the coastline and every water area are read once
+//! over the whole extract, the roads and buildings for a few packs at a time. Past the border the
+//! extract knows no coast, so a level-12 tile there is written only where it is surely dry land
+//! ([`Builder::finest_tile`]); one the height source does not cover is not written either. Such a
+//! tile is OPEN, and the game fades its base ground in toward it (`map_ground::edge_weights`).
+//! It then checks what it wrote: the pack is built twice (a region's first one) and must be byte-identical, every chunk
 //! must decode, and each named place inside it must pass its geography gates (data/maps/
 //! places.ron: a known town on land, a known water point wet, local names present).
 //!
 //! Developer tooling: `just map-packs` (the example `build_map_packs`); its in-app button is CLI
-//! debt in docs/design/in-app-ops.md. Below normal priority with the share guard; a pack takes
-//! tens of seconds.
+//! debt in docs/design/in-app-ops.md. Below normal priority with the share guard. The tiles of a
+//! pack are built on several threads, each with its own decoded rasters.
 
 pub mod coast;
 pub mod gedtm;
@@ -27,7 +34,7 @@ pub mod geotiff;
 pub mod osm;
 pub mod pbf;
 
-use crate::map_levels::{MapLevels, MapPlaces, Place};
+use crate::map_levels::{MapLevels, MapPlaces, Place, Region};
 use crate::map_pack::{self, ChunkKind, LayerInfo, MapBuilding, MapWay, PackManifest, PackWriter, WaterRing, WaterRingKind};
 use crate::map_tiles::{self, clip_polyline, clip_ring, descendants_at, e7_to_dir, encode_e7, tile_containing, tile_lattice};
 use crate::osm_region::dir_to_latlon_f64;
@@ -35,8 +42,9 @@ use crate::planet_chunks::{patch_corners, patch_edge_arc_m, PatchId};
 use coast::{close_sea, CoastSeg, Piece};
 use geotiff::{GeoTiff, TileCache};
 use glam::DVec3;
-use std::collections::HashMap;
+use std::collections::{HashMap, HashSet};
 use std::path::{Path, PathBuf};
+use std::sync::{Arc, Mutex};
 use std::time::Instant;
 
 /// The planet radius the lattice spacing is figured with (metres).
@@ -46,6 +54,15 @@ const CELL_DEG: f64 = 0.01;
 /// OSM features are read this far past the packs' corners (degrees), so a feature crossing a
 /// pack's edge is whole.
 const BBOX_MARGIN_DEG: f64 = 0.06;
+/// How many packs' roads and buildings are in memory at a time.
+const PACKS_AT_ONCE: usize = 6;
+/// Where a region's packs go unless `--out` says otherwise: too big for the repo.
+const REGION_OUT: &str = r"E:\HumanityOS\map-packs";
+/// Past a region's border, land lower than this may be the sea's (a delta, a tidal flat): ETOPO's
+/// height error is about this much.
+const SURELY_DRY_M: f64 = 1.0;
+/// ESA WorldCover's class for built-up ground.
+const BUILT_UP: u8 = 50;
 
 /// Where the sources are.
 #[derive(Clone, Debug)]
@@ -163,20 +180,151 @@ pub struct PackStats {
     pub buildings: usize,
     pub open_coast_pieces: usize,
     pub walk_failures: usize,
+    /// Level-12 tiles not written: no heights, or past the border where nobody knows the coast.
+    pub open_tiles: usize,
+    /// How well OpenStreetMap knows each area (a level-9 tile, about 14 km).
+    pub areas: Vec<Area>,
 }
 
-/// The builder's state for one run: the sources opened and the OSM features indexed.
-pub struct Builder {
-    levels: MapLevels,
-    osm: osm::OsmData,
-    coast_dirs: Vec<Vec<DVec3>>,
-    water_dirs: Vec<Vec<DVec3>>,
-    road_dirs: Vec<Vec<DVec3>>,
-    idx: Index,
+impl PackStats {
+    fn add(&mut self, o: PackStats) {
+        self.sea_rings += o.sea_rings;
+        self.lake_rings += o.lake_rings;
+        self.ways += o.ways;
+        self.buildings += o.buildings;
+        self.open_coast_pieces += o.open_coast_pieces;
+        self.walk_failures += o.walk_failures;
+        self.open_tiles += o.open_tiles;
+        self.areas.extend(o.areas);
+    }
+}
+
+/// One area's built-up ground (seen from space, ESA WorldCover) beside what OpenStreetMap has there:
+/// much of the first and little of the second is a town nobody has drawn yet.
+#[derive(Clone, Copy, Debug, Default)]
+pub struct Area {
+    pub lat: f64,
+    pub lon: f64,
+    pub built_up_km2: f64,
+    pub buildings: usize,
+    pub road_km: f64,
+}
+
+/// The raster files opened so far, shared by the workers (their bytes only: each worker decodes).
+#[derive(Default)]
+struct Files(Mutex<HashMap<PathBuf, Option<Arc<GeoTiff>>>>);
+
+impl Files {
+    fn open(&self, path: PathBuf) -> Result<Option<Arc<GeoTiff>>, String> {
+        let mut files = self.0.lock().unwrap_or_else(|e| e.into_inner());
+        if let Some(f) = files.get(&path) {
+            return Ok(f.clone());
+        }
+        let f = match std::fs::read(&path) {
+            Ok(b) => Some(Arc::new(GeoTiff::open(b).map_err(|e| format!("{}: {e}", path.display()))?)),
+            Err(_) => None,
+        };
+        files.insert(path, f.clone());
+        Ok(f)
+    }
+}
+
+/// What one worker reads the rasters through: its own decoded tiles.
+struct Rasters<'a> {
+    levels: &'a MapLevels,
+    sources: &'a Sources,
+    files: &'a Files,
     gedtm: gedtm::Gedtm,
-    sources: Sources,
     worldcover: HashMap<String, Option<TileCache>>,
     etopo: HashMap<String, Option<TileCache>>,
+}
+
+/// A region's border: its edges by rows of latitude, and the level-12 tiles its points lie in.
+#[derive(Default)]
+struct Border {
+    rows: HashMap<i32, Vec<[(f64, f64); 2]>>,
+    tiles: HashSet<(u8, u64)>,
+    bbox: Option<Box2>,
+}
+
+impl Border {
+    fn new(rings: &[Vec<(i32, i32)>], finest: u8) -> Self {
+        let mut b = Border::default();
+        if rings.is_empty() {
+            return b;
+        }
+        for r in rings {
+            for i in 0..r.len() {
+                let (p, q) = (deg(r[i]), deg(r[(i + 1) % r.len()]));
+                for row in cell_of(p.0.min(q.0), 0.0).0..=cell_of(p.0.max(q.0), 0.0).0 {
+                    b.rows.entry(row).or_default().push([p, q]);
+                }
+                let t = tile_containing(p.0, p.1, finest);
+                b.tiles.insert((t.face, t.path));
+            }
+        }
+        b.bbox = Some(Box2::of_points(rings.iter().flatten().map(|p| deg(*p))));
+        b
+    }
+
+    fn holds(&self, lat: f64, lon: f64) -> bool {
+        self.rows.get(&cell_of(lat, 0.0).0).is_some_and(|edges| {
+            edges.iter().filter(|[a, b]| (a.0 > lat) != (b.0 > lat) && a.1 + (lat - a.0) * (b.1 - a.1) / (b.0 - a.0) > lon).count() % 2 == 1
+        })
+    }
+
+    /// Of a tile's corners, edge middles and centre: are all, some or none inside? (None for no
+    /// border: everything is inside.)
+    fn sides(&self, tile: &PatchId) -> (bool, bool) {
+        if self.bbox.is_none() {
+            return (true, true);
+        }
+        let c = patch_corners(tile);
+        let at = [c[0], c[1], c[2], c[0] + c[1], c[1] + c[2], c[2] + c[0], c[0] + c[1] + c[2]];
+        let inside = at.iter().filter(|d| { let (la, lo) = dir_to_latlon_f64(d.normalize()); self.holds(la, lo) }).count();
+        let crossed = self.tiles.contains(&(tile.face, tile.path));
+        (inside == at.len() && !crossed, inside > 0 || crossed)
+    }
+
+    /// Every tile of `depth` the inside touches.
+    fn packs(&self, depth: u8) -> Vec<PatchId> {
+        let Some(b) = self.bbox else { return Vec::new() };
+        let mut out: Vec<PatchId> = Vec::new();
+        let step = 0.02;
+        for i in 0..=((b.n - b.s) / step) as i32 {
+            for j in 0..=((b.e - b.w) / step) as i32 {
+                let (la, lo) = (b.s + i as f64 * step, b.w + j as f64 * step);
+                if self.holds(la, lo) {
+                    let t = tile_containing(la, lo, depth);
+                    if !out.contains(&t) {
+                        out.push(t);
+                    }
+                }
+            }
+        }
+        out.sort_by_key(|p| (p.face, p.path));
+        out
+    }
+}
+
+/// The builder's state for one run: the extract, its coast and water over the whole of it, the
+/// region's border, and the roads and buildings of the packs in hand.
+pub struct Builder<'a> {
+    levels: MapLevels,
+    extract: osm::Extract<'a>,
+    water: osm::Water,
+    coast_dirs: Vec<Vec<DVec3>>,
+    water_dirs: Vec<Vec<DVec3>>,
+    border: Border,
+    features: osm::Features,
+    road_dirs: Vec<Vec<DVec3>>,
+    /// The buildings by the level-12 tile holding their first point.
+    buildings_in: HashMap<(u8, u64), Vec<u32>>,
+    idx: Index,
+    gedtm: gedtm::Gedtm,
+    files: Files,
+    sources: Sources,
+    threads: usize,
     builder_name: String,
 }
 
@@ -186,55 +334,109 @@ pub fn bbox_of(ids: &[PatchId]) -> Box2 {
     Box2 { s: b.s - BBOX_MARGIN_DEG, n: b.n + BBOX_MARGIN_DEG, w: b.w - BBOX_MARGIN_DEG, e: b.e + BBOX_MARGIN_DEG }
 }
 
-impl Builder {
-    /// Read the OSM extract for `bbox` and open the rasters.
-    pub fn new(levels: MapLevels, sources: Sources, bbox: Box2, threads: usize, builder_name: String) -> Result<Self, String> {
+fn dirs(pts: &[(i32, i32)]) -> Vec<DVec3> {
+    pts.iter().map(|p| e7_to_dir(p.0, p.1)).collect()
+}
+
+fn say(stats: &[(String, usize)]) {
+    println!("[map-build]   {}", stats.iter().map(|(k, v)| format!("{k}: {v}")).collect::<Vec<_>>().join(", "));
+}
+
+impl<'a> Builder<'a> {
+    /// Read the coast, the water and `region`'s border from the extract in `file`, and open the heights.
+    pub fn new(levels: MapLevels, sources: Sources, file: &'a [u8], region: Option<&Region>, threads: usize, builder_name: String) -> Result<Self, String> {
         let t = Instant::now();
-        let file = std::fs::read(&sources.osm).map_err(|e| format!("{}: {e}", sources.osm.display()))?;
-        let osm = osm::extract(&file, osm::BboxE7::from_deg(bbox.s, bbox.n, bbox.w, bbox.e), &levels, threads)?;
-        drop(file);
-        println!("[map-build] OSM {} read in {:.1} s (snapshot {}):", sources.osm.display(), t.elapsed().as_secs_f64(), osm.snapshot);
-        for (k, v) in &osm.stats {
-            println!("[map-build]   {k}: {v}");
+        let extract = osm::Extract::open(file)?;
+        let water = osm::water(&extract, region, threads)?;
+        println!("[map-build] coast and water of {} read in {:.1} s (snapshot {}):", sources.osm.display(), t.elapsed().as_secs_f64(), extract.snapshot);
+        say(&water.stats);
+        if let (Some(g), true) = (region, water.border.is_empty()) {
+            return Err(format!("the extract has no border named {} at level {}", g.name, g.admin_level));
         }
         let mut idx = Index::default();
-        for (i, c) in osm.coast.iter().enumerate() {
+        for (i, c) in water.coast.iter().enumerate() {
             index_polyline(&mut idx.coast, i, &c.points, c.closed);
         }
-        for (i, r) in osm.roads.iter().enumerate() {
-            index_polyline(&mut idx.roads, i, &r.points, false);
-        }
-        for (i, w) in osm.water.iter().enumerate() {
+        for (i, w) in water.areas.iter().enumerate() {
             for c in Box2::of_points(w.ring.iter().map(|p| deg(*p))).cells() {
                 idx.water.entry(c).or_default().push(i as u32);
             }
         }
-        let dirs = |pts: &[(i32, i32)]| pts.iter().map(|p| e7_to_dir(p.0, p.1)).collect::<Vec<_>>();
         Ok(Builder {
-            coast_dirs: osm.coast.iter().map(|c| dirs(&c.points)).collect(),
-            water_dirs: osm.water.iter().map(|w| dirs(&w.ring)).collect(),
-            road_dirs: osm.roads.iter().map(|r| dirs(&r.points)).collect(),
+            coast_dirs: water.coast.iter().map(|c| dirs(&c.points)).collect(),
+            water_dirs: water.areas.iter().map(|w| dirs(&w.ring)).collect(),
+            border: Border::new(&water.border, levels.finest()),
+            features: osm::Features::default(),
+            road_dirs: Vec::new(),
+            buildings_in: HashMap::new(),
             gedtm: gedtm::Gedtm::open(&sources.gedtm)?,
+            files: Files::default(),
             levels,
-            osm,
+            extract,
+            water,
             idx,
             sources,
-            worldcover: HashMap::new(),
-            etopo: HashMap::new(),
+            threads,
             builder_name,
         })
     }
 
-    fn raster<'a>(cache: &'a mut HashMap<String, Option<TileCache>>, dir: &Path, name: String) -> Result<Option<&'a mut TileCache>, String> {
+    /// The packs of the region: every one its border's inside touches.
+    pub fn region_packs(&self) -> Vec<PatchId> {
+        self.border.packs(self.levels.local_pack_depth)
+    }
+
+    /// Read the roads and buildings of `packs`, in place of those before.
+    pub fn read_features(&mut self, packs: &[PatchId]) -> Result<(), String> {
+        let t = Instant::now();
+        (self.features, self.road_dirs, self.buildings_in, self.idx.roads) = Default::default();
+        let b = bbox_of(packs);
+        self.features = osm::features(&self.extract, osm::BboxE7::from_deg(b.s, b.n, b.w, b.e), &self.levels, self.threads)?;
+        for (i, r) in self.features.roads.iter().enumerate() {
+            index_polyline(&mut self.idx.roads, i, &r.points, false);
+        }
+        self.road_dirs = self.features.roads.iter().map(|r| dirs(&r.points)).collect();
+        for (i, b) in self.features.buildings.iter().enumerate() {
+            let (la, lo) = deg(b.ring[0]);
+            let t = tile_containing(la, lo, self.levels.finest());
+            self.buildings_in.entry((t.face, t.path)).or_default().push(i as u32);
+        }
+        println!("[map-build] roads and buildings of {} pack(s) read in {:.1} s:", packs.len(), t.elapsed().as_secs_f64());
+        say(&self.features.stats);
+        Ok(())
+    }
+
+    fn rasters(&self) -> Rasters<'_> {
+        Rasters { levels: &self.levels, sources: &self.sources, files: &self.files, gedtm: self.gedtm.clone(), worldcover: HashMap::new(), etopo: HashMap::new() }
+    }
+}
+
+impl Rasters<'_> {
+    fn raster<'c>(cache: &'c mut HashMap<String, Option<TileCache>>, files: &Files, dir: &Path, name: String) -> Result<Option<&'c mut TileCache>, String> {
         if !cache.contains_key(&name) {
-            let path = dir.join(&name);
-            let t = match std::fs::read(&path) {
-                Ok(b) => Some(TileCache::new(GeoTiff::open(b).map_err(|e| format!("{}: {e}", path.display()))?)),
-                Err(_) => None,
-            };
+            let t = files.open(dir.join(&name))?.map(TileCache::new);
             cache.insert(name.clone(), t);
         }
         Ok(cache.get_mut(&name).and_then(|c| c.as_mut()))
+    }
+
+    /// Drop what is decoded, between two pieces of a pack: the next lies elsewhere.
+    fn clear(&mut self) {
+        self.gedtm.clear();
+        for t in self.worldcover.values_mut().chain(self.etopo.values_mut()).flatten() {
+            t.clear();
+        }
+    }
+
+    /// May the sea reach this tile, by ETOPO? (Asked past the border, where the extract has no coast.)
+    fn may_be_sea(&mut self, tile: &PatchId) -> Result<bool, String> {
+        for d in tile_lattice(tile, 8).ok_or("lattice")? {
+            let (lat, lon) = dir_to_latlon_f64(d);
+            if self.etopo_at(lat, lon)?.is_none_or(|h| h < SURELY_DRY_M) {
+                return Ok(true);
+            }
+        }
+        Ok(false)
     }
 
     /// ETOPO 2022 15" at (lat, lon), bilinear; None outside the files on disk.
@@ -242,8 +444,7 @@ impl Builder {
         let (nw_lat, nw_lon) = ((lat / 15.0).ceil() as i32 * 15, (lon / 15.0).floor() as i32 * 15);
         let ns = if nw_lat >= 0 { format!("N{nw_lat:02}") } else { format!("S{:02}", -nw_lat) };
         let ew = if nw_lon >= 0 { format!("E{nw_lon:03}") } else { format!("W{:03}", -nw_lon) };
-        let dir = self.sources.etopo.clone();
-        match Self::raster(&mut self.etopo, &dir, format!("ETOPO_2022_v1_15s_{ns}{ew}_surface.tif"))? {
+        match Self::raster(&mut self.etopo, self.files, &self.sources.etopo, format!("ETOPO_2022_v1_15s_{ns}{ew}_surface.tif"))? {
             Some(t) => Ok(t.bilinear(lat, lon)?.map(|v| v as f64)),
             None => Ok(None),
         }
@@ -254,8 +455,7 @@ impl Builder {
         let (sw_lat, sw_lon) = ((lat / 3.0).floor() as i32 * 3, (lon / 3.0).floor() as i32 * 3);
         let ns = if sw_lat >= 0 { format!("N{sw_lat:02}") } else { format!("S{:02}", -sw_lat) };
         let ew = if sw_lon >= 0 { format!("E{sw_lon:03}") } else { format!("W{:03}", -sw_lon) };
-        let dir = self.sources.worldcover.clone();
-        let Some(t) = Self::raster(&mut self.worldcover, &dir, format!("ESA_WorldCover_10m_2021_v200_{ns}{ew}_Map.tif"))? else {
+        let Some(t) = Self::raster(&mut self.worldcover, self.files, &self.sources.worldcover, format!("ESA_WorldCover_10m_2021_v200_{ns}{ew}_Map.tif"))? else {
             return Ok(0);
         };
         let Some((x, y)) = t.tiff.pixel_of(lat, lon) else { return Ok(0) };
@@ -276,39 +476,6 @@ impl Builder {
         Ok(counts.first().map_or(0, |c| c.0))
     }
 
-    /// Is the point in the sea, by the nearest coastline segment's side; ETOPO decides where no
-    /// coastline is within half a degree.
-    fn is_sea(&mut self, dir: DVec3) -> Result<bool, String> {
-        let (lat, lon) = dir_to_latlon_f64(dir);
-        let c = cell_of(lat, lon);
-        let mut found_at = None;
-        for r in 0..=50 {
-            let any = (-r..=r).any(|dy: i32| (-r..=r).any(|dx: i32| (dy.abs() == r || dx.abs() == r) && self.idx.coast.contains_key(&(c.0 + dy, c.1 + dx))));
-            if any {
-                found_at = Some(r);
-                break;
-            }
-        }
-        let Some(r) = found_at else {
-            return Ok(self.etopo_at(lat, lon)?.is_some_and(|h| h < 0.0));
-        };
-        let reach = r + 2;
-        let mut segs = Vec::new();
-        for dy in -reach..=reach {
-            for dx in -reach..=reach {
-                for &(ci, si) in self.idx.coast.get(&(c.0 + dy, c.1 + dx)).map(Vec::as_slice).unwrap_or(&[]) {
-                    let (chain, d) = (&self.osm.coast[ci as usize], &self.coast_dirs[ci as usize]);
-                    let n = d.len();
-                    let (i, j) = (si as usize, (si as usize + 1) % n);
-                    let prev = if i > 0 || chain.closed { Some(d[(i + n - 1) % n]) } else { None };
-                    let next = if j + 1 < n || chain.closed { Some(d[(j + 1) % n]) } else { None };
-                    segs.push(CoastSeg { a: d[i], b: d[j], prev, next });
-                }
-            }
-        }
-        Ok(coast::water_side(dir, &segs).unwrap_or(false))
-    }
-
     /// One tile's land lattice in decimetres (`NODATA` outside the GEDTM30 window).
     fn land_lattice(&mut self, tile: &PatchId) -> Result<Vec<i32>, String> {
         let segs = self.levels.lattice_segments;
@@ -317,11 +484,14 @@ impl Builder {
         let mut out = Vec::new();
         for d in tile_lattice(tile, segs).ok_or("lattice")? {
             let (lat, lon) = dir_to_latlon_f64(d);
+            let at = self.gedtm.bilinear(lat, lon)?;
             let h = if finest {
-                self.gedtm.bilinear(lat, lon)?
+                at
             } else {
+                // At the source's edge the box leaves it while the point does not: the point's own
+                // height, so every corner of a level-12 tile with heights has one at every level.
                 let half_lat = spacing * 0.5 / 111_195.0;
-                self.gedtm.box_mean(lat, lon, half_lat, half_lat / crate::det_math::cos(lat.to_radians()).max(0.05))?
+                self.gedtm.box_mean(lat, lon, half_lat, half_lat / crate::det_math::cos(lat.to_radians()).max(0.05))?.or(at)
             };
             out.push(h.map_or(map_pack::NODATA, map_pack::metres_to_dm));
         }
@@ -355,13 +525,49 @@ impl Builder {
         }
         Ok(out)
     }
+}
 
-    /// One level-12 tile's water rings.
-    fn tile_water(&mut self, tile: &PatchId, st: &mut PackStats) -> Result<Vec<WaterRing>, String> {
+impl Builder<'_> {
+    /// Is the point in the sea, by the nearest coastline segment's side; ETOPO decides where no
+    /// coastline is within half a degree.
+    fn is_sea(&self, ras: &mut Rasters, dir: DVec3) -> Result<bool, String> {
+        let (lat, lon) = dir_to_latlon_f64(dir);
+        let c = cell_of(lat, lon);
+        let mut found_at = None;
+        for r in 0..=50 {
+            let any = (-r..=r).any(|dy: i32| (-r..=r).any(|dx: i32| (dy.abs() == r || dx.abs() == r) && self.idx.coast.contains_key(&(c.0 + dy, c.1 + dx))));
+            if any {
+                found_at = Some(r);
+                break;
+            }
+        }
+        let Some(r) = found_at else {
+            return Ok(ras.etopo_at(lat, lon)?.is_some_and(|h| h < 0.0));
+        };
+        let reach = r + 2;
+        let mut segs = Vec::new();
+        for dy in -reach..=reach {
+            for dx in -reach..=reach {
+                for &(ci, si) in self.idx.coast.get(&(c.0 + dy, c.1 + dx)).map(Vec::as_slice).unwrap_or(&[]) {
+                    let (chain, d) = (&self.water.coast[ci as usize], &self.coast_dirs[ci as usize]);
+                    let n = d.len();
+                    let (i, j) = (si as usize, (si as usize + 1) % n);
+                    let prev = if i > 0 || chain.closed { Some(d[(i + n - 1) % n]) } else { None };
+                    let next = if j + 1 < n || chain.closed { Some(d[(j + 1) % n]) } else { None };
+                    segs.push(CoastSeg { a: d[i], b: d[j], prev, next });
+                }
+            }
+        }
+        Ok(coast::water_side(dir, &segs).unwrap_or(false))
+    }
+
+    /// One level-12 tile's water rings. `dry`: past the border, where the tile was found to be land
+    /// and the extract's coast is not asked.
+    fn tile_water(&self, ras: &mut Rasters, tile: &PatchId, dry: bool, st: &mut PackStats) -> Result<Vec<WaterRing>, String> {
         let c = patch_corners(tile);
         let bx = Box2::of_tile(tile, 0.0005);
         let mut by_chain: HashMap<u32, Vec<u32>> = HashMap::new();
-        for cell in bx.cells() {
+        for cell in bx.cells().filter(|_| !dry) {
             for &(ci, si) in self.idx.coast.get(&cell).map(Vec::as_slice).unwrap_or(&[]) {
                 by_chain.entry(ci).or_default().push(si);
             }
@@ -370,7 +576,7 @@ impl Builder {
         chains.sort_unstable();
         let (mut pieces, mut islands) = (Vec::new(), Vec::new());
         for ci in chains {
-            let chain = &self.osm.coast[ci as usize];
+            let chain = &self.water.coast[ci as usize];
             let pts = &self.coast_dirs[ci as usize];
             let n_segs = if chain.closed { pts.len() } else { pts.len() - 1 } as u32;
             for run in runs(by_chain.remove(&ci).unwrap_or_default(), n_segs, chain.closed) {
@@ -439,11 +645,11 @@ impl Builder {
                 Err(e) => {
                     st.walk_failures += 1;
                     eprintln!("[map-build] tile {:?}: {e}; its sea is decided by its centre", tile);
-                    sea_whole = self.is_sea(centre)?;
+                    sea_whole = self.is_sea(ras, centre)?;
                 }
             }
-        } else {
-            sea_whole = self.is_sea(centre)?;
+        } else if !dry {
+            sea_whole = self.is_sea(ras, centre)?;
         }
         if sea_whole {
             push(WaterRingKind::Sea, 0, None, &c, &[true, true, true], &mut rings);
@@ -463,7 +669,7 @@ impl Builder {
         cand.dedup();
         let debug_name = std::env::var("HUMANITY_MAP_DEBUG_NAME").ok();
         for wi in cand {
-            let w = &self.osm.water[wi as usize];
+            let w = &self.water.areas[wi as usize];
             if debug_name.is_some() && w.name == debug_name {
                 println!("[map-debug] tile {} candidate {} {:?}: clip {:?}", tile.path, w.id, w.name, clip_ring(tile, &self.water_dirs[wi as usize]).map(|c| c.points.len()));
             }
@@ -496,7 +702,7 @@ impl Builder {
         ids.sort_unstable();
         let mut out = Vec::new();
         for ri in ids {
-            let r = &self.osm.roads[ri as usize];
+            let r = &self.features.roads[ri as usize];
             let pts = &self.road_dirs[ri as usize];
             for run in runs(by_road.remove(&ri).unwrap_or_default(), pts.len() as u32 - 1, false) {
                 for p in clip_polyline(tile, &run_points(pts, run)) {
@@ -525,52 +731,86 @@ impl Builder {
         out
     }
 
-    /// Build one pack's bytes.
-    pub fn build_pack(&mut self, pack: PatchId, layers: &[LayerInfo], notices: &[String]) -> Result<(Vec<u8>, PackStats), String> {
+    /// One finest-level tile's chunks; none for an OPEN one: a corner of it has no heights, or it lies
+    /// past the border and the sea may reach it, or the border crosses it and the coast ends inside.
+    fn finest_tile(&self, ras: &mut Rasters, tile: &PatchId, area: &mut Area, st: &mut PackStats) -> Result<Vec<(ChunkKind, Vec<u8>)>, String> {
+        let land = ras.land_lattice(tile)?;
+        let (whole, some) = self.border.sides(tile);
+        if land.contains(&map_pack::NODATA) || (!some && ras.may_be_sea(tile)?) {
+            st.open_tiles += 1;
+            return Ok(Vec::new());
+        }
+        let ended = st.open_coast_pieces;
+        let water = self.tile_water(ras, tile, !some, st)?;
+        if !whole && st.open_coast_pieces > ended {
+            st.open_tiles += 1;
+            return Ok(Vec::new());
+        }
+        let mut cover = Vec::new();
+        for d in tile_lattice(tile, self.levels.lattice_segments).ok_or("lattice")? {
+            let (lat, lon) = dir_to_latlon_f64(d);
+            cover.push(ras.cover_at(lat, lon)?);
+        }
+        let ways = self.tile_ways(tile);
+        let buildings: Vec<MapBuilding> = self
+            .buildings_in
+            .get(&(tile.face, tile.path))
+            .into_iter()
+            .flatten()
+            .map(|i| &self.features.buildings[*i as usize])
+            .map(|b| MapBuilding { osm_id: b.id as u64, height_m: b.height_m, min_height_m: b.min_height_m, levels: b.levels, ring: b.ring.clone() })
+            .collect();
+        st.ways += ways.len();
+        st.buildings += buildings.len();
+        let c = patch_corners(tile);
+        let km2 = map_tiles::ring_area_sr(&c, (c[0] + c[1] + c[2]).normalize()).abs() * R_EARTH * R_EARTH / 1e6;
+        area.built_up_km2 += km2 * cover.iter().filter(|v| **v == BUILT_UP).count() as f64 / cover.len().max(1) as f64;
+        area.buildings += buildings.len();
+        area.road_km += ways.iter().filter(|w| w.class <= 4).flat_map(|w| w.points.windows(2)).map(|p| (e7_to_dir(p[0].0, p[0].1) - e7_to_dir(p[1].0, p[1].1)).length()).sum::<f64>() * R_EARTH / 1e3;
+        Ok(vec![
+            (ChunkKind::LandH, map_pack::encode_lattice(&land)),
+            (ChunkKind::Cover, cover),
+            (ChunkKind::Water, if water.is_empty() { Vec::new() } else { map_pack::encode_water(&water) }),
+            (ChunkKind::Ways, if ways.is_empty() { Vec::new() } else { map_pack::encode_ways(&ways) }),
+            (ChunkKind::Buildings, if buildings.is_empty() { Vec::new() } else { map_pack::encode_buildings(&buildings) }),
+        ])
+    }
+
+    /// One piece of a pack: a coarser level's tile, with the finest tiles inside it when it is of the
+    /// level above the finest.
+    #[allow(clippy::type_complexity)]
+    fn piece(&self, ras: &mut Rasters, tile: &PatchId) -> Result<(Vec<((ChunkKind, u8, u64), Vec<u8>)>, PackStats), String> {
+        let (finest, mut st, mut out) = (self.levels.finest(), PackStats::default(), Vec::new());
+        out.push(((ChunkKind::LandH, tile.depth, tile.path), map_pack::encode_lattice(&ras.land_lattice(tile)?)));
+        if self.levels.sea_levels.contains(&tile.depth) {
+            out.push(((ChunkKind::SeaH, tile.depth, tile.path), map_pack::encode_lattice(&ras.sea_lattice(tile)?)));
+        }
+        if Some(&tile.depth) == self.levels.levels.iter().rev().nth(1) {
+            let c = patch_corners(tile);
+            let (lat, lon) = dir_to_latlon_f64((c[0] + c[1] + c[2]).normalize());
+            let mut area = Area { lat, lon, ..Default::default() };
+            for t in descendants_at(*tile, finest) {
+                out.extend(self.finest_tile(ras, &t, &mut area, &mut st)?.into_iter().map(|(kind, raw)| ((kind, finest, t.path), raw)));
+            }
+            st.areas.push(area);
+        }
+        ras.clear();
+        Ok((out, st))
+    }
+
+    /// Build one pack's bytes, its pieces on the builder's threads.
+    pub fn build_pack(&self, pack: PatchId, layers: &[LayerInfo], notices: &[String]) -> Result<(Vec<u8>, PackStats), String> {
         let t = Instant::now();
         let mut st = PackStats::default();
         let mut w = PackWriter::new();
         let levels = self.levels.levels.clone();
-        let finest = self.levels.finest();
-        // Heights and cover.
-        for &l in &levels {
-            for tile in descendants_at(pack, l) {
-                let land = self.land_lattice(&tile)?;
-                w.add(ChunkKind::LandH, l, tile.path, map_pack::encode_lattice(&land));
-                if self.levels.sea_levels.contains(&l) {
-                    let sea = self.sea_lattice(&tile)?;
-                    w.add(ChunkKind::SeaH, l, tile.path, map_pack::encode_lattice(&sea));
-                }
-                if l == finest {
-                    let mut cover = Vec::new();
-                    for d in tile_lattice(&tile, self.levels.lattice_segments).ok_or("lattice")? {
-                        let (lat, lon) = dir_to_latlon_f64(d);
-                        cover.push(self.cover_at(lat, lon)?);
-                    }
-                    w.add(ChunkKind::Cover, l, tile.path, cover);
-                }
+        let pieces: Vec<PatchId> = levels.iter().take(levels.len() - 1).flat_map(|l| descendants_at(pack, *l)).collect();
+        for r in map_pack::on_threads(pieces.len(), self.threads, || self.rasters(), |ras, i| self.piece(ras, &pieces[i])) {
+            let (chunks, s) = r?;
+            for ((kind, level, path), raw) in chunks {
+                w.add(kind, level, path, raw);
             }
-            self.gedtm.clear();
-        }
-        // Buildings by the level-12 tile holding their first point.
-        let mut bld: HashMap<u64, Vec<MapBuilding>> = HashMap::new();
-        for b in &self.osm.buildings {
-            let (la, lo) = deg(b.ring[0]);
-            let tile = tile_containing(la, lo, finest);
-            if map_tiles::ancestor_at(tile, pack.depth) == Some(pack) {
-                bld.entry(tile.path).or_default().push(MapBuilding { osm_id: b.id as u64, height_m: b.height_m, min_height_m: b.min_height_m, levels: b.levels, ring: b.ring.clone() });
-            }
-        }
-        for tile in descendants_at(pack, finest) {
-            let water = self.tile_water(&tile, &mut st)?;
-            w.add(ChunkKind::Water, finest, tile.path, if water.is_empty() { Vec::new() } else { map_pack::encode_water(&water) });
-            let ways = self.tile_ways(&tile);
-            st.ways += ways.len();
-            w.add(ChunkKind::Ways, finest, tile.path, if ways.is_empty() { Vec::new() } else { map_pack::encode_ways(&ways) });
-            if let Some(bs) = bld.remove(&tile.path) {
-                st.buildings += bs.len();
-                w.add(ChunkKind::Buildings, finest, tile.path, map_pack::encode_buildings(&bs));
-            }
+            st.add(s);
         }
         let manifest = PackManifest {
             format: "HOSMPAK1".into(),
@@ -583,7 +823,7 @@ impl Builder {
             layers: layers.to_vec(),
             notices: notices.to_vec(),
         };
-        let bytes = w.finish(&manifest)?;
+        let bytes = w.finish_on(&manifest, self.threads)?;
         st.bytes = bytes.len();
         st.seconds = t.elapsed().as_secs_f64();
         Ok((bytes, st))
@@ -591,7 +831,7 @@ impl Builder {
 
     /// The OSM snapshot date.
     pub fn osm_snapshot(&self) -> &str {
-        &self.osm.snapshot
+        &self.extract.snapshot
     }
 }
 
@@ -666,27 +906,6 @@ pub fn home_packs(places: &MapPlaces, levels: &MapLevels) -> Vec<PatchId> {
     v.sort_by_key(|p| (p.face, p.path));
     v.dedup();
     v
-}
-
-/// The packs wholly inside the GEDTM30 window (`--tiles washington`).
-pub fn window_packs(window: (f64, f64, f64, f64), levels: &MapLevels) -> Vec<PatchId> {
-    let (s, n, w, e) = window;
-    let mut out = Vec::new();
-    let step = 0.05;
-    let mut lat = s;
-    while lat <= n {
-        let mut lon = w;
-        while lon <= e {
-            let id = tile_containing(lat, lon, levels.local_pack_depth);
-            if !out.contains(&id) && patch_corners(&id).iter().map(|c| dir_to_latlon_f64(*c)).all(|(la, lo)| la >= s && la <= n && lo >= w && lo <= e) {
-                out.push(id);
-            }
-            lon += step;
-        }
-        lat += step;
-    }
-    out.sort_by_key(|p| (p.face, p.path));
-    out
 }
 
 /// A place's gates against the packs holding its box. Returns (passed, failed) lines.
@@ -776,38 +995,49 @@ pub fn check_place(packs: &[map_pack::Pack], place: &Place) -> (Vec<String>, Vec
 /// [--osm <pbf>] [--gedtm <dir>] [--worldcover <dir>] [--etopo <dir>] [--threads n] [--once]`.
 pub fn run(args: &[String], repo_root: &Path) -> Result<(), String> {
     let mut sources = Sources::defaults(repo_root);
-    let (mut tiles_arg, mut out, mut threads, mut twice) = ("home".to_string(), repo_root.join("data").join("maps").join("packs"), 4usize, true);
+    let (mut tiles_arg, mut out, mut threads, mut twice, mut missing) = ("home".to_string(), None, 4usize, true, false);
     let mut it = args.iter();
     while let Some(a) = it.next() {
         let mut val = || it.next().cloned().ok_or_else(|| format!("{a} needs a value"));
         match a.as_str() {
             "--tiles" => tiles_arg = val()?,
-            "--out" => out = PathBuf::from(val()?),
+            "--out" => out = Some(PathBuf::from(val()?)),
             "--osm" => sources.osm = PathBuf::from(val()?),
             "--gedtm" => sources.gedtm = PathBuf::from(val()?),
             "--worldcover" => sources.worldcover = PathBuf::from(val()?),
             "--etopo" => sources.etopo = PathBuf::from(val()?),
             "--threads" => threads = val()?.parse().map_err(|e| format!("--threads: {e}"))?,
             "--once" => twice = false,
+            // Go on with a build that was stopped: only the packs not in the folder yet.
+            "--missing" => missing = true,
             other => return Err(format!("unknown argument {other}")),
         }
     }
     let data = repo_root.join("data");
     let levels = MapLevels::load(&data)?;
     let places = MapPlaces::load(&data)?;
-    let gedtm_window = gedtm::Gedtm::open(&sources.gedtm)?.window;
-    let packs: Vec<PatchId> = match tiles_arg.as_str() {
-        "home" => home_packs(&places, &levels),
-        "washington" => window_packs(gedtm_window, &levels),
-        list => list.split(',').map(|n| map_pack::parse_pack_file_name(n.trim()).ok_or_else(|| format!("{n} is not a pack name (f07-213301)"))).collect::<Result<_, _>>()?,
+    let region = places.regions.iter().find(|r| r.id == tiles_arg);
+    let out = out.unwrap_or_else(|| if region.is_some() { PathBuf::from(REGION_OUT) } else { data.join("maps").join("packs") });
+    let file = std::fs::read(&sources.osm).map_err(|e| format!("{}: {e}", sources.osm.display()))?;
+    let depth = levels.local_pack_depth;
+    let home = home_packs(&places, &levels);
+    let name = format!("build_map_packs (humanity-terrain {})", env!("CARGO_PKG_VERSION"));
+    let mut b = Builder::new(levels, sources.clone(), &file, region, threads, name)?;
+    let mut packs: Vec<PatchId> = match tiles_arg.as_str() {
+        "home" => home,
+        _ if region.is_some() => b.region_packs(),
+        list => list.split(',').map(|n| map_pack::parse_pack_file_name(n.trim()).ok_or_else(|| format!("{n} is neither a region of places.ron nor a pack name (f07-213301)"))).collect::<Result<_, _>>()?,
     };
     println!("[map-build] {} pack(s): {}", packs.len(), packs.iter().map(map_pack::pack_file_name).collect::<Vec<_>>().join(", "));
+    if missing {
+        packs.retain(|p| map_pack::Pack::open_file(&out.join(map_pack::pack_file_name(p))).is_err());
+        println!("[map-build] {} of them are not in {} yet", packs.len(), out.display());
+    }
     if let Some(spec) = std::env::var("HUMANITY_MAP_INSPECT").ok() {
         // Dev aid: list the coastline chains ending near "lat,lon" (a coastline that will not close).
         let ll: Vec<f64> = spec.split(',').filter_map(|v| v.trim().parse().ok()).collect();
-        let b = Builder::new(MapLevels::load(&repo_root.join("data"))?, sources.clone(), bbox_of(&packs), threads, String::new())?;
         let p = crate::osm_region::latlon_to_dir_f64(ll[0], ll[1]);
-        for (i, c) in b.osm.coast.iter().enumerate() {
+        for (i, c) in b.water.coast.iter().enumerate() {
             let d = &b.coast_dirs[i];
             let near = d.iter().map(|q| (*q - p).length() * R_EARTH).fold(f64::MAX, f64::min);
             if near < 500.0 {
@@ -815,7 +1045,7 @@ pub fn run(args: &[String], repo_root: &Path) -> Result<(), String> {
                 println!("[map-inspect] chain {} closed {} points {} nearest {near:.1} m first {:.7},{:.7} last {:.7},{:.7}", c.id, c.closed, c.points.len(), f.0, f.1, l.0, l.1);
             }
         }
-        for w in &b.osm.water {
+        for w in &b.water.areas {
             let near = w.ring.iter().map(|q| (e7_to_dir(q.0, q.1) - p).length() * R_EARTH).fold(f64::MAX, f64::min);
             if near < 3000.0 {
                 println!("[map-inspect] water {} {:?} inner {} {:?} points {} nearest {near:.0} m", w.id, w.kind, w.inner, w.name, w.ring.len());
@@ -833,22 +1063,33 @@ pub fn run(args: &[String], repo_root: &Path) -> Result<(), String> {
         return Ok(());
     }
     let total = Instant::now();
-    let name = format!("build_map_packs (humanity-terrain {})", env!("CARGO_PKG_VERSION"));
-    let mut b = Builder::new(levels, sources.clone(), bbox_of(&packs), threads, name)?;
     let layers = layers(b.osm_snapshot(), &sources);
     let notices = notices();
-    std::fs::create_dir_all(&out).map_err(|e| format!("{}: {e}", out.display()))?;
+    // A region's report: how well OpenStreetMap knows each area of it, a table per pack.
+    let report = out.join("report");
+    let made = if region.is_some() { &report } else { &out };
+    std::fs::create_dir_all(made).map_err(|e| format!("{}: {e}", made.display()))?;
     let mut failed = 0;
     let mut built: Vec<map_pack::Pack> = Vec::new();
-    for pack in &packs {
+    for (i, pack) in packs.iter().enumerate() {
+        if i % PACKS_AT_ONCE == 0 {
+            b.read_features(&packs[i..packs.len().min(i + PACKS_AT_ONCE)])?;
+        }
         let (bytes, st) = b.build_pack(*pack, &layers, &notices)?;
+        // A region's first pack stands for the rest: the same code on the same threads.
+        let twice = twice && (region.is_none() || i == 0);
         if twice {
             let (again, _) = b.build_pack(*pack, &layers, &notices)?;
             if again != bytes {
                 return Err(format!("{}: two builds from the same sources differ (the byte-identical rebuild check)", map_pack::pack_file_name(pack)));
             }
         }
-        let opened = map_pack::Pack::open(bytes.clone())?;
+        let path = out.join(map_pack::pack_file_name(pack));
+        // Whole or not at all: a build that is stopped leaves no half pack.
+        let part = path.with_extension("part");
+        std::fs::write(&part, &bytes).and_then(|_| std::fs::rename(&part, &path)).map_err(|e| format!("{}: {e}", path.display()))?;
+        drop(bytes);
+        let opened = map_pack::Pack::open_file(&path)?;
         let mut undecodable = 0;
         for e in opened.entries() {
             let ok = match e.kind {
@@ -860,14 +1101,18 @@ pub fn run(args: &[String], repo_root: &Path) -> Result<(), String> {
             };
             undecodable += (!ok) as usize;
         }
-        let path = out.join(map_pack::pack_file_name(pack));
-        std::fs::write(&path, &bytes).map_err(|e| format!("{}: {e}", path.display()))?;
+        if region.is_some() {
+            let rows: String = st.areas.iter().map(|a| format!("{:.4},{:.4},{:.3},{},{:.1}\n", a.lat, a.lon, a.built_up_km2, a.buildings, a.road_km)).collect();
+            let csv = report.join(format!("{}.csv", map_pack::pack_file_name(pack)));
+            std::fs::write(&csv, format!("lat,lon,built_up_km2,buildings,road_km\n{rows}")).map_err(|e| format!("{}: {e}", csv.display()))?;
+        }
         println!(
-            "[map-build] {} : {:.1} MB in {:.1} s{} ({} sea rings, {} lake rings, {} ways, {} buildings; {} coastline pieces ended inside a tile; {} border walks failed; {} chunks undecodable)",
+            "[map-build] {} : {:.1} MB in {:.1} s{} ({} open tiles, {} sea rings, {} lake rings, {} ways, {} buildings; {} coastline pieces ended inside a tile; {} border walks failed; {} chunks undecodable)",
             path.display(),
             st.bytes as f64 / 1e6,
             st.seconds,
             if twice { ", built twice, byte-identical" } else { "" },
+            st.open_tiles,
             st.sea_rings,
             st.lake_rings,
             st.ways,
@@ -885,7 +1130,7 @@ pub fn run(args: &[String], repo_root: &Path) -> Result<(), String> {
     }
     // Each named place whose packs were all built, against them together.
     for place in &places.places {
-        let need = place_packs(place, built.first().map_or(6, |p| p.patch().depth));
+        let need = place_packs(place, built.first().map_or(depth, |p| p.patch().depth));
         if !need.iter().all(|n| built.iter().any(|b| b.patch() == *n)) {
             continue;
         }
@@ -920,6 +1165,29 @@ mod tests {
         let p = run_points(&pts, (8, 11));
         assert_eq!(p.iter().map(|v| v.x as i32).collect::<Vec<_>>(), vec![8, 9, 0, 1, 2]);
         assert_eq!(runs(vec![0, 1, 8, 9], 10, false), vec![(0, 1), (8, 9)], "an open chain does not wrap");
+    }
+
+    /// A region's border: what lies inside, which tiles it crosses, and every pack its inside touches.
+    /// The border here is a box from 47 to 48 N and 122 to 121 W with a bite out of its middle.
+    #[test]
+    fn a_border_knows_its_inside() {
+        let e7 = |la: f64, lo: f64| ((la * 1e7) as i32, (lo * 1e7) as i32);
+        let outer = vec![e7(47.0, -122.0), e7(47.0, -121.0), e7(48.0, -121.0), e7(48.0, -122.0)];
+        let bite = vec![e7(47.4, -121.6), e7(47.4, -121.4), e7(47.6, -121.4), e7(47.6, -121.6)];
+        let b = Border::new(&[outer, bite], 12);
+        assert!(b.holds(47.1, -121.5) && b.holds(47.9, -121.1), "inside");
+        assert!(!b.holds(47.5, -121.5), "the bite is outside");
+        assert!(!b.holds(48.1, -121.5) && !b.holds(47.5, -122.1) && !b.holds(47.5, -120.9), "past the edges");
+        assert_eq!(b.sides(&tile_containing(47.2, -121.8, 12)), (true, true), "a tile deep inside");
+        assert_eq!(b.sides(&tile_containing(47.5, -121.5, 12)), (false, false), "a tile in the bite");
+        let (whole, some) = b.sides(&tile_containing(47.0, -121.0, 12));
+        assert!(!whole && some, "the border's corner crosses its tile");
+        assert_eq!(Border::default().sides(&tile_containing(10.0, 10.0, 12)), (true, true), "with no border everything is inside");
+        let packs = b.packs(6);
+        for (la, lo) in [(47.1, -121.9), (47.9, -121.1), (47.3, -121.5)] {
+            assert!(packs.contains(&tile_containing(la, lo, 6)), "the pack at {la}, {lo}");
+        }
+        assert!(packs.len() < 10, "{} packs for a box one degree wide", packs.len());
     }
 
     /// The home packs are the depth-6 tiles holding Silverdale and Seattle Center.

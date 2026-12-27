@@ -141,7 +141,7 @@ fn a_lattice_vertex_reads_its_sample() {
 #[test]
 fn tiles_leave_when_no_patch_needs_them() {
     let data = std::path::Path::new(env!("HUMANITY_REPO_ROOT")).join("data");
-    let packs = load_packs(&data.join("maps").join("packs"));
+    let packs = load_packs(&[&data.join("maps").join("packs")]);
     let s = MapSet::new(MapLevels::load(&data).unwrap(), packs);
     let d = latlon_to_dir_f64(47.55, -122.60);
     let ps = s.pack_of(d).unwrap();
@@ -234,4 +234,107 @@ fn vertices_on_tile_borders_stand_in_the_water_they_lie_in() {
         let (lat, lon) = crate::osm_region::dir_to_latlon_f64(v);
         panic!("{} of {vertices} vertices of the drawn mesh in the open Sound read land or stand within 20 m of the surface; the highest at {lat:.6}, {lon:.6} stands at {h:+.2} m ({w:?})", wrong.len());
     }
+}
+
+/// Where ground is missing, the pack's own fades out toward it without a step: 0 all over an OPEN
+/// tile (one with no land heights) and along an edge whose neighbor is not installed, whole two
+/// tiles further in, and the same from both sides of an edge two packs share. The two packs here
+/// hold the directory only (a byte a tile): the weights ask which tiles there are, never the heights.
+#[test]
+fn ground_fades_out_toward_missing_tiles() {
+    let data = std::path::Path::new(env!("HUMANITY_REPO_ROOT")).join("data");
+    let levels = MapLevels::load(&data).unwrap();
+    let (finest, home) = (levels.finest(), set());
+    let (a, b) = (home.packs[0].id, home.packs[1].id);
+    let shared: Vec<DVec3> = home.packs[0].corners.iter().copied().filter(|c| home.packs[1].corners.iter().any(|d| (*c - *d).length() < 1e-12)).collect();
+    let middle = ((shared[0] + shared[1]) * 0.5).normalize();
+    let normal = shared[0].cross(shared[1]).normalize();
+    // Open: a tile in the middle of the first pack, and one on the shared edge's first pack side.
+    let c = crate::planet_chunks::patch_corners(&a);
+    let centre = (c[0] + c[1] + c[2]).normalize();
+    let inward = if (centre - middle).dot(normal) > 0.0 { normal } else { -normal };
+    let at_edge = (middle + inward * 300.0 / R).normalize();
+    let open: Vec<u64> = [centre, at_edge].iter().map(|d| crate::map_tiles::tile_containing_dir(*d, finest).path).collect();
+    let pack = |id: crate::planet_chunks::PatchId, open: &[u64]| {
+        let mut w = crate::map_pack::PackWriter::new();
+        for t in crate::map_tiles::descendants_at(id, finest).into_iter().filter(|t| !open.contains(&t.path)) {
+            w.add(crate::map_pack::ChunkKind::LandH, finest, t.path, vec![0]);
+        }
+        let mut m = home.packs[0].pack.manifest.clone();
+        m.tile = (id.face, id.depth, id.path);
+        m.build_id = w.content_hash();
+        (Arc::new(Pack::open(w.finish(&m).unwrap()).unwrap()), format!("{}", id.path))
+    };
+    let s = MapSet::new(levels, vec![pack(a, &open), pack(b, &[])]);
+    let weight = |d: DVec3| s.pack_of(d).map(|p| p.edge_weight(d));
+    for d in [centre, at_edge] {
+        assert_eq!(weight(d), Some(0.0), "an open tile shows none of the pack's ground");
+    }
+    let tile_m = s.packs[0].corners[0].angle_between(s.packs[0].corners[1]) * R / (1u64 << (finest - a.depth)) as f64;
+    // Along the shared edge, away from the hole: whole ground, and the same from both sides.
+    let (mut worst, mut lowest) = (0.0f64, 1.0f64);
+    let steps = 4000;
+    for i in 1..steps {
+        let t = i as f64 / steps as f64;
+        let m = (shared[0] * (1.0 - t) + shared[1] * t).normalize();
+        let (x, y) = (weight((m + inward * 1e-7).normalize()).unwrap(), weight((m - inward * 1e-7).normalize()).unwrap());
+        worst = worst.max((x - y).abs());
+        lowest = lowest.min(x);
+        if (0.1..0.4).contains(&t) {
+            assert!(x > 0.999, "an edge both of whose packs are installed shows their ground whole: {x} at {t}");
+        }
+    }
+    assert!(worst < 0.01, "the ground's weight jumps {worst:.3} across the edge the two packs share");
+    assert_eq!(lowest, 0.0, "the hole beside the shared edge reaches it");
+    // Straight across both packs, over the hole in the middle: never a step, and whole in between.
+    let ends = [(centre - inward * 1.2 * centre.angle_between(middle)).normalize(), (middle - inward * 60_000.0 / R).normalize()];
+    let len = ends[0].angle_between(ends[1]) * R;
+    let n = (len / 10.0) as usize;
+    let (mut last, mut steepest, mut most) = (None::<f64>, 0.0f64, 0.0f64);
+    for i in 0..=n {
+        let t = i as f64 / n as f64;
+        let w = weight((ends[0] * (1.0 - t) + ends[1] * t).normalize()).unwrap_or(0.0);
+        if let Some(l) = last {
+            steepest = steepest.max((w - l).abs());
+        }
+        (last, most) = (Some(w), most.max(w));
+    }
+    println!("[edge] {:.0} km across two packs: the weight changes at most {steepest:.4} in 10 m", len / 1000.0);
+    assert_eq!(most, 1.0, "the pack's ground shows whole away from its gaps");
+    // Two tiles of fade, smoothstep's steepest slope 1.5, a tile's height sqrt(3)/2 of its edge.
+    let limit = 10.0 * 1.5 / (2.0 * tile_m * 0.7);
+    assert!(steepest < limit, "a step in the ground: the weight changes {steepest:.4} in 10 m (at most {limit:.4})");
+}
+
+/// A river's surface follows its valley down: along the river of the home packs that falls the most,
+/// the drawn sheet falls with the land and never stands over the bank it lies in, and the ground
+/// under it is under it. One flat surface a pack (the rule before 2026-12-26: the lowest shore point)
+/// would have laid a river from Mount Rainier hundreds of metres down a trench.
+#[test]
+fn a_river_falls_with_its_valley() {
+    let s = set();
+    let finest = s.levels.finest();
+    // Every river ring of the home packs: its surfaces, and the land at the same points.
+    let mut seen: HashMap<u64, (f64, f64, String)> = HashMap::new();
+    for ps in &s.packs {
+        for t in crate::map_tiles::descendants_at(ps.id, finest) {
+            for w in ps.pack.water(t.path).unwrap_or_default().iter().filter(|w| w.kind == WaterRingKind::River) {
+                let c = crate::planet_chunks::patch_corners(&t);
+                let centre = (c[0] + c[1] + c[2]).normalize();
+                let Some(sheet) = s.sheet_m(centre, w) else { continue };
+                assert_eq!(sheet.len(), w.points.len(), "a surface for every point of the ring");
+                for (h, p) in sheet.iter().zip(&w.points) {
+                    let d = e7_to_dir(p.0, p.1);
+                    let land = s.raw_land_m(d).map_or(f64::MAX, |l| l.0);
+                    assert!(*h <= land.max(0.5) + 1e-6, "the river stands {:.2} m over its bank at {p:?}", h - land);
+                    let e = seen.entry(w.feature).or_insert((f64::MAX, f64::MIN, w.name.clone().unwrap_or_default()));
+                    (e.0, e.1) = (e.0.min(*h), e.1.max(*h));
+                }
+            }
+        }
+    }
+    let (lo, hi, name) = seen.values().max_by(|a, b| (a.1 - a.0).total_cmp(&(b.1 - b.0))).expect("the home packs hold a river");
+    let fall = hi - lo;
+    println!("[river] {} rivers in the home packs; the one that falls most, {name:?}, falls {fall:.1} m", seen.len());
+    assert!(fall > 5.0, "every river lies flat: the one that falls most falls {fall:.2} m");
 }

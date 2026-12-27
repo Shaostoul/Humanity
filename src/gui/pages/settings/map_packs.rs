@@ -9,6 +9,7 @@ use egui::{Color32, RichText};
 use humanity_core::i18n::{t, tf};
 
 use crate::gui::theme::Theme;
+use crate::gui::widgets::file_browser::{file_picker_modal, FilePickerResult, FilePickerState};
 use crate::gui::widgets::{self, Button};
 use crate::gui::{GuiState, HintDisplay};
 use crate::map_packs::catalog::OnDisk;
@@ -43,9 +44,66 @@ pub(super) fn draw_map_packs(ui: &mut egui::Ui, theme: &Theme, state: &mut GuiSt
     if !drawn_here {
         draw_section(ui, theme, hint, &mut crate::map_packs::ui::shared(), &mut on_wifi, phone);
     }
+    if !phone {
+        draw_more(ui, theme, state, hint);
+    }
     if on_wifi != state.prefs.settings.map_packs_on_wifi {
         state.prefs.settings.map_packs_on_wifi = on_wifi;
         state.prefs.settings_dirty = true;
+    }
+}
+
+const PICKER_SLOT: &str = "map_packs_folder_picker";
+
+/// The folder with more map packs than came with the app (a computer's: the 3D world draws them).
+fn draw_more(ui: &mut egui::Ui, theme: &Theme, state: &mut GuiState, hint: HintDisplay) {
+    let chosen = state.prefs.settings.map_packs_folder.trim().to_string();
+    let folder = std::path::PathBuf::from(&chosen);
+    ui.add_space(theme.spacing_sm);
+    let line = if chosen.is_empty() {
+        t("map_packs.more_none").to_string()
+    } else {
+        // Counted once a second: the folder may be on a slow drive.
+        let id = egui::Id::unique(("map_packs_more", &chosen));
+        let now = ui.input(|i| i.time);
+        let count = match ui.data(|d| d.get_temp::<(f64, usize)>(id)) {
+            Some((at, n)) if now - at < 1.0 => n,
+            _ => {
+                let n = humanity_terrain::map_ground::pack_files(&folder).len();
+                ui.data_mut(|d| d.insert_temp(id, (now, n)));
+                n
+            }
+        };
+        tf("map_packs.more_here", &[("path", &chosen), ("count", &count)])
+    };
+    small(ui, theme, theme.text_secondary(), line);
+    ui.horizontal_wrapped(|ui| {
+        if Button::secondary(t("map_packs.more_choose")).hint("map_packs.more_choose_hint").show(ui, theme) {
+            let start = folder.ancestors().find(|p| p.is_dir()).map(std::path::Path::to_path_buf);
+            let picker = FilePickerState::new_dir_picker(start).with_pick_verb(t("map_packs.more_pick_verb"));
+            ui.ctx().data_mut(|d| d.insert_temp(egui::Id::unique(PICKER_SLOT), picker));
+        }
+        if !chosen.is_empty() && Button::secondary(t("map_packs.more_stop")).hint("map_packs.more_stop_hint").show(ui, theme) {
+            state.prefs.settings.map_packs_folder.clear();
+            state.prefs.settings_dirty = true;
+        }
+    });
+    widgets::setting_hint(ui, theme, hint, t("map_packs.more_about"));
+    let ctx = ui.ctx().clone();
+    let slot = egui::Id::unique(PICKER_SLOT);
+    let Some(mut picker) = ctx.data_mut(|d| d.get_temp::<FilePickerState>(slot)) else { return };
+    match file_picker_modal(&ctx, theme, &mut picker, t("map_packs.more_picker_title")) {
+        FilePickerResult::Open => ctx.data_mut(|d| {
+            d.insert_temp(slot, picker);
+        }),
+        FilePickerResult::Cancelled => ctx.data_mut(|d| d.remove::<FilePickerState>(slot)),
+        FilePickerResult::Picked(paths) => {
+            ctx.data_mut(|d| d.remove::<FilePickerState>(slot));
+            if let Some(folder) = paths.first() {
+                state.prefs.settings.map_packs_folder = folder.display().to_string();
+                state.prefs.settings_dirty = true;
+            }
+        }
     }
 }
 

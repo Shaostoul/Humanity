@@ -927,6 +927,10 @@ pub struct AppConfig {
     /// How long the shutter stays open, 0 to 2: 1 is data/lighting/camera_blur.ron's.
     #[serde(default = "default_motion_blur_strength")]
     pub motion_blur_strength: f32,
+    /// A folder with more map packs (2026-12-26, Settings > Data, engine/map_meshes.rs), empty for none: a whole
+    /// state is about a gigabyte, so it can live on another drive.
+    #[serde(default)]
+    pub map_packs_folder: String,
     /// Pictures (2026-12-24, Settings > Graphics > Image, engine/pictures.rs): the folder they go to, empty for a
     /// HumanityOS folder in the person's Pictures, and whether the screenshot key leaves the game's interface out.
     #[serde(default)]
@@ -2020,6 +2024,7 @@ impl AppConfig {
             depth_of_field: state.prefs.settings.depth_of_field.clone(),
             motion_blur: state.prefs.settings.motion_blur.clone(),
             motion_blur_strength: state.prefs.settings.motion_blur_strength,
+            map_packs_folder: state.prefs.settings.map_packs_folder.clone(),
             picture_folder: state.prefs.settings.picture_folder.clone(),
             picture_without_interface: state.prefs.settings.picture_without_interface,
             terrain_builds_per_frame: state.prefs.settings.terrain_builds_per_frame,
@@ -2441,6 +2446,7 @@ impl AppConfig {
         state.prefs.settings.depth_of_field = self.depth_of_field.clone();
         state.prefs.settings.motion_blur = self.motion_blur.clone();
         state.prefs.settings.motion_blur_strength = self.motion_blur_strength.clamp(0.0, crate::renderer::camera_blur::MAX_STRENGTH);
+        state.prefs.settings.map_packs_folder = self.map_packs_folder.clone();
         state.prefs.settings.picture_folder = self.picture_folder.clone();
         state.prefs.settings.picture_without_interface = self.picture_without_interface;
         state.prefs.settings.terrain_builds_per_frame =

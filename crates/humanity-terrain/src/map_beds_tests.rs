@@ -24,7 +24,7 @@ fn beds_on() -> Arc<MapSet> {
 /// The same packs with the beds and pads off: the red run, as `HUMANITY_GROUND_BEDS=0` makes it.
 fn beds_off() -> Arc<MapSet> {
     let data = std::path::Path::new(env!("HUMANITY_REPO_ROOT")).join("data");
-    let mut s = MapSet::new(MapLevels::load(&data).unwrap(), load_packs(&data.join("maps").join("packs")));
+    let mut s = MapSet::new(MapLevels::load(&data).unwrap(), load_packs(&[&data.join("maps").join("packs")]));
     s.beds_on = false;
     Arc::new(s)
 }
@@ -346,7 +346,7 @@ fn the_coast_owns_the_waterfront_street() {
 #[test]
 fn the_vegetation_gates_build_no_bed_tiles() {
     let data = std::path::Path::new(env!("HUMANITY_REPO_ROOT")).join("data");
-    let set = MapSet::new(MapLevels::load(&data).unwrap(), load_packs(&data.join("maps").join("packs")));
+    let set = MapSet::new(MapLevels::load(&data).unwrap(), load_packs(&[&data.join("maps").join("packs")]));
     assert!(set.beds_on, "the set under test has its beds on");
     for i in 0..40 {
         for j in 0..40 {
@@ -355,7 +355,7 @@ fn the_vegetation_gates_build_no_bed_tiles() {
             set.sea_depth_m(d);
         }
     }
-    let built = |s: &MapSet| -> usize { s.packs.iter().map(|p| p.beds.iter().filter(|b| b.loaded()).count()).sum() };
+    let built = |s: &MapSet| -> usize { s.packs.iter().filter_map(|p| p.slots.get()).map(|p| p.beds.iter().filter(|b| b.loaded()).count()).sum() };
     assert_eq!(built(&set), 0, "the gates built {} bed tile(s)", built(&set));
     // The formula with beds does build one there (the test is not vacuous).
     set.ground(latlon_to_dir_f64(47.6062, -122.3321), 24);
