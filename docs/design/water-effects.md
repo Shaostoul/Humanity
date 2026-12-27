@@ -205,8 +205,8 @@ that goes another way near the air, and clears in a second or two.
 
 **What it may cost**, to be measured on the RTX 4070 with everything else on: working it out 1.5 to 2.5 ms, drawing it 1 to 1.5 ms,
 about 22 MB of video memory. **Measured** in the game (2026-12-27): working it out takes 6 to 10 ms while the row is shown, four times what was
-meant, and as much from 30 m away as from beside it. That is too dear: it must be slowed or stopped for a hall that is far or out of sight.
-Meant is: only while the hall is within 40 m and in sight; else nothing. The simplified level (Settings, Graphics,
+meant, and as much from 30 m away as from beside it. Since that day water at rest takes no work: 45 seconds after the last change (`rests_after_s` in the file) it
+stays as it is until the ring turns otherwise or a pipe opens. During a drill it costs what it did. Only while the hall is within 40 m and in sight; else nothing. The simplified level (Settings, Graphics,
 Effects) has wider cells: twice as wide is an eighth of the work.
 
 **What is simplified there**, and the panel says it too:

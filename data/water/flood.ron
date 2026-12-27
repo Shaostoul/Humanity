@@ -16,6 +16,9 @@
     // the water gives more, like a sponge.
     steps_a_second: 60.0,
     rounds: 24,
+    // Seconds after the last change (the turning, the pipe, the drain) until water that has weight is taken to lie still. From then
+    // on it takes no work, until something changes.
+    rests_after_s: 45.0,
 
     // THE WATER. What hangs in the room when it begins without weight: the middle of each lump and how far across it is.
     lumps: [

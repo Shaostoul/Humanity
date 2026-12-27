@@ -54,6 +54,14 @@ impl Test {
             self.gpu.queue.submit([enc.finish()]);
         }
     }
+    /// Whether one more frame is worked out.
+    fn works(&mut self, now: &Now) -> bool {
+        let one = 1.0 / self.def.steps_a_second;
+        let mut enc = self.gpu.device.create_command_encoder(&Default::default());
+        let works = self.room.step(&self.gpu.queue, &mut enc, &self.kit, &self.def, now, one, &|| None);
+        self.gpu.queue.submit([enc.finish()]);
+        works
+    }
     /// Every bit that is there.
     fn bits(&self) -> Vec<(Vec3, Vec3)> {
         let read = whole::read(&self.gpu, &self.room.drops);
@@ -248,6 +256,27 @@ fn hall(d: &Def) -> Vec<Block> {
         (v(-6.0, -0.1, -24.0), v(5.0, 7.5, -15.0), v(0.52, 0.44, 0.34)),
     ]);
     out
+}
+
+/// WATER AT REST COSTS NOTHING: a while after the last change it is not worked out any more, and as soon as the pipe opens it is again. Without
+/// weight it drifts for long, so it never rests.
+#[test]
+fn water_at_rest_takes_no_work() {
+    let def = Def { rests_after_s: 0.2, ..shipped() };
+    let mut now = turning(&def, 9.81);
+    let Some(mut t) = Test::of("water at rest", def, &now) else { return };
+    assert!(t.works(&now), "it began at rest");
+    t.on(&now, 0.4);
+    assert!(!t.works(&now), "it lies still and is worked out all the same");
+    let still = t.bits();
+    t.on(&now, 0.2);
+    assert_eq!(t.bits(), still);
+    now.pipe = true;
+    assert!(t.works(&now), "the pipe is open and nothing comes");
+    let mut floats = turning(&t.def, 0.0);
+    floats.again = 1;
+    t.on(&floats, 0.4);
+    assert!(t.works(&floats), "it hangs in the air and stands still");
 }
 
 /// The flood: it hangs, falls as the ring begins to turn, sloshes, a pipe bursts, it is calm.

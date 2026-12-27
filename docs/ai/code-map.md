@@ -6,7 +6,7 @@
 > `grep -i <word> docs/ai/code-map.md` before searching the source. Features (what a person can do)
 > are in `docs/FEATURES.md`; pages in `docs/PAGES.md`.
 
-2855 Rust files (1,243,905 lines) under `src/` and `crates/*/src/`; 259 JavaScript files (151,812 lines) under `web/`.
+2855 Rust files (1,243,944 lines) under `src/` and `crates/*/src/`; 259 JavaScript files (151,812 lines) under `web/`.
 
 ## Folders
 
@@ -2644,7 +2644,7 @@
 - `mod.rs` (601): MOVING WATER (2026-12-24, docs/design/water-effects.md): fountains, splashes and the pools they fall into. Main items: Source, Fountain, Hall, MovingWater.
 - `pieces.rs` (156): The stored pieces of moving water (`data/water/pieces/*.water`): splashes and stretches of a jet that were worked out once in full by scripts/bake-water.js. Main items: Piece, Pieces, DIR, BIT.
 - `pool.rs` (361): THE POOL on the graphics card (2026-12-24, docs/design/water-effects.md, section 2): the grid it stands on, cut from its outline, and the steps assets/shaders/moving_water/10-pool.wgsl takes over it.
-- `room.rs` (600): A ROOM WITH WATER IN IT, worked out as it happens (2026-12-24, docs/design/water-effects.md, section 6; the numbers are in `data/water/flood.ron`): it hangs in lumps without weight, falls and slosh... Main items: Lump, Pipe, Turn, Drain, Def, Now, ball_m, FILE.
+- `room.rs` (610): A ROOM WITH WATER IN IT, worked out as it happens (2026-12-24, docs/design/water-effects.md, section 6; the numbers are in `data/water/flood.ron`): it hangs in lumps without weight, falls and slosh... Main items: Lump, Pipe, Turn, Drain, Def, Now, ball_m, FILE.
 - tests: `apart_tests.rs`, `fountain_tests.rs`, `pool_tests.rs`, `room_tests.rs`, `tests.rs`
 
 ## src/renderer/shader_loader/

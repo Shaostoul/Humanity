@@ -75,6 +75,7 @@ pub struct Def {
     pub most: u32,
     pub steps_a_second: f32,
     pub rounds: u32,
+    pub rests_after_s: f32,
     pub lumps: Vec<Lump>,
     pub skin: f32,
     pub lively: f32,
@@ -109,6 +110,7 @@ impl Def {
         within("most", d.most as f32, 1000.0, 1_000_000.0)?;
         within("steps_a_second", d.steps_a_second, 20.0, 240.0)?;
         within("rounds", d.rounds as f32, 1.0, 200.0)?;
+        within("rests_after_s", d.rests_after_s, 0.0, 3600.0)?;
         within("skin", d.skin, 0.0, 200.0)?;
         within("lively", d.lively, 0.0, 1.0)?;
         within("white", d.white, 0.0, 1000.0)?;
@@ -378,6 +380,8 @@ pub(super) struct Room {
     bytes: u64,
     began: (u32, bool),
     owed: f32,
+    /// What the room did when it last changed, and for how many seconds it has done just that.
+    same: (Now, f32),
     /// Bits the pipe owes, and how many steps there have been.
     due: f32,
     n: u32,
@@ -452,6 +456,7 @@ impl Room {
             bytes,
             began: (now.again, now.lies),
             owed: 0.0,
+            same: (*now, 0.0),
             due: 0.0,
             n: 0,
         };
@@ -498,6 +503,11 @@ impl Room {
         if self.began != (now.again, now.lies) {
             self.begin(queue, d, now);
             encoder.clear_buffer(&self.press, 0, None);
+        }
+        // Water that has weight, with nothing coming, going or turning otherwise, lies still after a while: it stays as it is, and costs nothing.
+        self.same = if self.same.0 == *now { (*now, self.same.1 + dt) } else { (*now, 0.0) };
+        if self.same.1 > d.rests_after_s && !now.pipe && !now.drain && now.pull().length() > 0.5 {
+            return false;
         }
         let one = 1.0 / d.steps_a_second;
         self.owed += dt;
