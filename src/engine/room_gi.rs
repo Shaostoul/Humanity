@@ -172,7 +172,7 @@ impl ShipRooms {
         boxes.extend(halls);
         let ways = ways.into_iter().map(|w| RoomOpening { room: first + w.room, ..w }).collect();
         let near = Near::of(boxes.iter().map(|b| [b.min.x, b.min.z, b.max.x, b.max.z]));
-        Self { own: Vec::new(), boxes, ways, near, at: None }
+        Self { own: Vec::new(), boxes, ways, near, at: None, hall: None, hall_given: false }
     }
 
     /// Those within `ROOMS_NEAR_M` of `eye` (ship metres), in the ship's order; on a ring `round_m` round, those over the line
