@@ -103,7 +103,8 @@ those of Xiao and others (sources below), measured on cheeks. That survey has no
 from the International Skin Spectra Archive (Lu and others, 2025; since 2026-12-25, our own estimates before): 147 African
 people measured at Leeds, 4 to 10 places on each. We read its figure 2, whose lines are drawn in the skin's own colour. The
 third tone is their average, 40.8 10.3 15.1; the others are how red and yellow those skins are at L* 27, 33 and 46: 7.7 9.0,
-8.5 10.7 and 11.7 18.7. The estimates were within three units of them. Still missing: how many people are as dark or as light
+8.5 10.7 and 11.7 18.7. The estimates were within three units of them. The four are picked 1 : 1 : 3 : 3 from dark to light, so
+that a crowd averages what the 147 do (picked alike they averaged L* 37.7; 2026-12-26). That is a guess at the shape. Still missing: how many people are as dark or as light
 as each (the archive's table says, and we have not downloaded it), and anybody measured in Africa itself, which the archive
 does not have either. May we use the numbers:
 [docs/reference/findings/2026-12-25-measured-skin-tones.md](../reference/findings/2026-12-25-measured-skin-tones.md).

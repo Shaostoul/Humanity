@@ -148,7 +148,7 @@ Each entry has:
 | `clothes` | Each slot's colour when nothing is worn there: `Skin`, `Hair` or `Rgb(r, g, b)`. For `chest` it is the colour of the space suit everybody wears underneath. `Skin` for `feet` is barefoot, toes and all. |
 | `shape` | How varied their bodies are: each slider's range from 0 to 1, for example `"muscle": (0.3, 0.75)`. Each person gets a value inside it that stays theirs. |
 | `height` | The height range, where 1.0 is the body's own height: `Some((0.94, 1.06))`. |
-| `complexions` | By ancestry (a slider of `shape`), a list of skin, hair and eye colours. Each person gets one from the list of the ancestry that counts most in them. Without it, everyone has `skin`, `hair` and `eyes`. |
+| `complexions` | By ancestry (a slider of `shape`), a list of skin, hair and eye colours. Each person gets one from the list of the ancestry that counts most in them; `often: 3` on a row has it picked three times as often as a row without (1). Without it, everyone has `skin`, `hair` and `eyes`. |
 | `dress` | By body, lists of hairstyles, brows, lashes (garment ids from `garments.ron`), the ages of their skin (`"young"`, `"middle"`, `"old"`; an empty list is one plain colour) and outfit pieces per slot (ids from `cosmetics.csv`). Each person gets one from each list that stays theirs. What stands in a list twice is worn twice as often, and `"none"` is nothing there. `hatless` names the hairstyles no hat goes over. |
 
 Beside `wearers` stands `face`: how often people near you blink, how far their eyes wander, how often

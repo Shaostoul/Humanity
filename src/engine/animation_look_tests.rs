@@ -1567,6 +1567,23 @@ fn everyone_has_the_skin_of_their_body_age_and_colour() {
         assert!(look.skin_ages.iter().all(|a| crew.contains(&a.as_str())), "a crew of 60 has every age: {crew:?}");
         assert_eq!(crew[7], of(lib.skin_for(bi, "crew", 7, &DressChoice::default(), light).unwrap()).age, "and each keeps theirs");
         // And not all of one colour: some take the light skins, some the dark.
+        // A list's rows come as often as they say, and the African ones average what the 147 people measured do, L* 40.8
+        // (characters.ron; 2026-12-26: picked alike they came to 37.7).
+        let crew = lib.wearer("crew").unwrap();
+        let all: Vec<_> = (0..4000).map(|s| crew.varied_complexion(s)).collect();
+        for (of, list) in &crew.complexions {
+            let theirs: Vec<_> = all.iter().filter(|c| list.contains(c)).collect();
+            assert!(theirs.len() > 500, "{of}: {} of 4000 people", theirs.len());
+            let light = |c: &[f32; 3]| 0.2126 * c[0] + 0.7152 * c[1] + 0.0722 * c[2];
+            let whole: f32 = list.iter().map(|c| c.often).sum();
+            for (i, row) in list.iter().enumerate() {
+                let (got, says) = (theirs.iter().filter(|c| **c == row).count() as f32 / theirs.len() as f32, row.often / whole);
+                assert!((got - says).abs() < 0.05, "{of}/{i}: {got:.2} of them, the file says {says:.2}");
+            }
+            let mean = list.iter().map(|c| light(&c.skin) * c.often).sum::<f32>() / whole;
+            let l = 116.0 * mean.cbrt() - 16.0;
+            assert!(of != "african" || (l - 40.8).abs() < 0.7, "the African skins average L* {l:.1}");
+        }
         let tones: std::collections::HashSet<[u32; 3]> = (0..60).map(|s| lib.wearer("crew").unwrap().varied_complexion(s).skin.map(f32::to_bits)).collect();
         assert!(tones.len() >= 8, "a crew of 60 has {} skin colours", tones.len());
         let darks = (0..60).filter(|s| of(lib.skin_for(bi, "crew", *s, &DressChoice::default(), lib.wearer("crew").unwrap().varied_complexion(*s).skin).unwrap()).mean.0 < 0.2).count();
