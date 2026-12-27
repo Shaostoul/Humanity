@@ -1174,3 +1174,7 @@ what we will say about it.
   what the Laws page can say for the whole Earth, which no parliament makes laws for: eight things no country may do (the UN
   International Law Commission's list), three treaties nearly every country has joined, with counts and dates, and the Universal
   Declaration of Human Rights, which is no treaty. Names the treaties not read yet, which stay off the page. Not legal advice.
+- [`2026-12-26-real-landmarks-as-3d-models.md`](2026-12-26-real-landmarks-as-3d-models.md),
+  whether the game may contain our own 3D models of the Space Needle, the two Tacoma Narrows bridges and the floating bridges.
+  The bridges: yes, a bridge has no copyright. The Needle: yes with five conditions, in the scene and by name on the map, never
+  in a logo, on goods or as a file to print. Lists the published dimensions with their sources. Not legal advice.
