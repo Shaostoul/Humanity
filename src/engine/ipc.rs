@@ -2499,6 +2499,11 @@ pub(crate) fn poll_showcase_request(state: &mut EngineState) {
         state.big_leaves.pin = crate::engine::big_leaves::Pin::of(&t);
         log::info!("Showcase: big_leaves -> {t}");
     }
+    // {"petal_layers":"simplified"}: how finely their petals are drawn, a level's id; "auto" is Settings.
+    if let Some(t) = grab("petal_layers") {
+        state.big_leaves.petals = (t != "auto").then(|| crate::engine::big_leaves::petal_level(&t));
+        log::info!("Showcase: petal_layers -> {t}");
+    }
     // {"ship_outside":"0.4"}: its armor so far shut, 1 closed over the bow; "off" shows no still ring, armor, painted hull nor lamp,
     // "auto" the armor open.
     if let Some(t) = grab("ship_outside") {

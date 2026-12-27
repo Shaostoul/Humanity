@@ -257,6 +257,8 @@
         (id: "surface_relief", cost: [Shares(["gpu.celestial", "gpu.scene"])]),
         // Leaves and grass in the light (2026-12-25, renderer/leaves.rs): worked out inside the scene's own shading.
         (id: "leaf_light", cost: [Shares(["gpu.scene"])]),
+        // The ship's big petals (2026-12-26, engine/big_leaves.rs): a pass of their own.
+        (id: "petal_layers", cost: [Gpu(["gpu.big_leaves"])]),
         // Light in the air (2026-12-23, renderer/lit_air.rs): the distances, the cells, the sums and
         // laying them over the picture, all measured; nothing while there is nothing in the air.
         (id: "lit_air", cost: [Gpu(["gpu.view_distance", "gpu.lit_air", "gpu.lit_air_sums", "gpu.lit_air_over"]), Memory(["vram.lit_air"])]),

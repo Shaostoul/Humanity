@@ -8,13 +8,13 @@ The why behind each number is in [the master plan](mothership-master-plan.md) (1
 
 ## The three positions of the big leaves
 
-The leaves turn at their feet, 1.8 hours from straight out to cupped. For a jump they are put away. After it they open in one movement: 2.5 hours straight back out of their sleeves, past the disc, the film still folded; then 4.3 hours round to the front, the rose leaves first and the gold ones last, while the film spreads. The way to the docks stays free the whole time.
+The leaves turn at their feet, 1.8 hours from straight out to cupped. For a jump they are put away. After it they open in one movement: 2.5 hours straight back out of their sleeves, past the disc, the film still folded; then 4.3 hours round to the front, the small leaves first and the large ones last, while the film spreads. The way to the docks stays free the whole time.
 
 |  | Back, toward the star | Straight out | Cupped |
 |---|---|---|---|
 | When | to show the whole ship | arrival and docking | every day |
 | Across | 28.3 km | 32.5 km | 31.4 km |
-| The end of a gold leaf stands | 7.8 km behind its foot | 2.9 km behind its foot | 4.8 km ahead of its foot |
+| The end of a large leaf stands | 7.8 km behind its foot | 2.9 km behind its foot | 4.8 km ahead of its foot |
 | Hides from the side | 0% of the rings | 0% of the rings | 73% of the rings |
 | Homes' craft | fly straight out | fly straight out | stop inside the cup and leave by its mouth, or between two leaves; the last 5 of 72 rows of doors stay shut |
 | Power near a star like the Sun | 12 GW | 17 GW | 18 GW, almost as much as all 68 reactors |
@@ -23,13 +23,13 @@ The leaves turn at their feet, 1.8 hours from straight out to cupped. For a jump
 
 Three crowns on the still ring before the disc. They hide what goes on at the ship. They stop no shot.
 
-|  | Gold | Violet | Rose |
+|  | Large | Medium | Small |
 |---|---|---|---|
 | Leaves | 13 | 13 | 13 |
 | Each is long | 14.3 km | 11.0 km | 8.3 km |
 | Wide, at the widest | 3,020 m | 2,450 m | 1,820 m |
 | Its end sways once in | 14 minutes | 8 minutes | 4 minutes |
-| Glows on the dark side | blue | lime | turquoise |
+| Colors, inside to outside | violet to sapphire | emerald to teal | topaz to ruby |
 
 ## What a leaf is made of
 
@@ -76,15 +76,14 @@ A smaller pair of rings stands inside the larger one. No other sizes, and none b
 
 ## The dark side
 
-The side away from the star wears the inverse of the colors that the star side shows.
+The armor glows in the inverse of its color by day; the big leaves glow along their gold, their lights and their numbers.
 
 |  |  |
 |---|---|
 | Glows | along edges, ribs and veins, in slow waves outward, one in 16 seconds. Never flashing |
 | Takes | 20 MW in the Earth's shadow; 6 GW by day, a third of what the leaves' cells make, for sunlit glass is so bright that a weak glow would look black against it |
 | Stripes | amber and black on edges that move, white and black on what stands still |
-| Numbers | on every leaf and petal, up to 620 m tall; on the hull each block's, at both ends of a drum |
-| Hull (an idea) | panels in white and steel blue that send the ship's heat into space, its name along each drum four times in letters 280 m tall, and seams of gold, as on a mended bowl |
+| Numbers | on every leaf and petal, up to 620 m tall |
 
 ## Lamps
 

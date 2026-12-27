@@ -24,9 +24,21 @@ pub(crate) struct State {
     /// What a rig wants of them.
     pub pin: Pin,
     pub outside: Outside,
+    /// How finely their petals are drawn, a level of `PETAL_LEVELS`; None as Settings has it.
+    pub petals: Option<u8>,
     /// What the pieces of the ship's outside were made for the last time.
     // reuse: site: with reuse off they are made again every frame
     made: Option<ship_outside_fill::MadeFor>,
+}
+
+/// How finely the petals are drawn (Settings > Graphics, `petal_layers`): each level draws the layers of the one before it and more
+/// (leaf_wing.wgsl says which).
+pub(crate) const PETAL_LEVELS: [&str; 3] = ["simplified", "detailed", "full"];
+pub(crate) const PETAL_LEVEL: &str = "full";
+
+/// A level's number, the finest for a name that is none.
+pub(crate) fn petal_level(id: &str) -> u8 {
+    PETAL_LEVELS.iter().position(|l| *l == id).unwrap_or(PETAL_LEVELS.len() - 1) as u8
 }
 
 /// What a rig wants of the ship's outside but its leaves.
@@ -123,13 +135,14 @@ pub(crate) fn before_shadows(state: &mut EngineState, shut_in: bool) {
     let crowns = flower.opened(open, to);
     let hidden = shut_in || state.big_leaves.pin == Pin::Off;
     let lit = crate::engine::frame_lock::sun_occlusion_factor(state);
+    let layers = state.big_leaves.petals.unwrap_or_else(|| petal_level(&state.gui_state.prefs.settings.petal_layers));
     let clock_s = if state.gui_state.prefs.settings.reduce_motion { 0.0 } else { crate::engine::eye_plate::ring_seconds(state) };
     // How many metres half a pixel is for each metre of distance.
     let half_pixel = 0.5 / crate::engine::zone_view::px_per_rad(state).max(1.0);
     if let Some(gpu) = state.gpu.as_mut() {
         match stands {
             Some((ring_x, to_render)) if !hidden => {
-                fill(&mut gpu.renderer.big_leaves, &state.camera, half_pixel, &Stand { parts: &parts, ring_x, to_render, crowns: &crowns, lit, clock_s, layers: 2 })
+                fill(&mut gpu.renderer.big_leaves, &state.camera, half_pixel, &Stand { parts: &parts, ring_x, to_render, crowns: &crowns, lit, clock_s, layers })
             }
             _ => gpu.renderer.big_leaves.none(),
         }

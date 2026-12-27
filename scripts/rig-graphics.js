@@ -299,6 +299,7 @@ const KNOWN_VISUAL = new Set([
   "single_hairs",
   "surface_relief",
   "leaf_light",
+  "petal_layers",
   "clear_water",
   "clear_vessels",
   "depth_of_field",

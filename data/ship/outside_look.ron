@@ -13,17 +13,17 @@
     // far along the blade its window stands, 0 to 1, and the window's radius as a share of the leaf's width.
     leaves: [
         (
-            id: "gold", glows: (1.00, 0.50, 0.09),
+            id: "large", glows: (1.00, 0.50, 0.09),
             colors: ((0.03, 0.20, 0.98), (0.27, 0.13, 0.98), (0.46, 0.07, 0.98)), lights: (0.01, 0.52, 0.55),
             number: (at: 0.655, window: 0.278),
         ),
         (
-            id: "violet", glows: (1.00, 0.50, 0.09),
+            id: "medium", glows: (1.00, 0.50, 0.09),
             colors: ((0.02, 0.62, 0.19), (0.01, 0.52, 0.55), (0.03, 0.20, 0.98)), lights: (0.25, 0.80, 0.05),
             number: (at: 0.60, window: 0.317),
         ),
         (
-            id: "rose", glows: (1.00, 0.50, 0.09),
+            id: "small", glows: (1.00, 0.50, 0.09),
             colors: ((1.00, 0.50, 0.04), (0.99, 0.28, 0.10), (0.98, 0.05, 0.16)), lights: (1.00, 0.75, 0.10),
             number: (at: 0.45, window: 0.366),
         ),
@@ -35,7 +35,7 @@
     // How much of that goes straight on, as through a church window, and lays the leaf's colors on what is behind it, 0 to 1. The
     // rest goes to all sides.
     straight_on: 0.5,
-    // How much of the light behind a leaf keeps the star's own color, 0 to 1: at 0 a violet leaf behind a gold one is nearly black.
+    // How much of the light behind a leaf keeps the star's own color, 0 to 1: at 0 a green leaf behind a violet one is nearly black.
     keeps_white: 0.35,
 
     // THE WING, the same drawing for all of them, in metres, so that every leaf is laid of pieces of the same size. Panes of clear color

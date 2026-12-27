@@ -679,6 +679,25 @@ fn draw_leaf_light(ui: &mut egui::Ui, theme: &Theme, state: &mut GuiState, hint:
     graphics_hint(ui, theme, hint, "leaf_light");
 }
 
+/// The ship's big petals (2026-12-26, engine/big_leaves.rs, assets/shaders/leaf_wing.wgsl): how many of their layers are drawn.
+fn draw_petal_layers(ui: &mut egui::Ui, theme: &Theme, state: &mut GuiState, hint: crate::gui::HintDisplay) {
+    use crate::gui::widgets::Hint;
+    ui.label(RichText::new(t("graphics.petal_layers")).color(theme.text_secondary()).strong());
+    crate::gui::widgets::fitted_grid("petal_layers_levels", 2, ui).show(ui, |ui| {
+        for level in crate::engine::big_leaves::PETAL_LEVELS {
+            let sel = state.prefs.settings.petal_layers == level;
+            let name = t_dyn(&format!("graphics.petal_layers_choice.{level}"));
+            if ui.selectable_label(sel, RichText::new(name).size(theme.font_size_small)).hint("graphics.petal_layers_level_hint").clicked() && !sel {
+                state.prefs.settings.petal_layers = level.to_string();
+                state.prefs.settings_dirty = true;
+            }
+            muted(ui, theme, t_dyn(&format!("graphics.petal_layers_level.{level}")));
+            ui.end_row();
+        }
+    });
+    graphics_hint(ui, theme, hint, "petal_layers");
+}
+
 /// Water surface (2026-12-23, renderer/clear_water.rs, docs/design/water-rendering.md section 2.7): whether the sea
 /// near the eye bends and mirrors what is there.
 fn draw_clear_water(ui: &mut egui::Ui, theme: &Theme, state: &mut GuiState, hint: crate::gui::HintDisplay) {
@@ -1232,6 +1251,7 @@ fn draw_page(ui: &mut egui::Ui, theme: &Theme, state: &mut GuiState, hint: crate
         draw_near_shade(ui, theme, state, hint);
         draw_surface_relief(ui, theme, state, hint);
         draw_leaf_light(ui, theme, state, hint);
+        draw_petal_layers(ui, theme, state, hint);
         draw_clear_water(ui, theme, state, hint);
         // Real waves (2026-12-23, engine/sea.rs): live; what is drawn and what holds a swimmer change together.
         if widgets::toggle(ui, theme, t("graphics.real_waves"), &mut state.prefs.settings.real_waves) {
