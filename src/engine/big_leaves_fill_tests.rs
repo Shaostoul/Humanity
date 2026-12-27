@@ -58,6 +58,11 @@ fn big_leaves_are_drawn_when_seen_and_finer_when_near() {
     let far = seen_from(Vec3::new(0.0, 0.0, 150_000.0), 1.0);
     assert_eq!(far.drawn().0, 39, "all of them");
     assert!(far.levels[2].len() == 39 && far.keels.is_empty(), "as coarse as can be, without keels");
+    // Leaf by leaf: the sine of where it stands, the cosine, its crown. The eye looks along -z, so of a crown the largest sine is nearest.
+    for crown in 0..3 {
+        let sines: Vec<f32> = far.leaves[0..39].iter().filter(|l| l[2] == crown as f32).map(|l| l[0]).collect();
+        assert!(sines.len() == 13 && sines.windows(2).all(|w| w[0] >= w[1] - 1.0e-4), "the nearest first: {sines:?}");
+    }
     let behind = seen_from(Vec3::new(0.0, 0.0, -150_000.0), 1.0);
     assert_eq!((behind.drawn(), behind.all), ((0, 0), 0..39), "behind the eye, and yet all of them throw their shade");
     let near = seen_from(Vec3::new(0.0, 0.0, 17_000.0), 1.0);

@@ -110,7 +110,7 @@ pub(crate) fn fill(b: &mut BigLeaves, camera: &Camera, half_pixel: f64, s: &Stan
     let view = camera.view_projection_matrix().transpose();
     let planes = [view.w_axis + view.x_axis, view.w_axis - view.x_axis, view.w_axis + view.y_axis, view.w_axis - view.y_axis, view.w_axis];
     let eye = camera.position.as_dvec3();
-    let mut found: Vec<(usize, bool, Leaf)> = Vec::new();
+    let mut found: Vec<(usize, bool, Leaf, f64)> = Vec::new();
     let mut every = Vec::new();
     for (crown, rows) in lines.iter().enumerate() {
         let (first, mid, end) = (rows[0].on, rows[PIECES / 2], rows[PIECES].on);
@@ -125,11 +125,14 @@ pub(crate) fn fill(b: &mut BigLeaves, camera: &Camera, half_pixel: f64, s: &Stan
             if planes.iter().any(|p| p.dot(middle.as_vec3().extend(1.0)) < -(ball as f32) * p.truncate().length()) {
                 continue;
             }
-            let far = (eye.distance(middle) - ball).max(1.0);
+            let off = eye.distance(middle);
+            let far = (off - ball).max(1.0);
             let level = LEVELS.iter().rposition(|(_, off)| *off <= far * half_pixel).unwrap_or(0);
-            found.push((level, far < KEEL_TO_M, place(LEVELS[level].0)));
+            found.push((level, far < KEEL_TO_M, place(LEVELS[level].0), off));
         }
     }
+    // The nearest first: of a leaf behind another the graphics card then works out no light.
+    found.sort_by(|a, b| a.3.total_cmp(&b.3));
     for level in 0..LEVELS.len() {
         let first = b.leaves.len() as u32;
         b.leaves.extend(found.iter().filter(|f| f.0 == level).map(|f| f.2));
