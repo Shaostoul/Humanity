@@ -6,7 +6,7 @@
 > `grep -i <word> docs/ai/code-map.md` before searching the source. Features (what a person can do)
 > are in `docs/FEATURES.md`; pages in `docs/PAGES.md`.
 
-2791 Rust files (1,217,162 lines) under `src/` and `crates/*/src/`; 259 JavaScript files (151,636 lines) under `web/`.
+2791 Rust files (1,217,164 lines) under `src/` and `crates/*/src/`; 259 JavaScript files (151,636 lines) under `web/`.
 
 ## Folders
 
@@ -2476,7 +2476,7 @@
 - `cloud_resolve.rs` (326): Cloud temporal RESOLVE pass (12e, the march/resolve split). Main items: CloudResolveFrame, CloudResolveMotion, CloudResolvePass, drops_history.
 - `cloud_shade.rs` (144): The clouds' shade on everything under them (2026-12-22, renderer-roadmap.md 0a, O1): a map of the land round the camera that says how much of the Sun the clouds stop there, how much of the sky they... Main items: rows, target, MAP.
 - `cloud_temporal.rs` (1116): What the clouds keep from one picture to the next: the screen's own buffers (`CloudScreen`: a quarter-size march, and what `cloud_resolve` gathers of it at half size) and the clouds' own shadows (`... Main items: CloudScreen, CloudLightFrame, CloudLightPlan, CloudLightState, CloudLightCache, cloud_lc_z0_m, cloud_lc_frame, cloud_lc_lattice_point (+16 more).
-- `clouds.rs` (2395): Procedural cloud layer: the Rust mirror of the WGSL math (increment 1). Main items: CloudRegime, cloud_sky_hue, air_rows, cloud_place_ang, cloud_seed, quality_param, advance_cloud_advect, cloud_rot_y (+92 more).
+- `clouds.rs` (2397): Procedural cloud layer: the Rust mirror of the WGSL math (increment 1). Main items: CloudRegime, cloud_sky_hue, air_rows, cloud_place_ang, cloud_seed, quality_param, advance_cloud_advect, cloud_rot_y (+92 more).
 - `copies.rs` (247): ONE MESH DRAWN MANY TIMES (2026-12-22, the ship generator's rung 3c, docs/design/ship-generator.md section 9): the homes that stand on the ship's far plots, a few thousand of a handful of designs. Main items: CopyInstance, CopyDraw, Copies.
 - `deferred_build.rs` (211): A thing the renderer builds on a background thread and installs when it is ready (startup speed, 2026-10-18). Main items: Deferred, Polled.
 - `edges_only.rs` (175): EDGES ONLY (2026-12-23, rung 1c of docs/design/renderer-roadmap.md, section 3.5): the simpler anti-aliasing. Main items: EdgesOnly, MODE.

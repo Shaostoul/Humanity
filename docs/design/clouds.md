@@ -71,7 +71,8 @@ the machinery below exists to get a converged, stable picture without paying for
   thin cloud, broken in low cloud. Between 100 and 30 km the march takes over by degrees (until the evening
   of 2026-12-26 170 and 50: clumps of round white balls stood among the cover from 60 to 150 km up). Every
   quality uses it, and so do Low and planets smaller than 160 px at any distance. The clouds' shadows
-  on far ground read the same cover, moved aside by the slant of the Sun.
+  on far ground read the same cover, moved aside by the slant of the Sun; the near clouds' own map of shade gives way to it as the
+  march does (until the evening of 2026-12-26 it did not, and from 110 km up small black shadows lay on the sea with no cloud above).
 - **Seven families, blended.** A low-frequency type field picks the family at each place. Seven
   overlapping weights (cirrus, altocumulus, cumulus, cumulonimbus, stratus, nimbostratus,
   stratocumulus; `clouds::cloud_regime_weights`, `clouds.rs:570`) blend per-family tables
