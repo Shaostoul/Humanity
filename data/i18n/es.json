@@ -25559,7 +25559,7 @@
     "away_hint": "Apareces como ausente. Presiona otra vez Ausente o Ya vuelvo para regresar.",
     "bitrate": "Tasa de bits",
     "bitrate_hint": "El promedio de ancho de banda de salida desde que empezaste a transmitir. Cada persona que mira cuesta otro tanto, así que 25 personas a 2000 kbps son 50 Mbps de salida del servidor.",
-    "brb": "Ya vuelvo",
+    "brb": "Vuelvo",
     "brb_hint": "Ya vuelvo avisa que regresas enseguida. Te marca como ausente y en pausa, y deja la escena actual en Programa. Quienes miran siguen viendo esta ventana. Presiona otra vez para volver.",
     "cannot_capture": "Este sistema gráfico no puede capturar la ventana, así que no hay nada que transmitir.",
     "channel": "Canal",
