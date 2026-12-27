@@ -369,7 +369,7 @@ pub(crate) fn tick(
         let step_rad = 4_000.0 / def.radius;
         let east = DVec3::Y.cross(cam_dir).normalize_or_zero();
         let north = cam_dir.cross(east);
-        let mut best: Option<(f64, PatchId, String)> = None;
+        let mut best: Option<(f64, PatchId, &'static str)> = None;
         for i in -4..=4 {
             for j in -4..=4 {
                 let d = (cam_dir + east * (i as f64 * step_rad) + north * (j as f64 * step_rad)).normalize();
