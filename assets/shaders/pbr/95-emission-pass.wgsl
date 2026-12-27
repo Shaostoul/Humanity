@@ -147,7 +147,7 @@ fn fs_emission_pass(in: CloudScreenVsOut) -> @location(0) vec4<f32> {
         discard; // no aurora on this ray: the target is left exactly as it was
     }
     // A SHOULDER, NOT A CLIP (operator, 2026-09-24: "the harsh edges for the
-    // different shades of green/orange look weird"). 1 - exp(-x) is linear for
+    // different shades of green/orange look weird"). `aurora_shown` is linear for
     // faint light and rolls a bright fold off smoothly toward white-green
     // instead of clipping one channel while the others keep rising.
     // NOT DITHERED HERE any more (HDR scene target, increment 4, 2026-09-27):
@@ -157,7 +157,7 @@ fn fs_emission_pass(in: CloudScreenVsOut) -> @location(0) vec4<f32> {
     // the aurora's share of it. The strengths in data/ were chosen by how the
     // shoulder shows them, so the shown value goes back through the tone
     // curve, and that is how a dark-adapted eye sees it. In nits it fades beside a Moon, a lamp or a day.
-    let au = light_out(tone_curve_inverse(vec3<f32>(1.0) - exp(-au_raw)) * emission_u.layer.z);
+    let au = light_out(tone_curve_inverse(aurora_shown(au_raw)) * emission_u.layer.z);
     // ADDITIVE (the pipeline blends One/One on colour and leaves alpha alone).
     return vec4<f32>(au, 0.0);
 }

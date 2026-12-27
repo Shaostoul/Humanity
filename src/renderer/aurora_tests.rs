@@ -98,8 +98,10 @@ fn a_few_looks_see_what_many_do() {
     let quick = shader();
     let mut slow = quick.clone();
     for (was, is) in [
-        ("const AURORA_LOOKS: i32 = 192;", "const AURORA_LOOKS: i32 = 1300;"),
-        ("clamp(off * l.apart * 0.3, max(1.7, px), 45.0)", "clamp(off * l.apart * 0.1, 0.3, 20.0)"),
+        ("const AURORA_LOOKS: i32 = 288;", "const AURORA_LOOKS: i32 = 3000;"),
+        ("const AURORA_STEP_KM: f32 = 3.3;", "const AURORA_STEP_KM: f32 = 0.6;"),
+        ("const AURORA_STEP_GROWS: f32 = 0.0045;", "const AURORA_STEP_GROWS: f32 = 0.0008;"),
+        ("const AURORA_STEP_MOST_KM: f32 = 14.0;", "const AURORA_STEP_MOST_KM: f32 = 3.0;"),
     ] {
         assert_eq!(slow.matches(was).count(), 1, "the shader no longer has {was}");
         slow = slow.replace(was, is);
@@ -196,6 +198,74 @@ fn a_curtain_has_no_teeth() {
     }
     assert!(all / 232.0 > 0.1, "there is no curtain to look at");
     assert!(grain < 0.025 * all, "{:.1} % grain", 100.0 * grain / all);
+}
+
+/// NO WEAVE IN A LONG CURTAIN: from 200 km up, where a line of sight runs along one for a thousand km, two pixels side by side show nearly the same.
+/// The place is one that had fine teeth in the game (2026-12-27), 24 by 12 pixels at the size it was drawn there.
+#[test]
+fn a_long_curtain_has_no_weave() {
+    let module = Evaluator::parse(&shader()).expect("it parses");
+    let sky = Sky(Evaluator::new(&module));
+    let away = 37.0_f64.to_radians();
+    let (up, north, east) = (P::new(-away.sin(), 0.0, away.cos()), P::new(away.cos(), 0.0, away.sin()), P::new(0.0, -1.0, 0.0));
+    let (down, wide, lines) = (4.0_f64.to_radians(), 0.65, 1387.0);
+    let (ahead, over) = (north * down.cos() - up * down.sin(), up * down.cos() + north * down.sin());
+    let light: Vec<Vec<f32>> = (0..12)
+        .map(|y| {
+            (0..24)
+                .map(|x| {
+                    let (x, y) = ((215.5 + f64::from(x) - 1232.0) / lines, (800.5 + f64::from(y) - 693.5) / lines);
+                    sky.light(up * (EARTH + 200.0), (ahead * wide + east * x - over * y).normalize(), (1.0 / (wide * lines)) as f32, [0.5, 1.05, 0.8, 23_880.0])[1]
+                })
+                .collect()
+        })
+        .collect();
+    let (mut grain, mut all) = (0.0, 0.0);
+    for y in 1..11 {
+        for x in 1..23 {
+            let mut round = [light[y][x - 1], light[y][x + 1], light[y - 1][x], light[y + 1][x]];
+            round.sort_by(f32::total_cmp);
+            grain += (light[y][x] - 0.5 * (round[1] + round[2])).abs();
+            all += light[y][x];
+        }
+    }
+    assert!(all / 220.0 > 0.1, "there is no curtain to look at");
+    assert!(grain < 0.01 * all, "{:.1} % grain", 100.0 * grain / all);
+}
+
+/// BRIGHT AND STILL GREEN: the light of a fold right beside the eye is shown in its own color, never past white, and more light never as less.
+#[test]
+fn a_bright_curtain_keeps_its_color() {
+    let module = Evaluator::parse(&shader()).expect("it parses");
+    let eye = Evaluator::new(&module);
+    let mut before = [0.0f32; 3];
+    for k in 1..60 {
+        let light = [0.4 * 0.2 * k as f32, 0.2 * k as f32, 0.5 * 0.2 * k as f32];
+        let shown = eye.call("aurora_shown", vec![Value::vec(&light)]).expect("it runs").floats().unwrap();
+        for c in 0..3 {
+            assert!(shown[c] <= 1.0 && shown[c] >= before[c] - 1.0e-4, "{light:?} is shown as {shown:?}, after {before:?}");
+        }
+        assert!(shown[0] < 0.62 * shown[1], "{light:?} is shown as {shown:?}: it is nearly white");
+        before = [shown[0], shown[1], shown[2]];
+    }
+    assert!(before[1] > 0.95);
+}
+
+/// SEEN FROM THE SHIP: beside the sunlit half of the planet the show's ring is there, and the real one is not. Low over the ground both are as bright as
+/// their own light is.
+#[test]
+fn from_the_ship_the_ring_is_seen_beside_the_day() {
+    let all = RegionKinds::from_ron(humanity_core::embedded_data::REGION_KINDS_RON).expect("the file reads").aurora;
+    let (show, real) = (Aurora { uses: Uses::Show, ..all }.at(0.0), Aurora { uses: Uses::Real, ..all }.at(0.0));
+    // What its own light comes to at an exposure for the day.
+    let by_light = 1.0e-6;
+    assert!(show.brightness(by_light, 42_164.0 - 6371.0) > 0.4, "{}", show.brightness(by_light, 35_800.0));
+    assert_eq!(real.brightness(by_light, 35_800.0), by_light);
+    for km in [0.0, 100.0, 255.0, 1000.0] {
+        assert_eq!(show.brightness(by_light, km), by_light, "{km} km up");
+    }
+    // At night, close by, it is brighter than that by its own light.
+    assert_eq!(show.brightness(3.0, 35_800.0), 3.0);
 }
 
 /// AS BRIGHT FROM AFAR: once its curtains are finer than the pixels, the ring sends on average what they sent one by one.
@@ -480,7 +550,7 @@ fn look(@builtin(global_invocation_id) at: vec3<u32>) {
         sky = vec3<f32>(0.5, 0.7, 1.0) * 4.0e-9;
     }
     let raw = aurora_emission(ro, rd, 0.0, t1, rp, 1.0 / (s.more.x * 450.0), s.how, s.ring, s.rich, s.more.y);
-    let light = tone_curve_inverse(vec3<f32>(1.0) - exp(-raw)) * s.more.z + sky;
+    let light = tone_curve_inverse(aurora_shown(raw)) * s.more.z + sky;
     seen[at.y * 1600u + at.x] = vec4<f32>(light, 1.0);
 }
 "].concat();
