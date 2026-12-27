@@ -47,7 +47,6 @@ pub(crate) fn hold_fault(on: bool) {
 static FIRST: AtomicU8 = AtomicU8::new(PLAYED);
 static CUT_OUTS_TOO: AtomicBool = AtomicBool::new(false);
 pub(crate) const NONE_FIRST: u8 = 0;
-#[cfg(feature = "native")]
 pub(crate) const ALL_FIRST: u8 = 1;
 pub(crate) const LARGE_FIRST: u8 = 2;
 /// Nobody's depth first, but the solid pipeline for what is solid.

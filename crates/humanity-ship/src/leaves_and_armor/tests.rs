@@ -30,10 +30,10 @@ const STERN: f64 = 5460.0;
 fn a_leaf_stands_where_the_sums_have_it_in_every_position() {
     let f = shipped().flower;
     let turn = |id: &str| f.turn_deg(f.position(id).unwrap());
-    near("the end of a gold leaf, cupped", f.point(0, 0, f.crowns[0].long_m, 0.0, turn("cup")), [694.410 - STERN, 15605.264, 1881.672]);
-    near("a gold leaf's edge, cupped", f.point(0, 2, 5000.0, 0.7, turn("cup")), [4602.898 - STERN, 2588.213, 7059.946]);
-    near("a violet leaf's edge, straight out", f.point(1, 5, 3000.0, -0.9, turn("out")), [6269.045 - STERN, -4529.155, 3164.653]);
-    near("a rose leaf's edge, back", f.point(2, 12, 6000.0, 1.0, turn("back")), [7570.011 - STERN, 8073.904, 364.253]);
+    near("the end of a large leaf, cupped", f.point(0, 0, f.crowns[0].long_m, 0.0, turn("cup")), [694.410 - STERN, 15605.264, 1881.672]);
+    near("a large leaf's edge, cupped", f.point(0, 2, 5000.0, 0.7, turn("cup")), [4602.898 - STERN, 2588.213, 7059.946]);
+    near("a medium leaf's edge, straight out", f.point(1, 5, 3000.0, -0.9, turn("out")), [6269.045 - STERN, -4529.155, 3164.653]);
+    near("a small leaf's edge, back", f.point(2, 12, 6000.0, 1.0, turn("back")), [7570.011 - STERN, 8073.904, 364.253]);
     for (crown, wide) in [(0, [44.0, 2057.469, 2843.891, 3019.610]), (1, [44.0, 2028.815, 2451.141, 2203.436]), (2, [44.0, 1726.308, 1696.605, 915.107])] {
         for (along, want) in [1000.0, 3000.0, 5000.0, 7000.0].into_iter().zip(wide) {
             assert!((f.wide_m(crown, along) - want).abs() < 0.05, "crown {crown} at {along}: {} for {want}", f.wide_m(crown, along));
@@ -76,8 +76,8 @@ fn the_leaves_open_as_the_sums_have_it() {
         let (x, r, side) = f.row(crown, from_foot, &f.opened(open, cup)[crown]).place(across);
         round(x, r, side, f.theta(crown, leaf))
     };
-    near("a violet leaf's edge on its way", at(0.8, 1, 3, 4000.0, 0.8), [5366.209 - STERN, -1939.950, 6309.056]);
-    near("a gold leaf's edge, half unfolded", at(0.8, 0, 2, 5000.0, -0.6), [8146.061 - STERN, 3467.520, 5815.100]);
+    near("a medium leaf's edge on its way", at(0.8, 1, 3, 4000.0, 0.8), [5366.209 - STERN, -1939.950, 6309.056]);
+    near("a large leaf's edge, half unfolded", at(0.8, 0, 2, 5000.0, -0.6), [8146.061 - STERN, 3467.520, 5815.100]);
     // Folded film, straight back beside the others, and the leaf's own end is the first of it to come out.
     near("a gold keel's side, half out", at(0.2, 0, 6, 3000.0, -1.0), [8465.469 - STERN, -2790.063, 377.395]);
     let end = f.opened(0.2, cup)[0].out_m;
@@ -185,7 +185,7 @@ fn the_lamps_are_as_many_as_the_sums_have() {
     assert_eq!(n(&|l| (l.at.y.hypot(l.at.z) - 153.0).abs() < 0.01), 440);
     // What moves is amber, and nothing that stands still is.
     assert!(lamps.iter().all(|l| (l.kind == LampKind::Amber) == (l.hangs != Hangs::Still)));
-    near("the lamp on the first gold leaf's end", lamps.iter().find(|l| l.hangs == Hangs::Leaf(0, 0) && l.cd == 200.0).unwrap().at, [694.410, 15605.264, 1881.674]);
+    near("the lamp on the first large leaf's end", lamps.iter().find(|l| l.hangs == Hangs::Leaf(0, 0) && l.cd == 200.0).unwrap().at, [694.410, 15605.264, 1881.674]);
 }
 
 /// A slip in one of the files, or none there at all, leaves the shipped one in its place and says so; the others stay as they are.

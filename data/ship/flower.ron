@@ -22,9 +22,9 @@
     // THE CROWNS. A leaf is an arc. `leans_deg`: how far it leans at its foot and at its end when it is all the way back,
     // measured from straight out toward the stern. `long_m`: along the arc. `wide_m`: at its widest.
     crowns: [
-        (id: "gold", leans_deg: (54.0, 14.0), long_m: 14280.37, wide_m: 3023.12),
-        (id: "violet", leans_deg: (46.0, 9.0), long_m: 11013.236, wide_m: 2452.72),
-        (id: "rose", leans_deg: (38.0, 4.0), long_m: 8261.384, wide_m: 1821.6),
+        (id: "large", leans_deg: (54.0, 14.0), long_m: 14280.37, wide_m: 3023.12),
+        (id: "medium", leans_deg: (46.0, 9.0), long_m: 11013.236, wide_m: 2452.72),
+        (id: "small", leans_deg: (38.0, 4.0), long_m: 8261.384, wide_m: 1821.6),
     ],
 
     // THE OUTLINE, the same for all: a stem as far out as `blade_from_m`, then the blade. How fast it widens and how fast
