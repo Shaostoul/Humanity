@@ -1798,12 +1798,13 @@ impl Residency {
 
 // ── GPU records (the WGSL structs in 85-room-gi.wgsl and the update shader) ──
 
-/// `GiHeader`, 64 bytes, at the start of the room table.
+/// `GiHeader`, 112 bytes, at the start of the room table.
 #[repr(C)]
 #[derive(Clone, Copy, Debug, Default, bytemuck::Pod, bytemuck::Zeroable)]
 pub struct GiHeaderGpu {
-    /// xyz = min corner of every room (render space), w = 1 when room GI is
-    /// on (the dev switch writes 0 and every fragment keeps the old floor).
+    /// xyz = min corner of every room (in the rooms' own axes), w = 1 when room GI is
+    /// on (the dev switch writes 0 and every fragment keeps the old floor), 2 when
+    /// they are also a hall's that stands on a planet, under its sky.
     pub gmin: [f32; 4],
     /// xyz = max corner of every room, w = the room grid's squares a side (`RoomGrid::side`).
     pub gmax: [f32; 4],
@@ -1813,6 +1814,8 @@ pub struct GiHeaderGpu {
     /// x = atlas width, y = atlas height (its last row is the ambient row),
     /// z = first texel row of the depth region.
     pub atlas: [u32; 4],
+    /// The rows that take a point of the picture to the rooms' own axes (room_stands.rs `Stands::rows`).
+    pub to_rooms: [[f32; 4]; 3],
 }
 
 /// `GiRoom`, 160 bytes, one per room after the header.
@@ -3288,7 +3291,7 @@ mod tests {
     /// against the shader text in `room_probes_gpu`'s tests.
     #[test]
     fn gpu_record_sizes() {
-        assert_eq!(HEADER_BYTES, 64);
+        assert_eq!(HEADER_BYTES, 112);
         assert_eq!(ROOM_BYTES, 160);
         // 224 since 2026-12-23: what is outside a window, above and below, and what stands in the rooms.
         assert_eq!(std::mem::size_of::<GiParamsGpu>(), 224);

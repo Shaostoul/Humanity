@@ -31,6 +31,7 @@ use glam::{DVec3, Vec3};
 use crate::engine::neighbour_rooms::{self, Entered};
 use crate::engine::state::EngineState;
 use crate::renderer::room_openings::{Beyond, RoomOpening};
+use crate::renderer::room_stands::Stands;
 use crate::renderer::RenderObject;
 use crate::renderer::room_probes::{
     merge_slabs, OccluderSlab, RoomBox, FACE_FLOOR, FACE_LID, FACE_NEG_X, FACE_NEG_Z, FACE_POS_X, FACE_POS_Z,
@@ -123,6 +124,35 @@ pub(crate) struct ShipRooms {
     near: Near,
     /// Where the eye was when the rooms were last chosen. None: not since they changed.
     at: Option<Vec3>,
+    /// The hall on a planet you are at (`stand_in`), and whether the room light has its rooms already.
+    hall: Option<Hall>,
+    hall_given: bool,
+}
+
+/// A HALL THAT STANDS ON A PLANET (2026-12-27), its rooms and their windows and doorways in the hall's own metres, up along +y, and
+/// where that is in the picture this frame. While there is one it alone has room light: the ship is out of sight from there.
+#[allow(dead_code)]
+pub(crate) struct Hall {
+    pub rooms: Vec<RoomBox>,
+    pub openings: Vec<RoomOpening>,
+    pub stands: Stands,
+}
+
+/// You are at `hall`, or at none any more. To be said on every frame, since the picture's zero goes with the eye; the rooms are only
+/// handed on when they are others.
+// Its caller is the town halls' (engine/town_halls.rs `rooms_near`, on claude/earth-town-halls until the two are joined).
+#[allow(dead_code)]
+pub(crate) fn stand_in(state: &mut EngineState, hall: Option<Hall>) {
+    let rooms = &mut state.ship_rooms;
+    let same = match (&rooms.hall, &hall) {
+        (Some(was), Some(now)) => was.rooms == now.rooms && was.openings == now.openings,
+        (None, None) => return,
+        _ => false,
+    };
+    // The ship's are chosen again once the hall is left.
+    rooms.at = rooms.at.filter(|_| same);
+    rooms.hall_given &= same;
+    rooms.hall = hall;
 }
 
 impl ShipRooms {
@@ -165,6 +195,16 @@ impl ShipRooms {
 
 /// Give the room light the ship's rooms near the eye, when they changed or the eye has gone `ROOMS_AGAIN_M` since.
 fn give_rooms(state: &mut EngineState) {
+    // reuse: site: a hall's rooms are handed on once; with the switch off on every frame.
+    if let Some(hall) = &state.ship_rooms.hall {
+        if !(state.ship_rooms.hall_given && humanity_core::reuse::enabled()) {
+            let (rooms, openings) = (hall.rooms.clone(), hall.openings.clone());
+            state.ship_rooms.hall_given = true;
+            gpu!(state).renderer.set_room_gi_rooms(rooms);
+            gpu!(state).renderer.set_room_gi_openings(openings);
+        }
+        return;
+    }
     let eye = state.home_frame().to_home(state.camera.effective_position());
     // reuse: site: the rooms chosen from here; with the switch off they are chosen again every frame.
     let still = |at: Vec3| (at - eye).length_squared() < ROOMS_AGAIN_M * ROOMS_AGAIN_M;
@@ -388,8 +428,10 @@ pub(crate) fn before_scene(state: &mut EngineState, drawn: &[RenderObject]) {
     }
     let eye = state.camera.effective_position();
     let home = state.home_frame();
-    gpu!(state).renderer.gather_room_things(drawn, eye, home.off);
-    gpu!(state).renderer.update_room_gi(&|p| home.laid(p) - p + home.off, eye, sky_up);
+    let hall = state.ship_rooms.hall.as_ref().map(|h| h.stands);
+    gpu!(state).renderer.gather_room_things(drawn, hall, eye, home.off);
+    let shift = |p| if hall.is_some() { Vec3::ZERO } else { home.laid(p) - p + home.off };
+    gpu!(state).renderer.update_room_gi(&shift, hall, eye, sky_up);
 }
 
 fn luma(c: [f32; 3]) -> f32 {
