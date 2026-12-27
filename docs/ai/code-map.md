@@ -6,7 +6,7 @@
 > `grep -i <word> docs/ai/code-map.md` before searching the source. Features (what a person can do)
 > are in `docs/FEATURES.md`; pages in `docs/PAGES.md`.
 
-2911 Rust files (1,256,016 lines) under `src/` and `crates/*/src/`; 259 JavaScript files (151,854 lines) under `web/`.
+2911 Rust files (1,256,020 lines) under `src/` and `crates/*/src/`; 259 JavaScript files (151,854 lines) under `web/`.
 
 ## Folders
 
@@ -857,11 +857,11 @@
 - `grass.rs` (2559): Near-field grass STRANDS: the sward layer. Main items: NearGrass, coverage_path_files, coverage_path_source, grass_peak_per_m2, grass_peak_per_m2_at, grass_layer_on, grass_mid_per_m2, grass_far_m (+28 more).
 - `grounds.rs` (165): WHAT LIES ON A TOWN HALL'S GREEN (2026-12-27, docs/design/towns-on-earth.md section 5): paths, beds and what grows in them, by a file beside the building's own (`data/towns/halls/<design>_grounds.r... Main items: Rect, Kind, Grounds.
 - `heightmap.rs` (333): Procedural terrain generation on icosphere faces using layered noise. Main items: Biome, TerrainGenerator.
-- `house_details.rs` (262): WHAT A HOUSE IS TRIMMED WITH (2026-12-27, docs/design/whole-earth-maps.md, "Rung 8 in detail"): gutters and downpipes, boards at its corners, a concrete foot, a chimney or solar tiles, a porch over... Main items: Top, FRONT, TOP, UNDER, LEFT, RIGHT, BACK, ROUND (+2 more).
+- `house_details.rs` (263): WHAT A HOUSE IS TRIMMED WITH (2026-12-27, docs/design/whole-earth-maps.md, "Rung 8 in detail"): gutters and downpipes, boards at its corners, a concrete foot, a chimney or solar tiles, a porch over... Main items: Top, FRONT, TOP, UNDER, LEFT, RIGHT, BACK, ROUND (+2 more).
 - `house_mesh.rs` (219): THE MAP'S HOUSES ON THE GROUND (2026-12-26, docs/design/whole-earth-maps.md, "Rung 8 in detail"): each building of a region made by `houses::build` and stood at its place, all faces of one colour i... Main items: HouseMesh, Layer, Which, Round, is_house, filed_in, mesh, STREETS_M.
 - `house_roofs.rs` (110): WHICH ROOFS STAND ON A HOUSE'S PLAN (2026-12-27, docs/design/whole-earth-maps.md, "Rung 8 in detail"). Main items: Roofed, roofs, over.
-- `house_yards.rs` (267): WHAT LIES ROUND A HOUSE (2026-12-27, docs/design/whole-earth-maps.md, "Rung 8 in detail"): a drive from the garage to the street, a walk to the front door, beds with shrubs under the front windows,... Main items: Yard, holds_point.
-- `houses.rs` (946): HOUSES FROM THEIR FOOTPRINTS (2026-12-26, docs/design/whole-earth-maps.md, "Rung 8 in detail"): what the map knows of a building, its outline and now and then a height, becomes a house with a pitch... Main items: Paint, Part, Light, Trimmings, Yards, Streets, Style, Wears (+15 more).
+- `house_yards.rs` (268): WHAT LIES ROUND A HOUSE (2026-12-27, docs/design/whole-earth-maps.md, "Rung 8 in detail"): a drive from the garage to the street, a walk to the front door, beds with shrubs under the front windows,... Main items: Yard, holds_point.
+- `houses.rs` (949): HOUSES FROM THEIR FOOTPRINTS (2026-12-26, docs/design/whole-earth-maps.md, "Rung 8 in detail"): what the map knows of a building, its outline and now and then a height, becomes a house with a pitch... Main items: Paint, Part, Light, Trimmings, Yards, Streets, Style, Wears (+15 more).
 - `icosphere.rs` (146): Icosphere generation with recursive subdivision. Main items: Face, Icosphere.
 - `landmarks.rs` (445): LANDMARKS: things on Earth that people know a place by, each a data file with a place (2026-12-26, docs/design/landmarks.md; `data/landmarks/*.ron`). Main items: Surface, Of, Surfaces, Carries, Part, Bridge, Line, load (+1 more).
 - `leaf_light.rs` (106): LEAVES AND PETALS THAT GLOW (2026-12-26): `leaf_lights` in data/plants_visual.ron, whose numbers are explained there. Main items: Pattern, LeafLight, LeafLights.

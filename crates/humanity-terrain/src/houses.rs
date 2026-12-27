@@ -272,6 +272,7 @@ impl Dice {
     }
 
     /// By a spot of the planet, latitude and longitude, to about a metre.
+    #[cfg(any(feature = "native", test))]
     pub(crate) fn of_spot((lat, lon): (f64, f64)) -> Self {
         let whole = |d: f64| (d * 1e5).round() as i64 as u64;
         Dice(whole(lat).rotate_left(32) ^ whole(lon))
@@ -325,6 +326,7 @@ impl Face {
     }
 
     /// Set `up` metres higher.
+    #[cfg(feature = "native")]
     pub(crate) fn raise(&mut self, up: f32) {
         self.corners.iter_mut().for_each(|c| c.z += up);
         if let Some(m) = &mut self.about {
@@ -606,6 +608,7 @@ pub(crate) struct Wall {
 
 impl Build {
     /// One whose faces are made where they stand, for what is no house.
+    #[cfg(any(feature = "native", test))]
     pub(crate) fn new() -> Self {
         Build { along: Vec2::X, far: Vec::new(), near: Vec::new(), close: Vec::new(), gutters: false }
     }

@@ -16,6 +16,7 @@ pub(crate) const LEFT: u8 = 8;
 pub(crate) const RIGHT: u8 = 16;
 pub(crate) const BACK: u8 = 32;
 pub(crate) const ROUND: u8 = FRONT | LEFT | RIGHT | BACK;
+#[cfg(feature = "native")]
 pub(crate) const ALL_BUT_UNDER: u8 = ROUND | TOP;
 
 /// How far what is laid on a wall stands out of it, metres: the foot, then the corner boards, then the frames and panes of

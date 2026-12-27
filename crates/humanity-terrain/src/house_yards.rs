@@ -46,6 +46,7 @@ fn holds(ring: &[Vec2], p: Vec2) -> bool {
 }
 
 /// Whether a spot lies in an outline.
+#[cfg(feature = "native")]
 pub(crate) fn holds_point(ring: &[(f32, f32)], p: Vec2) -> bool {
     holds(&ring.iter().map(|p| Vec2::from(*p)).collect::<Vec<_>>(), p)
 }

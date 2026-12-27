@@ -80,9 +80,9 @@ pub mod house_mesh;
 /// The curbs, lines, crossings, footpaths and lamps of the map's streets.
 #[cfg(feature = "native")]
 mod street_details;
-/// Shrubs, ferns, tufts of grass and stones, and what lies on a town hall's green.
-#[cfg(feature = "native")]
+/// Shrubs, ferns, tufts of grass and stones. Relay-safe: what lies round a house (house_yards.rs) has them.
 pub mod shrubs;
+/// What lies on a town hall's green.
 #[cfg(feature = "native")]
 pub mod grounds;
 /// Landmarks as data (`data/landmarks`): first a kit for bridges on piers, trusses and pontoons.

@@ -258,7 +258,6 @@ fn the_still_rings_are_closed_and_stand_between_the_drums() {
 fn the_armors_rams_reach_from_open_to_shut() {
     let it = shipped();
     let edges = ShipEdges { blocks: 64, floor_r: 2322.389, hull_r: 2342.389, drums: vec![(0.0, 2670.0), (2750.0, 5420.0)], spine: None, disc: None };
-    let bow = edges.still_rings(it.ring.gap_m)[0];
     let inner = it.ring.edges_m(edges.floor_r).0;
     let (scale, begins) = (it.armor.scale(edges.blocks), it.look.natural.armor.begins_m);
     for (n, row) in it.armor.rows.iter().enumerate() {
