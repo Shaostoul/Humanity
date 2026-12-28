@@ -210,7 +210,7 @@ fn vs_strand(@builtin(vertex_index) corner: u32, @builtin(instance_index) instan
     }
 
     // Bent as the strip is: its two sides hang on different guides, so each is bent by itself and the hair lies between them. (By
-    // the left one alone the hairs beside the right one sank into a turned head, or stood off it.)
+    // the left one alone a hair beside the right one is off its strip as soon as the two part.)
     let left = strand_bend(a, f);
     let right = strand_bend(a + 1u, f);
     let at_left = vec4<f32>(at - wide * across, 1.0);

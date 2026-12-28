@@ -2598,6 +2598,8 @@ pub(crate) fn draw_people(
     // Off the ship (on a planet) the player's own body stands in render space (`render_space`), and so it does
     // while they fly across the ring, where the eye's numbers are not the floor's (humanity_ship::home_frame).
     let me_in_render_space = !showroom && (!state.aboard_station || state.eye_plate.aloft);
+    // What everybody else is drawn by, as the scene list is (engine/frame_floor.rs).
+    let home = if showroom || !crate::engine::world_prep::drawn(state) { humanity_ship::home_frame::HomeFrame::at(Vec3::ZERO) } else { state.home_frame() };
     // How far the planet's ground went under them since the last frame.
     let place = planet_body.clone().zip(planet_rot).map(|(body, rot)| GroundPlace { body, anchor: state.frame_lock_anchor, camera: state.camera.position, rot });
     let went = ground_went(state.animation.ground_place.as_ref(), place.as_ref());
@@ -3053,6 +3055,9 @@ pub(crate) fn draw_people(
         let rotation = body_rotation(p.up, p.facing);
         let origin = p.feet + p.up * (lift * scale);
         let world = Mat4::from_scale_rotation_translation(Vec3::splat(scale), rotation, origin);
+        // Where they are DRAWN: on their own plate of the ring's floor, which leans to the eye's. The body near you is put there
+        // with the scene list; the palette's place, which their hair, everybody further off and every twin go by, is put there here.
+        let drawn = if me_in_render_space && matches!(p.key, FigureKey::Me | FigureKey::Posed(_)) { world } else { crate::engine::frame_floor::person(&home, origin, rotation, scale) };
         // INTERACTIONS (rung 2b, humanity_animation::interact, engine::interact): the figure's track
         // follows the person's act; its phase's clip or target pose is blended in from the walk, the
         // hips warped onto THIS seat (motion warping, from the enter clip's contact frame), and the
@@ -3350,7 +3355,7 @@ pub(crate) fn draw_people(
             posing.hold(p.key, humanity_animation::poses::palms(h, skel, &rt.model).map(|at| world.transform_point3(at)), rotation);
         }
         // Where their head is, and its hair where it is drawn hair by hair.
-        let head_at = hand_rig.and_then(|h| h.head).map(|j| world.transform_point3(rt.model[j].w_axis.truncate()));
+        let head_at = hand_rig.and_then(|h| h.head).map(|j| drawn.transform_point3(rt.model[j].w_axis.truncate()));
         if let Some((far, at)) = head_at.and_then(|at| Some((hair_eye.how_far(at, p.first_person)?, at))) {
             renderer.local_shadows.heads.near.push((far, at));
         }
@@ -3399,7 +3404,7 @@ pub(crate) fn draw_people(
         // The person's key lets the renderer find their rows on the last frame, for the motion target
         // of temporal anti-aliasing (renderer/taa.rs; the previous palette, renderer/skinning.rs).
         let motion_key = figure_motion_key(p.key);
-        let index = renderer.skin_push_palette(motion_key, pose::affine_rows(&world), &morph, &rt.rows);
+        let index = renderer.skin_push_palette(motion_key, pose::affine_rows(&drawn), &morph, &rt.rows);
         if let Some((arms, eyes)) = ghost {
             let model = mine.map_or(&body.model, |o| &o.mesh.model);
             let mesh_key = mine.map_or_else(
@@ -3429,7 +3434,7 @@ pub(crate) fn draw_people(
                 skin_m2: rt.ghost_spots.m2 * scale * scale,
             });
         }
-        let shadow_index = shadow_rows.map(|rows| renderer.skin_push_palette(motion_key ^ SHADOW_TWIN_MOTION_KEY, pose::affine_rows(&world), &morph, &rows));
+        let shadow_index = shadow_rows.map(|rows| renderer.skin_push_palette(motion_key ^ SHADOW_TWIN_MOTION_KEY, pose::affine_rows(&drawn), &morph, &rows));
         // The interaction probe (showcase `anchor_probe`, rung 2b): the drawn body against what it
         // touches, near bodies in an interaction, and the first-person eye.
         if let Some(aprobe) = aprobe.as_mut() {
