@@ -6,7 +6,7 @@
 > `grep -i <word> docs/ai/code-map.md` before searching the source. Features (what a person can do)
 > are in `docs/FEATURES.md`; pages in `docs/PAGES.md`.
 
-2885 Rust files (1,253,777 lines) under `src/` and `crates/*/src/`; 260 JavaScript files (151,996 lines) under `web/`.
+2885 Rust files (1,253,893 lines) under `src/` and `crates/*/src/`; 260 JavaScript files (151,996 lines) under `web/`.
 
 ## Folders
 
@@ -619,7 +619,7 @@
 - `attack_seen.rs` (302): WHERE A SERVER'S ATTACKERS ARE, twelve bytes each (alien invasions rung 5c, 2026-12-23; docs/design/alien-invasions.md, section 10). Main items: SeenBody, SeenGun, Seen, Blow, Picture, Theirs, guns, SEEN_M (+2 more).
 - `attack_strikes.rs` (199): A STRIKE IS ASKED FOR, AND JUDGED (alien invasions rung 5d, 2026-12-23; docs/design/alien-invasions.md, section 10). Main items: Strike, No, Striker, Does, Ready, Judge, does, GEAR_KEY (+2 more).
 - `attack_told.rs` (249): A SERVER'S WORD OF ITS ATTACKS (alien invasions rung 5a, 2026-12-23; docs/design/alien-invasions.md, section 10). Main items: Told, Yours, Worth, Play, take, forget, take_yours, land (+1 more).
-- `attacks.rs` (1184): AN ATTACK, FROM ITS WARNING TO ITS END (alien invasions rung 2, 2026-12-22; docs/design/alien-invasions.md, sections 3, 5, 8 and 10): one small attack at one gate. Main items: Level, Schedule, Drill, Rest, HowOften, Row, Ways, Way (+38 more).
+- `attacks.rs` (1185): AN ATTACK, FROM ITS WARNING TO ITS END (alien invasions rung 2, 2026-12-22; docs/design/alien-invasions.md, sections 3, 5, 8 and 10): one small attack at one gate. Main items: Level, Schedule, Drill, Rest, HowOften, Row, Ways, Way (+38 more).
 - `bad_air.rs` (219): What bad air does to a person (2026-12-22; docs/design/ship-life-support.md 12.6 and part e3 of 12.11): too much carbon dioxide brings a headache and then tiredness, too little oxygen a short breat... Main items: Line, NoOxygen, BadAirData, Followed, BadAirSystem, numbers, breathable, BAD_AIR_FILE (+2 more).
 - `body_environment.rs` (647): Per-body environment: which world the player is on, and what its air, water, and temperature are like at the player's position. Main items: BodyEnvironment, earth_season_c, body_baseline_temp_c, surface_temperature_c, diurnal_swing_c, positional_temp_offset_c, environment_for_frame_lock, sanitize_condition (+8 more).
 - `body_heat.rs` (855): Body heat (2026-09-27): how warm a person stays, from the heat they make and the heat the weather, their clothes and their shelter take away. Main items: Mode, Exposure, BodyHeat, Tracked, HeatOutcome, harm_per_s, activity_met, clear_sky_beam_w_m2 (+23 more).
@@ -867,13 +867,13 @@
 - `planet_heightmap.rs` (579): Real-elevation heightmaps for sky planets (Earth ships with one). Main items: BilinearTap, PlanetHeightmap, dir_to_latlon_deg, dir_to_latlon_deg_f64, latlon_to_dir, latlon_bilinear_tap, quantize_meters, HEIGHTMAP_MAGIC.
 - `planet_surface.rs` (1369): Procedural fractal planet surfaces for the sky renderer (v0.763). Main items: SurfaceVertexData, SurfaceMeshData, SurfaceSampler, displaced_radius, displaced_radius_f64, displaced_radius_f64_true, classify_color, surface_color (+17 more).
 - `planet.rs` (532): Planet definitions + icosphere LOD selection. Main items: PlanetDef, projected_pixel_diameter, lod_level_for_pixels, EARTH_SCALE_HEIGHT_RATIO, MAX_SKY_SUBDIVISION.
-- `plant_mesh.rs` (1316): Procedural plant mesh generation (v0.862, 2026-07-16). Main items: PlantVisualDef, TreeLeaf, TreeFlowers, Crown, PlantVisualRegistry, PlantGlow, FungusVisualDef, FungusSubstrate (+14 more).
+- `plant_mesh.rs` (1320): Procedural plant mesh generation (v0.862, 2026-07-16). Main items: PlantVisualDef, TreeLeaf, TreeFlowers, Crown, PlantVisualRegistry, PlantGlow, FungusVisualDef, FungusSubstrate (+14 more).
 - `procedural_heightmap.rs` (260): Synthesized elevation grids for bodies that ship NO measured heightmap file (Moon, Mars, Pluto, and any modded world), v0.919, the fix for the operator's "icosphere stepping": without a `PlanetHeig... Main items: synthesize, GRID_W, GRID_H.
 - `sea_borders.rs` (231): WHERE TWO PIECES OF THE SEA MEET (2026-12-23, BUG-727). Main items: Borders, list_edges, mark, triangles, borders, MOST_LEVELS, LISTS, POINTS.
 - `sea_waves.rs` (546): THE SEA'S WAVES (2026-12-23; docs/design/sea-waves.md): a sea with the spread of heights, lengths and directions that a wind raises on real water, which leans and turns with that wind. Main items: Look, Swell, Size, Sea, Sheet, SeaWaves, white_share, N (+5 more).
 - `terrain_tiles.rs` (468): Streamed high-detail terrain tiles (the downloadable terrain tier). Main items: TileKey, TerrainTiles, key_for, file_name, TILE_DEG, TILE_PX, GLOBAL_W, GLOBAL_H (+1 more).
 - `tree_card_stage.rs` (297): THE TREE CARD STAGE: its supply and its counter (BUG-301, 2026-11-14). Main items: CardFloor, CardTally, tally, tally_from.
-- `tree_registry.rs` (455): The tree species list (`data/vegetation/trees.ron`) and the two tables the card atlas is drawn from: which atlas tile each (species, variant) owns, and how each tile was framed. Main items: TreeDef, ClusterLayerDef, ClusterDef, TreeRegistry, CardFootprint, ClusterLayer, registry, tiles_in_use (+6 more).
+- `tree_registry.rs` (474): The tree species list (`data/vegetation/trees.ron`) and the two tables the card atlas is drawn from: which atlas tile each (species, variant) owns, and how each tile was framed. Main items: RoundCrown, TreeDef, ClusterLayerDef, ClusterDef, TreeRegistry, CardFootprint, ClusterLayer, registry (+7 more).
 - `tree_wood.rs` (451): A TREE'S WOOD FROM A FEW NUMBERS (2026-12-25, docs/design/home-grid.md section 13.7): its trunk, its limbs, the branches on them and the shoots on those, where every leaf sits, and where a gardener... Main items: Wood, Buds, Part, Stem, LeafPlace, Cut, Limbs, Size (+1 more).
 - `water_patches.rs` (245): THE WATER SHELL's own patch meshes: the sea sphere, tessellated and skirted by the same quadtree the ground uses, but built by different rules. Main items: water_band, build_water_patch_mesh, build_water_patch_mesh_at, WATER_MAX_PATCH_DEPTH, WATER_CELL_CODE_SCALE, WATER_MAX_LEAVES, WATER_PATCH_BYTES.
 - tests: `card_hull_tests.rs`, `crop_mesh_tests.rs`, `crossing_tests.rs`, `drawn_surface_pack_tests.rs`, `leaf_shape_tests.rs`, `map_beds_tests.rs`, `map_ground_tests.rs`, `map_pack_tests.rs`, `map_tiles_tests.rs`, `planet_chunks_reuse_tests.rs`, `sea_borders_tests.rs`, `sea_waves_tests.rs`, `tree_wood_tests.rs`
@@ -2353,7 +2353,7 @@
 
 - `account_erase.rs` (303): Erasing an account at the relay: the steps every erase takes, and an admin erasing another person's data (2026-10-10, docs/design/blocking-and-safe-mode.md 10i, which is the specification: the mess... Main items: ErasedBy, Refused, carry_out, sign_out_erased, erased_counts, is_partial, admin_erase_check, handle_admin_erase.
 - `announce.rs` (104): Server-side announcements (v0.119.0). Main items: announce, announce_to, announce_async, DEFAULT_ANNOUNCEMENT_CHANNEL.
-- `attacks.rs` (797): ONE ATTACK FOR EVERYBODY ON THIS SERVER (alien invasions rung 5a, 2026-12-23; docs/design/alien-invasions.md, section 10). Main items: Here, Aim, Word, ShipAttacks, run, welcome_field, handle, shipped (+1 more).
+- `attacks.rs` (801): ONE ATTACK FOR EVERYBODY ON THIS SERVER (alien invasions rung 5a, 2026-12-23; docs/design/alien-invasions.md, section 10). Main items: Here, Aim, Word, ShipAttacks, run, welcome_field, handle, shipped (+1 more).
 - `block_lists.rs` (64): A person's block list, kept for all their devices (2026-12-24, BUG-437, docs/design/blocking-and-safe-mode.md 10d). Main items: frame, failed_frame, handle_put.
 - `broadcast.rs` (534): Broadcast and state-update helper functions extracted from relay.rs. Main items: broadcast_channel_list, line_limit_message, send_line_limit, send_line_limits_for_role, build_task_list, build_channel_list, verify_dilithium_signature, verify_dilithium_b64 (+7 more).
 - `chat_gate.rs` (154): The checks a channel chat line meets before it is posted, after the mute and shared-room ban checks: a new account's wait, the length limit (the channel's own when it has one, else the role's), the... Main items: refused, line_limit, edit_refused.
@@ -2653,13 +2653,13 @@
 - `test_pictures.rs` (72): WHAT A SHADER PART LOOKS LIKE, WITHOUT THE GAME (2026-12-24). Main items: cut, computed, save.
 - `texture_pool.rs` (388): THE GARMENT TEXTURE POOL (2026-11-10, the look's textures; docs/design/character-animation.md section 16): garment textures live in SLOTS of a few same-size GPU textures, allocated once per size wh... Main items: SlotClass, Take, SlotPool, GpuPool, note_block_compression, block_compression, block_compression_feature, MIP_MIN_PX (+1 more).
 - `tone_curve.rs` (102): THE ONE TONE CURVE (2026-12-22; docs/design/hdr-scene-target.md increments 5 and 6). Main items: with_curve, tone_curve, tone_curve_rgb, tone_curve_inverse, WGSL, LIGHT_MAX.
-- `tree_allometry.rs` (541): HOW THICK IS WOOD: the generator's radius and taper model (v0.1103). Main items: stem_butt_slenderness_band, stem_base_radius, generations_for, limb_tip_radius, limb_base_radius_at, fork_child_radius, lateral_branch_radius, TRUNK_FLARE_PEAK (+4 more).
+- `tree_allometry.rs` (560): HOW THICK IS WOOD: the generator's radius and taper model (v0.1103). Main items: stem_butt_slenderness_band, stem_base_radius, generations_for, round_limb, limb_tip_radius, limb_base_radius_at, fork_child_radius, lateral_branch_radius (+5 more).
 - `tree_card_cull.rs` (585): THE TREE CARD CULL (2026-11-14): the far tree cards are drawn only where they can show. Main items: CardTail, CardRecords, CullJob, Plan, Inputs, CardCull, last_culled, set_pinned_on (+13 more).
 - `tree_cards.rs` (451): FOLIAGE CARD ARRANGEMENT: how the cards of one tuft sit around a twig.
-- `tree_garden.rs` (774): A GARDEN'S TREE WITH A FULL CROWN (2026-12-25, docs/design/home-grid.md section 13.7): the small fruit trees and the bushes of the homes, squares and greens, one to three metres tall, hung with the... Main items: Detail, GrownTree, PlanetTree, stage, planet_species, stands_as_a_tree, grown_tree, planet_tree_to_picture.
+- `tree_garden.rs` (809): A GARDEN'S TREE WITH A FULL CROWN (2026-12-25, docs/design/home-grid.md section 13.7): the small fruit trees and the bushes of the homes, squares and greens, one to three metres tall, hung with the... Main items: Detail, GrownTree, PlanetTree, stage, planet_species, stands_as_a_tree, grown_tree, planet_tree_to_picture.
 - `tree_limbs.rs` (266): A GARDEN TREE'S WOOD, DRAWN (2026-12-25, docs/design/home-grid.md section 13.7): the lines and thicknesses of `humanity_terrain::tree_wood` as bark you can stand in front of.
-- `tree_mesh.rs` (6006): Procedural planet-surface trees (v0.1066). Main items: TreeParts, BarkRun, BarkSeg, TreeBuild, ClusterCards, CrownEnvelope, Junction, LimbShape (+14 more).
-- `tree_species.rs` (749): The SPECIES ARCHITECTURE: how each `form` lays out a crown (v0.1102).
+- `tree_mesh.rs` (6016): Procedural planet-surface trees (v0.1066). Main items: TreeParts, BarkRun, BarkSeg, TreeBuild, ClusterCards, CrownEnvelope, Junction, LimbShape (+14 more).
+- `tree_species.rs` (748): The SPECIES ARCHITECTURE: how each `form` lays out a crown (v0.1102).
 - `view_depth.rs` (156): The OFF-SCREEN VIEW depth buffer: which depth texture is current, the window's or a view's.
 - `view_distance.rs` (236): HOW FAR OFF THE THING IN EACH PIXEL IS (2026-12-23): one picture of metres ahead of the eye, for the passes that work on the finished picture: the near shade (near_shade.rs), the light in the air (... Main items: ViewDistance, FORMAT, LEVELS.
 - `water.rs` (1049): Planet ocean waves + land close-range detail: the Rust mirror of the WGSL math (v0.816). Main items: WaveOctave, water_footprint, detail_octave_fade, wave_presence, detail_octave_fade_aa, wave_warp, wave_octave, water_wave_gradient (+26 more).

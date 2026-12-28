@@ -130,7 +130,10 @@ tree, with its bark, its leaves and its flowers, grown to `height_m`. Give it
 `leaf_shapes` in the same file, and `width`, how wide a leaf is for its length. A
 leaf cut into lobes, as a maple's is, says how many in `lobes`. A tree in flower
 says in `flowers` how many it has and how wide they are: fewer and wider ones
-make it lighter for the computer, and the cherry's row has two such lines ready.
+make it lighter for the computer, and over the cherry's row stands such a line.
+`round_crown` gives such a tree the round, closed crown of a street's cherry: how
+many `limbs` leave its trunk, how much of each is `bare`, and how much hangs on
+it (`fill`); `pruned` says where on the trunk it begins.
 
 ## Seeing it in the game
 

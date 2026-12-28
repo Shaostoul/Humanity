@@ -35,6 +35,8 @@ fn stage(s: &Session) -> Option<Stage> {
 fn an_attack_on_the_shipped_mall_from_its_warning_to_its_end() {
     let data = std::path::PathBuf::from(env!("HUMANITY_REPO_ROOT")).join("data");
     let mut s = Session::boot(&data).expect("the homestead entered with no GPU");
+    // Attacks are off unless somebody turns them on.
+    s.state.gui_state.prefs.settings.set_level("attacks", "few");
     say(&mut s, r#"{"spawn_creature":"0"}"#);
     s.step_for(0.5);
 
