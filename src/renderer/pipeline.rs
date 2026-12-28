@@ -3537,9 +3537,7 @@ mod permutation_tests {
         }
         for shared in ["frag_prologue", "frag_setup", "dissolve"] {
             let read = switches_read_by(&code, shared);
-            // A thing that fades in or out leaves dots out, so `dissolve` alone asks whether it may.
-            let may: &[&str] = if shared == "dissolve" { &[super::HOLES] } else { &[] };
-            assert_eq!(read, may, "{shared} is compiled into every class: these are all the switches it may read");
+            assert!(read.is_empty(), "{shared} is compiled into every class and must read no switch, reads {read:?}");
         }
         // The shared TAIL reads exactly the FEATURE switches (room GI's
         // indirect term, 2026-09-27) and never a shell switch: a shell

@@ -246,6 +246,7 @@ fn built_in_level() -> ShadowLevel {
         sky_extent_m: 64.0,
         taps: 16,
         soft: true,
+        coarse_from_m: 0.02,
     }
 }
 
@@ -1202,6 +1203,7 @@ impl LocalShadows {
         }
         LocalShadows {
             pin: None,
+            plainer: Default::default(),
             near_pin: None,
             steps_off: false,
             level: DEFAULT_LEVEL.to_string(),
