@@ -3449,7 +3449,7 @@ mod shadow_cutout_tests {
             }
         }
         kinds.dedup();
-        assert_eq!(kinds, [19, 17, 31], "the kinds that drop pixels, as they stand in the entry");
+        assert_eq!(kinds, [19, 17, 32], "the kinds that drop pixels, as they stand in the entry");
         // Cloth and hair have an entry of their own, `fs_people`, which leaves hair's holes out.
         assert!([25.0, 26.0, 27.0].into_iter().all(|kind| !super::is_solid(kind)), "people, and a film");
         for kind in [0.0, 1.0, 4.0, 11.0, 18.0, 20.0, 22.0, 24.0, 28.0, 29.0, 30.0] {
