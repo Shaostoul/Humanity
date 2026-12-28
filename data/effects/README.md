@@ -106,6 +106,8 @@ who stands. Each puff leaves when the one before it has gone, so a smoke never b
 | `inner_light` | How brightly those stars light the smoke from within, 0 to 20 | 1 |
 | `room_light` | How brightly eight gatherings of them light the walls and the floor: 1 is a lamp of 240 lumens for each (0 to 2) | 0 |
 | `heart` | How bright the star in the middle of a ball, or the doorway, is beside one gathering, 0 to 100 | 3 |
+| `cloud`, `billows` | How much cloud there is and how big its billows are, each 1 as the other lines have it (0.3 to 2.5, 0.4 to 3) | 1, 1 |
+| `glow`, `moves` | All of its light together, and how fast it all moves, each 1 as the other lines have it (0 to 5, 0.05 to 3) | 1, 1 |
 | `steady` | Up to 12 stars that keep their places, each for a page of the app: `(id: "chat", height: 0.8, round: 0.24, size: 1.1, color: (0.55, 0.80, 1.35))`. `height` is 0 at the feet and 1 at the head, `round` is in whole turns from the way it faces (0.25 is its left) | none |
 
 **Flames**: a fire with a body, which you can walk round: its flames, the glow of the wood and the ground in it, and its

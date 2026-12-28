@@ -135,6 +135,10 @@ pub struct Ghosts {
     tried: Option<Tried>,
     tried_away_m: f32,
     tried_glass_m: Option<f32>,
+    /// The panel put one out to look at, and takes it away when it closes.
+    pub(crate) by_panel: bool,
+    /// How far the camera stands back from it, metres (engine/cloud_panel.rs): 0 is out of its own eyes.
+    pub(crate) back_m: f32,
     /// How fast it goes past, metres a second (0: it stands), and for how long it has.
     tried_goes: Option<(f32, f32)>,
     /// The effect that is looked at instead of the file's (data/effects_when.ron).
@@ -176,6 +180,11 @@ impl Ghosts {
     /// many metres a second, from now on; "" is as it was.
     pub fn try_goes(&mut self, m_s: Option<f32>) {
         self.tried_goes = m_s.map(|v| (v.clamp(0.0, 30.0), 0.0));
+    }
+
+    /// Whether it is one that is only looked at, and nobody's.
+    pub(crate) fn is_tried(&self) -> bool {
+        self.tried.is_some()
     }
 
     /// {"ghost_glass":"0.5"}: a pane this far ahead of its eyes; 0 is none.

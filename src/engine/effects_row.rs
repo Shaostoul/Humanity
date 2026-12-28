@@ -423,7 +423,7 @@ fn senders<'a>(player: &'a EffectPlayer, row: &str) -> Vec<&'a str> {
 }
 
 /// An effect as it is now and as its file has it, for the panel.
-fn now(state: &EngineState, id: &str) -> Option<(Now, Now)> {
+pub(crate) fn now(state: &EngineState, id: &str) -> Option<(Now, Now)> {
     let (defs, player) = (&state.particle_system.defs, &state.effects.player);
     if let Some(live) = defs.get(id) {
         return Some((Now::Particles(live.clone()), Now::Particles(defs.in_file(id).unwrap_or(live).clone())));
@@ -498,7 +498,7 @@ fn clear(state: &mut EngineState) {
         d.words.clear();
     }
     let g = &mut state.gui_state.world_dev.effects_row;
-    g.open = None;
+    g.open.take_if(|o| o.mine.is_none());
     g.prompt.clear();
     g.here = false;
 }
@@ -678,6 +678,8 @@ fn asks(state: &mut EngineState) {
                 }
             }
             RowAsk::OnMe(id) => crate::engine::effects::try_on(state, &id),
+            RowAsk::OnMyself => crate::engine::cloud_panel::open(state),
+            RowAsk::Wear(id) => crate::engine::cloud_panel::wear(state, &id),
         }
         if let (Some(said), Some(o)) = (said, &mut state.gui_state.world_dev.effects_row.open) {
             o.note = said;
@@ -720,9 +722,9 @@ fn go_there(state: &mut EngineState, n: usize) {
     state.camera.pitch = -0.15;
 }
 
-/// The open panel's changes go to the effect's live row, and what the panel shows comes from it.
-fn edits(state: &mut EngineState) {
-    let Some(o) = &mut state.gui_state.world_dev.effects_row.open else { return };
+/// The open panel's changes go to the effect's live row. True when one is open.
+pub(crate) fn put_live(state: &mut EngineState) -> bool {
+    let Some(o) = &mut state.gui_state.world_dev.effects_row.open else { return false };
     match &o.now {
         Now::Particles(d) => {
             state.particle_system.defs.set(&o.effect, d.clone());
@@ -733,6 +735,16 @@ fn edits(state: &mut EngineState) {
             o.changed = state.effects.player.edited(&o.effect);
         }
     }
+    true
+}
+
+/// The panel of a stand: its changes are put on, and what it shows of the stand comes from there.
+fn edits(state: &mut EngineState) {
+    // (Open on the player's own ghost it is engine/cloud_panel.rs's.)
+    if state.gui_state.world_dev.effects_row.open.as_ref().is_none_or(|o| o.mine.is_some()) || !put_live(state) {
+        return;
+    }
+    let Some(o) = &mut state.gui_state.world_dev.effects_row.open else { return };
     let row = &state.effects_row;
     let Some(s) = row.stands.iter().find(|s| s.effect == o.stand && s.row == o.row) else {
         state.gui_state.world_dev.effects_row.open = None;
@@ -903,7 +915,7 @@ fn prompt(state: &mut EngineState) {
     });
     let hall = crate::engine::flood_hall::prompt(state);
     let eye = state.eye_home();
-    let left = state.gui_state.world_dev.effects_row.open.as_ref().is_some_and(|o| {
+    let left = state.gui_state.world_dev.effects_row.open.as_ref().filter(|o| o.mine.is_none()).is_some_and(|o| {
         let foot = state.effects_row.stands.iter().find(|s| s.effect == o.stand && s.row == o.row).map(|s| s.foot);
         foot.is_none_or(|f| f.distance(eye) > 12.0)
     });
@@ -956,6 +968,7 @@ fn open(state: &mut EngineState, i: usize, part: Option<&str>) -> bool {
         at_once: 0,
         pictures: state.particle_system.pictures.names().map(str::to_string).collect(),
         note: String::new(),
+        mine: None,
     });
     state.controller.stop_movement();
     // Its graphics time is read from now on.

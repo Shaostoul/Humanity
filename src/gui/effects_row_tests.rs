@@ -79,8 +79,32 @@ fn open_stand(now: Shown, changed: bool) -> GuiState {
         at_once: 31,
         pictures: vec!["flame".into(), "a_mods_own".into()],
         note: String::new(),
+        mine: None,
     });
     state
+}
+
+/// ON YOURSELF the panel has the clouds to choose from and asks for the one that is pressed; its plain sliders are there and move nothing by
+/// themselves, and what belongs to a stand is not there.
+#[test]
+fn the_panel_on_yourself_chooses_a_cloud() {
+    use crate::renderer::smoke_form::Shape;
+    let (ctx, theme) = crate::gui::pages::apps::tests::ctx_and_theme();
+    let smoke = Layer::Smoke(SmokeLook { shape: Shape::Star, ..Default::default() });
+    let e = Effect { lasts_s: 0.0, layers: vec![smoke], still: Still::AsItIs };
+    let mut state = open_stand(Shown::File(e.clone()), false);
+    let looks = ["own_shape", "star_cloud", "inside_cloud"].map(str::to_string);
+    let o = state.world_dev.effects_row.open.as_mut().unwrap();
+    (o.effect, o.mine) = ("star_cloud".into(), Some(Mine { looks: looks.to_vec(), back_m: 2.0, outside: true }));
+    press(&ctx, &theme, &mut state, &effect_name("inside_cloud"));
+    assert_eq!(state.world_dev.effects_row.asks, [RowAsk::Wear("inside_cloud".into())]);
+    assert_eq!(state.world_dev.effects_row.open.as_ref().unwrap().now, Shown::File(e), "looking changes nothing");
+    let out = ctx.run_pass(egui::RawInput::default(), |ctx| draw_panel(ctx, &theme, &mut state));
+    let shows = |words: &str| crate::gui::screen_surface::find_text_in_shapes(&out.shapes, words).is_some();
+    for key in ["effects_row.cloud", "effects_row.billows", "effects_row.star_size", "effects_row.cloud_glow", "effects_row.back"] {
+        assert!(shows(humanity_core::i18n::t_dyn(key)), "{key} is not on the panel");
+    }
+    assert!(!shows(t("effects_row.stop_all")), "a stand's button on oneself");
 }
 
 /// Press the first `words` drawn on the panel, where they are drawn.

@@ -61,6 +61,16 @@ pub struct Steady {
     pub color: [f32; 3],
 }
 
+/// The steady stars as their file writes them.
+pub fn steady_words(all: &[Steady]) -> String {
+    let n = |v: f32| format!("{:?}", (v * 1000.0).round() / 1000.0);
+    let one = |s: &Steady| {
+        let [r, g, b] = s.color.map(n);
+        format!("\n                (id: {:?}, height: {}, round: {}, size: {}, color: ({r}, {g}, {b})),", s.id, n(s.height), n(s.round), n(s.size))
+    };
+    if all.is_empty() { "[]".into() } else { format!("[{}\n            ]", all.iter().map(one).collect::<String>()) }
+}
+
 #[derive(Debug, Clone, Default)]
 pub struct Form {
     /// The points it stands on, metres from the point that leaves the smoke: where, which way is out, and how much of it is there.
@@ -74,6 +84,7 @@ pub struct Form {
     pub pace: f32,
     t: f32,
     shape: Shape,
+    cloud: f32,
     pub up: Vec3,
     feet: Vec3,
     /// The way it faces, as its steady stars are told: it turns after the body, slowly. A hollow keeps the way it was made.
@@ -90,14 +101,24 @@ pub struct Lamp {
     pub along: f32,
 }
 
+/// How much further out than its skin a body of smoke is, for how much cloud there is.
+pub fn grown_m(look: &SmokeLook) -> f32 {
+    if look.shape == Shape::Body { ((look.cloud - 1.0) * 0.10).clamp(-0.07, 0.15) } else { 0.0 }
+}
+
+/// How wide a ball and a hollow are: the more cloud, the bigger the one and the smaller the other.
+fn wide_m(shape: Shape, cloud: f32) -> f32 {
+    if shape == Shape::Inside { CAVE_M / cloud.max(0.1).sqrt() } else { BALL_M * cloud }
+}
+
 fn eased(a: f32, b: f32, v: f32) -> f32 {
     let t = ((v - a) / (b - a)).clamp(0.0, 1.0);
     t * t * (3.0 - 2.0 * t)
 }
 
 /// The skin of the ball for who has no body: evenly spread (Fibonacci's sphere), longer behind the faster it goes.
-pub fn ball_skin(flight: &Flight) -> Vec<Skin> {
-    let (many, middle) = (500, flight.up * -BALL_LOW_M);
+pub fn ball_skin(flight: &Flight, cloud: f32) -> Vec<Skin> {
+    let (many, middle, wide) = (500, flight.up * -BALL_LOW_M, wide_m(Shape::Star, cloud));
     (0..many)
         .map(|k| {
             let y = 1.0 - 2.0 * (k as f32 + 0.5) / many as f32;
@@ -105,7 +126,7 @@ pub fn ball_skin(flight: &Flight) -> Vec<Skin> {
             let flat = (1.0 - y * y).sqrt();
             let out = Vec3::new(c * flat, y, s * flat);
             let behind = (-out.dot(flight.way)).max(0.0) * longer(flight.pace) - (-out.dot(flight.way)).max(0.0);
-            Skin { at: middle + (out - flight.way * behind) * BALL_M, out, moves: Vec3::ZERO, gives: [1.0; 2] }
+            Skin { at: middle + (out - flight.way * behind) * wide, out, moves: Vec3::ZERO, gives: [1.0; 2] }
         })
         .collect()
 }
@@ -116,9 +137,9 @@ fn longer(pace: f32) -> f32 {
 }
 
 /// The wall of a hollow round the eye: out of the smoke is inward.
-pub fn cave_skin() -> Vec<Skin> {
+pub fn cave_skin(cloud: f32) -> Vec<Skin> {
     let ball = Flight { way: Vec3::X, pace: 0.0, up: Vec3::Y, feet: Vec3::ZERO };
-    ball_skin(&ball).into_iter().map(|s| Skin { at: s.out * CAVE_M, out: -s.out, ..s }).collect()
+    ball_skin(&ball, 1.0).into_iter().map(|s| Skin { at: s.out * wide_m(Shape::Inside, cloud), out: -s.out, ..s }).collect()
 }
 
 impl Form {
@@ -131,7 +152,7 @@ impl Form {
         self.drifted = (self.drifted + drift * dt).map(|v| v.rem_euclid(6.0));
         self.ran = (self.ran + dt * look.flows * (0.045 - 0.30 * self.pace)).rem_euclid(1000.0);
         let new = self.faces == Vec3::ZERO;
-        self.shape = look.shape;
+        (self.shape, self.cloud) = (look.shape, look.cloud);
         if new || look.shape != Shape::Inside {
             (self.up, self.feet) = (flight.up, flight.feet);
         }
@@ -161,12 +182,12 @@ impl Form {
             let way = ahead * c + left * s;
             let at = if look.shape == Shape::Inside {
                 let (s, c) = ((star.height - 0.5) * std::f32::consts::PI).sin_cos();
-                (way * c + axis * s) * (CAVE_M * 0.8)
+                (way * c + axis * s) * (wide_m(look.shape, look.cloud) * 0.8)
             } else {
                 let h = low + (high - low) * star.height;
                 let near = self.points.iter().filter(|p| (p.0.dot(axis) - h).abs() < 0.09);
                 let far = near.map(|p| (p.0 - middle).dot(way)).fold(0.0, f32::max);
-                middle + axis * (h - middle.dot(axis)) + way * (far + look.bulges_m * 0.9 + 0.01)
+                middle + axis * (h - middle.dot(axis)) + way * (far + look.bulges_m * 0.9 + grown_m(look) + 0.01)
             };
             match self.steady.get_mut(k) {
                 Some(was) => *was = was.lerp(at, (dt / 0.12).min(1.0)),
@@ -182,7 +203,11 @@ impl Form {
 
     /// How many times farther apart its points are than a body's.
     fn coarse(&self) -> f32 {
-        if self.shape == Shape::Inside { 3.4 } else { 1.0 }
+        match self.shape {
+            Shape::Inside => 3.4,
+            Shape::Star => self.cloud.max(1.0),
+            _ => 1.0,
+        }
     }
 
     /// Its doorway: the middle, the way out of it toward the eye, and half how wide and high it is.
@@ -219,20 +244,20 @@ impl Form {
             // (Slow: once in seven to twelve seconds, and never under seven tenths.)
             let swells = 0.85 + 0.15 * (self.t * (0.5 + 0.05 * k as f32) + k as f32 * 2.0).sin();
             let bright = eased(0.0, 0.22, along) * (1.0 - eased(0.78, 1.0, along)) * swells * is * self.there;
-            Lamp { at: at + out * (look.bulges_m * 1.1), bright, along }
+            Lamp { at: at + out * (look.bulges_m * 1.1 + grown_m(look)), bright, along }
         })
     }
 
     /// How far a place may lie from the points and still be in it, and all of them: for the box round it.
     pub fn reaches(&self, look: &SmokeLook) -> Option<(f32, impl Iterator<Item = Vec3> + '_)> {
-        (self.there > 0.01 && !self.points.is_empty()).then(|| (if self.shape == Shape::Inside { 1.2 } else { look.bulges_m * 1.7 + 0.06 }, self.points.iter().filter(|p| p.2 > 0.0).map(|p| p.0)))
+        (self.there > 0.01 && !self.points.is_empty()).then(|| (if self.shape == Shape::Inside { 1.2 } else { look.bulges_m * 1.7 + 0.06 + grown_m(look).max(0.0) }, self.points.iter().filter(|p| p.2 > 0.0).map(|p| p.0)))
     }
 
     /// The middle of the ball or of the hollow, how wide it is from there, and how many times longer behind.
     pub fn ball(&self) -> Option<(Vec3, f32, f32)> {
         match self.shape {
-            Shape::Star => Some((self.up * -BALL_LOW_M, BALL_M, longer(self.pace))),
-            Shape::Inside => Some((Vec3::ZERO, CAVE_M, 1.0)),
+            Shape::Star => Some((self.up * -BALL_LOW_M, wide_m(self.shape, self.cloud), longer(self.pace))),
+            Shape::Inside => Some((Vec3::ZERO, wide_m(self.shape, self.cloud), 1.0)),
             _ => None,
         }
     }
@@ -244,7 +269,7 @@ impl Form {
             for n in 0..NODES {
                 let p = self.paths.get(s).and_then(|p| self.points.get(p[n] as usize)).copied().unwrap_or_default();
                 // Some run on top of the billows, some between them.
-                let lift = look.bulges_m * (0.45 + 0.55 * ((s * 7 + n * 3) % 10) as f32 / 10.0);
+                let lift = grown_m(look) + look.bulges_m * (0.45 + 0.55 * ((s * 7 + n * 3) % 10) as f32 / 10.0);
                 out.push((p.0 + p.1 * lift).extend(p.2).to_array());
                 out.push(p.1.extend(0.0).to_array());
             }
@@ -256,7 +281,7 @@ impl Form {
             out.push(star.map_or([0.0; 4], |(s, _)| [s.color[0], s.color[1], s.color[2], 0.0]));
         }
         for p in &self.points {
-            out.push(p.0.extend(p.2).to_array());
+            out.push((p.0 + p.1 * grown_m(look)).extend(p.2).to_array());
             out.push(p.1.extend(0.0).to_array());
         }
         out

@@ -58,13 +58,14 @@ struct Smoke {
     own: vec4<f32>,        // A SHAPED SMOKE: 0 none, 1 a body, 2 a ball round a star; how far its billows bulge, m; how much of it is there; how many points
     form_at: vec4<f32>,    // the lowest corner of the body's cells; w: how long their cube's sides are, m. Of a hollow: its up
     form_air: vec4<f32>,   // how far its billows have drifted; w: how far its streams have run
-    heart: vec4<f32>,      // the middle of the ball; w: how wide it is from there, m
+    heart: vec4<f32>,      // the middle of the ball; w: how wide it is from there, m; of a body: how much further out than its skin it is
     inner: vec4<f32>,      // the light of the stars in it; w: how many times longer the ball is behind
     lamps_u: array<vec4<f32>, 2>, // how far along its stream each gathering of stars is, 0 to 1
     lamps: array<vec4<f32>, 8>,   // where it is; w: how bright beside the others
     door: vec4<f32>,       // of a hollow (own.x 3): the middle of its doorway; w: half how wide
     door_way: vec4<f32>,   // out of it toward the eye; w: half how high
     more: vec4<f32>,       // how far the light of its stars tells, m; how many steady stars; how bright its heart or its door; how thick what it leaves behind is
+    tuned: vec4<f32>,      // how many times bigger its billows are
 }
 
 @group(0) @binding(0) var<uniform> s: Smoke;
@@ -125,9 +126,14 @@ const STEADY: u32 = 12u;
 /// How many times thicker than its trail it is a finger deep.
 const DENSE: f32 = 6.0;
 
+/// So many times finer, for how big its billows are to be: a whole number, or the noise would not fit together where it begins again.
+fn finer_by(times: f32) -> f32 {
+    return max(round(times / s.tuned.x), 1.0);
+}
+
 /// The noise its billows are made of: it drifts with the body, not with the air.
 fn form_noise(p: vec3<f32>, finer: f32) -> vec4<f32> {
-    let v = textureSampleLevel(noise, again, (p + s.form_air.xyz) * (finer / PERIOD), 0.0);
+    let v = textureSampleLevel(noise, again, (p + s.form_air.xyz) * (finer_by(finer) / PERIOD), 0.0);
     return vec4<f32>(v.xyz * 2.0 - 1.0, v.w);
 }
 
@@ -161,7 +167,7 @@ fn form_far(p0: vec3<f32>) -> f32 {
     } else {
         let k = (p - s.form_at.xyz) / s.form_at.w;
         if (all(k > vec3<f32>(0.0)) && all(k < vec3<f32>(1.0))) {
-            far = (textureSampleLevel(form, smooth_in, k, 0.0).r * 2.0 - 1.0) * FORM_DEEP;
+            far = (textureSampleLevel(form, smooth_in, k, 0.0).r * 2.0 - 1.0) * FORM_DEEP - s.heart.w;
         }
     }
     let big = max(round(0.3 / bulge), 2.0);
@@ -380,8 +386,8 @@ fn shaped_thick(p: vec3<f32>, c: vec4<f32>) -> vec2<f32> {
     var thick = form_thick(c.a - bulge * (lump * 1.1 - 0.35));
     if (c.g > 0.004) {
         // What it leaves behind, in its own air.
-        let fine = flow(p, 7.0);
-        let finer = flow(p + fine.xyz * 0.05, 16.0);
+        let fine = flow(p, finer_by(7.0));
+        let finer = flow(p + fine.xyz * 0.05, finer_by(16.0));
         let d = textureSampleLevel(thick_in, smooth_in, cell_at(in_box(p + fine.xyz * 0.05)), 0.0).g;
         let cut = (1.0 - fine.w * 0.58 - finer.w * 0.42) * mix(0.95, 0.12, min(d * 1.3, 1.0));
         thick = max(thick, clamp((d - cut) / (1.0 - cut), 0.0, 1.5));

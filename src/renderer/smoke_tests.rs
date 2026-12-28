@@ -307,9 +307,9 @@ impl Now {
         self.pace += (to - self.pace) * (dt / 0.18).min(1.0);
         let (flight, mut skin) = flight(self.pace);
         if look.shape == Shape::Star {
-            skin = smoke_form::ball_skin(&flight);
+            skin = smoke_form::ball_skin(&flight, look.cloud);
         } else if look.shape == Shape::Inside {
-            skin = smoke_form::cave_skin();
+            skin = smoke_form::cave_skin(look.cloud);
         } else if self.own_eyes {
             skin.iter_mut().for_each(|s| s.gives = from_own_eyes(s.at - EYES, f32::from(u8::from(s.at.x > EYES.x + 0.1 && s.at.z.abs() > 0.12))));
         }

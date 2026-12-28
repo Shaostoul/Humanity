@@ -298,6 +298,8 @@ pub mod death_pack;
 /// Every effect in the game on a stand along the first street, in Developer mode (2026-12-22,
 /// docs/design/visual-effects.md section 3a).
 pub mod effects;
+/// The sliders of the cloud you are, on yourself.
+pub mod cloud_panel;
 pub mod effects_row;
 pub mod flood_hall;
 pub mod looks;

@@ -207,6 +207,9 @@ star for who has not made a character yet (`data/effects/star_cloud.ron`). The c
   for the walls and the floor (`room_light`). Each comes up at the one end of its stream, goes slowly along it and goes down at the other, so
   nothing flickers. With Reduce motion on they hardly move.
 - **From its own eyes** there is no hand and no arm, only what streams past the edges of the view.
+- **Sliders on yourself.** The key of `cloud_sliders` (F5 as shipped) and "Be this cloud, with sliders" on the Dev page open the effects row's panel
+  on your own ghost (`src/engine/cloud_panel.rs`): which cloud you are, how far back you see yourself from, then how much cloud, its billows, its stars,
+  its glow, its pace and its two colors, and everything else under "More", beside what it costs a frame. You fly on with it open. Save writes the effect's file.
 - While the game runs for its developer (`HUMANITY_DEV_MCP`), `smoke.wgsl` is taken anew each time it is saved.
 - Pictures without the game: `just snapshot shaped_smoke`.
 

@@ -264,6 +264,7 @@ pub(crate) fn run(state: &mut EngineState) {
         }
         // The effects row along the first street, in Developer mode (engine/effects_row.rs).
         crate::engine::effects_row::frame(state, dt);
+        crate::engine::cloud_panel::frame(state, dt);
         // Every effect file being played, and what in the game starts one (engine/effects.rs).
         crate::engine::effects::frame(state, dt, ground);
         // A storm's lightning, which asks the same flash guard (engine/lightning.rs).

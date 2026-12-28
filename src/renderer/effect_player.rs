@@ -29,7 +29,7 @@ use super::effect_shapes::{bolt, cover, forks, Beam, Instance, Now, Paint, Piece
 use super::flash_guard::{held, Ask, Yes, LIVES_S, MOST_PAST};
 use super::light::RoomLight;
 use super::smoke::{self, Flight, Smoke, SmokeLook, Wave, WaveLook};
-use super::smoke_form::{ball_skin, cave_skin, Shape};
+use super::smoke_form::{self, ball_skin, cave_skin, Shape};
 use crate::assets::ron_edit;
 use super::particles::{EmitterDef, EmitterId, Frames, ParticleSystem, Space};
 use super::player_suns::Suns;
@@ -343,6 +343,22 @@ impl Layer {
                 ("wisps", n(&s.wisps)),
                 ("stars", s.stars.to_string()),
                 ("star_light", n(&s.star_light)),
+                ("star_m", format!("{:?}", (s.star_m * 1.0e5).round() / 1.0e5)),
+                ("cloud", n(&s.cloud)),
+                ("billows", n(&s.billows)),
+                ("glow", n(&s.glow)),
+                ("moves", n(&s.moves)),
+                ("bulges_m", n(&s.bulges_m)),
+                ("wide_m", n(&s.wide_m)),
+                ("widens_m", n(&s.widens_m)),
+                ("streams", n(&s.streams)),
+                ("curls", n(&s.curls)),
+                ("turns", n(&s.turns)),
+                ("flows", n(&s.flows)),
+                ("inner_light", n(&s.inner_light)),
+                ("room_light", n(&s.room_light)),
+                ("heart", n(&s.heart)),
+                ("steady", smoke_form::steady_words(&s.steady)),
             ],
             Layer::Flames(f) => vec![("hot", three(&f.hot)), ("cool", three(&f.cool)), ("foot", three(&f.foot)), ("show", f.show.text()), ("real", f.real.text())],
             Layer::Wave(w) => vec![("reach_m", n(&w.reach_m)), ("strong", n(&w.strong)), ("light", n(&w.light))],
@@ -1064,6 +1080,13 @@ impl EffectPlayer {
         all.filter_map(|l| if let Layer::Smoke(s) = l { Some(s.shape) } else { None }).find(|s| *s != Shape::Trail).unwrap_or_default()
     }
 
+    /// The effects that are a smoke with a shape, a body first, then a ball, then a hollow: what a ghost can be.
+    pub fn shaped(&self) -> Vec<String> {
+        let mut all: Vec<(u8, &String)> = self.live.keys().map(|k| (self.shape_of(k) as u8, k)).filter(|(s, _)| *s != Shape::Trail as u8).collect();
+        all.sort();
+        all.into_iter().map(|(_, k)| k.clone()).collect()
+    }
+
     /// The skin its smoke comes off this frame, metres from its place.
     pub fn comes_off(&mut self, id: PlayId, skin: Vec<smoke::Skin>) {
         if let Some(p) = self.playing.iter_mut().find(|p| p.id == id) {
@@ -1318,14 +1341,15 @@ impl EffectPlayer {
                         run.show(want, (size, 0.0, b.grow.len() > 1), does, unasked, &mut asks);
                     }
                     Layer::Smoke(s) => {
+                        let s = &s.as_drawn();
                         let mut flies = place.flies.unwrap_or_else(|| run.flight(place.at, place.up, dt));
                         let plain;
                         let skin = if s.shape == Shape::Star {
                             // For who has no body yet: a ball of its own.
-                            plain = (Vec3::ZERO, ball_skin(&flies));
+                            plain = (Vec3::ZERO, ball_skin(&flies, s.cloud));
                             &plain.1
                         } else if s.shape == Shape::Inside {
-                            plain = (Vec3::ZERO, cave_skin());
+                            plain = (Vec3::ZERO, cave_skin(s.cloud));
                             &plain.1
                         } else if p.skin.is_empty() {
                             plain = smoke::plain_body(flies.way, flies.up, flies.pace);
@@ -1338,8 +1362,8 @@ impl EffectPlayer {
                         // It leaves none any more once it ends, and what is there lives its life: smoke is never gone at once.
                         let leaves = wave.is_none() && p.ending_s.is_none() && strong(age, (s.at_s, s.for_s, 0.0), &[]) > 0.0;
                         let [body, wisps] = &mut **run.smoke.get_or_insert_with(|| Box::new([smoke::Trail::default(), smoke::Trail::of_wisps()]));
-                        body.step(dt * scale.speed, s, &flies, skin, wave.as_ref(), leaves);
-                        wisps.step(dt * scale.speed, &s.of_wisps(), &flies, skin, wave.as_ref(), leaves);
+                        body.step(dt * scale.speed * s.moves, s, &flies, skin, wave.as_ref(), leaves);
+                        wisps.step(dt * scale.speed * s.moves, &s.of_wisps(), &flies, skin, wave.as_ref(), leaves);
                         run.bright = f32::from(u8::from(!body.is_empty() || !wisps.is_empty()));
                         run.flies = Some(flies);
                     }
@@ -1393,6 +1417,7 @@ impl EffectPlayer {
             for (l, run) in effect.layers(still).iter().zip(&p.layers) {
                 // A shaped smoke's stars are gathered into a few lights that go slowly along it: they shine on the bed, the wall and the floor.
                 if let (Layer::Smoke(s), Some(both)) = (l, &run.smoke) {
+                    let s = &s.as_drawn();
                     if s.shape != Shape::Trail && s.room_light > 0.0 {
                         for lamp in both[0].form.lamps(s).iter().filter(|l| l.bright > 0.0) {
                             let at = chest(&p.place, p.scale.size) + lamp.at * p.scale.size;
@@ -1505,6 +1530,7 @@ impl EffectPlayer {
                         out.bends.push(Bent::of(b, here(own(b.from)), turn * p.place.turn() * Vec3::Y, p.scale.size * run.grown, bright, age));
                     }
                     Layer::Smoke(s) => {
+                        let s = s.as_drawn();
                         let (Some(both), Some(flight)) = (&run.smoke, run.flies) else { continue };
                         let at = here(chest(&p.place, p.scale.size));
                         for (trail, look) in [(&both[0], s.clone()), (&both[1], s.of_wisps())] {

@@ -297,6 +297,13 @@ pub(crate) fn run(state: &mut EngineState, event: winit::event::KeyEvent, egui_c
             state.gui_state.world_dev.play_mark_request = Some(humanity_core::play_journal::MarkAsk::by_hand());
             return;
         }
+        // The sliders of your own cloud (engine/cloud_panel.rs, F5 as shipped).
+        if pressed && does(GA::CloudSliders) {
+            if !event.repeat {
+                crate::engine::cloud_panel::toggle(state);
+            }
+            return;
+        }
         // The key a ghost leaves its body by (engine/astral.rs, F9 as shipped) ends the developer's flight of the body itself
         // (the Cheats page's switch) with a fresh fall.
         if pressed && does(GA::LeaveBody) {

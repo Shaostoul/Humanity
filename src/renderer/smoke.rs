@@ -82,6 +82,12 @@ pub struct SmokeLook {
     pub room_light: f32,
     /// How bright the one star in the middle of a ball, or the door of a hollow, is beside the other gatherings.
     pub heart: f32,
+    /// THE PLAIN SLIDERS (gui/effects_row.rs), each 1 as the rest of the file has it: how much cloud there is (the shape bigger and what trails
+    /// it wider), how big its billows are, how much all of it glows, and how fast it all moves.
+    pub cloud: f32,
+    pub billows: f32,
+    pub glow: f32,
+    pub moves: f32,
     /// The stars that keep their places: each stands for something, a page of the app say.
     pub steady: Vec<Steady>,
 }
@@ -118,6 +124,10 @@ impl Default for SmokeLook {
             inner_light: 1.0,
             room_light: 0.0,
             heart: 3.0,
+            cloud: 1.0,
+            billows: 1.0,
+            glow: 1.0,
+            moves: 1.0,
             steady: Vec::new(),
         }
     }
@@ -142,6 +152,22 @@ impl SmokeLook {
     }
 
     /// What cannot be, by its name.
+    /// With its plain sliders worked in: what is stepped and drawn.
+    pub fn as_drawn(&self) -> Self {
+        Self {
+            wide_m: self.wide_m * self.cloud,
+            widens_m: self.widens_m * self.cloud,
+            // (A little cloud is thinner too, but a lot of it is not blacker than black.)
+            thick: self.thick * self.cloud.min(1.0),
+            bulges_m: (self.bulges_m * self.billows.sqrt()).min(0.6),
+            edge_light: self.edge_light * self.glow,
+            behind_light: (self.behind_light * self.glow).min(1.0),
+            inner_light: self.inner_light * self.glow,
+            room_light: self.room_light * self.glow,
+            ..self.clone()
+        }
+    }
+
     pub fn check(&self) -> Result<(), String> {
         let ok = |name: &str, v: f32, (a, b): (f32, f32)| (a..=b).contains(&v).then_some(()).ok_or(format!("{name} is {v}: it can be {a} to {b}"));
         for (name, c) in [("color", self.color), ("edge_color", self.edge_color), ("star_color", self.star_color)] {
@@ -171,6 +197,10 @@ impl SmokeLook {
         ok("inner_light", self.inner_light, (0.0, 20.0))?;
         ok("room_light", self.room_light, (0.0, 2.0))?;
         ok("heart", self.heart, (0.0, 100.0))?;
+        ok("cloud", self.cloud, (0.3, 2.5))?;
+        ok("billows", self.billows, (0.4, 3.0))?;
+        ok("glow", self.glow, (0.0, 5.0))?;
+        ok("moves", self.moves, (0.05, 3.0))?;
         if self.steady.len() > smoke_form::STEADY {
             return Err(format!("steady: {} stars, and {} is the most", self.steady.len(), smoke_form::STEADY));
         }
@@ -578,7 +608,7 @@ impl Seen {
 #[derive(Clone, Copy, Pod, Zeroable)]
 struct Told {
     view_proj: [f32; 16],
-    rest: [[f32; 4]; 26 + 18],
+    rest: [[f32; 4]; 26 + 19],
 }
 
 /// The noise the smoke is cut from, a tile that comes again: a flow without sources (red, green, blue: the curl of three smooth
@@ -879,7 +909,8 @@ impl SmokePass {
         if puffs.is_empty() && !shaped || look.thick <= 0.0 {
             return;
         }
-        let (mut form_at, mut ball) = ([0.0, 0.0, 0.0, 1.0], ([0.0; 4], 1.0));
+        // (Of a body the ball's place says how much further out its skin is.)
+        let (mut form_at, mut ball) = ([0.0, 0.0, 0.0, 1.0], ([0.0, 0.0, 0.0, smoke_form::grown_m(look)], 1.0));
         if shaped {
             if let Some((at, wide, longer)) = trail.form.ball() {
                 ball = (at.extend(wide).to_array(), longer);
@@ -963,6 +994,7 @@ impl SmokePass {
                 door.1.extend(door.2 .1).to_array(),
                 // (While it stands, little hangs round a shape: that would hide it.)
                 [reach, look.steady.len() as f32, look.heart, if kind == 2.0 { 0.3 } else { 0.45 } + trail.form.pace],
+                [look.billows, 0.0, 0.0, 0.0],
             ],
         };
         queue.write_buffer(&room.told, 0, bytemuck::bytes_of(&told));

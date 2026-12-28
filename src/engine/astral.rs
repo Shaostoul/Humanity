@@ -324,7 +324,7 @@ pub(crate) fn key(state: &mut EngineState, acts: &[GA], pressed: bool, repeat: b
     !acts.iter().any(|a| {
         matches!(
             a,
-            GA::MenuBack | GA::PerfOverlay | GA::NetworkOverlay | GA::SystemOverlay | GA::DebugConsole | GA::KeymapOverlay | GA::FreeCursor | GA::PlayMark | GA::PhotoMode
+            GA::MenuBack | GA::PerfOverlay | GA::NetworkOverlay | GA::SystemOverlay | GA::DebugConsole | GA::KeymapOverlay | GA::FreeCursor | GA::PlayMark | GA::PhotoMode | GA::CloudSliders
         )
     })
 }
@@ -437,7 +437,7 @@ pub(crate) fn run(state: &mut EngineState) {
     let seen_up = state.camera.view_matrix().row(1).truncate();
     let thread = out.tuning.thread.lights(-view.offset - state.camera.up * CHEST_M, seen_up, if still { 0.0 } else { out.t });
     state.ghost.told = Some(Told {
-        from_camera: Vec3::ZERO,
+        from_camera: ahead * state.ghost.back_m,
         ahead,
         up: seen_up,
         way: out.v.normalize_or(ahead),

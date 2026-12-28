@@ -54,6 +54,7 @@
         (action: "Save location bookmark (debug/bookmarks.json)", keys: "{save_bookmark}"),
         (action: "Mark this moment for the play journal (a numbered mark and a screenshot)", keys: "{play_mark}"),
         (action: "Leave your body and fly as a ghost; again: how to go back", keys: "{leave_body}"),
+        (action: "Be a cloud of stars, with sliders for how it looks", keys: "{cloud_sliders}"),
         (action: "Cloud dev panel (sidebar; collapse tab frees the cursor)", keys: "{cloud_dev_panel}"),
         (action: "Weather panel (presets, wind = sea state)", keys: "{weather_panel}"),
         (action: "Debug console", keys: "{debug_console}"),

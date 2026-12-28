@@ -986,6 +986,28 @@ fn a_file_with_a_mistake_is_refused() {
     let _ = std::fs::remove_dir_all(&dir);
 }
 
+/// A CLOUD'S SLIDERS ARE SAVED in its own shipped file and read back as they were, the steady stars' sizes too, with its notes left alone.
+#[test]
+fn a_clouds_sliders_are_saved() {
+    let dir = std::env::temp_dir().join(format!("hos-cloud-save-{}", std::process::id()));
+    std::fs::create_dir_all(dir.join(DIR)).unwrap();
+    let path = dir.join(DIR).join("star_cloud.ron");
+    let text = std::fs::read_to_string(std::path::Path::new(env!("HUMANITY_REPO_ROOT")).join("data").join(DIR).join("star_cloud.ron")).unwrap();
+    std::fs::write(&path, &text).unwrap();
+    let mut player = EffectPlayer::default();
+    assert_eq!(player.read(&dir, &|_| true, &|_| true), Vec::new());
+    let mut changed = player.get("star_cloud").unwrap().clone();
+    let Layer::Smoke(s) = &mut changed.layers[0] else { panic!("a smoke") };
+    (s.cloud, s.billows, s.glow, s.moves, s.stars, s.star_m) = (1.5, 2.0, 0.5, 0.25, 1234, 0.0071);
+    s.steady.iter_mut().for_each(|b| b.size = 2.0);
+    player.set("star_cloud", changed.clone());
+    player.save(&dir, "star_cloud").unwrap();
+    assert_eq!(player.file("star_cloud"), Some(&changed));
+    let saved = std::fs::read_to_string(&path).unwrap();
+    assert!(text.lines().filter(|l| l.trim_start().starts_with("//")).all(|l| saved.contains(l)), "a note is gone:\n{saved}");
+    let _ = std::fs::remove_dir_all(&dir);
+}
+
 /// SAVE WRITES ONLY WHAT WAS CHANGED, INTO THE RIGHT LAYER, with every note left alone, and Put back is
 /// what the file says; a save in Notepad meanwhile does not undo what is being changed at the stand.
 /// Seen red 2026-12-23 with the first layer always written: "top-level field 'layers, item 1' not found".
