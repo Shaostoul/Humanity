@@ -1214,3 +1214,6 @@ Single hairs (Off, Some, Full; Full as it ships).
 - **Turkish has begun** (2026-12-28, pull request 211 by hamitarsln, the first translation from outside): the language list has a sixth entry,
   Türkçe, with 238 lines (the menus and the first choice of a language). `docs/FEATURES.md` (languages), `docs/ROADMAP.md` ("Localization in
   5 languages") and `docs/design/how-to.md` ("the app's five languages") still say five.
+- **Spanish is almost whole** (2026-12-28, pull requests 143 and 148 to 180): 98% of the lines and all 167 guides. Still missing: 431 lines written
+  after 25 December and 22 whose English changed (`node scripts/i18n-translate.js status es --list`). `docs/FEATURES.md` (languages) still says 12,400
+  of 41,700. An example address in the Spanish, tusitio.com, belongs to somebody: example.com is the safe one.

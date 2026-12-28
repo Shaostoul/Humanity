@@ -1,5 +1,13 @@
 {
   "words": {
-    "label/Water": "Agua"
+    "label/Grass": "Pasto",
+    "label/Shrubs": "Arbustos",
+    "label/Trees": "Árboles",
+    "label/Small creatures": "Criaturas pequeñas",
+    "label/Large creatures": "Criaturas grandes",
+    "label/Water": "Agua",
+    "controls_note/Water: wave mesh detail slider (this section, above)": "Agua: control deslizante del detalle de la malla de olas (en esta sección, arriba)",
+    "label/Planet terrain": "Terreno del planeta",
+    "controls_note/Terrain sharpness, patch budget, and detail distance sliders (above)": "Controles deslizantes de nitidez del terreno, presupuesto de parches y distancia de detalle (arriba)"
   }
 }
