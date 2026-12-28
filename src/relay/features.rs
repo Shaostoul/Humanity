@@ -2163,11 +2163,17 @@ mod tests {
     /// The two plot fields a real game puts in its `game_join`
     /// (engine/home_plot.rs `add_join_fields`): this ship's hash, and the
     /// shipped home design's door, plot-local.
+    /// Worked out once for all the tests: twenty people joining at once, each building the ship first, kept a busy computer
+    /// longer than the ten seconds a welcome may take.
     fn game_join_fields() -> Value {
-        let ship = humanity_ship::ship_structure::ShipStructure::load_and_assemble_shipped(std::path::Path::new("data"), None)
-            .expect("the ship assembles");
-        let (x, z) = ship.home_arrival_local().expect("the shipped home names its door");
-        serde_json::json!({ "ship_hash": ship.ship_hash(), "home_spawn": [x, z] })
+        static FIELDS: std::sync::OnceLock<Value> = std::sync::OnceLock::new();
+        let made = || {
+            let ship = humanity_ship::ship_structure::ShipStructure::load_and_assemble_shipped(std::path::Path::new("data"), None)
+                .expect("the ship assembles");
+            let (x, z) = ship.home_arrival_local().expect("the shipped home names its door");
+            serde_json::json!({ "ship_hash": ship.ship_hash(), "home_spawn": [x, z] })
+        };
+        FIELDS.get_or_init(made).clone()
     }
 
     /// Send `game_join` as the game sends it (`game_join_fields`) and return
