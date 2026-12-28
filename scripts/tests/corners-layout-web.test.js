@@ -23,6 +23,9 @@
 //     nothing"), and with Escape left alone.
 //  6. On Chat a name several buttons have (Mute room) shows once, the buttons there is one of keep theirs, and none
 //     hides a room's name (issue 210). Seen red 2026-12-28 on every-name.js as it was: Mute room eight times.
+//  7. One key does one thing (issue 212): ? shows the names, F1 opens the page's help, each closes the other, and one
+//     Escape closes what is open; the help's own list says both keys. Seen red 2026-12-28 on shell.js as it was: ?
+//     opened the names and the help.
 
 'use strict';
 const test = require('node:test');
@@ -273,4 +276,47 @@ test('a name several buttons have shows once, and none hides the rooms', { skip 
   const over = (a, b) => Math.min(a[2], b[2]) - Math.max(a[0], b[0]) > 1 && Math.min(a[3], b[3]) - Math.max(a[1], b[1]) > 1;
   for (const n of p.names) assert.ok(!p.words.some((w) => over(n.at, w.at)), n.name + ' hides no room: ' + JSON.stringify([n, p.words.find((w) => over(n.at, w.at))]));
   assert.deepEqual([p.bells, p.after], [1, 0], 'the named bell is in sight while its name is');
+});
+
+test('one key does one thing: ? the names, F1 the help, one Escape closes', { skip }, async () => {
+  if (!server) server = await PW.serve();
+  if (!browser) browser = await PW.openBrowser();
+  const { targetId } = await browser.cdp('Target.createTarget', { url: 'about:blank' });
+  const { sessionId } = await browser.cdp('Target.attachToTarget', { targetId, flatten: true });
+  await browser.cdp('Page.enable', {}, sessionId);
+  await browser.cdp('Emulation.setDeviceMetricsOverride', { width: 1280, height: 800, deviceScaleFactor: 1, mobile: false }, sessionId);
+  await browser.cdp('Page.navigate', { url: `http://127.0.0.1:${server.address().port}/tasks` }, sessionId);
+  await PW.settled(browser.cdp, sessionId);
+  const p = await PW.run(browser.cdp, sessionId, async () => {
+    const names = () => !!document.querySelector('.hos-every-name > *');
+    const panel = document.getElementById('hos-help-panel');
+    const open = async (key, code, shiftKey) => {
+      document.body.dispatchEvent(new KeyboardEvent('keydown', { key, code, shiftKey: !!shiftKey, bubbles: true, cancelable: true }));
+      // The first press loads the names' script.
+      for (let i = 0; i < 20 && !names(); i++) await new Promise((r) => setTimeout(r, i < 5 || !window.HosEveryName ? 50 : 0));
+      return [names() && 'names', getComputedStyle(panel).display !== 'none' && 'help'].filter(Boolean).join(' and ');
+    };
+    const out = {};
+    out.mark = await open('?', 'Slash', true);
+    out.f1 = await open('F1', 'F1');
+    out.keys = [...panel.querySelectorAll('td.k')].map((e) => [e.textContent, e.nextElementSibling.textContent]);
+    out.markOverHelp = await open('?', 'Slash', true);
+    out.escape = await open('Escape', 'Escape');
+    out.f1Again = [await open('F1', 'F1'), await open('F1', 'F1')];
+    out.helpEscape = [await open('F1', 'F1'), await open('Escape', 'Escape')];
+    // On a German keyboard ? is Shift and the key beside 0.
+    out.german = [await open('?', 'Minus', true), await open('Escape', 'Escape')];
+    return out;
+  });
+  await browser.cdp('Target.closeTarget', { targetId });
+  assert.equal(p.mark, 'names', '? shows the names alone');
+  assert.equal(p.f1, 'help', 'F1 opens the help and takes the names away');
+  assert.equal(p.markOverHelp, 'names', '? with the help open: the names alone');
+  assert.equal(p.escape, '', 'one Escape closes them');
+  assert.deepEqual(p.f1Again, ['help', ''], 'F1 opens the help and closes it');
+  assert.deepEqual(p.helpEscape, ['help', ''], 'Escape closes the help');
+  assert.deepEqual(p.german, ['names', ''], '? on another key of the keyboard');
+  const says = (key) => p.keys.filter((k) => k[0] === key).map((k) => k[1]);
+  assert.match(says('?').join(), /^Show every button's name/, "the help's list: " + JSON.stringify(p.keys));
+  assert.match(says('F1').join(), /^Open or close the help/, "the help's list: " + JSON.stringify(p.keys));
 });

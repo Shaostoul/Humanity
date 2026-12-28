@@ -2323,6 +2323,9 @@ vertical one was picked: the bar keeps only what changes by itself (the bell, th
 7. **The key is ?** (Shift and /): `show_names` in `data/keybinds.toml`, "show-names" in
    `data/keybindings/web.json`. While words are being typed it types. Tab still goes from button to button, for
    people without a mouse.
+   One key does one thing (issue 212, 2026-12-28: on the website ? opened the names and the page's help): the help's
+   key there is F1, as in the app, "page-help" in the same file. A key does what its button does, so opening one
+   closes the other, and one Escape closes whatever is open.
 8. **A phone and a narrow window (768 wide and under) have none**: the one-row bar and its Menu show their words.
 
 **The website's door is Download** (the operator: "We should change that door to download with a text."): the

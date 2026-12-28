@@ -200,10 +200,8 @@
     if (!(e.target && e.target.closest && e.target.closest('.hos-corner-names'))) off();
   }
   function escape(e) {
-    if (e.key !== 'Escape') return;
-    e.preventDefault();
-    e.stopPropagation();
-    off();
+    // Left to go on: one press closes whatever else is open too (issue 212).
+    if (e.key === 'Escape') off();
   }
   function listen(how) {
     document[how]('click', pressed, true);
