@@ -668,11 +668,13 @@ pub async fn run(state: Arc<RelayState>) {
         Err(e) => return tracing::error!("Attacks: not started: {e}"),
     };
     ship.restore_from_db(&state.db);
+    let rules = || state.db.get_server_settings().unwrap_or_default().gameplay_rules;
+    ship.play_by(&rules());
     *state.attacks.lock().await = Some(ship);
 
     let mut every = tokio::time::interval(std::time::Duration::from_secs_f32(STEP_S));
     every.set_missed_tick_behavior(tokio::time::MissedTickBehavior::Skip);
-    let (mut rules_in_s, mut save_in_s) = (0.0, SAVED_EVERY_S);
+    let (mut rules_in_s, mut save_in_s) = (RULES_EVERY_S, SAVED_EVERY_S);
     let mut keys = HashMap::new();
     loop {
         every.tick().await;
@@ -680,14 +682,16 @@ pub async fn run(state: Arc<RelayState>) {
         let here = everybody(&*state.game_world.read().await, &away, &mut keys);
         let mut attacks = state.attacks.lock().await;
         let Some(ship) = attacks.as_mut() else { return };
+        // Read with nobody on too: an owner who asks for a drill then is told that nobody is there, not that attacks are off.
+        rules_in_s -= STEP_S;
+        if rules_in_s <= 0.0 {
+            rules_in_s = RULES_EVERY_S;
+            ship.play_by(&rules());
+        }
         if here.is_empty() && ship.idle() {
             continue;
         }
-        (rules_in_s, save_in_s) = (rules_in_s - STEP_S, save_in_s - STEP_S);
-        if rules_in_s <= 0.0 {
-            rules_in_s = RULES_EVERY_S;
-            ship.play_by(&state.db.get_server_settings().unwrap_or_default().gameplay_rules);
-        }
+        save_in_s -= STEP_S;
         let words = ship.step(&here, STEP_S);
         if save_in_s <= 0.0 {
             save_in_s = SAVED_EVERY_S;

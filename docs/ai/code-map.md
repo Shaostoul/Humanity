@@ -6,7 +6,7 @@
 > `grep -i <word> docs/ai/code-map.md` before searching the source. Features (what a person can do)
 > are in `docs/FEATURES.md`; pages in `docs/PAGES.md`.
 
-2742 Rust files (1,205,993 lines) under `src/` and `crates/*/src/`; 260 JavaScript files (151,699 lines) under `web/`.
+2742 Rust files (1,206,023 lines) under `src/` and `crates/*/src/`; 260 JavaScript files (151,699 lines) under `web/`.
 
 ## Folders
 
@@ -584,7 +584,7 @@
 - `attack_seen.rs` (302): WHERE A SERVER'S ATTACKERS ARE, twelve bytes each (alien invasions rung 5c, 2026-12-23; docs/design/alien-invasions.md, section 10). Main items: SeenBody, SeenGun, Seen, Blow, Picture, Theirs, guns, SEEN_M (+2 more).
 - `attack_strikes.rs` (199): A STRIKE IS ASKED FOR, AND JUDGED (alien invasions rung 5d, 2026-12-23; docs/design/alien-invasions.md, section 10). Main items: Strike, No, Striker, Does, Ready, Judge, does, GEAR_KEY (+2 more).
 - `attack_told.rs` (249): A SERVER'S WORD OF ITS ATTACKS (alien invasions rung 5a, 2026-12-23; docs/design/alien-invasions.md, section 10). Main items: Told, Yours, Worth, Play, take, forget, take_yours, land (+1 more).
-- `attacks.rs` (1184): AN ATTACK, FROM ITS WARNING TO ITS END (alien invasions rung 2, 2026-12-22; docs/design/alien-invasions.md, sections 3, 5, 8 and 10): one small attack at one gate. Main items: Level, Schedule, Drill, Rest, HowOften, Row, Ways, Way (+38 more).
+- `attacks.rs` (1185): AN ATTACK, FROM ITS WARNING TO ITS END (alien invasions rung 2, 2026-12-22; docs/design/alien-invasions.md, sections 3, 5, 8 and 10): one small attack at one gate. Main items: Level, Schedule, Drill, Rest, HowOften, Row, Ways, Way (+38 more).
 - `bad_air.rs` (219): What bad air does to a person (2026-12-22; docs/design/ship-life-support.md 12.6 and part e3 of 12.11): too much carbon dioxide brings a headache and then tiredness, too little oxygen a short breat... Main items: Line, NoOxygen, BadAirData, Followed, BadAirSystem, numbers, breathable, BAD_AIR_FILE (+2 more).
 - `body_environment.rs` (647): Per-body environment: which world the player is on, and what its air, water, and temperature are like at the player's position. Main items: BodyEnvironment, earth_season_c, body_baseline_temp_c, surface_temperature_c, diurnal_swing_c, positional_temp_offset_c, environment_for_frame_lock, sanitize_condition (+8 more).
 - `body_heat.rs` (855): Body heat (2026-09-27): how warm a person stays, from the heat they make and the heat the weather, their clothes and their shelter take away. Main items: Mode, Exposure, BodyHeat, Tracked, HeatOutcome, harm_per_s, activity_met, clear_sky_beam_w_m2 (+23 more).
@@ -2274,7 +2274,7 @@
 
 - `account_erase.rs` (303): Erasing an account at the relay: the steps every erase takes, and an admin erasing another person's data (2026-10-10, docs/design/blocking-and-safe-mode.md 10i, which is the specification: the mess... Main items: ErasedBy, Refused, carry_out, sign_out_erased, erased_counts, is_partial, admin_erase_check, handle_admin_erase.
 - `announce.rs` (104): Server-side announcements (v0.119.0). Main items: announce, announce_to, announce_async, DEFAULT_ANNOUNCEMENT_CHANNEL.
-- `attacks.rs` (797): ONE ATTACK FOR EVERYBODY ON THIS SERVER (alien invasions rung 5a, 2026-12-23; docs/design/alien-invasions.md, section 10). Main items: Here, Aim, Word, ShipAttacks, run, welcome_field, handle, shipped (+1 more).
+- `attacks.rs` (801): ONE ATTACK FOR EVERYBODY ON THIS SERVER (alien invasions rung 5a, 2026-12-23; docs/design/alien-invasions.md, section 10). Main items: Here, Aim, Word, ShipAttacks, run, welcome_field, handle, shipped (+1 more).
 - `block_lists.rs` (64): A person's block list, kept for all their devices (2026-12-24, BUG-437, docs/design/blocking-and-safe-mode.md 10d). Main items: frame, failed_frame, handle_put.
 - `broadcast.rs` (534): Broadcast and state-update helper functions extracted from relay.rs. Main items: broadcast_channel_list, line_limit_message, send_line_limit, send_line_limits_for_role, build_task_list, build_channel_list, verify_dilithium_signature, verify_dilithium_b64 (+7 more).
 - `chat_gate.rs` (154): The checks a channel chat line meets before it is posted, after the mute and shared-room ban checks: a new account's wait, the length limit (the channel's own when it has one, else the role's), the... Main items: refused, line_limit, edit_refused.
