@@ -6,6 +6,7 @@
 //
 //   node scripts/post-news.js <folder> [--dry]          a folder with post.txt and up to four pictures
 //   node scripts/post-news.js --text "words" [--dry]    words alone (the release's own line)
+//   node scripts/post-news.js --check                   asks whether the bot is there and may write; posts nothing
 //
 // A place's token comes from the environment variable its entry names, never from a file, and is never printed.
 // No token: the script says so and leaves that place out, so a copy of this project without a bot still releases.
@@ -53,6 +54,7 @@ function telegramCalls(place, { text, pictures }) {
 async function call(api, token, [method, fields, pictures]) {
   const form = new FormData();
   for (const [name, value] of Object.entries(fields)) form.append(name, value);
+  if (!Object.keys(fields).length) form.append("no", "fields"); // an empty form is no form at all
   pictures.forEach((p, i) => form.append(`p${i}`, new Blob([fs.readFileSync(p)]), path.basename(p)));
   let answer;
   try {
@@ -62,20 +64,31 @@ async function call(api, token, [method, fields, pictures]) {
     throw new Error(`${method}: ${String(e.message).split(token).join("(token)")}`); // an error can name the address, the token in it
   }
   if (!answer.ok) throw new Error(`${method}: ${answer.description}`);
+  return answer.result;
+}
+
+/** Who the bot is, which group it writes to and whether it is in it. Three questions, no message. */
+async function look(api, token, place) {
+  const bot = await call(api, token, ["getMe", {}, []]);
+  const chat = await call(api, token, ["getChat", { chat_id: place.chat }, []]);
+  const member = await call(api, token, ["getChatMember", { chat_id: place.chat, user_id: String(bot.id) }, []]);
+  if (["left", "kicked"].includes(member.status) || member.can_send_messages === false) throw new Error(`@${bot.username} may not write in "${chat.title}" (${member.status})`);
+  return `@${bot.username} is in "${chat.title}" (${member.status})${place.topic && !chat.is_forum ? ", but the group has no topics" : ""}`;
 }
 
 async function main(args, env = process.env, say = console.log) {
   const dry = args.includes("--dry");
   const rest = args.filter((a) => a !== "--dry");
-  const usage = 'usage: node scripts/post-news.js <folder> [--dry]   or   --text "words" [--dry]';
+  const asks = rest.length === 1 && rest[0] === "--check";
+  const usage = 'usage: node scripts/post-news.js <folder> [--dry]   or   --text "words" [--dry]   or   --check';
   if (rest[0] === "--text" ? rest.length !== 2 || !rest[1].trim() : rest.length !== 1) throw new Error(usage);
-  const post = rest[0] === "--text" ? check({ text: rest[1].trim(), pictures: [] }) : readPost(rest[0]);
+  const post = asks ? { text: "", pictures: [] } : rest[0] === "--text" ? check({ text: rest[1].trim(), pictures: [] }) : readPost(rest[0]);
   const file = env.NEWS_CHANNELS || path.join(__dirname, "..", "docs", "outreach", "news", "channels.json");
   let sent = 0;
   for (const place of JSON.parse(fs.readFileSync(file, "utf8"))) {
     if (place.kind !== "telegram") throw new Error(`${place.id}: no way to post to a "${place.kind}"`);
     const calls = telegramCalls(place, post);
-    if (dry) {
+    if (dry && !asks) {
       for (const [method, fields, pictures] of calls) say(`${place.id}: ${method} ${JSON.stringify(fields)} ${pictures.map((p) => path.basename(p)).join(", ")}`);
       continue;
     }
@@ -84,7 +97,12 @@ async function main(args, env = process.env, say = console.log) {
       say(`${place.id}: no ${place.token_env}, nothing posted there`);
       continue;
     }
-    for (const one of calls) await call(env.TELEGRAM_API || "https://api.telegram.org", token.trim(), one);
+    const api = env.TELEGRAM_API || "https://api.telegram.org";
+    if (asks) {
+      say(`${place.id}: ${await look(api, token.trim(), place)}`);
+      continue;
+    }
+    for (const one of calls) await call(api, token.trim(), one);
     say(`${place.id}: posted`);
     sent += 1;
   }

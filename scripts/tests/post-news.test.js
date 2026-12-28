@@ -17,13 +17,13 @@ function folder(t, words, pictures = []) {
   return dir;
 }
 
-async function telegram(t, answer = { ok: true }) {
+async function telegram(t, answer = { ok: true }) { // one answer for everything, or one for each method
   const got = [];
   const server = http.createServer((req, res) => {
     let body = "";
     req.on("data", (d) => (body += d)).on("end", () => {
       got.push({ url: req.url, body });
-      res.end(JSON.stringify(answer));
+      res.end(JSON.stringify("ok" in answer ? answer : { ok: true, result: answer[req.url.split("/").pop()] }));
     });
   });
   await new Promise((ready) => server.listen(0, "127.0.0.1", ready));
@@ -70,6 +70,17 @@ test("--dry shows the post, sends nothing and never shows the token", async (t) 
   await main([folder(t, "hello", ["a.png"]), "--dry"], env, (s) => said.push(s));
   assert.equal(got.length, 0);
   assert.ok(said.join().includes("sendPhoto") && !said.join().includes(TOKEN));
+});
+
+test("--check asks who and where, and posts nothing", async (t) => {
+  const there = { getMe: { id: 7, username: "HumanityOSbot" }, getChat: { title: "HumanityOS", is_forum: true }, getChatMember: { status: "member" } };
+  const { got, env } = await telegram(t, there);
+  const said = [];
+  assert.equal(await main(["--check"], env, (s) => said.push(s)), 0);
+  assert.deepEqual(got.map((g) => g.url.split("/").pop()), ["getMe", "getChat", "getChatMember"]);
+  assert.match(said.join(), /@HumanityOSbot is in "HumanityOS" \(member\)$/);
+  there.getChatMember = { status: "left" };
+  await assert.rejects(main(["--check"], env, () => {}), /may not write in "HumanityOS" \(left\)/);
 });
 
 test("a refusal and a lost connection both stop with words that keep the token to themselves", async (t) => {

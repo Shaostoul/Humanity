@@ -1,13 +1,14 @@
 # Posts one prepared piece of news (docs/outreach/news/<folder>) to the places in channels.json.
 # Started by hand only, after the operator has read the words and seen the pictures:
 #   gh workflow run post-news.yml -f post=<folder>
+#   gh workflow run post-news.yml -f post=check      asks whether the bot is there and may write; posts nothing
 name: Post news
 
 on:
   workflow_dispatch:
     inputs:
       post:
-        description: "The post's folder in docs/outreach/news"
+        description: "The post's folder in docs/outreach/news, or: check"
         required: true
         type: string
 
@@ -29,4 +30,4 @@ jobs:
           TELEGRAM_BOT: ${{ secrets.TELEGRAM_BOT }}
         run: |
           case "$POST" in *[!A-Za-z0-9._-]*|.*|"") echo "not a folder's name: $POST"; exit 1;; esac
-          node scripts/post-news.js "docs/outreach/news/$POST"
+          if [ "$POST" = check ]; then node scripts/post-news.js --check; else node scripts/post-news.js "docs/outreach/news/$POST"; fi
