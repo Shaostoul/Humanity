@@ -139,7 +139,7 @@ impl Hint for Response {
 }
 
 /// While every name shows, tell it this control's, where it was `called` one.
-fn tell_every(resp: &Response) {
+pub(super) fn tell_every(resp: &Response) {
     if every::on(&resp.ctx) {
         if let Some(name) = name_of(resp) {
             every::page(resp, &name);

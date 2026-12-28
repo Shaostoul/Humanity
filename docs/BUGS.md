@@ -12706,6 +12706,7 @@ and if it must still grow, it does so by 256 MB at the most. What comes back is 
 **Symptom**: "Show every name" on Chat put the bell of every room's row its name, over the names of the rooms, while
 buttons there is one of (Create Group, Add Server, the message box's +) got none. **Root cause**: every icon was named
 in reading order, so a name on every row took the free places first; and no place was tried for what lay under it.
+In the app the search and the pins by the message box had none: their hint opens over the bar and never told the question mark.
 **Fix**: the names only one icon has go first, a name several have shows once, and a place over empty page comes before
 one over words (`web/shared/every-name.js` `byName`, `wordsOf`; `src/gui/widgets/hint/every.rs` `finish`, `words_on`;
 docs/design/navigation-redesign.md 13.33). **Tests**: `a_name_several_icons_have_shows_once`,

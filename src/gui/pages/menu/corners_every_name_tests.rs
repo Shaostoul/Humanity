@@ -180,11 +180,13 @@ fn icons_close_together_keep_their_names_apart() {
 
 /// A NAME SEVERAL ICONS HAVE SHOWS ONCE (issue 210: "Mute room" nine times over the rooms' names): at one of them, after
 /// the names only one icon has, which keep their places; and a name goes over empty page rather than over words.
+/// Seen red 2026-12-28 on every.rs as it was: Mute room five times.
 #[test]
 fn a_name_several_icons_have_shows_once() {
-    let (ctx, _theme, _p) = app();
+    let (ctx, theme, _p) = app();
     let at = |x: f32, y: f32| Rect::from_min_size(Pos2::new(x, y), Vec2::splat(24.0));
-    // The bell of each room's row; the first stands beside Create a group, and both want the place under them.
+    // The bell of each room's row; the first stands beside Create a group, and both want the place over them (the next
+    // bell is under them).
     let bells: Vec<Rect> = (0..5).map(|k| at(400.0, 100.0 + 40.0 * k as f32)).collect();
     let (group, add) = (at(430.0, 100.0), at(700.0, 300.0));
     let mut words = Rect::NOTHING;
@@ -198,6 +200,9 @@ fn a_name_several_icons_have_shows_once() {
                     }
                     ui.interact(group, Id::unique("group"), egui::Sense::click()).called("Create a group").hint("nav.show_names_hint");
                     ui.interact(add, Id::unique("add"), egui::Sense::click()).called("Add a server").hint("nav.show_names_hint");
+                    // Its hint opens over a bar, as the search's by the message box does.
+                    let mut bar = ui.new_child(egui::UiBuilder::new().max_rect(at(200.0, 450.0)));
+                    crate::gui::widgets::Button::ghost(">").called("Find words").hint("nav.show_names_hint").above(440.0).show(&mut bar, &theme);
                     let font = egui::FontId::proportional(14.0);
                     words = ui.painter().text(Pos2::new(660.0, 330.0), egui::Align2::LEFT_TOP, "What the people here say", font, egui::Color32::WHITE);
                 });
@@ -217,7 +222,8 @@ fn a_name_several_icons_have_shows_once() {
     assert_eq!(mute.len(), 1, "Mute room is there once: {mute:?}");
     assert!(bells.contains(&mute[0].0), "at one of the bells");
     let (_, r) = of("Create a group")[0];
-    assert!((0.0..4.0).contains(&(r.top() - group.bottom())), "Create a group has the first place, under its icon: {r:?}");
+    assert!((0.0..4.0).contains(&(group.top() - r.bottom())), "Create a group has the nearest place, over its icon: {r:?}");
+    assert_eq!(of("Find words").len(), 1, "a button whose hint opens over a bar has its name too");
     let (_, r) = of("Add a server")[0];
     assert!(over(r, words) == 0.0 && r.distance_to_pos(add.center()) < 80.0, "Add a server is on no words: {r:?}, {words:?}");
 }
