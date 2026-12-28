@@ -27,6 +27,13 @@ make sure you inform the duet to update docs as you develop them."
 
 ## To update
 
+### 2026-12-25, leaves and grass in the light (lighting.md 2.4e)
+
+Light comes through leaves from behind, leaves deep in a plant are darker, and leaves and lawns shine; a new choice in Settings >
+Graphics, "Leaves and grass in the light": Full or Simplified. A leaf's veins hold light back. For modders: `data/lighting/leaves.ron`. Updated in the commit: FEATURES.md,
+lighting.md, ship-generator.md, plant-impostors.md. Still to update: `docs/user/` where it lists the graphics settings, and
+`docs/user/creating/` where it lists the files under `data/lighting/`.
+
 ### 2026-12-27, news posts to our Telegram group (docs/outreach/news/README.md)
 
 - A release now also posts one line in our Telegram group's Welcome topic, beside its post in #announcements, and

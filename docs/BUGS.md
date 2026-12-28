@@ -12657,3 +12657,46 @@ inside the rings: 973 patches of the 2,000 a frame may draw, each all three dish
 - **Fix**: the two buffers begin at 384 MB and grow by half as patches come; once less than a third of one is in use, the patches are packed together
   into smaller ones (`src/renderer/patch_pack.rs`).
 - **Held by**: `a_planet_left_behind_gives_its_memory_back`, `every_patch_is_whole_after_packing` (on a graphics card).
+
+## BUG-NEW-26: the crops in the garden beds were grey lumps, and roots stuck out of the beds' sides (FIXED 2026-12-25, found 2026-12-25)
+
+- **Found**: in pictures of the kitchen garden, close to its beds.
+- **Cause**: the beds drew a pack of low-polygon stage models at the size they were made. The lettuce is a head 1.04 m across, on
+  a bed where fourteen stand to the square metre, so the bed was one grey lump; the carrot's and the beet's models have their
+  roots under them, 0.61 and 0.32 m deep, deeper than the bed they stand in.
+- **Fix**: the 23 crops of the beds are built from their parts at a garden plant's own size (`crops` in data/plants_visual.ron,
+  crates/humanity-terrain/src/crop_mesh.rs). Nothing goes further than 5 cm into the soil.
+- **Left**: about a hundred crops that no garden is planned with still have a general form, and wheat, rice, oats and millet
+  their stage models.
+- **Test**: `a_crop_is_as_large_as_the_plant_and_stays_in_its_bed` (crates/humanity-terrain/src/crop_mesh_tests.rs).
+
+## BUG-NEW: a tree's trunk stood black in bright light, its bark like a snake's skin (FIXED 2026-12-25, found 2026-12-25)
+
+**Seen:** the trunk of a cherry on Main Street at noon, a metre away: nearly black, in cells as large as a hand, with the paving beside it
+bright. From across the street every cherry's trunk was a black line.
+
+**Cause, two things.** The colour: `data/vegetation/trees.ron` gave a cherry's bark 0.047 of green light, and every kind but the birch 0.05 to 0.1.
+Ten kinds measured in the wild (Juola, Hovi and Rautiainen 2022) send back 0.111 to 0.23. And the pattern: the shader's cells were
+26 cm wide and 62 cm tall, made for a forest's giants, so a trunk 15 cm thick stood inside one.
+
+**Fix:** the measured colours, each the mean of its bark, in the forest's bark pictures too; and furrows a centimetre and a half
+apart for wood without a picture (`81-leaves.wgsl` `bark_at`). Tests: `a_trunk_is_as_light_as_trunks_are`,
+`bark_is_as_light_close_by_as_from_afar`. Not seen in the game yet.
+
+## BUG-NEW-32: after a long walk the shadows alone took a quarter of a second a picture (FIXED 2026-12-25, found 2026-12-25)
+
+**Seen** by Homesteads: after some forty minutes in one game, at the moment a plant's file was saved, the four passes that draw shadows
+went from 12 to 280 ms and stayed there.
+
+**Why.** The shadows keep a copy of every mesh that casts one in one large buffer on the graphics card
+(`src/renderer/shadow_gpu.rs`). A copy only left it when its own mesh cast again as another: what a person had walked away from
+stayed for good. It held 4,438 meshes while a picture drew 1,100 to 1,500. When it was full it grew by half, and while it did, the old
+buffer and the new one stood side by side: 1.3 and 1.9 GB on a card with little room left. The game's main memory grew by just as
+much at that moment, so the new one most likely lay there, and the card read every corner over the bus. (Read from the logs, not
+measured by itself.)
+
+**Now** a mesh that was emptied or replaced leaves at once; when the buffer is full, whatever has cast nothing for 300 frames goes first;
+and if it must still grow, it does so by 256 MB at the most. What comes back is copied in again, once.
+
+**Tests:** `a_full_arena_lets_go_of_what_casts_nothing`, `an_emptied_meshs_copy_goes`, `a_large_arena_grows_in_small_steps`
+(`src/renderer/shadow_gpu_tests.rs`). Not seen in the game yet.

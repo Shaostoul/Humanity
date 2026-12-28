@@ -296,6 +296,7 @@ const KNOWN_VISUAL = new Set([
   "aerial_strength",
   "near_shade",
   "surface_relief",
+  "leaf_light",
   "clear_water",
   "clear_vessels",
   "depth_of_field",

@@ -500,6 +500,13 @@ mod clear_pipes;
 mod slosh;
 /// The grass and the flowers of the gardens' and shared places' grounds, round the eye.
 pub mod lawns;
+/// The butterflies and the bees at those flowers, by day.
+mod small_life;
+/// The pictures of every kind of leaf, from the numbers of its shape to the card.
+mod leaf_kinds;
+/// The petals under a tree in flower.
+mod petals;
+mod brushed;
 /// Settings > Graphics > Furniture detail (2026-11-09), the engine's half: the per-frame rebuild of
 /// the home's bodies when the level or the model packs change (the levels are gui::furniture_detail).
 pub mod furniture_detail;

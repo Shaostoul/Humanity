@@ -412,6 +412,11 @@ pub(crate) fn run(state: &mut EngineState, f: &mut FrameVars) -> Result<(wgpu::S
                     gpu!(state).renderer.surface_relief.level = state.gui_state.prefs.settings.surface_relief.clone();
                 }
                 state.camera.relief = gpu!(state).renderer.surface_relief.camera_rows();
+                // Leaves and grass in the light (2026-12-25, renderer/leaves.rs).
+                if gpu!(state).renderer.leaf_light.level != state.gui_state.prefs.settings.leaf_light {
+                    gpu!(state).renderer.leaf_light.level = state.gui_state.prefs.settings.leaf_light.clone();
+                }
+                state.camera.leaves = gpu!(state).renderer.leaf_light.camera_rows();
                 // The sea near the eye (renderer/clear_water.rs).
                 if gpu!(state).renderer.clear_water.level != state.gui_state.prefs.settings.clear_water {
                     gpu!(state).renderer.clear_water.level = state.gui_state.prefs.settings.clear_water.clone();

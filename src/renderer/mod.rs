@@ -103,6 +103,9 @@ pub mod clear_vessels;
 mod scene_copy;
 pub mod surface_relief;
 pub mod soft_edges;
+pub mod leaf_depth;
+pub mod leaf_pictures;
+pub mod leaves;
 pub mod open_sky;
 /// The light in the shade on a ring's open deck (ship generator rung 3f).
 pub mod ring_shade;
@@ -447,6 +450,8 @@ pub struct Renderer {
     pub surface_finishes: surface_finishes::FinishTable,
     /// How raised the ground, bark, bricks and boards are (renderer/surface_relief.rs), and the level that shows.
     pub surface_relief: surface_relief::SurfaceRelief,
+    /// How leaves and grass take the light (renderer/leaves.rs).
+    pub leaf_light: leaves::LeafLight,
     /// The sea near the eye, drawn over a picture of what it bends and mirrors (renderer/clear_water.rs).
     pub clear_water: clear_water::ClearWater,
     /// The liquids in clear tanks and pipes (renderer/clear_vessels.rs).
@@ -1415,7 +1420,7 @@ impl Renderer {
                 street_lamps: [[0.0; 4]; 8],
                 ship_lines: [[0.0; 4]; 4],
                 exposure: camera::exposure_row(1.0, 0.0),
-                cover: [[0.0; 4]; 3], relief: [[0.0; 4]; 3], sea: [[0.0; 4]; 2], waves: [[0.0; 4]; 8], ring_key: [[0.0; 4]; 2],
+                cover: [[0.0; 4]; 3], relief: [[0.0; 4]; 3], leaves: [[0.0; 4]; 2], sea: [[0.0; 4]; 2], waves: [[0.0; 4]; 8], ring_key: [[0.0; 4]; 2],
             }),
             usage: wgpu::BufferUsages::UNIFORM | wgpu::BufferUsages::COPY_DST | wgpu::BufferUsages::COPY_SRC,
         });
@@ -1961,7 +1966,7 @@ impl Renderer {
             emission,
             room_gi,
             sun_cascades: Default::default(),
-            local_shadows, film_blur, copies: Default::default(), surface_marks, surface_finishes: Default::default(), surface_relief: Default::default(), clear_water: Default::default(), clear_vessels: Default::default(), camera_blur: Default::default(), picture_look: Default::default(), see_through_listed: false, lit_air: Default::default(), near_shade: Default::default(), screen_light: Default::default(), view_distance: Default::default(), mirror: Default::default(), plant_impostors,
+            local_shadows, film_blur, copies: Default::default(), surface_marks, surface_finishes: Default::default(), surface_relief: Default::default(), leaf_light: Default::default(), clear_water: Default::default(), clear_vessels: Default::default(), camera_blur: Default::default(), picture_look: Default::default(), see_through_listed: false, lit_air: Default::default(), near_shade: Default::default(), screen_light: Default::default(), view_distance: Default::default(), mirror: Default::default(), plant_impostors,
             tile_counts_buffer,
             tile_indices_buffer,
             tile_px: (0.0, 0.0),

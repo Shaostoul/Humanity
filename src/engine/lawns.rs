@@ -20,16 +20,23 @@
 //! (`levels_in`) and the last to the ground itself, whose pattern (`Pattern::Lawn`) has the same colours: a patch
 //! takes the ground's colour at its middle (`Ground::at`, the shader's own sum). Its blades go down one by one
 //! (`lawn_stands`, 00-bindings-vertex.wgsl), not pixel by pixel as a plant does, because a card can leave out hidden
-//! blades before they are lit only while nothing drops a pixel. Flowers are dealt the same way, by
-//! cells of half a metre, each its own copy, and each changes and goes at a distance of its own. What is outside the view, and every lawn while you are under the floor,
-//! is left out.
+//! blades before they are lit only while nothing drops a pixel. At the edge of its ground a patch is one whose blades
+//! lean over no edge (`AT_THE_EDGE`), and a mown lawn's are lighter and darker by the mower's stripes.
+//!
+//! THE FLOWERS, AND WHAT IS PLANTED IN A BED (`Planted`), are dealt the same way, by cells of their own, each plant a copy of one of
+//! three variants of its kind at one of four distances (`Plant`), and each changes and goes at a distance of its own. By day some of
+//! the flowers have a butterfly or a bee (small_life.rs), and those at your legs lean away (brushed.rs). Nothing grows where a raised bed stands (`Block`). What is outside the view,
+//! and every lawn while you are under the floor, is left out.
 //!
 //! THE BUDGET, stated before it was built (2026-12-25), at the 2.3 ns a triangle that the
 //! planet's grass was measured at (docs/design/frame-cost-arc.md), in the middle of a lawn that goes on past the reach
-//! all round: with the settings as shipped, 330,000 triangles in view at most, 0.8 ms a frame; at Ultra (80 m) 640,000,
-//! 1.5 ms; with three times the ground cover besides, the most the settings allow at that distance, 1,750,000, 4 ms.
-//! Its patches and flowers at most 8,000 places of 48 bytes a frame, chosen in under 0.3 ms of processor time; 10 MB of
-//! meshes at the most. Nothing of it is simulated, saved or sent. {"lawns":"0"} (ipc.rs) leaves it out, to measure it,
+//! all round: with the settings as shipped, 530,000 triangles in view at most, 1.2 ms a frame; at Ultra (80 m) 900,000,
+//! 2.1 ms; with three times the ground cover besides, the most the settings allow at that distance, 2,600,000, 6 ms. (330,000,
+//! 640,000 and 1,750,000 until the mown lawn's blades were made closer and thinner that afternoon, and 50,000 fewer until its
+//! daisies and clover had real petals and leaves.) A planted border, 800,000 for 8 by 8 m of it: 1.8 ms; a flower bed as large, 740,000:
+//! 1.7 ms, a third of them the petals within two steps of you, whose edges are their real ones.
+//! Its patches and flowers at most 8,000 places of 48 bytes a frame, chosen in under 0.3 ms of processor time; 22 MB of
+//! meshes at the most, 16 of them the plants. Nothing of it is simulated, saved or sent. {"lawns":"0"} (ipc.rs) leaves it out, to measure it,
 //! and so do Grass: ground cover or Grass: blade detail at 0.
 //!
 //! MEASURED the same day at Ultra's grass on an RTX 4070 at 2560 by 1387, in the Commons' meadow at noon: 10.2 ms at first,
@@ -45,18 +52,25 @@ use std::path::Path;
 
 use glam::{Quat, Vec3};
 use humanity_core::vertex::Vertex;
-use humanity_ship::gardens::FADE_SHARE;
-use humanity_ship::lawns::{Lawn, Lawns, Making, EVEN, FULL, LIGHTER, PATCH_M, VARIANTS};
+use humanity_ship::gardens::{Mound, FADE_SHARE};
+use humanity_ship::lawns::{Kind, Lawn, Lawns, Making, Planted, AT_THE_EDGE, EVEN, FULL, PATCH_M, VARIANTS};
 use humanity_ship::ship_looks::{Look, ShipLooks};
 use humanity_terrain::grass::{
     grass_clump_gain, grass_detail_for, grass_height_field, grass_layer_on, GRASS_BLADES_PER_TILLER, GRASS_COVER_MAX, GRASS_COVER_MIN, GRASS_FIELD_RAD,
     GRASS_FILLER_HEIGHT_HI, GRASS_FILLER_HEIGHT_LO, GRASS_MID_M, GRASS_SEGMENTS_MAX,
 };
+use humanity_terrain::crop_mesh::{build_crop, CropLook, Detail, Growing, OPEN_GROUND};
+use humanity_terrain::plant_mesh::{PlantMeshBuilder, PlantVisualRegistry, PLANT_RIGID_FLAG};
 
+use crate::engine::brushed::Brushed;
+use crate::engine::petals::{self, Blossom};
 use crate::engine::plot_gardens::levels_in;
+use crate::engine::small_life::{self, Visit};
 use crate::engine::state::EngineState;
 use crate::renderer::copies::{CopyDraw, CopyInstance};
 use crate::renderer::lattice_noise::{lattice_hash, value_noise};
+use crate::renderer::leaf_depth;
+use crate::renderer::leaves::{Inside, Leaves};
 use crate::renderer::mesh::Mesh;
 use crate::renderer::Renderer;
 
@@ -153,54 +167,251 @@ impl Ground {
 }
 
 /// A ground something grows on: which row of the file, and from where to where, ship metres.
-#[derive(Debug, Clone, Copy, PartialEq)]
+#[derive(Debug, Clone, PartialEq)]
 struct Area {
     lawn: usize,
     lo: Vec3,
     hi: Vec3,
     ground: Ground,
+    /// The way from its front edge to its back, where it is planted: one of the four ways along the axes.
+    back: Vec3,
+    /// Where the same lawn goes on past its low x, low z, high x and high z side: from where to where along that side, in
+    /// ship metres. A floor laid round a bed is several areas and one lawn, and shows no edge where two of them meet.
+    goes_on: [Vec<(f32, f32)>; 4],
+    /// A round bed's middle, and how it is heaped: then `lo` and `hi` are the corners of the square round it.
+    heap: Option<(Vec3, Mound)>,
 }
 
-/// The file and the grounds it grows on, worked out on any thread (`plot_gardens::work_out`).
+/// A round bed heaped on a lawn (`humanity_ship::gardens::Mound`), as `plot_gardens::ground_meshes` tells of it: its look, and where its
+/// middle lies on the ground, ship metres.
+pub(crate) struct Heap {
+    pub look: String,
+    pub at: Vec3,
+    pub mound: Mound,
+}
+
+impl Area {
+    /// The ground of `quad`, a face `plot_gardens::lay_face` laid: its first two corners are its front edge.
+    fn of(lawn: usize, ground: Ground, quad: &[Vertex]) -> Self {
+        let at = |n: usize| Vec3::from(quad[n].position);
+        Area { lawn, lo: at(0).min(at(2)), hi: at(0).max(at(2)), ground, back: (at(3) - at(0)).normalize_or(Vec3::Z), goes_on: Default::default(), heap: None }
+    }
+
+    /// The ground of a round bed.
+    fn heaped(lawn: usize, ground: Ground, heap: &Heap) -> Self {
+        let round = Vec3::new(heap.mound.r, 0.0, heap.mound.r);
+        Area { lawn, lo: heap.at - round, hi: heap.at + round, ground, back: Vec3::Z, goes_on: Default::default(), heap: Some((heap.at, heap.mound)) }
+    }
+
+    /// How high over it its soil stands at `at`, None beside a round bed.
+    fn rise(&self, at: Vec3) -> Option<f32> {
+        self.heap.map_or(Some(0.0), |(middle, mound)| {
+            let off = Vec3::new(at.x - middle.x, 0.0, at.z - middle.z).length();
+            (off <= mound.r).then(|| mound.height(off).max(0.0))
+        })
+    }
+
+    /// `at`, moved so that it is `by` metres from every edge of the bed that lies open, and how far that was: its back is none, which
+    /// stands along a wall, a fence or another bed.
+    fn held_in(&self, at: Vec3, by: f32) -> (Vec3, f32) {
+        let to = match self.heap {
+            Some((middle, mound)) => {
+                let off = Vec3::new(at.x - middle.x, 0.0, at.z - middle.z);
+                at - off * (1.0 - ((mound.r - by).max(0.0) / off.length().max(1.0e-3)).min(1.0))
+            }
+            None => {
+                let mut away = self.to_edges(at);
+                let back = [Vec3::NEG_X, Vec3::NEG_Z, Vec3::X, Vec3::Z].iter().position(|way| way.dot(self.back) > 0.5);
+                back.into_iter().for_each(|side| away[side] = f32::INFINITY);
+                // In a narrow bed as far as its middle.
+                let half = (self.hi - self.lo) * 0.5;
+                let push = |side: usize| (by.min(if side % 2 == 0 { half.x } else { half.z }) - away[side]).max(0.0);
+                at + Vec3::new(push(0) - push(2), 0.0, push(1) - push(3))
+            }
+        };
+        (to, to.distance(at))
+    }
+
+    /// Where each of `areas` goes on in another of them (`goes_on`).
+    fn joined(areas: &mut [Area]) {
+        for n in 0..areas.len() {
+            let own = &areas[n];
+            let beside = areas.iter().enumerate().filter(|(k, a)| *k != n && a.lawn == own.lawn && (a.lo.y - own.lo.y).abs() < 0.05);
+            let mut on: [Vec<(f32, f32)>; 4] = Default::default();
+            for (_, a) in beside {
+                let along_z = (a.lo.z.max(own.lo.z), a.hi.z.min(own.hi.z));
+                let along_x = (a.lo.x.max(own.lo.x), a.hi.x.min(own.hi.x));
+                let sides = [(a.hi.x - own.lo.x, along_z), (a.hi.z - own.lo.z, along_x), (a.lo.x - own.hi.x, along_z), (a.lo.z - own.hi.z, along_x)];
+                for (side, (gap, along)) in sides.into_iter().enumerate() {
+                    if gap.abs() < 0.02 && along.1 - along.0 > 0.05 {
+                        on[side].push(along);
+                    }
+                }
+            }
+            areas[n].goes_on = on;
+        }
+    }
+
+    /// How far `at` is from each of its edges: low x, low z, high x, high z. Without end where the lawn goes on beyond there.
+    fn to_edges(&self, at: Vec3) -> [f32; 4] {
+        let away = [at.x - self.lo.x, at.z - self.lo.z, self.hi.x - at.x, self.hi.z - at.z];
+        std::array::from_fn(|side| {
+            let along = if side % 2 == 0 { at.z } else { at.x };
+            if self.goes_on[side].iter().any(|(from, to)| (*from..=*to).contains(&along)) {
+                f32::INFINITY
+            } else {
+                away[side]
+            }
+        })
+    }
+
+    /// How deep in it `at` stands: 0 at its front edge, 1 at its back; of a round bed, which has its edge all round, 1 in its middle.
+    fn depth(&self, at: Vec3) -> f32 {
+        if let Some((middle, mound)) = self.heap {
+            return (1.0 - Vec3::new(at.x - middle.x, 0.0, at.z - middle.z).length() / mound.r).clamp(0.0, 1.0);
+        }
+        let front = if self.back.x + self.back.z > 0.0 { self.lo } else { self.hi };
+        ((at - front).dot(self.back) / (self.hi - self.lo).dot(self.back.abs()).max(0.01)).clamp(0.0, 1.0)
+    }
+}
+
+/// A plant or a flower as it is drawn: each of its variants at each of the distances of `DETAILS`, one high (`one_high`), and how high that is.
+struct Plant {
+    /// What it was made from.
+    recipe: CropLook,
+    looks: Vec<[(PlantMesh, f32); DETAILS.len()]>,
+    /// Where the highest point of each variant is over its foot, across: a flower's head. None for a plant without flowers.
+    heads: Option<Vec<(f32, f32)>>,
+    /// How far it reaches to the side of its foot, metres.
+    wide_m: f32,
+}
+
+type PlantMesh = (Vec<Vertex>, Vec<u32>);
+
+/// What a plant is built as at each of its distances, nearest first (`Lawns::close_to_m` and `Lawns::plants_to_m`).
+const DETAILS: [Detail; 4] = [Detail::Close, Detail::Whole, Detail::Plain, Detail::Coarse];
+
+impl Plant {
+    /// `inside`: how the shade inside a plant is worked out, told to its corners (renderer/leaf_depth.rs).
+    fn grown(look: &CropLook, inside: &Inside) -> Self {
+        let one = |variant: u32, detail: Detail| {
+            let mut b = PlantMeshBuilder::new();
+            build_crop(&mut b, look, Growing { t: 1.0, wilt: 0.0, detail, soil: OPEN_GROUND }, u64::from(variant));
+            // Worked out at its own height, and told once it is one high: a corner's direction is rounded each time it is told.
+            let open = leaf_depth::openness(&b.vertices, &b.indices, inside);
+            let ((mut vs, is), tall) = one_high(b.vertices, b.indices);
+            for (v, open) in vs.iter_mut().zip(open) {
+                v.tell_plant(open, v.leaf_spot());
+            }
+            ((vs, is), tall)
+        };
+        let looks: Vec<_> = (0..VARIANTS).map(|v| DETAILS.map(|d| one(v, d))).collect();
+        let head = |l: &[(PlantMesh, f32); DETAILS.len()]| {
+            let top = l[0].0 .0.iter().max_by(|a, b| a.position[1].total_cmp(&b.position[1]));
+            top.map_or((0.0, 0.0), |v| (v.position[0], v.position[2]))
+        };
+        let heads = (!look.flowers.is_empty()).then(|| looks.iter().map(head).collect());
+        let corners = looks.iter().flatten().flat_map(|l| &l.0 .0);
+        let wide_m = corners.map(|v| Vec3::new(v.position[0], 0.0, v.position[2]).length()).fold(0.0, f32::max);
+        Plant { recipe: look.clone(), looks, heads, wide_m }
+    }
+
+    /// Its tallest, metres.
+    fn tall_m(&self) -> f32 {
+        self.looks.iter().flatten().map(|l| l.1).fold(0.0, f32::max)
+    }
+}
+
+/// A mesh made one high, as everything that grows in a lawn is (`lawn_sway` and `fs_grass` go by a vertex's own height), and how high it
+/// was: a copy is stretched to that again. Its normals go by the inverse of the stretch, as the vertex stage has it.
+fn one_high(mut vs: Vec<Vertex>, is: Vec<u32>) -> (PlantMesh, f32) {
+    let tall = vs.iter().map(|v| v.position[1]).fold(0.01, f32::max);
+    for v in &mut vs {
+        v.position[1] = (v.position[1] / tall).max(0.0);
+        v.turn_to((v.direction() * Vec3::new(1.0, tall, 1.0)).normalize_or(Vec3::Y));
+    }
+    ((vs, is), tall)
+}
+
+/// The file, the grounds it grows on and the plants in them, worked out on any thread (`plot_gardens::work_out`).
 pub(crate) struct Lay {
     lawns: Lawns,
     areas: Vec<Area>,
+    /// Every plant the file names, by its row of `crops` in data/plants_visual.ron.
+    plants: BTreeMap<String, Plant>,
 }
 
+impl Lay {
+    /// Whether every mesh `other` draws with is one of this one's: the same rows of the same file, and plants of the same recipes. On
+    /// which grounds it grows is not asked, since no mesh depends on that.
+    fn same_meshes(&self, other: &Lay) -> bool {
+        self.lawns == other.lawns && self.plants.iter().map(|(id, p)| (id, &p.recipe)).eq(other.plants.iter().map(|(id, p)| (id, &p.recipe)))
+    }
+}
+
+/// The file of what each plant is made of, under data/.
+const PLANTS_FILE: &str = "plants_visual.ron";
+
 /// What grows on `ground`, each look's quads as they are drawn (`plot_gardens::ground_meshes`: four corners an area,
-/// its low one first and its high one third). None, and the log says why, when the file or the looks do not read.
-pub(crate) fn growing(ground: &BTreeMap<String, (Vec<Vertex>, Vec<u32>)>, looks: Option<&ShipLooks>, data_dir: &Path) -> Option<Lay> {
+/// its low one first and its high one third), and on the round beds `heaps` tells of, whose own faces slope and are none of those. None,
+/// and the log says why, when the file or the looks do not read.
+pub(crate) fn growing(ground: &BTreeMap<String, (Vec<Vertex>, Vec<u32>)>, heaps: &[Heap], looks: Option<&ShipLooks>, data_dir: &Path) -> Option<Lay> {
     let lawns = Lawns::load(data_dir).map_err(|e| log::warn!("lawns: nothing grows: {e}")).ok()?;
     let looks = looks?;
+    let level = |q: &&[Vertex]| q.iter().all(|v| v.position[1] == q[0].position[1]);
     let areas = ground.iter().filter_map(|(look, (quads, _))| Some((lawns.on(look)?, Ground::of(looks.of(look)), quads)));
-    let areas = areas.flat_map(|(lawn, ground, quads)| quads.chunks_exact(4).map(move |q| Area { lawn, lo: q[0].position.into(), hi: q[2].position.into(), ground })).collect();
-    Some(Lay { lawns, areas })
+    let mut areas: Vec<Area> = areas.flat_map(|(lawn, ground, quads)| quads.chunks_exact(4).filter(level).map(move |q| Area::of(lawn, ground, q))).collect();
+    Area::joined(&mut areas);
+    areas.extend(heaps.iter().filter_map(|h| Some(Area::heaped(lawns.on(&h.look)?, Ground::of(looks.of(&h.look)), h))));
+    let made_of = |t: &str| PlantVisualRegistry::from_ron(t).map_err(|e| e.to_string());
+    let made_of = humanity_core::embedded_data::load_text_or_embedded(data_dir, PLANTS_FILE, made_of).map_err(|e| log::warn!("lawns: no flower grows: {e}")).unwrap_or_default();
+    let inside = Leaves::read().inside;
+    let grown = |id: &str| match made_of.crop(id) {
+        Some(look) => Some((id.to_string(), Plant::grown(look, &inside))),
+        None => {
+            log::warn!("lawns: {id} is no row of crops in {PLANTS_FILE}, so none grows");
+            None
+        }
+    };
+    let plants = lawns.plants().into_iter().filter_map(grown).collect();
+    Some(Lay { lawns, areas, plants })
 }
 
 /// Take what `growing` told in place of what grew before.
 pub(crate) fn lay(what: Option<Lay>) {
     GROWN.with(|g| {
         let mut g = g.borrow_mut();
+        // Another home comes near at every few steps along a street, and what grows is laid again with it: then the meshes stay, or
+        // every blade would be gone until they are made anew.
+        let kept = matches!((&g.lay, &what), (Some(was), Some(is)) if was.same_meshes(is));
         g.lay = what;
-        g.count += 1;
+        if !kept {
+            g.count += 1;
+        }
     });
 }
 
-/// One mesh: a patch of a lawn's row of blades, or a flower at one of the two distances. In this order the nearer
-/// of a kind are drawn before the farther.
+/// One mesh: a patch of a lawn's row of blades, or a plant at one of its three distances. In this order the nearer
+/// of a kind are drawn before the farther, and what stands over the blades before them.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, PartialOrd, Ord)]
 enum Part {
+    /// `kind` counts through `Visitors::kinds`.
+    Visitor { kind: usize },
+    /// A petal in the air, and those that lie under a tree in flower.
+    Falling,
+    Petals { variant: u32 },
+    /// `plant` counts through `Lay::plants`.
+    Plant { row: usize, plant: usize, variant: u32 },
     Patch { lawn: usize, row: usize, full: usize, variant: u32 },
-    Flower { flower: usize, row: usize },
 }
 
 /// What is kept from frame to frame.
-/// reuse: site: the patches' and flowers' meshes: made again when what grows is laid again (which an edit of its
-/// file or of a garden does) or the grass settings change, and every frame with the switch off.
+/// reuse: site: the patches' and flowers' meshes: made again when data/ship/lawns.ron or a plant's recipe changed
+/// (`Lay::same_meshes`) or the grass settings did, and every frame with the switch off.
 #[derive(Default)]
 struct Grown {
     lay: Option<Lay>,
-    /// How often it was laid.
+    /// How often it was laid with other meshes than before.
     count: u64,
     /// The count when the meshes were made.
     made_at: u64,
@@ -209,6 +420,15 @@ struct Grown {
     /// The slots of the meshes put out of use, taken again before new ones are asked for.
     spare: Vec<usize>,
     material: Option<usize>,
+    /// The butterflies' and the bees': the garden plants' own, held still.
+    still: Option<usize>,
+    /// The ship's hour, and the seconds the wind goes by.
+    now: (f32, f64),
+    /// The trees in flower near the eye, and the beds, told afresh each frame (`under`).
+    blossoms: Vec<Blossom>,
+    blocks: Vec<Block>,
+    /// Where you walked just now.
+    brushed: Brushed,
     /// What the settings say; None before the first frame.
     grass: Option<Grass>,
     off: bool,
@@ -218,6 +438,42 @@ struct Grown {
 
 thread_local! {
     static GROWN: RefCell<Grown> = RefCell::new(Grown::default());
+}
+
+/// The materials that draw what grows here, those there are so far.
+pub(crate) fn materials() -> impl Iterator<Item = usize> {
+    GROWN.with(|g| [g.borrow().material, g.borrow().still]).into_iter().flatten()
+}
+
+/// What stands on the lawns near the eye this frame: the trees in flower, whose petals lie in the grass, and the beds.
+pub(crate) fn under(blossoms: Vec<Blossom>, blocks: Vec<Block>) {
+    GROWN.with(|g| {
+        let mut g = g.borrow_mut();
+        g.blossoms = blossoms;
+        g.blocks = blocks;
+    });
+}
+
+/// A raised bed on a lawn, a box from its foot up: no blade and no flower of the lawn grows there. A meadow's blades and flowers are
+/// higher than a bed, and until 2026-12-25 they stood in its soil among what is sown in it.
+#[derive(Debug, Clone, Copy)]
+pub(crate) struct Block {
+    /// The middle of its foot, ship metres, and how it is turned there.
+    pub at: Vec3,
+    pub turn: Quat,
+    /// How wide, high and deep it is, metres.
+    pub size: Vec3,
+}
+
+/// How far from the eye a bed is asked after, metres: past here no flower stands, and a patch of blades is wider than a bed.
+pub(crate) const BLOCKS_TO_M: f32 = 32.0;
+
+impl Block {
+    /// Whether the spot `at` of a ground lies under it, or nearer than `by` metres to its side.
+    pub fn covers(&self, at: Vec3, by: f32) -> bool {
+        let from = self.turn.inverse() * (at - self.at);
+        from.x.abs() < self.size.x * 0.5 + by && from.z.abs() < self.size.z * 0.5 + by && from.y.abs() < 0.5
+    }
 }
 
 /// Leave the grass and the flowers out, or draw them again (the `lawns` pin). Says what the last frame drew.
@@ -233,7 +489,15 @@ pub(crate) fn set_off(off: bool) -> String {
 /// Make the meshes that are still wanted, a few a frame (`A_FRAME`).
 pub(crate) fn prepare(state: &mut EngineState) {
     let grass = Grass::of(&state.gui_state.prefs.settings);
-    GROWN.with(|g| g.borrow_mut().make(&mut gpu!(state).renderer, grass));
+    let clock = state.anim_clock_pin.map_or_else(|| state.start_time.elapsed().as_secs_f64(), f64::from);
+    let now = (humanity_systems::time::ship_hour(&state.data_store), clock);
+    let feet = crate::engine::creature_ground::player_feet(state);
+    GROWN.with(|g| {
+        let mut g = g.borrow_mut();
+        g.now = now;
+        g.step(feet);
+        g.make(&mut gpu!(state).renderer, grass);
+    });
 }
 
 /// This frame's grass and flowers into the copies `placed` and `draws` (`plot_copies::place`): the `eye` and whether
@@ -243,12 +507,13 @@ pub(crate) fn place(eye: Vec3, stands: Stands, in_view: &dyn Fn(Vec3, f32) -> bo
     GROWN.with(|g| {
         let mut g = g.borrow_mut();
         g.last = (0, 0, 0);
-        let Some(material) = g.material else { return };
+        let (Some(blades), Some(still)) = (g.material, g.still) else { return };
         for (part, group) in g.groups(eye, stands, in_view) {
             // One still to be made is not there yet (`make`).
             let Some(&(mesh, _)) = g.meshes.get(&part) else { continue };
             let first = placed.len() as u32;
             placed.extend_from_slice(&group);
+            let material = if matches!(part, Part::Patch { .. } | Part::Plant { .. }) { blades } else { still };
             draws.push(CopyDraw { mesh, material, at: first..placed.len() as u32, see_through: false });
             let each = renderer.meshes.get(mesh).map_or(0, |m| m.index_count as usize / 3);
             g.last = (g.last.0 + group.len(), g.last.1 + each * group.len(), g.last.2 + 1);
@@ -267,22 +532,47 @@ impl Lay {
         for lawn in used {
             let of = &self.lawns.lawns[lawn];
             for row in 0..of.blades.len() {
-                out.extend(of.fulls(row).flat_map(|full| (0..VARIANTS).map(move |variant| Part::Patch { lawn, row, full, variant })));
+                out.extend(of.fulls(row).flat_map(|full| (0..=AT_THE_EDGE).map(move |variant| Part::Patch { lawn, row, full, variant })));
             }
-            out.extend(of.flowers.iter().filter_map(|g| self.lawns.flower(&g.flower)).flat_map(|flower| [0, 1].map(|row| Part::Flower { flower, row })));
+            let named = of.flowers.iter().map(|g| &g.flower).chain(of.planted.iter().flat_map(|p| &p.kinds).map(|k| &k.plant));
+            for plant in named.filter_map(|id| self.plant(id)) {
+                out.extend((0..DETAILS.len()).flat_map(|row| (0..VARIANTS).map(move |variant| Part::Plant { row, plant, variant })));
+            }
         }
+        out.extend((0..self.lawns.visitors.as_ref().map_or(0, |v| v.kinds.len())).map(|kind| Part::Visitor { kind }));
+        out.extend((0..petals::PATCHES).map(|variant| Part::Petals { variant }).chain([Part::Falling]));
         out.into_iter().collect()
+    }
+
+    /// Which of `plants` is `id`.
+    fn plant(&self, id: &str) -> Option<usize> {
+        self.plants.keys().position(|k| k == id)
+    }
+
+    /// The `n`th of them.
+    fn nth(&self, n: usize) -> Option<&Plant> {
+        self.plants.values().nth(n)
     }
 
     fn mesh(&self, part: Part, how: &Making) -> (Vec<Vertex>, Vec<u32>) {
         match part {
+            Part::Visitor { kind } => self.lawns.visitors.as_ref().map(|v| small_life::mesh(&v.kinds[kind])).unwrap_or_default(),
+            Part::Falling => petals::one(),
+            Part::Petals { variant } => petals::patch(variant),
             Part::Patch { lawn, row, full, variant } => self.lawns.lawns[lawn].patch(row, full, variant, how),
-            Part::Flower { flower, row } => self.lawns.flowers[flower].mesh(row),
+            Part::Plant { row, plant, variant } => self.nth(plant).map(|p| p.looks[variant as usize][row].0.clone()).unwrap_or_default(),
         }
     }
 }
 
 impl Grown {
+    /// Your feet are at `feet` now, ship metres.
+    fn step(&mut self, feet: Vec3) {
+        if let Some(brush) = self.lay.as_ref().and_then(|l| l.lawns.brush) {
+            self.brushed.step(&brush, feet, self.now.1);
+        }
+    }
+
     fn make(&mut self, renderer: &mut Renderer, grass: Grass) {
         self.grass = Some(grass);
         let Some(lay) = self.lay.take() else { return };
@@ -295,7 +585,10 @@ impl Grown {
             // With reuse off all of it is made in the frame that draws it.
             let wanted = lay.parts().into_iter().filter(|p| self.meshes.get(p).map_or(true, |m| m.1 != how)).take(if reuse { A_FRAME } else { usize::MAX });
             for part in wanted.collect::<Vec<_>>() {
-                let (vs, is) = lay.mesh(part, &how);
+                let (mut vs, is) = lay.mesh(part, &how);
+                if matches!(part, Part::Patch { .. }) {
+                    leaf_depth::tell_blades(&mut vs);
+                }
                 let mesh = Mesh::from_vertices(&renderer.device, &vs, &is);
                 let slot = match self.meshes.remove(&part).map(|m| m.0).or_else(|| self.spare.pop()) {
                     Some(slot) => {
@@ -308,6 +601,7 @@ impl Grown {
             }
             if self.material.is_none() {
                 self.material = Some(renderer.add_material_full([1.0; 4], 0.0, 0.92, BLADES.0, BLADES.1));
+                self.still = Some(renderer.add_material_full([1.0; 4], 0.0, 0.9, 20.0, PLANT_RIGID_FLAG));
             }
         }
         self.lay = Some(lay);
@@ -318,16 +612,84 @@ impl Grown {
         let mut out: BTreeMap<Part, Vec<CopyInstance>> = BTreeMap::new();
         let Some(lay) = self.lay.as_ref().filter(|_| !self.off) else { return out };
         let Some(grass) = self.grass.filter(Grass::on) else { return out };
+        let comes = lay.lawns.visitors.as_ref().filter(|v| (v.hours.0..v.hours.1).contains(&self.now.0));
+        // Those of the flowers near the eye that have a visitor: how far off, who, and what puts one there.
+        let mut visits: Vec<(f32, usize, Vec<CopyInstance>)> = Vec::new();
         for area in &lay.areas {
             let of = &lay.lawns.lawns[area.lawn];
             let reaches = of.reaches(grass.far_m);
-            let (petals_m, dots_m) = lay.lawns.flowers_to_m;
-            let farthest = reaches.last().map_or(0.0, |r| r.1).max(if of.flowers.is_empty() { 0.0 } else { dots_m });
-            let Some(walk) = Walk::on(area, of.tall_m(), from, stands, in_view, farthest) else { continue };
+            let (flowers_m, plants_m) = (lay.lawns.flowers_to_m, lay.lawns.plants_to_m);
+            let blooms: Vec<Bloom> = of.flowers.iter().enumerate().filter_map(|(n, g)| Some(Bloom { n: n as i32, plant: lay.plant(&g.flower)?, grows: g })).collect();
+            let farthest = [reaches.last().map_or(0.0, |r| r.1), if blooms.is_empty() { 0.0 } else { flowers_m.2 }, if of.planted.is_some() { plants_m.2 } else { 0.0 }];
+            let farthest = farthest.into_iter().fold(0.0, f32::max);
+            let tallest = blooms.iter().filter_map(|b| Some(lay.nth(b.plant)?.tall_m() * b.grows.size.1)).fold(of.tall_m(), f32::max);
+            let Some(walk) = Walk::on(area, tallest, from, stands, in_view, farthest) else { continue };
+            // Stood as high as its variant is, somewhere in the closing band of each distance the next one's (`levels_in`).
+            let stand = |plant: usize, (variant, copy, dice): (u32, Copied, f32), away: f32, to_m: (f32, f32, f32)| -> Option<(Part, Copied)> {
+                let row = [lay.lawns.close_to_m, to_m.0, to_m.1, to_m.2].into_iter().position(|m| away <= m * (1.0 - FADE_SHARE * dice))?;
+                let tall = lay.nth(plant)?.looks[variant as usize][row].1;
+                let stretch = copy.stretch * Vec3::new(1.0, tall, 1.0);
+                let leans = lay.lawns.brush.and_then(|b| self.brushed.leans(&b, copy.at, stretch.y));
+                Some((Part::Plant { row, plant, variant }, Copied { stretch, turn: leans.map_or(copy.turn, |q| q * copy.turn), ..copy }))
+            };
+            // Whether the plant `copy` has a visitor, so many of them do, and then where it is.
+            let mut visited = |plant: usize, (variant, copy): (u32, &Copied), away: f32, share: f32, put: Put| {
+                let (Some(v), Some(heads)) = (comes.filter(|v| away < v.to_m), lay.nth(plant).and_then(|p| p.heads.as_ref())) else { return };
+                let head = heads[variant as usize];
+                let visit = Visit { foot: copy.at, head: copy.at + copy.turn * (Vec3::new(head.0, 1.0, head.1) * copy.stretch), lo: area.lo, hi: area.hi };
+                let Some(kind) = Some(&v.kinds).filter(|_| visit.own(10) < share).and_then(|k| visit.who(k)) else { return };
+                let is = v.kinds[kind].is;
+                let pose = visit.now(is, self.now.1);
+                let copies = small_life::turns(is, &pose).into_iter().map(|turn| put(Copied { at: pose.at, turn, stretch: Vec3::ONE, tint: Vec3::ONE }, 0.0));
+                visits.push((away, kind, copies.collect()));
+            };
+            let (in_a_lawn, in_a_bed) = comes.map_or((0.0, 0.0), |v| (v.in_a_lawn, v.in_a_bed));
+            let on_it = |b: &&Block| {
+                let round = b.size.length() * 0.5;
+                b.at.cmpge(area.lo - round).all() && b.at.cmple(area.hi + round).all()
+            };
+            let blocks: Vec<&Block> = self.blocks.iter().filter(on_it).collect();
+            // And the round beds heaped on it.
+            let heaps: Vec<(Vec3, f32)> = lay.areas.iter().filter(|a| a.lawn != area.lawn && a.lo.cmple(area.hi + 0.1).all() && a.hi.cmpge(area.lo - 0.1).all()).filter_map(|a| a.heap.map(|(at, m)| (at, m.r))).collect();
+            let covered = |at: Vec3, by: f32| blocks.iter().any(|b| b.covers(at, by));
+            let in_a_heap = |at: Vec3, by: f32| heaps.iter().any(|(middle, r)| Vec3::new(at.x - middle.x, 0.0, at.z - middle.z).length() < r + by);
+            if let Some(p) = &of.planted {
+                let kinds: Vec<Option<usize>> = p.kinds.iter().map(|k| lay.plant(&k.plant)).collect();
+                let wide = |kind: usize| kinds[kind].and_then(|n| lay.nth(n)).map_or(0.0, |p| p.wide_m);
+                let tall = kinds.iter().flatten().filter_map(|n| Some(lay.nth(*n)?.tall_m() * 1.3)).fold(0.0, f32::max);
+                let walk = Walk { tall_m: tall, ..walk };
+                walk.over(p.apart_cm * 0.01, (0.0, plants_m.2), &mut |cell, away, put| {
+                    let stood = cell.planted(area, p, &wide).and_then(|(kind, one)| Some((kinds[kind]?, one.0, stand(kinds[kind]?, one, away, plants_m)?)));
+                    if let Some((plant, variant, (part, copy))) = stood {
+                        visited(plant, (variant, &copy), away, in_a_bed, put);
+                        // Those right beside you and behind you are the dearest, and a cell is looked for as high as the tallest kind.
+                        if lay.nth(plant).is_some_and(|p| walk.sees(&copy, p.wide_m, put)) {
+                            out.entry(part).or_default().push(put(copy, 0.0));
+                        }
+                    }
+                });
+            }
+            if !blooms.is_empty() {
+                walk.over(PATCH_M, (0.0, flowers_m.2), &mut |cell, away, put| {
+                    for b in &blooms {
+                        let free = cell.flowers(area, b).into_iter().filter(|one| !covered(one.1.at, 0.04) && !in_a_heap(one.1.at, -0.03));
+                        for (variant, (part, copy)) in free.filter_map(|one| Some((one.0, stand(b.plant, one, away, flowers_m)?))) {
+                            visited(b.plant, (variant, &copy), away, in_a_lawn, put);
+                            out.entry(part).or_default().push(put(copy, 0.0));
+                        }
+                    }
+                });
+            }
             let mut near = 0.0;
             for &(row, reach) in &reaches {
+                let wide = of.blades[row].patch_m();
                 // From where the row before it begins to give way.
-                walk.over(of.blades[row].patch_m(), (near * (1.0 - FADE_SHARE), reach), &mut |cell, away, put| {
+                walk.over(wide, (near * (1.0 - FADE_SHARE), reach), &mut |cell, away, put| {
+                    // A narrow patch whose middle a bed covers, or nearly: the gardener keeps the blades round one short of its boards.
+                    // Of a round bed's only one that lies in it whole: the others' blades close over its edge.
+                    if wide <= PATCH_M && covered(cell.at, 0.1) || in_a_heap(cell.at, wide * -0.72) {
+                        return;
+                    }
                     if let Some((_, fade)) = levels_in(away, &reaches).into_iter().flatten().find(|(r, _)| *r == row) {
                         let (full, variant, copy) = cell.patch(area, of, row);
                         out.entry(Part::Patch { lawn: area.lawn, row, full, variant }).or_default().push(put(copy, fade));
@@ -335,29 +697,56 @@ impl Grown {
                 });
                 near = reach;
             }
-            let blooms: Vec<Bloom> = of.flowers.iter().enumerate().filter_map(|(n, g)| Some(Bloom { n: n as i32, flower: lay.lawns.flower(&g.flower)?, grows: g })).collect();
-            if blooms.is_empty() {
-                continue;
-            }
-            walk.over(PATCH_M, (0.0, dots_m), &mut |cell, away, put| {
-                for b in &blooms {
-                    for (copy, dice) in cell.flowers(area, b, lay.lawns.flowers[b.flower].tall_cm) {
-                        // It is a dot, and then gone, somewhere in the closing band of each (`levels_in`).
-                        let to = |reach: f32| reach * (1.0 - FADE_SHARE * dice);
-                        if away <= to(dots_m) {
-                            let row = usize::from(away > to(petals_m));
-                            out.entry(Part::Flower { flower: b.flower, row }).or_default().push(put(copy, 0.0));
-                        }
-                    }
-                }
-            });
+        }
+        visits.sort_by(|a, b| a.0.total_cmp(&b.0));
+        for (_, kind, copies) in visits.into_iter().take(comes.map_or(0, |v| v.most)) {
+            out.entry(Part::Visitor { kind }).or_default().extend(copies);
+        }
+        for tree in &self.blossoms {
+            self.petals(lay, tree, from, stands, in_view, &mut out);
         }
         let how = grass.making();
         keep_to(&mut out, grass.most_blades(), from, &|part| match part {
             Part::Patch { lawn, row, full, .. } => lay.lawns.lawns[lawn].count(row, full, &how),
-            Part::Flower { .. } => 0,
+            _ => 0,
         });
         out
+    }
+}
+
+impl Grown {
+    /// The petals of `tree`: on each ground that something grows on, over the tips of what is mown there, and in the air.
+    fn petals(&self, lay: &Lay, tree: &Blossom, from: Vec3, stands: Stands, in_view: &dyn Fn(Vec3, f32) -> bool, out: &mut BTreeMap<Part, Vec<CopyInstance>>) {
+        let (turn, off) = stands(tree.foot.z);
+        let middle = turn * (tree.foot + Vec3::Y * tree.tall * 0.4) + off;
+        if (middle - from).length() > petals::TO_M + tree.reach || !in_view(middle, tree.reach + tree.tall * 0.4) {
+            return;
+        }
+        let round = Vec3::new(tree.reach, 0.0, tree.reach);
+        for area in &lay.areas {
+            let (lo, hi) = (area.lo.max(tree.foot - round), area.hi.min(tree.foot + round));
+            if lo.x + 0.05 > hi.x || lo.z + 0.05 > hi.z || (area.hi.y - tree.foot.y).abs() > 0.6 {
+                continue;
+            }
+            let of = &lay.lawns.lawns[area.lawn];
+            let over = if of.blades.is_empty() { 0.01 } else { of.tall_cm.0 * 0.009 };
+            let part = Area { lo: Vec3::new(lo.x, area.lo.y, lo.z), hi: Vec3::new(hi.x, area.hi.y, hi.z), ..area.clone() };
+            let Some(walk) = Walk::on(&part, 0.3, from, stands, in_view, petals::TO_M) else { continue };
+            walk.over(PATCH_M, (0.0, petals::TO_M), &mut |cell, away, put| {
+                let flat = Vec3::new(cell.at.x - tree.foot.x, 0.0, cell.at.z - tree.foot.z).length();
+                if cell.dice(31) >= tree.thick(flat) {
+                    return;
+                }
+                let fade = levels_in(away, &[((), petals::TO_M)]).into_iter().flatten().next().map_or(0.0, |l| l.1);
+                let turn = Quat::from_rotation_y((cell.dice(32) * 4.0).floor() * std::f32::consts::FRAC_PI_2);
+                let variant = ((cell.dice(33) * petals::PATCHES as f32) as u32).min(petals::PATCHES - 1);
+                let Some(rise) = area.rise(cell.at) else { return };
+                let copy = Copied { at: cell.at + Vec3::Y * (over + rise), turn, stretch: Vec3::ONE, tint: tree.colour };
+                out.entry(Part::Petals { variant }).or_default().push(put(copy, fade));
+            });
+        }
+        let falling = (0..petals::FALLING).map(|n| tree.falling(n, self.now.1));
+        out.entry(Part::Falling).or_default().extend(falling.map(|(at, lies)| CopyInstance::new(turn * at + off, turn * lies, tree.colour.to_array(), 0.0)));
     }
 }
 
@@ -389,6 +778,7 @@ fn keep_to(out: &mut BTreeMap<Part, Vec<CopyInstance>>, most: usize, eye: Vec3, 
 type Put<'a> = &'a dyn Fn(Copied, f32) -> CopyInstance;
 
 /// The cells of a ground that are looked at in a frame.
+#[derive(Clone, Copy)]
 struct Walk<'a> {
     area: &'a Area,
     tall_m: f32,
@@ -408,6 +798,15 @@ impl<'a> Walk<'a> {
         let eye = turn.inverse() * (from - off);
         let nearest = Vec3::new(eye.x.clamp(area.lo.x, area.hi.x), eye.y, eye.z.clamp(area.lo.z, area.hi.z));
         ((nearest - eye).length() <= farthest + 1.0).then_some(Walk { area, tall_m, from, eye, stands, in_view })
+    }
+
+    /// Whether any of a plant can be seen that stands at `copy`, as high as its stretch and reaching `wide` to each side at its own size.
+    fn sees(&self, copy: &Copied, wide: f32, put: Put) -> bool {
+        /// How far the wind moves its tip, metres.
+        const SWAY: f32 = 0.1;
+        let half = copy.stretch.y * 0.5;
+        let [x, y, z, _] = put(Copied { at: copy.at + Vec3::Y * half, ..*copy }, 0.0).pos_fade;
+        (self.in_view)(Vec3::new(x, y, z), Vec3::new(wide * copy.stretch.x, half, 0.0).length() + SWAY)
     }
 
     /// Each cell in view, about `side` metres wide, whose middle is `reach` from the eye (from how near to how far,
@@ -465,7 +864,7 @@ fn between(at: f32, reach: f32, wide: f32, n: usize) -> std::ops::Range<usize> {
 /// A flower of a lawn's, and which of them it is.
 struct Bloom<'a> {
     n: i32,
-    flower: usize,
+    plant: usize,
     grows: &'a humanity_ship::lawns::Growing,
 }
 
@@ -494,7 +893,9 @@ impl Cell {
     /// Which patch of the row `row` of `of` fills it, how full and which variant, and how it lies.
     fn patch(&self, area: &Area, of: &Lawn, row: usize) -> (usize, u32, Copied) {
         let side = of.blades[row].patch_m();
-        let quarters = (self.dice(0) * 4.0) as i32;
+        // At the edge of its ground the patch that leans over neither of two of its sides (`AT_THE_EDGE`), turned so that they lie there.
+        let at_edge = self.at_the_edge(area);
+        let quarters = if at_edge.contains(&true) { held_at(at_edge) } else { (self.dice(0) * 4.0) as i32 };
         let (wide, deep) = (self.size.0 / side, self.size.1 / side);
         // The planet's clumps, and its stubble in the thin places between them.
         let (lat, lon) = (field(self.at.z), field(self.at.x));
@@ -506,19 +907,57 @@ impl Cell {
         let tall = of.tall_m() * stand / HIGHEST * stubble;
         let dry = of.dry.map_or(Vec3::ONE, |d| Vec3::ONE.lerp(d.tint.into(), ((1.0 - stand) * 0.8).max(0.0)));
         let stretch = if quarters % 2 == 0 { Vec3::new(wide, tall, deep) } else { Vec3::new(deep, tall, wide) };
-        let tint = area.ground.at(self.at.x, self.at.z) * dry * (LIGHTER * of.lightest() * (0.94 + 0.12 * self.dice(1)));
+        // The mower's stripes, along x, where a patch is no wider than one.
+        let mown = of.stripes.filter(|s| self.size.1 <= s.wide_m * 1.1).map_or(1.0, |s| if (self.at.z / s.wide_m).floor() as i64 % 2 == 0 { 1.0 + s.light } else { 1.0 - s.light });
+        let tint = area.ground.at(self.at.x, self.at.z) * dry * (of.blades[row].light * of.lightest() * mown * (0.94 + 0.12 * self.dice(1)));
         let turn = Quat::from_rotation_y(quarters as f32 * std::f32::consts::FRAC_PI_2);
-        (full, ((self.dice(2) * VARIANTS as f32) as u32).min(VARIANTS - 1), Copied { at: self.at, turn, stretch, tint })
+        let variant = if at_edge.contains(&true) { AT_THE_EDGE } else { ((self.dice(2) * VARIANTS as f32) as u32).min(VARIANTS - 1) };
+        (full, variant, Copied { at: self.at, turn, stretch, tint })
     }
 
-    /// The flowers of one kind that stand in it, `tall_cm` from the shortest to the tallest, each with a number of its own from
-    /// 0 to 1.
-    fn flowers(&self, area: &Area, b: &Bloom, tall_cm: (f32, f32)) -> Vec<(Copied, f32)> {
+    /// At which of its ground's edges it lies: low x, low z, high x, high z.
+    fn at_the_edge(&self, area: &Area) -> [bool; 4] {
+        let away = area.to_edges(self.at);
+        [away[0] < self.size.0 * 0.6, away[1] < self.size.1 * 0.6, away[2] < self.size.0 * 0.6, away[3] < self.size.1 * 0.6]
+    }
+
+    /// What is planted in it (`Planted`): which kind, and which variant of it, where, with a number of its own from 0 to 1. `wide` tells
+    /// how far a plant of each kind reaches to its sides.
+    fn planted(&self, area: &Area, p: &Planted, wide: &dyn Fn(usize) -> f32) -> Option<(usize, (u32, Copied, f32))> {
+        let off = |n: i32| (self.dice(n) - 0.5) * 0.7;
+        let at = self.at + Vec3::new(off(11) * self.size.0, 0.0, off(12) * self.size.1);
+        area.rise(at)?;
+        // Its group is the nearest one's whose middle is dealt on a wider grid.
+        let (gx, gz) = ((at.x / p.group_m).floor() as i32, (at.z / p.group_m).floor() as i32);
+        let middle = |x: i32, z: i32| Vec3::new((x as f32 + 0.2 + 0.6 * lattice_hash(x, z)) * p.group_m, at.y, (z as f32 + 0.2 + 0.6 * lattice_hash(x + 5003, z)) * p.group_m);
+        let around = (-1..=1).flat_map(|i| (-1..=1).map(move |k| (gx + i, gz + k)));
+        let group = around.min_by(|a, b| middle(a.0, a.1).distance_squared(at).total_cmp(&middle(b.0, b.1).distance_squared(at)))?;
+        // How deep in the bed, a little otherwise from plant to plant, so that no line runs along it; and as its group's middle is,
+        // which keeps the group of one kind, as far as that is no more than an eighth of the bed from the plant's own place.
+        let own = (area.depth(at) + (self.dice(13) - 0.5) * 0.12).clamp(0.0, 1.0);
+        let deep = area.depth(middle(group.0, group.1)).clamp((own - 0.12).max(0.0), (own + 0.12).min(1.0));
+        let kind = p.kind(deep, lattice_hash(group.0, group.1 + 7001))?;
+        let kind = if self.dice(14) < kind.fill { kind } else { p.below()? };
+        let nth = |kind: &Kind| p.kinds.iter().position(|k| std::ptr::eq(k, kind));
+        let size = |kind: &Kind| kind.size.0 + (kind.size.1 - kind.size.0) * self.dice(15);
+        // It hangs no farther over its bed's edge than its row allows: a step to the side for one a little too wide for its place, and one
+        // much too wide leaves it to what covers the soil.
+        let held = |kind: &Kind| Some(area.held_in(at, (wide(nth(kind)?) * size(kind) - p.over_cm * 0.01).max(0.0)));
+        let kind = if held(kind)?.1 > p.apart_cm * 0.005 { p.below().unwrap_or(kind) } else { kind };
+        let (at, which, size) = (held(kind)?.0, nth(kind)?, size(kind));
+        let at = at + Vec3::Y * area.rise(at)?;
+        let turn = Quat::from_rotation_y(self.dice(16) * std::f32::consts::TAU);
+        let variant = ((self.dice(17) * VARIANTS as f32) as u32).min(VARIANTS - 1);
+        Some((which, (variant, Copied { at, turn, stretch: Vec3::splat(size), tint: Vec3::splat(0.9 + 0.1 * self.dice(18)) }, self.dice(19))))
+    }
+
+    /// The flowers of one kind that stand in it, each its variant and with a number of its own from 0 to 1.
+    fn flowers(&self, area: &Area, b: &Bloom) -> Vec<(u32, Copied, f32)> {
         let (g, own) = (b.grows, b.n * 80);
         // Where its drifts are: none on half of the ground, and as much more on the rest. Its own place in the noise.
         let lies = value_noise(self.at.x / g.drift_m + b.n as f32 * 37.3 + 13.7, self.at.z / g.drift_m + b.n as f32 * 91.7 + 5.1);
         let drift = ((lies - 0.42) * 8.0).clamp(0.0, 4.5);
-        let edge = (self.at.x - area.lo.x).min(area.hi.x - self.at.x).min(self.at.z - area.lo.z).min(area.hi.z - self.at.z);
+        let edge = area.to_edges(self.at).into_iter().fold(f32::INFINITY, f32::min);
         let more = if edge < 1.0 { g.at_edge * drift.clamp(0.3, 2.0) } else { 0.0 };
         let count = (g.per_m2 * drift + more) * self.size.0 * self.size.1;
         let count = ((count + self.dice(own + 3)) as usize).min(MOST_FLOWERS);
@@ -526,12 +965,20 @@ impl Cell {
             .map(|k| {
                 let dice = |n: i32| self.dice(own + 4 + k * 5 + n);
                 let at = self.at + Vec3::new((dice(0) - 0.5) * self.size.0, 0.0, (dice(1) - 0.5) * self.size.1);
-                let tall = (tall_cm.0 + (tall_cm.1 - tall_cm.0) * dice(2)) * 0.01;
-                let turn = Quat::from_rotation_y(dice(3) * std::f32::consts::TAU) * Quat::from_rotation_x((dice(4) - 0.5) * 0.6);
-                (Copied { at, turn, stretch: Vec3::new(1.0, tall, 1.0), tint: Vec3::splat(0.86 + 0.14 * dice(2)) }, dice(3))
+                let turn = Quat::from_rotation_y(dice(3) * std::f32::consts::TAU) * Quat::from_rotation_x((dice(4) - 0.5) * 0.4);
+                let variant = (((dice(4) * 97.0).fract() * VARIANTS as f32) as u32).min(VARIANTS - 1);
+                (variant, Copied { at, turn, stretch: Vec3::splat(b.grows.size.0 + (b.grows.size.1 - b.grows.size.0) * dice(2)), tint: Vec3::splat(0.86 + 0.14 * dice(2)) }, dice(3))
             })
             .collect()
     }
+}
+
+/// How many quarter turns bring the two sides of an `AT_THE_EDGE` patch over which no blade leans, low x and low z, to the edges a cell lies
+/// at (`Cell::at_the_edge`): to as many of them as two can be.
+fn held_at(edges: [bool; 4]) -> i32 {
+    // Turned once, its low x is at high z and its low z at low x; and so on round.
+    const HOLDS: [[usize; 2]; 4] = [[0, 1], [3, 0], [2, 3], [1, 2]];
+    (0..4).max_by_key(|q| (HOLDS[*q as usize].iter().filter(|e| edges[**e]).count(), -q)).unwrap_or(0)
 }
 
 #[cfg(test)]

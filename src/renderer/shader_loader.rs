@@ -76,6 +76,7 @@ pub const PBR_PARTS: &[(&str, &str)] = &[
     ("50-brdf.wgsl", include_str!(concat!(env!("HUMANITY_REPO_ROOT"), "/assets/shaders/pbr/50-brdf.wgsl"))),
     ("80-fragment-shared.wgsl", include_str!(concat!(env!("HUMANITY_REPO_ROOT"), "/assets/shaders/pbr/80-fragment-shared.wgsl"))),
     // How much of the sky a place on a planet sees (2026-12-22, renderer::open_sky).
+    ("81-leaves.wgsl", include_str!(concat!(env!("HUMANITY_REPO_ROOT"), "/assets/shaders/pbr/81-leaves.wgsl"))),
     ("82-from-above.wgsl", include_str!(concat!(env!("HUMANITY_REPO_ROOT"), "/assets/shaders/pbr/82-from-above.wgsl"))),
     ("83-open-sky.wgsl", include_str!(concat!(env!("HUMANITY_REPO_ROOT"), "/assets/shaders/pbr/83-open-sky.wgsl"))),
     // Wet ground, puddles and lying snow (2026-12-22, humanity_systems::ground_cover).

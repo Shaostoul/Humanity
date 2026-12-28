@@ -163,13 +163,17 @@ pub(crate) struct Run<'a> {
     pub free_b: bool,
 }
 
+/// A wall whose foot is higher than this over a storey's floor, metres, hangs there: a beam. No trim runs along it, and a wall's own goes
+/// on past its end.
+const HANGS_M: f32 = 1.0;
+
 /// Every footprint polygon standing in storey `k`.
 fn storey_polys(hs: &HomeStructure, storeys: &[Storey], k: usize, feet: &[crate::home_structure::WallFoot]) -> Vec<Poly> {
     let storey = storeys[k];
     let mut polys = Vec::new();
     let opaque = |m: u32| HomeStructure::material_color(m)[3] >= 0.999;
     for (i, w) in hs.walls.iter().enumerate() {
-        if !wall_in_storey(storeys, w, k) {
+        if !wall_in_storey(storeys, w, k) || w.y_range().0 > storey.floor + HANGS_M {
             continue;
         }
         let f = feet[i];

@@ -206,7 +206,8 @@ your own there. The ring's parks and neighbourhood commons have plans of their o
 text file in `data/homes/gardens/`: `kitchen_garden.ron`, `market_garden.ron`, `orchard.ron`,
 `lawn_and_beds.ron` and `wild_garden.ron` (the homesteads), `park_orchard.ron` (a park), `commons_green.ron` (a commons), and
 `town_square.ron` and `mall_arcade.ron` (the trees in the town centre's square and down the mall; their
-`place` line names the shared place they belong to). Each file's
+`place` line names the shared place they belong to). `street_cherries.ron` and `street_maples.ron` are the trees along the streets
+with a town centre: one stretch of 74 m, planted over and over, and every such file's trees take the next town's street in turn. Each file's
 header says where its garden lies and which walks must stay clear; read it first.
 
 Every homestead nobody gardens has its four greenhouses planted too, each from a plan of its own:

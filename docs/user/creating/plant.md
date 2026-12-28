@@ -92,21 +92,35 @@ step, your plant still works and gets a sensible default look.
 
 To customize it, open `data/plants_visual.ron` in your text editor. RON is
 another human-readable text format, a bit like CSV but with named values in
-parentheses. Each entry under `plants:` is the full appearance recipe for one
-plant: its overall form (rosette, herb, vine, tree, bulb, or bromeliad),
-height in meters, leaf, flower, and fruit colors, and at what point in its
-growth flowers and fruit appear (`flower_at` and `fruit_at`, as fractions
-from 0 to 1). Copy an existing entry, change the key in quotes to match
-your new plant's id exactly, and adjust the numbers. The comments in the file
-explain each value. You can even edit this file while the game is running:
-when you save it, every plant is rebuilt on the next frame, so you watch the
-plants change live.
+parentheses.
+
+Each entry under `crops:` is one plant made of its parts: its stems, the vines
+it sends over the ground, its leaves, its flowers and its fruit. Every part
+says how many there are, how long they are in meters, which way they point in
+degrees, and what color they have. Find the crop that is most like yours, copy
+its whole entry, change the key in quotes to match your new plant's id exactly,
+and adjust the numbers. A part your plant does not have is simply left out. The
+comments above `crops:` explain each value. You can even edit this file while
+the game is running: when you save it, every plant is rebuilt on the next
+frame, so you watch the plants change live.
+
+Trees and bushes are under `plants:` in the same file, where one recipe is the
+whole plant: its height and spread in meters, its leaf, flower and fruit
+colors, and at what point in its growth flowers and fruit appear (`flower_at`
+and `fruit_at`, as fractions from 0 to 1).
 
 A small tree can have a full crown: add a `crown` line to its recipe, as the
 apple has. It says how long and how wide one leaf is, how many leaves are
 drawn, how much of the tree flowers, and how many fruits hang in it. The game
 then grows the tree branch by branch, wherever it stands in the ground, as
 tall and as wide as `height_m` and `spread_m` say.
+
+Inside the crown, the `wood` line says how the trunk and the branches grow: whether
+the leaves sit in turn or facing each other, how high the lowest branch is, how
+many main branches there are and how far they lean, and whether the middle is
+kept open, as an apple's is pruned. How thick each branch is follows from what
+it carries. Try `suckers: 5, sprouts: 8` to see a tree nobody has pruned. The
+comments at the top of the file explain every number.
 
 A plant can also be one of the trees that grow on the planet: write
 `planet_tree: Some("birch")` instead of a crown, with an id from

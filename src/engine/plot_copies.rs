@@ -105,14 +105,13 @@ pub(crate) fn make(names: &[Picture], finishing: Option<&Finishing>, floors: &[P
         let key: *const HomeDesign = design;
         let worn = Worn::of(finishing, name);
         // Each plan's beds and its trained rows' posts, where this house has its room.
-        let (mut beds, mut timber) = (Vec::new(), Vec::new());
+        let mut timber = Vec::new();
         for (id, plan) in GardenPlan::for_plot(data_dir, &name.0, design_id, far_plots::garden(finishing, name)) {
             let Some(room) = design.body.zones.iter().find(|z| z.id == plan.zone) else { continue };
             let corner = Vec3::from(room.origin);
             let here = plot_gardens::plan_beds(data_dir, &id, media);
             let posts = plot_gardens::row_boxes(data_dir, &id).0;
             timber.extend(plot_gardens::bed_boxes(&here).into_iter().chain(posts).map(|(at, turn, size)| (corner + at, turn, size)));
-            beds.extend(here);
             // What grows under glass is on the picture, seen through the roof.
             if room.room_type.as_deref() != Some("hydroponics") {
                 made.gardens[n].push((id, corner));
@@ -120,7 +119,7 @@ pub(crate) fn make(names: &[Picture], finishing: Option<&Finishing>, floors: &[P
         }
         let (vertices, indices) = plot_gardens::box_mesh(&timber);
         // The beds' sides alone: their crops are on the picture, which a soil bed's top would hide.
-        let beds = (!indices.is_empty()).then(|| Piece { part: ShellPart::Fixed, skin: Skin::Solid(plot_gardens::bed_colour(data_dir, &beds)), vertices, indices });
+        let beds = (!indices.is_empty()).then(|| Piece { part: ShellPart::Fixed, skin: Skin::Solid(plot_gardens::boards_colour(data_dir)), vertices, indices });
         let beds = beds.map(|p| without(p, |t| t.iter().all(|v| v.normal[1] > 0.9)));
         let (walls, lamps) = &*rooms.entry(key).or_insert_with(|| {
             let shell = design.body.bake_shell(&[], true);

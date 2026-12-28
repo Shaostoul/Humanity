@@ -66,6 +66,13 @@ fn street_lamps(p: vec3<f32>, n: vec3<f32>, v: vec3<f32>, albedo: vec3<f32>, met
                 let falls = left * left / (1.0 + dist * dist) * shaded;
                 if (falls > 0.0) {
                     lit = lit + evaluate_light(dir, lamp.rgb, falls, n, v, albedo, metallic, roughness, f0);
+                    // Through a leaf from behind, and the shine of a lawn's blade (81-leaves.wgsl).
+                    if (g_through.g > 0.0) {
+                        lit = lit + thin_transmit(dir, lamp.rgb, falls, g_leaf_n, g_through, 1.0);
+                    }
+                    if (g_blade > 0.0) {
+                        lit = lit + blade_shine(dir, lamp.rgb, falls, v, f0);
+                    }
                 }
             }
             near = near - next * select(-1.0, 1.0, dot(near, next) > 0.0);
