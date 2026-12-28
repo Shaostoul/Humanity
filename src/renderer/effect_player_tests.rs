@@ -995,7 +995,7 @@ fn a_clouds_sliders_are_saved() {
     let text = std::fs::read_to_string(std::path::Path::new(env!("HUMANITY_REPO_ROOT")).join("data").join(DIR).join("star_cloud.ron")).unwrap();
     std::fs::write(&path, &text).unwrap();
     let mut player = EffectPlayer::default();
-    assert_eq!(player.read(&dir, &|_| true, &|_| true), Vec::new());
+    assert!(player.read(&dir, &|_| true, &|_| true).is_empty());
     let mut changed = player.get("star_cloud").unwrap().clone();
     let Layer::Smoke(s) = &mut changed.layers[0] else { panic!("a smoke") };
     (s.cloud, s.billows, s.glow, s.moves, s.stars, s.star_m) = (1.5, 2.0, 0.5, 0.25, 1234, 0.0071);

@@ -173,7 +173,7 @@ fn cloud(ui: &mut egui::Ui, theme: &Theme, s: &mut SmokeLook, f: &SmokeLook) {
     held(ui, theme, "effects_row.cloud_moves", "effects_row.cloud_moves_hint", &mut s.moves, 0.05, 3.0);
     color_row(ui, theme, "effects_row.smoke_color", "effects_row.smoke_color_hint", &mut s.color);
     color_row(ui, theme, "effects_row.edge_color", "effects_row.edge_color_hint", &mut s.edge_color);
-    if !widgets::fold(ui, theme, "cloud_more", t("effects_row.cloud_more"), "effects_row.cloud_more_hint") {
+    if !widgets::cards::fold(ui, theme, "cloud_more", t("effects_row.cloud_more"), "effects_row.cloud_more_hint") {
         return;
     }
     held(ui, theme, "effects_row.thick", "effects_row.thick_hint", &mut s.thick, 0.1, 40.0);
@@ -452,7 +452,7 @@ pub fn draw_panel(ctx: &egui::Context, theme: &Theme, state: &mut GuiState) {
                 if let Some(m) = &mut o.mine {
                     let names: Vec<String> = m.looks.iter().map(|l| effect_name(l)).collect();
                     let chosen = m.looks.iter().position(|l| *l == o.effect).unwrap_or(usize::MAX);
-                    let picked = with_hint(ui, "effects_row.wear_hint", |ui| ui.horizontal_wrapped(|ui| widgets::choice_pills(ui, theme, &names, chosen, &[])).inner);
+                    let picked = with_hint(ui, "effects_row.wear_hint", |ui| ui.horizontal_wrapped(|ui| widgets::cover_tile::choice_pills(ui, theme, &names, chosen, &[])).inner);
                     ask = picked.map(|i| RowAsk::Wear(m.looks[i].clone()));
                     if m.outside {
                         held(ui, theme, "effects_row.back", "effects_row.back_hint", &mut m.back_m, 0.0, 8.0);
