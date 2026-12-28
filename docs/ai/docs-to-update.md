@@ -27,6 +27,16 @@ make sure you inform the duet to update docs as you develop them."
 
 ## To update
 
+### 2026-12-28, gardens with real leaves, borders and trees with wood of their own (branch claude/plants-land)
+
+- Every garden plant's leaves and petals have their kind's own shape, bent and toothed, from a few numbers in `data/plants_visual.ron`
+  (`leaf_shapes`, `leaves`, `flower`, `fruit`, `stem`); fruit trees have trunks and limbs of their own (`crown`, `wood`); a garden's cherry, birch
+  and maple are the planet's own trees with real leaves and flowers near you (`planet_tree`, `planet_leaf`).
+- Flower borders planted low in front and tall at the back, and flowers in lawns: `data/ship/lawns.ron`. The first garden to have them is
+  home 1's (`data/homes/gardens/lawn_and_beds.ron`), with a brick walk; cherries or maples along a town's streets (`street_*.ron`).
+- Docs: `docs/user/` where it shows or tells of a home's garden and of the town square (new pictures: home 1's borders, the apple tree);
+  `docs/user/creating/` where it lists the garden files, for `data/ship/lawns.ron` and `data/homes/gardens/street_*.ron`.
+
 ### 2026-12-27, what somebody brand new meets on a server whose homes are not open (branch claude/newcomers)
 
 - People who join while homes are closed arrive apart, each at a random spot on or round the glowing map of the ship in the
