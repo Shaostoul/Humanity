@@ -137,8 +137,9 @@ fn stood(ghost: &GhostDef, told: &Told) -> Stood {
 
 /// THE SKIN'S POINTS LIE EVENLY OVER A DRESSED PERSON (2026-12-26): in each fifth of the body's height below the head, left and
 /// right, there are as many as its share of the surface says; the head has its part, not the most (its hair is hundreds of strips
-/// over one another, near three quarters of all the surface there is, 2026-12-28); no two lie close together; the first hundred are spread as well as all; each
-/// one's way out is the skin's own; and the eyes have none.
+/// over one another, near three quarters of all the surface there is, 2026-12-28); no two lie close together; the first hundred are
+/// spread as well as all; each one's way out is the skin's own, and on the hair, whose strips are seen from both sides, away from
+/// the head; and the eyes have none.
 #[test]
 fn points_are_spread_evenly_over_the_skin() {
     use crate::engine::ghost_skin::{gives_off, Spots, POINTS};
@@ -158,13 +159,16 @@ fn points_are_spread_evenly_over_the_skin() {
         let stands = spots.stand(&mesh.model, &[], &rows, &Mat4::IDENTITY);
         assert_eq!(stands.len(), POINTS);
         assert!(stands.iter().all(|[at, out]| at.is_finite() && (out.length() - 1.0).abs() < 1e-3));
-        // The posed surface, triangle by triangle: its middle, its area and its way out.
+        let garment = |g: usize| lib.look.as_ref().and_then(|l| l.garments.get(g)).is_some_and(|g| g.def.kind == humanity_animation::look::GarmentKind::Hair);
+        let hair: Vec<bool> = mesh.parts.iter().map(|p| matches!(*p, humanity_animation::look::Part::Garment(g) if garment(g))).collect();
+        assert!(hair.contains(&true), "{choice} has hair");
+        // The posed surface, triangle by triangle: its middle, its area, its way out and whether it is hair.
         let mut surface = Vec::new();
         for (pi, p) in mesh.model.primitives.iter().enumerate().filter(|(pi, _)| of(*pi)) {
             let corners: Vec<(usize, usize)> = p.indices.iter().map(|&vi| (pi, vi as usize)).collect();
             for c in super::super::anchor_probe::skinned(&mesh.model, &corners, &[], &rows, &Mat4::IDENTITY, 1).chunks_exact(3) {
                 let across = (c[1] - c[0]).cross(c[2] - c[0]);
-                surface.push(((c[0] + c[1] + c[2]) / 3.0, across.length() * 0.5, across.normalize_or_zero()));
+                surface.push(((c[0] + c[1] + c[2]) / 3.0, across.length() * 0.5, across.normalize_or_zero(), hair[pi]));
             }
         }
         let (low, high) = surface.iter().fold((f32::MAX, f32::MIN), |(l, h), s| (l.min(s.0.y), h.max(s.0.y)));
@@ -185,8 +189,13 @@ fn points_are_spread_evenly_over_the_skin() {
         }
         let head = 1.0 - below(&count) / POINTS as f32;
         assert!((0.1..0.45).contains(&head), "{choice}: {head:.2} of the points are on the head and its hair");
-        let out_is_out = stands.iter().filter(|[at, out]| surface.iter().min_by(|a, b| a.0.distance_squared(*at).total_cmp(&b.0.distance_squared(*at))).is_some_and(|s| s.2.dot(*out) > 0.0)).count();
-        assert!(out_is_out * 100 > POINTS * 95, "{choice}: {out_is_out} of {POINTS} point out of the skin");
+        let on = |at: Vec3| surface.iter().min_by(|a, b| a.0.distance_squared(at).total_cmp(&b.0.distance_squared(at))).expect("a surface");
+        let (hairy, bare): (Vec<[Vec3; 2]>, Vec<[Vec3; 2]>) = stands.iter().copied().partition(|s| on(s[0]).3);
+        let out_is_out = bare.iter().filter(|[at, out]| on(*at).2.dot(*out) > 0.0).count();
+        assert!(out_is_out * 100 > bare.len() * 95, "{choice}: {out_is_out} of {} point out of the skin", bare.len());
+        let middle = hairy.iter().map(|s| s[0]).sum::<Vec3>() / hairy.len().max(1) as f32;
+        let away = hairy.iter().filter(|[at, out]| (*at - middle).dot(*out) > 0.0).count();
+        assert!(hairy.len() > 50 && away * 100 > hairy.len() * 75, "{choice}: {away} of {} on the hair point away from the head", hairy.len());
     }
 }
 
