@@ -9508,6 +9508,23 @@ fn snapshot_corners() {
     render_page_png("corners", 2560, 1440, |ctx, theme, state| corners_frame(ctx, theme, state, None));
 }
 
+/// Every button's name at once (navigation-redesign.md 13.33, 2026-12-28), as the question mark at the end of System's
+/// column shows them: over Notes on the TV, and over Settings in a small window.
+#[test]
+#[ignore = "GPU snapshot; run via `just snapshots`"]
+fn snapshot_corners_every_name() {
+    render_page_png("corners_every_name", 2560, 1440, |ctx, theme, state| every_name_frame(ctx, theme, state, crate::gui::GuiPage::Notes));
+    render_page_png("corners_every_name_1280", 1280, 720, |ctx, theme, state| every_name_frame(ctx, theme, state, crate::gui::GuiPage::Settings));
+}
+
+fn every_name_frame(ctx: &egui::Context, theme: &mut Theme, state: &mut GuiState, page: crate::gui::GuiPage) {
+    use crate::gui::widgets::hint::every;
+    if !every::on(ctx) {
+        every::toggle(ctx);
+    }
+    corners_frame_on(ctx, theme, state, page, None);
+}
+
 /// Play's table of contents on the TV, opened by its corner: its groups and pages A to Z.
 #[test]
 #[ignore = "GPU snapshot; run via `just snapshots`"]

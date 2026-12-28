@@ -7,7 +7,7 @@
 //     each darker than the one before, in the light theme as in the dark one; every ink on them reads:
 //     words, and icons and names at rest, at 4.5 to 1 (WCAG's).
 //  2. Whatever colours a person puts in theme.ron, the order holds and the inks read.
-//  3. shell.js paints the triangle bright, the piece beside it (the clock, the door, the chat button) in
+//  3. shell.js paints the triangle bright, the piece beside it (the clock, Download, the chat button) in
 //     the corner's own colour, the word's section deep, and the column of icons a step darker than the word
 //     (13.30, 2026-12-23: "Just different from the life button"), in the app as here; the open page's
 //     button is filled in the corner's colour with a bright bar, so it is not told by colour alone.
@@ -111,7 +111,7 @@ test('each part of a corner is painted in its own shade', () => {
       assert.strictEqual(realmOf(e), `var(--realm-${at[corner]})`, `.${cls} at the ${corner} takes its corner's colours`);
     }
   }
-  for (const [cls, realm] of [['hos-band-clock', 'life'], ['hos-band-back', 'life'], ['hos-band-forward', 'life'], ['hos-band-door', 'play'], ['hos-band-chat', 'society']]) {
+  for (const [cls, realm] of [['hos-band-clock', 'life'], ['hos-band-back', 'life'], ['hos-band-forward', 'life'], ['hos-band-download', 'play'], ['hos-band-chat', 'society']]) {
     assert.strictEqual(realmOf(made(cls)[0]), `var(--realm-${realm})`, `.${cls} takes ${realm}'s colours`);
   }
   const css = fs.readFileSync(path.join(WEB, 'shared', 'shell.js'), 'utf8');
@@ -122,13 +122,16 @@ test('each part of a corner is painted in its own shade', () => {
   };
   assert.match(rule('.hos-corner-tri'), /background: var\(--realm-bright\);/, 'the triangle, the brightest');
   assert.match(rule('.hos-corner-tri'), /color: var\(--realm-on-bright\);/, 'its icon in an ink that reads there');
-  assert.match(rule('.hos-band-clock, .hos-band-door, .hos-band-chat'), /--hos-band: var\(--realm\); color: var\(--realm-on\);/, 'the piece beside it, the corner\'s own colour');
+  assert.match(rule('.hos-band-clock, .hos-band-download, .hos-band-chat'), /--hos-band: var\(--realm\); color: var\(--realm-on\);/, 'the piece beside it, the corner\'s own colour');
   assert.match(rule('.hos-band-back'), /--hos-band: var\(--realm-back\); color: var\(--realm-on-back\);/, 'Back a step darker than the clock');
   assert.match(rule('.hos-band-forward'), /--hos-band: var\(--realm-forward\); color: var\(--realm-on-forward\);/, 'Forward another');
   assert.match(rule('.hos-sec::before'), /background: var\(--realm-deep\);/, 'the word\'s ground, the deepest of the three');
   assert.match(rule('.hos-col::before'), /background: var\(--realm-column\);/, 'the icons\' ground, a step darker');
+  // Under the question mark (13.33) the app's step again (realm_shades.rs `end`: COLUMN of the way to black).
+  const step = Number(/COLUMN: f32 = ([\d.]+)/.exec(fs.readFileSync(path.join(ROOT, 'src', 'gui', 'theme', 'realm_shades.rs'), 'utf8'))[1]);
+  assert.ok(rule('.hos-col-names').includes('color-mix(in srgb, var(--realm-column) ' + Math.round((1 - step) * 100) + '%, black)'), 'the question mark\'s ground, a step darker again');
   assert.match(rule('.hos-corner-page'), /color: var\(--realm-quiet-column\);/, 'and an icon at rest in an ink that reads there');
-  const open = rule('.hos-corner-page[aria-current]');
+  const open = rule('.hos-corner-page[aria-current], .hos-corner-page[aria-pressed="true"]');
   assert.match(open, /background: var\(--realm\); box-shadow: inset 4px 0 0 var\(--realm-bright\); color: var\(--realm-on\);/, 'the open page: filled, with a bright bar at the window\'s side');
   assert.match(rule('.hos-band-wip'), /--hos-band: var\(--warning\);/, 'the WIP badge stays yellow');
   assert.match(rule('.hos-band-lang'), /--hos-band: var\(--warning-dark\); color: var\(--warning-dark-on\);/, 'the language button a darker yellow');

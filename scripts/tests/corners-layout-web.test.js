@@ -16,6 +16,9 @@
 //     from the left side, leftwards from the right, the name next to the icon; what stands in a bar says its
 //     own between the columns, past the bar's edge, over neither. Hints off: the names alone.
 //  3. A tablet keeps the corners, every icon a finger's size, with its keyboard up too.
+//  5. The question mark at the end of System's column (13.33, web/shared/every-name.js) shows every name at once,
+//     hints off or not: each icon's line inside its own row, a bar's icon named by its picture and name, none over
+//     another or over a button, all in the window; its key does the same; Escape and a press anywhere take them away.
 
 'use strict';
 const test = require('node:test');
@@ -172,4 +175,58 @@ test('an icon under the pointer says its name, then what it does, on one line ou
 
 test('with the hints off an icon still says its name', { skip }, async () => {
   for (const p of (await lines('off')).filter((q) => q.column)) assert.deepEqual([p.bold, p.rest], [p.name, null], p.name);
+});
+
+test('the question mark shows every name at once, none over another', { skip }, async () => {
+  if (!server) server = await PW.serve();
+  if (!browser) browser = await PW.openBrowser();
+  const all = await Promise.all([[1920, 1080], [1280, 720], [1024, 768]].map(async ([width, height]) => {
+    const { targetId } = await browser.cdp('Target.createTarget', { url: 'about:blank' });
+    const { sessionId } = await browser.cdp('Target.attachToTarget', { targetId, flatten: true });
+    await browser.cdp('Page.enable', {}, sessionId);
+    await browser.cdp('Emulation.setDeviceMetricsOverride', { width, height, deviceScaleFactor: 1, mobile: false }, sessionId);
+    await browser.cdp('Page.addScriptToEvaluateOnNewDocument', { source: "localStorage.setItem('humanity_settings', JSON.stringify({ hint_display: 'off' }))" }, sessionId);
+    await browser.cdp('Page.navigate', { url: `http://127.0.0.1:${server.address().port}/tasks` }, sessionId);
+    const out = await PW.run(browser.cdp, sessionId, async () => {
+      const wait = (ms) => new Promise((r) => setTimeout(r, ms));
+      const until = async (f) => { for (let i = 0; i < 60 && !f(); i++) await wait(100); return f(); };
+      const names = () => document.querySelectorAll('.hos-every-name > *').length;
+      const mark = await until(() => document.querySelector('.hos-corner-names'));
+      await wait(600);
+      const box = (e) => { const r = e.getBoundingClientRect(); return [r.left, r.top, r.right, r.bottom]; };
+      const key = (code, shiftKey) => document.body.dispatchEvent(new KeyboardEvent('keydown', { key: code === 'Slash' ? '?' : code, code, shiftKey, bubbles: true, cancelable: true }));
+      const before = names();
+      mark.click();
+      await until(names);
+      const seen = [...document.querySelectorAll('.hos-tip-line, .hos-tip-name')].map((e) => ({ name: e.querySelector('b') ? e.querySelector('b').textContent : e.textContent, line: !!e.querySelector('b'), at: box(e) }));
+      const icons = [...document.querySelectorAll('.hos-col .hos-corner-page')].filter((e) => e.offsetHeight).map((e) => ({ name: e.getAttribute('data-tip'), at: box(e) }));
+      const bars = [...document.querySelectorAll('.hos-band, .hos-corner')].filter((e) => e.offsetWidth && !e.closest('.hos-col')).map((e) => ({ name: e.getAttribute('data-tip'), at: box(e) }));
+      const gone = [];
+      mark.click(); gone.push(names());
+      key('Slash', true); gone.push(names() > 0);
+      key('Escape'); gone.push(names());
+      mark.click(); gone.push(names() > 0);
+      document.body.click(); gone.push(names());
+      return { before, seen, icons, bars, gone, wide: document.documentElement.clientWidth, high: innerHeight };
+    });
+    await browser.cdp('Target.closeTarget', { targetId });
+    return { who: width + ' wide', ...out };
+  }));
+  const over = (a, b) => Math.min(a[2], b[2]) - Math.max(a[0], b[0]) > 1.5 && Math.min(a[3], b[3]) - Math.max(a[1], b[1]) > 1.5;
+  for (const p of all) {
+    assert.equal(p.before, 0, p.who + ': nothing before it is pressed');
+    assert.deepEqual(p.gone, [0, true, 0, true, 0], p.who + ': the question mark, its key, Escape, the question mark, a press on the page');
+    assert.ok(p.icons.length >= 28, p.who + ': the columns: ' + p.icons.length);
+    for (const i of p.icons) {
+      const l = p.seen.find((s) => s.line && Math.abs(s.at[1] - i.at[1]) < 1 && s.name === i.name);
+      assert.ok(l && l.at[3] <= i.at[3] + 1, p.who + ': ' + i.name + ' has its line in its own row: ' + JSON.stringify([i.at, l]));
+    }
+    for (const n of ['Back', 'Forward', 'Language', 'Notices', 'Chat']) assert.ok(p.seen.some((s) => !s.line && s.name === n), p.who + ': ' + n + ' is named');
+    assert.ok(!p.seen.some((s) => !s.line && s.name === 'Download'), p.who + ': Download shows its own word');
+    p.seen.forEach((a, k) => {
+      assert.ok(a.at[0] >= 0 && a.at[1] >= 0 && a.at[2] <= p.wide + 0.5 && a.at[3] <= p.high, p.who + ': ' + a.name + ' is in the window');
+      const hit = p.seen.slice(k + 1).concat(p.icons, p.bars).find((b) => over(a.at, b.at));
+      assert.ok(!hit, p.who + ': ' + a.name + ' lies on nothing: ' + JSON.stringify([a, hit]));
+    });
+  }
 });
