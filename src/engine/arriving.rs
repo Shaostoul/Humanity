@@ -71,7 +71,7 @@ pub(crate) struct Signs {
     pub plot_known: bool,
     /// The last welcome left them standing where they stood.
     pub stayed: bool,
-    /// The homes round them stand, and their plants.
+    /// The homes round them stand, and their plants, a garden beside them if only as it looks from afar.
     pub town: bool,
     /// The eyes have found the view.
     pub eyes: bool,
@@ -178,7 +178,7 @@ fn signs(state: &EngineState) -> Signs {
         arrived,
         plot_known: gui.build.ship_structure.as_ref().is_some_and(|s| !s.home_is_away()) && humanity_systems::persistence::live_save::active_home().ship_place.is_some(),
         stayed: state.last_welcome == Some("stay"),
-        town: crate::engine::surroundings::stand_here(state) && state.garden_draw.plants.idle(),
+        town: crate::engine::surroundings::stand_here(state) && state.garden_draw.plants.all_stand(),
         eyes: state.gpu.as_ref().map_or(true, |g| g.renderer.eyes.settled()),
     }
 }

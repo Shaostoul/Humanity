@@ -2302,8 +2302,13 @@ impl PlantPass {
     }
 
     /// Nothing building and nothing waiting to upload.
-    pub(crate) fn idle(&self) -> bool {
+    fn idle(&self) -> bool {
         self.in_flight.is_none() && self.inbox.is_empty()
+    }
+
+    /// Every plant that is wanted is to be seen, a near garden if only by its plain one (`plot_gardens::all_stand`).
+    pub(crate) fn all_stand(&self) -> bool {
+        self.idle() || crate::engine::plot_gardens::all_stand(self.wanted.keys(), &|k| self.groups.contains_key(k))
     }
 
     /// A sender for a new job's worker.
