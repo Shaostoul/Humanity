@@ -26,7 +26,7 @@ jobs:
       - name: Send the post
         env:
           POST: ${{ inputs.post }}
-          TELEGRAM_NEWS_TOKEN: ${{ secrets.TELEGRAM_NEWS_TOKEN }}
+          TELEGRAM_BOT: ${{ secrets.TELEGRAM_BOT }}
         run: |
           case "$POST" in *[!A-Za-z0-9._-]*|.*|"") echo "not a folder's name: $POST"; exit 1;; esac
           node scripts/post-news.js "docs/outreach/news/$POST"

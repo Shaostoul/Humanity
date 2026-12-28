@@ -28,7 +28,7 @@ async function telegram(t, answer = { ok: true }) {
   });
   await new Promise((ready) => server.listen(0, "127.0.0.1", ready));
   t.after(() => server.close());
-  return { got, env: { TELEGRAM_NEWS_TOKEN: TOKEN, TELEGRAM_API: `http://127.0.0.1:${server.address().port}` } };
+  return { got, env: { TELEGRAM_BOT: TOKEN, TELEGRAM_API: `http://127.0.0.1:${server.address().port}` } };
 }
 
 test("words alone go to the Welcome topic, with no preview card", async (t) => {
@@ -61,7 +61,7 @@ test("without a token nothing is sent, and it says so", async (t) => {
   const said = [];
   assert.equal(await main(["--text", "hello"], { TELEGRAM_API: env.TELEGRAM_API }, (s) => said.push(s)), 0);
   assert.equal(got.length, 0);
-  assert.match(said.join(), /no TELEGRAM_NEWS_TOKEN, nothing posted/);
+  assert.match(said.join(), /no TELEGRAM_BOT, nothing posted/);
 });
 
 test("--dry shows the post, sends nothing and never shows the token", async (t) => {

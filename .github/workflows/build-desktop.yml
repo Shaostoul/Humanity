@@ -518,5 +518,5 @@ jobs:
         continue-on-error: true
         env:
           TEXT: ${{ steps.post.outputs.plain }}
-          TELEGRAM_NEWS_TOKEN: ${{ secrets.TELEGRAM_NEWS_TOKEN }}
+          TELEGRAM_BOT: ${{ secrets.TELEGRAM_BOT }}
         run: node scripts/post-news.js --text "$TEXT"

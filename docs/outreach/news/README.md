@@ -13,7 +13,7 @@ A release does post by itself, one line with a link to its notes (`.github/workf
 "Notify chat"), at the same moment as in our own #announcements.
 
 - `node scripts/post-news.js <folder> --dry` shows what would go out, and sends nothing.
-- The Telegram bot's token is the repository secret `TELEGRAM_NEWS_TOKEN`. The operator puts it there; it is never
+- The Telegram bot's token is the repository secret `TELEGRAM_BOT`. The operator puts it there; it is never
   in a file, a chat or a log. Without it the script says so and posts nothing.
 - What a post says: `docs/outreach/README.md`. News is about HumanityOS, never about a coin.
 - Telegram takes 1,024 characters under a picture and 4,096 without one. A longer text goes first, by itself.
