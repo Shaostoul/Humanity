@@ -425,6 +425,12 @@ async fn whoever_missed_messages_is_told_what_is_not_as_they_draw_it() {
     assert!(anns.told(&world).is_empty(), "drawn right, and not in the world");
 }
 
+/// A place where everybody may walk: where a guest arrives. A step is judged, and a home is shut to whoever was not let in, so no
+/// fixed place will do: on the next ship it can be in somebody's home. Seen so 2026-12-27, when the ring was opened.
+fn where_all_may_walk(world: &GameWorld) -> [f32; 3] {
+    world.default_spawn_position()
+}
+
 /// NOBODY'S STEP WAITS FOR THE WORLD: while something else has the world for itself, Bob walks, and Ann hears of it with the next beat.
 /// Whoever takes the world next finds him where he went.
 ///
@@ -433,19 +439,21 @@ async fn whoever_missed_messages_is_told_what_is_not_as_they_draw_it() {
 async fn nobodys_step_waits_for_the_world() {
     let state = Arc::new(RelayState::new(Storage::open_temp("step_beside")));
     let mut world = state.game_world.write().await;
-    let (ann, bob) = (world.spawn_player("aa", [60.0, 1.7, 60.0]), world.spawn_player("bb", [62.0, 1.7, 60.0]));
+    let [x, y, z] = where_all_may_walk(&world);
+    let (ann, bob) = (world.spawn_player("aa", [x - 2.0, y, z]), world.spawn_player("bb", [x, y, z]));
     let (mut anns, _bobs) = (Eyes::of(&world, ann), Eyes::of(&world, bob));
     some_beats(&world);
     anns.all();
-    let to = [62.5f32, 1.7, 60.0];
+    let to = [x + 0.5, y, z];
     let raw = json!({ "type": "game_position_update", "position": to, "rotation": [0.0, 0.0, 0.0, 1.0], "timestamp": 1.0 });
     let bobs_id = key_id("bb");
     let steps = handle_game_position_update(&state, ("bb", &bobs_id), &raw);
     tokio::time::timeout(Duration::from_secs(2), steps).await.expect("a step waited for the world");
     state.game_world.crowd.beats_now();
     let (_, moves) = anns.all();
-    let rows = Reader::default().read(&moves[0], [60.0, 1.7, 60.0]);
-    assert!((rows[0].0.position[0] - 62.5).abs() < 0.01, "{rows:?}");
+    let rows = Reader::default().read(&moves[0], [x - 2.0, y, z]);
+    let bobs = rows.iter().find(|(row, _)| row.player_id == bob).expect("Ann hears of Bob");
+    assert!((bobs.0.position[0] - to[0]).abs() < 0.01, "{rows:?}");
     drop(world);
     assert_eq!(state.game_world.read().await.entities[&bob].position, to);
 }
@@ -459,11 +467,12 @@ async fn nobodys_step_waits_for_the_world() {
 fn a_step_looks_at_nobody_else() {
     let mut world = GameWorld::new();
     let db = Storage::open_temp("step_alone");
-    let mut at = |key: String, n: usize| world.spawn_player(&key, [60.0 + n as f32 * 0.1, 1.7, 60.0]);
+    let [x, y, z] = where_all_may_walk(&world);
+    let mut at = |key: String, n: usize| world.spawn_player(&key, [x + (n as f32 - 25.0) * 0.1, y, z]);
     let ids: Vec<u64> = (0..50).map(|n| at(format!("c{n}"), n)).collect();
     let _eyes: Vec<Eyes> = ids.iter().map(|id| Eyes::of(&world, *id)).collect();
     let (ann, others) = (world.walkers[&ids[25]].clone(), ids.iter().filter(|id| **id != ids[25]).map(|id| world.walkers[id].clone()).collect::<Vec<_>>());
-    let (crowd, to) = (world.crowd.clone(), [62.9, 1.7, 60.0]);
+    let (crowd, to) = (world.crowd.clone(), [x + 0.4, y, z]);
     let (done, is_done) = std::sync::mpsc::channel();
     std::thread::scope(|s| {
         let held: Vec<_> = others.iter().map(|w| (w.now(), w.view())).collect();
