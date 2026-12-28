@@ -454,7 +454,7 @@ the Graphics Pipeline with Compute", GDC 2016; the base virtual shadow maps buil
   (the fast path's casters) copied once, on the GPU, from its own buffers into ONE vertex buffer and
   ONE index buffer (the terrain arena's range allocator; 1 M vertices and 4 M indices to start;
   when one is full, whatever has cast nothing for 300 frames goes first, and only then it grows, by half and by 256 MB
-  at the most, its old contents copied across; until 2026-12-25 nothing ever left it, BUG-NEW-32). Keyed by the serial the renderer gives a mesh slot on
+  at the most, its old contents copied across; until 2026-12-25 nothing ever left it, BUG-816). Keyed by the serial the renderer gives a mesh slot on
   every `add_mesh` and `replace_mesh` (`Renderer::mesh_serials`): a replaced mesh is copied into a
   new range and its old range freed. `Mesh::from_vertices` now makes its buffers `COPY_SRC` so the
   GPU may copy them; a mesh made another way stays on the per-draw loop.

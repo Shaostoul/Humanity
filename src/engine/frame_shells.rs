@@ -501,7 +501,7 @@ if let Some(cov) = d.cloud_coverage.filter(|c| *c > 0.0 && clouds_on) {
     // below ~160 px the shell march is
     // at most ~26k rays and the map
     // would be invisible detail anyway.
-    // One planet's clouds a frame: a second planet, a dot, wiped Earth's from 12,000 km up (BUG-NEW-47).
+    // One planet's clouds a frame: a second planet, a dot, wiped Earth's from 12,000 km up (BUG-822).
     let (temporal, owns) = crate::renderer::clouds::cloud_pass_for(quality, px, state.renderer.cloud_temporal_mat.is_some());
     if temporal {
         state.renderer.set_cloud_temporal(Some(cmat));

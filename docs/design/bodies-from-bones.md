@@ -245,7 +245,7 @@ numbers, so any style can be longer, curlier, fuller or parted elsewhere, and a 
   (`PersonMesh::hairline`, `scalp_material`).
 - **The hairline goes round the ear** (2026-12-25): 8 mm over its top, a sideburn before it, and bare skin no further than
   15 mm behind it. Until then it passed 48 mm over the ear, over the widest place of the skull, which left short hair with a
-  bald arch (BUG-NEW-32). The test takes the ear from the head itself: the points the ear's own slider moves.
+  bald arch (BUG-831). The test takes the ear from the head itself: the points the ear's own slider moves.
 - **Six sliders** in the group Hair on the character page, shown while a style from the recipe is worn: length, curl, fullness,
   frizz, parting, hairline. Each is one more detail value, so others see it, and the relay clamps it.
 - **It moves** with the head, and lower down more and more with the chest, so long hair stays on the shoulders when the head

@@ -112,7 +112,7 @@ person in them, and **the player's own body, whole, in first person too**:
 - In third person the body is in the scene lists already.
 - Other players, the crew and the animals are in the lists (near bodies as their meshes, the middle tier skinned
   in the vertex stage), so they are reflected as they are drawn.
-- **The effects** (2026-12-23, BUG-NEW): every particle, surface, beam and trail, painted over the rest from the reflected eye
+- **The effects** (2026-12-23, BUG-836): every particle, surface, beam and trail, painted over the rest from the reflected eye
   (`Renderer::draw_effects_again`, `gpu.mirror_effects`). The card has the particles where they were when it last
   stepped them, a frame ago, so they are looked at where the home was then (`ParticleSystem::told_in`, `seen_from`,
   `OffAxis::moved`), and flat ones face the reflected eye (`OffAxis::facing`). No second step, no second flash.
