@@ -6,7 +6,7 @@
 > `grep -i <word> docs/ai/code-map.md` before searching the source. Features (what a person can do)
 > are in `docs/FEATURES.md`; pages in `docs/PAGES.md`.
 
-2887 Rust files (1,254,666 lines) under `src/` and `crates/*/src/`; 261 JavaScript files (152,269 lines) under `web/`.
+2887 Rust files (1,254,669 lines) under `src/` and `crates/*/src/`; 261 JavaScript files (152,269 lines) under `web/`.
 
 ## Folders
 
@@ -1205,7 +1205,7 @@
 - `sim_soak.rs` (689): `HumanityOS --sim soak` and `--sim ladder`: the homestead's systems stepped as fast as the CPU allows, with no window, no GPU and no listener (the headless sim runner's increment 2, 2026-11-15; doc... Main items: StepTolerances, Tolerance, Obs, Span, Verdict, Rung, SoakAsk, SoakReport (+10 more).
 - `sim_verbs.rs` (402): `HumanityOS --sim verbs [-|FILE] [--data DIR]`: the rigs' verbs with no window, no event loop and no wgpu Instance (the headless sim runner, increment 5, 2026-11-20; docs/design/headless-sim-runner... Main items: Session, cli.
 - `sim_walk.rs` (471): `HumanityOS --sim walk --route FILE`: the homestead entered and walked with no window, no event loop and no wgpu Instance (the headless sim runner, increment 4, 2026-11-15; docs/design/headless-sim... Main items: WalkReport, walk, cli.
-- `single_hairs.rs` (85): WHOSE HAIR IS DRAWN HAIR BY HAIR this frame, and how much of it (2026-12-25; docs/design/bodies-from-bones.md, "Single hairs up close"): whoever the eye is close to, as far as the picture shows the... Main items: Eye, chosen.
+- `single_hairs.rs` (87): WHOSE HAIR IS DRAWN HAIR BY HAIR this frame, and how much of it (2026-12-25; docs/design/bodies-from-bones.md, "Single hairs up close"): whoever the eye is close to, as far as the picture shows the... Main items: Eye, chosen.
 - `skills_mirror.rs` (149): The skill rows the pages read (`GuiState.player.skills`): built only on a frame that draws a page reading them, and on such a frame only when what they are made from moved (2026-11-21). Main items: Kept, read_this_frame, frame, run.
 - `sky_downloads.rs` (252): THE SKY'S DOWNLOADS (Settings > Graphics > Light and sky): the larger star catalogues and the sharper Milky Way glow. Main items: installed, tick.
 - `slosh.rs` (127): WATER THAT SLOSHES (docs/design/clear-pipes-and-tanks.md, rung 1). Main items: Slosh, swing, steepest.
