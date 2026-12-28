@@ -15,7 +15,8 @@
 //! the tree goes straight down to the patches that draw, and each draws as soon as it is built.
 //! And what is MISSING is built before what is only coarse (2026-12-21): a root, or a patch that
 //! draws under one that does not, has nothing standing in for it, while a finer patch of something
-//! drawn only sharpens it. The planet moves onto this module when its own work next comes round
+//! drawn only sharpens it. And what is ROUND THE EYE is chosen and built whichever way it looks (`round_m`, 2026-12-28), so that
+//! a turn finds it ready. The planet moves onto this module when its own work next comes round
 //! (written down in ship-geometry.md section 9, rung 1).
 //!
 //! A PATCH is a square of its root's unit square: `PatchKey { root, depth, path }`, two bits of the
@@ -120,6 +121,10 @@ pub struct SelectParams {
     pub max_leaves: usize,
     /// At most this many builds asked for, worst first.
     pub max_requests: usize,
+    /// This far round the eye, metres, patches are split and built as if they were in view, though not drawn: they are there when
+    /// the eye turns. Only what is looked at was, once, and after a quick turn a coarse patch stood in for half a second: on the
+    /// inside of a ring it lies higher than the floor it stands for, and buried the grass (BUG-NEW-2).
+    pub round_m: f64,
 }
 
 /// What to draw and what to build.
@@ -131,6 +136,8 @@ pub struct Selection {
     pub requests: Vec<PatchKey>,
     /// The patches split this frame (next frame's hysteresis).
     pub split: HashSet<PatchKey>,
+    /// The patches round the eye that would be drawn if it looked their way: built and kept, not drawn.
+    pub beside: Vec<PatchKey>,
     /// Patches left out because the camera cannot see them.
     pub culled: usize,
 }
@@ -218,6 +225,8 @@ fn choose(
     p: &SelectParams,
 ) -> Selection {
     let ready = |k: &PatchKey, m: &Measure| !m.draws || is_built(k);
+    let looked_at = visible;
+    let visible = |c: DVec3, r: f64| looked_at(c, r) || (p.round_m > 0.0 && (c - cam).length() - r < p.round_m);
     let mut sel = Selection::default();
     let mut heap = BinaryHeap::new();
     // What to build: true for a patch with nothing drawn in its place (missing), which goes before
@@ -276,7 +285,9 @@ fn choose(
             }
         }
         if !split {
-            sel.draws.push(key);
+            let m = measure(&key);
+            let to = if looked_at(m.centre, m.radius) { &mut sel.draws } else { &mut sel.beside };
+            to.push(key);
         }
     }
     wanted.sort_by(|a, b| b.cmp(a));
@@ -424,7 +435,7 @@ impl<T> PatchCache<T> {
         // let the cache, once past its cap, go after exactly those (built first, so unused longest)
         // under a camera holding still: the ship's patches flickered coarse and back all over the
         // view (BUG-579).
-        for key in sel.draws.iter().chain(&sel.split) {
+        for key in sel.draws.iter().chain(&sel.split).chain(&sel.beside) {
             if let Some(k) = self.built.get_mut(key) {
                 k.used_frame = frame;
             }
@@ -496,7 +507,36 @@ mod tests {
     }
 
     fn params() -> SelectParams {
-        SelectParams { split_px: 1.0, keep_split: 0.7, px_per_rad: 1000.0, max_angle_rad: 1.0, max_depth: 12, max_leaves: 4000, max_requests: 64 }
+        SelectParams { split_px: 1.0, keep_split: 0.7, px_per_rad: 1000.0, max_angle_rad: 1.0, max_depth: 12, max_leaves: 4000, max_requests: 64, round_m: 0.0 }
+    }
+
+    /// A QUICK TURN FINDS THE GROUND READY (the operator, 2026-12-28: "When I turn a little too fast the grass disappears."): an eye 2 m
+    /// over the square looks one way until all is built, and then the other way. The first frame of the turn has the same patches
+    /// within 90 m as the last one, when everything is built again; and what is not looked at is not drawn.
+    /// Seen red (2026-12-28) with `round_m` 0: "right after the turn 1 patches lie within 90 m and 61 once all is built".
+    #[test]
+    fn surface_patches_round_the_eye_are_ready_for_a_turn() {
+        let cam = DVec3::new(500.0, 2.0, 500.0);
+        let p = SelectParams { round_m: 100.0, ..params() };
+        let c = CacheParams { reuse: true, cap: 4000, idle_frames: 60 };
+        let mut cache = PatchCache::<()>::default();
+        let mut look = |cache: &mut PatchCache<()>, to: f64| {
+            let ahead = |m: DVec3, r: f64| (m.x - cam.x) * to > -r;
+            cache.step(&Flat, cam, &ahead, &p, &c, &mut |_| true, &mut |_, _| Some(()), &mut |_| {}).sel
+        };
+        let near = |sel: &Selection| {
+            let mut of: Vec<PatchKey> = sel.draws.iter().copied().filter(|k| { let (m, r) = Flat.bound(k); (m - cam).length() - r < 90.0 }).collect();
+            of.sort();
+            of
+        };
+        (0..60).for_each(|_| drop(look(&mut cache, 1.0)));
+        let settled = look(&mut cache, 1.0);
+        assert!(settled.requests.is_empty() && !settled.beside.is_empty(), "{} still to build", settled.requests.len());
+        assert!(settled.draws.iter().all(|k| { let (m, r) = Flat.bound(k); m.x - cam.x > -r }), "nothing behind the eye is drawn");
+        let turned = near(&look(&mut cache, -1.0));
+        (0..60).for_each(|_| drop(look(&mut cache, -1.0)));
+        let later = near(&look(&mut cache, -1.0));
+        assert!(turned == later, "right after the turn {} patches lie within 90 m and {} once all is built", turned.len(), later.len());
     }
 
     #[test]

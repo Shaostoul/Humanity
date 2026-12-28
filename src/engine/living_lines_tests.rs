@@ -293,7 +293,7 @@ fn snapshot_living_lines() {
     let (plan, ways, net, left) = lines();
     let (day, p) = (street::the_day(), street::shipped());
     let (g, f) = (&plan.rings[0].grid, &floor_of(&plan));
-    let names = crate::engine::street_names::drawn(&ways, &street::data_dir());
+    let names = crate::engine::street_names::drawn(&ways, &street::data_dir(), "zh");
     let crossing = g.round_path_x(g.pairs / 2);
     const SIZE: (u32, u32) = (1600, 900);
     let nets = [net.clone()];
@@ -370,7 +370,7 @@ fn snapshot_glass_strings() {
     let (day, p) = (street::the_day(), street::shipped());
     let (g, f) = (&plan.rings[0].grid, &floor_of(&plan));
     let lamps = StreetLamps::load(&street::data_dir()).expect("the shipped lamps read");
-    let names = crate::engine::street_names::drawn(&ways, &street::data_dir());
+    let names = crate::engine::street_names::drawn(&ways, &street::data_dir(), "zh");
     const SIZE: (u32, u32) = (1600, 900);
     let nets = [net];
     let s = &b.living.strings[0];

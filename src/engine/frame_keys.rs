@@ -808,7 +808,11 @@ pub(crate) fn run(state: &mut EngineState, event: winit::event::KeyEvent, egui_c
             && state.gui_state.shell.active_page == GuiPage::None
             && !state.gui_state.build.showroom_active
         {
-            state.gui_state.world.zone_view = state.gui_state.world.zone_view.next();
+            let now = state.gui_state.world.zone_view.next();
+            state.gui_state.world.zone_view = now;
+            let key = humanity_core::input::bindings::pretty_key_name(state.gui_state.prefs.keybinds.pair(GA::ToggleZoneView).0);
+            let words = humanity_core::i18n::tf("graphics.zone_view_now", &[("view", &humanity_core::i18n::t_dyn(&format!("graphics.zone_view_choice.{}", now.id()))), ("key", &key)]);
+            state.gui_state.shell.pending_notices.push(words);
             return;
         }
         // X swaps the zone view's look (goal 2, 2026-12-18): zone colours, or materials (welded
@@ -817,7 +821,12 @@ pub(crate) fn run(state: &mut EngineState, event: winit::event::KeyEvent, egui_c
             && state.gui_state.shell.active_page == GuiPage::None
             && !state.gui_state.build.showroom_active
         {
-            state.gui_state.world.zone_look = state.gui_state.world.zone_look.next();
+            let now = state.gui_state.world.zone_look.next();
+            state.gui_state.world.zone_look = now;
+            // Said on the screen: pressed by mistake, the roof was one flat blue and nothing told why (the operator, 2026-12-28).
+            let key = humanity_core::input::bindings::pretty_key_name(state.gui_state.prefs.keybinds.pair(GA::ShipLook).0);
+            let words = humanity_core::i18n::tf("graphics.zone_look_now", &[("look", &humanity_core::i18n::t_dyn(&format!("graphics.zone_look_choice.{}", now.id()))), ("key", &key)]);
+            state.gui_state.shell.pending_notices.push(words);
             return;
         }
 

@@ -2363,7 +2363,7 @@ mod tests {
     #[test]
     fn ship_shell_faces_drawn_whole_are_drawn_once() {
         let (plan, shell) = shell_of("steel_ship", Cutaway::Whole);
-        let p = SelectParams { split_px: 1.5, keep_split: 0.7, px_per_rad: 1100.0, max_angle_rad: 40f64.to_radians(), max_depth: 22, max_leaves: 2000, max_requests: 48 };
+        let p = SelectParams { split_px: 1.5, keep_split: 0.7, px_per_rad: 1100.0, max_angle_rad: 40f64.to_radians(), max_depth: 22, max_leaves: 2000, max_requests: 48, round_m: 0.0 };
         let whole: Vec<usize> = (0..shell.surfaces.len()).filter(|&s| matches!(shell.surfaces[s].shape, SurfaceShape::Walls { .. })).collect();
         assert!(whole.iter().any(|&s| plan.parts[shell.surfaces[s].part].role == "disc_dish"), "the ship has its dishes");
         let mut eyes: Vec<DVec3> = (0..shell.roots.len()).filter(|&n| whole.contains(&(shell.roots[n].0 as usize))).map(|n| shell.bound(&PatchKey::root(n as u32)).0).collect();
@@ -2592,7 +2592,7 @@ mod tests {
         let (plan, shell) = shell_of("colony_1m", Cutaway::Whole);
         let rp = &plan.rings[0];
         let cam = DVec3::new((rp.x0 + rp.x1) / 2.0, -(rp.radius_m - 1.8), 0.0);
-        let p = SelectParams { split_px: 1.0, keep_split: 0.7, px_per_rad: 1125.0 / 60f64.to_radians(), max_angle_rad: 0.6, max_depth: 22, max_leaves: 3000, max_requests: 64 };
+        let p = SelectParams { split_px: 1.0, keep_split: 0.7, px_per_rad: 1125.0 / 60f64.to_radians(), max_angle_rad: 0.6, max_depth: 22, max_leaves: 3000, max_requests: 64, round_m: 0.0 };
         let all = |_: &PatchKey| true;
         let start = std::time::Instant::now();
         let sel = select(&shell, cam, &|_, _| true, &HashSet::new(), &all, &p);
@@ -3095,7 +3095,7 @@ mod tests {
         let (_, without) = shell_of("colony_1m", Cutaway::Whole);
         let rp = &plan.rings[0];
         let cam = DVec3::new((rp.x0 + rp.x1) / 2.0, -(rp.radius_m - 1.8), 0.0);
-        let p = SelectParams { split_px: 1.5, keep_split: 0.7, px_per_rad: 1125.0 / 60f64.to_radians(), max_angle_rad: 40f64.to_radians(), max_depth: 22, max_leaves: 2000, max_requests: 64 };
+        let p = SelectParams { split_px: 1.5, keep_split: 0.7, px_per_rad: 1125.0 / 60f64.to_radians(), max_angle_rad: 40f64.to_radians(), max_depth: 22, max_leaves: 2000, max_requests: 64, round_m: 0.0 };
         let all = |_: &PatchKey| true;
         let a = select(&without, cam, &|_, _| true, &HashSet::new(), &all, &p);
         let b = select(&with, cam, &|_, _| true, &HashSet::new(), &all, &p);

@@ -79,6 +79,11 @@ impl LeafLight {
 #[serde(deny_unknown_fields)]
 pub struct LeafLights {
     pub uses: Uses,
+    /// How much of its light a leaf still has once it is only a few pixels long.
+    pub from_afar: f32,
+    /// How far round the middle of a town they glow, metres, and how much is left far from any.
+    pub town_m: f32,
+    pub away: f32,
     /// How every kind that has a row glows with `uses: Real`.
     pub real: LeafLight,
     /// By the name of its shape, a row of `leaf_shapes`.
@@ -93,6 +98,11 @@ impl LeafLights {
 
     /// What is wrong with it, `known` saying which shapes there are.
     pub fn check(&self, known: &dyn Fn(&str) -> bool) -> Result<(), String> {
+        for (name, v, lo, hi) in [("from_afar", self.from_afar, 0.0, 1.0), ("town_m", self.town_m, 5.0, 5000.0), ("away", self.away, 0.0, 1.0)] {
+            if !(lo..=hi).contains(&v) {
+                return Err(format!("{name} is {v}: between {lo} and {hi}"));
+            }
+        }
         self.real.check().map_err(|e| format!("real: {e}"))?;
         for (name, l) in &self.kinds {
             if !known(name) {

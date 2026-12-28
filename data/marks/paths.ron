@@ -212,7 +212,8 @@
     // from there wherever a way goes; every other street stays without. The line home is laid on your own computer only.
     //   to         Place("..."): a place's id in data/ship/shared_places.ron or a shared cell's in data/ship/gen_rules.ron
     //              ("park", "commons"), or "tram" for the nearest stop of any. Home: your own.
-    //   name       what stands in the line every names_m metres: a key of the app's words (data/i18n), in each of `languages`
+    //   name       what stands in the line every names_m metres: a key of the app's words (data/i18n), in English and beside it
+    //              in the language the person has chosen
     //   look       Arrows (a band with arrowheads), Vine, Bolt, Rails, House (dashes with little houses), so that nobody needs to
     //              tell the colors apart
     //   glow, by_day   its color at night, and as it is painted
@@ -235,7 +236,7 @@
         avenue_m: [6.39, 6.57, 6.75, 6.93, 7.11],
         round_m: [1.22, 1.40, 1.58, 4.51, 4.69],
         nits: 16.0, swell_s: 6.0,
-        names_m: 6.5, languages: ["en", "zh"],
+        names_m: 6.5,
     )),
     // DRAWINGS on the roads, in chalk as children leave them and in paint: which there are is data/art/drawings.ron. The same
     // for everybody aboard, and nothing is sent: each place's own number says whether there is one, which, and from when to

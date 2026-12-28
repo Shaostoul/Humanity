@@ -316,7 +316,25 @@ pub fn t(key: &'static str) -> &'static str {
     lookup(catalog(), current(), key, false).unwrap_or(key)
 }
 
-/// The words for `key` in the language `code`, whichever the person reads: a sign in a street is written in several.
+/// WHAT IS PAINTED IN THE WORLD FOR `key`, on streets and signs (the operator, 2026-12-28): with English chosen, English alone; with any
+/// other, English and that language side by side, both always seen, each person on their own screen. Each word comes with its language. One
+/// that has no translation yet, or the same word in both, stands there once. The only place that decides this.
+pub fn on_signs(key: &str) -> Vec<(&'static str, &'static str)> {
+    on_signs_in(language(), key)
+}
+
+/// `on_signs` for somebody who has chosen `language`.
+pub fn on_signs_in(language: &'static str, key: &str) -> Vec<(&'static str, &'static str)> {
+    let mut out: Vec<(&'static str, &'static str)> = Vec::new();
+    for code in ["en", language] {
+        if let Some(word) = t_in(code, key).filter(|w| out.iter().all(|o| o.1 != *w)) {
+            out.push((code, word));
+        }
+    }
+    out
+}
+
+/// The words for `key` in the language `code`, whichever the person reads.
 /// `None` when there is no such language, or it lacks the key.
 pub fn t_in(code: &str, key: &str) -> Option<&'static str> {
     let langs = catalog();
