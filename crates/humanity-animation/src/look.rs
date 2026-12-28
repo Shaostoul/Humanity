@@ -172,9 +172,11 @@ struct GarmentsFile {
 /// Read `data/characters/garments.ron`'s rows alone, without the meshes (2026-11-10: Settings >
 /// Graphics > Garment textures plans its levels from the garments' sizes before the world, and the
 /// whole library, are loaded).
-/// The garments of `data/characters/garments.ron` and, behind them, the second cuts of `cuts.ron`, in the library's order.
-pub fn read_garment_defs(text: &str, cuts: &crate::cuts::Cuts) -> Result<Vec<GarmentDef>, String> {
-    let mut all = crate::parse_ron::<GarmentsFile>(text, "data/characters/garments.ron")?.garments;
+/// The garments of `data/characters/garments.ron`, those of `helmets.ron` (of our own making, scripts/gen-helmet.js) and, behind
+/// them, the second cuts of `cuts.ron`, in the library's order. `text`: a file of data/characters, read.
+pub fn read_garment_defs(text: &dyn Fn(&str) -> Result<String, String>, cuts: &crate::cuts::Cuts) -> Result<Vec<GarmentDef>, String> {
+    let mut all = crate::parse_ron::<GarmentsFile>(&text("garments.ron")?, "data/characters/garments.ron")?.garments;
+    all.extend(crate::parse_ron::<GarmentsFile>(&text("helmets.ron")?, "data/characters/helmets.ron")?.garments);
     for c in &cuts.as_made {
         let of = all.iter().find(|d| d.id == c.of).ok_or_else(|| format!("data/characters/cuts.ron: {} is a cut of {}, which is not a garment", c.id, c.of))?;
         // (It is drawn with the first cut's picture, `LookLibrary::picture_of`: none of its own is ever read, at any size.)
@@ -622,6 +624,11 @@ impl Garment {
         Ok(Garment { def, grown: None, data, covers, hems, pieces, both_legs })
     }
 
+    /// Does it leave nothing of the head to see: a closed helmet?
+    pub fn closes_the_head(&self) -> bool {
+        self.def.kind == GarmentKind::Hat && ["head", "scalp"].iter().all(|r| self.def.covers.iter().any(|c| c == r))
+    }
+
     /// Its triangles over the bound vertices.
     fn cloth(&self) -> Vec<[u32; 3]> {
         self.data.indices.chunks_exact(3).map(|t| std::array::from_fn(|k| self.data.drawn[t[k] as usize].0)).collect()
@@ -745,7 +752,7 @@ impl LookLibrary {
             slider_targets.push((idx(&s.low)?, idx(&s.high)?));
         }
         let cuts = crate::cuts::Cuts::read(&text("cuts.ron")?)?;
-        let all = read_garment_defs(&text("garments.ron")?, &cuts)?;
+        let all = read_garment_defs(&text, &cuts)?;
         let mut garments = Vec::with_capacity(all.len());
         for def in all {
             let long = !cuts.as_made.iter().any(|c| c.id == def.id);
@@ -1170,6 +1177,18 @@ pub fn rebuild_due(have: Option<u64>, want: u64, reuse: bool) -> bool {
 
 /// Build a person's own mesh (the module notes). `body` must carry its base file.
 pub fn build_person(body: &LoadedBody, base: &BodyBase, look: &LookLibrary, humanoid: &HumanoidDef, inputs: &PersonInputs<'_>, key: u64) -> PersonMesh {
+    // UNDER A CLOSED HELMET there is no head to see: its skin is left out as under any clothes (`covers`), and so are its hair,
+    // brows and lashes, which are garments of their own.
+    let closed = inputs.covers && inputs.garments.iter().any(|&g| look.garments.get(g).is_some_and(Garment::closes_the_head));
+    let grows = |g: &usize| look.garments.get(*g).is_some_and(|g| matches!(g.def.kind, GarmentKind::Hair | GarmentKind::Brows | GarmentKind::Lashes));
+    let bald: Vec<usize> = if closed { inputs.garments.iter().copied().filter(|g| !grows(g)).collect() } else { Vec::new() };
+    let without;
+    let inputs = if closed {
+        without = PersonInputs { garments: &bald, ..inputs.clone() };
+        &without
+    } else {
+        inputs
+    };
     let nb = base.positions.len();
     // 1. Each base vertex's detail movement, and its whole shaped place.
     let mut detail = vec![Vec3::ZERO; nb];

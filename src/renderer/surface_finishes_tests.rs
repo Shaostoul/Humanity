@@ -296,6 +296,21 @@ fn an_eye_brings_its_iris_and_its_lids() {
     }
 }
 
+/// THE VISOR OF A HELMET IS ITS PICTURE'S: the finish says that the picture knows how each place shines, the shader reads that where
+/// it is written, and no other coat does.
+#[test]
+fn a_helmet_shines_as_its_picture_says() {
+    let mut t = FinishTable::default();
+    let own = Own { colour: [0.5; 3], ..Own::default() };
+    let (helmet, shoes) = (t.garment("suit_helmet", "Hat"), t.garment("some shoes", "Shoes"));
+    t.given.insert(1, (helmet, own));
+    t.given.insert(2, (shoes, own));
+    assert_eq!((t.packed(1)[0][0], t.packed(1)[1][0]), (3.0, 1.0));
+    assert_eq!((t.packed(2)[0][0], t.packed(2)[1][0]), (3.0, 0.0));
+    let shader = include_str!(concat!(env!("HUMANITY_REPO_ROOT"), "/assets/shaders/pbr/88-surface-finishes.wgsl"));
+    assert!(shader.contains("kind == FINISH_COAT && material.finish[1].x > 0.5"), "the shader no longer asks");
+}
+
 /// EACH PART GOES AWAY ALONE: without pores a skin keeps its light and its places and no depth is left for the shader to
 /// work on; without eyes only the eyes are bare.
 #[test]

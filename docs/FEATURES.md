@@ -6940,6 +6940,11 @@ on its own, from a text file of bones and muscles (`data/characters/recipes/pers
 Skin's age gives a near person's skin the lines, freckles, stubble and lips of a photograph (young, middle-aged, old or
 plain) in the skin colour they chose. Code: `crates/humanity-animation/src/muscles.rs`,
 `crates/humanity-core/src/body_recipe.rs`, `scripts/gen-makehuman-skins.js`.
+**The suit's sealed helmet (2026-12-28, on a branch, not yet seen in the game; `docs/design/bodies-from-bones.md`)**: "Suit helmet" for
+the head in the wardrobe: a white shell (or the suit's own colour), a ring at the collar and a solid black mirror visor that nobody
+can look into; the head and hair under it are not drawn. Data: `data/characters/helmets.ron`, `assets/models/characters/helmet/`;
+made by `scripts/gen-helmet.js`.
+
 **The space suit everybody wears (2026-12-24; `docs/design/bodies-from-bones.md`)**: a skin-tight suit of cloth, always on under
 the clothes and in the colours of the person's own, so nobody is ever drawn bare; it follows every body and slider, and spans
 the hollows as cloth does. Its bare hands and, without shoes, bare feet with toes are the person's skin. Chest and body-shape

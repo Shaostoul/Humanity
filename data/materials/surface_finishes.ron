@@ -69,6 +69,9 @@
         // Polished shoes: wax over most of the leather.
         "leather": Coat( clear: 0.5, roughness: 0.35, reflects: 0.04 ),
         "paint": Coat( clear: 1.0, roughness: 0.08, reflects: 0.04 ),
+        // A helmet's picture says for each place how it shines (scripts/gen-helmet.js): lacquer, metal, cloth, and the visor, a
+        // black mirror that throws 38% back head on. These three stand in until the picture is there.
+        "helmet": Coat( clear: 0.6, roughness: 0.2, reflects: 0.04, pictured: true ),
         // The bodies' eyeballs are 15.4 mm from the middle to the front (people's are 12), and their lids leave
         // 21 to 23 mm open from corner to corner (people's 28 to 30). So the iris is 10.4 mm across, at the small
         // end of what people have (10.2 to 13): until 2026-12-25 it was drawn for a ball of 12 and came out 15 mm wide.
@@ -79,5 +82,5 @@
         "eye": Eye( ball: 15.4, iris: 5.2, cornea: 7.83, bends: 1.336, pupil: (2.0, 7.0), white: (0.66, 0.61, 0.57), spreads: (0.9, 0.45, 0.35), tears: 0.06 ),
     },
     // What people's clothes are made of, by the kind of thing, and by its id where one is different.
-    garments: { "Clothes": "cotton", "Hat": "felt", "Shoes": "leather", "Suit": "knit" },
+    garments: { "Clothes": "cotton", "Hat": "felt", "Shoes": "leather", "Suit": "knit", "suit_helmet": "helmet" },
 )

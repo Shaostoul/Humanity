@@ -549,7 +549,7 @@ pub(crate) fn read_garment_arts(data_dir: &Path) -> Result<(Vec<crate::gui::garm
         std::fs::read_to_string(&p).map_err(|e| format!("{}: {e}", p.display()))
     };
     let cuts = humanity_animation::cuts::Cuts::read(&text("cuts.ron")?)?;
-    let mut defs = humanity_animation::look::read_garment_defs(&text("garments.ron")?, &cuts)?;
+    let mut defs = humanity_animation::look::read_garment_defs(&text, &cuts)?;
     // The skins, the space suits and the grown hair after them, as the library holds them.
     defs.extend(humanity_animation::look::read_skin_defs(&text("skins.ron")?)?);
     defs.extend(humanity_animation::look::read_suit_defs(&text("suit.ron")?)?);
@@ -1752,6 +1752,12 @@ fn person_mesh(
 /// What somebody's garment is dyed, its top or its legs (`data/characters/dyes.ron`): the same for them every time. Players wear what
 /// they chose as it was made.
 fn dye_of(lib: &CharacterLibrary, def: &humanity_animation::look::GarmentDef, p: &Person, legs: bool) -> Option<humanity_animation::dyes::Dye> {
+    // A helmet belongs to the space suit: its shell takes the colour chosen for that (`finish_look`), and is as made with none.
+    if def.tags.iter().any(|t| t == "suit") {
+        let cloth = p.dress.outfit.get(humanity_core::cosmetics::UNDERSUIT).and_then(|id| humanity_core::cosmetics::look_colour(id))?;
+        let place = cloth.map(|c| (c.clamp(0.0, 1.0) * 255.0) as u8);
+        return Some(humanity_animation::dyes::Dye { cloth, trim: None, own: None, stripes: false, whole: false, place });
+    }
     lib.look.as_ref().filter(|_| p.wearer != "player")?.dyes.dealt(&def.id, legs, figure_seed(p.key))
 }
 

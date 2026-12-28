@@ -54,6 +54,19 @@ fn finish_look(uv: vec2<f32>, uv_dx: vec2<f32>, uv_dy: vec2<f32>, wp_dx: vec3<f3
     g_finish = true;
     g_coat = material.finish[0].yzw;
     g_coat_n = n;
+    if (kind == FINISH_COAT && material.finish[1].x > 0.5) {
+        // A HELMET: the right half of its picture says how each place shines (scripts/gen-helmet.js: how much has no coat, how rough
+        // the coat is, what it throws back head on; white, as a picture not there yet is, is no coat). Its pale shell takes
+        // the colour of the suit; the frame, the metal and the black mirror of the visor stay.
+        let how = textureSampleGrad(albedo_texture, albedo_sampler, character_uv(uv) + vec2<f32>(0.5, 0.0),
+            vec2<f32>(uv_dx.x * 0.5, uv_dx.y), vec2<f32>(uv_dy.x * 0.5, uv_dy.y)).rgb;
+        g_coat = vec3<f32>(1.0 - how.r, max(how.g, 0.03), how.b);
+        if (material.finish[3].w > 0.5) {
+            let light = dot(albedo, vec3<f32>(0.2126, 0.7152, 0.0722));
+            out.albedo = mix(albedo, min(material.finish[3].rgb * light / 0.79, vec3<f32>(0.9)), smoothstep(0.45, 0.6, light));
+        }
+        return out;
+    }
     if (kind == FINISH_CLOTH) {
         let c = material.finish[2];
         let own = dot(albedo, vec3<f32>(0.2126, 0.7152, 0.0722));

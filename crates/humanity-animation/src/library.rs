@@ -918,7 +918,8 @@ impl CharacterLibrary {
         let scalp = |b: &LoadedBody| b.model.primitives.iter().filter(|p| p.material == "hair").fold((0, 0), |s, p| (s.0 + p.vertices.len(), s.1 + p.indices.len()));
         let body = self.bodies.iter().filter(|b| b.base.is_some()).map(|b| (b.model.vertex_count() + 2 * scalp(b).0, b.model.primitives.iter().map(|p| p.indices.len()).sum::<usize>() + scalp(b).1)).fold(None, |m: Option<(usize, usize)>, (v, i)| Some(m.map_or((v, i), |(mv, mi)| (mv.max(v), mi.max(i)))))?;
         let mut kinds: Vec<(crate::look::GarmentKind, usize, usize)> = Vec::new();
-        for g in &look.garments {
+        // (A closed helmet is not counted: whoever wears one has no hair, brows or lashes drawn, and those are more.)
+        for g in look.garments.iter().filter(|g| !g.closes_the_head()) {
             let (v, i) = g.built_size();
             match kinds.iter_mut().find(|(k, _, _)| *k == g.def.kind) {
                 Some(row) => {

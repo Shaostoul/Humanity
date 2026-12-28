@@ -2035,7 +2035,9 @@ fn fs_people(in: VertexOutput) -> FragOut {
             // Type 25: cloth, shoes, hats. The colour times the texture (base_color white).
             albedo = albedo * ch_col.rgb;
             // (A skin keeps its pores in the same rows.)
-            if (material.finish[3].w > 0.5 && material.finish[0].x != FINISH_SKIN && material.finish[0].x != FINISH_EYE) {
+            // (A picture that says how each place shines is dyed where that is read, `finish_look`.)
+            let ch_pictured = material.finish[0].x == FINISH_COAT && material.finish[1].x > 0.5;
+            if (material.finish[3].w > 0.5 && material.finish[0].x != FINISH_SKIN && material.finish[0].x != FINISH_EYE && !ch_pictured) {
                 albedo = dyed(ch_col.rgb);
             }
             if (material.params2.w > 0.0 && in.edges.x > 0.25) {

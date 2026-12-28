@@ -24506,6 +24506,7 @@ window.HOS_I18N_EN = {
     },
     "withheld": "No {{what}} on this crop: it ripens in under {{days}} days, and {{what}} must go on at least that long before a harvest (the WHO advises a month between the last urine and the harvest). Compost is fine."
   },
+  "garment_suit_helmet": "Suit helmet",
   "garment_textures": {
     "title": "Garment textures",
     "hint": "How sharp the pictures ([[textures|texture]]) on the clothes, shoes, hats, hair, brows, lashes and skin of the people near you are drawn. They take video memory, set aside once for everyone near you when you enter the world, and the figure beside each level is what it takes on this graphics card. Nothing is ever drawn sharper than its picture was made, so a level no picture reaches is not offered. 1K and 512 come with the app; a level above 1K is a download for the clothes, made only when you pick it, and until it has installed the largest level already here is drawn. A change shows at once.",

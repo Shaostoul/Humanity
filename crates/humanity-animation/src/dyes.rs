@@ -226,9 +226,9 @@ mod tests {
     /// Each garment the file names is one the game has, once, and a garment the file does not name is as made.
     #[test]
     fn the_file_names_garments_there_are() {
-        let text = |f: &str| std::fs::read_to_string(format!("{}/data/characters/{f}", env!("HUMANITY_REPO_ROOT"))).expect("is there");
-        let cuts = crate::cuts::Cuts::read(&text("cuts.ron")).expect("reads");
-        let defs = crate::look::read_garment_defs(&text("garments.ron"), &cuts).expect("reads");
+        let text = |f: &str| std::fs::read_to_string(format!("{}/data/characters/{f}", env!("HUMANITY_REPO_ROOT"))).map_err(|e| e.to_string());
+        let cuts = crate::cuts::Cuts::read(&text("cuts.ron").expect("is there")).expect("reads");
+        let defs = crate::look::read_garment_defs(&text, &cuts).expect("reads");
         let dyes = shipped();
         let mut seen = std::collections::HashSet::new();
         for g in dyes.garments() {

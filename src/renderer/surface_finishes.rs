@@ -161,7 +161,8 @@ pub struct Relief {
 pub enum Finish {
     Skin { scatters: Rgb, absorbs: Rgb, reflects: f32, oil: f32, oil_roughness: f32, relief: Relief },
     Cloth { shine: f32, own: f32, rough: f32 },
-    Coat { clear: f32, roughness: f32, reflects: f32 },
+    /// `pictured`: the right half of its picture says all three for each place, and this is only for until it is there.
+    Coat { clear: f32, roughness: f32, reflects: f32, #[serde(default)] pictured: bool },
     Eye { ball: f32, iris: f32, cornea: f32, bends: f32, pupil: (f32, f32), white: Rgb, spreads: Rgb, tears: f32 },
 }
 
@@ -214,7 +215,7 @@ impl Finish {
                 all
             }
             Self::Cloth { shine, own: by_tone, rough } => rows(&[[2.0, 0.0, 0.0, 0.0], [0.0; 4], [shine, by_tone, rough, 0.0]]),
-            Self::Coat { clear, roughness, reflects } => rows(&[[3.0, clear, roughness, reflects]]),
+            Self::Coat { clear, roughness, reflects, pictured } => rows(&[[3.0, clear, roughness, reflects], [f32::from(u8::from(pictured)), 0.0, 0.0, 0.0]]),
             Self::Eye { ball, iris, cornea, bends, pupil, white, spreads, tears } => {
                 // What the wet front of it throws back, from how much it bends light.
                 let back = ((bends - 1.0) / (bends + 1.0)).powi(2);
@@ -250,7 +251,7 @@ impl Finish {
                     && [r.pores, r.lines, r.creases].into_iter().all(grain) && r.places.iter().all(place) && blotches && named && share(r.middle) && share(r.elsewhere)
             }
             Self::Cloth { shine, own, rough } => share(shine) && share(own) && (0.3..=1.0).contains(&rough),
-            Self::Coat { clear, roughness, reflects } => share(clear) && share(roughness) && share(reflects),
+            Self::Coat { clear, roughness, reflects, .. } => share(clear) && share(roughness) && share(reflects),
             Self::Eye { ball, iris, cornea, bends, pupil, white, spreads, tears } => {
                 0.0 < iris && iris < cornea && cornea < ball && bends > 1.0 && 0.0 < pupil.0 && pupil.0 <= pupil.1 && pupil.1 < 2.0 * iris && all(white, &share) && all(spreads, &|v| v >= 0.0) && share(tears)
             }

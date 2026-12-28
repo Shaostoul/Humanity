@@ -162,7 +162,25 @@ are MakeHuman's own averages, 1.59 m and 1.73 m tall, so no number of ours is in
 survey of real people (ANSUR II's tables refused our reader). What to look at first when they are: the female body's hip
 joints are 189 mm apart for 1.59 m, the male's 217 mm for 1.73 m, so hers are not the wider ones even for her height.
 
-Next for the suit: gloves, boots and a helmet that hold air.
+### The helmet (built 2026-12-28, first step; not yet seen in the game)
+
+The operator: newcomers "should arrive in a sealed spacesuit with a mirror/black visor so no one can see in ... That way they're human
+in-game but, they don't have a look yet?" So far it is one more thing to wear on the head ("Suit helmet" in the wardrobe); nobody
+wears it by default.
+
+- **Its shape is our own** (`scripts/lib/helmet-shape.js`: a few numbers for the shell, the visor's opening, the ring): a slim shell, a
+  visor from ear to ear in a dark frame, a hinge on each side, a metal ring on the shoulders wide enough for a head, a soft joint
+  with folds between the two, and a cowl over the suit's hem. `scripts/gen-helmet.js` binds it to MakeHuman's base mesh: the shell to the
+  head, the ring to the foot of the neck, the cowl to the body under it, so it follows every body and slider. 16,448 triangles.
+- **Nobody can see in, because there is nothing in it.** The visor is no dark glass but a solid black mirror (38% of the light comes back
+  head on), and the head, hair, brows and lashes under it are not drawn, near or far (`Garment::closes_the_head`).
+- **How each place shines is in its picture:** the right half, a normal map in other clothes, says how much coat a place has, how
+  rough that is and how much it throws back (the finish `helmet`, `pictured`, in `data/materials/surface_finishes.ron`).
+- **Its colours:** white with a dark frame and a thin orange line; whoever has chosen a colour for the suit has the shell in it too.
+- **Cost:** less than the hair it stands in for; a picture of 1024 texels, 2.7 MB.
+
+Next: "no look yet" as a state of its own (the person's own app sends no look until one is chosen), and taking the helmet off by hand.
+Next for the suit: gloves and boots that hold air.
 
 ## Layers: everything worn or held (first rows built 2026-12-24)
 

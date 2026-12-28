@@ -335,7 +335,7 @@ fn the_own_mesh_pool_is_planned_for_the_largest_dressed_person() {
     let (pv, pi) = lib.largest_own_mesh().expect("a plan with the look");
     let kinds = [GarmentKind::Clothes, GarmentKind::Shoes, GarmentKind::Hat, GarmentKind::Hair, GarmentKind::Brows, GarmentKind::Lashes, GarmentKind::Suit];
     let largest_by = |pick: fn((usize, usize)) -> usize| -> Vec<usize> {
-        kinds.iter().filter_map(|k| look.garments.iter().enumerate().filter(|(_, g)| g.def.kind == *k).max_by_key(|(_, g)| pick(g.built_size())).map(|(i, _)| i)).collect()
+        kinds.iter().filter_map(|k| look.garments.iter().enumerate().filter(|(_, g)| g.def.kind == *k && !g.closes_the_head()).max_by_key(|(_, g)| pick(g.built_size())).map(|(i, _)| i)).collect()
     };
     let mut most = (0u32, 0u32);
     for choice in ["female", "male"] {
@@ -1873,6 +1873,54 @@ fn lashes_stand_on_the_lids_and_go_with_them() {
                     assert!(worst < 0.0015, "{choice}, {id}, {what}, side {side}: a lash stands {:.1} mm off the skin", worst * 1000.0);
                 }
             }
+        }
+    }
+}
+
+/// NOBODY SEES INTO A CLOSED HELMET (2026-12-28, scripts/gen-helmet.js), because there is nothing in it: with one on, no part of the
+/// head is drawn, nor its hair, brows and lashes, not up close (a mesh of one's own) and not from further off (the shared
+/// body), on either body, whatever the head's shape; and it is no more to draw than the hair it stands in for.
+#[test]
+fn nobody_sees_into_a_closed_helmet() {
+    let lib = read_library(&repo_data()).unwrap();
+    let look = lib.look.as_ref().unwrap();
+    let closed: Vec<&str> = look.garments.iter().filter(|g| g.closes_the_head()).map(|g| g.def.id.as_str()).collect();
+    assert!(closed.contains(&"suit_helmet"), "{closed:?}");
+    let of = |k: GarmentKind| look.garments.iter().find(|g| g.def.kind == k && (g.grown.is_some() || k != GarmentKind::Hair)).map(|g| g.def.id.as_str()).expect("one of each");
+    let (hair, brows, lashes) = (of(GarmentKind::Hair), of(GarmentKind::Brows), of(GarmentKind::Lashes));
+    let suit = look.suit.0.id.as_str();
+    let most = look.garments.iter().filter(|g| g.def.kind == GarmentKind::Hair).map(|g| g.built_size()).fold((0, 0), |a, b| (a.0.max(b.0), a.1.max(b.1)));
+    for (choice, id) in ["female", "male"].iter().flat_map(|c| closed.iter().map(move |k| (*c, *k))) {
+        let bi = body_index(&lib, choice);
+        let b = &lib.bodies[bi];
+        let helmet = look.garment(id).unwrap();
+        let size = look.garments[helmet].built_size();
+        assert!(size.0 <= most.0 && size.1 <= most.1, "{id} is {size:?} beside hair of at most {most:?}: count it in largest_own_mesh");
+        let heights = |v: &mut dyn Iterator<Item = f32>| v.fold((f32::MAX, f32::MIN), |a, y| (a.0.min(y), a.1.max(y)));
+        for all in [0.0f32, -1.0, 1.0] {
+            let detail = look.details_def.sliders.iter().filter(|s| s.for_body(choice)).map(|s| (s.id.clone(), all)).collect();
+            let m = build(&lib, bi, &detail, &garments(&lib, &[suit, hair, brows, lashes, id]), true, true);
+            assert!(m.strands.is_empty(), "{choice} in {id}: single hairs are drawn");
+            let mut on = (f32::MAX, f32::MIN);
+            for (part, p) in m.parts.iter().zip(&m.model.primitives).filter(|(p, _)| matches!(p, Part::Garment(g) if *g == helmet)) {
+                assert!(!p.indices.is_empty(), "{part:?}");
+                on = heights(&mut p.vertices.iter().map(|v| v.position[1]));
+            }
+            // (The mouth lies there; under it are the ring, the cowl and the shoulders.)
+            let shell = on.0 + 0.4 * (on.1 - on.0);
+            for (part, p) in m.parts.iter().zip(&m.model.primitives).filter(|(p, _)| !matches!(p, Part::Garment(g) if *g == helmet)) {
+                let top = p.indices.iter().map(|&i| p.vertices[i as usize].position[1]).fold(f32::MIN, f32::max);
+                assert!(top < shell, "{choice} in {id}, sliders at {all}: {part:?} reaches {top:.3} m, into the head from {shell:.3} m");
+            }
+        }
+        let base = b.base.as_ref().unwrap();
+        let far = humanity_animation::look::wardrobe::outfit(b, base, look, &lib.humanoid, &[helmet]);
+        let on = humanity_animation::look::wardrobe::shared_garment(b, base, look, &lib.humanoid, helmet).expect("worn from afar too");
+        let on = heights(&mut on.vertices.iter().map(|v| v.position[1]));
+        for (k, p) in b.model.primitives.iter().enumerate() {
+            let shown = far.body[k].as_ref().unwrap_or(&p.indices);
+            let top = shown.iter().map(|&i| p.vertices[i as usize].position[1]).fold(f32::MIN, f32::max);
+            assert!(top < on.0 + 0.4 * (on.1 - on.0), "{choice} in {id}, from afar: {} reaches {top:.3} m", p.material);
         }
     }
 }
