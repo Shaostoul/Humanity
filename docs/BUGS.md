@@ -13087,3 +13087,11 @@ some hundred metres. A turn showed that one until the finer ones were built, a l
 inside of a ring lies higher than the floor: a hand's breadth or more, over every blade of a short lawn and over the foot of the trees.
 **Fix**: `round_m` in `data/ship/drums.ron` (`patches`): that far round the eye the patches are split and built whichever way it looks, and
 only what is in view is drawn. Test: `surface_patches_round_the_eye_are_ready_for_a_turn`.
+
+## BUG-NEW-3: the little trains on the sidewalks had no steam (FIXED 2026-12-28, found 2026-12-28)
+
+**Symptom**: the engines on the glowing rails ran with no steam to be seen, by day or by night.
+**Root cause**: two things. The puffs were given out in render space, and the street turns with its ring under render space, so each was swept
+off in its first frame. And nothing but a room's lamps and the sky lights a puff, so at night it would have been black.
+**Fix**: they are given out in the ship's own frame (`aboard` in `src/engine/living_lines.rs`), and `little_puffs` in `data/particles.ron` hold a
+little light of their own. Test: `living_lines_steam_is_let_go_in_the_ships_own_frame`.

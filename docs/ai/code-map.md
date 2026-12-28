@@ -6,7 +6,7 @@
 > `grep -i <word> docs/ai/code-map.md` before searching the source. Features (what a person can do)
 > are in `docs/FEATURES.md`; pages in `docs/PAGES.md`.
 
-2889 Rust files (1,255,442 lines) under `src/` and `crates/*/src/`; 261 JavaScript files (152,282 lines) under `web/`.
+2889 Rust files (1,255,475 lines) under `src/` and `crates/*/src/`; 261 JavaScript files (152,282 lines) under `web/`.
 
 ## Folders
 
@@ -263,7 +263,7 @@
 - `stance.rs` (296): HOW A PERSON STANDS, AS THE NETWORK CARRIES IT (character animation rung 2a, 2026-11-09; docs/design/character-animation.md section 8.5, "What crosses the network"). Main items: Stance, Posture, AnchorIds, Act, Doing, pitch_to_json, pitch_from_json, AIRBORNE_BIT (+3 more).
 - `storage.rs` (1101): Storage-mode resolution (v0.707): WHERE HumanityOS keeps a user's files. Main items: StorageMode, SwitchProgress, data_dir, assets_dir, assets_dir_for, choices_made, exe_dir, test_stand_in_root (+23 more).
 - `surface_fineness.rs` (98): How fine a surface is up close (docs/design/surface-relief.md, "Soft edges and detail at every size", 2026-12-24): how wide its hard edges are rounded, and bumps of every size with one colour and o... Main items: Detail, Lived, Rows, rows.
-- `surface_patches.rs` (783): The adaptive patch tree for ANY surface (docs/design/ship-geometry.md sections 2 and 7; rung 1, 2026-12-17): which patches of a surface to draw this frame, small near the eye and large far away, an... Main items: PatchKey, PatchSurface, SelectParams, Selection, Kept, CacheParams, CacheFrame, PatchCache (+3 more).
+- `surface_patches.rs` (790): The adaptive patch tree for ANY surface (docs/design/ship-geometry.md sections 2 and 7; rung 1, 2026-12-17): which patches of a surface to draw this frame, small near the eye and large far away, an... Main items: PatchKey, PatchSurface, SelectParams, Selection, Kept, CacheParams, CacheFrame, PatchCache (+3 more).
 - `test_clock.rs` (65): A clock that a test moves by hand (BUG-152). Main items: ManualClock.
 - `test_gpu.rs` (92): May a test use the GPU right now? Main items: may_use, BUSY_VAR, SKIPPED_VAR.
 - `test_log.rs` (83): The warnings a test's own code writes to the log, read back (BUG-163). Main items: capture.
@@ -1109,7 +1109,7 @@
 - `leaf_lights.rs` (63): WHICH LEAVES GLOW, FOR THE SHADER (2026-12-26, docs/design/surface-marks.md "Plants that glow"): `leaf_lights` in data/plants_visual.ron as the table assets/shaders/pbr/88-leaf-light.wgsl reads: ho... Main items: table, lit, MOST.
 - `lending.rs` (335): BORROWING WHAT SOMEBODY HAD IN THEIR HANDS WHEN THEY WENT DOWN, IN THE GAME (2026-12-23; docs/design/game-modes.md, section 7.7, rung G3). Main items: Over, Mine, Says, two_hand_grips, goes_to, hands_word, could_take, on_game_message (+4 more).
 - `lightning.rs` (425): LIGHTNING AND THUNDER IN A STORM (2026-12-23, docs/design/lightning.md; the numbers: data/weather/lightning.ron). Main items: Pin, Lightning, frame, FILE.
-- `living_lines.rs` (867): THE LINES ON THE SIDEWALKS COME ALIVE (2026-12-26, docs/design/surface-marks.md, "Living lines"; the operator: "I'd love to see real trains as tiny versions on that tiny track in game. Main items: Finish, Wheels, Rods, Car, Lively, Railroad, Piece, Living (+4 more).
+- `living_lines.rs` (877): THE LINES ON THE SIDEWALKS COME ALIVE (2026-12-26, docs/design/surface-marks.md, "Living lines"; the operator: "I'd love to see real trains as tiny versions on that tiny track in game. Main items: Finish, Wheels, Rods, Car, Lively, Railroad, Piece, Living (+4 more).
 - `living_strings.rs` (221): COLORED GLASS OVER THE TOWNS' AVENUES (2026-12-26, docs/design/surface-marks.md, "Colored glass over the avenues"): a wire from every lamp to the next one across the avenue, and on it flowers, bell... Main items: Strings, Hangs, Hung, Falls, Cast, dye_bits.
 - `living_strips.rs` (280): WHAT LIVES ALONG THE OTHER LINES (2026-12-26, docs/design/surface-marks.md, "Living lines"): a vine with leaves and butterflies to the park, a stream with fish to the town hall, lightning from coil... Main items: Thing, Moving, How, Stands, Goes, Strip, CM.
 - `look_textures.rs` (135): THE GARMENTS' TEXTURES (character animation's "the look", 2026-11-09; BC7 and the slot pool 2026-11-10; docs/design/character-animation.md section 16): each worn garment's texture read off the fram... Main items: Loaded, tick, class_for, read.

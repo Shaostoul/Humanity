@@ -608,12 +608,22 @@ pub(crate) struct Seen<'a> {
     pub eye: DVec3,
     pub looks: (Vec3, Vec3),
     pub to_render: &'a Pose,
+    /// The ship's own frame, which what flies off a thing is played in.
+    pub home: humanity_ship::home_frame::HomeFrame,
     /// The ship's clock, seconds; None: whoever looks asked for less motion.
     pub now_s: Option<f64>,
     /// How far over grass at a place in render space leans from somebody's feet, 0 to 1, by the ground's up.
     pub walked: &'a dyn Fn(Vec3, Vec3) -> f32,
     /// What the glass over the avenues hangs from.
     pub lamps: Option<&'a StreetLamps>,
+}
+
+/// A place in render space, given in the ship's own metres: the street turns with its ring under render space, and steam let go there
+/// was swept off at once and never seen (2026-12-28).
+fn aboard(home: &humanity_ship::home_frame::HomeFrame, at: Vec3, up: Vec3, ahead: Vec3) -> Place {
+    let p = home.to_home(at);
+    let back = home.turn_at(p.z).inverse();
+    Place { up: back * up, ..Place::home(p) }.facing(back * ahead)
 }
 
 /// The lines of one ring.
@@ -799,7 +809,7 @@ impl LivingLines {
             self.part(built, n, off, CopyInstance::new(at + turn * moved, turn * turned, [1.0; 3], there));
         }
         if let Some(effect) = r.cars[&made.names[c.car]].steam.as_ref().filter(|_| there == 0.0) {
-            engines.push((off, c.train, c.on.at, Place::render(at, up).facing(ahead), effect.clone()));
+            engines.push((off, c.train, c.on.at, aboard(&seen.home, at, up, ahead), effect.clone()));
         }
     }
 

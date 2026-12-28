@@ -636,3 +636,19 @@ fn painted(b: &Built, scene: &Scene, ground: &[[f32; 4]], how: &[[f32; 4]; 3], (
         })
         .collect()
 }
+
+/// The steam stays over the street: an engine that stands still on a ring that turns lets it go at the same place aboard, whichever way
+/// the ring has turned meanwhile, and up and ahead are the ship's own.
+#[test]
+fn living_lines_steam_is_let_go_in_the_ships_own_frame() {
+    let stands = Vec3::new(14.0, 0.1, -1.5);
+    let seen_from = |turned: f32, off: Vec3| {
+        let home = humanity_ship::home_frame::HomeFrame { rot: Quat::from_rotation_x(turned), off, on: None };
+        aboard(&home, home.to_render(stands), home.rot * Vec3::Y, home.rot * Vec3::X)
+    };
+    let (one, two) = (seen_from(0.0, Vec3::ZERO), seen_from(0.3, Vec3::new(0.0, 250.0, -130.0)));
+    let apart = one.at.distance(two.at);
+    assert!(apart < 0.001, "after the turn it is let go {apart} m away");
+    assert!(one.at.distance(stands) < 0.001 && two.up.distance(Vec3::Y) < 1e-4 && two.along.distance(Vec3::X) < 1e-4, "{:?} {:?}", two.up, two.along);
+    assert_eq!(two.space, crate::renderer::particles::Space::Home);
+}

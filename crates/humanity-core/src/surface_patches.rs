@@ -226,7 +226,8 @@ fn choose(
 ) -> Selection {
     let ready = |k: &PatchKey, m: &Measure| !m.draws || is_built(k);
     let looked_at = visible;
-    let visible = |c: DVec3, r: f64| looked_at(c, r) || (p.round_m > 0.0 && (c - cam).length() - r < p.round_m);
+    let near = |c: DVec3, r: f64| p.round_m > 0.0 && (c - cam).length() - r < p.round_m;
+    let visible = |c: DVec3, r: f64| looked_at(c, r) || near(c, r);
     let mut sel = Selection::default();
     let mut heap = BinaryHeap::new();
     // What to build: true for a patch with nothing drawn in its place (missing), which goes before
@@ -258,7 +259,10 @@ fn choose(
                 let k = key.child(q);
                 (k, measure(&k))
             });
-            let seen: Vec<&(PatchKey, Measure)> = kids.iter().filter(|(_, m)| visible(m.centre, m.radius)).collect();
+            // A patch splits only once every child in view is built. So of one that reaches round the eye all four are, the far
+            // ones as they are: else a turn brings one into view that is not, and the whole patch is drawn in place of them all.
+            let round = kids.iter().any(|(_, m)| near(m.centre, m.radius));
+            let seen: Vec<&(PatchKey, Measure)> = kids.iter().filter(|(_, m)| round || visible(m.centre, m.radius)).collect();
             let after = leaves + seen.iter().filter(|(_, m)| m.draws).count() - draws as usize;
             if after > p.max_leaves {
                 // Over the budget: drawn as it is.
@@ -268,7 +272,9 @@ fn choose(
                 sel.culled += 4 - seen.len();
                 leaves = after;
                 for (k, m) in seen {
-                    if ready(k, m) {
+                    if !visible(m.centre, m.radius) && ready(k, m) {
+                        sel.beside.push(*k);
+                    } else if ready(k, m) {
                         heap.push(Ranked(want(m, cam, p), *k, m.draws));
                     } else {
                         // Under a patch that draws nothing: missing, its place in the budget kept,
@@ -513,7 +519,8 @@ mod tests {
     /// A QUICK TURN FINDS THE GROUND READY (the operator, 2026-12-28: "When I turn a little too fast the grass disappears."): an eye 2 m
     /// over the square looks one way until all is built, and then the other way. The first frame of the turn has the same patches
     /// within 90 m as the last one, when everything is built again; and what is not looked at is not drawn.
-    /// Seen red (2026-12-28) with `round_m` 0: "right after the turn 1 patches lie within 90 m and 61 once all is built".
+    /// Seen red (2026-12-28) with only the children near the eye or in view built: "right after the turn 24 patches lie within 90 m and
+    /// 126 once all is built".
     #[test]
     fn surface_patches_round_the_eye_are_ready_for_a_turn() {
         let cam = DVec3::new(500.0, 2.0, 500.0);
