@@ -157,7 +157,11 @@ async function run() {
   await ask("showcase", { page: "homes" });
   await sleep(1500);
   await picture("your-home");
+  // Data read from the program's built-in copy is not this tree's data: the run judged something else.
+  const builtin = [...GL.builtinDataLines(said()), ...GL.builtinDataLines(relay.logText()).map((l) => `relay: ${l}`)];
+  if (builtin.length) throw new Error(`built-in data was used: ${builtin.slice(0, 3).join("; ")}`);
   const record = {
+    ...(fresh.other_build ? { other_build: fresh.other_build } : {}),
     homes,
     others: PEOPLE,
     notices: [...notices],
