@@ -205,7 +205,7 @@ not read those yet, and a quest that uses one is refused.
 | `xp_rewards` | Optional. Skill experience given when done, as `("skill_id", amount)` pairs. |
 | `after` | Optional (the default is `None`). `None` (offered under Available), `Quest("id")`, `AnyOf(["id", "id"])` or `AllOf(["id", "id"])`. |
 | `starts` | Optional. The kinds of home start that are offered this quest, by their ids in `data/homes/starts.ron`, such as `starts: ["homestead"],`. Leave it out to offer the quest to everyone. |
-| `needs_home` | Optional. `needs_home: true,` for a quest whose steps are done in the player's own home. While they are a guest on a server's ship, with no home there, it waits and is not offered. |
+| `needs_home` | Optional. `needs_home: true,` for a quest whose steps are done in the player's own home. While they are a guest on a server's ship, with no home there, it waits (no step is done and nothing is said) and is not offered. |
 | `shows_way` | Optional. `shows_way: true,` and the game shows the way to each place a `Travel` step names, with a line on the floor. |
 
 The objective kinds (`crates/humanity-systems/src/quests/objectives.rs`). Where

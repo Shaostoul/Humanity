@@ -1545,9 +1545,20 @@ fn a_guest_walks_their_first_steps_with_no_home_aboard() {
         }
         assert_eq!(step(&mut gui, &mut world, &data), i + 1, "{:?} is done by doing it", s.description);
     }
-    let tracker = world.get::<&QuestTracker>(player).unwrap();
-    assert!(tracker.is_completed(&quest), "all of it is done");
-    assert!(tracker.is_active("gs_first_steps"), "First Steps is still theirs, for the day they have a home");
+    let first_steps = |world: &hecs::World| world.get::<&QuestTracker>(player).unwrap().active_quests.iter().find(|q| q.quest_id == "gs_first_steps").map(|q| q.current_step);
+    assert!(world.get::<&QuestTracker>(player).unwrap().is_completed(&quest), "all of it is done");
+    // First Steps is still theirs, for the day they have a home: until then it waits, though they looked at their vitals and
+    // ate, and it says nothing (seen in the game 2026-12-28: "Next: Plant: I > Your home > Garden").
+    assert_eq!(first_steps(&world), Some(0), "First Steps waits for a home");
+    let said = data.get::<Mutex<Vec<String>>>("player_notices").expect("the game's notices").lock().unwrap().clone();
+    assert!(said.iter().any(|n| n.contains(&def.name)), "the guest's own steps are told: {said:?}");
+    assert!(!said.iter().any(|n| n.contains(&opening().name)), "a guest is told nothing of the quest that waits: {said:?}");
+    // The day they have one, it goes on from where it was.
+    publish_front_door(&mut data, Some(&ship_on("r0-32-0")));
+    step(&mut gui, &mut world, &data);
+    gui.on_screen("vitals");
+    step(&mut gui, &mut world, &data);
+    assert_eq!(first_steps(&world), Some(1), "with a home, First Steps goes on");
 
     // On the HUD: the guest's quest while it runs, and never the one that waits for a home.
     let waits = GuiQuest { id: "gs_first_steps".into(), name: "First Steps".into(), waits_for_home: true, ..Default::default() };

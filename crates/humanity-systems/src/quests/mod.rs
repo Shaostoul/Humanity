@@ -604,6 +604,10 @@ impl FrontDoor {
 /// The DataStore key of the published `FrontDoor`.
 pub const FRONT_DOOR_KEY: &str = "own_front_door";
 
+/// The DataStore key of a `bool`: the player's home is put away, they are a guest (`publish_front_door`). What is done at
+/// home (`QuestDef::needs_home`) then waits: it goes no step on and says nothing.
+pub const HOME_AWAY_KEY: &str = "own_home_away";
+
 /// The front door of the home `ship` was assembled with: its plot's door
 /// corridor, from the home (`ShipStructure::assemble` checks that the
 /// corridor leaves through the design's door) to the zone it opens on. None
@@ -625,8 +629,14 @@ pub fn front_door_of<'a>(ship: impl Into<humanity_ship::zone_finder::Zones<'a>>)
 }
 
 /// Publish the player's own front door (`FRONT_DOOR_KEY`) from the ship the game runs, which does it every frame
-/// (engine::quest_hooks). It is taken away when there is none: no ship, or a guest whose home is put away.
+/// (engine::quest_hooks). It is taken away when there is none: no ship, or a guest whose home is put away, which is told
+/// too (`HOME_AWAY_KEY`).
 pub fn publish_front_door<'a>(data: &mut DataStore, ship: Option<impl Into<humanity_ship::zone_finder::Zones<'a>>>) {
+    let ship: Option<humanity_ship::zone_finder::Zones<'a>> = ship.map(Into::into);
+    let away = ship.as_ref().is_some_and(|at| at.ship.home_is_away());
+    if data.get::<bool>(HOME_AWAY_KEY).copied().unwrap_or(false) != away {
+        data.insert(HOME_AWAY_KEY, away);
+    }
     match ship.and_then(front_door_of) {
         Some(door) => {
             if data.get::<FrontDoor>(FRONT_DOOR_KEY) != Some(&door) {
@@ -1166,6 +1176,11 @@ impl System for QuestSystem {
             stored + landed
         };
 
+        // What is done at home waits while they are a guest with none aboard (2026-12-28: a guest's meal moved First Steps
+        // on, and its message sent them to the garden of a home they do not have).
+        let away = data.get::<bool>(HOME_AWAY_KEY).copied().unwrap_or(false);
+        let waits = |def: &QuestDef| away && def.needs_home;
+
         // Collect entities with QuestTracker to process. Completed tuples carry
         // (quest_id, item rewards, xp rewards).
         #[allow(clippy::type_complexity)]
@@ -1192,6 +1207,9 @@ impl System for QuestSystem {
             let events_applied = !events.is_empty() && !tracker.active_quests.is_empty();
             if events_applied {
                 for active in tracker.active_quests.iter_mut() {
+                    if registry.get(&active.quest_id).is_some_and(waits) {
+                        continue;
+                    }
                     for (key, count) in &events {
                         let seen = active.progress.entry(key.clone()).or_insert(0);
                         *seen = seen.saturating_add(*count);
@@ -1208,6 +1226,9 @@ impl System for QuestSystem {
                     Some(def) => def,
                     None => continue, // Quest definition not found
                 };
+                if waits(quest_def) {
+                    continue;
+                }
 
                 // Check if current step is within bounds
                 if active.current_step >= quest_def.steps.len() {
@@ -1289,7 +1310,9 @@ impl System for QuestSystem {
                         && !tracker.is_completed(&def.id)
                     {
                         tracker.accept_quest(&def.id);
-                        started.push(def);
+                        if !waits(def) {
+                            started.push(def);
+                        }
                     }
                 }
             }
