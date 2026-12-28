@@ -118,7 +118,7 @@ pub(crate) fn to_light(byte: u8) -> f32 {
     if c <= 0.04045 { c / 12.92 } else { ((c + 0.055) / 1.055).powf(2.4) }
 }
 
-pub(super) fn to_srgb(v: f32) -> u8 {
+pub(crate) fn to_srgb(v: f32) -> u8 {
     let c = if v <= 0.003_130_8 { v * 12.92 } else { 1.055 * v.powf(1.0 / 2.4) - 0.055 };
     (c.clamp(0.0, 1.0) * 255.0 + 0.5) as u8
 }
