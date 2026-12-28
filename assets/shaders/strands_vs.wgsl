@@ -90,13 +90,18 @@ fn strand_apply_prev(m: u32, p: vec4<f32>) -> vec3<f32> {
     return vec3<f32>(dot(strand_prev_palette[b], p), dot(strand_prev_palette[b + 1u], p), dot(strand_prev_palette[b + 2u], p));
 }
 
-// The matrix that a point of a strip moves by (its four joints', by their shares), and last frame's.
+// The matrix that a place in a strip moves by, `across` it and `f` of the way to its next ring, and last frame's: those of the four
+// points round it (each its four joints', by their shares), by how near each is. All four: a strip's two sides hang on different
+// guides, and with the left one's alone the hairs beside the right one sank into a turned head, or stood off it.
 struct StrandBend { now: array<vec4<f32>, 3>, prev: array<vec4<f32>, 3> };
-fn strand_bend(a: u32, f: f32) -> StrandBend {
+fn strand_bend(a: u32, f: f32, across: f32) -> StrandBend {
     var m: StrandBend;
-    for (var e = 0u; e < 2u; e = e + 1u) {
-        let q = a + e * 2u;
-        let part = select(1.0 - f, f, e == 1u);
+    for (var e = 0u; e < 4u; e = e + 1u) {
+        let q = a + e;
+        let part = select(1.0 - f, f, e > 1u) * select(1.0 - across, across, (e & 1u) == 1u);
+        if (part <= 0.0) {
+            continue;
+        }
         for (var k = 0u; k < 4u; k = k + 1u) {
             let joints = strand_word(q, 8u + k / 2u);
             let shares = strand_word(q, 10u + k / 2u);
@@ -209,7 +214,7 @@ fn vs_strand(@builtin(vertex_index) corner: u32, @builtin(instance_index) instan
     }
 
     // Bent as the strip is.
-    let bend = strand_bend(a, f);
+    let bend = strand_bend(a, f, across);
     let world = strand_apply(strand_draw.at.w, strand_by(bend.now, vec4<f32>(at, 1.0)));
     let world_prev = strand_apply_prev(strand_draw.at.w, strand_by(bend.prev, vec4<f32>(at, 1.0)));
     let runs_to = normalize(strand_apply(strand_draw.at.w, strand_by(bend.now, vec4<f32>(along, 0.0))));

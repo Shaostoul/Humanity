@@ -117,17 +117,21 @@ fn a_strip_becomes_hairs() {
     let make = |bytes: &[u8], usage| device.create_buffer_init(&wgpu::util::BufferInitDescriptor { label: Some("hairs"), contents: bytes, usage: usage | wgpu::BufferUsages::COPY_SRC });
     let (storage, uniform) = (wgpu::BufferUsages::STORAGE, wgpu::BufferUsages::UNIFORM);
     // Eight pieces, 2 cm each, from the middle of the picture's upper part down.
-    let points: Vec<SkinnedVertex> = (0..18)
+    let mut points: Vec<SkinnedVertex> = (0..18)
         .map(|k| SkinnedVertex { position: [if k % 2 == 0 { -0.01 } else { 0.01 }, 0.08 - 0.02 * (k / 2) as f32, 0.0], normal: [0.0, 0.0, 1.0], uv: [(k % 2) as f32, (k / 2) as f32 / 8.0], joints: [0, 1, 0, 0], weights: [40000, 25535, 0, 0] })
         .collect();
+    // The same strip again, its left side on the head and its right side on what goes 2 cm to the right.
+    let apart: Vec<SkinnedVertex> = points.iter().enumerate().map(|(k, p)| SkinnedVertex { joints: [2 * (k % 2) as u16, 0, 0, 0], weights: [65535, 0, 0, 0], ..*p }).collect();
+    points.extend(apart);
     let mut palette: Vec<[f32; 4]> = Vec::new();
     for m in 0..5u32 {
         // The person's own matrix, the shapes' two, the head's and the chest's.
         palette.extend(if (1..3).contains(&m) { [[0.0; 4]; 3] } else { [[1.0, 0.0, 0.0, 0.0], [0.0, 1.0, 0.0, 0.0], [0.0, 0.0, 1.0, 0.0]] });
     }
-    // Two runs of four pieces, a piece being 128 parts; then the same strip as one spring.
-    let half = |spring: u32| [[0u32, 8 << 16, 3, 255 | spring << 12 | 512 << 16], [0, 512 | 8 << 16, 3, 255 | spring << 12 | 512 << 16]];
-    let runs = [half(0), half(1)].concat();
+    palette.extend([[1.0, 0.0, 0.0, 0.02], [0.0, 1.0, 0.0, 0.0], [0.0, 0.0, 1.0, 0.0]]);
+    // Two runs of four pieces, a piece being 128 parts; then the same strip as one spring; then the one whose sides go apart.
+    let half = |point: u32, spring: u32| [[point, 8 << 16, 3, 255 | spring << 12 | 512 << 16], [point, 512 | 8 << 16, 3, 255 | spring << 12 | 512 << 16]];
+    let runs = [half(0, 0), half(0, 1), half(18, 0)].concat();
     let eye = Vec3::new(0.0, 0.0, 0.5);
     let tall = 0.2_f32;
     let vp = glam::camera::rh::proj::directx::perspective(2.0 * (tall * 0.5 / eye.z).atan(), 1.0, 0.01, 10.0) * Mat4::from_translation(-eye);
@@ -203,6 +207,15 @@ fn a_strip_becomes_hairs() {
     let four = draw(4.0, 1.0);
     assert!(four.iter().zip(&eight).all(|(a, b)| !a || *b), "half as many are some of the same");
     assert!(four.iter().filter(|x| **x).count() * 4 < eight.iter().filter(|x| **x).count() * 3);
+    // A strip's sides hang on different guides. When one goes and the other stays, the hairs spread over what is between them,
+    // each by its place across. (2026-12-28: all of them went by the left side, and a turned head's scalp stood out of its hair.)
+    let apart = draw_from(4, 8.0, 1.0);
+    for down in [0.2, 0.5, 0.65] {
+        let on: Vec<f32> = row(&apart, down).iter().map(|&x| (x as f32 + 0.5 - PX as f32 * 0.5) / half_wide).collect();
+        let slack = stray / half_wide;
+        assert!(on.iter().all(|&x| (-1.0 - slack..3.0 + slack).contains(&x)), "{down} of the way down: past a side, {on:?}");
+        assert!(on.iter().any(|&x| x > 1.5) && on.iter().any(|&x| x < 0.5), "{down} of the way down: not between the sides, {on:?}");
+    }
     // A tight coil winds from side to side of its middle: two turns cross it four times, and stay within how wide it is.
     let spring = draw_from(2, 1.0, 1.0);
     let sides: Vec<f32> = (0..60).filter_map(|k| {
