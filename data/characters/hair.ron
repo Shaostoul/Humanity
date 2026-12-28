@@ -46,7 +46,9 @@
     //   levels           what Settings offers: the most hairs in a strip (0: none), and in all heads in view together, in
     //                    thousands of triangles; past that every head has fewer, thicker ones
     single: (
-        near_m: 1.6, gone_m: 2.4,
+        // For now only right before the eye (they were 1.6 and 2.4): from some sides the hairs at the back of a head are left out
+        // and the bare strips show (BUG-850, 2026-12-28). Back to 1.6 and 2.4 when that is mended.
+        near_m: 0.2, gone_m: 0.3,
         hair: (cover: 0.8, thick_mm: 0.09, locks: 4, gather: 0.6, deep_mm: 2.5, stray_mm: 0.8, loose: (0.065, 5.0), ends: 0.25, point: 0.25),
         lashes: (cover: 0.35, thick_mm: 0.09, locks: 2, gather: 0.55, deep_mm: 0.3, stray_mm: 0.3, loose: (0, 1), ends: 0.3, point: 0.65),
         brows: (cover: 0.8, thick_mm: 0.08, locks: 1, gather: 0.05, deep_mm: 0.3, stray_mm: 0.5, loose: (0.1, 2.0), ends: 0.4, point: 0.7),
