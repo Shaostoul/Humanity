@@ -183,8 +183,8 @@ pub struct CameraUniforms {
     /// THE STREETS' LAMPS on a ring (ship generator rung 3g, 2026-12-23; `StreetLamps::rows` and
     /// engine/zone_view.rs `lamp_rows`): row 0 = colour times strength, w = the reach (0 by day and off
     /// the ring); row 1 = straight down at the camera, w = the lamps' height; rows 2 to 5 = the lines of
-    /// lamps. The camera fills zeros; `Renderer::lit_uniform` stamps `Renderer::street_lamps`.
-    pub street_lamps: [[f32; 4]; 6],
+    /// lamps; rows 6 and 7 = how the wider avenues lie among them. The camera fills zeros; `Renderer::lit_uniform` stamps `Renderer::street_lamps`.
+    pub street_lamps: [[f32; 4]; 8],
     /// THE ROOF'S FRAME FROM AFAR (ship generator rung 3h, 2026-12-22): what the glass needs to paint the
     /// world ship's bars where they are too far off to be drawn: engine/zone_view.rs `ship_lines` says
     /// what each row holds. The camera fills zeros; `Renderer::lit_uniform` stamps `Renderer::ship_lines`.
@@ -836,7 +836,7 @@ impl Camera {
             ring_light: [[0.0; 4]; 2],
             lamp_reach: [[0.0; 4]; 2],
             ring_shade: [[0.0; 4]; 3],
-            street_lamps: [[0.0; 4]; 6],
+            street_lamps: [[0.0; 4]; 8],
             ship_lines: [[0.0; 4]; 4],
             exposure: exposure_row(self.exposure, self.sunlit),
             cover: self.cover,
@@ -2093,10 +2093,10 @@ mod uniform_layout_tests {
         // + the TAA tail (2026-11-13): the previous view-projection (64), the jitter row (16) and
         // the hashed-alpha row (16, rung 1b); + the sunline's two rows (32, 2026-12-19); + the
         // lamps' reach (32, 2026-12-22); + the ring's shade (48, 2026-12-22); + the streets' lamps
-        // (96, 2026-12-23); + the roof's far bars (64, 2026-12-23); + the exposure (16, 2026-12-22); + the wet ground
+        // (128, 2026-12-23, their last two rows 2026-12-24); + the roof's far bars (64, 2026-12-23); + the exposure (16, 2026-12-22); + the wet ground
         // and the snow (48, 2026-12-22); + the raised surfaces (48, 2026-12-23); + the sea (32, 2026-12-23) and its waves
         // (128, 2026-12-23); + whose light a place has (32, 2026-12-23).
-        assert_eq!(std::mem::size_of::<CameraUniforms>(), 672 + 14 * 16 + 64 + 16 + 16 + 32 + 32 + 48 + 96 + 64 + 16 + 48 + 48 + 32 + 128 + 32);
+        assert_eq!(std::mem::size_of::<CameraUniforms>(), 672 + 14 * 16 + 64 + 16 + 16 + 32 + 32 + 48 + 128 + 64 + 16 + 48 + 48 + 32 + 128 + 32);
     }
 }
 

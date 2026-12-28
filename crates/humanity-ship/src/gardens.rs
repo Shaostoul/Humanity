@@ -725,9 +725,13 @@ mod tests {
         ("homestead", &[(31.5, 34.0)]),
         // In from Main Street to the lawn's far half (data/homes/shipped/park.ron).
         ("park", &[(17.0, 20.0)]),
+        // In from its street between the trees.
+        ("park_street", &[(17.0, 20.0)]),
         // To the mess hall's door, the lobby's, and the hall's far corner on the way round to the
         // first-aid door (data/homes/shipped/commons.ron).
         ("commons", &[(12.0, 16.0), (21.5, 16.0), (31.0, 17.0)]),
+        // In from its street to the middle of the green, which every door of the hall is open to.
+        ("commons_street", &[(17.0, 27.5)]),
     ];
 
     /// The same for each shared place a plan names: the ways across it, each from one point to
@@ -841,10 +845,8 @@ mod tests {
                 assert!(row.is_some_and(|l| l.pattern != crate::ship_looks::Pattern::Void), "{id}: its ground's look {look} is no drawn row of data/ship/looks.ron");
             }
             for design_id in &designs {
-                let kind = &HomeDesign::built_in_ref(design_id).expect("a shipped design").kind;
-                let path = data().join("homes").join("shipped").join(format!("{design_id}.ron"));
-                let text = std::fs::read_to_string(&path).unwrap_or_else(|_| panic!("{id}: data/homes/shipped/{design_id}.ron"));
-                let design = HomeDesign::parse(&text, kind).unwrap_or_else(|e| panic!("{id}: data/homes/shipped/{design_id}.ron: {e}"));
+                let design = HomeDesign::built_in_ref(design_id).expect("a shipped design");
+                let kind = &design.kind;
                 let problems = plan.problems(&design.body.zones, &footprint);
                 assert!(problems.is_empty(), "{id} on {design_id}: {problems:#?}");
                 let open = |z: &&Zone| z.room_type.as_deref().is_some_and(|t| GROUND_ROOMS.contains(&t));

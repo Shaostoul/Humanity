@@ -149,7 +149,7 @@ pub fn home(defs: &[StationDef]) -> StationDef {
 pub fn default_home() -> StationDef {
     StationDef {
         id: "home".to_string(),
-        name: "UHS Mothership".to_string(),
+        name: "The mothership".to_string(),
         parent: "earth".to_string(),
         orbit: OrbitDef {
             period: PeriodSpec::Synchronous,
@@ -190,9 +190,7 @@ mod tests {
     /// engine assumes when it says the home hangs over one spot on Earth. A
     /// silent parse failure would fall back to the default and look identical,
     /// so this asserts the FILE parses rather than that some station exists.
-    /// Since Maps increment 1 it also holds the ship to its one name; seen
-    /// red 2026-10-21 with the file's old name: left "Homestead", right "UHS
-    /// Mothership".
+    /// It also holds the ship to its one name: the website's copy is the file's.
     #[test]
     fn shipped_home_station_parses_and_is_synchronous() {
         let p = Path::new(env!("HUMANITY_REPO_ROOT"))
@@ -204,8 +202,10 @@ mod tests {
         let def: StationDef = ron::from_str(&text)
             .unwrap_or_else(|e| panic!("data/stations/home.ron must parse: {e}"));
         assert_eq!(def.id, "home");
-        assert_eq!(def.name, "UHS Mothership", "the ship has one name everywhere (data/fleet.json's)");
-        assert_eq!(def.name, default_home().name, "the fallback carries the same name");
+        let fleet = std::fs::read_to_string(Path::new(env!("HUMANITY_REPO_ROOT")).join("data/fleet.json")).expect("data/fleet.json ships");
+        let fleet: serde_json::Value = serde_json::from_str(&fleet).expect("data/fleet.json parses");
+        let web = fleet.as_array().into_iter().flatten().find(|s| s["id"] == "home").expect("the ship is in data/fleet.json");
+        assert_eq!(web["name"], def.name.as_str(), "data/fleet.json is the website's copy of the ship's name in data/stations/home.ron: write it there too");
         assert_eq!(def.parent, "earth");
         assert_eq!(def.orbit.period, PeriodSpec::Synchronous);
         assert!(

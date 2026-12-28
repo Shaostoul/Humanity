@@ -260,7 +260,7 @@ fn fs_air(@builtin(position) frag: vec4<f32>) -> @location(0) vec4<f32> {
     let look = normalize(ray);
 
     // What is in the air here.
-    let room = room_gi_irradiance(p, -look);
+    let room = room_gi_irradiance(p, -look, -look);
     let in_room = room.a > 0.5;
     let up = camera.light3_cone_inner.yzw;
     let under_sky = dot(up, up) >= 0.5;

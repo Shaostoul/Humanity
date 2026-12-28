@@ -231,7 +231,7 @@ pub(crate) struct ShellPart<'a> {
     look: Look,
     params2: [f32; 4],
     /// How raised a ship look is up close (`ship_looks::Look::shader_relief`).
-    relief: [f32; 4],
+    relief: humanity_core::surface_fineness::Rows,
     clear: bool,
     lid: Lid,
 }
@@ -252,7 +252,7 @@ impl ShellPart<'_> {
 pub(crate) fn shell_parts(m: &humanity_ship::fibonacci::HomesteadMeshes, roof_glass: bool) -> Vec<ShellPart<'_>> {
     type Buf = (Vec<humanity_core::vertex::Vertex>, Vec<u32>);
     fn part<'a>(verts: &'a [humanity_core::vertex::Vertex], indices: &'a [u32], look: Look) -> ShellPart<'a> {
-        ShellPart { verts: verts.into(), indices: indices.into(), look, params2: [0.0; 4], relief: [0.0; 4], clear: false, lid: Lid::No }
+        ShellPart { verts: verts.into(), indices: indices.into(), look, params2: [0.0; 4], relief: Default::default(), clear: false, lid: Lid::No }
     }
     fn whole(b: &Buf, look: Look) -> Option<ShellPart<'_>> {
         (!b.0.is_empty()).then(|| part(&b.0, &b.1, look))
@@ -322,23 +322,31 @@ struct MadePiece {
     parts: Vec<(i64, Mesh)>,
     look: Look,
     params2: [f32; 4],
-    relief: [f32; 4],
+    relief: humanity_core::surface_fineness::Rows,
     clear: bool,
     lid: Lid,
 }
 
 /// `m` on the GPU, laid on `floor` (`shell_parts`).
 pub(crate) fn make_shell(device: &wgpu::Device, floor: Option<&humanity_ship::floor::Floor>, m: &humanity_ship::fibonacci::HomesteadMeshes, roof_glass: bool) -> MadeShell {
-    // Glass is drawn see-through, so it is built in panes (renderer/see_through.rs).
-    let build = |p: &ShellPart| if p.look.0[3] < 0.999 { Mesh::see_through(device, &p.verts, &p.indices) } else { Mesh::from_vertices(device, &p.verts, &p.indices) };
-    let made = |p: ShellPart| MadePiece {
-        mesh: build(&p),
-        parts: PlateParts::cut(device, floor, &p.verts, &p.indices),
-        look: p.look,
-        params2: p.params2,
-        relief: p.relief,
-        clear: p.clear,
-        lid: p.lid,
+    let made = |mut p: ShellPart| {
+        // Glass is drawn see-through, so it is built in panes (renderer/see_through.rs).
+        let glass = p.look.0[3] < 0.999;
+        // Its hard edges are told before it is cut: a wall that goes on into the next plate has none at the seam.
+        if !glass && crate::renderer::soft_edges::takes(p.look.3) {
+            let (verts, indices) = crate::renderer::soft_edges::mark(&p.verts, &p.indices);
+            (p.verts, p.indices) = (verts.into(), indices.into());
+        }
+        let build = if glass { Mesh::see_through } else { Mesh::from_vertices };
+        MadePiece {
+            mesh: build(device, &p.verts, &p.indices),
+            parts: PlateParts::cut(device, floor, &p.verts, &p.indices),
+            look: p.look,
+            params2: p.params2,
+            relief: p.relief,
+            clear: p.clear,
+            lid: p.lid,
+        }
     };
     MadeShell(shell_parts(m, roof_glass).into_iter().map(made).collect())
 }
@@ -659,7 +667,7 @@ pub(crate) fn machine_mesh(device: &wgpu::Device, shape: &str, size: (f32, f32, 
         "cylinder" => Mesh::cylinder_capped(device, sx.max(0.02), sy.max(0.05), 16),
         "sphere" => Mesh::sphere(device, sx.max(0.02), 10, 12),
         "pyramid" => Mesh::pyramid(device, sx.max(0.05), sy.max(0.05)),
-        _ => Mesh::box_xyz(device, sx.max(0.02), sy.max(0.02), sz.max(0.02)),
+        _ => Mesh::soft_box(device, sx.max(0.02), sy.max(0.02), sz.max(0.02)),
     }
 }
 
@@ -680,13 +688,13 @@ pub(crate) fn machine_body_mesh(
 ) -> Mesh {
     if let Some(tower) = tower {
         let (v, ix) = tower.body();
-        return Mesh::from_vertices(device, &v, &ix);
+        return Mesh::soft_edged(device, &v, &ix);
     }
     // The first medium that matches, the one the farm divides it by.
     match grow_media.iter().find(|m| m.matches(machine_type)).filter(|m| m.stacked) {
         Some(m) => {
             let (v, ix) = crate::engine::plant_layout::shelf_rack_geometry(size, m.plots.max(1));
-            Mesh::from_vertices(device, &v, &ix)
+            Mesh::soft_edged(device, &v, &ix)
         }
         None => machine_mesh(device, shape, size),
     }
@@ -717,9 +725,9 @@ pub(crate) fn hangar_placement(state: &EngineState) -> Option<(Vec3, f32)> {
     // It alone is placed: this is asked every frame, and a ship has hundreds of machines and, with every column of homes
     // open, 9,000 rooms.
     let rooms = &gui.world.room_bounds;
-    let placed = match &gui.build.ship_structure {
+    let placed = match gui.build.ship_zones() {
         _ if rooms.is_empty() => None,
-        Some(ship) => home.place(&hangar, None, Some(&ship.machine_zone(&hangar.zone)?)),
+        Some(by) => home.place(&hangar, None, Some(&by.ship.machine_zone_by(&by, &hangar.zone)?)),
         None => {
             let rb = rooms.iter().find(|rb| rb.id == hangar.room)?;
             let (mid, floor_y, ceiling_y) = ((rb.min + rb.max) * 0.5, rb.min.y, rb.max.y);
@@ -1068,7 +1076,7 @@ pub(crate) fn rebuild_machine_objects(state: &mut EngineState) {
 /// rebuild finds the lists in step and takes the move path, and the home looks the same before and
 /// after an edit.
 pub(crate) fn build_machine_bodies(state: &mut EngineState, placements: &[humanity_ship::machines::PlacedMachine]) {
-    use crate::engine::machine_models::{part_key, part_mesh, ReadPart};
+    use crate::engine::machine_models::{part_key, Bodies};
     use std::collections::{HashMap, HashSet};
     state.machine_objects.clear();
     state.gui_state.build.machine_labels.clear();
@@ -1096,12 +1104,11 @@ pub(crate) fn build_machine_bodies(state: &mut EngineState, placements: &[humani
     let mut placements = placements.to_vec();
     crate::engine::clear_vessels::clear_models(state, &type_by_id, &mut placements, divisor > 0);
     let placements = &placements[..];
-    let mut model_mesh_bytes: u64 = 0;
     // One read of each model file per build: the workshop's eight tool chests, four shelves and three
     // benches are three files (2026-11-09: 45 SimReady instances, 31 files), and each read decodes up
     // to three 1,024-pixel pictures, so they are read several at a time (engine/machine_models.rs).
-    // Local to this call and dropped with it, so nothing is kept between builds; every instance still
-    // gets its own GPU mesh (below).
+    // Local to this call and dropped with it, so nothing is kept between builds. Every instance keeps a
+    // mesh slot of its own, and equal bodies are one upload (`Bodies`).
     let wanted: HashSet<&str> = placements.iter().filter(|_| divisor > 0).filter_map(|p| p.model.as_deref()).collect();
     let reuse = humanity_core::reuse::enabled();
     let kept: HashSet<&str> = wanted
@@ -1143,6 +1150,10 @@ pub(crate) fn build_machine_bodies(state: &mut EngineState, placements: &[humani
     let slots = take_machine_slots(state, placements.len() + further);
     let mut spare_slots = slots[placements.len()..].iter().copied();
     let mut machine_parts = Vec::with_capacity(further);
+    let mut bodies = Bodies::default();
+    // Each model's maker is credited, and one that did not read is told, once.
+    let mut credited: HashMap<&str, bool> = HashMap::new();
+    let mut told: HashSet<&str> = HashSet::new();
     // The download packs (data/models/packs.ron), read once per build: a piece whose model is in a
     // pack not installed says so on its card (below).
     let packs = crate::model_packs::catalog::ModelPackCatalog::load(state.asset_manager.data_dir()).ok();
@@ -1161,19 +1172,11 @@ pub(crate) fn build_machine_bodies(state: &mut EngineState, placements: &[humani
                     // about half real scale, so an unfitted model put a 0.46 m chair
                     // next to a player whose eyes are at 1.7 m. Turned inside its box first by the
                     // def's model_yaw, and centred on the placement (`fit_for_machine`).
-                    let mut cpu = model.mesh.clone();
-                    cpu.fit_for_machine(p.size.1, p.model_yaw);
+                    let meshes = bodies.of_model(&gpu_ref!(state).renderer.device, m, model, p.size.1, p.model_yaw);
                     model_path = Some(m);
-                    // Each instance owns its meshes (above), so each one counts.
-                    let mut made = |state: &EngineState, part: &ReadPart| {
-                        let mesh = part_mesh(&gpu_ref!(state).renderer.device, &cpu, part);
-                        model_mesh_bytes += mesh.vertex_buffer.size() + mesh.index_buffer.size();
-                        mesh
-                    };
                     for (n, part) in model.parts.iter().enumerate().skip(1) {
-                        let mesh = made(state, part);
                         let Some((mi, own_ma)) = spare_slots.next() else { break };
-                        gpu!(state).renderer.replace_mesh(mi, mesh);
+                        gpu!(state).renderer.replace_mesh(mi, meshes[n].clone());
                         let ma = match state.machine_model_materials.get(&part_key(m, n)) {
                             Some(k) => k.slot,
                             // Its picture did not decode (the log says so): the row's flat colour.
@@ -1184,17 +1187,19 @@ pub(crate) fn build_machine_bodies(state: &mut EngineState, placements: &[humani
                         };
                         machine_parts.push(MachinePart { machine: i, slot: (mi, ma), clear: part.clear });
                     }
-                    Some(made(state, &model.parts[0]))
+                    Some(meshes[0].clone())
                 }
                 Err(e) => {
-                    log::warn!("machine {} model '{m}' failed: {e}; primitive fallback", p.id);
+                    if told.insert(m) {
+                        log::warn!("machine {} model '{m}' failed: {e}; primitive fallback", p.id);
+                    }
                     None
                 }
             })
             .unwrap_or_else(|| {
                 let ty = type_by_id.get(&p.id).map_or("", String::as_str);
                 let tower = crate::engine::grow_tower::Helix::of_machine(&tower_designs, ty);
-                machine_body_mesh(&gpu!(state).renderer.device, &state.gui_state.homes.grow_media, tower, ty, &p.shape, p.size)
+                bodies.of_shape(ty, &p.shape, p.size, || machine_body_mesh(&gpu_ref!(state).renderer.device, &state.gui_state.homes.grow_media, tower, ty, &p.shape, p.size))
             });
         // The model's shared material, made above; none for a file with no picture, which draws in its
         // row's flat colour.
@@ -1206,21 +1211,22 @@ pub(crate) fn build_machine_bodies(state: &mut EngineState, placements: &[humani
         // medicine cabinet), and the card must not teach a wrong number as a fact
         // (docs/design/simready-props.md, section 6).
         let mut stats = p.stats.clone();
-        if let Some(mp) = &model_path {
-            let file = state.asset_manager.resolve_model_path(mp);
-            match crate::assets::model_physics::ModelPhysics::beside(&file) {
-                Some(Ok(phys)) => {
-                    if phys.package_id.starts_with("simready.") {
-                        stats.push(humanity_ship::machines::MachineStat {
-                            kind: "credit".to_string(),
-                            value: humanity_core::i18n::t("model_physics.credit_simready").to_string(),
-                            status: "ok".to_string(),
-                        });
-                    }
+        let simready = model_path.is_some_and(|mp| {
+            *credited.entry(mp).or_insert_with(|| match crate::assets::model_physics::ModelPhysics::beside(&state.asset_manager.resolve_model_path(mp)) {
+                Some(Ok(phys)) => phys.package_id.starts_with("simready."),
+                Some(Err(e)) => {
+                    log::warn!("machine {}: {e}", p.id);
+                    false
                 }
-                Some(Err(e)) => log::warn!("machine {}: {e}", p.id),
-                None => {}
-            }
+                None => false,
+            })
+        });
+        if simready {
+            stats.push(humanity_ship::machines::MachineStat {
+                kind: "credit".to_string(),
+                value: humanity_core::i18n::t("model_physics.credit_simready").to_string(),
+                status: "ok".to_string(),
+            });
         }
         // A model that was asked for and not drawn (the furniture fixes, 2026-11-15): the card says
         // why it is a plain box where the piece is met. A download pack not installed names its
@@ -1287,7 +1293,7 @@ pub(crate) fn build_machine_bodies(state: &mut EngineState, placements: &[humani
             }
         }
     }
-    crate::gui::furniture_detail::note_model_memory(texture_bytes, model_mesh_bytes, divisor, started.elapsed());
+    crate::gui::furniture_detail::note_model_memory(texture_bytes, bodies.model_bytes, divisor, started.elapsed());
     crate::gui::furniture_detail::note_built(divisor);
     // Record grow anchors for the procedural plant pass (v0.862/0.863):
     // EVERY placed machine, with its catalog type, footprint and top
@@ -2815,7 +2821,7 @@ pub(crate) fn conduit_runs(
     };
     let foot = |id: &str, at: Vec3| storey_floor.get(id).copied().unwrap_or(at.y);
     let mut runs: Vec<ConduitRun> = home
-        .connections
+        .all_connections()
         .iter()
         .filter_map(|c| {
             let a = port_pos(&c.from, &c.kind, true).or_else(|| anchors.get(c.from.as_str()).copied())?;
@@ -3359,11 +3365,11 @@ pub(crate) fn rebuild_door_panels(state: &mut EngineState) {
 fn note_landing_doors(state: &mut EngineState) {
     let no_cars = crate::engine::footing::ElevatorCars::new();
     state.home_draw.landing_doors = match state.gui_state.build.ship_structure.as_ref() {
-        Some(ship) => state
-            .door_panels
-            .iter()
-            .map(|(p, _)| crate::engine::footing::lift_landing_open(ship, &no_cars, p.center).is_some())
-            .collect(),
+        Some(ship) => {
+            let index = humanity_ship::zone_finder::ZoneIndex::of(ship);
+            let at_a_lift = |p: &humanity_ship::door_panels::PanelPlacement| crate::engine::footing::lift_landing_open(index.on(ship), &no_cars, p.center).is_some();
+            state.door_panels.iter().map(|(p, _)| at_a_lift(p)).collect()
+        }
         None => Vec::new(),
     };
 }
@@ -3656,7 +3662,7 @@ pub(crate) fn render_door_panels(
         Some(m) => m,
         None => {
             let gpu = gpu!(state);
-            let m = gpu.renderer.add_mesh(Mesh::box_xyz(&gpu.renderer.device, 1.0, 1.0, 1.0));
+            let m = gpu.renderer.add_mesh(Mesh::soft_box(&gpu.renderer.device, 1.0, 1.0, 1.0));
             state.door_panel_mesh = Some(m);
             m
         }

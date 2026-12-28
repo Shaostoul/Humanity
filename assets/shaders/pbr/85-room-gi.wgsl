@@ -257,7 +257,7 @@ fn gi_pick_room(p: vec3<f32>, n: vec3<f32>) -> i32 {
     // another's box is ahead of it and the FIRST box that contains the point is
     // the answer; a point outside every box (a doorway, a wall's thickness) takes
     // the nearest within the margin. Until 2026-12-23 a point in no room tested
-    // them all, 115 aboard the ship, and that was most of a street's cost.
+    // them all, 115 aboard the ship.
     let lo = h.gmin.xz - vec2<f32>(GI_GRID_REACH);
     let size = h.gmax.xz + vec2<f32>(GI_GRID_REACH) - lo;
     let side = h.gmax.w;
@@ -302,8 +302,13 @@ const GI_UNSCALE: f32 = 1.0 / 2048.0;
 // weight, 0 with no fetch at all for a room whose probes are not resident),
 // a = the room's row in the table plus one, or 0 outside every room (keep the
 // old floor). The rest, the room's ambient colour, is room_gi_ambient's.
-fn room_gi_irradiance(p: vec3<f32>, n: vec3<f32>) -> vec4<f32> {
-    let ri = gi_pick_room(p, n);
+//
+// WHICH ROOM is asked half a metre out along the surface's own side, `flat_n`, turned to where the
+// light's normal `n` looks; the light itself is read along `n`. Asked along `n`, which the fine detail and
+// the soft edges lean this way and that, the spots near the middle of a wall fell now in the room
+// and now out of doors: a ragged dark edge inside every window (2026-12-25).
+fn room_gi_irradiance(p: vec3<f32>, flat_n: vec3<f32>, n: vec3<f32>) -> vec4<f32> {
+    let ri = gi_pick_room(p, select(-flat_n, flat_n, dot(flat_n, n) >= 0.0));
     if (ri < 0) {
         return vec4<f32>(0.0);
     }

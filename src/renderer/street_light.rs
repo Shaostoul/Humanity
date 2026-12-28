@@ -11,7 +11,7 @@ use glam::Vec3;
 #[derive(Debug, Clone, Copy)]
 pub(super) struct StreetLight {
     /// `CameraUniforms::street_lamps`.
-    pub lamps: [[f32; 4]; 6],
+    pub lamps: [[f32; 4]; 8],
     /// A point of the ring's axis, and the way along it.
     pub axis: Vec3,
     pub along: Vec3,
@@ -23,7 +23,7 @@ pub(super) struct StreetLight {
 impl StreetLight {
     /// The light of the lamps round `p`, over pi as a plain wall gives it back (`particle_pool::light_at`).
     pub fn at(&self, p: Vec3) -> Vec3 {
-        let [lamp, down, lines @ ..] = &self.lamps;
+        let [lamp, down, lines @ .., evens, shifts] = &self.lamps;
         let (colour, reach) = (Vec3::new(lamp[0], lamp[1], lamp[2]), lamp[3]);
         let (down, high) = (Vec3::new(down[0], down[1], down[2]), down[3]);
         let from_axis = p - self.axis;
@@ -37,14 +37,25 @@ impl StreetLight {
         }
         let fall = out_there / r;
         let round = self.floor_radius_m * fall.dot(down.cross(self.along)).atan2(fall.dot(down));
+        // The nearest of what comes every `step`.
+        let nearest = |to: f32, step: f32| if step > 0.0 { to - (to / step + 0.5).floor() * step } else { to };
+        // Where the spot is from the middle of the nearest town's avenue, then with what that one is wider taken out.
+        let [eye_round, group, wider, _] = *evens;
+        let from_town = nearest(eye_round + round, group);
+        let evened = from_town - from_town.clamp(-wider, wider);
         let mut falls = 0.0;
-        for &[to_a, to_round, step_a, step_round] in lines.iter().filter(|l| l[2] > 0.0) {
+        for (i, &[to_a, to_round, step_a, step_round]) in lines.iter().enumerate().filter(|(_, l)| l[2] > 0.0) {
             // The nearest along each way, and the next past the spot along the shorter of the two.
-            let nearest = |to: f32, step: f32| to - (to / step + 0.5).floor() * step;
-            let (x, y) = (nearest(to_a - a, step_a), nearest(to_round - round, step_round));
+            let (x, y) = (nearest(to_a - a, step_a), nearest(to_round - evened, step_round));
             let next = |v: f32, step: f32| if v > 0.0 { v - step } else { v + step };
             let other = if step_round < step_a { (x, next(y, step_round)) } else { (next(x, step_a), y) };
             for (x, y) in [(x, y), other] {
+                // Its own place round the ring: a town's avenue's lamps where they stand there, and the width put back.
+                let mut stands = evened + y;
+                if i > 1 && stands.abs() < 0.5 * step_round {
+                    stands += shifts[i - 2];
+                }
+                let y = stands + if stands == 0.0 { 0.0 } else { stands.signum() * wider } - from_town;
                 let up = high - over;
                 let far = (x * x + y * y + up * up).sqrt().max(1.0e-3);
                 // The shade: all of its light well under it, none level with it.
@@ -75,7 +86,7 @@ mod tests {
     fn a_spot_on_a_street_has_the_light_of_the_lamps_beside_it() {
         let line = [3.0, 5.0, 20.0, 400.0];
         let street = StreetLight {
-            lamps: [[1.0, 0.85, 0.6, 16.0], [0.0, -1.0, 0.0, 4.0], line, [0.0; 4], [0.0; 4], [0.0; 4]],
+            lamps: [[1.0, 0.85, 0.6, 16.0], [0.0, -1.0, 0.0, 4.0], line, [0.0; 4], [0.0; 4], [0.0; 4], [0.0; 4], [0.0; 4]],
             axis: Vec3::Y * 2286.0,
             along: Vec3::X,
             floor_radius_m: 2286.0,
@@ -95,8 +106,21 @@ mod tests {
         assert_eq!(at(3.0, 4.5, 5.0), Vec3::ZERO, "over the lamps");
         assert_eq!(at(3.0, 0.0, 30.0), Vec3::ZERO, "past their reach");
         assert_eq!(at(1001.0, 0.0, 5.0), Vec3::ZERO, "past the deck's end");
+        // The avenues: every eighth is a town's, 4 m wider than the 62.5 m from one to the next allow for, and its lamps stand 0.65 m
+        // nearer its middle than the others' do. The eye is 3 m round from the middle of one.
+        let avenue = [0.0, -2.05, 20.0, 62.5];
+        let evens = [3.0, 504.0, 2.0, 0.0];
+        let towns = StreetLight { lamps: [street.lamps[0], street.lamps[1], [0.0; 4], [0.0; 4], avenue, [0.0; 4], evens, [0.65, 0.0, 0.0, 0.0]], ..street };
+        let round = |s: f32| {
+            let turn = s / 2286.0;
+            Vec3::new(0.0, 2286.0 - 2286.0 * turn.cos(), 2286.0 * turn.sin())
+        };
+        for (s, what) in [(-1.4 - 2.0, "a town's"), (62.5 - 2.05 + 2.0, "the next"), (-62.5 - 2.05 - 2.0, "the one before"), (504.0 - 1.4 - 2.0, "the next town's")] {
+            near(towns.at(round(s - 3.0)), one(4.0, 4.0), what);
+        }
         let shader = include_str!(concat!(env!("HUMANITY_REPO_ROOT"), "/assets/shaders/pbr/87-street-lamps.wgsl"));
-        for words in ["dot(fall, cross(down.xyz, along)), dot(fall, down.xyz)", "near = to - floor(to / apart + 0.5) * apart", "apart.y < apart.x", "smoothstep(0.0, 0.25, -dot(dir, fall))"] {
+        for words in ["dot(fall, cross(down.xyz, along)), dot(fall, down.xyz)", "near = to - floor(to / apart + 0.5) * apart", "apart.y < apart.x", "smoothstep(0.0, 0.25, -dot(dir, fall))",
+            "u - clamp(u, -evens.z, evens.z)", "at = at + camera.street_lamps[7][i - 4]", "at + sign(at) * evens.z - u"] {
             assert!(shader.contains(words), "the shader no longer says {words:?}: keep this file its copy");
         }
     }

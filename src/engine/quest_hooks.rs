@@ -28,7 +28,7 @@ pub(crate) fn frame(state: &mut EngineState) {
     use humanity_systems::quests::{publish_front_door, publish_ship_places, SHIP_PLACES_KEY};
     let build = &state.gui_state.build;
     let ship = build.ship_structure.as_ref();
-    publish_front_door(&mut state.data_store, ship);
+    publish_front_door(&mut state.data_store, build.ship_zones());
     let now = ship.map(|_| build.ship_rev);
     // A data store made anew (another world) has none yet.
     let there = state.data_store.contains(SHIP_PLACES_KEY) == ship.is_some();

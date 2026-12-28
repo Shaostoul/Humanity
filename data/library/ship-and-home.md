@@ -22,7 +22,7 @@ to see every number.
 Everyone in HumanityOS lives aboard one big ship. The game keeps the two apart:
 
 - **The ship** is the shared part, and it is generated: the steel ship, two steel rings 4.6 km
-  across holding 16,577 homes each and a belt of grass for the ring's animals, whose first ring's floor is a grid of **plots** (34 metres
+  across holding 16,005 homes each and a belt of grass for the ring's animals, whose first ring's floor is a grid of **plots** (34 metres
   along the ship by 55 round it) with numbered streets between
   them ("Street N") and **Main Street**, the cross path at the floor's lowest point. Across Main
   Street from the homes stand four **parks**, each a plot with an orchard round an open lawn: nobody
@@ -361,10 +361,19 @@ switch on). The three files that decide how your ship is built and drawn, `gen_r
   (plates, a grid of panes, mottled patches, smooth, or not drawn), its colours, the plate or panel
   size, the seam width, roughness and metallic. The roof's steel is `dark_bronze_steel`. The
   running game reads it again when you save.
+- **`data/ship/streets.ron`**: what lies across a street, band by band from one edge to the other: `to_m` is
+  where a band ends, in metres, and `look` is its row of `looks.ron` (leave it out and grass shows).
+  `town_avenues` are the eight streets along the ring that have a town centre, Main Street among them, `avenues` the
+  other 56 along it, and `streets` the ones round it. Up to nine bands to a street and four looks in the file.
+  `open` is what lies in a planted strip where it stands open, and `openings_m` says where that is.
+- **`data/ship/street_lamps.ron`**: the lamps along those streets: how bright, how tall, how far apart and
+  where across the street they stand.
+- **`data/ship/house_sign.ron`**: the board with the house number by every gate: where it stands, how big it is, what
+  its two lines say, and the shapes of its letters, stroke by stroke. Add a letter and the lines can use it.
 
 The world ship's order, `gen_rules.ron`, and `world_ship` in `drums.ron` make the ship
 itself, so the warning in Part 3 holds for them: a changed ship cannot join a server whose ship is
-different. How the ship is drawn (`looks.ron`, and `drums.ron`'s `lineup`, `patches`, `far_plots`,
+different. How the ship is drawn (`looks.ron`, `streets.ron`, `street_lamps.ron`, `house_sign.ron`, and `drums.ron`'s `lineup`, `patches`, `far_plots`,
 `members` and `materials`) is not part of that check.
 
 ## Seeing it in the game
@@ -382,9 +391,9 @@ different. How the ship is drawn (`looks.ron`, and `drums.ron`'s `lineup`, `patc
 A server's ship is the server's. When you play in a shared world:
 
 - **The ship must match.** If your ship file differs from the server's, the game does not join and
-  says: "Not joining the shared world: this server has a different ship from yours, and positions
-  only agree when everyone has the same ship, so update whichever of the app and the server is older
-  and reconnect." If the server runs the app's own ship and yours came from your data folder, the
+  says: "Not joining the shared world yet: this server's ship is not the one your version of
+  HumanityOS has, so look for a newer version in Settings, under Updates, while your own world goes
+  on here; if yours is the newest, it is the server that still has to be updated." If the server runs the app's own ship and yours came from your data folder, the
   message says so instead and names your file: move that file aside (or use **Use the game's copy**,
   below) and reconnect.
 - **The ship cannot be edited there.** Even in the Dev mode, the build editor leaves the ship alone
@@ -584,7 +593,7 @@ on the Maps page's **Compare ships** view. Its sections:
   long each hangar under the homes is along the ship, 55 m: one under each pair of facing homes,
   0 for one open hall).
 - `trams`: the tram lines along the big rings, under the floor. `from_radius_m` (1,000 m): rings this
-  wide and wider have them. `every_cross_paths` (3): a line under every third cross path, Main
+  wide and wider have them. `every_cross_paths` (4): a line under every fourth cross path, Main
   Street's first; 0 for no tram. `stop_every_pairs` (4): each line stops under the middle of the ring
   and every fourth pair of rows outward. `width_m` (5.9 m): a line's two tracks. A public stair
   stands over each stop: the kind in `shared_cells` that says `at_tram_stops: true`.
@@ -593,8 +602,8 @@ on the Maps page's **Compare ships** view. Its sections:
   of the middle hall that the one tram line round the ring takes. `hall_road_m` (7.3) and
   `hall_road_kmh` (25): the road through every hall and its speed limit; faster than that round the
   ring and you grow noticeably heavier one way and lighter the other. `axis_lane_m` (3.66),
-  `axis_footway_m` (4) and `axis_lane_kmh` (40): the one-way lane under each path without a tram, the
-  footway beside it and its limit; the two widths together must fit under a path, about 8 m.
+  `axis_footway_m` (3.8) and `axis_lane_kmh` (40): the one-way lane under each path without a tram, the
+  footway beside it and its limit; the two widths together must fit under the narrower paths, 7.5 m.
   `edge_lift_m` (3): how wide the lift shafts up the end wall are, one beside each lift to the axis.
 - `hull_materials`: what a hull can be made of, each with the stress it is allowed to take
   (`working_mpa`) and its weight (`density_kg_m3`). An order picks one by its `id`.
@@ -680,7 +689,7 @@ dark lines in the glass no longer sit under the ribs.
   are 97 m).
   Most people leave `patches` alone.
 - `far_plots`: every home past the nearest dozen, which are drawn as themselves (the dozen change as you walk; how many
-  is `stand` in `data/ship/homes.ron`). A ring has 18,144
+  is `stand` in `data/ship/homes.ron`). A ring has 18,432
   plots; the ground under every other one shows its home and garden as a picture taken from straight
   above, so looking up at the ring's far side you see a town, and the ones near enough to you stand
   on that picture. A greenhouse's bars are drawn one by one to `bars_m` (120) metres from you, and past

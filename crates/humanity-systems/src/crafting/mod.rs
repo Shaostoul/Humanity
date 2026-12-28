@@ -809,6 +809,27 @@ impl CraftingSystem {
         })
     }
 
+    /// Every station of `frame` that would answer `station_unpowered_at`, in one pass over the machines. The game asks this
+    /// every frame, and asking for each machine's stations one by one went over all the machines again each time: 1 ms a
+    /// frame with 931 of them, 42 with 6,755 (measured 2026-12-25).
+    pub fn unpowered_stations(world: &hecs::World, frame: Option<&crate::construction::PlanetSite>) -> std::collections::HashSet<String> {
+        use humanity_core::ecs::components::{MachineType, PowerConsumer, StationLoad, WorksAs};
+        use crate::construction::{site::in_frame, PlanetSite};
+        let mut machines = world.query::<(&MachineType, Option<&WorksAs>, Option<&PowerConsumer>, Option<&StationLoad>, Option<&PlanetSite>)>();
+        // Of each station: whether one of its machines has power, and whether one of them needs it.
+        let mut stations: HashMap<&str, (bool, bool)> = HashMap::new();
+        for (mt, also, pc, load, site) in machines.iter() {
+            if !in_frame(site, frame) {
+                continue;
+            }
+            for station in std::iter::once(&mt.0).chain(also.iter().flat_map(|w| &w.0)) {
+                let s = stations.entry(station.as_str()).or_default();
+                *s = (s.0 || pc.is_some_and(|p| p.enabled), s.1 || pc.is_some() || load.is_some());
+            }
+        }
+        stations.into_iter().filter(|(_, (powered, electric))| *electric && !*powered).map(|(s, _)| s.to_string()).collect()
+    }
+
     /// Litres of a recipe's outputs that would go in a backpack: everything
     /// but the vehicles the game rolls out as world vehicles.
     fn carried_output_volume(
@@ -2199,6 +2220,37 @@ mod refining_chain_tests {
             stainless.inputs.iter().any(|(id, _)| id == "nickel_beads_g"),
             "stainless steel should consume nickel (a refined intermediate)"
         );
+    }
+}
+
+#[cfg(test)]
+mod power_tests {
+    use super::*;
+    use crate::construction::PlanetSite;
+    use humanity_core::ecs::components::{MachineType, PowerConsumer, StationLoad, WorksAs};
+
+    /// ONE PASS ANSWERS AS ONE QUESTION A STATION DOES, aboard and at a site: a stove switched off beside one with power, one
+    /// switched off alone, one on no grid at a site, a bench that needs none, and a refinery that is a smelter too.
+    #[test]
+    fn the_stations_without_power_in_one_pass() {
+        let mut world = hecs::World::new();
+        let site = PlanetSite { body: "earth".into(), origin: glam::DVec3::new(0.0, 6_371_000.0, 0.0) };
+        let on = |enabled| PowerConsumer { enabled, ..Default::default() };
+        let is = |m: &str| MachineType(m.into());
+        world.spawn((is("stove"), on(false)));
+        world.spawn((is("stove"), on(true)));
+        world.spawn((is("oven"), on(false)));
+        world.spawn((is("bench"),));
+        world.spawn((is("refinery"), WorksAs(vec!["smelter".into(), "kiln".into()]), on(false)));
+        world.spawn((is("kiln"), on(true)));
+        world.spawn((is("stove"), StationLoad { active_watts: 900.0, idle_watts: 2.0 }, site.clone()));
+        for (frame, want) in [(None, &["oven", "refinery", "smelter"][..]), (Some(&site), &["stove"][..])] {
+            let found = CraftingSystem::unpowered_stations(&world, frame);
+            assert_eq!(found, want.iter().map(|s| s.to_string()).collect::<std::collections::HashSet<_>>(), "in {frame:?}");
+            for station in ["stove", "oven", "bench", "refinery", "smelter", "kiln", "none"] {
+                assert_eq!(found.contains(station), CraftingSystem::station_unpowered_at(&world, station, frame, None).is_some(), "{station} in {frame:?}");
+            }
+        }
     }
 }
 

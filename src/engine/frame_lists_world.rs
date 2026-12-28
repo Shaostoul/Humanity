@@ -25,7 +25,7 @@ pub(crate) fn run(state: &mut EngineState, f: &mut FrameVars) {
     if !showroom {
         if state.vehicle_meshes.is_none() {
             let gpu = gpu!(state);
-            let unit_box = gpu.renderer.add_mesh(Mesh::box_xyz(&gpu.renderer.device, 1.0, 1.0, 1.0));
+            let unit_box = gpu.renderer.add_mesh(Mesh::soft_box(&gpu.renderer.device, 1.0, 1.0, 1.0));
             let gpu = gpu!(state);
             let wheel = gpu.renderer.add_mesh(Mesh::cylinder_capped(&gpu.renderer.device, 0.5, 1.0, 14));
             state.vehicle_meshes = Some([unit_box, wheel]);

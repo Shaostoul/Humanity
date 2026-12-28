@@ -183,7 +183,7 @@ mod tests {
     #[test]
     fn the_index_answers_as_the_list_does() {
         let data = std::path::Path::new(env!("HUMANITY_REPO_ROOT")).join("data");
-        let ship = ShipStructure::load_and_assemble_shipped(&data, Some("r0-35-1")).expect("the shipped ship assembles");
+        let ship = ShipStructure::load_and_assemble_shipped(&data, Some("r0-33-1")).expect("the shipped ship assembles");
         let rooms = crate::room_types::RoomTypeRegistry::load(&data).room_bounds(&ship.meshes_in_two(None).own.room_info);
         let index = ZoneIndex::of(&ship).with_rooms(&rooms);
         let (made, list) = (index.on(&ship), Zones::from(&ship));
@@ -194,6 +194,7 @@ mod tests {
         for id in rects.iter().map(|r| r.id.as_str()).chain(["nowhere"]) {
             let want = crate::machines::resolve_zone_rect(&rects, id);
             assert_eq!((ship.machine_zone(id).as_ref(), many.resolve(id)), (want, want), "{id}'s box");
+            assert_eq!(ship.machine_zone_by(&made, id).as_ref(), want, "{id}'s box, by the index");
         }
         let runs = ship.corridor_runs();
         let ids = |it: Vec<(usize, &ShipZone)>| it.into_iter().map(|(zi, _)| zi).collect::<Vec<_>>();

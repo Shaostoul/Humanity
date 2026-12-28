@@ -1525,22 +1525,31 @@ mod storey_tests {
         let ship = ShipStructure::load_and_assemble_shipped(&data, Some("r0-32-0")).expect("the shipped ship assembles on r0-32-0");
         let floor = ship.floor.expect("the ship has a floor");
         let w = Aboard::of(ship);
+        // Of the thousands of walls of every open home, those that come near one of the two ways: half a metre a step round 14.4 km is
+        // 29,000 looks at them.
+        let near = |x: [f32; 2], z: [f32; 2]| -> Vec<WallSegment> {
+            let within = |a: f32, b: f32, r: [f32; 2]| a.min(b) < r[1] && a.max(b) > r[0];
+            w.walls.iter().filter(|s| within(s.a.0, s.b.0, x) && within(s.a.1, s.b.1, z)).copied().collect()
+        };
+        let all = [f32::MIN, f32::MAX];
         let mut at = Vec3::new(-3.0, EYE, 20.0);
-        let step = |at: Vec3, by: Vec3| {
-            let to = wall_collision::resolve(at, at + by, wall_collision::PLAYER_RADIUS, &w.walls, &[]);
+        let step = |at: Vec3, by: Vec3, walls: &[WallSegment]| {
+            let to = wall_collision::resolve(at, at + by, wall_collision::PLAYER_RADIUS, walls, &[]);
             assert!((to - at - by).length() < 1e-2, "something is in the way at {at}");
             let under = w.footing().floor_under(to, to.y - EYE).unwrap_or_else(|| panic!("no floor at {to}"));
             assert!(under.abs() < 0.0101, "the floor at {to} is {under}");
             Vec3::new(to.x, under + EYE, to.z)
         };
+        let beside = near([-5.0, -1.0], all);
         for _ in 0..(floor.round_m() * 2.0) as usize {
-            at = step(at, Vec3::new(0.0, 0.0, 0.5));
+            at = step(at, Vec3::new(0.0, 0.0, 0.5), &beside);
             at.z = floor.nearest_z(f64::from(at.z)) as f32;
         }
         assert!((at - Vec3::new(-3.0, EYE, 20.0)).length() < 0.5, "the walk ends at {at}");
         at = Vec3::new(floor.ends_x[0] as f32 + 1.0, EYE, -4.0);
+        let beside = near(all, [-6.0, -2.0]);
         while f64::from(at.x) < floor.ends_x[1] - 1.0 {
-            at = step(at, Vec3::new(0.5, 0.0, 0.0));
+            at = step(at, Vec3::new(0.5, 0.0, 0.0), &beside);
         }
     }
 
