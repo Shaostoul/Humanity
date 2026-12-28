@@ -2051,7 +2051,8 @@ fn hair_is_told_how_much_light_reaches_it() {
                 if hairline.is_some_and(|(scalp, _)| *scalp == k) {
                     continue;
                 }
-                let is_skin = matches!(part, Part::Region(r) if ["skin", "eye"].contains(&b.def.regions[*r].finish.as_str()));
+                // Every part of the body is told, for any may be skin on somebody (skin_light.rs, 2026-12-28).
+                let is_skin = matches!(part, Part::Region(_));
                 if is_skin {
                     let as_drawn = humanity_core::vertex::Vertex { position: v.position, normal: v.normal, uv: v.uv };
                     assert!(v.normal[0] > 1.5 && as_drawn.direction().dot(Vec3::from(was.normal).normalize()) > 0.9999, "{part:?} is told how open it is");
