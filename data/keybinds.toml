@@ -108,6 +108,8 @@ font_larger = ["Ctrl+Equal", "Ctrl+Shift+Equal", "Ctrl+NumpadAdd"]
 font_smaller = ["Ctrl+Minus", "Ctrl+NumpadSubtract"]
 font_reset = ["Ctrl+0", "Ctrl+Numpad0"]
 chat_box = ["Alt+C"]
+# The ? key: the name of every button on the screen at once. Again, Escape or a press anywhere takes them away.
+show_names = ["Shift+Slash"]
 paste_image = ["Ctrl+V"]
 # Saves a picture to the folder chosen on Settings > Graphics > Image. F12 is Steam's key for it too: started from
 # Steam, Steam saves one of its own as well. PrintScreen stays the computer's own.

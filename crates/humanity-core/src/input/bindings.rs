@@ -149,6 +149,8 @@ game_actions! {
     FontReset => "font_reset",
     /// Open or close the chat box on a page, as its button does (gui/chat_box.rs).
     ChatBox => "chat_box",
+    /// Every button's name at once, as the question mark at the end of System's column does (gui/widgets/hint/every.rs).
+    ShowNames => "show_names",
     /// Paste a clipboard image on the Chat page.
     PasteImage => "paste_image",
     /// Held: talk in a call in push-to-talk or push-to-mute (Settings > Audio > Voice).

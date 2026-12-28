@@ -100,6 +100,7 @@
     plus: '<line x1="24" y1="8" x2="24" y2="40"/><line x1="8" y1="24" x2="40" y2="24"/>',
     previous: '<rect class="c" x="7" y="9" width="5" height="30" rx="1" fill="currentColor" stroke="none"/><path d="M39,10 L17,24 L39,38 Z" fill="currentColor"/>',
     profile: '<circle class="f" cx="24" cy="16" r="10"/><path d="M6,44 A18,18 0 0 1 42,44"/>',
+    question: '<circle class="f" cx="24" cy="24" r="18"/><path d="M18 19.5 C18 11.5 30 11.5 30 19 C30 24 24 23.5 24 28.5"/><circle cx="24" cy="34.5" r="2" fill="currentColor" stroke="none"/>',
     refresh: '<path d="M38,24 A14,14 0 1 1 24,10" fill="none"/><polyline points="24,4 24,10 30,10"/>',
     'repeat-one': '<path d="M8,24 V18 A6,6 0 0 1 14,12 H40"/><path d="M35,6 L41,12 L35,18"/><path d="M40,24 V30 A6,6 0 0 1 34,36 H8"/><path d="M13,30 L7,36 L13,42"/><path d="M21,21.5 L25,19 V29.5"/>',
     repeat: '<path d="M8,26 V20 A6,6 0 0 1 14,14 H40"/><path d="M34,7 L41,14 L34,21"/><path d="M40,22 V28 A6,6 0 0 1 34,34 H8"/><path d="M14,27 L7,34 L14,41"/>',
