@@ -6,7 +6,7 @@
 > `grep -i <word> docs/ai/code-map.md` before searching the source. Features (what a person can do)
 > are in `docs/FEATURES.md`; pages in `docs/PAGES.md`.
 
-2887 Rust files (1,254,543 lines) under `src/` and `crates/*/src/`; 261 JavaScript files (152,222 lines) under `web/`.
+2887 Rust files (1,254,541 lines) under `src/` and `crates/*/src/`; 261 JavaScript files (152,222 lines) under `web/`.
 
 ## Folders
 
@@ -196,7 +196,7 @@
 - `retarget.rs` (173): Retargeting by role: a clip made on one rig, played on another body (plan section 2.1: "Every motion source is retargeted by role at load: rest poses aligned, the root's travel scaled by the ratio... Main items: retarget, rest_alignment, apply_twists, twist_about.
 - `role_map.rs` (48): A role map: one rig's bone names, each turned into a humanoid role (`data/characters/role_maps/<id>.ron`, plan section 2.1). Main items: RoleMap.
 - `skeleton.rs` (210): A skeleton: one rig's joints as the file gave them (the skin's joint order, which is the order of the pose palette and of the vertices' joint indices), with each joint's humanoid role from the rig'... Main items: Skeleton.
-- `skin_light.rs` (302): HOW OPEN EACH PLACE OF A FACE IS (docs/design/bodies-from-bones.md, "Light on a face"). Main items: Told, sees, cones, of, SELF_M, EDGE.
+- `skin_light.rs` (300): HOW OPEN EACH PLACE OF A FACE IS (docs/design/bodies-from-bones.md, "Light on a face"). Main items: Told, sees, cones, of, SELF_M, EDGE.
 - `standing.rs` (502): HOW PEOPLE STAND WHEN THEY DO NOTHING (2026-12-25, docs/design/character-animation.md section 19). Main items: Standing, FeetAt, HipsAt, Breath, When, Way, Move, Stander (+4 more).
 - `strands.rs` (166): SINGLE HAIRS UP CLOSE (2026-12-25, docs/design/bodies-from-bones.md, "Single hairs up close"; the operator: "Hair is also a big one."). Main items: Which, Strands, Run, strands, RUN_PIECES, PART, MOST_HAIR_RUNS, MOST_RUNS.
 - `tiers.rs` (42): Which bodies are skinned how (plan section 8.4): the nearest, up to a budgeted count, are skinned once a frame by a compute pass (their skinned vertices then serve the depth, shadow and colour pass... Main items: Tiers, DrawTier, assign.

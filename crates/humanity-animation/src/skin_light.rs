@@ -20,8 +20,7 @@ pub const SELF_M: f32 = 0.3;
 /// How soft the cone's edge is, in the cosine. LOCKSTEP with SKIN_EDGE in pbr/88-surface-finishes.wgsl.
 pub const EDGE: f32 = 0.25;
 /// Round the middle of the head this far every point has its cone, and by `NONE_M` none has any more: from the pit of the neck to
-/// under the collar. (Ending on the neck, 21 to 29 cm, it left a lit patch with straight edges there, where neither the cone nor the
-/// shadow picture counted the chin, seen 2026-12-28.)
+/// under the collar. (It ended on the neck once, 21 to 29 cm, where neither the cone nor the shadow picture counted the whole chin.)
 const ALL_M: f32 = 0.29;
 const NONE_M: f32 = 0.38;
 /// Points this much further are asked too, only for how wide: between a corner that knows and one that does not the numbers mean nothing.
@@ -170,11 +169,10 @@ pub fn cones(points: &[(Vec3, Vec3)], solid: Vec<Triangle>, hair: &[(Triangle, f
 pub fn of(mesh: &crate::look::PersonMesh, look: &crate::look::LookLibrary, body: &crate::library::LoadedBody, head: Vec3) -> Vec<(usize, Vec<Told>)> {
     use crate::look::{GarmentKind as K, Part};
     let middle = head + Vec3::Y * MIDDLE_M;
-    // (The scalp under grown hair is skin too, whatever its region is called.)
-    let scalp = mesh.hairline.as_ref().map(|(k, _)| *k);
     let of = |part: &Part, finish: &str| matches!(*part, Part::Region(r) if body.def.regions.get(r).is_some_and(|r| r.finish == finish));
-    // The eyes too: what shades them is their lids and the brow. (Not the ball itself, which turns inside them.)
-    let skin = |k: usize, part: &Part| scalp == Some(k) || of(part, "skin") || of(part, "eye");
+    // Every part of the body, for any may be skin on somebody: the scalp under grown hair, the chest in an open collar (left out, the neck
+    // ended there in a hard zigzag, seen 2026-12-28), and the eyes, which their lids and the brow shade. What is no skin does not ask.
+    let skin = |part: &Part| matches!(*part, Part::Region(_));
     let kind = |part: &Part| match *part {
         Part::Garment(g) => look.garments.get(g).map(|g| (g.def.kind, g.def.two_sided || g.grown.is_some())),
         _ => None,
@@ -218,7 +216,7 @@ pub fn of(mesh: &crate::look::PersonMesh, look: &crate::look::LookLibrary, body:
     let asked = |p: Vec3| p.distance(middle) < NONE_M + ASKED_M;
     let mut points = Vec::new();
     let mut told: Vec<(usize, Vec<Told>)> = Vec::new();
-    for (k, _) in mesh.parts.iter().enumerate().take(mesh.model.primitives.len()).filter(|(k, part)| skin(*k, part)) {
+    for (k, _) in mesh.parts.iter().enumerate().take(mesh.model.primitives.len()).filter(|(_, part)| skin(part)) {
         let vertices = &mesh.model.primitives[k].vertices;
         if !vertices.iter().any(|v| share(Vec3::from(v.position)) > 0.0) {
             continue;
