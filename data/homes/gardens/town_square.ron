@@ -7,9 +7,9 @@
 // Its six planters are 1.8 by 4 m with 0.4 m walls (the place's `walls`): move a planter there and its
 // tree and its soil here. Every plant is a row of data/plants.csv.
 //
-// WHY THESE. An orange, a cherry in blossom and an apple, or the other way round: fruit anyone may pick, and in each
-// row a tree that is in flower whenever you come (2026-12-25), small enough to stand in a planter (a bed of soil 1 by
-// 3.2 m each, as a street tree has). They stand at the square's edges (2026-12-23), so the map in its floor lies clear
+// WHY THESE. Two cherries by the hall that are in flower whenever you come (2026-12-25), and along the street apples and
+// oranges, fruit anyone may pick: they are small, where a cherry's branches would hang over the street. Each stands in a
+// planter (a bed of soil 1 by 3.2 m, as a street tree has). They stand at the square's edges (2026-12-23), so the map in its floor lies clear
 // (data/ship/floor_map.ron): two between the map and the hall, past the station's stair and lifts, and four along the
 // street to the mall, with the way between open in the middle.
 (
@@ -23,10 +23,10 @@
     plants: [
         // One tree in the middle of each planter.
         (plant: "cherry_blossom", at: (10.9, 26.0), growth: Some(0.95)),
-        (plant: "apple", at: (10.9, 43.0), growth: Some(0.9)),
+        (plant: "cherry_blossom", at: (10.9, 43.0), growth: Some(0.95)),
         (plant: "apple", at: (33.0, 7.0), growth: Some(0.9)),
         (plant: "orange", at: (33.0, 17.0), growth: Some(0.85)),
-        (plant: "cherry_blossom", at: (33.0, 38.0), growth: Some(0.95)),
+        (plant: "apple", at: (33.0, 38.0), growth: Some(0.9)),
         (plant: "orange", at: (33.0, 48.0), growth: Some(0.85)),
     ],
     // The ground. Bands of a darker stone in the paving (2026-12-25), a slab wide and on the slabs' own metres, so the square has a

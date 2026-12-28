@@ -82,7 +82,10 @@ fn the_map_says_what_the_plot_under_your_eyes_is_and_whether_you_can_live_there(
     let address = address_words("r0-18-0");
     assert_eq!(hud.words, tf("floor_map.hold_to_move", &[("key", &"F"), ("address", &address)]));
     assert!(!hud.words.contains("{{") && hud.words.contains(&address), "{}", hud.words);
-    for (id, says) in [("r0-32-0", "floor_map.yours"), ("r0-30-0", "floor_map.taken"), ("r0-0-200", "floor_map.shut"), ("r0-23-1", "floor_map.park"), ("r1-32-0", "floor_map.shut")] {
+    // The first home of the first ring that nobody can live in yet.
+    let (cols, at) = (gui.homes.rings[0].cols, gui.homes.rings[0].kinds.bytes().position(|k| k == SHUT).expect("one is shut") as u64);
+    let shut = PlotKey::at(0, at / cols, at % cols, cols).to_string();
+    for (id, says) in [("r0-32-0", "floor_map.yours"), ("r0-30-0", "floor_map.taken"), (shut.as_str(), "floor_map.shut"), ("r0-31-1", "floor_map.park"), ("r1-32-0", "floor_map.shut")] {
         let hud = looking_at(&gui, &file, &map, id);
         assert_eq!((hud.over, hud.can_choose), (Some(plot(id)), None), "{id}");
         assert_eq!(hud.words, tf(says, &[("address", &address_words(id))]), "{id}");

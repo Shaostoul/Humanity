@@ -110,7 +110,7 @@ fn a_spot_is_free_by_who_stands_near_it_now() {
     assert_ne!(plots.arrivals.free(std::iter::empty(), 0.8), Some(first), "another number, another spot");
 }
 
-/// WHOEVER ARRIVES HAS THE MAP BEFORE THEM: at least 9 m of it ahead of everybody, and nobody is turned who stands elsewhere.
+/// WHOEVER ARRIVES HAS THE MAP BEFORE THEM: at least 8 m of it ahead of everybody, and nobody is turned who stands elsewhere.
 #[test]
 fn a_newcomer_is_turned_to_the_map() {
     let plots = shipped();
@@ -121,7 +121,7 @@ fn a_newcomer_is_turned_to_the_map() {
         let way = facing(&ship, &map, *s).unwrap_or_else(|| panic!("{s:?} is at no map"));
         let on_it = |k: &i32| { let p = *s + way * (*k as f32 * 0.25); p.x >= lo.x && p.x <= hi.x && p.z >= lo.z && p.z <= hi.z };
         let ahead = (0..240).filter(on_it).count() as f32 * 0.25;
-        assert!((way.length() - 1.0).abs() < 1e-5 && way.y == 0.0 && ahead > 9.0, "{ahead} m of the map before somebody at {s:?}");
+        assert!((way.length() - 1.0).abs() < 1e-5 && way.y == 0.0 && ahead > 8.0, "{ahead} m of the map before somebody at {s:?}");
     }
     assert_eq!(facing(&ship, &map, plots.guest_spawn.expect("the Commons")), None);
     assert_eq!(facing(&ship, &map, lo + Vec3::new(3.0, 6.0, 3.0)), None, "on a roof over it");

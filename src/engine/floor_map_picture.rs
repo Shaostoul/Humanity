@@ -111,13 +111,15 @@ mod tests {
         assert_eq!((p.w as usize, p.h), (cols, 2 * 144 + 16));
         let dot = |row: usize, col: usize| <[u8; 4]>::try_from(&p.rgba[(row * cols + col) * 4..][..4]).unwrap();
         let hex = |t: &str| parse_hex_rgb(t).unwrap();
+        // The first home of the first ring that nobody can live in yet.
+        let shut = rings[0].kinds.bytes().position(|k| k == SHUT).expect("one is shut") as u64;
         for (ring, row, col, what, colour) in [
             (0, 30, 0, 3, &file.colours.yours),
             (0, 32, last, 2, &file.colours.taken),
             (0, 32, 0, 1, &file.colours.free),
-            (0, 0, 1, 0, &file.colours.free),
+            (0, shut / rings[0].cols, shut % rings[0].cols, 0, &file.colours.free),
             (0, 35, 0, 6, &file.colours.town),
-            (0, 23, last, 4, &file.colours.park),
+            (0, 31, last, 4, &file.colours.park),
             (1, 32, 0, 0, &file.colours.free),
         ] {
             let id = cell_id(&rings, ring, row, col).unwrap() as usize;
@@ -127,7 +129,7 @@ mod tests {
             assert!(light[3] == 255 && light[0] < r, "its light from afar: {light:?}");
         }
         let last = p.h as usize - 1;
-        assert_eq!(dot(last, 0)[3], 3, "a tram line every third cross path");
+        assert_eq!(dot(last, 0)[3], 4, "a tram line every fourth cross path");
         assert_eq!(dot(last, 1)[3], 4, "four plots between two of them");
         let [r, g, b, near] = dot(last, 2);
         assert_eq!(([r, g, b], f32::from(near) / 16.0), (hex(&file.colours.ground), file.mist_near), "the stone, and the mist close by");

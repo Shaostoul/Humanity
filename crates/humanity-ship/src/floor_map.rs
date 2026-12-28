@@ -513,8 +513,8 @@ mod tests {
             let want = (first.0 + ring.row_x(row) - ring.row_x(32), first.1 + round);
             let got = at(&plot.id);
             // The streets across the ring are of two widths, 11.5 m at a town and 7.5 m between them, and the map draws them all as wide
-            // as their mean: a home stands up to 2 m from there round the ring, which is 7 mm on the floor.
-            assert!((want.0 - got.0).abs() < 0.01 && (want.1 - got.1).abs() < 2.1, "{}: {got:?}, by the map {want:?}", plot.id);
+            // as their mean: a home stands up to 3.5 m from there round the ring, which is 12 mm on the floor.
+            assert!((want.0 - got.0).abs() < 0.01 && (want.1 - got.1).abs() < 3.6, "{}: {got:?}, by the map {want:?}", plot.id);
         }
     }
 

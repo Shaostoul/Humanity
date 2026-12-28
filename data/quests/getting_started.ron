@@ -149,7 +149,7 @@
             ),
             (
                 // Done when a tram sets off with you in it.
-                description: "Ride the tram by the town hall: step in while its doors are open",
+                description: "Ride the tram by the town hall when its doors open",
                 objective: Do(act: "ride_tram"),
             ),
         ],
