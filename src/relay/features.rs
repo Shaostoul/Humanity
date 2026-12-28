@@ -5639,7 +5639,14 @@ mod tests {
         // where it last was, shared_build.rs `LOOK_AGAIN_M`: she stands far from there).
         stand_at(&state, &j_key, [there[0] - 2.2, 1.7, -0.5]).await;
         step_applied(&mut j, there, 0).await;
-        let news = shared_build_messages_for(&mut j, 1000).await;
+        // (On a busy computer the list can take longer than a second: seen 2026-12-28 on GitHub, and it passed alone.)
+        let mut news = shared_build_messages_for(&mut j, 1000).await;
+        for _ in 0..9 {
+            if news.len() > 1 && news.iter().any(|g| g["frame"] == "plot:r0-18-0") {
+                break;
+            }
+            news.extend(shared_build_messages_for(&mut j, 1000).await);
+        }
         let p12 = news.iter().find(|g| g["frame"] == "plot:r0-18-0").expect("r0-18-0 came into view");
         assert_eq!(ids_of(p12["pieces"].as_array().unwrap()), vec![on_p12], "with its piece");
         let still = frames_within(there, 300.0);
