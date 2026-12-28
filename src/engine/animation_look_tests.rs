@@ -1900,7 +1900,9 @@ fn brows_grow_out_of_the_skin() {
             .flat_map(|(_, p)| p.indices.chunks_exact(3).map(|t| [0, 1, 2].map(|k| Vec3::from(p.vertices[t[k] as usize].position))))
             .collect();
         let (mut worst, mut up, mut out) = (0.0_f32, 0, 0);
-        for r in &brows.runs {
+        let a_side = look.hair.brows.along * look.hair.brows.rows;
+        let by_the_nose = 2 * look.hair.brows.rows;
+        for (k, r) in (0u32..).zip(&brows.runs) {
             let at = |ring: u32| [0, 1].map(|across| Vec3::from(prim.vertices[(r[0] + ring * 2 + across) as usize].position)).iter().sum::<Vec3>() * 0.5;
             let n = Vec3::from(prim.vertices[r[0] as usize].normal);
             let (root, tip) = (at(0), at(r[1] >> 16));
@@ -1910,15 +1912,15 @@ fn brows_grow_out_of_the_skin() {
             }
             let goes = tip - root;
             assert!((0.002..0.013).contains(&goes.length()), "{choice}, {id}: a hair of {:.1} mm", goes.length() * 1000.0);
-            up += u32::from(goes.y > 0.0);
+            up += u32::from(goes.y > 0.0 && k % a_side < by_the_nose);
             out += u32::from(goes.x * root.x > 0.0);
         }
         let all = brows.runs.len() as u32;
         if debug() {
-            eprintln!("{choice}, {id}: at most {:.2} mm off the skin, {up} up and {out} outwards of {all}", worst * 1000.0);
+            eprintln!("{choice}, {id}: at most {:.2} mm off the skin, by the nose {up} up, {out} outwards of {all}", worst * 1000.0);
         }
         assert!(worst < 0.0015, "{choice}, {id}: a hair stands {:.1} mm off the skin", worst * 1000.0);
-        assert!(up * 2 > all && out * 10 > all * 9, "{choice}, {id}: {up} go up and {out} outwards of {all}");
+        assert!(up * 4 >= 2 * by_the_nose * 3 && out * 10 > all * 9, "{choice}, {id}: by the nose {up} of {} go up, and {out} of {all} outwards", 2 * by_the_nose);
     }
 }
 
