@@ -912,7 +912,7 @@ pub(crate) fn boards_colour(data_dir: &std::path::Path) -> [f32; 3] {
 /// pavement there. Its budget: four vertices an area and at most a dozen areas a homestead, so a ring of a
 /// hundred plots is 4,800 vertices in one mesh a look, one draw a look; built when the plots or the
 /// own home's zones change (`prepare_planted`), never in the frame's own work.
-pub fn ground_meshes(ship: &ShipStructure, plans: &[(String, GardenPlan)], plot_plans: &SitePlans, streets: Option<&Streets>) -> (BTreeMap<String, (Vec<Vertex>, Vec<u32>)>, Vec<Heap>) {
+pub(crate) fn ground_meshes(ship: &ShipStructure, plans: &[(String, GardenPlan)], plot_plans: &SitePlans, streets: Option<&Streets>) -> (BTreeMap<String, (Vec<Vertex>, Vec<u32>)>, Vec<Heap>) {
     let plans_of = |site: &str| plot_plans.get(site).into_iter().flatten().filter_map(|(id, _)| plans.iter().find(|(pid, _)| pid == id)).map(|(_, p)| p);
     let view = humanity_ship::neighbours::neighbour_view(ship);
     let home = own_rooms(ship).map(|(p, z)| Site { origin: z.origin.into(), ..Site::of_plot(p, &z.body.zones) });

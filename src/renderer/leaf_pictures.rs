@@ -127,6 +127,6 @@ impl Renderer {
 /// Numbers, not colours: read as they are written.
 const FORMAT: wgpu::TextureFormat = wgpu::TextureFormat::Rgba8Unorm;
 
-#[cfg(test)]
+#[cfg(all(test, feature = "native"))]
 #[path = "leaf_pictures_tests.rs"]
 mod tests;
