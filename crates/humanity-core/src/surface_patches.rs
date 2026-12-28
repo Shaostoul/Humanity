@@ -527,7 +527,7 @@ mod tests {
         let p = SelectParams { round_m: 100.0, ..params() };
         let c = CacheParams { reuse: true, cap: 4000, idle_frames: 60 };
         let mut cache = PatchCache::<()>::default();
-        let mut look = |cache: &mut PatchCache<()>, to: f64| {
+        let look = |cache: &mut PatchCache<()>, to: f64| {
             let ahead = |m: DVec3, r: f64| (m.x - cam.x) * to > -r;
             cache.step(&Flat, cam, &ahead, &p, &c, &mut |_| true, &mut |_, _| Some(()), &mut |_| {}).sel
         };
