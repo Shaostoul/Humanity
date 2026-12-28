@@ -35,18 +35,25 @@ fn smooth(x: f32) -> f32 {
 /// head is beside the body's own. Their strips, each point as the mesh holds it, and how full of hairs each strip is.
 pub fn brows(card: &[SkinnedVertex], tris: &[u32], skin: &[[Vec3; 3]], def: &Brows, shape: &BrowShape, joint: u16, size: f32) -> (Hair, Vec<SkinnedVertex>, Vec<f32>) {
     let (mut hair, mut points, mut full) = (Hair::default(), Vec::new(), Vec::new());
-    // Where a place of the picture lies on the face, and which way the card faces there.
+    // Where a place of the picture lies on the face, and which way the card faces there. (A card ends close round its brow: past its
+    // edge the nearest place on it counts. Left out there, 7 of 60 strips were missing, 2026-12-28.)
     let place = |at: Vec2| -> Option<(Vec3, Vec3)> {
-        tris.chunks_exact(3).find_map(|t| {
+        let on = tris.chunks_exact(3).filter_map(|t| {
             let v = [0, 1, 2].map(|k| &card[t[k] as usize]);
             let [a, b, c] = v.map(|v| Vec2::from(v.uv));
             let whole = (b - a).perp_dot(c - a);
-            let (x, y) = ((at - a).perp_dot(c - a) / whole, (b - a).perp_dot(at - a) / whole);
-            let [p, q, r] = v.map(|v| Vec3::from(v.position));
             let n = v.iter().map(|v| Vec3::from(v.normal)).sum::<Vec3>().normalize_or(Vec3::Z);
             // (The back of a card has the same picture.)
-            (whole.abs() > 1.0e-9 && x >= -1.0e-3 && y >= -1.0e-3 && x + y <= 1.001 && n.z > 0.0).then(|| (p + (q - p) * x + (r - p) * y, n))
-        })
+            if whole.abs() < 1.0e-9 || n.z <= 0.0 {
+                return None;
+            }
+            let (x, y) = ((at - a).perp_dot(c - a) / whole, (b - a).perp_dot(at - a) / whole);
+            let (x, y) = (x.max(0.0), y.max(0.0));
+            let (x, y) = (x / (x + y).max(1.0), y / (x + y).max(1.0));
+            let [p, q, r] = v.map(|v| Vec3::from(v.position));
+            Some(((a + (b - a) * x + (c - a) * y).distance_squared(at), p + (q - p) * x + (r - p) * y, n))
+        });
+        on.min_by(|a, b| a.0.total_cmp(&b.0)).map(|(_, p, n)| (p, n))
     };
     let near: Vec<[Vec3; 3]> = {
         let (low, high) = card.iter().fold((Vec3::MAX, Vec3::MIN), |(l, h), v| (l.min(v.position.into()), h.max(v.position.into())));

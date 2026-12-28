@@ -6,7 +6,7 @@
 > `grep -i <word> docs/ai/code-map.md` before searching the source. Features (what a person can do)
 > are in `docs/FEATURES.md`; pages in `docs/PAGES.md`.
 
-2857 Rust files (1,245,268 lines) under `src/` and `crates/*/src/`; 259 JavaScript files (151,812 lines) under `web/`.
+2857 Rust files (1,245,302 lines) under `src/` and `crates/*/src/`; 259 JavaScript files (151,812 lines) under `web/`.
 
 ## Folders
 
@@ -163,7 +163,7 @@
 
 ## crates/humanity-animation/src/
 
-- `brows.rs` (108): BROWS HAIR BY HAIR (2026-12-28, docs/design/bodies-from-bones.md, "Single hairs up close"). Main items: brows, MOST_POINTS.
+- `brows.rs` (115): BROWS HAIR BY HAIR (2026-12-28, docs/design/bodies-from-bones.md, "Single hairs up close"). Main items: brows, MOST_POINTS.
 - `clip.rs` (284): Clips: an imported animation sampled from its keys (`SourceClip`, on the rig it was made for) and a clip baked onto a body (`Clip`, uniform frames on the body's skeleton, what plays). Main items: SourceClip, Clip, ClipSet.
 - `cloth_moves.rs` (408): CLOTHES THAT MOVE (docs/design/bodies-from-bones.md, "Clothes that move"). Main items: ClothMoves, ClothRig, ClothState.
 - `cuts.rs` (315): Shirts down to the waistband (docs/design/bodies-from-bones.md; the numbers: data/characters/cuts.ron). Main items: Cuts, AsMade, leg_pieces, down_to_the_waistband.
@@ -178,7 +178,7 @@
 - `graph.rs` (535): The locomotion state machine with blend spaces (plan section 7's first column, rung 1, and the simplified mode for good: section 8.6). Main items: Param, Test, Condition, SampleDef, StrideDef, StateDef, TransitionDef, GraphDef (+5 more).
 - `hair_light.rs` (287): HOW MUCH LIGHT REACHES EACH PLACE IN A HEAD OF HAIR (docs/design/bodies-from-bones.md, "Light through hair"). Main items: Triangle, Grid, ways, reaches, from, of, TAKES.
 - `hair_moves.rs` (595): HAIR THAT MOVES (docs/design/bodies-from-bones.md, "Hair that moves"). Main items: HairRig, Hangs, HairState, HairFrame.
-- `hair.rs` (936): Hair grown from its recipe (docs/design/bodies-from-bones.md, "Hair"; `data/characters/hair.ron`, read by `humanity_core::hair_recipe`). Main items: HairPoint, Hair, HairStrip, Wearer, Under, inside, grow, MOST.
+- `hair.rs` (963): Hair grown from its recipe (docs/design/bodies-from-bones.md, "Hair"; `data/characters/hair.ron`, read by `humanity_core::hair_recipe`). Main items: HairPoint, Hair, HairStrip, Wearer, Under, inside, grow, MOST.
 - `humanoid.rs` (144): The humanoid skeleton standard: the roles a humanoid body's joints can play, read from `data/characters/skeletons/humanoid.ron` (plan section 2.1). Main items: Tier, Standard, TwistDef, RoleDef, SocketDef, HumanoidDef.
 - `interact.rs` (1119): INTERACTIONS ANCHORED TO THINGS (character animation rung 2b, 2026-11-10; docs/design/character-animation.md sections 3.3, 4 "Hands" and "Look-at", and 17). Main items: AnchorKind, ContactPart, ContactDef, TargetPose, PhaseDef, AnchorDef, Anchors, GripDef (+34 more).
 - `joint_map.rs` (77): A joint map: one rig's joints read straight across onto another's, joint for joint (`data/characters/joint_maps/<from>_to_<to>.ron`). Main items: Source, JointPair, JointMapDef.

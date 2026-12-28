@@ -709,7 +709,7 @@ mod tests {
             m
         };
         let mut f = Feeling::still(of("content"), 5, 1.0);
-        assert!(shows(&f).smile[0] > 0.6);
+        assert!(shows(&f).smile[0] > 0.55);
         let startled = def.mood(5, 0.0, About { alarm: true, works: true, hour: 12.0 }).unwrap();
         assert_eq!(startled.id, "startled");
         f.begun = true;

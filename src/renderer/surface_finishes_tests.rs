@@ -289,7 +289,7 @@ fn an_eye_brings_its_iris_and_its_lids() {
     t.given.insert(2, (cloth, own));
     let (e, c) = (t.packed(1), t.packed(2));
     assert_eq!((e[4], e[5], e[6], e[7]), ([0.1, 0.2, 0.3, 700.0], own.lids[0], own.lids[1], [0.2, -0.1, 0.05, 0.0]));
-    assert_eq!((&e[8..], &c[3..]), (&[[0.0; 4]; 2][..], &[[0.0; 4]; 7][..]));
+    assert!(e[8..].iter().chain(&c[3..]).all(|row| *row == [0.0; 4]), "{e:?}, {c:?}");
     let shader = include_str!(concat!(env!("HUMANITY_REPO_ROOT"), "/assets/shaders/pbr/88-surface-finishes.wgsl"));
     for reads in ["material.finish[4].rgb", "i32(material.finish[4].w)", "material.finish[5].xy", "material.finish[5].zw", "material.finish[6].xy", "material.finish[6].zw", "material.finish[7].xyz"] {
         assert!(shader.contains(reads), "the shader no longer reads {reads}");

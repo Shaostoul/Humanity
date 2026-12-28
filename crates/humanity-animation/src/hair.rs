@@ -5,7 +5,7 @@
 //! round it where the hair curls. So one description makes long straight hair and an afro, on every head and body, over
 //! whatever is worn.
 
-use glam::{IVec3, Vec3};
+use glam::{IVec3, Vec2, Vec3};
 use humanity_core::hair_recipe::{HairRecipe, HairStyle, HairValues, Head};
 
 /// The most points and triangles one head of hair has: a fuller one is drawn with fewer pieces to a curl. (Until
@@ -234,21 +234,55 @@ fn roots(r: &HairRecipe, style: &HairStyle, who: &Wearer, part: Option<f32>, up:
         };
         tris.into_iter().map(far).collect()
     };
+    // THE PARTING'S OWN ROOTS stand evenly along it, close by a line that wanders as a comb leaves it, on both sides. (Drawn by chance
+    // within four millimetres of a straight one they left a bare strip six millimetres wide over the forehead, seen 2026-12-28; within
+    // one and a half, a gap of 10.7 mm.) Each with how far along the parting it lies.
+    let beside = |side: f32| -> Vec<(f32, Vec3, Vec3, f32)> {
+        const STEPS: usize = 240;
+        let Some(x) = part else { return Vec::new() };
+        let front = parting.iter().flatten().map(|&v| raw(v).z).fold(0.03, f32::max);
+        let mut out: Vec<(f32, Vec3, Vec3, f32)> = Vec::new();
+        for k in 0..=STEPS {
+            let z = 0.03 + (front - 0.03) * k as f32 / STEPS as f32;
+            let at = Vec2::new(x + 0.0008 * ((z * 210.0).sin() + (z * 97.0 + 1.0).sin()) + side * 0.0009, z);
+            // The scalp there, from above.
+            let there = parting.iter().filter_map(|t| {
+                let [a, b, c] = t.map(|v| Vec2::new(raw(v).x, raw(v).z));
+                let whole = (b - a).perp_dot(c - a);
+                let (u, w) = ((at - a).perp_dot(c - a) / whole, (b - a).perp_dot(at - a) / whole);
+                let on = |p: [Vec3; 3]| p[0] + (p[1] - p[0]) * u + (p[2] - p[0]) * w;
+                (whole.abs() > 1.0e-12 && u >= 0.0 && w >= 0.0 && u + w <= 1.0).then(|| (on(t.map(raw)), on(t.map(|v| who.at[v as usize]))))
+            });
+            let Some((p, on)) = there.max_by(|a, b| a.0.y.total_cmp(&b.0.y)) else { continue };
+            let deep = within(&r.head, p, up);
+            if deep >= 0.004 && p.y >= over {
+                let far = out.last().map_or(0.0, |l| l.0 + l.1.distance(p));
+                out.push((far, p, on, deep));
+            }
+        }
+        out
+    };
+    let combed = [beside(-1.0), beside(1.0)];
     let (tris, parting) = (upto(tris), upto(parting));
     let on_part = part.map_or(0, |_| ((style.strips as f32 * ON_PART) as u32).max(PARTED).min(style.strips));
     let mut out: Vec<Root> = Vec::new();
     let fine = FINE + part.map_or(0, |_| NOTCH);
     for i in 0..style.strips + fine + style.coat {
         let kind = if i < style.strips { Kind::Hair } else if i < style.strips + fine { Kind::Fine } else { Kind::Coat };
-        let parted = i < on_part;
+        if i < on_part {
+            let line = &combed[(i % 2) as usize];
+            let Some(&(long, ..)) = line.last() else { continue };
+            let want = ((i / 2) as f32 + 0.3 + 0.4 * dice.next()) / on_part.div_ceil(2) as f32 * long;
+            let (_, raw, at, deep) = line[line.partition_point(|l| l.0 < want).min(line.len() - 1)];
+            out.push(Root { at, raw, deep, kind });
+            continue;
+        }
         // Where the parting meets the forehead the combed hair leaves to both sides: some of the fine hairs of the hairline stand
         // there, or a notch of bare skin does (seen 2026-12-26).
         let notch = kind == Kind::Fine && i - style.strips >= FINE;
         let mut best: Option<(f32, Root)> = None;
-        // (The parting's own are tried on its triangles, one side and the other in turn: tried on the whole scalp, of which it
-        // is a sixtieth, some never found a place, and one side could have half as many again as the other.)
-        let from = if parted || notch { &parting } else { &tris };
-        let tries = if parted { 200 } else if kind == Kind::Fine { 70 } else { 8 };
+        let from = if notch { &parting } else { &tris };
+        let tries = if kind == Kind::Fine { 70 } else { 8 };
         for _ in 0..tries {
             let Some(&(area, _)) = from.last() else { break };
             let want = dice.next() * area;
@@ -265,14 +299,7 @@ fn roots(r: &HairRecipe, style: &HairStyle, who: &Wearer, part: Option<f32>, up:
                 Kind::Fine => (-0.002..=0.012).contains(&deep),
                 Kind::Coat => deep >= 0.016,
             };
-            // (Up to a millimetre and a half from a line that wanders, as a comb leaves it: from up to four, a bare strip
-            // six millimetres wide with straight edges stood over the forehead, seen 2026-12-28.)
-            let there = !parted
-                || part.is_some_and(|x| {
-                    let line = x + 0.0008 * ((p.z * 210.0).sin() + (p.z * 97.0 + 1.0).sin());
-                    (p.x - line).abs() <= 0.0015 && (p.x > line) == (i % 2 == 0) && p.z >= 0.03 && p.y >= over
-                });
-            let there = there && (!notch || part.is_some_and(|x| (p.x - x).abs() <= 0.007 && p.z >= 0.03));
+            let there = !notch || part.is_some_and(|x| (p.x - x).abs() <= 0.007 && p.z >= 0.03);
             if !fits || !there {
                 continue;
             }

@@ -408,7 +408,7 @@ mod tests {
     /// Seen red 2026-12-25 with any place allowed: the row "place: "there"" was read.
     #[test]
     fn a_bad_wall_is_refused_by_name() {
-        const GOOD: &str = r#"(face: ["nose"], blends: ["x"], most: 4, places: ["here"], faces: [
+        const GOOD: &str = r#"(face: ["nose"], blends: ["x"], most: 4, uneven: 0.2, places: ["here"], faces: [
             (id: "a", place: "here", body: "female", age: "young", hair_style: "none", brows: "none", skin: (0.1, 0.1, 0.1), hair: (0.1, 0.1, 0.1), eyes: (0.1, 0.1, 0.1), shape: {"x": 1.0}, detail: {"nose_hump": 0.5}),
             (id: "b", place: "here", body: "male", age: "young", hair_style: "none", brows: "none", skin: (0.1, 0.1, 0.1), hair: (0.1, 0.1, 0.1), eyes: (0.1, 0.1, 0.1), shape: {"x": 0.5}, detail: {}),
         ])"#;
