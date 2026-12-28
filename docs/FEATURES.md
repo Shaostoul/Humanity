@@ -6950,10 +6950,12 @@ collar and shoulders, from a text file (`data/characters/hair.ron`): long and st
 parting, bob, fringe; the character page's Hair group changes length, curl, fullness, frizz, parting and hairline. An afro and short coils are made of
 springs a few millimetres wide, in the picture and, for whoever stands close, hair by hair. Code:
 `crates/humanity-core/src/hair_recipe.rs`, `crates/humanity-animation/src/hair.rs`, `scripts/gen-hair-sheet.js`.
-**Hair and lashes hair by hair (2026-12-25; `docs/design/bodies-from-bones.md`, "Single hairs up close")**: whoever stands within about
+**Hair, lashes and brows hair by hair (2026-12-25, brows 2026-12-28; `docs/design/bodies-from-bones.md`, "Single hairs up close")**: whoever stands within about
 two metres has them drawn as thin ribbons the graphics card makes from the hair's strips; Settings > Graphics > Single hairs (Off,
-Some, Full), showcase verb `single_hairs`. Code: `crates/humanity-animation/src/strands.rs`, `lashes.rs`,
-`src/engine/single_hairs.rs`, `src/renderer/strands.rs`, `assets/shaders/strands_vs.wgsl`; data: `single` and `lashes` in `hair.ron`.
+Some, Full), showcase verb `single_hairs`. Code: `crates/humanity-animation/src/strands.rs`, `lashes.rs`, `brows.rs`,
+`src/engine/single_hairs.rs`, `src/renderer/strands.rs`, `assets/shaders/strands_vs.wgsl`; data: `single`, `lashes` and `brows` in `hair.ron`.
+**Faces that shade themselves (2026-12-28; `docs/design/bodies-from-bones.md`, "Faces toward a photograph")**: soft shade of nose, brow and hair on a face, a face's places each with
+their own colour, shine and pores, two halves that differ. Code: `crates/humanity-animation/src/skin_light.rs`, `assets/shaders/pbr/88-*.wgsl`; data: `places` in `surface_finishes.ron`, `uneven` in `faces.ron`.
 **A face that lives (2026-12-25; `docs/design/character-animation.md` section 20)**: people near you blink, look about, now and then meet your eye,
 and the corners of their mouths move; worked out on each computer, nothing over the network. Eyes have an iris of fibres with a
 dark rim, a pupil that opens in the dark, and a wet front that mirrors the room. Code: `crates/humanity-animation/src/face.rs`,

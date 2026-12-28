@@ -18,7 +18,7 @@ use std::cell::Cell;
 const WGSL: &str = include_str!(concat!(env!("HUMANITY_REPO_ROOT"), "/assets/shaders/strands_vs.wgsl"));
 /// The most runs one person has (`humanity_animation::strands::MOST_RUNS`; this module compiles in the relay build, which
 /// has no animation crate, so it is written here and held equal by `engine::animation`'s tests).
-pub const MOST_RUNS: u32 = 6208;
+pub const MOST_RUNS: u32 = 6272;
 /// The corners of one run of a hair: eight straight bits, a strip of triangles.
 const CORNERS: u32 = 18;
 /// And its triangles.
@@ -37,6 +37,7 @@ pub enum Hairs {
     #[default]
     Head,
     Lashes,
+    Brows,
 }
 
 /// A person's hair, or their lashes, in the runs.
@@ -114,7 +115,7 @@ pub(super) struct Strands {
     /// `MOST_RUNS` places for each of the pool's handles.
     runs: wgpu::Buffer,
     /// Each handle's hair and lashes.
-    held: Vec<[Held; 2]>,
+    held: Vec<[Held; 3]>,
     layout: wgpu::BindGroupLayout,
     numbers: wgpu::Buffer,
     psos: Deferred<StrandPsos>,
@@ -161,7 +162,7 @@ impl Strands {
         let buffer = |label: &str, size: u64, usage: wgpu::BufferUsages| r.device.create_buffer(&wgpu::BufferDescriptor { label: Some(label), size, usage: usage | wgpu::BufferUsages::COPY_DST, mapped_at_creation: false });
         Strands {
             runs: buffer("Single Hairs Runs", (handles.max(1) as u64) * u64::from(MOST_RUNS) * 16, wgpu::BufferUsages::STORAGE),
-            held: vec![[Held::default(); 2]; handles],
+            held: vec![[Held::default(); 3]; handles],
             numbers: buffer("Single Hairs Numbers", MOST_HEADS as u64 * STEP, wgpu::BufferUsages::UNIFORM),
             psos: Deferred::empty(),
             asked: None,
@@ -219,7 +220,7 @@ impl Strands {
 impl Renderer {
     /// Give a pooled body (`skin_own_place`) the runs of its hair and of its lashes (`Hairs`' order), each with where the
     /// primitive they lie in begins among its vertices. What has none is drawn as strips alone.
-    pub fn skin_own_hairs(&mut self, body: usize, sets: [(u32, &[[u32; 4]]); 2]) {
+    pub fn skin_own_hairs(&mut self, body: usize, sets: [(u32, &[[u32; 4]]); 3]) {
         let Some(own) = self.skinning.as_ref().and_then(|sk| sk.own.as_ref()) else { return };
         let (Some(handle), handles) = (own.handle_of(body), own.book.handles()) else { return };
         if self.skinning.as_ref().is_some_and(|sk| sk.strands.is_none()) && sets.iter().any(|s| !s.1.is_empty()) {
@@ -324,7 +325,11 @@ impl Renderer {
         }
         let Some((look, level)) = st.look.as_ref().filter(|_| st.bind.is_some() && !self.reflect.rooms.drawing) else { return Vec::new() };
         let planes = super::super::local_shadows::frustum_planes(&view_proj);
-        let kind = |hairs: Hairs| if hairs == Hairs::Lashes { &look.lashes } else { &look.hair };
+        let kind = |hairs: Hairs| match hairs {
+            Hairs::Head => &look.hair,
+            Hairs::Lashes => &look.lashes,
+            Hairs::Brows => &look.brows,
+        };
         // (place among the numbers, handle, hairs wanted)
         let heads: Vec<(usize, usize, f32)> = (st.draws.iter().enumerate())
             .filter(|(_, d)| (mirror || !d.in_mirror) && super::super::local_shadows::sphere_in(&planes, d.at, REACH_M))

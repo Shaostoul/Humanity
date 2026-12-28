@@ -657,13 +657,17 @@ impl Garment {
     /// The vertices and indices this garment adds to a person's own mesh as `build_person` makes it:
     /// its drawn vertices and triangles, and for a two-sided garment the back of every card as well
     /// (its own vertices with the normal turned round), so twice both. For grown hair, the most there may be; for
-    /// lashes, the points of those grown out of the lids too.
+    /// lashes and brows, the points of those grown out of the skin too.
     pub fn built_size(&self) -> (usize, usize) {
         if self.grown.is_some() {
             return (crate::hair::MOST.0, crate::hair::MOST.1 * 6);
         }
         let sides = if self.def.two_sided { 2 } else { 1 };
-        let grown = if self.def.kind == GarmentKind::Lashes { crate::lashes::MOST_POINTS } else { 0 };
+        let grown = match self.def.kind {
+            GarmentKind::Lashes => crate::lashes::MOST_POINTS,
+            GarmentKind::Brows => crate::brows::MOST_POINTS,
+            _ => 0,
+        };
         (self.data.drawn.len() * sides + grown, self.data.indices.len() * sides)
     }
 }
@@ -1110,7 +1114,7 @@ pub struct PersonMesh {
     pub hand_vertices: [Vec<(usize, usize)>; 2],
     /// Their lids and the corners of their mouth, which move (`face`).
     pub face: Option<crate::face::FaceRig>,
-    /// Their hair and their lashes as single hairs, for whoever stands close (`strands`).
+    /// Their hair, their lashes and their brows as single hairs, for whoever stands close (`strands`).
     pub strands: Vec<crate::strands::Strands>,
     /// The skin inside the hairline of grown hair: its primitive, and how far inside each of its points lies, metres. The scalp
     /// takes the hair's colour by it, a little more with every millimetre.
@@ -1726,7 +1730,24 @@ pub fn build_person(body: &LoadedBody, base: &BodyBase, look: &LookLibrary, huma
             let made = crate::strands::strands(&hair, &look.hair.single, k, model.primitives[k].vertices.len());
             if !made.runs.is_empty() {
                 model.primitives[k].vertices.extend(points);
-                strands.push(crate::strands::Strands { lashes: true, ..made });
+                strands.push(crate::strands::Strands { which: crate::strands::Which::Lashes, ..made });
+            }
+        }
+        // The brows too, out of the skin under their card.
+        for (k, part) in parts.iter().enumerate() {
+            let Part::Garment(g) = *part else { continue };
+            let Some(shape) = look.garments.get(g).filter(|g| g.def.kind == GarmentKind::Brows).and_then(|g| look.hair.brows.shapes.iter().find(|s| s.0 == g.def.id)) else { continue };
+            let skin: Vec<[Vec3; 3]> = skin_tris.iter().map(|t| t.map(|k| shaped[k as usize])).filter(|t| near.first().is_some_and(|n| t[0].distance_squared(n[0]) < 0.0225)).collect();
+            let card = &model.primitives[k];
+            let (hair, points, full) = crate::brows::brows(&card.vertices, &card.indices, &skin, &look.hair.brows, shape, face.head as u16, face.size);
+            let mut made = crate::strands::strands(&hair, &look.hair.single, k, card.vertices.len());
+            // (As full of hairs as the picture is there, not as a column of the head's.)
+            for (run, full) in made.runs.iter_mut().zip(full) {
+                run[3] = run[3] & !255 | (full.clamp(0.0, 1.0) * 255.0).round() as u32;
+            }
+            if !made.runs.is_empty() {
+                model.primitives[k].vertices.extend(points);
+                strands.push(crate::strands::Strands { which: crate::strands::Which::Brows, ..made });
             }
         }
     }

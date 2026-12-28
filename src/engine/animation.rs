@@ -2852,8 +2852,9 @@ pub(crate) fn draw_people(
                             match renderer.skin_own_place(b, &mesh.model) {
                                 Ok(()) => {
                                     placed = Some(b);
-                                    let hairs = [false, true].map(|lashes| {
-                                        let of = mesh.strands.iter().find(|s| s.lashes == lashes);
+                                    use humanity_animation::strands::Which;
+                                    let hairs = [Which::Head, Which::Lashes, Which::Brows].map(|which| {
+                                        let of = mesh.strands.iter().find(|s| s.which == which);
                                         of.map_or((0, &[][..]), |s| (mesh.model.primitives[..s.primitive].iter().map(|q| q.vertices.len() as u32).sum::<u32>(), &s.runs[..]))
                                     });
                                     renderer.skin_own_hairs(b, hairs);
@@ -3616,7 +3617,11 @@ pub(crate) fn draw_people(
             use crate::renderer::skinning::strands::{HairDraw, Hairs};
             let draws = strands.iter().filter_map(|s| {
                 let (seen, material) = (hair_seen(s, in_mirror)?, materials.get(s.primitive).copied()?);
-                let hairs = if s.lashes { Hairs::Lashes } else { Hairs::Head };
+                let hairs = match s.which {
+                    humanity_animation::strands::Which::Head => Hairs::Head,
+                    humanity_animation::strands::Which::Lashes => Hairs::Lashes,
+                    humanity_animation::strands::Which::Brows => Hairs::Brows,
+                };
                 Some((s.primitive, HairDraw { hairs, body: gpu_body, material, model_index, springs: s.springs, ..seen }))
             });
             // (Tight coils come over their strips, which stay whole.)

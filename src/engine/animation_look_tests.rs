@@ -1833,7 +1833,7 @@ fn lashes_stand_on_the_lids_and_go_with_them() {
         let is = |finish: &'static str| move |p: &Part| matches!(p, Part::Region(r) if b.def.regions[*r].finish == finish);
         for id in &kinds {
             let m = build(&lib, bi, &Default::default(), &garments(&lib, &[*id, "hair_wavy"]), true, true);
-            assert_eq!(m.strands.iter().map(|s| s.lashes).collect::<Vec<_>>(), [false, true], "{choice}, {id}");
+            assert_eq!(m.strands.iter().map(|s| s.which).collect::<Vec<_>>(), [humanity_animation::strands::Which::Head, humanity_animation::strands::Which::Lashes], "{choice}, {id}");
             let lashes = &m.strands[1];
             let prim = &m.model.primitives[lashes.primitive];
             assert!(matches!(m.parts[lashes.primitive], Part::Garment(g) if look.garments[g].def.id == **id));
@@ -1874,6 +1874,51 @@ fn lashes_stand_on_the_lids_and_go_with_them() {
                 }
             }
         }
+    }
+}
+
+/// BROWS GROW OUT OF THE SKIN (2026-12-28, `humanity_animation::brows`): every brow of the wardrobe, on both bodies, has all its strips,
+/// each out of the skin and lying along it, by the nose upwards and at the other end towards the temple; none is part of the
+/// card one sees from further off.
+#[test]
+fn brows_grow_out_of_the_skin() {
+    use humanity_animation::strands::Which;
+    let lib = read_library(&repo_data()).unwrap();
+    let look = lib.look.as_ref().unwrap();
+    let kinds: Vec<&str> = look.garments.iter().filter(|g| g.def.kind == GarmentKind::Brows).map(|g| g.def.id.as_str()).collect();
+    assert!(kinds.len() >= 12, "{kinds:?}");
+    for (choice, id) in ["female", "male"].iter().flat_map(|c| kinds.iter().map(move |k| (*c, *k))) {
+        let bi = body_index(&lib, choice);
+        let b = &lib.bodies[bi];
+        let m = build(&lib, bi, &Default::default(), &garments(&lib, &[id]), true, true);
+        let brows = m.strands.iter().find(|s| s.which == Which::Brows).unwrap_or_else(|| panic!("{choice}: {id} has no single hairs"));
+        let prim = &m.model.primitives[brows.primitive];
+        assert!(prim.indices.iter().all(|&i| i < brows.runs[0][0]), "{choice}, {id}: the card is drawn with the hairs' points");
+        assert_eq!(brows.runs.len() as u32, 2 * look.hair.brows.along * look.hair.brows.rows, "{choice}, {id}: strips on both sides");
+        let skin: Vec<[Vec3; 3]> = (m.parts.iter().zip(&m.model.primitives))
+            .filter(|(p, _)| matches!(p, Part::Region(r) if b.def.regions[*r].finish == "skin"))
+            .flat_map(|(_, p)| p.indices.chunks_exact(3).map(|t| [0, 1, 2].map(|k| Vec3::from(p.vertices[t[k] as usize].position))))
+            .collect();
+        let (mut worst, mut up, mut out) = (0.0_f32, 0, 0);
+        for r in &brows.runs {
+            let at = |ring: u32| [0, 1].map(|across| Vec3::from(prim.vertices[(r[0] + ring * 2 + across) as usize].position)).iter().sum::<Vec3>() * 0.5;
+            let n = Vec3::from(prim.vertices[r[0] as usize].normal);
+            let (root, tip) = (at(0), at(r[1] >> 16));
+            for p in [root, tip] {
+                let off = skin.iter().filter_map(|t| ray_hit(p + n * 0.01, -n, t[0], t[1], t[2])).map(|d| (d - 0.01).abs()).fold(f32::MAX, f32::min);
+                worst = worst.max(off);
+            }
+            let goes = tip - root;
+            assert!((0.002..0.013).contains(&goes.length()), "{choice}, {id}: a hair of {:.1} mm", goes.length() * 1000.0);
+            up += u32::from(goes.y > 0.0);
+            out += u32::from(goes.x * root.x > 0.0);
+        }
+        let all = brows.runs.len() as u32;
+        if debug() {
+            eprintln!("{choice}, {id}: at most {:.2} mm off the skin, {up} up and {out} outwards of {all}", worst * 1000.0);
+        }
+        assert!(worst < 0.0015, "{choice}, {id}: a hair stands {:.1} mm off the skin", worst * 1000.0);
+        assert!(up * 2 > all && out * 10 > all * 9, "{choice}, {id}: {up} go up and {out} outwards of {all}");
     }
 }
 

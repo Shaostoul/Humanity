@@ -375,6 +375,33 @@ outside; and the numbers are of the hair at rest, which is right as long as hair
 This is the first step of Zinke, Yuksel, Weber and Keyser, "Dual Scattering Approximation for Fast Multiple Scattering in
 Hair" (2008): light counted by how many hairs it has passed.
 
+## Faces toward a photograph (written 2026-12-28; not seen in the game yet)
+
+The operator, 2026-12-28: "We need to get people closer to photorealistic looking." What each step is, and where it lives:
+
+- **A face shades itself without steps.** A shadow picture 1.6 mm a dot drew triangles and steps on a cheek. Now each point of a head's
+  skin and of its eyes keeps the part of the world it sees past nose, brow, collar, hat and hair, as a cone (a way and an angle),
+  worked out once when the person's mesh is made (`crates/humanity-animation/src/skin_light.rs`; ambient aperture lighting, Oat and Sander
+  2007). Sun, lamps, the ship's strip of light and the sky all go through it (`assets/shaders/pbr/88-surface-finishes.wgsl`, "Light on a
+  face"); the shadow pictures still say what stands further than 0.3 m from the face. Under open sky on a planet the Sun's shade stays the
+  shadow picture's.
+- **The ship's strip of light is as long on skin as it is overhead**: six places along it, and one long shine.
+- **A face is not one colour.** Nose, ears, cheeks, chin, lips, eye sockets and forehead are a list in
+  `data/materials/surface_finishes.ron` (`places`): what was measured on light skin and on dark, as a difference from the face's mean,
+  less what the picture already holds. On dark skin cheekbones are darker, not redder. Blood, pigment and oil also lie in blotches of
+  a few millimetres, and the shine has holes where the pores are.
+- **Two halves that differ.** Every face of the wall gets seeded values for MakeHuman's asymmetry sliders (`uneven` in `faces.ron`): 0.6 mm
+  from its own mirror image, as measured on 350 adults. A row that names a slider keeps its own value.
+- **Brows are single hairs** close up, out of the skin where their picture has them (`crates/humanity-animation/src/brows.rs`; `brows` in
+  `hair.ron`: how long, how steep, and each brow's shape measured off its picture).
+- **Hair**: darker at the root than at the tip and one hair more than the next; a parting two to three millimetres wide that wanders; more and
+  shorter fine hairs at the hairline, lying every way; blond with a hue of 77 to 79 degrees (it was 72).
+
+Each by itself off: showcase verbs `skin_light`, `pores`, `own_eyes` and `single_hairs`, value `0` (`off` for the last).
+
+Next, once it has been seen: the wet line and pale lines at closed lids and mouth, brows that lift with the gaze, the head that follows a
+long look late, and light the shoulders and collar throw back on the neck.
+
 ## A wall of faces to start from (built 2026-12-25)
 
 The operator, 2026-12-24: "Could we do a present like white, black, asian, etc.? Or by nationality? I feel like if we do it

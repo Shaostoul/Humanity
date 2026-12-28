@@ -22,7 +22,7 @@ const STUB_M: f32 = 0.016;
 /// How far inside the hairline the coat of a trimmed style ends, millimetres.
 const COAT_ENDS_MM: f32 = 5.0;
 /// Short strips along the hairline, so that it does not start all at once.
-const FINE: u32 = 110;
+const FINE: u32 = 170;
 /// How many more stand where a parting meets the forehead. (Taken out of those, they left gaps at the nape, 2026-12-26.)
 const NOTCH: u32 = 24;
 /// The share of the strips that start on the parting itself.
@@ -248,7 +248,7 @@ fn roots(r: &HairRecipe, style: &HairStyle, who: &Wearer, part: Option<f32>, up:
         // (The parting's own are tried on its triangles, one side and the other in turn: tried on the whole scalp, of which it
         // is a sixtieth, some never found a place, and one side could have half as many again as the other.)
         let from = if parted || notch { &parting } else { &tris };
-        let tries = if parted { 60 } else if kind == Kind::Fine { 70 } else { 8 };
+        let tries = if parted { 200 } else if kind == Kind::Fine { 70 } else { 8 };
         for _ in 0..tries {
             let Some(&(area, _)) = from.last() else { break };
             let want = dice.next() * area;
@@ -265,7 +265,13 @@ fn roots(r: &HairRecipe, style: &HairStyle, who: &Wearer, part: Option<f32>, up:
                 Kind::Fine => (-0.002..=0.012).contains(&deep),
                 Kind::Coat => deep >= 0.016,
             };
-            let there = !parted || part.is_some_and(|x| (p.x - x).abs() <= 0.004 && (p.x > x) == (i % 2 == 0) && p.z >= 0.03 && p.y >= over);
+            // (Up to a millimetre and a half from a line that wanders, as a comb leaves it: from up to four, a bare strip
+            // six millimetres wide with straight edges stood over the forehead, seen 2026-12-28.)
+            let there = !parted
+                || part.is_some_and(|x| {
+                    let line = x + 0.0008 * ((p.z * 210.0).sin() + (p.z * 97.0 + 1.0).sin());
+                    (p.x - line).abs() <= 0.0015 && (p.x > line) == (i % 2 == 0) && p.z >= 0.03 && p.y >= over
+                });
             let there = there && (!notch || part.is_some_and(|x| (p.x - x).abs() <= 0.007 && p.z >= 0.03));
             if !fits || !there {
                 continue;
@@ -409,7 +415,7 @@ pub fn grow(r: &HairRecipe, style: &HairStyle, v: &HairValues, who: &Wearer) -> 
         }
         length = match root.kind {
             Kind::Coat => length.min(0.045 + 0.01 * dice.next()),
-            Kind::Fine => length.min(0.012 + 0.03 * dice.next()),
+            Kind::Fine => length.min(0.008 + 0.03 * dice.next() * dice.next().max(0.3)),
             Kind::Hair => length * (0.55 + 0.45 * smooth(root.deep / 0.02)),
         };
 
@@ -429,7 +435,8 @@ pub fn grow(r: &HairRecipe, style: &HairStyle, v: &HairValues, who: &Wearer) -> 
         let lift = if coat { 0.0 } else { (stand + (1.0 - stand) * k.lift) * (1.0 - flat) * (1.0 - 0.8 * near) };
         let rank = y.max(0.0).powf(1.2);
         let over = if coat { 0.0015 } else { 0.003 + k.rise * 0.001 * full * (1.0 - flat) * (0.35 + 0.65 * rank) * (0.6 + 0.4 * dice.next()) };
-        let stray = if coat { 0.0 } else { frizz };
+        // (The fine hairs of the hairline lie every way: nobody combs them.)
+        let stray = if coat { 0.0 } else if root.kind == Kind::Fine { frizz + 0.06 } else { frizz };
         let mut d = (n * lift + comb * (1.0 - lift) + dice.way() * if coat { 0.1 } else { frizz }).normalize_or_zero();
 
         // The line, in short steps over the head and long ones below it.

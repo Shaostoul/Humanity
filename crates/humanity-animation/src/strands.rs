@@ -20,16 +20,24 @@ pub const PART: u32 = 128;
 const RUN_BITS: f32 = 8.0;
 const TURN_BITS: f32 = 6.0;
 /// The most runs a head of hair may have: room for the most pieces there can be (`hair::MOST`) and each strip's last,
-/// shorter run. And a person: their lashes (`lashes`) too, one run a strip.
+/// shorter run. And a person: their lashes (`lashes`) and brows (`brows`) too, one run a strip.
 pub const MOST_HAIR_RUNS: usize = 6144;
-pub const MOST_RUNS: usize = MOST_HAIR_RUNS + humanity_core::hair_recipe::Lashes::MOST_STRIPS as usize;
+pub const MOST_RUNS: usize = MOST_HAIR_RUNS + (humanity_core::hair_recipe::Lashes::MOST_STRIPS + humanity_core::hair_recipe::Brows::MOST_STRIPS) as usize;
 const BLUNT: u32 = 1 << 8;
 const SPRINGS_AT: u32 = 12;
 
-/// A person's hair, or their lashes, as the graphics card draws them hair by hair.
+/// Which of a person's hairs.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum Which {
+    Head,
+    Lashes,
+    Brows,
+}
+
+/// A person's hair, their lashes or their brows, as the graphics card draws them hair by hair.
 #[derive(Debug, Clone, PartialEq)]
 pub struct Strands {
-    pub lashes: bool,
+    pub which: Which,
     /// The primitive of their mesh that holds the strips, and is what one sees from further off: it goes as the hairs come.
     pub primitive: usize,
     /// It has tight coils: the hairs come over its strips, which stay and fill what lies further in.
@@ -84,7 +92,7 @@ pub fn strands(hair: &Hair, look: &Single, primitive: usize, from: usize) -> Str
         }
     }
     runs.truncate(MOST_HAIR_RUNS);
-    Strands { lashes: false, primitive, springs, runs, wide_m }
+    Strands { which: Which::Head, primitive, springs, runs, wide_m }
 }
 
 #[cfg(test)]

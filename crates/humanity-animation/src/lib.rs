@@ -60,6 +60,7 @@ pub mod hair;
 pub mod hair_light;
 pub mod hair_moves;
 pub mod layers;
+pub mod brows;
 pub mod lashes;
 pub mod library;
 pub mod look;
