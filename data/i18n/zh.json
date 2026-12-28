@@ -13652,6 +13652,9 @@
     "body_female_hint": "以女性身体为起点。你的滑块设置保持不变。",
     "body_male": "男性",
     "body_male_hint": "以男性身体为起点。你的滑块设置保持不变。",
+    "set_hint": "穿上这套服装的所有部件；如果这套服装不搭配上衣和裤子，就把它们脱下。你穿戴或手持的真实物品会保留。",
+    "set_sealed_suit": "密封太空服",
+    "sets": "整套服装",
     "shape": "体形",
     "shape_note": "这些滑块混合 [[MakeHuman|makehuman]] 为它的身体制作的各种体形。身高保持你在上面的设定，你遇到的每个人看到的都是你选择的体形。",
     "shape_group_build": "体格",
@@ -24386,6 +24389,8 @@
     },
     "withheld": "不能给这株作物施 {{what}}：它不到 {{days}} 天就要成熟，而施用 {{what}} 与收获之间至少要隔这么多天（世界卫生组织建议最后一次施尿与收获之间相隔一个月）。可以用堆肥。"
   },
+  "garment_suit_boots": "太空服靴子",
+  "garment_suit_gloves": "太空服手套",
   "garment_suit_helmet": "太空服头盔",
   "garment_textures": {
     "title": "衣物纹理",
@@ -41663,6 +41668,9 @@
       "body_female_hint": "c8a0f4",
       "body_male": "7d36b8",
       "body_male_hint": "51d3f0",
+      "set_hint": "429670",
+      "set_sealed_suit": "107ba9",
+      "sets": "7a5457",
       "shape": "d4de7e",
       "shape_note": "e09245",
       "shape_group_build": "9675d6",
@@ -52397,6 +52405,8 @@
       },
       "withheld": "0fdf11"
     },
+    "garment_suit_boots": "988edb",
+    "garment_suit_gloves": "63b586",
     "garment_suit_helmet": "f4c92f",
     "garment_textures": {
       "title": "66dfe8",

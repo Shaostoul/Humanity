@@ -333,7 +333,7 @@ fn the_own_mesh_pool_is_planned_for_the_largest_dressed_person() {
     let lib = read_library(&repo_data()).unwrap();
     let look = lib.look.as_ref().expect("the look reads");
     let (pv, pi) = lib.largest_own_mesh().expect("a plan with the look");
-    let kinds = [GarmentKind::Clothes, GarmentKind::Shoes, GarmentKind::Hat, GarmentKind::Hair, GarmentKind::Brows, GarmentKind::Lashes, GarmentKind::Suit];
+    let kinds = [GarmentKind::Clothes, GarmentKind::Shoes, GarmentKind::Gloves, GarmentKind::Hat, GarmentKind::Hair, GarmentKind::Brows, GarmentKind::Lashes, GarmentKind::Suit];
     let largest_by = |pick: fn((usize, usize)) -> usize| -> Vec<usize> {
         kinds.iter().filter_map(|k| look.garments.iter().enumerate().filter(|(_, g)| g.def.kind == *k && !g.closes_the_head()).max_by_key(|(_, g)| pick(g.built_size())).map(|(i, _)| i)).collect()
     };
@@ -775,7 +775,7 @@ fn poke_through(lib: &CharacterLibrary, b: &LoadedBody, m: &PersonMesh, clip_id:
     for (gp, part) in m.parts.iter().enumerate() {
         let (Part::Garment(g) | Part::Legs(g)) = *part else { continue };
         let gar = &look.garments[g];
-        if !matches!(gar.def.kind, GarmentKind::Clothes | GarmentKind::Shoes | GarmentKind::Suit) {
+        if !matches!(gar.def.kind, GarmentKind::Clothes | GarmentKind::Shoes | GarmentKind::Gloves | GarmentKind::Suit) {
             continue;
         }
         let covered: Vec<u8> = gar.def.covers.iter().filter_map(|c| look.shared.region(c)).collect();
@@ -1873,6 +1873,50 @@ fn lashes_stand_on_the_lids_and_go_with_them() {
                     assert!(worst < 0.0015, "{choice}, {id}, {what}, side {side}: a lash stands {:.1} mm off the skin", worst * 1000.0);
                 }
             }
+        }
+    }
+}
+
+/// THE SEALED SUIT IS SEALED (2026-12-28, scripts/gen-gloves-boots.js): with its gloves and boots on, no skin of a hand, a forearm, a
+/// foot or a shin is drawn, and nothing pokes out of them, near and in the shared body; each finger's plates move with it.
+#[test]
+fn no_hand_or_foot_shows_in_the_sealed_suit() {
+    let lib = read_library(&repo_data()).unwrap();
+    let look = lib.look.as_ref().unwrap();
+    let (gloves, boots) = (look.garment("suit_gloves").expect("gloves"), look.garment("suit_boots").expect("boots"));
+    let limbs: Vec<u8> = ["hands", "forearms", "feet", "shins"].iter().filter_map(|r| look.shared.region(r)).collect();
+    assert_eq!(limbs.len(), 4);
+    for choice in ["female", "male"] {
+        let b = &lib.bodies[body_index(&lib, choice)];
+        let base = b.base.as_ref().unwrap();
+        let mut first = Vec::new();
+        let mut at = 0usize;
+        for (pi, p) in b.model.primitives.iter().enumerate() {
+            first.push((b.primitive_regions[pi], at));
+            at += p.vertices.len();
+        }
+        let bare = |follows: &dyn Fn(usize) -> Option<u32>, indices: &[u32]| indices.iter().filter(|&&i| follows(i as usize).is_some_and(|v| limbs.contains(&look.shared.regions[v as usize]))).count();
+        for all in [0.0f32, -1.0, 1.0] {
+            let detail = look.details_def.sliders.iter().filter(|s| s.for_body(choice)).map(|s| (s.id.clone(), all)).collect();
+            let m = build(&lib, body_index(&lib, choice), &detail, &garments(&lib, &[look.suit.0.id.as_str(), "suit_helmet", "suit_gloves", "suit_boots"]), true, true);
+            for (part, p) in m.parts.iter().zip(&m.model.primitives) {
+                let Part::Region(r) = *part else { continue };
+                let g0 = first.iter().find(|(rr, _)| *rr == r).expect("a region of the body").1;
+                let n = bare(&|i| base.sole(g0 + i), &p.indices);
+                assert_eq!(n, 0, "{choice} at {all}: skin of a limb is drawn in {part:?}");
+            }
+            for g in [gloves, boots] {
+                let drawn: usize = m.parts.iter().zip(&m.model.primitives).filter(|(p, _)| matches!(p, Part::Garment(x) if *x == g)).map(|(_, p)| p.indices.len()).sum();
+                assert_eq!(drawn, look.garments[g].data.indices.len(), "{choice} at {all}: {} is drawn whole", look.garments[g].def.id);
+            }
+        }
+        // The body everybody shares, from further off.
+        let far = humanity_animation::wardrobe::outfit(b, base, look, &lib.humanoid, &[gloves, boots]);
+        for ((pi, p), shows) in b.model.primitives.iter().enumerate().zip(&far.body) {
+            let kept = shows.as_ref().unwrap_or(&p.indices);
+            let hands: Vec<u8> = ["hands", "feet"].iter().filter_map(|r| look.shared.region(r)).collect();
+            let n = kept.iter().filter(|&&i| base.sole(first[pi].1 + i as usize).is_some_and(|v| hands.contains(&look.shared.regions[v as usize]))).count();
+            assert_eq!(n, 0, "{choice}, the shared body: skin in a glove or a boot");
         }
     }
 }

@@ -108,6 +108,8 @@ impl DetailSliderDef {
 pub enum GarmentKind {
     Clothes,
     Shoes,
+    /// On the hands (2026-12-28): it goes under a sleeve as a shoe goes under a trouser leg.
+    Gloves,
     Hat,
     Hair,
     Brows,
@@ -172,11 +174,14 @@ struct GarmentsFile {
 /// Read `data/characters/garments.ron`'s rows alone, without the meshes (2026-11-10: Settings >
 /// Graphics > Garment textures plans its levels from the garments' sizes before the world, and the
 /// whole library, are loaded).
-/// The garments of `data/characters/garments.ron`, those of `helmets.ron` (of our own making, scripts/gen-helmet.js) and, behind
+/// The garments of `data/characters/garments.ron`, those of `helmets.ron` and `gloves_boots.ron` (of our own making,
+/// scripts/gen-helmet.js and gen-gloves-boots.js) and, behind
 /// them, the second cuts of `cuts.ron`, in the library's order. `text`: a file of data/characters, read.
 pub fn read_garment_defs(text: &dyn Fn(&str) -> Result<String, String>, cuts: &crate::cuts::Cuts) -> Result<Vec<GarmentDef>, String> {
     let mut all = crate::parse_ron::<GarmentsFile>(&text("garments.ron")?, "data/characters/garments.ron")?.garments;
-    all.extend(crate::parse_ron::<GarmentsFile>(&text("helmets.ron")?, "data/characters/helmets.ron")?.garments);
+    for own in ["helmets.ron", "gloves_boots.ron"] {
+        all.extend(crate::parse_ron::<GarmentsFile>(&text(own)?, &format!("data/characters/{own}"))?.garments);
+    }
     for c in &cuts.as_made {
         let of = all.iter().find(|d| d.id == c.of).ok_or_else(|| format!("data/characters/cuts.ron: {} is a cut of {}, which is not a garment", c.id, c.of))?;
         // (It is drawn with the first cut's picture, `LookLibrary::picture_of`: none of its own is ever read, at any size.)
@@ -627,6 +632,16 @@ impl Garment {
     /// Does it leave nothing of the head to see: a closed helmet?
     pub fn closes_the_head(&self) -> bool {
         self.def.kind == GarmentKind::Hat && ["head", "scalp"].iter().all(|r| self.def.covers.iter().any(|c| c == r))
+    }
+
+    /// Is it a hard part of the sealed suit: a helmet, gloves or boots of its own, closed all round?
+    pub fn seals(&self) -> bool {
+        self.def.kind != GarmentKind::Suit && self.def.tags.iter().any(|t| t == "suit")
+    }
+
+    /// Is it worn at the end of a limb, under what is worn over the limb: a shoe or a glove?
+    pub fn ends_a_limb(&self) -> bool {
+        matches!(self.def.kind, GarmentKind::Shoes | GarmentKind::Gloves)
     }
 
     /// Its triangles over the bound vertices.
@@ -1259,7 +1274,7 @@ pub fn build_person(body: &LoadedBody, base: &BodyBase, look: &LookLibrary, huma
         for &g in inputs.garments.iter().filter(|&&g| !is_suit(g)) {
             if let Some(gar) = look.garments.get(g) {
                 gar.hide_listed(&look.shared.regions, &mut hidden);
-                if gar.def.kind == GarmentKind::Shoes {
+                if gar.ends_a_limb() {
                     gar.hide_listed(&look.shared.regions, &mut in_shoe);
                 }
             }
@@ -1346,13 +1361,13 @@ pub fn build_person(body: &LoadedBody, base: &BodyBase, look: &LookLibrary, huma
             let cloth = Cloth::new(gar, pts, first_piece);
             let at: Vec<Vec3> = pts.iter().map(|&p| Vec3::from(p)).collect();
             let out = outward(&at, &gar.cloth());
-            // (A closed helmet has none one can look into: the edges of its pieces lie inside it, and the neck was drawn there.)
-            if !gar.closes_the_head() {
+            // (A hard part of the sealed suit has none one can look into: the edges of its pieces lie inside it, and the neck was drawn there.)
+            if !gar.seals() {
                 edges.extend(gar.hems.iter().map(|&h| (at[h as usize], out[h as usize].normalize_or_zero(), first_piece + gar.pieces[h as usize])));
             }
             first_piece += pts.len() as u32;
             gar.hide_under(&cloth, &look.shared.regions, &shaped, &skin_n, &mut hidden);
-            if gar.def.kind == GarmentKind::Shoes { shoes.push(cloth) } else { cloths.push(cloth) }
+            if gar.ends_a_limb() { shoes.push(cloth) } else { cloths.push(cloth) }
         }
         clothes = cloths.len();
         cloths.append(&mut shoes);
@@ -1421,7 +1436,7 @@ pub fn build_person(body: &LoadedBody, base: &BodyBase, look: &LookLibrary, huma
         }
         lay_under(&mut skin_at, &skin_tris, &skin_n, &near, &cloths);
         for (gi, &g) in inputs.garments.iter().enumerate() {
-            let Some(shoe) = look.garments.get(g).filter(|x| x.def.kind == GarmentKind::Shoes) else { continue };
+            let Some(shoe) = look.garments.get(g).filter(|x| x.ends_a_limb()) else { continue };
             let mut points: Vec<Vec3> = placed[gi].iter().map(|&p| Vec3::from(p)).collect();
             let tris = shoe.cloth();
             let out = outward(&points, &tris);

@@ -13743,6 +13743,9 @@ window.HOS_I18N_EN = {
     "body_female_hint": "Start from the female body. Your sliders keep their settings.",
     "body_male": "Male",
     "body_male_hint": "Start from the male body. Your sliders keep their settings.",
+    "set_hint": "Puts on everything that belongs to this set, and takes off your top and trousers where the set is worn without them. Real things you wear or hold stay on.",
+    "set_sealed_suit": "Sealed suit",
+    "sets": "Whole sets",
     "shape": "Body shape",
     "shape_note": "These sliders blend the body shapes [[MakeHuman|makehuman]] made for its bodies. Your height stays as you set it above, and everyone you meet sees the shape you choose.",
     "shape_group_build": "Build",
@@ -24625,6 +24628,8 @@ window.HOS_I18N_EN = {
     },
     "withheld": "No {{what}} on this crop: it ripens in under {{days}} days, and {{what}} must go on at least that long before a harvest (the WHO advises a month between the last urine and the harvest). Compost is fine."
   },
+  "garment_suit_boots": "Suit boots",
+  "garment_suit_gloves": "Suit gloves",
   "garment_suit_helmet": "Suit helmet",
   "garment_textures": {
     "title": "Garment textures",

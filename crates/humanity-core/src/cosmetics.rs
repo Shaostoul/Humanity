@@ -89,6 +89,48 @@ pub fn change_looks(outfit: &mut crate::ecs::components::Outfit, other: &crate::
     }
 }
 
+/// Looks that belong together, put on with one press: a row of `data/cosmetics/sets.csv`.
+#[derive(Debug, Clone, PartialEq)]
+pub struct LookSet {
+    /// Its name is the words `characters.set_<id>`.
+    pub id: String,
+    /// The look in each slot it is about; an empty one leaves that slot bare.
+    pub looks: Vec<(String, String)>,
+}
+
+/// The sets of `data/cosmetics/sets.csv`; none when the file is missing.
+pub fn load_sets(data_dir: &Path) -> Vec<LookSet> {
+    let Ok(text) = std::fs::read_to_string(data_dir.join("cosmetics").join("sets.csv")) else { return Vec::new() };
+    let rows = csv::ReaderBuilder::new().flexible(true).from_reader(text.as_bytes()).records().flatten().collect::<Vec<_>>();
+    rows.iter()
+        .filter_map(|r| {
+            let looks = r.get(1)?.split(';').filter_map(|s| s.split_once('=')).map(|(slot, id)| (slot.trim().to_string(), id.trim().to_string())).collect();
+            Some(LookSet { id: r.get(0)?.trim().to_string(), looks })
+        })
+        .collect()
+}
+
+impl LookSet {
+    /// Is all of it worn, and nothing where it says nothing is?
+    pub fn is_on(&self, outfit: &crate::ecs::components::Outfit) -> bool {
+        self.looks.iter().all(|(slot, id)| outfit.equipped.get(slot).map_or("", String::as_str) == id)
+    }
+
+    /// Put it on. A thing that is worn, no look, stays where it is.
+    pub fn put_on(&self, outfit: &mut crate::ecs::components::Outfit) {
+        for (slot, id) in &self.looks {
+            if outfit.equipped.get(slot).is_some_and(|worn| !is_look(worn)) {
+                continue;
+            }
+            if id.is_empty() {
+                outfit.take_off(slot);
+            } else {
+                outfit.put_on(slot, id.clone(), 0, 0);
+            }
+        }
+    }
+}
+
 /// Resolved per-slot tint colors for the avatar, from an equipped outfit. `None` = use the
 /// default body color for that slot.
 #[derive(Debug, Clone, Default)]
@@ -123,6 +165,30 @@ pub fn resolve_outfit_colors(
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    /// EVERY SET IS WHOLE (2026-12-28): each look in it is in the catalog, in that slot, and its name is written; put on, it is on, and a
+    /// thing that is worn stays: a hammer in the hand, a real helmet on the head.
+    #[test]
+    fn a_set_goes_on_with_one_press_and_leaves_things_alone() {
+        let data = std::path::Path::new(env!("HUMANITY_REPO_ROOT")).join("data");
+        let (all, sets) = (load_cosmetics(&data), load_sets(&data));
+        let words = std::fs::read_to_string(data.join("i18n/en.json")).expect("the words");
+        let sealed = sets.iter().find(|s| s.id == "sealed_suit").expect("the sealed suit");
+        for s in &sets {
+            assert!(words.contains(&format!("\"set_{}\"", s.id)), "{} has no name", s.id);
+            for (slot, id) in s.looks.iter().filter(|(_, id)| !id.is_empty()) {
+                assert!(all.iter().any(|c| c.id == *id && c.slot == *slot), "{}: {id} is no look for {slot}", s.id);
+            }
+        }
+        let mut worn = outfit(&[("grip_r", "hammer_0"), ("chest", "red_tee"), ("feet", "sneakers")]);
+        assert!(!sealed.is_on(&worn));
+        sealed.put_on(&mut worn);
+        assert!(sealed.is_on(&worn), "{:?}", worn.equipped);
+        assert_eq!(worn.equipped.get("grip_r").map(String::as_str), Some("hammer_0"));
+        let mut thing = outfit(&[("head", "helmet_hard_0")]);
+        sealed.put_on(&mut thing);
+        assert_eq!(thing.equipped.get("head").map(String::as_str), Some("helmet_hard_0"));
+    }
 
     /// A LOOK GOES ALONG AND A THING STAYS: what one wears or holds is not taken by the look of another world, and none of the
     /// things of that world come with it.

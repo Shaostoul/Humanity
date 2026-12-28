@@ -12,27 +12,21 @@
 //   node scripts/gen-helmet.js --check    fail when a file differs from what this makes
 'use strict';
 
-const fs = require('fs');
-const path = require('path');
-const crypto = require('crypto');
 const body = require('./gen-makehuman-body.js');
 const texture = require('./lib/garment-texture.js');
 const suit = require('./lib/suit-shape.js');
 const H = require('./lib/helmet-shape.js');
+const G = require('./lib/shell-garment.js');
+const { blend, noise, PAINT, mix, near, tone, main } = G;
 const { sub, add, mul, dot, len, norm, cross } = suit;
 
-const ROOT = path.join(__dirname, '..');
 const ID = 'suit_helmet';
 const DIR = 'assets/models/characters/helmet';
 const RON = 'data/characters/helmets.ron';
 const NOTE = `${DIR}/SOURCE.md`;
 const SIZE = 1024;
-// MakeHuman's own three pairs of base vertices that its hats are scaled by (x, y, z).
-const SCALE = [[5399, 11998], [791, 881], [962, 5320]];
 /** The base vertices the shell hangs on: over both ears, the crown. */
 const HEAD = [5399, 11998, 881];
-const at = (rel) => path.join(ROOT, rel);
-const sha256 = (b) => crypto.createHash('sha256').update(b).digest('hex');
 
 // ── Where each piece lies in the picture (v from, v to) ─────────────
 const STRIP = { shell: [0, 0.70], ring: [0.745, 0.79], joint: [0.805, 0.86], cowl: [0.875, 0.94], hub: [0.955, 0.995] };
@@ -41,9 +35,6 @@ const VISOR_AT = [0.5, 0.7225];
 const NEAR = 0.03, NEAR_V = 0.16;
 const shellV = (off, whole) => (off <= NEAR ? (off / NEAR) * NEAR_V : NEAR_V + ((off - NEAR) / (whole - NEAR)) * (STRIP.shell[1] - NEAR_V));
 
-/** A point's shares of base vertices, all together one. */
-const blend = (parts) => { const m = new Map(); for (const [shares, k] of parts) for (const [v, x] of shares) m.set(v, (m.get(v) || 0) + x * k); return [...m]; };
-
 function make() {
   const src = suit.source(), { X, shared } = src;
   const neck = src.hems.find((h) => h.id === 'neck').at;
@@ -51,41 +42,28 @@ function make() {
   const third = (l) => l.map((v) => [v, 1 / l.length]);
   const onHead = third(HEAD), onNeck = third([nearest([0, 1.355, 0.085]), nearest([0.1, 1.378, 0.025]), nearest([-0.1, 1.378, 0.025])]);
   const headJoint = shared.jointIndex.get('head');
-  const points = [], drawn = [], faces = [];
-  const point = (p, shares, stiff) => { points.push({ p, shares, stiff, d: sub(p, shares.reduce((s, [v, x]) => add(s, mul(X[v], x)), [0, 0, 0])) }); return points.length - 1; };
-  const draw = (b, uv) => { drawn.push([b, uv]); return drawn.length - 1; };
-  /** Rows of points, each a closed ring of the same number, sewn into bands; `uv(row, k)` with k up to and with the number. */
-  const sew = (rows, uv, part, turned) => {
-    const n = rows[0].length;
-    const d = rows.map((row, r) => Array.from({ length: n + 1 }, (_, k) => draw(row[k % n], uv(r, k, n))));
-    for (let r = 1; r < rows.length; r++) for (let k = 0; k < n; k++) {
-      const q = [d[r - 1][k], d[r - 1][k + 1], d[r][k + 1], d[r][k]];
-      if (turned) q.reverse();
-      faces.push({ part, t: [q[0], q[1], q[2]] }, { part, t: [q[0], q[2], q[3]] });
-    }
-    return d;
-  };
+  const { points, drawn, faces, point, draw, sew } = G.sewing(X), stiff = body.unorm16([[headJoint, 1]]), ringStiff = G.jointsOf(shared, onNeck);
   const strip = (name, v) => STRIP[name][0] + (STRIP[name][1] - STRIP[name][0]) * v;
 
   // The shell, the visor in it: round the edge of the visor, from its middle to the back of the head.
   const { lines, middle, back } = H.shell();
-  const rows = lines[0].map((_, r) => lines.map((l) => ({ ...l[r], b: point(l[r].p, onHead, headJoint) })));
+  const rows = lines[0].map((_, r) => lines.map((l) => ({ ...l[r], b: point(l[r].p, onHead, stiff) })));
   const seal = rows.findIndex((r) => r[0].off >= -0.0006);
   const visor = sew(rows.slice(0, seal + 1).map((r) => r.map((x) => x.b)), () => VISOR_AT, 'visor', true);
-  const m = draw(point(middle, onHead, headJoint), VISOR_AT);
+  const m = draw(point(middle, onHead, stiff), VISOR_AT);
   for (let k = 0; k < H.ROUND; k++) faces.push({ part: 'visor', t: [m, visor[0][k], visor[0][k + 1]] });
   const outer = rows.slice(seal);
   const whole = sew(outer.map((r) => r.map((x) => x.b)), (r, k, n) => [k / n, shellV(Math.max(outer[r][k % n].off, 0), outer[r][k % n].whole)], 'shell', true);
-  const end = point(back, onHead, headJoint);
+  const end = point(back, onHead, stiff);
   for (let k = 0; k < H.ROUND; k++) faces.push({ part: 'shell', t: [whole.at(-1)[k + 1], whole.at(-1)[k], draw(end, [(k + 0.5) / H.ROUND, STRIP.shell[1]])] });
   // The hinges.
   for (const side of [1, -1]) {
-    const h = H.hub(side), middleOf = point(h.at(-1)[0].p, onHead, headJoint);
-    const d = sew(h.slice(0, -1).map((r) => r.map((x) => point(x.p, onHead, headJoint))), (r, k, n) => [k / n, strip('hub', r / (h.length - 1))], 'hub');
+    const h = H.hub(side), middleOf = point(h.at(-1)[0].p, onHead, stiff);
+    const d = sew(h.slice(0, -1).map((r) => r.map((x) => point(x.p, onHead, stiff))), (r, k, n) => [k / n, strip('hub', r / (h.length - 1))], 'hub');
     for (let k = 0; k < h[0].length; k++) faces.push({ part: 'hub', t: [d.at(-1)[k], d.at(-1)[k + 1], draw(middleOf, [(k + 0.5) / h[0].length, STRIP.hub[1]])] });
   }
   // The ring, and the joint from it up into the shell.
-  sew(H.RING_OUTLINE.map((o) => H.ringRow(o).map((x) => point(x.p, onNeck, 'ring'))), (r, k, n) => [k / n, strip('ring', r / (H.RING_OUTLINE.length - 1))], 'ring');
+  sew(H.RING_OUTLINE.map((o) => H.ringRow(o).map((x) => point(x.p, onNeck, ringStiff))), (r, k, n) => [k / n, strip('ring', r / (H.RING_OUTLINE.length - 1))], 'ring');
   sew(H.JOINT_OUTLINE.map((o) => H.ringRow(o).map((x) => { const t = H.smooth((o[1] - 0.009) / 0.03); return point(x.p, blend([[onNeck, 1 - t], [onHead, t]])); })), (r, k, n) => [k / n, strip('joint', r / (H.JOINT_OUTLINE.length - 1))], 'joint');
   // The cowl: what of the body lies at a distance from the neck's foot, straight out from it, then up to the ring.
   const tris = src.faces.map((f) => f.map((c) => c[0])).filter((f) => f.every((v) => ['neck', 'torso'].includes(src.region(v)))).flatMap((f) => f.slice(2).map((_, i) => [f[0], f[i + 1], f[i + 2]]));
@@ -114,25 +92,10 @@ function make() {
 
   // (The eyeballs belong to no cover region.)
   const hidden = X.map((p, i) => i).filter((i) => { const r = src.region(i); return r === undefined ? len(sub(X[i], H.MIDDLE)) < 0.16 : r === 'head' || r === 'scalp' || (r === 'neck' && len(sub(X[i], neck)) < 0.092 + Math.max(0, X[i][1] - neck[1])); });
-  return { src, points, drawn, faces, hidden, ringShares: onNeck, headJoint };
+  return { src, points, drawn, faces, hidden };
 }
 
 // ── The picture ─────────────────────────────────────────────────────
-const noise = (() => { const h = (x, y) => { const s = Math.sin(x * 127.1 + y * 311.7) * 43758.5453; return s - Math.floor(s); }; return (x, y) => { const [i, j] = [Math.floor(x), Math.floor(y)], [a, b] = [x - i, y - j].map(H.smooth); return (h(i, j) * (1 - a) + h(i + 1, j) * a) * (1 - b) + (h(i, j + 1) * (1 - a) + h(i + 1, j + 1) * a) * b; }; })();
-const PAINT = {
-  shell: { c: [0.78, 0.79, 0.80], coat: 1, rough: 0.10, back: 0.04 },
-  dark: { c: [0.030, 0.032, 0.036], coat: 1, rough: 0.28, back: 0.04 },
-  line: { c: [0.83, 0.27, 0.025], coat: 1, rough: 0.14, back: 0.04 },
-  gap: { c: [0.012, 0.012, 0.013], coat: 0.4, rough: 0.6, back: 0.03 },
-  metal: { c: [0.10, 0.10, 0.105], coat: 1, rough: 0.24, back: 0.52 },
-  cloth: { c: [0.040, 0.042, 0.047], coat: 0.15, rough: 0.7, back: 0.04 },
-  visor: { c: [0.0025, 0.0025, 0.003], coat: 1, rough: 0.03, back: 0.38 },
-};
-const mix = (a, b, k) => ({ c: a.c.map((x, i) => x + (b.c[i] - x) * k), coat: a.coat + (b.coat - a.coat) * k, rough: a.rough + (b.rough - a.rough) * k, back: a.back + (b.back - a.back) * k });
-/** 1 within `half` of `x`, softened over `soft`. */
-const near = (x, half, soft) => 1 - H.smooth((Math.abs(x) - half) / soft);
-const tone = (m, k) => ({ ...m, c: m.c.map((x) => Math.max(x * k, 0)) });
-
 /** What the picture shows at a place of it; `whole` is how far the shell runs from the visor's edge to the back there. */
 function paint(u, v, whole) {
   const spread = noise(u * 9, v * 9) * 0.5 + noise(u * 37, v * 37) * 0.3 + noise(u * 150, v * 150) * 0.2 - 0.5;
@@ -179,71 +142,18 @@ function paint(u, v, whole) {
   return PAINT.visor;
 }
 
-function picture(faces, drawn) {
-  const { lines } = H.shell(), longs = lines.map((l) => l[0].whole);
-  const whole = (u) => { const x = (((u % 1) + 1) % 1) * longs.length, k = Math.floor(x) % longs.length; return longs[k] + (longs[(k + 1) % longs.length] - longs[k]) * (x - Math.floor(x)); };
-  const colour = new Uint8Array(SIZE * SIZE * 4), coat = new Uint8Array(SIZE * SIZE * 4), byte = (x) => texture.toSrgb(H.clamp(x));
-  for (let y = 0; y < SIZE; y++) for (let x = 0; x < SIZE; x++) {
-    const m = paint((x + 0.5) / SIZE, (y + 0.5) / SIZE, whole), i = (y * SIZE + x) * 4;
-    colour.set([...m.c.map(byte), 255], i);
-    coat.set([byte(1 - m.coat), byte(m.rough), byte(m.back), 255], i);
-  }
-  return { colour, coat };
-}
-
-/** The picture's mean colour over what is drawn of it, by area: what somebody wears until the picture is there. */
-function meanColour({ points, drawn, faces }, colour) {
-  const sum = [0, 0, 0]; let all = 0;
-  for (const { t } of faces) {
-    const [a, b, c] = t.map((k) => points[drawn[k][0]].p), area = len(cross(sub(b, a), sub(c, a)));
-    const uv = [0, 1].map((k) => t.reduce((s, d) => s + drawn[d][1][k] / 3, 0));
-    const i = (Math.min(Math.floor(uv[1] * SIZE), SIZE - 1) * SIZE + Math.min(Math.floor(uv[0] * SIZE), SIZE - 1)) * 4;
-    for (let k = 0; k < 3; k++) sum[k] += area * texture.TO_LINEAR[colour[i + k]];
-    all += area;
-  }
-  return sum.map((x) => x / all);
+/** How far the shell runs from the visor's edge to the back, round the visor. */
+function lengths() {
+  const longs = H.shell().lines.map((l) => l[0].whole);
+  return (u) => { const x = (((u % 1) + 1) % 1) * longs.length, k = Math.floor(x) % longs.length; return longs[k] + (longs[(k + 1) % longs.length] - longs[k]) * (x - Math.floor(x)); };
 }
 
 // ── The files ───────────────────────────────────────────────────────
-function bin({ src: { X, shared }, points, drawn, faces, hidden, ringShares, headJoint }) {
-  const jointsOf = (shares) => {
-    const m = new Map();
-    for (const [v, w] of shares) for (const [j, x] of shared.perVertex.get(v)) m.set(j, (m.get(j) || 0) + x * w);
-    return body.unorm16([...m].filter(([, w]) => w > 0).sort((a, b) => b[1] - a[1] || a[0] - b[0]).slice(0, 4));
-  };
-  const b = new body.Bin(), indices = faces.flatMap((f) => f.t);
-  b.tag('HOSMHG01');
-  for (const n of [points.length, drawn.length, indices.length, hidden.length]) b.u32(n);
-  SCALE.forEach(([p, q], k) => { b.u32(p); b.u32(q); b.f32s([Math.abs(X[p][k] - X[q][k])]); });
-  // Up to three base vertices bind a point; what hangs on more is a span, at the end.
-  for (const { shares, d } of points) { const s = shares.length > 3 ? [] : shares; for (const k of [0, 1, 2]) b.u32(s[k] ? s[k][0] : 0); b.f32s([0, 1, 2].map((k) => (s[k] ? s[k][1] : 0))); b.f32s(d); }
-  b.f32s(points.flatMap((x) => x.p));
-  const stiff = { ring: jointsOf(ringShares), head: body.unorm16([[headJoint, 1]]) };
-  for (const x of points) {
-    const { joints, weights } = x.stiff === undefined ? jointsOf(x.shares) : x.stiff === 'ring' ? stiff.ring : stiff.head, s = Buffer.alloc(12);
-    for (let k = 0; k < 4; k++) { s[k] = joints[k]; s.writeUInt16LE(weights[k], 4 + k * 2); }
-    b.parts.push(s);
-  }
-  for (const [v, uv] of drawn) { b.u32(v); b.f32s(uv); }
-  for (const i of [...indices, ...hidden]) b.u32(i);
-  b.u32(indices.length);
-  const spans = points.map((x, i) => [i, x]).filter(([, x]) => x.shares.length > 3);
-  b.u32(spans.length);
-  for (const [i, x] of spans) { b.u32(i); b.f32s(x.d); b.u32(x.shares.length); for (const [v, s] of x.shares) { b.u32(v); b.f32s([s]); } }
-  return b.bytes();
-}
-
-const ron = (colour, luma) => `// GENERATED by scripts/gen-helmet.js: never edit by hand, change the converter and run it again
+const ron = (colour) => `// GENERATED by scripts/gen-helmet.js: never edit by hand, change the converter and run it again
 // (docs/design/bodies-from-bones.md, "The helmet"). Helmets of our own, each a garment like those of garments.ron.
 (
     garments: [
-        (
-            id: "${ID}", kind: Hat, file: "${DIR}/${ID}.bin",
-            texture: "${DIR}/${ID}.dds", texture_px: ${SIZE}, art_px: ${SIZE}, normal_map: false, luma: ${luma.toFixed(3)},
-            colour: (${colour.map((x) => x.toFixed(3)).join(', ')}), roughness: 0.5, alpha: false, two_sided: false,
-            covers: ["head", "scalp", "neck"], tags: ["suit"],
-        ),
-    ],
+${G.row({ id: ID, kind: 'Hat', dir: DIR, size: SIZE, colour, covers: ['head', 'scalp', 'neck'] })}    ],
 )
 `;
 const note = (files, made) => `# The suit's helmet
@@ -251,41 +161,17 @@ const note = (files, made) => `# The suit's helmet
 GENERATED by \`scripts/gen-helmet.js\` (\`scripts/lib/helmet-shape.js\`). Our own shape and paint, bound to MakeHuman's base mesh (CC0).
 ${made.points} bound points, ${made.drawn} vertices, ${made.triangles} triangles; picture ${SIZE} (colour ${made.psnr.colour} dB, coat ${made.psnr.normal} dB).
 
-${files.map(([r, b]) => `- \`${r}\` \`${sha256(b)}\``).join('\n')}
+${files.map(([r, b]) => `- \`${r}\` \`${G.sha256(b)}\``).join('\n')}
 `;
 
 function makeAll() {
-  const helmet = make(), { colour, coat } = picture(helmet.faces, helmet.drawn);
-  const { dds, psnr } = texture.encodeHalves(colour, coat, SIZE, false), mean = meanColour(helmet, colour);
-  const files = [[`${DIR}/${ID}.bin`, bin(helmet)], [`${DIR}/${ID}.dds`, dds], [RON, Buffer.from(ron(mean, 0.2126 * mean[0] + 0.7152 * mean[1] + 0.0722 * mean[2]))]];
+  const helmet = make(), whole = lengths(), { colour, coat } = G.picture((u, v) => paint(u, v, whole), SIZE);
+  const { dds, psnr } = texture.encodeHalves(colour, coat, SIZE, false), mean = G.meanColour(helmet, colour, SIZE);
+  const files = [[`${DIR}/${ID}.bin`, G.bin(helmet)], [`${DIR}/${ID}.dds`, dds], [RON, Buffer.from(ron(mean))]];
   const made = { points: helmet.points.length, drawn: helmet.drawn.length, triangles: helmet.faces.length, hidden: helmet.hidden.length, psnr };
   files.push([NOTE, Buffer.from(note(files, made))]);
   return { files, made };
 }
 
-const committed = (rel) => { if (!fs.existsSync(at(rel))) return null; const b = fs.readFileSync(at(rel)); return /\.(ron|md)$/.test(rel) ? Buffer.from(b.toString().replace(/\r\n/g, '\n')) : b; };
-
-function main() {
-  const check = process.argv.includes('--check');
-  if (check && !fs.existsSync(body.DEFAULT_SRC)) {
-    const want = [...(committed(NOTE) || '').toString().matchAll(/^- `([^`]+)` `([0-9a-f]{64})`$/gm)];
-    const bad = want.filter(([, r, h]) => { const b = committed(r); return !b || sha256(b) !== h; });
-    for (const [, r] of bad) console.error(`${r} is not the file ${NOTE} records`);
-    if (bad.length || !want.length) process.exit(1);
-    console.log(`the MakeHuman sources are not on this machine: checked ${want.length} files against SOURCE.md's hashes only`);
-    return;
-  }
-  const { files, made } = makeAll();
-  if (check) {
-    const bad = files.filter(([r, b]) => { const have = committed(r); return !have || !have.equals(b); });
-    for (const [r] of bad) console.error(`${r} differs from what scripts/gen-helmet.js makes`);
-    if (bad.length) process.exit(1);
-    console.log(`the helmet matches its converter (${files.length} files)`);
-    return;
-  }
-  for (const [r, b] of files) { fs.mkdirSync(path.dirname(at(r)), { recursive: true }); fs.writeFileSync(at(r), b); }
-  console.log(`wrote ${files.map(([r, b]) => `${r} (${(b.length / 1024).toFixed(0)} KB)`).join(', ')}\n${JSON.stringify(made)}`);
-}
-
-if (require.main === module) main();
-module.exports = { ID, DIR, RON, NOTE, make, picture, SIZE };
+if (require.main === module) main('scripts/gen-helmet.js', "the helmet's files", NOTE, makeAll);
+module.exports = { ID, DIR, RON, NOTE, make, paint, SIZE };

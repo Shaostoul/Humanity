@@ -207,7 +207,7 @@ fn the_shared_shoes_stand_their_wearer_as_high_as_their_own() {
 fn a_bodys_wardrobe_holds_the_whole_towns_clothes() {
     let lib = library();
     let look = lib.look.as_ref().unwrap();
-    let shared = |g: &humanity_animation::look::Garment| matches!(g.def.kind, GarmentKind::Clothes | GarmentKind::Shoes | GarmentKind::Hat);
+    let shared = |g: &humanity_animation::look::Garment| matches!(g.def.kind, GarmentKind::Clothes | GarmentKind::Shoes | GarmentKind::Gloves | GarmentKind::Hat);
     let all: usize = look.garments.iter().filter(|g| shared(g)).map(|g| g.built_size().0).sum();
     let mut bytes = 0;
     for bi in 0..lib.bodies.len() {

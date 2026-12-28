@@ -15,6 +15,8 @@ work_gloves,Work Gloves,hands,0.35,0.25,0.18,Leather work gloves
 backpack,Backpack,back,0.30,0.35,0.25,A canvas backpack
 mh_fedora01,Fedora 1,head,0.17,0.15,0.15,A hat from MakeHuman (CC0),fedora01,
 suit_helmet,Suit helmet,head,0.78,0.79,0.80,A sealed helmet for the space suit with a black mirror visor that nobody can look into,suit_helmet,
+suit_gloves,Suit gloves,hands,0.78,0.79,0.80,Sealed gloves for the space suit: slim cloth fingers with white plates and a ring that locks on the sleeve,suit_gloves,hands
+suit_boots,Suit boots,feet,0.78,0.79,0.80,Sealed boots for the space suit: a white toe and heel and a real sole and a ring that locks on the leg,suit_boots,feet
 mh_fedora_cocked,Tilted fedora,head,0.17,0.15,0.15,A hat from MakeHuman (CC0),fedora_cocked,
 mh_female_casualsuit01,Casual outfit 1 (female),chest,0.28,0.31,0.39,A whole outfit from MakeHuman (CC0); cut for the female body,female_casualsuit01,torso;hips;upper_arms;thighs;shins
 mh_female_casualsuit02,Casual outfit 2 (female),chest,0.32,0.34,0.43,A whole outfit from MakeHuman (CC0); cut for the female body,female_casualsuit02,torso;hips;upper_arms;thighs

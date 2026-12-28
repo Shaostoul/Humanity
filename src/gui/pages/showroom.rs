@@ -1549,6 +1549,21 @@ fn draw_wardrobe(ui: &mut egui::Ui, theme: &Theme, state: &mut GuiState) {
             slots.push((s.as_str(), true));
         }
     }
+    // Whole sets first (data/cosmetics/sets.csv).
+    static SETS: std::sync::LazyLock<Vec<humanity_core::cosmetics::LookSet>> = std::sync::LazyLock::new(|| humanity_core::cosmetics::load_sets(&humanity_core::storage::data_dir()));
+    if !SETS.is_empty() {
+        ui.add_space(theme.spacing_xs);
+        ui.label(RichText::new(t("characters.sets")).color(theme.text_secondary()));
+        ui.horizontal_wrapped(|ui| {
+            for set in SETS.iter() {
+                let name = humanity_core::i18n::t_dyn(&format!("characters.set_{}", set.id)).to_string();
+                if ui.selectable_label(set.is_on(&state.player.outfit), name).hint("characters.set_hint").clicked() {
+                    set.put_on(&mut state.player.outfit);
+                    state.player.outfit_dirty = true;
+                }
+            }
+        });
+    }
     let mut armor = false;
     for (slot, mount) in slots {
         let current = state.player.outfit.equipped.get(slot).cloned();

@@ -162,7 +162,7 @@ are MakeHuman's own averages, 1.59 m and 1.73 m tall, so no number of ours is in
 survey of real people (ANSUR II's tables refused our reader). What to look at first when they are: the female body's hip
 joints are 189 mm apart for 1.59 m, the male's 217 mm for 1.73 m, so hers are not the wider ones even for her height.
 
-### The helmet (built 2026-12-28, first step; not yet seen in the game)
+### The helmet (built and looked at in the game 2026-12-28, first step)
 
 The operator: newcomers "should arrive in a sealed spacesuit with a mirror/black visor so no one can see in ... That way they're human
 in-game but, they don't have a look yet?" So far it is one more thing to wear on the head ("Suit helmet" in the wardrobe); nobody
@@ -180,7 +180,23 @@ wears it by default.
 - **Cost:** less than the hair it stands in for; a picture of 1024 texels, 2.7 MB.
 
 Next: "no look yet" as a state of its own (the person's own app sends no look until one is chosen), and taking the helmet off by hand.
-Next for the suit: gloves and boots that hold air.
+
+### Gloves and boots (built 2026-12-28, first step; not yet seen in the game)
+
+They close the suit: `scripts/gen-gloves-boots.js` binds the shapes of `scripts/lib/limb-shape.js` to the base mesh, paints them with the
+helmet's paint (`scripts/lib/shell-garment.js`, which the helmet's maker shares) and writes `data/characters/gloves_boots.ron` with two
+garments. **The glove's cloth is the hand's own faces**, 1.5 mm off the skin, so every finger stands alone and follows every body; ten hard
+white plates lie on it (one on the back of the hand, two on each finger, one on the thumb), each on one bone. **The boot's upper is a
+sock of cross-sections**: planes down the shin, a fan of them round the instep, then across the foot, the toes together in one box; on it
+a toe cap, a heel cup and an instep plate, and under it a sole of 18 mm that bends where the toes do. Both lock onto the suit with the
+collar's metal ring, and a cowl of cloth runs from the ring over the suit's hem. The plates are laid on a smooth surface fitted to what
+is under them, so no knuckle or tendon shows through a hard shell.
+
+A glove is a kind of its own (`GarmentKind::Gloves`, the slot "hands"); like a shoe it lies under what is worn over the limb. Whatever is
+tagged `suit` has no opening anybody can look into, so no skin is kept at its edges, and takes the suit's colour. `data/cosmetics/sets.csv`
+names looks that go on together ("Sealed suit"); the wardrobe lists them first. Nobody wears them by default. Tests:
+`no_hand_or_foot_shows_in_the_sealed_suit`, `a_set_goes_on_with_one_press_and_leaves_things_alone`. Next: taking the helmet off by hand,
+and "no look yet" for newcomers.
 
 ## Layers: everything worn or held (first rows built 2026-12-24)
 

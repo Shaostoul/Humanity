@@ -6973,10 +6973,15 @@ on its own, from a text file of bones and muscles (`data/characters/recipes/pers
 Skin's age gives a near person's skin the lines, freckles, stubble and lips of a photograph (young, middle-aged, old or
 plain) in the skin colour they chose. Code: `crates/humanity-animation/src/muscles.rs`,
 `crates/humanity-core/src/body_recipe.rs`, `scripts/gen-makehuman-skins.js`.
-**The suit's sealed helmet (2026-12-28, on a branch, not yet seen in the game; `docs/design/bodies-from-bones.md`)**: "Suit helmet" for
+**The suit's sealed helmet (2026-12-28; `docs/design/bodies-from-bones.md`)**: "Suit helmet" for
 the head in the wardrobe: a white shell (or the suit's own colour), a ring at the collar and a solid black mirror visor that nobody
 can look into; the head and hair under it are not drawn. Data: `data/characters/helmets.ron`, `assets/models/characters/helmet/`;
 made by `scripts/gen-helmet.js`.
+**Its gloves and boots, and the whole "Sealed suit" with one press (2026-12-28, not yet seen in the game; the same design)**: "Suit
+gloves" for the hands (every finger on its own, white plates on the back of the hand and the fingers, dotted rubber palms, a ring at the
+wrist) and "Suit boots" for the feet (white toe, heel and instep, a real sole, a ring above the ankle), in the helmet's paint and the
+suit's own colour; no skin is drawn in them. In the wardrobe under Whole sets, "Sealed suit" puts on helmet, gloves and boots and takes
+off top and trousers. Data: `data/characters/gloves_boots.ron`, `data/cosmetics/sets.csv`; made by `scripts/gen-gloves-boots.js`.
 
 **The space suit everybody wears (2026-12-24; `docs/design/bodies-from-bones.md`)**: a skin-tight suit of cloth, always on under
 the clothes and in the colours of the person's own, so nobody is ever drawn bare; it follows every body and slider, and spans

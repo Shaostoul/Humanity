@@ -27,6 +27,12 @@ make sure you inform the duet to update docs as you develop them."
 
 ## To update
 
+### 2026-12-28, gloves, boots and the whole sealed suit (branch claude/people-gloves)
+
+What a person sees: in the wardrobe, new "Suit gloves" (hands) and "Suit boots" (feet), and above the slots a new row Whole sets whose
+"Sealed suit" puts on helmet, gloves and boots with one press and takes off top and trousers. Docs: any guide to the wardrobe and to
+the space suit, and the guide for people who add clothes (`docs/user/creating/`): the new kind Gloves, the tag `suit` and `data/cosmetics/sets.csv`.
+
 ### 2026-12-28, the effects, the people, new clouds and friends' homes land together (branch claude/effects-land)
 
 Most of it has entries of its own further down (street art, the cloud of stars, people as real as the ship, light on leaves). New here:

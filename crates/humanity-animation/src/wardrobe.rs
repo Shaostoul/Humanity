@@ -23,7 +23,7 @@ use super::*;
 /// Is this kind of garment worn from the shared wardrobe? The rest (hair, brows, lashes, the space suit) stays painted
 /// on the shared body.
 pub fn is_shared(kind: GarmentKind) -> bool {
-    matches!(kind, GarmentKind::Clothes | GarmentKind::Shoes | GarmentKind::Hat)
+    matches!(kind, GarmentKind::Clothes | GarmentKind::Shoes | GarmentKind::Gloves | GarmentKind::Hat)
 }
 
 /// A garment on a body as made, with the body's shape targets.
@@ -116,10 +116,13 @@ pub fn outfit(body: &LoadedBody, base: &BodyBase, look: &LookLibrary, humanoid: 
     // The shoes' vertices as they stand on the feet, for the soles.
     let mut shoes = SkinnedModelData::default();
     for (g, gar, at) in &worn {
-        let under = if gar.def.kind == GarmentKind::Shoes {
+        let under = if gar.ends_a_limb() {
             let points: Vec<Vec3> = at.iter().map(|&p| Vec3::from(p)).collect();
             let sewn = Sewn::new(gar, at, None, &[]);
-            shoes.primitives.push(SkinnedPrimitiveData { material: String::new(), vertices: (0..gar.data.drawn.len()).map(|k| sewn.vertex(k, false)).collect(), indices: Vec::new(), morphs: Vec::new() });
+            // (Only a shoe has a sole.)
+            if gar.def.kind == GarmentKind::Shoes {
+                shoes.primitives.push(SkinnedPrimitiveData { material: String::new(), vertices: (0..gar.data.drawn.len()).map(|k| sewn.vertex(k, false)).collect(), indices: Vec::new(), morphs: Vec::new() });
+            }
             under_the_clothes(&points, &outward(&points, &gar.cloth()), &clothes)
         } else {
             vec![false; at.len()]
