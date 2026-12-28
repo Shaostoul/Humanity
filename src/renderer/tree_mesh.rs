@@ -1022,7 +1022,9 @@ fn build_accepted(def: &TreeDef, h: f32, seed: u32) -> (TreeParts, Vec<Twig>) {
     };
     let lo = if def.clusters.is_some() { 0.05 } else { 0.2 };
     let most = MAX_TRIS * room(def);
-    let mut density = 1.0f32;
+    // The fullest that fits is kept, and a round crown has room for far more single leaves than it asks for (`kept`): it starts
+    // from about as many as those.
+    let mut density = if def.round.is_some() { 0.36f32 } else { 1.0 };
     let mut best: Option<(TreeParts, Vec<Twig>, usize)> = None;
     // How much of MAX_TRIS to aim at. It STEPS DOWN after a pass that did not
     // fit, because a pass that did not fit is a pass where `limb`'s guard

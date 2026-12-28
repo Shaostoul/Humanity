@@ -199,7 +199,7 @@ fn limb(
         let d = tilt(dir, spread, phase);
         // Phototropism: every generation bends back toward vertical, which is
         // what rounds a crown instead of leaving it a flat fan.
-        let d = norm([d[0], d[1] + if def.round.is_some() { 0.05 } else { 0.22 }, d[2]]);
+        let d = norm([d[0], if def.round.is_some() { d[1].max(0.0) + 0.05 } else { d[1] + 0.22 }, d[2]]);
         // Twigs shorten faster than limbs, so foliage clumps sit close together
         // instead of leaving long bare runs between them.
         let child_len = len * if depth + 2 >= max_depth { rng.range(0.42, 0.56) } else { rng.range(0.62, 0.78) };
