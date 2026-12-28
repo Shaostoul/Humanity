@@ -1344,7 +1344,10 @@ pub fn build_person(body: &LoadedBody, base: &BodyBase, look: &LookLibrary, huma
             let cloth = Cloth::new(gar, pts, first_piece);
             let at: Vec<Vec3> = pts.iter().map(|&p| Vec3::from(p)).collect();
             let out = outward(&at, &gar.cloth());
-            edges.extend(gar.hems.iter().map(|&h| (at[h as usize], out[h as usize].normalize_or_zero(), first_piece + gar.pieces[h as usize])));
+            // (A closed helmet has none one can look into: the edges of its pieces lie inside it, and the neck was drawn there.)
+            if !gar.closes_the_head() {
+                edges.extend(gar.hems.iter().map(|&h| (at[h as usize], out[h as usize].normalize_or_zero(), first_piece + gar.pieces[h as usize])));
+            }
             first_piece += pts.len() as u32;
             gar.hide_under(&cloth, &look.shared.regions, &shaped, &skin_n, &mut hidden);
             if gar.def.kind == GarmentKind::Shoes { shoes.push(cloth) } else { cloths.push(cloth) }
