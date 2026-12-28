@@ -2548,6 +2548,9 @@ pub(crate) fn poll_showcase_request(state: &mut EngineState) {
     if let Some(m) = grab("ghost_away").and_then(|t| t.trim().parse().ok()) {
         state.ghost.try_away(m);
     }
+    if let Some(t) = grab("ghost_goes") {
+        state.ghost.try_goes(t.trim().parse().ok());
+    }
     if let Some(m) = grab("ghost_glass").and_then(|t| t.trim().parse().ok()) {
         state.ghost.try_glass(m);
     }

@@ -135,6 +135,8 @@ pub struct Ghosts {
     tried: Option<Tried>,
     tried_away_m: f32,
     tried_glass_m: Option<f32>,
+    /// How fast it goes past, metres a second (0: it stands), and for how long it has.
+    tried_goes: Option<(f32, f32)>,
     /// The effect that is looked at instead of the file's (data/effects_when.ron).
     pub(crate) tried_effect: Option<String>,
     /// It is all smoke (engine/ghost_smoke.rs): no skin, no sparks.
@@ -170,6 +172,12 @@ impl Ghosts {
         self.tried_away_m = m.clamp(0.0, 100.0);
     }
 
+    /// {"ghost_goes":"0"}: it stands, turned half toward the camera; {"ghost_goes":"4"}: it flies past from the one side to the other, so
+    /// many metres a second, from now on; "" is as it was.
+    pub fn try_goes(&mut self, m_s: Option<f32>) {
+        self.tried_goes = m_s.map(|v| (v.clamp(0.0, 30.0), 0.0));
+    }
+
     /// {"ghost_glass":"0.5"}: a pane this far ahead of its eyes; 0 is none.
     pub fn try_glass(&mut self, m: f32) {
         self.tried_glass_m = (m > 0.0).then_some(m);
@@ -188,13 +196,21 @@ pub(crate) fn begin(state: &mut EngineState, dt: f32) {
         // A flight past: to its left, a little toward what it looks at.
         let left = up.cross(ahead).normalize_or(Vec3::X);
         let (s, c) = 73.0_f32.to_radians().sin_cos();
+        let inside = g.tried_away_m < IN_ITS_HEAD_M;
+        // Out of its own eyes it flies the way it looks.
+        let way = if inside { ahead } else { left * s + ahead * c };
+        let goes = g.tried_goes.as_mut().filter(|_| !inside).map(|(v, t)| {
+            *t += dt;
+            (*v, *t)
+        });
+        let stands = goes.is_some_and(|(v, _)| v <= 0.0);
+        let past = goes.map_or(Vec3::ZERO, |(v, t)| way * (v * t - if v > 0.0 { 5.0 } else { 0.0 }));
         Told {
-            from_camera: ahead * g.tried_away_m,
-            ahead,
+            from_camera: ahead * g.tried_away_m + past,
+            ahead: if stands { left * 0.55 - ahead * 0.83 } else if goes.is_some() { way } else { ahead },
             up,
-            // Out of its own eyes it flies the way it looks.
-            way: if g.tried_away_m < IN_ITS_HEAD_M { ahead } else { left * s + ahead * c },
-            pace: 0.7,
+            way,
+            pace: if stands { 0.0 } else { 0.7 },
             marks: tried.marks.clone(),
             t: tried.at.unwrap_or(tried.t),
             glass_m: g.tried_glass_m,
