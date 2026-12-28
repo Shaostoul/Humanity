@@ -1109,7 +1109,7 @@ fn a_lamp_that_made_room_for_a_flash_asks_before_it_comes_back() {
     assert_eq!(run(&mut player, 1.0, true), 8, "all are back once they may be");
 }
 
-/// A FIRE BEYOND THE PORTAL YOU LOOK THROUGH LIGHTS THE PLACE THERE (BUG-NEW), among the few lamps there may be: its lamp is
+/// A FIRE BEYOND THE PORTAL YOU LOOK THROUGH LIGHTS THE PLACE THERE (BUG-836), among the few lamps there may be: its lamp is
 /// near when it is near to where you would stand there. Seen red 2026-12-23 with your own eye asked alone: "left: false,
 /// right: true", its lamp was out.
 #[test]

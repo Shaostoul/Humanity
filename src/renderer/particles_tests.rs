@@ -288,7 +288,7 @@ fn the_farthest_effect_is_drawn_first_and_measuring_one_changes_no_order() {
     assert_eq!(ps.emitters.len(), 2);
 }
 
-/// ANOTHER EYE SEES THE SAME PARTICLES (BUG-NEW), a portal's or a mirror's: what is before it, as far as it is from
+/// ANOTHER EYE SEES THE SAME PARTICLES (BUG-836), a portal's or a mirror's: what is before it, as far as it is from
 /// there, and what stands behind it is not; an effect started since the card was last told is not there yet, for its
 /// slots still hold another's; and what is behind the player is drawn when that eye sees it.
 /// Seen red 2026-12-23 with a fresh one drawn too: two draws, the fire's and the new smoke's, where only the fire's belongs.

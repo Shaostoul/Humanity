@@ -146,7 +146,7 @@ impl Renderer {
         self.queue.hand_in(encoder);
     }
 
-    /// THE SAME EFFECTS ONCE MORE, from another eye (2026-12-23, BUG-NEW): what burns and glows in the picture of a portal or
+    /// THE SAME EFFECTS ONCE MORE, from another eye (2026-12-23, BUG-836): what burns and glows in the picture of a portal or
     /// a mirror (engine/mirrors.rs), between `mirror_begin` and `mirror_end` and after its see-through things. Nothing is
     /// simulated for it and nobody is asked for a flash: it is the same fire at the same moment, which was counted when it
     /// flared up. `seen` looks at them where the card has them (`ParticleSystem::told_in`, `seen_from`), and `axes` are right

@@ -366,7 +366,7 @@ is no more than the readings differ by themselves. (Measured 2026-12-23; not yet
 Only the grounds a street can lie on carry the stones, the lines, the paint and the drawings in their shader (2026-12-26): a pipeline of
 their own (`pipeline::PAVED`, `HAS_PAVING`) for the floors of the home's ship and the rings' ground, soil and lawns
 (`Material::paved`, set where those materials are made), drawn after whatever stands on them. Before that every wall, thing and plant
-carried them, and the empty square at 20:00 took 74 to 76 ms a picture where it had taken 45 (BUG-NEW-54). Paintings on
+carried them, and the empty square at 20:00 took 74 to 76 ms a picture where it had taken 45 (BUG-840). Paintings on
 walls need no flag: they are sheets of their own (home-grid.md, "Murals").
 
 **Measured on Main Street in the game (2026-12-26, 2560x1440, Full): all of the street's art together takes 6.5 ms of a frame of 51.2 ms at

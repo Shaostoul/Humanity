@@ -82,7 +82,7 @@ fn a_portal_puts_every_point_where_the_eye_would_see_it_once_through() {
     assert!(through_view(o, u, v, n, off, Vec3::new(0.0, 1.0, -1.0), FAR).is_none(), "from behind, the other side is seen");
 }
 
-/// A VIEW MOVED WITH WHAT IT SHOWS SHOWS THE SAME (BUG-NEW): the home's effects are in the scene's own metres, turned and moved
+/// A VIEW MOVED WITH WHAT IT SHOWS SHOWS THE SAME (BUG-836): the home's effects are in the scene's own metres, turned and moved
 /// from the home's, and each point there is in the picture where it was; and a flat thing that faces the eye stands
 /// square to the line from it to the middle of the opening, upright, its right to the right.
 /// Seen red 2026-12-23 with the view moved the wrong way: a point at 1.18 across the opening came to stand at 16.3.

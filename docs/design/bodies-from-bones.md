@@ -265,7 +265,7 @@ numbers, so any style can be longer, curlier, fuller or parted elsewhere, and a 
   (`PersonMesh::hairline`, `scalp_material`).
 - **The hairline goes round the ear** (2026-12-25): 8 mm over its top, a sideburn before it, and bare skin no further than
   15 mm behind it. Until then it passed 48 mm over the ear, over the widest place of the skull, which left short hair with a
-  bald arch (BUG-NEW-32). The test takes the ear from the head itself: the points the ear's own slider moves.
+  bald arch (BUG-831). The test takes the ear from the head itself: the points the ear's own slider moves.
 - **Six sliders** in the group Hair on the character page, shown while a style from the recipe is worn: length, curl, fullness,
   frizz, parting, hairline. Each is one more detail value, so others see it, and the relay clamps it.
 - **It moves** with the head, and lower down more and more with the chest, so long hair stays on the shoulders when the head
@@ -339,7 +339,7 @@ and one from the back before it. Each style says how much (`locks` in `hair.ron`
 A strip of hair stood where it was combed, as part of the skull. Files: `crates/humanity-animation/src/hair_moves.rs`, and
 `moves` in `data/characters/hair.ron`, where every number is.
 
-- **Some fifty strips of a head are guides**, chosen as far from one another as they can be. Each is a row of points 4.5 cm
+- **Some fifty strips of a head are guides**, chosen as far from one another as they can be. Each is a row of points 4 cm
   apart that swings, falls, trails behind a walk and comes to rest. Every other strip goes with the two guides most like it, and
   every single hair with its strip. So the whole head moves for the price of a hundred threads.
 - **What holds a point**: hair that lies on the head goes with it, held by the hair round it. Hair that hangs free swings as a

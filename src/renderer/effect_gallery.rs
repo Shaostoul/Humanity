@@ -329,7 +329,7 @@ const BEYOND: Vec3 = Vec3::new(30.0, 0.0, 2.8);
 const WIDE: Vec3 = Vec3::new(1.2, 0.0, 0.0);
 const DOWN: Vec3 = Vec3::new(0.0, -2.2, 0.0);
 
-/// WHAT BURNS AND GLOWS BEYOND A PORTAL IS SEEN IN IT, AS AN EYE THERE WOULD SEE IT (BUG-NEW): a campfire and a beam 30 m
+/// WHAT BURNS AND GLOWS BEYOND A PORTAL IS SEEN IN IT, AS AN EYE THERE WOULD SEE IT (BUG-836): a campfire and a beam 30 m
 /// away, on a home that is turned and far from the middle of the scene. In the portal's picture each dot has the light an
 /// eye that much farther on has there; without the effects the two are far apart. Writes the portal without and with
 /// them, side by side, to `tests/snapshots/effects_through_1.png`.

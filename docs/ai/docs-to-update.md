@@ -27,6 +27,19 @@ make sure you inform the duet to update docs as you develop them."
 
 ## To update
 
+### 2026-12-28, the effects, the people, new clouds and friends' homes land together (branch claude/effects-land)
+
+Most of it has entries of its own further down (street art, the cloud of stars, people as real as the ship, light on leaves). New here:
+
+- **New clouds** (docs/design/clouds.md, atmosphere-and-sky.md): from the ground they have shaded sides and drift as one with their shadows,
+  and from space they are veils, bands and swirls. Docs with pictures of the old ones: any in `docs/user/` that show Earth or its sky.
+- **A home others may come into shows its real rooms while its person is away** (docs/design/who-may-come-in.md, rung 3): open to
+  everybody, the server keeps a copy without names; open to some, a copy sealed to them that the server cannot read. Rooms kept private are
+  left out. Docs: the player's guide to letting somebody in, `docs/user/` where it tells of privacy at home, and `docs/admin/` for what a
+  server keeps (`game_home_copies`).
+- **The town hall has beams, posts and a garden on its roof**, and the square planters, painted sidewalks and hanging shapes: new pictures of the
+  town wherever a guide shows it.
+
 ### 2026-12-28, gardens with real leaves, borders and trees with wood of their own (branch claude/plants-land)
 
 - Every garden plant's leaves and petals have their kind's own shape, bent and toothed, from a few numbers in `data/plants_visual.ron`
