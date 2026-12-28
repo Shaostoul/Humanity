@@ -13047,3 +13047,11 @@ with the head 7 m from it.
 Mended on the way, and not the cause: each hair was bent with the left side of its strip alone; `strand_bend` in
 `assets/shaders/strands_vs.wgsl` weighs all four points round a hair's place now, which matters only for strips too short to move by
 themselves. Test: `a_strip_becomes_hairs`.
+
+## BUG-NEW-212: on the website one press of ? opened two things (FIXED 2026-12-28, issue 212)
+
+**Symptom**: ? showed every button's name and opened "Help for this page" under them, and it took two Escapes to close both.
+**Root cause**: the help panel in `web/shared/shell.js` listened for ? by itself, outside `data/keybindings/web.json`, which gave
+the same key to "show-names" on 2026-12-28. **Fix**: the help's key is F1, as in the app, from the same file ("page-help"); a
+key presses the button it stands for, so opening one closes the other; the names let Escape go on to what else is open. The app
+never had it: F1 is the help's there. **Test**: `scripts/tests/corners-layout-web.test.js` 7.

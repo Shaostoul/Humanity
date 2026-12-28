@@ -4306,7 +4306,9 @@ window.HOS_I18N_EN = {
           "nav-profile": "Go to Profile",
           "nav-settings": "Go to Settings",
           "nav-skills": "Go to Skills (Profile)",
-          "nav-tasks": "Go to Tasks"
+          "nav-tasks": "Go to Tasks",
+          "page-help": "Open or close the help for this page",
+          "show-names": "Show every button's name (again, or Escape, takes them away)"
         },
         "desc": "Customize every keyboard shortcut. Click a key binding and press your new key combo. All shortcuts are saved to your browser.",
         "nav": "Shortcuts",
@@ -17389,7 +17391,6 @@ window.HOS_I18N_EN = {
     "button_hint": "Help and shortcuts for this page",
     "got_it": "Got it",
     "key_close": "Close this panel",
-    "key_toggle": "Open or close this panel",
     "keyboard": "Keyboard",
     "look_up_word": "Look up a word",
     "no_guide": "There is no written guide for this screen yet. The tour below is a good place to start.",

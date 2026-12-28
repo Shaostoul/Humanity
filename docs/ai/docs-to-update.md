@@ -71,7 +71,8 @@ same and can be changed. A press anywhere or Escape takes them away. On the webs
 **Download**, with its word. Updated in the commit: `navigation-redesign.md` (13.33), `FEATURES.md`,
 `ui-system.md`. Out of date:
 - `docs/user/getting-started.md`, "The bar at the top of the window": More is no longer the last icon under
-  System, the question mark is; worth a line for somebody new, and the ? key beside Alt+C;
+  System, the question mark is; worth a line for somebody new, and the ? key beside Alt+C (on the website F1 opens the page's help
+  since the same day, no longer ?);
 - `docs/user/creating/top-menu.md`: System's column ends in More and the question mark;
 - the guide to changing keys, where it lists what `data/keybinds.toml` holds under `[everywhere]`;
 - any page that says the website's door beside Play opens the download page.

@@ -160,7 +160,7 @@ const BAR_KEYS = [
   'realm.clock_format', 'realm.clock_utc', 'realm.clock_label', 'realm.clock_hint',
   'realm.bottom_bar_name', 'realm.view_note', 'realm.all_note',
   // The help button and panel, and the header buttons' look (shell.js, GitHub #96, 2026-12-22).
-  'keymap.close_help', 'help.got_it', 'help.keyboard', 'help.key_close', 'help.key_toggle', 'help.look_up_word',
+  'keymap.close_help', 'help.got_it', 'help.keyboard', 'help.key_close', 'help.look_up_word',
   'help.no_guide', 'help.no_shortcuts', 'help.open', 'help.button_hint', 'help.page_title',
   'nav.button_style_both', 'nav.button_style_icon', 'nav.button_style_text',
   // More, at the end of a corner's buttons (13.22, 2026-12-21).

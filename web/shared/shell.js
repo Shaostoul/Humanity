@@ -1689,7 +1689,6 @@
     "help.got_it": "Got it", // i18n-exempt: en.json's words for its key
     "help.keyboard": "Keyboard", // i18n-exempt: en.json's words for its key
     "help.key_close": "Close this panel", // i18n-exempt: en.json's words for its key
-    "help.key_toggle": "Open or close this panel", // i18n-exempt: en.json's words for its key
     "help.look_up_word": "Look up a word", // i18n-exempt: en.json's words for its key
     "help.no_guide": "There is no written guide for this screen yet. The tour below is a good place to start.", // i18n-exempt: en.json's words for its key
     "help.no_shortcuts": "No page shortcuts are set yet. You can choose your own under Keyboard Shortcuts in Settings.", // i18n-exempt: en.json's words for its key
@@ -4064,6 +4063,7 @@
     // "Ctrl+KeyK" is the capture format Settings writes. Humans read "Ctrl + K".
     function prettyCombo(combo) {
       return String(combo)
+        .replace(/^Shift\+Slash$/, '?')
         .replace(/\bKey([A-Z])\b/g, '$1')
         .replace(/\bDigit(\d)\b/g, '$1')
         .replace(/\+/g, ' + ');
@@ -4117,9 +4117,9 @@
         html += '<div class="hos-help-sec"><p>' + navWord('help.no_guide') + '</p></div>';
       }
 
-      // Universal keys are stated here rather than in the registry because they
-      // are implemented in this file, a few lines below, and are not rebindable.
-      var rows = [['?', navWord('help.key_toggle')], ['Esc', navWord('help.key_close')]];
+      // Escape is stated here: it is implemented a few lines below, and cannot be changed. The panel's own key is in
+      // the registry with the others ("page-help").
+      var rows = [['Esc', navWord('help.key_close')]];
       var live = liveShortcuts();
       html += '<div class="hos-help-sec"><h3>' + navWord('help.keyboard') + '</h3>' +
         keyTable(rows.concat(live));
@@ -4216,10 +4216,7 @@
         .catch(function () { /* offline: universal keys only, no harm */ });
 
       document.addEventListener('keydown', function (e) {
-        var t = document.activeElement;
-        var typing = t && ['INPUT', 'TEXTAREA', 'SELECT'].indexOf(t.tagName) >= 0;
-        if (e.key === '?' && !typing) { e.preventDefault(); setOpen(!isOpen); }
-        else if (e.key === 'Escape' && isOpen) { setOpen(false); }
+        if (e.key === 'Escape' && isOpen) setOpen(false);
       });
 
       // Click outside closes it. The panel is not modal, so this is the only
@@ -4784,7 +4781,9 @@
   (function initKeybinds() {
     var actions = {}; // combo -> href
     var acts = {}; // combo -> what it does on this page ("chat_box": the chat button, 13.17)
-    var ACTS = { chat_box: function () { if (window.hosChatBox) window.hosChatBox.press(); }, show_names: navEveryName };
+    var ACTS = { chat_box: function () { if (window.hosChatBox) window.hosChatBox.press(); }, show_names: press('.hos-corner-names'), page_help: press('#hos-help-toggle') };
+    // What a key opens, its button opens: a press on one closes the other (issue 212: ? opened the names and the help).
+    function press(which) { return function () { var b = document.querySelector(which); if (b) b.click(); }; }
     function rebuild(groups) {
       var stored = {};
       try { stored = JSON.parse(localStorage.getItem('hos_keybinds_v1')) || {}; } catch (e) { stored = {}; }
@@ -4814,9 +4813,11 @@
       if (e.shiftKey) combo += 'Shift+';
       if (e.metaKey) combo += 'Meta+';
       combo += e.code;
-      if (acts[combo]) {
+      // ? is on another key on many keyboards (Shift and the key beside 0 on a German one).
+      var act = acts[combo] || (e.key === '?' && acts['Shift+Slash']);
+      if (act) {
         e.preventDefault();
-        acts[combo]();
+        act();
         return;
       }
       var href = actions[combo];
