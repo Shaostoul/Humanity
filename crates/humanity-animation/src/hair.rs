@@ -824,10 +824,12 @@ mod tests {
             let part = r.styles.iter().find(|s| s.id == style).and_then(|s| s.part_cm).expect("a parting") * 0.01;
             let (h, _) = on_dummy(style, &Default::default());
             for side in [-1.0f32, 1.0] {
-                let mut along: Vec<f32> = h.points.iter().filter(|p| (0.0..0.008).contains(&((p.at.x - part - wanders(p.at.z)) * side)) && p.at.y > 1.61 && p.at.z > 0.045).map(|p| p.at.z).collect();
+                // (The middle of each strip where it comes out of the skin: a strip combed straight back has its two sides far apart.)
+                let roots = h.strips.iter().map(|s| (h.points[s.first as usize].at + h.points[s.first as usize + 1].at) * 0.5);
+                let mut along: Vec<f32> = roots.filter(|p| (0.0..0.008).contains(&((p.x - part - wanders(p.z)) * side)) && p.y > 1.61 && p.z > 0.045).map(|p| p.z).collect();
                 along.sort_by(f32::total_cmp);
                 let gap = along.windows(2).map(|w| w[1] - w[0]).fold(0.0, f32::max);
-                assert!(along.len() >= 40 && gap < 0.008, "{style}, side {side}: {} points along the parting, the widest gap {:.1} mm", along.len(), gap * 1000.0);
+                assert!(along.len() >= 20 && gap < 0.008, "{style}, side {side}: {} strips along the parting, the widest gap {:.1} mm", along.len(), gap * 1000.0);
             }
         }
         assert!(picture_from(0.05) == 0.0 && picture_from(0.5) > 0.02 && picture_from(3.0) < 0.025);
