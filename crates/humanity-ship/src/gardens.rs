@@ -960,6 +960,17 @@ mod tests {
                 ((36.0, 23.6), (34.0, 27.5)),
             ],
         ),
+        // Down the mall's arcade on each side of its trees, and across it from the food hall's middle
+        // doors to the market's, between the third tree and the fourth (z 33) and up the far side.
+        (
+            "mall-arcade",
+            &[
+                ((31.5, 0.0), (31.5, 55.0)),
+                ((36.5, 0.0), (36.5, 55.0)),
+                ((30.0, 35.0), (36.5, 33.0)),
+                ((36.5, 33.0), (38.0, 43.5)),
+            ],
+        ),
         // In from Main Street past the tram's lifts to the low wall at the back, and across from one street
         // to the next, on both greens.
         ("room_lawns", &[((37.0, 0.0), (37.0, 55.0)), ((0.0, 27.5), (68.0, 27.5))]),

@@ -2210,7 +2210,10 @@ mod tests {
         let all = BTreeMap::from([(COURT.to_string(), lone.clone())]);
         tree_draws(&ship, &humanity_ship::neighbours::neighbour_view(&ship), &plans, Some(&own), eye, &all, &visuals, &slots, &mut out);
 
-        let (mut drawn, mut whole, mut ones) = (0, 0, BTreeSet::new());
+        let weighs = |key: &str| build(jobs.iter().find(|j| j.key == key).expect("made")).procedural.indices.len() / 3;
+        // What is drawn of them, and what all of them whole are; and by their kind and level, for whoever reads a red run.
+        let (mut drawn, mut all_whole, mut each) = (0, 0, BTreeMap::<String, (usize, usize)>::new());
+        let (mut whole, mut ones) = (0, BTreeSet::new());
         for plant in &of_parts {
             let at = site.at(plant.pos + far_placement(plant, true).0);
             let kind = format!("one:{}:", plant.crop);
@@ -2223,12 +2226,16 @@ mod tests {
             whole += usize::from(is_whole);
             ones.extend(here.iter().map(|o| jobs[o.mesh].key.clone()).filter(|k| k.contains(":lavender:") && k.ends_with(":plain")));
             assert_eq!(here.iter().any(|o| jobs[o.mesh].key.ends_with(":close")), away <= ONE_CLOSE_M && Finely::of(&visuals, &plant.crop).next() == Some(Finely::Close), "{} at {away} m", plant.crop);
-            drawn += here.iter().map(|o| build(&jobs[o.mesh]).procedural.indices.len() / 3).max().unwrap_or(0);
+            let (heavy, key) = here.iter().map(|o| (weighs(&jobs[o.mesh].key), &jobs[o.mesh].key)).max().expect("drawn");
+            drawn += heavy;
+            all_whole += weighs(&lone_key(&visuals, plant, Finely::Whole).expect("of parts"));
+            let kind = each.entry(format!("{} {}", plant.crop, key.rsplit(':').next().unwrap_or(""))).or_default();
+            *kind = (kind.0 + 1, kind.1 + heavy);
         }
         assert!(whole > 3 && whole < of_parts.len() / 2, "{whole} of {} are whole", of_parts.len());
         assert_eq!(ones.len(), ONES as usize, "its lavenders are all alike: {ones:?}");
-        eprintln!("the court: {} plants of parts, {whole} whole, {drawn} triangles", of_parts.len());
-        assert!((20_000..90_000).contains(&drawn), "{drawn} triangles for {} plants", of_parts.len());
+        eprintln!("the court: {} plants of parts, {whole} whole, {drawn} triangles, all of them whole {all_whole}: {each:?}", of_parts.len());
+        assert!(drawn > 40_000 && drawn < 160_000 && drawn * 2 < all_whole, "{drawn} triangles for {} plants, {all_whole} for all of them whole: {each:?}", of_parts.len());
     }
 
     /// ONE OF THE PLANET'S TREES IS THE SAME TREE NEAR AND FAR (2026-12-25): made whole and plain, as a tree with a crown is; its near
