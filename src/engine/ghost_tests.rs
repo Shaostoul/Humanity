@@ -135,8 +135,9 @@ fn stood(ghost: &GhostDef, told: &Told) -> Stood {
     Stood { turn, scale: 1.0, eyes: Vec3::ZERO, arms: Some(arms), feet: Vec3::ZERO, pieces: Vec::new(), skin, skin_of: 1, skin_m2: 0.1 }
 }
 
-/// THE SKIN'S POINTS LIE EVENLY OVER A DRESSED PERSON (2026-12-26): in each fifth of the body's height, left and right, there
-/// are as many as its share of the surface says; no two lie close together; the first hundred are spread as well as all; each
+/// THE SKIN'S POINTS LIE EVENLY OVER A DRESSED PERSON (2026-12-26): in each fifth of the body's height below the head, left and
+/// right, there are as many as its share of the surface says; the head has its part, not the most (its hair is hundreds of strips
+/// over one another, near three quarters of all the surface there is, 2026-12-28); no two lie close together; the first hundred are spread as well as all; each
 /// one's way out is the skin's own; and the eyes have none.
 #[test]
 fn points_are_spread_evenly_over_the_skin() {
@@ -176,11 +177,14 @@ fn points_are_spread_evenly_over_the_skin() {
         }
         let whole: f32 = area.iter().sum();
         println!("{choice}: {:.2} square metres; share of the area {:.3?}, of the points {:.3?}, of the first 200 {:.3?}", spots.m2, area.map(|a| a / whole), count.map(|n| n / POINTS as f32), first.map(|n| n / 200.0));
-        for k in 0..10 {
-            let share = area[k] / whole;
-            assert!((0.65..1.45).contains(&(count[k] / POINTS as f32 / share)), "{choice}, place {k}: {} points on {share:.3} of the skin", count[k]);
-            assert!(share < 0.05 || (0.5..1.7).contains(&(first[k] / 200.0 / share)), "{choice}, place {k}: {} of the first 200 on {share:.3} of the skin", first[k]);
+        let below = |n: &[f32; 10]| n[..8].iter().sum::<f32>();
+        for k in 0..8 {
+            let share = area[k] / below(&area);
+            assert!((0.65..1.45).contains(&(count[k] / below(&count) / share)), "{choice}, place {k}: {} points on {share:.3} of the skin", count[k]);
+            assert!(share < 0.05 || (0.5..1.7).contains(&(first[k] / below(&first) / share)), "{choice}, place {k}: {} of the first 200 on {share:.3} of the skin", first[k]);
         }
+        let head = 1.0 - below(&count) / POINTS as f32;
+        assert!((0.1..0.45).contains(&head), "{choice}: {head:.2} of the points are on the head and its hair");
         let out_is_out = stands.iter().filter(|[at, out]| surface.iter().min_by(|a, b| a.0.distance_squared(*at).total_cmp(&b.0.distance_squared(*at))).is_some_and(|s| s.2.dot(*out) > 0.0)).count();
         assert!(out_is_out * 100 > POINTS * 95, "{choice}: {out_is_out} of {POINTS} point out of the skin");
     }
