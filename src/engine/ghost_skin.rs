@@ -51,12 +51,13 @@ pub(crate) struct Spots {
     pub m2: f32,
 }
 
-/// Whether a piece of a person is skin or something worn: no hair, no eyes.
+/// Whether a piece of a person is skin, hair or something worn: no eyes, no brows, no lashes. (The hair is in it since 2026-12-28: a ghost all of
+/// smoke has the outline its person has.)
 pub(crate) fn gives_off(part: Part, body: &LoadedBody, look: Option<&LookLibrary>) -> bool {
     match part {
-        Part::Region(r) => body.def.regions.get(r).is_some_and(|r| r.finish != "eye" && !["hair", "brows"].contains(&r.material.as_str())),
+        Part::Region(r) => body.def.regions.get(r).is_some_and(|r| r.finish != "eye" && r.material != "brows"),
         Part::Garment(g) | Part::Legs(g) => {
-            look.and_then(|l| l.garments.get(g)).is_some_and(|g| !matches!(g.def.kind, GarmentKind::Hair | GarmentKind::Brows | GarmentKind::Lashes))
+            look.and_then(|l| l.garments.get(g)).is_some_and(|g| !matches!(g.def.kind, GarmentKind::Brows | GarmentKind::Lashes))
         }
         Part::Ply(..) => true,
     }

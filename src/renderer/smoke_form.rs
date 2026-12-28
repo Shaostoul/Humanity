@@ -1,0 +1,269 @@
+//! A SMOKE WITH A SHAPE (2026-12-28; the operator: "Your own shape in smoke. The same dark smoke in the outline of your character, with
+//! tiny stars tracing the edges, and no glowing skin."). Either a body, or for who has none yet a ball round one bright star.
+//!
+//! HOW. The thousand points of a ghost's skin, hair and clothes (engine/ghost_skin.rs) say which way is out of the body. Every cell of a small
+//! cube round them learns from the points near it how far outside it lies (Hoppe and others 1992, weighted as in Kolluri 2008), and
+//! assets/shaders/smoke.wgsl lets billows bulge out of that. So there is no skin to see: the body is only where the smoke is thickest.
+//!
+//! ITS STARS run in streams from point to point over it, the way up while it stands and back along it while it flies. The first eight streams
+//! each carry one gathering of them, which is a soft light ([`Form::lamps`]): the smoke is lit by it from within, and so are walls and floor.
+
+use glam::Vec3;
+use serde::Deserialize;
+
+use super::smoke::{Flight, Skin, SmokeLook};
+
+/// The cells of the cube along each side, and how far from the skin they still tell.
+pub const CELLS: usize = 64;
+const DEEP_M: f32 = 0.16;
+/// From how far a point tells a cell.
+const REACH_M: f32 = 0.10;
+/// LOCKSTEP: smoke.wgsl STREAMS and NODES.
+pub const STREAMS: usize = 24;
+pub const NODES: usize = 16;
+/// The most points the card is told, and the most lights.
+pub const POINTS: usize = 1000;
+pub const LAMPS: usize = 8;
+/// The ball round a star: how far under the eyes its middle is, and how wide it is from there.
+const BALL_LOW_M: f32 = 0.34;
+const BALL_M: f32 = 0.27;
+
+/// What a smoke has the shape of.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Default, Deserialize)]
+pub enum Shape {
+    /// None: it only trails.
+    #[default]
+    Trail,
+    /// The body it comes off, with its hair and clothes.
+    Body,
+    /// A ball round one bright star.
+    Star,
+}
+
+#[derive(Debug, Clone, Default)]
+pub struct Form {
+    /// The points it stands on, metres from the point that leaves the smoke: where, which way is out, and how much of it is there.
+    points: Vec<(Vec3, Vec3, f32)>,
+    /// Which of them each stream runs over.
+    paths: Vec<[u16; NODES]>,
+    /// How far the streams have run, how far its billows have drifted, how much of it is there, and how fast it goes, 0 to 1.
+    pub ran: f32,
+    pub drifted: Vec3,
+    pub there: f32,
+    pub pace: f32,
+    t: f32,
+    ball: Option<Vec3>,
+}
+
+/// One of its lights: metres from the point that leaves the smoke, how bright beside the others, how far along its stream.
+#[derive(Debug, Clone, Copy, PartialEq, Default)]
+pub struct Lamp {
+    pub at: Vec3,
+    pub bright: f32,
+    pub along: f32,
+}
+
+fn eased(a: f32, b: f32, v: f32) -> f32 {
+    let t = ((v - a) / (b - a)).clamp(0.0, 1.0);
+    t * t * (3.0 - 2.0 * t)
+}
+
+/// The skin of the ball for who has no body: evenly spread (Fibonacci's sphere), longer behind the faster it goes.
+pub fn ball_skin(flight: &Flight) -> Vec<Skin> {
+    let (many, middle) = (500, flight.up * -BALL_LOW_M);
+    (0..many)
+        .map(|k| {
+            let y = 1.0 - 2.0 * (k as f32 + 0.5) / many as f32;
+            let (s, c) = (k as f32 * 2.399_963).sin_cos();
+            let flat = (1.0 - y * y).sqrt();
+            let out = Vec3::new(c * flat, y, s * flat);
+            let behind = (-out.dot(flight.way)).max(0.0) * longer(flight.pace) - (-out.dot(flight.way)).max(0.0);
+            Skin { at: middle + (out - flight.way * behind) * BALL_M, out, moves: Vec3::ZERO, gives: [1.0; 2] }
+        })
+        .collect()
+}
+
+/// How many times longer the ball is behind at a pace.
+fn longer(pace: f32) -> f32 {
+    1.0 + 1.6 * pace.clamp(0.0, 1.0)
+}
+
+impl Form {
+    pub fn step(&mut self, dt: f32, look: &SmokeLook, flight: &Flight, skin: &[Skin], leaves: bool) {
+        self.t += dt;
+        self.pace = flight.pace.clamp(0.0, 1.0);
+        self.there = (self.there + if leaves { dt / 1.2 } else { -dt / 0.8 }).clamp(0.0, 1.0);
+        // Its billows rise slowly while it stands, and are drawn back over it while it flies.
+        let drift = flight.up * (-0.045 * look.curls) + flight.way * (self.pace * 0.9);
+        self.drifted = (self.drifted + drift * dt).map(|v| v.rem_euclid(6.0));
+        self.ran = (self.ran + dt * look.flows * (0.045 - 0.30 * self.pace)).rem_euclid(1000.0);
+        self.ball = (look.shape == Shape::Star).then_some(flight.up * -BALL_LOW_M);
+        self.points = skin.iter().take(POINTS).map(|s| (s.at, s.out, s.gives[0])).collect();
+        let torn = self.paths.iter().any(|p| p.windows(2).any(|w| match (self.points.get(w[0] as usize), self.points.get(w[1] as usize)) {
+            (Some(a), Some(b)) => a.0.distance_squared(b.0) > 0.16,
+            _ => true,
+        }));
+        if self.paths.is_empty() || torn {
+            self.paths = lay(&self.points, flight.up);
+        }
+    }
+
+    /// Where a stream is so far along, and the way out there.
+    fn on(&self, stream: usize, along: f32) -> Option<(Vec3, Vec3, f32)> {
+        let path = self.paths.get(stream)?;
+        let x = along.clamp(0.0, 1.0) * (NODES - 1) as f32;
+        let i = (x as usize).min(NODES - 2);
+        let (a, b, f) = (self.points.get(path[i] as usize)?, self.points.get(path[i + 1] as usize)?, x - i as f32);
+        Some((a.0.lerp(b.0, f), a.1.lerp(b.1, f).normalize_or(a.1), a.2.min(b.2)))
+    }
+
+    /// Its lights now: each goes slowly along its stream, comes up at the one end and goes down at the other. The ball's star is the first.
+    pub fn lamps(&self, look: &SmokeLook) -> [Lamp; LAMPS] {
+        std::array::from_fn(|k| {
+            if let (0, Some(at)) = (k, self.ball) {
+                return Lamp { at, bright: look.heart * self.there, along: 0.0 };
+            }
+            let along = (k as f32 * 0.618_034 + self.ran * 0.6).rem_euclid(1.0);
+            let Some((at, out, is)) = self.on(k, along) else { return Lamp::default() };
+            // (Slow: once in seven to twelve seconds, and never under seven tenths.)
+            let swells = 0.85 + 0.15 * (self.t * (0.5 + 0.05 * k as f32) + k as f32 * 2.0).sin();
+            let bright = eased(0.0, 0.22, along) * (1.0 - eased(0.78, 1.0, along)) * swells * is * self.there;
+            Lamp { at: at + out * (look.bulges_m * 1.1), bright, along }
+        })
+    }
+
+    /// How far a place may lie from the points and still be in it, and all of them: for the box round it.
+    pub fn reaches(&self, look: &SmokeLook) -> Option<(f32, impl Iterator<Item = Vec3> + '_)> {
+        (self.there > 0.01 && !self.points.is_empty()).then(|| (look.bulges_m * 1.7 + 0.06, self.points.iter().filter(|p| p.2 > 0.0).map(|p| p.0)))
+    }
+
+    /// The ball's middle and how wide it is from there, and how many times longer behind.
+    pub fn ball(&self) -> Option<(Vec3, f32, f32)> {
+        self.ball.map(|at| (at, BALL_M, longer(self.pace)))
+    }
+
+    /// What the card is told of its streams and its points (`spots` in smoke.wgsl).
+    pub fn spots(&self, look: &SmokeLook) -> Vec<[f32; 4]> {
+        let mut out = Vec::with_capacity((STREAMS * NODES + self.points.len()) * 2);
+        for s in 0..STREAMS {
+            for n in 0..NODES {
+                let p = self.paths.get(s).and_then(|p| self.points.get(p[n] as usize)).copied().unwrap_or_default();
+                // Some run on top of the billows, some between them.
+                let lift = look.bulges_m * (0.45 + 0.55 * ((s * 7 + n * 3) % 10) as f32 / 10.0);
+                out.push((p.0 + p.1 * lift).extend(p.2).to_array());
+                out.push(p.1.extend(0.0).to_array());
+            }
+        }
+        for p in &self.points {
+            out.push(p.0.extend(p.2).to_array());
+            out.push(p.1.extend(0.0).to_array());
+        }
+        out
+    }
+
+    pub fn many(&self) -> usize {
+        self.points.len()
+    }
+
+    /// The cube round the body: its lowest corner, how long its sides are, and for each cell how far outside the skin it is (0.5 on it).
+    pub fn cells(&self) -> (Vec3, f32, Vec<u8>) {
+        let on = || self.points.iter().filter(|p| p.2 > 0.0);
+        let (lo, hi) = on().fold((Vec3::MAX, Vec3::MIN), |(a, b), p| (a.min(p.0), b.max(p.0)));
+        let n = CELLS;
+        let mut out = vec![255u8; n * n * n];
+        if lo.x > hi.x {
+            return (Vec3::ZERO, 1.0, out);
+        }
+        let side = (hi - lo).max_element() + 2.0 * (DEEP_M + 0.02);
+        let corner = (lo + hi) * 0.5 - Vec3::splat(side * 0.5);
+        let cell = side / n as f32;
+        let reach = REACH_M.max(2.0 * cell);
+        let mut told = vec![[0.0f32; 2]; n * n * n];
+        for &(at, way, _) in on() {
+            let c = (at - corner) / cell - 0.5;
+            let r = reach / cell;
+            let from = |v: f32| (v - r).ceil().max(0.0) as usize;
+            let to = |v: f32| ((v + r).floor() as usize).min(n - 1);
+            for z in from(c.z)..=to(c.z) {
+                for y in from(c.y)..=to(c.y) {
+                    let row = (z * n + y) * n;
+                    let (dy, dz) = ((y as f32 - c.y) * cell, (z as f32 - c.z) * cell);
+                    let (d2, along) = (dy * dy + dz * dz, dy * way.y + dz * way.z);
+                    for (x, told) in told[row..row + n].iter_mut().enumerate().take(to(c.x) + 1).skip(from(c.x)) {
+                        let dx = (x as f32 - c.x) * cell;
+                        let w = 1.0 - (d2 + dx * dx) / (reach * reach);
+                        if w > 0.0 {
+                            let w = w * w * w;
+                            told[0] += w * (along + dx * way.x);
+                            told[1] += w;
+                        }
+                    }
+                }
+            }
+        }
+        for (row, out) in told.chunks_exact(n).zip(out.chunks_exact_mut(n)) {
+            // What no point tells of is inside where the last cell told of was.
+            let mut inside = false;
+            for (t, o) in row.iter().zip(out) {
+                let far = if t[1] > 1.0e-4 {
+                    let far = t[0] / t[1];
+                    inside = far < 0.0;
+                    far
+                } else if inside {
+                    -DEEP_M
+                } else {
+                    DEEP_M
+                };
+                *o = ((0.5 + 0.5 * far / DEEP_M).clamp(0.0, 1.0) * 255.0).round() as u8;
+            }
+        }
+        (corner, side, out)
+    }
+}
+
+/// Streams over a skin: each from somewhere on it to the next point that lies up and round, and so on.
+fn lay(points: &[(Vec3, Vec3, f32)], up: Vec3) -> Vec<[u16; NODES]> {
+    if points.len() < 2 {
+        return Vec::new();
+    }
+    let mut out = Vec::with_capacity(STREAMS);
+    for s in 0..STREAMS {
+        let mut best: Vec<u16> = Vec::new();
+        // A few tries from different places: the longest is taken.
+        for k in 0..6 {
+            let mut here = (((s * 6 + k) as f32 * 0.618_034).fract() * points.len() as f32) as usize % points.len();
+            let round = if s % 2 == 0 { 0.75 } else { -0.75 };
+            let mut path = vec![here as u16];
+            while path.len() < NODES {
+                let (at, way, _) = points[here];
+                let wants = (up + way.cross(up) * round).normalize_or(up);
+                let next = points
+                    .iter()
+                    .enumerate()
+                    .filter_map(|(i, p)| {
+                        let d = p.0 - at;
+                        let l = d.length();
+                        let fits = (0.05..0.17).contains(&l) && p.1.dot(way) > -0.3 && !path.contains(&(i as u16));
+                        fits.then(|| (i, d.dot(wants) / l - (l - 0.10).abs() * 2.0))
+                    })
+                    .max_by(|a, b| a.1.total_cmp(&b.1));
+                let Some((i, much)) = next else { break };
+                if much < 0.1 {
+                    break;
+                }
+                path.push(i as u16);
+                here = i;
+            }
+            if path.len() > best.len() {
+                best = path;
+            }
+            if best.len() == NODES {
+                break;
+            }
+        }
+        // One that ends sooner has its points closer together.
+        let last = best.len() - 1;
+        out.push(std::array::from_fn(|n| best[(n * last + (NODES - 1) / 2) / (NODES - 1)]));
+    }
+    out
+}

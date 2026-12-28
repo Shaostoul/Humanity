@@ -162,6 +162,8 @@ pub mod surface_art;
 pub mod surface_marks;
 pub mod lit_air;
 pub mod smoke;
+/// A smoke with the shape of a body, or of a ball round a star.
+pub mod smoke_form;
 /// What is soft and dear, drawn at half size and brought up: the star smoke, the aurora.
 pub mod half_up;
 /// The dark close to things: corners, under tables, the foot of a cup (docs/design/near-shade.md).

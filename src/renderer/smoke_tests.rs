@@ -3,6 +3,7 @@
 //! away by the wave of waking. The ghost in them is a stand-in of a few round limbs.
 
 use super::*;
+use glam::Vec4;
 use crate::renderer::particle_pool::tests::on_the_card::{half, read, scene_format};
 use crate::renderer::test_gpu::{open, Ask, Gpu};
 use crate::renderer::tone_curve::tone_curve;
@@ -305,7 +306,9 @@ impl Now {
         let wave = self.wave_s.map(wave_at);
         self.pace += (to - self.pace) * (dt / 0.18).min(1.0);
         let (flight, mut skin) = flight(self.pace);
-        if self.own_eyes {
+        if look.shape == Shape::Star {
+            skin = smoke_form::ball_skin(&flight);
+        } else if self.own_eyes {
             skin.iter_mut().for_each(|s| s.gives = from_own_eyes(s.at - EYES, f32::from(u8::from(s.at.x > EYES.x + 0.1 && s.at.z.abs() > 0.12))));
         }
         self.body.step(dt, look, &flight, &skin, wave.as_ref(), wave.is_none());
@@ -552,6 +555,58 @@ fn snapshot_star_smoke_film() {
         now.step(&look, 0.0, DT);
         paint(&gpu, &mut pass, &look, &now, 2.0, Vec3::new(2.3, 0.35, 3.4), Vec3::new(0.0, -0.4, 0.0), size, &format!("star_smoke_film_{n:03}"));
         n += 1;
+    }
+}
+
+/// A smoke with a shape: a body that is all smoke, and the ball round a star, standing, flying and from their own eyes.
+#[test]
+#[ignore = "draws pictures: just snapshot shaped_smoke"]
+fn snapshot_shaped_smoke() {
+    let Some(gpu) = open(Ask::new("shaped smoke")) else { return };
+    let mut pass = SmokePass::new(&gpu.device, &gpu.queue, scene_format());
+    let own = SmokeLook { shape: Shape::Body, bulges_m: 0.05, color: (0.26, 0.10, 0.46), edge_color: (0.34, 0.10, 0.90), edge_light: 0.10, behind_light: 0.0, thick: 9.0, lasts_s: 1.8, wide_m: 0.24, widens_m: 0.40, wisps: 0.5, stars: 9000, star_m: 0.0045, ..Default::default() };
+    let ball = SmokeLook { shape: Shape::Star, bulges_m: 0.15, thick: 8.0, heart: 4.0, stars: 8000, ..own.clone() };
+    let front = Vec3::new(2.4, 0.1, 1.6);
+    let side = Vec3::new(-0.6, 0.3, 3.2);
+    for (name, look, place, eye, at, pace) in [
+        ("body_stands_dark", &own, 0.0, front, Vec3::new(0.0, -0.35, 0.0), 0.0),
+        ("body_stands_room", &own, 2.0, front, Vec3::new(0.0, -0.35, 0.0), 0.0),
+        ("body_flies", &own, 1.0, side, Vec3::new(-0.6, 0.0, 0.0), 1.0),
+        ("body_own_eyes", &own, 1.0, EYES, Vec3::new(3.0, 0.1, -0.25), 1.0),
+        ("star_stands_dark", &ball, 0.0, front, Vec3::new(0.0, -0.34, 0.0), 0.0),
+        ("star_stands_room", &ball, 2.0, front, Vec3::new(0.0, -0.34, 0.0), 0.0),
+        ("star_flies", &ball, 1.0, side, Vec3::new(-0.6, -0.2, 0.0), 1.0),
+    ] {
+        let mut now = Now { own_eyes: eye == EYES, home: true, ..Now::new() };
+        (0..300).for_each(|_| now.step(look, pace, 1.0 / 60.0));
+        paint(&gpu, &mut pass, look, &now, place, eye, at, SIZE, &format!("shaped_smoke_{name}"));
+    }
+}
+
+/// THE CELLS KNOW THE BODY: on its skin they say half, in its chest less, and a hand's breadth away from it more; and every stream runs over the
+/// skin from point to near point.
+#[test]
+fn a_shape_knows_its_inside() {
+    let look = SmokeLook { shape: Shape::Body, ..Default::default() };
+    let (flight, skin) = flight(0.0);
+    let mut trail = Trail::default();
+    trail.step(0.1, &look, &flight, &skin, None, true);
+    let (corner, side, cells) = trail.form.cells();
+    let n = smoke_form::CELLS;
+    let at = |p: Vec3| {
+        let c = ((p - corner) / side * n as f32).floor();
+        cells[(c.z as usize * n + c.y as usize) * n + c.x as usize]
+    };
+    assert!(at(Vec3::new(0.0, -0.1, 0.0)) < 90, "the chest: {}", at(Vec3::new(0.0, -0.1, 0.0)));
+    assert!(at(Vec3::new(0.24, 0.0, 0.0)) > 170, "before the chest: {}", at(Vec3::new(0.24, 0.0, 0.0)));
+    let near = skin.iter().filter(|s| (90..=165).contains(&at(s.at))).count();
+    assert!(near * 10 > skin.len() * 9, "only {near} of {} points lie on the skin", skin.len());
+    let spots = trail.form.spots(&look);
+    for s in 0..smoke_form::STREAMS {
+        for k in 1..smoke_form::NODES {
+            let p = |k: usize| Vec4::from(spots[(s * smoke_form::NODES + k) * 2]).truncate();
+            assert!(p(k).distance(p(k - 1)) < 0.35, "stream {s} jumps {} m", p(k).distance(p(k - 1)));
+        }
     }
 }
 

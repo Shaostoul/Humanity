@@ -2540,6 +2540,11 @@ pub(crate) fn poll_showcase_request(state: &mut EngineState) {
     if let Some(t) = grab("astral") {
         log::info!("Showcase: astral -> {t}: {}", crate::engine::astral::told(state, &t));
     }
+    // {"ghost_effect":"own_shape"}: another effect than the file's for being a ghost; "" is the file's again.
+    if let Some(t) = grab("ghost_effect") {
+        log::info!("Showcase: ghost_effect -> {t}");
+        state.ghost.tried_effect = (!t.trim().is_empty()).then(|| t.trim().to_string());
+    }
     if let Some(m) = grab("ghost_away").and_then(|t| t.trim().parse().ok()) {
         state.ghost.try_away(m);
     }

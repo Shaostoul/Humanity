@@ -137,7 +137,7 @@ fn stood(ghost: &GhostDef, told: &Told) -> Stood {
 
 /// THE SKIN'S POINTS LIE EVENLY OVER A DRESSED PERSON (2026-12-26): in each fifth of the body's height, left and right, there
 /// are as many as its share of the surface says; no two lie close together; the first hundred are spread as well as all; each
-/// one's way out is the skin's own; and hair and eyes have none.
+/// one's way out is the skin's own; and the eyes have none.
 #[test]
 fn points_are_spread_evenly_over_the_skin() {
     use crate::engine::ghost_skin::{gives_off, Spots, POINTS};

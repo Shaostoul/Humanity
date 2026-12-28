@@ -29,6 +29,7 @@ use super::effect_shapes::{bolt, cover, forks, Beam, Instance, Now, Paint, Piece
 use super::flash_guard::{held, Ask, Yes, LIVES_S, MOST_PAST};
 use super::light::RoomLight;
 use super::smoke::{self, Flight, Smoke, SmokeLook, Wave, WaveLook};
+use super::smoke_form::{ball_skin, Shape};
 use crate::assets::ron_edit;
 use super::particles::{EmitterDef, EmitterId, Frames, ParticleSystem, Space};
 use super::player_suns::Suns;
@@ -1057,6 +1058,12 @@ impl EffectPlayer {
         }
     }
 
+    /// What the smoke of an effect has the shape of.
+    pub fn shape_of(&self, effect: &str) -> Shape {
+        let all = self.live.get(effect).into_iter().flat_map(|e| e.layers(false));
+        all.filter_map(|l| if let Layer::Smoke(s) = l { Some(s.shape) } else { None }).find(|s| *s != Shape::Trail).unwrap_or_default()
+    }
+
     /// The skin its smoke comes off this frame, metres from its place.
     pub fn comes_off(&mut self, id: PlayId, skin: Vec<smoke::Skin>) {
         if let Some(p) = self.playing.iter_mut().find(|p| p.id == id) {
@@ -1313,7 +1320,11 @@ impl EffectPlayer {
                     Layer::Smoke(s) => {
                         let mut flies = place.flies.unwrap_or_else(|| run.flight(place.at, place.up, dt));
                         let plain;
-                        let skin = if p.skin.is_empty() {
+                        let skin = if s.shape == Shape::Star {
+                            // For who has no body yet: a ball of its own.
+                            plain = (Vec3::ZERO, ball_skin(&flies));
+                            &plain.1
+                        } else if p.skin.is_empty() {
                             plain = smoke::plain_body(flies.way, flies.up, flies.pace);
                             flies.feet = plain.0;
                             &plain.1
@@ -1377,6 +1388,15 @@ impl EffectPlayer {
         for p in &self.playing {
             let (Some(effect), Some((turn, step))) = (self.live.get(&p.effect), frames.of(p.place.space, p.place.at)) else { continue };
             for (l, run) in effect.layers(still).iter().zip(&p.layers) {
+                // A shaped smoke's stars are gathered into a few lights that go slowly along it: they shine on the bed, the wall and the floor.
+                if let (Layer::Smoke(s), Some(both)) = (l, &run.smoke) {
+                    if s.shape != Shape::Trail && s.room_light > 0.0 {
+                        for lamp in both[0].form.lamps(s).iter().filter(|l| l.bright > 0.0) {
+                            let at = chest(&p.place, p.scale.size) + lamp.at * p.scale.size;
+                            out.push(RoomLight::point(turn * at + step, s.star_color.into(), s.room_light * A_POWER * p.scale.light * lamp.bright, 6.0 * p.scale.size));
+                        }
+                    }
+                }
                 if let Layer::Light { from, color, power, reach_m, .. } = l {
                     // Only what is dark is left out: a thousandth of a light of a thousand is a sixth of a white
                     // wall, and the flash guard would not know that it went out.

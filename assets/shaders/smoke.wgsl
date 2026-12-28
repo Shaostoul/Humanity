@@ -55,6 +55,13 @@ struct Smoke {
     spun_y: vec4<f32>,
     spun_z: vec4<f32>,
     low: vec4<f32>,        // up; w: how much it lies round the feet, 0 to 1
+    own: vec4<f32>,        // A SHAPED SMOKE: 0 none, 1 a body, 2 a ball round a star; how far its billows bulge, m; how much of it is there; how many points
+    form_at: vec4<f32>,    // the lowest corner of the body's cells; w: how long their cube's sides are, m
+    form_air: vec4<f32>,   // how far its billows have drifted; w: how far its streams have run
+    heart: vec4<f32>,      // the middle of the ball; w: how wide it is from there, m
+    inner: vec4<f32>,      // the light of the stars in it; w: how many times longer the ball is behind
+    lamps_u: array<vec4<f32>, 2>, // how far along its stream each gathering of stars is, 0 to 1
+    lamps: array<vec4<f32>, 8>,   // where it is; w: how bright beside the others
 }
 
 @group(0) @binding(0) var<uniform> s: Smoke;
@@ -62,6 +69,10 @@ struct Smoke {
 @group(0) @binding(2) var noise: texture_3d<f32>;
 @group(0) @binding(3) var again: sampler;
 @group(0) @binding(4) var smooth_in: sampler;
+/// How far outside the body each of its cells is: 0.5 on its skin, 0 at `FORM_DEEP` inside, 1 so far outside.
+@group(0) @binding(5) var form: texture_3d<f32>;
+/// Its streams' nodes, then the points of its skin: each a place (w: how much is there) and the way out.
+@group(0) @binding(6) var<storage, read> spots: array<vec4<f32>>;
 @group(1) @binding(0) var thick_out: texture_storage_3d<rgba16float, write>;
 @group(1) @binding(1) var thick_in: texture_3d<f32>;
 @group(1) @binding(2) var light_out: texture_storage_3d<rgba16float, write>;
@@ -99,6 +110,52 @@ fn wave_passed(p: vec3<f32>) -> f32 {
     }
     let behind = s.wave_at.w - distance(p, s.wave_at.xyz);
     return smoothstep(0.0, max(s.wave.y, 1.0e-3), behind);
+}
+
+// ---- A shaped smoke: a body of it, or a ball of it round a star ----
+
+/// LOCKSTEP: smoke.rs FORM_DEEP_M, STREAMS and NODES.
+const FORM_DEEP: f32 = 0.16;
+const STREAMS: u32 = 24u;
+const NODES: u32 = 16u;
+/// How many times thicker than its trail it is a finger deep.
+const DENSE: f32 = 6.0;
+
+/// The noise its billows are made of: it drifts with the body, not with the air.
+fn form_noise(p: vec3<f32>, finer: f32) -> vec4<f32> {
+    let v = textureSampleLevel(noise, again, (p + s.form_air.xyz) * (finer / PERIOD), 0.0);
+    return vec4<f32>(v.xyz * 2.0 - 1.0, v.w);
+}
+
+/// How far outside the shape's great billows a place is, metres.
+fn form_far(p0: vec3<f32>) -> f32 {
+    let bulge = s.own.y;
+    let p = p0 + (form_noise(p0, 2.0).xyz * 0.6 + form_noise(p0, 5.0).xyz * 0.35) * bulge;
+    var far = FORM_DEEP;
+    if (s.own.x > 1.5) {
+        var v = p - s.heart.xyz;
+        let behind = max(dot(v, s.axis_x.xyz), 0.0);
+        v = v - s.axis_x.xyz * (behind * (1.0 - 1.0 / s.inner.w));
+        far = length(v) - s.heart.w;
+    } else {
+        let k = (p - s.form_at.xyz) / s.form_at.w;
+        if (all(k > vec3<f32>(0.0)) && all(k < vec3<f32>(1.0))) {
+            far = (textureSampleLevel(form, smooth_in, k, 0.0).r * 2.0 - 1.0) * FORM_DEEP;
+        }
+    }
+    let big = max(round(0.3 / bulge), 2.0);
+    let lumps = form_noise(p, big).w * 0.68 + form_noise(p, big * 2.0 + 1.0).w * 0.32;
+    far = far - bulge * (lumps * 1.6 - 0.45);
+    if (s.own.x > 1.5) {
+        // Its star keeps a little room clear.
+        far = max(far, 0.075 - length(p0 - s.heart.xyz));
+    }
+    return far + (1.0 - s.own.z) * FORM_DEEP;
+}
+
+/// How thick it is so far outside or inside it.
+fn form_thick(far: f32) -> f32 {
+    return (1.0 - smoothstep(-0.014, 0.010, far)) * mix(1.6, DENSE, clamp(-far / 0.045, 0.0, 1.0));
 }
 
 // ---- 1. How thick ----
@@ -170,7 +227,13 @@ fn cs_thick(@builtin(global_invocation_id) cell: vec3<u32>) {
     // It is thin where its box ends: no wall of it is ever cut flat.
     let k = in_box(p);
     let inside = min(k, 1.0 - k) * vec3<f32>(s.axis_x.w, s.axis_y.w, s.axis_z.w);
-    here = here * smoothstep(0.0, 0.3 * small, min(min(inside.x, inside.y), inside.z));
+    let whole = smoothstep(0.0, 0.3 * small, min(min(inside.x, inside.y), inside.z));
+    here = here * whole;
+    if (s.own.x > 0.0) {
+        let far = form_far(p) + gone * 0.3 + (1.0 - whole) * 0.2;
+        textureStore(thick_out, cell, vec4<f32>(max(here, form_thick(far - 0.25 * s.own.y)), here, 0.0, far));
+        return;
+    }
     textureStore(thick_out, cell, vec4<f32>(here, body, gone, 0.0));
 }
 
@@ -218,6 +281,20 @@ fn cs_light(@builtin(global_invocation_id) cell: vec3<u32>) {
             way[n / 2] = select(-1.0, 1.0, (n & 1) == 0);
         }
         open = open + gets_through(p, normalize(way), 0.7, 4);
+    }
+    if (s.own.x > 0.0) {
+        // What its own stars send there. Light thrown about many times gets further than one straight look tells.
+        var inner = 0.0;
+        for (var i = 0; i < 8; i = i + 1) {
+            let v = s.lamps[i].xyz - p;
+            let off = length(v);
+            if (s.lamps[i].w > 0.0 && off < 1.2) {
+                let near = 1.0 - off / 1.2;
+                inner = inner + s.lamps[i].w * pow(gets_through(p, v / max(off, 1.0e-3), off, 5), 0.4) * near * near / max(off * off, 0.005);
+            }
+        }
+        textureStore(light_out, cell, vec4<f32>(key, lamp, open / 14.0, inner));
+        return;
     }
     textureStore(light_out, cell, vec4<f32>(key, lamp, open / 14.0, gets_through(p, s.behind_way.xyz, 1.6, 6)));
 }
@@ -267,6 +344,50 @@ fn hides_from(hidden: f32, own: f32, most: f32) -> f32 {
     return mix(hidden, most * (1.0 - exp(-hidden / max(most, 1.0e-3))), own);
 }
 
+/// A shaped smoke for the eye, where the cells say `c`: how thick, and how much of a ridge it is there, 0 in a fold to 1 on top.
+fn shaped_thick(p: vec3<f32>, c: vec4<f32>) -> vec2<f32> {
+    let bulge = s.own.y;
+    let a = form_noise(p, 13.0);
+    let b = form_noise(p + a.xyz * 0.012, 31.0).w;
+    let lump = a.w * 0.66 + b * 0.34;
+    var thick = form_thick(c.a - bulge * (lump * 1.1 - 0.35));
+    if (c.g > 0.004) {
+        // What it leaves behind, in its own air.
+        let fine = flow(p, 7.0);
+        let finer = flow(p + fine.xyz * 0.05, 16.0);
+        let d = textureSampleLevel(thick_in, smooth_in, cell_at(in_box(p + fine.xyz * 0.05)), 0.0).g;
+        let cut = (1.0 - fine.w * 0.58 - finer.w * 0.42) * mix(0.95, 0.12, min(d * 1.3, 1.0));
+        thick = max(thick, clamp((d - cut) / (1.0 - cut), 0.0, 1.5));
+    }
+    return vec2<f32>(thick, lump);
+}
+
+/// The light a place of a shaped smoke throws to the eye, before its color: only what faces a light has any, and the folds are black.
+fn shaped_light(p: vec3<f32>, way: vec3<f32>, phase: f32, c: vec4<f32>, lump: f32) -> vec3<f32> {
+    let gets = textureSampleLevel(light_in, smooth_in, cell_at(in_box(p)), 0.0);
+    // Toward its own stars, the nearest first.
+    var to_stars = vec3<f32>(1.0e-5);
+    for (var i = 0; i < 8; i = i + 1) {
+        let v = s.lamps[i].xyz - p;
+        let d2 = max(dot(v, v), 0.004);
+        to_stars = to_stars + v * (s.lamps[i].w / (d2 * sqrt(d2)));
+    }
+    let to_lamp = s.lamp_at.xyz - p;
+    let toward = normalize(mix(normalize(to_lamp), s.key_way.xyz, step(0.001, s.key.g)));
+    let step_m = 0.045;
+    let stars_face = clamp(0.5 + 0.5 * (textureSampleLevel(thick_in, smooth_in, cell_at(in_box(p + normalize(to_stars) * step_m)), 0.0).a - c.a) / step_m, 0.0, 1.0);
+    let light_face = clamp(0.5 + 0.5 * (textureSampleLevel(thick_in, smooth_in, cell_at(in_box(p + toward * step_m)), 0.0).a - c.a) / step_m, 0.0, 1.0);
+    let ridge = mix(0.06, 1.35, smoothstep(0.28, 0.76, lump));
+    let away2 = max(dot(to_lamp, to_lamp), s.lamp_at.w * s.lamp_at.w);
+    var lit = s.key.rgb * ((gets.r + 0.3 * sqrt(gets.r)) * phase);
+    lit = lit + s.lamp.rgb * ((gets.g + 0.3 * sqrt(gets.g)) * thrown(dot(to_lamp, way) / sqrt(away2), s.key_way.w * 0.6) / away2);
+    lit = lit * (light_face * light_face * 1.6) + s.around.rgb * (gets.b * 0.32);
+    lit = lit + s.wave_light.rgb * wave_passed(p) * gets.b * 0.32;
+    lit = lit + s.inner.rgb * (gets.a * 0.01 * (0.12 + 1.5 * stars_face * stars_face));
+    let rim = smoothstep(0.30, 0.9, gets.b);
+    return lit * ridge * s.color.rgb + s.edge.rgb * (rim * rim * ridge);
+}
+
 @fragment
 fn fs_smoke(in: Over) -> @location(0) vec4<f32> {
     // Where in the picture it is, from its upper left corner; and the pixel whose depth it goes by. LOCKSTEP: half_up.wgsl `stands`.
@@ -300,6 +421,34 @@ fn fs_smoke(in: Over) -> @location(0) vec4<f32> {
     let hides = vec3<f32>(0.80, 1.18, 0.62) * s.air.w;
     var light = vec3<f32>(0.0);
     var left = vec3<f32>(1.0);
+    if (s.own.x > 0.0) {
+        // Long steps where there is nothing, short ones along its billows.
+        var t = t0 + shift * 0.02;
+        for (var i = 0; i < 170; i = i + 1) {
+            if (t >= t1 || left.b < 0.006) {
+                break;
+            }
+            let p = s.eye.xyz + way * t;
+            let c = textureSampleLevel(thick_in, smooth_in, cell_at(in_box(p)), 0.0);
+            let off = c.a - 0.8 * s.own.y - 0.01;
+            if (c.g < 0.002 && off > 0.0) {
+                t = t + clamp(off * 0.75, 0.012, 0.06);
+                continue;
+            }
+            let goes = min(select(0.022, 0.008 + 0.0012 * t, off < 0.0), t1 - t);
+            let d = shaped_thick(p, c) * vec2<f32>(smoothstep(0.4 * s.around.w, s.around.w, t), 1.0);
+            if (d.x > 0.001) {
+                let sends = shaped_light(p, way, phase, c, d.y) * d.x * s.air.w;
+                let through = exp(-hides * d.x * goes);
+                light = light + left * sends * (1.0 - through) / max(hides * d.x, vec3<f32>(1.0e-4));
+                left = left * through;
+            }
+            t = t + goes;
+        }
+        let hidden = 1.0 - dot(left, vec3<f32>(0.3, 0.4, 0.3));
+        let shown = hides_from(hidden, s.key.w, s.lamp.w);
+        return vec4<f32>(light * (shown / max(hidden, 1.0e-4)), shown);
+    }
     for (var i = 0; i < STEPS; i = i + 1) {
         let t = t0 + (f32(i) + shift) * dt;
         let p = s.eye.xyz + way * t;
@@ -353,12 +502,64 @@ fn chance(n: u32, k: u32) -> f32 {
     return f32(h >> 8u) / 16777216.0;
 }
 
+/// A place on a stream so far along it, 0 to 1 (w: how much is there), and the way out of the smoke (Catmull and Rom's curve).
+fn on_stream(which: u32, along: f32) -> array<vec4<f32>, 2> {
+    let x = clamp(along, 0.0, 1.0) * f32(NODES - 1u);
+    let i = min(u32(x), NODES - 2u);
+    let f = x - f32(i);
+    let at = which * NODES * 2u;
+    let a = spots[at + 2u * max(i, 1u) - 2u];
+    let b = spots[at + 2u * i];
+    let c = spots[at + 2u * i + 2u];
+    let d = spots[at + 2u * min(i + 2u, NODES - 1u)];
+    let p = 0.5 * ((2.0 * b) + (c - a) * f + (2.0 * a - 5.0 * b + 4.0 * c - d) * (f * f) + (3.0 * b - a - 3.0 * c + d) * (f * f * f));
+    return array<vec4<f32>, 2>(vec4<f32>(p.xyz, min(b.w, c.w)), mix(spots[at + 2u * i + 1u], spots[at + 2u * i + 3u], f));
+}
+
+struct Placed {
+    at: vec3<f32>,
+    /// How much of its light is there.
+    shows: f32,
+}
+
+/// A star of a shaped smoke: nine of twenty trace its outline, seven run in its streams.
+fn shaped_star(star: u32) -> Placed {
+    let shake = vec3<f32>(chance(star, 24u), chance(star, 25u), chance(star, 26u)) * 2.0 - 1.0;
+    let time = s.ahead.w;
+    if (star % 20u < 9u) {
+        // It comes, drifts a hand's breadth along the skin, and goes; then it is another one somewhere else.
+        let lives = 0.09 + 0.09 * chance(star, 21u);
+        let turn = time * lives + chance(star, 22u);
+        let age = fract(turn);
+        let n = star * 31u + u32(turn) * 7919u;
+        let k = STREAMS * NODES * 2u + 2u * min(u32(chance(n, 27u) * s.own.w), u32(s.own.w) - 1u);
+        let at = spots[k];
+        let out = spots[k + 1u].xyz;
+        let along = normalize(s.low.xyz - out * dot(s.low.xyz, out) + shake * 0.35);
+        let p = at.xyz + out * s.own.y * (0.55 + 0.75 * chance(n, 28u)) + along * ((age - 0.5) * 0.16) + shake * 0.012;
+        // Seen from the side it is on the outline; what faces the eye has only a few faint ones.
+        let edge = 1.0 - abs(dot(out, normalize(s.eye.xyz - p)));
+        return Placed(p, at.w * (0.07 + 1.1 * edge * edge * edge) * sin(PI * age));
+    }
+    let which = star % STREAMS;
+    var along = fract(chance(star, 21u) + s.form_air.w * (0.85 + 0.3 * chance(star, 22u)));
+    if (which < 8u && chance(star, 23u) < 0.4) {
+        // Gathered: these are the light it throws on the walls.
+        along = s.lamps_u[which / 4u][which % 4u] + (chance(star, 21u) + chance(star, 22u) - 1.0) * 0.09;
+    }
+    let on = on_stream(which, along);
+    let wide = 0.010 + 0.035 * chance(star, 29u) * chance(star, 30u);
+    let p = on[0].xyz + shake * wide + on[1].xyz * (0.012 * sin(time * 0.7 + 6.0 * along + 6.28 * chance(star, 32u)));
+    let edge = 1.0 - abs(dot(normalize(on[1].xyz + vec3<f32>(1.0e-4)), normalize(s.eye.xyz - p)));
+    return Placed(p, on[0].w * (0.35 + 0.65 * edge) * smoothstep(0.0, 0.1, along) * (1.0 - smoothstep(0.9, 1.0, along)));
+}
+
 @vertex
 fn vs_star(@builtin(vertex_index) corner: u32, @builtin(instance_index) star: u32) -> Star {
     let many = max(u32(s.box_at.w), 1u);
     let puff = puffs[star % many];
     // It is the puff's own: the same one for as long as that lives.
-    let n = u32(puff.seed * 16777216.0) + (star / many) * 7919u;
+    var n = u32(puff.seed * 16777216.0) + (star / many) * 7919u;
     // Somewhere in its puff, now and then just outside, and slowly round it.
     let up_to = chance(n, 1u) * 2.0 - 1.0;
     let turn = chance(n, 2u) * 2.0 * PI + puff.spin * puff.age;
@@ -371,6 +572,18 @@ fn vs_star(@builtin(vertex_index) corner: u32, @builtin(instance_index) star: u3
     let edge = wave_at_edge(p);
     let from_wave = p - s.wave_at.xyz;
     p = p + from_wave / max(length(from_wave), 1.0e-3) * (edge * (0.2 + 0.8 * chance(n, 6u)) + wave_passed(p) * chance(n, 7u) * 1.2) * s.wave.z;
+    var life = smoothstep(0.0, 0.2, puff.age) * (1.0 - smoothstep(0.65, 1.0, puff.age));
+    let is_heart = s.own.x > 1.5 && star == 0u;
+    if (s.own.x > 0.0 && star % 20u < 16u) {
+        let one = shaped_star(star);
+        p = one.at;
+        life = one.shows * s.own.z * (1.0 - wave_passed(p));
+        n = star * 13u + 5u;
+    }
+    if (is_heart) {
+        p = s.heart.xyz;
+        life = s.own.z;
+    }
 
     // How hidden it is.
     let to_eye = s.eye.xyz - p;
@@ -384,17 +597,25 @@ fn vs_star(@builtin(vertex_index) corner: u32, @builtin(instance_index) star: u3
         sum = sum + thick_at(p + look * 0.5 * (before + t)) * (t - before);
         before = t;
     }
-    let seen = exp(-sum * s.air.w * 0.8);
+    let seen = max(exp(-sum * s.air.w * 0.8), select(0.0, 0.12, is_heart));
     // Each shimmers in its own time, once in two to six seconds, and never goes out: slower than anything that could harm.
     let shimmer = 0.68 + 0.32 * sin(s.ahead.w * 2.0 * PI * (0.17 + 0.33 * chance(n, 4u)) + 2.0 * PI * chance(n, 5u));
     // A few are bright, most are faint.
-    let bright = 0.06 + pow(chance(n, 8u), 6.0);
-    let life = smoothstep(0.0, 0.2, puff.age) * (1.0 - smoothstep(0.65, 1.0, puff.age));
+    var bright = 0.06 + pow(chance(n, 8u), 6.0);
+    var times = 1.0;
+    if (s.own.x > 0.0 && chance(n, 33u) > 0.994) {
+        bright = 1.8;
+        times = 2.2;
+    }
+    if (is_heart) {
+        bright = 6.0;
+        times = 7.0;
+    }
     var out_star: Star;
     let q = vec2<f32>(f32(corner & 1u), f32(corner >> 1u)) * 2.0 - 1.0;
     let clip = s.view_proj * vec4<f32>(p, 1.0);
     // As wide as it is, but never under a dot and a half, and as much dimmer.
-    let wide = s.star.w * (0.35 + 0.65 * bright);
+    let wide = s.star.w * (0.35 + 0.65 * min(bright, 1.0)) * times;
     let dots = wide * 0.5 * s.up.w / length(s.up.xyz) / max(clip.w, 1.0e-3);
     let shown = max(dots, 1.1);
     // The glow round it reaches five times as far.

@@ -10,6 +10,7 @@ use crate::engine::ghost_skin::SkinPoint;
 use crate::engine::state::EngineState;
 use crate::renderer::effect_player::Place;
 use crate::renderer::smoke::{from_own_eyes, Flight, Skin};
+use crate::renderer::smoke_form::Shape;
 
 /// Less of the ghost than this gives off none.
 const THERE: f32 = 0.05;
@@ -20,11 +21,22 @@ fn skin(points: &[SkinPoint], own_eyes: bool) -> Vec<Skin> {
     points.iter().map(|p| Skin { at: p.at, out: p.out, moves: p.moves, gives: gives(p) }).collect()
 }
 
+/// The effect of being a ghost: the file's, or the one that is being looked at.
+fn effect(state: &EngineState) -> Option<String> {
+    state.ghost.tried_effect.clone().or_else(|| state.effects.while_you_are("ghost"))
+}
+
+/// Whether the ghost is all smoke: then nothing is drawn of its skin, and it gives off no sparks.
+pub(crate) fn all_smoke(state: &EngineState) -> bool {
+    effect(state).is_some_and(|e| state.effects.player.shape_of(&e) != Shape::Trail)
+}
+
 /// After the ghost stands in this frame.
 pub(crate) fn follow(state: &mut EngineState) {
+    let effect = effect(state);
     let (seen, points, fx) = (state.ghost.seen, &state.ghost.skin, &mut state.effects);
     let seen = seen.filter(|s| s.there > THERE && !points.is_empty());
-    let effect = fx.while_you_are("ghost").filter(|_| seen.is_some());
+    let effect = effect.filter(|_| seen.is_some());
     let was = fx.of_ghost.take().filter(|(_, id)| fx.player.is_playing(*id));
     let same = was.is_some() && was.as_ref().map(|w| &w.0) == effect.as_ref();
     if let Some((_, id)) = was.as_ref().filter(|_| !same) {
@@ -35,7 +47,12 @@ pub(crate) fn follow(state: &mut EngineState) {
     let place = Place { flies: Some(flies), ..Place::render(state.camera.position + seen.eyes_from_camera, seen.up) };
     let Some(id) = was.filter(|_| same).map(|w| w.1).or_else(|| fx.player.play(&effect, place)) else { return };
     fx.player.move_to(id, place);
-    fx.player.comes_off(id, skin(points, seen.eyes_from_camera.length() < IN_ITS_HEAD_M));
+    let mut skin = skin(points, seen.eyes_from_camera.length() < IN_ITS_HEAD_M);
+    if state.ghost.all_smoke {
+        // It has no hands of its own to see: from its own eyes there is nothing of its arms.
+        skin.iter_mut().filter(|s| s.gives[0] == 0.0).for_each(|s| s.gives = [0.0; 2]);
+    }
+    fx.player.comes_off(id, skin);
     fx.of_ghost = Some((effect, id));
 }
 

@@ -135,6 +135,10 @@ pub struct Ghosts {
     tried: Option<Tried>,
     tried_away_m: f32,
     tried_glass_m: Option<f32>,
+    /// The effect that is looked at instead of the file's (data/effects_when.ron).
+    pub(crate) tried_effect: Option<String>,
+    /// It is all smoke (engine/ghost_smoke.rs): no skin, no sparks.
+    pub(crate) all_smoke: bool,
 }
 
 impl Ghosts {
@@ -265,6 +269,7 @@ fn along(arm: &Arm, p: Vec3, forearm_m: f32) -> Option<f32> {
 
 /// After the people stand: its skin and its sparks one step on, and all of it ready to draw.
 pub(crate) fn finish(state: &mut EngineState, dt: f32) {
+    state.ghost.all_smoke = crate::engine::ghost_smoke::all_smoke(state);
     let Some(lib) = state.animation.library() else { return };
     if let Some(def) = lib.ghost.as_ref() {
         step(&mut state.ghost, def, dt);
@@ -328,7 +333,7 @@ fn step(g: &mut Ghosts, def: &GhostDef, dt: f32) {
     let up = told.up.normalize_or(Vec3::Y);
     let s = &def.sparks;
     for (k, (points, rate, part, _)) in sources.iter().enumerate() {
-        if points.is_empty() || *part <= 0.0 {
+        if points.is_empty() || *part <= 0.0 || g.all_smoke {
             continue;
         }
         g.owed[k] = (g.owed[k] + rate * part * dt).min(200.0);
@@ -389,7 +394,7 @@ fn step(g: &mut Ghosts, def: &GhostDef, dt: f32) {
     g.seen = Some(Seen { eyes_from_camera: told.from_camera, feet: stood.turn * stood.feet, up: told.up.normalize_or(Vec3::Y), way, pace, there });
     g.drawn.push(Ghost {
         model: Mat4::from_translation(told.from_camera) * Stood::from_eyes(stood.turn, stood.scale, stood.eyes),
-        pieces: stood.pieces,
+        pieces: if g.all_smoke { Vec::new() } else { stood.pieces },
         color,
         there,
         skin: {

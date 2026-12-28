@@ -1,0 +1,33 @@
+// One effect. README.md beside this file says what each line means, and data/effects_when.ron what starts
+// it. Save it while the game runs and the effect changes on the spot.
+//
+// A cloud round one bright star: what somebody is who has no body yet.
+
+(
+    lasts_s: 0.0,
+    layers: [
+        Smoke(
+            shape: Star,
+            bulges_m: 0.15,                   // how far its billows bulge out of the ball, metres
+            color: (0.26, 0.10, 0.46),
+            edge_color: (0.34, 0.10, 0.90),
+            edge_light: 0.10,
+            behind_light: 0.0,
+            thick: 8.0,
+            lasts_s: 2.2,
+            wide_m: 0.22, widens_m: 0.42,
+            wisps: 0.5,
+            stars: 8000,
+            star_color: (0.74, 0.78, 1.0),
+            star_light: 9.0,
+            star_m: 0.0045,
+            flows: 1.0,
+            inner_light: 1.0,
+            room_light: 0.10,
+            heart: 4.0,                       // how bright the star in its middle is beside the other gatherings
+        ),
+    ],
+    still: Instead([
+        Smoke(shape: Star, bulges_m: 0.15, color: (0.26, 0.10, 0.46), edge_color: (0.34, 0.10, 0.90), edge_light: 0.10, behind_light: 0.0, thick: 8.0, lasts_s: 2.2, wide_m: 0.22, widens_m: 0.42, streams: 1.2, curls: 0.3, turns: 0.0, wisps: 0.2, stars: 5000, star_color: (0.74, 0.78, 1.0), star_light: 7.0, star_m: 0.0045, flows: 0.15, inner_light: 1.0, room_light: 0.10, heart: 4.0),
+    ]),
+)

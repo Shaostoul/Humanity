@@ -18,6 +18,7 @@ use super::camera::Camera;
 use super::half_up::{self, HalfUp};
 use super::light::RoomLight;
 use super::particle_pool::{light_at, shines_from};
+use super::smoke_form::{self, Form, Shape};
 
 /// The most puffs at once: the shader's list.
 pub const PUFFS: usize = 128;
@@ -30,6 +31,7 @@ const PERIOD_M: f32 = 6.0;
 const TURNS: f32 = 0.5;
 /// How many dots the noise is along each side.
 const NOISE: u32 = 64;
+const SHADER: &str = include_str!(concat!(env!("HUMANITY_REPO_ROOT"), "/assets/shaders/smoke.wgsl"));
 
 /// How a smoke looks and hangs: what the file of an effect says of it.
 #[derive(Debug, Clone, PartialEq, Deserialize)]
@@ -71,6 +73,15 @@ pub struct SmokeLook {
     pub clear_m: f32,
     /// How much of what lies behind it the smoke off somebody's own body may hide from their own eyes, at most.
     pub own_hides: f32,
+    /// What it has the shape of (renderer/smoke_form.rs), and how far its billows bulge out of that, metres.
+    pub shape: Shape,
+    pub bulges_m: f32,
+    /// How fast its stars run in their streams, how brightly they light the smoke from within, and the walls and the floor round it.
+    pub flows: f32,
+    pub inner_light: f32,
+    pub room_light: f32,
+    /// How bright the one star in the middle of a ball is beside the other gatherings.
+    pub heart: f32,
 }
 
 impl Default for SmokeLook {
@@ -99,6 +110,12 @@ impl Default for SmokeLook {
             star_m: 0.006,
             clear_m: 0.45,
             own_hides: 0.4,
+            shape: Shape::Trail,
+            bulges_m: 0.06,
+            flows: 1.0,
+            inner_light: 1.0,
+            room_light: 0.0,
+            heart: 3.0,
         }
     }
 }
@@ -116,6 +133,7 @@ impl SmokeLook {
             stars: self.stars / 8,
             star_m: self.star_m * 0.5,
             clear_m: self.clear_m * 0.8,
+            shape: Shape::Trail,
             ..self.clone()
         }
     }
@@ -145,6 +163,11 @@ impl SmokeLook {
         ok("star_light", self.star_light, (0.0, 200.0))?;
         ok("star_m", self.star_m, (0.0005, 0.1))?;
         ok("clear_m", self.clear_m, (0.0, 3.0))?;
+        ok("bulges_m", self.bulges_m, (0.01, 0.3))?;
+        ok("flows", self.flows, (0.0, 3.0))?;
+        ok("inner_light", self.inner_light, (0.0, 20.0))?;
+        ok("room_light", self.room_light, (0.0, 2.0))?;
+        ok("heart", self.heart, (0.0, 20.0))?;
         ok("own_hides", self.own_hides, (0.0, 1.0))
     }
 }
@@ -348,6 +371,8 @@ impl Wave {
 #[derive(Debug, Clone, Default)]
 pub struct Trail {
     pub wisps: bool,
+    /// The body or the ball that is all smoke, if it has one.
+    pub form: Form,
     left: Vec<Left>,
     /// How far the point has come through its air, metres, round and round the noise's period.
     air: Vec3,
@@ -390,6 +415,9 @@ impl Trail {
         for _ in 0..steps as usize {
             self.small_step(dt / steps, look, flight, skin, wave, leaves);
         }
+        if look.shape != Shape::Trail {
+            self.form.step(dt, look, flight, skin, leaves);
+        }
     }
 
     fn small_step(&mut self, dt: f32, look: &SmokeLook, flight: &Flight, skin: &[Skin], wave: Option<&Wave>, leaves: bool) {
@@ -398,7 +426,8 @@ impl Trail {
         let pace = flight.pace.clamp(0.0, 1.0);
         let goes = flight.way * (pace * look.streams);
         self.air = (self.air + self.spun * goes * dt).map(|v| v.rem_euclid(PERIOD_M));
-        let still = (1.0 - pace * 2.5).clamp(0.0, 1.0);
+        // (A ball hangs in the air: nothing of it runs down to any feet.)
+        let still = if look.shape == Shape::Star { 0.0 } else { (1.0 - pace * 2.5).clamp(0.0, 1.0) };
         // The billows go round with the puffs, but not before those have caught up.
         self.lies += (still - self.lies) * (dt / 1.2).min(1.0);
         self.spun = (self.spun * Quat::from_axis_angle(flight.up, -TURNS * look.turns * self.lies * dt)).normalize();
@@ -495,10 +524,11 @@ impl Trail {
         let past = (0.45 * look.curls * (1.0 + 1.5 * pushed) + 0.1) / look.finer as f32 + 0.35 * pushed;
         let axes = [x, y, z];
         let ends = axes.map(|a| {
-            puffs.iter().fold((f32::MAX, f32::MIN), |(lo, hi), p| {
+            let ends = puffs.iter().fold((f32::MAX, f32::MIN), |(lo, hi), p| {
                 let at = Vec3::from(p.at).dot(a);
                 (lo.min(at - p.r - past), hi.max(at + p.r + past))
-            })
+            });
+            self.form.reaches(look).map_or(ends, |(by, all)| all.fold(ends, |(lo, hi), at| (lo.min(at.dot(a) - by), hi.max(at.dot(a) + by))))
         });
         let corner = axes[0] * ends[0].0 + axes[1] * ends[1].0 + axes[2] * ends[2].0;
         (corner, std::array::from_fn(|k| axes[k] * (ends[k].1 - ends[k].0)))
@@ -542,7 +572,7 @@ impl Seen {
 #[derive(Clone, Copy, Pod, Zeroable)]
 struct Told {
     view_proj: [f32; 16],
-    rest: [[f32; 4]; 26],
+    rest: [[f32; 4]; 26 + 15],
 }
 
 /// The noise the smoke is cut from, a tile that comes again: a flow without sources (red, green, blue: the curl of three smooth
@@ -671,6 +701,9 @@ impl Smoke {
 struct Room {
     told: wgpu::Buffer,
     puffs: wgpu::Buffer,
+    form: wgpu::Texture,
+    form_rows: wgpu::Buffer,
+    spots: wgpu::Buffer,
     seen: wgpu::BindGroup,
     thick: wgpu::TextureView,
     light: wgpu::TextureView,
@@ -700,10 +733,14 @@ pub struct SmokePass {
 impl SmokePass {
     /// `format`: the picture's.
     pub fn new(device: &wgpu::Device, queue: &wgpu::Queue, format: wgpu::TextureFormat) -> Self {
+        Self::of(device, queue, format, SHADER)
+    }
+
+    fn of(device: &wgpu::Device, queue: &wgpu::Queue, format: wgpu::TextureFormat, shader: &str) -> Self {
         use wgpu::{BindingType as B, ShaderStages as S};
         let module = device.create_shader_module(wgpu::ShaderModuleDescriptor {
             label: Some("Smoke"),
-            source: wgpu::ShaderSource::Wgsl(include_str!(concat!(env!("HUMANITY_REPO_ROOT"), "/assets/shaders/smoke.wgsl")).into()),
+            source: wgpu::ShaderSource::Wgsl(shader.into()),
         });
         let entry = |binding, visibility, ty| wgpu::BindGroupLayoutEntry { binding, visibility, ty, count: None };
         let volume = B::Texture { sample_type: wgpu::TextureSampleType::Float { filterable: true }, view_dimension: wgpu::TextureViewDimension::D3, multisampled: false };
@@ -716,6 +753,8 @@ impl SmokePass {
             entry(2, all, volume),
             entry(3, all, B::Sampler(wgpu::SamplerBindingType::Filtering)),
             entry(4, all, B::Sampler(wgpu::SamplerBindingType::Filtering)),
+            entry(5, all, volume),
+            entry(6, all, B::Buffer { ty: wgpu::BufferBindingType::Storage { read_only: true }, has_dynamic_offset: false, min_binding_size: None }),
         ] });
         let smoke_thick_layout = device.create_bind_group_layout(&wgpu::BindGroupLayoutDescriptor { label: Some("Smoke, how thick"), entries: &[entry(0, S::COMPUTE, written)] });
         let smoke_light_layout = device.create_bind_group_layout(&wgpu::BindGroupLayoutDescriptor { label: Some("Smoke, what light gets there"), entries: &[entry(1, S::COMPUTE, volume), entry(2, S::COMPUTE, written)] });
@@ -784,6 +823,10 @@ impl SmokePass {
         let buffer = |label, size: usize, usage| device.create_buffer(&wgpu::BufferDescriptor { label: Some(label), size: size as u64, usage: usage | wgpu::BufferUsages::COPY_DST, mapped_at_creation: false });
         let told = buffer("Smoke", std::mem::size_of::<Told>(), wgpu::BufferUsages::UNIFORM);
         let puffs = buffer("Smoke, puffs", PUFFS * std::mem::size_of::<Puff>(), wgpu::BufferUsages::STORAGE);
+        let form = volume_of(device, "Smoke, its shape", [smoke_form::CELLS as u32; 3], wgpu::TextureFormat::R8Unorm, wgpu::TextureUsages::COPY_DST);
+        let spots = buffer("Smoke, its streams and points", (smoke_form::STREAMS * smoke_form::NODES + smoke_form::POINTS) * 2 * 16, wgpu::BufferUsages::STORAGE);
+        let form_rows = buffer("Smoke, its shape's rows", smoke_form::CELLS.pow(3), wgpu::BufferUsages::COPY_SRC);
+        let form_view = form.create_view(&Default::default());
         let seen = device.create_bind_group(&wgpu::BindGroupDescriptor {
             label: Some("Smoke"),
             layout: &self.smoke_layout,
@@ -793,6 +836,8 @@ impl SmokePass {
                 wgpu::BindGroupEntry { binding: 2, resource: wgpu::BindingResource::TextureView(&self.noise) },
                 wgpu::BindGroupEntry { binding: 3, resource: wgpu::BindingResource::Sampler(&self.again) },
                 wgpu::BindGroupEntry { binding: 4, resource: wgpu::BindingResource::Sampler(&self.smooth) },
+                wgpu::BindGroupEntry { binding: 5, resource: wgpu::BindingResource::TextureView(&form_view) },
+                wgpu::BindGroupEntry { binding: 6, resource: spots.as_entire_binding() },
             ],
         });
         let thick_group = device.create_bind_group(&wgpu::BindGroupDescriptor {
@@ -808,7 +853,7 @@ impl SmokePass {
                 wgpu::BindGroupEntry { binding: 2, resource: wgpu::BindingResource::TextureView(&light) },
             ],
         });
-        Room { told, puffs, seen, thick, light, thick_group, light_group }
+        Room { told, puffs, form, form_rows, spots, seen, thick, light, thick_group, light_group }
     }
 
     /// Have room for so many.
@@ -824,9 +869,40 @@ impl SmokePass {
     pub fn one(&self, device: &wgpu::Device, queue: &impl super::hand_in::TakesWork, enc: &mut wgpu::CommandEncoder, color: &wgpu::TextureView, depth: &wgpu::TextureView, smoke: &Smoke, seen: &Seen, k: usize, mut timers: (Option<wgpu::ComputePassTimestampWrites>, Option<wgpu::RenderPassTimestampWrites>)) {
         let (Smoke { trail, look, flight, wave, .. }, room) = (smoke, &self.rooms[k]);
         let puffs = trail.puffs(look);
-        if puffs.is_empty() || look.thick <= 0.0 {
+        let shaped = look.shape != Shape::Trail && trail.form.reaches(look).is_some();
+        if puffs.is_empty() && !shaped || look.thick <= 0.0 {
             return;
         }
+        let (mut form_at, mut ball) = ([0.0, 0.0, 0.0, 1.0], ([0.0; 4], 1.0));
+        if shaped {
+            if let Some((at, wide, longer)) = trail.form.ball() {
+                ball = (at.extend(wide).to_array(), longer);
+            } else {
+                let (corner, side, cells) = trail.form.cells();
+                form_at = corner.extend(side).to_array();
+                // A row of a copy is 256 bytes, one of the cells 64: four quarters of the cube lie side by side.
+                const N: usize = smoke_form::CELLS;
+                let mut laid = vec![0u8; N * N * N];
+                for (row, cells) in cells.chunks_exact(N).enumerate() {
+                    let (z, y) = (row / N, row % N);
+                    let at = (z % (N / 4) * N + y) * 256 + z / (N / 4) * N;
+                    laid[at..at + N].copy_from_slice(cells);
+                }
+                queue.write_buffer(&room.form_rows, 0, &laid);
+                let quarter = N as u32 / 4;
+                for k in 0..4 {
+                    enc.copy_buffer_to_texture(
+                        wgpu::TexelCopyBufferInfo { buffer: &room.form_rows, layout: wgpu::TexelCopyBufferLayout { offset: u64::from(k) * N as u64, bytes_per_row: Some(256), rows_per_image: Some(N as u32) } },
+                        wgpu::TexelCopyTextureInfo { origin: wgpu::Origin3d { x: 0, y: 0, z: k * quarter }, ..room.form.as_image_copy() },
+                        wgpu::Extent3d { width: N as u32, height: N as u32, depth_or_array_layers: quarter },
+                    );
+                }
+            }
+            queue.write_buffer(&room.spots, 0, bytemuck::cast_slice(&trail.form.spots(look)));
+        }
+        let lamps = if shaped { trail.form.lamps(look) } else { Default::default() };
+        let lamp = |k: usize| lamps[k].at.extend(lamps[k].bright).to_array();
+        let kind = match (shaped, look.shape) { (true, Shape::Body) => 1.0, (true, Shape::Star) => 2.0, _ => 0.0 };
         let (corner, sides) = trail.hull(&puffs, look, flight.way, flight.up, wave.map_or(0.0, |w| w.strong));
         let side = |v: Vec3| { let l = v.length().max(1.0e-3); (v / l).extend(l).to_array() };
         let c = |c: (f32, f32, f32), by: f32, w: f32| [c.0 * by, c.1 * by, c.2 * by, w];
@@ -849,7 +925,7 @@ impl SmokePass {
                 trail.air.extend(thick).to_array(),
                 c(look.color, 1.0, look.curls),
                 // Lying, it takes up less room: half as many are as many to the eye.
-                c(look.edge_color, look.edge_light, look.stars as f32 * (1.0 - 0.5 * trail.lies)),
+                c(look.edge_color, look.edge_light, look.stars as f32 * if shaped { 1.0 } else { 1.0 - 0.5 * trail.lies }),
                 c(look.star_color, look.star_light, look.star_m),
                 seen.key_way.normalize_or(Vec3::Y).extend(0.45).to_array(),
                 seen.key.extend(is_ones_own(seen.eye)).to_array(),
@@ -865,6 +941,14 @@ impl SmokePass {
                 spun.y_axis.extend(0.0).to_array(),
                 spun.z_axis.extend(0.0).to_array(),
                 flight.up.extend(trail.lies).to_array(),
+                [kind, look.bulges_m, trail.form.there, trail.form.many().max(1) as f32],
+                form_at,
+                trail.form.drifted.extend(trail.form.ran).to_array(),
+                ball.0,
+                c(look.star_color, look.inner_light, ball.1),
+                std::array::from_fn(|k| lamps[k].along),
+                std::array::from_fn(|k| lamps[4 + k].along),
+                lamp(0), lamp(1), lamp(2), lamp(3), lamp(4), lamp(5), lamp(6), lamp(7),
             ],
         };
         queue.write_buffer(&room.told, 0, bytemuck::bytes_of(&told));
@@ -914,6 +998,9 @@ impl SmokePass {
 /// The pass once it is built, on a thread of its own: no frame waits for it, and the smoke is seen a moment later.
 #[derive(Default)]
 pub struct Smokes {
+    /// While it is worked on (HUMANITY_DEV_MCP): when its shader's file was last written, and how many pictures ago that was asked.
+    saved: Option<std::time::SystemTime>,
+    asked: u32,
     pass: Option<SmokePass>,
     building: Option<std::sync::mpsc::Receiver<SmokePass>>,
 }
@@ -923,6 +1010,7 @@ impl Smokes {
         if many == 0 {
             return;
         }
+        self.saved_again(device, queue, format);
         if self.pass.is_none() {
             let (d, q) = (device.clone(), queue.clone());
             let building = self.building.get_or_insert_with(|| {
@@ -934,6 +1022,30 @@ impl Smokes {
         }
         if let Some(pass) = &mut self.pass {
             pass.rooms(device, many);
+        }
+    }
+
+    /// Save smoke.wgsl while the game runs for its developer, and the smoke changes on the spot; one with a mistake is said and not taken.
+    fn saved_again(&mut self, device: &wgpu::Device, queue: &wgpu::Queue, format: wgpu::TextureFormat) {
+        self.asked += 1;
+        if self.asked % 40 != 0 || std::env::var_os("HUMANITY_DEV_MCP").is_none() {
+            return;
+        }
+        let file = concat!(env!("HUMANITY_REPO_ROOT"), "/assets/shaders/smoke.wgsl");
+        let Ok(when) = std::fs::metadata(file).and_then(|m| m.modified()) else { return };
+        if self.saved.replace(when).is_none_or(|was| was == when) {
+            return;
+        }
+        let Ok(text) = std::fs::read_to_string(file) else { return };
+        let fits = wgpu::naga::front::wgsl::parse_str(&text).map_err(|e| e.emit_to_string(&text)).and_then(|m| {
+            wgpu::naga::valid::Validator::new(wgpu::naga::valid::ValidationFlags::all(), wgpu::naga::valid::Capabilities::all()).validate(&m).map(drop).map_err(|e| e.emit_to_string(&text))
+        });
+        match fits {
+            Ok(()) => {
+                self.pass = Some(SmokePass::of(device, queue, format, &text));
+                log::info!("[Smoke] its shader was saved: taken");
+            }
+            Err(e) => log::error!("[Smoke] its shader was saved, with a mistake: {e}"),
         }
     }
 

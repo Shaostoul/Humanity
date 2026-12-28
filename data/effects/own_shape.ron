@@ -1,0 +1,34 @@
+// One effect. README.md beside this file says what each line means, and data/effects_when.ron what starts
+// it. Save it while the game runs and the effect changes on the spot.
+//
+// Your own shape in smoke: no skin at all, only the same dark smoke, thickest where your body, your hair and your clothes are, with tiny
+// stars along your outline and in streams over you. Eight gatherings of them light the smoke from within, and the room softly.
+
+(
+    lasts_s: 0.0,
+    layers: [
+        Smoke(
+            shape: Body,                      // Trail: only what trails; Body: you; Star: a ball round one bright star
+            bulges_m: 0.05,                   // how far its billows bulge out of you, metres
+            color: (0.26, 0.10, 0.46),        // the smoke itself, as light shows it
+            edge_color: (0.34, 0.10, 0.90),   // the glow of its thin edges, and how bright
+            edge_light: 0.10,
+            behind_light: 0.0,
+            thick: 9.0,                       // 2 is a haze, 8 dense, 20 black
+            lasts_s: 1.8,                     // how long a puff stays: the length of the trail
+            wide_m: 0.24, widens_m: 0.40,
+            wisps: 0.5,                       // how much comes off it in thin wisps, 0 is none
+            stars: 9000,
+            star_color: (0.74, 0.78, 1.0),
+            star_light: 9.0,
+            star_m: 0.0045,
+            flows: 1.0,                       // how fast the stars run in their streams
+            inner_light: 1.0,                 // how brightly they light the smoke
+            room_light: 0.10,                 // and the walls and the floor: 1 is a lamp of 240 lumens for each of the eight
+        ),
+    ],
+    // It hangs still, and its stars with it.
+    still: Instead([
+        Smoke(shape: Body, bulges_m: 0.05, color: (0.26, 0.10, 0.46), edge_color: (0.34, 0.10, 0.90), edge_light: 0.10, behind_light: 0.0, thick: 9.0, lasts_s: 1.8, wide_m: 0.24, widens_m: 0.40, streams: 1.2, curls: 0.3, turns: 0.0, wisps: 0.2, stars: 6000, star_color: (0.74, 0.78, 1.0), star_light: 7.0, star_m: 0.0045, flows: 0.15, inner_light: 1.0, room_light: 0.10),
+    ]),
+)
