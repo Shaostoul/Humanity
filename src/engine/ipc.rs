@@ -2418,6 +2418,12 @@ pub(crate) fn poll_showcase_request(state: &mut EngineState) {
         gpu!(state).renderer.leave_out(|l| l.pores = t == "0");
         log::info!("Showcase: skin_pores -> {t}");
     }
+    // {"skin_light":"0"}: a face's own shade comes from the shadow pictures alone, as before 2026-12-28 (the red twin of
+    // `humanity_animation::skin_light`); "1" gives it back what each place knows.
+    if let Some(t) = grab("skin_light") {
+        gpu!(state).renderer.leave_out(|l| l.light = t == "0");
+        log::info!("Showcase: skin_light -> {t}");
+    }
     if let Some(t) = grab("own_eyes") {
         gpu!(state).renderer.leave_out(|l| l.eyes = t == "0");
         log::info!("Showcase: own_eyes -> {t}");

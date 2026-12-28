@@ -916,7 +916,9 @@ fn frag_tail(in: VertexOutput, s: FragSetup) -> vec4<f32> {
     let sun_ndl = dot(normal, normalize(key_dir));
     // Where its shade is looked up: itself, but for what takes
     // light in past the edge of its own shade (g_soft_out, 88-surface-finishes.wgsl).
-    let shade_at = in.world_position + normalize(in.world_normal) * g_soft_out + normalize(key_dir) * g_through_out;
+    // (Under the strip of a ring a face knows its own shade: 88-surface-finishes.wgsl, "Light on a face". The Sun's has an edge, and stays a picture's.)
+    let on_face = HAS_FINISHES && g_cone.w > 0.0 && ring_up(in.world_position).w > 0.5;
+    let shade_at = in.world_position + normalize(in.world_normal) * g_soft_out + normalize(key_dir) * max(g_through_out, select(0.0, g_self_out, on_face));
     // A body in the sky takes its own sun (body_sun above), never the
     // camera's, which is shut at night.
     let bsun = body_sun();
@@ -935,6 +937,9 @@ fn frag_tail(in: VertexOutput, s: FragSetup) -> vec4<f32> {
             normal, view_dir, albedo, metallic, roughness, f0, ao, vec3<f32>(0.0), 1.0, vec4<f32>(0.0));
     } else {
         lo = evaluate_light(key_dir, bsun.rgb, bsun.w, normal, view_dir, albedo, metallic, roughness, f0);
+    }
+    if (on_face) {
+        lo = mix(lo, skin_strip(in.world_position, bsun.rgb * bsun.w, normal, view_dir, albedo, metallic, roughness, f0), g_cone.w);
     }
     lo = lo * sun_seen * sun_gate * g_relief_lit;
     if (g_bar > 0.0) {
@@ -1151,9 +1156,12 @@ fn frag_tail(in: VertexOutput, s: FragSetup) -> vec4<f32> {
             // A leaf with the lamp behind it is asked about from its far side.
             let from_side = select(normal, -normal, leaf && dot(normal, light_dir) < 0.0);
             if (HAS_SHADOW_ATLAS && f32(i) < shadow_table[0].x) {
-                attenuation = attenuation * local_light_visibility(u32(i), in.world_position + normalize(in.world_normal) * g_soft_out + light_dir * min(g_through_out, dist * 0.5),
+                attenuation = attenuation * local_light_visibility(u32(i), in.world_position + normalize(in.world_normal) * g_soft_out + light_dir * min(max(g_through_out, g_self_out), dist * 0.5),
                     from_side, max(dot(from_side, light_dir), g_soft_low));
                 shadowed_color = light_color * g_shadow_tint;
+            }
+            if (HAS_FINISHES) {
+                shadowed_color = shadowed_color * skin_sees(light_dir);
             }
             let before = lo;
             // A road's reflector sends a lamp's light back the way it came (87-road-paint.wgsl).
@@ -1368,7 +1376,9 @@ fn frag_tail(in: VertexOutput, s: FragSetup) -> vec4<f32> {
             }
             deck = seen;
             on_deck = true;
-            room_rgb = room_rgb + ring_env(in.world_position, normal, seen) + ring_along(in.world_position, normal, bsun_open) * seen.x;
+            // (A face has had the strip's length with its light.)
+            room_rgb = room_rgb + ring_env(in.world_position, skin_looks(normal), seen)
+                + ring_along(in.world_position, normal, bsun_open) * (seen.x * (1.0 - g_cone.w));
             if (lets_in) {
                 behind_it = behind_it + ring_env(in.world_position, -g_leaf_n, g_open_back)
                     + ring_along(in.world_position, -g_leaf_n, bsun_open) * g_open_back.x;

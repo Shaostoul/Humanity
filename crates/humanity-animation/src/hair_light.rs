@@ -28,7 +28,7 @@ const WAYS: usize = 32;
 /// Triangles of hair, each with how many times it is there (hair is drawn from both sides), or of what stands in the light.
 pub type Triangle = [Vec3; 3];
 
-struct Grid {
+pub(crate) struct Grid {
     low: Vec3,
     size: [usize; 3],
     /// Hairs met along a metre.
@@ -54,7 +54,7 @@ fn spread(t: &Triangle, mut put: impl FnMut(Vec3, f32)) {
 }
 
 impl Grid {
-    fn new(hair: &[(Triangle, f32)], solid: &[Triangle]) -> Option<Self> {
+    pub(crate) fn new(hair: &[(Triangle, f32)], solid: &[Triangle]) -> Option<Self> {
         let (mut low, mut high) = (Vec3::INFINITY, Vec3::NEG_INFINITY);
         for p in hair.iter().flat_map(|(t, _)| t) {
             (low, high) = (low.min(*p), high.max(*p));
@@ -147,7 +147,7 @@ impl Grid {
     }
 
     /// What is left of light that comes to `from` from the way `to_light`.
-    fn left(&self, from: Vec3, to_light: Vec3) -> f32 {
+    pub(crate) fn left(&self, from: Vec3, to_light: Vec3) -> f32 {
         let mut hits = 0.0;
         // (From the next cell on: of the hair in its own it is as likely the outermost.)
         for k in 1.. {
@@ -164,10 +164,10 @@ impl Grid {
     }
 }
 
-/// `WAYS` directions, spread evenly.
-fn ways() -> [Vec3; WAYS] {
+/// `N` directions, spread evenly.
+pub(crate) fn ways<const N: usize>() -> [Vec3; N] {
     std::array::from_fn(|i| {
-        let y = 1.0 - (2.0 * i as f32 + 1.0) / WAYS as f32;
+        let y = 1.0 - (2.0 * i as f32 + 1.0) / N as f32;
         let (s, c) = (i as f32 * 2.399_963).sin_cos();
         let r = (1.0 - y * y).sqrt();
         Vec3::new(r * c, y, r * s)
@@ -178,7 +178,7 @@ fn ways() -> [Vec3; WAYS] {
 /// there than the `least` that comes from the other side (`from`). Nothing for hair that is not there.
 pub fn reaches(points: &[Vec3], hair: &[(Triangle, f32)], solid: &[Triangle]) -> Vec<[f32; 4]> {
     let Some(grid) = Grid::new(hair, solid) else { return Vec::new() };
-    let ways = ways();
+    let ways = ways::<WAYS>();
     points
         .iter()
         .map(|&p| {

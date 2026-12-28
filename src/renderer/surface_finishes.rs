@@ -245,7 +245,7 @@ pub struct FinishTable {
     left_out: LeftOut,
 }
 
-/// The showcase pins `skin_pores` and `own_eyes`: one part of the finishes left out while the rest shows, so that each
+/// The showcase pins `skin_pores`, `own_eyes` and `skin_light`: one part of the finishes left out while the rest shows, so that each
 /// can be seen and timed by itself.
 #[derive(Debug, Clone, Copy, Default, PartialEq, Eq)]
 pub struct LeftOut {
@@ -253,6 +253,8 @@ pub struct LeftOut {
     pub pores: bool,
     /// Everything of an eye: its iris, its white, its wet, the shade of its lids.
     pub eyes: bool,
+    /// What each place on a face knows of its own shade (`humanity_animation::skin_light`): without it the shadow pictures alone tell.
+    pub light: bool,
 }
 
 impl Default for FinishTable {
@@ -306,10 +308,13 @@ impl FinishTable {
         let Some((number, own)) = self.given.get(&idx).filter(|_| self.shown) else { return Packed::default() };
         match self.row(*number) {
             Some(Finish::Eye { .. }) if self.left_out.eyes => Packed::default(),
-            Some(f @ Finish::Skin { .. }) if self.left_out.pores => {
+            Some(f @ Finish::Skin { .. }) => {
                 let mut skin = f.pack(own);
-                // (How deep each is: with none of them any depth the shader leaves out the whole of it.)
-                skin[3..6].iter_mut().for_each(|grain| grain[2] = 0.0);
+                if self.left_out.pores {
+                    // (How deep each is: with none of them any depth the shader leaves out the whole of it.)
+                    skin[3..6].iter_mut().for_each(|grain| grain[2] = 0.0);
+                }
+                skin[0][2] = f32::from(u8::from(self.left_out.light));
                 skin
             }
             found => found.map(|f| f.pack(own)).unwrap_or_default(),
@@ -342,7 +347,7 @@ impl Renderer {
         }
     }
 
-    /// The showcase's `skin_pores` and `own_eyes`.
+    /// The showcase's `skin_pores`, `own_eyes` and `skin_light`.
     pub fn leave_out(&mut self, change: impl Fn(&mut LeftOut)) {
         change(&mut self.surface_finishes.left_out);
         self.write_finishes();

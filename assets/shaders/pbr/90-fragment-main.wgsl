@@ -2038,10 +2038,17 @@ fn fs_people(in: VertexOutput) -> FragOut {
             if (material.finish[3].w > 0.5 && material.finish[0].x != FINISH_SKIN && material.finish[0].x != FINISH_EYE) {
                 albedo = dyed(ch_col.rgb);
             }
-            if (material.params2.w > 0.0 && in.edges.x > 0.25) {
+            var inside = 0.0;
+            if (in.edges.x > 0.25) {
+                inside = skin_told(in.edges - 2.0);
+                let open = skin_open(normal);
+                g_fold = skin_fold(open, albedo);
+                ao = ao * open;
+            }
+            if (material.params2.w > 0.0 && inside > 0.0) {
                 // THE SCALP under grown hair (engine/animation.rs `scalp_material`): how far inside the hairline, metres. Hair
                 // thins out toward its edge, so the skin there darkens over a centimetre and not along a line.
-                let deep = (in.edges.x - 2.0) * 0.1;
+                let deep = inside;
                 let grain = fract(sin(dot(floor(in.uv * 1400.0), vec2<f32>(12.9898, 78.233))) * 43758.5453);
                 albedo = albedo * mix(1.0, material.params2.w, smoothstep(0.0, 0.013, deep + 0.003 * (grain - 0.5) * smoothstep(0.0, 0.003, deep)));
             }

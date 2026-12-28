@@ -236,6 +236,113 @@ fn finish_light(p: vec3<f32>, flat_n: vec3<f32>, l: vec3<f32>, color: vec3<f32>,
     return out;
 }
 
+// ── LIGHT ON A FACE ── (2026-12-28; the operator: "closer to photorealistic looking".) Each place on a head is told which part of
+// the world it sees past the face's own nose and brows, the collar, the hat and the hair, as a cone (skin_light.rs says how).
+// A shadow picture has steps and shows the 6 mm faces a head is made of, and it is taken from one point, where aboard the light is
+// a strip half the sky long; the cone has neither. What is further off than SKIN_SELF still comes from the pictures.
+// LOCKSTEP with skin_light.rs: SELF_M, EDGE, `sees`; with animation.rs: SCALP_DEEP_M.
+const SKIN_SELF: f32 = 0.3;
+const SKIN_EDGE: f32 = 0.25;
+const SKIN_SCALP_M: f32 = 0.02;
+// The strip is taken as this many places along it, each beside its middle by turns.
+const SKIN_STRIP: i32 = 6;
+// The way it is most open, how much of the light goes by the cone (0: none of it), and the cosine of how wide it is.
+var<private> g_cone: vec4<f32> = vec4<f32>(0.0, 1.0, 0.0, 0.0);
+var<private> g_cone_cos: f32 = -2.0;
+// A lamp's shade is looked up this far on toward it: nearer than that the cone knows.
+var<private> g_self_out: f32 = 0.0;
+// The light in a fold has been on skin before and is redder for it.
+var<private> g_fold: vec3<f32> = vec3<f32>(1.0);
+
+// Take up what a corner was told. Returns how far inside the hairline of grown hair it lies, metres.
+fn skin_told(told: vec4<f32>) -> f32 {
+    let long = length(told.yzw);
+    // (finish[0].z: the showcase's `skin_light` 0.)
+    if (long > 0.01 && material.finish[0].x == FINISH_SKIN && material.finish[0].z < 0.5) {
+        let on = obj_model();
+        g_cone = vec4<f32>(normalize((on * vec4<f32>(told.yzw, 0.0)).xyz), min(long, 1.0));
+        g_cone_cos = told.x;
+        g_self_out = SKIN_SELF * g_cone.w;
+    }
+    return clamp((long - 1.0) / 0.8, 0.0, 1.0) * SKIN_SCALP_M;
+}
+
+// How much of a light in the way `l` gets past the face to this place, by colour: under the skin it goes on into the shade, the
+// red furthest.
+fn skin_sees(l: vec3<f32>) -> vec3<f32> {
+    if (g_cone.w <= 0.0) {
+        return vec3<f32>(1.0);
+    }
+    let edge = vec3<f32>(SKIN_EDGE) + g_soft;
+    return mix(vec3<f32>(1.0), smoothstep(vec3<f32>(g_cone_cos) - edge, vec3<f32>(g_cone_cos) + edge, vec3<f32>(dot(g_cone.xyz, l))), g_cone.w);
+}
+
+// How much it sees of all round it, each way by how squarely the light from there falls on it.
+fn skin_open(n: vec3<f32>) -> f32 {
+    let c = max(g_cone_cos, 0.0);
+    return mix(1.0, clamp((1.0 - c * c) * max(dot(n, g_cone.xyz), 0.0), 0.0, 1.0), g_cone.w);
+}
+
+// Light from all round that comes into a fold goes from skin to skin (Jimenez and others 2016, "Practical Real-Time Strategies for
+// Accurate Indirect Occlusion": the fit of many bounces by the colour). Over what `open` alone leaves.
+fn skin_fold(open: f32, albedo: vec3<f32>) -> vec3<f32> {
+    let a = 2.0404 * albedo - vec3<f32>(0.3324);
+    let b = -4.7951 * albedo + vec3<f32>(0.6417);
+    let c = 2.7552 * albedo + vec3<f32>(0.6903);
+    return max(vec3<f32>(1.0), (open * a + b) * open + c);
+}
+
+// The way the light from all round is asked for: half way from the skin's own to the open side's.
+fn skin_looks(n: vec3<f32>) -> vec3<f32> {
+    return normalize(mix(n, g_cone.xyz, 0.5 * g_cone.w));
+}
+
+// The strip of light over a ring's deck on a face, all its length of it (`ring_along` has the geometry): the parts of it
+// this place sees, and its long shine on the skin's two films. `color` is what falls on the floor.
+fn skin_strip(p: vec3<f32>, color: vec3<f32>, n: vec3<f32>, v: vec3<f32>, albedo: vec3<f32>, metallic: f32, roughness: f32, f0: vec3<f32>) -> vec3<f32> {
+    let strip = camera.ring_shade[2];
+    let along = normalize(camera.ring_light[1].xyz);
+    let to_axis = camera.ring_light[0].xyz - p;
+    let t = -dot(to_axis, along);
+    let to = to_axis + along * t;
+    let r = max(length(to), 1.0);
+    let up = to / r;
+    let side = cross(up, along) * (0.5 * strip.w / r);
+    // Its two ends as sines from overhead: by the sine each part of it sends as much.
+    let a = (strip.x - t) / r;
+    let b = (strip.y - t) / r;
+    let s0 = a * inverseSqrt(1.0 + a * a);
+    let s1 = b * inverseSqrt(1.0 + b * b);
+    var soft = vec3<f32>(0.0);
+    var floor_gets = 0.0;
+    for (var k = 0; k < SKIN_STRIP; k++) {
+        let s = mix(s0, s1, (f32(k) + 0.5) / f32(SKIN_STRIP));
+        let c = sqrt(max(1.0 - s * s, 0.0));
+        let l = normalize(up * c + along * s + side * select(-1.0, 1.0, (k & 1) == 1));
+        soft = soft + soft_edge(dot(n + g_soft_lean, l), g_soft) * skin_sees(l);
+        floor_gets = floor_gets + c;
+    }
+    let nv = max(dot(n, v), 0.0);
+    var out = (vec3<f32>(1.0) - fresnel_schlick(nv, f0)) * albedo / PI * color * soft / max(floor_gets, 1.0e-3);
+    // Its shine: the place along it that is nearest to the mirrored way, and how much more of it the lobe takes in than of one point.
+    // (GGX added up along a line: pi times its width there. The floor's light is what the strip is measured by.)
+    let mirrored = reflect(-v, n);
+    let high = dot(mirrored, up);
+    let far = dot(mirrored, along);
+    var s = far / max(length(vec2<f32>(high, far)), 1.0e-4);
+    s = clamp(select(sign(far), s, high > 0.0), s0, s1);
+    let c = sqrt(max(1.0 - s * s, 0.0));
+    let l = up * c + along * s;
+    let h = normalize(l + v);
+    let nh = clamp(dot(n, h), 0.0, 1.0);
+    let whole = max(0.5 * (asin(s1) - asin(s0) + s1 * sqrt(max(1.0 - s1 * s1, 0.0)) - s0 * sqrt(max(1.0 - s0 * s0, 0.0))), 1.0e-3);
+    let gets = color * skin_sees(l) * (c / whole);
+    let by = PI * sqrt(vec2<f32>(roughness * roughness * roughness * roughness, g_oil.y * g_oil.y * g_oil.y * g_oil.y) + vec2<f32>(1.0 - nh * nh));
+    out = out + evaluate_light(l, gets, min(by.x, whole / max(c, 0.05)), n, v, vec3<f32>(0.0), metallic, roughness, f0) * (1.0 - g_oil.x);
+    out = out + evaluate_light(l, gets, min(by.y, whole / max(c, 0.05)), n, v, vec3<f32>(0.0), metallic, g_oil.y, f0) * g_oil.x;
+    return out;
+}
+
 // The Sun (or the Moon, or a ring's sunline) through a thin part: an ear, a nostril, a finger against the
 // light. How thick it is there is how far this place lies behind the nearest thing in the near view of the
 // shadows, 1.6 cm a texel. (Jimenez and others 2010, "Real-Time Realistic Skin Translucency".)
@@ -280,8 +387,9 @@ fn finish_ambient(chalk: vec3<f32>, p: vec3<f32>, flat_n: vec3<f32>, n: vec3<f32
         // Its two films as one, as rough as both together.
         let r = mix(roughness, g_oil.y, g_oil.x);
         let e = env_brdf(r, nv);
-        out = out * (vec3<f32>(1.0) - f0 * e.x - vec3<f32>(e.y));
-        out = out + finish_mirror(p, flat_n, n, v, r, f0, ao, indirect, under_sky, room, deck, follows);
+        out = out * (vec3<f32>(1.0) - f0 * e.x - vec3<f32>(e.y)) * g_fold;
+        // (What it mirrors stands where the mirrored way goes, past the nose or not.)
+        out = out + skin_sees(reflect(-v, n)).g * finish_mirror(p, flat_n, n, v, r, f0, ao, indirect, under_sky, room, deck, follows);
     } else if (g_strand_wide.x > 0.0) {
         // Off the outside of the strands. (`n` stands square to them, so what is mirrored lies on their cone.)
         let r = hair_rough();

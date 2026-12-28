@@ -70,6 +70,7 @@ pub mod poses;
 pub mod retarget;
 pub mod role_map;
 pub mod skeleton;
+pub mod skin_light;
 pub mod standing;
 pub mod strands;
 pub mod tiers;

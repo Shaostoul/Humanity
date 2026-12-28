@@ -1935,10 +1935,15 @@ fn hair_is_told_how_much_light_reaches_it() {
         if let Some((k, deep)) = hairline {
             let scalp = &told.model.primitives[*k];
             assert_eq!(deep.len(), scalp.vertices.len(), "{hair}: a depth for each point");
-            let of = |i: &u32| (deep[*i as usize], half_to_f32((scalp.vertices[*i as usize].normal[1].to_bits() & 0xffff) as u16));
+            let of = |i: &u32| {
+                let n = scalp.vertices[*i as usize].normal;
+                let two = |v: f32| [(v.to_bits() & 0xffff) as u16, (v.to_bits() >> 16) as u16].map(|h| half_to_f32(h) - 2.0);
+                let ([_, x], [y, z]) = (two(n[1]), two(n[2]));
+                (deep[*i as usize], (Vec3::new(x, y, z).length() - 1.0) / 0.8 * super::SCALP_DEEP_M)
+            };
             let (mut least, mut most) = (f32::MAX, f32::MIN);
             for (d, n) in scalp.indices.iter().map(of) {
-                assert!((n - 2.0 - d.clamp(0.0, 0.15) * 10.0).abs() < 0.01, "{d} m is told as {n}");
+                assert!((n - d.clamp(0.0, super::SCALP_DEEP_M)).abs() < 1.0e-4, "{d} m is told as {n}");
                 (least, most) = (least.min(d), most.max(d));
             }
             assert!((-1.0e-4..1.0e-4).contains(&least) && most > 0.05, "{hair}: from {least} to {most} m inside the line");
@@ -1949,6 +1954,12 @@ fn hair_is_told_how_much_light_reaches_it() {
             let is_hair = matches!(part, Part::Garment(g) if look.garments[*g].def.kind == GarmentKind::Hair);
             for (v, was) in told.model.primitives[k].vertices.iter().zip(&plain.model.primitives[k].vertices) {
                 if hairline.is_some_and(|(scalp, _)| *scalp == k) {
+                    continue;
+                }
+                let is_skin = matches!(part, Part::Region(r) if b.def.regions[*r].finish == "skin");
+                if is_skin {
+                    let as_drawn = humanity_core::vertex::Vertex { position: v.position, normal: v.normal, uv: v.uv };
+                    assert!(v.normal[0] > 1.5 && as_drawn.direction().dot(Vec3::from(was.normal).normalize()) > 0.9999, "{part:?} is told how open it is");
                     continue;
                 }
                 if !is_hair {

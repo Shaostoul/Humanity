@@ -1704,6 +1704,10 @@ pub(crate) fn garment_slots(kind: humanity_animation::GarmentKind) -> &'static [
     }
 }
 
+/// From here on inside the hairline a scalp is as far inside as it is told, metres. LOCKSTEP with `skin_told`
+/// in pbr/88-surface-finishes.wgsl.
+pub(crate) const SCALP_DEEP_M: f32 = 0.02;
+
 /// A person's own mesh, with every corner of their hair told how much light reaches it from where
 /// (`humanity_animation::hair_light`), in the place where a flat face's corner is told of its edges. (2 is added to each number:
 /// a half float too near 0 is one the card may drop.)
@@ -1724,11 +1728,17 @@ fn person_mesh(
             v.normal = [pack_direction(n), pack_two(t[0] + 2.0, t[1] + 2.0), pack_two(t[2] + 2.0, t[3] + 2.0)];
         }
     }
-    // The scalp's points are told how far inside the hairline they lie, in tenths of a metre, in the first of the four.
-    if let Some((k, deep)) = &mesh.hairline {
-        for (v, d) in mesh.model.primitives[*k].vertices.iter_mut().zip(deep) {
+    // The head's skin is told which part of the world each place sees (`humanity_animation::skin_light`): the cone's cosine, and the way
+    // it opens, as long as how much of the light goes by it. The scalp's is longer than 1 by how far inside the hairline it lies
+    // (SCALP_DEEP_M is 0.8 more).
+    let head = mesh.skeleton.joint_by_role(humanoid, "head").map(|j| mesh.skeleton.rest_position(j));
+    for (k, told) in head.map(|at| humanity_animation::skin_light::of(&mesh, look, body, at)).unwrap_or_default() {
+        let deep = mesh.hairline.as_ref().filter(|(scalp, _)| *scalp == k).map(|(_, deep)| deep.clone());
+        for (i, (v, t)) in mesh.model.primitives[k].vertices.iter_mut().zip(told).enumerate() {
             let n = Vec3::from(v.normal).try_normalize().unwrap_or(Vec3::Y);
-            v.normal = [pack_direction(n), pack_two(2.0 + (d * 10.0).clamp(0.0, 1.5), 2.0), pack_two(2.0, 2.0)];
+            let inside = deep.as_ref().and_then(|d| d.get(i)).map_or(0.0, |d| (d / SCALP_DEEP_M).clamp(0.0, 1.0) * 0.8);
+            let way = t.way * (1.0 + inside) + Vec3::splat(2.0);
+            v.normal = [pack_direction(n), pack_two(t.cosine + 2.0, way.x), pack_two(way.y, way.z)];
         }
     }
     mesh
