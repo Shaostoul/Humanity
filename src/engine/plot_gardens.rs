@@ -573,10 +573,28 @@ pub(crate) fn jobs(state: &EngineState, visuals: &PlantVisualRegistry, vis_hash:
     }
     let trees = tree_jobs(&out, visuals);
     out.extend(trees);
+    in_turn(&mut out);
     for job in &mut out {
         job.sig = (job.sig ^ vis_hash).max(1);
     }
     out
+}
+
+/// A garden's key as it looks from beside it: the biggest meshes by far, and the ones another can stand in for (`draws`).
+fn is_near(key: &str) -> bool {
+    key.starts_with(GROUP_PREFIX) && key.ends_with(":near")
+}
+
+/// The order the worker makes them in: every garden as it looks from afar and every tree, then the gardens as they look from beside
+/// them. By name, the kitchen gardens behind the walls came before the square's trees, and somebody new saw those spring up 14 s
+/// after they had arrived.
+fn in_turn(jobs: &mut [GroupJob]) {
+    jobs.sort_by_key(|j| is_near(&j.key));
+}
+
+/// Whether each of `wanted` is to be seen: `made` says which keys are made, and a garden's plain one stands in for its near one.
+pub(crate) fn all_stand<'a>(mut wanted: impl Iterator<Item = &'a String>, made: &dyn Fn(&str) -> bool) -> bool {
+    wanted.all(|k| made(k) || is_near(k) && plainer(k).is_some_and(|p| made(&p)))
 }
 
 /// The jobs of what `gardens` leave to be drawn by itself (`CropDraw::apart`), each as finely as it is drawn (`Finely::of`): the trees with full crowns, and `ONES` of each
@@ -1361,7 +1379,8 @@ pub fn draws<'a>(ship: impl Into<Zones<'a>>, view: &'a NeighbourView, plans: &'a
                     built |= slots(&key(plan, true)).is_some();
                     continue;
                 }
-                let Some(meshes) = slots(&key(plan, level == Level::Far)) else { continue };
+                // The plain one until the near one is made: the near ones come last (`in_turn`).
+                let Some(meshes) = slots(&key(plan, level == Level::Far)).or_else(|| slots(&key(plan, true))) else { continue };
                 built = true;
                 out.extend(meshes.into_iter().map(|m| obj(m, fade)));
             }
@@ -1874,6 +1893,22 @@ mod tests {
         assert_eq!([key("kitchen", true), tree_key("apple", 4, Finely::Plain), bed_key("kitchen"), "tower:near".into()].map(|k| plainer(&k)), [None, None, None, None]);
     }
 
+    /// THE SQUARE'S TREES WAIT FOR NO KITCHEN GARDEN (2026-12-28, a newcomer's first look): the near gardens are made last, and
+    /// everything is to be seen, the near ones by their plain ones, as soon as the rest is made. A tree has nothing to stand in for it.
+    #[test]
+    fn the_near_gardens_are_made_last_and_nobody_waits_for_them() {
+        let tree = [Finely::Close, Finely::Whole, Finely::Plain].map(|how| tree_key("cherry_blossom", 4, how));
+        let gardens = ["kitchen", "town_square"].into_iter().flat_map(|g| [key(g, false), key(g, true)]);
+        let keys: Vec<String> = gardens.chain(tree).chain([one_key("lavender", 80, 2, Finely::Whole)]).collect();
+        let mut jobs: Vec<GroupJob> = keys.iter().map(|k| lone_job(k.clone(), "apple", 1.0, Finely::Plain)).collect();
+        in_turn(&mut jobs);
+        let made: Vec<&str> = jobs.iter().map(|j| j.key.as_str()).collect();
+        assert_eq!(made[6..], [key("kitchen", false), key("town_square", false)], "{made:?}");
+        for n in 0..=made.len() {
+            assert_eq!(all_stand(keys.iter(), &|k| made[..n].contains(&k)), n >= 6, "after {n} of {made:?}");
+        }
+    }
+
     /// A far home's trees stand where its home does: each turned and moved with it, upright on its floor, in the size, the dissolve
     /// and the picture of its own.
     #[test]
@@ -2148,6 +2183,10 @@ mod tests {
             out.iter().filter(|o| o.position == Vec3::new(p.origin.0, p.origin.1, p.origin.2)).map(|o| o.mesh).collect::<Vec<_>>()
         };
         assert_eq!(at(&out, inside), vec![7], "{inside}'s garden is not drawn from inside it");
+        // While its near garden is still being made, the plain one stands there, and no bare ground.
+        let mut early = Vec::new();
+        draws(&ship, &view, &plans, None, eye, false, &|k| if is_near(k) { None } else { slots(k) }, &mut early);
+        assert_eq!(at(&early, inside), vec![8], "{inside}'s garden before its near one is made");
         for id in far_off {
             assert!(dist(id) > NEAR_M && dist(id) <= FAR_M, "{id} stands in the far range ({} m)", dist(id));
             assert_eq!(at(&out, id), vec![8], "{id}, {:.0} m away, draws the far garden", dist(id));
