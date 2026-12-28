@@ -1233,7 +1233,6 @@ impl LocalShadows {
         }
         LocalShadows {
             pin: None,
-            plainer: Default::default(),
             near_pin: None,
             steps_off: false,
             plainer: Default::default(),

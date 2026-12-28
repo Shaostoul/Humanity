@@ -13166,16 +13166,6 @@ the ground: each cloud has its shadow beside it, with a soft edge. Cost near Ear
 **Mended:** it is held back the same way (08-sky-light.wgsl, 83-open-sky.wgsl). Seen in the game from the same two heights.
 Test: the Moon's in key_lights.rs, which reads both files.
 
-## BUG-NEW-51: From far away Earth's clouds are white cotton balls, all one size
-
-**Found 2026-12-26** (session "Light and surfaces"), in the picture of Earth from 6,000 km.
-**Cause:** the clouds' noise has cells 45 km wide with a sharp edge. Near by they are broken up by finer noise; from thousands of
-kilometres that is gone and the bare cells are left. The weather over them showed its noise's squares as well.
-**Mended:** a flow of four curls draws the weather out into bands and swirls (`cloud_flow`), and from 700 km on nothing is marched:
-the cover is drawn as a thin sheet with thin edges (`42-cloud-far.wgsl`). Since that evening from 170 km on, with both from 50 to 170, each
-by its share. Seen in the game from 110 to 42,000 km. Tests:
-`from_far_away_clouds_are_a_cover_and_not_a_march`, `the_flow_follows_the_noise_it_is_made_of`.
-
 ## BUG-NEW: the ring's roof and far walls went one flat blue and teal, and nothing said why (FIXED 2026-12-28, found 2026-12-28)
 
 **Symptom**: on a night walk the roof was one bright blue with thin green lines and the far floor flat teal, unlit, while the ground stayed

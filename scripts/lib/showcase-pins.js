@@ -221,8 +221,6 @@ const STICKY_PIN_RESETS = Object.freeze({
   depth_first: "auto",
   nearest: "0",
   by_kind: "0",
-  // Plants cast with their plainer shape into a coarse shadow map (2026-12-26, renderer/plainer_shapes.rs): "0" is the twin.
-  plainer_shapes: "auto",
   // "1" makes the next picture say in the log whose the triangles are, once (renderer/triangles.rs).
   triangles: "0",
   cores_off: "0",
