@@ -652,6 +652,12 @@ pub fn draw_server(ui: &mut egui::Ui, theme: &Theme, starts: &Starts, answer: Op
 /// "Home Design"): the live save's start and household, the household sub-choice when its start
 /// has two, and where to go to live somewhere else.
 pub fn draw_settings_section(ui: &mut egui::Ui, theme: &Theme, state: &GuiState) {
+    if state.home_put_away() {
+        ui.label(RichText::new(t("where_you_live.heading")).color(theme.text_secondary()).strong());
+        ui.add_space(theme.spacing_xs);
+        guest_lines(ui, theme, state);
+        return;
+    }
     draw_settings_section_with(ui, theme, state.prefs.settings.hint_display, starts());
 }
 
@@ -672,17 +678,29 @@ pub(crate) fn draw_settings_section_with(ui: &mut egui::Ui, theme: &Theme, hint:
     widgets::setting_hint(ui, theme, hint, t("where_you_live.elsewhere"));
 }
 
-/// The Home page's "Where you live" card: the same line as Settings, read only.
-pub fn draw_home_line(ui: &mut egui::Ui, theme: &Theme) {
-    draw_home_line_with(ui, theme, starts());
+/// Where a guest lives in the shared world they are in: nowhere yet, and why.
+fn guest_lines(ui: &mut egui::Ui, theme: &Theme, state: &GuiState) {
+    let why = if state.homes.household.not_open { "where_you_live.guest_not_open" } else { "where_you_live.guest" };
+    say(ui, theme, t(why), theme.text_primary());
+    say(ui, theme, t("where_you_live.guest_own_home"), theme.text_muted());
+}
+
+/// The Home page's "Where you live" card: the same line as Settings, read only. To a guest, whose home is put away: that
+/// they are one, and why (2026-12-27: newcomers on a server whose homes are closed read "In this world you live in a Homestead").
+pub fn draw_home_line(ui: &mut egui::Ui, theme: &Theme, state: &GuiState) {
+    draw_home_line_with(ui, theme, starts(), state);
 }
 
 /// [`draw_home_line`] over a given starts file.
-pub(crate) fn draw_home_line_with(ui: &mut egui::Ui, theme: &Theme, starts: &Starts) {
+pub(crate) fn draw_home_line_with(ui: &mut egui::Ui, theme: &Theme, starts: &Starts, state: &GuiState) {
     let active = humanity_systems::persistence::live_save::active_home();
     widgets::card(ui, theme, |ui| {
         ui.set_min_width(ui.available_width());
         widgets::subsection_label(ui, theme, t("where_you_live.heading"));
+        if state.home_put_away() {
+            guest_lines(ui, theme, state);
+            return;
+        }
         say(ui, theme, &live_in_line(starts, &active.start, &active.household), theme.text_primary());
     });
     ui.add_space(theme.spacing_sm);

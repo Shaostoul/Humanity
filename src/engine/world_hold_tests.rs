@@ -229,3 +229,114 @@ fn on_the_picker_a_craft_at_an_unpowered_station_answers_at_once_while_the_garde
     f.run(&mut gui, true, 5);
     assert_eq!(toasts_saying(&gui, POLLEN), 1, "Enter shows the garden's line once");
 }
+
+/// The shipped ship with the home put away, as it stands for a guest.
+fn a_ship_without_my_home() -> humanity_ship::ship_structure::ShipStructure {
+    let data = std::path::Path::new(env!("HUMANITY_REPO_ROOT")).join("data");
+    let ship = humanity_ship::ship_structure::ShipStructure::load_and_assemble_shipped(&data, None).expect("the ship loads");
+    ship.put_home_away().expect("a home can be put away")
+}
+
+/// A GUEST HEARS NOTHING OF A HOME THEY DO NOT HAVE (operator, 2026-12-27: "Our main focus is getting the mmo test without home
+/// claiming up and running"; a brand-new person on a server whose homes are closed was told "7 of your beds and towers are
+/// flowering"). On the way in nobody knows yet whether a home of theirs stands aboard, so the garden's line waits for the server's
+/// answer: to a guest it is never said, to somebody whose home stands there it is said once, and somebody who plays alone or
+/// without a server waits for nobody.
+#[test]
+fn a_guest_hears_nothing_of_a_home_they_do_not_have() {
+    // In the world, connected, the server's answer to the join not here yet.
+    let entering = || {
+        let mut gui = GuiState::default();
+        gui.shell.active_page = GuiPage::None;
+        gui.chat.ws_client = Some(crate::net::ws_client::WsClient::recording().0);
+        gui
+    };
+    let said = |gui: &GuiState| gui.shell.toasts.iter().map(|t| t.text.clone()).collect::<Vec<_>>();
+
+    // A guest: their home is put away with the welcome.
+    let mut f = Frames::new();
+    let mut gui = entering();
+    f.run(&mut gui, true, 30);
+    assert_eq!(toasts_saying(&gui, POLLEN), 0, "before the server's answer the garden waits: {:?}", said(&gui));
+    assert!(gui.chat.held_world_notices.iter().any(|n| n.home && n.contains(POLLEN)), "it is held as the home's: {:?}", gui.chat.held_world_notices);
+    gui.build.ship_structure = Some(a_ship_without_my_home());
+    gui.homes.household.welcomed = true;
+    f.run(&mut gui, true, 30);
+    gui.home_notice("The feeder ran dry.".to_string());
+    assert_eq!((toasts_saying(&gui, POLLEN), gui.chat.held_world_notices.len()), (0, 0), "a guest is told nothing: {:?}", said(&gui));
+    assert!(!gui.shell.pending_notices.iter().any(|n| n.contains("feeder")), "not later either: {:?}", gui.shell.pending_notices);
+    gui.world_notice("You were hit.".to_string());
+    assert!(gui.shell.pending_notices.iter().any(|n| n.contains("hit")), "what the world itself says still reaches them");
+
+    // A home of theirs aboard: the same line, once, when the server has answered.
+    let mut f = Frames::new();
+    let mut gui = entering();
+    f.run(&mut gui, true, 30);
+    gui.homes.household.welcomed = true;
+    f.run(&mut gui, true, 30);
+    assert_eq!(toasts_saying(&gui, POLLEN), 1, "at home it is said once: {:?}", said(&gui));
+
+    // Alone by their own choice, with the connection there all the same.
+    let mut f = Frames::new();
+    let mut gui = entering();
+    gui.world_people.copresence_solo = true;
+    f.run(&mut gui, true, 30);
+    assert_eq!(toasts_saying(&gui, POLLEN), 1, "playing alone waits for no server: {:?}", said(&gui));
+
+    // A server that never answers: the wait has an end.
+    let mut f = Frames::new();
+    let mut gui = entering();
+    f.run(&mut gui, true, 1);
+    gui.world.home_asked_since = std::time::Instant::now().checked_sub(std::time::Duration::from_secs(60));
+    if gui.world.home_asked_since.is_some() {
+        f.run(&mut gui, true, 30);
+        assert_eq!(toasts_saying(&gui, POLLEN), 1, "a server that never answers does not silence the garden for good: {:?}", said(&gui));
+    }
+}
+
+/// WHAT A GUEST READS OF A HOME (the same newcomer's screen): the power and battery lines in the corner go with the home, and
+/// Your home says they are a guest and why, not "In this world you live in a Homestead".
+#[test]
+fn a_guests_screen_and_home_page_do_not_speak_of_a_home() {
+    let theme = load_theme();
+    let ctx = crate::gui::headless::context();
+    crate::gui::fonts::install_font_fallbacks(&ctx);
+    theme.apply_to_egui(&ctx);
+    let mut gui = GuiState::default();
+    gui.world.power_generation = 500.0;
+    gui.world.power_consumption = 300.0;
+    gui.world.power_battery_wh = 5_000.0;
+    gui.world.power_battery_capacity_wh = 10_000.0;
+    let see = |gui: &mut GuiState, words: &str| {
+        let mut shapes = Vec::new();
+        for page in [false, true, false, true] {
+            let input = egui::RawInput {
+                screen_rect: Some(egui::Rect::from_min_size(egui::Pos2::ZERO, egui::vec2(1600.0, 2400.0))),
+                ..Default::default()
+            };
+            shapes.extend(
+                ctx.run_pass(input, |ctx| {
+                    if page {
+                        crate::gui::pages::homes::draw(ctx, &theme, gui);
+                    } else {
+                        crate::gui::pages::hud::draw(ctx, &theme, gui, 0.0, glam::Mat4::IDENTITY, glam::Vec3::ZERO);
+                    }
+                })
+                .shapes,
+            );
+        }
+        crate::gui::screen_surface::find_text_in_shapes(&shapes, words).is_some()
+    };
+    for words in ["Power: gen 500W", "Battery: 50%", "you live in"] {
+        assert!(see(&mut gui, words), "at home {words:?} is shown");
+    }
+
+    gui.build.ship_structure = Some(a_ship_without_my_home());
+    gui.world_people.copresence_active = true;
+    gui.homes.household.welcomed = true;
+    gui.homes.household.not_open = true;
+    for words in ["Power: gen", "Battery: 50%", "you live in", "none free"] {
+        assert!(!see(&mut gui, words), "a guest is shown {words:?}");
+    }
+    assert!(see(&mut gui, "homes on this server are not open yet"), "Your home says why a guest has none");
+}

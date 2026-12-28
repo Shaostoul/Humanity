@@ -31,6 +31,8 @@ pub struct GuiQuest {
     /// The one the HUD shows (P2: the tracked quest, else the most recently accepted;
     /// `QuestTracker::hud_quest`).
     pub tracked: bool,
+    /// Its steps are done at home and the player is a guest with none aboard: off the HUD until they have one.
+    pub waits_for_home: bool,
     /// For a Keep step, the reading now, its band and how long it has held (`keep_line`), shown
     /// under the step on its card: the meter to watch.
     pub keep_line: Option<String>,
@@ -92,6 +94,7 @@ impl GuiQuest {
             rewards,
             xp_rewards,
             tracked: false,
+            waits_for_home: false,
             keep_line: None,
         }
     }

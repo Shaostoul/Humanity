@@ -371,7 +371,8 @@ pub fn draw(
 
             // ── Power balance (live home electrical sim, below weather) ──
             // Generation climbs at noon, falls to zero at night; net flips green->red.
-            if state.world.power_generation > 0.0 || state.world.power_consumption > 0.0 {
+            // A guest has no home aboard to read (2026-12-27).
+            if (state.world.power_generation > 0.0 || state.world.power_consumption > 0.0) && !state.home_put_away() {
                 // On the ship's reactor (Station-supplied) a deficit is covered, not a fault.
                 let ship = state.world.power_ship;
                 let col = if state.world.power_balance >= 0.0 || ship.fed { theme.success() } else { theme.danger() };
@@ -1397,7 +1398,8 @@ fn crew_label_lines(name: &str, activity: &str, cam_dist: f32) -> Option<(String
 /// mirror marks it), else the last one under way. It used to be the FIRST under way, so once a
 /// quest started its branches the HUD kept showing whichever began first.
 pub(crate) fn hud_quest(quests: &[crate::gui::GuiQuest]) -> Option<&crate::gui::GuiQuest> {
-    quests.iter().find(|q| q.tracked && !q.completed).or_else(|| quests.iter().rev().find(|q| !q.completed))
+    let under_way = |q: &&crate::gui::GuiQuest| !q.completed && !q.waits_for_home;
+    quests.iter().filter(under_way).find(|q| q.tracked).or_else(|| quests.iter().rev().find(under_way))
 }
 
 /// The most characters of the quest line the HUD shows under the quest's name;

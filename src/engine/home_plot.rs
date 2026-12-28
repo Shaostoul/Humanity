@@ -1019,6 +1019,10 @@ pub(crate) fn apply_welcome_home(state: &mut EngineState, welcome: &serde_json::
                     state.gui_state.shell.pending_notices.push(guest_no_editor().to_string());
                 }
             }
+            // First steps that need no home (data/homes/starts.ron `guest_opening`); one already taken stays as it is.
+            if let Some(quest) = &crate::gui::pages::where_you_live::starts().guest_opening {
+                state.gui_state.acting.pending_accept_quest = Some(quest.clone());
+            }
             // Respawn brings them back to the Commons, where the relay put them.
             if let Some(d) = door {
                 state.fps_spawn = d;

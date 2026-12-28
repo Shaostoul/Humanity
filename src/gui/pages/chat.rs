@@ -1557,6 +1557,7 @@ pub(crate) fn send_composed_content(state: &mut GuiState, content: &str) -> bool
             ws.send(&json_str);
         }
         conn.sent_timestamps.push(ts);
+        state.player.quest_acts.push(humanity_systems::quests::ACT_CHAT);
         if conn.sent_timestamps.len() > 20 {
             conn.sent_timestamps.remove(0);
         }
@@ -1582,6 +1583,11 @@ pub(crate) fn send_composed_content(state: &mut GuiState, content: &str) -> bool
 
     if send_aborted {
         return false;
+    }
+
+    // A public line, gone or on its way: a guest's "say hello" (a DM's put is followed the same way, and is not one).
+    if (room_line_sent || waiting) && !channel.starts_with("dm:") {
+        state.player.quest_acts.push(humanity_systems::quests::ACT_CHAT);
     }
 
     // Local echo so the sender sees their message immediately.

@@ -56,6 +56,13 @@ pub struct QuestDef {
     /// whose home lacks what its steps use is never given it (design 1.7: a cabin has no garden).
     #[serde(default)]
     pub starts: Vec<String>,
+    /// Its steps are done in the player's own home (2026-12-27): it waits, off the HUD and not
+    /// offered, while they are a guest in a shared world and have no home aboard.
+    #[serde(default)]
+    pub needs_home: bool,
+    /// The game shows the way to each place its steps send the player to (the line on the floor).
+    #[serde(default)]
+    pub shows_way: bool,
 }
 
 impl QuestDef {
@@ -741,6 +748,18 @@ pub fn view_event_key(view: &str) -> String {
     format!("view_{view}")
 }
 
+/// A public line sent in the chat (gui/pages/chat.rs).
+pub const ACT_CHAT: &str = "say_in_chat";
+/// A tram set off with the player in it (engine/trams.rs).
+pub const ACT_TRAM: &str = "ride_tram";
+/// Everything a `Do` step may name.
+pub const ACTS: [&str; 2] = [ACT_CHAT, ACT_TRAM];
+
+/// The quest event one of `ACTS` reports when the player does it, read by `Do` objectives.
+pub fn do_event_key(act: &str) -> String {
+    format!("do_{act}")
+}
+
 /// The quest event one `item_id` drunk reports (FoodSystem), read by `Drink`
 /// objectives (2026-11-20, E1).
 pub fn drink_event_key(item_id: &str) -> String {
@@ -1046,6 +1065,7 @@ impl QuestSystem {
             QuestObjective::Eat { item_id, quantity } => counted(progress, EAT_EVENT, item_id.as_deref()) >= *quantity,
             QuestObjective::Plant { crop_id, quantity } => counted(progress, PLANT_EVENT, crop_id.as_deref()) >= *quantity,
             QuestObjective::View { view } => progress.get(&view_event_key(view)).copied().unwrap_or(0) >= 1,
+            QuestObjective::Do { act } => progress.get(&do_event_key(act)).copied().unwrap_or(0) >= 1,
             // What the player drank and opened (2026-11-20, E1 and E3).
             QuestObjective::Drink { item_id, quantity } => counted(progress, DRINK_EVENT, item_id.as_deref()) >= *quantity,
             QuestObjective::Learn { page } => progress.get(&learn_event_key(page)).copied().unwrap_or(0) >= 1,
@@ -1352,6 +1372,8 @@ mod quest_tests {
             xp_rewards: Vec::new(),
             after: prereq.map_or(After::None, |s| After::Quest(s.to_string())),
             starts: Vec::new(),
+            needs_home: false,
+            shows_way: false,
         }
     }
 
@@ -1729,6 +1751,7 @@ mod quest_tests {
                             assert!(plants.contains(id), "quest {}: Plant names unknown crop {id}", q.id);
                         }
                     }
+                    QuestObjective::Do { act } => assert!(ACTS.contains(&act.as_str()), "quest {}: Do names {act}, which nothing reports", q.id),
                     // The views the interface reports (GuiState::on_screen).
                     QuestObjective::View { view } => assert!(
                         ["vitals"].contains(&view.as_str()),
