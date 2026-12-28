@@ -4617,9 +4617,10 @@ mod storey_fields_tests {
             // 2026-12-23; they were 37e68f8b0b75726f and 989f885efea7fbad). Then each lamp said its own
             // strength in `lumens`, no longer `intensity` (lighting.md 2.2, 2026-12-22; they were 53b1764f6d1d428f
             // and 69b36635f1747589). Then its four garden lamps stood on posts (BUG-791, 2026-12-25; they were
-            // 7eab6266b044637d and dae1ec2a6e661815).
-            "760b331c039eabaf",
-            "d53be522f0c00a8d",
+            // 7eab6266b044637d and dae1ec2a6e661815). Then the second of them moved out of the middle of the brick
+            // walk (2026-12-27; they were 760b331c039eabaf and d53be522f0c00a8d).
+            "dcc8a520ffd2946a",
+            "eb1c1f110b4bdbc4",
         ];
         let moved: Vec<String> = now
             .iter()
