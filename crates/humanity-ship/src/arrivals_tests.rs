@@ -130,7 +130,7 @@ fn a_newcomer_is_turned_to_the_map() {
 /// The shipped file is the one the exe carries, and a slip in it is refused with the reason.
 #[test]
 fn the_rule_refuses_what_makes_no_sense() {
-    let text = std::fs::read_to_string(data().join(ARRIVALS_FILE)).expect("the shipped rule is there");
+    let text = std::fs::read_to_string(data().join(NEWCOMERS_FILE)).expect("the shipped rule is there");
     assert!(Rule::parse(&text).is_ok());
     for (was, bad) in [("step_m: 0.5", "step_m: 0.0"), ("[2.5, 1.5, 1.0]", "[]"), ("[2.5, 1.5, 1.0]", "[1.0, 2.5]"), ("round_map_m: 2.0", "round_map_m: -1.0"), ("look_down_deg: 14.0", "look_down_deg: 90.0")] {
         assert!(text.contains(was), "the shipped rule has {was}");

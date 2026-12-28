@@ -6,7 +6,7 @@
 > `grep -i <word> docs/ai/code-map.md` before searching the source. Features (what a person can do)
 > are in `docs/FEATURES.md`; pages in `docs/PAGES.md`.
 
-2721 Rust files (1,197,609 lines) under `src/` and `crates/*/src/`; 260 JavaScript files (151,688 lines) under `web/`.
+2721 Rust files (1,197,616 lines) under `src/` and `crates/*/src/`; 260 JavaScript files (151,688 lines) under `web/`.
 
 ## Folders
 
@@ -440,7 +440,7 @@
 
 ## crates/humanity-ship/src/
 
-- `arrivals.rs` (198): WHERE NEWCOMERS ARRIVE. Main items: Rule, Arrivals, facing, ARRIVALS_FILE.
+- `arrivals.rs` (198): WHERE NEWCOMERS ARRIVE. Main items: Rule, Arrivals, facing, NEWCOMERS_FILE.
 - `assembly.rs` (574): Turning a drawn line into a real wall. Main items: Section, SectionTuple, MemberSpec, SequenceStep, FastenerSpec, SheathingSpec, Assembly, Opening (+7 more).
 - `at_home.rs` (82): WHERE THE HOMES ARE ON A SHIP (2026-12-23): is somebody at a home, whosever it is? Main items: Homes.
 - `barracks.rs` (83): THE BARRACKS (docs/design/home-grid.md section 11.7, 2026-12-23): how many people live there for good when every home is taken, and how many more it takes in an emergency. Main items: Barracks, BARRACKS_FILE.
@@ -952,7 +952,7 @@
 - `feet_ground.rs` (179): THE GROUND UNDER A PERSON'S FEET (character animation rung 2a, 2026-11-09; docs/design/character-animation.md section 4). Main items: ShipGround, PlanetGround, WorldGround, PersonGround, TestGround.
 - `file_transfer.rs` (1280): Device-to-device big files, the app's half (docs/design/files-showcase.md, "Device-to-device big files, exact" and "...: the shapes, exact", parts 3, 4 and 6; the operator's answer 10 of 2026-10-11... Main items: Phase, Pair, Live, Preparing, Prepared, Transfers, not_set_up, ran_out (+29 more).
 - `fleet.rs` (485): The fleet ledger's engine half (2026-10-04): the server's answers into the Avatar page's fleet panel, a give's items out of the backpack, a meal eaten, and the home's reactor power reported while t... Main items: settled_id, player, player_with_gifts, home_id, on_game_message, on_meal, feed, meal_sentence (+14 more).
-- `floor_map_picture.rs` (176): THE FLOOR MAP'S PICTURE (docs/design/ship-homes-and-logistics.md section 10.4): the small picture of a dot a plot that the map's shader reads (assets/shaders/pbr/87-floor-map.wgsl), and how much li...
+- `floor_map_picture.rs` (178): THE FLOOR MAP'S PICTURE (docs/design/ship-homes-and-logistics.md section 10.4): the small picture of a dot a plot that the map's shader reads (assets/shaders/pbr/87-floor-map.wgsl), and how much li...
 - `floor_map.rs` (594): THE MAP ON THE TOWN SQUARE'S FLOOR (docs/design/ship-homes-and-logistics.md section 10.4, 2026-12-23). Main items: FloorMapView, Hold, reload, is_its_file, has_the_key, key, tick, ready (+1 more).
 - `foot_probe.rs` (185): THE FOOT PROBE: how far the DRAWN feet are from the ground under them (character animation rung 2a, 2026-11-09; docs/design/character-animation.md section 4 and the rung's proof). Main items: Clearance, clearances, skinned_feet, record, report, write, REPORT_PATH.
 - `footing.rs` (2247): Where the floor is under a body aboard: the room it stands in, raised to the highest stair tread, ramp, deck, platform, floor slab, built piece or elevator car it can step onto (v0.584, v0.589, v0.... Main items: ElevatorCars, Footing, car_of, elevator_tick, pause_elevators, elevator_gates, lift_landing_open, ladder_gates (+10 more).
@@ -2485,8 +2485,8 @@
 - `mesh_pool.rs` (506): THE OWN-MESH POOL (2026-11-10, the look's follow-up; docs/design/character-animation.md section 16): each near person's own shaped and dressed mesh lives in ranges of a few GPU buffers allocated ON... Main items: MeshClass, Held, Refusal, Side, Step, MeshPool, VERTEX_BYTES, INDEX_BYTES.
 - `mesh.rs` (1294): Mesh primitives, vertex/index buffers for renderable geometry. Main items: GrassInstance, Mesh, vertex_layout, prev_position_layout, instance_layout, bounding_sphere, triangles_facing_against_their_normals, INSTANCE_STRIDE (+1 more).
 - `mirror.rs` (431): THE MIRROR VIEW: a planar reflection (2026-11-21, docs/design/mirrors.md). Main items: MirrorLevel, MirrorView, parse_levels, levels, is_level, level, picture_size, reflection_bytes (+12 more).
-- `mod.rs` (2659): Renderer, the `Renderer` struct, its construction, and its registries. Main items: PatchDraw, RenderObject, AlbedoBindGroup, Material, Renderer, SUN_SHADOW_MAP_SIZE, SUN_SHADOW_EXTENT_M, WEATHER_MAP_MIPS.
-- `model_materials.rs` (501): A MODEL'S OWN SURFACE (docs/design/blender-models.md, 2026-12-22): the material a home's machine or piece of furniture draws with when its file says what each spot is made of. Main items: Picture, SurfacePictures, ModelPictures, Levels, ModelLook, to_light, picture_levels, model_look (+2 more).
+- `mod.rs` (2660): Renderer, the `Renderer` struct, its construction, and its registries. Main items: PatchDraw, RenderObject, AlbedoBindGroup, Material, Renderer, SUN_SHADOW_MAP_SIZE, SUN_SHADOW_EXTENT_M, WEATHER_MAP_MIPS.
+- `model_materials.rs` (501): A MODEL'S OWN SURFACE (docs/design/blender-models.md, 2026-12-22): the material a home's machine or piece of furniture draws with when its file says what each spot is made of. Main items: Picture, SurfacePictures, ModelPictures, Levels, ModelLook, to_light, to_srgb, picture_levels (+3 more).
 - `near_shade.rs` (350): THE NEAR SHADE (2026-12-23, renderer roadmap rung 9, docs/design/near-shade.md): what a thing a hand's breadth away keeps off a place. Main items: Level, Look, NearShade, levels, FILE, DEFAULT_LEVEL, SHARE_FORMAT.
 - `open_sky.rs` (118): HOW MUCH OF THE SKY A PLACE SEES, on a planet (2026-12-22, docs/design/open-sky.md; the shader half: assets/shaders/pbr/83-open-sky.wgsl). Main items: OpenGround, View, directions, look_round, views, HIGHEST_EYE_M.
 - `overlay_draw.rs` (243): POST-PASSES: thin lines and the effects' particles drawn ON TOP of a frame that has already been rendered.

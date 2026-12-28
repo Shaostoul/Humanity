@@ -1,7 +1,7 @@
 # Ship homes, plots and moving goods
 
 <!-- planned files: scripts/split-ship-home.js src/relay/storage/holdings.rs src/relay/storage/shipments.rs
-data/transit/lines.ron data/ship/floor_map.ron -->
+data/transit/lines.ron -->
 
 **Line references (checked 2026-12-16):** every `src/lib.rs` line number above 1,233 on this page is from before `lib.rs` was split into the frame stages (`src/engine/frame_<stage>.rs`, [frame-loop.md](frame-loop.md)); it no longer points at the code. Find the function a reference names in `docs/ai/code-map.md`.
 
@@ -1342,7 +1342,7 @@ Each question has a recommendation.
       without home claiming up and running"). They arrive on the square of the first town, on or round the map in its floor
       (section 10.4; the operator, the same day: "Let's have people spawn randomly at the town square at the map of the ring. Town 1."),
       each at a random free spot of their own, looking at the map: the server picks it (`crates/humanity-ship/src/arrivals.rs`, the
-      place and the distances in `data/ship/arrivals.ron`), so hundreds coming at once stand apart, 2.5 m while the square has room
+      place and the distances in `data/ship/newcomers.ron`), so hundreds coming at once stand apart, 2.5 m while the square has room
       for it, then 1.5 m, then 1 m. The town's own people step aside for them. The map shows the ring, its towns and "You are here"
       to everybody, and while `map` is off says of no home that it is free or somebody's. Nothing speaks of a home they do not have: what a home
       says on its own (beds in flower, the feeder, a drone back) has a channel of its own (`humanity_systems::notices::HOME`),

@@ -4,7 +4,7 @@
 //! other. Now each arrives at a random free spot on or round the map in the first town's square (floor_map.rs), and
 //! further out on the square when the near ones are taken.
 //!
-//! The rule is data/ship/arrivals.ron. The spots are worked out once, when the server reads the ship
+//! The rule is data/ship/newcomers.ron. The spots are worked out once, when the server reads the ship
 //! (`ShipPlots::load`); which one is free is asked at each join (`free`), under the lock the newcomer is then
 //! put into the world with, so two people joining at once never get the same one. The game stands them there and
 //! turns them to the map (`facing`). The town's own people step aside for whoever stands in their way (town_life/aside.rs).
@@ -22,13 +22,13 @@ use crate::ship_structure::{ShipStructure, SPAWN_EYE_HEIGHT_M};
 use crate::wall_collision::{wall_segments_with_shell_cuts, WallSegment};
 
 /// The file, under data/.
-pub const ARRIVALS_FILE: &str = "ship/arrivals.ron";
+pub const NEWCOMERS_FILE: &str = "ship/newcomers.ron";
 /// Whoever is this much higher or lower stands on another storey, metres.
 const STOREY_M: f32 = 2.0;
 /// Two spots a length apart are that far apart, whatever the last digit of a ship's metre says.
 const CLOSE_M: f32 = 0.01;
 
-/// The rule (`ARRIVALS_FILE`, which says what each line is).
+/// The rule (`NEWCOMERS_FILE`, which says what each line is).
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
 #[serde(deny_unknown_fields)]
 pub struct Rule {
@@ -43,23 +43,23 @@ pub struct Rule {
 
 impl Rule {
     pub fn load(data_dir: &Path) -> Result<Rule, String> {
-        humanity_core::embedded_data::load_text_or_embedded(data_dir, ARRIVALS_FILE, Self::parse)
+        humanity_core::embedded_data::load_text_or_embedded(data_dir, NEWCOMERS_FILE, Self::parse)
     }
 
     pub fn parse(text: &str) -> Result<Rule, String> {
-        let r: Rule = ron::from_str(text).map_err(|e| format!("{ARRIVALS_FILE}: {e}"))?;
+        let r: Rule = ron::from_str(text).map_err(|e| format!("{NEWCOMERS_FILE}: {e}"))?;
         if !(0.25..=5.0).contains(&r.step_m) {
-            return Err(format!("{ARRIVALS_FILE}: step_m is 0.25 to 5, not {}", r.step_m));
+            return Err(format!("{NEWCOMERS_FILE}: step_m is 0.25 to 5, not {}", r.step_m));
         }
         let lengths = r.apart_m.iter().chain([&r.round_map_m, &r.from_things_m]);
         if r.apart_m.is_empty() || lengths.into_iter().any(|m| !(0.0..=20.0).contains(m)) {
-            return Err(format!("{ARRIVALS_FILE}: apart_m takes one length or more, and every length is 0 to 20"));
+            return Err(format!("{NEWCOMERS_FILE}: apart_m takes one length or more, and every length is 0 to 20"));
         }
         if !(0.0..=60.0).contains(&r.look_down_deg) {
-            return Err(format!("{ARRIVALS_FILE}: look_down_deg is 0 to 60, not {}", r.look_down_deg));
+            return Err(format!("{NEWCOMERS_FILE}: look_down_deg is 0 to 60, not {}", r.look_down_deg));
         }
         if r.apart_m.windows(2).any(|w| w[1] >= w[0]) {
-            return Err(format!("{ARRIVALS_FILE}: each length of apart_m is smaller than the one before it"));
+            return Err(format!("{NEWCOMERS_FILE}: each length of apart_m is smaller than the one before it"));
         }
         Ok(r)
     }
