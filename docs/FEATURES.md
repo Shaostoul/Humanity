@@ -6635,8 +6635,8 @@ attacker is one because it was put on the attackers' side, never for its species
 **An attack on the ship (2026-12-22, alien invasions rung 2):** now and then something tries to get
 into the provisions market by the mall's goods door: a warning ten minutes ahead in words, light and
 sound, then they cross the yard, break the door, eat and leave. It ends by itself, held or not; nobody
-has to go, a home is never the target, and the crew mend the door. Settings > Gameplay > Attacks: Off,
-Few (default), Normal; none in a character's first ten hours. Cheats > Attacks starts one now. Data:
+has to go, a home is never the target, and the crew mend the door. Settings > Gameplay > Attacks: Off
+(default since 2026-12-28), Few, Normal; none in a character's first ten hours. Cheats > Attacks starts one now. Data:
 `data/attacks/schedule.ron` and `ways_in.ron`; code: `crates/humanity-systems/src/attacks.rs`,
 `src/engine/attacks.rs`, `src/gui/pages/hud_attack.rs`. Your own world only, for now.
 **Helping without fighting (2026-12-22, alien invasions rung 3a):** stand inside the door and press the Use
