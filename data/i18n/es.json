@@ -5171,7 +5171,7 @@
     "why_hands_full": "ya le ofreces otra cosa a alguien.",
     "why_not_from_you": "{{name}} no acepta cosas tuyas de esa manera: solo de sus amistades, o de quienes eligió. Aun así puedes dejar algo en el piso para esa persona: mantén presionada {{key}}.",
     "why_not_kept": "este servidor no guarda eso.",
-    "why_shut": "está en un hogar que no está abierto para ti.",
+    "why_shut": "está en una casa que no está abierta para ti.",
     "why_too_far": "estás demasiado lejos de ahí.",
     "why_too_many": "ya hay demasiadas cosas en el piso por ahí.",
     "with": "[{{key}}] Dar algo a {{name}}"
@@ -8006,7 +8006,23 @@
     "received": "Reporte recibido. Lo revisarán los admins y quienes moderan este servidor. A la persona no se le dice quién la reportó."
   },
   "roadmap": {
-    "now_title": "Ahora mismo"
+    "as_list": "Como lista",
+    "as_list_hint": "Muestra lo mismo como una lista sencilla, con las actualizaciones más nuevas.",
+    "as_path": "Como camino",
+    "as_path_hint": "Muestra lo mismo como mundos a lo largo de un camino que puedes recorrer volando.",
+    "now_title": "Ahora mismo",
+    "part_done": "Hecho",
+    "part_done_hint": "Vuela hasta los mundos terminados más recientes.",
+    "part_later": "Más adelante",
+    "part_later_hint": "Vuela hasta lo que viene más adelante.",
+    "part_next": "Lo que sigue",
+    "part_next_hint": "Vuela hasta lo que viene a continuación.",
+    "part_now": "Ahora",
+    "part_now_hint": "Vuela hasta lo que se está construyendo.",
+    "read_less": "Cerrar",
+    "read_less_hint": "Pliega el texto largo.",
+    "read_more": "Leer más",
+    "read_more_hint": "Abre todo lo que hay que decir sobre esto."
   },
   "rules": {
     "appeal_after": "No hay un plazo fijo, y puedes volver a preguntar las veces que haga falta. Si quien modera no puede explicar una decisión según una regla de esta página, la decisión está mal.",
@@ -18185,7 +18201,23 @@
       "received": "3a6e30"
     },
     "roadmap": {
-      "now_title": "6bb48d"
+      "as_list": "e41e1e",
+      "as_list_hint": "fdaf98",
+      "as_path": "343c61",
+      "as_path_hint": "e30eec",
+      "now_title": "6bb48d",
+      "part_done": "d3171c",
+      "part_done_hint": "ff1f5b",
+      "part_later": "f62bbe",
+      "part_later_hint": "37f095",
+      "part_next": "e2dad4",
+      "part_next_hint": "6f5a46",
+      "part_now": "3dc51c",
+      "part_now_hint": "71f8bd",
+      "read_less": "86ac0e",
+      "read_less_hint": "206e69",
+      "read_more": "284942",
+      "read_more_hint": "d21980"
     },
     "rules": {
       "appeal_after": "74c323",
