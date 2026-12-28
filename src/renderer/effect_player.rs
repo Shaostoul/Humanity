@@ -29,7 +29,7 @@ use super::effect_shapes::{bolt, cover, forks, Beam, Instance, Now, Paint, Piece
 use super::flash_guard::{held, Ask, Yes, LIVES_S, MOST_PAST};
 use super::light::RoomLight;
 use super::smoke::{self, Flight, Smoke, SmokeLook, Wave, WaveLook};
-use super::smoke_form::{ball_skin, Shape};
+use super::smoke_form::{ball_skin, cave_skin, Shape};
 use crate::assets::ron_edit;
 use super::particles::{EmitterDef, EmitterId, Frames, ParticleSystem, Space};
 use super::player_suns::Suns;
@@ -1323,6 +1323,9 @@ impl EffectPlayer {
                         let skin = if s.shape == Shape::Star {
                             // For who has no body yet: a ball of its own.
                             plain = (Vec3::ZERO, ball_skin(&flies));
+                            &plain.1
+                        } else if s.shape == Shape::Inside {
+                            plain = (Vec3::ZERO, cave_skin());
                             &plain.1
                         } else if p.skin.is_empty() {
                             plain = smoke::plain_body(flies.way, flies.up, flies.pace);

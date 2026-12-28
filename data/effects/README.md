@@ -100,12 +100,13 @@ who stands. Each puff leaves when the one before it has gone, so a smoke never b
 | `stars`, `star_color`, `star_light`, `star_m` | How many tiny stars, their color, how bright they are and how big, metres | 3200, white, 9, 0.006 |
 | `clear_m` | How near the eye there is none of it, metres | 0.45 |
 | `own_hides` | How much of your view the smoke off your own body may hide from you, at most (0 to 1) | 0.4 |
-| `shape` | What the smoke has the shape of. `Trail`: nothing, it only trails. `Body`: the body it comes off, with its hair and clothes, and no skin is drawn. `Star`: a ball round one bright star, for who has no body yet | Trail |
-| `bulges_m` | How far the billows of a shape bulge out of it, metres (0.01 to 0.3) | 0.06 |
+| `shape` | What the smoke has the shape of. `Trail`: nothing, it only trails. `Body`: the body it comes off, with its hair and clothes, and no skin is drawn. `Star`: a ball round one bright star, for who has no body yet. `Inside`: dark billows all round the eye, and a doorway of white light that holds them off | Trail |
+| `bulges_m` | How far the billows of a shape bulge out of it, metres (0.01 to 0.6) | 0.06 |
 | `flows` | How fast the stars of a shape run in their streams, 0 to 3 | 1 |
 | `inner_light` | How brightly those stars light the smoke from within, 0 to 20 | 1 |
 | `room_light` | How brightly eight gatherings of them light the walls and the floor: 1 is a lamp of 240 lumens for each (0 to 2) | 0 |
-| `heart` | How bright the star in the middle of a ball is beside one gathering, 0 to 20 | 3 |
+| `heart` | How bright the star in the middle of a ball, or the doorway, is beside one gathering, 0 to 100 | 3 |
+| `steady` | Up to 12 stars that keep their places, each for a page of the app: `(id: "chat", height: 0.8, round: 0.24, size: 1.1, color: (0.55, 0.80, 1.35))`. `height` is 0 at the feet and 1 at the head, `round` is in whole turns from the way it faces (0.25 is its left) | none |
 
 **Flames**: a fire with a body, which you can walk round: its flames, the glow of the wood and the ground in it, and its
 own smoke, lit from below. It stands on `from` and rises the way the effect's place does. It has two sets of numbers,

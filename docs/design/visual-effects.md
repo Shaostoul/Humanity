@@ -190,6 +190,26 @@ and lies round their feet when they stand. Its look is our own.
   (`src/renderer/half_up.rs`): 1.1 ms for the smoke's cells and 2.2 for its picture, from two steps away (2026-12-27).
 - Pictures without the game: `just snapshot star_smoke`, and `star_smoke_film` for one that moves.
 
+### A smoke with a shape (2026-12-28, a first look for the operator to judge; not what a ghost is yet)
+
+The operator: "I think it's the skin of the ghost that's bothering me. The bright blue." So here nothing of a skin is drawn: the body is only
+where the smoke is thickest. `shape` in a `Smoke` layer says it: `Body` (`data/effects/own_shape.ron`), or `Star`, a ball round one bright
+star for who has not made a character yet (`data/effects/star_cloud.ron`). The code is `src/renderer/smoke_form.rs` and the "shaped" parts of
+`assets/shaders/smoke.wgsl`. `{"ghost_effect":"own_shape"}` shows it in a running game, and `data/effects_when.ron` makes it the ghost's.
+
+- **The shape.** The thousand points of the body, now with the hair, tell each cell of a cube of 64 x 64 x 64 round them how far outside the body it
+  lies (Hoppe and others 1992, "Surface Reconstruction from Unorganized Points", weighted as in Kolluri 2008). Billows of four sizes push
+  that skin outward, `bulges_m` far. A ray takes long steps in clear air and short ones along the billows.
+- **Folds and ridges.** Only the side of a billow that faces a light gets its color; what lies between two billows stays nearly black.
+- **Its stars.** Nine of twenty sit just outside the skin and shine most where it turns away from the eye, so they trace the outline. Seven of
+  twenty run in 24 streams over the body, up while it stands and back along it while it flies. The rest are in the trail, as before.
+- **Its light.** The first eight streams each carry a gathering of stars. Those eight light the smoke from within, and the same eight are lamps
+  for the walls and the floor (`room_light`). Each comes up at the one end of its stream, goes slowly along it and goes down at the other, so
+  nothing flickers. With Reduce motion on they hardly move.
+- **From its own eyes** there is no hand and no arm, only what streams past the edges of the view.
+- While the game runs for its developer (`HUMANITY_DEV_MCP`), `smoke.wgsl` is taken anew each time it is saved.
+- Pictures without the game: `just snapshot shaped_smoke`.
+
 ## 3c. Fire with a body (2026-12-26)
 
 A campfire was flame pictures on flat cards over a grey box. Now its flames, the glow of what lies in it and its smoke are one

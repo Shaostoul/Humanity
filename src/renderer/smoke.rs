@@ -18,7 +18,7 @@ use super::camera::Camera;
 use super::half_up::{self, HalfUp};
 use super::light::RoomLight;
 use super::particle_pool::{light_at, shines_from};
-use super::smoke_form::{self, Form, Shape};
+use super::smoke_form::{self, Form, Shape, Steady};
 
 /// The most puffs at once: the shader's list.
 pub const PUFFS: usize = 128;
@@ -80,8 +80,10 @@ pub struct SmokeLook {
     pub flows: f32,
     pub inner_light: f32,
     pub room_light: f32,
-    /// How bright the one star in the middle of a ball is beside the other gatherings.
+    /// How bright the one star in the middle of a ball, or the door of a hollow, is beside the other gatherings.
     pub heart: f32,
+    /// The stars that keep their places: each stands for something, a page of the app say.
+    pub steady: Vec<Steady>,
 }
 
 impl Default for SmokeLook {
@@ -116,6 +118,7 @@ impl Default for SmokeLook {
             inner_light: 1.0,
             room_light: 0.0,
             heart: 3.0,
+            steady: Vec::new(),
         }
     }
 }
@@ -163,11 +166,14 @@ impl SmokeLook {
         ok("star_light", self.star_light, (0.0, 200.0))?;
         ok("star_m", self.star_m, (0.0005, 0.1))?;
         ok("clear_m", self.clear_m, (0.0, 3.0))?;
-        ok("bulges_m", self.bulges_m, (0.01, 0.3))?;
+        ok("bulges_m", self.bulges_m, (0.01, 0.6))?;
         ok("flows", self.flows, (0.0, 3.0))?;
         ok("inner_light", self.inner_light, (0.0, 20.0))?;
         ok("room_light", self.room_light, (0.0, 2.0))?;
-        ok("heart", self.heart, (0.0, 20.0))?;
+        ok("heart", self.heart, (0.0, 100.0))?;
+        if self.steady.len() > smoke_form::STEADY {
+            return Err(format!("steady: {} stars, and {} is the most", self.steady.len(), smoke_form::STEADY));
+        }
         ok("own_hides", self.own_hides, (0.0, 1.0))
     }
 }
@@ -413,7 +419,7 @@ impl Trail {
         // Never in steps so large that a puff jumps.
         let steps = (dt / 0.02).ceil().clamp(1.0, 50.0);
         for _ in 0..steps as usize {
-            self.small_step(dt / steps, look, flight, skin, wave, leaves);
+            self.small_step(dt / steps, look, flight, skin, wave, leaves && look.shape != Shape::Inside);
         }
         if look.shape != Shape::Trail {
             self.form.step(dt, look, flight, skin, leaves);
@@ -427,7 +433,7 @@ impl Trail {
         let goes = flight.way * (pace * look.streams);
         self.air = (self.air + self.spun * goes * dt).map(|v| v.rem_euclid(PERIOD_M));
         // (A ball hangs in the air: nothing of it runs down to any feet.)
-        let still = if look.shape == Shape::Star { 0.0 } else { (1.0 - pace * 2.5).clamp(0.0, 1.0) };
+        let still = if matches!(look.shape, Shape::Star | Shape::Inside) { 0.0 } else { (1.0 - pace * 2.5).clamp(0.0, 1.0) };
         // The billows go round with the puffs, but not before those have caught up.
         self.lies += (still - self.lies) * (dt / 1.2).min(1.0);
         self.spun = (self.spun * Quat::from_axis_angle(flight.up, -TURNS * look.turns * self.lies * dt)).normalize();
@@ -491,7 +497,7 @@ impl Trail {
     }
 
     pub fn is_empty(&self) -> bool {
-        self.left.is_empty()
+        self.left.is_empty() && self.form.there <= 0.0
     }
 
     pub fn of_wisps() -> Self {
@@ -572,7 +578,7 @@ impl Seen {
 #[derive(Clone, Copy, Pod, Zeroable)]
 struct Told {
     view_proj: [f32; 16],
-    rest: [[f32; 4]; 26 + 15],
+    rest: [[f32; 4]; 26 + 18],
 }
 
 /// The noise the smoke is cut from, a tile that comes again: a flow without sources (red, green, blue: the curl of three smooth
@@ -824,7 +830,7 @@ impl SmokePass {
         let told = buffer("Smoke", std::mem::size_of::<Told>(), wgpu::BufferUsages::UNIFORM);
         let puffs = buffer("Smoke, puffs", PUFFS * std::mem::size_of::<Puff>(), wgpu::BufferUsages::STORAGE);
         let form = volume_of(device, "Smoke, its shape", [smoke_form::CELLS as u32; 3], wgpu::TextureFormat::R8Unorm, wgpu::TextureUsages::COPY_DST);
-        let spots = buffer("Smoke, its streams and points", (smoke_form::STREAMS * smoke_form::NODES + smoke_form::POINTS) * 2 * 16, wgpu::BufferUsages::STORAGE);
+        let spots = buffer("Smoke, its streams and points", (smoke_form::STREAMS * smoke_form::NODES + smoke_form::STEADY + smoke_form::POINTS) * 2 * 16, wgpu::BufferUsages::STORAGE);
         let form_rows = buffer("Smoke, its shape's rows", smoke_form::CELLS.pow(3), wgpu::BufferUsages::COPY_SRC);
         let form_view = form.create_view(&Default::default());
         let seen = device.create_bind_group(&wgpu::BindGroupDescriptor {
@@ -877,6 +883,7 @@ impl SmokePass {
         if shaped {
             if let Some((at, wide, longer)) = trail.form.ball() {
                 ball = (at.extend(wide).to_array(), longer);
+                form_at = trail.form.up.extend(1.0).to_array();
             } else {
                 let (corner, side, cells) = trail.form.cells();
                 form_at = corner.extend(side).to_array();
@@ -902,7 +909,10 @@ impl SmokePass {
         }
         let lamps = if shaped { trail.form.lamps(look) } else { Default::default() };
         let lamp = |k: usize| lamps[k].at.extend(lamps[k].bright).to_array();
-        let kind = match (shaped, look.shape) { (true, Shape::Body) => 1.0, (true, Shape::Star) => 2.0, _ => 0.0 };
+        let kind = match (shaped, look.shape) { (true, Shape::Body) => 1.0, (true, Shape::Star) => 2.0, (true, Shape::Inside) => 3.0, _ => 0.0 };
+        let door = trail.form.door().unwrap_or((Vec3::ZERO, Vec3::Z, (0.0, 0.0)));
+        // How far the light of its stars still tells.
+        let reach = if kind == 3.0 { 5.0 } else { 1.2 };
         let (corner, sides) = trail.hull(&puffs, look, flight.way, flight.up, wave.map_or(0.0, |w| w.strong));
         let side = |v: Vec3| { let l = v.length().max(1.0e-3); (v / l).extend(l).to_array() };
         let c = |c: (f32, f32, f32), by: f32, w: f32| [c.0 * by, c.1 * by, c.2 * by, w];
@@ -949,6 +959,9 @@ impl SmokePass {
                 std::array::from_fn(|k| lamps[k].along),
                 std::array::from_fn(|k| lamps[4 + k].along),
                 lamp(0), lamp(1), lamp(2), lamp(3), lamp(4), lamp(5), lamp(6), lamp(7),
+                door.0.extend(door.2 .0).to_array(),
+                door.1.extend(door.2 .1).to_array(),
+                [reach, look.steady.len() as f32, look.heart, 0.0],
             ],
         };
         queue.write_buffer(&room.told, 0, bytemuck::bytes_of(&told));

@@ -56,12 +56,15 @@ struct Smoke {
     spun_z: vec4<f32>,
     low: vec4<f32>,        // up; w: how much it lies round the feet, 0 to 1
     own: vec4<f32>,        // A SHAPED SMOKE: 0 none, 1 a body, 2 a ball round a star; how far its billows bulge, m; how much of it is there; how many points
-    form_at: vec4<f32>,    // the lowest corner of the body's cells; w: how long their cube's sides are, m
+    form_at: vec4<f32>,    // the lowest corner of the body's cells; w: how long their cube's sides are, m. Of a hollow: its up
     form_air: vec4<f32>,   // how far its billows have drifted; w: how far its streams have run
     heart: vec4<f32>,      // the middle of the ball; w: how wide it is from there, m
     inner: vec4<f32>,      // the light of the stars in it; w: how many times longer the ball is behind
     lamps_u: array<vec4<f32>, 2>, // how far along its stream each gathering of stars is, 0 to 1
     lamps: array<vec4<f32>, 8>,   // where it is; w: how bright beside the others
+    door: vec4<f32>,       // of a hollow (own.x 3): the middle of its doorway; w: half how wide
+    door_way: vec4<f32>,   // out of it toward the eye; w: half how high
+    more: vec4<f32>,       // how far the light of its stars tells, m; how many steady stars; how bright its heart or its door
 }
 
 @group(0) @binding(0) var<uniform> s: Smoke;
@@ -118,6 +121,7 @@ fn wave_passed(p: vec3<f32>) -> f32 {
 const FORM_DEEP: f32 = 0.16;
 const STREAMS: u32 = 24u;
 const NODES: u32 = 16u;
+const STEADY: u32 = 12u;
 /// How many times thicker than its trail it is a finger deep.
 const DENSE: f32 = 6.0;
 
@@ -127,11 +131,28 @@ fn form_noise(p: vec3<f32>, finer: f32) -> vec4<f32> {
     return vec4<f32>(v.xyz * 2.0 - 1.0, v.w);
 }
 
+/// How far outside the doorway a place is, across it, metres (its corners are round), and how far before it.
+fn from_door(p: vec3<f32>) -> vec2<f32> {
+    let d = p - s.door.xyz;
+    let side = normalize(cross(s.form_at.xyz, s.door_way.xyz));
+    let q = abs(vec2<f32>(dot(d, side), dot(d, cross(s.door_way.xyz, side)))) - vec2<f32>(s.door.w, s.door_way.w) + 0.12;
+    return vec2<f32>(length(max(q, vec2<f32>(0.0))) + min(max(q.x, q.y), 0.0) - 0.12, dot(d, s.door_way.xyz));
+}
+
 /// How far outside the shape's great billows a place is, metres.
 fn form_far(p0: vec3<f32>) -> f32 {
     let bulge = s.own.y;
     let p = p0 + (form_noise(p0, 2.0).xyz * 0.6 + form_noise(p0, 5.0).xyz * 0.35) * bulge;
     var far = FORM_DEEP;
+    if (s.own.x > 2.5) {
+        // A hollow: its smoke begins at the walls, and the light of the door holds it off all the way in, though it licks at that.
+        far = s.heart.w - length(p - s.heart.xyz);
+        let lumps = form_noise(p, 2.0).w * 0.68 + form_noise(p, 5.0).w * 0.32;
+        far = far - bulge * (lumps * 1.6 - 0.45);
+        let door = from_door(p0 + form_noise(p0, 5.0).xyz * 0.10);
+        let held = 0.20 + 0.16 * max(door.y, 0.0) + 0.03 * sin(s.ahead.w * 0.9) - 0.42 * form_noise(p, 5.0).w;
+        return max(far, held - door.x) + (1.0 - s.own.z) * FORM_DEEP;
+    }
     if (s.own.x > 1.5) {
         var v = p - s.heart.xyz;
         let behind = max(dot(v, s.axis_x.xyz), 0.0);
@@ -288,8 +309,8 @@ fn cs_light(@builtin(global_invocation_id) cell: vec3<u32>) {
         for (var i = 0; i < 8; i = i + 1) {
             let v = s.lamps[i].xyz - p;
             let off = length(v);
-            if (s.lamps[i].w > 0.0 && off < 1.2) {
-                let near = 1.0 - off / 1.2;
+            if (s.lamps[i].w > 0.0 && off < s.more.x) {
+                let near = 1.0 - off / s.more.x;
                 inner = inner + s.lamps[i].w * pow(gets_through(p, v / max(off, 1.0e-3), off, 5), 0.4) * near * near / max(off * off, 0.005);
             }
         }
@@ -408,8 +429,22 @@ fn fs_smoke(in: Over) -> @location(0) vec4<f32> {
     let t0 = max(max(max(near.x, near.y), near.z), 0.02);
     var t1 = min(min(off.x, off.y), off.z);
     let stands = textureLoad(depth, goes_by, 0);
-    if (stands > 0.0) {
+    if (stands > 0.0 && s.own.x < 2.5) {
         t1 = min(t1, s.eye.w / stands * long);
+    }
+    // The doorway of a hollow: nothing is behind it.
+    var door_light = vec3<f32>(0.0);
+    if (s.own.x > 2.5) {
+        let toward = -dot(way, s.door_way.xyz);
+        let t = dot(s.eye.xyz - s.door.xyz, s.door_way.xyz) / max(toward, 1.0e-4);
+        if (toward > 0.0 && t < t1) {
+            let at = s.eye.xyz + way * t;
+            let wind = form_noise(at + s.door_way.xyz * (s.ahead.w * 0.12), 9.0);
+            let off_it = from_door(at + wind.xyz * 0.02).x;
+            t1 = select(t1, t, off_it < 0.0);
+            let within = 1.0 - smoothstep(-0.05, 0.02, off_it);
+            door_light = vec3<f32>(1.0, 0.98, 1.06) * (s.more.z * 0.25 * s.own.z) * (within * (0.75 + 0.5 * wind.w) + 0.10 * exp(-max(off_it, 0.0) * 7.0));
+        }
     }
     if (t1 <= t0) {
         discard;
@@ -444,6 +479,9 @@ fn fs_smoke(in: Over) -> @location(0) vec4<f32> {
                 left = left * through;
             }
             t = t + goes;
+        }
+        if (s.own.x > 2.5) {
+            return vec4<f32>(light + left * door_light, 1.0);
         }
         let hidden = 1.0 - dot(left, vec3<f32>(0.3, 0.4, 0.3));
         let shown = hides_from(hidden, s.key.w, s.lamp.w);
@@ -493,6 +531,8 @@ struct Star {
     @location(0) uv: vec2<f32>,
     @location(1) sends: vec3<f32>,
     @location(2) away: f32,
+    /// How much of a cross of fine rays it has.
+    @location(3) spikes: f32,
 }
 
 fn chance(n: u32, k: u32) -> f32 {
@@ -532,13 +572,13 @@ fn shaped_star(star: u32) -> Placed {
         let turn = time * lives + chance(star, 22u);
         let age = fract(turn);
         let n = star * 31u + u32(turn) * 7919u;
-        let k = STREAMS * NODES * 2u + 2u * min(u32(chance(n, 27u) * s.own.w), u32(s.own.w) - 1u);
+        let k = (STREAMS * NODES + STEADY) * 2u + 2u * min(u32(chance(n, 27u) * s.own.w), u32(s.own.w) - 1u);
         let at = spots[k];
         let out = spots[k + 1u].xyz;
         let along = normalize(s.low.xyz - out * dot(s.low.xyz, out) + shake * 0.35);
         let p = at.xyz + out * s.own.y * (0.55 + 0.75 * chance(n, 28u)) + along * ((age - 0.5) * 0.16) + shake * 0.012;
         // Seen from the side it is on the outline; what faces the eye has only a few faint ones.
-        let edge = 1.0 - abs(dot(out, normalize(s.eye.xyz - p)));
+        let edge = select(1.0 - abs(dot(out, normalize(s.eye.xyz - p))), 0.8, s.own.x > 2.5);
         return Placed(p, at.w * (0.07 + 1.1 * edge * edge * edge) * sin(PI * age));
     }
     let which = star % STREAMS;
@@ -573,7 +613,8 @@ fn vs_star(@builtin(vertex_index) corner: u32, @builtin(instance_index) star: u3
     let from_wave = p - s.wave_at.xyz;
     p = p + from_wave / max(length(from_wave), 1.0e-3) * (edge * (0.2 + 0.8 * chance(n, 6u)) + wave_passed(p) * chance(n, 7u) * 1.2) * s.wave.z;
     var life = smoothstep(0.0, 0.2, puff.age) * (1.0 - smoothstep(0.65, 1.0, puff.age));
-    let is_heart = s.own.x > 1.5 && star == 0u;
+    let is_heart = s.own.x > 1.5 && s.own.x < 2.5 && star == 0u;
+    let steady = s.own.x > 0.0 && star >= 1u && star <= u32(s.more.y);
     if (s.own.x > 0.0 && star % 20u < 16u) {
         let one = shaped_star(star);
         p = one.at;
@@ -582,6 +623,11 @@ fn vs_star(@builtin(vertex_index) corner: u32, @builtin(instance_index) star: u3
     }
     if (is_heart) {
         p = s.heart.xyz;
+        life = s.own.z;
+    }
+    let kept = (STREAMS * NODES + star - 1u) * 2u;
+    if (steady) {
+        p = spots[kept].xyz;
         life = s.own.z;
     }
 
@@ -597,15 +643,21 @@ fn vs_star(@builtin(vertex_index) corner: u32, @builtin(instance_index) star: u3
         sum = sum + thick_at(p + look * 0.5 * (before + t)) * (t - before);
         before = t;
     }
-    let seen = max(exp(-sum * s.air.w * 0.8), select(0.0, 0.12, is_heart));
+    let seen = max(exp(-sum * s.air.w * 0.8), select(select(0.0, 0.12, is_heart), 0.45, steady));
     // Each shimmers in its own time, once in two to six seconds, and never goes out: slower than anything that could harm.
-    let shimmer = 0.68 + 0.32 * sin(s.ahead.w * 2.0 * PI * (0.17 + 0.33 * chance(n, 4u)) + 2.0 * PI * chance(n, 5u));
+    var shimmer = 0.68 + 0.32 * sin(s.ahead.w * 2.0 * PI * (0.17 + 0.33 * chance(n, 4u)) + 2.0 * PI * chance(n, 5u));
     // A few are bright, most are faint.
     var bright = 0.06 + pow(chance(n, 8u), 6.0);
     var times = 1.0;
-    if (s.own.x > 0.0 && chance(n, 33u) > 0.994) {
-        bright = 1.8;
-        times = 2.2;
+    if (s.own.x > 0.0) {
+        // As in a true sky: for every bright one there are ever so many fainter.
+        bright = 0.035 / pow(1.0 - 0.99 * chance(n, 8u), 0.85);
+        times = 0.8 + bright * 0.9;
+    }
+    if (steady) {
+        bright = 2.6;
+        times = 2.6 * spots[kept].w;
+        shimmer = 1.0;
     }
     if (is_heart) {
         bright = 6.0;
@@ -623,7 +675,20 @@ fn vs_star(@builtin(vertex_index) corner: u32, @builtin(instance_index) star: u3
     out_star.uv = q * 5.0;
     // Most have the file's color; some lean to gold, some to blue, as real ones do.
     let lean = chance(n, 9u);
-    let tint = mix(vec3<f32>(1.0), select(vec3<f32>(0.55, 0.85, 1.45), vec3<f32>(1.45, 0.95, 0.45), lean > 0.82), smoothstep(0.55, 0.75, abs(lean - 0.5) * 2.0));
+    var tint = mix(vec3<f32>(1.0), select(vec3<f32>(0.55, 0.85, 1.45), vec3<f32>(1.45, 0.95, 0.45), lean > 0.82), smoothstep(0.55, 0.75, abs(lean - 0.5) * 2.0));
+    if (s.own.x > 0.0) {
+        // Every color a star has, from embers to blue ones, and now and then one that is violet.
+        let u = chance(n, 9u);
+        tint = mix(vec3<f32>(1.6, 0.48, 0.18), vec3<f32>(1.45, 0.92, 0.42), smoothstep(0.0, 0.16, u));
+        tint = mix(tint, vec3<f32>(1.0), smoothstep(0.16, 0.34, u));
+        tint = mix(tint, vec3<f32>(0.62, 0.88, 1.35), smoothstep(0.48, 0.68, u));
+        tint = mix(tint, vec3<f32>(0.32, 0.55, 1.75), smoothstep(0.70, 0.90, u));
+        tint = mix(tint, vec3<f32>(1.05, 0.40, 1.60), step(0.93, u));
+    }
+    if (steady) {
+        tint = spots[kept + 1u].xyz;
+    }
+    out_star.spikes = select(0.0, 1.0, steady || is_heart);
     out_star.sends = s.star.rgb * tint
         * bright * shimmer * seen * life * smoothstep(0.5 * s.around.w, s.around.w, away) * clamp(dots * dots / (shown * shown), 0.12, 1.0);
     out_star.away = clip.w;
@@ -636,11 +701,14 @@ fn vs_star(@builtin(vertex_index) corner: u32, @builtin(instance_index) star: u3
 @fragment
 fn fs_star(in: Star) -> @location(0) vec4<f32> {
     let stands = textureLoad(depth, vec2<i32>(in.at.xy), 0);
-    if (stands > 0.0 && s.eye.w / stands < in.away) {
+    if (stands > 0.0 && s.eye.w / stands < in.away && s.own.x < 2.5) {
         discard;
     }
     let r = length(in.uv);
     let core = exp(-r * r * 1.4);
     let glow = 0.035 * pow(clamp(1.0 - r / 5.0, 0.0, 1.0), 2.0);
-    return vec4<f32>(in.sends * (core + glow), 0.0);
+    let q = abs(in.uv);
+    let fades = clamp(1.0 - r / 5.0, 0.0, 1.0);
+    let rays = 0.22 * in.spikes * fades * fades * (exp(-q.y * 5.0) + exp(-q.x * 5.0));
+    return vec4<f32>(in.sends * (core + glow * (1.0 + in.spikes) + rays), 0.0);
 }

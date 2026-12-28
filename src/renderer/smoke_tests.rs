@@ -308,6 +308,8 @@ impl Now {
         let (flight, mut skin) = flight(self.pace);
         if look.shape == Shape::Star {
             skin = smoke_form::ball_skin(&flight);
+        } else if look.shape == Shape::Inside {
+            skin = smoke_form::cave_skin();
         } else if self.own_eyes {
             skin.iter_mut().for_each(|s| s.gives = from_own_eyes(s.at - EYES, f32::from(u8::from(s.at.x > EYES.x + 0.1 && s.at.z.abs() > 0.12))));
         }
@@ -558,14 +560,39 @@ fn snapshot_star_smoke_film() {
     }
 }
 
+/// The smoke of a shipped effect.
+fn shipped(effect: &str) -> SmokeLook {
+    let path = format!("{}/data/effects/{effect}.ron", env!("HUMANITY_REPO_ROOT"));
+    let effect = crate::renderer::effect_player::Effect::from_text(&std::fs::read_to_string(&path).expect(&path)).expect(&path);
+    effect.layers(false).iter().find_map(|l| if let crate::renderer::effect_player::Layer::Smoke(s) = l { Some(s.clone()) } else { None }).expect("it has a smoke")
+}
+
+/// THE STEADY STARS KEEP THEIR PLACES just outside the smoke's shape, each its own.
+#[test]
+fn steady_stars_stand_round_the_shape() {
+    for name in ["own_shape", "star_cloud", "inside_cloud"] {
+        let look = shipped(name);
+        let mut now = Now::new();
+        let stand = |now: &Now| now.body.form.spots(&look)[smoke_form::STREAMS * smoke_form::NODES * 2..][..look.steady.len() * 2].iter().step_by(2).map(|s| Vec4::from(*s).truncate()).collect::<Vec<_>>();
+        (0..60).for_each(|_| now.step(&look, 0.0, 1.0 / 60.0));
+        let were = stand(&now);
+        (0..120).for_each(|_| now.step(&look, 0.0, 1.0 / 60.0));
+        let are = stand(&now);
+        assert_eq!(are.len(), 10, "{name}");
+        for (k, at) in are.iter().enumerate() {
+            assert!(at.distance(were[k]) < 0.03, "{name}: {} went from {} to {at}", look.steady[k].id, were[k]);
+            assert!(are[..k].iter().all(|b| b.distance(*at) > 0.08), "{name}: {} stands on another", look.steady[k].id);
+        }
+    }
+}
+
 /// A smoke with a shape: a body that is all smoke, and the ball round a star, standing, flying and from their own eyes.
 #[test]
 #[ignore = "draws pictures: just snapshot shaped_smoke"]
 fn snapshot_shaped_smoke() {
     let Some(gpu) = open(Ask::new("shaped smoke")) else { return };
     let mut pass = SmokePass::new(&gpu.device, &gpu.queue, scene_format());
-    let own = SmokeLook { shape: Shape::Body, bulges_m: 0.05, color: (0.26, 0.10, 0.46), edge_color: (0.34, 0.10, 0.90), edge_light: 0.10, behind_light: 0.0, thick: 9.0, lasts_s: 1.8, wide_m: 0.24, widens_m: 0.40, wisps: 0.5, stars: 9000, star_m: 0.0045, ..Default::default() };
-    let ball = SmokeLook { shape: Shape::Star, bulges_m: 0.15, thick: 8.0, heart: 4.0, stars: 8000, ..own.clone() };
+    let [own, ball, inside] = ["own_shape", "star_cloud", "inside_cloud"].map(shipped);
     let front = Vec3::new(2.4, 0.1, 1.6);
     let side = Vec3::new(-0.6, 0.3, 3.2);
     for (name, look, place, eye, at, pace) in [
@@ -576,6 +603,8 @@ fn snapshot_shaped_smoke() {
         ("star_stands_dark", &ball, 0.0, front, Vec3::new(0.0, -0.34, 0.0), 0.0),
         ("star_stands_room", &ball, 2.0, front, Vec3::new(0.0, -0.34, 0.0), 0.0),
         ("star_flies", &ball, 1.0, side, Vec3::new(-0.6, -0.2, 0.0), 1.0),
+        ("inside_door", &inside, 0.0, Vec3::ZERO, Vec3::X, 0.0),
+        ("inside_stars", &inside, 0.0, Vec3::ZERO, Vec3::new(1.0, 0.05, -0.8), 0.0),
     ] {
         let mut now = Now { own_eyes: eye == EYES, home: true, ..Now::new() };
         (0..300).for_each(|_| now.step(look, pace, 1.0 / 60.0));

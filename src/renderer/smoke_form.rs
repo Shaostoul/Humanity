@@ -27,6 +27,13 @@ pub const LAMPS: usize = 8;
 /// The ball round a star: how far under the eyes its middle is, and how wide it is from there.
 const BALL_LOW_M: f32 = 0.34;
 const BALL_M: f32 = 0.27;
+/// The hollow: how far its walls are from the eye; and how far off, how high and how big its door is (half as wide, half as high).
+const CAVE_M: f32 = 1.8;
+const DOOR_M: f32 = 2.7;
+const DOOR_LOW_M: f32 = 0.25;
+const DOOR_HALF: (f32, f32) = (0.55, 1.05);
+/// The most steady stars. LOCKSTEP: smoke.wgsl STEADY.
+pub const STEADY: usize = 12;
 
 /// What a smoke has the shape of.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Default, Deserialize)]
@@ -38,6 +45,20 @@ pub enum Shape {
     Body,
     /// A ball round one bright star.
     Star,
+    /// A hollow in it, with the eye in the middle, and a doorway of white light that holds the smoke off.
+    Inside,
+}
+
+/// A star that keeps its place in the smoke, and will stand for something: a page of the app, say.
+#[derive(Debug, Clone, PartialEq, Deserialize)]
+pub struct Steady {
+    /// What it stands for.
+    pub id: String,
+    /// How high it is, 0 at the feet to 1 at the head, and how far round, in whole turns from the way it faces (0.25 is its left).
+    pub height: f32,
+    pub round: f32,
+    pub size: f32,
+    pub color: [f32; 3],
 }
 
 #[derive(Debug, Clone, Default)]
@@ -52,7 +73,13 @@ pub struct Form {
     pub there: f32,
     pub pace: f32,
     t: f32,
-    ball: Option<Vec3>,
+    shape: Shape,
+    pub up: Vec3,
+    feet: Vec3,
+    /// The way it faces, as its steady stars are told: it turns after the body, slowly. A hollow keeps the way it was made.
+    faces: Vec3,
+    /// Where each steady star is.
+    steady: Vec<Vec3>,
 }
 
 /// One of its lights: metres from the point that leaves the smoke, how bright beside the others, how far along its stream.
@@ -88,6 +115,12 @@ fn longer(pace: f32) -> f32 {
     1.0 + 1.6 * pace.clamp(0.0, 1.0)
 }
 
+/// The wall of a hollow round the eye: out of the smoke is inward.
+pub fn cave_skin() -> Vec<Skin> {
+    let ball = Flight { way: Vec3::X, pace: 0.0, up: Vec3::Y, feet: Vec3::ZERO };
+    ball_skin(&ball).into_iter().map(|s| Skin { at: s.out * CAVE_M, out: -s.out, ..s }).collect()
+}
+
 impl Form {
     pub fn step(&mut self, dt: f32, look: &SmokeLook, flight: &Flight, skin: &[Skin], leaves: bool) {
         self.t += dt;
@@ -97,14 +130,72 @@ impl Form {
         let drift = flight.up * (-0.045 * look.curls) + flight.way * (self.pace * 0.9);
         self.drifted = (self.drifted + drift * dt).map(|v| v.rem_euclid(6.0));
         self.ran = (self.ran + dt * look.flows * (0.045 - 0.30 * self.pace)).rem_euclid(1000.0);
-        self.ball = (look.shape == Shape::Star).then_some(flight.up * -BALL_LOW_M);
+        let new = self.faces == Vec3::ZERO;
+        self.shape = look.shape;
+        if new || look.shape != Shape::Inside {
+            (self.up, self.feet) = (flight.up, flight.feet);
+        }
         self.points = skin.iter().take(POINTS).map(|s| (s.at, s.out, s.gives[0])).collect();
         let torn = self.paths.iter().any(|p| p.windows(2).any(|w| match (self.points.get(w[0] as usize), self.points.get(w[1] as usize)) {
-            (Some(a), Some(b)) => a.0.distance_squared(b.0) > 0.16,
+            (Some(a), Some(b)) => a.0.distance(b.0) > 0.4 * self.coarse(),
             _ => true,
         }));
         if self.paths.is_empty() || torn {
-            self.paths = lay(&self.points, flight.up);
+            self.paths = lay(&self.points, flight.up, self.coarse());
+        }
+        // Its steady stars: just outside it, so far up and so far round.
+        let axis = self.axis();
+        let ahead = if axis.dot(flight.way).abs() > 0.75 { flight.up } else { flight.way };
+        let ahead = (ahead - axis * ahead.dot(axis)).normalize_or(axis.any_orthonormal_vector());
+        if new {
+            self.faces = ahead;
+        } else if look.shape != Shape::Inside {
+            self.faces = self.faces.lerp(ahead, (dt / 0.6).min(1.0));
+        }
+        let ahead = (self.faces - axis * self.faces.dot(axis)).normalize_or(axis.any_orthonormal_vector());
+        let left = axis.cross(ahead);
+        let (low, high) = self.points.iter().fold((f32::MAX, f32::MIN), |(a, b), p| (a.min(p.0.dot(axis)), b.max(p.0.dot(axis))));
+        let middle = self.points.iter().map(|p| p.0).sum::<Vec3>() / self.points.len().max(1) as f32;
+        for (k, star) in look.steady.iter().take(STEADY).enumerate() {
+            let (s, c) = (star.round * std::f32::consts::TAU).sin_cos();
+            let way = ahead * c + left * s;
+            let at = if look.shape == Shape::Inside {
+                let (s, c) = ((star.height - 0.5) * std::f32::consts::PI).sin_cos();
+                (way * c + axis * s) * (CAVE_M * 0.8)
+            } else {
+                let h = low + (high - low) * star.height;
+                let near = self.points.iter().filter(|p| (p.0.dot(axis) - h).abs() < 0.09);
+                let far = near.map(|p| (p.0 - middle).dot(way)).fold(0.0, f32::max);
+                middle + axis * (h - middle.dot(axis)) + way * (far + look.bulges_m * 0.9 + 0.01)
+            };
+            match self.steady.get_mut(k) {
+                Some(was) => *was = was.lerp(at, (dt / 0.12).min(1.0)),
+                None => self.steady.push(at),
+            }
+        }
+    }
+
+    /// From its feet to its head.
+    fn axis(&self) -> Vec3 {
+        if self.shape == Shape::Body { (-self.feet).normalize_or(self.up) } else { self.up }
+    }
+
+    /// How many times farther apart its points are than a body's.
+    fn coarse(&self) -> f32 {
+        if self.shape == Shape::Inside { 3.4 } else { 1.0 }
+    }
+
+    /// Its doorway: the middle, the way out of it toward the eye, and half how wide and high it is.
+    pub fn door(&self) -> Option<(Vec3, Vec3, (f32, f32))> {
+        (self.shape == Shape::Inside).then(|| (self.faces * DOOR_M - self.up * DOOR_LOW_M, -self.faces, DOOR_HALF))
+    }
+
+    /// The place of its one strongest light: the star in a ball, or before the door.
+    fn heart(&self) -> Option<Vec3> {
+        match self.shape {
+            Shape::Star => Some(self.up * -BALL_LOW_M),
+            Shape::Inside => self.door().map(|(at, out, _)| at + out * 0.25),
+            _ => None,
         }
     }
 
@@ -120,7 +211,7 @@ impl Form {
     /// Its lights now: each goes slowly along its stream, comes up at the one end and goes down at the other. The ball's star is the first.
     pub fn lamps(&self, look: &SmokeLook) -> [Lamp; LAMPS] {
         std::array::from_fn(|k| {
-            if let (0, Some(at)) = (k, self.ball) {
+            if let (0, Some(at)) = (k, self.heart()) {
                 return Lamp { at, bright: look.heart * self.there, along: 0.0 };
             }
             let along = (k as f32 * 0.618_034 + self.ran * 0.6).rem_euclid(1.0);
@@ -134,17 +225,21 @@ impl Form {
 
     /// How far a place may lie from the points and still be in it, and all of them: for the box round it.
     pub fn reaches(&self, look: &SmokeLook) -> Option<(f32, impl Iterator<Item = Vec3> + '_)> {
-        (self.there > 0.01 && !self.points.is_empty()).then(|| (look.bulges_m * 1.7 + 0.06, self.points.iter().filter(|p| p.2 > 0.0).map(|p| p.0)))
+        (self.there > 0.01 && !self.points.is_empty()).then(|| (if self.shape == Shape::Inside { 1.2 } else { look.bulges_m * 1.7 + 0.06 }, self.points.iter().filter(|p| p.2 > 0.0).map(|p| p.0)))
     }
 
-    /// The ball's middle and how wide it is from there, and how many times longer behind.
+    /// The middle of the ball or of the hollow, how wide it is from there, and how many times longer behind.
     pub fn ball(&self) -> Option<(Vec3, f32, f32)> {
-        self.ball.map(|at| (at, BALL_M, longer(self.pace)))
+        match self.shape {
+            Shape::Star => Some((self.up * -BALL_LOW_M, BALL_M, longer(self.pace))),
+            Shape::Inside => Some((Vec3::ZERO, CAVE_M, 1.0)),
+            _ => None,
+        }
     }
 
-    /// What the card is told of its streams and its points (`spots` in smoke.wgsl).
+    /// What the card is told of its streams, its steady stars and its points (`spots` in smoke.wgsl).
     pub fn spots(&self, look: &SmokeLook) -> Vec<[f32; 4]> {
-        let mut out = Vec::with_capacity((STREAMS * NODES + self.points.len()) * 2);
+        let mut out = Vec::with_capacity((STREAMS * NODES + STEADY + self.points.len()) * 2);
         for s in 0..STREAMS {
             for n in 0..NODES {
                 let p = self.paths.get(s).and_then(|p| self.points.get(p[n] as usize)).copied().unwrap_or_default();
@@ -153,6 +248,12 @@ impl Form {
                 out.push((p.0 + p.1 * lift).extend(p.2).to_array());
                 out.push(p.1.extend(0.0).to_array());
             }
+        }
+        for k in 0..STEADY {
+            // (One without a size is none.)
+            let star = look.steady.get(k).zip(self.steady.get(k));
+            out.push(star.map_or([0.0; 4], |(s, at)| at.extend(s.size).to_array()));
+            out.push(star.map_or([0.0; 4], |(s, _)| [s.color[0], s.color[1], s.color[2], 0.0]));
         }
         for p in &self.points {
             out.push(p.0.extend(p.2).to_array());
@@ -222,7 +323,7 @@ impl Form {
 }
 
 /// Streams over a skin: each from somewhere on it to the next point that lies up and round, and so on.
-fn lay(points: &[(Vec3, Vec3, f32)], up: Vec3) -> Vec<[u16; NODES]> {
+fn lay(points: &[(Vec3, Vec3, f32)], up: Vec3, coarse: f32) -> Vec<[u16; NODES]> {
     if points.len() < 2 {
         return Vec::new();
     }
@@ -242,9 +343,9 @@ fn lay(points: &[(Vec3, Vec3, f32)], up: Vec3) -> Vec<[u16; NODES]> {
                     .enumerate()
                     .filter_map(|(i, p)| {
                         let d = p.0 - at;
-                        let l = d.length();
+                        let l = d.length() / coarse;
                         let fits = (0.05..0.17).contains(&l) && p.1.dot(way) > -0.3 && !path.contains(&(i as u16));
-                        fits.then(|| (i, d.dot(wants) / l - (l - 0.10).abs() * 2.0))
+                        fits.then(|| (i, d.dot(wants) / (l * coarse) - (l - 0.10).abs() * 2.0))
                     })
                     .max_by(|a, b| a.1.total_cmp(&b.1));
                 let Some((i, much)) = next else { break };
