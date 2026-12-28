@@ -1786,9 +1786,9 @@ fn a_face_blinks_looks_and_smiles() {
                 ("half shut", Moves { shut: 0.5, ..Default::default() }),
                 ("looking up", Moves { gaze: up_all(0.25), ..Default::default() }),
                 ("looking down", Moves { gaze: up_all(-0.3), ..Default::default() }),
-                ("smiling", Moves { smile: 1.0, ..Default::default() }),
+                ("smiling", Moves::smiling(1.0)),
             ] {
-                let (now, lids) = (skin(&moved(&moves)), face.lids(&moves).expect("lids"));
+                let (now, lids) = (skin(&moved(&moves)), face.lids(&moves, def).expect("lids"));
                 for (edge, out, at) in [("upper", 1.0, lids.up), ("lower", -1.0, lids.low)] {
                     assert!(!covered(&now, at.x, at.y - out * 0.045), "{choice}, {what}, side {side}: skin inside the {edge} lid at {at:?}");
                     assert!(covered(&now, at.x, at.y + out * 0.06), "{choice}, {what}, side {side}: no skin outside the {edge} lid at {at:?}");
@@ -1796,22 +1796,22 @@ fn a_face_blinks_looks_and_smiles() {
             }
         }
         // The man's eyes stand as open as his body's file says, the woman's as she was made.
-        let raised = face.lids(&Moves::default()).unwrap().up.y - face.made().unwrap().up.y;
+        let raised = face.lids(&Moves::default(), def).unwrap().up.y - face.made().unwrap().up.y;
         assert!((raised - b.def.eyes_open_deg.to_radians()).abs() < 1.0e-4, "{choice}: the upper lid is raised by {raised}");
-        // A smile: the corners go up, the chin and the forehead stay.
-        let smiles = moved(&Moves { smile: 1.0, ..Default::default() });
+        // A smile: the corners go up and out and the cheeks up with them; the chin, the nose and the forehead stay.
+        let smiles = moved(&Moves::smiling(1.0));
         let mut most = [0.0_f32; 2];
         for (now, was) in smiles.iter().flatten().zip(rest.iter().flatten()) {
             let by = *now - *was;
             if by.y > most[usize::from(was.x < 0.0)] {
                 most[usize::from(was.x < 0.0)] = by.y;
             }
-            assert!(by.length() < 0.0035, "{choice}: a smile moves the skin at {was:?} by {:.1} mm", by.length() * 1000.0);
+            assert!(by.length() < 0.0062, "{choice}: a smile moves the skin at {was:?} by {:.1} mm", by.length() * 1000.0);
             assert!(by.length() < 1.0e-5 || (was.y > 1.35 && was.z > 0.0), "{choice}: a smile moves {was:?}");
         }
-        assert!(most.iter().all(|m| *m > 0.0017 && *m < 0.0026), "{choice}: the corners of the mouth go up by {:.1} and {:.1} mm", most[0] * 1000.0, most[1] * 1000.0);
+        assert!(most.iter().all(|m| *m > 0.0035 && *m < 0.0048), "{choice}: the corners of the mouth go up by {:.1} and {:.1} mm", most[0] * 1000.0, most[1] * 1000.0);
         // And everybody blinks and looks about with nothing of the body's own moved.
-        let below = moved(&Moves { shut: 0.7, gaze: up_all(0.2), smile: 0.5 });
+        let below = moved(&Moves { shut: 0.7, gaze: up_all(0.2), ..Moves::smiling(0.5) });
         assert!(below.iter().flatten().zip(rest.iter().flatten()).all(|(n, w)| w.y > 1.3 || (*n - *w).length() < 1.0e-5), "{choice}: a face moves what is under the neck");
     }
 }

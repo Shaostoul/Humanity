@@ -37,8 +37,27 @@
         // Come this near, metres, and stand within this many degrees of straight ahead of them, and their eyes meet
         // yours for about that share of the time (0: never).
         meets_m: 5.0, meets_deg: 24.0, meets: 0.45,
-        // How far the corners of the mouth then go up and out, millimetres.
-        smile_mm: (2.2, 0.8),
+        // A WHOLE SMILE (2026-12-28): how far the corners of the mouth go up and out, millimetres; the cheeks up and forward; how
+        // far the lower lids come up with them, degrees round the eye (a smile that does not reach the eyes looks false); and how
+        // much more one side of it goes than the other, at the most (0.2: a fifth). People differ in how much and in what shape.
+        smile_mm: (4.2, 3.4), cheeks_mm: (2.6, 1.2), lids_deg: 5.0, uneven: 0.2,
+        // It warms to somebody who comes up or looks at them (that often, of 1), to a friend or whoever they talk with (that
+        // often); then how long until it begins, how long it takes, stays, takes to fade, and until the next, seconds: a pair is from
+        // the least to the most, drawn anew each time, so a room never smiles all at once.
+        warms: (chance: 0.7, friend: 0.95, waits_s: (0.3, 2.2), comes_s: 0.7, stays_s: (1.5, 4.5), goes_s: (2.0, 4.0), again_s: (12, 35)),
+        // MOODS. Nobody's face is blank: at rest it shows a share of a whole smile (rests: the least and the most cheerful person;
+        // 1 is a whole one) and warms to so much of one (warms).
+        //   by_day, late   how many people have this mood from 6 to 21 o'clock and at night, beside the others
+        //   open_deg       how much wider the eyes stand; blinks, looks: how often they blink and look elsewhere, beside 1
+        //   comes_s        how long the face takes to come into it, seconds
+        // The first is everybody's when no other is drawn. "busy" is whoever is at work on something, "startled" everybody
+        // where an alarm sounds. Add a mood by adding a row.
+        moods: [
+            (id: "content", by_day: 0.86, late: 0.6, rests: (0.24, 0.46), warms: 1.0, open_deg: 0, blinks: 1.0, looks: 1.0, comes_s: 3),
+            (id: "busy", by_day: 0.1, late: 0.05, rests: (0.14, 0.26), warms: 0.8, open_deg: 0, blinks: 0.8, looks: 0.8, comes_s: 3),
+            (id: "tired", by_day: 0.04, late: 0.35, rests: (0.14, 0.26), warms: 0.7, open_deg: -3.5, blinks: 1.4, looks: 0.7, comes_s: 4),
+            (id: "startled", by_day: 0, late: 0, rests: (0, 0), warms: 0, open_deg: 6, blinks: 0.5, looks: 2.2, comes_s: 0.2),
+        ],
     ),
     // FEET ON THE WORLD (rung 2a, 2026-11-09; crates/humanity-animation/src/feet.rs): the near
     // bodies' feet go onto the ground under them (two-bone leg IK, the pelvis lowered by the larger

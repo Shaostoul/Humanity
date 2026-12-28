@@ -93,6 +93,8 @@ const STICKY_PIN_RESETS = Object.freeze({
   near_shade: "auto",
   // Single hairs for whoever stands close (2026-12-25, engine/single_hairs.rs): "off" is the red twin.
   single_hairs: "auto",
+  // Everybody so far into a whole smile, 0 to 1 (2026-12-28, humanity_animation::face): "auto" is as they feel.
+  smile: "auto",
   // The order see-through things are drawn in (2026-12-23, renderer/see_through.rs): "listed" is the red twin.
   see_through: "auto",
   // The display the picture is made for (2026-12-23, renderer/hdr_display.rs): "1000:200" in nits, "auto" is Windows' word.

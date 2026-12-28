@@ -341,6 +341,8 @@ struct Figure {
     /// Their feet from frame to frame: the pelvis offset and each foot's lock (rung 2a; state,
     /// like a position).
     feet: FootPlacer,
+    /// What their face shows from frame to frame (`humanity_animation::face`; state, like a position).
+    feels: humanity_animation::face::Feeling,
     /// Seconds off the ground, while they are (rung 2a; the graph's jump reads it).
     air_s: f32,
     /// Their own shaped and dressed mesh and its GPU body (the look, 2026-11-09), while they are near
@@ -655,6 +657,8 @@ pub(crate) struct AnimationRuntime {
     ghost_spots: crate::engine::ghost_skin::Spots,
     /// The poke-through check's red arm (showcase `covers` 0): garments hide nothing under them.
     pub(crate) covers_on: bool,
+    /// The showcase's `smile`: everybody so far into a whole smile, 0 to 1; None: as they feel.
+    pub(crate) smile_pin: Option<f32>,
     /// The foot probe's red arm for shoes (showcase `soles` 0): the soles of the body as made, so a
     /// shod foot sinks by its sole.
     pub(crate) soles_on: bool,
@@ -720,6 +724,7 @@ impl Default for AnimationRuntime {
             look_on: true,
             ghost_spots: Default::default(),
             covers_on: true,
+            smile_pin: None,
             hairs_pin: None,
             soles_on: true,
             textures_on: true,
@@ -2662,6 +2667,14 @@ pub(crate) fn draw_people(
     // automatically below it): the nearest bodies get the full solve, as many as the budget buys at
     // what a solve has been costing on this machine; the rest of the near tier the pelvis offset.
     let max_full = if rt.full_solve_us > 0.0 { (lib.characters.feet.full_budget_ms * 1000.0 / rt.full_solve_us).floor().max(1.0) as usize } else { usize::MAX };
+    // What the faces go by: an alarm, the ship's hour, whom the player talks with, who is a friend, and where they look.
+    let alarm = state.gui_state.world.attack.is_some();
+    let hour = humanity_systems::time::ship_hour(&state.data_store);
+    let talks_with = state.gui_state.world_people.npc_talk_target;
+    let friends: std::collections::HashSet<u32> = (state.gui_state.chat.dm_store.as_ref())
+        .map(|store| state.game_world.world.query::<&crate::net::sync::RemotePlayer>().iter().filter(|r| r.key.as_ref().is_some_and(|k| store.is_friend(k))).map(|r| r.player_id).collect())
+        .unwrap_or_default();
+    let looks = state.camera.forward();
     let mut near_rank = vec![usize::MAX; people.len()];
     {
         let mut order: Vec<usize> = (0..people.len()).filter(|&i| tier[i] == DrawTier::Near).collect();
@@ -2738,6 +2751,7 @@ pub(crate) fn draw_people(
             hair: Default::default(),
             cloth: Default::default(),
             feet: FootPlacer::default(),
+            feels: Default::default(),
             air_s: 0.0,
             own: None,
             away_s: 0.0,
@@ -2751,7 +2765,7 @@ pub(crate) fn draw_people(
             struck: None,
         });
         fig.seen = rt.frame;
-        let Figure { animator, motion, shape, hair, cloth, feet, air_s, own, away_s, building, pending, too_big, track, look, seat_drop, struck, .. } = &mut fig;
+        let Figure { animator, motion, shape, hair, cloth, feet, feels, air_s, own, away_s, building, pending, too_big, track, look, seat_drop, struck, .. } = &mut fig;
         // THE LOOK (2026-11-09; humanity_animation::look): a near person, the player and the
         // showroom's figure are drawn with their OWN mesh, built once when their look changes (a
         // version made from everything it is built from), on a worker thread off the frame (at most
@@ -3230,17 +3244,52 @@ pub(crate) fn draw_people(
         let face = mine.and_then(|o| o.mesh.face.as_ref());
         let mut face_now = humanity_animation::face::Moves::default();
         if let (Some(h), Some(_), true) = (hand_rig, face, rung2b_on && (tier[i] == DrawTier::Near || p.key == FigureKey::Me)) {
+            use humanity_animation::face::{About, Feeling, Met};
+            let (def, who) = (&lib.characters.face, figure_seed(p.key));
+            let mood = def.mood(who, rt.clock, About { alarm, works: act_kind == Some(humanity_animation::AnchorKind::Station), hour });
+            if let (Some(mood), true) = (mood, posed.is_some()) {
+                // For a photograph they look content, as they do; every third smiles wholly.
+                Feeling::still(mood, who, if who % 3 == 0 { 1.0 } else { 0.35 }).shows(def, who, &mut face_now);
+            }
             if posed.is_none() {
                 let turn = |j: usize| (rt.model[j].to_scale_rotation_translation().1 * skel.rest_world_rotation(j).inverse()).normalize();
                 // You do not meet your own eye; nor does whoever is looking at something.
+                let mut met = Met::Nobody;
                 let viewer = match (h.head, h.eyes) {
                     (Some(head), [Some(l), Some(r)]) if p.key != FigureKey::Me && p.look.is_none() => {
                         let between = (rt.model[l].w_axis + rt.model[r].w_axis).truncate() * 0.5;
-                        Some(turn(head).inverse() * (to_model.transform_point3(cam) - between) * scale)
+                        let seen = |at: Vec3| turn(head).inverse() * (to_model.transform_point3(at) - between) * scale;
+                        // Whoever looks at this screen, if they stand before them; else somebody near who does.
+                        let before = |v: &Vec3| v.length() < def.meets_m && v.normalize_or_zero().z > def.meets_deg.to_radians().cos();
+                        let you = seen(cam);
+                        let beside = || {
+                            (people.iter().enumerate())
+                                .filter(|(j, o)| *j != i && tier[*j] == DrawTier::Near && !matches!(o.key, FigureKey::Me | FigureKey::Ghost | FigureKey::Showroom) && (o.feet - p.feet).length_squared() < 6.0)
+                                .map(|(_, o)| seen(o.feet + o.up * (1.6 * o.height)))
+                                .filter(before)
+                                .min_by(|a, b| a.length().total_cmp(&b.length()))
+                        };
+                        let friend = matches!(p.key, FigureKey::Player(id) if friends.contains(&id)) || matches!(p.key, FigureKey::Crew(id) if talks_with == Some(id));
+                        let looked_at = looks.dot((p.feet + p.up * (1.6 * p.height) - cam).normalize_or_zero()) > 0.98;
+                        if before(&you) {
+                            met = if friend { Met::Friend } else if looked_at || you.length() < 2.5 { Met::Seen } else { Met::Nobody };
+                            Some(you)
+                        } else {
+                            let other = beside();
+                            met = if other.is_some() { Met::Seen } else { Met::Nobody };
+                            other.or(Some(you))
+                        }
                     }
                     _ => None,
                 };
-                face_now = humanity_animation::face::moves(&lib.characters.face, figure_seed(p.key), rt.clock.rem_euclid(4096.0), viewer);
+                if let Some(mood) = mood {
+                    feels.step(&def.warms, mood, who, met, dt);
+                    // (The showcase's smile: so far into a whole smile, and no other.)
+                    if let Some(much) = rt.smile_pin {
+                        *feels = Feeling::still(mood, who, much);
+                    }
+                }
+                face_now = humanity_animation::face::moves(def, who, rt.clock.rem_euclid(4096.0), viewer, mood, feels);
                 if p.look.is_some() {
                     face_now.gaze = face_now.gaze.map(|g| g * 0.3);
                 }
@@ -3485,7 +3534,7 @@ pub(crate) fn draw_people(
                                     let finish = region_finish(renderer, lib, region, p, under, c);
                                     if renderer.surface_finishes.is_eye(finish.0) {
                                         let iris = super::eyes::iris_of(p.iris.unwrap_or_else(|| figure_seed(p.key)));
-                                        let lids = face.and_then(|f| f.lids(&face_now)).map(|l| l.rows()).unwrap_or_default();
+                                        let lids = face.and_then(|f| f.lids(&face_now, &lib.characters.face)).map(|l| l.rows()).unwrap_or_default();
                                         let own = crate::renderer::surface_finishes::Own { colour: finish.1, iris, lids, gaze: face_now.gaze_together(), dye: None };
                                         rt.eyes.material(renderer, p.key, rt.clock, r, (c, region.roughness), finish.0, own)
                                     } else {
