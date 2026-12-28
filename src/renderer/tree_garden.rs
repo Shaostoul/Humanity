@@ -217,6 +217,8 @@ fn kept(species: &TreeDef, def: &PlantVisualDef, wilt: f32) -> TreeDef {
     let round = def.round_crown.map(|r| RoundCrown { wide: def.spread_m / def.height_m.max(0.1), ..r });
     let mut clusters = species.clusters.clone();
     if let Some((twigs, round)) = clusters.as_mut().zip(round) {
+        // Its pictures close the crown (`room`): it has as many single leaves and flowers as one of the woods.
+        twigs.near_blade_tri_frac *= 0.5;
         twigs.target_lai *= round.fill;
     }
     TreeDef {
@@ -236,7 +238,8 @@ fn thick_wood(species: &TreeDef, id: &str, def: &PlantVisualDef, stage: u32, wil
     let ((h, seed), species) = (grows(id, def, stage), kept(species, def, wilt));
     let h = h.max(0.5);
     let mut parts = TreeParts::new(&species, h);
-    parts.leave_out_m = THIN_M;
+    // The limbs of a round crown are behind its twigs.
+    parts.leave_out_m = if species.round.is_some() { THIN_M * 1.5 } else { THIN_M };
     build_parts(parts, &species, h, seed, 0.05, &mut Vec::new()).wood
 }
 

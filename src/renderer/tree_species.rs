@@ -42,7 +42,7 @@ fn limb(
     rng: &mut Rng,
     twigs: &mut Vec<Twig>,
 ) {
-    if b.tri_count() > MAX_TRIS || len < 0.05 {
+    if b.tri_count() > MAX_TRIS * room(def) || len < 0.05 {
         return;
     }
     // Taper toward a REAL twig, not by a flat ratio - see `limb_tip_radius`.
@@ -195,11 +195,11 @@ fn limb(
     let child_r0 = fork_child_radius(r1, n);
     for k in 0..n {
         let phase = k as f32 * 2.399_963 + rng.range(-0.5, 0.5) + depth as f32;
-        let spread = rng.range(22.0, 42.0) - if depth == 0 { 6.0 } else { 0.0 };
+        let spread = rng.range(22.0, 42.0) + if def.round.is_some() { 22.0 } else if depth == 0 { -6.0 } else { 0.0 };
         let d = tilt(dir, spread, phase);
         // Phototropism: every generation bends back toward vertical, which is
         // what rounds a crown instead of leaving it a flat fan.
-        let d = norm([d[0], d[1] + 0.22, d[2]]);
+        let d = norm([d[0], d[1] + if def.round.is_some() { 0.05 } else { 0.22 }, d[2]]);
         // Twigs shorten faster than limbs, so foliage clumps sit close together
         // instead of leaving long bare runs between them.
         let child_len = len * if depth + 2 >= max_depth { rng.range(0.42, 0.56) } else { rng.range(0.62, 0.78) };
@@ -294,7 +294,7 @@ pub(super) fn broadleaf(
     let crown_len = h - h * bole_frac;
     for k in 0..=laterals {
         // u = 0 at the crown base, 1 at the leader top.
-        let u = k as f32 / laterals as f32;
+        let u = (k as f32 / laterals as f32).powf(if def.round.is_some() { LOWER } else { 1.0 });
         let terminal = k == laterals;
         let sf = zone_lo + (1.0 - zone_lo) * u;
         let s = stem_at(&stem, sf);
@@ -322,10 +322,10 @@ pub(super) fn broadleaf(
         // Phototropism, same as inside `limb`: every lateral bends back toward
         // the light, which rounds the crown instead of leaving a flat fan.
         let d = norm([d[0], d[1] + 0.10, d[2]]);
-        let (d, len) = def.round.map_or((d, len), |r| round_limb(r, h, bole_frac, (k, laterals), (s.p, s.dir), phase));
+        let (d, len) = def.round.map_or((d, len), |r| round_limb(r, h, bole_frac, (k, u), (s.p, s.dir), phase));
         // A lateral is thinner than the stem it leaves; the terminal limb
-        // inherits the leader's tip radius outright.
-        let r0 = if terminal { s.r * 0.92 } else { s.r * rng.range(0.52, 0.68) };
+        // inherits the leader's tip radius outright. More of them are thinner.
+        let r0 = if terminal { s.r * 0.92 } else { s.r * rng.range(0.52, 0.68) * (6.0 / laterals as f32).sqrt() };
         let llen = len.max(0.3);
         // WHERE THE ROOT RING GOES (v0.1098). A shed lateral leaves the FLANK
         // of a stem that keeps going, so its junction is a side junction and

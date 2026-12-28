@@ -271,17 +271,16 @@ pub(crate) fn generations_for(len_m: f32) -> u32 {
     g.round().clamp(2.0, 3.0) as u32
 }
 
-/// Which way limb `k` of 0 to `last` of a `round` crown grows from the trunk, which stands there at `at` and runs on `along`, and how
+/// Which way limb `k` of a `round` crown, `u` of the way up it, grows from the trunk, there at `at` and running on `along`, and how
 /// long it is: as long as the way to the crown's edge, so that all their last shoots end on one round shape, from where the bare trunk
 /// of a tree `h` metres tall ends to its top. `turn` is its side of the trunk, radians.
-pub(crate) fn round_limb(round: RoundCrown, h: f32, bole_frac: f32, (k, last): (u32, u32), (at, along): ([f32; 3], [f32; 3]), turn: f32) -> ([f32; 3], f32) {
+pub(crate) fn round_limb(round: RoundCrown, h: f32, bole_frac: f32, (k, u): (u32, f32), (at, along): ([f32; 3], [f32; 3]), turn: f32) -> ([f32; 3], f32) {
     /// A limb and the shoots that go on from it reach this much farther than it does.
-    const WITH_SHOOTS: f32 = 1.6;
+    const WITH_SHOOTS: f32 = 1.5;
     /// The pictures of its twigs stand out from the last shoots: these end so much nearer to the trunk.
     const SHOOTS_TO: f32 = 0.88;
     // Wide at the crown's foot and steep at its top, every other one lower than its neighbours, so that they fill it.
-    let up = k as f32 / last.max(1) as f32;
-    let from_the_trunk = if k == last { 10.0 } else { 60.0 - 38.0 * up + if k % 2 == 1 { 14.0 } else { 0.0 } };
+    let from_the_trunk = if u >= 1.0 { 10.0 } else { 60.0 - 38.0 * u + if k % 2 == 1 { 14.0 } else { 0.0 } };
     let way = tilt(along, from_the_trunk, turn);
     let (wide, tall, middle) = (round.wide * h * 0.5 * SHOOTS_TO, h * (1.0 - bole_frac) * 0.5, h * (1.0 + bole_frac) * 0.5);
     let p = [at[0] / wide, (at[1] - middle) / tall, at[2] / wide];

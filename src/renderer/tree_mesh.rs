@@ -104,6 +104,14 @@ fn tilt(v: [f32; 3], deg: f32, phase: f32) -> [f32; 3] {
 /// (see `sides_for`) precisely so foliage, not scaffolding, fills this.
 const MAX_TRIS: usize = 8600;
 
+/// The limbs of a round crown stand closer together low on it, where it is wide: the power of how far up each of them leaves.
+const LOWER: f32 = 1.4;
+
+/// How many times the triangles of one of the woods a tree may have: a garden's round one has more limbs, and there are few of them.
+fn room(def: &TreeDef) -> usize {
+    1 + def.round.is_some() as usize
+}
+
 /// Radial segments for a limb at `depth`. A twig does not need the 8 sides a
 /// trunk does, and halving them here is what buys the crown its leaves.
 ///
@@ -1013,6 +1021,7 @@ fn build_accepted(def: &TreeDef, h: f32, seed: u32) -> (TreeParts, Vec<Twig>) {
         }
     };
     let lo = if def.clusters.is_some() { 0.05 } else { 0.2 };
+    let most = MAX_TRIS * room(def);
     let mut density = 1.0f32;
     let mut best: Option<(TreeParts, Vec<Twig>, usize)> = None;
     // How much of MAX_TRIS to aim at. It STEPS DOWN after a pass that did not
@@ -1038,7 +1047,7 @@ fn build_accepted(def: &TreeDef, h: f32, seed: u32) -> (TreeParts, Vec<Twig>) {
             None => true,
             Some((bp, _, bc)) => {
                 let bt = bp.tri_count() + bc;
-                match (total <= MAX_TRIS, bt <= MAX_TRIS) {
+                match (total <= most, bt <= most) {
                     (true, false) => true,
                     (true, true) => total > bt,
                     (false, false) => total < bt,
@@ -1055,7 +1064,7 @@ fn build_accepted(def: &TreeDef, h: f32, seed: u32) -> (TreeParts, Vec<Twig>) {
         // resolves the screen past ~0.9 m at 2560 wide - so they take a
         // fraction of the card layer instead, and the tree comes out CHEAPER
         // than it was.
-        let fits = total <= MAX_TRIS;
+        let fits = total <= most;
         // STEP THE AIM DOWN BEFORE sizing the next blade layer, not after. A
         // tree that overran was measured with subtrees pruned, so `wood_tris`
         // is under-read and the correction it implies can be a NO-OP - the
@@ -1068,7 +1077,7 @@ fn build_accepted(def: &TreeDef, h: f32, seed: u32) -> (TreeParts, Vec<Twig>) {
         }
         let want_leaf = match &def.clusters {
             Some(cd) => cards as f32 * cd.near_blade_tri_frac.max(0.0),
-            None => MAX_TRIS as f32 * aim - wood_tris as f32,
+            None => most as f32 * aim - wood_tris as f32,
         };
         if keep {
             best = Some((parts, tw, cards));
@@ -1755,6 +1764,7 @@ fn emit_cluster_cards(
         return Vec::new();
     }
     let crown = crown_of(twigs);
+    let most = CARD_TRI_BUDGET * room(def);
     // Ambient occlusion falls off exponentially with depth inside the crown
     // envelope, normalised so the CORE always lands on CLUSTER_CORE_AO no
     // matter how big the species is.
@@ -1806,9 +1816,9 @@ fn emit_cluster_cards(
     // converges, and it stops the moment nothing moved so a species pinned at
     // the one-station-per-twig floor cannot spin.
     let mut passes = 0;
-    while tris > CARD_TRI_BUDGET && passes < 12 {
+    while tris > most && passes < 12 {
         passes += 1;
-        let f = (tris as f32 / CARD_TRI_BUDGET as f32).max(1.02);
+        let f = (tris as f32 / most as f32).max(1.02);
         let mut moved = false;
         for s in stations.iter_mut() {
             let ns = ((*s as f32 / f).floor() as u32).max(1);
@@ -1820,10 +1830,10 @@ fn emit_cluster_cards(
             break;
         }
     }
-    if tris > CARD_TRI_BUDGET {
+    if tris > most {
         log::debug!(
             "[Cluster] {}: {tris} card triangles after {passes} stretch passes (budget \
-             {CARD_TRI_BUDGET}) - the one-station-per-twig floor is the binding constraint",
+             {most}) - the one-station-per-twig floor is the binding constraint",
             def.id
         );
     }
