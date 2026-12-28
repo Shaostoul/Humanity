@@ -98,14 +98,67 @@ fn skin_place(uv: vec2<f32>, row: vec4<f32>, full: f32, none: f32) -> f32 {
     return 1.0 - smoothstep(full, none, length(vec2<f32>(uv.x - row.x, abs(uv.y - material.finish[2].w) - row.y) / row.zw));
 }
 
+// HOW THE SKIN IS AT A PLACE (2026-12-28). A face is not one colour and not one shine: the nose and the ears are redder, the sockets
+// of the eyes darker, the nose and the forehead shine by their oil; on dark skin the cheekbones are darker and not redder. Each place
+// is an ellipse on the skins' picture, with what was measured there (`places` in the file; surface_finishes.rs `Place::rows`).
+struct SkinHere {
+    // What its colour is times.
+    tint: vec3<f32>,
+    // How much of it is lip, and how many pores there are.
+    lips: f32,
+    many: f32,
+    // How many times the whole face's shine, oil and roughness.
+    shine: f32,
+    oil: f32,
+    rough: f32,
+};
+
+fn skin_here(uv: vec2<f32>) -> SkinHere {
+    var out = SkinHere(vec3<f32>(1.0), 0.0, material.finish[2].z, 1.0, 1.0, 1.0);
+    let places = i32(material.finish[0].w);
+    for (var i = 0; i < places; i = i + 1) {
+        let row = material.finish[6 + 2 * i];
+        let on = skin_place(uv, row, select(0.45, 0.75, i == 0), select(1.25, 1.05, i == 0));
+        if (on <= 0.0) {
+            continue;
+        }
+        let has = material.finish[7 + 2 * i];
+        let shares = u32(has.w + 0.5);
+        let steps = vec4<f32>(vec4<u32>(shares >> 18u, (shares >> 12u) & 63u, (shares >> 6u) & 63u, shares & 63u));
+        out.tint = out.tint * mix(vec3<f32>(1.0), has.rgb, on);
+        out.many = max(out.many, steps.x / 15.0 * on);
+        out.shine = out.shine * mix(1.0, steps.y / 31.0, on);
+        out.oil = out.oil * mix(1.0, steps.z / 31.0, on);
+        out.rough = out.rough * mix(1.0, steps.w / 31.0, on);
+        if (i == 0) {
+            out.lips = on;
+        }
+    }
+    out.many = out.many * (1.0 - out.lips);
+    return out;
+}
+
+// Blotches: blood, pigment and oil lie unevenly in any skin, in patches of a few millimetres in patches of a few times that.
+// Three numbers, -1 to 1, mostly near 0.
+fn skin_blotches(p: vec2<f32>) -> vec3<f32> {
+    var sum = vec3<f32>(0.0);
+    for (var i = 0; i < 2; i = i + 1) {
+        let q = p * select(1.0, 3.3, i == 1);
+        let cell = floor(q);
+        let f = q - cell;
+        let t = f * f * (vec2<f32>(3.0) - 2.0 * f);
+        let c = vec2<i32>(cell) + vec2<i32>(3000 + 700 * i, 1000);
+        sum = sum + (mix(mix(three_by_chance(c), three_by_chance(c + vec2<i32>(1, 0)), t.x),
+            mix(three_by_chance(c + vec2<i32>(0, 1)), three_by_chance(c + vec2<i32>(1, 1)), t.x), t.y) * 2.0 - 1.0) * select(0.6, 0.4, i == 1);
+    }
+    return sum;
+}
+
 // The slope both ways, how deep in a pore or a crease, and how much of the slopes' square this pixel is too large to show.
-fn skin_relief(uv: vec2<f32>, px: f32) -> vec4<f32> {
+fn skin_relief(uv: vec2<f32>, px: f32, many: f32, lips: f32) -> vec4<f32> {
     let pores = material.finish[3];
     let lines = material.finish[4];
     let creases = material.finish[5];
-    let lips = skin_place(uv, material.finish[9], 0.75, 1.05);
-    let many = (1.0 - lips) * max(max(material.finish[2].z, pores.w * skin_place(uv, material.finish[6], 0.45, 1.25)),
-        max(lines.w * skin_place(uv, material.finish[7], 0.45, 1.25), creases.w * skin_place(uv, material.finish[8], 0.45, 1.25)));
     let wide = vec3<f32>(pores.y, lines.y * 1.35, creases.y);
     let shown = vec3<f32>(1.0) - smoothstep(0.3 * wide, 0.8 * wide, vec3<f32>(px));
     let steep = vec3<f32>(pores.z / pores.y, lines.z / lines.y, creases.z / creases.y);
@@ -127,11 +180,19 @@ fn skin_relief(uv: vec2<f32>, px: f32) -> vec4<f32> {
 
 fn skin_look(uv: vec2<f32>, uv_dx: vec2<f32>, uv_dy: vec2<f32>, wp_dx: vec3<f32>, wp_dy: vec3<f32>, seen: Finished) -> Finished {
     var out = seen;
+    let is = skin_here(uv);
+    let apart = floor(material.finish[5].w);
+    let blotch = skin_blotches(uv * SKIN_PICTURE_MM / max(apart, 1.0));
+    // Blood takes green most and then blue, pigment blue most.
+    out.albedo = out.albedo * is.tint * exp(-blotch.x * material.finish[3].w * vec3<f32>(0.1, 1.0, 0.8) - blotch.y * material.finish[4].w * vec3<f32>(0.5, 0.8, 1.0));
+    out.back = out.back * is.shine;
+    out.roughness = clamp(out.roughness * is.rough, 0.05, 1.0);
+    g_oil = vec2<f32>(clamp(g_oil.x * is.oil * (1.0 + blotch.z * fract(material.finish[5].w)), 0.01, 0.9), clamp(g_oil.y * is.rough, 0.05, 1.0));
     // Nothing of any depth in the file, or left out by the showcase: nothing to work out.
     if (material.finish[3].z + material.finish[4].z + material.finish[5].z <= 0.0) {
         return out;
     }
-    let relief = skin_relief(uv, max(length(uv_dx), length(uv_dy)) * SKIN_PICTURE_MM);
+    let relief = skin_relief(uv, max(length(uv_dx), length(uv_dy)) * SKIN_PICTURE_MM, is.many, is.lips);
     // The picture's own two ways over the skin, from what one pixel across and one down change.
     let hand = sign(uv_dx.x * uv_dy.y - uv_dx.y * uv_dy.x);
     let along_u = (wp_dx * uv_dy.y - wp_dy * uv_dx.y) * hand;
@@ -139,8 +200,10 @@ fn skin_look(uv: vec2<f32>, uv_dx: vec2<f32>, uv_dy: vec2<f32>, wp_dx: vec3<f32>
     let lean = along_u * (relief.x / max(length(along_u), 1.0e-12)) + along_v * (relief.y / max(length(along_v), 1.0e-12));
     out.normal = normalize(seen.normal - lean);
     g_soft_lean = (seen.normal - out.normal) * (1.0 - SKIN_RELIEF_INSIDE);
-    out.albedo = seen.albedo * (vec3<f32>(1.0) - relief.z * vec3<f32>(0.05, 0.09, 0.11));
-    let rough = vec2<f32>(seen.roughness, g_oil.y);
+    out.albedo = out.albedo * (vec3<f32>(1.0) - relief.z * vec3<f32>(0.05, 0.09, 0.11));
+    // Little light comes back out of a pore, so a shine has holes in it.
+    out.back = out.back * (1.0 - 0.7 * relief.z);
+    let rough = vec2<f32>(out.roughness, g_oil.y);
     let square = rough * rough;
     let rougher = sqrt(sqrt(square * square + vec2<f32>(relief.w)));
     out.roughness = rougher.x;

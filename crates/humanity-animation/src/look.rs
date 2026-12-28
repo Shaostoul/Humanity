@@ -172,9 +172,11 @@ struct GarmentsFile {
 /// Read `data/characters/garments.ron`'s rows alone, without the meshes (2026-11-10: Settings >
 /// Graphics > Garment textures plans its levels from the garments' sizes before the world, and the
 /// whole library, are loaded).
-/// The garments of `data/characters/garments.ron` and, behind them, the second cuts of `cuts.ron`, in the library's order.
-pub fn read_garment_defs(text: &str, cuts: &crate::cuts::Cuts) -> Result<Vec<GarmentDef>, String> {
-    let mut all = crate::parse_ron::<GarmentsFile>(text, "data/characters/garments.ron")?.garments;
+/// The garments of `data/characters/garments.ron`, those of `helmets.ron` (of our own making, scripts/gen-helmet.js) and, behind
+/// them, the second cuts of `cuts.ron`, in the library's order. `text`: a file of data/characters, read.
+pub fn read_garment_defs(text: &dyn Fn(&str) -> Result<String, String>, cuts: &crate::cuts::Cuts) -> Result<Vec<GarmentDef>, String> {
+    let mut all = crate::parse_ron::<GarmentsFile>(&text("garments.ron")?, "data/characters/garments.ron")?.garments;
+    all.extend(crate::parse_ron::<GarmentsFile>(&text("helmets.ron")?, "data/characters/helmets.ron")?.garments);
     for c in &cuts.as_made {
         let of = all.iter().find(|d| d.id == c.of).ok_or_else(|| format!("data/characters/cuts.ron: {} is a cut of {}, which is not a garment", c.id, c.of))?;
         // (It is drawn with the first cut's picture, `LookLibrary::picture_of`: none of its own is ever read, at any size.)
@@ -622,6 +624,11 @@ impl Garment {
         Ok(Garment { def, grown: None, data, covers, hems, pieces, both_legs })
     }
 
+    /// Does it leave nothing of the head to see: a closed helmet?
+    pub fn closes_the_head(&self) -> bool {
+        self.def.kind == GarmentKind::Hat && ["head", "scalp"].iter().all(|r| self.def.covers.iter().any(|c| c == r))
+    }
+
     /// Its triangles over the bound vertices.
     fn cloth(&self) -> Vec<[u32; 3]> {
         self.data.indices.chunks_exact(3).map(|t| std::array::from_fn(|k| self.data.drawn[t[k] as usize].0)).collect()
@@ -631,7 +638,9 @@ impl Garment {
     /// base vertex's.
     fn hide_listed(&self, regions: &[u8], hidden: &mut [bool]) {
         for &vi in &self.data.hidden {
-            if self.covers.contains(&regions.get(vi as usize).copied().unwrap_or(255)) {
+            // (The eyeballs lie in no region: a closed helmet hides them with the head.)
+            let region = regions.get(vi as usize).copied().unwrap_or(255);
+            if self.covers.contains(&region) || (region == 255 && self.closes_the_head()) {
                 hidden[vi as usize] = true;
             }
         }
@@ -657,13 +666,17 @@ impl Garment {
     /// The vertices and indices this garment adds to a person's own mesh as `build_person` makes it:
     /// its drawn vertices and triangles, and for a two-sided garment the back of every card as well
     /// (its own vertices with the normal turned round), so twice both. For grown hair, the most there may be; for
-    /// lashes, the points of those grown out of the lids too.
+    /// lashes and brows, the points of those grown out of the skin too.
     pub fn built_size(&self) -> (usize, usize) {
         if self.grown.is_some() {
             return (crate::hair::MOST.0, crate::hair::MOST.1 * 6);
         }
         let sides = if self.def.two_sided { 2 } else { 1 };
-        let grown = if self.def.kind == GarmentKind::Lashes { crate::lashes::MOST_POINTS } else { 0 };
+        let grown = match self.def.kind {
+            GarmentKind::Lashes => crate::lashes::MOST_POINTS,
+            GarmentKind::Brows => crate::brows::MOST_POINTS,
+            _ => 0,
+        };
         (self.data.drawn.len() * sides + grown, self.data.indices.len() * sides)
     }
 }
@@ -741,7 +754,7 @@ impl LookLibrary {
             slider_targets.push((idx(&s.low)?, idx(&s.high)?));
         }
         let cuts = crate::cuts::Cuts::read(&text("cuts.ron")?)?;
-        let all = read_garment_defs(&text("garments.ron")?, &cuts)?;
+        let all = read_garment_defs(&text, &cuts)?;
         let mut garments = Vec::with_capacity(all.len());
         for def in all {
             let long = !cuts.as_made.iter().any(|c| c.id == def.id);
@@ -1110,7 +1123,7 @@ pub struct PersonMesh {
     pub hand_vertices: [Vec<(usize, usize)>; 2],
     /// Their lids and the corners of their mouth, which move (`face`).
     pub face: Option<crate::face::FaceRig>,
-    /// Their hair and their lashes as single hairs, for whoever stands close (`strands`).
+    /// Their hair, their lashes and their brows as single hairs, for whoever stands close (`strands`).
     pub strands: Vec<crate::strands::Strands>,
     /// The skin inside the hairline of grown hair: its primitive, and how far inside each of its points lies, metres. The scalp
     /// takes the hair's colour by it, a little more with every millimetre.
@@ -1166,6 +1179,18 @@ pub fn rebuild_due(have: Option<u64>, want: u64, reuse: bool) -> bool {
 
 /// Build a person's own mesh (the module notes). `body` must carry its base file.
 pub fn build_person(body: &LoadedBody, base: &BodyBase, look: &LookLibrary, humanoid: &HumanoidDef, inputs: &PersonInputs<'_>, key: u64) -> PersonMesh {
+    // UNDER A CLOSED HELMET there is no head to see: its skin is left out as under any clothes (`covers`), and so are its hair,
+    // brows and lashes, which are garments of their own.
+    let closed = inputs.covers && inputs.garments.iter().any(|&g| look.garments.get(g).is_some_and(Garment::closes_the_head));
+    let grows = |g: &usize| look.garments.get(*g).is_some_and(|g| matches!(g.def.kind, GarmentKind::Hair | GarmentKind::Brows | GarmentKind::Lashes));
+    let bald: Vec<usize> = if closed { inputs.garments.iter().copied().filter(|g| !grows(g)).collect() } else { Vec::new() };
+    let without;
+    let inputs = if closed {
+        without = PersonInputs { garments: &bald, ..inputs.clone() };
+        &without
+    } else {
+        inputs
+    };
     let nb = base.positions.len();
     // 1. Each base vertex's detail movement, and its whole shaped place.
     let mut detail = vec![Vec3::ZERO; nb];
@@ -1321,7 +1346,10 @@ pub fn build_person(body: &LoadedBody, base: &BodyBase, look: &LookLibrary, huma
             let cloth = Cloth::new(gar, pts, first_piece);
             let at: Vec<Vec3> = pts.iter().map(|&p| Vec3::from(p)).collect();
             let out = outward(&at, &gar.cloth());
-            edges.extend(gar.hems.iter().map(|&h| (at[h as usize], out[h as usize].normalize_or_zero(), first_piece + gar.pieces[h as usize])));
+            // (A closed helmet has none one can look into: the edges of its pieces lie inside it, and the neck was drawn there.)
+            if !gar.closes_the_head() {
+                edges.extend(gar.hems.iter().map(|&h| (at[h as usize], out[h as usize].normalize_or_zero(), first_piece + gar.pieces[h as usize])));
+            }
             first_piece += pts.len() as u32;
             gar.hide_under(&cloth, &look.shared.regions, &shaped, &skin_n, &mut hidden);
             if gar.def.kind == GarmentKind::Shoes { shoes.push(cloth) } else { cloths.push(cloth) }
@@ -1463,8 +1491,7 @@ pub fn build_person(body: &LoadedBody, base: &BodyBase, look: &LookLibrary, huma
         let skip_region = hide_brows && body.def.regions.get(region).is_some_and(|r| r.material == "brows");
         let mut indices = Vec::with_capacity(prim.indices.len());
         for tri in prim.indices.chunks_exact(3) {
-            let sole = |k: u32| base.sole(g0 + k as usize);
-            let gone = tri.iter().any(|&k| sole(k).is_some_and(|vi| hidden[vi as usize]));
+            let gone = tri.iter().any(|&k| base.left_out(g0 + k as usize, &hidden));
             if gone || skip_region {
                 continue;
             }
@@ -1726,7 +1753,24 @@ pub fn build_person(body: &LoadedBody, base: &BodyBase, look: &LookLibrary, huma
             let made = crate::strands::strands(&hair, &look.hair.single, k, model.primitives[k].vertices.len());
             if !made.runs.is_empty() {
                 model.primitives[k].vertices.extend(points);
-                strands.push(crate::strands::Strands { lashes: true, ..made });
+                strands.push(crate::strands::Strands { which: crate::strands::Which::Lashes, ..made });
+            }
+        }
+        // The brows too, out of the skin under their card.
+        for (k, part) in parts.iter().enumerate() {
+            let Part::Garment(g) = *part else { continue };
+            let Some(shape) = look.garments.get(g).filter(|g| g.def.kind == GarmentKind::Brows).and_then(|g| look.hair.brows.shapes.iter().find(|s| s.0 == g.def.id)) else { continue };
+            let skin: Vec<[Vec3; 3]> = skin_tris.iter().map(|t| t.map(|k| shaped[k as usize])).filter(|t| near.first().is_some_and(|n| t[0].distance_squared(n[0]) < 0.0225)).collect();
+            let card = &model.primitives[k];
+            let (hair, points, full) = crate::brows::brows(&card.vertices, &card.indices, &skin, &look.hair.brows, shape, face.head as u16, face.size);
+            let mut made = crate::strands::strands(&hair, &look.hair.single, k, card.vertices.len());
+            // (As full of hairs as the picture is there, not as a column of the head's.)
+            for (run, full) in made.runs.iter_mut().zip(full) {
+                run[3] = run[3] & !255 | (full.clamp(0.0, 1.0) * 255.0).round() as u32;
+            }
+            if !made.runs.is_empty() {
+                model.primitives[k].vertices.extend(points);
+                strands.push(crate::strands::Strands { which: crate::strands::Which::Brows, ..made });
             }
         }
     }

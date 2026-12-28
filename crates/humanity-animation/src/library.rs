@@ -106,6 +106,22 @@ pub struct Complexion {
     pub skin: [f32; 3],
     pub hair: [f32; 3],
     pub eyes: [f32; 3],
+    /// How often it is picked against the others of its list.
+    #[serde(default = "once")]
+    pub often: f32,
+}
+
+fn once() -> f32 {
+    1.0
+}
+
+/// The row of a list that `at`, 0 to 1, falls on, each as wide as it is picked often.
+fn picked(list: &[Complexion], at: f32) -> Option<&Complexion> {
+    let mut left = at * list.iter().map(|c| c.often).sum::<f32>();
+    list.iter().find(|c| {
+        left -= c.often;
+        left < 0.0
+    }).or(list.last())
 }
 
 /// A wearer kind's default dress on one body: garment ids for the hair, brows and lashes
@@ -173,8 +189,8 @@ impl Wearer {
     /// The colours of a person of this kind with no look of their own (`complexions`).
     pub fn varied_complexion(&self, seed: u64) -> Complexion {
         let most = self.complexions.iter().max_by(|a, b| self.varied(seed, a.0).unwrap_or(0.0).total_cmp(&self.varied(seed, b.0).unwrap_or(0.0)));
-        let one = most.and_then(|(_, list)| list.get((stable_unit(seed, "complexion") * list.len() as f32) as usize));
-        one.copied().unwrap_or(Complexion { skin: self.skin, hair: self.hair, eyes: self.eyes })
+        let one = most.and_then(|(_, list)| picked(list, stable_unit(seed, "complexion")));
+        one.copied().unwrap_or(Complexion { skin: self.skin, hair: self.hair, eyes: self.eyes, often: 1.0 })
     }
 
     /// The look height of a person of this kind with no look of their own.
@@ -849,6 +865,9 @@ impl CharacterLibrary {
             }
         }
         for (choice, w) in &characters.wearers {
+            if let Some((of, c)) = w.complexions.iter().flat_map(|(of, l)| l.iter().map(move |c| (of, c))).find(|(_, c)| !(c.often > 0.0 && c.often.is_finite())) {
+                return Err(format!("data/characters/characters.ron: wearer {choice}'s complexions, {of}: often is {}, not above 0", c.often));
+            }
             for b in &w.bodies {
                 if !characters.bodies.contains_key(b) {
                     return Err(format!("data/characters/characters.ron: wearer {choice} names body {b}, which is not one of its bodies"));
@@ -899,7 +918,8 @@ impl CharacterLibrary {
         let scalp = |b: &LoadedBody| b.model.primitives.iter().filter(|p| p.material == "hair").fold((0, 0), |s, p| (s.0 + p.vertices.len(), s.1 + p.indices.len()));
         let body = self.bodies.iter().filter(|b| b.base.is_some()).map(|b| (b.model.vertex_count() + 2 * scalp(b).0, b.model.primitives.iter().map(|p| p.indices.len()).sum::<usize>() + scalp(b).1)).fold(None, |m: Option<(usize, usize)>, (v, i)| Some(m.map_or((v, i), |(mv, mi)| (mv.max(v), mi.max(i)))))?;
         let mut kinds: Vec<(crate::look::GarmentKind, usize, usize)> = Vec::new();
-        for g in &look.garments {
+        // (A closed helmet is not counted: whoever wears one has no hair, brows or lashes drawn, and those are more.)
+        for g in look.garments.iter().filter(|g| !g.closes_the_head()) {
             let (v, i) = g.built_size();
             match kinds.iter_mut().find(|(k, _, _)| *k == g.def.kind) {
                 Some(row) => {

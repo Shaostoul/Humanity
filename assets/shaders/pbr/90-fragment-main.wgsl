@@ -2044,13 +2044,15 @@ fn fs_people(in: VertexOutput) -> FragOut {
             // Type 25: cloth, shoes, hats. The colour times the texture (base_color white).
             albedo = albedo * ch_col.rgb;
             // (A skin keeps its pores in the same rows.)
-            if (material.finish[3].w > 0.5 && material.finish[0].x != FINISH_SKIN && material.finish[0].x != FINISH_EYE) {
+            // (A picture that says how each place shines is dyed where that is read, `finish_look`.)
+            let ch_pictured = material.finish[0].x == FINISH_COAT && material.finish[1].x > 0.5;
+            if (material.finish[3].w > 0.5 && material.finish[0].x != FINISH_SKIN && material.finish[0].x != FINISH_EYE && !ch_pictured) {
                 albedo = dyed(ch_col.rgb);
             }
             if (material.params2.w > 0.0 && in.edges.x > 0.25) {
                 // THE SCALP under grown hair (engine/animation.rs `scalp_material`): how far inside the hairline, metres. Hair
                 // thins out toward its edge, so the skin there darkens over a centimetre and not along a line.
-                let deep = (in.edges.x - 2.0) * 0.1;
+                let deep = skin_inside(in.edges - vec4<f32>(2.0));
                 let grain = fract(sin(dot(floor(in.uv * 1400.0), vec2<f32>(12.9898, 78.233))) * 43758.5453);
                 albedo = albedo * mix(1.0, material.params2.w, smoothstep(0.0, 0.013, deep + 0.003 * (grain - 0.5) * smoothstep(0.0, 0.003, deep)));
             }
@@ -2060,6 +2062,9 @@ fn fs_people(in: VertexOutput) -> FragOut {
             // and has its own tone; deep in its lock it sees less of the sky, and among coils less still towards its root,
             // as a strip of them does below.
             albedo = material.base_color.rgb * (0.65 + 0.7 * fract(in.pack.x));
+            if (in.edges.x > 0.25) {
+                albedo = hair_tone(albedo, in.uv.y, fract(in.pack.x * 7.31));
+            }
             metallic = 0.0;
             roughness = 0.95;
             out_alpha = 1.0;
@@ -2104,6 +2109,9 @@ fn fs_people(in: VertexOutput) -> FragOut {
             // texture's mean luminance, so the average is the colour chosen).
             let ch_luma = dot(ch_col.rgb, vec3<f32>(0.2126, 0.7152, 0.0722));
             albedo = material.base_color.rgb * clamp(ch_luma / max(material.params2.w, 0.005), 0.0, 3.0);
+            if (in.edges.x > 0.25) {
+                albedo = hair_tone(albedo, in.uv.y, 0.5);
+            }
             metallic = 0.0;
             // The plain PBR's highlight off (a rough surface); the strand's own lobes below.
             roughness = 0.95;

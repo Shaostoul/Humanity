@@ -1027,6 +1027,8 @@ player sees their own body in first person; other players see where someone look
   under them. Read as standing still, they glided with still legs and left no track in the snow. Each frame says how far the ground went
   (`feet_ground::ground_went`): the motion is read without it (`own_motion`, upright whatever way up is there) and a foot held to the
   ground goes along with it (`FootPlacer::carried`). A walk there is, foot for foot, the walk aboard (`a_walk_on_a_planet_is_a_walk`).
+  A tram's floor is the same case (`Rides::took`, `feet_in_a_tram_stand_as_they_do_on_a_platform`). Where up turns with every step, only
+  the way since the last frame is turned upright, never the place itself (`a_walk_round_a_drum_is_a_walk`).
 - **Look-at.** The neck, upper neck and head turn toward a point (shares 0.3, 0.3, 0.4, within 70 degrees of yaw,
   40 up and 55 down), then the eyes take what is left (25 and 20 degrees), at a person's turn rate
   (`turning::LOOK`, 150 degrees a second). The player's head follows the camera's aim, another player's their yaw
@@ -1132,11 +1134,11 @@ than any face. Now everybody stands at ease, each in a way of their own, and the
 
 ## 20. A face that lives (2026-12-25)
 
-People near you blink, look about, and now and then meet your eye and smile a little. The operator, of two people on a
+People near you blink, look about, and now and then meet your eye; they look content and now and then smile. The operator, of two people on a
 street: they look "very outside graphics wise compared to the rest of the ship"; a face that never moves was part of it.
 
-- **Six joints more, in a near person's own mesh alone** (`crates/humanity-animation/src/face.rs`): one for each lid,
-  turning about the middle of its eyeball, and one for each corner of the mouth. They hang on the head, and their
+- **Eight joints more, in a near person's own mesh alone** (`crates/humanity-animation/src/face.rs`): one for each lid,
+  turning about the middle of its eyeball, one for each corner of the mouth and one for each cheek. They hang on the head, and their
   palette rows follow the body's. The body's own skeleton, its clips and everybody further off know nothing of them.
 - **What goes with a lid is measured on the face as shaped** (`FaceRig::new`, `hang`): the opening between the lids as
   the eye's own look has it (`eyes::Opening`), and from it how far each lid has to go at every place along it. So eyes of every
@@ -1145,14 +1147,24 @@ street: they look "very outside graphics wise compared to the rest of the ship";
   When you stand within 5 m and nearly in front of somebody, about two of five rests are on you: each eye is aimed by itself, so up
   close they turn in. The upper lid follows four fifths of a look up or down, the lower a third.
 - **Blinks** come about every four seconds, each person in their own time, a few of them twice. Someone lying down has their eyes shut.
-- **The mouth.** Where MakeHuman's own smile lifts the skin most are the corners; they go up by 2.2 mm as your eyes meet.
-- **Nothing is sent and nothing is kept.** What a face does is worked out from the clock and whose it is (`moves`), on each
+- **Nobody's face is blank** (2026-12-28; the operator: "Can we have them be happy/glad/pleased?"). At rest it shows a share of a whole
+  smile, each person's own, by their mood: content for most, busy at a workplace, tired for some late in the evening, startled in an
+  alarm. Moods are rows in `characters.ron` (`face`, `moods`).
+- **A whole smile** takes the corners of the mouth up 4.2 mm and out 3.4 mm, the cheeks up 2.6 mm and the lower lids up 5 degrees: a mouth
+  that smiles alone looks false. Each person's goes more up or more out, and one side a little further.
+- **It is meant for somebody.** When somebody comes up to them or looks at them, when they talk with you or are your friend, or when
+  somebody else stands before them, it mostly warms into a whole smile after a moment of their own, stays some seconds and fades
+  over two to four (`Feeling` in `face.rs`, `warms` in the file). They look at whom they smile at. So a room never smiles all at once.
+- **To look at it:** showcase `smile`: `0` everybody at rest, `1` a whole smile, `auto` as they feel.
+- **Not there yet:** the fold from nose to mouth and the small lines by the eyes that a smile deepens, and lips that move in talk.
+- **Nothing is sent.** What a face does is worked out from the clock, whose it is (`moves`) and who has come up to them, on each
   person's own computer, so two people beside each other may each find that somebody is looking at them. Your own eyes go where you
-  look and blink; you see it in a mirror. Somebody posed for a photograph holds still.
+  look and blink; you see it in a mirror. Somebody posed for a photograph holds still, content or smiling.
 - **The man's eyes stand 6.5 degrees wider open** than MakeHuman made them (`eyes_open_deg` in his body's file). His upper lids lay
   across the pupils, which read as a scowl.
 - **The numbers** are `face` in `data/characters/characters.ron`.
-- **The checks:** `people_blink_each_in_their_own_time` and `eyes_now_and_then_meet_whoever_stands_in_front` (`face.rs`), and
+- **The checks:** `people_blink_each_in_their_own_time`, `eyes_now_and_then_meet_whoever_stands_in_front`,
+  `a_face_rests_content_and_warms_to_whoever_comes_up` and `a_mood_shows` (`face.rs`), and
   `a_face_blinks_looks_and_smiles` (`src/engine/animation_look_tests.rs`): rays from the middle of each eyeball against the skin as
   the rows move it, on both bodies.
 

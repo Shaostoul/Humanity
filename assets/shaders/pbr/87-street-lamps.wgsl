@@ -121,7 +121,7 @@ fn street_lamps(p: vec3<f32>, flat_n: vec3<f32>, n: vec3<f32>, v: vec3<f32>, alb
                     if (HAS_FINISHES && g_finish) {
                         // Skin takes light past the edge of its shade, cloth shines along its fibres, and an eye shows the
                         // lamp itself, as under every lamp of a room (88-surface-finishes.wgsl).
-                        lit = lit + finish_light(p, flat_n, dir, lamp.rgb, falls, n, v, albedo, metallic, roughness, f0, ao,
+                        lit = lit + finish_light(p, flat_n, dir, lamp.rgb * skin_sees(dir), falls, n, v, albedo, metallic, roughness, f0, ao,
                             p + to_lamp, dist, vec4<f32>(fall, camera.street_lamps[7].z));
                     } else {
                         lit = lit + evaluate_light(dir, lamp.rgb, falls, n, v, albedo, metallic, roughness, f0);

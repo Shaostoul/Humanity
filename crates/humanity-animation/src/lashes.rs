@@ -95,7 +95,7 @@ impl FaceRig {
 }
 
 /// How far along `way` from `from` a triangle is met, from either of its sides.
-fn crosses(from: Vec3, way: Vec3, t: &[Vec3; 3]) -> Option<f32> {
+pub(crate) fn crosses(from: Vec3, way: Vec3, t: &[Vec3; 3]) -> Option<f32> {
     let (e1, e2) = (t[1] - t[0], t[2] - t[0]);
     let h = way.cross(e2);
     let det = e1.dot(h);

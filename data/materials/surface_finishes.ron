@@ -36,11 +36,27 @@
                 lines: (apart: 0.52, wide: 0.22, deep: 0.014),
                 creases: (apart: 1.7, wide: 0.62, deep: 0.055),
                 middle: 0.5165,
-                nose: (down: 0.866, aside: 0.0, reach: (0.036, 0.016), pores: 1.0),
-                cheeks: (down: 0.878, aside: 0.036, reach: (0.040, 0.024), pores: 0.65),
-                forehead: (down: 0.804, aside: 0.0, reach: (0.022, 0.050), pores: 0.5),
-                lips: (down: 0.911, aside: 0.0, reach: (0.018, 0.034)),
                 elsewhere: 0.12,
+                // How far apart (mm), blood, pigment, oil: chosen so that a cheek varies by about 1.5 in a* (estimates).
+                blotches: (13.0, 0.07, 0.05, 0.35),
+                // light and dark: how much lighter, redder and yellower (L*, a*, b*) the place is than the skins' pictures have it.
+                // Measured on faces by the ISO contact method, light skin and dark (Wang, PhD thesis, University of Leeds, fig. 4.1.2.13
+                // and 14, read off the plots; 10 people with dark skin), less what our twelve pictures have there already; the ears'
+                // and the eye sockets' are estimates. Half of the neck's: its pictures are of another light.
+                // shine and rough: Weyrich and others 2006, "Analysis of Human Faces using a Measurement-Based Skin Reflectance
+                // Model", fig. 15 (149 people), over the cheeks'. oil: 460 people's (https://pmc.ncbi.nlm.nih.gov/articles/PMC10483949),
+                // over the chin's. Lips have none and are wet instead: an estimate.
+                places: [
+                    (id: "lips", down: 0.911, aside: 0.0, reach: (0.018, 0.034), shine: 1.31, oil: 1.2, rough: 1.08),
+                    (id: "nose", down: 0.866, aside: 0.0, reach: (0.036, 0.016), pores: 1.0, shine: 1.35, oil: 1.85, rough: 0.96, light: (1.3, 0.3, 1.0), dark: (1.3, 1.6, 1.3)),
+                    (id: "cheeks", down: 0.878, aside: 0.036, reach: (0.040, 0.024), pores: 0.65, oil: 0.85, light: (0.8, -2.0, 0.4), dark: (3.1, 0.4, 2.0)),
+                    (id: "forehead", down: 0.804, aside: 0.0, reach: (0.022, 0.050), pores: 0.5, shine: 1.13, oil: 1.1, light: (-0.3, -1.1, -0.3), dark: (-0.6, -0.2, -0.6)),
+                    (id: "cheekbones", down: 0.862, aside: 0.060, reach: (0.018, 0.024), light: (-0.3, 1.7, -0.6), dark: (-3.5, -2.0, -2.6)),
+                    (id: "chin", down: 0.941, aside: 0.0, reach: (0.014, 0.024), shine: 0.94, rough: 1.08, light: (-1.5, 0.9, -0.7), dark: (-0.2, 0.0, -0.1)),
+                    (id: "eye sockets", down: 0.842, aside: 0.035, reach: (0.022, 0.026), shine: 1.22, light: (-1.2, 1.5, 0.0), dark: (-2.0, 0.4, 1.3)),
+                    (id: "ears", down: 0.845, aside: 0.1355, reach: (0.042, 0.046), light: (-1.0, 4.0, 0.0), dark: (0.0, 2.5, 0.5)),
+                    (id: "neck", down: 0.977, aside: 0.02, reach: (0.020, 0.080), oil: 0.6, light: (3.4, -2.0, 0.0), dark: (0.4, 0.3, 1.1)),
+                ],
             ),
         ),
         // 0.04 is what Filament gives plain cloth, and the paler the more
@@ -53,6 +69,9 @@
         // Polished shoes: wax over most of the leather.
         "leather": Coat( clear: 0.5, roughness: 0.35, reflects: 0.04 ),
         "paint": Coat( clear: 1.0, roughness: 0.08, reflects: 0.04 ),
+        // A helmet's picture says for each place how it shines (scripts/gen-helmet.js): lacquer, metal, cloth, and the visor, a
+        // black mirror that throws 38% back head on. These three stand in until the picture is there.
+        "helmet": Coat( clear: 0.6, roughness: 0.2, reflects: 0.04, pictured: true ),
         // The bodies' eyeballs are 15.4 mm from the middle to the front (people's are 12), and their lids leave
         // 21 to 23 mm open from corner to corner (people's 28 to 30). So the iris is 10.4 mm across, at the small
         // end of what people have (10.2 to 13): until 2026-12-25 it was drawn for a ball of 12 and came out 15 mm wide.
@@ -63,5 +82,5 @@
         "eye": Eye( ball: 15.4, iris: 5.2, cornea: 7.83, bends: 1.336, pupil: (2.0, 7.0), white: (0.66, 0.61, 0.57), spreads: (0.9, 0.45, 0.35), tears: 0.06 ),
     },
     // What people's clothes are made of, by the kind of thing, and by its id where one is different.
-    garments: { "Clothes": "cotton", "Hat": "felt", "Shoes": "leather", "Suit": "knit" },
+    garments: { "Clothes": "cotton", "Hat": "felt", "Shoes": "leather", "Suit": "knit", "suit_helmet": "helmet" },
 )

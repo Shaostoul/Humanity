@@ -22,6 +22,9 @@ pub struct Faces {
     pub blends: Vec<String>,
     /// How many may be mixed.
     pub most: usize,
+    /// Nobody's two halves are the same: how far each slider of the group "asymmetry" goes at the most, one way or the other, in a face
+    /// that does not name it.
+    pub uneven: f32,
     pub places: Vec<String>,
     pub faces: Vec<Face>,
     /// Each detail slider's group, from details.ron.
@@ -89,6 +92,19 @@ impl Faces {
         }
         if let Some(g) = f.face.iter().find(|g| !f.group.values().any(|x| x == *g)) {
             return Err(format!("face: {g:?} is no group of details.ron"));
+        }
+        if !(0.0..=1.0).contains(&f.uneven) {
+            return Err(format!("uneven is {}; it goes from 0 to 1", f.uneven));
+        }
+        for p in &mut f.faces {
+            for (id, _) in f.group.iter().filter(|(_, g)| *g == "asymmetry") {
+                // (Two dice: most are near the middle. To a hundredth, as a look carries it.)
+                let of = format!("{}/{id}", p.id);
+                let v = ((dice(0, &of, 1) + dice(0, &of, 2) - 1.0) * f.uneven * 100.0).round() / 100.0;
+                if v != 0.0 && f.face.iter().any(|g| g == "asymmetry") {
+                    p.detail.entry(id.clone()).or_insert(v);
+                }
+            }
         }
         let mut seen = HashSet::new();
         for p in &f.faces {
@@ -392,7 +408,7 @@ mod tests {
     /// Seen red 2026-12-25 with any place allowed: the row "place: "there"" was read.
     #[test]
     fn a_bad_wall_is_refused_by_name() {
-        const GOOD: &str = r#"(face: ["nose"], blends: ["x"], most: 4, places: ["here"], faces: [
+        const GOOD: &str = r#"(face: ["nose"], blends: ["x"], most: 4, uneven: 0.2, places: ["here"], faces: [
             (id: "a", place: "here", body: "female", age: "young", hair_style: "none", brows: "none", skin: (0.1, 0.1, 0.1), hair: (0.1, 0.1, 0.1), eyes: (0.1, 0.1, 0.1), shape: {"x": 1.0}, detail: {"nose_hump": 0.5}),
             (id: "b", place: "here", body: "male", age: "young", hair_style: "none", brows: "none", skin: (0.1, 0.1, 0.1), hair: (0.1, 0.1, 0.1), eyes: (0.1, 0.1, 0.1), shape: {"x": 0.5}, detail: {}),
         ])"#;

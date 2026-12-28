@@ -30,7 +30,7 @@ use std::path::{Path, PathBuf};
 
 use glam::{Mat4, Quat, Vec3};
 use humanity_animation::library::Fallback;
-use humanity_animation::{pose, tiers, Animator, CharacterLibrary, DrawTier, FootMode, MotionTracker, Pose, Tint};
+use humanity_animation::{pose, tiers, Animator, CharacterLibrary, DrawTier, FootMode, FootPlacer, MotionTracker, Pose, Tint};
 
 use crate::engine::feet_ground::{ground_went, GroundPlace, PersonGround, PlanetGround, WorldGround};
 use crate::engine::state::EngineState;
@@ -340,7 +340,9 @@ struct Figure {
     cloth: humanity_animation::cloth_moves::ClothState,
     /// Their feet from frame to frame: the pelvis offset and each foot's lock (rung 2a; state,
     /// like a position).
-    feet: humanity_animation::FootPlacer,
+    feet: FootPlacer,
+    /// What their face shows from frame to frame (`humanity_animation::face`; state, like a position).
+    feels: humanity_animation::face::Feeling,
     /// Seconds off the ground, while they are (rung 2a; the graph's jump reads it).
     air_s: f32,
     /// Their own shaped and dressed mesh and its GPU body (the look, 2026-11-09), while they are near
@@ -547,7 +549,7 @@ pub(crate) fn read_garment_arts(data_dir: &Path) -> Result<(Vec<crate::gui::garm
         std::fs::read_to_string(&p).map_err(|e| format!("{}: {e}", p.display()))
     };
     let cuts = humanity_animation::cuts::Cuts::read(&text("cuts.ron")?)?;
-    let mut defs = humanity_animation::look::read_garment_defs(&text("garments.ron")?, &cuts)?;
+    let mut defs = humanity_animation::look::read_garment_defs(&text, &cuts)?;
     // The skins, the space suits and the grown hair after them, as the library holds them.
     defs.extend(humanity_animation::look::read_skin_defs(&text("skins.ron")?)?);
     defs.extend(humanity_animation::look::read_suit_defs(&text("suit.ron")?)?);
@@ -655,6 +657,8 @@ pub(crate) struct AnimationRuntime {
     ghost_spots: crate::engine::ghost_skin::Spots,
     /// The poke-through check's red arm (showcase `covers` 0): garments hide nothing under them.
     pub(crate) covers_on: bool,
+    /// The showcase's `smile`: everybody so far into a whole smile, 0 to 1; None: as they feel.
+    pub(crate) smile_pin: Option<f32>,
     /// The foot probe's red arm for shoes (showcase `soles` 0): the soles of the body as made, so a
     /// shod foot sinks by its sole.
     pub(crate) soles_on: bool,
@@ -720,6 +724,7 @@ impl Default for AnimationRuntime {
             look_on: true,
             ghost_spots: Default::default(),
             covers_on: true,
+            smile_pin: None,
             hairs_pin: None,
             soles_on: true,
             textures_on: true,
@@ -998,11 +1003,12 @@ pub(crate) fn body_rotation(up: Vec3, facing: f32) -> Quat {
 }
 
 /// What a body does by itself, read from where its feet are now (`motion` has the frame before): `took` is how far what it stands on went
-/// meanwhile. The reading is made upright, whatever way up is where it stands.
-fn own_motion(motion: &mut MotionTracker, p: &Person, took: Vec3, dt: f32, graph: &humanity_animation::Graph) -> humanity_animation::LocomotionInput {
-    let upright = body_rotation(p.up, 0.0).inverse();
-    motion.carried(upright * took);
-    motion.observe(upright * p.feet, p.facing, dt, graph.smoothing_s, graph.teleport_mps)
+/// meanwhile (a planet's ground, a tram's floor), and its planted `feet` go along with that. The reading is made upright, whatever way up is
+/// where it stands.
+fn own_motion(motion: &mut MotionTracker, feet: &mut FootPlacer, p: &Person, took: Vec3, dt: f32, graph: &humanity_animation::Graph) -> humanity_animation::LocomotionInput {
+    motion.carried(took);
+    feet.carried(took);
+    motion.observe_upright(p.feet, body_rotation(p.up, 0.0).inverse(), p.facing, dt, graph.smoothing_s, graph.teleport_mps)
 }
 
 /// The facing angle of a transform's rotation that is a pure turn about +Y.
@@ -1703,6 +1709,10 @@ pub(crate) fn garment_slots(kind: humanity_animation::GarmentKind) -> &'static [
     }
 }
 
+/// From here on inside the hairline a scalp is as far inside as it is told, metres. LOCKSTEP with `skin_told`
+/// in pbr/88-surface-finishes.wgsl.
+pub(crate) const SCALP_DEEP_M: f32 = 0.02;
+
 /// A person's own mesh, with every corner of their hair told how much light reaches it from where
 /// (`humanity_animation::hair_light`), in the place where a flat face's corner is told of its edges. (2 is added to each number:
 /// a half float too near 0 is one the card may drop.)
@@ -1723,11 +1733,17 @@ fn person_mesh(
             v.normal = [pack_direction(n), pack_two(t[0] + 2.0, t[1] + 2.0), pack_two(t[2] + 2.0, t[3] + 2.0)];
         }
     }
-    // The scalp's points are told how far inside the hairline they lie, in tenths of a metre, in the first of the four.
-    if let Some((k, deep)) = &mesh.hairline {
-        for (v, d) in mesh.model.primitives[*k].vertices.iter_mut().zip(deep) {
+    // The head's skin is told which part of the world each place sees (`humanity_animation::skin_light`): the cone's cosine, and the way
+    // it opens, as long as how much of the light goes by it. The scalp's is longer than 1 by how far inside the hairline it lies
+    // (SCALP_DEEP_M is 0.8 more).
+    let head = mesh.skeleton.joint_by_role(humanoid, "head").map(|j| mesh.skeleton.rest_position(j));
+    for (k, told) in head.map(|at| humanity_animation::skin_light::of(&mesh, look, body, at)).unwrap_or_default() {
+        let deep = mesh.hairline.as_ref().filter(|(scalp, _)| *scalp == k).map(|(_, deep)| deep.clone());
+        for (i, (v, t)) in mesh.model.primitives[k].vertices.iter_mut().zip(told).enumerate() {
             let n = Vec3::from(v.normal).try_normalize().unwrap_or(Vec3::Y);
-            v.normal = [pack_direction(n), pack_two(2.0 + (d * 10.0).clamp(0.0, 1.5), 2.0), pack_two(2.0, 2.0)];
+            let inside = deep.as_ref().and_then(|d| d.get(i)).map_or(0.0, |d| (d / SCALP_DEEP_M).clamp(0.0, 1.0) * 0.8);
+            let way = t.way * (1.0 + inside) + Vec3::splat(2.0);
+            v.normal = [pack_direction(n), pack_two(t.cosine + 2.0, way.x), pack_two(way.y, way.z)];
         }
     }
     mesh
@@ -1736,6 +1752,12 @@ fn person_mesh(
 /// What somebody's garment is dyed, its top or its legs (`data/characters/dyes.ron`): the same for them every time. Players wear what
 /// they chose as it was made.
 fn dye_of(lib: &CharacterLibrary, def: &humanity_animation::look::GarmentDef, p: &Person, legs: bool) -> Option<humanity_animation::dyes::Dye> {
+    // A helmet belongs to the space suit: its shell takes the colour chosen for that (`finish_look`), and is as made with none.
+    if def.tags.iter().any(|t| t == "suit") {
+        let cloth = p.dress.outfit.get(humanity_core::cosmetics::UNDERSUIT).and_then(|id| humanity_core::cosmetics::look_colour(id))?;
+        let place = cloth.map(|c| (c.clamp(0.0, 1.0) * 255.0) as u8);
+        return Some(humanity_animation::dyes::Dye { cloth, trim: None, own: None, stripes: false, whole: false, place });
+    }
     lib.look.as_ref().filter(|_| p.wearer != "player")?.dyes.dealt(&def.id, legs, figure_seed(p.key))
 }
 
@@ -2651,6 +2673,14 @@ pub(crate) fn draw_people(
     // automatically below it): the nearest bodies get the full solve, as many as the budget buys at
     // what a solve has been costing on this machine; the rest of the near tier the pelvis offset.
     let max_full = if rt.full_solve_us > 0.0 { (lib.characters.feet.full_budget_ms * 1000.0 / rt.full_solve_us).floor().max(1.0) as usize } else { usize::MAX };
+    // What the faces go by: an alarm, the ship's hour, whom the player talks with, who is a friend, and where they look.
+    let alarm = state.gui_state.world.attack.is_some();
+    let hour = humanity_systems::time::ship_hour(&state.data_store);
+    let talks_with = state.gui_state.world_people.npc_talk_target;
+    let friends: std::collections::HashSet<u32> = (state.gui_state.chat.dm_store.as_ref())
+        .map(|store| state.game_world.world.query::<&crate::net::sync::RemotePlayer>().iter().filter(|r| r.key.as_ref().is_some_and(|k| store.is_friend(k))).map(|r| r.player_id).collect())
+        .unwrap_or_default();
+    let looks = state.camera.forward();
     let mut near_rank = vec![usize::MAX; people.len()];
     {
         let mut order: Vec<usize> = (0..people.len()).filter(|&i| tier[i] == DrawTier::Near).collect();
@@ -2726,7 +2756,8 @@ pub(crate) fn draw_people(
             shape: None,
             hair: Default::default(),
             cloth: Default::default(),
-            feet: humanity_animation::FootPlacer::default(),
+            feet: FootPlacer::default(),
+            feels: Default::default(),
             air_s: 0.0,
             own: None,
             away_s: 0.0,
@@ -2740,7 +2771,7 @@ pub(crate) fn draw_people(
             struck: None,
         });
         fig.seen = rt.frame;
-        let Figure { animator, motion, shape, hair, cloth, feet, air_s, own, away_s, building, pending, too_big, track, look, seat_drop, struck, .. } = &mut fig;
+        let Figure { animator, motion, shape, hair, cloth, feet, feels, air_s, own, away_s, building, pending, too_big, track, look, seat_drop, struck, .. } = &mut fig;
         // THE LOOK (2026-11-09; humanity_animation::look): a near person, the player and the
         // showroom's figure are drawn with their OWN mesh, built once when their look changes (a
         // version made from everything it is built from), on a worker thread off the frame (at most
@@ -2841,8 +2872,9 @@ pub(crate) fn draw_people(
                             match renderer.skin_own_place(b, &mesh.model) {
                                 Ok(()) => {
                                     placed = Some(b);
-                                    let hairs = [false, true].map(|lashes| {
-                                        let of = mesh.strands.iter().find(|s| s.lashes == lashes);
+                                    use humanity_animation::strands::Which;
+                                    let hairs = [Which::Head, Which::Lashes, Which::Brows].map(|which| {
+                                        let of = mesh.strands.iter().find(|s| s.which == which);
                                         of.map_or((0, &[][..]), |s| (mesh.model.primitives[..s.primitive].iter().map(|q| q.vertices.len() as u32).sum::<u32>(), &s.runs[..]))
                                     });
                                     renderer.skin_own_hairs(b, hairs);
@@ -2997,8 +3029,9 @@ pub(crate) fn draw_people(
         let gpu_weights: &[(usize, f32)] = if mine.is_some() { &[] } else { &weights };
         *air_s = if p.airborne { *air_s + dt } else { 0.0 };
         let went = if me_in_render_space && matches!(p.key, FigureKey::Me | FigureKey::Posed(_)) { went } else { Vec3::ZERO };
-        let input = own_motion(motion, p, rides.took(p.feet) + went, dt, &lib.graph);
-        feet.carried(went);
+        // How far what they stand on went: that ground, or the floor of the tram they are in. Their feet, hair and loose cloth go along.
+        let took = rides.took(p.feet) + went;
+        let input = own_motion(motion, feet, p, took, dt, &lib.graph);
         // The graph and its stride warping read speed in the body's own size: a body scaled or
         // reshaped longer in the leg covers more ground a stride, so its clips (whose speeds are for
         // the unshaped body) play slower for the same speed and the feet keep still. Crouching and
@@ -3217,17 +3250,52 @@ pub(crate) fn draw_people(
         let face = mine.and_then(|o| o.mesh.face.as_ref());
         let mut face_now = humanity_animation::face::Moves::default();
         if let (Some(h), Some(_), true) = (hand_rig, face, rung2b_on && (tier[i] == DrawTier::Near || p.key == FigureKey::Me)) {
+            use humanity_animation::face::{About, Feeling, Met};
+            let (def, who) = (&lib.characters.face, figure_seed(p.key));
+            let mood = def.mood(who, rt.clock, About { alarm, works: act_kind == Some(humanity_animation::AnchorKind::Station), hour });
+            if let (Some(mood), true) = (mood, posed.is_some()) {
+                // For a photograph they look content, as they do; every third smiles wholly.
+                Feeling::still(mood, who, if who % 3 == 0 { 1.0 } else { 0.35 }).shows(def, who, &mut face_now);
+            }
             if posed.is_none() {
                 let turn = |j: usize| (rt.model[j].to_scale_rotation_translation().1 * skel.rest_world_rotation(j).inverse()).normalize();
                 // You do not meet your own eye; nor does whoever is looking at something.
+                let mut met = Met::Nobody;
                 let viewer = match (h.head, h.eyes) {
                     (Some(head), [Some(l), Some(r)]) if p.key != FigureKey::Me && p.look.is_none() => {
                         let between = (rt.model[l].w_axis + rt.model[r].w_axis).truncate() * 0.5;
-                        Some(turn(head).inverse() * (to_model.transform_point3(cam) - between) * scale)
+                        let seen = |at: Vec3| turn(head).inverse() * (to_model.transform_point3(at) - between) * scale;
+                        // Whoever looks at this screen, if they stand before them; else somebody near who does.
+                        let before = |v: &Vec3| v.length() < def.meets_m && v.normalize_or_zero().z > def.meets_deg.to_radians().cos();
+                        let you = seen(cam);
+                        let beside = || {
+                            (people.iter().enumerate())
+                                .filter(|(j, o)| *j != i && tier[*j] == DrawTier::Near && !matches!(o.key, FigureKey::Me | FigureKey::Ghost | FigureKey::Showroom) && (o.feet - p.feet).length_squared() < 6.0)
+                                .map(|(_, o)| seen(o.feet + o.up * (1.6 * o.height)))
+                                .filter(before)
+                                .min_by(|a, b| a.length().total_cmp(&b.length()))
+                        };
+                        let friend = matches!(p.key, FigureKey::Player(id) if friends.contains(&id)) || matches!(p.key, FigureKey::Crew(id) if talks_with == Some(id));
+                        let looked_at = looks.dot((p.feet + p.up * (1.6 * p.height) - cam).normalize_or_zero()) > 0.98;
+                        if before(&you) {
+                            met = if friend { Met::Friend } else if looked_at || you.length() < 2.5 { Met::Seen } else { Met::Nobody };
+                            Some(you)
+                        } else {
+                            let other = beside();
+                            met = if other.is_some() { Met::Seen } else { Met::Nobody };
+                            other.or(Some(you))
+                        }
                     }
                     _ => None,
                 };
-                face_now = humanity_animation::face::moves(&lib.characters.face, figure_seed(p.key), rt.clock.rem_euclid(4096.0), viewer);
+                if let Some(mood) = mood {
+                    feels.step(&def.warms, mood, who, met, dt);
+                    // (The showcase's smile: so far into a whole smile, and no other.)
+                    if let Some(much) = rt.smile_pin {
+                        *feels = Feeling::still(mood, who, much);
+                    }
+                }
+                face_now = humanity_animation::face::moves(def, who, rt.clock.rem_euclid(4096.0), viewer, mood, feels);
                 if p.look.is_some() {
                     face_now.gaze = face_now.gaze.map(|g| g * 0.3);
                 }
@@ -3252,6 +3320,7 @@ pub(crate) fn draw_people(
         let hair_frame = hair_rig.map(|(rig, key)| {
             let frame = humanity_animation::hair_moves::HairFrame { key, world, by: rig.joints.map(|j| rt.model[j] * skel.inverse_bind[j]), wind: Vec3::ZERO, dt };
             if let Some(look) = lib.look.as_ref() {
+                hair.carried(took);
                 hair.step(rig, &look.hair.moves, &frame);
             }
             frame
@@ -3266,6 +3335,7 @@ pub(crate) fn draw_people(
         let cloth_rig = mine.and_then(|o| o.mesh.cloth.as_ref().map(|rig| (rig, o.mesh.key)));
         let skins = |model: &[Mat4]| -> Vec<Mat4> { model.iter().zip(&skel.inverse_bind).map(|(m, b)| *m * *b).collect() };
         if let (Some((rig, key)), Some(look)) = (cloth_rig, lib.look.as_ref()) {
+            cloth.carried(took);
             cloth.step(rig, &look.cloth, key, &world, &skins(&rt.model), dt);
         }
         let cloth_state = &*cloth;
@@ -3470,7 +3540,7 @@ pub(crate) fn draw_people(
                                     let finish = region_finish(renderer, lib, region, p, under, c);
                                     if renderer.surface_finishes.is_eye(finish.0) {
                                         let iris = super::eyes::iris_of(p.iris.unwrap_or_else(|| figure_seed(p.key)));
-                                        let lids = face.and_then(|f| f.lids(&face_now)).map(|l| l.rows()).unwrap_or_default();
+                                        let lids = face.and_then(|f| f.lids(&face_now, &lib.characters.face)).map(|l| l.rows()).unwrap_or_default();
                                         let own = crate::renderer::surface_finishes::Own { colour: finish.1, iris, lids, gaze: face_now.gaze_together(), dye: None };
                                         rt.eyes.material(renderer, p.key, rt.clock, r, (c, region.roughness), finish.0, own)
                                     } else {
@@ -3602,7 +3672,11 @@ pub(crate) fn draw_people(
             use crate::renderer::skinning::strands::{HairDraw, Hairs};
             let draws = strands.iter().filter_map(|s| {
                 let (seen, material) = (hair_seen(s, in_mirror)?, materials.get(s.primitive).copied()?);
-                let hairs = if s.lashes { Hairs::Lashes } else { Hairs::Head };
+                let hairs = match s.which {
+                    humanity_animation::strands::Which::Head => Hairs::Head,
+                    humanity_animation::strands::Which::Lashes => Hairs::Lashes,
+                    humanity_animation::strands::Which::Brows => Hairs::Brows,
+                };
                 Some((s.primitive, HairDraw { hairs, body: gpu_body, material, model_index, springs: s.springs, ..seen }))
             });
             // (Tight coils come over their strips, which stay whole.)

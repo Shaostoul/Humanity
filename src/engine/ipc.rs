@@ -1290,6 +1290,10 @@ pub(crate) fn poll_showcase_request(state: &mut EngineState) {
     // tooling, each a same-boot A/B, released between vantages (scripts/lib/showcase-pins.js).
     // {"own_mesh":"0"}: everyone drawn with the shared body as main did (shape on the GPU, clothes
     // as tinted regions); "1" builds each near person's own shaped and dressed mesh again.
+    // {"smile":"0"}: everybody's face at rest; "1" in a whole smile, or anything between; "auto" gives them back their own.
+    if let Some(v) = grab("smile") {
+        state.animation.smile_pin = v.parse::<f32>().ok().filter(|v| v.is_finite()).map(|v| v.clamp(0.0, 1.0));
+    }
     // {"covers":"0"}: garments hide nothing under them (the poke-through check's red arm).
     // {"soles":"0"}: a shod person's soles measured as the body as made (the foot probe's red arm).
     // {"garment_textures":"0"}: garments in their mean colour (the textures' cost A/B).
@@ -2423,6 +2427,12 @@ pub(crate) fn poll_showcase_request(state: &mut EngineState) {
     if let Some(t) = grab("skin_pores") {
         gpu!(state).renderer.leave_out(|l| l.pores = t == "0");
         log::info!("Showcase: skin_pores -> {t}");
+    }
+    // {"skin_light":"0"}: a face's own shade comes from the shadow pictures alone, as before 2026-12-28 (the red twin of
+    // `humanity_animation::skin_light`); "1" gives it back what each place knows.
+    if let Some(t) = grab("skin_light") {
+        gpu!(state).renderer.leave_out(|l| l.light = t == "0");
+        log::info!("Showcase: skin_light -> {t}");
     }
     if let Some(t) = grab("own_eyes") {
         gpu!(state).renderer.leave_out(|l| l.eyes = t == "0");

@@ -8,7 +8,7 @@
 //! turns, BUG-166). Vertical speed is read too since rung 2a (a jump's rise, a fall); whether the
 //! body is crouching or off the ground is not motion but stance, and the caller says it.
 
-use glam::Vec3;
+use glam::{Quat, Vec3};
 
 use crate::graph::LocomotionInput;
 
@@ -23,14 +23,21 @@ impl MotionTracker {
     /// Read one frame's motion. `facing` is the turn about +Y that takes the body's front (+Z) to
     /// the way it faces, radians. `smoothing_s` and `teleport_mps` come from the graph's data.
     pub fn observe(&mut self, position: Vec3, facing: f32, dt: f32, smoothing_s: f32, teleport_mps: f32) -> LocomotionInput {
+        self.observe_upright(position, Quat::IDENTITY, facing, dt, smoothing_s, teleport_mps)
+    }
+
+    /// The same where up is not +Y: `upright` turns their up onto +Y. Only the way they went since the last reading is turned, never the
+    /// place: up turns as they go (round a drum, over a small moon), and a turned place would take that turn for a way they went.
+    pub fn observe_upright(&mut self, position: Vec3, upright: Quat, facing: f32, dt: f32, smoothing_s: f32, teleport_mps: f32) -> LocomotionInput {
         let Some((last_pos, last_facing)) = self.last.replace((position, facing)) else {
             return self.input;
         };
         if !(dt.is_finite() && dt > 1e-5) {
             return self.input;
         }
-        let step = Vec3::new(position.x - last_pos.x, 0.0, position.z - last_pos.z);
-        let rise = position.y - last_pos.y;
+        let went = upright * (position - last_pos);
+        let step = Vec3::new(went.x, 0.0, went.z);
+        let rise = went.y;
         // Only a sideways jump is a teleport: a body's root steps up a stair tread in one frame
         // (the walk stands it on each tread), which at a high frame rate is tens of metres a second.
         if !step.is_finite() || !rise.is_finite() || step.length() / dt > teleport_mps {
