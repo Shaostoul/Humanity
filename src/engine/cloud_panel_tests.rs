@@ -34,6 +34,16 @@ fn the_panel_opens_on_yourself_and_changes_what_you_are() {
     let live = state.effects.player.get("star_cloud").expect("it is there");
     assert!(live.layers(false).iter().any(|l| matches!(l, Layer::Smoke(s) if s.cloud == 2.0)), "the slider changed what plays");
     assert!(state.gui_state.world_dev.effects_row.open.as_ref().is_some_and(|o| o.changed), "and it can be saved");
+    // The dice deals another cloud over the hand-set one, and keeps that for the step back.
+    let by_hand = state.gui_state.world_dev.effects_row.open.as_ref().expect("open").now.clone();
+    deal(state, 123_456);
+    frame(state, 0.05);
+    let o = state.gui_state.world_dev.effects_row.open.as_ref().expect("open");
+    let m = o.mine.as_ref().expect("on themselves");
+    assert_eq!((o.note.as_str(), m.before.as_ref()), ("", Some(&by_hand)));
+    assert!(m.dealt.as_ref().is_some_and(|(n, was)| *n == 123_456 && *was == o.now && *was != by_hand), "{:?}", m.dealt);
+    let Shown::File(dealt) = &o.now else { panic!("an effect of its own file") };
+    assert_eq!(state.effects.player.get("star_cloud"), Some(dealt), "it plays");
     wear(state, "inside_cloud");
     for _ in 0..60 {
         frame(state, 0.05);

@@ -30,7 +30,7 @@ edit here re-checks all of the code: keep it small, stable and free of anything 
 - **Size:** 34,406 lines in 101 files, 1,959 of them in 9 test files.
 - **Gates inside its files** (`#[cfg]` attributes in non-test code, by the feature they name): `native` 84, `test-support` 19, `wasm` 5.
 - **May use** (the plan): nothing; it is the bottom of the stack. **Uses today** (references in non-test code): nothing.
-- **May be used by** (the plan): protocol, ship, terrain, systems, music, animation, art, first, relay, net, renderer, gui, engine, base, app, big-part. **Used today by:** gui 2,050, engine 1,228, systems 651, renderer 210, ship 163, net 125, relay 103, animation 42, terrain 21, base 19, first 7, art 1.
+- **May be used by** (the plan): protocol, ship, terrain, systems, music, animation, art, first, relay, net, renderer, gui, engine, base, app, big-part. **Used today by:** gui 2,050, engine 1,229, systems 651, renderer 210, ship 163, net 125, relay 103, animation 42, terrain 21, base 19, first 7, art 1.
 - **Wrong-way references:** 0 in code; 0 in test code. `node scripts/check-crate-layers.js` fails on any that appears.
 - **Its lib tests:** 408 tests, and this runs exactly them, checked against every test's name:
 
@@ -56,7 +56,7 @@ just test-lib --crate humanity-core
 | `frame_costs::stage` | 82 | engine 45, renderer 17, systems 16, gui 4 |
 | `debug::push_debug` | 79 | gui 44, net 25, engine 10 |
 | `ecs::components::Transform` | 64 | engine 47, systems 14, gui 1, relay 1, ship 1 |
-| `ecs::components::Controllable` | 62 | systems 32, engine 29, gui 1 |
+| `embedded_data::load_text_or_embedded` | 63 | systems 21, gui 20, engine 10, ship 9, renderer 2, relay 1 |
 
 And 474 more items, 2,231 references (`node scripts/crate-cards.js --interface humanity-core` lists them all).
 <!-- end generated -->

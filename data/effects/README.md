@@ -6,7 +6,7 @@ with a mistake in it is not used; the game's log says what is wrong and the effe
 file is a new effect, and it gets a stand on the effects row by itself (turn Developer mode on and walk
 along the first street outside your home).
 
-What starts each effect is in `../effects_when.ron`.
+What starts each effect is in `../effects_when.ron`. What "Surprise me" deals to a cloud of stars is in `../cloud_dice.ron`.
 
 ## The file
 

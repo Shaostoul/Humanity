@@ -76,6 +76,10 @@ pub struct Mine {
     pub back_m: f32,
     /// The camera can stand back: not from the middle of a cloud that is all round you.
     pub outside: bool,
+    /// The last cloud that the dice dealt: its number, and how it looked then.
+    pub dealt: Option<(u32, Shown)>,
+    /// The cloud before the dice was pressed.
+    pub before: Option<Shown>,
 }
 
 /// What the panel or the Dev page asks of the engine.
@@ -89,6 +93,8 @@ pub enum RowAsk {
     OnMyself,
     /// Be another cloud.
     Wear(String),
+    /// A new cloud at random.
+    Deal,
     /// Show another effect in the open panel: a row of particles this one sends out, or this one again.
     Look(String),
     GoThere,
@@ -454,6 +460,21 @@ pub fn draw_panel(ctx: &egui::Context, theme: &Theme, state: &mut GuiState) {
                     let chosen = m.looks.iter().position(|l| *l == o.effect).unwrap_or(usize::MAX);
                     let picked = with_hint(ui, "effects_row.wear_hint", |ui| ui.horizontal_wrapped(|ui| widgets::cover_tile::choice_pills(ui, theme, &names, chosen, &[])).inner);
                     ask = picked.map(|i| RowAsk::Wear(m.looks[i].clone()));
+                    ui.horizontal_wrapped(|ui| {
+                        if Button::primary(t("effects_row.surprise")).hint("effects_row.surprise_hint").show(ui, theme) {
+                            ask = Some(RowAsk::Deal);
+                        }
+                        ui.add_enabled_ui(m.before.is_some(), |ui| {
+                            if Button::secondary(t("effects_row.cloud_before")).hint("effects_row.cloud_before_hint").show(ui, theme) {
+                                // The two change places, so the same button goes forward again.
+                                m.before = m.before.take().map(|b| std::mem::replace(&mut o.now, b));
+                            }
+                        });
+                    });
+                    // Its number, as long as no slider was moved since.
+                    if let Some((number, _)) = m.dealt.as_ref().filter(|(_, was)| *was == o.now) {
+                        ui.label(small(tf("effects_row.cloud_number", &[("n", number)])));
+                    }
                     if m.outside {
                         held(ui, theme, "effects_row.back", "effects_row.back_hint", &mut m.back_m, 0.0, 8.0);
                     }

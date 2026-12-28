@@ -161,6 +161,7 @@ pub mod room_openings;
 pub mod surface_art;
 pub mod surface_marks;
 pub mod lit_air;
+pub mod cloud_dice;
 pub mod smoke;
 /// A smoke with the shape of a body, or of a ball round a star.
 pub mod smoke_form;

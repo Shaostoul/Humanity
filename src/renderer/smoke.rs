@@ -424,7 +424,7 @@ pub struct Trail {
 }
 
 /// A number from 0 to 1 by two whole ones.
-fn die(n: u32, k: u32) -> f32 {
+pub(super) fn die(n: u32, k: u32) -> f32 {
     let mut h = n.wrapping_mul(0x9E37_79B1) ^ k.wrapping_mul(0x85EB_CA77);
     h = (h ^ (h >> 15)).wrapping_mul(0x2C1B_3C6D);
     h = (h ^ (h >> 12)).wrapping_mul(0x297A_2D39);

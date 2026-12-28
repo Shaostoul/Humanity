@@ -1093,6 +1093,6 @@ Single hairs (Off, Some, Full; Full as it ships).
   (2026-12-27: `aurora` has `from_space` too, how bright the ring is at least for somebody far out in space.)
 - **A cloud of stars, with sliders** (2026-12-28, docs/design/visual-effects.md, "A smoke with a shape"): F5 leaves your body as a dark cloud full of
   stars and opens a panel that changes how it looks while you fly. A user page about leaving your body may name the key (`cloud_sliders`), and one
-  about modding effects the lines `cloud`, `billows`, `glow` and `moves` (`data/effects/README.md` has them all).
+  about modding effects the lines `cloud`, `billows`, `glow` and `moves` (`data/effects/README.md` has them all), and `data/cloud_dice.ron`, from which "Surprise me" deals.
 - **Snow caps** (2026-12-27, docs/design/snow.md): the same page's table of files gets `data/weather/lasting_snow.ron`, where snow lies for weeks
   on mountains and winter plains. A user page about the Earth may say that it is worked out from thirty years of measured air and rain.

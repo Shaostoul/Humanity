@@ -680,6 +680,10 @@ fn asks(state: &mut EngineState) {
             RowAsk::OnMe(id) => crate::engine::effects::try_on(state, &id),
             RowAsk::OnMyself => crate::engine::cloud_panel::open(state),
             RowAsk::Wear(id) => crate::engine::cloud_panel::wear(state, &id),
+            RowAsk::Deal => {
+                let number = std::time::UNIX_EPOCH.elapsed().map_or(0, |t| t.subsec_nanos() / 100);
+                crate::engine::cloud_panel::deal(state, number);
+            }
         }
         if let (Some(said), Some(o)) = (said, &mut state.gui_state.world_dev.effects_row.open) {
             o.note = said;

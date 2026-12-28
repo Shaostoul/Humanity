@@ -95,10 +95,20 @@ fn the_panel_on_yourself_chooses_a_cloud() {
     let mut state = open_stand(Shown::File(e.clone()), false);
     let looks = ["own_shape", "star_cloud", "inside_cloud"].map(str::to_string);
     let o = state.world_dev.effects_row.open.as_mut().unwrap();
-    (o.effect, o.mine) = ("star_cloud".into(), Some(Mine { looks: looks.to_vec(), back_m: 2.0, outside: true }));
+    (o.effect, o.mine) = ("star_cloud".into(), Some(Mine { looks: looks.to_vec(), back_m: 2.0, outside: true, dealt: None, before: None }));
     press(&ctx, &theme, &mut state, &effect_name("inside_cloud"));
     assert_eq!(state.world_dev.effects_row.asks, [RowAsk::Wear("inside_cloud".into())]);
-    assert_eq!(state.world_dev.effects_row.open.as_ref().unwrap().now, Shown::File(e), "looking changes nothing");
+    assert_eq!(state.world_dev.effects_row.open.as_ref().unwrap().now, Shown::File(e.clone()), "looking changes nothing");
+    press(&ctx, &theme, &mut state, t("effects_row.surprise"));
+    assert_eq!(state.world_dev.effects_row.asks.last(), Some(&RowAsk::Deal));
+    // One step back, and forward again.
+    let mut other = e.clone();
+    other.lasts_s = 5.0;
+    state.world_dev.effects_row.open.as_mut().unwrap().mine.as_mut().unwrap().before = Some(Shown::File(other.clone()));
+    press(&ctx, &theme, &mut state, t("effects_row.cloud_before"));
+    assert_eq!(state.world_dev.effects_row.open.as_ref().unwrap().now, Shown::File(other));
+    press(&ctx, &theme, &mut state, t("effects_row.cloud_before"));
+    assert_eq!(state.world_dev.effects_row.open.as_ref().unwrap().now, Shown::File(e));
     let out = ctx.run_pass(egui::RawInput::default(), |ctx| draw_panel(ctx, &theme, &mut state));
     let shows = |words: &str| crate::gui::screen_surface::find_text_in_shapes(&out.shapes, words).is_some();
     for key in ["effects_row.cloud", "effects_row.billows", "effects_row.star_size", "effects_row.cloud_glow", "effects_row.back"] {

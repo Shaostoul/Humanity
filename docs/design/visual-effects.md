@@ -210,6 +210,15 @@ star for who has not made a character yet (`data/effects/star_cloud.ron`). The c
 - **Sliders on yourself.** The key of `cloud_sliders` (F5 as shipped) and "Be this cloud, with sliders" on the Dev page open the effects row's panel
   on your own ghost (`src/engine/cloud_panel.rs`): which cloud you are, how far back you see yourself from, then how much cloud, its billows, its stars,
   its glow, its pace and its two colors, and everything else under "More", beside what it costs a frame. You fly on with it open. Save writes the effect's file.
+- **"Surprise me".** One press deals another cloud on the spot, and "The one before" steps back. The operator, 2026-12-28: "Let the particle
+  effect for their cloud be their first selection. With a randomizer. When they press play." `data/cloud_dice.ron` says from where to where each
+  plain slider may fall, and ten lines of colors that belong together; one number of up to six figures says where they fall
+  (`src/renderer/cloud_dice.rs`), so the same number is the same cloud on every computer. The panel shows the number. What was set by hand stays
+  until the button is pressed.
+- **Later: everybody's own cloud**, chosen when they press Play and seen by the others. What has to be sent of it is the name of its shape and its
+  number, or, moved by hand, its ten plain numbers instead; each computer draws no more smoke and stars of somebody else's than `others` in the same
+  file allows. What a crowd costs is seen with the showcase `{"effect":"star_cloud*30"}`; in the game itself the nearest four clouds are
+  drawn (`MOST_SMOKES`), so a crowd needs a cheaper cloud for who is farther off.
 - While the game runs for its developer (`HUMANITY_DEV_MCP`), `smoke.wgsl` is taken anew each time it is saved.
 - Pictures without the game: `just snapshot shaped_smoke`.
 

@@ -7,7 +7,10 @@
 //! closes, until the game ends; `data/effects_when.ron` says what a ghost is by itself. Save writes the effect's own file.
 
 use crate::engine::state::EngineState;
-use crate::gui::effects_row::{effect_name, Mine, OpenStand};
+use crate::gui::effects_row::{effect_name, Mine, OpenStand, Shown};
+use crate::renderer::cloud_dice::{self, Dice};
+use crate::renderer::effect_player::{Effect, Layer, Place};
+use crate::renderer::smoke::SmokeLook;
 use crate::renderer::smoke_form::Shape;
 
 /// How far back the camera stands when it opens, metres.
@@ -61,8 +64,60 @@ fn show(state: &mut EngineState, looks: Vec<String>, look: &str, back_m: f32) {
         at_once: 0,
         pictures: Vec::new(),
         note: String::new(),
-        mine: Some(Mine { looks, back_m, outside }),
+        mine: Some(Mine { looks, back_m, outside, dealt: None, before: None }),
     });
+}
+
+/// The dice as its file has it now.
+fn dice(state: &EngineState) -> Result<Dice, String> {
+    humanity_core::embedded_data::load_text_or_embedded(&state.data_dir, cloud_dice::FILE, Dice::parse)
+}
+
+/// Every smoke with a shape in what plays.
+fn clouds(effect: &mut Effect, still: bool) -> impl Iterator<Item = &mut SmokeLook> {
+    effect.layers_mut(still).iter_mut().filter_map(|l| if let Layer::Smoke(s) = l { Some(s) } else { None }).filter(|s| s.shape != Shape::Trail)
+}
+
+/// A new cloud on the spot, out of `number` or the next one that has other colors.
+pub(crate) fn deal(state: &mut EngineState, number: u32) {
+    let (dice, still) = (dice(state), state.gui_state.prefs.settings.soft_light());
+    let Some(o) = &mut state.gui_state.world_dev.effects_row.open else { return };
+    let Some(m) = &mut o.mine else { return };
+    let dice = match dice {
+        Ok(d) => d,
+        Err(e) => {
+            o.note = format!("data/{}: {e}", cloud_dice::FILE);
+            return;
+        }
+    };
+    let number = dice.another(number, m.dealt.as_ref().map(|d| d.0));
+    let mut next = o.now.clone();
+    if let Shown::File(e) = &mut next {
+        clouds(e, still).for_each(|look| dice.deal(number, look));
+    }
+    m.before = Some(std::mem::replace(&mut o.now, next.clone()));
+    m.dealt = Some((number, next));
+}
+
+/// WHAT A CROWD OF CLOUDS COSTS, for the showcase ({"effect":"star_cloud*30"}): so many strangers' clouds, six in a row and two metres apart,
+/// with no more smoke and stars than `data/cloud_dice.ron` allows them. {"effect":""} ends them and puts the cloud back.
+pub(crate) fn crowd(state: &mut EngineState, name: &str, many: usize, first: glam::Vec3, ahead: glam::Vec3) -> String {
+    let dice = match dice(state) {
+        Ok(d) => d,
+        Err(e) => return e,
+    };
+    let player = &mut state.effects.player;
+    let Some(mut effect) = player.get(name).cloned() else { return format!("no effect {name}") };
+    for still in [false, true] {
+        clouds(&mut effect, still).for_each(|look| dice.for_others(look));
+    }
+    player.set(name, effect);
+    // Each is two smokes: itself, and its wisps.
+    player.most_smokes = Some(many * 2);
+    let side = glam::Vec3::Y.cross(ahead);
+    let at = |k: usize| first + side * (2.0 * (k % 6) as f32 - 5.0) + ahead * (2.0 * (k / 6) as f32) + glam::Vec3::Y * 0.02;
+    let there = (0..many).filter(|k| player.play(name, Place::home(at(*k))).is_some()).count();
+    format!("{there} of {name}")
 }
 
 /// Once a frame, after the effects row's own.
@@ -73,12 +128,12 @@ pub(crate) fn frame(state: &mut EngineState, dt: f32) {
     if !there {
         panel.open.take_if(|o| o.mine.is_some());
     }
-    let mine = panel.open.as_ref().and_then(|o| o.mine.clone());
+    let mine = panel.open.as_ref().and_then(|o| o.mine.as_ref());
     // The camera goes back, and comes back into its eyes when the panel closes.
-    let to = mine.as_ref().filter(|m| m.outside).map_or(0.0, |m| m.back_m);
+    let (open, to) = (mine.is_some(), mine.filter(|m| m.outside).map_or(0.0, |m| m.back_m));
     let ghost = &mut state.ghost;
     ghost.back_m = if (to - ghost.back_m).abs() < 0.01 { to } else { ghost.back_m + (to - ghost.back_m) * (dt / 0.2).min(1.0) };
-    if mine.is_none() {
+    if !open {
         if std::mem::take(&mut ghost.by_panel) {
             ghost.try_marks("off");
             ghost.try_goes(None);

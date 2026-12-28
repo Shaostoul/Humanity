@@ -551,12 +551,19 @@ pub(crate) fn try_on(state: &mut EngineState, effect: &str) {
 pub(crate) fn dev_verb(state: &mut EngineState, name: &str) -> String {
     if name.is_empty() {
         state.effects.player.clear(&mut state.particle_system);
+        if state.effects.player.most_smokes.take().is_some() {
+            let all = state.effects.player.shaped();
+            all.iter().for_each(|cloud| state.effects.player.put_back(cloud));
+        }
         return "all ended".into();
     }
     let feet = crate::engine::creature_ground::player_feet(state);
     let look = state.home_frame().turn_at(feet.z).inverse() * state.camera.forward();
     let ahead = Vec3::new(look.x, 0.0, look.z).normalize_or(Vec3::Z);
     let at = feet + ahead * 3.0;
+    if let Some((cloud, many)) = name.split_once('*') {
+        return crate::engine::cloud_panel::crowd(state, cloud.trim(), many.trim().parse().unwrap_or(1).min(60), at, ahead);
+    }
     let known: Vec<String> = state.effects.player.names().map(str::to_string).collect();
     match state.effects.player.play(name, Place::home(at)) {
         Some(id) => format!("{name} is playing ({id}) at {at:?}"),

@@ -342,6 +342,7 @@ impl Layer {
                 ("lasts_s", n(&s.lasts_s)),
                 ("wisps", n(&s.wisps)),
                 ("stars", s.stars.to_string()),
+                ("star_color", three(&s.star_color)),
                 ("star_light", n(&s.star_light)),
                 ("star_m", format!("{:?}", (s.star_m * 1.0e5).round() / 1.0e5)),
                 ("cloud", n(&s.cloud)),
@@ -782,6 +783,8 @@ pub struct EffectPlayer {
     /// The suns the players are on the floor map (`player_suns.rs`). They are painted with the effects, and no part of the
     /// count of flashes: nothing about one is quicker than a turn in half a minute.
     pub suns: Suns,
+    /// Another most of smokes in one picture than [`MOST_SMOKES`]: to see what a crowd costs (engine/cloud_panel.rs).
+    pub most_smokes: Option<usize>,
     last: PlayId,
     version: u64,
     /// Names asked for that there is no file of, each told once.
@@ -1542,9 +1545,10 @@ impl EffectPlayer {
                 }
             }
         }
-        if out.smokes.len() > MOST_SMOKES {
+        let most = self.most_smokes.unwrap_or(MOST_SMOKES);
+        if out.smokes.len() > most {
             out.smokes.sort_by(|a, b| a.away.total_cmp(&b.away));
-            out.smokes.truncate(MOST_SMOKES);
+            out.smokes.truncate(most);
         }
         out
     }
