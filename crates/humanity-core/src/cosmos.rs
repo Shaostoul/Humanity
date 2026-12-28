@@ -300,7 +300,7 @@ fn parse_rotation(v: &serde_json::Value) -> Option<RotationElements> {
 }
 
 /// "#rrggbb" to sRGB bytes; None for anything else.
-fn parse_hex_rgb(s: &str) -> Option<[u8; 3]> {
+pub fn parse_hex_rgb(s: &str) -> Option<[u8; 3]> {
     let h = s.strip_prefix('#')?;
     // Six hex digits, read whole: cutting other text two bytes at a time could fall inside a
     // character and panic (BUG-340).

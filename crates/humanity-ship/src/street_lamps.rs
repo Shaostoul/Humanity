@@ -233,6 +233,47 @@ impl StreetLamps {
     }
 }
 
+/// Something can hang from lamp to lamp over a town centre's avenue: the feet of two posts, one on each side, each the next one on from the other.
+#[derive(Debug, Clone, Copy, PartialEq)]
+pub struct Across {
+    pub feet: [DVec3; 2],
+    /// Its own number on this ring, the same for everybody: which avenue, and how many decimetres along the ring.
+    pub number: [i64; 2],
+}
+
+impl StreetLamps {
+    /// Every way from a lamp of a town centre's avenue to the next one across it that comes within `reach_m` of `eye` (the plan's metres), on
+    /// the `floor` of the ring laid out as `grid`.
+    pub fn across(&self, grid: &RingGrid, floor: &Floor, eye: DVec3, reach_m: f64) -> Vec<Across> {
+        let rows = self.lattices(grid).split_off(self.streets.len());
+        let Some(first) = rows.first() else { return Vec::new() };
+        let radius = grid.radius_m;
+        let x0 = floor.origin_x + floor.ends_x[0];
+        let s = det_math::atan2(eye.z, -eye.y) * radius;
+        let a = eye.x - x0;
+        let steps = |at: (f64, f64), from: f64, to: f64| ((from - at.0) / at.1).floor() as i64..=((to - at.0) / at.1).ceil() as i64;
+        let mut out = Vec::new();
+        for k in steps(first.round, first.ways.evened(s - reach_m), first.ways.evened(s + reach_m)).filter(|k| first.ways.is_town(*k)) {
+            let mut posts: Vec<(f64, usize, DVec3)> = Vec::new();
+            for (n, l) in rows.iter().enumerate() {
+                let more = reach_m + l.along.1;
+                let along = steps(l.along, a - more, a + more).map(|m| l.along.0 + m as f64 * l.along.1).filter(|x| (0.0..=grid.length_m).contains(x));
+                posts.extend(along.map(|x| (x, n, floor.standing(x0 + x, l.round_at(k) / radius).0)));
+            }
+            posts.sort_by(|a, b| a.0.total_cmp(&b.0));
+            for two in posts.windows(2).filter(|t| t[0].1 != t[1].1) {
+                let feet = [two[0].2, two[1].2];
+                let way = feet[1] - feet[0];
+                let nearest = feet[0] + way * ((eye - feet[0]).dot(way) / way.length_squared()).clamp(0.0, 1.0);
+                if nearest.distance(eye) <= reach_m {
+                    out.push(Across { feet, number: [k, (10.0 * two[0].0).round() as i64] });
+                }
+            }
+        }
+        out
+    }
+}
+
 /// How far the light under the shade reaches out from its middle, in shares of the shade's width.
 const LIGHT_WIDE: f32 = 0.4;
 

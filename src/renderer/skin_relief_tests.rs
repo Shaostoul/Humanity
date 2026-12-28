@@ -113,8 +113,8 @@ fn creases(p: [f64; 2], g: Grain) -> f64 {
 
 pub(crate) fn shipped() -> Relief {
     let f = Finishes::parse(&std::fs::read_to_string(humanity_core::storage::data_dir().join(FILE)).expect("the file is there")).expect("it reads");
-    match f.finishes["skin"] {
-        Finish::Skin { relief, .. } => relief,
+    match &f.finishes["skin"] {
+        Finish::Skin { relief, .. } => relief.clone(),
         _ => panic!("skin is a skin"),
     }
 }
@@ -200,8 +200,8 @@ fn skin_far_off_is_as_rough_as_its_relief() {
 /// How many pores the shipped file puts at a place on the skins' picture, and how much of it is lip.
 #[cfg(feature = "native")]
 pub(crate) fn here(r: &Relief, uv: [f32; 2]) -> (f32, f32) {
-    let on = |p: Place, from: f64, to: f64| 1.0 - smooth(from, to, f64::from((uv[0] - p.down) / p.reach.0).hypot(f64::from(((uv[1] - r.middle).abs() - p.aside) / p.reach.1))) as f32;
-    let lips = on(r.lips, 0.75, 1.05);
-    let many = [r.nose, r.cheeks, r.forehead].into_iter().map(|p| p.pores * on(p, 0.45, 1.25)).fold(r.elsewhere, f32::max);
+    let on = |p: &Place, from: f64, to: f64| 1.0 - smooth(from, to, f64::from((uv[0] - p.down) / p.reach.0).hypot(f64::from(((uv[1] - r.middle).abs() - p.aside) / p.reach.1))) as f32;
+    let lips = on(&r.places[0], 0.75, 1.05);
+    let many = r.places[1..].iter().map(|p| p.pores * on(p, 0.45, 1.25)).fold(r.elsewhere, f32::max);
     ((1.0 - lips) * many, lips)
 }

@@ -508,6 +508,7 @@ async function loadChat(opts = {}) {
   run("shared/message-links.js"); // what in a message is a link (2026-12-22), before app.js the same way
   run("shared/names.js"); // the name rules (2026-12-22), the same way
   for (const rel of MEMBER_SCRIPTS) run(rel); // who is on the server (2026-12-24), before app.js the same way
+  run("shared/keys-once.js");
   run("chat/app.js");
   run("chat/chat-my-name.js"); // who I am here, and what a command does
   vm.runInContext(fs.readFileSync(path.join(__dirname, "key-pins-shim.js"), "utf8"), ctx, { filename: "key-pins-shim.js" }); // stand-in keys pinned as checked cards (key cards, 2026-10-22)
@@ -719,7 +720,7 @@ test("the preset is read from the real data file, and every word on screen comes
   assert.ok(other.el("dm-list").innerHTML.includes("Altered status line."), "the always-visible line is the file's");
 
   // No sentence or line of the file is typed into the code.
-  const code = ["shared/protected.js", "chat/chat-protected.js", "chat/chat-privacy.js", "chat/chat-dms.js", "chat/chat-ui.js", "chat/app.js"]
+  const code = ["shared/protected.js", "chat/chat-protected.js", "chat/chat-privacy.js", "chat/chat-dms.js", "chat/chat-ui.js", "shared/keys-once.js", "chat/app.js"]
     .map((rel) => fs.readFileSync(path.join(WEB, rel), "utf8")).join("\n");
   for (const s of P.protectedPresetStrings(PRESET)) {
     assert.ok(!code.includes(s), `the preset's words are not copied into the code: ${JSON.stringify(s.slice(0, 40))}`);

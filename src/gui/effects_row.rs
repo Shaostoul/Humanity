@@ -14,6 +14,8 @@ use super::widgets::{self, with_hint, Button, Hint};
 use super::GuiState;
 use crate::renderer::effect_player::{Effect, Layer, Still};
 use crate::renderer::particles::EmitterDef;
+use crate::renderer::smoke::SmokeLook;
+use crate::renderer::smoke_form::Shape;
 
 /// What a stand shows, as the numbers that can be changed: particles by themselves (a row of
 /// `data/particles.ron`), or an effect file, which is particles, lights and sounds together.
@@ -62,6 +64,22 @@ pub struct OpenStand {
     pub pictures: Vec<String>,
     /// What Save or Put back did.
     pub note: String,
+    /// It is open on the player's own ghost (engine/cloud_panel.rs), not on a stand.
+    pub mine: Option<Mine>,
+}
+
+/// The panel on yourself: what you can be, and how far back the camera stands so that you see all of you.
+#[derive(Clone, Debug, PartialEq)]
+pub struct Mine {
+    /// The effects to choose from (a smoke with a shape each).
+    pub looks: Vec<String>,
+    pub back_m: f32,
+    /// The camera can stand back: not from the middle of a cloud that is all round you.
+    pub outside: bool,
+    /// The last cloud that the dice dealt: its number, and how it looked then.
+    pub dealt: Option<(u32, Shown)>,
+    /// The cloud before the dice was pressed.
+    pub before: Option<Shown>,
 }
 
 /// What the panel or the Dev page asks of the engine.
@@ -71,9 +89,17 @@ pub enum RowAsk {
     PutBack(String),
     /// Play it in its full size on the player.
     OnMe(String),
+    /// Be a ghost, with this panel open on yourself.
+    OnMyself,
+    /// Be another cloud.
+    Wear(String),
+    /// A new cloud at random.
+    Deal,
     /// Show another effect in the open panel: a row of particles this one sends out, or this one again.
     Look(String),
     GoThere,
+    /// Go to the glass room of water at its end (flood_hall.rs).
+    GoToHall,
     /// Show the next part of a row too long for the street, and go there.
     NextPart,
 }
@@ -93,6 +119,19 @@ pub struct EffectsRowState {
     /// Which part of the row stands there, in words; empty when all of it does.
     pub part: String,
     pub total_gpu_ms: Option<f32>,
+    /// The flood hall at its end.
+    pub hall: super::flood_hall::FloodPanel,
+}
+
+impl EffectsRowState {
+    /// Whether a stand's panel or the hall's is open.
+    pub fn is_open(&self) -> bool {
+        self.open.is_some() || self.hall.open
+    }
+    /// Close the one that is; false when none was.
+    pub fn close(&mut self) -> bool {
+        self.open.take().is_some() | std::mem::take(&mut self.hall.open)
+    }
 }
 
 /// A number slider's top: four times what the file has, and never less than `least`, so every
@@ -110,6 +149,66 @@ fn stretch(lo: &mut f32, hi: &mut f32, to: f32) {
 /// A slider from nothing, or from `lo`, with a box to type a number in.
 fn number(ui: &mut egui::Ui, theme: &Theme, label: &'static str, hint: &'static str, v: &mut f32, lo: f32, hi: f32) -> bool {
     with_hint(ui, hint, |ui| widgets::labeled_slider_entry(ui, theme, t(label), v, lo..=hi, hi * 10.0, (hi - lo) / 400.0))
+}
+
+/// A slider whose box takes no more than the slider does.
+fn held(ui: &mut egui::Ui, theme: &Theme, label: &'static str, hint: &'static str, v: &mut f32, lo: f32, hi: f32) -> bool {
+    let changed = with_hint(ui, hint, |ui| widgets::labeled_slider_entry(ui, theme, t(label), v, lo..=hi, hi, (hi - lo) / 400.0));
+    *v = v.clamp(lo, hi);
+    changed
+}
+
+/// A whole smoke's sliders: the plain ones first, everything else under "More" (the operator, 2026-12-28: "like more cloud, less stars, etc.").
+fn cloud(ui: &mut egui::Ui, theme: &Theme, s: &mut SmokeLook, f: &SmokeLook) {
+    let shaped = s.shape != Shape::Trail;
+    held(ui, theme, "effects_row.cloud", "effects_row.cloud_hint", &mut s.cloud, 0.3, 2.5);
+    if shaped {
+        held(ui, theme, "effects_row.billows", "effects_row.billows_hint", &mut s.billows, 0.4, 3.0);
+    }
+    let mut stars = s.stars as f32;
+    if held(ui, theme, "effects_row.stars", "effects_row.stars_hint", &mut stars, 0.0, 20_000.0) {
+        s.stars = stars.round() as u32;
+    }
+    // (In millimetres: a star is a few of them.)
+    let mut star_mm = s.star_m * 1000.0;
+    if held(ui, theme, "effects_row.star_size", "effects_row.star_size_hint", &mut star_mm, 0.5, 20.0) {
+        s.star_m = star_mm / 1000.0;
+    }
+    held(ui, theme, "effects_row.star_light", "effects_row.star_light_hint", &mut s.star_light, 0.0, 40.0);
+    held(ui, theme, "effects_row.cloud_glow", "effects_row.cloud_glow_hint", &mut s.glow, 0.0, 5.0);
+    held(ui, theme, "effects_row.cloud_moves", "effects_row.cloud_moves_hint", &mut s.moves, 0.05, 3.0);
+    color_row(ui, theme, "effects_row.smoke_color", "effects_row.smoke_color_hint", &mut s.color);
+    color_row(ui, theme, "effects_row.edge_color", "effects_row.edge_color_hint", &mut s.edge_color);
+    if !widgets::cards::fold(ui, theme, "cloud_more", t("effects_row.cloud_more"), "effects_row.cloud_more_hint") {
+        return;
+    }
+    held(ui, theme, "effects_row.thick", "effects_row.thick_hint", &mut s.thick, 0.1, 40.0);
+    if shaped {
+        held(ui, theme, "effects_row.bulges", "effects_row.bulges_hint", &mut s.bulges_m, 0.01, 0.6);
+    }
+    held(ui, theme, "effects_row.puff_wide", "effects_row.puff_wide_hint", &mut s.wide_m, 0.02, top(f.wide_m, 1.0).min(5.0));
+    held(ui, theme, "effects_row.puff_widens", "effects_row.puff_widens_hint", &mut s.widens_m, 0.0, top(f.widens_m, 1.0).min(10.0));
+    held(ui, theme, "effects_row.life", "effects_row.smoke_life_hint", &mut s.lasts_s, 0.2, top(f.lasts_s, 6.0).min(20.0));
+    held(ui, theme, "effects_row.wisps", "effects_row.wisps_hint", &mut s.wisps, 0.0, 4.0);
+    held(ui, theme, "effects_row.streams", "effects_row.streams_hint", &mut s.streams, 0.0, top(f.streams, 8.0).min(30.0));
+    held(ui, theme, "effects_row.curls", "effects_row.curls_hint", &mut s.curls, 0.0, 2.0);
+    held(ui, theme, "effects_row.turns", "effects_row.turns_hint", &mut s.turns, 0.0, 3.0);
+    held(ui, theme, "effects_row.edge_light", "effects_row.edge_light_hint", &mut s.edge_light, 0.0, top(f.edge_light, 1.0).min(20.0));
+    held(ui, theme, "effects_row.behind_light", "effects_row.behind_light_hint", &mut s.behind_light, 0.0, 1.0);
+    if !shaped {
+        return;
+    }
+    held(ui, theme, "effects_row.flows", "effects_row.flows_hint", &mut s.flows, 0.0, 3.0);
+    held(ui, theme, "effects_row.inner_light", "effects_row.inner_light_hint", &mut s.inner_light, 0.0, 20.0);
+    held(ui, theme, "effects_row.room_light", "effects_row.room_light_hint", &mut s.room_light, 0.0, 2.0);
+    if s.shape != Shape::Body {
+        held(ui, theme, "effects_row.heart", "effects_row.heart_hint", &mut s.heart, 0.0, 100.0);
+    }
+    let was = s.steady.iter().map(|b| b.size).fold(0.0, f32::max);
+    let mut size = was;
+    if was > 0.0 && held(ui, theme, "effects_row.steady_size", "effects_row.steady_size_hint", &mut size, 0.1, 5.0) {
+        s.steady.iter_mut().for_each(|b| b.size *= size / was);
+    }
 }
 
 /// A colour, which a press opens the picker for.
@@ -134,8 +233,12 @@ fn layers(ui: &mut egui::Ui, theme: &Theme, now: &mut [Layer], file: &[Layer], a
             Layer::Beam(b) => t(if b.jagged > 0.0 { "effects_row.layer_bolt" } else { "effects_row.layer_beam" }).to_string(),
             Layer::Trail(_) => t("effects_row.layer_trail").to_string(),
             Layer::Bend(b) => humanity_core::i18n::t_dyn(&format!("effects_row.bend.{:?}", b.kind).to_lowercase()).to_string(),
+            Layer::Smoke(_) => t("effects_row.layer_smoke").to_string(),
+            Layer::Flames(_) => t("effects_row.layer_flames").to_string(),
+            Layer::Wave(_) => t("effects_row.layer_wave").to_string(),
             Layer::Look { .. } => t("effects_row.layer_look").to_string(),
             Layer::Sound { .. } => t("effects_row.layer_sound").to_string(),
+            Layer::Water { .. } => t("effects_row.layer_water").to_string(),
         };
         ui.add_space(theme.spacing_sm);
         ui.label(RichText::new(name).size(theme.font_size_body).strong().color(theme.text_primary()));
@@ -193,8 +296,34 @@ fn layers(ui: &mut egui::Ui, theme: &Theme, now: &mut [Layer], file: &[Layer], a
                 number(ui, theme, "effects_row.across", "effects_row.across_hint", &mut b.size_m, 0.05, top(f.size_m, 1.0));
                 number(ui, theme, "effects_row.push", "effects_row.push_hint", &mut b.push, 0.0, 0.5);
             }
+            (Layer::Smoke(s), Layer::Smoke(f)) => {
+                cloud(ui, theme, s, f);
+            }
+            (Layer::Flames(now), Layer::Flames(file)) => {
+                let f = *file.look();
+                let l = now.look_mut();
+                number(ui, theme, "effects_row.fire_tall", "effects_row.fire_tall_hint", &mut l.tall_m, 0.02, top(f.tall_m, 2.0));
+                number(ui, theme, "effects_row.fire_wide", "effects_row.fire_wide_hint", &mut l.wide_m, 0.05_f32.min(f.wide_m), top(f.wide_m, 1.0));
+                // No quicker than its width allows (effect_flames.rs MOST_RISES).
+                number(ui, theme, "effects_row.fire_pace", "effects_row.fire_pace_hint", &mut l.pace, 0.0, l.wide_m * crate::renderer::effect_flames::MOST_RISES * 0.99);
+                l.pace = l.pace.min(l.wide_m * crate::renderer::effect_flames::MOST_RISES * 0.99);
+                number(ui, theme, "effects_row.fire_curl", "effects_row.fire_curl_hint", &mut l.curl, 0.0, 3.0);
+                number(ui, theme, "effects_row.power", "effects_row.glow_hint", &mut l.light, 0.0, top(f.light, 2.0));
+                number(ui, theme, "effects_row.fire_smoke", "effects_row.fire_smoke_hint", &mut l.smoke, 0.0, top(f.smoke, 2.0).min(10.0));
+                number(ui, theme, "effects_row.fire_coals", "effects_row.fire_coals_hint", &mut l.coals, 0.0, top(f.coals, 2.0));
+                color_row(ui, theme, "effects_row.fire_hot", "effects_row.fire_hot_hint", &mut now.hot);
+                color_row(ui, theme, "effects_row.fire_cool", "effects_row.fire_cool_hint", &mut now.cool);
+            }
+            (Layer::Wave(w), Layer::Wave(f)) => {
+                number(ui, theme, "effects_row.reach", "effects_row.wave_reach_hint", &mut w.reach_m, 0.5, top(f.reach_m, 10.0));
+                number(ui, theme, "effects_row.push", "effects_row.wave_push_hint", &mut w.strong, 0.0, top(f.strong, 2.0));
+                number(ui, theme, "effects_row.power", "effects_row.glow_hint", &mut w.light, 0.0, top(f.light, 4.0));
+            }
             (Layer::Look { .. }, _) => {
                 ui.label(RichText::new(t("effects_row.layer_look_desc")).size(theme.font_size_small).color(theme.text_muted()));
+            }
+            (Layer::Water { .. }, _) => {
+                ui.label(RichText::new(t("effects_row.layer_water_desc")).size(theme.font_size_small).color(theme.text_muted()));
             }
             _ => {
                 ui.label(RichText::new(t("effects_row.layer_sound_desc")).size(theme.font_size_small).color(theme.text_muted()));
@@ -322,8 +451,34 @@ pub fn draw_panel(ctx: &egui::Context, theme: &Theme, state: &mut GuiState) {
             egui::Frame::popup(ui.style()).inner_margin(egui::Margin::same(12)).show(ui, |ui| {
                 ui.set_width(380.0_f32.min(ctx.content_rect().width() - 48.0));
                 ui.label(RichText::new(&o.name).size(theme.font_size_heading).strong().color(theme.accent()));
-                ui.label(small(tf("effects_row.in_the_air", &[("n", &o.at_once)])));
+                if o.mine.is_none() {
+                    ui.label(small(tf("effects_row.in_the_air", &[("n", &o.at_once)])));
+                }
                 ui.label(small(cost_words(o.gpu_ms)));
+                if let Some(m) = &mut o.mine {
+                    let names: Vec<String> = m.looks.iter().map(|l| effect_name(l)).collect();
+                    let chosen = m.looks.iter().position(|l| *l == o.effect).unwrap_or(usize::MAX);
+                    let picked = with_hint(ui, "effects_row.wear_hint", |ui| ui.horizontal_wrapped(|ui| widgets::cover_tile::choice_pills(ui, theme, &names, chosen, &[])).inner);
+                    ask = picked.map(|i| RowAsk::Wear(m.looks[i].clone()));
+                    ui.horizontal_wrapped(|ui| {
+                        if Button::primary(t("effects_row.surprise")).hint("effects_row.surprise_hint").show(ui, theme) {
+                            ask = Some(RowAsk::Deal);
+                        }
+                        ui.add_enabled_ui(m.before.is_some(), |ui| {
+                            if Button::secondary(t("effects_row.cloud_before")).hint("effects_row.cloud_before_hint").show(ui, theme) {
+                                // The two change places, so the same button goes forward again.
+                                m.before = m.before.take().map(|b| std::mem::replace(&mut o.now, b));
+                            }
+                        });
+                    });
+                    // Its number, as long as no slider was moved since.
+                    if let Some((number, _)) = m.dealt.as_ref().filter(|(_, was)| *was == o.now) {
+                        ui.label(small(tf("effects_row.cloud_number", &[("n", number)])));
+                    }
+                    if m.outside {
+                        held(ui, theme, "effects_row.back", "effects_row.back_hint", &mut m.back_m, 0.0, 8.0);
+                    }
+                }
                 if o.shown_smaller {
                     ui.label(small(t("effects_row.shown_smaller").to_string()));
                 }
@@ -355,12 +510,14 @@ pub fn draw_panel(ctx: &egui::Context, theme: &Theme, state: &mut GuiState) {
                     if o.stand != o.effect && Button::secondary(&tf("effects_row.back_to", &[("effect", &effect_name(&o.stand))])).hint("effects_row.back_to_hint").show(ui, theme) {
                         ask = Some(RowAsk::Look(o.stand.clone()));
                     }
-                    ui.add_enabled_ui(matches!(o.now, Shown::File(_)), |ui| {
-                        if Button::secondary(t("effects_row.on_me")).hint("effects_row.on_me_hint").show(ui, theme) {
-                            ask = Some(RowAsk::OnMe(o.effect.clone()));
-                        }
-                    });
-                    stop_button(ui, theme, &mut row.stopped);
+                    if o.mine.is_none() {
+                        ui.add_enabled_ui(matches!(o.now, Shown::File(_)), |ui| {
+                            if Button::secondary(t("effects_row.on_me")).hint("effects_row.on_me_hint").show(ui, theme) {
+                                ask = Some(RowAsk::OnMe(o.effect.clone()));
+                            }
+                        });
+                        stop_button(ui, theme, &mut row.stopped);
+                    }
                     if Button::secondary(t("common.close")).hint("effects_row.close_hint").show(ui, theme) {
                         close = true;
                     }
@@ -391,6 +548,10 @@ pub fn draw_card(ui: &mut egui::Ui, theme: &Theme, state: &mut GuiState) {
     widgets::card(ui, theme, |ui| {
         ui.label(RichText::new(t("effects_row.title")).size(theme.font_size_body).strong().color(theme.text_primary()));
         ui.label(RichText::new(t("effects_row.desc")).size(theme.font_size_small).color(theme.text_muted()));
+        if Button::primary(t("effects_row.on_myself")).hint("effects_row.on_myself_hint").show(ui, theme) {
+            row.asks.push(RowAsk::OnMyself);
+            go = true;
+        }
         if with_hint(ui, "effects_row.show_hint", |ui| widgets::toggle(ui, theme, t("effects_row.show"), &mut prefs.settings.effects_row)) {
             prefs.settings_dirty = true;
         }
@@ -408,6 +569,10 @@ pub fn draw_card(ui: &mut egui::Ui, theme: &Theme, state: &mut GuiState) {
             }
             if !row.part.is_empty() && Button::secondary(t("effects_row.next_part")).hint("effects_row.next_part_hint").show(ui, theme) {
                 row.asks.push(RowAsk::NextPart);
+                go = true;
+            }
+            if row.hall.stands && Button::secondary(t("flood_hall.go")).hint("flood_hall.go_hint").show(ui, theme) {
+                row.asks.push(RowAsk::GoToHall);
                 go = true;
             }
             stop_button(ui, theme, &mut row.stopped);
@@ -428,4 +593,4 @@ pub fn draw_card(ui: &mut egui::Ui, theme: &Theme, state: &mut GuiState) {
 
 #[cfg(test)]
 #[path = "effects_row_tests.rs"]
-mod tests;
+pub(in crate::gui) mod tests;

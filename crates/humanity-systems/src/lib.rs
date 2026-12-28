@@ -103,6 +103,8 @@ pub mod ecology;
 pub mod player;
 pub mod interaction;
 pub mod weather;
+/// How often each kind of weather comes, by season (data/weather/seasons.ron).
+pub mod weather_seasons;
 pub mod weather_events;
 pub mod hydrology;
 pub mod atmosphere;
@@ -115,6 +117,8 @@ pub mod equipment;
 /// What falls, and whether as rain or snow: the air where it falls decides
 /// (2026-09-27, Jennings et al. 2018). Every precipitation reader goes here.
 pub mod ground_cover;
+/// Where snow lies for weeks: mountains and winter plains (docs/design/snow.md).
+pub mod lasting_snow;
 pub mod precipitation;
 pub mod disasters;
 pub mod electrical;

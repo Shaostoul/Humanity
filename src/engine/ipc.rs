@@ -555,6 +555,10 @@ fn capture_settled(state: &EngineState) -> bool {
     if state.surroundings.on_their_way() || state.shown_homes.on_its_way() {
         return false;
     }
+    // And for the picture of coming aboard to be gone (engine/arriving.rs).
+    if state.arriving.waits_for().is_some() {
+        return false;
+    }
     let taa = r.taa_settled() || !capture_waits_for_taa(r.taa_on(), humanity_core::reuse::enabled());
     taa && (r.eyes.settled() || !r.eyes.seeing())
 }
@@ -1025,7 +1029,8 @@ pub(crate) fn poll_showcase_request(state: &mut EngineState) {
         log::info!("Showcase: drop_link -> the connection dropped (no game_leave); reconnecting in {hold} s");
     }
     // {"effects_row":"go:fire"} (2026-12-22): the row of effects along the first street, for the rigs
-    // and for pictures (engine/effects_row.rs `dev_verb` lists the verbs). Permanent dev tooling.
+    // and for pictures (engine/effects_row.rs `dev_verb` lists the verbs; "flood:go", "flood:weight:1",
+    // "flood:pipe", "flood:drain", "flood:again", "flood:alone" and "flood:open" are the flood hall's). Permanent dev tooling.
     if let Some(name) = grab("effect") {
         let did = crate::engine::effects::dev_verb(state, &name);
         log::info!("Showcase: effect -> {did}");
@@ -1289,6 +1294,10 @@ pub(crate) fn poll_showcase_request(state: &mut EngineState) {
     // tooling, each a same-boot A/B, released between vantages (scripts/lib/showcase-pins.js).
     // {"own_mesh":"0"}: everyone drawn with the shared body as main did (shape on the GPU, clothes
     // as tinted regions); "1" builds each near person's own shaped and dressed mesh again.
+    // {"smile":"0"}: everybody's face at rest; "1" in a whole smile, or anything between; "auto" gives them back their own.
+    if let Some(v) = grab("smile") {
+        state.animation.smile_pin = v.parse::<f32>().ok().filter(|v| v.is_finite()).map(|v| v.clamp(0.0, 1.0));
+    }
     // {"covers":"0"}: garments hide nothing under them (the poke-through check's red arm).
     // {"soles":"0"}: a shod person's soles measured as the body as made (the foot probe's red arm).
     // {"garment_textures":"0"}: garments in their mean colour (the textures' cost A/B).
@@ -2438,6 +2447,12 @@ pub(crate) fn poll_showcase_request(state: &mut EngineState) {
         gpu!(state).renderer.leave_out(|l| l.pores = t == "0");
         log::info!("Showcase: skin_pores -> {t}");
     }
+    // {"skin_light":"0"}: a face's own shade comes from the shadow pictures alone, as before 2026-12-28 (the red twin of
+    // `humanity_animation::skin_light`); "1" gives it back what each place knows.
+    if let Some(t) = grab("skin_light") {
+        gpu!(state).renderer.leave_out(|l| l.light = t == "0");
+        log::info!("Showcase: skin_light -> {t}");
+    }
     if let Some(t) = grab("own_eyes") {
         gpu!(state).renderer.leave_out(|l| l.eyes = t == "0");
         log::info!("Showcase: own_eyes -> {t}");
@@ -2548,6 +2563,31 @@ pub(crate) fn poll_showcase_request(state: &mut EngineState) {
     if let Some(t) = grab("screen_light") {
         gpu!(state).renderer.screen_light.pin = match t.trim() { "0" => Some(false), "1" => Some(true), _ => None };
         log::info!("Showcase: screen_light -> {t}");
+    }
+    // {"ghost":"enter=0,touch=4@5.2"}: your own see-through body, its marks at their seconds, held at 5.2 s (without the @
+    // it runs on); "off" takes it away. {"ghost_away":"3"} sees it from outside, {"ghost_glass":"0.5"} puts a pane before
+    // its hands (engine/ghost.rs).
+    if let Some(t) = grab("ghost") {
+        state.ghost.try_marks(&t);
+        log::info!("Showcase: ghost -> {t}");
+    }
+    // {"astral":"leave"}: out of your body as its key does; "pulled", "back" and "bring" answer its question (engine/astral.rs).
+    if let Some(t) = grab("astral") {
+        log::info!("Showcase: astral -> {t}: {}", crate::engine::astral::told(state, &t));
+    }
+    // {"ghost_effect":"own_shape"}: another effect than the file's for being a ghost; "" is the file's again.
+    if let Some(t) = grab("ghost_effect") {
+        log::info!("Showcase: ghost_effect -> {t}");
+        state.ghost.tried_effect = (!t.trim().is_empty()).then(|| t.trim().to_string());
+    }
+    if let Some(m) = grab("ghost_away").and_then(|t| t.trim().parse().ok()) {
+        state.ghost.try_away(m);
+    }
+    if let Some(t) = grab("ghost_goes") {
+        state.ghost.try_goes(t.trim().parse().ok());
+    }
+    if let Some(m) = grab("ghost_glass").and_then(|t| t.trim().parse().ok()) {
+        state.ghost.try_glass(m);
     }
     // {"near_shade":"off"}: a level's id pins it, "auto" is Settings (renderer/near_shade.rs).
     if let Some(t) = grab("near_shade") {
@@ -5787,12 +5827,16 @@ pub(crate) fn recorder_done(state: &EngineState) -> serde_json::Map<String, serd
         // "refused"), and whether the home is put away (a guest) (engine/home_plot.rs).
         "boot_plot": state.boot_plot,
         "last_welcome": state.last_welcome,
+        // What the picture of coming aboard waits for while it covers the world, else null (engine/arriving.rs).
+        "arriving": state.arriving.waits_for().map(|s| s.words()),
         // The last welcome's `rejoin` (the relay found us still in the world: a reconnect inside
         // its grace), and the notices on screen now (each toast's text): verify-copresence's
         // guest leg judges its dropped connection and the build editor's refusal by them.
         "last_welcome_rejoin": state.last_welcome_rejoin,
         "notices": state.gui_state.shell.toasts.iter().map(|t| t.text.as_str()).collect::<Vec<_>>(),
-        "home_away": state.gui_state.build.ship_structure.as_ref().is_some_and(|s| s.home_is_away()),
+        "home_away": state.gui_state.home_put_away(),
+        // The quest the HUD shows (scripts/verify-newcomers.js: a guest's first steps).
+        "quest_on_hud": crate::gui::pages::hud::hud_quest(&state.gui_state.player.quests).map(|q| serde_json::json!({ "id": q.id, "step": q.step_index })),
         "copresence_refused": state.copresence_refused.is_some(),
         // The sentence the HUD shows while it holds (home_plot.rs `refuse_shared_world`), so a
         // rig can name the refusal it hit.
@@ -6121,6 +6165,7 @@ mod remote_player_recorder_tests {
                 name: "TestBotWalker".to_string(),
                 look: None,
                 key: None,
+                who: None,
                 last_position: drawn,
                 target_position: target,
                 last_rotation: Quat::IDENTITY,

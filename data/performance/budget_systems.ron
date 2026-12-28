@@ -107,12 +107,12 @@
         display: "Mirrors",
         category: "gpu",
         // The nearest mirror in view's reflection (2026-11-21, renderer/mirror.rs,
-        // docs/design/mirrors.md): the room's opaque and see-through lists drawn again from the eye
-        // reflected in the glass, nothing while no mirror is in view. mirror_clear / overlay / lines
+        // docs/design/mirrors.md): the room's opaque and see-through lists and the effects drawn again
+        // from the eye reflected in the glass, nothing while no mirror is in view. mirror_clear / overlay / lines
         // / present are the view's other keys (SceneView::Mirror); the reflection draws none of them
         // today, listed so a later one is not summed into another row.
         sources: [
-            "gpu.mirror_scene", "gpu.mirror_transparent", "gpu.mirror_clear",
+            "gpu.mirror_scene", "gpu.mirror_transparent", "gpu.mirror_effects", "gpu.mirror_clear",
             "gpu.mirror_overlay", "gpu.mirror_lines", "gpu.mirror_present",
         ],
         locked: false,
@@ -159,11 +159,11 @@
         id: "characters",
         display: "Characters",
         category: "gpu",
-        sources: ["gpu.skinning"],
+        sources: ["gpu.skinning", "gpu.ghost"],
         locked: false,
         base_frac: 0.03,
         color: "chart_7",
-        note: "Skinning the nearest people's bodies each frame (their drawing is in the ship and homestead slice).",
+        note: "Skinning the nearest people's bodies each frame (their drawing is in the ship and homestead slice), and drawing your own see-through body while you are outside yours.",
     ),
     (
         id: "particles",
@@ -171,12 +171,12 @@
         category: "gpu",
         // particles_sim is the compute pass that moves every effect's particles; the others draw
         // them (particles_one: the one effect on the effects row whose cost is being read, in a
-        // pass of its own).
-        sources: ["gpu.particles", "gpu.particles_one", "gpu.particles_sim"],
+        // pass of its own). smoke and smoke_cells are the smoke with a body, water_* a fountain's drops, its skin, its pool and its look.
+        sources: ["gpu.particles", "gpu.particles_one", "gpu.particles_sim", "gpu.smoke", "gpu.smoke_cells", "gpu.water_copy", "gpu.water_look", "gpu.water_pool", "gpu.water_room", "gpu.water_skin", "gpu.water_thrown"],
         locked: false,
         base_frac: 0.05,
         color: "chart_8",
-        note: "Fire, smoke, sparks, rain, snow and every other effect made of particles: moving them and drawing them.",
+        note: "Fire, smoke, sparks, rain, snow and every other effect made of particles, and fountains: moving them and drawing them.",
     ),
     (
         id: "world_lines",
@@ -251,7 +251,7 @@
         // submission twin (renderer/scene_target.rs, 2026-09-27).
         sources: [
             "cpu.stars", "cpu.celestial", "cpu.scene", "cpu.transparent",
-            "cpu.overlay", "cpu.lines", "cpu.celestial_lines", "cpu.particles",
+            "cpu.overlay", "cpu.lines", "cpu.celestial_lines", "cpu.particles", "cpu.ghost",
             "cpu.present",
             "cpu.shadow_near", "cpu.shadow_local", "cpu.film_blur", "cpu.impostors", "cpu.reflect", "cpu.room_pictures", "cpu.room_pictures_pass",
             "cpu.look",
@@ -356,7 +356,7 @@
         // The CPU side of the "mirrors" GPU row: submitting the reflection's passes, one stage per
         // pass so every gpu.mirror_* id has the cpu.mirror_* twin the no-timestamp fallback reads.
         sources: [
-            "cpu.mirror_scene", "cpu.mirror_transparent", "cpu.mirror_clear",
+            "cpu.mirror_scene", "cpu.mirror_transparent", "cpu.mirror_effects", "cpu.mirror_clear",
             "cpu.mirror_overlay", "cpu.mirror_lines", "cpu.mirror_present", "cpu.mirror_cull",
         ],
         locked: false,
@@ -393,7 +393,7 @@
         id: "cpu_post",
         display: "Post-process submit",
         category: "cpu",
-        sources: ["cpu.godrays", "cpu.near_shade", "cpu.clear_water", "cpu.clear_vessels", "cpu.sea_waves", "cpu.lightning", "cpu.camera_blur", "cpu.sun_vis", "cpu.taa", "cpu.edges_only"],
+        sources: ["cpu.godrays", "cpu.near_shade", "cpu.clear_water", "cpu.clear_vessels", "cpu.moving_water", "cpu.sea_waves", "cpu.lightning", "cpu.camera_blur", "cpu.sun_vis", "cpu.taa", "cpu.edges_only"],
         locked: false,
         base_frac: 0.05,
         color: "chart_1",
@@ -576,7 +576,7 @@
         id: "vram_particles",
         display: "Particles",
         category: "vram",
-        sources: ["vram.particles"],
+        sources: ["vram.particles", "vram.moving_water"],
         locked: false,
         base_frac: 0.03,
         color: "chart_6",

@@ -201,6 +201,27 @@ fn a_plain_crop_costs_less() {
     }
 }
 
+/// NO CORNER SHOWS FROM WHERE YOU STAND (2026-12-27): a bowed edge cut into as many straight pieces as `smooth` says stands off its bow by
+/// less than shows from there, and one piece fewer would show.
+#[test]
+fn a_blade_has_as_many_pieces_as_it_takes() {
+    for (wide, from) in [(0.17, WHOLE_FROM_M), (0.05, WHOLE_FROM_M), (0.17, PLAIN_FROM_M)] {
+        let edge = |x: f32| 2.0 * wide * x * (1.0 - x);
+        let off = |n: usize| {
+            let straight = |x: f32| {
+                let near = (x * n as f32).floor().min(n as f32 - 1.0) / n as f32;
+                let far = near + 1.0 / n as f32;
+                edge(near) + (edge(far) - edge(near)) * (x - near) * n as f32
+            };
+            (0..=2000).map(|i| i as f32 / 2000.0).map(|x| (edge(x) - straight(x)).abs()).fold(0.0, f32::max)
+        };
+        let n = smooth(0.4, wide, 0.0, from);
+        assert!(n > 2 && off(n) <= from * SHOWS * 1.01 && off(n - 1) > from * SHOWS, "{wide} m wide from {from} m on: {n} pieces, {} m off", off(n));
+    }
+    // A strap that bows needs them for its bow.
+    assert!(smooth(0.6, 0.02, 2.0, WHOLE_FROM_M) > smooth(0.6, 0.02, 0.0, WHOLE_FROM_M));
+}
+
 /// RIGHT BEFORE YOUR EYES IT IS THE SAME PLANT, only finer: with its leaves and petals of many small pieces each stem, leaf and flower
 /// stands where it stood, so that nothing jumps as you come near; and no plant costs more than ten times as much.
 #[test]

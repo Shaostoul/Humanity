@@ -69,6 +69,11 @@ listed here for a kindness they did not ask credit for.
   composite) - NASA Earth Observatory. Public domain.
 - **NOAA/NCEI ETOPO** global relief (terrain + bathymetry tiles) - public
   domain.
+- **NCEP/NCAR Reanalysis 1**, monthly means 1991 to 2020 of the Earth's air and
+  rain (where snow lies on the mountains and plains:
+  `data/environment/earth_climate_grid.csv`). NCEP-NCAR Reanalysis 1 data
+  provided by the NOAA PSL, Boulder, Colorado, USA, from their website at
+  https://psl.noaa.gov. Public domain.
 - **NASA GIBS / MODIS** live cloud-fraction imagery (the in-game live
   weather) - public domain.
 - **HYG database** (astronexus) - the Standard 120,000-star catalog that ships

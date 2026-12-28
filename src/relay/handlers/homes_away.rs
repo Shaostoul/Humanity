@@ -199,8 +199,7 @@ const NUMBERS: &str = "home_numbers";
 /// read it from then on"): the first time homes are found open their order is written down, and from then on it is read. Called when the
 /// server starts, when its owner changes a setting, and when the map is told anew, for the file can be changed by hand.
 pub fn numbers_stay(world: &mut GameWorld, db: &Storage) {
-    let ship = &mut world.ship_plots;
-    if ship.rings.is_empty() || ship.rings.iter().all(|m| m.fixed) {
+    if world.ship_plots.rings.is_empty() || world.ship_plots.rings.iter().all(|m| m.fixed) {
         return;
     }
     let kept = match db.get_state(NUMBERS) {
@@ -210,7 +209,7 @@ pub fn numbers_stay(world: &mut GameWorld, db: &Storage) {
     let text = match kept {
         Some(text) => text,
         None if Rules::load(db).open => {
-            let text = ship.numbers_text();
+            let text = world.ship_plots.numbers_text();
             if let Err(e) = db.set_state(NUMBERS, &text) {
                 return tracing::error!("Game: could not write down the homes' numbers: {e}");
             }
@@ -219,7 +218,8 @@ pub fn numbers_stay(world: &mut GameWorld, db: &Storage) {
         }
         None => return,
     };
-    ship.write_down(&text);
+    // A ship of its own from here on: whoever goes by the old one sees that it is another (`Ground::is_of`).
+    Arc::make_mut(&mut world.ship_plots).write_down(&text);
 }
 
 /// EVERY HOME ON THE SHIP GOES, but the one lived in by the person it is held for (the operator, 2026-12-24: "all homes are unclaimed except
@@ -228,7 +228,7 @@ pub fn numbers_stay(world: &mut GameWorld, db: &Storage) {
 pub fn start_over(state: &RelayState, world: &mut GameWorld) -> Result<(usize, usize), rusqlite::Error> {
     let (db, ship) = (&state.db, world.ship_plots.ship_id.clone());
     db.clear_state(NUMBERS)?;
-    world.ship_plots.count_anew();
+    Arc::make_mut(&mut world.ship_plots).count_anew();
     let back = kept_back(world, &Rules::load(db));
     let (mut went, mut here) = (0, 0);
     for (was, plot, owner) in db.all_homes()? {

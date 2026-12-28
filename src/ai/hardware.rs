@@ -62,7 +62,7 @@ pub fn pretend_free_mb() -> Option<u64> {
 
 /// Read this computer now.
 pub fn read() -> Hardware {
-    let (memory_total_mb, real_free) = memory();
+    let memory = humanity_core::memory::now();
     let pretend = pretend_free_mb();
     let folder = super::paths::ai_root().map(|p| nearest_existing(&p));
     let disk_free_mb = folder.as_deref().and_then(disk_free_mb);
@@ -76,8 +76,8 @@ pub fn read() -> Hardware {
     #[cfg(not(target_arch = "x86_64"))]
     let (avx2, avx512) = (None, false);
     Hardware {
-        memory_total_mb,
-        memory_free_mb: pretend.or(real_free),
+        memory_total_mb: memory.map(|m| m.total_mb),
+        memory_free_mb: pretend.or(memory.map(|m| m.free_mb)),
         pretending: pretend.is_some(),
         cores: physical_cores(),
         threads: std::thread::available_parallelism().map(|n| n.get() as u32).unwrap_or(1),
@@ -100,29 +100,6 @@ fn nearest_existing(p: &Path) -> PathBuf {
         }
     }
     here.to_path_buf()
-}
-
-#[cfg(windows)]
-fn memory() -> (Option<u64>, Option<u64>) {
-    use windows::Win32::System::SystemInformation::{GlobalMemoryStatusEx, MEMORYSTATUSEX};
-    let mut m = MEMORYSTATUSEX { dwLength: std::mem::size_of::<MEMORYSTATUSEX>() as u32, ..Default::default() };
-    // SAFETY: `m` is ours, its length set as the call requires.
-    match unsafe { GlobalMemoryStatusEx(&mut m) } {
-        Ok(()) => (Some(m.ullTotalPhys / (1024 * 1024)), Some(m.ullAvailPhys / (1024 * 1024))),
-        Err(_) => (None, None),
-    }
-}
-
-#[cfg(target_os = "linux")]
-fn memory() -> (Option<u64>, Option<u64>) {
-    let text = std::fs::read_to_string("/proc/meminfo").unwrap_or_default();
-    let kb = |name: &str| text.lines().find(|l| l.starts_with(name)).and_then(|l| l.split_whitespace().nth(1)).and_then(|v| v.parse::<u64>().ok()).map(|k| k / 1024);
-    (kb("MemTotal:"), kb("MemAvailable:"))
-}
-
-#[cfg(not(any(windows, target_os = "linux")))]
-fn memory() -> (Option<u64>, Option<u64>) {
-    (None, None)
 }
 
 /// How many cores the processor really has, not how many threads it runs at once.

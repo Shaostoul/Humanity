@@ -17,7 +17,10 @@ use humanity_core::embedded_data::load_data_or_embedded;
 pub const FILE: &str = "materials/surface_finishes.ron";
 
 /// What the shader is given: `material.finish`. All zero is no finish.
-pub type Packed = [[f32; 4]; 10];
+pub type Packed = [[f32; 4]; 24];
+
+/// As many places of a face a skin can name (`Relief::places`): the rest of its rows, two each.
+const PLACES: usize = 9;
 
 /// The rows a finish fills, and nothing in the rest.
 fn rows(filled: &[[f32; 4]]) -> Packed {
@@ -73,37 +76,84 @@ pub struct Grain {
     deep: f32,
 }
 
+fn once() -> f32 {
+    1.0
+}
+
 /// A place on the skins' own picture (0 to 1): how far down the face (the picture's x), how far to either side of its
-/// middle, how far it reaches both ways, and how many pores are there (1 = one in nearly every cell).
-#[derive(Debug, Clone, Copy, PartialEq, Deserialize)]
+/// middle, how far it reaches both ways, and how the skin is there: how many pores (1 = one in nearly every cell), how many times
+/// the whole face's shine, oil and roughness, and how much lighter, redder and yellower (CIE L*, a*, b*) than its picture has
+/// it, on light skin and on dark.
+#[derive(Debug, Clone, PartialEq, Deserialize)]
 #[serde(deny_unknown_fields)]
 pub struct Place {
+    id: String,
     down: f32,
     aside: f32,
     reach: (f32, f32),
     #[serde(default)]
     pores: f32,
+    #[serde(default = "once")]
+    shine: f32,
+    #[serde(default = "once")]
+    oil: f32,
+    #[serde(default = "once")]
+    rough: f32,
+    #[serde(default)]
+    light: Rgb,
+    #[serde(default)]
+    dark: Rgb,
+}
+
+/// The lightness (CIE L*) of the skins `dark` and `light` were measured on; between them it goes over from one to the other.
+const DARK_L: f32 = 39.5;
+const LIGHT_L: f32 = 63.2;
+
+/// Linear sRGB to CIE L*, a*, b* (D65) and back.
+fn to_lab(c: [f32; 3]) -> Vec3 {
+    let f = |t: f32| if t > 0.008_856 { t.cbrt() } else { 7.787 * t + 16.0 / 116.0 };
+    let x = f((0.4124 * c[0] + 0.3576 * c[1] + 0.1805 * c[2]) / 0.9505);
+    let y = f(0.2126 * c[0] + 0.7152 * c[1] + 0.0722 * c[2]);
+    let z = f((0.0193 * c[0] + 0.1192 * c[1] + 0.9505 * c[2]) / 1.089);
+    Vec3::new(116.0 * y - 16.0, 500.0 * (x - y), 200.0 * (y - z))
+}
+
+fn from_lab(l: Vec3) -> [f32; 3] {
+    let f = |t: f32| if t > 0.206_89 { t * t * t } else { (t - 16.0 / 116.0) / 7.787 };
+    let y = (l.x + 16.0) / 116.0;
+    let (x, y, z) = (0.9505 * f(y + l.y / 500.0), f(y), 1.089 * f(y - l.z / 200.0));
+    [3.2406 * x - 1.5372 * y - 0.4986 * z, -0.9689 * x + 1.8758 * y + 0.0415 * z, 0.0557 * x - 0.2040 * y + 1.0570 * z]
 }
 
 impl Place {
-    fn row(&self) -> [f32; 4] {
-        [self.down, self.aside, self.reach.0, self.reach.1]
+    /// Where it is, and how the skin is there: what its colour is times, on somebody of `colour`, and four shares in one number
+    /// (LOCKSTEP with `skin_here` in 88-skin-relief.wgsl).
+    fn rows(&self, colour: [f32; 3]) -> [[f32; 4]; 2] {
+        let was = to_lab(colour);
+        let light = ((was.x - DARK_L) / (LIGHT_L - DARK_L)).clamp(0.0, 1.0);
+        let is = from_lab(was + Vec3::from(self.dark).lerp(Vec3::from(self.light), light));
+        let times = [0, 1, 2].map(|k| if colour[k] > 1.0e-4 { (is[k] / colour[k]).clamp(0.4, 2.5) } else { 1.0 });
+        // (Steps of 1 / 31, so that once is once.)
+        let step = |v: f32| (v * 31.0).round().clamp(0.0, 62.0);
+        let shares = (((self.pores * 15.0).round() * 64.0 + step(self.shine)) * 64.0 + step(self.oil)) * 64.0 + step(self.rough);
+        [[self.down, self.aside, self.reach.0, self.reach.1], [times[0], times[1], times[2], shares]]
     }
 }
 
-/// What a skin's picture is too coarse to hold (88-skin-relief.wgsl).
-#[derive(Debug, Clone, Copy, PartialEq, Deserialize)]
+/// What a skin's picture is too coarse to hold (88-skin-relief.wgsl), and how its places differ. The first place is the lips,
+/// which have creases for pores.
+#[derive(Debug, Clone, PartialEq, Deserialize)]
 #[serde(deny_unknown_fields)]
 pub struct Relief {
     pores: Grain,
     lines: Grain,
     creases: Grain,
     middle: f32,
-    nose: Place,
-    cheeks: Place,
-    forehead: Place,
-    lips: Place,
     elsewhere: f32,
+    /// Blotches: how far apart, millimetres, and how much of green and blue light the blood takes more or less in them, how much
+    /// more or less pigment there is, and how much more or less oil (shares).
+    blotches: (f32, f32, f32, f32),
+    places: Vec<Place>,
 }
 
 #[derive(Debug, Clone, PartialEq, Deserialize)]
@@ -111,7 +161,8 @@ pub struct Relief {
 pub enum Finish {
     Skin { scatters: Rgb, absorbs: Rgb, reflects: f32, oil: f32, oil_roughness: f32, relief: Relief },
     Cloth { shine: f32, own: f32, rough: f32 },
-    Coat { clear: f32, roughness: f32, reflects: f32 },
+    /// `pictured`: the right half of its picture says all three for each place, and this is only for until it is there.
+    Coat { clear: f32, roughness: f32, reflects: f32, #[serde(default)] pictured: bool },
     Eye { ball: f32, iris: f32, cornea: f32, bends: f32, pupil: (f32, f32), white: Rgb, spreads: Rgb, tears: f32 },
 }
 
@@ -144,25 +195,27 @@ impl Finish {
     fn pack(&self, own: &Own) -> Packed {
         let colour = own.colour;
         match *self {
-            Self::Skin { scatters: s, absorbs: a, reflects, oil, oil_roughness, relief: r } => {
+            Self::Skin { scatters: s, absorbs: a, reflects, oil, oil_roughness, relief: ref r } => {
                 let d = |s, a, c| spread_m(s, a, c);
                 let far = [d(s.0, a.0, colour[0]), d(s.1, a.1, colour[1]), d(s.2, a.2, colour[2]), oil];
-                let grain = |g: Grain, many| [g.apart, g.wide, g.deep, many];
-                [
-                    [1.0, 0.0, 0.0, 0.0],
+                let grain = |g: Grain, more| [g.apart, g.wide, g.deep, more];
+                let (apart, blood, pigment, oily) = r.blotches;
+                let mut all = rows(&[
+                    [1.0, 0.0, 0.0, r.places.len() as f32],
                     far,
                     [oil_roughness, reflects, r.elsewhere, r.middle],
-                    grain(r.pores, r.nose.pores),
-                    grain(r.lines, r.cheeks.pores),
-                    grain(r.creases, r.forehead.pores),
-                    r.nose.row(),
-                    r.cheeks.row(),
-                    r.forehead.row(),
-                    r.lips.row(),
-                ]
+                    grain(r.pores, blood),
+                    grain(r.lines, pigment),
+                    // (Two in one number: millimetres whole, and the share under one.)
+                    grain(r.creases, apart.round() + oily.min(0.99)),
+                ]);
+                for (into, place) in all[6..].chunks_exact_mut(2).zip(&r.places) {
+                    into.copy_from_slice(&place.rows(colour));
+                }
+                all
             }
             Self::Cloth { shine, own: by_tone, rough } => rows(&[[2.0, 0.0, 0.0, 0.0], [0.0; 4], [shine, by_tone, rough, 0.0]]),
-            Self::Coat { clear, roughness, reflects } => rows(&[[3.0, clear, roughness, reflects]]),
+            Self::Coat { clear, roughness, reflects, pictured } => rows(&[[3.0, clear, roughness, reflects], [f32::from(u8::from(pictured)), 0.0, 0.0, 0.0]]),
             Self::Eye { ball, iris, cornea, bends, pupil, white, spreads, tears } => {
                 // What the wet front of it throws back, from how much it bends light.
                 let back = ((bends - 1.0) / (bends + 1.0)).powi(2);
@@ -185,15 +238,20 @@ impl Finish {
         let share = |v: f32| (0.0..=1.0).contains(&v);
         let all = |c: Rgb, ok: &dyn Fn(f32) -> bool| ok(c.0) && ok(c.1) && ok(c.2);
         let ok = match *self {
-            Self::Skin { scatters, absorbs, reflects, oil, oil_roughness, relief: r } => {
+            Self::Skin { scatters, absorbs, reflects, oil, oil_roughness, relief: ref r } => {
                 // Each pore and crease lies whole inside its own cell: the shader looks in one.
                 let grain = |g: Grain| 0.0 < g.wide && g.wide < g.apart && g.deep >= 0.0;
-                let place = |p: Place| share(p.down) && share(p.aside) && share(p.pores) && p.reach.0 > 0.0 && p.reach.1 > 0.0;
+                let place = |p: &Place| {
+                    share(p.down) && share(p.aside) && share(p.pores) && p.reach.0 > 0.0 && p.reach.1 > 0.0 && [p.shine, p.oil, p.rough].iter().all(|v| (0.0..=2.0).contains(v))
+                };
+                let (apart, blood, pigment, oily) = r.blotches;
+                let blotches = apart >= 1.0 && [blood, pigment, oily].into_iter().all(share);
+                let named = (1..=PLACES).contains(&r.places.len()) && r.places[0].id == "lips";
                 all(scatters, &|v| v > 0.0) && all(absorbs, &|v| v >= 0.0) && share(reflects) && share(oil) && oil_roughness > 0.0
-                    && [r.pores, r.lines, r.creases].into_iter().all(grain) && [r.nose, r.cheeks, r.forehead, r.lips].into_iter().all(place) && share(r.middle) && share(r.elsewhere)
+                    && [r.pores, r.lines, r.creases].into_iter().all(grain) && r.places.iter().all(place) && blotches && named && share(r.middle) && share(r.elsewhere)
             }
             Self::Cloth { shine, own, rough } => share(shine) && share(own) && (0.3..=1.0).contains(&rough),
-            Self::Coat { clear, roughness, reflects } => share(clear) && share(roughness) && share(reflects),
+            Self::Coat { clear, roughness, reflects, .. } => share(clear) && share(roughness) && share(reflects),
             Self::Eye { ball, iris, cornea, bends, pupil, white, spreads, tears } => {
                 0.0 < iris && iris < cornea && cornea < ball && bends > 1.0 && 0.0 < pupil.0 && pupil.0 <= pupil.1 && pupil.1 < 2.0 * iris && all(white, &share) && all(spreads, &|v| v >= 0.0) && share(tears)
             }
@@ -245,7 +303,7 @@ pub struct FinishTable {
     left_out: LeftOut,
 }
 
-/// The showcase pins `skin_pores` and `own_eyes`: one part of the finishes left out while the rest shows, so that each
+/// The showcase pins `skin_pores`, `own_eyes` and `skin_light`: one part of the finishes left out while the rest shows, so that each
 /// can be seen and timed by itself.
 #[derive(Debug, Clone, Copy, Default, PartialEq, Eq)]
 pub struct LeftOut {
@@ -253,6 +311,8 @@ pub struct LeftOut {
     pub pores: bool,
     /// Everything of an eye: its iris, its white, its wet, the shade of its lids.
     pub eyes: bool,
+    /// What each place on a face knows of its own shade (`humanity_animation::skin_light`): without it the shadow pictures alone tell.
+    pub light: bool,
 }
 
 impl Default for FinishTable {
@@ -306,11 +366,19 @@ impl FinishTable {
         let Some((number, own)) = self.given.get(&idx).filter(|_| self.shown) else { return Packed::default() };
         match self.row(*number) {
             Some(Finish::Eye { .. }) if self.left_out.eyes => Packed::default(),
-            Some(f @ Finish::Skin { .. }) if self.left_out.pores => {
+            Some(f @ Finish::Skin { .. }) => {
                 let mut skin = f.pack(own);
-                // (How deep each is: with none of them any depth the shader leaves out the whole of it.)
-                skin[3..6].iter_mut().for_each(|grain| grain[2] = 0.0);
+                if self.left_out.pores {
+                    // (How deep each is: with none of them any depth the shader leaves out the whole of it.)
+                    skin[3..6].iter_mut().for_each(|grain| grain[2] = 0.0);
+                }
+                skin[0][2] = f32::from(u8::from(self.left_out.light));
                 skin
+            }
+            Some(f @ Finish::Eye { .. }) => {
+                let mut eye = f.pack(own);
+                eye[23][0] = f32::from(u8::from(self.left_out.light));
+                eye
             }
             found => found.map(|f| f.pack(own)).unwrap_or_default(),
         }
@@ -342,7 +410,7 @@ impl Renderer {
         }
     }
 
-    /// The showcase's `skin_pores` and `own_eyes`.
+    /// The showcase's `skin_pores`, `own_eyes` and `skin_light`.
     pub fn leave_out(&mut self, change: impl Fn(&mut LeftOut)) {
         change(&mut self.surface_finishes.left_out);
         self.write_finishes();

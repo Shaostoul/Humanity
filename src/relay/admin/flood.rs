@@ -1,6 +1,6 @@
 //! The registry's flood defense actions (2026-11-27, docs/design/flood-defense.md, section 7):
-//! `flood.status` (the settings and what the server sees now), `flood.attack` (the switch),
-//! `flood.limits` (the shared numbers) and `flood.allowance` (one tier's allowance). Both apps'
+//! `flood.status` (the settings and what the server sees now), `flood.connections` (the most connections, fixed by the
+//! owner or found by the server), `flood.attack` (the switch), `flood.limits` (the shared numbers) and `flood.allowance` (one tier's allowance). Both apps'
 //! Flood defense panels run these, and an AI can list and run them. A number left out of a save
 //! keeps the value in force; every save goes through `FloodSettings::in_range`.
 
@@ -8,11 +8,12 @@ use std::sync::Arc;
 use std::time::Instant;
 
 use super::{Caller, Inputs, Ran, Refusal};
-use crate::relay::flood::{Allowance, AttackSwitch, FloodSettings, Tier};
+use crate::relay::connections::about;
+use crate::relay::flood::{Allowance, AttackSwitch, FloodSettings, Tier, FEWEST};
 use crate::relay::relay::RelayState;
 
 fn status(state: &RelayState) -> serde_json::Value {
-    let mut data = state.flood.status(state.max_connections, Instant::now());
+    let mut data = state.flood.status(state.flood.most(), Instant::now());
     // The new-accounts-an-hour table (handlers/sign_ups.rs, BUG-434): how many addresses it holds
     // of how many, and how many it dropped to make room since the start (each a sign that someone
     // is making accounts from many addresses).
@@ -40,6 +41,23 @@ pub async fn show(state: Arc<RelayState>, _caller: Caller, _inputs: Inputs) -> R
     let data = status(&state);
     let on = data["attack"]["on"].as_bool().unwrap_or(false);
     Ok(Ran::said(if on { "The server is defending itself: newcomers are asked for the puzzle." } else { "No attack seen: only an address past its allowance is asked for the puzzle." }).with_data(data))
+}
+
+/// `flood.connections`: the most connections, exactly this many; 0: the server goes by what it finds (connections.rs).
+pub async fn connections(state: Arc<RelayState>, _caller: Caller, inputs: Inputs) -> Result<Ran, Refusal> {
+    let most = num(&inputs, "most").ok_or_else(|| Refusal::bad("Type a number: 0, or the most connections."))?;
+    if (1..FEWEST).contains(&most) {
+        return Err(Refusal::bad(format!("The fewest is {FEWEST}, so that you can still get in yourself. 0 lets the server work it out.")));
+    }
+    let mut s = state.flood.settings();
+    s.connections = most;
+    let found = about(state.flood.room().places);
+    let said = match most as usize {
+        0 => format!("The server works out by itself how many connections it takes: about {found} now."),
+        n if n > found => format!("This server takes up to {n} connections, the number you fixed. It found room for about {found}: if more than that come, it can run out and everybody is disconnected."),
+        n => format!("This server takes up to {n} connections, the number you fixed. By itself it would take about {found}."),
+    };
+    save(&state, &s, said)
 }
 
 /// `flood.attack`: auto, on or off.
@@ -111,5 +129,32 @@ mod tests {
         crate::relay::handlers::sign_ups::new_account(&state, "203.0.113.7", "a_new_key", false);
         let shown = super::status(&state)["new_accounts"].clone();
         assert_eq!(shown, serde_json::json!({ "tracked": 1, "cap": 50_000, "evicted": 0 }), "the new-accounts table in the admin view");
+    }
+
+    /// The owner fixes the most connections and gives it back, and is told what the server found by itself: the found
+    /// number stays in view while theirs holds, so that they can go by it.
+    #[tokio::test]
+    async fn the_owner_fixes_the_most_connections() {
+        use crate::relay::connections::{By, Found};
+        let state = std::sync::Arc::new(crate::relay::relay::RelayState::new(crate::relay::storage::Storage::open_temp("flood_fix_connections")));
+        state.flood.found(Found { places: 4_137, by: By::Memory });
+        let set = |most: u64| {
+            let inputs = super::Inputs(serde_json::json!({ "most": most }).as_object().unwrap().clone());
+            super::connections(state.clone(), super::Caller { key: "op".into(), role: "admin".into() }, inputs)
+        };
+        let room = |max: usize| {
+            let view = super::status(&state);
+            assert_eq!(view["slots"]["max"], max, "in force");
+            assert_eq!(view["room"], serde_json::json!({ "connected": 0, "found": 4_100, "by": "memory" }), "what it found");
+        };
+        room(4_137);
+        assert!(set(300).await.is_ok());
+        room(300);
+        assert!(set(9_000).await.is_ok());
+        room(9_000);
+        assert!(set(3).await.is_err(), "too few to get in themselves");
+        room(9_000);
+        assert!(set(0).await.is_ok());
+        room(4_137);
     }
 }

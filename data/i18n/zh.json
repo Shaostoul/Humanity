@@ -8164,6 +8164,8 @@
       "build_editor_hint": "打开或关闭编辑器，用来建造家里的房间和墙。",
       "chat_box": "打开或关闭聊天框",
       "chat_box_hint": "在当前页面的右下角打开聊天框，或者关闭它。在“聊天”页面上，会回到你之前的页面。",
+      "choose_home": "在地图上选择家",
+      "choose_home_hint": "在镇中心地面的地图上，对着一个空闲的地块按住这个键，就把你的家搬到那里。它只在那张地图上有效，所以可以和别处用途不同的按键相同。",
       "cloud_dev_panel": "云层开发面板",
       "cloud_dev_panel_hint": "打开测试云和天空用的开关面板。",
       "creature_editor": "生物编辑器（开发）",
@@ -8172,8 +8174,6 @@
       "crouch_hint": "按住时蹲下；如果上面的“蹲下”设为“切换”，则按一次蹲下，再按一次站起。",
       "debug_console": "调试控制台",
       "debug_console_hint": "显示应用最近的日志。",
-      "fly_mode": "开启或关闭飞行模式",
-      "fly_mode_hint": "没有重力地飞行，可以穿墙。只有在“开发”游戏模式下并打开作弊开关（在“作弊”页面）时才能用。",
       "drop_thing": "放下手里的东西",
       "drop_thing_hint": "按住它，就放下你手里的东西，谁都可以捡走。有人递东西给你时，按一下表示不用了；按一下也能收回你递出去的，或刚放下的东西。",
       "duplicate": "复制一份",
@@ -8295,6 +8295,7 @@
       "construction": "建造编辑器",
       "developer": "开发者工具",
       "everywhere": "所有画面通用",
+      "floor_map": "在镇中心的地图上",
       "hotbar": "快捷栏",
       "interaction": "互动",
       "movement": "移动",
@@ -13198,6 +13199,9 @@
     "yes": "换回 {{before}}",
     "yes_unknown": "换回去"
   },
+  "ways": {
+    "reactor": "反应堆"
+  },
   "weather": {
     "calm": "无风",
     "condition": {
@@ -13491,6 +13495,7 @@
     "mount_front_plate": "前胸板",
     "mount_shoulder_guards": "护肩",
     "mount_side_plates": "侧板",
+    "mount_undersuit": "衣服下的宇航服",
     "muscle_arm_back": "上臂后侧",
     "muscle_arm_back_hint": "把手肘伸直的肌肉，比如把自己撑起来的时候。",
     "muscle_arm_front": "上臂前侧",
@@ -13584,6 +13589,11 @@
     "server_details_hint": "打开这个服务器的其余详情：地址、版本、频道，以及它是否遵守《人类公约》。",
     "address": "地址",
     "take_off_hint": "脱下这件。里面的太空服一直穿着：每个人都有一件。",
+    "star": "你的星星",
+    "star_hint": "在镇中心地面的地图上，每位玩家都是一颗小太阳。这一颗是你的。谁也不会知道它属于谁。",
+    "star_kind": "{{kind}}，{{k}} K",
+    "star_on_map": "在镇中心的地图上显示我的星星",
+    "star_on_map_hint": "你的太阳飘在飞船上你那一带的某条街道上方，从不在你家上方，也没有名字。关掉后，你完全不会出现在地图上。",
     "version": "版本",
     "channels": "频道",
     "accord": "《公约》",
@@ -13602,6 +13612,8 @@
     "editing_from_picker": "正在编辑你的外貌。按“完成”回到角色选择。",
     "editing_in_world": "正在编辑你的外貌。关闭后回到世界。",
     "wardrobe": "衣柜",
+    "another_star": "换一颗星星",
+    "another_star_hint": "随机给你另一颗太阳：颜色、大小、斑点和转动的快慢都会不同。",
     "appearance": "外貌",
     "orbit_line": "拖动中间可以环绕查看，滚动滚轮可以缩放。",
     "done": "完成",
@@ -13632,6 +13644,9 @@
     "body_female_hint": "以女性身体为起点。你的滑块设置保持不变。",
     "body_male": "男性",
     "body_male_hint": "以男性身体为起点。你的滑块设置保持不变。",
+    "set_hint": "穿上这套服装的所有部件；如果这套服装不搭配上衣和裤子，就把它们脱下。你穿戴或手持的真实物品会保留。",
+    "set_sealed_suit": "密封太空服",
+    "sets": "整套服装",
     "shape": "体形",
     "shape_note": "这些滑块混合 [[MakeHuman|makehuman]] 为它的身体制作的各种体形。身高保持你在上面的设定，你遇到的每个人看到的都是你选择的体形。",
     "shape_group_build": "体格",
@@ -14018,6 +14033,7 @@
     "garment_bob01": "波波头 1",
     "garment_bob02": "波波头 2",
     "garment_braid01": "辫子 1",
+    "garment_female_sportsuit01_cropped": "运动装 1（短款）",
     "garment_hair_afro": "爆炸头",
     "garment_hair_bob": "波波头",
     "garment_hair_fringe": "刘海发型",
@@ -16632,7 +16648,6 @@
     "mode_creative": "创造",
     "mode_dev": "开发",
     "move_away": "- 离家在外",
-    "move_f9_fly": "[按 F9 飞行]",
     "move_fly": "飞行",
     "move_fly_off": "（飞行模式已关闭）",
     "move_ftl": "超光速 - 飞船飞行中",
@@ -17170,7 +17185,6 @@
     "button_hint": "本页的帮助和快捷键",
     "got_it": "知道了",
     "key_close": "关闭这个面板",
-    "key_toggle": "打开或关闭这个面板",
     "keyboard": "键盘",
     "look_up_word": "查一个词",
     "no_guide": "这个页面还没有写好的指南。可以先从下面的导览开始。",
@@ -17543,7 +17557,6 @@
     "clock_label": "日期和时间，{{time}}",
     "clock_utc": "{{time}} UTC",
     "door_hint": "直接进入世界，使用你上次玩的角色，回到你上次的位置。如果你还没有玩过，会先让你选择角色。",
-    "door_hint_web": "你可以走进去的世界在桌面应用里，不在网站上。打开可以下载它的页面。",
     "door_label": "走进世界",
     "group_belongings": "物品",
     "group_cheats": "作弊",
@@ -22958,6 +22971,37 @@
     "title": "抱歉，还没到时候！",
     "when": "住家从人潮日开始开放。"
   },
+  "floor_map": {
+    "asking": "正在询问服务器……",
+    "hold_to_live": "{{address}}，空闲\n按住 {{key}}，住到这里",
+    "hold_to_move": "{{address}}，空闲\n按住 {{key}}，把你的家搬到这里",
+    "keep_holding": {
+      "one": "继续按住 {{key}}：还有 {{n}} 秒",
+      "other": "继续按住 {{key}}：还有 {{n}} 秒"
+    },
+    "look": "看向地图上的一个地块，可以看到它的地址。\n对着空闲的地块按住 {{key}}，就住到那里。",
+    "look_once": "看向地图上的一个地块，可以看到它的地址。\n对着空闲的地块按一下 {{key}}，就住到那里。",
+    "park": "公园",
+    "press_to_live": "{{address}}，空闲\n按一下 {{key}}，住到这里",
+    "press_to_move": "{{address}}，空闲\n按一下 {{key}}，把你的家搬到这里",
+    "press_to_stop": {
+      "one": "{{n}} 秒后归你。再按一下 {{key}} 可以停止。",
+      "other": "{{n}} 秒后归你。再按一下 {{key}} 可以停止。"
+    },
+    "ramp": "通往下层的坡道",
+    "ring": "环舱 {{n}}",
+    "shaft": "升降梯井",
+    "shared": "大家共用的地方",
+    "shut": "{{address}}\n这里还不能住人",
+    "stairs": "通往下层的楼梯",
+    "taken": "{{address}}\n已经有人住在这里",
+    "wait": {
+      "one": "{{n}} 秒后可以再次搬家",
+      "other": "{{n}} 秒后可以再次搬家"
+    },
+    "you_are_here": "你在这里",
+    "yours": "{{address}}\n你的家"
+  },
   "footer": {
     "content_policy": "内容政策",
     "content_policy_hint": "在“图书馆”中打开内容政策：HumanityOS 服务器上绝不允许什么、如何举报，以及服务器的运营者收到举报后会怎么做。",
@@ -24336,6 +24380,9 @@
     },
     "withheld": "不能给这株作物施 {{what}}：它不到 {{days}} 天就要成熟，而施用 {{what}} 与收获之间至少要隔这么多天（世界卫生组织建议最后一次施尿与收获之间相隔一个月）。可以用堆肥。"
   },
+  "garment_suit_boots": "太空服靴子",
+  "garment_suit_gloves": "太空服手套",
+  "garment_suit_helmet": "太空服头盔",
   "garment_textures": {
     "title": "衣物纹理",
     "hint": "你附近的人身上，衣服、鞋子、帽子、头发、眉毛、睫毛和皮肤的图片（[[纹理|texture]]）画得有多清晰。它们占用显存，在你进入世界时为附近所有人一次性预留；每一档旁边的数字，就是它在这张显卡上占用的显存。任何东西都不会画得比它的图片本身更清晰，所以没有任何图片能达到的档位不会提供。1K 和 512 随应用提供；高于 1K 的档位需要为衣物下载，只有在你选择时才会下载，安装完成之前，会用这里已有的最高档绘制。更改立即生效。",
@@ -24456,6 +24503,7 @@
       "sea_waves": "海浪",
       "shadow": "太阳阴影渲染",
       "film_far": "磨砂塑料的背面",
+      "ghost": "你离开身体时那副透明的身体",
       "godrays": "光柱渲染",
       "reflect": "光亮表面映出的内容",
       "reflect_cpu": "把反射内容发送给显卡",
@@ -36131,6 +36179,8 @@
         "build_editor_hint": "667053",
         "chat_box": "c71151",
         "chat_box_hint": "cc78e9",
+        "choose_home": "e6cedc",
+        "choose_home_hint": "122532",
         "cloud_dev_panel": "911d96",
         "cloud_dev_panel_hint": "8fe668",
         "creature_editor": "e059ed",
@@ -36139,8 +36189,6 @@
         "crouch_hint": "247041",
         "debug_console": "67d884",
         "debug_console_hint": "b18ef2",
-        "fly_mode": "0db4b2",
-        "fly_mode_hint": "5341b8",
         "drop_thing": "7be7de",
         "drop_thing_hint": "00b6f0",
         "duplicate": "3303ca",
@@ -36262,6 +36310,7 @@
         "construction": "b81f13",
         "developer": "68d926",
         "everywhere": "1a8596",
+        "floor_map": "e24527",
         "hotbar": "1df763",
         "interaction": "fa9cc3",
         "movement": "7f8f9a",
@@ -41165,6 +41214,9 @@
       "yes": "6f4141",
       "yes_unknown": "8e5afc"
     },
+    "ways": {
+      "reactor": "42c33d"
+    },
     "weather": {
       "calm": "f183a4",
       "condition": {
@@ -41458,6 +41510,7 @@
       "mount_front_plate": "e7e09f",
       "mount_shoulder_guards": "23a203",
       "mount_side_plates": "d02f5c",
+      "mount_undersuit": "e3be2b",
       "muscle_arm_back": "06839d",
       "muscle_arm_back_hint": "6dea15",
       "muscle_arm_front": "ebcee8",
@@ -41551,6 +41604,11 @@
       "server_details_hint": "86290d",
       "address": "056083",
       "take_off_hint": "c47380",
+      "star": "f8435d",
+      "star_hint": "329166",
+      "star_kind": "b64d2b",
+      "star_on_map": "1d6c81",
+      "star_on_map_hint": "101142",
       "version": "cdd56a",
       "channels": "40945c",
       "accord": "6de7a7",
@@ -41569,6 +41627,8 @@
       "editing_from_picker": "713220",
       "editing_in_world": "3cecff",
       "wardrobe": "e1f4c4",
+      "another_star": "7784e0",
+      "another_star_hint": "1b552f",
       "appearance": "018bae",
       "orbit_line": "c6e7de",
       "done": "d3171c",
@@ -41599,6 +41659,9 @@
       "body_female_hint": "c8a0f4",
       "body_male": "7d36b8",
       "body_male_hint": "51d3f0",
+      "set_hint": "429670",
+      "set_sealed_suit": "107ba9",
+      "sets": "7a5457",
       "shape": "d4de7e",
       "shape_note": "e09245",
       "shape_group_build": "9675d6",
@@ -41985,6 +42048,7 @@
       "garment_bob01": "0ee93a",
       "garment_bob02": "0eeb44",
       "garment_braid01": "a9b154",
+      "garment_female_sportsuit01_cropped": "28d7e9",
       "garment_hair_afro": "780f60",
       "garment_hair_bob": "cba19f",
       "garment_hair_fringe": "a7797c",
@@ -44599,7 +44663,6 @@
       "mode_creative": "712623",
       "mode_dev": "0f1886",
       "move_away": "bc8c19",
-      "move_f9_fly": "d25a76",
       "move_fly": "cbde80",
       "move_fly_off": "f7189f",
       "move_ftl": "cb5bd3",
@@ -45510,7 +45573,6 @@
       "clock_label": "944f37",
       "clock_utc": "3981c7",
       "door_hint": "92f493",
-      "door_hint_web": "c72aa5",
       "door_label": "d4b6a8",
       "group_belongings": "774efa",
       "group_cheats": "c50766",
@@ -50925,6 +50987,37 @@
       "title": "fea147",
       "when": "e2f8c6"
     },
+    "floor_map": {
+      "asking": "39f6e0",
+      "hold_to_live": "da96ce",
+      "hold_to_move": "ab8fdd",
+      "keep_holding": {
+        "one": "325db9",
+        "other": "49bf2c"
+      },
+      "look": "ed8a20",
+      "look_once": "7e714e",
+      "park": "24ccd8",
+      "press_to_live": "efffb8",
+      "press_to_move": "8a7cb3",
+      "press_to_stop": {
+        "one": "db0f6e",
+        "other": "2a528d"
+      },
+      "ramp": "a80f0e",
+      "ring": "0b2fe9",
+      "shaft": "f784ac",
+      "shared": "99cebc",
+      "shut": "ed77b5",
+      "stairs": "21df1c",
+      "taken": "55217b",
+      "wait": {
+        "one": "440bf9",
+        "other": "1de694"
+      },
+      "you_are_here": "6c09ea",
+      "yours": "5390cf"
+    },
     "footer": {
       "content_policy": "c60c1b",
       "content_policy_hint": "351aea",
@@ -52303,6 +52396,9 @@
       },
       "withheld": "0fdf11"
     },
+    "garment_suit_boots": "988edb",
+    "garment_suit_gloves": "63b586",
+    "garment_suit_helmet": "f4c92f",
     "garment_textures": {
       "title": "66dfe8",
       "hint": "f879a2",
@@ -52423,6 +52519,7 @@
         "sea_waves": "279036",
         "shadow": "ffbd07",
         "film_far": "49b201",
+        "ghost": "9cf9a5",
         "godrays": "4605cf",
         "reflect": "252307",
         "reflect_cpu": "36213a",

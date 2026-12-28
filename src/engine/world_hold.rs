@@ -28,10 +28,11 @@ pub(crate) fn tick(runner: &mut SystemRunner, world: &mut hecs::World, data: &Da
     world_dt
 }
 
-/// What the systems said this frame, on their two channels (humanity_systems::notices): their
+/// What the systems said this frame, on their channels (humanity_systems::notices): their
 /// replies to what the person did on a page, shown at once, in a world or not (BUG-258: held, a
-/// craft refused on the picker got no answer); and the world's own lines, shown while the world
-/// runs and held for the person's entry while it does not (`GuiState::world_notice`, BUG-253).
+/// craft refused on the picker got no answer); the world's own lines, shown while the world
+/// runs and held for the person's entry while it does not (`GuiState::world_notice`, BUG-253); and
+/// their home's, said only to somebody whose home stands in the world they are in (`home_notice`).
 pub(crate) fn take_notices(data: &DataStore, gui: &mut GuiState) {
     use humanity_systems::notices;
     for msg in notices::take(data, notices::REPLIES) {
@@ -39,6 +40,9 @@ pub(crate) fn take_notices(data: &DataStore, gui: &mut GuiState) {
     }
     for msg in notices::take(data, notices::WORLD) {
         gui.world_notice(msg);
+    }
+    for msg in notices::take(data, notices::HOME) {
+        gui.home_notice(msg);
     }
 }
 

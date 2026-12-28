@@ -30,9 +30,9 @@ use std::path::{Path, PathBuf};
 
 use glam::{Mat4, Quat, Vec3};
 use humanity_animation::library::Fallback;
-use humanity_animation::{pose, tiers, Animator, CharacterLibrary, DrawTier, FootMode, MotionTracker, Pose, Tint};
+use humanity_animation::{pose, tiers, Animator, CharacterLibrary, DrawTier, FootMode, FootPlacer, MotionTracker, Pose, Tint};
 
-use crate::engine::feet_ground::{PersonGround, PlanetGround, WorldGround};
+use crate::engine::feet_ground::{ground_went, GroundPlace, PersonGround, PlanetGround, WorldGround};
 use crate::engine::state::EngineState;
 use crate::renderer::mesh_pool::Step;
 use crate::renderer::RenderObject;
@@ -60,6 +60,8 @@ pub(crate) enum FigureKey {
     Town(u64),
     /// Somebody posed for a photograph, by who they are (engine/photo_people.rs).
     Posed(u32),
+    /// The player's own see-through body, while they are outside theirs (engine/ghost.rs).
+    Ghost,
 }
 
 /// The figure of a crew member playing an attacker in a drill: a number of its own, apart from the
@@ -181,7 +183,8 @@ pub(crate) enum ShapeValues {
 /// A stable number per figure: what its stagger and its varied shape are hashed from.
 pub(crate) fn figure_seed(key: FigureKey) -> u64 {
     match key {
-        FigureKey::Me => 0,
+        // (The same person, so the same skin and the same clothes.)
+        FigureKey::Me | FigureKey::Ghost => 0,
         FigureKey::Showroom => 1,
         FigureKey::Player(id) => 2 + id as u64,
         FigureKey::Crew(id) => 7 + id,
@@ -337,7 +340,9 @@ struct Figure {
     cloth: humanity_animation::cloth_moves::ClothState,
     /// Their feet from frame to frame: the pelvis offset and each foot's lock (rung 2a; state,
     /// like a position).
-    feet: humanity_animation::FootPlacer,
+    feet: FootPlacer,
+    /// What their face shows from frame to frame (`humanity_animation::face`; state, like a position).
+    feels: humanity_animation::face::Feeling,
     /// Seconds off the ground, while they are (rung 2a; the graph's jump reads it).
     air_s: f32,
     /// Their own shaped and dressed mesh and its GPU body (the look, 2026-11-09), while they are near
@@ -543,7 +548,8 @@ pub(crate) fn read_garment_arts(data_dir: &Path) -> Result<(Vec<crate::gui::garm
         let p = data_dir.join("characters").join(rel);
         std::fs::read_to_string(&p).map_err(|e| format!("{}: {e}", p.display()))
     };
-    let mut defs = humanity_animation::look::read_garment_defs(&text("garments.ron")?)?;
+    let cuts = humanity_animation::cuts::Cuts::read(&text("cuts.ron")?)?;
+    let mut defs = humanity_animation::look::read_garment_defs(&text, &cuts)?;
     // The skins, the space suits and the grown hair after them, as the library holds them.
     defs.extend(humanity_animation::look::read_skin_defs(&text("skins.ron")?)?);
     defs.extend(humanity_animation::look::read_suit_defs(&text("suit.ron")?)?);
@@ -601,6 +607,8 @@ pub(crate) struct AnimationRuntime {
     eyes: super::eyes::Eyes,
     frame: u64,
     clock: f32,
+    /// Where the planet's ground was a frame ago (`feet_ground::ground_went`).
+    ground_place: Option<GroundPlace>,
     /// The A/B switch (showcase `figures`): false draws the old box figures, for a same-boot
     /// comparison with the bodies (rung 0's baseline).
     pub(crate) bodies_on: bool,
@@ -645,8 +653,12 @@ pub(crate) struct AnimationRuntime {
     /// The look's A/B (showcase `own_mesh`, 2026-11-09): false draws everyone with the shared body
     /// as main did (shape on the GPU, clothes as tinted regions), for a same-boot measure.
     pub(crate) look_on: bool,
+    /// The points of the ghost's skin that things come off, for the mesh it had last (engine/ghost_skin.rs).
+    ghost_spots: crate::engine::ghost_skin::Spots,
     /// The poke-through check's red arm (showcase `covers` 0): garments hide nothing under them.
     pub(crate) covers_on: bool,
+    /// The showcase's `smile`: everybody so far into a whole smile, 0 to 1; None: as they feel.
+    pub(crate) smile_pin: Option<f32>,
     /// The foot probe's red arm for shoes (showcase `soles` 0): the soles of the body as made, so a
     /// shod foot sinks by its sole.
     pub(crate) soles_on: bool,
@@ -693,6 +705,7 @@ impl Default for AnimationRuntime {
             eyes: Default::default(),
             frame: 0,
             clock: 0.0,
+            ground_place: None,
             bodies_on: true,
             fallback_only: false,
             crew_hidden: false,
@@ -709,7 +722,9 @@ impl Default for AnimationRuntime {
             my_height: None,
             full_solve_us: 0.0,
             look_on: true,
+            ghost_spots: Default::default(),
             covers_on: true,
+            smile_pin: None,
             hairs_pin: None,
             soles_on: true,
             textures_on: true,
@@ -985,6 +1000,15 @@ pub(crate) fn facing_about(up: Vec3, forward: Vec3) -> f32 {
 pub(crate) fn body_rotation(up: Vec3, facing: f32) -> Quat {
     let base = if (up - Vec3::Y).length_squared() < 1e-10 || up == Vec3::ZERO { Quat::IDENTITY } else { Quat::from_rotation_arc(Vec3::Y, up) };
     base * Quat::from_rotation_y(facing)
+}
+
+/// What a body does by itself, read from where its feet are now (`motion` has the frame before): `took` is how far what it stands on went
+/// meanwhile (a planet's ground, a tram's floor), and its planted `feet` go along with that. The reading is made upright, whatever way up is
+/// where it stands.
+fn own_motion(motion: &mut MotionTracker, feet: &mut FootPlacer, p: &Person, took: Vec3, dt: f32, graph: &humanity_animation::Graph) -> humanity_animation::LocomotionInput {
+    motion.carried(took);
+    feet.carried(took);
+    motion.observe_upright(p.feet, body_rotation(p.up, 0.0).inverse(), p.facing, dt, graph.smoothing_s, graph.teleport_mps)
 }
 
 /// The facing angle of a transform's rotation that is a pure turn about +Y.
@@ -1300,8 +1324,18 @@ const DYE_PASS: u8 = 4;
 const SCALP_PASS: u8 = 16;
 
 /// The colour of a person's space suit, above the waist or below it (docs/design/bodies-from-bones.md, the suit):
-/// the colour of their top, and of their trousers where they have chosen some.
-fn suit_colour(lib: &CharacterLibrary, p: &Person, legs: bool) -> [f32; 3] {
+/// the one they have chosen for it; under clothes (`over`: what they wear) a calm dark one that goes with them; and with
+/// nothing over it the colour of their top, and of their trousers where they have chosen some.
+fn suit_colour(lib: &CharacterLibrary, p: &Person, over: &[usize], legs: bool) -> [f32; 3] {
+    if let Some(c) = p.dress.outfit.get(humanity_core::cosmetics::UNDERSUIT).and_then(|id| humanity_core::cosmetics::look_colour(id)) {
+        return c;
+    }
+    if let Some(look) = lib.look.as_ref() {
+        let clothes = over.iter().filter_map(|&g| look.garments.get(g)).find(|g| g.def.kind == humanity_animation::GarmentKind::Clothes);
+        if let Some(g) = clothes {
+            return look.dyes.under(garment_colour(lib, &g.def, p, false));
+        }
+    }
     let chosen = if legs { p.outfit.as_ref().and_then(|o| o.legs) } else { None };
     chosen.unwrap_or_else(|| region_colour(lib, &Tint::Slot("chest".into()), p))
 }
@@ -1338,6 +1372,7 @@ fn garment_finish(renderer: &mut crate::renderer::Renderer, def: &humanity_anima
     let kind = match def.kind {
         K::Clothes => "Clothes",
         K::Shoes => "Shoes",
+        K::Gloves => "Gloves",
         K::Hat => "Hat",
         K::Suit => "Suit",
         K::Hair | K::Brows | K::Lashes | K::Skin => return 0,
@@ -1670,10 +1705,15 @@ pub(crate) fn garment_slots(kind: humanity_animation::GarmentKind) -> &'static [
     match kind {
         K::Clothes | K::Suit => &["chest", "legs"],
         K::Shoes => &["feet"],
+        K::Gloves => &["hands"],
         K::Hat => &["head"],
         K::Hair | K::Brows | K::Lashes | K::Skin => &[],
     }
 }
+
+/// From here on inside the hairline a scalp is as far inside as it is told, metres. LOCKSTEP with `skin_told`
+/// in pbr/88-surface-finishes.wgsl.
+pub(crate) const SCALP_DEEP_M: f32 = 0.02;
 
 /// A person's own mesh, with every corner of their hair told how much light reaches it from where
 /// (`humanity_animation::hair_light`), in the place where a flat face's corner is told of its edges. (2 is added to each number:
@@ -1695,11 +1735,17 @@ fn person_mesh(
             v.normal = [pack_direction(n), pack_two(t[0] + 2.0, t[1] + 2.0), pack_two(t[2] + 2.0, t[3] + 2.0)];
         }
     }
-    // The scalp's points are told how far inside the hairline they lie, in tenths of a metre, in the first of the four.
-    if let Some((k, deep)) = &mesh.hairline {
-        for (v, d) in mesh.model.primitives[*k].vertices.iter_mut().zip(deep) {
+    // The head's skin is told which part of the world each place sees (`humanity_animation::skin_light`): the cone's cosine, and the way
+    // it opens, as long as how much of the light goes by it. The scalp's is longer than 1 by how far inside the hairline it lies
+    // (SCALP_DEEP_M is 0.8 more).
+    let head = mesh.skeleton.joint_by_role(humanoid, "head").map(|j| mesh.skeleton.rest_position(j));
+    for (k, told) in head.map(|at| humanity_animation::skin_light::of(&mesh, look, body, at)).unwrap_or_default() {
+        let deep = mesh.hairline.as_ref().filter(|(scalp, _)| *scalp == k).map(|(_, deep)| deep.clone());
+        for (i, (v, t)) in mesh.model.primitives[k].vertices.iter_mut().zip(told).enumerate() {
             let n = Vec3::from(v.normal).try_normalize().unwrap_or(Vec3::Y);
-            v.normal = [pack_direction(n), pack_two(2.0 + (d * 10.0).clamp(0.0, 1.5), 2.0), pack_two(2.0, 2.0)];
+            let inside = deep.as_ref().and_then(|d| d.get(i)).map_or(0.0, |d| (d / SCALP_DEEP_M).clamp(0.0, 1.0) * 0.8);
+            let way = t.way * (1.0 + inside) + Vec3::splat(2.0);
+            v.normal = [pack_direction(n), pack_two(t.cosine + 2.0, way.x), pack_two(way.y, way.z)];
         }
     }
     mesh
@@ -1708,6 +1754,12 @@ fn person_mesh(
 /// What somebody's garment is dyed, its top or its legs (`data/characters/dyes.ron`): the same for them every time. Players wear what
 /// they chose as it was made.
 fn dye_of(lib: &CharacterLibrary, def: &humanity_animation::look::GarmentDef, p: &Person, legs: bool) -> Option<humanity_animation::dyes::Dye> {
+    // A helmet belongs to the space suit: its shell takes the colour chosen for that (`finish_look`), and is as made with none.
+    if def.tags.iter().any(|t| t == "suit") {
+        let cloth = p.dress.outfit.get(humanity_core::cosmetics::UNDERSUIT).and_then(|id| humanity_core::cosmetics::look_colour(id))?;
+        let place = cloth.map(|c| (c.clamp(0.0, 1.0) * 255.0) as u8);
+        return Some(humanity_animation::dyes::Dye { cloth, trim: None, own: None, stripes: false, whole: false, place });
+    }
     lib.look.as_ref().filter(|_| p.wearer != "player")?.dyes.dealt(&def.id, legs, figure_seed(p.key))
 }
 
@@ -1785,6 +1837,9 @@ fn gather(state: &EngineState, showroom: bool) -> Vec<Person> {
     if showroom {
         out.push(me(FigureKey::Showroom, state.avatar_base + Vec3::new(0.0, SHOWROOM_PODIUM_M, 0.0), 0.0, Vec3::Y, false, false));
         return out;
+    }
+    if let Some(def) = lib.as_deref().and_then(|l| l.ghost.as_ref()) {
+        out.extend(crate::engine::ghost::person(state, def, me(FigureKey::Ghost, Vec3::ZERO, 0.0, Vec3::Y, false, false)));
     }
     // Photo mode draws you whole, or not at all (engine/photo_mode.rs).
     let photo = crate::engine::photo_mode::my_body(state);
@@ -2469,6 +2524,7 @@ pub(crate) fn draw_people(
     let show_skeletons = state.gui_state.player.characters.show_skeletons;
     let dt = if dt.is_finite() { dt.clamp(0.0, 0.25) } else { 0.0 };
     state.animation.clock += dt;
+    crate::engine::ghost::begin(state, dt);
     // The crowd's walkers take their step on the navigation mesh before anyone is placed (crowd
     // navigation rung 1), in both arms of the A/B.
     crate::engine::crowd_walk::step(state, dt);
@@ -2502,7 +2558,7 @@ pub(crate) fn draw_people(
     };
     // A body in a tram is moved by the tram: only what it moves in the car is its own walking.
     let rides = crate::engine::trams::Rides::of(state);
-    let planet_body = if need_ground && !showroom && !state.aboard_station && state.surface_walk_band { state.frame_lock_body.clone() } else { None };
+    let planet_body = if !showroom && !state.aboard_station && state.surface_walk_band { state.frame_lock_body.clone() } else { None };
     let planet_rot = planet_body.as_ref().map(|_| crate::engine::planet_build::body_render_rot(state.station_ride, state.station_world_rot, crate::engine::planet_build::frame_body_rot(state)));
     let earth = planet_body.as_deref() == Some("earth");
     let planet_parts = planet_body.as_deref().and_then(|b| Some((state.planet_defs.get(b)?, state.planet_chunk_states.get(b)?, state.planet_heightmaps.get(b))));
@@ -2542,6 +2598,12 @@ pub(crate) fn draw_people(
     // Off the ship (on a planet) the player's own body stands in render space (`render_space`), and so it does
     // while they fly across the ring, where the eye's numbers are not the floor's (humanity_ship::home_frame).
     let me_in_render_space = !showroom && (!state.aboard_station || state.eye_plate.aloft);
+    // What everybody else is drawn by, as the scene list is (engine/frame_floor.rs).
+    let home = if showroom || !crate::engine::world_prep::drawn(state) { humanity_ship::home_frame::HomeFrame::at(Vec3::ZERO) } else { state.home_frame() };
+    // How far the planet's ground went under them since the last frame.
+    let place = planet_body.clone().zip(planet_rot).map(|(body, rot)| GroundPlace { body, anchor: state.frame_lock_anchor, camera: state.camera.position, rot });
+    let went = ground_went(state.animation.ground_place.as_ref(), place.as_ref());
+    state.animation.ground_place = place;
     // A cosmetic's garment (cosmetics.csv's `model`): None for an id the catalog does not know.
     let data_dir = state.data_dir.clone();
     let cosmetics = &state.cosmetics;
@@ -2606,14 +2668,23 @@ pub(crate) fn draw_people(
     let rt = &mut state.animation;
     let renderer = &mut gpu!(state).renderer;
     let lib = rt.lib.as_ref().expect("draws_bodies checked it");
-    // Whoever is posed for a photograph is drawn whole, however many stand nearer.
-    let nearness = |p: &Person| (p.feet + Vec3::Y - cam).length().min(if matches!(p.key, FigureKey::Posed(_)) { 0.0 } else { f32::MAX });
+    // Whoever is posed for a photograph is drawn whole, however many stand nearer; so is one's ghost, which stands at no
+    // place of the world's.
+    let nearness = |p: &Person| (p.feet + Vec3::Y - cam).length().min(if matches!(p.key, FigureKey::Posed(_) | FigureKey::Ghost) { 0.0 } else { f32::MAX });
     let distances: Vec<f32> = people.iter().map(nearness).collect();
     let tier = tiers::assign(&distances, &lib.characters.tiers);
     // THE FEET'S BUDGET (question 5: full realism where the measured budget allows, simplified
     // automatically below it): the nearest bodies get the full solve, as many as the budget buys at
     // what a solve has been costing on this machine; the rest of the near tier the pelvis offset.
     let max_full = if rt.full_solve_us > 0.0 { (lib.characters.feet.full_budget_ms * 1000.0 / rt.full_solve_us).floor().max(1.0) as usize } else { usize::MAX };
+    // What the faces go by: an alarm, the ship's hour, whom the player talks with, who is a friend, and where they look.
+    let alarm = state.gui_state.world.attack.is_some();
+    let hour = humanity_systems::time::ship_hour(&state.data_store);
+    let talks_with = state.gui_state.world_people.npc_talk_target;
+    let friends: std::collections::HashSet<u32> = (state.gui_state.chat.dm_store.as_ref())
+        .map(|store| state.game_world.world.query::<&crate::net::sync::RemotePlayer>().iter().filter(|r| r.key.as_ref().is_some_and(|k| store.is_friend(k))).map(|r| r.player_id).collect())
+        .unwrap_or_default();
+    let looks = state.camera.forward();
     let mut near_rank = vec![usize::MAX; people.len()];
     {
         let mut order: Vec<usize> = (0..people.len()).filter(|&i| tier[i] == DrawTier::Near).collect();
@@ -2624,6 +2695,7 @@ pub(crate) fn draw_people(
     }
     let (mut full_us, mut full_n) = (0.0_f32, 0usize);
     renderer.skin_begin_frame();
+    let mut ghost_stood: Option<crate::engine::ghost::Stood> = None;
     let vs_ready = renderer.skin_middle_ready();
     // Whoever is close has single hairs in place of strips (engine/single_hairs.rs), once they can be drawn.
     let single = lib.look.as_ref().map(|look| &look.hair.single).filter(|def| {
@@ -2688,7 +2760,8 @@ pub(crate) fn draw_people(
             shape: None,
             hair: Default::default(),
             cloth: Default::default(),
-            feet: humanity_animation::FootPlacer::default(),
+            feet: FootPlacer::default(),
+            feels: Default::default(),
             air_s: 0.0,
             own: None,
             away_s: 0.0,
@@ -2702,7 +2775,7 @@ pub(crate) fn draw_people(
             struck: None,
         });
         fig.seen = rt.frame;
-        let Figure { animator, motion, shape, hair, cloth, feet, air_s, own, away_s, building, pending, too_big, track, look, seat_drop, struck, .. } = &mut fig;
+        let Figure { animator, motion, shape, hair, cloth, feet, feels, air_s, own, away_s, building, pending, too_big, track, look, seat_drop, struck, .. } = &mut fig;
         // THE LOOK (2026-11-09; humanity_animation::look): a near person, the player and the
         // showroom's figure are drawn with their OWN mesh, built once when their look changes (a
         // version made from everything it is built from), on a worker thread off the frame (at most
@@ -2803,8 +2876,9 @@ pub(crate) fn draw_people(
                             match renderer.skin_own_place(b, &mesh.model) {
                                 Ok(()) => {
                                     placed = Some(b);
-                                    let hairs = [false, true].map(|lashes| {
-                                        let of = mesh.strands.iter().find(|s| s.lashes == lashes);
+                                    use humanity_animation::strands::Which;
+                                    let hairs = [Which::Head, Which::Lashes, Which::Brows].map(|which| {
+                                        let of = mesh.strands.iter().find(|s| s.which == which);
                                         of.map_or((0, &[][..]), |s| (mesh.model.primitives[..s.primitive].iter().map(|q| q.vertices.len() as u32).sum::<u32>(), &s.runs[..]))
                                     });
                                     renderer.skin_own_hairs(b, hairs);
@@ -2932,8 +3006,9 @@ pub(crate) fn draw_people(
             Some(_) if mine.is_none() && !rt.fallback_only => lib.dress_for(bi, p.wearer, figure_seed(p.key), &p.dress, &model_of),
             _ => Vec::new(),
         };
-        // (Not the player or the showroom's figure, nor one posed off the ship: those are drawn from the scene lists alone.)
-        let listed = matches!(p.key, FigureKey::Me | FigureKey::Showroom) || (me_in_render_space && matches!(p.key, FigureKey::Posed(_)));
+        // (Not the player or the showroom's figure, nor one posed off the ship: those are drawn from the scene lists alone;
+        // and a ghost from its own.)
+        let listed = matches!(p.key, FigureKey::Me | FigureKey::Showroom | FigureKey::Ghost) || (me_in_render_space && matches!(p.key, FigureKey::Posed(_)));
         let shares = vs_ready && rt.look_on && rt.clothes_on && body.base.is_some() && !p.mirror_only && !listed;
         let dressed = if shares { rt.wardrobe.dressed(lib, bi, &crate::engine::shared_clothes::Wardrobe::shared(lib, &worn)) } else { None };
         // The person's own skeleton and legs: from their own mesh, else reshaped for their shape,
@@ -2957,8 +3032,10 @@ pub(crate) fn draw_people(
         // The shape targets the GPU adds: none for an own mesh (its shape is in its vertices).
         let gpu_weights: &[(usize, f32)] = if mine.is_some() { &[] } else { &weights };
         *air_s = if p.airborne { *air_s + dt } else { 0.0 };
-        motion.carried(rides.took(p.feet));
-        let input = motion.observe(p.feet, p.facing, dt, lib.graph.smoothing_s, lib.graph.teleport_mps);
+        let went = if me_in_render_space && matches!(p.key, FigureKey::Me | FigureKey::Posed(_)) { went } else { Vec3::ZERO };
+        // How far what they stand on went: that ground, or the floor of the tram they are in. Their feet, hair and loose cloth go along.
+        let took = rides.took(p.feet) + went;
+        let input = own_motion(motion, feet, p, took, dt, &lib.graph);
         // The graph and its stride warping read speed in the body's own size: a body scaled or
         // reshaped longer in the leg covers more ground a stride, so its clips (whose speeds are for
         // the unshaped body) play slower for the same speed and the feet keep still. Crouching and
@@ -2978,6 +3055,9 @@ pub(crate) fn draw_people(
         let rotation = body_rotation(p.up, p.facing);
         let origin = p.feet + p.up * (lift * scale);
         let world = Mat4::from_scale_rotation_translation(Vec3::splat(scale), rotation, origin);
+        // Where they are DRAWN: on their own plate of the ring's floor, which leans to the eye's. The body near you is put there
+        // with the scene list; the palette's place, which their hair, everybody further off and every twin go by, is put there here.
+        let drawn = if me_in_render_space && matches!(p.key, FigureKey::Me | FigureKey::Posed(_)) { world } else { crate::engine::frame_floor::person(&home, origin, rotation, scale) };
         // INTERACTIONS (rung 2b, humanity_animation::interact, engine::interact): the figure's track
         // follows the person's act; its phase's clip or target pose is blended in from the walk, the
         // hips warped onto THIS seat (motion warping, from the enter clip's contact frame), and the
@@ -3069,13 +3149,21 @@ pub(crate) fn draw_people(
                 }
             }
         }
+        // ONE'S GHOST (engine/ghost.rs): its arms from its own eyes, the whole of it from outside.
+        let ghost = match (p.key, lib.ghost.as_ref(), hand_rig) {
+            (FigureKey::Ghost, Some(def), Some(hands)) => {
+                let who = humanity_animation::poses::Figure { skel, humanoid: &lib.humanoid, hands, feet: rig, clips: &body.clips, grips: &lib.grips, scale, lift };
+                Some(crate::engine::ghost::pose(&state.ghost, def, &who, &mut rt.pose, &mut rt.model))
+            }
+            _ => None,
+        };
         pose::model_matrices(skel, &rt.pose, &mut rt.model);
         let act_kind = act.map(|(tr, _)| lib.anchors.anchors[tr.anchor].kind);
         // FEET ON THE WORLD (rung 2a, humanity_animation::feet): the near bodies in the realistic
         // animation mode get the full solve (leg IK, the foot turned to the slope about its toe,
         // foot locking, stair footsteps), every other body the pelvis offset alone.
         let mode = match rig {
-            Some(_) if posed.is_some() => FootMode::Off,
+            Some(_) if posed.is_some() || ghost.is_some() => FootMode::Off,
             // Lying, or on a ladder (rung 2b): no ground under the feet; the climb's own limbs put
             // them on its rungs.
             Some(_) if matches!(act_kind, Some(humanity_animation::AnchorKind::Lie | humanity_animation::AnchorKind::Climb)) && engage_w > 0.0 => FootMode::Off,
@@ -3113,7 +3201,9 @@ pub(crate) fn draw_people(
             FootMode::Off => {}
         }
         report.ground_queries += feet_report.queries;
-        for (f, foot) in feet_report.feet.iter().enumerate().filter(|(_, foot)| foot.landed) {
+        // Every step by the stride, while they go by one; else a foot that came to rest.
+        let strides = animator.steps().filter(|_| act_contacts.is_none() && !p.airborne && mode == FootMode::Full);
+        for (f, foot) in feet_report.feet.iter().enumerate().filter(|(f, foot)| strides.map_or(foot.landed, |s| s[*f] && foot.ground.is_some())) {
             // On the ground under the foot; on a floor someone built over it, on that floor.
             let ground = |at| humanity_animation::Ground::ground(&person_ground, at);
             let over = ground(p.feet).map_or(0.0, |g| (p.feet - g.point).dot(p.up));
@@ -3159,7 +3249,7 @@ pub(crate) fn draw_people(
         if let (Some(h), true) = (hand_rig, rung2b_on && (tier[i] == DrawTier::Near || p.key == FigureKey::Me)) {
             let target = p.look.map(|w| to_model.transform_point3(w));
             // A photograph waits for nobody to turn their head.
-            let dt = if posed.is_some() { POSED_LOOK_S } else { dt };
+            let dt = if posed.is_some() || ghost.is_some() { POSED_LOOK_S } else { dt };
             humanity_animation::interact::look_at(h, skel, &mut rt.pose, &mut rt.model, look, target, 1.0, dt);
         }
         // A FACE THAT LIVES (2026-12-25, humanity_animation::face): the lids blink and go with the eyes, the eyes look
@@ -3167,23 +3257,61 @@ pub(crate) fn draw_people(
         let face = mine.and_then(|o| o.mesh.face.as_ref());
         let mut face_now = humanity_animation::face::Moves::default();
         if let (Some(h), Some(_), true) = (hand_rig, face, rung2b_on && (tier[i] == DrawTier::Near || p.key == FigureKey::Me)) {
+            use humanity_animation::face::{About, Feeling, Met};
+            let (def, who) = (&lib.characters.face, figure_seed(p.key));
+            let mood = def.mood(who, rt.clock, About { alarm, works: act_kind == Some(humanity_animation::AnchorKind::Station), hour });
+            if let (Some(mood), true) = (mood, posed.is_some()) {
+                // For a photograph they look content, as they do; every third smiles wholly.
+                Feeling::still(mood, who, if who % 3 == 0 { 1.0 } else { 0.35 }).shows(def, who, &mut face_now);
+            }
             if posed.is_none() {
                 let turn = |j: usize| (rt.model[j].to_scale_rotation_translation().1 * skel.rest_world_rotation(j).inverse()).normalize();
                 // You do not meet your own eye; nor does whoever is looking at something.
+                let mut met = Met::Nobody;
                 let viewer = match (h.head, h.eyes) {
                     (Some(head), [Some(l), Some(r)]) if p.key != FigureKey::Me && p.look.is_none() => {
                         let between = (rt.model[l].w_axis + rt.model[r].w_axis).truncate() * 0.5;
-                        Some(turn(head).inverse() * (to_model.transform_point3(cam) - between) * scale)
+                        let seen = |at: Vec3| turn(head).inverse() * (to_model.transform_point3(at) - between) * scale;
+                        // Whoever looks at this screen, if they stand before them; else somebody near who does.
+                        let before = |v: &Vec3| v.length() < def.meets_m && v.normalize_or_zero().z > def.meets_deg.to_radians().cos();
+                        let you = seen(cam);
+                        let beside = || {
+                            (people.iter().enumerate())
+                                .filter(|(j, o)| *j != i && tier[*j] == DrawTier::Near && !matches!(o.key, FigureKey::Me | FigureKey::Ghost | FigureKey::Showroom) && (o.feet - p.feet).length_squared() < 6.0)
+                                .map(|(_, o)| seen(o.feet + o.up * (1.6 * o.height)))
+                                .filter(before)
+                                .min_by(|a, b| a.length().total_cmp(&b.length()))
+                        };
+                        let friend = matches!(p.key, FigureKey::Player(id) if friends.contains(&id)) || matches!(p.key, FigureKey::Crew(id) if talks_with == Some(id));
+                        let looked_at = looks.dot((p.feet + p.up * (1.6 * p.height) - cam).normalize_or_zero()) > 0.98;
+                        if before(&you) {
+                            met = if friend { Met::Friend } else if looked_at || you.length() < 2.5 { Met::Seen } else { Met::Nobody };
+                            Some(you)
+                        } else {
+                            let other = beside();
+                            met = if other.is_some() { Met::Seen } else { Met::Nobody };
+                            other.or(Some(you))
+                        }
                     }
                     _ => None,
                 };
-                face_now = humanity_animation::face::moves(&lib.characters.face, figure_seed(p.key), rt.clock.rem_euclid(4096.0), viewer);
+                if let Some(mood) = mood {
+                    feels.step(&def.warms, mood, who, met, dt);
+                    // (The showcase's smile: so far into a whole smile, and no other.)
+                    if let Some(much) = rt.smile_pin {
+                        *feels = Feeling::still(mood, who, much);
+                    }
+                }
+                face_now = humanity_animation::face::moves(def, who, rt.clock.rem_euclid(4096.0), viewer, mood, feels);
                 if p.look.is_some() {
                     face_now.gaze = face_now.gaze.map(|g| g * 0.3);
                 }
-                // Asleep.
+                // Asleep; or out of their body, which waits with its eyes shut.
                 if act_kind == Some(humanity_animation::AnchorKind::Lie) {
                     face_now.shut = face_now.shut.max(engage_w);
+                }
+                if p.key == FigureKey::Me && state.astral.is_some() {
+                    face_now.shut = 1.0;
                 }
             }
             face_now.gaze = humanity_animation::face::turn_eyes(h, skel, &mut rt.pose, &mut rt.model, face_now.gaze);
@@ -3199,6 +3327,7 @@ pub(crate) fn draw_people(
         let hair_frame = hair_rig.map(|(rig, key)| {
             let frame = humanity_animation::hair_moves::HairFrame { key, world, by: rig.joints.map(|j| rt.model[j] * skel.inverse_bind[j]), wind: Vec3::ZERO, dt };
             if let Some(look) = lib.look.as_ref() {
+                hair.carried(took);
                 hair.step(rig, &look.hair.moves, &frame);
             }
             frame
@@ -3213,6 +3342,7 @@ pub(crate) fn draw_people(
         let cloth_rig = mine.and_then(|o| o.mesh.cloth.as_ref().map(|rig| (rig, o.mesh.key)));
         let skins = |model: &[Mat4]| -> Vec<Mat4> { model.iter().zip(&skel.inverse_bind).map(|(m, b)| *m * *b).collect() };
         if let (Some((rig, key)), Some(look)) = (cloth_rig, lib.look.as_ref()) {
+            cloth.carried(took);
             cloth.step(rig, &look.cloth, key, &world, &skins(&rt.model), dt);
         }
         let cloth_state = &*cloth;
@@ -3225,7 +3355,7 @@ pub(crate) fn draw_people(
             posing.hold(p.key, humanity_animation::poses::palms(h, skel, &rt.model).map(|at| world.transform_point3(at)), rotation);
         }
         // Where their head is, and its hair where it is drawn hair by hair.
-        let head_at = hand_rig.and_then(|h| h.head).map(|j| world.transform_point3(rt.model[j].w_axis.truncate()));
+        let head_at = hand_rig.and_then(|h| h.head).map(|j| drawn.transform_point3(rt.model[j].w_axis.truncate()));
         if let Some((far, at)) = head_at.and_then(|at| Some((hair_eye.how_far(at, p.first_person)?, at))) {
             renderer.local_shadows.heads.near.push((far, at));
         }
@@ -3243,10 +3373,8 @@ pub(crate) fn draw_people(
         let mut shadow_rows: Option<Vec<[f32; 4]>> = None;
         if p.first_person {
             if let Some(h) = hand_rig {
-                let eye_model = match h.eyes {
-                    [Some(l), Some(r)] => (rt.model[l].w_axis.truncate() + rt.model[r].w_axis.truncate()) * 0.5,
-                    _ => h.head.map_or(Vec3::new(0.0, 1.6, 0.1), |j| rt.model[j].w_axis.truncate() + Vec3::new(0.0, 0.08, 0.1)),
-                };
+                let eye_model = humanity_animation::interact::first_person_eye(skel, &rt.model, h)
+                    .unwrap_or_else(|| h.head.map_or(Vec3::new(0.0, 1.6, 0.1), |j| rt.model[j].w_axis.truncate() + Vec3::new(0.0, 0.08, 0.1)));
                 my_eye = Some(world.transform_point3(eye_model));
                 if fp_head_hidden {
                     if let Some(neck) = first_person_fold(h) {
@@ -3276,8 +3404,37 @@ pub(crate) fn draw_people(
         // The person's key lets the renderer find their rows on the last frame, for the motion target
         // of temporal anti-aliasing (renderer/taa.rs; the previous palette, renderer/skinning.rs).
         let motion_key = figure_motion_key(p.key);
-        let index = renderer.skin_push_palette(motion_key, pose::affine_rows(&world), &morph, &rt.rows);
-        let shadow_index = shadow_rows.map(|rows| renderer.skin_push_palette(motion_key ^ SHADOW_TWIN_MOTION_KEY, pose::affine_rows(&world), &morph, &rows));
+        let index = renderer.skin_push_palette(motion_key, pose::affine_rows(&drawn), &morph, &rt.rows);
+        if let Some((arms, eyes)) = ghost {
+            let model = mine.map_or(&body.model, |o| &o.mesh.model);
+            let mesh_key = mine.map_or_else(
+                || {
+                    use std::hash::{Hash, Hasher};
+                    let mut h = std::hash::DefaultHasher::new();
+                    (bi, gpu_weights.iter().map(|(t, w)| (*t, w.to_bits())).collect::<Vec<_>>()).hash(&mut h);
+                    h.finish()
+                },
+                |o| o.mesh.key,
+            );
+            if !reuse || rt.ghost_spots.key != mesh_key {
+                let part = |pi: usize| mine.map_or_else(|| body.primitive_regions.get(pi).map(|&r| humanity_animation::look::Part::Region(r)), |o| o.mesh.parts.get(pi).copied());
+                rt.ghost_spots = crate::engine::ghost_skin::Spots::choose(mesh_key, model, gpu_weights, |pi| part(pi).is_some_and(|part| crate::engine::ghost_skin::gives_off(part, body, lib.look.as_ref())));
+            }
+            let from_eyes = |j: usize| (rt.model[j].w_axis.truncate() - eyes) * scale;
+            let role = |r: &str| skel.joint_by_role(&lib.humanoid, r).map(from_eyes);
+            ghost_stood = Some(crate::engine::ghost::Stood {
+                turn: rotation,
+                scale,
+                eyes,
+                arms,
+                feet: ["leftFoot", "rightFoot"].map(|r| role(r).unwrap_or(Vec3::new(0.0, -1.5, -0.05))).iter().sum::<Vec3>() * 0.5,
+                pieces: Vec::new(),
+                skin: rt.ghost_spots.stand(model, gpu_weights, &rt.rows, &crate::engine::ghost::Stood::from_eyes(rotation, scale, eyes)),
+                skin_of: mesh_key,
+                skin_m2: rt.ghost_spots.m2 * scale * scale,
+            });
+        }
+        let shadow_index = shadow_rows.map(|rows| renderer.skin_push_palette(motion_key ^ SHADOW_TWIN_MOTION_KEY, pose::affine_rows(&drawn), &morph, &rows));
         // The interaction probe (showcase `anchor_probe`, rung 2b): the drawn body against what it
         // touches, near bodies in an interaction, and the first-person eye.
         if let Some(aprobe) = aprobe.as_mut() {
@@ -3362,6 +3519,7 @@ pub(crate) fn draw_people(
                     humanity_animation::Part::Garment(g) => look.garments.get(*g).map(|x| x.def.kind),
                     _ => None,
                 }).collect();
+                let over: Vec<usize> = o.mesh.parts.iter().filter_map(|part| if let humanity_animation::Part::Garment(g) = part { Some(*g) } else { None }).collect();
                 // Their photographed skin, once its picture is in: one plain colour until then.
                 let own = region_colour(lib, &Tint::Skin, p);
                 let photo = if rt.textures_on { lib.skin_for(bi, p.wearer, figure_seed(p.key), &p.dress, own) } else { None };
@@ -3389,7 +3547,7 @@ pub(crate) fn draw_people(
                                     let finish = region_finish(renderer, lib, region, p, under, c);
                                     if renderer.surface_finishes.is_eye(finish.0) {
                                         let iris = super::eyes::iris_of(p.iris.unwrap_or_else(|| figure_seed(p.key)));
-                                        let lids = face.and_then(|f| f.lids(&face_now)).map(|l| l.rows()).unwrap_or_default();
+                                        let lids = face.and_then(|f| f.lids(&face_now, &lib.characters.face)).map(|l| l.rows()).unwrap_or_default();
                                         let own = crate::renderer::surface_finishes::Own { colour: finish.1, iris, lids, gaze: face_now.gaze_together(), dye: None };
                                         rt.eyes.material(renderer, p.key, rt.clock, r, (c, region.roughness), finish.0, own)
                                     } else {
@@ -3403,7 +3561,7 @@ pub(crate) fn draw_people(
                             let def = &look.garments[g].def;
                             let legs = matches!(*part, humanity_animation::Part::Legs(_));
                             let suit = def.kind == humanity_animation::GarmentKind::Suit;
-                            let c = if suit { suit_colour(lib, p, legs) } else { garment_colour(lib, def, p, legs) };
+                            let c = if suit { suit_colour(lib, p, &over, legs) } else { garment_colour(lib, def, p, legs) };
                             let ready = if rt.textures_on {
                                 garment_texture(&mut rt.garment_tex, &rt.garment_materials, &mut rt.pools, renderer, &data_dir, look, &rt.garment_arts, lib.characters.tiers.near_cap, g, tex_size, rt.clock, &mut texture_uploads)
                             } else {
@@ -3450,6 +3608,7 @@ pub(crate) fn draw_people(
             // texture's mean colour), so a person keeps their colours across the near line. In clothes from
             // the wardrobe only what they are not dressed in is painted: the space suit under them.
             _ => {
+                let over: &[usize] = &worn;
                 let worn: Vec<&humanity_animation::look::GarmentDef> = worn
                     .iter()
                     .filter_map(|&g| lib.look.as_ref()?.garments.get(g).map(|x| &x.def))
@@ -3468,7 +3627,7 @@ pub(crate) fn draw_people(
                             Some(d) => {
                                 let legs = matches!(&region.tint, Tint::Slot(s) if s == "legs");
                                 let c = match (d.kind, lib.look.as_ref()) {
-                                    (humanity_animation::GarmentKind::Suit, Some(look)) => suit_colour(lib, p, legs).map(|x| x * suit_tone(look, legs)),
+                                    (humanity_animation::GarmentKind::Suit, Some(look)) => suit_colour(lib, p, over, legs).map(|x| x * suit_tone(look, legs)),
                                     _ => garment_colour(lib, d, p, legs),
                                 };
                                 (c, (garment_finish(renderer, d), [1.0; 3]))
@@ -3520,7 +3679,11 @@ pub(crate) fn draw_people(
             use crate::renderer::skinning::strands::{HairDraw, Hairs};
             let draws = strands.iter().filter_map(|s| {
                 let (seen, material) = (hair_seen(s, in_mirror)?, materials.get(s.primitive).copied()?);
-                let hairs = if s.lashes { Hairs::Lashes } else { Hairs::Head };
+                let hairs = match s.which {
+                    humanity_animation::strands::Which::Head => Hairs::Head,
+                    humanity_animation::strands::Which::Lashes => Hairs::Lashes,
+                    humanity_animation::strands::Which::Brows => Hairs::Brows,
+                };
                 Some((s.primitive, HairDraw { hairs, body: gpu_body, material, model_index, springs: s.springs, ..seen }))
             });
             // (Tight coils come over their strips, which stay whole.)
@@ -3550,6 +3713,12 @@ pub(crate) fn draw_people(
                 slots[bi] += 1;
                 renderer.skin_near(gpu_body, slots[bi] - 1, index)
             };
+            // One's ghost is in no list of the scene's: it has a pass of its own (renderer/ghost_pass.rs).
+            if let (FigureKey::Ghost, Some(stood)) = (p.key, ghost_stood.as_mut()) {
+                stood.pieces = meshes.iter().copied().zip(materials.iter().copied()).collect();
+                rt.figures.insert(p.key, fig);
+                continue;
+            }
             let in_render_space = me_in_render_space && matches!(p.key, FigureKey::Me | FigureKey::Posed(_));
             // The eye's copy is left out of a mirror's reflection, which draws the whole twin instead
             // (while the vertex-stage skinning that draws the twin is still building, the folded copy
@@ -3678,6 +3847,9 @@ pub(crate) fn draw_people(
     state.gui_state.world.single_hairs = renderer.skin_hairs_drawn();
     let list = if me_in_render_space { render_space } else { all_objects };
     crate::engine::photo_people::draw_things(state, &posing, list, transparent);
+    state.ghost.stood = ghost_stood;
+    crate::engine::ghost::finish(state, dt);
+    crate::engine::ghost_smoke::follow(state);
     true
 }
 

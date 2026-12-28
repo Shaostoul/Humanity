@@ -24,7 +24,7 @@
 //!   down (the operator's decision of 2026-10-05), once, the way F's take-down of the player's own
 //!   piece gives them back: into the backpack, and what it has no room for into home storage.
 //! - PUTTING RIGHT WHAT WAS LOST (the review of increment 5, finding 1). The relay skips what a
-//!   socket that fell behind missed and keeps the connection open (relay.rs `recv_skipping_lag`),
+//!   socket that fell behind missed and keeps the connection open (post.rs),
 //!   so any message can be lost without a word. A frame's whole list is asked for again
 //!   (`game_pieces_request`, one a second, the relay's limit) whenever this game may have lost one
 //!   of its messages: a gap in its `seq`; news about a frame it holds no list of; a list whose

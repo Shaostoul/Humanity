@@ -27,6 +27,155 @@ make sure you inform the duet to update docs as you develop them."
 
 ## To update
 
+### 2026-12-28, gloves, boots and the whole sealed suit (branch claude/people-gloves)
+
+What a person sees: in the wardrobe, new "Suit gloves" (hands) and "Suit boots" (feet), and above the slots a new row Whole sets whose
+"Sealed suit" puts on helmet, gloves and boots with one press and takes off top and trousers. Docs: any guide to the wardrobe and to
+the space suit, and the guide for people who add clothes (`docs/user/creating/`): the new kind Gloves, the tag `suit` and `data/cosmetics/sets.csv`.
+
+### 2026-12-28, a newcomer's first minutes (branch claude/newcomer-snags)
+
+- Coming into a shared world shows a plain picture, "Coming aboard" with the ship's name and what goes on, until the town round
+  you stands lit (at most 18 seconds). Any page or guide that tells what somebody sees first in a shared world.
+- The first free meal of "Around the Ship" is in the mall's food hall beside the town square, not the mess hall; every counter of
+  the mall serves. Guides and help that name the mess hall as the only place for a free meal.
+
+### 2026-12-28, the effects, the people, new clouds and friends' homes land together (branch claude/effects-land)
+
+Most of it has entries of its own further down (street art, the cloud of stars, people as real as the ship, light on leaves). New here:
+
+- **New clouds** (docs/design/clouds.md, atmosphere-and-sky.md): from the ground they have shaded sides and drift as one with their shadows,
+  and from space they are veils, bands and swirls. Docs with pictures of the old ones: any in `docs/user/` that show Earth or its sky.
+- **A home others may come into shows its real rooms while its person is away** (docs/design/who-may-come-in.md, rung 3): open to
+  everybody, the server keeps a copy without names; open to some, a copy sealed to them that the server cannot read. Rooms kept private are
+  left out. Docs: the player's guide to letting somebody in, `docs/user/` where it tells of privacy at home, and `docs/admin/` for what a
+  server keeps (`game_home_copies`).
+- **The town hall has beams, posts and a garden on its roof**, and the square planters, painted sidewalks and hanging shapes: new pictures of the
+  town wherever a guide shows it.
+
+### 2026-12-28, gardens with real leaves, borders and trees with wood of their own (branch claude/plants-land)
+
+- Every garden plant's leaves and petals have their kind's own shape, bent and toothed, from a few numbers in `data/plants_visual.ron`
+  (`leaf_shapes`, `leaves`, `flower`, `fruit`, `stem`); fruit trees have trunks and limbs of their own (`crown`, `wood`); a garden's cherry, birch
+  and maple are the planet's own trees with real leaves and flowers near you (`planet_tree`, `planet_leaf`).
+- Flower borders planted low in front and tall at the back, and flowers in lawns: `data/ship/lawns.ron`. The first garden to have them is
+  home 1's (`data/homes/gardens/lawn_and_beds.ron`), with a brick walk; cherries or maples along a town's streets (`street_*.ron`).
+- Docs: `docs/user/` where it shows or tells of a home's garden and of the town square (new pictures: home 1's borders, the apple tree);
+  `docs/user/creating/` where it lists the garden files, for `data/ship/lawns.ron` and `data/homes/gardens/street_*.ron`.
+
+### 2026-12-28, a question mark that shows every button's name, and Download on the website (branch claude/every-name)
+
+At the end of System's column (top right), after More, a question mark on a darker part shows the name of every
+button on the screen at once, with what it does beside the ones in the columns; the ? key (Shift and /) does the
+same and can be changed. A press anywhere or Escape takes them away. On the website the door beside Play is now
+**Download**, with its word. Updated in the commit: `navigation-redesign.md` (13.33), `FEATURES.md`,
+`ui-system.md`. Out of date:
+- `docs/user/getting-started.md`, "The bar at the top of the window": More is no longer the last icon under
+  System, the question mark is; worth a line for somebody new, and the ? key beside Alt+C (on the website F1 opens the page's help
+  since the same day, no longer ?);
+- `docs/user/creating/top-menu.md`: System's column ends in More and the question mark;
+- the guide to changing keys, where it lists what `data/keybinds.toml` holds under `[everywhere]`;
+- any page that says the website's door beside Play opens the download page.
+
+### 2026-12-27, what somebody brand new meets on a server whose homes are not open (branch claude/newcomers)
+
+- People who join while homes are closed arrive apart, each at a random spot on or round the glowing map of the ship in the
+  first town's square, looking at it; are told that homes are not open yet (also on Home, Your home and Settings); hear nothing
+  about a garden or power they do not have; and get the quest "Around the Ship": a line in chat, the mess hall and a free meal,
+  the town hall, a ride on the tram, with the way shown on the floor. The quests done at home
+  wait until they have one. `docs/design/ship-homes-and-logistics.md` question 20 point 6 has it all.
+- The floor map itself is new in main (made 2026-12-25): the whole ring laid out in the paving of the town square, every home a
+  small light, towns by name, "You are here". With homes not open it can be looked at and nothing chosen.
+- `docs/design/materials-and-pipelines.md` section 2.1: its table of shader parts lacks `87-street-lamps`, `91-lived-in`,
+  `92-clear-water`, `93-lakes` and `94-sea-waves`.
+- Docs: a first-day guide for somebody who joins a server (`docs/user/`), `data/help/` where it says that First Steps comes first,
+  and the Chinese and Spanish of the new words in `data/i18n/en.json` (`household.guest*`, `where_you_live.guest*`,
+  `quests.waits_for_home*`).
+### 2026-12-25, leaves and grass in the light (lighting.md 2.4e)
+
+Light comes through leaves from behind, leaves deep in a plant are darker, and leaves and lawns shine; a new choice in Settings >
+Graphics, "Leaves and grass in the light": Full or Simplified. A leaf's veins hold light back. For modders: `data/lighting/leaves.ron`. Updated in the commit: FEATURES.md,
+lighting.md, ship-generator.md, plant-impostors.md. Still to update: `docs/user/` where it lists the graphics settings, and
+`docs/user/creating/` where it lists the files under `data/lighting/`.
+
+### 2026-12-27, news posts to our Telegram group (docs/outreach/news/README.md)
+
+- A release now also posts one line in our Telegram group's Welcome topic, beside its post in #announcements, and
+  a prepared post (words and up to four pictures) goes out when somebody starts "Post news" on GitHub, after the
+  operator's yes. The code: `scripts/post-news.js`, `.github/workflows/post-news.yml`.
+- Docs: `docs/outreach/README.md` can name the folder; where the docs say that a release posts in #announcements, add
+  the Telegram group. Never the coin.
+
+### 2026-12-26, how many can be connected: the server finds it, or the owner fixes it (docs/design/flood-defense.md section 24)
+
+What an owner sees: Server Settings > Flood defense has "How many can be connected" at the top, in the app and on the website. The
+server works the number out by itself from its free memory and shows it; the owner can type a number of their own, which holds exactly
+and at once, or give it back. `max_connections` is gone from `data/server-config.json`; `memory_a_person_mb` and
+`memory_kept_free_mb` are there instead. A server set up before that day needs `sudo bash scripts/nginx/room.sh` once.
+
+- `docs/admin/`: any guide that names `max_connections` or 500 connections; how to fix a number of one's own.
+- `docs/FEATURES.md`, the flood defense line. The new words for the translations: `flood.room_*` in `data/i18n/en.json`.
+
+### 2026-12-26, a person's whole key goes over a connection once (docs/design/flood-defense.md section 23)
+
+What a person sees: nothing. A chat line to somebody who has heard from its writer before is about 200 letters and no longer 4,100.
+- Done in the same change: flood-defense.md 23, onboarding.md (the `identify` row), FEATURES.md.
+- Out of date: nothing known.
+
+### 2026-12-26, the server finds its own limit (docs/design/flood-defense.md section 22)
+
+What a person sees: nothing new; they stand in the line only when the server is really full. What an owner sees: Server Settings, The line
+for the shared world, says how many people the server has room for now. "People in the shared world" is "The most people at once",
+0 as shipped: they need not set a number any more.
+- Done in the same change: flood-defense.md 15 and 22, FEATURES.md, the English words, the website's settings and the app's.
+- Out of date: the Chinese of `line_admin` (people, people_hint, room, room_full, cost); any guide that says a server takes 200 people.
+
+### 2026-12-26, a crowd on every core (docs/design/flood-defense.md section 21, with the numbers)
+
+What a person sees: people beside them move without delay in a far larger crowd. What an owner sees: the server uses every
+processor core of its computer. Whoever runs one on the computer they also use can hold some back: `cores_held_back` in
+`data/server-config.json`, read when the server starts.
+- Done in the same change: flood-defense.md, blocking-and-safe-mode.md 4.5, crowd-simulation.md, in-app-ops.md, FEATURES.md, BUGS.md.
+- Two settings in the same file took the place of `broadcast_capacity`: `waiting_messages` (256) and `waiting_mb` (2), the most that
+  waits for one person whose connection is slow for a moment. Everybody has a mailbox of their own now, so nobody's welcome, answer
+  or private message is lost because others are being told things (section 20).
+- Out of date: the Chinese `data/i18n/zh/admin/ops_registry.json` still names `broadcast_capacity` in two places;
+  docs/admin/SELF-HOSTING.md does not name `cores_held_back`; any text that says a server holds about 200 people in
+  one place because of its processor, or that a person coming into view brings their whole key.
+### 2026-12-24, glowing stones in every sidewalk of the ship (docs/design/surface-marks.md, "Glowing stones")
+
+- Player guides that describe walking on the ship at night, and any page that lists what "Surface marks" in Settings >
+  Graphics turns off: the sidewalks are a mosaic of colored glass by day and
+  glow after dark, brightest round the eight town centres, each town in a pattern of its own and each street in a palette of its own
+  (Main Street the rainbow), and Off takes them away. They always glow, and need no charging: paint that runs on a little electricity.
+- The modder guides (docs/user/creating/): `data/marks/paths.ron` is a new file to change in Notepad (the colors by name, the palettes and what they glow: `Same`, `Inverse` or `Named`,
+  which side of which street, what a town may be dealt; how brightly which streets shine, `shines`; the roads' lines, crossings and reflectors; where the grass
+  stands and its up to five plants; `border`, the row of plain stones round every bed). It reloads live. `data/plants_visual.ron` has a new part, `glows`: how strongly a plant glows.
+- The same guides, and `docs/user/creating/plant.md` (2026-12-26): `data/plants_visual.ron` also has `leaf_lights`, which leaves and petals glow after dark
+  near the town centres and by which of six patterns, with two sets of numbers (`uses: Show` or `Real`). `docs/user/story/what_is_made_up_in_this_game.md`:
+  the brightness and colors are made up; a petunia that glows a faint green is real and on sale since 2024.
+- `docs/user/creating/weather-and-climate.md` (2026-12-26): `data/environment/region_kinds.ron` has a new part at its head, `aurora`: how strong the
+  auroras are, how often a storm comes, how folded and rayed, with two sets of numbers (`uses: Show` or `Real`). The same story page: over the
+  planet they are livelier and come far more often than real ones, which `Real` gives. The glossary: "aurora".
+- `docs/user/creating/effects.md` has the new `Flames` layer already. The user guides that show a campfire (2026-12-26): it is a ring of
+  stones round burning logs now, its flames can be walked round, its coals glow and its smoke is lit from below; `Real` in
+  `data/effects/campfire.ron` makes it smaller and calmer.
+- Fountains, pools and spouts (built 2026-12-24, joined 2026-12-26; docs/design/water-effects.md): the build editor has a "Pools and spouts" part
+  (B), for the building guide in `docs/user/`; `data/water/fountains.ron`, `data/water/flood.ron` and `data/player_suns.ron` are new files to change in
+  Notepad, the first with `show` and `real` numbers; Developer mode's effects street ends in a flood hall. The glossary: "spout".
+- The guide to the graphics settings, where there is one: a new slider, Glowing plants (the streets' grass, and leaves and flowers near the town centres). Surface marks has a new level, Detailed, between
+  Simplified and Full, and the levels now also say how many layers of art the ship's streets have (3, 6 and 8).
+- The modder guides, again: `among` in `data/marks/paths.ron` (what stones are made of, gold lines, small tiles, and the leaves, flowers
+  and fish of every pattern, one row a piece), and `art` in `data/marks/levels.ron` (which level shows which of them).
+- Player guides on finding your way aboard: colored lines on the sidewalks lead to the park, the town hall, the tram, the reactors
+  and your own home (only you see that one). The modder guides: `ways` in `data/marks/paths.ron`.
+- 2026-12-26: "Reload data files now" (Settings > Data) finds every saved file of the data folder and names it; a guide that says it reads
+  only the lists (items, recipes, plants) is out of date.
+- 2026-12-26: near you the five lines come alive (Surface marks on Detailed or Full): steam trains to the tram, a leafy vine to the park, a
+  stream with koi to the town hall, lightning to the reactors, little houses on the way home. Player guides that name the lines, and
+  the modder guides: `data/marks/living.ron` is new (every part, how many, how fast, and `uses: Show` or `Real`), beside its short entry
+  in ship-and-home.md.
+
 ### 2026-12-25, waking in a burst of light, and Soften flashes (docs/design/game-setting-and-intro.md 2.1)
 
 What a person sees: when they die the picture dims slowly instead of going dark at once; on waking it is white for a moment and clears
@@ -1040,3 +1189,25 @@ Single hairs (Off, Some, Full; Full as it ships).
   - the in-app help and the glossary: "sunline", "yard disc", "end disc", "mirror-relay
     window";
   - if the fleet ledger's rungs are built, the Fleet ledger page's help.
+- **F9 leaves the body** (2026-12-26, docs/design/astral-projection.md): it no longer flies the body, which the Cheats page's Fly mode
+  does; F9 ends that. Out of date: `docs/user/creating/ship-and-home.md` ("**F9** flies", twice), `docs/user/skills/floating_and_boats.md`,
+  `heating_a_home_safely.md` and `navigating_without_instruments.md` (they quote "[F9 to hover]" and "[F9 to fly]" from the line under the
+  compass, which reads "FLY x1 - gravity on [F9 to walk]" and "WALK x1 (fly mode off)" now, and say to press F9 twice: once is enough).
+- **Snow has depth** (2026-12-26, docs/design/snow.md): on a planet, snow deeper than 3 cm is a surface you stand in, with a hole at every
+  step (`data/weather/snow.ron`, Settings > Graphics > Surface marks above "Simplified"). A user page about cold weather or about modding the
+  weather may name it; the glossary has no word for it yet.
+- **Colored glass over the town avenues** (2026-12-26, docs/design/surface-marks.md, "Colored glass over the avenues"): on wires from lamp to
+  lamp, with colored light on the paving by day and lantern light after dark. A user page about the ship's towns or about modding the streets
+  may name it (`strings` in `data/marks/living.ron`).
+- **Paintings on the walls** (2026-12-26, docs/design/home-grid.md, "Murals"): eight paintings on the halls' and some homes' outside walls,
+  strokes in `data/art/murals.ron`. A user page about modding the ship's look may show how to add one's own painting.
+- `docs/user/creating/weather-and-climate.md` (2026-12-26, evening): how often each weather comes by season is now `data/weather/seasons.ron`, with
+  the two sets `Show` and `Real`; add its row to the table of files. In `region_kinds.ron` the part `aurora` also says how far the ring of northern
+  lights is from the magnetic pole (`ring_deg`), how high and how pink they are; a planet's file may name its `magnetic_pole_deg`. For a page about
+  the sky: northern lights can be seen from Silverdale, London and Berlin on every clear night, which is the game's and not the real world's.
+  (2026-12-27: `aurora` has `from_space` too, how bright the ring is at least for somebody far out in space.)
+- **A cloud of stars, with sliders** (2026-12-28, docs/design/visual-effects.md, "A smoke with a shape"): F5 leaves your body as a dark cloud full of
+  stars and opens a panel that changes how it looks while you fly. A user page about leaving your body may name the key (`cloud_sliders`), and one
+  about modding effects the lines `cloud`, `billows`, `glow` and `moves` (`data/effects/README.md` has them all), and `data/cloud_dice.ron`, from which "Surprise me" deals.
+- **Snow caps** (2026-12-27, docs/design/snow.md): the same page's table of files gets `data/weather/lasting_snow.ron`, where snow lies for weeks
+  on mountains and winter plains. A user page about the Earth may say that it is worked out from thirty years of measured air and rain.

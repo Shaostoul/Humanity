@@ -12,6 +12,9 @@
 //! MADE AGAIN EVERY FRAME, table and all. The render frame moves with the player and turns with the ship;
 //! 512 marks take about 30 microseconds, so nothing is kept that could go stale.
 //!
+//! A mark may also be a PICTURE (`Shape::Art`, 2026-12-24): what a hand drew with chalk or a spray can. The pictures lie at the end of
+//! the same buffer (surface_art.rs) and are written only when they were drawn again.
+//!
 //! BUDGET (stated before it was built): at most 0.3 ms of graphics time with prints all round the view,
 //! 0.05 ms where there are none, 0.05 ms of processor time; 60 KB.
 
@@ -35,6 +38,10 @@ pub enum Shape {
     Sole,
     Foot,
     Scuff,
+    /// A picture (surface_art.rs): `seed` says which, and it is as big as it was drawn.
+    Art,
+    /// Light through a piece of colored glass: `seed` is its color (living_strings.rs `dye_bits`), `left` a flower's shape.
+    Light,
 }
 
 /// One kind of mark, a row of data/marks/kinds.ron.
@@ -56,6 +63,8 @@ pub struct MarkKind {
     #[serde(default)]
     pub deep_m: f32,
     #[serde(default)]
+    pub grain: f32,
+    #[serde(default)]
     pub lasts_s: f32,
 }
 
@@ -67,9 +76,9 @@ impl MarkKind {
             return Err(format!("{} kinds: there must be 1 to 256", kinds.len()));
         }
         for (i, k) in kinds.iter().enumerate() {
-            let shares = [k.vary, k.color[0], k.color[1], k.color[2], k.hides, k.darkens, k.roughness, k.sheen, k.rim];
+            let shares = [k.vary, k.color[0], k.color[1], k.color[2], k.hides, k.darkens, k.roughness, k.sheen, k.rim, k.grain];
             if shares.iter().any(|v| !(0.0..=1.0).contains(v)) {
-                return Err(format!("{}: vary, color, hides, darkens, roughness, sheen and rim go from 0 to 1", k.id));
+                return Err(format!("{}: vary, color, hides, darkens, roughness, sheen, rim and grain go from 0 to 1", k.id));
             }
             let (w, l) = k.size_m;
             if !(0.01..=4.0).contains(&w) || !(0.01..=4.0).contains(&l) {
@@ -101,6 +110,8 @@ pub struct Mark {
     pub seed: u16,
     /// 0 to 1: how much of it is left.
     pub strength: f32,
+    /// What a white dot of a picture sends out, in the light's units (light.rs `units`).
+    pub sends: f32,
 }
 
 /// A row of data/marks/levels.ron: Settings > Graphics > Surface marks.
@@ -110,7 +121,36 @@ pub struct MarksLevel {
     pub id: String,
     pub reach_m: f32,
     pub most: usize,
+    /// What the ship's sidewalks have beside their pattern, its border and the lines that show the way.
+    pub art: Vec<Layer>,
 }
+
+/// A layer of the mosaic in the sidewalks (engine/path_art.rs), in the order in which they lie: strips of gold round the pattern;
+/// leaves, flowers and fish cut from glass; small tiles for the ground; stones of glass, agate, gold and pearl; and the fine
+/// drawing inside each stone and piece.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Deserialize)]
+pub enum Layer {
+    Gold,
+    Pieces,
+    Tiles,
+    Looks,
+    Detail,
+    /// What moves along the lines that show the way (engine/living_lines.rs).
+    Living,
+}
+
+impl Layer {
+    #[cfg(test)]
+    pub const ALL: [Self; 6] = [Self::Gold, Self::Pieces, Self::Tiles, Self::Looks, Self::Detail, Self::Living];
+
+    /// The end of its words' key, `graphics.surface_marks_layer`.
+    pub fn id(self) -> &'static str {
+        ["gold", "pieces", "tiles", "looks", "detail", "living"][self as usize]
+    }
+}
+
+/// The layers that every level but Off has: the pattern and its border, and the lines that show the way.
+pub const LAYERS_ALWAYS: usize = 3;
 
 /// The level a new player gets, and the one an unknown id falls back to.
 pub const DEFAULT_LEVEL: &str = "full";
@@ -192,16 +232,22 @@ pub fn pack(marks: &[Mark], kinds: &[MarkKind]) -> Vec<[u32; 4]> {
     for k in kinds {
         out.push(f([k.color[0], k.color[1], k.color[2], k.hides]));
         out.push(f([k.darkens, k.roughness, k.sheen, k.rim]));
-        out.push(f([k.deep_m, 0.0, 0.0, 0.0]));
+        out.push(f([k.deep_m, k.grain, 0.0, 0.0]));
     }
     for m in marks {
         out.push(f([m.pos.x, m.pos.y, m.pos.z, m.half.0]));
         out.push(f(m.turn.to_array()));
         let what = u32::from(m.kind) | (m.shape as u32) << 8 | u32::from(m.left) << 16 | (u32::from(m.seed) & 0x7fff) << 17;
-        out.push([m.half.1.to_bits(), what, m.strength.to_bits(), 0]);
+        out.push([m.half.1.to_bits(), what, m.strength.to_bits(), m.sends.to_bits()]);
     }
     out.extend(numbers.chunks(4).map(|c| std::array::from_fn(|i| c.get(i).copied().unwrap_or(0))));
     out
+}
+
+/// The sidewalks' stones after the marks (engine/path_stones.rs `rows`): where they start stands in the first row.
+fn add_paths(rows: &mut Vec<[u32; 4]>, paths: &[[f32; 4]]) {
+    (rows[0][2], rows[0][3]) = (u32::from(!paths.is_empty()), rows.len() as u32);
+    rows.extend(paths.iter().map(|r| r.map(f32::to_bits)));
 }
 
 /// The buffer on the graphics card.
@@ -210,51 +256,88 @@ pub struct SurfaceMarks {
     /// Whether anything was drawn last frame: an empty frame after an empty frame writes nothing.
     any: bool,
     pub count: usize,
+    /// Whether the pictures lie in it.
+    pub has_art: bool,
 }
 
 /// The most marks a level can ask for, and room for them with every number a big pile needs.
 const MOST: usize = 1024;
-const BYTES: u64 = 256 * 1024;
+pub(super) const BYTES: u64 = 256 * 1024;
+/// The room after them for the pictures marks can be (surface_art.rs).
+pub const ART_BYTES: u64 = 8 * 1024 * 1024;
+/// After those, the leaves that glow (engine/leaf_lights.rs): so many rows. LOCKSTEP with 88-leaf-light.wgsl `LEAF_LIGHTS_AT`.
+pub const LEAF_LIGHT_ROWS: usize = 256;
+#[cfg(all(test, feature = "native"))]
+pub(crate) const LEAF_LIGHTS_AT: u64 = (BYTES + ART_BYTES) / 16;
+/// After those, where snow lies for weeks (engine/lasting_snow.rs `rows`): so many rows. LOCKSTEP with 84-lasting-snow.wgsl `LASTING_SNOW_AT`.
+pub const LASTING_SNOW_ROWS: usize = 3 + 144 * 73 / 4;
+pub(crate) const LASTING_SNOW_AT: u64 = (BYTES + ART_BYTES) / 16 + LEAF_LIGHT_ROWS as u64;
 
 impl SurfaceMarks {
     pub fn new(device: &wgpu::Device) -> Self {
         // Zeroed at creation: no marks.
         let buffer = device.create_buffer(&wgpu::BufferDescriptor {
             label: Some("Surface Marks"),
-            size: BYTES,
+            size: (LASTING_SNOW_AT + LASTING_SNOW_ROWS as u64) * 16,
             usage: wgpu::BufferUsages::STORAGE | wgpu::BufferUsages::COPY_DST,
             mapped_at_creation: false,
         });
-        Self { buffer, any: false, count: 0 }
+        Self { buffer, any: false, count: 0, has_art: false }
     }
 
     pub fn buffer(&self) -> &wgpu::Buffer {
         &self.buffer
     }
 
-    /// This frame's marks, oldest first (a later one lies over an earlier). Should they need more room
-    /// than there is, the oldest are left out.
-    pub fn set(&mut self, queue: &impl TakesWork, marks: &[Mark], kinds: &[MarkKind]) {
+    /// This frame's marks, oldest first (a later one lies over an earlier), and its sidewalks' stones. Should they
+    /// need more room than there is, the oldest marks are left out.
+    pub fn set(&mut self, queue: &impl TakesWork, marks: &[Mark], kinds: &[MarkKind], paths: &[[f32; 4]]) {
         self.count = marks.len();
-        if marks.is_empty() && !self.any {
+        if marks.is_empty() && paths.is_empty() && !self.any {
             return;
         }
         let mut n = marks.len();
         let mut rows = pack(marks, kinds);
-        while rows.len() as u64 * 16 > BYTES {
+        while (rows.len() + paths.len()) as u64 * 16 > BYTES {
             n = n * 3 / 4;
             rows = pack(&marks[marks.len() - n..], kinds);
         }
         self.count = n;
-        self.any = n > 0;
+        self.any = n > 0 || !paths.is_empty();
+        add_paths(&mut rows, paths);
         queue.write_buffer(&self.buffer, 0, bytemuck::cast_slice(&rows));
     }
 }
 
 impl super::Renderer {
-    /// This frame's marks (engine/marks.rs), oldest first.
-    pub fn set_surface_marks(&mut self, marks: &[Mark], kinds: &[MarkKind]) {
-        self.surface_marks.set(&self.queue, marks, kinds);
+    /// Whether streets can lie on what wears the material at `idx`.
+    pub fn set_paved(&mut self, idx: usize, paved: bool) {
+        if let Some(mat) = self.materials.get_mut(idx) {
+            mat.paved = paved;
+        }
+    }
+
+    /// The pictures marks can be (surface_art.rs `pack`), after everything that is made again every frame.
+    pub fn set_surface_art(&mut self, rows: &[[u32; 4]]) {
+        self.queue.write_buffer(&self.surface_marks.buffer, BYTES, bytemuck::cast_slice(rows));
+        self.surface_marks.has_art = true;
+    }
+
+    /// Which leaves glow, and how (engine/leaf_lights.rs `table`).
+    pub fn set_leaf_lights(&mut self, rows: &[[f32; 4]]) {
+        debug_assert!(rows.len() <= LEAF_LIGHT_ROWS);
+        self.queue.write_buffer(&self.surface_marks.buffer, BYTES + ART_BYTES, bytemuck::cast_slice(rows));
+    }
+
+    /// Where snow lies for weeks on this day (engine/lasting_snow.rs `rows`).
+    pub fn set_lasting_snow(&mut self, rows: &[[u32; 4]]) {
+        debug_assert!(rows.len() <= LASTING_SNOW_ROWS);
+        self.queue.write_buffer(&self.surface_marks.buffer, LASTING_SNOW_AT * 16, bytemuck::cast_slice(rows));
+    }
+
+    /// This frame's marks (engine/marks.rs), oldest first, and its sidewalks' stones (engine/path_stones.rs `rows`).
+    pub fn set_surface_marks(&mut self, marks: &[Mark], kinds: &[MarkKind], paths: &[[f32; 4]]) {
+        self.surface_marks.set(&self.queue, marks, kinds, paths);
     }
 }
 

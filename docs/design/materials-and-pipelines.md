@@ -3,10 +3,10 @@
 **Status (2026-12-11):** built; every count below was made in the code at main `b1919a3f8`. The
 megashader's source was split into numbered parts on v0.973 (2026-07-26); its pipelines were cut by
 material class in the frame-cost arc's P1 to P3 (2026-09-18); the skinned-body pipelines joined the
-registry on 2026-11-08 and 2026-11-10; the shadow atlas twins on 2026-11-12. There are **31
-material types (0 to 30)**, **7 shader classes** (the grass on its own since 2026-12-25), **18 registered megashader pipelines** (plus 8
-shadow atlas twins and 7 registry-exempt fullscreen pipelines), **22 megashader parts** (types and parts counted again 2026-12-23), and **37 of
-the 73 `.wgsl` files under `assets/shaders/` are loaded** (36 are loaded by nothing; section 2.9).
+registry on 2026-11-08 and 2026-11-10; the shadow atlas twins on 2026-11-12. There are **32
+material types (0 to 31)**, **7 shader classes** (the grass on its own since 2026-12-25), **18 registered megashader pipelines** (plus 8
+shadow atlas twins and 7 registry-exempt fullscreen pipelines), **28 megashader parts** (types, parts and files counted again 2026-12-27), and **74 of
+the 109 `.wgsl` files under `assets/shaders/` are loaded** (35 are loaded by nothing; section 2.9).
 **Code:** `src/renderer/pipeline.rs`, `materials.rs`, `material_bind_groups.rs`, `shader_loader.rs`
 (and `shader_loader/wgsl_eval.rs`), `assets/shaders/pbr/*.wgsl`. **Data:** none for the type space;
 see section 3. **Related:** [render-frame.md](render-frame.md) (the passes that draw with these
@@ -28,7 +28,7 @@ shaders are live, and how hot reload and the Windows shader compilers fit in.
 
 ## 2. How it works
 
-### 2.1 One module, assembled from 22 parts
+### 2.1 One module, assembled from 28 parts
 
 WGSL has no `#include`, so the module is the parts concatenated in name order:
 `shader_loader::PBR_PARTS` (`shader_loader.rs:60`) embeds each with `include_str!`, and
@@ -42,7 +42,8 @@ WGSL has no `#include`, so the module is the parts concatenated in name order:
 | `08-sky-light.wgsl` | 234 | what the clouds leave of the Sun and the sky over a place |
 | `10-lighting-patterns.wgsl` | 424 | lighting constants, hashes and lattice noise, procedural patterns |
 | `20-surface-detail.wgsl` | 1,529 | planet surface detail: ocean waves and land texture, ground material weights |
-| `30-atmosphere.wgsl` | 1,119 | scattering, the sky-view hybrid, aerial perspective, `aurora_emission` |
+| `30-atmosphere.wgsl` | 451 | scattering, the sky-view hybrid, aerial perspective |
+| `31-aurora.wgsl` | 375 | the aurora's curtains, `aurora_emission` |
 | `40-clouds.wgsl` | 6,469 | the volumetric cloud march |
 | `41-cloud-bodies.wgsl` | 1,373 | cloud primitives and their per-invocation tables |
 | `45-cloud-temporal.wgsl` | 1,218 | the cloud fullscreen entries (`fs_cloud_screen` and five bake entries) |
@@ -52,7 +53,11 @@ WGSL has no `#include`, so the module is the parts concatenated in name order:
 | `84-ground-cover.wgsl` | 133 | rain, puddles and snow on what is open to the sky |
 | `85-room-gi.wgsl` | 621 | the room probe sample, and what a shiny thing sees of its room (also compiled by the probe update shader) |
 | `86-shiny.wgsl` | 135 | what a model with its own metal and gloss reflects: its room, the ring's deck, a lamp's shape (type 30) |
+| `87-floor-map.wgsl` | 195 | the floor map in the town square: each dot of the screen draws the lines of the plot it lies on (type 31) |
 | `87-marks.wgsl` | 190 | stains, scorches and prints ([surface-marks.md](surface-marks.md)) |
+| `87-road-paint.wgsl` | 86 | the roads' lines, crossings and reflectors, and what glowing grass shines far off ([surface-marks.md](surface-marks.md), "Road lines") |
+| `87-path-stones.wgsl` | 386 | which street a spot is on, and the glowing stones in its sidewalks ("Glowing stones" there) |
+| `87-way-lines.wgsl` | 296 | the colored lines on the sidewalks that show the way, with their names ("Lines that show the way" there) |
 | `88-surface-finishes.wgsl` | 223 | skin, cloth, clear coats and eyes ([surface-finishes.md](surface-finishes.md)) |
 | `89-surface-relief.wgsl` | 386 | raised ground, bark and joints ([surface-relief.md](surface-relief.md)) |
 | `90-fragment-main.wgsl` | 3,006 | the six class entries and `fs_shadow` |
@@ -99,6 +104,8 @@ A material's type is `material.params.z` (group 2), tested in half-open bands at
 | 27 | frosted film (a fruiting tent's cover) | Surface | `params2`: diffuse transmission, light transmittance, scatter spread, blur reach |
 | 28, 29 | the ship seen from outside: flat zone colours, and its look | Surface | [ship-generator.md](ship-generator.md), `src/engine/zone_view.rs` |
 | 30 | a model with its own metal, gloss and relief (2026-12-22) | Surface | the colour picture's alpha is how open the spot is; binding 11 holds relief x, relief y, roughness, metal, and where it glows in a second layer; `params2.x = 1` with a relief, `params2.yzw` the light it gives off; `base_color.a` under 1 is clear glass. [blender-models.md](blender-models.md) section 3 |
+| 31 | the floor map in the town square (2026-12-23) | Surface | the colour picture is a dot a plot (its colour, what it is in the alpha, its light from afar below, three colours in the last row), binding 11 the mist; `base_color` a plot's and a street's sizes, `params.x` the scale, `params2` the pointed plot, its light, the mist's clock and strength. [ship-homes-and-logistics.md](ship-homes-and-logistics.md) 10.4 |
+| 32 | lying snow (2026-12-26, [snow.md](snow.md)) | Surface | a surface of its own over the ground where snow is deeper than 3 cm: the ground cover's snow look on all of it, and single flakes that glitter; none under a roof |
 
 `shader_class` sends any type outside the other classes' bands to Surface, and `fs_surface` gives a
 type it does not test "the plain PBR look of its base_color" (`90-fragment-main.wgsl:1280`), so a new
@@ -156,6 +163,7 @@ dead branch away before the GPU compiler sees it:
 | `HAS_SLAB_OCCLUSION` | feature | Surface, Vegetation, Grass |
 | `HAS_ROOM_AMBIENT` | feature | Surface, Vegetation, Grass |
 | `HAS_SHADOW_ATLAS` | feature | Surface, Vegetation, Grass, Terrain |
+| `HAS_PAVING` | feature: the streets' stones, lines, paint and drawings | one pipeline alone, PBR-lite Paved Render (2026-12-26) |
 
 A guard always puts the switch first: `if (HAS_X && type_test)`. Naga ignores an unknown constant key,
 so `shader_loader::validate_wgsl` refuses a module that does not declare every switch as a `bool`
@@ -176,9 +184,10 @@ label, and an unregistered label panics at start. The 23 rows:
 | PBR-lite Vegetation Render | Vegetation | `fs_vegetation` | opaque | same |
 | PBR-lite Grass Render | Grass | `fs_grass` | opaque | same |
 | PBR-lite Grass Depth | none | `fs_grass_depth` | opaque, every colour write off, a hair farther off (`GRASS_BIAS`): the lawns' blades for their depth, before they are lit | same |
-| PBR-lite Solid Render | Surface | `fs_surface`, `HAS_HOLES` off | opaque: a surface that leaves no dot out (`is_solid`), so the card leaves out what is hidden before it is lit | same |
-| PBR-lite Solid Plants | Vegetation | `fs_vegetation`, `HAS_HOLES` off | opaque: a plant or a baked bark that leaves no dot out (`is_solid`), for the same reason | same |
-| PBR-lite Solid Depth | none | none (depth only) | opaque, in a pass without colours, a hair farther off: any solid thing, before anything is lit (`src/renderer/scene_share.rs`; showcase `depth_first`) | same |
+| PBR-lite Solid Render | Surface | `fs_surface`, `HAS_HOLES` off | opaque: a surface that leaves no dot out (`is_solid`), so the card leaves out what is hidden before it is lit (a trial, off) | same |
+| PBR-lite Paved Render | Surface | `fs_surface`, `HAS_HOLES` off, `HAS_PAVING` on | opaque: the grounds streets lie on (`Material::paved`), with a twin without the shadow atlas; made of the Surface Render row (`PAVED`) | same |
+| PBR-lite Solid Plants | Vegetation | `fs_vegetation`, `HAS_HOLES` off | opaque: a plant or a baked bark that leaves no dot out (`is_solid`), the same trial | same |
+| PBR-lite Solid Depth | none | none (depth only) | opaque, in a pass without colours, a hair farther off: any solid thing, before anything is lit (`src/renderer/scene_share.rs`; a trial, off) | same |
 | PBR-lite People Render | People | `fs_people` | opaque: skin, eyes, clothes, hair | same |
 | PBR-lite People Transparent | People | `fs_people` | transparent: the fringe of card hair where no smoothing over time draws it | same |
 | PBR-lite Hair Depth | none | `fs_hair_depth` | opaque, every colour write off, a hair farther off (`HAIR_BIAS`): hair's strips and cards for their depth, before people are lit | same |
@@ -272,7 +281,7 @@ body's last pose, otherwise the mesh's own buffer again). A new draw site binds 
 
 ### 2.8 The other live shaders
 
-Besides the 22 parts, these files under `assets/shaders/` are loaded, each by the module named:
+Besides the 27 parts, these files under `assets/shaders/` are loaded, each by the module named:
 
 | Shader | Loaded by | What |
 |---|---|---|
@@ -329,7 +338,7 @@ copies `assets/shaders/` whole). Nothing here deletes them; that is the orchestr
 
 ### 2.10 Shader hot reload
 
-- **What reloads:** the 22 megashader parts, nothing else. `Renderer::poll_shader_reload`
+- **What reloads:** the 28 megashader parts, nothing else. `Renderer::poll_shader_reload`
   (`renderer/mod.rs:2172`, called once a frame from `engine/frame_dev_ipc.rs:20`) checks once a
   second for a newer modification time among `assets/shaders/pbr/*.wgsl` (`pbr_parts_mtime`), found
   beside the exe or up its parent folders (`find_shaders_dir`). A modification-time poll, not a
@@ -430,11 +439,11 @@ Windows asks only for DirectX 12; other systems try Vulkan or Metal, then OpenGL
 
 - **Two sampled-texture slots left** in the fragment layout (14 of 16, checked against the code
   2026-12-22): group 3 binding 11 is the ring floor's far homes
-  ([ship-generator.md](ship-generator.md) rung 3b) or, for a type 30 model, its surface picture (no
-  material is both), and binding 12 is gone. The two held the
+  ([ship-generator.md](ship-generator.md) rung 3b) or, for a type 30 model, its surface picture, or for the floor map its mist (no
+  material is two of them), and binding 12 is gone. The two held the
   atmosphere's tables, which no megashader code read.
 - **The classifier test pins types 0 to 24 only** (`EXPECTED_CLASS_BY_TYPE`, "types 0..=24 are the
-  shipped type space"); types 25 to 30 ship and fall to Surface by default, untested by that table (type 30's class is
+  shipped type space"); types 25 to 31 ship and fall to Surface by default, untested by that table (type 30's class is
   held by `what_a_shiny_model_reflects_is_guarded_by_its_switch_and_its_type`).
 - **Hot reload misses the skinned pipelines,** and an edit made before a start is ignored without
   `HUMANITY_SHADERS_FROM_DISK=1`.
@@ -467,7 +476,7 @@ Suggestions (mine, not plans): delete the 36 unused files and the unused `Shader
 - `src/renderer/mod.rs`: module creation at start (`:1222`), `dxc_beside_exe`, `poll_shader_reload`.
 - `src/renderer/skinning.rs`: the skinned module and its three pipelines.
 - `src/renderer/shadow_cutout.rs`: which types cut out in the shadow pass.
-- `assets/shaders/pbr/`: the 22 parts; `assets/shaders/README.md`: the short list of live files.
+- `assets/shaders/pbr/`: the 28 parts; `assets/shaders/README.md`: the short list of live files.
 - `crates/humanity-core/src/vertex.rs`: `Vertex`, `SkinnedVertex`.
 - Tests: `pipeline.rs` (`permutation_tests`, `shadow_cutout_tests`, `taa_motion_tests`),
   `shader_loader.rs` tests, `tests/bind_group_entry_lint.rs`, `tests/scene_format_lint.rs`.

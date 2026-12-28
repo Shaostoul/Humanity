@@ -21,6 +21,7 @@ pub struct HairRecipe {
     pub head: Head,
     pub single: Single,
     pub lashes: Lashes,
+    pub brows: Brows,
     pub moves: HairMoves,
     pub sliders: Reach,
     pub curls: Vec<Curl>,
@@ -48,6 +49,7 @@ pub struct Single {
     pub gone_m: f32,
     pub hair: Strand,
     pub lashes: Strand,
+    pub brows: Strand,
     /// One for each column of the picture.
     pub full: Vec<f32>,
     pub springs: Springs,
@@ -114,6 +116,31 @@ impl Lashes {
         let (_, up, low) = self.long_mm.iter().find(|l| l.0 == id).unwrap_or(&self.long_mm[0]);
         (up * 0.001, low * 0.001)
     }
+}
+
+/// Brows grown out of the skin (the file says what each number does).
+#[derive(Debug, Clone, PartialEq, Deserialize)]
+pub struct Brows {
+    pub along: u32,
+    pub rows: u32,
+    pub wide_mm: f32,
+    pub long_mm: (f32, f32),
+    pub up_deg: f32,
+    pub up_to: f32,
+    pub meet_deg: f32,
+    pub stray_deg: f32,
+    pub lift_mm: f32,
+    pub shapes: Vec<BrowShape>,
+}
+
+/// One brow's shape: its garment; where it begins and ends in the picture; the same of the other side's, and how much lower that lies;
+/// and from the nose to the temple (its lower edge, its upper one, how full it is).
+#[derive(Debug, Clone, PartialEq, Deserialize)]
+pub struct BrowShape(pub String, pub (f32, f32), pub (f32, f32, f32), pub Vec<(f32, f32, f32)>);
+
+impl Brows {
+    /// The most strips both brows may have together.
+    pub const MOST_STRIPS: u32 = 64;
 }
 
 /// A choice in Settings; its words are `graphics.single_hairs_choice.<id>` and `graphics.single_hairs_level.<id>`.
@@ -266,6 +293,20 @@ fn coat() -> u32 {
     170
 }
 
+/// How long hair parts into locks.
+#[derive(Debug, Clone, Copy, PartialEq, Deserialize)]
+pub struct Locks {
+    /// How wide one is where it grows.
+    pub wide_cm: f32,
+    /// How far its hairs come together toward the tips, 0 to 1.
+    pub gather: f32,
+    /// How much shorter than the longest the shortest is, as a share.
+    pub uneven: f32,
+    /// How many of the locks that grow in the front half fall behind the shoulder, and of those behind it before it: shares.
+    pub behind: f32,
+    pub before: f32,
+}
+
 /// A style.
 #[derive(Debug, Clone, PartialEq, Deserialize)]
 pub struct HairStyle {
@@ -287,6 +328,9 @@ pub struct HairStyle {
     /// How far past the hairline it is trimmed; None: it is not.
     #[serde(default)]
     pub past_mm: Option<f32>,
+    /// Long hair falls in locks; None: each strip by itself.
+    #[serde(default)]
+    pub locks: Option<Locks>,
     pub strips: u32,
     #[serde(default = "coat")]
     pub coat: u32,
@@ -322,7 +366,7 @@ impl HairRecipe {
         let h = &r.single;
         within("single: near_m", h.near_m, 0.2, 10.0)?;
         within("single: gone_m", h.gone_m, h.near_m + 0.1, 20.0)?;
-        for (whose, s) in [("hair", &h.hair), ("lashes", &h.lashes)] {
+        for (whose, s) in [("hair", &h.hair), ("lashes", &h.lashes), ("brows", &h.brows)] {
             for (what, v, lo, hi) in [
                 ("cover", s.cover, 0.1, 3.0),
                 ("thick_mm", s.thick_mm, 0.02, 1.0),
@@ -368,6 +412,30 @@ impl HairRecipe {
                 ("fan", l.fan, 0.0, 2.0),
             ] {
                 within(&format!("lashes: {lid}: {what}"), v, lo, hi)?;
+            }
+        }
+        let b = &r.brows;
+        for (what, v, lo, hi) in [
+            ("along", b.along as f32, 1.0, 64.0),
+            ("rows", b.rows as f32, 1.0, 16.0),
+            ("wide_mm", b.wide_mm, 0.2, 10.0),
+            ("long_mm by the nose", b.long_mm.0, 0.5, 40.0),
+            ("long_mm further out", b.long_mm.1, 0.5, 40.0),
+            ("up_deg", b.up_deg, 0.0, 90.0),
+            ("up_to", b.up_to, 0.01, 1.0),
+            ("meet_deg", b.meet_deg, 0.0, 90.0),
+            ("stray_deg", b.stray_deg, 0.0, 90.0),
+            ("lift_mm", b.lift_mm, 0.0, 10.0),
+        ] {
+            within(&format!("brows: {what}"), v, lo, hi)?;
+        }
+        if 2 * b.along * b.rows > Brows::MOST_STRIPS {
+            return Err(format!("brows: both together have no more than {} strips (2 times along times rows)", Brows::MOST_STRIPS));
+        }
+        for BrowShape(id, ends, other, cells) in &b.shapes {
+            let shares = [ends.0, ends.1, other.0, other.1].into_iter().chain(cells.iter().flat_map(|c| [c.0, c.1, c.2]));
+            if cells.is_empty() || !shares.into_iter().all(|v| (0.0..=1.0).contains(&v)) || !(-1.0..=1.0).contains(&other.2) {
+                return Err(format!("brows: the shape of {id} has a place at least, and all its numbers are shares of the picture, 0 to 1"));
             }
         }
         for (what, v, lo, hi) in [
@@ -444,6 +512,11 @@ impl HairRecipe {
                 ("round_cm", h.round_cm.map_or(10.0, |b| b.0), 5.0, 60.0),
                 ("level_m", h.level_m.unwrap_or(1.0), 0.3, 1.7),
                 ("past_mm", h.past_mm.unwrap_or(0.0), 0.0, 100.0),
+                ("locks: wide_cm", h.locks.map_or(1.0, |l| l.wide_cm), 0.5, 10.0),
+                ("locks: gather", h.locks.map_or(0.0, |l| l.gather), 0.0, 1.0),
+                ("locks: uneven", h.locks.map_or(0.0, |l| l.uneven), 0.0, 0.9),
+                ("locks: behind", h.locks.map_or(0.0, |l| l.behind), 0.0, 1.0),
+                ("locks: before", h.locks.map_or(0.0, |l| l.before), 0.0, 1.0),
                 ("strips", h.strips as f32, 1.0, 1000.0),
                 ("coat", h.coat as f32, 0.0, 600.0),
             ] {
@@ -513,6 +586,8 @@ mod tests {
             ("point: 0.65", "point: 0", "single: lashes: point"),
             ("(\"eyelashes03\", 10.0,", "(\"eyelashes03\", 100.0,", "long_mm of eyelashes03"),
             ("upper: (strips: 14", "upper: (strips: 40", "lashes: long_mm names a kind, and the lids"),
+            ("along: 16, rows: 2", "along: 16, rows: 3", "brows: both together"),
+            ("(\"eyebrow002\", (0.039", "(\"eyebrow002\", (3.9", "brows: the shape of eyebrow002"),
         ] {
             assert_eq!(HAIR.matches(from).count(), 1, "{from} is in the file once");
             let e = HairRecipe::parse(&HAIR.replace(from, to)).expect_err(to);

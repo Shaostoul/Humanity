@@ -440,15 +440,21 @@ fn the_household_card_in_words() {
     let gone = missing(&out, &["Joining this server's shared world...".into()]);
     assert!(gone.is_empty(), "joining; missing: {gone:?}");
     assert!(
-        !texts(&out).iter().any(|t| t.starts_with("You have no plot")),
+        !texts(&out).iter().any(|t| t.starts_with("You have no home")),
         "no guest line before the welcome"
     );
 
     // A guest: in the shared world with no plot of their own, the welcome in.
     gs.homes.household.welcomed = true;
     let out = body_frame(&ctx, &theme, &mut gs);
-    let gone = missing(&out, &["You have no plot on this ship (the server had none free), so there is nothing to give a permit for.".into()]);
+    let gone = missing(&out, &["You have no home on this ship: the server had none free. So there is nothing to give a permit for.".into()]);
     assert!(gone.is_empty(), "a guest; missing: {gone:?}");
+    // On a server whose homes are closed the reason is that one (2026-12-27).
+    gs.homes.household.not_open = true;
+    let out = body_frame(&ctx, &theme, &mut gs);
+    let gone = missing(&out, &["Homes on this server are not open yet, so there is nothing to give a permit for.".into()]);
+    assert!(gone.is_empty(), "a guest while homes are closed; missing: {gone:?}");
+    assert!(!texts(&out).iter().any(|t| t.contains("none free")), "not that the server had none free");
     tidy(&gs);
 
     // Nobody to list, nothing held.

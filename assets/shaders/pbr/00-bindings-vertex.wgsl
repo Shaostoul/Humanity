@@ -164,7 +164,7 @@ struct MaterialUniforms {
     params2: vec4<f32>,
     // How it takes light past its colour and gloss: skin, cloth, a clear coat, an eye (renderer/surface_finishes.rs
     // `Packed`, read by 88-surface-finishes.wgsl and 88-skin-relief.wgsl alone). finish[0].x says which; 0 = none.
-    finish: array<vec4<f32>, 10>,
+    finish: array<vec4<f32>, 24>,
     // How raised it is (renderer/surface_relief.rs, 89-surface-relief.wgsl), metres: a joint's depth, an edge's
     // width, how unevenly the plates lie, the grain's height. Then how fine it is up close: how wide its hard edges
     // are rounded, its widest bumps' height and width, how high each next size is; how worn their tops are, how much
@@ -2005,8 +2005,10 @@ fn vs_main(vertex: VertexInput) -> VertexOutput {
         // Any tangent will do (the mesh's own fan covers every azimuth and
         // the yaw below randomises what is left).
         let g = grass_axes(ground_up);
-        let cs = cos(vertex.inst_grass.x);
-        let sn = sin(vertex.inst_grass.x);
+        // (Its tips' glow rides with the yaw, 8 for each 255th of it.)
+        let yaw = vertex.inst_grass.x - 8.0 * floor(vertex.inst_grass.x / 8.0);
+        let cs = cos(yaw);
+        let sn = sin(yaw);
         // A foot leans the whole tuft over, about its own foot.
         let lean = vec2<f32>(vertex.inst_pos_fade.w, vertex.inst_grass.w);
         let up = grass_leans(ground_up, ground_up, g, lean);
@@ -2135,10 +2137,10 @@ fn vs_main(vertex: VertexInput) -> VertexOutput {
         wind_class = clamp(material.params.w, 0.0, 2.0); // type 19: opt-in
     }
     if (wind_class >= 0.5) {
-        let wind_pos = blown(vertex.position, vertex.uv.x, vertex.inst_grass.y, is_grass, wind_class, camera.sun_color.w);
+        let wind_pos = blown(vertex.position, vertex.uv.x, vertex.inst_grass.y - 8.0 * floor(vertex.inst_grass.y / 8.0), is_grass, wind_class, camera.sun_color.w);
         // TAA: the same sway at last frame's clock, for the motion target (renderer/taa.rs).
         if (camera.taa.z > 0.5) {
-            prev_local = blown(vertex.position, vertex.uv.x, vertex.inst_grass.y, is_grass, wind_class, camera.taa.w);
+            prev_local = blown(vertex.position, vertex.uv.x, vertex.inst_grass.y - 8.0 * floor(vertex.inst_grass.y / 8.0), is_grass, wind_class, camera.taa.w);
         } else {
             prev_local = wind_pos;
         }
@@ -2291,6 +2293,10 @@ fn vs_main(vertex: VertexInput) -> VertexOutput {
     // carries the per-tiller ALBEDO instead - which is the only per-instance
     // thing the fragment stage needs and costs no new interpolant.
     if (is_grass) {
+        // How far from the blade's rib this is toward its edges (-1 and 1), and how high up the tuft (1 is its full height).
+        out.uv = vec2<f32>(vertex.uv.y, vertex.position.y);
+        // And how brightly the tuft glows, and twice the number of its color. (Not in inst_data.w, which is a fade: obj_lod_fade.)
+        out.pack.y = floor(vertex.inst_grass.x / 8.0) / 255.0 + 2.0 * floor(vertex.inst_grass.y / 8.0);
         let cpk = u32(round(max(vertex.inst_grass.z, 0.0)));
         out.inst_data = vec4<f32>(
             f32((cpk >> 16u) & 255u) / 255.0,

@@ -156,6 +156,7 @@ const FRIEND_PASS = require("../web/shared/friend-pass.js");
 const REACH = require("../web/shared/reach.js");
 // Key cards (2026-10-22): the website's words for a card, its check and the pin rule.
 const KEY_CARD = require("../web/shared/key-card.js");
+const PUZZLE = require("../web/shared/puzzle.js");
 const BLAKE3 = require("../web/shared/blake3.js");
 const ADD_LINK = require("../web/shared/add-link.js");
 
@@ -819,7 +820,11 @@ function signIn(serverUrl, identity, name, { timeoutMs = 20000, forwardedFor = n
         // Signed for the address this script opened (or `--as-host`), never one the relay names.
         const audience = asHost || audienceOf(serverUrl);
         const sig = identity.sign(new TextEncoder().encode(identifyPreimage(audience, msg.nonce, identity.publicKeyHex)));
-        client.send({ type: "identify_response", sig_b64: Buffer.from(sig).toString("base64"), audience });
+        const answer = { type: "identify_response", sig_b64: Buffer.from(sig).toString("base64"), audience };
+        // The sixth new account in an hour from one address is asked for a puzzle, as the game and the website are
+        // (2026-12-28: three of eight people of verify-newcomers never got in without it).
+        if (msg.puzzle) answer.puzzle = PUZZLE.solve({ seed: msg.nonce, bits: msg.puzzle.bits, parts: msg.puzzle.parts });
+        client.send(answer);
       } else if (msg.type === "peer_list") {
         // The relay sends the peer list once the socket is bound: we are in.
         finish(null);

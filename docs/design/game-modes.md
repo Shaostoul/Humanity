@@ -134,7 +134,7 @@ axis of its own (section 7):
 | Group | Setting | Levels (default in bold) |
 |---|---|---|
 | Survival | `hostile_wildlife` | **off**, few, normal (the share of each wild pack that spawns) |
-| Survival | `attacks` | off, drills, **few**, normal ([alien-invasions.md](alien-invasions.md) section 6) |
+| Survival | `attacks` | **off** (2026-12-28), drills, few, normal ([alien-invasions.md](alien-invasions.md) section 6) |
 | Survival | `fighting` | **forgiving**, realistic (the same section) |
 | Survival | `vitals_drain` | off, slow, **real_time**, fast (points on a 0 to 3 slider) |
 | Survival | `body_heat`, `illness`, `animal_care`, `carry` | off, **forgiving**, realistic |
@@ -590,7 +590,7 @@ shared-household framing implied. What that changes:
   `tokio::select!` aborted the read task, and the socket was torn down, evicting
   the user from the game world AND chat. At 2 players the 256-slot buffer is ~8
   seconds of slack so it never fired; at a dozen it is ~1.4 seconds, which an
-  ordinary TLS stall exceeds. Fixed 2026-09-15 (`recv_skipping_lag`, with three
+  ordinary TLS stall exceeds. Fixed 2026-09-15 (post.rs, with three
   tests, the first of which proves the lag condition is real).
 - **Still open before a dozen people log in:** game broadcasts go to every
   connected socket including chat-only users, because `RelayMessage::System` has

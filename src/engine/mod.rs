@@ -112,8 +112,26 @@ pub mod held_light;
 pub(crate) mod tried_lamps;
 pub mod marks;
 pub(crate) mod tread;
+pub mod path_art;
+pub mod path_colors;
+pub mod path_stones;
+pub mod way_lines;
+pub(crate) mod way_tracks;
+/// What moves on them: small steam trains.
+pub(crate) mod living_lines;
+mod living_strings;
+mod living_strips;
+pub(crate) mod miniatures;
+pub(crate) mod street_grass;
+pub(crate) mod street_art;
+pub(crate) mod wall_art;
+pub(crate) mod street_ways;
+pub(crate) mod street_names;
 pub mod air;
 pub mod lightning;
+pub(crate) mod home_water;
+pub(crate) mod water_sound;
+pub(crate) mod water_tools;
 pub mod home_meshes;
 /// The home's reuses and the reuse switch (2026-11-13): when the home, its garden and its stock
 /// piles are built again with the switch off, as pure functions the tests run without a world.
@@ -142,6 +160,8 @@ pub mod attack_events;
 /// People's blows on each other in a server's shared world, into the game.
 pub mod people_blows;
 pub mod giving;
+// Whose whole key this app asks the server for in the shared world.
+pub mod whose_key;
 pub mod lending;
 /// The server's attackers as creatures of this game's world (2026-12-23): where they are, from its pictures.
 pub mod attackers;
@@ -174,6 +194,9 @@ pub(crate) mod attack_jobs;
 /// The ship's guard guns, as they are seen and worked (alien invasions rung 4a, 2026-12-23).
 #[cfg(feature = "native")]
 pub(crate) mod attack_guns;
+/// The plain picture while you come aboard a shared world, until the town round you stands (BUG-847, 2026-12-28).
+#[cfg(feature = "native")]
+pub(crate) mod arriving;
 /// How a hit feels: the picture, the bodies, the ear and the edge of the screen (2026-12-23).
 pub(crate) mod hit_feel;
 /// The ground under a person's feet for humanity-animation's feet (character animation rung 2a,
@@ -254,9 +277,16 @@ pub mod movie;
 pub(crate) mod moving_house;
 pub(crate) mod shared_room;
 pub(crate) mod photo_mode;
+/// Out of one's body as a ghost (2026-12-26, docs/design/astral-projection.md): the flight, what pulls it back, and its body.
+pub(crate) mod astral;
+pub(crate) mod astral_thread;
 /// Moving house: the home goes to another address on the ship (2026-12-23).
 pub(crate) mod home_address;
 pub(crate) mod photo_people;
+/// Your own see-through body, while you are outside yours (2026-12-26).
+pub mod ghost;
+pub mod ghost_skin;
+pub mod ghost_smoke;
 /// The pictures a person takes: their folder, their names, the screenshot key (2026-12-24).
 pub(crate) mod pictures;
 /// The play journal's frame half (2026-10-24): a mark's picture through the renderer, and what the
@@ -273,7 +303,12 @@ pub mod death_pack;
 /// Every effect in the game on a stand along the first street, in Developer mode (2026-12-22,
 /// docs/design/visual-effects.md section 3a).
 pub mod effects;
+/// The sliders of the cloud you are, on yourself.
+pub mod cloud_panel;
 pub mod effects_row;
+pub mod floor_map;
+mod floor_map_picture;
+pub mod flood_hall;
 pub mod looks;
 pub mod portals;
 /// The medbay (2026-11-21, the operator's call on botulism): whether the player stands in one,
@@ -456,6 +491,9 @@ pub mod frame_sky;
 pub mod frame_sky_body;
 pub mod frame_sky_orbits;
 pub(crate) mod frame_ground_cover;
+pub(crate) mod lasting_snow;
+pub(crate) mod snow;
+pub(crate) mod snow_field;
 pub mod frame_sky_light;
 /// The larger star catalogues and the sharper Milky Way glow: fetched, checked, taken away (2026-12-23).
 pub(crate) mod sky_downloads;
@@ -513,6 +551,8 @@ pub mod lawns;
 mod small_life;
 /// The pictures of every kind of leaf, from the numbers of its shape to the card.
 mod leaf_kinds;
+/// Which of them glow after dark, for the shader.
+mod leaf_lights;
 /// The petals under a tree in flower.
 mod petals;
 mod brushed;

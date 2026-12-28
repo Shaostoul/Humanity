@@ -103,7 +103,8 @@ those of Xiao and others (sources below), measured on cheeks. That survey has no
 from the International Skin Spectra Archive (Lu and others, 2025; since 2026-12-25, our own estimates before): 147 African
 people measured at Leeds, 4 to 10 places on each. We read its figure 2, whose lines are drawn in the skin's own colour. The
 third tone is their average, 40.8 10.3 15.1; the others are how red and yellow those skins are at L* 27, 33 and 46: 7.7 9.0,
-8.5 10.7 and 11.7 18.7. The estimates were within three units of them. Still missing: how many people are as dark or as light
+8.5 10.7 and 11.7 18.7. The estimates were within three units of them. The four are picked 1 : 1 : 3 : 3 from dark to light, so
+that a crowd averages what the 147 do (picked alike they averaged L* 37.7; 2026-12-26). That is a guess at the shape. Still missing: how many people are as dark or as light
 as each (the archive's table says, and we have not downloaded it), and anybody measured in Africa itself, which the archive
 does not have either. May we use the numbers:
 [docs/reference/findings/2026-12-25-measured-skin-tones.md](../reference/findings/2026-12-25-measured-skin-tones.md).
@@ -138,16 +139,18 @@ and under everything else. No body is ever drawn bare from the neck to the wrist
   From the skin out: a soft knit with flat seams; pads where the body curves inward; the squeeze layer, a stretch net with
   lines along which skin does not stretch; a tough open weave. Aboard it rests loose. It is drawn as sportswear: light
   panels on the chest, the back and the outside of the limbs, dark ones where the body bends, seams, and the net's lines.
-- **How it is made.** `scripts/gen-suit.js` cuts it from MakeHuman's base mesh (CC0, the mesh both bodies share) at three
-  hems, 1.8 mm off the skin, so it follows every body, slider and muscle by itself. Cloth spans a hollow instead of
-  following it: 398 of its 4,413 points are a fixed blend of the points around them (between the legs, the seat, the chest,
+- **How it is made.** `scripts/gen-suit.js` cuts it from MakeHuman's base mesh (CC0, the mesh both bodies share) at its
+  hems (4.5 cm above the wrists, above the ankles, and round the foot of the neck, inside every shirt's collar), 1.8 mm off the skin, so it follows every body, slider and muscle by itself. Cloth spans a hollow instead of
+  following it: 398 of its 4,133 points are a fixed blend of the points around them (between the legs, the seat, the chest,
   the navel). The blends are worked out once, by the converter. The chest is smoothed like a sports top's, and the net's
   lines cross between its two sides, never on them.
-- **How it is drawn** (`look.rs`, `build_person`): as one more garment in the person's own mesh, 5,109 vertices and 8,588
+- **How it is drawn** (`look.rs`, `build_person`): as one more garment in the person's own mesh, 4,820 vertices and 8,028
   triangles, minus what clothes hide. The skin under it is left out, so the two never fight for one place. The skin runs on
   13 mm inside the sleeve and 53 mm inside the leg, so a bent wrist shows no gap.
-- **Its colours are the person's own:** the panels take the colour of the top they wear or the colour of their kind's shirt,
-  the legs that of their trousers when they have chosen some. Its picture holds only light and dark.
+- **Its colours are the person's own.** Whoever picks a colour for it on the character page (`undersuit` in
+  `data/cosmetics/cosmetics.csv`) has that one. Under clothes it is otherwise a calm dark one with a little of the clothes' own
+  colour in it (`under` in `data/characters/dyes.ron`, 2026-12-26: safety yellow showed at every collar and sleeve). With
+  nothing over it the panels take the colour of the kind's shirt, the legs that of the trousers when they have chosen some. Its picture holds only light and dark.
 - **Barefoot, the toes show.** People who wear no shoes have skin on their feet, not painted-on shoes. The hands are bare.
 - **It cannot be taken off,** and no choice names it. The wardrobe's None says so. How loose it sits is a slider (Layers, below).
 - **Cost:** one texture of 2048, 10.9 MB in the app; about 3 MB of video memory at the 1K level, 11 MB at 2K.
@@ -159,7 +162,43 @@ are MakeHuman's own averages, 1.59 m and 1.73 m tall, so no number of ours is in
 survey of real people (ANSUR II's tables refused our reader). What to look at first when they are: the female body's hip
 joints are 189 mm apart for 1.59 m, the male's 217 mm for 1.73 m, so hers are not the wider ones even for her height.
 
-Next for the suit: gloves, boots and a helmet that hold air.
+### The helmet (built and looked at in the game 2026-12-28, first step)
+
+The operator: newcomers "should arrive in a sealed spacesuit with a mirror/black visor so no one can see in ... That way they're human
+in-game but, they don't have a look yet?" So far it is one more thing to wear on the head ("Suit helmet" in the wardrobe); nobody
+wears it by default.
+
+- **Its shape is our own** (`scripts/lib/helmet-shape.js`: a few numbers for the shell, the visor's opening, the ring): a slim shell, a
+  visor from ear to ear in a dark frame, a hinge on each side, a metal ring on the shoulders wide enough for a head, a soft joint
+  with folds between the two, and a cowl over the suit's hem. `scripts/gen-helmet.js` binds it to MakeHuman's base mesh: the shell to the
+  head, the ring to the foot of the neck, the cowl to the body under it, so it follows every body and slider. 16,448 triangles.
+- **Nobody can see in, because there is nothing in it.** The visor is no dark glass but a solid black mirror (38% of the light comes back
+  head on), and the head, hair, brows and lashes under it are not drawn, near or far (`Garment::closes_the_head`).
+- **How each place shines is in its picture:** the right half, a normal map in other clothes, says how much coat a place has, how
+  rough that is and how much it throws back (the finish `helmet`, `pictured`, in `data/materials/surface_finishes.ron`).
+- **Its colours:** white with a dark frame and a thin orange line; whoever has chosen a colour for the suit has the shell in it too.
+- **Cost:** less than the hair it stands in for; a picture of 1024 texels, 2.7 MB.
+
+Next: "no look yet" as a state of its own (the person's own app sends no look until one is chosen), and taking the helmet off by hand.
+
+### Gloves and boots (built 2026-12-28, first step; seen in the game the same day)
+
+They close the suit: `scripts/gen-gloves-boots.js` binds the shapes of `scripts/lib/limb-shape.js` to the base mesh, paints them with the
+helmet's paint (`scripts/lib/shell-garment.js`, which the helmet's maker shares) and writes `data/characters/gloves_boots.ron` with two
+garments. **The glove's cloth is the hand's own faces**, 1.5 mm off the skin, so every finger stands alone and follows every body; ten hard
+white plates lie on it (one on the back of the hand, two on each finger, one on the thumb), each on one bone. **The boot's upper is a
+sock of cross-sections**: planes down the shin, a fan of them round the instep, then across the foot, the toes together in one box; on it
+a toe cap, a heel cup and an instep plate, and under it a sole of 18 mm that bends where the toes do. Both lock onto the suit with the
+collar's metal ring, and a cowl of cloth runs from the ring over the suit's hem. The plates are laid on a smooth surface fitted to what
+is under them, so no knuckle or tendon shows through a hard shell.
+
+A glove is a kind of its own (`GarmentKind::Gloves`, the slot "hands"); like a shoe it lies under what is worn over the limb. Whatever is
+tagged `suit` has no opening anybody can look into, so no skin is kept at its edges, and takes the suit's colour. `data/cosmetics/sets.csv`
+names looks that go on together ("Sealed suit"); the wardrobe lists them first. Nobody wears them by default. Tests:
+`no_hand_or_foot_shows_in_the_sealed_suit`, `a_set_goes_on_with_one_press_and_leaves_things_alone`. Seen on both bodies from four sides,
+close up, walking (the female body) and by lamplight; eight of them on the square cost about 1 ms a picture, less than eight people in
+clothes (2 ms and more). Not tried yet: the wardrobe's one press. Known: on the male body a few specks of the suit show at the helmet's
+collar from close by. Next: taking the helmet off by hand, and "no look yet" for newcomers.
 
 ## Layers: everything worn or held (first rows built 2026-12-24)
 
@@ -236,14 +275,15 @@ numbers, so any style can be longer, curlier, fuller or parted elsewhere, and a 
   give the hair its depth, and small stray ones keep the hairline from starting all at once. The head is
   painted in the hair's colour up to the recipe's own hairline and is skin outside it, whatever the body's own painted
   scalp covers (it ends in blocks, two centimetres over the ears). Short hair is trimmed at the line, round the ears and at
-  the nape (`past_mm`). Between the hairs it is the
+  the nape (`past_mm`); the dark short strips under it end 5 mm inside the line, or they are seen by themselves past it
+  (2026-12-26). Between the hairs it is the
   skin's colour in the hair's shade, and beside a parting the hair lies close at first, so a parting is a fine line.
 - **The scalp darkens gradually** (2026-12-25): from the hairline inward the skin takes the hair's shade over 13 mm, with a
   little grain, because hair is thin at its edge. Painted in one shade it ended in a hard line at sideburn and nape
   (`PersonMesh::hairline`, `scalp_material`).
 - **The hairline goes round the ear** (2026-12-25): 8 mm over its top, a sideburn before it, and bare skin no further than
   15 mm behind it. Until then it passed 48 mm over the ear, over the widest place of the skull, which left short hair with a
-  bald arch (BUG-NEW-32). The test takes the ear from the head itself: the points the ear's own slider moves.
+  bald arch (BUG-831). The test takes the ear from the head itself: the points the ear's own slider moves.
 - **Six sliders** in the group Hair on the character page, shown while a style from the recipe is worn: length, curl, fullness,
   frizz, parting, hairline. Each is one more detail value, so others see it, and the relay clamps it.
 - **It moves** with the head, and lower down more and more with the chest, so long hair stays on the shoulders when the head
@@ -283,6 +323,8 @@ in runs), `src/engine/single_hairs.rs` (who, and how much), `src/renderer/strand
 - **What makes it look like hair:** the hairs of a strip draw together into four locks, a lock is round (2.5 mm deep), each hair
   strays a little and one in fifteen a good deal, each has its own tone, those deep in a lock see less of the sky, and each
   ends in a point, a little sooner or later than the next.
+- **A narrow strip has few hairs** (2026-12-26, not yet seen in the game): they are counted for the head's middle strip, and a
+  narrower one has fewer, as many for its width. With as many in each, the 2 mm wide stubs at the nape were solid dabs.
 - **Tight coils are drawn as springs**, two hairs to each, wound as the strip's picture shows them: every one with its own width,
   tightness and hand, dark where it turns inward. They come over the last 4 cm of a strip alone, and the strips stay whole
   behind them. Drawn without the strips, an afro had holes in it, and all of its length hair by hair would be five times the
@@ -305,12 +347,17 @@ in runs), `src/engine/single_hairs.rs` (who, and how much), `src/renderer/strand
 
 Next: brows from the same hairs, a picture of twice the size for the strips further off.
 
+**Long hair falls in locks** (built 2026-12-26). Hung strip by strip, long straight hair made two
+smooth curtains beside the face, cut at one height. Now what grows within 3 cm belongs to one lock: its hairs come together the
+further down they are, locks differ in length by up to 30 percent, and at a shoulder a lock from the front may slide behind it
+and one from the back before it. Each style says how much (`locks` in `hair.ron`; the bob and the fringe, cut straight, have none).
+
 ## Hair that moves (written 2026-12-25)
 
 A strip of hair stood where it was combed, as part of the skull. Files: `crates/humanity-animation/src/hair_moves.rs`, and
 `moves` in `data/characters/hair.ron`, where every number is.
 
-- **A hundred or so strips of a head are guides**, chosen as far from one another as they can be. Each is a row of points 3 cm
+- **Some fifty strips of a head are guides**, chosen as far from one another as they can be. Each is a row of points 4 cm
   apart that swings, falls, trails behind a walk and comes to rest. Every other strip goes with the two guides most like it, and
   every single hair with its strip. So the whole head moves for the price of a hundred threads.
 - **What holds a point**: hair that lies on the head goes with it, held by the hair round it. Hair that hangs free swings as a
@@ -321,6 +368,9 @@ A strip of hair stood where it was combed, as part of the skull. Files: `crates/
 - **The graphics card knows the points as joints**, after the body's own and the face's. So shadows, mirrors, the light through
   the hair and the smoothing from frame to frame needed nothing new.
 - **Who**: everybody with a mesh of their own (the nearest sixteen, and you in a mirror). Hair shorter than 7 cm stands still.
+- **In a tram** the air goes along, and so does the hair (`carried`; loose cloth the same way, 2026-12-26): it hangs as it does on
+  the square. On a planet, where the ground goes by under a body that stays put, both trail behind a walk as they do aboard: hair, cloth
+  and planted feet are given the same way the ground or the tram's floor went (`took` in `draw_people`, 2026-12-26).
 
 Not yet: wind, a hand that strokes it, and hair that catches on a collar.
 
@@ -360,6 +410,33 @@ outside; and the numbers are of the hair at rest, which is right as long as hair
 
 This is the first step of Zinke, Yuksel, Weber and Keyser, "Dual Scattering Approximation for Fast Multiple Scattering in
 Hair" (2008): light counted by how many hairs it has passed.
+
+## Faces toward a photograph (written 2026-12-28; not seen in the game yet)
+
+The operator, 2026-12-28: "We need to get people closer to photorealistic looking." What each step is, and where it lives:
+
+- **A face shades itself without steps.** A shadow picture 1.6 mm a dot drew triangles and steps on a cheek. Now each point of a head's
+  skin and of its eyes keeps the part of the world it sees past nose, brow, collar, hat and hair, as a cone (a way and an angle),
+  worked out once when the person's mesh is made (`crates/humanity-animation/src/skin_light.rs`; ambient aperture lighting, Oat and Sander
+  2007). Sun, lamps, the ship's strip of light and the sky all go through it (`assets/shaders/pbr/88-surface-finishes.wgsl`, "Light on a
+  face"); the shadow pictures still say what stands further than 0.3 m from the face. Under open sky on a planet the Sun's shade stays the
+  shadow picture's.
+- **The ship's strip of light is as long on skin as it is overhead**: six places along it, and one long shine.
+- **A face is not one colour.** Nose, ears, cheeks, chin, lips, eye sockets and forehead are a list in
+  `data/materials/surface_finishes.ron` (`places`): what was measured on light skin and on dark, as a difference from the face's mean,
+  less what the picture already holds. On dark skin cheekbones are darker, not redder. Blood, pigment and oil also lie in blotches of
+  a few millimetres, and the shine has holes where the pores are.
+- **Two halves that differ.** Every face of the wall gets seeded values for MakeHuman's asymmetry sliders (`uneven` in `faces.ron`): 0.6 mm
+  from its own mirror image, as measured on 350 adults. A row that names a slider keeps its own value.
+- **Brows are single hairs** close up, out of the skin where their picture has them (`crates/humanity-animation/src/brows.rs`; `brows` in
+  `hair.ron`: how long, how steep, and each brow's shape measured off its picture).
+- **Hair**: darker at the root than at the tip and one hair more than the next; a parting two to three millimetres wide that wanders; more and
+  shorter fine hairs at the hairline, lying every way; blond with a hue of 77 to 79 degrees (it was 72).
+
+Each by itself off: showcase verbs `skin_light`, `pores`, `own_eyes` and `single_hairs`, value `0` (`off` for the last).
+
+Next, once it has been seen: the wet line and pale lines at closed lids and mouth, brows that lift with the gaze, the head that follows a
+long look late, and light the shoulders and collar throw back on the neck.
 
 ## A wall of faces to start from (built 2026-12-25)
 
@@ -423,6 +500,44 @@ Nearly every outfit's picture shows the same blue shirt over the same jeans, so 
 - **Who wears what** stays in `characters.ron`: skirts, overalls, jackets and a few hats are dealt too, and `hatless` names
   the hairstyles no hat goes over.
 - **What it costs:** no texture and no picture of its own, one more part to draw for each outfit with legs.
+
+**Shirts down to the waistband** (built 2026-12-26). MakeHuman's sports top ends at the ribs, and two
+of its shirts only just meet their trousers: a raised arm bared the undersuit. `crates/humanity-animation/src/cuts.rs` lengthens
+such a top while it reads it: rows of new points hang from its hem to 6 cm below the waistband, each outside the body and the
+trousers there. They are bound to the body as the rest is, so they follow every slider, and take over the waistband's bones
+on the way down, so that raised arms do not pull them up. The cloth goes on by mirroring its own picture, and its sewn edge moves
+to the new end. The numbers are in `data/characters/cuts.ron`, which also names the outfits that exist a second time as they were
+made: the cropped sports top is one somebody picks.
+
+**Looking down at oneself** (built 2026-12-26). One's own eyes stay where they are with the head held straight and go along with
+the chest, not with the nod of the drawn head (`interact::first_person_eye`). With the nod they sank to 10 cm above the chest,
+where the camera begins to draw, and one's own shirt was in rags.
+
+**Your ghost** (built 2026-12-26): your own body, dressed as you are, while you are outside it, for
+astral projection and the film of the arrival. It is nearly clear where you look straight at it and brightens to a soft rim, with
+veils drifting inside, a little light past the skin and sparks that come off it. Its look and its hands are
+`data/characters/ghost.ron`; `crates/humanity-animation/src/ghost.rs` places the hands, `src/engine/ghost.rs` keeps the sparks,
+`src/renderer/ghost_pass.rs` with `assets/shaders/ghost.wgsl` draws it.
+
+- **Everything is counted from its eyes, and its eyes from the camera.** 55 km out the ship's own metres come in steps of 4 mm in
+  the numbers a card works with, and hands kept in them would tremble. Sparks fall behind by the flight's `way` and
+  `pace` (0 to 1), never by its true speed.
+- **Everything that leaves its skin leaves from the same points** (`src/engine/ghost_skin.rs`; the operator, 2026-12-26: "Let's
+  have all the skin surface be the emitters"): a thousand spots of skin and clothes, chosen once for the mesh one has, as far
+  from each other as they can be, and stood with it every frame. Each says where it is, which way is out, how fast its bones
+  move it, and how much of the ghost is there (from its own eyes only its hands and forearms are). The sparks here and the star
+  smoke both read them, `state.ghost.skin`.
+- **One skin is drawn, not every layer.** Its depth goes first and its light after it, last of all in the frame, so the smoke
+  behind it shows through and never covers the hands.
+- **From its own eyes one sees two hands and the forearms**, which fade before the elbow. The whole arm is moved to where the
+  file says the wrist is, with no reaching from the shoulder, so tall and short people hold their hands alike.
+- **The hands follow a flight's marks by name** (`enter`, `touch`, `sink`), so the same marks and the same second always give the
+  same hands. Whoever flies a ghost sets `state.ghost.told` (`Told`) each frame; whatever belongs to it reads `state.ghost.seen`.
+- To look at it without a flight: the showcase's `{"ghost":"enter=0,touch=4@5.2"}`, with `ghost_away` (metres ahead of the camera)
+  and `ghost_glass` (a pane before its hands); `{"ghost":"off"}` takes it away.
+
+What the ghost costs (2026-12-26, 2560x1440, one reading each): its own pass 0.03 ms, its star smoke's two 1.6 ms; the whole
+picture took 79.4 ms with both and 68.4 ms without. Where the other 9 ms go is not known yet.
 
 Limits: patterns are only the stripes the pictures have; there is no dress among the garments, only a skirt and a blouse; and a
 player cannot choose a dye yet.

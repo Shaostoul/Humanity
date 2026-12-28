@@ -62,6 +62,12 @@ impl HomeFrame {
         self.apart(z).map_or((self.rot, self.off), |to| (self.rot * to.turn.as_quat(), self.rot * to.off.as_vec3() + self.off))
     }
 
+    /// What puts a thing told from `at` (ship metres, its own axes the ship's there) into render space, as one matrix.
+    pub fn standing(&self, at: Vec3) -> Mat4 {
+        let (turn, step) = self.standing_at(at.z);
+        Mat4::from_rotation_translation(turn, turn * at + step)
+    }
+
     /// A place in render space, on the eye's plate going on flat.
     pub fn flat(&self, p: Vec3) -> Vec3 {
         self.rot.inverse() * (p - self.off)

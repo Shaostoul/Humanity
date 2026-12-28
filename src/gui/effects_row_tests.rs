@@ -79,8 +79,42 @@ fn open_stand(now: Shown, changed: bool) -> GuiState {
         at_once: 31,
         pictures: vec!["flame".into(), "a_mods_own".into()],
         note: String::new(),
+        mine: None,
     });
     state
+}
+
+/// ON YOURSELF the panel has the clouds to choose from and asks for the one that is pressed; its plain sliders are there and move nothing by
+/// themselves, and what belongs to a stand is not there.
+#[test]
+fn the_panel_on_yourself_chooses_a_cloud() {
+    use crate::renderer::smoke_form::Shape;
+    let (ctx, theme) = crate::gui::pages::apps::tests::ctx_and_theme();
+    let smoke = Layer::Smoke(SmokeLook { shape: Shape::Star, ..Default::default() });
+    let e = Effect { lasts_s: 0.0, layers: vec![smoke], still: Still::AsItIs };
+    let mut state = open_stand(Shown::File(e.clone()), false);
+    let looks = ["own_shape", "star_cloud", "inside_cloud"].map(str::to_string);
+    let o = state.world_dev.effects_row.open.as_mut().unwrap();
+    (o.effect, o.mine) = ("star_cloud".into(), Some(Mine { looks: looks.to_vec(), back_m: 2.0, outside: true, dealt: None, before: None }));
+    press(&ctx, &theme, &mut state, &effect_name("inside_cloud"));
+    assert_eq!(state.world_dev.effects_row.asks, [RowAsk::Wear("inside_cloud".into())]);
+    assert_eq!(state.world_dev.effects_row.open.as_ref().unwrap().now, Shown::File(e.clone()), "looking changes nothing");
+    press(&ctx, &theme, &mut state, t("effects_row.surprise"));
+    assert_eq!(state.world_dev.effects_row.asks.last(), Some(&RowAsk::Deal));
+    // One step back, and forward again.
+    let mut other = e.clone();
+    other.lasts_s = 5.0;
+    state.world_dev.effects_row.open.as_mut().unwrap().mine.as_mut().unwrap().before = Some(Shown::File(other.clone()));
+    press(&ctx, &theme, &mut state, t("effects_row.cloud_before"));
+    assert_eq!(state.world_dev.effects_row.open.as_ref().unwrap().now, Shown::File(other));
+    press(&ctx, &theme, &mut state, t("effects_row.cloud_before"));
+    assert_eq!(state.world_dev.effects_row.open.as_ref().unwrap().now, Shown::File(e));
+    let out = ctx.run_pass(egui::RawInput::default(), |ctx| draw_panel(ctx, &theme, &mut state));
+    let shows = |words: &str| crate::gui::screen_surface::find_text_in_shapes(&out.shapes, words).is_some();
+    for key in ["effects_row.cloud", "effects_row.billows", "effects_row.star_size", "effects_row.cloud_glow", "effects_row.back"] {
+        assert!(shows(humanity_core::i18n::t_dyn(key)), "{key} is not on the panel");
+    }
+    assert!(!shows(t("effects_row.stop_all")), "a stand's button on oneself");
 }
 
 /// Press the first `words` drawn on the panel, where they are drawn.
@@ -89,7 +123,7 @@ fn press(ctx: &egui::Context, theme: &Theme, state: &mut GuiState, words: &str) 
 }
 
 /// The same on whatever `draw` draws.
-fn press_on(ctx: &egui::Context, state: &mut GuiState, words: &str, draw: &dyn Fn(&egui::Context, &mut GuiState)) {
+pub(in crate::gui) fn press_on(ctx: &egui::Context, state: &mut GuiState, words: &str, draw: &dyn Fn(&egui::Context, &mut GuiState)) {
     // A quick click, as a person's is: half a second on the button first opens its hint beside it.
     let mut frame = |events: Vec<egui::Event>| {
         let time = Some(ctx.input(|i| i.time) + 0.05);
@@ -140,7 +174,8 @@ fn the_panels_buttons_do_what_they_say() {
     assert!(state.world_dev.effects_row.asks.is_empty(), "nothing to save");
 }
 
-/// THE DEV PAGE SHOWS THE NEXT PART OF A LONG ROW, and has no button for it while all of the row stands on the street.
+/// THE DEV PAGE SHOWS THE NEXT PART OF A LONG ROW, and has no button for it while all of the row stands on the street; nor one for
+/// the flood hall while there is none.
 /// Seen red 2026-12-23 with the button always there, "left: [true, true], right: [true, false]", and with it asking for
 /// the walk there, "left: [GoThere], right: [NextPart]".
 #[test]
@@ -154,13 +189,15 @@ fn the_dev_page_shows_the_next_part_of_a_long_row() {
     state.world_dev.effects_row.here = true;
     let shown = |state: &mut GuiState| {
         let out = ctx.run_pass(egui::RawInput { screen_rect: Some(egui::Rect::from_min_size(egui::Pos2::ZERO, egui::vec2(1280.0, 900.0))), ..Default::default() }, |ctx| draw(ctx, state));
-        [t("effects_row.go"), t("effects_row.next_part")].map(|words| crate::gui::screen_surface::find_text_in_shapes(&out.shapes, words).is_some())
+        [t("effects_row.go"), t("effects_row.next_part"), t("flood_hall.go")].map(|words| crate::gui::screen_surface::find_text_in_shapes(&out.shapes, words).is_some())
     };
-    assert_eq!(shown(&mut state), [true, false]);
+    assert_eq!(shown(&mut state), [true, false, false]);
     state.world_dev.effects_row.part = tf("effects_row.part_of", &[("n", &1), ("of", &2), ("first", &"Beam"), ("last", &"Frost")]);
-    assert_eq!(shown(&mut state), [true, true]);
+    state.world_dev.effects_row.hall.stands = true;
+    assert_eq!(shown(&mut state), [true, true, true]);
     press_on(&ctx, &mut state, t("effects_row.next_part"), &draw);
-    assert_eq!(state.world_dev.effects_row.asks, [RowAsk::NextPart]);
+    press_on(&ctx, &mut state, t("flood_hall.go"), &draw);
+    assert_eq!(state.world_dev.effects_row.asks, [RowAsk::NextPart, RowAsk::GoToHall]);
 }
 
 /// AN EFFECT FILE'S PANEL NAMES EVERYTHING IT DOES, and looking at it changes no number: the campfire's
@@ -190,7 +227,7 @@ fn an_effect_files_panel_names_each_thing_it_does() {
 /// Seen red 2026-12-23 with the button playing the effect instead: "[OnMe("fire")]".
 #[test]
 fn an_effects_particles_open_from_its_panel() {
-    let text = std::fs::read_to_string(concat!(env!("HUMANITY_REPO_ROOT"), "/data/effects/campfire.ron")).unwrap();
+    let text = std::fs::read_to_string(concat!(env!("HUMANITY_REPO_ROOT"), "/data/effects/fountain.ron")).unwrap();
     let (ctx, theme) = crate::gui::pages::apps::tests::ctx_and_theme();
     let mut state = open_stand(Shown::File(Effect::from_text(&text).unwrap()), false);
     press(&ctx, &theme, &mut state, t("effects_row.change_particles"));
@@ -198,9 +235,9 @@ fn an_effects_particles_open_from_its_panel() {
     let part = part.clone();
     let mut state = open_stand(Shown::Particles(EmitterDef::default()), false);
     let o = state.world_dev.effects_row.open.as_mut().unwrap();
-    (o.effect, o.stand, o.used_by) = (part, "campfire".into(), vec!["Blast".into(), "Campfire".into()]);
-    press(&ctx, &theme, &mut state, &tf("effects_row.back_to", &[("effect", &effect_name("campfire"))]));
-    assert_eq!(state.world_dev.effects_row.asks, [RowAsk::Look("campfire".into())]);
+    (o.effect, o.stand, o.used_by) = (part, "fountain".into(), vec!["Fountain".into()]);
+    press(&ctx, &theme, &mut state, &tf("effects_row.back_to", &[("effect", &effect_name("fountain"))]));
+    assert_eq!(state.world_dev.effects_row.asks, [RowAsk::Look("fountain".into())]);
 }
 
 /// A sign never claims an effect costs nothing.

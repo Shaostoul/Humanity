@@ -56,6 +56,7 @@ pub mod light_tiles;
 pub mod env_regions;
 /// Light that lives ABOVE the cloud deck, drawn after the cloud composite.
 pub mod emission_pass;
+pub mod aurora;
 pub mod bloom;
 pub mod exposure;
 pub mod godrays;
@@ -64,6 +65,7 @@ pub mod camera;
 /// shells and the cloud march. Extracted from mod.rs in v0.1319 - see the
 /// file's header for why this cluster and what its byte-offset pokes need.
 pub mod celestial;
+mod grass_draw;
 pub mod celestial_order;
 /// Frame + texture readback to PNG (screenshot command, hi-res capture, the
 /// probe rig). Extracted from mod.rs in v0.1108 - see the file's header for
@@ -91,6 +93,7 @@ pub mod deferred_build;
 /// per-view pass ids and the VRAM walk, publishing into the core's `humanity_core::frame_costs` store
 /// (the two were `renderer::frame_costs` until the crate split's rung 0).
 pub mod gpu_costs;
+pub mod ground_look;
 pub mod ground_textures;
 pub mod hologram;
 /// The megashader's shared 2D lattice value noise and its CPU twin (BUG-103: corners hashed from
@@ -104,6 +107,7 @@ pub mod picture_look;
 pub mod see_through;
 pub mod clear_water;
 pub mod clear_vessels;
+pub mod moving_water;
 mod scene_copy;
 pub mod surface_relief;
 pub mod soft_edges;
@@ -138,18 +142,35 @@ pub mod effect_bend;
 pub mod effect_levels;
 pub mod effect_looks;
 pub mod effect_player;
+#[cfg(feature = "native")]
+pub mod floor_map;
 pub mod effect_pictures;
+/// What a built campfire looks like: its stones, its logs and its ash.
+#[cfg(feature = "native")]
+pub mod campfire;
+pub mod effect_flames;
 pub mod effect_shapes;
+pub mod ghost_pass;
 pub mod flash_guard;
 pub mod particle_defs;
 pub mod particle_pool;
 pub mod particles;
+pub mod player_suns;
 pub mod pipeline;
 /// Room GI rung 1 (2026-09-27): per-room DDGI irradiance probes. The layout,
 /// the math and the CPU twin, then the atlas, the room table and the update.
 pub mod room_openings;
+/// NATIVE-GATED: humanity-art draws the pictures, and the server never compiles that.
+#[cfg(feature = "native")]
+pub mod surface_art;
 pub mod surface_marks;
 pub mod lit_air;
+pub mod cloud_dice;
+pub mod smoke;
+/// A smoke with the shape of a body, or of a ball round a star.
+pub mod smoke_form;
+/// What is soft and dear, drawn at half size and brought up: the star smoke, the aurora.
+pub mod half_up;
 /// The dark close to things: corners, under tables, the foot of a cup (docs/design/near-shade.md).
 pub mod near_shade;
 pub mod screen_light;
@@ -182,6 +203,7 @@ pub mod shader_loader;
 pub mod shadow_cutout;
 /// The one way a test gets a GPU device: the game's backend, one shared adapter, one test at a time (2026-11-14).
 #[cfg(all(test, feature = "native"))] pub(crate) mod test_gpu;
+#[cfg(all(test, feature = "native"))] pub(crate) mod test_pictures;
 /// Shadows from the room lights and the sun near you (2026-11-10, docs/design/local-light-shadows.md).
 pub mod local_shadows;
 pub mod kept_lamps;
@@ -193,6 +215,8 @@ pub mod mirror;
 pub mod plant_impostors;
 /// One mesh drawn at many places: the homes standing on the ship's far plots (ship generator rung 3c).
 pub mod copies;
+/// The plainer shapes that plants and gardens cast into a coarse shadow map with.
+pub mod plainer_shapes;
 /// Which things each view draws: only what is in it (2026-12-25, docs/design/concurrency-roadmap.md).
 pub mod in_view;
 /// The frame's writes and passes, kept in order, finished on other cores and sent together (2026-12-25).
@@ -352,6 +376,8 @@ pub struct Material {
     finish: surface_finishes::Packed,
     /// What the shader's `material.relief` holds (renderer/surface_relief.rs).
     relief: surface_relief::Rows,
+    /// A ground streets lie on, drawn by the one pipeline that has their stones and drawings (pipeline.rs `PAVED`).
+    paved: bool,
     buffer: wgpu::Buffer,
     bind_group: wgpu::BindGroup,
     /// Group-3 texture bind groups for materials that carry real imagery
@@ -452,6 +478,8 @@ pub struct Renderer {
     particle_pool: particle_pool::ParticlePool,
     /// Its surfaces, beams and trails, drawn among them (renderer/effect_shapes.rs).
     shape_pass: effect_shapes::ShapePass,
+    /// Your own see-through body, drawn after everything that glows (renderer/ghost_pass.rs).
+    ghost_pass: ghost_pass::GhostPass,
     /// What bends the picture behind it (renderer/effect_bend.rs).
     bend_pass: effect_bend::BendPass,
     /// The finished picture's look and the line round what can be used, made when first wanted
@@ -488,6 +516,8 @@ pub struct Renderer {
     pub clear_water: clear_water::ClearWater,
     /// The liquids in clear tanks and pipes (renderer/clear_vessels.rs).
     pub clear_vessels: clear_vessels::ClearVessels,
+    /// Fountains, splashes and their pools (renderer/moving_water/).
+    pub moving_water: moving_water::MovingWater,
     /// What is out of focus and what moved (renderer/camera_blur.rs); off until a person turns it on.
     pub camera_blur: camera_blur::CameraBlur,
     /// How the finished picture is shown (renderer/picture_look.rs); as it is until a person picks a look.
@@ -498,6 +528,7 @@ pub struct Renderer {
     pub surface_marks: surface_marks::SurfaceMarks,
     /// Dust, fog and smoke that hold light (renderer/lit_air.rs).
     pub lit_air: lit_air::LitAir,
+    smoke: smoke::Smokes,
     pub near_shade: near_shade::NearShade,
     /// What the screens send into the room (screen_light.rs).
     pub screen_light: screen_light::ScreenLight,
@@ -943,6 +974,8 @@ pub struct Renderer {
     grass_instance_buf: Option<wgpu::Buffer>,
     grass_instance_cap: usize,
     grass_n: u32,
+    /// They stand beside the ship's streets, so the scene pass draws them (grass_draw.rs).
+    grass_aboard: bool,
     /// This frame's batched patch draws, set by the engine before the
     /// celestial render and consumed by it. Instance i in the storage
     /// buffer is draws[i]; the shadow pass reuses the SAME indices, so a
@@ -1312,6 +1345,7 @@ impl Renderer {
         let t_unit = std::time::Instant::now();
         let sky_view_pass = sky_view::SkyViewPass::new(&device);
         let particle_pool = particle_pool::ParticlePool::new(&device, &queue, scene_format, &pipeline.camera_bind_group_layout, &sky_view_pass.target_view);
+        let ghost_pass = ghost_pass::GhostPass::new(&device, scene_format, &pipeline.texture_bind_group_layout);
         let shape_pass = effect_shapes::ShapePass::new(&device, &queue, scene_format, &pipeline.camera_bind_group_layout, particle_pool.seen_layout());
         let bend_pass = effect_bend::BendPass::new(&device, scene_format, &pipeline.camera_bind_group_layout, particle_pool.seen_layout());
         // The far gardens' impostors (renderer/plant_impostors.rs): their own pipeline over the same
@@ -1898,6 +1932,7 @@ impl Renderer {
             line_pipeline,
             particle_pool,
             shape_pass,
+            ghost_pass,
             bend_pass,
             look_pass: None,
             camera_buffer,
@@ -1908,7 +1943,7 @@ impl Renderer {
             emission,
             room_gi,
             sun_cascades: Default::default(),
-            local_shadows, film_blur, ship_shade, copies: Default::default(), surface_marks, surface_finishes: Default::default(), surface_relief: Default::default(), leaf_light: Default::default(), clear_water: Default::default(), clear_vessels: Default::default(), camera_blur: Default::default(), picture_look: Default::default(), see_through_listed: false, lit_air: Default::default(), near_shade: Default::default(), screen_light: Default::default(), view_distance: Default::default(), mirror: Default::default(), plant_impostors,
+            local_shadows, film_blur, ship_shade, copies: Default::default(), surface_marks, surface_finishes: Default::default(), surface_relief: Default::default(), leaf_light: Default::default(), clear_water: Default::default(), moving_water: Default::default(), clear_vessels: Default::default(), camera_blur: Default::default(), picture_look: Default::default(), see_through_listed: false, lit_air: Default::default(), smoke: Default::default(), near_shade: Default::default(), screen_light: Default::default(), view_distance: Default::default(), mirror: Default::default(), plant_impostors,
             tile_counts_buffer,
             tile_indices_buffer,
             tile_px: (0.0, 0.0),
@@ -2028,6 +2063,7 @@ impl Renderer {
             grass_instance_buf: None,
             grass_instance_cap: 0,
             grass_n: 0,
+            grass_aboard: false,
             patch_draws: Vec::new(),
             patch_batch_rot: Mat4::IDENTITY,
             patch_batch_material: 0,
@@ -2271,6 +2307,7 @@ impl Renderer {
     pub fn set_grass_instances(&mut self, inst: &[mesh::GrassInstance]) {
         let _cost = frame_costs::stage("cpu.grass_upload");
         self.grass_n = inst.len() as u32;
+        self.grass_aboard = false;
         if inst.is_empty() {
             return;
         }

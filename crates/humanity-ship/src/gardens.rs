@@ -922,6 +922,10 @@ mod tests {
                 let half = p.machine.as_deref().and_then(footprint).map_or(0.0, |(w, d)| 0.5 * w.max(d));
                 assert!(off_way(&plan, design.door, (31.5, 34.0), p.at) - half >= 1.2, "{id}: the {} at {:?} stands on the walk from the gate to the door", p.crop, p.at);
             }
+            // Nor does a lamp post: until 2026-12-27 one stood in the middle of the brick walk.
+            for post in design.body.walls.iter().filter(|w| (w.a.0 - w.b.0).hypot(w.a.1 - w.b.1) < 0.2) {
+                assert!(off_way(&plan, design.door, (31.5, 34.0), post.a) >= 1.0, "{id}: the post at {:?} stands on the walk from the gate to the door", post.a);
+            }
         }
     }
 
@@ -947,7 +951,7 @@ mod tests {
     /// point to another, in the place's metres.
     const PLACE_WALKS: &[(&str, &[((f32, f32), (f32, f32))])] = &[
         // Across the town centre's square: in from Main Street to the council chamber's doors and to
-        // the town hall's, from the next street to both, and along each side of the planters.
+        // the town hall's, from the next street to both, and over the floor map round the ring and across it.
         (
             "town-square",
             &[

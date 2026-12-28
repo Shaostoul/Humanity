@@ -15,7 +15,8 @@ Date: 2026-09-24. This brief brings together six read-only scout reports. Every 
 **Particles since 2026-12-22** (docs/design/visual-effects.md, block 2): what this page says of the particle system
 is from before. All particles are now one pool on the graphics card (`src/renderer/particle_pool.rs`) with an entry for
 each source, positions that stay put when the origin moves, pictures, soft edges, lamp light and swirling air; a
-campfire has flames, smoke and light (`data/effects/campfire.ron`). That covers F3's engine changes and F6's soft
+campfire has flames with a body, smoke lit from below, glowing coals and light (`data/effects/campfire.ron`; since 2026-12-26 a
+ray-marched flame, `src/renderer/effect_flames.rs`, not a simulation: F10 is still to come). That covers F3's engine changes and F6's soft
 edges. F3's flame parcels themselves (pre-aged along the wick's sweep, coloured by temperature) are not built.
 
 ---

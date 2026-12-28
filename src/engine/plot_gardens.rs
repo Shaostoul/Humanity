@@ -251,7 +251,7 @@ impl Finely {
     /// Those `crop` is made in, nearest first: close only what has leaves of a shape.
     fn of(visuals: &PlantVisualRegistry, crop: &str) -> impl Iterator<Item = Finely> {
         let finer = match visuals.get(crop).filter(|v| tree_mesh::stands_as_a_tree(v)) {
-            Some(tree) => tree.crown.as_ref().is_some_and(|c| c.shaped.is_some()),
+            Some(tree) => tree.finer_close_by(),
             None => visuals.crop(crop).is_some_and(|c| c.finer_close_by()),
         };
         [Finely::Close, Finely::Whole, Finely::Plain].into_iter().filter(move |how| finer || *how != Finely::Close)
@@ -573,10 +573,28 @@ pub(crate) fn jobs(state: &EngineState, visuals: &PlantVisualRegistry, vis_hash:
     }
     let trees = tree_jobs(&out, visuals);
     out.extend(trees);
+    in_turn(&mut out);
     for job in &mut out {
         job.sig = (job.sig ^ vis_hash).max(1);
     }
     out
+}
+
+/// A garden's key as it looks from beside it: the biggest meshes by far, and the ones another can stand in for (`draws`).
+fn is_near(key: &str) -> bool {
+    key.starts_with(GROUP_PREFIX) && key.ends_with(":near")
+}
+
+/// The order the worker makes them in: every garden as it looks from afar and every tree, then the gardens as they look from beside
+/// them. By name, the kitchen gardens behind the walls came before the square's trees, and somebody new saw those spring up 14 s
+/// after they had arrived.
+fn in_turn(jobs: &mut [GroupJob]) {
+    jobs.sort_by_key(|j| is_near(&j.key));
+}
+
+/// Whether each of `wanted` is to be seen: `made` says which keys are made, and a garden's plain one stands in for its near one.
+pub(crate) fn all_stand<'a>(mut wanted: impl Iterator<Item = &'a String>, made: &dyn Fn(&str) -> bool) -> bool {
+    wanted.all(|k| made(k) || is_near(k) && plainer(k).is_some_and(|p| made(&p)))
 }
 
 /// The jobs of what `gardens` leave to be drawn by itself (`CropDraw::apart`), each as finely as it is drawn (`Finely::of`): the trees with full crowns, and `ONES` of each
@@ -807,7 +825,7 @@ fn prepare_placed_soil(state: &mut EngineState) {
     if PLANTED.with(|p| p.borrow().soil.is_none()) {
         match ShipLooks::load(&humanity_core::storage::data_dir()) {
             Ok(looks) => {
-                let m = in_look(renderer, None, looks.of(BED_SOIL));
+                let m = in_look(renderer, None, looks.of(BED_SOIL), false);
                 PLANTED.with(|p| p.borrow_mut().soil = Some(m));
             }
             Err(e) => log::warn!("plot gardens: the soil in the home's beds is not drawn: {e}"),
@@ -824,7 +842,7 @@ pub(crate) fn boards_material(renderer: &mut crate::renderer::Renderer) -> Optio
     }
     match ShipLooks::load(&humanity_core::storage::data_dir()) {
         Ok(looks) => {
-            let m = in_look(renderer, None, looks.of(BED_BOARDS));
+            let m = in_look(renderer, None, looks.of(BED_BOARDS), false);
             PLANTED.with(|p| p.borrow_mut().boards = Some(m));
             Some(m)
         }
@@ -1240,7 +1258,7 @@ pub(crate) fn plant(state: &mut EngineState, made: WorkedOut, again: bool) {
         g.drawn.clear();
         for (name, mesh, parts) in ground {
             let have = g.slots.get(&name).copied();
-            let material = in_look(renderer, have.map(|(_, ma)| ma), looks.of(&name));
+            let material = in_look(renderer, have.map(|(_, ma)| ma), looks.of(&name), true);
             let mesh = match have {
                 Some((mi, _)) => {
                     renderer.replace_mesh(mi, mesh);
@@ -1252,15 +1270,16 @@ pub(crate) fn plant(state: &mut EngineState, made: WorkedOut, again: bool) {
             state.plate_parts.put(renderer, mesh, parts);
             g.drawn.push((mesh, material));
         }
-        g.soil = Some(in_look(renderer, g.soil, looks.of(BED_SOIL)));
-        g.boards = Some(in_look(renderer, g.boards, looks.of(BED_BOARDS)));
+        g.soil = Some(in_look(renderer, g.soil, looks.of(BED_SOIL), false));
+        g.boards = Some(in_look(renderer, g.boards, looks.of(BED_BOARDS), false));
         g.built_from = Some(built_from);
     });
 }
 
-/// `material`, or a new one, set to draw `look` on a surface whose uv is its metres. Set again each
-/// build, so an edit to looks.ron shows with the next one.
-pub(crate) fn in_look(renderer: &mut crate::renderer::Renderer, material: Option<usize>, look: &humanity_ship::ship_looks::Look) -> usize {
+/// `material`, or a new one, set to draw `look` on a surface whose uv is its metres; `paved` where it is ground that a
+/// street's stones and drawings can lie on (renderer/pipeline.rs `PAVED`): the ways between the homes are, a planter's soil is
+/// not. Set again each build, so an edit to looks.ron shows with the next one.
+pub(crate) fn in_look(renderer: &mut crate::renderer::Renderer, material: Option<usize>, look: &humanity_ship::ship_looks::Look, paved: bool) -> usize {
     use crate::engine::zone_view::MATERIAL_TYPE_SHIP_LOOK;
     let m = material.unwrap_or_else(|| renderer.add_material_full([1.0; 4], 0.0, 1.0, MATERIAL_TYPE_SHIP_LOOK, 0.0));
     let srgb = humanity_core::run_materials::srgb_to_linear;
@@ -1268,6 +1287,7 @@ pub(crate) fn in_look(renderer: &mut crate::renderer::Renderer, material: Option
     renderer.update_material_full(m, [srgb(r), srgb(g), srgb(b), 1.0], look.metallic, look.roughness, MATERIAL_TYPE_SHIP_LOOK, 0.0);
     renderer.update_material_params2(m, look.shader_params2());
     renderer.set_relief(m, look.shader_relief());
+    renderer.set_paved(m, paved);
     m
 }
 
@@ -1359,7 +1379,8 @@ pub fn draws<'a>(ship: impl Into<Zones<'a>>, view: &'a NeighbourView, plans: &'a
                     built |= slots(&key(plan, true)).is_some();
                     continue;
                 }
-                let Some(meshes) = slots(&key(plan, level == Level::Far)) else { continue };
+                // The plain one until the near one is made: the near ones come last (`in_turn`).
+                let Some(meshes) = slots(&key(plan, level == Level::Far)).or_else(|| slots(&key(plan, true))) else { continue };
                 built = true;
                 out.extend(meshes.into_iter().map(|m| obj(m, fade)));
             }
@@ -1872,6 +1893,22 @@ mod tests {
         assert_eq!([key("kitchen", true), tree_key("apple", 4, Finely::Plain), bed_key("kitchen"), "tower:near".into()].map(|k| plainer(&k)), [None, None, None, None]);
     }
 
+    /// THE SQUARE'S TREES WAIT FOR NO KITCHEN GARDEN (2026-12-28, a newcomer's first look): the near gardens are made last, and
+    /// everything is to be seen, the near ones by their plain ones, as soon as the rest is made. A tree has nothing to stand in for it.
+    #[test]
+    fn the_near_gardens_are_made_last_and_nobody_waits_for_them() {
+        let tree = [Finely::Close, Finely::Whole, Finely::Plain].map(|how| tree_key("cherry_blossom", 4, how));
+        let gardens = ["kitchen", "town_square"].into_iter().flat_map(|g| [key(g, false), key(g, true)]);
+        let keys: Vec<String> = gardens.chain(tree).chain([one_key("lavender", 80, 2, Finely::Whole)]).collect();
+        let mut jobs: Vec<GroupJob> = keys.iter().map(|k| lone_job(k.clone(), "apple", 1.0, Finely::Plain)).collect();
+        in_turn(&mut jobs);
+        let made: Vec<&str> = jobs.iter().map(|j| j.key.as_str()).collect();
+        assert_eq!(made[6..], [key("kitchen", false), key("town_square", false)], "{made:?}");
+        for n in 0..=made.len() {
+            assert_eq!(all_stand(keys.iter(), &|k| made[..n].contains(&k)), n >= 6, "after {n} of {made:?}");
+        }
+    }
+
     /// A far home's trees stand where its home does: each turned and moved with it, upright on its floor, in the size, the dissolve
     /// and the picture of its own.
     #[test]
@@ -2146,6 +2183,10 @@ mod tests {
             out.iter().filter(|o| o.position == Vec3::new(p.origin.0, p.origin.1, p.origin.2)).map(|o| o.mesh).collect::<Vec<_>>()
         };
         assert_eq!(at(&out, inside), vec![7], "{inside}'s garden is not drawn from inside it");
+        // While its near garden is still being made, the plain one stands there, and no bare ground.
+        let mut early = Vec::new();
+        draws(&ship, &view, &plans, None, eye, false, &|k| if is_near(k) { None } else { slots(k) }, &mut early);
+        assert_eq!(at(&early, inside), vec![8], "{inside}'s garden before its near one is made");
         for id in far_off {
             assert!(dist(id) > NEAR_M && dist(id) <= FAR_M, "{id} stands in the far range ({} m)", dist(id));
             assert_eq!(at(&out, id), vec![8], "{id}, {:.0} m away, draws the far garden", dist(id));
@@ -2239,37 +2280,40 @@ mod tests {
         }
     }
 
-    /// A PLANT BUILT FROM ITS PARTS STANDS BY ITSELF NEAR BY (2026-12-25): the planted roof of the town hall, with its lavenders, its roses
-    /// and its sages, leaves nothing in the garden's one near mesh, which every lamp that reaches it would draw whole; each of them is
+    /// A PLANT BUILT FROM ITS PARTS STANDS BY ITSELF NEAR BY (2026-12-25): the Commons' court, with its lavenders and its
+    /// roses along the lawns, leaves nothing in the garden's one near mesh, which every lamp that reaches it would draw whole; each of them is
     /// drawn once, where the garden has it, whole within `ONE_NEAR_M` and plain past it, by a mesh that is made; not all of a kind
     /// alike; and all of them together weigh less than half of what they do whole.
     #[test]
     fn a_plant_of_parts_stands_by_itself_near_by() {
-        const ROOF: &str = "town_roof";
+        const COURT: &str = "commons_court";
         let text = std::fs::read_to_string(data().join("plants_visual.ron")).expect("data/plants_visual.ron");
         let visuals = PlantVisualRegistry::from_ron(&text).expect("data/plants_visual.ron parses");
-        let beds: Vec<Bed> = plan_beds(&data(), ROOF, &humanity_systems::grow_machines::load_grow_media(&data())).into_iter().filter(|b| b.machine.is_none()).collect();
+        let beds: Vec<Bed> = plan_beds(&data(), COURT, &humanity_systems::grow_machines::load_grow_media(&data())).into_iter().filter(|b| b.machine.is_none()).collect();
         let crop_of = |b: &Bed| Some((b.crop.clone()?, Some(4.0)));
         let plots_of = |_: &str| 1u32;
         let build = |job: &GroupJob| crate::engine::plant_pass::build_group(job, &visuals, &mut |_: &str| None);
-        let near = garden_job(ROOF, &beds, &crop_of, &plots_of, false).expect("a garden");
-        assert_eq!(build(&near).vertex_count(), 0, "a plant of the roof is in its one near mesh");
+        let near = garden_job(COURT, &beds, &crop_of, &plots_of, false).expect("a garden");
+        assert_eq!(build(&near).vertex_count(), 0, "a plant of the court is in its one near mesh");
 
-        let lone = lone_plants(ROOF, &beds, &crop_of, &plots_of);
+        let lone = lone_plants(COURT, &beds, &crop_of, &plots_of);
         let of_parts: Vec<&LonePlant> = lone.iter().filter(|p| visuals.crop(&p.crop).is_some()).collect();
-        assert!(of_parts.len() > 60 && of_parts.len() < lone.len(), "{} of its {} plants are built from their parts", of_parts.len(), lone.len());
+        assert!(of_parts.len() > 30 && of_parts.len() < lone.len(), "{} of its {} plants are built from their parts", of_parts.len(), lone.len());
         let jobs = tree_jobs(std::slice::from_ref(&near), &visuals);
         let slots = |k: &str| jobs.iter().position(|j| j.key == k).map(|n| vec![(n, 1)]);
         let ship = ship_on_p1();
         let own = ship.home_plot().cloned().expect("r0-32-0 is the home's");
-        let plans = SitePlans::from([(own.id.clone(), vec![(ROOF.to_string(), Vec3::ZERO)])]);
+        let plans = SitePlans::from([(own.id.clone(), vec![(COURT.to_string(), Vec3::ZERO)])]);
         let site = Site::of_plot(&own, &[]);
         let eye = site.at(of_parts[0].pos + Vec3::Y * 1.7);
         let mut out = Vec::new();
-        let all = BTreeMap::from([(ROOF.to_string(), lone.clone())]);
+        let all = BTreeMap::from([(COURT.to_string(), lone.clone())]);
         tree_draws(&ship, &humanity_ship::neighbours::neighbour_view(&ship), &plans, Some(&own), eye, &all, &visuals, &slots, &mut out);
 
-        let (mut drawn, mut whole, mut ones) = (0, 0, BTreeSet::new());
+        let weighs = |key: &str| build(jobs.iter().find(|j| j.key == key).expect("made")).procedural.indices.len() / 3;
+        // What is drawn of them, and what all of them whole are; and by their kind and level, for whoever reads a red run.
+        let (mut drawn, mut all_whole, mut each) = (0, 0, BTreeMap::<String, (usize, usize)>::new());
+        let (mut whole, mut ones) = (0, BTreeSet::new());
         for plant in &of_parts {
             let at = site.at(plant.pos + far_placement(plant, true).0);
             let kind = format!("one:{}:", plant.crop);
@@ -2282,12 +2326,16 @@ mod tests {
             whole += usize::from(is_whole);
             ones.extend(here.iter().map(|o| jobs[o.mesh].key.clone()).filter(|k| k.contains(":lavender:") && k.ends_with(":plain")));
             assert_eq!(here.iter().any(|o| jobs[o.mesh].key.ends_with(":close")), away <= ONE_CLOSE_M && Finely::of(&visuals, &plant.crop).next() == Some(Finely::Close), "{} at {away} m", plant.crop);
-            drawn += here.iter().map(|o| build(&jobs[o.mesh]).procedural.indices.len() / 3).max().unwrap_or(0);
+            let (heavy, key) = here.iter().map(|o| (weighs(&jobs[o.mesh].key), &jobs[o.mesh].key)).max().expect("drawn");
+            drawn += heavy;
+            all_whole += weighs(&lone_key(&visuals, plant, Finely::Whole).expect("of parts"));
+            let kind = each.entry(format!("{} {}", plant.crop, key.rsplit(':').next().unwrap_or(""))).or_default();
+            *kind = (kind.0 + 1, kind.1 + heavy);
         }
         assert!(whole > 3 && whole < of_parts.len() / 2, "{whole} of {} are whole", of_parts.len());
         assert_eq!(ones.len(), ONES as usize, "its lavenders are all alike: {ones:?}");
-        eprintln!("the planted roof: {} plants of parts, {whole} whole, {drawn} triangles", of_parts.len());
-        assert!((40_000..225_000).contains(&drawn), "{drawn} triangles for {} plants", of_parts.len());
+        eprintln!("the court: {} plants of parts, {whole} whole, {drawn} triangles, all of them whole {all_whole}: {each:?}", of_parts.len());
+        assert!(drawn > 40_000 && drawn < 160_000 && drawn * 2 < all_whole, "{drawn} triangles for {} plants, {all_whole} for all of them whole: {each:?}", of_parts.len());
     }
 
     /// ONE OF THE PLANET'S TREES IS THE SAME TREE NEAR AND FAR (2026-12-25): made whole and plain, as a tree with a crown is; its near
@@ -2305,7 +2353,7 @@ mod tests {
         let build = |job: &GroupJob| crate::engine::plant_pass::build_group(job, &visuals, &mut |_: &str| None);
         let gardens = [false, true].map(|far| garden_job(KITCHEN, &beds, &crop_of, &plots_of, far).expect("a garden"));
         let jobs = tree_jobs(&gardens, &visuals);
-        assert_eq!(jobs.iter().map(|j| j.key.clone()).collect::<Vec<_>>(), [Finely::Whole, Finely::Plain].map(|how| tree_key("cherry_blossom", 4, how)), "whole and plain");
+        assert_eq!(jobs.iter().map(|j| j.key.clone()).collect::<Vec<_>>(), [Finely::Close, Finely::Whole, Finely::Plain].map(|how| tree_key("cherry_blossom", 4, how)), "close, whole and plain");
         assert_eq!(build(&gardens[0]).vertex_count(), 0, "the near garden leaves its trees out");
 
         let slots = |k: &str| jobs.iter().position(|j| j.key == k).map(|plain| [1, 2, 3].map(|material| (plain * 3 + material - 1, material)).to_vec());
@@ -2315,9 +2363,9 @@ mod tests {
         let site = Site::of_plot(&own, &[]);
         let mut out = Vec::new();
         tree_draws(&ship, &humanity_ship::neighbours::neighbour_view(&ship), &plans, Some(&own), site.at(Vec3::new(5.0, 1.7, 8.0)), &lone, &visuals, &slots, &mut out);
-        assert_eq!(out.iter().map(|o| (o.mesh, o.fade)).collect::<Vec<_>>(), [0, 1, 2, 3, 4, 5].map(|mesh| (mesh, 0.0)), "three metres off whole, twenty plain, each material's mesh");
+        assert_eq!(out.iter().map(|o| (o.mesh, o.fade)).collect::<Vec<_>>(), [3, 4, 5, 6, 7, 8].map(|mesh| (mesh, 0.0)), "three metres off whole, twenty plain, each material's mesh");
 
-        let (one, far) = (build(&jobs[1]), build(&gardens[1]));
+        let (one, far) = (build(&jobs[2]), build(&gardens[1]));
         let [one, far] = [&one, &far].map(|g| {
             assert_eq!(g.trees.iter().map(|t| t.species.id.as_str()).collect::<Vec<_>>(), ["sakura"]);
             assert!(g.procedural.vertices.is_empty(), "a plain one has no single leaves");

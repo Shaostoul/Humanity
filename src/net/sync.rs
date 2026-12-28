@@ -23,14 +23,17 @@ use super::protocol::NetMessage;
 /// mirror of what that buffer drew on the latest frame, kept so anything that
 /// wants to inspect another player's motion (a debug overlay, a test) can
 /// read it without knowing how the buffer works.
+#[derive(Default)]
 pub struct RemotePlayer {
     pub player_id: u32,
     pub name: String,
     /// How they look, when their client sent it (2026-09-29).
     pub look: Option<humanity_core::player_look::PlayerLook>,
-    /// Their identity key, when the relay sent it (2026-10-10): someone we blocked is not drawn
-    /// and their name is not shown (engine/block.rs `hides_player`). None until their join or a
-    /// snapshot names it (a lazy spawn from a position update knows only the number).
+    /// Who they are, as the relay names them: somebody we blocked is not drawn and their name is not shown
+    /// (engine/block.rs `hides_player`). None until their join or a snapshot says it (a lazy spawn from a position update
+    /// knows only the number).
+    pub who: Option<humanity_protocol::did::WhoIs>,
+    /// Their whole identity key, once this app has it (engine/whose_key.rs).
     pub key: Option<String>,
     /// Start of the step the figure is being drawn across: the older of the
     /// two updates the drawn moment falls between.
@@ -1034,7 +1037,7 @@ impl NetSyncSystem {
     }
 
     /// Whether our own update `msg` is worth sending: it says something else than the one before, or that one is a
-    /// second old. Nobody is told more than that of somebody who stands still (the relay's game_moves.rs).
+    /// second old. Nobody is told more than that of somebody who stands still (the relay's crowd/beat.rs).
     pub(crate) fn worth_saying(&mut self, msg: &serde_json::Value) -> bool {
         let mut words = msg.clone();
         if let Some(o) = words.as_object_mut() {
@@ -1115,7 +1118,7 @@ impl System for NetSyncSystem {
             match msg {
                 NetMessage::Welcome { player_id, .. } => {
                     self.local_player_id = Some(player_id);
-                    // A welcome lists everyone in view afresh.
+                    // A welcome and the beat after it bring everyone in view afresh.
                     self.gone.clear();
                     log::info!("Connected as player {}", player_id);
                     // The relay broadcasts our own join + position back to us; if a remote-player
@@ -1143,7 +1146,7 @@ impl System for NetSyncSystem {
                     }
                 }
 
-                NetMessage::PlayerJoined { player_id, name, position, look, key, woke } => {
+                NetMessage::PlayerJoined { player_id, name, position, look, who, woke } => {
                     // Never spawn a remote avatar for ourselves (the relay echoes our join).
                     if self.local_player_id == Some(player_id) {
                         continue;
@@ -1169,12 +1172,12 @@ impl System for NetSyncSystem {
                                 r.name = name.clone();
                                 called.0 = name.clone();
                             }
-                            // Same for the look: a lazy-spawned figure has none. And the key.
+                            // Same for the look: a lazy-spawned figure has none. And who they are.
                             if look.is_some() {
                                 r.look = look.clone();
                             }
-                            if key.is_some() {
-                                r.key = key.clone();
+                            if who.is_some() {
+                                r.who = who.clone();
                             }
                             break;
                         }
@@ -1197,7 +1200,8 @@ impl System for NetSyncSystem {
                             player_id,
                             name: name.clone(),
                             look,
-                            key,
+                            who,
+                            key: None,
                             last_position: pos,
                             target_position: pos,
                             last_rotation: Quat::IDENTITY,
@@ -1298,6 +1302,7 @@ impl System for NetSyncSystem {
                             player_id,
                             name: format!("Player {player_id}"),
                             look: None,
+                            who: None,
                             key: None,
                             last_position: pos,
                             target_position: pos,
@@ -1598,7 +1603,7 @@ pub(crate) mod tests {
             name: "Test Pilot A".to_string(),
             position: [1.0, 0.0, 2.0],
             look: Some(look.clone()),
-            key: Some("pilot-a-key".into()),
+            who: Some(humanity_protocol::did::WhoIs::of("pilot-a-key")),
             woke: false,
         }]);
         sys.tick(&mut world, 0.016, &data);
@@ -1613,16 +1618,16 @@ pub(crate) mod tests {
         let looks: Vec<Option<humanity_core::player_look::PlayerLook>> =
             world.query_mut::<&RemotePlayer>().into_iter().map(|r| r.look.clone()).collect();
         assert_eq!(looks, vec![Some(look.clone())], "the look replaced the placeholder's none");
-        // And the key, which Block needs to leave a figure undrawn (2026-10-10).
-        let keys: Vec<Option<String>> = world.query_mut::<&RemotePlayer>().into_iter().map(|r| r.key.clone()).collect();
-        assert_eq!(keys, vec![Some("pilot-a-key".to_string())], "the key replaced the placeholder's none");
+        // And who they are, which Block needs to leave a figure undrawn (2026-10-10).
+        let who: Vec<_> = world.query_mut::<&RemotePlayer>().into_iter().map(|r| r.who.clone()).collect();
+        assert_eq!(who, vec![Some(humanity_protocol::did::WhoIs::of("pilot-a-key"))], "who they are replaced the placeholder's none");
         // A fresh join (no earlier position update) spawns with its look.
         sys.queue_messages(vec![NetMessage::PlayerJoined {
             player_id: 43,
             name: "Test Pilot B".to_string(),
             position: [0.0, 0.0, 0.0],
             look: Some(look.clone()),
-            key: None,
+            who: None,
             woke: false,
         }]);
         sys.tick(&mut world, 0.016, &data);
@@ -1636,7 +1641,7 @@ pub(crate) mod tests {
     fn only_a_join_after_a_death_bursts_into_light() {
         let data = humanity_core::hot_reload::data_store::DataStore::new();
         let (mut sys, mut world) = (NetSyncSystem::new(), hecs::World::new());
-        let joined = |id: u32, woke: bool| NetMessage::PlayerJoined { player_id: id, name: "Ada".into(), position: [1.0, 1.7, 2.0], look: None, key: None, woke };
+        let joined = |id: u32, woke: bool| NetMessage::PlayerJoined { player_id: id, name: "Ada".into(), position: [1.0, 1.7, 2.0], look: None, who: None, woke };
         let mut said = |messages: Vec<NetMessage>| {
             sys.queue_messages(messages);
             sys.tick(&mut world, 0.016, &data);
@@ -2550,7 +2555,7 @@ pub(crate) mod tests {
         let npc_update = || NetMessage::NpcUpdate { entity_id: 9, name: "Cook Ana".to_string(), position: [80.0, 1.7, 30.0], activity: "Cooking".to_string(), working: true, walks: None };
         sys.queue_messages(vec![
             NetMessage::Welcome { player_id: 1, world_snapshot: Vec::new() },
-            NetMessage::PlayerJoined { player_id: 5, name: "Ada".to_string(), position: [10.0, 1.7, 10.0], look: None, key: None, woke: false },
+            NetMessage::PlayerJoined { player_id: 5, name: "Ada".to_string(), position: [10.0, 1.7, 10.0], look: None, who: None, woke: false },
             NetMessage::NpcProfile { entity_id: 9, name: "Cook Ana".to_string(), role: "cook".to_string(), position: [80.0, 1.7, 30.0], activity: String::new(), dialog: lines(&["Soup's on."]), greetings: Vec::new() },
             NetMessage::EntityDespawn { entity_id: 5 },
             NetMessage::EntityDespawn { entity_id: 9 },
@@ -2563,7 +2568,7 @@ pub(crate) mod tests {
         assert_eq!(players(&mut world), Vec::new(), "a player out of view was drawn again by an update sent before it went");
         assert_eq!(crew(&mut world), Vec::<u64>::new(), "a crew member out of view was drawn again by an update sent before it went");
         // In view again: drawn, and its updates count again.
-        sys.queue_messages(vec![NetMessage::PlayerJoined { player_id: 5, name: "Ada".to_string(), position: [30.0, 1.7, 10.0], look: None, key: None, woke: false }, update([31.0, 1.7, 10.0])]);
+        sys.queue_messages(vec![NetMessage::PlayerJoined { player_id: 5, name: "Ada".to_string(), position: [30.0, 1.7, 10.0], look: None, who: None, woke: false }, update([31.0, 1.7, 10.0])]);
         sys.tick(&mut world, 0.016, &data);
         assert_eq!(players(&mut world), vec![(5, "Ada".to_string())], "back in view, drawn again under its name");
         sys.queue_messages(vec![NetMessage::NpcProfile { entity_id: 9, name: "Cook Ana".to_string(), role: "cook".to_string(), position: [80.0, 1.7, 30.0], activity: String::new(), dialog: lines(&["Soup's on."]), greetings: Vec::new() }, npc_update()]);

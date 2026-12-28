@@ -125,7 +125,15 @@ comments at the top of the file explain every number.
 A plant can also be one of the trees that grow on the planet: write
 `planet_tree: Some("birch")` instead of a crown, with an id from
 `data/vegetation/trees.ron`, as the cherry blossom has. It is then that very
-tree, with its bark, its leaves and its flowers, grown to `height_m`.
+tree, with its bark, its leaves and its flowers, grown to `height_m`. Give it
+`planet_leaf` too, or the leaves near you stay flat triangles: `shape`, a row of
+`leaf_shapes` in the same file, and `width`, how wide a leaf is for its length. A
+leaf cut into lobes, as a maple's is, says how many in `lobes`. A tree in flower
+says in `flowers` how many it has and how wide they are: fewer and wider ones
+make it lighter for the computer, and over the cherry's row stands such a line.
+`round_crown` gives such a tree the round, closed crown of a street's cherry: how
+many `limbs` leave its trunk, how much of each is `bare`, and how much hangs on
+it (`fill`); `pruned` says where on the trunk it begins.
 
 ## Seeing it in the game
 

@@ -909,6 +909,7 @@ pub(crate) fn session_began(gs: &mut GuiState, welcome: &serde_json::Value) {
     let hh = &mut gs.homes.household;
     hh.my_plot = plot;
     hh.welcomed = true;
+    hh.not_open = welcome.get("home_not_open").and_then(|v| v.as_bool()) == Some(true);
     forget_verdicts(hh);
     hh.verdicts.extend(lives_in.map(|key| (key, hh::Judged { verdict: Verdict::Works, at: 0.0 })));
     hh.next_check_at = 0.0;
@@ -927,6 +928,7 @@ pub(crate) fn session_ended(gs: &mut GuiState) {
     let hh = &mut gs.homes.household;
     hh.my_plot = None;
     hh.welcomed = false;
+    hh.not_open = false;
     forget_verdicts(hh);
     hh.next_check_at = 0.0;
     forget_open_homes(hh);

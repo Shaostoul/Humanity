@@ -135,15 +135,17 @@ pub fn in_column<'a>(menu: &Menu, r: &'a NavRealm) -> Option<Vec<&'a NavButton>>
     (all.len() >= 2).then_some(all)
 }
 
-/// A place in a corner's column: one of its pages (by its place in [`pages`]), or More.
+/// A place in a corner's column: one of its pages (by its place in [`pages`]), More, or the question mark that shows
+/// every button's name at once (13.33; widgets/hint/every.rs).
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub enum Slot {
     Page(usize),
     More,
+    Names,
 }
 
-/// What a corner's column holds: its pages, and More always last where the realm holds the Menu's
-/// chapters.
+/// What a corner's column holds: its pages, and where the realm holds the Menu's chapters (System) More and the
+/// question mark, always last.
 #[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
 pub struct Holds {
     pub pages: usize,
@@ -153,13 +155,14 @@ pub struct Holds {
 impl Holds {
     /// How many buttons that is.
     pub fn count(self) -> usize {
-        self.pages + usize::from(self.chapters)
+        self.pages + 2 * usize::from(self.chapters)
     }
 
-    /// Its buttons with `shown` of its pages, from the corner on: More where not every page shows too.
+    /// Its buttons with `shown` of its pages, from the corner on: More where not every page shows too, and the
+    /// question mark after System's.
     pub fn slots(self, shown: usize) -> Vec<Slot> {
         let more = self.chapters || shown < self.pages;
-        (0..shown.min(self.pages)).map(Slot::Page).chain(more.then_some(Slot::More)).collect()
+        (0..shown.min(self.pages)).map(Slot::Page).chain(more.then_some(Slot::More)).chain(self.chapters.then_some(Slot::Names)).collect()
     }
 }
 
@@ -171,7 +174,7 @@ pub fn holds(menu: &Menu, r: &NavRealm) -> Holds {
 /// How tall every button of one side's two columns stands (the top corner's and the bottom one's), and
 /// how many pages each shows, in `room` points of the window's height: `most` where they fit, less as the window asks, a whole number; at [`ROW_LEAST`], where they still do not, each column has
 /// its share by its count of buttons, one with room to spare leaving it to the other, and its last place
-/// is More.
+/// is More (in System's, the last but one).
 pub fn columns(top: Holds, bottom: Holds, room: f32, most: f32) -> (f32, [usize; 2]) {
     let both = [top, bottom];
     let all = top.count() + bottom.count();
@@ -186,18 +189,19 @@ pub fn columns(top: Holds, bottom: Holds, room: f32, most: f32) -> (f32, [usize;
     let a = ((fit as f32 * top.count() as f32 / all as f32).round() as usize).min(top.count());
     let b = (fit - a.min(fit)).min(bottom.count());
     let share = [(fit - b).min(top.count()), b];
-    let shown = |c: Holds, n: usize| if n >= c.count() { c.pages } else { n.saturating_sub(1) };
+    let shown = |c: Holds, n: usize| if n >= c.count() { c.pages } else { n.saturating_sub(1 + usize::from(c.chapters)) };
     (ROW_LEAST, [shown(top, share[0]), shown(bottom, share[1])])
 }
 
 /// The width `r`'s column asks for with its names showing ([`display`]): its widest button's.
 pub fn names_width(ctx: &egui::Context, theme: &Theme, r: &NavRealm, slots: &[Slot]) -> f32 {
-    let (all, more, icon) = (pages(r), more_button(), display(ctx).show_icon());
+    let (all, more, every, icon) = (pages(r), more_button(), names_button(), display(ctx).show_icon());
     slots
         .iter()
         .map(|s| match s {
             Slot::Page(i) => all.get(*i).map_or(0.0, |b| button_width(ctx, theme, b, true, icon)),
             Slot::More => button_width(ctx, theme, &more, true, icon),
+            Slot::Names => button_width(ctx, theme, &every, true, icon),
         })
         .fold(0.0, f32::max)
 }
@@ -205,6 +209,11 @@ pub fn names_width(ctx: &egui::Context, theme: &Theme, r: &NavRealm, slots: &[Sl
 /// More's button: the Menu's word and three lines, opening the realm's table of contents.
 fn more_button() -> NavButton {
     NavButton { id: String::new(), label: MORE_WORDS.into(), hint: MORE_HINT.into(), icon: String::new(), page: GuiPage::Menu, section: None, parts: Vec::new() }
+}
+
+/// The question mark's button: every button's name at once.
+fn names_button() -> NavButton {
+    NavButton { id: String::new(), label: "nav.show_names".into(), hint: "nav.show_names_hint".into(), icon: "question".into(), page: GuiPage::Menu, section: None, parts: Vec::new() }
 }
 
 /// An icon alone: [`PAD`] before it and after.
@@ -235,6 +244,8 @@ pub enum Pressed {
     Page(NavButton),
     /// More: the realm's table of contents.
     More,
+    /// The question mark: every button's name, shown or taken away.
+    Names,
 }
 
 /// The realm's buttons where `spots` puts them in its column `rect` (corners.rs `layout`), with their
@@ -244,7 +255,7 @@ pub enum Pressed {
 pub fn column(ui: &mut egui::Ui, theme: &Theme, r: &NavRealm, spots: &[(Slot, Rect)], rect: Rect, icons: bool, here: Option<&str>) -> Option<Pressed> {
     let ground = Ground::Corner(corners::shades(theme, r));
     let font = FontId::proportional(theme.font_size_body);
-    let (all, more) = (pages(r), more_button());
+    let (all, more, every) = (pages(r), more_button(), names_button());
     let pictures = icons || display(ui.ctx()).show_icon();
     let side = Beside { column: rect, right: !r.corner.left() };
     let mut pressed = None;
@@ -255,12 +266,18 @@ pub fn column(ui: &mut egui::Ui, theme: &Theme, r: &NavRealm, spots: &[(Slot, Re
                 None => continue,
             },
             Slot::More => (&more, more_id(&r.id), Some(Icon::from(super::bar::paint_lines as crate::gui::widgets::icons::Painter))),
+            Slot::Names => (&every, names_id(), crate::gui::widgets::icons::named(&every.icon)),
         };
-        let marked = matches!(slot, Slot::Page(_)) && here == Some(b.id.as_str());
+        let marked = match slot {
+            Slot::Page(_) => here == Some(b.id.as_str()),
+            Slot::More => false,
+            Slot::Names => crate::gui::widgets::hint::every::on(ui.ctx()),
+        };
         if paint_button(ui, theme, b, id, *at, icon.filter(|_| pictures), !icons, marked, ground, &font, Some(side)).clicked() {
             pressed = Some(match slot {
                 Slot::More => Pressed::More,
-                _ => Pressed::Page(b.clone()),
+                Slot::Names => Pressed::Names,
+                Slot::Page(_) => Pressed::Page(b.clone()),
             });
         }
     }
@@ -305,6 +322,11 @@ pub(crate) fn button_id(page: &str) -> Id {
 /// A realm's More button, by egui id.
 pub(crate) fn more_id(realm: &str) -> Id {
     Id::unique((BUTTON_ID, "more", realm))
+}
+
+/// The question mark, by egui id.
+pub(crate) fn names_id() -> Id {
+    Id::unique((BUTTON_ID, "names"))
 }
 
 /// One button in `rect`: its icon (`icon`, its painter; None with the names alone), its name (`name`), its hint; marked in the

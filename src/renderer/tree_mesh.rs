@@ -104,6 +104,14 @@ fn tilt(v: [f32; 3], deg: f32, phase: f32) -> [f32; 3] {
 /// (see `sides_for`) precisely so foliage, not scaffolding, fills this.
 const MAX_TRIS: usize = 8600;
 
+/// The limbs of a round crown stand closer together low on it, where it is wide: the power of how far up each of them leaves.
+const LOWER: f32 = 1.4;
+
+/// How many times the triangles of one of the woods a tree may have: a garden's round one has more limbs, and there are few of them.
+fn room(def: &TreeDef) -> usize {
+    1 + def.round.is_some() as usize
+}
+
 /// Radial segments for a limb at `depth`. A twig does not need the 8 sides a
 /// trunk does, and halving them here is what buys the crown its leaves.
 ///
@@ -221,6 +229,8 @@ pub(crate) struct TreeParts {
     /// Tube segments emitted, all limbs. The gate checks this equals the sum
     /// over `bark_runs`, so a segment drawn outside any run cannot hide.
     pub bark_tubes: usize,
+    /// See `TreeBuild::blossoms`.
+    pub blossoms: Vec<std::ops::Range<usize>>,
 }
 
 /// One limb's bark UV run (v0.1100): the ONE azimuthal repeat count its tube
@@ -280,6 +290,7 @@ impl TreeParts {
             forks: Vec::new(),
             bark_runs: Vec::new(),
             bark_tubes: 0,
+            blossoms: Vec::new(),
         }
     }
 
@@ -905,6 +916,8 @@ pub struct TreeBuild {
     pub bake: PlantMeshBuilder,
     /// One entry per cluster-card layer - material type 21.
     pub cards: Vec<ClusterCards>,
+    /// Which vertices of `mesh` are blades that stand for flowers: a garden's tree has flowers there (`tree_garden.rs`).
+    pub blossoms: Vec<std::ops::Range<usize>>,
 }
 
 /// Build one tree into `b`, centred on the origin with +Y up.
@@ -971,7 +984,7 @@ pub fn build_tree_and_cards(def: &TreeDef, height_m: f32, seed: u32) -> TreeBuil
     bake.vertices.extend_from_slice(&best.wood_packed.vertices);
     bake.indices
         .extend(best.wood_packed.indices.iter().map(|i| i + base));
-    TreeBuild { mesh: best.foliage, wood: best.wood, bake, cards }
+    TreeBuild { mesh: best.foliage, wood: best.wood, bake, cards, blossoms: best.blossoms }
 }
 
 /// The density fit, returning the ACCEPTED pass together with the twig set
@@ -1008,7 +1021,10 @@ fn build_accepted(def: &TreeDef, h: f32, seed: u32) -> (TreeParts, Vec<Twig>) {
         }
     };
     let lo = if def.clusters.is_some() { 0.05 } else { 0.2 };
-    let mut density = 1.0f32;
+    let most = MAX_TRIS * room(def);
+    // The fullest that fits is kept, and a round crown has room for far more single leaves than it asks for (`kept`): it starts
+    // from about as many as those.
+    let mut density = if def.round.is_some() { 0.32f32 } else { 1.0 };
     let mut best: Option<(TreeParts, Vec<Twig>, usize)> = None;
     // How much of MAX_TRIS to aim at. It STEPS DOWN after a pass that did not
     // fit, because a pass that did not fit is a pass where `limb`'s guard
@@ -1033,7 +1049,7 @@ fn build_accepted(def: &TreeDef, h: f32, seed: u32) -> (TreeParts, Vec<Twig>) {
             None => true,
             Some((bp, _, bc)) => {
                 let bt = bp.tri_count() + bc;
-                match (total <= MAX_TRIS, bt <= MAX_TRIS) {
+                match (total <= most, bt <= most) {
                     (true, false) => true,
                     (true, true) => total > bt,
                     (false, false) => total < bt,
@@ -1050,7 +1066,7 @@ fn build_accepted(def: &TreeDef, h: f32, seed: u32) -> (TreeParts, Vec<Twig>) {
         // resolves the screen past ~0.9 m at 2560 wide - so they take a
         // fraction of the card layer instead, and the tree comes out CHEAPER
         // than it was.
-        let fits = total <= MAX_TRIS;
+        let fits = total <= most;
         // STEP THE AIM DOWN BEFORE sizing the next blade layer, not after. A
         // tree that overran was measured with subtrees pruned, so `wood_tris`
         // is under-read and the correction it implies can be a NO-OP - the
@@ -1063,7 +1079,7 @@ fn build_accepted(def: &TreeDef, h: f32, seed: u32) -> (TreeParts, Vec<Twig>) {
         }
         let want_leaf = match &def.clusters {
             Some(cd) => cards as f32 * cd.near_blade_tri_frac.max(0.0),
-            None => MAX_TRIS as f32 * aim - wood_tris as f32,
+            None => most as f32 * aim - wood_tris as f32,
         };
         if keep {
             best = Some((parts, tw, cards));
@@ -1750,6 +1766,7 @@ fn emit_cluster_cards(
         return Vec::new();
     }
     let crown = crown_of(twigs);
+    let most = CARD_TRI_BUDGET * room(def);
     // Ambient occlusion falls off exponentially with depth inside the crown
     // envelope, normalised so the CORE always lands on CLUSTER_CORE_AO no
     // matter how big the species is.
@@ -1801,9 +1818,9 @@ fn emit_cluster_cards(
     // converges, and it stops the moment nothing moved so a species pinned at
     // the one-station-per-twig floor cannot spin.
     let mut passes = 0;
-    while tris > CARD_TRI_BUDGET && passes < 12 {
+    while tris > most && passes < 12 {
         passes += 1;
-        let f = (tris as f32 / CARD_TRI_BUDGET as f32).max(1.02);
+        let f = (tris as f32 / most as f32).max(1.02);
         let mut moved = false;
         for s in stations.iter_mut() {
             let ns = ((*s as f32 / f).floor() as u32).max(1);
@@ -1815,10 +1832,10 @@ fn emit_cluster_cards(
             break;
         }
     }
-    if tris > CARD_TRI_BUDGET {
+    if tris > most {
         log::debug!(
             "[Cluster] {}: {tris} card triangles after {passes} stretch passes (budget \
-             {CARD_TRI_BUDGET}) - the one-station-per-twig floor is the binding constraint",
+             {most}) - the one-station-per-twig floor is the binding constraint",
             def.id
         );
     }
@@ -2035,8 +2052,8 @@ fn foliage_of(def: &TreeDef, h: f32, density: f32) -> Foliage {
 /// A Yoshino cherry blossom is 3.5 cm across with five notched petals, pink in
 /// bud opening near-white. Through v0.1087 it was a single 9 cm pink triangle
 /// - 2.6x life size and the wrong shape entirely - which is why the operator's
-/// reference photos and our capture read as different plants.
-fn flower(b: &mut PlantMeshBuilder, at: [f32; 3], dir: [f32; 3], size: f32, color: [f32; 3]) {
+/// reference photos and our capture read as different plants. A garden's lighter tree has them without `stamens`.
+fn flower(b: &mut PlantMeshBuilder, at: [f32; 3], dir: [f32; 3], size: f32, color: [f32; 3], stamens: bool) {
     let r = size * 0.5;
     // PER-FLOWER COLOUR (v0.1109). A Yoshino cherry opens deep pink in bud and
     // fades to near-white over the few days it is open, and a tree in bloom
@@ -2078,7 +2095,8 @@ fn flower(b: &mut PlantMeshBuilder, at: [f32; 3], dir: [f32; 3], size: f32, colo
         (color[1] * 0.80 + 0.16).min(1.0),
         (color[2] * 0.45).min(1.0),
     ];
-    for k in 0..5u32 {
+    let of_stamens = if stamens { 5u32 } else { 0 };
+    for k in 0..of_stamens {
         let a = k as f32 / 5.0 * std::f32::consts::TAU + 0.6;
         let (sa, ca) = (a.sin(), a.cos());
         let pd = norm([
@@ -2247,6 +2265,7 @@ pub fn cluster_sprite_geometry(
                             d,
                             cd.flower_size_m * rng.range(0.85, 1.15),
                             def.blossom_color,
+                            true,
                         );
                     }
                 }

@@ -4,17 +4,21 @@
 (
     lasts_s: 0.0,
     layers: [
-        Particles(effect: "fire", amount: 1.5, size: 1.5, speed: 1.3),
-        Particles(effect: "smoke", from: (0.0, 0.8, 0.0), amount: 1.0, size: 1.2, speed: 1.0),
-        Particles(effect: "sparks", from: (0.0, 0.2, 0.0), amount: 0.12, size: 0.8, speed: 0.6),
+        Flames(
+            // Which of the two sets below it uses: Show, livelier than life, or Real, as it would be.
+            uses: Show,
+            show: (wide_m: 0.34, tall_m: 1.2, pace: 0.82, curl: 1.15, light: 1.15, smoke: 0.5, smoke_m: 4.5, coals: 1.0),
+            real: (wide_m: 0.3, tall_m: 0.75, pace: 0.6, curl: 0.85, light: 0.85, smoke: 0.9, smoke_m: 4.0, coals: 0.7),
+        ),
+        Particles(effect: "sparks", from: (0.0, 0.35, 0.0), amount: 0.16, size: 0.8, speed: 0.7),
         Light(
-            from: (0.0, 0.5, 0.0),
+            from: (0.0, 0.7, 0.0),
             color: (1.0, 0.55, 0.22),
             power: 8.0,
             reach_m: 11.0,
             waver: 0.045,
         ),
-        Bend(kind: Haze, from: (0.0, 0.7, 0.0), size_m: 1.8, push: 0.05),
+        Bend(kind: Haze, from: (0.0, 1.2, 0.0), size_m: 1.6, push: 0.05),
     ],
     still: AsItIs,
 )

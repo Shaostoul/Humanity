@@ -39,7 +39,15 @@
 // planet_tree: one of the planet's own trees instead of a crown (2026-12-25), by its id in data/vegetation/trees.ron:
 // sakura, momiji, birch, oak, acacia, fir, pine, palm. It stands in the ground as it does in a wood there, with its own bark,
 // leaves and flowers, grown to height_m; make height_m small for a street or a square, and set spread_m to how wide it
-// comes out (a test tells). It costs up to 8,600 triangles close by and 3,000 farther off; a tree with a crown 28,000 and 4,500.
+// comes out (a test tells). It costs up to 34,000 triangles close by and 3,000 farther off; a tree with a crown 28,000 and 4,500.
+// planet_leaf: such a tree's single leaves, which you see from under it: shape, a row of leaf_shapes; width, as a share of the leaf's
+// length; and for a leaf cut into lobes from its stalk, as a Japanese maple's, lobes: how many, how far the outermost turn from the
+// middle one in degrees, and by what share they are shorter. shape and width are one lobe's then. flowers, of a tree that has some:
+// how many stand where the tree's builder has one blade for them (each), how wide one is in metres (across_m), and whether it has its
+// stamens; it is what most of a cherry in flower costs.
+// round_crown: such a tree with a round, closed crown, as a street's cherry has, and not the few limbs of a young tree in the woods: how
+// many limbs leave its trunk; how much of each is bare from the trunk on, 0 to 1 (the rest is in leaf and flower); and fill, how much
+// hangs on it for its width, 1 as much as in the woods. It is spread_m wide, and begins where pruned says.
 // pruned: how much of such a tree's height is bare trunk, 0 to 1: a street's or a square's, so that people and carts pass under it.
 (
     // Plants drawn per garden plot (2026-09-26). A bed, tray or field plot
@@ -140,15 +148,19 @@
         // Cherry blossom: the flowering cherry of the planet's own woods (`planet_tree`), a young one of a street's size: tall enough to walk under, in
         // flower whenever it is grown. It is planted for its blossom and bears nothing to pick. Its leaves, its flowers
         // and its bark are that tree's; the sizes and the colours here, but for its height, are for a net cup.
+        // It stands along the towns' streets too, beside the road: an ambulance passes under its crown, and none of it is over the street's edge.
+        // Most of what it costs near you are its flowers. If that is too dear, have fewer and wider ones in its last line:
+        //   flowers: (each: 1, across_m: 0.06, stamens: false)
         "cherry_blossom": (
-            form: "tree", height_m: 6.5, spread_m: 3.3, stem_radius: 0.075,
+            form: "tree", height_m: 7.2, spread_m: 3.6, stem_radius: 0.075,
             stem_color: (0.27, 0.19, 0.17),
             leaf_count: 24, leaf_color: (0.24, 0.4, 0.2), leaf_droop_deg: 10.0,
             petal_count: 5, flower_color: (0.96, 0.7, 0.78), flower_center_color: (0.85, 0.45, 0.5),
             flower_at: 0.4, fruit_at: 2.0,
             fruit_kind: "none", fruit_size: 0.02, fruit_count: 0,
             fruit_color_unripe: (0.5, 0.6, 0.3), fruit_color_ripe: (0.5, 0.1, 0.15),
-            planet_tree: Some("sakura"), pruned: Some(0.5),
+            planet_tree: Some("sakura"), pruned: Some(0.475), round_crown: Some((limbs: 26, bare: 0.12, fill: 1.4)),
+            planet_leaf: Some((shape: "cherry_leaf", width: 0.45, flowers: (each: 2, across_m: 0.04, stamens: true))),
         ),
         // Birch: the birch of the planet's own woods, a young one, slim and tall, for the shade of a walk. The deck's 1.2 m of
         // soil is enough: a paper birch keeps most of its roots in the top 60 cm and grows no taproot (British Columbia's Tree
@@ -162,7 +174,7 @@
             flower_at: 2.0, fruit_at: 2.0,
             fruit_kind: "none", fruit_size: 0.02, fruit_count: 0,
             fruit_color_unripe: (0.5, 0.6, 0.3), fruit_color_ripe: (0.5, 0.5, 0.3),
-            planet_tree: Some("birch"),
+            planet_tree: Some("birch"), planet_leaf: Some((shape: "birch_leaf", width: 0.85)),
         ),
         // Maple: the Japanese maple of the planet's own woods, for the shade on a park's lawn and along the streets, its lower branches taken off. How deep its roots go we
         // found no measured figure for; the University of Florida's sheet on it calls roots at the surface rarely a problem
@@ -175,7 +187,8 @@
             flower_at: 2.0, fruit_at: 2.0,
             fruit_kind: "none", fruit_size: 0.02, fruit_count: 0,
             fruit_color_unripe: (0.5, 0.6, 0.3), fruit_color_ripe: (0.6, 0.35, 0.2),
-            planet_tree: Some("momiji"), pruned: Some(0.52),
+            // Seven lobes from the stalk, the outermost turned 80 degrees and little more than half as long.
+            planet_tree: Some("momiji"), pruned: Some(0.52), planet_leaf: Some((shape: "maple_lobe", width: 0.28, lobes: Some((7, 80.0, 0.45)))),
         ),
         // THE BUSHES (2026-12-25): the same as a tree with a crown, in leaf nearly from the ground up (`bare` in its
         // wood). The sizes are a garden's, the colours judgement. The rose and the lavender are built from their parts, under
@@ -308,8 +321,12 @@
         "aster_ray": (at: 0.66, wide: 0.24, point: 0.4, foot: Some(0.7), notch: 0.02, lines: 3, rib: 0.0, puff: 0.007, petal: true),
         // Hosta: narrow, with a point.
         "bellflower_petal": (at: 0.5, wide: 0.42, point: 0.75, foot: Some(0.6), lines: 3, rib: 0.0, puff: 0.005, petal: true),
+        // A birch's: nearly a triangle, broadest close to its straight foot, a long point.
+        "birch_leaf": (at: 0.25, wide: 0.85, point: 1.15, foot: Some(0.35), teeth: 20, veins: 6, rise: 0.24, puff: 0.008),
         // Tulip: broad, its ribs side by side.
         "broad_strap": (at: 0.4, wide: 0.3, point: 0.85, foot: Some(0.35), lines: 6, rib: 0.5, puff: 0.004),
+        // A flowering cherry's: an oval drawn out to a point, sharp teeth all round.
+        "cherry_leaf": (at: 0.44, wide: 0.45, point: 1.05, foot: Some(0.55), teeth: 24, veins: 8, rise: 0.22, puff: 0.009),
         // An orange's, a lemon's: a smooth, stiff oval.
         "citrus_leaf": (at: 0.45, wide: 0.58, point: 0.75, foot: Some(0.6), veins: 8, rise: 0.16, puff: 0.005),
         // One of three, with a small bay at its tip.
@@ -340,6 +357,8 @@
         "lily_petal": (at: 0.52, wide: 0.5, point: 0.75, foot: Some(0.7), lines: 3, rib: 0.35, puff: 0.006, petal: true),
         // Round, of shallow lobes, open at the stalk.
         "mantle_leaf": (at: 0.52, wide: 1.1, point: 0.42, foot: Some(0.4), heart: 0.3, lobes: 5, deep: 0.1, teeth: 25, veins: 5, rise: 0.42, puff: 0.013),
+        // One of the seven lobes of a Japanese maple's leaf: a narrow blade with a long point, toothed.
+        "maple_lobe": (at: 0.42, wide: 0.28, point: 1.1, foot: Some(0.6), teeth: 14, veins: 7, rise: 0.16, puff: 0.005),
         // An olive's: narrow and leathery, its side ribs hardly seen.
         "olive_leaf": (at: 0.5, wide: 0.3, point: 0.8, foot: Some(0.8), veins: 6, rise: 0.1, puff: 0.003, rib: 0.9),
         // Cut deep into lobes.
@@ -1245,7 +1264,7 @@
         ),
         // Reed grass: a narrow sheaf of thin leaves, its plumes standing over it from June until winter.
         "reed_grass": (
-            stem: Some((count: 13, height: 1.28, radius: 0.0013, lean: 10.0, colour: (0.42, 0.34, 0.14))),
+            stem: Some((count: 13, height: 1.28, radius: 0.0021, lean: 10.0, colour: (0.56, 0.5, 0.2))),
             leaves: [(
                 on: Crown(0.07), count: 62, length: 0.86, width: 0.011, shape: Some("strap_leaf"), steps: 4,
                 rise: (66.0, 88.0), bend: 70.0, cup: 20.0,
@@ -1734,4 +1753,75 @@
         "rye": "wheat",
         "barley": "wheat",
     },
+    // PLANTS THAT GLOW after dark (2026-12-24). Real ones do, faintly: some mushrooms, and since 2024 a petunia on sale in
+    // the United States that carries a mushroom's genes and shines a dim green all night. These colors, this brightness and
+    // the answer to a foot are the ship's own breeding.
+    //   nits       how bright the edges and the rib of the brightest blades are with nobody near (a phone screen is about 500)
+    //   step       how many times as bright they are where a foot came down, within step_m metres of it. It swells up in
+    //              rises_s seconds and is half gone every halves_s once the foot lifts: slow, so that it never flashes
+    glows: {
+        // The grass beside the ship's streets (data/marks/paths.ron).
+        "street_grass": ( nits: 9.0, step: 3.0, step_m: 0.75, rises_s: 0.6, halves_s: 1.6 ),
+    },
+    // LEAVES AND PETALS THAT GLOW after dark (2026-12-26), on the ship's flowers, crops and trees: along their outline and their
+    // veins, fading inward by a pattern, never one brightness over a leaf, and from afar no more than a hint: a tree or a bed never stands
+    // there as one lit shape. Most round the middle of each town; a home's garden is all but dark, and what one eats is dimmer than what
+    // grows for its looks. Settings > Graphics > Glowing plants turns all of it up or down. A crop
+    // that wilts glows less, in patches, and its veins go dark from the tip.
+    //   uses       Show: the numbers below, which are the ship's own breeding. Real: all of them as `real` says, which is what a
+    //              plant with a mushroom's genes does today: a dim green all over, seen once your eyes are used to the dark
+    //   from_afar  how much of its light a leaf still has once it is only a few pixels long, 0 to 1
+    //   town_m     how far round the middle of a town they glow, metres (two thirds of it is gone there), and `away` what is left
+    //              far from any, 0 to 1
+    //   kinds      by the name of its shape in leaf_shapes; a shape with no row does not glow. In each, lengths are shares of the leaf's:
+    //     pattern  Smooth, Wisps (a cloud with dark threads), Cells (bright walls between them), Freckles, Frost (needles from the
+    //              outline in) or Ripples (rings that follow the outline). What suits a shape: Cells a lobed leaf, Ripples a long one,
+    //              Wisps and Freckles a petal
+    //     depth    how far in from the outline the light reaches, 0.005 to 0.25
+    //     size     how large one cell, freckle, wisp or ring is
+    //     wild     how uneven it is, 0 to 1
+    //     nits     how bright its brightest places are (a phone screen is about 500)
+    //     color    red, green and blue, 0 to 1; left out, the leaf's or the petal's own
+    //     deepens  how much deeper its color is toward the stalk, 0 to 1: in a flower, its heart
+    //     veins    how bright its veins are beside its outline; left out, dark
+    leaf_lights: Some((
+        uses: Show,
+        from_afar: 0.12, town_m: 130.0, away: 0.08,
+        real: ( pattern: Smooth, depth: 0.25, nits: 0.02, color: Some((0.25, 1.0, 0.35)), veins: 0.3 ),
+        kinds: {
+            "apple_leaf": ( pattern: Wisps, depth: 0.09, size: 0.14, wild: 0.6, nits: 0.3, color: Some((0.55, 0.95, 0.25)), veins: 0.6 ),
+            "aster_ray": ( pattern: Frost, depth: 0.09, size: 0.12, wild: 0.6, nits: 2.4, deepens: 0.8 ),
+            "bean_leaf": ( pattern: Freckles, depth: 0.09, size: 0.09, wild: 0.6, nits: 0.3, color: Some((0.25, 0.95, 0.45)), veins: 0.6 ),
+            "bellflower_petal": ( pattern: Ripples, depth: 0.16, size: 0.05, wild: 0.4, nits: 2.2, deepens: 0.6 ),
+            "broad_strap": ( pattern: Ripples, depth: 0.08, size: 0.045, wild: 0.5, nits: 0.6, color: Some((0.8, 0.85, 0.2)), veins: 0.25 ),
+            "citrus_leaf": ( pattern: Smooth, depth: 0.07, nits: 0.3, color: Some((0.95, 0.8, 0.2)), veins: 0.6 ),
+            "clover_leaf": ( pattern: Freckles, depth: 0.14, size: 0.09, wild: 0.6, nits: 0.4, color: Some((0.45, 0.95, 0.35)), veins: 0.5 ),
+            "coffee_leaf": ( pattern: Ripples, depth: 0.09, size: 0.045, wild: 0.5, nits: 0.3, color: Some((0.95, 0.42, 0.22)), veins: 0.7 ),
+            "cornflower_petal": ( pattern: Wisps, depth: 0.22, size: 0.16, wild: 0.7, nits: 2.6, deepens: 0.7 ),
+            "dahlia_petal": ( pattern: Wisps, depth: 0.19, size: 0.15, wild: 0.7, nits: 2.6, deepens: 0.8 ),
+            "fern_leaflet": ( pattern: Wisps, depth: 0.1, size: 0.12, wild: 0.6, nits: 1.2, color: Some((0.1, 0.75, 0.95)), veins: 0.6 ),
+            "fig_leaf": ( pattern: Cells, depth: 0.12, size: 0.09, wild: 0.6, nits: 0.3, color: Some((0.7, 0.4, 0.95)), veins: 0.8 ),
+            "gooseberry_leaf": ( pattern: Cells, depth: 0.11, size: 0.1, wild: 0.6, nits: 0.3, color: Some((0.85, 0.9, 0.3)), veins: 0.6 ),
+            "hollyhock_leaf": ( pattern: Cells, depth: 0.14, size: 0.09, wild: 0.6, nits: 1.0, color: Some((0.95, 0.45, 0.6)), veins: 0.7 ),
+            "hosta_leaf": ( pattern: Ripples, depth: 0.15, size: 0.05, wild: 0.5, nits: 1.2, color: Some((0.22, 0.5, 1)), veins: 0.35 ),
+            "lance_leaf": ( pattern: Ripples, depth: 0.07, size: 0.035, wild: 0.5, nits: 1.0, color: Some((0.35, 0.62, 1)), veins: 0.4 ),
+            "lettuce_leaf": ( pattern: Frost, depth: 0.1, size: 0.18, wild: 0.6, nits: 0.3, color: Some((0.5, 0.95, 0.3)), veins: 0.5 ),
+            "lily_petal": ( pattern: Freckles, depth: 0.22, size: 0.055, wild: 0.6, nits: 2.4, deepens: 0.8 ),
+            "mantle_leaf": ( pattern: Cells, depth: 0.14, size: 0.1, wild: 0.6, nits: 1.0, color: Some((0.8, 0.9, 0.35)), veins: 0.7 ),
+            "olive_leaf": ( pattern: Smooth, depth: 0.05, nits: 0.3, color: Some((0.6, 0.75, 0.95)), veins: 0.4 ),
+            "parted_leaf": ( pattern: Cells, depth: 0.11, size: 0.075, wild: 0.6, nits: 1.0, color: Some((0.95, 0.65, 0.25)), veins: 0.6 ),
+            "poppy_petal": ( pattern: Wisps, depth: 0.2, size: 0.2, wild: 0.8, nits: 2.6, deepens: 0.9 ),
+            "rose_leaf": ( pattern: Frost, depth: 0.11, size: 0.12, wild: 0.6, nits: 1.0, color: Some((0.95, 0.35, 0.42)), veins: 0.7 ),
+            "round_petal": ( pattern: Freckles, depth: 0.2, size: 0.12, wild: 0.6, nits: 2.6, deepens: 0.7 ),
+            "small_leaf": ( pattern: Smooth, depth: 0.12, nits: 0.8, color: Some((0.7, 0.5, 0.95)), veins: 0.4 ),
+            "spoon_leaf": ( pattern: Smooth, depth: 0.1, nits: 1.0, color: Some((0.25, 0.95, 0.55)), veins: 0.5 ),
+            "strap_leaf": ( pattern: Smooth, depth: 0.025, nits: 0.9, color: Some((0.3, 0.85, 0.7)) ),
+            "toothed_leaf": ( pattern: Frost, depth: 0.09, size: 0.09, wild: 0.6, nits: 1.0, color: Some((0.85, 0.55, 0.95)), veins: 0.6 ),
+            "strawberry_leaf": ( pattern: Frost, depth: 0.1, size: 0.13, wild: 0.6, nits: 0.3, color: Some((0.95, 0.5, 0.4)), veins: 0.7 ),
+            "sunflower_leaf": ( pattern: Wisps, depth: 0.1, size: 0.16, wild: 0.6, nits: 0.4, color: Some((0.95, 0.8, 0.25)), veins: 0.7 ),
+            "tomato_leaf": ( pattern: Cells, depth: 0.09, size: 0.08, wild: 0.6, nits: 0.3, color: Some((0.55, 0.9, 0.3)), veins: 0.6 ),
+            "tulip_petal": ( pattern: Frost, depth: 0.2, size: 0.2, wild: 0.7, nits: 2.6, deepens: 0.8 ),
+            "violet_leaf": ( pattern: Cells, depth: 0.13, size: 0.1, wild: 0.6, nits: 1.0, color: Some((0.55, 0.42, 1)), veins: 0.7 ),
+        },
+    )),
 )

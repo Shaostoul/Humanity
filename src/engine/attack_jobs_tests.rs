@@ -39,6 +39,8 @@ fn steps(s: &mut Session, seconds: f32) {
 fn a_person_braces_and_mends_the_shipped_goods_door() {
     let data = std::path::PathBuf::from(env!("HUMANITY_REPO_ROOT")).join("data");
     let mut s = Session::boot(&data).expect("the homestead entered with no GPU");
+    // Attacks are off unless somebody turns them on.
+    s.state.gui_state.prefs.settings.set_level("attacks", "few");
     say(&mut s, r#"{"spawn_creature":"0"}"#);
     s.step_for(0.5);
     let ways = s.state.data_store.get::<Ways>(attacks::WAYS_KEY).expect("the ways in are read").clone();
@@ -139,6 +141,8 @@ fn a_person_braces_and_mends_the_shipped_goods_door() {
 fn a_person_treats_the_hurt_in_the_shipped_food_hall() {
     let data = std::path::PathBuf::from(env!("HUMANITY_REPO_ROOT")).join("data");
     let mut s = Session::boot(&data).expect("the homestead entered with no GPU");
+    // Attacks are off unless somebody turns them on.
+    s.state.gui_state.prefs.settings.set_level("attacks", "few");
     say(&mut s, r#"{"spawn_creature":"0"}"#);
     s.step_for(0.5);
     let ways = s.state.data_store.get::<Ways>(attacks::WAYS_KEY).expect("the ways in are read").clone();

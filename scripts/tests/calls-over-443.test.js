@@ -146,12 +146,12 @@ function installFrontDoor(env, times = 1) {
   assert.ok(end > start, "before its nginx -t");
   const etc = fs.mkdtempSync(path.join(os.tmpdir(), "hos-front-door-"));
   scratch.push(etc);
-  fs.writeFileSync(path.join(etc, "nginx.conf"), "user www-data;\nhttp {\n    include /etc/nginx/sites-enabled/*;\n}\n");
+  fs.writeFileSync(path.join(etc, "nginx.conf"), "user www-data;\nevents {\n\tworker_connections 768;\n}\nhttp {\n    include /etc/nginx/sites-enabled/*;\n}\n");
   // The repo the script installs from: this copy of the nginx files.
   const repo = fs.mkdtempSync(path.join(os.tmpdir(), "hos-front-door-repo-"));
   scratch.push(repo);
   fs.mkdirSync(path.join(repo, "scripts", "nginx"), { recursive: true });
-  fs.copyFileSync(path.join(NGINX, "humanity-stream.conf"), path.join(repo, "scripts", "nginx", "humanity-stream.conf"));
+  for (const f of ["humanity-stream.conf", "room.sh"]) fs.copyFileSync(path.join(NGINX, f), path.join(repo, "scripts", "nginx", f));
   const part = sh.slice(start, end).split("/etc/nginx/").join(px(etc) + "/");
   for (let i = 0; i < times; i++) {
     const r = spawnSync(bashPath(), ["-c", "set -euo pipefail\n" + part], { env: { ...process.env, REPO: px(repo), ...env }, encoding: "utf8" });
@@ -171,6 +171,7 @@ test("provisioning installs the front door with the node's names, and without a 
   const includes = main.split("\n").filter((l) => l.startsWith("include ") && l.includes("humanity-stream.conf"));
   assert.strictEqual(includes.length, 1, "nginx.conf includes the front door once, the script run twice");
   assert.ok(main.indexOf(includes[0]) > main.lastIndexOf("}"), "at the top level, after the http block");
+  assert.match(main, /worker_connections 16384;/, "and nginx takes as many as the relay has room for (scripts/nginx/room.sh)");
 
   const without = installFrontDoor({ TURN_TLS_DOMAIN: "", DOMAIN: "example.org", CALL_PORT: "3478" });
   const plain = read(path.join(without, "humanity-stream.conf"));

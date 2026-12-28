@@ -26,9 +26,10 @@
 //!
 //! ONE OF THE PLANET'S OWN TREES (`PlantVisualDef::planet_tree`): a recipe can name a species of
 //! data/vegetation/trees.ron instead of a crown. It is that tree as it stands on the planet, at the height the recipe gives
-//! it and pruned as it says, with its own bark and the pictures of its twigs, and its far picture is taken of the same tree
+//! it and pruned as it says, with its own bark and the pictures of its twigs, its single leaves in the shape the recipe names (`planet_leaf`)
+//! and flowers where the planet's builder has a blade of the blossom's colour (`leaves_and_flowers`), and its far picture is taken of the same tree
 //! (`planet_tree_to_picture`). Plain it is the same branches and the same pictures without what nobody sees from there: the
-//! single leaves, which are for an arm's length away, and the thin wood; and of the pictures `PLAIN_CARDS`, each as much larger.
+//! single leaves, which are for a few steps away, and the thin wood; and of the pictures `PLAIN_CARDS`, each as much larger.
 //!
 //! A CHILD of `tree_mesh`, as `tree_species` is and for the same reason.
 
@@ -36,11 +37,11 @@ use super::tree_limbs::{wood_of, Barks};
 use super::*;
 use humanity_core::vertex::LeafSpot;
 use humanity_terrain::leaf_shape::Shaped;
-use humanity_terrain::plant_mesh::{wilted, Crown, PlantVisualDef};
+use humanity_terrain::plant_mesh::{nth_leaf, wilted, Crown, PlantVisualDef, TreeLeaf};
+use humanity_terrain::tree_registry::RoundCrown;
 use humanity_terrain::tree_wood::{self, Limbs, Part};
 
-/// How a garden tree is built: right before your eyes, whole, or for farther off (see the top of the file). One of the planet's trees
-/// close by is the whole one.
+/// How a garden tree is built: right before your eyes, whole, or for farther off (see the top of the file).
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Hash, PartialOrd, Ord)]
 pub enum Detail {
     Close,
@@ -147,12 +148,62 @@ pub fn grown_tree(id: &str, def: &PlantVisualDef, stage: u32, wilt: f32, detail:
             for (_, m) in &mut twigs {
                 *m = fewer_larger(m, CARD_VERTICES, m.vertices.len() / CARD_VERTICES * PLAIN_CARDS / all.max(PLAIN_CARDS));
             }
+        } else if let Some((leaf, shape)) = def.planet_leaf.as_ref().and_then(|l| Some((l, l.shaped.as_ref()?))) {
+            tree.mesh = leaves_and_flowers(&tree.mesh, &tree.blossoms, leaf, shape, wilted(species.blossom_color, wilt), detail);
         }
         let twigs = twigs.into_iter().map(|(layer, m)| (layer, shed(&m, wilt))).collect();
         return Some(GrownTree { packed: tree.mesh, planet: Some(PlanetTree { species, wood: tree.wood, twigs }) });
     }
     let crown = def.crown.as_ref()?;
     Some(GrownTree { packed: garden_tree(id, def, crown, stage, wilt, detail), planet: None })
+}
+
+/// The single leaves of one of the planet's trees as its recipe has them, each in place of one of `blades`, the triangles the tree is
+/// built with; and where those in `blossoms` stand for flowers, as many as its recipe says for each (`TreeLeaf::flowers`), of the colour
+/// `pink`: the ones in the pictures of its twigs.
+fn leaves_and_flowers(blades: &PlantMeshBuilder, blossoms: &[std::ops::Range<usize>], leaf: &TreeLeaf, shape: &Shaped, pink: [f32; 3], detail: Detail) -> PlantMeshBuilder {
+    let (mut leaves, mut flowers) = (PlantMeshBuilder::new(), PlantMeshBuilder::new());
+    let (lobes, spread, shorter) = leaf.lobes.unwrap_or((1, 0.0, 0.0));
+    let (mut middle, mut longest) = (glam::Vec3::ZERO, 0.0f32);
+    for (n, one) in blades.vertices.chunks_exact(LEAF_VERTICES).enumerate() {
+        let [l, tip, r] = [0, 1, 2].map(|k| glam::Vec3::from(one[k].position));
+        let foot = (l + r) * 0.5;
+        let (ahead, across) = (tip - foot, r - l);
+        let (way, side) = (ahead.normalize_or_zero(), across.normalize_or_zero());
+        middle += foot;
+        if blossoms.iter().any(|b| b.contains(&(n * LEAF_VERTICES))) {
+            let up = way.cross(side);
+            for k in 0..leaf.flowers.each as usize {
+                // One behind the other along the shoot, to its one side and its other, each looking its own way.
+                let (along, out) = ((k + 1) as f32 / leaf.flowers.each as f32, [-0.45, 0.45, 0.0][k % 3]);
+                let looks = (up + way * 0.6 + side * (out * 1.6)).normalize_or(up);
+                self::flower(&mut flowers, (foot + ahead * along + across * out).to_array(), looks.to_array(), leaf.flowers.across_m, pink, leaf.flowers.stamens && detail == Detail::Close);
+            }
+            continue;
+        }
+        longest = longest.max(ahead.length());
+        for k in 0..lobes {
+            // From -1, the outermost lobe on one side, to 1.
+            let out = if lobes > 1 { k as f32 / (lobes - 1) as f32 * 2.0 - 1.0 } else { 0.0 };
+            let (s, c) = (out * spread.to_radians()).sin_cos();
+            let long = ahead.length() * (1.0 - shorter * out.abs());
+            let (along, half) = ((way * c + side * s) * long, (side * c - way * s) * (long * leaf.width * 0.5));
+            for (v, p) in one.iter().zip([foot - half, foot + along, foot + half, foot - half, foot + half, foot + along]) {
+                let mut v = *v;
+                v.position = p.to_array();
+                leaves.indices.push(leaves.vertices.len() as u32);
+                leaves.vertices.push(v);
+            }
+        }
+    }
+    middle /= (blades.vertices.len() / LEAF_VERTICES).max(1) as f32;
+    // A lobe is a small and narrow leaf: a kite does for it a few steps off.
+    let pieces = if lobes > 1 && detail == Detail::Full { 2 } else { pieces(detail, longest, leaves.vertices.len() / LEAF_VERTICES) };
+    let mut out = shaped(&leaves, shape, pieces, detail == Detail::Close, middle.to_array());
+    let base = out.vertices.len() as u32;
+    out.indices.extend(flowers.indices.iter().map(|i| i + base));
+    out.vertices.extend(flowers.vertices);
+    out
 }
 
 /// `species` as the recipe `def` of the plant `id` stands it: at the recipe's height, its colours wilted.
@@ -163,8 +214,18 @@ fn on_the_planet(species: &TreeDef, id: &str, def: &PlantVisualDef, stage: u32, 
 
 /// `species` as the recipe `def` keeps it: pruned as it says, and in its colours at `wilt`.
 fn kept(species: &TreeDef, def: &PlantVisualDef, wilt: f32) -> TreeDef {
+    let round = def.round_crown.map(|r| RoundCrown { wide: def.spread_m / def.height_m.max(0.1), ..r });
+    let mut clusters = species.clusters.clone();
+    if let Some((twigs, round)) = clusters.as_mut().zip(round) {
+        // Its pictures close the crown (`room`): it has about as many single leaves and flowers as one of the woods, and they are
+        // a share of its pictures' triangles.
+        twigs.near_blade_tri_frac *= 0.16;
+        twigs.target_lai *= round.fill;
+    }
     TreeDef {
         pruned: def.pruned,
+        round,
+        clusters,
         trunk_color: wilted(species.trunk_color, wilt),
         leaf_color: wilted(species.leaf_color, wilt),
         blossom_color: wilted(species.blossom_color, wilt),
@@ -178,7 +239,8 @@ fn thick_wood(species: &TreeDef, id: &str, def: &PlantVisualDef, stage: u32, wil
     let ((h, seed), species) = (grows(id, def, stage), kept(species, def, wilt));
     let h = h.max(0.5);
     let mut parts = TreeParts::new(&species, h);
-    parts.leave_out_m = THIN_M;
+    // The limbs of a round crown are behind its twigs.
+    parts.leave_out_m = if species.round.is_some() { THIN_M * 1.5 } else { THIN_M };
     build_parts(parts, &species, h, seed, 0.05, &mut Vec::new()).wood
 }
 
@@ -422,7 +484,7 @@ fn shaped(leaves: &PlantMeshBuilder, shape: &Shaped, pieces: usize, bowed: bool,
                 let mut v = leaf[0];
                 v.position = position;
                 v.normal = norm(add(add(nought, leaf_s, face * (1.0 - ROUND)), away, ROUND));
-                v.uv = uv;
+                v.uv = [nth_leaf(uv[0], nth), uv[1]];
                 out.vertices.push(v.on_leaf(spot));
             }
             for &[a, b, c] in &faces {
@@ -468,7 +530,7 @@ fn eight_sides(b: &mut PlantMeshBuilder, at: [f32; 3], r: f32, colour: [f32; 3])
 #[cfg(test)]
 mod tests {
     use super::*;
-    use humanity_terrain::plant_mesh::{build_plant, PlantVisualRegistry};
+    use humanity_terrain::plant_mesh::{build_plant, PlantVisualRegistry, TreeFlowers};
 
     /// Every recipe of the file with a crown.
     fn crowned() -> Vec<(String, PlantVisualDef, Crown)> {
@@ -609,8 +671,8 @@ mod tests {
         for (id, def, species) in named {
             let mut good = true;
             let mut sizes = String::new();
-            // The triangles of a tree with a crown at most, close by and far off (`a_garden_tree_has_a_full_crown`).
-            for (what, detail, most) in [("near", Detail::Full, MAX_TRIS), ("far off", Detail::Plain, 3_000)] {
+            // About the triangles of a tree with a crown at most, close by, near and far off (`a_garden_tree_has_a_full_crown`).
+            for (what, detail, most) in [("close by", Detail::Close, CLOSE_TRIANGLES + 6_000), ("near", Detail::Full, 34_000), ("far off", Detail::Plain, 3_000)] {
                 let Some(tree) = grown_tree(id, def, 4, 0.0, detail) else {
                     sizes += &format!(" the planet has no {species};");
                     good = false;
@@ -642,6 +704,79 @@ mod tests {
             assert_eq!(wood(&dry), wood(&tree), "{id}");
         }
         assert_eq!(wrong, 0, "{said}");
+    }
+
+    /// A STREET'S CHERRY HAS A CLOSED CROWN (2026-12-28). The orchestrator, of the picture of the first trees a newcomer sees: "tufts of
+    /// blossom on bare limbs". From four sides the middle of a round crown is twigs in flower and not sky, more of it than the same tree
+    /// has as it grows in the woods.
+    #[test]
+    fn a_round_crown_is_closed() {
+        let text = std::fs::read_to_string(std::path::Path::new(env!("HUMANITY_REPO_ROOT")).join("data/plants_visual.ron")).expect("data/plants_visual.ron");
+        let all = PlantVisualRegistry::from_ron(&text).expect("data/plants_visual.ron parses");
+        let round: Vec<_> = all.plants.iter().filter(|(_, def)| def.round_crown.is_some()).collect();
+        assert!(round.iter().any(|(id, _)| *id == "cherry_blossom"), "the square's cherries");
+        for (id, def) in round {
+            let bare = def.pruned.expect("how much of its trunk is bare");
+            let cover = |def: &PlantVisualDef, detail| {
+                let tree = grown_tree(id, def, 4, 0.0, detail).expect("a tree");
+                let mut whole = PlantMeshBuilder::new();
+                for (_, m) in &tree.planet.as_ref().expect("the planet's").twigs {
+                    let base = whole.vertices.len() as u32;
+                    whole.vertices.extend(m.vertices.iter().copied());
+                    whole.indices.extend(m.indices.iter().map(|i| i + base));
+                }
+                let (from, to) = (def.height_m * (bare + (1.0 - bare) * 0.2), def.height_m * (bare + (1.0 - bare) * 0.8));
+                covered(&whole, def.spread_m * 1.2, from, to)
+            };
+            let wild = PlantVisualDef { round_crown: None, ..(*def).clone() };
+            let (near, far, was) = (cover(def, Detail::Full), cover(def, Detail::Plain), cover(&wild, Detail::Full));
+            assert!(near > 0.9 && far > 0.8 && was < near - 0.15, "{id}: covers {near:.2} near and {far:.2} far off, {was:.2} as it grows in the woods");
+        }
+    }
+
+    /// THE PLANET'S TREES HAVE THEIR OWN LEAVES AND FLOWERS (2026-12-27): every single leaf near you is of its kind's shape, a maple's of as
+    /// many lobes as its recipe says, and what else hangs there is a flower, no part of which is longer than the flower. Until then all
+    /// of them were flat triangles 9 cm long, a cherry's blossom too. A flower has its stamens right before
+    /// your eyes, and fewer flowers in the recipe are fewer on the tree.
+    #[test]
+    fn a_planets_tree_has_its_own_leaves_and_flowers() {
+        let text = std::fs::read_to_string(std::path::Path::new(env!("HUMANITY_REPO_ROOT")).join("data/plants_visual.ron")).expect("data/plants_visual.ron");
+        let all = PlantVisualRegistry::from_ron(&text).expect("data/plants_visual.ron parses");
+        let mut said = Vec::new();
+        for id in ["birch", "cherry_blossom", "maple"] {
+            let def = all.get(id).expect("a recipe");
+            let (leaf, species) = (def.planet_leaf.as_ref().expect("its leaf"), planet_species(def).expect("the planet's"));
+            let kind = leaf.shaped.as_ref().expect("its shape").kind;
+            let (h, seed) = grows(id, def, 4);
+            let built = build_tree_and_cards(&kept(species, def, 0.0), h, seed);
+            let blades = built.mesh.vertices.len() / LEAF_VERTICES;
+            let pink = built.blossoms.iter().map(|b| b.len()).sum::<usize>() / LEAF_VERTICES;
+            assert_eq!(pink > 0, species.blossom_frac > 0.0, "{id}: {pink} blades of blossom");
+            let mut lighter = def.clone();
+            lighter.planet_leaf.as_mut().expect("its leaf").flowers = TreeFlowers { each: 1, across_m: 0.06, stamens: false };
+            for (def, detail) in [(def, Detail::Full), (def, Detail::Close), (&lighter, Detail::Full)] {
+                let (leaf, mesh) = (def.planet_leaf.as_ref().expect("its leaf"), grown_tree(id, def, 4, 0.0, detail).expect("a tree").packed);
+                let has = leaf.flowers;
+                let (mut of_leaves, mut of_flowers) = (0, 0);
+                for f in mesh.indices.chunks_exact(3) {
+                    let c = [0, 1, 2].map(|k| &mesh.vertices[f[k] as usize]);
+                    if c.iter().all(|v| v.leaf_spot().kind == kind) {
+                        of_leaves += 1;
+                        continue;
+                    }
+                    let long = (0..3).map(|k| dist(c[k].position, c[(k + 1) % 3].position)).fold(0.0, f32::max);
+                    assert!(long < has.across_m + 0.001, "{id}: a triangle {long} m long is no leaf and no flower");
+                    of_flowers += 1;
+                }
+                let lobes = leaf.lobes.map_or(1, |l| l.0 as usize);
+                // Two faces of two triangles at least to each leaf or lobe; five petals of four and five stamens of two to a flower.
+                assert!(of_leaves >= (blades - pink) * lobes * 4, "{id}: {of_leaves} triangles of leaves for {} leaves", blades - pink);
+                let flowers = pink * has.each as usize;
+                assert_eq!(of_flowers, flowers * if has.stamens && detail == Detail::Close { 30 } else { 20 }, "{id}");
+                said.push(format!("{id} {detail:?}: {} leaves, {of_leaves} triangles; {flowers} flowers, {of_flowers}", blades - pink));
+            }
+        }
+        eprintln!("{}", said.join("\n"));
     }
 
     /// A tree is the same one every time; it flowers while its recipe says so and bears fruit after; and a smaller stage

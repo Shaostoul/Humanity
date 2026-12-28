@@ -399,6 +399,7 @@ if let Some(cov) = d.cloud_coverage.filter(|c| *c > 0.0 && clouds_on) {
             &mut regions,
             state.data_store.get::<RegionKinds>("region_kinds"),
             (d.radius / 1000.0) as f32,
+            rotation * d.magnetic_north(),
         );
 
         // See renderer::env_regions::log_regions for why this is permanent.
@@ -413,6 +414,7 @@ if let Some(cov) = d.cloud_coverage.filter(|c| *c > 0.0 && clouds_on) {
         // This body's regions are the ones the emission pass evaluates.
         aurora_here = crate::renderer::emission_pass::emitting_layer_fractions(&regions).is_some();
         state.renderer.set_env_regions(&regions);
+        state.renderer.emission.aurora = state.data_store.get::<RegionKinds>("region_kinds").map(|k| k.aurora);
     }
     // params2 FIRST so the full-uniform
     // write below carries the fresh slab
@@ -739,7 +741,7 @@ if let Some(cov) = d.cloud_coverage.filter(|c| *c > 0.0 && clouds_on) {
 } else if d.cloud_coverage.is_some_and(|c| c > 0.0) {
     // Clouds off: the ovals go up on their own (emission_pass::upload_ovals_alone).
     let kinds = state.data_store.get::<crate::renderer::env_regions::RegionKinds>("region_kinds");
-    aurora_here = crate::renderer::emission_pass::upload_ovals_alone(state.renderer, kinds, (d.radius / 1000.0) as f32);
+    aurora_here = crate::renderer::emission_pass::upload_ovals_alone(state.renderer, kinds, (d.radius / 1000.0) as f32, rotation * d.magnetic_north());
 }
 if let Some(ac) = d.atmosphere_color {
     if ac[3] > 0.0 && d.atmosphere_scale > 0.0 {

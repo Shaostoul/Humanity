@@ -69,7 +69,9 @@ pub(crate) fn run(state: &mut EngineState, event: winit::event::KeyEvent, egui_c
 
         // What this key does, once per event: every action it drives with the modifiers held
         // (a release: every action with this key, so a held action lets go). `does` reads it.
-        let acts = state.gui_state.prefs.keybinds.actions_for(&key_name, mods, pressed);
+        // An action of a place has its key there and nowhere else: on the town square's map F chooses a home.
+        let at_the_map = crate::engine::floor_map::has_the_key(state);
+        let acts = state.gui_state.prefs.keybinds.actions_at(&key_name, mods, pressed, |a| a == GA::ChooseHome && at_the_map);
         let does = |a: GA| acts.contains(&a);
         let back = pressed && does(GA::MenuBack);
 
@@ -111,11 +113,15 @@ pub(crate) fn run(state: &mut EngineState, event: winit::event::KeyEvent, egui_c
         if back && event.repeat {
             return;
         }
+        // Every button's name showing lies over all else (widgets/hint/every.rs).
+        if back && crate::gui::widgets::hint::every::off(&state.egui_ctx) {
+            return;
+        }
         if back && crate::engine::input::escape_closes_cloud_dev(&mut state.gui_state) {
             return;
         }
         // The effects row's panel, the same way: it is what is on top, and it never takes the keyboard.
-        if back && state.gui_state.shell.active_page == GuiPage::None && state.gui_state.world_dev.effects_row.open.take().is_some() {
+        if back && state.gui_state.shell.active_page == GuiPage::None && state.gui_state.world_dev.effects_row.close() {
             return;
         }
 
@@ -181,7 +187,10 @@ pub(crate) fn run(state: &mut EngineState, event: winit::event::KeyEvent, egui_c
             }
         }
 
-        // Photo mode (engine/photo_mode.rs) has the keys while it is open.
+        // Out of the body (engine/astral.rs) the ghost has the keys; photo mode (engine/photo_mode.rs) while it is open.
+        if state.photo.is_none() && crate::engine::astral::key(state, &acts, pressed, event.repeat) {
+            return;
+        }
         if crate::engine::photo_mode::key(state, &acts, pressed, event.repeat) {
             return;
         }
@@ -294,36 +303,22 @@ pub(crate) fn run(state: &mut EngineState, event: winit::event::KeyEvent, egui_c
             state.gui_state.world_dev.play_mark_request = Some(humanity_core::play_journal::MarkAsk::by_hand());
             return;
         }
-        // F9 (v0.1109, operator request): toggle DEV FLIGHT
-        // without leaving the world for the Dev page. OFF is
-        // the normal walk/run model (gravity + ground clamp);
-        // ON removes both and HOLDS the altitude when nothing
-        // is held, so you can park at "5,000 feet or whatever"
-        // for a scenery shot and press F9 again to fall
-        // normally. Same flag the Cheats page's fly switch and the
-        // HUD's FLY indicator use - there is no second mode.
-        // Cheats-gated like every other dev-travel affordance
-        // (the per-frame sync at the top of the loop would
-        // force it back off anyway; refusing here says why).
-        if pressed && does(GA::FlyMode) {
-            if state.gui_state.cheats_active(&state.theme) {
-                let on = !state.gui_state.world_dev.cheat_hover;
-                state.gui_state.world_dev.cheat_hover = on;
-                state.gui_state.world_dev.cheat_fly_mode = on;
-                state.controller.fly_mode = on; // effective this frame
-                // Leaving flight starts a FRESH fall rather
-                // than inheriting whatever the last airborne
-                // moment left behind.
+        // The sliders of your own cloud (engine/cloud_panel.rs, F5 as shipped).
+        if pressed && does(GA::CloudSliders) {
+            if !event.repeat {
+                crate::engine::cloud_panel::toggle(state);
+            }
+            return;
+        }
+        // The key a ghost leaves its body by (engine/astral.rs, F9 as shipped) ends the developer's flight of the body itself
+        // (the Cheats page's switch) with a fresh fall.
+        if pressed && does(GA::LeaveBody) {
+            if state.gui_state.world_dev.cheat_fly_mode {
+                state.gui_state.world_dev.cheat_hover = false;
+                state.gui_state.world_dev.cheat_fly_mode = false;
+                state.controller.fly_mode = false; // effective this frame
                 state.surface_vr = 0.0;
-                log::info!(
-                    "[FlyMode] F9: {}",
-                    if on { "ON (no gravity, altitude held)" } else { "OFF (walking)" }
-                );
-            } else {
-                log::info!(
-                    "[FlyMode] F9 ignored: the cheats are off (the Dev play mode, \
-                                     plus the cheats switch on the Cheats page)"
-                );
+                log::info!("[FlyMode] off (walking)");
             }
             return;
         }
@@ -739,6 +734,11 @@ pub(crate) fn run(state: &mut EngineState, event: winit::event::KeyEvent, egui_c
             }
         }
 
+        // Held at a plot on the town square's floor map: a home is chosen (engine/floor_map.rs).
+        if does(GA::ChooseHome) && !event.repeat {
+            crate::engine::floor_map::key(state, pressed);
+        }
+
         // F swings the held tool (or bare hands) at the faced
         // creature (v0.765). The frame bridge settles it with
         // the worn hands-slot weapon's damage + reach.
@@ -808,7 +808,11 @@ pub(crate) fn run(state: &mut EngineState, event: winit::event::KeyEvent, egui_c
             && state.gui_state.shell.active_page == GuiPage::None
             && !state.gui_state.build.showroom_active
         {
-            state.gui_state.world.zone_view = state.gui_state.world.zone_view.next();
+            let now = state.gui_state.world.zone_view.next();
+            state.gui_state.world.zone_view = now;
+            let key = humanity_core::input::bindings::pretty_key_name(state.gui_state.prefs.keybinds.pair(GA::ToggleZoneView).0);
+            let words = humanity_core::i18n::tf("graphics.zone_view_now", &[("view", &humanity_core::i18n::t_dyn(&format!("graphics.zone_view_choice.{}", now.id()))), ("key", &key)]);
+            state.gui_state.shell.pending_notices.push(words);
             return;
         }
         // X swaps the zone view's look (goal 2, 2026-12-18): zone colours, or materials (welded
@@ -817,7 +821,12 @@ pub(crate) fn run(state: &mut EngineState, event: winit::event::KeyEvent, egui_c
             && state.gui_state.shell.active_page == GuiPage::None
             && !state.gui_state.build.showroom_active
         {
-            state.gui_state.world.zone_look = state.gui_state.world.zone_look.next();
+            let now = state.gui_state.world.zone_look.next();
+            state.gui_state.world.zone_look = now;
+            // Said on the screen: pressed by mistake, the roof was one flat blue and nothing told why (the operator, 2026-12-28).
+            let key = humanity_core::input::bindings::pretty_key_name(state.gui_state.prefs.keybinds.pair(GA::ShipLook).0);
+            let words = humanity_core::i18n::tf("graphics.zone_look_now", &[("look", &humanity_core::i18n::t_dyn(&format!("graphics.zone_look_choice.{}", now.id()))), ("key", &key)]);
+            state.gui_state.shell.pending_notices.push(words);
             return;
         }
 

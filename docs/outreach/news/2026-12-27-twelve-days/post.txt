@@ -1,0 +1,32 @@
+🌻 **12 days of HumanityOS** (December 16 to 27)
+
+11 updates and about 1,900 changes. The short version:
+
+🏡 **Your home** stands on a giant ring-shaped ship now, with a garden, a greenhouse and a lift down to your machines. Pick one of five houses, and choose the roof, walls, fence and paint.
+
+⛏ **Mining and making are real.** Drones bring home rock, and printers turn it into tools, pots and parts. Everything adds up by weight.
+
+💡 **Power, water and air:** see where your power comes from, where it goes, and what you have left.
+
+🌩 **Light and weather:** lit windows at night, lightning, footprints in the snow, and a photo mode.
+
+👾 **The first alien attack.** You get ten minutes of warning, and nobody has to fight.
+
+🤝 **Nobody can take your things,** in any mode.
+
+💬 **Chat** is on every page now, your notes are encrypted, and calls survive a short loss of internet.
+
+🌏 **Simplified Chinese** in the app and on the website, with Spanish started. An AI translated it, so if you speak either one, please tell us what sounds wrong.
+
+🔎 **A coin checker** in the Wallet shows who can still change a Solana coin. Facts only, no advice.
+
+**Built, but not in the download yet:**
+• The whole ring is open, with room for 3,128 homes and eight town centers.
+• Streets with sidewalks, art and flowers, and people in the town squares.
+• Room for far more people. The server used to stop at 500. In our test, 1,000 simulated players walked around together.
+
+The pictures are from our test versions, and some of it still has to be put together into one. I build all this together with AI helpers, and it's still early, so expect rough edges.
+
+⬇️ Try it: https://united-humanity.us/download
+
+What should we build next?

@@ -23,6 +23,7 @@ pub mod input;
 /// The data files' parsers (CSV, RON, JSON), pure and ungated (was `assets::loader`).
 pub mod data_parse;
 pub mod amount; // How much of an item there is, in words: each, or grams for an id ending in _g.
+pub mod memory; // How much memory the computer has, and how much of it is free now.
 /// The one mesh vertex: plain data every mesh builder writes (was `renderer::mesh::Vertex`), and
 /// the skinned vertex characters bend with (character animation rung 1, 2026-11-08).
 pub mod vertex;
@@ -130,6 +131,8 @@ pub mod spec_sheet;
 pub mod surface_patches;
 /// How fine a surface is up close: its rounded edges and its bumps of every size, as the data files say it.
 pub mod surface_fineness;
+/// Which of an effect's two sets of numbers is used: as it would be, or livelier (2026-12-26).
+pub mod uses;
 /// Boot-phase timing -> log summary + debug/boot_timing.json (dev tooling).
 pub mod boot_timing;
 /// The one "turn off all reuse" switch every in-memory reuse obeys (CLAUDE.md's reuse rule, 2026-10-30).

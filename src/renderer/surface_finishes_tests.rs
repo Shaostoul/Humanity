@@ -289,11 +289,26 @@ fn an_eye_brings_its_iris_and_its_lids() {
     t.given.insert(2, (cloth, own));
     let (e, c) = (t.packed(1), t.packed(2));
     assert_eq!((e[4], e[5], e[6], e[7]), ([0.1, 0.2, 0.3, 700.0], own.lids[0], own.lids[1], [0.2, -0.1, 0.05, 0.0]));
-    assert_eq!((&e[8..], &c[3..]), (&[[0.0; 4]; 2][..], &[[0.0; 4]; 7][..]));
+    assert!(e[8..].iter().chain(&c[3..]).all(|row| *row == [0.0; 4]), "{e:?}, {c:?}");
     let shader = include_str!(concat!(env!("HUMANITY_REPO_ROOT"), "/assets/shaders/pbr/88-surface-finishes.wgsl"));
     for reads in ["material.finish[4].rgb", "i32(material.finish[4].w)", "material.finish[5].xy", "material.finish[5].zw", "material.finish[6].xy", "material.finish[6].zw", "material.finish[7].xyz"] {
         assert!(shader.contains(reads), "the shader no longer reads {reads}");
     }
+}
+
+/// THE VISOR OF A HELMET IS ITS PICTURE'S: the finish says that the picture knows how each place shines, the shader reads that where
+/// it is written, and no other coat does.
+#[test]
+fn a_helmet_shines_as_its_picture_says() {
+    let mut t = FinishTable::default();
+    let own = Own { colour: [0.5; 3], ..Own::default() };
+    let (helmet, shoes) = (t.garment("suit_helmet", "Hat"), t.garment("some shoes", "Shoes"));
+    t.given.insert(1, (helmet, own));
+    t.given.insert(2, (shoes, own));
+    assert_eq!((t.packed(1)[0][0], t.packed(1)[1][0]), (3.0, 1.0));
+    assert_eq!((t.packed(2)[0][0], t.packed(2)[1][0]), (3.0, 0.0));
+    let shader = include_str!(concat!(env!("HUMANITY_REPO_ROOT"), "/assets/shaders/pbr/88-surface-finishes.wgsl"));
+    assert!(shader.contains("kind == FINISH_COAT && material.finish[1].x > 0.5"), "the shader no longer asks");
 }
 
 /// EACH PART GOES AWAY ALONE: without pores a skin keeps its light and its places and no depth is left for the shader to
@@ -311,7 +326,7 @@ fn pores_and_eyes_are_left_out_one_at_a_time() {
     let mut smooth = all[0];
     smooth[3..6].iter_mut().for_each(|g| g[2] = 0.0);
     assert_eq!([1, 2, 3].map(|k| t.packed(k)), [smooth, all[1], all[2]]);
-    t.left_out = LeftOut { pores: false, eyes: true };
+    t.left_out = LeftOut { eyes: true, ..LeftOut::default() };
     assert_eq!([1, 2, 3].map(|k| t.packed(k)), [all[0], Packed::default(), all[2]]);
     let relief = include_str!(concat!(env!("HUMANITY_REPO_ROOT"), "/assets/shaders/pbr/88-skin-relief.wgsl"));
     assert!(relief.contains("if (material.finish[3].z + material.finish[4].z + material.finish[5].z <= 0.0) {"), "no depth, no work");
@@ -356,5 +371,32 @@ fn a_dye_lies_beside_the_finish_and_outlives_it() {
     let shader = include_str!(concat!(env!("HUMANITY_REPO_ROOT"), "/assets/shaders/pbr/90-fragment-main.wgsl"));
     for read in ["let cloth = material.finish[3];", "let own = material.finish[4].rgb;", "let trim = material.finish[5];"] {
         assert!(shader.contains(read), "{read}");
+    }
+}
+
+/// THE PLACES OF A FACE (2026-12-28): what is measured is what is drawn. The colours come back out of CIE L*a*b* as they went in; on
+/// light skin the cheekbones get redder and on dark skin darker and duller; where nothing is said nothing changes; and the four
+/// shares in one number come apart again as the shader takes them.
+#[test]
+fn a_faces_places_are_as_measured() {
+    let (light, dark) = ([0.56, 0.33, 0.235], [0.155, 0.085, 0.056]);
+    for c in [light, dark, [0.9, 0.7, 0.5], [0.02, 0.015, 0.012]] {
+        let back = from_lab(to_lab(c));
+        assert!((0..3).all(|k| (back[k] - c[k]).abs() < 0.002), "{c:?} comes back as {back:?}");
+    }
+    let r = relief_tests::shipped();
+    let place = |id: &str| r.places.iter().find(|p| p.id == id).unwrap_or_else(|| panic!("no place {id}"));
+    let moved = |id: &str, c: [f32; 3]| {
+        let t = place(id).rows(c)[1];
+        to_lab([0, 1, 2].map(|k| c[k] * t[k])) - to_lab(c)
+    };
+    let (on_light, on_dark) = (moved("cheekbones", light), moved("cheekbones", dark));
+    assert!(on_light.y > 1.2 && on_dark.x < -2.5 && on_dark.y < -1.2, "cheekbones: {on_light} on light skin, {on_dark} on dark");
+    assert!(moved("lips", light).length() < 0.05 && moved("lips", dark).length() < 0.05, "the lips are the picture's");
+    for p in &r.places {
+        let n = p.rows(light)[1][3] as u32;
+        let steps = [n >> 18, n >> 12 & 63, n >> 6 & 63, n & 63].map(|v| v as f32);
+        let says = [p.pores * 15.0, p.shine * 31.0, p.oil * 31.0, p.rough * 31.0];
+        assert!((0..4).all(|k| (steps[k] - says[k]).abs() <= 0.5), "{}: {steps:?} for {says:?}", p.id);
     }
 }

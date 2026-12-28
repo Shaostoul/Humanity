@@ -81,6 +81,7 @@ const BOOTS_THE_GAME = [
   "scripts/make-clips.js",
   "scripts/boot-timing.js",
   "scripts/verify-copresence.js",
+  "scripts/verify-newcomers.js",
   "scripts/verify-live-screen.js",
   "scripts/verify-screens.js",
   "scripts/verify-falls.js",
@@ -96,6 +97,8 @@ const NOT_A_RIG = {
     "`just launch` / `just play`: boots the newest ARCHIVE for the operator to play, on purpose; it verifies nothing, so there is no claim for the gate to protect",
   "scripts/lib/throwaway-relay.js":
     "boots a headless relay for a rig that already ran the gate; it verifies the copy it makes against the caller's expectSha256, which it requires (throwaway-relay.test.js)",
+  "scripts/lib/two-parts.js":
+    "boots nothing: it runs cargo, joins the taskbar copy's two parts, and reads how much stack HumanityOS.exe's header asks for (BUG-852)",
   "scripts/lib/game-launch.js": "spawnGame itself: the one place a rig starts the game (game-launch.test.js runs it)",
   "scripts/verify-runtime.js": "boots nothing itself: it gates, then runs probe-sweep (which gates again, see below)",
   "scripts/mcp-server.js":
@@ -256,6 +259,7 @@ const RIG_EXES = {
   "scripts/photograph-home.js": ".probe-rig/home-photos/HumanityOS.exe",
   "scripts/make-clips.js": ".probe-rig/clips/HumanityOS.exe",
   "scripts/verify-copresence.js": ".probe-rig/copresence/HumanityOS.exe",
+  "scripts/verify-newcomers.js": ".probe-rig/newcomers/HumanityOS.exe",
   "scripts/verify-live-screen.js": ".probe-rig/live-screen/HumanityOS.exe",
   "scripts/verify-screens.js": ".probe-rig/screens/HumanityOS.exe",
   "scripts/verify-falls.js": ".probe-rig/falls/HumanityOS.exe",

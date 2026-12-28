@@ -463,6 +463,18 @@
     },
 
     {
+      "id": "flood.connections",
+      "label": "Flood defense: the most connections",
+      "description": "Fixes the most connections this server takes at exactly the number given, fewer or more than it found room for by itself. 0: it goes by what it finds, every second, from the memory that is still free. It holds at once and stays after a restart. flood.status shows both numbers (slots.max is the one in force, room.found the one it found).",
+      "category": "flood",
+      "role": "admin",
+      "danger": "safe",
+      "inputs": [
+        { "name": "most", "label": "Most connections (0: the server works it out)", "kind": "number", "required": true, "min": 0, "max": 1000000, "hint": "0" }
+      ],
+      "run": "here"
+    },
+    {
       "id": "flood.limits",
       "label": "Flood defense: the shared limits",
       "description": "The numbers every newcomer and every address shares. A field left empty keeps what it has. The puzzle never goes past 16 bits, about a second and a half on a low-end phone.",
@@ -496,12 +508,12 @@
     {
       "id": "line.set",
       "label": "Set the line for the shared world",
-      "description": "How many people may be in the shared world at once and how the rest wait. A field left empty keeps what it has. Nobody who is in the world is put out by a smaller number: places that come free are not given again until it fits. The rest of the numbers are in data/server/world_line.ron.",
+      "description": "The most people who may ever be in the shared world at once, and how the rest wait. The server finds by itself how many it carries; with 0 that alone counts. A field left empty keeps what it has. Nobody who is in the world is put out by a smaller number: places that come free are not given again until it fits. The rest of the numbers are in data/server/world_line.ron.",
       "category": "line",
       "role": "admin",
       "danger": "safe",
       "inputs": [
-        { "name": "people", "label": "People in the shared world at once (0 = no limit)", "kind": "number", "required": false, "min": 0, "max": 100000, "hint": "200" },
+        { "name": "people", "label": "The most people ever in the shared world at once (0 = as many as the server carries)", "kind": "number", "required": false, "min": 0, "max": 100000, "hint": "0" },
         { "name": "address_share_percent", "label": "The most of those from one internet address (%, never fewer than 5 people)", "kind": "number", "required": false, "min": 1, "max": 100, "hint": "10" },
         { "name": "friends_share_percent", "label": "Places for friends who are brought ahead of the line (%, 0 = nobody goes ahead)", "kind": "number", "required": false, "min": 0, "max": 100, "hint": "0" },
         { "name": "turn_seconds", "label": "How long a turn is held for a yes (seconds)", "kind": "number", "required": false, "min": 20, "max": 900, "hint": "120" },

@@ -68,7 +68,7 @@ impl Storage {
 
     /// Get a server state value by key.
     pub fn get_state(&self, key: &str) -> Result<Option<String>, rusqlite::Error> {
-        self.with_conn(|conn| {
+        self.look_up(|conn| {
             match conn.query_row(
                 "SELECT value FROM server_state WHERE key = ?1",
                 params![key],

@@ -1019,6 +1019,9 @@ lints:
     # checked-out commit on GitHub) holds no BUG placeholder, and docs/BUGS.md heads no two
     # entries with one number. A placeholder in your own unpushed work is fine: the push numbers it.
     node scripts/bug-numbers.js --check
+    # The relay's locks (2026-12-26, scripts/relay-locks.js): no two of them are waited for in two orders.
+    # `--show` lists every pair that is held together.
+    node scripts/relay-locks.js
 
 # Text garbled by a PowerShell round trip (Get-Content/Set-Content, > or Out-File):
 # a byte-order mark a file did not have, UTF-16, or Windows-1252 mojibake ("the em
@@ -1256,6 +1259,15 @@ verify-storeys *ARGS:
 [positional-arguments]
 verify-respawn *ARGS:
     node scripts/verify-respawn.js "$@"
+
+# What somebody brand new meets on a server whose homes are closed, as a server ships (2026-12-27): the
+# real game as a new identity beside a few scripted people on a throwaway relay. A guest, told why, apart
+# from everybody, told nothing of a home they do not have, with first steps they can do. Evidence in
+# .probe-rig/newcomers/runs/<stamp>/.
+#   just verify-newcomers --dry-verdict <manifest.json>   re-judge without booting
+[positional-arguments]
+verify-newcomers *ARGS:
+    node scripts/verify-newcomers.js "$@"
 
 # Proves in the REAL programs the base service's tray and what closing the game does (base service
 # piece 1e, 2026-12-15; docs/design/base-service.md, docs/design/notifications.md "The tray"). TWO

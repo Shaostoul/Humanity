@@ -77,11 +77,16 @@ pub(crate) fn frame(state: &mut EngineState) {
     (door.gate, door.prompt, door.looked) = (gate, prompt, Some(now));
 }
 
+/// The ship and my home on it.
+pub(super) fn my_home(gs: &GuiState) -> Option<(&humanity_ship::ship_structure::ShipStructure, &humanity_ship::ship_structure::Plot)> {
+    let (ship, mine) = gs.build.ship_structure.as_ref().zip(gs.homes.household.my_plot.as_ref())?;
+    Some((ship, ship.plots.iter().find(|p| p.id == *mine)?))
+}
+
 /// Whom I see in my home: their keys. Whoever of them I blocked is shown out, and nobody is told that I blocked them, the server
 /// neither: it hears that I show this one out, and only when they are there. The rest are counted, for me alone.
 fn in_my_home(world: &hecs::World, gs: &GuiState) -> Vec<String> {
-    let Some((ship, mine)) = gs.build.ship_structure.as_ref().zip(gs.homes.household.my_plot.as_ref()) else { return Vec::new() };
-    let Some(plot) = ship.plots.iter().find(|p| p.id == *mine) else { return Vec::new() };
+    let Some((ship, plot)) = my_home(gs) else { return Vec::new() };
     let mut there = world.query::<&RemotePlayer>();
     let there = there.iter().filter(|p| ship.off_plot(plot, (p.target_position.x, p.target_position.z)) == 0.0);
     there.filter_map(|p| p.key.clone()).collect()

@@ -132,10 +132,19 @@ impl ClothRig {
         for (i, a) in points.iter().enumerate() {
             pairs.extend(points.iter().enumerate().skip(i + 1).filter(|(_, b)| near(a, b.at, b.out, apart * 1.6)).map(|(j, _)| (i as u16, j as u16)));
         }
+        // How much of one point's bones another goes with too, 0 to 1: under an arm the sleeve and the shirt's side are near
+        // each other and face the same way, and a sleeve that hung on the side was drawn into the arm in a stride.
+        let alike = |a: &Point, joints: [u16; 4], weights: [u16; 4]| -> f32 {
+            let share = |j: u16| a.joints.iter().zip(&a.shares).filter(|(k, _)| **k == j).map(|(_, w)| w).sum::<f32>();
+            joints.iter().zip(weights).filter(|(_, w)| *w > 0).map(|(&j, w)| (f32::from(w) / 65535.0).min(share(j))).sum()
+        };
         // The cloth's own points, each on the four nearest of them.
         for &(p, i, at, out, _) in &loose {
             let reach = apart * 1.7;
-            let mut on: Vec<(f32, usize)> = points.iter().enumerate().filter(|(_, a)| near(a, at, out, reach)).map(|(k, a)| ((1.0 - a.at.distance(at) / reach).powi(2), k)).collect();
+            let own = &model.primitives[p].vertices[i];
+            let (joints, weights) = (own.joints, own.weights);
+            let pull = |a: &Point| (1.0 - a.at.distance(at) / reach).powi(2) * ((alike(a, joints, weights) - 0.4) / 0.4).clamp(0.0, 1.0);
+            let mut on: Vec<(f32, usize)> = points.iter().enumerate().filter(|(_, a)| near(a, at, out, reach)).map(|(k, a)| (pull(a), k)).filter(|(w, _)| *w > 0.0).collect();
             on.sort_by(|a, b| b.0.total_cmp(&a.0));
             // (The fifth's share is taken from each of the four, so that none comes or goes with a jump.)
             let rest = on.get(4).map_or(0.0, |o| o.0);
@@ -159,6 +168,11 @@ impl ClothRig {
 
     pub fn at_rest(&self) -> impl Iterator<Item = Vec3> + '_ {
         self.points.iter().map(|p| p.at)
+    }
+
+    /// Which of the body's joints point `k` rides on, and by what share of each.
+    pub fn rides(&self, k: usize) -> Vec<(usize, f32)> {
+        self.points[k].joints.iter().zip(&self.points[k].shares).filter(|(_, w)| **w > 0.0).map(|(j, w)| (*j as usize, *w)).collect()
     }
 
     /// How the body moves each point: its own joints', by their shares. `skins` holds how each joint moved from where it rests.
@@ -187,6 +201,11 @@ pub struct ClothState {
 }
 
 impl ClothState {
+    /// What the body stands in took it `by` since the last frame (a tram): the air in there went along, so the cloth does too.
+    pub fn carried(&mut self, by: Vec3) {
+        self.at.iter_mut().chain(&mut self.goal).for_each(|p| *p += by);
+    }
+
     /// Move the clothes on by a frame. `key` is the mesh's, `world` the body's own space to the world.
     pub fn step(&mut self, rig: &ClothRig, def: &ClothMoves, key: u64, world: &Mat4, skins: &[Mat4], dt: f32) {
         let size = world.transform_vector3(Vec3::Y).length();
@@ -306,6 +325,26 @@ mod tests {
         let mut rows = crate::pose::affine_rows(&by).to_vec();
         s.rows(rig, &[by], &mut rows);
         rows
+    }
+
+    /// IN A TRAM A SKIRT HANGS AS IT DOES ON THE SQUARE (2026-12-26), as hair does (`hair_moves`).
+    #[test]
+    fn cloth_in_a_tram_hangs_as_it_does_standing() {
+        let (_, rig) = bell();
+        let step = Vec3::X * (12.0 / 60.0);
+        let off = |told: bool| {
+            let mut s = ClothState::default();
+            for i in 0..180 {
+                if told {
+                    s.carried(step);
+                }
+                s.step(&rig, &def(), 1, &Mat4::from_translation(step * (i + 1) as f32), &[Mat4::IDENTITY], 1.0 / 60.0);
+            }
+            s.off.iter().map(|o| o.length()).fold(0.0, f32::max)
+        };
+        let (told, not) = (off(true), off(false));
+        assert!(told < 0.002, "in a tram the cloth hangs {:.1} mm off", told * 1000.0);
+        assert!(not > 0.01, "a tram nobody told the cloth of moves it {:.1} mm: this test sees nothing", not * 1000.0);
     }
 
     /// CLOTH AT REST HANGS AS IT WAS MADE, wherever the body has gone, and its tight end stays on the body's own joint.

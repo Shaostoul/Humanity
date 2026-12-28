@@ -113,7 +113,7 @@ test('a change goes in whole notes no longer than the limit', async () => {
 
 // ── BUG-466: a note skipped on the way (web/shared/org-engine.js since rung 3w; web/pages/orgs-app.js before) ──────────────────────────────────
 // A socket that falls behind the relay's broadcast channel skips the live mail it missed
-// (src/relay/relay.rs recv_skipping_lag). Until 2026-12-08 the page moved its read position to a
+// (src/relay/post.rs). Until 2026-12-08 the page moved its read position to a
 // live note's own number, so when note N was skipped and N+1 came, N was never fetched, not even on
 // the next connection. Now live mail moves it only to the very next number; one past that fetches
 // the mailbox again from the read position (the desktop's net/mailbox_fetch.rs MailboxFetch::live,

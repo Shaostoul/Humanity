@@ -91,7 +91,7 @@ fn a_home_open_to_friends_goes_sealed_to_them() {
         let mut world = relay.game_world.try_write().expect("nobody holds the world");
         let at = world.default_spawn_position();
         let player = world.spawn_player(who, at);
-        world.home_doors.lets_friend_in(player, PLOT, "ann", "a pass", crate::relay::handlers::move_check::relay_now_s());
+        world.home_doors.change().lets_friend_in(player, PLOT, "ann", "a pass", crate::relay::handlers::move_check::relay_now_s());
     }
     let asks = |who: &str, me: &IdentityKeys, whose: &IdentityKeys| {
         clock.advance(EVERY);

@@ -92,6 +92,8 @@ const STICKY_PIN_RESETS = Object.freeze({
   near_shade: "auto",
   // Single hairs for whoever stands close (2026-12-25, engine/single_hairs.rs): "off" is the red twin.
   single_hairs: "auto",
+  // Everybody so far into a whole smile, 0 to 1 (2026-12-28, humanity_animation::face): "auto" is as they feel.
+  smile: "auto",
   // The order see-through things are drawn in (2026-12-23, renderer/see_through.rs): "listed" is the red twin.
   see_through: "auto",
   // The display the picture is made for (2026-12-23, renderer/hdr_display.rs): "1000:200" in nits, "auto" is Windows' word.
@@ -210,6 +212,8 @@ const STICKY_PIN_RESETS = Object.freeze({
   tram: "auto",
   // The closed rooms (engine/closed_rooms.rs): "0" draws the ring behind their walls too (the red twin).
   closed_rooms: "1",
+  // Plants cast with their plainer shape into a coarse shadow map (2026-12-26, renderer/plainer_shapes.rs): "0" is the twin.
+  plainer_shapes: "auto",
   // A frame's work is shared between the cores (2026-12-25, humanity_core::cores): "1" does all of it on the main thread (the twin).
   one_core: "0",
   // The solid things' depth before anything is lit (2026-12-25, renderer/scene_share.rs): "1" all of them, "2" the large ones,

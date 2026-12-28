@@ -138,7 +138,7 @@ pub struct ChatArea {
     /// away") raised while the person is not in a world, before they enter one this session or
     /// while the character picker is open: held here and shown when they enter (BUG-253,
     /// gui/world_entry.rs), never as toasts over the picker or the pages before it.
-    pub held_world_notices: Vec<String>,
+    pub held_world_notices: Vec<crate::gui::world_entry::Held>,
     /// Count of WebSocket messages received this session (network overlay).
     pub ws_msgs_in: u64,
     /// The relay's identify handshake (nonce challenge -> Dilithium proof -> bind) has COMPLETED

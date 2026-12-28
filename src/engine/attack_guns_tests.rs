@@ -34,6 +34,8 @@ fn the_drawn_gun_points_at_what_it_aims_at() {
 fn a_person_works_the_shipped_yard_gun() {
     use crate::engine::sim_verbs::Session;
     let mut s = Session::boot(&std::path::Path::new(env!("HUMANITY_REPO_ROOT")).join("data")).expect("the homestead entered with no GPU");
+    // Attacks are off unless somebody turns them on.
+    s.state.gui_state.prefs.settings.set_level("attacks", "few");
     let say = |s: &mut Session, verbs: &str| assert_eq!(s.handle(&format!("{{\"do\":\"verbs\",\"verbs\":{verbs}}}")).0["ok"], true);
     say(&mut s, r#"{"spawn_creature":"0"}"#);
     s.step_for(0.5);

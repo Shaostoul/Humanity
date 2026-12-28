@@ -531,10 +531,10 @@ pub const HAND_WATER_L: f32 = 2.0;
 /// the drying.
 pub const RAIN_WATER_PER_S: f32 = 1.0 / (5.0 * 3600.0);
 
-/// One line for the player from the garden itself (a bed flowering, the feeder run dry): the world
-/// speaking on its own, held until the person enters a world (crate::notices).
+/// One line for the player from the garden itself (a bed flowering, the feeder run dry): their home
+/// speaking on its own, held until the person enters a world and never said to a guest (crate::notices).
 fn push_notice(data: &DataStore, msg: String) {
-    crate::notices::world(data, msg);
+    crate::notices::home(data, msg);
 }
 
 /// One line answering a press on a page (Plant, Water, Harvest, a pest control, an amendment, hand

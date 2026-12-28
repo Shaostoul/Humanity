@@ -994,6 +994,9 @@ pub struct ShipPlots {
     pub ship_hash: String,
     pub plots: Vec<PlotArrival>,
     pub guest_spawn: Option<Vec3>,
+    /// The spots newcomers without a home aboard arrive on, each a free one (arrivals.rs). None for a ship built by
+    /// hand without its rows (`of_ship`): they arrive at `guest_spawn`.
+    pub arrivals: crate::arrivals::Arrivals,
     /// The ship's own respawners (a cabin block's, General Services'), from its machine rows
     /// (data/machines/ship.ron, `respawners::ship_wake`): where the relay stands a waking player
     /// whose join names one, and every waking guest (game-setting-and-intro.md 5.5 and 5.6, rung
@@ -1021,18 +1024,26 @@ impl ShipPlots {
     pub fn load(data_dir: &Path) -> Result<ShipPlots, String> {
         ShipStructure::ship_for_relay(data_dir).map(|ship| {
             let mut plots = Self::of_ship(&ship);
-            plots.read_wake(&ship, data_dir);
+            plots.read_rows(&ship, data_dir);
             plots
         })
     }
 
-    /// Read the ship's own respawners (`wake`) from its machine rows, data/machines/ship.ron
-    /// under `data_dir`, disk first, else the copy built into the exe (`MachineHome::load_ship`),
-    /// so a throwaway relay has the same respawners. A ship file whose rows do not load keeps
-    /// none (a waking player then arrives at their door, a guest in the Commons, as before).
-    pub fn read_wake(&mut self, ship: &ShipStructure, data_dir: &Path) {
-        if let Some(rows) = crate::machines::MachineHome::load_ship(data_dir) {
-            self.wake = crate::respawners::ship_wake(ship, &rows);
+    /// Read what the ship's machine rows say, data/machines/ship.ron under `data_dir`, disk first, else the
+    /// copy built into the exe (`MachineHome::load_ship`), so a throwaway relay has the same: the ship's own
+    /// respawners (`wake`), none when the rows do not load (a waking player then arrives at their door, a guest
+    /// in the Commons), and where newcomers find room to stand (`arrivals`).
+    pub fn read_rows(&mut self, ship: &ShipStructure, data_dir: &Path) {
+        let rows = crate::machines::MachineHome::load_ship(data_dir);
+        if let Some(rows) = &rows {
+            self.wake = crate::respawners::ship_wake(ship, rows);
+        }
+        match crate::arrivals::Rule::load(data_dir) {
+            Ok(rule) => {
+                let map = crate::floor_map::FloorMapFile::load(data_dir).map_err(|e| log::error!("newcomers arrive all over the square: {e}")).ok();
+                self.arrivals = crate::arrivals::Arrivals::of(ship, rows.as_ref(), data_dir, map.as_ref(), &rule);
+            }
+            Err(e) => log::error!("newcomers all arrive at one point, since the rule for it did not load: {e}"),
         }
     }
 
@@ -4621,9 +4632,10 @@ mod storey_fields_tests {
             // 2026-12-23; they were 37e68f8b0b75726f and 989f885efea7fbad). Then each lamp said its own
             // strength in `lumens`, no longer `intensity` (lighting.md 2.2, 2026-12-22; they were 53b1764f6d1d428f
             // and 69b36635f1747589). Then its four garden lamps stood on posts (BUG-791, 2026-12-25; they were
-            // 7eab6266b044637d and dae1ec2a6e661815).
-            "760b331c039eabaf",
-            "d53be522f0c00a8d",
+            // 7eab6266b044637d and dae1ec2a6e661815). Then the second of them moved out of the middle of the brick
+            // walk (2026-12-27; they were 760b331c039eabaf and d53be522f0c00a8d).
+            "dcc8a520ffd2946a",
+            "eb1c1f110b4bdbc4",
         ];
         let moved: Vec<String> = now
             .iter()

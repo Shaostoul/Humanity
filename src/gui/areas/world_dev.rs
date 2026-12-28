@@ -54,7 +54,7 @@ pub struct WorldDevArea {
     /// CameraController.fly_mode each frame; forced off when cheats are off or
     /// a shared world is joined.
     pub cheat_fly_mode: bool,
-    /// TRUE HOVER: no gravity, no ground clamp, altitude held (F9, v0.1109.2).
+    /// TRUE HOVER: no gravity, no ground clamp, altitude held (the Cheats page's Fly mode, v0.1109.2).
     ///
     /// Deliberately NOT `cheat_fly_mode`. That flag is also set by every dev
     /// TELEPORT - camera bookmarks, the showcase IPC, the probe rig's autopilot

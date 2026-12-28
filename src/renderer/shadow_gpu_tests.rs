@@ -41,6 +41,17 @@ fn scene(n: usize) -> Vec<(Vec3, f32, bool)> {
         .collect()
 }
 
+/// Nobody is a roof over their own feet: the sets left out of the view straight down are those of the bodies, wherever they stand in
+/// the list, and none of what stands still. (2026-12-26: a square hole went along with whoever walked over deep snow.)
+/// Seen red (run 52050443850) with one body of the two left in: "left: 8, right: 10"
+#[test]
+fn a_body_is_no_roof() {
+    let set = |kind, source| DrawSet { kind, source };
+    let sets = [set(SetKind::Plain, 0), set(SetKind::Plain, 1), set(SetKind::Sheet, 0), set(SetKind::Cutout(3), 2), set(SetKind::Sway(4), 0)];
+    assert_eq!(body_sets(&sets), 0b01010);
+    assert_eq!(body_sets(&[]), 0);
+}
+
 /// THE SHADER'S TEST EQUALS THE PROCESSOR'S RULE: `gpu_keeps` (the WGSL `keeps`, line for line) and
 /// `face_keeps` / `sun_keeps` (what the renderer uses for the per-draw loop and for which faces get
 /// a tile) agree on every (caster, view) pair of a 2,000-caster scene, every face of a cube light,
@@ -217,7 +228,7 @@ fn a_full_arena_grows_and_keeps_every_range() {
     assert_eq!(book.grow_for(1000, 1, 1 << 20, 1 << 20), Some((1180, 300)));
 }
 
-/// A FULL ARENA LETS GO OF WHAT NOBODY SEES BEFORE IT GROWS (BUG-831): ten meshes fill it and only one goes on casting. After
+/// A FULL ARENA LETS GO OF WHAT NOBODY SEES BEFORE IT GROWS (BUG-816): ten meshes fill it and only one goes on casting. After
 /// `IDLE_FRAMES` the nine others make room for a mesh of half its size; a frame sooner they stay.
 #[test]
 fn a_full_arena_lets_go_of_what_casts_nothing() {
@@ -278,7 +289,7 @@ fn an_emptied_meshs_copy_goes() {
     assert_eq!((book.slot(0).is_some(), book.slot(1)), (true, None));
 }
 
-/// A LARGE ARENA GROWS BY 256 MB AT THE MOST (BUG-831): the old buffer and the new one stand side by side while it does.
+/// A LARGE ARENA GROWS BY 256 MB AT THE MOST (BUG-816): the old buffer and the new one stand side by side while it does.
 #[test]
 fn a_large_arena_grows_in_small_steps() {
     let (mut book, most) = (ArenaBook::new(40 << 20, 200 << 20), u32::MAX);

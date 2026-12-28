@@ -40,12 +40,14 @@ use humanity_ship::ring_plots;
 use humanity_ship::ship_gen::{GenRules, ShipPlan};
 use humanity_ship::ship_structure::HomeDesign;
 use humanity_ship::street_lamps::{post_meshes, Post};
+use humanity_ship::wall_paintings::BareWall;
 
 use crate::engine::far_plots::{self, Worn};
 use crate::engine::home_meshes::{roof_frame_rgba, GLASS_ROOF_LOOK};
 use crate::engine::pasture::Seen;
 use crate::engine::plot_gardens::{self, Level};
 use crate::engine::state::EngineState;
+use crate::engine::wall_art;
 use crate::renderer::copies::{CopyDraw, CopyInstance};
 use crate::renderer::mesh::Mesh;
 use crate::renderer::RenderObject;
@@ -75,6 +77,8 @@ pub(crate) struct Made {
     /// its room (`plot_gardens::room_corner`).
     site: Option<Site>,
     gardens: Vec<Vec<(plot_gardens::Garden, Vec3)>>,
+    /// The bare walls of each picture's home, in the numbers it is stood by, for a painting.
+    walls: Vec<Vec<BareWall>>,
 }
 
 /// Make the homes `names` (the pictures) stand as, in the walls, roofs and paint their pictures wear, on
@@ -100,10 +104,12 @@ pub(crate) fn make(names: &[Picture], finishing: Option<&Finishing>, floors: &[P
     let ground = Ground { along_m: site.along_m, around_m: site.around_m };
     let mut parts = Vec::new();
     made.gardens = vec![Vec::new(); names.len()];
+    made.walls = vec![Vec::new(); names.len()];
     for (n, name) in names.iter().enumerate() {
         let Some((design_id, design)) = far_plots::house(finishing, name) else { continue };
         let key: *const HomeDesign = design;
         let worn = Worn::of(finishing, name);
+        made.walls[n] = design.body.bare_walls().into_iter().map(|w| BareWall { at: site.spot(w.at), ..w }).collect();
         // Each plan's beds and its trained rows' posts, where this house has its room.
         let mut timber = Vec::new();
         for (id, plan) in GardenPlan::for_plot(data_dir, &name.0, design_id, far_plots::garden(finishing, name)) {
@@ -158,6 +164,7 @@ pub(crate) struct PlotCopies {
     rings: Vec<(Cells, f64)>,
     pub site: Option<Site>,
     pub gardens: Vec<Vec<(plot_gardens::Garden, Vec3)>>,
+    walls: Vec<Vec<BareWall>>,
     /// This frame's gardens whose trees stand (`place`).
     pub groves: Vec<Grove>,
     /// The meshes' memory, bytes.
@@ -305,6 +312,7 @@ impl PlotCopies {
         self.rings = made.rings;
         self.site = made.site;
         self.gardens = made.gardens;
+        self.walls = made.walls;
     }
 }
 
@@ -323,7 +331,7 @@ pub(crate) fn place(state: &mut EngineState, solids: &mut Vec<RenderObject>, shi
     gpu!(state).renderer.copies.before = solids.len() - ship.len();
     let home = state.home_frame();
     let to_render = crate::engine::zone_view::plan_to_render(state).unwrap_or(Pose::NONE);
-    let eye = to_render.back().point(state.camera.position.as_dvec3());
+    let eye = to_render.back().point(state.camera.seen_from().as_dvec3());
     let proj = humanity_terrain::celestial_projection::celestial_projection_f64(state.camera.fov_degrees.max(1.0) as f64, state.camera.aspect.max(0.01) as f64);
     let view = humanity_terrain::planet_chunks::FrustumPlanes::from_view_proj(&(proj * state.camera.view_matrix().as_dmat4())).into_local(to_render.turn, to_render.off);
     let seen = Seen { eye, view: &view, to_render };
@@ -333,6 +341,7 @@ pub(crate) fn place(state: &mut EngineState, solids: &mut Vec<RenderObject>, shi
     // The homes this game draws whole, which stand on the first ring.
     let around = state.zone_view.far.copies.rings.first().map_or(0, |(cells, _)| cells.around());
     let whole = state.gui_state.build.ship_structure.as_ref().map(|s| ring_plots::standing_cells(s, 0, around)).unwrap_or_default();
+    let days = crate::engine::marks::days(state);
     let zv = &mut state.zone_view;
     let drawn = std::mem::take(&mut zv.far.copies.ship_drawn);
     let renderer = &mut gpu!(state).renderer;
@@ -344,10 +353,11 @@ pub(crate) fn place(state: &mut EngineState, solids: &mut Vec<RenderObject>, shi
     if !maps {
         let back = to_render.back();
         let in_view = |p: Vec3, radius: f32| view.sphere_visible(back.point(p.as_dvec3()), radius as f64);
-        crate::engine::stones::place(state.camera.position, &|z| home.standing_at(z), &in_view, renderer, &mut placed, &mut draws);
+        crate::engine::stones::place(state.camera.seen_from(), &|z| home.standing_at(z), &in_view, renderer, &mut placed, &mut draws);
         // And the beads in the home's clear pipes.
         crate::engine::clear_pipes::place(&state.clear_vessels.pipes, &mut placed, &mut draws);
-        crate::engine::lawns::place(state.camera.position, &|z| home.standing_at(z), &in_view, renderer, &mut placed, &mut draws);
+        state.marks.living.place(renderer, zv.lamps_lit, &mut placed, &mut draws);
+        crate::engine::lawns::place(state.camera.seen_from(), &|z| home.standing_at(z), &in_view, renderer, &mut placed, &mut draws);
     }
     let near = draws.len();
     drop(lawns);
@@ -365,6 +375,7 @@ pub(crate) fn place(state: &mut EngineState, solids: &mut Vec<RenderObject>, shi
     c.groups.resize_with(c.sets.len(), Vec::new);
     let mut report = CopiesReport::default();
     let pictures = !renderer.plant_impostors.off;
+    let mut painted = Vec::new();
     for (n, (floor_m, (cells, radius))) in rings.iter().zip(&c.rings).enumerate() {
         if (floor_m - radius).abs() > 0.5 {
             continue;
@@ -374,6 +385,9 @@ pub(crate) fn place(state: &mut EngineState, solids: &mut Vec<RenderObject>, shi
                 return;
             }
             let (at, turned) = seen.placed(s.foot, s.turn);
+            if let Some(walls) = c.walls.get(s.picture).filter(|_| s.from_eye_m < wall_art::FAR_M) {
+                painted.push(wall_art::Copied { cell: (n as u64, s.cell.0, s.cell.1), walls, at, turn: turned, from_eye_m: s.from_eye_m });
+            }
             if let Some(ends) = reach.trees(s.from_eye_m) {
                 let mut g = Grove { picture: s.picture, foot: at, turn: turned, plants: None, trees: None };
                 for (level, fade) in plot_gardens::copy_levels_at(s.outside_m as f32, pictures).into_iter().flatten() {
@@ -396,6 +410,14 @@ pub(crate) fn place(state: &mut EngineState, solids: &mut Vec<RenderObject>, shi
             }
         });
     }
+    // The paintings on the walls of the halls and homes near you, and on the copies', unless surface marks are off.
+    if state.marks.pin.as_deref().unwrap_or(&state.gui_state.prefs.settings.surface_marks) != "off" {
+        let in_view = |p: Vec3, radius: f32| view.sphere_visible(to_render.back().point(p.as_dvec3()), f64::from(radius));
+        let looks = wall_art::Seen { home: &home, eye: state.camera.seen_from(), in_view: &in_view, days, ship_rev: state.gui_state.build.ship_rev };
+        let town = state.gui_state.build.ship_structure.as_ref().map(|s| (s, around));
+        state.marks.paintings.place(renderer, town, &painted, &looks, &mut placed, &mut draws);
+    }
+    drop(painted);
     // The nearest gardens' plants, among the solids, before the ship.
     let mut plants = Vec::new();
     for g in &c.groves {
@@ -452,7 +474,7 @@ pub(crate) fn place(state: &mut EngineState, solids: &mut Vec<RenderObject>, shi
     // Nearest first: the whole homes, the barless ones past them, then the plain, and each drawing's own by
     // how far off they stand (the glass is the same blend either way round, to within what a tint
     // changes).
-    let far = |i: &CopyInstance| Vec3::new(i.pos_fade[0], i.pos_fade[1], i.pos_fade[2]).distance_squared(state.camera.position);
+    let far = |i: &CopyInstance| Vec3::new(i.pos_fade[0], i.pos_fade[1], i.pos_fade[2]).distance_squared(state.camera.seen_from());
     c.groups.iter_mut().for_each(|g| g.sort_unstable_by(|a, b| far(a).total_cmp(&far(b))));
     let sets = c.groups.len();
     let order = Detail::ALL.into_iter().flat_map(|d| (d as usize..sets).step_by(Detail::ALL.len()));

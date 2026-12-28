@@ -388,6 +388,7 @@ pub const RUNNERS: &[(&str, Runner)] = &[
     ("federation.connect", |s, c, i| boxed(federation::connect(s, c, i))),
     ("federation.channel", |s, c, i| boxed(federation::channel(s, c, i))),
     ("flood.status", |s, c, i| boxed(flood::show(s, c, i))),
+    ("flood.connections", |s, c, i| boxed(flood::connections(s, c, i))),
     ("flood.attack", |s, c, i| boxed(flood::attack(s, c, i))),
     ("flood.limits", |s, c, i| boxed(flood::limits(s, c, i))),
     ("flood.allowance", |s, c, i| boxed(flood::allowance(s, c, i))),

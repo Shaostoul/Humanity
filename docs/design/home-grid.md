@@ -1834,7 +1834,9 @@ Hence all the plants and art and animals."
   of its colour to 30 m (`flowers_to_m`).
 - **A tree's leaves are leaves too (2026-12-25).** Each crown in `data/plants_visual.ron` names the shape of its leaves (`shape`, a row of `leaf_shapes`): an
   apple's is a toothed oval, a fig's cut into lobes. Until then every tree and bush had the same six-cornered leaf. With your eye within 3.2 m of
-  its foot they have up to eight pieces and a middle rib that bows, no two alike; a lavender, a rose or a sage that stands alone is as fine within
+  its foot they have up to eight pieces and a middle rib that bows, no two alike. Cherries, maples and birches have theirs since 2026-12-27 (`planet_leaf`: a
+  shape, a width, and for a maple the seven lobes its leaf is cut into), and a cherry's blossom near you is flowers of five notched petals, where all of
+  it was flat triangles 9 cm long. A lavender, a rose or a sage that stands alone is as fine within
   2.4 m (`Finely` in `src/engine/plot_gardens.rs`).
 - **What you brush past gives way (2026-12-25).** The flowers of a lawn and the plants of a border lean away from your legs, swing back once
   you are past and stand still again within about a second (`src/engine/brushed.rs`; `brush` in `data/ship/lawns.ron`); a tall one gives less.
@@ -1856,11 +1858,14 @@ Hence all the plants and art and animals."
   middle one and how they climb. From them come its outline, along which the blade is built, and one small picture of how thick it is and how its
   face rises between the ribs, for the light through it (`crates/humanity-terrain/src/leaf_shape.rs`). Teeth are only in the picture. Nearer than
   `close_to_m` in `data/ship/lawns.ron`, 2.4 m from your eye to its foot and so two steps ahead of you, a blade has a piece for every 16 mm of its length and width together, 12 at most.
+  Farther off it has as many as it takes that no corner of it stands out by a thousandth of the way to your eyes, a dot of a 1,440 line screen (2026-12-27,
+  `smooth` in `crates/humanity-terrain/src/crop_mesh.rs`): a hosta's leaf six pieces from 2.4 m on, where it had four.
 - **Nothing grows through a raised bed (2026-12-25).** A garden's lawn or meadow is laid under its beds, and a meadow's blades and flowers are
   higher than a bed, so they stood in its soil. The beds near the eye, the neighbours' and those you place, are told to the lawns each frame
   (`lawns::Block`), and where one stands nothing of a lawn is drawn.
 - **Borders, planted as a gardener plants them (2026-12-25).** No soil lies bare: one of the kinds, `under`, covers it where a group leaves a place
-  open. A border seen from both sides is two halves, back to back. `planted` in a lawn's row names the kinds, how deep in the bed each stands
+  open. A border seen from both sides is two halves, back to back. A plant keeps off the wall behind it by all it reaches, so that no flower comes
+  out on the other side (2026-12-27). `planted` in a lawn's row names the kinds, how deep in the bed each stands
   (0 its front, 1 its back) and how many: groups of a kind, low in front and tall at the back. A garden plan's area says which side its
   `back` is. Home 1's garden (`lawn_and_beds.ron`) has them along its wall, its walk and the street, sixteen kinds from thyme to hollyhocks,
   a brick walk with an edging from the gate to the door, and an apple tree over ferns, hostas and violets.
@@ -2013,21 +2018,31 @@ and rows of `data/machines/catalog.ron`, so a home can have them too:
 - **Left**: the same in the other seven town centres, which stand as copies; the neighbourhoods' commons and parks; people of the
   crew sitting on them through their day (crew with lives); a stall you can really put things on.
 
-**Murals (planned 2026-12-25, not built).** The big bare pieces of wall get paintings. What draws them is what draws the chalk
-and the paint on the streets (`crates/humanity-art` (planned) and `data/art/drawings.ron` (planned), by Visual effects, not on main yet), so there
-is one kind of drawing, one file of them and one way to add your own.
+**Murals (planned 2026-12-25, built and seen in the game 2026-12-26).** The big bare pieces of wall have paintings. What
+draws them is what draws the chalk and the paint on the streets (`crates/humanity-art`), from a file of their own,
+`data/art/murals.ron`: one kind of drawing, one way to add your own.
 
-- **Which walls are free** follows from the buildings, as the flowers do: a stretch of outside wall 1.8 m wide or more with no
-  opening in it, no plant bed or bench against it and no sign or screen on it. The largest: the mall's wall along the back
-  street (24 m), its passage (23 m by 4.5 m) and its yard's side (15 m); 5 m beside the town hall's doors on its own street; six
-  pieces of 2 to 3 m looking on the town square; 4.5 m of each mess hall on Main Street. A home has one, its back wall, 3 m each side of
-  the window.
-- **What is on them**: nature, the ship's life, patterns that need no language; kind words only, nobody's likeness, nobody's
-  brand. A town deals them from its seed, never the same on two walls in sight of each other, and after four weeks another
-  takes a wall's place, as the paint on the roads does.
-- **A home's own wall is its person's**: a pick on the Home page beside the flowers, "no painting" among them.
-- **The budget, before it is built**: one quad a painting, a dot a centimetre, 0.6 MB for one of 5 by 3 m and its smaller
-  copies, 12 MB for the twenty of a town centre; under 0.05 ms.
+- **Which walls are free** follows from the buildings, as the flowers do (`HomeStructure::bare_walls`,
+  `crates/humanity-ship/src/wall_paintings.rs`): a stretch of outside wall 1.8 m wide or more with no opening in it, no wall across it,
+  a roof behind it and open ground before it. A home's is its back wall, on its plot's edge, which the garden behind looks at. They
+  begin 0.8 m up, so a bench or a tub may stand before one.
+- **What is on them**: eight to begin with. Koi among lotus flowers, a sunrise over the hills, whales among the stars, a tree full of
+  birds, what grows under the ground, cranes over the mountains, a hummingbird at its flower, a wheel of leaves and suns. Nature, the
+  ship's life and patterns that need no language; nobody's likeness, nobody's brand.
+- **Who hangs where** is dealt (`hang`): a town's halls choose together, and the same painting hangs as far from its like as there are
+  others to hang between; a wall of 24 m takes a row. None hangs behind a flower border (`no_painting_hangs_behind_a_flower_border`). Not quite every second home has one. After four weeks others take their places,
+  the halls' all on one day and each home's on its own. Everybody sees the same ones, and nothing is sent.
+- **On the wall** each is a sheet cut along its own painted edge, 2 cm before the wall, with a surface: the plaster under the paint and
+  where one paint lies over another (`src/engine/wall_art.rs`, material type 30). No shader was added.
+- **A home's own wall is its person's**: a pick on the Home page beside the flowers, "no painting" among them. What there is to choose from
+  is `wall_art::ids`, the file's own names; `WallArt::pick(plot, id or none)` is the one place that is told (built 2026-12-26), and the
+  painting hangs in the middle of the wall where it is the largest (`hang_picked`, which says none where no wall takes it). The page's own
+  row is not built yet: your own home has none until then.
+- **The budget, before it was built**: a dot every 6 mm, 25 MB of video memory for the eight with their surfaces and smaller copies,
+  shared by every wall they hang on; at most 60 in view in 8 draws of 240 triangles each, 0.05 ms of processor time and 0.1 ms of
+  graphics time. In the game a frame before the town hall's tree painting took 51.3 ms where Main Street took 51.2 (2026-12-26): too little to
+  see in the whole. **Alone** (2026-12-27, the same place with the paintings and without): 31.2 to 31.6 ms of the scene with them and 31.4
+  without, so 0.1 to 0.2 ms at most of the graphics card, less than one run differs from the next; and nothing to be seen on the processor.
 
 ## 14. What this changes elsewhere
 

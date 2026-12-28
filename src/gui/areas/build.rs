@@ -230,6 +230,8 @@ pub struct BuildArea {
     /// The storey the editor works on in that zone, the floor-slab tools and the selected slab
     /// (ship homes increment 7, pages/construction/storeys.rs).
     pub construction_storeys: pages::construction::StoreyEditor,
+    /// The Pool and Spout tools (pages/construction/water.rs).
+    pub water: pages::construction::water::WaterEditor,
     /// Two-click delete confirm for the zone selector's "Delete zone" (v0.754): armed by the first
     /// click, executed by "Confirm delete", cleared on cancel / zone switch.
     pub construction_zone_delete_arm: bool,
@@ -401,6 +403,7 @@ impl Default for BuildArea {
             ship_index: None,
             construction_zone: 0,
             construction_storeys: Default::default(),
+            water: Default::default(),
             construction_zone_delete_arm: false,
             construction_corridor_from_zone: 0,
             construction_corridor_to_zone: 0,

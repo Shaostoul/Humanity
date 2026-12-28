@@ -31,7 +31,7 @@ pub fn doors_changed(state: &RelayState, world: &mut GameWorld, owner: Option<&s
     match state.db.open_homes(&ship) {
         Ok(mut open) => {
             open.retain(|p| world.ship_plots.plot(p).is_some());
-            world.home_doors.open_to_everybody(open, relay_now_s());
+            world.home_doors.change().open_to_everybody(open, relay_now_s());
         }
         // As it was: read again at the next change and at the next join.
         Err(e) => tracing::warn!("Game: could not read which homes are open: {e}"),
@@ -39,7 +39,8 @@ pub fn doors_changed(state: &RelayState, world: &mut GameWorld, owner: Option<&s
     let Some(owner) = owner else { return };
     match state.db.held_by(&ship, owner) {
         Ok(plot) => {
-            for (guest, left) in world.home_doors.owner_lives_at(owner, plot.as_deref()) {
+            let left_out = world.home_doors.change().owner_lives_at(owner, plot.as_deref());
+            for (guest, left) in left_out {
                 send_to(state, HashSet::from([guest]), &serde_json::json!({ "type": SHOW_OUT, "plot": left, "out": false }));
             }
         }
@@ -50,12 +51,13 @@ pub fn doors_changed(state: &RelayState, world: &mut GameWorld, owner: Option<&s
         Err(e) => return tracing::warn!("Game: could not read who may come into a home: {e}"),
     };
     let now_s = relay_now_s();
-    for (player, serial) in world.home_doors.friend_moved(owner, plot.as_deref(), now_s, |giver, serial| !state.db.friend_cert_withdrawn(giver, serial)) {
+    let moved = world.home_doors.change().friend_moved(owner, plot.as_deref(), now_s, |giver, serial| !state.db.friend_cert_withdrawn(giver, serial));
+    for (player, serial) in moved {
         let Some(e) = world.entities.get(&player) else { continue };
         let Some(key) = e.owner.clone() else { continue };
         // Nor is a friend whom they showed out told where they went.
-        let to = plot.iter().filter(|p| !world.shown_out(e, p, now_s)).map(|p| (serial.clone(), p.clone()));
-        send_to(state, HashSet::from([key]), &friends_answer(&[serial.clone()], to));
+        let to: Vec<_> = plot.iter().filter(|p| !world.home_doors.now().shown_out_of(&key, now_s).contains(&p.as_str())).map(|p| (serial.clone(), p.clone())).collect();
+        send_to(state, HashSet::from([key]), &friends_answer(&[serial.clone()], to.into_iter()));
     }
 }
 
@@ -85,14 +87,14 @@ pub async fn friends_homes(state: &Arc<RelayState>, my_key: &str, raw: &serde_js
         }
         asked.push(said.serial);
     }
-    let mut world = state.game_world.write().await;
+    let world = state.game_world.read().await;
     let Some(player) = world.find_player_entity(my_key) else { return };
     let (mut homes, now_s) = (Vec::new(), relay_now_s());
     for (key, serial) in good {
         // Under the lock, as they are now: a home that shut meanwhile lets nobody in.
         let Some(plot) = open(&key).filter(|p| world.ship_plots.plot(p).is_some()) else { continue };
-        world.home_doors.lets_friend_in(player, &plot, &key, &serial, now_s);
-        if !world.shown_out(&world.entities[&player], &plot, now_s) {
+        world.home_doors.change().lets_friend_in(player, &plot, &key, &serial, now_s);
+        if !world.home_doors.now().shown_out_of(my_key, now_s).contains(&plot.as_str()) {
             homes.push((serial, plot));
         }
     }

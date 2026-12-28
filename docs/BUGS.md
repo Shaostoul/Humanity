@@ -12463,7 +12463,7 @@ on red, green and blue (`renderer/eye_white.rs`), and what is far brighter than 
 - **Fix**: only a place the quest lists counts (`quest_step_at` in `src/relay/handlers/ship_world.rs`).
 - **Held by**: `the_explore_quest_lists_no_passage`, which steps into a street too.
 
-## BUG-796: past the last open home of a street there was no air (FIXED 2026-12-25, found 2026-12-25)
+## BUG-797: past the last open home of a street there was no air (FIXED 2026-12-25, found 2026-12-25)
 
 **Symptom:** a street is walked on past its last open home since 2026-12-23, along the ring's own paving, and a person who did was
 outside the hull as far as the game knew: no air to breathe, and the cold of space, under the ring's roof.
@@ -12487,7 +12487,7 @@ day the ring's light drowned it.
 **Fix:** a far home's materials say that their corners carry light (`LIT_CORNERS` in `src/engine/plot_copies.rs`) and the shader asks for that mark.
 Test: `only_a_far_homes_corners_are_read_as_light`.
 
-## BUG-800: a black triangle in one corner of every greenhouse's gable (FIXED 2026-12-25, found 2026-12-25)
+## BUG-801: a black triangle in one corner of every greenhouse's gable (FIXED 2026-12-25, found 2026-12-25)
 
 **Symptom:** the glass over a greenhouse's end wall has one small pane, down by the eaves, that is drawn flat black. Seen from the street in front of
 home number 1 and in every picture with a greenhouse's end in it.
@@ -12498,7 +12498,7 @@ first three corners, and in one of the two tips those hold the doubled corner: n
 **Fix:** the direction comes from the pane's two diagonals, as the house's own gables have it (`across`, crates/humanity-ship/src/greenhouse.rs).
 Test: `every_pane_of_a_greenhouse_looks_somewhere`. Not seen in the game yet.
 
-## BUG-801: a ragged dark edge inside every window and door (FIXED 2026-12-25, found 2026-12-25)
+## BUG-802: a ragged dark edge inside every window and door (FIXED 2026-12-25, found 2026-12-25)
 
 **Symptom:** with Surface relief on Full, the wall's thickness round a window is bright outside and dark inside, and where the two meet the
 line is torn, like ripped paper. With the relief off the same line is straight.
@@ -12511,7 +12511,7 @@ the room or out of doors.
 85-room-gi.wgsl). Checked in the running game with the shader exchanged live: the same window, torn before and straight after. Test:
 `the_room_gi_sample_is_guarded_by_its_switch_in_the_tail`.
 
-## BUG-799: if the thread that builds the 3D world failed, Play waited for good (FIXED 2026-12-25, found 2026-12-25)
+## BUG-800: if the thread that builds the 3D world failed, Play waited for good (FIXED 2026-12-25, found 2026-12-25)
 
 **Symptom:** none seen. Found by reading, after a rig's start had not opened the world in three minutes. That start had not failed: its journal shows
 pages drawn all along, at 20 to 180 ms a frame where other starts have 13, so the PC was too busy to finish the shaders in time.
@@ -12523,7 +12523,7 @@ next needed", but Play had long asked and nothing began it again: the page staye
 src/engine/world_prep.rs). The rig waits ten minutes instead of three while the game runs, and keeps the logs of a start that failed
 (scripts/probe-sweep.js). Test: `a_world_nobody_builds_is_built_for_whoever_waits`.
 
-## BUG-798: at midnight every far home's glass was evenly white (FIXED 2026-12-25, found 2026-12-25)
+## BUG-799: at midnight every far home's glass was evenly white (FIXED 2026-12-25, found 2026-12-25)
 
 **Symptom:** at night the homes across the ring showed whole greenhouses in one pale cream, brighter than the lit streets, while the near
 ones are dark frames with a lit window or two. Seen from a home's garden, from Main Street and from over the roof.
@@ -12536,7 +12536,7 @@ room 1, the lit one nearest the player. A pane's x stays 0 so that the fragment 
 through clear glass. Test: `copies_shade_is_no_rooms_number`. Seen right in the game on 25 December, from a home's
 garden, from Main Street and from over the roof.
 
-## BUG-803: from above, the roof's dark arches stopped at a line and went pale (FIXED 2026-12-25, found 2026-12-25)
+## BUG-804: from above, the roof's dark arches stopped at a line and went pale (FIXED 2026-12-25, found 2026-12-25)
 
 **Symptom:** a picture from over the ring's roof shows black arches to about 600 m, a pale band beside each of them, and past that only
 the pale bands, so the roof has a visible line round the ring. Thin rows of black dots cross the glass further off.
@@ -12551,38 +12551,16 @@ edge that way was 0 / 0.
 of it, as much of each as you see. The far homes' roofs leaned backward for the same reason. Tests:
 `roof_lines_the_way_across_is_the_way_it_grows`, `roof_lines_far_arches_show_you_their_sides`. Seen right in the game on 25 December: the arches run on dark all the way round.
 
-## BUG-797: past the last open homes a wall nobody could see stood across every street (FIXED 2026-12-25, found 2026-12-25)
+## BUG-798: past the last open homes a wall nobody could see stood across every street (FIXED 2026-12-25, found 2026-12-25)
 
 **Symptom:** walking a street round the ring past its last open home, a person was stopped at the far side of the next cross path, by
 nothing they could see. Only where the open homes end at a cross path, as they do with 48 columns of them open and not with the first two.
 
-**Cause:** a way's edges stop the walk except where another way opens them, and at both ends (BUG-796's paving). The streets come to the
+**Cause:** a way's edges stop the walk except where another way opens them, and at both ends (BUG-797's paving). The streets come to the
 last cross path from the homes' side alone, so its other long side stayed shut, 2.6 km of it.
 
 **Fix:** the long side of a cross path that no open street comes to is open to the walk as well (`way_onward_cuts`). Tests:
 `a_street_goes_on_past_the_last_cross_path` and `a_walk_right_round_the_ring_comes_home`, which found it.
-
-## BUG-814: the crops in the garden beds were grey lumps, and roots stuck out of the beds' sides (FIXED 2026-12-25, found 2026-12-25)
-
-- **Found**: in pictures of the kitchen garden, close to its beds.
-- **Cause**: the beds drew a pack of low-polygon stage models at the size they were made. The lettuce is a head 1.04 m across, on
-  a bed where fourteen stand to the square metre, so the bed was one grey lump; the carrot's and the beet's models have their
-  roots under them, 0.61 and 0.32 m deep, deeper than the bed they stand in.
-- **Fix**: the 23 crops of the beds are built from their parts at a garden plant's own size (`crops` in data/plants_visual.ron,
-  crates/humanity-terrain/src/crop_mesh.rs). Nothing goes further than 5 cm into the soil.
-- **Left**: about a hundred crops that no garden is planned with still have a general form, and wheat, rice, oats and millet
-  their stage models.
-- **Test**: `a_crop_is_as_large_as_the_plant_and_stays_in_its_bed` (crates/humanity-terrain/src/crop_mesh_tests.rs).
-
-## BUG-817: the open home across the street stayed shut to whoever came from the open home opposite (FIXED 2026-12-25, found 2026-12-25)
-
-- **Found**: by reading, while friends' homes were given their real rooms. Nobody has met it: two homes that face each other were never both open.
-- **What a person would have met**: out of the gate of one open home and across the street to the gate of another that is open too, and that gate
-  does not open.
-- **Cause**: one open home at a time is built in full, the nearest, and the one that is stays so until another is nearer by 8 m
-  (`KEEP_M`, src/engine/household_world.rs). A street between two gates is 6 m wide, so there the other never was.
-- **Fix**: 1.5 m. The gate opens about 2 m before you are at it, and walking along the middle of the street still opens one and keeps it.
-- **Held by**: `the_open_home_across_the_street_opens_as_i_come_to_its_gate` (src/engine/shared_build_tests.rs).
 
 ## BUG-805: homes near you lost the walls between their windows, and their roofs (FIXED 2026-12-25, found 2026-12-25)
 
@@ -12597,6 +12575,146 @@ as a direction, so a face went with a plate of the ring's floor that could be an
 
 **Fix:** `soft_edges::direction` gives the way a corner looks whether it has been told of its edges or not, and `by_plate` asks that. Test:
 `frame_floor_a_house_told_of_its_edges_stays_where_it_is`.
+
+## BUG-806: the game ended at start without a word, its first thread out of stack (FIXED 2026-12-25, found 2026-12-25)
+
+A release build of the new ship joined with this branch ended about a second after it began, before its window showed anything: exit code
+0xC00000FD, a stack overflow, which writes nothing to the crash log. `EngineState::boot` builds the app's whole state on the first thread
+and returns it by value, and each new field makes several copies of it on the stack longer: its own frame was 585 KB in the build of
+2026-12-24 16:49, 694 KB in the ship's of 2026-12-25 15:18, which still started, and 704 KB in this one, with what calls it on top. Windows
+gives a program's first thread 1 MB unless its header asks for more; Linux and macOS give 8. No test saw it, since tests run on threads of
+their own, and GitHub starts the program on Linux only.
+
+Fixed: build.rs asks for 8 MB, as the other two have, and `the_first_thread_has_room_for_the_app` keeps it at sixteen times the state's
+size. The same program, with only that number changed in its header, started and reached the world.
+
+## BUG-807: the disc's dishes were drawn up to a thousand times over (FIXED 2026-12-26, found 2026-12-26)
+
+**Symptom:** looking along Main Street towards the disc, the ship's plates took 370 MB of graphics memory and every other way about 60; in
+the town square 1.1 GB was kept. The card had little left, and Windows once moved a shadow buffer out of it (2 pictures a second).
+
+**Cause:** flat faces (a dish, a tank, an opening's side walls) are drawn whole as one patch. A patch that fills more than 40 degrees of the view
+splits into four, and each of the four was the whole again. The three dishes stand far apart on the rim, so together they fill the view from
+inside the rings: 973 patches of the 2,000 a frame may draw, each all three dishes.
+
+**Fix:** such a surface never splits (`splits_by_angle` in `crates/humanity-ship/src/ship_gen/shell.rs`). Test:
+`ship_shell_faces_drawn_whole_are_drawn_once`.
+
+## BUG-808: past some 300 people in one place everybody was drawn seconds late, on a server with idle processors (FIXED 2026-12-26, found 2026-12-23)
+
+- **Found**: the load test with everybody walking in the square: 400 people were drawn where they had been 1.8 seconds before, 1,200 people
+  6.3 seconds, with 1.2 of 4 processor cores busy (docs/design/flood-defense.md sections 14 and 21).
+- **Cause**: one lock round the whole world (`GameWorld`). Every step took it alone and looked at every other person under it, every
+  beat wrote everybody's message under it, and the crew, building, trading and joining stood in the same line.
+- **Fix**: each person has a cell of their own, the ring is cut into stretches with a beat each, and every core the server uses works
+  out what people are sent, without a lock (`src/relay/crowd/`). A person's whole key is sent only to whoever needs it.
+- **Held by**: `relay::crowd::tests`, above all `nobodys_step_waits_for_the_world` and `a_step_looks_at_nobody_else`.
+
+## BUG-809: with many people arriving at once some never got into the shared world (FIXED 2026-12-26, found 2026-12-26)
+
+- **Found**: in the load test: of 1,600 people coming, 20 a second, 162 were never answered when they asked to go in.
+- **Cause**: everything the server said to anybody went through one queue of 256 messages that every connection read whole. The
+  answers each newcomer gets while signing in went past everybody else, some 300 a second, and whoever was a second behind
+  missed what had fallen out, their own welcome among it.
+- **Fix**: every connection has a mailbox of its own (`src/relay/post.rs`), and what is for one person goes into theirs alone.
+- **Held by**: `relay::post::tests::what_others_are_told_never_pushes_out_a_welcome`; that no private kind of message is ever
+  told to everybody, `every_message_that_names_somebody_is_for_them`.
+
+## BUG-810: one line of chat held up everybody's movement on a processor core (FIXED 2026-12-26, found 2026-12-26)
+
+- **Found**: while the shared world looked for its own limit in the load test: on one core and on three some looks at the database took
+  up to 157 ms, and everything else on that thread waited with them.
+- **Cause**: a change counts only when it is safely on the disk, and the relay's thread waited for that itself; there is one for each
+  core. Roles, settings and homes were looked up on the same connection, some 250 times a second, in line behind such a change, the homes
+  with the whole shared world held meanwhile.
+- **Fix**: whoever waits for the database hands the rest of their thread's work to another one (`src/relay/storage/conn_lock.rs`,
+  `aside`), and what is looked up all the time is read beside whoever writes (`Storage::look_up`). Nothing is written down less safely.
+- **Held by**: `relay::storage::conn_lock::tests`, `whoever_waits_for_the_database_holds_nobody_up` and
+  `what_is_looked_up_all_the_time_waits_for_no_writer`.
+
+## BUG-811: somebody in a crowd took three times the server's memory they need (FIXED 2026-12-26, found 2026-12-26)
+
+- **Found**: while the server learned to work out how many people it has room for: 2,000 people walking in one square took 2,256 MB of
+  its memory, most of it only after everybody was in.
+- **Cause**: a connection sends out of a buffer that grows to the longest message it ever had and keeps that size. The longest was the
+  welcome to the shared world, which listed everybody in view: 740 KB each with 2,000 people, made while the world stood still.
+- **Fix**: a welcome lists the 64 nearest, and the next beat, a thirtieth of a second later, brings the others in messages that are made
+  once for all who see them (`src/relay/handlers/game_interest.rs`, `movers_to_welcome`). What is sent at once is written in pieces of
+  16 KB. The same crowd takes 942 MB, and joining takes a fifth of the time it did (5 ms, was 21).
+- **Held by**: `a_welcome_lists_the_nearest_and_the_next_beat_the_others`; the memory by the load test (docs/design/flood-defense.md,
+  section 24).
+
+## BUG-812: a build that ran out of memory was no longer started again by itself (FIXED 2026-12-26, found 2026-12-26)
+
+- **Found**: by the build slot's own test on GitHub's Windows, run by hand: the checks of a push run it on Linux, where it is skipped.
+- **Cause**: with Rust 1.100 a compile that is short of memory while it reads a crate ends with "only metadata stub found", and the slot
+  knew only the older words. It took that for an error in the code and passed it on.
+- **Fix**: the slot knows those words too (`scripts/build-slot/hos-build-slot.rs`, `oom_line_signature`).
+- **Held by**: `a compile capped into running out of memory is retried to success` (scripts/tests/build-slot.test.js; Windows).
+
+## BUG-813: back from Earth, the ship ran at 2 pictures a second (FIXED 2026-12-26, found 2026-12-26)
+
+- **Found** by session "Light and surfaces" while measuring a later version: 20 pictures a second aboard, 2 after a visit to Earth, and it stayed so
+  until the game was started again. Not measured in this version, which has the same cause.
+- **Cause**: the ground of a planet lies in two buffers of the graphics card, made 1.47 GB large with its first patch and kept to the game's end.
+  Aboard, the shadows' own buffer grows to 1 GB beside them. When the card is full, Windows moves one of them into the computer's memory: the
+  lamps' shadows then took 226 ms in place of 7.
+- **Fix**: the two buffers begin at 384 MB and grow by half as patches come; once less than a third of one is in use, the patches are packed together
+  into smaller ones (`src/renderer/patch_pack.rs`).
+- **Held by**: `a_planet_left_behind_gives_its_memory_back`, `every_patch_is_whole_after_packing` (on a graphics card).
+
+## BUG-814: the crops in the garden beds were grey lumps, and roots stuck out of the beds' sides (FIXED 2026-12-25, found 2026-12-25)
+
+- **Found**: in pictures of the kitchen garden, close to its beds.
+- **Cause**: the beds drew a pack of low-polygon stage models at the size they were made. The lettuce is a head 1.04 m across, on
+  a bed where fourteen stand to the square metre, so the bed was one grey lump; the carrot's and the beet's models have their
+  roots under them, 0.61 and 0.32 m deep, deeper than the bed they stand in.
+- **Fix**: the 23 crops of the beds are built from their parts at a garden plant's own size (`crops` in data/plants_visual.ron,
+  crates/humanity-terrain/src/crop_mesh.rs). Nothing goes further than 5 cm into the soil.
+- **Left**: about a hundred crops that no garden is planned with still have a general form, and wheat, rice, oats and millet
+  their stage models.
+- **Test**: `a_crop_is_as_large_as_the_plant_and_stays_in_its_bed` (crates/humanity-terrain/src/crop_mesh_tests.rs).
+
+## BUG-815: a tree's trunk stood black in bright light, its bark like a snake's skin (FIXED 2026-12-25, found 2026-12-25)
+
+**Seen:** the trunk of a cherry on Main Street at noon, a metre away: nearly black, in cells as large as a hand, with the paving beside it
+bright. From across the street every cherry's trunk was a black line.
+
+**Cause, two things.** The colour: `data/vegetation/trees.ron` gave a cherry's bark 0.047 of green light, and every kind but the birch 0.05 to 0.1.
+Ten kinds measured in the wild (Juola, Hovi and Rautiainen 2022) send back 0.111 to 0.23. And the pattern: the shader's cells were
+26 cm wide and 62 cm tall, made for a forest's giants, so a trunk 15 cm thick stood inside one.
+
+**Fix:** the measured colours, each the mean of its bark, in the forest's bark pictures too; and furrows a centimetre and a half
+apart for wood without a picture (`81-leaves.wgsl` `bark_at`). Tests: `a_trunk_is_as_light_as_trunks_are`,
+`bark_is_as_light_close_by_as_from_afar`. Not seen in the game yet.
+
+## BUG-816: after a long walk the shadows alone took a quarter of a second a picture (FIXED 2026-12-25, found 2026-12-25)
+
+**Seen** by Homesteads: after some forty minutes in one game, at the moment a plant's file was saved, the four passes that draw shadows
+went from 12 to 280 ms and stayed there.
+
+**Why.** The shadows keep a copy of every mesh that casts one in one large buffer on the graphics card
+(`src/renderer/shadow_gpu.rs`). A copy only left it when its own mesh cast again as another: what a person had walked away from
+stayed for good. It held 4,438 meshes while a picture drew 1,100 to 1,500. When it was full it grew by half, and while it did, the old
+buffer and the new one stood side by side: 1.3 and 1.9 GB on a card with little room left. The game's main memory grew by just as
+much at that moment, so the new one most likely lay there, and the card read every corner over the bus. (Read from the logs, not
+measured by itself.)
+
+**Now** a mesh that was emptied or replaced leaves at once; when the buffer is full, whatever has cast nothing for 300 frames goes first;
+and if it must still grow, it does so by 256 MB at the most. What comes back is copied in again, once.
+
+**Tests:** `a_full_arena_lets_go_of_what_casts_nothing`, `an_emptied_meshs_copy_goes`, `a_large_arena_grows_in_small_steps`
+(`src/renderer/shadow_gpu_tests.rs`). Not seen in the game yet.
+
+## BUG-817: the open home across the street stayed shut to whoever came from the open home opposite (FIXED 2026-12-25, found 2026-12-25)
+
+- **Found**: by reading, while friends' homes were given their real rooms. Nobody has met it: two homes that face each other were never both open.
+- **What a person would have met**: out of the gate of one open home and across the street to the gate of another that is open too, and that gate
+  does not open.
+- **Cause**: one open home at a time is built in full, the nearest, and the one that is stays so until another is nearer by 8 m
+  (`KEEP_M`, src/engine/household_world.rs). A street between two gates is 6 m wide, so there the other never was.
+- **Fix**: 1.5 m. The gate opens about 2 m before you are at it, and walking along the middle of the street still opens one and keeps it.
+- **Held by**: `the_open_home_across_the_street_opens_as_i_come_to_its_gate` (src/engine/shared_build_tests.rs).
 
 ## BUG-818: at night people on the ship's streets looked like painted plaster, black under the chin (FIXED 2026-12-25, found 2026-12-25)
 
@@ -12670,6 +12788,286 @@ spot. Black space counted as such a thing, so where the first of the twelve fell
 `the_sea_has_no_circle_inside_earths_edge`. Neither run nor seen in the game yet. What lies in the shade itself is lifted as before, so
 Earth's evening side is still a little brighter than a camera would show it.
 
+## BUG-824: From far away Earth's clouds were white cotton balls, all one size (FIXED 2026-12-28, found 2026-12-26)
+
+**Found 2026-12-26** (session "Light and surfaces"), in the picture of Earth from 6,000 km.
+**Cause:** the clouds' noise has cells 45 km wide with a sharp edge. Near by they are broken up by finer noise; from thousands of
+kilometres that is gone and the bare cells are left. The weather over them showed its noise's squares as well.
+**Mended:** a flow of four curls draws the weather out into bands and swirls (`cloud_flow`), and from 700 km on nothing is marched:
+the cover is drawn as a thin sheet with thin edges (`42-cloud-far.wgsl`), from 250 to 700 km both, each by its share. Drawn with the
+shader's own functions on the processor, from 400 to 12,000 km, and seen in the game from 400 km and from the ship on 2026-12-28. Tests:
+`from_far_away_clouds_are_a_cover_and_not_a_march`, `the_flow_follows_the_noise_it_is_made_of`.
+
+## BUG-825: Clouds' shadows wander away from their clouds, and the sky tears the longer the game runs
+
+**Found 2026-12-26** (session "Light and surfaces"), in the picture of Earth from 6,000 km: dark patches with no cloud over them.
+**Cause:** the clouds' places drifted by their family's own wind, 3 to 28 m/s, while the families' places and the shadows on far
+ground drifted by 127 m/s. After an hour a shadow lay 400 km from its cloud. Where two families met, their winds pulled the pattern
+apart a little further every minute, and the grain inside a cloud was pulled apart by height as well.
+**Mended:** all of it drifts by one angle, 8 m/s at the equator (`cloud_place_ang`, `40-clouds.wgsl` and `clouds.rs`); the families'
+winds are gone. Test: `clouds_and_their_shadows_drift_as_one`. Not seen in the game yet.
+
+## BUG-826: the new clouds were flat white, with no shaded side (FIXED 2026-12-26, found 2026-12-26)
+
+**Symptom:** at Ultra the clouds had real shapes, but every one was paper white; at a quarter of the exposure they still were.
+
+**Cause:** the light law was tuned on clouds without an edge, where little cloud lies in front of the eye. A made cloud has a skin, and
+there it sent back up to six times what a white wall in the Sun does. The shares of sky light and of the Sun's way through the cloud read
+the body so smoothly that its billows never shaded each other.
+
+**Fix:** a light law of its own for made clouds (`cloud_made_light`): what is scattered once keeps its way, what is scattered many times
+comes from the skin the Sun meets, and thins out as in any medium that swallows no light. Near by the Sun's way reads the body as sharp
+as its own steps, and the sky's light comes in from the nearest skin. Seen in the game: white tops, blue-gray hollows. **Cost, still
+open:** 142 ms for the cloud pass at half resolution in the middle of large clouds (High takes 7 to 11 in its own views). What the
+law itself adds is not known: the picture with the old law stood in another place.
+
+## BUG-827: after a jump from far off the ship back to a garden, two pictures a second (FIXED 2026-12-26, found 2026-12-26)
+
+**Seen** in the pictures of the night of 26 December: the camera had stood 60 km off the ship and came back to home 1's gate. The five
+passes that draw shadows then took about 430 ms a picture instead of 12, there and in the town square alike, and it stayed so until the
+game was started again. Taking away people, lawns, hedges and stones changed nothing.
+
+**Why.** The same buffer as in BUG-816, and its guess is measured now: with 11.3 GB of the card's 12 reserved, the shadows' copies of
+all meshes grew from 729 to 985 and then to 1,076 MB; the system put them in the computer's own memory (1,855 MB of the game's graphics
+memory lay there), and the card read every corner over the bus while it drew 63 W. What stood round the camera a moment before had
+cast a shadow in the picture before, so nothing had been idle for 300 frames and nothing went.
+
+**Now** a buffer that would grow past 768 MB first lets go of everything the picture being drawn has not asked for yet; what still comes
+is copied in again. A place that truly needs more would do that every picture, so it does it once in 300.
+
+**Still so:** the game reserves 10.7 GB in the town square, 1.3 GB more than the daylight build of 25 December did (9.4 GB); 0.9 GB of
+that is `vram.zone_view`. Whatever is made while the card is that full can end up in the computer's memory.
+
+**Test:** `a_large_arena_lets_go_of_the_place_you_left` (`src/renderer/shadow_gpu_tests.rs`). The fix has not been seen in the game yet.
+
+## BUG-828: the Sun's reflection on the sea was a hard white disc from the ship (FIXED 2026-12-26, found 2026-12-26)
+
+**Symptom:** from the ship's height a white disc a fifth of the Earth wide stood on the sea.
+
+**Cause:** the reflection is worked out from the waves' slopes (Cox and Munk) and was then multiplied by 5.5, a gain from when the Sun's strength was
+chosen by eye. In real light units that is brighter than any cloud.
+
+**Fix:** no gain, and where a pixel is kilometers of sea its waves are those of the oceans' mean wind, 7 m/s. Seen in the game 2026-12-26 from 6 to 700 km: a streaked glitter on deep blue.
+
+## BUG-829: dark specks on the Milky Way and in the Sun's glow, and stars as red as signal lamps (FIXED 2026-12-26, found 2026-12-26)
+
+**Symptom:** in the first film of the ship's arrival the bright sky round the Sun was strewn with dark dots, and single stars stood out deep red and blue.
+
+**Cause:** each star's point was laid over the sky with its brightness for its cover, so a faint star replaced a brighter sky by its own faint light.
+And a star's colour for its B-V index was a ramp chosen by eye, whose coolest had a third of the green a body that hot glows with.
+
+**Fix:** a star adds its light, and its colour is Planck's law seen by the CIE 1931 observer (`stars::STAR_RGB`). Test: `a_star_has_a_glowing_bodys_colour`.
+Not seen in the game yet.
+
+## BUG-830: the Commons' walks and market were bare steel, which the noon light turned white (FIXED 2026-12-25, found 2026-12-24)
+
+**Symptom:** at noon the ground between the Commons' lawns, before the mess hall and round the market, was one even white with
+nothing on it, and in the evening the brightest thing in sight.
+
+**Cause:** as the town square's (BUG-781): the greens' plan said that what is no lawn "stays paved" and laid nothing there, so what
+was seen was the deck's bare steel, which sends back 0.55 of the light.
+
+**Fix:** the plan lays the whole of it in the squares' paving (`floor` in `data/homes/gardens/commons_court.ron`), and the lawns, beds
+and meadows lie in that. Test: `every_planted_plot_stands_on_its_ground` now asks for the Commons' greens too, every part of them.
+Not seen in the game yet.
+
+## BUG-831: short hair left a bald arch over and behind the ear (FIXED 2026-12-25, found 2026-12-25)
+
+- **Found**: by the operator, of a man in short coils on the town square: "Do you see what's wrong with the man's hair? His
+  ears? Looks like things aren't lined up right."
+- **Cause**: the hairline in `data/characters/hair.ron` passed 48 mm over the ear's top: the widest place of the skull had been
+  taken for the ear. The hair's tests grow it on a round head without ears, so none could see it. The body's painted scalp
+  ends two centimetres over the ears as well, so with the line alone mended, bare skin would have shown between the hairs.
+- **Fix**: the line passes 8 mm over the ear and comes down before and behind it; the head is painted in the hair's colour up to
+  that line, skin or painted scalp alike (`build_person`); short hair is trimmed at the line (`past_mm`), and a strip is never
+  wider than it is long.
+- **Test**: `the_hairline_goes_round_the_ear`, on the head people have, `the_head_is_painted_up_to_grown_hairs_line`
+  (src/engine/animation_look_tests.rs) and `short_hair_is_trimmed_at_the_hairline` (crates/humanity-animation/src/hair.rs).
+
+## BUG-832: with more than 40 near people allowed, the game ended (FIXED 2026-12-25, found 2026-12-25)
+
+- **Found**: by measuring a crowd with `near_cap: 48` in `data/characters/characters.ron` (the game ships with 16).
+- **Cause**: all near bodies lie in one buffer, bound whole. 48 of them are 159 MB; the graphics card binds 128 MB at a time
+  ("Buffer binding 1 range 158929344 exceeds `max_*_buffer_binding_size` limit 134217728"), and that ends the game.
+- **Fix**: `near_cap_that_fits` (src/engine/animation.rs) holds the number to what the card binds; the log says so.
+- **Test**: `as_many_near_people_as_the_card_binds` (src/engine/animation_look_tests.rs).
+
+## BUG-833: fair hair was dark and striped at noon (FIXED 2026-12-25, found 2026-12-25)
+
+- **Found**: by turning the shade up close off beside a man with fair hair: his hair was fair without it and dark brown with it.
+- **Cause**: that pass (`assets/shaders/near_shade.wgsl`) sees the single hairs beside a hair as solid walls and took up to all of
+  the light from everywhere away between them. Light passes between hairs and through them, and a hair deep in its lock was
+  darkened already.
+- **Fix**: hair hands the pass less of its light to dim, the less the fairer it is (80-fragment-shared.wgsl).
+
+## BUG-834: the ship's roof mirrored red, and single hairs were gone, once the lamps' shadows were joined (FIXED 2026-12-25, found 2026-12-25)
+
+- **Found**: in the first pictures of people joined with the ship.
+- **Cause**: two readers of tables that the join had moved. The reflections looked the ground up in the shadow table's old row for
+  the ring; and a hair's vertex shader did not hand on two values that the shared surface shader had begun to read.
+- **Fix**: one function says which row is the ring's (`ring_wide_view`, 80-fragment-shared.wgsl), used by the reflections too;
+  `strands_vs.wgsl` hands on both values.
+- **Test**: `the_ground_it_mirrors_is_found_in_one_place` (src/renderer/reflect_tests.rs) and
+  `a_hair_hands_on_all_a_surface_reads` (src/renderer/strands_tests.rs).
+
+## BUG-835: skin glittered from a few steps away (FIXED 2026-12-25, found 2026-12-25)
+
+- **Found**: in the same pictures: bright dots on foreheads and noses that changed with every picture.
+- **Cause**: a pore narrower than a pixel was drawn at its full depth in whichever pixel it fell into.
+- **Fix**: one smaller than two pixels is drawn wider and shallower by as much (88-skin-relief.wgsl).
+- **Test**: `a_pore_smaller_than_a_pixel_is_wider_and_shallower`.
+## BUG-836: a portal and a mirror showed no fire, smoke, beams or glow (FIXED 2026-12-23, found 2026-12-23)
+
+- **What a person met**: looking through a portal, the effects on the other side were missing: no fire, no smoke, no beam. In a
+  mirror and through a teleporter too. Walk through, and there they were. Reported by the operator after flying through v0.1598.0.
+- **Why**: the picture in the opening was made of the scene's solid and see-through things only (`mirrors::render`). The effects are
+  painted later, over the finished view, and only there. And what is only near you, the effects and their lamps, was near when it
+  was near your own eye: beyond a portal that leads farther than 90 m nothing burned at all.
+- **Fix**: the same particles, surfaces and beams are painted once more into that picture, from the eye there, sorted from the
+  farthest as in your own view and behind whatever stands before them (`Renderer::draw_effects_again`). Nothing is simulated twice,
+  and a flash is counted once, when it starts. While a portal shows its far side, near you means near that eye too
+  (`mirrors::eyes`). What bends the view is left out of the picture.
+- **Held by**: `snapshot_effects_through` (`src/renderer/effect_gallery.rs`: a fire and a beam seen through a portal, compared
+  with what an eye standing there sees), `another_eye_sees_the_same_particles`, `a_view_moved_with_what_it_shows_shows_the_same`,
+  `a_lamp_beyond_a_portal_is_near_to_the_eye_there`.
+
+## BUG-837: Looking straight down, one's own body hung in rags (2026-12-26)
+
+**Found**: by Light and sky in a picture 12 km over Earth; it was so on the ship's street too. The chest ended in a straight
+edge, the shoulders and sleeves were rags. **Cause**: the first-person eye sat between the drawn eyes, and the drawn head nods
+as far as the camera looks down, so the eye sank to 10 cm above the chest and the camera cut away what is nearer than that.
+**Fixed**: `interact::first_person_eye` stays where the eyes are with the head held straight. Test:
+`looking_down_cuts_nothing_of_ones_own_body`.
+
+## BUG-838: From a ghost's own eyes, an arm held out turned half the picture black (FIXED 2026-12-26, found 2026-12-26)
+
+**Found**: by People and clothes in the game at night, with a hand reaching for something. **Cause**: the wisps that come off one's own
+forearms lie a hand's breadth before the eyes, thick and unlit. **Fixed**: to the eyes it comes from, the smoke hides at most
+`own_hides` of the view (0.4, `data/effects/star_smoke.ron`'s kind of layer; `hides_from` in `assets/shaders/smoke.wgsl`); everybody
+else sees it whole. Test: `ones_own_smoke_never_takes_the_view`.
+
+## BUG-839: "Reload data files now" said that nothing had changed when something had (FIXED 2026-12-26, found 2026-12-26)
+
+**Found**: by People and clothes, who saved another night color in `data/marks/paths.ron` and saw no change. **Cause**: their data folder
+holds links to other folders, and Windows says nothing of a save behind one. The button and the dev verb `reload_data` are there for that,
+but looked at the game's lists and the home alone, and not at the forty other files a save reads again. **Fixed**: asked by hand, the game
+looks through the whole folder for whatever was saved (`HotReloadCoordinator::look`), reads it through the same gates and names it.
+Tests: `a_look_finds_what_was_saved`, `a_saved_file_of_no_list_is_told_of`.
+
+## BUG-840: Every wall and leaf paid for the streets' stones (FIXED 2026-12-26, not yet measured in the game, found 2026-12-26)
+
+**Found**: by People and clothes: the empty square at 20:00 took 74 to 76 ms a picture at 2560x1440, 62 ms with the marks off, 45 ms the
+night before. **Cause**: the streets' stones, lines, paint and drawings, some 1,900 lines, were in the shader of every surface, plant and
+person, which is dear even where nothing of it is drawn (skin had cost every wall 2.4 ms the same way). **Fixed**: one pipeline has them
+now, drawn on floors, the ground between the homes and the rings' ground alone (`HAS_PAVING`, `pipeline::PAVED`, `Material::paved`), and after whatever stands on
+those. Tests: `only_the_paved_pso_has_the_streets_in_it`, `whatever_streets_lie_on_says_so`, `the_rings_floor_is_ground`.
+
+## BUG-841: Nothing moved in a sandstorm (FIXED 2026-12-26, not yet seen in the game, found 2026-12-25)
+
+**Found**: on the tour of the whole game (Sahara, 23 north 13 east, noon). **Cause**: only rain, snow and the named weather events start
+particles; the plain sandstorm the weather turns to by itself has no event, so there was its brown air and no more. **Fixed**: while it lasts
+grains race past with the wind and low clouds of dust roll along the ground (`frame_particles.rs` `sand_blows`, `data/particles.ron`).
+Test: `a_sandstorm_blows_its_sand_along_the_ground`.
+
+## BUG-842: The depth under water stayed on the screen with the display off (FIXED 2026-12-26, found 2026-12-25)
+
+**Found**: on the tour of the whole game (31.5 north, 17.5 east): every picture taken under water had a "12 m" at its top. **Cause**:
+`draw_depth_readout` asked only whether you are under water. **Fixed**: it goes with the display. Test:
+`the_depth_shows_under_water_and_goes_with_the_display`.
+
+## BUG-843: On a planet people glided with still legs (branch claude/bolt-cloud, 2026-12-26)
+
+**Found**: 2026-12-26, in the game, looking for tracks in the snow near Fuji: a walk of several metres left none, and the foot
+probe had both feet planted in all of its 101 frames.
+
+**Root cause**: aboard, a body's place changes as it walks and the walk is read from that (`MotionTracker::observe`). On a planet
+the body's place in the picture's own space stays where it is and the ground goes by under it (`frame_lock_anchor`), so a walk was
+read as standing still. The tests walked bodies over a floor that stands still, as aboard.
+
+**Fix**: every frame says how far the ground went (`feet_ground::ground_went`), the motion is read without it (`own_motion`), and a
+foot held to the ground goes along with it (`FootPlacer::carried`). Test: `a_walk_on_a_planet_is_a_walk`.
+
+## BUG-844: a test that boots the game ran out of stack and ended every test after it (FIXED 2026-12-28, found 2026-12-28)
+
+The whole check of the joined effects, plants and people stopped at `a_hurt_body_pulls_its_ghost_back`: "has overflowed its stack", and the
+7,800 tests after it never ran. BUG-806 again, in the tests: the game's state is built by value, its copies grew with the join, and a
+test's thread has 2 MB where the app's first thread has 8. `scripts/lib-tests.js` now gives a test program's threads the same 8 MB.
+
+## BUG-845: Running through snow left a print at every third step (FIXED 2026-12-27, not yet seen in the game, found 2026-12-27)
+
+**Seen** in the game on the snow by Silverdale: walking, every step left a hole; running, one of about three. **Why:** a step was a foot
+whose clip says it is on the ground, looked at once a frame. In a run that is some 60 thousandths of a second, less between two clips, and
+at 30 frames a second it fell between two frames. **Fix:** steps are counted by how far the stride has gone since the frame before
+(`Clip::comes_down`, `Animator::steps`). Test: `every_step_counts_at_any_frame_rate`.
+
+## BUG-846: on Chat the question mark wrote "Mute room" nine times over the rooms' names (FIXED 2026-12-28, issue 210)
+
+**Symptom**: "Show every name" on Chat put the bell of every room's row its name, over the names of the rooms, while
+buttons there is one of (Create Group, Add Server, the message box's +) got none. **Root cause**: every icon was named
+in reading order, so a name on every row took the free places first; and no place was tried for what lay under it.
+In the app the search and the pins by the message box had none: their hint opens over the bar and never told the question mark.
+**Fix**: the names only one icon has go first, a name several have shows once, and a place over empty page comes before
+one over words (`web/shared/every-name.js` `byName`, `wordsOf`; `src/gui/widgets/hint/every.rs` `finish`, `words_on`;
+docs/design/navigation-redesign.md 13.33). **Tests**: `a_name_several_icons_have_shows_once`,
+`scripts/tests/corners-layout-web.test.js` 6.
+
+## BUG-847: Somebody new to a shared world stood in the dark for their first seconds (FIXED 2026-12-28, its last part not yet seen in the game)
+
+**Seen** as a guest on a server whose homes are closed: the great map glowing in the town square and black all round it. **Why:** the
+game stood them there at once, while the houses round the square (3 s), the gardens (7 s) and the light in the halls were still being
+made beside the frame; before that, until the server answered, they stood in a home that was then put away under them. **Fix:** a plain
+picture over the world, "Coming aboard" with the ship's name and what goes on, until the town stands in its light and the eyes are
+used to it; at most 8 s for the server's answer and 10 s for the town, once a server (`src/engine/arriving.rs`). Its tests hold when
+it comes, when it goes and that it never stays. **Seen in the game the same day:** the picture stays 7.1 s after the welcome, and
+the square behind it is bright at once. But open space showed for 5 s before it: the world loads after the picture's own turn in the
+frame, and the frame after that one takes seconds. Now a world's first frame waits for it too (`before_the_first_look`).
+
+## BUG-848: The Avatar page listed the quest that waits for a home before the one a guest can do (FIXED 2026-12-28)
+
+First Steps came first, as it was taken first, with a small line that it waits. **Fix:** what waits for a home comes last
+(`GuiQuest::waiting_last`). Test: `a_guest_walks_their_first_steps_with_no_home_aboard`. The step "Say hello" now says too that
+Esc closes the chat box, which stays open for the next line and takes the keys.
+
+## BUG-849: The mall's seven counters offered a meal nobody could take (FIXED 2026-12-28, seen in the game)
+
+The café's counter and the food hall's six stand beside the square newcomers arrive in, and no food store stood by them: Take a meal
+said to walk up to a counter first. A guest was sent 250 m to the South Commons. **Fix:** four stores in the mall
+(`data/food/ship_stores.ron`), a place "the food hall" (`data/entities/destinations.ron`), and a guest's first meal is there. Test:
+`every_fleet_store_has_its_serving_counter`, which now asks it of every counter too.
+
+## BUG-850: From some places the scalp showed through somebody's hair, and people further off stood in the ground (FIXED 2026-12-28)
+
+The ring's floor is plates that lean to each other. `src/engine/frame_floor.rs` puts every listed thing on its plate as the eye's
+plate sees it, a body near you with them. But hair drawn hair by hair takes its place from the pose palette, and so do people more
+than 15 m off, their pictures in mirrors and their shadows, and those places stayed on the flat. With the eye on another plate than
+theirs, hair lay 1 to 3 cm beside and behind its own head, so the scalp and the coat covered it, and somebody 40 m along the ring
+stood some 35 cm too low. Since the ring opened (2026-12-26). It came and went with the place you looked from: in eleven views of
+one head standing 0.7 m from a joint, the scalp showed in each with the eye past the joint and in none with it before, and never
+with the head 7 m from it.
+**Fix:** `frame_floor::person` gives the palette the place the list's body gets (`src/engine/animation.rs`). Test:
+`frame_floor_hair_stands_where_the_body_does`.
+Mended on the way, and not the cause: each hair was bent with the left side of its strip alone; `strand_bend` in
+`assets/shaders/strands_vs.wgsl` weighs all four points round a hair's place now, which matters only for strips too short to move by
+themselves. Test: `a_strip_becomes_hairs`.
+
+## BUG-851: on the website one press of ? opened two things (FIXED 2026-12-28, issue 212)
+
+**Symptom**: ? showed every button's name and opened "Help for this page" under them, and it took two Escapes to close both.
+**Root cause**: the help panel in `web/shared/shell.js` listened for ? by itself, outside `data/keybindings/web.json`, which gave
+the same key to "show-names" on 2026-12-28. **Fix**: the help's key is F1, as in the app, from the same file ("page-help"); a
+key presses the button it stands for, so opening one closes the other; the names let Escape go on to what else is open. The app
+never had it: F1 is the help's there. **Test**: `scripts/tests/corners-layout-web.test.js` 7.
+
+## BUG-852: the version on the taskbar ended at start, its first thread out of stack (FIXED 2026-12-28, found 2026-12-28)
+
+The operator's copy of 4a1b8b3e45 ended about a second after Play, twice, with 0xC00000FD and nothing in a crash log: BUG-806 again, in the
+program in two parts. The game in the big part runs on the first thread of the small program, whose header asked for Windows' 1 MB, because
+BUG-806's 8 MB was only in the root build.rs. It fitted until the app's state grew once more. The checks of that night all started the
+program that is one file (`v0.1600.0_HumanityOS.exe`), so none of them met it; a public release would have ended the same way.
+
+Fixed: `crates/humanity-first/build.rs` asks for the same 8 MB, and `scripts/lib/two-parts.js` (`sameStack`) refuses to join a small program
+that asks for less than the whole one. Tests: `scripts/tests/two-parts.test.js`. A delivered version is started from the taskbar's own file.
+
 ## BUG-NEW-54: at High, clouds turned into white balls when you came near (FIXED 2026-12-26, found 2026-12-23)
 
 **Found** by the operator, in a video of a landing: "Clouds need a lot of work. In the video you can see they turned to spheres when I
@@ -12688,16 +13086,6 @@ Ultra had made clouds, at 74 to 132 ms, and those stood alone in a slanting grid
 made-up long waves, one of them 2 km long, ribbed it.
 **Mended** (90-fragment-main.wgsl, 20-surface-detail.wgsl): green over the shelves and in the cold seas, faint elsewhere; the wind blows in gusts and lulls
 kilometres wide (`g_sea_gust`), which draws streaks through the glitter; the long waves are a third as steep. Seen in the game from the same places.
-
-## BUG-813: back from Earth, the ship ran at 2 pictures a second (FIXED 2026-12-26, found 2026-12-26)
-
-**Found** by session "Light and surfaces" while measuring: from 20 pictures a second to 2 after a visit to Earth, and it stayed so.
-**Cause:** near a planet its patches' two buffers grow to 1.5 GB, and nothing made them smaller again, though aboard 0.3 GB of them are in use.
-The shadows' own buffer had to grow on arrival, the card was full, and Windows put it into the computer's memory: the lamps' maps took 226 ms in place of 7.
-**Mended:** once less than a third of a buffer is in use, the patches are packed together into smaller ones (`src/renderer/patch_pack.rs`).
-Tests: `a_planet_left_behind_gives_its_memory_back`, `every_patch_is_whole_after_packing` (on a graphics card).
-**Measured in the game the same evening:** town square 24.7 pictures a second, a forest on Earth 22.7, the square again 24.6 after 15 seconds; after 22 more places on
-Earth still 21, where it had been 2.
 
 ## BUG-NEW-62: black patches with hard edges on the water at Silverdale by night (FIXED 2026-12-27, found 2026-12-27)
 
@@ -12788,175 +13176,30 @@ the cover is drawn as a thin sheet with thin edges (`42-cloud-far.wgsl`). Since 
 by its share. Seen in the game from 110 to 42,000 km. Tests:
 `from_far_away_clouds_are_a_cover_and_not_a_march`, `the_flow_follows_the_noise_it_is_made_of`.
 
-## BUG-825: Clouds' shadows wander away from their clouds, and the sky tears the longer the game runs
+## BUG-NEW: the ring's roof and far walls went one flat blue and teal, and nothing said why (FIXED 2026-12-28, found 2026-12-28)
 
-**Found 2026-12-26** (session "Light and surfaces"), in the picture of Earth from 6,000 km: dark patches with no cloud over them.
-**Cause:** the clouds' places drifted by their family's own wind, 3 to 28 m/s, while the families' places and the shadows on far
-ground drifted by 127 m/s. After an hour a shadow lay 400 km from its cloud. Where two families met, their winds pulled the pattern
-apart a little further every minute, and the grain inside a cloud was pulled apart by height as well.
-**Mended:** all of it drifts by one angle, 8 m/s at the equator (`cloud_place_ang`, `40-clouds.wgsl` and `clouds.rs`); the families'
-winds are gone. Test: `clouds_and_their_shadows_drift_as_one`. Not seen in the game yet.
+**Symptom**: on a night walk the roof was one bright blue with thin green lines and the far floor flat teal, unlit, while the ground stayed
+black. An explosion burned in both pictures and was suspected first.
+**Root cause**: the X key ("Ship look"), which swaps the ship's shell between its materials and the flat colors of its zones
+(`data/ship/zone_kinds.ron`: the blue is "hull", 0 114 178, and the teal "homes", 0 158 115). It is a developer's view, X lies between Z
+and C, and pressing it said nothing.
+**Fix**: X and Z say on the screen what they did and which key goes on (`graphics.zone_look_now`, `graphics.zone_view_now`,
+`src/engine/frame_keys.rs`). The view itself stays.
 
-## BUG-826: the new clouds were flat white, with no shaded side (FIXED 2026-12-26, found 2026-12-26)
+## BUG-NEW-2: after a quick turn the grass was gone for half a second (FIXED 2026-12-28, found 2026-12-28)
 
-**Symptom:** at Ultra the clouds had real shapes, but every one was paper white; at a quarter of the exposure they still were.
+**Symptom**: turning fast on a lawn aboard showed bare brown ground, and then the grass came back.
+**Root cause**: not the grass, which was drawn all along. The ship's floor is a tree of patches, fine near the eye and coarse far off, and
+only what the eye looked at was split and built (`crates/humanity-core/src/surface_patches.rs`). Behind you stood one coarse patch of
+some hundred metres. A turn showed that one until the finer ones were built, a level or two a frame, and a flat plate across the
+inside of a ring lies higher than the floor: a hand's breadth or more, over every blade of a short lawn and over the foot of the trees.
+**Fix**: `round_m` in `data/ship/drums.ron` (`patches`): that far round the eye the patches are split and built whichever way it looks, and
+only what is in view is drawn. Test: `surface_patches_round_the_eye_are_ready_for_a_turn`.
 
-**Cause:** the light law was tuned on clouds without an edge, where little cloud lies in front of the eye. A made cloud has a skin, and
-there it sent back up to six times what a white wall in the Sun does. The shares of sky light and of the Sun's way through the cloud read
-the body so smoothly that its billows never shaded each other.
+## BUG-NEW-3: the little trains on the sidewalks had no steam (FIXED 2026-12-28, found 2026-12-28)
 
-**Fix:** a light law of its own for made clouds (`cloud_made_light`): what is scattered once keeps its way, what is scattered many times
-comes from the skin the Sun meets, and thins out as in any medium that swallows no light. Near by the Sun's way reads the body as sharp
-as its own steps, and the sky's light comes in from the nearest skin. Seen in the game: white tops, blue-gray hollows. **Cost, still
-open:** 142 ms for the cloud pass at half resolution in the middle of large clouds (High takes 7 to 11 in its own views). What the
-law itself adds is not known: the picture with the old law stood in another place.
-
-## BUG-827: after a jump from far off the ship back to a garden, two pictures a second (FIXED 2026-12-26, found 2026-12-26)
-
-**Seen** in the pictures of the night of 26 December: the camera had stood 60 km off the ship and came back to home 1's gate. The five
-passes that draw shadows then took about 430 ms a picture instead of 12, there and in the town square alike, and it stayed so until the
-game was started again. Taking away people, lawns, hedges and stones changed nothing.
-
-**Why.** The same buffer as in BUG-816, and its guess is measured now: with 11.3 GB of the card's 12 reserved, the shadows' copies of
-all meshes grew from 729 to 985 and then to 1,076 MB; the system put them in the computer's own memory (1,855 MB of the game's graphics
-memory lay there), and the card read every corner over the bus while it drew 63 W. What stood round the camera a moment before had
-cast a shadow in the picture before, so nothing had been idle for 300 frames and nothing went.
-
-**Now** a buffer that would grow past 768 MB first lets go of everything the picture being drawn has not asked for yet; what still comes
-is copied in again. A place that truly needs more would do that every picture, so it does it once in 300.
-
-**Still so:** the game reserves 10.7 GB in the town square, 1.3 GB more than the daylight build of 25 December did (9.4 GB); 0.9 GB of
-that is `vram.zone_view`. Whatever is made while the card is that full can end up in the computer's memory.
-
-**Test:** `a_large_arena_lets_go_of_the_place_you_left` (`src/renderer/shadow_gpu_tests.rs`). The fix has not been seen in the game yet.
-
-## BUG-828: the Sun's reflection on the sea was a hard white disc from the ship (FIXED 2026-12-26, found 2026-12-26)
-
-**Symptom:** from the ship's height a white disc a fifth of the Earth wide stood on the sea.
-
-**Cause:** the reflection is worked out from the waves' slopes (Cox and Munk) and was then multiplied by 5.5, a gain from when the Sun's strength was
-chosen by eye. In real light units that is brighter than any cloud.
-
-**Fix:** no gain, and where a pixel is kilometers of sea its waves are those of the oceans' mean wind, 7 m/s. Seen in the game 2026-12-26 from 6 to 700 km: a streaked glitter on deep blue.
-
-## BUG-829: dark specks on the Milky Way and in the Sun's glow, and stars as red as signal lamps (FIXED 2026-12-26, found 2026-12-26)
-
-**Symptom:** in the first film of the ship's arrival the bright sky round the Sun was strewn with dark dots, and single stars stood out deep red and blue.
-
-**Cause:** each star's point was laid over the sky with its brightness for its cover, so a faint star replaced a brighter sky by its own faint light.
-And a star's colour for its B-V index was a ramp chosen by eye, whose coolest had a third of the green a body that hot glows with.
-
-**Fix:** a star adds its light, and its colour is Planck's law seen by the CIE 1931 observer (`stars::STAR_RGB`). Test: `a_star_has_a_glowing_bodys_colour`.
-Not seen in the game yet.
-
-## BUG-NEW: the Commons' walks and market were bare steel, which the noon light turned white (FIXED 2026-12-25, found 2026-12-24)
-
-**Symptom:** at noon the ground between the Commons' lawns, before the mess hall and round the market, was one even white with
-nothing on it, and in the evening the brightest thing in sight.
-
-**Cause:** as the town square's (BUG-781): the greens' plan said that what is no lawn "stays paved" and laid nothing there, so what
-was seen was the deck's bare steel, which sends back 0.55 of the light.
-
-**Fix:** the plan lays the whole of it in the squares' paving (`floor` in `data/homes/gardens/commons_court.ron`), and the lawns, beds
-and meadows lie in that. Test: `every_planted_plot_stands_on_its_ground` now asks for the Commons' greens too, every part of them.
-Not seen in the game yet.
-
-## BUG-806: the game ended at start without a word, its first thread out of stack (FIXED 2026-12-25, found 2026-12-25)
-
-A release build of the new ship joined with this branch ended about a second after it began, before its window showed anything: exit code
-0xC00000FD, a stack overflow, which writes nothing to the crash log. `EngineState::boot` builds the app's whole state on the first thread
-and returns it by value, and each new field makes several copies of it on the stack longer: its own frame was 585 KB in the build of
-2026-12-24 16:49, 694 KB in the ship's of 2026-12-25 15:18, which still started, and 704 KB in this one, with what calls it on top. Windows
-gives a program's first thread 1 MB unless its header asks for more; Linux and macOS give 8. No test saw it, since tests run on threads of
-their own, and GitHub starts the program on Linux only.
-
-Fixed: build.rs asks for 8 MB, as the other two have, and `the_first_thread_has_room_for_the_app` keeps it at sixteen times the state's
-size. The same program, with only that number changed in its header, started and reached the world.
-
-## BUG-815: a tree's trunk stood black in bright light, its bark like a snake's skin (FIXED 2026-12-25, found 2026-12-25)
-
-**Seen:** the trunk of a cherry on Main Street at noon, a metre away: nearly black, in cells as large as a hand, with the paving beside it
-bright. From across the street every cherry's trunk was a black line.
-
-**Cause, two things.** The colour: `data/vegetation/trees.ron` gave a cherry's bark 0.047 of green light, and every kind but the birch 0.05 to 0.1.
-Ten kinds measured in the wild (Juola, Hovi and Rautiainen 2022) send back 0.111 to 0.23. And the pattern: the shader's cells were
-26 cm wide and 62 cm tall, made for a forest's giants, so a trunk 15 cm thick stood inside one.
-
-**Fix:** the measured colours, each the mean of its bark, in the forest's bark pictures too; and furrows a centimetre and a half
-apart for wood without a picture (`81-leaves.wgsl` `bark_at`). Tests: `a_trunk_is_as_light_as_trunks_are`,
-`bark_is_as_light_close_by_as_from_afar`. Not seen in the game yet.
-
-## BUG-816: after a long walk the shadows alone took a quarter of a second a picture (FIXED 2026-12-25, found 2026-12-25)
-
-**Seen** by Homesteads: after some forty minutes in one game, at the moment a plant's file was saved, the four passes that draw shadows
-went from 12 to 280 ms and stayed there.
-
-**Why.** The shadows keep a copy of every mesh that casts one in one large buffer on the graphics card
-(`src/renderer/shadow_gpu.rs`). A copy only left it when its own mesh cast again as another: what a person had walked away from
-stayed for good. It held 4,438 meshes while a picture drew 1,100 to 1,500. When it was full it grew by half, and while it did, the old
-buffer and the new one stood side by side: 1.3 and 1.9 GB on a card with little room left. The game's main memory grew by just as
-much at that moment, so the new one most likely lay there, and the card read every corner over the bus. (Read from the logs, not
-measured by itself.)
-
-**Now** a mesh that was emptied or replaced leaves at once; when the buffer is full, whatever has cast nothing for 300 frames goes first;
-and if it must still grow, it does so by 256 MB at the most. What comes back is copied in again, once.
-
-**Tests:** `a_full_arena_lets_go_of_what_casts_nothing`, `an_emptied_meshs_copy_goes`, `a_large_arena_grows_in_small_steps`
-(`src/renderer/shadow_gpu_tests.rs`). Not seen in the game yet.
-
-## BUG-831: short hair left a bald arch over and behind the ear (FIXED 2026-12-25, found 2026-12-25)
-
-- **Found**: by the operator, of a man in short coils on the town square: "Do you see what's wrong with the man's hair? His
-  ears? Looks like things aren't lined up right."
-- **Cause**: the hairline in `data/characters/hair.ron` passed 48 mm over the ear's top: the widest place of the skull had been
-  taken for the ear. The hair's tests grow it on a round head without ears, so none could see it. The body's painted scalp
-  ends two centimetres over the ears as well, so with the line alone mended, bare skin would have shown between the hairs.
-- **Fix**: the line passes 8 mm over the ear and comes down before and behind it; the head is painted in the hair's colour up to
-  that line, skin or painted scalp alike (`build_person`); short hair is trimmed at the line (`past_mm`), and a strip is never
-  wider than it is long.
-- **Test**: `the_hairline_goes_round_the_ear`, on the head people have, `the_head_is_painted_up_to_grown_hairs_line`
-  (src/engine/animation_look_tests.rs) and `short_hair_is_trimmed_at_the_hairline` (crates/humanity-animation/src/hair.rs).
-
-## BUG-832: with more than 40 near people allowed, the game ended (FIXED 2026-12-25, found 2026-12-25)
-
-- **Found**: by measuring a crowd with `near_cap: 48` in `data/characters/characters.ron` (the game ships with 16).
-- **Cause**: all near bodies lie in one buffer, bound whole. 48 of them are 159 MB; the graphics card binds 128 MB at a time
-  ("Buffer binding 1 range 158929344 exceeds `max_*_buffer_binding_size` limit 134217728"), and that ends the game.
-- **Fix**: `near_cap_that_fits` (src/engine/animation.rs) holds the number to what the card binds; the log says so.
-- **Test**: `as_many_near_people_as_the_card_binds` (src/engine/animation_look_tests.rs).
-
-## BUG-833: fair hair was dark and striped at noon (FIXED 2026-12-25, found 2026-12-25)
-
-- **Found**: by turning the shade up close off beside a man with fair hair: his hair was fair without it and dark brown with it.
-- **Cause**: that pass (`assets/shaders/near_shade.wgsl`) sees the single hairs beside a hair as solid walls and took up to all of
-  the light from everywhere away between them. Light passes between hairs and through them, and a hair deep in its lock was
-  darkened already.
-- **Fix**: hair hands the pass less of its light to dim, the less the fairer it is (80-fragment-shared.wgsl).
-
-## BUG-834: the ship's roof mirrored red, and single hairs were gone, once the lamps' shadows were joined (FIXED 2026-12-25, found 2026-12-25)
-
-- **Found**: in the first pictures of people joined with the ship.
-- **Cause**: two readers of tables that the join had moved. The reflections looked the ground up in the shadow table's old row for
-  the ring; and a hair's vertex shader did not hand on two values that the shared surface shader had begun to read.
-- **Fix**: one function says which row is the ring's (`ring_wide_view`, 80-fragment-shared.wgsl), used by the reflections too;
-  `strands_vs.wgsl` hands on both values.
-- **Test**: `the_ground_it_mirrors_is_found_in_one_place` (src/renderer/reflect_tests.rs) and
-  `a_hair_hands_on_all_a_surface_reads` (src/renderer/strands_tests.rs).
-
-## BUG-835: skin glittered from a few steps away (FIXED 2026-12-25, found 2026-12-25)
-
-- **Found**: in the same pictures: bright dots on foreheads and noses that changed with every picture.
-- **Cause**: a pore narrower than a pixel was drawn at its full depth in whichever pixel it fell into.
-- **Fix**: one smaller than two pixels is drawn wider and shallower by as much (88-skin-relief.wgsl).
-- **Test**: `a_pore_smaller_than_a_pixel_is_wider_and_shallower`.
-## BUG-807: the disc's dishes were drawn up to a thousand times over (FIXED 2026-12-26, found 2026-12-26)
-
-**Symptom:** looking along Main Street towards the disc, the ship's plates took 370 MB of graphics memory and every other way about 60; in
-the town square 1.1 GB was kept. The card had little left, and Windows once moved a shadow buffer out of it (2 pictures a second).
-
-**Cause:** flat faces (a dish, a tank, an opening's side walls) are drawn whole as one patch. A patch that fills more than 40 degrees of the view
-splits into four, and each of the four was the whole again. The three dishes stand far apart on the rim, so together they fill the view from
-inside the rings: 973 patches of the 2,000 a frame may draw, each all three dishes.
-
-**Fix:** such a surface never splits (`splits_by_angle` in `crates/humanity-ship/src/ship_gen/shell.rs`). Test:
-`ship_shell_faces_drawn_whole_are_drawn_once`.
+**Symptom**: the engines on the glowing rails ran with no steam to be seen, by day or by night.
+**Root cause**: two things. The puffs were given out in render space, and the street turns with its ring under render space, so each was swept
+off in its first frame. And nothing but a room's lamps and the sky lights a puff, so at night it would have been black.
+**Fix**: they are given out in the ship's own frame (`aboard` in `src/engine/living_lines.rs`), and `little_puffs` in `data/particles.ron` hold a
+little light of their own. Test: `living_lines_steam_is_let_go_in_the_ships_own_frame`.
