@@ -183,6 +183,8 @@ pub mod mirror;
 pub mod plant_impostors;
 /// One mesh drawn at many places: the homes standing on the ship's far plots (ship generator rung 3c).
 pub mod copies;
+/// The plainer shapes that plants and gardens cast into a coarse shadow map with.
+pub mod plainer_shapes;
 /// Where the stars are (the catalogue's sky turned into the world by the date) and how much of them twilight leaves (2026-10-04, BUG-139).
 pub mod sky_frame;
 pub mod stars;

@@ -212,22 +212,31 @@ pub struct CullCaster {
     pub model: [f32; 16],
     /// xyz the sphere's centre in render space, w its radius (below 0 = unbounded).
     pub sphere: [f32; 4],
-    /// x the batch, y 1 for a celestial piece that casts into the near sun tile only.
+    /// x the batch, y 1 for a celestial piece that casts into the near sun tile only, z and w which of a thing's two shapes it is
+    /// and from where on the plainer casts (`plainer_shapes::Shape::told`).
     pub tag: [u32; 4],
     /// What the set's pipeline reads beside the matrix (`INSTANCE_BYTES`): zeros for a plain caster.
     pub extra: [f32; 4],
+    /// The middle of its thing and how far that reaches, for one of two shapes.
+    pub shape: [f32; 4],
 }
 
 impl CullCaster {
     /// A caster from the processor's form (an infinite radius is unbounded).
     pub fn new(model: [f32; 16], centre: Vec3, radius: f32, batch: u32, sun_only: bool) -> Self {
         let r = if radius.is_finite() { radius } else { -1.0 };
-        CullCaster { model, sphere: [centre.x, centre.y, centre.z, r], tag: [batch, u32::from(sun_only), 0, 0], extra: [0.0; 4] }
+        CullCaster { model, sphere: [centre.x, centre.y, centre.z, r], tag: [batch, u32::from(sun_only), 0, 0], extra: [0.0; 4], shape: [0.0; 4] }
     }
 
     /// The same, with what its set's pipeline reads beside the matrix.
     pub fn with_extra(mut self, extra: [f32; 4]) -> Self {
         self.extra = extra;
+        self
+    }
+
+    /// One of its thing's two shapes.
+    pub fn with_shape(mut self, shape: Option<super::plainer_shapes::Shape>) -> Self {
+        ([self.tag[2], self.tag[3]], self.shape) = super::plainer_shapes::Shape::told(shape);
         self
     }
 }
@@ -331,6 +340,12 @@ pub fn gpu_keeps(c: &CullCaster, v: &CullView, p: &CullParams) -> bool {
     let r = c.sphere[3];
     let o = Vec3::new(v.origin[0], v.origin[1], v.origin[2]);
     let texel_m = v.origin[3];
+    if c.tag[2] != 0 {
+        let s = super::plainer_shapes::Shape { middle: Vec3::new(c.shape[0], c.shape[1], c.shape[2]), reach: c.shape[3], from_m: f32::from_bits(c.tag[3]), plain: c.tag[2] == 2 };
+        if !s.casts((v.info[1] <= 0.5).then_some(o), texel_m) {
+            return false;
+        }
+    }
     let view_sphere_in = || r < 0.0 || v.planes.iter().all(|q| Vec3::new(q[0], q[1], q[2]).dot(centre) + q[3] >= -r);
     let big_enough = |ortho: bool| {
         if r < 0.0 {

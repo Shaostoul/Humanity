@@ -268,6 +268,13 @@ fn tree_key(crop: &str, stage: u32, how: Finely) -> String {
     format!("{GROUP_PREFIX}tree:{crop}:{stage}:{}", how.name())
 }
 
+/// The key of what the plants of `key` are drawn with farther off; None for the plainest, and for what is no garden's.
+pub(crate) fn plainer(key: &str) -> Option<String> {
+    let of = key.strip_prefix(GROUP_PREFIX)?;
+    let name = [(":near", ":far"), (":close", ":plain"), (":full", ":plain")].iter().find_map(|(fine, plain)| Some(of.strip_suffix(fine)?.to_string() + plain))?;
+    Some(format!("{GROUP_PREFIX}{name}"))
+}
+
 /// Whether `crop` is a tree with a full crown (data/plants_visual.ron `crown`, `planet_tree`).
 fn crowned(visuals: &PlantVisualRegistry, crop: &str) -> bool {
     visuals.get(crop).is_some_and(tree_mesh::stands_as_a_tree)
@@ -1812,6 +1819,18 @@ mod street_trees_tests;
 
 #[cfg(test)]
 mod tests {
+    /// A garden's shadow in a coarse map is cast by what the garden is drawn with from afar, and a lone plant's by its plain one; the
+    /// plainest has none plainer, and no other key a plainer one of ours.
+    #[test]
+    fn each_garden_mesh_knows_its_plainer_one() {
+        assert_eq!(plainer(&key("kitchen", false)), Some(key("kitchen", true)));
+        for how in [Finely::Close, Finely::Whole] {
+            assert_eq!(plainer(&tree_key("apple", 4, how)), Some(tree_key("apple", 4, Finely::Plain)));
+            assert_eq!(plainer(&one_key("lavender", 80, 2, how)), Some(one_key("lavender", 80, 2, Finely::Plain)));
+        }
+        assert_eq!([key("kitchen", true), tree_key("apple", 4, Finely::Plain), bed_key("kitchen"), "tower:near".into()].map(|k| plainer(&k)), [None, None, None, None]);
+    }
+
     use super::*;
     use humanity_ship::ship_structure::{CorridorAxis, HomeDesign};
 

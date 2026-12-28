@@ -249,7 +249,7 @@ impl Renderer {
             let extra = if cutout { [mat.material_type, mat.params2[2], 0.0, 0.0] } else { [0.0; 4] };
             let obj = RenderObject { position: Vec3::ZERO, rotation: Quat::IDENTITY, scale: Vec3::ONE, mesh: usize::MAX, material: d.material, fade: 0.0 };
             let batch = shadow_gpu::CullBatch { index_count: d.index_count, first_index: d.first_index, base_vertex: *out_base as i32, ..Default::default() };
-            casters.push(Caster { obj, centre: d.centre, radius: d.radius, cutout, fast: false, sun_only: false, model: d.model.to_cols_array(), gpu: Some(GpuPick { set, batch: u32::MAX, extra }), partial: None, pool: Some(batch) });
+            casters.push(Caster { shape: None, obj, centre: d.centre, radius: d.radius, cutout, fast: false, sun_only: false, model: d.model.to_cols_array(), gpu: Some(GpuPick { set, batch: u32::MAX, extra }), partial: None, pool: Some(batch) });
             on_gpu[d.draw] = true;
             added += 1;
             if casters.len() >= MAX_OBJECTS {

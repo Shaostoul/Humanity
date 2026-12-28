@@ -2616,6 +2616,18 @@ pub(crate) fn tents_shown(tents: &[TentDraw], cut: impl Into<crate::engine::edit
     tents.iter().enumerate().filter(|(_, t)| !cut.hides(t.pos)).map(|(i, _)| i).collect()
 }
 
+/// Tell the shadow maps which of the gardens' meshes have a plainer one that is drawn farther off (renderer/plainer_shapes.rs).
+pub(crate) fn tell_plainer_shapes(state: &mut EngineState) {
+    let Some(gpu) = state.gpu.as_mut() else { return };
+    let (r, groups) = (&mut gpu.renderer, &state.garden_draw.plants.groups);
+    r.local_shadows.plainer.clear();
+    for (key, fine) in groups {
+        if let Some(plain) = crate::engine::plot_gardens::plainer(key).and_then(|k| groups.get(&k)) {
+            r.local_shadows.plainer.pair(&r.meshes, &fine.slots, &plain.slots);
+        }
+    }
+}
+
 /// Push this frame's garden plants (v0.862: one merged world-space mesh per planted machine and
 /// stage model) and the photoscanned decoration plants (v0.909) into `out` (the render loop,
 /// lib.rs), but those the build editor's cut-away leaves out (`HomeDraw::cut`): a plant by the

@@ -2141,6 +2141,12 @@ pub(crate) fn poll_showcase_request(state: &mut EngineState) {
         gpu!(state).renderer.local_shadows.gpu_off = t == "0";
         log::info!("Showcase: shadow_gpu -> {}", !gpu!(state).renderer.local_shadows.gpu_off);
     }
+    // {"plainer_shapes":"0"}: plants cast as fine as they are drawn into every shadow map; metres: with their plainer shape where
+    // a map's points are that far apart; "auto": the level's (renderer/plainer_shapes.rs).
+    if let Some(t) = grab("plainer_shapes") {
+        gpu!(state).renderer.local_shadows.plainer.pin = t.trim().parse().ok();
+        log::info!("Showcase: plainer_shapes -> {:?}", gpu!(state).renderer.local_shadows.plainer.pin);
+    }
     // {"shadow_gpu_more":"0"}: only the plain casters copied into the arena are culled and drawn by
     // the device, as merged on 2026-11-13; the skinned bodies, the card hair and the see-through
     // sheets go back to the per-draw loop (the red twin of carrying the GPU-driven path to them,

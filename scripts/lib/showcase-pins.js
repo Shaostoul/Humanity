@@ -203,6 +203,8 @@ const STICKY_PIN_RESETS = Object.freeze({
   tram: "auto",
   // The closed rooms (engine/closed_rooms.rs): "0" draws the ring behind their walls too (the red twin).
   closed_rooms: "1",
+  // Plants cast with their plainer shape into a coarse shadow map (2026-12-26, renderer/plainer_shapes.rs): "0" is the twin.
+  plainer_shapes: "auto",
   // The HUD (2026-10-21): a sky vantage hides it ({"hud":"0"}) so the crosshair dot in the middle
   // of the screen does not sit on the body it aims at. "1" shows it again.
   hud: "1",
