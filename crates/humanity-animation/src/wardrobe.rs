@@ -13,15 +13,17 @@
 //!   trousers. The body under cloth is not drawn at all: a person in the heaviest outfit of the ship is 48,056
 //!   triangles, where the painted body was 27,860.
 //!
-//! What a near person has and these do not: the detail sliders' shape, hair of their own (it is painted on the head),
-//! the space suit as cloth (painted too), the skin laid deeper at the openings of the clothes, and plates.
+//! - `shared_hair`: their hair (2026-12-28; until then painted on the head, so that long hair was gone past fifteen metres):
+//!   the same style from the same recipe with fewer and wider strips (`far` in hair.ron), and the scalp it grows out of.
+//!
+//! What a near person has and these do not: the detail sliders' shape, brows and lashes, hair that swings, the space suit as cloth (painted too), the skin laid deeper at the openings of the clothes, and plates.
 
 use humanity_core::skin_data::MorphDeltas;
 
 use super::*;
 
-/// Is this kind of garment worn from the shared wardrobe? The rest (hair, brows, lashes, the space suit) stays painted
-/// on the shared body.
+/// Is this kind of garment worn from the shared wardrobe as part of an outfit? Hair is there too, by itself (`shared_hair`);
+/// the rest (brows, lashes, the space suit) stays painted on the shared body.
 pub fn is_shared(kind: GarmentKind) -> bool {
     matches!(kind, GarmentKind::Clothes | GarmentKind::Shoes | GarmentKind::Gloves | GarmentKind::Hat)
 }
@@ -51,6 +53,10 @@ pub struct Outfit {
 /// Sew a garment for a body. None for a garment without a mesh.
 pub fn shared_garment(body: &LoadedBody, base: &BodyBase, look: &LookLibrary, humanoid: &HumanoidDef, g: usize) -> Option<SharedGarment> {
     let gar = look.garments.get(g).filter(|x| is_shared(x.def.kind) && !x.data.drawn.is_empty())?;
+    Some(sewn_for_all(body, base, humanoid, gar))
+}
+
+fn sewn_for_all(body: &LoadedBody, base: &BodyBase, humanoid: &HumanoidDef, gar: &Garment) -> SharedGarment {
     let sewn_on = |at: &[[f32; 3]], skeleton: &Skeleton| -> Vec<SkinnedVertex> {
         let placed = gar.data.place(at);
         let legs = leg_pairs(skeleton, humanoid);
@@ -77,7 +83,115 @@ pub fn shared_garment(body: &LoadedBody, base: &BodyBase, look: &LookLibrary, hu
             MorphDeltas { positions: by(|v| v.position), normals: by(|v| v.normal) }
         })
         .collect();
-    Some(SharedGarment { vertices, morphs })
+    SharedGarment { vertices, morphs }
+}
+
+/// Triangles over a garment's own vertices with, for one that is seen from both sides, the back of each: wound the other way over
+/// the second half of the vertices.
+fn both_sides(gar: &Garment, mut indices: Vec<u32>) -> Vec<u32> {
+    if gar.def.two_sided {
+        let n = gar.data.drawn.len() as u32;
+        for i in (0..indices.len()).step_by(3) {
+            indices.extend_from_slice(&[indices[i] + n, indices[i + 2] + n, indices[i + 1] + n]);
+        }
+    }
+    indices
+}
+
+/// The hair of everybody past the near tier: one mesh for all who wear a style on a body, with the scalp it grows out of.
+#[derive(Debug, Clone, PartialEq, Default)]
+pub struct SharedHair {
+    pub made: SharedGarment,
+    /// Triangles over `made`: the hair; the scalp under it, in the hair's color; and the skin outside the hairline, which the
+    /// body's own painted hair would cover.
+    pub hair: Vec<u32>,
+    pub scalp: Vec<u32>,
+    pub skin: Vec<u32>,
+}
+
+/// The primitives of a shared body that are its painted hair (which its own hair takes the place of) and its skin.
+pub fn painted_hair(body: &LoadedBody) -> Option<(usize, usize)> {
+    let of = |material: &str| body.primitive_regions.iter().position(|&r| body.def.regions[r].material == material);
+    Some((of("hair")?, of("skin")?))
+}
+
+/// The most points and indices one garment of hair takes on this body (`shared_hair`).
+pub fn shared_hair_size(body: &LoadedBody, look: &LookLibrary, gar: &Garment) -> (usize, usize) {
+    let own = if gar.grown.is_some() { look.hair.far.size() } else { gar.built_size() };
+    // (Twice the painted hair: cut along the hairline it has more points.)
+    let scalp = painted_hair(body).map_or((0, 0), |(k, _)| (body.model.primitives[k].vertices.len() * 2, body.model.primitives[k].indices.len() * 2));
+    (own.0 + scalp.0, own.1 + scalp.1)
+}
+
+/// Grow or place the hair `g` on a body as made, with these slider values, as it is drawn from far off.
+pub fn shared_hair(body: &LoadedBody, base: &BodyBase, look: &LookLibrary, humanoid: &HumanoidDef, g: usize, detail: &BTreeMap<String, f32>) -> Option<SharedHair> {
+    let gar = look.garments.get(g).filter(|x| x.def.kind == GarmentKind::Hair)?;
+    let mut out = SharedHair::default();
+    if let Some(style) = gar.grown {
+        let skin: Vec<Vec3> = base.positions.iter().map(|&p| Vec3::from(p)).collect();
+        let hidden = vec![false; skin.len()];
+        let (hair, moves, _, _) = grow_hair(look, humanoid, &body.skeleton, (detail, &[]), style, (&skin, &skin, &skin_triangles(body, base)), &hidden, &[], &[], Some(&look.hair.far));
+        out.made.vertices = hair.points.iter().map(|p| {
+            let (joints, weights) = moves(p.at);
+            SkinnedVertex { position: p.at.to_array(), normal: p.out.to_array(), uv: p.uv, joints, weights }
+        }).collect();
+        out.hair = hair.triangles.iter().flat_map(|t| [t[0], t[1], t[2], t[0], t[2], t[1]]).collect();
+        out.made.morphs = follows(body, base, look, &out.made.vertices);
+    } else {
+        out.made = sewn_for_all(body, base, humanoid, gar);
+        out.hair = both_sides(gar, gar.data.indices.clone());
+    }
+    if let Some((painted, _)) = painted_hair(body) {
+        // The painted hair is a shell 6 mm off the scalp: under hair it lies on it, as on somebody near (`build_person`).
+        let first: usize = body.model.primitives[..painted].iter().map(|p| p.vertices.len()).sum();
+        let prim = &body.model.primitives[painted];
+        let of = |k: usize| base.sole(first + k).map(|vi| vi as usize);
+        let mut verts: Vec<SkinnedVertex> = prim.vertices.iter().enumerate().map(|(k, v)| SkinnedVertex { position: of(k).map_or(v.position, |vi| base.positions[vi]), ..*v }).collect();
+        let values = hair_recipe::HairValues::of(detail);
+        let inside = |k: usize| of(k).filter(|_| gar.grown.is_some()).map_or(1.0, |vi| crate::hair::inside(&look.hair, Vec3::from(look.shared.raw[vi]), &values) - HAIRED_M);
+        let deep: Vec<f32> = (0..verts.len()).map(inside).collect();
+        let (scalp, skin) = cut_along(&mut verts, &prim.indices, &deep);
+        let from = out.made.vertices.len() as u32;
+        (out.scalp, out.skin) = (scalp.iter().map(|i| i + from).collect(), skin.iter().map(|i| i + from).collect());
+        for (all, more) in out.made.morphs.iter_mut().zip(follows(body, base, look, &verts)) {
+            all.positions.extend(more.positions);
+            all.normals.extend(more.normals);
+        }
+        out.made.vertices.extend(verts);
+    }
+    Some(out)
+}
+
+/// How each of the body's shape targets moves points that lie about its head and shoulders: as it moves the skin next to them.
+fn follows(body: &LoadedBody, base: &BodyBase, look: &LookLibrary, points: &[SkinnedVertex]) -> Vec<MorphDeltas> {
+    let about: Vec<u8> = ["scalp", "head", "neck", "torso", "upper_arms"].iter().filter_map(|r| look.shared.region(r)).collect();
+    let mut skin: Vec<u32> = skin_triangles(body, base).into_iter().flatten().filter(|&v| look.shared.regions.get(v as usize).is_some_and(|r| about.contains(r))).collect();
+    skin.sort_unstable();
+    skin.dedup();
+    // The four nearest, each by how near it is.
+    let next: Vec<[(u32, f32); 4]> = points.iter().map(|p| {
+        let mut four = [(u32::MAX, f32::MAX); 4];
+        for &v in &skin {
+            let d = Vec3::from(base.positions[v as usize]).distance_squared(Vec3::from(p.position));
+            if d < four[3].1 {
+                four[3] = (v, d);
+                four.sort_by(|a, b| a.1.total_cmp(&b.1));
+            }
+        }
+        let near = four.map(|(v, d)| (v, if v == u32::MAX { 0.0 } else { 1.0 / (d + 1.0e-6) }));
+        let all: f32 = near.iter().map(|x| x.1).sum::<f32>().max(1.0e-9);
+        near.map(|(v, by)| (v, by / all))
+    }).collect();
+    base.targets.iter().map(|moves| {
+        let mut skin = vec![Vec3::ZERO; base.positions.len()];
+        for &(vi, d) in moves {
+            if let Some(s) = skin.get_mut(vi as usize) {
+                *s = Vec3::from(d);
+            }
+        }
+        let by = |four: &[(u32, f32); 4]| four.iter().filter(|x| x.0 != u32::MAX).map(|&(v, by)| skin[v as usize] * by).sum::<Vec3>().to_array();
+        MorphDeltas { positions: next.iter().map(by).collect(), normals: vec![[0.0; 3]; points.len()] }
+    }).collect()
 }
 
 /// What shows of `body` in `garments` (indices into `LookLibrary::garments`; those that are not shared are left out).
@@ -127,15 +241,8 @@ pub fn outfit(body: &LoadedBody, base: &BodyBase, look: &LookLibrary, humanoid: 
         } else {
             vec![false; at.len()]
         };
-        let mut indices: Vec<u32> = gar.data.indices.chunks_exact(3).filter(|t| !t.iter().any(|&k| under[gar.data.drawn[k as usize].0 as usize])).flatten().copied().collect();
-        if gar.def.two_sided {
-            // The back of every triangle, wound the other way over the second half of the vertices.
-            let n = gar.data.drawn.len() as u32;
-            for i in (0..indices.len()).step_by(3) {
-                indices.extend_from_slice(&[indices[i] + n, indices[i + 2] + n, indices[i + 1] + n]);
-            }
-        }
-        out.worn.push((*g, indices));
+        let indices: Vec<u32> = gar.data.indices.chunks_exact(3).filter(|t| !t.iter().any(|&k| under[gar.data.drawn[k as usize].0 as usize])).flatten().copied().collect();
+        out.worn.push((*g, both_sides(gar, indices)));
     }
     if let (Some(rig), false) = (FootRig::new(&body.skeleton, humanoid), shoes.primitives.is_empty()) {
         // They stand on their shoes and what shows of their feet, as a near person does: a heel inside a shoe may

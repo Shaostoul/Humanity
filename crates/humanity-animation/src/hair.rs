@@ -6,7 +6,7 @@
 //! whatever is worn.
 
 use glam::{IVec3, Vec2, Vec3};
-use humanity_core::hair_recipe::{HairRecipe, HairStyle, HairValues, Head};
+use humanity_core::hair_recipe::{Far, HairRecipe, HairStyle, HairValues, Head};
 
 /// The most points and triangles one head of hair has: a fuller one is drawn with fewer pieces to a curl. (Until
 /// 2026-12-25 it was 16,000 and 14,600, which left a wave four straight pieces and a ringlet two to a turn: up close
@@ -395,8 +395,29 @@ fn gather_locks(strips: &mut [Strip], locks: &[Option<IVec3>], gather: f32, unde
     }
 }
 
-/// Grow a style on a head.
-pub fn grow(r: &HairRecipe, style: &HairStyle, v: &HairValues, who: &Wearer) -> Hair {
+/// Keep some of the strips and make them wider, each drawn with few pieces: the same hair for whoever stands far off
+/// (`Far`). The strips are those of the whole head, in the same locks, so its outline is too.
+fn thin(strips: &mut Vec<Strip>, far: &Far) {
+    let all = strips.len();
+    let (kept, wider) = far.keeps(all);
+    let mut k = 0;
+    strips.retain(|_| {
+        k += 1;
+        k * kept / all.max(1) > (k - 1) * kept / all.max(1)
+    });
+    for s in strips.iter_mut() {
+        s.width *= wider;
+        s.pieces = s.pieces.min(far.pieces);
+        // A curl takes four pieces to a turn at the least; a finer one is as much wider a strip.
+        if s.coil > 0.0 && s.turns * 4.0 > s.pieces as f32 {
+            s.width += 1.4 * s.coil;
+            (s.coil, s.turns) = (0.0, 0.0);
+        }
+    }
+}
+
+/// Grow a style on a head; `far`: as it is drawn from far off.
+pub fn grow(r: &HairRecipe, style: &HairStyle, v: &HairValues, who: &Wearer, far: Option<&Far>) -> Hair {
     let reach = &r.sliders;
     let at = style.curl + v.curl * reach.curl;
     let k = r.curl(at);
@@ -571,6 +592,10 @@ pub fn grow(r: &HairRecipe, style: &HairStyle, v: &HairValues, who: &Wearer) -> 
         gather_locks(&mut strips, &locks, l.gather, who.under, size);
     }
 
+    if let Some(far) = far {
+        thin(&mut strips, far);
+    }
+
     // The coat behind the rest: it is a mesh of its own, there however near one stands (`strands`).
     strips.sort_by_key(|s| s.coat);
     // Too many pieces for a head: every strip takes fewer, but for its first two.
@@ -708,6 +733,10 @@ mod tests {
     }
 
     fn grown_on_dummy(r: &HairRecipe, style: &HairStyle, v: &HairValues) -> (Hair, Under) {
+        seen_on_dummy(r, style, v, None)
+    }
+
+    fn seen_on_dummy(r: &HairRecipe, style: &HairStyle, v: &HairValues, far: Option<&Far>) -> (Hair, Under) {
         let (raw, tris) = dummy();
         let at: Vec<Vec3> = raw.iter().map(|&p| Vec3::from(p)).collect();
         let mut n = vec![Vec3::ZERO; at.len()];
@@ -717,7 +746,7 @@ mod tests {
         }
         let under = Under::new(at.iter().zip(&n).map(|(&p, &n)| (p, n.normalize_or_zero())).collect());
         let scalp: Vec<[u32; 3]> = tris.into_iter().filter(|t| raw[t[0] as usize][1] > 1.47).collect();
-        let hair = grow(r, style, v, &Wearer { raw: &raw, at: &at, scalp: &scalp, under: &under, head: Vec3::new(0.0, 1.52, 0.03), scale: 1.0 });
+        let hair = grow(r, style, v, &Wearer { raw: &raw, at: &at, scalp: &scalp, under: &under, head: Vec3::new(0.0, 1.52, 0.03), scale: 1.0 }, far);
         (hair, under)
     }
 
@@ -953,6 +982,32 @@ mod tests {
 
     /// NO STRIP IS WIDER THAN IT IS LONG (2026-12-25), but for springs: at the hairline such strips showed as blocks.
     /// Seen red 2026-12-25 with any width allowed: "hair_wavy: a strip 12.4 mm long is 12.7 mm wide".
+    /// Whoever walks up to somebody sees the same hair from further off, thinned: as wide, as high and as long as it is near, and
+    /// no more points and triangles than `Far::size` says.
+    #[test]
+    fn far_hair_has_the_outline_of_the_near() {
+        let r = recipe();
+        for style in &r.styles {
+            let outline = |hair: &Hair| {
+                [0, 1, 2].map(|axis| {
+                    let mut at: Vec<f32> = hair.points.iter().map(|p| p.at[axis]).collect();
+                    at.sort_by(f32::total_cmp);
+                    [0.02, 0.98].map(|share| at[(share * (at.len() - 1) as f32) as usize])
+                })
+            };
+            let (near, _) = grown_on_dummy(&r, style, &HairValues::default());
+            let (far, _) = seen_on_dummy(&r, style, &HairValues::default(), Some(&r.far));
+            let (most_points, most_indices) = r.far.size();
+            assert!(far.points.len() <= most_points && far.triangles.len() * 6 <= most_indices, "{}: {} points, {} triangles", style.id, far.points.len(), far.triangles.len());
+            assert!(far.triangles.len() * 3 < near.triangles.len(), "{}: {} triangles from afar, {} near", style.id, far.triangles.len(), near.triangles.len());
+            for (axis, (a, b)) in outline(&near).iter().zip(outline(&far)).enumerate() {
+                for (a, b) in a.iter().zip(b) {
+                    assert!((a - b).abs() < 0.03, "{}: axis {axis}: near {a:.3} m, from afar {b:.3} m", style.id);
+                }
+            }
+        }
+    }
+
     #[test]
     fn short_hair_is_narrow_hair() {
         for style in &recipe().styles {

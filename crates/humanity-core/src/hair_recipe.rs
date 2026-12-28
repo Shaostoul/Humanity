@@ -26,6 +26,7 @@ pub struct HairRecipe {
     pub sliders: Reach,
     pub curls: Vec<Curl>,
     pub styles: Vec<HairStyle>,
+    pub far: Far,
 }
 
 /// The picture of strands.
@@ -69,6 +70,33 @@ pub struct Strand {
     pub loose: (f32, f32),
     pub ends: f32,
     pub point: f32,
+    /// How unlike one another its locks and hairs are, 0 all alike to 1.
+    pub uneven: f32,
+}
+
+/// Hair farther off than people have bodies of their own (docs/design/bodies-from-bones.md, "Hair from a recipe"): the
+/// file says what each number does.
+#[derive(Debug, Clone, PartialEq, Deserialize)]
+pub struct Far {
+    pub on: bool,
+    pub share: f32,
+    pub most: usize,
+    pub spread: f32,
+    pub pieces: usize,
+    pub clothes_mm: f32,
+}
+
+impl Far {
+    /// How many of a head's `strips` are kept, and how many times as wide each then is.
+    pub fn keeps(&self, strips: usize) -> (usize, f32) {
+        let kept = ((strips as f32 * self.share).ceil() as usize).min(self.most).min(strips);
+        (kept, (strips as f32 / kept.max(1) as f32).powf(self.spread))
+    }
+
+    /// The most points and indices one head of it takes.
+    pub fn size(&self) -> (usize, usize) {
+        (self.most * (self.pieces + 1) * 2, self.most * self.pieces * 12)
+    }
 }
 
 /// Hair that moves (docs/design/bodies-from-bones.md, "Hair that moves"): the file says what each number does.
@@ -378,9 +406,20 @@ impl HairRecipe {
                 ("loose: how much more", s.loose.1, 1.0, 20.0),
                 ("ends", s.ends, 0.0, 0.9),
                 ("point", s.point, 0.01, 1.0),
+                ("uneven", s.uneven, 0.0, 1.0),
             ] {
                 within(&format!("single: {whose}: {what}"), v, lo, hi)?;
             }
+        }
+        let f = &r.far;
+        for (what, v, lo, hi) in [
+            ("share", f.share, 0.02, 1.0),
+            ("most", f.most as f32, 10.0, 1000.0),
+            ("spread", f.spread, 0.0, 1.0),
+            ("pieces", f.pieces as f32, 2.0, 30.0),
+            ("clothes_mm", f.clothes_mm, 0.0, 50.0),
+        ] {
+            within(&format!("far: {what}"), v, lo, hi)?;
         }
         let s = &h.springs;
         for (what, v, lo, hi) in [
