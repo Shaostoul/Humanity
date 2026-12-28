@@ -3490,12 +3490,12 @@ impl Storage {
         storage.homes_open()
     }
 
-    /// Tests only: on a test's server homes are open and the map of them is shown, whatever data/server/homes.ron says a
-    /// new server starts with. What a test set itself stays.
+    /// Tests only: on a test's server homes are open, the map of them is shown and no number is kept aside, whatever
+    /// data/server/homes.ron says a new server starts with. What a test set itself stays.
     #[cfg(test)]
     fn homes_open(self) -> Self {
         if self.get_state("homes").expect("the test db reads").is_none() {
-            self.set_state("homes", r#"{"open":true,"map":true}"#).expect("the test db writes");
+            self.set_state("homes", r#"{"open":true,"map":true,"aside":[]}"#).expect("the test db writes");
         }
         self
     }

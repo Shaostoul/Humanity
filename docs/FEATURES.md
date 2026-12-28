@@ -3636,6 +3636,16 @@ and on the Menu page for a phone.
 - Web: `web/shared/shell.js` (`navColumn`, `navLayoutCorners`, `cornerLine`, `navLanguageButton`), `web/pages/menu-app.js`
 - Tests: `src/gui/pages/menu/corners_tests.rs`, `src/gui/pages/menu/language_button_tests.rs`, `src/gui/widgets/hint_tests.rs`, `scripts/tests/corners-web.test.js`, `scripts/tests/corners-layout-web.test.js`
 
+### Every button's name at once (2026-12-28, both apps; navigation-redesign.md 13.33)
+The operator: "We need a button somewhere that makes all the buttons have their tooltips." A question mark at the
+end of System's column, on a darker part of it, and the ? key (`show_names`, moddable) show every name at once:
+each icon in the four columns with what it does beside it, each icon in the bars and on the page with its name
+alone, none over another or over a button. The buttons still work; a press anywhere, the question mark again or
+Escape takes the names away. It works with hints off too. On the website the door beside Play became **Download**,
+its word on it.
+- Native: `src/gui/widgets/hint/every.rs`, `src/gui/pages/menu/realm_buttons.rs` (`Slot::Names`); Web: `web/shared/every-name.js`, `web/shared/shell.js` (`navEveryName`)
+- Tests: `src/gui/pages/menu/corners_every_name_tests.rs`, `scripts/tests/corners-layout-web.test.js`
+
 ### Every page of a realm a button in its corner, and a corner opens its realm's own page (2026-12-21, both apps; navigation-redesign.md 13.22)
 The operator, 2026-12-21: "Let's add all the buttons for the four corners menus to their respective
 spot. Instead of clicking on life and going to a submenu, just go to the life page with its data and
@@ -6743,8 +6753,8 @@ attacker is one because it was put on the attackers' side, never for its species
 **An attack on the ship (2026-12-22, alien invasions rung 2):** now and then something tries to get
 into the provisions market by the mall's goods door: a warning ten minutes ahead in words, light and
 sound, then they cross the yard, break the door, eat and leave. It ends by itself, held or not; nobody
-has to go, a home is never the target, and the crew mend the door. Settings > Gameplay > Attacks: Off,
-Few (default), Normal; none in a character's first ten hours. Cheats > Attacks starts one now. Data:
+has to go, a home is never the target, and the crew mend the door. Settings > Gameplay > Attacks: Off
+(default since 2026-12-28), Few, Normal; none in a character's first ten hours. Cheats > Attacks starts one now. Data:
 `data/attacks/schedule.ron` and `ways_in.ron`; code: `crates/humanity-systems/src/attacks.rs`,
 `src/engine/attacks.rs`, `src/gui/pages/hud_attack.rs`. Your own world only, for now.
 **Helping without fighting (2026-12-22, alien invasions rung 3a):** stand inside the door and press the Use

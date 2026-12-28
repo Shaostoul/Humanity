@@ -41,6 +41,9 @@ use egui::{Id, Response, Ui};
 
 use crate::gui::HintDisplay;
 
+/// Every button's name at once ([`every::on`]).
+pub mod every;
+
 const MODE_ID: &str = "hos_hint_display";
 const PENDING_ID: &str = "hos_pending_hint";
 const CALLED_ID: &str = "hos_control_called";
@@ -87,6 +90,9 @@ pub trait Hint {
     /// `hint_dyn`, at once and on one line, its `pivot` corner or side at the point `at`: for the
     /// four corners of the window and the icons down its sides ([`line`]).
     fn hint_at(self, at: egui::Pos2, pivot: egui::Align2, key: &str) -> Response;
+    /// The picture this control shows in a bar, a name in data/gui/icons: it stands before the control's name while
+    /// every name shows ([`every`]). Say it just before `hint_at`.
+    fn pictured(self, icon: &str) -> Response;
 }
 
 impl Hint for Response {
@@ -95,9 +101,9 @@ impl Hint for Response {
             self.ctx.accesskit_node_builder(self.id, |node| node.set_label(name));
         }
         // Kept for its hint only where one can open: under the pointer (a disabled control too) or
-        // holding the keyboard. The pass it was said in goes with it, so a button that stops being
-        // an icon (the menu's "How buttons show") stops being named the same frame.
-        let watched = self.contains_pointer() || self.has_focus();
+        // holding the keyboard, or while every name shows. The pass it was said in goes with it, so a
+        // button that stops being an icon (the menu's "How buttons show") stops being named the same frame.
+        let watched = self.contains_pointer() || self.has_focus() || every::on(&self.ctx);
         #[cfg(test)]
         let watched = watched || audit::on(&self.ctx);
         if watched {
@@ -113,16 +119,31 @@ impl Hint for Response {
         show_words(self, humanity_core::i18n::t_dyn(key))
     }
     fn hint_below(self, y: f32, key: &'static str) -> Response {
+        tell_every(&self);
         show_words(below(&self, y), humanity_core::i18n::t(key));
         self
     }
     fn hint_dyn_below(self, y: f32, key: &str) -> Response {
+        tell_every(&self);
         show_words(below(&self, y), humanity_core::i18n::t_dyn(key));
         self
     }
     fn hint_at(self, at: egui::Pos2, pivot: egui::Align2, key: &str) -> Response {
         line(&self, at, pivot, humanity_core::i18n::t_dyn(key));
         self
+    }
+    fn pictured(self, icon: &str) -> Response {
+        every::picture(&self, icon);
+        self
+    }
+}
+
+/// While every name shows, tell it this control's, where it was `called` one.
+fn tell_every(resp: &Response) {
+    if every::on(&resp.ctx) {
+        if let Some(name) = name_of(resp) {
+            every::page(resp, &name);
+        }
     }
 }
 
@@ -139,6 +160,10 @@ const LINE_SHARE: f32 = 0.45;
 /// way to the line's ground), so the name is read first (the website's line: 15 points over 13).
 const LINE_NAME: f32 = 1.15;
 const LINE_QUIET: f32 = 0.22;
+/// With every line showing, the words go this much smaller at most for two rows of them to stand level with their icon.
+const LINE_SMALLEST: f32 = 0.65;
+/// And with less room than this for them (two rows of it), only the name.
+const LINE_FEW: f32 = 90.0;
 
 /// Whose hint the line shows, in which pass, under the pointer or for the keyboard, and whether a press
 /// has shut it (until the pointer leaves).
@@ -158,14 +183,18 @@ struct Shown {
 /// moment it leaves; one line at a time, the pointer's first; a press shuts it. Painted
 /// (`painted_card`), so it takes no click from what is under it.
 fn line(resp: &Response, at: egui::Pos2, pivot: egui::Align2, words: &str) {
-    use super::painted_card::{PaintedCard, Place};
     let ctx = &resp.ctx;
     let name = name_of(resp);
+    let every_word = words;
     let words = if shown(ctx) { words } else { "" };
     #[cfg(test)]
     audit::note(resp, name.as_deref(), words);
     if !words.is_empty() && ctx.has_accesskit_node(resp.id) {
         ctx.accesskit_node_builder(resp.id, |node| node.set_description(words));
+    }
+    if every::on(ctx) {
+        // All of them show, this one's among them.
+        return every::corner(resp, at, pivot, name, every_word);
     }
     // A disabled control is never "hovered" to egui; what it would do is worth saying all the same.
     let pointer = if resp.enabled() { resp.hovered() } else { resp.contains_pointer() };
@@ -180,38 +209,76 @@ fn line(resp: &Response, at: egui::Pos2, pivot: egui::Align2, words: &str) {
     }
     let shut = pointer && (ctx.input(|i| i.pointer.any_down()) || last.is_some_and(|s| s.id == resp.id && s.shut));
     ctx.data_mut(|d| d.insert_temp(key, Shown { id: resp.id, pass, pointer, shut }));
-    if shut {
-        return;
+    if !shut {
+        paint_line(ctx, key, resp.rect, at, pivot, name, words, None);
     }
+}
+
+/// The font a name stands in over what the control does.
+fn name_font(style: &egui::Style) -> egui::FontId {
+    let font = egui::TextStyle::Body.resolve(style);
+    egui::FontId::new(font.size * LINE_NAME, font.family)
+}
+
+/// How wide a name of `size` is painted in bold ([`paint_bold`]).
+fn bold_width(name: &egui::Galley, size: f32) -> f32 {
+    name.size().x + (size * BOLD).max(1.0)
+}
+
+/// Paint one control's line ([`line`]) under the id `key`, the control at `button`; where it went. `within`: as wide
+/// as that at most, its words on two rows at most and no taller than the button, "…" after them, so that no line of a
+/// column lies on the next ([`every`]).
+#[allow(clippy::too_many_arguments)]
+fn paint_line(ctx: &egui::Context, key: Id, button: egui::Rect, at: egui::Pos2, pivot: egui::Align2, name: Option<String>, mut words: &str, within: Option<f32>) -> egui::Rect {
+    use super::painted_card::{PaintedCard, Place};
     let style = ctx.global_style();
-    let font = egui::TextStyle::Body.resolve(&style);
-    let big = egui::FontId::new(font.size * LINE_NAME, font.family.clone());
+    let mut font = egui::TextStyle::Body.resolve(&style);
+    let big = name_font(&style);
     let (strong, ink) = (style.visuals.strong_text_color(), style.visuals.text_color().lerp_to_gamma(style.visuals.window_fill, LINE_QUIET));
-    let widest = LINE_WIDEST.min(ctx.content_rect().width() * LINE_SHARE);
-    let (name, words) = ctx.fonts_mut(|f| {
-        (
-            name.map(|n| f.layout_no_wrap(n, big.clone(), strong)),
-            (!words.is_empty()).then(|| f.layout(words.to_string(), font.clone(), ink, widest)),
-        )
-    });
-    let bold = name.as_ref().map_or(0.0, |g| g.size().x + (big.size * BOLD).max(1.0));
-    let said = words.as_ref().map_or(0.0, |g| g.size().x);
-    let gap = if name.is_some() && words.is_some() { LINE_GAP } else { 0.0 };
-    let right = pivot.x() == egui::Align::RIGHT;
     let mut frame = egui::Frame::popup(&style).inner_margin(egui::Margin::symmetric(LINE_GAP as i8, LINE_PAD as i8));
+    let edge = 2.0 * frame.stroke.width;
+    let name = name.map(|n| ctx.fonts_mut(|f| f.layout_no_wrap(n, big.clone(), strong)));
+    let bold = name.as_ref().map_or(0.0, |g| bold_width(g, big.size));
+    let mut gap = if name.is_some() && !words.is_empty() { LINE_GAP } else { 0.0 };
+    let (mut widest, mut rows) = (LINE_WIDEST.min(ctx.content_rect().width() * LINE_SHARE), usize::MAX);
+    if let Some(all) = within {
+        widest = all - 2.0 * LINE_GAP - edge - bold - gap;
+        if widest < LINE_FEW {
+            (words, gap) = ("", 0.0);
+        }
+        let tall = ctx.fonts_mut(|f| f.row_height(&font)) / font.size;
+        let two = (button.height() - edge) / (2.0 * tall);
+        rows = if two >= font.size * LINE_SMALLEST { 2 } else { 1 };
+        if rows == 2 {
+            font.size = font.size.min(two.floor());
+        }
+    }
+    let words = (!words.is_empty()).then(|| {
+        let mut job = egui::text::LayoutJob::simple(words.to_string(), font.clone(), ink, widest);
+        job.wrap.max_rows = rows;
+        ctx.fonts_mut(|f| f.layout_job(job))
+    });
+    let said = words.as_ref().map_or(0.0, |g| g.size().x);
+    let text = name.iter().chain(&words).map(|g| g.size().y).fold(0.0, f32::max);
+    let mut pad = LINE_PAD;
+    if within.is_some() {
+        // Two rows stand inside their button's own height.
+        pad = ((button.height() - edge - text) * 0.5).clamp(0.0, LINE_PAD).floor();
+        frame = frame.inner_margin(egui::Margin::symmetric(LINE_GAP as i8, pad as i8));
+    }
+    let right = pivot.x() == egui::Align::RIGHT;
     let mut least = 0.0;
     if pivot.y() == egui::Align::Center {
         // Level with an icon: as tall as its button, square and without a shadow where the two meet, so
         // it reads as the button's own row going on.
-        least = resp.rect.height() - 2.0 * (LINE_PAD + frame.stroke.width);
+        least = button.height() - 2.0 * pad - edge;
         frame.shadow = egui::Shadow::NONE;
         let round = frame.corner_radius;
         frame.corner_radius = if right { egui::CornerRadius { ne: 0, se: 0, ..round } } else { egui::CornerRadius { nw: 0, sw: 0, ..round } };
     }
-    let tall = name.iter().chain(&words).map(|g| g.size().y).fold(least, f32::max);
     let size = big.size;
     PaintedCard::new(frame)
-        .block(egui::vec2(bold + gap + said, tall), move |p, r| {
+        .block(egui::vec2(bold + gap + said, text.max(least)), move |p, r| {
             let y = |g: &egui::Galley| r.center().y - g.size().y * 0.5;
             if let Some(g) = name {
                 let x = if right { r.right() - bold } else { r.left() };
@@ -222,7 +289,7 @@ fn line(resp: &Response, at: egui::Pos2, pivot: egui::Align2, words: &str) {
                 p.galley(egui::pos2(x, y(&g)), g, ink);
             }
         })
-        .paint(ctx, key, crate::gui::layers::Layer::Tooltip, Place::At(at, pivot));
+        .paint(ctx, key, crate::gui::layers::Layer::Tooltip, Place::At(at, pivot))
 }
 
 /// A copy of a control's response for its hint, so the hint opens below the line `y` at the
@@ -266,6 +333,7 @@ pub(crate) fn show_words(resp: Response, words: &str) -> Response {
 
 /// [`show_words`] whatever the hint mode: for words the hint modes do not hide (`Button::tooltip`).
 pub(crate) fn show_card(resp: Response, words: &str) -> Response {
+    tell_every(&resp);
     let name = name_of(&resp);
     #[cfg(test)]
     audit::note(&resp, name.as_deref(), words);

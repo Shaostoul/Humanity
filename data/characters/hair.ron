@@ -53,7 +53,7 @@
         levels: [(id: "off", most: 0, thousand: 0), (id: "some", most: 24, thousand: 900), (id: "full", most: 64, thousand: 3000)],
     ),
 
-    // HAIR THAT MOVES. A hundred or so strips of a head are guides that swing, fall and trail by themselves; every other strip
+    // HAIR THAT MOVES. Some fifty strips of a head are guides that swing, fall and trail by themselves; every other strip
     // goes with the two nearest.
     //   on             true or false: hair stands still on the head
     //   from_cm        strips shorter than this do not move by themselves

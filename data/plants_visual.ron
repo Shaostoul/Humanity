@@ -1261,7 +1261,7 @@
         ),
         // Reed grass: a narrow sheaf of thin leaves, its plumes standing over it from June until winter.
         "reed_grass": (
-            stem: Some((count: 13, height: 1.28, radius: 0.0013, lean: 10.0, colour: (0.42, 0.34, 0.14))),
+            stem: Some((count: 13, height: 1.28, radius: 0.0021, lean: 10.0, colour: (0.56, 0.5, 0.2))),
             leaves: [(
                 on: Crown(0.07), count: 62, length: 0.86, width: 0.011, shape: Some("strap_leaf"), steps: 4,
                 rise: (66.0, 88.0), bend: 70.0, cup: 20.0,

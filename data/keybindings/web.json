@@ -18,9 +18,10 @@
       ]
     },
     {
-      "group": "Chat",
+      "group": "Every page",
       "binds": [
-        { "id": "chat-box", "label": "Open or close the chat box (on Chat, back to where you were)", "default": "Alt+KeyC", "act": "chat_box" }
+        { "id": "chat-box", "label": "Open or close the chat box (on Chat, back to where you were)", "default": "Alt+KeyC", "act": "chat_box" },
+        { "id": "show-names", "label": "Show every button's name (again, or Escape, takes them away)", "default": "Shift+Slash", "act": "show_names" }
       ]
     }
   ]
