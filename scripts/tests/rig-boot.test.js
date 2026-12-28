@@ -97,6 +97,8 @@ const NOT_A_RIG = {
     "`just launch` / `just play`: boots the newest ARCHIVE for the operator to play, on purpose; it verifies nothing, so there is no claim for the gate to protect",
   "scripts/lib/throwaway-relay.js":
     "boots a headless relay for a rig that already ran the gate; it verifies the copy it makes against the caller's expectSha256, which it requires (throwaway-relay.test.js)",
+  "scripts/lib/two-parts.js":
+    "boots nothing: it runs cargo, joins the taskbar copy's two parts, and reads how much stack HumanityOS.exe's header asks for (BUG-852)",
   "scripts/lib/game-launch.js": "spawnGame itself: the one place a rig starts the game (game-launch.test.js runs it)",
   "scripts/verify-runtime.js": "boots nothing itself: it gates, then runs probe-sweep (which gates again, see below)",
   "scripts/mcp-server.js":
