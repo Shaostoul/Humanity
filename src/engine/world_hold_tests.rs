@@ -295,7 +295,7 @@ fn a_guest_hears_nothing_of_a_home_they_do_not_have() {
 }
 
 /// WHAT A GUEST READS OF A HOME (the same newcomer's screen): the power and battery lines in the corner go with the home, and
-/// Your home says they are a guest and why, not "In this world you live in a Homestead".
+/// the Home page and Your home say they are a guest and why, not "In this world you live in a Homestead".
 #[test]
 fn a_guests_screen_and_home_page_do_not_speak_of_a_home() {
     let theme = load_theme();
@@ -307,28 +307,29 @@ fn a_guests_screen_and_home_page_do_not_speak_of_a_home() {
     gui.world.power_consumption = 300.0;
     gui.world.power_battery_wh = 5_000.0;
     gui.world.power_battery_capacity_wh = 10_000.0;
+    let hud = |ctx: &egui::Context, theme: &Theme, gui: &mut GuiState| crate::gui::pages::hud::draw(ctx, theme, gui, 0.0, glam::Mat4::IDENTITY, glam::Vec3::ZERO);
+    let screens: [(&str, &dyn Fn(&egui::Context, &Theme, &mut GuiState)); 3] =
+        [("the HUD", &hud), ("Home", &crate::gui::pages::homes::draw), ("Your home", &crate::gui::pages::your_home::draw)];
+    // The screens that show `words`, each read on its second frame (egui's first is its sizing pass).
     let see = |gui: &mut GuiState, words: &str| {
-        let mut shapes = Vec::new();
-        for page in [false, true, false, true] {
-            let input = egui::RawInput {
-                screen_rect: Some(egui::Rect::from_min_size(egui::Pos2::ZERO, egui::vec2(1600.0, 2400.0))),
-                ..Default::default()
-            };
-            shapes.extend(
-                ctx.run_pass(input, |ctx| {
-                    if page {
-                        crate::gui::pages::homes::draw(ctx, &theme, gui);
-                    } else {
-                        crate::gui::pages::hud::draw(ctx, &theme, gui, 0.0, glam::Mat4::IDENTITY, glam::Vec3::ZERO);
-                    }
-                })
-                .shapes,
-            );
+        let mut on = Vec::new();
+        for (name, draw) in screens {
+            let mut shapes = Vec::new();
+            for _ in 0..2 {
+                let input = egui::RawInput {
+                    screen_rect: Some(egui::Rect::from_min_size(egui::Pos2::ZERO, egui::vec2(1600.0, 2400.0))),
+                    ..Default::default()
+                };
+                shapes = ctx.run_pass(input, |ctx| draw(ctx, &theme, gui)).shapes;
+            }
+            if crate::gui::screen_surface::find_text_in_shapes(&shapes, words).is_some() {
+                on.push(name);
+            }
         }
-        crate::gui::screen_surface::find_text_in_shapes(&shapes, words).is_some()
+        on
     };
-    for words in ["Power: gen 500W", "Battery: 50%", "you live in"] {
-        assert!(see(&mut gui, words), "at home {words:?} is shown");
+    for (words, on) in [("Power: gen 500W", "the HUD"), ("Battery: 50%", "the HUD"), ("you live in", "Home")] {
+        assert_eq!(see(&mut gui, words), [on], "at home {words:?} is shown");
     }
 
     gui.build.ship_structure = Some(a_ship_without_my_home());
@@ -336,7 +337,7 @@ fn a_guests_screen_and_home_page_do_not_speak_of_a_home() {
     gui.homes.household.welcomed = true;
     gui.homes.household.not_open = true;
     for words in ["Power: gen", "Battery: 50%", "you live in", "none free"] {
-        assert!(!see(&mut gui, words), "a guest is shown {words:?}");
+        assert_eq!(see(&mut gui, words), Vec::<&str>::new(), "a guest is shown {words:?}");
     }
-    assert!(see(&mut gui, "homes on this server are not open yet"), "Your home says why a guest has none");
+    assert_eq!(see(&mut gui, "homes on this server are not open yet"), ["Home", "Your home"], "both say why a guest has none");
 }

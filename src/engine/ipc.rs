@@ -5812,7 +5812,9 @@ pub(crate) fn recorder_done(state: &EngineState) -> serde_json::Map<String, serd
         // guest leg judges its dropped connection and the build editor's refusal by them.
         "last_welcome_rejoin": state.last_welcome_rejoin,
         "notices": state.gui_state.shell.toasts.iter().map(|t| t.text.as_str()).collect::<Vec<_>>(),
-        "home_away": state.gui_state.build.ship_structure.as_ref().is_some_and(|s| s.home_is_away()),
+        "home_away": state.gui_state.home_put_away(),
+        // The quest the HUD shows (scripts/verify-newcomers.js: a guest's first steps).
+        "quest_on_hud": crate::gui::pages::hud::hud_quest(&state.gui_state.player.quests).map(|q| serde_json::json!({ "id": q.id, "step": q.step_index })),
         "copresence_refused": state.copresence_refused.is_some(),
         // The sentence the HUD shows while it holds (home_plot.rs `refuse_shared_world`), so a
         // rig can name the refusal it hit.

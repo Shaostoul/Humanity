@@ -679,7 +679,7 @@ pub(crate) fn draw_settings_section_with(ui: &mut egui::Ui, theme: &Theme, hint:
 }
 
 /// Where a guest lives in the shared world they are in: nowhere yet, and why.
-fn guest_lines(ui: &mut egui::Ui, theme: &Theme, state: &GuiState) {
+pub(crate) fn guest_lines(ui: &mut egui::Ui, theme: &Theme, state: &GuiState) {
     let why = if state.homes.household.not_open { "where_you_live.guest_not_open" } else { "where_you_live.guest" };
     say(ui, theme, t(why), theme.text_primary());
     say(ui, theme, t("where_you_live.guest_own_home"), theme.text_muted());
