@@ -38,6 +38,7 @@ use humanity_core::vertex::{LeafSpot, Vertex};
 use crate::crop_mesh::CropLook;
 use crate::leaf_shape::{LeafShape, Outline, Shaped};
 use crate::planet_surface::pack_color_to_uv;
+use crate::tree_registry::RoundCrown;
 use crate::tree_wood::Wood;
 use serde::Deserialize;
 use std::collections::{BTreeMap, HashMap};
@@ -91,6 +92,9 @@ pub struct PlantVisualDef {
     /// Such a tree's single leaves.
     #[serde(default)]
     pub planet_leaf: Option<TreeLeaf>,
+    /// Such a tree with a round, closed crown, `spread_m` wide from its bare trunk to its top.
+    #[serde(default)]
+    pub round_crown: Option<RoundCrown>,
 }
 
 impl PlantVisualDef {
@@ -209,7 +213,7 @@ pub fn generic_visual(def_id: &str) -> PlantVisualDef {
         fruit_color_ripe: [0.7, 0.45, 0.2],
         crown: None,
         planet_tree: None,
-        planet_leaf: None,
+        planet_leaf: None, round_crown: None,
         pruned: None,
     }
 }
@@ -1058,7 +1062,7 @@ mod tests {
             fruit_color_ripe: [0.85, 0.12, 0.15],
             crown: None,
             planet_tree: None,
-            planet_leaf: None,
+            planet_leaf: None, round_crown: None,
             pruned: None,
         }
     }

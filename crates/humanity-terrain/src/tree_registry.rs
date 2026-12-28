@@ -12,6 +12,22 @@ use serde::Deserialize;
 
 // ── Species data (deserialized from data/vegetation/trees.ron) ───────────
 
+/// A crown kept round and closed, as that of a street's cherry in flower, which has blossom all along its limbs (2026-12-28;
+/// data/plants_visual.ron, `round_crown`). A tree of the woods has seven limbs and is in leaf at their ends alone: from a few steps
+/// away a young one is tufts on bare sticks.
+#[derive(Debug, Clone, Copy, PartialEq, Deserialize)]
+pub struct RoundCrown {
+    /// How many limbs leave the trunk, the one at its top among them.
+    pub limbs: u32,
+    /// How much of a limb is bare from the trunk on, 0 to 1. The rest is in leaf and in flower.
+    pub bare: f32,
+    /// How much hangs on it for its width: 1 as much as on one of the woods.
+    pub fill: f32,
+    /// How wide it is as a share of the tree's height, the recipe's `spread_m` by its `height_m`.
+    #[serde(skip)]
+    pub wide: f32,
+}
+
 #[derive(Debug, Clone, Default, Deserialize)]
 pub struct TreeDef {
     pub id: String,
@@ -53,6 +69,9 @@ pub struct TreeDef {
     /// how much of its height is bare trunk, 0 to 1 (2026-12-25). None: as it grew.
     #[serde(default)]
     pub pruned: Option<f32>,
+    /// The round, closed crown a garden's tree is kept in. None: as it grew.
+    #[serde(skip)]
+    pub round: Option<RoundCrown>,
     /// Cluster-card foliage (v0.1088). Absent = this species carries only the
     /// geometric blade layer, exactly as it did through v0.1087.
     #[serde(default)]

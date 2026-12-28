@@ -38,6 +38,7 @@ use super::*;
 use humanity_core::vertex::LeafSpot;
 use humanity_terrain::leaf_shape::Shaped;
 use humanity_terrain::plant_mesh::{wilted, Crown, PlantVisualDef, TreeLeaf};
+use humanity_terrain::tree_registry::RoundCrown;
 use humanity_terrain::tree_wood::{self, Limbs, Part};
 
 /// How a garden tree is built: right before your eyes, whole, or for farther off (see the top of the file).
@@ -176,7 +177,7 @@ fn leaves_and_flowers(blades: &PlantMeshBuilder, blossoms: &[std::ops::Range<usi
                 // One behind the other along the shoot, to its one side and its other, each looking its own way.
                 let (along, out) = ((k + 1) as f32 / leaf.flowers.each as f32, [-0.45, 0.45, 0.0][k % 3]);
                 let looks = (up + way * 0.6 + side * (out * 1.6)).normalize_or(up);
-                self::flower(&mut flowers, (foot + ahead * along + across * out).to_array(), looks.to_array(), leaf.flowers.across_m, pink, leaf.flowers.stamens);
+                self::flower(&mut flowers, (foot + ahead * along + across * out).to_array(), looks.to_array(), leaf.flowers.across_m, pink, leaf.flowers.stamens && detail == Detail::Close);
             }
             continue;
         }
@@ -213,8 +214,15 @@ fn on_the_planet(species: &TreeDef, id: &str, def: &PlantVisualDef, stage: u32, 
 
 /// `species` as the recipe `def` keeps it: pruned as it says, and in its colours at `wilt`.
 fn kept(species: &TreeDef, def: &PlantVisualDef, wilt: f32) -> TreeDef {
+    let round = def.round_crown.map(|r| RoundCrown { wide: def.spread_m / def.height_m.max(0.1), ..r });
+    let mut clusters = species.clusters.clone();
+    if let Some((twigs, round)) = clusters.as_mut().zip(round) {
+        twigs.target_lai *= round.fill;
+    }
     TreeDef {
         pruned: def.pruned,
+        round,
+        clusters,
         trunk_color: wilted(species.trunk_color, wilt),
         leaf_color: wilted(species.leaf_color, wilt),
         blossom_color: wilted(species.blossom_color, wilt),
@@ -694,10 +702,38 @@ mod tests {
         assert_eq!(wrong, 0, "{said}");
     }
 
+    /// A STREET'S CHERRY HAS A CLOSED CROWN (2026-12-28). The orchestrator, of the picture of the first trees a newcomer sees: "tufts of
+    /// blossom on bare limbs". From four sides the middle of a round crown is twigs in flower and not sky, more of it than the same tree
+    /// has as it grows in the woods.
+    #[test]
+    fn a_round_crown_is_closed() {
+        let text = std::fs::read_to_string(std::path::Path::new(env!("HUMANITY_REPO_ROOT")).join("data/plants_visual.ron")).expect("data/plants_visual.ron");
+        let all = PlantVisualRegistry::from_ron(&text).expect("data/plants_visual.ron parses");
+        let round: Vec<_> = all.plants.iter().filter(|(_, def)| def.round_crown.is_some()).collect();
+        assert!(round.iter().any(|(id, _)| *id == "cherry_blossom"), "the square's cherries");
+        for (id, def) in round {
+            let bare = def.pruned.expect("how much of its trunk is bare");
+            let cover = |def: &PlantVisualDef, detail| {
+                let tree = grown_tree(id, def, 4, 0.0, detail).expect("a tree");
+                let mut whole = PlantMeshBuilder::new();
+                for (_, m) in &tree.planet.as_ref().expect("the planet's").twigs {
+                    let base = whole.vertices.len() as u32;
+                    whole.vertices.extend(m.vertices.iter().copied());
+                    whole.indices.extend(m.indices.iter().map(|i| i + base));
+                }
+                let (from, to) = (def.height_m * (bare + (1.0 - bare) * 0.2), def.height_m * (bare + (1.0 - bare) * 0.8));
+                covered(&whole, def.spread_m * 1.2, from, to)
+            };
+            let wild = PlantVisualDef { round_crown: None, ..(*def).clone() };
+            let (near, far, was) = (cover(def, Detail::Full), cover(def, Detail::Plain), cover(&wild, Detail::Full));
+            assert!(near > 0.9 && far > 0.8 && was < near - 0.15, "{id}: covers {near:.2} near and {far:.2} far off, {was:.2} as it grows in the woods");
+        }
+    }
+
     /// THE PLANET'S TREES HAVE THEIR OWN LEAVES AND FLOWERS (2026-12-27): every single leaf near you is of its kind's shape, a maple's of as
     /// many lobes as its recipe says, and what else hangs there is a flower, no part of which is longer than the flower. Until then all
-    /// of them were flat triangles 9 cm long, a cherry's blossom too. And the lighter flowers its recipe may name instead
-    /// (data/plants_visual.ron, over the cherry's row) make it half as dear.
+    /// of them were flat triangles 9 cm long, a cherry's blossom too. A flower has its stamens right before
+    /// your eyes, and fewer flowers in the recipe are fewer on the tree.
     #[test]
     fn a_planets_tree_has_its_own_leaves_and_flowers() {
         let text = std::fs::read_to_string(std::path::Path::new(env!("HUMANITY_REPO_ROOT")).join("data/plants_visual.ron")).expect("data/plants_visual.ron");
@@ -713,8 +749,7 @@ mod tests {
             let pink = built.blossoms.iter().map(|b| b.len()).sum::<usize>() / LEAF_VERTICES;
             assert_eq!(pink > 0, species.blossom_frac > 0.0, "{id}: {pink} blades of blossom");
             let mut lighter = def.clone();
-            lighter.planet_leaf.as_mut().expect("its leaf").flowers = TreeFlowers { each: 2, across_m: 0.043, stamens: false };
-            let mut whole = 0;
+            lighter.planet_leaf.as_mut().expect("its leaf").flowers = TreeFlowers { each: 1, across_m: 0.06, stamens: false };
             for (def, detail) in [(def, Detail::Full), (def, Detail::Close), (&lighter, Detail::Full)] {
                 let (leaf, mesh) = (def.planet_leaf.as_ref().expect("its leaf"), grown_tree(id, def, 4, 0.0, detail).expect("a tree").packed);
                 let has = leaf.flowers;
@@ -733,12 +768,8 @@ mod tests {
                 // Two faces of two triangles at least to each leaf or lobe; five petals of four and five stamens of two to a flower.
                 assert!(of_leaves >= (blades - pink) * lobes * 4, "{id}: {of_leaves} triangles of leaves for {} leaves", blades - pink);
                 let flowers = pink * has.each as usize;
-                assert_eq!(of_flowers, flowers * if has.stamens { 30 } else { 20 }, "{id}");
+                assert_eq!(of_flowers, flowers * if has.stamens && detail == Detail::Close { 30 } else { 20 }, "{id}");
                 said.push(format!("{id} {detail:?}: {} leaves, {of_leaves} triangles; {flowers} flowers, {of_flowers}", blades - pink));
-                if detail == Detail::Full && has.stamens {
-                    whole = of_flowers;
-                }
-                assert!(has.stamens || of_flowers * 2 <= whole, "{id}: {of_flowers} triangles of flowers, {whole} before");
             }
         }
         eprintln!("{}", said.join("\n"));

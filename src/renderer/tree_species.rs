@@ -122,7 +122,9 @@ fn limb(
     // limb already tapered to a shoot, whatever generation it happens to be -
     // see `FOLIAGE_TIP_R_M` for why a generation number stopped being a usable
     // rule once laterals started carrying their own `max_depth`.
-    if depth + 1 >= max_depth || r1 <= FOLIAGE_TIP_R_M {
+    // The limbs of a round crown are in leaf from where they are no longer bare.
+    let bare = def.round.filter(|_| depth == 0).map(|r| r.bare);
+    if bare.is_some() || depth + 1 >= max_depth || r1 <= FOLIAGE_TIP_R_M {
         let blossom = def.blossom_frac > 0.0 && rng.range(0.0, 1.0) < def.blossom_frac;
         let color = if blossom { def.blossom_color } else { def.leaf_color };
         let tip = depth >= max_depth;
@@ -133,7 +135,8 @@ fn limb(
         // set that carries foliage and the two must never disagree. `from` is
         // the limb's ROOT RING (v0.1098) - the sleeve covers drawn wood, and
         // drawn wood now begins on the parent's surface rather than inside it.
-        twigs.push(Twig { from: start, dir, end: to, len, tip, tube_end: tube_far, tip_r: tube_r });
+        let bare = len * bare.unwrap_or(0.0);
+        twigs.push(Twig { from: add(start, dir, bare), dir, end: to, len: len - bare, tip, tube_end: tube_far, tip_r: tube_r });
         // A clustered species keeps a much thinner blade layer: the cards are
         // the canopy now, and blades only earn their triangles inside ~2 m.
         // v0.1090 cuts it again, and pulls it IN: 6% of sakura's blade faces
@@ -284,7 +287,7 @@ pub(super) fn broadleaf(
     // count (that is what the card planner spends), and 7 limbs at the depths
     // `generations_for` picks lands ~30% above the v0.1095 twig count, which
     // the card budget absorbs without the stretch backstop biting.
-    let laterals = 6u32;
+    let laterals = def.round.map_or(6, |r| r.limbs.clamp(4, 40) - 1);
     // Crown zone as a fraction OF THE STEM (not of the tree): the lowest
     // lateral sits at the crown base, the highest just under the leader top.
     let zone_lo = (bole_frac / leader_frac).clamp(0.05, 0.9);
@@ -307,15 +310,10 @@ pub(super) fn broadleaf(
         // INSERTION ANGLE rises toward vertical with height: wide at the crown
         // base, a steep fork at the top.
         //
-        // NOT as wide as the anatomy alone would suggest, and the reason is
-        // the bare inner run. Foliage rides on the outer generations, so a
-        // lateral's FIRST generation is bare wood by construction - about 1.5-2
-        // m of it. Through v0.1095 that run was hidden because all three
-        // primaries pointed UP at 26-46 deg and sat inside the crown mass; the
-        // first cut of this function put laterals out at 52-62 deg and the
-        // probe capture came back with long bare arms silhouetted against sky
-        // on every tree. 44-56 keeps the crown decurrent while tucking the bare
-        // run back inside the foliage shell of its neighbours.
+        // NOT as wide as the anatomy alone would suggest: foliage rides on the
+        // outer generations, so a lateral's FIRST generation is bare wood, 1.5-2
+        // m of it. At 52-62 deg it stood out as long bare arms against the sky;
+        // 44-56 tucks it back inside the foliage of its neighbours.
         let spread_deg = if terminal { rng.range(8.0, 18.0) } else { rng.range(44.0, 56.0) - 26.0 * u };
         // Golden angle between successive stations - real phyllotaxis, and it
         // stops two laterals stacking in one azimuth.
@@ -324,6 +322,7 @@ pub(super) fn broadleaf(
         // Phototropism, same as inside `limb`: every lateral bends back toward
         // the light, which rounds the crown instead of leaving a flat fan.
         let d = norm([d[0], d[1] + 0.10, d[2]]);
+        let (d, len) = def.round.map_or((d, len), |r| round_limb(r, h, bole_frac, (k, laterals), (s.p, s.dir), phase));
         // A lateral is thinner than the stem it leaves; the terminal limb
         // inherits the leader's tip radius outright.
         let r0 = if terminal { s.r * 0.92 } else { s.r * rng.range(0.52, 0.68) };
