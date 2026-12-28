@@ -125,7 +125,8 @@ fn its_faces_look_up() {
 /// the Sun low at the right. The shape is the game's own; the light is only a sun, its shadow and a blue sky.
 #[cfg(feature = "native")]
 #[test]
-fn a_picture_of_a_walk_in_the_snow() {
+#[ignore = "draws a picture: just snapshot snow_walk"]
+fn snapshot_snow_walk() {
     const N: usize = 480;
     let (r, depth) = (rules(), 0.22);
     let mut holes = Holes::default();
