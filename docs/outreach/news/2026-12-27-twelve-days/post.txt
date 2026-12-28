@@ -25,7 +25,7 @@
 • Streets with sidewalks, art and flowers, and people in the town squares.
 • Room for far more people. The server used to stop at 500. In our test, 1,000 simulated players walked around together.
 
-The pictures are from the version I'm testing now. I build all this together with AI helpers, and it's still early, so expect rough edges.
+The pictures are from our test versions, and some of it still has to be put together into one. I build all this together with AI helpers, and it's still early, so expect rough edges.
 
 ⬇️ Try it: https://united-humanity.us/download
 
