@@ -6,7 +6,7 @@
 > `grep -i <word> docs/ai/code-map.md` before searching the source. Features (what a person can do)
 > are in `docs/FEATURES.md`; pages in `docs/PAGES.md`.
 
-2887 Rust files (1,254,669 lines) under `src/` and `crates/*/src/`; 261 JavaScript files (152,269 lines) under `web/`.
+2887 Rust files (1,254,712 lines) under `src/` and `crates/*/src/`; 261 JavaScript files (152,269 lines) under `web/`.
 
 ## Folders
 
@@ -952,7 +952,7 @@
 - `account_erase.rs` (130): An erased account, the engine's side (BUG-135): what the app does when a server confirms it erased our account (the relay's `account_erased`, sent after the erase's receipt). Main items: on_active_server, erased_by_admin_hud, erase_refusal.
 - `air.rs` (235): WHAT IS IN THE AIR, this frame (2026-12-23, docs/design/lit-air.md): the dust of a lived-in room, the smoke over every burning fire. Main items: Air, show_smoke, run, FOLDER.
 - `anchor_probe.rs` (345): THE INTERACTION PROBE: how far the DRAWN body is from what it touches (character animation rung 2b, 2026-11-10; docs/design/character-animation.md section 17 and its proof). Main items: Measure, ProbeRow, AnchorProbe, key_name, reshaped, skinned, moved_by, skinned_drawn (+11 more).
-- `animation.rs` (3897): CHARACTERS ON SCREEN (character animation rung 1, 2026-11-08; docs/design/character-animation.md). Main items: FigureKey, Person, ActIn, ShapeValues, CrowdMotion, CrowdFigure, CrowdAct, CrowdLook (+41 more).
+- `animation.rs` (3902): CHARACTERS ON SCREEN (character animation rung 1, 2026-11-08; docs/design/character-animation.md). Main items: FigureKey, Person, ActIn, ShapeValues, CrowdMotion, CrowdFigure, CrowdAct, CrowdLook (+41 more).
 - `app_lifecycle.rs` (198): The app going to the background and coming back: Android's drawing surface taken away and given back (Android rung A1, 2026-11-14, docs/design/platforms.md). Main items: suspended, resumed, activity_ended, ended, run_then_code, skip_event, hold_hidden_while_away.
 - `astral_thread.rs` (132): THE THREAD OF LIGHT between a ghost and the body it left (engine/astral.rs, docs/design/astral-projection.md): it hangs from the ghost's chest to the body's, sways a little, and beads of light run... Main items: Thread, CHEST_M.
 - `astral.rs` (459): ASTRAL PROJECTION (2026-12-26, docs/design/astral-projection.md; the operator: "Body remains where you were. Main items: Tuning, Out, told, key, button, run, FILE.
@@ -1018,7 +1018,7 @@
 - `frame_dev_ipc.rs` (157): The dev control link's frame stage (the file-size split, step 1, 2026-11-14), moved out of `window_event` in src/lib.rs as it was: the dev autopilot's zero-click world entry, the dev IPC requests,... Main items: run.
 - `frame_ecs.rs` (53): The ECS tick (the file-size split, step 1, 2026-11-14), moved out of `window_event` in src/lib.rs as it was. Main items: run.
 - `frame_env_publish.rs` (75): Publishing the environment (the file-size split, step 1, 2026-11-14), moved out of `window_event` in src/lib.rs as it was: the sea's waves (engine/sea.rs) and the ocean disaster pin. Main items: run.
-- `frame_floor.rs` (272): THE DRAW LISTS LAID ON THE RING'S FLOOR (docs/design/ship-generator.md section 11, 2026-12-23). Main items: PlateParts, run.
+- `frame_floor.rs` (312): THE DRAW LISTS LAID ON THE RING'S FLOOR (docs/design/ship-generator.md section 11, 2026-12-23). Main items: PlateParts, person, run.
 - `frame_ground_cover.rs` (104): WET GROUND AND LYING SNOW where the player stands (2026-12-22, docs/design/open-sky.md): the sums are humanity_systems::ground_cover's, over game time and in the air at the player; the camera carri... Main items: GroundNow, run, FILE.
 - `frame_house_power.rs` (173): The home's power and world-scale flight (the file-size split, step 1, 2026-11-14), moved out of `window_event` in src/lib.rs as they were: switched-on lights drawing their wattage through one power... Main items: run.
 - `frame_hud_voice.rs` (160): The performance counters, voice keys and the updater (the file-size split, step 1, 2026-11-14), moved out of `window_event` in src/lib.rs as they were: the FPS counter and the F2 overlay's frame-ti... Main items: run.
@@ -1205,7 +1205,7 @@
 - `sim_soak.rs` (689): `HumanityOS --sim soak` and `--sim ladder`: the homestead's systems stepped as fast as the CPU allows, with no window, no GPU and no listener (the headless sim runner's increment 2, 2026-11-15; doc... Main items: StepTolerances, Tolerance, Obs, Span, Verdict, Rung, SoakAsk, SoakReport (+10 more).
 - `sim_verbs.rs` (402): `HumanityOS --sim verbs [-|FILE] [--data DIR]`: the rigs' verbs with no window, no event loop and no wgpu Instance (the headless sim runner, increment 5, 2026-11-20; docs/design/headless-sim-runner... Main items: Session, cli.
 - `sim_walk.rs` (471): `HumanityOS --sim walk --route FILE`: the homestead entered and walked with no window, no event loop and no wgpu Instance (the headless sim runner, increment 4, 2026-11-15; docs/design/headless-sim... Main items: WalkReport, walk, cli.
-- `single_hairs.rs` (87): WHOSE HAIR IS DRAWN HAIR BY HAIR this frame, and how much of it (2026-12-25; docs/design/bodies-from-bones.md, "Single hairs up close"): whoever the eye is close to, as far as the picture shows the... Main items: Eye, chosen.
+- `single_hairs.rs` (85): WHOSE HAIR IS DRAWN HAIR BY HAIR this frame, and how much of it (2026-12-25; docs/design/bodies-from-bones.md, "Single hairs up close"): whoever the eye is close to, as far as the picture shows the... Main items: Eye, chosen.
 - `skills_mirror.rs` (149): The skill rows the pages read (`GuiState.player.skills`): built only on a frame that draws a page reading them, and on such a frame only when what they are made from moved (2026-11-21). Main items: Kept, read_this_frame, frame, run.
 - `sky_downloads.rs` (252): THE SKY'S DOWNLOADS (Settings > Graphics > Light and sky): the larger star catalogues and the sharper Milky Way glow. Main items: installed, tick.
 - `slosh.rs` (127): WATER THAT SLOSHES (docs/design/clear-pipes-and-tanks.md, rung 1). Main items: Slosh, swing, steepest.

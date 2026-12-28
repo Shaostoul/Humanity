@@ -91,8 +91,8 @@ fn strand_apply_prev(m: u32, p: vec4<f32>) -> vec3<f32> {
 }
 
 // The matrix that a place in a strip moves by, `across` it and `f` of the way to its next ring, and last frame's: those of the four
-// points round it (each its four joints', by their shares), by how near each is. All four: a strip's two sides hang on different
-// guides, and with the left one's alone the hairs beside the right one sank into a turned head, or stood off it.
+// points round it (each its four joints', by their shares), by how near each is. All four: the two sides of
+// a strip too short to move by itself go each by their own share of head and chest.
 struct StrandBend { now: array<vec4<f32>, 3>, prev: array<vec4<f32>, 3> };
 fn strand_bend(a: u32, f: f32, across: f32) -> StrandBend {
     var m: StrandBend;

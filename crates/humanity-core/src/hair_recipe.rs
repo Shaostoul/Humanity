@@ -581,7 +581,7 @@ mod tests {
             ("columns: [6, 6, 7], coat: 6", "columns: [6, 6, 8], coat: 6", "curl 1: its columns"),
             ("(at: 0.15,", "(at: 0.95,", "curls go from"),
             ("line: [(0, ", "line: [(9, ", "head: line"),
-            ("gone_m: 0.3", "gone_m: 0.25", "single: gone_m"),
+            ("gone_m: 2.4", "gone_m: 1.2", "single: gone_m"),
             ("full: [1, 1, 0.6", "full: [1, 0.6", "single: full"),
             ("point: 0.65", "point: 0", "single: lashes: point"),
             ("(\"eyelashes03\", 10.0,", "(\"eyelashes03\", 100.0,", "long_mm of eyelashes03"),

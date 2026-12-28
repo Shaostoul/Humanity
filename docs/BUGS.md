@@ -13011,13 +13011,17 @@ one over words (`web/shared/every-name.js` `byName`, `wordsOf`; `src/gui/widgets
 docs/design/navigation-redesign.md 13.33). **Tests**: `a_name_several_icons_have_shows_once`,
 `scripts/tests/corners-layout-web.test.js` 6.
 
-## BUG-850: From some sides the scalp shows through hair drawn hair by hair (OPEN, out of sight since 2026-12-28)
+## BUG-850: From some places the scalp showed through somebody's hair, and people further off stood in the ground (FIXED 2026-12-28)
 
-Within about two metres hair is drawn hair by hair (single hairs). Seen from some camera places, most often from behind, those hairs
-are drawn 1 to 3 cm too deep in the head, so the undercoat and the scalp cover them; from others the same head is whole. Seen in the
-game 2026-12-28 at 1 and 1.4 m, on people standing and turning. With single hairs off every head is whole.
-**Ruled out in the game:** how firmly hair holds its shape, hair that moves, rounding between the depth pass and the colour pass.
-**Mended on the way, not the cause:** each hair was bent with the left side of its strip alone; `strand_bend` in
-`assets/shaders/strands_vs.wgsl` weighs all four points round a hair's place now. Test: `a_strip_becomes_hairs`.
-**Until it is found:** `near_m` and `gone_m` of `single` in `data/characters/hair.ron` are 0.2 and 0.3, so single hairs show only right
-before the eye; they go back to 1.6 and 2.4 with the mend, which wants pictures from behind, from both sides, at 1 and 2 m.
+The ring's floor is plates that lean to each other. `src/engine/frame_floor.rs` puts every listed thing on its plate as the eye's
+plate sees it, a body near you with them. But hair drawn hair by hair takes its place from the pose palette, and so do people more
+than 15 m off, their pictures in mirrors and their shadows, and those places stayed on the flat. With the eye on another plate than
+theirs, hair lay 1 to 3 cm beside and behind its own head, so the scalp and the coat covered it, and somebody 40 m along the ring
+stood some 35 cm too low. Since the ring opened (2026-12-26). It came and went with the place you looked from: in eleven views of
+one head standing 0.7 m from a joint, the scalp showed in each with the eye past the joint and in none with it before, and never
+with the head 7 m from it.
+**Fix:** `frame_floor::person` gives the palette the place the list's body gets (`src/engine/animation.rs`). Test:
+`frame_floor_hair_stands_where_the_body_does`.
+Mended on the way, and not the cause: each hair was bent with the left side of its strip alone; `strand_bend` in
+`assets/shaders/strands_vs.wgsl` weighs all four points round a hair's place now, which matters only for strips too short to move by
+themselves. Test: `a_strip_becomes_hairs`.
