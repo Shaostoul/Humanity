@@ -15,6 +15,7 @@ const suit = require('./lib/suit-shape.js');
 const H = require('./lib/helmet-shape.js');
 const M = require('./lib/limb-shape.js');
 const G = require('./lib/shell-garment.js');
+const { collapse, thinned } = require('./lib/thin-mesh.js');
 const { noise, PAINT, mix, near, tone } = G;
 const { sub, add, mul, dot, len, cross } = suit;
 
@@ -22,7 +23,7 @@ const DIR = 'assets/models/characters/limbs';
 const RON = 'data/characters/gloves_boots.ron';
 const NOTE = `${DIR}/SOURCE.md`;
 const SIZE = 1024;
-const GARMENTS = [{ id: 'suit_gloves', kind: 'Gloves', shape: 'glove', covers: ['forearms', 'hands'] }, { id: 'suit_boots', kind: 'Shoes', shape: 'boot', covers: ['shins', 'feet'] }];
+const GARMENTS = [{ id: 'suit_gloves', kind: 'Gloves', shape: 'glove', covers: ['hands'] }, { id: 'suit_boots', kind: 'Shoes', shape: 'boot', covers: ['feet'] }];
 
 // ── Where each piece lies in its picture: u from, v from, u to, v to ─
 const PLACE = {
@@ -31,6 +32,12 @@ const PLACE = {
 };
 /** Plates lie in the picture by their own measure, -1 to 1; a little is left round them. */
 const ROOM = 1.05;
+/** What is worn of the fine shape the paint is made on: the rows of each piece and every how manieth point round, and the triangles a hand's
+ *  cloth may have. (A place is kept for 17 people near in whatever is largest, so every point here is there seventeen times.) */
+const WORN = {
+  glove: { cloth: 1500, back: [[0, 1, 3, 5, 7], 2], finger: [[0, 1, 3], 2], ring: [[0, 2, 3, 7, 8, 9], 2], cowl: [[0, 1, 4, 6], 2] },
+  boot: { upper: [[0, 2, 4, 6, 8, 10, 12, 14, 15, 16, 17, 18, 19, 20, 22, 24, 26, 28, 30], 2], toe: [[0, 1, 3, 5, 7, 9, 11, 12], 2], heel: [[0, 1, 3, 5, 7, 9, 11], 2], instep: [[0, 1, 3, 5, 7], 2], sole: [[0, 1, 2, 4, 5, 7, 8, 10], 2], tread: [[0, 2], 2], ring: [[0, 2, 3, 7, 8, 9], 2], cowl: [[0, 1, 4, 6], 2] },
+};
 const PLATES = ['back', 'finger', 'heel', 'instep', 'tread'];
 
 /** The place on a body's skin nearest to `p`, as shares of three base vertices. */
@@ -50,6 +57,26 @@ function nearest(X, tris, p) {
   return best.shares;
 }
 
+/** What moves with somebody's shape as one smooth thing: a point hangs on many base vertices at once, shares that keep any even change of
+ *  the body exactly (a weighted fit of a plane field round it: moving least squares). Hung on the nearest skin alone, each point followed
+ *  its own little place, and a hard cap came out crumpled on every body but the plain one (seen in the game, 2026-12-28).
+ *  `verts`: the skin it may hang on; `wide`: how far round it looks, in metres. Its shares, and those of the near ones for the joints. */
+function smoothly(X, verts, wide) {
+  // (Evenly spread ones: the toes have a hundred times the vertices of the shin.)
+  const some = [verts[0]], far = new Map(verts.map((v) => [v, Infinity]));
+  while (some.length < Math.min(150, verts.length)) { const l = some.at(-1); let b = verts[0]; for (const [v, d] of far) { const e = Math.min(d, len(sub(X[v], X[l]))); far.set(v, e); if (e > far.get(b)) b = v; } some.push(b); }
+  return (p) => {
+    const g = some.map((v) => [v, sub(X[v], p)]).map(([v, q]) => [v, q.map((x) => x / wide), Math.exp(-dot(q, q) / (2 * wide * wide))]).filter(([, , w]) => w > 0.004);
+    // Solve A c = (1, 0, 0, 0), A the sum of w (1, q)(1, q)^T; a share is w (1, q) . c. (A little is added so that a flat patch still has an answer.)
+    const A = Array.from({ length: 4 }, (_, i) => [0, 0, 0, 0, i ? 0 : 1]), all = g.reduce((s, [, , w]) => s + w, 0);
+    for (const [, q, w] of g) { const b = [1, ...q]; for (let i = 0; i < 4; i++) for (let j = 0; j < 4; j++) A[i][j] += w * b[i] * b[j]; }
+    for (let i = 1; i < 4; i++) A[i][i] += all * 0.004;
+    for (let i = 0; i < 4; i++) { let m = i; for (let r = i + 1; r < 4; r++) if (Math.abs(A[r][i]) > Math.abs(A[m][i])) m = r; [A[i], A[m]] = [A[m], A[i]]; for (let r = 0; r < 4; r++) if (r !== i) { const f = A[r][i] / A[i][i]; for (let c = i; c < 5; c++) A[r][c] -= f * A[i][c]; } }
+    const c = A.map((r, i) => r[4] / r[i]), s = g.map(([v, q, w]) => [v, w * (c[0] + c[1] * q[0] + c[2] * q[1] + c[3] * q[2])]).filter(([, x]) => Math.abs(x) > 0.002), sum = s.reduce((a, [, x]) => a + x, 0);
+    return { shares: s.map(([v, x]) => [v, x / sum]), near: g.map(([v, , w]) => [v, w]) };
+  };
+}
+
 function make(which) {
   const src = suit.source(), { X, shared, vt } = src, shape = M[which](src), place = PLACE[which], L = M.limb(src);
   const g = G.sewing(X), { points, faces, point, draw, sew } = g, byName = (n, side) => body.unorm16([[shared.jointIndex.get(`${n}.${side > 0 ? 'L' : 'R'}`), 1]]);
@@ -57,10 +84,13 @@ function make(which) {
   const regions = which === 'glove' ? ['hands', 'forearms'] : ['feet', 'shins'], cloth = [];
   for (const side of [1, -1]) {
     const tris = L.tris(L.quads(regions, side)), turn = (p) => [p[0] * side, p[1], p[2]];
-    for (const piece of shape.pieces) {
+    // (A finger's plates hang on that finger's skin; everything else on the whole foot, or on the hand without its fingers.)
+    const skin = [...new Set(tris.flat())].filter((v) => which === 'boot' || !L.bone(v).startsWith('finger')), hung = smoothly(X, skin, which === 'boot' ? 0.030 : 0.018);
+    for (const fine of shape.pieces) {
+      const piece = thinned(fine, ...WORN[which][fine.part]);
       const held = piece.stiff && (piece.stiff.joint ? byName(piece.stiff.joint, side) : G.jointsOf(shared, nearest(X, tris, turn(piece.stiff.near))));
       const bends = (p) => { const k = shape.bends && !held ? shape.bends(p) : undefined; return k === undefined ? held : body.unorm16([[shared.jointIndex.get(`foot.${side > 0 ? 'L' : 'R'}`), 1 - k], [shared.jointIndex.get(`toe3-1.${side > 0 ? 'L' : 'R'}`), k]].filter(([, w]) => w > 0).sort((a, b) => b[1] - a[1])); };
-      const at = (p) => point(turn(p), nearest(X, tris, turn(p)), bends(p)), first = faces.length;
+      const at = (p) => { const q = turn(p); if (fine.part === 'finger') return point(q, nearest(X, tris, q), bends(p)); const h = hung(q), firm = bends(p); return point(q, h.shares, firm || G.jointsOf(shared, ['ring', 'cowl'].includes(fine.part) ? nearest(X, tris, q) : h.near)); }, first = faces.length;
       const d = sew(piece.rows.map((r) => r.map(at)), (r, k) => put(piece.part, piece.uv(r, k)), piece.part);
       if (piece.cap) { const b = at(piece.cap), n = piece.rows[0].length; for (let k = 0; k < n; k++) faces.push({ part: piece.part, t: [d.at(-1)[k], d.at(-1)[k + 1], draw(b, put(piece.part, PLATES.includes(piece.part) ? piece.capUv : [(k + 0.5) / n, piece.capUv[1]]))] }); }
       // Which way the rings run is found from which way is out.
@@ -70,9 +100,15 @@ function make(which) {
     if (shape.cloth) {
       const mid = 0.3809, list = shape.cloth(side), fold = (t) => [Math.abs(vt[t][0] - mid), vt[t][1]], bound = new Map(), corner = new Map();
       const uv = list.filter((f) => f.every(([v]) => src.region(v) === 'hands')).flatMap((f) => f.map((c) => fold(c[1]))), box = [0, 1].map((k) => [Math.min(...uv.map((q) => q[k])), Math.max(...uv.map((q) => q[k]))]), wide = Math.max(box[0][1] - box[0][0], box[1][1] - box[1][0]);
-      for (const f of list) {
-        const c = f.map(([v, t]) => { const key = `${v}/${t}`; if (!bound.has(v)) bound.set(v, point(add(X[v], mul(L.N[v], M.CLOTH)), [[v, 1]])); if (!corner.has(key)) corner.set(key, draw(bound.get(v), put('cloth', fold(t).map((q, k) => H.clamp((q - box[k][0]) / wide))))); return corner.get(key); });
-        for (let i = 1; i + 1 < c.length; i++) { faces.push({ part: 'cloth', t: [c[0], c[i], c[i + 1]] }); if (side > 0) cloth.push([c[0], c[i], c[i + 1]].map((x, j) => ({ uv: g.drawn[x][1], p: points[g.drawn[x][0]].p, n: L.N[f[[0, i, i + 1][j]][0]] }))); }
+      const at = (v) => add(X[v], mul(L.N[v], M.CLOTH)), spot = (t) => put('cloth', fold(t).map((q, k) => H.clamp((q - box[k][0]) / wide)));
+      const cut = list.flatMap((f) => f.slice(2).map((_, i) => [f[0], f[i + 1], f[i + 2]]));
+      if (side > 0) cloth.push(...cut.map((t) => t.map(([v, c]) => ({ uv: spot(c), p: at(v), n: L.N[v] }))));
+      // (The knuckles keep more of their points than the rest: they bend.)
+      const knots = shape.knots.map(turn), dear = (v) => 1 + 5 * Math.max(...knots.map((k) => near(len(sub(X[v], k)), 0.009, 0.006)));
+      const thin = collapse(cut, at, WORN[which].cloth, dear);
+      for (const t of thin) {
+        const c = t.map(([v, u]) => { const key = `${v}/${u}`; if (!bound.has(v)) bound.set(v, point(at(v), [[v, 1]])); if (!corner.has(key)) corner.set(key, draw(bound.get(v), spot(u))); return corner.get(key); });
+        faces.push({ part: 'cloth', t: c });
       }
     }
   }

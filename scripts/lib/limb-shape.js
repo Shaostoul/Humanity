@@ -163,7 +163,7 @@ function glove(src) {
     K.forEach((j, f) => [[j[0], j[1]], [j[1], j[2]], [j[2], add(j[2], mul(norm(sub(j[2], j[1])), 0.022))]].forEach(([a, b], k) => { const e = sub(b, a), t = clamp(dot(sub(p, a), e) / dot(e, e)), q = sub(p, lerp(a, b, t)), d = len(q); if (d < best.d) best = { d, f, k, t, long: len(e), side: dot(norm(q), f ? back : norm(mul(curls(0), -1))) }; }));
     return { ...best, back: dot(n, back), high: dot(sub(p, wrist), up) };
   };
-  return { pieces, cloth, hidden, X, N, about };
+  return { pieces, cloth, hidden, X, N, about, knots: K.flat() };
 }
 
 // ── The boot ────────────────────────────────────────────────────────
@@ -213,7 +213,7 @@ function boot(src) {
   const wideAt = smoothed(seen, (x, t) => [1, x, x * x, x ** 3, x ** 4].flatMap((a) => [1, Math.cos(t), Math.cos(2 * t), Math.cos(3 * t), Math.sin(t), Math.sin(2 * t)].map((b) => a * b)));
   const behind = (x, y) => { const [o, d, t] = from(x, y); return add(o, mul(d, wideAt(x, t))); };
   const cup = (x, y) => { const e = 0.03, p = behind(x, y), n = norm(cross(sub(behind(x + e, y), behind(x - e, y)), sub(behind(x, y + e), behind(x, y - e)))), o = sub(p, [ankle[0], p[1], ankle[2]]); return { p, n: dot(n, o) < 0 ? mul(n, -1) : n }; };
-  pieces.push(plate(cup, [0.050, 0.062], { part: 'heel', round: 84, corner: 4, fractions: [0.9, 0.8, 0.7, 0.6, 0.5, 0.4, 0.3, 0.2, 0.1], stiff: { joint: 'foot' }, rows: PLATE.map(([i, l]) => [i, l > 0 ? l + 0.0006 : l]) }));
+  pieces.push(plate(cup, [0.050, 0.062], { part: 'heel', round: 84, corner: 4, fractions: [0.9, 0.8, 0.7, 0.6, 0.5, 0.4, 0.3, 0.2, 0.1], stiff: { joint: 'foot' }, rows: PLATE.map(([i, l]) => [i, l > 0 ? l + 0.0012 : l]) }));
   pieces.push(patch(forward(0.082), forward(0.134), 0, 8.2, 'instep', { corner: 3.6, taper: 0.14 }));
   // The sole: the upper's outline from above, drawn in at the arch, down to a tread that lifts at the arch and the toes.
   const low = hull([...even.flat().filter((p) => p[1] < ground + 0.036)].map((p) => [on(p), dot(sub(p, ankle), wide)])), round = 72;

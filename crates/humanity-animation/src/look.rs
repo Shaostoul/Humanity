@@ -653,9 +653,10 @@ impl Garment {
     /// base vertex's.
     fn hide_listed(&self, regions: &[u8], hidden: &mut [bool]) {
         for &vi in &self.data.hidden {
-            // (The eyeballs lie in no region: a closed helmet hides them with the head.)
+            // (The eyeballs lie in no region: a closed helmet hides them with the head. What seals hides all it lists: the end of a
+            // forearm or a shin under its cuff too, where the suit goes on inside it and may not be left out as covered.)
             let region = regions.get(vi as usize).copied().unwrap_or(255);
-            if self.covers.contains(&region) || (region == 255 && self.closes_the_head()) {
+            if self.covers.contains(&region) || self.seals() || (region == 255 && self.closes_the_head()) {
                 hidden[vi as usize] = true;
             }
         }

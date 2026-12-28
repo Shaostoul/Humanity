@@ -4,15 +4,15 @@
     garments: [
         (
             id: "suit_gloves", kind: Gloves, file: "assets/models/characters/limbs/suit_gloves.bin",
-            texture: "assets/models/characters/limbs/suit_gloves.dds", texture_px: 1024, art_px: 1024, normal_map: false, luma: 0.124,
-            colour: (0.125, 0.123, 0.126), roughness: 0.5, alpha: false, two_sided: false,
-            covers: ["forearms", "hands"], tags: ["suit"],
+            texture: "assets/models/characters/limbs/suit_gloves.dds", texture_px: 1024, art_px: 1024, normal_map: false, luma: 0.122,
+            colour: (0.120, 0.123, 0.127), roughness: 0.5, alpha: false, two_sided: false,
+            covers: ["hands"], tags: ["suit"],
         ),
         (
             id: "suit_boots", kind: Shoes, file: "assets/models/characters/limbs/suit_boots.bin",
-            texture: "assets/models/characters/limbs/suit_boots.dds", texture_px: 1024, art_px: 1024, normal_map: false, luma: 0.213,
-            colour: (0.222, 0.211, 0.210), roughness: 0.5, alpha: false, two_sided: false,
-            covers: ["shins", "feet"], tags: ["suit"],
+            texture: "assets/models/characters/limbs/suit_boots.dds", texture_px: 1024, art_px: 1024, normal_map: false, luma: 0.222,
+            colour: (0.222, 0.222, 0.226), roughness: 0.5, alpha: false, two_sided: false,
+            covers: ["feet"], tags: ["suit"],
         ),
     ],
 )
