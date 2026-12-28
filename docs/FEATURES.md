@@ -3011,8 +3011,9 @@ Since 2026-12-25 a step into somebody else's home is refused the same way unless
 One stock of meals at the mess hall (`data/food/ship_stores.ron`) that NPCs and players eat from alike: a crew member who eats walks to the mess hall when a meal is due and takes one; a player takes one with the `take_meal` interaction and eats it in their game (the reply names the good, a Basic Ration, since the fleet ledger). NPC homesteads mostly feed themselves (`npc_homestead_self_provided`) and give the fleet nothing for now (the operator, 2026-10-04: 0). Two modes, the server setting `fleet_supply_mode` (2026-10-04): **unlimited**, the default during early development (the stores never run out or refuse a meal), and **stocked**, the realistic mode where an empty store is a missed meal.
 
 **The mess halls serve (ship homes increment 6, 2026-10-12).** Each store stands just in front of
-a serving counter (1.1 m), and there are two: the Commons' mess hall and the South Commons' halfway down
-First Street (`mess-hall-2-stores`), so every home is within five minutes' walk of one. E at a
+a serving counter (1.1 m): the Commons' mess hall and the South Commons' halfway down
+First Street (`mess-hall-2-stores`), so every home is within five minutes' walk of one, and since 2026-12-28 the
+mall's café and food hall beside the town square, where a newcomer's first meal is. E at a
 counter opens its card: **Take a meal** (in a server's world the server's meal, asked of the
 nearest store in reach and written in the fleet ledger; away from a server the ship's stores on
 this computer, one a meal time on the game clock, counted in the save's `ship_meals`) and **Fill

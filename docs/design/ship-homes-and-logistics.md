@@ -1348,7 +1348,7 @@ Each question has a recommendation.
       says on its own (beds in flower, the feeder, a drone back) has a channel of its own (`humanity_systems::notices::HOME`),
       waits for the server's answer on the way in and is never said to a guest; the power and battery lines go with it; and
       Home, Your home and Settings say that homes on this server are not open yet. They are given the quest "Around the Ship"
-      (`guest_opening` in `data/homes/starts.ron`): their vitals, a line in chat, the mess hall (about 300 m off)
+      (`guest_opening` in `data/homes/starts.ron`): their vitals, a line in chat, the mall's food hall beside the square (until 2026-12-28 the mess hall, about 300 m off)
       and a free meal, back to the town hall, a ride on the tram beside it, the way shown on the floor. Quests done at home (`needs_home`) wait, off the HUD. A guest who
       dies still wakes at General Services, all at the one pod there. The check: `just verify-newcomers`.
 

@@ -555,6 +555,10 @@ fn capture_settled(state: &EngineState) -> bool {
     if state.surroundings.on_their_way() || state.shown_homes.on_its_way() {
         return false;
     }
+    // And for the picture of coming aboard to be gone (engine/arriving.rs).
+    if state.arriving.waits_for().is_some() {
+        return false;
+    }
     let taa = r.taa_settled() || !capture_waits_for_taa(r.taa_on(), humanity_core::reuse::enabled());
     taa && (r.eyes.settled() || !r.eyes.seeing())
 }
@@ -5935,6 +5939,8 @@ pub(crate) fn recorder_done(state: &EngineState) -> serde_json::Map<String, serd
         // "refused"), and whether the home is put away (a guest) (engine/home_plot.rs).
         "boot_plot": state.boot_plot,
         "last_welcome": state.last_welcome,
+        // What the picture of coming aboard waits for while it covers the world, else null (engine/arriving.rs).
+        "arriving": state.arriving.waits_for().map(|s| s.words()),
         // The last welcome's `rejoin` (the relay found us still in the world: a reconnect inside
         // its grace), and the notices on screen now (each toast's text): verify-copresence's
         // guest leg judges its dropped connection and the build editor's refusal by them.

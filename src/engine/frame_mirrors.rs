@@ -133,6 +133,8 @@ pub(crate) fn run(state: &mut EngineState) {
                     state.gui_state.player.quests.push(q);
                 }
             });
+            // What a guest can do comes before what waits for a home (BUG-848).
+            crate::gui::GuiQuest::waiting_last(&mut state.gui_state.player.quests);
             for cid in &tracker.completed_quests {
                 state.gui_state.player.quests.push(crate::gui::GuiQuest::completed(quest_reg, cid));
             }

@@ -9327,6 +9327,12 @@ window.HOS_I18N_EN = {
       "other": "Steam Workshop: {{n}} items, {{size}}"
     }
   },
+  "arriving": {
+    "answer": "Asking the ship where you arrive.",
+    "light": "Turning up the lights.",
+    "title": "Coming aboard the {{ship}}",
+    "town": "Putting up the town around you."
+  },
   "astral": {
     "asks": "Your body is {{far}} away. How do you want to go back?",
     "bring": "Bring my body here",
@@ -23096,7 +23102,7 @@ window.HOS_I18N_EN = {
       "other": "{{n}} players have a ledger. The totals are shown once at least {{needed}} players other than you have one."
     },
     "used_total": "Used from the fleet: {{amount}}",
-    "walk_to_counter": "Walk up to the mess hall's serving counter first.",
+    "walk_to_counter": "Walk up to a serving counter first.",
     "when": "Day {{day}} ({{date}})",
     "why_bad_quantity": "that is more than one give can carry",
     "why_not_a_store": "that is not one of the fleet's stores",

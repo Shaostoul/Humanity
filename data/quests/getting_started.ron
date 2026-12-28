@@ -123,20 +123,22 @@
         // you to each place it names, with the line on the floor and the ring on the next turn.
         id: "gs_aboard",
         name: "Around the Ship",
-        description: "A first look round the ship, home or no home: a word to the others aboard, a free meal in the mess hall, the town hall, and a ride on the tram.",
+        description: "A first look round the ship, home or no home: a word to the others aboard, a free meal in the food hall, the town hall, and a ride on the tram.",
         steps: [
             (
                 description: "Check your vitals: press I, see Avatar > Status",
                 objective: View(view: "vitals"),
             ),
             (
-                // Any line in a public room, from the chat box or the Chat page.
-                description: "Say hello: press Alt+C, write a line, press Enter",
+                // Any line in a public room, from the chat box or the Chat page. The box stays open for the next line, and
+                // takes the keys until it is closed.
+                description: "Say hello: Alt+C, write a line, Enter. Esc closes it",
                 objective: Do(act: "say_in_chat"),
             ),
             (
-                description: "Walk to the mess hall: follow the line on the floor",
-                objective: Travel(destination: "mess_hall"),
+                // The mall's, beside the square a newcomer arrives in (the nearest mess hall is 250 m off).
+                description: "Walk to the food hall: follow the line on the floor",
+                objective: Travel(destination: "food_hall"),
             ),
             (
                 // One free meal each meal time; a ration from the backpack counts too.

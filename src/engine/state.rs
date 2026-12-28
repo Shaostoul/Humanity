@@ -454,6 +454,8 @@ pub(crate) struct EngineState {
     pub(crate) shells: [Vec<crate::engine::home_meshes::ShellPiece>; 2],
     /// The homes standing round you: which are drawn, and the next ones on their way.
     pub(crate) surroundings: crate::engine::surroundings::Surroundings,
+    /// The picture while you come aboard a shared world (engine/arriving.rs).
+    pub(crate) arriving: crate::engine::arriving::Arriving,
     /// The ship whose places the quests were told (`BuildArea::ship_rev`, None with no ship; engine/quest_hooks.rs `frame`).
     pub(crate) quest_places: Option<Option<u64>>,
     /// What the character stands on in the showroom, and the box figure that stands in when the

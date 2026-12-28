@@ -13010,3 +13010,25 @@ In the app the search and the pins by the message box had none: their hint opens
 one over words (`web/shared/every-name.js` `byName`, `wordsOf`; `src/gui/widgets/hint/every.rs` `finish`, `words_on`;
 docs/design/navigation-redesign.md 13.33). **Tests**: `a_name_several_icons_have_shows_once`,
 `scripts/tests/corners-layout-web.test.js` 6.
+
+## BUG-847: Somebody new to a shared world stood in the dark for their first seconds (FIXED 2026-12-28, not yet seen in the game)
+
+**Seen** as a guest on a server whose homes are closed: the great map glowing in the town square and black all round it. **Why:** the
+game stood them there at once, while the houses round the square (3 s), the gardens (7 s) and the light in the halls were still being
+made beside the frame; before that, until the server answered, they stood in a home that was then put away under them. **Fix:** a plain
+picture over the world, "Coming aboard" with the ship's name and what goes on, until the town stands in its light and the eyes are
+used to it; at most 8 s for the server's answer and 10 s for the town, once a server (`src/engine/arriving.rs`). Its tests hold when
+it comes, when it goes and that it never stays.
+
+## BUG-848: The Avatar page listed the quest that waits for a home before the one a guest can do (FIXED 2026-12-28)
+
+First Steps came first, as it was taken first, with a small line that it waits. **Fix:** what waits for a home comes last
+(`GuiQuest::waiting_last`). Test: `a_guest_walks_their_first_steps_with_no_home_aboard`. The step "Say hello" now says too that
+Esc closes the chat box, which stays open for the next line and takes the keys.
+
+## BUG-849: The mall's seven counters offered a meal nobody could take (FIXED 2026-12-28, not yet seen in the game)
+
+The café's counter and the food hall's six stand beside the square newcomers arrive in, and no food store stood by them: Take a meal
+said to walk up to a counter first. A guest was sent 250 m to the South Commons. **Fix:** four stores in the mall
+(`data/food/ship_stores.ron`), a place "the food hall" (`data/entities/destinations.ron`), and a guest's first meal is there. Test:
+`every_fleet_store_has_its_serving_counter`, which now asks it of every counter too.

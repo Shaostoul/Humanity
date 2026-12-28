@@ -133,6 +133,16 @@ pub(crate) fn from_here(state: &mut EngineState) {
     }
 }
 
+/// Whether the homes that stand are the ones round you, with none on their way (engine/arriving.rs). True off the ship, and on
+/// one that has none to choose from.
+pub(crate) fn stand_here(state: &EngineState) -> bool {
+    if state.surroundings.on_their_way() || state.shown_homes.on_its_way() {
+        return false;
+    }
+    let at = (state.camera.position.x, state.camera.position.z);
+    !crate::engine::home_plot::aboard(state) || state.gui_state.build.ship_structure.as_ref().map_or(true, |s| s.stand.is_none() || off(s.stands_round(), at) < MOVED_M)
+}
+
 fn off(a: (f32, f32), b: (f32, f32)) -> f32 {
     (a.0 - b.0).hypot(a.1 - b.1)
 }
