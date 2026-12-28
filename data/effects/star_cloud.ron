@@ -9,7 +9,7 @@
     layers: [
         Smoke(
             shape: Star,                      // Trail: only what trails; Body: you; Star: a ball round one star; Inside: all round the eye
-            bulges_m: 0.15,                   // how far its billows bulge, metres
+            bulges_m: 0.24,                   // how far its billows bulge, metres
             color: (0.26, 0.10, 0.46),        // the smoke itself, as light shows it
             edge_color: (0.34, 0.10, 0.90),   // the glow of its thin edges, and how bright
             edge_light: 0.10,
@@ -24,9 +24,9 @@
             star_light: 9.0,
             star_m: 0.0045,
             flows: 1.0,                       // how fast the stars run in their streams
-            inner_light: 5.0,                 // how brightly they light the smoke
+            inner_light: 4.0,                 // how brightly they light the smoke
             room_light: 0.10,                 // and the walls and the floor: 1 is a lamp of 240 lumens for each of the eight
-            heart: 4.0,                       // how bright the star in its middle is beside the other gatherings
+            heart: 3.0,                       // how bright the star in its middle is beside the other gatherings
             steady: [
                 (id: "play", height: 0.93, round: 0.06, size: 1.5, color: (1.00, 0.98, 0.92)),
                 (id: "chat", height: 0.80, round: 0.24, size: 1.1, color: (0.55, 0.80, 1.35)),
@@ -45,7 +45,7 @@
     still: Instead([
         Smoke(
             shape: Star,
-            bulges_m: 0.15,
+            bulges_m: 0.24,
             color: (0.26, 0.10, 0.46),
             edge_color: (0.34, 0.10, 0.90),
             edge_light: 0.10,
@@ -63,9 +63,9 @@
             star_light: 7.0,
             star_m: 0.0045,
             flows: 0.15,
-            inner_light: 5.0,
+            inner_light: 4.0,
             room_light: 0.10,
-            heart: 4.0,
+            heart: 3.0,
             steady: [
                 (id: "play", height: 0.93, round: 0.06, size: 1.5, color: (1.00, 0.98, 0.92)),
                 (id: "chat", height: 0.80, round: 0.24, size: 1.1, color: (0.55, 0.80, 1.35)),

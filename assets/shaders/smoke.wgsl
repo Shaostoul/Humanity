@@ -313,7 +313,7 @@ fn cs_light(@builtin(global_invocation_id) cell: vec3<u32>) {
             if (s.lamps[i].w > 0.0 && off < s.more.x) {
                 let near = 1.0 - off / s.more.x;
                 // (In a hollow the others are far from most of its walls.)
-                inner = inner + s.lamps[i].w * select(1.0, 5.0, s.own.x > 2.5 && i > 0) * pow(gets_through(p, v / max(off, 1.0e-3), off, 5), 0.4) * near * near / max(off * off, 0.005);
+                inner = inner + s.lamps[i].w * select(1.0, 16.0, s.own.x > 2.5 && i > 0) * pow(gets_through(p, v / max(off, 1.0e-3), off, 5), 0.4) * near * near / (off * off + 0.05);
             }
         }
         textureStore(light_out, cell, vec4<f32>(key, lamp, open / 14.0, inner));
@@ -406,7 +406,9 @@ fn shaped_light(p: vec3<f32>, way: vec3<f32>, phase: f32, c: vec4<f32>, lump: f3
     lit = lit + s.lamp.rgb * ((gets.g + 0.3 * sqrt(gets.g)) * thrown(dot(to_lamp, way) / sqrt(away2), s.key_way.w * 0.6) / away2);
     lit = lit * (light_face * light_face * 1.6) + s.around.rgb * (gets.b * 0.32);
     lit = lit + s.wave_light.rgb * wave_passed(p) * gets.b * 0.32;
-    lit = lit + s.inner.rgb * (gets.a * 0.01 * (0.12 + 1.5 * stars_face * stars_face));
+    // (The nearest billows do not burn out: twice the light is not twice as bright there.)
+    let own_light = gets.a / (1.0 + gets.a * select(0.10, 0.0, s.own.x > 2.5));
+    lit = lit + s.inner.rgb * (own_light * 0.02 * (0.05 + 1.6 * stars_face * stars_face));
     let rim = smoothstep(0.30, 0.9, gets.b);
     return lit * ridge * s.color.rgb + s.edge.rgb * (rim * rim * ridge);
 }
@@ -445,7 +447,7 @@ fn fs_smoke(in: Over) -> @location(0) vec4<f32> {
             let off_it = from_door(at + wind.xyz * 0.02).x;
             t1 = select(t1, t, off_it < 0.0);
             let within = 1.0 - smoothstep(-0.05, 0.02, off_it);
-            door_light = vec3<f32>(1.0, 0.98, 1.06) * (s.more.z * 0.25 * s.own.z) * (within * (0.75 + 0.5 * wind.w) + 0.10 * exp(-max(off_it, 0.0) * 7.0));
+            door_light = vec3<f32>(1.0, 0.98, 1.06) * (s.more.z * 0.10 * s.own.z) * (within * (0.45 + 1.6 * wind.w * wind.w) + 0.16 * exp(-max(off_it, 0.0) * 7.0));
         }
     }
     if (t1 <= t0) {

@@ -593,7 +593,7 @@ fn snapshot_shaped_smoke() {
     let Some(gpu) = open(Ask::new("shaped smoke")) else { return };
     let mut pass = SmokePass::new(&gpu.device, &gpu.queue, scene_format());
     let [own, ball, inside] = ["own_shape", "star_cloud", "inside_cloud"].map(shipped);
-    let front = Vec3::new(2.4, 0.1, 1.6);
+    let front = Vec3::new(1.45, 0.05, 1.0);
     let side = Vec3::new(-0.6, 0.3, 3.2);
     for (name, look, place, eye, at, pace) in [
         ("body_stands_dark", &own, 0.0, front, Vec3::new(0.0, -0.35, 0.0), 0.0),
