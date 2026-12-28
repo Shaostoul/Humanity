@@ -371,7 +371,8 @@ pub fn draw(
 
             // ── Power balance (live home electrical sim, below weather) ──
             // Generation climbs at noon, falls to zero at night; net flips green->red.
-            if state.world.power_generation > 0.0 || state.world.power_consumption > 0.0 {
+            // A guest has no home aboard to read (2026-12-27).
+            if (state.world.power_generation > 0.0 || state.world.power_consumption > 0.0) && !state.home_put_away() {
                 // On the ship's reactor (Station-supplied) a deficit is covered, not a fault.
                 let ship = state.world.power_ship;
                 let col = if state.world.power_balance >= 0.0 || ship.fed { theme.success() } else { theme.danger() };
@@ -701,6 +702,10 @@ pub fn draw(
             }
             // Something that was put down, and the ring while one is (engine/giving.rs, 2026-12-23).
             giving::paint(painter, theme, screen, &state.world.giving, e_taken);
+            // The town square's floor map: the plot looked at, and the ring while the key is held (gui/floor_map.rs).
+            if !state.homes.floor_map.words.is_empty() && !e_taken {
+                crate::gui::floor_map::draw(painter, theme, center, &state.homes.floor_map, ctx.input(|i| i.time), state.prefs.settings.reduce_motion);
+            }
             // A stand of the effects row (engine/effects_row.rs), after everything the E chain tries first.
             if !state.world_dev.effects_row.prompt.is_empty() && !e_builds {
                 text_shadowed(painter, Pos2::new(center.x, center.y + 22.0), Align2::CENTER_TOP, &state.world_dev.effects_row.prompt, 13.0, theme.accent());
@@ -1397,7 +1402,8 @@ fn crew_label_lines(name: &str, activity: &str, cam_dist: f32) -> Option<(String
 /// mirror marks it), else the last one under way. It used to be the FIRST under way, so once a
 /// quest started its branches the HUD kept showing whichever began first.
 pub(crate) fn hud_quest(quests: &[crate::gui::GuiQuest]) -> Option<&crate::gui::GuiQuest> {
-    quests.iter().find(|q| q.tracked && !q.completed).or_else(|| quests.iter().rev().find(|q| !q.completed))
+    let under_way = |q: &&crate::gui::GuiQuest| !q.completed && !q.waits_for_home;
+    quests.iter().filter(under_way).find(|q| q.tracked).or_else(|| quests.iter().rev().find(under_way))
 }
 
 /// The most characters of the quest line the HUD shows under the quest's name;

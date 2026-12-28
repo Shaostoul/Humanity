@@ -132,6 +132,8 @@ pub mod effect_bend;
 pub mod effect_levels;
 pub mod effect_looks;
 pub mod effect_player;
+#[cfg(feature = "native")]
+pub mod floor_map;
 pub mod effect_pictures;
 pub mod effect_shapes;
 pub mod flash_guard;

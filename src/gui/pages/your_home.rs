@@ -211,6 +211,14 @@ fn draw_page(ui: &mut Ui, theme: &Theme, state: &mut GuiState, sends: &mut Vec<A
     let arranging = title_row(ui, theme);
     widgets::glossary_note(ui, theme, "your_home.lead");
     ui.add_space(theme.spacing_sm);
+    // A guest in a shared world has no home aboard to run: that, and why (2026-12-27).
+    if state.home_put_away() {
+        widgets::card(ui, theme, |ui| {
+            ui.set_min_width(ui.available_width());
+            super::where_you_live::guest_lines(ui, theme, state);
+        });
+        return;
+    }
     if arranging {
         arrange_panel(ui, theme, &layout);
     }

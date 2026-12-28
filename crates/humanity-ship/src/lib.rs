@@ -18,6 +18,9 @@
 /// the rest as the same bits on every platform. Re-exported so this crate calls `crate::det_math::exp(x)`
 /// as the core does; tests/det_math_lint.rs refuses the std methods in this crate's non-test code.
 pub(crate) use humanity_core::det_math;
+/// Where newcomers arrive in a shared world while they have no home aboard: each on a free spot by the map in the
+/// first town's square (data/ship/newcomers.ron).
+pub mod arrivals;
 pub mod assembly;
 /// Where the homes are on a ship: a plot and what is under it.
 pub mod at_home;
@@ -46,6 +49,7 @@ pub mod pipe_marking;
 pub mod door_panels;
 pub mod door_points;
 pub mod fibonacci;
+pub mod floor_map;
 pub mod gardens;
 /// A home's outside as its plot finishes it: the roof coverings and the frames round its doors and
 /// windows.

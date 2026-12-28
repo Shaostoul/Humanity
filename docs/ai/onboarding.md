@@ -402,6 +402,8 @@ The `game_fleet_ledger` reply carries `used_value`, `contributed_value`, `balanc
 | `game_home_request` | Where you live on this server, and how many homes of each kind are free (answered with `game_home`) |
 | `game_choose_home` | Choose a kind of home (`start`) while you hold none on this server (answered with `game_home`) |
 | `game_move_home` | Move the home you hold to another plot (`plot`), once a minute (answered with `game_home`) |
+| `game_star` | Which star you are over the town square's floor map (`star`, a number of your choice), or `null` not to be shown |
+| `game_map_suns_request` | Every sun over that map (answered with `game_map_suns`): stars and spots over the streets, never whose they are |
 | `game_take_bunk` | Take a bunk in the barracks when you have no home (answered with `game_home`) |
 | `game_transport_list` | Join (`join: true`) or leave the emergency transport list, for people with no home (answered with `game_home`) |
 

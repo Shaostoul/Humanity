@@ -3136,7 +3136,7 @@ fn snapshot_where_you_live() {
                     });
                     cols[0].add_space(theme.spacing_sm);
                     caption(&mut cols[0], theme, "The Home page");
-                    wyl::draw_home_line(&mut cols[0], theme);
+                    wyl::draw_home_line(&mut cols[0], theme, state);
                     caption(&mut cols[0], theme, "Characters (Play), a new home");
                     crate::gui::widgets::card(&mut cols[0], theme, |ui| {
                         ui.set_min_width(ui.available_width());

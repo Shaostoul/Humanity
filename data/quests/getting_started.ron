@@ -113,6 +113,52 @@
             ("metallurgy", 30),
         ],
         after: None,
+        needs_home: true, // it waits while you are a guest with no home aboard
+    ),
+    (
+        // A GUEST'S FIRST STEPS (operator, 2026-12-27: "Our main focus is getting the mmo test
+        // without home claiming up and running"): given to whoever comes into a shared world with
+        // no home there (data/homes/starts.ron `guest_opening`). Every step is done in the ship's
+        // shared places, and somebody with a home can take it too. `shows_way`: the game leads
+        // you to each place it names, with the line on the floor and the ring on the next turn.
+        id: "gs_aboard",
+        name: "Around the Ship",
+        description: "A first look round the ship, home or no home: a word to the others aboard, a free meal in the mess hall, the town hall, and a ride on the tram.",
+        steps: [
+            (
+                description: "Check your vitals: press I, see Avatar > Status",
+                objective: View(view: "vitals"),
+            ),
+            (
+                // Any line in a public room, from the chat box or the Chat page.
+                description: "Say hello: press Alt+C, write a line, press Enter",
+                objective: Do(act: "say_in_chat"),
+            ),
+            (
+                description: "Walk to the mess hall: follow the line on the floor",
+                objective: Travel(destination: "mess_hall"),
+            ),
+            (
+                // One free meal each meal time; a ration from the backpack counts too.
+                description: "Press E at the serving counter, then Take a meal",
+                objective: Eat(quantity: 1),
+            ),
+            (
+                description: "Walk to the town hall: follow the line on the floor",
+                objective: Travel(destination: "town_hall"),
+            ),
+            (
+                // Done when a tram sets off with you in it.
+                description: "Ride the tram by the town hall when its doors open",
+                objective: Do(act: "ride_tram"),
+            ),
+        ],
+        rewards: [],
+        xp_rewards: [
+            ("navigation", 20),
+        ],
+        after: None,
+        shows_way: true,
     ),
     (
         id: "gs_toolsmith",
@@ -133,5 +179,6 @@
             ("woodworking", 10),
         ],
         after: Quest("gs_first_steps"),
+        needs_home: true,
     ),
 ]

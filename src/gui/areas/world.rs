@@ -277,6 +277,9 @@ pub struct WorldArea {
     /// Whether the world ran this frame (gui/world_entry.rs `note_world_frame`): it runs once the
     /// person has entered it, except while the character picker is open.
     pub world_running: bool,
+    /// Since when the person stands in a world whose server has yet to say whether their home stands
+    /// in it; None once that is known (gui/world_entry.rs).
+    pub home_asked_since: Option<std::time::Instant>,
     /// Station types WHERE THE PLAYER IS (engine/built_uses.rs
     /// publish_stations): aboard the home's machines and its built stations,
     /// at a planet site that site's; the same set CraftingSystem gates on.
@@ -509,6 +512,7 @@ impl Default for WorldArea {
             compass_north_yaw: Some(0.0),
             world_entered: false,
             world_running: false,
+            home_asked_since: None,
             stations_here: std::collections::HashSet::new(),
             stations_where: Default::default(),
             surface_altitude_m: None,

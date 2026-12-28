@@ -374,6 +374,8 @@ pub const MARKS_PLACED_RON: &str = include_str!(concat!(env!("HUMANITY_REPO_ROOT
 pub const MARKS_LEVELS_RON: &str = include_str!(concat!(env!("HUMANITY_REPO_ROOT"), "/data/marks/levels.ron"));
 /// The lights a person can carry (engine/held_light.rs, 2026-12-23).
 pub const LIGHTING_HELD_LIGHTS_RON: &str = include_str!(concat!(env!("HUMANITY_REPO_ROOT"), "/data/lighting/held_lights.ron"));
+/// The floor map in the town square (humanity-ship `floor_map::FloorMapFile`, 2026-12-23).
+pub const SHIP_FLOOR_MAP_RON: &str = include_str!(concat!(env!("HUMANITY_REPO_ROOT"), "/data/ship/floor_map.ron"));
 pub const SHIP_LOOKS_RON: &str = include_str!(concat!(env!("HUMANITY_REPO_ROOT"), "/data/ship/looks.ron"));
 pub const SHIP_ORDER_SECTOR_CAR_RON: &str = include_str!(concat!(env!("HUMANITY_REPO_ROOT"), "/data/ship/orders/sector_car.ron"));
 pub const SHIP_ORDER_DRUM1_TRAIN_RON: &str = include_str!(concat!(env!("HUMANITY_REPO_ROOT"), "/data/ship/orders/drum1_train.ron"));
@@ -390,6 +392,8 @@ pub const HOMES_STONES_RON: &str = include_str!(concat!(env!("HUMANITY_REPO_ROOT
 pub const HOMES_CLEAR_VESSELS_RON: &str = include_str!(concat!(env!("HUMANITY_REPO_ROOT"), "/data/homes/clear_vessels.ron"));
 pub const HOMES_JOINED_RON: &str = include_str!(concat!(env!("HUMANITY_REPO_ROOT"), "/data/homes/joined.ron"));
 pub const SHIP_LAWNS_RON: &str = include_str!(concat!(env!("HUMANITY_REPO_ROOT"), "/data/ship/lawns.ron"));
+/// Where newcomers arrive in a shared world (crates/humanity-ship/src/arrivals.rs).
+pub const SHIP_NEWCOMERS_RON: &str = include_str!(concat!(env!("HUMANITY_REPO_ROOT"), "/data/ship/newcomers.ron"));
 pub const GARDEN_COMMONS_COURT_RON: &str = include_str!(concat!(env!("HUMANITY_REPO_ROOT"), "/data/homes/gardens/commons_court.ron"));
 pub const GARDEN_COMMONS_GREEN_RON: &str = include_str!(concat!(env!("HUMANITY_REPO_ROOT"), "/data/homes/gardens/commons_green.ron"));
 pub const GARDEN_COURTYARD_RON: &str = include_str!(concat!(env!("HUMANITY_REPO_ROOT"), "/data/homes/gardens/courtyard.ron"));
@@ -826,6 +830,7 @@ pub fn get_embedded(path: &str) -> Option<&'static str> {
         "lighting/near_shade.ron" => Some(LIGHTING_NEAR_SHADE_RON),
         "weather/ground_cover.ron" => Some(WEATHER_GROUND_COVER_RON),
         "water/sea_waves.ron" => Some(WATER_SEA_WAVES_RON),
+        "ship/floor_map.ron" => Some(SHIP_FLOOR_MAP_RON),
         "ship/looks.ron" => Some(SHIP_LOOKS_RON),
         "ship/orders/sector_car.ron" => Some(SHIP_ORDER_SECTOR_CAR_RON),
         "ship/orders/drum1_train.ron" => Some(SHIP_ORDER_DRUM1_TRAIN_RON),
@@ -857,6 +862,7 @@ pub fn get_embedded(path: &str) -> Option<&'static str> {
         "homes/clear_vessels.ron" => Some(HOMES_CLEAR_VESSELS_RON),
         "homes/joined.ron" => Some(HOMES_JOINED_RON),
         "ship/lawns.ron" => Some(SHIP_LAWNS_RON),
+        "ship/newcomers.ron" => Some(SHIP_NEWCOMERS_RON),
         "homes/gardens/commons_court.ron" => Some(GARDEN_COMMONS_COURT_RON),
         "homes/gardens/commons_green.ron" => Some(GARDEN_COMMONS_GREEN_RON),
         "homes/gardens/courtyard.ron" => Some(GARDEN_COURTYARD_RON),
@@ -1564,6 +1570,7 @@ pub const EMBEDDED_KEYS: &[&str] = &[
     "homes/clear_vessels.ron",
     "homes/joined.ron",
     "ship/lawns.ron",
+    "ship/newcomers.ron",
     "homes/gardens/commons_court.ron",
     "homes/gardens/commons_green.ron",
     "homes/gardens/courtyard.ron",

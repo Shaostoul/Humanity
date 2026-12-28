@@ -583,8 +583,8 @@ pub fn tick(world: &mut hecs::World, game_dt: f32, data: &DataStore) {
     if said.0.is_empty() {
         return;
     }
-    if let Some(Ok(mut n)) = data.get::<Mutex<Vec<String>>>("player_notices").map(|m| m.lock()) {
-        n.extend(said.0);
+    for line in said.0 {
+        crate::notices::home(data, line);
     }
 }
 

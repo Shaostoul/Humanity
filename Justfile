@@ -1260,6 +1260,15 @@ verify-storeys *ARGS:
 verify-respawn *ARGS:
     node scripts/verify-respawn.js "$@"
 
+# What somebody brand new meets on a server whose homes are closed, as a server ships (2026-12-27): the
+# real game as a new identity beside a few scripted people on a throwaway relay. A guest, told why, apart
+# from everybody, told nothing of a home they do not have, with first steps they can do. Evidence in
+# .probe-rig/newcomers/runs/<stamp>/.
+#   just verify-newcomers --dry-verdict <manifest.json>   re-judge without booting
+[positional-arguments]
+verify-newcomers *ARGS:
+    node scripts/verify-newcomers.js "$@"
+
 # Proves in the REAL programs the base service's tray and what closing the game does (base service
 # piece 1e, 2026-12-15; docs/design/base-service.md, docs/design/notifications.md "The tray"). TWO
 # PLAIN LAUNCHES, one after the other, in their own portable sandbox (.probe-rig/tray: background,

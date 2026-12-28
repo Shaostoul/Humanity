@@ -54,6 +54,8 @@
         // a 30 m strip whose stores stand at one end, so no circle round its
         // middle would do.
         (id: "mess_hall", label: "the mess hall", at: Some(NearestVolume(zone_type: "mess_hall")), radius: 1.0),
+        // The town hall in the town centre (a guest's first steps).
+        (id: "town_hall", label: "the town hall", at: Some(NearestVolume(zone_type: "town_hall")), radius: 1.0),
         (id: "recreation", label: "the recreation room", at: Some(NearestVolume(zone_type: "recreation")), radius: 1.0),
         // The outdoor crop fields just south of the house.
         (id: "outdoor_fields", label: "the outdoor fields", pos: (29.0, 63.0), radius: 10.0),

@@ -34,6 +34,7 @@
         // blank after the hammer and a new player had to find it on Avatar's Quests section.
         // Now finishing Toolsmith accepts it (data/quests/getting_started.ron).
         after: Quest("gs_toolsmith"),
+        needs_home: true,
     ),
 
     (
@@ -63,6 +64,7 @@
         // or the survival chain's Grow Your Own (data/quests/survival.ron), whichever the
         // player finishes first, rather than a second farming tutorial beside this one.
         after: AnyOf(["tutorial_first_habitat", "food_grow"]),
+        needs_home: true,
     ),
 
     (
@@ -87,5 +89,6 @@
             ("copper_wire_g", 6000),
         ],
         after: Quest("tutorial_first_habitat"),
+        needs_home: true,
     ),
 ]

@@ -402,7 +402,7 @@ fn draw_your_plot(ui: &mut egui::Ui, theme: &Theme, state: &mut GuiState, length
             ui.label(RichText::new(tf("household.your_plot_here", &[("plot", &address_words(p))])).size(theme.font_size_small).color(theme.text_primary()));
         }
         (None, true) if !state.homes.household.welcomed => say(ui, theme, t("household.joining"), theme.text_muted()),
-        (None, true) => say(ui, theme, t("household.guest"), theme.text_muted()),
+        (None, true) => say(ui, theme, t(if state.homes.household.not_open { "household.guest_not_open" } else { "household.guest" }), theme.text_muted()),
         (_, false) => say(ui, theme, t("household.not_in_world"), theme.text_muted()),
     }
     if protected && in_world && my_plot.is_some() {

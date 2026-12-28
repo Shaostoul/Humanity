@@ -307,6 +307,16 @@ impl RingMap {
         }
     }
 
+    /// The plot in row `row` and column `col` of it.
+    pub fn key(&self, row: u64, col: u64) -> PlotKey {
+        PlotKey::at(self.ring, row, col, self.cols)
+    }
+
+    /// The row and column `key` has here; None for a plot this ring has not.
+    pub fn row_col(&self, key: PlotKey) -> Option<(u64, u64)> {
+        Some((key.row, key.column(self.cols)?)).filter(|(row, _)| key.ring == self.ring && *row < self.rows)
+    }
+
     /// A row's fore edge, metres along.
     pub fn row_x(&self, row: u64) -> f64 {
         self.margin_m + self.path_m + (row / 2) as f64 * (2.0 * self.along_m + self.path_m) + (row % 2) as f64 * self.along_m
