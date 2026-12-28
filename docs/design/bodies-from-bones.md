@@ -181,7 +181,7 @@ wears it by default.
 
 Next: "no look yet" as a state of its own (the person's own app sends no look until one is chosen), and taking the helmet off by hand.
 
-### Gloves and boots (built 2026-12-28, first step; not yet seen in the game)
+### Gloves and boots (built 2026-12-28, first step; seen in the game the same day)
 
 They close the suit: `scripts/gen-gloves-boots.js` binds the shapes of `scripts/lib/limb-shape.js` to the base mesh, paints them with the
 helmet's paint (`scripts/lib/shell-garment.js`, which the helmet's maker shares) and writes `data/characters/gloves_boots.ron` with two
@@ -195,8 +195,10 @@ is under them, so no knuckle or tendon shows through a hard shell.
 A glove is a kind of its own (`GarmentKind::Gloves`, the slot "hands"); like a shoe it lies under what is worn over the limb. Whatever is
 tagged `suit` has no opening anybody can look into, so no skin is kept at its edges, and takes the suit's colour. `data/cosmetics/sets.csv`
 names looks that go on together ("Sealed suit"); the wardrobe lists them first. Nobody wears them by default. Tests:
-`no_hand_or_foot_shows_in_the_sealed_suit`, `a_set_goes_on_with_one_press_and_leaves_things_alone`. Next: taking the helmet off by hand,
-and "no look yet" for newcomers.
+`no_hand_or_foot_shows_in_the_sealed_suit`, `a_set_goes_on_with_one_press_and_leaves_things_alone`. Seen on both bodies from four sides,
+close up, walking (the female body) and by lamplight; eight of them on the square cost about 1 ms a picture, less than eight people in
+clothes (2 ms and more). Not tried yet: the wardrobe's one press. Known: on the male body a few specks of the suit show at the helmet's
+collar from close by. Next: taking the helmet off by hand, and "no look yet" for newcomers.
 
 ## Layers: everything worn or held (first rows built 2026-12-24)
 

@@ -6978,7 +6978,7 @@ plain) in the skin colour they chose. Code: `crates/humanity-animation/src/muscl
 the head in the wardrobe: a white shell (or the suit's own colour), a ring at the collar and a solid black mirror visor that nobody
 can look into; the head and hair under it are not drawn. Data: `data/characters/helmets.ron`, `assets/models/characters/helmet/`;
 made by `scripts/gen-helmet.js`.
-**Its gloves and boots, and the whole "Sealed suit" with one press (2026-12-28, not yet seen in the game; the same design)**: "Suit
+**Its gloves and boots, and the whole "Sealed suit" with one press (2026-12-28, the press itself not yet tried in the game; the same design)**: "Suit
 gloves" for the hands (every finger on its own, white plates on the back of the hand and the fingers, dotted rubber palms, a ring at the
 wrist) and "Suit boots" for the feet (white toe, heel and instep, a real sole, a ring above the ankle), in the helmet's paint and the
 suit's own colour; no skin is drawn in them. In the wardrobe under Whole sets, "Sealed suit" puts on helmet, gloves and boots and takes
