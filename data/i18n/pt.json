@@ -3079,12 +3079,12 @@
     "short_of_breath": {
       "off": "Você recuperou o fôlego.",
       "on": "Há oxigênio de menos neste ar para um esforço pesado, e você está com falta de ar. Você anda mais devagar até chegar a um ar melhor.",
-      "warn": "Há oxigênio de menos neste ar para as pessoas fazerem um esforço pesado. Nesta configuração, ele ainda não faz mal a você."
+      "warn": "Há oxigênio de menos neste ar para as pessoas fazerem um esforço pesado. Nesta configuração, isso ainda não faz mal a você."
     },
     "thin_air": {
       "off": "Você voltou a pensar com clareza.",
       "on": "Há tão pouco oxigênio aqui que seu coração dispara e fica difícil pensar com clareza. Vá para um ar melhor.",
-      "warn": "Há tão pouco oxigênio aqui que as pessoas não conseguem pensar com clareza. Nesta configuração, ele ainda não faz mal a você. Vá para um ar melhor."
+      "warn": "Há tão pouco oxigênio aqui que as pessoas não conseguem pensar com clareza. Nesta configuração, isso ainda não faz mal a você. Vá para um ar melhor."
     }
   },
   "away": {
@@ -5289,7 +5289,7 @@
       "again": "Você já tem botulismo, então isto não faz a doença recomeçar.",
       "course_forgiving": "Ele enfraquece você e tira sua saúde por cerca de {{time}} no jogo, mas nesta configuração não mata você. Uma enfermaria (Serviços Gerais tem uma) trata na hora.",
       "course_realistic": "Sem tratamento, ele mata você: tira sua saúde hora após hora, e você não se recupera enquanto ele dura. Vá a uma enfermaria (Serviços Gerais tem uma) e receba tratamento lá. No jogo, ele dura cerca de {{time}}.",
-      "helps": "Na vida real, vá na hora a um pronto-socorro: o botulismo é uma emergência médica, tratada no hospital com antitoxina, que funciona melhor se dada cedo (CDC). No jogo, uma enfermaria trata: fique dentro de uma e escolha Receber tratamento.",
+      "helps": "Na vida real, vá imediatamente a um pronto-socorro: o botulismo é uma emergência médica, tratada no hospital com antitoxina, que funciona melhor se dada cedo (CDC). No jogo, uma enfermaria trata: fique dentro de uma e escolha Receber tratamento.",
       "hud": "uma enfermaria trata",
       "onset": "Você comeu de um vidro de conserva que não foi preparado com segurança e agora tem botulismo: uma toxina que paralisa e traz fraqueza, visão dupla, pálpebras caídas e dificuldade para engolir e respirar.",
       "passed": "O botulismo passou. Na vida real, a recuperação é lenta e o cansaço pode durar anos (CDC)."
