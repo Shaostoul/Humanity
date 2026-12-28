@@ -1167,7 +1167,7 @@ fn frag_tail(in: VertexOutput, s: FragSetup) -> vec4<f32> {
                     from_side, max(dot(from_side, light_dir), g_soft_low));
                 shadowed_color = light_color * g_shadow_tint;
             }
-            if (HAS_FINISHES) {
+            if (HAS_FINISHES && g_finish) {
                 shadowed_color = shadowed_color * skin_sees(light_dir);
             }
             let before = lo;
