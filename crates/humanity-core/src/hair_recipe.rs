@@ -225,6 +225,7 @@ pub struct Head {
     pub nape: f32,
     pub front: f32,
     pub back: f32,
+    pub whorl: u32,
 }
 
 /// What the sliders do at their ends.

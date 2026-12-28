@@ -84,9 +84,12 @@ function make() {
     if (!best) throw new Error(`the cowl finds no body ${far} m from the neck at ${t}`);
     return best;
   };
-  const low = [[0.110, 0.0020], [0.108, 0.0036], [0.098, 0.0050]].map(([far, lift]) => H.turns.map((t) => { const l = lies(t, far); return { p: add(l.p, mul(l.n, lift)), shares: l.shares }; }));
+  // (Its hem goes into the suit, which is drawn 1.8 mm off the skin, and the rest stands well off it: two millimetres over the skin
+  // the suit came through in specks on a man's shoulders, and so it did where the cowl ran straight to the ring over the muscle that
+  // rises to his neck, 2026-12-28: the fourth row lies on that.)
+  const low = [[0.110, 0.0010], [0.1085, 0.0050], [0.098, 0.0072], [0.086, 0.0090]].map(([far, lift]) => H.turns.map((t) => { const l = lies(t, far); return { p: add(l.p, mul(l.n, lift)), shares: l.shares }; }));
   const high = H.ringRow([-0.002, -0.0075]);
-  const rise = [0.3, 0.6, 0.85, 1].map((k) => H.turns.map((_, i) => { const a = low[2][i]; return { p: add(add(mul(a.p, 1 - k), mul(high[i].p, k)), [0, 0.004 * Math.sin(k * Math.PI), 0]), shares: blend([[a.shares, 1 - k], [onNeck, k]]) }; }));
+  const rise = [0.3, 0.6, 0.85, 1].map((k) => H.turns.map((_, i) => { const a = low.at(-1)[i]; return { p: add(add(mul(a.p, 1 - k), mul(high[i].p, k)), [0, 0.004 * Math.sin(k * Math.PI), 0]), shares: blend([[a.shares, 1 - k], [onNeck, k]]) }; }));
   const cowl = [...low, ...rise];
   sew(cowl.map((r) => r.map((x) => point(x.p, x.shares))), (r, k, n) => [k / n, strip('cowl', r / (cowl.length - 1))], 'cowl');
 

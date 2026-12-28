@@ -3768,7 +3768,10 @@ pub(crate) fn draw_people(
                             renderer.add_material_like(template, [c[0], c[1], c[2], 1.0], def.roughness, MATERIAL_TYPE_HAIR, [1.0, hn, HAIR_CUTOFF, luma]).unwrap_or(template)
                         })
                     }
-                    None => tinted_material(&mut rt.materials, renderer, c, def.roughness, (garment_finish(renderer, def), [1.0; 3])),
+                    None => {
+                        let finish = garment_finish(renderer, def);
+                        tinted_material(&mut rt.materials, renderer, c, def.roughness, (finish, [1.0; 3]))
+                    }
                 };
                 for (region, material) in [(Some(hair.hair), material), (hair.scalp, materials[painted]), (hair.skin, materials[skin])] {
                     if let Some(region) = region {

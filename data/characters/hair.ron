@@ -16,9 +16,11 @@
     //   line     the hairline: degrees round the head (0 the middle of the forehead, 180 the nape) and its height there
     //            (the ear is at 77 to 104 degrees and its top at 1.555: the line passes 8 mm over it, a test says so)
     //   axis_z   how far to the front the middle of the head is, for those degrees
+    //   whorl    how many strips fan out backward from the end of a parting on the crown: without them the hair of both sides and
+    //            that behind left a spot of bare skin there
     head: (
         line: [(0, 1.619), (20, 1.622), (34, 1.621), (46, 1.607), (54, 1.590), (60, 1.566), (64, 1.540), (69, 1.531), (73, 1.533), (79, 1.560), (85, 1.563), (95, 1.563), (101, 1.556), (105, 1.537), (110, 1.514), (117, 1.501), (130, 1.494), (180, 1.492)],
-        axis_z: 0.045, crown: 1.667, nape: 1.492, front: 0.133, back: -0.039,
+        axis_z: 0.045, crown: 1.667, nape: 1.492, front: 0.133, back: -0.039, whorl: 10,
     ),
 
     // SINGLE HAIRS, for whoever stands close: every strip is then drawn as hairs of their own (Settings, Graphics).
