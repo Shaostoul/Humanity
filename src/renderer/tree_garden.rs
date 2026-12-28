@@ -219,7 +219,7 @@ fn kept(species: &TreeDef, def: &PlantVisualDef, wilt: f32) -> TreeDef {
     if let Some((twigs, round)) = clusters.as_mut().zip(round) {
         // Its pictures close the crown (`room`): it has about as many single leaves and flowers as one of the woods, and they are
         // a share of its pictures' triangles.
-        twigs.near_blade_tri_frac *= 0.18;
+        twigs.near_blade_tri_frac *= 0.16;
         twigs.target_lai *= round.fill;
     }
     TreeDef {
