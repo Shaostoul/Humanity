@@ -6,7 +6,7 @@
 > `grep -i <word> docs/ai/code-map.md` before searching the source. Features (what a person can do)
 > are in `docs/FEATURES.md`; pages in `docs/PAGES.md`.
 
-2889 Rust files (1,255,171 lines) under `src/` and `crates/*/src/`; 261 JavaScript files (152,280 lines) under `web/`.
+2889 Rust files (1,255,172 lines) under `src/` and `crates/*/src/`; 261 JavaScript files (152,280 lines) under `web/`.
 
 ## Folders
 
@@ -225,7 +225,7 @@
 - `chat_commands.rs` (116): The commands a person can type in the chat, read from data/chat_commands.json (2026-12-21, GitHub #91): the desktop's help list, the server's `/help` and the rule for what counts as a command are a... Main items: Who, Runs, Command, Group, groups, typed, on_the_server.
 - `civil_date.rs` (25): Calendar dates from day counts: the civil (proleptic Gregorian) date of a count of days since 1970-01-01, by Howard Hinnant's days-from-civil algorithm. Main items: epoch_days_to_ymd.
 - `cores.rs` (422): THE OTHER CORES (2026-12-25, docs/design/concurrency-roadmap.md): the app's one pool of helper threads, a way to share a frame's work between them and the main thread, and the one switch that takes... Main items: Job, one_core, set_one_core, hold, off, start, hands, share (+3 more).
-- `cosmetics.rs` (224): Cosmetic outfit catalog (v0.442): craftable/tradeable clothing items that tint the avatar's body slots. Main items: Cosmetic, LookSet, OutfitColors, load_cosmetics, is_look, look_colour, change_looks, load_sets (+2 more).
+- `cosmetics.rs` (225): Cosmetic outfit catalog (v0.442): craftable/tradeable clothing items that tint the avatar's body slots. Main items: Cosmetic, LookSet, OutfitColors, load_cosmetics, is_look, look_colour, change_looks, load_sets (+2 more).
 - `cosmos.rs` (1662): Canonical Sol-system model (v0.262.8, extracted from the Maps page, then `gui/pages/cosmos.rs`, now `gui/pages/maps/`, so it is the SINGLE source of truth). Main items: SolBody, RotationElements, RotationTerm, real_sky_seconds, rotation_angles_deg, iau_orientation, body_orientation, parse_hex_rgb (+19 more).
 - `credits.rs` (344): Third-party attributions, loaded from `data/credits.ron`. Main items: CreditSource, Contribution, SendTo, LeaveOut, GiveSetup, Credits, load_give_setup, parse_give_setup (+2 more).
 - `data_parse.rs` (226): The data files' parsers: CSV, RON and JSON bytes into the types that read them. Main items: refusing_rows, parse_csv, parse_ron, parse_json.

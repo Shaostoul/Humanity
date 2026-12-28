@@ -166,6 +166,12 @@ pub fn resolve_outfit_colors(
 mod tests {
     use super::*;
 
+    fn outfit(all: &[(&str, &str)]) -> crate::ecs::components::Outfit {
+        let mut o = crate::ecs::components::Outfit::default();
+        all.iter().for_each(|(slot, id)| o.put_on(slot, id.to_string(), 5, 1));
+        o
+    }
+
     /// EVERY SET IS WHOLE (2026-12-28): each look in it is in the catalog, in that slot, and its name is written; put on, it is on, and a
     /// thing that is worn stays: a hammer in the hand, a real helmet on the head.
     #[test]
@@ -194,11 +200,6 @@ mod tests {
     /// things of that world come with it.
     #[test]
     fn a_look_goes_along_and_a_thing_stays() {
-        let outfit = |all: &[(&str, &str)]| {
-            let mut o = crate::ecs::components::Outfit::default();
-            all.iter().for_each(|(slot, id)| o.put_on(slot, id.to_string(), 5, 1));
-            o
-        };
         assert!(is_look("work_jacket") && !is_look("hammer_0") && !is_look("no_such_thing"));
         let mut here = outfit(&[("grip_r", "hammer_0"), ("chest", "work_jacket"), ("head", "helmet_hard_0")]);
         change_looks(&mut here, &outfit(&[("grip_r", "chef_knife_0"), ("grip_l", "rope_0"), ("chest", "red_tee"), ("head", "red_tee")]));

@@ -1911,7 +1911,7 @@ fn no_hand_or_foot_shows_in_the_sealed_suit() {
             }
         }
         // The body everybody shares, from further off.
-        let far = humanity_animation::wardrobe::outfit(b, base, look, &lib.humanoid, &[gloves, boots]);
+        let far = humanity_animation::look::wardrobe::outfit(b, base, look, &lib.humanoid, &[gloves, boots]);
         for ((pi, p), shows) in b.model.primitives.iter().enumerate().zip(&far.body) {
             let kept = shows.as_ref().unwrap_or(&p.indices);
             let hands: Vec<u8> = ["hands", "feet"].iter().filter_map(|r| look.shared.region(r)).collect();
