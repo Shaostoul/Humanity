@@ -202,6 +202,11 @@ enum Kind {
     Coat,
 }
 
+/// How far a parting's line stands from a straight one at a place from front to back, metres: as a comb leaves it.
+fn wanders(z: f32) -> f32 {
+    0.0008 * ((z * 210.0).sin() + (z * 97.0 + 1.0).sin())
+}
+
 /// Where a strip starts: on this person, on the base head, how far inside the hairline.
 struct Root {
     at: Vec3,
@@ -244,7 +249,7 @@ fn roots(r: &HairRecipe, style: &HairStyle, who: &Wearer, part: Option<f32>, up:
         let mut out: Vec<(f32, Vec3, Vec3, f32)> = Vec::new();
         for k in 0..=STEPS {
             let z = 0.03 + (front - 0.03) * k as f32 / STEPS as f32;
-            let at = Vec2::new(x + 0.0008 * ((z * 210.0).sin() + (z * 97.0 + 1.0).sin()) + side * 0.0009, z);
+            let at = Vec2::new(x + wanders(z) + side * 0.0009, z);
             // The scalp there, from above.
             let there = parting.iter().filter_map(|t| {
                 let [a, b, c] = t.map(|v| Vec2::new(raw(v).x, raw(v).z));
@@ -272,7 +277,7 @@ fn roots(r: &HairRecipe, style: &HairStyle, who: &Wearer, part: Option<f32>, up:
         if i < on_part {
             let line = &combed[(i % 2) as usize];
             let Some(&(long, ..)) = line.last() else { continue };
-            let want = ((i / 2) as f32 + 0.3 + 0.4 * dice.next()) / on_part.div_ceil(2) as f32 * long;
+            let want = ((i / 2) as f32 + 0.4 + 0.2 * dice.next()) / on_part.div_ceil(2) as f32 * long;
             let (_, raw, at, deep) = line[line.partition_point(|l| l.0 < want).min(line.len() - 1)];
             out.push(Root { at, raw, deep, kind });
             continue;
@@ -819,7 +824,7 @@ mod tests {
             let part = r.styles.iter().find(|s| s.id == style).and_then(|s| s.part_cm).expect("a parting") * 0.01;
             let (h, _) = on_dummy(style, &Default::default());
             for side in [-1.0f32, 1.0] {
-                let mut along: Vec<f32> = h.points.iter().filter(|p| (0.0..0.008).contains(&((p.at.x - part) * side)) && p.at.y > 1.61 && p.at.z > 0.045).map(|p| p.at.z).collect();
+                let mut along: Vec<f32> = h.points.iter().filter(|p| (0.0..0.008).contains(&((p.at.x - part - wanders(p.at.z)) * side)) && p.at.y > 1.61 && p.at.z > 0.045).map(|p| p.at.z).collect();
                 along.sort_by(f32::total_cmp);
                 let gap = along.windows(2).map(|w| w[1] - w[0]).fold(0.0, f32::max);
                 assert!(along.len() >= 40 && gap < 0.008, "{style}, side {side}: {} points along the parting, the widest gap {:.1} mm", along.len(), gap * 1000.0);
