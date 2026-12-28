@@ -59,6 +59,12 @@ impl RealmShades {
         self.deep.lerp_to_gamma(Color32::BLACK, Self::COLUMN)
     }
 
+    /// Under the question mark at the end of System's column (13.33, 2026-12-28, the operator: "a darker gray section
+    /// in the vertical area"): the same step from the column again.
+    pub fn end(&self) -> Color32 {
+        self.column().lerp_to_gamma(Color32::BLACK, Self::COLUMN)
+    }
+
     /// The three as chosen, moved no more than it takes to keep them in order: the bright one toward
     /// white, the deep one toward black, and a middle with no room above or below it toward the other end.
     pub fn in_order(bright: Color32, middle: Color32, deep: Color32) -> Self {

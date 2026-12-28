@@ -37,6 +37,19 @@ make sure you inform the duet to update docs as you develop them."
 - Docs: `docs/user/` where it shows or tells of a home's garden and of the town square (new pictures: home 1's borders, the apple tree);
   `docs/user/creating/` where it lists the garden files, for `data/ship/lawns.ron` and `data/homes/gardens/street_*.ron`.
 
+### 2026-12-28, a question mark that shows every button's name, and Download on the website (branch claude/every-name)
+
+At the end of System's column (top right), after More, a question mark on a darker part shows the name of every
+button on the screen at once, with what it does beside the ones in the columns; the ? key (Shift and /) does the
+same and can be changed. A press anywhere or Escape takes them away. On the website the door beside Play is now
+**Download**, with its word. Updated in the commit: `navigation-redesign.md` (13.33), `FEATURES.md`,
+`ui-system.md`. Out of date:
+- `docs/user/getting-started.md`, "The bar at the top of the window": More is no longer the last icon under
+  System, the question mark is; worth a line for somebody new, and the ? key beside Alt+C;
+- `docs/user/creating/top-menu.md`: System's column ends in More and the question mark;
+- the guide to changing keys, where it lists what `data/keybinds.toml` holds under `[everywhere]`;
+- any page that says the website's door beside Play opens the download page.
+
 ### 2026-12-27, what somebody brand new meets on a server whose homes are not open (branch claude/newcomers)
 
 - People who join while homes are closed arrive apart, each at a random spot on or round the glowing map of the ship in the

@@ -1214,8 +1214,8 @@ Checked against the code 2026-12-17: `src/gui/pages/menu/corners.rs` (`draw_firs
 - The clock is a `<time>` on its band, ticking each second, in this computer's time or UTC as
   Settings' Time zone says; it opens the Calendar. The WIP badge opens the same popup as the app's
   (the sentence, the version, What this means), Escape or a click outside closing it.
-- The door opens the download page, its hint saying why (`realm.door_hint_web`: the world you walk
-  into is in the desktop app). Play's pages that exist only in the app list there too and link to
+- Download stands where the app has its door, its word on it (13.33; until 2026-12-28 a door that opened
+  the same page). Play's pages that exist only in the app list there too and link to
   the download page, dimmed and saying In the desktop app, as the Menu page
   already did.
 - No bell on the website's Society corner: the website's bell stays in the chat page's header, the
@@ -2293,3 +2293,38 @@ screen, each drawn since, listed the Dev pages whatever it said.
 Code: `src/gui/navigation/developer.rs` (`show_developer`, `without`, `check`, and the tests),
 `src/gui/navigation.rs` (`menu`, `Menu::whole`), `src/engine/frame_ui_run.rs` (told once a frame).
 Checked against the code 2026-12-25.
+
+### 13.33 A question mark that shows every button's name, and Download beside Play (operator, 2026-12-28)
+
+The operator: "We need a button somewhere that makes all the buttons have their tooltips. In desktop it's tab
+but, on web that doesn't work. It cycles individually." Then: "Hmm, tab cycles on the desktop too. We can add
+the button to the top right menu to the south as a darker gray section in the vertical area instead of
+horizontal or should we just fill that horizontal one with all the quick selects people would want?" The
+vertical one was picked: the bar keeps only what changes by itself (the bell, the language, WIP). In both apps:
+
+1. **The question mark ends System's column**, after More, on a part of it a step darker, the column's slanted
+   end with it. On a low window the pages give way first; More and the question mark stay.
+2. **An icon in a column** shows its line (13.25) in its own row: the name in bold, then what it does, on two
+   rows of words at most, "…" after them. A line goes a third of the way into the window, in a narrow one up to
+   460 points, leaving 260 in the middle for the bars' names.
+3. **An icon in a bar** shows its name alone, its small picture before it so it is plain whose it is: in the bar
+   where that is free, in the icons' order, else in rows past the bar's edge.
+4. **An icon on the page** shows its name alone, under it, over it or beside it; where many stand close
+   together the names go in rows, a thin line to each. One with no free place has none; resting on it still
+   names it.
+5. **What shows its own word needs nothing**, and no name covers a button or another name.
+6. **The buttons still work**, and a press anywhere takes the names away, as do the question mark again, Escape
+   and going to another page. Nothing is kept. They show with hints off too: whoever presses it asks.
+7. **The key is ?** (Shift and /): `show_names` in `data/keybinds.toml`, "show-names" in
+   `data/keybindings/web.json`. While words are being typed it types. Tab still goes from button to button, for
+   people without a mouse.
+8. **A phone and a narrow window (768 wide and under) have none**: the one-row bar and its Menu show their words.
+
+**The website's door is Download** (the operator: "We should change that door to download with a text."): the
+download icon and its word, as wide as the word needs. The app keeps its door: there it does go into the world.
+
+Code: `src/gui/widgets/hint/every.rs`, `src/gui/widgets/hint.rs` (`paint_line`, `pictured`),
+`src/gui/pages/menu/realm_buttons.rs` (`Slot::Names`), `src/gui/theme/realm_shades.rs` (`end`);
+`web/shared/every-name.js` (loaded on the first press), `web/shared/shell.js` (`navColumn`, `navEveryName`).
+Tests: `src/gui/pages/menu/corners_every_name_tests.rs`, `scripts/tests/corners-layout-web.test.js` 5.
+Checked against the code 2026-12-28.

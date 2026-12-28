@@ -113,6 +113,10 @@ pub(crate) fn run(state: &mut EngineState, event: winit::event::KeyEvent, egui_c
         if back && event.repeat {
             return;
         }
+        // Every button's name showing lies over all else (widgets/hint/every.rs).
+        if back && crate::gui::widgets::hint::every::off(&state.egui_ctx) {
+            return;
+        }
         if back && crate::engine::input::escape_closes_cloud_dev(&mut state.gui_state) {
             return;
         }
