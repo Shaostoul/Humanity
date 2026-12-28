@@ -165,10 +165,19 @@ struct Server {
     landed: (usize, usize),
 }
 
+/// The rules of a server with attacks (they are off unless its owner turns them on), in Combat or Peaceful.
+fn rules(harm: Harm) -> crate::relay::storage::GameplayRules {
+    let mut levels = vec![("attacks".to_string(), "few".to_string())];
+    if harm == Harm::Combat {
+        levels.push((humanity_systems::harm::SETTING.to_string(), "combat".to_string()));
+    }
+    crate::relay::storage::GameplayRules { levels: levels.into_iter().collect(), ..Default::default() }
+}
+
 impl Server {
     fn new(games: Vec<Game>) -> Server {
         let mut ship = ShipAttacks::new(&humanity_core::storage::data_dir(), shipped());
-        ship.play_by(&crate::relay::storage::GameplayRules { levels: [(humanity_systems::harm::SETTING.to_string(), "combat".to_string())].into(), ..Default::default() });
+        ship.play_by(&rules(Harm::Combat));
         let mut s = Server { ship, games, bytes: 0, biggest: 0, t: 0.0, frames: 0, pictures: 0, took_ms: Vec::new(), lost: Default::default(), landed: (0, 0) };
         for i in 0..s.games.len() {
             s.welcome(i);
@@ -480,6 +489,8 @@ fn an_attack_on_a_server_goes_as_one_in_your_own_world() {
     };
 
     let mut own = crate::engine::sim_verbs::Session::boot(&humanity_core::storage::data_dir()).expect("the homestead entered with no GPU");
+    // Attacks are off unless somebody turns them on.
+    own.state.gui_state.prefs.settings.set_level("attacks", "few");
     own.handle(r#"{"do":"verbs","verbs":{"spawn_creature":"0"}}"#);
     own.step_for(0.5);
     own.handle(r#"{"do":"verbs","verbs":{"attack":"start"}}"#);
@@ -487,6 +498,7 @@ fn an_attack_on_a_server_goes_as_one_in_your_own_world() {
     attacks::with(&own.state.data_store, of_four);
 
     let mut ship = ShipAttacks::new(&humanity_core::storage::data_dir(), shipped());
+    ship.level = attacks::Level::Few;
     let here = [Here { key: "ada".into(), who: 11, eye: point((20.0, 40.0)) + Vec3::Y * humanity_ship::wall_collision::EYE_HEIGHT_M, away: false }];
     ship.step(&here, DT);
     ship.with(|a| a.ask = Some(Ask::Start));
@@ -665,7 +677,7 @@ fn a_fight_on_a_server_is_the_same_for_everybody() {
 fn a_fight_on_a_peaceful_server_hurts_nobody() {
     let way = door();
     let mut s = Server::new(vec![game("ada", 11, point((67.0, 53.0))), game("ben", 12, point((way.outside.0, way.outside.1 - 4.0)))]);
-    s.ship.play_by(&Default::default());
+    s.ship.play_by(&rules(Harm::Peaceful));
     for g in &mut s.games {
         g.data.insert(humanity_systems::harm::KEY, Harm::Peaceful);
     }
@@ -734,7 +746,7 @@ fn a_blow_between_people_lands_once_in_each_game() {
         let at = [(50.0, 30.0), (51.5, 30.0), (56.0, 34.0)].map(point);
         let mut s = Server::new(vec![game("ada", 11, at[0]), game("ben", 12, at[1]), game("cyn", 13, at[2])]);
         if harm == Harm::Peaceful {
-            s.ship.play_by(&Default::default());
+            s.ship.play_by(&rules(Harm::Peaceful));
         }
         for i in 0..3 {
             s.games[i].data.insert(humanity_systems::harm::KEY, harm);
@@ -774,7 +786,7 @@ fn a_gun_on_a_server_hits_a_friend_in_its_way() {
         let stands = point((65.0, 30.0));
         let mut s = Server::new(vec![game("ada", 11, point(gun.stand)), game("ben", 12, stands)]);
         if harm == Harm::Peaceful {
-            s.ship.play_by(&Default::default());
+            s.ship.play_by(&rules(Harm::Peaceful));
         }
         for g in &mut s.games {
             g.data.insert(humanity_systems::harm::KEY, harm);
