@@ -197,7 +197,7 @@ async fn a_knock_opens_the_gate_and_shows_no_rooms() {
     }
     assert_eq!(r.gets("bo", HERS).await, Err(StatusCode::NOT_FOUND));
     {
-        let mut world = r.state.game_world.write().await;
+        let world = r.state.game_world.read().await;
         let bo = world.find_player_entity("bo").expect("Bo is there");
         world.home_doors.change().lets_friend_in(bo, HERS, "ann", "a pass", now);
     }

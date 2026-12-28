@@ -6,7 +6,7 @@
 > `grep -i <word> docs/ai/code-map.md` before searching the source. Features (what a person can do)
 > are in `docs/FEATURES.md`; pages in `docs/PAGES.md`.
 
-2883 Rust files (1,252,424 lines) under `src/` and `crates/*/src/`; 260 JavaScript files (151,995 lines) under `web/`.
+2883 Rust files (1,252,401 lines) under `src/` and `crates/*/src/`; 260 JavaScript files (151,995 lines) under `web/`.
 
 ## Folders
 
@@ -905,7 +905,7 @@
 - `catalog.rs` (226): The AI catalog (docs/design/embeddable-ai.md, 6.2; rung 2, 2026-11-09): every AI file HumanityOS may download, with its size and SHA-256. Main items: Part, EngineEntry, Extra, ModelEntry, AiCatalog, plain_name, current, url (+3 more).
 - `choices.rs` (133): What each later AI choice will need (docs/design/embeddable-ai.md, 4.1, 4.7 and 9.1), from data/ai/choices.ron: the features (talking characters, the helper, the computer voice), each choice of mod... Main items: Feature, Needs, Choice, AiChoices, load, current, PATH.
 - `client.rs` (799): The app's side of the AI engine (docs/design/embeddable-ai.md, 7.2): start it when needed, talk to it over pipes, stop it when idle, and survive it. Main items: ClientConfig, EngineHello, ExitWhy, State, Fallback, Outcome, Counters, AiClient (+1 more).
-- `hardware.rs` (266): What this computer has, for Settings > AI's plain notices (docs/design/embeddable-ai.md, 4.7, and CLAUDE.md's hardware-notice rule, 2026-11-08: "We should make sure that we clearly notice and infor... Main items: Gpu, Hardware, Notice, set_pretend_free_mb, pretend_free_mb, read, physical_cores, physical_cores (+6 more).
+- `hardware.rs` (243): What this computer has, for Settings > AI's plain notices (docs/design/embeddable-ai.md, 4.7, and CLAUDE.md's hardware-notice rule, 2026-11-08: "We should make sure that we clearly notice and infor... Main items: Gpu, Hardware, Notice, set_pretend_free_mb, pretend_free_mb, read, physical_cores, physical_cores (+6 more).
 - `install.rs` (527): Downloading, checking, installing and removing AI (docs/design/embeddable-ai.md, 5.2, 5.3 and 6; rung 2, 2026-11-09). Main items: Stage, Failure, Progress, Job, ProgressHandle, Installed, new_job, downloads_dir (+12 more).
 - `job.rs` (133): The Windows job object the AI engine runs in (docs/design/embeddable-ai.md, 7.2; the runtime finding, F10, quoting Microsoft's "Job Objects": "Operations performed on a job object affect all proces... Main items: Job, memory_mb, priority_class, CREATION_FLAGS, BELOW_NORMAL.
 - `mod.rs` (60): Embeddable AI, rungs 1 and 2: the door, with no model inside it (docs/design/embeddable-ai.md, section 14 items 1 and 2; built 2026-11-09).
