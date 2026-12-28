@@ -13016,5 +13016,5 @@ docs/design/navigation-redesign.md 13.33). **Tests**: `a_name_several_icons_have
 Close by, where hair is drawn hair by hair, each hair was bent with the left side of its strip alone. A strip's two sides hang on
 different guides, which part when the head turns, so the hairs beside the right side swung out by the strip's whole width: into the
 head one way, off it the other. Seen only from behind, because people turn to whoever stands there. Since hair moves (2026-12-25).
-**Fix:** `strand_bend` in `assets/shaders/strands_vs.wgsl` weighs all four points round a hair's place, as the strip's own triangles do.
-Test: `a_strip_becomes_hairs`, which now draws a strip whose sides go apart.
+**Fix:** `vs_strand` in `assets/shaders/strands_vs.wgsl` bends each side of a strip by itself and puts the hair between them, as the
+strip's own triangles do. Test: `a_strip_becomes_hairs`, which now draws strips whose sides hang on different joints.
