@@ -300,11 +300,14 @@ fn a_border_is_low_in_front_and_tall_at_the_back() {
         assert!((280..400).contains(&all.len()), "{} plants on 24 square metres", all.len());
         let spots = (1..40).flat_map(|i| (1..240).map(move |k| (i as f32 * 0.05, k as f32 * 0.05)));
         let bare = spots.map(|(i, k)| if turn % 2 == 0 { Vec3::new(k, 0.0, i) } else { Vec3::new(i, 0.0, k) });
-        let bare = bare.filter(|s| front(*s) < 1.5).map(|s| all.iter().map(|a| Vec3::new(a.1.x - s.x, 0.0, a.1.z - s.z).length()).fold(f32::MAX, f32::min)).fold(0.0, f32::max);
+        // Where its widest one keeps off the wall and those behind it close up.
+        let row = lay.lawns.lawns.iter().find(|l| l.look == "garden_border").and_then(|l| l.planted.as_ref()).expect("the border's row");
+        let widest = row.kinds.iter().filter_map(|k| Some(lay.nth(lay.plant(&k.plant)?)?.wide_m * k.size.1)).fold(0.0, f32::max);
+        let to = 2.0 - (widest + 0.03).min(1.0) / 0.75;
+        let bare = bare.filter(|s| front(*s) < to).map(|s| all.iter().map(|a| Vec3::new(a.1.x - s.x, 0.0, a.1.z - s.z).length()).fold(f32::MAX, f32::min)).fold(0.0, f32::max);
         assert!(bare < 0.35, "turned {turn}: a bare spot {} m wide", bare * 2.0);
         assert!(all.iter().all(|(_, p, _)| p.cmpge(lo - 1e-3).all() && p.x <= hi.x + 1e-3 && p.z <= hi.z + 1e-3), "a plant beside its bed");
         // None hangs over an open edge by more than its row allows, and a step (its kinds' own widths, at the size it stands in).
-        let row = lay.lawns.lawns.iter().find(|l| l.look == "garden_border").and_then(|l| l.planted.as_ref()).expect("the border's row");
         for (kind, at, _) in &all {
             let k = row.kinds.iter().find(|k| Some(*kind) == lay.plant(&k.plant)).expect("a kind of the row");
             let (reach, sides) = (lay.nth(*kind).expect("it is built").wide_m * k.size.0, [at.x - lo.x, hi.x - at.x, at.z - lo.z, hi.z - at.z]);

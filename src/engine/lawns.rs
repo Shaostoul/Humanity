@@ -213,7 +213,8 @@ impl Area {
 
     /// `at`, moved so that a plant there, which reaches `reach` metres to its sides, hangs no farther than `over` beyond an edge of the bed
     /// that lies open, and how far that was. At its back, where a wall, a fence or a hedge stands, it keeps off by all it reaches: those
-    /// nearer than twice that close up into the farther half, so that no line of them runs along the wall. Until 2026-12-27 their
+    /// nearer than a third more than that close up into the farther quarter, so that no line of them runs along the wall and the rest of the bed
+    /// stays as it was. Until 2026-12-27 their
     /// flowers came out on its other side. Where more of the same bed lies behind, it may lean over into it.
     fn held_in(&self, at: Vec3, reach: f32, over: f32) -> (Vec3, f32) {
         /// Half of a garden wall, metres: a bed runs to the middle of it.
@@ -231,7 +232,7 @@ impl Area {
         let back = [Vec3::NEG_X, Vec3::NEG_Z, Vec3::X, Vec3::Z].iter().position(|way| way.dot(self.back) > 0.5);
         let off_the_wall = back.map_or(0.0, |side| {
             let behind = std::mem::replace(&mut away[side], f32::INFINITY);
-            ((reach + HALF_A_WALL_M).min(half(side)) - behind * 0.5).max(0.0)
+            ((reach + HALF_A_WALL_M).min(half(side)) - behind * 0.75).max(0.0)
         });
         let push = |side: usize| (by.min(half(side)) - away[side]).max(0.0);
         let open = Vec3::new(push(0) - push(2), 0.0, push(1) - push(3));
