@@ -118,12 +118,14 @@ pub async fn show(State(state): State<Arc<RelayState>>, headers: HeaderMap, Path
     if !ask_allowed(&state, &me, "home_copy_of", ASK_EVERY_MS) {
         return Err((StatusCode::TOO_MANY_REQUESTS, "Too soon after the last one."));
     }
-    let (ship, let_in) = {
-        let mut world = state.game_world.write().await;
-        let let_in = world.may_see_rooms(&me, &plot, &state.db);
-        (world.ship_plots.ship_id.clone(), let_in)
+    // The world is let go before the database is asked: nobody's step waits for it.
+    let (ground, asks) = {
+        let world = state.game_world.read().await;
+        (world.ground(), world.find_player_entity(&me).and_then(|id| world.walkers.get(&id).cloned()))
     };
-    let copy = state.db.home_copy(&ship, &plot, let_in).map_err(|e| failed(&e.to_string()))?;
+    let let_in = asks.is_some_and(|who| ground.may_see_rooms(&who, &plot, &state.db));
+    let ship = &ground.ship_plots.ship_id;
+    let copy = state.db.home_copy(ship, &plot, let_in).map_err(|e| failed(&e.to_string()))?;
     let copy = copy.ok_or((StatusCode::NOT_FOUND, "Nothing to show of that home."))?;
     // Nobody between here and the asker keeps it: the door may shut in a minute.
     Ok(([(header::CONTENT_TYPE, "application/octet-stream"), (header::CACHE_CONTROL, "no-store")], copy).into_response())

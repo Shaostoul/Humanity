@@ -1641,7 +1641,7 @@ pub(crate) mod tests {
     fn only_a_join_after_a_death_bursts_into_light() {
         let data = humanity_core::hot_reload::data_store::DataStore::new();
         let (mut sys, mut world) = (NetSyncSystem::new(), hecs::World::new());
-        let joined = |id: u32, woke: bool| NetMessage::PlayerJoined { player_id: id, name: "Ada".into(), position: [1.0, 1.7, 2.0], look: None, key: None, woke };
+        let joined = |id: u32, woke: bool| NetMessage::PlayerJoined { player_id: id, name: "Ada".into(), position: [1.0, 1.7, 2.0], look: None, who: None, woke };
         let mut said = |messages: Vec<NetMessage>| {
             sys.queue_messages(messages);
             sys.tick(&mut world, 0.016, &data);

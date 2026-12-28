@@ -151,11 +151,11 @@ async fn a_sealed_home_goes_only_to_whom_its_gate_lets_in() {
         world.spawn_player("bo", at)
     };
     assert_eq!(r.gets("bo", HERS).await, Err(StatusCode::NOT_FOUND), "nobody let him in");
-    r.state.game_world.write().await.home_doors.lets_friend_in(bo, HERS, "ann", "a pass", crate::relay::handlers::move_check::relay_now_s());
+    r.state.game_world.write().await.home_doors.change().lets_friend_in(bo, HERS, "ann", "a pass", crate::relay::handlers::move_check::relay_now_s());
     assert_eq!(r.gets("bo", HERS).await, Ok(sealed(20)), "as she sent it");
     assert_eq!(r.gets("ann", HERS).await, Err(StatusCode::NOT_FOUND), "she is not there, and has no need of it");
     let ann = plot_owner_id("ann");
-    r.state.game_world.write().await.home_doors.show_out("bo", &ann, HERS, crate::relay::handlers::move_check::relay_now_s());
+    r.state.game_world.write().await.home_doors.change().show_out("bo", &ann, HERS, crate::relay::handlers::move_check::relay_now_s());
     assert_eq!(r.gets("bo", HERS).await, Err(StatusCode::NOT_FOUND), "shown out");
 
     // It goes whenever she chooses anew who may come in, for it was made for others.
@@ -192,13 +192,14 @@ async fn a_knock_opens_the_gate_and_shows_no_rooms() {
         let mut world = r.state.game_world.write().await;
         let at = world.default_spawn_position();
         let bo = world.spawn_player("bo", at);
-        assert!(world.home_doors.knock(bo, HERS, now) && world.home_doors.opens_after_knock(bo, HERS, "ann", now), "let in");
+        assert!(world.home_doors.change().knock(bo, HERS, now), "asked");
+        assert!(world.home_doors.change().opens_after_knock(bo, HERS, "ann", now), "let in");
     }
     assert_eq!(r.gets("bo", HERS).await, Err(StatusCode::NOT_FOUND));
     {
         let mut world = r.state.game_world.write().await;
         let bo = world.find_player_entity("bo").expect("Bo is there");
-        world.home_doors.lets_friend_in(bo, HERS, "ann", "a pass", now);
+        world.home_doors.change().lets_friend_in(bo, HERS, "ann", "a pass", now);
     }
     assert_eq!(r.gets("bo", HERS).await, Ok(sealed(20)), "a friend as well");
 }

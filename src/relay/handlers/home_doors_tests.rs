@@ -170,9 +170,9 @@ fn a_pass_and_a_permit_taken_back_stop_at_one_step() {
     db.set_home_guests(&ship, &ann, humanity_core::build_permission::HomeGuests::Friends).expect("the database answers");
     let step = |world: &mut GameWorld| {
         let long_ago = relay_now_s() - REREAD_S;
-        world.home_doors.lets_in(bo, &permit, long_ago);
-        world.home_doors.lets_friend_in(bo, ANNS, &permit.issuer, &pass, long_ago);
-        world.reread_let_in(bo, mid.to_array(), &db);
+        world.home_doors.change().lets_in(bo, &permit, long_ago);
+        world.home_doors.change().lets_friend_in(bo, ANNS, &permit.issuer, &pass, long_ago);
+        world.ground().reread_let_in(bo, mid.to_array(), &db);
         world.shut_home(bo, mid, false, relay_now_s()).is_none()
     };
     assert!(step(&mut world), "both work");
