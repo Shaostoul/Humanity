@@ -20,7 +20,11 @@ const GUEST: Signs = Signs { arrived: true, town: false, eyes: false, ..ASKED };
 #[test]
 fn a_newcomer_sees_no_world_before_the_town_stands_in_its_light() {
     let (mut a, mut at) = (Arriving::default(), Instant::now());
+    // The world loads after the frame's own step: it is not shown before one that saw it (`before_the_first_look`).
+    a.step(&Signs { in_world: false, ..ASKED }, at);
+    assert!(a.has_yet_to_look(true) && !a.has_yet_to_look(false));
     a.step(&ASKED, at);
+    assert!(!a.has_yet_to_look(true), "one look a world");
     assert_eq!(a.waits_for(), Some(Step::Answer), "from the first frame in the world");
     a.step(&GUEST, at);
     assert_eq!(a.waits_for(), Some(Step::Town), "welcomed, and the homes round them are still being made");

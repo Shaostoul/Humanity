@@ -25,6 +25,8 @@ pub(crate) fn run(state: &mut EngineState, event_loop: &ActiveEventLoop) -> egui
     // The home's view, built only on a frame that draws Your home, at most once a second
     // (engine/home_view.rs).
     crate::engine::home_view::build_for_this_frame(state);
+    // A world that loaded on this frame shows no open space before the picture of coming aboard (engine/arriving.rs).
+    crate::engine::arriving::before_the_first_look(state);
 
     // Run egui frame
     let gpu = gpu!(state);

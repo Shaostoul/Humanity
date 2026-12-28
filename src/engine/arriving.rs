@@ -90,6 +90,8 @@ pub(crate) struct Arriving {
     was_arrived: bool,
     /// The server was given its time and said nothing: not again until it answers, or every page shut would wait for it anew.
     unanswered: bool,
+    /// They stood in a world at the last step.
+    inside: bool,
 }
 
 /// What the frame has to do for it.
@@ -109,6 +111,7 @@ impl Arriving {
             *self = Self { was_arrived: s.arrived, unanswered: self.unanswered, ..Self::default() };
             return Do::Nothing;
         }
+        self.inside = true;
         if just_arrived {
             self.unanswered = false;
         }
@@ -143,6 +146,11 @@ impl Arriving {
         act
     }
 
+    /// Whether they are in a world, `in_world`, and no step has seen it yet: nothing knows then whether the picture belongs over it.
+    fn has_yet_to_look(&self, in_world: bool) -> bool {
+        in_world && !self.inside
+    }
+
     /// What is waited for while the picture is up; None once the world shows.
     pub(crate) fn waits_for(&self) -> Option<Step> {
         self.since?;
@@ -151,6 +159,14 @@ impl Arriving {
             (Some(_), None) => Step::Town,
             (Some(_), Some(_)) => Step::Light,
         })
+    }
+}
+
+/// Before the frame is drawn (engine/frame_ui_run.rs): a step of its own for the first frame of a world. The world loads after the
+/// frame's own step, and the next frame takes seconds, the town being moved round a guest: until then the screen showed open space.
+pub(crate) fn before_the_first_look(state: &mut EngineState) {
+    if state.arriving.has_yet_to_look(in_world(state)) {
+        step(state);
     }
 }
 
@@ -164,11 +180,15 @@ pub(crate) fn step(state: &mut EngineState) {
     }
 }
 
+fn in_world(state: &EngineState) -> bool {
+    state.gui_state.in_a_world(state.world_loaded) && !state.gui_state.world_people.copresence_solo
+}
+
 fn signs(state: &EngineState) -> Signs {
     let gui = &state.gui_state;
     // An arrival outlasts a lost connection and a page over the world, so the picture never comes back for one.
     let arrived = !crate::engine::home_plot::is_arrival(state.home_arrived_on.as_deref(), &gui.active_server_key());
-    let in_world = gui.in_a_world(state.world_loaded) && !gui.world_people.copresence_solo;
+    let in_world = in_world(state);
     if !in_world || arrived && state.arriving.was_arrived && state.arriving.since.is_none() {
         return Signs { in_world, arrived, ..Signs::default() }; // no picture up and none can come: most frames of a session
     }
@@ -194,10 +214,12 @@ pub(crate) fn draw(ctx: &egui::Context, theme: &crate::gui::theme::Theme, ship: 
     let line = |y: f32, words: String, size: f32, colour: egui::Color32| {
         p.text(egui::pos2(mid.x, y), egui::Align2::CENTER_CENTER, words, egui::FontId::proportional(size), colour);
     };
-    line(mid.y - gap * 2.5, tf("arriving.title", &[("ship", &ship)]), theme.font_size_title, theme.text_primary());
+    // Each line's middle: half of both sizes and a gap from the next.
+    let (title, body) = (theme.font_size_title * 0.5, theme.font_size_body * 0.5);
+    line(mid.y - title - gap - body, tf("arriving.title", &[("ship", &ship)]), theme.font_size_title, theme.text_primary());
     line(mid.y, t_dyn(step.words()).to_string(), theme.font_size_body, theme.text_secondary());
     let half = egui::vec2((gap * 12.0).min(all.width() * 0.4), theme.spacing_xs * 0.5);
-    let bar = egui::Rect::from_center_size(egui::pos2(mid.x, mid.y + gap * 2.0), half * 2.0);
+    let bar = egui::Rect::from_center_size(egui::pos2(mid.x, mid.y + body + gap), half * 2.0);
     p.rect_filled(bar, half.y, theme.bg_tertiary());
     let to = egui::pos2(bar.left() + bar.width() * (step.share() + 1.0 / Step::ALL.len() as f32), bar.bottom());
     p.rect_filled(egui::Rect::from_min_max(bar.min, to), half.y, theme.accent());
