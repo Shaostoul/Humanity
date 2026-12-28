@@ -27,6 +27,13 @@ make sure you inform the duet to update docs as you develop them."
 
 ## To update
 
+### 2026-12-28, a newcomer's first minutes (branch claude/newcomer-snags)
+
+- Coming into a shared world shows a plain picture, "Coming aboard" with the ship's name and what goes on, until the town round
+  you stands lit (at most 18 seconds). Any page or guide that tells what somebody sees first in a shared world.
+- The first free meal of "Around the Ship" is in the mall's food hall beside the town square, not the mess hall; every counter of
+  the mall serves. Guides and help that name the mess hall as the only place for a free meal.
+
 ### 2026-12-28, the effects, the people, new clouds and friends' homes land together (branch claude/effects-land)
 
 Most of it has entries of its own further down (street art, the cloud of stars, people as real as the ship, light on leaves). New here:

@@ -2302,7 +2302,7 @@ impl PlantPass {
     }
 
     /// Nothing building and nothing waiting to upload.
-    fn idle(&self) -> bool {
+    pub(crate) fn idle(&self) -> bool {
         self.in_flight.is_none() && self.inbox.is_empty()
     }
 

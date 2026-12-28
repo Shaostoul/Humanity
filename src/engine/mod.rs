@@ -194,6 +194,9 @@ pub(crate) mod attack_jobs;
 /// The ship's guard guns, as they are seen and worked (alien invasions rung 4a, 2026-12-23).
 #[cfg(feature = "native")]
 pub(crate) mod attack_guns;
+/// The plain picture while you come aboard a shared world, until the town round you stands (BUG-NEW, 2026-12-28).
+#[cfg(feature = "native")]
+pub(crate) mod arriving;
 /// How a hit feels: the picture, the bodies, the ear and the edge of the screen (2026-12-23).
 pub(crate) mod hit_feel;
 /// The ground under a person's feet for humanity-animation's feet (character animation rung 2a,

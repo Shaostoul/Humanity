@@ -78,6 +78,8 @@ pub(crate) fn poll_and_apply(state: &mut crate::engine::state::EngineState) {
         crate::engine::shown_home::step(state);
         crate::engine::surroundings::step(state);
         crate::engine::home_meshes::rebuild_plant_meshes(state);
+        // And whether the picture of coming aboard a shared world can go (engine/arriving.rs).
+        crate::engine::arriving::step(state);
     }
 
     // The glow round bright lights (2026-12-22): saving data/lighting/bloom.ron shows at once

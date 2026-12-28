@@ -16,6 +16,9 @@
 //! FILL YOUR BOTTLES fills every empty water vessel the backpack holds from the ship's water,
 //! the same online and offline, and counts the litres on the same meter.
 //!
+//! IN THE MALL TOO (2026-12-28): the cafe's counter and the food hall's six each have a store in reach
+//! (data/food/ship_stores.ron), so a newcomer's first meal is beside the square they arrive in.
+//!
 //! Both are done at the counter: within the reach of every interaction (5 m, the walk-up
 //! card's own reach) of a serving counter ON YOUR FLOOR (ship homes increment 7: a counter on the
 //! floor above, right over your head, is not in reach; crates/humanity-ship/src/moves.rs `on_my_storey`, the one

@@ -1565,7 +1565,12 @@ fn a_guest_walks_their_first_steps_with_no_home_aboard() {
     let aboard = GuiQuest { id: quest.clone(), name: def.name.clone(), ..Default::default() };
     let hud = |quests: &[GuiQuest]| crate::gui::pages::hud::hud_quest(quests).map(|q| q.id.clone());
     assert_eq!(hud(&[waits.clone(), aboard.clone()]), Some(quest.clone()));
-    assert_eq!(hud(&[aboard, waits.clone()]), Some(quest.clone()));
+    assert_eq!(hud(&[aboard.clone(), waits.clone()]), Some(quest.clone()));
+    // On the Avatar page: what can be done now first, though the one that waits was taken first; the rest as they were taken.
+    let mine = GuiQuest { id: "mine".into(), ..Default::default() };
+    let mut listed = [waits.clone(), aboard.clone(), mine];
+    GuiQuest::waiting_last(&mut listed);
+    assert_eq!(listed.map(|q| q.id), [quest.clone(), "mine".to_string(), waits.id.clone()]);
     assert_eq!(hud(&[waits]), None, "nothing about a home they do not have");
 
     // The way there: started once for each step that sends them somewhere, never over a guide of their own.

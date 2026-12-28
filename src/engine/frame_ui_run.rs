@@ -45,6 +45,8 @@ pub(crate) fn run(state: &mut EngineState, event_loop: &ActiveEventLoop) -> egui
     crate::gui::text_input::before_frame(&state.egui_ctx, &mut raw_input);
     // The card while Play waits for the 3D world to be ready (engine/world_prep.rs).
     let world_prep_view = crate::engine::world_prep::view(state);
+    // The picture over the world while you come aboard a shared one (engine/arriving.rs).
+    let arriving = state.arriving.waits_for().filter(|_| state.gui_state.in_a_world(state.world_loaded));
     // The attack alert's look this frame, on a page while a hit (or Settings' test) is under 3 s
     // old (gui/attack_alert.rs, BUG-569): the theme's `border` answers its colour for the pass, so
     // every line our widgets draw takes it; egui's own strokes take it in the pass's first step.
@@ -190,7 +192,9 @@ pub(crate) fn run(state: &mut EngineState, event_loop: &ActiveEventLoop) -> egui
         // clicks -- the real cause of "panel shows but won't click".
         // (v0.461; the showroom already skipped it, which is why it
         // worked and the editor did not.)
-        if state.gui_state.shell.active_page == GuiPage::None
+        if let Some(step) = arriving {
+            crate::engine::arriving::draw(ctx, &state.theme, &state.station_def.name, step);
+        } else if state.gui_state.shell.active_page == GuiPage::None
             && state.gui_state.world.show_hud
             && !state.gui_state.build.showroom_active
             && !state.gui_state.build.construction_active

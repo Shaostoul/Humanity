@@ -5758,6 +5758,14 @@ mod tests {
                 at.1
             );
         }
+        // And the other way round: whoever stands at a counter, at its middle or either end, has a store in reach, or its card
+        // offers a meal nobody can take (the mall's seven did until 2026-12-28, BUG-NEW-3).
+        for (id, lo, hi) in &counters {
+            for x in [lo.0, (lo.0 + hi.0) * 0.5, hi.0] {
+                let near = stores.stores.iter().filter_map(|s| place(&s.place).map(|o| glam::Vec2::new(o.0 + s.spot.0 - x, o.1 + s.spot.1 - (lo.1 + hi.1) * 0.5).length())).fold(f32::INFINITY, f32::min);
+                assert!(near < crate::moves::INTERACT_REACH_M - 0.5, "at x {x:.1} of counter {id} the nearest store is {near:.1} m off");
+            }
+        }
     }
 
     /// v0.525/v0.538: in SHIP mode (zones=None) placements() resolves room center + offset,
