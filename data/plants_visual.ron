@@ -42,7 +42,9 @@
 // comes out (a test tells). It costs up to 34,000 triangles close by and 3,000 farther off; a tree with a crown 28,000 and 4,500.
 // planet_leaf: such a tree's single leaves, which you see from under it: shape, a row of leaf_shapes; width, as a share of the leaf's
 // length; and for a leaf cut into lobes from its stalk, as a Japanese maple's, lobes: how many, how far the outermost turn from the
-// middle one in degrees, and by what share they are shorter. shape and width are one lobe's then.
+// middle one in degrees, and by what share they are shorter. shape and width are one lobe's then. flowers, of a tree that has some:
+// how many stand where the tree's builder has one blade for them (each), how wide one is in metres (across_m), and whether it has its
+// stamens; it is what most of a cherry in flower costs.
 // pruned: how much of such a tree's height is bare trunk, 0 to 1: a street's or a square's, so that people and carts pass under it.
 (
     // Plants drawn per garden plot (2026-09-26). A bed, tray or field plot
@@ -143,6 +145,10 @@
         // Cherry blossom: the flowering cherry of the planet's own woods (`planet_tree`), a young one of a street's size: tall enough to walk under, in
         // flower whenever it is grown. It is planted for its blossom and bears nothing to pick. Its leaves, its flowers
         // and its bark are that tree's; the sizes and the colours here, but for its height, are for a net cup.
+        // Near you it is about 31,000 triangles, most of them its flowers. If that is too dear, write one of these in its last line and it
+        // is about 16,000 or 10,000, as much blossom in fewer and wider flowers:
+        //   flowers: (each: 2, across_m: 0.043, stamens: false)
+        //   flowers: (each: 1, across_m: 0.06, stamens: false)
         "cherry_blossom": (
             form: "tree", height_m: 6.5, spread_m: 3.3, stem_radius: 0.075,
             stem_color: (0.27, 0.19, 0.17),
@@ -151,7 +157,7 @@
             flower_at: 0.4, fruit_at: 2.0,
             fruit_kind: "none", fruit_size: 0.02, fruit_count: 0,
             fruit_color_unripe: (0.5, 0.6, 0.3), fruit_color_ripe: (0.5, 0.1, 0.15),
-            planet_tree: Some("sakura"), pruned: Some(0.5), planet_leaf: Some((shape: "cherry_leaf", width: 0.45)),
+            planet_tree: Some("sakura"), pruned: Some(0.5), planet_leaf: Some((shape: "cherry_leaf", width: 0.45, flowers: (each: 3, across_m: 0.035, stamens: true))),
         ),
         // Birch: the birch of the planet's own woods, a young one, slim and tall, for the shade of a walk. The deck's 1.2 m of
         // soil is enough: a paper birch keeps most of its roots in the top 60 cm and grows no taproot (British Columbia's Tree

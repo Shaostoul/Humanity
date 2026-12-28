@@ -128,7 +128,9 @@ A plant can also be one of the trees that grow on the planet: write
 tree, with its bark, its leaves and its flowers, grown to `height_m`. Give it
 `planet_leaf` too, or the leaves near you stay flat triangles: `shape`, a row of
 `leaf_shapes` in the same file, and `width`, how wide a leaf is for its length. A
-leaf cut into lobes, as a maple's is, says how many in `lobes`.
+leaf cut into lobes, as a maple's is, says how many in `lobes`. A tree in flower
+says in `flowers` how many it has and how wide they are: fewer and wider ones
+make it lighter for the computer, and the cherry's row has two such lines ready.
 
 ## Seeing it in the game
 

@@ -2040,8 +2040,8 @@ fn foliage_of(def: &TreeDef, h: f32, density: f32) -> Foliage {
 /// A Yoshino cherry blossom is 3.5 cm across with five notched petals, pink in
 /// bud opening near-white. Through v0.1087 it was a single 9 cm pink triangle
 /// - 2.6x life size and the wrong shape entirely - which is why the operator's
-/// reference photos and our capture read as different plants.
-fn flower(b: &mut PlantMeshBuilder, at: [f32; 3], dir: [f32; 3], size: f32, color: [f32; 3]) {
+/// reference photos and our capture read as different plants. A garden's lighter tree has them without `stamens`.
+fn flower(b: &mut PlantMeshBuilder, at: [f32; 3], dir: [f32; 3], size: f32, color: [f32; 3], stamens: bool) {
     let r = size * 0.5;
     // PER-FLOWER COLOUR (v0.1109). A Yoshino cherry opens deep pink in bud and
     // fades to near-white over the few days it is open, and a tree in bloom
@@ -2083,7 +2083,8 @@ fn flower(b: &mut PlantMeshBuilder, at: [f32; 3], dir: [f32; 3], size: f32, colo
         (color[1] * 0.80 + 0.16).min(1.0),
         (color[2] * 0.45).min(1.0),
     ];
-    for k in 0..5u32 {
+    let of_stamens = if stamens { 5u32 } else { 0 };
+    for k in 0..of_stamens {
         let a = k as f32 / 5.0 * std::f32::consts::TAU + 0.6;
         let (sa, ca) = (a.sin(), a.cos());
         let pd = norm([
@@ -2252,6 +2253,7 @@ pub fn cluster_sprite_geometry(
                             d,
                             cd.flower_size_m * rng.range(0.85, 1.15),
                             def.blossom_color,
+                            true,
                         );
                     }
                 }

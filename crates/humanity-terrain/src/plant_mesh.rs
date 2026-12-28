@@ -115,6 +115,27 @@ pub struct TreeLeaf {
     /// degrees, and by what share they are shorter.
     #[serde(default)]
     pub lobes: Option<(u32, f32, f32)>,
+    /// The flowers it has near you, if its kind has any.
+    #[serde(default)]
+    pub flowers: TreeFlowers,
+}
+
+/// The flowers of one of the planet's trees near you, in place of each blade its builder has for them. They are most of what a cherry in
+/// flower costs, so a lighter tree is one with fewer and wider ones.
+#[derive(Debug, Clone, Copy, PartialEq, Deserialize)]
+pub struct TreeFlowers {
+    /// How many stand where the builder has one blade: three are as much blossom as that was.
+    pub each: u32,
+    /// How wide one is, metres; the pictures of its twigs have them as wide as data/vegetation/trees.ron says.
+    pub across_m: f32,
+    /// Whether it has its stamens, a third of its triangles.
+    pub stamens: bool,
+}
+
+impl Default for TreeFlowers {
+    fn default() -> Self {
+        TreeFlowers { each: 3, across_m: 0.035, stamens: true }
+    }
 }
 
 /// What a full crown is made of, at its full height; a younger tree has less of it.
