@@ -3,43 +3,75 @@
 
 **AI ang nagsalin ng gabay na ito at wala pang taong nagsasalita ng Filipino ang nakasuri rito.** Sa emergency, sundin ang sinasabi ng taong sumasagot sa tawag mo. Kung may makita kang mali, sabihin sa amin: sa Mga setting, katabi ng wika, piliin ang “Itama ang isang salin”.
 
-<!-- made_from c96531 The number to call where you are -->
+<!-- made_from 77824c The number to call where you are -->
 ## Ang numerong tatawagan kung nasaan ka
 
 **911 ang numero sa Estados Unidos.** Iyon ang binabanggit ng gabay na ito dahil Amerikano ang karamihan ng pinagkunan nito. Sa ibang lugar, saanman mo mabasa rito ang 911, tawagan ang numero para sa lugar na kinaroroonan mo: kung may nasaktan o maysakit, ang numero ng ambulansya.
 
 | Kung nasaan ka | Ambulansya | Bumbero | Pulis |
 | --- | --- | --- | --- |
+| Pilipinas | 911 | 911 | 911 |
 | Estados Unidos | 911 | 911 | 911 |
-| Argentina | 107 o 911 | 100 o 911 | 911 o 101 |
+| Argentina | 911 o 107 | 100 o 911 | 911 o 101 |
+| Austria | 144 o 112 | 122 o 112 | 133 o 112 |
+| Bangladesh | 999 | 999 | 999 |
+| Belarus | 103 | 101 o 112 | 102 |
+| Belgium | 112 | 112 | 101 |
+| Brazil | 192 | 193 | 190 |
+| Cameroon | 119 | 118 | 117 |
+| Canada, maliban sa Nunavut | 911 | 911 | 911 |
 | Chile | 131 | 132 | 133 |
 | Colombia | 123 | 123 o 119 | 123 |
 | Costa Rica | 911 | 911 | 911 |
+| Côte d'Ivoire | 185 | 180 | 100 |
 | Cuba | 104 | 105 | 106 |
 | Dominican Republic | 911 | 911 | 911 |
 | Ecuador | 911 | 911 | 911 |
-| El Salvador | 911 | 911 | 911 |
+| El Salvador | 132 o 911 | 913 o 911 | 911 |
+| France | 15 o 112 | 18 o 112 | 17 o 112 |
+| Germany | 112 | 112 | 110 |
 | Guatemala | 122 o 123 | 122 o 123 | 110 |
-| Honduras | 911 | 911 | 911 |
+| Honduras | 911 o 195 | 911 o 198 | 911 |
 | Hong Kong | 999 | 999 | 999 |
+| India | 112 o 108 | 112 o 101 | 112 o 100 |
+| Indonesia | 119 o 112 | 113 o 112 | 110 |
+| Japan | 119 | 119 | 110 |
+| Kazakhstan | 103 o 112 | 101 o 112 | 102 o 112 |
 | Macau | 119 o 120 | 119 o 120 | 999 |
 | Mainland China | 120 | 119 | 110 |
 | Mexico | 911 | 911 | 911 |
+| Nepal | 102 | 101 | 100 |
 | Panama | 911 | 103 | 104 |
 | Peru | 106 o 116 | 116 | 105 |
+| Portugal | 112 | 112 | 112 |
+| Russia | 103 o 112 | 101 o 112 | 102 o 112 |
+| Senegal | 1515 | 18 | 17 |
 | Singapore | 995 | 995 | 999 |
 | Espanya | 112 | 112 | 112 |
+| Switzerland | 144 o 112 | 118 o 112 | 117 o 112 |
 | Taiwan | 119 | 119 | 110 |
+| Tunisia | 190 | 198 | 197 |
+| Ukraine | 103 o 112 | 101 o 112 | 102 o 112 |
 | Uruguay | 105 o 911 | 104 o 911 | 911 |
 | Venezuela | 911 | 911 | 911 |
 
-Sa Dominican Republic, hindi naaabot ng 911 ang bawat bahagi ng bansa. Para sa Bolivia, Nicaragua at Paraguay, hindi nagkakasundo ang mga opisyal na page na nabasa namin tungkol sa ambulansya, kaya wala ang mga ito sa talahanayan.
+Kapag may dalawang numero sa isang kahon, tawagan ang una, at kung walang sumagot, ang isa pa (karaniwang gawi). May ilang lugar na kailangan ng dagdag na paliwanag:
 
-**Nasa ibang lugar, o nasa isa sa apat na iyon?** Hanapin ang numero ngayong araw, bago mo ito kailanganin, at i-save sa phone mo (karaniwang gawi). Alam ito ng klinikang malapit sa iyo.
+- **Argentina:** ang 107 ay para lang sa lungsod ng Buenos Aires at sa ilang bahagi ng lalawigan nito.
+- **Cameroon:** ang mga numerong ito ay para sa cellphone. Mula sa landline, 19, 18 at 17 ang mga ito.
+- **Canada:** walang 911 sa Nunavut. Doon, para sa pulis, i-dial ang unang tatlong numero ng lokal na telepono at saka ang 1111, at itanong sa kanila ang numero ng ambulansya o ng bumbero kung hindi mo alam.
+- **Dominican Republic:** hindi naaabot ng 911 ang bawat bahagi ng bansa.
+- **India:** 112 ang iisang numero para sa tatlo. Hindi namin nakumpirma na nagpapadala ito ng ambulansya sa bawat estado, kaya nasa tabi nito ang sariling numero ng ambulansya, 108.
+- **Indonesia:** sa ilang lugar lang gumagana ang 112. May mga page pa na 118 ang nakalagay para sa ambulansya; 119 ang sinasabi ng Ministry of Health.
+- **Tunisia:** sa labas ng mga bayan at lungsod, tawagan ang National Guard, 193, sa halip na ang pulis.
+
+Siyam na bansa ang wala sa talahanayan. Para sa Bolivia, Nicaragua at Paraguay, hindi nagkakasundo ang mga opisyal na page na nabasa namin tungkol sa ambulansya. Para sa Algeria, Angola, Democratic Republic of the Congo, Haiti, Morocco at Mozambique, hindi namin nakumpirma ang mga numero sa sariling mga page ng bansa.
+
+**Nasa ibang lugar, o nasa isa sa siyam na iyon?** Hanapin ang numero ngayong araw, bago mo ito kailanganin, at i-save sa phone mo (karaniwang gawi). Alam ito ng klinikang malapit sa iyo.
 
 **Posibleng pagkalason, sa taong gising at humihinga nang normal.** Nasa Estados Unidos ang Poison Help, 1-800-222-1222. Nasa Taiwan ang hotline para sa nalason ng Taipei Veterans General Hospital, (02) 2871-7121, araw at gabi. Sa mainland China, sinasabi ng National Health Commission na tumawag agad sa 120 para sa anumang pagkalason; may hotline din para sa payo tungkol sa lason ang Chinese Center for Disease Control and Prevention, 010-83132345, pero hindi sinasabi ng mga page na nabasa namin kung anong oras ito bukas. Wala kaming nakitang hotline para sa nalason na para sa publiko sa Hong Kong, Macau o Singapore, at hindi pa kami naghanap nito sa ibang mga bansa sa talahanayan: tawagan ang numero ng ambulansya.
 
-Nabasa ang mga numero sa labas ng Estados Unidos sa mga opisyal na page noong Disyembre 23 at 25, 2026, at puwedeng magbago ang alinman sa mga numerong ito. Ang mga linyang tatawagan para sa krisis ng isip ay nasa [Kalusugan ng isip sa panahon ng pagsubok](/library#mental-health-under-strain).
+Nabasa ang mga numero sa labas ng Estados Unidos mula Disyembre 23 hanggang 28, 2026, halos lahat sa sariling opisyal na page ng bansa, at puwedeng magbago ang alinman sa mga numerong ito. Ang mga linyang tatawagan para sa krisis ng isip ay nasa [Kalusugan ng isip sa panahon ng pagsubok](/library#mental-health-under-strain).
 
 <!-- made_from 334e9b What this guide is, and what it is not -->
 ## Ano ang gabay na ito, at ano ang hindi
@@ -356,7 +388,7 @@ Ang mga hindi isinama ng laro, para hindi mo matutuhan ang mga ito mula sa laro:
 - Naka-save sa phone mo ang mga numero ng ambulansya at para sa nalason sa lugar kung saan ka nakatira (sa Estados Unidos, ang Poison Help ay 1-800-222-1222).
 - Nakakuha ka na ng klase sa first aid at CPR, o naka-book na sa isa, at alam mong dalawang taon ang bisa ng sertipiko ng Red Cross at mas maagang nawawala ang mga kasanayan.
 
-<!-- made_from 7ee201 Sources -->
+<!-- made_from dee4a5 Sources -->
 ## Mga pinagkunan
 
 Nakagrupo ayon sa kung anong uri ng awtoridad ang bawat isa. Binasa ang mga web page at dokumento noong Oktubre 4, 2026, at binabanggit ang mga ito kasama ang petsang nakasulat sa mga ito.
@@ -428,6 +460,7 @@ Nakagrupo ayon sa kung anong uri ng awtoridad ang bawat isa. Binasa ang mga web 
 
 - Ang mga numero para sa Hong Kong, Macau, mainland China, Singapore at Taiwan, ang mga hotline para sa nalason at ang Article 184 ng Civil Code ng mainland China, bawat isa ay kasama ang opisyal na page nito at ang mga salitang pinagbasahan nito, noong Disyembre 23, 2026: `docs/reference/findings/2026-12-23-emergency-and-crisis-lines.md`.
 - Ang mga numero para sa Espanya at sa mga bansang nagsasalita ng Espanyol sa Americas, bawat isa ay binasa sa mga page tungkol sa paglalakbay ng pamahalaan ng Britanya at ng Canada, at ang ilan sa sariling page ng bansa, noong Disyembre 25, 2026: `docs/reference/findings/2026-12-25-emergency-numbers-spanish-speaking-countries.md`.
+- Ang mga numero para sa 22 pang bansa, mula Austria hanggang Ukraine, bawat isa ay binasa sa sariling page ng bansa, at ang mga naunang hanay na binasa ulit noong Disyembre 28, 2026, kaya nabago ang El Salvador, Honduras at Argentina: `docs/reference/findings/2026-12-28-emergency-numbers-22-countries-and-a-second-look.md`.
 
 ### Sa loob ng proyektong ito
 
