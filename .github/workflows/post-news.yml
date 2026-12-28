@@ -11,6 +11,10 @@ on:
         description: "The post's folder in docs/outreach/news, or: check"
         required: true
         type: string
+      only:
+        description: "One place alone, by its id in channels.json (empty: every place)"
+        required: false
+        type: string
 
 permissions:
   contents: read
@@ -27,7 +31,11 @@ jobs:
       - name: Send the post
         env:
           POST: ${{ inputs.post }}
+          ONLY: ${{ inputs.only }}
           TELEGRAM_BOT: ${{ secrets.TELEGRAM_BOT }}
+          DISCORD_WEBHOOK: ${{ secrets.DISCORD_WEBHOOK }}
         run: |
           case "$POST" in *[!A-Za-z0-9._-]*|.*|"") echo "not a folder's name: $POST"; exit 1;; esac
-          if [ "$POST" = check ]; then node scripts/post-news.js --check; else node scripts/post-news.js "docs/outreach/news/$POST"; fi
+          if [ "$POST" = check ]; then set -- --check; else set -- "docs/outreach/news/$POST"; fi
+          if [ -n "$ONLY" ]; then set -- "$@" --only "$ONLY"; fi
+          node scripts/post-news.js "$@"

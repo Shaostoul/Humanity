@@ -5,5 +5,10 @@
     "chat": "@unitedhumanityus",
     "topic": 1422,
     "token_env": "TELEGRAM_BOT"
+  },
+  {
+    "id": "discord",
+    "kind": "discord",
+    "token_env": "DISCORD_WEBHOOK"
   }
 ]
