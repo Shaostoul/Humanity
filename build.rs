@@ -93,6 +93,8 @@ const FINGERPRINT_INPUTS: &[&str] = &[
     "data/blueprints/zone_types.ron",
     "data/lighting/light_types.ron",
     "data/lod/categories.ron",
+    // How often each weather comes, for a place that has loaded no file yet (humanity-systems weather_seasons.rs).
+    "data/weather/seasons.ron",
     "data/reactions.json",
     "data/performance/budget_systems.ron",
     "data/fonts/NotoSans-Regular.ttf",
