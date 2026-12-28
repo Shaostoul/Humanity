@@ -429,6 +429,24 @@ fn shaped_light(p: vec3<f32>, way: vec3<f32>, phase: f32, c: vec4<f32>, lump: f3
     return lit * ridge * s.color.rgb + s.edge.rgb * (rim * rim * ridge);
 }
 
+/// The thin lit line round a body in smoke: 1 where the ray only just touches it, 0 a finger's width off and well within it.
+/// `thick_in.a` is how far a place is from the body, so the least of it along the ray says how near the ray came.
+fn outline(way: vec3<f32>, t0: f32, t1: f32) -> f32 {
+    var least = 1.0;
+    var t = t0;
+    for (var i = 0; i < 72; i = i + 1) {
+        if (t >= t1 || least < -0.03) {
+            break;
+        }
+        let off = textureSampleLevel(thick_in, smooth_in, cell_at(in_box(s.eye.xyz + way * t)), 0.0).a;
+        least = min(least, off);
+        t = t + clamp(abs(off) * 0.7, 0.012, 0.10);
+    }
+    let wide = max(0.005, 0.0016 * t);
+    let from_it = (least - 0.004) / wide;
+    return exp(-from_it * from_it);
+}
+
 @fragment
 fn fs_smoke(in: Over) -> @location(0) vec4<f32> {
     // Where in the picture it is, from its upper left corner; and the pixel whose depth it goes by. LOCKSTEP: half_up.wgsl `stands`.
@@ -505,7 +523,12 @@ fn fs_smoke(in: Over) -> @location(0) vec4<f32> {
         }
         let hidden = 1.0 - dot(left, vec3<f32>(0.3, 0.4, 0.3));
         let shown = hides_from(hidden, s.key.w, s.lamp.w);
-        return vec4<f32>(light * (shown / max(hidden, 1.0e-4)), shown);
+        // Its outline, so that a person is seen at a glance in the dark: through the smoke before it, softer where that is thick.
+        var line = 0.0;
+        if (s.own.x < 1.5) {
+            line = outline(way, t0, t1) * s.own.z;
+        }
+        return vec4<f32>(light * (shown / max(hidden, 1.0e-4)) + (s.edge.rgb * 5.5 + 0.05) * line, shown);
     }
     for (var i = 0; i < STEPS; i = i + 1) {
         let t = t0 + (f32(i) + shift) * dt;

@@ -385,6 +385,9 @@ function programEnv(dir) {
   delete env.HUMANITY_TEST_GPU_BUSY;
   delete env.HUMANITY_TEST_GPU_SKIPPED;
   env.HUMANITY_TEST_GPU_TURN = GPU_TURN_FILE;
+  // A test that boots the whole game builds its state on the test's own thread, which Rust gives 2 MB; the app's first thread has 8
+  // (build.rs, BUG-806). The same here, or such a test ends the whole program and no test after it runs (BUG-NEW-60, 2026-12-28).
+  if (!env.RUST_MIN_STACK) env.RUST_MIN_STACK = "8388608";
   // The GPU tests run on DX12, as the game does (src/renderer/test_gpu.rs): hand them the fast
   // shader compiler the game uses, found where the rigs find it (beside the exe, the repo root,
   // or a worktree's main checkout), or FXC spends minutes on a big pipeline.

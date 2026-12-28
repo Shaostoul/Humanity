@@ -12987,6 +12987,12 @@ read as standing still. The tests walked bodies over a floor that stands still, 
 **Fix**: every frame says how far the ground went (`feet_ground::ground_went`), the motion is read without it (`own_motion`), and a
 foot held to the ground goes along with it (`FootPlacer::carried`). Test: `a_walk_on_a_planet_is_a_walk`.
 
+## BUG-NEW-60: a test that boots the game ran out of stack and ended every test after it (FIXED 2026-12-28, found 2026-12-28)
+
+The whole check of the joined effects, plants and people stopped at `a_hurt_body_pulls_its_ghost_back`: "has overflowed its stack", and the
+7,800 tests after it never ran. BUG-806 again, in the tests: the game's state is built by value, its copies grew with the join, and a
+test's thread has 2 MB where the app's first thread has 8. `scripts/lib-tests.js` now gives a test program's threads the same 8 MB.
+
 ## BUG-NEW-59: Running through snow left a print at every third step (FIXED 2026-12-27, not yet seen in the game, found 2026-12-27)
 
 **Seen** in the game on the snow by Silverdale: walking, every step left a hole; running, one of about three. **Why:** a step was a foot

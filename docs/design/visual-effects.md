@@ -195,7 +195,8 @@ and lies round their feet when they stand. Its look is our own.
 The operator: "I think it's the skin of the ghost that's bothering me. The bright blue." So here nothing of a skin is drawn: the body is only
 where the smoke is thickest. `shape` in a `Smoke` layer says it: `Body` (`data/effects/own_shape.ron`), or `Star`, a ball round one bright
 star for who has not made a character yet (`data/effects/star_cloud.ron`). The code is `src/renderer/smoke_form.rs` and the "shaped" parts of
-`assets/shaders/smoke.wgsl`. `{"ghost_effect":"own_shape"}` shows it in a running game, and `data/effects_when.ron` makes it the ghost's.
+`assets/shaders/smoke.wgsl`. A thin, even line of light goes round the body itself, seen through the smoke (`outline` there, 2026-12-28), so that
+head, arms and legs are found at a glance in the dark. `{"ghost_effect":"own_shape"}` shows it in a running game, and `data/effects_when.ron` makes it the ghost's.
 
 - **The shape.** The thousand points of the body, now with the hair, tell each cell of a cube of 64 x 64 x 64 round them how far outside the body it
   lies (Hoppe and others 1992, "Surface Reconstruction from Unorganized Points", weighted as in Kolluri 2008). Billows of four sizes push
