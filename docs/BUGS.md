@@ -13057,3 +13057,13 @@ themselves. Test: `a_strip_becomes_hairs`.
 the same key to "show-names" on 2026-12-28. **Fix**: the help's key is F1, as in the app, from the same file ("page-help"); a
 key presses the button it stands for, so opening one closes the other; the names let Escape go on to what else is open. The app
 never had it: F1 is the help's there. **Test**: `scripts/tests/corners-layout-web.test.js` 7.
+
+## BUG-852: the version on the taskbar ended at start, its first thread out of stack (FIXED 2026-12-28, found 2026-12-28)
+
+The operator's copy of 4a1b8b3e45 ended about a second after Play, twice, with 0xC00000FD and nothing in a crash log: BUG-806 again, in the
+program in two parts. The game in the big part runs on the first thread of the small program, whose header asked for Windows' 1 MB, because
+BUG-806's 8 MB was only in the root build.rs. It fitted until the app's state grew once more. The checks of that night all started the
+program that is one file (`v0.1600.0_HumanityOS.exe`), so none of them met it; a public release would have ended the same way.
+
+Fixed: `crates/humanity-first/build.rs` asks for the same 8 MB, and `scripts/lib/two-parts.js` (`sameStack`) refuses to join a small program
+that asks for less than the whole one. Tests: `scripts/tests/two-parts.test.js`. A delivered version is started from the taskbar's own file.
