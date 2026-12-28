@@ -112,7 +112,8 @@ function make() {
   const cowl = [...low, ...rise];
   sew(cowl.map((r) => r.map((x) => point(x.p, x.shares))), (r, k, n) => [k / n, strip('cowl', r / (cowl.length - 1))], 'cowl');
 
-  const hidden = X.map((p, i) => i).filter((i) => { const r = src.region(i); return r === 'head' || r === 'scalp' || (r === 'neck' && len(sub(X[i], neck)) < 0.092 + Math.max(0, X[i][1] - neck[1])); });
+  // (The eyeballs belong to no cover region.)
+  const hidden = X.map((p, i) => i).filter((i) => { const r = src.region(i); return r === undefined ? len(sub(X[i], H.MIDDLE)) < 0.16 : r === 'head' || r === 'scalp' || (r === 'neck' && len(sub(X[i], neck)) < 0.092 + Math.max(0, X[i][1] - neck[1])); });
   return { src, points, drawn, faces, hidden, ringShares: onNeck, headJoint };
 }
 
