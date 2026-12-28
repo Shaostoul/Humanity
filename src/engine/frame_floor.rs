@@ -11,6 +11,7 @@
 
 use std::collections::HashMap;
 
+use glam::Mat4;
 use humanity_core::vertex::Vertex;
 use humanity_ship::floor::{Floor, Pose};
 use humanity_ship::home_frame::HomeFrame;
