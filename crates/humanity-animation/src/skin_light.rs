@@ -168,7 +168,9 @@ pub fn of(mesh: &crate::look::PersonMesh, look: &crate::look::LookLibrary, body:
     let middle = head + Vec3::Y * MIDDLE_M;
     // (The scalp under grown hair is skin too, whatever its region is called.)
     let scalp = mesh.hairline.as_ref().map(|(k, _)| *k);
-    let skin = |k: usize, part: &Part| scalp == Some(k) || matches!(*part, Part::Region(r) if body.def.regions.get(r).is_some_and(|r| r.finish == "skin"));
+    let of = |part: &Part, finish: &str| matches!(*part, Part::Region(r) if body.def.regions.get(r).is_some_and(|r| r.finish == finish));
+    // The eyes too: what shades them is their lids and the brow. (Not the ball itself, which turns inside them.)
+    let skin = |k: usize, part: &Part| scalp == Some(k) || of(part, "skin") || of(part, "eye");
     let kind = |part: &Part| match *part {
         Part::Garment(g) => look.garments.get(g).map(|g| (g.def.kind, g.def.two_sided || g.grown.is_some())),
         _ => None,
@@ -185,6 +187,7 @@ pub fn of(mesh: &crate::look::PersonMesh, look: &crate::look::LookLibrary, body:
         match kind(part) {
             Some((K::Hair, both_sides)) => hair.extend(near(k).map(|t| (t, if both_sides { 0.5 } else { 1.0 }))),
             Some((K::Brows | K::Lashes, _)) => {}
+            _ if of(part, "eye") => {}
             _ => solid.extend(near(k)),
         }
     }
@@ -194,7 +197,7 @@ pub fn of(mesh: &crate::look::PersonMesh, look: &crate::look::LookLibrary, body:
     };
     let mut points = Vec::new();
     let mut told: Vec<(usize, Vec<Told>)> = Vec::new();
-    for (k, part) in mesh.parts.iter().enumerate().take(mesh.model.primitives.len()).filter(|(k, part)| skin(*k, part)) {
+    for (k, _) in mesh.parts.iter().enumerate().take(mesh.model.primitives.len()).filter(|(k, part)| skin(*k, part)) {
         let vertices = &mesh.model.primitives[k].vertices;
         if !vertices.iter().any(|v| share(Vec3::from(v.position)) > 0.0) {
             continue;

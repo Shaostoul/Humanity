@@ -2038,17 +2038,10 @@ fn fs_people(in: VertexOutput) -> FragOut {
             if (material.finish[3].w > 0.5 && material.finish[0].x != FINISH_SKIN && material.finish[0].x != FINISH_EYE) {
                 albedo = dyed(ch_col.rgb);
             }
-            var inside = 0.0;
-            if (in.edges.x > 0.25) {
-                inside = skin_told(in.edges - 2.0);
-                let open = skin_open(normal);
-                g_fold = skin_fold(open, albedo);
-                ao = ao * open;
-            }
-            if (material.params2.w > 0.0 && inside > 0.0) {
+            if (material.params2.w > 0.0 && in.edges.x > 0.25) {
                 // THE SCALP under grown hair (engine/animation.rs `scalp_material`): how far inside the hairline, metres. Hair
                 // thins out toward its edge, so the skin there darkens over a centimetre and not along a line.
-                let deep = inside;
+                let deep = skin_inside(in.edges - vec4<f32>(2.0));
                 let grain = fract(sin(dot(floor(in.uv * 1400.0), vec2<f32>(12.9898, 78.233))) * 43758.5453);
                 albedo = albedo * mix(1.0, material.params2.w, smoothstep(0.0, 0.013, deep + 0.003 * (grain - 0.5) * smoothstep(0.0, 0.003, deep)));
             }
@@ -2058,6 +2051,9 @@ fn fs_people(in: VertexOutput) -> FragOut {
             // and has its own tone; deep in its lock it sees less of the sky, and among coils less still towards its root,
             // as a strip of them does below.
             albedo = material.base_color.rgb * (0.65 + 0.7 * fract(in.pack.x));
+            if (in.edges.x > 0.25) {
+                albedo = hair_tone(albedo, in.uv.y, fract(in.pack.x * 7.31));
+            }
             metallic = 0.0;
             roughness = 0.95;
             out_alpha = 1.0;
@@ -2102,6 +2098,9 @@ fn fs_people(in: VertexOutput) -> FragOut {
             // texture's mean luminance, so the average is the colour chosen).
             let ch_luma = dot(ch_col.rgb, vec3<f32>(0.2126, 0.7152, 0.0722));
             albedo = material.base_color.rgb * clamp(ch_luma / max(material.params2.w, 0.005), 0.0, 3.0);
+            if (in.edges.x > 0.25) {
+                albedo = hair_tone(albedo, in.uv.y, 0.5);
+            }
             metallic = 0.0;
             // The plain PBR's highlight off (a rough surface); the strand's own lobes below.
             roughness = 0.95;

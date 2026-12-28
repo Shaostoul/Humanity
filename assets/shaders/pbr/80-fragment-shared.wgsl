@@ -839,7 +839,7 @@ fn frag_tail(in: VertexOutput, s: FragSetup) -> vec4<f32> {
     let pane = is_clear_pane(material_type, s.out_alpha, s.metallic, s.roughness);
     let base = select(s.albedo, vec3<f32>(0.0), pane);
     let sun_gate = s.sun_gate;
-    let ao = s.ao;
+    var ao = s.ao;
     let frag_up = s.frag_up;
     let proc_emissive = s.proc_emissive;
     let screen_emitter = s.screen_emitter;
@@ -853,7 +853,14 @@ fn frag_tail(in: VertexOutput, s: FragSetup) -> vec4<f32> {
     if (HAS_FINISHES && material.finish[0].x > 0.5) {
         // How tightly the surface bends, for light that spreads inside it.
         g_bend = sqrt(g_turns / max(dot(s.wp_dx, s.wp_dx) + dot(s.wp_dy, s.wp_dy), 1.0e-12));
+        // (A head's skin and eyes are told what they see of the world: 88-surface-finishes.wgsl, "Light on a face".)
+        let own_shade = in.edges.x > 0.25 && skin_told(in.edges - vec4<f32>(2.0));
         look = finish_look(in.uv, s.uv_dx, s.uv_dy, s.wp_dx, s.wp_dy, s.normal, view_dir, base, s.roughness);
+        if (own_shade) {
+            let open = skin_open(s.normal);
+            g_fold = skin_fold(open, look.albedo);
+            ao = ao * open;
+        }
     }
     var on_it = Covered(look.albedo, look.normal, s.metallic, look.roughness, 1.0, mix(vec3<f32>(look.back), look.albedo, s.metallic));
     let holds = cover_holds(material_type, out_alpha, screen_emitter);
@@ -939,7 +946,7 @@ fn frag_tail(in: VertexOutput, s: FragSetup) -> vec4<f32> {
         lo = evaluate_light(key_dir, bsun.rgb, bsun.w, normal, view_dir, albedo, metallic, roughness, f0);
     }
     if (on_face) {
-        lo = mix(lo, skin_strip(in.world_position, bsun.rgb * bsun.w, normal, view_dir, albedo, metallic, roughness, f0), g_cone.w);
+        lo = mix(lo, skin_strip(in.world_position, bsun.rgb * bsun.w, normal, view_dir, albedo, roughness, f0), g_cone.w);
     }
     lo = lo * sun_seen * sun_gate * g_relief_lit;
     if (g_bar > 0.0) {
@@ -1376,9 +1383,14 @@ fn frag_tail(in: VertexOutput, s: FragSetup) -> vec4<f32> {
             }
             deck = seen;
             on_deck = true;
-            // (A face has had the strip's length with its light.)
-            room_rgb = room_rgb + ring_env(in.world_position, skin_looks(normal), seen)
-                + ring_along(in.world_position, normal, bsun_open) * (seen.x * (1.0 - g_cone.w));
+            var looks_to = normal;
+            var not_yet = 1.0;
+            if (HAS_FINISHES && g_cone.w > 0.0) {
+                // A face has had the strip's length with its light, and looks past itself.
+                looks_to = skin_looks(normal);
+                not_yet = 1.0 - g_cone.w;
+            }
+            room_rgb = room_rgb + ring_env(in.world_position, looks_to, seen) + ring_along(in.world_position, normal, bsun_open) * (seen.x * not_yet);
             if (lets_in) {
                 behind_it = behind_it + ring_env(in.world_position, -g_leaf_n, g_open_back)
                     + ring_along(in.world_position, -g_leaf_n, bsun_open) * g_open_back.x;

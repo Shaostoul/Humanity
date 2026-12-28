@@ -14,7 +14,10 @@
 // Where the skin tones come from: docs/design/bodies-from-bones.md ("Skin tones").
 (
     // The groups of details.ron that make a face: what "Face" on the page takes over from somebody.
-    face: ["head", "forehead", "brows", "eyes", "nose", "cheeks", "mouth", "chin", "ears", "neck"],
+    face: ["head", "forehead", "brows", "eyes", "nose", "cheeks", "mouth", "chin", "ears", "neck", "asymmetry"],
+    // How far a face's two halves differ where its row does not say: at 0.18 it is 0.6 mm from its own mirror image, which is what
+    // was measured on 350 adults (0.63 mm, give or take 0.16; https://doi.org/10.1597/13-353).
+    uneven: 0.18,
     // The body sliders that belong to the face: the three blends.
     blends: ["african", "asian", "european"],
     // How many may be mixed.

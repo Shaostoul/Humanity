@@ -311,7 +311,7 @@ fn pores_and_eyes_are_left_out_one_at_a_time() {
     let mut smooth = all[0];
     smooth[3..6].iter_mut().for_each(|g| g[2] = 0.0);
     assert_eq!([1, 2, 3].map(|k| t.packed(k)), [smooth, all[1], all[2]]);
-    t.left_out = LeftOut { pores: false, eyes: true };
+    t.left_out = LeftOut { eyes: true, ..LeftOut::default() };
     assert_eq!([1, 2, 3].map(|k| t.packed(k)), [all[0], Packed::default(), all[2]]);
     let relief = include_str!(concat!(env!("HUMANITY_REPO_ROOT"), "/assets/shaders/pbr/88-skin-relief.wgsl"));
     assert!(relief.contains("if (material.finish[3].z + material.finish[4].z + material.finish[5].z <= 0.0) {"), "no depth, no work");
@@ -356,5 +356,32 @@ fn a_dye_lies_beside_the_finish_and_outlives_it() {
     let shader = include_str!(concat!(env!("HUMANITY_REPO_ROOT"), "/assets/shaders/pbr/90-fragment-main.wgsl"));
     for read in ["let cloth = material.finish[3];", "let own = material.finish[4].rgb;", "let trim = material.finish[5];"] {
         assert!(shader.contains(read), "{read}");
+    }
+}
+
+/// THE PLACES OF A FACE (2026-12-28): what is measured is what is drawn. The colours come back out of CIE L*a*b* as they went in; on
+/// light skin the cheekbones get redder and on dark skin darker and duller; where nothing is said nothing changes; and the four
+/// shares in one number come apart again as the shader takes them.
+#[test]
+fn a_faces_places_are_as_measured() {
+    let (light, dark) = ([0.56, 0.33, 0.235], [0.155, 0.085, 0.056]);
+    for c in [light, dark, [0.9, 0.7, 0.5], [0.02, 0.015, 0.012]] {
+        let back = from_lab(to_lab(c));
+        assert!((0..3).all(|k| (back[k] - c[k]).abs() < 0.002), "{c:?} comes back as {back:?}");
+    }
+    let r = relief_tests::shipped();
+    let place = |id: &str| r.places.iter().find(|p| p.id == id).unwrap_or_else(|| panic!("no place {id}"));
+    let moved = |id: &str, c: [f32; 3]| {
+        let t = place(id).rows(c)[1];
+        to_lab([0, 1, 2].map(|k| c[k] * t[k])) - to_lab(c)
+    };
+    let (on_light, on_dark) = (moved("cheekbones", light), moved("cheekbones", dark));
+    assert!(on_light.y > 1.2 && on_dark.x < -2.5 && on_dark.y < -1.2, "cheekbones: {on_light} on light skin, {on_dark} on dark");
+    assert!(moved("lips", light).length() < 0.05 && moved("lips", dark).length() < 0.05, "the lips are the picture's");
+    for p in &r.places {
+        let n = p.rows(light)[1][3] as u32;
+        let steps = [n >> 18, n >> 12 & 63, n >> 6 & 63, n & 63].map(|v| v as f32);
+        let says = [p.pores * 15.0, p.shine * 31.0, p.oil * 31.0, p.rough * 31.0];
+        assert!((0..4).all(|k| (steps[k] - says[k]).abs() <= 0.5), "{}: {steps:?} for {says:?}", p.id);
     }
 }
