@@ -1211,3 +1211,6 @@ Single hairs (Off, Some, Full; Full as it ships).
   about modding effects the lines `cloud`, `billows`, `glow` and `moves` (`data/effects/README.md` has them all), and `data/cloud_dice.ron`, from which "Surprise me" deals.
 - **Snow caps** (2026-12-27, docs/design/snow.md): the same page's table of files gets `data/weather/lasting_snow.ron`, where snow lies for weeks
   on mountains and winter plains. A user page about the Earth may say that it is worked out from thirty years of measured air and rain.
+- **Turkish has begun** (2026-12-28, pull request 211 by hamitarsln, the first translation from outside): the language list has a sixth entry,
+  Türkçe, with 238 lines (the menus and the first choice of a language). `docs/FEATURES.md` (languages), `docs/ROADMAP.md` ("Localization in
+  5 languages") and `docs/design/how-to.md` ("the app's five languages") still say five.
