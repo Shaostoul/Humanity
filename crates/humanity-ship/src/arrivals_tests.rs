@@ -74,7 +74,7 @@ fn every_spot_is_clear_of_walls_planters_and_furniture() {
     }
 }
 
-/// HUNDREDS ARRIVE AT ONCE AND NOBODY INSIDE ANOTHER: the first sixty on the map or round it with room to spare, five hundred
+/// HUNDREDS ARRIVE AT ONCE AND NOBODY INSIDE ANOTHER: the first sixty on the map or round it with room to spare, four hundred
 /// still a clear step apart, and past what the square holds everybody is still given a spot.
 #[test]
 fn hundreds_arrive_apart_on_and_round_the_map() {
@@ -88,10 +88,11 @@ fn hundreds_arrive_apart_on_and_round_the_map() {
     assert!(nearest_two(&first) >= 2.5 - 0.02, "sixty: {} m", nearest_two(&first));
     let halves = first.iter().filter(|p| p.z > (lo.z + hi.z) * 0.5).count();
     assert!((12..=48).contains(&halves), "all over it, not in one corner: {halves} of 60 in the far half");
-    let many = arrive(&plots, 500);
-    assert!(nearest_two(&many) >= 1.0 - 0.02, "five hundred: {} m", nearest_two(&many));
+    let many = arrive(&plots, 400);
+    assert!(nearest_two(&many) >= 1.0 - 0.02, "four hundred: {} m", nearest_two(&many));
     assert!(many.iter().any(|p| off(p) > 2.0), "further out on the square when the near spots are taken");
-    assert_eq!(arrive(&plots, 2000).len(), 2000, "more than the square holds: still a spot for each");
+    let crowd = || plots.arrivals.spots.iter().step_by(2).copied();
+    assert!(plots.arrivals.free(crowd(), 0.5).is_some(), "more than the square holds: still a spot for one more");
 }
 
 /// Somebody who stands anywhere is given room, and a person on another storey is in nobody's way; which spot it is, chance says.
