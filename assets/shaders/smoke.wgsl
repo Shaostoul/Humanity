@@ -367,12 +367,16 @@ fn hides_from(hidden: f32, own: f32, most: f32) -> f32 {
     return mix(hidden, most * (1.0 - exp(-hidden / max(most, 1.0e-3))), own);
 }
 
+/// Its small billows at a place, 0 in a fold to 1 on top.
+fn small_billows(p: vec3<f32>) -> f32 {
+    let a = form_noise(p, 13.0);
+    return a.w * 0.66 + form_noise(p + a.xyz * 0.012, 31.0).w * 0.34;
+}
+
 /// A shaped smoke for the eye, where the cells say `c`: how thick, and how much of a ridge it is there, 0 in a fold to 1 on top.
 fn shaped_thick(p: vec3<f32>, c: vec4<f32>) -> vec2<f32> {
     let bulge = s.own.y;
-    let a = form_noise(p, 13.0);
-    let b = form_noise(p + a.xyz * 0.012, 31.0).w;
-    let lump = a.w * 0.66 + b * 0.34;
+    let lump = small_billows(p);
     var thick = form_thick(c.a - bulge * (lump * 1.1 - 0.35));
     if (c.g > 0.004) {
         // What it leaves behind, in its own air.
@@ -401,6 +405,11 @@ fn shaped_light(p: vec3<f32>, way: vec3<f32>, phase: f32, c: vec4<f32>, lump: f3
     let stars_face = clamp(0.5 + 0.5 * (textureSampleLevel(thick_in, smooth_in, cell_at(in_box(p + normalize(to_stars) * step_m)), 0.0).a - c.a) / step_m, 0.0, 1.0);
     let light_face = clamp(0.5 + 0.5 * (textureSampleLevel(thick_in, smooth_in, cell_at(in_box(p + toward * step_m)), 0.0).a - c.a) / step_m, 0.0, 1.0);
     let ridge = mix(0.035, 1.5, smoothstep(0.34, 0.80, lump));
+    // All its stars together are a soft light from above and a little from the eye's side: that shows its relief, great billows and small.
+    let above = normalize(normalize(to_stars) * 0.45 + s.low.xyz * 0.75 - way * 0.40);
+    let great = clamp(0.35 + 0.65 * (textureSampleLevel(thick_in, smooth_in, cell_at(in_box(p + above * step_m)), 0.0).a - c.a) / step_m, 0.0, 1.0);
+    let small = clamp(0.40 + 3.2 * (lump - small_billows(p + above * 0.016)), 0.0, 1.0);
+    let relief = great * small;
     let away2 = max(dot(to_lamp, to_lamp), s.lamp_at.w * s.lamp_at.w);
     var lit = s.key.rgb * ((gets.r + 0.3 * sqrt(gets.r)) * phase);
     lit = lit + s.lamp.rgb * ((gets.g + 0.3 * sqrt(gets.g)) * thrown(dot(to_lamp, way) / sqrt(away2), s.key_way.w * 0.6) / away2);
@@ -409,6 +418,7 @@ fn shaped_light(p: vec3<f32>, way: vec3<f32>, phase: f32, c: vec4<f32>, lump: f3
     // (The nearest billows do not burn out: twice the light is not twice as bright there.)
     let own_light = gets.a / (1.0 + gets.a * select(0.10, 0.0, s.own.x > 2.5));
     lit = lit + s.inner.rgb * (own_light * 0.02 * (0.05 + 1.6 * stars_face * stars_face));
+    lit = lit * mix(0.45, 1.6, small) + s.inner.rgb * (0.11 * relief * (0.25 + 0.75 * gets.b));
     let rim = smoothstep(0.30, 0.9, gets.b);
     return lit * ridge * s.color.rgb + s.edge.rgb * (rim * rim * ridge);
 }
