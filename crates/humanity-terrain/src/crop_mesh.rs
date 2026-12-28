@@ -18,8 +18,8 @@
 //! are the smaller the higher (`sizes`), as a hollyhock's are. A farther one has kites for petals.
 //!
 //! ITS LEAVES AND PETALS HAVE A SHAPE (2026-12-25): `shape` names a row of `leaf_shapes` in the same file, a leaf from a few numbers
-//! (leaf_shape.rs), and the blade is built along its outline: of three or four pieces a few steps from you, of up to twelve right before
-//! your eyes (`Detail::Close`), so that it bows where it folded. Each corner says where on its shape it lies (`LeafSpot`), by which the
+//! (leaf_shape.rs), and the blade is built along its outline: of up to twelve pieces right before your eyes (`Detail::Close`), so that
+//! it bows where it folded, and farther off of as many as it takes that no corner of it shows from where you stand (`smooth`). Each corner says where on its shape it lies (`LeafSpot`), by which the
 //! light that comes through it finds the ribs.
 //!
 //! HOW IT GROWS: `t` is the growth from 0 to 1. Lengths go by its square root, as `build_plant`'s do, fast at
@@ -47,6 +47,12 @@ const A_PIECE_M: f32 = 0.016;
 const LEAF_CLOSE: usize = 12;
 const LEAFLET_CLOSE: usize = 6;
 const PETAL_CLOSE: usize = 9;
+/// How far from your eyes a plant is no longer built close, and how far off plain, metres (data/ship/lawns.ron `close_to_m` and
+/// `plants_to_m`; plain from 3.4 in a border and from 6 in a bed).
+const WHOLE_FROM_M: f32 = 2.4;
+const PLAIN_FROM_M: f32 = 5.0;
+/// A corner that stands out by less than this share of the way to your eyes does not show: a dot of a screen of 1,440 rows.
+const SHOWS: f32 = 0.001;
 /// How far a ruffled edge goes round from one of a leaf's pieces to the next, radians.
 const WAVE: f32 = 2.4;
 
@@ -526,6 +532,12 @@ fn pieces(size: f32, least: usize, most: usize) -> usize {
     ((size / A_PIECE_M).ceil() as usize).min(most).max(least)
 }
 
+/// How many pieces a blade so `long` and `wide`, metres, which bows by `bend` radians on its way, needs to look round from `from`
+/// metres on: a bow of so much, cut into n straight pieces, stands off them by the n-th part of itself twice over.
+fn smooth(long: f32, wide: f32, bend: f32, from: f32) -> usize {
+    ((wide * 0.5).max(long * bend.abs() * 0.125) / (from * SHOWS)).sqrt().ceil() as usize
+}
+
 fn level(angle: f32) -> Vec3 {
     let (s, c) = sin_cos(angle);
     Vec3::new(c, 0.0, s)
@@ -771,13 +783,23 @@ impl Plant<'_> {
         }
         // A coarse leaf is a kite, no broader than it is long.
         let broad = if self.coarse { broad.min(1.0 / look.width.max(0.1)).min(2.2) } else { broad };
-        let steps = if self.coarse { 1 } else if self.fine { look.steps } else { look.steps.div_ceil(2) }.max(1) as usize;
-        // Close by a leaf is of as many pieces as show; one that is torn keeps those it is torn between.
-        let steps = if self.close && look.shaped.is_some() && look.torn == 0.0 {
-            let (long, most) = look.leaflets.as_ref().map_or((blade_length, LEAF_CLOSE), |set| (length * set.length, LEAFLET_CLOSE));
-            pieces(long + look.width * length, steps, most)
+        // It has as many pieces as show from where it is seen so built, and no fewer than its entry says; one that is torn keeps those
+        // it is torn between, and the smallest, of one, is a kite.
+        let own = look.steps.max(1) as usize;
+        let (long, bend, most) = look.leaflets.as_ref().map_or((blade_length, look.bend.to_radians(), LEAF_CLOSE), |set| (length * set.length, 0.35, LEAFLET_CLOSE));
+        let shaped = look.shaped.is_some() && look.torn == 0.0;
+        let needs = |from: f32| if shaped && own > 1 { smooth(long, look.width * length, bend, from).min(most) } else { 1 };
+        let whole = needs(WHOLE_FROM_M).max(own);
+        let steps = if self.coarse {
+            1
+        } else if self.close && shaped {
+            pieces(long + look.width * length, whole, most)
+        } else if self.fine {
+            whole
         } else {
-            steps
+            // Plainer than the whole one in any case; and two pieces are no rounder than a kite.
+            let plain = needs(PLAIN_FROM_M).min(whole - 1);
+            own.div_ceil(2).max(if plain > 2 { plain } else { 1 })
         }
         .min(MOST_PIECES);
         let waves = look.steps as f32 * WAVE;
@@ -1372,7 +1394,10 @@ impl Plant<'_> {
                 if outlined {
                     // One that is of another colour at its tip has more pieces, each being of one.
                     let least = if look.tip.is_some() { 4 } else { 3 };
-                    let steps = if look.shaped.is_none() { look.petal.len().saturating_sub(1).max(2) } else if self.close { pieces(long + wide, least, PETAL_CLOSE) } else { 2 };
+                    let steps = if look.shaped.is_none() { look.petal.len().saturating_sub(1).max(2) } else {
+                        let whole = smooth(long, wide, look.curl.to_radians(), WHOLE_FROM_M).clamp(2, PETAL_CLOSE);
+                        if self.close { pieces(long + wide, least.max(whole), PETAL_CLOSE) } else { whole }
+                    };
                     // The innermost of a double flower bow in over its heart instead of back, and are deeper in colour.
                     (petal.outline, petal.steps, petal.bend) = (&look.petal, steps, look.curl.to_radians() * (1.0 - 0.9 * inner * look.inner));
                     petal.colour = (light(k.colour.0), light(mix(k.colour.1, k.colour.0, (0.35 * inner * look.inner).min(1.0))));

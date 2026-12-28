@@ -221,6 +221,8 @@ pub(crate) struct TreeParts {
     /// Tube segments emitted, all limbs. The gate checks this equals the sum
     /// over `bark_runs`, so a segment drawn outside any run cannot hide.
     pub bark_tubes: usize,
+    /// See `TreeBuild::blossoms`.
+    pub blossoms: Vec<std::ops::Range<usize>>,
 }
 
 /// One limb's bark UV run (v0.1100): the ONE azimuthal repeat count its tube
@@ -280,6 +282,7 @@ impl TreeParts {
             forks: Vec::new(),
             bark_runs: Vec::new(),
             bark_tubes: 0,
+            blossoms: Vec::new(),
         }
     }
 
@@ -905,6 +908,8 @@ pub struct TreeBuild {
     pub bake: PlantMeshBuilder,
     /// One entry per cluster-card layer - material type 21.
     pub cards: Vec<ClusterCards>,
+    /// Which vertices of `mesh` are blades that stand for flowers: a garden's tree has flowers there (`tree_garden.rs`).
+    pub blossoms: Vec<std::ops::Range<usize>>,
 }
 
 /// Build one tree into `b`, centred on the origin with +Y up.
@@ -971,7 +976,7 @@ pub fn build_tree_and_cards(def: &TreeDef, height_m: f32, seed: u32) -> TreeBuil
     bake.vertices.extend_from_slice(&best.wood_packed.vertices);
     bake.indices
         .extend(best.wood_packed.indices.iter().map(|i| i + base));
-    TreeBuild { mesh: best.foliage, wood: best.wood, bake, cards }
+    TreeBuild { mesh: best.foliage, wood: best.wood, bake, cards, blossoms: best.blossoms }
 }
 
 /// The density fit, returning the ACCEPTED pass together with the twig set

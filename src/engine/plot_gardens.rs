@@ -248,7 +248,7 @@ impl Finely {
     /// Those `crop` is made in, nearest first: close only what has leaves of a shape.
     fn of(visuals: &PlantVisualRegistry, crop: &str) -> impl Iterator<Item = Finely> {
         let finer = match visuals.get(crop).filter(|v| tree_mesh::stands_as_a_tree(v)) {
-            Some(tree) => tree.crown.as_ref().is_some_and(|c| c.shaped.is_some()),
+            Some(tree) => tree.finer_close_by(),
             None => visuals.crop(crop).is_some_and(|c| c.finer_close_by()),
         };
         [Finely::Close, Finely::Whole, Finely::Plain].into_iter().filter(move |how| finer || *how != Finely::Close)
@@ -2253,7 +2253,7 @@ mod tests {
         let build = |job: &GroupJob| crate::engine::plant_pass::build_group(job, &visuals, &mut |_: &str| None);
         let gardens = [false, true].map(|far| garden_job(KITCHEN, &beds, &crop_of, &plots_of, far).expect("a garden"));
         let jobs = tree_jobs(&gardens, &visuals);
-        assert_eq!(jobs.iter().map(|j| j.key.clone()).collect::<Vec<_>>(), [Finely::Whole, Finely::Plain].map(|how| tree_key("cherry_blossom", 4, how)), "whole and plain");
+        assert_eq!(jobs.iter().map(|j| j.key.clone()).collect::<Vec<_>>(), [Finely::Close, Finely::Whole, Finely::Plain].map(|how| tree_key("cherry_blossom", 4, how)), "close, whole and plain");
         assert_eq!(build(&gardens[0]).vertex_count(), 0, "the near garden leaves its trees out");
 
         let slots = |k: &str| jobs.iter().position(|j| j.key == k).map(|plain| [1, 2, 3].map(|material| (plain * 3 + material - 1, material)).to_vec());
@@ -2263,9 +2263,9 @@ mod tests {
         let site = Site::of_plot(&own, &[]);
         let mut out = Vec::new();
         tree_draws(&ship, &humanity_ship::neighbours::neighbour_view(&ship), &plans, Some(&own), site.at(Vec3::new(5.0, 1.7, 8.0)), &lone, &visuals, &slots, &mut out);
-        assert_eq!(out.iter().map(|o| (o.mesh, o.fade)).collect::<Vec<_>>(), [0, 1, 2, 3, 4, 5].map(|mesh| (mesh, 0.0)), "three metres off whole, twenty plain, each material's mesh");
+        assert_eq!(out.iter().map(|o| (o.mesh, o.fade)).collect::<Vec<_>>(), [3, 4, 5, 6, 7, 8].map(|mesh| (mesh, 0.0)), "three metres off whole, twenty plain, each material's mesh");
 
-        let (one, far) = (build(&jobs[1]), build(&gardens[1]));
+        let (one, far) = (build(&jobs[2]), build(&gardens[1]));
         let [one, far] = [&one, &far].map(|g| {
             assert_eq!(g.trees.iter().map(|t| t.species.id.as_str()).collect::<Vec<_>>(), ["sakura"]);
             assert!(g.procedural.vertices.is_empty(), "a plain one has no single leaves");

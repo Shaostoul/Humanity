@@ -1733,7 +1733,9 @@ Hence all the plants and art and animals."
   of its colour to 30 m (`flowers_to_m`).
 - **A tree's leaves are leaves too (2026-12-25).** Each crown in `data/plants_visual.ron` names the shape of its leaves (`shape`, a row of `leaf_shapes`): an
   apple's is a toothed oval, a fig's cut into lobes. Until then every tree and bush had the same six-cornered leaf. With your eye within 3.2 m of
-  its foot they have up to eight pieces and a middle rib that bows, no two alike; a lavender, a rose or a sage that stands alone is as fine within
+  its foot they have up to eight pieces and a middle rib that bows, no two alike. Cherries, maples and birches have theirs since 2026-12-27 (`planet_leaf`: a
+  shape, a width, and for a maple the seven lobes its leaf is cut into), and a cherry's blossom near you is flowers of five notched petals, where all of
+  it was flat triangles 9 cm long. A lavender, a rose or a sage that stands alone is as fine within
   2.4 m (`Finely` in `src/engine/plot_gardens.rs`).
 - **What you brush past gives way (2026-12-25).** The flowers of a lawn and the plants of a border lean away from your legs, swing back once
   you are past and stand still again within about a second (`src/engine/brushed.rs`; `brush` in `data/ship/lawns.ron`); a tall one gives less.
@@ -1755,11 +1757,14 @@ Hence all the plants and art and animals."
   middle one and how they climb. From them come its outline, along which the blade is built, and one small picture of how thick it is and how its
   face rises between the ribs, for the light through it (`crates/humanity-terrain/src/leaf_shape.rs`). Teeth are only in the picture. Nearer than
   `close_to_m` in `data/ship/lawns.ron`, 2.4 m from your eye to its foot and so two steps ahead of you, a blade has a piece for every 16 mm of its length and width together, 12 at most.
+  Farther off it has as many as it takes that no corner of it stands out by a thousandth of the way to your eyes, a dot of a 1,440 line screen (2026-12-27,
+  `smooth` in `crates/humanity-terrain/src/crop_mesh.rs`): a hosta's leaf six pieces from 2.4 m on, where it had four.
 - **Nothing grows through a raised bed (2026-12-25).** A garden's lawn or meadow is laid under its beds, and a meadow's blades and flowers are
   higher than a bed, so they stood in its soil. The beds near the eye, the neighbours' and those you place, are told to the lawns each frame
   (`lawns::Block`), and where one stands nothing of a lawn is drawn.
 - **Borders, planted as a gardener plants them (2026-12-25).** No soil lies bare: one of the kinds, `under`, covers it where a group leaves a place
-  open. A border seen from both sides is two halves, back to back. `planted` in a lawn's row names the kinds, how deep in the bed each stands
+  open. A border seen from both sides is two halves, back to back. A plant keeps off the wall behind it by all it reaches, so that no flower comes
+  out on the other side (2026-12-27). `planted` in a lawn's row names the kinds, how deep in the bed each stands
   (0 its front, 1 its back) and how many: groups of a kind, low in front and tall at the back. A garden plan's area says which side its
   `back` is. Home 1's garden (`lawn_and_beds.ron`) has them along its wall, its walk and the street, sixteen kinds from thyme to hollyhocks,
   a brick walk with an edging from the gate to the door, and an apple tree over ferns, hostas and violets.

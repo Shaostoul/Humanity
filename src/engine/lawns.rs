@@ -211,25 +211,31 @@ impl Area {
         })
     }
 
-    /// `at`, moved so that it is `by` metres from every edge of the bed that lies open, and how far that was: its back is none, which
-    /// stands along a wall, a fence or another bed.
-    fn held_in(&self, at: Vec3, by: f32) -> (Vec3, f32) {
-        let to = match self.heap {
-            Some((middle, mound)) => {
-                let off = Vec3::new(at.x - middle.x, 0.0, at.z - middle.z);
-                at - off * (1.0 - ((mound.r - by).max(0.0) / off.length().max(1.0e-3)).min(1.0))
-            }
-            None => {
-                let mut away = self.to_edges(at);
-                let back = [Vec3::NEG_X, Vec3::NEG_Z, Vec3::X, Vec3::Z].iter().position(|way| way.dot(self.back) > 0.5);
-                back.into_iter().for_each(|side| away[side] = f32::INFINITY);
-                // In a narrow bed as far as its middle.
-                let half = (self.hi - self.lo) * 0.5;
-                let push = |side: usize| (by.min(if side % 2 == 0 { half.x } else { half.z }) - away[side]).max(0.0);
-                at + Vec3::new(push(0) - push(2), 0.0, push(1) - push(3))
-            }
-        };
-        (to, to.distance(at))
+    /// `at`, moved so that a plant there, which reaches `reach` metres to its sides, hangs no farther than `over` beyond an edge of the bed
+    /// that lies open, and how far that was. At its back, where a wall, a fence or a hedge stands, it keeps off by all it reaches: those
+    /// nearer than twice that close up into the farther half, so that no line of them runs along the wall. Until 2026-12-27 their
+    /// flowers came out on its other side. Where more of the same bed lies behind, it may lean over into it.
+    fn held_in(&self, at: Vec3, reach: f32, over: f32) -> (Vec3, f32) {
+        /// Half of a garden wall, metres: a bed runs to the middle of it.
+        const HALF_A_WALL_M: f32 = 0.03;
+        let by = (reach - over).max(0.0);
+        if let Some((middle, mound)) = self.heap {
+            let off = Vec3::new(at.x - middle.x, 0.0, at.z - middle.z);
+            let to = at - off * (1.0 - ((mound.r - by).max(0.0) / off.length().max(1.0e-3)).min(1.0));
+            return (to, to.distance(at));
+        }
+        let mut away = self.to_edges(at);
+        // In a narrow bed as far as its middle.
+        let half = (self.hi - self.lo) * 0.5;
+        let half = |side: usize| if side % 2 == 0 { half.x } else { half.z };
+        let back = [Vec3::NEG_X, Vec3::NEG_Z, Vec3::X, Vec3::Z].iter().position(|way| way.dot(self.back) > 0.5);
+        let off_the_wall = back.map_or(0.0, |side| {
+            let behind = std::mem::replace(&mut away[side], f32::INFINITY);
+            ((reach + HALF_A_WALL_M).min(half(side)) - behind * 0.5).max(0.0)
+        });
+        let push = |side: usize| (by.min(half(side)) - away[side]).max(0.0);
+        let open = Vec3::new(push(0) - push(2), 0.0, push(1) - push(3));
+        (at + open - self.back * off_the_wall, open.length())
     }
 
     /// Where each of `areas` goes on in another of them (`goes_on`).
@@ -940,9 +946,9 @@ impl Cell {
         let kind = if self.dice(14) < kind.fill { kind } else { p.below()? };
         let nth = |kind: &Kind| p.kinds.iter().position(|k| std::ptr::eq(k, kind));
         let size = |kind: &Kind| kind.size.0 + (kind.size.1 - kind.size.0) * self.dice(15);
-        // It hangs no farther over its bed's edge than its row allows: a step to the side for one a little too wide for its place, and one
+        // It hangs no farther over its bed's edge than its row allows, and through no wall behind it: a step to the side for one a little too wide for its place, and one
         // much too wide leaves it to what covers the soil.
-        let held = |kind: &Kind| Some(area.held_in(at, (wide(nth(kind)?) * size(kind) - p.over_cm * 0.01).max(0.0)));
+        let held = |kind: &Kind| Some(area.held_in(at, wide(nth(kind)?) * size(kind), p.over_cm * 0.01));
         let kind = if held(kind)?.1 > p.apart_cm * 0.005 { p.below().unwrap_or(kind) } else { kind };
         let (at, which, size) = (held(kind)?.0, nth(kind)?, size(kind));
         let at = at + Vec3::Y * area.rise(at)?;

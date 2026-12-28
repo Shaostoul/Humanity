@@ -32,6 +32,13 @@ fn every_shape_is_sound_and_some_plant_s() {
         assert_eq!(crown.shaped.as_ref().map(|s| s.kind as usize), Some(kind + 1), "{id}'s {}", crown.shape);
         named.insert(crown.shape.clone());
     }
+    // And so do the planet's trees that stand in gardens and streets, every one of them.
+    for (id, plant) in all.plants.iter().filter(|(_, p)| p.planet_tree.is_some()) {
+        let leaf = plant.planet_leaf.as_ref().unwrap_or_else(|| panic!("{id}'s single leaves are triangles"));
+        let kind = all.leaf_shapes.keys().position(|k| *k == leaf.shape).unwrap_or_else(|| panic!("{id} has leaves of the shape {}, which is none", leaf.shape));
+        assert_eq!(leaf.shaped.as_ref().map(|s| s.kind as usize), Some(kind + 1), "{id}'s {}", leaf.shape);
+        named.insert(leaf.shape.clone());
+    }
     let unused: Vec<&String> = all.leaf_shapes.keys().filter(|k| !named.contains(*k)).collect();
     assert!(unused.is_empty(), "no plant has {unused:?}");
 }

@@ -144,7 +144,11 @@ fn limb(
             Some(cd) => (if tip { 3 } else { 2 }, f.with_clump(near_blade_clump_k(cd, f))),
             None => (if tip { 16 } else { 8 }, f),
         };
+        let first = b.foliage.vertices.len();
         leaf_cluster(&mut b.foliage, at, dir, f, color, sprigs, rng);
+        if blossom {
+            b.blossoms.push(first..b.foliage.vertices.len());
+        }
         if tip {
             return;
         }

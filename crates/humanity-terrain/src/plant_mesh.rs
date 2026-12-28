@@ -88,6 +88,33 @@ pub struct PlantVisualDef {
     /// Such a tree pruned so that people walk under it: how much of its height is bare trunk, 0 to 1 (`TreeDef::pruned`).
     #[serde(default)]
     pub pruned: Option<f32>,
+    /// Such a tree's single leaves.
+    #[serde(default)]
+    pub planet_leaf: Option<TreeLeaf>,
+}
+
+impl PlantVisualDef {
+    /// Whether it is built finer still right before your eyes: a tree whose leaves have a shape.
+    pub fn finer_close_by(&self) -> bool {
+        self.crown.as_ref().is_some_and(|c| c.shaped.is_some()) || self.planet_leaf.as_ref().is_some_and(|l| l.shaped.is_some())
+    }
+}
+
+/// The single leaves of one of the planet's trees: they hang between the pictures of its twigs, and are what you see of it from close by
+/// (`renderer/tree_garden.rs`). As long as the planet's builder makes them.
+#[derive(Debug, Clone, PartialEq, Deserialize)]
+pub struct TreeLeaf {
+    /// Its shape, a row of `leaf_shapes`; of a leaf cut into lobes, each lobe's.
+    pub shape: String,
+    /// That row, as `Crown::shaped`.
+    #[serde(skip)]
+    pub shaped: Option<Arc<Shaped>>,
+    /// Its width as a share of its length; a lobe's as a share of the lobe's.
+    pub width: f32,
+    /// The lobes a leaf is cut into from its stalk, as a Japanese maple's is: how many, how far the outermost turn from the middle one,
+    /// degrees, and by what share they are shorter.
+    #[serde(default)]
+    pub lobes: Option<(u32, f32, f32)>,
 }
 
 /// What a full crown is made of, at its full height; a younger tree has less of it.
@@ -161,6 +188,7 @@ pub fn generic_visual(def_id: &str) -> PlantVisualDef {
         fruit_color_ripe: [0.7, 0.45, 0.2],
         crown: None,
         planet_tree: None,
+        planet_leaf: None,
         pruned: None,
     }
 }
@@ -345,6 +373,12 @@ impl PlantVisualRegistry {
             crown.shaped = shapes.get(&crown.shape).cloned();
             if crown.shaped.is_none() {
                 log::warn!("plants_visual.ron: {id}'s crown has leaves of the shape {}, and leaf_shapes has none of that name", crown.shape);
+            }
+        }
+        for (id, leaf) in all.plants.iter_mut().filter_map(|(id, p)| Some((id, p.planet_leaf.as_mut()?))) {
+            leaf.shaped = shapes.get(&leaf.shape).cloned();
+            if leaf.shaped.is_none() {
+                log::warn!("plants_visual.ron: {id} has leaves of the shape {}, and leaf_shapes has none of that name", leaf.shape);
             }
         }
         Ok(all)
@@ -1003,6 +1037,7 @@ mod tests {
             fruit_color_ripe: [0.85, 0.12, 0.15],
             crown: None,
             planet_tree: None,
+            planet_leaf: None,
             pruned: None,
         }
     }

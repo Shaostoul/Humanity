@@ -39,7 +39,10 @@
 // planet_tree: one of the planet's own trees instead of a crown (2026-12-25), by its id in data/vegetation/trees.ron:
 // sakura, momiji, birch, oak, acacia, fir, pine, palm. It stands in the ground as it does in a wood there, with its own bark,
 // leaves and flowers, grown to height_m; make height_m small for a street or a square, and set spread_m to how wide it
-// comes out (a test tells). It costs up to 8,600 triangles close by and 3,000 farther off; a tree with a crown 28,000 and 4,500.
+// comes out (a test tells). It costs up to 34,000 triangles close by and 3,000 farther off; a tree with a crown 28,000 and 4,500.
+// planet_leaf: such a tree's single leaves, which you see from under it: shape, a row of leaf_shapes; width, as a share of the leaf's
+// length; and for a leaf cut into lobes from its stalk, as a Japanese maple's, lobes: how many, how far the outermost turn from the
+// middle one in degrees, and by what share they are shorter. shape and width are one lobe's then.
 // pruned: how much of such a tree's height is bare trunk, 0 to 1: a street's or a square's, so that people and carts pass under it.
 (
     // Plants drawn per garden plot (2026-09-26). A bed, tray or field plot
@@ -148,7 +151,7 @@
             flower_at: 0.4, fruit_at: 2.0,
             fruit_kind: "none", fruit_size: 0.02, fruit_count: 0,
             fruit_color_unripe: (0.5, 0.6, 0.3), fruit_color_ripe: (0.5, 0.1, 0.15),
-            planet_tree: Some("sakura"), pruned: Some(0.5),
+            planet_tree: Some("sakura"), pruned: Some(0.5), planet_leaf: Some((shape: "cherry_leaf", width: 0.45)),
         ),
         // Birch: the birch of the planet's own woods, a young one, slim and tall, for the shade of a walk. The deck's 1.2 m of
         // soil is enough: a paper birch keeps most of its roots in the top 60 cm and grows no taproot (British Columbia's Tree
@@ -162,7 +165,7 @@
             flower_at: 2.0, fruit_at: 2.0,
             fruit_kind: "none", fruit_size: 0.02, fruit_count: 0,
             fruit_color_unripe: (0.5, 0.6, 0.3), fruit_color_ripe: (0.5, 0.5, 0.3),
-            planet_tree: Some("birch"),
+            planet_tree: Some("birch"), planet_leaf: Some((shape: "birch_leaf", width: 0.85)),
         ),
         // Maple: the Japanese maple of the planet's own woods, for the shade on a park's lawn and along the streets, its lower branches taken off. How deep its roots go we
         // found no measured figure for; the University of Florida's sheet on it calls roots at the surface rarely a problem
@@ -175,7 +178,8 @@
             flower_at: 2.0, fruit_at: 2.0,
             fruit_kind: "none", fruit_size: 0.02, fruit_count: 0,
             fruit_color_unripe: (0.5, 0.6, 0.3), fruit_color_ripe: (0.6, 0.35, 0.2),
-            planet_tree: Some("momiji"), pruned: Some(0.52),
+            // Seven lobes from the stalk, the outermost turned 80 degrees and little more than half as long.
+            planet_tree: Some("momiji"), pruned: Some(0.52), planet_leaf: Some((shape: "maple_lobe", width: 0.28, lobes: Some((7, 80.0, 0.45)))),
         ),
         // THE BUSHES (2026-12-25): the same as a tree with a crown, in leaf nearly from the ground up (`bare` in its
         // wood). The sizes are a garden's, the colours judgement. The rose and the lavender are built from their parts, under
@@ -308,8 +312,12 @@
         "aster_ray": (at: 0.66, wide: 0.24, point: 0.4, foot: Some(0.7), notch: 0.02, lines: 3, rib: 0.0, puff: 0.007, petal: true),
         // Hosta: narrow, with a point.
         "bellflower_petal": (at: 0.5, wide: 0.42, point: 0.75, foot: Some(0.6), lines: 3, rib: 0.0, puff: 0.005, petal: true),
+        // A birch's: nearly a triangle, broadest close to its straight foot, a long point.
+        "birch_leaf": (at: 0.25, wide: 0.85, point: 1.15, foot: Some(0.35), teeth: 20, veins: 6, rise: 0.24, puff: 0.008),
         // Tulip: broad, its ribs side by side.
         "broad_strap": (at: 0.4, wide: 0.3, point: 0.85, foot: Some(0.35), lines: 6, rib: 0.5, puff: 0.004),
+        // A flowering cherry's: an oval drawn out to a point, sharp teeth all round.
+        "cherry_leaf": (at: 0.44, wide: 0.45, point: 1.05, foot: Some(0.55), teeth: 24, veins: 8, rise: 0.22, puff: 0.009),
         // An orange's, a lemon's: a smooth, stiff oval.
         "citrus_leaf": (at: 0.45, wide: 0.58, point: 0.75, foot: Some(0.6), veins: 8, rise: 0.16, puff: 0.005),
         // One of three, with a small bay at its tip.
@@ -340,6 +348,8 @@
         "lily_petal": (at: 0.52, wide: 0.5, point: 0.75, foot: Some(0.7), lines: 3, rib: 0.35, puff: 0.006, petal: true),
         // Round, of shallow lobes, open at the stalk.
         "mantle_leaf": (at: 0.52, wide: 1.1, point: 0.42, foot: Some(0.4), heart: 0.3, lobes: 5, deep: 0.1, teeth: 25, veins: 5, rise: 0.42, puff: 0.013),
+        // One of the seven lobes of a Japanese maple's leaf: a narrow blade with a long point, toothed.
+        "maple_lobe": (at: 0.42, wide: 0.28, point: 1.1, foot: Some(0.6), teeth: 14, veins: 7, rise: 0.16, puff: 0.005),
         // An olive's: narrow and leathery, its side ribs hardly seen.
         "olive_leaf": (at: 0.5, wide: 0.3, point: 0.8, foot: Some(0.8), veins: 6, rise: 0.1, puff: 0.003, rib: 0.9),
         // Cut deep into lobes.
