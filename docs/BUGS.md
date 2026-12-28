@@ -13011,10 +13011,13 @@ one over words (`web/shared/every-name.js` `byName`, `wordsOf`; `src/gui/widgets
 docs/design/navigation-redesign.md 13.33). **Tests**: `a_name_several_icons_have_shows_once`,
 `scripts/tests/corners-layout-web.test.js` 6.
 
-## BUG-850: Somebody turning their head showed the scalp through their hair (FIXED 2026-12-28, not yet seen in the game)
+## BUG-850: From some sides the scalp shows through hair drawn hair by hair (OPEN, out of sight since 2026-12-28)
 
-Close by, where hair is drawn hair by hair, each hair was bent with the left side of its strip alone. A strip's two sides hang on
-different guides, which part when the head turns, so the hairs beside the right side swung out by the strip's whole width: into the
-head one way, off it the other. Seen only from behind, because people turn to whoever stands there. Since hair moves (2026-12-25).
-**Fix:** `strand_bend` in `assets/shaders/strands_vs.wgsl` weighs all four points round a hair's place, as the strip's own triangles do.
-Test: `a_strip_becomes_hairs`, which now draws a strip whose sides go apart.
+Within about two metres hair is drawn hair by hair (single hairs). Seen from some camera places, most often from behind, those hairs
+are drawn 1 to 3 cm too deep in the head, so the undercoat and the scalp cover them; from others the same head is whole. Seen in the
+game 2026-12-28 at 1 and 1.4 m, on people standing and turning. With single hairs off every head is whole.
+**Ruled out in the game:** how firmly hair holds its shape, hair that moves, rounding between the depth pass and the colour pass.
+**Mended on the way, not the cause:** each hair was bent with the left side of its strip alone; `strand_bend` in
+`assets/shaders/strands_vs.wgsl` weighs all four points round a hair's place now. Test: `a_strip_becomes_hairs`.
+**Until it is found:** `near_m` and `gone_m` of `single` in `data/characters/hair.ron` are 0.2 and 0.3, so single hairs show only right
+before the eye; they go back to 1.6 and 2.4 with the mend, which wants pictures from behind, from both sides, at 1 and 2 m.

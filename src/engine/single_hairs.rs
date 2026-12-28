@@ -60,7 +60,9 @@ mod tests {
     use super::*;
 
     fn single() -> Single {
-        humanity_core::hair_recipe::HairRecipe::parse(include_str!(concat!(env!("HUMANITY_REPO_ROOT"), "/data/characters/hair.ron"))).unwrap().single
+        // Distances of its own: the file's are nearer than any mirror for as long as BUG-850 is open.
+        let file = include_str!(concat!(env!("HUMANITY_REPO_ROOT"), "/data/characters/hair.ron"));
+        Single { near_m: 1.6, gone_m: 2.4, ..humanity_core::hair_recipe::HairRecipe::parse(file).unwrap().single }
     }
 
     /// CLOSE, ZOOMED IN, OR IN THE GLASS: a head all of whose hair is single hairs at `near_m` has them at twice as far
