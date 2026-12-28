@@ -4,7 +4,9 @@
 //
 // - An icon in a column: its line, as under the pointer (shell.js cornerLine), on two rows at most.
 // - An icon in a bar: its name alone, its picture before it, in the bar where that is free, else past the bar's edge.
-// - An icon on the page: its name alone beside it; one with no free place beside it has none.
+// - An icon on the page: its name alone beside it, over empty page where there is a choice; one with no free place
+//   beside it has none. A name several of them have (Mute room, on every room's row) shows once, at the first in sight
+//   with a place, after the names only one has: those are never left out for it (issue 210).
 //
 // What shows its own word needs nothing. The names take no press, so every button still works. A press anywhere, the
 // question mark or the key again, or Escape takes them away; nothing is kept. They show with hints off too: whoever
@@ -20,6 +22,9 @@
   // A control with words of its own: two letters together, or one of a script that writes a word in one.
   var WORDS = /\p{L}[\p{L}\p{M}]|\p{Lo}/u, WORDS_OR_NUMBER = /\p{L}[\p{L}\p{M}]|\p{Lo}|\p{N}/u;
   var holder = null, asked = 0;
+  // Buttons that show only under the pointer (a room's bell), in sight while their name stands by them.
+  var shown = [];
+  function hideAgain() { shown.forEach(function (e) { e.style.removeProperty('opacity'); }); shown = []; }
 
   function el(cls, text) {
     var d = document.createElement('div');
@@ -27,8 +32,8 @@
     if (text) d.textContent = text;
     return d;
   }
-  function rect(e) {
-    var r = e.getBoundingClientRect();
+  function rect(e) { return sides(e.getBoundingClientRect()); }
+  function sides(r) {
     return { x0: r.left, y0: r.top, x1: r.right, y1: r.bottom, w: r.width, h: r.height, cx: r.left + r.width / 2, cy: r.top + r.height / 2 };
   }
   function box(x, y, w, h) { return { x0: x, y0: y, x1: x + w, y1: y + h }; }
@@ -65,13 +70,47 @@
       if (theirs(e) || e.closest('[data-no-tip]') || !nameOf(e)) return false;
       var r = rect(e);
       if (!(r.w > 0 && r.h > 0) || Math.max(r.w, r.h) > ICON_MOST || WORDS_OR_NUMBER.test(e.innerText || '')) return false;
-      var top = document.elementFromPoint(r.cx, r.cy);
-      return !!top && (e === top || e.contains(top));
+      return inSight(e, r);
     });
+  }
+
+  // Whether nothing lies over the middle of `r`, a part of `e`.
+  function inSight(e, r) {
+    var top = document.elementFromPoint(r.cx, r.cy);
+    return !!top && (e === top || e.contains(top));
+  }
+
+  // Where the words in sight stand, a box to type in too.
+  function wordsOf() {
+    var out = [], walk = document.createTreeWalker(document.body, NodeFilter.SHOW_TEXT), part = document.createRange();
+    var keep = function (e, r) { r = sides(r); if (inSight(e, r)) out.push(r); };
+    while (walk.nextNode()) {
+      if (!walk.currentNode.data.trim()) continue;
+      part.selectNodeContents(walk.currentNode);
+      Array.prototype.forEach.call(part.getClientRects(), keep.bind(null, walk.currentNode.parentNode));
+    }
+    Array.prototype.forEach.call(document.querySelectorAll('input, textarea'), function (e) { keep(e, e.getBoundingClientRect()); });
+    return out;
+  }
+
+  // The icons with the same name together, those whose name only one has first; each in reading order, one that a
+  // column's line lies over after those in sight.
+  function byName(icons, lines) {
+    var all = [], named = new Map();
+    icons.map(function (e) {
+      var at = rect(e);
+      return { e: e, at: at, name: nameOf(e), under: lines.some(function (l) { return l.x0 < at.cx && at.cx < l.x1 && l.y0 < at.cy && at.cy < l.y1; }) };
+    }).sort(function (a, b) { return a.under - b.under || a.at.y0 - b.at.y0 || a.at.x0 - b.at.x0; })
+      .forEach(function (i) {
+        if (!named.has(i.name)) all.push(named.set(i.name, []).get(i.name));
+        named.get(i.name).push(i);
+      });
+    return all.filter(function (g) { return g.length === 1; }).concat(all.filter(function (g) { return g.length > 1; }));
   }
 
   function draw() {
     holder.textContent = '';
+    hideAgain();
     var wide = document.documentElement.clientWidth, high = root.innerHeight;
     var bars = [document.querySelector('.hub-nav .hos-bar'), document.getElementById('hos-corners-bottom')].filter(Boolean);
     var theirs = function (e) { return e.closest('.hos-col, .hub-nav, #hos-corners-bottom'); };
@@ -79,6 +118,7 @@
     var free = new root.HosLabels.LabelPlacer({ x0: 0, y0: 0, x1: wide, y1: high }, GAP - 1);
     var icons = pageIcons(theirs);
     icons.forEach(function (e) { free.reserveExact(rect(e)); });
+    var words = wordsOf(), lines = [];
 
     Array.prototype.forEach.call(document.querySelectorAll('.hos-col'), function (col) {
       var c = rect(col), right = /right$/.test(col.getAttribute('data-corner'));
@@ -95,18 +135,19 @@
         line.style.maxWidth = 'calc(var(--hos-tip-reach) - ' + Math.round(c.w) + 'px)';
         holder.appendChild(line);
         if (says.scrollHeight > 0 && says.clientWidth < FEW && says.scrollHeight > says.clientHeight) says.remove();
+        lines.push(rect(line));
         free.reserveExact(rect(line));
       });
     });
 
-    var put = function (e, name, places, pictured) {
+    var put = function (name, places, pictured) {
       var n = el('hos-tip-name', name);
       if (pictured) {
         // As it is drawn on its button (Forward's is Back's, turned round).
         n.insertBefore(pictured.cloneNode(true), n.firstChild).style.transform = getComputedStyle(pictured).transform;
       }
       holder.appendChild(n);
-      var r = rect(n), spot = free.place(places(Math.ceil(r.w), Math.ceil(r.h)));
+      var r = rect(n), spot = places(Math.ceil(r.w), Math.ceil(r.h));
       if (!spot) { n.remove(); return; }
       n.style.left = spot.x0 + 'px';
       n.style.top = spot.y0 + 'px';
@@ -124,22 +165,27 @@
       var left = wordless.filter(function (e) { return rect(e).cx < wide / 2; });
       left.concat(wordless.slice(left.length).reverse()).forEach(function (e) {
         var at = rect(e);
-        put(e, nameOf(e), function (w, h) { return alongABar(wide, at, b, w, h, at.cx < wide / 2); }, e.querySelector('.hos-i'));
+        put(nameOf(e), function (w, h) { return free.place(alongABar(wide, at, b, w, h, at.cx < wide / 2)); }, e.querySelector('.hos-i'));
       });
     });
-    icons.map(function (e) { return { e: e, at: rect(e) }; })
-      .sort(function (a, b) { return a.at.y0 - b.at.y0 || a.at.x0 - b.at.x0; })
-      .forEach(function (i) {
-        var spot = put(i.e, nameOf(i.e), function (w, h) { return beside(i.at, w, h); });
-        // A row or more away: a line from the icon to its name, under the names it passes.
-        var gap = spot ? Math.max(spot.y0 - i.at.y1, i.at.y0 - spot.y1) : 0;
-        if (gap <= 2 * GAP) return;
-        var lead = el('hos-tip-lead');
-        lead.style.left = Math.max(spot.x0, Math.min(spot.x1, i.at.cx)) + 'px';
-        lead.style.top = (spot.y0 > i.at.y1 ? i.at.y1 : spot.y1) + 'px';
-        lead.style.height = gap + 'px';
-        holder.insertBefore(lead, holder.firstChild);
+    var empty = function (r) { return !words.some(function (t) { return t.x0 < r.x1 && r.x0 < t.x1 && t.y0 < r.y1 && r.y0 < t.y1; }); };
+    byName(icons, lines).forEach(function (same) {
+      var e, at, spot = put(same[0].name, function (w, h) {
+        var found = null, look = function (over) {
+          return same.some(function (i) { e = i.e; at = i.at; found = free.place(beside(at, w, h).filter(over)); return found; });
+        };
+        return look(empty) || look(function () { return true; }) ? found : null;
       });
+      if (spot && getComputedStyle(e).opacity === '0') { e.style.opacity = 1; shown.push(e); }
+      // A row or more away: a line from the icon to its name, under the names it passes.
+      var gap = spot ? Math.max(spot.y0 - at.y1, at.y0 - spot.y1) : 0;
+      if (gap <= 2 * GAP) return;
+      var lead = el('hos-tip-lead');
+      lead.style.left = Math.max(spot.x0, Math.min(spot.x1, at.cx)) + 'px';
+      lead.style.top = (spot.y0 > at.y1 ? at.y1 : spot.y1) + 'px';
+      lead.style.height = gap + 'px';
+      holder.insertBefore(lead, holder.firstChild);
+    });
   }
 
   function button() { return document.querySelector('.hos-corner-names'); }
@@ -169,6 +215,7 @@
     if (!holder) return;
     holder.remove();
     holder = null;
+    hideAgain();
     listen('removeEventListener');
     if (button()) button().setAttribute('aria-pressed', 'false');
   }

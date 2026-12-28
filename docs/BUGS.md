@@ -12999,3 +12999,14 @@ test's thread has 2 MB where the app's first thread has 8. `scripts/lib-tests.js
 whose clip says it is on the ground, looked at once a frame. In a run that is some 60 thousandths of a second, less between two clips, and
 at 30 frames a second it fell between two frames. **Fix:** steps are counted by how far the stride has gone since the frame before
 (`Clip::comes_down`, `Animator::steps`). Test: `every_step_counts_at_any_frame_rate`.
+
+## BUG-846: on Chat the question mark wrote "Mute room" nine times over the rooms' names (FIXED 2026-12-28, issue 210)
+
+**Symptom**: "Show every name" on Chat put the bell of every room's row its name, over the names of the rooms, while
+buttons there is one of (Create Group, Add Server, the message box's +) got none. **Root cause**: every icon was named
+in reading order, so a name on every row took the free places first; and no place was tried for what lay under it.
+In the app the search and the pins by the message box had none: their hint opens over the bar and never told the question mark.
+**Fix**: the names only one icon has go first, a name several have shows once, and a place over empty page comes before
+one over words (`web/shared/every-name.js` `byName`, `wordsOf`; `src/gui/widgets/hint/every.rs` `finish`, `words_on`;
+docs/design/navigation-redesign.md 13.33). **Tests**: `a_name_several_icons_have_shows_once`,
+`scripts/tests/corners-layout-web.test.js` 6.
