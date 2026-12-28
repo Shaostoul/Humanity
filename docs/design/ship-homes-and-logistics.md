@@ -1338,6 +1338,16 @@ Each question has a recommendation.
    3. Whoever joins is a guest, is told that homes are not open yet (never that every one is taken), and can take a bunk in the barracks.
    4. `map` beside it says whether the map of homes is shown, in the app and on the website (`GET /api/ship/homes` answers 404 while it is not). It starts off, until the new ship is there. With the map shown and homes not open, people can look and pick nothing.
    5. **A hold wins over homes that are not open** (the Orchestrator, 2026-12-24: "whoever holds a home may take it or move into it at any time, everybody else is refused"). They get it by joining, by choosing or by moving, and they see the map before the others do, because it is where one moves. `homes_away_tests.rs` `a_hold_wins_while_homes_are_not_open` holds the four cases.
+   6. **What somebody brand new meets while they are closed** (2026-12-27; the operator: "Our main focus is getting the mmo test
+      without home claiming up and running"). They arrive on the Commons' open paving, each at a free spot of their own: the
+      server picks it (`crates/humanity-ship/src/arrivals.rs`, the distances in `data/ship/arrivals.ron`), so hundreds coming at
+      once stand apart, 2.5 m while there is room, then 1.5 m, then 1 m. Nothing speaks of a home they do not have: what a home
+      says on its own (beds in flower, the feeder, a drone back) has a channel of its own (`humanity_systems::notices::HOME`),
+      waits for the server's answer on the way in and is never said to a guest; the power and battery lines go with it; and
+      Home, Your home and Settings say that homes on this server are not open yet. They are given the quest "Around the Ship"
+      (`guest_opening` in `data/homes/starts.ron`): their vitals, the mess hall and a free meal, a line in chat, the town
+      hall, a ride on the tram, the way shown on the floor. Quests done at home (`needs_home`) wait, off the HUD. A guest who
+      dies still wakes at General Services, all at the one pod there. The check: `just verify-newcomers`.
 
 ---
 

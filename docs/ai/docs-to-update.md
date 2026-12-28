@@ -27,6 +27,16 @@ make sure you inform the duet to update docs as you develop them."
 
 ## To update
 
+### 2026-12-27, what somebody brand new meets on a server whose homes are not open (branch claude/newcomers)
+
+- People who join while homes are closed arrive apart in the Commons, are told that homes are not open yet (also on Home, Your
+  home and Settings), hear nothing about a garden or power they do not have, and get the quest "Around the Ship": the mess hall
+  and a free meal, a line in chat, the town hall, a ride on the tram, with the way shown on the floor. The quests done at home
+  wait until they have one. `docs/design/ship-homes-and-logistics.md` question 20 point 6 has it all.
+- Docs: a first-day guide for somebody who joins a server (`docs/user/`), `data/help/` where it says that First Steps comes first,
+  and the Chinese and Spanish of the new words in `data/i18n/en.json` (`household.guest*`, `where_you_live.guest*`,
+  `quests.waits_for_home*`).
+
 ### 2026-12-27, news posts to our Telegram group (docs/outreach/news/README.md)
 
 - A release now also posts one line in our Telegram group's Welcome topic, beside its post in #announcements, and

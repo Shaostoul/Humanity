@@ -205,6 +205,8 @@ not read those yet, and a quest that uses one is refused.
 | `xp_rewards` | Optional. Skill experience given when done, as `("skill_id", amount)` pairs. |
 | `after` | Optional (the default is `None`). `None` (offered under Available), `Quest("id")`, `AnyOf(["id", "id"])` or `AllOf(["id", "id"])`. |
 | `starts` | Optional. The kinds of home start that are offered this quest, by their ids in `data/homes/starts.ron`, such as `starts: ["homestead"],`. Leave it out to offer the quest to everyone. |
+| `needs_home` | Optional. `needs_home: true,` for a quest whose steps are done in the player's own home. While they are a guest on a server's ship, with no home there, it waits and is not offered. |
+| `shows_way` | Optional. `shows_way: true,` and the game shows the way to each place a `Travel` step names, with a line on the floor. |
 
 The objective kinds (`crates/humanity-systems/src/quests/objectives.rs`). Where
 a field is written `Some("...")`, you may leave it out to count any item:
@@ -224,6 +226,7 @@ a field is written `Some("...")`, you may leave it out to count any item:
 | `Cook(item_id: Some("..."), quantity: 1)` | that many of a hand-cooked dish came out cooked through and safe |
 | `Preserve(item_id: Some("..."), quantity: 1)` | that many of a food were preserved safely |
 | `View(view: "vitals")` | that view came on screen (`"vitals"` is the Status section of the Avatar page) |
+| `Do(act: "say_in_chat")` | the player did it: `"say_in_chat"` is a line sent to a public chat room, `"ride_tram"` is a tram setting off with them in it |
 | `Learn(page: "library:<file>")` or `Learn(page: "how_to:<id>")` | the player opened that Library guide or how-to |
 | `Keep(reading: "vital.hydration", min: Some(60.0), hours: 24.0)` | a reading of the body stayed between `min` and `max` (both optional) for `hours` game hours without a break (leave `hours` out to count reaching it once). The readings are listed in `crates/humanity-systems/src/quests/readings.rs`; `survival.ron` has worked examples |
 
