@@ -222,6 +222,14 @@ impl BodyBase {
         let f = self.follow.get(gltf_vertex)?;
         (f[0].1 == 1.0 && f[1].1 == 0.0 && f[2].1 == 0.0).then_some(f[0].0)
     }
+
+    /// Is a glTF vertex left out with the base vertices that are (`hidden`)? A generated one (brows, eyes) is when all it follows
+    /// are: the eyes stood in the empty helmet (2026-12-28).
+    pub fn left_out(&self, gltf_vertex: usize, hidden: &[bool]) -> bool {
+        let Some(f) = self.follow.get(gltf_vertex) else { return false };
+        let mut follows = f.iter().filter(|x| x.1 != 0.0).peekable();
+        follows.peek().is_some() && follows.all(|x| hidden.get(x.0 as usize) == Some(&true))
+    }
 }
 
 /// The units a detail delta is stored in: a tenth of a millimetre (MakeHuman writes three decimals

@@ -1486,8 +1486,7 @@ pub fn build_person(body: &LoadedBody, base: &BodyBase, look: &LookLibrary, huma
         let skip_region = hide_brows && body.def.regions.get(region).is_some_and(|r| r.material == "brows");
         let mut indices = Vec::with_capacity(prim.indices.len());
         for tri in prim.indices.chunks_exact(3) {
-            let sole = |k: u32| base.sole(g0 + k as usize);
-            let gone = tri.iter().any(|&k| sole(k).is_some_and(|vi| hidden[vi as usize]));
+            let gone = tri.iter().any(|&k| base.left_out(g0 + k as usize, &hidden));
             if gone || skip_region {
                 continue;
             }

@@ -106,7 +106,7 @@ pub fn outfit(body: &LoadedBody, base: &BodyBase, look: &LookLibrary, humanoid: 
         .primitives
         .iter()
         .map(|prim| {
-            let shows = |tri: &&[u32]| !tri.iter().any(|&k| base.sole(first + k as usize).is_some_and(|vi| hidden[vi as usize]));
+            let shows = |tri: &&[u32]| !tri.iter().any(|&k| base.left_out(first + k as usize, &hidden));
             let kept: Vec<u32> = prim.indices.chunks_exact(3).filter(shows).flatten().copied().collect();
             first += prim.vertices.len();
             (kept.len() < prim.indices.len()).then_some(kept)
