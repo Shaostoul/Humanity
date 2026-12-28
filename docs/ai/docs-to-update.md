@@ -29,10 +29,15 @@ make sure you inform the duet to update docs as you develop them."
 
 ### 2026-12-27, what somebody brand new meets on a server whose homes are not open (branch claude/newcomers)
 
-- People who join while homes are closed arrive apart in the Commons, are told that homes are not open yet (also on Home, Your
-  home and Settings), hear nothing about a garden or power they do not have, and get the quest "Around the Ship": the mess hall
-  and a free meal, a line in chat, the town hall, a ride on the tram, with the way shown on the floor. The quests done at home
+- People who join while homes are closed arrive apart, each at a random spot on or round the glowing map of the ship in the
+  first town's square, looking at it; are told that homes are not open yet (also on Home, Your home and Settings); hear nothing
+  about a garden or power they do not have; and get the quest "Around the Ship": a line in chat, the mess hall and a free meal,
+  the town hall, a ride on the tram, with the way shown on the floor. The quests done at home
   wait until they have one. `docs/design/ship-homes-and-logistics.md` question 20 point 6 has it all.
+- The floor map itself is new in main (made 2026-12-25): the whole ring laid out in the paving of the town square, every home a
+  small light, towns by name, "You are here". With homes not open it can be looked at and nothing chosen.
+- `docs/design/materials-and-pipelines.md` section 2.1: its table of shader parts lacks `87-street-lamps`, `91-lived-in`,
+  `92-clear-water`, `93-lakes` and `94-sea-waves`.
 - Docs: a first-day guide for somebody who joins a server (`docs/user/`), `data/help/` where it says that First Steps comes first,
   and the Chinese and Spanish of the new words in `data/i18n/en.json` (`household.guest*`, `where_you_live.guest*`,
   `quests.waits_for_home*`).

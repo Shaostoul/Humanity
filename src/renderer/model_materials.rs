@@ -113,12 +113,12 @@ impl ModelLook {
 /// a later rung (docs/design/blender-models.md).
 pub const SURFACE_PX: u32 = 512;
 
-fn to_light(byte: u8) -> f32 {
+pub(crate) fn to_light(byte: u8) -> f32 {
     let c = byte as f32 / 255.0;
     if c <= 0.04045 { c / 12.92 } else { ((c + 0.055) / 1.055).powf(2.4) }
 }
 
-fn to_srgb(v: f32) -> u8 {
+pub(super) fn to_srgb(v: f32) -> u8 {
     let c = if v <= 0.003_130_8 { v * 12.92 } else { 1.055 * v.powf(1.0 / 2.4) - 0.055 };
     (c.clamp(0.0, 1.0) * 255.0 + 0.5) as u8
 }
@@ -130,7 +130,7 @@ fn tables() -> &'static ([f32; 256], Vec<u8>) {
 }
 
 /// Halve a picture until it is one texel; `mix` makes one texel of the four under it.
-fn halved(rgba: Vec<u8>, w: u32, h: u32, mix: impl Fn([&[u8]; 4]) -> [u8; 4]) -> Levels {
+pub(super) fn halved(rgba: Vec<u8>, w: u32, h: u32, mix: impl Fn([&[u8]; 4]) -> [u8; 4]) -> Levels {
     let mut levels = vec![rgba];
     let (mut lw, mut lh) = (w, h);
     while lw > 1 || lh > 1 {
@@ -154,13 +154,13 @@ fn halved(rgba: Vec<u8>, w: u32, h: u32, mix: impl Fn([&[u8]; 4]) -> [u8; 4]) ->
     Levels { w, h, levels }
 }
 
-fn mean(four: [&[u8]; 4], c: usize) -> u8 {
+pub(super) fn mean(four: [&[u8]; 4], c: usize) -> u8 {
     ((four.iter().map(|t| t[c] as u32).sum::<u32>() + 2) / 4) as u8
 }
 
 /// The colour's copies: averaged as LIGHT, not as the encoded numbers, which would darken every
 /// mixed texel; the openness in its alpha as it is.
-fn colour_levels(rgba: Vec<u8>, w: u32, h: u32) -> Levels {
+pub(super) fn colour_levels(rgba: Vec<u8>, w: u32, h: u32) -> Levels {
     let (light, srgb) = tables();
     halved(rgba, w, h, |four| {
         let c = |c: usize| srgb[(four.iter().map(|t| light[t[c] as usize]).sum::<f32>() * 0.25 * 16_384.0 + 0.5) as usize];
@@ -344,7 +344,7 @@ impl Renderer {
     }
 
     /// `layers`, all one size, as one picture.
-    fn upload_levels(&self, layers: &[&Levels], format: wgpu::TextureFormat, dimension: wgpu::TextureViewDimension) -> wgpu::TextureView {
+    pub(super) fn upload_levels(&self, layers: &[&Levels], format: wgpu::TextureFormat, dimension: wgpu::TextureViewDimension) -> wgpu::TextureView {
         let p = layers[0];
         let texture = self.device.create_texture(&wgpu::TextureDescriptor {
             label: Some("Model picture"),

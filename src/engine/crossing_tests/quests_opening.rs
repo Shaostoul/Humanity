@@ -1482,7 +1482,8 @@ fn a_guest_walks_their_first_steps_with_no_home_aboard() {
     let mut data = opening_store();
     publish_front_door(&mut data, Some(&ship));
     publish_ship_places(&mut data, Some(&ship));
-    let arrival = ship.guest_spawn().expect("a guest arrives in the Commons");
+    // By the map in the first town's square.
+    let arrival = humanity_ship::ship_structure::ShipPlots::load(&data_dir()).expect("the ship's plots").arrivals.spots[0];
     data.insert("camera_position", arrival);
 
     // A new character: the start's kit and its First Steps, then what a guest is given.

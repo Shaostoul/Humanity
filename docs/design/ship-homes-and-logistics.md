@@ -1339,14 +1339,17 @@ Each question has a recommendation.
    4. `map` beside it says whether the map of homes is shown, in the app and on the website (`GET /api/ship/homes` answers 404 while it is not). It starts off, until the new ship is there. With the map shown and homes not open, people can look and pick nothing.
    5. **A hold wins over homes that are not open** (the Orchestrator, 2026-12-24: "whoever holds a home may take it or move into it at any time, everybody else is refused"). They get it by joining, by choosing or by moving, and they see the map before the others do, because it is where one moves. `homes_away_tests.rs` `a_hold_wins_while_homes_are_not_open` holds the four cases.
    6. **What somebody brand new meets while they are closed** (2026-12-27; the operator: "Our main focus is getting the mmo test
-      without home claiming up and running"). They arrive on the Commons' open paving, each at a free spot of their own: the
-      server picks it (`crates/humanity-ship/src/arrivals.rs`, the distances in `data/ship/arrivals.ron`), so hundreds coming at
-      once stand apart, 2.5 m while there is room, then 1.5 m, then 1 m. Nothing speaks of a home they do not have: what a home
+      without home claiming up and running"). They arrive on the square of the first town, on or round the map in its floor
+      (section 10.4; the operator, the same day: "Let's have people spawn randomly at the town square at the map of the ring. Town 1."),
+      each at a random free spot of their own, looking at the map: the server picks it (`crates/humanity-ship/src/arrivals.rs`, the
+      place and the distances in `data/ship/arrivals.ron`), so hundreds coming at once stand apart, 2.5 m while the square has room
+      for it, then 1.5 m, then 1 m. The town's own people step aside for them. The map shows the ring, its towns and "You are here"
+      to everybody, and while `map` is off says of no home that it is free or somebody's. Nothing speaks of a home they do not have: what a home
       says on its own (beds in flower, the feeder, a drone back) has a channel of its own (`humanity_systems::notices::HOME`),
       waits for the server's answer on the way in and is never said to a guest; the power and battery lines go with it; and
       Home, Your home and Settings say that homes on this server are not open yet. They are given the quest "Around the Ship"
-      (`guest_opening` in `data/homes/starts.ron`): their vitals, the mess hall and a free meal, a line in chat, the town
-      hall, a ride on the tram, the way shown on the floor. Quests done at home (`needs_home`) wait, off the HUD. A guest who
+      (`guest_opening` in `data/homes/starts.ron`): their vitals, a line in chat, the mess hall (about 300 m off)
+      and a free meal, back to the town hall, a ride on the tram beside it, the way shown on the floor. Quests done at home (`needs_home`) wait, off the HUD. A guest who
       dies still wakes at General Services, all at the one pod there. The check: `just verify-newcomers`.
 
 ---
@@ -1498,6 +1501,8 @@ Under each are the hangar for visitors and the barracks, for whoever has no home
 at the plot: it lights up with its street and number, and with whether it is free. Hold F for three seconds. The ring that cycles
 through the colours fills round the plot and in the middle of the screen, with the words "Hold F to move your home to 21 Street 18"
 and the seconds left. Let go and nothing happens. On a taken plot the words say that it is taken, and no ring starts.
+On a server whose homes are not open yet (`open` in `data/server/homes.ron`) every home is shown and none can be chosen:
+the words say when homes open, and the key does nothing.
 
 **Finding one address among thousands** is the page Your home's work: it searches by street and number, and draws the same map
 without the suns, so that a person can choose there while the square is full of walkers. An earlier plan opened one
@@ -1535,9 +1540,12 @@ would rather not walk to the square.
   dots together. On a quiet server a watcher could still guess, and the page's way of moving shows nothing at all.
 
 **The light and the cost** (the Visual effects session's measurements, 2026-12-23, RTX 4070 at 2560 x 1387):
-- The fractal is drawn once into a picture with smaller copies of itself, so it does not shimmer from far away: 0.05 ms
-  a frame, 22 MB of the card's memory at 2048 dots across. With all reuse off it is drawn every frame.
-- The homes are one small picture, a dot a plot: two dots change when somebody moves.
+- The mist is a picture that repeats, 512 dots a side, read twice at two sizes that slide over each other:
+  1.4 MB of the card's memory with its smaller copies. Those swirls are metres wide, so round your feet a third read of
+  swirls as wide as a few homes joins them, and the mist there is `mist_near` times as strong (2026-12-24), always under
+  the lines of the homes and never over them.
+- The homes are one small picture, a dot a plot: two dots change when somebody moves. The lines of a house, its beds and its trees
+  are worked out for each dot of the screen, sharp at your feet and calm from afar.
 - The dust, the filling ring and the small burst of light at your new plot: under 0.01 ms each. The map has one lamp or none, at
   about 0.1 ms.
 - Budget: 0.3 ms a frame standing on the map. On the network: one list of taken plots when you come near (18,432 bits,
@@ -1547,6 +1555,10 @@ would rather not walk to the square.
 **The stone** (the 3D models session's advice, 2026-12-23): honed, not polished, roughness 0.4 to 0.5 in the data. The depth comes from the
 drawing, dark stone with thin inlaid metal and lights for the homes. A polished floor would mirror the lamps over the
 homes, and its reflections cost 0.5 to 1 ms.
+
+**After dark** the map dims with the daylight, from what it is at noon to 40 nits for its brightest line (`after_dark_nits`), and comes
+back with the morning. The lines painted on the streets glow at 16 nits and the square's screens at about 80. Until 2026-12-25 it
+shone as at noon all evening, a white hole beside the lamps (`shines` in `src/renderer/floor_map.rs`).
 
 **What a person can change in Notepad:** the look, the colours, the size, the stone, the hold's seconds and the server's minute, in
 `data/ship/floor_map.ron`. The words are in `data/i18n/en.json`.

@@ -1004,7 +1004,7 @@ pub(crate) fn apply_welcome_home(state: &mut EngineState, welcome: &serde_json::
             put_player_at(state, stand_at);
         }
         WelcomeHome::Guest { door, stand_at, away, join_afresh } => {
-            log::info!("Co-presence: no plot of our own here; joining as a guest in the Commons");
+            log::info!("Co-presence: no plot of our own here; joining as a guest");
             // A guest has no plot of this ship, so it draws no home of its own: the home is put
             // away, with all it holds, off the ship (increment 2; 1b drew it on the default
             // plot, which is someone else's). Every plot is then drawn as a neighbour's.
@@ -1023,12 +1023,16 @@ pub(crate) fn apply_welcome_home(state: &mut EngineState, welcome: &serde_json::
             if let Some(quest) = &crate::gui::pages::where_you_live::starts().guest_opening {
                 state.gui_state.acting.pending_accept_quest = Some(quest.clone());
             }
-            // Respawn brings them back to the Commons, where the relay put them.
+            // The Commons is where they come back to when nothing else is named.
             if let Some(d) = door {
                 state.fps_spawn = d;
             }
             if let Some(at) = stand_at {
                 put_player_at(state, at);
+                // Fresh aboard, not back after a lost connection.
+                if state.last_welcome_rejoin != Some(true) {
+                    turn_to_the_map(state, at);
+                }
             }
             if join_afresh {
                 // The relay holds us on a plot, too far from the Commons to walk on from (every
@@ -1663,6 +1667,21 @@ pub(crate) fn put_player_at(state: &mut EngineState, at: Vec3) {
     if camera_moves {
         state.eye_was_put();
         reseat_floor(state);
+    }
+}
+
+/// Somebody who arrives at `at` on the first town's square looks at the map in its floor (`humanity_ship::arrivals`). Anywhere
+/// else they look where they looked.
+fn turn_to_the_map(state: &mut EngineState, at: Vec3) {
+    use humanity_ship::arrivals::{facing, Rule};
+    if state.gui_state.build.showroom_active || state.construction_cam_active {
+        return;
+    }
+    let (rule, map) = (Rule::load(&state.data_dir), humanity_ship::floor_map::FloorMapFile::load(&state.data_dir));
+    let (Some(ship), Ok(rule), Ok(map)) = (state.gui_state.build.ship_structure.as_ref(), rule, map) else { return };
+    if let Some(way) = facing(ship, &map, at) {
+        state.camera.yaw = way.x.atan2(-way.z);
+        state.camera.pitch = -rule.look_down_deg.to_radians();
     }
 }
 

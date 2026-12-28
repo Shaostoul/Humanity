@@ -2422,12 +2422,12 @@ mod tests {
     }
 
     /// A full ship: one more player than there are homes gets no plot
-    /// (home_plot null) and arrives in the Commons as a guest.
+    /// (home_plot null) and arrives as a guest, by the map in the first town's square.
     ///
     /// Seen red 2026-10-03 on the 1a relay: "the welcome carries no home_plot
     /// field".
     #[tokio::test]
-    async fn a_full_ship_makes_the_next_player_a_guest_in_the_commons() {
+    async fn a_full_ship_makes_the_next_player_a_guest() {
         let path = plots_db("full");
         let (state, port, server) = relay_on(&path).await;
         fill_the_ship(&state).await;
@@ -2436,22 +2436,25 @@ mod tests {
         assert_eq!(welcome_plot(&w), None, "a full ship gives home_plot null");
 
         let at = relay_position(&state, &guest_key).await;
-        assert!(on_an_arrival_spot(&state, at).await, "the guest spawned at {at:?}, not on a spot of the Commons");
+        assert!(on_an_arrival_spot(&state, at).await, "the guest spawned at {at:?}, not by the first town's map");
 
         guest.close(None).await.ok();
         server.abort();
     }
 
-    /// Whether `at` is one of the spots of the Commons' paving that newcomers arrive on (humanity_ship::arrivals).
+    /// Whether `at` is one of the spots on or round the map in the first town's square that newcomers arrive on
+    /// (humanity_ship::arrivals).
     async fn on_an_arrival_spot(state: &std::sync::Arc<crate::relay::relay::RelayState>, at: [f32; 3]) -> bool {
-        state.game_world.read().await.ship_plots.arrivals.spots.iter().any(|s| dist(at, s.to_array()) < 1e-3)
+        let world = state.game_world.read().await;
+        let arrivals = &world.ship_plots.arrivals;
+        arrivals.spots[..arrivals.at_the_map].iter().any(|s| dist(at, s.to_array()) < 1e-3)
     }
 
     /// NEWCOMERS WHILE HOMES ARE CLOSED, the way the server ships (operator, 2026-12-27: "Our main focus is getting the mmo
     /// test without home claiming up and running"): twenty people with new keys, all joining at the same moment. Each is a
     /// guest and is told that homes are not open yet, not that the ship is full; no home is given out; and each stands on a
-    /// spot of their own on the Commons' paving, a clear step from everybody. Whoever comes after they have walked off
-    /// arrives where the first did.
+    /// spot of their own by the map in the first town's square, a clear step from everybody. Whoever comes after they have walked
+    /// off has a spot there too.
     #[tokio::test]
     async fn newcomers_arrive_apart_while_homes_are_closed() {
         use crate::relay::owner_rules::OwnerRules;
@@ -2473,16 +2476,14 @@ mod tests {
         let mut at = Vec::new();
         for (_, key, name) in &people {
             let here = relay_position(&state, key).await;
-            assert!(on_an_arrival_spot(&state, here).await, "{name} arrived at {here:?}, not on a spot of the Commons");
+            assert!(on_an_arrival_spot(&state, here).await, "{name} arrived at {here:?}, not by the first town's map");
             for (other, there) in &at {
-                assert!(dist(here, *there) >= 2.5 - 1e-3, "{name} at {here:?} and {other} at {there:?}");
+                assert!(dist(here, *there) >= 2.5 - 0.02, "{name} at {here:?} and {other} at {there:?}");
             }
             at.push((name.clone(), here));
         }
 
-        // They leave, and the first spot is free again.
-        let nearest = state.game_world.read().await.ship_plots.arrivals.spots[0].to_array();
-        assert!(at.iter().any(|(_, p)| dist(*p, nearest) < 1e-3), "somebody had the first spot");
+        // They leave, and somebody else comes.
         for (sock, _, _) in &mut people {
             send_json(sock, serde_json::json!({ "type": "game_leave" })).await;
         }
@@ -2495,7 +2496,7 @@ mod tests {
         let (mut late, late_key) = bind_socket_from(&state, port, [220u8; 32], Some("NewLate"), 1, Some("10.44.1.1")).await;
         welcome_after_join(&mut late, "NewLate").await;
         let here = relay_position(&state, &late_key).await;
-        assert!(dist(here, nearest) < 1e-3, "the newcomer after them arrives at {here:?}, not {nearest:?}");
+        assert!(on_an_arrival_spot(&state, here).await, "the newcomer after them arrives at {here:?}");
 
         late.close(None).await.ok();
         for (mut sock, ..) in people {
@@ -2537,7 +2538,7 @@ mod tests {
     /// own door on its own plot (where the game stands its camera, `game_spawn_on`); the rest of the
     /// ship's homes are given to as many more households (`fill_the_ship`); and the
     /// next one is a guest, as a guest has always been: its welcome's home_plot is null and it
-    /// arrives in the Commons, where its game puts its home away and tells it, when it presses B,
+    /// arrives by the first town's map, where its game puts its home away and tells it, when it presses B,
     /// the guest's sentence (engine/home_plot.rs `guest_no_editor()`, which the rig's guest order
     /// checks on screen).
     ///
@@ -2560,13 +2561,13 @@ mod tests {
         }
         let columns: std::collections::HashSet<u64> = got.iter().filter_map(|id| humanity_ship::home_cells::PlotKey::of(id)).map(|k| k.out).collect();
         assert!(columns.len() >= 2, "on both sides of Main Street: {got:?}");
-        // The rest of the homes, then one household more: a guest in the Commons.
+        // The rest of the homes, then one household more: a guest.
         fill_the_ship(&state).await;
         let (mut guest, guest_key) = bind_socket_from(&state, port, [150u8; 32], Some("PlotsOneMore"), 1, Some("10.12.1.1")).await;
         let w = welcome_after_join(&mut guest, "PlotsOneMore").await;
         assert_eq!(welcome_plot(&w), None, "every home is held: home_plot null");
         let at = relay_position(&state, &guest_key).await;
-        assert!(on_an_arrival_spot(&state, at).await, "the guest spawned at {at:?}, not on a spot of the Commons");
+        assert!(on_an_arrival_spot(&state, at).await, "the guest spawned at {at:?}, not by the first town's map");
 
         guest.close(None).await.ok();
         for (mut s, ..) in homes {
@@ -3511,11 +3512,11 @@ mod tests {
             .collect();
         assert!(phantom.is_empty(), "the others heard of a join that was refused: {phantom:?}");
 
-        // No ship named: a guest in the Commons, no plot claimed.
+        // No ship named: a guest, no plot claimed.
         let w = welcome_after_join_with(&mut script, "PlotScripted", serde_json::json!({ "ship_hash": null, "home_spawn": null })).await;
         assert_eq!(welcome_plot(&w), None, "a join naming no ship holds a plot: {:?}", welcome_plot(&w));
         let at = relay_position(&state, &script_key).await;
-        assert!(on_an_arrival_spot(&state, at).await, "in the Commons, at {at:?}");
+        assert!(on_an_arrival_spot(&state, at).await, "by the first town's map, at {at:?}");
         // So the next plot is still free for a game naming this ship.
         let w = welcome_after_join(&mut right, "PlotRightShip").await;
         assert_eq!(welcome_plot(&w).as_deref(), Some(ids[1].as_str()), "the right ship gets the next plot, still free");

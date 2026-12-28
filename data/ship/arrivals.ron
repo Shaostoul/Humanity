@@ -1,22 +1,25 @@
-// WHERE NEWCOMERS ARRIVE in a shared world while they have no home aboard: each on a free spot of their own on the
-// paving of a public place, as near the place's own arrival point (`spawn` in data/ship/shared_places.ron) as there
-// is room. The server picks the spot (crates/humanity-ship/src/arrivals.rs); save this file in any text editor and
-// start the server again. All lengths in metres.
+// WHERE NEWCOMERS ARRIVE in a shared world while they have no home aboard: round the glowing map of the ship in the first
+// town's square, each at a random free spot of their own, turned to the map. The server picks the spot
+// (crates/humanity-ship/src/arrivals.rs); save this file in any text editor and start the server again. All lengths in metres.
 (
-    // The public places people arrive in, by their ids in shared_places.ron, the first one first.
-    places: ["commons"],
+    // The place, by its id in shared_places.ron, and the open room of it they stand in.
+    place: "town-centre",
+    room: "town-square",
 
-    // How far from the nearest other person, middle to middle. The first number holds while there is room for it, then
-    // the next: the Commons' paving takes about 80 people at 2.5, 120 at 1.5 and 340 at 1. When it is fuller than
-    // that, the spot farthest from anybody.
+    // People stand on the map (data/ship/floor_map.ron says where it lies) and this far round its edge. When that is
+    // taken, anywhere on the square with a clear way to the map.
+    round_map_m: 2.0,
+
+    // How far from the nearest other person, middle to middle. The first number holds while the square has room for it, then
+    // the next. When it is fuller than the last one allows, the spot farthest from anybody.
     apart_m: [2.5, 1.5, 1.0],
 
     // How far apart the spots themselves lie.
     step_m: 0.5,
 
-    // How far from every room, lawn and flower bed, so nobody arrives in a doorway or a bush.
-    from_rooms_m: 0.6,
-
-    // How far from walls, posts, furniture and the edge of a stair's opening.
+    // How far from walls, lamp posts, planters, plants, benches and the edge of a stair's opening.
     from_things_m: 0.5,
+
+    // How far below level they look as they arrive, in degrees, so that the map on the floor is in their view.
+    look_down_deg: 14.0,
 )

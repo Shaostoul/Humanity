@@ -1035,7 +1035,10 @@ impl ShipPlots {
             self.wake = crate::respawners::ship_wake(ship, rows);
         }
         match crate::arrivals::Rule::load(data_dir) {
-            Ok(rule) => self.arrivals = crate::arrivals::Arrivals::of(ship, rows.as_ref(), &rule),
+            Ok(rule) => {
+                let map = crate::floor_map::FloorMapFile::load(data_dir).map_err(|e| log::error!("newcomers arrive all over the square: {e}")).ok();
+                self.arrivals = crate::arrivals::Arrivals::of(ship, rows.as_ref(), data_dir, map.as_ref(), &rule);
+            }
             Err(e) => log::error!("newcomers all arrive at one point, since the rule for it did not load: {e}"),
         }
     }

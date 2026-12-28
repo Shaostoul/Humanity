@@ -3686,6 +3686,8 @@ pub async fn handle_connection(socket: WebSocket, state: Arc<RelayState>, client
                             // What I built at a home I shared goes home with me (home_shared.rs).
                             Some("game_things_home") => { super::handlers::home_shared::things_home(&state_clone, &my_key_for_recv, &raw).await; continue; }
                             Some("game_show_out") => { super::handlers::home_show_out::show_out(&state_clone, &my_key_for_recv, &raw).await; continue; }
+                            // The suns over the town square's floor map (map_suns.rs).
+                            Some(kind @ ("game_star" | "game_map_suns_request")) => { super::handlers::map_suns::handle(&state_clone, &my_key_for_recv, kind, &raw).await; continue; }
                             _ => {} // Fall through to normal RelayMessage handling
                         }
                     }

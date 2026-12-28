@@ -1,11 +1,13 @@
-//! WHERE NEWCOMERS ARRIVE (operator, 2026-12-27: "Our main focus is getting the mmo test without home claiming
-//! up and running"). While a server's homes are closed everybody who joins is a guest, and every guest arrived
-//! at one point, inside each other. Now each arrives on a free spot of their own on the paving of a public
-//! place, the nearest to the place's arrival point that is clear of everybody.
+//! WHERE NEWCOMERS ARRIVE. The operator, 2026-12-27: "Our main focus is getting the mmo test without home claiming up
+//! and running", and of the place: "Let's have people spawn randomly at the town square at the map of the ring. Town 1."
+//! While a server's homes are closed everybody who joins is a guest, and every guest arrived at one point, inside each
+//! other. Now each arrives at a random free spot on or round the map in the first town's square (floor_map.rs), and
+//! further out on the square when the near ones are taken.
 //!
 //! The rule is data/ship/arrivals.ron. The spots are worked out once, when the server reads the ship
 //! (`ShipPlots::load`); which one is free is asked at each join (`free`), under the lock the newcomer is then
-//! put into the world with, so two people joining at once never get the same one.
+//! put into the world with, so two people joining at once never get the same one. The game stands them there and
+//! turns them to the map (`facing`). The town's own people step aside for whoever stands in their way (town_life/aside.rs).
 
 use std::path::Path;
 
@@ -13,6 +15,8 @@ use glam::Vec3;
 use serde::{Deserialize, Serialize};
 
 use crate::crowd_nav::Footprint;
+use crate::floor_map::{lies_in, FloorMapFile};
+use crate::gardens::GardenPlan;
 use crate::machines::MachineHome;
 use crate::ship_structure::{ShipStructure, SPAWN_EYE_HEIGHT_M};
 use crate::wall_collision::{wall_segments_with_shell_cuts, WallSegment};
@@ -21,16 +25,20 @@ use crate::wall_collision::{wall_segments_with_shell_cuts, WallSegment};
 pub const ARRIVALS_FILE: &str = "ship/arrivals.ron";
 /// Whoever is this much higher or lower stands on another storey, metres.
 const STOREY_M: f32 = 2.0;
+/// Two spots a length apart are that far apart, whatever the last digit of a ship's metre says.
+const CLOSE_M: f32 = 0.01;
 
-/// The rule (`ARRIVALS_FILE`).
+/// The rule (`ARRIVALS_FILE`, which says what each line is).
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
 #[serde(deny_unknown_fields)]
 pub struct Rule {
-    pub places: Vec<String>,
+    pub place: String,
+    pub room: String,
+    pub round_map_m: f32,
     pub apart_m: Vec<f32>,
     pub step_m: f32,
-    pub from_rooms_m: f32,
     pub from_things_m: f32,
+    pub look_down_deg: f32,
 }
 
 impl Rule {
@@ -43,9 +51,12 @@ impl Rule {
         if !(0.25..=5.0).contains(&r.step_m) {
             return Err(format!("{ARRIVALS_FILE}: step_m is 0.25 to 5, not {}", r.step_m));
         }
-        let lengths = r.apart_m.iter().chain([&r.from_rooms_m, &r.from_things_m]);
+        let lengths = r.apart_m.iter().chain([&r.round_map_m, &r.from_things_m]);
         if r.apart_m.is_empty() || lengths.into_iter().any(|m| !(0.0..=20.0).contains(m)) {
             return Err(format!("{ARRIVALS_FILE}: apart_m takes one length or more, and every length is 0 to 20"));
+        }
+        if !(0.0..=60.0).contains(&r.look_down_deg) {
+            return Err(format!("{ARRIVALS_FILE}: look_down_deg is 0 to 60, not {}", r.look_down_deg));
         }
         if r.apart_m.windows(2).any(|w| w[1] >= w[0]) {
             return Err(format!("{ARRIVALS_FILE}: each length of apart_m is smaller than the one before it"));
@@ -57,84 +68,102 @@ impl Rule {
 /// Where newcomers can arrive on one ship.
 #[derive(Debug, Clone, Default, PartialEq)]
 pub struct Arrivals {
-    /// Where a newcomer's eye can be, ship metres: place by place, the nearest to its arrival point first.
+    /// Where a newcomer's eye can be, ship metres: those at the map first.
     pub spots: Vec<Vec3>,
+    /// How many of them are at the map.
+    pub at_the_map: usize,
     /// `Rule::apart_m`.
     pub apart_m: Vec<f32>,
 }
 
 impl Arrivals {
-    /// Those of `ship` with `machines` standing in it.
-    pub fn of(ship: &ShipStructure, machines: Option<&MachineHome>, rule: &Rule) -> Arrivals {
-        let zones: Vec<usize> = rule.places.iter().filter_map(|id| ship.zone_index(id)).collect();
-        let prints: Vec<Footprint> = if zones.is_empty() {
-            Vec::new()
-        } else {
-            machines.map(|m| m.placements(&Default::default(), Some(&ship.zone_rects()))).unwrap_or_default().iter().map(Footprint::of_placed).collect()
+    /// Those of `ship` by `rule`, with `machines` standing in it, the gardens of `data_dir` growing and the map lying as `map`
+    /// says. Without a map the whole square is as good.
+    pub fn of(ship: &ShipStructure, machines: Option<&MachineHome>, data_dir: &Path, map: Option<&FloorMapFile>, rule: &Rule) -> Arrivals {
+        let none = Arrivals { apart_m: rule.apart_m.clone(), ..Default::default() };
+        let Some(zi) = ship.zone_index(&rule.place) else { return none };
+        let z = &ship.zones[zi];
+        let Some(room) = z.body.zones.iter().find(|r| r.id == rule.room) else { return none };
+        // All of it from the place's corner, x along the ship and z round it.
+        let square = (room.origin.0, room.origin.2, room.origin.0 + room.size.0, room.origin.2 + room.size.2);
+        let on_map = map.and_then(|f| lies_in(ship, f)).filter(|(lo, _)| z.origin.1 == lo.y).map(|(lo, hi)| {
+            let (lo, hi) = (lo - z.origin_vec(), hi - z.origin_vec());
+            (lo.x, lo.z, hi.x, hi.z)
+        });
+        let m = rule.from_things_m;
+        let holes = crate::lifts::floor_openings(ship, zi);
+        // One that stands across a person counts, a lintel over them does not.
+        let walls: Vec<WallSegment> =
+            wall_segments_with_shell_cuts(&z.body, &ship.shell_cuts_for_zone(zi)).into_iter().filter(|s| s.stops_body(SPAWN_EYE_HEIGHT_M)).collect();
+        let prints: Vec<Footprint> = machines.map(|m| m.placements(&Default::default(), Some(&ship.zone_rects()))).unwrap_or_default().iter().map(Footprint::of_placed).collect();
+        let things: Vec<&Footprint> = prints.iter().filter(|p| p.stops_body(z.origin.1)).collect();
+        // What grows there: raised soil, and a stem wherever one stands.
+        let garden = GardenPlan::for_place(data_dir, &rule.place).map(|(_, plan)| plan).filter(|p| p.zone == rule.room);
+        let from_room = |(x, y): (f32, f32)| (room.origin.0 + x, room.origin.2 + y);
+        let (soil, stems): (Vec<_>, Vec<_>) = garden.map_or_else(Default::default, |g| {
+            let raised = g.ground.iter().filter(|a| a.height > 0.0).map(|a| a.rect());
+            let soil = raised.map(|(x0, z0, x1, z1)| { let (a, b) = (from_room((x0, z0)), from_room((x1, z1))); (a.0, a.1, b.0, b.1) }).collect();
+            (soil, g.plants.iter().map(|p| from_room(p.at)).collect())
+        });
+        let clear = |p: (f32, f32)| {
+            holes.iter().chain(&soil).all(|h| from_box(p, *h) >= m)
+                && stems.iter().all(|s| from_line(p, *s, *s) >= m)
+                && walls.iter().all(|s| from_line(p, s.a, s.b) - s.half_thickness >= m)
+                && things.iter().all(|t| t.distance(z.origin.0 + p.0, z.origin.2 + p.1) >= m)
         };
-        let spots = zones.into_iter().flat_map(|zi| on_the_paving_of(ship, zi, &prints, rule)).collect();
-        Arrivals { spots, apart_m: rule.apart_m.clone() }
+        // Out in the open: no wall between a spot and the map, so nobody arrives in the station's glass house or behind a planter.
+        let sees = |p: (f32, f32)| on_map.is_none_or(|b| { let to = (p.0.clamp(b.0, b.2), p.1.clamp(b.1, b.3)); walls.iter().all(|s| !crosses(p, to, s.a, s.b)) });
+        let (across, along) = (steps(square.2 - square.0 - 2.0 * m, rule.step_m), steps(square.3 - square.1 - 2.0 * m, rule.step_m));
+        let mut found = [Vec::new(), Vec::new()];
+        for (i, j) in (0..across).flat_map(|i| (0..along).map(move |j| (i, j))) {
+            let p = (square.0 + m + i as f32 * rule.step_m, square.1 + m + j as f32 * rule.step_m);
+            if clear(p) && sees(p) {
+                let further = on_map.is_some_and(|b| from_box(p, b) > rule.round_map_m);
+                found[usize::from(further)].push(z.origin_vec() + Vec3::new(p.0, SPAWN_EYE_HEIGHT_M, p.1));
+            }
+        }
+        let [mut spots, further] = found;
+        let at_the_map = spots.len();
+        spots.extend(further);
+        Arrivals { spots, at_the_map, ..none }
     }
 
-    /// The spot for somebody arriving while others are at `people` (their eyes, ship metres): the first that is
-    /// `apart_m`'s first length from everybody, else the first that is the next one, and with every spot nearer
-    /// than the last to somebody, the one farthest from anybody. None on a ship without spots.
-    pub fn free(&self, people: impl Iterator<Item = Vec3>) -> Option<Vec3> {
+    /// A spot for somebody arriving while others are at `people` (their eyes, ship metres): any at the map that is `apart_m`'s
+    /// first length from everybody, else any on the square that is; then the same with the next length; and with every spot
+    /// nearer than the last to somebody, the one farthest from anybody. Which of those as good it is, `deal` says, a new number
+    /// from 0 to 1 each time. None on a ship without spots.
+    pub fn free(&self, people: impl Iterator<Item = Vec3>, deal: f32) -> Option<Vec3> {
         let most = self.apart_m.first().copied().unwrap_or(0.0);
         let (lo, hi) = self.spots.iter().fold((Vec3::INFINITY, Vec3::NEG_INFINITY), |(lo, hi), s| (lo.min(*s), hi.max(*s)));
         let (lo, hi) = (lo - Vec3::new(most, STOREY_M, most), hi + Vec3::new(most, STOREY_M, most));
         let near: Vec<Vec3> = people.filter(|p| p.cmpge(lo).all() && p.cmple(hi).all()).collect();
-        let mut found: Vec<Option<Vec3>> = vec![None; self.apart_m.len()];
-        let mut farthest: Option<(f32, Vec3)> = None;
-        for &s in &self.spots {
-            let there = |p: &&Vec3| (p.y - s.y).abs() < STOREY_M;
-            let gap = near.iter().filter(there).map(|p| (p.x - s.x) * (p.x - s.x) + (p.z - s.z) * (p.z - s.z)).fold(f32::INFINITY, f32::min).sqrt();
-            match self.apart_m.iter().position(|a| gap >= *a) {
-                Some(0) => return Some(s),
-                Some(i) => {
-                    found[i].get_or_insert(s);
+        let gap = |s: &Vec3| {
+            let there = near.iter().filter(|p| (p.y - s.y).abs() < STOREY_M);
+            there.map(|p| (p.x - s.x) * (p.x - s.x) + (p.z - s.z) * (p.z - s.z)).fold(f32::INFINITY, f32::min).sqrt()
+        };
+        let gaps: Vec<f32> = self.spots.iter().map(gap).collect();
+        for apart in &self.apart_m {
+            for upto in [self.at_the_map, self.spots.len()] {
+                let free: Vec<usize> = (0..upto).filter(|i| gaps[*i] >= apart - CLOSE_M).collect();
+                if let Some(last) = free.len().checked_sub(1) {
+                    return Some(self.spots[free[((deal * free.len() as f32) as usize).min(last)]]);
                 }
-                None if farthest.is_none_or(|(most, _)| gap > most) => farthest = Some((gap, s)),
-                None => {}
             }
         }
-        found.into_iter().flatten().next().or(farthest.map(|(_, s)| s))
+        (0..self.spots.len()).max_by(|a, b| gaps[*a].total_cmp(&gaps[*b])).map(|i| self.spots[i])
     }
 }
 
-/// The spots on the paving of the open place `zi`: its floor but for its rooms, its lawns and beds among them
-/// (paved_ways.rs lays the same), clear of its walls (a lamp's post is one), what stands there and the openings in it.
-fn on_the_paving_of(ship: &ShipStructure, zi: usize, prints: &[Footprint], rule: &Rule) -> Vec<Vec3> {
-    let z = &ship.zones[zi];
-    let (w, d) = (z.body.width, z.body.depth);
-    let holes = crate::lifts::floor_openings(ship, zi);
-    let rooms: Vec<(f32, f32, f32, f32)> =
-        z.body.zones.iter().filter(|r| r.origin.1.abs() < 1e-3).map(|r| (r.origin.0, r.origin.2, r.origin.0 + r.size.0, r.origin.2 + r.size.2)).collect();
-    // A body's walls are in its own metres; one that stands across a person counts, a lintel over them does not.
-    let walls: Vec<WallSegment> =
-        wall_segments_with_shell_cuts(&z.body, &ship.shell_cuts_for_zone(zi)).into_iter().filter(|s| s.stops_body(SPAWN_EYE_HEIGHT_M)).collect();
-    let things: Vec<&Footprint> = prints.iter().filter(|p| p.stops_body(z.origin.1)).collect();
-    let clear = |x: f32, y: f32| {
-        let m = rule.from_things_m;
-        rooms.iter().all(|r| from_box((x, y), *r) >= rule.from_rooms_m)
-            && holes.iter().all(|h| from_box((x, y), *h) >= m)
-            && walls.iter().all(|s| from_line((x, y), s.a, s.b) - s.half_thickness >= m)
-            && things.iter().all(|p| p.distance(z.origin.0 + x, z.origin.2 + y) >= m)
-    };
-    let at = z.body.spawn.unwrap_or((w * 0.5, d * 0.5));
-    let m = rule.from_things_m;
-    let (across, along) = (steps(w - 2.0 * m, rule.step_m), steps(d - 2.0 * m, rule.step_m));
-    let mut out: Vec<(f32, Vec3)> = Vec::new();
-    for i in 0..across {
-        for j in 0..along {
-            let (x, y) = (m + i as f32 * rule.step_m, m + j as f32 * rule.step_m);
-            if clear(x, y) {
-                out.push((from_line((x, y), at, at), z.origin_vec() + Vec3::new(x, SPAWN_EYE_HEIGHT_M, y)));
-            }
-        }
-    }
-    out.sort_by(|a, b| a.0.total_cmp(&b.0));
-    out.into_iter().map(|(_, at)| at).collect()
+/// Which way somebody who arrives at `at` is turned: to the middle of the map, so that it lies before them; right on its middle, to the
+/// town hall. None away from the square with the map.
+pub fn facing(ship: &ShipStructure, map: &FloorMapFile, at: Vec3) -> Option<Vec3> {
+    let (lo, hi) = lies_in(ship, map)?;
+    /// The square goes on no further than this past the map.
+    const SQUARE_M: f32 = 14.0;
+    let near = |v: f32, lo: f32, hi: f32| v > lo - SQUARE_M && v < hi + SQUARE_M;
+    let there = near(at.x, lo.x, hi.x) && near(at.z, lo.z, hi.z) && (at.y - lo.y).abs() < STOREY_M;
+    let to = Vec3::new((lo.x + hi.x) * 0.5 - at.x, 0.0, (lo.z + hi.z) * 0.5 - at.z);
+    there.then(|| if to.length() > 1.0 { to.normalize() } else { Vec3::NEG_X })
 }
 
 /// How many points `step` apart fit along `length`, both ends counted.
@@ -155,6 +184,12 @@ fn from_line(p: (f32, f32), a: (f32, f32), b: (f32, f32)) -> f32 {
     let t = if long > 0.0 { (((p.0 - a.0) * ex + (p.1 - a.1) * ez) / long).clamp(0.0, 1.0) } else { 0.0 };
     let (dx, dz) = (p.0 - a.0 - t * ex, p.1 - a.1 - t * ez);
     (dx * dx + dz * dz).sqrt()
+}
+
+/// Whether the way from `p` to `q` goes through the line from `a` to `b`.
+fn crosses(p: (f32, f32), q: (f32, f32), a: (f32, f32), b: (f32, f32)) -> bool {
+    let side = |o: (f32, f32), d: (f32, f32), c: (f32, f32)| (d.0 - o.0) * (c.1 - o.1) - (d.1 - o.1) * (c.0 - o.0);
+    side(p, q, a) * side(p, q, b) < 0.0 && side(a, b, p) * side(a, b, q) < 0.0
 }
 
 #[cfg(test)]

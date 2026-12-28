@@ -78,6 +78,8 @@ game_actions! {
     AttackSwing => "attack_swing",
     /// Held: put down what is in the hand. Tapped: pick up again what was put down last (engine/giving.rs).
     DropThing => "drop_thing",
+    /// Held down at a plot on the town square's floor map: move your home there (engine/floor_map.rs).
+    ChooseHome => "choose_home",
     Inventory => "inventory",
     /// The light you carry, on or off (engine/held_light.rs).
     HeldLight => "held_light",
@@ -175,6 +177,18 @@ impl GameAction {
     /// The action's name as a person reads it (data/i18n/en.json `controls.action.<id>`).
     pub fn label(self) -> &'static str {
         t_dyn(&format!("controls.action.{}", self.id()))
+    }
+
+    /// Does this act at one place in the world only, where it has its key to itself? F swings a tool everywhere,
+    /// and on the town square's floor map it chooses a home.
+    pub fn of_a_place(self) -> bool {
+        matches!(self, GameAction::ChooseHome)
+    }
+
+    /// May one key drive both? Only an action of a place and one that acts everywhere: at the place the
+    /// first has it, and anywhere else the second ([`Keybinds::actions_at`]).
+    pub fn may_share(self, other: GameAction) -> bool {
+        self.of_a_place() != other.of_a_place()
     }
 
     /// The i18n key of the action's plain-language hint.
@@ -405,7 +419,7 @@ pub enum BindOutcome {
 }
 
 /// The live map: every action's keys (the defaults with the person's changes over them).
-/// Invariant: one stored chord belongs to at most one action.
+/// Invariant: one stored chord belongs to at most one action, and one more of a place ([`GameAction::may_share`]).
 #[derive(Debug, Clone, PartialEq)]
 pub struct Keybinds {
     defaults: Arc<Keymap>,
@@ -483,6 +497,23 @@ impl Keybinds {
         self.order().filter(|a| self.matches(*a, code, mods)).collect()
     }
 
+    /// [`Keybinds::actions_for`] where somebody stands: `has_it` says which actions of a place have their key now.
+    /// A press at such a place is that action's alone, and anywhere else never its. A release goes to all of
+    /// them, so nothing stays held for who walked off meanwhile.
+    pub fn actions_at(&self, code: &str, mods: Mods, pressed: bool, has_it: impl Fn(GameAction) -> bool) -> Vec<GameAction> {
+        let mut acts = self.actions_for(code, mods, pressed);
+        if pressed {
+            let place = acts.iter().copied().find(|a| a.of_a_place() && has_it(*a));
+            acts.retain(|a| place.map_or(!a.of_a_place(), |p| p == *a));
+        }
+        acts
+    }
+
+    /// The action other than `action` that holds this stored chord and may not share it.
+    pub fn in_the_way(&self, action: GameAction, chord: &str) -> Option<GameAction> {
+        self.order().find(|a| *a != action && !a.may_share(action) && self.keys(*a).iter().any(|c| c == chord))
+    }
+
     /// The action holding exactly this stored chord.
     pub fn holder(&self, chord: &str) -> Option<GameAction> {
         self.order().find(|a| self.keys(*a).iter().any(|c| c == chord))
@@ -506,9 +537,11 @@ impl Keybinds {
         if chord.is_empty() {
             return BindOutcome::AlreadyBound;
         }
-        match self.holder(chord) {
-            Some(holder) if holder != action => BindOutcome::Conflict(holder),
-            Some(_) => {
+        if let Some(holder) = self.in_the_way(action, chord) {
+            return BindOutcome::Conflict(holder);
+        }
+        match self.keys(action).iter().any(|c| c == chord) {
+            true => {
                 let at = usize::from(secondary);
                 if self.keys(action).get(at).is_some_and(|c| c == chord) {
                     return BindOutcome::AlreadyBound;
@@ -517,20 +550,20 @@ impl Keybinds {
                 self.set_slot(action, secondary, chord);
                 BindOutcome::AlreadyBound
             }
-            None => {
+            false => {
                 self.set_slot(action, secondary, chord);
                 BindOutcome::Bound
             }
         }
     }
 
-    /// Bind unconditionally: take `chord` from whatever action holds it, then set it. The confirmed
+    /// Bind unconditionally: take `chord` from whatever action holds it and may not share it, then set it. The confirmed
     /// side of a Conflict.
     pub fn force_bind(&mut self, action: GameAction, secondary: bool, chord: &str) {
         if chord.is_empty() {
             return;
         }
-        self.strip(chord);
+        self.strip(chord, action);
         self.set_slot(action, secondary, chord);
     }
 
@@ -546,9 +579,9 @@ impl Keybinds {
         }
     }
 
-    /// Take `chord` from every action.
-    fn strip(&mut self, chord: &str) {
-        for keys in self.binds.values_mut() {
+    /// Take `chord` from every action but those that may share it with `action`, its new holder.
+    fn strip(&mut self, chord: &str, action: GameAction) {
+        for (_, keys) in self.binds.iter_mut().filter(|(a, _)| !a.may_share(action)) {
             keys.retain(|c| c != chord);
         }
     }
@@ -573,7 +606,7 @@ impl Keybinds {
     pub fn reset(&mut self, action: GameAction) {
         let keys = self.defaults.keys_of(action).to_vec();
         for k in &keys {
-            self.strip(k);
+            self.strip(k, action);
         }
         self.binds.insert(action, keys);
     }
@@ -594,9 +627,9 @@ impl Keybinds {
     /// person's own file never gets here (`keymap_file::parse_person` refuses it).
     pub fn with_changes(defaults: Arc<Keymap>, changes: &[(GameAction, Vec<String>)]) -> Self {
         let mut kb = Self::from_defaults(defaults);
-        for (_, keys) in changes {
+        for (action, keys) in changes {
             for k in keys {
-                kb.strip(k);
+                kb.strip(k, *action);
             }
         }
         for (action, keys) in changes {
