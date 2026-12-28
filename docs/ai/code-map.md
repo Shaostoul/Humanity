@@ -6,7 +6,7 @@
 > `grep -i <word> docs/ai/code-map.md` before searching the source. Features (what a person can do)
 > are in `docs/FEATURES.md`; pages in `docs/PAGES.md`.
 
-2742 Rust files (1,206,108 lines) under `src/` and `crates/*/src/`; 260 JavaScript files (151,699 lines) under `web/`.
+2742 Rust files (1,206,109 lines) under `src/` and `crates/*/src/`; 260 JavaScript files (151,699 lines) under `web/`.
 
 ## Folders
 
@@ -2553,7 +2553,7 @@
 - `tree_allometry.rs` (560): HOW THICK IS WOOD: the generator's radius and taper model (v0.1103). Main items: stem_butt_slenderness_band, stem_base_radius, generations_for, round_limb, limb_tip_radius, limb_base_radius_at, fork_child_radius, lateral_branch_radius (+5 more).
 - `tree_card_cull.rs` (584): THE TREE CARD CULL (2026-11-14): the far tree cards are drawn only where they can show. Main items: CardTail, CardRecords, CullJob, Plan, Inputs, CardCull, last_culled, set_pinned_on (+13 more).
 - `tree_cards.rs` (451): FOLIAGE CARD ARRANGEMENT: how the cards of one tuft sit around a twig.
-- `tree_garden.rs` (808): A GARDEN'S TREE WITH A FULL CROWN (2026-12-25, docs/design/home-grid.md section 13.7): the small fruit trees and the bushes of the homes, squares and greens, one to three metres tall, hung with the... Main items: Detail, GrownTree, PlanetTree, stage, planet_species, stands_as_a_tree, grown_tree, planet_tree_to_picture.
+- `tree_garden.rs` (809): A GARDEN'S TREE WITH A FULL CROWN (2026-12-25, docs/design/home-grid.md section 13.7): the small fruit trees and the bushes of the homes, squares and greens, one to three metres tall, hung with the... Main items: Detail, GrownTree, PlanetTree, stage, planet_species, stands_as_a_tree, grown_tree, planet_tree_to_picture.
 - `tree_limbs.rs` (266): A GARDEN TREE'S WOOD, DRAWN (2026-12-25, docs/design/home-grid.md section 13.7): the lines and thicknesses of `humanity_terrain::tree_wood` as bark you can stand in front of.
 - `tree_mesh.rs` (6016): Procedural planet-surface trees (v0.1066). Main items: TreeParts, BarkRun, BarkSeg, TreeBuild, ClusterCards, CrownEnvelope, Junction, LimbShape (+14 more).
 - `tree_species.rs` (748): The SPECIES ARCHITECTURE: how each `form` lays out a crown (v0.1102).
