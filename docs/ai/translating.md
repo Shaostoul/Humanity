@@ -11,6 +11,7 @@ never code). Everything here runs on Linux with Node alone.
 |---|---|---|
 | Simplified Chinese | `data/i18n/zh.json`, `data/i18n/zh/` | Complete but for what English gained this week. Keep it so |
 | Spanish | `data/i18n/es.json`, `data/i18n/es/` | The starter set is done: about 125,000 of 538,000 words |
+| Bengali | `data/i18n/bn.json`, `data/i18n/bn/` | The chat, groups, voting and the Market. No speaker has read it |
 | French, Japanese | `fr.json`, `ja.json` | 39 lines, from the first tests. Start them from nothing |
 
 `node scripts/i18n-translate.js status <code>`, and the same with `--texts all`, gives today's count.
