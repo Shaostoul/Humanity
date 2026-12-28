@@ -586,7 +586,7 @@ mod tests {
             ("point: 0.65", "point: 0", "single: lashes: point"),
             ("(\"eyelashes03\", 10.0,", "(\"eyelashes03\", 100.0,", "long_mm of eyelashes03"),
             ("upper: (strips: 14", "upper: (strips: 40", "lashes: long_mm names a kind, and the lids"),
-            ("along: 10, rows: 3", "along: 10, rows: 4", "brows: both together"),
+            ("along: 16, rows: 2", "along: 16, rows: 3", "brows: both together"),
             ("(\"eyebrow002\", (0.039", "(\"eyebrow002\", (3.9", "brows: the shape of eyebrow002"),
         ] {
             assert_eq!(HAIR.matches(from).count(), 1, "{from} is in the file once");

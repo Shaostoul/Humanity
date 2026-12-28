@@ -834,9 +834,9 @@ mod tests {
                 // And each is combed to its own side: 2 cm on it lies there. Seen red: combed from the straight line.
                 let middle = |s: &HairStrip, k: u32| (h.points[(s.first + 2 * k) as usize].at + h.points[(s.first + 2 * k + 1) as usize].at) * 0.5;
                 let off = |p: Vec3| (p.x - part - wanders(p.z)) * side;
-                let mine = h.strips.iter().filter(|s| (0.0..0.0012).contains(&off(middle(s, 0))) && middle(s, 0).y > 1.61 && middle(s, 0).z > 0.045);
+                let mine = h.strips.iter().filter(|s| (0.0..0.008).contains(&off(middle(s, 0))) && middle(s, 0).y > 1.61 && middle(s, 0).z > 0.045);
                 let (all, astray) = mine.fold((0, 0), |(all, astray), s| (all + 1, astray + u32::from(off(middle(s, s.pieces.min(2))) < 0.0)));
-                assert!(all >= 10 && astray * 20 <= all, "{style}, side {side}: {astray} of {all} strips at the parting are combed over it");
+                assert!(all >= 20 && astray * 20 <= all, "{style}, side {side}: {astray} of {all} strips at the parting are combed over it");
                 assert!(along.len() >= 20 && gap < 0.008, "{style}, side {side}: {} strips along the parting, the widest gap {:.1} mm", along.len(), gap * 1000.0);
             }
         }
