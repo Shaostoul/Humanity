@@ -1,0 +1,9 @@
+[
+  {
+    "id": "telegram-welcome",
+    "kind": "telegram",
+    "chat": "@unitedhumanityus",
+    "topic": 1422,
+    "token_env": "TELEGRAM_NEWS_TOKEN"
+  }
+]

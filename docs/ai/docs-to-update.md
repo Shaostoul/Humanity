@@ -27,6 +27,14 @@ make sure you inform the duet to update docs as you develop them."
 
 ## To update
 
+### 2026-12-27, news posts to our Telegram group (docs/outreach/news/README.md)
+
+- A release now also posts one line in our Telegram group's Welcome topic, beside its post in #announcements, and
+  a prepared post (words and up to four pictures) goes out when somebody starts "Post news" on GitHub, after the
+  operator's yes. The code: `scripts/post-news.js`, `.github/workflows/post-news.yml`.
+- Docs: `docs/outreach/README.md` can name the folder; where the docs say that a release posts in #announcements, add
+  the Telegram group. Never the coin.
+
 ### 2026-12-26, how many can be connected: the server finds it, or the owner fixes it (docs/design/flood-defense.md section 24)
 
 What an owner sees: Server Settings > Flood defense has "How many can be connected" at the top, in the app and on the website. The
