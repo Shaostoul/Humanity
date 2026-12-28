@@ -213,7 +213,7 @@ fn a_strip_becomes_hairs() {
     assert!(four.iter().zip(&eight).all(|(a, b)| !a || *b), "half as many are some of the same");
     assert!(four.iter().filter(|x| **x).count() * 4 < eight.iter().filter(|x| **x).count() * 3);
     // A strip's sides hang on different guides. When one goes and the other stays, the hairs spread over what is between them,
-    // each by its place across. (2026-12-28: all of them went by the left side, and a turned head's scalp stood out of its hair.)
+    // each by its place across. (2026-12-28: all of them went by the left side.)
     let apart = draw_from(4, 8.0, 1.0);
     for down in [0.2, 0.5, 0.65] {
         let on: Vec<f32> = row(&apart, down).iter().map(|&x| (x as f32 + 0.5 - PX as f32 * 0.5) / half_wide).collect();

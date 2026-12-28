@@ -13011,10 +13011,16 @@ one over words (`web/shared/every-name.js` `byName`, `wordsOf`; `src/gui/widgets
 docs/design/navigation-redesign.md 13.33). **Tests**: `a_name_several_icons_have_shows_once`,
 `scripts/tests/corners-layout-web.test.js` 6.
 
-## BUG-850: Somebody turning their head showed the scalp through their hair (FIXED 2026-12-28, not yet seen in the game)
+## BUG-850: From some places the scalp showed through somebody's hair, and people further off stood in the ground (FIXED 2026-12-28, not yet seen in the game)
 
-Close by, where hair is drawn hair by hair, each hair was bent with the left side of its strip alone. A strip's two sides hang on
-different guides, which part when the head turns, so the hairs beside the right side swung out by the strip's whole width: into the
-head one way, off it the other. Seen only from behind, because people turn to whoever stands there. Since hair moves (2026-12-25).
-**Fix:** `vs_strand` in `assets/shaders/strands_vs.wgsl` bends each side of a strip by itself and puts the hair between them, as the
-strip's own triangles do. Test: `a_strip_becomes_hairs`, which now draws strips whose sides hang on different joints.
+The ring's floor is plates that lean to each other. `src/engine/frame_floor.rs` puts every listed thing on its plate as the eye's
+plate sees it, a body near you with them. But hair drawn hair by hair takes its place from the pose palette, and so do people more
+than 15 m off, their pictures in mirrors and their shadows, and those places stayed on the flat. With the eye on another plate than
+theirs, hair lay 1 to 3 cm beside and behind its own head, so the scalp and the coat covered it; 40 m along the ring a whole person
+stood some 35 cm too low. Since the ring opened (2026-12-26). It came and went with the place you looked from: in eleven views of
+one head standing 0.7 m from a joint, the scalp showed in each with the eye past the joint and in none with it before, and never
+with the head 7 m from it.
+**Fix:** `frame_floor::person` gives the palette the place the list's body gets (`src/engine/animation.rs`). Test:
+`frame_floor_hair_stands_where_the_body_does`.
+Mended on the way, and not the cause: `vs_strand` in `assets/shaders/strands_vs.wgsl` bent each hair with the left side of its
+strip alone, though the two sides hang on different guides; it bends each side by itself now. Test: `a_strip_becomes_hairs`.

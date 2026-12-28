@@ -1,7 +1,8 @@
 //! THE DRAW LISTS LAID ON THE RING'S FLOOR (docs/design/ship-generator.md section 11, 2026-12-23). Everything
 //! the home holds goes into its lists in ship metres, the floor laid flat. Here, once all of it is in and before anything
 //! draws it, each thing that stands on another plate than the eye's is turned and moved to where that plate is
-//! (`humanity_ship::home_frame`), so nobody who fills a list has to know that the floor curves.
+//! (`humanity_ship::home_frame`), so nobody who fills a list has to know that the floor curves. Whatever is drawn from
+//! numbers of its own instead of a list has to be put there too: `person` for everybody the pose palette places.
 //!
 //! A MESH ON SEVERAL PLATES (a street's paving, every home's walls in one material) is drawn plate by plate: `PlateParts`
 //! keeps its parts beside it, made when it was. The whole stays, for the Maps page, which draws the floor flat.
@@ -131,6 +132,16 @@ impl Apart {
 fn moved(o: RenderObject, by: Option<Pose>) -> RenderObject {
     let Some(by) = by else { return o };
     RenderObject { position: by.point(o.position.as_dvec3()).as_vec3(), rotation: by.turn.as_quat() * o.rotation, ..o }
+}
+
+/// Where somebody stands who is drawn from numbers of their own and not from a list (their hair hair by hair, everybody past
+/// `near_m`, their picture in a mirror, their shadow: the pose palette's place): what `run` and the home's frame make of a
+/// body in the scene list at `at` (ship metres), to the last digit, so that no part of them stays behind on the flat (BUG-850).
+pub(crate) fn person(home: &HomeFrame, at: Vec3, rotation: Quat, scale: f32) -> Mat4 {
+    let scale = Vec3::splat(scale);
+    let z = (at + rotation * (Vec3::from(crate::renderer::local_shadows::BODY_CENTRE) * scale)).z;
+    let o = moved(RenderObject { position: at, rotation, scale, mesh: 0, material: 0, fade: 0.0 }, home.apart(z));
+    Mat4::from_scale_rotation_translation(scale, home.rot * o.rotation, home.rot * o.position + home.off)
 }
 
 /// Lay `list` out from the eye's plate, but for `there`, which is already. `middle` is a mesh's own middle. A split mesh's other
@@ -267,5 +278,34 @@ mod tests {
         assert!(list[1].position.y > 0.3 && (list[1].rotation * Vec3::Y).z > 0.02, "{:?} leans toward you", list[1].position);
         assert_eq!((list.len(), list[3].mesh, list[4].mesh), (5, 8, 9));
         assert_eq!((list[3].rotation, list[4].rotation), (list[1].rotation, Quat::IDENTITY));
+    }
+
+    /// NOBODY'S HAIR STAYS BEHIND (BUG-850): what is drawn by the pose palette's place stands where the body in the list does,
+    /// on the eye's plate, a step over the joint, across the street and up the ring, whichever way they face, and with the
+    /// ship away and turned.
+    #[test]
+    fn frame_floor_hair_stands_where_the_body_does() {
+        let (_, _, floor) = humanity_ship::ring_plots::world_plan(std::path::Path::new(concat!(env!("HUMANITY_REPO_ROOT"), "/data"))).expect("the world ship");
+        let away = HomeFrame { rot: Quat::from_rotation_x(0.7), off: Vec3::new(3.0, -20.0, 9.0), on: Some((floor, 1)) };
+        let mut moved_by = 0.0_f32;
+        for home in [HomeFrame { on: Some((floor, 1)), ..HomeFrame::at(Vec3::ZERO) }, away] {
+            for z in [20.0, 0.0, -0.746, -40.0, 140.0] {
+                for (turn, scale) in [(0.0, 1.0), (2.62, 0.93), (-1.1, 1.08)] {
+                    let (at, rotation) = (Vec3::new(110.0, 0.02, z), Quat::from_rotation_y(turn));
+                    let mut list = vec![RenderObject { position: at, rotation, scale: Vec3::splat(scale), mesh: 0, material: 0, fade: 0.0 }];
+                    let middle = Vec3::from(crate::renderer::local_shadows::BODY_CENTRE);
+                    lay(&mut list, &(0..0), false, &mut Apart { home, last: None }, &PlateParts::default(), &|_| middle);
+                    let body = home.matrix() * Mat4::from_scale_rotation_translation(list[0].scale, list[0].rotation, list[0].position);
+                    let hair = person(&home, at, rotation, scale);
+                    // The back of the head and the crown.
+                    for p in [Vec3::new(0.0, 1.6, -0.1), Vec3::new(0.02, 1.75, 0.0)] {
+                        let (b, h) = (body.transform_point3(p), hair.transform_point3(p));
+                        assert!(b.distance(h) < 1.0e-4, "{z} m, turned {turn}: body {b:?}, hair {h:?}");
+                        moved_by = moved_by.max((home.matrix() * Mat4::from_scale_rotation_translation(Vec3::splat(scale), rotation, at)).transform_point3(p).distance(h));
+                    }
+                }
+            }
+        }
+        assert!(moved_by > 0.3, "the places tried must not all be on the eye's plate: {moved_by}");
     }
 }
