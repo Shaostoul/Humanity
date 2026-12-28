@@ -13032,3 +13032,11 @@ The café's counter and the food hall's six stand beside the square newcomers ar
 said to walk up to a counter first. A guest was sent 250 m to the South Commons. **Fix:** four stores in the mall
 (`data/food/ship_stores.ron`), a place "the food hall" (`data/entities/destinations.ron`), and a guest's first meal is there. Test:
 `every_fleet_store_has_its_serving_counter`, which now asks it of every counter too.
+
+## BUG-850: Somebody turning their head showed the scalp through their hair (FIXED 2026-12-28, not yet seen in the game)
+
+Close by, where hair is drawn hair by hair, each hair was bent with the left side of its strip alone. A strip's two sides hang on
+different guides, which part when the head turns, so the hairs beside the right side swung out by the strip's whole width: into the
+head one way, off it the other. Seen only from behind, because people turn to whoever stands there. Since hair moves (2026-12-25).
+**Fix:** `vs_strand` in `assets/shaders/strands_vs.wgsl` bends each side of a strip by itself and puts the hair between them, as the
+strip's own triangles do. Test: `a_strip_becomes_hairs`, which now draws strips whose sides hang on different joints.
