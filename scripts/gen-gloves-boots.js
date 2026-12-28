@@ -22,7 +22,7 @@ const DIR = 'assets/models/characters/limbs';
 const RON = 'data/characters/gloves_boots.ron';
 const NOTE = `${DIR}/SOURCE.md`;
 const SIZE = 1024;
-const GARMENTS = [{ id: 'suit_gloves', kind: 'Gloves', shape: 'glove', covers: ['hands'] }, { id: 'suit_boots', kind: 'Shoes', shape: 'boot', covers: ['feet'] }];
+const GARMENTS = [{ id: 'suit_gloves', kind: 'Gloves', shape: 'glove', covers: ['forearms', 'hands'] }, { id: 'suit_boots', kind: 'Shoes', shape: 'boot', covers: ['shins', 'feet'] }];
 
 // ── Where each piece lies in its picture: u from, v from, u to, v to ─
 const PLACE = {
