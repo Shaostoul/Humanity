@@ -21,6 +21,8 @@
 //     another or over a button, all in the window; its key does the same; Escape and a press anywhere take them away.
 //     Seen red 2026-12-28 with each name put at its first place whatever stands there ("1920 wide: Back lies on
 //     nothing"), and with Escape left alone.
+//  6. On Chat a name several buttons have (Mute room) shows once, the buttons there is one of keep theirs, and none
+//     hides a room's name (issue 210). Seen red 2026-12-28 on every-name.js as it was: Mute room eight times.
 
 'use strict';
 const test = require('node:test');
@@ -231,4 +233,44 @@ test('the question mark shows every name at once, none over another', { skip }, 
       assert.ok(!hit, p.who + ': ' + a.name + ' lies on nothing: ' + JSON.stringify([a, hit]));
     });
   }
+});
+
+test('a name several buttons have shows once, and none hides the rooms', { skip }, async () => {
+  if (!server) server = await PW.serve();
+  if (!browser) browser = await PW.openBrowser();
+  const { targetId } = await browser.cdp('Target.createTarget', { url: 'about:blank' });
+  const { sessionId } = await browser.cdp('Target.attachToTarget', { targetId, flatten: true });
+  await browser.cdp('Page.enable', {}, sessionId);
+  await browser.cdp('Emulation.setDeviceMetricsOverride', { width: 1280, height: 800, deviceScaleFactor: 1, mobile: false }, sessionId);
+  // "#joined": the chat itself, not the page a visitor reads it on (web/chat/index-preflight.js).
+  await browser.cdp('Page.navigate', { url: `http://127.0.0.1:${server.address().port}/chat#joined` }, sessionId);
+  await PW.settled(browser.cdp, sessionId);
+  const p = await PW.run(browser.cdp, sessionId, async () => {
+    const until = async (f) => { for (let i = 0; i < 80 && !f(); i++) await new Promise((r) => setTimeout(r, 100)); return f(); };
+    const box = (e) => { const r = e.getBoundingClientRect(); return [r.left, r.top, r.right, r.bottom]; };
+    document.getElementById('login-screen').style.display = 'none';
+    document.getElementById('chat-screen').style.display = 'flex';
+    const rooms = ['general', 'announcements', 'feedback', 'bugs', 'crypto', 'ship', 'ring-1', 'homes', 'gardens', 'music', 'cooking', 'help'];
+    handleMessage({ type: 'channel_list', channels: rooms.map((id, position) => ({ id, name: id, description: '', category_id: null, position })) });
+    await until(() => document.querySelectorAll('.srv-chan .row-mute').length === rooms.length);
+    (await until(() => document.querySelector('.hos-corner-names'))).click();
+    await until(() => document.querySelector('.hos-tip-name'));
+    const names = [...document.querySelectorAll('.hos-tip-name')].map((e) => ({ name: e.textContent, at: box(e) }));
+    const part = document.createRange(), words = [];
+    document.querySelectorAll('.srv-chan').forEach((row) => {
+      const walk = document.createTreeWalker(row, NodeFilter.SHOW_TEXT);
+      while (walk.nextNode()) if (/\w/.test(walk.currentNode.data)) { part.selectNodeContents(walk.currentNode); words.push({ name: walk.currentNode.data.trim(), at: box(part) }); }
+    });
+    const bells = [...document.querySelectorAll('.srv-chan .row-mute')].filter((e) => getComputedStyle(e).opacity === '1').length;
+    document.querySelector('.hos-corner-names').click();
+    return { names, words, bells, after: [...document.querySelectorAll('.srv-chan .row-mute')].filter((e) => getComputedStyle(e).opacity === '1').length };
+  });
+  await browser.cdp('Target.closeTarget', { targetId });
+  const said = p.names.map((n) => n.name);
+  assert.equal(said.filter((n) => n === 'Mute room').length, 1, 'Mute room is there once: ' + said.join(', '));
+  for (const n of ['Add Server', 'Commands and quick actions', 'Search Messages', 'Pinned Messages', 'Help & Shortcuts']) assert.ok(said.includes(n), n + ' is named: ' + said.join(', '));
+  assert.ok(p.words.length >= 12, 'the rooms are there: ' + p.words.length);
+  const over = (a, b) => Math.min(a[2], b[2]) - Math.max(a[0], b[0]) > 1 && Math.min(a[3], b[3]) - Math.max(a[1], b[1]) > 1;
+  for (const n of p.names) assert.ok(!p.words.some((w) => over(n.at, w.at)), n.name + ' hides no room: ' + JSON.stringify([n, p.words.find((w) => over(n.at, w.at))]));
+  assert.deepEqual([p.bells, p.after], [1, 0], 'the named bell is in sight while its name is');
 });

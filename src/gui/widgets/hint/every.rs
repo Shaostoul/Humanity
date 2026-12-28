@@ -5,7 +5,9 @@
 //!   lies on the next;
 //! - an icon in a bar (Back, Forward, a tab without its word, the bell, the language, the door, the chat) shows its
 //!   name alone with its picture before it, in the bar where that is free, else past the bar's edge;
-//! - an icon on the page itself shows its name alone beside it, and one with no free place beside it shows none.
+//! - an icon on the page itself shows its name alone beside it, over empty page where there is a choice, and one with
+//!   no free place beside it shows none. A name several of them have (Mute room, on every room's row) shows once, at
+//!   the first in sight with a place, after the names only one has: those are never left out for it (issue 210).
 //!
 //! What shows its own word needs nothing. The names cover no button, so every button can still be pressed. A press
 //! anywhere, the button or the key again, Escape (engine/frame_keys.rs) or another page takes them away; nothing
@@ -15,7 +17,7 @@
 //! COST: nothing while it is off. On, one layout of text for each button a frame (egui keeps the layouts), and the
 //! one pass over the placed names that the Maps' labels take (widgets/label_placer.rs).
 
-use egui::{Align, Align2, Context, Id, Pos2, Rect, Response, Vec2};
+use egui::{Align, Align2, Context, Id, LayerId, Pos2, Rect, Response, Shape, Vec2};
 
 use super::super::icons::{self, Icon};
 use super::super::label_placer::{LabelPlacer, LABEL_GAP};
@@ -47,12 +49,12 @@ struct Open {
     page: Option<Id>,
 }
 
-/// Where a control stands: in a column or a bar, with the place its hint opens at, or on the page.
+/// Where a control stands: in a column or a bar, with the place its hint opens at, or on the page, in its layer.
 #[derive(Clone, Copy, PartialEq)]
 enum Spot {
     Column(Pos2, Align2),
     Bar(Pos2, Align2),
-    Page,
+    Page(LayerId),
 }
 
 #[derive(Clone)]
@@ -141,7 +143,7 @@ pub(super) fn page(resp: &Response, name: &str) {
     }
     with(ctx, |all| {
         if all.told.iter().all(|t| t.id != resp.id) {
-            all.told.push(Told { id: resp.id, button: seen, spot: Spot::Page, name: Some(name.to_string()), words: String::new(), picture: None });
+            all.told.push(Told { id: resp.id, button: seen, spot: Spot::Page(resp.layer_id), name: Some(name.to_string()), words: String::new(), picture: None });
         }
     });
 }
@@ -209,12 +211,26 @@ pub fn finish(ctx: &Context, page: impl std::hash::Hash + std::fmt::Debug) {
         let along = a.button.left().total_cmp(&b.button.left());
         from_left(b).cmp(&from_left(a)).then(if from_left(a) { along } else { along.reverse() })
     });
-    let mut pages: Vec<&Told> = told.iter().filter(|t| t.spot == Spot::Page && !lines.iter().any(|l| l.contains(t.button.center()))).collect();
-    pages.sort_by(|a, b| a.button.top().total_cmp(&b.button.top()).then(a.button.left().total_cmp(&b.button.left())));
+    // The page's icons with the same name together, those whose name only one has first; each in reading order, one that
+    // a column's line lies over after those in sight.
+    let under = |t: &Told| lines.iter().any(|l| l.contains(t.button.center()));
+    let mut pages: Vec<&Told> = told.iter().filter(|t| matches!(t.spot, Spot::Page(_))).collect();
+    pages.sort_by(|a, b| under(a).cmp(&under(b)).then(a.button.top().total_cmp(&b.button.top())).then(a.button.left().total_cmp(&b.button.left())));
+    let mut named: Vec<Vec<&Told>> = Vec::new();
+    for t in pages {
+        match named.iter_mut().find(|same| same[0].name == t.name) {
+            Some(same) => same.push(t),
+            None => named.push(vec![t]),
+        }
+    }
+    named.sort_by_key(|same| same.len() > 1);
+    let words_there = words_on(ctx, &told);
+    let empty = |r: &Rect| !words_there.iter().any(|w| w.intersects(*r));
 
     let picture = font.size * 1.2;
     let mut cards = Vec::new();
-    for t in bars.into_iter().chain(pages) {
+    for same in bars.into_iter().map(|t| vec![t]).chain(named) {
+        let t = same[0];
         let Some(name) = &t.name else { continue };
         let mut job = egui::text::LayoutJob::simple(name.clone(), font.clone(), ink, NAME_MOST);
         job.wrap.max_rows = 1;
@@ -222,10 +238,13 @@ pub fn finish(ctx: &Context, page: impl std::hash::Hash + std::fmt::Debug) {
         let before = if t.picture.is_some() { picture + PAD.x } else { 0.0 };
         let size = Vec2::new(before + super::bold_width(&words, font.size), words.size().y.max(if t.picture.is_some() { picture } else { 0.0 })) + 2.0 * PAD;
         let place = match t.spot {
-            Spot::Bar(at, pivot) => free.place(along_a_bar(screen, t.button, at.y, pivot.y() == Align::TOP, from_left(t), size)),
-            _ => free.place(beside(t.button, size)),
+            Spot::Bar(at, pivot) => free.place(along_a_bar(screen, t.button, at.y, pivot.y() == Align::TOP, from_left(t), size)).map(|r| (t, r)),
+            _ => same
+                .iter()
+                .find_map(|t| free.place(beside(t.button, size).filter(empty)).map(|r| (*t, r)))
+                .or_else(|| same.iter().find_map(|t| free.place(beside(t.button, size)).map(|r| (*t, r)))),
         };
-        if let Some(r) = place {
+        if let Some((t, r)) = place {
             cards.push((t, r, words, before));
             #[cfg(test)]
             went.push((t.button, name.clone(), r));
@@ -236,10 +255,11 @@ pub fn finish(ctx: &Context, page: impl std::hash::Hash + std::fmt::Debug) {
 
     let p = layers::painter(ctx, Id::unique((OPEN_ID, "names")), Layer::Tooltip);
     let (fill, edge, round) = (style.visuals.window_fill, style.visuals.window_stroke, egui::CornerRadius::same(4));
-    // A name a row or more away from its icon: a line to it, under the names it passes.
-    for (t, r, ..) in cards.iter().filter(|(t, r, ..)| t.spot == Spot::Page && gap(t.button, *r) > 2.0 * LABEL_GAP) {
+    // A name a row or more away from its icon: a line to it, under the names and the columns' lines it passes.
+    let leads = layers::painter(ctx, Id::unique((OPEN_ID, "leads")), Layer::Urgent);
+    for (t, r, ..) in cards.iter().filter(|(t, r, ..)| matches!(t.spot, Spot::Page(_)) && gap(t.button, *r) > 2.0 * LABEL_GAP) {
         let to = Pos2::new(t.button.center().x.clamp(r.left(), r.right()), r.center().y);
-        p.line_segment([Pos2::new(t.button.center().x, if to.y > t.button.center().y { t.button.bottom() } else { t.button.top() }), to], egui::Stroke::new(1.0, ink));
+        leads.line_segment([Pos2::new(t.button.center().x, if to.y > t.button.center().y { t.button.bottom() } else { t.button.top() }), to], egui::Stroke::new(1.0, ink));
     }
     for (t, r, words, before) in cards {
         p.rect(r, round, fill, edge, egui::StrokeKind::Inside);
@@ -248,6 +268,27 @@ pub fn finish(ctx: &Context, page: impl std::hash::Hash + std::fmt::Debug) {
         }
         super::paint_bold(&p, Pos2::new(r.left() + PAD.x + before, r.center().y - words.size().y * 0.5), words, font.size, ink);
     }
+}
+
+/// Where the words stand in the layers the page's icons are in, as much of them as shows.
+fn words_on(ctx: &Context, told: &[Told]) -> Vec<Rect> {
+    fn add(shape: &Shape, seen: Rect, out: &mut Vec<Rect>) {
+        match shape {
+            Shape::Vec(all) => all.iter().for_each(|s| add(s, seen, out)),
+            Shape::Text(t) => out.extend(Some(t.visual_bounding_rect().intersect(seen)).filter(|r| r.is_positive())),
+            _ => {}
+        }
+    }
+    let mut on: Vec<LayerId> = Vec::new();
+    for t in told {
+        match t.spot {
+            Spot::Page(layer) if !on.contains(&layer) => on.push(layer),
+            _ => {}
+        }
+    }
+    let mut out = Vec::new();
+    ctx.graphics(|g| on.iter().filter_map(|l| g.get(*l)).flat_map(|l| l.all_entries()).for_each(|s| add(&s.shape, s.clip_rect, &mut out)));
+    out
 }
 
 /// How far apart two rects stand, up or down.

@@ -2312,6 +2312,11 @@ vertical one was picked: the bar keeps only what changes by itself (the bell, th
 4. **An icon on the page** shows its name alone, under it, over it or beside it; where many stand close
    together the names go in rows, a thin line to each. One with no free place has none; resting on it still
    names it.
+   Since issue 210 (2026-12-28: "Mute room" nine times over Chat's rooms): a name several icons have shows once,
+   at the first in sight with a place, after the names only one icon has; a name goes over empty page rather than
+   over words where it can; and a button that shows only under the pointer (a room's bell, on the website) shows
+   while its name does. An icon that a column's line lies over is named too where a place near is free, its thin
+   line coming from under the column's.
 5. **What shows its own word needs nothing**, and no name covers a button or another name.
 6. **The buttons still work**, and a press anywhere takes the names away, as do the question mark again, Escape
    and going to another page. Nothing is kept. They show with hints off too: whoever presses it asks.

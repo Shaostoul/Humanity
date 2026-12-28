@@ -9515,6 +9515,7 @@ fn snapshot_corners() {
 fn snapshot_corners_every_name() {
     render_page_png("corners_every_name", 2560, 1440, |ctx, theme, state| every_name_frame(ctx, theme, state, crate::gui::GuiPage::Notes));
     render_page_png("corners_every_name_1280", 1280, 720, |ctx, theme, state| every_name_frame(ctx, theme, state, crate::gui::GuiPage::Settings));
+    render_page_png("corners_every_name_chat", 1280, 800, |ctx, theme, state| every_name_frame(ctx, theme, state, crate::gui::GuiPage::Chat));
 }
 
 fn every_name_frame(ctx: &egui::Context, theme: &mut Theme, state: &mut GuiState, page: crate::gui::GuiPage) {
