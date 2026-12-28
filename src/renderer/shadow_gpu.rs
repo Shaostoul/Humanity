@@ -861,7 +861,7 @@ impl GpuCasters {
         }
     }
 
-    /// Put mesh `id` (at `serial`) in the arena; when it is full, first let go of what has cast nothing for a while (BUG-NEW-32), and
+    /// Put mesh `id` (at `serial`) in the arena; when it is full, first let go of what has cast nothing for a while (BUG-831), and
     /// only then grow it. None when it cannot be (past
     /// the device's largest buffer): that caster stays on the old loop.
     pub fn place(&mut self, device: &wgpu::Device, id: usize, serial: u64, mesh: &super::mesh::Mesh) -> Option<ArenaSlot> {

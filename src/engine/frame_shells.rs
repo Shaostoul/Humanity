@@ -460,7 +460,7 @@ if let Some(cov) = d.cloud_coverage.filter(|c| *c > 0.0 && clouds_on) {
     };
     // Marched at the screen's own points at every altitude, and gathered over time (`fs_cloud_screen`, cloud_resolve.rs); a dot of a
     // planet and Low quality are drawn on the shell itself. The +4 tells the shell's own fragment to keep out of the way.
-    // One planet's clouds a frame: a second planet, a dot, wiped Earth's from 12,000 km up (BUG-NEW-47).
+    // One planet's clouds a frame: a second planet, a dot, wiped Earth's from 12,000 km up (BUG-822).
     let (temporal, owns) = crate::renderer::clouds::cloud_pass_for(quality, px, state.renderer.cloud_temporal_mat.is_some());
     if temporal {
         state.renderer.set_cloud_temporal(Some(cmat));

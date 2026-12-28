@@ -687,7 +687,7 @@ impl EngineState {
 mod tests {
     use super::*;
 
-    /// THE FIRST THREAD HAS ROOM FOR THE APP (BUG-NEW-27): `boot` builds the app's whole state there and hands it on by value, several
+    /// THE FIRST THREAD HAS ROOM FOR THE APP (BUG-806): `boot` builds the app's whole state there and hands it on by value, several
     /// copies deep, and each new field makes every one of them longer. So the stack build.rs asks Windows for is sixteen times that state.
     #[test]
     fn the_first_thread_has_room_for_the_app() {
