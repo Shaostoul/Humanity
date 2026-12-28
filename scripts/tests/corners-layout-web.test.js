@@ -19,6 +19,8 @@
 //  5. The question mark at the end of System's column (13.33, web/shared/every-name.js) shows every name at once,
 //     hints off or not: each icon's line inside its own row, a bar's icon named by its picture and name, none over
 //     another or over a button, all in the window; its key does the same; Escape and a press anywhere take them away.
+//     Seen red 2026-12-28 with each name put at its first place whatever stands there ("1920 wide: Back lies on
+//     nothing"), and with Escape left alone.
 
 'use strict';
 const test = require('node:test');

@@ -1,6 +1,9 @@
 // Child of corners_tests.rs (#[path]): every button's name at once (widgets/hint/every.rs,
 // docs/design/navigation-redesign.md 13.33, 2026-12-28): the question mark at the end of System's column and its key
 // show them beside their buttons, none over another; a press anywhere takes them away and still does what it presses.
+// Seen red 2026-12-28, all four, on a copy with each name put at its first place whatever stands there ("Back and
+// Forward are clear of each other", "Bold letters is on no other name"), a press leaving the names up ("a press at
+// [1280.0 720.0] takes them away") and the key read only while words are typed ("Shift and / shows them").
 
 use super::super::super::realm_buttons as rb;
 use super::*;
