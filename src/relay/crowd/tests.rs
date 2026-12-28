@@ -40,7 +40,7 @@ impl Eyes {
         world.crowd.follow(world);
         let (lines, hears) = lines();
         world.shown_now(id);
-        world.crowd.comes(&world.walkers[&id], lines.renewed(), &world.movers_to_welcome(id));
+        world.crowd.comes(&world.walkers[&id], lines.renewed(), &world.movers_to_welcome(id), false);
         Eyes { id, hears }
     }
 
@@ -587,7 +587,7 @@ fn a_new_welcome_ends_what_waited_before_it() {
     let mut world = GameWorld::new();
     let ann = world.spawn_player("aa", [60.0, 1.7, 60.0]);
     let (lines, mut hears) = lines();
-    let joins = |world: &GameWorld| world.crowd.comes(&world.walkers[&ann], lines.renewed(), &world.movers_to_welcome(ann));
+    let joins = |world: &GameWorld| world.crowd.comes(&world.walkers[&ann], lines.renewed(), &world.movers_to_welcome(ann), false);
     joins(&world);
     let bob = world.spawn_player("bb", [62.0, 1.7, 60.0]);
     let _bobs = Eyes::of(&world, bob);

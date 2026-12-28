@@ -328,6 +328,29 @@ fn draw_townspeople(ui: &mut egui::Ui, theme: &Theme, state: &mut GuiState, hint
     graphics_hint(ui, theme, hint, "townspeople");
 }
 
+/// Single hairs (2026-12-25, engine/single_hairs.rs, docs/design/bodies-from-bones.md): how many whoever stands close
+/// gets, a level a line, from data/characters/hair.ron, and what they come to now.
+fn draw_single_hairs(ui: &mut egui::Ui, theme: &Theme, state: &mut GuiState, hint: crate::gui::HintDisplay) {
+    group_label(ui, theme, "graphics.single_hairs");
+    crate::gui::widgets::fitted_grid("single_hairs_levels", 2, ui).show(ui, |ui| {
+        for level in humanity_core::hair_recipe::single_levels() {
+            let sel = state.prefs.settings.single_hairs == level.id;
+            let name = t_dyn(&format!("graphics.single_hairs_choice.{}", level.id));
+            if ui.selectable_label(sel, RichText::new(name).size(theme.font_size_small)).hint("graphics.single_hairs_level_hint").clicked() && !sel {
+                state.prefs.settings.single_hairs = level.id.clone();
+                state.prefs.settings_dirty = true;
+            }
+            muted(ui, theme, t_dyn(&format!("graphics.single_hairs_level.{}", level.id)));
+            ui.end_row();
+        }
+    });
+    let (heads, triangles) = state.world.single_hairs;
+    if heads > 0 {
+        muted(ui, theme, tf("graphics.single_hairs_now", &[("heads", &heads.to_string()), ("triangles", &(triangles / 1000).to_string())]));
+    }
+    graphics_hint(ui, theme, hint, "single_hairs");
+}
+
 /// Look (2026-12-22, renderer/effect_looks.rs): the whole picture as a cartoon, a sketch, by night or by
 /// warmth, a line each from data/looks.ron; and the line round what the use key would work on.
 fn draw_look(ui: &mut egui::Ui, theme: &Theme, state: &mut GuiState, hint: crate::gui::HintDisplay) {
@@ -717,12 +740,20 @@ fn draw_surface_marks(ui: &mut egui::Ui, theme: &Theme, state: &mut GuiState, hi
             let words = if level.most == 0 {
                 t("graphics.surface_marks_level_off").to_string()
             } else {
-                tf("graphics.surface_marks_level", &[("most", &level.most.to_string()), ("reach", &format!("{:.0}", level.reach_m))])
+                let layers = crate::renderer::surface_marks::LAYERS_ALWAYS + level.art.len();
+                tf("graphics.surface_marks_level", &[("most", &level.most.to_string()), ("reach", &format!("{:.0}", level.reach_m)), ("layers", &layers.to_string())])
             };
             muted(ui, theme, words);
             ui.end_row();
         }
     });
+    // What the streets have at the level you are on, layer by layer.
+    let level = crate::renderer::surface_marks::level(&state.prefs.settings.surface_marks);
+    if level.most > 0 {
+        let more = level.art.iter().map(|a| t_dyn(&format!("graphics.surface_marks_layer.{}", a.id())).to_string());
+        let all: Vec<String> = std::iter::once(t("graphics.surface_marks_layer.always").to_string()).chain(more).collect();
+        muted(ui, theme, tf("graphics.surface_marks_streets", &[("layers", &all.join(", "))]));
+    }
     graphics_hint(ui, theme, hint, "surface_marks");
 }
 
@@ -1117,6 +1148,10 @@ fn draw_page(ui: &mut egui::Ui, theme: &Theme, state: &mut GuiState, hint: crate
             state.prefs.settings_dirty = true;
         }
         graphics_hint(ui, theme, hint, "grass_detail");
+        if widgets::labeled_slider(ui, theme, t("graphics.plant_glow"), &mut state.prefs.settings.plant_glow, 0.0..=crate::config::PLANT_GLOW_MAX) {
+            state.prefs.settings_dirty = true;
+        }
+        graphics_hint(ui, theme, hint, "plant_glow");
         if widgets::labeled_slider(ui, theme, t("graphics.water_detail_depth"), &mut state.prefs.settings.water_detail_depth, 14.0..=20.0) {
             state.prefs.settings_dirty = true;
         }
@@ -1197,6 +1232,8 @@ fn draw_page(ui: &mut egui::Ui, theme: &Theme, state: &mut GuiState, hint: crate
         }
         graphics_hint(ui, theme, hint, "lights_tiled");
         draw_bounced_light_detail(ui, theme, state, hint);
+        // Surface reflections (2026-12-22, docs/design/renderer-roadmap.md section 4): its own file.
+        reflections::draw_surface_reflections(ui, theme, state, hint);
         // Mirror reflections (2026-11-21, docs/design/mirrors.md): its own file.
         mirrors::draw_mirror_reflections(ui, theme, state, hint);
         if widgets::toggle(ui, theme, t("graphics.surface_finishes"), &mut state.prefs.settings.surface_finishes) {
@@ -1240,6 +1277,7 @@ fn draw_page(ui: &mut egui::Ui, theme: &Theme, state: &mut GuiState, hint: crate
         graphics_hint(ui, theme, hint, "sun_aperture_mm");
         draw_effects(ui, theme, state, hint);
         draw_townspeople(ui, theme, state, hint);
+        draw_single_hairs(ui, theme, state, hint);
         draw_look(ui, theme, state, hint);
         // Analytic scattering atmosphere (v0.807): per-pixel single
         // scattering on the planet air shells. Off = the pre-v0.807 fresnel
@@ -1402,6 +1440,11 @@ fn draw_page(ui: &mut egui::Ui, theme: &Theme, state: &mut GuiState, hint: crate
             state.prefs.settings_dirty = true;
         }
         graphics_hint(ui, theme, hint, "sky_star_halos");
+        // Stars beside a sunlit hull or Earth (renderer/sky_frame.rs `beside_light`). Applies live.
+        if widgets::labeled_slider(ui, theme, t("graphics.sky_stars_in_light"), &mut state.prefs.settings.sky_stars_in_light, 0.0..=1.0) {
+            state.prefs.settings_dirty = true;
+        }
+        graphics_hint(ui, theme, hint, "sky_stars_in_light");
 
         // ── Star catalog (v0.800 rung 2; 2026-07-11 rung 4: 3-tier chooser) ──
         // Standard ships with the app; Extended (ATHYG) and Ultra (Gaia G<14)

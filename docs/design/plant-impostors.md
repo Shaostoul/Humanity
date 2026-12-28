@@ -3,7 +3,7 @@
 Status: **rung 1 built 2026-12-21** (the gardens' lone plants, 72 to 600 m): the renderer side in
 `src/renderer/plant_impostors.rs` with `assets/shaders/plant_impostor.wgsl` and
 `assets/shaders/plant_impostor_bake.wgsl`, the gardens' side in `src/engine/plot_gardens.rs`
-(`levels_at`, `prepare_pictures`, `impostor_instances`). Checked against the code 2026-12-21. The
+(`levels_at`, `prepare_pictures`, `draw_impostors`: since 2026-12-25 the far homes' trees are written by several cores, renderer/rows.rs). Checked against the code 2026-12-21. The
 homestead and decks lane owns it (the gardens' far end, [home-grid.md](home-grid.md) rung 9). The technique was chosen by the fidelity review of
 2026-12-20 (the homestead lane's notes, summarised in section 1), and the orchestrator settled the
 binding question the same day (section 3). Planet trees can use the same baker later

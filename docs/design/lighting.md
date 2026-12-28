@@ -128,6 +128,10 @@ v0.951), and each pixel loops only its tile's list. That setting is for a scene 
 lamps; with fewer it saves no time. The tiled loop skips indices at or past the
 pass's declared light count (v0.1155), which fixed interior lights glowing on the night terrain.
 
+**Trying a lamp** (2026-12-25, `src/engine/tried_lamps.rs`). The dev verb `{"try_lamps":"x,y,z,lumens,reach,r,g,b;..."}` hangs lamps at places
+of the ship in a running game, with `,down` at the end shaded ones, and one that is put where a lamp hangs takes its place; `"0"`
+takes them away. So a lamp is seen, and its cost measured on, off and on again, before anybody builds it.
+
 ### 2.4b A light you carry (2026-12-23)
 
 The light key (L as shipped, Settings > Controls) turns on the light you carry
@@ -164,6 +168,29 @@ are drawn again too.
 
 Left out: a screen lights with one colour, so a picture red on the left and blue on the right throws their
 mix; and the light of a screen on another plot's home.
+
+### 2.4d The streets' lamps on the ship (2026-12-25)
+
+A ring's streets have about 55,000 lamps (`data/ship/street_lamps.ron`), and they stand in no list: the shader works out from
+the spot itself which stand near it (`pbr/87-street-lamps.wgsl`, called at the end of `frag_tail`; `renderer/street_light.rs` is its
+copy on the processor, for the eye). A plain surface takes each as a point (`evaluate_light`), and one with a finish as it takes a
+room's lamps (`finish_light`): skin with its soft edge, cloth with its fibres, an eye with the lamp itself in it, as large as its shade shows.
+
+**What the lit ground sends back up.** Under a lamp the paving is the brightest thing about, and at night nearly all that lights a
+chin, the underside of a table, or the side of a face turned from the lamp. One lamp's pool, sent back as chalk sends light and added
+up over the ground, is the lamp's own light on the floor from a little higher: 0.6 of the height of what is lit, times 1.15. That is on average
+within 5% of the most there is at that height, and 16% off at worst (`the_light_a_lit_street_sends_back_is_its_pool_added_up`). It is
+weighed as the day's light from the ground is (`ring_env`): by how far the surface faces down, how much of the ground it sees, and the
+ground's own colour there (`ring_visibility`). One bounce, and none of it reaches the walls across the street by way of another wall.
+**The lamps that are no street's** (2026-12-26). A square's own lamps and a garden's are lamps like a room's, one by one in the light loop, and
+their pools sent nothing back. Each that hangs in no closed room (`light::in_the_open`) now adds its pool by the same sum (`lamp_back`), wherever
+no room's own light has it already. And what shines mirrors that ground: `ring_env`, which a mirror asks for the deck, knew only the strip's
+light, so black hair turned from the lamps mirrored a black deck (`street_seen`).
+By day none of this runs. Worked out for every dot of a 2560 x 1440 picture on an RTX 4070, in a small program of its own, all the lamps' light takes
+0.12 ms on plain things and on cloth and 0.16 ms on skin (0.10 ms before skin, cloth and the ground's light had their share). What it adds
+to the game's own picture has not been measured yet.
+
+Not yet: the street lamps cast no shadows, so a person under one has no shadow of their own on the paving.
 
 ### 2.4e Leaves and grass (2026-12-25)
 
@@ -316,9 +343,15 @@ the pixel alone, which left a quarter of the contrast too: seen from the street,
 light the ground does. That is right, but a screen shows it as black, where a person there sees ribs and bolts: the cells that look at the
 roof have opened. So by day what is under `own.dark.below` (0.25) times what the eye is used to is lifted by half of what it lacks
 (`keeps` 0.5 of every halving is left), at most 2.5 times (`most`). It goes by the dark things round a spot, as above, so the sky beside a
-beam puts no rim on it and a rib stays darker than its plate. It begins where the eye is used to 300 nits and is in full from 1,500
+beam puts no rim on it and a rib stays darker than its plate. Black space is no dark thing: it counts for nothing, and a spot is lifted
+the less the brighter it is itself, not at all at three times where it begins (2026-12-26). It begins where the eye is used to 300 nits and is in full from 1,500
 (`by_day`): out of doors by day. In rooms and at night nothing is lifted, nor are the stars. Showcase `{"eye_own":"bright"}` leaves only the
 first half on.
+
+**Stars beside something sunlit** (2026-12-26). In space they were drawn as if nothing else were in view. Now they step back by what the eye is used
+to (`sky_frame.rs` `beside_light`): the Milky Way between 0.02 and 2 nits, the brightest stars' halos last, at 300, and no star shows more than its
+own light. Settings > Graphics > Sky, Stars beside bright things, says how much stays: 0 is an eye's black space, 1 a film's sky, a quarter
+when you start. Aboard and on the ground nothing changes. Not seen in the game yet.
 
 ### 2.9 What an eye takes for white
 
@@ -374,7 +407,8 @@ black, blues are the bright ones and everything leans a little to blue. The pres
   eye is used to, so a dark coat in a lit room keeps its colour, and the pixel's own where that is more, so a lit window in a dark
   street does too. The half and half is ours.
 - **Some always is** (`colour_left`, 0.35). By the standard a starlit field has none, and on a screen that reads as an old film
-  and not as a night; painters and film makers keep some. A choice, not a measurement.
+  and not as a night; painters and film makers keep some. A choice, not a measurement. The northern lights as shown keep more of
+  theirs (`keeps_color`, environment-fields.md, "Curtains").
 - **What is left without it** is the rods' answer: 0.018, 0.597 and 0.386 of a screen's red, green and blue, the row Google's
   Filament (Apache-2.0, `ColorGrading.cpp`) works out from the rods' measured curve, so white keeps its brightness.
 - **The tint** (`night.tint` in `exposure.ron`) is an estimate. Rods feed the cones' own paths, blue the most (Cao and others, 2008), but

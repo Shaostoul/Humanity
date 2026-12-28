@@ -103,7 +103,31 @@ fn nearest_existing(p: &Path) -> PathBuf {
 }
 
 #[cfg(windows)]
-fn physical_cores() -> Option<u32> {
+fn memory() -> (Option<u64>, Option<u64>) {
+    use windows::Win32::System::SystemInformation::{GlobalMemoryStatusEx, MEMORYSTATUSEX};
+    let mut m = MEMORYSTATUSEX { dwLength: std::mem::size_of::<MEMORYSTATUSEX>() as u32, ..Default::default() };
+    // SAFETY: `m` is ours, its length set as the call requires.
+    match unsafe { GlobalMemoryStatusEx(&mut m) } {
+        Ok(()) => (Some(m.ullTotalPhys / (1024 * 1024)), Some(m.ullAvailPhys / (1024 * 1024))),
+        Err(_) => (None, None),
+    }
+}
+
+#[cfg(target_os = "linux")]
+fn memory() -> (Option<u64>, Option<u64>) {
+    let text = std::fs::read_to_string("/proc/meminfo").unwrap_or_default();
+    let kb = |name: &str| text.lines().find(|l| l.starts_with(name)).and_then(|l| l.split_whitespace().nth(1)).and_then(|v| v.parse::<u64>().ok()).map(|k| k / 1024);
+    (kb("MemTotal:"), kb("MemAvailable:"))
+}
+
+#[cfg(not(any(windows, target_os = "linux")))]
+fn memory() -> (Option<u64>, Option<u64>) {
+    (None, None)
+}
+
+/// How many cores the processor really has, not how many threads it runs at once.
+#[cfg(windows)]
+pub(crate) fn physical_cores() -> Option<u32> {
     use windows::Win32::System::SystemInformation::{GetLogicalProcessorInformation, RelationProcessorCore, SYSTEM_LOGICAL_PROCESSOR_INFORMATION};
     let mut bytes = 0u32;
     // SAFETY: a first call with no buffer asks for the size it needs (it fails, as documented).
@@ -120,7 +144,7 @@ fn physical_cores() -> Option<u32> {
 }
 
 #[cfg(target_os = "linux")]
-fn physical_cores() -> Option<u32> {
+pub(crate) fn physical_cores() -> Option<u32> {
     let text = std::fs::read_to_string("/proc/cpuinfo").ok()?;
     let mut seen = std::collections::BTreeSet::new();
     let (mut package, mut core) = (None, None);
@@ -142,7 +166,7 @@ fn physical_cores() -> Option<u32> {
 }
 
 #[cfg(not(any(windows, target_os = "linux")))]
-fn physical_cores() -> Option<u32> {
+pub(crate) fn physical_cores() -> Option<u32> {
     None
 }
 

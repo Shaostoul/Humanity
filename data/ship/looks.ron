@@ -185,6 +185,8 @@
             lived: Some((moss: 0.5, splash: 0.25, worn: 0.45, dust: 0.3))),
         (material: "path_edge", pattern: Plates, colour: (120, 76, 62), second: Some((92, 80, 64)), roughness: 0.9, size_m: (0.12, 0.12), line_mm: (7, 7), variation: 0.8, joint_mm: 5, round_mm: 6, uneven_mm: 4, grain_mm: 0.4, edge_mm: 5.0,
             lived: Some((moss: 0.75, splash: 0.35, worn: 0.4, dust: 0.3))),
+        // The planted roof's field of herbs and flowers (data/homes/gardens/town_roof.ron, 2026-12-25), and past its blades this.
+        (material: "roof_garden", pattern: Mottle, colour: (78, 108, 54), second: Some((108, 112, 66)), roughness: 0.95, size_m: (3.0, 0.0), variation: 0.5, grain_mm: 8),
         // The hens' run (data/homes/gardens/, 2026-12-22): straw strewn over earth the hens have
         // scratched bare, in patches of 1.5 m.
         (material: "straw_and_earth", pattern: Mottle, colour: (176, 148, 92), second: Some((104, 84, 60)), roughness: 0.95, size_m: (1.5, 0.0), variation: 0.4, edge_mm: 15.0,

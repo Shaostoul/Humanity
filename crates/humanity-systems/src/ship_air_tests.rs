@@ -103,7 +103,7 @@ fn the_planted_areas_are_the_garden_plans() {
             if room.room_type.as_deref() != Some("hydroponics") {
                 beds += p.beds.iter().map(|b| f64::from(b.rows * b.cols)).sum::<f64>() * BED_M2;
             }
-            ground += p.ground_on(zones).iter().filter(|(g, _)| grows(&g.look)).map(|(g, _)| { let r = g.rect(); f64::from((r.2 - r.0) * (r.3 - r.1)) }).sum::<f64>();
+            ground += p.ground_on(zones).iter().filter(|(g, _)| grows(&g.look)).map(|(g, _)| f64::from(g.area_m2())).sum::<f64>();
         }
         (beds, ground)
     };

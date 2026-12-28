@@ -1,0 +1,19 @@
+// One effect. README.md beside this file says what each line means, and data/effects_when.ron what starts
+// it. Save it while the game runs and the effect changes on the spot.
+//
+// The steam of a little engine on the sidewalks (data/marks/living.ron plays it on each engine near you). Counted from the
+// middle of the engine, at the top of the rails, in the street's own meters: the chimney is 12 cm high and 9 cm ahead.
+
+(
+    lasts_s: 0.0,
+    layers: [
+        Particles(effect: "little_puffs", from: (0.0, 0.120, 0.088)),
+        Particles(effect: "little_jets", from: (0.028, 0.020, 0.100)),
+        Particles(effect: "little_jets", from: (-0.028, 0.020, 0.100)),
+        Particles(effect: "little_embers", from: (0.0, 0.120, 0.088)),
+    ],
+    // It hangs over the chimney, and thinner.
+    still: Instead([
+        Particles(effect: "little_puffs", from: (0.0, 0.120, 0.088), amount: 0.4, speed: 0.4),
+    ]),
+)

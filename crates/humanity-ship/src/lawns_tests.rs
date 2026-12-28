@@ -38,6 +38,8 @@ fn every_green_ground_has_its_grass() {
         "orchard",
         "park_orchard",
         "south_orchard",
+        "town_back",
+        "town_roof",
         "town_square",
         "wild_garden",
     ];

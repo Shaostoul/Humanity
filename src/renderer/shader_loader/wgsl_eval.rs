@@ -92,7 +92,13 @@ impl Value {
 /// The interpreter over one parsed module.
 pub struct Evaluator<'m> {
     module: &'m Module,
+    /// The module's own variables that begin with a value, as `TABLE` + their number, each worked out once: a table of rows is read
+    /// here again and again. Nothing can be stored in them.
+    tables: Vec<std::sync::OnceLock<Value>>,
 }
+
+/// From here on a pointer is into `Evaluator::tables`, below it into the function's own variables.
+const TABLE: usize = 1 << 32;
 
 /// Why a block stopped.
 enum Flow {
@@ -117,7 +123,7 @@ const LOOP_CAP: usize = 1_000_000;
 
 impl<'m> Evaluator<'m> {
     pub fn new(module: &'m Module) -> Self {
-        Self { module }
+        Self { module, tables: module.global_variables.iter().map(|_| Default::default()).collect() }
     }
 
     /// Parse WGSL source (no validation: the build's own shader tests do that).
@@ -296,7 +302,7 @@ impl<'m> Evaluator<'m> {
                 // the store, and a pointer expression cannot depend on it.)
                 let v = self.expr(fr, *value, depth)?;
                 match self.expr(fr, *pointer, depth)? {
-                    Value::Pointer(local, path) => {
+                    Value::Pointer(local, path) if local < TABLE => {
                         let slot = navigate_mut(&mut fr.locals[local], &path)?;
                         *slot = v;
                         Ok(Flow::Next)
@@ -341,7 +347,9 @@ impl<'m> Evaluator<'m> {
         match e {
             Expression::FunctionArgument(i) => Ok(fr.args[*i as usize].clone()),
             Expression::LocalVariable(lv) => Ok(Value::Pointer(lv.index(), Vec::new())),
+            Expression::GlobalVariable(g) => Ok(Value::Pointer(TABLE + g.index(), Vec::new())),
             Expression::Load { pointer } => match self.expr(fr, *pointer, depth)? {
+                Value::Pointer(table, path) if table >= TABLE => navigate(self.table(table - TABLE)?, &path).cloned(),
                 Value::Pointer(local, path) => navigate(&fr.locals[local], &path).cloned(),
                 other => Err(format!("load through a non-pointer {other:?}")),
             },
@@ -368,6 +376,17 @@ impl<'m> Evaluator<'m> {
     }
 
     /// A module-scope constant's value.
+    /// What a variable of the module begins with; a buffer begins with nothing, and is an error.
+    fn table(&self, n: usize) -> Result<&Value, String> {
+        if let Some(v) = self.tables[n].get() {
+            return Ok(v);
+        }
+        let (_, variable) = self.module.global_variables.iter().nth(n).ok_or("no such variable")?;
+        let init = variable.init.ok_or_else(|| format!("{:?} is a buffer or has no value to begin with", variable.name))?;
+        let v = self.global(init)?;
+        Ok(self.tables[n].get_or_init(|| v))
+    }
+
     fn constant(&self, h: Handle<naga::Constant>) -> Result<Value, String> {
         self.global(self.module.constants[h].init)
     }

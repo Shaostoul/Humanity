@@ -183,7 +183,8 @@ pub struct CameraUniforms {
     /// THE STREETS' LAMPS on a ring (ship generator rung 3g, 2026-12-23; `StreetLamps::rows` and
     /// engine/zone_view.rs `lamp_rows`): row 0 = colour times strength, w = the reach (0 by day and off
     /// the ring); row 1 = straight down at the camera, w = the lamps' height; rows 2 to 5 = the lines of
-    /// lamps; rows 6 and 7 = how the wider avenues lie among them. The camera fills zeros; `Renderer::lit_uniform` stamps `Renderer::street_lamps`.
+    /// lamps; rows 6 and 7 = how the wider avenues lie among them, with what the
+    /// ground sends back of the lamps' light (row 6 w) and half a side of one lamp's light (row 7 z). The camera fills zeros; `Renderer::lit_uniform` stamps `Renderer::street_lamps`.
     pub street_lamps: [[f32; 4]; 8],
     /// THE ROOF'S FRAME FROM AFAR (ship generator rung 3h, 2026-12-22): what the glass needs to paint the
     /// world ship's bars where they are too far off to be drawn: engine/zone_view.rs `ship_lines` says
@@ -278,8 +279,9 @@ struct CameraTransition {
     duration: f32,
 }
 
-/// A PHOTOGRAPH'S VIEW (2026-12-23, engine/photo_mode.rs): where the picture is taken from and which way it looks,
-/// while the body stays where it stands and looks where it looked (`Camera::position`, `yaw`, `pitch`).
+/// A VIEW AWAY FROM THE BODY: a photograph's (2026-12-23, engine/photo_mode.rs) or a ghost's (2026-12-26, engine/astral.rs): where
+/// it is seen from and which way it looks, while the body stays where it stands and looks where it looked (`Camera::position`,
+/// `yaw`, `pitch`).
 #[derive(Debug, Clone, Copy, PartialEq)]
 pub struct PhotoView {
     /// From `position` to the lens, metres, on render space's axes.
@@ -290,7 +292,7 @@ pub struct PhotoView {
     pub roll: f32,
 }
 
-/// The keys and the mouse while photo mode has them: the body gets none of them.
+/// The keys and the mouse while photo mode or a ghost has them: the body gets none of them.
 #[derive(Debug, Clone, Copy, Default, PartialEq)]
 pub struct PhotoKeys {
     pub forward: bool,
@@ -304,6 +306,8 @@ pub struct PhotoKeys {
     pub turn: (f32, f32),
     /// Notches of the wheel since then.
     pub wheel: f32,
+    /// The mouse turns the view by itself, as it turns your head; else only while its right button is held.
+    pub free: bool,
 }
 
 impl PhotoKeys {
@@ -336,6 +340,26 @@ pub struct OffAxis {
     pub view: Mat4,
     pub proj: Mat4,
     pub eye: Vec3,
+}
+
+impl OffAxis {
+    /// The same view of the same things once they are turned and moved: `turn` and `step` say where from there.
+    pub fn moved(&self, (turn, step): (Quat, Vec3)) -> Self {
+        Self { view: self.view * Mat4::from_rotation_translation(turn, step).inverse(), eye: turn * self.eye + step, ..*self }
+    }
+
+    /// The way it looks, straight through its opening.
+    pub fn look(&self) -> Vec3 {
+        -self.view.row(2).truncate()
+    }
+
+    /// Right and up of a flat thing (a puff of smoke) that is to face its eye, looking at `at`, the middle of its opening:
+    /// one that faced the opening instead would be seen from the side by whoever looks through at a slant.
+    pub fn facing(&self, at: Vec3) -> (Vec3, Vec3) {
+        let look = (at - self.eye).normalize_or(self.look());
+        let right = look.cross(self.view.row(1).truncate()).normalize_or(self.view.row(0).truncate());
+        (right, right.cross(look))
+    }
 }
 
 // ── Camera ───────────────────────────────────────────────────
@@ -427,7 +451,7 @@ pub struct Camera {
     /// the view and projection matrices and the eye are these, whatever the angles and the field
     /// of view say. None for every other camera.
     pub off_axis: Option<OffAxis>,
-    /// The photograph's view, while photo mode is open: what is drawn is seen from there.
+    /// The view away from the body, while photo mode is open or somebody is out of their body: what is drawn is seen from there.
     pub photo: Option<PhotoView>,
 
     /// Absolute world position in meters (f64 precision).
@@ -542,7 +566,7 @@ impl Camera {
 
     /// Give the photograph's view the angles that look along `dir` in the active basis: called with where it
     /// looked before, whenever the basis changed under it.
-    fn photo_looks(&mut self, dir: Option<Vec3>) {
+    pub(crate) fn photo_looks(&mut self, dir: Option<Vec3>) {
         let (Some(view), Some(dir)) = (&mut self.photo, dir) else { return };
         if dir.dot(self.up).abs() < 0.999 {
             (view.yaw, view.pitch) = if self.surface_mode {
@@ -654,6 +678,12 @@ impl Camera {
     /// Horizontal forward (Y=0, for WASD movement).
     pub fn forward_xz(&self) -> Vec3 {
         Vec3::new(self.yaw.sin(), 0.0, -self.yaw.cos()).normalize()
+    }
+
+    /// WHERE THE WORLD IS SEEN FROM: the body's eye, or the photograph's or the ghost's while there is one. Whatever is drawn finer
+    /// near you, or only near you, goes by this; whatever the game does with your body goes by `position`.
+    pub fn seen_from(&self) -> Vec3 {
+        self.position + self.photo.map_or(Vec3::ZERO, |p| p.offset)
     }
 
     /// Compute the effective camera position based on current mode.
@@ -1468,8 +1498,8 @@ impl CameraController {
         let (mut dx, mut dy) = std::mem::take(&mut self.mouse_delta);
         let mut scroll = std::mem::take(&mut self.scroll_delta);
         if let Some(keys) = &mut self.photo {
-            // Photo mode: the mouse turns the photograph's view while the right button is held, never the body.
-            if self.mouse_right {
+            // The mouse turns the photograph's view while the right button is held, and a ghost's always, never the body.
+            if self.mouse_right || keys.free {
                 let k = self.mouse_sensitivity * 0.01;
                 keys.turn.0 += dx as f32 * k;
                 keys.turn.1 += dy as f32 * if self.invert_y { k } else { -k };

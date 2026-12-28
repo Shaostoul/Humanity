@@ -16,7 +16,7 @@ from, so beside a finished `cargo build --release --features native` it is one m
 - **Owns** all of `crates/humanity-big-part/`, a crate of its own since the crate split cut it (`scripts/crate-layers.json` gives its `dir`; the rung is in `docs/design/crate-split.md`); the modules its `lib.rs` declares, by the gate each compiles under:
 - **Size:** 11 lines in 1 files, 0 of them in 0 test files.
 - **Gates inside its files** (`#[cfg]` attributes in non-test code, by the feature they name): `native` 1.
-- **May use** (the plan): engine, app; through those, also core, protocol, ship, terrain, systems, relay, net, renderer, gui, first, music, ai-protocol, animation, dm, base. **Uses today** (references in non-test code): nothing.
+- **May use** (the plan): engine, app; through those, also core, protocol, ship, terrain, systems, relay, net, renderer, art, gui, first, music, ai-protocol, animation, dm, base. **Uses today** (references in non-test code): nothing.
 - **May be used by** (the plan): nothing; it is the top of the stack. **Used today by:** nothing.
 - **Wrong-way references:** 0 in code; 0 in test code. `node scripts/check-crate-layers.js` fails on any that appears.
 - **Its lib tests:** 0 tests.

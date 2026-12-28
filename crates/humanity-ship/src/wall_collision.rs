@@ -327,6 +327,8 @@ fn segments_impl(home: &HomeStructure, shell_cuts: &[ShellCut], sight: bool) -> 
     // piece, a train platform, a road or a deck was walked through), and the POSTS of every FRAME
     // (an elevator, a teleporter; 2026-10-22: a frame was hollow to the walk, posts and all).
     if !sight {
+        // The rims of the round pools a person put down (home_water.rs).
+        segs.extend(home.water.rim_walls());
         for ps in &home.structures {
             let Some(ty) = structure::structure_type(&ps.type_id) else { continue };
             match ty.kind {
@@ -972,7 +974,7 @@ mod tests {
             height: 3.0,
             shell_material: 1,
             roof_material: 4, open_roof: false, finishes: Default::default(),
-            shell_thickness: None, floors: Vec::new(), lights: Vec::new(), spawn: None, structures: Vec::new(), road_nodes: Vec::new(), road_edges: Vec::new(), zones: Vec::new(), rail_nodes: Vec::new(), rail_edges: Vec::new(), shell_finish: Default::default(),
+            shell_thickness: None, floors: Vec::new(), lights: Vec::new(), spawn: None, structures: Vec::new(), road_nodes: Vec::new(), road_edges: Vec::new(), zones: Vec::new(), rail_nodes: Vec::new(), rail_edges: Vec::new(), shell_finish: Default::default(), water: Default::default(),
             open_shell: Vec::new(),
             walls: vec![InteriorWall { part: Default::default(), finish: Default::default(),
                 a: (0.0, 5.0),

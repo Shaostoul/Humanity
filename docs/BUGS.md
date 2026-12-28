@@ -8564,6 +8564,7 @@ he noticed the "2+ hour task".
 - **Fix**: every signature a person's key makes for a server names it. Requests: `hum/request/v2\n{audience}\n{purpose}\n{timestamp}`; sign-ins: `hum/identify/v2\n{audience}\n{nonce}\n{key}`, the audience the address the app connected to (`audience_of`, the website's `location.host`), never anything the server says; the apps sign only a nonce of a relay's shape. Each relay checks the audience against its own names (`src/relay/audience.rs`: `PUBLIC_HOSTS`, the origins in `ALLOWED_ORIGINS`, `TURN_PUBLIC_HOST`, loopback names only when listening on loopback; a desktop node sets its own), refusing others in words naming both; an HTTP request's claimed audience is its `Host`. Keys are taken only as lowercase hex of a full Dilithium3 key. The replay memory (`src/relay/replay_memory.rs`) holds fixed 16-byte entries under a fixed route tag, recorded only after the cheap checks and the signature, at most 200,000, oldest first. A request older than the relay's start is refused. Purposes name the method and a BLAKE3 hash of any body, the bug, the file, the group, the whole order, the review's rating and words; the admin federation route is deleted. Profile copies open with `hum/profile/v1`. Changed scripts carry `?v=20261121`, and `scripts/tests/fixtures/script-versions.json` pins the bytes each version means (`scripts/record-script-versions.js`).
 - **Held by**: `src/relay/audience_tests.rs` (two relays: a request and a sign-in made for A refused by B, in words naming both, and taken by A; a server passing another's challenge through gets no socket and no link code; a request from before a restart refused; an upper-cased key refused), `signed_request_tests.rs` (every route family: the request signed for another server refused, sent plainly or naming that server), `replay_memory.rs` (one key one entry; a flood bounded), `group_reads_tests.rs` (a read signed for one target reads no other), the protocol crate's fixture tests (`signed-request-v2.json`: requests, sign-ins, audiences), `src/net/identity.rs` (`a_sign_in_names_the_address_this_app_opened`), `scripts/tests/signed-request-web.test.js`, `script-versions-web.test.js`, `files-web.test.js`, `trade-page-web.test.js`. Each seen red first (the evidence is in each test's comment).
 - **Left as it is, on purpose**: the server that IS the audience receives the signature and can use it there, once; over plain http whoever answers for the name is that name (https is what binds it). Slash commands carry no signature of their own: they run on the socket's identity, proven to this relay by a fresh nonce bound to its name, and anyone able to sign a command could sign the sign-in. The account export and the recovery withdraw and "not me" act on the signer's own account alone, so the key is their target. A home node reached by a public address needs that address in `PUBLIC_HOSTS` set by hand (docs/design/in-app-ops.md logs the missing field).
+
 ## BUG-403: relays that shared a name took each other's signatures, a sign-in could name any of a relay's names, the desktop could sign for one server and send to another, and the refusals listed every name (FIXED 2026-11-21, found 2026-11-21)
 
 **Found by** the review of BUG-402's fix (2026-11-21), which confirmed the audience line holds for relays with unique names.
@@ -9135,6 +9136,7 @@ he noticed the "2+ hour task".
 - **Fix, part 3 (room lines and the Tasks board, which part 2 left as "Not done (1)", the same day)**: on `resync` both apps read the OPEN room again through the read it got when it was opened (its newest lines, the desktop 50 and the website 100, and now its reactions and pins beside them) and take what comes into what is shown. Each line shows once (by who wrote it and when). A skipped line goes in its place, never just at the bottom: the desktop puts it after the line the server lists before it; the website holds the live lines that arrive while the read is out and handles them after it, so every line it draws goes below the older ones (a web row's sender grouping is decided by the row above it). An edit skipped on the way is taken, never on the line being edited here; the reactions are exactly the server's when its answer holds them all (so one taken back while behind is gone; an answer that may be cut short only adds); the pins are the server's list; a line of mine the server has is marked posted, its echo skipped or not. The server has no way to ask for the lines before its newest page, so a gap longer than one read is said, never silent: when the read is full, its oldest line was not shown and an older one was, a line in the app's own voice (`chat.room_gap`) stands where lines are missing and says the server still keeps them. Nothing is read for a direct message, a group or the scratch pad (their history lives on the device). Parked servers read their bridged rooms again, since they keep those lines in memory for the Commons view. The Tasks board: the desktop asks for it again (`task_list`, as on every connect); the website reads `/api/tasks` again, asks for the projects again, and redraws an open task's drawer or closes it when its task is gone (a failed read leaves the board shown as it was). Found on the way and fixed with it: the website never read the open room again after a lost connection (the bug's text said both apps did; only the desktop did), so a new socket after the first now runs the same catch-up; its channel-open read drew a line twice when the same line had come live while the read was out; and the desktop's read dropped a reply's context and never loaded the reactions and pins of any room but the one it opened first. Where: the desktop `src/gui/pages/chat/room_history.rs` (`on_resync`, `read_room`, `take_room`; the merge moved there out of `src/engine/net_route.rs` `chat_history_pump`, which still runs the read on its thread), the pump's `resync` arm in `src/engine/frame_ws_poll.rs`, `src/gui/pages/tasks.rs` `ask_board_again` and `src/engine/bg_connections.rs` `bg_resync`; the website `web/chat/chat-room-history.js` (`catchUpRoom`, `takeRoomPage`), `web/chat/app.js` (the `resync`, `chat` and first-`peer_list` cases, `switchChannel`, `loadHistory`), `web/chat/chat-messages.js` `takeRoomReactions`, and `web/pages/tasks-app.js` `boardResync`. Two races remain and are accepted: a reaction toggled while the read is on its way (one round trip) can be counted against an answer that already holds it, until the next toggle or the room is opened again; and a delete skipped on the way stays shown until the room is opened again, since a line missing from the read may only be older than it.
 - **Held by (part 3)**, each seen red first against the code before it: in `src/engine/room_history_tests.rs`, `a_resync_reads_the_open_room_again_and_a_skipped_line_shows_once_in_its_place` ("a resync reads the open room again" against the old `resync` arm; "the skipped line shows once, in its place" against the old merge, which put it below the later line), `a_resync_asks_for_the_servers_board_again` ("the board is asked for again"), `a_room_read_takes_edits_reactions_and_pins_from_the_server` ("an edit skipped on the way is taken"), `a_gap_longer_than_one_read_is_marked_never_silent` ("the gap is marked where lines are missing") and `a_parked_server_reads_its_bridged_rooms_again_on_a_resync` ("its bridged room is read again"), with `a_read_that_reaches_back_to_what_was_shown_marks_nothing` beside them; on the website `scripts/tests/room-resync-web.test.js` (app.js, chat-messages.js and chat-room-history.js taken from the page as written; against HEAD's scripts "the open room is read again", "an edit skipped on the way is taken", "the gap is marked where lines are missing" and "a new socket reads the open room again"; with the hold taken out "a live line waits while the read is on its way"; with the reactions only added "the reactions are the server's") and the board test in `scripts/tests/tasks-mine-web.test.js` ("the board is read again").
 - **Not done**: (1) Done, part 3 above. (2) A room line of mine whose echo was skipped reads "not confirmed" after the existing 20 seconds (`line_limit`) and is not sent again: a room keeps no signature to drop a repeat by. Part 3 narrows it: the room read on `resync` marks a line the server has as posted, so what remains is a line the relay refused whose `chat_refused` was skipped, which reads "not confirmed" instead of "Not sent" with its reason. (3) An answer still waiting in the channel when the notice comes finds its send already counted unanswered: a pass is then sent again and the older one withdrawn once the new one is taken, and a direct message may be stored twice and is kept once, as with any answer lost before.
+
 ## BUG-467: on the website, a live room line drew into a direct message or group open over the room (FIXED 2026-12-08, found 2026-12-08)
 
 - **Found**: by the agent closing BUG-466 (1), reading `web/chat/app.js`; confirmed by a test, not reported by a person.
@@ -9490,6 +9492,7 @@ he noticed the "2+ hour task".
 - **Cause**: object records were named by position, so two tabs, each counting what it had stored, overwrote each other's records (an object lost for good); and each tab wrote its own state record, the last writer's outbox winning.
 - **Fix**: each record is named by its object id, so a put is idempotent (`web/shared/org-store.js:85` `recordName`, `:95` `recordsToSave`); and one tab keeps the organisations: the tab holding the Web Locks lock `orgs:<identity>` for its life reads, writes and delivers, another tab says they are open in another tab, with "Use this tab", which takes them once that tab is closed (design v17, X5; `web/shared/org-store.js:130` `holdWriter`, `web/pages/orgs-app.js:85` `ensureWriter`).
 - **Held by**: "BUG-514: two tabs never overwrite each other's objects" (also the writer lock with a fake one-holder `navigator.locks`), red with records named by position: "a reload finds every object" (Y lost).
+
 ## BUG-515: a second copy of a private file set aside in the same second replaced the first (FIXED 2026-12-10, found 2026-12-10)
 
 - **Found**: moving the private stores onto one helper (`crates/humanity-core/src/sealed_file.rs`), comparing their four copies of the set-aside rule.
@@ -11696,6 +11699,7 @@ does something: optical fibre with the fibre machine (ore-to-parts.md rung 4), e
 - **Fix**: `finite_numbers` (`src/relay/handlers/msg_handlers.rs`) takes a place, a rotation or a speed only when every number of it is finite.
 - **Held by**: `only_finite_numbers_are_taken`.
 - **Still to do**: a stored world with one entry that cannot be read should lose that entry and not the rest.
+
 ## BUG-730: the key file's test failed now and then on GitHub although the app was right (FIXED 2026-12-24, found 2026-12-24)
 
 - **Found**: by the Colony spaceship session, twice in run 51536425067, on a branch that changes nothing there. No person met it: the
@@ -11717,6 +11721,7 @@ does something: optical fibre with the fibre machine (ore-to-parts.md rung 4), e
 - **Fix**: `src/net/local_pipe.rs` `connect` asks whether the program at the other end has ended (`has_ended`), and waits until its pipe
   is gone, 5 seconds at most. Then no base service runs there, and the game starts one.
 - **Held by**: `the_pipe_of_a_base_service_that_just_ended_reads_as_none` (Windows), seen red without the fix.
+
 ## BUG-732: your hens stayed behind on somebody else's plot when a server gave you a home (FIXED 2026-12-23, found 2026-12-23)
 
 - **What a person met**: on a shared server your home moves to the plot the server gives you, and your three hens did not come with
@@ -12700,3 +12705,291 @@ and if it must still grow, it does so by 256 MB at the most. What comes back is 
 
 **Tests:** `a_full_arena_lets_go_of_what_casts_nothing`, `an_emptied_meshs_copy_goes`, `a_large_arena_grows_in_small_steps`
 (`src/renderer/shadow_gpu_tests.rs`). Not seen in the game yet.
+
+## BUG-NEW-24: the open home across the street stayed shut to whoever came from the open home opposite (FIXED 2026-12-25, found 2026-12-25)
+
+- **Found**: by reading, while friends' homes were given their real rooms. Nobody has met it: two homes that face each other were never both open.
+- **What a person would have met**: out of the gate of one open home and across the street to the gate of another that is open too, and that gate
+  does not open.
+- **Cause**: one open home at a time is built in full, the nearest, and the one that is stays so until another is nearer by 8 m
+  (`KEEP_M`, src/engine/household_world.rs). A street between two gates is 6 m wide, so there the other never was.
+- **Fix**: 1.5 m. The gate opens about 2 m before you are at it, and walking along the middle of the street still opens one and keeps it.
+- **Held by**: `the_open_home_across_the_street_opens_as_i_come_to_its_gate` (src/engine/shared_build_tests.rs).
+
+## BUG-NEW-31: at night people on the ship's streets looked like painted plaster, black under the chin (FIXED 2026-12-25, found 2026-12-25)
+
+**Symptom:** under the street lamps a face had a hard edge between light and black, eyes had no glint, and everything that faces down (a
+chin, the underside of a bench or a table) was black over brightly lit paving.
+
+**Cause:** two. The street lamps stand in no list, so their shader file has a loop of its own, and that loop lit every surface as plain
+paint: the soft edge of skin, the shine of cloth and the wet front of an eye were only in the loop for a room's lamps. And the
+light the ground sends up on a ring (`ring_env`) is worked out from the strip of light under the roof, which at night is all but out. The
+lamps' light on the paving was never sent back.
+
+**Fix:** a surface with a finish takes the street lamps through `finish_light`, as it takes a room's; and each lamp's pool of light on the
+ground sends one bounce back up, in the ground's own colour (87-street-lamps.wgsl, docs/design/lighting.md 2.4d). Tests:
+`the_light_a_lit_street_sends_back_is_its_pool_added_up`, `a_colour_in_one_number_comes_back`. Not seen in the game yet.
+
+## BUG-NEW-41: hair and dark skin turned from the square's lamps were flat black at night (FIXED 2026-12-26, found 2026-12-25)
+
+**Symptom:** at 20:00 on the town square the side of somebody's head away from the lamps read 2 of 255, with the lit paving three metres before it.
+
+**Cause:** two. Only the street lamps' pools sent light back off the ground (BUG-NEW-31); the square's nine lamps are lamps like a room's, and
+theirs sent nothing. And what a mirror sees of the ring's deck was the light of the strip under the roof alone, all but out at night: black
+hair sends back more by its shine than by its colour, and it mirrored a black deck.
+
+**Fix:** each lamp that hangs in no closed room adds its pool to what the ground sends back, and what shines mirrors that ground (docs/design/lighting.md
+2.4d). Tests: `the_light_a_lit_street_sends_back_is_its_pool_added_up` for lamps of three heights and reaches, `a_home_with_no_floor_slabs_is_lit_exactly_as_before`.
+Not seen in the game yet.
+
+## BUG-NEW-42: the shade of a nose lay on the cheek in steps (FIXED 2026-12-26, found 2026-12-25)
+
+**Symptom:** at noon, close to a face, single lit triangles in the shade beside the nose and a ragged edge across the cheek.
+
+**Cause:** the Sun's near shadow view has 1.6 cm a texel, and a place is looked up 2 to 5 cm off it, so as not to shade itself. A nose is no larger.
+
+**Fix:** the three heads nearest you within 5 m have a view of their own, 1.6 mm a texel (`renderer/head_shade.rs`, docs/design/sun-cascades.md section 5).
+Tests: `the_nearest_heads_in_sight_have_a_view_each`, `a_face_has_its_brim_from_its_own_view_and_the_awning_from_the_near_one`. Not seen in the game yet.
+
+## BUG-NEW-44: a dozen dark copies of the Sun round the Sun (FIXED 2026-12-26, found 2026-12-26)
+
+**Symptom:** in the first film of the ship's arrival a cluster of gray spots, each with a bright rim, stood round the Sun.
+
+**Cause:** the part of the eye that closes down on something bright looks at twelve places round each pixel, a twentieth of the picture's height away
+(present.wgsl `own_share`). The Sun's disc is a pixel or two wide: each pixel one of whose looks met it was darkened, which drew the disc's glow
+twelve times. And the Sun's glare counted in the pixel but not in what is round it.
+
+**Fix:** the brightest of the twelve looks does not count, and the glare counts in both. Test (graphics card): `the_sun_has_no_dark_copies_round_it`.
+Seen in the game on 2026-12-26 from 42,000 km over Earth: no copies. The test has not run on a card yet.
+
+**Beside it:** the glow round the Sun then lay there as a flat disc with an edge, where the eye's rule sets in with a kink. For the
+glare alone it is rounded off over two doublings of light. Not seen in the game yet.
+
+## BUG-NEW-47: Earth had no clouds from 12,000 km up, only their shadows (FIXED 2026-12-26, found 2026-12-26)
+
+**Symptom:** clouds from 6,000 km, none from 12,000 km to the ship's own distance, at every quality, while their shadows lay on the land.
+
+**Cause:** one cloud pass a frame draws one planet's clouds. Every planet with clouds wrote its settings, also one too small for the
+pass: Agartha, nine pixels wide in that part of the sky, came after Earth and set "nothing to draw". It also wrote its own way into what
+the pass keeps from one frame to the next.
+
+**Fix:** `clouds::cloud_pass_for`: the first planet large enough takes the pass, and only its planet writes to what the pass keeps. Test:
+`a_dot_of_a_planet_leaves_the_near_ones_clouds_alone`. Not seen in the game yet.
+
+## BUG-NEW-48: a sharp circle inside Earth's edge, and an evening side too bright (FIXED 2026-12-26, found 2026-12-26)
+
+**Symptom:** from the ship a line ran along Earth's evening side at nine tenths of its width; outside it the sea was a quarter brighter.
+
+**Cause:** by day the eye's rule lifts what is in the shade (`own_share`, present.wgsl), going by the dark things in twelve places round a
+spot. Black space counted as such a thing, so where the first of the twelve fell into it the sea was lifted at a stroke. With
+`{"eye_own":"0"}` the line is gone (seen in the game).
+
+**Fix:** what is all but black counts for nothing, and a spot is lifted the less the brighter it is itself. Test (graphics card):
+`the_sea_has_no_circle_inside_earths_edge`. Neither run nor seen in the game yet. What lies in the shade itself is lifted as before, so
+Earth's evening side is still a little brighter than a camera would show it.
+
+## BUG-NEW-51: From far away Earth's clouds are white cotton balls, all one size
+
+**Found 2026-12-26** (session "Light and surfaces"), in the picture of Earth from 6,000 km.
+**Cause:** the clouds' noise has cells 45 km wide with a sharp edge. Near by they are broken up by finer noise; from thousands of
+kilometres that is gone and the bare cells are left. The weather over them showed its noise's squares as well.
+**Mended:** a flow of four curls draws the weather out into bands and swirls (`cloud_flow`), and from 700 km on nothing is marched:
+the cover is drawn as a thin sheet with thin edges (`42-cloud-far.wgsl`), from 250 to 700 km both, each by its share. Drawn with the
+shader's own functions on the processor, from 400 to 12,000 km; not seen in the game yet. Tests:
+`from_far_away_clouds_are_a_cover_and_not_a_march`, `the_flow_follows_the_noise_it_is_made_of`.
+
+## BUG-NEW-50: Clouds' shadows wander away from their clouds, and the sky tears the longer the game runs
+
+**Found 2026-12-26** (session "Light and surfaces"), in the picture of Earth from 6,000 km: dark patches with no cloud over them.
+**Cause:** the clouds' places drifted by their family's own wind, 3 to 28 m/s, while the families' places and the shadows on far
+ground drifted by 127 m/s. After an hour a shadow lay 400 km from its cloud. Where two families met, their winds pulled the pattern
+apart a little further every minute, and the grain inside a cloud was pulled apart by height as well.
+**Mended:** all of it drifts by one angle, 8 m/s at the equator (`cloud_place_ang`, `40-clouds.wgsl` and `clouds.rs`); the families'
+winds are gone. Test: `clouds_and_their_shadows_drift_as_one`. Not seen in the game yet.
+
+## BUG-NEW-49: the new clouds were flat white, with no shaded side (FIXED 2026-12-26, found 2026-12-26)
+
+**Symptom:** at Ultra the clouds had real shapes, but every one was paper white; at a quarter of the exposure they still were.
+
+**Cause:** the light law was tuned on clouds without an edge, where little cloud lies in front of the eye. A made cloud has a skin, and
+there it sent back up to six times what a white wall in the Sun does. The shares of sky light and of the Sun's way through the cloud read
+the body so smoothly that its billows never shaded each other.
+
+**Fix:** a light law of its own for made clouds (`cloud_made_light`): what is scattered once keeps its way, what is scattered many times
+comes from the skin the Sun meets, and thins out as in any medium that swallows no light. Near by the Sun's way reads the body as sharp
+as its own steps, and the sky's light comes in from the nearest skin. Seen in the game: white tops, blue-gray hollows. **Cost, still
+open:** 142 ms for the cloud pass at half resolution in the middle of large clouds (High takes 7 to 11 in its own views). What the
+law itself adds is not known: the picture with the old law stood in another place.
+
+## BUG-NEW-46: after a jump from far off the ship back to a garden, two pictures a second (FIXED 2026-12-26, found 2026-12-26)
+
+**Seen** in the pictures of the night of 26 December: the camera had stood 60 km off the ship and came back to home 1's gate. The five
+passes that draw shadows then took about 430 ms a picture instead of 12, there and in the town square alike, and it stayed so until the
+game was started again. Taking away people, lawns, hedges and stones changed nothing.
+
+**Why.** The same buffer as in BUG-NEW-40, and its guess is measured now: with 11.3 GB of the card's 12 reserved, the shadows' copies of
+all meshes grew from 729 to 985 and then to 1,076 MB; the system put them in the computer's own memory (1,855 MB of the game's graphics
+memory lay there), and the card read every corner over the bus while it drew 63 W. What stood round the camera a moment before had
+cast a shadow in the picture before, so nothing had been idle for 300 frames and nothing went.
+
+**Now** a buffer that would grow past 768 MB first lets go of everything the picture being drawn has not asked for yet; what still comes
+is copied in again. A place that truly needs more would do that every picture, so it does it once in 300.
+
+**Still so:** the game reserves 10.7 GB in the town square, 1.3 GB more than the daylight build of 25 December did (9.4 GB); 0.9 GB of
+that is `vram.zone_view`. Whatever is made while the card is that full can end up in the computer's memory.
+
+**Test:** `a_large_arena_lets_go_of_the_place_you_left` (`src/renderer/shadow_gpu_tests.rs`). The fix has not been seen in the game yet.
+
+## BUG-NEW-45: the Sun's reflection on the sea was a hard white disc from the ship (FIXED 2026-12-26, found 2026-12-26)
+
+**Symptom:** from the ship's height a white disc a fifth of the Earth wide stood on the sea.
+
+**Cause:** the reflection is worked out from the waves' slopes (Cox and Munk) and was then multiplied by 5.5, a gain from when the Sun's strength was
+chosen by eye. In real light units that is brighter than any cloud.
+
+**Fix:** no gain, and where a pixel is kilometers of sea its waves are those of the oceans' mean wind, 7 m/s. Not seen in the game yet.
+
+## BUG-NEW-43: dark specks on the Milky Way and in the Sun's glow, and stars as red as signal lamps (FIXED 2026-12-26, found 2026-12-26)
+
+**Symptom:** in the first film of the ship's arrival the bright sky round the Sun was strewn with dark dots, and single stars stood out deep red and blue.
+
+**Cause:** each star's point was laid over the sky with its brightness for its cover, so a faint star replaced a brighter sky by its own faint light.
+And a star's colour for its B-V index was a ramp chosen by eye, whose coolest had a third of the green a body that hot glows with.
+
+**Fix:** a star adds its light, and its colour is Planck's law seen by the CIE 1931 observer (`stars::STAR_RGB`). Test: `a_star_has_a_glowing_bodys_colour`.
+Not seen in the game yet.
+
+## BUG-NEW: the Commons' walks and market were bare steel, which the noon light turned white (FIXED 2026-12-25, found 2026-12-24)
+
+**Symptom:** at noon the ground between the Commons' lawns, before the mess hall and round the market, was one even white with
+nothing on it, and in the evening the brightest thing in sight.
+
+**Cause:** as the town square's (BUG-781): the greens' plan said that what is no lawn "stays paved" and laid nothing there, so what
+was seen was the deck's bare steel, which sends back 0.55 of the light.
+
+**Fix:** the plan lays the whole of it in the squares' paving (`floor` in `data/homes/gardens/commons_court.ron`), and the lawns, beds
+and meadows lie in that. Test: `every_planted_plot_stands_on_its_ground` now asks for the Commons' greens too, every part of them.
+Not seen in the game yet.
+
+## BUG-NEW-32: short hair left a bald arch over and behind the ear (FIXED 2026-12-25, found 2026-12-25)
+
+- **Found**: by the operator, of a man in short coils on the town square: "Do you see what's wrong with the man's hair? His
+  ears? Looks like things aren't lined up right."
+- **Cause**: the hairline in `data/characters/hair.ron` passed 48 mm over the ear's top: the widest place of the skull had been
+  taken for the ear. The hair's tests grow it on a round head without ears, so none could see it. The body's painted scalp
+  ends two centimetres over the ears as well, so with the line alone mended, bare skin would have shown between the hairs.
+- **Fix**: the line passes 8 mm over the ear and comes down before and behind it; the head is painted in the hair's colour up to
+  that line, skin or painted scalp alike (`build_person`); short hair is trimmed at the line (`past_mm`), and a strip is never
+  wider than it is long.
+- **Test**: `the_hairline_goes_round_the_ear`, on the head people have, `the_head_is_painted_up_to_grown_hairs_line`
+  (src/engine/animation_look_tests.rs) and `short_hair_is_trimmed_at_the_hairline` (crates/humanity-animation/src/hair.rs).
+
+## BUG-NEW-33: with more than 40 near people allowed, the game ended (FIXED 2026-12-25, found 2026-12-25)
+
+- **Found**: by measuring a crowd with `near_cap: 48` in `data/characters/characters.ron` (the game ships with 16).
+- **Cause**: all near bodies lie in one buffer, bound whole. 48 of them are 159 MB; the graphics card binds 128 MB at a time
+  ("Buffer binding 1 range 158929344 exceeds `max_*_buffer_binding_size` limit 134217728"), and that ends the game.
+- **Fix**: `near_cap_that_fits` (src/engine/animation.rs) holds the number to what the card binds; the log says so.
+- **Test**: `as_many_near_people_as_the_card_binds` (src/engine/animation_look_tests.rs).
+
+## BUG-NEW-34: fair hair was dark and striped at noon (FIXED 2026-12-25, found 2026-12-25)
+
+- **Found**: by turning the shade up close off beside a man with fair hair: his hair was fair without it and dark brown with it.
+- **Cause**: that pass (`assets/shaders/near_shade.wgsl`) sees the single hairs beside a hair as solid walls and took up to all of
+  the light from everywhere away between them. Light passes between hairs and through them, and a hair deep in its lock was
+  darkened already.
+- **Fix**: hair hands the pass less of its light to dim, the less the fairer it is (80-fragment-shared.wgsl).
+
+## BUG-NEW-35: the ship's roof mirrored red, and single hairs were gone, once the lamps' shadows were joined (FIXED 2026-12-25, found 2026-12-25)
+
+- **Found**: in the first pictures of people joined with the ship.
+- **Cause**: two readers of tables that the join had moved. The reflections looked the ground up in the shadow table's old row for
+  the ring; and a hair's vertex shader did not hand on two values that the shared surface shader had begun to read.
+- **Fix**: one function says which row is the ring's (`ring_wide_view`, 80-fragment-shared.wgsl), used by the reflections too;
+  `strands_vs.wgsl` hands on both values.
+- **Test**: `the_ground_it_mirrors_is_found_in_one_place` (src/renderer/reflect_tests.rs) and
+  `a_hair_hands_on_all_a_surface_reads` (src/renderer/strands_tests.rs).
+
+## BUG-NEW-36: skin glittered from a few steps away (FIXED 2026-12-25, found 2026-12-25)
+
+- **Found**: in the same pictures: bright dots on foreheads and noses that changed with every picture.
+- **Cause**: a pore narrower than a pixel was drawn at its full depth in whichever pixel it fell into.
+- **Fix**: one smaller than two pixels is drawn wider and shallower by as much (88-skin-relief.wgsl).
+- **Test**: `a_pore_smaller_than_a_pixel_is_wider_and_shallower`.
+## BUG-NEW: a portal and a mirror showed no fire, smoke, beams or glow (FIXED 2026-12-23, found 2026-12-23)
+
+- **What a person met**: looking through a portal, the effects on the other side were missing: no fire, no smoke, no beam. In a
+  mirror and through a teleporter too. Walk through, and there they were. Reported by the operator after flying through v0.1598.0.
+- **Why**: the picture in the opening was made of the scene's solid and see-through things only (`mirrors::render`). The effects are
+  painted later, over the finished view, and only there. And what is only near you, the effects and their lamps, was near when it
+  was near your own eye: beyond a portal that leads farther than 90 m nothing burned at all.
+- **Fix**: the same particles, surfaces and beams are painted once more into that picture, from the eye there, sorted from the
+  farthest as in your own view and behind whatever stands before them (`Renderer::draw_effects_again`). Nothing is simulated twice,
+  and a flash is counted once, when it starts. While a portal shows its far side, near you means near that eye too
+  (`mirrors::eyes`). What bends the view is left out of the picture.
+- **Held by**: `snapshot_effects_through` (`src/renderer/effect_gallery.rs`: a fire and a beam seen through a portal, compared
+  with what an eye standing there sees), `another_eye_sees_the_same_particles`, `a_view_moved_with_what_it_shows_shows_the_same`,
+  `a_lamp_beyond_a_portal_is_near_to_the_eye_there`.
+
+## BUG-NEW-37: Looking straight down, one's own body hung in rags (2026-12-26)
+
+**Found**: by Light and sky in a picture 12 km over Earth; it was so on the ship's street too. The chest ended in a straight
+edge, the shoulders and sleeves were rags. **Cause**: the first-person eye sat between the drawn eyes, and the drawn head nods
+as far as the camera looks down, so the eye sank to 10 cm above the chest and the camera cut away what is nearer than that.
+**Fixed**: `interact::first_person_eye` stays where the eyes are with the head held straight. Test:
+`looking_down_cuts_nothing_of_ones_own_body`.
+
+## BUG-NEW-52: From a ghost's own eyes, an arm held out turned half the picture black (FIXED 2026-12-26, found 2026-12-26)
+
+**Found**: by People and clothes in the game at night, with a hand reaching for something. **Cause**: the wisps that come off one's own
+forearms lie a hand's breadth before the eyes, thick and unlit. **Fixed**: to the eyes it comes from, the smoke hides at most
+`own_hides` of the view (0.4, `data/effects/star_smoke.ron`'s kind of layer; `hides_from` in `assets/shaders/smoke.wgsl`); everybody
+else sees it whole. Test: `ones_own_smoke_never_takes_the_view`.
+
+## BUG-NEW-53: "Reload data files now" said that nothing had changed when something had (FIXED 2026-12-26, found 2026-12-26)
+
+**Found**: by People and clothes, who saved another night color in `data/marks/paths.ron` and saw no change. **Cause**: their data folder
+holds links to other folders, and Windows says nothing of a save behind one. The button and the dev verb `reload_data` are there for that,
+but looked at the game's lists and the home alone, and not at the forty other files a save reads again. **Fixed**: asked by hand, the game
+looks through the whole folder for whatever was saved (`HotReloadCoordinator::look`), reads it through the same gates and names it.
+Tests: `a_look_finds_what_was_saved`, `a_saved_file_of_no_list_is_told_of`.
+
+## BUG-NEW-54: Every wall and leaf paid for the streets' stones (FIXED 2026-12-26, not yet measured in the game, found 2026-12-26)
+
+**Found**: by People and clothes: the empty square at 20:00 took 74 to 76 ms a picture at 2560x1440, 62 ms with the marks off, 45 ms the
+night before. **Cause**: the streets' stones, lines, paint and drawings, some 1,900 lines, were in the shader of every surface, plant and
+person, which is dear even where nothing of it is drawn (skin had cost every wall 2.4 ms the same way). **Fixed**: one pipeline has them
+now, drawn on floors, the ground between the homes and the rings' ground alone (`HAS_PAVING`, `pipeline::PAVED`, `Material::paved`), and after whatever stands on
+those. Tests: `only_the_paved_pso_has_the_streets_in_it`, `whatever_streets_lie_on_says_so`, `the_rings_floor_is_ground`.
+
+## BUG-NEW-55: Nothing moved in a sandstorm (FIXED 2026-12-26, not yet seen in the game, found 2026-12-25)
+
+**Found**: on the tour of the whole game (Sahara, 23 north 13 east, noon). **Cause**: only rain, snow and the named weather events start
+particles; the plain sandstorm the weather turns to by itself has no event, so there was its brown air and no more. **Fixed**: while it lasts
+grains race past with the wind and low clouds of dust roll along the ground (`frame_particles.rs` `sand_blows`, `data/particles.ron`).
+Test: `a_sandstorm_blows_its_sand_along_the_ground`.
+
+## BUG-NEW-56: The depth under water stayed on the screen with the display off (FIXED 2026-12-26, found 2026-12-25)
+
+**Found**: on the tour of the whole game (31.5 north, 17.5 east): every picture taken under water had a "12 m" at its top. **Cause**:
+`draw_depth_readout` asked only whether you are under water. **Fixed**: it goes with the display. Test:
+`the_depth_shows_under_water_and_goes_with_the_display`.
+
+## BUG-NEW-57: On a planet people glided with still legs (branch claude/bolt-cloud, 2026-12-26)
+
+**Found**: 2026-12-26, in the game, looking for tracks in the snow near Fuji: a walk of several metres left none, and the foot
+probe had both feet planted in all of its 101 frames.
+
+**Root cause**: aboard, a body's place changes as it walks and the walk is read from that (`MotionTracker::observe`). On a planet
+the body's place in the picture's own space stays where it is and the ground goes by under it (`frame_lock_anchor`), so a walk was
+read as standing still. The tests walked bodies over a floor that stands still, as aboard.
+
+**Fix**: every frame says how far the ground went (`feet_ground::ground_went`), the motion is read without it (`own_motion`), and a
+foot held to the ground goes along with it (`FootPlacer::carried`). Test: `a_walk_on_a_planet_is_a_walk`.
+
+## BUG-NEW-59: Running through snow left a print at every third step (FIXED 2026-12-27, not yet seen in the game, found 2026-12-27)
+
+**Seen** in the game on the snow by Silverdale: walking, every step left a hole; running, one of about three. **Why:** a step was a foot
+whose clip says it is on the ground, looked at once a frame. In a run that is some 60 thousandths of a second, less between two clips, and
+at 30 frames a second it fell between two frames. **Fix:** steps are counted by how far the stride has gone since the frame before
+(`Clip::comes_down`, `Animator::steps`). Test: `every_step_counts_at_any_frame_rate`.

@@ -52,6 +52,7 @@
 //! (the hardware-notice rule). Showcase `shadow_gpu` "0" forces the old loop on any device: the red
 //! twin, whose picture must equal this path's.
 
+use super::hand_in::TakesWork;
 use super::patch_arena::RangeAlloc;
 use glam::{Vec3, Vec4};
 
@@ -277,6 +278,12 @@ pub struct DrawSet {
     pub source: u32,
 }
 
+/// Which of `sets` hold people's bodies, a bit each: whatever has its vertices moved every frame is drawn from buffers of its own, and
+/// what stands still from the arena, source 0.
+pub fn body_sets(sets: &[DrawSet]) -> u64 {
+    sets.iter().enumerate().filter(|(_, s)| s.source != 0).fold(0, |m, (k, _)| m | 1 << k)
+}
+
 /// The most draw sets a frame (a face's sets are a bit mask): a caster whose set would pass it stays
 /// on the per-draw loop.
 pub const MAX_SETS: usize = 64;
@@ -461,6 +468,8 @@ pub struct ArenaBook {
     /// The frame now (`begin_frame` counts), and the one each mesh was last asked for in, by its id.
     frame: u32,
     asked: Vec<u32>,
+    /// The frame `let_all_else_go` last cleared it in.
+    cleared: Option<u32>,
     /// The last serial given when `forget_replaced` last looked.
     looked_at: u64,
 }
@@ -470,10 +479,13 @@ pub struct ArenaBook {
 pub const IDLE_FRAMES: u32 = 300;
 /// The most either half grows by at once, bytes: while it grows, the old buffer and the new one both take the card's memory.
 const MOST_GROWN: u64 = 256 << 20;
+/// Past this many bytes in both halves it first lets go of all that this frame has not asked for, before it grows any more. What the
+/// town square and all round it cast fits in it.
+const ROOMY: u64 = 768 << 20;
 
 impl ArenaBook {
     pub fn new(vcap: u32, icap: u32) -> Self {
-        ArenaBook { valloc: RangeAlloc::new(vcap), ialloc: RangeAlloc::new(icap), slots: Vec::new(), fresh: Vec::new(), frame: 0, asked: Vec::new(), looked_at: 0 }
+        ArenaBook { valloc: RangeAlloc::new(vcap), ialloc: RangeAlloc::new(icap), slots: Vec::new(), fresh: Vec::new(), frame: 0, asked: Vec::new(), cleared: None, looked_at: 0 }
     }
 
     pub fn caps(&self) -> (u32, u32) {
@@ -554,6 +566,20 @@ impl ArenaBook {
     pub fn let_idle_go(&mut self) -> usize {
         let (now, asked) = (self.frame, std::mem::take(&mut self.asked));
         let let_go = self.let_go(|id, _| now.wrapping_sub(asked[id]) > IDLE_FRAMES);
+        self.asked = asked;
+        let_go
+    }
+
+    /// Lets go of every mesh this frame has not asked for (yet: one still to come is copied in again), for an arena that is large enough
+    /// already: you came from far away at once, and what stood round you there would wait `IDLE_FRAMES` to go. A place that truly needs
+    /// more would do this again every frame, so once in `IDLE_FRAMES`. How many there were.
+    pub fn let_all_else_go(&mut self) -> usize {
+        if self.cleared.is_some_and(|at| self.frame.wrapping_sub(at) <= IDLE_FRAMES) {
+            return 0;
+        }
+        self.cleared = Some(self.frame);
+        let (now, asked) = (self.frame, std::mem::take(&mut self.asked));
+        let let_go = self.let_go(|id, _| asked[id] != now);
         self.asked = asked;
         let_go
     }
@@ -738,7 +764,7 @@ impl DrawPipes {
 
     /// The sway sets' wind for this frame: `wind` the camera uniform's `light7_cone_inner` and
     /// `clock` its `sun_color.w`, the values the per-draw loop's view uniform holds.
-    pub fn write_sway(&self, queue: &wgpu::Queue, wind: [f32; 4], clock: f32) {
+    pub fn write_sway(&self, queue: &impl TakesWork, wind: [f32; 4], clock: f32) {
         queue.write_buffer(&self.sway_params, 0, bytemuck::cast_slice(&[wind, [0.0, 0.0, 0.0, clock]]));
     }
 }
@@ -866,6 +892,14 @@ impl GpuCasters {
                 found = self.book.place(id, serial, vcount, icount);
             }
         }
+        let (v, i) = self.book.caps();
+        if found == Place::Full && (v as u64 * VERTEX_BYTES + i as u64 * 4) * 5 / 4 > ROOMY {
+            let let_go = self.book.let_all_else_go();
+            if let_go > 0 {
+                log::info!("[Shadows] GPU-driven casters: the arena is large and full: it let go of {let_go} meshes this frame had not asked for yet; it holds {}", self.book.len());
+                found = self.book.place(id, serial, vcount, icount);
+            }
+        }
         match found {
             Place::Kept(s) | Place::New(s) => Some(s),
             Place::Full => {
@@ -916,7 +950,7 @@ impl GpuCasters {
     /// the draw counts for `n_sets` sets a view). The casters are written only where they changed
     /// (`changed_runs`), all of them with `reuse` false.
     #[allow(clippy::too_many_arguments)]
-    pub fn upload(&mut self, device: &wgpu::Device, queue: &wgpu::Queue, mut params: CullParams, views: &[CullView], casters: &[CullCaster], batches: &[CullBatch], n_sets: u32, instance_bound: u64, reuse: bool) {
+    pub fn upload(&mut self, device: &wgpu::Device, queue: &impl TakesWork, mut params: CullParams, views: &[CullView], casters: &[CullCaster], batches: &[CullBatch], n_sets: u32, instance_bound: u64, reuse: bool) {
         self.n_views = views.len() as u32;
         self.n_batches = batches.len() as u32;
         self.n_casters = casters.len() as u32;

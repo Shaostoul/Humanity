@@ -73,7 +73,13 @@ fn stub() -> String {
 }
 
 impl Bench {
+    /// From a standing eye onto the floor.
     fn open() -> Option<Self> {
+        Self::seen(Vec3::new(0.0, 1.6, 0.0), Vec3::new(0.0, 0.0, -3.0), Vec3::Y, 60.0)
+    }
+
+    /// From `eye` towards `to`, `wide` degrees from top to bottom.
+    fn seen(eye: Vec3, to: Vec3, up: Vec3, wide: f32) -> Option<Self> {
         use crate::renderer::test_gpu;
         let gpu = test_gpu::open(test_gpu::Ask::new("near shade test"))?;
         let entry = |binding, ty| wgpu::BindGroupLayoutEntry {
@@ -87,9 +93,8 @@ impl Bench {
             entries: &[entry(0, wgpu::BufferBindingType::Uniform), entry(1, wgpu::BufferBindingType::Storage { read_only: true })],
         });
         let passes = Passes::new(&gpu.device, stub(), &camera_layout, wgpu::TextureFormat::Rgba16Float);
-        let eye = Vec3::new(0.0, 1.6, 0.0);
-        let view = glam::camera::rh::view::look_at_mat4(eye, Vec3::new(0.0, 0.0, -3.0), Vec3::Y);
-        let proj = glam::camera::rh::proj::directx::perspective_infinite_reverse(60f32.to_radians(), SIZE.0 as f32 / SIZE.1 as f32, 0.05);
+        let view = glam::camera::rh::view::look_at_mat4(eye, to, up);
+        let proj = glam::camera::rh::proj::directx::perspective_infinite_reverse(wide.to_radians(), SIZE.0 as f32 / SIZE.1 as f32, 0.05);
         Some(Self { gpu, passes, camera_layout, view, proj, eye })
     }
 
@@ -257,6 +262,30 @@ fn a_floor_beside_a_wall_is_as_dark_as_the_wall_makes_it() {
     let floor: Vec<_> = (b.pixel(Vec3::new(0.0, 0.0, -30.0)).1..SIZE.1).flat_map(|y| (0..SIZE.0).map(move |x| (y * SIZE.0 + x) as usize)).map(|i| open[i]).collect();
     let least = floor.iter().fold((1.0f32, 1.0f32), |m, s| (m.0.min(s.0), m.1.min(s.1)));
     assert!(least.0 > 0.97 && least.1 > 0.99, "open floor shades itself: {least:?}");
+}
+
+/// HAIR SHADES A FOREHEAD, AND A COLLAR A NECK (2026-12-25; the operator: people "look very outside graphics wise compared
+/// to the rest of the ship"). A band 6 mm thick on a flat, seen from 60 cm as a face in a talk is, with the pixels of a
+/// 1440 picture: the light beside it and the lamp's, against what the band leaves worked out way by way.
+/// The shader with its steps as they were leaves 0.91 of the light 2.2 mm from the band, not 0.67, and 0.88 of the lamp's
+/// (seen by the same two passes run in a browser, 2026-12-25).
+#[test]
+fn a_thin_band_shades_what_it_lies_on_when_seen_from_close() {
+    let Some(b) = Bench::seen(Vec3::new(0.0, 0.6, 0.0), Vec3::ZERO, Vec3::NEG_Z, 16.4) else {
+        println!("no GPU adapter; skipping the near shade test");
+        return;
+    };
+    let look = shipped();
+    let room = Room(vec![(Vec3::new(0.0, 0.0, -9.0), Vec3::new(0.05, 0.006, 9.0))]);
+    let shade = b.shade(&room, Vec3::new(3.0, 3.0, 0.0), &look, 48);
+    for (mm, off, lamp) in [(1.2, 0.12, 0.3), (2.2, 0.15, 0.4), (8.0, 0.09, 1.1)] {
+        let p = Vec3::new(-mm * 0.001, 0.0, 0.0);
+        let (got, want) = (b.at(&shade, p, 0), free(&room, p, look.shades_m));
+        assert!((got.0 - want).abs() < off, "{mm} mm from the band: {:.2} of the light is left, not {want:.2}", got.0);
+        assert!(got.1 < lamp, "{mm} mm from the band, away from the lamp: {:.2} of its light", got.1);
+    }
+    let open = b.at(&shade, Vec3::new(-0.05, 0.0, 0.03), 1);
+    assert!(open.0 > 0.97 && open.1 > 0.97, "the open flat shades itself: {open:?}");
 }
 
 /// A SMALL THING STANDS ON THE FLOOR: a block 6 cm high in a lamp from the right has its shadow against its

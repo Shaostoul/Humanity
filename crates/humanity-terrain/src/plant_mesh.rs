@@ -256,6 +256,45 @@ pub struct PlantVisualRegistry {
     /// from, and from the pinning stage on, its fruit.
     #[serde(default)]
     pub fungi: HashMap<String, FungusVisualDef>,
+    /// Plants that glow after dark (2026-12-24, docs/design/surface-marks.md, "Glowing grass"): plant id, or the
+    /// grass beside the ship's streets, -> its light.
+    #[serde(default)]
+    pub glows: HashMap<String, PlantGlow>,
+    /// The kinds of leaf and petal that glow after dark (2026-12-26, `leaf_light`).
+    #[serde(default)]
+    pub leaf_lights: Option<crate::leaf_light::LeafLights>,
+}
+
+/// How a plant glows after dark: a row of `glows` in data/plants_visual.ron, whose numbers are explained there.
+#[derive(Debug, Clone, Copy, PartialEq, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct PlantGlow {
+    pub nits: f32,
+    pub step: f32,
+    pub step_m: f32,
+    pub rises_s: f32,
+    pub halves_s: f32,
+}
+
+impl PlantGlow {
+    /// What is wrong with it. The slowest a step may rise and fade is held here: that is what keeps it a swell.
+    pub fn check(&self) -> Result<(), String> {
+        let within = |name: &str, v: f32, lo: f32, hi: f32| {
+            if (lo..=hi).contains(&v) { Ok(()) } else { Err(format!("{name} is {v}: between {lo} and {hi}")) }
+        };
+        within("nits", self.nits, 0.0, 50.0)?;
+        within("step", self.step, 1.0, 20.0)?;
+        within("step_m", self.step_m, 0.05, 2.0)?;
+        within("rises_s", self.rises_s, 0.3, 10.0)?;
+        within("halves_s", self.halves_s, 0.8, 8.0)
+    }
+
+    /// How much a step lights the plants under it, 0 to 1: `down_s` seconds after the foot came down, and `up_s` after it
+    /// lifted (none while it stands there).
+    pub fn stepped(&self, down_s: f64, up_s: Option<f64>) -> f32 {
+        let t = (down_s as f32 / self.rises_s).clamp(0.0, 1.0);
+        t * t * (3.0 - 2.0 * t) * up_s.map_or(1.0, |s| crate::det_math::exp(-std::f32::consts::LN_2 * s.max(0.0) as f32 / self.halves_s))
+    }
 }
 
 // ── Fungi (data/plants_visual.ron, `fungi`, 2026-09-27) ─────────────────
@@ -407,6 +446,10 @@ impl PlantVisualRegistry {
     pub fn get(&self, id: &str) -> Option<&PlantVisualDef> {
         self.plants.get(id)
     }
+    /// How a plant glows, when it does and its row can be drawn.
+    pub fn glow(&self, id: &str) -> Result<Option<PlantGlow>, String> {
+        self.glows.get(id).map(|g| g.check().map(|()| *g).map_err(|e| format!("{id}: {e}"))).transpose()
+    }
     /// The parts a crop is drawn from, when `id` has any (2026-12-25).
     pub fn crop(&self, id: &str) -> Option<&CropLook> {
         self.crops.get(id)
@@ -462,6 +505,16 @@ impl Rng {
 const ORGAN_BIT_LEAF: f32 = 524_288.0; // bit 19: leaf / petal blade
 const ORGAN_BIT_FRUIT: f32 = 1_048_576.0; // bit 20: fruit skin
 const ORGAN_BIT_PLAIN: f32 = 2_097_152.0; // bit 21: plain matte tissue, not bark
+/// A leaf's or a petal's own number, 0 to 7, by which the pattern of its glow is shifted (2026-12-26, 88-leaf-light.wgsl), in bits 16 to 18: what
+/// those mean above is the land's alone (type 12), which no plant is drawn as.
+const LEAF_NUMBER: f32 = 65_536.0;
+/// Bits 22 and 23: how badly its plant is, 0 well to 3 dying.
+const LEAF_ILL: f32 = 4_194_304.0;
+
+/// `uv.x` of a corner of the `nth` leaf of its plant.
+pub fn nth_leaf(uv_x: f32, nth: usize) -> f32 {
+    uv_x + (nth * 5 % 8) as f32 * LEAF_NUMBER
+}
 
 /// Which organ the builder is currently emitting faces for.
 #[derive(Clone, Copy, PartialEq, Eq)]
@@ -497,11 +550,14 @@ pub struct PlantMeshBuilder {
     pub indices: Vec<u32>,
     /// Set by each organ primitive before it emits; `tri` bakes it into the UV.
     organ: Organ,
+    /// How many leaves came before this one, and how badly the plant is, 0 to 3.
+    leaves: usize,
+    ill: f32,
 }
 
 impl PlantMeshBuilder {
     pub fn new() -> Self {
-        PlantMeshBuilder { vertices: Vec::new(), indices: Vec::new(), organ: Organ::Stem }
+        PlantMeshBuilder { vertices: Vec::new(), indices: Vec::new(), organ: Organ::Stem, leaves: 0, ill: 0.0 }
     }
 
     /// Tag the faces emitted from here on as belonging to `o`.
@@ -519,6 +575,25 @@ impl PlantMeshBuilder {
         self.organ = o;
     }
 
+    /// The next leaf or petal: its faces have a number of their own (`nth_leaf`).
+    pub fn next_leaf(&mut self) {
+        self.leaves += 1;
+        self.organ = Organ::Leaf;
+    }
+
+    /// The next plant, and how far it has wilted, 0 to 1: its leaves are told, and glow by it.
+    pub fn next_plant(&mut self, wilt: f32) {
+        self.leaves = 0;
+        self.ill = (wilt.clamp(0.0, 1.0) * 3.0).round();
+    }
+
+    /// The colour of a face and what it is a face of.
+    fn told(&self, color: [f32; 3]) -> [f32; 2] {
+        let [x, blue] = pack_color_to_uv(color, false);
+        let x = x + self.organ.bit();
+        [if matches!(self.organ, Organ::Leaf) { nth_leaf(x, self.leaves) + self.ill * LEAF_ILL } else { x }, blue]
+    }
+
     /// Push one flat-shaded triangle. The face normal is computed from the
     /// winding; the packed color rides identically on all three corners
     /// (material type 12 contract - see module docs).
@@ -532,8 +607,7 @@ impl PlantMeshBuilder {
         ];
         let len = (n[0] * n[0] + n[1] * n[1] + n[2] * n[2]).sqrt().max(1e-6);
         n = [n[0] / len, n[1] / len, n[2] / len];
-        let mut uv = pack_color_to_uv(color, false);
-        uv[0] += self.organ.bit();
+        let uv = self.told(color);
         let base = self.vertices.len() as u32;
         for p in [a, b, c] {
             self.vertices.push(Vertex { position: p, normal: n, uv });
@@ -545,8 +619,7 @@ impl PlantMeshBuilder {
     /// corners must be of one colour and one organ: the packed colour is a whole number, and one between two
     /// others is none of the three.
     pub fn corner(&mut self, p: [f32; 3], normal: [f32; 3], color: [f32; 3]) -> u32 {
-        let mut uv = pack_color_to_uv(color, false);
-        uv[0] += self.organ.bit();
+        let uv = self.told(color);
         self.vertices.push(Vertex { position: p, normal, uv });
         self.vertices.len() as u32 - 1
     }
@@ -588,8 +661,7 @@ impl PlantMeshBuilder {
         n: [[f32; 3]; 3],
         color: [f32; 3],
     ) {
-        let mut uv = pack_color_to_uv(color, false);
-        uv[0] += self.organ.bit();
+        let uv = self.told(color);
         let base = self.vertices.len() as u32;
         for i in 0..3 {
             self.vertices.push(Vertex { position: p[i], normal: norm(n[i]), uv });
@@ -856,6 +928,7 @@ pub fn build_plant(
 ) {
     let t = t.clamp(0.02, 1.0);
     let wilt = wilt.clamp(0.0, 1.0);
+    b.next_plant(wilt);
     let mut rng = Rng::new(seed);
     let leaf_c = wilted(def.leaf_color, wilt);
     let stem_c = wilted(def.stem_color, wilt);
@@ -1211,6 +1284,12 @@ mod tests {
             "amaranth", "apple", "orange", "lemon", "dandelion",
         ] {
             assert!(reg.get(id).is_some() || reg.crop(id).is_some(), "missing visual def for {id}");
+        }
+        // The grass beside the ship's streets glows, and a step on it never flashes: numbers that would are
+        // refused.
+        let g = reg.glow("street_grass").expect("its row can be drawn").expect("it is there");
+        for (bad, says) in [(PlantGlow { rises_s: 0.05, ..g }, "rises_s"), (PlantGlow { halves_s: 0.1, ..g }, "halves_s"), (PlantGlow { nits: f32::NAN, ..g }, "nits")] {
+            assert!(bad.check().unwrap_err().contains(says));
         }
         // Without a cap a wheat plot would draw its hundreds of plants one
         // by one; the shipped file must set one (2026-09-26).

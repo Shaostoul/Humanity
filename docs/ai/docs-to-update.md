@@ -92,6 +92,51 @@ processor core of its computer. Whoever runs one on the computer they also use c
 - Out of date: the Chinese `data/i18n/zh/admin/ops_registry.json` still names `broadcast_capacity` in two places;
   docs/admin/SELF-HOSTING.md does not name `cores_held_back`; any text that says a server holds about 200 people in
   one place because of its processor, or that a person coming into view brings their whole key.
+### 2026-12-24, glowing stones in every sidewalk of the ship (docs/design/surface-marks.md, "Glowing stones")
+
+- Player guides that describe walking on the ship at night, and any page that lists what "Surface marks" in Settings >
+  Graphics turns off: the sidewalks are a mosaic of colored glass by day and
+  glow after dark, brightest round the eight town centres, each town in a pattern of its own and each street in a palette of its own
+  (Main Street the rainbow), and Off takes them away. They always glow, and need no charging: paint that runs on a little electricity.
+- The modder guides (docs/user/creating/): `data/marks/paths.ron` is a new file to change in Notepad (the colors by name, the palettes and what they glow: `Same`, `Inverse` or `Named`,
+  which side of which street, what a town may be dealt; how brightly which streets shine, `shines`; the roads' lines, crossings and reflectors; where the grass
+  stands and its up to five plants; `border`, the row of plain stones round every bed). It reloads live. `data/plants_visual.ron` has a new part, `glows`: how strongly a plant glows.
+- The same guides, and `docs/user/creating/plant.md` (2026-12-26): `data/plants_visual.ron` also has `leaf_lights`, which leaves and petals glow after dark
+  near the town centres and by which of six patterns, with two sets of numbers (`uses: Show` or `Real`). `docs/user/story/what_is_made_up_in_this_game.md`:
+  the brightness and colors are made up; a petunia that glows a faint green is real and on sale since 2024.
+- `docs/user/creating/weather-and-climate.md` (2026-12-26): `data/environment/region_kinds.ron` has a new part at its head, `aurora`: how strong the
+  auroras are, how often a storm comes, how folded and rayed, with two sets of numbers (`uses: Show` or `Real`). The same story page: over the
+  planet they are livelier and come far more often than real ones, which `Real` gives. The glossary: "aurora".
+- `docs/user/creating/effects.md` has the new `Flames` layer already. The user guides that show a campfire (2026-12-26): it is a ring of
+  stones round burning logs now, its flames can be walked round, its coals glow and its smoke is lit from below; `Real` in
+  `data/effects/campfire.ron` makes it smaller and calmer.
+- Fountains, pools and spouts (built 2026-12-24, joined 2026-12-26; docs/design/water-effects.md): the build editor has a "Pools and spouts" part
+  (B), for the building guide in `docs/user/`; `data/water/fountains.ron`, `data/water/flood.ron` and `data/player_suns.ron` are new files to change in
+  Notepad, the first with `show` and `real` numbers; Developer mode's effects street ends in a flood hall. The glossary: "spout".
+- The guide to the graphics settings, where there is one: a new slider, Glowing plants (the streets' grass, and leaves and flowers near the town centres). Surface marks has a new level, Detailed, between
+  Simplified and Full, and the levels now also say how many layers of art the ship's streets have (3, 6 and 8).
+- The modder guides, again: `among` in `data/marks/paths.ron` (what stones are made of, gold lines, small tiles, and the leaves, flowers
+  and fish of every pattern, one row a piece), and `art` in `data/marks/levels.ron` (which level shows which of them).
+- Player guides on finding your way aboard: colored lines on the sidewalks lead to the park, the town hall, the tram, the reactors
+  and your own home (only you see that one). The modder guides: `ways` in `data/marks/paths.ron`.
+- 2026-12-26: "Reload data files now" (Settings > Data) finds every saved file of the data folder and names it; a guide that says it reads
+  only the lists (items, recipes, plants) is out of date.
+- 2026-12-26: near you the five lines come alive (Surface marks on Detailed or Full): steam trains to the tram, a leafy vine to the park, a
+  stream with koi to the town hall, lightning to the reactors, little houses on the way home. Player guides that name the lines, and
+  the modder guides: `data/marks/living.ron` is new (every part, how many, how fast, and `uses: Show` or `Real`), beside its short entry
+  in ship-and-home.md.
+
+### 2026-12-25, waking in a burst of light, and Soften flashes (docs/design/game-setting-and-intro.md 2.1)
+
+What a person sees: when they die the picture dims slowly instead of going dark at once; on waking it is white for a moment and clears
+into the room. Others near by see them flare. Settings, Basics has a new switch, Soften flashes: the burst, lightning and the
+flashes of magic and blasts come up gently.
+
+- Done in the same change: game-setting-and-intro.md, respawn-and-revival.md, visual-effects.md, lightning.md, settings-page.md,
+  FEATURES.md, the guide to making effects.
+- Out of date: any guide on dying and waking, or on comfort settings (motion sickness, bright flashes), says nothing of it.
+- Its four words are in English only (`settings.soft_flashes`, `settings.soft_flashes_hint`, `settings.find.words.flashes`,
+  `effects_row.name.asleep`).
 
 ### 2026-12-24, Settings has a search, and Font Size is Size of everything (docs/design/settings-page.md 2.1b)
 
@@ -116,6 +161,30 @@ use daily joined the catalog by name (Steam, Discord, Firefox and others).
 - Done in the same change: apps-page.md, FEATURES.md, PAGES.md, the page's help topic, and the Chinese for the page, its help and
   the catalog's new entries.
 - Out of date: any guide that says "the six parts" of the Apps page or starts at its Grid. No how-to yet for finding out whether a computer can run a program.
+
+### 2026-12-25, people under the ship's street lamps (lighting.md 2.4d, surface-finishes.md)
+
+What a person sees: at night on the ship's streets a face has a soft edge to its shade and a glint in its eyes, and the lit paving
+throws some light back up, so chins, benches and the undersides of things are no longer black. No new setting.
+
+- Done in the same change: lighting.md, surface-finishes.md, FEATURES.md, BUGS.md.
+- Out of date: pictures of people on the ship's streets at night.
+
+### 2026-12-25, the picture is got ready on several cores (concurrency-roadmap.md)
+
+The game shares the work of getting a picture ready between up to five processor cores, always leaves one free, and sends the
+graphics card only what can be in view. Two new switches on the Performance page for chasing bugs: "Use one core only" and "Draw what
+is out of view too", with a line that says how many solid things were sent. Out of date after it:
+- `docs/dev/performance-profiling.md`: the two switches, the `counts` in the costs file, `just same-picture`;
+- any guide that says what the game needs of a processor, or that a faster single core is all that helps;
+- `docs/STATUS.md`: the row on multithreading, if it has one.
+
+### 2026-12-25, leaves and grass in the light (lighting.md 2.4e)
+
+Light comes through leaves from behind, leaves deep in a plant are darker, and leaves and lawns shine; a new choice in Settings >
+Graphics, "Leaves and grass in the light": Full or Simplified. A leaf's veins hold light back. For modders: `data/lighting/leaves.ron`. Updated in the commit: FEATURES.md,
+lighting.md, ship-generator.md, plant-impostors.md. Still to update: `docs/user/` where it lists the graphics settings, and
+`docs/user/creating/` where it lists the files under `data/lighting/`.
 
 ### 2026-12-25, daylight on the ship, and paints that keep their colour at night (lighting.md 2.8b and 2.9, ship-generator.md section 9)
 
@@ -265,6 +334,7 @@ time deletes at once, and the room says its time. A room made again by hand come
   the server admin's guide does not say how to write a room's text, give it a heading or a time, or how to make #ama; it calls one year
   the time messages are kept, which is now a setting; the privacy guide should say that a shorter time deletes at once and what
   backups and linked servers still hold.
+
 ### 2026-12-24, people have photographed skin, a slider for each muscle and a space suit under their clothes (bodies-from-bones.md)
 
 In the look editor, Skin's age gives a face the lines, freckles, stubble and lips of a photograph in the skin colour
@@ -278,7 +348,8 @@ and while one is worn a Hair group has sliders for its length, curl, fullness, f
 opens with Start from somebody: 63 made-up people from all over the world, one or up to four mixed like a family, taking
 their face, skin, hair or body each on its own; a new character starts as anybody of them. In the wardrobe, "Armor on the
 suit" puts plates on the suit's mounts, over any clothes; it is looks only so far, and the page says so. The crew and the
-people of a town wear the grown hair too. Out of date:
+people of a town wear the grown hair too. In a crowd everybody wears their real clothes and shoes however far off, not
+clothes painted on. Out of date:
 - `docs/user/getting-started.md`, where it lists what the look editor changes;
 - `docs/user/skills/how_your_body_works.md` could point to the Muscles sliders, whose hints say what each muscle does;
 - `docs/STATUS.md`, the people's row.
@@ -461,6 +532,17 @@ and reads every file in its data folder, edits included. A choice in the setting
 version does not know is drawn as the usual one and stays chosen. Whoever had clothes, mirrors, shadows, bounced light or
 furniture detail lowered by v0.1598.0 or before chooses it once more. Out of date: nothing known; a line in the guides about
 modding that says to start the app from its own folder can go, if there is one.
+
+### 2026-12-22, "Everything glossy mirrors its room" (renderer-roadmap.md rungs 3a and 3b)
+
+What a person sees: every surface in the world, as much as it is smooth, mirrors what is round it. Indoors that is
+the room with its furniture; on the ship's deck the land overhead; on a planet the sky. People do not show in it yet,
+only in a mirror. New setting: Settings > Graphics > Light and sky > Surface reflections (Off, Low, Medium, High; High
+as it ships), its levels in `data/gui/reflection_levels.json`. Updated in the commit: renderer-roadmap.md,
+render-frame.md, materials-and-pipelines.md, mirrors.md, blender-models.md, docs/ai/renderer.md, FEATURES.md. To check:
+any list of the graphics settings, and the modder guides' list of files under `data/gui`. Its Chinese is in, to be
+read by somebody who speaks it (`graphics.surface_reflections*`, `graphics.pass.reflect*`, `graphics.pass.room_pictures*`,
+and the Performance page's "Screen effects" line, 反射 for reflections). Since 2026-12-25 skin, lacquer and eyes take part.
 
 ### 2026-12-23, lightning and thunder in storms
 
@@ -1019,6 +1101,20 @@ smallest first, keeps each reviewable.
 
 ## Coming (still on a branch: leave these docs alone)
 
+### 2026-12-25, people as real as the ship (docs/design/bodies-from-bones.md, character-animation.md, surface-finishes.md)
+
+What a person sees, up close: hair shines by every lamp and in the shade, waves and ringlets are round, an afro and short
+coils are made of small springs, and within about two metres hair and lashes are drawn hair by hair. Everybody has an iris of
+their own with fibres and a dark rim, and the wet of the eye mirrors the room. People near you blink, look about, now and then
+meet your eye, and their mouths move a little. Skin has pores and fine lines, and lips have creases. Hair shades the forehead,
+a chin the neck, a collar the shirt. T-shirts, joggers and the business suit have folds. New setting: Settings > Graphics >
+Single hairs (Off, Some, Full; Full as it ships).
+
+- Done in the same change: bodies-from-bones.md, surface-finishes.md, near-shade.md, character-animation.md, FEATURES.md, the
+  notes at the top of `hair.ron` and `characters.ron`, and the Chinese of the new words.
+- Out of date: the player guide of the character page (eyes, hair), any list of the graphics settings, and pictures of people
+  from before.
+
 - **Bug fixes**: each fix adds its own entry when it lands.
 - **Four corners, the rest**: the "You are here" line naming a corner's realm, a realm holding one
   page opening it straight from its corner, and the title menu drawn as the four corners for
@@ -1043,3 +1139,25 @@ smallest first, keeps each reviewable.
   - the in-app help and the glossary: "sunline", "yard disc", "end disc", "mirror-relay
     window";
   - if the fleet ledger's rungs are built, the Fleet ledger page's help.
+- **F9 leaves the body** (2026-12-26, docs/design/astral-projection.md): it no longer flies the body, which the Cheats page's Fly mode
+  does; F9 ends that. Out of date: `docs/user/creating/ship-and-home.md` ("**F9** flies", twice), `docs/user/skills/floating_and_boats.md`,
+  `heating_a_home_safely.md` and `navigating_without_instruments.md` (they quote "[F9 to hover]" and "[F9 to fly]" from the line under the
+  compass, which reads "FLY x1 - gravity on [F9 to walk]" and "WALK x1 (fly mode off)" now, and say to press F9 twice: once is enough).
+- **Snow has depth** (2026-12-26, docs/design/snow.md): on a planet, snow deeper than 3 cm is a surface you stand in, with a hole at every
+  step (`data/weather/snow.ron`, Settings > Graphics > Surface marks above "Simplified"). A user page about cold weather or about modding the
+  weather may name it; the glossary has no word for it yet.
+- **Colored glass over the town avenues** (2026-12-26, docs/design/surface-marks.md, "Colored glass over the avenues"): on wires from lamp to
+  lamp, with colored light on the paving by day and lantern light after dark. A user page about the ship's towns or about modding the streets
+  may name it (`strings` in `data/marks/living.ron`).
+- **Paintings on the walls** (2026-12-26, docs/design/home-grid.md, "Murals"): eight paintings on the halls' and some homes' outside walls,
+  strokes in `data/art/murals.ron`. A user page about modding the ship's look may show how to add one's own painting.
+- `docs/user/creating/weather-and-climate.md` (2026-12-26, evening): how often each weather comes by season is now `data/weather/seasons.ron`, with
+  the two sets `Show` and `Real`; add its row to the table of files. In `region_kinds.ron` the part `aurora` also says how far the ring of northern
+  lights is from the magnetic pole (`ring_deg`), how high and how pink they are; a planet's file may name its `magnetic_pole_deg`. For a page about
+  the sky: northern lights can be seen from Silverdale, London and Berlin on every clear night, which is the game's and not the real world's.
+  (2026-12-27: `aurora` has `from_space` too, how bright the ring is at least for somebody far out in space.)
+- **A cloud of stars, with sliders** (2026-12-28, docs/design/visual-effects.md, "A smoke with a shape"): F5 leaves your body as a dark cloud full of
+  stars and opens a panel that changes how it looks while you fly. A user page about leaving your body may name the key (`cloud_sliders`), and one
+  about modding effects the lines `cloud`, `billows`, `glow` and `moves` (`data/effects/README.md` has them all), and `data/cloud_dice.ron`, from which "Surprise me" deals.
+- **Snow caps** (2026-12-27, docs/design/snow.md): the same page's table of files gets `data/weather/lasting_snow.ron`, where snow lies for weeks
+  on mountains and winter plains. A user page about the Earth may say that it is worked out from thirty years of measured air and rain.

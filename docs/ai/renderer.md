@@ -63,7 +63,7 @@ just merge chores (`docs/ai/orchestrator.md`, section 4).
 
 ## The megashader's class entries
 
-- **The PBR megashader is six class entries, one per PSO, and no `fs_main`: a heavyweight branch costs every pixel of every pipeline that compiles it, even untaken** (H1: the cloud march cost terrain 44.5 ms with clouds off; `docs/design/frame-cost-arc.md`, P1 to P3). A new heavyweight branch gets its own `override` switch, lives in ONE class entry (`pipeline.rs` `ShaderClass`, `PSO_REGISTRY`), is off in every pipeline that cannot draw it, and its switch is the FIRST operand of the guard (`if (HAS_X && type_test)`). Every draw loop picks its PSO by the object's class (`Pipeline::opaque_for` / `transparent_for` / `overlay_for`); a material on an entry without its branch draws the default panel grid, with no error in release. Group the celestial transparent list by planet LAYER BAND (`renderer/celestial_order.rs`), never by class (a class key sank the fallback dome under the sea). Keep `permutation_tests` (`pipeline.rs`) and the switch check in `shader_loader::validate_wgsl`: naga silently ignores an unknown override key, so a rename or a stale assets mirror re-enables the branch. Measure with the rig (same-boot A/B through the shader hot reload), not by reading.
+- **The PBR megashader is six class entries, one per PSO, and no `fs_main`: a heavyweight branch costs every pixel of every pipeline that compiles it, even untaken** (H1: the cloud march cost terrain 44.5 ms with clouds off; `docs/design/frame-cost-arc.md`, P1 to P3). A new heavyweight branch gets its own `override` switch, lives in ONE class entry (`pipeline.rs` `ShaderClass`, `PSO_REGISTRY`), is off in every pipeline that cannot draw it, and its switch is the FIRST operand of the guard (`if (HAS_X && type_test)`). Every draw loop picks its PSO by the object's class (`Pipeline::opaque_for` / `transparent_for` / `overlay_for`); a material on an entry without its branch draws the default panel grid, with no error in release. Group the celestial transparent list by planet LAYER BAND (`renderer/celestial_order.rs`), never by class (a class key sank the fallback dome under the sea). Keep `permutation_tests` (`pipeline.rs`) and the switch check in `shader_loader::validate_wgsl`: naga silently ignores an unknown override key, so a rename or a stale assets mirror re-enables the branch. Measure with the rig (same-boot A/B through the shader hot reload), not by reading. What only some things of a class can wear is split off the same way by a flag of the material: the streets' stones and drawings (`HAS_PAVING`, `pipeline::PAVED`, `Material::paved`, 2026-12-26) stood in every surface's shader for two days and made the whole picture dearer (BUG-NEW-54).
 
 ## Verify by booting and entering the world
 
@@ -152,7 +152,10 @@ just merge chores (`docs/ai/orchestrator.md`, section 4).
 
 ## Temporal anti-aliasing: the motion target and the jitter (rung 1a, 2026-11-13)
 
-- **Every scene pass carries TWO colour attachments**: the scene colour and the MOTION target
+- **Every scene pass carries FOUR colour attachments** (28 of the 32 bytes a pixel a pass may write): the scene
+  colour, the motion target, each surface's word on its light (`near_shade::SHARE_FORMAT`, `@location(2)`) and the
+  surface target (`reflect::SURF_FORMAT`, `@location(3)`); `Renderer::motion_attachments` gives the last three in that
+  order. The MOTION target
   (`taa::MOTION_FORMAT`, Rgba16Float: xy = UV offset from last frame, z = the responsive mask, w = 1
   where a surface was drawn, 0 = the sky sentinel). The celestial opaque pass clears it
   (`Renderer::motion_attachment(MotionLoad::Clear)`), the scene opaque pass clears it only when no
@@ -220,11 +223,12 @@ just merge chores (`docs/ai/orchestrator.md`, section 4).
 ## Mirrors: a second view of the scene each frame one is in view (2026-11-21)
 
 - **A mirror's reflection is an off-screen view with textures of its own** (`renderer/mirror.rs`,
-  design `docs/design/mirrors.md`): `Renderer::mirror_begin` swaps the mirror's depth buffer and
-  motion target in for the window's (as `begin_view_depth` does for the camera screens, but not the
+  design `docs/design/mirrors.md`), as a room's picture is (`renderer/room_capture.rs`); both go through
+  `renderer/side_view.rs`: `side_view_begin` swaps its depth buffer and what goes beside the colour in for
+  the window's (as `begin_view_depth` does for the camera screens, but not the
   shared spare, which a 10 Hz camera and an every-frame mirror would reallocate in turn), clears its
   colour and sets the shadow uniform's light-tile size to 0 (the tiles are binned for the main
-  view's screen; the reflection loops the whole light list); `mirror_end` puts all three back.
+  view's screen; the reflection loops the whole light list); `side_view_end` puts all back.
   `offscreen_view_active` and `film_blur_ready` count it as an off-screen view (no jitter, no motion
   anything reads, no film blur). Its passes publish under `SceneView::Mirror` (`gpu.mirror_*`).
 - **The reflection camera is off-axis** (`Camera::off_axis`: when set, `view_matrix`,

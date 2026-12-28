@@ -1,0 +1,727 @@
+// WHAT LIVES ON THE LINES on the sidewalks: small steam trains to the tram stop, a vine to the park, a stream with koi to the town
+// hall, lightning to the reactors, little houses on the way home; and the colored glass over the towns' avenues. Change it in Notepad and save it: the streets change on the spot. Settings > Graphics > Surface marks shows it on Detailed and Full.
+//
+//   uses       which numbers are used: Show (more trains, and faster) or Real (calm)
+//   fine_m     how far off things have all their corners, metres: beyond, simpler shapes do
+//   finishes   what parts are painted with. color: red, green and blue, 0 to 1; metal: 0 paint to 1 metal; rough: 0.02 a mirror to
+//              1 dull; glows: how brightly it shines after dark, nits, and by_day: by day, when it is not the same
+//   railroads  on        the look of the lines it lies on (`ways` in paths.ron)
+//              seen_m    how far off the trains are seen, and track_m the track. Farther off lies the flat line
+//              steaming  how many engines have steam, the nearest first (16 at most)
+//              scale     how large everything is: 0.026 makes a real meter 2.6 cm. All below is in the meters of a real railroad
+//              real, show   apart_m: from one train to the next, metres of the street; speed: metres of the street a second
+//              rails_m   how high the top of the rails is over the ground
+//              track, bend  a piece of track, and a short one for bends: its parts, from the ground up
+//              trains    each by its cars, the first one ahead. They come one after the other, and then all over again
+//              cars      an engine or a car. long: from coupling to coupling; trucks: where it turns, ahead of its middle and behind;
+//                        parts, from the top of the rails up; wheels: z ahead of its middle, x from its middle to the side,
+//                        spokes (0: a plain disc), crank: how far from a wheel's middle its rod is held; steam: the effect played on it
+//   strings    seen_m, high_m: how far off it is seen, and how high the wire is held at the lamps; sags_m: how much lower its middle is
+//              wire      its finish, and how thick it is, cm
+//              pieces    what hangs there, by its name in `things`: how wide it is, cm, and whether its light is a flower's
+//              dyed      the two finishes that take a piece's two colors, and `dyes` the pairs of colors
+//              real, show   apart_m: from one piece to the next; size: how large for what `things` says; sways: how far, degrees, and
+//                        every_s: how long there and back takes, 2 seconds or more
+//                        light: what falls on the ground: its kind in kinds.ron, how wide for the piece, how much of it there is by
+//                        day (0 to 1), what a white spot of it sends after dark, nits, how far it wanders, and how far off it is seen
+//   parts      x is to the left, y up, z ahead.
+//     Block    at: its middle; size: how wide, high and long; leans: how much narrower its top is, across and along
+//     Turned   as from a lathe: from `at` along an axis, (how far on, how thick there by its radius)
+//     Strewn   small stones, so many between two corners
+//     Twisted  stems wound round each other, straight ahead from `at`
+//     Leaf     a leaf, petal, wing or fin from its stalk on; a second row with `veins: true` draws its veins; around: a flower
+//     Jagged   a bolt of lightning, or a crooked twig; another `like`, another bolt
+//     both     another on the right; times and step: so many in a row, each so much further on
+(
+    uses: Show,
+    fine_m: 4.5,
+    finishes: {
+        "ballast": ( color: (0.115, 0.105, 0.100), rough: 0.95 ),
+        "stones": ( color: (0.27, 0.25, 0.235), rough: 0.9 ),
+        "tie": ( color: (0.105, 0.060, 0.034), rough: 0.85 ),
+        "steel": ( color: (0.62, 0.63, 0.65), metal: 1.0, rough: 0.28 ),
+        // The rails glow in the color of their line, by day and by night, as the flat line does.
+        "rail": ( color: (1.0, 0.12, 0.42), rough: 0.4, glows: 16.0 ),
+        "iron": ( color: (0.045, 0.047, 0.052), metal: 0.4, rough: 0.42 ),
+        "boiler": ( color: (0.10, 0.135, 0.19), metal: 0.85, rough: 0.30 ),
+        "brass": ( color: (0.89, 0.62, 0.24), metal: 1.0, rough: 0.22 ),
+        "red": ( color: (0.42, 0.022, 0.030), rough: 0.32 ),
+        "cab": ( color: (0.28, 0.075, 0.028), rough: 0.36 ),
+        "coach": ( color: (0.24, 0.018, 0.045), rough: 0.30 ),
+        "ocher": ( color: (0.50, 0.24, 0.045), rough: 0.6 ),
+        "green": ( color: (0.030, 0.150, 0.075), rough: 0.5 ),
+        "leaves": ( color: (0.085, 0.300, 0.050), rough: 0.75 ),
+        "roof": ( color: (0.16, 0.155, 0.15), rough: 0.7 ),
+        "wood": ( color: (0.36, 0.205, 0.095), rough: 0.8 ),
+        "window": ( color: (1.0, 0.66, 0.30), rough: 0.08, glows: 60.0, by_day: Some(0.0) ),
+        "fire": ( color: (1.0, 0.33, 0.06), rough: 0.6, glows: 160.0, by_day: Some(1500.0) ),
+        "lamp": ( color: (1.0, 0.86, 0.60), rough: 0.05, glows: 500.0, by_day: Some(4000.0) ),
+        // The vine, and what flies over it.
+        "bark": ( color: (0.155, 0.095, 0.050), rough: 0.85 ),
+        "stem": ( color: (0.085, 0.175, 0.040), rough: 0.6 ),
+        "leaf": ( color: (0.040, 0.215, 0.030), rough: 0.42, glows: 3.0 ),
+        "leaf_young": ( color: (0.135, 0.390, 0.045), rough: 0.40, glows: 3.0 ),
+        // After dark the light sits in the veins, and in the hearts of the flowers.
+        "vein": ( color: (0.250, 0.680, 0.150), rough: 0.5, glows: 18.0 ),
+        "violet": ( color: (0.330, 0.070, 0.560), rough: 0.5, glows: 6.0 ),
+        "pink": ( color: (0.840, 0.190, 0.400), rough: 0.5, glows: 4.0 ),
+        "white": ( color: (0.820, 0.800, 0.770), rough: 0.35 ),
+        "pollen": ( color: (0.930, 0.560, 0.050), rough: 0.8, glows: 16.0 ),
+        "dark": ( color: (0.020, 0.018, 0.022), rough: 0.4 ),
+        "wing_blue": ( color: (0.030, 0.230, 0.800), metal: 0.5, rough: 0.28, glows: 9.0 ),
+        "wing_orange": ( color: (0.880, 0.270, 0.020), rough: 0.45, glows: 6.0 ),
+        "soil": ( color: (0.062, 0.040, 0.026), rough: 0.95 ),
+        // The glass over the avenues, white here: each piece brings its colors. By day the light comes through it.
+        "glass": ( color: (0.92, 0.92, 0.92), rough: 0.08, glows: 15.0, by_day: Some(2600.0) ),
+        "glass_heart": ( color: (0.92, 0.92, 0.92), rough: 0.08, glows: 36.0, by_day: Some(3800.0) ),
+        "lead": ( color: (0.055, 0.055, 0.060), metal: 0.7, rough: 0.42 ),
+        // The stream.
+        "sand": ( color: (0.420, 0.330, 0.210), rough: 0.9 ),
+        "water": ( color: (0.016, 0.150, 0.185), rough: 0.05, glows: 12.0 ),
+        "water_mid": ( color: (0.011, 0.110, 0.145), rough: 0.05, glows: 12.0 ),
+        "deep": ( color: (0.006, 0.070, 0.105), rough: 0.05, glows: 12.0 ),
+        "ripple": ( color: (0.100, 0.520, 0.600), rough: 0.08, glows: 14.0 ),
+        "moss": ( color: (0.095, 0.195, 0.035), rough: 0.95 ),
+        "reed": ( color: (0.200, 0.340, 0.075), rough: 0.6 ),
+        "koi_red": ( color: (0.780, 0.075, 0.012), rough: 0.22, glows: 6.0 ),
+        "koi_white": ( color: (0.820, 0.790, 0.750), rough: 0.22, glows: 2.5 ),
+        "koi_gold": ( color: (0.930, 0.480, 0.060), metal: 0.55, rough: 0.25, glows: 5.0 ),
+        // The coils, and the lightning between them.
+        "copper": ( color: (0.910, 0.430, 0.230), metal: 1.0, rough: 0.24 ),
+        "ceramic": ( color: (0.560, 0.500, 0.430), rough: 0.14 ),
+        "spark": ( color: (1.0, 0.74, 0.32), rough: 0.5, glows: 240.0, by_day: Some(5000.0) ),
+        "bolt": ( color: (1.0, 0.46, 0.05), rough: 0.5, glows: 90.0, by_day: Some(3000.0) ),
+        // The way home.
+        "slab": ( color: (0.330, 0.310, 0.285), rough: 0.8 ),
+        "warm": ( color: (0.95, 0.28, 0.035), rough: 0.5, glows: 26.0, by_day: Some(400.0) ),
+        "plaster": ( color: (0.690, 0.600, 0.460), rough: 0.85 ),
+        "plaster_blue": ( color: (0.300, 0.430, 0.500), rough: 0.85 ),
+        "tiles": ( color: (0.430, 0.095, 0.040), rough: 0.7 ),
+        "slate": ( color: (0.115, 0.125, 0.150), rough: 0.55 ),
+        "thatch": ( color: (0.430, 0.310, 0.130), rough: 0.95 ),
+        "bricks": ( color: (0.340, 0.120, 0.075), rough: 0.9 ),
+        "door": ( color: (0.045, 0.170, 0.150), rough: 0.4 ),
+        "firefly": ( color: (0.700, 1.0, 0.220), rough: 0.5, glows: 400.0, by_day: Some(0.0) ),
+        "fur": ( color: (0.030, 0.027, 0.028), rough: 0.7 ),
+        "ginger": ( color: (0.600, 0.230, 0.055), rough: 0.75 ),
+        "cat_eye": ( color: (0.850, 0.800, 0.120), rough: 0.1, glows: 30.0 ),
+    },
+    railroads: [(
+        on: Rails, seen_m: 26.0, track_m: 14.0, steaming: 8, scale: 0.026, rails_m: 0.58,
+        real: ( apart_m: 14.0, speed: 0.20 ),
+        show: ( apart_m: 7.0, speed: 0.34 ),
+        track: ( long: 4.4, parts: [
+            Block( of: "ballast", at: (0.0, 0.10, 0.0), size: (3.3, 0.22, 4.4), leans: (0.28, 0.0) ),
+            Strewn( of: "stones", from: (0.9, 0.12, -2.15), to: (1.5, 0.2, 2.15), size: 0.17, many: 14, both: true ),
+            Strewn( of: "stones", from: (-0.6, 0.2, -2.15), to: (0.6, 0.23, 2.15), size: 0.15, many: 12 ),
+            Block( of: "tie", at: (0.0, 0.26, -1.65), size: (2.5, 0.2, 0.40), times: 4, step: (0.0, 0.0, 1.1) ),
+            Block( of: "rail", at: (0.76, 0.43, 0.0), size: (0.20, 0.18, 4.41), leans: (0.5, 0.0), both: true ),
+            Block( of: "steel", at: (0.76, 0.55, 0.0), size: (0.17, 0.07, 4.41), both: true ),
+        ] ),
+        bend: ( long: 1.1, parts: [
+            Block( of: "ballast", at: (0.0, 0.10, 0.0), size: (3.3, 0.22, 1.35), leans: (0.28, 0.0) ),
+            Strewn( of: "stones", from: (0.9, 0.12, -0.5), to: (1.5, 0.2, 0.5), size: 0.17, many: 4, both: true ),
+            Block( of: "tie", at: (0.0, 0.26, 0.0), size: (2.5, 0.2, 0.40) ),
+            Block( of: "rail", at: (0.76, 0.43, 0.0), size: (0.20, 0.18, 1.18), leans: (0.5, 0.0), both: true ),
+            Block( of: "steel", at: (0.76, 0.55, 0.0), size: (0.17, 0.07, 1.18), both: true ),
+        ] ),
+        trains: [
+            ["engine", "tender", "coach", "coach", "caboose"],
+            ["engine", "tender", "boxcar", "garden", "garden", "caboose"],
+        ],
+        cars: {
+            // An engine as they were built in the 1870s: four small wheels in front, four large ones that drive it.
+            "engine": (
+                long: 10.2, trucks: (3.25, -1.6), steam: Some("little_steam"),
+                parts: [
+                    Block( of: "iron", at: (0.0, 0.98, -0.1), size: (1.1, 0.30, 8.6) ),
+                    Turned( of: "boiler", at: (0.0, 2.15, -2.5), axis: Z, sides: 20, rings: [(0.0, 0.80), (1.3, 0.80), (1.7, 0.68), (5.3, 0.68)] ),
+                    Turned( of: "brass", at: (0.0, 2.15, -0.35), axis: Z, sides: 20, rings: [(0.0, 0.70), (0.09, 0.70)], times: 4, step: (0.0, 0.0, 0.98) ),
+                    Turned( of: "iron", at: (0.0, 2.15, 2.75), axis: Z, sides: 20, rings: [(0.0, 0.73), (1.25, 0.73), (1.27, 0.62), (1.36, 0.54), (1.40, 0.0)] ),
+                    Turned( of: "brass", at: (0.0, 2.15, 4.12), axis: Z, sides: 10, rings: [(0.0, 0.14), (0.10, 0.10)] ),
+                    // The chimney, wide at the top to hold back sparks.
+                    Turned( of: "iron", at: (0.0, 2.78, 3.4), axis: Y, sides: 16, rings: [(0.0, 0.34), (0.12, 0.23), (0.85, 0.22), (1.34, 0.64), (1.50, 0.64), (1.82, 0.40)] ),
+                    Turned( of: "brass", at: (0.0, 4.12, 3.4), axis: Y, sides: 16, rings: [(0.0, 0.665), (0.12, 0.665)] ),
+                    // Its lamp, on a shelf before the chimney.
+                    Block( of: "red", at: (0.0, 3.22, 4.05), size: (0.62, 0.64, 0.50) ),
+                    Block( of: "brass", at: (0.0, 3.58, 4.05), size: (0.44, 0.10, 0.36), leans: (0.5, 0.5) ),
+                    Turned( of: "brass", at: (0.0, 3.22, 4.30), axis: Z, sides: 16, rings: [(0.0, 0.27), (0.05, 0.27)] ),
+                    Turned( of: "lamp", at: (0.0, 3.22, 4.35), axis: Z, sides: 16, rings: [(0.0, 0.22), (0.03, 0.18)] ),
+                    // The bell, the sand and the steam domes.
+                    Block( of: "iron", at: (0.24, 3.02, 2.15), size: (0.05, 0.55, 0.08), both: true ),
+                    Turned( of: "brass", at: (0.0, 2.92, 2.15), axis: Y, sides: 14, rings: [(0.0, 0.21), (0.07, 0.17), (0.27, 0.11), (0.36, 0.0)] ),
+                    Turned( of: "red", at: (0.0, 2.74, 1.15), axis: Y, sides: 16, rings: [(0.0, 0.40), (0.12, 0.31), (0.46, 0.31)] ),
+                    Turned( of: "brass", at: (0.0, 3.20, 1.15), axis: Y, sides: 16, rings: [(0.0, 0.35), (0.07, 0.33), (0.20, 0.18), (0.24, 0.0)] ),
+                    Turned( of: "brass", at: (0.0, 2.80, -0.85), axis: Y, sides: 16, rings: [(0.0, 0.44), (0.12, 0.35), (0.60, 0.35), (0.80, 0.22), (0.86, 0.0)] ),
+                    Block( of: "red", at: (0.97, 1.74, 0.55), size: (0.36, 0.07, 5.5), both: true ),
+                    Block( of: "brass", at: (1.15, 1.74, 0.55), size: (0.03, 0.09, 5.5), both: true ),
+                    // The cab, with the fire's light inside.
+                    Block( of: "iron", at: (0.0, 1.36, -3.6), size: (2.3, 0.12, 2.3) ),
+                    Block( of: "cab", at: (1.12, 1.96, -3.55), size: (0.09, 1.10, 2.1), both: true ),
+                    Block( of: "cab", at: (1.12, 2.94, -4.53), size: (0.09, 0.90, 0.13), both: true, times: 3, step: (0.0, 0.0, 0.98) ),
+                    Block( of: "cab", at: (0.0, 3.32, -2.55), size: (2.2, 0.16, 0.08) ),
+                    Block( of: "window", at: (0.72, 2.98, -2.55), size: (0.62, 0.52, 0.05), both: true ),
+                    Block( of: "cab", at: (0.0, 3.46, -3.60), size: (2.72, 0.12, 2.6) ),
+                    Block( of: "cab", at: (0.0, 3.58, -3.60), size: (2.2, 0.14, 2.5), leans: (0.45, 0.06) ),
+                    Block( of: "fire", at: (0.0, 1.95, -2.58), size: (0.75, 0.50, 0.12) ),
+                    // The cylinders, and the steam chests on them.
+                    Turned( of: "red", at: (0.98, 0.90, 2.72), axis: Z, sides: 16, both: true, rings: [(0.0, 0.33), (1.10, 0.33)] ),
+                    Turned( of: "brass", at: (0.98, 0.90, 3.82), axis: Z, sides: 16, both: true, rings: [(0.0, 0.36), (0.07, 0.32), (0.10, 0.0)] ),
+                    Block( of: "iron", at: (0.98, 1.38, 3.27), size: (0.46, 0.30, 0.86), both: true ),
+                    Block( of: "steel", at: (1.04, 0.90, 2.1), size: (0.05, 0.05, 1.3), both: true ),
+                    // The beam in front, and what sweeps the track.
+                    Block( of: "red", at: (0.0, 0.96, 4.30), size: (2.3, 0.34, 0.20) ),
+                    Block( of: "red", at: (-0.96, 0.48, 4.62), size: (0.11, 0.66, 0.62), leans: (0.0, 0.8), times: 7, step: (0.32, 0.0, 0.0) ),
+                    Block( of: "iron", at: (0.0, 0.17, 4.70), size: (2.1, 0.08, 0.66) ),
+                    Block( of: "iron", at: (0.0, 0.50, 3.25), size: (1.15, 0.18, 2.2) ),
+                    Block( of: "iron", at: (0.0, 0.85, -4.75), size: (0.22, 0.14, 0.7) ),
+                ],
+                wheels: [
+                    ( z: 0.35, radius: 0.82, x: 0.75, wide: 0.16, spokes: 14, of: "steel", with: "red", crank: 0.30 ),
+                    ( z: -1.95, radius: 0.82, x: 0.75, wide: 0.16, spokes: 14, of: "steel", with: "red", crank: 0.30 ),
+                    ( z: 2.55, radius: 0.40, x: 0.75, wide: 0.15, spokes: 9, of: "steel", with: "red" ),
+                    ( z: 3.95, radius: 0.40, x: 0.75, wide: 0.15, spokes: 9, of: "steel", with: "red" ),
+                ],
+                rods: Some(( of: "steel", x: 0.95, thick: 0.11, joins: (0, 1), drives: 0, long: 1.72, height: 0.90, piston: 0.95 )),
+            ),
+            "tender": (
+                long: 5.8, trucks: (1.55, -1.55),
+                parts: [
+                    Block( of: "iron", at: (0.0, 1.05, 0.0), size: (2.2, 0.20, 5.4) ),
+                    Block( of: "boiler", at: (0.0, 1.70, 0.0), size: (2.3, 1.10, 4.9) ),
+                    Block( of: "brass", at: (1.16, 1.30, 0.0), size: (0.03, 0.06, 4.7), both: true, times: 2, step: (0.0, 0.80, 0.0) ),
+                    Block( of: "boiler", at: (1.13, 2.38, 0.0), size: (0.06, 0.28, 4.9), both: true ),
+                    Turned( of: "wood", at: (-0.76, 2.42, 0.55), axis: Z, sides: 7, rings: [(0.0, 0.185), (1.5, 0.185)], times: 5, step: (0.38, 0.0, 0.0) ),
+                    Turned( of: "wood", at: (-0.57, 2.73, 0.50), axis: Z, sides: 7, rings: [(0.0, 0.185), (1.5, 0.185)], times: 4, step: (0.38, 0.0, 0.0) ),
+                    Turned( of: "wood", at: (-0.76, 2.42, -1.15), axis: Z, sides: 7, rings: [(0.0, 0.185), (1.5, 0.185)], times: 5, step: (0.38, 0.0, 0.0) ),
+                    Turned( of: "wood", at: (-0.38, 2.73, -1.05), axis: Z, sides: 7, rings: [(0.0, 0.185), (1.5, 0.185)], times: 3, step: (0.38, 0.0, 0.0) ),
+                    Turned( of: "brass", at: (0.0, 2.25, -1.9), axis: Y, sides: 12, rings: [(0.0, 0.30), (0.12, 0.30), (0.16, 0.0)] ),
+                    Block( of: "iron", at: (0.92, 0.46, 1.55), size: (0.08, 0.22, 1.7), both: true, times: 2, step: (0.0, 0.0, -3.1) ),
+                    Block( of: "iron", at: (0.0, 0.85, -2.75), size: (0.22, 0.14, 0.4) ),
+                ],
+                wheels: [
+                    ( z: 2.05, radius: 0.40, x: 0.75, wide: 0.15, spokes: 0, of: "steel", with: "iron" ),
+                    ( z: 1.05, radius: 0.40, x: 0.75, wide: 0.15, spokes: 0, of: "steel", with: "iron" ),
+                    ( z: -1.05, radius: 0.40, x: 0.75, wide: 0.15, spokes: 0, of: "steel", with: "iron" ),
+                    ( z: -2.05, radius: 0.40, x: 0.75, wide: 0.15, spokes: 0, of: "steel", with: "iron" ),
+                ],
+            ),
+            "coach": (
+                long: 9.8, trucks: (2.85, -2.85),
+                parts: [
+                    Block( of: "iron", at: (0.0, 1.08, 0.0), size: (2.3, 0.18, 9.3) ),
+                    Block( of: "coach", at: (0.0, 1.62, 0.0), size: (2.5, 0.92, 7.9) ),
+                    Block( of: "window", at: (0.0, 2.42, 0.0), size: (2.42, 0.70, 7.8) ),
+                    Block( of: "coach", at: (1.225, 2.42, -3.80), size: (0.05, 0.70, 0.30), both: true, times: 11, step: (0.0, 0.0, 0.76) ),
+                    Block( of: "coach", at: (1.0, 2.42, -3.92), size: (0.48, 0.70, 0.06), both: true, times: 2, step: (0.0, 0.0, 7.84) ),
+                    Block( of: "coach", at: (0.0, 2.88, 0.0), size: (2.5, 0.24, 7.9) ),
+                    Block( of: "brass", at: (1.255, 2.05, 0.0), size: (0.02, 0.05, 7.8), both: true ),
+                    Block( of: "brass", at: (1.255, 2.88, 0.0), size: (0.02, 0.05, 7.8), both: true ),
+                    Block( of: "roof", at: (0.0, 3.07, 0.0), size: (2.74, 0.16, 9.3), leans: (0.16, 0.0) ),
+                    Block( of: "window", at: (0.0, 3.25, 0.0), size: (1.20, 0.22, 7.6) ),
+                    Block( of: "roof", at: (0.0, 3.42, 0.0), size: (1.55, 0.14, 8.1), leans: (0.35, 0.05) ),
+                    Turned( of: "iron", at: (0.75, 3.12, -2.6), axis: Y, sides: 8, rings: [(0.0, 0.08), (0.62, 0.08), (0.64, 0.17), (0.76, 0.03)] ),
+                    Block( of: "brass", at: (1.02, 1.62, 4.55), size: (0.05, 0.90, 0.05), both: true, times: 2, step: (0.0, 0.0, -9.1) ),
+                    Block( of: "brass", at: (0.66, 2.05, 4.55), size: (0.75, 0.05, 0.05), both: true, times: 2, step: (0.0, 0.0, -9.1) ),
+                    Block( of: "iron", at: (0.92, 0.46, 2.85), size: (0.08, 0.22, 1.7), both: true, times: 2, step: (0.0, 0.0, -5.7) ),
+                    Block( of: "iron", at: (0.0, 0.85, 4.75), size: (0.22, 0.14, 0.4), times: 2, step: (0.0, 0.0, -9.5) ),
+                ],
+                wheels: [
+                    ( z: 3.35, radius: 0.40, x: 0.75, wide: 0.15, spokes: 0, of: "steel", with: "iron" ),
+                    ( z: 2.35, radius: 0.40, x: 0.75, wide: 0.15, spokes: 0, of: "steel", with: "iron" ),
+                    ( z: -2.35, radius: 0.40, x: 0.75, wide: 0.15, spokes: 0, of: "steel", with: "iron" ),
+                    ( z: -3.35, radius: 0.40, x: 0.75, wide: 0.15, spokes: 0, of: "steel", with: "iron" ),
+                ],
+            ),
+            "boxcar": (
+                long: 8.4, trucks: (2.45, -2.45),
+                parts: [
+                    Block( of: "iron", at: (0.0, 1.05, 0.0), size: (2.2, 0.20, 8.0) ),
+                    Block( of: "ocher", at: (0.0, 2.15, 0.0), size: (2.4, 2.00, 7.8) ),
+                    Block( of: "wood", at: (1.22, 2.10, 0.0), size: (0.06, 1.80, 1.7), both: true ),
+                    Block( of: "iron", at: (1.25, 3.02, 0.55), size: (0.05, 0.07, 3.0), both: true ),
+                    Block( of: "wood", at: (1.205, 2.15, -3.7), size: (0.04, 1.96, 0.12), both: true, times: 5, step: (0.0, 0.0, 0.62) ),
+                    Block( of: "wood", at: (1.205, 2.15, 1.22), size: (0.04, 1.96, 0.12), both: true, times: 5, step: (0.0, 0.0, 0.62) ),
+                    Block( of: "roof", at: (0.0, 3.26, 0.0), size: (2.66, 0.24, 8.0), leans: (0.55, 0.0) ),
+                    Block( of: "wood", at: (0.0, 3.41, 0.0), size: (0.50, 0.07, 8.0) ),
+                    Block( of: "iron", at: (0.92, 0.46, 2.45), size: (0.08, 0.22, 1.7), both: true, times: 2, step: (0.0, 0.0, -4.9) ),
+                    Block( of: "iron", at: (0.0, 0.85, 4.05), size: (0.22, 0.14, 0.4), times: 2, step: (0.0, 0.0, -8.1) ),
+                ],
+                wheels: [
+                    ( z: 2.95, radius: 0.40, x: 0.75, wide: 0.15, spokes: 0, of: "steel", with: "iron" ),
+                    ( z: 1.95, radius: 0.40, x: 0.75, wide: 0.15, spokes: 0, of: "steel", with: "iron" ),
+                    ( z: -1.95, radius: 0.40, x: 0.75, wide: 0.15, spokes: 0, of: "steel", with: "iron" ),
+                    ( z: -2.95, radius: 0.40, x: 0.75, wide: 0.15, spokes: 0, of: "steel", with: "iron" ),
+                ],
+            ),
+            // A low car with a garden on it.
+            "garden": (
+                long: 7.6, trucks: (2.1, -2.1),
+                parts: [
+                    Block( of: "iron", at: (0.0, 1.05, 0.0), size: (2.2, 0.20, 7.2) ),
+                    Block( of: "green", at: (0.0, 1.48, 0.0), size: (2.4, 0.68, 7.0) ),
+                    Block( of: "brass", at: (0.0, 1.80, 0.0), size: (2.46, 0.06, 7.06) ),
+                    Block( of: "tie", at: (0.0, 1.84, 0.0), size: (2.2, 0.06, 6.8) ),
+                    Turned( of: "wood", at: (0.0, 1.85, -2.5), axis: Y, sides: 6, rings: [(0.0, 0.10), (0.75, 0.07)], times: 3, step: (0.0, 0.0, 2.5) ),
+                    Turned( of: "leaves", at: (0.0, 2.35, -2.5), axis: Y, sides: 9, rings: [(0.0, 0.0), (0.12, 0.50), (0.55, 0.74), (1.05, 0.55), (1.35, 0.0)], times: 3, step: (0.0, 0.0, 2.5) ),
+                    Turned( of: "leaves", at: (0.66, 1.80, -3.0), axis: Y, sides: 7, both: true, rings: [(0.0, 0.26), (0.24, 0.32), (0.46, 0.0)], times: 6, step: (0.0, 0.0, 1.2) ),
+                    Turned( of: "red", at: (0.80, 2.14, -2.4), axis: Y, sides: 6, both: true, rings: [(0.0, 0.0), (0.09, 0.13), (0.20, 0.0)], times: 5, step: (0.0, 0.0, 1.2) ),
+                    Turned( of: "ocher", at: (0.42, 2.16, -2.9), axis: Y, sides: 6, both: true, rings: [(0.0, 0.0), (0.09, 0.12), (0.18, 0.0)], times: 6, step: (0.0, 0.0, 1.2) ),
+                    Block( of: "iron", at: (0.92, 0.46, 2.1), size: (0.08, 0.22, 1.7), both: true, times: 2, step: (0.0, 0.0, -4.2) ),
+                    Block( of: "iron", at: (0.0, 0.85, 3.65), size: (0.22, 0.14, 0.4), times: 2, step: (0.0, 0.0, -7.3) ),
+                ],
+                wheels: [
+                    ( z: 2.6, radius: 0.40, x: 0.75, wide: 0.15, spokes: 0, of: "steel", with: "iron" ),
+                    ( z: 1.6, radius: 0.40, x: 0.75, wide: 0.15, spokes: 0, of: "steel", with: "iron" ),
+                    ( z: -1.6, radius: 0.40, x: 0.75, wide: 0.15, spokes: 0, of: "steel", with: "iron" ),
+                    ( z: -2.6, radius: 0.40, x: 0.75, wide: 0.15, spokes: 0, of: "steel", with: "iron" ),
+                ],
+            ),
+            "caboose": (
+                long: 7.4, trucks: (1.9, -1.9),
+                parts: [
+                    Block( of: "iron", at: (0.0, 1.05, 0.0), size: (2.3, 0.20, 7.0) ),
+                    Block( of: "red", at: (0.0, 2.05, 0.0), size: (2.4, 1.80, 5.2) ),
+                    Block( of: "window", at: (0.0, 2.35, -1.7), size: (2.44, 0.55, 0.50), times: 3, step: (0.0, 0.0, 1.7) ),
+                    Block( of: "roof", at: (0.0, 3.03, 0.0), size: (2.7, 0.16, 6.9), leans: (0.25, 0.0) ),
+                    // The watch room on its roof.
+                    Block( of: "red", at: (0.0, 3.30, 0.2), size: (1.8, 0.40, 1.8) ),
+                    Block( of: "window", at: (0.0, 3.62, 0.2), size: (1.74, 0.30, 1.74) ),
+                    Block( of: "red", at: (0.86, 3.62, -0.66), size: (0.10, 0.30, 0.10), both: true, times: 3, step: (0.0, 0.0, 0.86) ),
+                    Block( of: "roof", at: (0.0, 3.84, 0.2), size: (2.1, 0.14, 2.1), leans: (0.3, 0.1) ),
+                    Turned( of: "iron", at: (0.6, 3.10, -1.8), axis: Y, sides: 8, rings: [(0.0, 0.08), (0.66, 0.08), (0.68, 0.18), (0.80, 0.03)] ),
+                    Block( of: "brass", at: (1.05, 1.65, 3.4), size: (0.05, 0.95, 0.05), both: true, times: 2, step: (0.0, 0.0, -6.8) ),
+                    Block( of: "brass", at: (0.0, 2.10, 3.4), size: (2.1, 0.05, 0.05), times: 2, step: (0.0, 0.0, -6.8) ),
+                    // Its lamp at the back.
+                    Turned( of: "fire", at: (0.85, 2.30, -3.45), axis: Y, sides: 8, rings: [(0.0, 0.09), (0.20, 0.09)] ),
+                    Block( of: "iron", at: (0.92, 0.46, 1.9), size: (0.08, 0.22, 1.7), both: true, times: 2, step: (0.0, 0.0, -3.8) ),
+                    Block( of: "iron", at: (0.0, 0.85, 3.55), size: (0.22, 0.14, 0.4), times: 2, step: (0.0, 0.0, -7.1) ),
+                ],
+                wheels: [
+                    ( z: 2.4, radius: 0.40, x: 0.75, wide: 0.15, spokes: 0, of: "steel", with: "iron" ),
+                    ( z: 1.4, radius: 0.40, x: 0.75, wide: 0.15, spokes: 0, of: "steel", with: "iron" ),
+                    ( z: -1.4, radius: 0.40, x: 0.75, wide: 0.15, spokes: 0, of: "steel", with: "iron" ),
+                    ( z: -2.4, radius: 0.40, x: 0.75, wide: 0.15, spokes: 0, of: "steel", with: "iron" ),
+                ],
+            ),
+        },
+    )],
+    // THE OTHER LINES: what lives along each. All in centimeters of the street.
+    //   laid     what is laid over and over, and a shorter piece for bends. The stems of a Twisted piece go on into the next one when
+    //            its turns are thirds (of three stems), halves (of two)
+    //   stands   one every so many centimeters: `what` it may be dealt; both: another on the right; spans: as long as the way to the
+    //            next one; aside, up, turned, size: somewhere between two numbers; near_m: only so near your eyes
+    //   goes     what goes to the door, one every apart_m, at so many meters a second; weaves: to the sides, up and down, once in so many
+    strips: [
+        // To the park: a vine in leaf and flower, and butterflies.
+        (
+            on: Vine, seen_m: 18.0, laid_m: 16.0,
+            laid: Some((
+                ( long: 36.0, parts: [
+                    Block( of: "soil", at: (0.0, 0.14, 0.0), size: (8.4, 0.28, 36.1), leans: (0.12, 0.0) ),
+                    Strewn( of: "moss", from: (-3.9, 0.22, -18.0), to: (3.9, 0.36, 18.0), size: 1.1, many: 46 ),
+                    Strewn( of: "stones", from: (2.6, 0.24, -18.0), to: (4.0, 0.4, 18.0), size: 0.7, many: 9, both: true ),
+                    Twisted( of: "stem", at: (0.0, 1.5, -18.0), long: 36.0, stems: 3, round: 0.8, thick: 0.72, turns: 4.0 ),
+                ] ),
+                ( long: 3.0, parts: [
+                    Block( of: "soil", at: (0.0, 0.14, 0.0), size: (8.4, 0.28, 3.9), leans: (0.12, 0.0) ),
+                    Strewn( of: "moss", from: (-3.7, 0.22, -1.6), to: (3.7, 0.36, 1.6), size: 1.1, many: 5 ),
+                    Twisted( of: "stem", at: (0.0, 1.5, -1.5), long: 3.0, stems: 3, round: 0.8, thick: 0.72, turns: 0.33333334 ),
+                ] ),
+            )),
+            stands: [
+                ( what: ["spray", "spray_young", "spray_long"], every_cm: 4.6, both: true, aside_cm: (0.3, 0.9), up_cm: (1.3, 2.2), turned: (24.0, 62.0), size: (0.75, 1.1) ),
+                ( what: ["flower_violet", "flower_pink", "flower_white"], every_cm: 19.0, aside_cm: (-3.2, 3.2), up_cm: (2.2, 3.4), turned: (0.0, 360.0), size: (0.75, 1.2), near_m: Some(13.0) ),
+            ],
+            goes: [
+                ( what: ["butterfly_blue", "butterfly_orange"], real: ( apart_m: 3.0, speed: 0.12 ), show: ( apart_m: 1.1, speed: 0.17 ), aside_cm: (-2.5, 2.5), up_cm: (6.5, 12.0), size: (0.8, 1.2), weaves: Some((4.0, 2.0, 55.0)) ),
+            ],
+        ),
+        // To the town hall: a stream with koi.
+        (
+            on: Arrows, seen_m: 18.0, laid_m: 16.0,
+            laid: Some((
+                ( long: 24.0, parts: [
+                    Block( of: "sand", at: (0.0, 0.20, 0.0), size: (8.8, 0.40, 24.1), leans: (0.10, 0.0) ),
+                    Block( of: "water", at: (0.0, 0.42, 0.0), size: (6.9, 0.30, 24.1) ),
+                    Block( of: "water_mid", at: (0.0, 0.425, 0.0), size: (5.7, 0.30, 24.1) ),
+                    Block( of: "deep", at: (0.0, 0.43, 0.0), size: (4.2, 0.30, 24.1) ),
+                    Strewn( of: "stones", from: (3.2, 0.4, -12.0), to: (4.1, 0.8, 12.0), size: 1.15, many: 26, both: true ),
+                    Strewn( of: "moss", from: (3.3, 0.5, -12.0), to: (4.2, 0.8, 12.0), size: 0.9, many: 9, both: true ),
+                ] ),
+                ( long: 3.0, parts: [
+                    Block( of: "sand", at: (0.0, 0.20, 0.0), size: (8.8, 0.40, 3.9), leans: (0.10, 0.0) ),
+                    Block( of: "water", at: (0.0, 0.42, 0.0), size: (6.9, 0.30, 3.9) ),
+                    Block( of: "water_mid", at: (0.0, 0.425, 0.0), size: (5.7, 0.30, 3.9) ),
+                    Block( of: "deep", at: (0.0, 0.43, 0.0), size: (4.2, 0.30, 3.9) ),
+                    Strewn( of: "stones", from: (3.2, 0.4, -1.6), to: (4.1, 0.8, 1.6), size: 1.1, many: 3, both: true ),
+                ] ),
+            )),
+            stands: [
+                ( what: ["reeds", "reeds", "reeds_tall"], every_cm: 21.0, both: true, near_m: Some(14.0), aside_cm: (3.7, 4.3), up_cm: (0.3, 0.6), turned: (0.0, 360.0), size: (0.7, 1.1) ),
+                ( what: ["lily", "lily_flower"], every_cm: 37.0, both: true, aside_cm: (2.2, 2.8), up_cm: (0.58, 0.60), turned: (0.0, 360.0), size: (0.7, 1.1) ),
+            ],
+            goes: [
+                // The water's own way: long ripples that drift with it.
+                ( what: ["ripple", "ripple_long", "ripple_long"], real: ( apart_m: 0.05, speed: 0.10 ), show: ( apart_m: 0.05, speed: 0.16 ), aside_cm: (-2.3, 2.3), up_cm: (0.60, 0.62), size: (0.5, 1.2), near_m: Some(9.0) ),
+                ( what: ["koi_red", "koi_gold", "koi_white", "koi_red"], real: ( apart_m: 1.4, speed: 0.07 ), show: ( apart_m: 0.45, speed: 0.12 ), aside_cm: (-1.3, 1.3), up_cm: (0.55, 0.60), size: (0.7, 1.1), weaves: Some((0.8, 0.0, 42.0)) ),
+            ],
+        ),
+        // To the reactors: lightning from coil to coil. It never blinks: each bolt is always as bright, and only turns.
+        (
+            on: Bolt, seen_m: 20.0, laid_m: 16.0,
+            laid: Some((
+                ( long: 20.0, parts: [
+                    Block( of: "iron", at: (0.0, 0.13, 0.0), size: (8.2, 0.26, 20.1), leans: (0.06, 0.0) ),
+                    Block( of: "brass", at: (3.55, 0.27, 0.0), size: (0.16, 0.06, 20.1), both: true ),
+                    Turned( of: "brass", at: (2.7, 0.24, -7.5), axis: Y, sides: 6, both: true, times: 4, step: (0.0, 0.0, 5.0), rings: [(0.0, 0.26), (0.14, 0.26)] ),
+                    Twisted( of: "copper", at: (0.0, 1.0, -10.0), long: 20.0, stems: 2, round: 0.42, thick: 0.62, turns: 2.0 ),
+                ] ),
+                ( long: 5.0, parts: [
+                    Block( of: "iron", at: (0.0, 0.13, 0.0), size: (8.2, 0.26, 6.2), leans: (0.06, 0.0) ),
+                    Block( of: "brass", at: (3.55, 0.27, 0.0), size: (0.16, 0.06, 5.6), both: true ),
+                    Twisted( of: "copper", at: (0.0, 1.0, -2.5), long: 5.0, stems: 2, round: 0.42, thick: 0.62, turns: 0.5 ),
+                ] ),
+            )),
+            stands: [
+                ( what: ["coil"], every_cm: 36.0 ),
+                ( what: ["bolt"], every_cm: 36.0, spans: true, up_cm: (6.9, 6.9) ),
+            ],
+            goes: [
+                ( what: ["bead"], real: ( apart_m: 2.0, speed: 0.25 ), show: ( apart_m: 0.72, speed: 0.40 ), up_cm: (1.0, 1.0) ),
+            ],
+        ),
+        // Home: small houses with their lights on, stepping stones that light up as you come, fireflies, and a cat on its way.
+        (
+            on: House, seen_m: 18.0, laid_m: 16.0,
+            laid: Some((
+                ( long: 24.0, parts: [
+                    Block( of: "soil", at: (0.0, 0.12, 0.0), size: (8.4, 0.24, 24.1), leans: (0.12, 0.0) ),
+                    Strewn( of: "moss", from: (2.2, 0.16, -12.0), to: (4.0, 0.34, 12.0), size: 1.3, many: 26, both: true ),
+                    Strewn( of: "stones", from: (-3.8, 0.2, -12.0), to: (3.8, 0.3, 12.0), size: 0.6, many: 22 ),
+                ] ),
+                ( long: 3.0, parts: [
+                    Block( of: "soil", at: (0.0, 0.12, 0.0), size: (8.4, 0.24, 3.9), leans: (0.12, 0.0) ),
+                    Strewn( of: "moss", from: (2.2, 0.16, -1.6), to: (4.0, 0.34, 1.6), size: 1.3, many: 3, both: true ),
+                ] ),
+            )),
+            stands: [
+                ( what: ["step", "step_round"], every_cm: 7.5, turned: (0.0, 360.0), size: (0.85, 1.05) ),
+                ( what: ["step_lit"], every_cm: 7.5, near_m: Some(3.2) ),
+                ( what: ["cottage", "house_tall", "hut", "cottage"], every_cm: 47.0, both: true, aside_cm: (5.3, 5.9), turned: (-6.0, 6.0), size: (0.85, 1.05) ),
+                ( what: ["tree", "tree", "tree_round"], every_cm: 47.0, shift_cm: 19.0, both: true, aside_cm: (4.6, 6.6), turned: (0.0, 360.0), size: (0.7, 1.2) ),
+            ],
+            goes: [
+                ( what: ["firefly"], real: ( apart_m: 0.9, speed: 0.03 ), show: ( apart_m: 0.22, speed: 0.05 ), aside_cm: (-6.0, 6.0), up_cm: (3.0, 13.0), near_m: Some(12.0), weaves: Some((2.5, 1.5, 35.0)) ),
+                ( what: ["cat", "cat_ginger"], real: ( apart_m: 9.0, speed: 0.08 ), show: ( apart_m: 3.4, speed: 0.12 ), up_cm: (0.6, 0.6) ),
+            ],
+        ),
+    ],
+    // What lives there, each in centimeters. moving: parts that turn about their own place: Swings to and fro, once in so many
+    // seconds (or cm of its way); Turns round and round.
+    strings: [
+        (
+            seen_m: 85.0,
+            high_m: 3.8,
+            sags_m: 0.42,
+            wire: ("lead", 0.7),
+            pieces: [
+                ( is: "glass_lotus", wide_cm: 48.0, petals: true ),
+                ( is: "glass_bell", wide_cm: 44.0 ),
+                ( is: "glass_moon", wide_cm: 40.0 ),
+                ( is: "glass_star", wide_cm: 46.0, petals: true ),
+                ( is: "glass_drops", wide_cm: 30.0 ),
+            ],
+            dyed: ("glass", "glass_heart"),
+            // The outer color, which is the light's on the ground too, and the inner one.
+            dyes: [
+                ((0.95, 0.08, 0.24), (1.00, 0.62, 0.10)),
+                ((0.04, 0.16, 0.95), (0.10, 0.80, 0.92)),
+                ((0.03, 0.60, 0.20), (0.68, 0.92, 0.12)),
+                ((1.00, 0.40, 0.03), (0.90, 0.05, 0.08)),
+                ((0.40, 0.08, 0.92), (1.00, 0.40, 0.72)),
+                ((0.02, 0.64, 0.70), (1.00, 0.84, 0.46)),
+                ((1.00, 0.66, 0.06), (0.16, 0.44, 0.98)),
+                ((0.92, 0.12, 0.62), (0.30, 0.86, 0.80)),
+            ],
+            real: ( apart_m: 1.6, size: 0.8, sways: 3.0, every_s: 5.0,
+                light: ( kind: "glass_light_soft", wide: 2.2, by_day: 0.35, after_dark: 1.0, wanders_m: 0.0, seen_m: 22.0 ) ),
+            show: ( apart_m: 0.95, size: 1.0, sways: 7.0, every_s: 6.0,
+                light: ( kind: "glass_light", wide: 1.5, by_day: 1.0, after_dark: 20.0, wanders_m: 0.10, seen_m: 38.0 ) ),
+        ),
+    ],
+    things: {
+        // The glass over the avenues, from the hook down: a water lily, a bell, a full moon of two rings, a star and some drops.
+        "glass_lotus": (
+            parts: [
+                Turned( of: "lead", at: (0.0, -11.0, 0.0), axis: Y, sides: 4, rings: [(0.0, 0.16), (11.0, 0.16)] ),
+                Leaf( of: "glass", at: (0.0, -11.0, 0.0), long: 23.0, wide: 15.0, lifted: -10.0, hangs: 0.14, folds: 0.10, widest: 0.58, around: 8 ),
+                Leaf( of: "lead", at: (0.0, -11.0, 0.0), long: 23.0, wide: 15.0, lifted: -10.0, hangs: 0.14, folds: 0.10, widest: 0.58, around: 8, veins: true ),
+                Leaf( of: "glass_heart", at: (0.0, -10.2, 0.0), long: 13.0, wide: 8.0, turned: 22.5, lifted: 12.0, hangs: 0.10, folds: 0.14, widest: 0.55, around: 8 ),
+                Turned( of: "lead", at: (0.0, -12.2, 0.0), axis: Y, sides: 12, rings: [(0.0, 0.0), (0.4, 1.9), (1.6, 2.3), (2.4, 0.6), (2.6, 0.0)] ),
+            ],
+        ),
+        "glass_bell": (
+            parts: [
+                Turned( of: "lead", at: (0.0, -9.0, 0.0), axis: Y, sides: 4, rings: [(0.0, 0.16), (9.0, 0.16)] ),
+                Turned( of: "glass", at: (0.0, -9.0, 0.0), axis: Y, sides: 24, rings: [(0.0, 1.0), (-1.4, 7.5), (-4.6, 13.8), (-9.4, 18.4), (-9.7, 17.8), (-5.1, 13.1), (-2.0, 7.0), (-0.6, 1.0), (0.0, 1.0)] ),
+                Turned( of: "glass_heart", at: (0.0, -9.0, 0.0), axis: Y, sides: 24, rings: [(-9.9, 18.7), (-13.6, 21.8), (-13.9, 21.2), (-10.2, 18.1), (-9.9, 18.7)] ),
+                Turned( of: "lead", at: (0.0, -9.0, 0.0), axis: Y, sides: 24, rings: [(-9.2, 18.6), (-10.0, 19.0), (-10.2, 17.8), (-9.4, 17.6), (-9.2, 18.6)] ),
+                Turned( of: "lead", at: (0.0, -9.0, 0.0), axis: Y, sides: 24, rings: [(-13.5, 21.9), (-14.2, 22.2), (-14.2, 21.0), (-13.6, 21.0), (-13.5, 21.9)] ),
+                Turned( of: "lead", at: (0.0, -9.4, 0.0), axis: Y, sides: 10, rings: [(0.0, 1.6), (0.9, 1.3), (1.6, 0.0)] ),
+                // Its clapper: a drop of glass.
+                Turned( of: "lead", at: (0.0, -24.0, 0.0), axis: Y, sides: 4, rings: [(0.0, 0.12), (15.0, 0.12)] ),
+                Turned( of: "glass_heart", at: (0.0, -30.0, 0.0), axis: Y, sides: 12, rings: [(0.0, 0.0), (0.8, 1.9), (2.2, 2.5), (4.4, 1.5), (6.4, 0.0)] ),
+            ],
+        ),
+        "glass_moon": (
+            parts: [
+                Jagged( of: "lead", from: (0.0, 0.0, 0.0), to: (0.0, -14.0, 19.2), thick: 0.24, kinks: 1, wild: 0.0 ),
+                Jagged( of: "lead", from: (0.0, 0.0, 0.0), to: (16.6, -14.0, -9.6), thick: 0.24, kinks: 1, wild: 0.0 ),
+                Jagged( of: "lead", from: (0.0, 0.0, 0.0), to: (-16.6, -14.0, -9.6), thick: 0.24, kinks: 1, wild: 0.0 ),
+                Turned( of: "glass_heart", at: (0.0, -14.0, 0.0), axis: Y, sides: 24, rings: [(-0.9, 0.0), (-0.7, 5.0), (0.0, 9.0), (0.7, 5.0), (0.9, 0.0)] ),
+                Turned( of: "glass", at: (0.0, -14.0, 0.0), axis: Y, sides: 24, rings: [(-0.4, 10.0), (-0.8, 14.5), (-0.4, 19.0), (0.4, 19.0), (0.8, 14.5), (0.4, 10.0), (-0.4, 10.0)] ),
+                Turned( of: "lead", at: (0.0, -14.0, 0.0), axis: Y, sides: 24, rings: [(-0.8, 9.0), (-0.8, 10.1), (0.8, 10.1), (0.8, 9.0), (-0.8, 9.0)] ),
+                Turned( of: "lead", at: (0.0, -14.0, 0.0), axis: Y, sides: 24, rings: [(-0.8, 18.9), (-0.8, 20.0), (0.8, 20.0), (0.8, 18.9), (-0.8, 18.9)] ),
+            ],
+        ),
+        "glass_star": (
+            parts: [
+                Turned( of: "lead", at: (0.0, -12.0, 0.0), axis: Y, sides: 4, rings: [(0.0, 0.16), (12.0, 0.16)] ),
+                Leaf( of: "glass", at: (0.0, -12.0, 0.0), long: 23.0, wide: 11.5, lifted: 4.0, hangs: 0.10, folds: 0.22, widest: 0.36, around: 6 ),
+                Leaf( of: "lead", at: (0.0, -12.0, 0.0), long: 23.0, wide: 11.5, lifted: 4.0, hangs: 0.10, folds: 0.22, widest: 0.36, around: 6, veins: true ),
+                Leaf( of: "glass_heart", at: (0.0, -12.6, 0.0), long: 15.0, wide: 7.0, turned: 30.0, lifted: -4.0, folds: 0.16, widest: 0.40, around: 6 ),
+                Turned( of: "glass_heart", at: (0.0, -13.6, 0.0), axis: Y, sides: 12, rings: [(0.0, 0.0), (0.5, 2.4), (1.8, 3.0), (3.0, 1.6), (3.5, 0.0)] ),
+            ],
+        ),
+        "glass_drops": (
+            parts: [
+                Block( of: "lead", at: (0.0, -6.0, 0.0), size: (0.7, 0.7, 26.0) ),
+                Turned( of: "lead", at: (0.0, -6.0, 0.0), axis: Y, sides: 4, rings: [(0.0, 0.16), (6.0, 0.16)] ),
+                Turned( of: "lead", at: (0.0, -22.0, 0.0), axis: Y, sides: 4, rings: [(0.0, 0.10), (16.0, 0.10)] ),
+                Turned( of: "lead", at: (0.0, -15.0, 11.5), axis: Y, sides: 4, rings: [(0.0, 0.10), (9.0, 0.10)] ),
+                Turned( of: "lead", at: (0.0, -17.0, -11.5), axis: Y, sides: 4, rings: [(0.0, 0.10), (11.0, 0.10)] ),
+                Turned( of: "glass", at: (0.0, -36.0, 0.0), axis: Y, sides: 14, rings: [(0.0, 0.0), (1.2, 3.4), (3.8, 4.8), (7.6, 3.6), (11.4, 1.3), (14.2, 0.0)] ),
+                Turned( of: "glass_heart", at: (0.0, -26.0, 11.5), axis: Y, sides: 14, rings: [(0.0, 0.0), (1.0, 2.8), (3.0, 4.0), (6.0, 3.0), (9.2, 1.1), (11.2, 0.0)] ),
+                Turned( of: "glass_heart", at: (0.0, -28.0, -11.5), axis: Y, sides: 14, rings: [(0.0, 0.0), (1.0, 2.8), (3.0, 4.0), (6.0, 3.0), (9.2, 1.1), (11.2, 0.0)] ),
+            ],
+        ),
+        "spray": ( parts: [
+            Jagged( of: "stem", from: (0.0, 0.0, 0.0), to: (0.2, 0.8, 4.0), thick: 0.22, kinks: 3, wild: 0.10 ),
+            Leaf( of: "leaf", at: (0.0, 0.3, 0.9), long: 2.5, wide: 1.7, turned: 58.0, lifted: 24.0, folds: 0.16, hangs: 0.26 ),
+            Leaf( of: "vein", at: (0.0, 0.3, 0.9), long: 2.5, wide: 1.7, turned: 58.0, lifted: 24.0, folds: 0.16, hangs: 0.26, veins: true ),
+            Leaf( of: "leaf", at: (0.1, 0.4, 1.8), long: 2.6, wide: 1.8, turned: -52.0, lifted: 30.0, folds: 0.16, hangs: 0.28 ),
+            Leaf( of: "vein", at: (0.1, 0.4, 1.8), long: 2.6, wide: 1.8, turned: -52.0, lifted: 30.0, folds: 0.16, hangs: 0.28, veins: true ),
+            Leaf( of: "leaf_young", at: (0.1, 0.6, 2.9), long: 2.2, wide: 1.5, turned: 44.0, lifted: 34.0, folds: 0.2, hangs: 0.2 ),
+            Leaf( of: "vein", at: (0.1, 0.6, 2.9), long: 2.2, wide: 1.5, turned: 44.0, lifted: 34.0, folds: 0.2, hangs: 0.2, veins: true ),
+            Leaf( of: "leaf_young", at: (0.2, 0.8, 3.9), long: 2.0, wide: 1.3, turned: -8.0, lifted: 26.0, folds: 0.2, hangs: 0.2 ),
+            Leaf( of: "vein", at: (0.2, 0.8, 3.9), long: 2.0, wide: 1.3, turned: -8.0, lifted: 26.0, folds: 0.2, hangs: 0.2, veins: true ),
+        ] ),
+        "spray_young": ( parts: [
+            Jagged( of: "stem", from: (0.0, 0.0, 0.0), to: (-0.3, 1.3, 2.8), thick: 0.18, kinks: 3, wild: 0.12, like: 1 ),
+            Leaf( of: "leaf_young", at: (-0.1, 0.5, 1.0), long: 1.9, wide: 1.2, turned: -48.0, lifted: 40.0, folds: 0.25, hangs: 0.15 ),
+            Leaf( of: "vein", at: (-0.1, 0.5, 1.0), long: 1.9, wide: 1.2, turned: -48.0, lifted: 40.0, folds: 0.25, hangs: 0.15, veins: true ),
+            Leaf( of: "leaf_young", at: (-0.2, 0.9, 1.9), long: 1.8, wide: 1.1, turned: 40.0, lifted: 46.0, folds: 0.25, hangs: 0.15 ),
+            Leaf( of: "vein", at: (-0.2, 0.9, 1.9), long: 1.8, wide: 1.1, turned: 40.0, lifted: 46.0, folds: 0.25, hangs: 0.15, veins: true ),
+            Leaf( of: "leaf_young", at: (-0.3, 1.3, 2.8), long: 1.5, wide: 0.8, turned: -6.0, lifted: 40.0, folds: 0.3, hangs: 0.1 ),
+        ] ),
+        "spray_long": ( parts: [
+            Jagged( of: "stem", from: (0.0, 0.0, 0.0), to: (0.0, 0.1, 5.0), thick: 0.24, kinks: 4, wild: 0.16, like: 2 ),
+            Leaf( of: "leaf", at: (0.0, 0.0, 1.2), long: 3.0, wide: 2.2, turned: -46.0, lifted: 12.0, folds: 0.12, hangs: 0.2 ),
+            Leaf( of: "vein", at: (0.0, 0.0, 1.2), long: 3.0, wide: 2.2, turned: -46.0, lifted: 12.0, folds: 0.12, hangs: 0.2, veins: true ),
+            Leaf( of: "leaf", at: (0.0, 0.1, 2.8), long: 2.8, wide: 2.0, turned: 50.0, lifted: 16.0, folds: 0.12, hangs: 0.2 ),
+            Leaf( of: "vein", at: (0.0, 0.1, 2.8), long: 2.8, wide: 2.0, turned: 50.0, lifted: 16.0, folds: 0.12, hangs: 0.2, veins: true ),
+            Leaf( of: "leaf_young", at: (0.0, 0.1, 4.8), long: 2.4, wide: 1.6, turned: 4.0, lifted: 14.0, folds: 0.15, hangs: 0.2 ),
+            Leaf( of: "vein", at: (0.0, 0.1, 4.8), long: 2.4, wide: 1.6, turned: 4.0, lifted: 14.0, folds: 0.15, hangs: 0.2, veins: true ),
+        ] ),
+        "flower_violet": ( parts: [
+            Jagged( of: "stem", from: (0.0, -1.4, 0.0), to: (0.0, 0.0, 0.0), thick: 0.16, kinks: 2, wild: 0.08 ),
+            Leaf( of: "violet", at: (0.0, 0.0, 0.0), long: 1.45, wide: 1.15, lifted: 34.0, hangs: 0.35, widest: 0.62, around: 5 ),
+            Turned( of: "pollen", at: (0.0, 0.0, 0.0), axis: Y, sides: 8, rings: [(0.0, 0.26), (0.22, 0.30), (0.42, 0.0)] ),
+        ] ),
+        "flower_pink": ( parts: [
+            Jagged( of: "stem", from: (0.0, -1.4, 0.0), to: (0.0, 0.0, 0.0), thick: 0.16, kinks: 2, wild: 0.08, like: 1 ),
+            Leaf( of: "pink", at: (0.0, 0.0, 0.0), long: 1.3, wide: 0.9, lifted: 22.0, hangs: 0.3, widest: 0.6, around: 7 ),
+            Leaf( of: "pink", at: (0.0, 0.15, 0.0), long: 0.9, wide: 0.7, turned: 26.0, lifted: 48.0, hangs: 0.2, widest: 0.6, around: 6 ),
+            Turned( of: "pollen", at: (0.0, 0.1, 0.0), axis: Y, sides: 8, rings: [(0.0, 0.2), (0.2, 0.24), (0.4, 0.0)] ),
+        ] ),
+        "flower_white": ( parts: [
+            Jagged( of: "stem", from: (0.0, -1.4, 0.0), to: (0.0, 0.0, 0.0), thick: 0.14, kinks: 2, wild: 0.08, like: 2 ),
+            Leaf( of: "white", at: (0.0, 0.0, 0.0), long: 1.2, wide: 0.42, lifted: 16.0, hangs: 0.15, widest: 0.6, around: 12 ),
+            Turned( of: "pollen", at: (0.0, 0.0, 0.0), axis: Y, sides: 10, rings: [(0.0, 0.40), (0.16, 0.38), (0.32, 0.0)] ),
+        ] ),
+        "butterfly_blue": (
+            parts: [ Turned( of: "dark", at: (0.0, 0.0, -0.8), axis: Z, sides: 6, rings: [(0.0, 0.0), (0.4, 0.11), (1.0, 0.13), (1.5, 0.10), (1.7, 0.0)] ) ],
+            moving: [
+                ( at: (0.06, 0.05, 0.0), how: Swings( about: Z, deg: 58.0, seconds: 0.5 ), parts: [
+                    Leaf( of: "wing_blue", at: (0.0, 0.0, 0.3), long: 1.9, wide: 1.5, turned: 66.0, widest: 0.68 ),
+                    Leaf( of: "wing_blue", at: (0.0, 0.0, -0.1), long: 1.45, wide: 1.2, turned: 122.0, widest: 0.62 ),
+                ] ),
+                ( at: (-0.06, 0.05, 0.0), how: Swings( about: Z, deg: -58.0, seconds: 0.5 ), parts: [
+                    Leaf( of: "wing_blue", at: (0.0, 0.0, 0.3), long: 1.9, wide: 1.5, turned: -66.0, widest: 0.68 ),
+                    Leaf( of: "wing_blue", at: (0.0, 0.0, -0.1), long: 1.45, wide: 1.2, turned: -122.0, widest: 0.62 ),
+                ] ),
+            ],
+        ),
+        "butterfly_orange": (
+            parts: [ Turned( of: "dark", at: (0.0, 0.0, -0.8), axis: Z, sides: 6, rings: [(0.0, 0.0), (0.4, 0.11), (1.0, 0.13), (1.5, 0.10), (1.7, 0.0)] ) ],
+            moving: [
+                ( at: (0.06, 0.05, 0.0), how: Swings( about: Z, deg: 52.0, seconds: 0.62 ), parts: [
+                    Leaf( of: "wing_orange", at: (0.0, 0.0, 0.3), long: 1.8, wide: 1.3, turned: 60.0, widest: 0.66 ),
+                    Leaf( of: "wing_orange", at: (0.0, 0.0, -0.1), long: 1.4, wide: 1.3, turned: 116.0, widest: 0.6 ),
+                ] ),
+                ( at: (-0.06, 0.05, 0.0), how: Swings( about: Z, deg: -52.0, seconds: 0.62 ), parts: [
+                    Leaf( of: "wing_orange", at: (0.0, 0.0, 0.3), long: 1.8, wide: 1.3, turned: -60.0, widest: 0.66 ),
+                    Leaf( of: "wing_orange", at: (0.0, 0.0, -0.1), long: 1.4, wide: 1.3, turned: -116.0, widest: 0.6 ),
+                ] ),
+            ],
+        ),
+        "ripple": ( parts: [ Leaf( of: "ripple", at: (0.0, 0.0, -0.2), long: 0.34, wide: 2.2, widest: 0.5, hangs: -0.05 ) ] ),
+        "ripple_long": ( parts: [ Leaf( of: "ripple", at: (0.0, 0.0, -1.6), long: 3.6, wide: 0.24, widest: 0.6 ), Leaf( of: "ripple", at: (0.5, 0.0, -2.6), long: 2.4, wide: 0.18, widest: 0.4 ) ] ),
+        "reeds": ( parts: [
+            Leaf( of: "reed", at: (0.0, 0.0, 0.0), long: 4.6, wide: 0.42, turned: 10.0, lifted: 78.0, hangs: 0.25, widest: 0.3, around: 3 ),
+            Leaf( of: "leaf", at: (0.2, 0.0, 0.2), long: 3.6, wide: 0.42, turned: 70.0, lifted: 70.0, hangs: 0.35, widest: 0.3, around: 3 ),
+        ] ),
+        "reeds_tall": ( parts: [
+            Leaf( of: "reed", at: (0.0, 0.0, 0.0), long: 6.0, wide: 0.45, turned: 30.0, lifted: 80.0, hangs: 0.25, widest: 0.3, around: 4 ),
+            Turned( of: "stem", at: (0.2, 0.0, 0.1), axis: Y, sides: 5, rings: [(0.0, 0.09), (7.6, 0.05)] ),
+            Turned( of: "bark", at: (0.2, 5.6, 0.1), axis: Y, sides: 8, rings: [(0.0, 0.0), (0.12, 0.26), (1.35, 0.26), (1.5, 0.0)] ),
+        ] ),
+        "lily": ( parts: [ Turned( of: "leaf", at: (0.0, 0.0, 0.0), axis: Y, sides: 14, rings: [(0.0, 1.0), (0.05, 1.12), (0.10, 1.05), (0.07, 0.0)] ) ] ),
+        "lily_flower": ( parts: [
+            Turned( of: "leaf", at: (0.0, 0.0, 0.0), axis: Y, sides: 14, rings: [(0.0, 1.1), (0.05, 1.22), (0.10, 1.15), (0.07, 0.0)] ),
+            Leaf( of: "white", at: (0.0, 0.1, 0.0), long: 0.95, wide: 0.42, lifted: 26.0, hangs: -0.15, widest: 0.55, around: 8 ),
+            Leaf( of: "pink", at: (0.0, 0.1, 0.0), long: 0.8, wide: 0.36, turned: 22.0, lifted: 52.0, hangs: -0.1, widest: 0.55, around: 7 ),
+            Turned( of: "pollen", at: (0.0, 0.12, 0.0), axis: Y, sides: 7, rings: [(0.0, 0.16), (0.22, 0.0)] ),
+        ] ),
+        "koi_red": (
+            parts: [
+                Turned( of: "koi_white", at: (0.0, 0.0, -2.6), axis: Z, sides: 12, flat: 0.8, rings: [(0.0, 0.20), (1.2, 0.48), (2.8, 0.82), (4.1, 0.78), (5.0, 0.48), (5.5, 0.0)] ),
+                Turned( of: "koi_red", at: (0.0, 0.03, -1.7), axis: Z, sides: 12, flat: 0.8, rings: [(0.0, 0.0), (0.12, 0.44), (0.9, 0.66), (1.5, 0.79), (1.62, 0.0)] ),
+                Turned( of: "koi_red", at: (0.0, 0.03, 0.9), axis: Z, sides: 12, flat: 0.8, rings: [(0.0, 0.0), (0.1, 0.80), (0.6, 0.80), (1.4, 0.55), (1.5, 0.0)] ),
+                Leaf( of: "koi_white", at: (0.62, -0.1, 0.9), long: 1.2, wide: 0.7, turned: 122.0, lifted: 4.0, widest: 0.65, both: true ),
+                Turned( of: "dark", at: (0.44, 0.22, 2.0), axis: Y, sides: 6, both: true, rings: [(0.0, 0.10), (0.10, 0.0)] ),
+            ],
+            moving: [ ( at: (0.0, 0.0, -2.4), how: Swings( about: Y, deg: 30.0, cm: 8.0 ), parts: [
+                Leaf( of: "koi_white", at: (0.0, 0.05, 0.1), long: 2.0, wide: 1.0, turned: 166.0, widest: 0.7, both: true ),
+            ] ) ],
+        ),
+        "koi_gold": (
+            parts: [
+                Turned( of: "koi_gold", at: (0.0, 0.0, -2.6), axis: Z, sides: 12, flat: 0.8, rings: [(0.0, 0.20), (1.2, 0.48), (2.8, 0.82), (4.1, 0.78), (5.0, 0.48), (5.5, 0.0)] ),
+                Leaf( of: "koi_gold", at: (0.62, -0.1, 0.9), long: 1.2, wide: 0.7, turned: 122.0, lifted: 4.0, widest: 0.65, both: true ),
+                Turned( of: "dark", at: (0.44, 0.22, 2.0), axis: Y, sides: 6, both: true, rings: [(0.0, 0.10), (0.10, 0.0)] ),
+            ],
+            moving: [ ( at: (0.0, 0.0, -2.4), how: Swings( about: Y, deg: 30.0, cm: 8.0 ), parts: [
+                Leaf( of: "koi_gold", at: (0.0, 0.05, 0.1), long: 2.2, wide: 1.0, turned: 166.0, widest: 0.7, both: true ),
+            ] ) ],
+        ),
+        "koi_white": (
+            parts: [
+                Turned( of: "koi_white", at: (0.0, 0.0, -2.6), axis: Z, sides: 12, flat: 0.8, rings: [(0.0, 0.20), (1.2, 0.48), (2.8, 0.82), (4.1, 0.78), (5.0, 0.48), (5.5, 0.0)] ),
+                Turned( of: "dark", at: (0.0, 0.03, -1.4), axis: Z, sides: 12, flat: 0.8, rings: [(0.0, 0.0), (0.1, 0.52), (0.7, 0.68), (0.8, 0.0)] ),
+                Turned( of: "koi_red", at: (0.0, 0.04, 1.4), axis: Z, sides: 12, flat: 0.8, rings: [(0.0, 0.0), (0.1, 0.80), (0.6, 0.72), (0.75, 0.0)] ),
+                Leaf( of: "koi_white", at: (0.62, -0.1, 0.9), long: 1.2, wide: 0.7, turned: 122.0, lifted: 4.0, widest: 0.65, both: true ),
+                Turned( of: "dark", at: (0.44, 0.22, 2.0), axis: Y, sides: 6, both: true, rings: [(0.0, 0.10), (0.10, 0.0)] ),
+            ],
+            moving: [ ( at: (0.0, 0.0, -2.4), how: Swings( about: Y, deg: 30.0, cm: 8.0 ), parts: [
+                Leaf( of: "koi_white", at: (0.0, 0.05, 0.1), long: 2.0, wide: 1.0, turned: 166.0, widest: 0.7, both: true ),
+            ] ) ],
+        ),
+        "coil": ( parts: [
+            Block( of: "iron", at: (0.0, 0.30, 0.0), size: (4.6, 0.60, 4.6), leans: (0.12, 0.12) ),
+            Turned( of: "brass", at: (1.8, 0.58, 1.8), axis: Y, sides: 6, both: true, times: 2, step: (0.0, 0.0, -3.6), rings: [(0.0, 0.22), (0.18, 0.22)] ),
+            Turned( of: "ceramic", at: (0.0, 0.55, 0.0), axis: Y, sides: 18, rings: [(0.0, 1.55), (0.35, 1.60), (0.50, 1.05), (0.75, 1.05), (0.90, 1.45), (1.10, 1.45), (1.25, 0.95), (1.50, 0.95), (1.65, 1.25), (1.85, 1.25), (2.0, 0.80), (5.2, 0.70)] ),
+            Turned( of: "copper", at: (0.0, 2.75, 0.0), axis: Y, sides: 16, times: 9, step: (0.0, 0.30, 0.0), rings: [(0.0, 0.95), (0.14, 1.08), (0.28, 0.95), (0.14, 0.82), (0.0, 0.95)] ),
+            Turned( of: "steel", at: (0.0, 6.0, 0.0), axis: Y, sides: 20, rings: [(0.0, 2.05), (0.39, 1.89), (0.55, 1.50), (0.39, 1.11), (0.0, 0.95), (-0.39, 1.11), (-0.55, 1.50), (-0.39, 1.89), (0.0, 2.05)] ),
+            Turned( of: "steel", at: (0.0, 5.7, 0.0), axis: Y, sides: 14, rings: [(0.0, 1.2), (0.5, 0.9), (0.9, 0.35)] ),
+            Turned( of: "spark", at: (0.0, 6.5, 0.0), axis: Y, sides: 10, rings: [(0.0, 0.0), (0.15, 0.30), (0.40, 0.42), (0.65, 0.30), (0.80, 0.0)] ),
+        ] ),
+        "bolt": ( parts: [], moving: [
+            ( at: (0.0, 0.0, 0.0), how: Turns( about: Z, seconds: 7.0 ), parts: [ Jagged( of: "spark", from: (0.0, 0.0, 0.0), to: (0.0, 0.0, 36.0), thick: 0.17, kinks: 11, wild: 1.4 ) ] ),
+            ( at: (0.0, 0.0, 0.0), how: Turns( about: Z, seconds: -4.6 ), parts: [ Jagged( of: "bolt", from: (0.0, 0.0, 0.0), to: (0.0, 0.0, 36.0), thick: 0.12, kinks: 15, wild: 1.7, like: 1 ) ] ),
+            ( at: (0.0, 0.0, 0.0), how: Turns( about: Z, seconds: 11.0 ), parts: [ Jagged( of: "bolt", from: (0.0, 0.0, 0.0), to: (0.0, 0.0, 36.0), thick: 0.10, kinks: 19, wild: 2.0, like: 2 ) ] ),
+        ] ),
+        "bead": ( parts: [ Turned( of: "spark", at: (0.0, 0.0, -0.9), axis: Z, sides: 10, rings: [(0.0, 0.0), (0.5, 0.82), (1.3, 0.82), (1.8, 0.0)] ) ] ),
+        "step": ( parts: [
+            Turned( of: "slab", at: (0.0, 0.0, 0.0), axis: Y, sides: 9, flat: 0.86, rings: [(0.0, 3.3), (0.42, 3.2), (0.58, 2.9)] ),
+            Turned( of: "moss", at: (0.0, 0.0, 0.0), axis: Y, sides: 11, flat: 0.86, rings: [(0.0, 3.7), (0.20, 3.4), (0.24, 3.0)] ),
+        ] ),
+        "step_round": ( parts: [
+            Turned( of: "slab", at: (0.0, 0.0, 0.0), axis: Y, sides: 7, flat: 0.95, rings: [(0.0, 3.1), (0.46, 3.0), (0.60, 2.7)] ),
+            Turned( of: "moss", at: (0.0, 0.0, 0.0), axis: Y, sides: 10, rings: [(0.0, 3.5), (0.18, 3.2), (0.24, 2.9)] ),
+        ] ),
+        "step_lit": ( parts: [ Turned( of: "warm", at: (0.0, 0.62, 0.0), axis: Y, sides: 14, rings: [(0.0, 1.9), (0.08, 1.7)] ) ] ),
+        "cottage": ( parts: [
+            Block( of: "slab", at: (0.0, 0.25, 0.0), size: (4.4, 0.5, 5.6) ),
+            Block( of: "plaster", at: (0.0, 2.0, 0.0), size: (4.0, 3.2, 5.2) ),
+            Block( of: "bark", at: (2.0, 2.0, 2.55), size: (0.24, 3.2, 0.24), both: true, times: 3, step: (0.0, 0.0, -2.55) ),
+            Block( of: "window", at: (0.0, 2.2, -1.25), size: (4.12, 1.0, 0.95), times: 2, step: (0.0, 0.0, 2.5) ),
+            Block( of: "white", at: (0.0, 2.2, -1.25), size: (4.18, 1.0, 0.12), times: 2, step: (0.0, 0.0, 2.5) ),
+            Block( of: "door", at: (0.0, 1.35, 2.62), size: (1.1, 2.1, 0.10) ),
+            Block( of: "window", at: (1.35, 2.2, 2.61), size: (0.75, 0.9, 0.08), both: true ),
+            Block( of: "tiles", at: (0.0, 4.75, 0.0), size: (5.0, 2.4, 6.2), leans: (0.94, 0.04) ),
+            Block( of: "bricks", at: (1.1, 5.2, -1.5), size: (0.7, 2.4, 0.7) ),
+        ] ),
+        "house_tall": ( parts: [
+            Block( of: "slab", at: (0.0, 0.25, 0.0), size: (4.2, 0.5, 4.8) ),
+            Block( of: "plaster_blue", at: (0.0, 3.1, 0.0), size: (3.8, 5.4, 4.4) ),
+            Block( of: "window", at: (0.0, 2.1, -1.0), size: (3.92, 1.0, 0.8), times: 2, step: (0.0, 0.0, 2.0) ),
+            Block( of: "window", at: (0.0, 4.5, -1.0), size: (3.92, 1.0, 0.8), times: 2, step: (0.0, 0.0, 2.0) ),
+            Block( of: "window", at: (0.9, 4.5, 2.21), size: (0.8, 1.0, 0.08), both: true ),
+            Block( of: "white", at: (0.0, 3.3, 0.0), size: (3.96, 0.16, 4.56) ),
+            Block( of: "door", at: (0.0, 1.45, 2.22), size: (1.0, 2.0, 0.10) ),
+            Block( of: "slate", at: (0.0, 6.85, 0.0), size: (4.8, 2.2, 5.3), leans: (0.94, 0.30) ),
+            Block( of: "bricks", at: (-1.0, 7.3, -1.1), size: (0.6, 2.0, 0.6) ),
+        ] ),
+        "hut": ( parts: [
+            Turned( of: "plaster", at: (0.0, 0.0, 0.0), axis: Y, sides: 18, rings: [(0.0, 2.3), (2.9, 2.2)] ),
+            Turned( of: "thatch", at: (0.0, 2.6, 0.0), axis: Y, sides: 18, rings: [(0.0, 2.75), (0.35, 2.85), (1.6, 1.9), (2.8, 0.8), (3.4, 0.0)] ),
+            Block( of: "door", at: (0.0, 1.05, 2.22), size: (1.1, 2.1, 0.16) ),
+            Block( of: "window", at: (0.0, 1.6, 0.0), size: (4.56, 0.9, 0.9) ),
+        ] ),
+        "tree": ( parts: [
+            Turned( of: "bark", at: (0.0, 0.0, 0.0), axis: Y, sides: 7, rings: [(0.0, 0.42), (2.0, 0.24)] ),
+            Turned( of: "green", at: (0.0, 1.2, 0.0), axis: Y, sides: 11, rings: [(0.0, 0.3), (-0.12, 1.75), (1.5, 0.35), (1.6, 0.0)] ),
+            Turned( of: "green", at: (0.0, 2.4, 0.0), axis: Y, sides: 11, rings: [(0.0, 0.3), (-0.12, 1.35), (1.4, 0.28), (1.5, 0.0)] ),
+            Turned( of: "green", at: (0.0, 3.5, 0.0), axis: Y, sides: 11, rings: [(0.0, 0.3), (-0.10, 0.98), (1.7, 0.08), (1.9, 0.0)] ),
+        ] ),
+        "tree_round": ( parts: [
+            Turned( of: "bark", at: (0.0, 0.0, 0.0), axis: Y, sides: 7, rings: [(0.0, 0.42), (2.8, 0.24)] ),
+            Turned( of: "leaves", at: (0.0, 2.0, 0.0), axis: Y, sides: 12, rings: [(0.0, 0.0), (0.3, 1.1), (1.2, 1.75), (2.2, 1.5), (2.9, 0.8), (3.1, 0.0)] ),
+            Turned( of: "leaves", at: (0.9, 1.8, 0.5), axis: Y, sides: 10, rings: [(0.0, 0.0), (0.3, 0.8), (0.9, 1.0), (1.6, 0.6), (1.8, 0.0)] ),
+        ] ),
+        "firefly": ( parts: [ Turned( of: "firefly", at: (0.0, 0.0, -0.16), axis: Z, sides: 6, rings: [(0.0, 0.0), (0.08, 0.13), (0.24, 0.13), (0.32, 0.0)] ) ] ),
+        "cat": (
+            parts: [
+                Turned( of: "fur", at: (0.0, 2.6, -2.0), axis: Z, sides: 12, flat: 1.1, rings: [(0.0, 0.0), (0.2, 0.55), (1.0, 0.80), (2.6, 0.72), (3.6, 0.66), (4.0, 0.0)] ),
+                Turned( of: "fur", at: (0.0, 3.5, 1.7), axis: Z, sides: 12, flat: 0.9, rings: [(0.0, 0.0), (0.2, 0.55), (0.7, 0.75), (1.2, 0.55), (1.5, 0.25), (1.6, 0.0)] ),
+                Turned( of: "fur", at: (0.42, 4.0, 2.2), axis: Y, sides: 4, both: true, rings: [(0.0, 0.26), (0.62, 0.0)] ),
+                Turned( of: "cat_eye", at: (0.28, 3.68, 2.86), axis: Z, sides: 6, both: true, rings: [(0.0, 0.11), (0.10, 0.0)] ),
+            ],
+            moving: [
+                ( at: (0.42, 2.5, 1.3), how: Swings( about: X, deg: 26.0, cm: 5.0 ), parts: [ Turned( of: "fur", at: (0.0, -2.5, 0.0), axis: Y, sides: 7, rings: [(0.0, 0.24), (0.4, 0.20), (2.6, 0.30)] ) ] ),
+                ( at: (-0.42, 2.5, 1.3), how: Swings( about: X, deg: 26.0, cm: 5.0, after: 0.5 ), parts: [ Turned( of: "fur", at: (0.0, -2.5, 0.0), axis: Y, sides: 7, rings: [(0.0, 0.24), (0.4, 0.20), (2.6, 0.30)] ) ] ),
+                ( at: (0.46, 2.5, -1.4), how: Swings( about: X, deg: 26.0, cm: 5.0, after: 0.6 ), parts: [ Turned( of: "fur", at: (0.0, -2.5, 0.0), axis: Y, sides: 7, rings: [(0.0, 0.24), (0.4, 0.20), (2.6, 0.42)] ) ] ),
+                ( at: (-0.46, 2.5, -1.4), how: Swings( about: X, deg: 26.0, cm: 5.0, after: 0.1 ), parts: [ Turned( of: "fur", at: (0.0, -2.5, 0.0), axis: Y, sides: 7, rings: [(0.0, 0.24), (0.4, 0.20), (2.6, 0.42)] ) ] ),
+                ( at: (0.0, 2.9, -1.9), how: Swings( about: Z, deg: 16.0, seconds: 2.6 ), parts: [ Jagged( of: "fur", from: (0.0, 0.0, 0.0), to: (0.0, 2.7, -1.4), thick: 0.34, kinks: 5, wild: 0.18, like: 4 ) ] ),
+            ],
+        ),
+        "cat_ginger": (
+            parts: [
+                Turned( of: "ginger", at: (0.0, 2.6, -2.0), axis: Z, sides: 12, flat: 1.1, rings: [(0.0, 0.0), (0.2, 0.55), (1.0, 0.80), (2.6, 0.72), (3.6, 0.66), (4.0, 0.0)] ),
+                Turned( of: "white", at: (0.0, 2.42, 0.9), axis: Z, sides: 10, rings: [(0.0, 0.0), (0.2, 0.60), (0.8, 0.62), (1.1, 0.0)] ),
+                Turned( of: "ginger", at: (0.0, 3.5, 1.7), axis: Z, sides: 12, flat: 0.9, rings: [(0.0, 0.0), (0.2, 0.55), (0.7, 0.75), (1.2, 0.55), (1.5, 0.25), (1.6, 0.0)] ),
+                Turned( of: "ginger", at: (0.42, 4.0, 2.2), axis: Y, sides: 4, both: true, rings: [(0.0, 0.26), (0.62, 0.0)] ),
+                Turned( of: "cat_eye", at: (0.28, 3.68, 2.86), axis: Z, sides: 6, both: true, rings: [(0.0, 0.11), (0.10, 0.0)] ),
+            ],
+            moving: [
+                ( at: (0.42, 2.5, 1.3), how: Swings( about: X, deg: 26.0, cm: 5.0 ), parts: [ Turned( of: "white", at: (0.0, -2.5, 0.0), axis: Y, sides: 7, rings: [(0.0, 0.24), (0.4, 0.20), (0.8, 0.22)] ), Turned( of: "ginger", at: (0.0, -1.7, 0.0), axis: Y, sides: 7, rings: [(0.0, 0.22), (1.8, 0.30)] ) ] ),
+                ( at: (-0.42, 2.5, 1.3), how: Swings( about: X, deg: 26.0, cm: 5.0, after: 0.5 ), parts: [ Turned( of: "white", at: (0.0, -2.5, 0.0), axis: Y, sides: 7, rings: [(0.0, 0.24), (0.4, 0.20), (0.8, 0.22)] ), Turned( of: "ginger", at: (0.0, -1.7, 0.0), axis: Y, sides: 7, rings: [(0.0, 0.22), (1.8, 0.30)] ) ] ),
+                ( at: (0.46, 2.5, -1.4), how: Swings( about: X, deg: 26.0, cm: 5.0, after: 0.6 ), parts: [ Turned( of: "ginger", at: (0.0, -2.5, 0.0), axis: Y, sides: 7, rings: [(0.0, 0.24), (0.4, 0.20), (2.6, 0.42)] ) ] ),
+                ( at: (-0.46, 2.5, -1.4), how: Swings( about: X, deg: 26.0, cm: 5.0, after: 0.1 ), parts: [ Turned( of: "ginger", at: (0.0, -2.5, 0.0), axis: Y, sides: 7, rings: [(0.0, 0.24), (0.4, 0.20), (2.6, 0.42)] ) ] ),
+                ( at: (0.0, 2.9, -1.9), how: Swings( about: Z, deg: 16.0, seconds: 2.6 ), parts: [ Jagged( of: "ginger", from: (0.0, 0.0, 0.0), to: (0.0, 2.7, -1.4), thick: 0.34, kinks: 5, wild: 0.18, like: 4 ) ] ),
+            ],
+        ),
+    },
+)

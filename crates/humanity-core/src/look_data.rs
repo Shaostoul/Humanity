@@ -294,7 +294,7 @@ pub struct GarmentData {
     pub indices: Vec<u32>,
     /// The base vertices the garment hides (MakeHuman's delete_verts).
     pub hidden: Vec<u32>,
-    /// Where its second part starts in `indices` (the space suit's legs, which have a colour of their own);
+    /// Where its second part starts in `indices` (the legs of the space suit, and of an outfit, which have a colour of their own);
     /// the end for a garment of one part.
     pub legs_from: usize,
     /// Bound vertices that stand where stretched cloth would instead of on their binding.

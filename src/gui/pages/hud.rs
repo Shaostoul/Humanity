@@ -87,12 +87,15 @@ pub(crate) fn death_screen_lines(
 /// its hint.
 pub fn draw_death_screen(ctx: &egui::Context, theme: &Theme, state: &mut GuiState) {
     use humanity_core::i18n::{fill, t_marked};
+    // Never a gap (docs/design/game-setting-and-intro.md 2.1): the picture dims as at the edge of sleep
+    // (data/effects/asleep.ron) and the shade comes over it in the same time; neither puts it out.
+    let dims = ctx.animate_bool_with_time(egui::Id::unique("death_dims"), state.world.player_death_cause.is_some(), 1.6);
     let Some(cause) = state.world.player_death_cause.clone() else { return };
     let key = humanity_core::input::bindings::pretty_key_name(state.prefs.keybinds.pair(humanity_core::input::bindings::GameAction::Interact).0);
     let lines = death_screen_lines(state.world.death_pack.note.as_ref(), &state.world.death_pack.rules, &key);
     // A popup asking for a decision (gui/layers.rs): its shade dims the world so the moment reads
     // instantly, and Back and Escape leave it alone; only Respawn ends it.
-    let shade = layers::shade(ctx, egui::Id::unique("death_card"), layers::Close::Decide, Color32::from_black_alpha(190));
+    let shade = layers::shade(ctx, egui::Id::unique("death_card"), layers::Close::Decide, Color32::from_black_alpha((90.0 * dims) as u8));
     // Centered card with the cause + the one action, seated on the shade.
     let card = layers::area(ctx, egui::Id::unique("death_card"), layers::Layer::PopupWindow)
         .anchor(Align2::CENTER_CENTER, [0.0, 0.0])
@@ -668,6 +671,10 @@ pub fn draw(
                         );
                     }
                 }
+            }
+            // A seat in somebody else's open home (engine/shown_home.rs).
+            if !state.homes.seat_prompt.is_empty() && state.world_people.npc_prompt.is_empty() && !e_taken {
+                text_shadowed(painter, Pos2::new(center.x, center.y + 22.0), Align2::CENTER_TOP, &state.homes.seat_prompt, 13.0, theme.accent());
             }
             // A built piece in hand (2026-09-27, engine/build_place.rs): what
             // it is, how it is turned, and its keys. Placing owns E, so the
@@ -1456,15 +1463,14 @@ fn world_to_screen(world: Vec3, view_proj: Mat4, screen: Rect) -> Option<Pos2> {
 /// follows: lib.rs copies it into `CameraController::fly_mode` every frame,
 /// and with it on, walls and built pieces stop no one, there are no
 /// footsteps, the weather does not reach the body and the speed gear is not
-/// capped. `hover` (`GuiState.world_dev.cheat_hover`, F9) is the no-gravity law on a
-/// planet (`surface_move::MoveMode`). F9 sets both. The Dev page's Land and
+/// capped. `hover` (`GuiState.world_dev.cheat_hover`) is the no-gravity law on a
+/// planet (`surface_move::MoveMode`). The Cheats page's Fly mode sets both. Its Land and
 /// Travel, and every dev teleport, set only `fly_mode`, which leaves the
 /// player under gravity but flying, and this line used to read the hover bit
 /// alone and say WALK. So: FLY whenever fly mode is on, or the hover is on
 /// while on a planet (off a planet the hover law does not run), and the note
-/// says which, and what F9 does from there (lib.rs's F9 flips both bits to
-/// the opposite of the hover bit: from fly mode without the hover, F9 turns
-/// the hover on).
+/// says which. F9 ends both (engine/frame_keys.rs); without them it leaves the body
+/// (engine/astral.rs), so walking says only that fly mode is off.
 pub(crate) fn movement_line(
     fly_mode: bool,
     hover: bool,
@@ -1487,10 +1493,10 @@ pub(crate) fn movement_line(
     let mut label = format!("{word} {}", humanity_core::dev_travel::format_multiplier(speed_mult));
     if !flying {
         // On a planet this is the real walking model (gravity, the ground
-        // clamp, walls, footsteps), so say how to leave it. Off a planet the
-        // line only shows for a raised speed gear.
+        // clamp, walls, footsteps). Off a planet the line only shows for a
+        // raised speed gear.
         label.push(' ');
-        label.push_str(if on_surface { t("hud.move_f9_fly") } else { t("hud.move_fly_off") });
+        label.push_str(t("hud.move_fly_off"));
     } else {
         if on_surface {
             label.push(' ');
@@ -1499,7 +1505,7 @@ pub(crate) fn movement_line(
             } else {
                 // Land, Travel, a dev teleport: fly mode without the hover.
                 // Gravity and the ground clamp still hold (MoveMode::Walk),
-                // so this is not hovering, and F9 turns the hover on.
+                // so this is not hovering.
                 t("hud.move_gravity")
             });
         }
@@ -3048,8 +3054,8 @@ mod marker_and_mode_tests {
     /// and hover off, which is what the Dev page's Land and Travel leave
     /// behind, the line reads FLY: walls do not stop the player, there are
     /// no footsteps and the weather does not reach the body, although
-    /// gravity still holds them down, and F9 turns hover on. Walking reads
-    /// WALK, and F9's hover reads FLY with its own note.
+    /// gravity still holds them down. Walking reads WALK, and the hover of
+    /// the Cheats page's Fly mode reads FLY with its own note.
     ///
     /// Seen red before the fix: "fly mode on (Land, Travel): left:
     /// Some(\"WALK x1 [F9 to fly]\"), right: Some(\"FLY x1 - gravity on [F9
@@ -3064,19 +3070,19 @@ mod marker_and_mode_tests {
         state.world_dev.cheat_hover = false;
         assert_eq!(
             movement_text(&state, &cam).as_deref(),
-            Some("FLY x1 - gravity on [F9 to hover]"),
+            Some("FLY x1 - gravity on [F9 to walk]"),
             "fly mode on (Land, Travel)"
         );
         // Both off: walking for real.
         state.world_dev.cheat_fly_mode = false;
-        assert_eq!(movement_text(&state, &cam).as_deref(), Some("WALK x1 [F9 to fly]"), "walking");
-        // F9: hover, both bits on.
+        assert_eq!(movement_text(&state, &cam).as_deref(), Some("WALK x1 (fly mode off)"), "walking");
+        // The Cheats page's Fly mode: hover, both bits on.
         state.world_dev.cheat_fly_mode = true;
         state.world_dev.cheat_hover = true;
         assert_eq!(
             movement_text(&state, &cam).as_deref(),
             Some("FLY x1 - hover, no gravity [F9 to walk]"),
-            "F9 hover"
+            "hover"
         );
     }
 }
@@ -3095,13 +3101,13 @@ mod movement_line_tests {
     fn the_movement_line_says_what_is_true_in_every_state() {
         let line = |fly, hover, surface| movement_line(fly, hover, 1.0, surface, false);
         // On a planet.
-        assert_eq!(line(false, false, true), Some(("WALK x1 [F9 to fly]".to_string(), false)));
-        assert_eq!(line(true, false, true), Some(("FLY x1 - gravity on [F9 to hover]".to_string(), true)), "Land, Travel");
-        assert_eq!(line(true, true, true), Some(("FLY x1 - hover, no gravity [F9 to walk]".to_string(), true)), "F9");
+        assert_eq!(line(false, false, true), Some(("WALK x1 (fly mode off)".to_string(), false)));
+        assert_eq!(line(true, false, true), Some(("FLY x1 - gravity on [F9 to walk]".to_string(), true)), "Land, Travel");
+        assert_eq!(line(true, true, true), Some(("FLY x1 - hover, no gravity [F9 to walk]".to_string(), true)), "the Cheats page's Fly mode");
         assert_eq!(
             line(false, true, true),
             Some(("FLY x1 - hover, no gravity [F9 to walk]".to_string(), true)),
-            "the Dev page's Fly mode box unticked under F9's hover: still no gravity"
+            "the hover without the fly mode: still no gravity"
         );
         // Off a planet.
         assert_eq!(line(false, false, false), None, "walking aboard needs no line");

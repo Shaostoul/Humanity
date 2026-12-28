@@ -48,10 +48,11 @@
 //! writes no slab row and leaves the light buffer as `set_point_lights` wrote
 //! it, so nothing changes for it.
 
+use super::hand_in::TakesWork;
 use glam::Vec3;
 
 use super::bounced_light_detail::{mb_words, probe_memory_bytes};
-use super::light::{gpu_packed, gpu_packed_with_slabs, RoomLight};
+use super::light::{gpu_packed, gpu_packed_with_slabs, in_the_open, RoomLight};
 use super::room_probes::{
     assign_lights, lattice_for, layered_rows, light_anchor, pack_room, pick_order, ray_rotation, room_ambient, run_plane,
     slabs_touched, AtlasLayout, DirectSource, GiHeaderGpu, GiParamsGpu, GiRoomGpu, OccluderSlab, ProbeBudget, Residency,
@@ -323,6 +324,12 @@ pub struct PassWork {
 }
 
 impl RoomGi {
+    /// This game's own rooms, the ship's zones and the home, in the home frame: the first rows of the
+    /// probes' list, so a room's place here is its row's `lights.w` in the table.
+    pub fn own_rooms(&self) -> &[RoomBox] {
+        &self.rooms[..self.own_count.min(self.rooms.len())]
+    }
+
     pub fn new(device: &wgpu::Device) -> Self {
         let shader = device.create_shader_module(wgpu::ShaderModuleDescriptor {
             label: Some("Room Probe Update"),
@@ -677,7 +684,7 @@ impl RoomGi {
     }
 
     /// Write this frame's windows and doorways, each moved as its room is (`shift`, `update_room_gi`'s).
-    fn write_openings(&mut self, device: &wgpu::Device, queue: &wgpu::Queue, shift: &dyn Fn(Vec3) -> Vec3) {
+    fn write_openings(&mut self, device: &wgpu::Device, queue: &impl TakesWork, shift: &dyn Fn(Vec3) -> Vec3) {
         let none = Vec::new();
         let rows = super::room_openings::pack_openings(if self.openings_off { &none } else { &self.openings }, self.rooms.len(), |i| shift((self.rooms[i].min + self.rooms[i].max) * 0.5));
         if rows.len() > self.openings_cap {
@@ -1006,6 +1013,11 @@ impl Renderer {
             slot_of[i] = slot as u32;
         }
         let owned = assign_lights(&render_rooms, &self.cur_lights);
+        // The lamps in the open: in no room that is closed.
+        let mut outside = vec![true; self.cur_lights.len()];
+        for (_, lamps) in render_rooms.iter().zip(&owned).filter(|(room, _)| !room.open) {
+            lamps.iter().for_each(|&i| outside[i] = false);
+        }
         gi.at_eye = cam_room.filter(|&i| on && i < MAX_AMBIENT_ROOMS);
         gi.eye_outside = cam_room.map_or(true, |i| render_rooms[i].open);
         gi.eye_lamps = match cam_room.filter(|_| !gi.eye_outside) {
@@ -1116,7 +1128,7 @@ impl Renderer {
         // The scene lights' runs: rewrite the buffer `set_point_lights` filled
         // when any light names one, or when one did last frame (so no stale run
         // survives). A home with no slabs never rewrites it.
-        let rewrite_lights = !runs.is_empty() || gi.slab_runs_live;
+        let rewrite_lights = !runs.is_empty() || gi.slab_runs_live || outside.contains(&true);
         gi.slab_runs_live = runs.iter().any(|r| r.1 > 0);
         let header = GiHeaderGpu {
             gmin: [gmin.x, gmin.y, gmin.z, if on { 1.0 } else { 0.0 }],
@@ -1143,7 +1155,8 @@ impl Renderer {
                 .enumerate()
                 .map(|(i, l)| {
                     let (first, count, plane) = runs.get(i).copied().unwrap_or((0, 0, 0.0));
-                    gpu_packed_with_slabs(l, first, count, plane)
+                    let packed = gpu_packed_with_slabs(l, first, count, plane);
+                    if outside[i] { in_the_open(packed) } else { packed }
                 })
                 .collect();
             self.queue.write_buffer(&self.lights_buffer, 0, bytemuck::cast_slice(&packed));
@@ -1242,7 +1255,7 @@ impl Renderer {
         // pass writes would be read back as a stale sample (particles_gpu's
         // note).
         gi.encode(&mut enc, bgs, work, self.compute_pass_timer("gpu.room_probes"));
-        self.queue.submit(std::iter::once(enc.finish()));
+        self.queue.hand_in(enc);
     }
 }
 

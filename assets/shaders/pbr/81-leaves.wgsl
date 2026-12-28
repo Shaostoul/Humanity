@@ -26,7 +26,7 @@ fn is_grass(material_type: f32) -> bool {
 }
 
 // What of the light on its far side this fragment passes on, by colour, over pi as its own colour is (0: it is no leaf).
-var<private> g_through: vec3<f32> = vec3<f32>(0.0);
+var<private> g_leaf_through: vec3<f32> = vec3<f32>(0.0);
 // The way its near side looks: a leaf's own direction. A blade of a lawn is lit as the ground under it is, and this is its own.
 var<private> g_leaf_n: vec3<f32> = vec3<f32>(0.0);
 // How much of the overhead (x) and of the sunlit ground (yzw) it sees, before it and behind it.
@@ -183,7 +183,7 @@ fn leaf_is(n: vec3<f32>, albedo: vec3<f32>, thick: f32, told: vec4<f32>) -> vec3
     var sends = albedo;
     if (leaves_have(LEAF_THROUGH)) {
         let shares = leaf_shares(albedo, thick);
-        g_through = shares.passes;
+        g_leaf_through = shares.passes;
         sends = shares.sends;
     }
     if (told.x > 0.0 && leaves_have(LEAF_SHADE)) {

@@ -55,6 +55,7 @@ struct Body {
     at: [f32; 3],
     rotation: [f32; 4],
     came: u64,
+    woke: bool,
     /// What whoever they come into view of is sent, and whoever they joined in view of: the same for all of them, so written
     /// once.
     comes: OnceLock<Message>,
@@ -135,7 +136,7 @@ impl Beat {
             near.z.push(counted_near(at.into(), Vec3::ZERO, ground.round_m).z);
             near.bodies.push(body);
         };
-        let of_crew = |c: &super::Crew| Body { player: false, card: c.card.clone(), at: c.at, rotation: c.rotation, came: 0, comes: OnceLock::new(), joins: OnceLock::new() };
+        let of_crew = |c: &super::Crew| Body { player: false, card: c.card.clone(), at: c.at, rotation: c.rotation, came: 0, woke: false, comes: OnceLock::new(), joins: OnceLock::new() };
         for w in &walkers {
             while let Some(c) = crew.next_if(|c| c.id < w.id) {
                 near.moves.push((0, 0, 0));
@@ -148,7 +149,7 @@ impl Beat {
                 which
             });
             near.moves.push((which, from, near.rows.len() as u32));
-            let body = Body { player: true, card: now.card.clone(), at: now.at, rotation: now.rotation, came: now.came, comes: OnceLock::new(), joins: OnceLock::new() };
+            let body = Body { player: true, card: now.card.clone(), at: now.at, rotation: now.rotation, came: now.came, woke: now.woke, comes: OnceLock::new(), joins: OnceLock::new() };
             puts(&mut near, w.id, now.at, body);
         }
         for c in crew {
@@ -291,6 +292,8 @@ impl Beat {
                 "who": seen["who"],
                 "position": body.at,
                 "appearance": seen["appearance"],
+                // They woke after a death: whoever is near sees the burst of light (docs/design/game-setting-and-intro.md 2.1).
+                "woke": body.woke,
             }))
         };
         let comes = || {

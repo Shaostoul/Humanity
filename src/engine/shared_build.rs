@@ -556,6 +556,7 @@ pub(crate) fn tick(state: &mut EngineState, real_dt: f32) {
     let (joined, welcomed) = (state.game_joined, state.game_welcomed);
     tick_core(&mut ctx(state), real_dt, joined, welcomed);
     crate::engine::household_world::apply_open(state);
+    crate::engine::open_rooms::tick(state);
     flush(state);
 }
 

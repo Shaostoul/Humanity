@@ -10,14 +10,17 @@
 //! makes the next dozen ready: their view (crates/humanity-ship/src/neighbours.rs), their meshes on the graphics card, plate
 //! by plate, the walls that hide what is behind them, and their gardens' ground. The frame that finds it done puts all of it
 //! in place at once: new meshes in the slots the old ones had. Your own home, its machines and the ship itself are not
-//! touched, and no wall you walk against changes: a neighbour's home stops nobody (neighbours.rs, "render only"), and every
-//! park's walls are there wherever you are (`neighbours::walked_onto`).
+//! touched, and no wall you walk against changes: a neighbour's home stops nobody unless it is open to you (neighbours.rs,
+//! "render only"), and every park's walls are there wherever you are (`neighbours::walked_onto`).
 //! A home looks the same as its copy and as itself (`home_variety::model_of`), so what you see change is its inside.
 //!
 //! THE SHIP MAY CHANGE MEANWHILE: a wall you build, a plot opened to you. Then what the thread made is thrown away
 //! (`BuildArea::ship_rev` moved on), the change having drawn the homes round you from the ship as it is, and the next frame asks
 //! again. On a ship whose streets have walls, whose own meshes change with the doors in them (`NeighbourView::walled`), the
 //! whole home is drawn again instead.
+//!
+//! AN OPEN HOME NEAR YOU stands as its owner built it once its copy and its furniture are ready (engine/shown_home.rs): the same
+//! thread makes the homes round you again with it among them, and its inside, its doors and its furniture come in the same frame.
 //!
 //! WHAT IT COSTS: a frame in which nothing changes, one distance; a change, the thread's time and one frame's swap, both in
 //! game.log and the second as `cpu.surroundings`. Asked for again only `MOVED_M` further on, so walking to and fro over
@@ -30,6 +33,7 @@ use std::time::Instant;
 
 use humanity_ship::neighbours::{made_apart, neighbour_view, MadeView, NeighbourView};
 use humanity_ship::ship_structure::ShipStructure;
+use humanity_ship::shown_home::ShownHome;
 use humanity_ship::wall_collision::{ship_sight_segments, WallSegment};
 
 use crate::engine::home_meshes::{make_shell, put_shell, MadeShell, NEAR};
@@ -65,6 +69,7 @@ struct Made {
     /// The ship they were made of (`BuildArea::ship_rev`), and the spot.
     rev: u64,
     around: (f32, f32),
+    shown: Option<Arc<ShownHome>>,
     view: MadeView,
     shell: MadeShell,
     sight: Vec<WallSegment>,
@@ -189,11 +194,13 @@ pub(crate) fn step(state: &mut EngineState) {
     let device = gpu.renderer.device.clone();
     let rev = state.gui_state.build.ship_rev;
     let Some(ship) = state.gui_state.build.ship_structure.as_mut() else { return };
-    if off(ship.stands_round(), at) < MOVED_M {
+    let shown = state.shown_homes.ready();
+    let same = shown.as_ref().map(|s| s.n) == ship.shown.as_ref().map(|s| s.n);
+    if same && off(ship.stands_round(), at) < MOVED_M {
         return;
     }
     let ids = |plots: Vec<&humanity_ship::ship_structure::Plot>| plots.into_iter().map(|p| p.id.clone()).collect::<Vec<_>>();
-    if ids(ship.standing_from(at)) == ids(ship.standing_neighbours()) {
+    if same && ids(ship.standing_from(at)) == ids(ship.standing_neighbours()) {
         ship.around = Some(at);
         return;
     }
@@ -202,23 +209,24 @@ pub(crate) fn step(state: &mut EngineState) {
         *copy = Some((rev, Arc::new(ship.clone())));
     }
     let Some((_, next)) = copy.clone() else { return };
-    state.surroundings.making = start(next, rev, at, device);
+    state.surroundings.making = start(next, rev, at, shown, device);
 }
 
 /// Make the homes round `around` ready on a thread of their own.
-fn start(ship: Arc<ShipStructure>, rev: u64, around: (f32, f32), device: wgpu::Device) -> Option<mpsc::Receiver<Made>> {
+fn start(ship: Arc<ShipStructure>, rev: u64, around: (f32, f32), shown: Option<Arc<ShownHome>>, device: wgpu::Device) -> Option<mpsc::Receiver<Made>> {
     let (tx, rx) = mpsc::channel();
     let data_dir = humanity_core::storage::data_dir();
     let spawned = std::thread::Builder::new().name("near-homes".into()).spawn(move || {
         let start = Instant::now();
         let mut ship = ShipStructure::clone(&ship);
         ship.around = Some(around);
+        ship.shown = shown.clone();
         // First the view, which everything after it reads (`neighbour_view`, kept on this thread).
         let view = made_apart(&ship);
         let shell = make_shell(&device, ship.floor.as_ref(), view.view().meshes(), true);
         let sight = ship_sight_segments(&ship);
         let gardens = plot_gardens::work_out(&device, &ship, &data_dir);
-        let _ = tx.send(Made { rev, around, view, shell, sight, gardens, ms: start.elapsed().as_secs_f64() * 1000.0 });
+        let _ = tx.send(Made { rev, around, shown, view, shell, sight, gardens, ms: start.elapsed().as_secs_f64() * 1000.0 });
     });
     match spawned {
         Ok(_) => Some(rx),
@@ -237,6 +245,8 @@ fn put(state: &mut EngineState, made: Made) {
     let start = Instant::now();
     let Some(ship) = state.gui_state.build.ship_structure.as_mut() else { return };
     ship.around = Some(made.around);
+    let other = made.shown.as_ref().map(|s| s.n) != ship.shown.as_ref().map(|s| s.n);
+    ship.shown = made.shown;
     let view = made.view.keep();
     if view.walled() || state.surroundings.drawn.as_ref().is_some_and(|v| v.walled()) {
         crate::engine::home_meshes::rebuild_homestead(state);
@@ -250,6 +260,10 @@ fn put(state: &mut EngineState, made: Made) {
     // The Maps page's plan looks for what changed.
     state.home_draw.edits += 1;
     plot_gardens::plant(state, made.gardens, false);
+    // Its doors, and its walls to whoever goes in.
+    if other {
+        crate::engine::home_meshes::open_plots_changed(state);
+    }
     log::info!(
         "The homes round you: {homes} stand whole round ({:.0}, {:.0}), made ready in {:.0} ms on their thread, put in place in {:.1} ms",
         made.around.0,

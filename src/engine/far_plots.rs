@@ -513,7 +513,7 @@ fn picture(p: &Picture, shared: &SharedPlaces, finishing: Option<&Finishing>, gr
     let (body, worn, plans, cell) = if let Some(place) = shared.of_picture(&p.0) {
         let body = &place.zone.body;
         let half = p.1.unwrap_or_default() as f32 * ground.along_m;
-        (body, Worn::of_body(finishing, body), GardenPlan::for_place(dir, &place.zone.id).into_iter().collect(), Vec3::new(-half, 0.0, 0.0))
+        (body, Worn::of_body(finishing, body), GardenPlan::for_place(dir, &place.zone.id), Vec3::new(-half, 0.0, 0.0))
     } else {
         let Some((design_id, design)) = house(finishing, p) else { return bake(&[], &[], ground, floor, px) };
         (&design.body, Worn::of(finishing, p), GardenPlan::for_plot(dir, &p.0, design_id, garden(finishing, p)), Vec3::ZERO)
@@ -527,8 +527,7 @@ fn picture(p: &Picture, shared: &SharedPlaces, finishing: Option<&Finishing>, gr
     // The garden: its ground, a mesh a look; its beds; its plants, as many as the near garden's.
     let mut soil: BTreeMap<String, (Vec<Vertex>, Vec<u32>)> = BTreeMap::new();
     for (area, y) in plans.iter().flat_map(|(_, p)| p.ground_on(&body.zones)) {
-        let (x0, z0, x1, z1) = area.rect();
-        plot_gardens::lay_ground(soil.entry(area.look.clone()).or_default(), Vec3::new(x0, y, z0), Vec3::new(x1, y, z1));
+        plot_gardens::lay_area(soil.entry(area.look.clone()).or_default(), &area, |(x, z)| Vec3::new(x, y, z));
     }
     for (look, (v, i)) in &soil {
         let (rgb, rough) = look_colour(looks, look);

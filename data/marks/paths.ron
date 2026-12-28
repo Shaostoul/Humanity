@@ -1,0 +1,274 @@
+// WHAT LIES IN THE SIDEWALKS AND ON THE ROADS (2026-12-24, docs/design/surface-marks.md, "Glowing stones" and "Road
+// lines"): pebbles that glow, and lines, on every street of every ring.
+// Save this file and it shows at once. Colors are linear red, green and blue, 0 to 1.
+(
+    // THE STONES. They glow by themselves, day and night, each in one color, and the dark makes it visible: glowing paint that runs on a
+    // little electricity (electroluminescent paint, which exists for cars).
+    //   cell_m     there is room for one stone in every square of this size
+    //   stone_m    how long the smallest and the biggest are, up to 1.2 times cell_m: where two would lie over each other they
+    //              share the ground out between them, with a little sand between, as in a mosaic
+    //   nits       how bright a street's glow is on average (a phone screen is about 500)
+    //   bed        the sand they lie in, which hides `bed_hides` of the paving and, between the pattern's stones, takes up to
+    //              `bed_takes` of their color
+    //   proud      how far they stand out of the bed: the flatter you look, the more of them you see. 0 is level.
+    stones: (
+        cell_m: 0.038, stone_m: (0.015, 0.045), nits: 11.0,
+        bed: (0.35, 0.285, 0.185), bed_hides: 0.92, bed_takes: 0.7, proud: 0.22,
+    ),
+    // THE COLORS, by name: what glaze of each is by day, and what it is as a light. A light that is to look orange or yellow has next
+    // to no blue: light mixes paler than paint.
+    colors: {
+        "red":       ( by_day: (0.50, 0.030, 0.020), glow: (1.00, 0.035, 0.015) ),
+        "orange":    ( by_day: (0.72, 0.160, 0.020), glow: (1.00, 0.20, 0.008) ),
+        "yellow":    ( by_day: (0.80, 0.46, 0.03), glow: (1.00, 0.55, 0.015) ),
+        "lime":      ( by_day: (0.34, 0.46, 0.03), glow: (0.50, 0.88, 0.04) ),
+        "green":     ( by_day: (0.04, 0.28, 0.06), glow: (0.05, 0.85, 0.16) ),
+        "turquoise": ( by_day: (0.015, 0.30, 0.26), glow: (0.00, 0.78, 0.55) ),
+        "sky":       ( by_day: (0.02, 0.28, 0.42), glow: (0.00, 0.55, 0.95) ),
+        "blue":      ( by_day: (0.015, 0.07, 0.40), glow: (0.01, 0.17, 1.00) ),
+        "violet":    ( by_day: (0.16, 0.045, 0.42), glow: (0.28, 0.06, 1.00) ),
+        "magenta":   ( by_day: (0.42, 0.04, 0.30), glow: (0.85, 0.05, 0.75) ),
+        "pink":      ( by_day: (0.62, 0.08, 0.26), glow: (1.00, 0.08, 0.42) ),
+        "cream":     ( by_day: (0.86, 0.80, 0.62), glow: (0.95, 0.80, 0.45) ),
+        "ice":       ( by_day: (0.72, 0.84, 0.88), glow: (0.60, 0.85, 1.00) ),
+    },
+    // WHAT THE STONES GLOW, beside what they are by day: Same (their own color), Inverse (the opposite one: orange stones glow
+    // blue and green ones pink), or Named(["blue", "red"]), one name for each of a palette's colors. Glows of another color than
+    // the paint come up at dusk, stone by stone along the pattern, for the two together would be gray. A palette may have its own `glow`.
+    glow: Inverse,
+    // THE PALETTES. The first town has its own (first_town below), and the others are dealt to all other streets, one after the other.
+    //   colors     1 to 8 names. Each runs into the next along the pattern, and the last into the first
+    //   strewn     the two colors of the loose stones, of which most have the first
+    //   runs_m     after how many metres along the street the colors come again, 2 to 200
+    palettes: [
+        ( id: "rainbow", colors: ["red", "orange", "yellow", "green", "turquoise", "blue", "violet", "pink"], strewn: ("cream", "ice"), runs_m: 14.0 ),
+        ( id: "sunset", colors: ["yellow", "orange", "red", "pink", "violet", "pink", "red", "orange"], strewn: ("sky", "cream"), runs_m: 14.0 ),
+        ( id: "ocean", colors: ["turquoise", "sky", "blue", "sky"], strewn: ("orange", "ice"), runs_m: 9.0 ),
+        ( id: "forest", colors: ["green", "lime", "yellow", "lime", "green", "turquoise"], strewn: ("pink", "cream"), runs_m: 11.0 ),
+        ( id: "berry", colors: ["violet", "magenta", "pink", "magenta"], strewn: ("sky", "cream"), runs_m: 9.0 ),
+        ( id: "aurora", colors: ["green", "turquoise", "sky", "violet", "pink", "violet", "sky", "turquoise"], strewn: ("ice", "lime"), runs_m: 13.0 ),
+        ( id: "ember", colors: ["red", "orange", "yellow", "orange"], strewn: ("turquoise", "cream"), runs_m: 9.0 ),
+        ( id: "peacock", colors: ["blue", "turquoise", "lime", "turquoise", "blue", "violet"], strewn: ("orange", "ice"), runs_m: 12.0 ),
+    ],
+    // THE FIRST TOWN, where the game begins: which palette is its own, and how far that reaches. It lies on the whole of the town's
+    // Main Street and on every stretch of street, from one crossing to the next, whose middle is at most reach_m from the town's.
+    // Past that the other palettes begin. Without this line all of them are dealt to all streets.
+    first_town: Some(( palette: "rainbow", reach_m: 260.0 )),
+    // HOW BRIGHTLY WHICH STREETS GLOW, stones and grass: all of it round the eight town centres of a ring, and softer the further off.
+    //   quiet      how much of it is left far from any of them
+    //   reach_m    how far a centre's light reaches: at this distance a good third of the difference is left. On a town's own Main
+    //              Street it reaches twice as far
+    //   differs    how much dimmer than that a street may be far from the centres, from one stretch between two crossings to
+    //              the next, so that no two are quite alike. A town's own Main Street is not
+    shines: ( quiet: 0.3, reach_m: 420.0, differs: 0.7 ),
+    // THE SIDEWALKS, by the kind of street: Main (a town's own Main Street, 11.5 m across), Avenue (the others that run along
+    // the ring, 7.5 m across) and Round (they run round it, 6 m across). What each is laid in, from edge to edge, is
+    // data/ship/streets.ron: move a sidewalk or a road there and its rows here go with it. middle_m is how far across the
+    // street, from its start, the middle of a bed of stones is, and wide_m its width. A pattern is each town's own unless one
+    // stands here. Up to 8 beds.
+    sidewalks: [
+        ( street: Main, middle_m: 1.0, wide_m: 1.9 ),
+        ( street: Main, middle_m: 10.5, wide_m: 1.9 ),
+        ( street: Avenue, middle_m: 0.75, wide_m: 1.4 ),
+        ( street: Avenue, middle_m: 6.75, wide_m: 1.4 ),
+        // One lane that walkers and carts share, with stones along both its edges.
+        ( street: Round, middle_m: 1.4, wide_m: 0.7, pattern: Some(Drifts) ),
+        ( street: Round, middle_m: 4.6, wide_m: 0.7, pattern: Some(Drifts) ),
+    ],
+    // Round every bed goes a row of plain dark stones that do not glow, as masons finish a mosaic: how wide it is, 0.02 to 0.2 m,
+    // and its color. The patterns end inside it. Without this line they go to the bed's edge.
+    border: Some(( wide_m: 0.08, by_day: (0.115, 0.113, 0.11) )),
+    // WHAT ELSE LIES AMONG THE STONES, layer by layer. Settings > Graphics > Surface marks says which of them a computer draws
+    // (data/marks/levels.ron); without this whole part there are none.
+    //   looks    what the stones are made of, how many of them (together 1), and a color to it:
+    //            Glass (swirls and bubbles), Agate (in bands; color: the bands between), Gem (cut in facets), Metal (hammered; its
+    //            color), Pearl (every color a little; color: its ground), Speckled (color: the flecks), Cracked (a dark crust with
+    //            light in its cracks)
+    //   gold     thin strips of metal along the pattern: how wide, their color, and the faint light they give at night. Broader or
+    //            brighter ones make strong stripes of a bed, which can harm people: a test counts them
+    //   tiles    small ones for the ground, in place of the sand: how large, how many are gold, and up to four colors
+    //   inlays   pieces cut from glass, by pattern, which come again after `every` and are mirrored every other time. Both that
+    //            and the places are in halves of the bed's width: 0 is the middle, 1 the edge. `starts` moves them all along.
+    //            Each: its shape (Round, Leaf, Flower, Star, Fish or Butterfly), (where across, where along), how far it is turned in
+    //            degrees, how large, and which of the town's four colors it has: 0 and 1 the pattern's, 2 and 3 the strewn ones
+    among: Some((
+        looks: [
+            ( made: Glass, share: 0.32 ),
+            ( made: Agate, share: 0.18, color: (0.80, 0.72, 0.58) ),
+            ( made: Gem, share: 0.14 ),
+            ( made: Metal, share: 0.07, color: (1.00, 0.71, 0.29) ),
+            ( made: Metal, share: 0.03, color: (0.95, 0.64, 0.54) ),
+            ( made: Metal, share: 0.03, color: (0.95, 0.93, 0.88) ),
+            ( made: Pearl, share: 0.10, color: (0.80, 0.78, 0.74) ),
+            ( made: Speckled, share: 0.06, color: (0.03, 0.03, 0.035) ),
+            ( made: Cracked, share: 0.07 ),
+        ],
+        gold: ( wide_m: 0.008, by_day: (1.00, 0.71, 0.29), glow: (1.00, 0.55, 0.12), nits: 1.5 ),
+        tiles: ( size_m: 0.0145, gold: 0.028, colors: [
+            ( by_day: (0.44, 0.38, 0.27), share: 0.45 ),
+            ( by_day: (0.33, 0.25, 0.155), share: 0.27 ),
+            ( by_day: (0.25, 0.20, 0.15), share: 0.16 ),
+            ( by_day: (0.38, 0.20, 0.115), share: 0.12 ),
+        ] ),
+        inlays: [
+            ( pattern: Swirls, every: 3.0, starts: 0.0, pieces: [
+                (Flower, (-0.70, 0.27), 17.0, 0.205, 2), (Leaf, (-0.40, 0.10), 308.0, 0.095, 0), (Leaf, (-0.90, 0.60), 14.0, 0.085, 1),
+                (Flower, (0.76, 2.80), 6.0, 0.15, 3), (Leaf, (0.90, 2.52), 349.0, 0.085, 1), (Leaf, (0.55, 2.90), 63.0, 0.085, 0),
+                (Leaf, (0.90, 0.16), 6.0, 0.10, 0), (Leaf, (0.66, 0.09), 291.0, 0.08, 1), (Leaf, (-0.08, 0.62), 328.0, 0.13, 1),
+                (Leaf, (0.14, 0.92), 20.0, 0.085, 0), (Leaf, (-0.05, 2.66), 52.0, 0.10, 1), (Leaf, (-0.30, 2.10), 126.0, 0.085, 0),
+                (Leaf, (0.26, 2.02), 320.0, 0.085, 1), (Round, (-0.92, 0.98), 0.0, 0.042, 3), (Round, (-0.95, 1.50), 0.0, 0.036, 2),
+                (Round, (-0.93, 2.06), 0.0, 0.042, 3), (Round, (0.95, 1.28), 0.0, 0.032, 2), (Round, (0.95, 1.74), 0.0, 0.032, 2),
+                (Leaf, (0.36, 1.28), 349.0, 0.07, 0), (Leaf, (-0.36, 1.36), 6.0, 0.07, 0),
+            ] ),
+            ( pattern: Waves, every: 4.0, starts: 0.0, pieces: [
+                (Fish, (0.00, 0.62), 4.0, 0.34, 2), (Round, (-0.10, 1.10), 0.0, 0.04, 3), (Round, (0.06, 1.26), 0.0, 0.03, 3),
+                (Star, (0.00, 1.62), 12.0, 0.15, 3), (Fish, (0.03, 2.42), 186.0, 0.28, 2), (Fish, (-0.10, 3.12), 176.0, 0.20, 3),
+                (Round, (0.12, 2.95), 0.0, 0.03, 3), (Leaf, (0.02, 3.62), 20.0, 0.15, 1), (Round, (0.94, 0.40), 0.0, 0.028, 3),
+                (Round, (0.94, 1.50), 0.0, 0.028, 3), (Round, (0.94, 2.60), 0.0, 0.028, 3), (Round, (-0.94, 0.95), 0.0, 0.028, 3),
+                (Round, (-0.94, 2.05), 0.0, 0.028, 3), (Round, (-0.94, 3.20), 0.0, 0.028, 3),
+            ] ),
+            ( pattern: Sunflowers, every: 5.0, starts: 2.5, pieces: [
+                (Flower, (0.00, 2.50), 0.0, 0.30, 2), (Round, (0.00, 2.08), 0.0, 0.045, 3), (Round, (0.00, 2.92), 0.0, 0.045, 3),
+                (Leaf, (0.40, 2.50), 90.0, 0.16, 1), (Leaf, (-0.40, 2.50), 270.0, 0.16, 1), (Leaf, (0.27, 2.86), 45.0, 0.13, 0),
+                (Leaf, (-0.27, 2.86), 315.0, 0.13, 0), (Leaf, (0.27, 2.14), 135.0, 0.13, 0), (Leaf, (-0.27, 2.14), 225.0, 0.13, 0),
+                (Star, (0.00, 1.70), 0.0, 0.13, 3), (Star, (0.00, 3.30), 0.0, 0.13, 3), (Butterfly, (0.72, 1.42), 40.0, 0.20, 2),
+                (Butterfly, (-0.72, 3.58), 220.0, 0.20, 2), (Leaf, (-0.74, 1.32), 330.0, 0.17, 1), (Leaf, (-0.84, 1.66), 10.0, 0.12, 0),
+                (Leaf, (0.74, 3.68), 150.0, 0.17, 1), (Leaf, (0.84, 3.34), 190.0, 0.12, 0), (Round, (0.92, 1.95), 0.0, 0.04, 3),
+                (Round, (-0.92, 3.05), 0.0, 0.04, 3), (Round, (0.92, 2.50), 0.0, 0.03, 2), (Round, (-0.92, 2.50), 0.0, 0.03, 2),
+            ] ),
+            ( pattern: Mandalas, every: 6.0, starts: 3.5, pieces: [
+                (Flower, (0.00, 2.50), 0.0, 0.30, 2), (Round, (0.00, 2.08), 0.0, 0.045, 3), (Round, (0.00, 2.92), 0.0, 0.045, 3),
+                (Leaf, (0.40, 2.50), 90.0, 0.16, 1), (Leaf, (-0.40, 2.50), 270.0, 0.16, 1), (Leaf, (0.27, 2.86), 45.0, 0.13, 0),
+                (Leaf, (-0.27, 2.86), 315.0, 0.13, 0), (Leaf, (0.27, 2.14), 135.0, 0.13, 0), (Leaf, (-0.27, 2.14), 225.0, 0.13, 0),
+                (Star, (0.00, 1.70), 0.0, 0.13, 3), (Star, (0.00, 3.30), 0.0, 0.13, 3), (Butterfly, (0.72, 1.42), 40.0, 0.20, 2),
+                (Butterfly, (-0.72, 3.58), 220.0, 0.20, 2), (Leaf, (-0.74, 1.32), 330.0, 0.17, 1), (Leaf, (-0.84, 1.66), 10.0, 0.12, 0),
+                (Leaf, (0.74, 3.68), 150.0, 0.17, 1), (Leaf, (0.84, 3.34), 190.0, 0.12, 0), (Round, (0.92, 1.95), 0.0, 0.04, 3),
+                (Round, (-0.92, 3.05), 0.0, 0.04, 3), (Round, (0.92, 2.50), 0.0, 0.03, 2), (Round, (-0.92, 2.50), 0.0, 0.03, 2),
+            ] ),
+            ( pattern: Drifts, every: 4.0, starts: 0.0, pieces: [
+                (Leaf, (-0.72, 0.35), 35.0, 0.17, 1), (Leaf, (-0.45, 0.62), 140.0, 0.12, 0), (Flower, (0.66, 0.70), 10.0, 0.19, 2),
+                (Leaf, (0.86, 1.02), 60.0, 0.10, 1), (Round, (0.40, 1.05), 0.0, 0.04, 3), (Leaf, (0.05, 1.30), 250.0, 0.15, 1),
+                (Star, (-0.74, 1.55), 20.0, 0.13, 3), (Leaf, (0.72, 1.80), 200.0, 0.15, 0), (Butterfly, (-0.30, 2.15), 30.0, 0.19, 2),
+                (Leaf, (-0.80, 2.45), 80.0, 0.12, 1), (Round, (0.88, 2.42), 0.0, 0.035, 2), (Flower, (0.30, 2.75), 0.0, 0.15, 3),
+                (Leaf, (0.62, 3.05), 120.0, 0.13, 1), (Leaf, (-0.55, 3.10), 300.0, 0.16, 0), (Round, (-0.10, 3.40), 0.0, 0.04, 3),
+                (Leaf, (0.80, 3.62), 20.0, 0.12, 0), (Leaf, (-0.85, 3.70), 170.0, 0.11, 1),
+            ] ),
+        ],
+    )),
+    // THE ROADS, by the same kinds of street, and MainCrossing and Crossing: the squares where a Main street or another avenue
+    // crosses one round the ring, seen as the avenue is (as wide as it, 6 m along). Each row is a color laid on the paving,
+    // later ones over earlier ones. Keep a crossing to five bars: more, close together, can harm people who cannot bear
+    // strong stripes, and a test counts them.
+    //   across     from and to, metres from the street's start
+    //   along      from and to along it; below 0 is measured back from its end, and nothing here is its whole length
+    //   bars, dashes   cut into pieces side by side, or one after the other: how far apart, and how
+    //              wide or long each, in the middle of its share
+    //   hides      how much of the paving it hides, and `worn` how much of that is rubbed off in patches
+    //   gives_back a reflector: how many nits it sends back to a lamp beside the eye for each lux that falls on it
+    roads: [
+        // A lane each way: white lines at a town's own road's sides, yellow dashes down the middle, a reflector between them.
+        ( street: Main, across: (3.12, 3.22), along: (3.4, -3.4), color: (0.74, 0.74, 0.70), hides: 0.95, worn: 0.35 ),
+        ( street: Main, across: (8.28, 8.38), along: (3.4, -3.4), color: (0.74, 0.74, 0.70), hides: 0.95, worn: 0.35 ),
+        ( street: Main, across: (5.69, 5.81), along: (4.0, -3.4), dashes: (4.5, 2.0), color: (0.78, 0.46, 0.04), hides: 0.95, worn: 0.35 ),
+        ( street: Main, across: (5.70, 5.80), along: (6.25, -3.4), dashes: (4.5, 0.1), color: (0.70, 0.72, 0.70), hides: 1.0, rough: 0.25, gives_back: 60.0 ),
+        ( street: Avenue, across: (3.70, 3.80), along: (4.0, -3.4), dashes: (4.5, 2.0), color: (0.78, 0.46, 0.04), hides: 0.95, worn: 0.35 ),
+        ( street: Avenue, across: (3.70, 3.80), along: (6.25, -3.4), dashes: (4.5, 0.1), color: (0.70, 0.72, 0.70), hides: 1.0, rough: 0.25, gives_back: 60.0 ),
+        // Crossings: bars over the avenue's road at both ends of a block, and over the street round the ring where the sidewalks go on.
+        ( street: Main, across: (3.0, 8.5), along: (0.6, 3.0), bars: (1.1, 0.56), color: (0.74, 0.74, 0.70), hides: 0.95, worn: 0.45 ),
+        ( street: Main, across: (3.0, 8.5), along: (-3.0, -0.6), bars: (1.1, 0.56), color: (0.74, 0.74, 0.70), hides: 0.95, worn: 0.45 ),
+        ( street: Avenue, across: (2.0, 5.5), along: (0.6, 3.0), bars: (0.7, 0.36), color: (0.74, 0.74, 0.70), hides: 0.95, worn: 0.45 ),
+        ( street: Avenue, across: (2.0, 5.5), along: (-3.0, -0.6), bars: (0.7, 0.36), color: (0.74, 0.74, 0.70), hides: 0.95, worn: 0.45 ),
+        ( street: MainCrossing, across: (0.0, 2.0), along: (1.0, 5.0), dashes: (1.0, 0.5), color: (0.74, 0.74, 0.70), hides: 0.95, worn: 0.45 ),
+        ( street: MainCrossing, across: (9.5, 11.5), along: (1.0, 5.0), dashes: (1.0, 0.5), color: (0.74, 0.74, 0.70), hides: 0.95, worn: 0.45 ),
+        ( street: Crossing, across: (0.0, 1.5), along: (1.0, 5.0), dashes: (1.0, 0.5), color: (0.74, 0.74, 0.70), hides: 0.95, worn: 0.45 ),
+        ( street: Crossing, across: (6.0, 7.5), along: (1.0, 5.0), dashes: (1.0, 0.5), color: (0.74, 0.74, 0.70), hides: 0.95, worn: 0.45 ),
+    ],
+    // THE GRASS beside the streets, real blades near you. Its tips glow after dark as the row `glow` of
+    // data/plants_visual.ron says; past the last blades the ground itself shines as much.
+    //   strips     where: the kind of street, and from and to across it, metres from its start. An avenue's stop where the
+    //              planted strips stand open (`openings_m` in data/ship/streets.ron)
+    //   per_m2     how many tufts stand on a square metre when Settings asks for all of them
+    //   height_m   the shortest and the tallest (most are short)
+    grass: Some((
+        strips: [
+            ( street: Main, across: (2.05, 2.80) ),
+            ( street: Main, across: (8.70, 9.45) ),
+            ( street: Avenue, across: (1.53, 1.82) ),
+            ( street: Avenue, across: (5.68, 5.97) ),
+            ( street: Round, across: (0.08, 0.92) ),
+            ( street: Round, across: (5.08, 5.92) ),
+        ],
+        per_m2: 110.0, height_m: (0.09, 0.26), glow: "street_grass",
+        plants: [
+            ( leaf: (0.085, 0.21, 0.045), tall: 1.0, glow: "green" ),
+            ( leaf: (0.13, 0.12, 0.12), tall: 0.9, glow: "violet" ),
+            ( leaf: (0.055, 0.17, 0.11), tall: 1.1, glow: "turquoise" ),
+            ( leaf: (0.16, 0.15, 0.04), tall: 1.2, glow: "orange" ),
+            ( leaf: (0.14, 0.13, 0.07), tall: 0.85, glow: "pink" ),
+        ],
+    )),
+    // LINES THAT SHOW THE WAY, thin ones over the stones. Each leads along the sidewalks to the nearest place of its kind, by the
+    // shortest way, and ends at its door. They lie on each town's own Main street and the street past the town centres, and
+    // from there wherever a way goes; every other street stays without. The line home is laid on your own computer only.
+    //   to         Place("..."): a place's id in data/ship/shared_places.ron or a shared cell's in data/ship/gen_rules.ron
+    //              ("park", "commons"), or "tram" for the nearest stop of any. Home: your own.
+    //   name       what stands in the line every names_m metres: a key of the app's words (data/i18n), in each of `languages`
+    //   look       Arrows (a band with arrowheads), Vine, Bolt, Rails, House (dashes with little houses), so that nobody needs to
+    //              tell the colors apart
+    //   glow, by_day   its color at night, and as it is painted
+    //   swell      how much brighter a soft swell of light is that runs along it toward the place. 0 is none, and none runs
+    //              for whoever asked for less motion
+    //   main_m, avenue_m, round_m   how far across a street of each kind each line lies, in the same order.
+    //              Five lines at most: more side by side would be strong stripes, which can harm people
+    //   nits       how bright they are. They glow in the color they have by day, always: "follow the green vine" is true at any hour
+    //   swell_s    seconds from one swell to the next, 3 or more
+    ways: Some((
+        lines: [
+            ( to: Place("park"), name: "ship_gen.shared.park", look: Vine, glow: (0.20, 0.83, 0.17), by_day: (0.10, 0.42, 0.09) ),
+            ( to: Place("town-centre"), name: "ship_rooms.town_centre.town_foyer", look: Arrows, glow: (0.08, 0.75, 0.87), by_day: (0.04, 0.42, 0.52) ),
+            // The reactors are in the ship's spine, and the way there from a ring goes by the tram's stop at the hub end.
+            ( to: Place("hub-green"), name: "ways.reactor", look: Bolt, glow: (1.0, 0.60, 0.02), by_day: (0.80, 0.52, 0.03), swell: 0.8 ),
+            ( to: Place("tram"), name: "maps.find.tram_stop", look: Rails, glow: (1.0, 0.12, 0.42), by_day: (0.62, 0.09, 0.30) ),
+            ( to: Home, name: "nav.home", look: House, glow: (1.0, 0.19, 0.01), by_day: (0.74, 0.19, 0.04) ),
+        ],
+        main_m: [10.14, 10.32, 10.50, 10.68, 10.86],
+        avenue_m: [6.39, 6.57, 6.75, 6.93, 7.11],
+        round_m: [1.22, 1.40, 1.58, 4.51, 4.69],
+        nits: 16.0, swell_s: 6.0,
+        names_m: 6.5, languages: ["en", "zh"],
+    )),
+    // DRAWINGS on the roads, in chalk as children leave them and in paint: which there are is data/art/drawings.ron. The same
+    // for everybody aboard, and nothing is sent: each place's own number says whether there is one, which, and from when to
+    // when.
+    //   strips     where: the kind of street, and from and to across it, metres from its start
+    //   every_m    one place in so many metres along the street, and none within clear_m of its ends, where the crossings are
+    //   with       what people draw with. Where a painted one lies, the chalk after it leaves the place alone
+    //     kind       its row of data/marks/kinds.ron
+    //     share      what share of the places has one at any time, a number for each strip
+    //     days       how many days of the ship one stays until somebody makes a new one, and `wears_to` how much of it the
+    //                feet have left by then
+    //     glows      what share of them glows; nits: how brightly white does
+    art: Some((
+        strips: [ ( street: Round, across: (1.85, 4.15) ), ( street: Main, across: (3.35, 5.55) ), ( street: Avenue, across: (2.05, 3.65) ) ],
+        every_m: 12.0, clear_m: 3.6,
+        with: [
+            ( kind: "paint", share: [0.14, 0.07, 0.03], days: 28.0, wears_to: 0.75, glows: 0.6, nits: 7.0 ),
+            ( kind: "chalk", share: [0.55, 0.30, 0.30], days: 7.0, wears_to: 0.55, glows: 0.4, nits: 9.0 ),
+        ],
+    )),
+    // THE TOWNS. So many share each ring evenly, and each is dealt one of these by its own number, never the same as its
+    // neighbor's. The town the game starts in has the first.
+    // Patterns: Drifts (loose, thick in the middle), Swirls (whorls, left and right in turn, with a ribbon from each to the
+    // next), Waves (broad bands that sway), Sunflowers (eight petals round a heart), Mandalas (a star of six rays, and six
+    // petals between them).
+    // `thick` is the share of the squares that hold a stone: where the pattern is thinnest, which is what lies strewn, and
+    // where it is thickest.
+    towns: 8,
+    deals: [
+        ( pattern: Swirls, thick: (0.07, 0.95) ),
+        ( pattern: Waves, thick: (0.07, 0.95) ),
+        ( pattern: Mandalas, thick: (0.06, 0.95) ),
+        ( pattern: Drifts, thick: (0.07, 0.90) ),
+        ( pattern: Sunflowers, thick: (0.06, 0.95) ),
+    ],
+)

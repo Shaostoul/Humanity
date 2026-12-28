@@ -623,7 +623,7 @@ fn stand_tree(packed: &mut PlantMeshBuilder, planet: &mut Vec<PlanetTree>, tree:
 
 /// The seed of slot `slot` of job `job_key`: every plant of that plot draws from it (its spots,
 /// `plot_plants`; each spot's shape or turn, `spot_seed`). The far gardens' pictures read it too
-/// (`plot_gardens::impostor_instances`), so a picture of a stage model stands where, turned as, its
+/// (`plot_gardens::draw_impostors`), so a picture of a stage model stands where, turned as, its
 /// far mesh stood.
 pub(crate) fn slot_seed(job_key: &str, slot: u32) -> u64 {
     use std::hash::{Hash, Hasher};
@@ -787,6 +787,7 @@ mod tests {
     /// that stands there (flax, hundreds of them, with as many as `plot_visual_cap` says; peas, carrots and radishes, which stand close,
     /// with as many as `plot_vertex_budget` allows, two in five of them or more), within that budget. Every one of them stands on the
     /// bed's top. A far garden's costs less than half. A tower holds one a cup, and full of ripe ones costs at most two plots.
+    /// Seen red 2026-12-25 with the corners of a plant not counted: "potato: a tower of 50 is 169500 corners".
     #[test]
     fn the_beds_crops_are_drawn_one_by_one() {
         let root = std::path::Path::new(env!("HUMANITY_REPO_ROOT"));

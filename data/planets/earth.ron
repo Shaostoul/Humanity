@@ -90,6 +90,9 @@
     orbital_period: 31557600.0,
     rotation_period: 86400.0,
     axial_tilt: 0.4091,
+    // The geomagnetic north pole of 2025.0, degrees north and east: NOAA, ncei.noaa.gov/products/wandering-geomagnetic-poles (from the World
+    // Magnetic Model 2025, read 2026-12-26). The auroras stand in a ring round it and round the place opposite.
+    magnetic_pole_deg: Some((80.85, -72.76)),
 
     // Procedural surface (v0.763)
     // History (2026-07-11, superseded by the true-scale value below):

@@ -118,12 +118,13 @@ pub(crate) fn run(state: &mut EngineState, f: &mut FrameVars) -> Result<(wgpu::S
                         // same function the off-screen views use.
                         star_r.render_pass(&mut pass, daylight);
                     }
-                    gpu!(state).renderer.queue.submit(std::iter::once(encoder.finish()));
+                    gpu!(state).renderer.queue.hand_in(encoder);
                 }
 
                 // Update point lights (up to 8 nearest to camera)
                 {
                     let mut lights = state.room_lights.clone();
+                    crate::engine::tried_lamps::put_among(&mut lights, &state.tried_lamps);
                     // The lamps over a door under attack (engine/attacks.rs).
                     lights.extend(crate::engine::attacks::lamps(state));
                     lights.extend(crate::engine::trams::lamps(state));
@@ -188,7 +189,7 @@ pub(crate) fn run(state: &mut EngineState, f: &mut FrameVars) -> Result<(wgpu::S
                     }
                     // The lights of the effects being played (a campfire's, a welder's), already in
                     // render space: some stand on the home and some on a planet's ground.
-                    let still = state.gui_state.prefs.settings.reduce_motion;
+                    let still = state.gui_state.prefs.settings.soft_light();
                     lights.extend(state.effects.player.lights(still, &crate::engine::effects::frames(state)));
                     // The light in your hand (engine/held_light.rs), before the cut: past it, it was the one too many
                     // and cost 23 ms a frame (2026-12-23).
@@ -198,7 +199,7 @@ pub(crate) fn run(state: &mut EngineState, f: &mut FrameVars) -> Result<(wgpu::S
                     // which made two portals cost 24 ms a frame (2026-12-23).
                     let tiled = state.gui_state.prefs.settings.lights_tiled;
                     let most = if tiled { 2048 } else { crate::renderer::lamp_slabs::MOST };
-                    crate::renderer::lamp_slabs::keep_nearest(&mut lights, state.camera.position, most);
+                    crate::renderer::lamp_slabs::keep_nearest(&mut lights, &crate::engine::mirrors::eyes(state), most);
                     // Dev test lights (showcase lights:N): regenerated
                     // around the CURRENT camera position every frame,
                     // because render space rebases with the floating
@@ -374,6 +375,8 @@ pub(crate) fn run(state: &mut EngineState, f: &mut FrameVars) -> Result<(wgpu::S
                 let far_gardens = state.gui_state.prefs.settings.far_gardens;
                 let imp = &mut gpu!(state).renderer.plant_impostors;
                 imp.off = !imp.pin.unwrap_or(far_gardens);
+                // Surface reflections (2026-12-22, renderer/reflect.rs): the setting; the pin is its own.
+                gpu!(state).renderer.reflect.level.clone_from(&state.gui_state.prefs.settings.surface_reflections);
                 gpu!(state).renderer.shadow_strength =
                     state.gui_state.prefs.settings.shadow_strength.clamp(0.0, 1.0);
                 gpu!(state).renderer.godray_intensity =
@@ -563,6 +566,7 @@ pub(crate) fn run(state: &mut EngineState, f: &mut FrameVars) -> Result<(wgpu::S
                         v.position[2] = p.z;
                     }
                 }
+                crate::engine::effects::hand_over_water(state); // the fountains, whose drops wet the stone
                 // Pass 0.845: the marks on surfaces near the player (engine/marks.rs).
                 crate::engine::marks::run(state);
                 crate::engine::air::run(state); // and what is in the air (engine/air.rs)
@@ -663,18 +667,23 @@ pub(crate) fn run(state: &mut EngineState, f: &mut FrameVars) -> Result<(wgpu::S
                 gpu!(state).renderer.render_scene_onto(&state.camera, &f.all_objects, &view, main_view);
                 // Pass 2.05: THE FAR GARDENS' PICTURES (renderer/plant_impostors.rs): every lone
                 // plant past the far mesh level, one draw, into the scene's colour, motion and depth
-                // before the glass is blended over them (engine/plot_gardens.rs `impostor_instances`).
+                // before the glass is blended over them (engine/plot_gardens.rs `draw_impostors`).
                 if rooms.is_none() {
                     let _cost = humanity_core::frame_costs::stage("cpu.impostors");
-                    let impostors = crate::engine::plot_gardens::impostor_instances(state);
-                    gpu!(state).renderer.render_impostors_onto(&impostors, &view);
+                    crate::engine::plot_gardens::draw_impostors(state, &view);
                 }
                 // Pass 2.1: THE NEAR SHADE (renderer/near_shade.rs): the dark in corners, under things and where
                 // one stands on another, over everything that is not see-through.
                 gpu!(state).renderer.view_distance_scene(&state.camera);
                 gpu!(state).renderer.render_near_shade_onto(&state.camera, &view);
+                // Pass 2.15: WHAT GLOSSY SURFACES MIRROR (renderer/reflect.rs): added in one full-screen
+                // pass from the surface target every opaque pass so far left. After the near shade, which
+                // dims only the light the surfaces had until here; before the sea, which mirrors what it stands beside.
+                gpu!(state).renderer.render_reflections_onto(&state.camera, sun_dir_f, &view);
                 // Pass 2.2: THE SEA near the eye (renderer/clear_water.rs), over everything it bends and mirrors.
                 gpu!(state).renderer.render_clear_water_onto(&view);
+                // Pass 2.3: FOUNTAINS and their pools (renderer/moving_water/), in front of the sea and what stands in it.
+                gpu!(state).renderer.render_moving_water_onto(&state.camera, &view);
                 // Pass 2.3: THE LIQUIDS in clear tanks and pipes (renderer/clear_vessels.rs), under their glass.
                 gpu!(state).renderer.render_clear_vessels_onto(&view);
                 // Pass 2.5: transparent surfaces (glass windows) blended over
@@ -698,12 +707,14 @@ pub(crate) fn run(state: &mut EngineState, f: &mut FrameVars) -> Result<(wgpu::S
                     let (measured, play) = crate::engine::effects_row::measured(state);
                     let level = crate::renderer::effect_levels::level(&state.gui_state.prefs.settings.effects);
                     let frames = crate::engine::effects::frames(state);
-                    let mut pieces = state.effects.player.pieces(state.gui_state.prefs.settings.reduce_motion, &frames, state.camera.effective_position(), play);
+                    let mut pieces = state.effects.player.pieces(state.gui_state.prefs.settings.soft_light(), &frames, state.camera.effective_position(), play);
                     if !level.bends {
                         pieces.bends.clear();
                     }
                     gpu!(state).renderer.draw_effects_onto(&state.camera, &mut state.particle_system, frames, measured, &pieces, level.soft_edges, &view);
                 }
+                // Pass 2.65: your own see-through body over it all (renderer/ghost_pass.rs).
+                gpu!(state).renderer.draw_ghosts_onto(&state.camera, &state.ghost.drawn, &view);
                 // Pass 2.7: editor gizmos on top (depth off), visible through walls. (v0.560)
                 gpu!(state).renderer.render_overlay_onto(&state.camera, &f.overlay_objects, &view, main_view);
                 // Pass 2.8: door auto-open rings as constant-width lines (v0.565).

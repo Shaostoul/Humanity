@@ -345,6 +345,8 @@ pub const AIR_KINDS_RON: &str = include_str!(concat!(env!("HUMANITY_REPO_ROOT"),
 pub const AIR_LEVELS_RON: &str = include_str!(concat!(env!("HUMANITY_REPO_ROOT"), "/data/air/levels.ron"));
 /// Photo mode's leash, lenses and folder (engine/photo_mode.rs, 2026-12-23).
 pub const GUI_PHOTO_MODE_RON: &str = include_str!(concat!(env!("HUMANITY_REPO_ROOT"), "/data/gui/photo_mode.ron"));
+/// How a ghost flies out of its body and home again (engine/astral.rs, 2026-12-26).
+pub const GUI_ASTRAL_PROJECTION_RON: &str = include_str!(concat!(env!("HUMANITY_REPO_ROOT"), "/data/gui/astral_projection.ron"));
 /// The looks of the picture (renderer/picture_look.rs, 2026-12-23).
 pub const LIGHTING_PICTURE_LOOKS_RON: &str = include_str!(concat!(env!("HUMANITY_REPO_ROOT"), "/data/lighting/picture_looks.ron"));
 /// What stands in the rooms, in their bounced light (renderer/room_blocks.rs, 2026-12-23).
@@ -359,6 +361,10 @@ pub const LIGHTING_RENDER_SCALE_RON: &str = include_str!(concat!(env!("HUMANITY_
 pub const LIGHTING_CAMERA_BLUR_RON: &str = include_str!(concat!(env!("HUMANITY_REPO_ROOT"), "/data/lighting/camera_blur.ron"));
 /// Leaves and grass in the light (renderer/leaves.rs, 2026-12-25).
 pub const LIGHTING_LEAVES_RON: &str = include_str!(concat!(env!("HUMANITY_REPO_ROOT"), "/data/lighting/leaves.ron"));
+/// Fountains and their pools (renderer/moving_water/, 2026-12-24).
+pub const WATER_FOUNTAINS_RON: &str = include_str!(concat!(env!("HUMANITY_REPO_ROOT"), "/data/water/fountains.ron"));
+/// The flood hall (renderer/moving_water/room.rs, 2026-12-24).
+pub const WATER_FLOOD_RON: &str = include_str!(concat!(env!("HUMANITY_REPO_ROOT"), "/data/water/flood.ron"));
 /// How the sea near the eye is drawn (renderer/clear_water.rs, 2026-12-23).
 pub const WATER_CLEAR_WATER_RON: &str = include_str!(concat!(env!("HUMANITY_REPO_ROOT"), "/data/water/clear_water.ron"));
 /// How clear lakes and rivers are (engine/map_lakes.rs, 2026-12-23).
@@ -371,7 +377,14 @@ pub const MATERIALS_SURFACE_FINISHES_RON: &str = include_str!(concat!(env!("HUMA
 pub const MARKS_KINDS_RON: &str = include_str!(concat!(env!("HUMANITY_REPO_ROOT"), "/data/marks/kinds.ron"));
 pub const MARKS_FEET_RON: &str = include_str!(concat!(env!("HUMANITY_REPO_ROOT"), "/data/marks/feet.ron"));
 pub const MARKS_PLACED_RON: &str = include_str!(concat!(env!("HUMANITY_REPO_ROOT"), "/data/marks/placed.ron"));
+pub const MARKS_PATHS_RON: &str = include_str!(concat!(env!("HUMANITY_REPO_ROOT"), "/data/marks/paths.ron"));
+/// The little railroad on the way to the tram (engine/living_lines.rs).
+pub const MARKS_LIVING_RON: &str = include_str!(concat!(env!("HUMANITY_REPO_ROOT"), "/data/marks/living.ron"));
 pub const MARKS_LEVELS_RON: &str = include_str!(concat!(env!("HUMANITY_REPO_ROOT"), "/data/marks/levels.ron"));
+/// What chalk draws on the streets, and the letters it writes with (crates/humanity-art, 2026-12-24).
+pub const ART_DRAWINGS_RON: &str = include_str!(concat!(env!("HUMANITY_REPO_ROOT"), "/data/art/drawings.ron"));
+pub const ART_MURALS_RON: &str = include_str!(concat!(env!("HUMANITY_REPO_ROOT"), "/data/art/murals.ron"));
+pub const ART_LETTERS_RON: &str = include_str!(concat!(env!("HUMANITY_REPO_ROOT"), "/data/art/letters.ron"));
 /// The lights a person can carry (engine/held_light.rs, 2026-12-23).
 pub const LIGHTING_HELD_LIGHTS_RON: &str = include_str!(concat!(env!("HUMANITY_REPO_ROOT"), "/data/lighting/held_lights.ron"));
 /// The floor map in the town square (humanity-ship `floor_map::FloorMapFile`, 2026-12-23).
@@ -410,6 +423,8 @@ pub const GARDEN_PARK_ORCHARD_RON: &str = include_str!(concat!(env!("HUMANITY_RE
 pub const GARDEN_SOUTH_ORCHARD_RON: &str = include_str!(concat!(env!("HUMANITY_REPO_ROOT"), "/data/homes/gardens/south_orchard.ron"));
 pub const GARDEN_STREET_CHERRIES_RON: &str = include_str!(concat!(env!("HUMANITY_REPO_ROOT"), "/data/homes/gardens/street_cherries.ron"));
 pub const GARDEN_STREET_MAPLES_RON: &str = include_str!(concat!(env!("HUMANITY_REPO_ROOT"), "/data/homes/gardens/street_maples.ron"));
+pub const GARDEN_TOWN_BACK_RON: &str = include_str!(concat!(env!("HUMANITY_REPO_ROOT"), "/data/homes/gardens/town_back.ron"));
+pub const GARDEN_TOWN_ROOF_RON: &str = include_str!(concat!(env!("HUMANITY_REPO_ROOT"), "/data/homes/gardens/town_roof.ron"));
 pub const GARDEN_TOWN_SQUARE_RON: &str = include_str!(concat!(env!("HUMANITY_REPO_ROOT"), "/data/homes/gardens/town_square.ron"));
 pub const GARDEN_UNDER_GLASS_COOL_RON: &str = include_str!(concat!(env!("HUMANITY_REPO_ROOT"), "/data/homes/gardens/under_glass_cool.ron"));
 pub const GARDEN_UNDER_GLASS_TEMPERATE_RON: &str = include_str!(concat!(env!("HUMANITY_REPO_ROOT"), "/data/homes/gardens/under_glass_temperate.ron"));
@@ -481,6 +496,11 @@ pub const WILD_SPAWNS_RON: &str = include_str!(concat!(env!("HUMANITY_REPO_ROOT"
 /// The sea's waves by size (humanity-terrain sea_waves.rs).
 pub const WATER_SEA_WAVES_RON: &str = include_str!(concat!(env!("HUMANITY_REPO_ROOT"), "/data/water/sea_waves.ron"));
 pub const WEATHER_GROUND_COVER_RON: &str = include_str!(concat!(env!("HUMANITY_REPO_ROOT"), "/data/weather/ground_cover.ron"));
+pub const WEATHER_SNOW_RON: &str = include_str!(concat!(env!("HUMANITY_REPO_ROOT"), "/data/weather/snow.ron"));
+/// How often each kind of weather comes (humanity-systems weather_seasons.rs, 2026-12-26).
+pub const WEATHER_SEASONS_RON: &str = include_str!(concat!(env!("HUMANITY_REPO_ROOT"), "/data/weather/seasons.ron"));
+/// Where snow lies for weeks (humanity-systems lasting_snow.rs, 2026-12-26).
+pub const WEATHER_LASTING_SNOW_RON: &str = include_str!(concat!(env!("HUMANITY_REPO_ROOT"), "/data/weather/lasting_snow.ron"));
 pub const WEATHER_EVENTS_RON: &str = include_str!(concat!(env!("HUMANITY_REPO_ROOT"), "/data/weather/events.ron"));
 /// Lightning and thunder (engine/lightning.rs, 2026-12-23).
 pub const WEATHER_LIGHTNING_RON: &str = include_str!(concat!(env!("HUMANITY_REPO_ROOT"), "/data/weather/lightning.ron"));
@@ -632,6 +652,7 @@ pub fn get_embedded(path: &str) -> Option<&'static str> {
         "combat/people.ron" => Some(PEOPLE_BLOWS_RON),
         "entities/wild_spawns.ron" => Some(WILD_SPAWNS_RON),
         "weather/events.ron" => Some(WEATHER_EVENTS_RON),
+        "weather/seasons.ron" => Some(WEATHER_SEASONS_RON),
         "weather/lightning.ron" => Some(WEATHER_LIGHTNING_RON),
         "environment/climate.ron" => Some(CLIMATE_RON),
         "environment/region_kinds.ron" => Some(REGION_KINDS_RON),
@@ -815,6 +836,8 @@ pub fn get_embedded(path: &str) -> Option<&'static str> {
         "materials/surface_relief.ron" => Some(MATERIALS_SURFACE_RELIEF_RON),
         "lighting/leaves.ron" => Some(LIGHTING_LEAVES_RON),
         "water/clear_water.ron" => Some(WATER_CLEAR_WATER_RON),
+        "water/flood.ron" => Some(WATER_FLOOD_RON),
+        "water/fountains.ron" => Some(WATER_FOUNTAINS_RON),
         "water/lakes.ron" => Some(WATER_LAKES_RON),
         "lighting/hdr_display.ron" => Some(LIGHTING_HDR_DISPLAY_RON),
         "lighting/room_things.ron" => Some(LIGHTING_ROOM_THINGS_RON),
@@ -822,13 +845,21 @@ pub fn get_embedded(path: &str) -> Option<&'static str> {
         "lighting/render_scale.ron" => Some(LIGHTING_RENDER_SCALE_RON),
         "lighting/camera_blur.ron" => Some(LIGHTING_CAMERA_BLUR_RON),
         "lighting/picture_looks.ron" => Some(LIGHTING_PICTURE_LOOKS_RON),
+        "gui/astral_projection.ron" => Some(GUI_ASTRAL_PROJECTION_RON),
         "gui/photo_mode.ron" => Some(GUI_PHOTO_MODE_RON),
         "marks/kinds.ron" => Some(MARKS_KINDS_RON),
         "marks/feet.ron" => Some(MARKS_FEET_RON),
         "marks/placed.ron" => Some(MARKS_PLACED_RON),
+        "marks/paths.ron" => Some(MARKS_PATHS_RON),
+        "marks/living.ron" => Some(MARKS_LIVING_RON),
         "marks/levels.ron" => Some(MARKS_LEVELS_RON),
+        "art/drawings.ron" => Some(ART_DRAWINGS_RON),
+        "art/murals.ron" => Some(ART_MURALS_RON),
+        "art/letters.ron" => Some(ART_LETTERS_RON),
         "lighting/near_shade.ron" => Some(LIGHTING_NEAR_SHADE_RON),
         "weather/ground_cover.ron" => Some(WEATHER_GROUND_COVER_RON),
+        "weather/snow.ron" => Some(WEATHER_SNOW_RON),
+        "weather/lasting_snow.ron" => Some(WEATHER_LASTING_SNOW_RON),
         "water/sea_waves.ron" => Some(WATER_SEA_WAVES_RON),
         "ship/floor_map.ron" => Some(SHIP_FLOOR_MAP_RON),
         "ship/looks.ron" => Some(SHIP_LOOKS_RON),
@@ -879,6 +910,8 @@ pub fn get_embedded(path: &str) -> Option<&'static str> {
         "homes/gardens/south_orchard.ron" => Some(GARDEN_SOUTH_ORCHARD_RON),
         "homes/gardens/street_cherries.ron" => Some(GARDEN_STREET_CHERRIES_RON),
         "homes/gardens/street_maples.ron" => Some(GARDEN_STREET_MAPLES_RON),
+        "homes/gardens/town_back.ron" => Some(GARDEN_TOWN_BACK_RON),
+        "homes/gardens/town_roof.ron" => Some(GARDEN_TOWN_ROOF_RON),
         "homes/gardens/town_square.ron" => Some(GARDEN_TOWN_SQUARE_RON),
         "homes/gardens/under_glass_cool.ron" => Some(GARDEN_UNDER_GLASS_COOL_RON),
         "homes/gardens/under_glass_temperate.ron" => Some(GARDEN_UNDER_GLASS_TEMPERATE_RON),
@@ -1516,6 +1549,8 @@ pub const EMBEDDED_KEYS: &[&str] = &[
     "ship/open_house_sign.ron",
     "lighting/near_shade.ron",
     "weather/ground_cover.ron",
+    "weather/snow.ron",
+    "weather/lasting_snow.ron",
     "water/sea_waves.ron",
     "lighting/bloom.ron",
     "lighting/exposure.ron",
@@ -1557,6 +1592,7 @@ pub const EMBEDDED_KEYS: &[&str] = &[
     "combat/people.ron",
     "entities/wild_spawns.ron",
     "weather/events.ron",
+    "weather/seasons.ron",
     "weather/lightning.ron",
     "environment/climate.ron",
     "environment/region_kinds.ron",
@@ -1587,6 +1623,8 @@ pub const EMBEDDED_KEYS: &[&str] = &[
     "homes/gardens/south_orchard.ron",
     "homes/gardens/street_cherries.ron",
     "homes/gardens/street_maples.ron",
+    "homes/gardens/town_back.ron",
+    "homes/gardens/town_roof.ron",
     "homes/gardens/town_square.ron",
     "homes/gardens/under_glass_cool.ron",
     "homes/gardens/under_glass_temperate.ron",

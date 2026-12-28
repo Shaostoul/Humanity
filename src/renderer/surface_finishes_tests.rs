@@ -115,12 +115,94 @@ fn cloth_under_light_from_everywhere_is_its_lobe_added_up() {
     }
 }
 
+/// A strand's three lobes in white light for each way it leans, as `strand_lobes` has them: the light and the eye lean
+/// `si` and `so` along it (sines), `phi` apart round it (its cosine). `t` is its tint.
+fn strand_lobes(si: f64, so: f64, phi: f64, t: f64, wide: [f64; 3]) -> [f64; 3] {
+    let fresnel = |c: f64| 0.0465 + 0.9535 * (1.0 - c).clamp(0.0, 1.0).powi(5);
+    let coco = ((1.0 - si * si) * (1.0 - so * so)).sqrt();
+    let half_phi = (0.5 + 0.5 * phi).sqrt();
+    let lean = (0.5 + 0.5 * (coco + si * so)).clamp(0.0, 1.0).sqrt().max(0.05);
+    let along = |k: usize, at: f64| (-0.5 * ((si + so - at) / wide[k]).powi(2)).exp() / (wide[k] * 2.5066);
+    let r = 0.25 * half_phi * fresnel((0.5 + 0.5 * (coco * phi + si * so)).clamp(0.0, 1.0).sqrt());
+    let bend = 1.0 / (1.19 / lean + 0.36 * lean);
+    let h = (half_phi * (1.0 + bend * (0.6 - 0.8 * phi))).min(1.0);
+    let into = 1.0 - fresnel(lean * (1.0 - h * h).sqrt());
+    let tt = into * into * (-3.65 * phi - 3.98).exp() * t.powf(0.5 * (1.0 - h * h * bend * bend).sqrt() / lean);
+    let back = fresnel(0.5 * lean);
+    let trt = (1.0 - back) * (1.0 - back) * back * (17.0 * phi - 16.78).exp() * t.powf(0.8 / lean);
+    [along(0, -0.12) * r, along(1, 0.06) * tt, along(2, 0.18) * trt]
+}
+
+/// A HAIR NEITHER MAKES LIGHT NOR HIDES IT (2026-12-25). Its lobes added up over every way light can come from: white hair
+/// sends on less than it gets, dark hair no more than a fifth and hardly any of that back, and what comes off the
+/// outside of it (3 to 6 parts in a hundred) is what the shader mirrors of the light from all round.
+#[test]
+fn a_strand_sends_on_no_more_light_than_it_gets() {
+    for text in [
+        "0.0465 + 0.9535 * pow(clamp(1.0 - c, 0.0, 1.0), 5.0)",
+        "(vec3<f32>(si + so) - vec3<f32>(-0.12, 0.06, 0.18)) / g_strand_wide",
+        "exp(-0.5 * off * off) / (g_strand_wide * 2.5066)",
+        "0.25 * half_phi * strand_fresnel(",
+        "exp(-3.65 * phi - 3.98) * pow(tint, vec3<f32>(0.5 * sqrt(1.0 - h * h * bend * bend) / lean))",
+        "back * exp(17.0 * phi - 16.78) * pow(tint, vec3<f32>(0.8 / lean))",
+        "min(sqrt(0.1 + 0.7 * g_strand_wide.x), 1.0)",
+    ] {
+        assert!(SHADER.contains(text), "88-surface-finishes.wgsl no longer says {text}: change the test's copy with it");
+    }
+    let main = include_str!(concat!(env!("HUMANITY_REPO_ROOT"), "/assets/shaders/pbr/90-fragment-main.wgsl"));
+    assert!(main.contains("let ch_narrow = vec3<f32>(0.36, 0.18, 0.72);") && main.contains("4.0 * ch_wind * ch_wind"), "the lobes' widths");
+    let sum = |so: f64, t: f64, wide: [f64; 3]| {
+        let (n, m) = (240, 180);
+        let mut all = [0.0f64; 3];
+        for i in 0..n {
+            let si = (f64::from(i) + 0.5) / f64::from(n) * 2.0 - 1.0;
+            for j in 0..m {
+                let phi = ((f64::from(j) + 0.5) / f64::from(m) * PI).cos();
+                let l = strand_lobes(si, so, phi, t, wide);
+                (0..3).for_each(|k| all[k] += l[k] * (1.0 - si * si).sqrt() * (2.0 / f64::from(n)) * (2.0 * PI / f64::from(m)));
+            }
+        }
+        all
+    };
+    for wind in [0.0f64, 0.35, 0.75] {
+        let wide = [0.36f64, 0.18, 0.72].map(|w| (w * w + 4.0 * wind * wind).sqrt());
+        for so in [0.0, 0.5, 0.8] {
+            let [off, through, round] = sum(so, 1.0, wide);
+            assert!((0.3..1.0).contains(&(off + through + round)), "white, wound {wind}, seen at {so}: {off:.3} {through:.3} {round:.3}");
+            let dark = sum(so, 0.015, wide);
+            assert!(dark.iter().sum::<f64>() < 0.2 && dark[2] < 0.005, "dark, wound {wind}, seen at {so}: {dark:.3?}");
+            // The mirror's share, as `env_brdf` gives it for a strand (f0 0.04).
+            let rough = (0.1 + 0.7 * wide[0]).sqrt().min(1.0) as f32;
+            let nv = (1.0 - so * so).sqrt() as f32;
+            let q = [1.0 - rough, 0.0425 - 0.0275 * rough, 1.04 - 0.572 * rough, 0.022 * rough - 0.04];
+            let k = (q[0] * q[0]).min((-9.28 * nv).exp2()) * q[0] + q[1];
+            let mirror = f64::from(0.04 * (q[2] - 1.04 * k) + 1.04 * k + q[3]);
+            assert!((mirror - off).abs() < 0.035 && mirror < off + 0.01, "wound {wind}, seen at {so}: the lobe {off:.3}, the mirror {mirror:.3}");
+        }
+    }
+}
+
+/// EVERY LIGHT IS ON THE HAIR, NOT THE SUN'S ALONE: the strand's shine is in the one place that every light goes
+/// through, and hair's own part of the main shader lights nothing by itself.
+#[test]
+fn hair_shines_by_every_light() {
+    let light = &SHADER[SHADER.find("fn finish_light(").expect("one light")..];
+    assert!(light[..light.find("let h = normalize(v + l);").unwrap()].contains("return hair_light(l, color, strength, n, v, albedo);"));
+    let round = &SHADER[SHADER.find("fn finish_ambient(").expect("all round")..];
+    assert!(round.contains("} else if (g_strand_wide.x > 0.0) {"), "and what comes from all round");
+    let main = include_str!(concat!(env!("HUMANITY_REPO_ROOT"), "/assets/shaders/pbr/90-fragment-main.wgsl"));
+    let hair = &main[main.find("// Type 26: CARD HAIR, brows and lashes").expect("hair")..];
+    let hair = &hair[..hair.find("// Without a pack: the plain look").expect("what comes after it")];
+    assert!(hair.contains("g_strand = ") && hair.contains("g_finish = true;"));
+    assert!(!hair.contains("body_sun") && !hair.contains("proc_emissive"), "hair lights itself by the Sun alone again");
+}
+
 /// Skin1 of Jensen's table with its own colour (0.44, 0.22, 0.13): light spreads 0.75, 0.32 and 0.18 mm, so
 /// the edge of the shade is red.
 #[test]
 fn light_spreads_furthest_in_skin_where_it_is_red() {
     let f = Finishes::parse(&std::fs::read_to_string(humanity_core::storage::data_dir().join(FILE)).expect("the file is there")).expect("it reads");
-    let skin = f.finishes["skin"].pack([0.44, 0.22, 0.13]);
+    let skin = f.finishes["skin"].pack(&Own { colour: [0.44, 0.22, 0.13], ..Default::default() });
     for (got, want) in skin[1].iter().zip([0.746f32, 0.318, 0.175]) {
         assert!((got * 1000.0 - want).abs() < 0.01, "{got} m, not {want} mm");
     }
@@ -173,7 +255,8 @@ fn the_shipped_file_reads_and_a_bad_row_is_refused() {
         Finishes::parse(&text.replace(from, to)).expect_err("refused")
     };
     assert!(bad("rough: 0.6", "rough: 0.01").contains("cotton"));
-    assert!(bad("iris: 5.9", "iris: 9.0").contains("eye"));
+    assert!(bad("iris: 5.2", "iris: 9.0").contains("eye"));
+    assert!(bad("pores: (apart: 0.95", "pores: (apart: 0.3").contains("skin"));
     assert!(bad("\"Shoes\": \"leather\"", "\"Shoes\": \"lether\"").contains("lether"));
 }
 
@@ -185,13 +268,53 @@ fn a_finish_keeps_its_number() {
     let eye = t.number("eye");
     assert_eq!((t.number(""), t.number("skin"), t.number("eye")), (0, skin, eye));
     assert!(t.is_eye(eye) && !t.is_eye(skin) && !t.is_eye(0));
-    t.given.insert(3, (skin, [0.5; 3]));
+    let own = Own { colour: [0.5; 3], ..Own::default() };
+    t.given.insert(3, (skin, own));
     let nothing = t.number("not a finish");
-    t.given.insert(4, (nothing, [0.5; 3]));
+    t.given.insert(4, (nothing, own));
     assert_eq!(t.packed(3)[0][0], 1.0);
     assert_eq!((t.packed(4), t.packed(5)), (Packed::default(), Packed::default()));
     t.shown = false;
     assert_eq!(t.packed(3), Packed::default(), "off: colour and gloss alone");
+}
+
+/// AN EYE IS ITS PERSON'S OWN: the shader gets their colour, which iris it is and where their lids lie, each in the
+/// place `eye_look` reads it from, and nobody else's finish has any of it.
+#[test]
+fn an_eye_brings_its_iris_and_its_lids() {
+    let mut t = FinishTable::default();
+    let (eye, cloth) = (t.number("eye"), t.number("cotton"));
+    let own = Own { colour: [0.1, 0.2, 0.3], iris: 700, lids: [[0.7, -0.1, -0.8, 0.0], [0.1, 0.2, 0.0, -0.3]], gaze: [0.2, -0.1, 0.05], dye: None };
+    t.given.insert(1, (eye, own));
+    t.given.insert(2, (cloth, own));
+    let (e, c) = (t.packed(1), t.packed(2));
+    assert_eq!((e[4], e[5], e[6], e[7]), ([0.1, 0.2, 0.3, 700.0], own.lids[0], own.lids[1], [0.2, -0.1, 0.05, 0.0]));
+    assert_eq!((&e[8..], &c[3..]), (&[[0.0; 4]; 2][..], &[[0.0; 4]; 7][..]));
+    let shader = include_str!(concat!(env!("HUMANITY_REPO_ROOT"), "/assets/shaders/pbr/88-surface-finishes.wgsl"));
+    for reads in ["material.finish[4].rgb", "i32(material.finish[4].w)", "material.finish[5].xy", "material.finish[5].zw", "material.finish[6].xy", "material.finish[6].zw", "material.finish[7].xyz"] {
+        assert!(shader.contains(reads), "the shader no longer reads {reads}");
+    }
+}
+
+/// EACH PART GOES AWAY ALONE: without pores a skin keeps its light and its places and no depth is left for the shader to
+/// work on; without eyes only the eyes are bare.
+#[test]
+fn pores_and_eyes_are_left_out_one_at_a_time() {
+    let mut t = FinishTable::default();
+    for (idx, id) in [(1, "skin"), (2, "eye"), (3, "cotton")] {
+        let number = t.number(id);
+        t.given.insert(idx, (number, Own { colour: [0.4, 0.3, 0.2], ..Own::default() }));
+    }
+    let all = [1, 2, 3].map(|k| t.packed(k));
+    assert!(all[0][3..6].iter().all(|g| g[2] > 0.0), "a skin has all three: {:?}", all[0]);
+    t.left_out.pores = true;
+    let mut smooth = all[0];
+    smooth[3..6].iter_mut().for_each(|g| g[2] = 0.0);
+    assert_eq!([1, 2, 3].map(|k| t.packed(k)), [smooth, all[1], all[2]]);
+    t.left_out = LeftOut { pores: false, eyes: true };
+    assert_eq!([1, 2, 3].map(|k| t.packed(k)), [all[0], Packed::default(), all[2]]);
+    let relief = include_str!(concat!(env!("HUMANITY_REPO_ROOT"), "/assets/shaders/pbr/88-skin-relief.wgsl"));
+    assert!(relief.contains("if (material.finish[3].z + material.finish[4].z + material.finish[5].z <= 0.0) {"), "no depth, no work");
 }
 
 /// Every finish a body or a garment names is in the file.
@@ -208,4 +331,30 @@ fn every_finish_a_body_names_is_there() {
         }
     }
     assert!(seen >= 16, "only {seen} regions name a finish");
+}
+
+/// A DYE STAYS WITH ITS GARMENT: the rows the shader reads it from, beside the cloth's own finish and left alone when the finishes are
+/// off or the garment has none, and gone when the garment is as made again.
+#[test]
+fn a_dye_lies_beside_the_finish_and_outlives_it() {
+    let mut t = FinishTable::default();
+    let cotton = t.number("cotton");
+    let dye = Dyed { cloth: [0.5, 0.2, 0.1], own: [0.05, 0.1, 0.25], trim: Some([0.8, 0.7, 0.6]), stripes: false, whole: false };
+    t.given.insert(1, (cotton, Own { dye: Some(dye), ..Own::default() }));
+    t.given.insert(2, (cotton, Own::default()));
+    let (dyed, plain) = (t.packed(1), t.packed(2));
+    assert_eq!(dyed[..3], plain[..3], "the cloth shines as it did");
+    let rows = [[0.5, 0.2, 0.1, 1.0], [0.05, 0.1, 0.25, 0.0], [0.8, 0.7, 0.6, 1.0]];
+    assert_eq!(dyed[3..6], rows);
+    assert_eq!(plain[3..6], [[0.0; 4]; 3], "as made");
+    t.shown = false;
+    assert_eq!((t.packed(1)[0], &t.packed(1)[3..6]), ([0.0; 4], &rows[..]));
+    for (stripes, whole, mode) in [(true, false, 2.0), (false, true, 3.0)] {
+        t.given.insert(1, (0, Own { dye: Some(Dyed { trim: None, stripes, whole, ..dye }), ..Own::default() }));
+        assert_eq!((t.packed(1)[3][3], t.packed(1)[5]), (mode, [0.0; 4]));
+    }
+    let shader = include_str!(concat!(env!("HUMANITY_REPO_ROOT"), "/assets/shaders/pbr/90-fragment-main.wgsl"));
+    for read in ["let cloth = material.finish[3];", "let own = material.finish[4].rgb;", "let trim = material.finish[5];"] {
+        assert!(shader.contains(read), "{read}");
+    }
 }

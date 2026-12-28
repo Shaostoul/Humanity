@@ -895,7 +895,9 @@ mod tests {
     /// NO ROOF ON THE RING IS A BARE SLAB (the operator, 2026-12-22, of the homes seen from outside: "They
     /// just kind of look like cement slabs for houses."): every solid slab open to the sky, in the
     /// shared places and in each kind of plot's design, is covered whole by the roof its design names,
-    /// a row of the finishes file. The player's own home names none: it changes only when they pick.
+    /// a row of the finishes file. The player's own home names none: it changes only when they pick. A roof people walk on
+    /// (a room of its own stands on it: the town hall's garden, home-grid.md 11.11) wears what lies in that room instead,
+    /// whose paths and beds fill it (`GardenPlan::floor`).
     ///
     /// Seen red 2026-12-22 with the mark taken off one slab: "mall: The market's roof is a bare slab", and
     /// with a roof misspelled: "mall: the roof steel_barell is no row of homes/finishes.ron".
@@ -909,13 +911,20 @@ mod tests {
         // And the design of every kind of shared cell the generator lays out, seen from outside the ring.
         let cells = crate::ring_plots::cell_designs(&crate::ship_gen::GenData::load(&data()).expect("the generator reads").rules);
         bodies.extend(cells.iter().flatten().flatten().filter_map(|c| Some((format!("a {}", c.kind), &crate::ship_structure::HomeDesign::built_in_ref(&c.kind)?.body))));
-        let mut roofs = 0;
+        let (mut roofs, mut walked) = (0, 0);
         for (id, body) in &bodies {
             let over = |s: &crate::home_structure::FloorSlab| body.floors.iter().any(|o| o.top > s.top + 1.0 && o.rect() == s.rect());
+            let gardens = crate::gardens::GardenPlan::for_place(&data(), crate::ring_plots::centre_of(id).0);
             for s in body.floors.iter().filter(|s| !s.passes_light() && !over(s)) {
                 roofs += 1;
                 let name = s.label.clone().unwrap_or_default();
                 assert!(s.roof_eaves.is_some(), "{id}: {name} is a bare slab");
+                if body.walked_on(s) {
+                    walked += 1;
+                    let laid = |z: &crate::home_structure::Zone| gardens.iter().any(|(_, g)| g.floor.is_some() && z.id.starts_with(&g.zone));
+                    assert!(body.zones.iter().filter(|z| (z.origin.1 - s.top).abs() < 0.01).all(laid), "{id}: people walk on {name}, and nothing is laid there");
+                    continue;
+                }
                 let pick = body.finishes.get(ROOF_CHOICE).unwrap_or_else(|| panic!("{id}: {name} names no roof"));
                 assert!(f.finishes.roofs.iter().any(|r| &r.id == pick), "{id}: the roof {pick} is no row of {FINISHES_FILE}");
                 assert!(body.finishes.get(TINT_CHOICE).is_none_or(|t| f.finishes.tint(t).is_some()), "{id}: its paint is no row of {FINISHES_FILE}");
@@ -923,7 +932,7 @@ mod tests {
             // Its roofs as drawn, from above: the covering's faces over each slab add up to its area.
             let slate = f.of_design(body).and_then(|p| Some(f.look(p.roof.as_ref()?).as_group()));
             let drawn = f.own_outside(body, &[], &[]);
-            for s in body.floors.iter().filter(|s| s.roof_eaves.is_some()) {
+            for s in body.floors.iter().filter(|s| s.roof_eaves.is_some() && !body.walked_on(s)) {
                 let (x0, z0, x1, z1) = s.rect();
                 let mut area = 0.0;
                 for g in drawn.iter().filter(|g| Some(&g.look) == slate.as_ref()) {
@@ -940,6 +949,7 @@ mod tests {
             }
         }
         assert!(roofs >= 5, "the town hall's two roofs, the mall's two and a commons' hall, not {roofs}");
+        assert!(walked >= 2 && walked % 2 == 0, "each town hall's two roofs are walked on, and no other: {walked}");
     }
 
     /// A HOME WEARS WHAT ITS PERSON PICKS (home-grid.md 13.6, rung 5). The shipped homestead with brick,

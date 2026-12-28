@@ -162,7 +162,9 @@ game_actions! {
     /// Mark this moment for the play journal.
     PlayMark => "play_mark",
     /// Fly mode on or off: no gravity, through walls (a cheat: the Cheats page, 2026-12-11).
-    FlyMode => "fly_mode",
+    LeaveBody => "leave_body",
+    /// The sliders of the cloud you are, on yourself (engine/cloud_panel.rs).
+    CloudSliders => "cloud_sliders",
     CloudDevPanel => "cloud_dev_panel",
     WeatherPanel => "weather_panel",
     DebugConsole => "debug_console",

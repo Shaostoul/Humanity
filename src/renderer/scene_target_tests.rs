@@ -448,6 +448,55 @@ fn colours_fade_in_the_dark() {
     assert!((stars[0][1] - as_it_is[0][1]).abs() < 12.0, "white is as bright: {:?}", stars[0]);
 }
 
+/// THE NORTHERN LIGHTS KEEP THEIR COLOR (2026-12-27, `keeps_color` in data/environment/region_kinds.ron) on a real device: by starlight a green
+/// curtain is green, over the sky and over the ground, where a wall as green and as bright beside it has only the tint. Without the lights'
+/// mark every number is what it was, and by a lamp the mark changes nothing.
+/// Seen red (run 52094513651) without the mark: "the lights over the sky have lost their green: [59, 67, 88]".
+#[cfg(feature = "native")]
+#[test]
+fn northern_lights_keep_their_color_at_night() {
+    let Some(gpu) = device() else {
+        println!("no GPU adapter; skipping the northern lights' color test");
+        return;
+    };
+    let (device, queue) = (&gpu.device, &gpu.queue);
+    let mut present = PresentPass::new(device, wgpu::TextureFormat::Rgba8Unorm);
+    present.set_dither(queue, false);
+    let green = [0.05f32, 0.264, 0.05];
+    let mark = 0.9 * 1024.0 * (0.2126 * green[0] + 0.7152 * green[1] + 0.0722 * green[2]);
+    // Over the sky, over the ground, and seen through a pane that keeps half of all light back; then a wall, a thin haze and the bare sky.
+    let light = |by: f32, a: f32| [green[0] * by, green[1] * by, green[2] * by, a];
+    let scene = SceneTarget::new(device, &present, 6, 1);
+    upload_f16(queue, &scene, &[light(1.0, -mark), light(1.0, 1.0 + mark), light(0.5, 0.5 - 0.5 * mark), light(1.0, 1.0), light(1.0, 0.5), light(1.0, 0.0)], 6, 1);
+    let mut seen_at = |nits: f32| {
+        present.set_seen(queue, Seen { night: [0.9, 1.0, 1.3, nits / 0.2 * nits], own: [0.0, 0.0, 0.0, nits / 0.2], ..Seen::PLAIN });
+        let got = present_and_read(device, queue, &present, &scene, wgpu::TextureFormat::Rgba8Unorm);
+        [0, 1, 2, 3, 4, 5].map(|i| [0, 1, 2].map(|k| got[i * 4 + k]))
+    };
+    let (lit, stars) = (seen_at(10.0), seen_at(0.001));
+    let times = |c: [u8; 3]| {
+        let l = c.map(|v| super::super::tone_curve::tone_curve_inverse(f32::from(v.max(1)) / 255.0));
+        l[1] / l[0]
+    };
+    for (i, what) in ["the sky", "the ground", "a pane"].iter().enumerate() {
+        assert!(times(stars[i]) > 3.4, "the lights over {what} have lost their green: {:?}", stars[i]);
+    }
+    for i in 3..6 {
+        assert!(times(stars[i]) < 1.5, "{i} is no light of theirs and is green all the same: {:?}", stars[i]);
+        assert_eq!(stars[i], stars[3]);
+        assert_eq!(lit[i], lit[0], "by a lamp the mark counts");
+    }
+    // What the emission pass writes and what is read here are one.
+    let by = "const KEEPS_COLOR_BY: f32 = 1024.0;";
+    for (name, text) in [("present.wgsl", PRESENT), ("95-emission-pass.wgsl", EMISSION)] {
+        assert!(text.contains(by), "{name} counts the mark otherwise");
+    }
+}
+#[cfg(feature = "native")]
+const PRESENT: &str = include_str!(concat!(env!("HUMANITY_REPO_ROOT"), "/assets/shaders/present.wgsl"));
+#[cfg(feature = "native")]
+const EMISSION: &str = include_str!(concat!(env!("HUMANITY_REPO_ROOT"), "/assets/shaders/pbr/95-emission-pass.wgsl"));
+
 /// WHAT HAS A LAMP OF ITS OWN KEEPS ITS COLOUR (2026-12-23, renderer/eye_white.rs) on a real device: an eye used to amber street
 /// light sees a page under it as nearly white and a green thing under it greener, but a white window eight times
 /// as bright as that page is white, not blue; and an amber one that bright is the page's colour.
@@ -543,8 +592,9 @@ fn a_lit_room_across_a_dark_street_is_no_white_hole() {
     present.set_dither(queue, false);
     let warm = glam::Vec3::new(1.0, 0.72, 0.42);
     let warm = warm / warm.dot(glam::Vec3::new(0.2126, 0.7152, 0.0722));
-    // The ground, a pool of light, then a room's floor, wall and lampshade, in nits.
-    let light = [0.4f32, 3.0, 12.0, 40.0, 160.0].map(|nits| warm * nits * exposure / super::super::exposure::curve::LUX_PER_UNIT);
+    // The ground, a pool of light four times as bright (exposure.ron's `own` begins at five here), then a room's floor, wall and
+    // lampshade, in nits.
+    let light = [0.4f32, 1.6, 12.0, 40.0, 160.0].map(|nits| warm * nits * exposure / super::super::exposure::curve::LUX_PER_UNIT);
     let scene = SceneTarget::new(device, &present, 5, 1);
     upload_f16(queue, &scene, &light.map(|c| c.extend(1.0).to_array()), 5, 1);
     let mut seen = |own: [f32; 4]| {
@@ -561,6 +611,44 @@ fn a_lit_room_across_a_dark_street_is_no_white_hole() {
     for i in 2..4 {
         assert!(eye[i][0] > eye[i][2] * 1.2, "{i} keeps its warm colour: {:?}", eye[i]);
     }
+}
+
+/// A TINY VERY BRIGHT THING IS NOT PRINTED ROUND ITSELF (2026-12-26, present.wgsl `own_share`) on a real device: the Sun's disc is
+/// smaller than the gaps between the twelve places each pixel looks at, and each look that met it drew a dark copy of it. A lit wall with such a
+/// spot in its middle is the same shade all over.
+#[cfg(feature = "native")]
+#[test]
+fn the_sun_has_no_dark_copies_round_it() {
+    let Some(gpu) = device() else {
+        println!("no GPU adapter; skipping the Sun's copies");
+        return;
+    };
+    let (device, queue) = (&gpu.device, &gpu.queue);
+    let look = super::super::exposure::curve::Look::parse(humanity_core::embedded_data::LIGHTING_EXPOSURE_RON).expect("it reads");
+    let used_to = 0.4;
+    let exposure = look.exposure_for(used_to);
+    let format = wgpu::TextureFormat::Rgba8Unorm;
+    let mut present = PresentPass::new(device, format);
+    present.set_dither(queue, false);
+    // A wall of 12 nits, which that part of the eye closes down on, and a spot of 3 by 3 pixels ten thousand times as bright.
+    let n = 256u32;
+    let spot = |x: u32, y: u32| (127..130).contains(&x) && (127..130).contains(&y);
+    let light: Vec<[f32; 4]> = (0..n * n)
+        .map(|i| {
+            let l = if spot(i % n, i / n) { 120_000.0 } else { 12.0 } * exposure / super::super::exposure::curve::LUX_PER_UNIT;
+            [l, l, l, 1.0]
+        })
+        .collect();
+    let scene = SceneTarget::new(device, &present, n, n);
+    upload_f16(queue, &scene, &light, n, n);
+    let [from, keeps] = look.own.told(exposure, used_to);
+    present.set_seen(queue, Seen { own: [from, keeps, 0.0, 0.0], ..Seen::PLAIN });
+    let got = present_and_read(device, queue, &present, &scene, format);
+    let at = |x: u32, y: u32| got[((y * n + x) * 4 + 1) as usize];
+    let wall = at(20, 20);
+    assert!(wall > 40 && wall < 250, "the wall is shown at {wall}: neither black nor white, so a copy would be seen");
+    let marked = (0..n * n).filter(|&i| !spot(i % n, i / n) && at(i % n, i / n).abs_diff(wall) > 1).count();
+    assert_eq!(marked, 0, "{marked} pixels of an even wall are another shade");
 }
 
 /// A DARK ROOF OVER A SUNLIT SQUARE (2026-12-24, renderer/eye_own.rs) on a real device: by day its steel is shown well over
@@ -607,6 +695,46 @@ fn a_dark_roof_over_a_sunlit_square_is_no_black_shape() {
             assert_eq!(eye(x, y), camera(x, y), "the square, or the sky, at {x}, {y}");
         }
     }
+}
+
+/// THE SEA HAS NO CIRCLE INSIDE EARTH'S EDGE (2026-12-26, present.wgsl `own_share`) on a real device: a sea a little darker than the
+/// eye is used to is shown the same to the bit beside black space as far from it, and a shaded sea is still lifted right up to it.
+/// Seen red with black space counted as a thing in the shade.
+#[cfg(feature = "native")]
+#[test]
+fn the_sea_has_no_circle_inside_earths_edge() {
+    let Some(gpu) = device() else {
+        println!("no GPU adapter; skipping the sea beside black space");
+        return;
+    };
+    let (device, queue) = (&gpu.device, &gpu.queue);
+    let look = super::super::exposure::curve::Look::parse(humanity_core::embedded_data::LIGHTING_EXPOSURE_RON).expect("it reads");
+    let used_to = 4000.0;
+    let exposure = look.exposure_for(used_to);
+    let format = wgpu::TextureFormat::Rgba8Unorm;
+    let mut present = PresentPass::new(device, format);
+    present.set_dither(queue, false);
+    // Space at the left, the sea at the right; what a place in the shade begins under is 1,000 nits here.
+    let n = 128u32;
+    let mut shown = |sea: f32, dark: [f32; 4]| {
+        let light: Vec<[f32; 4]> = (0..n * n)
+            .map(|i| {
+                let l = if i % n < 40 { 0.0 } else { sea * exposure / super::super::exposure::curve::LUX_PER_UNIT };
+                [l, l, l, if i % n < 40 { 0.0 } else { 1.0 }]
+            })
+            .collect();
+        let scene = SceneTarget::new(device, &present, n, n);
+        upload_f16(queue, &scene, &light, n, n);
+        present.set_seen(queue, Seen { dark, ..Seen::PLAIN });
+        let got = present_and_read(device, queue, &present, &scene, format);
+        (40..n).map(|x| got[((64 * n + x) * 4 + 1) as usize]).collect::<Vec<u8>>()
+    };
+    let eye = look.own.dark.told(exposure, used_to);
+    let sunlit = shown(2_000.0, eye);
+    println!("beside space {}, far from it {}", sunlit[0], sunlit[60]);
+    assert!(sunlit.iter().all(|&v| v == sunlit[60]), "a circle in the sea: {sunlit:?}");
+    let (shade, camera) = (shown(300.0, eye), shown(300.0, [0.0; 4]));
+    assert!(shade[0] > camera[0] + 10 && shade.iter().all(|&v| v.abs_diff(shade[60]) <= 2), "a shaded sea: {shade:?} from {}", camera[0]);
 }
 
 /// WHAT STANDS IN A LIT ROOM IS SEEN FROM THE STREET (2026-12-24, renderer/eye_own.rs) on a real device: behind a window two hundred

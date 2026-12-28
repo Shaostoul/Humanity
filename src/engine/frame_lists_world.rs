@@ -110,9 +110,15 @@ pub(crate) fn run(state: &mut EngineState, f: &mut FrameVars) {
         // The town square's floor map (engine/floor_map.rs).
         crate::engine::floor_map::push(state, &mut f.all_objects);
         // The effects row's stands, in Developer mode.
-        crate::engine::effects_row::push_render_objects(state, &mut f.all_objects);
+        crate::engine::effects_row::push_render_objects(state, &mut f.all_objects, &mut f.transparent_objects);
         // The boards at the gates of the open houses near you.
         crate::engine::home_sign::push_render_objects(state, &mut f.all_objects);
+        // And what stands in the one nearest to you.
+        crate::engine::shown_home::push_render_objects(state, &mut f.all_objects, &mut f.transparent_objects);
+    }
+    // Deep snow round you (engine/snow.rs), before the pieces use up where the planet is drawn.
+    if !showroom {
+        crate::engine::snow::push_render_objects(state, &mut f.celestial_objects);
     }
     crate::engine::planet_build::push_render_objects(
         state,

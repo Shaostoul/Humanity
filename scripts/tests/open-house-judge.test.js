@@ -38,7 +38,9 @@ function goodRun() {
       seen_by_ada: [[-2, 1.7, 31], [12, 1.7, 32]],
       near: "r0-32-0",
       open_plots: ["r0-32-0"],
+      shown_home: { plot: "r0-32-0", pieces: 88, walls: 40 },
     },
+    copied: { plot: "r0-30-0", bytes: 17102, machines: 88, name: "" },
     shut_again: { answered: "nobody", told_after_s: 0.6 },
     put_out: { track: [{ t_s: 2, at: [31.7, 1.7, 35.3] }, { t_s: 58, at: [31.7, 1.7, 35.3] }, { t_s: 62, at: [-1.5, 1.7, 31] }], reason: "visit_over" },
     pictures: { gate: "gate.png", inside: "inside.png" },
@@ -55,7 +57,7 @@ test("a run that went right passes, and each spoiled thing fails its own check",
   assert.deepEqual(good.checks.filter((c) => !c.ok), []);
   assert.equal(good.pass, true);
   for (const [id, spoil] of [
-    ["homes", (m) => (m.game.plot = "r0-32-0")],
+    ["homes", (m) => (m.game.plot = m.copied.plot = "r0-32-0")],
     ["shut", (m) => (m.shut.end = [1, 1.7, 31])],
     // Put back in the end, but far inside first: a gate that lets through and thinks better of it.
     ["shut", (m) => m.shut.track.push([4, 1.7, 31])],
@@ -67,6 +69,11 @@ test("a run that went right passes, and each spoiled thing fails its own check",
     ["walked_in", (m) => (m.walk_in.corrections_after = 2)],
     ["walked_in", (m) => (m.walk_in.seen_by_ada = [[-2, 1.7, 31]])],
     ["opened_near", (m) => (m.walk_in.near = null)],
+    ["sent", (m) => (m.copied = { error: "404 Nothing to show of that home." })],
+    ["sent", (m) => (m.copied.name = "Somebody's home")],
+    ["real_rooms", (m) => (m.walk_in.shown_home = null)],
+    ["real_rooms", (m) => (m.walk_in.shown_home.plot = "r0-30-0")],
+    ["real_rooms", (m) => (m.walk_in.shown_home.pieces = 3)],
     ["told_shut", (m) => (m.shut_again.told_after_s = 9)],
     // Thrown out at once, never put out, or stopped by something other than the end of the visit.
     ["a_minute", (m) => (m.put_out.track = [{ t_s: 2, at: [31.7, 1.7, 35.3] }, { t_s: 4, at: [-1.5, 1.7, 31] }])],
@@ -110,7 +117,7 @@ test("--dry-verdict judges a saved --open-house run from its folder", () => {
     };
     const good = judge(goodRun());
     assert.equal(good.status, 0, good.text);
-    assert.match(good.text, /DRY VERDICT \(nothing was booted\): PASS {2}10\/10 open house checks passed/);
+    assert.match(good.text, /DRY VERDICT \(nothing was booted\): PASS {2}12\/12 open house checks passed/);
     const m = goodRun();
     m.walk_in.arrived = false;
     const bad = judge(m);

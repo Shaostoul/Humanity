@@ -1175,3 +1175,8 @@ what we will say about it.
   the same question for light worked out ahead and kept in the cloud. The Microsoft patent that describes it lapsed in 2019; six
   neighbours are over too. Two live Chinese patents and an application each need a step we leave out: no sky light kept by the hour
   and blended by the clock. A search by hand on the web, not a professional one. Not legal advice.
+- [`2026-12-24-water-methods.md`](2026-12-24-water-methods.md),
+  which published ways of simulating and drawing water are free to use. The older ones are (PIC/FLIP, shallow water by
+  Kurganov and Petrova, Zhu and Bridson's surface, marching cubes). Four famous newer ones are patented in the United
+  States: position based fluids (NVIDIA, 2033), the affine step in MLS-MPM (Disney, 2037), narrow band FLIP (2034) and a
+  splash played back as changing meshes (Warner Bros., 2041). Says what we use instead. Not legal advice.

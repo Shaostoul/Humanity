@@ -964,6 +964,29 @@ mod tests {
                 ((36.0, 23.6), (34.0, 27.5)),
             ],
         ),
+        // The planted roof of its town hall: up the long path from the stair and the lift, round by the terrace over the
+        // square and back, across the middle to the bench at its west end, and through the middle.
+        (
+            "town-roof",
+            &[
+                ((10.8, 48.0), (10.8, 5.9)),
+                ((10.8, 5.9), (31.7, 5.9)),
+                ((31.7, 5.9), (31.7, 44.9)),
+                ((31.7, 44.9), (10.8, 44.9)),
+                ((4.6, 26.5), (18.55, 26.5)),
+                ((24.05, 26.5), (31.7, 26.5)),
+                ((21.3, 5.9), (21.3, 23.75)),
+                ((21.3, 29.25), (21.3, 44.9)),
+                // Round the bed in the middle of it.
+                ((21.3, 23.75), (24.05, 26.5)),
+                ((24.05, 26.5), (21.3, 29.25)),
+                ((21.3, 29.25), (18.55, 26.5)),
+                ((18.55, 26.5), (21.3, 23.75)),
+                ((6.7, 47.0), (10.8, 47.0)),
+            ],
+        ),
+        // The green behind the hall: from the street to the lift, and round to the foot of the stair.
+        ("town-back", &[((0.0, 51.2), (8.6, 51.2)), ((8.6, 51.2), (8.6, 54.2)), ((8.6, 54.2), (10.8, 54.2))]),
         // Down the mall's arcade on each side of its trees, and across it from the food hall's middle
         // doors to the market's, between the third tree and the fourth (z 33) and up the far side.
         (
@@ -1339,7 +1362,7 @@ mod tests {
         let plans = GardenPlan::load_all(&data());
         let defs = crate::machines::catalog::MachineCatalog::load(Some(&data().join("machines"))).defs();
         let ids_of = |place| GardenPlan::for_place(&data(), place).into_iter().map(|(id, _)| id).collect::<Vec<_>>();
-        assert_eq!(ids_of("town-centre"), ["town_square"], "the town centre has its trees");
+        assert_eq!(ids_of("town-centre"), ["town_back", "town_roof", "town_square"], "the town centre's gardens: its square, its hall's roof and the green behind it");
         for (id, plan) in &plans {
             let Some(place) = &plan.place else { continue };
             assert!(plan.default_for.is_empty() && dealt_to(id).is_empty(), "{id} is {place}'s garden and a design's too");

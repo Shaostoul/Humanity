@@ -41,6 +41,7 @@
 //! all reuse"): with reuse off the ranking starts fresh every frame. The atlas texture itself is a
 //! resource made once per level, not a result.
 
+use super::hand_in::TakesWork;
 use super::exposure::curve::LUX_PER_UNIT;
 use super::light::{falloff, luminance, RoomLight};
 use super::plainer_shapes::Shape;
@@ -53,6 +54,9 @@ mod shadow_pool;
 /// The Sun's shadows between the near view and the far map.
 #[path = "sun_steps.rs"]
 mod sun_steps;
+/// The Sun's shadows on a face close by.
+#[path = "head_shade.rs"]
+pub mod head_shade;
 
 /// Where the levels are read from (relative to the data folder's parent, as the other Settings data
 /// files are). Settings > Graphics > Light and sky > Room light shadows.
@@ -124,7 +128,7 @@ pub struct ShadowLevel {
     #[serde(default)]
     pub coarse_from_m: f32,
     /// How many of the lamps nearest you keep a small map each, in a second layer of the atlas (0 = none, and no
-    /// second layer; renderer/kept_lamps.rs, 2026-12-23), how many of those are drawn again each frame, and the
+    /// second layer; renderer/kept_lamps.rs, 2026-12-23), how many of those may be drawn again each frame, and the
     /// lux their shadows are drawn down to.
     #[serde(default)]
     pub kept_lights: u32,
@@ -138,6 +142,16 @@ pub struct ShadowLevel {
     /// Half the near sun view's width, metres.
     #[serde(default)]
     pub sun_extent_m: f32,
+    /// Heads near you with a view of their own (renderer/head_shade.rs, 2026-12-26): how many, how near they are to have one, metres,
+    /// each one's side, texels (0 = none), and half its width, metres.
+    #[serde(default)]
+    pub heads: u32,
+    #[serde(default)]
+    pub head_within_m: f32,
+    #[serde(default)]
+    pub head_tile: u32,
+    #[serde(default)]
+    pub head_extent_m: f32,
     /// The Sun's further steps (renderer/sun_steps.rs, 2026-12-23): the side of each one's view, texels, and half its
     /// width, metres (0 = none). The far one is drawn on a planet only.
     #[serde(default)]
@@ -235,6 +249,10 @@ fn built_in_level() -> ShadowLevel {
         kept_least_lux: 0.1,
         sun_tile: 2048,
         sun_extent_m: 16.0,
+        heads: 3,
+        head_within_m: 5.0,
+        head_tile: 512,
+        head_extent_m: 0.4,
         mid_tile: 1024,
         mid_extent_m: 64.0,
         far_tile: 1024,
@@ -282,6 +300,8 @@ pub fn parse_levels(text: Option<&str>) -> Vec<ShadowLevel> {
         l.sun_tile = pow2_within(l.sun_tile, TILE_UNIT, half);
         l.wide_tile = pow2_within(l.wide_tile, TILE_UNIT, half);
         l.mid_tile = pow2_within(l.mid_tile, TILE_UNIT, half);
+        (l.head_tile, l.heads) = (pow2_within(l.head_tile, TILE_UNIT, half), l.heads.min(8));
+        l.head_extent_m = if l.head_extent_m.is_finite() { l.head_extent_m.clamp(0.0, 4.0) } else { 0.0 };
         l.far_tile = pow2_within(l.far_tile, TILE_UNIT, half);
         l.sky_tile = pow2_within(l.sky_tile, TILE_UNIT, half);
         l.sky_views = l.sky_views.min(32);
@@ -885,7 +905,12 @@ struct GpuPick {
 /// classes (material types 19 to 23) and the water shell (16) displace their vertices there, and a
 /// cutout's shape is its texture, so those keep the classic path and their shadows match them.
 pub fn takes_fast_path(material_type: f32, cutout: bool) -> bool {
-    !cutout && pipeline::shader_class(material_type) == ShaderClass::Surface && !(18.5..19.5).contains(&material_type)
+    !cutout && is_plain(pipeline::shader_class(material_type)) && !(18.5..19.5).contains(&material_type)
+}
+
+/// The classes whose vertices stay where the mesh has them.
+fn is_plain(class: ShaderClass) -> bool {
+    matches!(class, ShaderClass::Surface | ShaderClass::People)
 }
 
 /// One draw of the fast path: a mesh and its casters' instance range in this frame's instance buffer.
@@ -1039,7 +1064,7 @@ impl FastPath {
     }
 
     /// Write this frame's view matrices and caster instances, growing a buffer that is too small.
-    fn upload(&mut self, device: &wgpu::Device, queue: &wgpu::Queue, views: &[[f32; 16]], instances: &[[f32; 16]]) {
+    fn upload(&mut self, device: &wgpu::Device, queue: &impl TakesWork, views: &[[f32; 16]], instances: &[[f32; 16]]) {
         let n_views = views.len() as u64;
         if n_views > self.view_cap {
             self.view_cap = n_views.next_power_of_two();
@@ -1091,6 +1116,8 @@ pub struct LocalShadows {
     pub steps_off: bool,
     /// What has a plainer shape for a coarse map (renderer/plainer_shapes.rs).
     pub plainer: super::plainer_shapes::PlainerShapes,
+    /// The heads near you this frame, which may each have a view of their own.
+    pub heads: head_shade::Heads,
     /// Settings > Graphics > Room light shadows: the level id (data/gui/shadow_levels.json), set each
     /// frame by lib.rs.
     pub level: String,
@@ -1206,6 +1233,7 @@ impl LocalShadows {
             plainer: Default::default(),
             near_pin: None,
             steps_off: false,
+            heads: Default::default(),
             level: DEFAULT_LEVEL.to_string(),
             twin_off: false,
             keep_code: false,
@@ -1451,6 +1479,8 @@ impl Renderer {
         let sun_reach = deck.map_or(SUN_REACH_M, |d| (d.view_top_m() - d.eye_m).clamp(4.0, SUN_REACH_M));
         let sun_view = (sun_on && toward_sun.length_squared() > 1e-8)
             .then(|| view_from_above(eye, toward_sun, level.sun_extent_m, level.sun_tile, sun_reach, level.sun_extent_m * 1.5));
+        // A view for each head close by, never without it either: they stand before it in the table.
+        let heads = if sun_view.is_some() { head_shade::views(level, &self.local_shadows.heads, toward_sun, &seen_by) } else { Vec::new() };
         // Its further steps, never without it: it names the first in the table.
         let steps = if sun_view.is_some() && !self.local_shadows.steps_off { sun_steps::steps(level, eye, toward_sun, deck.as_ref()) } else { Vec::new() };
         // THE WIDE VIEW (2026-12-22): what stands on the deck round the eye, for the light in the
@@ -1476,7 +1506,16 @@ impl Renderer {
         let picked = select_lights(&lights, &probes, &seen_by, level.lights as usize, &prev, level.least_lux);
         let reaches: Vec<f32> = picked.iter().map(|&li| shadow_reach(&lights[li], level.least_lux)).collect();
         // The lamps whose small kept map is drawn this frame (renderer/kept_lamps.rs).
-        let fresh = self.local_shadows.kept.choose(&lights, eye, level, humanity_core::reuse::enabled());
+        let (meshes, serials, materials) = (&self.meshes, &self.mesh_serials, &self.materials);
+        // What casts into them, by the casters' own rules below: solid, and standing still.
+        let things = lists.iter().filter(|l| matches!(l.2, CasterList::Scene)).flat_map(|&(list, off, _)| list.iter().map(move |o| (o, off))).filter_map(|(o, off)| {
+            let mesh = meshes.get(o.mesh).filter(|m| m.index_count > 0 && m.prev_vertex_buffer.is_none())?;
+            let mat = materials.get(o.material).filter(|m| casts(m) && pipeline::shader_class(m.material_type).draws_opaque())?;
+            let ([x, y, z, r], at) = (mesh.bounds, o.position + off);
+            let (centre, radius) = if r < 0.0 { (at, f32::INFINITY) } else { (at + o.rotation * (o.scale * Vec3::new(x, y, z)), r * o.scale.abs().max_element()) };
+            Some(kept_lamps::Thing { shape: serials.get(o.mesh) << 1 | u64::from(mat.casts_cutout_shadow()), centre, radius, turn: o.rotation, scale: o.scale })
+        });
+        let fresh = self.local_shadows.kept.choose(&lights, eye, level, humanity_core::reuse::enabled(), |asked| kept_lamps::rounds(asked, things));
         self.local_shadows.kept.ready(&self.device);
         drop(local_cost);
 
@@ -1524,7 +1563,9 @@ impl Renderer {
                     continue;
                 }
                 let in_sun = sun_planes.as_ref().is_some_and(|p| sphere_in(p, centre, radius));
-                let in_wide = wide_planes.iter().chain(&open_planes).any(|p| sun_keeps(p, WIDE_LEAST_M, centre, radius)) || steps.iter().any(|s| sun_keeps(&s.planes, s.least_m(), centre, radius));
+                // Deep snow shades its own holes, but is no roof over the grass that stands in it.
+                let snow = sun_only && self.materials.get(o.material).is_some_and(|m| m.material_type == super::materials::MATERIAL_TYPE_SNOW);
+                let in_wide = !snow && (wide_planes.iter().chain(&open_planes).any(|p| sun_keeps(p, WIDE_LEAST_M, centre, radius)) || steps.iter().any(|s| sun_keeps(&s.planes, s.least_m(), centre, radius)));
                 let in_light = !sun_only && picked.iter().zip(&reaches).any(|(&li, &reach)| !radius.is_finite() || centre.distance(lights[li].pos) < reach + radius);
                 // A kept map holds what stands still: no body skinned this frame.
                 let in_kept = !sun_only && mesh.prev_vertex_buffer.is_none() && fresh.iter().any(|f| !radius.is_finite() || centre.distance(f.pos) < f.reach + radius);
@@ -1555,7 +1596,7 @@ impl Renderer {
                     }
                 };
                 let class = pipeline::shader_class(mat.material_type);
-                if !class.draws_opaque() || (sun_only && class != ShaderClass::Surface) {
+                if !class.draws_opaque() || (sun_only && !is_plain(class)) {
                     continue;
                 }
                 let obj = RenderObject { position: pos, mesh: mesh_at, material: material_at, ..o.clone() };
@@ -1708,6 +1749,7 @@ impl Renderer {
         }
         // Which sets hold sheets (drawn into the transmittance atlas, never the depth atlas).
         let sheet_sets: u64 = gpu_sets.iter().enumerate().filter(|(_, s)| s.kind == shadow_gpu::SetKind::Sheet).fold(0, |m, (k, _)| m | 1 << k);
+        let body_sets = shadow_gpu::body_sets(&gpu_sets);
         let plain_arena: Option<u32> = gpu_sets.iter().position(|s| s.kind == shadow_gpu::SetKind::Plain && s.source == 0).map(|k| k as u32);
 
         // ── 3. The near sun view. ──
@@ -1726,12 +1768,13 @@ impl Renderer {
         let near = sun_view.map(|vp| open_sky::View { view_proj: vp, toward: up, tile: level.sun_tile, texel_m: sun_texel, deep_m: sun_reach + level.sun_extent_m * 1.5 });
         let wide_texel = level.wide_extent_m * 2.0 / level.wide_tile.max(1) as f32;
         let wide = deck.and_then(|d| wide_view.map(|vp| open_sky::View { view_proj: vp, toward: up, tile: level.wide_tile, texel_m: wide_texel, deep_m: d.view_top_m() + WIDE_BELOW_M }));
-        let above = near.iter().zip(&sun_planes).map(|(v, p)| (v, p, sun_texel, true));
+        let above = heads.iter().map(|s| (&s.view, &s.planes, s.least_m(), false));
+        let above = above.chain(near.iter().zip(&sun_planes).map(|(v, p)| (v, p, sun_texel, true)));
         let above = above.chain(steps.iter().map(|s| (&s.view, &s.planes, s.least_m(), false)));
         let above = above.chain(wide.iter().zip(&wide_planes).map(|(v, p)| (v, p, WIDE_LEAST_M, false)));
         let above = above.chain(open.iter().zip(&open_planes).map(|(v, p)| (v, p, WIDE_LEAST_M, false)));
         // The near view, its steps and the wide view hand a place on, each to the next.
-        let sun_only = near.iter().count() + steps.len();
+        let sun_only = heads.len() + near.iter().count() + steps.len();
         let handed_on = sun_only + wide.iter().count();
         for (seen, planes, least, is_near) in above {
             let mut list: Vec<u32> = Vec::new();
@@ -1753,17 +1796,23 @@ impl Renderer {
                     }
                 }
             }
-            if !is_near {
+            let of_a_head = views.len() < heads.len();
+            if !is_near && !of_a_head {
                 // Glass and film cast their part of a shadow near you only: seen from above, a
                 // glasshouse is as open to the light as the ground beside it.
                 mask &= !sheet_sets;
                 list.retain(|&i| casters[i as usize].partial.is_none());
             }
+            if views.len() == sun_only && !open.is_empty() {
+                // Straight down on a planet, where the snow and the rain ask for a roof: nobody is one over their own feet.
+                mask &= !body_sets;
+                list.retain(|&i| self.meshes.get(casters[i as usize].obj.mesh).map_or(true, |m| m.prev_vertex_buffer.is_none()));
+            }
             let partial = list.iter().any(|&i| casters[i as usize].partial.is_some()) || mask & sheet_sets != 0;
             if is_near {
                 near_sun = Some(views.len());
             }
-            let carried = Some(views.len() + 1).filter(|&next| next < handed_on);
+            let carried = Some(views.len() + 1).filter(|&next| next < handed_on && !of_a_head);
             views.push(AtlasView { view_proj: seen.view_proj, tile: (0, 0, seen.tile), origin: seen.toward, ortho: true, texel_m: seen.texel_m, range: f32::INFINITY, partial, beyond: carried, deep_m: seen.deep_m, light: if soft && (is_near || deck.is_some()) { deck.map_or(SUN_SLOPE, |d| d.strip_slope()) } else { 0.0 } });
             view_casters.push(list);
             view_gpu.push(mask);
@@ -2383,7 +2432,7 @@ impl Renderer {
         }
         draws += partial_draws;
         lap(4, &mut mark);
-        self.queue.submit(std::iter::once(encoder.finish()));
+        self.queue.hand_in(encoder);
         lap(5, &mut mark);
         drop(local_cost);
 

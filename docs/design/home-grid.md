@@ -937,6 +937,70 @@ The operator: ""fake windows" that let people see space from within the ship."
   a newcomer sees. Its owner can have the sky turn with the ship, see the square above, or make it dark. Shared windows never
   turn, and "reduce motion" keeps a bed's own still.
 
+### 11.11 The town hall's planted roof (built 2026-12-25)
+
+The operator, 2026-12-23: "I feel like we should just have dense vegetation throughout. With walkways/driveways for
+repair crews of course." The town hall's two roofs, 1,744 m2 in one L 3.5 m up, are the first to get it. From the edge on the
+square's side one looks down on the [floor map](ship-homes-and-logistics.md#104-the-floor-map). All eight town centres have the same.
+
+**What lies where** (x along the ship, z round the floor, from the hall's corner; the soil and the plants are
+`data/homes/gardens/town_roof.ron`, the boards, rails, posts and beams walls of the hall in `data/ship/shared_places.ron`):
+
+| Part | Size | What grows or lies there |
+|---|---|---|
+| The beds | about 1,360 m2, 36 cm of soil behind low boards | herbs and grasses to the knee with drifts of allium, cornflower, marigold, oxeye daisy, poppy and violet all over (`roof_garden` in `data/ship/lawns.ron`) |
+| Bushes | 145, in lines of one or two kinds along the paths, and two rings round the middle | lavender, rosemary, sage, coffee, raspberry, rose |
+| Small trees | 18, farther in, over a post, a beam or a wall | lemon, fig, olive |
+| The round place | 8.8 m across, where the paths cross in the middle of the west roof | beds on a curve all round it, a round bed of 2.4 m with a lemon tree in it, four benches that look at it |
+| The paths | 1.8 m wide, for a gardener's cart: up the west roof, across at both ends and the middle, back along the square's side | the streets' slabs; no plant stands more than ten metres from one |
+| The terrace | 26 x 2.5 m on the square's side, z 14 to 40 | slabs, four benches, a rail 1.1 m high |
+| The edge | a low wall 0.45 m high, painted as the hall is | the hall's own flowers hang over it, up to 0.8 m down and clear of the windows, in stretches with gaps between |
+
+**What is picked and what is not.** Every tree and bush keeps its leaves in a place without winter, and whoever passes may pick from it.
+Tea, jasmine and pomegranate were on the first list and are left out until they have a shape of their own; so are the strips of round pebbles
+round lamps and along the edge, and the stepping slabs into the beds.
+
+**The people up there** (2026-12-25). By day there are two to five: two of the crew tending the roses and the raspberries, hands in the
+leaves, somebody on a bench in the round place, somebody on one over the square, somebody walking all round. They come out of the medbay, up the
+stair and go down it again. The square's walking map does not reach the roof, so their rounds are written out in `data/crowd/town_day.ron`
+([crowd-simulation.md](crowd-simulation.md#one-towns-day-2026-12-24), "Rounds written out").
+
+**What carries it.** Wet soil weighs about 13.5 kg/m2 for each centimetre (Iowa's rule of 7 lb/ft2 an inch), so the beds weigh 0.49 t/m2
+and all their soil about 660 t (derived). The ship's deck has that to spare: it is sized for 2.6 t/m2 of soil and buildings
+everywhere (section 7), and under the hall lies no soil. The roof's own slab has not: it spanned 18 m over the medbay, the barracks and
+General Services with nothing between. So a row of steel posts stands down the middle of each wide room, nine posts in all, under a
+beam from wall to wall, with cross beams every 2.3 to 3.5 m from it to the walls, and the small rooms have beams only. They are 0.34 m deep and leave 2.9 m
+under them. The sizes are rough sums, not an engineer's: two spans of 9 m or one of 10 m, carrying 11 kN/m2 with a crowd on it.
+
+**The way up** is on the green behind General Services, which now has a way in from its street: a public stair of 20 steps, and beside it an open
+lift, 1.4 x 2.0 m, for the cart and for whoever takes no stairs. A ramp would need 42 m at 1 in 12. Both come out on the long path, the lift behind a
+gate that opens when the car is there. The way is open to everybody, day and night; twelve low lamps stand by the paths.
+
+**Nobody walks off it.** Where people stand at the edge there is a rail of 1.1 m; everywhere else a bed more than a metre deep, its boards and the
+low wall lie between a path and the edge, which stop a walker and not somebody who means to jump. A test walks every path and presses against the edges.
+
+**What is drawn when.** The bushes and trees go by how far you are from the roof itself, not from the town centre. From
+the square you have the light making of them, as only their tops show over the edge; in the rooms right under them none is drawn; on the way up the stair the
+near ones come in (`Site::garden_away` in `src/engine/plot_gardens.rs`). The herbs are drawn as every lawn is, and not at all from under their
+floor. What hangs over the edge is part of the hall's walls, about 100,000 triangles, most of them leaves on the part that hangs. The budget, stated before it was built and not measured yet: 0.3 ms a frame
+from the square, 1.5 ms standing among it. Nothing of it is sent over the network.
+
+**The measures' sources.** Shrubs want 30 to 50 cm of soil and trees 80 to 130 cm
+([Oregon State University Extension, EM 9202](https://extension.oregonstate.edu/sites/default/files/documents/em9202.pdf)); others
+let small trees stand in 30 to 90 cm ([University of British Columbia](https://blogs.ubc.ca/livingroofs/types-of-living-roofs/)): these trees are 1.4 to 2.6 m tall, bushes in
+size. The weight an inch: [Iowa DNR](https://www.iowadnr.gov/media/7403). Paths of 1.5 m at least, and 1.8 m where two wheelchairs
+meet: [Helsinki's SuRaKu cards](https://www.hel.fi/static/hki4all/ohjeet/2022/en/suraku-card-8.pdf). A
+barrier of 1.1 m wherever people can walk to a drop of 0.6 m or more, with no gap a 100 mm ball passes:
+[Scotland's technical handbook 4.4](https://www.gov.scot/publications/building-standards-technical-handbook-2022-non-domestic/4-safety/4-4-pedestrian-protective-barriers/), read
+2026-12-23; the others were read as search extracts.
+
+**The other shared roofs, next.** The tram stairs' glass heads keep their covering of sedum (a roof with a room on it has none:
+`HomeStructure::walked_on`), and may get real thyme and stonecrop on 10 cm of soil, 0.14 t/m2, which their slabs carry. The
+mall's flat parts (30 x 18 and 24 x 55 m) would take the same beds, with posts under them and a stair of their
+own, and wait for its second storey. The commons' halls are 8 to 11 m wide under shingles and solar tiles, which is what
+tells the two apart; they stay. Homes keep the roof each was dealt: the flat green one is one of five. The roof's plants also still
+wait to be counted in the ring's air and water.
+
 ## 12. The ways around the ship
 
 The operator, 2026-12-20: "We need to figure out the ramps, walls, ladders, elevators, train rails
@@ -1372,6 +1436,43 @@ ring ship. Spaced evenly." And, after the sums: "Let's do 8. That way the drum d
 - **A newcomer is offered the free home nearest a centre first.** 1,108 plots lie within 15 minutes on foot of the first centre.
 - **In the simplified walking pace a person runs at 9.5 m/s,** faster than any of this, so there the bicycle needs a speed of its own.
 
+#### Small rides besides the bicycle (proposed 2026-12-25, not decided)
+
+The operator, 2026-12-25: "Let's consider what other stuff we could consider other than a bike. We'll want to add a few fast travel options. Bike can be
+default but, what about those one/two wheel hover boards, e-skateboards, etc. What makes sense in a colony spaceship ring?"
+
+A ring suits them better than any town on Earth: every street is level and smooth, no car is on it, and no trip is long. The longest to a town centre is 2.2 km.
+`trips.js` works the times out; its README holds the sources.
+
+| Ride | Speed on the street | Longest trip to a town centre, and the average | Where it goes when you arrive | Why have it |
+|---|---|---|---|---|
+| **Bicycle, with a motor or without** (the default) | 20 or 15 km/h | 8 or 10 minutes, 4 or 5 | a stand | sits, carries shopping and a child, rides on soft ground |
+| **Electric skateboard** | 19 | **7, 3.5** | under your arm | the quickest from door to door: nothing to park |
+| **Electric scooter** | 19 | 7, 3.5 | folds | the easiest to stand on |
+| **One-wheel board** | 19, held to 25 | 7, 3.5 | carried, 15 kg | grass, park paths and the farm; the most fun |
+| **Balance board** (two wheels side by side, sold as a "hoverboard") | 14 | 10, 5 | carried, 13 kg | indoors: the mall, the halls below, the long corridors |
+| **Skates** | 16 | 8, 4 | on your feet, or a bag | no battery, and good for you |
+| **Three wheels, a powered chair, a cargo bicycle** | 15 to 20 | as the bicycle | a stand | for whoever cannot balance, and for loads. They come with the first rides, not after them |
+| **A board that really floats** | slow | none | stays at its park | play: see below |
+
+- **Boards and trams together.** For what there is only one of on a ring, the farthest home is 39 minutes away by tram on foot and 29 with a board under your arm
+  (average 24 and 14). A bicycle does not go on a tram.
+- **The limit is the spin's, not the motor's.** At 25 km/h round the ring you weigh 9% more or less, so no ride goes faster on the streets (12.1). A one-wheel board
+  can do 40 km/h: that is for the race track, where 40 means 15% more weight one way and 14% less the other. Along the ship nothing changes at all.
+- **On a town square and in a mall: at walking pace.** A person on foot always goes first. Helmets hang with the rides.
+- **They cost the ship nothing.** About 6 to 8 Wh a kilometre, since nothing goes uphill. If everybody on a ring rode 10 km a day that would be 80 kW, against 176 MW
+  for an ordinary day.
+- **A real hover board is a toy for a park.** Magnets over sheet metal do float: the Hendo of 2014 floated about 2.5 cm over copper for some 15 minutes, weighed 41 kg and
+  screamed. Metal under a street would be no trouble (a lane 2 m wide round the ring is 950 t of aluminum), the drag is: over 12 mm of aluminum at 25 km/h it holds the board
+  back with about half its weight, 5 kW where a skateboard needs a tenth of one in the wheels (our own estimate, for magnets that stand still in the board). So one hover park,
+  a bowl lined with metal, in a commons near a town.
+- **Left out:** motorcycles, cars on the streets above, and anything that flies people about under the glass. The noise, the speed and the fall are the reasons.
+- **In the game** a ride is a vehicle that exists already in kind: a row in `data/vehicles/kits.ron` with its speed, and you take it with the use key. New are four ways of
+  standing or sitting on one: seated with pedals, facing forward (scooter, balance board), sideways (skateboard, one-wheel) and skating. With those four, each further ride is a
+  row in a file. A ride you can carry goes into the backpack and is under your feet at one press. The simplified pace, where a person runs at 10 m/s, gets a second speed in the
+  same row, about 15 m/s; the weight does not change there.
+- **Order, if he agrees:** the bicycle, then the electric skateboard (its pose serves the one-wheel board too), then the scooter and the balance board, then skates, then the hover park.
+
 **Rungs, each checked before the next:** (1) a bicycle you can ride, standing at your house; (2) homes offered nearest first; (3) one cab, from one pod to
 the stand and back, once the roads below can be walked; (4) cabs for a ring; (5) the other seven centres, one at a time, as people fill them. The generator's ring of 64 cross paths comes before any of them stands.
 
@@ -1590,7 +1691,7 @@ Checked against the code 2026-12-22.
    them too, a finish a garden, and so do the homes standing on them past the near plots (ship
    generator rung 3c, built the same day). **The shared buildings' roofs, the same day**: a
    design can name a finish of its own (`HomeStructure::finishes`), and the neighbourhood commons' hall wears
-   solar tiles on a gable, the town hall sedum, the mall steel vaults. The same field is where rung 5's
+   solar tiles on a gable, the town hall sedum (planted for real since 2026-12-25: 11.11), the mall steel vaults. The same field is where rung 5's
    own picks go. The two big Commons got theirs on 2026-12-23 (section 11.6).
    *Cost*, on the graphics card, measured 2026-12-22 at six spots in the release build (2560 x 1387, RTX
    4070), against the same homes in their designs' plain materials: 0 to 0.4 ms of the scene pass. The
@@ -1878,6 +1979,7 @@ of every outside door, and the shared places' lamp posts carry a ring of them, 2
 - **Where they stand follows from the house's own walls** (`crates/humanity-ship/src/window_flowers.rs`), so a new house has
   them too: never under a roof, among the hens or over the line into the next plot. The town hall, the mall, the commons' halls
   and every neighbourhood's commons have them along their fronts, 40 to 70 m each.
+- **Over the edge of a planted roof** (11.11) the same flowers hang, from the low wall round it.
 - **They are only seen**: nobody bumps into them, and they need no care. Growing your own in a box is a later thing.
 - **What it costs, stated before it was built** and not measured yet: about 1,700 triangles a metre of box, so 5,000 to
   8,000 a home near you and a third of that on the homes that stand as copies, none once their frames are left out; the town
@@ -1916,21 +2018,31 @@ and rows of `data/machines/catalog.ron`, so a home can have them too:
 - **Left**: the same in the other seven town centres, which stand as copies; the neighbourhoods' commons and parks; people of the
   crew sitting on them through their day (crew with lives); a stall you can really put things on.
 
-**Murals (planned 2026-12-25, not built).** The big bare pieces of wall get paintings. What draws them is what draws the chalk
-and the paint on the streets (`crates/humanity-art` (planned) and `data/art/drawings.ron` (planned), by Visual effects, not on main yet), so there
-is one kind of drawing, one file of them and one way to add your own.
+**Murals (planned 2026-12-25, built and seen in the game 2026-12-26).** The big bare pieces of wall have paintings. What
+draws them is what draws the chalk and the paint on the streets (`crates/humanity-art`), from a file of their own,
+`data/art/murals.ron`: one kind of drawing, one way to add your own.
 
-- **Which walls are free** follows from the buildings, as the flowers do: a stretch of outside wall 1.8 m wide or more with no
-  opening in it, no plant bed or bench against it and no sign or screen on it. The largest: the mall's wall along the back
-  street (24 m), its passage (23 m by 4.5 m) and its yard's side (15 m); 5 m beside the town hall's doors on its own street; six
-  pieces of 2 to 3 m looking on the town square; 4.5 m of each mess hall on Main Street. A home has one, its back wall, 3 m each side of
-  the window.
-- **What is on them**: nature, the ship's life, patterns that need no language; kind words only, nobody's likeness, nobody's
-  brand. A town deals them from its seed, never the same on two walls in sight of each other, and after four weeks another
-  takes a wall's place, as the paint on the roads does.
-- **A home's own wall is its person's**: a pick on the Home page beside the flowers, "no painting" among them.
-- **The budget, before it is built**: one quad a painting, a dot a centimetre, 0.6 MB for one of 5 by 3 m and its smaller
-  copies, 12 MB for the twenty of a town centre; under 0.05 ms.
+- **Which walls are free** follows from the buildings, as the flowers do (`HomeStructure::bare_walls`,
+  `crates/humanity-ship/src/wall_paintings.rs`): a stretch of outside wall 1.8 m wide or more with no opening in it, no wall across it,
+  a roof behind it and open ground before it. A home's is its back wall, on its plot's edge, which the garden behind looks at. They
+  begin 0.8 m up, so a bench or a tub may stand before one.
+- **What is on them**: eight to begin with. Koi among lotus flowers, a sunrise over the hills, whales among the stars, a tree full of
+  birds, what grows under the ground, cranes over the mountains, a hummingbird at its flower, a wheel of leaves and suns. Nature, the
+  ship's life and patterns that need no language; nobody's likeness, nobody's brand.
+- **Who hangs where** is dealt (`hang`): a town's halls choose together, and the same painting hangs as far from its like as there are
+  others to hang between; a wall of 24 m takes a row. None hangs behind a flower border (`no_painting_hangs_behind_a_flower_border`). Not quite every second home has one. After four weeks others take their places,
+  the halls' all on one day and each home's on its own. Everybody sees the same ones, and nothing is sent.
+- **On the wall** each is a sheet cut along its own painted edge, 2 cm before the wall, with a surface: the plaster under the paint and
+  where one paint lies over another (`src/engine/wall_art.rs`, material type 30). No shader was added.
+- **A home's own wall is its person's**: a pick on the Home page beside the flowers, "no painting" among them. What there is to choose from
+  is `wall_art::ids`, the file's own names; `WallArt::pick(plot, id or none)` is the one place that is told (built 2026-12-26), and the
+  painting hangs in the middle of the wall where it is the largest (`hang_picked`, which says none where no wall takes it). The page's own
+  row is not built yet: your own home has none until then.
+- **The budget, before it was built**: a dot every 6 mm, 25 MB of video memory for the eight with their surfaces and smaller copies,
+  shared by every wall they hang on; at most 60 in view in 8 draws of 240 triangles each, 0.05 ms of processor time and 0.1 ms of
+  graphics time. In the game a frame before the town hall's tree painting took 51.3 ms where Main Street took 51.2 (2026-12-26): too little to
+  see in the whole. **Alone** (2026-12-27, the same place with the paintings and without): 31.2 to 31.6 ms of the scene with them and 31.4
+  without, so 0.1 to 0.2 ms at most of the graphics card, less than one run differs from the next; and nothing to be seen on the processor.
 
 ## 14. What this changes elsewhere
 

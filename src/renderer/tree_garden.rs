@@ -37,7 +37,7 @@ use super::tree_limbs::{wood_of, Barks};
 use super::*;
 use humanity_core::vertex::LeafSpot;
 use humanity_terrain::leaf_shape::Shaped;
-use humanity_terrain::plant_mesh::{wilted, Crown, PlantVisualDef, TreeLeaf};
+use humanity_terrain::plant_mesh::{nth_leaf, wilted, Crown, PlantVisualDef, TreeLeaf};
 use humanity_terrain::tree_wood::{self, Limbs, Part};
 
 /// How a garden tree is built: right before your eyes, whole, or for farther off (see the top of the file).
@@ -472,7 +472,7 @@ fn shaped(leaves: &PlantMeshBuilder, shape: &Shaped, pieces: usize, bowed: bool,
                 let mut v = leaf[0];
                 v.position = position;
                 v.normal = norm(add(add(nought, leaf_s, face * (1.0 - ROUND)), away, ROUND));
-                v.uv = uv;
+                v.uv = [nth_leaf(uv[0], nth), uv[1]];
                 out.vertices.push(v.on_leaf(spot));
             }
             for &[a, b, c] in &faces {
