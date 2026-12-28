@@ -185,6 +185,7 @@ fn skin_look(uv: vec2<f32>, uv_dx: vec2<f32>, uv_dy: vec2<f32>, wp_dx: vec3<f32>
     let blotch = skin_blotches(uv * SKIN_PICTURE_MM / max(apart, 1.0));
     // Blood takes green most and then blue, pigment blue most.
     out.albedo = out.albedo * is.tint * exp(-blotch.x * material.finish[3].w * vec3<f32>(0.1, 1.0, 0.8) - blotch.y * material.finish[4].w * vec3<f32>(0.5, 0.8, 1.0));
+    g_beside = clamp(out.albedo, vec3<f32>(0.0), vec3<f32>(1.0)) * SKIN_BESIDE;
     out.back = out.back * is.shine;
     out.roughness = clamp(out.roughness * is.rough, 0.05, 1.0);
     g_oil = vec2<f32>(clamp(g_oil.x * is.oil * (1.0 + blotch.z * fract(material.finish[5].w)), 0.01, 0.9), clamp(g_oil.y * is.rough, 0.05, 1.0));

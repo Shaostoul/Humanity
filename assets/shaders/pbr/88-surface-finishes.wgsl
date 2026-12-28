@@ -268,6 +268,8 @@ const SKIN_SCALP_M: f32 = 0.02;
 const SKIN_STRIP: i32 = 6;
 // The way it is most open, how much of the light goes by the cone (0: none of it), and the cosine of how wide it is.
 var<private> g_cone: vec4<f32> = vec4<f32>(0.0, 1.0, 0.0, 0.0);
+// What of the light its own face keeps from a place comes to it off the skin beside, by colour (SKIN_BESIDE of the skin's own).
+var<private> g_beside: vec3<f32> = vec3<f32>(0.0);
 var<private> g_cone_cos: f32 = -2.0;
 // A lamp's shade is looked up this far on toward it: nearer than that the cone knows.
 var<private> g_self_out: f32 = 0.0;
@@ -294,6 +296,9 @@ fn skin_inside(told: vec4<f32>) -> f32 {
     return clamp((length(told.yzw) - 1.0) / 0.8, 0.0, 1.0) * SKIN_SCALP_M;
 }
 
+// Half of what the skin beside throws back goes to the place in the fold, the other half out into the open (an estimate).
+const SKIN_BESIDE: f32 = 0.5;
+
 // How much of a light in the way `l` gets past the face to this place, by colour: under the skin it goes on into the shade, the
 // red furthest.
 fn skin_sees(l: vec3<f32>) -> vec3<f32> {
@@ -301,7 +306,8 @@ fn skin_sees(l: vec3<f32>) -> vec3<f32> {
         return vec3<f32>(1.0);
     }
     let edge = vec3<f32>(SKIN_EDGE) + g_soft;
-    return mix(vec3<f32>(1.0), smoothstep(vec3<f32>(g_cone_cos) - edge, vec3<f32>(g_cone_cos) + edge, vec3<f32>(dot(g_cone.xyz, l))), g_cone.w);
+    let seen = smoothstep(vec3<f32>(g_cone_cos) - edge, vec3<f32>(g_cone_cos) + edge, vec3<f32>(dot(g_cone.xyz, l)));
+    return mix(vec3<f32>(1.0), mix(seen, vec3<f32>(1.0), g_beside), g_cone.w);
 }
 
 // How much it sees of all round it, each way by how squarely the light from there falls on it.

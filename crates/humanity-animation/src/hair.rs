@@ -455,7 +455,9 @@ pub fn grow(r: &HairRecipe, style: &HairStyle, v: &HairValues, who: &Wearer) -> 
         let flat = style.flat * (1.0 - top);
         let mut comb = Vec3::new((root.at.x - middle.x) * 4.0, -0.35, -1.0);
         if let Some(x) = part {
-            let off = root.raw.x - x;
+            // (From the line as it wanders: from the straight one the roots of both sides were combed to one of them where it strays
+            // past, and left a bald patch two centimetres wide, seen 2026-12-28.)
+            let off = root.raw.x - x - wanders(root.raw.z);
             comb = comb.lerp(Vec3::new(off.signum() * (1.1 - 0.4 * off.abs() / 0.07), -0.1, -0.55), smooth((z - 0.22) / 0.38));
         }
         comb = comb.lerp(Vec3::new((root.at.x - middle.x) * 6.0, -0.6, 1.0), brow);
@@ -463,7 +465,7 @@ pub fn grow(r: &HairRecipe, style: &HairStyle, v: &HairValues, who: &Wearer) -> 
         comb = (comb - n * comb.dot(n)).normalize_or_zero();
         // Along a parting it lies close to the head at first: standing off it at once it left a valley two centimetres
         // wide that showed the bare scalp from in front (seen 2026-12-25).
-        let near = part.filter(|_| !coat).map_or(0.0, |x| (1.0 - stand) * (1.0 - smooth(((root.raw.x - x).abs() - 0.004) / 0.016)) * smooth((z - 0.22) / 0.38));
+        let near = part.filter(|_| !coat).map_or(0.0, |x| (1.0 - stand) * (1.0 - smooth(((root.raw.x - x - wanders(root.raw.z)).abs() - 0.004) / 0.016)) * smooth((z - 0.22) / 0.38));
         let lift = if coat { 0.0 } else { (stand + (1.0 - stand) * k.lift) * (1.0 - flat) * (1.0 - 0.8 * near) };
         let rank = y.max(0.0).powf(1.2);
         let over = if coat { 0.0015 } else { 0.003 + k.rise * 0.001 * full * (1.0 - flat) * (0.35 + 0.65 * rank) * (0.6 + 0.4 * dice.next()) };
@@ -829,6 +831,12 @@ mod tests {
                 let mut along: Vec<f32> = roots.filter(|p| (0.0..0.008).contains(&((p.x - part - wanders(p.z)) * side)) && p.y > 1.61 && p.z > 0.045).map(|p| p.z).collect();
                 along.sort_by(f32::total_cmp);
                 let gap = along.windows(2).map(|w| w[1] - w[0]).fold(0.0, f32::max);
+                // And each is combed to its own side: 2 cm on it lies there. Seen red: combed from the straight line.
+                let middle = |s: &HairStrip, k: u32| (h.points[(s.first + 2 * k) as usize].at + h.points[(s.first + 2 * k + 1) as usize].at) * 0.5;
+                let off = |p: Vec3| (p.x - part - wanders(p.z)) * side;
+                let mine = h.strips.iter().filter(|s| (0.0..0.0012).contains(&off(middle(s, 0))) && middle(s, 0).y > 1.61 && middle(s, 0).z > 0.045);
+                let (all, astray) = mine.fold((0, 0), |(all, astray), s| (all + 1, astray + u32::from(off(middle(s, s.pieces.min(2))) < 0.0)));
+                assert!(all >= 10 && astray * 20 <= all, "{style}, side {side}: {astray} of {all} strips at the parting are combed over it");
                 assert!(along.len() >= 20 && gap < 0.008, "{style}, side {side}: {} strips along the parting, the widest gap {:.1} mm", along.len(), gap * 1000.0);
             }
         }

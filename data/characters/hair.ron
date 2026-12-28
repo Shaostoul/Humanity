@@ -49,7 +49,7 @@
         near_m: 1.6, gone_m: 2.4,
         hair: (cover: 0.8, thick_mm: 0.09, locks: 4, gather: 0.6, deep_mm: 2.5, stray_mm: 0.8, loose: (0.065, 5.0), ends: 0.25, point: 0.25),
         lashes: (cover: 0.35, thick_mm: 0.09, locks: 2, gather: 0.55, deep_mm: 0.3, stray_mm: 0.3, loose: (0, 1), ends: 0.3, point: 0.65),
-        brows: (cover: 0.45, thick_mm: 0.08, locks: 1, gather: 0.15, deep_mm: 0.3, stray_mm: 0.5, loose: (0.1, 2.0), ends: 0.4, point: 0.7),
+        brows: (cover: 0.8, thick_mm: 0.08, locks: 1, gather: 0.05, deep_mm: 0.3, stray_mm: 0.5, loose: (0.1, 2.0), ends: 0.4, point: 0.7),
         full: [1, 1, 0.6, 0.2, 1, 0.5, 1, 0.6],
         springs: (from: 6, tall_mm: 170, turns: 28, round: 0.095, side: [5, 3], each: 2, thick_mm: 0.2, tip_mm: 40),
         levels: [(id: "off", most: 0, thousand: 0), (id: "some", most: 24, thousand: 900), (id: "full", most: 64, thousand: 3000)],
@@ -92,7 +92,7 @@
     //                  of the picture's width; the same of the other side's, and how much lower down that lies; and from the nose to
     //                  the temple its lower edge, its upper edge (shares of the height, from the top) and how full of hair it is
     brows: (
-        along: 10, rows: 3, wide_mm: 2.2, long_mm: (6, 8.5), up_deg: 62, up_to: 0.35, meet_deg: 22, stray_deg: 9, lift_mm: 0.7,
+        along: 16, rows: 2, wide_mm: 4.0, long_mm: (6.5, 9), up_deg: 62, up_to: 0.35, meet_deg: 22, stray_deg: 14, lift_mm: 1.2,
         shapes: [
             ("eyebrow001", (0.041, 0.910), (0.938, 0.068, 0.268), [(0.459, 0.357, 0.36), (0.428, 0.344, 0.45), (0.406, 0.334, 0.48), (0.391, 0.328, 0.49), (0.379, 0.328, 0.46), (0.373, 0.326, 0.45), (0.375, 0.328, 0.44), (0.381, 0.336, 0.36), (0.395, 0.348, 0.34), (0.410, 0.369, 0.29), (0.436, 0.395, 0.21), (0.469, 0.426, 0.16)]),
             ("eyebrow002", (0.039, 0.932), (0.949, 0.057, 0.350), [(0.457, 0.363, 0.46), (0.432, 0.346, 0.60), (0.414, 0.334, 0.59), (0.396, 0.324, 0.58), (0.381, 0.314, 0.54), (0.373, 0.307, 0.54), (0.365, 0.299, 0.53), (0.365, 0.303, 0.48), (0.379, 0.318, 0.47), (0.406, 0.348, 0.40), (0.441, 0.383, 0.31), (0.477, 0.426, 0.25)]),

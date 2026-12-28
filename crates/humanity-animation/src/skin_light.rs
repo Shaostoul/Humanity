@@ -19,9 +19,13 @@ use crate::hair_light::Triangle;
 pub const SELF_M: f32 = 0.3;
 /// How soft the cone's edge is, in the cosine. LOCKSTEP with SKIN_EDGE in pbr/88-surface-finishes.wgsl.
 pub const EDGE: f32 = 0.25;
-/// Round the middle of the head this far every point has its cone, and by `NONE_M` none has any more.
-const ALL_M: f32 = 0.21;
-const NONE_M: f32 = 0.29;
+/// Round the middle of the head this far every point has its cone, and by `NONE_M` none has any more: from the pit of the neck to
+/// under the collar. (Ending on the neck, 21 to 29 cm, it left a lit patch with straight edges there, where neither the cone nor the
+/// shadow picture counted the chin, seen 2026-12-28.)
+const ALL_M: f32 = 0.29;
+const NONE_M: f32 = 0.38;
+/// Points this much further are asked too, only for how wide: between a corner that knows and one that does not the numbers mean nothing.
+const ASKED_M: f32 = 0.05;
 /// The middle of a head over its joint, metres.
 const MIDDLE_M: f32 = 0.07;
 /// Rays start this far off the skin.
@@ -195,6 +199,23 @@ pub fn of(mesh: &crate::look::PersonMesh, look: &crate::look::LookLibrary, body:
         let x = ((NONE_M - p.distance(middle)) / (NONE_M - ALL_M)).clamp(0.0, 1.0);
         x * x * (3.0 - 2.0 * x)
     };
+    // An eyeball turns, and what its lids and brow stop does not turn with it: all of a ball is told what its front sees. (Each point told
+    // its own, whoever looked aside had black corners in the white, seen 2026-12-28. The shade under the lids is the shader's: `eyes`.)
+    let ball = |k: usize| matches!(mesh.parts.get(k), Some(part) if of(part, "eye"));
+    let mut fronts = [None::<Vec3>; 2];
+    for v in mesh.parts.iter().enumerate().take(mesh.model.primitives.len()).filter(|(k, _)| ball(*k)).flat_map(|(k, _)| &mesh.model.primitives[k].vertices) {
+        let p = Vec3::from(v.position);
+        let front = &mut fronts[usize::from(p.x < head.x)];
+        *front = Some(front.map_or(p, |f| if p.z > f.z { p } else { f }));
+    }
+    let stands = |k: usize, v: &humanity_core::vertex::SkinnedVertex| {
+        let p = Vec3::from(v.position);
+        match fronts[usize::from(p.x < head.x)].filter(|_| ball(k)) {
+            Some(front) => (front, Vec3::Z),
+            None => (p, Vec3::from(v.normal).normalize_or(Vec3::Y)),
+        }
+    };
+    let asked = |p: Vec3| p.distance(middle) < NONE_M + ASKED_M;
     let mut points = Vec::new();
     let mut told: Vec<(usize, Vec<Told>)> = Vec::new();
     for (k, _) in mesh.parts.iter().enumerate().take(mesh.model.primitives.len()).filter(|(k, part)| skin(*k, part)) {
@@ -202,14 +223,15 @@ pub fn of(mesh: &crate::look::PersonMesh, look: &crate::look::LookLibrary, body:
         if !vertices.iter().any(|v| share(Vec3::from(v.position)) > 0.0) {
             continue;
         }
-        points.extend(vertices.iter().map(|v| (Vec3::from(v.position), Vec3::from(v.normal).normalize_or(Vec3::Y))).filter(|(p, _)| share(*p) > 0.0));
+        points.extend(vertices.iter().map(|v| stands(k, v)).filter(|(p, _)| asked(*p)));
         told.push((k, Vec::with_capacity(vertices.len())));
     }
     let mut cones = cones(&points, solid, &hair).into_iter();
     for (k, told) in &mut told {
         for v in &mesh.model.primitives[*k].vertices {
-            let part = share(Vec3::from(v.position));
-            let (way, cosine) = if part > 0.0 { cones.next().unwrap_or((Vec3::Y, 0.0)) } else { (Vec3::Y, 0.0) };
+            let (p, _) = stands(*k, v);
+            let part = share(p);
+            let (way, cosine) = if asked(p) { cones.next().unwrap_or((Vec3::Y, 0.0)) } else { (Vec3::Y, 0.0) };
             told.push(Told { way: way * part, cosine });
         }
     }
