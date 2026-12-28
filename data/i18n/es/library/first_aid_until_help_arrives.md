@@ -3,7 +3,7 @@
 
 **Esta guía la tradujo una IA y todavía no la ha revisado nadie que hable español.** En una emergencia, haz lo que te diga la persona que atiende tu llamada. Si encuentras un error, avísanos: en Configuración, junto al idioma, elige “Corregir una traducción”.
 
-<!-- made_from c96531 The number to call where you are -->
+<!-- made_from 77824c The number to call where you are -->
 ## El número al que debes llamar donde estás
 
 **El 911 es el número en Estados Unidos.** Esta guía lo nombra porque
@@ -14,35 +14,63 @@ o enfermo, el de la ambulancia.
 | Dónde estás | Ambulancia | Bomberos | Policía |
 | --- | --- | --- | --- |
 | Estados Unidos | 911 | 911 | 911 |
-| Argentina | 107 o 911 | 100 o 911 | 911 o 101 |
+| Alemania | 112 | 112 | 110 |
+| Argentina | 911 o 107 | 100 o 911 | 911 o 101 |
+| Austria | 144 o 112 | 122 o 112 | 133 o 112 |
+| Bangladés | 999 | 999 | 999 |
+| Bélgica | 112 | 112 | 101 |
+| Bielorrusia | 103 | 101 o 112 | 102 |
+| Brasil | 192 | 193 | 190 |
+| Camerún | 119 | 118 | 117 |
+| Canadá, menos Nunavut | 911 | 911 | 911 |
 | Chile | 131 | 132 | 133 |
 | China continental | 120 | 119 | 110 |
 | Colombia | 123 | 123 o 119 | 123 |
+| Costa de Marfil | 185 | 180 | 100 |
 | Costa Rica | 911 | 911 | 911 |
 | Cuba | 104 | 105 | 106 |
 | Ecuador | 911 | 911 | 911 |
-| El Salvador | 911 | 911 | 911 |
+| El Salvador | 132 o 911 | 913 o 911 | 911 |
 | España | 112 | 112 | 112 |
+| Filipinas | 911 | 911 | 911 |
+| Francia | 15 o 112 | 18 o 112 | 17 o 112 |
 | Guatemala | 122 o 123 | 122 o 123 | 110 |
-| Honduras | 911 | 911 | 911 |
+| Honduras | 911 o 195 | 911 o 198 | 911 |
 | Hong Kong | 999 | 999 | 999 |
+| India | 112 o 108 | 112 o 101 | 112 o 100 |
+| Indonesia | 119 o 112 | 113 o 112 | 110 |
+| Japón | 119 | 119 | 110 |
+| Kazajistán | 103 o 112 | 101 o 112 | 102 o 112 |
 | Macao | 119 o 120 | 119 o 120 | 999 |
 | México | 911 | 911 | 911 |
+| Nepal | 102 | 101 | 100 |
 | Panamá | 911 | 103 | 104 |
 | Perú | 106 o 116 | 116 | 105 |
+| Portugal | 112 | 112 | 112 |
 | República Dominicana | 911 | 911 | 911 |
+| Rusia | 103 o 112 | 101 o 112 | 102 o 112 |
+| Senegal | 1515 | 18 | 17 |
 | Singapur | 995 | 995 | 999 |
+| Suiza | 144 o 112 | 118 o 112 | 117 o 112 |
 | Taiwán | 119 | 119 | 110 |
+| Túnez | 190 | 198 | 197 |
+| Ucrania | 103 o 112 | 101 o 112 | 102 o 112 |
 | Uruguay | 105 o 911 | 104 o 911 | 911 |
 | Venezuela | 911 | 911 | 911 |
 
-En la República Dominicana, el 911 no llega a todas las zonas del país. Sobre la
-ambulancia en Bolivia, Nicaragua y Paraguay, las páginas oficiales que leímos no
-coinciden, así que esos países no están en la tabla.
+Donde una casilla tiene dos números, llama al primero y, si nadie contesta, al otro (práctica general). Algunos lugares necesitan una explicación:
 
-**¿Estás en otro lugar, o en uno de esos cuatro?** Busca hoy el número, antes de
-necesitarlo, y guárdalo en tu teléfono (práctica general). En un centro de salud
-cercano lo sabrán.
+- **Argentina:** el 107 es para la ciudad de Buenos Aires y partes de su provincia.
+- **Camerún:** estos números son para llamar desde un teléfono móvil. Desde un teléfono fijo son el 19, el 18 y el 17.
+- **Canadá:** en Nunavut no hay 911. Allí, para la policía, marca los tres primeros dígitos del número de teléfono de la zona y después 1111, y pregunta ahí si no sabes el número de la ambulancia o de los bomberos.
+- **República Dominicana:** el 911 no llega a todas las zonas del país.
+- **India:** el 112 es el número único para los tres servicios. No pudimos confirmar que envíe una ambulancia en todos los estados, así que a su lado está el número propio de la ambulancia, el 108.
+- **Indonesia:** el 112 solo funciona en algunos lugares. Algunas páginas todavía dan el 118 para la ambulancia; el Ministerio de Salud dice que es el 119.
+- **Túnez:** fuera de las ciudades, llama a la Guardia Nacional, el 193, en lugar de a la policía.
+
+Nueve países no están en la tabla. Sobre la ambulancia en Bolivia, Nicaragua y Paraguay, las páginas oficiales que leímos no coinciden. En Argelia, Angola, la República Democrática del Congo, Haití, Marruecos y Mozambique, no pudimos confirmar los números en páginas del propio país.
+
+**¿Estás en otro lugar, o en uno de esos nueve?** Busca hoy el número, antes de necesitarlo, y guárdalo en tu teléfono (práctica general). En un centro de salud cercano lo sabrán.
 
 **Una posible intoxicación (envenenamiento), en alguien despierto que respira normalmente.**
 Estados Unidos tiene Poison Help (la línea de intoxicaciones), 1-800-222-1222.
@@ -57,8 +85,7 @@ horario atiende. No encontramos una línea de intoxicaciones para el público en
 ni Singapur, y no la hemos buscado en los demás países de la tabla: llama al
 número de la ambulancia.
 
-Los números de fuera de Estados Unidos se leyeron en páginas oficiales el 23 y el 25
-de diciembre de 2026, y cualquiera de estos números puede cambiar. Las líneas a las
+Los números de fuera de Estados Unidos se leyeron entre el 23 y el 28 de diciembre de 2026, casi todos en páginas oficiales del propio país, y cualquiera de estos números puede cambiar. Las líneas a las
 que llamar en una crisis de salud mental están en [Salud mental en momentos
 difíciles](/library#mental-health-under-strain).
 
@@ -933,7 +960,7 @@ práctica de verdad fuera del juego: una clase, un maniquí y los vecinos a quie
 - Tomaste una clase de primeros auxilios y RCP, o reservaste una, y sabes que un certificado de la Cruz Roja Americana dura dos años y
   que las habilidades se pierden antes.
 
-<!-- made_from 7ee201 Sources -->
+<!-- made_from dee4a5 Sources -->
 ## Fuentes
 
 Agrupadas según el tipo de autoridad que tiene cada una. Las páginas web y los documentos se leyeron el 4 de octubre de 2026
@@ -1103,6 +1130,7 @@ y se citan con la fecha que llevan.
 - Los números de España y de los países de América donde se habla español, leídos cada uno en las páginas para
   viajeros del gobierno británico y del canadiense, y algunos también en la página del propio país, el 25 de diciembre
   de 2026: `docs/reference/findings/2026-12-25-emergency-numbers-spanish-speaking-countries.md`.
+- Los números de 22 países más, de Alemania a Ucrania, leídos cada uno en una página del propio país, y los de las filas anteriores, leídos otra vez el 28 de diciembre de 2026, con lo que cambiaron El Salvador, Honduras y Argentina: `docs/reference/findings/2026-12-28-emergency-numbers-22-countries-and-a-second-look.md`.
 
 ### Dentro de este proyecto
 
