@@ -55,7 +55,7 @@ fn every_spot_is_clear_of_walls_planters_and_furniture() {
     let machines = MachineHome::load_ship(&data()).expect("the ship's machines load");
     let prints: Vec<Footprint> = machines.placements(&Default::default(), Some(&ship.zone_rects())).iter().map(Footprint::of_placed).collect();
     let walls = ship_wall_segments(&ship);
-    let (_, garden) = GardenPlan::for_place(&data(), "town-centre").expect("the square's garden");
+    let (_, garden) = GardenPlan::for_place(&data(), "town-centre").into_iter().find(|(_, p)| p.zone == rule.room).expect("the square's garden");
     assert!(garden.plants.len() >= 6);
     for s in spots {
         let (x, d) = (s.x - z.origin.0 - square.origin.0, s.z - z.origin.2 - square.origin.2);

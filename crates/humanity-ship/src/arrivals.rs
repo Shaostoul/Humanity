@@ -98,7 +98,7 @@ impl Arrivals {
         let prints: Vec<Footprint> = machines.map(|m| m.placements(&Default::default(), Some(&ship.zone_rects()))).unwrap_or_default().iter().map(Footprint::of_placed).collect();
         let things: Vec<&Footprint> = prints.iter().filter(|p| p.stops_body(z.origin.1)).collect();
         // What grows there: raised soil, and a stem wherever one stands.
-        let garden = GardenPlan::for_place(data_dir, &rule.place).map(|(_, plan)| plan).filter(|p| p.zone == rule.room);
+        let garden = GardenPlan::for_place(data_dir, &rule.place).into_iter().map(|(_, plan)| plan).find(|p| p.zone == rule.room);
         let from_room = |(x, y): (f32, f32)| (room.origin.0 + x, room.origin.2 + y);
         let (soil, stems): (Vec<_>, Vec<_>) = garden.map_or_else(Default::default, |g| {
             let raised = g.ground.iter().filter(|a| a.height > 0.0).map(|a| a.rect());
