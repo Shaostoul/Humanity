@@ -123,7 +123,7 @@
         // you to each place it names, with the line on the floor and the ring on the next turn.
         id: "gs_aboard",
         name: "Around the Ship",
-        description: "A first look round the ship, home or no home: a word to the others aboard, a free meal in the food hall, the town hall, and a ride on the tram.",
+        description: "A first look round the ship, home or no home: a word to the others aboard, a free meal, the town hall, and a ride on the tram.",
         steps: [
             (
                 description: "Check your vitals: press I, see Avatar > Status",
@@ -136,8 +136,9 @@
                 objective: Do(act: "say_in_chat"),
             ),
             (
-                // The mall's, beside the square a newcomer arrives in (the nearest mess hall is 250 m off).
-                description: "Walk to the food hall: follow the line on the floor",
+                // The mall's food hall or its cafe, whichever is nearer to where in the square they arrived (the nearest mess
+                // hall is 250 m off).
+                description: "Walk to a free meal: follow the line on the floor",
                 objective: Travel(destination: "food_hall"),
             ),
             (

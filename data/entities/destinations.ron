@@ -55,7 +55,7 @@
         // middle would do.
         (id: "mess_hall", label: "the mess hall", at: Some(NearestVolume(zone_type: "mess_hall")), radius: 1.0),
         // The mall's food hall or its cafe, whichever is nearer: a free meal at any of their counters (a guest's first steps).
-        (id: "food_hall", label: "the food hall", at: Some(NearestVolume(zone_type: "food_hall")), radius: 1.0),
+        (id: "food_hall", label: "the nearest free meal", at: Some(NearestVolume(zone_type: "food_hall")), radius: 1.0),
         // The town hall in the town centre (a guest's first steps).
         (id: "town_hall", label: "the town hall", at: Some(NearestVolume(zone_type: "town_hall")), radius: 1.0),
         (id: "recreation", label: "the recreation room", at: Some(NearestVolume(zone_type: "recreation")), radius: 1.0),
