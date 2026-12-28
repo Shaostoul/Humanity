@@ -53,7 +53,12 @@ pub fn brows(card: &[SkinnedVertex], tris: &[u32], skin: &[[Vec3; 3]], def: &Bro
             let [p, q, r] = v.map(|v| Vec3::from(v.position));
             Some(((a + (b - a) * x + (c - a) * y).distance_squared(at), p + (q - p) * x + (r - p) * y, n))
         });
-        on.min_by(|a, b| a.0.total_cmp(&b.0)).map(|(_, p, n)| (p, n))
+        let (_, p, n) = on.min_by(|a, b| a.0.total_cmp(&b.0))?;
+        // It faces as the card does on the whole at that place along the brow. (A card is a flat cushion: along its lower edge its
+        // triangles face down, and a hair looking for the skin that way found it two centimetres off, by the eye.)
+        let along = |v: &SkinnedVertex| (-((v.uv[0] - at.x) / 0.08).powi(2)).exp();
+        let whole: Vec3 = card.iter().filter(|v| v.normal[2] > 0.0 && v.position[0] * p.x > 0.0).map(|v| Vec3::from(v.normal) * along(v)).sum();
+        Some((p, whole.normalize_or(n)))
     };
     let near: Vec<[Vec3; 3]> = {
         let (low, high) = card.iter().fold((Vec3::MAX, Vec3::MIN), |(l, h), v| (l.min(v.position.into()), h.max(v.position.into())));

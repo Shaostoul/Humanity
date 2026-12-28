@@ -667,8 +667,9 @@ mod tests {
     #[test]
     fn a_face_rests_content_and_warms_to_whoever_comes_up() {
         let def = FaceDef::default();
-        let content = def.mood(1, 0.0, About { hour: 12.0, ..Default::default() }).expect("a mood");
-        assert_eq!(content.id, "content");
+        let content = def.named("content").expect("a mood");
+        let by_day = (0..400).filter(|&who| def.mood(who, 0.0, About { hour: 12.0, ..Default::default() }) == Some(content)).count();
+        assert!((300..390).contains(&by_day), "{by_day} of 400 people are content at noon");
         let (dt, stays) = (1.0 / 30.0, 180.0);
         let mut people: Vec<(u64, Feeling, f32, f32, f32)> = (100..112).map(|who| (who, Feeling::default(), 0.0, f32::MAX, -1.0)).collect();
         let mut most_together = 0;
