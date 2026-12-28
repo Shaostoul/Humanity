@@ -25,7 +25,7 @@
             star_light: 9.0,
             star_m: 0.0045,
             flows: 1.0,                       // how fast the stars run in their streams
-            inner_light: 1.0,                 // how brightly they light the smoke
+            inner_light: 5.0,                 // how brightly they light the smoke
             room_light: 0.10,                 // and the walls and the floor: 1 is a lamp of 240 lumens for each of the eight
             steady: [
                 (id: "play", height: 0.93, round: 0.06, size: 1.5, color: (1.00, 0.98, 0.92)),
@@ -63,7 +63,7 @@
             star_light: 7.0,
             star_m: 0.0045,
             flows: 0.15,
-            inner_light: 1.0,
+            inner_light: 5.0,
             room_light: 0.10,
             steady: [
                 (id: "play", height: 0.93, round: 0.06, size: 1.5, color: (1.00, 0.98, 0.92)),

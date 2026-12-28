@@ -961,7 +961,8 @@ impl SmokePass {
                 lamp(0), lamp(1), lamp(2), lamp(3), lamp(4), lamp(5), lamp(6), lamp(7),
                 door.0.extend(door.2 .0).to_array(),
                 door.1.extend(door.2 .1).to_array(),
-                [reach, look.steady.len() as f32, look.heart, 0.0],
+                // (While it stands, little hangs round a shape: that would hide it.)
+                [reach, look.steady.len() as f32, look.heart, if kind == 2.0 { 0.12 } else { 0.45 } + trail.form.pace],
             ],
         };
         queue.write_buffer(&room.told, 0, bytemuck::bytes_of(&told));

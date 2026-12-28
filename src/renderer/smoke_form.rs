@@ -26,7 +26,7 @@ pub const POINTS: usize = 1000;
 pub const LAMPS: usize = 8;
 /// The ball round a star: how far under the eyes its middle is, and how wide it is from there.
 const BALL_LOW_M: f32 = 0.34;
-const BALL_M: f32 = 0.27;
+const BALL_M: f32 = 0.33;
 /// The hollow: how far its walls are from the eye; and how far off, how high and how big its door is (half as wide, half as high).
 const CAVE_M: f32 = 1.8;
 const DOOR_M: f32 = 2.7;
@@ -303,19 +303,16 @@ impl Form {
             }
         }
         for (row, out) in told.chunks_exact(n).zip(out.chunks_exact_mut(n)) {
-            // What no point tells of is inside where the last cell told of was.
-            let mut inside = false;
-            for (t, o) in row.iter().zip(out) {
-                let far = if t[1] > 1.0e-4 {
-                    let far = t[0] / t[1];
-                    inside = far < 0.0;
-                    far
-                } else if inside {
-                    -DEEP_M
-                } else {
-                    DEEP_M
-                };
-                *o = ((0.5 + 0.5 * far / DEEP_M).clamp(0.0, 1.0) * 255.0).round() as u8;
+            // What no point tells of is inside only between two cells that are.
+            let far = |t: &[f32; 2]| (t[1] > 1.0e-4).then(|| t[0] / t[1]);
+            let mut last: Option<usize> = None;
+            for x in 0..n {
+                let Some(d) = far(&row[x]) else { continue };
+                out[x] = ((0.5 + 0.5 * d / DEEP_M).clamp(0.0, 1.0) * 255.0).round() as u8;
+                if let Some(from) = last.filter(|_| d < 0.0) {
+                    out[from + 1..x].fill(0);
+                }
+                last = (d < 0.0).then_some(x);
             }
         }
         (corner, side, out)

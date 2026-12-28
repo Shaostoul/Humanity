@@ -64,7 +64,7 @@ struct Smoke {
     lamps: array<vec4<f32>, 8>,   // where it is; w: how bright beside the others
     door: vec4<f32>,       // of a hollow (own.x 3): the middle of its doorway; w: half how wide
     door_way: vec4<f32>,   // out of it toward the eye; w: half how high
-    more: vec4<f32>,       // how far the light of its stars tells, m; how many steady stars; how bright its heart or its door
+    more: vec4<f32>,       // how far the light of its stars tells, m; how many steady stars; how bright its heart or its door; how thick what it leaves behind is
 }
 
 @group(0) @binding(0) var<uniform> s: Smoke;
@@ -252,6 +252,7 @@ fn cs_thick(@builtin(global_invocation_id) cell: vec3<u32>) {
     here = here * whole;
     if (s.own.x > 0.0) {
         let far = form_far(p) + gone * 0.3 + (1.0 - whole) * 0.2;
+        here = here * min(s.more.w, 1.0);
         textureStore(thick_out, cell, vec4<f32>(max(here, form_thick(far - 0.25 * s.own.y)), here, 0.0, far));
         return;
     }
@@ -311,7 +312,8 @@ fn cs_light(@builtin(global_invocation_id) cell: vec3<u32>) {
             let off = length(v);
             if (s.lamps[i].w > 0.0 && off < s.more.x) {
                 let near = 1.0 - off / s.more.x;
-                inner = inner + s.lamps[i].w * pow(gets_through(p, v / max(off, 1.0e-3), off, 5), 0.4) * near * near / max(off * off, 0.005);
+                // (In a hollow the others are far from most of its walls.)
+                inner = inner + s.lamps[i].w * select(1.0, 5.0, s.own.x > 2.5 && i > 0) * pow(gets_through(p, v / max(off, 1.0e-3), off, 5), 0.4) * near * near / max(off * off, 0.005);
             }
         }
         textureStore(light_out, cell, vec4<f32>(key, lamp, open / 14.0, inner));
@@ -398,7 +400,7 @@ fn shaped_light(p: vec3<f32>, way: vec3<f32>, phase: f32, c: vec4<f32>, lump: f3
     let step_m = 0.045;
     let stars_face = clamp(0.5 + 0.5 * (textureSampleLevel(thick_in, smooth_in, cell_at(in_box(p + normalize(to_stars) * step_m)), 0.0).a - c.a) / step_m, 0.0, 1.0);
     let light_face = clamp(0.5 + 0.5 * (textureSampleLevel(thick_in, smooth_in, cell_at(in_box(p + toward * step_m)), 0.0).a - c.a) / step_m, 0.0, 1.0);
-    let ridge = mix(0.06, 1.35, smoothstep(0.28, 0.76, lump));
+    let ridge = mix(0.035, 1.5, smoothstep(0.34, 0.80, lump));
     let away2 = max(dot(to_lamp, to_lamp), s.lamp_at.w * s.lamp_at.w);
     var lit = s.key.rgb * ((gets.r + 0.3 * sqrt(gets.r)) * phase);
     lit = lit + s.lamp.rgb * ((gets.g + 0.3 * sqrt(gets.g)) * thrown(dot(to_lamp, way) / sqrt(away2), s.key_way.w * 0.6) / away2);
@@ -709,6 +711,8 @@ fn fs_star(in: Star) -> @location(0) vec4<f32> {
     let glow = 0.035 * pow(clamp(1.0 - r / 5.0, 0.0, 1.0), 2.0);
     let q = abs(in.uv);
     let fades = clamp(1.0 - r / 5.0, 0.0, 1.0);
-    let rays = 0.22 * in.spikes * fades * fades * (exp(-q.y * 5.0) + exp(-q.x * 5.0));
-    return vec4<f32>(in.sends * (core + glow * (1.0 + in.spikes) + rays), 0.0);
+    let rays = 0.12 * in.spikes * fades * fades * (exp(-q.y * 5.0) + exp(-q.x * 5.0));
+    // A big one has a glow that thins out like a true one's, not a disc.
+    let halo = 0.05 * in.spikes * fades * fades / (0.25 + r * r);
+    return vec4<f32>(in.sends * (core + glow * (1.0 - 0.8 * in.spikes) + halo + rays), 0.0);
 }
