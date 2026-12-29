@@ -1760,7 +1760,7 @@ Code: `assets/shaders/leaf_film.wgsl`, `ship_metal.wgsl`, `src/renderer/big_leav
 
 ### 1.36 Asked for 2026-12-28: lights to be found by
 
-"I love the ship but, how does the dark side look? We need to make sure the darkside is visible at night for ship navigation and long range spotting." Rung 1 and the paint are built and were seen in the game on 2026-12-28; rungs 2 to 4 are a plan. Cost, highest settings, seen from behind: petals, hull and all lamps together 0.2 to 0.6 ms of graphics time a frame.
+"I love the ship but, how does the dark side look? We need to make sure the darkside is visible at night for ship navigation and long range spotting." Rung 1 and the paint are built and were seen in the game on 2026-12-28; rungs 2 to 4 are a plan. Cost, highest settings, seen from behind: petals, hull and all lamps together 0.1 to 0.7 ms of graphics time a frame, of 10 to 12 ms in all.
 
 **What was there before, looked at in the game in the Earth's shadow:** from the bow the glowing flower is easy to find and to read. From the side too, out to 1,000 km. **From behind the petals cannot be seen at all:** they glow only toward the bow, so a pilot sees a dim hub 5 km across and not the flower round it, 31 km across. Nothing says which side is port. The lamps of `data/ship/outside_lamps.ron` show the way near the ship: the brightest, 200 candela, is seen from 32 km.
 
