@@ -16,7 +16,8 @@
 //! - `shared_hair`: their hair (2026-12-28; until then painted on the head, so that long hair was gone past fifteen metres):
 //!   the same style from the same recipe with fewer and wider strips (`far` in hair.ron), and the scalp it grows out of.
 //!
-//! What a near person has and these do not: the detail sliders' shape, brows and lashes, hair that swings, the space suit as cloth (painted too), the skin laid deeper at the openings of the clothes, and plates.
+//! What a near person has and these do not: the detail sliders' shape, brows and lashes (painted), hair that swings, the
+//! space suit as cloth (painted too), the skin laid deeper at the openings of the clothes, and plates.
 
 use humanity_core::skin_data::MorphDeltas;
 

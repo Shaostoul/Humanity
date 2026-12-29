@@ -84,17 +84,22 @@ function make() {
     if (!best) throw new Error(`the cowl finds no body ${far} m from the neck at ${t}`);
     return best;
   };
-  // (Its hem goes into the suit, which is drawn 1.8 mm off the skin, and the rest stands well off it: two millimetres over the skin
-  // the suit came through in specks on a man's shoulders, and so it did where the cowl ran straight to the ring over the muscle that
-  // rises to his neck, 2026-12-28: the fourth row lies on that.)
-  const low = [[0.110, 0.0010], [0.1085, 0.0050], [0.098, 0.0072], [0.086, 0.0090]].map(([far, lift]) => H.turns.map((t) => { const l = lies(t, far); return { p: add(l.p, mul(l.n, lift)), shares: l.shares }; }));
+  // (Its hem lies on the suit, which is drawn 1.8 mm off the skin, and the fourth row on the muscle that rises to the neck. The suit
+  // under it came through in specks on a man's shoulders, and in points as wide as a finger on raised ones, 2026-12-28: it is hidden,
+  // `under` below.)
+  const HEM = 0.112;
+  const low = [[HEM, 0.0030], [0.1105, 0.0052], [0.098, 0.0070], [0.086, 0.0085]].map(([far, lift]) => H.turns.map((t) => { const l = lies(t, far); return { p: add(l.p, mul(l.n, lift)), shares: l.shares }; }));
   const high = H.ringRow([-0.002, -0.0075]);
   const rise = [0.3, 0.6, 0.85, 1].map((k) => H.turns.map((_, i) => { const a = low.at(-1)[i]; return { p: add(add(mul(a.p, 1 - k), mul(high[i].p, k)), [0, 0.004 * Math.sin(k * Math.PI), 0]), shares: blend([[a.shares, 1 - k], [onNeck, k]]) }; }));
   const cowl = [...low, ...rise];
   sew(cowl.map((r) => r.map((x) => point(x.p, x.shares))), (r, k, n) => [k / n, strip('cowl', r / (cowl.length - 1))], 'cowl');
 
+  // What lies under the cowl with everything that hangs on it, half a centimetre inside its hem.
+  const reach = new Float64Array(X.length);
+  for (const t of tris) { const r = Math.max(...t.map((v) => len(sub(X[v], neck)))); for (const v of t) reach[v] = Math.max(reach[v], r); }
+  const under = (i) => reach[i] > 0 && reach[i] < HEM - 0.005;
   // (The eyeballs belong to no cover region.)
-  const hidden = X.map((p, i) => i).filter((i) => { const r = src.region(i); return r === undefined ? len(sub(X[i], H.MIDDLE)) < 0.16 : r === 'head' || r === 'scalp' || (r === 'neck' && len(sub(X[i], neck)) < 0.092 + Math.max(0, X[i][1] - neck[1])); });
+  const hidden = X.map((p, i) => i).filter((i) => { const r = src.region(i); return r === undefined ? len(sub(X[i], H.MIDDLE)) < 0.16 : r === 'head' || r === 'scalp' || (r === 'neck' && len(sub(X[i], neck)) < 0.092 + Math.max(0, X[i][1] - neck[1])) || under(i); });
   return { src, points, drawn, faces, hidden };
 }
 

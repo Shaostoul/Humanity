@@ -52,7 +52,7 @@
     //                    thousands of triangles; past that every head has fewer, thicker ones
     single: (
         near_m: 1.6, gone_m: 2.4,
-        hair: (cover: 0.8, thick_mm: 0.09, locks: 4, gather: 0.45, deep_mm: 3.5, stray_mm: 0.9, loose: (0.065, 4.5), ends: 0.4, point: 0.32, uneven: 0.85),
+        hair: (cover: 0.8, thick_mm: 0.09, locks: 3, gather: 0.35, deep_mm: 4, stray_mm: 1.1, loose: (0.07, 4.0), ends: 0.4, point: 0.3, uneven: 0.9),
         lashes: (cover: 0.35, thick_mm: 0.09, locks: 2, gather: 0.55, deep_mm: 0.3, stray_mm: 0.3, loose: (0, 1), ends: 0.3, point: 0.65, uneven: 0),
         brows: (cover: 0.8, thick_mm: 0.08, locks: 1, gather: 0.05, deep_mm: 0.3, stray_mm: 0.5, loose: (0.1, 2.0), ends: 0.4, point: 0.7, uneven: 0),
         full: [1, 1, 0.6, 0.2, 1, 0.5, 1, 0.6],
@@ -68,7 +68,7 @@
     //   spread       how much wider those are: 0 as they were, 1 so wide that together they cover as much as all did
     //   pieces       how many pieces a strip is drawn with, root to tip; curls finer than that are a wider strip instead
     //   clothes_mm   how far off the shoulders it lies, for the clothes under it
-    far: (on: true, share: 0.45, most: 300, spread: 0.7, pieces: 7, clothes_mm: 9),
+    far: (on: true, share: 0.35, most: 220, spread: 0.8, pieces: 6, clothes_mm: 9),
 
     // HAIR THAT MOVES. Some fifty strips of a head are guides that swing, fall and trail by themselves; every other strip
     // goes with the two nearest.

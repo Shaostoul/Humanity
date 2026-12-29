@@ -5,7 +5,7 @@
         (
             id: "suit_helmet", kind: Hat, file: "assets/models/characters/helmet/suit_helmet.bin",
             texture: "assets/models/characters/helmet/suit_helmet.dds", texture_px: 1024, art_px: 1024, normal_map: false, luma: 0.410,
-            colour: (0.407, 0.411, 0.417), roughness: 0.5, alpha: false, two_sided: false,
+            colour: (0.406, 0.410, 0.416), roughness: 0.5, alpha: false, two_sided: false,
             covers: ["head", "scalp", "neck"], tags: ["suit"],
         ),
     ],

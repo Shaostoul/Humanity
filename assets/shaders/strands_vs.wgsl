@@ -239,7 +239,13 @@ fn vs_strand(@builtin(vertex_index) corner: u32, @builtin(instance_index) instan
     let pixel = 2.0 * max(mid_clip.w, 0.0) / (length(row) * strand_draw.hairs.w);
     // (Some hairs are twice as thick as others.)
     let thick = strand_draw.hairs.z * (1.0 + uneven * (1.2 * strand_hash(id + 10u) - 0.4));
-    let half_wide = 0.5 * max(strand_draw.hairs.y, pixel) * thick * here * taper;
+    // (What would be thinner than a pixel is a pixel wide or not there, as often as makes up for it: made thinner, thin hairs and the
+    // points of all broke up into dashes, seen 2026-12-28.)
+    var full_wide = max(strand_draw.hairs.y, pixel) * thick * here * taper;
+    if (full_wide < pixel) {
+        full_wide = select(0.0, pixel, full_wide > pixel * (0.05 + 0.95 * strand_hash(id + 11u)));
+    }
+    let half_wide = 0.5 * full_wide;
     let to_eye = camera.view_pos.xyz - world;
     let sideways = cross(runs_to, to_eye);
     let ribbon = sideways / max(length(sideways), 1.0e-6) * (half_wide * (f32(corner & 1u) * 2.0 - 1.0));

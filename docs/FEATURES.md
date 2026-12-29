@@ -6992,7 +6992,9 @@ sliders are on both bodies. Data: `data/characters/suit.ron`, `assets/models/cha
 **Hair from a recipe (2026-12-25; `docs/design/bodies-from-bones.md`)**: eight hairstyles grown on the wearer's own head, over their
 collar and shoulders, from a text file (`data/characters/hair.ron`): long and straight, long waves, ringlets, afro, short coils, side
 parting, bob, fringe; the character page's Hair group changes length, curl, fullness, frizz, parting and hairline. An afro and short coils are made of
-springs a few millimetres wide, in the picture and, for whoever stands close, hair by hair. Code:
+springs a few millimetres wide, in the picture and, for whoever stands close, hair by hair. From further off (past 15 m, or behind the
+nearest 16 people) it is the same hair with fewer and wider strips, one copy for all who wear it (2026-12-28, `far` in `hair.ron`,
+`shared_hair` in `crates/humanity-animation/src/wardrobe.rs`). Code:
 `crates/humanity-core/src/hair_recipe.rs`, `crates/humanity-animation/src/hair.rs`, `scripts/gen-hair-sheet.js`.
 **Hair, lashes and brows hair by hair (2026-12-25, brows 2026-12-28; `docs/design/bodies-from-bones.md`, "Single hairs up close")**: whoever stands within about
 two metres has them drawn as thin ribbons the graphics card makes from the hair's strips; Settings > Graphics > Single hairs (Off,

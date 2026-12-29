@@ -955,7 +955,7 @@ targets the GPU adds, and so can a garment on it.
 
 ### Known limits
 
-- Past the near tier hair is painted on the head, the suit on the body, and the detail sliders do not show, so a
+- Past the near tier the suit is painted on the body (hair was too until 2026-12-28: `bodies-from-bones.md`, "Hair farther off"), and the detail sliders do not show, so a
   person still changes a little at 15 m. Plates are not drawn there.
 - With anti-aliasing Off, the player's own hair fringe is not blended on a planet (their body stands in render
   space there, which has no transparent list; the solid core is drawn).

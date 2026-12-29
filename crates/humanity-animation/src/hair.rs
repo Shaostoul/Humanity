@@ -420,10 +420,13 @@ fn thin(strips: &mut Vec<Strip>, far: &Far) {
     for s in strips.iter_mut() {
         s.width *= wider;
         s.pieces = s.pieces.min(far.pieces);
-        // A curl takes four pieces to a turn at the least; a finer one is as much wider a strip.
+        // A curl takes four pieces to a turn at the least: of a finer one so many turns are left, less wide, in a strip that is
+        // as much wider and ends as wide. (Straight and pointed, ringlets were a head of spikes from afar, 2026-12-28.)
         if s.coil > 0.0 && s.turns * 4.0 > s.pieces as f32 {
-            s.width += 1.4 * s.coil;
-            (s.coil, s.turns) = (0.0, 0.0);
+            s.width += 1.2 * s.coil;
+            s.coil *= 0.6;
+            s.turns = s.pieces as f32 / 4.0;
+            s.tip *= 0.3;
         }
     }
 }

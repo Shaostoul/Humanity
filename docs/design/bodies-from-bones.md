@@ -308,8 +308,16 @@ numbers, so any style can be longer, curlier, fuller or parted elsewhere, and a 
 
 Next, in this order: wet and oily hair (darker, in clumps, a sharper shine); growth of
 about 1.25 cm a month and cutting it, with a switch that turns it off. Then braids, locs, twists, a ponytail and a bun, brows and
-beards the same way, and fur. Limits: a hat does not press the hair down; from 15 m on (the shared body) only the painted
-scalp is seen, as with the older styles.
+beards the same way, and fur. Limits: a hat does not press the hair down; past 15 m hair hangs still.
+
+**Hair farther off** (2026-12-28). From 15 m on, and behind the nearest 16 people, one body serves everybody, and its hair was paint
+on the scalp: somebody with hair to the waist was shorn at 16 m and had it back at 14. Now they wear the same hair with fewer and
+wider strips (`far` in `hair.ron`: how many, how wide, how many pieces, how far off the clothes). It is grown by the same code from the
+same roots into the same locks, and thinned afterwards, so outline and color stay as one walks up; a test holds the two outlines within
+3 cm of each other. One copy on the graphics card serves everybody who wears that style on that body, moved by each one's own bones
+(`shared_hair` in `wardrobe.rs`, `Wardrobe::hair` in `src/engine/shared_clothes.rs`); somebody's own slider values make a copy of
+their own, in quarters. MakeHuman's ten models are there as they are. Under it lies the scalp, in place of the painted shell that stands
+6 mm off it, with the recipe's hairline. `far: (on: false, …)` brings the paint back.
 
 ## Single hairs up close (built 2026-12-25)
 
@@ -323,6 +331,10 @@ in runs), `src/engine/single_hairs.rs` (who, and how much), `src/renderer/strand
 - **What makes it look like hair:** the hairs of a strip draw together into four locks, a lock is round (2.5 mm deep), each hair
   strays a little and one in fifteen a good deal, each has its own tone, those deep in a lock see less of the sky, and each
   ends in a point, a little sooner or later than the next.
+- **No two locks are alike** (2026-12-28, `uneven`). Four locks to every strip, all drawn together from the same height as closely,
+  hung as a row of strings with gaps between them. Now a strip has two to five; one draws together early and closely, the next late and
+  hardly; some hairs keep to none and lie between them; a lock ends as a brush does, at a height of its own, and has its own tone; and
+  some hairs are twice as thick as others. The number of hairs is what it was.
 - **A narrow strip has few hairs** (2026-12-26, not yet seen in the game): they are counted for the head's middle strip, and a
   narrower one has fewer, as many for its width. With as many in each, the 2 mm wide stubs at the nape were solid dabs.
 - **Tight coils are drawn as springs**, two hairs to each, wound as the strip's picture shows them: every one with its own width,
