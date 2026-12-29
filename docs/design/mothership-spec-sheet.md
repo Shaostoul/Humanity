@@ -1,6 +1,6 @@
 # The mothership: spec sheet
 
-Every size of the ship in one place. "In the game" is what v0.1600.0 builds. "Planned" is decided or drawn up, but not built yet. "Idea" is a study, not decided yet.
+Every size of the ship in one place. "In the game" is the newest build, of 28 December 2026; the download is older. "Planned" is decided or drawn up, but not built yet. "Idea" is a study, not decided yet.
 
 The why behind each number is in [the master plan](mothership-master-plan.md) (1.14, 1.18, 1.23 to 1.29, 1.31) and in [the study of the family of motherships](../reference/research/2026-12-23-mothership-family/README.md). This page is written by that study's `spec.js` from its sums: change a sum or a row there and run it again, never this page by hand.
 
@@ -14,13 +14,13 @@ A home that travels between the stars: two rings that turn, one still spine thro
 
 |  | In the game | Planned, with eight towns a ring |
 |---|---|---|
-| Length, tip to tip | 6.3 km, without the docks | 6.8 km |
-| Across | 4.7 km | 5.1 km, and 31.4 km with its leaves cupped |
-| Homes | 33,154, of which 112 can be lived in | 33,498 |
-| People, if every plot grows food | about 125,000 | about 126,000 |
-| Weight | 0.91 billion tonnes | 0.99 billion tonnes, its tanks full |
+| Length, tip to tip | 6.8 km | 6.8 km |
+| Across | 4.8 km | 5.1 km, and 31.4 km with its leaves cupped |
+| Homes | 32,010, of which 3,003 can be lived in | 32,010 |
+| People, if every plot grows food | about 121,000 | about 121,000 |
+| Weight | 0.93 billion tonnes | 0.99 billion tonnes, its tanks full |
 | Built of | S690QL, a strong structural steel | the same |
-| Towns | one town center | 16, eight on each ring, evenly spaced |
+| Towns | 16 places for them, eight on each ring; the first has its square, library and town hall | 16, eight on each ring, evenly spaced |
 | Travel | not yet | hops of 1 light-year, with about a week's stop between them: five hops to the nearest star |
 | Controls | not yet | every system of the ship is wired and shielded, so that nobody outside can take it over; wireless only sparingly |
 
@@ -28,13 +28,13 @@ A home that travels between the stars: two rings that turn, one still spine thro
 
 | Million tonnes | In the game | Planned |
 |---|---|---|
-| The two rings | 866 | 890 |
+| The two rings | 892 | 890 |
 | The spine | 14 | 18 |
-| The disc | 26 | 30 |
-| The lotus of armor, with its still ring | not built yet | 28 |
-| The big leaves, with their still ring | not built yet | 12 |
+| The disc | 27 | 30 |
+| The lotus of armor, with its still ring | stands, not weighed yet | 28 |
+| The big leaves, with their still ring | stands, not weighed yet | 12 |
 | Water and liquid air in the disc's tanks | none yet | 12 |
-| **All of it** | **906** | **991** |
+| **All of it** | **933** | **991** |
 
 ## Its ring
 
@@ -42,18 +42,18 @@ Two of them, turning opposite ways, 80 m apart.
 
 |  | In the game | Planned |
 |---|---|---|
-| Across, floor to floor | 4,572 m | 4,645 m |
-| Across, over the hull | 4,612 m | 4,685 m |
+| Across, floor to floor | 4,645 m | 4,645 m |
+| Across, over the hull | 4,685 m | 4,685 m |
 | Along the ship | 2,670 m | 2,670 m |
-| Blocks around it | 63 | 64 |
-| One turn | 96 seconds | 97 seconds |
+| Blocks around it | 64 | 64 |
+| One turn | 97 seconds | 97 seconds |
 | Weight you feel on the floor | the same as on Earth | the same |
-| Speed of the floor | about 150 m a second (540 km an hour) | about 151 m a second |
+| Speed of the floor | about 151 m a second (540 km an hour) | about 151 m a second |
 | Walking with the spin | makes you 1.9% heavier | the same |
-| Hull | 722 mm of steel | 745 mm of steel |
-| Homes | 16,577 | 16,749 |
+| Hull | 745 mm of steel | 745 mm of steel |
+| Homes | 16,005 | 16,005 |
 | Plot for one person | 34 x 55 m | the same, with a 55 x 55 m hangar below that it shares with the home across the street |
-| Power | every home draws on the ship's reactors | 34 helium reactors of 302 MW on each ring; 28 of them give the whole ring an ordinary day between the stars, gardens, lawns and streets |
+| Power | every home draws on the ship's reactors | 33 helium reactors of 302 MW on each ring; 28 of them give the whole ring an ordinary day between the stars, gardens, lawns and streets |
 
 ## Ring sizes
 
@@ -69,7 +69,7 @@ All of them give full Earth weight at the floor. Each ring has a twin turning th
 
 ## The disc
 
-It stands still behind the rings. It carries the docks, the yard, the main engines and the jump, and it can leave the rings and jump alone. In the game it is a plain disc so far.
+It stands still behind the rings. It carries the docks, the yard, the main engines and the jump, and it can leave the rings and jump alone. In the game its docks, tanks, engines and yard stand as plain shapes, and nobody can go there yet.
 
 |  | Planned | Idea: a stronger disc |
 |---|---|---|
@@ -100,7 +100,7 @@ Both stand still. Both are in the game.
 
 ## Its outside
 
-The look, chosen on 2026-12-26. Nothing of it is in the game yet. All of it is on [its own sheet](outside-spec-sheet.md).
+The look, chosen on 2026-12-26. It stands in the newest build: the petals, the armor, the still rings and the bare steel. It makes no power and shields nothing yet. All of it is on [its own sheet](outside-spec-sheet.md).
 
 |  | What it is |
 |---|---|

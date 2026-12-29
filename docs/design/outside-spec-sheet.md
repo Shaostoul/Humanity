@@ -17,7 +17,7 @@ The leaves turn at their feet, 1.8 hours from straight out to cupped. For a jump
 | The end of a large leaf stands | 7.8 km behind its foot | 2.9 km behind its foot | 4.8 km ahead of its foot |
 | Hides from the side | 0% of the rings | 0% of the rings | 73% of the rings |
 | Homes' craft | fly straight out | fly straight out | stop inside the cup and leave by its mouth, or between two leaves; the last 5 of 72 rows of doors stay shut |
-| Power near a star like the Sun | 12 GW | 17 GW | 18 GW, almost as much as all 68 reactors |
+| Power near a star like the Sun | 12 GW | 17 GW | 18 GW, almost as much as all 66 reactors |
 
 ## The big leaves
 

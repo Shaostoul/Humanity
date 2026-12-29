@@ -1,6 +1,6 @@
 # The disc of the mothership: spec sheet
 
-The disc stands still behind the two rings that turn. It carries the docks, the yard, the main engines and the jump, and it can leave the rings and jump alone. In the game it is a plain disc so far. "Planned" is decided or drawn up, but not built yet. "Idea" is a study, not decided yet.
+The disc stands still behind the two rings that turn. It carries the docks, the yard, the main engines and the jump, and it can leave the rings and jump alone. In the game its docks, tanks, engines and yard stand as plain shapes, and nobody can go there yet. "Planned" is decided or drawn up, but not built yet. "Idea" is a study, not decided yet.
 
 The why behind each number is in [the master plan](mothership-master-plan.md) (1.18, 1.23 to 1.25, 1.29 and 3.22.5) and in [the study of the family of motherships](../reference/research/2026-12-23-mothership-family/README.md). This page is written by that study's `spec.js` from its sums: change a sum or a row there and run it again, never this page by hand. The ship it belongs to: [the mothership's spec sheet](mothership-spec-sheet.md).
 
@@ -10,9 +10,9 @@ The why behind each number is in [the master plan](mothership-master-plan.md) (1
 
 |  | In the game | Planned | Idea: a stronger disc |
 |---|---|---|---|
-| Across | 4,682 m | 4,755 m | the same |
-| Deep | one plain plate for now | 60 m | 620 m in the middle, then 260, then 80 at the rim |
-| Weighs | 26 million tonnes | 30 million tonnes, and 12 in its tanks | 113 million tonnes |
+| Across | 4,755 m | 4,755 m | the same |
+| Deep | one plate, with plain shapes on its back | 60 m | 620 m in the middle, then 260, then 80 at the rim |
+| Weighs | 27 million tonnes | 30 million tonnes, and 12 in its tanks | 113 million tonnes |
 | Turns | no: nothing on it has weight | the same | two small rings inside turn, with full weight |
 | People | nobody | a crew, in homes without weight | up to 1,357 |
 
