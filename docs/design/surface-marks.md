@@ -212,8 +212,8 @@ down they swell brighter and fade again over a few seconds.
 ## Plants that glow
 
 After dark the leaves and flowers of the ship glow (2026-12-26), in the strips, beds and meadows, on the crops and on the trees: along their outline and their veins,
-fading inward, never one brightness over a leaf. Most round the middle of each town and fainter the farther from it, by the
-same rule as the stones (`shines`), so the rest of the ring stays dark enough to sleep.
+fading inward, never one brightness over a leaf. Most round the middle of each town (`town_m`), and all but none
+away from it (`away`), so a home's garden is dark enough to sleep in. What one eats is dimmer than what grows for its looks.
 
 - **By kind of leaf**: `leaf_lights` in `data/plants_visual.ron` has a row for each shape of `leaf_shapes` that glows: its
   pattern, how deep the light reaches, how large and how wild the pattern is, how bright, its color (left out, the leaf's or
@@ -226,7 +226,8 @@ same rule as the stones (`shines`), so the rest of the ring stays dark enough to
   (`leaf_look`, [lighting](lighting.md)). Nothing more is drawn or stored. A number of each clump
   and of each leaf shifts the pattern, so that two flowers side by side are not alike.
 - **No shimmer**: a pattern has the smooth one's light on average, and melts into it before its lines are finer than a dot of
-  the screen. A leaf a few dots long has one brightness, its average, which the table holds (`src/engine/leaf_lights.rs`).
+  the screen. A leaf a few dots long has one brightness, its average, which the table holds (`src/engine/leaf_lights.rs`), and only
+  `from_afar` of that: with all of it a tree across the street was one solid lit shape (2026-12-28).
 - **No lamps**: the light is the leaf's own and lights nothing beside it.
 - **Health** (0 to 1) is in the shader: a sick plant is dimmer, its pattern breaks up and its veins go dark from the tip toward the
   stalk. A crop's faces carry it, in four grades from how far it has wilted (`PlantMeshBuilder::next_plant`), beside a number of each
@@ -253,7 +254,7 @@ follow yours and you get there. They are `ways` in `data/marks/paths.ron`, at mo
   lightning, rails with sleepers, dashes with little houses. They are thin (none reaches 4 cm to a side) with a dark outline of
   their own shape, so that they read against the stones and most of the mosaic shows between them. The operator, 2026-12-24:
   "We can make the lines thinner too so more of the under art shows." Only a name has a dark plate under it.
-- **Names** stand in the lines every 6.5 m, in English and in Chinese for everybody (`languages`), upright for whoever walks
+- **Names** stand in the lines every 6.5 m, in English, and beside it in the language the person has chosen (`i18n::on_signs`; English alone for who chose English), upright for whoever walks
   the way the line leads. They are drawn once from the app's fonts and words (`engine/street_names.rs`) and sent with the
   rows, so they take no place among the shader's pictures. Languages whose letters join, or that read from the right, need a
   proper layout first and are left out until then.
@@ -287,7 +288,9 @@ How the railroad works, and the others with it:
   small wheels and four large ones), its tender with cut wood, and behind it coaches, a goods car, cars with a garden on them and a
   caboose. Two trains take turns. An engine is 11 cm high and 27 cm long.
 - **What moves.** Wheels turn as far as the train goes, so they never slip, and the rods go round with them. Steam comes from the
-  chimney and the cylinders of the nearest engines (`little_steam` in `data/effects/`), with a few embers. After dark the coaches'
+  chimney and the cylinders of the nearest engines (`little_steam` in `data/effects/`), with a few embers. It hangs behind the train
+  for some seconds and holds a little light of its own (`emissive` in `data/particles.ron`): what glows on the ground lights nothing
+  beside it, so after dark the steam was there and black (2026-12-28). After dark the coaches'
   windows light up; the lamp and the fire burn all day.
 - **Everybody sees the same train.** Where a car is follows from the ship's clock and the metres left to the door
   (`way_tracks.rs`), so nothing is kept, saved or sent. Trains that come together where two ways meet are the same distance from the

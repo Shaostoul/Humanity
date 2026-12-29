@@ -1203,7 +1203,7 @@ fn snapshot_glow_stones() {
     let doors = crate::engine::street_ways::places(g, &data.rules, &humanity_ship::ring_plots::SharedPlaces::load(&data_dir()).expect("the places read"));
     let home = [g.round_path_x(g.mid_pair()) + g.round_path_m / 2.0, g.ways_round().from_evened(g.block_pitch_m * 0.86)];
     let ways = p.ways.as_ref().expect("lines are shipped");
-    let (nets, names) = ([Net::lay(ways, g, p.towns, &doors, Some(home))], crate::engine::street_names::drawn(ways, &data_dir()));
+    let (nets, names) = ([Net::lay(ways, g, p.towns, &doors, Some(home))], crate::engine::street_names::drawn(ways, &data_dir(), "zh"));
     // From the crossing by the town centre: this far on along the street, across it from its start, and up.
     let crossing = g.round_path_x(g.pairs / 2);
     let draw_of = |p: &Paths, size: (u32, u32), name: &str, lux: f32, lamp_cd: f32, [on, across, up]: [f64; 3], turn: f32, down: f32| {

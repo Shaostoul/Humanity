@@ -24858,6 +24858,7 @@ window.HOS_I18N_EN = {
       "zones": "Zone colours"
     },
     "zone_look_hint": "How the ship zone view draws the generated colony ships. Zone colours: every surface flat in its zone kind's colour and unlit, so what is what reads from far away. Materials: each surface as what it is made of, in sunlight and shadow: outside, the water shield's tanks in white thermal paint, 12 by 2.5 m plates; the roofs' glass panes in their frames; a deck's grass on top and its steel plate underneath; the shield's water only where a cut opens the ship. The patterns are made on your graphics card from each material's numbers in data/ship/looks.ron, which you can change in Notepad, so they never repeat and take no video memory. The air under the homes is left out, so a cut shows that space empty. Materials takes the same video memory as zone colours (the same pieces, and a dozen more materials of a few bytes each). It costs more drawing time: each pixel works out its pattern, and the ships are lit and cast shadows, so the shadow pass draws them too. The line below shows both on this computer.",
+    "zone_look_now": "Ship look: {{look}}. Press {{key}} again to swap back.",
     "zone_view": "Ship zone view (Z)",
     "zone_view_choice": {
       "across": "Cut across",
@@ -24866,6 +24867,7 @@ window.HOS_I18N_EN = {
       "whole": "Every size"
     },
     "zone_view_hint": "Your ship, the colony ship your home stands on, made by the ship generator from its order files, is always drawn. With every size, the other sizes stand beside it at full size, past its hull. A cut opens every ship drawn: in half along the axis each spins round, or across where its first ring's floor is lowest. F9 flies you round them, and the view reaches past your render distance to the farthest ship drawn. Up to 2 milliseconds a frame while the pieces near you are built, a fraction of a millisecond once they are, and up to about 120 MB of video memory for the pieces kept (about 20 KB each, about 40 MB of them in view at once).",
+    "zone_view_now": "Ship zone view: {{view}}. Press {{key}} for the next one.",
     "window_mode_choice": {
       "windowed": "Windowed",
       "windowed_fullscreen": "Windowed fullscreen",

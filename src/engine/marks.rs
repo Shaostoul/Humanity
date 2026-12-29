@@ -533,7 +533,7 @@ fn along_the_lines(state: &mut EngineState, ship: &Pose, now_s: f64) {
             let on: Vec<OnRing> = rings.iter().zip(&m.ways.nets).zip(&m.ways.left).map(|((on, net), left)| OnRing { on: *on, net, left }).collect();
             let feet = files.feet.as_ref().and_then(|f| m.tread.underfoot(&f.grass, None, ABOARD, now_s, (eye, up), |p| ship.point(p).as_vec3(), |d| (ship.turn * d).as_vec3()));
             let walked = |at: Vec3, up: Vec3| feet.as_ref().map_or(0.0, |f| f.lean(at, up).length());
-            let seen = living_lines::Seen { eye: plan, looks: (eye, ahead), to_render: ship, now_s: (!still).then_some(now_s), walked: &walked, lamps: state.zone_view.street_lamps() };
+            let seen = living_lines::Seen { eye: plan, looks: (eye, ahead), to_render: ship, home: state.home_frame(), now_s: (!still).then_some(now_s), walked: &walked, lamps: state.zone_view.street_lamps() };
             living.step(Living::read, (ways, &m.ways.names), &on, &seen, &mut state.effects.player);
         }
         None => living.none(&mut state.effects.player),

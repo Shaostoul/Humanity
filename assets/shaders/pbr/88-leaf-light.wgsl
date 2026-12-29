@@ -4,7 +4,8 @@
 //
 // `leaf_look` (81-leaves.wgsl) says how far a place is from the outline and how thick the leaf is there (its veins). Which kinds of
 // leaf glow, how and in which color comes from data/plants_visual.ron, `leaf_lights`, in a table behind the pictures of the marks'
-// buffer (87-marks.wgsl): one row [how bright a nit is just now, 0, 0, 0]; then a number for each kind, four to a row, 0 for none;
+// buffer (87-marks.wgsl): one row [how bright a nit is just now, how much is left from afar, how far
+// round a town they glow, how much is left away from it]; then a number for each kind, four to a row, 0 for none;
 // then three rows for each that glows. LOCKSTEP with renderer/surface_marks.rs `LEAF_LIGHTS_AT` and engine/leaf_lights.rs.
 //
 // All lengths here are in lengths of the leaf.
@@ -158,8 +159,14 @@ fn leaf_hue(hue: vec3<f32>, along: f32, deepens: f32) -> vec3<f32> {
     return deep / max(seen, 1.0e-3);
 }
 
-// How near the middle of a town a place is, 1 there, down to what the streets' plants have far from any: the rings' own rule
-// (`path_lively`), without what differs from street to street. Where no ring is, nothing glows.
+// What is left of a leaf's light where a pixel is `px` of the leaf: all of it while its edge can be told from its middle, and only
+// `share` once it is a few pixels long. With all of it a tree across the street stood there as one lit shape (2026-12-28).
+fn leaf_afar(px: f32, share: f32) -> f32 {
+    return mix(1.0, share, smoothstep(0.015, 0.12, px));
+}
+
+// How near the middle of a town a place is, 1 there, down to `away` far from any: the towns are the streets' (`path_lively`), how far
+// it reaches is the leaves' own (`town_m`), since the streets' takes in every home. Where no ring is, nothing glows.
 fn leaf_near_town(p: vec3<f32>) -> f32 {
     if (surface_marks[0].z == 0u) {
         return 0.0;
@@ -181,9 +188,10 @@ fn leaf_near_town(p: vec3<f32>) -> f32 {
         }
         let shines = path_row(at + 2u);
         let about = path_row(at + 3u);
+        let own = path_row(LEAF_LIGHTS_AT);
         let round_m = ring.z * atan2(x, y) - about.x;
-        let far = vec2<f32>(a - shines.x, round_m - floor(round_m / about.y + 0.5) * about.y) / shines.z;
-        return mix(shines.y, 1.0, exp(-dot(far, far)));
+        let far = vec2<f32>(a - shines.x, round_m - floor(round_m / about.y + 0.5) * about.y) / max(own.z, 1.0);
+        return mix(own.w, 1.0, exp(-dot(far, far)));
     }
     return 0.0;
 }
@@ -219,5 +227,5 @@ fn leaf_sends(spot: vec3<f32>, look: LeafLook, p: vec3<f32>, albedo: vec3<f32>, 
     let px = sqrt(max(dot(ax, ax), dot(ay, ay)));
     let lit = LeafLit(u32(form.x), form.y, form.z, form.w, more.y, more.z);
     let g = leaf_light(lit, LeafPlace(vec2<f32>((spot.y - 0.5) * wide, spot.x), look.inside, out, leaf_rib(look.thick), px, own, health));
-    return leaf_hue(select(color.rgb, albedo, color.r < 0.0), spot.x, more.w) * (color.w * bright * g * leaf_near_town(p));
+    return leaf_hue(select(color.rgb, albedo, color.r < 0.0), spot.x, more.w) * (color.w * bright * g * leaf_afar(px, path_row(LEAF_LIGHTS_AT).y) * leaf_near_town(p));
 }

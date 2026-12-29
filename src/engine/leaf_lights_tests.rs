@@ -41,6 +41,25 @@ impl Place {
     }
 }
 
+/// FROM AFAR A HINT, NEVER A LIT SHAPE, AND A HOME'S GARDEN ALL BUT DARK (the operator, 2026-12-28: "The plants all look bright blue from
+/// a distance."): a leaf a few pixels long has at most a fifth of its light, close by it has all of it, and what one eats or picks from a
+/// tree is dimmer than what grows beside the streets.
+#[test]
+fn from_afar_a_leaf_is_only_a_hint() {
+    let lights = shipped().leaf_lights.expect("leaves glow");
+    let rows = table(&shipped()).expect("the shipped plants read");
+    assert_eq!(rows[0], [0.0, lights.from_afar, lights.town_m, lights.away]);
+    let module = Evaluator::parse(&shader()).expect("the part parses");
+    let ev = Evaluator::new(&module);
+    let left = |px: f32| ev.call("leaf_afar", vec![Value::F32(px), Value::F32(lights.from_afar)]).expect("it runs").floats().unwrap()[0];
+    assert!((left(0.005) - 1.0).abs() < 1.0e-6, "at arm's length it has {}", left(0.005));
+    assert!(left(0.2) <= 0.2 && left(0.05) < left(0.02), "from afar it has {}", left(0.2));
+    assert!(lights.away <= 0.15 && lights.town_m < 200.0, "{} is left far from a town, whose light reaches {} m", lights.away, lights.town_m);
+    let of = |names: &[&str]| names.iter().map(|n| lights.kinds[*n].nits).collect::<Vec<_>>();
+    let (eaten, grown) = (of(&["lettuce_leaf", "bean_leaf", "tomato_leaf", "strawberry_leaf", "apple_leaf", "fig_leaf"]), of(&["hosta_leaf", "fern_leaflet", "violet_leaf", "rose_leaf"]));
+    assert!(eaten.iter().all(|a| grown.iter().all(|b| a * 2.0 < *b)), "{eaten:?} beside {grown:?}");
+}
+
 /// THE TABLE SAYS WHAT THE FILE SAYS, and the shader looks for it where it is: every kind of leaf that has a row finds it by its number, every
 /// other finds none, and a row for a leaf that is not there or a number no leaf can have is refused.
 /// Seen red (2026-12-26), with the kinds counted from 2: "assertion `left == right` failed: aster_ray left: false right: true".

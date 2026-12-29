@@ -70,9 +70,8 @@ pub struct Ways {
     pub nits: f32,
     /// How long until the next swell of light comes by.
     pub swell_s: f32,
-    /// How far apart the names stand along a line, and the languages each is written in, one after the other.
+    /// How far apart the names stand along a line (in which languages: `i18n::on_signs`).
     pub names_m: f32,
-    pub languages: Vec<String>,
 }
 
 /// How high the picture of a name is, in dots of `WAY_DOT` metres (87-way-lines.wgsl).
@@ -119,8 +118,8 @@ impl Ways {
         if !(0.0..=200.0).contains(&self.nits) || !(3.0..=600.0).contains(&self.swell_s) || self.lines.iter().any(|l| !(0.0..=3.0).contains(&l.swell)) {
             return Err("nits goes from 0 to 200, swell_s goes from 3 to 600 and swell from 0 to 3".into());
         }
-        if !(2.0..=100.0).contains(&self.names_m) || self.languages.len() > 4 {
-            return Err("names_m goes from 2 to 100, and there are up to 4 languages".into());
+        if !(2.0..=100.0).contains(&self.names_m) {
+            return Err("names_m goes from 2 to 100".into());
         }
         Ok(())
     }

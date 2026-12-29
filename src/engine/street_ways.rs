@@ -81,6 +81,8 @@ pub(crate) struct WayNets {
     /// Their names, which are drawn beside the game: until they are done the lines go without.
     pub names: Vec<Option<Name>>,
     drawing: Option<std::thread::JoinHandle<Vec<Option<Name>>>>,
+    /// The language they are drawn for: another chosen, and they are drawn again.
+    names_in: &'static str,
 }
 
 impl WayNets {
@@ -88,9 +90,11 @@ impl WayNets {
     /// reuse: site: which ship and which door they were laid for.
     pub(crate) fn lay(&mut self, state: &EngineState, here: &Here, ways: Option<&Ways>, towns: u32) {
         let Some(ways) = ways else { return *self = Self::default() };
-        if self.names.is_empty() && self.drawing.is_none() {
+        let language = humanity_core::i18n::language();
+        if (self.names.is_empty() || self.names_in != language) && self.drawing.is_none() {
             let ways = ways.clone();
-            self.drawing = Some(std::thread::spawn(move || crate::engine::street_names::drawn(&ways, &humanity_core::storage::data_dir())));
+            self.names_in = language;
+            self.drawing = Some(std::thread::spawn(move || crate::engine::street_names::drawn(&ways, &humanity_core::storage::data_dir(), language)));
         }
         if let Some(done) = self.drawing.take_if(|d| d.is_finished()) {
             // None is drawn again when it failed: the lines are then without.
