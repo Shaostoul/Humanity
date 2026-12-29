@@ -13302,14 +13302,14 @@ spread of 0.15, and a brow bends tighter than that; `bent_spread` in `88-surface
 `a_tight_bend_glows_as_the_profile_does`). The band is softer and warmer, and still there. Not looked
 into yet: the color of the light from the street, which is all that skin gets below that edge.
 
-## BUG-NEW: "Something went wrong. Try refreshing." on a website page where nothing had failed (FIXED 2026-12-28, found 2026-12-28)
+## BUG-877: "Something went wrong. Try refreshing." on a website page where nothing had failed (FIXED 2026-12-28, found 2026-12-28)
 
 **Symptom**: the red note at the foot of the Files page, now and then as it opened (seen at 1366 x 650), over a page that worked.
 **Root cause**: a page that watches its own size and changes it in answer is told of the last change a frame later, and the browser
 reports that as an error, "ResizeObserver loop completed with undelivered notifications". The note took it for a throw nobody caught.
 **Fix**: `window.onerror` in `web/shared/shell.js` lets that one message go. Test: `scripts/tests/error-banner-web.test.js`.
 
-## BUG-NEW-2: on a first visit the sky in the website's bars could move out of step with the page's (FIXED 2026-12-28, found 2026-12-28)
+## BUG-878: on a first visit the sky in the website's bars could move out of step with the page's (FIXED 2026-12-28, found 2026-12-28)
 
 **Symptom**: with nothing kept in the browser yet, the stars in the top and bottom bars drifted apart from the stars behind the page.
 **Root cause**: the bars' sky took over the start of the page's drift before that had begun (its picture was still on the way), so it had
@@ -13317,7 +13317,7 @@ none to take. With the picture already in the browser the start was there, which
 **Fix**: `hosSpacePane` in `web/shared/shell.js` waits until the page's drift has begun. Test: `scripts/tests/corners-layout-web.test.js`,
 each page with a store of its own.
 
-## BUG-NEW-3: in the app's Library, everything below a table with a long cell ran off the right side (FIXED 2026-12-28, found 2026-12-28)
+## BUG-879: in the app's Library, everything below a table with a long cell ran off the right side (FIXED 2026-12-28, found 2026-12-28)
 
 **Symptom**: in "HumanityOS on one page", the lines of the first table and every paragraph after it were cut at the page's right edge.
 **Root cause**: a table's cell is laid beside the next one, where a plain label does not wrap. One long cell made the table wider than the
@@ -13325,7 +13325,7 @@ page, and what stands below a wide thing takes its width.
 **Fix**: the cells wrap (`src/gui/widgets/markdown.rs`). Test: `a_long_cell_of_a_table_stays_in_the_page`; found by
 `translation_fit_tests::a_page_holds_in_spanish_as_in_english`, which had counted as many cut lines in English.
 
-## BUG-NEW-4: in a light theme the open room's name was dark on a dark row (FIXED 2026-12-25, found 2026-12-25)
+## BUG-880: in a light theme the open room's name was dark on a dark row (FIXED 2026-12-25, found 2026-12-25)
 
 - **Found**: in a picture of the chat in the light theme, drawn for the names in color: "# global" could not be read.
 - **Cause**: the open room's row is a fifth of the accent, near black, whatever the theme, and in a light one its name is dark ink.

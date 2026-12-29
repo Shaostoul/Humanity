@@ -13,7 +13,7 @@
 //     another server goes by the name on it.
 //  4. The pages that draw names load the script after what it asks for.
 //  5. The sent mark is in the green of what went well, not in grey.
-//  6. The room that is open is read in every ready-made theme (BUG-NEW-4: in the light ones it was dark on dark).
+//  6. The room that is open is read in every ready-made theme (BUG-880: in the light ones it was dark on dark).
 //
 // Seen red 2026-12-25 against copies of web/ (HOS_WEB_DIR), each with one thing broken: the hue taken from the
 // key's own letters and not from its id (1), names left as light as their pictures (1 and 2), a name coloured by

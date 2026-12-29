@@ -981,7 +981,7 @@ mod tests {
         assert_eq!(strip_md(wrapped[0]), "Use it carefully. Rule of thumb, not a sourced");
     }
 
-    /// A long cell of a table takes several lines, and what stands below the table stays in the page (BUG-NEW-3).
+    /// A long cell of a table takes several lines, and what stands below the table stays in the page (BUG-879).
     #[test]
     fn a_long_cell_of_a_table_stays_in_the_page() {
         fn rights(shape: &egui::Shape, out: &mut Vec<(String, f32)>) {

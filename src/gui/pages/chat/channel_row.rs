@@ -84,7 +84,7 @@ pub(super) fn text_row_height(ui: &egui::Ui, theme: &Theme) -> f32 {
 
 /// The open room's ground: a wash of the accent, as the DM and scratchpad rows mark theirs. On a light page it is
 /// laid on the room row's own light ground: until 2026-12-25 it was near black there too, under dark words
-/// (BUG-NEW-4). web/chat/sidebar.css draws the same two.
+/// (BUG-880). web/chat/sidebar.css draws the same two.
 pub(super) fn open_fill(theme: &Theme) -> Color32 {
     let accent = theme.accent();
     if theme.is_light() {

@@ -373,7 +373,7 @@
   background: rgb(from var(--accent) calc(r / 5 + 15) calc(g / 5 + 15) calc(b / 5 + 15));
   box-shadow: inset var(--row-accent-width) 0 0 var(--accent);
 }
-/* On a light page the wash lies on the row's own light ground (channel_row.rs open_fill; BUG-NEW-4). */
+/* On a light page the wash lies on the row's own light ground (channel_row.rs open_fill; BUG-880). */
 :root[data-theme="light"] .sidebar-unified-left #tab-servers .channel-item.active { background: color-mix(in srgb, var(--accent) 25%, var(--server-row-bg)); }
 .sidebar-unified-left .dm-item { background: var(--dm-row-bg); }
 .sidebar-unified-left .dm-item:hover,
