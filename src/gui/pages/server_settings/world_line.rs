@@ -25,7 +25,8 @@ pub(crate) const NUMBERS: [(&str, &str, &str); 7] = [
 ];
 
 /// The switches, the same way.
-pub(crate) const SWITCHES: [(&str, &str, &str); 2] = [
+pub(crate) const SWITCHES: [(&str, &str, &str); 3] = [
+    ("verified_only", "line_admin.verified_only", "line_admin.verified_only_hint"),
     ("staff_go_ahead", "line_admin.staff_go_ahead", "line_admin.staff_go_ahead_hint"),
     ("members_go_ahead", "line_admin.members_go_ahead", "line_admin.members_go_ahead_hint"),
 ];

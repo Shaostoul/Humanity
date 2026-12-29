@@ -1346,6 +1346,127 @@ mod tests {
         ticking.abort();
     }
 
+    /// The rule for who may enter the shared world, as an owner sets it in Server Settings.
+    fn verified_only(state: &crate::relay::relay::RelayState, on: bool) {
+        use crate::relay::owner_rules::OwnerRules;
+        let rule = [("verified_only".to_string(), serde_json::json!(on))].into_iter().collect();
+        state.line().rules = crate::relay::world_line::Rules::change(&state.db, &rule).unwrap();
+    }
+
+    /// What the relay says to a `game_join` sent straight away, with no place in line asked for: "in", or the owner to write to.
+    async fn enters(sock: &mut TestSocket, name: &str) -> Result<(), String> {
+        send_json(sock, serde_json::json!({ "type": "game_join", "player_name": name, "character_mode": "local" })).await;
+        let told = next_game_of(sock, &["game_line", "game_welcome"]).await.expect("an answer to the join");
+        if told["type"] == "game_welcome" {
+            return Ok(());
+        }
+        assert_eq!(told["verified_only"], true, "{told}");
+        Err(told["owner"].as_str().unwrap().to_string())
+    }
+
+    /// THE SHARED WORLD OF A NEW SERVER IS FOR VERIFIED PEOPLE (the operator, 2026-12-28), without anybody turning a switch.
+    #[test]
+    fn a_new_servers_shared_world_is_for_verified_people() {
+        use crate::relay::owner_rules::OwnerRules;
+        assert!(crate::relay::world_line::Rules::from_file().verified_only);
+    }
+
+    /// ONLY VERIFIED PEOPLE COME IN: whoever sends the join straight away is refused all the same, is told whom to write to, and is
+    /// nowhere in the world. The verified, a moderator and the owner come in. A restart changes nothing, and when the owner opens the
+    /// world to everybody, everybody comes in.
+    #[tokio::test]
+    async fn only_verified_people_enter_the_shared_world() {
+        let (state, port) = spawn_relay("world_lock", Features::default()).await;
+        verified_only(&state, true);
+        let mut people = Vec::new();
+        for (seed, name, role) in [(61u8, "Olive", "owner"), (62, "Mia", ""), (63, "Vera", "verified"), (64, "Mo", "mod")] {
+            let (sock, key) = bind_socket(&state, port, [seed; 32], Some(name), 1).await;
+            if !role.is_empty() {
+                state.db.set_role(&key, role).unwrap();
+            }
+            people.push((sock, key, name));
+        }
+        let (mut stranger, strangers_key) = bind_socket(&state, port, [65; 32], None, 1).await;
+        assert_eq!(enters(&mut stranger, "Nobody").await, Err("Olive".to_string()), "a stranger");
+        for (sock, key, name) in &mut people {
+            let may = *name != "Mia";
+            assert_eq!(enters(sock, name).await.is_ok(), may, "{name}");
+            assert_eq!(state.game_world.read().await.find_player_entity(key).is_some(), may, "{name}");
+        }
+        assert!(state.game_world.read().await.find_player_entity(&strangers_key).is_none());
+
+        // A restart reads the rule and the badges from the database again.
+        let after = crate::relay::world_line::WorldLine::load(&state.db, std::time::Instant::now());
+        assert!(after.rules.verified_only);
+        *state.line() = after;
+        let mia = people.iter_mut().find(|(_, _, name)| *name == "Mia").unwrap();
+        assert_eq!(enters(&mut mia.0, "Mia").await, Err("Olive".to_string()), "after a restart");
+
+        verified_only(&state, false);
+        assert_eq!(enters(&mut mia.0, "Mia").await, Ok(()), "open to everybody");
+    }
+
+    /// NOBODY WAITS FOR WHAT IS NOT OPEN TO THEM: the line, asked for a place by a signed request, says so at once and gives none.
+    #[tokio::test]
+    async fn whoever_is_not_verified_gets_no_place_in_line() {
+        let (state, port) = spawn_relay("world_lock_line", Features::default()).await;
+        verified_only(&state, true);
+        let (_mia, key) = bind_socket(&state, port, [66; 32], Some("Mia"), 1).await;
+        let ask = || async {
+            use humanity_protocol::pq_crypto::{derive_dilithium_seed, DilithiumKeypair};
+            let at = crate::relay::signed_request::next_test_timestamp();
+            let words = crate::relay::signed_request::request_preimage(&format!("127.0.0.1:{port}"), crate::relay::world_line_api::PURPOSE, at);
+            let sig = hex::encode(DilithiumKeypair::from_seed(&derive_dilithium_seed(&[66; 32])).sign(words.as_bytes()));
+            let body = serde_json::json!({ "key": key, "timestamp": at, "sig": sig });
+            let r = state.http_client.post(format!("http://127.0.0.1:{port}/api/world-line")).json(&body).send().await.unwrap();
+            r.json::<Value>().await.unwrap()
+        };
+        let told = ask().await;
+        assert_eq!((told["verified_only"].as_bool(), told.get("ticket")), (Some(true), None), "{told}");
+        state.db.set_role(&key, "verified").unwrap();
+        let told = ask().await;
+        assert!(told["verified_only"].is_null(), "verified now: {told}");
+    }
+
+    /// NOTHING ABOUT THE WORLD IS DONE FOR SOMEBODY WHO MAY NOT COME IN: they take no bunk and no home, and hear why. What only reads
+    /// still answers.
+    #[tokio::test]
+    async fn whoever_is_not_verified_takes_nothing_in_the_world() {
+        let (state, port) = spawn_relay("world_lock_rest", Features::default()).await;
+        verified_only(&state, true);
+        let (mut mia, key) = bind_socket(&state, port, [67; 32], Some("Mia"), 1).await;
+        for kind in ["game_take_bunk", "game_choose_home", "game_position_update", "game_put_down", "game_fleet_give"] {
+            send_json(&mut mia, serde_json::json!({ "type": kind, "position": [0.0, 1.7, 0.0] })).await;
+            let told = next_game_of(&mut mia, &["game_line"]).await.unwrap_or_else(|| panic!("no word about {kind}"));
+            assert_eq!(told["verified_only"], true, "{kind}: {told}");
+        }
+        let id = crate::relay::flood::key_id(&key);
+        for kind in ["game_leave", "game_home_request", "chat"] {
+            assert!(!crate::relay::world_line::refuses(&state, &key, &id, kind), "{kind}");
+        }
+    }
+
+    /// A BADGE TAKEN AWAY ENDS THE VISIT: at the next look they are out of the world and told why, and whoever kept theirs stays.
+    #[tokio::test]
+    async fn whoever_loses_the_badge_leaves_the_shared_world() {
+        let (state, port) = spawn_relay("world_lock_badge", Features::default()).await;
+        verified_only(&state, true);
+        let (mut vera, veras) = bind_socket(&state, port, [68; 32], Some("Vera"), 1).await;
+        let (mut finn, finns) = bind_socket(&state, port, [69; 32], Some("Finn"), 1).await;
+        for key in [&veras, &finns] {
+            state.db.set_role(key, "verified").unwrap();
+        }
+        assert_eq!((enters(&mut vera, "Vera").await, enters(&mut finn, "Finn").await), (Ok(()), Ok(())));
+        state.db.set_role(&veras, "member").unwrap();
+        for second in 0..10 {
+            crate::relay::world_line::badges_are_looked_at(&state, second).await;
+        }
+        let here = |key: String| { let state = state.clone(); async move { state.game_world.read().await.find_player_entity(&key).is_some() } };
+        assert_eq!((here(veras).await, here(finns).await), (false, true));
+        let told = next_game_of(&mut vera, &["game_line"]).await.expect("she is told why");
+        assert_eq!(told["verified_only"], true, "{told}");
+    }
+
     /// A FRIEND IN THE WORLD BRINGS ONE AHEAD OF THE LINE, over the wire (2026-12-24, world_line.rs `bring`). With one
     /// place in the world, taken, and two people waiting: the welcome says that friends may go ahead, the message moves the second
     /// of the two to the front, and whoever asks is told the same for somebody who is not here at all.

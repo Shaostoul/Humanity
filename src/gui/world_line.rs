@@ -37,6 +37,8 @@ pub enum Wait {
     Turn { until: Instant },
     /// In their own world, and in no line until they ask for the shared one again.
     Out(Why),
+    /// In their own world: the shared one is for verified people only, and they are not one. `owner` runs the server.
+    VerifiedOnly { owner: String },
 }
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
@@ -60,6 +62,8 @@ pub enum Ask {
     Leave,
     Join,
     Here,
+    /// The chat, to write to whoever runs the server.
+    Chat,
 }
 
 /// What the server answered about a place.
@@ -104,6 +108,9 @@ pub fn read(v: &Value, now: Instant) -> Option<(Wait, Duration)> {
     if v["closed"] == true {
         return Some((Wait::Out(Why::Closed(humanity_protocol::calendar::parse_date(v["until"].as_str()?)?)), Duration::ZERO));
     }
+    if v["verified_only"] == true {
+        return Some((Wait::VerifiedOnly { owner: v["owner"].as_str().unwrap_or("").to_string() }, Duration::ZERO));
+    }
     if v["turn"] == true {
         let left = n("seconds")?;
         return Some((Wait::Turn { until: now + Duration::from_secs(left) }, Duration::from_secs(left.min(10) + 1)));
@@ -144,6 +151,14 @@ fn why_words(why: Why) -> String {
     .to_string()
 }
 
+/// Whom to write to, to be let in; `owner` is empty where the server names nobody.
+pub fn verified_words(owner: &str) -> String {
+    match owner {
+        "" => t("line.verified_only_nameless").to_string(),
+        name => tf("line.verified_only", &[("owner", &name)]),
+    }
+}
+
 /// `1:42` until `then`.
 fn left(then: Instant, now: Instant) -> String {
     let s = then.saturating_duration_since(now).as_secs();
@@ -179,6 +194,7 @@ impl Line {
             Wait::InLine(p) => Some((t("line.title"), vec![place_words(p), time_words(p.minutes), t("line.meanwhile").to_string()])),
             Wait::Turn { .. } => None,
             Wait::Out(why) => Some((t("line.own_world"), vec![why_words(*why), t("line.back_on_page").to_string()])),
+            Wait::VerifiedOnly { owner } => Some((t("line.own_world"), vec![verified_words(owner)])),
         }
     }
 
@@ -189,6 +205,7 @@ impl Line {
             Some(Wait::InLine(p)) => serde_json::json!({ "place": p.place, "of": p.of, "minutes": p.minutes }),
             Some(Wait::Turn { .. }) => serde_json::json!({ "turn": true }),
             Some(Wait::Out(why)) => serde_json::json!({ "out": format!("{why:?}") }),
+            Some(Wait::VerifiedOnly { owner }) => serde_json::json!({ "verified_only": true, "owner": owner }),
         }
     }
 }
@@ -239,6 +256,18 @@ fn body(ui: &mut egui::Ui, theme: &Theme, line: &Line) -> Option<Ask> {
                 asked = Some(Ask::Join);
             }
         }
+        Wait::VerifiedOnly { owner } => {
+            title(ui, t("line.own_world"));
+            text(ui, &verified_words(owner));
+            ui.horizontal_wrapped(|ui| {
+                if Button::primary(t("line.open_chat")).hint("line.open_chat_hint").show(ui, theme) {
+                    asked = Some(Ask::Chat);
+                }
+                if Button::secondary(t("line.try_again")).hint("line.try_again_hint").show(ui, theme) {
+                    asked = Some(Ask::Join);
+                }
+            });
+        }
     }
     asked
 }
@@ -276,6 +305,17 @@ pub fn draw_card(ui: &mut egui::Ui, theme: &Theme, state: &mut GuiState) {
 mod tests {
     use super::*;
     use serde_json::json;
+
+    /// SOMEBODY WHO IS NOT VERIFIED READS WHOM TO WRITE TO, by the name the server gives, and never an empty screen.
+    #[test]
+    fn whoever_is_not_verified_reads_whom_to_write_to() {
+        let hears = |owner: &str| {
+            let (wait, _) = read(&json!({ "verified_only": true, "owner": owner, "message": "x" }), Instant::now()).expect("the app knows the word");
+            Line { wait: Some(wait), ..Default::default() }.hud_lines().expect("the HUD says it").1.concat()
+        };
+        assert!(hears("Shaostoul").contains("Write to Shaostoul in the chat"), "{}", hears("Shaostoul"));
+        assert!(!hears("").contains("{{") && hears("").contains("whoever runs this server"), "{}", hears(""));
+    }
 
     /// THE SERVER'S WORDS ARE READ AS THEY ARE SENT (relay/world_line.rs `Answer::json`), and said as a person would.
     #[test]

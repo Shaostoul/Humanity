@@ -2446,6 +2446,11 @@ pub async fn handle_game_join(
         }
     }
 
+    // The shared world for verified people only (world_line.rs): before anything of the world is touched.
+    if crate::relay::world_line::refuses_join(state, my_key) {
+        return;
+    }
+
     // A join naming ANOTHER ship, or naming one when this relay has none, is refused before
     // anything is spawned (home_plots.rs).
     let mut join_home = crate::relay::handlers::game_state::JoinHome::from_join(raw);

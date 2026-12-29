@@ -766,6 +766,15 @@ the size of the files after compression. A thousand visitors who open both are a
 
 ## 15. The line for the shared world (planned 2026-12-23, built in rungs)
 
+**Who may enter it at all (2026-12-28).** The operator: "Only verified users get in. That's the hardlock. No spam accounts get into the
+MMO." `verified_only` in data/server/world_line.ron, on as shipped; Server Settings > The line for the shared world turns it off
+for a server hosted for friends. The rule is the one of a chat channel for verified people (`ReadLevel::Verified` on
+`chat_access::rank_of`), so moderators, admins and the owner may enter too. The server asks it (`world_line::locked_out`) before a
+place in line is given (`POST /api/world-line`), at every `game_join` before anything of the world is touched, for every other
+`game_*` message of somebody who is not in the world (all but the few that only read or leave, `OUTSIDE_TOO`), and every ten seconds of
+everybody inside: whoever lost the badge leaves. The answer is `game_line {verified_only, owner}`: both apps then say whom to write to, by
+the name of the server's owner, with a button to the chat. Playing in one's own world, the chat and the website stay open.
+
 The operator, 2026-12-23: "Can we add a join queue where people can sit and wait for their spot in line to
 join? So they could see like I'm spot 1,356 in line and it might take X minutes to join." Section 14 says
 why there has to be one: every server carries only so many people in one crowd. Files:

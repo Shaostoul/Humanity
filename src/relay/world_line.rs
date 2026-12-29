@@ -25,6 +25,9 @@ use serde_json::{json, Value};
 
 use super::flood::{key_id, KeyId, Tier};
 use super::handlers::game_state::GameWorld;
+use humanity_protocol::chat_access::ReadLevel;
+
+use super::chat_access::rank_of;
 use super::owner_rules::OwnerRules;
 use super::relay::RelayState;
 use super::world_room::Room;
@@ -47,6 +50,7 @@ const FRIENDS_HOUR: Duration = Duration::from_secs(3_600);
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
 #[serde(deny_unknown_fields)]
 pub struct Rules {
+    pub verified_only: bool,
     pub people: u32,
     pub late_ms: u32,
     pub late_percent: u32,
@@ -205,11 +209,15 @@ pub enum Answer {
     Full,
     /// Nobody new until that day (`Allowed::closed_until`): the month's traffic is nearly used up.
     Closed { until: i64 },
+    /// Verified people only (`Rules::verified_only`), and they are not. `owner`: the name of whoever runs this server, to
+    /// write to; empty where nobody with a name does.
+    VerifiedOnly { owner: String },
 }
 
 /// The words for [`Answer::Full`] and [`Answer::Closed`], for an app that does not know them by key.
 pub const LINE_FULL: &str = "The line for the shared world is full. Try again in a few minutes.";
 pub const CLOSED: &str = "The shared world takes nobody new for now: this server has nearly used up its traffic for the month. The chat goes on.";
+pub const VERIFIED_ONLY: &str = "The shared world here is open to verified people only. Write to whoever runs this server in the chat to be let in.";
 
 impl Answer {
     /// What an app is told, the same over the socket (`game_line`) and in answer to a request.
@@ -222,6 +230,7 @@ impl Answer {
             }),
             Answer::Full => json!({ "full": true, "message": LINE_FULL }),
             Answer::Closed { until } => json!({ "closed": true, "until": humanity_protocol::calendar::date_string(*until), "message": CLOSED }),
+            Answer::VerifiedOnly { owner } => json!({ "verified_only": true, "owner": owner, "message": VERIFIED_ONLY }),
         }
     }
 }
@@ -700,6 +709,65 @@ fn round_minutes(minutes: f64) -> u32 {
     ((minutes / to).round() * to).clamp(1.0, 60_000.0) as u32
 }
 
+/// THE LOCK: what to tell `key` when the shared world is for verified people (`Rules::verified_only`) and they are not one. None:
+/// they may come in. It is the rule of a channel for verified people (chat_access.rs), so moderators, admins and the owner may
+/// too, and a database that does not answer keeps the door shut.
+pub fn locked_out(state: &RelayState, key: &str) -> Option<Answer> {
+    if !state.line().rules.verified_only || ReadLevel::Verified.admits(rank_of(&state.db, key)) {
+        return None;
+    }
+    let owners = state.db.owner_keys().unwrap_or_default();
+    let owner = owners.iter().find_map(|k| state.db.current_name_for_key(k).ok().flatten()).unwrap_or_default();
+    Some(Answer::VerifiedOnly { owner })
+}
+
+/// The lock before a `game_join`: true when `key` may not come in, which they are told; a place they had in line goes.
+pub fn refuses_join(state: &RelayState, key: &str) -> bool {
+    let Some(why) = locked_out(state, key) else { return false };
+    state.line().leave(key);
+    tell_answer(state, key, &why);
+    true
+}
+
+/// The `game_*` messages of somebody who is NOT in the world that the lock lets by: the join, which answers for itself, leaving, and
+/// what only reads (one's own home, ledger and list, the map). Everything else has to do with the world, so a new kind of
+/// message is locked until it is named here.
+const OUTSIDE_TOO: [&str; 10] = [
+    "game_join", "game_leave", "game_home_request", "game_transport_list", "game_friends_homes", "game_fleet_ledger_request", "game_fleet_gives_request",
+    "game_fleet_totals_request", "game_map_suns_request", "game_moves_request",
+];
+
+/// The lock for every other message about the shared world: true when nothing is done with it, because its sender is not in the
+/// world and may not come in. Whoever is in it was let in, and is looked at again by [`badges_are_looked_at`].
+pub fn refuses(state: &RelayState, key: &str, id: &KeyId, kind: &str) -> bool {
+    if !kind.starts_with("game_") || OUTSIDE_TOO.contains(&kind) || state.game_world.crowd.walker(id).is_some() {
+        return false;
+    }
+    let Some(why) = locked_out(state, key) else { return false };
+    tell_answer(state, key, &why);
+    true
+}
+
+/// Everybody in the world is asked for their badge again once in [`READ_EVERY_S`] seconds, a part of them each second: whoever has
+/// none any more (taken away, or the lock was just turned on) leaves the world and is told why.
+pub async fn badges_are_looked_at(state: &Arc<RelayState>, second: u64) {
+    if !state.line().rules.verified_only {
+        return;
+    }
+    let of_now: Vec<String> = {
+        let world = state.game_world.read().await;
+        let players = world.entities.iter().filter(|(id, e)| e.entity_type == "player" && **id % READ_EVERY_S == second % READ_EVERY_S);
+        players.filter_map(|(_, e)| e.owner.clone()).collect()
+    };
+    for key in of_now {
+        if let Some(why) = locked_out(state, &key) {
+            tracing::info!("Game: somebody who is not verified any more stepped out of the world");
+            super::handlers::msg_handlers::despawn_player_now(state, &key).await;
+            tell_answer(state, &key, &why);
+        }
+    }
+}
+
 /// The door, for a `game_join`: true when `key` may go in. When not, they are told their place (`game_line`). The
 /// caller holds the world, so nobody comes or goes in between.
 pub fn let_in(state: &RelayState, world: &GameWorld, key: &str, (address, tier): (&str, Tier)) -> bool {
@@ -708,11 +776,16 @@ pub fn let_in(state: &RelayState, world: &GameWorld, key: &str, (address, tier):
     }
     let answer = state.line().enter(key, address, tier, Instant::now());
     if answer != Answer::In {
-        let mut place = answer.json();
-        place["type"] = json!("game_line");
-        tell(state, key, place);
+        tell_answer(state, key, &answer);
     }
     answer == Answer::In
+}
+
+/// `game_line`: where `key` stands.
+fn tell_answer(state: &RelayState, key: &str, answer: &Answer) {
+    let mut place = answer.json();
+    place["type"] = json!("game_line");
+    tell(state, key, place);
 }
 
 /// `game_bring {id}`: `key` asks for the person of that short id to go ahead of the line, and is told whether they do.
@@ -784,6 +857,7 @@ pub async fn run(state: Arc<RelayState>) {
                 }
             }
         }
+        badges_are_looked_at(&state, second).await;
         if second % READ_EVERY_S == 0 {
             let rules = Rules::load(&state.db);
             let places = {
