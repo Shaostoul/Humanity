@@ -266,7 +266,6 @@ fn built_in_level() -> ShadowLevel {
         sky_extent_m: 64.0,
         taps: 16,
         soft: true,
-        coarse_from_m: 0.02,
     }
 }
 
