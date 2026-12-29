@@ -300,7 +300,6 @@ impl ChatVideos {
     }
 
     /// The address of the video playing, if one is.
-    #[cfg(test)]
     pub(crate) fn playing(&self) -> Option<&str> {
         self.live.iter().find(|(_, l)| l.view.is_playing()).map(|(k, _)| k.as_str())
     }
