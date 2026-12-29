@@ -3687,6 +3687,8 @@
             // wet corner's basin, so the reflection and the look editor's mirror are in every home.
             // The glass is the box's front face inset by the cabinet's frame; one mirror reflects at
             // a time, the nearest in view, so a home's several cost no more than one.
+            // E opens Edit look on the spot (engine/built_uses.rs).
+            provides: Some("look"),
             mirror: Some((
                 face: "front",
                 frame_m: 0.03,
@@ -3861,9 +3863,9 @@
         // the renderer's planar reflection (docs/design/mirrors.md). Until then
         // it was a portrait display showing your profile; the Profile page now
         // has its own wall screen beside it (`profile_screen_1`, the east wall
-        // south of the mirror). Walking up to it and pressing E still opens the
-        // look editor, because the bedroom's room type (data/rooms.ron) lists
-        // `customize_appearance`. There is no standing-mirror model yet, so the
+        // south of the mirror). E at it opens Edit look, in whatever room it stands
+        // (`provides` below; one hangs on the town square's wall too,
+        // data/machines/ship.ron). There is no standing-mirror model yet, so the
         // body is a primitive box in a walnut frame colour round the glass.
         "standing_mirror": (
             shape: "box",
@@ -3883,6 +3885,8 @@
             auto_recipe: None,
             container_type: None,
             model: None,
+            // E opens Edit look on the spot (engine/built_uses.rs).
+            provides: Some("look"),
             mirror: Some((
                 face: "front",
                 frame_m: 0.04,

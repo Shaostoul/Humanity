@@ -89,8 +89,9 @@ glass in front of the silver lets through best; the default tint says so.
 
 **The bedroom (both homestead households, `data/machines/home.ron` and `home_solo.ron`):** the
 standing mirror (`standing_mirror_1`, the east wall at z 32 to 33, facing into the room) is a mirror
-with no screen, in a walnut frame colour. Pressing E at it still opens the look editor (the bedroom's
-room type lists `customize_appearance`). **The Profile page moved to its own wall screen beside it**,
+with no screen, in a walnut frame colour. E at it, and at any mirror, opens Edit look where you stand (its type's
+`provides: "look"`, `src/engine/built_uses.rs`; until 2026-12-29 only the room's type did). The same mirror hangs on the
+town square's wall (`square_mirror`, `data/machines/ship.ron`; checked against the code 2026-12-29). **The Profile page moved to its own wall screen beside it**,
 `profile_screen_1`: the east wall south of the mirror (z 30.4 to 31.6), its base 1.2 m over the
 floor, facing into the room. The bedroom's several TVs for the game pages are another task; until
 then this screen keeps the Profile page in the bedroom.
