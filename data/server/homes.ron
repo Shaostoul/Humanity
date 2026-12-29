@@ -15,6 +15,9 @@
     // held for somebody below is theirs all the same.
     // The first time this is true, the server writes down the number of every home, and none ever changes again.
     open: false,
+    // Whether people are told, where they pick a home and once they moved in, that homes may be reset later (Server Settings > Homes on the ship).
+    // It only says so and resets nothing. Turn it off once the homes are there to stay.
+    may_reset: true,
     // Whether people can see which homes are taken and which are free, in the app and on the website. Never who lives where.
     map: false,
     // How many days a home is kept for somebody who does not sign in, once the ship is full. Any signed sign-in to

@@ -27,6 +27,11 @@ make sure you inform the duet to update docs as you develop them."
 
 ## To update
 
+### 2026-12-28, homes: the note that homes may still be reset (branch claude/homes-note)
+- Server Settings > Homes on the ship has a second switch, "Homes may still be reset" (`may_reset` in `data/server/homes.ron`, on by default, the
+  signed action `homes.set`). While it is on, the app and the website say so above "Live here", the map in the town square says it under a free home,
+  and so do the words after somebody moved in. For the server owner's guide, `docs/design/ship-homes-and-logistics.md` (question 20) and `docs/FEATURES.md`.
+
 ### 2026-12-28, the sunflower: the ship as one sees it from outside (branch claude/sunflower-land)
 
 What a person sees:

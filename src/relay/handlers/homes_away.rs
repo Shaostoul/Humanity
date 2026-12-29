@@ -56,6 +56,8 @@ use crate::relay::storage::{plot_owner_id, Storage, StoredPiece};
 #[serde(deny_unknown_fields)]
 pub struct Rules {
     pub open: bool,
+    /// People are told where they pick a home that homes may be reset later ([`start_over`]).
+    pub may_reset: bool,
     pub map: bool,
     pub away_days: u32,
     pub held: Vec<HeldFor>,

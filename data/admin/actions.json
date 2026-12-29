@@ -553,7 +553,7 @@
     {
       "id": "homes.status",
       "label": "See whether homes are open and how long one is kept",
-      "description": "Whether people may have a home on the ship yet, whether the map of homes is shown, how many days one is kept for somebody who does not sign in once every home is taken, the homes held for somebody, and the numbers kept aside.",
+      "description": "Whether people may have a home on the ship yet, whether they are told that homes may still be reset, whether the map of homes is shown, how many days one is kept for somebody who does not sign in once every home is taken, the homes held for somebody, and the numbers kept aside.",
       "category": "homes",
       "role": "admin",
       "danger": "read",
@@ -563,12 +563,13 @@
     {
       "id": "homes.set",
       "label": "Open homes, show the map, set how long a home is kept",
-      "description": "Whether people may have a home on this server's ship yet (while they may not, nobody is given one, whether they choose it, move house or join the world; whoever has one keeps it), whether the map of which homes are free is shown in the app and on the website, and how many days somebody may stay away before their home may go to somebody who asks for one while every home is taken. Any signed sign-in to this server counts as being here. A field left empty keeps what it has. The same settings are in data/server/homes.ron.",
+      "description": "Whether people may have a home on this server's ship yet (while they may not, nobody is given one, whether they choose it, move house or join the world; whoever has one keeps it), whether people are told where they pick one that homes may still be reset (it resets nothing by itself), whether the map of which homes are free is shown in the app and on the website, and how many days somebody may stay away before their home may go to somebody who asks for one while every home is taken. Any signed sign-in to this server counts as being here. A field left empty keeps what it has. The same settings are in data/server/homes.ron.",
       "category": "homes",
       "role": "admin",
       "danger": "safe",
       "inputs": [
         { "name": "open", "label": "Homes are open: people can choose one", "kind": "bool", "required": false },
+        { "name": "may_reset", "label": "Homes may still be reset: people are told so where they pick one", "kind": "bool", "required": false },
         { "name": "map", "label": "Show the map of which homes are free", "kind": "bool", "required": false },
         { "name": "away_days", "label": "Days a home is kept (0 = for good)", "kind": "number", "required": false, "min": 0, "max": 3650, "hint": "30" }
       ],

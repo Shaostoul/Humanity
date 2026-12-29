@@ -360,7 +360,7 @@
     const box = document.getElementById('homes-view');
     if (!box || !view || !view.rules) return;
     const drawn = function (r) { renderHomes(r.data); };
-    const switches = ['open', 'map'].map(function (name) {
+    const switches = ['open', 'may_reset', 'map'].map(function (name) {
       const on = hint(el('input', { type: 'checkbox', cls: 'hos-check' }), 'homes_admin.' + name + '_hint');
       on.checked = view.rules[name] === true;
       on.addEventListener('change', function () { run('homes.set', { [name]: on.checked }, 'homes-status', drawn); });

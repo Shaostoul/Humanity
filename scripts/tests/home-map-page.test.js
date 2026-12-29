@@ -209,6 +209,34 @@ test("while homes are not open only the home held for a person is theirs to take
   assert.deepStrictEqual(p.sent.pop(), { type: "game_move_home", plot: "r0-2-0" });
 });
 
+test("whoever picks a home reads first that homes may be reset, and once more when they moved in", async () => {
+  const note = word("home_map.may_reset"), short = word("home_map.may_reset_short");
+  const p = signedIn({ may_reset: true });
+  const reads = (words) => p.text().includes(words);
+  assert.ok(reads(note) && p.button("home_map.live_here") && p.text().indexOf(note) < p.text().indexOf(word("home_map.live_here")), p.text());
+  p.g.YourHomeMap.choose(1, 5);
+  assert.ok(!reads(note), "not of a home that is somebody else's: " + p.text());
+  const to = p.M.address(p.M.makePlan(MAP), 8);
+  p.g.YourHomeMap.choose(to.street, to.number);
+  p.press("home_map.live_here");
+  const moved = { moved: true, plot: { id: "r0-2-0", kind: "homestead", start: "homestead" } };
+  p.say(answer({ ...moved, may_reset: true }));
+  assert.ok(reads(word("home_map.moved", { address: at(p, 8) }) + " " + short) && reads(note), p.text());
+  // An answer that says nothing of homes changes nothing; one from a server that does not say so has no note.
+  p.say({ type: "game_home", plot: null, starts: [], refused: "again", message: "x" });
+  assert.ok(reads(note), p.text());
+  p.say(answer(moved));
+  assert.ok(!reads(note), p.text());
+  // Nor has one whose homes are not open, but of the home a person has.
+  assert.ok(!signedIn({ open: false, may_reset: true }).text().includes(note));
+  assert.ok(signedIn({ ...moved, moved: undefined, open: false, may_reset: true }).text().includes(note));
+  // Somebody without a key reads it before they make one.
+  const q = page({ ...OPEN, may_reset: true });
+  q.status("no_identity");
+  await settle();
+  assert.ok(q.text().includes(note) && q.text().includes(word("home_map.no_key")), q.text());
+});
+
 test("a home kept for a prize says so, and the nearest free number is beside it", () => {
   const p = signedIn({ map: { ...MAP, kinds: "gnxp" + "ctxx" + "htxx" + "xxxx" } });
   p.g.YourHomeMap.choose(1, 1);
