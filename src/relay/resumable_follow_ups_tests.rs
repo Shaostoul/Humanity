@@ -49,14 +49,14 @@ async fn a_retried_finish_never_hashes_the_stripped_file() {
     let full = r.send(&id, "tok_ann", 0, &video).await.expect_err("no room at the finish");
     assert_eq!(full.status(), StatusCode::INSUFFICIENT_STORAGE, "{}", full.words());
     assert!(r.session(&id).is_some_and(|s| s.hash_checked), "the hash was checked once and recorded");
-    assert!(!contains(&std::fs::read(r.part(&id)).unwrap(), b"+47.6553-122.6870"), "test setup: the strip already changed the file");
+    assert!(!contains(&std::fs::read(r.part(&id)).unwrap(), b"+40.6892-074.0445"), "test setup: the strip already changed the file");
 
     unfill(&r);
     let size = video.len() as u64;
     let done = r.send(&id, "tok_ann", size, &[]).await;
     let done = done.unwrap_or_else(|e| panic!("the retried finish stores the video: {e:?}"));
     let stored = std::fs::read(r.waiting.join(done["filename"].as_str().unwrap())).unwrap();
-    assert!(!contains(&stored, b"+47.6553-122.6870"), "stored without the place it was filmed");
+    assert!(!contains(&stored, b"+40.6892-074.0445"), "stored without the place it was filmed");
 }
 
 /// R2 (a). A CONNECTION DROPPED DURING THE FINISH LOSES NOTHING: the last piece's answer never
@@ -262,7 +262,7 @@ async fn the_days_allowance_stops_a_piece_and_the_rest_comes_after_the_reset() {
 /// A HEIC still photo: `ftyp` then a top-level `meta` (which holds the picture and its location)
 /// and the picture data, and no movie.
 fn heic_photo() -> Vec<u8> {
-    let meta = mp4_box(b"meta", &[[0u8; 4].to_vec(), mp4_box(b"iinf", b"GPS+47.6553-122.6870")].concat());
+    let meta = mp4_box(b"meta", &[[0u8; 4].to_vec(), mp4_box(b"iinf", b"GPS+40.6892-074.0445")].concat());
     [mp4_box(b"ftyp", b"heic\0\0\0\0mif1heic"), meta, mp4_box(b"mdat", &bytes(400))].concat()
 }
 
@@ -304,7 +304,7 @@ async fn a_heic_photo_is_refused_unless_the_person_keeps_everything() {
     let id = r.start("tok_ann", keep("walk.mp4", &video, "video/mp4")).await.unwrap();
     let done = r.send(&id, "tok_ann", 0, &video).await.unwrap();
     let stored = std::fs::read(r.waiting.join(done["filename"].as_str().unwrap())).unwrap();
-    assert!(contains(&stored, b"+47.6553-122.6870"), "kept by choice, the video keeps where it was filmed");
+    assert!(contains(&stored, b"+40.6892-074.0445"), "kept by choice, the video keeps where it was filmed");
 
     let photo = jpeg_with_location();
     let id = r.start("tok_ann", keep("garden.jpg", &photo, "image/jpeg")).await.unwrap();

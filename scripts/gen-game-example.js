@@ -111,7 +111,8 @@ function roomsOf(text) {
 /** One storage place as the page shows it: its label, its items (named and weighed), its places. */
 function place(node, items) {
   const out = { label: node.label, kind: node.kind };
-  if (node.location) out.location = node.location;
+  if (node.where_you_live) out.where_you_live = true;
+  else if (node.location) out.location = node.location;
   const things = [];
   const kids = [];
   for (const c of node.children || []) {

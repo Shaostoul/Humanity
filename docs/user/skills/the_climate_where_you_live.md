@@ -432,7 +432,7 @@ know it before you trust any rainfall design figure for this area.
 
 NOAA's modern precipitation frequency product is **NOAA Atlas 14**,
 delivered through the Precipitation Frequency Data Server. I queried the
-server for the Silverdale coordinates, 47.6448 N, 122.6949 W. It
+server for the Silverdale coordinates, 47.6445 N, 122.6949 W. It
 returned: "Error 3.0: Selected location is not within a project area."
 
 **Washington is not in NOAA Atlas 14.** NOAA's own page for Atlas 2 still
@@ -1021,7 +1021,7 @@ return periods of 2, 5, 10, 25, 50 and 100 years.
 
 **NOAA NWS HDSC, Precipitation Frequency Data Server.**
 `https://hdsc.nws.noaa.gov/pfds/` and the point query
-`https://hdsc.nws.noaa.gov/cgi-bin/hdsc/new/fe_text_mean.csv?lat=47.6448&lon=-122.6949&data=depth&units=english&series=pds`
+`https://hdsc.nws.noaa.gov/cgi-bin/new/fe_text_mean.csv?lat=47.6445&lon=-122.6949&data=depth&units=english&series=pds`
 The point query for the Silverdale coordinates returned "Error 3.0:
 Selected location is not within a project area," which is the primary
 evidence quoted above that Silverdale is outside NOAA Atlas 14. The PFDS

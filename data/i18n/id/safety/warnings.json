@@ -1,0 +1,36 @@
+{
+  "words": {
+    "warnings/money/title": "Meminta uang",
+    "warnings/money/explain": "Penipuan hampir selalu berakhir dengan permintaan uang: kartu hadiah, transfer bank, kripto, atau investasi yang katanya tidak mungkin rugi.",
+    "warnings/money/advice": "Jangan mengirim uang atau kode kartu hadiah kepada orang yang belum pernah Anda temui langsung. Kalau seorang teman yang meminta, pastikan dulu kepadanya lewat cara lain.",
+    "warnings/recovery_phrase/title": "Meminta frasa pemulihan atau kunci Anda",
+    "warnings/recovery_phrase/explain": "Frasa pemulihan Anda adalah identitas Anda. Siapa pun yang memilikinya menguasai akun Anda dan semua isinya.",
+    "warnings/recovery_phrase/advice": "Tidak seorang pun dari HumanityOS atau server mana pun akan pernah meminta frasa pemulihan Anda. Jangan pernah mengetiknya di dalam pesan.",
+    "warnings/staff_claim/title": "Mengaku sebagai staf",
+    "warnings/staff_claim/explain": "Orang yang mengatakan dirinya staf HumanityOS, petugas bantuan, atau admin server mungkin bukan. Peran yang sebenarnya di sebuah server tampil di samping nama di daftar anggota.",
+    "warnings/staff_claim/advice": "Periksa perannya di daftar anggota. Admin yang asli tidak pernah memerlukan frasa pemulihan, kata sandi, atau uang Anda.",
+    "warnings/move_elsewhere/title": "Memindahkan percakapan ke tempat lain",
+    "warnings/move_elsewhere/explain": "Ajakan untuk melanjutkan di aplikasi lain, lewat telepon, atau dalam panggilan video pribadi menjauhkan Anda dari alat di sini yang melindungi Anda: Blokir, Laporkan, dan pengaturan keselamatan Anda.",
+    "warnings/move_elsewhere/advice": "Anda boleh menolak. Tetaplah di sini sampai Anda tahu siapa dia.",
+    "warnings/urgency_secrecy/title": "Tekanan atau kerahasiaan",
+    "warnings/urgency_secrecy/explain": "Tekanan supaya bertindak saat ini juga, ancaman tentang akun Anda, atau permintaan untuk merahasiakan sesuatu adalah cara yang umum untuk mencegah orang berpikir dua kali atau bertanya kepada orang yang mereka percaya.",
+    "warnings/urgency_secrecy/advice": "Jangan terburu-buru. Selalu boleh berbicara dengan orang yang Anda percaya sebelum melakukan apa pun."
+  },
+  "made_from": {
+    "warnings/money/title": "d97e33",
+    "warnings/money/explain": "e49db0",
+    "warnings/money/advice": "48a276",
+    "warnings/recovery_phrase/title": "c4a656",
+    "warnings/recovery_phrase/explain": "41906b",
+    "warnings/recovery_phrase/advice": "ae2118",
+    "warnings/staff_claim/title": "f3beee",
+    "warnings/staff_claim/explain": "2b2b9f",
+    "warnings/staff_claim/advice": "5b59ae",
+    "warnings/move_elsewhere/title": "0fc497",
+    "warnings/move_elsewhere/explain": "46770b",
+    "warnings/move_elsewhere/advice": "4a41e7",
+    "warnings/urgency_secrecy/title": "523f09",
+    "warnings/urgency_secrecy/explain": "5ab791",
+    "warnings/urgency_secrecy/advice": "656616"
+  }
+}

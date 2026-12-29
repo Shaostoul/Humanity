@@ -1,4 +1,4 @@
-//! The Silverdale fixtures of the map pack tests (BUG-156, drawn_surface_pack_tests.rs), which the
+//! The shared fixtures of the map pack tests (BUG-156, drawn_surface_pack_tests.rs), which the
 //! simulation's walk test uses too (systems::crossing_tests::drawn_surface_pack): the shipped
 //! Earth, the home map packs, the probe grid and the built patches the ground is read from. Apart
 //! from the tests so that the crate split can put them behind its `test-support` feature (rung 2).
@@ -27,15 +27,15 @@ pub fn real_earth() -> (PlanetHeightmap, OceanMask, PlanetDef) {
 
 /// The shipped home map packs (data/maps/packs: Silverdale and Seattle Center, whole-Earth maps
 /// rung 2) as the set the engine publishes at world entry. Read once per test binary.
-pub fn silverdale_map() -> Arc<crate::map_ground::MapSet> {
+pub fn home_map() -> Arc<crate::map_ground::MapSet> {
     crate::map_ground::home_set().expect("the home map packs ship in data/maps/packs")
 }
 
-/// The `silverdale-home-marker` vantage's standing point (tests/visual/
-/// vantages.json): 200 m north of 47.645 N, 122.695 W, on the slope above the
-/// Dyes Inlet waterfront.
-pub const STAND_LAT: f64 = 47.645 + 200.0 / M_PER_DEG_LAT;
-pub const STAND_LON: f64 = -122.695;
+/// The `park-home-marker` vantage's standing point (tests/visual/vantages.json):
+/// a meadow of Manchester State Park, a public park 100 m from the water, with
+/// the ground rising into the trees to the west.
+pub const STAND_LAT: f64 = 47.576;
+pub const STAND_LON: f64 = -122.547;
 
 /// A direction `east_m`, `north_m` metres from the standing point.
 pub fn near_stand(east_m: f64, north_m: f64) -> DVec3 {

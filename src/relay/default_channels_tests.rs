@@ -50,6 +50,11 @@ fn the_default_channels_file_is_whole() {
         assert!(pinned.chars().count() <= humanity_protocol::chat_access::PINNED_TEXT_CEILING, "#{}: short enough to be kept whole", ch.id);
         assert!(ch.heading.as_deref().is_none_or(|key| english(key) != key && english(key).chars().count() <= humanity_protocol::chat_access::HEADING_CEILING), "#{}: its heading is a word key en.json has, and fits", ch.id);
     }
+    // #showcase's text names a button and a page: by the names they have (home-showcase.md).
+    let showcase = get("showcase").expect("#showcase is a default channel").pinned_words();
+    for name in ["home_look.walk", "nav.your_home"] {
+        assert!(showcase.contains(english(name)), "#showcase's text says {name} as the app does");
+    }
     let main = get(MAIN_CHANNEL).expect("#global is a default channel");
     assert_eq!((main.made, main.local_only), (Made::Always, false), "#global is made at every start");
     assert_eq!(all.iter().filter(|c| c.local_only).count(), 1, "one local room");

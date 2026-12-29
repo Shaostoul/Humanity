@@ -14,6 +14,10 @@ var GameExample = (function () {
 
   function t(key, vars) { return i18n.t(key, vars); }
 
+  // The place the person chose on How-to or Laws (/shared/place.js), '' until they choose one: where
+  // the example's home stands, as the desktop's Home storage says it (its `where_you_live`).
+  var yourPlace = '';
+
   /** An element with a class and, when given, its words (set as text, never as markup). */
   function el(tag, cls, text) {
     var e = document.createElement(tag);
@@ -81,7 +85,8 @@ var GameExample = (function () {
     var s = el('summary', null, p.label);
     i18n.hint(s, 'chat.page.section_arrow_hint');
     var n = (p.items || []).length + (p.children || []).length;
-    if (p.location) s.appendChild(el('span', 'game-count', p.location));
+    var where = p.where_you_live ? yourPlace : p.location;
+    if (where) s.appendChild(el('span', 'game-count', where));
     if (n) s.appendChild(el('span', 'game-count', t('game_example.place_count', { n: n })));
     d.appendChild(s);
     if (p.items && p.items.length) {
@@ -237,11 +242,30 @@ var GameExample = (function () {
     return section(id, spec[0], spec[1], function (b) { spec[2](b, data); });
   }
 
+  function data(file) {
+    return fetch('/data/' + file, { cache: 'no-cache' })
+      .then(function (r) { if (!r.ok) throw new Error(String(r.status)); return r.json(); })
+      .then(function (j) { return window.i18n && window.i18n.texts ? window.i18n.texts(file, j) : j; });
+  }
+
+  /** The chosen place's name. The list of places is fetched only when this browser keeps a choice, and
+      a page that draws no home (Colony) loads no place.js. */
+  function chosenPlace() {
+    var P = window.hosPlace, kept = null;
+    try { kept = P && window.localStorage.getItem(P.KEY); } catch (e) { /* a private window */ }
+    if (!kept) return Promise.resolve('');
+    return data('how_to/index.json').then(function (j) {
+      var id = P.read(window.localStorage, j.places || []);
+      return id ? j.places.filter(function (p) { return p.id === id; })[0].name : '';
+    }).catch(function () { return ''; });
+  }
+
   /** The example, fetched fresh (no-cache: the deploy replaces it with the game's data). */
   function load() {
-    return fetch('/data/game_example.json', { cache: 'no-cache' })
-      .then(function (r) { if (!r.ok) throw new Error(String(r.status)); return r.json(); })
-      .then(function (j) { return window.i18n && window.i18n.texts ? window.i18n.texts('game_example.json', j) : j; });
+    return Promise.all([data('game_example.json'), chosenPlace()]).then(function (got) {
+      yourPlace = got[1];
+      return got[0];
+    });
   }
 
   /** Open or shut every section and container under `root`. */

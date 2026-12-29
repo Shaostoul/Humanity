@@ -1,5 +1,5 @@
 {
-  "_comment": "Top-level entries are ENTITIES (You, your home, a vehicle). Each is a container holding rooms / sub-containers / items, any depth. `location` is a soft reference (a label) shown as detail; `coordinate` is [lat, lon] and bridges to real-terrain world-gen. Live backpack contents inject at the node with kind:'backpack'. This is seeded with a realistic Mt. Rainier (14,411 ft, glaciated) 3-day / 2-night summit kit.",
+  "_comment": "Top-level entries are ENTITIES (You, your home, a vehicle). Each is a container holding rooms / sub-containers / items, any depth. `location` is a soft reference (a label) shown as detail; `where_you_live`: true shows the place the person chose on How-to or Laws instead, and nothing until they choose one: write no real town here. Live backpack contents inject at the node with kind:'backpack'. This is seeded with a realistic Mt. Rainier (14,411 ft, glaciated) 3-day / 2-night summit kit.",
   "entities": [
     {
       "id": "you",
@@ -14,8 +14,7 @@
       "id": "home",
       "label": "Home",
       "kind": "building",
-      "location": "Silverdale, WA",
-      "coordinate": [47.6448, -122.6952],
+      "where_you_live": true,
       "children": [
         {
           "id": "garage",

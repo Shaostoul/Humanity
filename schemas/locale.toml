@@ -46,6 +46,7 @@ centre = "{ lat, lon } decimal degrees, WGS84"
 bounds = "{ north, south, east, west } the simulated extent"
 elevation_m = "{ min, max, mean } metres"
 timezone = "IANA timezone id"
+authorities = "Who fills each role here: { role id (a kind = role entry of data/sources/registry.json): { name, serves, url, note } }. serves is the widest place of the jurisdictions chain the body answers for (a county's health district serves the county, a state agency the state): the app shows a body only to somebody whose chosen place lies in it (scripts/build-how-to.js refuses one that serves no listed place)"
 sources = "Array of { what, url, licence } for every claim in this file"
 
 # ── climate.json: what the weather does here, normally ──

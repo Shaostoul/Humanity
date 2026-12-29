@@ -32,8 +32,8 @@ fn jpeg(w: u32, h: u32) -> Vec<u8> {
     out.into_inner()
 }
 
-/// The words a phone writes where it took a picture, as they ride in an Exif segment.
-const WHERE_TAKEN: &[u8] = b"GPSLatitude 47.5650 N GPSLongitude 122.6270 W";
+/// The words a phone writes where it took a picture (here the Statue of Liberty), as they ride in an Exif segment.
+const WHERE_TAKEN: &[u8] = b"GPSLatitude 40.6892 N GPSLongitude 074.0445 W";
 
 /// `jpeg` with an Exif segment (APP1) holding [`WHERE_TAKEN`] just after its start.
 fn jpeg_with_exif(w: u32, h: u32) -> Vec<u8> {

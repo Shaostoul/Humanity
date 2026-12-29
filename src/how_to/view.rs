@@ -18,9 +18,9 @@ pub enum View {
 }
 
 /// The steps a run shows, in order: a step with an `if` on a choose step shows once that option
-/// is picked. A step with an `if` on `place` always shows, labelled with its place, until the
-/// person's place is a saved setting (increment 7): hiding a step on a place we do not know could
-/// hide a legal or safety note from the person it applies to.
+/// is picked. A step with an `if` on `place` always shows, labelled with its place, whatever place the
+/// person chose: somebody who chose a country may live in the one state the step is for, and hiding it
+/// could hide a legal or safety note from the person it applies to.
 pub fn visible_steps<'a>(h: &'a HowTo, run: Option<&Run>) -> Vec<&'a Step> {
     h.steps
         .iter()

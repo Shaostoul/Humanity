@@ -1,0 +1,36 @@
+{
+  "words": {
+    "warnings/money/title": "Pedido de dinheiro",
+    "warnings/money/explain": "Os golpes quase sempre terminam em um pedido de dinheiro: cartões-presente, transferências bancárias, criptomoedas ou um investimento que não tem como dar prejuízo.",
+    "warnings/money/advice": "Não envie dinheiro nem códigos de cartões-presente a quem você não conheceu pessoalmente. Se o pedido vier de uma amizade, confirme antes com ela por outro meio.",
+    "warnings/recovery_phrase/title": "Pedido da sua frase de recuperação ou das suas chaves",
+    "warnings/recovery_phrase/explain": "Sua frase de recuperação é a sua identidade. Quem tiver a frase fica com a sua conta e com tudo o que há nela.",
+    "warnings/recovery_phrase/advice": "Ninguém do HumanityOS nem de nenhum servidor vai pedir sua frase de recuperação, nunca. Nunca digite a frase em uma mensagem.",
+    "warnings/staff_claim/title": "Alguém diz ser da equipe",
+    "warnings/staff_claim/explain": "Quem diz ser da equipe do HumanityOS, do suporte ou admin de um servidor talvez não seja. As funções verdadeiras de um servidor aparecem ao lado dos nomes na lista de membros.",
+    "warnings/staff_claim/advice": "Confira a função da pessoa na lista de membros. Admins de verdade nunca precisam da sua frase de recuperação, das suas senhas ou do seu dinheiro.",
+    "warnings/move_elsewhere/title": "Levar a conversa para outro lugar",
+    "warnings/move_elsewhere/explain": "Pedir para continuar em outro app, por telefone ou em uma chamada de vídeo particular afasta você das ferramentas daqui que protegem você: Bloquear, Denunciar e suas configurações de segurança.",
+    "warnings/move_elsewhere/advice": "Você pode dizer não. Fique aqui até saber quem é a pessoa.",
+    "warnings/urgency_secrecy/title": "Pressão ou segredo",
+    "warnings/urgency_secrecy/explain": "Pressão para agir na hora, ameaças sobre a sua conta ou pedir que você guarde segredo são formas comuns de impedir que as pessoas pensem duas vezes ou perguntem a alguém de confiança.",
+    "warnings/urgency_secrecy/advice": "Não tenha pressa. Nunca há problema em conversar com alguém de confiança antes de fazer qualquer coisa."
+  },
+  "made_from": {
+    "warnings/money/title": "d97e33",
+    "warnings/money/explain": "e49db0",
+    "warnings/money/advice": "48a276",
+    "warnings/recovery_phrase/title": "c4a656",
+    "warnings/recovery_phrase/explain": "41906b",
+    "warnings/recovery_phrase/advice": "ae2118",
+    "warnings/staff_claim/title": "f3beee",
+    "warnings/staff_claim/explain": "2b2b9f",
+    "warnings/staff_claim/advice": "5b59ae",
+    "warnings/move_elsewhere/title": "0fc497",
+    "warnings/move_elsewhere/explain": "46770b",
+    "warnings/move_elsewhere/advice": "4a41e7",
+    "warnings/urgency_secrecy/title": "523f09",
+    "warnings/urgency_secrecy/explain": "5ab791",
+    "warnings/urgency_secrecy/advice": "656616"
+  }
+}
