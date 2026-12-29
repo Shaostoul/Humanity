@@ -310,3 +310,5 @@ same places, one game after the other. Every place was read twice in a row; the 
   four places where it waited). That is why the kitchen's 17 ms less on the card give no more frames.
 - **What costs more:** over Silverdale the clouds took 12.1 ms of the card before and 20.3 after (`cloud_screen`, `cloud_shade`,
   `cloud_light`). The sky was not the same: the older build showed gray haze there and no cloud at all.
+- **Silverdale's ground was still loading** in all four readings: 6,400 to 11,300 pieces of it were drawn, about 12,000 once it stands
+  (the game's log, 25 seconds). Loaded whole it is no faster: 79 ms a picture two minutes later, at 8:36 and under more cloud.
