@@ -1326,9 +1326,9 @@
     .hos-col.hos-named .hos-corner-page, .hos-col.hos-icons.hos-tall .hos-corner-names { flex-direction: column; justify-content: center; gap: 0; padding: 0 5px; }
     .hos-col.hos-named .hos-corner-page-word, .hos-col.hos-named .hos-corner-under, .hos-col.hos-icons.hos-tall .hos-corner-under { display: block; font-size: var(--hos-under-f); line-height: var(--hos-under-l); white-space: nowrap; }
     .hos-col.hos-named .hos-corner-names .hos-corner-page-word { display: none; }
-    /* In a low button its word stands clear of its frame. */
-    .hos-col.hos-named:not(.hos-tall) .hos-corner-names { padding-bottom: 3px; }
-    .hos-col.hos-named:not(.hos-tall) .hos-corner-names .hos-i, .hos-col.hos-named:not(.hos-tall) .hos-corner-names .hos-i svg { width: calc(var(--hos-under-i) - 4px); height: calc(var(--hos-under-i) - 4px); }
+    /* In a tight button its word stands clear of its frame. */
+    .hos-col.hos-named.hos-tight .hos-corner-names { padding-bottom: 3px; }
+    .hos-col.hos-named.hos-tight .hos-corner-names .hos-i, .hos-col.hos-named.hos-tight .hos-corner-names .hos-i svg { width: calc(var(--hos-under-i) - 4px); height: calc(var(--hos-under-i) - 4px); }
     .hos-col.hos-named .hos-corner-page .hos-i, .hos-col.hos-named .hos-corner-page .hos-i svg { width: var(--hos-under-i); height: var(--hos-under-i); }
     .hos-corner-page[hidden] { display: none; }
     .hos-lang .hos-w, .hos-col.hos-icons .hos-corner-page-word { display: none; }
@@ -2500,7 +2500,7 @@
   // ROOM FOR EACH NAME UNDER ITS ICON (13.36; realm_buttons.rs `named`): `sides` are `{ buttons, columns, room }`, the room
   // with the slanted ends in it. On a lower window the buttons stand less tall, down to `least`, then the ends (`slant`)
   // shorter, down to NAV_UNDER.slant. Null where not even that leaves room for every button.
-  var NAV_UNDER = { font: 12, low: 11, line: 1.1, icon: 20, iconLeast: 15, free: 2, pad: 5, slant: 12 };
+  var NAV_UNDER = { font: 12, low: 11, line: 1.1, icon: 20, iconLeast: 15, free: 2, frame: 7, pad: 5, slant: 12 };
   function navNamed(sides, slant, least) {
     var held = sides.filter(function (s) { return s.buttons > 0; });
     var end = held.reduce(function (e, s) { return Math.min(e, Math.floor((s.room - s.buttons * least) / s.columns)); }, slant);
@@ -2591,6 +2591,7 @@
         c.more.hidden = !c.chapters && s.fit.shown[k] >= c.links.length;
         c.el.classList.toggle('hos-tall', row >= NAV_COL.word); // room for the word under the question mark
         c.el.classList.toggle('hos-named', under);
+        c.el.classList.toggle('hos-tight', row - line < W.icon + W.frame);
         c.el.classList.toggle('hos-icons', !under && c.show !== 'text');
         wide = Math.max(wide, tall);
         if (under) wide = Math.max(wide, Math.min(NAV_REALM_NAMES_WIDTH * u, navUnderWidth(c.el)));

@@ -67,8 +67,10 @@ const UNDER_LOW: f32 = 11.0 / 12.0;
 const UNDER_PAD: f32 = 5.0;
 const UNDER_LINE: f32 = 1.1;
 const UNDER_FREE: f32 = 2.0;
-/// In a low button with a frame: how much smaller its icon is, and how much higher its word ends, to stand clear of it.
+/// In a button with a frame and less free room than `UNDER_TIGHT`: how much smaller its icon is, and how much higher its
+/// word ends, to stand clear of the frame.
 const UNDER_FRAMED: [f32; 2] = [4.0, 3.0];
+const UNDER_TIGHT: f32 = 7.0;
 /// More's words and hint (en.json): the Menu's own word, and what More opens.
 const MORE_WORDS: &str = "nav.more";
 const MORE_HINT: &str = "realm.more_hint";
@@ -524,7 +526,8 @@ fn word_under(p: &Painter, theme: &Theme, rect: Rect, words: &str, framed: bool,
     let two = laid(words, font).size().x > room && rect.height() >= UNDER_ICON + 2.0 * line + UNDER_FREE;
     let split = two.then(|| two_rows(words, |w| laid(w, font).size().x)).flatten();
     let (words, tall) = split.map_or_else(|| (fits(words), line), |s| (fits(&s), 2.0 * line));
-    let [less, up] = if framed && rect.height() < UNDER_FULL { UNDER_FRAMED } else { [0.0; 2] };
+    let tight = framed && rect.height() - tall < theme.nav_icon_size + UNDER_TIGHT;
+    let [less, up] = if tight { UNDER_FRAMED } else { [0.0; 2] };
     Under { icon: (rect.height() - tall - UNDER_FREE - less).min(theme.nav_icon_size), words, tall: tall + up }
 }
 
