@@ -36,8 +36,7 @@
         (kind: Flash, color: (1.00, 1.00, 1.00), cd: 2000000.0, beat: Some((every_s: 3.0, lasts_s: 0.2, rows_apart_s: 1.0)), by_day: Some(10.0), wide_m: Some(3.0)),
     ],
 
-    // THE STRINGS: which edge gets which kind. `every_m` and `cd` here go before the ones above. The docks' green and the
-    // engines' red stand on what the generator builds behind the disc, and come with it.
+    // THE STRINGS: which edge gets which kind. `every_m` and `cd` here go before the ones above.
     strings: [
         (kind: White, along: StillRings),
         (kind: Amber, along: DrumEnds),
@@ -50,6 +49,15 @@
         // Four lines along the spine, and both edges of the disc.
         (kind: White, along: SpineLines(4)),
         (kind: White, along: DiscEdges),
+        // THE DOCKS: each berth is a lane between two rows of green that run in toward the middle of the disc, one along the pier's edge and
+        // one on the plate at the berth's other side. Bright enough to be seen from 50 km. And four red ones round every engine.
+        // The numbers are gen_rules.ron's (`discs.back`: the piers and the engines).
+        (kind: Green, along: DiscRows((count: 8, from_m: 160.0, to_m: 680.0, beside_m: 21.0, foot_m: 60.0)), every_m: Some(40.0), cd: Some(500.0)),
+        (kind: Green, along: DiscRows((count: 8, from_m: 160.0, to_m: 680.0, beside_m: -21.0, foot_m: 60.0)), every_m: Some(40.0), cd: Some(500.0)),
+        (kind: Green, along: DiscRows((count: 8, from_m: 360.0, to_m: 680.0, beside_m: 105.0)), every_m: Some(40.0), cd: Some(500.0)),
+        (kind: Green, along: DiscRows((count: 8, from_m: 360.0, to_m: 680.0, beside_m: -105.0)), every_m: Some(40.0), cd: Some(500.0)),
+        (kind: Red, along: DiscRows((count: 8, turned: 0.5, from_m: 1415.0, to_m: 1545.0, beside_m: 65.0)), every_m: Some(130.0), cd: Some(200.0)),
+        (kind: Red, along: DiscRows((count: 8, turned: 0.5, from_m: 1415.0, to_m: 1545.0, beside_m: -65.0)), every_m: Some(130.0), cd: Some(200.0)),
         // The ship's own: on the end of the large leaf farthest to each side and on the still ring before the disc; in the middle of the
         // disc's back, so many metres off it; and on the end of every leaf.
         (kind: Port, along: Abeam(Port)),

@@ -1017,6 +1017,10 @@ fn set_look(renderer: &mut crate::renderer::Renderer, m: usize, world: &World, m
     if let (true, ShipStands::BetweenTheStars, Ok(strip)) = (look.lamps && look.pattern == Pattern::Smooth, stands, &world.strip) {
         (params2[1], params2[2]) = (strip.gain, strip.cos_beam);
     }
+    // Paint that glows says so where its lines would be, under 0.
+    if let (true, Some((r, g, b))) = (look.glows_cd_m2 > 0.0, look.second) {
+        params2[1] = -crate::renderer::light::units(look.glows_cd_m2, [r, g, b].map(srgb_to_linear));
+    }
     renderer.update_material_params2(m, params2);
     renderer.set_paved(m, is_ground(look.pattern));
     renderer.set_relief(m, look.shader_relief());

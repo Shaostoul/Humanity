@@ -1129,6 +1129,10 @@ fn ship_look(uv: vec2<f32>, uv_dx: vec2<f32>, uv_dy: vec2<f32>, base: vec3<f32>,
         albedo = mix(albedo, second, seam);
         rough = mix(rough, min(rough_in + 0.15, 1.0), seam);
         cover = seam;
+    } else if (code > 6.5) {
+        // 7 Stripes: slanted, as much of one colour as of the other.
+        let pair = max(size_m.x, 0.01);
+        albedo = mix(base, second, ship_line((uv.x + uv.y) / pair, 0.5, (fw.x + fw.y) / pair));
     } else if ((code > 2.5 && code < 3.5) || code > 4.5) {
         // 3 Mottle, the ground 5 Homes lays its pictures on (`ship_homes`), and 6 Lawn: five octaves from the patch size down, each faded out below a pixel.
         let scale = max(size_m.x, 0.01);
@@ -1643,6 +1647,10 @@ fn fs_surface(in: VertexOutput) -> FragOut {
         // Pattern 4, Smooth, has no lines: there they say how bright its strip of lamps is, and its beam.
         if (material.params2.y > 0.0 && material.params2.x >= 4000.0 && material.params2.x < 5000.0) {
             proc_emissive = proc_emissive + ship_strip(in.world_position, view_dir, material.params2.y, material.params2.z);
+        }
+        // Under 0 it is paint that glows in the dark, in its second colour.
+        if (material.params2.y < 0.0) {
+            proc_emissive = proc_emissive + look.line * -material.params2.y;
         }
         if (material.params2.x >= 5000.0 && material.params2.x < 6000.0) {
             // Pattern 5, Homes: the ring's floor shows the homes too far away to be drawn.

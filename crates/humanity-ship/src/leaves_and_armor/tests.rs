@@ -197,6 +197,9 @@ fn the_lamps_are_as_many_as_the_sums_have() {
     assert_eq!(n(&|l| matches!(l.hangs, Hangs::Petal(..))), 39);
     assert_eq!(n(&|l| l.hangs == Hangs::Still && [BOW, 2710.0, STERN].contains(&l.at.x)), 885);
     assert_eq!(n(&|l| (l.at.y.hypot(l.at.z) - 153.0).abs() < 0.01), 440);
+    // The docks: 8 piers' two edges with 14 green ones each, and the plate's 16 rows with 9; and 4 red ones round each of the 8 engines.
+    assert_eq!((n(&|l| l.kind == LampKind::Green), n(&|l| l.kind == LampKind::Red)), (8 * 2 * 14 + 16 * 9, 32));
+    assert!(lamps.iter().filter(|l| [LampKind::Green, LampKind::Red].contains(&l.kind)).all(|l| l.at.x > 5560.0 && l.at.y.hypot(l.at.z) < 2377.4));
     // What moves is amber, and nothing that stands still is.
     assert!(lamps.iter().all(|l| (l.kind == LampKind::Amber) == (l.hangs != Hangs::Still)));
     near("the lamp on the first large leaf's end", lamps.iter().find(|l| l.hangs == Hangs::Leaf(0, 0) && l.cd == 200.0).unwrap().at, [694.410, 15605.264, 1881.674]);

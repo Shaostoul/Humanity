@@ -105,7 +105,7 @@ pub struct LampString {
 }
 
 /// Where a string of lamps runs.
-#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
+#[derive(Debug, Clone, Copy, PartialEq, Serialize, Deserialize)]
 pub enum Edge {
     StillRings,
     DrumEnds,
@@ -120,6 +120,25 @@ pub enum Edge {
     Abeam(Side),
     /// One in the middle of the disc's back, so many metres off it.
     DiscBack(u32),
+    /// Straight rows on the disc's back that point away from its middle.
+    DiscRows(DiscRows),
+}
+
+/// Placed as gen_rules.ron's `discs.back` places what stands there: `count` evenly round, the first `turned` of the way to the next one past
+/// the middle of the first town centre, `beside_m` to one side of its own line and `foot_m` off the plate.
+#[derive(Debug, Clone, Copy, PartialEq, Serialize, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct DiscRows {
+    pub count: u32,
+    #[serde(default)]
+    pub turned: f64,
+    /// From and to so far out from the axis.
+    pub from_m: f64,
+    pub to_m: f64,
+    #[serde(default)]
+    pub beside_m: f64,
+    #[serde(default)]
+    pub foot_m: f64,
 }
 
 /// A side of the ship, for one who looks ahead and has the leaves' numbers upright.
@@ -283,6 +302,19 @@ impl OutsideLamps {
                         put(DVec3::X * (b + f64::from(off_m)), Hangs::Still);
                     }
                 }
+                Edge::DiscRows(rows) => {
+                    if let Some((_, b, _)) = ship.disc {
+                        let n = ((rows.to_m - rows.from_m) / every).round().max(1.0) as u32;
+                        for k in 0..rows.count {
+                            let (sin, cos) = det_math::sin_cos((f64::from(k) + rows.turned) / f64::from(rows.count) * TAU);
+                            let (out_way, round_way) = (DVec3::new(0.0, -cos, sin), DVec3::new(0.0, sin, cos));
+                            for i in 0..=n {
+                                let far = rows.from_m + (rows.to_m - rows.from_m) * f64::from(i) / f64::from(n);
+                                put(DVec3::X * (b + rows.foot_m + OFF_THE_WALL_M) + out_way * far + round_way * rows.beside_m, Hangs::Still);
+                            }
+                        }
+                    }
+                }
                 Edge::PetalPoints => {
                     let scale = armor.scale(ship.blocks);
                     for row in 0..armor.rows.len() {
@@ -337,6 +369,9 @@ impl Checked for OutsideLamps {
         }
         if self.strings.iter().any(|s| s.cd.is_some_and(|c| !(c >= 0.0)) || matches!(s.along, Edge::SpineLines(0 | 361..))) {
             return Err("a string's light must be 0 or more, and its lines 1 to 360".into());
+        }
+        if self.strings.iter().any(|s| matches!(s.along, Edge::DiscRows(r) if !(1..=360).contains(&r.count) || !(r.from_m >= 0.0 && r.to_m > r.from_m && r.to_m <= 10_000.0))) {
+            return Err("rows on the disc: 1 to 360 of them, from the smaller distance to the larger".into());
         }
         Ok(())
     }
