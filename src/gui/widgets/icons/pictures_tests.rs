@@ -54,7 +54,7 @@ fn every_icon_the_menu_names_is_a_file_here() {
     }
 }
 
-/// A PICTURE CAN BE AN ICON (Life's, the sunflower ship): its file is small, it is cut round with nothing in its
+/// A PICTURE CAN BE AN ICON (Life's, the sunflower ship, and Play's, the helmet's seal): its file is small, it is cut round with nothing in its
 /// corners, keeps its own colours whatever ink is asked for, and one that is not square is cut to its middle.
 #[test]
 fn a_picture_is_shown_round_in_its_own_colours() {
@@ -67,6 +67,17 @@ fn a_picture_is_shown_round_in_its_own_colours() {
     assert!([(0, 0), (55, 0), (0, 55), (55, 55)].iter().all(|&p| image[p].a() == 0), "its corners are empty");
     let yellow = image.pixels().iter().filter(|p| p.r() > 150 && p.g() > 90 && p.b() < 110).count();
     assert!(yellow > 56 * 56 / 8, "its petals are yellow: {yellow} of {}", 56 * 56);
+
+    // Play's, at a corner's own 28 pixels: its orange ring, and the helmet's white lines whole and not a grey blur.
+    let play = crate::gui::navigation::menu().realms.iter().find(|r| r.id == "play").expect("Play").icon.clone();
+    assert!(is_picture(&play), "{play} is a picture");
+    let bytes = std::fs::read(file(&play)).expect("its file");
+    assert!(bytes.len() < 40_000, "{} bytes", bytes.len());
+    let image = round_picture(&bytes, 28).expect("a picture");
+    let count = |is: &dyn Fn(&Color32) -> bool| image.pixels().iter().filter(|p| is(p)).count();
+    let orange = count(&|p| p.r() > 150 && (60..160).contains(&p.g()) && p.b() < 60);
+    let white = count(&|p| p.r() > 200 && p.g() > 200 && p.b() > 200);
+    assert!(orange >= 40 && white >= 60, "an orange ring of {orange} pixels, {white} white ones");
 
     // Three wide: red, green, red. The middle is what shows.
     let wide = image::RgbaImage::from_fn(90, 30, |x, _| image::Rgba(if (30..60).contains(&x) { [0, 255, 0, 255] } else { [255, 0, 0, 255] }));

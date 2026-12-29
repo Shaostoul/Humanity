@@ -3639,8 +3639,8 @@ and on the Menu page for a phone.
 
 ### Life's corner is the sunflower ship, Play's the helmet (2026-12-28)
 
-Life's corner shows a small round picture of the mothership in its own colours, Play's the helmet of the Project Universe
-seal, in the app and on the website. Any icon can be a picture: a `.webp` or `.png` of its name in `data/gui/icons/`.
+Life's corner shows a small round picture of the mothership in its own colours, Play's the helmet's seal of Project
+Universe, in the app and on the website. Any icon can be a picture: a `.webp` or `.png` of its name in `data/gui/icons/`.
 `docs/design/navigation-redesign.md` 13.35.
 
 ### Every button's name at once (2026-12-28, both apps; navigation-redesign.md 13.33)

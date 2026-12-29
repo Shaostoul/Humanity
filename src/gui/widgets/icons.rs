@@ -1210,7 +1210,7 @@ pub(crate) fn names_in_source() -> Vec<String> {
 pub fn painted(name: &str) -> Option<Painter> {
     Some(match name {
         "humanity" => paint_humanity,
-        "games" | "helmet" => paint_play,
+        "games" | "helmet" | "helmet-seal" => paint_play,
         "sunflower-ship" => paint_sunflower,
         "chat" => paint_chat,
         "home" => paint_house,

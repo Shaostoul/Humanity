@@ -2367,8 +2367,12 @@ for the game instead of the controller." In both apps:
    as the triangle holds (28 points of its 48), in the very corner. It stands wherever Life's own icon does: the corner, the
    Menu page, a phone's Menu. The picture there now is a stand-in, cut from a drawing of the solar sails; the photograph
    from the game takes its place under the same name.
-2. **Play's corner shows the helmet** of the operator's Project Universe seal, `data/gui/icons/helmet.svg`, in one colour
-   like the other icons. The Avatar page keeps the controller.
+2. **Play's corner shows the seal** of the operator's Project Universe, `data/gui/icons/helmet-seal.webp`, a picture as
+   large and as near the corner as Life's: a black disc in a thin orange ring, and the white helmet with its face, drawn
+   for 28 points (thicker lines, a bolder face, one ring for the ear piece, no words, which are only noise so small). Its
+   drawing is `assets/brand/project-universe/helmet-seal.svg`. The helmet in thin lines, tried first the same day, was
+   too small to tell what it was; `helmet.svg` stays among the icons for a place that wants one colour. The Avatar page
+   keeps the controller.
 3. **Any icon can be a picture**: a `.webp` or `.png` in `data/gui/icons/` goes before a drawing of the same name, square,
    192 pixels or more, under about 40 KB. The app shows a new file at once; for the website run `node scripts/gen-icons.js`
    when a name or an ending is new. The site publishes the folder (`scripts/sync-web-root.sh`).

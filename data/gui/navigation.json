@@ -192,7 +192,7 @@
         ]
       },
       {
-        "id": "play", "label": "realm.play", "hint": "realm.play_hint", "icon": "helmet", "colour": "realm_play", "corner": "bottom_left", "page": "play", "corner_hint": "realm.play_corner_hint",
+        "id": "play", "label": "realm.play", "hint": "realm.play_hint", "icon": "helmet-seal", "colour": "realm_play", "corner": "bottom_left", "page": "play", "corner_hint": "realm.play_corner_hint",
         "groups": [
           { "id": "start", "label": "realm.group_start", "items": [{ "id": "play", "label": "nav.avatar", "hint": "nav.avatar_hint" }, "servers", "worlds"] },
           { "id": "your_place", "label": "realm.group_your_place", "items": ["your_home", "workshop", "colony"] }
